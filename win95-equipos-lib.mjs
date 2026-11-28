@@ -10,8 +10,8 @@
  *   · registro de la flota (fleet.yokup.com/machines): lastSeen < 5 min = en línea (FLEET_FRESH de /control).
  *   Si ninguna fuente tiene señal fresca pero sí hay alguna señal vieja, es «fuera de línea» con su último latido.
  *   Si ninguna fuente conoce el equipo: «sin dato» (se cuenta como no accesible, y se dice).
- * Agentes por equipo: los de los latidos de presencia con < 8 min (agente activo, como /control); si no hay ninguno fresco,
- * los últimos vistos con su antigüedad (marcados «último»). Sin latidos: «sin agente registrado». Nada de agentes fijos.
+ * Agentes por equipo: los de los latidos de presencia con < 8 min (agente activo, como /control) SOLO si el equipo está en línea
+ * (un equipo fuera de línea no «corre» nada: se enseñan como «último» con su antigüedad). Sin latidos: «sin agente registrado». Nada de agentes fijos.
  * Solo nombres, estados y horas: ni IPs, ni FQDN, ni textos libres de foco.
  */
 export const FRESCO_PRESENCIA_S = 180;
@@ -84,7 +84,7 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
     const ultimo = Math.max(d.presencia, d.registro);
     const estado = enLinea ? "en-linea" : ultimo ? "fuera" : "sin-dato";
     const activos = [], vistos = [];
-    for (const [a, t] of [...d.agentes].sort((x, y) => y[1] - x[1])) (ahora - t < ACTIVO_AGENTE_S ? activos : vistos).push({ agente: a, haceS: Math.max(0, ahora - t) });
+    for (const [a, t] of [...d.agentes].sort((x, y) => y[1] - x[1])) (enLinea && ahora - t < ACTIVO_AGENTE_S ? activos : vistos).push({ agente: a, haceS: Math.max(0, ahora - t) });
     return { id: e.id, etiqueta: e.etiqueta, estado, haceS: ultimo ? Math.max(0, ahora - ultimo) : null,
       agentes: activos.map((x) => x.agente), ultimosAgentes: activos.length ? [] : vistos.map((x) => x.agente),
       agentesHaceS: activos.length ? null : (vistos[0] ? vistos[0].haceS : null), fuentes: [...d.fuentes] };

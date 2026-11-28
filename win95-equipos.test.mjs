@@ -55,6 +55,12 @@ test("estado: en línea con latido < 3 min o registro < 5 min; viejo = fuera con
   assert.equal(r.fueraDeLinea, r.equipos.filter((x) => x.estado !== "en-linea").length, "x coincide con lo que se pinta");
 });
 
+test("un equipo fuera de línea no tiene agentes «corriendo» aunque su latido de agente tenga < 8 min", () => {
+  const r = equipos({ ahoraS: AHORA, presence: [pres("MBP16", "NeoMBP16", 200), pres("MBP16", "TrinityMBP16", 210)] });
+  const e = r.equipos.find((x) => x.id === "mbp16");
+  assert.equal(e.estado, "fuera"); assert.deepEqual(e.agentes, []); assert.deepEqual([...e.ultimosAgentes].sort(), ["Neo", "Trinity"]);
+});
+
 test("sin ninguna fuente: nada en línea, todo «sin dato» (jamás verde)", () => {
   const r = equipos({ ahoraS: AHORA, presenciaOk: false, registroOk: false });
   assert.equal(r.enLinea, 0); assert.equal(r.fueraDeLinea, 23); assert.equal(r.sinDato, 23); assert.equal(r.ok, false);

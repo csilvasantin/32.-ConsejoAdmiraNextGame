@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  DEMOS,
+  listDemos,
+  demoById,
+  URL_DEMO_ADMIRANEXT,
+  URL_DEMO_PORTAVENTURANEXT,
+} from "./win95-demos-lib.mjs";
+import { URL_DEMO_PAN } from "./lanzadera-lib.mjs";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(root, "windows95/index.html"), "utf8");
+
+const TXT_STILL_IN_SYSTEM = [
+  "Para las Leyendas.txt",
+  "Estilo comunicaciones ICQGram.txt",
+  "Cómo funciona Win95 Xperience.txt",
+  "Encargos y misiones abiertas.txt",
+  "Normas del Consejo",
+  "Misión del día.txt",
+  "Encargos abiertos.txt",
+];
+
+test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
+  const list = listDemos();
+  assert.equal(list.length, 2);
+  assert.equal(list[0].id, "admiranext");
+  assert.equal(list[0].label, "Demo AdmiraNeXT");
+  assert.equal(list[0].url, "https://www.admiranext.com/demo/");
+  assert.equal(list[0].url, URL_DEMO_ADMIRANEXT);
+  assert.equal(list[0].ico, "demoAdmira");
+  assert.equal(list[1].id, "portaventuranext");
+  assert.equal(list[1].label, "Demo PortAventuraNeXT");
+  assert.equal(list[1].url, "https://www.admiranext.com/demo/PortAventuraNeXT/");
+  assert.equal(list[1].url, URL_DEMO_PORTAVENTURANEXT);
+  assert.equal(list[1].url, URL_DEMO_PAN);
+  assert.equal(list[1].ico, "demoPan");
+  assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
+  assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
+  assert.equal(demoById("no-existe"), null);
+});
+
+test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
+  const a = listDemos();
+  a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
+  assert.equal(listDemos().length, 2);
+  assert.equal(DEMOS.length, 2);
+  assert.throws(() => { DEMOS.push({ id: "x" }); });
+});
+
+test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
+  assert.match(html, /function startDemoShortcuts\(/);
+  assert.match(html, /function openStartDemo\(/);
+  assert.match(html, /Win95Demos/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261128-r345/);
+  assert.match(html, /openBrowser\(\)/);
+  assert.match(html, /brNavegar\(d\.url\)/);
+  assert.match(html, /kind==='docs'[\s\S]{0,400}startDemoShortcuts\(/);
+  assert.match(html, /data-shortcut/);
+  assert.match(html, /lnk-arr/);
+  assert.doesNotMatch(html, /function startRecentDocs\(/);
+  // el submenú de Documentos ya no recorre DOCS para listar .txt
+  const docsBranch = html.match(/else if\(kind==='docs'\)\{[\s\S]*?else if\(kind==='settings'\)/);
+  assert.ok(docsBranch, "rama docs de fillStartSub");
+  assert.doesNotMatch(docsBranch[0], /startRecentDocs/);
+  assert.doesNotMatch(docsBranch[0], /openDoc\(/);
+  assert.match(docsBranch[0], /openStartDemo/);
+  assert.doesNotMatch(docsBranch[0], /Léeme\.txt/);
+  assert.doesNotMatch(docsBranch[0], /Para las Leyendas/);
+});
+
+test("los .txt siguen en el sistema (escritorio / explorador / DOCS); no se borran", () => {
+  assert.match(html, /doc-leyendas/);
+  assert.match(html, /Para las Leyendas/);
+  for (const name of TXT_STILL_IN_SYSTEM) {
+    assert.match(html, new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  const norms = join(root, "windows95/normas-del-consejo.txt");
+  assert.equal(existsSync(norms), true);
+});
+
+test("iconos de acceso directo por proyecto existen y están cableados", () => {
+  assert.equal(existsSync(join(root, "windows95/icons/demo-pan-16.png")), true);
+  assert.equal(existsSync(join(root, "windows95/icons/demo-pan-32.png")), true);
+  assert.equal(existsSync(join(root, "windows95/icons/admira-nube-16.png")), true);
+  assert.equal(existsSync(join(root, "windows95/icons/lnkarr.png")), true);
+  assert.match(html, /demoAdmira:'icons\/admira-nube-32\.png/);
+  assert.match(html, /demoPan:'icons\/demo-pan-32\.png\?v=20261128-r345'/);
+  assert.match(html, /demoAdmira:SV\(/);
+  assert.match(html, /demoPan:SV\(/);
+});

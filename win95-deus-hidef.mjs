@@ -68,6 +68,7 @@ export const HIDEF_PALETAS = {
     additive: false, alpha: 0.92,
     marco: { particle: [0.28, 0.55, 1.0], lit: [0.8, 0.93, 1.0], glint: [1, 1, 1], additive: true, alpha: 0.8 },
     tinte: null,
+    rayo: { halo: [70, 130, 255], mid: [160, 200, 255] },
   },
   libre: {
     nombre: 'libre',
@@ -78,6 +79,7 @@ export const HIDEF_PALETAS = {
     additive: true, alpha: 0.55,
     marco: { particle: [1.0, 0.62, 0.16], lit: [1.0, 0.84, 0.5], glint: [1, 0.97, 0.85], additive: true, alpha: 0.8 },
     tinte: 'rgb(255,168,48)',
+    rayo: { halo: [255, 150, 40], mid: [255, 210, 140] },
   },
 };
 
@@ -367,6 +369,204 @@ export function fotogramaMuestra(mapa, n, rnd = Math.random) {
   return out;
 }
 
+/* ------------------------------------------------------------------ movimiento dentro del círculo
+ * La estructura del fotograma (anillo, cables, fondo) es FIJA: no se deforma ni se mueve.
+ * Solo Deus —el enjambre que forma el rostro— se mueve, siempre dentro del círculo. */
+export const HIDEF_CLIP = 0.955;
+
+/** Campo de deriva suave y acotado (cada componente en [-1,1]): el rostro ondula y se reconfigura. */
+export function campoDeriva(x, y, t, out) {
+  const o = out || [0, 0];
+  o[0] = Math.sin(y * 3.1 + t * 0.8) * Math.cos(x * 2.6 - t * 0.55);
+  o[1] = Math.cos(x * 3.4 + t * 0.7) * Math.sin(y * 2.8 - t * 0.9);
+  return o;
+}
+
+/** Recorta un punto al disco (cx,cy,r). */
+export function limitarAlCirculo(x, y, cx, cy, r, out) {
+  const o = out || [0, 0];
+  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  if (d <= r) { o[0] = x; o[1] = y; return o; }
+  const k = r / d; o[0] = cx + dx * k; o[1] = cy + dy * k; return o;
+}
+
+/** ¿Las partículas del rostro se recortan al círculo en esta fase? (con fotograma) */
+export function clipActivo(fase, hayFotograma) {
+  return !!hayFotograma && (fase === 'rostro' || fase === 'voz' || fase === 'proyecto');
+}
+
+/* ------------------------------------------------------------------ rayos y truenos
+ * Rayos procedurales (desplazamiento del punto medio, ramas fractales, núcleo blanco con halo
+ * azul) y su trueno sintetizado (chasquido + retumbar). Plan determinista en ms de la secuencia:
+ * el destello y la muestra 0 del chasquido arrancan en el mismo instante (latenciaMs = 0). */
+export const HIDEF_TRUENO = {
+  inicio: 1000, paso: 1500, jitter: 700, latenciaMs: 0,
+  variantes: 3, semillas: [11, 23, 37], progresoMs: 45, cuadroMs: 28,
+};
+
+function h32(n) {
+  n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15;
+  return (n >>> 0) / 4294967296;
+}
+const hr = (k, j) => h32((k * 7919 + j * 104729 + 12345) | 0);
+function mulberry(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Evento k del plan de truenos (puro y determinista; sin fin: hay rayos toda la secuencia). */
+export function eventoTrueno(k) {
+  const T = HIDEF_TRUENO;
+  const inten = k % 4 === 2 ? 1 : 0.45 + 0.5 * hr(k, 3);
+  const der = hr(k, 2) < 0.72;
+  const ang = der ? -0.85 + 1.5 * hr(k, 4) : Math.PI + (-0.7 + 1.2 * hr(k, 4));
+  return {
+    k, t: Math.round(T.inicio + k * T.paso + (hr(k, 1) - 0.5) * T.jitter),
+    lado: der ? 'der' : 'izq', inten, ang,
+    seed: Math.floor(hr(k, 5) * 1e9) + 1,
+    variante: Math.floor(hr(k, 6) * T.variantes) % T.variantes,
+    dur: Math.round(240 + 300 * inten),
+  };
+}
+
+export function planTruenos(desdeMs, hastaMs) {
+  const T = HIDEF_TRUENO, out = [];
+  for (let k = Math.max(0, Math.floor((desdeMs - T.inicio) / T.paso) - 2); ; k++) {
+    const e = eventoTrueno(k);
+    if (e.t > hastaMs) break;
+    if (e.t >= desdeMs) out.push(e);
+  }
+  return out;
+}
+
+/** Primer evento con t > ms. */
+export function indiceTruenoDesde(ms) {
+  const T = HIDEF_TRUENO;
+  let k = Math.max(0, Math.floor((ms - T.inicio) / T.paso) - 2);
+  while (eventoTrueno(k).t <= ms) k++;
+  return k;
+}
+
+function fractal(rng, x0, y0, x1, y1, depth, disp) {
+  let p = [x0, y0, x1, y1];
+  for (let d = 0; d < depth; d++) {
+    const q = [p[0], p[1]];
+    for (let i = 0; i < p.length - 2; i += 2) {
+      const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3];
+      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, o = (rng() - 0.5) * 2 * disp;
+      q.push((ax + bx) / 2 - (dy / L) * o, (ay + by) / 2 + (dx / L) * o, bx, by);
+    }
+    p = q; disp *= 0.55;
+  }
+  return p;
+}
+
+/**
+ * Geometría de un rayo: canal principal por desplazamiento del punto medio y ramas fractales
+ * (2 niveles). Cada vértice lleva u (0..1) = cuándo lo alcanza el avance del rayo.
+ * Devuelve { lineas: [{ pts:[x,y,u,…], w }], largo }.
+ */
+export function generarRayo(seed, x0, y0, x1, y1, opts = {}) {
+  const rng = mulberry(seed), rough = opts.rough == null ? 0.2 : opts.rough;
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const conU = (pts, u0, escala) => {
+    const out = []; let acc = 0;
+    for (let i = 0; i < pts.length; i += 2) {
+      if (i > 0) acc += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
+      out.push(pts[i], pts[i + 1], u0 + acc * escala);
+    }
+    return out;
+  };
+  const rawMain = fractal(rng, x0, y0, x1, y1, 6, len * rough * 0.5);
+  let total = 0; for (let i = 2; i < rawMain.length; i += 2) total += Math.hypot(rawMain[i] - rawMain[i - 2], rawMain[i + 1] - rawMain[i - 1]);
+  const esc = 1 / (total || 1);
+  const main = conU(rawMain, 0, esc);
+  const lineas = [{ pts: main, w: 1 }];
+  const ramifica = (pts, gen, prob) => {
+    for (let j = 6; j < pts.length - 6; j += 3) {
+      if (rng() > prob) continue;
+      const px = pts[j - 3], py = pts[j - 2], nx = pts[j + 3], ny = pts[j + 4];
+      const base = Math.atan2(ny - py, nx - px), lado = rng() < 0.5 ? -1 : 1;
+      const ang = base + lado * (0.3 + rng() * 0.55);
+      const l = (0.1 + rng() * 0.28) * len * (gen === 1 ? 1 : 0.5);
+      const bx = pts[j], by = pts[j + 1];
+      const raw = fractal(rng, bx, by, bx + Math.cos(ang) * l, by + Math.sin(ang) * l, 4, l * rough * 0.6);
+      const ramaPts = conU(raw, pts[j + 2], esc);
+      lineas.push({ pts: ramaPts, w: gen === 1 ? 0.55 : 0.3 });
+      if (gen === 1) ramifica(ramaPts, 2, 0.07);
+    }
+  };
+  ramifica(main, 1, 0.11);
+  return { lineas, largo: len };
+}
+
+export function progresoRayo(tRel) { return Math.min(1, Math.max(0, 0.12 + 0.88 * (tRel / HIDEF_TRUENO.progresoMs))); }
+
+/** Brillo 0..1 del rayo a los tRel ms de nacer: destello pleno en el cuadro 0, luego parpadeo multicuadro. */
+export function parpadeoRayo(tRel, dur, seed = 1) {
+  if (tRel < 0 || tRel > dur) return 0;
+  const f = Math.floor(tRel / HIDEF_TRUENO.cuadroMs);
+  if (f === 0) return 1;
+  const base = Math.pow(1 - tRel / dur, 1.25);
+  const flick = 0.2 + 0.8 * h32((seed + f * 977) | 0);
+  const re = 1 + 0.9 * Math.exp(-Math.pow((tRel - dur * 0.32) / 26, 2)) + 0.6 * Math.exp(-Math.pow((tRel - dur * 0.58) / 22, 2));
+  return Math.min(1, base * flick * re * 1.15);
+}
+
+/**
+ * Trueno mono sintetizado (Float32Array, pico ≤ 0,92): chasquido de banda ancha que arranca en la
+ * muestra 0 (más microchasquidos de la descarga) y retumbar grave con rebotes que se apaga con
+ * filtro paso-bajo descendente (distancia).
+ */
+export function sintetizarTrueno(sr = 44100, seed = 1, inten = 1) {
+  const dur = 1.9 + 1.3 * inten, N = Math.floor(sr * dur);
+  const rng = mulberry(seed * 7919 + 13);
+  const crack = new Float32Array(N), rum = new Float32Array(N);
+  const rafagas = [[0, 1, 0.022]];
+  for (let i = 0; i < 9; i++) rafagas.push([0.004 + rng() * 0.15, 0.22 + rng() * 0.38, 0.006 + rng() * 0.012]);
+  const aHp = 1 - Math.exp((-2 * Math.PI * 1800) / sr);
+  let lp = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / sr;
+    if (t > 0.35) break;
+    const n = rng() * 2 - 1;
+    lp += aHp * (n - lp);
+    let env = 0;
+    for (const [b, a, tau] of rafagas) { const dt = t - b; if (dt >= 0) env += a * Math.exp(-dt / tau); }
+    crack[i] = (n - lp) * env;
+  }
+  const nb = [0.05, 0.05 + 0.18 + rng() * 0.2, 0.5 + rng() * 0.3, 0.85 + rng() * 0.4, 1.3 + rng() * 0.4];
+  let l1 = 0, l2 = 0;
+  const cuerpo = 0.8 + 0.5 * inten, f0 = 45 + rng() * 15;
+  for (let i = 0; i < N; i++) {
+    const t = i / sr;
+    const fc = 520 - (520 - 70) * Math.min(1, t / dur);
+    const a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
+    const n = rng() * 2 - 1;
+    l1 += a * (n - l1); l2 += a * (l1 - l2);
+    let env = 0;
+    for (let j = 0; j < nb.length; j++) { const dt = t - nb[j]; if (dt >= 0) env += (1 - j * 0.16) * Math.exp(-dt / 0.34); }
+    env *= (1 - Math.exp(-t / 0.025)) * Math.exp(-t / cuerpo);
+    rum[i] = (l2 * 6 + Math.sin(2 * Math.PI * f0 * t) * 0.25) * env;
+  }
+  const pico = (a) => { let m = 1e-9; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > m) m = v; } return m; };
+  const kc = 0.9 / pico(crack), kr = 0.6 / pico(rum);
+  const out = new Float32Array(N);
+  const fade = Math.floor(sr * 0.12);
+  for (let i = 0; i < N; i++) {
+    let v = crack[i] * kc + rum[i] * kr;
+    if (i > N - fade) v *= (N - i) / fade;
+    out[i] = v;
+  }
+  const k = 0.92 / pico(out);
+  for (let i = 0; i < N; i++) out[i] *= k;
+  return out;
+}
+
 /** URL: ?tema=matrix&pildora=roja&hidef=determinista|libre */
 export function wantsHidefFromUrl(search) {
   try {
@@ -393,20 +593,21 @@ export function syncHidefUrl(modo, loc) {
 /* ------------------------------------------------------------------ escena */const VS = `
 attribute vec2 a_pos; attribute float a_b; attribute float a_g;
 uniform vec2 u_res; uniform float u_size; uniform float u_dpr;
-varying float v_b; varying float v_g;
+varying float v_b; varying float v_g; varying vec2 v_pos;
 void main(){
   vec2 c = (a_pos / u_res) * 2.0 - 1.0;
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
   gl_PointSize = u_size * u_dpr * (1.0 + a_g * 0.9);
-  v_b = a_b; v_g = a_g;
+  v_b = a_b; v_g = a_g; v_pos = a_pos;
 }`;
 const FS = `
 precision mediump float;
-varying float v_b; varying float v_g;
-uniform vec3 u_base; uniform vec3 u_glint; uniform vec3 u_lit; uniform float u_alpha; uniform float u_additive; uniform float u_boost;
+varying float v_b; varying float v_g; varying vec2 v_pos;
+uniform vec3 u_base; uniform vec3 u_glint; uniform vec3 u_lit; uniform float u_alpha; uniform float u_additive; uniform float u_boost; uniform vec3 u_clip;
 void main(){
   vec2 p = gl_PointCoord - 0.5; float r = dot(p,p);
   if (r > 0.25) discard;
+  if (u_clip.z > 0.0 && distance(v_pos, u_clip.xy) > u_clip.z) discard;
   float soft = exp(-r * 14.0);
   vec3 lit = u_additive > 0.5 ? u_base * (0.25 + 0.95 * v_b) * u_boost : mix(u_base, u_lit, clamp(pow(v_b, 1.5) * 0.85 * u_boost, 0.0, 1.0));
   vec3 col = mix(lit, u_glint, clamp(v_g, 0.0, 1.0));
@@ -432,7 +633,7 @@ function makeGL(canvas) {
     return {
       gl, prog,
       a: { pos: loc('a_pos'), b: loc('a_b'), g: loc('a_g') },
-      u: { res: uni('u_res'), size: uni('u_size'), dpr: uni('u_dpr'), base: uni('u_base'), glint: uni('u_glint'), lit: uni('u_lit'), alpha: uni('u_alpha'), additive: uni('u_additive'), boost: uni('u_boost') },
+      u: { res: uni('u_res'), size: uni('u_size'), dpr: uni('u_dpr'), base: uni('u_base'), glint: uni('u_glint'), lit: uni('u_lit'), alpha: uni('u_alpha'), additive: uni('u_additive'), boost: uni('u_boost'), clip: uni('u_clip') },
       buf: { pos: gl.createBuffer(), b: gl.createBuffer(), g: gl.createBuffer() },
     };
   } catch (e) { return null; }
@@ -518,7 +719,8 @@ export function startHidef(opts) {
     face: null, sparks: [], cables: [], forming: { t0: 0, dur: 1, swirl: 0, from: 0 }, swarm: true, renderer: '',
     greenFrom: Infinity, black: 0, env: 0, envPrev: 0, open: 0, audio: null, actx: null, gain: null, analyser: null, tbuf: null,
     audioOk: false, audioBlocked: false, audioErr: false, muted: leerSilencio(), lastFrame: 0,
-    frame: null, pv: pal, shift: 0, fotoPromesa: null,
+    frame: null, pv: pal, shift: 0, fotoPromesa: null, _o1: [0, 0], _o2: [0, 0],
+    bolts: [], rayoK: 0, rayoUlt: -1, flash: 0, truenoBuf: null, tgain: null, truenosSonados: 0, rayosLanzados: 0,
   };
   current = s;
 
@@ -651,6 +853,14 @@ export function startHidef(opts) {
         s.gain = s.actx.createGain();
         s.gain.gain.value = s.muted ? 0 : 1;
         src.connect(s.analyser); s.analyser.connect(s.gain); s.gain.connect(s.actx.destination);
+        // los truenos van por su propia rama (no por el analizador: no abren la boca) y respetan Silencio
+        s.tgain = s.actx.createGain(); s.tgain.gain.value = 1; s.tgain.connect(s.gain);
+        if (!reduced && options.rayos !== false) {
+          s.truenoBuf = HIDEF_TRUENO.semillas.map((sd) => {
+            const d = sintetizarTrueno(s.actx.sampleRate, sd, 1);
+            const buf = s.actx.createBuffer(1, d.length, s.actx.sampleRate); buf.getChannelData(0).set(d); return buf;
+          });
+        }
         s.tbuf = new Uint8Array(s.analyser.fftSize);
       } else a.muted = s.muted;
     } catch (e) { s.actx = null; s.analyser = null; a.muted = s.muted; }
@@ -761,6 +971,7 @@ export function startHidef(opts) {
       s.greenFrom = Infinity;
       for (let i = faceN; i < n; i++) { s.bb[i] = 0.35; s.gg[i] = Math.random() < 0.04 ? 0.8 : 0; }
       for (let i = 0; i < faceN; i++) { s.bb[i] = s.fb[i]; s.gg[i] = s.fg[i]; }
+      if (s.frame) for (let i = faceN; i < n; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * s.R * 0.9; s.tx[i] = s.cx + Math.cos(a) * r; s.ty[i] = s.cy + Math.sin(a) * r; }
       begin(0, 3200, 1);
       cap.textContent = f === 'voz' ? HIDEF_AUDIO.frase : 'Deus Ex Machina.';
     }
@@ -820,6 +1031,17 @@ export function startHidef(opts) {
     const sd = s.seed[i];
     s._x = s.cx + xr * s.R * persp + (jitter ? Math.sin(time * 2.3 + sd * 3) * jitter : 0);
     s._y = s.cy - (y + dy) * s.R * persp + (jitter ? Math.cos(time * 1.9 + sd) * jitter : 0);
+    if (s.frame) {
+      if (!reduced) {
+        // el rostro de Deus ondula y se reconfigura dentro del círculo; la estructura no se toca
+        const wave = 0.5 + 0.5 * Math.sin(time * 1.4 - Math.hypot(x, y) * 4.2);
+        const amp = s.R * (0.012 + 0.01 * wave + 0.022 * s.env);
+        const q = campoDeriva(x, y, time, s._o1);
+        s._x += amp * q[0]; s._y += amp * q[1];
+      }
+      const c2 = limitarAlCirculo(s._x, s._y, s.cx, s.cy, s.R * HIDEF_CLIP, s._o2);
+      s._x = c2[0]; s._y = c2[1];
+    }
   }
 
   const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -843,7 +1065,7 @@ export function startHidef(opts) {
     const el = (ms - F.t0) / F.dur;
     const faceForm = s.fase === 'rostro' || s.fase === 'voz' || s.fase === 'proyecto';
     const enVoz = s.fase === 'voz';
-    const jitter = 0.35 + s.env * (enVoz ? 2.6 : 0.6);
+    const jitter = s.frame ? 1.0 + s.env * (enVoz ? 3 : 1) : 0.35 + s.env * (enVoz ? 2.6 : 0.6);
     const mouthX = s.cx + (s.frame ? HIDEF_FOTOGRAMA.boca.x * s.R : 0), mouthY = s.cy + (s.frame ? -HIDEF_FOTOGRAMA.boca.y : 0.45) * s.R;
     for (let i = 0; i < n; i++) {
       const sd = s.seed[i];
@@ -867,7 +1089,11 @@ export function startHidef(opts) {
       const ang = sd + time * 1.3;
       s.px[i] = s.sx[i] + (tx - s.sx[i]) * e + Math.cos(ang) * sw;
       s.py[i] = s.sy[i] + (ty - s.sy[i]) * e + Math.sin(ang) * sw;
-      if (k >= 1 && !(faceForm && i < s.faceN)) { s.px[i] += Math.sin(time * 2 + sd * 5) * 0.3; s.py[i] += Math.cos(time * 1.6 + sd * 2) * 0.3; }
+      if (k >= 1 && !(faceForm && i < s.faceN)) {
+        const dentro = s.frame && s.fase !== 'proyecto', dA = dentro ? 5 : 0.3;
+        s.px[i] += Math.sin(time * 2 + sd * 5) * dA; s.py[i] += Math.cos(time * 1.6 + sd * 2) * dA;
+        if (dentro) { s.px[i] += Math.cos(time * 0.35 + sd) * s.R * 0.04; s.py[i] += Math.sin(time * 0.3 + sd * 1.7) * s.R * 0.04; }
+      }
     }
   }
 
@@ -892,32 +1118,143 @@ export function startHidef(opts) {
     s.sparks.push({ pts: main, branches, x, y, life: 1 });
   }
 
+  function capaFx(n) {
+    if (!s.capaMasc) s.capaMasc = doc.createElement('canvas');
+    if (s.capaMasc.width !== n || s.capaMasc.height !== n) { s.capaMasc.width = n; s.capaMasc.height = n; }
+    return s.capaMasc;
+  }
+
   function drawFoto(c, ms) {
     const L = s.frame.L, a = fotoAlpha(ms);
     c.fillStyle = '#02050a'; c.fillRect(0, 0, s.w, s.h);
     if (a <= 0.002) return;
     const pulso = s.fase === 'voz' ? s.env : 0;
+    // estructura (anillo, cables, fondo): SIEMPRE la misma imagen en el mismo sitio, sin zoom ni parallax
     c.globalAlpha = a; c.drawImage(s.frame.cv, L.dx, L.dy, L.dw, L.dh);
     const G = HIDEF_FOTOGRAMA, cvv = s.frame.cv, k = cvv.width / G.ancho;
     const jaw = s.open * 0.09 * s.R;
-    if (jaw > 0.6) {
-      // la mandíbula del fotograma baja con la voz: la franja inferior se desplaza y se estira
-      const rowBoca = (G.esfera.cy * G.alto - G.boca.y * G.esfera.r * G.ancho) * k;
-      const split = rowBoca - 0.07 * G.esfera.r * G.ancho * k, sc = L.sc / k;
-      const strip = 18 * k;
-      c.drawImage(cvv, 0, split, cvv.width, strip, L.dx, L.dy + split * sc, L.dw, strip * sc + jaw);
-      c.drawImage(cvv, 0, split + strip, cvv.width, cvv.height - split - strip, L.dx, L.dy + (split + strip) * sc + jaw, L.dw, (cvv.height - split - strip) * sc);
-    }
-    if (pulso > 0.05) {
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * pulso * 0.22;
-      c.drawImage(s.frame.cv, L.dx - 3, L.dy - 2, L.dw + 6, L.dh + 4); c.restore();
+    if (jaw > 0.6 || pulso > 0.05) {
+      // solo dentro del círculo: la mandíbula baja con la voz y el rostro se ilumina con ella.
+      // Se compone en una capa aparte con máscara circular (destination-in): fuera del círculo no cambia ni un píxel.
+      const rc = s.R * HIDEF_CLIP, bx = Math.floor(s.cx - rc) - 1, by = Math.floor(s.cy - rc) - 1, bs = Math.ceil(rc * 2) + 3;
+      const fx = capaFx(bs), fc = fx.getContext('2d');
+      const mascara = () => { fc.globalCompositeOperation = 'destination-in'; fc.fillStyle = '#000'; fc.beginPath(); fc.arc(s.cx - bx, s.cy - by, s.R * HIDEF_CLIP, 0, Math.PI * 2); fc.fill(); fc.globalCompositeOperation = 'source-over'; };
+      if (jaw > 0.6) {
+        const rowBoca = (G.esfera.cy * G.alto - G.boca.y * G.esfera.r * G.ancho) * k;
+        const split = rowBoca - 0.07 * G.esfera.r * G.ancho * k, sc = L.sc / k;
+        const strip = 18 * k;
+        fc.clearRect(0, 0, bs, bs);
+        fc.drawImage(cvv, 0, split, cvv.width, strip, L.dx - bx, L.dy - by + split * sc, L.dw, strip * sc + jaw);
+        fc.drawImage(cvv, 0, split + strip, cvv.width, cvv.height - split - strip, L.dx - bx, L.dy - by + (split + strip) * sc + jaw, L.dw, (cvv.height - split - strip) * sc);
+        mascara();
+        c.globalAlpha = a; c.drawImage(fx, bx, by);
+      }
+      if (pulso > 0.05) {
+        fc.clearRect(0, 0, bs, bs);
+        fc.drawImage(cvv, L.dx - bx, L.dy - by, L.dw, L.dh);
+        mascara();
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * pulso * 0.18;
+        c.drawImage(fx, bx, by); c.globalCompositeOperation = 'source-over';
+      }
     }
     c.globalAlpha = 1;
+  }
+
+  /* ---------------- rayos y truenos ---------------- */
+  function lanzarRayo(ev, lagMs, conAudio) {
+    const R = s.R, w = s.w, top = s.bar + 6, bot = s.h - s.bar - 6;
+    const der = ev.lado === 'der';
+    const ox = s.cx + Math.cos(ev.ang) * R, oy = Math.min(bot, Math.max(top, s.cy + Math.sin(ev.ang) * R));
+    const dirA = ev.ang + (((ev.seed % 1000) / 1000) - 0.5) * 0.7;
+    const espacio = Math.max(80, der ? w - ox : ox);
+    const largo = Math.max(70, Math.min(R * 1.05, espacio * 1.05) * (0.55 + 0.5 * ev.inten));
+    const ex = Math.min(w - 4, Math.max(4, ox + Math.cos(dirA) * largo)), ey = Math.min(bot, Math.max(top, oy + Math.sin(dirA) * largo));
+    s.bolts.push({ ev, t0: ev.t, ox, oy, ex, ey, inten: ev.inten, dur: ev.dur, geo: generarRayo(ev.seed, ox, oy, ex, ey) });
+    s.rayosLanzados++;
+    if (conAudio) tocarTrueno(ev, lagMs);
+  }
+
+  // El trueno nace en la misma llamada que el destello: muestra 0 del chasquido = cuadro 0 del rayo.
+  function tocarTrueno(ev, lagMs) {
+    if (!s.actx || !s.tgain || !s.truenoBuf || s.virtual != null || s.actx.state !== 'running') return false;
+    const src = s.actx.createBufferSource(); src.buffer = s.truenoBuf[ev.variante];
+    const g = s.actx.createGain(); g.gain.value = 0.8 * ev.inten * (s.fase === 'voz' ? 0.35 : 1);
+    src.connect(g); g.connect(s.tgain);
+    src.start(s.actx.currentTime, Math.max(0, Math.min(0.25, (lagMs + HIDEF_TRUENO.latenciaMs) / 1000)));
+    s.truenosSonados++;
+    return true;
+  }
+
+  function dispararRayos(ms) {
+    if (reduced || options.rayos === false) return;
+    if (s.rayoUlt >= 0 && ms < s.rayoUlt - 100) s.rayoK = indiceTruenoDesde(ms);
+    if (s.rayoUlt < 0) s.rayoK = indiceTruenoDesde(ms - 250);
+    s.rayoUlt = ms;
+    for (;;) {
+      const ev = eventoTrueno(s.rayoK);
+      if (ev.t > ms) break;
+      const lag = ms - ev.t;
+      if (lag <= 250) lanzarRayo(ev, lag, true);
+      s.rayoK++;
+    }
+    if (s.fase === 'voz' && s.env - s.envPrev > 0.15) {
+      const k = Math.floor(ms);
+      lanzarRayo({ k: -1, t: ms, lado: 'der', inten: 0.45, ang: -0.5 + (k % 7) * 0.12, seed: k + 7, variante: 0, dur: 220 }, 0, false);
+    }
+  }
+
+  function calcFlash(ms) {
+    s.bolts = s.bolts.filter((b) => ms - b.t0 <= b.dur);
+    let f = 0;
+    for (const b of s.bolts) { const v = ms >= b.t0 ? parpadeoRayo(ms - b.t0, b.dur, b.ev.seed) * b.inten : 0; if (v > f) f = v; }
+    s.flash = f;
+  }
+
+  const rgba = (c3, a) => 'rgba(' + c3[0] + ',' + c3[1] + ',' + c3[2] + ',' + a + ')';
+
+  function drawRayos(c, ms) {
+    if (!s.bolts.length) return;
+    const R3 = pal.rayo, k = Math.min(1.5, s.w / 1280);
+    c.save();
+    c.beginPath(); c.rect(0, s.bar, s.w, s.h - 2 * s.bar); c.clip();
+    c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (s.frame && s.flash > 0.02) {
+      // iluminación breve de la estructura: la misma imagen, más luz (no se mueve nada)
+      const L = s.frame.L; c.globalAlpha = Math.min(0.34, 0.34 * s.flash) * fotoAlpha(ms) * (0.45 + 0.55 * (1 - Math.min(1, s.black)));
+      c.drawImage(s.frame.cv, L.dx, L.dy, L.dw, L.dh); c.globalAlpha = 1;
+    }
+    for (const b of s.bolts) {
+      const tr = ms - b.t0; if (tr < 0) continue;
+      const br = parpadeoRayo(tr, b.dur, b.ev.seed) * b.inten; if (br < 0.01) continue;
+      const p = progresoRayo(tr);
+      const gl = c.createRadialGradient(b.ox, b.oy, 0, b.ox, b.oy, s.R * 1.7);
+      gl.addColorStop(0, rgba(R3.halo, 0.45 * br)); gl.addColorStop(0.35, rgba(R3.halo, 0.15 * br)); gl.addColorStop(1, rgba(R3.halo, 0));
+      c.fillStyle = gl; c.fillRect(0, s.bar, s.w, s.h - 2 * s.bar);
+      const capas = [[44, 0.035, R3.halo], [18, 0.08, R3.halo], [8, 0.2, R3.halo], [3.4, 0.5, R3.mid], [1.4, 1, [255, 255, 255]]];
+      for (let li = 0; li < capas.length; li++) {
+        const [wd, al, col] = capas[li];
+        c.strokeStyle = rgba(col, Math.min(1, al * br * 1.1));
+        if (li >= 3) { c.shadowColor = rgba(R3.halo, 1); c.shadowBlur = (10 + 22 * br) * k; } else c.shadowBlur = 0;
+        for (const Ln of b.geo.lineas) {
+          const pts = Ln.pts;
+          c.lineWidth = Math.max(0.6, wd * k * (0.7 + 0.3 * b.inten) * Ln.w);
+          c.beginPath(); let abierto = false;
+          for (let i = 0; i < pts.length; i += 3) {
+            if (pts[i + 2] > p) break;
+            if (!abierto) { c.moveTo(pts[i], pts[i + 1]); abierto = true; } else c.lineTo(pts[i], pts[i + 1]);
+          }
+          if (abierto) c.stroke();
+        }
+      }
+      c.shadowBlur = 0;
+    }
+    c.restore();
   }
 
   function drawBg(ms) {
     const c = bctx, w = s.w, h = s.h, time = ms * 0.001;
     const foto = !!s.frame;
+    calcFlash(ms);
     if (foto) drawFoto(c, ms);
     if (!foto) {
     const g = c.createRadialGradient(s.cx, s.cy * 0.9, s.R * 0.2, s.cx, s.cy, Math.max(w, h) * 0.8);
@@ -955,10 +1292,7 @@ export function startHidef(opts) {
     c.restore();
     }
     // chispas: al azar y en los picos de la voz
-    if (!reduced) {
-      if (Math.random() < (foto ? 0.07 : (modo === 'determinista' ? 0.3 : 0.18))) spawnSpark(false);
-      if (s.fase === 'voz' && s.env - s.envPrev > 0.12) { spawnSpark(true); spawnSpark(true); }
-    } else if (!s.sparks.length) { for (let q = 0; q < 5; q++) spawnSpark(false); s.sparks.forEach((sp) => { sp.fixed = true; sp.life = 0.8; }); }
+    if (reduced && !foto && !s.sparks.length) { for (let q = 0; q < 5; q++) spawnSpark(false); s.sparks.forEach((sp) => { sp.fixed = true; sp.life = 0.8; }); }
     c.save(); c.globalCompositeOperation = 'lighter';
     s.sparks = s.sparks.filter((sp) => sp.life > 0.03);
     for (const sp of s.sparks) {
@@ -983,6 +1317,7 @@ export function startHidef(opts) {
     const blackTarget = (s.fase === 'dispersion' || s.fase === 'frase' || s.fase === 'firma') ? 1 : 0;
     s.black += (blackTarget - s.black) * (reduced ? 1 : 1 - Math.exp(-(s.dt || 16.7) / 450));
     if (s.black > 0.005) { c.fillStyle = 'rgba(0,0,0,' + Math.min(1, s.black * 0.97) + ')'; c.fillRect(0, 0, w, h); }
+    drawRayos(c, ms);
     c.fillStyle = '#000';
     c.fillRect(0, 0, w, s.bar); c.fillRect(0, h - s.bar, w, s.bar);
   }
@@ -1002,6 +1337,8 @@ export function startHidef(opts) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.bb);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.g); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.gg);
       gl.uniform2f(u.res, s.w, s.h); gl.uniform1f(u.dpr, s.dpr);
+      const cl = clipActivo(s.fase, !!s.frame);
+      gl.uniform3f(u.clip, s.cx, s.cy, cl ? s.R * HIDEF_CLIP : 0);
       if (gFrom > 0) {
         if (s.pv.additive) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.uniform1f(u.size, s.frame ? 2.1 : (s.pv.additive ? 1.6 : 2.4));
@@ -1014,6 +1351,7 @@ export function startHidef(opts) {
         gl.drawArrays(gl.POINTS, 0, gFrom);
       }
       if (gFrom < n) {
+        gl.uniform3f(u.clip, 0, 0, 0);
         gl.blendFunc(gl.ONE, gl.ONE);
         gl.uniform3f(u.base, V.core[0], V.core[1], V.core[2]);
         gl.uniform3f(u.lit, V.core[0], V.core[1], V.core[2]);
@@ -1031,10 +1369,12 @@ export function startHidef(opts) {
     if (!s.img || s.img.width !== W || s.img.height !== H) { s.img = c.createImageData(W, H); s.u32 = new Uint32Array(s.img.data.buffer); }
     s.u32.fill(0);
     const d = s.img.data;
+    const cl2 = clipActivo(s.fase, !!s.frame), rClip = s.R * HIDEF_CLIP;
     for (let i = 0; i < n; i++) {
       const x = (s.px[i] * k) | 0, y = (s.py[i] * k) | 0;
       if (x < 0 || y < 0 || x >= W - 2 || y >= H - 2 || s.py[i] < s.bar || s.py[i] > s.h - s.bar) continue;
       const green = i >= gFrom;
+      if (!green && cl2 && Math.hypot(s.px[i] - s.cx, s.py[i] - s.cy) > rClip) continue;
       const base = green ? V.core : s.pv.particle, lit = green ? V.core : s.pv.lit, gl2 = green ? V.glint : s.pv.glint;
       const add = !green && s.pv.additive;
       const gv = Math.min(1, s.gg[i]); const bv = s.bb[i];
@@ -1065,6 +1405,7 @@ export function startHidef(opts) {
     s.env += (e - s.env) * (e > s.env ? 0.7 : 0.25);
     const target = aperturaBoca(s.env, s.fase === 'voz');
     s.open += (target - s.open) * (target > s.open ? 0.8 : 0.35);
+    dispararRayos(ms);
     step(ms, dt);
     draw();
   }
@@ -1154,6 +1495,8 @@ const api = {
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS, HIDEF_AUDIO, HIDEF_VERDE,
   HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_FOTOGRAMA,
   cadenaFotograma, colocarFotograma, fotoAlpha, fotogramaDensidad, fotogramaMuestra,
+  HIDEF_CLIP, campoDeriva, limitarAlCirculo, clipActivo, HIDEF_TRUENO, eventoTrueno, planTruenos, indiceTruenoDesde,
+  generarRayo, progresoRayo, parpadeoRayo, sintetizarTrueno,
   parseHidef, faseEn, envolventeEn, aperturaBoca, relojSecuencia, elegirAudio, hidefBudget, textoProyecto, wrapTexto,
   samplePoints, faceHeight, faceDensity, faceSample, wantsHidefFromUrl, syncHidefUrl, startHidef, stopHidef, getHidef,
 };

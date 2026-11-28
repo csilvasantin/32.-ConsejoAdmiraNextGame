@@ -4,6 +4,8 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS,
+  HIDEF_CLIP, campoDeriva, limitarAlCirculo, clipActivo, HIDEF_TRUENO, eventoTrueno, planTruenos, indiceTruenoDesde,
+  generarRayo, progresoRayo, parpadeoRayo, sintetizarTrueno,
   HIDEF_FOTOGRAMA, cadenaFotograma, colocarFotograma, fotoAlpha, fotogramaDensidad, fotogramaMuestra,
   HIDEF_AUDIO, HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_VERDE,
   envolventeEn, aperturaBoca, relojSecuencia, elegirAudio,
@@ -165,9 +167,9 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r339'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r340'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r339/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r340/);
   assert.match(html, /\.deus-hidef\{/);
 });
 
@@ -319,9 +321,134 @@ test('escena con fotograma: fondo exacto, libre tintado dorado, respaldo procedu
   assert.match(hidefSrc, /globalCompositeOperation = 'color'/);
   assert.equal(HIDEF_PALETAS.libre.tinte, 'rgb(255,168,48)');
   assert.equal(HIDEF_PALETAS.determinista.tinte, null);
-  assert.match(hidefSrc, /la mandíbula del fotograma baja con la voz/);
+  assert.match(hidefSrc, /la mandíbula baja con la voz/);
   assert.match(hidefSrc, /get listo\(\)/);
   assert.match(hidefSrc, /if \(!foto\) \{/, 'sin fotograma sigue el rostro procedural');
   assert.match(html, /\.deus-hidef\.deus-hidef-fotograma \.hidef-cap/);
   assert.equal(HIDEF_PALETAS.determinista.marco.additive, true);
+});
+
+test('estructura fija: el fotograma se dibuja siempre igual, sin zoom ni parallax; solo Deus se mueve', () => {
+  const m = hidefSrc.match(/function drawFoto\(c, ms\) \{[\s\S]*?\n  \}\n/);
+  assert.ok(m, 'drawFoto');
+  const f = m[0];
+  assert.match(f, /c\.drawImage\(s\.frame\.cv, L\.dx, L\.dy, L\.dw, L\.dh\)/);
+  assert.doesNotMatch(f, /L\.dx - (?!bx)|L\.dw \+ |L\.dh \+ |\.scale\(|\.rotate\(|\.translate\(/, 'sin zoom/parallax del fondo');
+  assert.match(f, /destination-in/, 'máscara circular en capa aparte');
+  assert.match(f, /arc\(s\.cx - bx, s\.cy - by, s\.R \* HIDEF_CLIP/, 'mandíbula y pulso recortados al círculo');
+  assert.doesNotMatch(f, /\.clip\(\)/, 'sin clip() directo sobre el lienzo (se filtraba fuera del círculo)');
+  assert.match(hidefSrc, /const A = reduced \|\| s\.frame \? 0/, 'sin giro (yaw) con fotograma');
+  assert.match(hidefSrc, /if \(reduced && !foto && !s\.sparks\.length\)/, 'sin chispas procedurales que se muevan sobre la estructura');
+  assert.doesNotMatch(hidefSrc, /spawnSpark\(true\)/);
+});
+
+test('partículas acotadas al círculo: clip en shader y en canvas 2D, deriva y límite geométricos', () => {
+  assert.ok(HIDEF_CLIP > 0.9 && HIDEF_CLIP < 1);
+  assert.equal(clipActivo('rostro', true), true);
+  assert.equal(clipActivo('voz', true), true);
+  assert.equal(clipActivo('proyecto', true), true);
+  for (const f of ['enjambre', 'dispersion', 'frase', 'firma']) assert.equal(clipActivo(f, true), false, f);
+  assert.equal(clipActivo('voz', false), false, 'sin fotograma no hay clip');
+  assert.match(hidefSrc, /discard;\n  if \(u_clip\.z > 0\.0 && distance\(v_pos, u_clip\.xy\) > u_clip\.z\) discard;/);
+  assert.match(hidefSrc, /gl\.uniform3f\(u\.clip, s\.cx, s\.cy, cl \? s\.R \* HIDEF_CLIP : 0\)/);
+  assert.match(hidefSrc, /gl\.uniform3f\(u\.clip, 0, 0, 0\)/, 'el texto verde no se recorta');
+  assert.match(hidefSrc, /Math\.hypot\(s\.px\[i\] - s\.cx, s\.py\[i\] - s\.cy\) > rClip/, 'respaldo canvas 2D');
+  let rng = 3; const rnd = () => ((rng = (rng * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 2000; i++) {
+    const q = limitarAlCirculo((rnd() - 0.5) * 3000, (rnd() - 0.5) * 3000, 640, 360, 290);
+    assert.ok(Math.hypot(q[0] - 640, q[1] - 360) <= 290 + 1e-6);
+  }
+  assert.deepEqual(limitarAlCirculo(650, 360, 640, 360, 290), [650, 360]);
+  for (let i = 0; i < 2000; i++) {
+    const d = campoDeriva(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 60);
+    assert.ok(Math.abs(d[0]) <= 1 && Math.abs(d[1]) <= 1);
+  }
+  assert.notDeepEqual(campoDeriva(0.3, 0.2, 0), campoDeriva(0.3, 0.2, 2), 'el campo evoluciona con el tiempo');
+  assert.match(hidefSrc, /limitarAlCirculo\(s\._x, s\._y, s\.cx, s\.cy, s\.R \* HIDEF_CLIP/);
+});
+
+test('plan de truenos: determinista, sin fin y presente en TODAS las fases, también Von Neumann', () => {
+  assert.deepEqual(planTruenos(0, 32000), planTruenos(0, 32000));
+  const plan = planTruenos(0, 60000);
+  for (let i = 1; i < plan.length; i++) {
+    assert.ok(plan[i].t > plan[i - 1].t, 'monótono');
+    assert.ok(plan[i].t - plan[i - 1].t <= 3000, 'sin silencios largos');
+  }
+  const T = HIDEF_TIEMPOS;
+  const ventanas = { enjambre: [0, T.rostro + 2000], voz: [T.voz, T.vozFin + 400], proyecto: [T.proyecto, T.dispersion], dispersion: [T.dispersion, T.frase], frase: [T.frase, T.firma], firma: [T.firma, T.firmaLista], tras: [T.firmaLista, T.firmaLista + 20000] };
+  for (const [fase, [a, b]] of Object.entries(ventanas)) {
+    assert.ok(planTruenos(a, b).length >= 1, 'rayo en ' + fase);
+  }
+  assert.ok(planTruenos(T.frase, T.fraseLista + 10000).length >= 4, 'varios durante la frase de Von Neumann');
+  assert.ok(planTruenos(T.firma, T.firmaLista).length >= 2, 'varios durante «John Von Neumann, 1945»');
+  for (const e of plan) {
+    assert.ok(e.inten >= 0.45 && e.inten <= 1 && e.dur >= 240 && e.dur <= 540);
+    assert.ok(e.variante >= 0 && e.variante < HIDEF_TRUENO.variantes);
+  }
+  assert.ok(plan.filter((e) => e.lado === 'der').length > plan.length * 0.55, 'sobre todo a la derecha del anillo, como en la película');
+  assert.equal(indiceTruenoDesde(0), plan.findIndex((e) => e.t > 0));
+  assert.equal(indiceTruenoDesde(plan[5].t), 6);
+});
+
+test('rayo: ramificación fractal, avance y parpadeo de varios cuadros', () => {
+  const g = generarRayo(42, 900, 300, 1200, 380);
+  assert.deepEqual(generarRayo(42, 900, 300, 1200, 380), g, 'determinista por semilla');
+  assert.notDeepEqual(generarRayo(43, 900, 300, 1200, 380).lineas[0].pts, g.lineas[0].pts);
+  assert.ok(g.lineas.length >= 3, 'canal principal + ramas');
+  assert.equal(g.lineas[0].w, 1);
+  assert.ok(g.lineas.slice(1).every((l) => l.w < 1));
+  const main = g.lineas[0].pts;
+  assert.ok(main.length / 3 >= 60, 'subdivisión fractal');
+  assert.deepEqual([main[0], main[1], main[2]], [900, 300, 0]);
+  assert.ok(Math.abs(main[main.length - 3] - 1200) < 1e-6 && Math.abs(main[main.length - 2] - 380) < 1e-6);
+  assert.ok(Math.abs(main[main.length - 1] - 1) < 1e-6, 'u llega a 1');
+  assert.ok(g.lineas.slice(1).every((l) => l.pts[2] > 0 && l.pts[2] < 1), 'las ramas nacen del canal cuando lo alcanza el avance');
+  assert.ok(progresoRayo(0) > 0 && progresoRayo(0) < 0.3 && progresoRayo(HIDEF_TRUENO.progresoMs) === 1);
+  const dur = 420; let picos = 0, prev = 0, subida = false;
+  assert.equal(parpadeoRayo(0, dur, 9), 1, 'destello pleno en el cuadro 0');
+  assert.equal(parpadeoRayo(dur + 1, dur, 9), 0);
+  assert.equal(parpadeoRayo(-5, dur, 9), 0);
+  for (let t = 0; t <= dur; t += HIDEF_TRUENO.cuadroMs) {
+    const v = parpadeoRayo(t, dur, 9);
+    if (v > prev && !subida) subida = true;
+    if (v < prev && subida) { picos++; subida = false; }
+    prev = v;
+  }
+  assert.ok(picos >= 2, 'parpadea en varios cuadros: ' + picos);
+});
+
+test('sincronía rayo ↔ trueno: el chasquido arranca en la muestra 0 del destello; retumbar grave después', () => {
+  assert.equal(HIDEF_TRUENO.latenciaMs, 0);
+  const sr = 22050;
+  const a = sintetizarTrueno(sr, HIDEF_TRUENO.semillas[0], 1);
+  assert.deepEqual(a, sintetizarTrueno(sr, HIDEF_TRUENO.semillas[0], 1), 'determinista');
+  let pico = 0; for (const v of a) pico = Math.max(pico, Math.abs(v));
+  assert.ok(pico <= 0.92 + 1e-6 && pico > 0.9);
+  let ini = 0; for (let i = 0; i < Math.floor(sr * 0.005); i++) ini = Math.max(ini, Math.abs(a[i]));
+  assert.ok(ini > 0.25, 'ataque en los primeros 5 ms: ' + ini);
+  const cruces = (d, h) => { let c = 0; for (let i = d + 1; i < h; i++) if ((a[i] >= 0) !== (a[i - 1] >= 0)) c++; return c / ((h - d) / sr); };
+  const zcrCrack = cruces(0, Math.floor(sr * 0.03)), zcrRumble = cruces(Math.floor(sr * 0.8), Math.floor(sr * 1.6));
+  assert.ok(zcrCrack > zcrRumble * 3, 'chasquido agudo y retumbar grave: ' + Math.round(zcrCrack) + ' vs ' + Math.round(zcrRumble));
+  const rms = (d, h) => { let e = 0; for (let i = d; i < h; i++) e += a[i] * a[i]; return Math.sqrt(e / (h - d)); };
+  assert.ok(rms(Math.floor(sr * 0.3), Math.floor(sr * 0.7)) > rms(Math.floor(sr * 2.5), Math.floor(sr * 2.9)), 'se apaga');
+  assert.ok(a.length / sr >= 1.9 && a.length / sr <= 3.2);
+  // la escena lanza destello y trueno en la misma llamada, en el instante del evento, y por la rama de Silencio
+  const lr = hidefSrc.match(/function lanzarRayo\(ev, lagMs, conAudio\) \{[\s\S]*?\n  \}\n/)[0];
+  assert.match(lr, /t0: ev\.t/);
+  assert.match(lr, /if \(conAudio\) tocarTrueno\(ev, lagMs\)/);
+  assert.match(hidefSrc, /src\.start\(s\.actx\.currentTime, Math\.max\(0, Math\.min\(0\.25, \(lagMs \+ HIDEF_TRUENO\.latenciaMs\) \/ 1000\)\)\)/);
+  assert.match(hidefSrc, /s\.tgain\.connect\(s\.gain\)/);
+  assert.doesNotMatch(hidefSrc, /tgain\.connect\(s\.analyser\)|g\.connect\(s\.analyser\)/, 'el trueno no abre la boca');
+  assert.match(hidefSrc, /s\.fase === 'voz' \? 0\.35 : 1/, 'el trueno baja durante la voz para que se oiga «What do you want?»');
+});
+
+test('rayos durante toda la secuencia: se pintan encima del negro del texto y respetan reduced-motion', () => {
+  const iNegro = hidefSrc.indexOf("fillRect(0, 0, w, h); }\n    drawRayos(c, ms);");
+  assert.ok(iNegro > 0, 'drawRayos después del fundido a negro de frase/firma');
+  assert.ok(hidefSrc.indexOf('drawRayos(c, ms);\n    c.fillStyle = \'#000\';') > 0, 'y antes de las bandas');
+  assert.match(hidefSrc, /function dispararRayos\(ms\) \{\n    if \(reduced \|\| options\.rayos === false\) return;/, 'reduced-motion: sin destellos ni truenos');
+  assert.match(hidefSrc, /if \(!reduced && options\.rayos !== false\) \{\n          s\.truenoBuf/);
+  assert.match(hidefSrc, /dispararRayos\(ms\);\n    step\(ms, dt\);/);
+  assert.match(hidefSrc, /globalCompositeOperation = 'lighter'; c\.lineCap/);
+  assert.ok(HIDEF_PALETAS.determinista.rayo.halo[2] > 200 && HIDEF_PALETAS.libre.rayo.halo[0] > 200, 'azul-blanco y dorado');
 });

@@ -318,8 +318,8 @@ test('windows95/index.html: typo Abrir: corregido, Ejecutar es Modo Experto y ca
   assert.doesNotMatch(html, /gap:6px"><u>A<\/u>brir:/);
   assert.match(html, /Modo Experto/);
   assert.match(html, /<b>demo<\/b>/);
-  assert.match(html, /<b>matrix<\/b>/);
-  assert.match(html, /<b>deus<\/b>/);
+  assert.match(html, /<b>matrix<\/b> \(entorno\)/);
+  assert.match(html, /<b>deus<\/b> o <b>deux<\/b> \(píldoras\)/);
   assert.match(html, /<b>win95<\/b>/);
   assert.match(html, /<b>ayuda<\/b>/);
   assert.match(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>/);
@@ -329,6 +329,10 @@ test('windows95/index.html: typo Abrir: corregido, Ejecutar es Modo Experto y ca
   assert.match(html, /Win95DeusBoot/);
   assert.match(html, /pildora=roja/);
   assert.match(html, /action==='deus'/);
+  assert.match(html, /openMatrix/);
+  assert.match(html, /wantsMatrixFromUrl\(location\.search\)\) openMatrix/);
+  assert.doesNotMatch(html, /action==='matrix'\)[^;]*openPills/);
+  assert.match(html, /action==='deus'\)[^;]*openPills/);
   assert.match(html, /body\.theme-matrix|#stage\.theme-matrix/);
   assert.match(html, /#matrix-rain/);
   assert.match(html, /parseRunCommand/);

@@ -25,9 +25,10 @@ export const HELP_TEXT = [
   'Modo Experto de Admira 95 · comandos (con o sin /)',
   '',
   'ENTORNO',
-  '  matrix                         — píldoras roja y azul (antes de la lluvia)',
-  '  deus · deusexmachina · aiflow  — Ciudad de las Máquinas (AI flow)',
-  '  pildora roja                   — entra al mundo de las máquinas',
+  '  matrix                         — escritorio hipermoderno con lluvia Matrix',
+  '  deus · deux · aiflow           — píldoras; la roja abre Deus Ex Machina',
+  '  deusexmachina · deuxexmachina',
+  '  pildora roja                   — entra directo al mundo de las máquinas',
   '  pildora azul                   — vuelve a Win95 clásico',
   '  ?tema=matrix&pildora=roja      — entra directo a la Ciudad de las Máquinas',
   '  win95 · clasico · normal       — vuelve al Win95 clásico',
@@ -233,8 +234,11 @@ export function parseRunCommand(raw) {
   if (cmd === 'matrix' || cmd === 'matriz' || cmd === 'matrix on' || cmd === 'tema matrix') {
     return { ok: true, action: 'matrix', raw: original, canonical: 'matrix' };
   }
-  if (cmd === 'deus' || cmd === 'deusexmachina' || cmd === 'deus ex machina' || cmd === 'aiflow' || cmd === 'ai flow' || cmd === 'pildora roja' || cmd === 'pill roja' || cmd === 'red pill') {
+  if (cmd === 'deus' || cmd === 'deux' || cmd === 'deusexmachina' || cmd === 'deuxexmachina' || cmd === 'deus ex machina' || cmd === 'deux ex machina' || cmd === 'aiflow' || cmd === 'ai flow') {
     return { ok: true, action: 'deus', raw: original, canonical: 'deus' };
+  }
+  if (cmd === 'pildora roja' || cmd === 'pill roja' || cmd === 'red pill') {
+    return { ok: true, action: 'deus-direct', raw: original, canonical: 'pildora roja' };
   }
   if (cmd === 'pildora azul' || cmd === 'pill azul' || cmd === 'blue pill') {
     return { ok: true, action: 'classic', raw: original, canonical: 'win95' };

@@ -13,16 +13,32 @@ import { showPills, hidePills, enterDeus, exitDeus, getDeusScene } from './win95
 
 const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
 
-test('comandos matrix / deus / pildora / aiflow y ayuda', () => {
-  for (const raw of ['matrix', '/matrix', 'tema matrix']) {
+test('matrix solo activa el tema; no abre píldoras', () => {
+  for (const raw of ['matrix', '/matrix', 'tema matrix', 'matrix on', 'Matríz']) {
     const r = parseRunCommand(raw);
     assert.equal(r.ok, true, raw);
     assert.equal(r.action, 'matrix', raw);
+    assert.notEqual(r.action, 'deus', raw);
   }
-  for (const raw of ['deus', '/deus', 'deusexmachina', 'Deus Ex Machina', 'aiflow', 'AI flow', 'píldora roja', 'pildora roja', 'red pill']) {
+  assert.match(HELP_TEXT, /escritorio hipermoderno con lluvia Matrix/);
+  assert.doesNotMatch(HELP_TEXT, /matrix\s+— píldoras/);
+});
+
+test('deus / deux / aiflow abren la selección de píldoras', () => {
+  for (const raw of ['deus', '/deus', 'deux', '/deux', 'Deux', 'deusexmachina', 'deuxexmachina', 'Deus Ex Machina', 'Deux Ex Machina', 'aiflow', 'AI flow']) {
     const r = parseRunCommand(raw);
     assert.equal(r.ok, true, raw);
     assert.equal(r.action, 'deus', raw);
+  }
+  assert.match(HELP_TEXT, /deus · deux · aiflow/);
+  assert.match(HELP_TEXT, /píldoras; la roja abre Deus Ex Machina/);
+});
+
+test('píldora roja entra directo; azul / win95 vuelven al clásico', () => {
+  for (const raw of ['píldora roja', 'pildora roja', 'red pill']) {
+    const r = parseRunCommand(raw);
+    assert.equal(r.ok, true, raw);
+    assert.equal(r.action, 'deus-direct', raw);
   }
   for (const raw of ['píldora azul', 'pildora azul', 'blue pill', 'win95']) {
     const r = parseRunCommand(raw);
@@ -30,8 +46,6 @@ test('comandos matrix / deus / pildora / aiflow y ayuda', () => {
     assert.equal(r.action, 'classic', raw);
   }
   assert.match(HELP_TEXT, /pildora roja/);
-  assert.match(HELP_TEXT, /deus · deusexmachina · aiflow/);
-  assert.match(HELP_TEXT, /píldoras roja y azul/);
 });
 
 test('?tema=matrix&pildora=roja / azul se leen y se sincronizan', () => {
@@ -346,13 +360,19 @@ test('tras la píldora roja la paleta es ámbar/dorado y negro, no verde Matrix'
   assert.doesNotMatch(html, /\.deus-subs\{[^}]*#c8ffd4/);
 });
 
-test('windows95/index.html cablea píldoras, deus, URL y no envía encargos', () => {
+test('windows95/index.html: matrix es tema, deus/deux abre píldoras, pildora=roja entra directo', () => {
   assert.match(html, /win95-deus-lib\.mjs/);
   assert.match(html, /win95-deus-scene\.mjs/);
   assert.match(html, /Win95DeusBoot/);
+  assert.match(html, /openMatrix/);
   assert.match(html, /openPills/);
   assert.match(html, /openDeus/);
+  assert.match(html, /wantsMatrixFromUrl\(location\.search\)\) openMatrix/);
+  assert.doesNotMatch(html, /action==='matrix'\)[^;]*openPills/);
+  assert.match(html, /action==='deus'\)[^;]*openPills/);
+  assert.match(html, /action==='deus-direct'\)[^;]*openDeus/);
   assert.match(html, /pildora=roja/);
+  assert.match(html, /pill === 'roja'\) openDeus/);
   assert.match(html, /prefers-reduced-motion/);
   assert.match(html, /mx-pills/);
   assert.match(html, /deus-root/);

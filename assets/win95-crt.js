@@ -129,32 +129,19 @@
     if (screen && gate && gate.parentElement !== screen) screen.appendChild(gate);
   }
 
-  function exitComoEsc() {
-    try {
-      if (inIframe()) {
-        window.parent.postMessage({ source: "win95-crt", action: "exit" }, location.origin);
-      }
-    } catch (e) {}
-    document.dispatchEvent(new CustomEvent("win95-crt-power"));
-    var el = document.fullscreenElement || document.webkitFullscreenElement;
-    if (!el) return;
-    var fn = document.exitFullscreen || document.webkitExitFullscreen;
-    if (fn) {
-      try {
-        var r = fn.call(document);
-        if (r && typeof r.catch === "function") r.catch(function () {});
-      } catch (e) {}
-    }
-  }
-
+  /* El botón de encendido de la carcasa ya no apaga ni sale:
+   * quita el marco CRT y deja el escritorio a pantalla completa
+   * (el mismo modo Monitor: OFF / ?crt=0). Esc y «Salir (Esc)» siguen saliendo. */
   function bindPower() {
     var btn = $("crt-power");
     if (!btn || btn.getAttribute("data-bound") === "1") return;
     btn.setAttribute("data-bound", "1");
+    btn.setAttribute("title", "Pantalla completa");
+    btn.setAttribute("aria-label", "Pantalla completa");
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      exitComoEsc();
+      aplicar(false, { url: true, fromUser: true });
     });
   }
 

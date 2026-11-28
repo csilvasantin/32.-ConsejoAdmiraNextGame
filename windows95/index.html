@@ -980,7 +980,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
   .mx-pills-title{font-size:22px}
 }
 </style>
-<link rel="stylesheet" href="/assets/win95-crt.css?v=20261127-r331">
+<link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
 <script>(function(){try{var q=new URL(location.href).searchParams;var t=String(q.get("tema")||q.get("theme")||"").toLowerCase();var m=String(q.get("matrix")||"").toLowerCase();if(t==="matrix"||m==="1"||m==="true"||m==="on"){document.documentElement.classList.add("theme-matrix");document.addEventListener("DOMContentLoaded",function(){if(document.body)document.body.classList.add("theme-matrix");var s=document.getElementById("stage")||document.getElementById("desktop");if(s)s.classList.add("theme-matrix");var d=document.getElementById("desk");if(d)d.classList.add("theme-matrix");});}}catch(e){}})();</script>
 </head>
@@ -2379,7 +2379,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="crt-chin">
       <div id="crt-badge">ADMIRA</div>
       <div id="crt-buttons" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <button type="button" id="crt-power" aria-label="Apagar. Salir (Esc).">
+      <button type="button" id="crt-power" title="Pantalla completa" aria-label="Pantalla completa">
         <span class="crt-led"></span>
         <svg class="crt-glyph" viewBox="0 0 10 10" aria-hidden="true"><path d="M4.5 1.2v4.2h1V1.2z" fill="currentColor"/><path d="M5 8.6A3.3 3.3 0 1 1 7.4 2.7l-.7.7A2.3 2.3 0 1 0 5 7.6a2.3 2.3 0 0 0 2-.1l.6.8A3.3 3.3 0 0 1 5 8.6z" fill="currentColor"/></svg>
       </button>
@@ -10533,7 +10533,7 @@ function boot(){
 }
 })();
 </script>
-<script src="/assets/win95-crt.js?v=20261127-r331"></script>
+<script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r342';

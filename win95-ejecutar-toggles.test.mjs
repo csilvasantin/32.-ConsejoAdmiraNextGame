@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  parseRunCommand, applyCrtCommand, HELP_TEXT,
+  parseRunCommand, parseCrtCommand, applyCrtCommand, HELP_TEXT, CRT_RUN_HIDDEN,
 } from './win95-experto-lib.mjs';
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -76,19 +76,37 @@ test('las 4 cajas cuadradas Monitor/Computer/Extended/Entrelazado ya no se muest
 
 test('Ejecutar muestra la línea de toggles y la etiqueta Ejecutar: en lugar de Abrir:', () => {
   assert.match(html, /Pruebe <b>demo<\/b>, <b>matrix<\/b> \(entorno\), <b>deus<\/b> o <b>deux<\/b> \(píldoras\), <b>win95<\/b> o <b>ayuda<\/b>\./);
-  assert.match(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>\./);
+  assert.match(html, /Ejecuta <b>Computer<\/b> o <b>Entrelazado<\/b>\./);
+  assert.match(html, /Monitor y Extended están en Inicio → Configuración → Pantalla/);
+  assert.doesNotMatch(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>\./);
   assert.match(html, /<span class="run-open-lbl"><u>E<\/u>jecutar:<\/span>/);
   assert.doesNotMatch(html, /<u>A<\/u>brir:/);
 });
 
-test('ejecutar monitor, computer, extended y entrelazado invierte el estado actual', () => {
+test('ejecutar computer y entrelazado invierte el estado actual; monitor y extended ya no salen en Ejecutar', () => {
   const defaults = { monitor: true, computer: true, extended: false, entrelazado: true };
   const variants = {
-    monitor: ['monitor', '/Monitor', 'MONITOR', 'Monitór'],
     computer: ['computer', '/computer', 'Computer'],
-    extended: ['extended', '/Extended', 'EXTENDED'],
     entrelazado: ['entrelazado', '/Entrelazado', 'ENTRELazado'],
   };
+  for (const hidden of CRT_RUN_HIDDEN) {
+    for (const raw of [hidden, '/' + hidden, hidden.toUpperCase(), hidden + ' on', hidden + ' off']) {
+      const parsed = parseRunCommand(raw);
+      assert.equal(parsed.ok, false, raw);
+      assert.equal(parsed.action, 'unknown', raw);
+      assert.match(parsed.message, /Configuración → Pantalla/, raw);
+      assert.equal(parsed.feature, hidden, raw);
+    }
+    // La API de Configuración (parseCrtCommand sin fromRun) sigue aplicando el mismo efecto.
+    const state = { ...defaults };
+    const parsed = parseCrtCommand(hidden, hidden);
+    assert.equal(parsed.ok, true, hidden);
+    assert.equal(parsed.action, 'crt', hidden);
+    const before = state[hidden];
+    const out = applyCrtCommand(parsed, fakeApi(state));
+    assert.equal(state[hidden], !before, hidden);
+    assert.equal(out.ok, true, hidden);
+  }
 
   for (const [feature, raws] of Object.entries(variants)) {
     for (const raw of raws) {
@@ -114,16 +132,16 @@ test('ejecutar monitor, computer, extended y entrelazado invierte el estado actu
   }
 });
 
-test('monitor on / monitor off (y el resto) fuerzan el estado, y ayuda los documenta', () => {
+test('computer/entrelazado on-off desde Ejecutar; monitor/extended solo vía parseCrtCommand; ayuda los sitúa en Configuración', () => {
   const state = { monitor: true, computer: true, extended: false, entrelazado: true };
   const api = fakeApi(state);
-  let out = applyCrtCommand(parseRunCommand('monitor off'), api);
+  let out = applyCrtCommand(parseCrtCommand('monitor off'), api);
   assert.equal(state.monitor, false);
   assert.equal(out.message, 'Monitor: OFF');
-  out = applyCrtCommand(parseRunCommand('/monitor on'), api);
+  out = applyCrtCommand(parseCrtCommand('monitor on'), api);
   assert.equal(state.monitor, true);
   assert.equal(out.message, 'Monitor: ON');
-  out = applyCrtCommand(parseRunCommand('extended on'), api);
+  out = applyCrtCommand(parseCrtCommand('extended on'), api);
   assert.equal(state.extended, true);
   assert.equal(out.message, 'Extended: ON');
   out = applyCrtCommand(parseRunCommand('entrelazado off'), api);
@@ -134,14 +152,16 @@ test('monitor on / monitor off (y el resto) fuerzan el estado, y ayuda los docum
   assert.equal(out.message, 'Computer: OFF');
 
   assert.match(HELP_TEXT, /PANTALLA \(alternan ON\/OFF\)/);
-  assert.match(HELP_TEXT, /^\s+monitor\b/m);
+  assert.doesNotMatch(HELP_TEXT, /^\s+monitor\b/m);
   assert.match(HELP_TEXT, /^\s+computer\b/m);
-  assert.match(HELP_TEXT, /^\s+extended\b/m);
+  assert.doesNotMatch(HELP_TEXT, /^\s+extended\b/m);
   assert.match(HELP_TEXT, /^\s+entrelazado\b/m);
+  assert.match(HELP_TEXT, /Inicio → Configuración → Pantalla/);
   const help = parseRunCommand('ayuda');
   assert.equal(help.action, 'help');
-  assert.match(help.text, /monitor/);
+  assert.match(help.text, /Configuración → Pantalla/);
   assert.match(help.text, /entrelazado/);
+  assert.doesNotMatch(help.text, /^\s+monitor\b/m);
 });
 
 test('index.html despacha los toggles de Ejecutar a la lógica real de win95-crt.js', () => {

@@ -274,11 +274,13 @@ function miniDom() {
           const cls = attrs.match(/\bclass=["']([^"']+)["']/);
           const pill = attrs.match(/\bdata-pill=["']([^"']+)["']/);
           const exit = /data-deus-exit/.test(attrs);
+          const hidefBtn = attrs.match(/\bdata-deus-hidef=["']([^"']+)["']/);
           if (!idm && !pill && !exit && !(cls && /deus-/.test(cls[1]))) continue;
           const child = node(m[1].toLowerCase(), idm && idm[1]);
           if (cls) child.className = cls[1];
           if (pill) child.setAttribute('data-pill', pill[1]);
           if (exit) child.setAttribute('data-deus-exit', '');
+          if (hidefBtn) child.setAttribute('data-deus-hidef', hidefBtn[1]);
           n.appendChild(child);
         }
       },

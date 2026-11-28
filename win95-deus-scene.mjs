@@ -8,7 +8,7 @@ import {
   buildFaceCloud, syncPildoraUrl, etiquetaColor, ETIQUETA_EJEMPLO, DEUS_PALETTE,
   alasAgentes, separarEtiquetas,
 } from './win95-deus-lib.mjs';
-import { parseHidef, startHidef, stopHidef, getHidef, fotogramaDensidad, fotogramaMuestra, cadenaFotograma } from './win95-deus-hidef.mjs?v=20261128-r343';
+import { parseHidef, startHidef, stopHidef, getHidef, fotogramaDensidad, fotogramaMuestra, cadenaFotograma } from './win95-deus-hidef.mjs?v=20261128-r344';
 
 const COLOR = { rojo: '#e02020', verde: '#2fc42f', amarillo: '#f0c800' };
 const P = DEUS_PALETTE;
@@ -106,7 +106,7 @@ export function puasDeus(n = 96) {
 }
 
 /** Alto de la franja inferior de textos (fija: el texto nunca invade la cara ni los nodos). */
-export function alturaFranjaTextos(h) { return Math.round(Math.max(150, Math.min(196, h * 0.25))); }
+export function alturaFranjaTextos(h) { return h < 500 ? 52 : 56; }
 
 /** Cuántos agentes-trazo forman la cara: muchísimos, menos en movimiento reducido. */
 export function presupuestoAgentes(w, h, reduced) {
@@ -143,13 +143,16 @@ export function enterDeus(opts) {
   root = el(doc, 'div', { id: 'deus-root', className: 'deus-root' + (reduced ? ' deus-reduced' : ''), role: 'dialog', 'aria-label': 'Ciudad de las Máquinas' });
   const canvas = el(doc, 'canvas', { id: 'deus-canvas', 'aria-hidden': 'true' });
   const ui = el(doc, 'div', { className: 'deus-ui' });
+  // Ronda 7 (Carlos): el texto solo vive en la caja; las 3 líneas de fuera quedan para lectores de pantalla.
+  // «Mostrar flujo» no ocultaba el flujo: las líneas y nodos se pintan siempre. El botón solo enviaba la caja.
   ui.innerHTML = [
     '<div class="deus-subs" id="deus-subs" aria-live="polite"></div>',
     '<div class="deus-hint" id="deus-hint"></div>',
     '<form class="deus-form" id="deus-form" autocomplete="off">',
-    '  <label class="deus-form-lbl" for="deus-input">Tu orden (demo, no se envía)</label>',
-    '  <input id="deus-input" type="text" maxlength="240" spellcheck="false" placeholder="¿Qué quieres? (o hidef · hidef libre)">',
-    '  <button type="submit" class="deus-btn">Mostrar flujo</button>',
+    '  <label class="deus-form-lbl" for="deus-input">¿Qué quieres?</label>',
+    '  <input id="deus-input" type="text" maxlength="240" spellcheck="false" placeholder="¿Qué quieres?" aria-describedby="deus-hint deus-src">',
+    '  <button type="button" class="deus-btn deus-btn-determinismo" data-deus-hidef="determinista">Determinismo</button>',
+    '  <button type="button" class="deus-btn deus-btn-albedrio" data-deus-hidef="libre">Libre Albedrío</button>',
     '  <button type="button" class="deus-btn deus-btn-azul" data-deus-exit>Píldora azul</button>',
     '</form>',
     '<p class="deus-src" id="deus-src"></p>',
@@ -804,20 +807,29 @@ export function enterDeus(opts) {
     else stepFlow(0);
   }
 
+  function mensajeEnCaja(msg) {
+    const inp = ui.querySelector('#deus-input');
+    const hint = ui.querySelector('#deus-hint');
+    if (hint) hint.textContent = msg || '';
+    if (!inp) return;
+    inp.value = msg || '';
+    state.cajaStatus = !!msg;
+    if (msg) { try { inp.setSelectionRange(0, inp.value.length); } catch (e) {} }
+  }
+
   function onSubmit(e) {
     e.preventDefault();
     const inp = ui.querySelector('#deus-input');
-    const hd = parseHidef(inp && inp.value);
+    const raw = (state.cajaStatus ? '' : (inp && inp.value)) || '';
+    const hd = parseHidef(raw);
     if (hd) {
-      if (inp) inp.value = '';
+      mensajeEnCaja('');
       if (hd.ok) { hidef(hd.modo, hd.defecto); return; }
-      ui.querySelector('#deus-hint').textContent = hd.error;
+      mensajeEnCaja(hd.error);
       return;
     }
-    const sim = simularOrden(inp && inp.value);
-    const hint = ui.querySelector('#deus-hint');
-    hint.textContent = sim.mensaje;
-    if (inp) inp.value = '';
+    const sim = simularOrden(raw);
+    mensajeEnCaja(sim.mensaje);
     if (options.onDemoOrder) options.onDemoOrder(sim);
   }
 
@@ -851,6 +863,16 @@ export function enterDeus(opts) {
   addL(canvas, 'pointermove', onPointer);
   addL(canvas, 'pointerdown', onPointer);
   addL(ui.querySelector('#deus-form'), 'submit', onSubmit);
+  const inp = ui.querySelector('#deus-input');
+  if (inp) {
+    const limpia = function () { if (state.cajaStatus) { state.cajaStatus = false; inp.value = ''; } };
+    addL(inp, 'focus', limpia);
+    addL(inp, 'input', function () { state.cajaStatus = false; });
+  }
+  const btnDet = ui.querySelector('[data-deus-hidef="determinista"]');
+  const btnLib = ui.querySelector('[data-deus-hidef="libre"]');
+  if (btnDet) addL(btnDet, 'click', function () { hidef('determinista', false); });
+  if (btnLib) addL(btnLib, 'click', function () { hidef('libre', false); });
   addL(ui.querySelector('[data-deus-exit]'), 'click', function () { if (options.onExit) options.onExit('azul'); });
   if (typeof window !== 'undefined') addL(window, 'resize', onResize);
 

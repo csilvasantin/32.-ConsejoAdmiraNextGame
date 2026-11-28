@@ -158,8 +158,8 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r343', () => {
-  assert.match(scene, /parseHidef\(inp && inp\.value\)/);
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r344', () => {
+  assert.match(scene, /parseHidef\(raw\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);
   assert.match(hidefSrc, /onExit\('azul'\)/);
@@ -167,9 +167,9 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r343'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r344'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r343/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r344/);
   assert.match(html, /\.deus-hidef\{/);
 });
 

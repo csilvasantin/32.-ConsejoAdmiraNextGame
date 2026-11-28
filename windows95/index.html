@@ -904,16 +904,19 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .deus-root canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .deus-root > #deus-canvas{bottom:auto}
 /* ronda 5: los textos del modo Deus van en su propia franja inferior, fuera de la cara y del flujo */
-.deus-ui{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px 10px;background:#060402;border-top:1px solid rgba(224,144,32,.35);box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .4s ease}
+/* Ronda 7: franja compacta; el texto visible solo está en la caja. Las 3 líneas de fuera (pregunta, ayuda, fuente) quedan para lectores de pantalla. */
+.deus-ui{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px;background:#060402;border-top:1px solid rgba(224,144,32,.35);box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .deus-ui.deus-ui-on{opacity:1}
 .deus-ui .deus-form,.deus-ui .deus-btn,.deus-ui input{pointer-events:auto}
-.deus-subs{min-height:3.2em;font:15px/1.4 "JetBrains Mono","Lucida Console",monospace;color:#ffd078;text-shadow:0 0 10px rgba(224,144,32,.55);white-space:pre-wrap}
-.deus-hint{margin:6px 0 8px;font-size:12px;color:#e09020}
-.deus-src{margin:6px 0 0;font-size:10px;color:#8a4a14}
-.deus-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.deus-subs,.deus-hint,.deus-src{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:0!important;padding:0!important;border:0!important}
+.deus-subs{color:#ffd078}
+.deus-form{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
 .deus-form-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-.deus-form input{flex:1;min-width:140px;height:28px;border:0;padding:4px 8px;background:#120904;color:#fff3d0;font:13px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #a86018}
-.deus-btn{height:28px;padding:0 10px;background:#1a0c04;color:#ffd078;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px #e09020}
+.deus-form input{flex:1;min-width:80px;height:28px;border:0;padding:4px 8px;background:#120904;color:#fff3d0;font:13px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #a86018}
+.deus-form input::placeholder{color:#a86018}
+.deus-btn{height:28px;padding:0 10px;background:#1a0c04;color:#ffd078;border:0;cursor:pointer;white-space:nowrap;box-shadow:inset 0 0 0 1px #e09020;font:13px "Segoe UI",sans-serif}
+.deus-btn-determinismo{box-shadow:inset 0 0 0 1px #3a7ad4;color:#c8dcff;background:#0a1220}
+.deus-btn-albedrio{box-shadow:inset 0 0 0 1px #ffd078;color:#ffd078;background:#2a1406}
 .deus-btn-azul{box-shadow:inset 0 0 0 1px #3a7ad4;color:#c8dcff}
 .mx-pills-inner{text-align:center;padding:16px 18px;max-width:440px}
 .mx-pills-kicker{margin:0 0 6px;letter-spacing:.28em;font-size:10px;color:#5a8a64;text-transform:uppercase}
@@ -953,7 +956,6 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 @media (max-height:420px){
   .mx-pill-cap{width:34px;height:68px;border-radius:17px}
   .mx-pills-title{font-size:22px}
-  .deus-subs{font-size:13px;min-height:2.6em}
 }
 </style>
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261127-r331">
@@ -10359,9 +10361,9 @@ function boot(){
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r343';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r343';
-  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r343';
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r344';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r344';
+  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r344';
   window.Win95DeusHidef = Win95DeusHidef;
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;

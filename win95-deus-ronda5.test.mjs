@@ -111,7 +111,7 @@ test('modo Deus: semiesfera con anillo y púas fija y cara de muchísimos agente
     const G = geometriaDeus(w, usable);
     assert.ok(G.cy + G.R * 1.16 <= usable * 0.70 - 8 - 26 + 1, 'el anillo no pisa Consejo ni la fila de agentes (' + w + 'x' + h + ')');
     assert.ok(G.cy - G.R * 1.16 >= -G.R * 0.2, 'la cara cabe arriba');
-    assert.ok(uiH >= 150 && uiH <= 196);
+    assert.ok(uiH >= 52 && uiH <= 56, 'franja compacta (' + w + 'x' + h + ': ' + uiH + ')');
   }
   assert.deepEqual(puasDeus(), puasDeus(), 'púas deterministas: la estructura no se mueve');
   assert.equal(puasDeus().length, 96);
@@ -119,7 +119,7 @@ test('modo Deus: semiesfera con anillo y púas fija y cara de muchísimos agente
   assert.ok(presupuestoAgentes(1024, 756, true) < presupuestoAgentes(1024, 756, false));
   assert.match(sceneSrc, /state\.h = Math\.max\(160, fullH - state\.uiH\);/, 'el lienzo termina encima de la franja de textos');
   assert.match(sceneSrc, /ui\.style\.height = state\.uiH \+ 'px'/);
-  assert.match(html, /\.deus-ui\{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px 10px;background:#060402;/);
+  assert.match(html, /\.deus-ui\{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px;background:#060402;/);
   assert.match(html, /\.deus-root > #deus-canvas\{bottom:auto\}/);
   assert.match(sceneSrc, /fotogramaMuestra\(fotogramaDensidad\(lum, SW, SH\)/, 'densidad del rostro real (fotograma publicado)');
   assert.match(sceneSrc, /if \(p\.kind === 'face' && state\.agentes\) continue;/);

@@ -110,6 +110,26 @@ falló y nadie de la cuenta ha respondido después, quedan fuera de
 línea. Murati y Lasseter aún no tienen hilo propio en
 admira.live/chat/<persona> (chat:false): no se inventa la ruta.
 
+Cuándo se actualiza el estado (Carlos t1420u, 28-11-2026):
+  · al cargar Win95 (una lectura: presencia + DeepAgents + misiones);
+  · cada 15 min mientras Win95 está cargado Y visible (Page Visibility API);
+    oculto no hay temporizador ni peticiones, y al volver a verse se lee
+    enseguida si el dato tiene 15 min o más;
+  · al cambiar algo: llega un turno nuevo de un consejero en el hilo abierto,
+    se le envía un mensaje, se abre ICQGram, o cualquier ventana lanza
+    window.dispatchEvent(new CustomEvent('icqgram:cambio')). Mínimo de 5 s
+    entre lecturas por cambio (las ráfagas se juntan en una).
+  Antes se leía cada 30 s. Codex · Trinity conserva su propio refresco de 5 s.
+
+Plegado de la lista de consejeros:
+  · «en uso» = su chat está abierto, tiene un mensaje sin leer, está
+    trabajando según su latido o respondió hace menos de 15 min;
+  · el consejero en uso sale abierto (con sus misiones) y su grupo desplegado;
+  · si nadie está en uso, Leyendas, Actuales y Fuera de línea salen plegados;
+  · al abrir ICQGram (bandeja, Inicio o barra de tareas) la lista se despliega;
+    al arrancar el escritorio no cuenta como abrirlo. Lo que el usuario pliega
+    o despliega a mano se respeta hasta cerrar ICQGram.
+
 Junto al nombre del grupo puede salir el % de cupo («Leyendas · 86 %»).
 Sale de /api/consumos/lecturas, medidor «Grok Bot semanal». Se oculta
 (no se pinta el %) si la lectura tiene más de 2 h o si el reset del

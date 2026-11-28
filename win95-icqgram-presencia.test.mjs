@@ -81,7 +81,7 @@ test("/api/win95/presencia: junta latido, bandeja e hilos, sin textos", async ()
 });
 
 test("ICQGram: Fuera de línea = consejeros sin señal + los 3 de la demo; contadores dinámicos", () => {
-  assert.match(html, /presencia:\{ url:'\/api\/win95\/presencia', cadaSeg:30 \}/);
+  assert.match(html, /presencia:\{ url:'\/api\/win95\/presencia', cadaSeg:900 \}/);
   assert.match(html, /off=todos\.filter\(function\(c\)\{ return !c\.on; \}\)\.concat\(off\); html=grp\('Leyendas',de\('leyendas'\),'leyendas'\)\+grp\('Actuales',de\('actuales'\),'actuales'\)/);
   assert.match(html, /function cupoCab\(k\)/);
   assert.match(html, /cu\.txt\?' '\+cu\.txt:''/);

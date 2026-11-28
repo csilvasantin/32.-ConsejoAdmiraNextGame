@@ -132,7 +132,7 @@ test("windows95/index.html: CLI DeepAgents debajo de ICQGram, Bandeja con vista 
   assert.match(html, /#dacli \.dterm\{[^}]*background:#0c0c0c/);
   assert.match(html, /DA_COM_URL='\/api\/win95\/deepagents-comunicaciones'/);
   assert.match(html, /id="mfDa"/);
-  assert.match(html, /CLI DeepAgents<\/span>/);
+  assert.match(html, /label:'CLI DeepAgents'/);
   assert.match(html, /cli\.style\.top=\(4\+ih\+4\)\+'px'/);
   assert.match(html, /setInterval\(function\(\)\{ if\(!document\.hidden\) loadDaCom\(false\); \},15000\)/);
   assert.match(html, /wireDaCli\(\);/);

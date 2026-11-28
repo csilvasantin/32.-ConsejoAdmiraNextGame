@@ -132,10 +132,28 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .mi .arr{margin-left:auto;font-size:8px;font-style:normal}
 .mi.hl{background:#000080;color:#fff}
 .msep{height:2px;margin:3px 2px;box-shadow:inset 0 1px #808080,inset 0 -1px #fff}
-#sub{display:none;width:178px;z-index:6001}
-#sub .mi{height:22px}
+#smenu,.mi,#sub{pointer-events:auto}
+.mi:hover,.mi.hl{background:#000080;color:#fff}
+.mi.dis,.mi.dis:hover{background:transparent;color:#808080;cursor:default}
+#sub{display:none;width:auto;min-width:248px;z-index:6001;pointer-events:auto;overflow:visible}
+#sub .mi{height:22px;padding-right:18px}
 #sub .mi [data-ico]{margin-right:6px}
 #sub .mi [data-ico] svg{width:16px;height:16px}
+#findw,#deskfindw{z-index:5000}
+#findw .body,#deskfindw .body{padding:12px 14px 10px;font:12px/1.4 "MS Sans Serif",Tahoma,sans-serif}
+#findw .body p,#deskfindw .body p{margin:0 0 8px}
+#findw .findrow,#deskfindw .findrow{display:flex;gap:6px;align-items:center;margin:8px 0}
+#findw .findrow input,#deskfindw .findrow input{flex:1;min-width:0;height:22px;padding:2px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #c0c0c0;font:12px "MS Sans Serif",Tahoma,sans-serif}
+#deskfindR{min-height:72px;max-height:140px;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;padding:2px;margin:6px 0}
+#dirw{z-index:40}
+#dirw .dirbar{position:absolute;left:2px;right:2px;top:21px;height:22px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#c0c0c0;box-shadow:inset 0 -1px #808080;font:11px "MS Sans Serif",Tahoma,sans-serif;z-index:2}
+#dirw .dirbar a{color:#0000ee;cursor:pointer;text-decoration:underline}
+#dirStage{position:absolute;left:2px;right:2px;top:43px;bottom:22px;background:#000;overflow:hidden}
+#dirStage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#dirw .sbar1{position:absolute;left:2px;right:2px;bottom:2px}
+#dirw.max #dirStage{left:2px;right:2px}
+#dirStage:fullscreen,#dirStage:-webkit-full-screen{background:#000}
+#dirStage:fullscreen iframe,#dirStage:-webkit-full-screen iframe{width:100%;height:100%}
 
 /* ---------- AdmirAmp (piel propia) ---------- */
 .skin{position:absolute;z-index:10;display:none;background:#2a2a34;box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10;color:#d8d8e0;font-family:Arial,sans-serif}
@@ -428,7 +446,11 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #brPage .p26-embed .webbar,#brPage .p95-msg .webbar{flex:none}
 #brPage .embstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;container-type:size}
 #brPage .embbox{aspect-ratio:16/9;width:min(100cqw,calc(100cqh * 16 / 9));height:auto;max-width:100%;max-height:100%;position:relative;background:#000}
-#brPage .embbox iframe,#brPage .embpanel iframe,#brPage .embaudio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#brPage .embbox iframe,#brPage .embpanel iframe,#brPage .embaudio iframe,#brPage .embpage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#brPage .p26-embed.page{background:#fff}
+#brPage .p26-embed.page .embstage{align-items:stretch;justify-content:stretch;background:#fff}
+#brPage .embpage{position:relative;flex:1;width:100%;height:100%;max-width:100%;max-height:100%;background:#fff}
+#brPage .embpage iframe{background:#fff}
 #brPage .embpanel{position:relative;width:min(100%,520px);height:min(100%,352px);max-width:100%;max-height:100%;background:#000}
 #brPage .embaudio{position:relative;width:min(100%,520px);height:152px;max-width:100%;background:#000}
 #brPage .p26-embed .webbar a[data-br-fs]{margin-left:auto;color:#0000ee;text-decoration:underline;cursor:pointer}
@@ -2046,6 +2068,43 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="opts" id="icqOpts"></div>
       <div class="cst" id="icqSt"></div>
     </div>
+    <!-- Admira Director: ainimation.studio a pantalla completa en la zona Admira Director.
+         No confundir con el objeto DIRECTOR (puente postMessage cuando el 95 se abre *dentro* del Director). -->
+    <div id="dirw" class="win" style="left:8px;top:8px;width:624px;height:420px;display:none">
+      <div class="tb"><span data-ico="director"></span><span class="t">Admira Director</span><span class="x" data-min="dirw">_</span><span class="x" data-max="dirw" title="Maximizar">□</span><span class="x gap" data-close="dirw">×</span></div>
+      <div class="dirbar">
+        <button class="btn" type="button" id="dirFs">Pantalla completa</button>
+        <a id="dirExt" data-ext="https://www.ainimation.studio/studio.html?lang=es">Abrir en ventana nueva ↗</a>
+      </div>
+      <div id="dirStage">
+        <iframe id="dirFrame" title="Admira Director" src="about:blank" allow="autoplay; fullscreen; clipboard-write" allowfullscreen referrerpolicy="origin-when-cross-origin"></iframe>
+      </div>
+      <div class="sbar1" id="dirSt">Zona Admira Director</div>
+    </div>
+    <!-- Buscar en Internet (Win95) y Buscar en el escritorio -->
+    <div id="findw" class="win dlg" style="left:140px;top:110px;width:360px;display:none">
+      <div class="tb"><span data-ico="startFind"></span><span class="t">Buscar en Internet</span><span class="x" data-min="findw">_</span><span class="x gap" data-close="findw">×</span></div>
+      <div class="body">
+        <p>Escriba las palabras que desea buscar en Google. Los resultados se abrirán en Netscape Navigator.</p>
+        <div class="findrow"><label for="findQ">Buscar:</label><input id="findQ" type="text" maxlength="400" autocomplete="off"></div>
+        <div style="text-align:right;margin-top:10px">
+          <button class="btn" type="button" id="findGo" style="min-width:80px">Buscar ahora</button>
+          <button class="btn" type="button" id="findCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div id="deskfindw" class="win dlg" style="left:130px;top:90px;width:380px;display:none">
+      <div class="tb"><span data-ico="startFind"></span><span class="t">Buscar: Todos los archivos</span><span class="x" data-min="deskfindw">_</span><span class="x gap" data-close="deskfindw">×</span></div>
+      <div class="body">
+        <p>Nombre o parte del nombre de un programa, documento o icono del escritorio.</p>
+        <div class="findrow"><label for="deskfindQ">Nombrado:</label><input id="deskfindQ" type="text" maxlength="200" autocomplete="off"></div>
+        <div id="deskfindR"></div>
+        <div style="text-align:right;margin-top:8px">
+          <button class="btn" type="button" id="deskfindGo" style="min-width:80px">Buscar ahora</button>
+          <button class="btn" type="button" id="deskfindCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
+        </div>
+      </div>
+    </div>
     <!-- AdmirAmp: ventana principal -->
     <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px">
       <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
@@ -2233,6 +2292,7 @@ var CONFIG = {
     inbox:'icons/inbox.png',
     mailtray:'icons/inbox.png',
     media:'icons/media.png',
+    director:'icons/director-32.png?v=20261128-director',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
     browser:'icono_netscape.png',
@@ -2402,7 +2462,7 @@ function qsa(s,r){ return Array.prototype.slice.call((r||document).querySelector
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 var DESK_W=640, DESK_H=452, DESK_TOP_MAX=430;
 var DESK_LAYOUT_VER=4, DESK_RIGHT_COL=564;
-var DESK_POS={mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
+var DESK_POS={mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
 function deskWinMaxLeft(w){ return Math.max(0, DESK_W-Math.max(0,w||0)); }
 function clampWinLeft(left,w){ return clamp(left,0,deskWinMaxLeft(w)); }
 function clampWinHoriz(el){
@@ -3335,7 +3395,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -3525,7 +3585,7 @@ function updateTasks(active){ for(var k in TASKS) TASKS[k].btn.classList.toggle(
 var lastPointerType='mouse';
 function selectIcon(el){ qsa('.icon').forEach(function(i){ i.classList.toggle('sel',i===el); }); }
 function buildDesktop(){
-  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
+  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Macromedia Director'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
   list.forEach(function(d){
     var p=DESK_POS[d[0]]||{left:4,top:6};
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
@@ -4884,6 +4944,7 @@ function openApp(id){
     case 'ssaver': msgBox('Protector de pantalla','Para ver el protector de pantalla, pulse la hora en la bandeja.','info'); break;
     case 'media': openMedia(); break;
     case 'inbox': openMail(true); break;
+    case 'director': openAdmiraDirector(); break;
   }
 }
 var DLGS={};
@@ -7303,10 +7364,10 @@ function brYoutube95Html(t){
 }
 function brEmbedHtml(t,p){
   var host=esc(brHost(p.url));
-  var fs=t.aspect==='16:9';
-  var box=t.aspect==='16:9'?'embbox':(t.aspect==='audio'?'embaudio':'embpanel');
+  var fs=t.aspect==='16:9'||t.aspect==='page';
+  var box=t.aspect==='16:9'?'embbox':(t.aspect==='audio'?'embaudio':(t.aspect==='page'?'embpage':'embpanel'));
   var allow=(window.Win95NetscapeEmbed&&window.Win95NetscapeEmbed.ALLOW_EMBED)||'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media';
-  return '<div class="p26-embed">'+
+  return '<div class="p26-embed'+(t.aspect==='page'?' page':'')+'">'+
     '<div class="webbar"><span>🔒 '+host+'</span>'+(fs?'<a data-br-fs="1">Pantalla completa</a>':'')+
     '<a data-ext="'+esc(p.url)+'">Abrir en pestaña nueva ↗</a></div>'+
     '<div class="embstage"><div class="'+box+'">'+
@@ -7346,16 +7407,14 @@ function brEmbedFullscreen(){
   var req=box.requestFullscreen||box.webkitRequestFullscreen||box.mozRequestFullScreen||box.msRequestFullscreen;
   if(req) try{ req.call(box); }catch(e){}
 }
+function brGoogleSearchUrl(q){
+  var api=window.Win95NetscapeEmbed;
+  if(api&&typeof api.googleSearchUrl==='function') return api.googleSearchUrl(q);
+  var s=String(q||'').trim();
+  return 'https://www.google.com/search?igu=1'+(s?('&q='+encodeURIComponent(s)):'');
+}
 function brPaginaBusqueda(q){
-  var key='search:'+q.toLowerCase(); if(PAGES[key]) return key;
-  PAGES[key]={url:'https://www.google.com/search?q='+encodeURIComponent(q),title:q+' - Buscar',kb:40,era:26,html:function(){
-    var low=q.toLowerCase(), hits=BR_SITES.filter(function(s){ return (s.h+' '+s.n+' '+s.d).toLowerCase().indexOf(low)>=0; });
-    if(!hits.length) hits=BR_SITES;
-    return '<div class="psr"><p style="color:#70757a;margin:0 0 12px">Resultados en AdmiraNeXT para «'+esc(q)+'»</p>'+
-      hits.map(function(s){ return '<div class="r"><cite>'+esc(s.url)+'</cite><a data-site="'+esc(s.h)+'">'+esc(s.n)+'</a><div>'+esc(s.d)+'</div></div>'; }).join('')+
-      '<div class="r"><cite>google.com</cite><a data-ext="'+esc(this.url)+'">Buscar «'+esc(q)+'» en Google ↗</a><div>Google no se deja abrir dentro de otra web: se abre en una pestaña real.</div></div></div>';
-  }};
-  return key;
+  return brPaginaWeb(brGoogleSearchUrl(q));
 }
 // Omnibox: dirección, sitio de AdmiraNeXT, página del 97 o búsqueda
 function brResolver(txt){
@@ -9123,28 +9182,249 @@ function toggleSub(id,togId){
 }
 
 /* ---------- menú Inicio ---------- */
-function closeStart(){ qs('#smenu').classList.remove('open'); qs('#sub').style.display='none'; qs('#start').classList.remove('on'); qsa('.mi').forEach(function(m){ m.classList.remove('hl'); }); }
-function buildStart(){
-  qs('#start').addEventListener('click',function(){ var m=qs('#smenu'); if(m.classList.contains('open')) closeStart(); else { m.classList.add('open'); qs('#start').classList.add('on'); } });
-  var sub=qs('#sub');
-  [['readme','Léeme.txt'],['amp',CONFIG.names.player],['browser',CONFIG.names.browser],['p2p',CONFIG.names.p2p],['media',CONFIG.names.media],['inbox','Bandeja de entrada']].forEach(function(p){
-    var it=document.createElement('div'); it.className='mi'; it.setAttribute('data-app',p[0]); it.innerHTML='<span data-ico="'+p[0]+'">'+ICONS[p[0]]+'</span><span></span>'; it.lastChild.textContent=p[1];
-    it.addEventListener('click',function(){ closeStart(); openApp(p[0]); }); sub.appendChild(it);
-  });
-  (function(){ var it=document.createElement('div'); it.className='mi'; it.setAttribute('data-app','dacli'); it.innerHTML='<span data-ico="startRun">'+(ICONS.startRun||'')+'</span><span>CLI DeepAgents</span>'; it.addEventListener('click',function(){ closeStart(); openDaCli(true); }); sub.appendChild(it); })();
-  (function(){ var it=document.createElement('div'); it.className='mi'; it.setAttribute('data-app','cdx'); it.innerHTML='<span data-ico="startRun">'+(ICONS.startRun||'')+'</span><span>Codex · Trinity (MacStudio)</span>'; it.addEventListener('click',function(){ closeStart(); openCodex(true); }); sub.appendChild(it); })();
-  qs('#mi-programs').addEventListener('click',function(){ var m=qs('#smenu'), it=qs('#mi-programs'); sub.style.display='block'; sub.style.left=(m.offsetLeft+m.offsetWidth-3)+'px'; sub.style.top=(m.offsetTop+it.offsetTop-3)+'px'; it.classList.add('hl'); });
-  var simple={
-    'mi-docs':function(){ openApp('readme'); },
-    'mi-settings':function(){ msgBox('Configuración','Pantalla: 640 × 480 · 256 colores\nProtector de pantalla: «Admira volando» (se lanza al pulsar la hora de la bandeja)\n(Lo más moderno del mercado.)','info'); },
-    'mi-find':function(){ msgBox('Buscar','Buscando «el futuro»…\nEncontrado en C:\\ADMIRA\\NEXT\\','info'); },
-    'mi-help':function(){ msgBox('Ayuda de Admira 95','¿Dudas de estrategia? Pregunta a Jensen.\n¿Todo lo demás? Pregunta a Morfeo.','info'); },
-    'mi-run':function(){ openRunDlg(); },
-    'mi-shutdown':function(){ if(MODE==='interactive') openShutdownDlg(); }
-  };
-  Object.keys(simple).forEach(function(id){ qs('#'+id).addEventListener('click',function(){ closeStart(); simple[id](); }); });
-  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start')) closeStart(); },true);
+var START_SUB=null, START_SUB_T=null;
+function closeStart(){
+  qs('#smenu').classList.remove('open');
+  hideStartSub(true);
+  qs('#start').classList.remove('on');
+  qsa('#smenu .mi,#sub .mi').forEach(function(m){ m.classList.remove('hl'); });
 }
+function hideStartSub(now){
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  function go(){
+    var sub=qs('#sub'); if(!sub) return;
+    sub.style.display='none'; sub.innerHTML='';
+    START_SUB=null;
+    qsa('#smenu .mi').forEach(function(m){ m.classList.remove('hl'); });
+  }
+  if(now) go(); else START_SUB_T=setTimeout(go,280);
+}
+function startPrograms(){
+  return [
+    {id:'readme',ico:'readme',label:'Léeme.txt',fn:function(){ openApp('readme'); }},
+    {id:'amp',ico:'amp',label:CONFIG.names.player,fn:function(){ openApp('amp'); }},
+    {id:'browser',ico:'browser',label:CONFIG.names.browser,fn:function(){ openApp('browser'); }},
+    {id:'p2p',ico:'p2p',label:CONFIG.names.p2p,fn:function(){ openApp('p2p'); }},
+    {id:'media',ico:'media',label:CONFIG.names.media,fn:function(){ openApp('media'); }},
+    {id:'inbox',ico:'inbox',label:'Bandeja de entrada',fn:function(){ openApp('inbox'); }},
+    {id:'director',ico:'director',label:'Macromedia Director',fn:function(){ openApp('director'); }},
+    {id:'dacli',ico:'startRun',label:'CLI DeepAgents',fn:function(){ openDaCli(true); }},
+    {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }}
+  ];
+}
+function startRecentDocs(){
+  var out=[], seen={};
+  function add(id,name,ico,kind){
+    if(!id||seen[id]) return;
+    seen[id]=1; out.push({id:id,name:name||id,ico:ico||'txt',kind:kind||'doc'});
+  }
+  if(typeof DOCS==='object'&&DOCS){
+    Object.keys(DOCS).forEach(function(id){
+      var d=DOCS[id]; if(!d) return;
+      add(id, d.name||d.title||id, d.ico||'txt', 'doc');
+    });
+  }
+  if(!seen.readme) add('readme','Léeme.txt','readme','app');
+  return out.slice(0,10);
+}
+function fillStartSub(kind){
+  var sub=qs('#sub'); if(!sub) return;
+  sub.innerHTML='';
+  function item(ico,label,fn,dis,app){
+    var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
+    if(app) it.setAttribute('data-app',app);
+    it.innerHTML='<span data-ico="'+(ico||'txt')+'">'+(ICONS[ico]||ICONS.txt||'')+'</span><span></span>';
+    it.lastChild.textContent=label;
+    if(!dis&&fn) it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); closeStart(); fn(); });
+    sub.appendChild(it);
+    return it;
+  }
+  if(kind==='programs'){
+    startPrograms().forEach(function(p){ item(p.ico,p.label,p.fn,false,p.id); });
+  } else if(kind==='docs'){
+    var docs=startRecentDocs();
+    if(!docs.length) item('txt','(Vacío)',null,true);
+    else docs.forEach(function(d){
+      item(d.ico,d.name,function(){
+        if(d.kind==='doc'&&typeof openDoc==='function'&&DOCS[d.id]) openDoc(d.id);
+        else if(d.id==='readme') openApp('readme');
+        else if(typeof openDoc==='function') openDoc(d.id);
+        else openApp('readme');
+      });
+    });
+  } else if(kind==='settings'){
+    item('ssaver','Pantalla...',function(){ msgBox('Propiedades de Pantalla','Fondo: Admira 95 (verde azulado)\nProtector de pantalla: «Admira volando» (se lanza al pulsar la hora de la bandeja)\nResolución: 640 × 480 · 256 colores','info'); });
+    item('ssaver','Protector de pantalla...',function(){ msgBox('Protector de pantalla','Para ver el protector «Admira volando», pulsa la hora en la bandeja.','info'); });
+    item('startSettings','Barra de tareas...',function(){ msgBox('Barra de tareas','La barra de tareas está siempre visible abajo.\nDesde ella abres Inicio, las ventanas y la bandeja (reloj, correo, volumen).','info'); });
+  } else if(kind==='find'){
+    item('startFind','En Internet...',function(){ openFindDialog(); });
+    item('folder','En el escritorio...',function(){ openDeskFindDialog(); });
+  }
+  START_SUB=kind;
+}
+function placeStartSub(anchorId){
+  var m=qs('#smenu'), it=qs('#'+anchorId), sub=qs('#sub');
+  if(!m||!it||!sub) return;
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  sub.style.display='block';
+  sub.style.left=(m.offsetLeft+m.offsetWidth-3)+'px';
+  sub.style.top=(m.offsetTop+it.offsetTop-3)+'px';
+  qsa('#smenu .mi').forEach(function(x){ x.classList.toggle('hl', x.id===anchorId); });
+}
+function showStartSub(kind, anchorId){
+  fillStartSub(kind);
+  placeStartSub(anchorId);
+}
+function buildStart(){
+  qs('#start').addEventListener('click',function(e){ e.stopPropagation(); var m=qs('#smenu'); if(m.classList.contains('open')) closeStart(); else { m.classList.add('open'); qs('#start').classList.add('on'); } });
+  var fly={
+    'mi-programs':function(){ showStartSub('programs','mi-programs'); },
+    'mi-docs':function(){ showStartSub('docs','mi-docs'); },
+    'mi-settings':function(){ showStartSub('settings','mi-settings'); },
+    'mi-find':function(){ showStartSub('find','mi-find'); }
+  };
+  Object.keys(fly).forEach(function(id){
+    var el=qs('#'+id); if(!el) return;
+    el.addEventListener('mouseenter',function(){ if(qs('#smenu').classList.contains('open')) fly[id](); });
+    el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
+  });
+  qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
+  qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
+  qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
+  ['mi-help','mi-run','mi-shutdown'].forEach(function(id){
+    var el=qs('#'+id); if(!el) return;
+    el.addEventListener('mouseenter',function(){
+      qsa('#smenu .mi').forEach(function(x){ x.classList.toggle('hl', x.id===id); });
+      hideStartSub();
+    });
+  });
+  var sub=qs('#sub');
+  sub.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
+  sub.addEventListener('mouseleave',function(){ hideStartSub(); });
+  qs('#smenu').addEventListener('mouseleave',function(e){
+    var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#smenu')))) return;
+    hideStartSub();
+  });
+  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start,#findw,#deskfindw')) closeStart(); },true);
+  wireFindDialogs();
+  wireAdmiraDirector();
+}
+
+var ADMIRA_DIRECTOR_URL='https://www.ainimation.studio/studio.html?lang=es';
+function openHelp(){
+  var url=(location.origin||'https://www.admira.live')+'/help/';
+  openBrowser();
+  brNavegar(url);
+}
+function openInternetSearch(q){
+  openBrowser();
+  brNavegar(brGoogleSearchUrl(q));
+}
+function openFindDialog(){
+  var w=qs('#findw'); if(!w) return;
+  w.style.display='block';
+  addTask('findw','Buscar en Internet','startFind',[w]);
+  focusWin(w);
+  var q=qs('#findQ'); if(q){ q.value=''; setTimeout(function(){ try{ q.focus(); }catch(e){} },50); }
+}
+function closeFindDialog(){ var w=qs('#findw'); if(w) w.style.display='none'; removeTask('findw'); }
+function openDeskFindDialog(){
+  var w=qs('#deskfindw'); if(!w) return;
+  w.style.display='block';
+  addTask('deskfindw','Buscar: Todos los archivos','startFind',[w]);
+  focusWin(w);
+  var r=qs('#deskfindR'); if(r) r.textContent='';
+  var q=qs('#deskfindQ'); if(q){ q.value=''; setTimeout(function(){ try{ q.focus(); }catch(e){} },50); }
+}
+function closeDeskFind(){ var w=qs('#deskfindw'); if(w) w.style.display='none'; removeTask('deskfindw'); }
+function runDeskFind(){
+  var q=(qs('#deskfindQ')&&qs('#deskfindQ').value||'').trim().toLowerCase();
+  var box=qs('#deskfindR'); if(!box) return;
+  box.innerHTML='';
+  if(!q){ box.textContent='Escribe un nombre de archivo o programa.'; return; }
+  var hits=[];
+  qsa('#desk > .icon').forEach(function(el){
+    var def=el._def; if(!def) return;
+    var name=String(def.label||def.name||def.id||'');
+    if(name.toLowerCase().indexOf(q)<0) return;
+    hits.push({name:name,ico:def.ico||def.id,fn:function(){
+      closeDeskFind();
+      if(def.app) openApp(def.app);
+      else if(def.kind==='doc'&&typeof openDoc==='function') openDoc(def.docId||def.id);
+      else if(def.kind==='folder'&&typeof openFolder==='function') openFolder(def.id);
+      else try{ el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); }catch(err){}
+    }});
+  });
+  startPrograms().forEach(function(p){
+    if(p.label.toLowerCase().indexOf(q)<0) return;
+    if(hits.some(function(h){ return h.name===p.label; })) return;
+    hits.push({name:p.label,ico:p.ico,fn:function(){ closeDeskFind(); p.fn(); }});
+  });
+  if(!hits.length){ box.textContent='No se encontró «'+q+'».'; return; }
+  hits.slice(0,12).forEach(function(h){
+    var it=document.createElement('div'); it.className='mi'; it.style.height='22px';
+    it.innerHTML='<span data-ico="'+h.ico+'">'+(ICONS[h.ico]||ICONS.txt||'')+'</span><span></span>';
+    it.lastChild.textContent=h.name;
+    it.addEventListener('dblclick',h.fn);
+    it.addEventListener('click',h.fn);
+    box.appendChild(it);
+  });
+}
+function wireFindDialogs(){
+  var go=qs('#findGo'), cancel=qs('#findCancel'), inp=qs('#findQ');
+  if(go&&!go._wired){ go._wired=true; go.addEventListener('click',function(){ var q=inp?inp.value:''; closeFindDialog(); openInternetSearch(q); }); }
+  if(cancel&&!cancel._wired){ cancel._wired=true; cancel.addEventListener('click',closeFindDialog); }
+  if(inp&&!inp._wired){ inp._wired=true; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); var q=inp.value; closeFindDialog(); openInternetSearch(q); } }); }
+  var dgo=qs('#deskfindGo'), dca=qs('#deskfindCancel'), din=qs('#deskfindQ');
+  if(dgo&&!dgo._wired){ dgo._wired=true; dgo.addEventListener('click',runDeskFind); }
+  if(dca&&!dca._wired){ dca._wired=true; dca.addEventListener('click',closeDeskFind); }
+  if(din&&!din._wired){ din._wired=true; din.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); runDeskFind(); } }); }
+  var fc=qs('[data-close="findw"]'), fm=qs('[data-min="findw"]');
+  if(fc&&!fc._wired){ fc._wired=true; fc.addEventListener('click',closeFindDialog); }
+  if(fm&&!fm._wired){ fm._wired=true; fm.addEventListener('click',function(){ minimize('findw'); }); }
+  var dc=qs('[data-close="deskfindw"]'), dm=qs('[data-min="deskfindw"]');
+  if(dc&&!dc._wired){ dc._wired=true; dc.addEventListener('click',closeDeskFind); }
+  if(dm&&!dm._wired){ dm._wired=true; dm.addEventListener('click',function(){ minimize('deskfindw'); }); }
+}
+function openAdmiraDirector(){
+  var w=qs('#dirw'); if(!w) return;
+  w.style.display='block';
+  addTask('dirw','Admira Director','director',[w]);
+  var fr=qs('#dirFrame');
+  if(fr&&fr.getAttribute('src')!==ADMIRA_DIRECTOR_URL) fr.setAttribute('src',ADMIRA_DIRECTOR_URL);
+  focusWin(w);
+  winMaximize(w);
+  var st=qs('#dirSt'); if(st) st.textContent='Zona Admira Director · ainimation.studio';
+}
+function closeAdmiraDirector(){
+  directorExitFs();
+  var fr=qs('#dirFrame'); if(fr) fr.setAttribute('src','about:blank');
+  var w=qs('#dirw'); if(w){ w.style.display='none'; if(w.classList.contains('max')) winRestore(w); }
+  removeTask('dirw');
+}
+function directorExitFs(){
+  var d=document, fn=d.exitFullscreen||d.webkitExitFullscreen||d.mozCancelFullScreen||d.msExitFullscreen;
+  if(fn&&(d.fullscreenElement||d.webkitFullscreenElement)) try{ fn.call(d); }catch(e){}
+}
+function directorFullscreen(){
+  var box=qs('#dirStage')||qs('#dirw'); if(!box) return;
+  var req=box.requestFullscreen||box.webkitRequestFullscreen||box.mozRequestFullScreen||box.msRequestFullscreen;
+  if(req) try{ req.call(box); }catch(e){ directorOpenExternal(); }
+  else directorOpenExternal();
+}
+function directorOpenExternal(){
+  try{ window.open(ADMIRA_DIRECTOR_URL,'_blank','noopener,noreferrer'); }catch(e){}
+  msgBox('Admira Director','Si el estudio no aparece dentro de la ventana (el sitio o el navegador pueden bloquear la incrustación), se ha abierto ainimation.studio en una ventana nueva.','info');
+}
+function wireAdmiraDirector(){
+  var fs=qs('#dirFs'), ext=qs('#dirExt');
+  if(fs&&!fs._wired){ fs._wired=true; fs.addEventListener('click',function(e){ e.preventDefault(); directorFullscreen(); }); }
+  if(ext&&!ext._wired){ ext._wired=true; ext.addEventListener('click',function(e){ e.preventDefault(); directorOpenExternal(); }); }
+  var c=qs('[data-close="dirw"]'), m=qs('[data-min="dirw"]');
+  if(c&&!c._wired){ c._wired=true; c.addEventListener('click',closeAdmiraDirector); }
+  if(m&&!m._wired){ m._wired=true; m.addEventListener('click',function(){ minimize('dirw'); }); }
+}
+
 
 /* =========================================================
    MODO DEMO (usuario fantasma) ↔ MODO INTERACTIVO
@@ -9497,7 +9777,7 @@ function boot(){
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r336';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
-  import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-netscape';
+  import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
   import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r336';
   import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r336';

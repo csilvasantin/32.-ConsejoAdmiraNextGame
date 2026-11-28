@@ -2400,7 +2400,7 @@ var CONFIG = {
     // Presencia real (Carlos 25-11-2026 v2): en verde quien tiene el canal de despertar operativo (respondió o cerró un encargo en 24 h,
     // o latido < 15 min) y no tiene un mensaje de Carlos sin contestar > 10 min ni el webhook roto;
     // el resto, en «Fuera de línea» con los 3 contactos de la demo. Si la fuente falla: desconocido (gris), nunca verde.
-    presencia:{ url:'/api/win95/presencia', cadaSeg:30 },
+    presencia:{ url:'/api/win95/presencia', cadaSeg:900 },   // t1420u: estado de ICQGram al cargar, cada 15 min mientras Win95 está visible y al cambiar algo (antes: cada 30 s)
     deepagents:{ url:'/api/win95/deepagents' } },
   // ICQGram · contactos de la demo (auto = respuesta automática; on:false = fuera de línea)
   contacts: [
@@ -3642,7 +3642,7 @@ function removeTask(key){ var t=TASKS[key]; if(!t) return; t.btn.parentNode.remo
 function minimize(key){ if(key==='brw'&&typeof brExitFs==='function') brExitFs(); var t=TASKS[key]; if(!t) return; t.min=true; t.wins.forEach(function(w){ w.style.display='none'; }); t.btn.classList.remove('on'); }
 function toggleTask(key){
   var t=TASKS[key]; if(!t) return;
-  if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display='block'; }); focusWin(t.wins[0]); }
+  if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display='block'; }); focusWin(t.wins[0]); if(key==='icq'&&MODE==='interactive'&&typeof icqExpandirPorUsuario==='function') icqExpandirPorUsuario(); }
   else if(t.btn.classList.contains('on')) minimize(key);
   else focusWin(t.wins[0]);
 }
@@ -5045,7 +5045,7 @@ function openApp(id){
     case 'mypc': openMyPc(); break;
     case 'trash': openTrash(); break;
     case 'browser': openBrowser(); break;
-    case 'chat': openIcq(); break;
+    case 'chat': openIcq(true); break;
     case 'p2p': openNap(); break;
     case 'ssaver': openDisplayProps('ssaver'); break;
     case 'media': openMedia(); break;
@@ -6673,7 +6673,7 @@ var CONSEJO=[
   {id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales',sinChat:true},{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales',sinChat:true}
 ];
 function chc(){ return window.ChatHiloClient||null; }
-function consejero(id){ for(var i=0;i<CONSEJO.length;i++) if(CONSEJO[i].id===id){ var c=CONSEJO[i], pr=presenciaDe(c.persona); return {id:c.id,persona:c.persona,name:c.name,cuenta:c.cuenta,sinChat:!!c.sinChat,chat:c.sinChat?null:'/chat/'+c.persona+'/',status:presenciaTxt(pr,c.sinChat),on:pr.online===true,desconocido:pr.online!==true&&pr.online!==false,real:true,hoy:pr.hoy||0}; } return null; }
+function consejero(id){ for(var i=0;i<CONSEJO.length;i++) if(CONSEJO[i].id===id){ var c=CONSEJO[i], pr=presenciaDe(c.persona); return {id:c.id,persona:c.persona,name:c.name,cuenta:c.cuenta,sinChat:!!c.sinChat,chat:c.sinChat?null:'/chat/'+c.persona+'/',status:presenciaTxt(pr,c.sinChat),on:pr.online===true,desconocido:pr.online!==true&&pr.online!==false,real:true,hoy:pr.hoy||0,ultima:pr.ultima_respuesta||0}; } return null; }
 /* Presencia real: /api/win95/presencia, uniforme por cuenta de Grok Bot (Leyendas / Actuales): en línea si la cuenta responde. */
 var PRES={datos:null,at:0,timer:null,enVuelo:false};
 function presenciaDe(persona){ var d=PRES.datos, l=d&&d.consejeros||[]; for(var i=0;i<l.length;i++) if(l[i].persona===persona) return l[i]; return {persona:persona,online:null}; }
@@ -6685,18 +6685,88 @@ function presenciaTxt(pr,sinChat){
   return dir+' · estado desconocido';
 }
 function presenciaCargar(){
-  var cfg=CONFIG.icqgram.presencia; if(!cfg||PRES.enVuelo) return;
-  PRES.enVuelo=true;
+  var cfg=CONFIG.icqgram.presencia; if(!cfg) return;
+  if(PRES.enVuelo){ PRES.repetir=true; return; }   // un cambio llegó con otra lectura en vuelo: se repite al terminar
+  PRES.enVuelo=true; PRES.repetir=false;
   fetch(cfg.url,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
     .then(function(r){ return r.ok?r.json():null; })
     .then(function(d){ PRES.datos=(d&&d.ok&&Array.isArray(d.consejeros))?d:null; })
     .catch(function(){ PRES.datos=null; })
-    .then(function(){ PRES.enVuelo=false; PRES.at=now(); renderContacts(); });
+    .then(function(){ PRES.enVuelo=false; PRES.at=now(); renderContacts(); if(PRES.repetir){ PRES.repetir=false; presenciaCargar(); } });
 }
+/* ---------- Refresco del estado de ICQGram (Carlos t1420u, 28-11-2026 19:32) ----------
+   Antes (r342): un setInterval cada cfg.cadaSeg = 30 s (presencia + DeepAgents) mientras la pestaña no estuviera
+   oculta y ICQGram en línea; MISIONES (misión en curso / hechas) no se refrescaba solo.
+   Ahora: (a) una lectura al cargar; (b) mientras Win95 está cargado Y visible (Page Visibility API), una lectura cada
+   15 min (cfg.cadaSeg = 900) y otra inmediata cuando hay un cambio; al volver a verse, lectura inmediata si el dato
+   tiene 15 min o más; oculto = ningún temporizador ni petición. Cada lectura trae presencia + DeepAgents + misiones.
+   Señales de cambio, todas ya existentes y sin coste (nada de sondeo nuevo): un turno nuevo de un consejero en el hilo
+   abierto (pollReal), enviarle un mensaje, abrir ICQGram, o el evento «icqgram:cambio» (window.dispatchEvent) que
+   puede lanzar cualquier otra ventana. Entre dos lecturas por cambio hay un mínimo de ICQ_REF.gapMs. */
+var ICQ_REF={cadaMs:900000,gapMs:5000,at:0,timer:null,trail:null,n:0,motivo:'',cableado:false};
+function icqEstadoProgramar(){
+  clearTimeout(ICQ_REF.timer); ICQ_REF.timer=null;
+  if(!icqgLive()||document.hidden) return;           // oculto o sin ICQGram real: ningún temporizador
+  var falta=Math.max(0,ICQ_REF.cadaMs-(now()-ICQ_REF.at));
+  ICQ_REF.timer=setTimeout(function(){ ICQ_REF.timer=null; icqEstadoRefrescar('15 min',0); },falta);
+}
+function icqEstadoRefrescar(motivo,gap,forzar){
+  if(!forzar&&(!icqgLive()||document.hidden)) return false;
+  var g=gap==null?ICQ_REF.gapMs:gap, t=now();
+  if(ICQ_REF.at&&t-ICQ_REF.at<g){
+    if(!ICQ_REF.trail&&!document.hidden){ ICQ_REF.trail=setTimeout(function(){ ICQ_REF.trail=null; icqEstadoRefrescar(motivo,0); },g-(t-ICQ_REF.at)); }
+    return false;
+  }
+  clearTimeout(ICQ_REF.trail); ICQ_REF.trail=null;
+  ICQ_REF.at=t; ICQ_REF.n++; ICQ_REF.motivo=motivo;
+  presenciaCargar(); deepCargar(); loadMisiones(true);
+  icqEstadoProgramar();
+  return true;
+}
+function icqEstadoSiViejo(maxMs,motivo){ if(!ICQ_REF.at||now()-ICQ_REF.at>=maxMs) return icqEstadoRefrescar(motivo,0); return false; }
+function icqEstadoVisibilidad(){
+  if(!icqgLive()) return;
+  if(document.hidden){ clearTimeout(ICQ_REF.timer); ICQ_REF.timer=null; clearTimeout(ICQ_REF.trail); ICQ_REF.trail=null; return; }
+  if(!icqEstadoSiViejo(ICQ_REF.cadaMs,'visible')) icqEstadoProgramar();
+}
+function icqCambio(motivo){ icqEstadoRefrescar(motivo||'cambio'); }
 function presenciaVigilar(){
   var cfg=CONFIG.icqgram.presencia; if(!cfg) return;
-  clearInterval(PRES.timer); presenciaCargar(); deepCargar();
-  PRES.timer=setInterval(function(){ if(!document.hidden&&icqgLive()){ presenciaCargar(); deepCargar(); } },(cfg.cadaSeg||30)*1000);
+  ICQ_REF.cadaMs=Math.max(1000,(cfg.cadaSeg||900)*1000);
+  clearInterval(PRES.timer);
+  if(!ICQ_REF.cableado){
+    ICQ_REF.cableado=true;
+    document.addEventListener('visibilitychange',icqEstadoVisibilidad);
+    window.addEventListener('focus',icqEstadoVisibilidad);
+    window.addEventListener('online',icqEstadoVisibilidad);
+    window.addEventListener('icqgram:cambio',function(e){ icqCambio(e&&e.detail&&e.detail.motivo||'evento'); });
+  }
+  icqEstadoRefrescar('carga',0,true);                // (a) al cargar, aunque la pestaña cargue en segundo plano
+}
+/* Quién está «en uso» (Carlos t1420u): su chat está abierto aquí, tiene un mensaje sin leer, está trabajando según su latido o
+   respondió hace menos de 15 min. Esos salen abiertos; si no hay ninguno, los grupos de consejeros van plegados. */
+var ICQ_USO_SEG=900;
+var ICQ_UI={abierto:false,grupo:{},fila:{}};          // por sesión: ICQGram abierto por el usuario / pliegues y filas tocados a mano
+var ICQ_AUTO={leyendas:1,actuales:1,offline:1,'en-linea':1};
+function icqEnUso(c){
+  if(!c||c.deep||!c.real) return false;
+  if(ICQ.who===c.id) return true;                  // su chat está abierto (closeChat pone ICQ.who=null)
+  if(ICQ.pending[c.id]) return true;
+  var m=misionConsejero(c); if(m&&m.fuente==='latido') return true;
+  return !!(c.ultima&&now()/1000-c.ultima<ICQ_USO_SEG);
+}
+function icqGrupoAuto(key){ return icqgLive()&&!!ICQ_AUTO[key]; }
+function icqGrupoPlegado(key,lista){
+  if(!icqGrupoAuto(key)) return !!ICQ_FOLD[key];
+  if(key in ICQ_UI.grupo) return ICQ_UI.grupo[key];
+  if(ICQ_UI.abierto) return false;
+  return !(lista||[]).some(icqEnUso);
+}
+function icqFilaAbierta(c){ if(c.id in ICQ_UI.fila) return ICQ_UI.fila[c.id]; return !!ICQ_OPEN[c.id]||(icqgLive()&&icqEnUso(c)); }
+/** El usuario abre ICQGram/GrokBot (bandeja, Inicio, barra de tareas): la lista se despliega. */
+function icqExpandirPorUsuario(){
+  ICQ_UI.abierto=true; ICQ_UI.grupo={};
+  renderContacts(); icqEstadoSiViejo(60000,'abrir');
 }
 function icqgLive(){ return ICQG.on&&MODE==='interactive'; }
 // Solo en admira.live: carga el cliente oficial del chat (sesión de Google, /api/chat/hilo y /api/chat/enviar).
@@ -6836,7 +6906,7 @@ function pollReal(cg,id){
       (r.turnos||[]).forEach(function(t){
         if(!ICQG.known[t.id]){
           ICQG.known[t.id]=1; addTurn(cg,t);
-          if(t.rol!=='carlos'){ sfxUhOh(); ICQG.waitingSince=0; setStatus(cg.name+' ha respondido · '+(t.hora||hhmm())); }
+          if(t.rol!=='carlos'){ sfxUhOh(); ICQG.waitingSince=0; setStatus(cg.name+' ha respondido · '+(t.hora||hhmm())); icqCambio('hilo'); }
         } else if(t.rol==='carlos') updateTicks(t);
       });
       tick();
@@ -6879,7 +6949,7 @@ function sendReal(text){
     if(r.status>=200&&r.status<300){
       var tu=r.turno||{}; updateTicks({id:msgId,rol:'carlos',entrega:tu.entrega||'entregado',encargo:tu.encargo,encargo_estado:tu.encargo_estado,autor_nombre:tu.autor_nombre});
       if(tu.id&&tu.id!==msgId) updateTicks({id:tu.id,rol:'carlos',entrega:tu.entrega||'entregado',encargo:tu.encargo,encargo_estado:tu.encargo_estado,autor_nombre:tu.autor_nombre});
-      ICQG.waitingSince=now(); sfxBlip(); if(ICQG.kick) ICQG.kick(); setStatus('Entregado'+(tu.encargo?' · encargo #'+tu.encargo:'')+' · '+cg.name.split(' ').pop()+' está escribiendo… (puede tardar unos segundos)');
+      ICQG.waitingSince=now(); sfxBlip(); if(ICQG.kick) ICQG.kick(); icqCambio('envio'); setStatus('Entregado'+(tu.encargo?' · encargo #'+tu.encargo:'')+' · '+cg.name.split(' ').pop()+' está escribiendo… (puede tardar unos segundos)');
     }
     else setStatus('No se pudo enviar ('+r.status+')'+(r.error?': '+r.error:''));
   }).catch(function(e){
@@ -7052,11 +7122,11 @@ function deepCargar(){
 }
 function renderContacts(){
 
-  function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=!!ICQ_OPEN[c.id]; var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
+  function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=icqFilaAbierta(c); var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
   var live=icqgLive(), off=CONFIG.contacts.filter(function(c){ return !c.on; }), on;
   // DeepAgents: cabecera «(N abiertos · M distintos)» del censo de apps de escritorio (/api/win95/deepagents), nunca el % de cupo; «(sin dato)» solo si no hay pulso ni process_snapshot. Una línea por deepagent con app y las máquinas donde está abierto.
   // Por cuenta: «Leyendas (15 % usado)» = % del plan Grok Bot semanal ya gastado (el mismo sentido que en la app), si hay lectura vigente (< 13 h y antes del reset); si la lectura tiene 2 h o más, se añade «hace X h»; si no hay dato vigente, «(sin dato)» o «(sin dato fresco)», nunca un número viejo presentado como actual. El tooltip trae usado, lo que queda, la hora de la lectura, la renovación y la fuente. Al lado de cada consejero, «(n)» = misiones hechas (encargos done de su bandeja) y «· misión» = la que está en curso (latido trabajando o encargo in_progress/ack; si no, la declarada en su carpeta de Miscelánea). Las dos salen de /api/win95/misiones, la misma fuente que la barra de título de su carpeta. «(0)» se muestra. «Fuera de línea» = cuentas caídas + los 3 de la demo. DeepAgents va justo antes, plegado por defecto.
-  var grp=function(t,l,k){ var key=k||(t==='Fuera de línea'?'offline':t==='En línea'?'en-linea':'g'); var folded=!!ICQ_FOLD[key]; var cu=k==='deepagents'?deepCab():(k?cupoCab(k):{txt:'',title:''}); var label=k?(t+(cu.txt?' '+cu.txt:'')):(t+' ('+l.length+')'); var h='<div class="csec'+(folded?' col':'')+'" data-grp="'+esc(key)+'">'; h+='<div class="cgrp" data-grp="'+esc(key)+'"'+(cu.title?' title="'+esc(cu.title)+'"':'')+'><span class="chv">'+(folded?'▸':'▾')+'</span> '+label+'</div>'; return h+'<div class="cbody">'+l.map(row).join('')+'</div></div>'; }, html;
+  var grp=function(t,l,k){ var key=k||(t==='Fuera de línea'?'offline':t==='En línea'?'en-linea':'g'); var folded=icqGrupoPlegado(key,l); var cu=k==='deepagents'?deepCab():(k?cupoCab(k):{txt:'',title:''}); var label=k?(t+(cu.txt?' '+cu.txt:'')):(t+' ('+l.length+')'); var h='<div class="csec'+(folded?' col':'')+'" data-grp="'+esc(key)+'">'; h+='<div class="cgrp" data-grp="'+esc(key)+'"'+(cu.title?' title="'+esc(cu.title)+'"':'')+'><span class="chv">'+(folded?'▸':'▾')+'</span> '+label+'</div>'; return h+'<div class="cbody">'+l.map(row).join('')+'</div></div>'; }, html;
   if(live){ var todos=CONSEJO.map(function(c){ return consejero(c.id); }), de=function(k){ return todos.filter(function(c){ return c.on&&c.cuenta===k; }); };
     off=todos.filter(function(c){ return !c.on; }).concat(off); html=grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
   else html=grp('En línea',CONFIG.contacts.filter(function(c){ return c.on; }));
@@ -7082,14 +7152,14 @@ function dockIcq(){
   w.style.left=Math.max(4, DESK_RIGHT_COL-ww-8)+'px';
   w.style.top=Math.max(4, dh-hh-4)+'px';
 }
-function openIcq(){
+function openIcq(usuario){
   var w=qs('#icq'); dockIcq(); w.style.display='block'; ICQ.open=true;
   if(TASKS.icq&&TASKS.icq.min) toggleTask('icq');
-  addTask('icq',CONFIG.names.chat,'chat',[w]); focusWin(w); renderContacts();
+  addTask('icq',CONFIG.names.chat,'chat',[w]); focusWin(w); if(usuario&&MODE==='interactive') icqExpandirPorUsuario(); else renderContacts();
   if(MODE==='interactive'&&!ICQ.greeted&&!icqgLive()){ ICQ.greeted=true; clearTimeout(ICQ.timer); ICQ.timer=setTimeout(function(){ if(ICQ.open) icqIncoming('jensen'); },1500); }
 }
 function toggleIcqTray(){
-  if(!ICQ.open||qs('#icq').style.display==='none'){ openIcq(); return; }
+  if(!ICQ.open||qs('#icq').style.display==='none'){ openIcq(true); return; }
   if(TASKS.icq&&TASKS.icq.min){ toggleTask('icq'); return; }
   closeIcq();
 }
@@ -7123,10 +7193,10 @@ function openChat(id){
   if(c.auto){ addMsg(c.name,c.auto,'them',true); setStatus('Respuesta automática'); ICQ.ended=true; return; }
   var s=CONFIG.chat[id]; if(s) runNode(s.start,had);
 }
-function closeChat(){ ICQ.chatId++; ICQ.busy=false; ICQ.who=null; qs('#icqc').style.display='none'; removeTask('icqc'); }
+function closeChat(){ ICQ.chatId++; ICQ.busy=false; ICQ.who=null; qs('#icqc').style.display='none'; removeTask('icqc'); if(ICQ_UI&&ICQ.open) renderContacts(); }
 function closeIcq(){
   closeChat(); clearTimeout(ICQ.timer);
-  ICQ.pending={}; ICQ.greeted=false; ICQ.sel=null; ICQ.open=false; ICQ.ended=false;
+  ICQ.pending={}; ICQ.greeted=false; ICQ.sel=null; ICQ.open=false; ICQ.ended=false; ICQ_UI.abierto=false; ICQ_UI.grupo={};
   qs('#icq').style.display='none'; removeTask('icq'); renderContacts();
 }
 async function runNode(key,instant){
@@ -7167,11 +7237,11 @@ function wireIcq(){
   loadIcqFold();
   list.addEventListener('click',function(e){
     var g=e.target.closest('.cgrp');
-    if(g){ var k=g.getAttribute('data-grp'); if(k){ ICQ_FOLD[k]=!ICQ_FOLD[k]; saveIcqFold(); renderContacts(); } return; }
+    if(g){ var k=g.getAttribute('data-grp'); if(k){ if(icqGrupoAuto(k)) ICQ_UI.grupo[k]=!g.parentNode.classList.contains('col'); else { ICQ_FOLD[k]=!ICQ_FOLD[k]; saveIcqFold(); } renderContacts(); } return; }
     var tog=e.target.closest('.ctog'), r=e.target.closest('.crow'); if(!r) return;
     var id=r.getAttribute('data-id'), c=contact(id);
     ICQ.sel=id; qsa('.crow',list).forEach(function(x){ x.classList.toggle('sel',x.getAttribute('data-id')===id); });
-    if(tog||(c&&c.deep)){ ICQ_OPEN[id]=!ICQ_OPEN[id]; saveIcqFold(); renderContacts(); return; }
+    if(tog||(c&&c.deep)){ var ab=!icqFilaAbierta(c); ICQ_UI.fila[id]=ab; if(ab) ICQ_OPEN[id]=true; else delete ICQ_OPEN[id]; saveIcqFold(); renderContacts(); return; }
     if(e.isTrusted&&lastPointerType==='touch') openChat(id);
   });
   list.addEventListener('dblclick',function(e){ if(e.target.closest('.cgrp')||e.target.closest('.ctog')) return; var r=e.target.closest('.crow'); if(!r) return; var id=r.getAttribute('data-id'), c=contact(id); if(c&&c.deep){ ICQ_OPEN[id]=true; saveIcqFold(); renderContacts(); return; } openChat(id); });
@@ -9873,6 +9943,7 @@ function takeOver(){
   if(ICQ.open&&ICQG.on){ closeChat(); renderContacts(); }   // ICQGram pasa de la demo a los consejeros reales
   openIcq();
   applyWinLayout();
+  icqEstadoVisibilidad();            // t1420u: al pasar a interactivo (openIcq sin «usuario» = automático, plegado si nadie está en uso) programa el refresco de 15 min o lee si el dato está viejo
   hideBoot();
   if(qs('#shut').style.display==='block'||qs('#shade').style.display==='block'){ qs('#shut').style.display='none'; qs('#shut').classList.remove('more'); qs('#shade').style.display='none'; }
   closeStart();

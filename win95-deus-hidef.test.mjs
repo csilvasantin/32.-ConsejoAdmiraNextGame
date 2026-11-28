@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS,
+  HIDEF_FOTOGRAMA, cadenaFotograma, colocarFotograma, fotoAlpha, fotogramaDensidad, fotogramaMuestra,
   HIDEF_AUDIO, HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_VERDE,
   envolventeEn, aperturaBoca, relojSecuencia, elegirAudio,
   parseHidef, faseEn, hidefBudget, textoProyecto, wrapTexto, samplePoints, faceDensity, faceSample,
@@ -154,7 +156,7 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r337', () => {
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r339', () => {
   assert.match(scene, /parseHidef\(inp && inp\.value\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);
@@ -163,9 +165,9 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r337'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r339'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r337/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r339/);
   assert.match(html, /\.deus-hidef\{/);
 });
 
@@ -227,8 +229,99 @@ test('textos en verde fósforo sobre negro; UI verde; botón Silencio y Activar 
   assert.match(html, /\.hidef-btn\{[^}]*color:#39ff6a/);
 });
 
-test('solo el fragmento de audio: nada de vídeo ni fotogramas de la película en windows95/media', () => {
-  const media = readdirSync(new URL('./windows95/media/', import.meta.url));
-  assert.deepEqual(media.sort(), ['deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm']);
-  for (const f of media) assert.ok(statSync(new URL('./windows95/media/' + f, import.meta.url)).size < 200000, f);
+function jpgAncho(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xc3) return { alto: buf.readUInt16BE(i + 5), ancho: buf.readUInt16BE(i + 7) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+test('en windows95/media solo los 3 audios y el fotograma (WebP/AVIF/JPG); nada de vídeo en el repo', () => {
+  const media = readdirSync(new URL('./windows95/media/', import.meta.url)).sort();
+  assert.deepEqual(media, [
+    'deus-fotograma.avif', 'deus-fotograma.jpg', 'deus-fotograma.webp',
+    'deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm',
+  ]);
+  for (const f of media) assert.ok(statSync(new URL('./windows95/media/' + f, import.meta.url)).size < 400000, f);
+  const raiz = new URL('./', import.meta.url).pathname;
+  const mal = [];
+  (function recorre(dir, prof) {
+    if (prof > 6) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git') continue;
+      const ruta = join(dir, e.name);
+      if (e.isDirectory()) recorre(ruta, prof + 1);
+      else if (/\.(mp4|m4v|mov|mkv|avi|mpg|mpeg|wmv|flv)$/i.test(e.name) && /deus|matrix|neo/i.test(e.name)) mal.push(ruta);
+    }
+  })(raiz, 0);
+  assert.deepEqual(mal, []);
+});
+
+test('fotograma: JPG ≥1920 de ancho, tres formatos, cadena AVIF → WebP → JPG, timestamp de origen', () => {
+  assert.deepEqual(cadenaFotograma(), [HIDEF_FOTOGRAMA.avif, HIDEF_FOTOGRAMA.webp, HIDEF_FOTOGRAMA.jpg]);
+  for (const k of ['avif', 'webp', 'jpg']) {
+    assert.match(HIDEF_FOTOGRAMA[k], /^\/windows95\/media\/deus-fotograma\./);
+    assert.ok(existsSync(new URL('.' + HIDEF_FOTOGRAMA[k], import.meta.url)), k);
+  }
+  const d = jpgAncho(readFileSync(new URL('./windows95/media/deus-fotograma.jpg', import.meta.url)));
+  assert.ok(d.ancho >= 1920);
+  assert.deepEqual([d.ancho, d.alto], [HIDEF_FOTOGRAMA.ancho, HIDEF_FOTOGRAMA.alto]);
+  assert.equal(HIDEF_FOTOGRAMA.origenSegundos, 118.67);
+  const w = readFileSync(new URL('./windows95/media/deus-fotograma.webp', import.meta.url));
+  assert.equal(w.toString('ascii', 0, 4), 'RIFF'); assert.equal(w.toString('ascii', 8, 12), 'WEBP');
+  const a = readFileSync(new URL('./windows95/media/deus-fotograma.avif', import.meta.url));
+  assert.equal(a.toString('ascii', 4, 8), 'ftyp'); assert.match(a.toString('ascii', 8, 12), /avif|avis/);
+});
+
+test('fotograma: «cover» entre las bandas, esfera en píxeles y fade de aparición', () => {
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1024, 768], [2560, 1080]]) {
+    const bar = Math.round(h * 0.085);
+    const L = colocarFotograma(w, h, bar);
+    assert.ok(L.dw >= w - 1e-6 && L.dh >= h - 2 * bar - 1e-6, 'cubre la franja ' + w + 'x' + h);
+    assert.ok(Math.abs(L.cx - (L.dx + HIDEF_FOTOGRAMA.esfera.cx * L.dw)) < 1e-9);
+    assert.ok(Math.abs(L.cx - w / 2) < w * 0.01, 'la esfera queda centrada');
+    assert.ok(L.R > 0);
+  }
+  assert.equal(fotoAlpha(0), 0);
+  assert.equal(fotoAlpha(HIDEF_TIEMPOS.rostro), 0);
+  assert.equal(fotoAlpha(HIDEF_TIEMPOS.rostro + 2600), 1);
+  assert.equal(fotoAlpha(HIDEF_TIEMPOS.voz), 1);
+  assert.ok(fotoAlpha(HIDEF_TIEMPOS.rostro + 1300) > 0.4 && fotoAlpha(HIDEF_TIEMPOS.rostro + 1300) < 0.6);
+});
+
+test('enjambre sobre el fotograma: los agentes se colocan por luminancia y bordes dentro de la esfera', () => {
+  const W = 320, H = 130;
+  const lum = new Float32Array(W * H).fill(0.04);
+  const e = HIDEF_FOTOGRAMA.esfera;
+  const sx = Math.round((e.cx + 0.05) * W), sy = Math.round(e.cy * H);
+  for (let y = sy - 3; y <= sy + 3; y++) for (let x = sx - 3; x <= sx + 3; x++) lum[y * W + x] = 1;
+  const mapa = fotogramaDensidad(lum, W, H);
+  assert.ok(mapa.total > 0);
+  const pts = fotogramaMuestra(mapa, 4000, (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })());
+  assert.equal(pts.length, 4000);
+  for (const p of pts) assert.ok(p.x * p.x + p.y * p.y <= 1.06 * 1.06, 'dentro de la esfera');
+  const cx = (sx + 0.5 - mapa.cx) / mapa.r, cy = (mapa.cy - (sy + 0.5)) / mapa.r;
+  const cerca = pts.filter((p) => Math.hypot(p.x - cx, p.y - cy) < 0.12).length;
+  assert.ok(cerca > pts.length * 0.12, 'el punto brillante atrae al enjambre: ' + cerca);
+  const fuera = fotogramaMuestra(fotogramaDensidad(new Float32Array(W * H), W, H), 10);
+  assert.equal(fuera.length, 10, 'incluso en negro hay un suelo de densidad');
+  const q = pts.find((p) => Math.hypot(p.x - cx, p.y - cy) < 0.03);
+  assert.ok(q && q.b > 0.9 && q.g > 0, 'brillo y destello donde el fotograma brilla');
+});
+
+test('escena con fotograma: fondo exacto, libre tintado dorado, respaldo procedural y mandíbula con la voz', () => {
+  assert.match(hidefSrc, /function drawFoto\(/);
+  assert.match(hidefSrc, /fotogramaMuestra\(mapa, want\)/);
+  assert.match(hidefSrc, /globalCompositeOperation = 'color'/);
+  assert.equal(HIDEF_PALETAS.libre.tinte, 'rgb(255,168,48)');
+  assert.equal(HIDEF_PALETAS.determinista.tinte, null);
+  assert.match(hidefSrc, /la mandíbula del fotograma baja con la voz/);
+  assert.match(hidefSrc, /get listo\(\)/);
+  assert.match(hidefSrc, /if \(!foto\) \{/, 'sin fotograma sigue el rostro procedural');
+  assert.match(html, /\.deus-hidef\.deus-hidef-fotograma \.hidef-cap/);
+  assert.equal(HIDEF_PALETAS.determinista.marco.additive, true);
 });

@@ -887,6 +887,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .hidef-top{position:absolute;left:12px;top:8px;z-index:2;font:10px/1.2 "JetBrains Mono","Lucida Console",monospace;letter-spacing:.06em;color:#39ff6a;text-shadow:0 0 6px rgba(57,255,106,.6)}
 .hidef-cap{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:2;margin:0;padding:4px 12px;max-width:92%;text-align:center;font:14px/1.35 "JetBrains Mono","Lucida Console",monospace;color:#39ff6a;background:#000;text-shadow:0 0 8px rgba(57,255,106,.75)}
 .hidef-cap:empty{display:none}
+.deus-hidef.deus-hidef-fotograma .hidef-cap{bottom:auto;top:calc(8.5% + 8px);background:rgba(0,0,0,.72)}
 .hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;opacity:.7;transition:opacity .3s}
 .hidef-form:hover,.hidef-form:focus-within{opacity:1}
 .hidef-form input{flex:1;min-width:120px;height:24px;border:0;padding:2px 8px;background:#000;color:#39ff6a;font:12px "JetBrains Mono","Lucida Console",monospace;box-shadow:inset 0 0 0 1px #1f8f3c;caret-color:#39ff6a}
@@ -9937,13 +9938,13 @@ function boot(){
 <script src="/assets/win95-crt.js?v=20261127-r331"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r337';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r339';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r337';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r337';
-  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r337';
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r339';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r339';
+  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r339';
   window.Win95DeusHidef = Win95DeusHidef;
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;

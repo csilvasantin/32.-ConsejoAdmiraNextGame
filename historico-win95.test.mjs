@@ -58,8 +58,21 @@ test("el CRT frontal envuelve la Xperiencia: placa ADMIRA, apagado y cristal", (
   assert.match(css, /#crt-screen #admira-gate/);
   const js = src("assets/win95-crt.js");
   assert.match(js, /win95-crt/);
-  assert.match(js, /exit/);
   assert.match(js, /crt-power/);
+});
+
+test("el botón de encendido del CRT sale de la carcasa a pantalla completa", () => {
+  const html = src("windows95/index.html");
+  assert.match(html, /id="crt-power"[^>]*title="Pantalla completa"/);
+  assert.match(html, /id="crt-power"[^>]*aria-label="Pantalla completa"/);
+  const css = src("assets/win95-crt.css");
+  assert.match(css, /#crt-power\s*\{[\s\S]*?cursor:\s*pointer/);
+  const js = src("assets/win95-crt.js");
+  assert.match(js, /function bindPower\(/);
+  assert.match(js, /setAttribute\("title",\s*"Pantalla completa"\)/);
+  assert.match(js, /aplicar\(false,\s*\{\s*url:\s*true,\s*fromUser:\s*true\s*\}\)/);
+  assert.doesNotMatch(js, /function exitComoEsc\(/);
+  assert.doesNotMatch(js, /exitComoEsc\(\)/);
 });
 
 test("el marco del CRT se puede ocultar: Monitor ON/OFF, tecla M y ?crt=", () => {

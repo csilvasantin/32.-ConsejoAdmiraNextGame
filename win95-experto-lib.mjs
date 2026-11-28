@@ -42,10 +42,9 @@ export const HELP_TEXT = [
   '  ayuda pagina                   — abre /help/',
   '',
   'PANTALLA (alternan ON/OFF)',
-  '  monitor                        — marco CRT del monitor',
   '  computer                       — apaga o enciende el equipo',
-  '  extended                       — escritorio a todo el viewport',
   '  entrelazado                    — líneas de scan CRT',
+  '  Monitor y Extended viven en Inicio → Configuración → Pantalla...',
   '',
   'PROGRAMAS DE WIN95',
   '  winamp · napster · netscape · cli · cmd · codex',
@@ -172,6 +171,8 @@ export function syncMatrixUrl(on, loc) {
 }
 
 export const CRT_FEATURES = ['monitor', 'computer', 'extended', 'entrelazado'];
+/** Comandos de pantalla que ya no salen en Ejecutar: se cambian en Configuración. */
+export const CRT_RUN_HIDDEN = ['monitor', 'extended'];
 export const CRT_LABELS = {
   monitor: 'Monitor',
   computer: 'Computer',
@@ -179,7 +180,7 @@ export const CRT_LABELS = {
   entrelazado: 'Entrelazado',
 };
 
-export function parseCrtCommand(cmd, original) {
+export function parseCrtCommand(cmd, original, opts) {
   const parts = String(cmd || '').split(' ').filter(Boolean);
   if (!parts.length) return null;
   if (CRT_FEATURES.indexOf(parts[0]) < 0) return null;
@@ -190,6 +191,16 @@ export function parseCrtCommand(cmd, original) {
     if (arg === 'on' || arg === '1' || arg === 'si' || arg === 'yes') mode = 'on';
     else if (arg === 'off' || arg === '0' || arg === 'no') mode = 'off';
     else return null;
+  }
+  if (opts && opts.fromRun && CRT_RUN_HIDDEN.indexOf(parts[0]) >= 0) {
+    return {
+      ok: false,
+      action: 'unknown',
+      feature: parts[0],
+      raw: original,
+      message: '«' + CRT_LABELS[parts[0]] + '» se cambia en Inicio → Configuración → Pantalla...',
+      suggest: null,
+    };
   }
   return {
     ok: true,
@@ -263,7 +274,7 @@ export function parseRunCommand(raw) {
   if (cmd === 'help pagina' || cmd === 'ayuda pagina' || cmd === 'help page' || cmd === 'ayuda page') {
     return { ok: true, action: 'open', url: '/help/', title: 'Ayuda', raw: original };
   }
-  const crt = parseCrtCommand(cmd, original);
+  const crt = parseCrtCommand(cmd, original, { fromRun: true });
   if (crt) return crt;
   if (cmd === 'demo' || cmd === 'demostracion') {
     return { ok: true, action: 'demo', raw: original, canonical: 'demo' };
@@ -581,7 +592,7 @@ export function getMatrixRain() { return rainCtl; }
 const api = {
   MATRIX_GLYPHS, MATRIX_FONT_SIZE, MATRIX_FONT, MATRIX_HEAD, MATRIX_TRAIL,
   MATRIX_TRAIL_DIM, MATRIX_BG, MATRIX_FADE, MATRIX_SHADOW, DEFAULT_MATRIX_TITLES,
-  HELP_TEXT, CRT_FEATURES, CRT_LABELS, stripAccents, normalizeCommand, parseRunCommand,
+  HELP_TEXT, CRT_FEATURES, CRT_RUN_HIDDEN, CRT_LABELS, stripAccents, normalizeCommand, parseRunCommand,
   parseCrtCommand, applyCrtCommand, wantsMatrixFromUrl,
   syncMatrixUrl, createMatrixRain, setMatrixTheme, resizeMatrixRain, isMatrixTheme,
   ensureMatrixCanvas, getMatrixRain,

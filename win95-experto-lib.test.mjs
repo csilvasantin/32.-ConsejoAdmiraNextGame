@@ -60,9 +60,9 @@ test('parseRunCommand: ayuda / help / ? muestran la lista', () => {
     assert.match(r.text, /matrix/);
     assert.match(r.text, /win95/);
     assert.match(r.text, /demo/);
-    assert.match(r.text, /monitor/);
+    assert.match(r.text, /Configuración → Pantalla/);
     assert.match(r.text, /computer/);
-    assert.match(r.text, /extended/);
+    assert.match(r.text, /Monitor y Extended/);
     assert.match(r.text, /entrelazado/);
     assert.match(r.text, /alternan ON\/OFF/);
     assert.match(r.text, /deus/);
@@ -322,7 +322,9 @@ test('windows95/index.html: typo Abrir: corregido, Ejecutar es Modo Experto y ca
   assert.match(html, /<b>deus<\/b> o <b>deux<\/b> \(píldoras\)/);
   assert.match(html, /<b>win95<\/b>/);
   assert.match(html, /<b>ayuda<\/b>/);
-  assert.match(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>/);
+  assert.match(html, /Ejecuta <b>Computer<\/b> o <b>Entrelazado<\/b>/);
+  assert.match(html, /Monitor y Extended están en Inicio → Configuración → Pantalla/);
+  assert.doesNotMatch(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>/);
   assert.match(html, /win95-experto-lib\.mjs/);
   assert.match(html, /win95-deus-lib\.mjs/);
   assert.match(html, /win95-deus-scene\.mjs/);

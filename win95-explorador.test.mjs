@@ -112,7 +112,7 @@ test("Miscelánea: Estilo comunicaciones ICQGram.txt es un fichero de sistema de
   assert.match(html, /function isEstiloDoc\(d\)/);
   assert.match(html, /parent:spec\.parent\|\|MISC_ID/);
   assert.match(html, /x\.parent=MISC_ID/);
-  assert.match(html, /function canMoveDef\(d\)\{ return !!d&&!isFixedDef\(d\)&&!d\.remote&&!isMiscSysDoc\(d\)&&!isDeepSys\(d\); \}/);
+  assert.match(html, /function canMoveDef\(d\)\{ return !!d&&!isFixedDef\(d\)&&!d\.remote&&!isMiscSysDoc\(d\)&&!isDeepSys\(d\)&&!isMyPcSys\(d\); \}/);
   assert.match(html, /var ro=remote\|\|sys\|\|isDeepSys\(d\)\|\|\(isLeyendasDoc\(d\)&&!d\.leyendasLocal\);/);
   assert.match(html, /id===LEYENDAS_SEED_ID\|\|isMiscSysId\(id\)\|\|id==='fld-misc'/);
   assert.match(html, /norma de Carlos \(estilo ICQGram\)/);

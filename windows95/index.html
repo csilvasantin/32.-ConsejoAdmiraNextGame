@@ -60,6 +60,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #desk{position:absolute;left:0;top:0;width:640px;height:452px}
 .icon{position:absolute;left:4px;width:72px;text-align:center;color:#fff}
 .icon svg,.icon img{display:block;width:32px;height:32px;margin:0 auto 3px;image-rendering:pixelated;image-rendering:-moz-crisp-edges;shape-rendering:crispEdges}
+.icon svg.smooth,.icon svg.smooth image,[data-ico="director"] svg,#ic-director svg{image-rendering:auto;image-rendering:-webkit-optimize-contrast;shape-rendering:auto}
+.mi [data-ico="director"] svg{image-rendering:auto;shape-rendering:auto}
 [data-ico] svg{image-rendering:pixelated;image-rendering:-moz-crisp-edges;shape-rendering:crispEdges}
 .icon span{display:inline-block;padding:0 2px;line-height:13px;color:#fff;background:transparent;border:1px dotted transparent}
 .icon.sel span{background:#000080;color:#fff;border-color:#ffff00}
@@ -2349,7 +2351,11 @@ var CONFIG = {
     inbox:'icons/inbox.png',
     mailtray:'icons/inbox.png',
     media:'icons/media.png',
-    director:'icons/director-32.png?v=20261128-director',
+    director:'icons/director-96.png?v=20261128-r341',
+    drive:'icons/drive.png?v=20261128-r341',
+    floppy:'icons/floppy.png?v=20261128-r341',
+    printers:'icons/printers.png?v=20261128-r341',
+    control:'icons/control.png?v=20261128-r341',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
     browser:'icono_netscape.png',
@@ -2562,7 +2568,11 @@ var ICONS={
   power:SV('0 0 24 24','<rect x="3.5" y="3.5" width="17" height="13" fill="#c0c0c0" stroke="#000"/><rect x="5" y="5" width="14" height="10" fill="#000040"/><circle cx="12" cy="10" r="3" fill="#ffe680" shape-rendering="auto"/><circle cx="13.5" cy="9" r="2.6" fill="#000040" shape-rendering="auto"/><rect x="8.5" y="17.5" width="7" height="3" fill="#808080" stroke="#000"/>'),
   info:SV('0 0 32 32','<circle cx="16" cy="16" r="13" fill="#fff" stroke="#000080" stroke-width="2" shape-rendering="auto"/><rect x="14" y="13" width="4" height="11" fill="#000080"/><rect x="14" y="7" width="4" height="4" fill="#000080"/>'),
   warn:SV('0 0 32 32','<path d="M16 3L30 28H2z" fill="#ffd800" stroke="#000" stroke-width="1.5" shape-rendering="auto"/><rect x="14.5" y="11" width="3" height="10" fill="#000"/><rect x="14.5" y="23" width="3" height="3" fill="#000"/>'),
-  speaker:SV('0 0 16 16','<path d="M2 6h3l4-3v10l-4-3H2z" fill="#ffd800" stroke="#000" stroke-width=".8" shape-rendering="auto"/><path d="M11 5.5c1.5 1.5 1.5 3.5 0 5" stroke="#000" fill="none" shape-rendering="auto"/>')
+  speaker:SV('0 0 16 16','<path d="M2 6h3l4-3v10l-4-3H2z" fill="#ffd800" stroke="#000" stroke-width=".8" shape-rendering="auto"/><path d="M11 5.5c1.5 1.5 1.5 3.5 0 5" stroke="#000" fill="none" shape-rendering="auto"/>'),
+  drive:SV('0 0 32 32','<path d="M9 5h16l4 5H13z" fill="#c0c0c0" stroke="#000"/><rect x="10" y="10" width="19" height="14" fill="#008080" stroke="#000"/><rect x="13" y="13" width="5" height="8" fill="#ff0" stroke="#808000"/><rect x="20" y="16" width="7" height="2" fill="#000"/><rect x="14" y="22" width="2" height="1" fill="#0f0"/>'),
+  floppy:SV('0 0 32 32','<rect x="7" y="2" width="18" height="26" fill="#000080" stroke="#000"/><rect x="9" y="3" width="14" height="7" fill="#c0c0c0"/><rect x="9" y="12" width="13" height="10" fill="#fff"/><path d="M14 24h4l-2 2z" fill="#fff"/>'),
+  printers:SV('0 0 32 32','<rect x="9" y="2" width="14" height="12" fill="#fff" stroke="#000"/><rect x="5" y="14" width="22" height="12" fill="#dfdfbf" stroke="#000"/><rect x="8" y="16" width="16" height="2" fill="#808080"/><rect x="9" y="20" width="2" height="1" fill="#f00"/><rect x="12" y="20" width="2" height="1" fill="#080"/>'),
+  control:SV('0 0 32 32','<rect x="2" y="2" width="24" height="24" fill="#c0c0c0" stroke="#000"/><rect x="7" y="7" width="8" height="6" fill="#000080"/><rect x="8" y="8" width="6" height="3" fill="#008080"/><rect x="17" y="7" width="5" height="7" fill="#c0c0ff" stroke="#000"/><rect x="7" y="17" width="4" height="5" fill="#ff0" stroke="#000"/><rect x="16" y="18" width="7" height="4" fill="#c0c0c0" stroke="#000"/>')
 };
 /* ---------- logotipo homenaje «Admira 95» (bandera con estela de píxeles) ---------- */
 function logoSVG(txt,sub,gid){
@@ -3642,7 +3652,7 @@ function updateTasks(active){ for(var k in TASKS) TASKS[k].btn.classList.toggle(
 var lastPointerType='mouse';
 function selectIcon(el){ qsa('.icon').forEach(function(i){ i.classList.toggle('sel',i===el); }); }
 function buildDesktop(){
-  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Macromedia Director'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
+  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
   list.forEach(function(d){
     var p=DESK_POS[d[0]]||{left:4,top:6};
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
@@ -3675,10 +3685,17 @@ function addIcon(def, root){
   (root||desk).insertBefore(el,(root||desk).firstChild);
   return el;
 }
+function openMyPcSpecial(d){
+  if(!d) return false;
+  if(d.id==='ctl-mypc-panel'||d.open==='displayProps'){ openDisplayProps('settings'); return true; }
+  if(d.id==='drv-mypc-a'||d.open==='notready'){ sfxDing(); msgBox('Disco de 3½ (A:)','La unidad no está lista.\nInserte un disco en la unidad A: y pulse Aceptar.','warn'); return true; }
+  return false;
+}
 function openIcon(el){
   var d=el._def; if(!d) return;
+  if(openMyPcSpecial(d)) return;
   if(d.kind==='doc') openDoc(d.docId||d.id);
-  else if(d.kind==='folder') openFolder(d.id);
+  else if(d.kind==='folder'||d.kind==='drive') openFolder(d.id);
   else if(d.kind==='shortcut') openShortcut(d);
   else if(d.kind==='media') openMediaFile(d);
   else openApp(d.app||d.id);
@@ -3983,7 +4000,8 @@ function openShortcut(d){
   if(t.type==='item'&&t.itemId&&REMOTE[t.itemId]&&!HIDDEN[t.itemId]){ openDoc(t.itemId); return; }
   if(t.type==='item'&&t.itemId&&FS[t.itemId]){
     var it=FS[t.itemId], el=qs('#ic-'+it.id);
-    if(it.kind==='folder') openFolder(it.id);
+    if(openMyPcSpecial(it)) return;
+    if(it.kind==='folder'||it.kind==='drive') openFolder(it.id);
     else if(it.kind==='doc') openDoc(it.id);
     else if(it.kind==='shortcut') openShortcut(it);
     else if(el) openIcon(el);
@@ -3999,7 +4017,7 @@ function openFolder(id){
   var w=document.createElement('div'); w.className='win foldwin'; w.id='fw-'+id;
   w.style.cssText='left:90px;top:36px;width:380px;height:260px';
   w.innerHTML='<div class="tb"><span class="fico"></span><span class="t"></span><span class="x" data-min="fw-'+id+'">_</span><span class="x" data-max="fw-'+id+'" title="Maximizar">□</span><span class="x gap" data-close="fw-'+id+'">×</span></div><div class="menubar"><span data-fmenu="archivo"><u>A</u>rchivo</span><span data-fmenu="edicion"><u>E</u>dición</span><span data-fmenu="ver"><u>V</u>er</span><span data-fmenu="ayuda">Ay<u>u</u>da</span></div><div class="foldbar"><button class="btn" type="button" data-up title="Subir un nivel">Subir un nivel</button><div class="foldpath"></div></div><div class="foldbody"></div><div class="sbar1 foldst">0 objeto(s)</div>';
-  qs('.fico',w).innerHTML=ICONS.folderOpen||ICONS.folder;
+  qs('.fico',w).innerHTML=ICONS[it.ico]||ICONS.folderOpen||ICONS.folder;
   qs('.t',w).textContent=miscFolderTitle(it);
   desk.appendChild(w);
   FWIN[id]=w;
@@ -4078,6 +4096,8 @@ function renderFolder(id){
   if(id===MISIONES_ID){
     extra=MISIONES.loading?' · actualizando misiones…':(MISIONES.at?' · DeepAgents, '+horaHM(MISIONES.at):'');
   }
+  if(id==='fld-drive-c') extra=(extra||'')+' · 1,2 GB · 348 MB libres';
+  if(id==='fld-mypc-impr') extra=(extra||'')+' · No hay impresoras instaladas';
   var total=kids.length, bytes=0; kids.forEach(function(k){ var m=itemMeta(k); if(m.size) bytes+=m.size; });
   qs('.foldst',w).textContent=total+' objeto(s)'+(bytes?' · '+fmtSize(bytes):'')+extra;
   body.scrollTop=sTop;
@@ -4328,7 +4348,7 @@ function wireFsKeys(){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }
-    if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)){ e.preventDefault(); startRename(el); return; }
+    if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)&&!isMyPcSys(el._def)){ e.preventDefault(); startRename(el); return; }
     if(e.key==='Delete'&&el&&canTrashDef(el._def)){ e.preventDefault(); deleteItem(el); return; }
     if(e.key==='Delete'&&!el&&qs('#trw').style.display==='block'&&TRSEL>=0){ e.preventDefault(); trashPurgeAsk(TRSEL); return; }
     var ctrl=e.ctrlKey||e.metaKey;
@@ -4345,9 +4365,9 @@ function wireFsKeys(){
 var HIDDEN={}, APPST={}, REMOTE={}, MISC_ID=null, MISIONES_ID=null, DL_ID=null, COMMS={at:0,loading:false,error:'',aviso:''}, FVIEW=null, BOOT_MS=Date.now();
 var FVIEW_KEY='admira-win95-vistas-v2', COMMS_URL='/api/win95/comunicaciones', MISIONES_URL='/api/win95/misiones', BANDEJA_URL='/api/win95/bandeja', BANDEJA_LEIDOS_KEY='admira-win95-bandeja-leidos';
 function isFixedDef(d){ return !!d&&d.kind==='app'&&(d.id==='mypc'||d.id==='trash'); }
-function isProtectedDef(d){ return !!d&&(d.kind==='app'||!!d.remote||isLeyendasDoc(d)||isMiscSysDoc(d)||isDeepSys(d)||d.id==='fld-misc'||d.id==='fld-misiones'); }
-function canMoveDef(d){ return !!d&&!isFixedDef(d)&&!d.remote&&!isMiscSysDoc(d)&&!isDeepSys(d); }
-function canTrashDef(d){ return !!d&&!isFixedDef(d); }
+function isProtectedDef(d){ return !!d&&(d.kind==='app'||!!d.remote||isLeyendasDoc(d)||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d)||d.id==='fld-misc'||d.id==='fld-misiones'); }
+function canMoveDef(d){ return !!d&&!isFixedDef(d)&&!d.remote&&!isMiscSysDoc(d)&&!isDeepSys(d)&&!isMyPcSys(d); }
+function canTrashDef(d){ return !!d&&!isFixedDef(d)&&!isMyPcSys(d); }
 function appDef(id){ for(var i=0;i<ICON_DEFS.length;i++) if(ICON_DEFS[i].id===id) return ICON_DEFS[i]; return null; }
 function inTrash(id){ return TRASH.some(function(t){ return t.def&&(t.def.id===id||t.def.docId===id); }); }
 function plainName(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
@@ -4382,10 +4402,19 @@ function folderPathIds(id){
   return out;
 }
 function folderPathLabel(id){
+  var ids=folderPathIds(id), root=ids[0];
+  if(id==='fld-drive-c') return 'C:\\';
+  if(root==='fld-drive-c'){
+    return ['C:'].concat(ids.slice(1).map(function(i){ return (FS[i]&&(FS[i].name||FS[i].label))||''; })).filter(Boolean).join('\\');
+  }
+  if(root==='fld-mypc'||(FS[root]&&FS[root].parent==='__virtual__')){
+    return ids.map(function(i){ return (FS[i]&&(FS[i].name||FS[i].label))||''; }).filter(Boolean).join('\\');
+  }
   var parts=['C:\\WINDOWS\\Escritorio'];
-  folderPathIds(id).forEach(function(i){ if(FS[i]&&FS[i].parent!=='__virtual__') parts.push(FS[i].name||FS[i].label||''); });
+  ids.forEach(function(i){ if(FS[i]&&FS[i].parent!=='__virtual__') parts.push(FS[i].name||FS[i].label||''); });
   return parts.filter(Boolean).join('\\');
 }
+
 var DEEP_FOLDER_IDS=['fld-deep-neo','fld-deep-trinity','fld-deep-morfeo','fld-deep-oraculo','fld-stevejobs'];
 var DEEP_DOC_IDS=['doc-mision-neo','doc-encargos-neo','doc-mision-trinity','doc-encargos-trinity','doc-mision-morfeo','doc-encargos-morfeo','doc-mision-oraculo','doc-encargos-oraculo','doc-mision-stevejobs'];
 function isDaComId(id){ id=String(id||''); return id.indexOf('fld-dacom-')===0||id.indexOf('doc-dacom-')===0||(id.indexOf('fld-deep-')===0&&DEEP_FOLDER_IDS.indexOf(id)<0); }
@@ -4513,18 +4542,35 @@ function misionConsejeroEnMiscelanea(c){
   }
   return null;
 }
+function isMyPcSysId(id){
+  id=String(id||'');
+  if(id==='fld-mypc'||id==='fld-drive-c'||id==='fld-mypc-impr'||id==='drv-mypc-a'||id==='ctl-mypc-panel') return true;
+  if(/^(fld|drv|ctl|doc)-mypc-/.test(id)) return true;
+  var d=FS[id], p=d&&d.parent, g=0;
+  while(p&&g++<24){ if(p==='fld-mypc') return true; p=FS[p]&&FS[p].parent; }
+  return false;
+}
+function isMyPcSys(d){ return !!(d&&(d.mypcSys||isMyPcSysId(d.id)||isMyPcSysId(d.docId))); }
 function ensureMyPcFolder(){
-  if(FS['fld-mypc']) return FS['fld-mypc'];
-  var root=registerItem({id:'fld-mypc',kind:'folder',name:'Mi PC',label:'Mi PC',ico:'mypc',parent:'__virtual__',left:8,top:8,mtime:Date.now()});
-  var kids=[
-    {id:'doc-mypc-a',name:'Disco de 3½ (A:)',text:'La unidad no está lista.\nInserte un disco en la unidad A: y pulse Aceptar.'},
-    {id:'doc-mypc-c',name:'Disco (C:)',text:'Disco (C:) · 1,2 GB\nSistema de archivos: FAT32\nEspacio libre: 348 MB\n\nProcesador a 133 MHz · 16 MB de RAM\nMódem de 28.800 bps\n\n¡Lo último de lo último!'},
-    {id:'doc-mypc-panel',name:'Panel de control',text:'Panel de control de Admira 95.\nPantalla, teclado, ratón y módem (de momento, decorado).'},
-    {id:'doc-mypc-impr',name:'Impresoras',text:'No hay impresoras instaladas.'}
-  ];
-  kids.forEach(function(k,i){ registerItem({id:k.id,kind:'doc',name:k.name,label:k.name,text:k.text,parent:'fld-mypc',ico:'txt',left:8,top:8+i*20,docId:k.id,mtime:Date.now()}); });
+  var root=FS['fld-mypc'];
+  if(!root) root=registerItem({id:'fld-mypc',kind:'folder',name:'Mi PC',label:'Mi PC',ico:'mypc',parent:'__virtual__',left:8,top:8,mtime:Date.now(),mypcSys:true});
+  // Quitar los antiguos «ficheros de texto» si quedaran de una sesión previa
+  ['doc-mypc-a','doc-mypc-c','doc-mypc-panel','doc-mypc-impr'].forEach(function(id){
+    if(!FS[id]) return;
+    var el=qs('#ic-'+id); if(el&&el.parentNode) el.parentNode.removeChild(el);
+    delete FS[id]; delete DOCS[id];
+  });
+  var now=Date.now();
+  function kid(def){ var it=FS[def.id]; if(it){ it.kind=def.kind; it.ico=def.ico; it.name=def.name; it.label=def.name; it.parent=def.parent; it.mypcSys=true; it.open=def.open||''; it.text=''; return it; } def.label=def.name; def.mypcSys=true; def.mtime=now; return registerItem(def); }
+  kid({id:'fld-drive-c',kind:'folder',name:'Disco (C:)',ico:'drive',parent:'fld-mypc',left:8,top:8});
+  kid({id:'drv-mypc-a',kind:'drive',name:'Disco de 3½ (A:)',ico:'floppy',parent:'fld-mypc',left:8,top:28,open:'notready'});
+  kid({id:'fld-mypc-impr',kind:'folder',name:'Impresoras',ico:'printers',parent:'fld-mypc',left:8,top:48});
+  kid({id:'ctl-mypc-panel',kind:'control',name:'Panel de control',ico:'control',parent:'fld-mypc',left:8,top:68,open:'displayProps'});
+  kid({id:'fld-mypc-windows',kind:'folder',name:'Windows',ico:'folder',parent:'fld-drive-c',left:8,top:8});
+  kid({id:'fld-mypc-archivos',kind:'folder',name:'Archivos de programa',ico:'folder',parent:'fld-drive-c',left:8,top:28});
   return root;
 }
+
 function openMyPc(){ ensureMyPcFolder(); openFolder('fld-mypc'); }
 
 function ensureMiscFolder(){
@@ -4607,6 +4653,9 @@ function textBytes(t){ try{ return new TextEncoder().encode(String(t||'')).lengt
 /** Tipo, tamaño (bytes) y fecha de modificación para la vista Detalles y para ordenar. */
 function itemMeta(d){
   if(!d) return {type:'',size:null,mtime:0};
+  if(d.ico==='drive'||d.id==='fld-drive-c') return {type:'Disco local',size:null,mtime:d.mtime||0};
+  if(d.ico==='floppy'||d.id==='drv-mypc-a') return {type:'Disco de 3½',size:null,mtime:d.mtime||0};
+  if(d.ico==='printers'||d.ico==='control'||d.id==='fld-mypc-impr'||d.id==='ctl-mypc-panel') return {type:'Carpeta',size:null,mtime:d.mtime||0};
   if(d.kind==='folder') return {type:'Carpeta de archivos',size:null,mtime:d.mtime||0};
   if(d.kind==='shortcut') return {type:'Acceso directo',size:360,mtime:d.mtime||0};
   if(d.kind==='doc') return {type:'Documento de texto',size:d.remote?(d.size||textBytes(d.text)):textBytes(d.text),mtime:d.mtime||(isLeyendasDoc(d)?LEYENDAS_SEED_MS:miscSysMtime(d))};
@@ -4763,7 +4812,7 @@ function wireFolderMenubar(w, id){
         {sep:1},
         {l:'Abrir',dis:!d,fn:function(){ openIcon(mine); }},
         {l:'Eliminar',dis:!d||!canTrashDef(d),fn:function(){ deleteItem(mine); }},
-        {l:'Cambiar nombre',dis:!d||isSystemDef(d)||!!d.remote||isMiscSysDoc(d)||isDeepSys(d),fn:function(){ startRename(mine); }},
+        {l:'Cambiar nombre',dis:!d||isSystemDef(d)||!!d.remote||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d),fn:function(){ startRename(mine); }},
         {l:'Propiedades',fn:function(){ itemProps(d||FS[id]); }},
         {sep:1},
         {l:'Cerrar',fn:function(){ var x=qs('[data-close="fw-'+id+'"]',w); if(x) x.click(); }}];
@@ -5172,7 +5221,7 @@ function serializeItem(d){
 function saveNoteDocs(){
   var st=loadNoteStore(), items=[];
   st.v=2; st.leeme=(NOTE.leeme!=null)?NOTE.leeme:st.leeme; st.seq=Math.max(docSeq,itemSeq);
-  for(var k in FS){ if(FS[k]&&FS[k].parent!=='__virtual__'&&k!=='fld-mypc'&&String(FS[k].parent||'')!=='fld-mypc'&&!isDaComId(k)) items.push(serializeItem(FS[k])); }
+  for(var k in FS){ if(FS[k]&&FS[k].parent!=='__virtual__'&&!isMyPcSysId(k)&&!isDaComId(k)) items.push(serializeItem(FS[k])); }
   // compat docs sueltos
   for(var k2 in DOCS){ if(DOCS[k2]&&!FS[k2]&&!DOCS[k2].remote&&!inTrash(k2)) items.push(serializeItem(DOCS[k2])); }
   st.hidden=HIDDEN; st.apps=APPST;
@@ -7297,7 +7346,22 @@ function contarVisita(){
       var el=qs('#brPage .p97-counter .odo'); if(el) el.innerHTML=odo(BR.visitN);
     }).catch(function(){});
 }
-function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
+function brOpenMode(p){
+  if(!p||!p.web) return {mode:''};
+  var t=brResolveTarget(p.url), s=p.site, L=window.Win95NetscapeChrome, ext=brExtVersion();
+  var tt=t||{kind:'iframe',pageUrl:p.url};
+  if(!tt.pageUrl) tt.pageUrl=p.url;
+  if(s&&!s.frame&&tt.kind!=='blocked'&&tt.kind!=='youtube95') tt={kind:'blocked',host:s.h,reason:s.d,pageUrl:p.url};
+  var hostK=brHost(p.url).toLowerCase();
+  var verdict=p.verdict||BRC.verdicts[hostK]||null;
+  return L?L.decideOpenMode(tt,{extension:!!ext,frameVerdict:verdict}):{mode:'iframe'};
+}
+function brAbrirPestañaChrome(url){
+  if(!/^https?:\/\//i.test(String(url||''))) return;
+  try{ window.open(url,'_blank'); }catch(e){}
+  brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(url),0);
+}
+function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } var p=PAGES[key]; if(p&&p.web&&brOpenMode(p).mode==='chrome'){ brAbrirPestañaChrome(p.url); return; } BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
 async function brLoad(key){
   var id=++BR.loadId, p=PAGES[key], fast=p.era===26, host=brHost(p.url);
   BR.loaded=false; BR.page=key; brSetUrl(p); qs('#brThrob').classList.add('on'); brButtons(); brTabLoading(true);
@@ -7319,7 +7383,7 @@ async function brLoad(key){
   }
   brStatus(fast?'Documento: Terminado (en 0,02 s)':'Documento: Terminado',0);
   qs('#brThrob').classList.remove('on'); qs('#brT').textContent=CONFIG.names.browser+' - ['+p.title+']'; BR.loaded=true;
-  if(p.web&&p.mode==='chrome') brChromeStatusPaint(); else if(p.web&&p.mode!=='check'&&brExtVersion()) brStatus('Admira Netscape activa · '+brHost(p.url),0);
+  if(p.web&&p.mode==='chrome') brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(p.url),0); else if(p.web&&p.mode!=='check'&&brExtVersion()) brStatus('Admira Netscape activa · '+brHost(p.url),0);
   brTabTitle(p.title); brTabLoading(false);
 }
 function brStop(){ if(BR.loaded||!BR.page) return; BR.loadId++; qs('#brThrob').classList.remove('on'); brStatus('Transferencia interrumpida',0); BR.loaded=true; brTabLoading(false); }
@@ -7328,10 +7392,11 @@ function brStop(){ if(BR.loaded||!BR.page) return; BR.loadId++; qs('#brThrob').c
  * Barra de direcciones tipo omnibox (Intro navega, sin https:// se completa, si no es dirección busca),
  * pestañas, Atrás/Adelante/Recargar/Inicio de verdad, menú «Ir» desplegable con los sitios de
  * AdmiraNeXT y barra de marcadores. Las webs reales se abren dentro (iframe) si se dejan incrustar;
- * si no (admira.store, Google, X, GitHub…: X-Frame-Options / frame-ancestors), página Win95 con
- * «Abrir en ventana nueva». YouTube: el vídeo va a youtube-nocookie.com/embed (16:9, pantalla
- * completa); la portada y las búsquedas abren YouTube 95, sin inventar resultados. Vimeo, Maps y
- * Spotify tienen regla de embed. Lib: win95-netscape-embed-lib.mjs (window.Win95NetscapeEmbed). */
+ * si no (X-Frame-Options / frame-ancestors) y no está la extensión Admira Netscape, se abre en una
+ * pestaña nueva de Chrome, sin barra informativa. YouTube: el vídeo va a youtube-nocookie.com/embed
+ * (16:9, pantalla completa); la portada y las búsquedas abren YouTube 95, sin inventar resultados.
+ * Vimeo, Maps y Spotify tienen regla de embed. Lib: win95-netscape-embed-lib.mjs y
+ * win95-netscape-chrome-lib.mjs. */
 var BR_SITES=[
   {h:'admira.studio',n:'Admira Studio',url:'https://admira.studio/',c:'#7b3fe4',l:'S',frame:true,d:'Crea contenidos, interactivos y vídeo con IA.'},
   {h:'admira.store',n:'Admira Store',url:'https://admira.store/',c:'#e0563b',l:'St',frame:false,d:'La tienda de AdmiraNeXT. Pide iniciar sesión con Google y no se deja abrir dentro de otra web, así que se abre en una pestaña real.'},
@@ -7460,37 +7525,28 @@ function brBlockedHtml(t,p){
     '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
 }
 function brIframeHtml(p,ext){
-  var s=p.site, host=esc(brHost(p.url));
-  var nota=ext?'Admira Netscape activa':(s?esc(s.d):'Si sale en blanco, no se deja abrir dentro de otra web.');
-  return '<div class="p26-web"><div class="webbar"><span>🔒 '+host+'</span><span style="color:#555">'+nota+'</span><a data-chrome="force" title="Abrir esta web en una ventana real de Chrome">En Chrome</a><a data-ext="'+esc(p.url)+'">Pestaña nueva ↗</a></div>'+
-    '<iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
+  var host=esc(brHost(p.url));
+  return '<div class="p26-web"><iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
 }
 function brCheckHtml(p){
   return '<div class="p95-msg"><div class="p95-card"><h1>Comprobando '+esc(brHost(p.url))+'…</h1>'+
-    '<p>Netscape mira si esta web se deja abrir dentro de su ventana. Si no, la abrirá en Chrome.</p></div></div>';
+    '<p>Netscape mira si esta web se deja abrir dentro de su ventana. Si no, la abre en una pestaña nueva de Chrome.</p></div></div>';
 }
 function brWebHtml(p){
-  var t=brResolveTarget(p.url), s=p.site, L=window.Win95NetscapeChrome, ext=brExtVersion();
+  var t=brResolveTarget(p.url), ext=brExtVersion();
   p.mode='';
   if(t&&t.kind==='embed') return brEmbedHtml(t,p);
-  var tt=t||{kind:'iframe',pageUrl:p.url};
-  if(!tt.pageUrl) tt.pageUrl=p.url;
-  if(s&&!s.frame&&tt.kind!=='blocked'&&tt.kind!=='youtube95') tt={kind:'blocked',host:s.h,reason:s.d,pageUrl:p.url};
-  var hostK=brHost(p.url).toLowerCase();
-  var verdict=p.verdict||BRC.verdicts[hostK]||(s&&s.frame?{embeddable:true}:null);
-  var d=L?L.decideOpenMode(tt,{extension:!!ext,frameVerdict:verdict}):{mode:'iframe'};
-  if(p.forceChrome&&d.mode!=='youtube95') d={mode:'chrome'};
+  var d=brOpenMode(p);
   if(d.mode==='youtube95') return brYoutube95Html(t);
-  if(d.mode==='chrome'){ p.mode='chrome'; return brChromeHtml(tt,p); }
+  if(d.mode==='chrome'){ p.mode='chrome'; return '<div class="p95-msg" hidden></div>'; }
   if(d.mode==='check'){ p.mode='check'; brFrameCheck(p); return brCheckHtml(p); }
   return brIframeHtml(p,ext);
 }
-/* ---------- Chrome real «con aspecto Netscape» (Carlos #7775, opción A) ----------
- * Las webs que no se dejan incrustar se abren en una ventana REAL de Chrome (window.open popup) que se
- * encaja sobre el hueco de contenido de Netscape (#brView). El cromado Win95 (título, menús, botones,
- * dirección, estado) sigue visible alrededor. Límites: tras navegar a otro origen Chrome no deja mover ni
- * redimensionar esa ventana (moveTo/resizeTo cross-origin) → al reubicar Netscape se cierra y reabre
- * (recarga); la popup lleva la barra mínima de Chrome con la URL; no se puede forzar que quede por encima. */
+/* ---------- Pestaña nueva de Chrome cuando Netscape no puede mostrar la web (Carlos #7780) ----------
+ * Si una web no se deja incrustar (X-Frame-Options / CSP frame-ancestors) y no está la extensión
+ * «Admira Netscape», se abre en una pestaña nueva de Chrome con window.open(url, '_blank') — sin features
+ * de popup. Netscape se queda en la página anterior y avisa en la barra de estado. No se muestra la
+ * barra amarilla informativa ni la ventana de Chrome encajada. Con la extensión, sigue abriéndose dentro. */
 var BRC={win:null,url:'',state:'none',rect:null,calib:null,openedAt:0,timer:0,pend:null,pendAt:0,parked:'',verdicts:{},extVer:''};
 window.addEventListener('message',function(ev){ var L=window.Win95NetscapeChrome; if(!L) return; var h=L.parseExtensionHello(ev,location.origin,window); if(h) BRC.extVer=h.version; });
 function brExtVersion(){
@@ -7498,90 +7554,9 @@ function brExtVersion(){
   var v=L?L.extensionVersionFromAttr(a):'';
   return v||BRC.extVer||'';
 }
-function brChromeAlive(){ try{ return !!BRC.win&&!BRC.win.closed; }catch(e){ return false; } }
-function brChromeScreen(){ var s=window.screen||{}; return {left:s.availLeft||0,top:s.availTop||0,width:s.availWidth||0,height:s.availHeight||0}; }
-function brChromeRect(){
-  var L=window.Win95NetscapeChrome, v=qs('#brView'); if(!L||!v) return null;
-  var r=v.getBoundingClientRect();
-  return L.viewScreenRect({left:r.left,top:r.top,width:r.width,height:r.height},{screenX:window.screenX||0,screenY:window.screenY||0,outerWidth:window.outerWidth,outerHeight:window.outerHeight,innerWidth:window.innerWidth,innerHeight:window.innerHeight});
-}
-function brChromePage(){ var p=BR.page&&PAGES[BR.page]; return p&&p.mode==='chrome'?p:null; }
-function brChromeStatusPaint(){
-  var L=window.Win95NetscapeChrome, p=brChromePage(); if(!L||!p) return;
-  var txt=L.chromeStatusText(BRC.state,brHost(p.url));
-  var st=qs('#brChromeSt'); if(st) st.textContent=txt;
-  if(BR.loaded){ var s=qs('#brSt'); if(s) s.textContent=txt; }
-}
-function brChromeClose(){
-  var w=BRC.win; BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked='';
-  try{ if(w&&!w.closed) w.close(); }catch(e){}
-}
-function brChromeEnsureTimer(){ if(!BRC.timer) BRC.timer=setInterval(brChromeTick,500); }
-function brChromeBlockedNotice(){
-  msgBox('Netscape · ventana de Chrome','El bloqueador de ventanas emergentes de Chrome ha impedido abrir la web.\nPulsa «Abrir en Chrome aquí» en la página de Netscape, o permite ventanas emergentes para www.admira.live.','warn');
-}
-function brChromeOpen(url){
-  var L=window.Win95NetscapeChrome; if(!L||!url) return false;
-  var rect=brChromeRect(); if(!rect) return false;
-  BRC.url=url; BRC.parked='';
-  if(brChromeAlive()){
-    try{ BRC.win.location.href=url; BRC.openedAt=Date.now(); BRC.state='connected'; brChromeEnsureTimer(); try{ BRC.win.focus(); }catch(e){} brChromeStatusPaint(); return true; }catch(e){}
-    brChromeClose();
-  }
-  var cal=BRC.calib||{dx:0,dy:0};
-  var w=null;
-  try{ w=window.open('about:blank',L.POPUP_NAME,L.popupFeatures(L.popupGeometry(rect,cal,brChromeScreen()))); }catch(e){ w=null; }
-  if(!w){ BRC.win=null; BRC.state='blocked'; brChromeStatusPaint(); var s0=qs('#brSt'); if(s0&&brChromePage()) s0.textContent=L.chromeStatusText('blocked'); brChromeBlockedNotice(); return false; }
-  try{
-    var dx=w.outerWidth-w.innerWidth, dy=w.outerHeight-w.innerHeight;
-    if(dx>=0&&dy>=0&&dy<400) BRC.calib=cal={dx:dx,dy:dy};
-    var g=L.popupGeometry(rect,cal,brChromeScreen());
-    w.moveTo(g.left,g.top); w.resizeTo(g.width+cal.dx,g.height+cal.dy);
-    // OJO: no se anula el opener de la popup: en Chrome eso impide cerrar la ventana cross-origin (probado). Riesgo asumido y documentado: la web destino conserva window.opener.
-    w.location.href=url;
-  }catch(e){ try{ w.location.href=url; }catch(e2){} }
-  BRC.win=w; BRC.rect=rect; BRC.state='connected'; BRC.openedAt=Date.now(); BRC.pend=null;
-  brChromeEnsureTimer(); brChromeStatusPaint(); return true;
-}
-function brChromeRaise(){ if(brChromeAlive()) try{ BRC.win.focus(); }catch(e){} }
-function brChromeRelocate(rect){
-  var L=window.Win95NetscapeChrome, cal=BRC.calib||{dx:0,dy:0}, g=L.popupGeometry(rect,cal,brChromeScreen());
-  try{ BRC.win.moveTo(g.left,g.top); BRC.win.resizeTo(g.width+cal.dx,g.height+cal.dy); BRC.rect=rect; BRC.pend=null; return; }catch(e){}
-  // cross-origin: Chrome no deja moverla → se cierra y se reabre en el hueco nuevo (la web se recarga)
-  var url=BRC.url; brChromeClose(); BRC.rect=rect; brChromeOpen(url);
-}
-function brChromeTick(){
-  var L=window.Win95NetscapeChrome; if(!L) return;
-  var cp=brChromePage(), brw=qs('#brw'), visible=!!brw&&brw.style.display!=='none'&&BR.open;
-  if(!cp){ if(BRC.win||BRC.parked) brChromeClose(); if(BRC.timer){ clearInterval(BRC.timer); BRC.timer=0; } return; }
-  if(!visible){   // Netscape minimizado/oculto: la ventana de Chrome se cierra y vuelve al restaurar
-    if(brChromeAlive()){ BRC.parked=BRC.url; var w=BRC.win; BRC.win=null; try{ w.close(); }catch(e){} BRC.state='closed'; }
-    return;
-  }
-  if(!BRC.win){
-    if(BRC.parked){ var u=BRC.parked; BRC.parked=''; brChromeOpen(u); }
-    return;
-  }
-  if(!brChromeAlive()){
-    var shortLived=Date.now()-BRC.openedAt<4000;
-    BRC.win=null; BRC.state=shortLived?'detached':'closed'; brChromeStatusPaint(); return;
-  }
-  BRC.state=document.hasFocus()?'behind':'connected'; brChromeStatusPaint();
-  var rect=brChromeRect();
-  if(rect&&L.rectChanged(rect,BRC.rect,3)){
-    if(!BRC.pend||L.rectChanged(rect,BRC.pend,3)){ BRC.pend=rect; BRC.pendAt=Date.now(); }
-    else if(Date.now()-BRC.pendAt>=700) brChromeRelocate(rect);
-  } else BRC.pend=null;
-}
-window.addEventListener('pagehide',function(){ brChromeClose(); });
-function brChromeHtml(t,p){
-  var host=esc((t&&t.host)||brHost(p.url));
-  return '<div class="p95-msg"><div class="p95-card">'+
-    '<h1>Conectado a Chrome</h1>'+
-    '<p><b>'+host+'</b> no se deja abrir dentro de otra web. Netscape la muestra en una <b>ventana real de Chrome</b> encajada sobre este hueco.</p>'+
-    '<p class="chst" id="brChromeSt">Abriendo ventana de Chrome…</p>'+
-    '<p><a class="btn" data-chrome="open">Abrir en Chrome aquí</a><a class="btn" data-chrome="front">Traer al frente</a><a class="btn" data-ext="'+esc(p.url)+'">Pestaña nueva ↗</a></p>'+
-    '<p class="hint">Si Chrome no deja abrir la ventana, permite las emergentes de www.admira.live. La ventana lleva la barra mínima de Chrome con la dirección. ¿Prefieres verla dentro de Netscape? <a data-go="instalar">Instalar Admira Netscape</a>.</p></div></div>';
+function brChromeClose(){ BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked=''; }
+function brChromeAfterHtml(p){
+  if(p&&p.web&&p.mode==='chrome') brAbrirPestañaChrome(p.url);
 }
 function brFrameCheck(p){
   var id=BR.loadId, key=BR.page;
@@ -7593,15 +7568,18 @@ function brFrameCheck(p){
       var v=d&&d.ok?{embeddable:!!d.embeddable,reason:d.reason||''}:{embeddable:true,reason:'sin-comprobar'};
       if(d&&d.ok) BRC.verdicts[brHost(p.url).toLowerCase()]=v;
       p.verdict=v;
+      if(brOpenMode(p).mode==='chrome'){
+        brAbrirPestañaChrome(p.url);
+        if(BR.hist[BR.pos]===key){ BR.hist.splice(BR.pos,1); BR.pos=Math.max(-1,BR.hist.length-1); }
+        var prev=BR.pos>=0?BR.hist[BR.pos]:null;
+        if(prev) brLoad(prev);
+        else { BR.page=null; qs('#brPage').innerHTML=''; brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(p.url),0); }
+        return;
+      }
       var box=qs('#brPage'); if(!box) return;
       box.innerHTML=p.html();
       brChromeAfterHtml(p);
-      if(BR.loaded) brChromeStatusPaint();
     });
-}
-function brChromeAfterHtml(p){
-  if(p&&p.web&&p.mode==='chrome'){ brChromeOpen(p.url); }
-  else brChromeClose();
 }
 function brYoutube95Go(){
   var q=qs('#brYtQ'), raw=q?String(q.value||'').trim():''; if(!raw) return;
@@ -7719,7 +7697,7 @@ function openBrMenu(kind,btn,anchor){
     row.appendChild(document.createTextNode(it.l));
     if(it.acc){ var a=document.createElement('i'); a.className='acc'; a.textContent=it.acc; row.appendChild(a); }
     row.addEventListener('mouseenter',function(){ qsa('.mi2',m).forEach(function(r){ r.classList.toggle('hl',r===row); }); });
-    row.addEventListener('click',function(e){ e.stopPropagation(); if(it.dis) return; closeBrMenu(); it.fn(); setTimeout(function(){ if(brChromePage()) brChromeRaise(); },120); });
+    row.addEventListener('click',function(e){ e.stopPropagation(); if(it.dis) return; closeBrMenu(); it.fn(); });
     m.appendChild(row);
   });
   qsa('#br-menubar span').forEach(function(x){ x.classList.toggle('open',x===btn); x.classList.toggle('hl',x===btn); });
@@ -7794,7 +7772,6 @@ function wireBrowser(){
   qsa('#brw [data-tico]').forEach(function(b){ b.insertAdjacentHTML('afterbegin',TICO[b.getAttribute('data-tico')]); });
   qs('#brView').addEventListener('click',function(e){
     var fs=e.target.closest('[data-br-fs]'); if(fs){ e.preventDefault(); brEmbedFullscreen(); return; }
-    var ch=e.target.closest('[data-chrome]'); if(ch){ e.preventDefault(); var ck=ch.getAttribute('data-chrome'), cp0=BR.page&&PAGES[BR.page]; if(ck==='front') brChromeRaise(); else if(ck==='force'&&cp0&&cp0.web){ cp0.forceChrome=true; qs('#brPage').innerHTML=cp0.html(); brChromeAfterHtml(cp0); brChromeStatusPaint(); } else if(cp0&&cp0.web){ if(brChromeOpen(cp0.url)) brChromeStatusPaint(); } return; }
     var x=e.target.closest('[data-ext]'); if(x){ e.preventDefault(); brAbrirReal(x.getAttribute('data-ext')); return; }
     var st=e.target.closest('[data-site]'); if(st){ e.preventDefault(); brIrSitio(st.getAttribute('data-site')); return; }
     var a=e.target.closest('[data-go]'); if(!a) return; e.preventDefault();
@@ -9419,7 +9396,7 @@ function startPrograms(){
     {id:'p2p',ico:'p2p',label:CONFIG.names.p2p,fn:function(){ openApp('p2p'); }},
     {id:'media',ico:'media',label:CONFIG.names.media,fn:function(){ openApp('media'); }},
     {id:'inbox',ico:'inbox',label:'Bandeja de entrada',fn:function(){ openApp('inbox'); }},
-    {id:'director',ico:'director',label:'Macromedia Director',fn:function(){ openApp('director'); }},
+    {id:'director',ico:'director',label:'Admira Director',fn:function(){ openApp('director'); }},
     {id:'dacli',ico:'startRun',label:'CLI DeepAgents',fn:function(){ openDaCli(true); }},
     {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }}
   ];
@@ -9561,9 +9538,10 @@ function runDeskFind(){
     if(name.toLowerCase().indexOf(q)<0) return;
     hits.push({name:name,ico:def.ico||def.id,fn:function(){
       closeDeskFind();
+      if(typeof openMyPcSpecial==='function'&&openMyPcSpecial(def)) return;
       if(def.app) openApp(def.app);
       else if(def.kind==='doc'&&typeof openDoc==='function') openDoc(def.docId||def.id);
-      else if(def.kind==='folder'&&typeof openFolder==='function') openFolder(def.id);
+      else if((def.kind==='folder'||def.kind==='drive')&&typeof openFolder==='function') openFolder(def.id);
       else try{ el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); }catch(err){}
     }});
   });
@@ -10037,8 +10015,8 @@ function preloadIcons(done){
     var im=new Image();
     im.onload=function(){
       var w=im.naturalWidth||32, h=im.naturalHeight||32;
-      var render=(k==='amp')?'auto':'pixelated';
-      ICONS[k]='<svg viewBox="0 0 '+w+' '+h+'"><image href="'+esc(f[k])+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:'+render+'"/></svg>';
+      var render=(k==='amp'||k==='director')?'auto':'pixelated';
+      ICONS[k]='<svg class="'+(render==='auto'?'smooth':'')+'" viewBox="0 0 '+w+' '+h+'"><image href="'+esc(f[k])+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:'+render+'"/></svg>';
       if(--left===0) end();
     };
     im.onerror=function(){ if(--left===0) end(); };
@@ -10135,7 +10113,7 @@ function boot(){
 <script type="module">
   /* Netscape «abrir siempre» (encargo #7775): ventana real de Chrome / extensión Admira Netscape.
      Lógica pura en win95-netscape-chrome-lib.mjs; el cableado vive en el bloque «Chrome real» de arriba. */
-  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261128-chrome';
+  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261128-r341';
   window.Win95NetscapeChrome = Win95NetscapeChrome;
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>

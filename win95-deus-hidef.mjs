@@ -831,10 +831,10 @@ export function startHidef(opts) {
         gl.uniform3f(u.lit, V.core[0], V.core[1], V.core[2]);
         gl.uniform3f(u.glint, V.glint[0], V.glint[1], V.glint[2]);
         gl.uniform1f(u.additive, 1); gl.uniform1f(u.boost, 1);
-        gl.uniform1f(u.size, 7.5); gl.uniform1f(u.alpha, 0.035);
+        gl.uniform1f(u.size, 8); gl.uniform1f(u.alpha, 0.06);
         gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.additive, 0);
-        gl.uniform1f(u.size, 2.1); gl.uniform1f(u.alpha, 0.85);
+        gl.uniform1f(u.size, 2.8); gl.uniform1f(u.alpha, 0.9);
         gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
       }
       return;

@@ -9,8 +9,8 @@
  * (el mismo que usa admira.live/control: /control/?rc=<id>); sin entrada en el registro → no hay ruta y se dice;
  * fuera de línea → no disponible («el control remoto necesita el equipo despierto», igual que /control).
  * Estado SOLO con datos reales, nunca inventado:
- *   · latido de presencia (bot.yokup.com/api/presence): un agente con latido < 3 min en esa máquina = en línea
- *     (mismo umbral que el tablero /control, PRESENCE_FRESH);
+ *   · latido de presencia (bot.yokup.com/api/presence): cualquier latido < 8 min en esa máquina = en línea
+ *     (agente activo, AGENT_ONLINE de /control; el umbral estricto de 3 min, PRESENCE_FRESH, queda contenido en este);
  *   · registro de la flota (fleet.yokup.com/machines): lastSeen < 5 min = en línea (FLEET_FRESH de /control).
  *   Si ninguna fuente tiene señal fresca pero sí hay alguna señal vieja, es «fuera de línea» con su último latido.
  *   Si ninguna fuente conoce el equipo: «sin dato» (se cuenta como no accesible, y se dice).
@@ -86,7 +86,9 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
   const lista = EQUIPOS.map((e) => {
     const d = por.get(e.id);
     const latP = d.presencia ? ahora - d.presencia : null, latR = d.registro ? ahora - d.registro : null;
-    const enLinea = (latP !== null && latP < FRESCO_PRESENCIA_S) || (latR !== null && latR < FRESCO_REGISTRO_S);
+    // Mismas señales que admira.live/control (t1423u): agente con latido < 8 min (viaAgent), latido < 3 min (viaPresence) o registro < 5 min (viaFleet).
+    // Falta la sonda SSH del hub y su gracia de 90 s, que no son públicas: por eso un equipo puede verse un momento distinto en cada sitio.
+    const enLinea = (latP !== null && (latP < FRESCO_PRESENCIA_S || latP < ACTIVO_AGENTE_S)) || (latR !== null && latR < FRESCO_REGISTRO_S);
     const ultimo = Math.max(d.presencia, d.registro);
     const estado = enLinea ? "en-linea" : ultimo ? "fuera" : "sin-dato";
     const activos = [], vistos = [];

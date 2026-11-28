@@ -45,14 +45,14 @@ test("agenteDe: solo agentes conocidos; sufijos de máquina fuera", () => {
 });
 
 test("estado: en línea con latido < 3 min o registro < 5 min; viejo = fuera con su hora; ninguno = sin dato", () => {
-  const r = equipos({ ahoraS: AHORA, presence: [pres("MacMini", "Smith", 12), pres("MacMini", "Oraculo", 12), pres("MBP16", "NeoMBP16", 1800), pres("MacBookAirPlata", "Neo", FRESCO_PRESENCIA_S + 5)],
+  const r = equipos({ ahoraS: AHORA, presence: [pres("MacMini", "Smith", 12), pres("MacMini", "Oraculo", 12), pres("MBP16", "NeoMBP16", 1800), pres("MacBookAirPlata", "Neo", 500)],
     registro: [{ id: "admira-macstudio", name: "Mac Studio", lastSeen: AHORA - 19 }, { id: "admira-macbookairrosa", name: "MacBook Air Rosa", lastSeen: AHORA - 194641 }, { id: "admira-macbookaircrema", name: "x", lastSeen: AHORA - FRESCO_REGISTRO_S + 10 }] });
   const e = Object.fromEntries(r.equipos.map((x) => [x.id, x]));
   assert.equal(e.macmini.estado, "en-linea");
   assert.deepEqual([...e.macmini.agentes].sort(), ["Oráculo", "Smith"]);
   assert.equal(e.macstudio.estado, "en-linea"); assert.deepEqual(e.macstudio.agentes, [], "registro sin latido de agentes: no se inventa ninguno");
   assert.equal(e.mbp16.estado, "fuera"); assert.deepEqual(e.mbp16.agentes, []); assert.deepEqual(e.mbp16.ultimosAgentes, ["Neo"]);
-  assert.equal(e.mbaplata.estado, "fuera", "latido de hace 3 min 5 s ya no es fresco");
+  assert.equal(e.mbaplata.estado, "fuera", "latido de hace 8 min 20 s ya no cuenta (agente activo < 8 min, como /control)");
   assert.equal(e.mbarosa.estado, "fuera"); assert.equal(e.mbacrema.estado, "en-linea");
   assert.equal(e.admiranext03.estado, "sin-dato"); assert.equal(e.admiranext03.haceS, null); assert.deepEqual(e.admiranext03.agentes, []);
   assert.equal(r.total, 13);
@@ -62,7 +62,7 @@ test("estado: en línea con latido < 3 min o registro < 5 min; viejo = fuera con
 });
 
 test("un equipo fuera de línea no tiene agentes «corriendo» aunque su latido de agente tenga < 8 min", () => {
-  const r = equipos({ ahoraS: AHORA, presence: [pres("MBP16", "NeoMBP16", 200), pres("MBP16", "TrinityMBP16", 210)] });
+  const r = equipos({ ahoraS: AHORA, presence: [pres("MBP16", "NeoMBP16", 600), pres("MBP16", "TrinityMBP16", 610)] });
   const e = r.equipos.find((x) => x.id === "mbp16");
   assert.equal(e.estado, "fuera"); assert.deepEqual(e.agentes, []); assert.deepEqual([...e.ultimosAgentes].sort(), ["Neo", "Trinity"]);
 });
@@ -114,4 +114,23 @@ test("Win95: cada fila abre /control?rc= en una ventana del 95 (sin plomería nu
   assert.match(html, /class="eqsub"/, "subencabezados de los 4 grupos");
   assert.match(html, /\|\|r\.classList\.contains\('eq'\)\) return; var id=r\.getAttribute\('data-id'\)/, "doble clic en un equipo no abre chat");
   assert.doesNotMatch(html, /\/live\/frame|openRemoteControl/, "el 95 no duplica el motor de control");
+});
+
+test("t1423u: mismas señales de «en línea» que /control — agente con latido < 8 min cuenta; 13 min (MBP16 a las 22:08) no", () => {
+  const r = equipos({ ahoraS: AHORA, presence: [pres("MBP14", "Neo", 400), pres("MBP16", "NeoMBP16", 816), pres("MacMini", "Smith", 479), pres("MBAAzul", "Link", 481)] });
+  const e = Object.fromEntries(r.equipos.map((x) => [x.id, x]));
+  assert.equal(e.mbp14.estado, "en-linea", "6 min 40 s: agente activo, /control lo da por en línea (viaAgent)");
+  assert.deepEqual(e.mbp14.agentes, ["Neo"]);
+  assert.equal(e.macmini.estado, "en-linea"); assert.equal(e.mbp16.estado, "fuera", "13,6 min: apagado también en /control"); assert.deepEqual(e.mbp16.ultimosAgentes, ["Neo"]);
+  assert.equal(e.mbaazul.estado, "fuera", "8 min 1 s: ya no cuenta");
+});
+
+test("t1423u: /control con ?rc= — espera al censo, casa por id/nombre sin admira-, abre con el id del hub, avisa visible y no lanza capturas", () => {
+  const ctl = readFileSync(join(raiz, "control/index.html"), "utf8");
+  assert.match(ctl, /function rcCasar\(raw, nombre\)/);
+  assert.match(ctl, /function rcAviso\(msg, tipo\)/);
+  assert.match(ctl, /if\(!_rcTimer\) _rcTimer=setTimeout\(\(\)=>\{ if\(_rcDeepDone\) return; if\(MACHINES\.length\)\{ deepLinkRc\(\); return; \}/, "ya no abre en el arranque con el id crudo: espera al censo 20 s");
+  assert.match(ctl, /window\.openRemoteControl\(rcMachineId\(m\), m\.name\|\|q\.get\('name'\)\|\|m\.id\);/, "abre con el id del hub");
+  assert.match(ctl, /try\{ if\(new URLSearchParams\(location\.search\)\.get\('rc'\)\)\{ _capArranqueHecho=true; return; \} \}catch\(e\)\{\}/, "con ?rc= no hay ráfaga de capturas de arranque");
+  assert.match(ctl, /rcAviso\(\(m\.name\|\|m\.id\)\+' está fuera de línea/);
 });

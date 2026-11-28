@@ -1939,7 +1939,32 @@ function rcIndicePorLado(ds, lado){
   if(lado==='derecha') return xs[xs.length-1].i;
   return xs.length===3?xs[1].i:null;
 }
-let _rcDeepDone=false;
+let _rcDeepDone=false, _rcTimer=null;
+/* t1423u (Carlos, 22:10): desde el ICQGram del Win95 el /control/?rc=<id> se abría en un iframe y enseñaba la rejilla entera, no el control
+   remoto de ese equipo. Tres causas atendidas aquí:
+   1) el id llega del registro público (admira-macbookpronegro14) y el hub usa el suyo (macbookpronegro14): antes se abría el overlay
+      EN EL ARRANQUE con el id crudo, sin censo, y el hub contestaba «máquina desconocida». Ahora se espera al censo (o al registro en modo
+      degradado), se casa el equipo con tolerancia (id, nombre, ?name=, prefijo admira-) y se abre con SU id del hub. Si el censo no llega en
+      20 s, se abre con el id crudo, como antes.
+   2) un fallo (equipo no encontrado, apagado) era un toast de 3 s que nadie veía en un iframe: ahora es un aviso fijo y legible.
+   3) la ráfaga de capturas de arranque (todas las tarjetas «SIN CAPTURA») ya no se lanza con ?rc= (ver _capturaDeArranque). */
+function rcAviso(msg, tipo){
+  try{
+    let b=document.getElementById('rcAviso');
+    if(!msg){ if(b) b.remove(); return; }
+    if(!b){ b=document.createElement('div'); b.id='rcAviso'; b.setAttribute('role','alert');
+      b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147482000;background:#3a1a05;color:#ffd9a0;border:1px solid #ffb454;border-radius:8px;padding:10px 14px;font:600 13px/1.4 -apple-system,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.6);cursor:pointer';
+      b.addEventListener('click',()=>b.remove()); document.body.appendChild(b); }
+    b.dataset.tipo=tipo||'warn'; b.textContent='🖥️ '+msg+'  (clic para cerrar)';
+  }catch(e){}
+}
+function rcCasar(raw, nombre){
+  const nq=_norm(String(raw||'').split('.')[0].replace(/^admira-?/,'')), nn=_norm(String(nombre||''));
+  const exacto=(q)=>q&&MACHINES.find(x=>_machKeys(x).some(k=>k===q));
+  const m=exacto(nq)||exacto(nn); if(m) return m;
+  const flojo=(q)=>{ if(!q||q.length<4) return null; const c=MACHINES.filter(x=>_machKeys(x).some(k=>k.indexOf(q)===0||q.indexOf(k)===0)); return c.length===1?c[0]:null; };
+  return flojo(nq)||flojo(nn);
+}
 function deepLinkRc(){
   if(_rcDeepDone) return;
   const q=new URLSearchParams(location.search);
@@ -1952,16 +1977,17 @@ function deepLinkRc(){
   if(typeof window.openRemoteControl!=='function') return;
   if(!MACHINES.length){
     if(!SESSION || !/^[a-z0-9-]{3,80}$/i.test(raw)) return;
-    _rcDeepDone=true;
-    window.openRemoteControl(rcMachineId(raw, raw), q.get('name')||raw);
+    if(!_rcTimer) _rcTimer=setTimeout(()=>{ if(_rcDeepDone) return; if(MACHINES.length){ deepLinkRc(); return; }
+      _rcDeepDone=true; window.openRemoteControl(rcMachineId(raw, raw), q.get('name')||raw); }, 20000);
     return;
   }
-  const nq=_norm(String(raw).split('.')[0].replace(/^admira-?/,''));
-  const m=nq && MACHINES.find(x=>_machKeys(x).some(k=>k===nq));
-  if(!m){ _rcDeepDone=true; toast('warn','🖥️ '+raw,'no está en la flota — no se puede operar'); return; }
-  _rcDeepDone=true;
-  if(!m.online){ toast('warn','🖥️ '+(m.name||m.id),'está offline — el control remoto necesita la máquina despierta'); return; }
-  window.openRemoteControl(rcMachineId(m, raw), m.name||q.get('name')||m.id);
+  const m=rcCasar(raw, q.get('name'));
+  if(!m){ _rcDeepDone=true; toast('warn','🖥️ '+raw,'no está en la flota — no se puede operar'); rcAviso('«'+(q.get('name')||raw)+'» no está en la flota de este panel: no se puede abrir su control remoto.'); return; }
+  _rcDeepDone=true; if(_rcTimer){ clearTimeout(_rcTimer); _rcTimer=null; }
+  if(!m.online){ toast('warn','🖥️ '+(m.name||m.id),'está offline — el control remoto necesita la máquina despierta'); rcAviso((m.name||m.id)+' está fuera de línea: el control remoto necesita el equipo despierto.'); return; }
+  rcAviso('');
+  try{ const card=document.querySelector('.card[data-card="'+m.id+'"]'); if(card){ card.classList.add('deeplinked'); setTimeout(()=>{ card.classList.remove('deeplinked'); }, 7000); } }catch(e){}   // la tarjeta del equipo queda resaltada detrás del overlay
+  window.openRemoteControl(rcMachineId(m), m.name||q.get('name')||m.id);
 }
 
 function deepLinkEquipo(){
@@ -3039,6 +3065,9 @@ async function runSignage(turnOn){
 let _capArranqueHecho=false;
 function _capturaDeArranque(){
   if(esSoloLectura()){ _capArranqueHecho=true; return; }
+  // t1423u: con ?rc= se opera UN equipo (desde yokup «operar» o el ICQGram del Win95): no se lanza una ráfaga de capturas de toda la flota
+  // (cada una es una orden por el hub a un Mac, a veces con la pantalla bloqueada) mientras el overlay pide fotogramas en vivo.
+  try{ if(new URLSearchParams(location.search).get('rc')){ _capArranqueHecho=true; return; } }catch(e){}
   if(_capArranqueHecho) return;
   try{ if(sessionStorage.getItem('fleet_cap_arranque')==='1'){ _capArranqueHecho=true; return; } }catch(e){}
   const online=(MACHINES||[]).filter(m=>m.online);

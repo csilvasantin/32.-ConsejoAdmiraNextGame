@@ -16,7 +16,8 @@
  *   → en 3 s «John Von Neumann, 1945».
  * El audio arranca en el gesto (píldora roja → «hidef» o Ejecutar). Sin gesto (URL), botón «Activar voz».
  * prefers-reduced-motion: sin animación; cada fase fija y se pasa por corte. Botón Silencio.
- * Escape / píldora azul salen. Solo se publica ese fragmento de audio: nada de vídeo ni fotogramas.
+ * Escape / píldora azul salen. De la película solo se publican el fragmento de audio y UN fotograma
+ * (fondo exacto del rostro, con los agentes encima); nunca el vídeo. Si el fotograma no carga, rostro procedural.
  */
 
 export const HIDEF_FRASE = 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia';
@@ -65,6 +66,8 @@ export const HIDEF_PALETAS = {
     steelHi: 'rgba(170,200,225,0.55)', steelLo: 'rgba(2,4,7,0.98)',
     cable: 'rgba(4,6,10,0.96)', cableHi: 'rgba(150,185,215,0.22)', spark: '#8fe6ff', sparkCore: '#ffffff', flash: 'rgba(120,210,255,',
     additive: false, alpha: 0.92,
+    marco: { particle: [0.28, 0.55, 1.0], lit: [0.8, 0.93, 1.0], glint: [1, 1, 1], additive: true, alpha: 0.8 },
+    tinte: null,
   },
   libre: {
     nombre: 'libre',
@@ -73,6 +76,8 @@ export const HIDEF_PALETAS = {
     steelHi: 'rgba(255,205,120,0.45)', steelLo: 'rgba(40,20,2,0.9)',
     cable: 'rgba(120,70,10,0.5)', cableHi: 'rgba(255,190,90,0.22)', spark: '#ffd27a', sparkCore: '#fff6dc', flash: 'rgba(255,190,90,',
     additive: true, alpha: 0.55,
+    marco: { particle: [1.0, 0.62, 0.16], lit: [1.0, 0.84, 0.5], glint: [1, 0.97, 0.85], additive: true, alpha: 0.8 },
+    tinte: 'rgb(255,168,48)',
   },
 };
 
@@ -259,6 +264,109 @@ export function faceSample(n, rnd = Math.random) {
   return out;
 }
 
+/* ------------------------------------------------------------------ fotograma de la película
+ * Carlos (28-nov 16:43) asume el riesgo de derechos de UN fotograma de «Deus Ex Machina»
+ * (The Matrix Revolutions, 1:58,67 de la copia de 1280×720) como fondo exacto de la escena.
+ * Solo el fotograma, recortado sin bandas negras y reescalado a 1920 px; nunca el vídeo.
+ * Encima, cada partícula (agente/robot) se coloca por luminancia y bordes del propio fotograma. */
+export const HIDEF_FOTOGRAMA = {
+  avif: '/windows95/media/deus-fotograma.avif',
+  webp: '/windows95/media/deus-fotograma.webp',
+  jpg: '/windows95/media/deus-fotograma.jpg',
+  ancho: 1920, alto: 780,
+  origenSegundos: 118.67,
+  esfera: { cx: 0.498, cy: 0.5, r: 0.206 },
+  boca: { x: 0, y: -0.895 },
+};
+
+export function cadenaFotograma() { return [HIDEF_FOTOGRAMA.avif, HIDEF_FOTOGRAMA.webp, HIDEF_FOTOGRAMA.jpg]; }
+
+/** Coloca el fotograma «cover» entre las bandas y devuelve la esfera en píxeles de pantalla. */
+export function colocarFotograma(w, h, bar, geo = HIDEF_FOTOGRAMA) {
+  const bandH = h - 2 * bar;
+  const sc = Math.max(w / geo.ancho, bandH / geo.alto);
+  const dw = geo.ancho * sc, dh = geo.alto * sc;
+  const dx = (w - dw) / 2, dy = bar + (bandH - dh) / 2;
+  return { dx, dy, dw, dh, sc, cx: dx + geo.esfera.cx * dw, cy: dy + geo.esfera.cy * dh, R: geo.esfera.r * dw };
+}
+
+/** Opacidad del fotograma: aparece con fade durante «rostro», pleno en voz y proyecto. */
+export function fotoAlpha(ms) {
+  const a = HIDEF_TIEMPOS.rostro, b = a + 2600;
+  const k = Math.min(1, Math.max(0, (ms - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+}
+
+function boxBlur(src, W, H, rad) {
+  const tmp = new Float32Array(W * H), out = new Float32Array(W * H);
+  const n = rad * 2 + 1;
+  for (let y = 0; y < H; y++) {
+    let acc = 0; const o = y * W;
+    for (let x = -rad; x <= rad; x++) acc += src[o + Math.min(W - 1, Math.max(0, x))];
+    for (let x = 0; x < W; x++) {
+      tmp[o + x] = acc / n;
+      acc += src[o + Math.min(W - 1, x + rad + 1)] - src[o + Math.max(0, x - rad)];
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let acc = 0;
+    for (let y = -rad; y <= rad; y++) acc += tmp[Math.min(H - 1, Math.max(0, y)) * W + x];
+    for (let y = 0; y < H; y++) {
+      out[y * W + x] = acc / n;
+      acc += tmp[Math.min(H - 1, y + rad + 1) * W + x] - tmp[Math.max(0, y - rad) * W + x];
+    }
+  }
+  return out;
+}
+
+/**
+ * Mapa de densidad a partir de la luminancia (0..1) del fotograma: puntos brillantes,
+ * contraste local y bordes dentro de la esfera. cdf permite muestrear n agentes.
+ */
+export function fotogramaDensidad(lum, W, H, esfera = HIDEF_FOTOGRAMA.esfera) {
+  const blur = boxBlur(lum, W, H, Math.max(2, Math.round(W / 90)));
+  const hp = new Float32Array(W * H);
+  const edge = new Float32Array(W * H);
+  for (let i = 0; i < hp.length; i++) hp[i] = Math.max(0, lum[i] - blur[i]);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    const gx = lum[i + 1] - lum[i - 1], gy = lum[i + W] - lum[i - W];
+    edge[i] = Math.min(1, Math.hypot(gx, gy) * 2.5);
+  }
+  const cx = esfera.cx * W, cy = esfera.cy * H, r = esfera.r * W;
+  const cdf = new Float64Array(W * H);
+  let acc = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    const rr = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r;
+    let w = 0;
+    if (rr < 1.02) {
+      const edgeFall = rr < 0.96 ? 1 : Math.max(0, (1.02 - rr) / 0.06);
+      const aro = rr > 0.9 ? 0.3 : 1;
+      w = (0.06 + 5 * hp[i] + 1.3 * Math.pow(lum[i], 1.15) + 0.9 * edge[i]) * edgeFall * aro;
+    }
+    acc += w; cdf[i] = acc;
+  }
+  return { W, H, cx, cy, r, lum, hp, cdf, total: acc };
+}
+
+/** n puntos {x,y,b,g,z} en coordenadas de esfera (x,y ∈ [-1,1], y hacia arriba). */
+export function fotogramaMuestra(mapa, n, rnd = Math.random) {
+  const out = [];
+  const { W, cx, cy, r, cdf, total } = mapa;
+  if (!(total > 0)) return out;
+  for (let k = 0; k < n; k++) {
+    const u = ((k + rnd()) / n) * total;
+    let lo = 0, hi = cdf.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cdf[mid] < u) lo = mid + 1; else hi = mid; }
+    const px = lo % W, py = (lo / W) | 0;
+    const x = (px + rnd() - cx) / r, y = (cy - (py + rnd())) / r;
+    const L = mapa.lum[lo], hp = mapa.hp[lo];
+    out.push({ x, y, b: Math.max(0.12, Math.min(1, L * 2.4 + hp * 3.2)), g: hp > 0.11 ? Math.min(1, hp * 5) : 0, z: 0 });
+  }
+  return out;
+}
+
 /** URL: ?tema=matrix&pildora=roja&hidef=determinista|libre */
 export function wantsHidefFromUrl(search) {
   try {
@@ -410,6 +518,7 @@ export function startHidef(opts) {
     face: null, sparks: [], cables: [], forming: { t0: 0, dur: 1, swirl: 0, from: 0 }, swarm: true, renderer: '',
     greenFrom: Infinity, black: 0, env: 0, envPrev: 0, open: 0, audio: null, actx: null, gain: null, analyser: null, tbuf: null,
     audioOk: false, audioBlocked: false, audioErr: false, muted: leerSilencio(), lastFrame: 0,
+    frame: null, pv: pal, shift: 0, fotoPromesa: null,
   };
   current = s;
 
@@ -428,6 +537,12 @@ export function startHidef(opts) {
     s.cx = s.w / 2; s.cy = s.bar + 10 + s.R * 1.2;
     s.projY = s.cy + s.R * 1.25 + 4;
     s.projH = Math.max(28, Math.min(textH, s.bar + usable - s.projY - 8));
+    if (s.frame) {
+      const L = colocarFotograma(s.w, s.h, s.bar);
+      s.frame.L = L; s.cx = L.cx; s.cy = L.cy; s.R = L.R;
+      s.projH = Math.max(28, Math.min(textH, usable * 0.2));
+      s.projY = s.h - s.bar - s.projH - 6;
+    }
     makeCables();
   }
 
@@ -472,7 +587,50 @@ export function startHidef(opts) {
 
   function pintarTag() {
     const voz = s.audioErr ? 'voz no disponible' : (s.audioBlocked ? 'voz en pausa (pulse Activar voz)' : (s.muted ? 'voz en silencio' : 'voz original'));
-    tag.textContent = 'HIDEF · ' + modo + (options.defecto ? ' (por defecto)' : '') + ' · ' + s.n.toLocaleString('es-ES') + ' partículas · ' + s.renderer + ' · ' + voz;
+    tag.textContent = 'HIDEF · ' + modo + (options.defecto ? ' (por defecto)' : '') + ' · ' + s.n.toLocaleString('es-ES') + ' partículas · ' + s.renderer + (s.frame ? ' · fotograma' : '') + ' · ' + voz;
+  }
+
+  /* ---------------- fotograma ---------------- */
+  function cargarFotograma() {
+    if (options.fotograma === false || typeof Image === 'undefined' || (reduced && options.fotograma !== true)) { s.fotoPromesa = Promise.resolve(false); return; }
+    const urls = options.fotogramaUrls || cadenaFotograma();
+    s.fotoPromesa = new Promise((res) => {
+      let k = 0;
+      const probar = () => {
+        if (k >= urls.length || s.destroyed) { res(false); return; }
+        const im = new Image();
+        im.onload = () => { try { aplicarFotograma(im); res(true); } catch (e) { s.frame = null; res(false); } };
+        im.onerror = () => { k++; probar(); };
+        im.src = urls[k];
+      };
+      probar();
+    });
+  }
+
+  function aplicarFotograma(im) {
+    if (s.destroyed) return;
+    const SW = 640, SH = Math.round((SW * im.height) / im.width);
+    const sm = doc.createElement('canvas'); sm.width = SW; sm.height = SH;
+    const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, SW, SH);
+    const px = sx.getImageData(0, 0, SW, SH).data;
+    const lum = new Float32Array(SW * SH);
+    for (let i = 0; i < lum.length; i++) lum[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+    const mapa = fotogramaDensidad(lum, SW, SH);
+    const cv = doc.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+    const cx2 = cv.getContext('2d'); cx2.drawImage(im, 0, 0);
+    if (pal.tinte) { cx2.globalCompositeOperation = 'color'; cx2.fillStyle = pal.tinte; cx2.fillRect(0, 0, cv.width, cv.height); cx2.globalCompositeOperation = 'source-over'; }
+    s.frame = { cv, mapa, L: null };
+    s.pv = Object.assign({}, pal, pal.marco);
+    s.shift = HIDEF_FOTOGRAMA.boca.y + 0.5;
+    size();
+    const want = Math.floor(s.n * 0.76);
+    s.face = fotogramaMuestra(mapa, want);
+    s.faceN = s.face.length;
+    for (let i = 0; i < s.faceN; i++) { const q = s.face[i]; s.fx[i] = q.x; s.fy[i] = q.y; s.fz[i] = 0; s.fb[i] = q.b; s.fg[i] = q.g; }
+    wrap.classList.add('deus-hidef-fotograma');
+    if (s.fase) { const f = s.fase; s.fase = ''; setFase(f); }
+    pintarTag();
+    if (reduced) { settle(); draw(); }
   }
 
   /* ---------------- audio ---------------- */
@@ -643,15 +801,18 @@ export function startHidef(opts) {
 
   // Posición del rostro con giro lento (volumen), boca que se abre con la voz y temblor del enjambre.
   function faceXY(i, time, jitter) {
-    const x = s.fx[i], y = s.fy[i], z = s.fz[i];
-    const A = reduced ? 0 : Math.sin(time * 0.33) * 0.14;
+    const x = s.fx[i], z = s.fz[i];
+    let y = s.fy[i];
+    const A = reduced || s.frame ? 0 : Math.sin(time * 0.33) * 0.14;
     let dy = 0, dx = 0;
     const o = s.open;
     if (o > 0) {
       const ax = Math.abs(x);
+      y = y - s.shift;
       if (y < -0.44 && ax < 0.5) { const wj = Math.min(1, (-0.44 - y) / 0.12) * (1 - ax / 0.5); dy -= o * 0.11 * wj; }
       if (y > -0.44 && y < -0.34 && ax < 0.28) dy += o * 0.018 * (1 - ax / 0.28);
       if (y < -0.36 && y > -0.56 && ax < 0.3) dx += Math.sign(x) * o * 0.025 * (ax / 0.3);
+      y = s.fy[i];
     }
     const ca = Math.cos(A), sa = Math.sin(A);
     const xr = (x + dx) * ca + z * 1.3 * sa;
@@ -683,7 +844,7 @@ export function startHidef(opts) {
     const faceForm = s.fase === 'rostro' || s.fase === 'voz' || s.fase === 'proyecto';
     const enVoz = s.fase === 'voz';
     const jitter = 0.35 + s.env * (enVoz ? 2.6 : 0.6);
-    const mouthX = s.cx, mouthY = s.cy + 0.45 * s.R;
+    const mouthX = s.cx + (s.frame ? HIDEF_FOTOGRAMA.boca.x * s.R : 0), mouthY = s.cy + (s.frame ? -HIDEF_FOTOGRAMA.boca.y : 0.45) * s.R;
     for (let i = 0; i < n; i++) {
       const sd = s.seed[i];
       let tx, ty;
@@ -731,8 +892,34 @@ export function startHidef(opts) {
     s.sparks.push({ pts: main, branches, x, y, life: 1 });
   }
 
+  function drawFoto(c, ms) {
+    const L = s.frame.L, a = fotoAlpha(ms);
+    c.fillStyle = '#02050a'; c.fillRect(0, 0, s.w, s.h);
+    if (a <= 0.002) return;
+    const pulso = s.fase === 'voz' ? s.env : 0;
+    c.globalAlpha = a; c.drawImage(s.frame.cv, L.dx, L.dy, L.dw, L.dh);
+    const G = HIDEF_FOTOGRAMA, cvv = s.frame.cv, k = cvv.width / G.ancho;
+    const jaw = s.open * 0.09 * s.R;
+    if (jaw > 0.6) {
+      // la mandíbula del fotograma baja con la voz: la franja inferior se desplaza y se estira
+      const rowBoca = (G.esfera.cy * G.alto - G.boca.y * G.esfera.r * G.ancho) * k;
+      const split = rowBoca - 0.07 * G.esfera.r * G.ancho * k, sc = L.sc / k;
+      const strip = 18 * k;
+      c.drawImage(cvv, 0, split, cvv.width, strip, L.dx, L.dy + split * sc, L.dw, strip * sc + jaw);
+      c.drawImage(cvv, 0, split + strip, cvv.width, cvv.height - split - strip, L.dx, L.dy + (split + strip) * sc + jaw, L.dw, (cvv.height - split - strip) * sc);
+    }
+    if (pulso > 0.05) {
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * pulso * 0.22;
+      c.drawImage(s.frame.cv, L.dx - 3, L.dy - 2, L.dw + 6, L.dh + 4); c.restore();
+    }
+    c.globalAlpha = 1;
+  }
+
   function drawBg(ms) {
     const c = bctx, w = s.w, h = s.h, time = ms * 0.001;
+    const foto = !!s.frame;
+    if (foto) drawFoto(c, ms);
+    if (!foto) {
     const g = c.createRadialGradient(s.cx, s.cy * 0.9, s.R * 0.2, s.cx, s.cy, Math.max(w, h) * 0.8);
     g.addColorStop(0, pal.bgCenter); g.addColorStop(0.42, pal.bgMid); g.addColorStop(1, pal.bgEdge);
     c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -766,9 +953,10 @@ export function startHidef(opts) {
     c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 2;
     for (let k = 0; k < 64; k++) { const a = (k / 64) * Math.PI * 2; c.beginPath(); c.moveTo(s.cx + Math.cos(a) * (ringR - ringW * 0.5), s.cy + Math.sin(a) * (ringR - ringW * 0.5)); c.lineTo(s.cx + Math.cos(a) * (ringR + ringW * 0.5), s.cy + Math.sin(a) * (ringR + ringW * 0.5)); c.stroke(); }
     c.restore();
+    }
     // chispas: al azar y en los picos de la voz
     if (!reduced) {
-      if (Math.random() < (modo === 'determinista' ? 0.3 : 0.18)) spawnSpark(false);
+      if (Math.random() < (foto ? 0.07 : (modo === 'determinista' ? 0.3 : 0.18))) spawnSpark(false);
       if (s.fase === 'voz' && s.env - s.envPrev > 0.12) { spawnSpark(true); spawnSpark(true); }
     } else if (!s.sparks.length) { for (let q = 0; q < 5; q++) spawnSpark(false); s.sparks.forEach((sp) => { sp.fixed = true; sp.life = 0.8; }); }
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -815,13 +1003,13 @@ export function startHidef(opts) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.g); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.gg);
       gl.uniform2f(u.res, s.w, s.h); gl.uniform1f(u.dpr, s.dpr);
       if (gFrom > 0) {
-        if (pal.additive) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.uniform1f(u.size, pal.additive ? 1.6 : 2.4);
-        gl.uniform3f(u.base, pal.particle[0], pal.particle[1], pal.particle[2]);
-        gl.uniform3f(u.lit, pal.lit[0], pal.lit[1], pal.lit[2]);
-        gl.uniform3f(u.glint, pal.glint[0], pal.glint[1], pal.glint[2]);
-        gl.uniform1f(u.alpha, pal.alpha);
-        gl.uniform1f(u.additive, pal.additive ? 1 : 0);
+        if (s.pv.additive) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1f(u.size, s.frame ? 2.1 : (s.pv.additive ? 1.6 : 2.4));
+        gl.uniform3f(u.base, s.pv.particle[0], s.pv.particle[1], s.pv.particle[2]);
+        gl.uniform3f(u.lit, s.pv.lit[0], s.pv.lit[1], s.pv.lit[2]);
+        gl.uniform3f(u.glint, s.pv.glint[0], s.pv.glint[1], s.pv.glint[2]);
+        gl.uniform1f(u.alpha, s.pv.alpha);
+        gl.uniform1f(u.additive, s.pv.additive ? 1 : 0);
         gl.uniform1f(u.boost, 1 + (s.fase === 'voz' ? s.env * 0.45 : 0));
         gl.drawArrays(gl.POINTS, 0, gFrom);
       }
@@ -847,8 +1035,8 @@ export function startHidef(opts) {
       const x = (s.px[i] * k) | 0, y = (s.py[i] * k) | 0;
       if (x < 0 || y < 0 || x >= W - 2 || y >= H - 2 || s.py[i] < s.bar || s.py[i] > s.h - s.bar) continue;
       const green = i >= gFrom;
-      const base = green ? V.core : pal.particle, lit = green ? V.core : pal.lit, gl2 = green ? V.glint : pal.glint;
-      const add = !green && pal.additive;
+      const base = green ? V.core : s.pv.particle, lit = green ? V.core : s.pv.lit, gl2 = green ? V.glint : s.pv.glint;
+      const add = !green && s.pv.additive;
       const gv = Math.min(1, s.gg[i]); const bv = s.bb[i];
       const mixk = add ? 0 : Math.pow(bv, 1.5) * 0.85; const mul = add ? 0.3 + 0.9 * bv : 1;
       const r = Math.min(255, ((base[0] + (lit[0] - base[0]) * mixk) * mul * (1 - gv) + gl2[0] * gv) * 255);
@@ -915,12 +1103,14 @@ export function startHidef(opts) {
   size();
   initRenderer();
   setupAudio();
+  cargarFotograma();
   if (options.syncUrl !== false && typeof window !== 'undefined') syncHidefUrl(modo, window);
 
   const api = {
     get state() { return s; },
     get fase() { return s.fase; },
     modo,
+    get listo() { return s.fotoPromesa || Promise.resolve(false); },
     setProyecto(p) {
       if (s.destroyed) return;
       s.proyecto = p || null; s.texto = textoProyecto(p);
@@ -962,7 +1152,8 @@ export function startHidef(opts) {
 
 const api = {
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS, HIDEF_AUDIO, HIDEF_VERDE,
-  HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS,
+  HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_FOTOGRAMA,
+  cadenaFotograma, colocarFotograma, fotoAlpha, fotogramaDensidad, fotogramaMuestra,
   parseHidef, faseEn, envolventeEn, aperturaBoca, relojSecuencia, elegirAudio, hidefBudget, textoProyecto, wrapTexto,
   samplePoints, faceHeight, faceDensity, faceSample, wantsHidefFromUrl, syncHidefUrl, startHidef, stopHidef, getHidef,
 };

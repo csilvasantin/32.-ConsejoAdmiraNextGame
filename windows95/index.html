@@ -8754,7 +8754,7 @@ function mailColsFor(view){
     sent:[['De → Para',140],['Asunto',160],['Enviado',80]],
     del:[['De',90],['Asunto',180],['Estado',80]],
     da:[['De',96],['Para',88],['Asunto',200],['Recibido',88]],
-    arq:[['Para',110],['Asunto',200],['Estado',72],['Enviada',96]],
+    arq:[['Para',96],['Asunto',150],['Estado',62],['Enviada',70]],
     _def:[['De',110],['Asunto',220],['Recibido',88]]
   };
   var base=(defs[view]||defs._def).map(function(c){ return [c[0],c[1]]; });
@@ -9100,9 +9100,10 @@ function aplicarArq(d){
   if(qs('#mail').style.display==='block') renderMail();
   if(nuevos&&ARQ.at){ sfxMail(); net('rx'); if(qs('#mail').style.display==='block') qs('#mlSt').textContent=nuevos===1?'Ha vuelto 1 misión de un DeepAgent':'Han vuelto '+nuevos+' misiones de DeepAgents'; }
 }
+function arqCorta(f){ var x=String(f||''); return /^\d\d-\d\d-\d{4} /.test(x)?x.slice(0,5)+' '+x.slice(11):x; }
 function renderMailArq(){
   var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
-  ARQMAILS.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(m.enviado||m.fecha)],i===MSEL,mailLv); });
+  ARQMAILS.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,mailLv); });
   qs('#mlList').innerHTML=h;
   var m=ARQMAILS[MSEL], p=qs('#mlPrev');
   if(m){

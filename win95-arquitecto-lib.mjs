@@ -159,7 +159,7 @@ export function desdeEncargo(item, detalle) {
     "",
     `Enviada: ${cuandoMadrid(enviadoMs) || "sin dato"} (Madrid)`,
     `Inicio:  ${cuandoMadrid(inicioMs) || (st === "pending" ? "aún no la ha cogido" : "sin dato")}${inicioMs ? " (Madrid)" : ""}`,
-    `Fin:     ${cuandoMadrid(finMs) || (st === "done" ? "sin dato" : "en curso")}${finMs ? " (Madrid)" : ""}`,
+    `Fin:     ${cuandoMadrid(finMs) || (st === "done" || st === "blocked" ? "sin dato" : "—")}${finMs ? " (Madrid)" : ""}`,
     ...(dur ? [`Duración: ${dur}`] : []),
     `Estado:  ${estadoEs(st)}`,
     "",

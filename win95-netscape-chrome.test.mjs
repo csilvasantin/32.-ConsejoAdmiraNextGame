@@ -75,6 +75,14 @@ test("estado «Conectado a Chrome» y avisos", () => {
   assert.match(L.chromeStatusText("connected", "github.com"), /^Conectado a Chrome · github\.com/);
   assert.match(L.chromeStatusText("blocked"), /bloqueador/);
   assert.match(L.chromeStatusText("closed"), /cerrada/);
+  assert.match(L.chromeStatusText("tab", "admira.app"), /pestaña nueva de Chrome · admira\.app/);
+});
+
+test("externalTabOpen: pestaña nueva sin features de popup", () => {
+  const o = L.externalTabOpen("https://admira.app/");
+  assert.equal(o.target, "_blank");
+  assert.equal(o.features, "");
+  assert.equal(o.url, "https://admira.app/");
 });
 
 test("detección de la extensión: atributo y mensaje solo del propio origen/ventana", () => {
@@ -164,21 +172,26 @@ test("el zip publicado == las fuentes de la extensión (reconstruir con tools/bu
   for (const f of fuentes) assert.ok(z["admira-netscape/" + f].equals(fs.readFileSync(new URL("./" + base + f, import.meta.url))), f);
 });
 
-test("index.html: carga la librería, abre Chrome real, instala la extensión y no pone opener=null", () => {
+test("index.html: pestaña nueva de Chrome sin barra ni popup encajado, extensión sigue dentro", () => {
   assert.match(html, /Win95NetscapeChrome/);
   assert.match(html, /win95-netscape-chrome-lib\.mjs/);
   assert.match(html, /\/api\/win95\/frame-check/);
   assert.match(html, /PAGES\.instalar=/);
   assert.match(html, /\/windows95\/extension\/admira-netscape\.zip/);
   assert.match(html, /Instalar Admira Netscape/);
-  assert.match(html, /function brChromeOpen/);
-  assert.match(html, /function brChromeTick/);
-  assert.match(html, /function brChromeRelocate/);
-  assert.match(html, /function brChromeBlockedNotice/);
-  assert.match(html, /data-chrome/);
-  const ab = html.slice(html.indexOf("function brChromeOpen"), html.indexOf("function brChromeRaise"));
-  assert.ok(ab.length > 200);
-  assert.doesNotMatch(ab, /\.opener\s*=\s*null/);
+  assert.match(html, /function brAbrirPestañaChrome/);
+  assert.match(html, /function brOpenMode/);
+  assert.match(html, /window\.open\(url,'_blank'\)/);
+  assert.doesNotMatch(html, /window\.open\(url,'_blank','popup=/);
+  assert.doesNotMatch(html, /function brChromeOpen/);
+  assert.doesNotMatch(html, /function brChromeTick/);
+  assert.doesNotMatch(html, /data-chrome/);
+  // la barra amarilla «En Chrome / Pestaña nueva» ya no se pinta en el iframe de Netscape
+  const iframeFn = html.slice(html.indexOf("function brIframeHtml"), html.indexOf("function brCheckHtml"));
+  assert.ok(iframeFn.length > 80);
+  assert.doesNotMatch(iframeFn, /webbar/);
+  assert.doesNotMatch(iframeFn, /En Chrome/);
+  assert.doesNotMatch(iframeFn, /Pestaña nueva/);
   assert.match(html, /closeBrowser[\s\S]{0,400}brChromeClose\(\)/);
 });
 

@@ -60,11 +60,11 @@ test("Buscar en Internet abre Google igu=1 en Netscape; la barra que no es URL t
   assert.match(html, /openHelp\(\)\{[\s\S]*?\/help\//);
 });
 
-test("Macromedia Director: icono propio, Programas, ventana Admira Director con ainimation y pantalla completa", () => {
-  assert.match(html, /director:'icons\/director-32\.png/);
+test("Admira Director: CD de Director 5, Programas, ventana con ainimation y pantalla completa", () => {
+  assert.match(html, /director:'icons\/director-96\.png/);
   assert.match(html, /director:\{left:82,top:68\}/);
-  assert.match(html, /\['director','Macromedia Director'\]/);
-  assert.match(html, /id:'director'[\s\S]*?label:'Macromedia Director'/);
+  assert.match(html, /\['director','Admira Director'\]/);
+  assert.match(html, /id:'director'[\s\S]*?label:'Admira Director'/);
   assert.match(html, /case 'director': openAdmiraDirector\(\)/);
   assert.match(html, /id="dirw"/);
   assert.match(html, /<span class="t">Admira Director<\/span>/);
@@ -75,10 +75,12 @@ test("Macromedia Director: icono propio, Programas, ventana Admira Director con 
     html,
     /ADMIRA_DIRECTOR_URL='https:\/\/www\.ainimation\.studio\/studio\.html\?lang=es'/
   );
+  assert.match(html, /k==='amp'\|\|k==='director'/);
+  assert.doesNotMatch(html, /Macromedia Director/);
   // no pisa el puente postMessage DIRECTOR
   assert.match(html, /function directorEnviar\(|\bDIRECTOR\b/);
   assert.doesNotMatch(html, /DIRECTOR\s*=\s*openAdmiraDirector/);
-  for (const f of ["director-16.png", "director-32.png", "director-64.png"]) {
+  for (const f of ["director-16.png", "director-32.png", "director-48.png", "director-64.png", "director-96.png", "director-32.webp", "director-96.webp"]) {
     assert.ok(existsSync(join(root, "windows95/icons", f)), f);
   }
 });

@@ -1,8 +1,7 @@
-// Netscape de admira.live/windows95 · «abrir siempre» (encargo #7775, Carlos 28-11-2026, opción A).
+// Netscape de admira.live/windows95 · abrir siempre (encargos #7775 y #7780, Carlos 28-11-2026).
 // Lógica pura (sin DOM) para:
 //  · decidir cómo se abre una web: embed oficial, iframe, iframe con la extensión «Admira Netscape»
-//    o ventana REAL de Chrome encajada sobre el hueco de contenido;
-//  · calcular la geometría de esa ventana (coordenadas de pantalla) y la cadena de features de window.open;
+//    o pestaña nueva de Chrome (window.open(url, '_blank') sin features de popup) cuando no se deja incrustar;
 //  · detectar la extensión opcional (atributo del <html> + mensaje del content script);
 //  · veredicto de «¿se deja incrustar?» a partir de cabeceras (lo usa /api/win95/frame-check).
 // Se carga desde windows95/index.html como window.Win95NetscapeChrome.
@@ -38,8 +37,8 @@ export function extensionVersionFromAttr(value) {
 /**
  * Modo de apertura de un destino ya resuelto por win95-netscape-embed-lib.
  *  · embed (YouTube/Vimeo/Maps/Spotify/Google igu=1) y youtube95 con vídeo: no cambian (punto 3 del encargo).
- *  · blocked / youtube95 de portada: con extensión → iframe directo; sin ella → ventana de Chrome.
- *  · iframe (host desconocido): con extensión → iframe; sin ella → «comprobar» (frame-check) y, si no se deja, Chrome.
+ *  · blocked / youtube95 de portada: con extensión → iframe directo; sin ella → pestaña nueva de Chrome.
+ *  · iframe (host desconocido): con extensión → iframe; sin ella → «comprobar» (frame-check) y, si no se deja, pestaña nueva de Chrome.
  */
 export function decideOpenMode(target, { extension = false, frameVerdict = null } = {}) {
   if (!target || typeof target !== 'object') return { mode: 'iframe', reason: 'sin-destino' };
@@ -174,9 +173,15 @@ export function rectChanged(a, b, tol = 2) {
   return ['left', 'top', 'width', 'height'].some((k) => Math.abs((a[k] || 0) - (b[k] || 0)) > tol);
 }
 
-/** Texto de estado de la barra de Netscape según el estado de la ventana de Chrome. */
+/** Pestaña nueva: window.open(url, target) sin tercer argumento (sin features de popup). Carlos #7780. */
+export function externalTabOpen(url) {
+  return { url: String(url || ''), target: '_blank', features: '' };
+}
+
+/** Texto de estado de la barra de Netscape al abrir fuera. */
 export function chromeStatusText(state, host = '') {
   switch (state) {
+    case 'tab': return 'Abierto en una pestaña nueva de Chrome' + (host ? ' · ' + host : '');
     case 'connected': return 'Conectado a Chrome' + (host ? ' · ' + host : '');
     case 'behind': return 'Conectado a Chrome (detrás) · pulsa para traerla al frente';
     case 'detached': return 'Chrome abierto sin control (la web separa la ventana) · ' + host;

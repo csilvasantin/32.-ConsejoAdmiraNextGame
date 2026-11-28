@@ -72,11 +72,23 @@ La banda vertical del menú muestra «Windows 95» (tipografía y colores
 del menú original). El botón Inicio lleva el icono-nube de Admira, no
 la bandera de Microsoft.
 
-## Macromedia Director (icono de escritorio)
+## Admira Director (icono de escritorio)
 
-Pixel-art propio a 16×16, 32×32 y 64×64 (`icons/director-16.png`,
-`director-32.png`, `director-64.png`): un disquete negro con etiqueta
-blanca, franja roja «DIR» y ventana metálica, inspirado en una foto de
-un disco de Macromedia Director 4.0 que aportó Carlos. No se ha
-publicado la fotografía original. Macromedia / Director son marcas de
-sus dueños; uso interno en esta Xperiencia, con sesión.
+El icono es el propio CD de Macromedia Director 5 que aportó Carlos
+(hombre de camisa blanca señalando, arte rojo), recortado al disco
+circular con el fondo y el agujero central transparentes, en tamaños
+16×16, 32×32, 48×48, 64×64 y 96×96 (`icons/director-{16,32,48,64,96}.png`
+y las mismas medidas en `.webp`). Carlos asume el riesgo de derechos
+para publicar estas versiones pequeñas en la Xperiencia. No se publica
+la fotografía a tamaño original. Macromedia / Director son marcas de
+sus dueños; uso interno en esta Xperiencia, con sesión. La etiqueta
+visible es «Admira Director».
+
+## Iconos de Mi PC (disco duro, disquete 3½, impresoras, panel de control)
+
+Recreaciones propias a 32×32 píxeles, paleta clásica, a partir del
+aspecto público de esos iconos en Windows 95, para esta Xperiencia
+interna detrás de login, sin uso comercial del signo. No se ha
+comprado ni descargado un kit de pago, ni se han extraído iconos de un
+Windows ni de un pack de `.ico` de terceros. Las marcas siguen siendo
+de sus dueños.

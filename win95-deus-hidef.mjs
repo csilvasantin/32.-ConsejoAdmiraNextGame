@@ -55,7 +55,7 @@ export const HIDEF_TIEMPOS = {
 
 export const HIDEF_FASES = ['enjambre', 'rostro', 'voz', 'proyecto', 'dispersion', 'frase', 'firma'];
 
-export const HIDEF_VERDE = { core: [0.36, 1.0, 0.5], glint: [0.85, 1.0, 0.9], css: '#39ff6a' };
+export const HIDEF_VERDE = { core: [0.22, 1.0, 0.38], glint: [0.5, 1.0, 0.6], css: '#39ff6a' };
 
 export const HIDEF_PALETAS = {
   determinista: {
@@ -303,7 +303,7 @@ void main(){
   vec3 lit = u_additive > 0.5 ? u_base * (0.25 + 0.95 * v_b) * u_boost : mix(u_base, u_lit, clamp(pow(v_b, 1.5) * 0.85 * u_boost, 0.0, 1.0));
   vec3 col = mix(lit, u_glint, clamp(v_g, 0.0, 1.0));
   float a = u_alpha * soft * (u_additive > 0.5 ? (0.3 + 0.7 * v_b) : 1.0);
-  a = max(a, v_g * soft);
+  a = max(a, v_g * soft * min(1.0, u_alpha * 4.0));
   gl_FragColor = u_additive > 0.5 ? vec4(col * a, a) : vec4(col, a);
 }`;
 
@@ -833,7 +833,8 @@ export function startHidef(opts) {
         gl.uniform1f(u.additive, 1); gl.uniform1f(u.boost, 1);
         gl.uniform1f(u.size, 7.5); gl.uniform1f(u.alpha, 0.035);
         gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
-        gl.uniform1f(u.size, 2.1); gl.uniform1f(u.alpha, 0.75);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.additive, 0);
+        gl.uniform1f(u.size, 2.1); gl.uniform1f(u.alpha, 0.85);
         gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
       }
       return;
@@ -847,7 +848,7 @@ export function startHidef(opts) {
       if (x < 0 || y < 0 || x >= W - 2 || y >= H - 2 || s.py[i] < s.bar || s.py[i] > s.h - s.bar) continue;
       const green = i >= gFrom;
       const base = green ? V.core : pal.particle, lit = green ? V.core : pal.lit, gl2 = green ? V.glint : pal.glint;
-      const add = green || pal.additive;
+      const add = !green && pal.additive;
       const gv = Math.min(1, s.gg[i]); const bv = s.bb[i];
       const mixk = add ? 0 : Math.pow(bv, 1.5) * 0.85; const mul = add ? 0.3 + 0.9 * bv : 1;
       const r = Math.min(255, ((base[0] + (lit[0] - base[0]) * mixk) * mul * (1 - gv) + gl2[0] * gv) * 255);

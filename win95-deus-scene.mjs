@@ -6,7 +6,9 @@
 import {
   buildAiFlow, guionDeus, simularOrden, prefersReducedMotion, particleBudget,
   buildFaceCloud, syncPildoraUrl, etiquetaColor, ETIQUETA_EJEMPLO, DEUS_PALETTE,
+  alasAgentes, separarEtiquetas,
 } from './win95-deus-lib.mjs';
+import { parseHidef, startHidef, stopHidef, getHidef } from './win95-deus-hidef.mjs';
 
 const COLOR = { rojo: '#e02020', verde: '#2fc42f', amarillo: '#f0c800' };
 const P = DEUS_PALETTE;
@@ -114,7 +116,7 @@ export function enterDeus(opts) {
     '<div class="deus-hint" id="deus-hint"></div>',
     '<form class="deus-form" id="deus-form" autocomplete="off">',
     '  <label class="deus-form-lbl" for="deus-input">Tu orden (demo, no se envía)</label>',
-    '  <input id="deus-input" type="text" maxlength="240" spellcheck="false" placeholder="¿Qué quieres?">',
+    '  <input id="deus-input" type="text" maxlength="240" spellcheck="false" placeholder="¿Qué quieres? (o hidef · hidef libre)">',
     '  <button type="submit" class="deus-btn">Mostrar flujo</button>',
     '  <button type="button" class="deus-btn deus-btn-azul" data-deus-exit>Píldora azul</button>',
     '</form>',
@@ -173,11 +175,11 @@ export function enterDeus(opts) {
       { id: 'carlos', label: 'Carlos', kind: 'carlos', color: P.goldHot, x: w / 2, y: platY - 28, info: state.flow.orden && !state.flow.orden.ejemplo ? ((state.flow.orden.etiqueta || '') + ' ' + (state.flow.orden.titulo || '')).trim() : (state.flow.ejemplo ? 'ejemplo' : AVISO()) },
       { id: 'consejo', label: 'Consejo', kind: 'consejo', color: P.gold, x: w / 2, y: midY - 8, info: state.flow.consejo || (state.flow.ok ? 'sin consejero visible' : AVISO()) },
     ];
+    const xs = alasAgentes(agents.length);
     agents.forEach((a, i) => {
-      const t = agents.length === 1 ? 0.5 : i / (agents.length - 1);
       nodes.push({
         id: a.id, label: a.nombre, kind: 'agente', color: cssColor(a.color),
-        x: w * (0.07 + t * 0.70), y: midY + (usable < 320 ? 10 : 36), info: agentInfo(a), agente: a,
+        x: w * xs[i], y: midY + (usable < 320 ? 10 : 36), info: agentInfo(a), agente: a,
       });
     });
     nodes.push({
@@ -187,6 +189,8 @@ export function enterDeus(opts) {
         ? state.flow.resultados.slice(0, 3).map((r) => (r.etiqueta || '') + ' ' + r.titulo).join(' · ')
         : (state.flow.ok ? 'sin cierres recientes' : AVISO()),
     });
+    // Carlos y Consejo en el eje central, nunca encima de un agente ni entre sí (Carlos 28-nov).
+    separarEtiquetas(nodes, usable - 8);
     state.nodes = nodes;
     state.faceOrigin = { x: w / 2, y: faceCy, s: Math.min(w * 0.86, usable * 0.78) };
     state.platform = { x: w / 2, y: platY, rx: Math.min(130, w * 0.2), ry: 18 };
@@ -573,7 +577,8 @@ export function enterDeus(opts) {
       if (state.phase === 'face' && ts - state.tPhase > 1000) state.phase = 'flow';
       stepFlow(dt);
     }
-    if (!state.reduced && rafFn) state.raf = rafFn(paint);
+    if (!state.reduced && rafFn && !state.hidef) state.raf = rafFn(paint);
+    else state.raf = 0;
   }
 
   function startTyping() {
@@ -640,9 +645,40 @@ export function enterDeus(opts) {
 
   function onResize() { resize(); if (state.reduced) { stepFlow(0); } }
 
+  function hidef(modo, defecto) {
+    if (state.destroyed) return null;
+    if (state.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(state.raf);
+    state.raf = 0;
+    state.hidef = true;
+    root.classList.add('deus-hidef-on');
+    return startHidef({
+      host: root, document: doc, modo, defecto: !!defecto,
+      proyecto: state.flow && state.flow.proyecto,
+      reducedMotion: state.reduced,
+      syncUrl: options.syncUrl,
+      onExit: function (why) { if (options.onExit) options.onExit(why || 'azul'); },
+      onBack: function () { resumeDeus(); },
+    });
+  }
+
+  function resumeDeus() {
+    if (state.destroyed) return;
+    state.hidef = false;
+    root.classList.remove('deus-hidef-on');
+    if (!state.reduced && rafFn && !state.raf) state.raf = rafFn(paint);
+    else stepFlow(0);
+  }
+
   function onSubmit(e) {
     e.preventDefault();
     const inp = ui.querySelector('#deus-input');
+    const hd = parseHidef(inp && inp.value);
+    if (hd) {
+      if (inp) inp.value = '';
+      if (hd.ok) { hidef(hd.modo, hd.defecto); return; }
+      ui.querySelector('#deus-hint').textContent = hd.error;
+      return;
+    }
     const sim = simularOrden(inp && inp.value);
     const hint = ui.querySelector('#deus-hint');
     hint.textContent = sim.mensaje;
@@ -684,10 +720,13 @@ export function enterDeus(opts) {
 
   ctl = {
     root, canvas, state,
+    hidef,
+    resumeDeus,
     updateFlow(next) {
       if (state.destroyed || !next) return;
       state.flow = next;
       layoutNodes();
+      if (state.hidef) { try { const h = getHidef(); if (h && h.api) h.api.setProyecto(next.proyecto); } catch (e) {} }
       bindFlowTargets();
       const src = ui.querySelector('#deus-src');
       if (src) {
@@ -716,6 +755,7 @@ export function enterDeus(opts) {
 }
 
 export function exitDeus() {
+  stopHidef();
   if (ctl && ctl.state && !ctl.state.destroyed) {
     const s = ctl.state;
     s.destroyed = true;

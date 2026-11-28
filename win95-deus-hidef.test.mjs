@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import {
+  HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS,
+  parseHidef, faseEn, hidefBudget, textoProyecto, wrapTexto, samplePoints, faceDensity, faceSample,
+  wantsHidefFromUrl,
+} from './win95-deus-hidef.mjs';
+import { ultimoProyecto, buildAiFlow, separarEtiquetas, alasAgentes, anchoEtiqueta } from './win95-deus-lib.mjs';
+import { parseRunCommand, HELP_TEXT } from './win95-experto-lib.mjs';
+
+const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+const scene = readFileSync(new URL('./win95-deus-scene.mjs', import.meta.url), 'utf8');
+const hidefSrc = readFileSync(new URL('./win95-deus-hidef.mjs', import.meta.url), 'utf8');
+
+test('hidef: a secas es determinista por defecto; determinista y libre con alias', () => {
+  assert.deepEqual(parseHidef('hidef'), { ok: true, modo: 'determinista', defecto: true });
+  assert.deepEqual(parseHidef('/HiDef'), { ok: true, modo: 'determinista', defecto: true });
+  for (const raw of ['hidef determinista', 'hidef azul', 'hi-def det', 'HIDEF Máquinas']) assert.equal(parseHidef(raw).modo, 'determinista', raw);
+  for (const raw of ['hidef libre', 'hidef dorado', 'HiDef LIBRE', 'hi def neo']) assert.equal(parseHidef(raw).modo, 'libre', raw);
+  assert.equal(parseHidef('hidef verde').ok, false);
+  assert.match(parseHidef('hidef verde').error, /hidef determinista o hidef libre/);
+  assert.equal(parseHidef('deus'), null);
+  assert.equal(parseHidef('matrix'), null);
+});
+
+test('Ejecutar: hidef, hidef determinista y hidef libre; la ayuda los documenta', () => {
+  const a = parseRunCommand('hidef');
+  assert.equal(a.ok, true); assert.equal(a.action, 'hidef'); assert.equal(a.modo, 'determinista'); assert.equal(a.defecto, true);
+  assert.equal(parseRunCommand('hidef determinista').modo, 'determinista');
+  assert.equal(parseRunCommand('/hidef libre').modo, 'libre');
+  assert.equal(parseRunCommand('hidef rosa').ok, false);
+  assert.equal(parseRunCommand('matrix').action, 'matrix');
+  assert.equal(parseRunCommand('deus').action, 'deus');
+  assert.match(HELP_TEXT, /hidef · hidef determinista\s+— Deus HIDEF azul máquinas \(por defecto\)/);
+  assert.match(HELP_TEXT, /hidef libre\s+— Deus HIDEF dorado/);
+});
+
+test('secuencia: frase exacta, 10 s sostenida y en 3 s «John Von Neumann, 1945»', () => {
+  assert.equal(HIDEF_FRASE, 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia');
+  assert.equal(HIDEF_FIRMA, 'John Von Neumann, 1945');
+  const T = HIDEF_TIEMPOS;
+  assert.equal(T.firma - T.fraseLista, 10000);
+  assert.equal(T.firmaLista - T.firma, 3000);
+  assert.deepEqual(HIDEF_FASES, ['enjambre', 'rostro', 'proyecto', 'dispersion', 'frase', 'firma']);
+  assert.ok(T.enjambre < T.rostro && T.rostro < T.proyecto && T.proyecto < T.dispersion && T.dispersion < T.frase && T.frase < T.fraseLista && T.fraseLista < T.firma);
+  assert.equal(faseEn(0), 'enjambre');
+  assert.equal(faseEn(T.rostro + 1), 'rostro');
+  assert.equal(faseEn(T.proyecto + 1), 'proyecto');
+  assert.equal(faseEn(T.dispersion + 1), 'dispersion');
+  assert.equal(faseEn(T.fraseLista + 9999), 'frase');
+  assert.equal(faseEn(T.firma), 'firma');
+  assert.equal(faseEn(T.firmaLista + 60000), 'firma');
+});
+
+test('partículas: 20k–60k con WebGL, ≥20k en canvas 2D, menos con movimiento reducido', () => {
+  const mbp = hidefBudget(1512, 945, 2, { webgl: true });
+  assert.ok(mbp >= 20000 && mbp <= 60000, String(mbp));
+  assert.equal(hidefBudget(1728, 1117, 2, { webgl: true }), 60000);
+  assert.ok(hidefBudget(640, 400, 1, { webgl: true }) >= 20000);
+  const c2 = hidefBudget(1280, 720, 2, { webgl: false });
+  assert.ok(c2 >= 20000 && c2 <= 28000);
+  assert.ok(hidefBudget(1280, 720, 2, { reduced: true }) <= 16000);
+});
+
+test('paletas: determinista azul frío (normal), libre dorado (aditivo)', () => {
+  const d = HIDEF_PALETAS.determinista; const l = HIDEF_PALETAS.libre;
+  assert.ok(d.glint[2] > d.glint[0] && d.lit[2] > d.lit[0], 'azul');
+  assert.equal(d.additive, false);
+  assert.match(d.spark, /^#[0-9a-f]{6}$/i);
+  assert.ok(l.particle[0] > l.particle[2], 'dorado');
+  assert.equal(l.additive, true);
+});
+
+test('proyecto: dato real con fuente; sin dato se dice, no se inventa', () => {
+  const vacio = textoProyecto(null);
+  assert.equal(vacio.particulas, HIDEF_SIN_PROYECTO);
+  assert.equal(vacio.real, false);
+  assert.match(vacio.leyenda, /no se inventa/);
+  const t = textoProyecto({ proyecto: 'admiranext', etiqueta: '#7771.11.28', agente: 'Neo', estado: 'en curso', fuente: 'comunicaciones' });
+  assert.equal(t.particulas, 'ADMIRANEXT');
+  assert.equal(t.real, true);
+  assert.match(t.leyenda, /admiranext/);
+  assert.match(t.leyenda, /deepagents-comunicaciones/);
+});
+
+test('ultimoProyecto: activos primero; si no, el encargo más reciente con proyecto; nada → null', () => {
+  const com = {
+    ok: true,
+    comunicaciones: [
+      { tipo: 'encargo', encargo: 10, estado: 'done', proyecto: 'viejo', cuandoMs: 1000, cierreMs: 2000, para: 'Neo' },
+      { tipo: 'encargo', encargo: 11, estado: 'done', proyecto: 'pixeria', cuandoMs: 5000, cierreMs: 9000, para: 'Trinity' },
+      { tipo: 'encargo', encargo: 12, estado: 'pending', proyecto: '', cuandoMs: 9999 },
+    ],
+    activos: [],
+  };
+  assert.equal(ultimoProyecto({ comunicaciones: com }).proyecto, 'pixeria');
+  assert.equal(ultimoProyecto({ comunicaciones: com }).fuente, 'comunicaciones');
+  com.comunicaciones.push({ tipo: 'encargo', encargo: 9, estado: 'in_progress', proyecto: 'admira-live', cuandoMs: 100 });
+  assert.equal(ultimoProyecto({ comunicaciones: com }).proyecto, 'admira-live', 'uno en curso gana a uno cerrado');
+  com.activos = [{ persona: 'Neo', nombre: 'Neo', encargo: 13, etiqueta: '#13', proyecto: 'yokup', estado: 'in_progress' }];
+  const a = ultimoProyecto({ comunicaciones: com });
+  assert.equal(a.proyecto, 'yokup'); assert.equal(a.fuente, 'activos');
+  assert.equal(ultimoProyecto({ comunicaciones: { ok: true, comunicaciones: [{ tipo: 'encargo', estado: 'done' }], activos: [] } }), null);
+  assert.equal(ultimoProyecto({}), null);
+  assert.equal(buildAiFlow({}).proyecto, null, 'sin fuentes verificadas no hay proyecto');
+  assert.equal(buildAiFlow({ comunicaciones: com }).proyecto.proyecto, 'yokup');
+});
+
+test('texto a partículas: wrap y muestreo de píxeles opacos', () => {
+  const lines = wrapTexto(HIDEF_FRASE, 300, (s) => s.length * 10);
+  assert.ok(lines.length >= 4);
+  assert.equal(lines.join(' '), HIDEF_FRASE);
+  const w = 4, h = 3; const data = new Uint8ClampedArray(w * h * 4);
+  data[(1 * w + 2) * 4 + 3] = 255; data[(2 * w + 0) * 4 + 3] = 200; data[(0 * w + 0) * 4 + 3] = 20;
+  assert.deepEqual(samplePoints(data, w, h, 1, 128), [2, 1, 0, 2]);
+});
+
+test('rostro: fuera del disco nada; cuencas más vacías que pómulos; nube con brillo', () => {
+  assert.equal(faceDensity(0.9, 0.9).d, 0);
+  const cuenca = faceDensity(0.31, 0.15).d;
+  const pomulo = faceDensity(0.33, -0.05).d;
+  assert.ok(cuenca < pomulo, cuenca + ' < ' + pomulo);
+  const pts = faceSample(5000);
+  assert.equal(pts.length, 5000);
+  assert.ok(pts.every((p) => p.x * p.x + p.y * p.y <= 1.0001));
+  assert.ok(pts.some((p) => p.g > 0.5), 'hay destellos');
+});
+
+test('URL ?pildora=roja&hidef=libre entra directo', () => {
+  assert.equal(wantsHidefFromUrl('?tema=matrix&pildora=roja&hidef=libre'), 'libre');
+  assert.equal(wantsHidefFromUrl('?tema=matrix&pildora=roja&hidef'), 'determinista');
+  assert.equal(wantsHidefFromUrl('?tema=matrix&pildora=roja'), null);
+});
+
+test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libre el eje central', () => {
+  const xs = alasAgentes(6);
+  assert.equal(xs.length, 6);
+  assert.ok(xs.every((x) => x < 0.4 || x > 0.6), JSON.stringify(xs));
+  const nodes = [
+    { label: 'Carlos', x: 640, y: 420 }, { label: 'Consejo', x: 640, y: 412 }, { label: 'Morfeo', x: 630, y: 418 },
+    { label: 'Neo', x: 80, y: 418 },
+  ];
+  separarEtiquetas(nodes, 2000);
+  const caja = (n) => ({ l: n.x - anchoEtiqueta(n.label) / 2, r: n.x + anchoEtiqueta(n.label) / 2, t: n.y - 9, b: n.y + 26 });
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const A = caja(nodes[i]), B = caja(nodes[j]);
+    assert.ok(!(A.l < B.r && B.l < A.r && A.t < B.b && B.t < A.b), nodes[i].label + ' / ' + nodes[j].label);
+  }
+  assert.match(scene, /alasAgentes\(agents\.length\)/);
+  assert.match(scene, /separarEtiquetas\(nodes/);
+});
+
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r336', () => {
+  assert.match(scene, /parseHidef\(inp && inp\.value\)/);
+  assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
+  assert.match(hidefSrc, /data-hidef-exit/);
+  assert.match(hidefSrc, /onExit\('azul'\)/);
+  assert.match(hidefSrc, /prefers-reduced-motion|reducedMotion/);
+  assert.match(hidefSrc, /getContext\('webgl'/);
+  assert.match(html, /action==='hidef'\)[^;]*openHidef/);
+  assert.match(html, /openHidef: openHidef/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs'/);
+  assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r336/);
+  assert.match(html, /\.deus-hidef\{/);
+});
+
+test('sin material de la película en el repo', () => {
+  assert.doesNotMatch(hidefSrc, /youtube|\.mp4|fotograma_/i);
+  assert.equal(existsSync(new URL('./referencias', import.meta.url)), false);
+});

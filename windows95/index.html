@@ -854,6 +854,18 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .mx-pill-roja:hover .mx-pill-cap,.mx-pill-roja:focus-visible .mx-pill-cap{box-shadow:0 0 28px rgba(255,40,40,.7),0 8px 28px rgba(0,0,0,.55)}
 .mx-pill-lbl{font-size:12px;letter-spacing:.04em}
 .mx-pills-hint{margin:18px 0 0;font-size:11px;color:#5a8a64}
+/* Deus HIDEF (hidef · hidef determinista · hidef libre) */
+.deus-hidef{position:absolute;inset:0;z-index:5;background:#000;overflow:hidden;font-family:"Segoe UI",Tahoma,sans-serif}
+.deus-hidef canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.deus-root.deus-hidef-on > canvas,.deus-root.deus-hidef-on > .deus-ui{visibility:hidden}
+.hidef-top{position:absolute;left:12px;top:8px;z-index:2;font:10px/1.2 "JetBrains Mono","Lucida Console",monospace;letter-spacing:.06em;color:#8fb6d4;opacity:.8}
+.deus-hidef-libre .hidef-top{color:#c99a4a}
+.hidef-cap{position:absolute;left:0;right:0;bottom:40px;z-index:2;margin:0;padding:0 16px;text-align:center;font:13px/1.35 "JetBrains Mono","Lucida Console",monospace;color:#cfeaff;text-shadow:0 0 8px rgba(0,0,0,.9)}
+.deus-hidef-libre .hidef-cap{color:#ffe2a8}
+.hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;opacity:.55;transition:opacity .3s}
+.hidef-form:hover,.hidef-form:focus-within{opacity:1}
+.hidef-form input{flex:1;min-width:120px;height:24px;border:0;padding:2px 8px;background:rgba(0,0,0,.6);color:#e6f4ff;font:12px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #2d4a63}
+.hidef-form .deus-btn{height:24px}
 @media (prefers-reduced-motion:reduce){
   .mx-pill:focus-visible .mx-pill-cap,.mx-pill:hover .mx-pill-cap{transform:none}
 }
@@ -4920,6 +4932,7 @@ function dispatchRun(r){
   if(!r||!r.ok) return;
   if(r.action==='matrix'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openMatrix) window.Win95DeusBoot.openMatrix(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(true); return; }
   if(r.action==='deus'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openPills) window.Win95DeusBoot.openPills(); return; }
+  if(r.action==='hidef'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openHidef) window.Win95DeusBoot.openHidef(r.modo, r.defecto); return; }
   if(r.action==='deus-direct'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openDeus) window.Win95DeusBoot.openDeus(); return; }
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
@@ -9482,12 +9495,14 @@ function boot(){
 <script src="/assets/win95-crt.js?v=20261127-r331"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r335';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r336';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-netscape';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r335';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r335';
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r336';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r336';
+  import * as Win95DeusHidef from '/win95-deus-hidef.mjs';
+  window.Win95DeusHidef = Win95DeusHidef;
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;
   window.Win95NetscapeEmbed = Win95NetscapeEmbed;
@@ -9522,7 +9537,7 @@ function boot(){
       onBlue: function(){ leaveAll(); }
     });
   }
-  function openDeus(){
+  function openDeus(hidefModo, hidefDefecto){
     Win95DeusScene.hidePills();
     var reduced = Win95Deus.prefersReducedMotion();
     Win95Experto.setMatrixTheme(true, { rain: !reduced, cinematic:false });
@@ -9534,6 +9549,7 @@ function boot(){
       reducedMotion: reduced,
       onExit: function(){ leaveAll(); }
     });
+    if (hidefModo && scene && scene.hidef) scene.hidef(hidefModo, hidefDefecto);
     loadDeusFuentes().then(function(fuentes){
       if (scene && scene.updateFlow) scene.updateFlow(Win95Deus.buildAiFlow(fuentes));
     });
@@ -9542,10 +9558,12 @@ function boot(){
       if (r && r.stop) r.stop();
     }, 1800);
   }
-  window.Win95DeusBoot = { openMatrix: openMatrix, openPills: openPills, openDeus: openDeus, leaveAll: leaveAll };
+  function openHidef(modo, defecto){ openDeus(modo === 'libre' ? 'libre' : 'determinista', !!defecto); }
+  window.Win95DeusBoot = { openMatrix: openMatrix, openPills: openPills, openDeus: openDeus, openHidef: openHidef, leaveAll: leaveAll };
   window.dispatchEvent(new Event('win95-experto-ready'));
   var pill = Win95Deus.wantsPildoraFromUrl(location.search);
-  if (pill === 'roja') openDeus();
+  var hidefUrl = Win95DeusHidef.wantsHidefFromUrl(location.search);
+  if (pill === 'roja') openDeus(hidefUrl || undefined, false);
   else if (pill === 'azul') leaveAll();
   else if (Win95Experto.wantsMatrixFromUrl(location.search)) openMatrix();
   if (typeof fit === 'function') fit();

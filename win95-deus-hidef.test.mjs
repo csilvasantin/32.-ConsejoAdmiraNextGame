@@ -158,7 +158,7 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r339', () => {
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r340', () => {
   assert.match(scene, /parseHidef\(inp && inp\.value\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);

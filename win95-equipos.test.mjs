@@ -1,10 +1,10 @@
-// t1421u (Carlos, 28-11-2026 20:48): grupo «Fuera de línea x/y» = equipos de AdmiraNeXT, solo con datos reales.
+// t1421u (Carlos, 28-11-2026 20:48) + t1422u (21:29): grupo «Fuera de línea x/13» = equipos de AdmiraNeXT en 4 grupos, solo con datos reales, con control remoto (el de /control).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { equipos, equipoDe, agenteDe, EQUIPOS, FRESCO_PRESENCIA_S, FRESCO_REGISTRO_S } from "./win95-equipos-lib.mjs";
+import { equipos, equipoDe, agenteDe, EQUIPOS, GRUPOS, FRESCO_PRESENCIA_S, FRESCO_REGISTRO_S } from "./win95-equipos-lib.mjs";
 import { construir } from "./functions/api/win95/equipos.js";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -12,10 +12,15 @@ const html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
 const AHORA = 1795895000;
 const pres = (machine, persona, hace) => ({ machine, persona, updated: AHORA - hace, runtime: "x", host: "app" });
 
-test("la lista son los 23 equipos de Carlos, en su orden", () => {
-  assert.equal(EQUIPOS.length, 23);
-  assert.deepEqual(EQUIPOS.slice(0, 8).map((e) => e.etiqueta), ["MacMini", "MacStudio", "MBP14", "MBP16", "MBARosa", "MBACrema", "MBAAzul", "MBAPlata"]);
-  assert.deepEqual(EQUIPOS.slice(8).map((e) => e.etiqueta), Array.from({ length: 15 }, (_, i) => "AdmiraNeXT" + String(i + 1).padStart(2, "0")));
+test("la lista son los 13 equipos de Carlos (t1422u), en sus 4 grupos y su orden", () => {
+  assert.equal(EQUIPOS.length, 13);
+  assert.deepEqual(GRUPOS, ["Pilares AdmiraNeXT Lab", "Pilares portátiles", "Superordenadores", "MacBook Air"]);
+  const por = (g) => EQUIPOS.filter((e) => e.grupo === g).map((e) => e.etiqueta);
+  assert.deepEqual(por(0), ["MacStudio", "MacMini"]);
+  assert.deepEqual(por(1), ["MBP14", "MBP16"]);
+  assert.deepEqual(por(2), ["AdmiraNeXT01", "AdmiraNeXT02", "AdmiraNeXT03", "AdmiraNeXT04", "AdmiraNeXT05"]);
+  assert.deepEqual(por(3), ["MBARosa", "MBACrema", "MBAPlata", "MBAAzul"]);
+  assert.deepEqual(EQUIPOS.map((e) => e.grupo), [0, 0, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3], "orden por grupos");
 });
 
 test("nombres de las fuentes → equipo canónico (incluida MABPlata = MBAPlata = MacBookAir16plata)", () => {
@@ -27,7 +32,8 @@ test("nombres de las fuentes → equipo canónico (incluida MABPlata = MBAPlata 
   assert.equal(equipoDe("MABPlata"), "mbaplata");
   assert.equal(equipoDe("admira-macbookairplata"), "mbaplata");
   assert.equal(equipoDe("admira-admiranext05"), "admiranext05");
-  assert.equal(equipoDe("AdmiraNeXT15"), "admiranext15");
+  assert.equal(equipoDe("AdmiraNeXT06"), null, "solo hay 5 superordenadores");
+  assert.equal(equipoDe("AdmiraNeXT15"), null);
   assert.equal(equipoDe("METAHUMAN"), "admiranext01");
   assert.equal(equipoDe("GrokBotBox"), null);
   assert.equal(equipoDe("PC Bot 01"), null);
@@ -48,9 +54,9 @@ test("estado: en línea con latido < 3 min o registro < 5 min; viejo = fuera con
   assert.equal(e.mbp16.estado, "fuera"); assert.deepEqual(e.mbp16.agentes, []); assert.deepEqual(e.mbp16.ultimosAgentes, ["Neo"]);
   assert.equal(e.mbaplata.estado, "fuera", "latido de hace 3 min 5 s ya no es fresco");
   assert.equal(e.mbarosa.estado, "fuera"); assert.equal(e.mbacrema.estado, "en-linea");
-  assert.equal(e.admiranext07.estado, "sin-dato"); assert.equal(e.admiranext07.haceS, null); assert.deepEqual(e.admiranext07.agentes, []);
-  assert.equal(r.total, 23);
-  assert.equal(r.enLinea, 3 + 0); assert.equal(r.fueraDeLinea, 20); assert.equal(r.enLinea + r.fueraDeLinea, r.total);
+  assert.equal(e.admiranext03.estado, "sin-dato"); assert.equal(e.admiranext03.haceS, null); assert.deepEqual(e.admiranext03.agentes, []);
+  assert.equal(r.total, 13);
+  assert.equal(r.enLinea, 3 + 0); assert.equal(r.fueraDeLinea, 10); assert.equal(r.enLinea + r.fueraDeLinea, r.total);
   assert.equal(r.sinDato, r.equipos.filter((x) => x.estado === "sin-dato").length);
   assert.equal(r.fueraDeLinea, r.equipos.filter((x) => x.estado !== "en-linea").length, "x coincide con lo que se pinta");
 });
@@ -63,7 +69,7 @@ test("un equipo fuera de línea no tiene agentes «corriendo» aunque su latido 
 
 test("sin ninguna fuente: nada en línea, todo «sin dato» (jamás verde)", () => {
   const r = equipos({ ahoraS: AHORA, presenciaOk: false, registroOk: false });
-  assert.equal(r.enLinea, 0); assert.equal(r.fueraDeLinea, 23); assert.equal(r.sinDato, 23); assert.equal(r.ok, false);
+  assert.equal(r.enLinea, 0); assert.equal(r.fueraDeLinea, 13); assert.equal(r.sinDato, 13); assert.equal(r.ok, false);
 });
 
 test("/api/win95/equipos: lee presencia y registro, sin IPs, FQDN ni textos", async () => {
@@ -83,4 +89,29 @@ test("Win95: «Fuera de línea x/y · n en línea» con equipos reales; consejer
   assert.match(html, /sin agente registrado/); assert.match(html, /sin datos/);
   assert.match(html, /equiposCargar\(\); loadMisiones\(true\);/, "mismo refresco que presencia: carga, 15 min visible y cambios");
   assert.match(html, /equipos:true\}/, "el grupo de equipos va plegado por defecto");
+});
+
+test("control remoto (t1422u): id del registro de la flota si hay ruta y el equipo está en línea; si no, deshabilitado con motivo", () => {
+  const r = equipos({ ahoraS: AHORA, presence: [pres("MacMini", "Smith", 12), pres("MBP16", "NeoMBP16", 1800)],
+    registro: [{ id: "admira-macstudio", name: "Mac Studio", lastSeen: AHORA - 19 }, { id: "admira-macbookairrosa", name: "x", lastSeen: AHORA - 194641 },
+      { id: "admira-macmini", name: "Mac Mini (Carlos)", lastSeen: AHORA - 20 }, { id: "admira-macbookairplata", name: "MacBookAirPlata", lastSeen: AHORA - 9000 }, { id: "admira-macbookair16", name: "MacBook Air 16 (DG)", fqdn: "macbookair16plata.local", lastSeen: AHORA - 8000 }] });
+  const e = Object.fromEntries(r.equipos.map((x) => [x.id, x]));
+  assert.deepEqual(e.macstudio.control, { id: "admira-macstudio", disponible: true, motivo: "" });
+  assert.deepEqual(e.macmini.control, { id: "admira-macmini", disponible: true, motivo: "" });
+  assert.equal(e.mbarosa.control.id, "admira-macbookairrosa"); assert.equal(e.mbarosa.control.disponible, false); assert.match(e.mbarosa.control.motivo, /fuera de línea.*despierto/);
+  assert.equal(e.mbaplata.control.id, "admira-macbookair16", "con dos fichas del mismo equipo, la más reciente");
+  assert.equal(e.mbp16.control.id, null, "MBP16 sin ficha en el registro: sin ruta"); assert.match(e.mbp16.control.motivo, /sin ruta de control.*no figura/);
+  assert.equal(e.admiranext01.control.id, null); assert.equal(e.admiranext01.control.disponible, false); assert.ok(e.admiranext01.control.motivo);
+  assert.equal(equipos({ ahoraS: AHORA, registroOk: false }).equipos[0].control.motivo.includes("no ha llegado el registro"), true);
+  assert.doesNotMatch(JSON.stringify(r), /fqdn|\.local/, "ni FQDN en la salida");
+});
+
+test("Win95: cada fila abre /control?rc= en una ventana del 95 (sin plomería nueva); deshabilitada con motivo", () => {
+  assert.match(html, /return '\/control\/\?rc='\+encodeURIComponent\(id\)\+'&name='\+encodeURIComponent\(nombre\|\|id\);/);
+  assert.match(html, /id="rcw" class="win"/); assert.match(html, /id="rcFrame"/);
+  assert.match(html, /if\(r\.classList\.contains\('eq'\)\)\{[^]*openControlRemoto\(r\.getAttribute\('data-rc'\),r\.getAttribute\('data-rcname'\)\)/);
+  assert.match(html, /control remoto no disponible: /);
+  assert.match(html, /class="eqsub"/, "subencabezados de los 4 grupos");
+  assert.match(html, /\|\|r\.classList\.contains\('eq'\)\) return; var id=r\.getAttribute\('data-id'\)/, "doble clic en un equipo no abre chat");
+  assert.doesNotMatch(html, /\/live\/frame|openRemoteControl/, "el 95 no duplica el motor de control");
 });

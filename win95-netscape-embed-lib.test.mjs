@@ -12,6 +12,9 @@ import {
   normalizeYoutube95Input,
   isKnownBlockedHost,
   isYoutubeHost,
+  isGoogleHost,
+  googleSearchUrl,
+  googleEmbedUrl,
 } from "./win95-netscape-embed-lib.mjs";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -147,8 +150,6 @@ test("Vimeo, Maps y Spotify tienen regla de embed; los enlaces cortos de Maps no
 
 test("Sitios conocidos que bloquean iframe (google, x, github…) salen como blocked, no como iframe", () => {
   const blocked = [
-    "https://google.com/",
-    "https://www.google.es/search?q=admira",
     "https://x.com/admira",
     "https://twitter.com/admira",
     "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame",
@@ -174,9 +175,11 @@ test("Sitios conocidos que bloquean iframe (google, x, github…) salen como blo
   assert.equal(wiki.src, "https://es.wikipedia.org/wiki/Netscape");
 });
 
-test("Google Maps no se confunde con la portada de Google (que sí está bloqueada)", () => {
-  assert.equal(resolveBrowserTarget("https://www.google.com/").kind, "blocked");
+test("Google Maps no se confunde con la portada de Google (que ahora va por igu=1)", () => {
+  assert.equal(resolveBrowserTarget("https://www.google.com/").kind, "embed");
+  assert.equal(resolveBrowserTarget("https://www.google.com/").provider, "google");
   assert.equal(resolveBrowserTarget("https://www.google.com/maps/search/Toledo").kind, "embed");
+  assert.equal(resolveBrowserTarget("https://www.google.com/maps/search/Toledo").provider, "maps");
 });
 
 test("windows95/index.html usa la librería, YouTube 95, el hueco 16:9 y el botón de pantalla completa", () => {
@@ -195,4 +198,29 @@ test("windows95/index.html usa la librería, YouTube 95, el hueco 16:9 y el bot�
   assert.match(html, /youtube-nocookie\.com\/embed/);
   assert.match(html, /Abrir en ventana nueva/);
   assert.match(html, /allowfullscreen/);
+});
+
+test("Google: igu=1 permite incrustar búsquedas; sin igu=1 se reescribe, Gmail sigue bloqueado", () => {
+  assert.equal(googleSearchUrl("admira next"), "https://www.google.com/search?igu=1&q=admira%20next");
+  assert.match(googleEmbedUrl("https://www.google.com/search?q=admira"), /[?&]igu=1/);
+  assert.match(googleEmbedUrl("https://www.google.com/search?q=admira"), /q=admira/);
+  const search = resolveBrowserTarget("https://www.google.com/search?q=admira+next");
+  assert.equal(search.kind, "embed");
+  assert.equal(search.provider, "google");
+  assert.equal(search.aspect, "page");
+  assert.match(search.src, /https:\/\/www\.google\.com\/search\?/);
+  assert.match(search.src, /igu=1/);
+  assert.match(search.src, /q=admira/);
+  const home = resolveBrowserTarget("https://www.google.com/");
+  assert.equal(home.kind, "embed");
+  assert.match(home.src, /igu=1/);
+  const es = resolveBrowserTarget("https://www.google.es/search?q=hola");
+  assert.equal(es.kind, "embed");
+  assert.match(es.src, /igu=1/);
+  const gmail = resolveBrowserTarget("https://mail.google.com/");
+  assert.equal(gmail.kind, "blocked");
+  assert.equal(isGoogleHost("www.google.com"), true);
+  // Maps no se confunde con la búsqueda igu=1
+  assert.equal(resolveBrowserTarget("https://www.google.com/maps/search/Toledo").kind, "embed");
+  assert.equal(resolveBrowserTarget("https://www.google.com/maps/search/Toledo").provider, "maps");
 });

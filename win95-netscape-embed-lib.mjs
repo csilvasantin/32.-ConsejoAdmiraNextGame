@@ -1,10 +1,11 @@
 // Resolución de URLs del Netscape de admira.live/windows95:
 // YouTube (vídeo → youtube-nocookie embed; portada/búsqueda → YouTube 95),
-// Vimeo, Google Maps y Spotify cuando hay embed oficial; el resto de sitios
-// que bloquean iframe (X-Frame-Options / CSP frame-ancestors) sale como
-// página de error Win95 con «Abrir en ventana nueva». Sin proxies que
-// quiten cabeceras de terceros. Se carga también desde windows95/index.html
-// (window.Win95NetscapeEmbed).
+// Vimeo, Google Maps y Spotify cuando hay embed oficial; Google Search/home
+// se reescribe con igu=1 (cabeceras sin X-Frame-Options) para incrustarlo.
+// Gmail, Drive, Accounts y el resto de sitios que bloquean iframe
+// (X-Frame-Options / CSP frame-ancestors) salen como página de error Win95
+// con «Abrir en ventana nueva». Sin proxies que quiten cabeceras de terceros.
+// Se carga también desde windows95/index.html (window.Win95NetscapeEmbed).
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 const YT_HOSTS = /^(?:www\.|m\.|music\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i;
@@ -353,6 +354,57 @@ function mapsTarget(u) {
   };
 }
 
+const GOOGLE_BLOCKED_PATH = /^\/(mail|gmail|drive|docs|spreadsheets|presentation|accounts|calendar|contacts|chat|meet|voice|photos)\b/i;
+
+export function isGoogleHost(host) {
+  const h = bareHost(host);
+  return GOOGLE_HOST.test(h) || GOOGLE_HOST.test(String(host || ''));
+}
+
+/** Búsqueda de Google incrustable: igu=1 quita X-Frame-Options (comprobado por curl). */
+export function googleSearchUrl(query) {
+  const q = String(query || '').trim();
+  let url = 'https://www.google.com/search?igu=1';
+  if (q) url += '&q=' + encodeURIComponent(q);
+  return url;
+}
+
+export function googleEmbedUrl(input) {
+  const u = typeof input === 'string' ? safeUrl(input) : input;
+  if (!u) return googleSearchUrl('');
+  const path = u.pathname === '/' || u.pathname === '' ? '/webhp' : u.pathname;
+  const out = new URL('https://www.google.com' + path);
+  u.searchParams.forEach((v, k) => { if (k !== 'igu') out.searchParams.set(k, v); });
+  out.searchParams.set('igu', '1');
+  return out.toString();
+}
+
+function isGoogleSearchHost(host) {
+  const h = bareHost(host);
+  return /^google\.[a-z]{2,}(?:\.[a-z]{2})?$/.test(h);
+}
+
+function googleTarget(u) {
+  if (!isGoogleSearchHost(hostnameOf(u)) || GOOGLE_BLOCKED_PATH.test(u.pathname)) {
+    return {
+      kind: 'blocked',
+      provider: 'google',
+      pageUrl: u.toString(),
+      host: bareHost(hostnameOf(u)),
+      title: bareHost(hostnameOf(u)),
+      reason: blockedReason(hostnameOf(u)),
+    };
+  }
+  return {
+    kind: 'embed',
+    provider: 'google',
+    src: googleEmbedUrl(u),
+    pageUrl: u.toString(),
+    title: 'Google',
+    aspect: 'page',
+  };
+}
+
 export function isKnownBlockedHost(host) {
   const h = bareHost(host);
   if (!h) return false;
@@ -401,6 +453,7 @@ export function resolveBrowserTarget(input) {
   if (SPOTIFY_HOSTS.test(host)) return spotifyTarget(u);
   const maps = isMapsUrl(u);
   if (maps) return mapsTarget(u);
+  if (isGoogleHost(host)) return googleTarget(u);
   if (isKnownBlockedHost(host)) {
     return {
       kind: 'blocked',

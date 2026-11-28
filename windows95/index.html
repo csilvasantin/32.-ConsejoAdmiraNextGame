@@ -4901,8 +4901,9 @@ function openExpertoView(url){
 }
 function dispatchRun(r){
   if(!r||!r.ok) return;
-  if(r.action==='matrix'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openPills) window.Win95DeusBoot.openPills(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(true); return; }
-  if(r.action==='deus'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openDeus) window.Win95DeusBoot.openDeus(); return; }
+  if(r.action==='matrix'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openMatrix) window.Win95DeusBoot.openMatrix(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(true); return; }
+  if(r.action==='deus'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openPills) window.Win95DeusBoot.openPills(); return; }
+  if(r.action==='deus-direct'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openDeus) window.Win95DeusBoot.openDeus(); return; }
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
@@ -4940,7 +4941,7 @@ function openRunDlg(){
   if(RUNDLG){ focusWin(RUNDLG); try{ qs('input',RUNDLG).select(); }catch(e){} return; }
   var w=document.createElement('div'), key='rundlg'; w.className='win dlg rundlg'; w.id=key; w.style.width='360px';
   w.innerHTML='<div class="tb"><span class="t">Ejecutar</span><span class="x gap">×</span></div>'
-    +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg" style="margin:0 0 8px">Escriba un comando del Modo Experto (con o sin /) y Admira 95 lo ejecutará.<br>Pruebe <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b> o <b>ayuda</b>.<br>Ejecuta <b>Monitor</b>, <b>Computer</b>, <b>Extended</b> o <b>Entrelazado</b>.</div>'
+    +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg" style="margin:0 0 8px">Escriba un comando del Modo Experto (con o sin /) y Admira 95 lo ejecutará.<br>Pruebe <b>demo</b>, <b>matrix</b> (entorno), <b>deus</b> o <b>deux</b> (píldoras), <b>win95</b> o <b>ayuda</b>.<br>Ejecuta <b>Monitor</b>, <b>Computer</b>, <b>Extended</b> o <b>Entrelazado</b>.</div>'
     +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input type="text" value="demo" spellcheck="false" autocapitalize="off" style="flex:1;height:20px;border:0;padding:2px 4px;font:inherit;background:#fff;-webkit-user-select:text;user-select:text;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf"></label>'
     +'<div class="run-fb" data-run-fb hidden></div>'
     +'<pre class="run-help" data-run-help hidden></pre></div>'
@@ -9400,11 +9401,11 @@ function boot(){
 <script src="/assets/win95-crt.js?v=20261127-r331"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r332';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r335';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
-  // Entrada directa: ?tema=matrix&pildora=roja (o deus / deusexmachina / aiflow).
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r332';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r332';
+  // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r335';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r335';
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;
   window.Win95Deus = Win95Deus;
@@ -9421,6 +9422,12 @@ function boot(){
     Win95DeusScene.hidePills();
     try { Win95Deus.syncPildoraUrl(null, window); } catch (e) {}
     Win95Experto.setMatrixTheme(false);
+  }
+  function openMatrix(){
+    Win95DeusScene.exitDeus();
+    Win95DeusScene.hidePills();
+    try { Win95Deus.syncPildoraUrl(null, window); } catch (e) {}
+    Win95Experto.setMatrixTheme(true);
   }
   function openPills(){
     Win95DeusScene.exitDeus();
@@ -9452,12 +9459,12 @@ function boot(){
       if (r && r.stop) r.stop();
     }, 1800);
   }
-  window.Win95DeusBoot = { openPills: openPills, openDeus: openDeus, leaveAll: leaveAll };
+  window.Win95DeusBoot = { openMatrix: openMatrix, openPills: openPills, openDeus: openDeus, leaveAll: leaveAll };
   window.dispatchEvent(new Event('win95-experto-ready'));
   var pill = Win95Deus.wantsPildoraFromUrl(location.search);
   if (pill === 'roja') openDeus();
   else if (pill === 'azul') leaveAll();
-  else if (Win95Experto.wantsMatrixFromUrl(location.search)) openPills();
+  else if (Win95Experto.wantsMatrixFromUrl(location.search)) openMatrix();
   if (typeof fit === 'function') fit();
 </script>
 </body>

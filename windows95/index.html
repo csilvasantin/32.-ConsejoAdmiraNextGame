@@ -424,6 +424,23 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #brPage .webbar{flex:none;height:18px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#ffffe1;border-bottom:1px solid #808080;font-size:10px;color:#000;white-space:nowrap;overflow:hidden}
 #brPage .webbar a{margin-left:auto;color:#0000ee;text-decoration:underline;cursor:pointer}
 #brWeb{flex:1;width:100%;border:0;background:#fff;min-height:200px}
+#brPage .p26-embed{height:100%;display:flex;flex-direction:column;min-height:0;background:#000}
+#brPage .p26-embed .webbar,#brPage .p95-msg .webbar{flex:none}
+#brPage .embstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;container-type:size}
+#brPage .embbox{aspect-ratio:16/9;width:min(100cqw,calc(100cqh * 16 / 9));height:auto;max-width:100%;max-height:100%;position:relative;background:#000}
+#brPage .embbox iframe,#brPage .embpanel iframe,#brPage .embaudio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#brPage .embpanel{position:relative;width:min(100%,520px);height:min(100%,352px);max-width:100%;max-height:100%;background:#000}
+#brPage .embaudio{position:relative;width:min(100%,520px);height:152px;max-width:100%;background:#000}
+#brPage .p26-embed .webbar a[data-br-fs]{margin-left:auto;color:#0000ee;text-decoration:underline;cursor:pointer}
+#brPage .p95-msg{height:100%;overflow:auto;box-sizing:border-box;padding:16px 18px;background:#c0c0c0;color:#000;font:12px/1.45 "MS Sans Serif",Tahoma,sans-serif}
+#brPage .p95-card{max-width:440px;margin:8px auto;padding:12px 14px 16px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,1px 1px 0 #000}
+#brPage .p95-card h1{margin:0 0 8px;font:bold 13px Tahoma,"MS Sans Serif",sans-serif}
+#brPage .p95-card p{margin:0 0 8px}
+#brPage .p95-card .hint{font-size:11px;color:#404040}
+#brPage .p95-card code{font:11px "Courier New",monospace}
+#brPage .p95-card form{display:flex;gap:6px;align-items:center;margin:10px 0}
+#brPage .p95-card form .fin{flex:1;min-width:0;height:21px;padding:0 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:12px "MS Sans Serif",Tahoma,sans-serif;background:#fff}
+#brPage .p95-card a.btn,#brPage .p95-card button.btn{display:inline-block;margin:2px 6px 6px 0;text-decoration:none;color:#000;cursor:pointer}
 #brPage .p26-ext{min-height:100%;box-sizing:border-box;padding:28px 22px;background:linear-gradient(160deg,#0d0f12,#1b2230);color:#e8ecf1;font:13px/1.5 Tahoma,sans-serif;text-align:center}
 #brPage .p26-ext h1{margin:6px 0 4px;font-size:22px;color:#fff}
 #brPage .p26-ext p{max-width:380px;margin:8px auto;color:#b8c2d0}
@@ -7162,7 +7179,10 @@ function brStop(){ if(BR.loaded||!BR.page) return; BR.loadId++; qs('#brThrob').c
  * Barra de direcciones tipo omnibox (Intro navega, sin https:// se completa, si no es dirección busca),
  * pestañas, Atrás/Adelante/Recargar/Inicio de verdad, menú «Ir» desplegable con los sitios de
  * AdmiraNeXT y barra de marcadores. Las webs reales se abren dentro (iframe) si se dejan incrustar;
- * si no (admira.store: login con frame-ancestors 'none'), se ofrece abrirlas en una pestaña real. */
+ * si no (admira.store, Google, X, GitHub…: X-Frame-Options / frame-ancestors), página Win95 con
+ * «Abrir en ventana nueva». YouTube: el vídeo va a youtube-nocookie.com/embed (16:9, pantalla
+ * completa); la portada y las búsquedas abren YouTube 95, sin inventar resultados. Vimeo, Maps y
+ * Spotify tienen regla de embed. Lib: win95-netscape-embed-lib.mjs (window.Win95NetscapeEmbed). */
 var BR_SITES=[
   {h:'admira.studio',n:'Admira Studio',url:'https://admira.studio/',c:'#7b3fe4',l:'S',frame:true,d:'Crea contenidos, interactivos y vídeo con IA.'},
   {h:'admira.store',n:'Admira Store',url:'https://admira.store/',c:'#e0563b',l:'St',frame:false,d:'La tienda de AdmiraNeXT. Pide iniciar sesión con Google y no se deja abrir dentro de otra web, así que se abre en una pestaña real.'},
@@ -7242,20 +7262,76 @@ PAGES.newtab={url:'',title:'Nueva pestaña',kb:12,era:26,html:function(){
     '<form class="q" id="brNtF"><input id="brNtQ" type="text" autocomplete="off" spellcheck="false" placeholder="Busca o escribe una dirección web"></form>'+
     '<div class="tiles">'+BR_SITES.map(function(s){ return '<div class="tile" data-site="'+esc(s.h)+'" title="'+esc(s.url)+'"><i style="background:'+s.c+'">'+esc(s.l)+'</i><span>'+esc(s.h)+'</span></div>'; }).join('')+'</div></div>';
 }};
+function brResolveTarget(url){
+  var api=window.Win95NetscapeEmbed;
+  if(api&&typeof api.resolveBrowserTarget==='function') return api.resolveBrowserTarget(url);
+  return {kind:'iframe',src:url,pageUrl:url};
+}
 function brPaginaWeb(url){
   var key='web:'+url; if(PAGES[key]) return key;
   var host=brHost(url).toLowerCase(), s=brSitio(host);
-  PAGES[key]={url:url,title:s?s.n+' · '+s.h:host,kb:900,era:26,web:true,site:s,html:function(){ return brWebHtml(this); }};
+  var t=brResolveTarget(url);
+  var title=(t&&t.title)?t.title:(s?s.n+' · '+s.h:host);
+  PAGES[key]={url:url,title:title,kb:900,era:26,web:true,site:s,html:function(){ return brWebHtml(this); }};
   return key;
 }
+function brYoutube95Html(t){
+  var q=t&&t.query?String(t.query):'';
+  var searchUrl=(t&&t.searchUrl)||(window.Win95NetscapeEmbed&&window.Win95NetscapeEmbed.youtubeSearchUrl?window.Win95NetscapeEmbed.youtubeSearchUrl(q):'https://www.youtube.com/');
+  return '<div class="p95-msg"><div class="p95-card">'+
+    '<h1>YouTube 95</h1>'+
+    '<p>YouTube no deja abrir su portada ni las búsquedas dentro de otra web (X-Frame-Options). Los vídeos sí se pueden ver aquí si pegas el enlace (<code>youtube.com/watch?v=…</code> o <code>youtu.be/…</code>).</p>'+
+    '<form id="brYtForm"><input class="fin" id="brYtQ" type="text" spellcheck="false" autocomplete="off" placeholder="Pega un enlace de YouTube">'+
+    '<button type="submit" class="btn" id="brYtGo">Ver vídeo</button></form>'+
+    (q?'<p>No inventamos resultados. Para buscar «'+esc(q)+'» ábrela en YouTube:</p><a class="btn" data-ext="'+esc(searchUrl)+'">Buscar en YouTube ↗</a>':'<p class="hint">No inventamos resultados de búsqueda: si escribes una consulta, se abre YouTube en una ventana nueva.</p>')+
+    '<p class="hint">También puedes abrir YouTube entero en una ventana nueva.</p>'+
+    '<a class="btn" data-ext="https://www.youtube.com/">Abrir YouTube en ventana nueva ↗</a>'+
+    '</div></div>';
+}
+function brEmbedHtml(t,p){
+  var host=esc(brHost(p.url));
+  var fs=t.aspect==='16:9';
+  var box=t.aspect==='16:9'?'embbox':(t.aspect==='audio'?'embaudio':'embpanel');
+  var allow=(window.Win95NetscapeEmbed&&window.Win95NetscapeEmbed.ALLOW_EMBED)||'autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media';
+  return '<div class="p26-embed">'+
+    '<div class="webbar"><span>🔒 '+host+'</span>'+(fs?'<a data-br-fs="1">Pantalla completa</a>':'')+
+    '<a data-ext="'+esc(p.url)+'">Abrir en pestaña nueva ↗</a></div>'+
+    '<div class="embstage"><div class="'+box+'">'+
+    '<iframe id="brWeb" title="'+esc(t.title||host)+'" src="'+esc(t.src)+'" referrerpolicy="origin-when-cross-origin" allow="'+allow+'" allowfullscreen></iframe>'+
+    '</div></div></div>';
+}
+function brBlockedHtml(t,p){
+  var host=esc((t&&t.host)||brHost(p.url));
+  var reason=esc((t&&t.reason)||'Esta web no se deja abrir dentro de otra (X-Frame-Options o CSP frame-ancestors).');
+  return '<div class="p95-msg"><div class="p95-card">'+
+    '<h1>Netscape no puede mostrar esta página aquí</h1>'+
+    '<p><b>'+host+'</b> bloquea que la abramos dentro de esta ventana.</p>'+
+    '<p>'+reason+'</p>'+
+    '<a class="btn" data-ext="'+esc(p.url)+'">Abrir en ventana nueva ↗</a>'+
+    '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
+}
 function brWebHtml(p){
-  var s=p.site, host=esc(brHost(p.url));
-  if(s&&!s.frame){
-    return '<div class="p26-ext"><span class="big" style="background:'+s.c+'">'+esc(s.l)+'</span><h1>'+esc(s.h)+'</h1><p>'+esc(s.d)+'</p>'+
-      '<a class="go" data-ext="'+esc(p.url)+'">Abrir '+esc(s.h)+' en una pestaña nueva ↗</a><p style="font-size:11px">Volver: botón Atrás o menú Ir.</p></div>';
-  }
+  var t=brResolveTarget(p.url), s=p.site, host=esc(brHost(p.url));
+  if(t&&t.kind==='youtube95') return brYoutube95Html(t);
+  if(t&&t.kind==='embed') return brEmbedHtml(t,p);
+  if(t&&t.kind==='blocked') return brBlockedHtml(t,p);
+  if(s&&!s.frame) return brBlockedHtml({host:s.h,reason:s.d},p);
   return '<div class="p26-web"><div class="webbar"><span>🔒 '+host+'</span><span style="color:#555">'+(s?esc(s.d):'Si la página sale en blanco, no se deja abrir dentro de otra web.')+'</span><a data-ext="'+esc(p.url)+'">Abrir en pestaña nueva ↗</a></div>'+
     '<iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
+}
+function brYoutube95Go(){
+  var q=qs('#brYtQ'), raw=q?String(q.value||'').trim():''; if(!raw) return;
+  var api=window.Win95NetscapeEmbed, nav=raw;
+  if(api&&typeof api.normalizeYoutube95Input==='function'){
+    var n=api.normalizeYoutube95Input(raw); if(n&&n.url) nav=n.url;
+  }
+  brNavegar(nav);
+}
+function brEmbedFullscreen(){
+  var box=qs('#brPage .embstage')||qs('#brPage .p26-embed')||qs('#brWeb');
+  if(!box) return;
+  var req=box.requestFullscreen||box.webkitRequestFullscreen||box.mozRequestFullScreen||box.msRequestFullscreen;
+  if(req) try{ req.call(box); }catch(e){}
 }
 function brPaginaBusqueda(q){
   var key='search:'+q.toLowerCase(); if(PAGES[key]) return key;
@@ -7434,12 +7510,17 @@ function closeBrowser(){
 function wireBrowser(){
   qsa('#brw [data-tico]').forEach(function(b){ b.insertAdjacentHTML('afterbegin',TICO[b.getAttribute('data-tico')]); });
   qs('#brView').addEventListener('click',function(e){
+    var fs=e.target.closest('[data-br-fs]'); if(fs){ e.preventDefault(); brEmbedFullscreen(); return; }
     var x=e.target.closest('[data-ext]'); if(x){ e.preventDefault(); brAbrirReal(x.getAttribute('data-ext')); return; }
     var st=e.target.closest('[data-site]'); if(st){ e.preventDefault(); brIrSitio(st.getAttribute('data-site')); return; }
     var a=e.target.closest('[data-go]'); if(!a) return; e.preventDefault();
     var g=a.getAttribute('data-go');
     if(g==='firma'){ sfxDing(); msgBox('Libro de visitas','¡Gracias por firmar!\nTu mensaje se publicará cuando el webmaster\nvuelva de vacaciones… en 1998.','info'); return; }
     brGo(g);
+  });
+  qs('#brView').addEventListener('submit',function(e){
+    if(!e.target.closest('#brYtForm')) return;
+    e.preventDefault(); brYoutube95Go();
   });
   qs('#brBack').addEventListener('click',brAtras);
   qs('#brFwd').addEventListener('click',brAdelante);
@@ -9403,11 +9484,13 @@ function boot(){
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r335';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
+  import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-netscape';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
   import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r335';
   import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r335';
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;
+  window.Win95NetscapeEmbed = Win95NetscapeEmbed;
   window.Win95Deus = Win95Deus;
   window.Win95DeusScene = Win95DeusScene;
   function deusHost(){ return document.getElementById('stage') || document.getElementById('desktop') || document.body; }

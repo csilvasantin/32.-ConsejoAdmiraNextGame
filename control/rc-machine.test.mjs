@@ -41,7 +41,7 @@ test('el botón y el deep link eligen el id canónico sin cambiar el resto de ta
 });
 
 test('la página publica el resolvedor, el censo del hub y un diagnóstico que no miente', () => {
-  assert.match(html, new RegExp('/fleet-control/machine-id\\.js\\?v=20261107-r3-' + seal));
+  assert.match(html, new RegExp('/fleet-control/machine-id\\.js\\?v=20261128-r4-' + seal));
   assert.match(html, /data-rc="\$\{rcMachineId\(m\.id\)\}"/);
   assert.match(html, /machineId=rcMachineId\(machineId\)/);
   assert.match(html, /HUB_CENSUS=CENSO\.map/);

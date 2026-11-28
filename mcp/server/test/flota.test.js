@@ -312,3 +312,12 @@ test('encargo propio: Disney por su nombre completo; y otro consejero que encarg
   const yo = res(await jobs.client.callTool({ name: 'agente_encargar', arguments: { persona: 'Jobs', texto: 'parte del día' } }));
   assert.equal(yo.encargo_propio, true); assert.equal(yo.maquina, 'grokbot');
 });
+
+test('#7796: el Mac Studio es equipo de la flota: la clave de Trinity|MacStudio y Neo|MacStudio abre identidad', async () => {
+  const { claveFlota, identidadPorClaveAsync } = await import('../src/yokup.js');
+  const env = { ...ENV, MCP_FLOTA_SEED: 'semilla-de-prueba' };
+  const kt = await claveFlota(env, 'Trinity', 'MacStudio');
+  assert.deepEqual(await identidadPorClaveAsync(kt, env), { persona: 'Trinity', machine: 'MacStudio', runtime: 'Codex', model: '', agent: 'TrinityMacStudio', tipo: 'agente' });
+  const kn = await claveFlota(env, 'Neo', 'MacStudio');
+  assert.equal((await identidadPorClaveAsync(kn, env)).agent, 'NeoMacStudio');
+});

@@ -28,6 +28,8 @@ export const HELP_TEXT = [
   '  matrix                         — escritorio hipermoderno con lluvia Matrix',
   '  deus · deux · aiflow           — píldoras; la roja abre Deus Ex Machina',
   '  deusexmachina · deuxexmachina',
+  '  hidef · hidef determinista     — Deus HIDEF azul máquinas (por defecto)',
+  '  hidef libre                    — Deus HIDEF dorado (Neo con los ojos vendados)',
   '  pildora roja                   — entra directo al mundo de las máquinas',
   '  pildora azul                   — vuelve a Win95 clásico',
   '  ?tema=matrix&pildora=roja      — entra directo a la Ciudad de las Máquinas',
@@ -236,6 +238,15 @@ export function parseRunCommand(raw) {
   }
   if (cmd === 'deus' || cmd === 'deux' || cmd === 'deusexmachina' || cmd === 'deuxexmachina' || cmd === 'deus ex machina' || cmd === 'deux ex machina' || cmd === 'aiflow' || cmd === 'ai flow') {
     return { ok: true, action: 'deus', raw: original, canonical: 'deus' };
+  }
+  {
+    const hd = cmd.match(/^(hidef|hi-def|hi def)(?: (.*))?$/);
+    if (hd) {
+      const rest = (hd[2] || '').trim();
+      if (!rest || /^(determinista|det|azul|maquinas)$/.test(rest)) return { ok: true, action: 'hidef', modo: 'determinista', defecto: !rest, raw: original, canonical: rest ? 'hidef determinista' : 'hidef' };
+      if (/^(libre|dorado|oro|neo)$/.test(rest)) return { ok: true, action: 'hidef', modo: 'libre', defecto: false, raw: original, canonical: 'hidef libre' };
+      return { ok: false, action: 'unknown', raw: original, message: 'Modo HIDEF desconocido. Pruebe hidef, hidef determinista o hidef libre.', suggest: 'hidef' };
+    }
   }
   if (cmd === 'pildora roja' || cmd === 'pill roja' || cmd === 'red pill') {
     return { ok: true, action: 'deus-direct', raw: original, canonical: 'pildora roja' };

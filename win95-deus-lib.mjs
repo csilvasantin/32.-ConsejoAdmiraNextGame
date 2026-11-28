@@ -220,6 +220,78 @@ export function misionDeAgente(fuentes, persona) {
   return null;
 }
 
+const ACTIVOS_ESTADOS = new Set(['ack', 'in_progress']);
+
+/**
+ * Último proyecto en el que trabaja la flota, con su fuente. Solo datos reales:
+ * 1) fichas «activos» (DeepAgent trabajando ahora) con proyecto; 2) el encargo más
+ * reciente de comunicaciones con proyecto. Sin dato → null (no se inventa).
+ */
+export function ultimoProyecto(fuentes) {
+  const limpio = (s) => recorta(sanearFlujo(String(s || '')).replace(/[^\w.\- ]/g, '').trim(), 40);
+  const com = fuentes && fuentes.comunicaciones;
+  const activos = com && Array.isArray(com.activos) ? com.activos : [];
+  const vivos = activos.filter((a) => a && limpio(a.proyecto));
+  if (vivos.length) {
+    const a = vivos.slice().sort((x, y) => (y.encargo || 0) - (x.encargo || 0))[0];
+    return {
+      proyecto: limpio(a.proyecto), etiqueta: a.etiqueta || '', agente: a.nombre || a.persona || '',
+      estado: a.estadoEs || a.estado || 'en curso', fuente: 'activos', cuandoMs: 0,
+    };
+  }
+  const momento = (c) => Math.max(c.cierreMs || 0, c.acuseMs || 0, c.cuandoMs || 0);
+  const list = listaComunicaciones(fuentes).filter((c) => c && limpio(c.proyecto))
+    .sort((a, b) => {
+      const va = ACTIVOS_ESTADOS.has(String(a.estado || '')) ? 1 : 0;
+      const vb = ACTIVOS_ESTADOS.has(String(b.estado || '')) ? 1 : 0;
+      return (vb - va) || (momento(b) - momento(a)) || ((b.encargo || 0) - (a.encargo || 0));
+    });
+  if (!list.length) return null;
+  const c = list[0];
+  return {
+    proyecto: limpio(c.proyecto), etiqueta: c.etiqueta || (c.encargo ? '#' + c.encargo : ''),
+    agente: c.para || c.persona || '', estado: c.estadoEs || c.estado || '', fuente: 'comunicaciones', cuandoMs: momento(c),
+  };
+}
+
+/** Ancho aproximado de una etiqueta de nodo (600 11px mono). */
+export function anchoEtiqueta(label) { return String(label || '').length * 7 + 10; }
+
+/**
+ * Separa etiquetas de nodos que se pisan (Carlos / Morfeo / Consejo): si dos cajas
+ * [x±ancho/2, y+8 … y+24] se cruzan, baja la segunda lo justo. Devuelve los nodos.
+ */
+export function separarEtiquetas(nodes, maxY) {
+  const caja = (n) => ({ l: n.x - anchoEtiqueta(n.label) / 2, r: n.x + anchoEtiqueta(n.label) / 2, t: n.y - 9, b: n.y + 26 });
+  const cruza = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const orden = nodes.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (let i = 0; i < orden.length; i++) {
+      for (let j = i + 1; j < orden.length; j++) {
+        const A = caja(orden[i]); const B = caja(orden[j]);
+        if (cruza(A, B)) {
+          orden[j].y += (A.b - B.t) + 2;
+          if (maxY && orden[j].y > maxY) orden[j].y = maxY;
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return nodes;
+}
+
+/** Posiciones x de los agentes en dos alas, dejando libre el eje central (Carlos/Consejo). */
+export function alasAgentes(n) {
+  if (n <= 0) return [];
+  const izq = Math.ceil(n / 2); const der = n - izq;
+  const xs = [];
+  for (let i = 0; i < izq; i++) xs.push(izq === 1 ? 0.2 : 0.06 + i * (0.30 / (izq - 1)));
+  for (let i = 0; i < der; i++) xs.push(der === 1 ? 0.75 : 0.62 + i * (0.26 / (der - 1)));
+  return xs;
+}
+
 /**
  * Construye el AI flow. Si no hay fuentes verificadas, todos los
  * agentes salen en amarillo y aviso «sin datos verificados».
@@ -272,6 +344,7 @@ export function buildAiFlow(fuentes = {}, ahoraMs = Date.now()) {
     consejo,
     agentes,
     resultados,
+    proyecto: verificado ? ultimoProyecto(fuentes) : null,
     generado: ahoraMs,
   };
 }
@@ -420,7 +493,7 @@ const api = {
   colorEstado, etiquetaColor, mentionsCarlos, ultimaOrdenCarlos,
   resultadosRecientes, misionDeAgente, buildAiFlow, guionDeus, simularOrden,
   wantsPildoraFromUrl, syncPildoraUrl, prefersReducedMotion, particleBudget,
-  faceWeight, buildFaceCloud,
+  faceWeight, buildFaceCloud, ultimoProyecto, anchoEtiqueta, separarEtiquetas, alasAgentes,
 };
 export default api;
 if (typeof globalThis !== 'undefined') globalThis.Win95Deus = api;

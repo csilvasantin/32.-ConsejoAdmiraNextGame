@@ -1,0 +1,104 @@
+/**
+ * /api/win95/arquitecto — «Nuevo mensaje» de la Bandeja de admira.live/windows95 (Carlos t1463u, 28-11-2026).
+ *   POST { para: "trinity-macstudio" | "neo-macstudio" | "morfeo-macmini" | "oraculo-macmini", accion, msg_id }
+ *        → encargo REAL en el bot-inbox (mismo contrato que agente_encargar del MCP) para ese DeepAgent
+ *          en ese equipo. Devuelve { encargo, etiqueta }.
+ *   GET  → los encargos del Arquitecto (marca [win95-arquitecto]) con estado, inicio, fin (Madrid),
+ *          resultado y capturas registradas en el encargo.
+ * Detrás del login: cookie de persona de la puerta o sesión de Google; kiosco y agente no escriben.
+ * Mismo origen en POST. La llave del panel (ADMIRA_TELEGRAM_PANEL_KEY) vive solo en el servidor.
+ * Nunca abre terminales ni toca equipos: el vigilante de cada DeepAgent decide cómo lo ejecuta.
+ */
+import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
+import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
+import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
+import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
+
+const RATE_MS = 15000;
+const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
+const leer = (f, url, headers = {}) => f(url, {
+  headers: { accept: "application/json", "user-agent": "admira.live-win95-arquitecto", ...headers },
+  signal: AbortSignal.timeout(8000),
+}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const itemsDe = (d) => (d && Array.isArray(d.items) ? d.items : (d && Array.isArray(d.encargos) ? d.encargos : null));
+
+export async function construir({ env, fetchImpl, ahora } = {}) {
+  const f = fetchImpl || fetch;
+  const t = ahora || Date.now();
+  const personas = [...new Set(DESTINOS_ARQ.map((d) => d.persona))];
+  const bandejas = {};
+  let fallos = 0;
+  await Promise.all(personas.map(async (p) => {
+    const items = itemsDe(await leer(f, INBOX_PUBLICO + "?" + new URLSearchParams({ persona: p })));
+    if (!items) { fallos += 1; bandejas[p] = []; return; }
+    bandejas[p] = items;
+  }));
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  const detalles = {};
+  let sinDetalle = 0;
+  const pend = Object.values(bandejas).flat().filter(necesitaDetalle).slice(0, 24);
+  if (llave) {
+    await Promise.all(pend.map(async (it) => {
+      const d = await leer(f, `${BOT_INBOX}/${Number(it.id)}`, { authorization: "Bearer " + llave });
+      if (d && d.item) detalles[String(it.id)] = d.item; else sinDetalle += 1;
+    }));
+  } else sinDetalle = pend.length;
+  const avisos = [];
+  if (fallos === personas.length) avisos.push("La bandeja de encargos de la flota no ha respondido.");
+  else if (fallos) avisos.push("Alguna bandeja de DeepAgent no ha respondido.");
+  if (sinDetalle) avisos.push("Sin detalle de " + sinDetalle + (sinDetalle === 1 ? " misión" : " misiones") + " (resultado y capturas pendientes de leer).");
+  return construirArq({ bandejas, detalles, ahora: t, aviso: avisos.join(" ") });
+}
+
+export async function onRequestGet({ request, env, fetchImpl }) {
+  const f = fetchImpl || fetch;
+  const s = await sesion(request, env, f);
+  if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  const cuerpo = await construir({ env, fetchImpl: f });
+  if (contieneSecretoArq(JSON.stringify(cuerpo))) {
+    return json({ ok: true, generado: Date.now(), aviso: "Respuesta retenida por precaución (posible secreto).", destinos: cuerpo.destinos, total: 0, hechas: 0, abiertas: 0, items: [] });
+  }
+  return json(cuerpo);
+}
+
+export async function onRequestPost({ request, env, fetchImpl }) {
+  const f = fetchImpl || fetch;
+  if (!mismoOrigen(request)) return json({ ok: false, error: "origen" }, 403);
+  const s = await sesion(request, env, f, { escritura: true });
+  if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave del panel en el proyecto" }, 503);
+  const crudo = await request.text();
+  if (crudo.length > 6000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
+  let body;
+  try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
+  const v = validarEnvio(body);
+  if (!v.ok) return json({ ok: false, error: v.error }, 400);
+  const store = kvDe(env);
+  const ahora = Date.now();
+  // Idempotencia por msg_id (doble clic o reintento del navegador) y un envío cada 15 s por sesión.
+  if (store && v.msgId) {
+    const ya = await store.get("win95:arq:msg:" + v.msgId).catch(() => null);
+    if (ya) { try { return json({ ok: true, duplicado: true, ...JSON.parse(ya) }); } catch (e) {} }
+  }
+  if (store) {
+    const prev = Number(await store.get("win95:arq:rate:" + s.tipo).catch(() => 0) || 0);
+    if (prev && ahora - prev < RATE_MS) return json({ ok: false, error: "espera unos segundos antes de enviar otra misión" }, 429);
+    await store.put("win95:arq:rate:" + s.tipo, String(ahora), { expirationTtl: 60 }).catch(() => {});
+  }
+  let r, d;
+  try {
+    r = await f(BOT_INBOX, {
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
+      headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
+      body: JSON.stringify(cuerpoBotInbox({ destino: v.destino, accion: v.accion, autor: "Carlos", ahora })),
+    });
+    d = await r.json().catch(() => null);
+  } catch (e) {
+    return json({ ok: false, error: "sin respuesta del buzón de encargos: no se sabe si llegó (no reintentes a ciegas)", entrega: "sin_confirmar" }, 502);
+  }
+  if (!r.ok || !d || !d.ok || !(Number(d.id) > 0)) return json({ ok: false, error: "el buzón de encargos no aceptó la misión (" + (r && r.status) + ")" }, 502);
+  const res = { encargo: Number(d.id), etiqueta: d.etiqueta ? String(d.etiqueta) : "#" + Number(d.id), para: etiquetaDestino(v.destino), destino: v.destino.id, estado: "pending" };
+  if (store && v.msgId) await store.put("win95:arq:msg:" + v.msgId, JSON.stringify(res), { expirationTtl: 86400 }).catch(() => {});
+  return json({ ok: true, ...res }, 201);
+}

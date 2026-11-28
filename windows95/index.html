@@ -316,6 +316,21 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #cdx textarea:disabled{background:#d4d0c8;color:#606060}
 #cdx #cdxSend{position:absolute;right:3px;bottom:56px;width:62px;height:24px}
 #cdx label.lat{position:absolute;right:3px;bottom:29px;width:64px;font-size:10px;white-space:nowrap;overflow:hidden}
+/* Nuevo mensaje del Arquitecto → DeepAgents (t1463u) */
+#arq .arqf{position:absolute;left:6px;right:6px;top:26px;display:grid;grid-template-columns:62px 1fr;gap:5px 6px;align-items:center;font-size:11px}
+#arq .arqf label{text-align:right}
+#arq select{font:11px Tahoma,Arial,sans-serif;height:21px;border:0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#arq .arqsub{height:19px;padding:2px 4px;background:#d4d0c8;color:#404040;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#arq textarea{position:absolute;left:6px;right:6px;top:84px;bottom:58px;resize:none;font:11px/14px Tahoma,Arial,sans-serif;padding:3px 5px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#arq .arqnote{position:absolute;left:6px;right:150px;bottom:30px;height:24px;font-size:10px;line-height:12px;color:#404040;overflow:hidden}
+#arq #arqSend{position:absolute;right:80px;bottom:30px;width:66px;height:23px}
+#arq #arqCancel{position:absolute;right:6px;bottom:30px;width:68px;height:23px}
+#arq .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font-size:10px}
+#mlPrev.arq{overflow:auto}
+#mlPrev.arq .mb{font-family:"Lucida Console","Courier New",monospace;font-size:10px;line-height:12px}
+#mlPrev .arqcap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#mlPrev .arqcap a{display:block;width:150px;font-size:10px;color:#000080;text-decoration:underline;white-space:normal}
+#mlPrev .arqcap img{display:block;width:150px;height:auto;max-height:110px;object-fit:contain;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;margin-bottom:2px}
 #cdx .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font-size:10px}
 /* ---------- ICQGram (homenaje mensajería) ---------- */
 #icq .qhdr{height:30px;margin-top:2px;display:flex;align-items:center;padding:0 6px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
@@ -2031,7 +2046,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="inbox"></span><span class="t">Bandeja de entrada - Correo Admira</span><span class="x" data-min="mail">_</span><span class="x" data-max="mail" title="Maximizar">□</span><span class="x gap" data-close="mail">×</span></div>
       <div class="menubar"><span><u>A</u>rchivo</span><span><u>E</u>dición</span><span><u>V</u>er</span><span><u>H</u>erramientas</span><span><u>R</u>edactar</span><span>Ay<u>u</u>da</span></div>
       <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button></div>
-      <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados"><span data-ico="folder"></span>Elementos enviados</div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div></div>
+      <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados"><span data-ico="folder"></span>Elementos enviados</div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje»: estado, inicio, fin y resultado"><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList"></div>
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
@@ -2075,6 +2090,15 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sbar1" id="daSt">Conectando con la flota…</div>
     </div>
     <!-- Codex · Trinity (MacStudio): espejo de la app Codex (Carlos t1419u). Lee los ficheros de sesión vía puente launchd; escribe con `codex queue`. -->
+    <!-- Nuevo mensaje del Arquitecto a un DeepAgent (Carlos t1463u, 28-11-2026) -->
+    <div id="arq" class="win" style="left:110px;top:70px;width:400px;height:300px;display:none" aria-label="Nuevo mensaje a un DeepAgent">
+      <div class="tb"><span data-ico="inbox"></span><span class="t">Nuevo mensaje - Misión para un DeepAgent</span><span class="x" data-min="arq">_</span><span class="x" data-max="arq" title="Maximizar">□</span><span class="x gap" data-close="arq">×</span></div>
+      <div class="arqf"><label for="arqPara">Para:</label><select id="arqPara" aria-label="DeepAgent destinatario"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select><label>Asunto:</label><div class="arqsub" id="arqSub">Misión del Arquitecto</div></div>
+      <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción. Ej.: Crea una bandera ASCII de un país al azar · Ctrl/Cmd+Enter envía"></textarea>
+      <div class="arqnote" id="arqNote">Se crea un encargo real para ese DeepAgent en ese equipo. Al terminar vuelve a la Bandeja de entrada con inicio, fin, resultado y capturas.</div>
+      <button class="btn" id="arqSend" type="button">Enviar</button><button class="btn" id="arqCancel" type="button">Cancelar</button>
+      <div class="sbar1" id="arqSt">Listo.</div>
+    </div>
     <div id="cdx" class="win" style="left:150px;top:60px;width:380px;height:330px;display:none" aria-label="Codex · Trinity (MacStudio)">
       <div class="tb"><span data-ico="startRun"></span><span class="t" id="cdxT">Codex · Trinity (MacStudio)</span><span class="x" data-min="cdx">_</span><span class="x" data-max="cdx" title="Maximizar">□</span><span class="x gap" data-close="cdx">×</span></div>
       <div class="ctabs" id="cdxTabs"></div>
@@ -8645,7 +8669,7 @@ function wireMedia(){
    Entrada = done; Salida = en curso/pending; Enviados = encargos de consejeros;
    Eliminados = no acabadas (blocked/cancelled/failed…). Instantánea en
    #bandeja-fallback-seed; en vivo, GET /api/win95/bandeja cada 45 s. */
-var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0};
+var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0}, BANDEJA_ENTRADA=[], BANDEJA_SALIDA=[];
 function bandejaFallback(){
   try{ var el=qs('#bandeja-fallback-seed'); return el?JSON.parse(el.textContent):null; }catch(e){ return null; }
 }
@@ -8665,7 +8689,7 @@ function tooltipBandeja(n){
 function emailsToMails(emails, unreadInbox){
   var leidos=leidosBandeja();
   return (emails||[]).filter(function(e){ return e&&e.id; }).map(function(e){
-    return {id:e.id,from:e.de||'',to:e.para||'Consejo de Silicio',cc:e.cc||'Carlos Silva',subj:e.asunto||'',when:e.when||e.fecha||'',fecha:e.fecha||e.when||'',body:e.cuerpo||'',unread:!!unreadInbox&&leidos.indexOf(e.id)<0,encargo:e.encargo||0,estado:e.estado||'',estadoEs:e.estadoEs||'',carpeta:e.carpeta||''};
+    return {id:e.id,from:e.de||'',to:e.para||'Consejo de Silicio',cc:e.cc||'Carlos Silva',subj:e.asunto||'',when:e.when||e.fecha||'',fecha:e.fecha||e.when||'',body:e.cuerpo||'',unread:!!unreadInbox&&leidos.indexOf(e.id)<0,encargo:e.encargo||0,estado:e.estado||'',estadoEs:e.estadoEs||'',carpeta:e.carpeta||'',capturas:e.capturas||null,arq:!!e.arq};
   });
 }
 function updateTrayMail(){
@@ -8678,7 +8702,8 @@ function updateTrayMail(){
 function aplicarBandeja(data){
   var cap=(data&&data.carpetas)||{};
   var entrada=cap.entrada||(data&&data.emails)||[];
-  var next=emailsToMails(entrada,true);
+  BANDEJA_ENTRADA=entrada; BANDEJA_SALIDA=cap.salida||[];
+  var next=arqMailsEntrada().concat(emailsToMails(entrada,true));
   var prev={}; MAILS.forEach(function(m){ if(m&&m.id) prev[m.id]=m; });
   var nuevos=0;
   next.forEach(function(m){
@@ -8689,7 +8714,7 @@ function aplicarBandeja(data){
   var selId=listaAhora[MSEL]&&listaAhora[MSEL].id;
   MAILS=next;
   MAILBOX.entrada=MAILS;
-  MAILBOX.salida=emailsToMails(cap.salida||[],false);
+  MAILBOX.salida=arqMailsSalida().concat(emailsToMails(cap.salida||[],false));
   MAILBOX.enviados=emailsToMails(cap.enviados||[],false);
   MAILBOX.eliminados=emailsToMails(cap.eliminados||[],false);
   MSEL=0;
@@ -8707,18 +8732,20 @@ function mailReset(){
 var MVIEW='fin', DAMAILS=[];
 function mailList(){
   if(MVIEW==='da') return DAMAILS;
+  if(MVIEW==='arq') return ARQMAILS;
   if(MVIEW==='out') return MAILBOX.salida||[];
   if(MVIEW==='sent') return MAILBOX.enviados||[];
   if(MVIEW==='del') return MAILBOX.eliminados||[];
   return MAILS;
 }
-function mailFolderIds(){ return {fin:'mfIn',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa'}; }
+function mailFolderIds(){ return {fin:'mfIn',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa',arq:'mfArq'}; }
 function setMailView(v){
-  var ok={fin:1,out:1,sent:1,del:1,da:1};
+  var ok={fin:1,out:1,sent:1,del:1,da:1,arq:1};
   MVIEW=ok[v]?v:'fin'; MSEL=0;
   var ids=mailFolderIds();
   Object.keys(ids).forEach(function(k){ var el=qs('#'+ids[k]); if(el) el.classList.toggle('on',MVIEW===k); });
   if(MVIEW==='da') loadDaCom(true);
+  if(MVIEW==='arq') loadArq(true);
   renderMail();
 }
 var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW={};
@@ -8727,6 +8754,7 @@ function mailColsFor(view){
     sent:[['De → Para',140],['Asunto',160],['Enviado',80]],
     del:[['De',90],['Asunto',180],['Estado',80]],
     da:[['De',96],['Para',88],['Asunto',200],['Recibido',88]],
+    arq:[['Para',110],['Asunto',200],['Estado',72],['Enviada',96]],
     _def:[['De',110],['Asunto',220],['Recibido',88]]
   };
   var base=(defs[view]||defs._def).map(function(c){ return [c[0],c[1]]; });
@@ -8822,6 +8850,7 @@ function wireMailLayout(){
 function renderMail(){
   layoutMailPanes();
   if(MVIEW==='da'){ renderMailDa(); return; }
+  if(MVIEW==='arq'){ renderMailArq(); return; }
   var list=mailList();
   var cols, cells;
   cols=mailColsFor(MVIEW);
@@ -8840,8 +8869,9 @@ function renderMail(){
     var head='De: '+m.from+'\nPara: '+m.to+'\nCC: '+(m.cc||'Carlos Silva')+'\nAsunto: '+m.subj+'\nFecha: '+(m.fecha||m.when||'');
     if(m.estadoEs) head+='\nEstado: '+m.estadoEs;
     qs('.mh',p).textContent=head; qs('.mb',p).textContent=m.body;
+    p.classList.toggle('arq',!!m.arq); if(m.arq) arqCapturas(p,m.capturas);
   } else {
-    p.innerHTML=''; p.textContent='No hay mensajes en esta carpeta.';
+    p.classList.remove('arq'); p.innerHTML=''; p.textContent='No hay mensajes en esta carpeta.';
   }
   var unread=MAILS.filter(function(x){ return x.unread; }).length;
   var n=list.length, st='';
@@ -8897,6 +8927,7 @@ function wireMail(){
   qs('#mfSent').addEventListener('click',function(){ setMailView('sent'); });
   qs('#mfDel').addEventListener('click',function(){ setMailView('del'); });
   qs('#mfDa').addEventListener('click',function(){ setMailView('da'); });
+  qs('#mfArq').addEventListener('click',function(){ setMailView('arq'); });
   qs('#mlList').addEventListener('click',function(e){
     var r=e.target.closest('.lvr'); if(!r) return;
     MSEL=+r.getAttribute('data-i');
@@ -8904,8 +8935,8 @@ function wireMail(){
     if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); }
     updateTrayMail(); renderMail();
   });
-  qs('#mlSend').addEventListener('click',function(){ loadBandeja(true); if(MVIEW==='da') loadDaCom(true); });
-  qs('#mlNew').addEventListener('click',function(){ sfxDing(); msgBox('Nuevo mensaje','El módem está ocupado bajando el adjunto de tu primo.\nInténtalo más tarde (en 1998).','info'); });
+  qs('#mlSend').addEventListener('click',function(){ loadBandeja(true); if(MVIEW==='da') loadDaCom(true); loadArq(true); });
+  qs('#mlNew').addEventListener('click',function(){ openArq(); });
   qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(MAILS[MSEL]?MAILS[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
   qs('#trayMail').addEventListener('click',function(){ openMail(false); });
   qs('[data-close="mail"]').addEventListener('click',closeMail);
@@ -9025,6 +9056,110 @@ function wireDaCli(){
   loadDaCom(false);
   clearInterval(DACOM.timer);
   DACOM.timer=setInterval(function(){ if(!document.hidden) loadDaCom(false); },15000);
+}
+
+/* ---------- Nuevo mensaje del Arquitecto → DeepAgents (Carlos t1463u, 28-11-2026) ----------
+   «Nuevo mensaje» escribe una acción para Trinity o Neo (MacStudio) o Morfeo u Oráculo (MacMini).
+   POST /api/win95/arquitecto crea un encargo real (el mismo buzón de encargos que usa el MCP); GET la sigue:
+   pendiente → acusado → en curso → hecho/bloqueado. Al cerrar vuelve a la Bandeja de entrada con inicio,
+   fin, resultado y capturas registradas en el encargo. Sin sesión no se ve ni se envía nada. */
+var ARQ_URL='/api/win95/arquitecto';
+var ARQ={at:0,loading:false,timer:0,datos:null,enviando:false}, ARQMAILS=[];
+function arqMail(x,unread){
+  var leidos=leidosBandeja();
+  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.nombre+' · '+x.equipo,accion:x.accion||'',enviado:x.enviado||''};
+}
+function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
+function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
+function arqMailsSalida(){ return arqItems().filter(function(x){ return x.estado==='pending'||x.estado==='ack'||x.estado==='in_progress'; }).map(function(x){ return arqMail(x,false); }); }
+function arqCapturas(p,caps){
+  var box=document.createElement('div'); box.className='arqcap';
+  (caps||[]).forEach(function(c){
+    if(!c||!/^https:\/\//.test(String(c.url||''))) return;
+    var a=document.createElement('a'); a.href=c.url; a.target='_blank'; a.rel='noopener noreferrer';
+    var img=document.createElement('img'); img.src=c.url; img.alt=c.titulo||'Captura'; img.loading='lazy'; img.referrerPolicy='no-referrer';
+    a.appendChild(img); a.appendChild(document.createTextNode((c.titulo||'Captura')+(c.cuando?' · '+c.cuando:'')));
+    box.appendChild(a);
+  });
+  if(box.childNodes.length) p.appendChild(box);
+}
+function aplicarArq(d){
+  var prevDone={}; arqMailsEntrada().forEach(function(m){ prevDone[m.id]=1; });
+  ARQ.datos=d;
+  ARQMAILS=arqItems().map(function(x){ return arqMail(x,false); });
+  var nuevos=0; arqMailsEntrada().forEach(function(m){ if(!prevDone[m.id]&&m.unread) nuevos+=1; });
+  // Rehace Entrada y Salida conservando lo leído y la selección.
+  var listaAhora=mailList(), selId=listaAhora[MSEL]&&listaAhora[MSEL].id;
+  var leidoAntes={}; MAILS.forEach(function(m){ if(m&&m.unread===false) leidoAntes[m.id]=1; });
+  MAILS=arqMailsEntrada().concat(emailsToMails(BANDEJA_ENTRADA,true));
+  MAILS.forEach(function(m){ if(leidoAntes[m.id]) m.unread=false; });
+  MAILBOX.entrada=MAILS;
+  MAILBOX.salida=arqMailsSalida().concat(emailsToMails(BANDEJA_SALIDA,false));
+  var cur=mailList(); MSEL=0; if(selId){ for(var i=0;i<cur.length;i++){ if(cur[i].id===selId){ MSEL=i; break; } } }
+  updateTrayMail();
+  if(qs('#mail').style.display==='block') renderMail();
+  if(nuevos&&ARQ.at){ sfxMail(); net('rx'); if(qs('#mail').style.display==='block') qs('#mlSt').textContent=nuevos===1?'Ha vuelto 1 misión de un DeepAgent':'Han vuelto '+nuevos+' misiones de DeepAgents'; }
+}
+function renderMailArq(){
+  var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
+  ARQMAILS.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(m.enviado||m.fecha)],i===MSEL,mailLv); });
+  qs('#mlList').innerHTML=h;
+  var m=ARQMAILS[MSEL], p=qs('#mlPrev');
+  if(m){
+    p.classList.add('arq'); p.innerHTML='<div class="mh"></div><div class="mb"></div>';
+    qs('.mh',p).textContent='Para: '+m.paraAg+'\nCC: Carlos Silva\nAsunto: '+m.subj+'\nEstado: '+m.estadoEs+(m.encargo?' · encargo #'+m.encargo:'');
+    qs('.mb',p).textContent=m.body; arqCapturas(p,m.capturas);
+  } else { p.classList.remove('arq'); p.innerHTML=''; p.textContent=ARQ.datos?'Aún no has enviado misiones. Pulsa «Nuevo mensaje».':'Inicie sesión en admira.live para ver las misiones enviadas a los DeepAgents.'; }
+  var d=ARQ.datos;
+  qs('#mlSt').textContent=ARQMAILS.length+(ARQMAILS.length===1?' misión enviada':' misiones enviadas')+(d?' · '+d.abiertas+' abiertas · '+d.hechas+' hechas':'')+(d&&d.aviso?' · '+d.aviso:'');
+  updateTrayMail();
+}
+function loadArq(force){
+  if(typeof fetch!=='function') return;
+  if(ARQ.loading) return;
+  if(!force&&ARQ.at&&now()-ARQ.at<20000) return;
+  ARQ.loading=true;
+  fetch(ARQ_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ if(r.status===401) return null; return r.ok?r.json():null; })
+    .then(function(d){ ARQ.loading=false; if(d&&d.ok&&Array.isArray(d.items)) aplicarArq(d); ARQ.at=now(); })
+    .catch(function(){ ARQ.loading=false; ARQ.at=now(); });
+}
+function arqSubject(){ var t=String(qs('#arqIn').value||'').replace(/\s+/g,' ').trim(); qs('#arqSub').textContent=t?(t.length>60?t.slice(0,59)+'…':t):'Misión del Arquitecto'; }
+function openArq(){
+  var w=qs('#arq'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.arq&&TASKS.arq.min) toggleTask('arq');
+  addTask('arq','Nuevo mensaje','inbox',[w]); focusWin(w);
+  qs('#arqSt').textContent='Elige el DeepAgent, escribe la acción y pulsa Enviar.'; arqSubject();
+  try{ qs('#arqIn').focus(); }catch(e){}
+}
+function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); }
+function enviarArq(){
+  if(ARQ.enviando) return;
+  var inp=qs('#arqIn'), para=qs('#arqPara').value, txt=String(inp.value||'').trim(), st=qs('#arqSt'), btn=qs('#arqSend');
+  if(txt.length<5){ st.textContent='Escribe la acción (mínimo 5 caracteres).'; return; }
+  ARQ.enviando=true; btn.disabled=true; st.textContent='Enviando la misión…'; net('tx');
+  var msgId='arq-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(j){
+      ARQ.enviando=false; btn.disabled=false;
+      if(j&&j.ok){ inp.value=''; arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'; sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      else st.textContent='No enviada: '+((j&&j.error)||'error');
+    })
+    .catch(function(){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'; });
+}
+function wireArq(){
+  if(!qs('#arq')) return;
+  qs('[data-close="arq"]').addEventListener('click',closeArq);
+  qs('[data-min="arq"]').addEventListener('click',function(){ minimize('arq'); });
+  qs('#arqCancel').addEventListener('click',closeArq);
+  qs('#arqSend').addEventListener('click',enviarArq);
+  qs('#arqIn').addEventListener('input',arqSubject);
+  qs('#arqIn').addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); enviarArq(); } });
+  loadArq(false);
+  clearInterval(ARQ.timer);
+  ARQ.timer=setInterval(function(){ if(!document.hidden) loadArq(false); },30000);
 }
 
 /* ---------- Codex · Trinity (MacStudio) — Carlos t1419u, 28-11-2026 ----------
@@ -10055,7 +10190,7 @@ function init(){
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);
   qs('#ampMisc').addEventListener('click',function(){ overrideMarq('VARIOS'); });
-  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireCodex(); wireNet(); icqgInit();
+  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); wireCodex(); wireNet(); icqgInit();
 
   // reloj: solo muestra la hora (el protector se lanza desde Configuración)
   function clock(){ var d=new Date(); qs('#clock').textContent=pad2(d.getHours())+':'+pad2(d.getMinutes()); }

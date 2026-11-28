@@ -1,0 +1,219 @@
+/**
+ * win95-arquitecto-lib.mjs — «Nuevo mensaje» de la Bandeja de admira.live/windows95: el Arquitecto
+ * (Carlos) reparte trabajo a los DeepAgents como si fueran correos (Carlos t1463u, 28-11-2026 19:47 Madrid):
+ * «enviarles "emails" a los deepagents con lo que tienen que hacer y ellos los devuelven una vez realizados
+ *  … destinatario Trinity o Neo en el MacStudio o Morfeo u Oráculo en el MacMini … al finalizar en bandeja
+ *  de entrada estar en resumen con la hora de inicio, hora fin y el resultado, con pantallazos».
+ *
+ * Ida: POST /api/win95/arquitecto crea un encargo REAL en el bot-inbox (bot.yokup.com/api/bot-inbox), el
+ * mismo contrato que agente_encargar del MCP: target_persona + target_machine. El vigilante del agente en
+ * esa máquina lo inyecta en su sesión. La llave del panel vive solo en el servidor (env), nunca en el cliente.
+ * Vuelta: GET /api/win95/arquitecto lee la bandeja pública de cada DeepAgent, se queda con los encargos que
+ * llevan la marca MARCA_ARQ y, para los cerrados, pide el detalle (nota + evidencias) con la llave del panel.
+ * Nunca se inventa una hora, un resultado ni una captura: lo que no consta sale como «sin dato».
+ * Texto saneado (sin tokens, IPs, MACs, correos ni claves): sanear() de win95-misiones-lib.mjs.
+ */
+import { sanear } from "./win95-misiones-lib.mjs";
+import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
+
+export const ARQ_URL = "/api/win95/arquitecto";
+export const MARCA_ARQ = "[win95-arquitecto]";
+export const MAX_ACCION = 1500;
+export const MIN_ACCION = 5;
+export const MAX_ITEMS = 60;
+export const SEP_ARQ = "———";
+export const ACCION_EJEMPLO = "Crea una bandera ASCII de un país al azar";
+
+/** Destinatarios: DeepAgents por equipo. Ampliable a otros equipos añadiendo filas. */
+export const DESTINOS_ARQ = [
+  { id: "trinity-macstudio", persona: "Trinity", nombre: "Trinity", maquina: "macstudio", equipo: "MacStudio" },
+  { id: "neo-macstudio", persona: "Neo", nombre: "Neo", maquina: "macstudio", equipo: "MacStudio" },
+  { id: "morfeo-macmini", persona: "Morfeo", nombre: "Morfeo", maquina: "macmini", equipo: "MacMini" },
+  { id: "oraculo-macmini", persona: "Oraculo", nombre: "Oráculo", maquina: "macmini", equipo: "MacMini" },
+];
+export const destinoArq = (id) => DESTINOS_ARQ.find((d) => d.id === String(id || "").trim().toLowerCase()) || null;
+export const etiquetaDestino = (d) => (d ? `${d.nombre} · ${d.equipo}` : "");
+
+export const ESTADOS_ARQ = { pending: "pendiente", ack: "acusado", in_progress: "en curso", done: "hecho", blocked: "bloqueado", cancelled: "anulado" };
+export const estadoEs = (s) => ESTADOS_ARQ[s] || String(s || "pendiente");
+
+/** epoch s / ms / ISO / «None» → ms (0 si no consta). */
+export function aMs(v) {
+  if (v == null || v === "" || v === "None" || v === "null") return 0;
+  const n = Number(v);
+  if (Number.isFinite(n) && n > 0) return n < 1e11 ? n * 1000 : n;
+  const p = Date.parse(String(v));
+  return Number.isFinite(p) ? p : 0;
+}
+export const cuandoMadrid = (ms) => (ms ? `${fechaMadrid(ms)} ${horaMadrid(ms)}` : "");
+
+function limpiarAccion(s) {
+  return String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim();
+}
+
+/** Valida { para, accion, msg_id } del compositor. */
+export function validarEnvio(body) {
+  const b = body && typeof body === "object" ? body : {};
+  const destino = destinoArq(b.para);
+  if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent (Trinity o Neo en MacStudio, Morfeo u Oráculo en MacMini)" };
+  const accion = limpiarAccion(b.accion);
+  if (accion.length < MIN_ACCION) return { ok: false, error: "escribe la acción (mínimo 5 caracteres)" };
+  if (accion.length > MAX_ACCION) return { ok: false, error: `la acción es demasiado larga (máx. ${MAX_ACCION})` };
+  if (sanear(accion) !== accion) return { ok: false, error: "la acción parece llevar un secreto (token, IP, correo o clave): quítalo" };
+  const msgId = String(b.msg_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
+  return { ok: true, destino, accion, msgId };
+}
+
+/** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
+ *  pública recorta el texto a 140 caracteres y así la acción se sigue viendo aunque falle el detalle. */
+export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now() }) {
+  const hora = cuandoMadrid(ahora);
+  return [
+    `${MARCA_ARQ} ${accion}`,
+    "",
+    `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
+    "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
+    "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
+    `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
+    "3) Captura real de pantalla del resultado, adjunta al encargo: yokup_evidencia(encargo=numero, imagen_base64=…, momento='cierre'). Sin captura real, dilo en la nota.",
+    "4) encargo_responder(numero, done, nota) con el resultado completo en texto (si es arte ASCII, pégalo entero). Si no puedes, blocked con el motivo.",
+    "Sin secretos en la nota ni en la captura (tokens, IPs, MACs, correos, claves). No toques players, kiosco ni estado.json.",
+  ].join("\n");
+}
+
+/** Cuerpo del POST al bot-inbox (mismo contrato que agente_encargar del MCP). */
+export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now() }) {
+  return {
+    text: textoMision({ destino, accion, autor, ahora }),
+    target_persona: destino.persona,
+    target_machine: destino.maquina,
+    from: `Arquitecto (${autor}) · Win95 Bandeja`,
+    materialize_mission: false,
+  };
+}
+
+export const esDelArquitecto = (item) => !!(item && String(item.text || "").startsWith(MARCA_ARQ));
+
+/** La acción original (lo que escribió Carlos) a partir del texto del encargo (completo o recortado). */
+export function accionDe(texto) {
+  let t = String(texto || "");
+  if (t.startsWith(MARCA_ARQ)) t = t.slice(MARCA_ARQ.length);
+  const i = t.indexOf("\n\n" + SEP_ARQ);
+  if (i >= 0) t = t.slice(0, i);
+  return t.trim();
+}
+
+function asunto(accion) {
+  const s = String(accion || "").replace(/\s+/g, " ").trim();
+  return s.length > 70 ? s.slice(0, 69).replace(/\s+\S*$/, "") + "…" : s;
+}
+
+const HOSTS_IMG = /^(?:[a-z0-9-]+\.)*(?:yokup\.com|admira\.live|admiranext\.com|r2\.dev|r2\.cloudflarestorage\.com|githubusercontent\.com|github\.com|admira\.store)$/i;
+/** Solo https de hosts conocidos y sin parámetros de firma/token. */
+export function urlImagenSegura(u) {
+  let x;
+  try { x = new URL(String(u || "")); } catch (e) { return null; }
+  if (x.protocol !== "https:" || !HOSTS_IMG.test(x.hostname)) return null;
+  if (/[?&](?:token|key|sig|signature|secret|auth|code|password|access_token|X-Amz-[A-Za-z-]+)=/i.test(x.search)) return null;
+  return x.toString();
+}
+
+/** Capturas del encargo: evidencias registradas + URLs de imagen en la nota. Nunca inventa. */
+export function capturasDe(item) {
+  const out = [];
+  const add = (u, titulo, ms) => { const s = urlImagenSegura(u); if (s && !out.some((c) => c.url === s)) out.push({ url: s, titulo: sanear(String(titulo || "Captura")).slice(0, 80), cuando: cuandoMadrid(aMs(ms)) }); };
+  for (const e of (item && Array.isArray(item.evidencias) ? item.evidencias : [])) {
+    if (!e) continue;
+    if (typeof e === "string") { add(e, "Captura"); continue; }
+    add(e.imagen || e.url || e.image, e.titulo || e.momento || "Captura", e.ts || e.creado || e.created_at);
+    if (e.transcripcion_imagen) add(e.transcripcion_imagen, "Transcripción", e.ts || e.creado || e.created_at);
+  }
+  const nota = String((item && item.note) || "");
+  for (const m of nota.matchAll(/https:\/\/[^\s)<>"']+\.(?:png|jpe?g|webp|gif)(?:\?[^\s)<>"']*)?/gi)) add(m[0], "Captura (en la nota)");
+  return out.slice(0, 8);
+}
+
+/** Encargo del bot-inbox (público o con detalle) → fila de la Bandeja. */
+export function desdeEncargo(item, detalle) {
+  if (!esDelArquitecto(item)) return null;
+  const x = { ...item, ...(detalle || {}) };
+  const n = Number(x.id);
+  if (!Number.isInteger(n) || n <= 0) return null;
+  const st = String(x.status || "pending");
+  const destino = DESTINOS_ARQ.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase() && d.maquina === String(x.target_machine || "").toLowerCase())
+    || DESTINOS_ARQ.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase()) || null;
+  const nombre = destino ? destino.nombre : sanear(String(x.target_persona || "DeepAgent"));
+  const equipo = String(x.target_machine || "").toLowerCase() === (destino && destino.maquina) ? destino.equipo : sanear(String(x.target_machine || "").slice(0, 30));
+  const enviadoMs = aMs(x.ts);
+  const inicioMs = aMs(x.in_progress_at) || aMs(x.ack_at);
+  const finMs = st === "done" || st === "blocked" ? (aMs(x.done_at) || aMs(x.updated_at)) : 0;
+  const accion = sanear(accionDe(x.text));
+  const resultado = sanear(String(x.note || "")).trim();
+  const capturas = capturasDe(x);
+  const etiqueta = x.etiqueta ? String(x.etiqueta) : `#${n}`;
+  let dur = "";
+  if (inicioMs && finMs && finMs >= inicioMs) { const min = Math.round((finMs - inicioMs) / 60000); dur = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`; }
+  const lineas = [
+    `Misión ${etiqueta} · ${nombre} · ${equipo}`,
+    `Acción: ${accion}`,
+    "",
+    `Enviada: ${cuandoMadrid(enviadoMs) || "sin dato"} (Madrid)`,
+    `Inicio:  ${cuandoMadrid(inicioMs) || (st === "pending" ? "aún no la ha cogido" : "sin dato")}${inicioMs ? " (Madrid)" : ""}`,
+    `Fin:     ${cuandoMadrid(finMs) || (st === "done" ? "sin dato" : "en curso")}${finMs ? " (Madrid)" : ""}`,
+    ...(dur ? [`Duración: ${dur}`] : []),
+    `Estado:  ${estadoEs(st)}`,
+    "",
+    "Resultado:",
+    resultado || (st === "done" ? "(el agente cerró sin nota)" : st === "blocked" ? "(bloqueada sin motivo)" : "(todavía sin resultado)"),
+    "",
+    capturas.length ? `Capturas: ${capturas.length}` : (st === "done" ? "Capturas: el agente no adjuntó ninguna captura al encargo." : "Capturas: aún ninguna."),
+  ];
+  return {
+    id: `arq-${n}`, encargo: n, etiqueta, estado: st, estadoEs: estadoEs(st),
+    de: st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : "Carlos (Arquitecto)",
+    para: st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : `${nombre} · ${equipo}`,
+    destino: destino ? destino.id : "", nombre, equipo,
+    asunto: (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : "") + asunto(accion),
+    accion, resultado,
+    enviado: cuandoMadrid(enviadoMs), inicio: cuandoMadrid(inicioMs), fin: cuandoMadrid(finMs), duracion: dur,
+    enviadoMs, inicioMs, finMs,
+    when: horaMadrid(finMs || inicioMs || enviadoMs || Date.now()),
+    fecha: cuandoMadrid(finMs || inicioMs || enviadoMs),
+    capturas,
+    cuerpo: lineas.join("\n"),
+  };
+}
+
+/** Bandejas públicas por persona + detalles → lista ordenada (más reciente arriba). */
+export function construirArq({ bandejas = {}, detalles = {}, ahora = Date.now(), aviso = "" } = {}) {
+  const vistos = new Set();
+  const items = [];
+  for (const lista of Object.values(bandejas)) {
+    for (const it of lista || []) {
+      if (!esDelArquitecto(it)) continue;
+      const k = String(it.id);
+      if (vistos.has(k)) continue;
+      vistos.add(k);
+      const fila = desdeEncargo(it, detalles[k]);
+      if (fila) items.push(fila);
+    }
+  }
+  items.sort((a, b) => b.enviadoMs - a.enviadoMs || b.encargo - a.encargo);
+  const lista = items.slice(0, MAX_ITEMS);
+  return {
+    ok: true, generado: ahora, aviso,
+    destinos: DESTINOS_ARQ.map((d) => ({ id: d.id, nombre: d.nombre, equipo: d.equipo, etiqueta: etiquetaDestino(d) })),
+    total: lista.length,
+    hechas: lista.filter((x) => x.estado === "done").length,
+    abiertas: lista.filter((x) => ["pending", "ack", "in_progress"].includes(x.estado)).length,
+    items: lista,
+    notaTerminal: "La ventana de terminal en el equipo destino la abre (o no) el vigilante de cada DeepAgent; admira.live solo entrega el encargo y recoge el cierre.",
+  };
+}
+
+/** Detalle (texto completo, nota y capturas) para todo encargo del Arquitecto no anulado. */
+export const necesitaDetalle = (it) => esDelArquitecto(it) && String(it.status || "") !== "cancelled";
+
+export function contieneSecretoArq(s) {
+  return /192\.168\.|\b10\.\d+\.\d+\.\d+|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(String(s || ""));
+}

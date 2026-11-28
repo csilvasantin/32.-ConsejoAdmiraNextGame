@@ -1,0 +1,36 @@
+Admira Netscape · extensión opcional de Chrome (Manifest V3) · v1.0.0
+=====================================================================
+
+Para qué sirve
+  El Netscape de www.admira.live/windows95 abre las webs que NO se dejan incrustar
+  (X-Frame-Options / CSP frame-ancestors) en una ventana real de Chrome. Con esta
+  extensión, ese Netscape las muestra dentro de su propia ventana (iframe).
+
+Qué hace (y nada más)
+  1. declarativeNetRequest: quita las cabeceras X-Frame-Options y Content-Security-Policy
+     (también la «Report-Only») de las respuestas de SUBFRAMES cuyo iniciador es
+     www.admira.live. No toca pestañas normales, ni otras páginas, ni el resto de cabeceras.
+  2. Un content script solo en https://www.admira.live/windows95* que avisa a la página
+     «estoy instalada» (atributo data-admira-netscape en <html> y un mensaje postMessage).
+  No lee páginas, no guarda ni envía datos, no usa cookies, no tiene servidor.
+
+Riesgo (léelo)
+  Mientras esté instalada, las webs que cargues DENTRO del Netscape de admira.live pierden
+  la protección anti-clickjacking (X-Frame-Options) y TODA su política CSP en ese iframe
+  (Chrome no permite quitar solo frame-ancestors con declarativeNetRequest). Solo ocurre en
+  subframes iniciados por www.admira.live; el resto de Chrome queda igual. El permiso de
+  hosts es amplio (https://*/*) porque Chrome exige permiso del sitio para
+  modificar sus cabeceras. Desinstálala cuando no la uses.
+
+Límites
+  · Muchas webs con sesión (GitHub, X, Gmail…) siguen sin iniciar sesión dentro del iframe:
+    Chrome bloquea las cookies de terceros y algunas webs se rompen en un marco.
+  · Webs que se «salen del marco» con JavaScript (frame-busting) pueden seguir sin abrirse.
+  · No es un Chrome real: es una ventana de Netscape con un iframe.
+
+Instalación (Chrome de escritorio)
+  1. Descomprime admira-netscape.zip en una carpeta que no vayas a borrar.
+  2. Abre chrome://extensions
+  3. Activa «Modo de desarrollador» (arriba a la derecha).
+  4. Pulsa «Cargar descomprimida» y elige la carpeta admira-netscape.
+  5. Recarga www.admira.live/windows95: la barra de estado de Netscape dirá «Admira Netscape activa».

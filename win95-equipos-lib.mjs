@@ -1,0 +1,96 @@
+/**
+ * win95-equipos-lib.mjs — ¿qué equipos de AdmiraNeXT están en línea y qué agentes corren en cada uno?
+ * Grupo «Fuera de línea x/y» del ICQGram de admira.live/win95 (Carlos t1421u, 28-11-2026 20:48).
+ *
+ * Los 23 equipos son la lista de Carlos (y = 23): MacMini, MacStudio, MBP14, MBP16, MBARosa, MBACrema,
+ * MBAAzul, MBAPlata (= MacBookAir16plata, «MABPlata» en su mensaje) y AdmiraNeXT01…15.
+ * Estado SOLO con datos reales, nunca inventado:
+ *   · latido de presencia (bot.yokup.com/api/presence): un agente con latido < 3 min en esa máquina = en línea
+ *     (mismo umbral que el tablero /control, PRESENCE_FRESH);
+ *   · registro de la flota (fleet.yokup.com/machines): lastSeen < 5 min = en línea (FLEET_FRESH de /control).
+ *   Si ninguna fuente tiene señal fresca pero sí hay alguna señal vieja, es «fuera de línea» con su último latido.
+ *   Si ninguna fuente conoce el equipo: «sin dato» (se cuenta como no accesible, y se dice).
+ * Agentes por equipo: los de los latidos de presencia con < 8 min (agente activo, como /control); si no hay ninguno fresco,
+ * los últimos vistos con su antigüedad (marcados «último»). Sin latidos: «sin agente registrado». Nada de agentes fijos.
+ * Solo nombres, estados y horas: ni IPs, ni FQDN, ni textos libres de foco.
+ */
+export const FRESCO_PRESENCIA_S = 180;
+export const FRESCO_REGISTRO_S = 300;
+export const ACTIVO_AGENTE_S = 480;
+
+/** Lista canónica (orden de Carlos). alias = claves normalizadas (minúsculas, sin «admira-» ni signos) de id, nombre o fqdn. */
+export const EQUIPOS = [
+  { id: "macmini", etiqueta: "MacMini", alias: ["macmini", "macminicarlos"] },
+  { id: "macstudio", etiqueta: "MacStudio", alias: ["macstudio"] },
+  { id: "mbp14", etiqueta: "MBP14", alias: ["macbookpronegro14", "macbookpro14", "mbp14"] },
+  { id: "mbp16", etiqueta: "MBP16", alias: ["macbookpro16", "mbp16"] },
+  { id: "mbarosa", etiqueta: "MBARosa", alias: ["macbookairrosa", "mbarosa"] },
+  { id: "mbacrema", etiqueta: "MBACrema", alias: ["macbookaircrema", "mbacrema"] },
+  { id: "mbaazul", etiqueta: "MBAAzul", alias: ["macbookairazul", "mbaazul"] },
+  // MacBookAir16plata: el registro la llama «MacBook Air 16 (DG)» con fqdn macbookair16plata y «MacBookAirPlata» aparte.
+  { id: "mbaplata", etiqueta: "MBAPlata", alias: ["macbookairplata", "macbookair16plata", "mbaplata", "mabplata"] },
+  ...Array.from({ length: 15 }, (_, i) => {
+    const n = String(i + 1).padStart(2, "0");
+    return { id: "admiranext" + n, etiqueta: "AdmiraNeXT" + n, alias: ["admiranext" + n].concat(n === "01" ? ["metahuman"] : []) };
+  }),
+];
+
+export const clave = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\.local$/, "").replace(/^admira-?/, "").replace(/[^a-z0-9]/g, "");
+const PORCLAVE = new Map();
+for (const e of EQUIPOS) for (const a of e.alias) PORCLAVE.set(clave(a), e.id);
+// «admiranext01» empieza por admira: la clave canónica se calcula igual, así que se añade también sin quitar el prefijo.
+for (const e of EQUIPOS) if (e.id.startsWith("admiranext")) PORCLAVE.set(e.id, e.id);
+export const equipoDe = (...nombres) => { for (const n of nombres) { const k = clave(n); if (k && PORCLAVE.has(k)) return PORCLAVE.get(k); } return null; };
+
+const AGENTES = ["Neo", "Morfeo", "Trinity", "Oráculo", "Smith", "Merovingio", "Niobe", "Cypher", "Link", "WhiteRabbit", "Lucas", "Switch", "Mouse", "Arquitecto", "Persefone", "Seraph"];
+const sinTilde = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** «NeoMBP16» → Neo, «Oraculo» → Oráculo. Devuelve null si no es un agente conocido (no se inventan nombres). */
+export function agenteDe(persona) {
+  const p = sinTilde(persona).replace(/[^a-z0-9]/g, "");
+  if (!p) return null;
+  const hit = AGENTES.filter((a) => p === sinTilde(a) || p.startsWith(sinTilde(a))).sort((a, b) => b.length - a.length)[0];
+  return hit || null;
+}
+const seg = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n > 1e12 ? Math.floor(n / 1000) : Math.floor(n)) : 0; };
+
+/**
+ * @param {{presence?:object[], ahoraS:number, registro?:object[], presenciaOk?:boolean, registroOk?:boolean}} p
+ * @returns {{ok:boolean, total:number, enLinea:number, fueraDeLinea:number, sinDato:number, equipos:object[], fuentes:object, generado:number}}
+ */
+export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = true, registroOk = true } = {}) {
+  const ahora = ahoraS || Math.floor(Date.now() / 1000);
+  const por = new Map(EQUIPOS.map((e) => [e.id, { presencia: 0, registro: 0, agentes: new Map(), fuentes: new Set() }]));
+  for (const p of presence || []) {
+    const id = equipoDe(p && p.machine);
+    if (!id) continue;
+    const d = por.get(id), t = seg(p.updated);
+    if (!t) continue;
+    d.presencia = Math.max(d.presencia, t); d.fuentes.add("latido de presencia");
+    const ag = agenteDe(p.persona);
+    if (ag) d.agentes.set(ag, Math.max(d.agentes.get(ag) || 0, t));
+  }
+  for (const m of registro || []) {
+    const id = equipoDe(m && m.id, m && m.name, m && m.fqdn);
+    if (!id) continue;
+    const d = por.get(id), t = seg(m.lastSeen);
+    if (!t) continue;
+    d.registro = Math.max(d.registro, t); d.fuentes.add("registro de la flota");
+  }
+  const lista = EQUIPOS.map((e) => {
+    const d = por.get(e.id);
+    const latP = d.presencia ? ahora - d.presencia : null, latR = d.registro ? ahora - d.registro : null;
+    const enLinea = (latP !== null && latP < FRESCO_PRESENCIA_S) || (latR !== null && latR < FRESCO_REGISTRO_S);
+    const ultimo = Math.max(d.presencia, d.registro);
+    const estado = enLinea ? "en-linea" : ultimo ? "fuera" : "sin-dato";
+    const activos = [], vistos = [];
+    for (const [a, t] of [...d.agentes].sort((x, y) => y[1] - x[1])) (ahora - t < ACTIVO_AGENTE_S ? activos : vistos).push({ agente: a, haceS: Math.max(0, ahora - t) });
+    return { id: e.id, etiqueta: e.etiqueta, estado, haceS: ultimo ? Math.max(0, ahora - ultimo) : null,
+      agentes: activos.map((x) => x.agente), ultimosAgentes: activos.length ? [] : vistos.map((x) => x.agente),
+      agentesHaceS: activos.length ? null : (vistos[0] ? vistos[0].haceS : null), fuentes: [...d.fuentes] };
+  });
+  const enLinea = lista.filter((e) => e.estado === "en-linea").length;
+  const sinDato = lista.filter((e) => e.estado === "sin-dato").length;
+  return { ok: presenciaOk || registroOk, total: lista.length, enLinea, fueraDeLinea: lista.length - enLinea, sinDato, equipos: lista,
+    fuentes: { presencia: !!presenciaOk, registro: !!registroOk }, generado: ahora };
+}

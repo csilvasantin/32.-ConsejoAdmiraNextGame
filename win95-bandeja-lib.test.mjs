@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   nombreDeepAgent, paraDesdeRemitente, asuntoMision, fechaBandeja, whenBandeja,
   cuerpoMision, emailDesdeEncargo, construirBandeja, tooltipBandeja, aplicarLeidos,
+  ENVIADOS_AGENTES, agruparEnviados, esDeHoy, diaMadrid, cuerpoSeguimiento,
   contieneSecreto, BANDEJA_FALLBACK, HECHAS_26NOV, BANDEJA_URL, BANDEJA_LEIDOS_KEY,
   BANDEJA_CADA_SEG, CC_CARLOS, PARA_DEFECTO, DEEPAGENTS_BANDEJA,
   mailDeEncargo, carpetaDeEstado, nombreConsejeroFiel, asuntoCarpeta,
@@ -284,9 +285,13 @@ test("Win95: las 4 carpetas del Correo Admira son clicables y Enviar y recibir l
   assert.match(html, /setMailView\('sent'\)/);
   assert.match(html, /setMailView\('del'\)/);
   assert.match(html, /No hay mensajes en esta carpeta\./);
-  assert.match(html, /encargos enviados/);
+  assert.match(html, /misiones'\)\+\(SENT_HOY\?' de hoy':' en el historial'\)/);
+  assert.match(html, /id="mfSentSubs"/);
+  assert.match(html, /id="mfSentPm"/);
+  assert.match(html, /ENVIADOS_AGENTES/);
+  assert.match(html, /SENT_HOY/);
   assert.match(html, /no acabadas/);
-  assert.match(html, /De → Para/);
+  assert.match(html, /SENT_AGENTE \? \[\['Asunto'/);
   assert.match(html, /loadBandeja\(true\); if\(MVIEW==='da'\) loadDaCom\(true\)/);
   assert.match(html, /MAILBOX=\{entrada:\[\],salida:\[\],enviados:\[\],eliminados:\[\]\}/);
   const seed = html.match(/id="bandeja-fallback-seed">([^<]+)</);
@@ -295,4 +300,69 @@ test("Win95: las 4 carpetas del Correo Admira son clicables y Enviar y recibir l
   assert.equal(datos.carpetas.conteo.enviados, 4);
   assert.equal(datos.carpetas.conteo.salida, 0);
   assert.equal(datos.carpetas.conteo.eliminados, 0);
+});
+
+test("Elementos enviados se agrupa por DeepAgent, cuenta el día de Madrid y guarda inicio, fin y resultado", () => {
+  assert.deepEqual(ENVIADOS_AGENTES.map((a) => a.id), ["neo", "trinity", "morfeo", "oraculo"]);
+  const ahora = Date.parse("2026-11-28T19:30:00Z"); // 20:30 Madrid
+  const rawHoy = {
+    id: "7782", ts: "1795892519", status: "done",
+    from_name: "status-web · Arquitecto (Carlos) · Win95 Bandeja",
+    target_persona: "Trinity", target_machine: "macstudio",
+    ack_at: "1795892600", done_at: "1795892700", etiqueta: "#7782.11.28",
+    text: "[win95-arquitecto] Crea una bandera ASCII de un país al azar",
+    note: "Bandera de Japón.\n+------+",
+    evidencias: [{ imagen: "https://api.yokup.com/fleet/media/flag.png", momento: "cierre" }],
+  };
+  const rawAyer = {
+    id: "7694", ts: "1795598046", status: "done",
+    from_name: "status-web · Elon Musk (Carlos 25-nov)",
+    target_persona: "Trinity", target_machine: "macbookpro16",
+    ack_at: "1795599141", done_at: "1795600752", etiqueta: "#7694.11.25",
+    text: "Titular: Voz activada por defecto en /chat",
+  };
+  const rawNeo = {
+    id: "7785", ts: "1795895160", status: "done",
+    from_name: "status-web · status-web",
+    target_persona: "Neo", target_machine: "macstudio",
+    ack_at: "1795895200", done_at: "1795895300", etiqueta: "#7785.11.28",
+    text: "Crea una bandera ASCII de un país al azar",
+    note: "Bandera de Canadá.",
+  };
+  const d = construirBandeja({ bandejas: { Trinity: [rawHoy, rawAyer], Neo: [rawNeo] }, ahora });
+  const ag = d.carpetas.enviadosAgentes;
+  assert.equal(ag.length, 4);
+  const tr = ag.find((a) => a.id === "trinity");
+  const neo = ag.find((a) => a.id === "neo");
+  const mor = ag.find((a) => a.id === "morfeo");
+  assert.equal(tr.hoy, 1);
+  assert.equal(tr.total, 2);
+  assert.equal(neo.hoy, 1);
+  assert.equal(mor.hoy, 0);
+  assert.equal(d.carpetas.hoy, "2026-11-28");
+  assert.equal(d.carpetas.conteo.enviadosHoy, 2);
+  const m = tr.items.find((e) => e.encargo === 7782);
+  assert.equal(m.estado, "done");
+  assert.equal(m.agenteId, "trinity");
+  assert.equal(m.hoy, true);
+  assert.equal(m.inicio, "28-11-2026 20:03");
+  assert.equal(m.fin, "28-11-2026 20:05");
+  assert.match(m.cuerpo, /Inicio: {2}28-11-2026 20:03 \(Madrid\)/);
+  assert.match(m.cuerpo, /Bandera de Japón/);
+  assert.equal(m.capturas.length, 1);
+  assert.equal(rawAyer && tr.items.find((e) => e.encargo === 7694).hoy, false);
+  assert.equal(esDeHoy([ahora], ahora), true);
+  assert.equal(diaMadrid(ahora), "2026-11-28");
+});
+
+test("Win95: Elementos enviados se despliega en subcarpetas por DeepAgent con Hoy e Historial", () => {
+  assert.match(html, /id="mfSentPm"/);
+  assert.match(html, /id="mfSentSubs"/);
+  assert.match(html, /id="mfSentLab"/);
+  assert.match(html, /id="mlHoy"/);
+  assert.match(html, /setMailView\('sent', el.getAttribute\('data-agente'\)\)/);
+  assert.match(html, /SENT_HOY=!SENT_HOY/);
+  assert.match(html, /function renderSentTree\(\)/);
+  assert.match(html, /n\?' \('\+n\+'\)'/);
+  assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
 });

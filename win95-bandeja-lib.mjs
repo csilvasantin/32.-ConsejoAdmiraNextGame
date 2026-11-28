@@ -10,6 +10,7 @@
  */
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 import { sanear, titularCorto, normalizarEncargo, ESTADO_ES } from "./win95-misiones-lib.mjs";
+import { capturasDe, aMs } from "./win95-arquitecto-lib.mjs";
 
 export const BANDEJA_URL = "/api/win95/bandeja";
 export const BANDEJA_LEIDOS_KEY = "admira-win95-bandeja-leidos";
@@ -28,6 +29,30 @@ export const DEEPAGENTS_BANDEJA = [
   { persona: "Niobe", nombre: "Niobe" },
   { persona: "Arquitecto", nombre: "Arquitecto" },
 ];
+
+/** Subcarpetas de «Elementos enviados» (Carlos t1465u, 28-11-2026): seguimiento por DeepAgent.
+ *  Se amplía añadiendo una fila (id, persona, nombre). El resto de agentes de DEEPAGENTS_BANDEJA
+ *  sigue saliendo en la carpeta padre, sin subcarpeta propia. */
+export const ENVIADOS_AGENTES = [
+  { id: "neo", persona: "Neo", nombre: "Neo" },
+  { id: "trinity", persona: "Trinity", nombre: "Trinity" },
+  { id: "morfeo", persona: "Morfeo", nombre: "Morfeo" },
+  { id: "oraculo", persona: "Oraculo", nombre: "Oráculo" },
+];
+
+export const diaMadrid = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+
+export function agenteEnviadosDe(nombre) {
+  const k = plain(nombre);
+  if (!k) return null;
+  return ENVIADOS_AGENTES.find((a) => k === plain(a.persona) || k === plain(a.nombre)) || null;
+}
+
+/** Hoy = se envió, se empezó o se cerró en el día de Madrid de «ahora». */
+export function esDeHoy(msList, ahora) {
+  const d = diaMadrid(ahora || Date.now());
+  return (msList || []).some((ms) => ms && diaMadrid(ms) === d);
+}
 
 const CONSEJEROS_PARA = [
   { re: /\b(steve\s+)?jobs\b|jobsgrokbot/i, nombre: "Steve Jobs" },
@@ -284,9 +309,16 @@ export function mailDeEncargo(raw, opts = {}) {
   const estado = estadoCanonico(n.estado);
   const ms = (carpeta === "entrada" ? (n.cierreMs || n.cuandoMs) : (n.cuandoMs || n.cierreMs)) || 0;
   const ahora = opts.ahora || Date.now();
-  const cuerpo = cuerpoCarpeta(carpeta, raw, n);
+  const inicioMs = aMs(raw && (raw.in_progress_at || raw.inProgressAt)) || n.acuseMs || 0;
+  const finMs = (estado === "done" || estado === "blocked") ? (n.cierreMs || 0) : 0;
+  const ag = agenteEnviadosDe(agente) || agenteEnviadosDe(para) || agenteEnviadosDe(opts.bandejaPersona);
+  const resultado = sanear(String((raw && (raw.respuesta || raw.nota || raw.note || raw.reply)) || "")).trim();
+  const capturas = carpeta === "enviados" ? capturasDe(raw) : [];
+  let cuerpo = cuerpoCarpeta(carpeta, raw, n);
+  if (carpeta === "enviados") cuerpo = cuerpoSeguimiento({ n, de, para, estado, estadoEs: ESTADO_ES[estado] || estado, inicioMs, finMs, resultado, capturas, texto: n.texto });
   if (!cuerpo) return null;
   const pref = carpeta === "entrada" ? "mision" : (carpeta === "salida" ? "salida" : (carpeta === "enviados" ? "enviado" : "elim"));
+  const hoy = esDeHoy([n.cuandoMs, inicioMs, finMs], ahora);
   return {
     id: pref + "-" + n.encargo,
     encargo: n.encargo,
@@ -298,11 +330,54 @@ export function mailDeEncargo(raw, opts = {}) {
     fecha: fechaBandeja(ms),
     when: whenBandeja(ms, ahora),
     cuandoMs: ms,
+    inicio: fechaBandeja(inicioMs),
+    fin: fechaBandeja(finMs),
+    inicioMs,
+    finMs,
+    resultado,
+    capturas,
+    agente: agente || para,
+    agenteId: ag ? ag.id : "",
+    equipo: n.maquina || "",
+    hoy,
     cuerpo,
     estado,
     estadoEs: ESTADO_ES[estado] || estado,
     carpeta,
   };
+}
+
+/** Cuerpo de seguimiento de un envío: inicio, fin, resultado y capturas. No inventa horas. */
+export function cuerpoSeguimiento({ n, de, para, estado, estadoEs, inicioMs, finMs, resultado, capturas, texto } = {}) {
+  const etiq = (n && n.etiqueta) || ("#" + ((n && n.encargo) || ""));
+  const eq = n && n.maquina ? " · " + n.maquina : "";
+  const lineas = [
+    "Misión " + etiq + " · para " + (para || "DeepAgent") + eq,
+    "De: " + (de || PARA_DEFECTO),
+    "Enviada: " + (fechaBandeja(n && n.cuandoMs) || "sin dato") + " (Madrid)",
+    "Inicio:  " + (fechaBandeja(inicioMs) || (estado === "pending" ? "aún no la ha cogido" : "sin dato")) + (inicioMs ? " (Madrid)" : ""),
+    "Fin:     " + (fechaBandeja(finMs) || (estado === "done" || estado === "blocked" ? "sin dato" : "—")) + (finMs ? " (Madrid)" : ""),
+    "Estado:  " + (estadoEs || estado || ""),
+    "",
+    "Resultado:",
+    resultado || (estado === "done" ? "(el agente cerró sin nota)" : estado === "blocked" ? "(bloqueada sin motivo)" : "(todavía sin resultado)"),
+  ];
+  const t = sanear(String(texto || "")).trim();
+  if (t && !resultado) {
+    lineas.push("", "Encargo:", recorta(t, 800));
+  }
+  const caps = Array.isArray(capturas) ? capturas : [];
+  lineas.push("", caps.length ? ("Capturas: " + caps.length) : (estado === "done" ? "Capturas: el agente no adjuntó ninguna captura al encargo." : "Capturas: aún ninguna."));
+  return recortaCuerpo(lineas.join("\n"), MAX_CUERPO);
+}
+
+export function agruparEnviados(enviados, ahora) {
+  const t = ahora || Date.now();
+  return ENVIADOS_AGENTES.map((a) => {
+    const items = (enviados || []).filter((e) => e.agenteId === a.id);
+    const hoy = items.filter((e) => e.hoy || esDeHoy([e.cuandoMs, e.inicioMs, e.finMs], t)).length;
+    return { id: a.id, nombre: a.nombre, hoy, total: items.length, items };
+  });
 }
 
 function ordena(emails) {
@@ -342,11 +417,13 @@ export function construirBandeja({ bandejas, ahora, aviso } = {}) {
     }
   }
   for (const k of Object.keys(carpetas)) ordena(carpetas[k]);
+  const enviadosAgentes = agruparEnviados(carpetas.enviados, t);
   const recorta = (arr) => arr.slice(0, MAX_CORREOS);
   const entrada = recorta(carpetas.entrada);
   const salida = recorta(carpetas.salida);
   const enviados = recorta(carpetas.enviados);
   const eliminados = recorta(carpetas.eliminados);
+  const enviadosHoy = enviadosAgentes.reduce((n, a) => n + a.hoy, 0);
   return {
     ok: true,
     generado: t,
@@ -359,7 +436,9 @@ export function construirBandeja({ bandejas, ahora, aviso } = {}) {
       salida,
       enviados,
       eliminados,
-      conteo: { entrada: entrada.length, salida: salida.length, enviados: enviados.length, eliminados: eliminados.length },
+      enviadosAgentes,
+      hoy: diaMadrid(t),
+      conteo: { entrada: entrada.length, salida: salida.length, enviados: enviados.length, eliminados: eliminados.length, enviadosHoy },
     },
   };
 }

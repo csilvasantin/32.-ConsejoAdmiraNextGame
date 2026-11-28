@@ -20,7 +20,7 @@
  * (fondo exacto del rostro, con los agentes encima); nunca el vídeo. Si el fotograma no carga, rostro procedural.
  */
 
-export const HIDEF_FRASE = 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia';
+export const HIDEF_FRASE = 'Lo que estamos creando es un monstruo, cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia.';
 export const HIDEF_FIRMA = 'John Von Neumann, 1945';
 export const HIDEF_SIN_PROYECTO = 'SIN DATO DE PROYECTO';
 
@@ -38,14 +38,14 @@ export const HIDEF_AUDIO = {
 };
 
 /**
- * Voz sintética «tipo Deus» para la frase de Von Neumann y su firma (Carlos 28-nov, ronda 5).
- * No es la voz de ningún actor: coro de capas TTS libres (piper: davefx CC0, ald Unlicense,
- * carlfm dominio público) con transposición grave/aguda, chorus, flanger y reverb amplia; −16 LUFS.
- * Arranca con la formación de cada texto. El clip «What do you want» se mantiene tal cual.
+ * Voz sintética «tipo Deus» para la frase de Von Neumann (Carlos 28-nov, ronda 6).
+ * La firma «John Von Neumann, 1945» ya no se dice: solo se lee en partículas, con truenos (sin ducking).
+ * No es la voz de ningún actor: base piper davefx (CC0) con pocas capas graves/agudas, chorus
+ * suave, flanger leve y reverb moderada; −16 LUFS. Arranca con la formación del texto.
+ * El clip «What do you want» se mantiene tal cual.
  */
 export const HIDEF_VOCES = {
-  frase: { base: '/windows95/media/deus-voz-frase', inicio: 14000, duracion: 10.0, texto: 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia' },
-  firma: { base: '/windows95/media/deus-voz-firma', inicio: 28000, duracion: 5.4, texto: 'John Von Neumann, 1945' },
+  frase: { base: '/windows95/media/deus-voz-frase', inicio: 14000, duracion: 7.62, texto: 'Lo que estamos creando es un monstruo, cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia.' },
   duckTruenos: 0.4,
 };
 
@@ -60,7 +60,8 @@ export function elegirVoz(nombre, canPlay) {
 
 /** Qué voz suena en el ms de la secuencia (null si ninguna). */
 export function vozActiva(ms) {
-  for (const k of ['frase', 'firma']) { const v = HIDEF_VOCES[k]; if (ms >= v.inicio && ms < v.inicio + v.duracion * 1000) return k; }
+  const v = HIDEF_VOCES.frase;
+  if (v && ms >= v.inicio && ms < v.inicio + v.duracion * 1000) return 'frase';
   return null;
 }
 
@@ -970,7 +971,7 @@ export function startHidef(opts) {
       } else a.muted = s.muted;
     } catch (e) { s.actx = null; s.analyser = null; a.muted = s.muted; }
     s.voces = {};
-    for (const k of ['frase', 'firma']) {
+    for (const k of ['frase']) {
       try {
         const v = new Audio(); v.preload = 'auto'; v.src = elegirVoz(k, (m) => v.canPlayType(m));
         if (s.actx && s.vgain) s.actx.createMediaElementSource(v).connect(s.vgain); else v.muted = s.muted;
@@ -1118,7 +1119,7 @@ export function startHidef(opts) {
       s.greenFrom = 0;
       cap.textContent = HIDEF_FIRMA + '. Escape o píldora azul para volver a Win95.';
     }
-    if (f === 'frase' || f === 'firma') tocarVoz(f, s.clk);
+    if (f === 'frase') tocarVoz(f, s.clk);
     wrap.setAttribute('data-fase', f);
     if (reduced) { settle(); draw(); }
   }

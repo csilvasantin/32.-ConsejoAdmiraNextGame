@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Admira Netscape",
+  "short_name": "Admira Netscape",
+  "version": "1.0.0",
+  "description": "Opcional. Deja que el Netscape de www.admira.live/windows95 muestre dentro de su ventana webs que bloquean iframes (quita X-Frame-Options y CSP solo en subframes de www.admira.live).",
+  "minimum_chrome_version": "111",
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "permissions": ["declarativeNetRequest"],
+  "host_permissions": ["https://*/*"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "admira_netscape_rules", "enabled": true, "path": "rules.json" }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.admira.live/windows95", "https://www.admira.live/windows95/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

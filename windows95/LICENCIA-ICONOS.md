@@ -92,3 +92,13 @@ interna detrás de login, sin uso comercial del signo. No se ha
 comprado ni descargado un kit de pago, ni se han extraído iconos de un
 Windows ni de un pack de `.ico` de terceros. Las marcas siguen siendo
 de sus dueños.
+
+## Iconos de demos (Inicio > Documentos)
+
+El acceso directo de «Demo AdmiraNeXT» reutiliza la nube de Admira
+(`icons/admira-nube-32.png`). El de «Demo PortAventuraNeXT» es un
+pixel-art propio (`icons/demo-pan-16.png` y `demo-pan-32.png`: sol,
+montaña y arena, paleta clásica), no el logotipo oficial de
+PortAventura Park ni de PortAventura World. Las marcas siguen siendo
+de sus dueños. Uso interno en esta Xperiencia, con sesión.
+

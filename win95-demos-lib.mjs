@@ -1,0 +1,44 @@
+/**
+ * Accesos directos de demos para Inicio > Documentos (Win95).
+ *
+ * Norma de Carlos (9-nov-2026): las demos van en admiranext.com/demo.
+ * URLs comprobadas el 28-nov-2026:
+ *   - Demo AdmiraNeXT → https://www.admiranext.com/demo/ (HTTP 200, hub «Demo completa»).
+ *   - Demo PortAventuraNeXT → https://www.admiranext.com/demo/PortAventuraNeXT/
+ *     (HTTP 401, página de login «AdmiraNeXT · Acceso»; es la URL oficial
+ *     URL_DEMO_PAN de lanzadera-lib.mjs). Alternativas 200 en
+ *     portaventuranext.com no se usan como principal.
+ *
+ * Para añadir un proyecto, append un objeto a DEMOS ({id, label, url, ico}).
+ */
+export const URL_DEMO_ADMIRANEXT = 'https://www.admiranext.com/demo/';
+export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAventuraNeXT/';
+
+export const DEMOS = Object.freeze([
+  Object.freeze({
+    id: 'admiranext',
+    label: 'Demo AdmiraNeXT',
+    url: URL_DEMO_ADMIRANEXT,
+    ico: 'demoAdmira',
+  }),
+  Object.freeze({
+    id: 'portaventuranext',
+    label: 'Demo PortAventuraNeXT',
+    url: URL_DEMO_PORTAVENTURANEXT,
+    ico: 'demoPan',
+  }),
+]);
+
+/** Copia superficial de la lista, para que el menú no mute el módulo. */
+export function listDemos() {
+  return DEMOS.map(function (d) {
+    return { id: d.id, label: d.label, url: d.url, ico: d.ico };
+  });
+}
+
+export function demoById(id) {
+  for (var i = 0; i < DEMOS.length; i++) {
+    if (DEMOS[i].id === id) return DEMOS[i];
+  }
+  return null;
+}

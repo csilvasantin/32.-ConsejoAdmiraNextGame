@@ -158,7 +158,7 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r340', () => {
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r342', () => {
   assert.match(scene, /parseHidef\(inp && inp\.value\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);
@@ -167,9 +167,9 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r340'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r342'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r340/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r342/);
   assert.match(html, /\.deus-hidef\{/);
 });
 
@@ -227,7 +227,7 @@ test('textos en verde fósforo sobre negro; UI verde; botón Silencio y Activar 
   assert.match(hidefSrc, /createAnalyser\(\)/);
   assert.match(hidefSrc, /audio\.currentTime \* 1000/);
   assert.match(hidefSrc, /negro detrás del texto verde/);
-  assert.match(html, /\.hidef-cap\{[^}]*color:#39ff6a;background:#000/);
+  assert.match(html, /\.hidef-top,\.hidef-cap\{position:absolute!important;width:1px!important/, 'rótulos solo para lectores de pantalla');
   assert.match(html, /\.hidef-btn\{[^}]*color:#39ff6a/);
 });
 
@@ -242,10 +242,12 @@ function jpgAncho(buf) {
   return null;
 }
 
-test('en windows95/media solo los 3 audios y el fotograma (WebP/AVIF/JPG); nada de vídeo en el repo', () => {
+test('en windows95/media solo el clip, las 2 voces sintéticas y el fotograma (WebP/AVIF/JPG); nada de vídeo en el repo', () => {
   const media = readdirSync(new URL('./windows95/media/', import.meta.url)).sort();
   assert.deepEqual(media, [
     'deus-fotograma.avif', 'deus-fotograma.jpg', 'deus-fotograma.webp',
+    'deus-voz-firma.m4a', 'deus-voz-firma.mp3', 'deus-voz-firma.webm',
+    'deus-voz-frase.m4a', 'deus-voz-frase.mp3', 'deus-voz-frase.webm',
     'deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm',
   ]);
   for (const f of media) assert.ok(statSync(new URL('./windows95/media/' + f, import.meta.url)).size < 400000, f);
@@ -324,7 +326,7 @@ test('escena con fotograma: fondo exacto, libre tintado dorado, respaldo procedu
   assert.match(hidefSrc, /la mandíbula baja con la voz/);
   assert.match(hidefSrc, /get listo\(\)/);
   assert.match(hidefSrc, /if \(!foto\) \{/, 'sin fotograma sigue el rostro procedural');
-  assert.match(html, /\.deus-hidef\.deus-hidef-fotograma \.hidef-cap/);
+  assert.doesNotMatch(html, /\.deus-hidef\.deus-hidef-fotograma \.hidef-cap\{[^}]*top:/, 'nunca rótulo arriba');
   assert.equal(HIDEF_PALETAS.determinista.marco.additive, true);
 });
 
@@ -439,7 +441,7 @@ test('sincronía rayo ↔ trueno: el chasquido arranca en la muestra 0 del deste
   assert.match(hidefSrc, /src\.start\(s\.actx\.currentTime, Math\.max\(0, Math\.min\(0\.25, \(lagMs \+ HIDEF_TRUENO\.latenciaMs\) \/ 1000\)\)\)/);
   assert.match(hidefSrc, /s\.tgain\.connect\(s\.gain\)/);
   assert.doesNotMatch(hidefSrc, /tgain\.connect\(s\.analyser\)|g\.connect\(s\.analyser\)/, 'el trueno no abre la boca');
-  assert.match(hidefSrc, /s\.fase === 'voz' \? 0\.35 : 1/, 'el trueno baja durante la voz para que se oiga «What do you want?»');
+  assert.match(hidefSrc, /s\.fase === 'voz' \? 0\.35 : \(vozActiva\(s\.clk\) \? HIDEF_VOCES\.duckTruenos : 1\)/, 'el trueno baja durante la voz para que se oiga «What do you want?»');
 });
 
 test('rayos durante toda la secuencia: se pintan encima del negro del texto y respetan reduced-motion', () => {

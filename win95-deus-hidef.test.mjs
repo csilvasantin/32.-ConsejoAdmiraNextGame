@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import {
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS,
+  HIDEF_AUDIO, HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_VERDE,
+  envolventeEn, aperturaBoca, relojSecuencia, elegirAudio,
   parseHidef, faseEn, hidefBudget, textoProyecto, wrapTexto, samplePoints, faceDensity, faceSample,
   wantsHidefFromUrl,
 } from './win95-deus-hidef.mjs';
@@ -42,10 +44,11 @@ test('secuencia: frase exacta, 10 s sostenida y en 3 s «John Von Neumann, 1945�
   const T = HIDEF_TIEMPOS;
   assert.equal(T.firma - T.fraseLista, 10000);
   assert.equal(T.firmaLista - T.firma, 3000);
-  assert.deepEqual(HIDEF_FASES, ['enjambre', 'rostro', 'proyecto', 'dispersion', 'frase', 'firma']);
-  assert.ok(T.enjambre < T.rostro && T.rostro < T.proyecto && T.proyecto < T.dispersion && T.dispersion < T.frase && T.frase < T.fraseLista && T.fraseLista < T.firma);
+  assert.deepEqual(HIDEF_FASES, ['enjambre', 'rostro', 'voz', 'proyecto', 'dispersion', 'frase', 'firma']);
+  assert.ok(T.enjambre < T.rostro && T.rostro < T.voz && T.voz < T.vozFin && T.vozFin < T.proyecto && T.proyecto < T.dispersion && T.dispersion < T.frase && T.frase < T.fraseLista && T.fraseLista < T.firma);
   assert.equal(faseEn(0), 'enjambre');
   assert.equal(faseEn(T.rostro + 1), 'rostro');
+  assert.equal(faseEn(T.voz + 1), 'voz');
   assert.equal(faseEn(T.proyecto + 1), 'proyecto');
   assert.equal(faseEn(T.dispersion + 1), 'dispersion');
   assert.equal(faseEn(T.fraseLista + 9999), 'frase');
@@ -151,7 +154,7 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r336', () => {
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r337', () => {
   assert.match(scene, /parseHidef\(inp && inp\.value\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);
@@ -160,13 +163,72 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r337'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r336/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r337/);
   assert.match(html, /\.deus-hidef\{/);
 });
 
 test('sin material de la película en el repo', () => {
   assert.doesNotMatch(hidefSrc, /youtube|\.mp4|fotograma_/i);
   assert.equal(existsSync(new URL('./referencias', import.meta.url)), false);
+});
+
+test('audio original: 2:19,7–2:27,7 (voz «What do you want?» 2:25,55–2:27,4), detrás de la verja, tres formatos', () => {
+  assert.equal(HIDEF_AUDIO.origenInicio, 139.7);
+  assert.equal(HIDEF_AUDIO.origenFin, 147.7);
+  assert.equal(HIDEF_AUDIO.duracion, 8);
+  assert.ok(HIDEF_AUDIO.origenInicio <= 140 - 0.3 + 1e-9 && HIDEF_AUDIO.origenFin >= 147, 'cubre 2:20–2:27 con margen');
+  assert.equal(HIDEF_AUDIO.frase, 'What do you want?');
+  assert.ok(Math.abs(HIDEF_AUDIO.origenInicio + HIDEF_AUDIO.vozInicio - 145.55) < 1e-6);
+  assert.equal(HIDEF_TIEMPOS.voz, HIDEF_AUDIO.vozInicio * 1000);
+  assert.equal(HIDEF_TIEMPOS.vozFin, HIDEF_AUDIO.vozFin * 1000);
+  for (const k of ['webm', 'm4a', 'mp3']) {
+    assert.match(HIDEF_AUDIO[k], /^\/windows95\/media\/deus-what-do-you-want\./);
+    assert.ok(existsSync(new URL('.' + HIDEF_AUDIO[k], import.meta.url)), k);
+  }
+});
+
+test('formato: Opus/WebM, si no M4A, si no MP3', () => {
+  assert.equal(elegirAudio((m) => (m.includes('opus') ? 'probably' : '')), HIDEF_AUDIO.webm);
+  assert.equal(elegirAudio((m) => (m.includes('mp4a') ? 'maybe' : '')), HIDEF_AUDIO.m4a);
+  assert.equal(elegirAudio(() => ''), HIDEF_AUDIO.mp3);
+});
+
+test('envolvente: 8 s a 50 fps; la voz está en la ventana de la boca y la música no la abre', () => {
+  assert.equal(HIDEF_ENVOLVENTE_FPS, 50);
+  assert.equal(HIDEF_ENVOLVENTE.length, 400);
+  const max = (a, b) => { let m = 0; for (let ms = a; ms < b; ms += 20) m = Math.max(m, envolventeEn(ms)); return m; };
+  assert.ok(max(HIDEF_TIEMPOS.voz + 300, HIDEF_TIEMPOS.vozFin - 100) > 0.9, 'pico de voz');
+  assert.ok(max(7800, 8000) < 0.3, 'cola en silencio');
+  assert.equal(envolventeEn(9000), 0);
+  assert.equal(aperturaBoca(0.35), 0, 'suelo musical');
+  assert.ok(aperturaBoca(0.95) > 0.9);
+  assert.equal(aperturaBoca(1, false), 0, 'fuera de la voz no habla');
+});
+
+test('reloj: manda audio.currentTime mientras suena; luego sigue sin salto', () => {
+  let r = relojSecuencia({ audioMs: 6123, sonando: true, perfMs: 10000, t0: 0 });
+  assert.equal(r.ms, 6123);
+  r = relojSecuencia({ audioMs: 8000, sonando: false, ancla: r.ancla, perfMs: 10500 });
+  assert.equal(r.ms, 6623);
+  assert.equal(relojSecuencia({ perfMs: 2500, t0: 1000 }).ms, 1500, 'sin audio: reloj del navegador');
+});
+
+test('textos en verde fósforo sobre negro; UI verde; botón Silencio y Activar voz', () => {
+  assert.ok(HIDEF_VERDE.core[1] > 0.9 && HIDEF_VERDE.core[0] < 0.5 && HIDEF_VERDE.core[2] < 0.6);
+  assert.equal(HIDEF_VERDE.css, '#39ff6a');
+  assert.match(hidefSrc, /data-hidef-mute/);
+  assert.match(hidefSrc, /data-hidef-voz/);
+  assert.match(hidefSrc, /createAnalyser\(\)/);
+  assert.match(hidefSrc, /audio\.currentTime \* 1000/);
+  assert.match(hidefSrc, /negro detrás del texto verde/);
+  assert.match(html, /\.hidef-cap\{[^}]*color:#39ff6a;background:#000/);
+  assert.match(html, /\.hidef-btn\{[^}]*color:#39ff6a/);
+});
+
+test('solo el fragmento de audio: nada de vídeo ni fotogramas de la película en windows95/media', () => {
+  const media = readdirSync(new URL('./windows95/media/', import.meta.url));
+  assert.deepEqual(media.sort(), ['deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm']);
+  for (const f of media) assert.ok(statSync(new URL('./windows95/media/' + f, import.meta.url)).size < 200000, f);
 });

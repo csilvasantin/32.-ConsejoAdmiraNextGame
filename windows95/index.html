@@ -880,14 +880,17 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .deus-hidef{position:absolute;inset:0;z-index:5;background:#000;overflow:hidden;font-family:"Segoe UI",Tahoma,sans-serif}
 .deus-hidef canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .deus-root.deus-hidef-on > canvas,.deus-root.deus-hidef-on > .deus-ui{visibility:hidden}
-.hidef-top{position:absolute;left:12px;top:8px;z-index:2;font:10px/1.2 "JetBrains Mono","Lucida Console",monospace;letter-spacing:.06em;color:#8fb6d4;opacity:.8}
-.deus-hidef-libre .hidef-top{color:#c99a4a}
-.hidef-cap{position:absolute;left:0;right:0;bottom:40px;z-index:2;margin:0;padding:0 16px;text-align:center;font:13px/1.35 "JetBrains Mono","Lucida Console",monospace;color:#cfeaff;text-shadow:0 0 8px rgba(0,0,0,.9)}
-.deus-hidef-libre .hidef-cap{color:#ffe2a8}
-.hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;opacity:.55;transition:opacity .3s}
+.hidef-top{position:absolute;left:12px;top:8px;z-index:2;font:10px/1.2 "JetBrains Mono","Lucida Console",monospace;letter-spacing:.06em;color:#39ff6a;text-shadow:0 0 6px rgba(57,255,106,.6)}
+.hidef-cap{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:2;margin:0;padding:4px 12px;max-width:92%;text-align:center;font:14px/1.35 "JetBrains Mono","Lucida Console",monospace;color:#39ff6a;background:#000;text-shadow:0 0 8px rgba(57,255,106,.75)}
+.hidef-cap:empty{display:none}
+.hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;opacity:.7;transition:opacity .3s}
 .hidef-form:hover,.hidef-form:focus-within{opacity:1}
-.hidef-form input{flex:1;min-width:120px;height:24px;border:0;padding:2px 8px;background:rgba(0,0,0,.6);color:#e6f4ff;font:12px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #2d4a63}
-.hidef-form .deus-btn{height:24px}
+.hidef-form input{flex:1;min-width:120px;height:24px;border:0;padding:2px 8px;background:#000;color:#39ff6a;font:12px "JetBrains Mono","Lucida Console",monospace;box-shadow:inset 0 0 0 1px #1f8f3c;caret-color:#39ff6a}
+.hidef-form input::placeholder{color:#1f8f3c}
+.hidef-btn{height:24px;padding:0 10px;background:#000;color:#39ff6a;border:0;cursor:pointer;font:12px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #39ff6a;text-shadow:0 0 6px rgba(57,255,106,.6)}
+.hidef-btn[hidden]{display:none}
+.hidef-btn[aria-pressed="true"]{background:#0b2a14}
+.hidef-btn-azul{box-shadow:inset 0 0 0 1px #3a7ad4;color:#c8dcff;text-shadow:none}
 @media (prefers-reduced-motion:reduce){
   .mx-pill:focus-visible .mx-pill-cap,.mx-pill:hover .mx-pill-cap{transform:none}
 }
@@ -9775,13 +9778,13 @@ function boot(){
 <script src="/assets/win95-crt.js?v=20261127-r331"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r336';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r337';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r336';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r336';
-  import * as Win95DeusHidef from '/win95-deus-hidef.mjs';
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r337';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r337';
+  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r337';
   window.Win95DeusHidef = Win95DeusHidef;
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;

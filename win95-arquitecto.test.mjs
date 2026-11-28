@@ -69,7 +69,7 @@ test("desdeEncargo: done con inicio, fin y duración en Madrid, resultado y capt
   assert.equal(f.capturas.length, 1);
   assert.match(f.asunto, /^Misión realizada · Crea una bandera ASCII/);
   const pend = desdeEncargo({ ...pub, status: "pending", ack_at: "None", done_at: "None" });
-  assert.equal(pend.inicio, ""); assert.match(pend.cuerpo, /aún no la ha cogido/); assert.equal(pend.para, "Trinity · MacStudio");
+  assert.equal(pend.inicio, ""); assert.match(pend.cuerpo, /aún no la ha cogido/); assert.match(pend.cuerpo, /Fin: {5}—/); assert.equal(pend.para, "Trinity · MacStudio");
   assert.equal(aMs("None"), 0);
 });
 

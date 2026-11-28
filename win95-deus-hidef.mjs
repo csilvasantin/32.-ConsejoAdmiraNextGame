@@ -37,6 +37,41 @@ export const HIDEF_AUDIO = {
   frase: 'What do you want?',
 };
 
+/**
+ * Voz sintética «tipo Deus» para la frase de Von Neumann y su firma (Carlos 28-nov, ronda 5).
+ * No es la voz de ningún actor: coro de capas TTS libres (piper: davefx CC0, ald Unlicense,
+ * carlfm dominio público) con transposición grave/aguda, chorus, flanger y reverb amplia; −16 LUFS.
+ * Arranca con la formación de cada texto. El clip «What do you want» se mantiene tal cual.
+ */
+export const HIDEF_VOCES = {
+  frase: { base: '/windows95/media/deus-voz-frase', inicio: 14000, duracion: 10.0, texto: 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia' },
+  firma: { base: '/windows95/media/deus-voz-firma', inicio: 28000, duracion: 5.4, texto: 'John Von Neumann, 1945' },
+  duckTruenos: 0.4,
+};
+
+/** URL de una voz en el formato que el navegador puede reproducir: Opus/WebM → M4A → MP3. */
+export function elegirVoz(nombre, canPlay) {
+  const v = HIDEF_VOCES[nombre]; if (!v || !v.base) return null;
+  const ok = (m) => { try { const r = canPlay(m); return r === 'probably' || r === 'maybe'; } catch (e) { return false; } };
+  if (ok('audio/webm; codecs="opus"')) return v.base + '.webm';
+  if (ok('audio/mp4; codecs="mp4a.40.2"')) return v.base + '.m4a';
+  return v.base + '.mp3';
+}
+
+/** Qué voz suena en el ms de la secuencia (null si ninguna). */
+export function vozActiva(ms) {
+  for (const k of ['frase', 'firma']) { const v = HIDEF_VOCES[k]; if (ms >= v.inicio && ms < v.inicio + v.duracion * 1000) return k; }
+  return null;
+}
+
+/** Desfase (s) con el que debe arrancar una voz si la fase llega tarde; null si ya no toca. */
+export function desfaseVoz(nombre, ms) {
+  const v = HIDEF_VOCES[nombre]; if (!v) return null;
+  const d = (ms - v.inicio) / 1000;
+  if (d >= v.duracion - 0.3) return null;
+  return d < 0.12 ? 0 : d;
+}
+
 /** Envolvente del fragmento a 50 fps (0..40 en caracteres desde '0'); respaldo del analizador. */
 export const HIDEF_ENVOLVENTE = '123446798:9::<9>;>?<?>=;AEQKOUKGHDI@FED<CLJHHIFFKIDC=@IIGCC>EEBECCJNEFLGDEA>9:;;=>@<:>9;9;;<@>@>:<<>:;<@><>>>@=><CE<@><<?C@B==<=?:?:<::<:;<=<<:><?<<;=;<;:=<<:;:<<;;9;<;;<<>?EBF>>>?A?>@<??@@@>=AEFCDEFJFAGECEE<<?==>A@A><H@BH=>@@>J:D=;;=DE;>;AB?L@F><;;@E@LE>B?@>>GBHA@I@=@@I>?F<><MM;@B:::EG:A=<8@?A;==:;><>@=9:=<@:A<JH>DBFSVOXGXXXJJLKCC8856OXTBB>SDWQDHGU>EPBKTHH<JFJKOUWMGPIHVIEDH8GC?@>:=;66555533321110';
 export const HIDEF_ENVOLVENTE_FPS = 50;
@@ -184,6 +219,50 @@ export function wrapTexto(text, maxWidth, measure) {
   return lines;
 }
 
+/**
+ * Saltos de línea legibles: líneas equilibradas (no una línea larga y otra con una palabra),
+ * y la firma «John Von Neumann, 1945» se parte por la coma si no cabe entera.
+ */
+export function partirLineas(text, maxWidth, measure, maxLines = 9) {
+  const t = String(text || '').trim().replace(/\s+/g, ' ');
+  if (!t) return [];
+  if (measure(t) <= maxWidth) return [t];
+  const coma = t.indexOf(', ');
+  if (maxLines >= 2 && coma > 0 && t.split(' ').length <= 5) {
+    const a = t.slice(0, coma + 1), b = t.slice(coma + 2);
+    if (measure(a) <= maxWidth && measure(b) <= maxWidth) return [a, b];
+  }
+  const greedy = wrapTexto(t, maxWidth, measure);
+  const n = greedy.length;
+  let lo = maxWidth * 0.3, hi = maxWidth, best = greedy;
+  for (let k = 0; k < 18; k++) {
+    const mid = (lo + hi) / 2;
+    const ls = wrapTexto(t, mid, measure);
+    if (ls.length <= n && ls.every((l) => measure(l) <= maxWidth)) { best = ls; hi = mid; } else lo = mid;
+  }
+  return best.length <= maxLines ? best : greedy;
+}
+
+/** Puntos en rejilla sobre los trazos (alfa > umbral): exactos, sin azar, para que el texto se lea. */
+export function muestrearRejilla(data, w, h, paso = 1, threshold = 128) {
+  const out = [];
+  const st = Math.max(1, paso);
+  for (let y = st / 2; y < h; y += st) {
+    const yy = Math.floor(y);
+    for (let x = st / 2; x < w; x += st) {
+      const xx = Math.floor(x);
+      if (data[(yy * w + xx) * 4 + 3] > threshold) out.push(xx + 0.5, yy + 0.5);
+    }
+  }
+  return out;
+}
+
+/** Los agentes del rostro son trazos orientados (gusanos) cuando Deus está formado sobre el fotograma. */
+export function agentesTrazo(fase, hayFotograma) { return !!hayFotograma && (fase === 'rostro' || fase === 'voz' || fase === 'proyecto'); }
+
+/** Tamaño (px CSS) del punto verde del texto según el paso de la rejilla: tapa el trazo sin desbordarlo. */
+export function tamTexto(paso) { return Math.max(2, Math.min(4.5, (paso || 1) * 1.7)); }
+
 /** Puntos opacos de un RGBA (alfa > umbral) con paso `step`. */
 export function samplePoints(data, w, h, step = 1, threshold = 128) {
   const out = [];
@@ -328,11 +407,12 @@ function boxBlur(src, W, H, rad) {
 export function fotogramaDensidad(lum, W, H, esfera = HIDEF_FOTOGRAMA.esfera) {
   const blur = boxBlur(lum, W, H, Math.max(2, Math.round(W / 90)));
   const hp = new Float32Array(W * H);
-  const edge = new Float32Array(W * H);
+  const edge = new Float32Array(W * H), gxA = new Float32Array(W * H), gyA = new Float32Array(W * H);
   for (let i = 0; i < hp.length; i++) hp[i] = Math.max(0, lum[i] - blur[i]);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     const i = y * W + x;
-    const gx = lum[i + 1] - lum[i - 1], gy = lum[i + W] - lum[i - W];
+    const gx = blur[i + 1] - blur[i - 1] + 0.5 * (lum[i + 1] - lum[i - 1]), gy = blur[i + W] - blur[i - W] + 0.5 * (lum[i + W] - lum[i - W]);
+    gxA[i] = gx; gyA[i] = gy;
     edge[i] = Math.min(1, Math.hypot(gx, gy) * 2.5);
   }
   const cx = esfera.cx * W, cy = esfera.cy * H, r = esfera.r * W;
@@ -349,10 +429,21 @@ export function fotogramaDensidad(lum, W, H, esfera = HIDEF_FOTOGRAMA.esfera) {
     }
     acc += w; cdf[i] = acc;
   }
-  return { W, H, cx, cy, r, lum, hp, cdf, total: acc };
+  return { W, H, cx, cy, r, lum, hp, cdf, total: acc, gx: gxA, gy: gyA };
 }
 
-/** n puntos {x,y,b,g,z} en coordenadas de esfera (x,y ∈ [-1,1], y hacia arriba). */
+/**
+ * Orientación (rad, en pantalla con y hacia abajo) del agente-robot «trazo» en un punto del rostro:
+ * sigue los contornos (tangente al gradiente) como los gusanos del Deus de la película; donde no hay
+ * contorno, un remolino suave alrededor del centro.
+ */
+export function anguloAgente(mapa, idx, x, y) {
+  const gx = mapa.gx ? mapa.gx[idx] : 0, gy = mapa.gy ? mapa.gy[idx] : 0;
+  if (Math.hypot(gx, gy) > 0.004) return Math.atan2(gx, -gy); // tangente (-gy, gx) en pantalla
+  return Math.atan2(y, x) + Math.PI / 2 + Math.sin(x * 7.1 + y * 5.3) * 0.6;
+}
+
+/** n puntos {x,y,b,g,z,a} en coordenadas de esfera (x,y ∈ [-1,1], y hacia arriba). */
 export function fotogramaMuestra(mapa, n, rnd = Math.random) {
   const out = [];
   const { W, cx, cy, r, cdf, total } = mapa;
@@ -364,7 +455,7 @@ export function fotogramaMuestra(mapa, n, rnd = Math.random) {
     const px = lo % W, py = (lo / W) | 0;
     const x = (px + rnd() - cx) / r, y = (cy - (py + rnd())) / r;
     const L = mapa.lum[lo], hp = mapa.hp[lo];
-    out.push({ x, y, b: Math.max(0.12, Math.min(1, L * 2.4 + hp * 3.2)), g: hp > 0.11 ? Math.min(1, hp * 5) : 0, z: 0 });
+    out.push({ x, y, b: Math.max(0.12, Math.min(1, L * 2.4 + hp * 3.2)), g: hp > 0.11 ? Math.min(1, hp * 5) : 0, z: 0, a: anguloAgente(mapa, lo, x, y) });
   }
   return out;
 }
@@ -591,27 +682,35 @@ export function syncHidefUrl(modo, loc) {
 }
 
 /* ------------------------------------------------------------------ escena */const VS = `
-attribute vec2 a_pos; attribute float a_b; attribute float a_g;
+attribute vec2 a_pos; attribute float a_b; attribute float a_g; attribute float a_ang;
 uniform vec2 u_res; uniform float u_size; uniform float u_dpr;
-varying float v_b; varying float v_g; varying vec2 v_pos;
+varying float v_b; varying float v_g; varying vec2 v_pos; varying float v_ang;
 void main(){
   vec2 c = (a_pos / u_res) * 2.0 - 1.0;
   gl_Position = vec4(c.x, -c.y, 0.0, 1.0);
   gl_PointSize = u_size * u_dpr * (1.0 + a_g * 0.9);
-  v_b = a_b; v_g = a_g; v_pos = a_pos;
+  v_b = a_b; v_g = a_g; v_pos = a_pos; v_ang = a_ang;
 }`;
 const FS = `
 precision mediump float;
-varying float v_b; varying float v_g; varying vec2 v_pos;
-uniform vec3 u_base; uniform vec3 u_glint; uniform vec3 u_lit; uniform float u_alpha; uniform float u_additive; uniform float u_boost; uniform vec3 u_clip;
+varying float v_b; varying float v_g; varying vec2 v_pos; varying float v_ang;
+uniform float u_trazo;
+uniform vec3 u_base; uniform vec3 u_glint; uniform vec3 u_lit; uniform float u_alpha; uniform float u_additive; uniform float u_boost; uniform vec3 u_clip; uniform float u_nitido;
 void main(){
   vec2 p = gl_PointCoord - 0.5; float r = dot(p,p);
+  if (u_trazo > 0.5) {
+    // agente-robot en forma de trazo/gusano orientado (como los del Deus real)
+    float ca = cos(v_ang), sa = sin(v_ang);
+    vec2 q = vec2(p.x * ca + p.y * sa, -p.x * sa + p.y * ca);
+    r = (q.x * q.x) / 0.25 * 0.25 + (q.y * q.y) / 0.0121 * 0.25;
+  }
   if (r > 0.25) discard;
   if (u_clip.z > 0.0 && distance(v_pos, u_clip.xy) > u_clip.z) discard;
-  float soft = exp(-r * 14.0);
-  vec3 lit = u_additive > 0.5 ? u_base * (0.25 + 0.95 * v_b) * u_boost : mix(u_base, u_lit, clamp(pow(v_b, 1.5) * 0.85 * u_boost, 0.0, 1.0));
+  float soft = u_nitido > 0.5 ? (r < 0.2 ? 1.0 : 0.0) : exp(-r * 14.0);
+  float vb = u_trazo > 0.5 ? 0.45 + 0.55 * v_b : v_b;
+  vec3 lit = u_additive > 0.5 ? u_base * (0.25 + 0.95 * vb) * u_boost : mix(u_base, u_lit, clamp(pow(vb, 1.5) * 0.85 * u_boost, 0.0, 1.0));
   vec3 col = mix(lit, u_glint, clamp(v_g, 0.0, 1.0));
-  float a = u_alpha * soft * (u_additive > 0.5 ? (0.3 + 0.7 * v_b) : 1.0);
+  float a = u_alpha * soft * (u_additive > 0.5 ? (0.3 + 0.7 * vb) : 1.0);
   a = max(a, v_g * soft * min(1.0, u_alpha * 4.0));
   gl_FragColor = u_additive > 0.5 ? vec4(col * a, a) : vec4(col, a);
 }`;
@@ -632,9 +731,9 @@ function makeGL(canvas) {
     const uni = (n) => gl.getUniformLocation(prog, n);
     return {
       gl, prog,
-      a: { pos: loc('a_pos'), b: loc('a_b'), g: loc('a_g') },
-      u: { res: uni('u_res'), size: uni('u_size'), dpr: uni('u_dpr'), base: uni('u_base'), glint: uni('u_glint'), lit: uni('u_lit'), alpha: uni('u_alpha'), additive: uni('u_additive'), boost: uni('u_boost'), clip: uni('u_clip') },
-      buf: { pos: gl.createBuffer(), b: gl.createBuffer(), g: gl.createBuffer() },
+      a: { pos: loc('a_pos'), b: loc('a_b'), g: loc('a_g'), ang: loc('a_ang') },
+      u: { res: uni('u_res'), size: uni('u_size'), dpr: uni('u_dpr'), base: uni('u_base'), glint: uni('u_glint'), lit: uni('u_lit'), alpha: uni('u_alpha'), additive: uni('u_additive'), boost: uni('u_boost'), clip: uni('u_clip'), nitido: uni('u_nitido'), trazo: uni('u_trazo') },
+      buf: { pos: gl.createBuffer(), b: gl.createBuffer(), g: gl.createBuffer(), ang: gl.createBuffer() },
     };
   } catch (e) { return null; }
 }
@@ -656,6 +755,7 @@ export function stopHidef() {
   (s.timers || []).forEach((id) => clearTimeout(id));
   (s.listeners || []).forEach((L) => { try { L[0].removeEventListener(L[1], L[2], L[3]); } catch (e) {} });
   if (s.audio) { try { s.audio.pause(); s.audio.removeAttribute('src'); s.audio.load(); } catch (e) {} }
+  if (s.voces) for (const k in s.voces) { try { s.voces[k].pause(); s.voces[k].removeAttribute('src'); s.voces[k].load(); } catch (e) {} }
   if (s.actx) { try { s.actx.close(); } catch (e) {} }
   try {
     if (s.glx) { const ext = s.glx.gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); }
@@ -699,6 +799,7 @@ export function startHidef(opts) {
     '  <button type="button" class="hidef-btn" data-hidef-mute aria-pressed="false">Silencio</button>',
     '  <button type="button" class="hidef-btn" data-hidef-back>Volver a Deus</button>',
     '  <button type="button" class="hidef-btn hidef-btn-azul" data-hidef-exit>Píldora azul</button>',
+    '  <span class="hidef-hint">Esc para volver</span>',
     '</form>',
   ].join('');
   host.appendChild(wrap);
@@ -765,7 +866,7 @@ export function startHidef(opts) {
     s.n = hidefBudget(s.w, s.h, s.dpr, { webgl: !!s.glx, reduced });
     const n = s.n;
     const F = () => new Float32Array(n);
-    s.px = F(); s.py = F(); s.sx = F(); s.sy = F(); s.tx = F(); s.ty = F(); s.del = F(); s.seed = F(); s.bb = F(); s.gg = F();
+    s.px = F(); s.py = F(); s.sx = F(); s.sy = F(); s.tx = F(); s.ty = F(); s.del = F(); s.seed = F(); s.bb = F(); s.gg = F(); s.ang = F(); s.fa = F();
     s.fx = F(); s.fy = F(); s.fz = F(); s.fb = F(); s.fg = F();
     s.pos = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
@@ -783,7 +884,9 @@ export function startHidef(opts) {
       gl.enableVertexAttribArray(a.b); gl.vertexAttribPointer(a.b, 1, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.g); gl.bufferData(gl.ARRAY_BUFFER, s.gg.byteLength, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(a.g); gl.vertexAttribPointer(a.g, 1, gl.FLOAT, false, 0, 0);
+      if (a.ang >= 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.ang); gl.bufferData(gl.ARRAY_BUFFER, s.ang.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(a.ang); gl.vertexAttribPointer(a.ang, 1, gl.FLOAT, false, 0, 0); }
     }
+    for (let i = 0; i < n; i++) s.fa[i] = (s.seed[i] * 2.39996) % (Math.PI * 2);
     pintarTag();
   }
 
@@ -828,7 +931,7 @@ export function startHidef(opts) {
     const want = Math.floor(s.n * 0.76);
     s.face = fotogramaMuestra(mapa, want);
     s.faceN = s.face.length;
-    for (let i = 0; i < s.faceN; i++) { const q = s.face[i]; s.fx[i] = q.x; s.fy[i] = q.y; s.fz[i] = 0; s.fb[i] = q.b; s.fg[i] = q.g; }
+    for (let i = 0; i < s.faceN; i++) { const q = s.face[i]; s.fx[i] = q.x; s.fy[i] = q.y; s.fz[i] = 0; s.fb[i] = q.b; s.fg[i] = q.g; s.fa[i] = q.a || 0; }
     wrap.classList.add('deus-hidef-fotograma');
     if (s.fase) { const f = s.fase; s.fase = ''; setFase(f); }
     pintarTag();
@@ -862,8 +965,18 @@ export function startHidef(opts) {
           });
         }
         s.tbuf = new Uint8Array(s.analyser.fftSize);
+        // voces sintéticas: su propia rama (no abren la boca), respetan Silencio
+        s.vgain = s.actx.createGain(); s.vgain.gain.value = 1; s.vgain.connect(s.gain);
       } else a.muted = s.muted;
     } catch (e) { s.actx = null; s.analyser = null; a.muted = s.muted; }
+    s.voces = {};
+    for (const k of ['frase', 'firma']) {
+      try {
+        const v = new Audio(); v.preload = 'auto'; v.src = elegirVoz(k, (m) => v.canPlayType(m));
+        if (s.actx && s.vgain) s.actx.createMediaElementSource(v).connect(s.vgain); else v.muted = s.muted;
+        s.voces[k] = v;
+      } catch (e) {}
+    }
     a.addEventListener('error', () => { s.audioErr = true; pintarTag(); });
     a.addEventListener('playing', () => { s.audioOk = true; s.audioBlocked = false; btnVoz.hidden = true; pintarTag(); });
     tocar();
@@ -877,6 +990,16 @@ export function startHidef(opts) {
     if (p && typeof p.catch === 'function') {
       p.catch(() => { s.audioBlocked = true; btnVoz.hidden = false; pintarTag(); });
     }
+  }
+
+  function tocarVoz(nombre, ms) {
+    const v = s.voces && s.voces[nombre]; if (!v || s.virtual != null) return false;
+    const d = desfaseVoz(nombre, ms); if (d == null) return false;
+    try { v.currentTime = d; } catch (e) {}
+    if (s.actx && s.actx.state === 'suspended') { try { s.actx.resume(); } catch (e) {} }
+    try { const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { return false; }
+    s.vocesSonadas = (s.vocesSonadas || 0) + 1;
+    return true;
   }
 
   function sonando() { const a = s.audio; return !!(a && s.audioOk && !a.paused && !a.ended); }
@@ -901,33 +1024,31 @@ export function startHidef(opts) {
 
   /* ---------------- texto a puntos ---------------- */
   function textPoints(text, box) {
+    // Texto legible: tamaño que cabe con márgenes, saltos equilibrados, muestreo en rejilla exacta
+    // sobre los trazos. Si hay menos partículas que píxeles se abre la rejilla (no se encoge la letra).
     const c = doc.createElement('canvas');
     const W = Math.max(1, Math.round(box.w)), H = Math.max(1, Math.round(box.h));
     c.width = W; c.height = H;
     const x = c.getContext('2d');
-    const font = (f) => '800 ' + f + 'px "Segoe UI","Helvetica Neue",Arial,sans-serif';
-    const want = (box.particles || s.n) * 1.5;
-    let fsMax = box.fontMax;
-    let pts = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
-      let fs = fsMax; let lines;
-      for (; fs > 12; fs -= 2) {
-        x.font = font(fs);
-        lines = wrapTexto(text, W * 0.96, (t) => x.measureText(t).width);
-        if (lines.length * fs * 1.18 <= H && lines.length <= (box.maxLines || 9)) break;
-      }
-      x.clearRect(0, 0, W, H);
+    const font = (f) => '700 ' + f + 'px "Segoe UI","Helvetica Neue",Arial,sans-serif';
+    const n = box.particles || s.n;
+    let fs = box.fontMax, lines = [String(text)];
+    for (; fs > 12; fs -= 1) {
       x.font = font(fs);
-      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      const lh = fs * 1.18; const top = H / 2 - ((lines.length - 1) * lh) / 2;
-      lines.forEach((ln, i) => x.fillText(ln, W / 2, top + i * lh));
-      let data;
-      try { data = x.getImageData(0, 0, W, H).data; } catch (e) { return [box.x + W / 2, box.y + H / 2]; }
-      pts = samplePoints(data, W, H, 1, 110);
-      const cover = pts.length / 2;
-      if (cover <= want || fs <= 20) break;
-      fsMax = Math.max(20, Math.floor(fs * Math.sqrt(want / cover)));
+      lines = partirLineas(text, W * 0.94, (q) => x.measureText(q).width, box.maxLines || 9);
+      if (lines.length * fs * 1.22 <= H && lines.length <= (box.maxLines || 9)) break;
     }
+    x.clearRect(0, 0, W, H);
+    x.font = font(fs);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const lh = fs * 1.22; const top = H / 2 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, i) => x.fillText(ln, W / 2, top + i * lh));
+    let data;
+    try { data = x.getImageData(0, 0, W, H).data; } catch (e) { return [box.x + W / 2, box.y + H / 2]; }
+    let cover = 0; for (let i = 3; i < data.length; i += 4) if (data[i] > 128) cover++;
+    const paso = Math.max(1, Math.sqrt(cover / Math.max(1, n)));
+    const pts = muestrearRejilla(data, W, H, paso, 128);
+    s.textoPaso = paso; s.textoLineas = lines; s.textoFs = fs;
     for (let i = 0; i < pts.length; i += 2) { pts[i] += box.x; pts[i + 1] += box.y; }
     return pts.length ? pts : [box.x + W / 2, box.y + H / 2];
   }
@@ -951,9 +1072,9 @@ export function startHidef(opts) {
     for (let j = 0; j < count; j++) {
       const i = from + order[j];
       const p = (Math.floor(((j + Math.random()) * k) / count) % k) * 2;
-      s.tx[i] = pts[p] + (Math.random() - 0.5) * 1.1;
-      s.ty[i] = pts[p + 1] + (Math.random() - 0.5) * 1.1;
-      s.bb[i] = 0.75 + Math.random() * 0.25; s.gg[i] = Math.random() < 0.05 ? 0.8 : 0;
+      // exactos sobre el trazo: sin jitter ni destellos que empasten la letra
+      s.tx[i] = pts[p]; s.ty[i] = pts[p + 1];
+      s.bb[i] = 1; s.gg[i] = 0;
     }
   }
 
@@ -997,6 +1118,7 @@ export function startHidef(opts) {
       s.greenFrom = 0;
       cap.textContent = HIDEF_FIRMA + '. Escape o píldora azul para volver a Win95.';
     }
+    if (f === 'frase' || f === 'firma') tocarVoz(f, s.clk);
     wrap.setAttribute('data-fase', f);
     if (reduced) { settle(); draw(); }
   }
@@ -1035,7 +1157,8 @@ export function startHidef(opts) {
       if (!reduced) {
         // el rostro de Deus ondula y se reconfigura dentro del círculo; la estructura no se toca
         const wave = 0.5 + 0.5 * Math.sin(time * 1.4 - Math.hypot(x, y) * 4.2);
-        const amp = s.R * (0.012 + 0.01 * wave + 0.022 * s.env);
+        // micro-movimiento: la cara no pierde la referencia (Carlos, ronda 5)
+        const amp = s.R * (0.003 + 0.003 * wave + 0.01 * s.env);
         const q = campoDeriva(x, y, time, s._o1);
         s._x += amp * q[0]; s._y += amp * q[1];
       }
@@ -1065,7 +1188,7 @@ export function startHidef(opts) {
     const el = (ms - F.t0) / F.dur;
     const faceForm = s.fase === 'rostro' || s.fase === 'voz' || s.fase === 'proyecto';
     const enVoz = s.fase === 'voz';
-    const jitter = s.frame ? 1.0 + s.env * (enVoz ? 3 : 1) : 0.35 + s.env * (enVoz ? 2.6 : 0.6);
+    const jitter = s.frame ? 0.35 + s.env * (enVoz ? 1.2 : 0.4) : 0.35 + s.env * (enVoz ? 2.6 : 0.6);
     const mouthX = s.cx + (s.frame ? HIDEF_FOTOGRAMA.boca.x * s.R : 0), mouthY = s.cy + (s.frame ? -HIDEF_FOTOGRAMA.boca.y : 0.45) * s.R;
     for (let i = 0; i < n; i++) {
       const sd = s.seed[i];
@@ -1090,9 +1213,9 @@ export function startHidef(opts) {
       s.px[i] = s.sx[i] + (tx - s.sx[i]) * e + Math.cos(ang) * sw;
       s.py[i] = s.sy[i] + (ty - s.sy[i]) * e + Math.sin(ang) * sw;
       if (k >= 1 && !(faceForm && i < s.faceN)) {
-        const dentro = s.frame && s.fase !== 'proyecto', dA = dentro ? 5 : 0.3;
+        const dentro = s.frame && (s.fase === 'rostro' || s.fase === 'voz'), dA = dentro ? 1.2 : 0; // el texto verde queda quieto: legible
         s.px[i] += Math.sin(time * 2 + sd * 5) * dA; s.py[i] += Math.cos(time * 1.6 + sd * 2) * dA;
-        if (dentro) { s.px[i] += Math.cos(time * 0.35 + sd) * s.R * 0.04; s.py[i] += Math.sin(time * 0.3 + sd * 1.7) * s.R * 0.04; }
+        if (dentro) { s.px[i] += Math.cos(time * 0.35 + sd) * s.R * 0.01; s.py[i] += Math.sin(time * 0.3 + sd * 1.7) * s.R * 0.01; }
       }
     }
   }
@@ -1178,7 +1301,7 @@ export function startHidef(opts) {
   function tocarTrueno(ev, lagMs) {
     if (!s.actx || !s.tgain || !s.truenoBuf || s.virtual != null || s.actx.state !== 'running') return false;
     const src = s.actx.createBufferSource(); src.buffer = s.truenoBuf[ev.variante];
-    const g = s.actx.createGain(); g.gain.value = 0.8 * ev.inten * (s.fase === 'voz' ? 0.35 : 1);
+    const g = s.actx.createGain(); g.gain.value = 0.8 * ev.inten * (s.fase === 'voz' ? 0.35 : (vozActiva(s.clk) ? HIDEF_VOCES.duckTruenos : 1));
     src.connect(g); g.connect(s.tgain);
     src.start(s.actx.currentTime, Math.max(0, Math.min(0.25, (lagMs + HIDEF_TRUENO.latenciaMs) / 1000)));
     s.truenosSonados++;
@@ -1336,13 +1459,22 @@ export function startHidef(opts) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.pos); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.pos);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.bb);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.g); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.gg);
+      const trazo = agentesTrazo(s.fase, !!s.frame);
+      if (trazo && buf.ang) {
+        const tt = (s.clk || 0) * 0.001, wig = reduced ? 0 : 0.18;
+        for (let i = 0; i < gFrom; i++) s.ang[i] = s.fa[i] + wig * Math.sin(tt * 1.7 + s.seed[i] * 3.1);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf.ang); gl.bufferSubData(gl.ARRAY_BUFFER, 0, s.ang);
+      }
+      gl.uniform1f(u.trazo, trazo ? 1 : 0);
       gl.uniform2f(u.res, s.w, s.h); gl.uniform1f(u.dpr, s.dpr);
       const cl = clipActivo(s.fase, !!s.frame);
       gl.uniform3f(u.clip, s.cx, s.cy, cl ? s.R * HIDEF_CLIP : 0);
+      gl.uniform1f(u.nitido, 0);
       if (gFrom > 0) {
         if (s.pv.additive) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.uniform1f(u.size, s.frame ? 2.1 : (s.pv.additive ? 1.6 : 2.4));
-        gl.uniform3f(u.base, s.pv.particle[0], s.pv.particle[1], s.pv.particle[2]);
+        gl.uniform1f(u.size, trazo ? 6.0 : (s.frame ? 2.1 : (s.pv.additive ? 1.6 : 2.4)));
+        const bc = trazo ? s.pv.lit : s.pv.particle; // los trazos-robot brillan claros como en el Deus real
+        gl.uniform3f(u.base, bc[0], bc[1], bc[2]);
         gl.uniform3f(u.lit, s.pv.lit[0], s.pv.lit[1], s.pv.lit[2]);
         gl.uniform3f(u.glint, s.pv.glint[0], s.pv.glint[1], s.pv.glint[2]);
         gl.uniform1f(u.alpha, s.pv.alpha);
@@ -1357,10 +1489,10 @@ export function startHidef(opts) {
         gl.uniform3f(u.lit, V.core[0], V.core[1], V.core[2]);
         gl.uniform3f(u.glint, V.glint[0], V.glint[1], V.glint[2]);
         gl.uniform1f(u.additive, 1); gl.uniform1f(u.boost, 1);
-        gl.uniform1f(u.size, 8); gl.uniform1f(u.alpha, 0.06);
-        gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
+        // sin halo difuso: puntos pequeños y nítidos (el halo de 72k partículas empastaba la letra)
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.additive, 0);
-        gl.uniform1f(u.size, 2.8); gl.uniform1f(u.alpha, 0.9);
+        gl.uniform1f(u.trazo, 0);
+        gl.uniform1f(u.size, tamTexto(s.textoPaso)); gl.uniform1f(u.alpha, 1); gl.uniform1f(u.nitido, 1);
         gl.drawArrays(gl.POINTS, gFrom, n - gFrom);
       }
       return;
@@ -1369,7 +1501,7 @@ export function startHidef(opts) {
     if (!s.img || s.img.width !== W || s.img.height !== H) { s.img = c.createImageData(W, H); s.u32 = new Uint32Array(s.img.data.buffer); }
     s.u32.fill(0);
     const d = s.img.data;
-    const cl2 = clipActivo(s.fase, !!s.frame), rClip = s.R * HIDEF_CLIP;
+    const cl2 = clipActivo(s.fase, !!s.frame), rClip = s.R * HIDEF_CLIP, tr2 = agentesTrazo(s.fase, !!s.frame);
     for (let i = 0; i < n; i++) {
       const x = (s.px[i] * k) | 0, y = (s.py[i] * k) | 0;
       if (x < 0 || y < 0 || x >= W - 2 || y >= H - 2 || s.py[i] < s.bar || s.py[i] > s.h - s.bar) continue;
@@ -1382,7 +1514,18 @@ export function startHidef(opts) {
       const r = Math.min(255, ((base[0] + (lit[0] - base[0]) * mixk) * mul * (1 - gv) + gl2[0] * gv) * 255);
       const gg = Math.min(255, ((base[1] + (lit[1] - base[1]) * mixk) * mul * (1 - gv) + gl2[1] * gv) * 255);
       const bl = Math.min(255, ((base[2] + (lit[2] - base[2]) * mixk) * mul * (1 - gv) + gl2[2] * gv) * 255);
-      const sz = k > 1.4 || gv > 0.5 || green ? 2 : 1;
+      const sz = green ? Math.max(2, Math.round(tamTexto(s.textoPaso) * k)) : (k > 1.4 || gv > 0.5 ? 2 : 1);
+      if (!green && tr2) {
+        // trazo de 5 px orientado (agente-robot) también en el fallback 2D
+        const ca = Math.cos(s.fa[i]), sa = Math.sin(s.fa[i]);
+        for (let q = -2; q <= 2; q++) {
+          const xq = (x + ca * q * k) | 0, yq = (y + sa * q * k) | 0; if (xq < 0 || yq < 0 || xq >= W || yq >= H) continue;
+          const o = (yq * W + xq) * 4, f = add ? 0.7 * (1 - Math.abs(q) * 0.18) : 1;
+          if (add) { d[o] = Math.min(255, d[o] + r * f); d[o + 1] = Math.min(255, d[o + 1] + gg * f); d[o + 2] = Math.min(255, d[o + 2] + bl * f); d[o + 3] = Math.min(255, d[o + 3] + 170); }
+          else { d[o] = r; d[o + 1] = gg; d[o + 2] = bl; d[o + 3] = 235; }
+        }
+        continue;
+      }
       for (let yy = 0; yy < sz; yy++) for (let xx = 0; xx < sz; xx++) {
         const o = ((y + yy) * W + x + xx) * 4;
         if (add) { d[o] = Math.min(255, d[o] + r * 0.7); d[o + 1] = Math.min(255, d[o + 1] + gg * 0.7); d[o + 2] = Math.min(255, d[o + 2] + bl * 0.7); d[o + 3] = Math.min(255, d[o + 3] + 170); }
@@ -1405,6 +1548,10 @@ export function startHidef(opts) {
     s.env += (e - s.env) * (e > s.env ? 0.7 : 0.25);
     const target = aperturaBoca(s.env, s.fase === 'voz');
     s.open += (target - s.open) * (target > s.open ? 0.8 : 0.35);
+    if (s.tgain && s.actx && s.virtual == null) {
+      const duck = vozActiva(ms) ? HIDEF_VOCES.duckTruenos : 1;
+      if (duck !== s.duck) { s.duck = duck; try { s.tgain.gain.setTargetAtTime(duck, s.actx.currentTime, 0.08); } catch (e) { s.tgain.gain.value = duck; } }
+    }
     dispararRayos(ms);
     step(ms, dt);
     draw();
@@ -1417,12 +1564,15 @@ export function startHidef(opts) {
   }
 
   function addL(target, ev, fn, capt) { target.addEventListener(ev, fn, capt); s.listeners.push([target, ev, fn, capt]); }
+  // la indicación de salida solo aparece abajo y al mover el ratón (nunca arriba)
+  let movT = 0;
+  addL(wrap, 'pointermove', () => { wrap.classList.add('hidef-mov'); clearTimeout(movT); movT = setTimeout(() => wrap.classList.remove('hidef-mov'), 2500); s.timers.push(movT); });
   addL(wrap.querySelector('[data-hidef-back]'), 'click', () => { stopHidef(); if (options.onBack) options.onBack(); });
   addL(wrap.querySelector('[data-hidef-exit]'), 'click', () => { if (options.onExit) options.onExit('azul'); });
   addL(btnVoz, 'click', () => { startHidef(Object.assign({}, options, { proyecto: s.proyecto })); });
   addL(btnMute, 'click', () => {
     s.muted = !s.muted; guardarSilencio(s.muted);
-    if (s.gain) s.gain.gain.value = s.muted ? 0 : 1; else if (s.audio) s.audio.muted = s.muted;
+    if (s.gain) s.gain.gain.value = s.muted ? 0 : 1; else { if (s.audio) s.audio.muted = s.muted; if (s.voces) for (const k in s.voces) s.voces[k].muted = s.muted; }
     btnMute.setAttribute('aria-pressed', s.muted ? 'true' : 'false');
     btnMute.textContent = s.muted ? 'Con sonido' : 'Silencio';
     pintarTag();
@@ -1463,6 +1613,7 @@ export function startHidef(opts) {
       if (s.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(s.raf);
       s.raf = 0;
       if (s.audio) { try { s.audio.pause(); } catch (e) {} }
+      if (s.voces) for (const k in s.voces) { try { s.voces[k].pause(); } catch (e) {} }
       s.virtual = ms;
       tick(ms);
     },
@@ -1492,6 +1643,7 @@ export function startHidef(opts) {
 }
 
 const api = {
+  agentesTrazo, anguloAgente, HIDEF_VOCES, elegirVoz, vozActiva, desfaseVoz, partirLineas, muestrearRejilla, tamTexto,
   HIDEF_FRASE, HIDEF_FIRMA, HIDEF_SIN_PROYECTO, HIDEF_TIEMPOS, HIDEF_FASES, HIDEF_PALETAS, HIDEF_AUDIO, HIDEF_VERDE,
   HIDEF_ENVOLVENTE, HIDEF_ENVOLVENTE_FPS, HIDEF_FOTOGRAMA,
   cadenaFotograma, colocarFotograma, fotoAlpha, fotogramaDensidad, fotogramaMuestra,

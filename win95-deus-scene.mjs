@@ -8,7 +8,7 @@ import {
   buildFaceCloud, syncPildoraUrl, etiquetaColor, ETIQUETA_EJEMPLO, DEUS_PALETTE,
   alasAgentes, separarEtiquetas,
 } from './win95-deus-lib.mjs';
-import { parseHidef, startHidef, stopHidef, getHidef } from './win95-deus-hidef.mjs?v=20261128-r340';
+import { parseHidef, startHidef, stopHidef, getHidef, fotogramaDensidad, fotogramaMuestra, cadenaFotograma } from './win95-deus-hidef.mjs?v=20261128-r342';
 
 const COLOR = { rojo: '#e02020', verde: '#2fc42f', amarillo: '#f0c800' };
 const P = DEUS_PALETTE;
@@ -82,6 +82,38 @@ export function hidePills(doc) {
 
 function cssColor(c) { return COLOR[c] || COLOR.amarillo; }
 
+/**
+ * Geometría del Deus del modo Deus (Carlos 28-nov, ronda 5): semiesfera con anillo y púas radiales
+ * FIJA alrededor de la cara; dentro, miles de agentes-robot en forma de trazo orientado.
+ * Devuelve el centro y el radio del círculo para que nunca pise los nodos ni la zona de textos.
+ */
+export function geometriaDeus(w, usable) {
+  const cy = usable * 0.31;
+  const libre = usable * 0.70 - 8 - 26 - cy; // hasta la fila de Consejo/agentes
+  const R = Math.max(24, Math.min(libre / 1.17, w * 0.17, usable * 0.26));
+  return { cx: w / 2, cy, R };
+}
+
+/** Púas radiales deterministas (no se mueven nunca): ángulo, ancho y largo relativos a R. */
+export function puasDeus(n = 96) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const h = Math.sin(k * 12.9898) * 43758.5453; const f = h - Math.floor(h);
+    const h2 = Math.sin(k * 78.233) * 12345.678; const f2 = h2 - Math.floor(h2);
+    out.push({ a: (k / n) * Math.PI * 2 + (f - 0.5) * 0.03, ancho: 0.018 + f2 * 0.03, largo: 0.35 + f * 0.95 });
+  }
+  return out;
+}
+
+/** Alto de la franja inferior de textos (fija: el texto nunca invade la cara ni los nodos). */
+export function alturaFranjaTextos(h) { return Math.round(Math.max(150, Math.min(196, h * 0.25))); }
+
+/** Cuántos agentes-trazo forman la cara: muchísimos, menos en movimiento reducido. */
+export function presupuestoAgentes(w, h, reduced) {
+  if (reduced) return 2600;
+  return Math.max(4000, Math.min(8500, Math.round((w * h) / 70)));
+}
+
 function makeSpires(w, h) {
   const n = 16;
   const list = [];
@@ -149,7 +181,11 @@ export function enterDeus(opts) {
       h: parent.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 480),
     };
     state.w = Math.max(1, size.w || 640);
-    state.h = Math.max(1, size.h || 480);
+    // los textos van en su propia franja inferior: el lienzo (cara, flujo, nodos) termina encima
+    const fullH = Math.max(1, size.h || 480);
+    state.uiH = alturaFranjaTextos(fullH);
+    if (ui && ui.style) { ui.style.height = state.uiH + 'px'; ui.style.overflowY = 'auto'; }
+    state.h = Math.max(160, fullH - state.uiH);
     state.dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
     canvas.width = Math.floor(state.w * state.dpr);
     canvas.height = Math.floor(state.h * state.dpr);
@@ -158,6 +194,7 @@ export function enterDeus(opts) {
     if (ctx.setTransform) ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     state.spires = makeSpires(state.w, state.h);
     layoutNodes();
+    pintarEstructura();
     if (!state.particles) bootParticles();
   }
 
@@ -165,9 +202,7 @@ export function enterDeus(opts) {
 
   function layoutNodes() {
     const w = state.w, h = state.h;
-    const uiH = h < 430 ? Math.min(118, h * 0.34) : 108;
-    const usable = Math.max(200, h - uiH);
-    const faceCy = usable * 0.34;
+    const usable = Math.max(160, h - 6); // la franja de textos ya está fuera del lienzo
     const platY = usable * 0.86;
     const agents = state.flow.agentes || [];
     const midY = usable * 0.70;
@@ -192,7 +227,9 @@ export function enterDeus(opts) {
     // Carlos y Consejo en el eje central, nunca encima de un agente ni entre sí (Carlos 28-nov).
     separarEtiquetas(nodes, usable - 8);
     state.nodes = nodes;
-    state.faceOrigin = { x: w / 2, y: faceCy, s: Math.min(w * 0.86, usable * 0.78) };
+    const G = geometriaDeus(w, usable);
+    state.deus = G;
+    state.faceOrigin = { x: G.cx, y: G.cy, s: G.R * 2.6 };
     state.platform = { x: w / 2, y: platY, rx: Math.min(130, w * 0.2), ry: 18 };
   }
 
@@ -261,6 +298,122 @@ export function enterDeus(opts) {
     const ang = p.life * Math.PI * 2 + state.t * 0.0009;
     const rad = p.kind === 'ray' ? 22 : 14;
     return { x: n.x + Math.cos(ang) * rad, y: n.y + Math.sin(ang) * rad * 0.55 };
+  }
+
+  // ---- Deus: estructura fija (semiesfera, anillo, púas) en caché; solo se repinta al redimensionar
+  function pintarEstructura() {
+    if (!state.agentes) agentesDeRespaldo();
+    try { pintarEstructuraLienzo(); } catch (e) { state.estructura = null; }
+  }
+
+  function pintarEstructuraLienzo() {
+    const G = state.deus; if (!G || !doc.createElement) return;
+    const cv = doc.createElement('canvas'); if (!cv || !cv.getContext) return;
+    const k = state.dpr || 1;
+    cv.width = Math.max(1, Math.floor(state.w * k)); cv.height = Math.max(1, Math.floor(state.h * k));
+    const c = cv.getContext('2d'); if (!c || !c.setTransform) return;
+    c.setTransform(k, 0, 0, k, 0, 0);
+    const { cx, cy, R } = G;
+    // púas radiales (fijas)
+    puasDeus().forEach((p) => {
+      const r0 = R * 1.1, r1 = R * (1.16 + p.largo);
+      const a0 = p.a - p.ancho, a1 = p.a + p.ancho;
+      const g = c.createLinearGradient(cx + Math.cos(p.a) * r0, cy + Math.sin(p.a) * r0, cx + Math.cos(p.a) * r1, cy + Math.sin(p.a) * r1);
+      g.addColorStop(0, '#4a2a0a'); g.addColorStop(0.5, '#241305'); g.addColorStop(1, 'rgba(10,6,2,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0);
+      c.lineTo(cx + Math.cos(p.a) * r1, cy + Math.sin(p.a) * r1);
+      c.lineTo(cx + Math.cos(a1) * r0, cy + Math.sin(a1) * r0);
+      c.fill();
+      c.strokeStyle = 'rgba(255,208,120,0.16)'; c.lineWidth = 0.8;
+      c.beginPath(); c.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0); c.lineTo(cx + Math.cos(p.a) * r1, cy + Math.sin(p.a) * r1); c.stroke();
+    });
+    // interior de la semiesfera
+    const gi = c.createRadialGradient(cx, cy - R * 0.2, R * 0.1, cx, cy, R * 1.05);
+    gi.addColorStop(0, '#120a04'); gi.addColorStop(0.75, '#070402'); gi.addColorStop(1, '#1c0e04');
+    c.fillStyle = gi; c.beginPath(); c.arc(cx, cy, R * 1.04, 0, Math.PI * 2); c.fill();
+    // anillo (toro) con brillo y remaches
+    const rr = R * 1.06, rw = R * 0.1;
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = rw * 1.5; c.beginPath(); c.arc(cx + 3, cy + 4, rr, 0, Math.PI * 2); c.stroke();
+    const rg = c.createLinearGradient(cx - rr, cy - rr, cx + rr, cy + rr);
+    rg.addColorStop(0, '#ffd078'); rg.addColorStop(0.3, '#6a3a0c'); rg.addColorStop(0.65, '#2a1606'); rg.addColorStop(1, '#e09020');
+    c.strokeStyle = rg; c.lineWidth = rw; c.beginPath(); c.arc(cx, cy, rr, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(255,243,208,0.55)'; c.lineWidth = 1.2; c.beginPath(); c.arc(cx, cy, rr - rw * 0.3, Math.PI * 1.05, Math.PI * 1.7); c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,0.65)'; c.lineWidth = 1.5;
+    for (let q = 0; q < 72; q++) { const a = (q / 72) * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * (rr - rw * 0.5), cy + Math.sin(a) * (rr - rw * 0.5)); c.lineTo(cx + Math.cos(a) * (rr + rw * 0.5), cy + Math.sin(a) * (rr + rw * 0.5)); c.stroke(); }
+    state.estructura = cv;
+  }
+
+  // ---- Deus: agentes-trazo con la densidad del rostro real (fotograma) o, si no carga, del rostro procedural
+  function agentesDeRespaldo() {
+    const n = presupuestoAgentes(state.w, state.h, state.reduced);
+    const cloud = buildFaceCloud(n);
+    const A = { n: cloud.length, x: new Float32Array(cloud.length), y: new Float32Array(cloud.length), a: new Float32Array(cloud.length), b: new Float32Array(cloud.length), real: false };
+    cloud.forEach((q, i) => { A.x[i] = q.x * 0.82; A.y[i] = q.y * 0.86; A.a[i] = Math.atan2(q.y, q.x) + Math.PI / 2 + Math.sin(i) * 0.5; A.b[i] = Math.min(1, 0.3 + (q.w || 0.5) * 0.7); });
+    state.agentes = A;
+  }
+
+  function cargarRostroReal() {
+    if (options.fotograma === false || typeof Image === 'undefined') return;
+    const urls = options.fotogramaUrls || cadenaFotograma();
+    let k = 0;
+    const probar = () => {
+      if (k >= urls.length || state.destroyed) return;
+      const im = new Image();
+      im.onload = () => {
+        try {
+          if (state.destroyed) return;
+          const SW = 480, SH = Math.round((SW * im.height) / im.width);
+          const sm = doc.createElement('canvas'); sm.width = SW; sm.height = SH;
+          const sx = sm.getContext('2d'); sx.drawImage(im, 0, 0, SW, SH);
+          const px = sx.getImageData(0, 0, SW, SH).data;
+          const lum = new Float32Array(SW * SH);
+          for (let i = 0; i < lum.length; i++) lum[i] = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255;
+          const pts = fotogramaMuestra(fotogramaDensidad(lum, SW, SH), presupuestoAgentes(state.w, state.h, state.reduced));
+          const A = { n: pts.length, x: new Float32Array(pts.length), y: new Float32Array(pts.length), a: new Float32Array(pts.length), b: new Float32Array(pts.length), real: true };
+          pts.forEach((q, i) => { A.x[i] = q.x; A.y[i] = q.y; A.a[i] = q.a || 0; A.b[i] = q.b; });
+          state.agentes = A;
+          root.classList && root.classList.add('deus-rostro-real');
+          if (state.reduced) stepFlow(0);
+        } catch (e) {}
+      };
+      im.onerror = () => { k++; probar(); };
+      im.src = urls[k];
+    };
+    probar();
+  }
+
+  function pintarDeus() {
+    const G = state.deus; if (!G) return;
+    if (state.estructura && ctx.drawImage) ctx.drawImage(state.estructura, 0, 0, state.w, state.h);
+    const A = state.agentes; if (!A) return;
+    const { cx, cy, R } = G;
+    const t = state.reduced ? 0 : state.t;
+    const speak = (!state.reduced && state.speaking) ? 1 : 0;
+    const L = Math.max(2.5, R * 0.026);
+    const rc = R * 0.985;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, rc, 0, Math.PI * 2); if (ctx.clip) ctx.clip();
+    // el rostro se lee por luz y densidad: los agentes en sombra casi no brillan, los de luz son blancos
+    const tonos = ['rgba(150,84,18,0.22)', 'rgba(224,144,32,0.45)', 'rgba(255,208,120,0.75)', 'rgba(255,243,208,0.95)'];
+    ctx.lineWidth = 1; ctx.lineCap = 'round';
+    for (let bin = 0; bin < 4; bin++) {
+      ctx.strokeStyle = tonos[bin];
+      ctx.beginPath();
+      for (let i = 0; i < A.n; i++) {
+        const b = A.b[i]; const bi = b < 0.3 ? 0 : (b < 0.5 ? 1 : (b < 0.75 ? 2 : 3)); if (bi !== bin) continue;
+        // micro-movimiento: medio píxel, la cara nunca pierde la referencia
+        let x = cx + A.x[i] * R, y = cy - A.y[i] * R;
+        if (t) { x += Math.sin(t * 0.0016 + i * 1.7) * 0.6; y += Math.cos(t * 0.0013 + i * 0.9) * 0.6; }
+        if (speak && A.y[i] < -0.3 && Math.abs(A.x[i]) < 0.45) y += (0.5 + 0.5 * Math.sin(t * 0.014)) * R * 0.025 * (1 - Math.abs(A.x[i]) / 0.45);
+        const a = A.a[i] + (t ? 0.15 * Math.sin(t * 0.002 + i) : 0);
+        const dx = Math.cos(a) * L * 0.5, dy = Math.sin(a) * L * 0.5;
+        ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx, y + dy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function paintCity(w, h) {
@@ -332,13 +485,13 @@ export function enterDeus(opts) {
     const o = state.faceOrigin;
     if (Math.random() < (state.speaking ? 0.09 : 0.025)) {
       const ang = Math.random() * Math.PI * 2;
-      const r0 = o.s * 0.28;
-      const r1 = o.s * (0.55 + Math.random() * 0.35);
+      const r0 = state.deus.R * 1.12;
+      const r1 = state.deus.R * (1.35 + Math.random() * 0.45);
       state.bolts.push({
         x0: o.x + Math.cos(ang) * r0,
-        y0: o.y + Math.sin(ang) * r0 * 0.85,
+        y0: o.y + Math.sin(ang) * r0,
         x1: o.x + Math.cos(ang) * r1,
-        y1: o.y + Math.sin(ang) * r1 * 0.85,
+        y1: o.y + Math.sin(ang) * r1,
         life: 1,
       });
     }
@@ -410,27 +563,7 @@ export function enterDeus(opts) {
     paintCity(w, h);
 
     const o = state.faceOrigin;
-    const halo = ctx.createRadialGradient(o.x, o.y, 10, o.x, o.y, o.s * 0.85);
-    halo.addColorStop(0, 'rgba(255,208,120,0.16)');
-    halo.addColorStop(0.45, 'rgba(224,144,32,0.08)');
-    halo.addColorStop(1, 'rgba(7,4,3,0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, o.s * 0.85, 0, Math.PI * 2);
-    ctx.fill();
-
-    // rayos de enjambre (corona)
-    ctx.strokeStyle = 'rgba(224,144,32,0.12)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 28; i++) {
-      const ang = (i / 28) * Math.PI * 2 + state.t * 0.00015;
-      ctx.globalAlpha = 0.10 + 0.08 * Math.sin(state.t * 0.002 + i);
-      ctx.beginPath();
-      ctx.moveTo(o.x + Math.cos(ang) * o.s * 0.22, o.y + Math.sin(ang) * o.s * 0.18);
-      ctx.lineTo(o.x + Math.cos(ang) * o.s * 0.72, o.y + Math.sin(ang) * o.s * 0.55);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    pintarDeus();
 
     const carlos = state.nodes.find((n) => n.id === 'carlos');
     const consejo = state.nodes.find((n) => n.id === 'consejo');
@@ -446,11 +579,12 @@ export function enterDeus(opts) {
       ctx.stroke();
     }
     // enjambres que salen del rostro hacia los nodos
-    if (consejo) link({ x: o.x, y: o.y + o.s * 0.28 }, consejo, 'rgba(255,208,120,0.35)', 0.45);
+    const bajo = { x: o.x, y: state.deus.cy + state.deus.R * 1.12 };
+    if (consejo) link(bajo, consejo, 'rgba(255,208,120,0.35)', 0.45);
     if (carlos && consejo) link(consejo, carlos, 'rgba(255,243,208,0.4)', 0.4);
     state.nodes.forEach((n) => {
       if (n.kind === 'agente') {
-        link({ x: o.x, y: o.y + o.s * 0.22 }, n, n.color, 0.28);
+        link(bajo, n, n.color, 0.28);
         if (res) link(n, res, 'rgba(224,144,32,0.28)', 0.25);
       }
     });
@@ -461,12 +595,13 @@ export function enterDeus(opts) {
     const k = state.reduced ? 1 : 0.07 + settle * 0.2;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
+      if (p.kind === 'face' && state.agentes) continue; // la cara la forman los agentes-trazo
       let tgt;
       if (p.kind === 'face') tgt = faceXY(p);
       else if (p.kind === 'ray') {
         const n = state.nodes[p.node] || o;
         const u = (p.life + state.t * 0.00025) % 1;
-        const from = { x: o.x, y: o.y + o.s * 0.2 };
+        const from = { x: o.x, y: state.deus.cy + state.deus.R * 1.12 };
         tgt = { x: from.x + (n.x - from.x) * u, y: from.y + (n.y - from.y) * u };
       } else tgt = nodeXY(p);
       p.x += (tgt.x - p.x) * k;
@@ -696,6 +831,7 @@ export function enterDeus(opts) {
   setUiOn(!!state.reduced);
 
   resize();
+  cargarRostroReal();
   if (state.reduced) {
     startTyping();
     stepFlow(0);

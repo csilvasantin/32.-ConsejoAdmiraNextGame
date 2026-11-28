@@ -892,7 +892,9 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .mx-pills{position:absolute;inset:0;z-index:8000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#04150c 0%,#020604 62%,#000 100%);color:#d8ffe6;font-family:"Segoe UI",Tahoma,sans-serif;pointer-events:auto}
 .deus-root{position:absolute;inset:0;z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;background:radial-gradient(ellipse at 50% 30%,#2a1406 0%,#0a0603 42%,#030201 100%);color:#ffd078;font-family:"Segoe UI",Tahoma,sans-serif;pointer-events:auto}
 .deus-root canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.deus-ui{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px 10px;background:linear-gradient(transparent,rgba(10,6,2,.92) 28%);pointer-events:none;opacity:0;transition:opacity .4s ease}
+.deus-root > #deus-canvas{bottom:auto}
+/* ronda 5: los textos del modo Deus van en su propia franja inferior, fuera de la cara y del flujo */
+.deus-ui{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:8px 12px 10px;background:#060402;border-top:1px solid rgba(224,144,32,.35);box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .4s ease}
 .deus-ui.deus-ui-on{opacity:1}
 .deus-ui .deus-form,.deus-ui .deus-btn,.deus-ui input{pointer-events:auto}
 .deus-subs{min-height:3.2em;font:15px/1.4 "JetBrains Mono","Lucida Console",monospace;color:#ffd078;text-shadow:0 0 10px rgba(224,144,32,.55);white-space:pre-wrap}
@@ -922,12 +924,13 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .deus-hidef{position:absolute;inset:0;z-index:5;background:#000;overflow:hidden;font-family:"Segoe UI",Tahoma,sans-serif}
 .deus-hidef canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .deus-root.deus-hidef-on > canvas,.deus-root.deus-hidef-on > .deus-ui{visibility:hidden}
-.hidef-top{position:absolute;left:12px;top:8px;z-index:2;font:10px/1.2 "JetBrains Mono","Lucida Console",monospace;letter-spacing:.06em;color:#39ff6a;text-shadow:0 0 6px rgba(57,255,106,.6)}
-.hidef-cap{position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:2;margin:0;padding:4px 12px;max-width:92%;text-align:center;font:14px/1.35 "JetBrains Mono","Lucida Console",monospace;color:#39ff6a;background:#000;text-shadow:0 0 8px rgba(57,255,106,.75)}
-.hidef-cap:empty{display:none}
-.deus-hidef.deus-hidef-fotograma .hidef-cap{bottom:auto;top:calc(8.5% + 8px);background:rgba(0,0,0,.72)}
-.hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;opacity:.7;transition:opacity .3s}
+/* Carlos 28-nov (ronda 5): nada de rótulos arriba; quedan solo para lectores de pantalla */
+.hidef-top,.hidef-cap{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;margin:0!important;padding:0!important;border:0!important}
+.hidef-form{position:absolute;left:12px;right:12px;bottom:8px;z-index:2;display:flex;gap:6px;align-items:center;opacity:0;transition:opacity .3s}
+.deus-hidef.hidef-mov .hidef-form,.hidef-form:has([data-hidef-voz]:not([hidden])){opacity:.8}
 .hidef-form:hover,.hidef-form:focus-within{opacity:1}
+.hidef-hint{font:11px "JetBrains Mono","Lucida Console",monospace;color:#1f8f3c;white-space:nowrap}
+.deus-reduced .hidef-form,.deus-hidef-reduced .hidef-form{transition:none}
 .hidef-form input{flex:1;min-width:120px;height:24px;border:0;padding:2px 8px;background:#000;color:#39ff6a;font:12px "JetBrains Mono","Lucida Console",monospace;box-shadow:inset 0 0 0 1px #1f8f3c;caret-color:#39ff6a}
 .hidef-form input::placeholder{color:#1f8f3c}
 .hidef-btn{height:24px;padding:0 10px;background:#000;color:#39ff6a;border:0;cursor:pointer;font:12px "Segoe UI",sans-serif;box-shadow:inset 0 0 0 1px #39ff6a;text-shadow:0 0 6px rgba(57,255,106,.6)}
@@ -10244,13 +10247,13 @@ function boot(){
 <script src="/assets/win95-crt.js?v=20261127-r331"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r340';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r342';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
-  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r340';
-  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r340';
-  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r340';
+  import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r342';
+  import * as Win95DeusScene from '/win95-deus-scene.mjs?v=20261128-r342';
+  import * as Win95DeusHidef from '/win95-deus-hidef.mjs?v=20261128-r342';
   window.Win95DeusHidef = Win95DeusHidef;
   window.Win95Experto = Win95Experto;
   window.Win95DeskLayout = Win95DeskLayout;

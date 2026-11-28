@@ -351,6 +351,11 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .crow.sel + .cdet{background:#000080;color:#fff}
 .cdet b{font-weight:bold}
 .crow.off{color:#808080}
+.crow.eq{height:auto;min-height:18px;padding-top:1px;padding-bottom:1px;white-space:normal;align-items:flex-start;cursor:default}
+.crow.eq svg{margin-top:2px}
+.crow.eq .ceq{flex:none;width:10px;margin-right:2px}
+.crow.eq .eqag{display:block;font-style:normal;font-size:10px;color:#404040;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow.eq.off .eqag{color:#808080}
 .crow.unk span{font-style:italic}
 #icqc .chdr a{color:#606060;text-decoration:underline}
 #icqc .chdr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -2428,7 +2433,9 @@ var CONFIG = {
     // o latido < 15 min) y no tiene un mensaje de Carlos sin contestar > 10 min ni el webhook roto;
     // el resto, en «Fuera de línea» con los 3 contactos de la demo. Si la fuente falla: desconocido (gris), nunca verde.
     presencia:{ url:'/api/win95/presencia', cadaSeg:900 },   // t1420u: estado de ICQGram al cargar, cada 15 min mientras Win95 está visible y al cambiar algo (antes: cada 30 s)
-    deepagents:{ url:'/api/win95/deepagents' } },
+    deepagents:{ url:'/api/win95/deepagents' },
+    // t1421u: equipos de AdmiraNeXT (grupo «Fuera de línea x/y»): latidos de presencia + registro de la flota, solo datos reales
+    equipos:{ url:'/api/win95/equipos' } },
   // ICQGram · contactos de la demo (auto = respuesta automática; on:false = fuera de línea)
   contacts: [
     { id:'jensen', name:'Jensen', status:'Consejero AdmiraNeXT', on:true },
@@ -6746,7 +6753,7 @@ function icqEstadoRefrescar(motivo,gap,forzar){
   }
   clearTimeout(ICQ_REF.trail); ICQ_REF.trail=null;
   ICQ_REF.at=t; ICQ_REF.n++; ICQ_REF.motivo=motivo;
-  presenciaCargar(); deepCargar(); loadMisiones(true);
+  presenciaCargar(); deepCargar(); equiposCargar(); loadMisiones(true);
   icqEstadoProgramar();
   return true;
 }
@@ -6774,7 +6781,7 @@ function presenciaVigilar(){
    respondió hace menos de 15 min. Esos salen abiertos; si no hay ninguno, los grupos de consejeros van plegados. */
 var ICQ_USO_SEG=900;
 var ICQ_UI={abierto:false,grupo:{},fila:{}};          // por sesión: ICQGram abierto por el usuario / pliegues y filas tocados a mano
-var ICQ_AUTO={leyendas:1,actuales:1,offline:1,'en-linea':1};
+var ICQ_AUTO={leyendas:1,actuales:1};
 function icqEnUso(c){
   if(!c||c.deep||!c.real) return false;
   if(ICQ.who===c.id) return true;                  // su chat está abierto (closeChat pone ICQ.who=null)
@@ -7010,7 +7017,7 @@ var DEEP_ICQ=[
 ];
 var DEEP={datos:null,enVuelo:false,at:0};
 var ICQ_FOLD_KEY='admira-win95-icq-fold', ICQ_OPEN_KEY='admira-win95-icq-open';
-var ICQ_FOLD={leyendas:false,actuales:false,deepagents:true,offline:false,'en-linea':false};
+var ICQ_FOLD={leyendas:false,actuales:false,deepagents:true,offline:false,'en-linea':false,equipos:true};
 var ICQ_OPEN={};
 function loadIcqFold(){
   try{ var d=JSON.parse(localStorage.getItem(ICQ_FOLD_KEY)||'null'); if(d&&typeof d==='object'){ Object.keys(ICQ_FOLD).forEach(function(k){ if(k in d) ICQ_FOLD[k]=!!d[k]; }); } }catch(e){}
@@ -7137,6 +7144,39 @@ function deepCab(){
   if(d.motivo) title+=' · '+d.motivo;
   return {txt:txt, title:title};
 }
+/* ---------- Equipos de AdmiraNeXT (Carlos t1421u, 28-11-2026 20:48): «Fuera de línea x/y» ----------
+   x = equipos no accesibles (sin latido fresco o sin dato), y = los 23 de la lista de Carlos; también los que están en línea.
+   Datos reales de /api/win95/equipos (latidos de presencia + registro de la flota); sin dato = fuera de línea y «sin datos», nunca verde. */
+var EQ={datos:null,at:0,enVuelo:false,repetir:false};
+function equiposCargar(){
+  var cfg=CONFIG.icqgram.equipos; if(!cfg) return;
+  if(EQ.enVuelo){ EQ.repetir=true; return; }
+  EQ.enVuelo=true; EQ.repetir=false;
+  fetch(cfg.url,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(d){ EQ.datos=(d&&d.ok&&Array.isArray(d.equipos))?d:null; })
+    .catch(function(){ EQ.datos=null; })
+    .then(function(){ EQ.enVuelo=false; EQ.at=now(); renderContacts(); if(EQ.repetir){ EQ.repetir=false; equiposCargar(); } });
+}
+function eqHace(s){ if(s===null||s===undefined) return ''; return s<90?s+' s':s<5400?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' d'; }
+function eqFila(e){
+  var cls='crow eq'+(e.estado==='en-linea'?'':e.estado==='fuera'?' off':' off unk');
+  var col=e.estado==='en-linea'?'#3cc83c':e.estado==='fuera'?'#e03030':'#a0a0a0';
+  var st=e.estado==='en-linea'?'en línea':e.estado==='fuera'?'fuera de línea · último latido hace '+eqHace(e.haceS):'sin datos';
+  var ag=e.agentes&&e.agentes.length?e.agentes.join(', '):(e.ultimosAgentes&&e.ultimosAgentes.length?'último: '+e.ultimosAgentes.join(', ')+(e.agentesHaceS!==null?' (hace '+eqHace(e.agentesHaceS)+')':''):'sin agente registrado');
+  var tt=e.etiqueta+' · '+st+' · '+ag+(e.fuentes&&e.fuentes.length?' · fuente: '+e.fuentes.join(' + '):' · ninguna fuente tiene este equipo');
+  return '<div class="'+cls+'" data-id="eq-'+esc(e.id)+'" title="'+esc(tt)+'"><i class="ceq"></i>'+bub(col)+'<span><b>'+esc(e.etiqueta)+'</b> · '+esc(st)+'<br><em class="eqag">'+esc(ag)+'</em></span></div>';
+}
+function eqGrp(){
+  var d=EQ.datos, key='equipos', folded=!!ICQ_FOLD[key], label, title, filas;
+  if(!d){ label='Fuera de línea (sin dato)'; title='No ha llegado el estado de los equipos de AdmiraNeXT'; filas='<div class="crow eq off unk" data-id="eq-sin-dato"><i class="ceq"></i><span>Sin datos de los equipos ahora</span></div>'; }
+  else {
+    label='Fuera de línea '+d.fueraDeLinea+'/'+d.total+' · '+d.enLinea+' en línea';
+    title=d.fueraDeLinea+' de '+d.total+' equipos de AdmiraNeXT no accesibles'+(d.sinDato?' ('+d.sinDato+' sin datos)':'')+' · '+d.enLinea+' en línea · fuentes: latidos de presencia'+(d.fuentes&&d.fuentes.registro?' + registro de la flota':'')+(EQ.at?' · leído '+haceTxt(Math.round(EQ.at/1000)):'');
+    filas=d.equipos.map(eqFila).join('');
+  }
+  return '<div class="csec'+(folded?' col':'')+'" data-grp="'+key+'"><div class="cgrp" data-grp="'+key+'" title="'+esc(title)+'"><span class="chv">'+(folded?'▸':'▾')+'</span> '+esc(label)+'</div><div class="cbody">'+filas+'</div></div>';
+}
 function deepCargar(){
   var cfg=CONFIG.icqgram.deepagents, url=cfg&&cfg.url||'/api/win95/deepagents';
   if(DEEP.enVuelo) return;
@@ -7153,12 +7193,12 @@ function renderContacts(){
   var live=icqgLive(), off=CONFIG.contacts.filter(function(c){ return !c.on; }), on;
   // DeepAgents: cabecera «(N abiertos · M distintos)» del censo de apps de escritorio (/api/win95/deepagents), nunca el % de cupo; «(sin dato)» solo si no hay pulso ni process_snapshot. Una línea por deepagent con app y las máquinas donde está abierto.
   // Por cuenta: «Leyendas (15 % usado)» = % del plan Grok Bot semanal ya gastado (el mismo sentido que en la app), si hay lectura vigente (< 13 h y antes del reset); si la lectura tiene 2 h o más, se añade «hace X h»; si no hay dato vigente, «(sin dato)» o «(sin dato fresco)», nunca un número viejo presentado como actual. El tooltip trae usado, lo que queda, la hora de la lectura, la renovación y la fuente. Al lado de cada consejero, «(n)» = misiones hechas (encargos done de su bandeja) y «· misión» = la que está en curso (latido trabajando o encargo in_progress/ack; si no, la declarada en su carpeta de Miscelánea). Las dos salen de /api/win95/misiones, la misma fuente que la barra de título de su carpeta. «(0)» se muestra. «Fuera de línea» = cuentas caídas + los 3 de la demo. DeepAgents va justo antes, plegado por defecto.
-  var grp=function(t,l,k){ var key=k||(t==='Fuera de línea'?'offline':t==='En línea'?'en-linea':'g'); var folded=icqGrupoPlegado(key,l); var cu=k==='deepagents'?deepCab():(k?cupoCab(k):{txt:'',title:''}); var label=k?(t+(cu.txt?' '+cu.txt:'')):(t+' ('+l.length+')'); var h='<div class="csec'+(folded?' col':'')+'" data-grp="'+esc(key)+'">'; h+='<div class="cgrp" data-grp="'+esc(key)+'"'+(cu.title?' title="'+esc(cu.title)+'"':'')+'><span class="chv">'+(folded?'▸':'▾')+'</span> '+label+'</div>'; return h+'<div class="cbody">'+l.map(row).join('')+'</div></div>'; }, html;
-  if(live){ var todos=CONSEJO.map(function(c){ return consejero(c.id); }), de=function(k){ return todos.filter(function(c){ return c.on&&c.cuenta===k; }); };
-    off=todos.filter(function(c){ return !c.on; }).concat(off); html=grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
+  var grp=function(t,l,k){ var key=k||(t==='Fuera de línea'?'offline':t==='En línea'?'en-linea':'g'); var folded=icqGrupoPlegado(key,l); var cu=k==='deepagents'?deepCab():(k?cupoCab(k):{txt:'',title:''}); var label=k?(t+(cu.txt?' '+cu.txt:'')):(t+' ('+l.length+')'); if((k==='leyendas'||k==='actuales')&&l.length&&l.every(function(c){ return c.on===false&&!c.desconocido; })) label+=' · fuera de línea'; var h='<div class="csec'+(folded?' col':'')+'" data-grp="'+esc(key)+'">'; h+='<div class="cgrp" data-grp="'+esc(key)+'"'+(cu.title?' title="'+esc(cu.title)+'"':'')+'><span class="chv">'+(folded?'▸':'▾')+'</span> '+label+'</div>'; return h+'<div class="cbody">'+l.map(row).join('')+'</div></div>'; }, html;
+  if(live){ var todos=CONSEJO.map(function(c){ return consejero(c.id); }), de=function(k){ return todos.filter(function(c){ return c.cuenta===k; }); };   // t1421u: los consejeros fuera de línea se quedan en su cuenta (en rojo); «Fuera de línea» pasa a ser de equipos
+    html=grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
   else html=grp('En línea',CONFIG.contacts.filter(function(c){ return c.on; }));
   html+=grp('DeepAgents',deepLista().map(function(a){ return deepAgent(a.id); }),'deepagents');
-  qs('#clist').innerHTML=html+grp('Fuera de línea',off);
+  qs('#clist').innerHTML=html+(live?eqGrp():grp('Fuera de línea',off));
   qs('#trayIcq').classList.toggle('blinking',Object.keys(ICQ.pending).length>0);
 }
 function dockIcq(){

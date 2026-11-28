@@ -20,7 +20,7 @@ test("ICQGram: la presencia se lee cada 15 min (900 s), no cada 30 s", () => {
 
 test("ICQGram: lectura al cargar, con el mismo paquete presencia + DeepAgents + misiones", () => {
   assert.match(fn("presenciaVigilar"), /icqEstadoRefrescar\('carga',0,true\)/);
-  assert.match(fn("icqEstadoRefrescar"), /presenciaCargar\(\); deepCargar\(\); loadMisiones\(true\);/);
+  assert.match(fn("icqEstadoRefrescar"), /presenciaCargar\(\); deepCargar\(\); equiposCargar\(\); loadMisiones\(true\);/);
 });
 
 test("ICQGram: oculto no hay temporizador ni petición (Page Visibility API)", () => {
@@ -50,7 +50,7 @@ test("ICQGram: consejero en uso = chat abierto, mensaje sin leer, trabajando por
 });
 
 test("ICQGram: los grupos de consejeros van plegados si nadie está en uso y se despliegan al abrir ICQGram", () => {
-  assert.match(html, /var ICQ_AUTO=\{leyendas:1,actuales:1,offline:1,'en-linea':1\};/);
+  assert.match(html, /var ICQ_AUTO=\{leyendas:1,actuales:1\};/);
   assert.match(fn("icqGrupoPlegado"), /return !\(lista\|\|\[\]\)\.some\(icqEnUso\);/);
   assert.match(fn("icqGrupoPlegado"), /if\(ICQ_UI\.abierto\) return false;/);
   assert.match(fn("icqExpandirPorUsuario"), /ICQ_UI\.abierto=true/);

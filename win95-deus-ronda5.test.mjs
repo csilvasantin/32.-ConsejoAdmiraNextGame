@@ -36,6 +36,14 @@ test('saltos de línea: la firma se parte por la coma y la frase larga queda equ
   assert.ok(Math.min(...anchos.slice(0, -1)) > 700 * 0.6, 'sin líneas cortas en medio');
 });
 
+test('ronda 6: la frase lleva coma tras monstruo y punto final; es la misma en partículas y en voz', () => {
+  assert.match(HIDEF_FRASE, /monstruo, cuya/);
+  assert.match(HIDEF_FRASE, /historia\.$/);
+  assert.equal(HIDEF_FRASE, HIDEF_VOCES.frase.texto);
+  assert.ok(!HIDEF_FRASE.includes('monstruo cuya'), 'la coma no falta');
+});
+
+
 test('texto legible: rejilla exacta sobre los trazos, punto nítido sin halo y sin jitter una vez formado', () => {
   const W = 10, H = 4, d = new Uint8ClampedArray(W * H * 4);
   for (let x = 2; x < 8; x++) d[(1 * W + x) * 4 + 3] = 255;
@@ -51,27 +59,27 @@ test('texto legible: rejilla exacta sobre los trazos, punto nítido sin halo y s
   assert.match(hidefSrc, /fill(Text)?\(ln, W \/ 2, top \+ i \* lh\)/);
 });
 
-test('voz sintética tipo Deus: arranca con la formación de cada texto y dura lo que su locución', () => {
+test('voz sintética tipo Deus: arranca con la formación de la frase; la firma se lee en silencio', () => {
   assert.equal(HIDEF_VOCES.frase.inicio, HIDEF_TIEMPOS.frase);
-  assert.equal(HIDEF_VOCES.firma.inicio, HIDEF_TIEMPOS.firma);
+  assert.equal(HIDEF_VOCES.firma, undefined, 'la firma ya no tiene voz');
   assert.ok(HIDEF_VOCES.frase.inicio + HIDEF_VOCES.frase.duracion * 1000 <= HIDEF_TIEMPOS.firma, 'la frase acaba antes de la firma');
   assert.equal(vozActiva(HIDEF_TIEMPOS.frase + 100), 'frase');
-  assert.equal(vozActiva(HIDEF_TIEMPOS.firma + 100), 'firma');
+  assert.equal(vozActiva(HIDEF_TIEMPOS.firma + 100), null, 'sin voz en la firma; los truenos no bajan');
   assert.equal(vozActiva(HIDEF_TIEMPOS.voz + 100), null, 'el clip original no se toca');
   assert.equal(desfaseVoz('frase', HIDEF_TIEMPOS.frase + 50), 0);
   assert.equal(desfaseVoz('frase', HIDEF_TIEMPOS.frase + 2000), 2);
-  assert.equal(desfaseVoz('firma', HIDEF_TIEMPOS.firma + 9000), null);
+  assert.equal(desfaseVoz('firma', HIDEF_TIEMPOS.firma + 100), null);
   assert.equal(elegirVoz('frase', (m) => (/opus/.test(m) ? 'probably' : '')), '/windows95/media/deus-voz-frase.webm');
-  assert.equal(elegirVoz('firma', (m) => (/mp4/.test(m) ? 'maybe' : '')), '/windows95/media/deus-voz-firma.m4a');
-  assert.equal(elegirVoz('firma', () => ''), '/windows95/media/deus-voz-firma.mp3');
-  for (const n of ['frase', 'firma']) for (const e of ['webm', 'm4a', 'mp3']) {
-    const sz = statSync(new URL('./windows95/media/deus-voz-' + n + '.' + e, import.meta.url)).size;
-    assert.ok(sz > 20000 && sz < 400000, n + '.' + e);
+  assert.equal(elegirVoz('firma', () => 'probably'), null, 'no hay asset de voz para la firma');
+  for (const e of ['webm', 'm4a', 'mp3']) {
+    const sz = statSync(new URL('./windows95/media/deus-voz-frase.' + e, import.meta.url)).size;
+    assert.ok(sz > 20000 && sz < 400000, 'frase.' + e);
   }
   // rama propia hacia Silencio (no por el analizador: no mueve boca), se lanza al entrar en la fase
   assert.match(hidefSrc, /s\.vgain = s\.actx\.createGain\(\); s\.vgain\.gain\.value = 1; s\.vgain\.connect\(s\.gain\);/);
   assert.match(hidefSrc, /createMediaElementSource\(v\)\.connect\(s\.vgain\)/);
-  assert.match(hidefSrc, /if \(f === 'frase' \|\| f === 'firma'\) tocarVoz\(f, s\.clk\);/);
+  assert.match(hidefSrc, /if \(f === 'frase'\) tocarVoz\(f, s\.clk\);/);
+  assert.doesNotMatch(hidefSrc, /tocarVoz\('firma'|tocarVoz\(f, s\.clk\).*firma/);
   assert.match(hidefSrc, /No es la voz de ningún actor/);
   // los truenos siguen y bajan mientras habla la voz
   assert.ok(HIDEF_VOCES.duckTruenos > 0 && HIDEF_VOCES.duckTruenos < 1);

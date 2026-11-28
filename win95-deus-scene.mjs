@@ -8,7 +8,7 @@ import {
   buildFaceCloud, syncPildoraUrl, etiquetaColor, ETIQUETA_EJEMPLO, DEUS_PALETTE,
   alasAgentes, separarEtiquetas,
 } from './win95-deus-lib.mjs';
-import { parseHidef, startHidef, stopHidef, getHidef, fotogramaDensidad, fotogramaMuestra, cadenaFotograma } from './win95-deus-hidef.mjs?v=20261128-r342';
+import { parseHidef, startHidef, stopHidef, getHidef, fotogramaDensidad, fotogramaMuestra, cadenaFotograma } from './win95-deus-hidef.mjs?v=20261128-r343';
 
 const COLOR = { rojo: '#e02020', verde: '#2fc42f', amarillo: '#f0c800' };
 const P = DEUS_PALETTE;

@@ -43,7 +43,7 @@ test('Ejecutar: hidef, hidef determinista y hidef libre; la ayuda los documenta'
 });
 
 test('secuencia: frase exacta, 10 s sostenida y en 3 s «John Von Neumann, 1945»', () => {
-  assert.equal(HIDEF_FRASE, 'Lo que estamos creando es un monstruo cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia');
+  assert.equal(HIDEF_FRASE, 'Lo que estamos creando es un monstruo, cuya inteligencia va a cambiar la historia... suponiendo que aún nos quede historia.');
   assert.equal(HIDEF_FIRMA, 'John Von Neumann, 1945');
   const T = HIDEF_TIEMPOS;
   assert.equal(T.firma - T.fraseLista, 10000);
@@ -158,7 +158,7 @@ test('etiquetas: Carlos, Consejo y Morfeo ya no se pisan; los agentes dejan libr
   assert.match(scene, /separarEtiquetas\(nodes/);
 });
 
-test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r342', () => {
+test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul salen; caché r343', () => {
   assert.match(scene, /parseHidef\(inp && inp\.value\)/);
   assert.match(scene, /export function exitDeus\(\) \{\n  stopHidef\(\);/);
   assert.match(hidefSrc, /data-hidef-exit/);
@@ -167,9 +167,9 @@ test('cableado: «¿Qué quieres?» y Ejecutar abren HIDEF; Escape/píldora azul
   assert.match(hidefSrc, /getContext\('webgl'/);
   assert.match(html, /action==='hidef'\)[^;]*openHidef/);
   assert.match(html, /openHidef: openHidef/);
-  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r342'/);
+  assert.match(html, /import \* as Win95DeusHidef from '\/win95-deus-hidef\.mjs\?v=20261128-r343'/);
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
-  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r342/);
+  assert.match(html, /win95-deus-scene\.mjs\?v=20261128-r343/);
   assert.match(html, /\.deus-hidef\{/);
 });
 
@@ -242,11 +242,10 @@ function jpgAncho(buf) {
   return null;
 }
 
-test('en windows95/media solo el clip, las 2 voces sintéticas y el fotograma (WebP/AVIF/JPG); nada de vídeo en el repo', () => {
+test('en windows95/media solo el clip, la voz de la frase y el fotograma (WebP/AVIF/JPG); nada de vídeo ni voz de la firma', () => {
   const media = readdirSync(new URL('./windows95/media/', import.meta.url)).sort();
   assert.deepEqual(media, [
     'deus-fotograma.avif', 'deus-fotograma.jpg', 'deus-fotograma.webp',
-    'deus-voz-firma.m4a', 'deus-voz-firma.mp3', 'deus-voz-firma.webm',
     'deus-voz-frase.m4a', 'deus-voz-frase.mp3', 'deus-voz-frase.webm',
     'deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm',
   ]);

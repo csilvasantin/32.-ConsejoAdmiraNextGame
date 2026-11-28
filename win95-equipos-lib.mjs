@@ -2,8 +2,12 @@
  * win95-equipos-lib.mjs — ¿qué equipos de AdmiraNeXT están en línea y qué agentes corren en cada uno?
  * Grupo «Fuera de línea x/y» del ICQGram de admira.live/win95 (Carlos t1421u, 28-11-2026 20:48).
  *
- * Los 23 equipos son la lista de Carlos (y = 23): MacMini, MacStudio, MBP14, MBP16, MBARosa, MBACrema,
- * MBAAzul, MBAPlata (= MacBookAir16plata, «MABPlata» en su mensaje) y AdmiraNeXT01…15.
+ * Los 13 equipos son la lista corregida de Carlos (t1422u, y = 13), en 4 grupos:
+ *   Pilares AdmiraNeXT Lab: MacStudio, MacMini · Pilares portátiles: MBP14, MBP16 ·
+ *   Superordenadores: AdmiraNeXT01…05 · MacBook Air: Rosa, Crema, Plata (= MacBookAir16plata, «MABPlata»), Azul.
+ * Control remoto (t1422u): cada equipo lleva `control` = {id, disponible, motivo}. `id` es el id del registro de la flota
+ * (el mismo que usa admira.live/control: /control/?rc=<id>); sin entrada en el registro → no hay ruta y se dice;
+ * fuera de línea → no disponible («el control remoto necesita el equipo despierto», igual que /control).
  * Estado SOLO con datos reales, nunca inventado:
  *   · latido de presencia (bot.yokup.com/api/presence): un agente con latido < 3 min en esa máquina = en línea
  *     (mismo umbral que el tablero /control, PRESENCE_FRESH);
@@ -19,20 +23,21 @@ export const FRESCO_REGISTRO_S = 300;
 export const ACTIVO_AGENTE_S = 480;
 
 /** Lista canónica (orden de Carlos). alias = claves normalizadas (minúsculas, sin «admira-» ni signos) de id, nombre o fqdn. */
+export const GRUPOS = ["Pilares AdmiraNeXT Lab", "Pilares portátiles", "Superordenadores", "MacBook Air"];
 export const EQUIPOS = [
-  { id: "macmini", etiqueta: "MacMini", alias: ["macmini", "macminicarlos"] },
-  { id: "macstudio", etiqueta: "MacStudio", alias: ["macstudio"] },
-  { id: "mbp14", etiqueta: "MBP14", alias: ["macbookpronegro14", "macbookpro14", "mbp14"] },
-  { id: "mbp16", etiqueta: "MBP16", alias: ["macbookpro16", "mbp16"] },
-  { id: "mbarosa", etiqueta: "MBARosa", alias: ["macbookairrosa", "mbarosa"] },
-  { id: "mbacrema", etiqueta: "MBACrema", alias: ["macbookaircrema", "mbacrema"] },
-  { id: "mbaazul", etiqueta: "MBAAzul", alias: ["macbookairazul", "mbaazul"] },
-  // MacBookAir16plata: el registro la llama «MacBook Air 16 (DG)» con fqdn macbookair16plata y «MacBookAirPlata» aparte.
-  { id: "mbaplata", etiqueta: "MBAPlata", alias: ["macbookairplata", "macbookair16plata", "mbaplata", "mabplata"] },
-  ...Array.from({ length: 15 }, (_, i) => {
+  { id: "macstudio", etiqueta: "MacStudio", grupo: 0, alias: ["macstudio"] },
+  { id: "macmini", etiqueta: "MacMini", grupo: 0, alias: ["macmini", "macminicarlos"] },
+  { id: "mbp14", etiqueta: "MBP14", grupo: 1, alias: ["macbookpronegro14", "macbookpro14", "mbp14"] },
+  { id: "mbp16", etiqueta: "MBP16", grupo: 1, alias: ["macbookpro16", "mbp16"] },
+  ...Array.from({ length: 5 }, (_, i) => {
     const n = String(i + 1).padStart(2, "0");
-    return { id: "admiranext" + n, etiqueta: "AdmiraNeXT" + n, alias: ["admiranext" + n].concat(n === "01" ? ["metahuman"] : []) };
+    return { id: "admiranext" + n, etiqueta: "AdmiraNeXT" + n, grupo: 2, alias: ["admiranext" + n].concat(n === "01" ? ["metahuman"] : []) };
   }),
+  { id: "mbarosa", etiqueta: "MBARosa", grupo: 3, alias: ["macbookairrosa", "mbarosa"] },
+  { id: "mbacrema", etiqueta: "MBACrema", grupo: 3, alias: ["macbookaircrema", "mbacrema"] },
+  // MacBookAir16plata: el registro la llama «MacBook Air 16 (DG)» con fqdn macbookair16plata y «MacBookAirPlata» aparte.
+  { id: "mbaplata", etiqueta: "MBAPlata", grupo: 3, alias: ["macbookairplata", "macbookair16plata", "mbaplata", "mabplata"] },
+  { id: "mbaazul", etiqueta: "MBAAzul", grupo: 3, alias: ["macbookairazul", "mbaazul"] },
 ];
 
 export const clave = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -60,7 +65,7 @@ const seg = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (
  */
 export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = true, registroOk = true } = {}) {
   const ahora = ahoraS || Math.floor(Date.now() / 1000);
-  const por = new Map(EQUIPOS.map((e) => [e.id, { presencia: 0, registro: 0, agentes: new Map(), fuentes: new Set() }]));
+  const por = new Map(EQUIPOS.map((e) => [e.id, { presencia: 0, registro: 0, regId: null, agentes: new Map(), fuentes: new Set() }]));
   for (const p of presence || []) {
     const id = equipoDe(p && p.machine);
     if (!id) continue;
@@ -75,6 +80,7 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
     if (!id) continue;
     const d = por.get(id), t = seg(m.lastSeen);
     if (!t) continue;
+    if (t >= d.registro && m && m.id) d.regId = String(m.id);   // si hay varias fichas del mismo equipo, la más reciente
     d.registro = Math.max(d.registro, t); d.fuentes.add("registro de la flota");
   }
   const lista = EQUIPOS.map((e) => {
@@ -85,12 +91,16 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
     const estado = enLinea ? "en-linea" : ultimo ? "fuera" : "sin-dato";
     const activos = [], vistos = [];
     for (const [a, t] of [...d.agentes].sort((x, y) => y[1] - x[1])) (enLinea && ahora - t < ACTIVO_AGENTE_S ? activos : vistos).push({ agente: a, haceS: Math.max(0, ahora - t) });
-    return { id: e.id, etiqueta: e.etiqueta, estado, haceS: ultimo ? Math.max(0, ahora - ultimo) : null,
+    const control = !d.regId
+      ? { id: null, disponible: false, motivo: registroOk ? "sin ruta de control: no figura en la flota de /control" : "sin ruta de control: no ha llegado el registro de la flota" }
+      : enLinea ? { id: d.regId, disponible: true, motivo: "" }
+        : { id: d.regId, disponible: false, motivo: "fuera de línea: necesita el equipo despierto" };
+    return { id: e.id, etiqueta: e.etiqueta, grupo: e.grupo, grupoNombre: GRUPOS[e.grupo], control, estado, haceS: ultimo ? Math.max(0, ahora - ultimo) : null,
       agentes: activos.map((x) => x.agente), ultimosAgentes: activos.length ? [] : vistos.map((x) => x.agente),
       agentesHaceS: activos.length ? null : (vistos[0] ? vistos[0].haceS : null), fuentes: [...d.fuentes] };
   });
   const enLinea = lista.filter((e) => e.estado === "en-linea").length;
   const sinDato = lista.filter((e) => e.estado === "sin-dato").length;
-  return { ok: presenciaOk || registroOk, total: lista.length, enLinea, fueraDeLinea: lista.length - enLinea, sinDato, equipos: lista,
+  return { ok: presenciaOk || registroOk, grupos: GRUPOS, total: lista.length, enLinea, fueraDeLinea: lista.length - enLinea, sinDato, equipos: lista,
     fuentes: { presencia: !!presenciaOk, registro: !!registroOk }, generado: ahora };
 }

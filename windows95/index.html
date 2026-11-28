@@ -356,6 +356,18 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .crow.eq .ceq{flex:none;width:10px;margin-right:2px}
 .crow.eq .eqag{display:block;font-style:normal;font-size:10px;color:#404040;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow.eq.off .eqag{color:#808080}
+.crow.eq .eqmot{display:block;font-style:normal;font-size:10px;color:#a04000;white-space:normal}
+.crow.eq.rc{cursor:pointer}
+.crow.eq.norc{cursor:not-allowed}
+.crow.eq .eqrc{flex:none;margin-left:auto;padding:0 3px;font-style:normal;font-size:11px;line-height:14px;background:#c0c0c0;box-shadow:inset -1px -1px #404040,inset 1px 1px #fff,inset -2px -2px #808080;align-self:center}
+.crow.eq .eqrc.dis{opacity:.4;filter:grayscale(1);box-shadow:inset -1px -1px #808080,inset 1px 1px #dcdcdc}
+.eqsub{padding:2px 4px;font:bold 10px "MS Sans Serif",Tahoma,sans-serif;color:#000080;background:#dcdcdc;border-top:1px solid #fff;border-bottom:1px solid #a0a0a0}
+#rcw{z-index:41}
+#rcw .dirbar{position:absolute;left:2px;right:2px;top:21px;height:22px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#c0c0c0;box-shadow:inset 0 -1px #808080;font:11px "MS Sans Serif",Tahoma,sans-serif;z-index:2}
+#rcw .dirbar a{color:#0000ee;cursor:pointer;text-decoration:underline}
+#rcStage{position:absolute;left:2px;right:2px;top:43px;bottom:22px;background:#000;overflow:hidden}
+#rcStage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#rcw .sbar1{position:absolute;left:2px;right:2px;bottom:2px}
 .crow.unk span{font-style:italic}
 #icqc .chdr a{color:#606060;text-decoration:underline}
 #icqc .chdr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -2150,6 +2162,16 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <iframe id="dirFrame" title="Admira Director" src="about:blank" allow="autoplay; fullscreen; clipboard-write" allowfullscreen referrerpolicy="origin-when-cross-origin"></iframe>
       </div>
       <div class="sbar1" id="dirSt">Zona Admira Director</div>
+    </div>
+    <!-- Control remoto (t1422u): la misma consola de admira.live/control (/control/?rc=<equipo>) dentro de una ventana del 95. Sin plomería nueva. -->
+    <div id="rcw" class="win" style="left:8px;top:8px;width:624px;height:420px;display:none">
+      <div class="tb"><span data-ico="director"></span><span class="t" id="rcT">Control remoto</span><span class="x" data-min="rcw">_</span><span class="x" data-max="rcw" title="Maximizar">□</span><span class="x gap" data-close="rcw">×</span></div>
+      <div class="dirbar">
+        <span id="rcEq">Control remoto</span>
+        <a id="rcExt" title="Abrir admira.live/control con este equipo en una pestaña nueva">Abrir en ventana nueva ↗</a>
+      </div>
+      <div id="rcStage"><iframe id="rcFrame" title="Control remoto" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen referrerpolicy="same-origin"></iframe></div>
+      <div class="sbar1" id="rcSt">Control remoto · admira.live/control</div>
     </div>
     <!-- Buscar en Internet (Win95) y Buscar en el escritorio -->
     <div id="findw" class="win dlg" style="left:140px;top:110px;width:360px;display:none">
@@ -7171,8 +7193,10 @@ function eqFila(e){
   var col=e.estado==='en-linea'?'#3cc83c':e.estado==='fuera'?'#e03030':'#a0a0a0';
   var st=e.estado==='en-linea'?'en línea':e.estado==='fuera'?'fuera de línea · último latido hace '+eqHace(e.haceS):'sin datos';
   var ag=e.agentes&&e.agentes.length?e.agentes.join(', '):(e.ultimosAgentes&&e.ultimosAgentes.length?'último: '+e.ultimosAgentes.join(', ')+(e.agentesHaceS!==null?' (hace '+eqHace(e.agentesHaceS)+')':''):'sin agente registrado');
-  var tt=e.etiqueta+' · '+st+' · '+ag+(e.fuentes&&e.fuentes.length?' · fuente: '+e.fuentes.join(' + '):' · ninguna fuente tiene este equipo');
-  return '<div class="'+cls+'" data-id="eq-'+esc(e.id)+'" title="'+esc(tt)+'"><i class="ceq"></i>'+bub(col)+'<span><b>'+esc(e.etiqueta)+'</b> · '+esc(st)+'<br><em class="eqag">'+esc(ag)+'</em></span></div>';
+  // Control remoto (t1422u): el mismo de admira.live/control (/control/?rc=<id del registro>). Sin ruta o equipo dormido → deshabilitado y con motivo.
+  var c=e.control||{id:null,disponible:false,motivo:'sin ruta de control'}, rcOk=!!(c.id&&c.disponible);
+  var tt=e.etiqueta+' · '+st+' · '+ag+(e.fuentes&&e.fuentes.length?' · fuente: '+e.fuentes.join(' + '):' · ninguna fuente tiene este equipo')+(rcOk?' · clic: control remoto (como admira.live/control)':' · control remoto no disponible: '+c.motivo);
+  return '<div class="'+cls+(rcOk?' rc':' norc')+'" data-id="eq-'+esc(e.id)+'"'+(rcOk?' data-rc="'+esc(c.id)+'" data-rcname="'+esc(e.etiqueta)+'"':'')+' title="'+esc(tt)+'"><i class="ceq"></i>'+bub(col)+'<span><b>'+esc(e.etiqueta)+'</b> · '+esc(st)+'<em class="eqag">'+esc(ag)+'</em>'+(rcOk?'':'<em class="eqmot">control remoto no disponible: '+esc(c.motivo)+'</em>')+'</span><i class="eqrc'+(rcOk?'':' dis')+'" title="'+esc(rcOk?'Control remoto de '+e.etiqueta:'Control remoto no disponible: '+c.motivo)+'">🖥</i></div>';
 }
 function eqGrp(){
   var d=EQ.datos, key='equipos', folded=!!ICQ_FOLD[key], label, title, filas;
@@ -7180,7 +7204,11 @@ function eqGrp(){
   else {
     label='Fuera de línea '+d.fueraDeLinea+'/'+d.total+' · '+d.enLinea+' en línea';
     title=d.fueraDeLinea+' de '+d.total+' equipos de AdmiraNeXT no accesibles'+(d.sinDato?' ('+d.sinDato+' sin datos)':'')+' · '+d.enLinea+' en línea · fuentes: latidos de presencia'+(d.fuentes&&d.fuentes.registro?' + registro de la flota':'')+(EQ.at?' · leído '+haceTxt(Math.round(EQ.at/1000)):'');
-    filas=d.equipos.map(eqFila).join('');
+    var gs=d.grupos||[], gi=-1; filas='';
+    d.equipos.forEach(function(e){
+      if(e.grupo!==gi){ gi=e.grupo; var de=d.equipos.filter(function(x){ return x.grupo===gi; }); filas+='<div class="eqsub" data-eqsub="'+gi+'">'+esc(gs[gi]||e.grupoNombre||'Equipos')+' · '+de.filter(function(x){ return x.estado==='en-linea'; }).length+'/'+de.length+' en línea</div>'; }
+      filas+=eqFila(e);
+    });
   }
   return '<div class="csec'+(folded?' col':'')+'" data-grp="'+key+'"><div class="cgrp" data-grp="'+key+'" title="'+esc(title)+'"><span class="chv">'+(folded?'▸':'▾')+'</span> '+esc(label)+'</div><div class="cbody">'+filas+'</div></div>';
 }
@@ -7313,12 +7341,13 @@ function wireIcq(){
     var g=e.target.closest('.cgrp');
     if(g){ var k=g.getAttribute('data-grp'); if(k){ if(icqGrupoAuto(k)) ICQ_UI.grupo[k]=!g.parentNode.classList.contains('col'); else { ICQ_FOLD[k]=!ICQ_FOLD[k]; saveIcqFold(); } renderContacts(); } return; }
     var tog=e.target.closest('.ctog'), r=e.target.closest('.crow'); if(!r) return;
+    if(r.classList.contains('eq')){ qsa('.crow',list).forEach(function(x){ x.classList.toggle('sel',x===r); }); if(r.getAttribute('data-rc')) openControlRemoto(r.getAttribute('data-rc'),r.getAttribute('data-rcname')); return; }   // t1422u: fila de equipo → control remoto (o nada si está deshabilitada)
     var id=r.getAttribute('data-id'), c=contact(id);
     ICQ.sel=id; qsa('.crow',list).forEach(function(x){ x.classList.toggle('sel',x.getAttribute('data-id')===id); });
     if(tog||(c&&c.deep)){ var ab=!icqFilaAbierta(c); ICQ_UI.fila[id]=ab; if(ab) ICQ_OPEN[id]=true; else delete ICQ_OPEN[id]; saveIcqFold(); renderContacts(); return; }
     if(e.isTrusted&&lastPointerType==='touch') openChat(id);
   });
-  list.addEventListener('dblclick',function(e){ if(e.target.closest('.cgrp')||e.target.closest('.ctog')) return; var r=e.target.closest('.crow'); if(!r) return; var id=r.getAttribute('data-id'), c=contact(id); if(c&&c.deep){ ICQ_OPEN[id]=true; saveIcqFold(); renderContacts(); return; } openChat(id); });
+  list.addEventListener('dblclick',function(e){ if(e.target.closest('.cgrp')||e.target.closest('.ctog')) return; var r=e.target.closest('.crow'); if(!r||r.classList.contains('eq')) return; var id=r.getAttribute('data-id'), c=contact(id); if(c&&c.deep){ ICQ_OPEN[id]=true; saveIcqFold(); renderContacts(); return; } openChat(id); });
   qs('#icqMain').addEventListener('click',function(){ sfxDing(); msgBox('ICQGram','Menú principal de ICQGram\n\nAñadir contactos, preferencias, cambiar estado…\n(Disponible en la versión 99b.)','info'); });
   qs('#icqSend').addEventListener('click',function(){ if(consejero(ICQ.who)){ sendReal(qs('#icqReal').value); return; } var b=qs('#icqOpts .btn'); if(b) b.click(); });
   qs('#icqReal').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendReal(qs('#icqReal').value); } });
@@ -9816,6 +9845,7 @@ function buildStart(){
   stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start,#findw,#deskfindw,#dispw')) closeStart(); },true);
   wireFindDialogs(); wireDisplayProps();
   wireAdmiraDirector();
+  wireControlRemoto();
 }
 
 var ADMIRA_DIRECTOR_URL='https://www.ainimation.studio/studio.html?lang=es';
@@ -10002,6 +10032,33 @@ function directorFullscreen(){
 function directorOpenExternal(){
   try{ window.open(ADMIRA_DIRECTOR_URL,'_blank','noopener,noreferrer'); }catch(e){}
   msgBox('Admira Director','Si el estudio no aparece dentro de la ventana (el sitio o el navegador pueden bloquear la incrustación), se ha abierto ainimation.studio en una ventana nueva.','info');
+}
+/* Control remoto desde el ICQGram (t1422u): abre /control/?rc=<id de la flota> en una ventana del 95 (iframe del mismo origen). Reutiliza la consola y los endpoints de /control. */
+var RC_URL=null;
+function rcUrl(id,nombre){ return '/control/?rc='+encodeURIComponent(id)+'&name='+encodeURIComponent(nombre||id); }
+function openControlRemoto(id,nombre){
+  id=String(id||''); if(!/^[A-Za-z0-9._-]{3,80}$/.test(id)) return false;
+  var w=qs('#rcw'); if(!w) return false;
+  RC_URL=rcUrl(id,nombre);
+  w.style.display='block';
+  qs('#rcT').textContent='Control remoto · '+(nombre||id);
+  qs('#rcEq').textContent='🖥 '+(nombre||id)+' · mismo control que admira.live/control';
+  addTask('rcw','Control remoto · '+(nombre||id),'director',[w]);
+  var fr=qs('#rcFrame'); if(fr) fr.setAttribute('src',RC_URL);
+  focusWin(w);
+  if(!w.classList.contains('max')) winMaximize(w);   // el 95 es de 640×480: la consola de control necesita todo el escritorio
+  return true;
+}
+function closeControlRemoto(){
+  var fr=qs('#rcFrame'); if(fr) fr.setAttribute('src','about:blank');
+  var w=qs('#rcw'); if(w){ w.style.display='none'; if(w.classList.contains('max')) winRestore(w); }
+  RC_URL=null; removeTask('rcw');
+}
+function wireControlRemoto(){
+  var c=qs('[data-close="rcw"]'), m=qs('[data-min="rcw"]'), x=qs('#rcExt');
+  if(c&&!c._wired){ c._wired=true; c.addEventListener('click',closeControlRemoto); }
+  if(m&&!m._wired){ m._wired=true; m.addEventListener('click',function(){ minimize('rcw'); }); }
+  if(x&&!x._wired){ x._wired=true; x.addEventListener('click',function(e){ e.preventDefault(); if(RC_URL) try{ window.open(RC_URL,'_blank','noopener'); }catch(er){} }); }
 }
 function wireAdmiraDirector(){
   var fs=qs('#dirFs'), ext=qs('#dirExt');

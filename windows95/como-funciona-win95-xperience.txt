@@ -248,3 +248,6 @@ En este documento no hay secretos. Lo no comprobado se marca
 Traspaso del Consejo  ·  25-11-2026  ·  Europe/Madrid
 Fin del documento. Está en Miscelánea, solo lectura.
 ========================================================================
+
+ICQGRAM · EQUIPOS Y CONTROL REMOTO (t1421u/t1422u)
+El grupo «Fuera de línea x/13 · n en línea» lista los 13 equipos de AdmiraNeXT en 4 subgrupos (Pilares AdmiraNeXT Lab: MacStudio, MacMini · Pilares portátiles: MBP14, MBP16 · Superordenadores: AdmiraNeXT01…05 · MacBook Air: Rosa, Crema, Plata, Azul). Estado y agentes salen de /api/win95/equipos (latidos de presencia + registro de la flota); sin dato = fuera de línea y se dice. Clic en un equipo en línea con ruta de control abre una ventana del 95 con /control/?rc=<id de la flota>, la misma consola de admira.live/control; sin ruta o dormido, la fila sale deshabilitada con el motivo. Se refresca igual que la presencia (al cargar, cada 15 min visible y al cambiar).

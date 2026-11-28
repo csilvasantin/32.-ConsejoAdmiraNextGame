@@ -181,7 +181,8 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
 
-  function frameFailure(err, text) {
+  function frameFailure(err, text, attempts) {
+    var screen = false;
     var status = err && err.status ? err.status : 0;
     var source = text || (err && err.message) || '';
     var body = parseErrorBody(source) || {};
@@ -203,6 +204,15 @@
     } else if (/ERR_STALE_FRAME|capture_stale/.test(String(source)) || body.error === 'capture_stale') {
       title = 'La imagen no es de ahora';
       hint = 'El fotograma es viejo y no se cuenta como en vivo. Se pide otro.';
+      unknown = false;
+    } else if (/could not create image from display/i.test(String(source)) && (/SCREEN_CAPTURE_FAILED|capture_transient|ERR_CAPTURE_TRANSIENT/.test(String(source)) || body.error === 'capture_transient')) {
+      // t1424u: «could not create image from display» NO es un fallo transitorio cuando se repite: es que macOS no
+      // tiene pantalla que fotografiar (dormida, bloqueada, o portátil con la tapa cerrada y sin monitor).
+      // Reintentar cada 1,2 s para siempre no la despierta: se avisa con la causa real y se espacian los intentos.
+      screen = true;
+      title = 'Pantalla dormida, bloqueada o con la tapa cerrada';
+      hint = 'macOS no puede crear imagen de una pantalla dormida o bloqueada, ni de un portátil con la tapa cerrada y sin monitor. No es un permiso de Grabación de pantalla ni un fallo del relé. «☀️ Despertar» enciende la pantalla; si sigue igual, hay que abrir la tapa o desbloquear en el propio equipo (desde aquí no se teclean contraseñas).';
+      retryMs = (attempts || 0) >= 3 ? 6000 : 1200;
       unknown = false;
     } else if (/ERR_CAPTURE_PAUSED|ERR_CAPTURE_TRANSIENT|SCREEN_CAPTURE_FAILED|capture_transient/.test(String(source)) || body.error === 'capture_transient') {
       title = 'La captura se interrumpió';
@@ -251,6 +261,7 @@
       hint: hint,
       retryMs: retryMs,
       definitive: definitive,
+      screen: screen,
       relayFault: (status >= 500 || timeout) && !definitive
     };
   }

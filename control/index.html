@@ -30,7 +30,7 @@
 <script src="/control/fleet-mesh.js?v=20261110-control-lan-55a36066f39c"></script>
 <script src="/control/rc-stream.js?v=20261109-control-lan"></script>
 <script src="/control/equipos.js?v=20261107-r2"></script>
-<script src="/fleet-control/machine-id.js?v=20261107-r3-35cb3707b6e6"></script>
+<script src="/fleet-control/machine-id.js?v=20261128-r4-2ce536bb8b91"></script>
 <script>
 (function(){
   try{
@@ -4215,13 +4215,33 @@ function collapseAllToggle(){
       state.timer=setTimeout(frameLoop,Math.max(0,(1000/state.targetFps)-dt));
     }catch(err){
       if(cur!==state||state.closed)return;
-      const fallo=frameFallo(err,String(err&&(err.message||err)||''));
       state.fallosFeed=(state.fallosFeed||0)+1;
+      const fallo=frameFallo(err,String(err&&(err.message||err)||''),state.fallosFeed);
       if(state.stat){state.stat.textContent=state.img.getAttribute('src')?'imagen congelada · sin fotograma nuevo':'sin fotograma';state.stat.style.color='#ffb454';}
       state.msg.style.display='block';
-      state.msg.innerHTML=dsEsc(fallo.title)+'<br><b>'+dsEsc(fallo.cause)+'</b><br><br>'+dsEsc(fallo.hint)+'<br><small>reintento '+state.fallosFeed+' · '+(fallo.definitive?'el relay ya contestó; se reintenta despacio':'reconexión automática cada 1,2 s')+'</small>';
+      state.msg.innerHTML=dsEsc(fallo.title)+'<br><b>'+dsEsc(fallo.cause)+'</b><br><br>'+dsEsc(fallo.hint)+'<br><small>reintento '+state.fallosFeed+' · '+(fallo.definitive?'el relay ya contestó; se reintenta despacio':'reconexión automática cada '+((fallo.retryMs||1200)/1000).toString().replace('.',',')+' s')+'</small>';
+      if(fallo.screen){
+        /* t1424u: pantalla dormida/bloqueada/tapa cerrada. Una sola orden de despertar sola (caffeinate -u -d por
+           /api/wake, sin TCC, sin foco, sin mover ventanas) y el botón para repetirla. No se teclean contraseñas. */
+        state.msg.innerHTML+='<br><br>'+(state.wakeNota?('<small>☀️ '+dsEsc(state.wakeNota)+'</small><br>'):'')+'<button type="button" id="rc-wake" class="pill" style="font-size:13px;padding:7px 14px">☀️ Despertar</button>';
+        const bw=state.msg.querySelector('#rc-wake'); if(bw) bw.onclick=(ev)=>{ ev.stopPropagation(); rcDespertar(state,true); };
+        if(!state.autoDespertada){ state.autoDespertada=true; rcDespertar(state,false); }
+      }
       state.timer=setTimeout(frameLoop,fallo.retryMs||1200);
     }
+  }
+  async function rcDespertar(state,manual){
+    if(!state||state.closed||state.despertando) return;
+    state.despertando=true;
+    const bw=state.msg&&state.msg.querySelector&&state.msg.querySelector('#rc-wake'); if(bw){ bw.disabled=true; bw.textContent='☀️ Despertando…'; }
+    try{
+      const d=await api('/wake',{method:'POST',body:JSON.stringify({machine:state.machine})});
+      state.wakeNota=(d&&d.ok)?('orden de despertar enviada · '+((d.pasos||[]).slice(-1)[0]||'pantalla despierta')):('no se pudo despertar: '+((d&&d.error)||'sin respuesta'));
+    }catch(e){ state.wakeNota='no se pudo despertar: '+((e&&e.msg)||'sin red hacia el hub'); }
+    state.despertando=false;
+    if(!state||state.closed||cur!==state) return;
+    if(bw){ bw.disabled=false; bw.textContent='☀️ Despertar'; }
+    if(manual){ clearTimeout(state.timer); state.timer=setTimeout(frameLoop,1500); }   // pide ya otro fotograma
   }
   /* CADA FALLO CON SU CAUSA (2026-08-10). Antes se colgaba SIEMPRE la misma pista
      —«falta conceder Grabación de pantalla»— debajo de cualquier error, así que un
@@ -4231,8 +4251,8 @@ function collapseAllToggle(){
   /* OVERLAY VERAZ (mejora 3, decisión 0148, 4-sep-2026). Cada fallo con su título y su
      causa REAL: un 424 del hub es la máquina (agente/permiso), un 401 en un relé de respaldo
      es «ese relé no tiene tu sesión» (no un problema de login), un 5xx es el relé. */
-  function frameFallo(err,txt){
-    if(window.AdmiraRcMachine&&typeof AdmiraRcMachine.frameFailure==='function') return AdmiraRcMachine.frameFailure(err,txt);
+  function frameFallo(err,txt,intentos){
+    if(window.AdmiraRcMachine&&typeof AdmiraRcMachine.frameFailure==='function') return AdmiraRcMachine.frameFailure(err,txt,intentos);
     return {title:'Esperando al agente…',cause:String(txt||'').slice(0,160),hint:'Fleet Mesh probará otro relay.',retryMs:1200,definitive:false};
   }
   function tituloDeFallo(err,txt){ return frameFallo(err,txt).title; }

@@ -27,12 +27,19 @@ export const DEMOS = Object.freeze([
     url: URL_DEMO_PORTAVENTURANEXT,
     ico: 'demoPan',
   }),
+  Object.freeze({
+    id: 'matrix',
+    label: 'Demo Matrix',
+    url: null,
+    action: 'demo-matrix',
+    ico: 'demoMatrix',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
 export function listDemos() {
   return DEMOS.map(function (d) {
-    return { id: d.id, label: d.label, url: d.url, ico: d.ico };
+    return { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
   });
 }
 

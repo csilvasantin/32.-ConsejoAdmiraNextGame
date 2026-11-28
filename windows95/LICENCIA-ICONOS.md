@@ -102,3 +102,10 @@ montaña y arena, paleta clásica), no el logotipo oficial de
 PortAventura Park ni de PortAventura World. Las marcas siguen siendo
 de sus dueños. Uso interno en esta Xperiencia, con sesión.
 
+## Icono de Demo Matrix (Inicio > Documentos)
+
+Pixel-art propio (`icons/demo-matrix-16.png` y `demo-matrix-32.png`):
+lluvia verde sobre negro y dos píldoras (azul y roja), paleta clásica.
+No reproduce fotogramas ni logotipos de The Matrix. Uso interno en esta
+Xperiencia, con sesión.
+

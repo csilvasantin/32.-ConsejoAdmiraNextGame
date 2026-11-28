@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 2);
+  assert.equal(list.length, 3);
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "Demo AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -39,16 +39,22 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[1].url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(list[1].url, URL_DEMO_PAN);
   assert.equal(list[1].ico, "demoPan");
+  assert.equal(list[2].id, "matrix");
+  assert.equal(list[2].label, "Demo Matrix");
+  assert.equal(list[2].url, null);
+  assert.equal(list[2].action, "demo-matrix");
+  assert.equal(list[2].ico, "demoMatrix");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
+  assert.equal(demoById("matrix").action, "demo-matrix");
   assert.equal(demoById("no-existe"), null);
 });
 
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 2);
-  assert.equal(DEMOS.length, 2);
+  assert.equal(listDemos().length, 3);
+  assert.equal(DEMOS.length, 3);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -56,9 +62,11 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261128-r345/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261128-r356/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(d\.url\)/);
+  assert.match(html, /function startDemoMatrix\(/);
+  assert.match(html, /action==='demo-matrix'/);
   assert.match(html, /kind==='docs'[\s\S]{0,400}startDemoShortcuts\(/);
   assert.match(html, /data-shortcut/);
   assert.match(html, /lnk-arr/);
@@ -90,6 +98,10 @@ test("iconos de acceso directo por proyecto existen y están cableados", () => {
   assert.equal(existsSync(join(root, "windows95/icons/lnkarr.png")), true);
   assert.match(html, /demoAdmira:'icons\/admira-nube-32\.png/);
   assert.match(html, /demoPan:'icons\/demo-pan-32\.png\?v=20261128-r345'/);
+  assert.match(html, /demoMatrix:'icons\/demo-matrix-32\.png\?v=20261128-r356'/);
   assert.match(html, /demoAdmira:SV\(/);
   assert.match(html, /demoPan:SV\(/);
+  assert.match(html, /demoMatrix:SV\(/);
+  assert.equal(existsSync(join(root, "windows95/icons/demo-matrix-16.png")), true);
+  assert.equal(existsSync(join(root, "windows95/icons/demo-matrix-32.png")), true);
 });

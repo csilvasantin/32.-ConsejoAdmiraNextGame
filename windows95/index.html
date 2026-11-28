@@ -909,9 +909,17 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 .rundlg .run-fb.run-ok{color:#000080}
 .rundlg .run-fb[hidden],.rundlg .run-help[hidden]{display:none}
 .rundlg .run-help{margin:8px 0 0;max-height:160px;overflow:auto;background:#fff;padding:6px;font:11px/14px "Lucida Console","Courier New",monospace;white-space:pre-wrap;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
-#stage.theme-matrix .rundlg .run-help{background:rgba(0,20,8,.86);color:#9f6;box-shadow:inset 0 0 0 1px #00ff41}
+#stage.theme-matrix .rundlg .run-help{background:#000;color:#33ff66;box-shadow:inset 0 0 0 1px #145c28;font:12px/16px "Lucida Console","Courier New",monospace}
 #stage.theme-matrix .rundlg .run-fb{color:#ff8080}
-#stage.theme-matrix input[type="text"],#desktop.theme-matrix input[type="text"]{background:#03140c;color:#d8ffe6}
+#stage.theme-matrix .mi:hover,#desktop.theme-matrix .mi:hover,
+#stage.theme-matrix .mi.hl,#desktop.theme-matrix .mi.hl{background:#005a22;color:#d8ffe6}
+.rundlg .run-input{flex:1;height:22px;border:0;padding:2px 5px;font:13px/16px "Lucida Console","Courier New",monospace;background:#fff;color:#000;caret-color:#000;-webkit-user-select:text;user-select:text;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#stage.theme-matrix .rundlg .run-input,#desktop.theme-matrix .rundlg .run-input,
+#stage.theme-matrix input[type="text"],#desktop.theme-matrix input[type="text"]{background:#000;color:#33ff66;caret-color:#33ff66;-webkit-text-fill-color:#33ff66;font:13px/16px "Lucida Console","Courier New",monospace;box-shadow:inset 0 0 0 1px #145c28,0 0 0 1px #003814}
+#stage.theme-matrix .rundlg .run-input::selection,#desktop.theme-matrix .rundlg .run-input::selection{background:#005a22;color:#33ff66}
+#stage.theme-matrix .rundlg .run-open-lbl,#desktop.theme-matrix .rundlg .run-open-lbl{color:#d8ffe6}
+#stage.theme-matrix .rundlg .msg,#desktop.theme-matrix .rundlg .msg{color:#d8ffe6}
+#stage.theme-matrix .rundlg .msg b,#desktop.theme-matrix .rundlg .msg b{color:#33ff66}
 /* Píldoras Matrix + Deus Ex Machina (AI flow) */
 .mx-pills{position:absolute;inset:0;z-index:8000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#04150c 0%,#020604 62%,#000 100%);color:#d8ffe6;font-family:"Segoe UI",Tahoma,sans-serif;pointer-events:auto}
 .deus-root{position:absolute;inset:0;z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;background:radial-gradient(ellipse at 50% 30%,#2a1406 0%,#0a0603 42%,#030201 100%);color:#ffd078;font-family:"Segoe UI",Tahoma,sans-serif;pointer-events:auto}
@@ -2421,6 +2429,7 @@ var CONFIG = {
     control:'icons/control.png?v=20261128-r341',
     demoAdmira:'icons/admira-nube-32.png?v=20261128-r345',
     demoPan:'icons/demo-pan-32.png?v=20261128-r345',
+    demoMatrix:'icons/demo-matrix-32.png?v=20261128-r356',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
     browser:'icono_netscape.png',
@@ -2641,7 +2650,9 @@ var ICONS={
   printers:SV('0 0 32 32','<rect x="9" y="2" width="14" height="12" fill="#fff" stroke="#000"/><rect x="5" y="14" width="22" height="12" fill="#dfdfbf" stroke="#000"/><rect x="8" y="16" width="16" height="2" fill="#808080"/><rect x="9" y="20" width="2" height="1" fill="#f00"/><rect x="12" y="20" width="2" height="1" fill="#080"/>'),
   control:SV('0 0 32 32','<rect x="2" y="2" width="24" height="24" fill="#c0c0c0" stroke="#000"/><rect x="7" y="7" width="8" height="6" fill="#000080"/><rect x="8" y="8" width="6" height="3" fill="#008080"/><rect x="17" y="7" width="5" height="7" fill="#c0c0ff" stroke="#000"/><rect x="7" y="17" width="4" height="5" fill="#ff0" stroke="#000"/><rect x="16" y="18" width="7" height="4" fill="#c0c0c0" stroke="#000"/>'),
   demoAdmira:SV('0 0 16 16','<rect x="3" y="7" width="10" height="5" fill="#679243"/><rect x="5" y="5" width="6" height="4" fill="#7aa84e"/><rect x="4" y="8" width="8" height="1" fill="#8fbf5a"/>'),
-  demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>')
+  demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>'),
+  demoMatrix:SV('0 0 16 16','<rect x="0" y="0" width="16" height="16" fill="#000"/><rect x="3" y="1" width="1" height="8" fill="#33ff66"/><rect x="6" y="3" width="1" height="7" fill="#00b43c"/><rect x="9" y="2" width="1" height="8" fill="#33ff66"/><rect x="12" y="4" width="1" height="6" fill="#00b43c"/><rect x="2" y="12" width="5" height="3" fill="#2850dc"/><rect x="9" y="12" width="5" height="3" fill="#e02020"/>')
+
 
 };
 /* ---------- logotipo homenaje «Admira 95» (bandera con estela de píxeles) ---------- */
@@ -5209,7 +5220,7 @@ function openRunDlg(){
   var w=document.createElement('div'), key='rundlg'; w.className='win dlg rundlg'; w.id=key; w.style.width='360px';
   w.innerHTML='<div class="tb"><span class="t">Ejecutar</span><span class="x gap">×</span></div>'
     +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg" style="margin:0 0 8px">Escriba un comando del Modo Experto (con o sin /) y Admira 95 lo ejecutará.<br>Pruebe <b>demo</b>, <b>matrix</b> (entorno), <b>deus</b> o <b>deux</b> (píldoras), <b>win95</b> o <b>ayuda</b>.<br>Ejecuta <b>Computer</b> o <b>Entrelazado</b>. Monitor y Extended están en Inicio → Configuración → Pantalla...</div>'
-    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input type="text" value="demo" spellcheck="false" autocapitalize="off" style="flex:1;height:20px;border:0;padding:2px 4px;font:inherit;background:#fff;-webkit-user-select:text;user-select:text;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf"></label>'
+    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off"></label>'
     +'<div class="run-fb" data-run-fb hidden></div>'
     +'<pre class="run-help" data-run-help hidden></pre></div>'
     +'<div class="acts"><button class="btn" data-ok>Aceptar</button> <button class="btn" data-cancel>Cancelar</button></div>';
@@ -9761,13 +9772,122 @@ function startDemoShortcuts(){
   if(L&&typeof L.listDemos==='function') list=L.listDemos();
   else if(L&&Array.isArray(L.DEMOS)) list=L.DEMOS.slice();
   return (list||[]).map(function(d){
-    return {id:d.id,name:d.label,ico:d.ico,url:d.url};
+    return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
   });
 }
 function openStartDemo(d){
-  if(!d||!d.url) return;
+  if(!d) return;
+  if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
+  if(!d.url) return;
   openBrowser();
   brNavegar(d.url);
+}
+var MATRIX_DEMO={on:false,token:0,esc:null};
+function cancelDemoMatrix(){
+  if(!MATRIX_DEMO.on&&!MATRIX_DEMO.esc) { MATRIX_DEMO.token++; return; }
+  MATRIX_DEMO.on=false; MATRIX_DEMO.token++;
+  if(MATRIX_DEMO.esc){ document.removeEventListener('keydown',MATRIX_DEMO.esc,true); MATRIX_DEMO.esc=null; }
+  if(ghostEl) ghostEl.style.display='none';
+  qsa('#smenu .mi').forEach(function(m){ m.classList.remove('hl'); });
+}
+function startDemoMatrix(){
+  cancelDemoMatrix();
+  MATRIX_DEMO.on=true; MATRIX_DEMO.token++;
+  var tk=MATRIX_DEMO.token;
+  function onEsc(e){
+    if(!e||e.key!=='Escape') return;
+    if(!MATRIX_DEMO.on||tk!==MATRIX_DEMO.token) return;
+    e.preventDefault(); e.stopPropagation();
+    cancelDemoMatrix();
+  }
+  MATRIX_DEMO.esc=onEsc;
+  document.addEventListener('keydown',onEsc,true);
+  runDemoMatrix(tk).then(function(){
+    if(tk===MATRIX_DEMO.token) cancelDemoMatrix();
+  },function(e){
+    if(e!==ABORT&&tk===MATRIX_DEMO.token) cancelDemoMatrix();
+  });
+}
+function waitDemo(ms,tk){
+  return new Promise(function(res,rej){
+    setTimeout(function(){ if(tk!==MATRIX_DEMO.token) rej(ABORT); else res(); },ms);
+  });
+}
+function demoGhostMove(target,tk,ms){
+  return new Promise(function(res,rej){
+    if(!target){ rej(new Error('sin destino')); return; }
+    if(tk!==MATRIX_DEMO.token){ rej(ABORT); return; }
+    var p=target.x!==undefined?target:centerOf(target), sx=G.x, sy=G.y, dx=p.x-sx, dy=p.y-sy, dist=Math.sqrt(dx*dx+dy*dy);
+    var dur=ms; if(dur==null||dur===0) dur=Math.min(1100,280+dist*2.2);
+    if(dur<=1){ G.x=p.x; G.y=p.y; placeGhost(); res(); return; }
+    var cx=sx+dx*0.5-dy*0.15, cy=sy+dy*0.5+dx*0.15, t0=now();
+    function step(){
+      if(tk!==MATRIX_DEMO.token){ rej(ABORT); return; }
+      var u=Math.min(1,(now()-t0)/dur), e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+      var iu=1-e, b=2*iu*e, a=iu*iu, c=e*e;
+      G.x=a*sx+b*cx+c*p.x; G.y=a*sy+b*cy+c*p.y; placeGhost();
+      if(u<1) requestAnimationFrame(step); else res();
+    }
+    requestAnimationFrame(step);
+  });
+}
+async function demoGhostClick(el,tk,moveMs){
+  await demoGhostMove(el,tk,moveMs); await waitDemo(80,tk);
+  el.classList.add('pressed','hl'); await waitDemo(110,tk);
+  el.classList.remove('pressed'); fire(el,'click'); await waitDemo(120,tk);
+}
+async function runDemoMatrix(tk){
+  var L=window.Win95DemoMatrix||{};
+  var reduced=false;
+  if(typeof L.prefersReducedMotion==='function') reduced=L.prefersReducedMotion();
+  else if(window.Win95Deus&&typeof window.Win95Deus.prefersReducedMotion==='function') reduced=window.Win95Deus.prefersReducedMotion();
+  var T=(L.demoMatrixTimings?L.demoMatrixTimings(reduced):{afterTheme:reduced?40:520,afterMenu:reduced?40:380,afterHover:reduced?60:720,typeMs:reduced?16:110,typeJitter:reduced?0:70,afterType:reduced?40:420,afterOk:reduced?80:700,afterPills:reduced?80:800,ghostMoveMs:reduced?1:0});
+  var phrase=(L.DEUS_EX_MACHINA_TEXT)||'Deus Ex Machina';
+  if(ghostEl){ ghostEl.style.display='block'; ghostEl.style.visibility=''; }
+  if(window.Win95DeusBoot&&typeof window.Win95DeusBoot.openMatrix==='function') window.Win95DeusBoot.openMatrix();
+  else if(window.Win95Experto&&typeof window.Win95Experto.setMatrixTheme==='function') window.Win95Experto.setMatrixTheme(true);
+  await waitDemo(T.afterTheme,tk);
+  var startBtn=qs('#start'), menu=qs('#smenu'), runItem=qs('#mi-run');
+  if(startBtn&&menu&&!menu.classList.contains('open')){ menu.classList.add('open'); startBtn.classList.add('on'); }
+  if(startBtn) await demoGhostMove(startBtn,tk,T.ghostMoveMs||undefined);
+  await waitDemo(T.afterMenu,tk);
+  qsa('#smenu .mi').forEach(function(m){ m.classList.remove('hl'); });
+  if(runItem){ runItem.classList.add('hl'); await demoGhostMove(runItem,tk,T.ghostMoveMs||undefined); }
+  await waitDemo(T.afterHover,tk);
+  if(runItem) await demoGhostClick(runItem,tk,T.ghostMoveMs||undefined);
+  await waitDemo(80,tk);
+  var dlg=RUNDLG||qs('#rundlg')||qs('.rundlg');
+  var inp=dlg?qs('input',dlg):null;
+  if(!inp){ openRunDlg(); dlg=RUNDLG; inp=dlg?qs('input',dlg):null; }
+  if(!inp) throw new Error('sin Ejecutar');
+  inp.value=''; inp.focus();
+  var moveMs=T.ghostMoveMs||undefined;
+  await demoGhostMove(inp,tk,moveMs);
+  for(var i=0;i<phrase.length;i++){
+    if(tk!==MATRIX_DEMO.token) throw ABORT;
+    inp.value+=phrase.charAt(i);
+    try{ inp.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+    var typ=T.typeMs+(T.typeJitter?Math.random()*T.typeJitter:0);
+    await waitDemo(typ,tk);
+  }
+  await waitDemo(T.afterType,tk);
+  var okBtn=dlg?qs('[data-ok]',dlg):null;
+  if(okBtn) await demoGhostClick(okBtn,tk,moveMs);
+  else if(typeof parseRun==='function'&&typeof dispatchRun==='function'){ dispatchRun(parseRun(phrase)); }
+  await waitDemo(T.afterOk,tk);
+  var red=null, t0=now(), limit=reduced?800:2500;
+  while(now()-t0<limit){
+    if(tk!==MATRIX_DEMO.token) throw ABORT;
+    red=document.querySelector('[data-pill="roja"]');
+    if(red) break;
+    await waitDemo(reduced?20:50,tk);
+  }
+  if(red){
+    await waitDemo(T.afterPills,tk);
+    await demoGhostClick(red,tk,moveMs);
+  }else if(window.Win95DeusBoot&&typeof window.Win95DeusBoot.openDeus==='function'){
+    window.Win95DeusBoot.openDeus();
+  }
 }
 function fillStartSub(kind){
   var sub=qs('#sub'); if(!sub) return;
@@ -10498,8 +10618,10 @@ function boot(){
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261128-r345';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261128-r356';
+  import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
+  window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
 </script>
 </body>

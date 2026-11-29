@@ -713,7 +713,8 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mpCard .low{height:22%;background:linear-gradient(90deg,#0a2a6a 0,#0a2a6a 14%,#fff 14%,#fff 28%,#3a006a 28%,#3a006a 42%,#111 42%,#111 100%)}
 #mpCard .box{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:8px 14px;border:2px solid #fff;background:#000;color:#fff;text-align:center;font:bold 14px Arial,sans-serif;white-space:nowrap}
 #mpCard .box small{display:block;margin-top:4px;font-weight:normal;font-size:10px;color:#ccc}
-.mptrk{position:absolute;left:10px;right:10px;top:300px;height:16px}
+.mptrk{touch-action:none;user-select:none;position:absolute;left:10px;right:10px;top:300px;height:16px}
+.mptrk .seek-time{position:absolute;top:19px;transform:translateX(-50%);padding:1px 4px;background:#ffffe1;color:#000;border:1px solid #000;white-space:nowrap;pointer-events:none;z-index:2;font-variant-numeric:tabular-nums}
 .mptrk .groove{position:absolute;left:0;right:0;top:6px;height:4px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
 .mptrk .ticks{position:absolute;left:5px;right:5px;top:14px;height:3px;background:repeating-linear-gradient(90deg,#000 0,#000 1px,transparent 1px,transparent 10%)}
 .mptrk .thumb{position:absolute;top:0;left:0;width:11px;height:14px;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080}
@@ -2132,7 +2133,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="mpv" id="mpStage"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
         <div id="mpCard"><div class="bars"><i style="background:#c0c0c0"></i><i style="background:#c0c000"></i><i style="background:#00c0c0"></i><i style="background:#00c000"></i><i style="background:#c000c0"></i><i style="background:#c00000"></i><i style="background:#0000c0"></i></div><div class="low"></div><div class="box">admira.tv · <span id="mpTag">#win95</span><small id="mpMsg">Esperando contenidos de admira.studio…</small></div></div>
       </div>
-      <div class="mptrk"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
+      <div class="mptrk"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div><output class="seek-time" id="mpSeekTime" hidden></output></div>
       <div class="mpbtns"><button class="btn" id="mpPlay" type="button" title="Reproducir"></button><button class="btn" id="mpStop" type="button" title="Detener"></button><span class="sep"></span><button class="btn" id="mpPrev" type="button" title="Anterior"></button><button class="btn" id="mpNext" type="button" title="Siguiente"></button><span class="sep"></span><button class="btn" id="mpEject" type="button" title="Lista de reproducción"></button><span id="mpLive"><i></i>SIN SEÑAL</span><span id="mpPos" hidden></span></div>
       <div id="mpList" role="listbox" aria-label="Playlist"></div>
       <div class="sbar1" id="mpSt">Listo</div>
@@ -8769,13 +8770,28 @@ function mpSeekRatio(e){
   var trk=qs('#mpw .mptrk'), r=trk.getBoundingClientRect(), w=Math.max(1,r.width-11);
   return Math.max(0,Math.min(1,(e.clientX-r.left-5)/w));
 }
+function mpSeekDuration(){
+  var v=mpVid();
+  return MP.mode==='video'&&v&&isFinite(v.duration)&&v.duration>0?v.duration:0;
+}
+function mpSeekPreview(e){
+  var tip=qs('#mpSeekTime'), trk=qs('#mpw .mptrk'), d=mpSeekDuration();
+  tip.hidden=!d;
+  if(!d) return;
+  tip.textContent=mpClock(mpSeekRatio(e)*d);
+  var x=5+mpSeekRatio(e)*Math.max(0,trk.clientWidth-11), half=tip.offsetWidth/2;
+  tip.style.left=Math.max(half,Math.min(trk.clientWidth-half,x))+'px';
+}
 function mpSeekTo(k){
+  if(!mpSeekDuration()) return;
+  k=Math.max(0,Math.min(1,k));
   var v=mpVid(), thumb=qs('#mpThumb'), trk=qs('#mpw .mptrk');
   thumb.style.left=Math.round(k*Math.max(0,(trk.offsetWidth-11)))+'px';
   if(MP.mode==='video'&&v&&v.duration&&isFinite(v.duration)&&v.duration>0){
     try{ v.currentTime=k*v.duration; }catch(e){}
     var t=Math.round(v.currentTime), d=Math.round(v.duration);
     mpStatus((MP.paused?'En pausa · ':'')+t+' / '+d+' s · '+mpTag());
+    mpUpdateTime();
   }
 }
 function wireMedia(){
@@ -8810,13 +8826,16 @@ function wireMedia(){
   qs('#mpw .mpv').addEventListener('dblclick',function(e){ e.preventDefault(); e.stopPropagation(); if(!mpListOpen()) mpToggleFS(); });
   var trk=qs('#mpw .mptrk');
   trk.addEventListener('pointerdown',function(e){
-    e.stopPropagation(); MP.seek=true;
+    if(e.button!==0||!mpSeekDuration()) return;
+    e.preventDefault(); e.stopPropagation(); MP.seek=true;
+    mpSeekPreview(e);
     try{ trk.setPointerCapture(e.pointerId); }catch(err){}
     mpSeekTo(mpSeekRatio(e));
   });
-  trk.addEventListener('pointermove',function(e){ if(!MP.seek) return; mpSeekTo(mpSeekRatio(e)); });
-  function endSeek(e){ if(!MP.seek) return; MP.seek=false; try{ trk.releasePointerCapture(e.pointerId); }catch(err){} }
-  trk.addEventListener('pointerup',endSeek); trk.addEventListener('pointercancel',endSeek);
+  trk.addEventListener('pointermove',function(e){ mpSeekPreview(e); if(MP.seek) mpSeekTo(mpSeekRatio(e)); });
+  trk.addEventListener('pointerleave',function(){ if(!MP.seek) qs('#mpSeekTime').hidden=true; });
+  function endSeek(e){ if(!MP.seek) return; MP.seek=false; qs('#mpSeekTime').hidden=true; try{ trk.releasePointerCapture(e.pointerId); }catch(err){} }
+  trk.addEventListener('pointerup',endSeek); trk.addEventListener('pointercancel',endSeek); trk.addEventListener('lostpointercapture',endSeek);
   function mpWireVid(v){
     if(!v||v._mpWired) return; v._mpWired=true;
     ['timeupdate','durationchange','loadedmetadata','emptied','seeked'].forEach(function(event){ v.addEventListener(event,function(){ if(v===mpVid()) mpUpdateTime(); }); });

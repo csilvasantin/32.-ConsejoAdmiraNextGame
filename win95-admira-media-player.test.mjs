@@ -1,4 +1,5 @@
 import test from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -104,4 +105,31 @@ test('t1396u: si Firefox cierra el Fullscreen API con Esc (sin keydown), se reti
   assert.match(html, /MP\.apiFsOnce=true/);
   assert.match(html, /Si la API sí llegó a entrar, al salir hay que quitar también el overlay CSS/);
   assert.match(html, /if\(MP\.apiFsOnce \|\| !MP\.wantFs\)/);
+});
+
+
+test('#7845: seek clamps to media bounds, updates time and ignores unavailable duration', () => {
+  const video = { duration: 120, currentTime: 12 };
+  const thumb = { style: {} }, track = { offsetWidth: 211 };
+  let updates = 0;
+  const context = { MP: { mode: 'video', paused: true }, isFinite, Math,
+    mpVid: () => video, qs: selector => selector === '#mpThumb' ? thumb : track,
+    mpStatus() {}, mpTag: () => 'test', mpUpdateTime: () => updates++ };
+  vm.createContext(context);
+  vm.runInContext(html.slice(html.indexOf('function mpSeekDuration(){'), html.indexOf('function wireMedia(){')), context);
+  context.mpSeekTo(1.5);
+  assert.equal(video.currentTime, 120);
+  assert.equal(thumb.style.left, '200px');
+  context.mpSeekTo(-.5);
+  assert.equal(video.currentTime, 0);
+  assert.equal(updates, 2);
+  context.MP.mode = 'iframe';
+  context.mpSeekTo(.5);
+  assert.equal(video.currentTime, 0);
+  context.MP.mode = 'video';
+  for (const duration of [NaN, Infinity, 0]) {
+    video.duration = duration;
+    context.mpSeekTo(.5);
+    assert.equal(video.currentTime, 0);
+  }
 });

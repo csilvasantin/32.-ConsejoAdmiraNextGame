@@ -9703,13 +9703,28 @@ function verAgAppNombre(a){
   if(app==='claude') return 'app de Claude';
   return 'app de escritorio';
 }
+function verAgModoControl(a,accion){
+  // t1239u: si Neo tiene la app abierta y el CLI cerrado, Cerrar apunta a la app, no a la asignación (CLI).
+  if(a&&(a.esGrokBot||a.persona==='GrokBot'||a.id==='grokbot')) return 'desktop';
+  var asg=(a&&a.destinoEncargo&&a.destinoEncargo.entrega==='desktop')?'desktop':'cli';
+  var cli=a&&a.proceso&&a.proceso.cli==='abierto';
+  var desk=a&&a.proceso&&a.proceso.desktop==='abierto';
+  if(accion==='cerrar'){
+    if(desk&&!cli) return 'desktop';
+    if(cli&&!desk) return 'cli';
+    return asg;
+  }
+  if(!desk&&cli) return 'desktop';
+  if(desk&&!cli) return 'cli';
+  return asg;
+}
 function verAgAbrirControl(a,accion){
   verAgCerrarEncargo(); verAgCerrarMensaje();
   VERAG.ctrl=a; VERAG.ctrlAccion=accion;
   var box=qs('#verAgCtrl'), tit=qs('#verAgCtrlTit'), ent=qs('#verAgCtrlEnt'), av=qs('#verAgCtrlAviso'), ok=qs('#verAgCtrlOk');
   if(!box||!a||!a.destinoEncargo) return;
   var esGrok=!!(a.esGrokBot||a.persona==='GrokBot'||a.id==='grokbot');
-  var modo=esGrok?'desktop':((a.destinoEncargo.entrega==='desktop')?'desktop':'cli');
+  var modo=verAgModoControl(a,accion);
   var donde=a.destinoEncargo.equipo;
   var que=esGrok?'Grok Bot':(modo==='desktop'?verAgAppNombre(a):'CLI');
   if(tit) tit.textContent=(accion==='cerrar'?'Cerrar':'Abrir')+' '+a.nombre+' · '+que+' en '+donde;
@@ -9723,7 +9738,10 @@ function verAgAbrirControl(a,accion){
       av.style.display='block';
       av.textContent='Atención: '+a.nombre+' tiene una misión en curso'+(a.mision.encargo?' (#'+a.mision.encargo+(a.mision.titulo?' · '+a.mision.titulo:'')+')':'')+'. Cerrar cortará esa sesión.';
     } else if(accion==='cerrar'){
-      av.style.display='block'; av.textContent='Se va a cerrar '+que+' de '+a.nombre+' en '+donde+'. Confirma para encolar la orden.';
+      var otro='';
+      if(!esGrok&&modo==='cli'&&a.proceso&&a.proceso.desktop==='abierto') otro=' La app de '+verAgAppNombre(a).replace(/^app de /,'')+' seguirá abierta.';
+      if(!esGrok&&modo==='desktop'&&a.proceso&&a.proceso.cli==='abierto') otro=' El CLI seguirá abierto.';
+      av.style.display='block'; av.textContent='Se va a cerrar '+que+' de '+a.nombre+' en '+donde+'. Confirma para encolar la orden.'+otro;
     } else { av.style.display='none'; av.textContent=''; }
   }
   box.style.display='block';

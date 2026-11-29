@@ -20,6 +20,7 @@ import { validarSugerencias, lineaSugerencia } from "../../../win95-sugerencias-
 import { registrarEleccion, crearEncargo } from "../../_win95-contador.js";
 import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
 import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
+import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 import { leerAsignacion } from "../../_win95-asignacion.js";
 
 const RATE_MS = 15000;
@@ -77,10 +78,16 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
   if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave del panel en el proyecto" }, 503);
   const crudo = await request.text();
-  if (crudo.length > 6000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
+  if (crudo.length > 12000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
-  const v = validarEnvio(body);
+  const imgs = urlsImagenes(body && body.imagenes, request.url);
+  if (!imgs.ok) return json({ ok: false, error: imgs.error }, 400);
+  if (imgs.imagenes.length) {
+    const hay = await comprobarImagenes(env, imgs.imagenes);
+    if (!hay.ok) return json({ ok: false, error: hay.error }, 400);
+  }
+  const v = validarEnvio({ ...body, _nImagenes: imgs.imagenes.length });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
   const asig = await leerAsignacion(env);
   if (!permitidoLanzar(asig, v.destino.persona, v.destino.maquina)) {
@@ -104,7 +111,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (prev && ahora - prev < RATE_MS) return json({ ok: false, error: "espera unos segundos antes de enviar otra misión" }, 429);
     await store.put("win95:arq:rate:" + s.tipo, String(ahora), { expirationTtl: 60 }).catch(() => {});
   }
-  const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug) });
+  const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug), imagenes: imgs.imagenes.map((x) => x.url) });
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: "sin_confirmar" } : {}) }, 502);
   const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending", ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
   // Contador de 1 hora (t1220u): cualquier misión enviada a ese DeepAgent cierra su tanda abierta como «elegida».

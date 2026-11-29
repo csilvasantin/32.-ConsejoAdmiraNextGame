@@ -890,6 +890,17 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #veragw #verAgEnc textarea{width:100%;height:56px;box-sizing:border-box;font:11px "MS Sans Serif",Tahoma,sans-serif;margin:0 0 4px}
 #veragw #verAgEnc .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 #veragw #verAgEnc .encnote{font-size:11px;margin:0 0 4px;line-height:13px}
+
+#veragw .verAgAdj, #arqAdj{display:none;flex-wrap:wrap;align-items:flex-start;gap:4px;margin:0 0 4px}
+#veragw .verAgAdj.on, #arqAdj.on{display:flex}
+#veragw .verAgAdj .th, #arqAdj .th{position:relative;width:64px;height:48px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;flex:none}
+#veragw .verAgAdj .th img, #arqAdj .th img{display:block;width:100%;height:100%;object-fit:cover}
+#veragw .verAgAdj .th .btn, #arqAdj .th .btn{position:absolute;top:0;right:0;min-width:0;width:16px;height:16px;padding:0;line-height:12px;font-size:11px}
+#veragw .verAgAdjBtns, #arqAdjBtns{display:flex;align-items:center;gap:6px;margin:0 0 4px}
+#veragw .verAgAdjBtns .btn, #arqAdjBtns .btn{min-width:0;padding:1px 6px}
+#arqAdj{position:absolute;left:6px;right:6px;bottom:54px;margin:0;height:auto;max-height:52px;overflow:hidden;z-index:3}
+#arq.conadj textarea{bottom:108px}
+#arqAdjBtns{position:absolute;left:6px;bottom:30px;margin:0;z-index:4}#arq .arqnote{left:80px}
 #veragw .acts{text-align:right;padding:6px 10px 8px}
 #veragw .acts .btn{min-width:80px;margin-left:6px}
 #veragw #verAgSt{padding:0 10px 4px;font:11px "MS Sans Serif",Tahoma,sans-serif}
@@ -2194,7 +2205,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
-          <textarea id="verAgEncIn" maxlength="1500" placeholder="Escribe la misión o el mensaje"></textarea>
+          <textarea id="verAgEncIn" maxlength="1500" placeholder="Escribe la misión o el mensaje · pega o arrastra imágenes (Ctrl/Cmd+V)"></textarea>
+          <div id="verAgEncAdj" class="verAgAdj" aria-label="Imágenes adjuntas"></div>
+          <div class="verAgAdjBtns"><button class="btn" id="verAgEncClip" type="button" title="Adjuntar imagen (o pégala con Ctrl/Cmd+V)">Adjuntar</button><input id="verAgEncFile" type="file" accept="image/*" multiple hidden></div>
           <div class="encrow"><label for="verAgEncEnt">Entrega:</label>
             <select id="verAgEncEnt" aria-label="CLI o app de escritorio"><option value="cli">CLI</option><option value="desktop">app de escritorio</option></select>
           </div>
@@ -2230,8 +2243,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               </optgroup>
             </select>
           </div>
-          <textarea id="verAgMsgIn" maxlength="300" placeholder="Escribe el mensaje (máx. 300 caracteres)"></textarea>
-          <p class="encnote">El mensaje llega a su bandeja de admira.live, da igual qué cuenta de Grok Bot esté abierta en este Mac. Se anota el ordenador desde el que lo envías.</p>
+          <textarea id="verAgMsgIn" maxlength="300" placeholder="Escribe el mensaje (máx. 300) · pega o arrastra imágenes (Ctrl/Cmd+V)"></textarea>
+          <div id="verAgMsgAdj" class="verAgAdj" aria-label="Imágenes adjuntas"></div>
+          <div class="verAgAdjBtns"><button class="btn" id="verAgMsgClip" type="button" title="Adjuntar imagen (o pégala con Ctrl/Cmd+V)">Adjuntar</button><input id="verAgMsgFile" type="file" accept="image/*" multiple hidden></div>
+          <p class="encnote">El mensaje llega a su bandeja de admira.live, da igual qué cuenta de Grok Bot esté abierta en este Mac. Se anota el ordenador desde el que lo envías. Puedes pegar o arrastrar hasta 4 imágenes.</p>
           <p id="verAgMsgAviso" class="encwarn" style="display:none"></p>
           <button class="btn" id="verAgMsgAbrir" type="button" style="display:none;margin:0 0 4px">Abrir Grok Bot</button>
           <button class="btn" id="verAgMsgOk" type="button">Enviar</button>
@@ -2288,7 +2303,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="arqf"><label for="arqPara">Para:</label><select id="arqPara" aria-label="DeepAgent destinatario"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select><label>Asunto:</label><div class="arqsub" id="arqSub">Misión del Arquitecto</div></div>
       <div class="arqsg"><div class="arqsgh" id="arqSgH">Sugerencias del proyecto del DeepAgent…</div><div class="arqsgl" id="arqSgL" role="listbox" tabindex="0" aria-label="Misiones sugeridas para el DeepAgent"></div></div>
       <div class="arqcnt off" id="arqCnt" role="timer" aria-label="Cuenta atrás: si nadie elige, a su minuto de cada hora se lanza sola la sugerencia 1"></div>
-      <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o marca 1, 2 o 3 sugerencias de arriba (clic, o ↑/↓ o Tab y Espacio/Intro) · Ctrl/Cmd+Enter: con texto envía, vacío marca la resaltada"></textarea>
+      <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o marca 1, 2 o 3 sugerencias de arriba (clic, o ↑/↓ o Tab y Espacio/Intro) · pega o arrastra imágenes · Ctrl/Cmd+Enter: con texto envía, vacío marca la resaltada"></textarea>
+      <div id="arqAdj" class="verAgAdj" aria-label="Imágenes adjuntas"></div>
+      <div id="arqAdjBtns" class="verAgAdjBtns"><button class="btn" id="arqClip" type="button" title="Adjuntar imagen (o pégala con Ctrl/Cmd+V)">Adjuntar</button><input id="arqFile" type="file" accept="image/*" multiple hidden></div>
       <div class="arqnote" id="arqNote">Se crea un encargo real para ese DeepAgent en ese equipo. Al terminar vuelve a la Bandeja de entrada con inicio, fin, resultado y capturas.</div>
       <button class="btn" id="arqSend" type="button">Enviar</button><button class="btn" id="arqCancel" type="button">Cancelar</button>
       <div class="sbar1" id="arqSt">Listo.</div>
@@ -7085,7 +7102,8 @@ function realInput(on){ qs('#icqReal').style.display=on?'block':'none'; qs('#icq
    y su URL viaja con el mensaje (turno.imagen) hasta el encargo y el despertar del consejero. */
 var ICQIMG={blob:null,url:'',busy:false}, IMG_MAX_LADO=1600, IMG_MAX_BYTES=1500000;
 function quitarImagen(){ if(!ICQIMG) return; if(ICQIMG.url){ try{ URL.revokeObjectURL(ICQIMG.url); }catch(e){} } ICQIMG.blob=null; ICQIMG.url=''; var a=qs('#icqAdj'); if(a){ a.classList.remove('on'); qs('img',a).removeAttribute('src'); } }
-function imgReducir(file){
+function imgReducir(file,maxBytes){
+  maxBytes=maxBytes||IMG_MAX_BYTES;
   return new Promise(function(res,rej){
     var u=URL.createObjectURL(file), im=new Image();
     im.onload=function(){
@@ -7096,7 +7114,7 @@ function imgReducir(file){
         x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
         c.toBlob(function(b){
           if(!b){ URL.revokeObjectURL(u); rej(new Error('canvas')); return; }
-          if(b.size<=IMG_MAX_BYTES||intento>=6){ URL.revokeObjectURL(u); if(b.size>IMG_MAX_BYTES) rej(new Error('grande')); else res(b); return; }
+          if(b.size<=maxBytes||intento>=6){ URL.revokeObjectURL(u); if(b.size>maxBytes) rej(new Error('grande')); else res(b); return; }
           intento++; q=Math.max(0.5,q-0.1); k*=0.8; pase();
         },'image/jpeg',q);
       }
@@ -9658,6 +9676,104 @@ function verAgFilaGrok(g){
   row.appendChild(btns);
   return row;
 }
+
+/* Pegar / arrastrar imágenes en Encargar, Escribir a… y Nuevo mensaje (Carlos #7878).
+   Hasta 4, se reducen y suben a /api/chat/adjunto (sesión de admira.live; no públicas). */
+var VERAG_IMG_MAX=4, VERAG_IMG_BYTES=5000000;
+var VERAGIMG={enc:[],msg:[],arq:[]};
+function verAgPegarCaja(clave){
+  if(clave==='enc') return {list:function(){return VERAGIMG.enc;},set:function(a){VERAGIMG.enc=a;},box:'#verAgEncAdj',root:'#verAgEnc',file:'#verAgEncFile',st:'#verAgSt',win:null};
+  if(clave==='msg') return {list:function(){return VERAGIMG.msg;},set:function(a){VERAGIMG.msg=a;},box:'#verAgMsgAdj',root:'#verAgMsg',file:'#verAgMsgFile',st:'#verAgSt',win:null};
+  return {list:function(){return VERAGIMG.arq;},set:function(a){VERAGIMG.arq=a;},box:'#arqAdj',root:'#arq',file:'#arqFile',st:'#arqSt',win:'#arq'};
+}
+function verAgPegarLimpiar(clave){
+  var c=verAgPegarCaja(clave), arr=c.list();
+  arr.forEach(function(it){ if(it&&it.url){ try{ URL.revokeObjectURL(it.url); }catch(e){} } });
+  c.set([]);
+  verAgPegarPintar(clave);
+}
+function verAgPegarPintar(clave){
+  var c=verAgPegarCaja(clave), box=qs(c.box), arr=c.list();
+  if(!box) return;
+  box.innerHTML='';
+  if(!arr.length){ box.classList.remove('on'); if(c.win){ var w=qs(c.win); if(w) w.classList.remove('conadj'); } return; }
+  box.classList.add('on');
+  if(c.win){ var w=qs(c.win); if(w) w.classList.add('conadj'); }
+  arr.forEach(function(it,i){
+    var th=document.createElement('div'); th.className='th';
+    var im=document.createElement('img'); im.alt='adjunto '+(i+1); im.src=it.url;
+    var bx=document.createElement('button'); bx.type='button'; bx.className='btn'; bx.title='Quitar imagen'; bx.textContent='×';
+    bx.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); verAgPegarQuitar(clave,i); });
+    th.appendChild(im); th.appendChild(bx); box.appendChild(th);
+  });
+}
+function verAgPegarQuitar(clave,i){
+  var c=verAgPegarCaja(clave), arr=c.list().slice();
+  var it=arr[i]; if(it&&it.url){ try{ URL.revokeObjectURL(it.url); }catch(e){} }
+  arr.splice(i,1); c.set(arr); verAgPegarPintar(clave);
+}
+function verAgPegarAnadir(clave,file){
+  var c=verAgPegarCaja(clave), st=qs(c.st);
+  if(!file||!/^image\//i.test(file.type||'')||/svg/i.test(file.type||'')){ if(st) st.textContent='Solo se aceptan imágenes (JPEG, PNG, WebP o GIF).'; return false; }
+  if(c.list().length>=VERAG_IMG_MAX){ if(st) st.textContent='Como máximo 4 imágenes.'; return true; }
+  if(file.size>25*1024*1024){ if(st) st.textContent='La imagen es demasiado grande.'; return true; }
+  if(st) st.textContent='Preparando la imagen…';
+  imgReducir(file,VERAG_IMG_BYTES).then(function(b){
+    if(c.list().length>=VERAG_IMG_MAX){ return; }
+    var it={blob:b,url:URL.createObjectURL(b)};
+    c.set(c.list().concat([it]));
+    verAgPegarPintar(clave);
+    if(st) st.textContent='Imagen lista ('+Math.max(1,Math.round(b.size/1024))+' KB). Puedes pegar hasta 4.';
+  }).catch(function(){ if(st) st.textContent='No se pudo leer la imagen.'; });
+  return true;
+}
+function verAgPegarDeLista(clave,files){
+  var n=0;
+  for(var i=0;i<(files&&files.length||0);i++){
+    if(verAgPegarCaja(clave).list().length+n>=VERAG_IMG_MAX) break;
+    if(files[i]&&/^image\//i.test(files[i].type||'')){ verAgPegarAnadir(clave,files[i]); n++; }
+  }
+  return n>0;
+}
+function verAgPegarArchivos(e,clave){
+  var files=[];
+  if(e.dataTransfer&&e.dataTransfer.files) files=e.dataTransfer.files;
+  else if(e.target&&e.target.files) files=e.target.files;
+  else {
+    var f=typeof imagenDePegado==='function'?imagenDePegado(e):null;
+    if(f) files=[f];
+  }
+  return verAgPegarDeLista(clave,files);
+}
+function verAgSubirImagenes(clave){
+  var arr=verAgPegarCaja(clave).list();
+  if(!arr.length) return Promise.resolve([]);
+  var i=0, urls=[];
+  function sig(){
+    if(i>=arr.length) return Promise.resolve(urls);
+    var b=arr[i++].blob;
+    return fetch('/api/chat/adjunto',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':(b&&b.type)||'image/jpeg',accept:'application/json'},body:b})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.status===401) throw new Error('inicia sesión en admira.live');
+        if(!j||!j.ok||!j.url) throw new Error((j&&j.error)||('HTTP '+r.status));
+        urls.push(j.url);
+        return sig();
+      }); });
+  }
+  return sig();
+}
+function verAgWirePegar(clave,clipId,fileId){
+  var c=verAgPegarCaja(clave), root=qs(c.root);
+  if(!root||root._pegar) return; root._pegar=true;
+  root.addEventListener('paste',function(e){ if(verAgPegarArchivos(e,clave)) e.preventDefault(); });
+  root.addEventListener('dragover',function(e){ if(e.dataTransfer){ e.preventDefault(); e.dataTransfer.dropEffect='copy'; } });
+  root.addEventListener('drop',function(e){ if(verAgPegarArchivos(e,clave)) e.preventDefault(); });
+  var clip=clipId&&qs(clipId), file=fileId&&qs(fileId);
+  if(clip&&file){
+    clip.addEventListener('click',function(e){ e.preventDefault(); file.click(); });
+    file.addEventListener('change',function(){ verAgPegarDeLista(clave,file.files); file.value=''; });
+  }
+}
 function verAgAbrirEncargo(a){
   verAgCerrarMensaje();
   VERAG.enc=a;
@@ -9666,29 +9782,36 @@ function verAgAbrirEncargo(a){
   if(tit) tit.textContent='Encargar a '+a.nombre+' · '+a.destinoEncargo.equipo;
   if(ent) ent.value=a.destinoEncargo.entrega==='desktop'?'desktop':'cli';
   if(inp) inp.value='';
+  verAgPegarLimpiar('enc');
   box.style.display='block';
   verAgAjustar();
   if(inp) inp.focus();
 }
 function verAgCerrarEncargo(){
   VERAG.enc=null;
+  verAgPegarLimpiar('enc');
   var box=qs('#verAgEnc'); if(box) box.style.display='none';
   verAgAjustar();
 }
 function verAgEnviar(){
   var a=VERAG.enc, inp=qs('#verAgEncIn'), ent=qs('#verAgEncEnt'), st=qs('#verAgSt'), btn=qs('#verAgEncOk');
   var txt=String(inp&&inp.value||'').trim(), entrega=ent&&ent.value==='desktop'?'desktop':'cli';
+  var hay=VERAGIMG.enc.length;
   if(!a||!a.destinoEncargo) return;
-  if(txt.length<5){ if(st) st.textContent='Escribe la misión (mínimo 5 caracteres).'; return; }
-  if(btn) btn.disabled=true; if(st) st.textContent='Enviando…';
-  fetch(VERAG_ARQ,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:a.destinoEncargo.id,accion:txt,entrega:entrega,msg_id:'verag-'+Date.now()})})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); })
-    .then(function(x){
+  if(txt.length<5&&!hay){ if(st) st.textContent='Escribe la misión (mínimo 5 caracteres) o pega una imagen.'; return; }
+  if(btn) btn.disabled=true; if(st) st.textContent=hay?'Subiendo imágenes…':'Enviando…';
+  verAgSubirImagenes('enc').then(function(imagenes){
+    if(st) st.textContent='Enviando…';
+    var cuerpo={para:a.destinoEncargo.id,accion:txt,entrega:entrega,msg_id:'verag-'+Date.now()};
+    if(imagenes.length) cuerpo.imagenes=imagenes;
+    return fetch(VERAG_ARQ,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(cuerpo)})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); });
+  }).then(function(x){
       if(btn) btn.disabled=false;
       if(x.j&&x.j.ok){ if(st) st.textContent='Encargo '+(x.j.etiqueta||('#'+x.j.encargo))+' enviado a '+a.nombre+' ('+verAgEnt(entrega)+').'; verAgCerrarEncargo(); if(typeof sfxDing==='function') sfxDing(); verAgCargar(true); }
       else if(st) st.textContent='No se pudo encargar: '+((x.j&&x.j.error)||'error');
     })
-    .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encargar: sin conexión.'; });
+    .catch(function(e){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encargar: '+(e&&e.message?e.message:'sin conexión.'); });
 }
 function verAgCerrarControl(){
   VERAG.ctrl=null; VERAG.ctrlAccion=null;
@@ -9793,6 +9916,7 @@ var VERAG_MSG_URL='/api/win95/escribir-consejero';
 var VERAG_MSG_NOMBRE={jobs:'Steve Jobs',wozniak:'Steve Wozniak',disney:'Walt Disney',lucas:'George Lucas',musk:'Elon Musk',huang:'Jensen Huang',murati:'Mira Murati',lasseter:'John Lasseter'};
 function verAgCerrarMensaje(){
   VERAG.msg=null; VERAG.msgPersona=null;
+  verAgPegarLimpiar('msg');
   var box=qs('#verAgMsg'); if(box) box.style.display='none';
   var av=qs('#verAgMsgAviso'); if(av){ av.style.display='none'; av.textContent=''; }
   var ab=qs('#verAgMsgAbrir'); if(ab) ab.style.display='none';
@@ -9808,6 +9932,7 @@ function verAgAbrirMensaje(g,persona){
   if(tit) tit.textContent='Escribir a '+nombre+' · Grok Bot en '+equipo;
   if(sel) sel.value=VERAG.msgPersona;
   if(inp) inp.value='';
+  verAgPegarLimpiar('msg');
   var cerrado=g.proceso&&g.proceso.grokbot==='cerrado';
   var desconocido=!g.proceso||g.proceso.grokbot==='desconocido'||!g.proceso.grokbot;
   if(av){
@@ -9826,18 +9951,23 @@ function verAgEnviarMensaje(){
   var g=VERAG.msg, sel=qs('#verAgMsgPara'), inp=qs('#verAgMsgIn'), st=qs('#verAgSt'), btn=qs('#verAgMsgOk');
   var persona=(sel&&sel.value)||VERAG.msgPersona;
   var txt=String(inp&&inp.value||'').trim();
+  var hay=VERAGIMG.msg.length;
   if(!g||!g.destinoEncargo||!persona) return;
-  if(!txt){ if(st) st.textContent='Escribe el mensaje.'; return; }
+  if(!txt&&!hay){ if(st) st.textContent='Escribe el mensaje o pega una imagen.'; return; }
   if(txt.length>300){ if(st) st.textContent='El mensaje es demasiado largo (máx. 300).'; return; }
-  if(btn) btn.disabled=true; if(st) st.textContent='Enviando…';
-  fetch(VERAG_MSG_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({persona:persona,texto:txt,maquina:g.destinoEncargo.maquina,msg_id:'verag-msg-'+Date.now()})})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); })
-    .then(function(x){
+  if(btn) btn.disabled=true; if(st) st.textContent=hay?'Subiendo imágenes…':'Enviando…';
+  verAgSubirImagenes('msg').then(function(imagenes){
+    if(st) st.textContent='Enviando…';
+    var cuerpo={persona:persona,texto:txt,maquina:g.destinoEncargo.maquina,msg_id:'verag-msg-'+Date.now()};
+    if(imagenes.length) cuerpo.imagenes=imagenes;
+    return fetch(VERAG_MSG_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(cuerpo)})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); });
+  }).then(function(x){
       if(btn) btn.disabled=false;
       if(x.j&&x.j.ok){ if(st) st.textContent='Mensaje entregado a '+(x.j.nombre||persona)+' desde '+(x.j.equipo||g.destinoEncargo.equipo)+(x.j.etiqueta?' · '+x.j.etiqueta:'')+'.'; verAgCerrarMensaje(); if(typeof sfxDing==='function') sfxDing(); }
       else if(st) st.textContent='No se pudo enviar: '+((x.j&&x.j.error)||'error');
     })
-    .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo enviar: sin conexión.'; });
+    .catch(function(e){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo enviar: '+(e&&e.message?e.message:'sin conexión.'); });
 }
 function verAgCargar(force){
   if(typeof fetch!=='function') return Promise.resolve(null);
@@ -9878,6 +10008,8 @@ function wireVerAg(){
   var okm=qs('#verAgMsgOk'), nom=qs('#verAgMsgNo');
   if(okm) okm.addEventListener('click',verAgEnviarMensaje);
   if(nom) nom.addEventListener('click',verAgCerrarMensaje);
+  verAgWirePegar('enc','#verAgEncClip','#verAgEncFile');
+  verAgWirePegar('msg','#verAgMsgClip','#verAgMsgFile');
   window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
 function wireMail(){
@@ -10251,21 +10383,27 @@ function openArq(){
   qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; asigCargar(false); sugCargar(false); arqSubject(); cntArrancar();
   try{ qs('#arqIn').focus(); }catch(e){}
 }
-function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); cntParar(); }
+function closeArq(){ var w=qs('#arq'); if(!w) return; verAgPegarLimpiar('arq'); w.style.display='none'; removeTask('arq'); cntParar(); }
 function enviarArq(){
   if(ARQ.enviando) return;
   var inp=qs('#arqIn'), para=qs('#arqPara').value, txt=String(inp.value||'').trim(), st=qs('#arqSt'), btn=qs('#arqSend');
-  if(txt.length<5){ st.textContent='Escribe la acción (mínimo 5 caracteres).'; return; }
-  ARQ.enviando=true; btn.disabled=true; st.textContent='Enviando la misión…'; net('tx');
+  var hay=VERAGIMG.arq.length;
+  if(txt.length<5&&!hay){ st.textContent='Escribe la acción (mínimo 5 caracteres) o pega una imagen.'; return; }
+  ARQ.enviando=true; btn.disabled=true; st.textContent=hay?'Subiendo imágenes…':'Enviando la misión…'; net('tx');
   var msgId='arq-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt),tanda:(cntTanda()&&cntTanda().id)||undefined})})
+  verAgSubirImagenes('arq').then(function(imagenes){
+    st.textContent='Enviando la misión…';
+    var cuerpo={para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt),tanda:(cntTanda()&&cntTanda().id)||undefined};
+    if(imagenes.length) cuerpo.imagenes=imagenes;
+    return fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(cuerpo)})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
       if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
-    .catch(function(){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'; });
+    .catch(function(e){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: '+(e&&e.message?e.message:'sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'); });
+  }).catch(function(e){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: '+(e&&e.message?e.message:'sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'); });
 }
 function wireArq(){
   if(!qs('#arq')) return;
@@ -10273,11 +10411,12 @@ function wireArq(){
   qs('[data-min="arq"]').addEventListener('click',function(){ minimize('arq'); });
   qs('#arqCancel').addEventListener('click',closeArq);
   qs('#arqSend').addEventListener('click',enviarArq);
+  verAgWirePegar('arq','#arqClip','#arqFile');
   qs('#arqIn').addEventListener('input',arqSubject);
   qs('#arqIn').addEventListener('keydown',function(e){
     e.stopPropagation();
     var vacio=!String(this.value||'').trim(), hay=sugLista().length>0;
-    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(vacio&&hay) sugAlternar(); else enviarArq(); return; }
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(vacio&&hay&&!(VERAGIMG.arq&&VERAGIMG.arq.length)) sugAlternar(); else enviarArq(); return; }
     if(!vacio||!hay) return;
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); sugMover(e.key==='ArrowDown'?1:-1); return; }
     if(e.key==='Enter'&&!e.shiftKey&&!e.altKey){ e.preventDefault(); sugAlternar(); return; }

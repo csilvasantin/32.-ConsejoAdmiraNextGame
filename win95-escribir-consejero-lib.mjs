@@ -64,8 +64,12 @@ export function validarEscritura(body) {
   if (!c) return { ok: false, error: "consejero inválido" };
   const maquina = normalizarMaquina(body.maquina);
   if (!maquina) return { ok: false, error: "ordenador inválido" };
-  const texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
-  if (texto.length < MIN_TEXTO) return { ok: false, error: "falta texto" };
+  let texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
+  const nImg = Number(body._nImagenes || 0) || 0;
+  if (texto.length < MIN_TEXTO) {
+    if (nImg > 0) texto = "🖼 Imagen adjunta";
+    else return { ok: false, error: "falta texto" };
+  }
   if (texto.length > MAX_TEXTO) return { ok: false, error: "texto demasiado largo (máx. " + MAX_TEXTO + ")" };
   let msgId = body.msg_id === undefined || body.msg_id === null ? "" : String(body.msg_id).trim();
   if (msgId && !MSG_ID.test(msgId)) return { ok: false, error: "msg_id inválido" };
@@ -74,7 +78,7 @@ export function validarEscritura(body) {
 }
 
 /** Texto del encargo en el bot-inbox. Misma marca [chat-coetaneos] que ICQGram, con el Mac de origen. */
-export function textoBandeja({ consejero, texto, equipo, autor, msgId }) {
+export function textoBandeja({ consejero, texto, equipo, autor, msgId, imagenes = [] }) {
   const nombreAutor = (autor && autor.completo) || "Carlos Silva";
   const nombre = consejero.nombre;
   const cabecera = `[chat-coetaneos] ${nombreAutor} → ${nombre} · escrito desde Ordenadores y agentes (${equipo})`;
@@ -82,14 +86,21 @@ export function textoBandeja({ consejero, texto, equipo, autor, msgId }) {
     ? `Lee el hilo https://www.admira.live/api/chat/hilo?persona=${consejero.persona} antes de contestar y responde en el hilo (rol ${consejero.persona}, origen rutina, msg_id enc-<número>-resp). Cierra también este encargo. Mensaje: msg_id ${msgId}.`
     : `Responde este encargo (encargo_responder). Aún no tiene hilo en admira.live/chat/${consejero.persona}. Mensaje: msg_id ${msgId}.`;
   const pie = `Mensaje de ${nombreAutor} desde Ordenadores y agentes (${equipo}) en admira.live/windows95:\n${texto}`;
-  let t = [cabecera, instruccion, pie].join("\n");
+  const urls = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
+  const adj = urls.length ? ("Imágenes adjuntas (ábrelas con tu sesión de admira.live; no son públicas):\n" + urls.map((u) => {
+    let path = u;
+    try { const x = new URL(u); path = x.pathname + x.search; } catch (e) {}
+    return "- " + u + "\n  ruta: " + path;
+  }).join("\n")) : "";
+  let t = [cabecera, instruccion, pie, adj].filter(Boolean).join("\n");
   if (t.length > 3900) t = t.slice(0, 3899) + "…";
   return t;
 }
 
-export function cuerpoInbox({ consejero, texto, equipo, autor, msgId }) {
+export function cuerpoInbox({ consejero, texto, equipo, autor, msgId, imagenes = [] }) {
+  const urls = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return {
-    text: textoBandeja({ consejero, texto, equipo, autor, msgId }),
+    text: textoBandeja({ consejero, texto, equipo, autor, msgId, imagenes: urls }),
     target_persona: consejero.inbox,
     target_machine: "grokbot",
     from: "Admira.live · Ordenadores y agentes · " + equipo + "/" + consejero.persona,
@@ -100,6 +111,7 @@ export function cuerpoInbox({ consejero, texto, equipo, autor, msgId }) {
       texto,
       canal: "win95-ordenadores",
       desde: equipo,
+      ...(urls.length ? { imagenes: urls } : {}),
     },
   };
 }

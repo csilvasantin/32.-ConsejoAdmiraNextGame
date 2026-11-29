@@ -66,12 +66,13 @@ export function validarEnvio(body) {
 
 /** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
  *  pública recorta el texto a 140 caracteres y así la acción se sigue viendo aunque falle el detalle. */
-export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now() }) {
+export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "" }) {
   const hora = cuandoMadrid(ahora);
   return [
     `${MARCA_ARQ} ${accion}`,
     "",
     `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
+    ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 200)] : []),
     "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
     "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
     `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
@@ -82,9 +83,9 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
 }
 
 /** Cuerpo del POST al bot-inbox (mismo contrato que agente_encargar del MCP). */
-export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now() }) {
+export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "" }) {
   return {
-    text: textoMision({ destino, accion, autor, ahora }),
+    text: textoMision({ destino, accion, autor, ahora, origen }),
     target_persona: destino.persona,
     target_machine: destino.maquina,
     from: `Arquitecto (${autor}) · Win95 Bandeja`,

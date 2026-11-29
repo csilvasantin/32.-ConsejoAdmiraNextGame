@@ -118,37 +118,47 @@ test("GET sugerencias: crea la tanda con cuenta atrás y la mantiene congelada d
   const req = () => new Request("https://www.admira.live/api/win95/sugerencias?para=trinity-macstudio", { headers: { cookie } });
   const a = await (await getSug({ request: req(), env, fetchImpl: f, ahora: T0 })).json();
   assert.equal(a.ok, true); assert.equal(a.proyecto, "Admira Media Player"); assert.equal(a.orden, "valor");
-  assert.equal(a.tanda.restanteMs, PLAZO_MS); assert.equal(a.tanda.horaVence, "14:10"); assert.equal(a.tanda.estado, "abierta");
+  // T0 es 13:10 Madrid: Trinity vence a las :00 siguientes (14:00), no 1 h después de abrir.
+  assert.equal(a.tanda.restanteMs, 50 * 60e3); assert.equal(a.tanda.horaVence, "14:00"); assert.equal(a.tanda.estado, "abierta");
   const b = await (await getSug({ request: req(), env, fetchImpl: f, ahora: T0 + 20 * 60e3 })).json();
-  assert.equal(b.tanda.id, a.tanda.id); assert.equal(b.tanda.restanteMs, 40 * 60e3);
+  assert.equal(b.tanda.id, a.tanda.id); assert.equal(b.tanda.restanteMs, 30 * 60e3);
   assert.deepEqual(b.sugerencias.map((s) => s.id), a.sugerencias.map((s) => s.id));
   assert.equal((await getSug({ request: new Request("https://www.admira.live/api/win95/sugerencias?para=trinity-macstudio"), env, fetchImpl: async () => new Response("{}", { status: 401 }) })).status, 401);
 });
 
-test("cron: a la hora sin elegir lanza sola la 1 a cada DeepAgent en SU equipo, una sola vez, y abre la siguiente", async () => {
+test("cron: lanza sola la 1 en el minuto de cada DeepAgent (Trinity :00, Neo :15, Oráculo :30, Morfeo :45), una sola vez, y abre la siguiente", async () => {
   const kv = kvMem(); const { f, enviados } = red();
   const env = envBase(kv, "x".repeat(40));
+  // T0 = 13:10 Madrid. Slots de esta hora: Neo 13:15, Oráculo 13:30, Morfeo 13:45, Trinity 14:00.
   const r0 = await tick({ env, f, ahora: T0 });
   assert.equal(r0.agentes.length, 4); assert.equal(enviados.length, 0);
   assert.ok(r0.agentes.every((a) => a.nueva && a.estado === "abierta"));
-  await tick({ env, f, ahora: T0 + 59 * 60e3 });
-  assert.equal(enviados.length, 0, "antes de la hora no se lanza nada");
-  const r1 = await tick({ env, f, ahora: T0 + PLAZO_MS + 30e3 });
+  await tick({ env, f, ahora: T0 + 4 * 60e3 }); // 13:14
+  assert.equal(enviados.length, 0, "antes del primer slot no se lanza nada");
+  const tNeo = T0 + 5 * 60e3 + 30e3; // 13:15:30
+  await tick({ env, f, ahora: tNeo });
+  assert.equal(enviados.length, 1); assert.equal(enviados[0].target_persona, "Neo");
+  const tOra = T0 + 20 * 60e3 + 30e3; // 13:30:30
+  await tick({ env, f, ahora: tOra });
+  const tMor = T0 + 35 * 60e3 + 30e3; // 13:45:30
+  await tick({ env, f, ahora: tMor });
+  const tTrinity = T0 + 50 * 60e3 + 30e3; // 14:00:30
+  const r1 = await tick({ env, f, ahora: tTrinity });
   assert.equal(enviados.length, 4);
   const por = Object.fromEntries(enviados.map((e) => [e.target_persona, e]));
   assert.equal(por.Trinity.target_machine, "macstudio"); assert.equal(por.Neo.target_machine, "macstudio");
   assert.equal(por.Morfeo.target_machine, "macmini"); assert.equal(por.Oraculo.target_machine, "macmini");
   for (const e of enviados) { assert.ok(e.text.startsWith(MARCA_ARQ + " " + PREFIJO_AUTO)); assert.match(e.from, /Contador 1 h/); }
   assert.match(por.Trinity.text, /Escala/); assert.match(por.Neo.text, /Windowshade/); assert.match(por.Oraculo.text, /Cmd\/Ctrl\+F/); assert.match(por.Morfeo.text, /4 subcarpetas/);
-  assert.ok(r1.agentes.every((a) => a.accion === "autolanzada" && a.nueva));
-  // Sin duplicados: otro tic (o el mismo minuto otra vez) no relanza.
-  await tick({ env, f, ahora: T0 + PLAZO_MS + 40e3 });
+  assert.match(por.Trinity.text, /minuto :00/);
+  // Sin duplicados: otro tic en el mismo minuto no relanza.
+  await tick({ env, f, ahora: tTrinity + 10e3 });
   assert.equal(enviados.length, 4);
-  // La siguiente tanda ya no trae la 1 lanzada y lleva su propia hora.
+  // La siguiente tanda de Neo (abierta a las 13:15) ya no trae la 1 lanzada y vence a las 14:15.
   const doc = JSON.parse(kv.m.get(keyDoc("Neo")));
   assert.equal(doc.actual.sugerencias[0].id, "prop-winamp-2"); assert.equal(doc.hoy.n, 1); assert.equal(doc.hoy.auto, 1);
-  // 24 horas → unas 24 misiones por DeepAgent.
-  for (let h = 2; h <= 24; h++) await tick({ env, f, ahora: T0 + h * PLAZO_MS + h * 60e3 });
+  // 24 horas de slots de Neo (:15) → 24 misiones.
+  for (let h = 1; h < 24; h++) await tick({ env, f, ahora: tNeo + h * PLAZO_MS });
   assert.equal(enviados.filter((e) => e.target_persona === "Neo").length, 24);
 });
 
@@ -165,14 +175,15 @@ test("cron: si Carlos eligió (o mandó a mano) dentro de la hora no lanza nada;
   assert.equal(net.enviados.length, 1);
   // Morfeo: misión a mano visible en su bandeja dentro de la hora (la elección no llegó a KV).
   const net2 = red({ bandejas: { Morfeo: [{ id: 9555, text: MARCA_ARQ + " Algo que Carlos mandó a mano", ts: new Date(T0 + 30 * 60e3).toISOString() }] }, falloBuzon: "red" });
-  const r2 = await tick({ env, f: net2.f, ahora: T0 + PLAZO_MS + 5e3 });
+  // 14:45:05 Madrid: ya han pasado los 4 slots de esta hora; Morfeo (el último) también está vencido.
+  const r2 = await tick({ env, f: net2.f, ahora: T0 + 95 * 60e3 + 5e3 });
   const fila = Object.fromEntries(r2.agentes.map((a) => [a.agente, a]));
   assert.equal(fila.Morfeo.accion, "detectada");
   assert.equal(fila.Neo.accion, undefined, "la de Neo ya estaba elegida: no se lanza");
   assert.equal(fila.Trinity.accion, "sin_confirmar"); assert.equal(fila["Oráculo"].accion, "sin_confirmar");
   assert.equal(net2.enviados.length, 0);
   const net3 = red();
-  await tick({ env, f: net3.f, ahora: T0 + PLAZO_MS + 70e3 });
+  await tick({ env, f: net3.f, ahora: T0 + 95 * 60e3 + 70e3 });
   assert.equal(net3.enviados.length, 0, "lo sin confirmar no se relanza: empieza otra hora");
 });
 
@@ -181,10 +192,11 @@ test("cron: buzón que rechaza (500) reintenta como mucho 3 veces; en pausa no s
   const env = envBase(kv, "x".repeat(40));
   await tick({ env, f: red().f, ahora: T0 });
   const malo = red({ falloBuzon: "500" });
-  const a = await tick({ env, f: malo.f, ahora: T0 + PLAZO_MS });
+  const tDue = T0 + 95 * 60e3 + 5e3; // 14:45:05: los 4 slots de esta hora ya han pasado
+  const a = await tick({ env, f: malo.f, ahora: tDue });
   assert.ok(a.agentes.every((x) => x.accion === "reintenta"));
-  await tick({ env, f: malo.f, ahora: T0 + PLAZO_MS + 60e3 });
-  const c = await tick({ env, f: malo.f, ahora: T0 + PLAZO_MS + 120e3 });
+  await tick({ env, f: malo.f, ahora: tDue + 60e3 });
+  const c = await tick({ env, f: malo.f, ahora: tDue + 120e3 });
   assert.ok(c.agentes.every((x) => x.accion === "fallida"));
   const kv2 = kvMem(); const env2 = envBase(kv2, "x".repeat(40));
   await tick({ env: env2, f: red().f, ahora: T0 });

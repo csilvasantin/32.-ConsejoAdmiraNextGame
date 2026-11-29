@@ -839,7 +839,7 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mail .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #mail .menubar span{cursor:default}
 #mail .menubar span.open,#mail .menubar span.hl{background:#000080;color:#fff}
-#asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:320px;overflow:auto}
+#asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:420px;overflow:auto}
 #asigw .asigintro,#asigw .asigaviso{margin:0 0 8px;line-height:14px}
 #asigw .asigaviso{font-size:11px}
 #asigw .asigpc{margin:0 0 8px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
@@ -850,6 +850,12 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #asigw .asigag span.nom{flex:1}
 #asigw .asigag select{margin-left:8px;min-width:148px;font:11px "MS Sans Serif",Tahoma,sans-serif}
 #asigw .asigpc.off .asigag{opacity:.7}
+#asigw .asigtimer{margin-bottom:10px}
+#asigw .asigtimer .asigintro{margin:2px 0 4px 0}
+#asigw .asigtimer .asigag .nom{flex:none;min-width:80px}
+#asigw .asigtimer select.asig-min{min-width:64px;margin-left:0}
+#asigw .asigtimer.off select.asig-min{opacity:.7}
+
 #asigw .acts{text-align:right;padding:8px 12px 10px}
 #asigw .acts .btn{min-width:88px;margin-left:6px}
 #asigw #asigSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
@@ -2130,12 +2136,12 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sbar1" id="mlSt"></div>
     </div>
     <!-- Asignar ordenador y agente (Carlos t1228u / t1229u): Herramientas de la Bandeja -->
-    <div id="asigw" class="win dlg" style="left:90px;top:36px;width:440px;display:none" aria-label="Asignar ordenador y agente">
+    <div id="asigw" class="win dlg" style="left:90px;top:24px;width:460px;display:none" aria-label="Asignar ordenador y agente">
       <div class="tb"><span data-ico="mypc"></span><span class="t">Asignar ordenador y agente</span><span class="x" data-min="asigw">_</span><span class="x gap" data-close="asigw">×</span></div>
       <div class="body">
-        <p class="asigintro">Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio.</p>
+        <p class="asigintro">Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio. El temporizador reparte la misión automática de cada hora: Trinity a las :00, Neo a las :15, Oráculo a las :30 y Morfeo a las :45 (minutos editables; se puede apagar).</p>
         <div id="asigList"></div>
-        <p class="asigaviso">El «Nuevo mensaje» y el contador de 1 hora no entregan a un ordenador o agente desactivado. Los vigilantes del MacStudio y del MacMini aún no cambian solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
+        <p class="asigaviso">El «Nuevo mensaje» y el temporizador horario no entregan a un ordenador o agente desactivado. Si el temporizador está encendido, el cron lanza la sugerencia 1 en el minuto de cada DeepAgent, no a la hora de haberse abierto la tanda. Los vigilantes del MacStudio y del MacMini aún no cambian solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
       </div>
       <div id="asigSt">Cargando…</div>
       <div class="acts">
@@ -2186,7 +2192,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="inbox"></span><span class="t">Nuevo mensaje - Misión para un DeepAgent</span><span class="x" data-min="arq">_</span><span class="x" data-max="arq" title="Maximizar">□</span><span class="x gap" data-close="arq">×</span></div>
       <div class="arqf"><label for="arqPara">Para:</label><select id="arqPara" aria-label="DeepAgent destinatario"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select><label>Asunto:</label><div class="arqsub" id="arqSub">Misión del Arquitecto</div></div>
       <div class="arqsg"><div class="arqsgh" id="arqSgH">Sugerencias del proyecto del DeepAgent…</div><div class="arqsgl" id="arqSgL" role="listbox" tabindex="0" aria-label="Misiones sugeridas para el DeepAgent"></div></div>
-      <div class="arqcnt off" id="arqCnt" role="timer" aria-label="Cuenta atrás: si nadie elige en 1 hora se lanza sola la sugerencia 1"></div>
+      <div class="arqcnt off" id="arqCnt" role="timer" aria-label="Cuenta atrás: si nadie elige, a su minuto de cada hora se lanza sola la sugerencia 1"></div>
       <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o marca 1, 2 o 3 sugerencias de arriba (clic, o ↑/↓ o Tab y Espacio/Intro) · Ctrl/Cmd+Enter: con texto envía, vacío marca la resaltada"></textarea>
       <div class="arqnote" id="arqNote">Se crea un encargo real para ese DeepAgent en ese equipo. Al terminar vuelve a la Bandeja de entrada con inicio, fin, resultado y capturas.</div>
       <button class="btn" id="arqSend" type="button">Enviar</button><button class="btn" id="arqCancel" type="button">Cancelar</button>
@@ -9236,6 +9242,20 @@ function asigAplicarDestinos(datos){
 function asigPintar(datos){
   var box=qs('#asigList'); if(!box) return;
   box.innerHTML='';
+  var tm=datos&&datos.temporizador||{activo:true,agentes:[]};
+  var timer=document.createElement('div'); timer.className='asigpc asigtimer'+(tm.activo!==false?'':' off');
+  var ht=document.createElement('label'); ht.className='asigpch';
+  var ckt=document.createElement('input'); ckt.type='checkbox'; ckt.id='asigTmOn'; ckt.checked=tm.activo!==false;
+  ht.appendChild(ckt); ht.appendChild(document.createTextNode('Temporizador horario')); timer.appendChild(ht);
+  var intro=document.createElement('p'); intro.className='asigintro'; intro.textContent='Si nadie elige, la sugerencia 1 de cada DeepAgent sale en este minuto de cada hora (Madrid):'; timer.appendChild(intro);
+  (tm.agentes||[]).forEach(function(a){
+    var row=document.createElement('div'); row.className='asigag';
+    var nom=document.createElement('span'); nom.className='nom'; nom.textContent=a.nombre;
+    var sel=document.createElement('select'); sel.className='asig-min'; sel.setAttribute('data-persona',a.persona); sel.setAttribute('aria-label','Minuto de '+a.nombre); sel.disabled=tm.activo===false;
+    for(var i=0;i<60;i++){ var op=document.createElement('option'); op.value=String(i); op.textContent=':'+(i<10?'0':'')+i; if(i===(a.minuto|0)) op.selected=true; sel.appendChild(op); }
+    row.appendChild(nom); row.appendChild(sel); timer.appendChild(row);
+  });
+  box.appendChild(timer);
   (datos&&datos.ordenadores||[]).forEach(function(o){
     var pc=document.createElement('div'); pc.className='asigpc'+(o.activo?'':' off'); pc.setAttribute('data-pc',o.id);
     var h=document.createElement('label'); h.className='asigpch';
@@ -9255,14 +9275,16 @@ function asigPintar(datos){
   });
 }
 function asigLeerForm(){
-  var ordenadores={}, asignaciones={};
+  var ordenadores={}, asignaciones={}, minutos={};
   qsa('#asigList .asig-pc').forEach(function(ck){ ordenadores[ck.getAttribute('data-pc')]={activo:!!ck.checked}; });
   qsa('#asigList .asig-ag').forEach(function(ck){
     var id=ck.getAttribute('data-destino');
     var ent=qs('#asigList select.asig-ent[data-destino="'+id+'"]');
     asignaciones[id]={activo:!!ck.checked,entrega:(ent&&ent.value==='desktop')?'desktop':'cli'};
   });
-  return {ordenadores:ordenadores,asignaciones:asignaciones};
+  qsa('#asigList select.asig-min').forEach(function(s){ minutos[s.getAttribute('data-persona')]=Number(s.value); });
+  var tmOn=qs('#asigTmOn');
+  return {ordenadores:ordenadores,asignaciones:asignaciones,temporizador:{activo:!tmOn||!!tmOn.checked,minutos:minutos}};
 }
 function asigCargar(force){
   if(typeof fetch!=='function') return Promise.resolve(null);
@@ -9321,6 +9343,10 @@ function wireAsig(){
   qs('#asigList').addEventListener('change',function(e){
     if(e.target&&e.target.classList.contains('asig-pc')){
       var pc=e.target.closest('.asigpc'); if(pc) pc.classList.toggle('off',!e.target.checked);
+    }
+    if(e.target&&e.target.id==='asigTmOn'){
+      var box=e.target.closest('.asigtimer'); if(box) box.classList.toggle('off',!e.target.checked);
+      qsa('#asigList select.asig-min').forEach(function(s){ s.disabled=!e.target.checked; });
     }
   });
 }
@@ -9649,9 +9675,8 @@ function sugEnvio(txt){
   var ed=txt!==SUG.auto.trim();
   return ms.map(function(x){ return {id:x.id,tipo:x.tipo,ref:x.ref,editada:ed}; });
 }
-/* Contador de 1 hora (Carlos t1220u, 29-11-2026): cada tanda de sugerencias vive 1 hora. Si nadie elige, el servidor
-   (cron cada minuto, aunque no haya ningún navegador abierto) lanza sola la sugerencia 1, que es la de más valor según
-   los consejeros, al DeepAgent en su equipo. Unas 24 misiones al día por DeepAgent. Fuente: /api/win95/sugerencias. */
+/* Temporizador horario (t1220u / t1230u): si nadie elige, el cron lanza sola la sugerencia 1 en el minuto de cada
+   DeepAgent (Trinity :00, Neo :15, Oráculo :30, Morfeo :45, editables en Herramientas). Unas 24 misiones al día. */
 var CONTADOR_URL='/api/win95/contador';
 var CNT={timer:0,recarga:0};
 function cuentaAtras(ms){ var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; function p(n){ return (n<10?'0':'')+n; } return h?(h+':'+p(m)+':'+p(x)):(p(m)+':'+p(x)); }

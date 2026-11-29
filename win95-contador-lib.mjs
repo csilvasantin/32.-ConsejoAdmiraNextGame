@@ -73,13 +73,15 @@ export function vetadas(doc, ahora) {
 }
 
 /** Nueva tanda a partir de la respuesta de sugerenciasPara(). */
-export function nuevaTanda(sug, ahora) {
+export function nuevaTanda(sug, ahora, opts = {}) {
   const d = DESTINOS_ARQ.find((x) => x.id === sug.para);
+  const vence = Number(opts.vence) > Number(ahora) ? Number(opts.vence) : ahora + PLAZO_MS;
   return {
     id: `tanda-${llave(d ? d.persona : sug.agente)}-${Number(ahora).toString(36)}`,
     para: sug.para, persona: d ? d.persona : sug.agente, agente: sug.agente, equipo: sug.equipo,
     proyecto: sug.proyecto, proyectoId: sug.proyectoId, fuente: sug.fuente, fuenteEs: sug.fuenteEs, mision: sug.mision || "",
-    creada: ahora, vence: ahora + PLAZO_MS, estado: "abierta", intentos: 0,
+    creada: ahora, vence, estado: "abierta", intentos: 0,
+    ...(opts.minuto != null ? { minuto: Number(opts.minuto) } : {}),
     sugerencias: (sug.sugerencias || []).slice(0, 3).map((s) => ({ id: s.id, tipo: s.tipo, ref: s.ref, estado: s.estado, valor: s.valor, titulo: s.titulo, asunto: s.asunto, accion: s.accion })),
   };
 }
@@ -101,7 +103,7 @@ export function envioAuto(t, ahora) {
     destino,
     accion: `${PREFIJO_AUTO} ${s.accion}`.slice(0, 1500),
     autor: AUTOR_AUTO,
-    origen: `Lanzada sola por el contador de la Bandeja: nadie eligió en 1 h (tanda ${t.id}, abierta el ${cuandoMadrid(t.creada)}). Sugerencia 1, la de más valor según los consejeros: ${que} [${s.id}]. Sección: ${t.proyecto}.`,
+    origen: `Lanzada sola por el temporizador de la Bandeja: nadie eligió ${t.minuto != null ? ("en su minuto :" + String(t.minuto).padStart(2, "0") + " de cada hora") : "en 1 h"} (tanda ${t.id}, abierta el ${cuandoMadrid(t.creada)}). Sugerencia 1, la de más valor según los consejeros: ${que} [${s.id}]. Sección: ${t.proyecto}.`,
     ids: [s.id],
   };
 }

@@ -11,6 +11,7 @@ import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { AGENTES } from "../../../win95-asignacion-lib.mjs";
 import { kvAsignacion, leerAsignacion } from "../../_win95-asignacion.js";
+import { KEY_CONTROL, normalizarEstado, caducarPendientes } from "../../../win95-control-lib.mjs";
 import { construirVista } from "../../../win95-ver-agentes-lib.mjs";
 
 const leer = (f, url, headers = {}) => f(url, {
@@ -67,7 +68,12 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
   if (!kvAsignacion(env)) return json({ ok: false, error: "asignación sin almacén" }, 503);
   const { bandejas, aviso } = await bandejasDe({ env, f });
-  const cuerpo = construirVista({ asignacion: await leerAsignacion(env), bandejas, ahora: ahora || Date.now(), aviso });
+  let latidos = {};
+  try {
+    const raw = await kvAsignacion(env).get(KEY_CONTROL);
+    latidos = caducarPendientes(normalizarEstado(raw ? JSON.parse(raw) : null), ahora || Date.now()).latidos;
+  } catch (e) { latidos = {}; }
+  const cuerpo = construirVista({ asignacion: await leerAsignacion(env), bandejas, ahora: ahora || Date.now(), aviso, latidos });
   if (contieneSecretoArq(JSON.stringify(cuerpo))) return json({ ok: false, error: "respuesta retenida por precaución (posible secreto)" }, 200);
   return json(cuerpo);
 }

@@ -19,6 +19,7 @@ import { titularCorto, normalizarEncargo, ESTADO_ES } from "./win95-misiones-lib
 import {
   ORDENADORES, AGENTES, normalizarConfig, rutaDePersona, destinosPosibles, ordenadorPorId, entregaDe, asignacionDe, destinoId,
 } from "./win95-asignacion-lib.mjs";
+import { appDePersona, bolaProceso, procesoDe } from "./win95-control-lib.mjs";
 
 export const VER_AGENTES_URL = "/api/win95/ver-agentes";
 
@@ -145,7 +146,7 @@ function resMision(mis) {
   };
 }
 
-export function construirAgente(cfg, persona, encargos, ahora = Date.now()) {
+export function construirAgente(cfg, persona, encargos, ahora = Date.now(), latidos = {}) {
   const c = normalizarConfig(cfg);
   const a = AGENTES.find((x) => x.persona === persona) || AGENTES.find((x) => x.id === String(persona || "").toLowerCase());
   if (!a) return null;
@@ -161,9 +162,16 @@ export function construirAgente(cfg, persona, encargos, ahora = Date.now()) {
   else if (ruta && ruta.vigente) estado = "libre";
   const entregaAsig = ruta ? entregaDe(ruta.entrega) : null;
   const entregaConf = mis && mis.entrega ? mis.entrega : null;
+  const pcAsig = (ruta && ruta.ordenador) || (def && def.ordenador) || (confPc && confPc.id);
+  const proceso = procesoDe(latidos, a.persona, pcAsig);
   let bola = "amarillo";
   if (desactivado) bola = "rojo";
-  else if (confPc && mis && mis.estado === "in_progress") bola = "verde";
+  else {
+    const bp = bolaProceso(proceso, entregaAsig);
+    if (bp === "verde") bola = "verde";
+    else if (bp === "rojo") bola = "rojo";
+    else if (confPc && mis && mis.estado === "in_progress") bola = "verde";
+  }
   const avisoLugar = (juicio && !juicio.ok && juicio.motivo === "ordenador_apagado")
     ? "el encargo apunta a un ordenador apagado"
     : ((juicio && !juicio.ok && juicio.motivo === "agente_desactivado") ? "el encargo apunta a un agente desactivado en ese ordenador" : "");
@@ -176,7 +184,7 @@ export function construirAgente(cfg, persona, encargos, ahora = Date.now()) {
     nombre: a.nombre,
     desactivado,
     bola,
-    bola_es: bola === "verde" ? "en curso, confirmado" : (bola === "rojo" ? "apagado o desactivado" : "no se sabe"),
+    bola_es: bola === "verde" ? (desactivado ? "encendido" : ((proceso.cli === "abierto" || proceso.desktop === "abierto") ? "encendido" : "en curso, confirmado")) : (bola === "rojo" ? (desactivado ? "apagado o desactivado" : "apagado") : "no se sabe"),
     asignado: ruta ? {
       ordenador: ruta.ordenador,
       equipo: ruta.equipo,
@@ -202,7 +210,11 @@ export function construirAgente(cfg, persona, encargos, ahora = Date.now()) {
     antiguos: (antiguos || []).map((e) => ({ ...resMision(e), antiguo: true, estado_es: "encargo antiguo sin cerrar" })),
     avisoLugar,
     puedeEncargar: !!destinoEncargo,
+    puedeAbrir: !!destinoEncargo,
+    puedeCerrar: !!destinoEncargo,
     destinoEncargo,
+    app: appDePersona(a.persona),
+    proceso,
   };
 }
 
@@ -212,11 +224,11 @@ function apareceEn(ag, ordenadorId) {
   return false;
 }
 
-export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), aviso = "" } = {}) {
+export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), aviso = "", latidos = {} } = {}) {
   const cfg = normalizarConfig(asignacion);
   const agentes = AGENTES.map((a) => {
     const items = (bandejas && (bandejas[a.persona] || bandejas[a.nombre] || bandejas[a.id])) || [];
-    return construirAgente(cfg, a.persona, items, ahora);
+    return construirAgente(cfg, a.persona, items, ahora, latidos);
   });
   const ordenadores = ORDENADORES.map((o) => {
     const activo = !!(cfg.ordenadores[o.id] && cfg.ordenadores[o.id].activo);

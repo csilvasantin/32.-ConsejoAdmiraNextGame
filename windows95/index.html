@@ -642,7 +642,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mp-menu{z-index:9000;min-width:180px}
 #mp-menu .mi2.disabled{color:#808080;pointer-events:none}
 .win.max,.skin.max{left:0!important;top:0!important;width:640px!important;height:452px!important}
-#mpw.max .mpv{height:auto;top:44px;bottom:72px}
+#mpw.max .mpv{width:auto!important;height:auto;top:44px;bottom:72px}
 #mpw.max .mptrk{top:auto;bottom:50px}
 #mpw.max .mpbtns{top:auto;bottom:26px}
 #mpw.fs .mpv,#mpw:fullscreen .mpv,#mpw:-webkit-full-screen .mpv,#mpw:-moz-full-screen .mpv{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none}
@@ -8429,6 +8429,24 @@ function mpSync(){
   if(!MP.playing||MP.paused||MP.mode!=='iframe'||!MP.cur) return;
   var u=mpUrl(MP.cur), fr=qs('#mpFrame'); if(u&&fr.getAttribute('src')!==u) fr.setAttribute('src',u);
 }
+/* Escala del área de imagen; el cromado conserva botones y menús legibles. */
+function mpSetScale(scale){
+  if([0.5,1,2].indexOf(scale)<0) return;
+  var w=qs('#mpw'), stage=qs('#mpStage'); if(!w||!stage) return;
+  if(mpIsFs()) mpExitFS();
+  if(w.classList.contains('max')) mpMaximize(false);
+  var fit=Math.min(scale,Math.max(1,DESK_W-12)/344,Math.max(1,DESK_H-116)/256);
+  var sw=Math.round(344*fit), sh=Math.round(256*fit);
+  var width=Math.min(DESK_W,Math.max(300,sw+12)), height=sh+116;
+  w.style.width=width+'px'; w.style.height=height+'px';
+  stage.style.width=sw+'px'; stage.style.marginLeft='auto'; stage.style.marginRight='auto';
+  w.style.left=Math.round(clamp(w.offsetLeft,0,Math.max(0,DESK_W-width)))+'px';
+  w.style.top=Math.round(clamp(w.offsetTop,0,Math.max(0,DESK_H-height)))+'px';
+  MP.max=false; MP.rect=null;
+  winSaveRect(w);
+  mpUpdatePos();
+  mpStatus('Escala '+(scale*100)+' %'+(fit<scale?' · ajustada al escritorio':''));
+}
 function mpRestoreSize(){
   var w=qs('#mpw'); if(!w) return;
   winRestore(w);
@@ -8551,7 +8569,13 @@ function openMpMenu(kind,btn){
     ],
     edicion:[{l:'No disponible',disabled:true}],
     dispositivo:[{l:'No disponible',disabled:true}],
-    escala:[{l:'No disponible',disabled:true}],
+    escala:[
+      {l:'50 %',fn:function(){ mpSetScale(0.5); }},
+      {l:'100 %',fn:function(){ mpSetScale(1); }},
+      {l:'Doble (200 %)',fn:function(){ mpSetScale(2); }},
+      {sep:1},
+      {l:'Pantalla completa',fn:mpRequestFS}
+    ],
     ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;

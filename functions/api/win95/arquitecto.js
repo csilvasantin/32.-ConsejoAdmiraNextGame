@@ -1,6 +1,7 @@
 /**
  * /api/win95/arquitecto — «Nuevo mensaje» de la Bandeja de admira.live/windows95 (Carlos t1463u, 28-11-2026).
- *   POST { para: "trinity-macstudio" | "neo-macstudio" | "morfeo-macmini" | "oraculo-macmini", accion, msg_id }
+ *   POST { para: "trinity-macstudio" | "neo-macstudio" | "morfeo-macmini" | "oraculo-macmini", accion, msg_id, sugerencia? }
+ *        (sugerencia = { id, tipo, ref, editada } de /api/win95/sugerencias: se anota en el encargo de dónde salió)
  *        → encargo REAL en el bot-inbox (mismo contrato que agente_encargar del MCP) para ese DeepAgent
  *          en ese equipo. Devuelve { encargo, etiqueta }.
  *   GET  → los encargos del Arquitecto (marca [win95-arquitecto]) con estado, inicio, fin (Madrid),
@@ -12,6 +13,7 @@
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
+import { validarSugerencia, lineaSugerencia } from "../../../win95-sugerencias-lib.mjs";
 import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
 
 const RATE_MS = 15000;
@@ -74,6 +76,8 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
   const v = validarEnvio(body);
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
+  // Sugerencia elegida en el compositor (opcional): queda escrita en el encargo y vuelve en la respuesta.
+  const sug = validarSugerencia(body && body.sugerencia);
   const store = kvDe(env);
   const ahora = Date.now();
   // Idempotencia por msg_id (doble clic o reintento del navegador) y un envío cada 15 s por sesión.
@@ -91,14 +95,14 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     r = await f(BOT_INBOX, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
-      body: JSON.stringify(cuerpoBotInbox({ destino: v.destino, accion: v.accion, autor: "Carlos", ahora })),
+      body: JSON.stringify(cuerpoBotInbox({ destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug) })),
     });
     d = await r.json().catch(() => null);
   } catch (e) {
     return json({ ok: false, error: "sin respuesta del buzón de encargos: no se sabe si llegó (no reintentes a ciegas)", entrega: "sin_confirmar" }, 502);
   }
   if (!r.ok || !d || !d.ok || !(Number(d.id) > 0)) return json({ ok: false, error: "el buzón de encargos no aceptó la misión (" + (r && r.status) + ")" }, 502);
-  const res = { encargo: Number(d.id), etiqueta: d.etiqueta ? String(d.etiqueta) : "#" + Number(d.id), para: etiquetaDestino(v.destino), destino: v.destino.id, estado: "pending" };
+  const res = { encargo: Number(d.id), etiqueta: d.etiqueta ? String(d.etiqueta) : "#" + Number(d.id), para: etiquetaDestino(v.destino), destino: v.destino.id, estado: "pending", ...(sug ? { sugerencia: sug.id } : {}) };
   if (store && v.msgId) await store.put("win95:arq:msg:" + v.msgId, JSON.stringify(res), { expirationTtl: 86400 }).catch(() => {});
   return json({ ok: true, ...res }, 201);
 }

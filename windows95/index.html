@@ -837,6 +837,23 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mlPrev{position:absolute;left:calc(var(--mail-fold) + 8px);right:3px;top:calc(var(--mail-split) + 4px);bottom:26px;padding:6px 8px;overflow:hidden;background:#fff;line-height:15px;white-space:pre-wrap;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #mlPrev .mh{margin:-2px -4px 6px;padding:2px 4px 4px;border-bottom:1px solid #c0c0c0;color:#404040;font-size:10px;line-height:13px}
 #mail .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#mail .menubar span{cursor:default}
+#mail .menubar span.open,#mail .menubar span.hl{background:#000080;color:#fff}
+#asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:320px;overflow:auto}
+#asigw .asigintro,#asigw .asigaviso{margin:0 0 8px;line-height:14px}
+#asigw .asigaviso{font-size:11px}
+#asigw .asigpc{margin:0 0 8px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#asigw .asigpch{display:flex;align-items:center;font-weight:bold;margin:0 0 4px}
+#asigw .asigpch input{margin-right:6px}
+#asigw .asigag{display:flex;align-items:center;padding:2px 0 2px 22px}
+#asigw .asigag input{margin-right:6px}
+#asigw .asigag span.nom{flex:1}
+#asigw .asigag select{margin-left:8px;min-width:148px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+#asigw .asigpc.off .asigag{opacity:.7}
+#asigw .acts{text-align:right;padding:8px 12px 10px}
+#asigw .acts .btn{min-width:88px;margin-left:6px}
+#asigw #asigSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+
 #trayNet{display:none;margin-right:5px}
 #trayNet.on{display:inline-flex}
 #trayNet svg{width:16px;height:16px}
@@ -2102,7 +2119,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <!-- Bandeja de entrada -->
     <div id="mail" class="win" style="left:70px;top:46px;width:500px;height:320px;display:none">
       <div class="tb"><span data-ico="inbox"></span><span class="t">Bandeja de entrada - Correo Admira</span><span class="x" data-min="mail">_</span><span class="x" data-max="mail" title="Maximizar">□</span><span class="x gap" data-close="mail">×</span></div>
-      <div class="menubar"><span><u>A</u>rchivo</span><span><u>E</u>dición</span><span><u>V</u>er</span><span><u>H</u>erramientas</span><span><u>R</u>edactar</span><span>Ay<u>u</u>da</span></div>
+      <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
+      <div id="ml-menu" class="win cmenu note-menu" hidden></div>
       <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo las misiones de hoy, o el historial completo">Historial</button></div>
       <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente y seguir lo que han hecho hoy."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje»: estado, inicio, fin y resultado"><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
@@ -2110,6 +2128,21 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
       <div id="mlPrev"></div>
       <div class="sbar1" id="mlSt"></div>
+    </div>
+    <!-- Asignar ordenador y agente (Carlos t1228u / t1229u): Herramientas de la Bandeja -->
+    <div id="asigw" class="win dlg" style="left:90px;top:36px;width:440px;display:none" aria-label="Asignar ordenador y agente">
+      <div class="tb"><span data-ico="mypc"></span><span class="t">Asignar ordenador y agente</span><span class="x" data-min="asigw">_</span><span class="x gap" data-close="asigw">×</span></div>
+      <div class="body">
+        <p class="asigintro">Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio.</p>
+        <div id="asigList"></div>
+        <p class="asigaviso">El «Nuevo mensaje» y el contador de 1 hora no entregan a un ordenador o agente desactivado. Los vigilantes del MacStudio y del MacMini aún no cambian solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
+      </div>
+      <div id="asigSt">Cargando…</div>
+      <div class="acts">
+        <button class="btn" id="asigDef" type="button">Predeterminados</button>
+        <button class="btn" id="asigOk" type="button">Aceptar</button>
+        <button class="btn" id="asigCancel" type="button">Cancelar</button>
+      </div>
     </div>
     <!-- Papelera de reciclaje -->
     <div id="trw" class="win" style="left:120px;top:60px;width:400px;height:250px;display:none">
@@ -9120,9 +9153,181 @@ function openMail(check){
   addTask('mail','Bandeja de entrada','inbox',[w]); focusWin(w); layoutMailPanes(); renderMail();
   if(check) loadBandeja(true);
 }
-function closeMail(){ qs('#mail').style.display='none'; removeTask('mail'); }
+function closeMail(){ qs('#mail').style.display='none'; removeTask('mail'); closeMailMenu(); }
+
+/* ---------- Herramientas → Asignar ordenador y agente (Carlos t1228u / t1229u) ---------- */
+var ASIG_URL='/api/win95/asignacion';
+var ASIG={at:0,loading:false,datos:null};
+function closeMailMenu(){
+  var m=qs('#ml-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
+  qsa('#ml-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
+}
+function openMailMenu(kind,btn){
+  var m=qs('#ml-menu'), win=qs('#mail'); if(!m||!win) return;
+  var menus={
+    archivo:[
+      {l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},
+      {sep:1},
+      {l:'Cerrar',fn:closeMail}
+    ],
+    edicion:[
+      {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }}
+    ],
+    ver:[
+      {l:'Actualizar',fn:function(){ qs('#mlSend').click(); }}
+    ],
+    herramientas:[
+      {l:'Asignar ordenador y agente...',fn:openAsig}
+    ],
+    redactar:[
+      {l:'Nuevo mensaje...',fn:function(){ qs('#mlNew').click(); }}
+    ],
+    ayuda:[
+      {l:'Acerca de Correo Admira...',fn:function(){ msgBox('Acerca de Correo Admira','Bandeja de entrada - Correo Admira\nAdmira 95\n\nDesde Herramientas puedes asignar qué DeepAgent trabaja en cada ordenador (MacStudio, MacMini, MacBookPro14, MacBookPro16) y si la misión se entrega por CLI o en la app de escritorio.','info'); }}
+    ]
+  };
+  var items=menus[kind]; if(!items) return;
+  m.innerHTML='';
+  items.forEach(function(it){
+    if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
+    var row=document.createElement('div'); row.className='mi2';
+    row.appendChild(document.createTextNode(it.l));
+    row.addEventListener('mouseenter',function(){ qsa('.mi2',m).forEach(function(r){ r.classList.toggle('hl',r===row); }); });
+    row.addEventListener('click',function(){ closeMailMenu(); it.fn(); });
+    m.appendChild(row);
+  });
+  qsa('#ml-menubar span').forEach(function(s){ s.classList.toggle('open',s===btn); s.classList.toggle('hl',s===btn); });
+  m.style.left=btn.offsetLeft+'px';
+  m.style.top=(btn.offsetTop+btn.offsetHeight)+'px';
+  m.hidden=false;
+}
+function wireMailMenus(){
+  var bar=qs('#ml-menubar'); if(!bar||bar._wired) return; bar._wired=true;
+  bar.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-ml-menu]'); if(!btn) return;
+    e.stopPropagation();
+    if(btn.classList.contains('open')) closeMailMenu();
+    else openMailMenu(btn.getAttribute('data-ml-menu'),btn);
+  });
+  bar.addEventListener('pointerover',function(e){
+    var open=qs('#ml-menubar span.open'); if(!open) return;
+    var btn=e.target.closest('[data-ml-menu]'); if(!btn||btn===open) return;
+    openMailMenu(btn.getAttribute('data-ml-menu'),btn);
+  });
+  document.addEventListener('mousedown',function(e){
+    var m=qs('#ml-menu'); if(!m||m.hidden) return;
+    if(m.contains(e.target)||bar.contains(e.target)) return;
+    closeMailMenu();
+  });
+}
+function asigAplicarDestinos(datos){
+  var sel=qs('#arqPara'); if(!sel) return;
+  var prev=sel.value, dest=(datos&&datos.destinos)||[];
+  sel.innerHTML='';
+  if(!dest.length){
+    var o=document.createElement('option'); o.value=''; o.textContent='Ningún destino activo (actívalo en Herramientas)'; sel.appendChild(o);
+    return;
+  }
+  dest.forEach(function(d){
+    var o=document.createElement('option'); o.value=d.id; o.textContent=d.etiqueta||((d.nombre||'')+' · '+(d.equipo||'')); sel.appendChild(o);
+  });
+  if(prev&&Array.prototype.some.call(sel.options,function(o){ return o.value===prev; })) sel.value=prev;
+}
+function asigPintar(datos){
+  var box=qs('#asigList'); if(!box) return;
+  box.innerHTML='';
+  (datos&&datos.ordenadores||[]).forEach(function(o){
+    var pc=document.createElement('div'); pc.className='asigpc'+(o.activo?'':' off'); pc.setAttribute('data-pc',o.id);
+    var h=document.createElement('label'); h.className='asigpch';
+    var ck=document.createElement('input'); ck.type='checkbox'; ck.className='asig-pc'; ck.setAttribute('data-pc',o.id); ck.checked=!!o.activo;
+    h.appendChild(ck); h.appendChild(document.createTextNode(o.etiqueta)); pc.appendChild(h);
+    (o.agentes||[]).forEach(function(a){
+      var row=document.createElement('div'); row.className='asigag';
+      var c2=document.createElement('input'); c2.type='checkbox'; c2.className='asig-ag'; c2.setAttribute('data-pc',o.id); c2.setAttribute('data-ag',a.id); c2.setAttribute('data-destino',a.destino); c2.checked=!!a.activo;
+      var nom=document.createElement('span'); nom.className='nom'; nom.textContent=a.nombre;
+      var ent=document.createElement('select'); ent.className='asig-ent'; ent.setAttribute('data-pc',o.id); ent.setAttribute('data-ag',a.id); ent.setAttribute('data-destino',a.destino); ent.setAttribute('aria-label','Entrega de '+a.nombre+' en '+o.etiqueta);
+      var o1=document.createElement('option'); o1.value='cli'; o1.textContent='CLI'; if(a.entrega!=='desktop') o1.selected=true;
+      var o2=document.createElement('option'); o2.value='desktop'; o2.textContent='app de escritorio'; if(a.entrega==='desktop') o2.selected=true;
+      ent.appendChild(o1); ent.appendChild(o2);
+      row.appendChild(c2); row.appendChild(nom); row.appendChild(ent); pc.appendChild(row);
+    });
+    box.appendChild(pc);
+  });
+}
+function asigLeerForm(){
+  var ordenadores={}, asignaciones={};
+  qsa('#asigList .asig-pc').forEach(function(ck){ ordenadores[ck.getAttribute('data-pc')]={activo:!!ck.checked}; });
+  qsa('#asigList .asig-ag').forEach(function(ck){
+    var id=ck.getAttribute('data-destino');
+    var ent=qs('#asigList select.asig-ent[data-destino="'+id+'"]');
+    asignaciones[id]={activo:!!ck.checked,entrega:(ent&&ent.value==='desktop')?'desktop':'cli'};
+  });
+  return {ordenadores:ordenadores,asignaciones:asignaciones};
+}
+function asigCargar(force){
+  if(typeof fetch!=='function') return Promise.resolve(null);
+  if(ASIG.loading) return Promise.resolve(ASIG.datos);
+  if(!force&&ASIG.datos) return Promise.resolve(ASIG.datos);
+  ASIG.loading=true;
+  var st=qs('#asigSt'); if(st) st.textContent='Cargando…';
+  return fetch(ASIG_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(j){
+      ASIG.loading=false; ASIG.at=now();
+      if(j&&j.ok){ ASIG.datos=j; asigPintar(j); asigAplicarDestinos(j); if(st) st.textContent='Listo.'; }
+      else if(st) st.textContent='No se pudo leer: '+((j&&j.error)||'error');
+      return j;
+    })
+    .catch(function(){ ASIG.loading=false; if(st) st.textContent='No se pudo leer: sin conexión.'; return null; });
+}
+function asigGuardar(){
+  var st=qs('#asigSt'), body=asigLeerForm();
+  if(st) st.textContent='Guardando…';
+  return fetch(ASIG_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(body)})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(j){
+      if(j&&j.ok){ ASIG.datos=j; asigPintar(j); asigAplicarDestinos(j); if(st) st.textContent='Guardado.'; sfxDing(); return true; }
+      if(st) st.textContent='No se pudo guardar: '+((j&&j.error)||'error');
+      return false;
+    })
+    .catch(function(){ if(st) st.textContent='No se pudo guardar: sin conexión.'; return false; });
+}
+function asigRestaurar(){
+  var st=qs('#asigSt'); if(st) st.textContent='Restaurando predeterminados…';
+  return fetch(ASIG_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({restaurar:true})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(j){
+      if(j&&j.ok){ ASIG.datos=j; asigPintar(j); asigAplicarDestinos(j); if(st) st.textContent='Valores predeterminados restaurados.'; sfxDing(); return true; }
+      if(st) st.textContent='No se pudo restaurar: '+((j&&j.error)||'error');
+      return false;
+    })
+    .catch(function(){ if(st) st.textContent='No se pudo restaurar: sin conexión.'; return false; });
+}
+function openAsig(){
+  var w=qs('#asigw'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.asigw&&TASKS.asigw.min) toggleTask('asigw');
+  addTask('asigw','Asignar ordenador y agente','mypc',[w]); focusWin(w);
+  asigCargar(true);
+}
+function closeAsig(){ var w=qs('#asigw'); if(!w) return; w.style.display='none'; removeTask('asigw'); }
+function wireAsig(){
+  if(!qs('#asigw')||qs('#asigw')._wired) return; qs('#asigw')._wired=true;
+  qs('[data-close="asigw"]').addEventListener('click',closeAsig);
+  var mn=qs('[data-min="asigw"]'); if(mn) mn.addEventListener('click',function(){ minimize('asigw'); });
+  qs('#asigCancel').addEventListener('click',closeAsig);
+  qs('#asigOk').addEventListener('click',function(){ asigGuardar().then(function(ok){ if(ok) closeAsig(); }); });
+  qs('#asigDef').addEventListener('click',function(){ asigRestaurar(); });
+  qs('#asigList').addEventListener('change',function(e){
+    if(e.target&&e.target.classList.contains('asig-pc')){
+      var pc=e.target.closest('.asigpc'); if(pc) pc.classList.toggle('off',!e.target.checked);
+    }
+  });
+}
 function wireMail(){
   wireMailLayout();
+  wireMailMenus();
+  wireAsig();
   qs('#mfIn').addEventListener('click',function(){ setMailView('fin'); });
   qs('#mfOut').addEventListener('click',function(){ setMailView('out'); });
   qs('#mfSent').addEventListener('click',function(e){
@@ -9487,7 +9692,7 @@ function openArq(){
   w.style.display='block';
   if(TASKS.arq&&TASKS.arq.min) toggleTask('arq');
   addTask('arq','Nuevo mensaje','inbox',[w]); focusWin(w);
-  qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; sugCargar(false); arqSubject(); cntArrancar();
+  qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; asigCargar(false); sugCargar(false); arqSubject(); cntArrancar();
   try{ qs('#arqIn').focus(); }catch(e){}
 }
 function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); cntParar(); }

@@ -1,0 +1,170 @@
+/**
+ * win95-contador-lib.mjs — contador de 1 hora de las sugerencias de misión de la Bandeja de admira.live/windows95
+ * (Carlos t1220u, 29-11-2026 13:03 Madrid): «en todas las misiones tiene que haber un contador y si en una hora no se
+ * ha escogido nada, se escoge la primera que siempre será la que los consejeros consideran más importante o que más
+ * valor aporta, con lo que al final del dia, los agentes tienen que hacer unas 24 misiones».
+ *
+ * Una TANDA = las 3 sugerencias (ordenadas por valor) de un DeepAgent, con hora de creación y de vencimiento.
+ *  - Si Carlos envía una misión a ese DeepAgent desde «Nuevo mensaje» → la tanda queda «elegida».
+ *  - Si vence sin elección → el servidor (cron cada minuto, sin navegador abierto) lanza la sugerencia 1 con la
+ *    marca [win95-arquitecto] al DeepAgent en su equipo (Trinity y Neo en MacStudio, Morfeo y Oráculo en MacMini)
+ *    y la tanda queda «autolanzada». Luego se abre la siguiente tanda: ~24 misiones al día por DeepAgent.
+ * Un documento por DeepAgent en KV (win95:contador:v1:<persona>): { actual, usadas, hoy }.
+ * Funciones PURAS: el endpoint (functions/_win95-contador.js) pone KV, red y reloj.
+ */
+import { DESTINOS_ARQ, aMs, cuandoMadrid, MARCA_ARQ, PREFIJO_AUTO } from "./win95-arquitecto-lib.mjs";
+export { PREFIJO_AUTO };
+import { horaMadrid } from "./win95-comunicaciones-lib.mjs";
+
+export const CONTADOR_URL = "/api/win95/contador";
+export const TICK_PATH = "/api/win95/contador/tick";
+export const PLAZO_MS = 60 * 60 * 1000;
+export const OBJETIVO_DIA = 24;
+export const AUTOR_AUTO = "Contador 1 h";
+export const KEY_CONFIG = "win95:contador:config:v1";
+export const MAX_INTENTOS = 3;
+/** Cuánto tiempo no se repite una sugerencia ya lanzada: encargos pendientes 24 h, el resto 7 días. */
+export const VETO_ENCARGO_MS = 24 * 3600e3;
+export const VETO_MS = 7 * 24 * 3600e3;
+
+const llave = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+export const keyDoc = (persona) => `win95:contador:v1:${llave(persona)}`;
+export const destinoDePersona = (p) => DESTINOS_ARQ.find((d) => llave(d.persona) === llave(p)) || null;
+
+/** Día civil en Madrid (YYYY-MM-DD). */
+export function diaMadrid(ms) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
+  const g = (t) => (p.find((x) => x.type === t) || {}).value || "00";
+  return `${g("year")}-${g("month")}-${g("day")}`;
+}
+
+/** Configuración: pausa global y sección (proyecto) de cada DeepAgent. */
+export function normalizarConfig(c, seccionesValidas = []) {
+  const x = c && typeof c === "object" ? c : {};
+  const out = { pausa: x.pausa === true, seccionesActivas: x.seccionesActivas !== false, secciones: {} };
+  const src = x.secciones && typeof x.secciones === "object" ? x.secciones : {};
+  for (const d of DESTINOS_ARQ) {
+    const k = Object.keys(src).find((k2) => llave(k2) === llave(d.persona));
+    const v = k ? String(src[k] || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 30) : "";
+    if (v && (!seccionesValidas.length || seccionesValidas.includes(v))) out.secciones[d.persona] = v;
+  }
+  return out;
+}
+
+export function docVacio() { return { v: 1, actual: null, usadas: {}, hoy: { dia: "", n: 0, auto: 0, elegidas: 0, lista: [] }, ronda: 0 }; }
+export function normalizarDoc(d) {
+  const b = docVacio();
+  if (!d || typeof d !== "object") return b;
+  return { ...b, ...d, usadas: d.usadas && typeof d.usadas === "object" ? d.usadas : {}, hoy: { ...b.hoy, ...(d.hoy || {}) }, ronda: Number(d.ronda || 0) };
+}
+
+/** Ids que no se vuelven a sugerir (lanzados hace poco). */
+export function vetadas(doc, ahora) {
+  const out = new Set();
+  for (const [id, t] of Object.entries((doc && doc.usadas) || {})) {
+    const lim = id.startsWith("enc-") ? VETO_ENCARGO_MS : VETO_MS;
+    if (ahora - Number(t) < lim) out.add(id);
+  }
+  if (doc && doc.actual && Array.isArray(doc.actual.sugerencias) && doc.actual.estado !== "abierta") {
+    // La tanda recién cerrada tampoco se repite tal cual en la siguiente.
+    for (const s of doc.actual.sugerencias.slice(0, 1)) out.add(s.id);
+  }
+  return out;
+}
+
+/** Nueva tanda a partir de la respuesta de sugerenciasPara(). */
+export function nuevaTanda(sug, ahora) {
+  const d = DESTINOS_ARQ.find((x) => x.id === sug.para);
+  return {
+    id: `tanda-${llave(d ? d.persona : sug.agente)}-${Number(ahora).toString(36)}`,
+    para: sug.para, persona: d ? d.persona : sug.agente, agente: sug.agente, equipo: sug.equipo,
+    proyecto: sug.proyecto, proyectoId: sug.proyectoId, fuente: sug.fuente, fuenteEs: sug.fuenteEs, mision: sug.mision || "",
+    creada: ahora, vence: ahora + PLAZO_MS, estado: "abierta", intentos: 0,
+    sugerencias: (sug.sugerencias || []).slice(0, 3).map((s) => ({ id: s.id, tipo: s.tipo, ref: s.ref, estado: s.estado, valor: s.valor, titulo: s.titulo, asunto: s.asunto, accion: s.accion })),
+  };
+}
+
+export const abierta = (t) => !!(t && t.estado === "abierta");
+export const vencida = (t, ahora) => abierta(t) && ahora >= Number(t.vence || 0);
+
+/** ¿Hay que abrir tanda nueva? (no hay, o la última ya se cerró). */
+export const hayQueCrear = (doc) => !doc.actual || !["abierta", "lanzando"].includes(doc.actual.estado);
+
+/** Misión que se lanza sola: la sugerencia 1 (la de más valor), con su origen explicado. */
+export function envioAuto(t, ahora) {
+  const s = (t && t.sugerencias && t.sugerencias[0]) || null;
+  if (!s || !s.accion) return null;
+  const destino = DESTINOS_ARQ.find((d) => d.id === t.para);
+  if (!destino) return null;
+  const que = s.tipo === "pendiente" ? `encargo pendiente ${s.ref}` : s.tipo === "roadmap" ? `roadmap ${s.ref}` : "propuesta del proyecto";
+  return {
+    destino,
+    accion: `${PREFIJO_AUTO} ${s.accion}`.slice(0, 1500),
+    autor: AUTOR_AUTO,
+    origen: `Lanzada sola por el contador de la Bandeja: nadie eligió en 1 h (tanda ${t.id}, abierta el ${cuandoMadrid(t.creada)}). Sugerencia 1, la de más valor según los consejeros: ${que} [${s.id}]. Sección: ${t.proyecto}.`,
+    ids: [s.id],
+  };
+}
+
+/** Cierra la tanda y lo apunta en el día. modo: "elegida" | "autolanzada" | "detectada" | "sin_confirmar" | "fallida". */
+export function cerrarTanda(doc, { modo, encargo = 0, etiqueta = "", ids = [], ahora, nota = "" }) {
+  const d = normalizarDoc(doc);
+  if (!d.actual) return d;
+  const dia = diaMadrid(ahora);
+  if (d.hoy.dia !== dia) d.hoy = { dia, n: 0, auto: 0, elegidas: 0, lista: [] };
+  d.actual = { ...d.actual, estado: modo, cerrada: ahora, ...(encargo ? { encargo: Number(encargo), etiqueta: etiqueta || "#" + Number(encargo) } : {}), elegidas: ids, ...(nota ? { nota } : {}) };
+  if (modo === "autolanzada" || modo === "elegida" || modo === "detectada") {
+    d.hoy.n += 1;
+    if (modo === "autolanzada") d.hoy.auto += 1; else d.hoy.elegidas += 1;
+    d.hoy.lista = [...d.hoy.lista, { tanda: d.actual.id, modo, encargo: Number(encargo) || 0, cuando: ahora }].slice(-40);
+    for (const id of ids) d.usadas[id] = ahora;
+  }
+  // Limpieza de vetos viejos.
+  for (const [id, t] of Object.entries(d.usadas)) if (ahora - Number(t) > VETO_MS) delete d.usadas[id];
+  return d;
+}
+
+/** ¿Hay en la bandeja del DeepAgent una misión del Arquitecto enviada a mano dentro de la ventana de la tanda?
+ *  (Comprobación cruzada antes de lanzar sola: evita duplicados si la elección no llegó a KV.) */
+export function misionManualEnVentana(items, t, { excluir = [] } = {}) {
+  const fuera = new Set((excluir || []).map(Number));
+  for (const it of items || []) {
+    const txt = String((it && it.text) || "");
+    if (!txt.startsWith(MARCA_ARQ)) continue;
+    if (txt.slice(MARCA_ARQ.length).trim().startsWith(PREFIJO_AUTO)) continue;
+    if (fuera.has(Number(it.id))) continue;
+    const ts = aMs(it.ts);
+    if (ts && ts >= Number(t.creada) && ts <= Number(t.vence) + 5 * 60e3) return { id: Number(it.id), ts };
+  }
+  return null;
+}
+
+/** Lo que ve el navegador (sin datos internos). */
+export function resumenTanda(t, doc, ahora, { pausa = false } = {}) {
+  if (!t) return null;
+  const hoy = doc && doc.hoy && doc.hoy.dia === diaMadrid(ahora) ? doc.hoy : { n: 0, auto: 0, elegidas: 0 };
+  return {
+    id: t.id, estado: t.estado, creada: t.creada, vence: t.vence, ahora,
+    restanteMs: Math.max(0, Number(t.vence) - ahora), horaVence: horaMadrid(t.vence), plazoMin: Math.round(PLAZO_MS / 60000),
+    primera: t.sugerencias && t.sugerencias[0] ? t.sugerencias[0].titulo : "",
+    hoy: { n: hoy.n || 0, auto: hoy.auto || 0, elegidas: hoy.elegidas || 0, objetivo: OBJETIVO_DIA },
+    pausa: !!pausa,
+  };
+}
+
+/** mm:ss (o h:mm:ss) de lo que falta. */
+export function cuentaAtras(ms) {
+  const s = Math.max(0, Math.ceil(Number(ms || 0) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const p = (n) => String(n).padStart(2, "0");
+  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+}
+
+/** Comparación en tiempo constante de la llave del cron (hex de sha-256 de cada lado). */
+export function igualConstante(a, b) {
+  const x = String(a || ""), y = String(b || "");
+  if (x.length !== y.length) return false;
+  let r = 0;
+  for (let i = 0; i < x.length; i++) r |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return r === 0;
+}

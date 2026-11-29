@@ -1,0 +1,14 @@
+# Cron del contador de 1 hora de las sugerencias de misión de Win95 (Carlos t1220u, 29-11-2026).
+# Cada minuto llama a https://www.admira.live/api/win95/contador/tick con su llave (secreto WIN95_TICK_SECRET,
+# el mismo valor que el secreto del proyecto Pages admira-live). Sin rutas públicas ni workers.dev.
+name = "admira-win95-contador"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+account_id = "5b14266aa29050f8e5acd442c61b9783"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+TICK_URL = "https://www.admira.live/api/win95/contador/tick"

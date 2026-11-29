@@ -859,22 +859,33 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #asigw .acts{text-align:right;padding:8px 12px 10px}
 #asigw .acts .btn{min-width:88px;margin-left:6px}
 #asigw #asigSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
-#veragw.dlg .body{display:block;padding:10px 12px 4px;max-height:440px;overflow:auto}
-#veragw .asigintro,#veragw .asigaviso{margin:0 0 8px;line-height:14px}
+#veragw.dlg .body{display:block;padding:8px 10px 2px;max-height:none;overflow:hidden}
+#veragw .asigintro,#veragw .asigaviso{margin:0 0 6px;line-height:13px}
 #veragw .asigaviso{font-size:11px}
-#veragw .verpc{margin:0 0 8px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
-#veragw .verpc.off{opacity:.85}
-#veragw .verpch{font-weight:bold;margin:0 0 4px}
-#veragw .verpch .est{font-weight:normal;margin-left:8px;color:#000}
-#veragw .verag{padding:3px 0 4px 8px;border-top:1px solid #dfdfdf}
-#veragw .verag .nom{font-weight:bold}
-#veragw .verag .meta{margin:1px 0 0 0;line-height:14px}
-#veragw .verag .mis{margin:1px 0 0 0;line-height:14px}
-#veragw .verag.desactivado .nom,#veragw .verag.libre .meta{color:#000}
-#veragw .vervacio{padding:2px 0 2px 8px;font-style:italic}
-#veragw .acts{text-align:right;padding:8px 12px 10px}
-#veragw .acts .btn{min-width:88px;margin-left:6px}
-#veragw #verAgSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+#veragw .verpc{margin:0 0 6px;padding:4px 6px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw .verpc.off{opacity:.9}
+#veragw .verpch{display:flex;align-items:center;font-weight:bold;margin:0;cursor:pointer}
+#veragw .verpch .est{font-weight:normal;margin-left:6px}
+#veragw .verpch .pleg{margin-left:auto;font-weight:normal;width:16px;text-align:center}
+#veragw .verbola{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;border:1px solid #404040;vertical-align:middle;flex:none}
+#veragw .verbola.verde{background:#22c022}
+#veragw .verbola.rojo{background:#d01010}
+#veragw .verbola.amarillo{background:#e6c000}
+#veragw .verag{display:flex;align-items:flex-start;flex-wrap:wrap;padding:3px 0 3px 2px;border-top:1px solid #dfdfdf;gap:2px 6px}
+#veragw .verag .nom{font-weight:bold;min-width:64px}
+#veragw .verag .det{flex:1;min-width:160px;line-height:13px}
+#veragw .verag .mis.antiguo,#veragw .verag .aviso{color:#7a5a00}
+#veragw .verag .btnenc{flex:none;min-width:72px;margin-left:auto}
+#veragw .vervacio{padding:2px 0 2px 16px;font-style:italic}
+#veragw .verpc.plegado .verag,#veragw .verpc.plegado .vervacio{display:none}
+#veragw #verAgEnc{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw #verAgEnc label{display:block;margin:0 0 3px}
+#veragw #verAgEnc textarea{width:100%;height:56px;box-sizing:border-box;font:11px "MS Sans Serif",Tahoma,sans-serif;margin:0 0 4px}
+#veragw #verAgEnc .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+#veragw #verAgEnc .encnote{font-size:11px;margin:0 0 4px;line-height:13px}
+#veragw .acts{text-align:right;padding:6px 10px 8px}
+#veragw .acts .btn{min-width:80px;margin-left:6px}
+#veragw #verAgSt{padding:0 10px 4px;font:11px "MS Sans Serif",Tahoma,sans-serif}
 
 
 #trayNet{display:none;margin-right:5px}
@@ -2169,12 +2180,22 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
 
     <!-- Ordenadores y agentes (Carlos t1233u): Ver de la Bandeja -->
-    <div id="veragw" class="win dlg" style="left:70px;top:20px;width:520px;display:none" aria-label="Ordenadores y agentes">
+    <div id="veragw" class="win dlg" style="left:70px;top:20px;width:540px;display:none;height:auto" aria-label="Ordenadores y agentes">
       <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
-        <p class="asigintro">Dónde está cada DeepAgent, si trabaja por CLI o en la app de escritorio, y en qué misión está ahora. «Confirmado» sale del encargo en curso; «asignado» es lo que figura en Herramientas.</p>
+        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar le envía una misión por CLI o a la app de escritorio.</p>
         <div id="verAgList"></div>
-        <p class="asigaviso">Un agente desactivado o un ordenador apagado se ve como tal. Si no hay misión en curso (in_progress) ni aceptada (ack), se indica «sin misión en curso». No se inventan estados.</p>
+        <div id="verAgEnc">
+          <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
+          <textarea id="verAgEncIn" maxlength="1500" placeholder="Escribe la misión o el mensaje"></textarea>
+          <div class="encrow"><label for="verAgEncEnt">Entrega:</label>
+            <select id="verAgEncEnt" aria-label="CLI o app de escritorio"><option value="cli">CLI</option><option value="desktop">app de escritorio</option></select>
+          </div>
+          <p class="encnote">Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
+          <button class="btn" id="verAgEncOk" type="button">Enviar</button>
+          <button class="btn" id="verAgEncNo" type="button">Cancelar</button>
+        </div>
+        <p class="asigaviso">«Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
       </div>
       <div id="verAgSt">Cargando…</div>
       <div class="acts">
@@ -9438,45 +9459,115 @@ function wireAsig(){
   });
 }
 
-/* ---------- Ver → Ordenadores y agentes (Carlos t1233u) ---------- */
+/* ---------- Ver → Ordenadores y agentes (Carlos t1233u / t1234u) ---------- */
 var VERAG_URL='/api/win95/ver-agentes';
-var VERAG={at:0,loading:false,datos:null};
+var VERAG_ARQ='/api/win95/arquitecto';
+var VERAG={at:0,loading:false,datos:null,enc:null};
 function verAgEnt(e){ return e==='desktop'?'app de escritorio':(e==='cli'?'CLI':''); }
+function verAgPlegado(){
+  try{ var m=JSON.parse(localStorage.getItem('win95-verag-plegado')||'{}'); return m&&typeof m==='object'?m:{}; }catch(e){ return {}; }
+}
+function verAgSetPlegado(id,v){
+  var m=verAgPlegado(); m[id]=!!v;
+  try{ localStorage.setItem('win95-verag-plegado',JSON.stringify(m)); }catch(e){}
+}
+function verAgBola(color,titulo){
+  var b=document.createElement('span'); b.className='verbola '+(color||'amarillo'); b.title=titulo||''; b.setAttribute('aria-label',titulo||color||''); return b;
+}
+function verAgAjustar(){
+  var w=qs('#veragw'); if(!w||w.style.display==='none') return;
+  var body=w.querySelector('.body'); if(!body) return;
+  body.style.maxHeight='none'; body.style.overflow='hidden'; w.style.height='auto';
+  var rect=w.getBoundingClientRect(), max=Math.max(180,Math.floor((window.innerHeight||600)*0.88));
+  if(rect.height>max){
+    var extra=rect.height-body.clientHeight;
+    body.style.maxHeight=Math.max(80,max-extra)+'px';
+    body.style.overflow='auto';
+  }
+}
 function verAgPintar(datos){
   var box=qs('#verAgList'); if(!box) return;
   box.innerHTML='';
+  var plegado=verAgPlegado();
   (datos&&datos.ordenadores||[]).forEach(function(o){
-    var pc=document.createElement('div'); pc.className='verpc'+(o.activo?'':' off');
-    var h=document.createElement('div'); h.className='verpch';
+    var cerrado=(plegado[o.id]!==undefined)?!!plegado[o.id]:!o.activo;
+    var pc=document.createElement('div'); pc.className='verpc'+(o.activo?'':' off')+(cerrado?' plegado':''); pc.setAttribute('data-pc',o.id);
+    var h=document.createElement('div'); h.className='verpch'; h.setAttribute('role','button'); h.tabIndex=0;
+    h.appendChild(verAgBola(o.bola,o.bola_es||(o.activo?'encendido':'apagado')));
     h.appendChild(document.createTextNode(o.etiqueta));
-    var est=document.createElement('span'); est.className='est'; est.textContent=o.activo?'encendido':'apagado';
-    h.appendChild(est); pc.appendChild(h);
+    var est=document.createElement('span'); est.className='est'; est.textContent=o.activo?'encendido':'apagado'; h.appendChild(est);
+    var pl=document.createElement('span'); pl.className='pleg'; pl.textContent=cerrado?'+':'–'; h.appendChild(pl);
+    h.addEventListener('click',function(){ var now=pc.classList.toggle('plegado'); pl.textContent=now?'+':'–'; verAgSetPlegado(o.id,now); verAgAjustar(); });
+    h.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); h.click(); } });
+    pc.appendChild(h);
     if(!o.agentes||!o.agentes.length){
       var vac=document.createElement('div'); vac.className='vervacio'; vac.textContent='Ningún agente asignado ni confirmado aquí.'; pc.appendChild(vac);
     } else o.agentes.forEach(function(a){
       var row=document.createElement('div'); row.className='verag '+(a.estado||'');
-      var nom=document.createElement('div'); nom.className='nom'; nom.textContent=a.nombre; row.appendChild(nom);
+      row.appendChild(verAgBola(a.bola,a.bola_es||''));
+      var nom=document.createElement('span'); nom.className='nom'; nom.textContent=a.nombre; row.appendChild(nom);
+      var det=document.createElement('div'); det.className='det';
       var partes=[];
       if(a.desactivado&&a.estado==='desactivado') partes.push('desactivado');
-      if(a.asignado){
-        var ea=verAgEnt(a.asignado.entrega);
-        partes.push('asignado: '+a.asignado.equipo+(ea?' · '+ea:''));
-      }
-      if(a.confirmado){
-        var ec=verAgEnt(a.confirmado.entrega);
-        partes.push('confirmado: '+a.confirmado.equipo+(ec?' · '+ec:''));
-      } else if(a.certezaLugar==='asignado') partes.push('lugar no confirmado en un encargo');
-      var meta=document.createElement('div'); meta.className='meta'; meta.textContent=partes.join(' · '); row.appendChild(meta);
+      if(a.asignado){ var ea=verAgEnt(a.asignado.entrega); partes.push((a.certezaLugar==='asignado'?'asignado: ':'')+a.asignado.equipo+(ea?' · '+ea:'')); }
+      if(a.confirmado){ var ec=verAgEnt(a.confirmado.entrega); partes.push('confirmado: '+a.confirmado.equipo+(ec?' · '+ec:'')); }
+      var meta=document.createElement('div'); meta.className='meta'; meta.textContent=partes.join(' · '); det.appendChild(meta);
       var mis=document.createElement('div'); mis.className='mis';
-      if(a.mision){
+      if(a.mision&&a.estado!=='libre'&&a.confirmado){
         var trozo='#'+a.mision.encargo+' · '+(a.mision.titulo||'misión');
         if(a.mision.desde) trozo+=' · desde '+a.mision.desde;
         mis.textContent=(a.mision.estado_es||a.estado_es)+' · '+trozo;
+      } else if(a.mision&&a.avisoLugar){
+        mis.className='mis aviso'; mis.textContent=a.avisoLugar+(a.mision.encargo?' · #'+a.mision.encargo+' · '+(a.mision.titulo||''):'');
       } else mis.textContent=a.estado_es||'sin misión en curso';
-      row.appendChild(mis); pc.appendChild(row);
+      det.appendChild(mis);
+      (a.antiguos||[]).forEach(function(old){
+        var ant=document.createElement('div'); ant.className='mis antiguo';
+        ant.textContent='encargo antiguo sin cerrar · #'+old.encargo+' · '+(old.titulo||'')+(old.desde?' · '+old.desde:'');
+        det.appendChild(ant);
+      });
+      if(a.avisoLugar&&a.confirmado){ var av=document.createElement('div'); av.className='aviso'; av.textContent=a.avisoLugar; det.appendChild(av); }
+      row.appendChild(det);
+      var btn=document.createElement('button'); btn.type='button'; btn.className='btn btnenc'; btn.textContent='Encargar';
+      if(!a.puedeEncargar){ btn.disabled=true; btn.title='Activa este agente en Herramientas para encargarle una misión'; }
+      else btn.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirEncargo(a); });
+      row.appendChild(btn);
+      pc.appendChild(row);
     });
     box.appendChild(pc);
   });
+  verAgAjustar();
+}
+function verAgAbrirEncargo(a){
+  VERAG.enc=a;
+  var box=qs('#verAgEnc'), tit=qs('#verAgEncTit'), ent=qs('#verAgEncEnt'), inp=qs('#verAgEncIn');
+  if(!box||!a||!a.destinoEncargo) return;
+  if(tit) tit.textContent='Encargar a '+a.nombre+' · '+a.destinoEncargo.equipo;
+  if(ent) ent.value=a.destinoEncargo.entrega==='desktop'?'desktop':'cli';
+  if(inp) inp.value='';
+  box.style.display='block';
+  verAgAjustar();
+  if(inp) inp.focus();
+}
+function verAgCerrarEncargo(){
+  VERAG.enc=null;
+  var box=qs('#verAgEnc'); if(box) box.style.display='none';
+  verAgAjustar();
+}
+function verAgEnviar(){
+  var a=VERAG.enc, inp=qs('#verAgEncIn'), ent=qs('#verAgEncEnt'), st=qs('#verAgSt'), btn=qs('#verAgEncOk');
+  var txt=String(inp&&inp.value||'').trim(), entrega=ent&&ent.value==='desktop'?'desktop':'cli';
+  if(!a||!a.destinoEncargo) return;
+  if(txt.length<5){ if(st) st.textContent='Escribe la misión (mínimo 5 caracteres).'; return; }
+  if(btn) btn.disabled=true; if(st) st.textContent='Enviando…';
+  fetch(VERAG_ARQ,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:a.destinoEncargo.id,accion:txt,entrega:entrega,msg_id:'verag-'+Date.now()})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); })
+    .then(function(x){
+      if(btn) btn.disabled=false;
+      if(x.j&&x.j.ok){ if(st) st.textContent='Encargo '+(x.j.etiqueta||('#'+x.j.encargo))+' enviado a '+a.nombre+' ('+verAgEnt(entrega)+').'; verAgCerrarEncargo(); if(typeof sfxDing==='function') sfxDing(); verAgCargar(true); }
+      else if(st) st.textContent='No se pudo encargar: '+((x.j&&x.j.error)||'error');
+    })
+    .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encargar: sin conexión.'; });
 }
 function verAgCargar(force){
   if(typeof fetch!=='function') return Promise.resolve(null);
@@ -9496,18 +9587,22 @@ function verAgCargar(force){
 }
 function openVerAg(){
   var w=qs('#veragw'); if(!w) return;
-  w.style.display='block';
+  w.style.display='block'; w.style.height='auto';
   if(TASKS.veragw&&TASKS.veragw.min) toggleTask('veragw');
   addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
   verAgCargar(true);
 }
-function closeVerAg(){ var w=qs('#veragw'); if(!w) return; w.style.display='none'; removeTask('veragw'); }
+function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); w.style.display='none'; removeTask('veragw'); }
 function wireVerAg(){
   if(!qs('#veragw')||qs('#veragw')._wired) return; qs('#veragw')._wired=true;
   qs('[data-close="veragw"]').addEventListener('click',closeVerAg);
   var mn=qs('[data-min="veragw"]'); if(mn) mn.addEventListener('click',function(){ minimize('veragw'); });
   qs('#verAgCerrar').addEventListener('click',closeVerAg);
   qs('#verAgAct').addEventListener('click',function(){ verAgCargar(true); });
+  var ok=qs('#verAgEncOk'), no=qs('#verAgEncNo');
+  if(ok) ok.addEventListener('click',verAgEnviar);
+  if(no) no.addEventListener('click',verAgCerrarEncargo);
+  window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
 function wireMail(){
   wireMailLayout();

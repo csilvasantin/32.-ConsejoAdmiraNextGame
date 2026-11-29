@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { configVacia, normalizarConfig, ASIGNACION_URL } from "./win95-asignacion-lib.mjs";
 import {
-  VER_AGENTES_URL, etiquetaEntrega, entregaDeEncargo, misionEnCurso, construirAgente, construirVista,
+  VER_AGENTES_URL, etiquetaEntrega, entregaDeEncargo, misionEnCurso, clasificarMisiones,
+  construirAgente, construirVista, lugarConfirmable,
 } from "./win95-ver-agentes-lib.mjs";
 import { onRequestGet as getVista } from "./functions/api/win95/ver-agentes.js";
 import { KEY_ASIGNACION } from "./win95-asignacion-lib.mjs";
@@ -97,6 +98,10 @@ test("vista por defecto: asignado (no confirmado), libre o desactivado, portáti
   assert.equal(p14.agentes.length, 0);
   assert.equal(p16.agentes.length, 0);
   assert.ok(studio.agentes.every((a) => a.aqui === "asignado"));
+  assert.equal(studio.bola, "verde"); assert.equal(p16.bola, "rojo");
+  assert.equal(por.Trinity.bola, "amarillo"); // asignado, sin confirmar
+  assert.equal(por.Trinity.puedeEncargar, true);
+  assert.equal(por.Trinity.destinoEncargo.id, "trinity-macstudio");
 });
 
 test("misión en curso: lugar y entrega confirmados; título, número y desde cuándo", () => {
@@ -125,11 +130,17 @@ test("misión en curso: lugar y entrega confirmados; título, número y desde cu
   assert.equal(v.agentes.find((a) => a.nombre === "Trinity").estado, "libre");
   const studioNeo = v.ordenadores.find((o) => o.id === "macstudio").agentes.find((a) => a.nombre === "Neo");
   assert.equal(studioNeo.aqui, "confirmado");
+  assert.equal(neo.bola, "verde");
+  assert.equal(v.agentes.find((a) => a.nombre === "Trinity").bola, "amarillo");
 });
 
-test("si el encargo confirma otro ordenador, se ve ahí como confirmado y en el asignado también", () => {
+test("si el encargo confirma otro ordenador (encendido y con el agente activo), se ve ahí como confirmado y en el asignado también", () => {
+  const cfg = normalizarConfig({
+    ordenadores: { mbp14: { activo: true } },
+    asignaciones: { "trinity-mbp14": { activo: true, entrega: "desktop" } },
+  });
   const v = construirVista({
-    asignacion: configVacia(),
+    asignacion: cfg,
     ahora: T0,
     bandejas: {
       Trinity: [{
@@ -205,6 +216,72 @@ test("GET /api/win95/ver-agentes exige login y no inventa estados", async () => 
   assert.equal((await getVista({ request: new Request("https://www.admira.live" + VER_AGENTES_URL, { headers: { cookie } }), env: env3, fetchImpl: f })).status, 503);
 });
 
+test("un in_progress de más de 24 h no es la misión actual: se marca «encargo antiguo sin cerrar»", () => {
+  const v = construirVista({
+    asignacion: configVacia(),
+    ahora: T0,
+    bandejas: {
+      Neo: [
+        { id: 7621, status: "in_progress", target_machine: "macstudio", text: "Retoma de #7612 (Screen sync AdmiraNeXT01–05), sesión nueva. Cuando los cuatro estén listos.", ts: "2026-11-19T07:30:00Z", ack_at: "2026-11-19T07:36:00Z", in_progress_at: "2026-11-19T07:36:00Z" },
+        { id: 7858, status: "in_progress", target_machine: "macstudio", text: TEXTO_NEO, ts: "2026-11-29T17:15:00Z", ack_at: "2026-11-29T17:16:00Z", in_progress_at: "2026-11-29T17:16:00Z" },
+      ],
+    },
+  });
+  const neo = v.agentes.find((a) => a.nombre === "Neo");
+  assert.equal(neo.mision.encargo, 7858);
+  assert.equal(neo.estado, "en_curso");
+  assert.equal(neo.antiguos.length, 1);
+  assert.equal(neo.antiguos[0].encargo, 7621);
+  assert.equal(neo.antiguos[0].estado_es, "encargo antiguo sin cerrar");
+  const soloViejo = construirVista({
+    asignacion: configVacia(),
+    ahora: T0,
+    bandejas: { Neo: [{ id: 7621, status: "in_progress", target_machine: "macstudio", text: "Screen sync antiguo", ts: "2026-11-19T07:30:00Z", ack_at: "2026-11-19T07:36:00Z" }] },
+  }).agentes.find((a) => a.nombre === "Neo");
+  assert.equal(soloViejo.estado, "libre");
+  assert.equal(soloViejo.confirmado, null);
+  assert.equal(soloViejo.mision, null);
+  assert.equal(soloViejo.antiguos[0].encargo, 7621);
+  assert.equal(soloViejo.bola, "amarillo");
+});
+
+test("confirmado no coloca a un agente en un ordenador apagado (Trinity en el MBP16)", () => {
+  const v = construirVista({
+    asignacion: configVacia(), // mbp16 apagado, Trinity no está activa ahí
+    ahora: T0,
+    bandejas: {
+      Trinity: [{
+        id: 7855, status: "in_progress", target_machine: "macbookpro16",
+        text: "En Admira Media Player: lista lateral. Entrega pedida: CLI.",
+        ts: "2026-11-29T17:00:00Z", ack_at: "2026-11-29T17:01:00Z", in_progress_at: "2026-11-29T17:01:00Z",
+      }],
+    },
+  });
+  const tri = v.agentes.find((a) => a.nombre === "Trinity");
+  assert.equal(tri.asignado.equipo, "MacStudio");
+  assert.equal(tri.confirmado, null);
+  assert.equal(tri.certezaLugar, "asignado");
+  assert.equal(tri.estado, "libre");
+  assert.equal(tri.bola, "amarillo");
+  assert.match(tri.avisoLugar, /ordenador apagado/);
+  assert.equal(tri.mision.encargo, 7855); // se ve el dato, pero no como confirmado en el portátil
+  const p16 = v.ordenadores.find((o) => o.id === "mbp16");
+  assert.equal(p16.activo, false);
+  assert.equal(p16.bola, "rojo");
+  assert.equal(p16.agentes.some((a) => a.nombre === "Trinity"), false);
+  assert.ok(lugarConfirmable(configVacia(), "Trinity", "macbookpro16").ok === false);
+});
+
+test("las bolas: verde encendido/en curso, rojo apagado/desactivado, amarillo si no se sabe", () => {
+  const cfg = normalizarConfig({ asignaciones: { "neo-macstudio": { activo: false, entrega: "cli" } } });
+  const v = construirVista({ asignacion: cfg, bandejas: {}, ahora: T0 });
+  assert.equal(v.ordenadores.find((o) => o.id === "macstudio").bola, "verde");
+  assert.equal(v.ordenadores.find((o) => o.id === "mbp14").bola, "rojo");
+  assert.equal(v.agentes.find((a) => a.nombre === "Trinity").bola, "amarillo");
+  assert.equal(v.agentes.find((a) => a.nombre === "Neo").bola, "rojo");
+  assert.equal(v.agentes.find((a) => a.nombre === "Neo").puedeEncargar, false);
+});
+
 test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y se puede actualizar", () => {
   assert.match(html, /data-ml-menu="ver"/);
   assert.match(html, /\{l:'Ordenadores y agentes\.\.\.',fn:openVerAg\}/);
@@ -215,9 +292,22 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /function verAgPintar\(/);
   assert.match(html, /confirmado|asignado/);
   assert.match(html, /sin misión en curso/);
+  assert.match(html, /Encargar/);
+  assert.match(html, /function verAgAjustar\(/);
+  assert.match(html, /verbola/);
+  assert.match(html, /win95-verag-plegado/);
+  assert.match(html, /encargo antiguo sin cerrar/);
+  assert.match(html, /verAgEncEnt/);
+  assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:hidden/);
+  assert.match(html, /vigilantes aún pueden no cambiar solos/);
 });
 
 test("la vista no reutiliza el endpoint de asignación para pintar misiones", () => {
   assert.notEqual(VER_AGENTES_URL, ASIGNACION_URL);
   assert.match(readFileSync(join(raiz, "functions/api/win95/ver-agentes.js"), "utf8"), /construirVista/);
+});
+
+test("el compositor de Encargar puede anular la entrega CLI / app en el POST del Arquitecto", () => {
+  const src = readFileSync(join(raiz, "functions/api/win95/arquitecto.js"), "utf8");
+  assert.match(src, /if \(ent === "cli" \|\| ent === "desktop"\) v\.destino\.entrega = ent;/);
 });

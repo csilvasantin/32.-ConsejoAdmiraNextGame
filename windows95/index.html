@@ -747,6 +747,9 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 .icon .lnk-arr{position:absolute;left:0;top:16px;width:16px;height:16px;pointer-events:none;display:block}
 .icon .lnk-arr svg,.icon .lnk-arr img{width:16px;height:16px;margin:0;display:block;image-rendering:pixelated;shape-rendering:crispEdges;-ms-interpolation-mode:nearest-neighbor}
 .foldbody.drop,.foldwin.drop .foldbody{outline:1px dotted #ffff00;background:#808080}
+/* #7829: arrastrar canciones de Descargas o Napster al WinAmp */
+.skin.drop{outline:2px dotted #ffff00;outline-offset:-2px}
+.ampdrag{position:absolute;z-index:9001;pointer-events:none;padding:1px 4px;background:#000080;color:#fff;border:1px dotted #ffff00;font:11px Tahoma,sans-serif;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
 .foldwin .foldbar{position:absolute;left:3px;right:3px;top:43px;height:22px;display:flex;align-items:center;gap:4px;padding:0 3px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 .foldwin .foldbar .btn{height:18px;padding:0 6px;flex:none}
 .foldwin .foldbar .foldpath{flex:1;min-width:0;height:16px;padding:1px 4px 0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3849,7 +3852,7 @@ function startIconDrag(el){
   DRAG={el:el,clone:c,x:p.x,y:p.y,over:null};
   selectIcon(el); closeDeskMenu();
 }
-function clearDropMarks(){ qsa('.icon.drop, .foldwin.drop, .foldbody.drop').forEach(function(n){ n.classList.remove('drop'); }); }
+function clearDropMarks(){ qsa('.icon.drop, .foldwin.drop, .foldbody.drop, .skin.drop').forEach(function(n){ n.classList.remove('drop'); }); }
 function moveIconDrag(el,x,y){
   if(!DRAG) return;
   x=clamp(x,0,DESK_W-72); y=clamp(y,0,DESK_H-48); DRAG.x=x; DRAG.y=y; DRAG.clone.style.left=Math.round(x)+'px'; DRAG.clone.style.top=Math.round(y)+'px';
@@ -3867,6 +3870,7 @@ function endIconDrag(el){
   var tgt=d.over; var x=d.x, y=d.y;
   cancelIconDrag();
   if(tgt&&tgt.kind==='trash'){ toTrash(el); if(MODE==='interactive') saveIconLayout(); return; }
+  if(tgt&&tgt.kind==='amp'){ var d0=el._def||{}; ampAddDropped({id:d0.stockId,url:d0.url,tag:d0.tag,tipo:d0.tipo,titulo:d0.titulo||d0.name,artista:d0.artist,duracion:d0.duration,name:d0.name}); return; }
   var cur=(el._def&&el._def.parent)||null;
   if(tgt&&tgt.kind==='folder'){
     var lx=tgt.lx!=null?tgt.lx-36:8, ly=tgt.ly!=null?tgt.ly-16:8;
@@ -4251,6 +4255,8 @@ function moveItemTo(el, parent, x, y){
   return true;
 }
 function dropTargetAt(cx, cy, el){
+  // #7829: una canción de Descargas soltada sobre el WinAmp (ventana, EQ o lista) se añade a la lista.
+  if(el&&el._def&&el._def.kind==='media'){ var dr1=desk.getBoundingClientRect(), aw=ampDropWinAt(dr1.left+cx*SCALE, dr1.top+cy*SCALE); if(aw) return {kind:'amp',el:aw}; }
   // Lo que hay de verdad bajo el puntero (respeta qué ventana está delante); si no, geometría.
   try{
     var dr0=desk.getBoundingClientRect(), hit=document.elementFromPoint(dr0.left+cx*SCALE, dr0.top+cy*SCALE);
@@ -6755,6 +6761,7 @@ function wireNap(){
   });
   qs('#napLib').addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr'); if(!r) return; napPlayLib(+r.getAttribute('data-i')); });
   qs('#napLibPlay').addEventListener('click',function(){ if(NAP.libSel>=0) napPlayLib(NAP.libSel); });
+  wireAmpDragSources();
   qs('#napAudPlay').addEventListener('click',function(e){ e.stopPropagation(); napToggleAudio(); });
   qs('#napAudStop').addEventListener('click',function(e){ e.stopPropagation(); napStopAudio(); });
   qs('#napAudio').addEventListener('ended',function(){ var b=qs('#napAudPlay'); if(b) b.textContent='▶'; });
@@ -9809,6 +9816,75 @@ function ampAddLocalFiles(files){
   saveAmpListState();
   if(CONFIG.tracks.length){ PL.sel=start; renderPlaylist(); }
   overrideMarq('ANADIDAS: '+files.length);
+}
+/* #7829: arrastrar canciones de Descargas o Napster a la lista del WinAmp.
+   Solo añade a la lista de esta sesión (ampImportTrack); no toca players, kiosco ni estado.json. */
+function ampDropWinAt(clientX, clientY){
+  if(!PL.open) return null;
+  var ids=['plw','eqw','amp'], best=null, bz=-1;
+  ids.forEach(function(id){
+    var w=qs('#'+id); if(!w||!ampVisible(w)) return;
+    var r=w.getBoundingClientRect();
+    if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){ var z=+w.style.zIndex||0; if(z>=bz){ bz=z; best=w; } }
+  });
+  if(!best) return null;
+  var top=document.elementFromPoint(clientX, clientY);
+  if(top&&!best.contains(top)&&!top.closest('.ampdrag,.dragging')){ var other=top.closest('.win,.skin'); if(other&&!isAmpWin(other)&&(+other.style.zIndex||0)>bz) return null; }
+  return best;
+}
+function ampAddDropped(rec){
+  if(!rec||!rec.url){ sfxDing(); overrideMarq('SIN ARCHIVO'); return false; }
+  if(napEsVideo(rec)||String(rec.tag||'').replace(/^#/,'').toLowerCase()==='admiramediaplayer'){ sfxDing(); overrideMarq('VIDEO: ADMIRA MEDIA PLAYER'); return false; }
+  var n=tituloLimpio(rec);
+  var item={id:rec.id||rec.stockId||'', url:rec.url, titulo:n.title, artista:n.artist, duracion:Number(rec.duracion||rec.duration)||0, tipo:'audio'};
+  var key=ampTrackKey({stockId:item.id, src:item.url});
+  var at=-1; CONFIG.tracks.forEach(function(t,i){ if(at<0&&(ampTrackKey(t)===key||(t.src&&t.src===item.url))) at=i; });
+  if(at>=0){ PL.sel=at; renderPlaylist(); overrideMarq('YA EN LA LISTA'); return true; }
+  var r=ampImportTrack(item);
+  if(!r.ok){ sfxDing(); overrideMarq(String(r.msg||'NO SE PUDO').toUpperCase().slice(0,30)); return false; }
+  overrideMarq('ANADIDA: '+(item.artista?item.artista+' - ':'')+item.titulo);
+  return true;
+}
+function wireAmpDragSources(){
+  // Filas de Napster (Biblioteca y Resultados) arrastrables hasta el WinAmp.
+  [['#napLib',function(i){ var l=NAP.library&&NAP.library.length?NAP.library:napBiblioteca(); return l[i]; }],
+   ['#napRes',function(i){ return NAP.results[i]; }]].forEach(function(src){
+    var box=qs(src[0]); if(!box||box._ampDrag) return; box._ampDrag=true;
+    var st=null;
+    box.addEventListener('pointerdown',function(e){
+      if(e.button&&e.button!==0) return;
+      if(e.target.closest('button,.btn,.lvh,.lvhead')) return;
+      var row=e.target.closest('.lvr'); if(!row) return;
+      st={id:e.pointerId,x:e.clientX,y:e.clientY,i:+row.getAttribute('data-i'),ghost:null,over:null};
+    },true);
+    function move(e){
+      if(!st||e.pointerId!==st.id) return;
+      if(!st.ghost){
+        if(Math.abs(e.clientX-st.x)<5&&Math.abs(e.clientY-st.y)<5) return;
+        var rec=src[1](st.i); if(!rec||!rec.url||!PL.open){ st=null; return; }
+        st.rec=rec; st.ghost=document.createElement('div'); st.ghost.className='ampdrag';
+        st.ghost.textContent='♪ '+(napLibNombre?napLibNombre(rec):(rec.titulo||'canción'));
+        desk.appendChild(st.ghost);
+      }
+      var dr=desk.getBoundingClientRect();
+      st.ghost.style.left=Math.round((e.clientX-dr.left)/SCALE+10)+'px'; st.ghost.style.top=Math.round((e.clientY-dr.top)/SCALE+8)+'px';
+      var w=ampDropWinAt(e.clientX,e.clientY);
+      if(w!==st.over){ clearDropMarks(); st.over=w; if(w) w.classList.add('drop'); }
+      e.preventDefault();
+    }
+    function end(e){
+      if(!st||e.pointerId!==st.id) return;
+      var s0=st; st=null;
+      if(!s0.ghost) return;
+      if(s0.ghost.parentNode) s0.ghost.parentNode.removeChild(s0.ghost);
+      clearDropMarks();
+      var w=ampDropWinAt(e.clientX,e.clientY);
+      if(w&&s0.rec){ ampAddDropped(s0.rec); focusWin(qs('#amp')); }
+    }
+    document.addEventListener('pointermove',move,true);
+    document.addEventListener('pointerup',end,true);
+    document.addEventListener('pointercancel',function(e){ if(st&&e.pointerId===st.id){ if(st.ghost&&st.ghost.parentNode) st.ghost.parentNode.removeChild(st.ghost); clearDropMarks(); st=null; } },true);
+  });
 }
 function ampImportTrack(item){
   if(!item||!item.url) return {ok:false,msg:'Sin URL pública'};

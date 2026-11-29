@@ -19,7 +19,7 @@ import { titularCorto, normalizarEncargo, ESTADO_ES } from "./win95-misiones-lib
 import {
   ORDENADORES, AGENTES, normalizarConfig, rutaDePersona, destinosPosibles, ordenadorPorId, entregaDe, asignacionDe, destinoId,
 } from "./win95-asignacion-lib.mjs";
-import { appDePersona, bolaProceso, procesoDe } from "./win95-control-lib.mjs";
+import { appDePersona, bolaProceso, procesoDe, procesoGrok, bolaGrok, GROK_BOT } from "./win95-control-lib.mjs";
 
 export const VER_AGENTES_URL = "/api/win95/ver-agentes";
 
@@ -218,6 +218,37 @@ export function construirAgente(cfg, persona, encargos, ahora = Date.now(), lati
   };
 }
 
+
+export function construirGrok(ordenadorId, latidos = {}) {
+  const o = ordenadorPorId(ordenadorId);
+  if (!o) return null;
+  const proceso = procesoGrok(latidos, o.id);
+  const bola = bolaGrok(proceso);
+  const abierto = proceso.grokbot === "abierto";
+  const cerrado = proceso.grokbot === "cerrado";
+  return {
+    id: GROK_BOT.id,
+    persona: GROK_BOT.persona,
+    nombre: GROK_BOT.nombre,
+    esGrokBot: true,
+    bola,
+    bola_es: abierto ? "encendido" : (cerrado ? "apagado" : "no se sabe"),
+    estado_es: abierto ? "app abierta" : (cerrado ? "app cerrada" : "no se sabe"),
+    puedeAbrir: true,
+    puedeCerrar: true,
+    puedeEncargar: false,
+    app: "grokbot",
+    proceso,
+    destinoEncargo: {
+      id: "grokbot-" + o.id,
+      persona: GROK_BOT.persona,
+      equipo: o.etiqueta,
+      maquina: o.id,
+      entrega: "desktop",
+    },
+  };
+}
+
 function apareceEn(ag, ordenadorId) {
   if (ag.asignado && ag.asignado.ordenador === ordenadorId) return true;
   if (ag.confirmado && ag.confirmado.ordenador === ordenadorId) return true;
@@ -239,7 +270,7 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
       return { ...ag, aqui };
     });
     const bola = activo ? "verde" : "rojo";
-    return { id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, activo, bola, bola_es: activo ? "encendido" : "apagado", agentes: lista };
+    return { id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, activo, bola, bola_es: activo ? "encendido" : "apagado", agentes: lista, grokbot: construirGrok(o.id, latidos) };
   });
   return {
     ok: true,

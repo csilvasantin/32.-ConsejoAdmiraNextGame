@@ -282,6 +282,24 @@ test("las bolas: verde encendido/en curso, rojo apagado/desactivado, amarillo si
   assert.equal(v.agentes.find((a) => a.nombre === "Neo").puedeEncargar, false);
 });
 
+test("cada ordenador tiene una fila de Grok Bot; la bola sigue el latido", () => {
+  const v0 = construirVista({ asignacion: configVacia(), bandejas: {}, ahora: T0 });
+  for (const o of v0.ordenadores) {
+    assert.ok(o.grokbot, o.id);
+    assert.equal(o.grokbot.nombre, "Grok Bot");
+    assert.equal(o.grokbot.bola, "amarillo");
+    assert.equal(o.grokbot.puedeAbrir, true);
+    assert.equal(o.grokbot.puedeCerrar, true);
+    assert.equal(o.grokbot.destinoEncargo.entrega, "desktop");
+  }
+  const v1 = construirVista({
+    asignacion: configVacia(), bandejas: {}, ahora: T0,
+    latidos: { "grokbot@macmini": { persona: "GrokBot", maquina: "macmini", grokbot: "abierto", ts: T0 } },
+  });
+  assert.equal(v1.ordenadores.find((o) => o.id === "macmini").grokbot.bola, "verde");
+  assert.equal(v1.ordenadores.find((o) => o.id === "macstudio").grokbot.bola, "amarillo");
+});
+
 test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y se puede actualizar", () => {
   assert.match(html, /data-ml-menu="ver"/);
   assert.match(html, /\{l:'Ordenadores y agentes\.\.\.',fn:openVerAg\}/);
@@ -306,6 +324,8 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /verAgCtrlEnt/);
   assert.match(html, /Cerrar pide confirmación/);
   assert.match(html, /api\/win95\/control/);
+  assert.match(html, /verAgFilaGrok/);
+  assert.match(html, /se cortará la conversación en esa pantalla/);
 });
 
 test("la vista no reutiliza el endpoint de asignación para pintar misiones", () => {

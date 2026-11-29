@@ -105,8 +105,8 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     }
     const r = aplicarResultado(leido.estado, b, t);
     if (!r.ok) return json({ ok: false, error: r.error }, 400);
-    if (b.cli != null || b.desktop != null) {
-      const l = aplicarLatido(r.estado, { persona: r.comando.persona, maquina: r.comando.maquina, cli: b.cli, desktop: b.desktop }, t);
+    if (b.cli != null || b.desktop != null || b.grokbot != null) {
+      const l = aplicarLatido(r.estado, { persona: r.comando.persona, maquina: r.comando.maquina, cli: b.cli, desktop: b.desktop, grokbot: b.grokbot }, t);
       if (l.ok) r.estado = l.estado;
     }
     await guardarControl(leido.store, r.estado);

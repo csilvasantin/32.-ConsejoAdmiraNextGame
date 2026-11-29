@@ -204,6 +204,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #amp>.atb,#eqw>.atb,#plw>.atb{z-index:5;width:auto;right:0}
 #amp>.skin-body,#eqw>.skin-body{position:absolute;left:0;top:14px;width:275px;height:102px;transform-origin:0 0}
 #amp>.skin-body>*,#eqw>.skin-body>*{position:absolute}
+/* Windowshade (#7821): el WINAMP se reduce a su barra de título con una minipantalla; el audio sigue */
+#ampShadeLcd{display:none;flex:none;width:110px;height:9px;margin:0 4px;background:#000;image-rendering:pixelated}
+#amp.shade{height:14px!important;min-height:0}
+#amp.shade>.skin-body,#amp.shade #ampName{display:none}
+#amp.shade #ampShadeLcd{display:block}
+#amp.shade>.grip{display:none}
 #plw>#plist{left:10px;top:18px;right:16px;bottom:23px;height:auto!important;overflow:hidden}
 #plw>.plsb{top:18px;right:9px;left:auto;width:7px;bottom:23px;height:auto!important}
 #plw>.pl-tools{position:absolute;left:10px;right:10px;bottom:7px;top:auto;height:13px;display:flex;align-items:center;gap:2px}
@@ -2232,7 +2238,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
     <!-- AdmirAmp: ventana principal -->
     <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px">
-      <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
+      <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><canvas id="ampShadeLcd" width="110" height="9" title="Modo Windowshade: sigue sonando"></canvas><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampShade" title="Modo Windowshade (reducir a una franja)">▬</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
       <div class="skin-body">
       <canvas id="lcd" width="93" height="42" style="left:9px;top:6px"></canvas>
       <canvas id="marq" width="155" height="11" style="left:110px;top:7px"></canvas>
@@ -3064,6 +3070,27 @@ function drawViz(c,t){
     }
   }
 }
+/* Windowshade (#7821): solo cambia la vista; no toca el audio, la lista ni el estado del reproductor. */
+function ampIsShaded(){ var a=qs('#amp'); return !!(a&&a.classList.contains('shade')); }
+function setAmpShade(on){
+  var a=qs('#amp'); if(!a) return;
+  if(on&&a.classList.contains('max')) winRestore(a);
+  a.classList.toggle('shade',!!on);
+  var b=qs('#ampShade'); if(b) b.title=on?'Salir del modo Windowshade':'Modo Windowshade (reducir a una franja)';
+  if(!on) layoutSkin(a);
+  reflowAmpDocks();
+  if(on) drawShade();
+  if(MODE==='interactive'&&typeof saveDeskLayout==='function') saveDeskLayout();
+}
+function toggleAmpShade(){ setAmpShade(!ampIsShaded()); }
+function drawShade(){
+  var cv=qs('#ampShadeLcd'); if(!cv) return; var c=cv.getContext('2d'); if(!c) return;
+  c.fillStyle='#000'; c.fillRect(0,0,cv.width,cv.height);
+  var st=ampVisorState(), e=st==='stop'?0:elapsed();
+  drawText(c,pad2(e/60)+':'+pad2(e%60),1,1,1,st==='play'?'#00e000':st==='pause'?'#e0a000':'#3c6e3c');
+  if(MARQ.dirty) buildMarq();
+  if(MARQ.img){ var x0=40, w=cv.width-x0-1; c.save(); c.beginPath(); c.rect(x0,0,w,cv.height); c.clip(); var x=x0-Math.floor(MARQ.off||0); c.drawImage(MARQ.img,x,1); if(MARQ.w>w) c.drawImage(MARQ.img,x+MARQ.w,1); c.restore(); }
+}
 function drawLCD(t){
   var c=lcdCtx; if(!c||!lcdBg) return; c.drawImage(lcdBg,0,0);
   var st=ampVisorState();
@@ -3521,6 +3548,7 @@ function winRestore(el){
 function winMaximize(el){
   if(!el) return;
   if(el.classList.contains('max')){ winRestore(el); return; }
+  if(el.id==='amp'&&el.classList.contains('shade')){ el.classList.remove('shade'); layoutSkin(el); }
   winSaveRect(el);
   el.classList.add('max');
   el.style.left='0px'; el.style.top='0px'; el.style.width=DESK_W+'px'; el.style.height=DESK_H+'px';
@@ -3557,6 +3585,8 @@ function wireWinChrome(){
   if(ampMax&&!ampMax._winMax){ ampMax._winMax=true; ampMax.addEventListener('click',function(e){ e.stopPropagation(); winToggleMax(qs('#amp')); }); }
   var ampMin=qs('#ampMin');
   if(ampMin&&!ampMin._wiredMin){ ampMin._wiredMin=true; ampMin.addEventListener('click',function(e){ e.stopPropagation(); minimize('amp'); }); }
+  var ampShade=qs('#ampShade');
+  if(ampShade&&!ampShade._wiredShade){ ampShade._wiredShade=true; ampShade.addEventListener('click',function(e){ e.stopPropagation(); toggleAmpShade(); }); }
   var ampClose=qs('#ampClose');
   if(ampClose&&!ampClose._wiredClose){ ampClose._wiredClose=true; ampClose.addEventListener('click',function(e){ e.stopPropagation(); closeAmp(); }); }
 }
@@ -3584,13 +3614,13 @@ function attachResize(win){
   if(!win||win._rz) return; win._rz=true;
   if(!qs('.grip',win)){ var g=document.createElement('i'); g.className='grip'; g.title='Redimensionar'; win.appendChild(g); }
   win.addEventListener('pointermove',function(e){
-    if(win._rzing||win.classList.contains('max')) return;
+    if(win._rzing||win.classList.contains('max')||win.classList.contains('shade')) return;
     var s=winEdge(win,e);
     if(!win._rzing) win.style.cursor=s?(s+'-resize'):'';
   });
   win.addEventListener('pointerleave',function(){ if(!win._rzing) win.style.cursor=''; });
   win.addEventListener('pointerdown',function(e){
-    if((e.button&&e.button!==0)||win.classList.contains('max')) return;
+    if((e.button&&e.button!==0)||win.classList.contains('max')||win.classList.contains('shade')) return;
     if(e.target.closest('.x,.sbx,.btn,.fin')) return;
     var onGrip=e.target.classList&&e.target.classList.contains('grip')||(e.target.closest&&e.target.closest('.grip'));
     var s=winEdge(win,e)||(onGrip?'se':'');
@@ -10710,7 +10740,7 @@ function init(){
 
   // bucles
   var lastT=0;
-  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); drawInfo(); drawPlInfo(); drawEqGraph(); if(!SEEK.drag){ var on=ampIsPlaying()&&CONFIG.tracks.length&&trackDur(PL.cur)>0; qs('#seek').classList.toggle('on',on); if(on) SEEK.set(elapsed()/trackDur(PL.cur),true); } } }catch(e){} requestAnimationFrame(frame); }
+  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); if(ampIsShaded()) drawShade(); drawInfo(); drawPlInfo(); drawEqGraph(); if(!SEEK.drag){ var on=ampIsPlaying()&&CONFIG.tracks.length&&trackDur(PL.cur)>0; qs('#seek').classList.toggle('on',on); if(on) SEEK.set(elapsed()/trackDur(PL.cur),true); } } }catch(e){} requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
   setInterval(seqTick,25);
   setInterval(function(){

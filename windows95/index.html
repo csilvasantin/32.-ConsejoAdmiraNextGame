@@ -210,7 +210,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #plw>.pl-tools .sk{position:relative;left:auto;top:auto;flex:none}
 #plw>.pl-tools #plinfo{position:relative;left:auto;top:auto;flex:1;min-width:84px;height:13px;background:#000}
 .eq-presets{position:absolute;z-index:30;right:6px;top:32px;background:#2a2a34;box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10,2px 2px 0 #000;padding:2px 0;min-width:78px;display:none}
-.eq-presets.on{display:block}
+.eq-presets.on{display:grid;grid-template-columns:repeat(3,auto)}  /* #7846: 3 columnas para que quepan todos los presets dentro del EQ */
 .eq-presets div{padding:2px 8px;font:bold 8px/14px Arial,sans-serif;color:#d8d8e0;letter-spacing:.4px;cursor:default;white-space:nowrap}
 .eq-presets div:hover,.eq-presets div.on{background:#0000c6;color:#fff}
 #ampsel{z-index:40}
@@ -2910,11 +2910,13 @@ function sfxModem(){
 var PL={cur:0,sel:0,state:'stop',shuffle:false,repeat:true,open:false,eqOn:true};
 var EQV=[0,0,0,0,0,0,0,0,0,0], PRE=0;
 var VOL,BAL,SEEK,PRES,EQS=[];
-var PRESETS=[['PLANO',[0,0,0,0,0,0,0,0,0,0]],['ROCK',[8,5,-5,-8,-3,4,9,11,11,11]],['POP',[-2,5,7,8,5,0,-2,-2,-2,-2]],['CLUB',[0,0,4,6,6,6,4,0,0,0]],['GRAVES',[10,10,10,5,1,-4,-8,-10,-11,-11]],['AGUDOS',[-10,-10,-8,-4,0,5,9,11,12,12]],['TECHNO',[8,6,0,-6,-5,0,8,10,10,9]],['SUAVE',[-2,0,2,3,4,5,4,2,1,0]]];
+var PRESETS=[['PLANO',[0,0,0,0,0,0,0,0,0,0]],['ROCK',[8,5,-5,-8,-3,4,9,11,11,11]],['POP',[-2,5,7,8,5,0,-2,-2,-2,-2]],['CLÁSICA',[0,0,0,0,0,0,-3,-4,-4,-5]],['CLUB',[0,0,4,6,6,6,4,0,0,0]],['GRAVES',[10,10,10,5,1,-4,-8,-10,-11,-11]],['AGUDOS',[-10,-10,-8,-4,0,5,9,11,12,12]],['TECHNO',[8,6,0,-6,-5,0,8,10,10,9]],['SUAVE',[-2,0,2,3,4,5,4,2,1,0]]];
 var PRESET_I=0;
 
 function applyVol(){ if(!A.ctx||!VOL) return; tryResume(); A.vol.gain.value=VOL.v*VOL.v; if(A.pan) A.pan.pan.value=(BAL.v-0.5)*2; }
-function applyEq(){ if(!A.ctx) return; tryResume(); for(var i=0;i<10;i++) A.bands[i].gain.value=PL.eqOn?EQV[i]:0; A.pre.gain.value=PL.eqOn?Math.pow(10,PRE/20):1; }
+// Rampa corta (≈15 ms) para que mover bandas o cambiar de preset suene sin chasquidos (#7846).
+function eqSetGain(param,v){ var t=A.ctx.currentTime; try{ param.cancelScheduledValues(t); param.setTargetAtTime(v,t,0.015); }catch(e){ param.value=v; } }
+function applyEq(){ if(!A.ctx) return; tryResume(); for(var i=0;i<10;i++) eqSetGain(A.bands[i].gain,PL.eqOn?EQV[i]:0); eqSetGain(A.pre.gain,PL.eqOn?Math.pow(10,PRE/20):1); }
 function audioUrlPermitida(u){
   if(typeof u!=='string'||!u) return '';
   try{
@@ -10751,7 +10753,7 @@ async function attractLoop(tk,withBoot){
     // 3 · Lo descargado suena en AdmirAmp
     await ghostClick(qs('#napPlay'),tk); await wait(4500,tk);
     await ghostDrag(EQS[0],0.12,tk); await wait(1000,tk);
-    await ghostClick(qs('#eqPre'),tk); await wait(2200,tk);
+    nextPreset(); await ghostClick(qs('#eqPre'),tk); await wait(2200,tk);
     await ghostClick(qs('#lcd'),tk); await wait(2600,tk); await ghostClick(qs('#lcd'),tk); await wait(1200,tk);
     // 4 · ICQGram: ¡uh-oh! Jensen escribe desde 2026 (con la música sonando)
     icqIncoming('jensen'); await wait(2200,tk);
@@ -10922,7 +10924,8 @@ function init(){
     PRESETS.forEach(function(p,i){ var d=document.createElement('div'); d.textContent=p[0]; if(i===PRESET_I) d.className='on'; d.addEventListener('click',function(e){ e.stopPropagation(); PRESET_I=i; overrideMarq('PRESET: '+p[0]); animateEq(p[1]); renderEqPresets(); menu.classList.remove('on'); menu.hidden=true; }); menu.appendChild(d); });
   }
   renderEqPresets();
-  qs('#eqPre').addEventListener('click',function(e){ e.stopPropagation(); nextPreset(); renderEqPresets(); var menu=qs('#eqPresetMenu'); if(menu){ menu.hidden=false; menu.classList.add('on'); } });
+  // #7846: PRESETS solo abre/cierra el menú; el ecualizador cambia al elegir un preset, no al abrirlo.
+  qs('#eqPre').addEventListener('click',function(e){ e.stopPropagation(); renderEqPresets(); var menu=qs('#eqPresetMenu'); if(!menu) return; var open=menu.hidden||!menu.classList.contains('on'); menu.hidden=!open; menu.classList.toggle('on',open); });
   document.addEventListener('pointerdown',function(e){ var menu=qs('#eqPresetMenu'); if(!menu||menu.hidden) return; if(e.target.closest&&(e.target.closest('#eqPresetMenu')||e.target.closest('#eqPre'))) return; menu.classList.remove('on'); menu.hidden=true; });
   renderPlaylist(); drawEqGraph(); layoutAllAmp();
   loadAmpListState();

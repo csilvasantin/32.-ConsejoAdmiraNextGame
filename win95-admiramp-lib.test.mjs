@@ -541,3 +541,33 @@ test("mover WINAMP con EQ oculto y reabrir EQ lo coloca bajo el player, empujand
   assert.ok(reopened.positions.plw.t >= reopened.positions.eqw.b);
 });
 
+
+test("#7846 ecualizador: presets Rock, Pop y Clásica, iguales en la página y en la lib, y ganancias suavizadas", () => {
+  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  for (const n of ["rock", "pop", "clásica"]) {
+    const p = presetByName(n);
+    assert.ok(p, n);
+    assert.equal(p[1].length, 10);
+    assert.ok(p[1].every((db) => db >= -12 && db <= 12), n);
+  }
+  // Clásica recorta agudos y deja graves/medios planos (preset clásico de Winamp)
+  const cl = presetByName("CLÁSICA")[1];
+  assert.deepEqual(cl.slice(0, 6), [0, 0, 0, 0, 0, 0]);
+  assert.ok(cl.slice(6).every((db) => db < 0));
+  const m = page.match(/var PRESETS=(\[\[.*?\]\]\]);/);
+  assert.ok(m, "PRESETS en index.html");
+  const pagePresets = JSON.parse(m[1].replace(/'/g, '"'));
+  assert.deepEqual(pagePresets, EQ_PRESETS);
+  assert.match(page, /function eqSetGain\(param,v\)/);
+  assert.match(page, /setTargetAtTime\(v,t,0\.015\)/);
+  assert.match(page, /eqSetGain\(A\.bands\[i\]\.gain/);
+});
+
+test("#7846 PRESETS abre el menú sin saltar de preset y el menú cabe entero", () => {
+  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const h = page.match(/qs\('#eqPre'\)\.addEventListener\('click',function\(e\)\{[^\n]*\n?[^\n]*/);
+  assert.ok(h);
+  assert.doesNotMatch(h[0], /nextPreset\(\)/);
+  assert.match(page, /\.eq-presets\.on\{display:grid;grid-template-columns:repeat\(3,auto\)\}/);
+  assert.match(page, /nextPreset\(\); await ghostClick\(qs\('#eqPre'\),tk\)/);
+});

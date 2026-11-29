@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { configVacia, normalizarConfig, ASIGNACION_URL } from "./win95-asignacion-lib.mjs";
 import {
   VER_AGENTES_URL, etiquetaEntrega, entregaDeEncargo, misionEnCurso, clasificarMisiones,
-  construirAgente, construirVista, lugarConfirmable,
+  construirAgente, construirVista, lugarConfirmable, modoControl,
 } from "./win95-ver-agentes-lib.mjs";
 import { onRequestGet as getVista } from "./functions/api/win95/ver-agentes.js";
 import { KEY_ASIGNACION } from "./win95-asignacion-lib.mjs";
@@ -336,4 +336,16 @@ test("la vista no reutiliza el endpoint de asignación para pintar misiones", ()
 test("el compositor de Encargar puede anular la entrega CLI / app en el POST del Arquitecto", () => {
   const src = readFileSync(join(raiz, "functions/api/win95/arquitecto.js"), "utf8");
   assert.match(src, /if \(ent === "cli" \|\| ent === "desktop"\) v\.destino\.entrega = ent;/);
+});
+
+test("Cerrar usa la app si está abierta y el CLI no (el caso de Neo en el Mac Studio)", () => {
+  assert.equal(modoControl({ cli: "cerrado", desktop: "abierto" }, "cli", "cerrar"), "desktop");
+  assert.equal(modoControl({ cli: "abierto", desktop: "cerrado" }, "desktop", "cerrar"), "cli");
+  assert.equal(modoControl({ cli: "abierto", desktop: "abierto" }, "cli", "cerrar"), "cli");
+  assert.equal(modoControl({ cli: "cerrado", desktop: "cerrado" }, "cli", "cerrar"), "cli");
+  assert.equal(modoControl({ cli: "cerrado", desktop: "abierto" }, "cli", "abrir"), "cli");
+  assert.equal(modoControl({ cli: "abierto", desktop: "cerrado" }, "cli", "abrir"), "desktop");
+  assert.match(html, /function verAgModoControl/);
+  assert.match(html, /if\(desk&&!cli\) return 'desktop'/);
+  assert.match(html, /La app de .+ seguirá abierta/);
 });

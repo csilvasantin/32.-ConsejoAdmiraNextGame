@@ -875,10 +875,12 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #veragw .verag .nom{font-weight:bold;min-width:64px}
 #veragw .verag .det{flex:1;min-width:160px;line-height:13px}
 #veragw .verag .mis.antiguo,#veragw .verag .aviso{color:#7a5a00}
-#veragw .verag .btnenc{flex:none;min-width:72px;margin-left:auto}
+#veragw .verag .btns{flex:none;margin-left:auto;display:flex;gap:4px}
+#veragw .verag .btns .btn{min-width:54px;margin:0}
+#veragw #verAgEnc,#veragw #verAgCtrl{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw #verAgCtrl .encwarn{color:#7a0000;margin:0 0 4px;line-height:13px}
 #veragw .vervacio{padding:2px 0 2px 16px;font-style:italic}
 #veragw .verpc.plegado .verag,#veragw .verpc.plegado .vervacio{display:none}
-#veragw #verAgEnc{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 #veragw #verAgEnc label{display:block;margin:0 0 3px}
 #veragw #verAgEnc textarea{width:100%;height:56px;box-sizing:border-box;font:11px "MS Sans Serif",Tahoma,sans-serif;margin:0 0 4px}
 #veragw #verAgEnc .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
@@ -2183,7 +2185,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="veragw" class="win dlg" style="left:70px;top:20px;width:540px;display:none;height:auto" aria-label="Ordenadores y agentes">
       <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
-        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar le envía una misión por CLI o a la app de escritorio.</p>
+        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio en ese ordenador. Cerrar pide confirmación, y avisa si hay una misión en curso.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -2194,6 +2196,16 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <p class="encnote">Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
           <button class="btn" id="verAgEncOk" type="button">Enviar</button>
           <button class="btn" id="verAgEncNo" type="button">Cancelar</button>
+        </div>
+        <div id="verAgCtrl">
+          <div id="verAgCtrlTit" style="font-weight:bold;margin:0 0 4px">Control</div>
+          <p id="verAgCtrlAviso" class="encwarn" style="display:none"></p>
+          <div class="encrow"><label for="verAgCtrlEnt">Entrega:</label>
+            <select id="verAgCtrlEnt" aria-label="CLI o app de escritorio"><option value="cli">CLI</option><option value="desktop">app de escritorio</option></select>
+          </div>
+          <p class="encnote">Se encola la orden; el vigilante de ese ordenador la aplica con un script de lista blanca. En el Mac Studio se abre sin robar el foco.</p>
+          <button class="btn" id="verAgCtrlOk" type="button">Confirmar</button>
+          <button class="btn" id="verAgCtrlNo" type="button">Cancelar</button>
         </div>
         <p class="asigaviso">«Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
       </div>
@@ -9462,6 +9474,7 @@ function wireAsig(){
 /* ---------- Ver → Ordenadores y agentes (Carlos t1233u / t1234u) ---------- */
 var VERAG_URL='/api/win95/ver-agentes';
 var VERAG_ARQ='/api/win95/arquitecto';
+var VERAG_CTRL='/api/win95/control';
 var VERAG={at:0,loading:false,datos:null,enc:null};
 function verAgEnt(e){ return e==='desktop'?'app de escritorio':(e==='cli'?'CLI':''); }
 function verAgPlegado(){
@@ -9511,6 +9524,7 @@ function verAgPintar(datos){
       if(a.desactivado&&a.estado==='desactivado') partes.push('desactivado');
       if(a.asignado){ var ea=verAgEnt(a.asignado.entrega); partes.push((a.certezaLugar==='asignado'?'asignado: ':'')+a.asignado.equipo+(ea?' · '+ea:'')); }
       if(a.confirmado){ var ec=verAgEnt(a.confirmado.entrega); partes.push('confirmado: '+a.confirmado.equipo+(ec?' · '+ec:'')); }
+      if(a.proceso){ var pr=[]; if(a.proceso.cli&&a.proceso.cli!=='desconocido') pr.push('CLI '+a.proceso.cli); if(a.proceso.desktop&&a.proceso.desktop!=='desconocido') pr.push('app '+(a.app||'')+' '+a.proceso.desktop); if(pr.length) partes.push(pr.join(', ')); }
       var meta=document.createElement('div'); meta.className='meta'; meta.textContent=partes.join(' · '); det.appendChild(meta);
       var mis=document.createElement('div'); mis.className='mis';
       if(a.mision&&a.estado!=='libre'&&a.confirmado){
@@ -9528,10 +9542,20 @@ function verAgPintar(datos){
       });
       if(a.avisoLugar&&a.confirmado){ var av=document.createElement('div'); av.className='aviso'; av.textContent=a.avisoLugar; det.appendChild(av); }
       row.appendChild(det);
+      var btns=document.createElement('div'); btns.className='btns';
       var btn=document.createElement('button'); btn.type='button'; btn.className='btn btnenc'; btn.textContent='Encargar';
       if(!a.puedeEncargar){ btn.disabled=true; btn.title='Activa este agente en Herramientas para encargarle una misión'; }
       else btn.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirEncargo(a); });
-      row.appendChild(btn);
+      btns.appendChild(btn);
+      var ba=document.createElement('button'); ba.type='button'; ba.className='btn btnabrir'; ba.textContent='Abrir';
+      if(!a.puedeAbrir){ ba.disabled=true; ba.title='Activa este agente en Herramientas para abrirlo'; }
+      else ba.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirControl(a,'abrir'); });
+      btns.appendChild(ba);
+      var bc=document.createElement('button'); bc.type='button'; bc.className='btn btncerrar'; bc.textContent='Cerrar';
+      if(!a.puedeCerrar){ bc.disabled=true; bc.title='Activa este agente en Herramientas para cerrarlo'; }
+      else bc.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirControl(a,'cerrar'); });
+      btns.appendChild(bc);
+      row.appendChild(btns);
       pc.appendChild(row);
     });
     box.appendChild(pc);
@@ -9569,6 +9593,82 @@ function verAgEnviar(){
     })
     .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encargar: sin conexión.'; });
 }
+function verAgCerrarControl(){
+  VERAG.ctrl=null; VERAG.ctrlAccion=null;
+  var box=qs('#verAgCtrl'); if(box) box.style.display='none';
+  var av=qs('#verAgCtrlAviso'); if(av){ av.style.display='none'; av.textContent=''; }
+  verAgAjustar();
+}
+function verAgAppNombre(a){
+  var app=(a&&a.app)||'';
+  if(app==='codex') return 'app de Codex';
+  if(app==='claude') return 'app de Claude';
+  return 'app de escritorio';
+}
+function verAgAbrirControl(a,accion){
+  verAgCerrarEncargo();
+  VERAG.ctrl=a; VERAG.ctrlAccion=accion;
+  var box=qs('#verAgCtrl'), tit=qs('#verAgCtrlTit'), ent=qs('#verAgCtrlEnt'), av=qs('#verAgCtrlAviso'), ok=qs('#verAgCtrlOk');
+  if(!box||!a||!a.destinoEncargo) return;
+  var modo=(a.destinoEncargo.entrega==='desktop')?'desktop':'cli';
+  var donde=a.destinoEncargo.equipo;
+  var que=modo==='desktop'?verAgAppNombre(a):'CLI';
+  if(tit) tit.textContent=(accion==='cerrar'?'Cerrar':'Abrir')+' '+a.nombre+' · '+que+' en '+donde;
+  if(ent) ent.value=modo;
+  if(ok) ok.textContent=accion==='cerrar'?'Cerrar':'Abrir';
+  if(av){
+    if(accion==='cerrar'&&a.mision&&a.confirmado){
+      av.style.display='block';
+      av.textContent='Atención: '+a.nombre+' tiene una misión en curso'+(a.mision.encargo?' (#'+a.mision.encargo+(a.mision.titulo?' · '+a.mision.titulo:'')+')':'')+'. Cerrar cortará esa sesión.';
+    } else if(accion==='cerrar'){
+      av.style.display='block'; av.textContent='Se va a cerrar '+que+' de '+a.nombre+' en '+donde+'. Confirma para encolar la orden.';
+    } else { av.style.display='none'; av.textContent=''; }
+  }
+  box.style.display='block';
+  verAgAjustar();
+}
+function verAgEsperarControl(id,accion,nombre){
+  var st=qs('#verAgSt'), n=0;
+  if(VERAG.ctrlTimer) clearInterval(VERAG.ctrlTimer);
+  VERAG.ctrlTimer=setInterval(function(){
+    n+=1;
+    fetch(VERAG_CTRL+'?id='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+      .then(function(r){ return r.json().catch(function(){ return {}; }); })
+      .then(function(j){
+        var c=(j&&j.comando)||null;
+        if(!c&&j&&j.comandos){ for(var i=0;i<j.comandos.length;i++){ if(j.comandos[i].id===id) c=j.comandos[i]; } }
+        if(c&&(c.estado==='hecho'||c.estado==='error'||c.estado==='caducado')){
+          clearInterval(VERAG.ctrlTimer); VERAG.ctrlTimer=0;
+          if(st) st.textContent=c.estado==='hecho'?((accion==='cerrar'?'Cerrado':'Abierto')+' '+nombre+(c.detalle?' · '+c.detalle:'')):( 'No se pudo '+(accion==='cerrar'?'cerrar':'abrir')+': '+(c.detalle||c.estado));
+          verAgCargar(true);
+        } else if(n>=20){
+          clearInterval(VERAG.ctrlTimer); VERAG.ctrlTimer=0;
+          if(st) st.textContent='La orden sigue en cola; el vigilante aún no la ha recogido. Actualiza en unos segundos.';
+          verAgCargar(true);
+        }
+      })
+      .catch(function(){ /* se reintenta */ });
+  },3000);
+}
+function verAgEnviarControl(){
+  var a=VERAG.ctrl, accion=VERAG.ctrlAccion, ent=qs('#verAgCtrlEnt'), st=qs('#verAgSt'), btn=qs('#verAgCtrlOk');
+  var entrega=ent&&ent.value==='desktop'?'desktop':'cli';
+  if(!a||!a.destinoEncargo||(accion!=='abrir'&&accion!=='cerrar')) return;
+  if(btn) btn.disabled=true;
+  if(st) st.textContent=(accion==='cerrar'?'Cerrando…':'Abriendo…');
+  fetch(VERAG_CTRL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:accion,persona:a.destinoEncargo.persona,maquina:a.destinoEncargo.maquina,entrega:entrega,confirmar:accion==='cerrar'})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); })
+    .then(function(x){
+      if(btn) btn.disabled=false;
+      if(x.j&&x.j.ok&&x.j.comando){
+        if(st) st.textContent='Orden en cola: '+(accion==='cerrar'?'cerrar':'abrir')+' '+verAgEnt(entrega)+' de '+a.nombre+' en '+a.destinoEncargo.equipo+'.';
+        verAgCerrarControl();
+        if(typeof sfxDing==='function') sfxDing();
+        verAgEsperarControl(x.j.comando.id,accion,a.nombre);
+      } else if(st) st.textContent='No se pudo encolar: '+((x.j&&x.j.error)||'error');
+    })
+    .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encolar: sin conexión.'; });
+}
 function verAgCargar(force){
   if(typeof fetch!=='function') return Promise.resolve(null);
   if(VERAG.loading) return Promise.resolve(VERAG.datos);
@@ -9592,7 +9692,7 @@ function openVerAg(){
   addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
   verAgCargar(true);
 }
-function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); w.style.display='none'; removeTask('veragw'); }
+function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); verAgCerrarControl(); w.style.display='none'; removeTask('veragw'); }
 function wireVerAg(){
   if(!qs('#veragw')||qs('#veragw')._wired) return; qs('#veragw')._wired=true;
   qs('[data-close="veragw"]').addEventListener('click',closeVerAg);
@@ -9602,6 +9702,9 @@ function wireVerAg(){
   var ok=qs('#verAgEncOk'), no=qs('#verAgEncNo');
   if(ok) ok.addEventListener('click',verAgEnviar);
   if(no) no.addEventListener('click',verAgCerrarEncargo);
+  var okc=qs('#verAgCtrlOk'), noc=qs('#verAgCtrlNo');
+  if(okc) okc.addEventListener('click',verAgEnviarControl);
+  if(noc) noc.addEventListener('click',verAgCerrarControl);
   window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
 function wireMail(){

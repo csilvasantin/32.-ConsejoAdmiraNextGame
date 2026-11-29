@@ -300,6 +300,12 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /verAgEncEnt/);
   assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:hidden/);
   assert.match(html, /vigilantes aún pueden no cambiar solos/);
+  assert.match(html, /btnabrir/);
+  assert.match(html, /btncerrar/);
+  assert.match(html, /function verAgAbrirControl\(/);
+  assert.match(html, /verAgCtrlEnt/);
+  assert.match(html, /Cerrar pide confirmación/);
+  assert.match(html, /api\/win95\/control/);
 });
 
 test("la vista no reutiliza el endpoint de asignación para pintar misiones", () => {

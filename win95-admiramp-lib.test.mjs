@@ -541,3 +541,15 @@ test("mover WINAMP con EQ oculto y reabrir EQ lo coloca bajo el player, empujand
   assert.ok(reopened.positions.plw.t >= reopened.positions.eqw.b);
 });
 
+
+test("rueda del ratón sobre el player ajusta el volumen ±5 % (#7900)", async () => {
+  const { wheelVolume } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(wheelVolume(0.8, -100), 0.85);
+  assert.equal(wheelVolume(0.8, 100), 0.75);
+  assert.equal(wheelVolume(0.98, -3), 1);
+  assert.equal(wheelVolume(0.02, 3), 0);
+  assert.equal(wheelVolume(0.5, 0), 0.5);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function wheelVolume\(/);
+  assert.match(html, /qs\('#amp'\)\.addEventListener\('wheel'/);
+});

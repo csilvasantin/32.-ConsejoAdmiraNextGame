@@ -3218,6 +3218,7 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
 }
+function wheelVolume(v,dy,st){ st=st||0.05; v=clamp(+v||0,0,1); dy=+dy||0; if(!dy) return v; return Math.round(clamp(v+(dy<0?st:-st),0,1)*100)/100; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11578,6 +11579,13 @@ function init(){
   qs('#bPause').addEventListener('click',pause);
   qs('#bStop').addEventListener('click',stop);
   qs('#bNext').addEventListener('click',function(){ step(1); });
+  // Rueda del ratón sobre el player: volumen ±5 % por muesca, como en Winamp (#7900). Throttle para trackpads.
+  var ampWheelT=0;
+  qs('#amp').addEventListener('wheel',function(e){
+    if(!e.deltaY) return; e.preventDefault();
+    var t=Date.now(); if(t-ampWheelT<60) return; ampWheelT=t;
+    VOL.set(wheelVolume(VOL.v,e.deltaY));
+  },{passive:false});
   qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });

@@ -6,11 +6,14 @@
  * buzón de la flota, igual que el «Nuevo mensaje». El cron respeta la asignación de Herramientas
  * (t1228u): no lanza a un ordenador o agente desactivado; si el destino por defecto está apagado y
  * el mismo DeepAgent está activo en otro ordenador, lo manda allí.
+ * Temporizador horario (t1230u): la tanda vence en el minuto de cada DeepAgent (Trinity :00,
+ * Neo :15, Oráculo :30, Morfeo :45, editables en Herramientas), no a la hora de haberse abierto.
+ * Si el temporizador está apagado, no se lanza ninguna misión sola.
  */
 import { BOT_INBOX } from "../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../consejo-comunicaciones-lib.mjs";
 import { DESTINOS_ARQ, cuerpoBotInbox } from "../win95-arquitecto-lib.mjs";
-import { rutaDePersona } from "../win95-asignacion-lib.mjs";
+import { rutaDePersona, temporizadorActivo, minutoDe, siguienteSlot } from "../win95-asignacion-lib.mjs";
 import { leerAsignacion } from "./_win95-asignacion.js";
 import { sugerenciasPara, SECCIONES, SECCIONES_DEFECTO, seccionPorId } from "../win95-sugerencias-lib.mjs";
 import { KEY_FOCO } from "../consejo-foco-lib.mjs";
@@ -84,11 +87,15 @@ export async function tandaActual({ env, f, destino, ahora = Date.now(), config 
   const cfg = config || await leerConfig(env);
   let doc = await leerDoc(env, destino.persona);
   let creada = false;
-  if (crear && !cfg.pausa && hayQueCrear(doc)) {
+  const asig = await leerAsignacion(env);
+  const autoOn = temporizadorActivo(asig);
+  if (crear && !cfg.pausa && autoOn && hayQueCrear(doc)) {
     const sug = await generarSugerencias({ env, f, destino, config: cfg, excluir: vetadas(doc, ahora), ronda: doc.ronda, encargos, ahora });
     if (sug && sug.ok && sug.sugerencias && sug.sugerencias.length) {
       const rondas = sug.sugerencias.filter((s) => String(s.id).startsWith("ronda-")).length;
-      doc = { ...doc, actual: nuevaTanda(sug, ahora), ronda: doc.ronda + (rondas ? 1 : 0), aviso: sug.aviso || "" };
+      const minuto = minutoDe(asig, destino.persona);
+      const vence = siguienteSlot(minuto, ahora);
+      doc = { ...doc, actual: nuevaTanda(sug, ahora, { vence, minuto }), ronda: doc.ronda + (rondas ? 1 : 0), aviso: sug.aviso || "" };
       await guardarDoc(env, destino.persona, doc);
       creada = true;
     }
@@ -139,12 +146,23 @@ export async function tick({ env, f, ahora = Date.now() }) {
     try {
       let doc = await leerDoc(env, destino.persona);
       let t = doc.actual;
+      const autoOn = temporizadorActivo(asig);
+      const minuto = minutoDe(asig, destino.persona);
+      // Tandas abiertas (también las creadas con el plazo viejo de 1 h) vencen en el próximo slot del agente.
+      if (autoOn && t && t.estado === "abierta") {
+        const vence = siguienteSlot(minuto, Number(t.creada || ahora));
+        if (vence && vence !== Number(t.vence)) {
+          doc = { ...doc, actual: { ...t, vence, minuto } };
+          await guardarDoc(env, destino.persona, doc);
+          t = doc.actual;
+        }
+      }
       // Un «lanzando» que se quedó colgado (caída a mitad) no se reintenta a ciegas: se cierra sin confirmar.
       if (t && t.estado === "lanzando" && ahora - Number(t.lanzandoDesde || 0) > 10 * 60e3) {
         doc = cerrarTanda(doc, { modo: "sin_confirmar", ahora, nota: "el envío se cortó a medias; mira la bandeja antes de repetir" });
         await guardarDoc(env, destino.persona, doc); t = doc.actual; fila.accion = "sin_confirmar";
       }
-      if (vencida(t, ahora) && !config.pausa) {
+      if (vencida(t, ahora) && !config.pausa && autoOn) {
         if (!ruta) { fila.accion = "omitida"; fila.motivo = "ordenador o agente desactivado en Herramientas"; informe.push(fila); continue; }
         if (!llavePanel) { fila.accion = "sin_llave"; informe.push(fila); continue; }
         // Comprobación cruzada: ¿Carlos ya mandó una misión a mano en esta ventana?
@@ -179,13 +197,14 @@ export async function tick({ env, f, ahora = Date.now() }) {
         }
       }
       // Siguiente tanda (la hora empieza a contar ya). Si el agente no tiene ruta vigente, no se abre otra.
-      if (!config.pausa && hayQueCrear(doc) && ruta) {
+      if (!config.pausa && autoOn && hayQueCrear(doc) && ruta) {
         const prevEnc = doc.actual && doc.actual.encargo ? Number(doc.actual.encargo) : 0;
         const r2 = await tandaActual({ env, f, destino, ahora, config, crear: true });
         if (r2.creada && prevEnc) { const d2 = { ...r2.doc, actual: { ...r2.doc.actual, encargoPrevio: prevEnc } }; await guardarDoc(env, destino.persona, d2); doc = d2; }
         else doc = r2.doc;
         if (r2.creada) fila.nueva = doc.actual.id;
       }
+      if (!autoOn && !fila.accion) fila.accion = "temporizador_apagado";
       fila.estado = doc.actual ? doc.actual.estado : "sin_tanda";
       fila.vence = doc.actual ? doc.actual.vence : 0;
     } catch (e) {

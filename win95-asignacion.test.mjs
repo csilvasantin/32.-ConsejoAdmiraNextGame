@@ -7,6 +7,7 @@ import {
   ASIGNACION_URL, KEY_ASIGNACION, ORDENADORES, AGENTES, ASIGNACIONES_DEFECTO, ENTREGA_DEFECTO,
   configVacia, normalizarConfig, destinosDefecto, destinosPosibles, destinoPorId, destinoId,
   permitidoLanzar, rutaDePersona, destinosVigentes, resumenAsignacion, asignacionDe, etiquetaDestinoAsig,
+  MINUTOS_DEFECTO, temporizadorActivo, minutoDe, siguienteSlot, etiquetaMinuto,
 } from "./win95-asignacion-lib.mjs";
 import { DESTINOS_ARQ, destinoArq, textoMision, validarEnvio } from "./win95-arquitecto-lib.mjs";
 import { tick } from "./functions/_win95-contador.js";
@@ -71,6 +72,35 @@ test("por defecto: MacStudio (Trinity+Neo) y MacMini (Oráculo+Morfeo) encendido
   assert.equal(permitidoLanzar(c, "Trinity", "macbookpronegro14"), false);
 });
 
+
+test("temporizador: Trinity :00, Neo :15, Oráculo :30, Morfeo :45; minutos editables y se puede apagar", () => {
+  assert.deepEqual(MINUTOS_DEFECTO, { Trinity: 0, Neo: 15, Oraculo: 30, Morfeo: 45 });
+  const c = configVacia();
+  assert.equal(temporizadorActivo(c), true);
+  assert.equal(minutoDe(c, "Trinity"), 0);
+  assert.equal(minutoDe(c, "Neo"), 15);
+  assert.equal(minutoDe(c, "Oraculo"), 30);
+  assert.equal(minutoDe(c, "Morfeo"), 45);
+  assert.equal(etiquetaMinuto(5), ":05");
+  // 16:45 Madrid (T0) → siguiente :00 es 17:00, :15 es 17:15, :45 es 17:45 (no 16:45: el slot actual ya pasó o es ahora, es estrictamente después)
+  const t0 = Date.parse("2026-11-29T15:45:00Z"); // 16:45 Madrid
+  const h = (ms) => new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+  assert.equal(h(siguienteSlot(0, t0)), "17:00");
+  assert.equal(h(siguienteSlot(15, t0)), "17:15");
+  assert.equal(h(siguienteSlot(30, t0)), "17:30");
+  assert.equal(h(siguienteSlot(45, t0)), "17:45");
+  assert.equal(h(siguienteSlot(45, t0 - 1000)), "16:45"); // 16:44:59 → este :45
+  assert.equal(h(siguienteSlot(0, Date.parse("2026-11-29T12:10:00Z"))), "14:00"); // 13:10 Madrid
+  assert.equal(h(siguienteSlot(0, Date.parse("2026-11-29T13:00:00Z"))), "15:00"); // 14:00 en punto → la siguiente hora
+  assert.equal(h(siguienteSlot(0, Date.parse("2026-11-29T22:50:00Z"))), "00:00"); // 23:50 → medianoche
+  const apagado = normalizarConfig({ temporizador: { activo: false, minutos: { Trinity: 10, neo: 20 } } });
+  assert.equal(temporizadorActivo(apagado), false);
+  assert.equal(minutoDe(apagado, "Trinity"), 10);
+  assert.equal(minutoDe(apagado, "Neo"), 20);
+  assert.equal(minutoDe(apagado, "Morfeo"), 45);
+  assert.equal(h(siguienteSlot(10, t0)), "17:10");
+});
+
 test("se puede apagar un ordenador o un agente, y reasignar un DeepAgent a un portátil con app de escritorio", () => {
   const c = normalizarConfig({
     ordenadores: { macstudio: { activo: false }, mbp14: { activo: true } },
@@ -128,6 +158,9 @@ test("GET/POST /api/win95/asignacion exige login, guarda y restaura predetermina
   assert.equal(a.ok, true);
   assert.deepEqual(a.ordenadores.map((o) => [o.etiqueta, o.activo]), [["MacStudio", true], ["MacMini", true], ["MacBookPro14", false], ["MacBookPro16", false]]);
   assert.equal(a.destinos.length, 4);
+  assert.equal(a.temporizador.activo, true);
+  assert.deepEqual(a.temporizador.minutos, { Trinity: 0, Neo: 15, Oraculo: 30, Morfeo: 45 });
+  assert.deepEqual(a.temporizador.agentes.map((x) => [x.nombre, x.minuto]), [["Trinity", 0], ["Neo", 15], ["Oráculo", 30], ["Morfeo", 45]]);
   assert.match(a.nota, /vigilantes aún no cambian/);
   const r = await postAsig({
     request: new Request("https://www.admira.live" + ASIGNACION_URL, {
@@ -144,6 +177,15 @@ test("GET/POST /api/win95/asignacion exige login, guarda y restaura predetermina
   assert.equal(tri.activo, true); assert.equal(tri.entrega, "desktop"); assert.equal(tri.vigente, true);
   assert.ok(j.destinos.some((d) => d.id === "trinity-mbp14"));
   assert.ok(kv.m.has(KEY_ASIGNACION));
+  const tm = await (await postAsig({
+    request: new Request("https://www.admira.live" + ASIGNACION_URL, {
+      method: "POST", headers,
+      body: JSON.stringify({ temporizador: { activo: false, minutos: { Trinity: 5, Neo: 20, Oraculo: 35, Morfeo: 50 } } }),
+    }),
+    env,
+  })).json();
+  assert.equal(tm.temporizador.activo, false);
+  assert.deepEqual(tm.temporizador.minutos, { Trinity: 5, Neo: 20, Oraculo: 35, Morfeo: 50 });
   const rest = await (await postAsig({
     request: new Request("https://www.admira.live" + ASIGNACION_URL, { method: "POST", headers, body: JSON.stringify({ restaurar: true }) }),
     env,
@@ -151,6 +193,8 @@ test("GET/POST /api/win95/asignacion exige login, guarda y restaura predetermina
   assert.equal(rest.restaurado, true);
   assert.equal(rest.ordenadores.find((o) => o.id === "macstudio").activo, true);
   assert.equal(rest.ordenadores.find((o) => o.id === "mbp14").activo, false);
+  assert.equal(rest.temporizador.activo, true);
+  assert.deepEqual(rest.temporizador.minutos, { Trinity: 0, Neo: 15, Oraculo: 30, Morfeo: 45 });
   assert.equal((await postAsig({
     request: new Request("https://www.admira.live" + ASIGNACION_URL, { method: "POST", headers: { cookie, Origin: "https://otro.example", "content-type": "application/json" }, body: JSON.stringify({ restaurar: true }) }),
     env,
@@ -214,6 +258,22 @@ test("cron: no lanza a un agente desactivado; si Studio está apagado y Trinity 
   assert.equal(net.enviados.some((e) => e.target_persona === "Neo"), false);
 });
 
+test("cron: con el temporizador apagado no se lanza ninguna misión sola", async () => {
+  const { firma, cookie } = await sesionPersona();
+  const kv = kvMem();
+  const net = red();
+  const env = envBase(kv, firma);
+  const headers = { cookie, Origin: "https://www.admira.live", "content-type": "application/json" };
+  await tick({ env, f: net.f, ahora: T0 });
+  await postAsig({
+    request: new Request("https://www.admira.live" + ASIGNACION_URL, { method: "POST", headers, body: JSON.stringify({ temporizador: { activo: false } }) }),
+    env,
+  });
+  const r = await tick({ env, f: net.f, ahora: T0 + PLAZO_MS + 30e3 });
+  assert.ok(r.agentes.every((a) => a.accion === "temporizador_apagado"));
+  assert.equal(net.enviados.length, 0);
+});
+
 test("Bandeja: menú Herramientas, diálogo de asignación y entrega CLI / app de escritorio", () => {
   assert.match(html, /id="ml-menubar"/);
   assert.match(html, /data-ml-menu="herramientas"/);
@@ -227,6 +287,10 @@ test("Bandeja: menú Herramientas, diálogo de asignación y entrega CLI / app d
   assert.match(html, /app de escritorio/);
   assert.match(html, /ASIG_URL/);
   assert.match(html, /api\/win95\/asignacion/);
+  assert.match(html, /Temporizador horario/);
+  assert.match(html, /Trinity a las :00/);
+  assert.match(html, /asig-min/);
+  assert.match(html, /asigTmOn/);
   // El menú de la Bandeja sigue teniendo las seis entradas de siempre.
   assert.match(html, /id="ml-menubar">[\s\S]*?<u>A<\/u>rchivo[\s\S]*?<u>E<\/u>dición[\s\S]*?<u>V<\/u>er[\s\S]*?<u>H<\/u>erramientas[\s\S]*?<u>R<\/u>edactar[\s\S]*?Ay<u>u<\/u>da/);
 });

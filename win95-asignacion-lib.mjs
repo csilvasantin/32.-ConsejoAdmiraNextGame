@@ -13,6 +13,10 @@
  * Enrutado que SÍ se aplica: «Nuevo mensaje» (POST /api/win95/arquitecto) y el cron del contador
  * de 1 hora no entregan a un ordenador o agente desactivado; si el destino por defecto está apagado
  * pero el mismo DeepAgent está activo en otro ordenador, el cron lo manda allí.
+ * Temporizador horario (t1230u): Trinity :00, Neo :15, Oráculo :30, Morfeo :45 (minutos editables;
+ * el temporizador se puede apagar). El cron lanza la sugerencia 1 en ese minuto de cada hora, no
+ * a la hora de haberse abierto la tanda, y sigue respetando ordenador/agente y CLI o app.
+ *
  * Lo que AÚN NO se aplica: los vigilantes de inbox del MacStudio y del MacMini no cambian solos
  * entre CLI y app de escritorio; la preferencia queda escrita en el texto del encargo para que
  * el agente (y, más adelante, el vigilante) la lea.
@@ -105,6 +109,7 @@ export function configVacia() {
     v: 1,
     ordenadores: Object.fromEntries(ORDENADORES.map((o) => [o.id, { activo: !!o.activoDefecto }])),
     asignaciones,
+    temporizador: temporizadorVacio(),
   };
 }
 
@@ -114,7 +119,7 @@ export function normalizarConfig(c) {
   const x = c && typeof c === "object" ? c : {};
   const ordSrc = x.ordenadores && typeof x.ordenadores === "object" ? x.ordenadores : {};
   const asgSrc = x.asignaciones && typeof x.asignaciones === "object" ? x.asignaciones : Array.isArray(x.asignaciones) ? null : {};
-  const out = { v: 1, ordenadores: { ...base.ordenadores }, asignaciones: { ...base.asignaciones } };
+  const out = { v: 1, ordenadores: { ...base.ordenadores }, asignaciones: { ...base.asignaciones }, temporizador: temporizadorVacio() };
   for (const o of ORDENADORES) {
     const raw = ordSrc[o.id] ?? ordSrc[o.etiqueta] ?? ordSrc[o.maquina];
     if (typeof raw === "boolean") out.ordenadores[o.id] = { activo: raw };
@@ -142,6 +147,7 @@ export function normalizarConfig(c) {
       else if (dest && typeof v === "boolean") aplicar(dest.ordenador, dest.agente, v, undefined);
     }
   }
+  out.temporizador = normalizarTemporizador(x.temporizador, base.temporizador);
   return out;
 }
 
@@ -223,8 +229,83 @@ export function resumenAsignacion(cfg) {
       }),
     })),
     destinos: destinosVigentes(c).map((d) => ({ id: d.id, nombre: d.nombre, equipo: d.equipo, persona: d.persona, maquina: d.maquina, entrega: d.entrega, etiqueta: etiquetaDestinoAsig(d) })),
-    nota: "El «Nuevo mensaje» y el contador de 1 hora no entregan a un ordenador o agente desactivado. Los vigilantes aún no cambian solos entre CLI y app de escritorio; la preferencia queda en el encargo.",
+    temporizador: {
+      activo: !!c.temporizador.activo,
+      minutos: Object.fromEntries(AGENTES.map((a) => [a.persona, c.temporizador.minutos[a.persona]])),
+      agentes: AGENTES.map((a) => ({ id: a.id, persona: a.persona, nombre: a.nombre, minuto: c.temporizador.minutos[a.persona] })),
+    },
+    nota: "El «Nuevo mensaje» y el temporizador horario no entregan a un ordenador o agente desactivado. El cron lanza la sugerencia 1 en el minuto de cada DeepAgent (por defecto Trinity :00, Neo :15, Oráculo :30, Morfeo :45). Los vigilantes aún no cambian solos entre CLI y app de escritorio; la preferencia queda en el encargo.",
   };
 }
 
 export const esEntregaDesktop = (d) => !!(d && d.entrega === "desktop");
+
+/** Minuto de cada hora (Madrid) en el que el cron lanza sola la sugerencia 1 (Carlos t1230u). */
+export const MINUTOS_DEFECTO = { Trinity: 0, Neo: 15, Oraculo: 30, Morfeo: 45 };
+export function temporizadorVacio() {
+  return { activo: true, minutos: { ...MINUTOS_DEFECTO } };
+}
+export function normalizarMinuto(v, fallback = 0) {
+  const n = Number(v);
+  if (Number.isInteger(n) && n >= 0 && n <= 59) return n;
+  const f = Number(fallback);
+  return Number.isInteger(f) && f >= 0 && f <= 59 ? f : 0;
+}
+export function normalizarTemporizador(x, base) {
+  const b = base && typeof base === "object" ? base : temporizadorVacio();
+  const src = x && typeof x === "object" ? x : {};
+  const minsIn = src.minutos && typeof src.minutos === "object" ? src.minutos : {};
+  const minutos = { ...MINUTOS_DEFECTO, ...(b.minutos || {}) };
+  for (const a of AGENTES) {
+    const raw = minsIn[a.persona] ?? minsIn[a.nombre] ?? minsIn[a.id] ?? minsIn[a.persona.toLowerCase()];
+    if (raw !== undefined && raw !== null && raw !== "") minutos[a.persona] = normalizarMinuto(raw, minutos[a.persona]);
+  }
+  const activo = typeof src.activo === "boolean" ? src.activo : (b.activo !== false);
+  return { activo, minutos };
+}
+export function temporizadorActivo(cfg) {
+  return normalizarConfig(cfg).temporizador.activo !== false;
+}
+export function minutoDe(cfg, persona) {
+  const c = normalizarConfig(cfg);
+  const a = agentePorId(persona);
+  if (!a) return 0;
+  return normalizarMinuto(c.temporizador.minutos[a.persona], MINUTOS_DEFECTO[a.persona]);
+}
+
+function partesMadrid(ms) {
+  const p = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(ms));
+  const g = (t) => Number((p.find((x) => x.type === t) || {}).value);
+  return { y: g("year"), mo: g("month"), d: g("day"), h: g("hour"), mi: g("minute"), s: g("second") };
+}
+function madridAMs(y, mo, d, h, mi, s = 0) {
+  const corte = `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  for (const off of ["+01:00", "+02:00"]) {
+    const ms = Date.parse(corte + off);
+    if (!Number.isFinite(ms)) continue;
+    const p = partesMadrid(ms);
+    if (p.y === y && p.mo === mo && p.d === d && p.h === h && p.mi === mi && p.s === s) return ms;
+  }
+  return Date.parse(corte + "+01:00");
+}
+/** Próxima ocurrencia del minuto (0-59) en Europe/Madrid, estrictamente después de `desde`. */
+export function siguienteSlot(minuto, desde) {
+  const slot = normalizarMinuto(minuto, 0);
+  const t0 = Number(desde);
+  const p = partesMadrid(t0);
+  const este = madridAMs(p.y, p.mo, p.d, p.h, slot, 0);
+  if (este > t0) return este;
+  for (let i = 1; i <= 4; i++) {
+    const p2 = partesMadrid(este + i * 3600e3 + 1000);
+    const n = madridAMs(p2.y, p2.mo, p2.d, p2.h, slot, 0);
+    if (n > t0) return n;
+  }
+  return t0 + 3600e3;
+}
+
+export function etiquetaMinuto(m) {
+  return ":" + String(normalizarMinuto(m, 0)).padStart(2, "0");
+}

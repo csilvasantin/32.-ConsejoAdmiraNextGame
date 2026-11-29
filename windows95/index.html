@@ -8693,6 +8693,44 @@ function mpExitFS(){
   mpUpdatePos();
 }
 function mpToggleFS(){ if(mpIsFs()) mpExitFS(); else mpRequestFS(); }
+function mpPropertiesText(){
+  var p=MP.localPlaying?MP.local:(MP.mode!=='none'&&MP.list[MP.piece]);
+  if(!p&&MP.mode!=='iframe') return 'No hay ninguna pieza abierta.\nAbra un archivo o reproduzca una pieza de la lista.';
+  var remote=!MP.swap&&MP.mode==='iframe', image=!MP.swap&&MP.mode==='image', v=MP.swap?MP.swap.next:mpVid();
+  var media=!remote&&!image&&v&&v.getAttribute('src')?v:null;
+  var duration='No disponible', resolution='No disponible', format='No disponible';
+  if(image) duration='No aplica (imagen fija)';
+  else if(media&&media.readyState>=1&&media.duration===Infinity) duration='En directo (sin duración fija)';
+  else {
+    var seconds=media&&media.readyState>=1&&isFinite(media.duration)&&media.duration>0?media.duration:(!remote&&p?Number(p.duracion):0);
+    if(isFinite(seconds)&&seconds>0){
+      var total=Math.floor(seconds), h=Math.floor(total/3600), m=Math.floor(total/60)%60, s=total%60;
+      duration=(h?h+':'+pad2(m):String(m))+':'+pad2(s);
+    }
+  }
+  var width=0, height=0;
+  if(image){ var img=qs('#mpImg'); if(img&&img.complete){ width=img.naturalWidth; height=img.naturalHeight; } }
+  else if(media&&media.readyState>=1){ width=media.videoWidth; height=media.videoHeight; }
+  if(width>0&&height>0) resolution=width+' × '+height+' px';
+  else if(p&&p.tipo==='audio') resolution='No aplica (audio)';
+  if(!remote&&p){
+    if(p.mime) format=p.mime;
+    else {
+      var path='';
+      try{ path=new URL(p.url,location.href).pathname; }catch(e){}
+      if(p.local) path=p.titulo||path;
+      var ext=/\.([a-z0-9]{2,5})$/i.exec(path);
+      if(ext&&/^(mp4|webm|mov|m4v|mkv|avi|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|avif|svg)$/i.test(ext[1])) format=ext[1].toUpperCase()+' (extensión)';
+    }
+  }
+  return 'Pieza: '+(p&&p.titulo||'Canal de admira.tv')+'\nDuración: '+duration+'\nFormato: '+format+'\nResolución: '+resolution+'\n\n'+(remote?'El canal integrado no expone sus metadatos.':'Datos disponibles al abrir este cuadro. Si la pieza está cargando, ciérrelo y vuelva a abrirlo.');
+}
+function mpProperties(){
+  var title='Propiedades · Admira Media Player', text=mpPropertiesText(), w=DLGS[title];
+  if(w) qs('.msg',w).textContent=text;
+  msgBox(title,text,'info');
+  w=DLGS[title]; if(w){ w.style.width='380px'; qs('.msg',w).style.overflowWrap='anywhere'; }
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -8703,6 +8741,8 @@ function openMpMenu(kind,btn){
     archivo:[
       {l:'Abrir...',acc:'Ctrl+O',fn:mpAbrirLocal},
       {l:'Importar...',fn:mpImportar},
+      {sep:1},
+      {l:'Propiedades',fn:mpProperties},
       {sep:1},
       {l:'Salir',fn:closeMedia}
     ],
@@ -8757,7 +8797,7 @@ function mpOpenLocalFile(f){
   if(MP.localUrl) try{ URL.revokeObjectURL(MP.localUrl); }catch(e){}
   MP.localUrl=url;
   var tipo=/^image\//.test(f.type)?'imagen':(/^audio\//.test(f.type)?'audio':'video');
-  MP.local={id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,url:url,tag:'local',local:true};
+  MP.local={id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,mime:f.type||'',url:url,tag:'local',local:true};
   if(!MP.open) openMedia(false);
   mpPlayLocal(MP.local);
 }

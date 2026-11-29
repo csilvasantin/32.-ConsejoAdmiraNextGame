@@ -877,8 +877,13 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #veragw .verag .mis.antiguo,#veragw .verag .aviso{color:#7a5a00}
 #veragw .verag .btns{flex:none;margin-left:auto;display:flex;gap:4px}
 #veragw .verag .btns .btn{min-width:54px;margin:0}
-#veragw #verAgEnc,#veragw #verAgCtrl{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
-#veragw #verAgCtrl .encwarn{color:#7a0000;margin:0 0 4px;line-height:13px}
+#veragw #verAgEnc,#veragw #verAgCtrl,#veragw #verAgMsg{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw #verAgCtrl .encwarn,#veragw #verAgMsg .encwarn{color:#7a0000;margin:0 0 4px;line-height:13px}
+#veragw #verAgMsg label{display:block;margin:0 0 3px}
+#veragw #verAgMsg textarea{width:100%;height:56px;box-sizing:border-box;font:11px "MS Sans Serif",Tahoma,sans-serif;margin:0 0 4px}
+#veragw #verAgMsg .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+#veragw #verAgMsg .encnote{font-size:11px;margin:0 0 4px;line-height:13px}
+#veragw .verag-grok select.verAgEscr{font:11px "MS Sans Serif",Tahoma,sans-serif;max-width:128px;margin:0}
 #veragw .vervacio{padding:2px 0 2px 16px;font-style:italic}
 #veragw .verpc.plegado .verag,#veragw .verpc.plegado .vervacio{display:none}
 #veragw #verAgEnc label{display:block;margin:0 0 3px}
@@ -2185,7 +2190,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="veragw" class="win dlg" style="left:70px;top:20px;width:540px;display:none;height:auto" aria-label="Ordenadores y agentes">
       <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
-        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador, para hablar con los consejeros o ponerlos a trabajar. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla.</p>
+        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 8 consejeros principales (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -2206,6 +2211,31 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <p class="encnote">Se encola la orden; el vigilante de ese ordenador la aplica con un script de lista blanca. En el Mac Studio se abre sin robar el foco.</p>
           <button class="btn" id="verAgCtrlOk" type="button">Confirmar</button>
           <button class="btn" id="verAgCtrlNo" type="button">Cancelar</button>
+        </div>
+        <div id="verAgMsg">
+          <div id="verAgMsgTit" style="font-weight:bold;margin:0 0 4px">Escribir a un consejero</div>
+          <div class="encrow"><label for="verAgMsgPara">Consejero:</label>
+            <select id="verAgMsgPara" aria-label="Consejero">
+              <optgroup label="Leyendas">
+                <option value="jobs">Steve Jobs</option>
+                <option value="wozniak">Steve Wozniak</option>
+                <option value="disney">Walt Disney</option>
+                <option value="lucas">George Lucas</option>
+              </optgroup>
+              <optgroup label="Actuales">
+                <option value="musk">Elon Musk</option>
+                <option value="huang">Jensen Huang</option>
+                <option value="murati">Mira Murati</option>
+                <option value="lasseter">John Lasseter</option>
+              </optgroup>
+            </select>
+          </div>
+          <textarea id="verAgMsgIn" maxlength="300" placeholder="Escribe el mensaje (máx. 300 caracteres)"></textarea>
+          <p class="encnote">El mensaje llega a su bandeja de admira.live, da igual qué cuenta de Grok Bot esté abierta en este Mac. Se anota el ordenador desde el que lo envías.</p>
+          <p id="verAgMsgAviso" class="encwarn" style="display:none"></p>
+          <button class="btn" id="verAgMsgAbrir" type="button" style="display:none;margin:0 0 4px">Abrir Grok Bot</button>
+          <button class="btn" id="verAgMsgOk" type="button">Enviar</button>
+          <button class="btn" id="verAgMsgNo" type="button">Cancelar</button>
         </div>
         <p class="asigaviso">«Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
       </div>
@@ -9614,6 +9644,11 @@ function verAgFilaGrok(g){
   det.appendChild(meta);
   row.appendChild(det);
   var btns=document.createElement('div'); btns.className='btns';
+  var sel=document.createElement('select'); sel.className='verAgEscr'; sel.setAttribute('aria-label','Escribir a un consejero');
+  sel.innerHTML='<option value="">Escribir a…</option><optgroup label="Leyendas"><option value="jobs">Steve Jobs</option><option value="wozniak">Steve Wozniak</option><option value="disney">Walt Disney</option><option value="lucas">George Lucas</option></optgroup><optgroup label="Actuales"><option value="musk">Elon Musk</option><option value="huang">Jensen Huang</option><option value="murati">Mira Murati</option><option value="lasseter">John Lasseter</option></optgroup>';
+  sel.addEventListener('click',function(e){ e.stopPropagation(); });
+  sel.addEventListener('change',function(e){ e.stopPropagation(); if(sel.value){ verAgAbrirMensaje(g,sel.value); sel.value=''; } });
+  btns.appendChild(sel);
   var ba=document.createElement('button'); ba.type='button'; ba.className='btn btnabrir'; ba.textContent='Abrir';
   ba.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirControl(g,'abrir'); });
   btns.appendChild(ba);
@@ -9624,6 +9659,7 @@ function verAgFilaGrok(g){
   return row;
 }
 function verAgAbrirEncargo(a){
+  verAgCerrarMensaje();
   VERAG.enc=a;
   var box=qs('#verAgEnc'), tit=qs('#verAgEncTit'), ent=qs('#verAgEncEnt'), inp=qs('#verAgEncIn');
   if(!box||!a||!a.destinoEncargo) return;
@@ -9668,7 +9704,7 @@ function verAgAppNombre(a){
   return 'app de escritorio';
 }
 function verAgAbrirControl(a,accion){
-  verAgCerrarEncargo();
+  verAgCerrarEncargo(); verAgCerrarMensaje();
   VERAG.ctrl=a; VERAG.ctrlAccion=accion;
   var box=qs('#verAgCtrl'), tit=qs('#verAgCtrlTit'), ent=qs('#verAgCtrlEnt'), av=qs('#verAgCtrlAviso'), ok=qs('#verAgCtrlOk');
   if(!box||!a||!a.destinoEncargo) return;
@@ -9735,6 +9771,56 @@ function verAgEnviarControl(){
     })
     .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encolar: sin conexión.'; });
 }
+var VERAG_MSG_URL='/api/win95/escribir-consejero';
+var VERAG_MSG_NOMBRE={jobs:'Steve Jobs',wozniak:'Steve Wozniak',disney:'Walt Disney',lucas:'George Lucas',musk:'Elon Musk',huang:'Jensen Huang',murati:'Mira Murati',lasseter:'John Lasseter'};
+function verAgCerrarMensaje(){
+  VERAG.msg=null; VERAG.msgPersona=null;
+  var box=qs('#verAgMsg'); if(box) box.style.display='none';
+  var av=qs('#verAgMsgAviso'); if(av){ av.style.display='none'; av.textContent=''; }
+  var ab=qs('#verAgMsgAbrir'); if(ab) ab.style.display='none';
+  verAgAjustar();
+}
+function verAgAbrirMensaje(g,persona){
+  verAgCerrarEncargo(); verAgCerrarControl();
+  VERAG.msg=g; VERAG.msgPersona=persona||'musk';
+  var box=qs('#verAgMsg'), tit=qs('#verAgMsgTit'), sel=qs('#verAgMsgPara'), inp=qs('#verAgMsgIn'), av=qs('#verAgMsgAviso'), ab=qs('#verAgMsgAbrir');
+  if(!box||!g||!g.destinoEncargo) return;
+  var nombre=VERAG_MSG_NOMBRE[VERAG.msgPersona]||VERAG.msgPersona;
+  var equipo=g.destinoEncargo.equipo;
+  if(tit) tit.textContent='Escribir a '+nombre+' · Grok Bot en '+equipo;
+  if(sel) sel.value=VERAG.msgPersona;
+  if(inp) inp.value='';
+  var cerrado=g.proceso&&g.proceso.grokbot==='cerrado';
+  var desconocido=!g.proceso||g.proceso.grokbot==='desconocido'||!g.proceso.grokbot;
+  if(av){
+    if(cerrado||desconocido){
+      av.style.display='block';
+      av.textContent=(cerrado?'Grok Bot no está abierto en '+equipo+'.':'No se sabe si Grok Bot está abierto en '+equipo+'.')+' Puedes abrirlo antes, o enviar igual: el mensaje llega a su bandeja de admira.live.';
+    } else { av.style.display='none'; av.textContent=''; }
+  }
+  if(ab){ ab.style.display=(cerrado||desconocido)?'inline-block':'none'; ab.onclick=function(e){ e.stopPropagation(); verAgAbrirControl(g,'abrir'); }; }
+  if(sel) sel.onchange=function(){ VERAG.msgPersona=sel.value; if(tit) tit.textContent='Escribir a '+(VERAG_MSG_NOMBRE[sel.value]||sel.value)+' · Grok Bot en '+equipo; };
+  box.style.display='block';
+  verAgAjustar();
+  if(inp) inp.focus();
+}
+function verAgEnviarMensaje(){
+  var g=VERAG.msg, sel=qs('#verAgMsgPara'), inp=qs('#verAgMsgIn'), st=qs('#verAgSt'), btn=qs('#verAgMsgOk');
+  var persona=(sel&&sel.value)||VERAG.msgPersona;
+  var txt=String(inp&&inp.value||'').trim();
+  if(!g||!g.destinoEncargo||!persona) return;
+  if(!txt){ if(st) st.textContent='Escribe el mensaje.'; return; }
+  if(txt.length>300){ if(st) st.textContent='El mensaje es demasiado largo (máx. 300).'; return; }
+  if(btn) btn.disabled=true; if(st) st.textContent='Enviando…';
+  fetch(VERAG_MSG_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({persona:persona,texto:txt,maquina:g.destinoEncargo.maquina,msg_id:'verag-msg-'+Date.now()})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return {status:r.status,j:j}; }); })
+    .then(function(x){
+      if(btn) btn.disabled=false;
+      if(x.j&&x.j.ok){ if(st) st.textContent='Mensaje entregado a '+(x.j.nombre||persona)+' desde '+(x.j.equipo||g.destinoEncargo.equipo)+(x.j.etiqueta?' · '+x.j.etiqueta:'')+'.'; verAgCerrarMensaje(); if(typeof sfxDing==='function') sfxDing(); }
+      else if(st) st.textContent='No se pudo enviar: '+((x.j&&x.j.error)||'error');
+    })
+    .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo enviar: sin conexión.'; });
+}
 function verAgCargar(force){
   if(typeof fetch!=='function') return Promise.resolve(null);
   if(VERAG.loading) return Promise.resolve(VERAG.datos);
@@ -9758,7 +9844,7 @@ function openVerAg(){
   addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
   verAgCargar(true);
 }
-function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); verAgCerrarControl(); w.style.display='none'; removeTask('veragw'); }
+function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); verAgCerrarControl(); verAgCerrarMensaje(); w.style.display='none'; removeTask('veragw'); }
 function wireVerAg(){
   if(!qs('#veragw')||qs('#veragw')._wired) return; qs('#veragw')._wired=true;
   qs('[data-close="veragw"]').addEventListener('click',closeVerAg);
@@ -9771,6 +9857,9 @@ function wireVerAg(){
   var okc=qs('#verAgCtrlOk'), noc=qs('#verAgCtrlNo');
   if(okc) okc.addEventListener('click',verAgEnviarControl);
   if(noc) noc.addEventListener('click',verAgCerrarControl);
+  var okm=qs('#verAgMsgOk'), nom=qs('#verAgMsgNo');
+  if(okm) okm.addEventListener('click',verAgEnviarMensaje);
+  if(nom) nom.addEventListener('click',verAgCerrarMensaje);
   window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
 function wireMail(){

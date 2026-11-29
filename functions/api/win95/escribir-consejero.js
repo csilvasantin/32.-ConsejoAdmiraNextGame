@@ -13,6 +13,7 @@ import {
 } from "../../../chat-hilo-lib.mjs";
 import { kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { validarEscritura, cuerpoInbox, esPersonaConHilo } from "../../../win95-escribir-consejero-lib.mjs";
+import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 
 const RATE_MS = 20000;
 const RATE_KEY = (quien) => "win95:escribir:rate:v1:" + quien;
@@ -39,10 +40,17 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
   if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave del panel en el proyecto" }, 503);
   const crudo = await request.text();
-  if (crudo.length > 8000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
+  if (crudo.length > 16000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
-  const v = validarEscritura(body);
+  const imgs = urlsImagenes(body && body.imagenes, request.url);
+  if (!imgs.ok) return json({ ok: false, error: imgs.error }, 400);
+  if (imgs.imagenes.length) {
+    const hay = await comprobarImagenes(env, imgs.imagenes);
+    if (!hay.ok) return json({ ok: false, error: hay.error }, 400);
+  }
+  const urls = imgs.imagenes.map((x) => x.url);
+  const v = validarEscritura({ ...body, _nImagenes: urls.length });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
   if (v.texto.length > MAX_TEXTO_WIN95) return json({ ok: false, error: "texto demasiado largo (máx. 300)" }, 400);
 
@@ -66,7 +74,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     }
   }
 
-  const cuerpo = cuerpoInbox({ consejero: v.consejero, texto: v.texto, equipo: v.equipo, autor: identidad, msgId: v.msgId });
+  const cuerpo = cuerpoInbox({ consejero: v.consejero, texto: v.texto, equipo: v.equipo, autor: identidad, msgId: v.msgId, imagenes: urls });
 
   const hiloKv = kv(env);
   if (esPersonaConHilo(v.consejero.persona) && hiloKv) {
@@ -75,6 +83,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       texto: v.texto, ts: new Date().toISOString(), recibido: new Date().toISOString(),
       canal: "win95", desde: v.maquina, equipo: v.equipo,
       entrega: "enviando", autor: quien, autor_nombre: identidad.corto,
+      ...(urls.length ? { imagen: urls[0], imagenes: urls } : {}),
     };
     const reserva = await guardarHilo(env, v.consejero.persona, (doc) => {
       const r = anadirTurno(doc.turnos, turno);
@@ -108,11 +117,13 @@ export async function onRequestPost({ request, env, fetchImpl }) {
         method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
         headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
         body: JSON.stringify({
-          persona: v.consejero.inbox, encargo, de: identidad.corto, resumen: v.texto,
+          persona: v.consejero.inbox, encargo, de: identidad.corto,
+          resumen: urls.length ? v.texto + " · imagen: " + urls[0] : v.texto,
           canal: "win95-ordenadores", id: v.msgId, tipo: "chat",
           url: v.consejero.tieneChat
             ? ("https://www.admira.live/api/chat/hilo?persona=" + encodeURIComponent(v.consejero.persona))
             : "https://www.admira.live/windows95",
+          ...(urls.length ? { imagen: urls[0], imagenes: urls } : {}),
         }),
       });
       const wd = await wr.json().catch(() => null);

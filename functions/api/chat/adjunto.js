@@ -1,12 +1,13 @@
 /**
  * /api/chat/adjunto — imagen pegada en Conversación → Jobs (FLT-101758, GrokBotBox 09-10-2026).
- * POST: sube image/* (auth Google o token de máquina) a KV; GET ?id=… sirve la imagen (pública,
- * id opaco) para que el encargo del hilo lleve una URL que Jobs pueda abrir.
+ * POST: sube image/* (sesión de persona, Google o token de máquina) a KV.
+ * GET ?id=… sirve la imagen solo con la misma autenticación (nada público sin login).
+ * Límite: 5 MB, image/* (Carlos #7878, pegar imágenes en Ordenadores y agentes).
  */
 import { tokenMaquina, emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv } from "../../../chat-hilo-http.mjs";
 
-const MAX = 1_500_000; // ~1,5 MB tras el downscale del cliente
+const MAX = 5_000_000; // 5 MB (el cliente de ICQGram sigue reduciendo a ~1,5 MB)
 const TTL = 60 * 60 * 24 * 7; // 7 días
 const ID_RE = /^[a-f0-9]{16,40}$/;
 const clave = (id) => `chat:adj:v1:${id}`;
@@ -49,9 +50,13 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   return json({ ok: true, id, url: url.toString(), bytes: buf.byteLength, type }, 201, origin, M);
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, fetchImpl }) {
   const origin = request.headers.get("Origin") || "";
   const M = "GET, POST, OPTIONS";
+  const doFetch = fetchImpl || fetch;
+  const maquina = tokenMaquina(request, env);
+  const quien = maquina ? "caja" : await emailGoogle(request, env, doFetch);
+  if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
   const id = String(new URL(request.url).searchParams.get("id") || "").trim().toLowerCase();
   if (!ID_RE.test(id)) return json({ ok: false, error: "id inválido" }, 400, origin, M);
   if (!kv(env)) return json({ ok: false, error: "sin almacenamiento" }, 503, origin, M);
@@ -65,13 +70,13 @@ export async function onRequestGet({ request, env }) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   const h = cabeceras(origin, M);
   h["content-type"] = doc.type || "image/jpeg";
-  h["cache-control"] = "public, max-age=86400";
+  h["cache-control"] = "private, max-age=3600";
   delete h["content-type"]; // set below with binary
   return new Response(out, {
     status: 200,
     headers: {
       "content-type": doc.type || "image/jpeg",
-      "cache-control": "public, max-age=86400",
+      "cache-control": "private, max-age=3600",
       "x-robots-tag": "noindex",
       ...(origin && h["access-control-allow-origin"] ? { "access-control-allow-origin": h["access-control-allow-origin"] } : {}),
     },

@@ -56,8 +56,12 @@ export function validarEnvio(body) {
   const b = body && typeof body === "object" ? body : {};
   const destino = destinoArq(b.para);
   if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent y un ordenador asignado en Herramientas" };
-  const accion = limpiarAccion(b.accion);
-  if (accion.length < MIN_ACCION) return { ok: false, error: "escribe la acción (mínimo 5 caracteres)" };
+  let accion = limpiarAccion(b.accion);
+  const nImg = Number(b._nImagenes || 0) || 0;
+  if (accion.length < MIN_ACCION) {
+    if (nImg > 0) accion = "🖼 Imagen adjunta";
+    else return { ok: false, error: "escribe la acción (mínimo 5 caracteres)" };
+  }
   if (accion.length > MAX_ACCION) return { ok: false, error: `la acción es demasiado larga (máx. ${MAX_ACCION})` };
   if (sanear(accion) !== accion) return { ok: false, error: "la acción parece llevar un secreto (token, IP, correo o clave): quítalo" };
   const msgId = String(b.msg_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
@@ -66,13 +70,22 @@ export function validarEnvio(body) {
 
 /** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
  *  pública recorta el texto a 140 caracteres y así la acción se sigue viendo aunque falle el detalle. */
-export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "" }) {
+export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "", imagenes = [] }) {
   const hora = cuandoMadrid(ahora);
+  const imgs = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return [
     `${MARCA_ARQ} ${accion}`,
     "",
     `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
     ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
+    ...(imgs.length ? [
+      "Imágenes adjuntas (ábrelas con tu sesión de admira.live; no son públicas):",
+      ...imgs.map((u) => {
+        let path = u;
+        try { const x = new URL(u); path = x.pathname + x.search; } catch (e) {}
+        return "- " + u + "\n  ruta: " + path;
+      }),
+    ] : []),
     "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
     "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
     destino && destino.entrega === "desktop"
@@ -86,13 +99,15 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
 }
 
 /** Cuerpo del POST al bot-inbox (mismo contrato que agente_encargar del MCP). */
-export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "" }) {
+export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "", imagenes = [] }) {
+  const urls = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return {
-    text: textoMision({ destino, accion, autor, ahora, origen }),
+    text: textoMision({ destino, accion, autor, ahora, origen, imagenes: urls }),
     target_persona: destino.persona,
     target_machine: destino.maquina,
     from: `Arquitecto (${autor}) · Win95 Bandeja`,
     materialize_mission: false,
+    ...(urls.length ? { mensaje: { imagenes: urls, texto: accion } } : {}),
   };
 }
 

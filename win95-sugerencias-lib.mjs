@@ -214,11 +214,34 @@ export function validarSugerencia(s) {
   return { id, tipo, ref, editada: !!s.editada };
 }
 
-/** Línea que queda en el encargo con el origen de la misión. */
+/** Valida 1, 2 o 3 sugerencias marcadas (array u objeto suelto, compatible con el envío de una sola). */
+export function validarSugerencias(x) {
+  const lista = Array.isArray(x) ? x : (x ? [x] : []);
+  const out = [];
+  for (const s of lista.slice(0, 10)) {
+    const v = validarSugerencia(s);
+    if (v && !out.some((o) => o.id === v.id)) out.push(v);
+    if (out.length >= N_SUGERENCIAS) break;
+  }
+  return out;
+}
+
+/** Línea que queda en el encargo con el origen de la misión (una o varias sugerencias). */
 export function lineaSugerencia(s) {
-  if (!s) return "";
-  const que = s.tipo === "pendiente" ? `encargo pendiente ${s.ref}` : s.tipo === "roadmap" ? `roadmap ${s.ref}` : "propuesta del proyecto";
-  return `Sugerencia elegida por Carlos en la Bandeja: ${que} [${s.id}]${s.editada ? " (texto retocado)" : ""}.`;
+  const lista = (Array.isArray(s) ? s : (s ? [s] : [])).filter(Boolean);
+  if (!lista.length) return "";
+  const que = (x) => (x.tipo === "pendiente" ? `encargo pendiente ${x.ref}` : x.tipo === "roadmap" ? `roadmap ${x.ref}` : "propuesta del proyecto") + ` [${x.id}]`;
+  const retocada = lista.some((x) => x.editada) ? " (texto retocado)" : "";
+  if (lista.length === 1) return `Sugerencia elegida por Carlos en la Bandeja: ${que(lista[0])}${retocada}.`;
+  return `Sugerencias elegidas por Carlos en la Bandeja (${lista.length}): ${lista.map(que).join("; ")}${retocada}.`;
+}
+
+/** Cuerpo de la misión con las sugerencias marcadas, en el orden de la lista. */
+export function componerAccion(marcadas) {
+  const xs = (marcadas || []).filter((x) => x && x.accion);
+  if (!xs.length) return "";
+  if (xs.length === 1) return xs[0].accion;
+  return `Misiones (${xs.length}), en este orden:\n` + xs.map((x, i) => `${i + 1}) ${x.accion}`).join("\n");
 }
 
 export const PERSONAS_SUG = [...new Set(DESTINOS_ARQ.map((d) => d.persona))];

@@ -72,7 +72,7 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
     `${MARCA_ARQ} ${accion}`,
     "",
     `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
-    ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 200)] : []),
+    ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
     "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
     "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
     `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,

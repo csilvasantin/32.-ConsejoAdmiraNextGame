@@ -331,6 +331,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #arq .arqo.on{background:#000080;color:#fff}
 #arq .arqsgl:focus .arqo.on{outline:1px dotted #ff0;outline-offset:-2px}
 #arq .arqo.ok .tt{font-weight:bold}
+#arq .arqo .arqcb{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;background:#fff;color:#000;font:bold 10px/11px Tahoma,Arial,sans-serif;text-align:center;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #404040,inset -2px -2px #dfdfdf}
 #arq .arqo .tag{display:inline-block;min-width:62px;margin-right:5px;padding:0 3px;font-size:10px;line-height:14px;text-align:center;color:#000;background:#d4d0c8;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 #arq .arqo .tag.t-pendiente{background:#ffffc0}
 #arq .arqo .tag.t-roadmap{background:#c0e0ff}
@@ -819,6 +820,7 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mlSplitV:hover,#mlSplitV:focus-visible{background:rgba(0,0,128,.12)}
 #mlSplitH{position:absolute;right:3px;height:8px;margin:0;padding:0;border:0;background:transparent;cursor:row-resize;touch-action:none;z-index:6}
 #mlSplitH:hover,#mlSplitH:focus-visible{background:rgba(0,0,128,.12)}
+#mlList:focus{outline:none}
 #mlList{position:absolute;left:calc(var(--mail-fold) + 8px);right:3px;top:71px;height:auto;bottom:calc(100% - var(--mail-split) + 4px);overflow:auto}
 #mlList .lvr.unread{font-weight:bold}
 #mlList .lvh,#mlList .lvr{width:100%;box-sizing:border-box}
@@ -2094,10 +2096,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="mail" class="win" style="left:70px;top:46px;width:500px;height:320px;display:none">
       <div class="tb"><span data-ico="inbox"></span><span class="t">Bandeja de entrada - Correo Admira</span><span class="x" data-min="mail">_</span><span class="x" data-max="mail" title="Maximizar">□</span><span class="x gap" data-close="mail">×</span></div>
       <div class="menubar"><span><u>A</u>rchivo</span><span><u>E</u>dición</span><span><u>V</u>er</span><span><u>H</u>erramientas</span><span><u>R</u>edactar</span><span>Ay<u>u</u>da</span></div>
-      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlHoy" type="button" title="Ver solo las misiones de hoy, o el historial completo">Historial</button></div>
+      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo las misiones de hoy, o el historial completo">Historial</button></div>
       <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente y seguir lo que han hecho hoy."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje»: estado, inicio, fin y resultado"><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
-      <div class="lv" id="mlList"></div>
+      <div class="lv" id="mlList" tabindex="0"></div>
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
       <div id="mlPrev"></div>
       <div class="sbar1" id="mlSt"></div>
@@ -2144,7 +2146,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="inbox"></span><span class="t">Nuevo mensaje - Misión para un DeepAgent</span><span class="x" data-min="arq">_</span><span class="x" data-max="arq" title="Maximizar">□</span><span class="x gap" data-close="arq">×</span></div>
       <div class="arqf"><label for="arqPara">Para:</label><select id="arqPara" aria-label="DeepAgent destinatario"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select><label>Asunto:</label><div class="arqsub" id="arqSub">Misión del Arquitecto</div></div>
       <div class="arqsg"><div class="arqsgh" id="arqSgH">Sugerencias del proyecto del DeepAgent…</div><div class="arqsgl" id="arqSgL" role="listbox" tabindex="0" aria-label="Misiones sugeridas para el DeepAgent"></div></div>
-      <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o elige una sugerencia de arriba (↑/↓ o Tab y Intro, o clic) · Ctrl/Cmd+Enter: con texto envía, vacío elige la sugerencia marcada"></textarea>
+      <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o marca 1, 2 o 3 sugerencias de arriba (clic, o ↑/↓ o Tab y Espacio/Intro) · Ctrl/Cmd+Enter: con texto envía, vacío marca la resaltada"></textarea>
       <div class="arqnote" id="arqNote">Se crea un encargo real para ese DeepAgent en ese equipo. Al terminar vuelve a la Bandeja de entrada con inicio, fin, resultado y capturas.</div>
       <button class="btn" id="arqSend" type="button">Enviar</button><button class="btn" id="arqCancel" type="button">Cancelar</button>
       <div class="sbar1" id="arqSt">Listo.</div>
@@ -4459,7 +4461,7 @@ function wireFsKeys(){
 var HIDDEN={}, APPST={}, REMOTE={}, MISC_ID=null, MISIONES_ID=null, DL_ID=null, COMMS={at:0,loading:false,error:'',aviso:''}, FVIEW=null, BOOT_MS=Date.now();
 var FVIEW_KEY='admira-win95-vistas-v2', COMMS_URL='/api/win95/comunicaciones', MISIONES_URL='/api/win95/misiones', BANDEJA_URL='/api/win95/bandeja', BANDEJA_LEIDOS_KEY='admira-win95-bandeja-leidos';
 function isFixedDef(d){ return !!d&&d.kind==='app'&&(d.id==='mypc'||d.id==='trash'); }
-function isProtectedDef(d){ return !!d&&(d.kind==='app'||!!d.remote||isLeyendasDoc(d)||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d)||d.id==='fld-misc'||d.id==='fld-misiones'); }
+function isProtectedDef(d){ return !!d&&(d.kind==='app'||d.kind==='mail'||!!d.remote||isLeyendasDoc(d)||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d)||d.id==='fld-misc'||d.id==='fld-misiones'); }
 function canMoveDef(d){ return !!d&&!isFixedDef(d)&&!d.remote&&!isMiscSysDoc(d)&&!isDeepSys(d)&&!isMyPcSys(d); }
 function canTrashDef(d){ return !!d&&!isFixedDef(d)&&!isMyPcSys(d); }
 function appDef(id){ for(var i=0;i<ICON_DEFS.length;i++) if(ICON_DEFS[i].id===id) return ICON_DEFS[i]; return null; }
@@ -4747,6 +4749,7 @@ function textBytes(t){ try{ return new TextEncoder().encode(String(t||'')).lengt
 /** Tipo, tamaño (bytes) y fecha de modificación para la vista Detalles y para ordenar. */
 function itemMeta(d){
   if(!d) return {type:'',size:null,mtime:0};
+  if(d.kind==='mail') return {type:'Mensaje de correo',size:null,mtime:0};
   if(d.ico==='drive'||d.id==='fld-drive-c') return {type:'Disco local',size:null,mtime:d.mtime||0};
   if(d.ico==='floppy'||d.id==='drv-mypc-a') return {type:'Disco de 3½',size:null,mtime:d.mtime||0};
   if(d.ico==='printers'||d.ico==='control'||d.id==='fld-mypc-impr'||d.id==='ctl-mypc-panel') return {type:'Carpeta',size:null,mtime:d.mtime||0};
@@ -4969,6 +4972,7 @@ function doTrash(el){
   saveNoteDocs();
 }
 function trashWhere(t){
+  if(t&&t.def&&t.def.kind==='mail') return 'Correo Admira\\'+(MAIL_CARPETAS[t.def.folder]||'Bandeja de entrada');
   var p=t.from!==undefined?t.from:(t.def&&t.def.parent);
   return 'C:\\WINDOWS\\Escritorio'+(p&&FS[p]?'\\'+FS[p].name:'');
 }
@@ -4989,6 +4993,7 @@ function trashRestore(i){
   var d=it.def, parent=it.from!==undefined?it.from:(d.parent||null);
   if(parent&&!FS[parent]) parent=null;
   d.parent=parent;
+  if(d.kind==='mail'){ setTrashIcon(); renderTrash(); saveNoteDocs(); mailRefrescar(); return; }
   if(d.kind==='app'){
     APPST[d.id]={parent:parent}; applyAppState();
     if(parent&&FWIN[parent]) renderFolder(parent);
@@ -5006,6 +5011,7 @@ function trashRestore(i){
 /** Borrado definitivo. Lo del sistema y del servidor solo se oculta en este navegador (restaurable). */
 function purgeDef(def){
   if(!def) return;
+  if(def.kind==='mail'){ HIDDEN[def.id]=1; return; }
   if(def.kind==='app'){ HIDDEN[def.id]=1; APPST[def.id]={parent:null}; return; }
   if(def.remote){ HIDDEN[def.id]=1; return; }
   (function delTree(id){
@@ -5035,7 +5041,7 @@ function emptyTrashAsk(){
   askBox('Confirmar eliminación de varios archivos',TRASH.length===1?'¿Está seguro de que desea eliminar «'+(TRASH[0].def.label||TRASH[0].def.name)+'»?':'¿Está seguro de que desea eliminar estos '+TRASH.length+' elementos?',function(){
     var all=TRASH.slice(); TRASH=[]; TRSEL=-1;
     all.forEach(function(it){ purgeDef(it.def); });
-    setTrashIcon(); renderTrash(); sfxCrumple(); saveNoteDocs();
+    setTrashIcon(); renderTrash(); sfxCrumple(); saveNoteDocs(); mailRefrescar();
   });
 }
 function hiddenCount(){ return Object.keys(HIDDEN).filter(function(k){ return HIDDEN[k]; }).length; }
@@ -5046,7 +5052,7 @@ function restoreHidden(){
   ids.forEach(function(id){ if(APPST[id]) APPST[id]={parent:null}; });
   applyAppState(); ensureMiscTree(); syncDescargasFiles(); loadComms(true); loadMisiones(true);
   if(MISC_ID&&FWIN[MISC_ID]) renderFolder(MISC_ID);
-  renderTrash(); saveNoteDocs();
+  renderTrash(); saveNoteDocs(); mailRefrescar();
   msgBox('Papelera de reciclaje','Se han restaurado '+ids.length+' elemento(s) del sistema.','info');
 }
 function openTrashIconMenu(x,y){
@@ -5305,6 +5311,7 @@ function loadNoteStore(){
   catch(e){ return {v:2,docs:[],items:[],trash:[],leeme:null,seq:0}; }
 }
 function serializeItem(d){
+  if(d&&d.kind==='mail') return {id:d.id,kind:'mail',mailId:d.mailId||'',name:d.name||d.label,folder:d.folder||'fin',de:d.de||''};
   var el=qs('#ic-'+d.id);
   if(d.remote) return {id:d.id,kind:'doc',remote:true,name:d.name||d.label,parent:d.parent||null,ico:'txt'};
   if(d.kind==='app') return {id:d.id,kind:'app',app:d.app||d.id,name:d.label||d.name,parent:d.parent||null,ico:d.ico||d.id};
@@ -5345,6 +5352,7 @@ function restoreNoteDocs(){
     if(TRASH.some(function(x){ return x.def&&x.def.id===t.def.id; })) return;
     var when=t.when?new Date(t.when):new Date(), def=t.def;
     if(def.kind==='app'){ def=appDef(def.id); if(!def||isFixedDef(def)) return; APPST[def.id]={parent:(APPST[def.id]&&APPST[def.id].parent)||t.from||null,trashed:true}; }
+    else if(def.kind==='mail'){ def.label=def.label||def.name; }
     else if(!def.remote){
       // reparación: antes lo tirado seguía en FS y volvía a salir en el escritorio o en su carpeta
       if(FS[def.id]){ def=FS[def.id]; delete FS[def.id]; delete DOCS[def.id]; var ic=qs('#ic-'+def.id); if(ic&&ic.parentNode) ic.parentNode.removeChild(ic); }
@@ -8860,7 +8868,25 @@ function mailReset(){
   MSEL=0;
 }
 var MVIEW='fin', DAMAILS=[];
-function mailList(){
+/* Borrar correos con botón derecho (Carlos t1218u, 29-11-2026): «Eliminar» manda el correo a la Papelera de
+   reciclaje (restaurable). Solo se oculta en esta Bandeja y en este navegador: el encargo real no se toca.
+   Al vaciar la Papelera queda oculto para siempre aquí (Restaurar elementos del sistema ocultos lo devuelve). */
+function mailKey(m){ var id=m&&m.id!=null&&m.id!==''?String(m.id):String((m&&m.subj)||'')+'|'+String((m&&(m.fecha||m.when))||''); return 'mail-'+id.replace(/[^A-Za-z0-9_.|:-]/g,'').slice(0,90); }
+function mailEnPapelera(k){ return TRASH.some(function(t){ return t&&t.def&&t.def.id===k; }); }
+function mailVisible(m){ var k=mailKey(m); return !HIDDEN[k]&&!mailEnPapelera(k); }
+var MAIL_CARPETAS={fin:'Bandeja de entrada',out:'Bandeja de salida',sent:'Elementos enviados',del:'Elementos eliminados',da:'Com. DeepAgents',arq:'Misiones a DeepAgents'};
+function mailDelete(m){
+  if(!m||!mailVisible(m)) return false;
+  var k=mailKey(m), subj=String(m.subj||m.accion||'(sin asunto)').replace(/\s+/g,' ').trim().slice(0,80);
+  TRASH.push({def:{id:k,kind:'mail',mailId:String(m.id||''),name:'Correo: '+subj,label:'Correo: '+subj,folder:MVIEW,de:String(m.from||m.paraAg||'').slice(0,60)},when:new Date(),from:'__mail__'});
+  var n=mailList().length; if(MSEL>=n) MSEL=Math.max(0,n-1);
+  setTrashIcon(); renderTrash(); sfxCrumple(); saveNoteDocs(); renderMail(); updateTrayMail();
+  qs('#mlSt').textContent='«'+subj+'» se ha enviado a la Papelera de reciclaje (puedes restaurarlo). El encargo real no se toca.';
+  return true;
+}
+function mailRefrescar(){ var w=qs('#mail'); if(w&&w.style.display==='block') renderMail(); updateTrayMail(); }
+function mailList(){ return mailListTodos().filter(mailVisible); }
+function mailListTodos(){
   if(MVIEW==='da') return DAMAILS;
   if(MVIEW==='arq') return ARQMAILS;
   if(MVIEW==='out') return MAILBOX.salida||[];
@@ -9107,9 +9133,36 @@ function wireMail(){
     if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); }
     updateTrayMail(); renderMail();
   });
+  function mailSel(i){ MSEL=i; var list=mailList(); if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); } updateTrayMail(); renderMail(); return list[MSEL]; }
+  function mailProps(m){
+    if(!m) return;
+    var t='De: '+(m.from||m.paraAg||'—')+'\nPara: '+(m.to||m.paraAg||'—')+'\nAsunto: '+(m.subj||m.accion||'(sin asunto)')+'\nFecha: '+(m.fecha||m.when||m.enviado||'—')+(m.estadoEs?'\nEstado: '+m.estadoEs:'')+'\nCarpeta: '+(MAIL_CARPETAS[MVIEW]||'Bandeja de entrada')+'\nTipo: Mensaje de correo';
+    msgBox('Propiedades del mensaje',t,'info');
+  }
+  qs('#mlList').addEventListener('contextmenu',function(e){
+    e.preventDefault(); e.stopPropagation();
+    var p=toStage(e), r=e.target.closest('.lvr');
+    if(!r||r.closest('.lvh')){
+      popMenu([{l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},{l:'Nuevo mensaje',fn:function(){ qs('#mlNew').click(); }},{sep:1},{l:'Abrir Papelera de reciclaje',fn:openTrash}], p.x, p.y, 0);
+      return;
+    }
+    var m=mailSel(+r.getAttribute('data-i'));
+    popMenu([
+      {l:'Abrir',b:1,fn:function(){ mailSel(MSEL); }},
+      {l:'Responder',dis:MVIEW!=='fin',fn:function(){ qs('#mlReply').click(); }},
+      {sep:1},
+      {l:'Eliminar',dis:!m,fn:function(){ mailDelete(m); }},
+      {sep:1},
+      {l:'Propiedades',dis:!m,fn:function(){ mailProps(m); }}
+    ], p.x, p.y, 0);
+  });
+  qs('#mlDel').addEventListener('click',function(){ var m=mailList()[MSEL]; if(m) mailDelete(m); else sfxDing(); });
+  qs('#mail').addEventListener('keydown',function(e){
+    if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){ var m=mailList()[MSEL]; if(m){ e.preventDefault(); mailDelete(m); } }
+  });
   qs('#mlSend').addEventListener('click',function(){ loadBandeja(true); if(MVIEW==='da') loadDaCom(true); loadArq(true); });
   qs('#mlNew').addEventListener('click',function(){ openArq(); });
-  qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(MAILS[MSEL]?MAILS[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
+  qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(mailList()[MSEL]?mailList()[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
   qs('#trayMail').addEventListener('click',function(){ openMail(false); });
   qs('[data-close="mail"]').addEventListener('click',closeMail);
   qs('[data-min="mail"]').addEventListener('click',function(){ minimize('mail'); });
@@ -9157,14 +9210,15 @@ function daMailsDe(d){
   return ((d&&d.comunicaciones)||[]).map(function(c){ return {id:c.id,from:c.de,to:c.para,subj:c.asunto||'',when:c.when||c.fecha||'',fecha:c.fecha||'',body:c.textoFichero||c.texto||'',estado:c.estadoEs||'',encargo:c.encargo||0}; });
 }
 function renderMailDa(){
+  var DAMAILSV=DAMAILS.filter(mailVisible);
   var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
-  DAMAILS.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.from),esc(m.to),esc(m.subj),esc(m.when||m.fecha)],i===MSEL,mailLv); });
+  DAMAILSV.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.from),esc(m.to),esc(m.subj),esc(m.when||m.fecha)],i===MSEL,mailLv); });
   qs('#mlList').innerHTML=h;
-  var m=DAMAILS[MSEL], p=qs('#mlPrev');
+  var m=DAMAILSV[MSEL], p=qs('#mlPrev');
   if(m){ p.innerHTML='<div class="mh"></div><div class="mb"></div>'; qs('.mh',p).textContent='De: '+m.from+'\nPara: '+m.to+'\nCC: Carlos Silva\nAsunto: '+m.subj+'\nFecha: '+(m.fecha||m.when||''); qs('.mb',p).textContent=m.body; }
   else { p.innerHTML=''; p.textContent=DACOM.datos?'Sin comunicaciones con DeepAgents.':'Inicie sesión en admira.live para ver las comunicaciones con los DeepAgents.'; }
   var d=DACOM.datos, act=d&&d.activos?d.activos.length:0;
-  qs('#mlSt').textContent=DAMAILS.length+' comunicaciones con DeepAgents · '+act+' trabajando ahora'+(d&&d.aviso?' · '+d.aviso:'');
+  qs('#mlSt').textContent=DAMAILSV.length+' comunicaciones con DeepAgents · '+act+' trabajando ahora'+(d&&d.aviso?' · '+d.aviso:'');
 }
 function daCliLista(){
   var d=DACOM.datos; if(!d) return [];
@@ -9275,17 +9329,18 @@ function aplicarArq(d){
 function arqCorta(f){ var x=String(f||''); return /^\d\d-\d\d-\d{4} /.test(x)?x.slice(0,5)+' '+x.slice(11):x; }
 function horaOFecha(f){ var x=String(f||''); if(!x) return '—'; if(SENT_HOY&&/^\d\d-\d\d-\d{4} /.test(x)) return x.slice(11); return arqCorta(x); }
 function renderMailArq(){
+  var ARQMAILSV=ARQMAILS.filter(mailVisible);
   var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
-  ARQMAILS.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,mailLv); });
+  ARQMAILSV.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,mailLv); });
   qs('#mlList').innerHTML=h;
-  var m=ARQMAILS[MSEL], p=qs('#mlPrev');
+  var m=ARQMAILSV[MSEL], p=qs('#mlPrev');
   if(m){
     p.classList.add('arq'); p.innerHTML='<div class="mh"></div><div class="mb"></div>';
     qs('.mh',p).textContent='Para: '+m.paraAg+'\nCC: Carlos Silva\nAsunto: '+m.subj+'\nEstado: '+m.estadoEs+(m.encargo?' · encargo #'+m.encargo:'');
     qs('.mb',p).textContent=m.body; arqCapturas(p,m.capturas);
   } else { p.classList.remove('arq'); p.innerHTML=''; p.textContent=ARQ.datos?'Aún no has enviado misiones. Pulsa «Nuevo mensaje».':'Inicie sesión en admira.live para ver las misiones enviadas a los DeepAgents.'; }
   var d=ARQ.datos;
-  qs('#mlSt').textContent=ARQMAILS.length+(ARQMAILS.length===1?' misión enviada':' misiones enviadas')+(d?' · '+d.abiertas+' abiertas · '+d.hechas+' hechas':'')+(d&&d.aviso?' · '+d.aviso:'');
+  qs('#mlSt').textContent=ARQMAILSV.length+(ARQMAILSV.length===1?' misión enviada':' misiones enviadas')+(d?' · '+d.abiertas+' abiertas · '+d.hechas+' hechas':'')+(d&&d.aviso?' · '+d.aviso:'');
   updateTrayMail();
 }
 function loadArq(force){
@@ -9299,35 +9354,48 @@ function loadArq(force){
     .catch(function(){ ARQ.loading=false; ARQ.at=now(); });
 }
 function arqSubject(){
-  var inp=qs('#arqIn'), raw=String(inp.value||''), t=raw.replace(/\s+/g,' ').trim(), e=SUG.elegida;
-  if(e&&!t){ SUG.elegida=e=null; sugRender(); }
+  var inp=qs('#arqIn'), raw=String(inp.value||''), t=raw.replace(/\s+/g,' ').trim(), ms=sugMarcadas();
   var base=(SUG.datos&&SUG.datos.ok)?('Misión para '+SUG.datos.agente+' · '+SUG.datos.proyecto):'Misión del Arquitecto';
-  var sub=e?(e.asunto+(raw.trim()!==e.accion.trim()?' (retocada)':'')):(t?(t.length>60?t.slice(0,59)+'…':t):base);
-  qs('#arqSub').textContent=sub;
+  var ret=ms.length&&raw.trim()!==SUG.auto.trim()?' (retocada)':'';
+  var sub=ms.length===1?ms[0].asunto+ret:ms.length>1?(ms.length+' misiones para '+(SUG.datos&&SUG.datos.agente||'el DeepAgent')+' · '+ms.map(function(x){ return x.titulo; }).join(' + ')+ret):(t?(t.length>60?t.slice(0,59)+'…':t):base);
+  qs('#arqSub').textContent=sub.length>90?sub.slice(0,89)+'…':sub;
 }
-/* Sugerencias del «Nuevo mensaje» (Carlos t1213u, 29-11-2026): 3 misiones del proyecto del DeepAgent elegido en
-   «Para» (sus encargos abiertos, el roadmap a/b/c del proyecto o propuestas marcadas). Se eligen con clic o con
-   teclado (↑/↓ o Tab para moverse, Intro o Ctrl/Cmd+Enter para aceptar). Fuente: /api/win95/sugerencias. */
+/* Sugerencias del «Nuevo mensaje» (Carlos t1213u y t1218u, 29-11-2026): 3 misiones del proyecto del DeepAgent elegido
+   en «Para» (sus encargos abiertos, el roadmap a/b/c del proyecto o propuestas marcadas). Se marcan 1, 2 o las 3 como
+   casillas: clic, o ↑/↓ (Tab) para moverse y Espacio/Intro para marcar. Las marcadas se juntan en el texto de la misión.
+   Ctrl/Cmd+Enter: con texto envía; sin texto marca la sugerencia resaltada. Fuente: /api/win95/sugerencias. */
 var SUG_URL='/api/win95/sugerencias';
-var SUG={datos:null,i:0,elegida:null,cache:{},req:0};
+var SUG={datos:null,i:0,marcadas:[],auto:'',cache:{},req:0};
 function sugLista(){ return (SUG.datos&&SUG.datos.ok&&SUG.datos.sugerencias)||[]; }
+/** Las marcadas, en el orden de la lista (no en el de los clics). */
+function sugMarcadas(){ return sugLista().filter(function(x){ return SUG.marcadas.indexOf(x.id)>=0; }); }
+/** Mismo formato que componerAccion() de win95-sugerencias-lib.mjs. */
+function sugComponer(xs){
+  if(!xs.length) return '';
+  if(xs.length===1) return xs[0].accion;
+  return 'Misiones ('+xs.length+'), en este orden:\n'+xs.map(function(x,i){ return (i+1)+') '+x.accion; }).join('\n');
+}
 function sugRender(){
   var L=qs('#arqSgL'), H=qs('#arqSgH'); if(!L) return;
   var d=SUG.datos, xs=sugLista();
   L.innerHTML='';
   if(!d){ H.textContent='Buscando sugerencias del proyecto…'; var c=document.createElement('div'); c.className='arqo vacio'; c.textContent='Cargando…'; L.appendChild(c); return; }
   if(!d.ok){ H.textContent='Sugerencias no disponibles'; var c2=document.createElement('div'); c2.className='arqo vacio'; c2.textContent=d.error||'sin datos'; L.appendChild(c2); return; }
-  H.textContent='Sugerencias para '+d.agente+' · proyecto '+d.proyecto+' (según '+d.fuenteEs+') — elegid una';
+  var n=SUG.marcadas.length;
+  H.textContent='Sugerencias para '+d.agente+' · proyecto '+d.proyecto+' (según '+d.fuenteEs+') — marcad 1, 2 o 3'+(n?' · '+n+' marcada'+(n>1?'s':''):'');
   H.title=d.aviso||'';
   if(SUG.i>=xs.length) SUG.i=0;
+  L.setAttribute('aria-multiselectable','true');
   xs.forEach(function(x,i){
-    var o=document.createElement('div'); o.className='arqo'+(i===SUG.i?' on':'')+(SUG.elegida&&SUG.elegida.id===x.id?' ok':''); o.setAttribute('role','option'); o.id='arqO'+i; o.setAttribute('data-i',String(i)); o.setAttribute('aria-selected',i===SUG.i?'true':'false');
+    var on=SUG.marcadas.indexOf(x.id)>=0;
+    var o=document.createElement('div'); o.className='arqo'+(i===SUG.i?' on':'')+(on?' ok':''); o.setAttribute('role','option'); o.id='arqO'+i; o.setAttribute('data-i',String(i)); o.setAttribute('aria-selected',on?'true':'false');
     o.title=x.accion;
+    var cb=document.createElement('span'); cb.className='arqcb'+(on?' on':''); cb.textContent=on?'✓':''; cb.setAttribute('aria-hidden','true');
     var tg=document.createElement('span'); tg.className='tag t-'+x.tipo; tg.textContent=x.tipo==='pendiente'?(x.ref+' '+x.estado):x.tipo==='roadmap'?('roadmap '+String(x.ref||'').replace(/^.*\s(\w\))$/,'$1')):'propuesta';
     var tt=document.createElement('span'); tt.className='tt'; tt.textContent=(i+1)+'. '+x.titulo;
-    o.appendChild(tg); o.appendChild(tt);
+    o.appendChild(cb); o.appendChild(tg); o.appendChild(tt);
     o.addEventListener('mousedown',function(ev){ ev.preventDefault(); });
-    o.addEventListener('click',function(){ SUG.i=i; sugAceptar(i); });
+    o.addEventListener('click',function(){ SUG.i=i; sugAlternar(i); });
     L.appendChild(o);
   });
   L.setAttribute('aria-activedescendant',xs.length?('arqO'+SUG.i):'');
@@ -9342,21 +9410,30 @@ function sugCargar(forzar){
     .catch(function(){ if(n!==SUG.req) return; SUG.datos={ok:false,error:'sin conexión'}; sugRender(); });
 }
 function sugMover(d){ var n=sugLista().length; if(!n) return; SUG.i=(SUG.i+d+n)%n; sugRender(); }
-function sugAceptar(i){
-  var x=sugLista()[i==null?SUG.i:i]; if(!x) return false;
-  var inp=qs('#arqIn'); inp.value=x.accion;
-  SUG.elegida={id:x.id,tipo:x.tipo,ref:x.ref,accion:x.accion,asunto:x.asunto};
+/** Marca o desmarca la sugerencia i (por defecto la resaltada) y recompone el texto si no se ha retocado a mano. */
+function sugAlternar(i){
+  var xs=sugLista(), x=xs[i==null?SUG.i:i]; if(!x) return false;
+  var k=SUG.marcadas.indexOf(x.id), inp=qs('#arqIn'), antes=String(inp.value||''), intacto=!antes.trim()||antes.trim()===SUG.auto.trim();
+  if(k>=0) SUG.marcadas.splice(k,1); else SUG.marcadas.push(x.id);
+  var ms=sugMarcadas(), texto=sugComponer(ms), st=qs('#arqSt');
+  if(intacto){ inp.value=texto; SUG.auto=texto; }
   sugRender(); arqSubject();
-  qs('#arqSt').textContent='Elegida la '+(SUG.i+1)+'.ª ('+x.tipo+'): revisadla y pulsa Enviar o Ctrl/Cmd+Enter.';
-  try{ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }catch(e){}
+  if(!ms.length) st.textContent=intacto?'Ninguna sugerencia marcada: marcad 1, 2 o 3, o escribe la acción.':'Ninguna sugerencia marcada (tu texto se queda como está).';
+  else st.textContent=(intacto?'':'Has retocado el texto: no lo piso (vacíalo para recomponer). ')+ms.length+' marcada'+(ms.length>1?'s':'')+' ('+ms.map(function(m){ return m.tipo; }).join(', ')+'): revisadla y pulsa Enviar o Ctrl/Cmd+Enter.';
   return true;
+}
+function sugLimpiar(){ var inp=qs('#arqIn'); if(SUG.marcadas.length&&String(inp.value||'').trim()===SUG.auto.trim()) inp.value=''; SUG.marcadas=[]; SUG.auto=''; }
+function sugEnvio(txt){
+  var ms=sugMarcadas(); if(!ms.length) return undefined;
+  var ed=txt!==SUG.auto.trim();
+  return ms.map(function(x){ return {id:x.id,tipo:x.tipo,ref:x.ref,editada:ed}; });
 }
 function openArq(){
   var w=qs('#arq'); if(!w) return;
   w.style.display='block';
   if(TASKS.arq&&TASKS.arq.min) toggleTask('arq');
   addTask('arq','Nuevo mensaje','inbox',[w]); focusWin(w);
-  qs('#arqSt').textContent='Elige el DeepAgent y una sugerencia (↑/↓ + Intro o clic) o escribe la acción, y pulsa Enviar.'; SUG.i=0; sugCargar(false); arqSubject();
+  qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; sugCargar(false); arqSubject();
   try{ qs('#arqIn').focus(); }catch(e){}
 }
 function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); }
@@ -9366,11 +9443,11 @@ function enviarArq(){
   if(txt.length<5){ st.textContent='Escribe la acción (mínimo 5 caracteres).'; return; }
   ARQ.enviando=true; btn.disabled=true; st.textContent='Enviando la misión…'; net('tx');
   var msgId='arq-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId,sugerencia:SUG.elegida?{id:SUG.elegida.id,tipo:SUG.elegida.tipo,ref:SUG.elegida.ref,editada:txt!==SUG.elegida.accion.trim()}:undefined})})
+  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt)})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
-      if(j&&j.ok){ inp.value=''; SUG.elegida=null; SUG.cache={}; arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'; sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'; sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
     .catch(function(){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'; });
@@ -9385,26 +9462,25 @@ function wireArq(){
   qs('#arqIn').addEventListener('keydown',function(e){
     e.stopPropagation();
     var vacio=!String(this.value||'').trim(), hay=sugLista().length>0;
-    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(vacio&&hay) sugAceptar(); else enviarArq(); return; }
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(vacio&&hay) sugAlternar(); else enviarArq(); return; }
     if(!vacio||!hay) return;
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); sugMover(e.key==='ArrowDown'?1:-1); return; }
-    if(e.key==='Enter'&&!e.shiftKey&&!e.altKey){ e.preventDefault(); sugAceptar(); return; }
+    if(e.key==='Enter'&&!e.shiftKey&&!e.altKey){ e.preventDefault(); sugAlternar(); return; }
     if(e.key==='Tab'&&!e.shiftKey){ e.preventDefault(); qs('#arqSgL').focus(); }
   });
   qs('#arqSgL').addEventListener('keydown',function(e){
     e.stopPropagation();
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(String(qs('#arqIn').value||'').trim()) enviarArq(); else sugAlternar(); return; }
     if(e.key==='ArrowDown'||(e.key==='Tab'&&!e.shiftKey&&SUG.i<sugLista().length-1)){ e.preventDefault(); sugMover(1); return; }
     if(e.key==='ArrowUp'){ e.preventDefault(); sugMover(-1); return; }
     if(e.key==='Home'){ e.preventDefault(); SUG.i=0; sugRender(); return; }
     if(e.key==='End'){ e.preventDefault(); SUG.i=Math.max(0,sugLista().length-1); sugRender(); return; }
-    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); sugAceptar(); return; }
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); sugAlternar(); return; }
     if(e.key==='Escape'){ e.preventDefault(); qs('#arqIn').focus(); }
   });
   qs('#arqPara').addEventListener('change',function(){
-    var inp=qs('#arqIn');
-    if(SUG.elegida&&String(inp.value||'').trim()===SUG.elegida.accion.trim()) inp.value='';
-    SUG.elegida=null; SUG.i=0; sugCargar(false); arqSubject();
-    qs('#arqSt').textContent='Sugerencias de '+(this.options[this.selectedIndex]||{}).text+': elegid una (↑/↓ + Intro o clic) o escribe la acción.';
+    sugLimpiar(); SUG.i=0; sugCargar(false); arqSubject();
+    qs('#arqSt').textContent='Sugerencias de '+(this.options[this.selectedIndex]||{}).text+': marcad 1, 2 o 3 (clic, o ↑/↓ + Espacio) o escribe la acción.';
   });
   loadArq(false);
   clearInterval(ARQ.timer);

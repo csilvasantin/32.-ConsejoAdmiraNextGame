@@ -1617,7 +1617,8 @@ Winamp (AdmirAmp): playlist vacía al arrancar; se llena con las
 descargas de Napster etiquetadas #winamp y, si hay, con piezas de
 Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 (openAmp(false)). Suena al pulsar Reproducir o al abrir una pista
-de Descargas.
+de Descargas. Clic en el tiempo del visor: transcurrido ↔ restante
+(-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
 vía /api/win95/emision y las descargas #AdmiraMediaPlayer.
@@ -3268,13 +3269,17 @@ function drawViz(c,t){
     }
   }
 }
+/* Tiempo del LCD: clic sobre los dígitos alterna transcurrido / restante, como en Winamp (#7886). */
+var LCD_TIME={remaining:false}; try{ LCD_TIME.remaining=localStorage.getItem('admiramp.timeRemaining')==='1'; }catch(e){}
+function lcdTimeText(el,d,rem){ el=Math.max(0,+el||0); d=+d||0; if(rem&&d>0){ var r=Math.max(0,d-el); return {neg:true,text:pad2(r/60)+':'+pad2(r%60)}; } return {neg:false,text:pad2(el/60)+':'+pad2(el%60)}; }
+function lcdHitsTime(y,h){ h=h||42; return y>=0&&y<h*0.45; }
 function drawLCD(t){
   var c=lcdCtx; if(!c||!lcdBg) return; c.drawImage(lcdBg,0,0);
   var st=ampVisorState();
   if(st==='play'){ c.fillStyle='#00e000'; for(var r=0;r<7;r++) c.fillRect(3,4+r,r<4?r+1:7-r,1); }
   else if(st==='pause'){ c.fillStyle='#e0a000'; c.fillRect(3,4,2,7); c.fillRect(6,4,2,7); }
   else { c.fillStyle='#a03030'; c.fillRect(3,4,7,7); }
-  if(st!=='stop'&&!(st==='pause'&&Math.floor(t/500)%2===0)){ var e=elapsed(); drawText(c,pad2(e/60)+':'+pad2(e%60),20,3,2,'#00e000'); }
+  if(st!=='stop'&&!(st==='pause'&&Math.floor(t/500)%2===0)){ var lt=lcdTimeText(elapsed(),trackDur(PL.cur),LCD_TIME.remaining); if(lt.neg) drawText(c,'-',13,7,1,'#00e000'); drawText(c,lt.text,20,3,2,'#00e000'); }
   drawViz(c,t);
 }
 function drawInfo(){
@@ -11578,6 +11583,15 @@ function init(){
   qs('#bPause').addEventListener('click',pause);
   qs('#bStop').addEventListener('click',stop);
   qs('#bNext').addEventListener('click',function(){ step(1); });
+  // Clic en los dígitos del tiempo: transcurrido ↔ restante (fase de captura para no cambiar también el visualizador).
+  (qs('#lcd').parentNode).addEventListener('click',function(e){
+    var lcd=qs('#lcd'); if(e.target!==lcd) return;
+    var r=lcd.getBoundingClientRect(); if(!r.height) return;
+    if(!lcdHitsTime((e.clientY-r.top)*42/r.height)) return;
+    e.stopPropagation(); LCD_TIME.remaining=!LCD_TIME.remaining;
+    try{ localStorage.setItem('admiramp.timeRemaining',LCD_TIME.remaining?'1':'0'); }catch(_){}
+    overrideMarq('TIEMPO: '+(LCD_TIME.remaining?'RESTANTE':'TRANSCURRIDO'));
+  },true);
   qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });

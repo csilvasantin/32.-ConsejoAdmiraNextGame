@@ -2185,7 +2185,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="veragw" class="win dlg" style="left:70px;top:20px;width:540px;display:none;height:auto" aria-label="Ordenadores y agentes">
       <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
-        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio en ese ordenador. Cerrar pide confirmación, y avisa si hay una misión en curso.</p>
+        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: encendido o en curso confirmado. Rojo: apagado o desactivado. Amarillo: no se sabe. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador, para hablar con los consejeros o ponerlos a trabajar. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -9598,9 +9598,30 @@ function verAgPintar(datos){
       row.appendChild(btns);
       pc.appendChild(row);
     });
+    if(o.grokbot) pc.appendChild(verAgFilaGrok(o.grokbot));
     box.appendChild(pc);
   });
   verAgAjustar();
+}
+
+function verAgFilaGrok(g){
+  var row=document.createElement('div'); row.className='verag verag-grok';
+  row.appendChild(verAgBola(g.bola,g.bola_es||''));
+  var nom=document.createElement('span'); nom.className='nom'; nom.textContent=g.nombre||'Grok Bot'; row.appendChild(nom);
+  var det=document.createElement('div'); det.className='det';
+  var meta=document.createElement('div'); meta.className='meta';
+  meta.textContent='app de escritorio'+(g.estado_es?' · '+g.estado_es:'');
+  det.appendChild(meta);
+  row.appendChild(det);
+  var btns=document.createElement('div'); btns.className='btns';
+  var ba=document.createElement('button'); ba.type='button'; ba.className='btn btnabrir'; ba.textContent='Abrir';
+  ba.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirControl(g,'abrir'); });
+  btns.appendChild(ba);
+  var bc=document.createElement('button'); bc.type='button'; bc.className='btn btncerrar'; bc.textContent='Cerrar';
+  bc.addEventListener('click',function(e){ e.stopPropagation(); verAgAbrirControl(g,'cerrar'); });
+  btns.appendChild(bc);
+  row.appendChild(btns);
+  return row;
 }
 function verAgAbrirEncargo(a){
   VERAG.enc=a;
@@ -9637,6 +9658,7 @@ function verAgCerrarControl(){
   VERAG.ctrl=null; VERAG.ctrlAccion=null;
   var box=qs('#verAgCtrl'); if(box) box.style.display='none';
   var av=qs('#verAgCtrlAviso'); if(av){ av.style.display='none'; av.textContent=''; }
+  var ent=qs('#verAgCtrlEnt'); if(ent) ent.disabled=false;
   verAgAjustar();
 }
 function verAgAppNombre(a){
@@ -9650,14 +9672,18 @@ function verAgAbrirControl(a,accion){
   VERAG.ctrl=a; VERAG.ctrlAccion=accion;
   var box=qs('#verAgCtrl'), tit=qs('#verAgCtrlTit'), ent=qs('#verAgCtrlEnt'), av=qs('#verAgCtrlAviso'), ok=qs('#verAgCtrlOk');
   if(!box||!a||!a.destinoEncargo) return;
-  var modo=(a.destinoEncargo.entrega==='desktop')?'desktop':'cli';
+  var esGrok=!!(a.esGrokBot||a.persona==='GrokBot'||a.id==='grokbot');
+  var modo=esGrok?'desktop':((a.destinoEncargo.entrega==='desktop')?'desktop':'cli');
   var donde=a.destinoEncargo.equipo;
-  var que=modo==='desktop'?verAgAppNombre(a):'CLI';
+  var que=esGrok?'Grok Bot':(modo==='desktop'?verAgAppNombre(a):'CLI');
   if(tit) tit.textContent=(accion==='cerrar'?'Cerrar':'Abrir')+' '+a.nombre+' · '+que+' en '+donde;
-  if(ent) ent.value=modo;
+  if(ent){ ent.value=modo; ent.disabled=esGrok; }
   if(ok) ok.textContent=accion==='cerrar'?'Cerrar':'Abrir';
   if(av){
-    if(accion==='cerrar'&&a.mision&&a.confirmado){
+    if(esGrok&&accion==='cerrar'){
+      av.style.display='block';
+      av.textContent='Si es el Mac desde el que hablas con Grok Bot, se cortará la conversación en esa pantalla. Confirma para cerrar Grok Bot en '+donde+'.';
+    } else if(accion==='cerrar'&&a.mision&&a.confirmado){
       av.style.display='block';
       av.textContent='Atención: '+a.nombre+' tiene una misión en curso'+(a.mision.encargo?' (#'+a.mision.encargo+(a.mision.titulo?' · '+a.mision.titulo:'')+')':'')+'. Cerrar cortará esa sesión.';
     } else if(accion==='cerrar'){

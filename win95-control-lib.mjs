@@ -1,7 +1,8 @@
 /**
  * Control Abrir/Cerrar de CLI o app de escritorio en «Ordenadores y agentes» (Carlos t1235u).
  * El navegador no ejecuta nada en los Macs: encola un comando (abrir|cerrar) y el vigilante
- * del equipo lo aplica con un script local de lista blanca. Sin secretos.
+ * del equipo lo aplica con un script local de lista blanca. También abre o cierra Grok Bot
+ * en cada ordenador (Carlos t1236u). Sin secretos.
  */
 import { agentePorId, entregaDe, ordenadorPorId } from "./win95-asignacion-lib.mjs";
 
@@ -39,11 +40,31 @@ export const SESION_TMUX = Object.freeze({
   "morfeo@mbp16": "morfeo",
 });
 
-/** Nombres de proceso / app que el script local nunca puede cerrar. */
+/** Nombres que el script nunca cierra al cerrar un agente. Grok Bot solo se cierra
+ *  por una orden explícita de objetivo grokbot (app «Grok Bot», bundle com.anysphere.sand). */
 export const APPS_PROHIBIDAS = Object.freeze([
   "Grok Bot", "Firefox", "firefox", "Google Chrome", "Google Chrome Helper",
   "AdmiraSignageMac", "admira.exe", "kiosk",
 ]);
+
+export const GROK_BOT = Object.freeze({
+  id: "grokbot",
+  persona: "GrokBot",
+  nombre: "Grok Bot",
+  app: "Grok Bot",
+  bundle: "com.anysphere.sand",
+  ruta: "/Applications/Grok Bot.app",
+});
+
+export const esGrokBot = (v) => {
+  const s = llave(v);
+  return s === "grokbot" || s === "grok";
+};
+
+export const llaveGrok = (maquina) => {
+  const o = ordenadorPorId(maquina);
+  return o ? "grokbot@" + o.id : "";
+};
 
 export const estadoVacio = () => ({ v: 1, comandos: [], latidos: {} });
 
@@ -100,18 +121,45 @@ export const accionDe = (v) => {
 
 export const normalizarComando = (bruto = {}, ahora = Date.now()) => {
   const accion = accionDe(bruto.accion || bruto.action || bruto.op);
-  const persona = personaNorm(bruto.persona || bruto.agente || bruto.id);
+  const crudoPersona = bruto.persona || bruto.agente || bruto.objetivo || bruto.id;
   const maquina = maquinaNorm(bruto.maquina || bruto.ordenador || bruto.equipo || bruto.machine);
-  const entrega = entregaDe(bruto.entrega || bruto.modo || bruto.mode);
   if (!accion) return { ok: false, error: "acción inválida (usar abrir o cerrar)" };
-  if (!persona) return { ok: false, error: "agente desconocido" };
   if (!maquina) return { ok: false, error: "ordenador desconocido" };
+  const o = ordenadorPorId(maquina);
+  if (esGrokBot(crudoPersona) || esGrokBot(bruto.objetivo) || esGrokBot(bruto.app)) {
+    const entregaIn = String(bruto.entrega || bruto.modo || bruto.mode || "desktop").toLowerCase();
+    if (entregaIn && entregaIn !== "desktop" && entregaIn !== "app" && entregaIn !== "escritorio") {
+      return { ok: false, error: "Grok Bot solo se abre o cierra como app de escritorio" };
+    }
+    return {
+      ok: true,
+      comando: {
+        id: String(bruto.id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || ("c" + ahora + "-" + Math.random().toString(36).slice(2, 8)),
+        accion,
+        persona: GROK_BOT.persona,
+        agenteId: GROK_BOT.id,
+        nombre: GROK_BOT.nombre,
+        maquina: o.id,
+        equipo: o.etiqueta,
+        computerName: computerNameDe(o.id),
+        entrega: "desktop",
+        app: "grokbot",
+        sesion: "",
+        estado: "pendiente",
+        detalle: "",
+        creado: ahora,
+        actualizado: ahora,
+      },
+    };
+  }
+  const persona = personaNorm(crudoPersona);
+  const entrega = entregaDe(bruto.entrega || bruto.modo || bruto.mode);
+  if (!persona) return { ok: false, error: "agente desconocido" };
   const sesion = sesionDe(persona, maquina);
   const app = appDePersona(persona);
   if (!sesion) return { ok: false, error: "ese agente no tiene sesión CLI en ese ordenador" };
   if (!app) return { ok: false, error: "ese agente no tiene app de escritorio conocida" };
   const a = agentePorId(persona);
-  const o = ordenadorPorId(maquina);
   return {
     ok: true,
     comando: {
@@ -134,15 +182,45 @@ export const normalizarComando = (bruto = {}, ahora = Date.now()) => {
   };
 };
 
+const boolEstado = (v) => v === true || v === "abierto" || v === "open" || v === 1 || v === "1";
+const knownEstado = (v) => (v === true || v === false || v === "abierto" || v === "cerrado" || v === "open" || v === "closed" || v === 0 || v === 1 || v === "0" || v === "1");
+
+export const normalizarLatidoGrok = (bruto = {}, ahora = Date.now()) => {
+  const maquina = maquinaNorm(bruto.maquina || bruto.ordenador || bruto.machine);
+  const key = llaveGrok(maquina);
+  if (!key) return { ok: false, error: "latido de Grok Bot sin ordenador" };
+  const raw = (bruto.grokbot != null ? bruto.grokbot : (esGrokBot(bruto.persona || bruto.agente) ? bruto.desktop : null));
+  if (!knownEstado(raw)) return { ok: false, error: "latido de Grok Bot sin estado" };
+  const o = ordenadorPorId(maquina);
+  return {
+    ok: true,
+    key,
+    latido: {
+      persona: GROK_BOT.persona,
+      agenteId: GROK_BOT.id,
+      nombre: GROK_BOT.nombre,
+      maquina: o.id,
+      equipo: o.etiqueta,
+      grokbot: boolEstado(raw) ? "abierto" : "cerrado",
+      app: "grokbot",
+      ts: Number(bruto.ts || ahora) || ahora,
+    },
+  };
+};
+
 export const normalizarLatido = (bruto = {}, ahora = Date.now()) => {
+  if (esGrokBot(bruto.persona || bruto.agente) && bruto.cli == null && bruto.desktop == null && bruto.grokbot != null) {
+    return normalizarLatidoGrok(bruto, ahora);
+  }
   const persona = personaNorm(bruto.persona || bruto.agente);
   const maquina = maquinaNorm(bruto.maquina || bruto.ordenador || bruto.machine);
   const key = llaveLatido(persona, maquina);
-  if (!key) return { ok: false, error: "latido sin agente u ordenador" };
-  const bool = (v) => v === true || v === "abierto" || v === "open" || v === 1 || v === "1";
-  const known = (v) => (v === true || v === false || v === "abierto" || v === "cerrado" || v === "open" || v === "closed" || v === 0 || v === 1 || v === "0" || v === "1");
-  const cli = known(bruto.cli) ? (bool(bruto.cli) ? "abierto" : "cerrado") : "desconocido";
-  const desktop = known(bruto.desktop) ? (bool(bruto.desktop) ? "abierto" : "cerrado") : "desconocido";
+  if (!key) {
+    if (esGrokBot(bruto.persona || bruto.agente) || bruto.grokbot != null) return normalizarLatidoGrok(bruto, ahora);
+    return { ok: false, error: "latido sin agente u ordenador" };
+  }
+  const cli = knownEstado(bruto.cli) ? (boolEstado(bruto.cli) ? "abierto" : "cerrado") : "desconocido";
+  const desktop = knownEstado(bruto.desktop) ? (boolEstado(bruto.desktop) ? "abierto" : "cerrado") : "desconocido";
   const a = agentePorId(persona);
   const o = ordenadorPorId(maquina);
   return {
@@ -181,13 +259,17 @@ export const normalizarEstado = (bruto) => {
       n.comando.resultado = {
         cli: String(c.resultado.cli || "") || undefined,
         desktop: String(c.resultado.desktop || "") || undefined,
+        grokbot: String(c.resultado.grokbot || "") || undefined,
       };
     }
     outC.push(n.comando);
   }
   const outL = {};
   for (const [k, v] of Object.entries(latidos)) {
-    const n = normalizarLatido({ ...(v || {}), persona: (v && v.persona) || k.split("@")[0], maquina: (v && v.maquina) || k.split("@")[1] }, Number(v && v.ts) || Date.now());
+    const crudo = { ...(v || {}), persona: (v && v.persona) || k.split("@")[0], maquina: (v && v.maquina) || k.split("@")[1] };
+    const n = (String(k).startsWith("grokbot@") || esGrokBot(crudo.persona) || (v && v.grokbot != null && !v.cli && !v.desktop))
+      ? normalizarLatidoGrok(crudo, Number(v && v.ts) || Date.now())
+      : normalizarLatido(crudo, Number(v && v.ts) || Date.now());
     if (n.ok) outL[n.key] = n.latido;
   }
   return { v: 1, comandos: outC.slice(-MAX_COMANDOS), latidos: outL };
@@ -218,7 +300,7 @@ export const colaDe = (estado, persona, maquina, ahora = Date.now()) => {
   const e = caducarPendientes(estado, ahora);
   const p = personaNorm(persona);
   const m = maquinaNorm(maquina);
-  const pendientes = e.comandos.filter((c) => c.estado === "pendiente" && c.persona === p && c.maquina === m);
+  const pendientes = e.comandos.filter((c) => c.estado === "pendiente" && c.maquina === m && (c.agenteId === GROK_BOT.id || (p && c.persona === p)));
   return { estado: e, pendientes };
 };
 
@@ -238,17 +320,35 @@ export const aplicarResultado = (estado, bruto, ahora = Date.now()) => {
     c.resultado = {
       cli: r.cli === true || r.cli === "abierto" ? "abierto" : (r.cli === false || r.cli === "cerrado" ? "cerrado" : String(r.cli || "") || undefined),
       desktop: r.desktop === true || r.desktop === "abierto" ? "abierto" : (r.desktop === false || r.desktop === "cerrado" ? "cerrado" : String(r.desktop || "") || undefined),
+      grokbot: r.grokbot === true || r.grokbot === "abierto" ? "abierto" : (r.grokbot === false || r.grokbot === "cerrado" ? "cerrado" : String(r.grokbot || "") || undefined),
     };
   }
   return { ok: true, estado: e, comando: c };
 };
 
 export const aplicarLatido = (estado, bruto, ahora = Date.now()) => {
-  const n = normalizarLatido(bruto, ahora);
-  if (!n.ok) return n;
   const e = caducarPendientes(estado, ahora);
-  e.latidos[n.key] = n.latido;
-  return { ok: true, estado: e, latido: n.latido };
+  let latido = null;
+  const esSoloGrok = esGrokBot(bruto && (bruto.persona || bruto.agente)) && bruto.cli == null && bruto.desktop == null;
+  if (!esSoloGrok) {
+    const n = normalizarLatido(bruto, ahora);
+    if (n.ok && n.latido && n.latido.agenteId !== GROK_BOT.id) {
+      e.latidos[n.key] = n.latido;
+      latido = n.latido;
+    } else if (n.ok && n.latido && n.latido.agenteId === GROK_BOT.id) {
+      e.latidos[n.key] = n.latido;
+      latido = n.latido;
+    } else if (!n.ok && bruto.grokbot == null) return n;
+  }
+  if (bruto && (bruto.grokbot != null || esGrokBot(bruto.persona || bruto.agente))) {
+    const g = normalizarLatidoGrok({ ...bruto, grokbot: bruto.grokbot != null ? bruto.grokbot : bruto.desktop }, ahora);
+    if (g.ok) {
+      e.latidos[g.key] = g.latido;
+      if (!latido) latido = g.latido;
+    } else if (!latido) return g;
+  }
+  if (!latido) return { ok: false, error: "latido sin datos" };
+  return { ok: true, estado: e, latido };
 };
 
 export const resumenPublico = (estado, ahora = Date.now()) => {
@@ -289,5 +389,19 @@ export const bolaProceso = (proceso, entrega) => {
   const v = modo === "desktop" ? proceso.desktop : proceso.cli;
   if (v === "abierto") return "verde";
   if (v === "cerrado") return "rojo";
+  return "amarillo";
+};
+
+export const procesoGrok = (latidos, maquina) => {
+  const key = llaveGrok(maquina);
+  if (!key || !latidos || !latidos[key]) return { grokbot: "desconocido", ts: 0 };
+  const l = latidos[key];
+  return { grokbot: l.grokbot || "desconocido", ts: l.ts || 0, equipo: l.equipo };
+};
+
+export const bolaGrok = (proceso) => {
+  if (!proceso) return "amarillo";
+  if (proceso.grokbot === "abierto") return "verde";
+  if (proceso.grokbot === "cerrado") return "rojo";
   return "amarillo";
 };

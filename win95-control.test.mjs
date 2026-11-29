@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  APP_DE, SESION_TMUX, APPS_PROHIBIDAS, CONTROL_URL, KEY_CONTROL,
+  APP_DE, SESION_TMUX, APPS_PROHIBIDAS, CONTROL_URL, KEY_CONTROL, GROK_BOT, esGrokBot,
   appDePersona, sesionDe, normalizarComando, encolarComando, colaDe,
-  aplicarResultado, aplicarLatido, estadoVacio, caducarPendientes, bolaProceso, procesoDe,
+  aplicarResultado, aplicarLatido, estadoVacio, caducarPendientes, bolaProceso, procesoDe, procesoGrok, bolaGrok,
 } from "./win95-control-lib.mjs";
 import { construirVista } from "./win95-ver-agentes-lib.mjs";
 import { configVacia } from "./win95-asignacion-lib.mjs";
@@ -42,6 +42,31 @@ test("mapeo fijo: Trinity/Oráculo = Codex; Neo/Morfeo = Claude; sesiones exacta
   assert.ok(APPS_PROHIBIDAS.includes("Firefox"));
   assert.ok(APPS_PROHIBIDAS.includes("Google Chrome"));
   assert.equal(APP_DE.trinity, "codex");
+  assert.equal(GROK_BOT.app, "Grok Bot");
+  assert.equal(GROK_BOT.bundle, "com.anysphere.sand");
+  assert.equal(esGrokBot("Grok Bot"), true);
+});
+
+test("Grok Bot se encola por ordenador, solo como app, y el latido pinta la bola", () => {
+  const bad = normalizarComando({ accion: "abrir", persona: "GrokBot", maquina: "macmini", entrega: "cli" });
+  assert.equal(bad.ok, false);
+  const n = normalizarComando({ accion: "abrir", persona: "Grok Bot", maquina: "MacMini" }, T0);
+  assert.equal(n.ok, true);
+  assert.equal(n.comando.persona, "GrokBot");
+  assert.equal(n.comando.app, "grokbot");
+  assert.equal(n.comando.entrega, "desktop");
+  assert.equal(n.comando.sesion, "");
+  const e0 = encolarComando(estadoVacio(), { accion: "cerrar", persona: "GrokBot", maquina: "macmini", entrega: "desktop" }, T0);
+  // Lo ve cualquier vigilante de ese Mac, no solo uno de los 4 agentes.
+  const { pendientes } = colaDe(e0.estado, "Morfeo", "macmini", T0);
+  assert.equal(pendientes.length, 1);
+  assert.equal(pendientes[0].nombre, "Grok Bot");
+  const l = aplicarLatido(e0.estado, { persona: "Morfeo", maquina: "macmini", cli: true, desktop: false, grokbot: true }, T0 + 1000);
+  assert.equal(procesoGrok(l.estado.latidos, "macmini").grokbot, "abierto");
+  assert.equal(bolaGrok(procesoGrok(l.estado.latidos, "macmini")), "verde");
+  const l2 = aplicarLatido(l.estado, { tipo: "latido", persona: "GrokBot", maquina: "macmini", grokbot: false }, T0 + 2000);
+  assert.equal(procesoGrok(l2.estado.latidos, "macmini").grokbot, "cerrado");
+  assert.equal(bolaGrok(procesoGrok(l2.estado.latidos, "macmini")), "rojo");
 });
 
 test("normalizarComando rechaza acción, agente u ordenador inválidos", () => {
@@ -140,6 +165,9 @@ test("la Bandeja tiene Abrir y Cerrar junto a Encargar, con confirmación", () =
   assert.match(html, /function verAgAbrirControl\(/);
   assert.match(html, /confirmar:accion==='cerrar'/);
   assert.match(html, /tiene una misión en curso/);
+  assert.match(html, /verAgFilaGrok/);
+  assert.match(html, /se cortará la conversación en esa pantalla/);
+  assert.match(html, /Grok Bot en cada ordenador/);
   assert.equal(CONTROL_URL, "/api/win95/control");
   assert.equal(KEY_CONTROL, "win95:control:v1");
   const src = readFileSync(join(raiz, "functions/api/win95/control.js"), "utf8");

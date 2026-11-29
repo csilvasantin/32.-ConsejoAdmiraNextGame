@@ -15,6 +15,7 @@
  */
 import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
+import { destinosDefecto, destinoPorId, destinosPosibles } from "./win95-asignacion-lib.mjs";
 
 export const ARQ_URL = "/api/win95/arquitecto";
 export const MARCA_ARQ = "[win95-arquitecto]";
@@ -26,14 +27,11 @@ export const SEP_ARQ = "———";
 export const PREFIJO_AUTO = "(auto · 1 h sin elegir)";
 export const ACCION_EJEMPLO = "Crea una bandera ASCII de un país al azar";
 
-/** Destinatarios: DeepAgents por equipo. Ampliable a otros equipos añadiendo filas. */
-export const DESTINOS_ARQ = [
-  { id: "trinity-macstudio", persona: "Trinity", nombre: "Trinity", maquina: "macstudio", equipo: "MacStudio" },
-  { id: "neo-macstudio", persona: "Neo", nombre: "Neo", maquina: "macstudio", equipo: "MacStudio" },
-  { id: "morfeo-macmini", persona: "Morfeo", nombre: "Morfeo", maquina: "macmini", equipo: "MacMini" },
-  { id: "oraculo-macmini", persona: "Oraculo", nombre: "Oráculo", maquina: "macmini", equipo: "MacMini" },
-];
-export const destinoArq = (id) => DESTINOS_ARQ.find((d) => d.id === String(id || "").trim().toLowerCase()) || null;
+/** Destinatarios por defecto (t1227u): Trinity y Neo en MacStudio, Morfeo y Oráculo en MacMini.
+ *  destinoArq también reconoce los destinos de los portátiles (MacBookPro14 / MacBookPro16)
+ *  cuando están asignados en Herramientas (t1228u). */
+export const DESTINOS_ARQ = destinosDefecto();
+export const destinoArq = (id) => destinoPorId(id);
 export const etiquetaDestino = (d) => (d ? `${d.nombre} · ${d.equipo}` : "");
 
 export const ESTADOS_ARQ = { pending: "pendiente", ack: "acusado", in_progress: "en curso", done: "hecho", blocked: "bloqueado", cancelled: "anulado" };
@@ -57,7 +55,7 @@ function limpiarAccion(s) {
 export function validarEnvio(body) {
   const b = body && typeof body === "object" ? body : {};
   const destino = destinoArq(b.para);
-  if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent (Trinity o Neo en MacStudio, Morfeo u Oráculo en MacMini)" };
+  if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent y un ordenador asignado en Herramientas" };
   const accion = limpiarAccion(b.accion);
   if (accion.length < MIN_ACCION) return { ok: false, error: "escribe la acción (mínimo 5 caracteres)" };
   if (accion.length > MAX_ACCION) return { ok: false, error: `la acción es demasiado larga (máx. ${MAX_ACCION})` };
@@ -77,9 +75,12 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
     ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
     "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
     "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
-    `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
+    destino && destino.entrega === "desktop"
+      ? `2) Ejecútala en ${destino.equipo} en la app de escritorio (no en la CLI). No robes el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón.`
+      : `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
     "3) Captura real de pantalla del resultado, adjunta al encargo: yokup_evidencia(encargo=numero, imagen_base64=…, momento='cierre'). Sin captura real, dilo en la nota.",
     "4) encargo_responder(numero, done, nota) con el resultado completo en texto (si es arte ASCII, pégalo entero). Si no puedes, blocked con el motivo.",
+    "Entrega pedida: " + (destino && destino.entrega === "desktop" ? "app de escritorio" : "CLI") + ". El vigilante de ese equipo aún puede no cambiar solo de CLI a app (o al revés): si no coincide, dilo en la nota.",
     "Sin secretos en la nota ni en la captura (tokens, IPs, MACs, correos, claves). No toques players, kiosco ni estado.json.",
   ].join("\n");
 }
@@ -143,8 +144,9 @@ export function desdeEncargo(item, detalle) {
   const n = Number(x.id);
   if (!Number.isInteger(n) || n <= 0) return null;
   const st = String(x.status || "pending");
-  const destino = DESTINOS_ARQ.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase() && d.maquina === String(x.target_machine || "").toLowerCase())
-    || DESTINOS_ARQ.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase()) || null;
+  const catalogo = destinosPosibles();
+  const destino = catalogo.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase() && d.maquina === String(x.target_machine || "").toLowerCase())
+    || catalogo.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase()) || null;
   const nombre = destino ? destino.nombre : sanear(String(x.target_persona || "DeepAgent"));
   const equipo = String(x.target_machine || "").toLowerCase() === (destino && destino.maquina) ? destino.equipo : sanear(String(x.target_machine || "").slice(0, 30));
   const enviadoMs = aMs(x.ts);

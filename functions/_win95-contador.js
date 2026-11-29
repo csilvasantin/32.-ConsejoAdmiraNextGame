@@ -3,11 +3,15 @@
  * Lo usan /api/win95/sugerencias (tanda actual + cuenta atrás), /api/win95/arquitecto (la elección cierra la tanda),
  * /api/win95/contador (estado y configuración, con login) y /api/win95/contador/tick (el cron, con su llave).
  * Lógica pura en win95-contador-lib.mjs. Nada de esto abre terminales ni toca equipos: solo crea encargos en el
- * buzón de la flota, igual que el «Nuevo mensaje».
+ * buzón de la flota, igual que el «Nuevo mensaje». El cron respeta la asignación de Herramientas
+ * (t1228u): no lanza a un ordenador o agente desactivado; si el destino por defecto está apagado y
+ * el mismo DeepAgent está activo en otro ordenador, lo manda allí.
  */
 import { BOT_INBOX } from "../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../consejo-comunicaciones-lib.mjs";
 import { DESTINOS_ARQ, cuerpoBotInbox } from "../win95-arquitecto-lib.mjs";
+import { rutaDePersona } from "../win95-asignacion-lib.mjs";
+import { leerAsignacion } from "./_win95-asignacion.js";
 import { sugerenciasPara, SECCIONES, SECCIONES_DEFECTO, seccionPorId } from "../win95-sugerencias-lib.mjs";
 import { KEY_FOCO } from "../consejo-foco-lib.mjs";
 import { KEY_OBJETIVOS_ABC, normalizarDocumento } from "../consejo-objetivos-abc-lib.mjs";
@@ -127,9 +131,11 @@ export async function tick({ env, f, ahora = Date.now() }) {
   if (!store) return { ok: false, error: "sin almacén" };
   const llavePanel = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
   const config = await leerConfig(env);
+  const asig = await leerAsignacion(env);
   const informe = [];
   for (const destino of DESTINOS_ARQ) {
-    const fila = { agente: destino.nombre, equipo: destino.equipo };
+    const ruta = rutaDePersona(asig, destino.persona);
+    const fila = { agente: destino.nombre, equipo: (ruta && ruta.equipo) || destino.equipo };
     try {
       let doc = await leerDoc(env, destino.persona);
       let t = doc.actual;
@@ -139,6 +145,7 @@ export async function tick({ env, f, ahora = Date.now() }) {
         await guardarDoc(env, destino.persona, doc); t = doc.actual; fila.accion = "sin_confirmar";
       }
       if (vencida(t, ahora) && !config.pausa) {
+        if (!ruta) { fila.accion = "omitida"; fila.motivo = "ordenador o agente desactivado en Herramientas"; informe.push(fila); continue; }
         if (!llavePanel) { fila.accion = "sin_llave"; informe.push(fila); continue; }
         // Comprobación cruzada: ¿Carlos ya mandó una misión a mano en esta ventana?
         const items = await bandejaDe(f, destino.persona);
@@ -153,6 +160,7 @@ export async function tick({ env, f, ahora = Date.now() }) {
           if (!fresco.actual || fresco.actual.id !== t.id || !abierta(fresco.actual)) { fila.accion = "ya_cerrada"; informe.push(fila); continue; }
           const env0 = envioAuto(t, ahora);
           if (!env0) { doc = cerrarTanda(fresco, { modo: "fallida", ahora, nota: "tanda sin sugerencias" }); await guardarDoc(env, destino.persona, doc); fila.accion = "sin_sugerencias"; informe.push(fila); continue; }
+          env0.destino = ruta;
           doc = { ...fresco, actual: { ...fresco.actual, estado: "lanzando", lanzandoDesde: ahora } };
           await guardarDoc(env, destino.persona, doc);
           const r = await crearEncargo({ f, llavePanel, destino: env0.destino, accion: env0.accion, autor: env0.autor, ahora, origen: env0.origen });
@@ -170,8 +178,8 @@ export async function tick({ env, f, ahora = Date.now() }) {
           await guardarDoc(env, destino.persona, doc);
         }
       }
-      // Siguiente tanda (la hora empieza a contar ya).
-      if (!config.pausa && hayQueCrear(doc)) {
+      // Siguiente tanda (la hora empieza a contar ya). Si el agente no tiene ruta vigente, no se abre otra.
+      if (!config.pausa && hayQueCrear(doc) && ruta) {
         const prevEnc = doc.actual && doc.actual.encargo ? Number(doc.actual.encargo) : 0;
         const r2 = await tandaActual({ env, f, destino, ahora, config, crear: true });
         if (r2.creada && prevEnc) { const d2 = { ...r2.doc, actual: { ...r2.doc.actual, encargoPrevio: prevEnc } }; await guardarDoc(env, destino.persona, d2); doc = d2; }

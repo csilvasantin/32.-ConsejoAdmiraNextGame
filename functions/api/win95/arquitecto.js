@@ -10,6 +10,8 @@
  * Detrás del login: cookie de persona de la puerta o sesión de Google; kiosco y agente no escriben.
  * Mismo origen en POST. La llave del panel (ADMIRA_TELEGRAM_PANEL_KEY) vive solo en el servidor.
  * Nunca abre terminales ni toca equipos: el vigilante de cada DeepAgent decide cómo lo ejecuta.
+ * Respeta la asignación de Herramientas (t1228u): no entrega a un ordenador o agente desactivado.
+ * La entrega CLI / app de escritorio (t1229u) se escribe en el encargo; el vigilante aún no la aplica solo.
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
@@ -17,6 +19,8 @@ import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { validarSugerencias, lineaSugerencia } from "../../../win95-sugerencias-lib.mjs";
 import { registrarEleccion, crearEncargo } from "../../_win95-contador.js";
 import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
+import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
+import { leerAsignacion } from "../../_win95-asignacion.js";
 
 const RATE_MS = 15000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -78,6 +82,12 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
   const v = validarEnvio(body);
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
+  const asig = await leerAsignacion(env);
+  if (!permitidoLanzar(asig, v.destino.persona, v.destino.maquina)) {
+    return json({ ok: false, error: "ese DeepAgent o ese ordenador está desactivado en Herramientas → Asignar ordenador y agente" }, 403);
+  }
+  const asg = asignacionDe(asig, v.destino.agente || v.destino.persona, v.destino.ordenador || v.destino.equipo);
+  if (asg) v.destino = { ...v.destino, entrega: asg.entrega, equipo: asg.equipo, maquina: asg.maquina };
   // Sugerencia elegida en el compositor (opcional): queda escrita en el encargo y vuelve en la respuesta.
   const sug = validarSugerencias(body && (body.sugerencias || body.sugerencia));
   const store = kvDe(env);
@@ -94,7 +104,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug) });
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: "sin_confirmar" } : {}) }, 502);
-  const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, estado: "pending", ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
+  const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending", ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
   // Contador de 1 hora (t1220u): cualquier misión enviada a ese DeepAgent cierra su tanda abierta como «elegida».
   const cierre = await registrarEleccion({ env, destino: v.destino, encargo: r.id, etiqueta: r.etiqueta, ids: sug.map((x) => x.id), ahora }).catch(() => null);
   if (cierre) res.tanda = cierre.yaCerrada ? { estado: cierre.estado, aviso: "La tanda de esta hora ya se había lanzado sola" + (cierre.encargoTanda ? " (encargo #" + cierre.encargoTanda + ")" : "") + "; tu misión se envía igualmente." } : { estado: "elegida" };

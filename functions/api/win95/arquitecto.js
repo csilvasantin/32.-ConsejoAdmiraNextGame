@@ -88,6 +88,8 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   const asg = asignacionDe(asig, v.destino.agente || v.destino.persona, v.destino.ordenador || v.destino.equipo);
   if (asg) v.destino = { ...v.destino, entrega: asg.entrega, equipo: asg.equipo, maquina: asg.maquina };
+  const ent = String((body && body.entrega) || "").toLowerCase();
+  if (ent === "cli" || ent === "desktop") v.destino.entrega = ent;
   // Sugerencia elegida en el compositor (opcional): queda escrita en el encargo y vuelve en la respuesta.
   const sug = validarSugerencias(body && (body.sugerencias || body.sugerencia));
   const store = kvDe(env);

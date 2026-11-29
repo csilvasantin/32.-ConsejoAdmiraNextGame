@@ -17,7 +17,7 @@
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 import { titularCorto, normalizarEncargo, ESTADO_ES } from "./win95-misiones-lib.mjs";
 import {
-  ORDENADORES, AGENTES, normalizarConfig, rutaDePersona, destinosPosibles, ordenadorPorId, entregaDe,
+  ORDENADORES, AGENTES, normalizarConfig, rutaDePersona, destinosPosibles, ordenadorPorId, entregaDe, asignacionDe, destinoId,
 } from "./win95-asignacion-lib.mjs";
 
 export const VER_AGENTES_URL = "/api/win95/ver-agentes";
@@ -86,15 +86,44 @@ function prepararEncargo(raw) {
   return n;
 }
 
-/** Misión en la que está ahora: in_progress; si no, ack. Nunca pending ni blocked. */
-export function misionEnCurso(encargos) {
-  const list = (encargos || []).map(prepararEncargo).filter(Boolean);
+export const ANTIGUEDAD_MS = 24 * 3600e3;
+
+function recenciaDe(e) {
+  return (e && (e.inicioMs || e.cuandoMs)) || 0;
+}
+
+export function esEncargoAntiguo(e, ahora = Date.now()) {
+  const r = recenciaDe(e);
+  return !!(r && (ahora - r) > ANTIGUEDAD_MS);
+}
+
+/**
+ * Misión actual: el in_progress (o ack) más reciente y de menos de 24 h.
+ * Los in_progress/ack más viejos, o los sustituidos por uno más reciente, van a «antiguos».
+ */
+export function clasificarMisiones(encargos, ahora = Date.now()) {
   const peso = { in_progress: 2, ack: 1 };
-  const cur = list.filter((e) => peso[e.estado]).sort((a, b) =>
-    (peso[b.estado] || 0) - (peso[a.estado] || 0)
-    || (b.inicioMs || 0) - (a.inicioMs || 0)
-    || (b.encargo || 0) - (a.encargo || 0));
-  return cur[0] || null;
+  const list = (encargos || []).map(prepararEncargo).filter((e) => e && peso[e.estado]);
+  const ord = (a, b) => (peso[b.estado] || 0) - (peso[a.estado] || 0) || recenciaDe(b) - recenciaDe(a) || (b.encargo || 0) - (a.encargo || 0);
+  const frescos = list.filter((e) => !esEncargoAntiguo(e, ahora)).sort(ord);
+  const antiguos = list.filter((e) => esEncargoAntiguo(e, ahora)).sort(ord);
+  return { actual: frescos[0] || null, antiguos };
+}
+
+/** Misión en la que está ahora: in_progress fresco; si no, ack fresco. Nunca pending, blocked ni >24 h. */
+export function misionEnCurso(encargos, ahora = Date.now()) {
+  return clasificarMisiones(encargos, ahora).actual;
+}
+
+/** ¿Se puede dar por confirmado que corre en esa máquina? No, si el ordenador está apagado o el agente desactivado ahí. */
+export function lugarConfirmable(cfg, persona, maquina) {
+  const c = normalizarConfig(cfg);
+  const pc = ordenadorPorId(maquina);
+  if (!pc) return { ok: false, motivo: "maquina_desconocida" };
+  if (!(c.ordenadores[pc.id] && c.ordenadores[pc.id].activo)) return { ok: false, motivo: "ordenador_apagado", ordenador: pc };
+  const asg = asignacionDe(c, persona, pc.id);
+  if (!asg || !asg.activo) return { ok: false, motivo: "agente_desactivado", ordenador: pc };
+  return { ok: true, ordenador: pc };
 }
 
 function destinoDefectoDe(agenteId) {
@@ -116,25 +145,38 @@ function resMision(mis) {
   };
 }
 
-export function construirAgente(cfg, persona, encargos) {
+export function construirAgente(cfg, persona, encargos, ahora = Date.now()) {
   const c = normalizarConfig(cfg);
   const a = AGENTES.find((x) => x.persona === persona) || AGENTES.find((x) => x.id === String(persona || "").toLowerCase());
   if (!a) return null;
   const ruta = rutaDePersona(c, a.persona);
   const def = destinoDefectoDe(a.id);
-  const mis = misionEnCurso(encargos);
-  const confPc = mis && mis.maquina ? ordenadorPorId(mis.maquina) : null;
+  const { actual: mis, antiguos } = clasificarMisiones(encargos, ahora);
+  const juicio = mis && mis.maquina ? lugarConfirmable(c, a.persona, mis.maquina) : null;
+  const confPc = juicio && juicio.ok ? juicio.ordenador : null;
+  const desactivado = !(ruta && ruta.vigente);
   let estado = "desactivado";
-  if (mis && mis.estado === "in_progress") estado = "en_curso";
-  else if (mis && mis.estado === "ack") estado = "aceptada";
+  if (confPc && mis && mis.estado === "in_progress") estado = "en_curso";
+  else if (confPc && mis && mis.estado === "ack") estado = "aceptada";
   else if (ruta && ruta.vigente) estado = "libre";
   const entregaAsig = ruta ? entregaDe(ruta.entrega) : null;
   const entregaConf = mis && mis.entrega ? mis.entrega : null;
+  let bola = "amarillo";
+  if (desactivado) bola = "rojo";
+  else if (confPc && mis && mis.estado === "in_progress") bola = "verde";
+  const avisoLugar = (juicio && !juicio.ok && juicio.motivo === "ordenador_apagado")
+    ? "el encargo apunta a un ordenador apagado"
+    : ((juicio && !juicio.ok && juicio.motivo === "agente_desactivado") ? "el encargo apunta a un agente desactivado en ese ordenador" : "");
+  const destinoEncargo = ruta && ruta.vigente
+    ? { id: ruta.id || destinoId(a.id, ruta.ordenador), persona: a.persona, equipo: ruta.equipo, maquina: ruta.maquina, entrega: entregaAsig }
+    : null;
   return {
     id: a.id,
     persona: a.persona,
     nombre: a.nombre,
-    desactivado: !(ruta && ruta.vigente),
+    desactivado,
+    bola,
+    bola_es: bola === "verde" ? "en curso, confirmado" : (bola === "rojo" ? "apagado o desactivado" : "no se sabe"),
     asignado: ruta ? {
       ordenador: ruta.ordenador,
       equipo: ruta.equipo,
@@ -153,10 +195,14 @@ export function construirAgente(cfg, persona, encargos) {
       entrega: entregaConf,
     } : null,
     certezaLugar: confPc ? "confirmado" : (ruta && ruta.vigente ? "asignado" : null),
-    certezaEntrega: entregaConf ? "confirmado" : (ruta && ruta.vigente && entregaAsig ? "asignado" : null),
+    certezaEntrega: entregaConf && confPc ? "confirmado" : (ruta && ruta.vigente && entregaAsig ? "asignado" : null),
     estado,
     estado_es: ESTADO_AGENTE_ES[estado],
     mision: resMision(mis),
+    antiguos: (antiguos || []).map((e) => ({ ...resMision(e), antiguo: true, estado_es: "encargo antiguo sin cerrar" })),
+    avisoLugar,
+    puedeEncargar: !!destinoEncargo,
+    destinoEncargo,
   };
 }
 
@@ -170,7 +216,7 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
   const cfg = normalizarConfig(asignacion);
   const agentes = AGENTES.map((a) => {
     const items = (bandejas && (bandejas[a.persona] || bandejas[a.nombre] || bandejas[a.id])) || [];
-    return construirAgente(cfg, a.persona, items);
+    return construirAgente(cfg, a.persona, items, ahora);
   });
   const ordenadores = ORDENADORES.map((o) => {
     const activo = !!(cfg.ordenadores[o.id] && cfg.ordenadores[o.id].activo);
@@ -180,7 +226,8 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
         : ((ag.asignado && ag.asignado.ordenador === o.id) ? "asignado" : null);
       return { ...ag, aqui };
     });
-    return { id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, activo, agentes: lista };
+    const bola = activo ? "verde" : "rojo";
+    return { id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, activo, bola, bola_es: activo ? "encendido" : "apagado", agentes: lista };
   });
   return {
     ok: true,
@@ -188,6 +235,6 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
     aviso: String(aviso || ""),
     ordenadores,
     agentes,
-    nota: "El lugar y la entrega «confirmados» salen del encargo en curso (máquina de destino y «Entrega pedida»). Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
+    nota: "El lugar y la entrega «confirmados» salen del encargo en curso de menos de 24 h, y nunca en un ordenador apagado. Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
   };
 }

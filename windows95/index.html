@@ -211,6 +211,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #plw>.pl-tools #plinfo{position:relative;left:auto;top:auto;flex:1;min-width:84px;height:13px;background:#000}
 .eq-presets{position:absolute;z-index:30;right:6px;top:32px;background:#2a2a34;box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10,2px 2px 0 #000;padding:2px 0;min-width:78px;display:none}
 .eq-presets.on{display:block}
+.amp-sort-menu{top:auto;bottom:16px;right:auto;left:120px;min-width:140px}  /* #7867: menú VARIOS de la lista */
+.amp-sort-menu.on{display:block}
 .eq-presets div{padding:2px 8px;font:bold 8px/14px Arial,sans-serif;color:#d8d8e0;letter-spacing:.4px;cursor:default;white-space:nowrap}
 .eq-presets div:hover,.eq-presets div.on{background:#0000c6;color:#fff}
 #ampsel{z-index:40}
@@ -2369,6 +2371,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <input id="ampFile" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
       <canvas id="plinfo" width="84" height="9"></canvas>
       </div>
+      <div class="eq-presets amp-sort-menu" id="ampSortMenu" hidden></div>
     </div>
     <div id="shutdlg" class="win dlg" style="left:170px;top:110px;width:300px;display:none">
       <div class="tb"><span class="t">Apagar Windows</span><span class="x" data-min="shutdlg">_</span><span class="x" data-max="shutdlg" title="Maximizar">□</span><span class="x gap" data-close="shutdlg">×</span></div>
@@ -3034,7 +3037,7 @@ function ampRememberDuration(track,duration){
   CONFIG.tracks.forEach(function(t){ if(t.src===track.src) t.duration=duration; });
   track.duration=duration;
   MARQ.dirty=true;
-  renderPlaylist();
+  if(typeof AMP_SORT!=='undefined'&&AMP_SORT==='dur') ampApplySort(); else renderPlaylist();
 }
 function ampProbeDurations(){
   CONFIG.tracks.forEach(function(t,i){
@@ -4595,6 +4598,7 @@ function wireFsKeys(){
   if(wireFsKeys._on) return; wireFsKeys._on=true;
   document.addEventListener('keydown',function(e){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
+    if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampRemoveSelected(); return; }   // #7867
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }
     if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)&&!isMyPcSys(el._def)){ e.preventDefault(); startRename(el); return; }
@@ -10228,14 +10232,37 @@ function loadAmpListState(){
   try{
     var raw=JSON.parse(sessionStorage.getItem('admiramp.list.v1')||'null');
     if(raw&&Array.isArray(raw.hidden)) raw.hidden.forEach(function(k){ if(k) AMP_HIDDEN.add(k); });
+    if(raw&&(raw.sort==='title'||raw.sort==='dur')) AMP_SORT=raw.sort;
     if(raw&&Array.isArray(raw.imported)) AMP_EXTRAS=raw.imported.filter(function(t){ return t&&t.src&&!/^blob:/i.test(t.src); });
   }catch(e){}
 }
 function saveAmpListState(){
   try{
     var imported=AMP_EXTRAS.filter(function(t){ return t&&t.src&&!/^blob:/i.test(t.src); });
-    sessionStorage.setItem('admiramp.list.v1', JSON.stringify({hidden:Array.from(AMP_HIDDEN),imported:imported}));
+    sessionStorage.setItem('admiramp.list.v1', JSON.stringify({hidden:Array.from(AMP_HIDDEN),imported:imported,sort:AMP_SORT}));
   }catch(e){}
+}
+// #7867: orden de la lista (título o duración). Se guarda con el resto del estado de la sesión y sobrevive al refresco de 60 s.
+var AMP_SORT=null;
+function ampTrackSecs(t){ var c=t&&t.src&&AMP_DURATIONS[t.src], d=(c&&c.duration)||Number(t&&t.duration); return isFinite(d)&&d>0?d:0; }
+function ampSortTracks(list,key){
+  if(key!=='title'&&key!=='dur') return list;
+  function txt(v){ return String(v||'').trim(); }
+  return list.slice().sort(function(x,y){
+    if(key==='dur'){ var dx=ampTrackSecs(x), dy=ampTrackSecs(y); if(!dx!==!dy) return dx?-1:1; if(dx!==dy) return dx-dy; }   // sin duración conocida, al final
+    return txt(x.title).localeCompare(txt(y.title),'es',{sensitivity:'base',numeric:true})||txt(x.artist).localeCompare(txt(y.artist),'es',{sensitivity:'base',numeric:true});
+  });
+}
+function ampApplySort(){
+  var cur=CONFIG.tracks[PL.cur], sel=CONFIG.tracks[PL.sel];
+  CONFIG.tracks=ampSortTracks(CONFIG.tracks,AMP_SORT);
+  var ci=CONFIG.tracks.indexOf(cur), si=CONFIG.tracks.indexOf(sel);
+  PL.cur=ci<0?0:ci; PL.sel=si<0?PL.cur:si; MARQ.dirty=true; renderPlaylist();
+}
+function ampSetSort(key){
+  AMP_SORT=key==='title'||key==='dur'?key:null; saveAmpListState();
+  if(AMP_SORT){ ampApplySort(); overrideMarq(AMP_SORT==='title'?'ORDEN: TITULO':'ORDEN: DURACION'); }
+  else { overrideMarq('ORDEN: ORIGINAL'); if(typeof refreshWinamp==='function') void refreshWinamp(); }
 }
 function ampMergeList(stock){
   var seen={}, out=[], list=(stock||[]).concat(AMP_EXTRAS);
@@ -10247,7 +10274,7 @@ function ampMergeList(stock){
     if(k) seen[k]=1;
     out.push(t);
   });
-  return out;
+  return ampSortTracks(out,AMP_SORT);
 }
 function cleanLocalName(filename){
   var name=String(filename||'Audio').replace(/\\/g,'/');
@@ -10262,6 +10289,19 @@ function probeLocalDuration(track){
   a.addEventListener('loadedmetadata',function(){ if(isFinite(a.duration)&&a.duration>0){ track.duration=a.duration; renderPlaylist(); } try{ a.src=''; }catch(e){} });
   a.src=track.src;
 }
+var AMP_LIST_FOCUS=false;
+function ampToggleSortMenu(){
+  var m=qs('#ampSortMenu'); if(!m) return;
+  if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
+  m.innerHTML='';
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)']].forEach(function(o){
+    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]===AMP_SORT) d.className='on';
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else ampSetSort(o[0]); });
+    m.appendChild(d);
+  });
+  m.hidden=false; m.classList.add('on');
+}
+function ampListHasFocus(){ var w=qs('#plw'); return !!(AMP_LIST_FOCUS&&w&&ampVisible(w)&&CONFIG.tracks.length); }
 function ampRemoveSelected(){
   if(!CONFIG.tracks.length) return;
   var i=clamp(PL.sel,0,CONFIG.tracks.length-1);
@@ -11185,7 +11225,11 @@ function init(){
   qs('#ampFile').addEventListener('change',function(){ var files=this.files; if(files&&files.length) ampAddLocalFiles(files); this.value=''; });
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);
-  qs('#ampMisc').addEventListener('click',function(){ overrideMarq('VARIOS'); });
+  qs('#ampMisc').addEventListener('click',function(e){ e.stopPropagation(); ampToggleSortMenu(); });
+  document.addEventListener('pointerdown',function(e){
+    AMP_LIST_FOCUS=!!(e.target&&e.target.closest&&e.target.closest('#plw'));   // Supr solo quita canciones si lo último que se pulsó fue la lista
+    var m=qs('#ampSortMenu'); if(!m||m.hidden) return; if(e.target.closest&&(e.target.closest('#ampSortMenu')||e.target.closest('#ampMisc'))) return; m.classList.remove('on'); m.hidden=true;
+  },true);
   wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); wireCodex(); wireNet(); icqgInit();
 
   // reloj: solo muestra la hora (el protector se lanza desde Configuración)

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sugerenciasPara, proyectoDe, pendientesDe, validarSugerencia, lineaSugerencia, esRuido, N_SUGERENCIAS } from "./win95-sugerencias-lib.mjs";
+import { sugerenciasPara, proyectoDe, pendientesDe, validarSugerencia, validarSugerencias, lineaSugerencia, componerAccion, esRuido, N_SUGERENCIAS } from "./win95-sugerencias-lib.mjs";
 import { onRequestGet } from "./functions/api/win95/sugerencias.js";
 import { onRequestPost } from "./functions/api/win95/arquitecto.js";
 import { textoMision, destinoArq, accionDe } from "./win95-arquitecto-lib.mjs";
@@ -108,11 +108,43 @@ test("GET /api/win95/sugerencias: detrás del login y con destino válido", asyn
   assert.equal(r.status, 401);
 });
 
-test("Win95: el compositor pinta 3 sugerencias elegibles con clic y teclado; Ctrl/Cmd+Enter solo envía con texto", () => {
+test("Win95: el compositor pinta 3 sugerencias que se marcan como casillas (1, 2 o 3); Ctrl/Cmd+Enter solo envía con texto", () => {
   assert.match(html, /var SUG_URL='\/api\/win95\/sugerencias'/);
   assert.match(html, /id="arqSgL" role="listbox" tabindex="0"/);
-  assert.match(html, /if\(vacio&&hay\) sugAceptar\(\); else enviarArq\(\);/);
+  assert.match(html, /setAttribute\('aria-multiselectable','true'\)/);
+  assert.match(html, /if\(vacio&&hay\) sugAlternar\(\); else enviarArq\(\);/);
+  assert.match(html, /if\(e\.key==='Enter'\|\|e\.key===' '\)\{ e\.preventDefault\(\); sugAlternar\(\);/);
+  assert.match(html, /o\.addEventListener\('click',function\(\)\{ SUG\.i=i; sugAlternar\(i\); \}\)/);
   assert.match(html, /qs\('#arqPara'\)\.addEventListener\('change'/);
-  assert.match(html, /sugerencia:SUG\.elegida\?/);
+  assert.match(html, /sugerencias:sugEnvio\(txt\)/);
+  assert.doesNotMatch(html, /SUG\.elegida|sugAceptar/);
   assert.doesNotMatch(html, /placeholder="[^"]*bandera ASCII/);
+});
+
+test("varias sugerencias: se juntan en el cuerpo en el orden de la lista y todas quedan anotadas en el encargo", () => {
+  const xs = [{ accion: "Retoma el encargo #7706" }, { accion: "Mejora b) de AdmiraNeXT" }, { accion: "Propuesta X" }];
+  assert.equal(componerAccion([xs[0]]), "Retoma el encargo #7706");
+  assert.equal(componerAccion(xs), "Misiones (3), en este orden:\n1) Retoma el encargo #7706\n2) Mejora b) de AdmiraNeXT\n3) Propuesta X");
+  assert.equal(componerAccion([]), "");
+  // El navegador compone igual que la librería.
+  assert.match(html, /'Misiones \('\+xs\.length\+'\), en este orden:\\n'\+xs\.map\(function\(x,i\)\{ return \(i\+1\)\+'\) '\+x\.accion; \}\)\.join\('\\n'\)/);
+  const v = validarSugerencias([{ id: "enc-1", tipo: "pendiente", ref: "#1" }, { id: "enc-1", tipo: "pendiente", ref: "#1" }, { id: "abc-a", tipo: "roadmap", ref: "AdmiraNeXT a)" }, { id: "p1", tipo: "propuesta" }, { id: "p2", tipo: "propuesta" }]);
+  assert.deepEqual(v.map((x) => x.id), ["enc-1", "abc-a", "p1"]);
+  assert.equal(validarSugerencias({ id: "solo", tipo: "propuesta" }).length, 1);
+  const l = lineaSugerencia(v);
+  assert.match(l, /^Sugerencias elegidas por Carlos en la Bandeja \(3\): encargo pendiente #1 \[enc-1\]; roadmap AdmiraNeXT a\) \[abc-a\]; propuesta del proyecto \[p1\]\.$/);
+});
+
+test("POST con 2 sugerencias marcadas: las dos llegan al encargo y vuelven en la respuesta", async () => {
+  const { firma, cookie } = await sesionPersona();
+  let enviado = null;
+  const fetchImpl = async (url, opts) => { enviado = JSON.parse(opts.body); return new Response(JSON.stringify({ ok: true, id: 9002 }), { status: 200 }); };
+  const req = new Request("https://www.admira.live/api/win95/arquitecto", { method: "POST", headers: { cookie, Origin: "https://www.admira.live", "content-type": "application/json" },
+    body: JSON.stringify({ para: "trinity-macstudio", accion: componerAccion([{ accion: "Retoma el encargo #7748" }, { accion: "Que el vigilante publique un latido" }]), msg_id: "t2",
+      sugerencias: [{ id: "enc-7748", tipo: "pendiente", ref: "#7748" }, { id: "prop-flota-1", tipo: "propuesta", ref: "propuesta" }] }) });
+  const r = await onRequestPost({ request: req, env: { PUERTA_FIRMA: firma, ADMIRA_TELEGRAM_PANEL_KEY: "k-test" }, fetchImpl });
+  const j = await r.json();
+  assert.equal(r.status, 201); assert.deepEqual(j.sugerencias, ["enc-7748", "prop-flota-1"]);
+  assert.ok(enviado.text.startsWith("[win95-arquitecto] Misiones (2), en este orden:"));
+  assert.match(enviado.text, /\[enc-7748\]; propuesta del proyecto \[prop-flota-1\]/);
 });

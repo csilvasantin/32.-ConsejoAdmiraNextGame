@@ -3032,6 +3032,20 @@ function nextPreset(){ PRESET_I=(PRESET_I+1)%PRESETS.length; overrideMarq('PRESE
 var lcdCtx,marqCtx,infoCtx,eqgCtx,plCtx,lcdBg;
 var MARQ={dirty:true,off:0,img:null,w:0,ovr:null,ovrUntil:0};
 var VZ_MODE_BARS=0,VZ_MODE_WAVE=1; var VZ={mode:VZ_MODE_BARS,bars:[],peaks:[]}; for(var vi=0;vi<19;vi++){ VZ.bars.push(0); VZ.peaks.push(0); }
+// #7858: un clic en la pantalla alterna ESPECTRO ↔ OSCILOSCOPIO, lo anuncia en el marquee y se recuerda entre visitas.
+var VZ_KEY='admiramp.vis.v1';
+try{ if(localStorage.getItem(VZ_KEY)==='wave') VZ.mode=VZ_MODE_WAVE; }catch(e){}
+function vizModeName(m){ return m===VZ_MODE_WAVE?'OSCILOSCOPIO':'ESPECTRO'; }
+function toggleVizMode(){
+  VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS;
+  try{ localStorage.setItem(VZ_KEY,VZ.mode===VZ_MODE_WAVE?'wave':'bars'); }catch(e){}
+  var lcd=qs('#lcd'); if(lcd) lcd.title='Visualizador: '+vizModeName(VZ.mode).toLowerCase()+' (clic para cambiar)';
+  overrideMarq('VIS: '+vizModeName(VZ.mode));
+}
+// Disparo del osciloscopio: empieza en el primer cruce por cero ascendente para que la onda quede quieta.
+function vizTrigger(w,need){ var lim=Math.max(0,w.length-need); for(var i=1;i<lim;i++) if(w[i-1]<128&&w[i]>=128) return i; return 0; }
+// Ganancia automática: la música llega a ±8 % de escala y en 7 px de alto se veía plana; se amplía hasta llenar la pantalla (máx. ×12), suavizada.
+function vizScopeGain(w,from,need,prev){ var pk=0; for(var i=from;i<from+need&&i<w.length;i++){ var d=Math.abs(w[i]-128); if(d>pk) pk=d; } var target=Math.min(12,0.9/Math.max(pk/128,0.075)); return (prev||1)*0.8+target*0.2; }
 function ampIsPlaying(){
   if(SEQ&&SEQ.playing) return true;
   var el=A.el;
@@ -3093,10 +3107,10 @@ function drawViz(c,t){
     }
   } else {
     c.fillStyle='#00e000'; var prev=null, useReal=ampIsPlaying()&&audioRunning();
-    if(useReal) A.analyser.getByteTimeDomainData(A.wave);
+    var trig=0; if(useReal){ A.analyser.getByteTimeDomainData(A.wave); trig=vizTrigger(A.wave,76*6); VZ.gain=vizScopeGain(A.wave,trig,76*6,VZ.gain); }
     for(var x=0;x<76;x++){
       var s;
-      if(useReal) s=(A.wave[x*6]-128)/128; else s=ampIsPlaying()?Math.sin(t/90+x*0.35)*Math.sin(t/700+x*0.05)*0.8:0;
+      if(useReal) s=(A.wave[trig+x*6]-128)/128*VZ.gain; else s=ampIsPlaying()?Math.sin(t/90+x*0.35)*Math.sin(t/700+x*0.05)*0.8:0;
       y=Math.round(y0+7-clamp(s,-1,1)*7);
       var top=prev===null?y:Math.min(y,prev), hh=prev===null?1:Math.abs(y-prev)+1;
       c.fillRect(x0+x,top,1,hh); prev=y;
@@ -10909,7 +10923,8 @@ function init(){
   qs('#bStop').addEventListener('click',stop);
   qs('#bNext').addEventListener('click',function(){ step(1); });
   qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
-  qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
+  qs('#lcd').style.cursor='pointer'; qs('#lcd').title='Visualizador: '+vizModeName(VZ.mode).toLowerCase()+' (clic para cambiar)';
+  qs('#lcd').addEventListener('click',toggleVizMode);
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });
   qs('#tShuf').addEventListener('click',function(){ PL.shuffle=!PL.shuffle; this.classList.toggle('on',PL.shuffle); overrideMarq('MEZCLA: '+(PL.shuffle?'SI':'NO')); });

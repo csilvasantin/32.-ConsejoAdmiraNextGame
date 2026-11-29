@@ -14,7 +14,7 @@ function setup(dw=1400,dh=1000){
 test('Escala aplica 50 %, 100 % y doble al escenario sin alterar reproducción',()=>{
  for(const [scale,width,height] of [[.5,172,128],[1,344,256],[2,688,512]]){
   const {ctx,win,stage}=setup();ctx.mpSetScale(scale);
-  assert.equal(stage.style.width,width+'px');assert.equal(win.style.height,(height+116)+'px');
+  assert.equal(stage.style.width,width+'px');assert.equal(win.style.height,(height+142)+'px');
   assert.equal(ctx.MP.playing,true);assert.equal(ctx.MP.paused,false);assert(ctx.saved);
   assert(parseInt(win.style.left)+parseInt(win.style.width)<=1400);
   assert(parseInt(win.style.top)+parseInt(win.style.height)<=1000);

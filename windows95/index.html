@@ -631,7 +631,11 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk{position:relative;display:inline-block;width:13px;height:13px;margin-right:4px;vertical-align:-2px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 /* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
-#mpw .mpv{position:absolute;left:6px;right:6px;top:44px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#mpw .mpv{position:absolute;left:6px;right:6px;top:70px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#mpw .mpaudio{position:absolute;left:8px;right:8px;top:44px;height:26px;display:flex;align-items:center;gap:5px;font-size:11px}
+#mpVolume{width:72px;min-width:24px;flex:1}
+#mpMute{padding:0 4px;min-width:24px;height:22px}
+#mpTime{white-space:nowrap;font-variant-numeric:tabular-nums}
 #mpw .mptrk{top:auto;bottom:50px}
 #mpw .mpbtns{top:auto;bottom:26px}
 #mpVideo,#mpVideo2,#mpFrame,#mpImg{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border:0;display:none;background:#000}
@@ -642,12 +646,13 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mp-menu{z-index:9000;min-width:180px}
 #mp-menu .mi2.disabled{color:#808080;pointer-events:none}
 .win.max,.skin.max{left:0!important;top:0!important;width:640px!important;height:452px!important}
-#mpw.max .mpv{width:auto!important;height:auto;top:44px;bottom:72px}
+#mpw.max .mpv{width:auto!important;height:auto;top:70px;bottom:72px}
 #mpw.max .mptrk{top:auto;bottom:50px}
 #mpw.max .mpbtns{top:auto;bottom:26px}
 #mpw.fs .mpv,#mpw:fullscreen .mpv,#mpw:-webkit-full-screen .mpv,#mpw:-moz-full-screen .mpv{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none}
 #mpw.fs .tb,#mpw:fullscreen .tb,#mpw:-webkit-full-screen .tb,#mpw:-moz-full-screen .tb,
 #mpw.fs .menubar,#mpw:fullscreen .menubar,#mpw:-webkit-full-screen .menubar,#mpw:-moz-full-screen .menubar,
+#mpw.fs .mpaudio,#mpw:fullscreen .mpaudio,#mpw:-webkit-full-screen .mpaudio,#mpw:-moz-full-screen .mpaudio,
 #mpw.fs .mptrk,#mpw:fullscreen .mptrk,#mpw:-webkit-full-screen .mptrk,#mpw:-moz-full-screen .mptrk,
 #mpw.fs .mpbtns,#mpw:fullscreen .mpbtns,#mpw:-webkit-full-screen .mpbtns,#mpw:-moz-full-screen .mpbtns,
 #mpw.fs .sbar1,#mpw:fullscreen .sbar1,#mpw:-webkit-full-screen .sbar1,#mpw:-moz-full-screen .sbar1,
@@ -2120,9 +2125,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sbar1" id="trSt">0 objeto(s)</div>
     </div>
     <!-- Admira Media Player: piezas públicas de admira.studio (#win95, #WindowsMediaPlayer, #AdmiraMediaPlayer) vía admira.tv, sin secretos -->
-    <div id="mpw" class="win" style="left:140px;top:28px;width:356px;height:372px;display:none">
+    <div id="mpw" class="win" style="left:140px;top:28px;width:356px;height:398px;display:none">
       <div class="tb"><span data-ico="media"></span><span class="t" id="mpT">Admira Media Player</span><span class="x" data-min="mpw">_</span><span class="x" id="mpMax" title="Pantalla completa">□</span><span class="x gap" data-close="mpw">×</span></div>
       <div class="menubar" id="mp-menubar"><span data-mp-menu="archivo"><u>A</u>rchivo</span><span data-mp-menu="edicion"><u>E</u>dición</span><span data-mp-menu="dispositivo"><u>D</u>ispositivo</span><span data-mp-menu="escala">E<u>s</u>cala</span><span data-mp-menu="ayuda">Ay<u>u</u>da</span></div>
+      <div class="mpaudio"><button class="btn" id="mpMute" type="button" aria-label="Silenciar" aria-pressed="false">Sonido</button><input id="mpVolume" type="range" min="0" max="100" step="1" value="80" aria-label="Volumen"><span id="mpTime" aria-label="Tiempo transcurrido / total">0:00 / --:--</span></div>
       <div class="mpv" id="mpStage"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
         <div id="mpCard"><div class="bars"><i style="background:#c0c0c0"></i><i style="background:#c0c000"></i><i style="background:#00c0c0"></i><i style="background:#00c000"></i><i style="background:#c000c0"></i><i style="background:#c00000"></i><i style="background:#0000c0"></i></div><div class="low"></div><div class="box">admira.tv · <span id="mpTag">#win95</span><small id="mpMsg">Esperando contenidos de admira.studio…</small></div></div>
       </div>
@@ -8168,11 +8174,31 @@ function mpToggleIcon(){
   btn.title=on?'Pausa':'Reproducir';
   btn.setAttribute('aria-label',btn.title);
 }
+function mpClock(seconds){
+  if(!isFinite(seconds)||seconds<0) return '--:--';
+  var n=Math.floor(seconds), h=Math.floor(n/3600), m=Math.floor(n/60)%60, sec=String(n%60).padStart(2,'0');
+  return h?h+':'+String(m).padStart(2,'0')+':'+sec:Math.floor(n/60)+':'+sec;
+}
+function mpUpdateTime(){
+  var el=qs('#mpTime'), v=mpVid(); if(!el) return;
+  var media=MP.mode==='video'&&v&&v.getAttribute('src');
+  el.textContent=media?mpClock(v.currentTime)+' / '+mpClock(v.duration):'0:00 / --:--';
+}
+function mpAudioUI(){
+  var slider=qs('#mpVolume'), mute=qs('#mpMute');
+  if(slider){ slider.value=Math.round(SYSVOL.v*100); slider.title='Volumen '+slider.value+' %'; slider.disabled=MP.mode==='iframe'; }
+  if(mute){ mute.textContent=SYSVOL.muted?'Mudo':'Sonido'; mute.setAttribute('aria-pressed',String(!!SYSVOL.muted)); mute.setAttribute('aria-label',SYSVOL.muted?'Activar sonido':'Silenciar'); }
+}
+function mpSetVolume(value){
+  var n=Number(value); if(!isFinite(n)) return;
+  SYSVOL.v=Math.max(0,Math.min(1,n/100)); applySysVol();
+}
+function mpToggleMute(){ SYSVOL.muted=!SYSVOL.muted; applySysVol(); }
 function mpApplyVolTo(v){
   if(!v) return;
   v.muted=!!SYSVOL.muted; v.volume=SYSVOL.muted?0:Math.max(0,Math.min(1,SYSVOL.v));
 }
-function mpApplyVol(){ mpAllVids().forEach(mpApplyVolTo); }
+function mpApplyVol(){ mpAllVids().forEach(mpApplyVolTo); mpAudioUI(); }
 function mpCancelSwap(){
   if(MP.swap){
     if(MP.swap.t) clearTimeout(MP.swap.t);
@@ -8435,9 +8461,9 @@ function mpSetScale(scale){
   var w=qs('#mpw'), stage=qs('#mpStage'); if(!w||!stage) return;
   if(mpIsFs()) mpExitFS();
   if(w.classList.contains('max')) mpMaximize(false);
-  var fit=Math.min(scale,Math.max(1,DESK_W-12)/344,Math.max(1,DESK_H-116)/256);
+  var fit=Math.min(scale,Math.max(1,DESK_W-12)/344,Math.max(1,DESK_H-142)/256);
   var sw=Math.round(344*fit), sh=Math.round(256*fit);
-  var width=Math.min(DESK_W,Math.max(300,sw+12)), height=sh+116;
+  var width=Math.min(DESK_W,Math.max(300,sw+12)), height=sh+142;
   w.style.width=width+'px'; w.style.height=height+'px';
   stage.style.width=sw+'px'; stage.style.marginLeft='auto'; stage.style.marginRight='auto';
   w.style.left=Math.round(clamp(w.offsetLeft,0,Math.max(0,DESK_W-width)))+'px';
@@ -8695,6 +8721,7 @@ function openMedia(autoplay){
 function closeMedia(){ mpExitFS(); mpHideList(); mpStop(); closeMpMenu(); mpRevokeLocal(); MP.open=false; qs('#mpw').style.display='none'; removeTask('mpw'); }
 function mpThumb(){
   if(!MP.open) return;
+  mpUpdateTime(); mpAudioUI();
   var trk=qs('#mpw .mptrk'), thumb=qs('#mpThumb'), k=0, v=mpVid();
   if(MP.mode==='video'&&v&&v.duration&&isFinite(v.duration)&&v.duration>0) k=Math.max(0,Math.min(1,v.currentTime/v.duration));
   else if(MP.playing&&!MP.paused){ var R=CONFIG.mediaPlayer.rotateSeconds||60; k=((now()-MP.t0)/1000%R)/R; }
@@ -8714,6 +8741,8 @@ function mpSeekTo(k){
   }
 }
 function wireMedia(){
+  qs('#mpVolume').addEventListener('input',function(){ mpSetVolume(this.value); });
+  qs('#mpMute').addEventListener('click',mpToggleMute);
   qs('#mpT').textContent=mpName(); qs('#mpTag').textContent=mpTag();
   var g={mpPlay:TP.bPlay,mpStop:TP.bStop,mpPrev:TP.bPrev,mpNext:TP.bNext,mpEject:TP.bEject};
   Object.keys(g).forEach(function(id){ qs('#'+id).innerHTML='<svg viewBox="0 0 9 9"><path d="'+g[id]+'"/></svg>'; });
@@ -8750,6 +8779,7 @@ function wireMedia(){
   trk.addEventListener('pointerup',endSeek); trk.addEventListener('pointercancel',endSeek);
   function mpWireVid(v){
     if(!v||v._mpWired) return; v._mpWired=true;
+    ['timeupdate','durationchange','loadedmetadata','emptied','seeked'].forEach(function(event){ v.addEventListener(event,function(){ if(v===mpVid()) mpUpdateTime(); }); });
     v.addEventListener('playing',function(){
       if(!MP.open||v!==mpVid()) return;
       MP.playing=true; MP.paused=false; mpToggleIcon();

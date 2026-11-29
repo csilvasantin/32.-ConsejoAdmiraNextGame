@@ -859,6 +859,23 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #asigw .acts{text-align:right;padding:8px 12px 10px}
 #asigw .acts .btn{min-width:88px;margin-left:6px}
 #asigw #asigSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+#veragw.dlg .body{display:block;padding:10px 12px 4px;max-height:440px;overflow:auto}
+#veragw .asigintro,#veragw .asigaviso{margin:0 0 8px;line-height:14px}
+#veragw .asigaviso{font-size:11px}
+#veragw .verpc{margin:0 0 8px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw .verpc.off{opacity:.85}
+#veragw .verpch{font-weight:bold;margin:0 0 4px}
+#veragw .verpch .est{font-weight:normal;margin-left:8px;color:#000}
+#veragw .verag{padding:3px 0 4px 8px;border-top:1px solid #dfdfdf}
+#veragw .verag .nom{font-weight:bold}
+#veragw .verag .meta{margin:1px 0 0 0;line-height:14px}
+#veragw .verag .mis{margin:1px 0 0 0;line-height:14px}
+#veragw .verag.desactivado .nom,#veragw .verag.libre .meta{color:#000}
+#veragw .vervacio{padding:2px 0 2px 8px;font-style:italic}
+#veragw .acts{text-align:right;padding:8px 12px 10px}
+#veragw .acts .btn{min-width:88px;margin-left:6px}
+#veragw #verAgSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+
 
 #trayNet{display:none;margin-right:5px}
 #trayNet.on{display:inline-flex}
@@ -2148,6 +2165,21 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="asigDef" type="button">Predeterminados</button>
         <button class="btn" id="asigOk" type="button">Aceptar</button>
         <button class="btn" id="asigCancel" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Ordenadores y agentes (Carlos t1233u): Ver de la Bandeja -->
+    <div id="veragw" class="win dlg" style="left:70px;top:20px;width:520px;display:none" aria-label="Ordenadores y agentes">
+      <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
+      <div class="body">
+        <p class="asigintro">Dónde está cada DeepAgent, si trabaja por CLI o en la app de escritorio, y en qué misión está ahora. «Confirmado» sale del encargo en curso; «asignado» es lo que figura en Herramientas.</p>
+        <div id="verAgList"></div>
+        <p class="asigaviso">Un agente desactivado o un ordenador apagado se ve como tal. Si no hay misión en curso (in_progress) ni aceptada (ack), se indica «sin misión en curso». No se inventan estados.</p>
+      </div>
+      <div id="verAgSt">Cargando…</div>
+      <div class="acts">
+        <button class="btn" id="verAgAct" type="button">Actualizar</button>
+        <button class="btn" id="verAgCerrar" type="button">Cerrar</button>
       </div>
     </div>
     <!-- Papelera de reciclaje -->
@@ -9180,7 +9212,9 @@ function openMailMenu(kind,btn){
       {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }}
     ],
     ver:[
-      {l:'Actualizar',fn:function(){ qs('#mlSend').click(); }}
+      {l:'Actualizar',fn:function(){ qs('#mlSend').click(); }},
+      {sep:1},
+      {l:'Ordenadores y agentes...',fn:openVerAg}
     ],
     herramientas:[
       {l:'Asignar ordenador y agente...',fn:openAsig}
@@ -9189,7 +9223,7 @@ function openMailMenu(kind,btn){
       {l:'Nuevo mensaje...',fn:function(){ qs('#mlNew').click(); }}
     ],
     ayuda:[
-      {l:'Acerca de Correo Admira...',fn:function(){ msgBox('Acerca de Correo Admira','Bandeja de entrada - Correo Admira\nAdmira 95\n\nDesde Herramientas puedes asignar qué DeepAgent trabaja en cada ordenador (MacStudio, MacMini, MacBookPro14, MacBookPro16) y si la misión se entrega por CLI o en la app de escritorio.','info'); }}
+      {l:'Acerca de Correo Admira...',fn:function(){ msgBox('Acerca de Correo Admira','Bandeja de entrada - Correo Admira\nAdmira 95\n\nDesde Herramientas puedes asignar qué DeepAgent trabaja en cada ordenador (MacStudio, MacMini, MacBookPro14, MacBookPro16) y si la misión se entrega por CLI o en la app de escritorio. En Ver → Ordenadores y agentes ves dónde está ejecutándose cada uno y en qué misión.','info'); }}
     ]
   };
   var items=menus[kind]; if(!items) return;
@@ -9350,10 +9384,83 @@ function wireAsig(){
     }
   });
 }
+
+/* ---------- Ver → Ordenadores y agentes (Carlos t1233u) ---------- */
+var VERAG_URL='/api/win95/ver-agentes';
+var VERAG={at:0,loading:false,datos:null};
+function verAgEnt(e){ return e==='desktop'?'app de escritorio':(e==='cli'?'CLI':''); }
+function verAgPintar(datos){
+  var box=qs('#verAgList'); if(!box) return;
+  box.innerHTML='';
+  (datos&&datos.ordenadores||[]).forEach(function(o){
+    var pc=document.createElement('div'); pc.className='verpc'+(o.activo?'':' off');
+    var h=document.createElement('div'); h.className='verpch';
+    h.appendChild(document.createTextNode(o.etiqueta));
+    var est=document.createElement('span'); est.className='est'; est.textContent=o.activo?'encendido':'apagado';
+    h.appendChild(est); pc.appendChild(h);
+    if(!o.agentes||!o.agentes.length){
+      var vac=document.createElement('div'); vac.className='vervacio'; vac.textContent='Ningún agente asignado ni confirmado aquí.'; pc.appendChild(vac);
+    } else o.agentes.forEach(function(a){
+      var row=document.createElement('div'); row.className='verag '+(a.estado||'');
+      var nom=document.createElement('div'); nom.className='nom'; nom.textContent=a.nombre; row.appendChild(nom);
+      var partes=[];
+      if(a.desactivado&&a.estado==='desactivado') partes.push('desactivado');
+      if(a.asignado){
+        var ea=verAgEnt(a.asignado.entrega);
+        partes.push('asignado: '+a.asignado.equipo+(ea?' · '+ea:''));
+      }
+      if(a.confirmado){
+        var ec=verAgEnt(a.confirmado.entrega);
+        partes.push('confirmado: '+a.confirmado.equipo+(ec?' · '+ec:''));
+      } else if(a.certezaLugar==='asignado') partes.push('lugar no confirmado en un encargo');
+      var meta=document.createElement('div'); meta.className='meta'; meta.textContent=partes.join(' · '); row.appendChild(meta);
+      var mis=document.createElement('div'); mis.className='mis';
+      if(a.mision){
+        var trozo='#'+a.mision.encargo+' · '+(a.mision.titulo||'misión');
+        if(a.mision.desde) trozo+=' · desde '+a.mision.desde;
+        mis.textContent=(a.mision.estado_es||a.estado_es)+' · '+trozo;
+      } else mis.textContent=a.estado_es||'sin misión en curso';
+      row.appendChild(mis); pc.appendChild(row);
+    });
+    box.appendChild(pc);
+  });
+}
+function verAgCargar(force){
+  if(typeof fetch!=='function') return Promise.resolve(null);
+  if(VERAG.loading) return Promise.resolve(VERAG.datos);
+  if(!force&&VERAG.datos){ verAgPintar(VERAG.datos); return Promise.resolve(VERAG.datos); }
+  VERAG.loading=true;
+  var st=qs('#verAgSt'); if(st) st.textContent='Cargando…';
+  return fetch(VERAG_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(j){
+      VERAG.loading=false; VERAG.at=now();
+      if(j&&j.ok){ VERAG.datos=j; verAgPintar(j); if(st) st.textContent=(j.aviso?j.aviso+' ':'')+'Listo.'; }
+      else if(st) st.textContent='No se pudo leer: '+((j&&j.error)||'error');
+      return j;
+    })
+    .catch(function(){ VERAG.loading=false; if(st) st.textContent='No se pudo leer: sin conexión.'; return null; });
+}
+function openVerAg(){
+  var w=qs('#veragw'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.veragw&&TASKS.veragw.min) toggleTask('veragw');
+  addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
+  verAgCargar(true);
+}
+function closeVerAg(){ var w=qs('#veragw'); if(!w) return; w.style.display='none'; removeTask('veragw'); }
+function wireVerAg(){
+  if(!qs('#veragw')||qs('#veragw')._wired) return; qs('#veragw')._wired=true;
+  qs('[data-close="veragw"]').addEventListener('click',closeVerAg);
+  var mn=qs('[data-min="veragw"]'); if(mn) mn.addEventListener('click',function(){ minimize('veragw'); });
+  qs('#verAgCerrar').addEventListener('click',closeVerAg);
+  qs('#verAgAct').addEventListener('click',function(){ verAgCargar(true); });
+}
 function wireMail(){
   wireMailLayout();
   wireMailMenus();
   wireAsig();
+  wireVerAg();
   qs('#mfIn').addEventListener('click',function(){ setMailView('fin'); });
   qs('#mfOut').addEventListener('click',function(){ setMailView('out'); });
   qs('#mfSent').addEventListener('click',function(e){

@@ -67,6 +67,57 @@ export const PROYECTOS = [
       ["AdmiraNeXT: sello de versión", "Comprueba que el sello de versión de admira.live coincide con el último deploy y que las novedades son legibles. Devuelve captura real."],
     ] },
 ];
+/** SECCIONES de Win95 del día (Carlos t1219u, 29-11-2026 12:5x Madrid): «Trinity de AdmiraMediaPlayer, Neo de WinAmp,
+ *  Oráculo de Netscape Navigator y Morfeo de la interface». Son el proyecto de cada DeepAgent para sus sugerencias y
+ *  mandan sobre el foco declarado mientras estén activas (configurable: KV win95:secciones:v1 vía /api/win95/contador).
+ *  Las propuestas van ORDENADAS POR VALOR (la 1 es la que los consejeros consideran más importante): el contador de
+ *  1 hora lanza sola la primera si nadie elige (Carlos t1220u). */
+const W95 = "en admira.live/windows95";
+const CIERRE = " Sin tocar players, kiosco ni estado.json. PR pequeño con punto de vuelta y captura real.";
+export const SECCIONES = [
+  { id: "amp", nombre: "Admira Media Player", mision: "Completar Admira Media Player", re: /admira ?media ?player|media ?player\b/i, abc: "admiranext", abcRe: /media ?player|reproductor|v[ií]deo/i,
+    propuestas: [
+      ["Media Player: menú Escala funcional", `Que funcione el menú Escala de Admira Media Player ${W95} (50 %, 100 %, doble y pantalla completa); hoy sale «No disponible».` + CIERRE],
+      ["Media Player: volumen, silencio y tiempos", `En Admira Media Player ${W95}: control de volumen, silencio y tiempo transcurrido / total en la propia ventana.` + CIERRE],
+      ["Media Player: atajos y última pieza", `En Admira Media Player ${W95}: atajos clásicos (Espacio reproduce/pausa, flechas avanzan/retroceden, M silencia) y que recuerde la última pieza al reabrir.` + CIERRE],
+      ["Media Player: barra de progreso arrastrable", `En Admira Media Player ${W95}: barra de progreso que se pueda arrastrar, con la hora del punto bajo el cursor.` + CIERRE],
+      ["Media Player: lista de piezas", `En Admira Media Player ${W95}: lista lateral con las piezas disponibles y doble clic para reproducir.` + CIERRE],
+      ["Media Player: Propiedades de la pieza", `En Admira Media Player ${W95}: Archivo › Propiedades con duración, formato y resolución de la pieza.` + CIERRE],
+    ] },
+  { id: "winamp", nombre: "WinAmp", mision: "Completar el WinAmp clásico", re: /win ?amp|admiramp/i, abc: "admiranext", abcRe: /win ?amp|m[uú]sica|napster/i,
+    propuestas: [
+      ["WinAmp: modo Windowshade", `En el WinAmp de Win95 (${W95.slice(3)}): modo Windowshade, el player se reduce a una franja y sigue sonando.` + CIERRE],
+      ["WinAmp: arrastrar canciones a la lista", `En el WinAmp ${W95}: arrastrar canciones desde Descargas o Napster a la lista de reproducción.` + CIERRE],
+      ["WinAmp: recordar lista y ajustes", `En el WinAmp ${W95}: que recuerde la lista, la posición, el volumen, la mezcla y la repetición al recargar.` + CIERRE],
+      ["WinAmp: ecualizador con presets", `En el WinAmp ${W95}: ecualizador de 10 bandas que de verdad cambie el sonido, con presets (Rock, Pop, Clásica).` + CIERRE],
+      ["WinAmp: visualizador", `En el WinAmp ${W95}: visualizador de espectro / osciloscopio que alterna con un clic.` + CIERRE],
+      ["WinAmp: editor de lista", `En el WinAmp ${W95}: ordenar la lista por título o duración y quitar canciones con Supr.` + CIERRE],
+    ] },
+  { id: "netscape", nombre: "Netscape Navigator", mision: "Hacer Netscape de verdad usable", re: /netscape|navigator/i, abc: "admiranext", abcRe: /netscape|navegador/i,
+    propuestas: [
+      ["Netscape: buscar en la página", `En Netscape Navigator ${W95}: buscar en la página con Cmd/Ctrl+F resaltando lo encontrado; hoy el botón Buscar no busca.` + CIERRE],
+      ["Netscape: historial de la sesión", `En Netscape Navigator ${W95}: historial de la sesión para reabrir las páginas visitadas.` + CIERRE],
+      ["Netscape: Imprimir e Imágenes de verdad", `En Netscape Navigator ${W95}: que Imprimir imprima de verdad y que Imágenes oculte o muestre las imágenes; hoy los dos botones son de broma.` + CIERRE],
+      ["Netscape: marcadores", `En Netscape Navigator ${W95}: marcadores (Bookmarks) que se guardan y se abren desde su menú.` + CIERRE],
+      ["Netscape: progreso de carga real", `En Netscape Navigator ${W95}: barra de estado con el progreso real de carga y el logotipo animado mientras carga.` + CIERRE],
+      ["Netscape: ver código fuente", `En Netscape Navigator ${W95}: Ver › Código fuente de la página en una ventana aparte.` + CIERRE],
+    ] },
+  { id: "interfaz", nombre: "Interfaz y Bandeja de Win95", mision: "Ordenar misiones y pulir Win95", re: /interfa[sz]|bandeja|escritorio|men[uú] inicio|papelera|barra de tareas/i, abc: "admiranext", abcRe: /win ?95|interfa|bandeja|escritorio/i,
+    propuestas: [
+      ["Bandeja: 4 subcarpetas por DeepAgent", `En la Bandeja de Win95 (${W95.slice(3)}): 4 subcarpetas en «Misiones a DeepAgents» con el nombre del agente y su misión principal del día (Trinity, Neo, Oráculo, Morfeo), cada una con sus misiones.` + CIERRE],
+      ["Escritorio: selección con rectángulo", `En el escritorio de Win95 ${W95}: seleccionar varios iconos con un rectángulo y arrastrarlos juntos (también a la Papelera).` + CIERRE],
+      ["Correo Admira: menús y Responder real", `En Correo Admira ${W95}: que funcionen los menús Archivo, Edición y Ver, y que Responder abra una nota real al agente.` + CIERRE],
+      ["Barra de tareas: agrupar ventanas", `En la barra de tareas de Win95 ${W95}: agrupar ventanas de la misma app y vista previa al pasar el ratón.` + CIERRE],
+      ["Inicio › Documentos recientes", `En el menú Inicio de Win95 ${W95}: Documentos con los últimos abiertos.` + CIERRE],
+      ["Propiedades de pantalla recordadas", `En Win95 ${W95}: Propiedades de pantalla con fondo y protector configurables y recordados entre visitas.` + CIERRE],
+    ] },
+];
+export const seccionPorId = (id) => SECCIONES.find((x) => x.id === id) || null;
+/** Reparto por defecto (t1219u). */
+export const SECCIONES_DEFECTO = { Trinity: "amp", Neo: "winamp", Oraculo: "netscape", Morfeo: "interfaz" };
+/** Valor de cada tipo para ordenar (la 1 = más valor según los consejeros). */
+export const VALOR = { propuestaTop: 95, pasoPropuesta: 5, roadmap: 80, pendienteVivo: 88, pendiente: 75, ronda: 40 };
+
 const OTROS_AGENTES = ["Neo", "Morfeo", "Trinity", "Oraculo", "Merovingio", "Cypher", "Smith", "Switch", "Niobe", "Link", "Persefone", "Seraph"];
 export const PROYECTO_GENERICO = { id: "general", nombre: "Mejora continua", re: null, abc: "dia-a-dia", abcRe: /./,
   propuestas: [
@@ -145,21 +196,26 @@ export function titularEncargo(e) {
 const ESTADO_CORTO = { pending: "pendiente", ack: "acusado", in_progress: "en curso", blocked: "bloqueado" };
 
 /** Las 3 sugerencias para un destino. objetivos = respuesta de /api/consejo/objetivos-abc (o null). */
-export function sugerenciasPara(destinoId, { encargos = [], foco = null, objetivos = null, ahora = Date.now() } = {}) {
+export function sugerenciasPara(destinoId, { encargos = [], foco = null, objetivos = null, ahora = Date.now(), seccion = null, excluir = null, ronda = 0 } = {}) {
   const destino = destinoArq(destinoId);
   if (!destino) return { ok: false, error: "destinatario no válido" };
   const norm = (encargos || []).map((e) => (e && e.encargo ? e : normalizarEncargo(e))).filter(Boolean);
-  const { proyecto, fuente } = proyectoDe(destino.persona, { foco, encargos: norm, ahora });
+  const sec = seccion ? (typeof seccion === "string" ? seccionPorId(seccion) : seccion) : null;
+  const { proyecto, fuente } = sec ? { proyecto: sec, fuente: "seccion" } : proyectoDe(destino.persona, { foco, encargos: norm, ahora });
+  const fuera = excluir instanceof Set ? excluir : new Set(excluir || []);
+  // Con sección: se juntan TODOS los candidatos, se ordenan por valor y se quedan los 3 primeros.
+  const porValor = !!sec;
   const out = [];
   const usados = new Set();
-  const add = (s) => { const k = llave(s.titulo); if (!k || usados.has(k) || out.length >= N_SUGERENCIAS) return; usados.add(k); out.push(s); };
+  const add = (s) => { const k = llave(s.titulo); if (!k || usados.has(k) || fuera.has(s.id) || (!porValor && out.length >= N_SUGERENCIAS)) return; usados.add(k); out.push(s); };
 
   // Solo los encargos abiertos de SU proyecto (con foco libre o proyecto genérico, cualquiera).
   const delProyecto = (e) => !proyecto.re || proyecto.re.test(e.texto);
-  for (const e of pendientesDe(norm, ahora).filter(delProyecto).slice(0, MAX_PENDIENTES)) {
+  for (const e of pendientesDe(norm, ahora).filter(delProyecto).filter((e) => !fuera.has("enc-" + e.encargo)).slice(0, MAX_PENDIENTES)) {
     const tit = titularEncargo(e);
     add({
       id: "enc-" + e.encargo, tipo: TIPOS.pendiente, ref: "#" + e.encargo, estado: ESTADO_CORTO[e.estado] || e.estado,
+      valor: e.estado === "in_progress" || e.estado === "blocked" ? VALOR.pendienteVivo : VALOR.pendiente,
       titulo: tit, asunto: corta(`Retoma #${e.encargo} · ${tit}`, 70),
       accion: `Retoma el encargo #${e.encargo} («${tit}», ${ESTADO_CORTO[e.estado] || e.estado}): da el siguiente paso concreto en ${destino.equipo}, deja captura real y nota con lo hecho y lo que falta.`,
     });
@@ -181,7 +237,7 @@ export function sugerenciasPara(destinoId, { encargos = [], foco = null, objetiv
       const tit = corta(v, 60);
       n += 1;
       add({
-        id: `abc-${proyAbc.id}-${k}`, tipo: TIPOS.roadmap, ref: `${sanear(proyAbc.nombre || proyAbc.id)} ${k})`, estado: "pendiente",
+        id: `abc-${proyAbc.id}-${k}`, tipo: TIPOS.roadmap, valor: VALOR.roadmap, ref: `${sanear(proyAbc.nombre || proyAbc.id)} ${k})`, estado: "pendiente",
         titulo: tit, asunto: corta(`${sanear(proyAbc.nombre || "")} ${k}) · ${tit}`, 70),
         accion: corta(`Mejora ${k}) de ${sanear(proyAbc.nombre || proyAbc.id)} (roadmap del día): ${v}`, 900).replace(/[.…]?$/, ".") + ` Haz un paso verificable en ${destino.equipo} y devuélvelo con captura real.`,
       });
@@ -189,18 +245,32 @@ export function sugerenciasPara(destinoId, { encargos = [], foco = null, objetiv
   }
 
   proyecto.propuestas.forEach(([tit, accion], i) => add({
-    id: `prop-${proyecto.id}-${i + 1}`, tipo: TIPOS.propuesta, ref: "propuesta", estado: "propuesta",
+    id: `prop-${proyecto.id}-${i + 1}`, tipo: TIPOS.propuesta, ref: "propuesta", estado: "propuesta", valor: VALOR.propuestaTop - VALOR.pasoPropuesta * i,
     titulo: tit, asunto: corta(tit, 70), accion,
   }));
-  if (out.length < N_SUGERENCIAS) PROYECTO_GENERICO.propuestas.forEach(([tit, accion], i) => add({
+  if (porValor) {
+    // Catálogo agotado (unas 24 misiones al día): rondas abiertas de la sección, siempre por debajo del catálogo.
+    for (let r = 1; out.length < N_SUGERENCIAS && r <= 12; r++) {
+      const n = Number(ronda || 0) + r;
+      add({
+        id: `ronda-${proyecto.id}-${n}`, tipo: TIPOS.propuesta, ref: "propuesta", estado: "propuesta", valor: VALOR.ronda - r,
+        titulo: `${proyecto.nombre}: siguiente mejora (ronda ${n})`, asunto: `${proyecto.nombre}: siguiente mejora (ronda ${n})`,
+        accion: `Siguiente mejora de ${proyecto.nombre} (${W95}), ronda ${n}: revisa la sección, elige tú la mejora pequeña que más valor aporte y aún falte (sin repetir las ya hechas hoy), hazla y explica en la nota por qué esa.` + CIERRE,
+      });
+    }
+  } else if (out.length < N_SUGERENCIAS) PROYECTO_GENERICO.propuestas.forEach(([tit, accion], i) => add({
     id: `prop-general-${i + 1}`, tipo: TIPOS.propuesta, ref: "propuesta", estado: "propuesta", titulo: tit, asunto: tit, accion,
   }));
+  // Orden por valor (estable): la 1 es siempre la de más valor según los consejeros.
+  const lista = porValor ? out.map((x, i) => ({ x, i })).sort((a, b) => (b.x.valor || 0) - (a.x.valor || 0) || a.i - b.i).map((o) => o.x).slice(0, N_SUGERENCIAS)
+    : out.map((x, i) => ({ ...x, valor: x.valor != null ? x.valor : 50 - i }));
 
-  const FUENTE_ES = { foco: "su foco declarado", encargos: "sus encargos", defecto: "reparto por defecto" };
+  const FUENTE_ES = { foco: "su foco declarado", encargos: "sus encargos", defecto: "reparto por defecto", seccion: "la sección del día" };
   return {
     ok: true, para: destino.id, agente: destino.nombre, equipo: destino.equipo,
-    proyecto: proyecto.nombre, proyectoId: proyecto.id, fuente, fuenteEs: FUENTE_ES[fuente] || fuente,
-    sugerencias: out.map((s) => ({ ...s, titulo: sanear(s.titulo), asunto: sanear(s.asunto), accion: sanear(s.accion) })),
+    proyecto: proyecto.nombre, proyectoId: proyecto.id, fuente, fuenteEs: FUENTE_ES[fuente] || fuente, orden: porValor ? "valor" : "fuente",
+    ...(sec && sec.mision ? { mision: sec.mision } : {}),
+    sugerencias: lista.map((s) => ({ ...s, titulo: sanear(s.titulo), asunto: sanear(s.asunto), accion: sanear(s.accion) })),
   };
 }
 

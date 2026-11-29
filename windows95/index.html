@@ -323,7 +323,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #arq .arqf label{text-align:right}
 #arq select{font:11px Tahoma,Arial,sans-serif;height:21px;border:0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #arq .arqsub{height:19px;padding:2px 4px;background:#d4d0c8;color:#404040;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#arq textarea{position:absolute;left:6px;right:6px;top:162px;bottom:58px;resize:none;font:11px/14px Tahoma,Arial,sans-serif;padding:3px 5px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#arq textarea{position:absolute;left:6px;right:6px;top:184px;bottom:58px;resize:none;font:11px/14px Tahoma,Arial,sans-serif;padding:3px 5px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #arq .arqsg{position:absolute;left:6px;right:6px;top:74px;height:84px}
 #arq .arqsgh{height:14px;font-size:10px;line-height:13px;color:#404040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #arq .arqsgl{position:absolute;left:0;right:0;top:15px;bottom:0;padding:2px;background:#fff;outline:none;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
@@ -337,6 +337,13 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #arq .arqo .tag.t-roadmap{background:#c0e0ff}
 #arq .arqo .tag.t-propuesta{background:#e0e0e0;font-style:italic}
 #arq .arqo.vacio{color:#808080;font-style:italic}
+/* Contador de 1 hora (Carlos t1220u) */
+#arq .arqcnt{position:absolute;left:6px;right:6px;top:161px;height:19px;padding:0 4px 0 5px;font-size:10px;letter-spacing:-.1px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#ffffe1;color:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#arq .arqcnt b{font:bold 12px/19px "Lucida Console","Courier New",monospace;margin-right:4px}
+#arq .arqcnt.urge b{color:#c00000}
+#arq .arqcnt.fin{background:#000080;color:#fff}
+#arq .arqcnt.off{background:#d4d0c8;color:#404040}
+#arq .arqcnt button{float:right;height:15px;margin-top:2px;padding:0 5px;font:10px Tahoma,Arial,sans-serif;border:0;background:#d4d0c8;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080}
 #arq .arqnote{position:absolute;left:6px;right:150px;bottom:30px;height:24px;font-size:10px;line-height:12px;color:#404040;overflow:hidden}
 #arq #arqSend{position:absolute;right:80px;bottom:30px;width:66px;height:23px}
 #arq #arqCancel{position:absolute;right:6px;bottom:30px;width:68px;height:23px}
@@ -2142,10 +2149,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
     <!-- Codex · Trinity (MacStudio): espejo de la app Codex (Carlos t1419u). Lee los ficheros de sesión vía puente launchd; escribe con `codex queue`. -->
     <!-- Nuevo mensaje del Arquitecto a un DeepAgent (Carlos t1463u, 28-11-2026) -->
-    <div id="arq" class="win" style="left:110px;top:60px;width:440px;height:380px;display:none" aria-label="Nuevo mensaje a un DeepAgent">
+    <div id="arq" class="win" style="left:110px;top:50px;width:460px;height:410px;display:none" aria-label="Nuevo mensaje a un DeepAgent">
       <div class="tb"><span data-ico="inbox"></span><span class="t">Nuevo mensaje - Misión para un DeepAgent</span><span class="x" data-min="arq">_</span><span class="x" data-max="arq" title="Maximizar">□</span><span class="x gap" data-close="arq">×</span></div>
       <div class="arqf"><label for="arqPara">Para:</label><select id="arqPara" aria-label="DeepAgent destinatario"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select><label>Asunto:</label><div class="arqsub" id="arqSub">Misión del Arquitecto</div></div>
       <div class="arqsg"><div class="arqsgh" id="arqSgH">Sugerencias del proyecto del DeepAgent…</div><div class="arqsgl" id="arqSgL" role="listbox" tabindex="0" aria-label="Misiones sugeridas para el DeepAgent"></div></div>
+      <div class="arqcnt off" id="arqCnt" role="timer" aria-label="Cuenta atrás: si nadie elige en 1 hora se lanza sola la sugerencia 1"></div>
       <textarea id="arqIn" maxlength="1500" spellcheck="true" placeholder="Escribe la acción o marca 1, 2 o 3 sugerencias de arriba (clic, o ↑/↓ o Tab y Espacio/Intro) · Ctrl/Cmd+Enter: con texto envía, vacío marca la resaltada"></textarea>
       <div class="arqnote" id="arqNote">Se crea un encargo real para ese DeepAgent en ese equipo. Al terminar vuelve a la Bandeja de entrada con inicio, fin, resultado y capturas.</div>
       <button class="btn" id="arqSend" type="button">Enviar</button><button class="btn" id="arqCancel" type="button">Cancelar</button>
@@ -9293,7 +9301,7 @@ var ARQ_URL='/api/win95/arquitecto';
 var ARQ={at:0,loading:false,timer:0,datos:null,enviando:false}, ARQMAILS=[];
 function arqMail(x,unread){
   var leidos=leidosBandeja();
-  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.nombre+' · '+x.equipo,accion:x.accion||'',enviado:x.enviado||''};
+  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.nombre+' · '+x.equipo,accion:x.accion||'',enviado:x.enviado||'',auto:!!x.auto};
 }
 function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
 function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
@@ -9311,6 +9319,7 @@ function arqCapturas(p,caps){
 }
 function aplicarArq(d){
   var prevDone={}; arqMailsEntrada().forEach(function(m){ prevDone[m.id]=1; });
+  var prevIds={}; ARQMAILS.forEach(function(m){ prevIds[m.id]=1; });
   ARQ.datos=d;
   ARQMAILS=arqItems().map(function(x){ return arqMail(x,false); });
   var nuevos=0; arqMailsEntrada().forEach(function(m){ if(!prevDone[m.id]&&m.unread) nuevos+=1; });
@@ -9325,13 +9334,16 @@ function aplicarArq(d){
   updateTrayMail();
   if(qs('#mail').style.display==='block') renderMail();
   if(nuevos&&ARQ.at){ sfxMail(); net('rx'); if(qs('#mail').style.display==='block') qs('#mlSt').textContent=nuevos===1?'Ha vuelto 1 misión de un DeepAgent':'Han vuelto '+nuevos+' misiones de DeepAgents'; }
+  // Contador de 1 hora (t1220u): avisa de las misiones que se han lanzado solas desde la última lectura.
+  var solas=ARQ.at?ARQMAILS.filter(function(m){ return m.auto&&!prevIds[m.id]; }):[];
+  if(solas.length){ sfxMail(); if(qs('#mail').style.display==='block') qs('#mlSt').textContent='⏱ '+(solas.length===1?'Se ha lanzado sola 1 misión':'Se han lanzado solas '+solas.length+' misiones')+' (1 h sin elegir): '+solas.map(function(m){ return m.paraAg; }).join(', ')+' · mira «Misiones a DeepAgents».'; }
 }
 function arqCorta(f){ var x=String(f||''); return /^\d\d-\d\d-\d{4} /.test(x)?x.slice(0,5)+' '+x.slice(11):x; }
 function horaOFecha(f){ var x=String(f||''); if(!x) return '—'; if(SENT_HOY&&/^\d\d-\d\d-\d{4} /.test(x)) return x.slice(11); return arqCorta(x); }
 function renderMailArq(){
   var ARQMAILSV=ARQMAILS.filter(mailVisible);
   var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
-  ARQMAILSV.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc(m.accion||m.subj),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,mailLv); });
+  ARQMAILSV.forEach(function(m,i){ h+=lvRow(i,cols,[esc(m.paraAg),esc((m.auto?'⏱ Sola · ':'')+(m.accion||m.subj)),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,mailLv); });
   qs('#mlList').innerHTML=h;
   var m=ARQMAILSV[MSEL], p=qs('#mlPrev');
   if(m){
@@ -9340,7 +9352,7 @@ function renderMailArq(){
     qs('.mb',p).textContent=m.body; arqCapturas(p,m.capturas);
   } else { p.classList.remove('arq'); p.innerHTML=''; p.textContent=ARQ.datos?'Aún no has enviado misiones. Pulsa «Nuevo mensaje».':'Inicie sesión en admira.live para ver las misiones enviadas a los DeepAgents.'; }
   var d=ARQ.datos;
-  qs('#mlSt').textContent=ARQMAILSV.length+(ARQMAILSV.length===1?' misión enviada':' misiones enviadas')+(d?' · '+d.abiertas+' abiertas · '+d.hechas+' hechas':'')+(d&&d.aviso?' · '+d.aviso:'');
+  qs('#mlSt').textContent=ARQMAILSV.length+(ARQMAILSV.length===1?' misión enviada':' misiones enviadas')+(d?' · '+d.abiertas+' abiertas · '+d.hechas+' hechas'+(d.solas?' · ⏱ '+d.solas+' lanzadas solas por el contador':''):'')+(d&&d.aviso?' · '+d.aviso:'');
   updateTrayMail();
 }
 function loadArq(force){
@@ -9382,7 +9394,7 @@ function sugRender(){
   if(!d){ H.textContent='Buscando sugerencias del proyecto…'; var c=document.createElement('div'); c.className='arqo vacio'; c.textContent='Cargando…'; L.appendChild(c); return; }
   if(!d.ok){ H.textContent='Sugerencias no disponibles'; var c2=document.createElement('div'); c2.className='arqo vacio'; c2.textContent=d.error||'sin datos'; L.appendChild(c2); return; }
   var n=SUG.marcadas.length;
-  H.textContent='Sugerencias para '+d.agente+' · proyecto '+d.proyecto+' (según '+d.fuenteEs+') — marcad 1, 2 o 3'+(n?' · '+n+' marcada'+(n>1?'s':''):'');
+  H.textContent='Sugerencias para '+d.agente+' · '+(d.fuente==='seccion'?'sección ':'proyecto ')+d.proyecto+' (según '+d.fuenteEs+(d.orden==='valor'?', por valor: la 1 vale más':'')+') — marcad 1, 2 o 3'+(n?' · '+n+' marcada'+(n>1?'s':''):'');
   H.title=d.aviso||'';
   if(SUG.i>=xs.length) SUG.i=0;
   L.setAttribute('aria-multiselectable','true');
@@ -9402,11 +9414,15 @@ function sugRender(){
 }
 function sugCargar(forzar){
   var para=qs('#arqPara').value, c=SUG.cache[para], n=++SUG.req;
-  if(c&&!forzar&&now()-c.at<60000){ SUG.datos=c.d; sugRender(); arqSubject(); return; }
+  if(c&&!forzar&&now()-c.at<60000){ SUG.datos=c.d; sugRender(); arqSubject(); cntPintar(); return; }
   SUG.datos=null; sugRender();
   fetch(SUG_URL+'?para='+encodeURIComponent(para),{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
-    .then(function(j){ if(n!==SUG.req) return; SUG.datos=j||{ok:false,error:'sin datos'}; if(j&&j.ok) SUG.cache[para]={at:now(),d:j}; sugRender(); arqSubject(); })
+    .then(function(j){ if(n!==SUG.req) return;
+      var antes=SUG.datos&&SUG.datos.tanda&&SUG.datos.tanda.id;
+      if(j&&j.ok&&j.tanda&&j.tanda.ahora) j.tanda.skew=j.tanda.ahora-Date.now();
+      if(antes&&j&&j.tanda&&j.tanda.id&&j.tanda.id!==antes) sugLimpiar();
+      SUG.datos=j||{ok:false,error:'sin datos'}; if(j&&j.ok) SUG.cache[para]={at:now(),d:j}; sugRender(); arqSubject(); cntPintar(); })
     .catch(function(){ if(n!==SUG.req) return; SUG.datos={ok:false,error:'sin conexión'}; sugRender(); });
 }
 function sugMover(d){ var n=sugLista().length; if(!n) return; SUG.i=(SUG.i+d+n)%n; sugRender(); }
@@ -9428,26 +9444,64 @@ function sugEnvio(txt){
   var ed=txt!==SUG.auto.trim();
   return ms.map(function(x){ return {id:x.id,tipo:x.tipo,ref:x.ref,editada:ed}; });
 }
+/* Contador de 1 hora (Carlos t1220u, 29-11-2026): cada tanda de sugerencias vive 1 hora. Si nadie elige, el servidor
+   (cron cada minuto, aunque no haya ningún navegador abierto) lanza sola la sugerencia 1, que es la de más valor según
+   los consejeros, al DeepAgent en su equipo. Unas 24 misiones al día por DeepAgent. Fuente: /api/win95/sugerencias. */
+var CONTADOR_URL='/api/win95/contador';
+var CNT={timer:0,recarga:0};
+function cuentaAtras(ms){ var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; function p(n){ return (n<10?'0':'')+n; } return h?(h+':'+p(m)+':'+p(x)):(p(m)+':'+p(x)); }
+function cntTanda(){ return SUG.datos&&SUG.datos.ok?SUG.datos.tanda:null; }
+function cntPintar(){
+  var el=qs('#arqCnt'); if(!el) return;
+  var d=SUG.datos, t=cntTanda();
+  el.innerHTML='';
+  if(!d||!d.ok){ el.className='arqcnt off'; el.textContent='⏱ Contador: esperando las sugerencias…'; return; }
+  if(!t){ el.className='arqcnt off'; el.textContent='⏱ Sin contador ahora mismo: no se lanzará sola ninguna. '+(d.aviso||''); return; }
+  var b=document.createElement('button'); b.type='button'; b.id='arqCntP';
+  if(t.pausa){ el.className='arqcnt off'; el.appendChild(document.createTextNode('⏸ Contador en pausa: no se lanza sola ninguna misión.')); b.textContent='Reanudar'; b.title='Reanudar el contador de 1 hora'; b.onclick=function(){ cntPausa(false); }; el.insertBefore(b,el.firstChild); return; }
+  var rest=t.vence-(Date.now()+(t.skew||0)), hoy=t.hoy||{n:0,objetivo:24,auto:0};
+  var b0=document.createElement('b');
+  if(t.estado==='lanzando'||rest<=0){
+    el.className='arqcnt fin'; b0.textContent='00:00'; el.appendChild(b0);
+    el.appendChild(document.createTextNode('se está lanzando sola la 1: «'+(t.primera||'')+'» · en un minuto llega la siguiente tanda'));
+    if(!CNT.recarga) CNT.recarga=setTimeout(function(){ CNT.recarga=0; if(qs('#arq').style.display==='block') sugCargar(true); },70000);
+    return;
+  }
+  el.className='arqcnt'+(rest<300000?' urge':'');
+  b0.textContent=cuentaAtras(rest); el.appendChild(b0);
+  el.appendChild(document.createTextNode('si nadie elige, a las '+t.horaVence+' sale sola la 1 (la de más valor) · hoy '+hoy.n+'/'+hoy.objetivo+(hoy.auto?' ('+hoy.auto+(hoy.auto===1?' sola':' solas')+')':'')));
+  el.title='Tanda abierta a las '+(t.creada?new Date(t.creada).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}):'')+' (Madrid). Si envías una misión a este DeepAgent, la tanda queda elegida y empieza otra hora.';
+  b.textContent='Pausar'; b.title='Pausar el contador (no se lanzará sola ninguna misión)'; b.onclick=function(){ cntPausa(true); }; el.insertBefore(b,el.firstChild);
+}
+function cntPausa(on){
+  var st=qs('#arqSt'); st.textContent=on?'Pausando el contador…':'Reanudando el contador…';
+  fetch(CONTADOR_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({pausa:!!on})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }); })
+    .then(function(j){ st.textContent=j&&j.ok?(on?'Contador en pausa: no se lanzará sola ninguna misión hasta que lo reanudes.':'Contador reanudado: la hora empieza a contar.'):'No se pudo cambiar el contador: '+((j&&j.error)||'error'); SUG.cache={}; sugCargar(true); })
+    .catch(function(){ st.textContent='No se pudo cambiar el contador: sin conexión.'; });
+}
+function cntArrancar(){ cntParar(); cntPintar(); CNT.timer=setInterval(cntPintar,1000); }
+function cntParar(){ if(CNT.timer) clearInterval(CNT.timer); CNT.timer=0; if(CNT.recarga) clearTimeout(CNT.recarga); CNT.recarga=0; }
 function openArq(){
   var w=qs('#arq'); if(!w) return;
   w.style.display='block';
   if(TASKS.arq&&TASKS.arq.min) toggleTask('arq');
   addTask('arq','Nuevo mensaje','inbox',[w]); focusWin(w);
-  qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; sugCargar(false); arqSubject();
+  qs('#arqSt').textContent='Elige el DeepAgent y marca 1, 2 o 3 sugerencias (clic, o ↑/↓ + Espacio) o escribe la acción, y pulsa Enviar.'; SUG.i=0; sugCargar(false); arqSubject(); cntArrancar();
   try{ qs('#arqIn').focus(); }catch(e){}
 }
-function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); }
+function closeArq(){ var w=qs('#arq'); if(!w) return; w.style.display='none'; removeTask('arq'); cntParar(); }
 function enviarArq(){
   if(ARQ.enviando) return;
   var inp=qs('#arqIn'), para=qs('#arqPara').value, txt=String(inp.value||'').trim(), st=qs('#arqSt'), btn=qs('#arqSend');
   if(txt.length<5){ st.textContent='Escribe la acción (mínimo 5 caracteres).'; return; }
   ARQ.enviando=true; btn.disabled=true; st.textContent='Enviando la misión…'; net('tx');
   var msgId='arq-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt)})})
+  fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt),tanda:(cntTanda()&&cntTanda().id)||undefined})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
-      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'; sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
     .catch(function(){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'; });

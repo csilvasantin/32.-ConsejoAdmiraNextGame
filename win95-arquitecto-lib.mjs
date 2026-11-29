@@ -22,6 +22,8 @@ export const MAX_ACCION = 1500;
 export const MIN_ACCION = 5;
 export const MAX_ITEMS = 60;
 export const SEP_ARQ = "———";
+/** Marca de las misiones que lanza solas el contador de 1 hora (Carlos t1220u). */
+export const PREFIJO_AUTO = "(auto · 1 h sin elegir)";
 export const ACCION_EJEMPLO = "Crea una bandera ASCII de un país al azar";
 
 /** Destinatarios: DeepAgents por equipo. Ampliable a otros equipos añadiendo filas. */
@@ -148,7 +150,9 @@ export function desdeEncargo(item, detalle) {
   const enviadoMs = aMs(x.ts);
   const inicioMs = aMs(x.in_progress_at) || aMs(x.ack_at);
   const finMs = st === "done" || st === "blocked" ? (aMs(x.done_at) || aMs(x.updated_at)) : 0;
-  const accion = sanear(accionDe(x.text));
+  const accion0 = sanear(accionDe(x.text));
+  const auto = accion0.startsWith(PREFIJO_AUTO);
+  const accion = auto ? accion0.slice(PREFIJO_AUTO.length).trim() : accion0;
   const resultado = sanear(String(x.note || "")).trim();
   const capturas = capturasDe(x);
   const etiqueta = x.etiqueta ? String(x.etiqueta) : `#${n}`;
@@ -157,6 +161,7 @@ export function desdeEncargo(item, detalle) {
   const lineas = [
     `Misión ${etiqueta} · ${nombre} · ${equipo}`,
     `Acción: ${accion}`,
+    ...(auto ? ["⏱ Lanzada sola por el contador: nadie eligió en 1 hora y salió la sugerencia 1 (la de más valor según los consejeros)."] : []),
     "",
     `Enviada: ${cuandoMadrid(enviadoMs) || "sin dato"} (Madrid)`,
     `Inicio:  ${cuandoMadrid(inicioMs) || (st === "pending" ? "aún no la ha cogido" : "sin dato")}${inicioMs ? " (Madrid)" : ""}`,
@@ -171,10 +176,11 @@ export function desdeEncargo(item, detalle) {
   ];
   return {
     id: `arq-${n}`, encargo: n, etiqueta, estado: st, estadoEs: estadoEs(st),
-    de: st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : "Carlos (Arquitecto)",
+    auto,
+    de: st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)"),
     para: st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : `${nombre} · ${equipo}`,
     destino: destino ? destino.id : "", nombre, equipo,
-    asunto: (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : "") + asunto(accion),
+    asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + asunto(accion),
     accion, resultado,
     enviado: cuandoMadrid(enviadoMs), inicio: cuandoMadrid(inicioMs), fin: cuandoMadrid(finMs), duracion: dur,
     enviadoMs, inicioMs, finMs,
@@ -207,6 +213,7 @@ export function construirArq({ bandejas = {}, detalles = {}, ahora = Date.now(),
     total: lista.length,
     hechas: lista.filter((x) => x.estado === "done").length,
     abiertas: lista.filter((x) => ["pending", "ack", "in_progress"].includes(x.estado)).length,
+    solas: lista.filter((x) => x.auto).length,
     items: lista,
     notaTerminal: "La ventana de terminal en el equipo destino la abre (o no) el vigilante de cada DeepAgent; admira.live solo entrega el encargo y recoge el cierre.",
   };

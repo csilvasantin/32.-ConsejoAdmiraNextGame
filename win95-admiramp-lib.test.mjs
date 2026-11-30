@@ -623,3 +623,22 @@ test("teclas multimedia: metadatos de la Media Session solo con Winamp sonando o
   assert.match(html, /function ampMediaSessionSync\(/);
   assert.match(html, /ampMediaSessionSync\(\); \} \}catch\(e\)\{\}/);
 });
+
+test("lista desplazable: seguir la fila actual y pulgar de la barra (#7923)", async () => {
+  const { plScrollToRow, plThumbTop } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(plScrollToRow(0, 96, 3), 0);        // visible: no se mueve
+  assert.equal(plScrollToRow(0, 96, 10), 36);      // fila 11 abajo: lo justo
+  assert.equal(plScrollToRow(60, 96, 2), 24);      // fila 3 arriba
+  assert.equal(plThumbTop(0, 200, 100, 100), 1);
+  assert.equal(plThumbTop(100, 200, 100, 100), 81);
+  assert.equal(plThumbTop(50, 200, 100, 100), 41);
+  assert.equal(plThumbTop(0, 80, 100, 100), 1);   // cabe todo
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /qs\('#plist'\)\.addEventListener\('wheel'/);
+  assert.match(html, /var keepTop=box\.scrollTop;/);
+});
+
+test("la lista no se desborda sobre los botones: alto forzado frente al height:auto!important del CSS (#7923)", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /list\.style\.setProperty\('height',listH\+'px','important'\)/);
+});

@@ -3270,6 +3270,11 @@ function ampMediaSessionSync(force){
     ms.playbackState=m.state;
   }catch(e){}
 }
+/* Lista de reproducción desplazable: rueda, barra lateral arrastrable y seguimiento de la canción actual (#7923). */
+var PL_SCROLL={cur:-1};
+function plScrollToRow(st,vh,row,rh){ rh=rh||12; var top=Math.max(0,row)*rh; if(top<st) return top; if(top+rh>st+vh) return Math.max(0,top+rh-vh); return st; }
+function plThumbTop(st,sh,vh,th,kh){ kh=kh||18; var max=Math.max(0,sh-vh), room=Math.max(0,th-kh-2); if(!max) return 1; return 1+Math.round(clamp(st/max,0,1)*room); }
+function plSyncThumb(){ var box=qs('#plist'), sb=qs('#plw .plsb'), k=sb&&sb.firstElementChild; if(!box||!k) return; k.style.top=plThumbTop(box.scrollTop,box.scrollHeight,box.clientHeight,sb.clientHeight,18)+'px'; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -3379,6 +3384,7 @@ function drawEqGraph(){
 }
 function renderPlaylist(){
   var box=qs('#plist'); if(!box) return;
+  var keepTop=box.scrollTop;
   box.replaceChildren();
   CONFIG.tracks.forEach(function(t,i){
     var r=document.createElement('div'); r.className='prow'; r.innerHTML='<span class="n"></span><span class="d"></span>';
@@ -3388,6 +3394,10 @@ function renderPlaylist(){
     box.appendChild(r);
   });
   qsa('.prow',box).forEach(function(r,i){ r.classList.toggle('cur',i===PL.cur); r.classList.toggle('sel',i===PL.sel); });
+  box.scrollTop=keepTop;
+  // Sigue a la canción que suena cuando cambia (como Winamp): la fila actual entra en vista moviendo lo mínimo (#7923).
+  if(PL_SCROLL.cur!==PL.cur){ PL_SCROLL.cur=PL.cur; box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.cur,12); }
+  plSyncThumb();
   if(typeof drawPlInfo==='function') drawPlInfo();
   ampProbeDurations();
 }
@@ -3689,8 +3699,9 @@ function layoutPlaylistWin(el){
   var pad=10, footer=23, sbw=7, gap=9, btnH=13, bottom=7;
   w=Math.max(w,275); h=Math.max(h,140);
   var listH=Math.max(24,h-footer-18), listW=Math.max(40,w-pad-gap-sbw), listRight=gap+sbw;
-  if(list){ list.style.left=pad+'px'; list.style.top='18px'; list.style.right=listRight+'px'; list.style.bottom='auto'; list.style.width=listW+'px'; list.style.height=listH+'px'; list.style.overflow='hidden'; list.style.fontSize=Math.min(14,Math.max(9,Math.round(9*(w/275))))+'px'; }
-  if(sb){ sb.style.left=(w-gap-sbw)+'px'; sb.style.top='18px'; sb.style.right='auto'; sb.style.bottom='auto'; sb.style.width=sbw+'px'; sb.style.height=listH+'px'; }
+  if(list){ list.style.left=pad+'px'; list.style.top='18px'; list.style.right=listRight+'px'; list.style.bottom='auto'; list.style.width=listW+'px'; list.style.setProperty('height',listH+'px','important'); list.style.overflow='hidden'; list.style.fontSize=Math.min(14,Math.max(9,Math.round(9*(w/275))))+'px'; }
+  if(sb){ sb.style.left=(w-gap-sbw)+'px'; sb.style.top='18px'; sb.style.right='auto'; sb.style.bottom='auto'; sb.style.width=sbw+'px'; sb.style.setProperty('height',listH+'px','important'); }
+  if(typeof plSyncThumb==='function') plSyncThumb();
   if(tools){ tools.style.left=pad+'px'; tools.style.right=pad+'px'; tools.style.bottom=bottom+'px'; tools.style.height=btnH+'px'; }
   if(info){ var tw=Math.max(84, Math.round((tools&&tools.clientWidth?tools.clientWidth:listW)-170)); if(info.width!==tw){ info.width=tw; info.height=9; } if(typeof drawPlInfo==='function') drawPlInfo(); }
 }
@@ -11712,6 +11723,14 @@ function init(){
   },true);
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
+  // Lista: la rueda desplaza 3 filas y la barra lateral se arrastra o se pulsa para saltar (#7923).
+  qs('#plist').addEventListener('wheel',function(e){ if(!e.deltaY) return; e.preventDefault(); this.scrollTop+=(e.deltaY>0?36:-36); plSyncThumb(); },{passive:false});
+  (function(){ var sb=qs('#plw .plsb'), box=qs('#plist'), drag=false; if(!sb||!box) return;
+    function to(e){ var r=sb.getBoundingClientRect(), f=r.height>18?clamp((e.clientY-r.top-9)/(r.height-18),0,1):0; box.scrollTop=f*Math.max(0,box.scrollHeight-box.clientHeight); plSyncThumb(); }
+    sb.addEventListener('pointerdown',function(e){ e.stopPropagation(); drag=true; try{ sb.setPointerCapture(e.pointerId); }catch(_){} to(e); });
+    sb.addEventListener('pointermove',function(e){ if(drag) to(e); });
+    sb.addEventListener('pointerup',function(){ drag=false; }); sb.addEventListener('pointercancel',function(){ drag=false; });
+  })();
   qs('#bEject').addEventListener('click',function(){ AMP_EJECT_PLAY=true; overrideMarq('ABRIR ARCHIVO...'); qs('#ampFile').click(); });
   // Rueda del ratón sobre el player: volumen ±5 % por muesca, como en Winamp (#7900). Throttle para trackpads.
   var ampWheelT=0;

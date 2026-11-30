@@ -694,3 +694,20 @@ export function ampMediaMeta(state, idx, track) {
     state: state === "pause" ? "paused" : "playing",
   };
 }
+
+/**
+ * Lista de reproducción desplazable (#7923): scrollTop que deja visible la fila `row` (alto rowH)
+ * moviendo lo mínimo, y posición del pulgar de la barra lateral.
+ */
+export function plScrollToRow(scrollTop, viewH, row, rowH = 12) {
+  const top = Math.max(0, row) * rowH;
+  if (top < scrollTop) return top;
+  if (top + rowH > scrollTop + viewH) return Math.max(0, top + rowH - viewH);
+  return scrollTop;
+}
+export function plThumbTop(scrollTop, scrollH, viewH, trackH, thumbH = 18) {
+  const max = Math.max(0, scrollH - viewH);
+  const room = Math.max(0, trackH - thumbH - 2);
+  if (!max) return 1;
+  return 1 + Math.round(Math.min(1, Math.max(0, scrollTop / max)) * room);
+}

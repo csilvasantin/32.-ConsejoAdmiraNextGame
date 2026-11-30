@@ -1746,7 +1746,7 @@ Comprobar piezas:
 Al abrir el icono NO arranca solo (openAmp(false)). Suena al pulsar
 Reproducir o al abrir una pista de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
-←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
+←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir: no/todas/una (#7881, #8025) ·
 J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
 la canción que suena (#7960). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
@@ -2584,7 +2584,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bNext" style="left:104px;top:73px"></div>
       <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
-      <div class="sk tog on" id="tRep" style="left:206px;top:76px;width:30px;height:12px">REP</div>
+      <div class="sk tog on" id="tRep" title="Repetir: no / todas / una (R)" style="left:206px;top:76px;width:30px;height:12px">REP</div>
       <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
       </div>
     </div>
@@ -3392,7 +3392,7 @@ function step(dir){
   if(PL.shuffle&&dir>0) i=(PL.cur+1+Math.floor(Math.random()*(n-1)))%n; else i=(PL.cur+dir+n)%n;
   if(PL.state==='stop'){ PL.cur=i; PL.sel=i; MARQ.dirty=true; renderPlaylist(); } else play(i);
 }
-function onTrackEnd(){ SEQ.playing=false; if(ampEndAction({stopAfter:AMP_STOP_AFTER})==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
+function onTrackEnd(){ SEQ.playing=false; var endA=ampEndAction({stopAfter:AMP_STOP_AFTER,repeatOne:PL.repeat&&PL.repeatOne}); if(endA==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(endA==='again'){ play(PL.cur); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
 function seekTo(frac){
   if(PL.state==='stop') return; var t=CONFIG.tracks[PL.cur];
   if(t.src&&A.el){ if(isFinite(A.el.duration)) A.el.currentTime=frac*A.el.duration; }
@@ -3469,7 +3469,11 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
 // Parar al acabar la canción actual: Ctrl+V o Ctrl+clic en ⏹, como en Winamp (#7960). Cualquier stop lo anula.
 var AMP_STOP_AFTER=false;
 function ampStopAfterKey(key,m){ m=m||{}; return !!(m.ctrlKey&&!m.altKey&&!m.metaKey&&String(key||'').toLowerCase()==='v'); }
-function ampEndAction(o){ return o&&o.stopAfter?'stop':'next'; }
+function ampEndAction(o){ return o&&o.stopAfter?'stop':o&&o.repeatOne?'again':'next'; }
+// #8025: REP cicla NO → TODAS → UNA (repetir la canción que suena), como en Winamp. ⏮/⏭ siguen moviendo de pista.
+function ampRepeatNext(repeat,one){ return !repeat?{repeat:true,one:false}:!one?{repeat:true,one:true}:{repeat:false,one:false}; }
+function ampRepeatInfo(repeat,one){ return repeat&&one?{label:'REP 1',marq:'REPETIR: UNA'}:repeat?{label:'REP',marq:'REPETIR: TODAS'}:{label:'REP',marq:'REPETIR: NO'}; }
+function ampRepeatPaint(){ var b=qs('#tRep'); if(!b) return; var r=ampRepeatInfo(PL.repeat,PL.repeatOne); b.classList.toggle('on',!!PL.repeat); b.textContent=r.label; b.title='Repetir: '+(PL.repeat?(PL.repeatOne?'una':'todas'):'no')+' (R)'; }
 function ampToggleStopAfter(){
   if(PL.state!=='play'&&PL.state!=='pause'){ overrideMarq('NADA SONANDO'); return; }
   AMP_STOP_AFTER=!AMP_STOP_AFTER; overrideMarq('PARAR AL ACABAR: '+(AMP_STOP_AFTER?'SI':'NO'));
@@ -12043,7 +12047,7 @@ function ampStateNow(){
   var t=CONFIG.tracks[PL.cur], key=ampTrackKey(t), pos=PL.state==='stop'?0:elapsed();
   if(AMP_RESUME&&PL.state==='stop'){ key=AMP_RESUME.key; pos=AMP_RESUME.pos; }
   if(t&&t.local) { key=''; pos=0; }
-  return {v:1,at:Date.now(),vol:VOL?Math.round(VOL.v*1000)/1000:0.8,bal:BAL?Math.round(BAL.v*1000)/1000:0.5,shuffle:!!PL.shuffle,repeat:!!PL.repeat,key:key||'',pos:Math.max(0,Math.round(pos||0))};
+  return {v:1,at:Date.now(),vol:VOL?Math.round(VOL.v*1000)/1000:0.8,bal:BAL?Math.round(BAL.v*1000)/1000:0.5,shuffle:!!PL.shuffle,repeat:!!PL.repeat,repeatOne:!!(PL.repeat&&PL.repeatOne),key:key||'',pos:Math.max(0,Math.round(pos||0))};
 }
 function saveAmpState(){
   if(MODE!=='interactive') return;
@@ -12062,8 +12066,8 @@ function restoreAmpState(){
   if(VOL&&isFinite(o.vol)) VOL.set(clamp(+o.vol,0,1),true);
   if(BAL&&isFinite(o.bal)) BAL.set(clamp(+o.bal,0,1),true);
   applyVol();
-  PL.shuffle=!!o.shuffle; PL.repeat=!!o.repeat;
-  var sh=qs('#tShuf'), rp=qs('#tRep'); if(sh) sh.classList.toggle('on',PL.shuffle); if(rp) rp.classList.toggle('on',PL.repeat);
+  PL.shuffle=!!o.shuffle; PL.repeat=!!o.repeat; PL.repeatOne=!!(o.repeat&&o.repeatOne);
+  var sh=qs('#tShuf'); if(sh) sh.classList.toggle('on',PL.shuffle); ampRepeatPaint();
   AMP_RESUME=o.key?{key:String(o.key),pos:Math.max(0,+o.pos||0)}:null;
   ampApplyResume();
 }
@@ -13229,8 +13233,8 @@ function resetDesktop(){
   EQV=[0,0,0,0,0,0,0,0,0,0]; PRE=0; PRESET_I=0; EQS.forEach(function(s){ s.set(0.5,true); }); PRES.set(0.5,true);
   PL.eqOn=true; qs('#eqOn').classList.add('on'); applyEq(); drawEqGraph();
   VOL.set(0.8,true); BAL.set(0.5,true); applyVol();
-  PL.cur=0; PL.sel=0; PL.shuffle=false; PL.repeat=true; VZ.mode=VZ_MODE_BARS; MARQ.dirty=true;
-  qs('#tShuf').classList.remove('on'); qs('#tRep').classList.add('on');
+  PL.cur=0; PL.sel=0; PL.shuffle=false; PL.repeat=true; PL.repeatOne=false; VZ.mode=VZ_MODE_BARS; MARQ.dirty=true;
+  qs('#tShuf').classList.remove('on'); ampRepeatPaint();
   ['#eqw','#plw'].forEach(function(s){ qs(s).removeAttribute('data-hidden'); }); qs('#tEQ').classList.add('on'); qs('#tPL').classList.add('on');
   qs('#amp').style.left='182px'; qs('#amp').style.top='16px'; qs('#eqw').style.left='182px'; qs('#eqw').style.top='132px'; qs('#plw').style.left='182px'; qs('#plw').style.top='248px'; qs('#note').style.left='150px'; qs('#note').style.top='50px';
   qs('#shut').style.display='none'; qs('#shade').style.display='none'; hideBoot();
@@ -13398,7 +13402,7 @@ function init(){
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });
   qs('#tShuf').addEventListener('click',function(){ PL.shuffle=!PL.shuffle; this.classList.toggle('on',PL.shuffle); overrideMarq('MEZCLA: '+(PL.shuffle?'SI':'NO')); saveAmpState(); });
-  qs('#tRep').addEventListener('click',function(){ PL.repeat=!PL.repeat; this.classList.toggle('on',PL.repeat); overrideMarq('REPETIR: '+(PL.repeat?'SI':'NO')); saveAmpState(); });
+  qs('#tRep').addEventListener('click',function(){ var r=ampRepeatNext(PL.repeat,PL.repeatOne); PL.repeat=r.repeat; PL.repeatOne=r.one; ampRepeatPaint(); overrideMarq(ampRepeatInfo(PL.repeat,PL.repeatOne).marq); saveAmpState(); });
   qs('#eqOn').addEventListener('click',function(){ PL.eqOn=!PL.eqOn; this.classList.toggle('on',PL.eqOn); applyEq(); drawEqGraph(); });
   qs('#eqAuto').addEventListener('click',function(){ this.classList.toggle('on'); });
   function renderEqPresets(){

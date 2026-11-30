@@ -8934,7 +8934,7 @@ function openMpMenu(kind,btn){
     if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
     var row=document.createElement('div'); row.className='mi2'+(it.disabled?' disabled':'');
     if(typeof it.checked==='boolean'){
-      row.setAttribute('role','menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
+      row.setAttribute('role',kind==='edicion'?'menuitemcheckbox':'menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
       row.setAttribute('aria-disabled',String(!!it.disabled));
       if(it.checked){ var mark=document.createElement('span'); mark.textContent='✓'; mark.style.cssText='position:absolute;left:5px'; row.appendChild(mark); }
     }

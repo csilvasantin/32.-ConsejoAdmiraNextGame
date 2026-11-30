@@ -31,13 +31,13 @@ export const VIDA = {
 //  · /api/*  → endpoints de máquina y de otras webs (CORS *, tokens propios). No cambian hoy.
 //  · /auth/* → el login de Google (worker admira-auth-edge).  /puerta/* → canje de la cookie.
 //  · la verja y sus diccionarios (auth-gate.js, admira-idioma*.js): sin ellos no hay login.
-//  · /version.json → lo lee admiranext.com/webmaster desde otro sitio; solo sello y commit.
+//  · /version.json y /releases.json → los lee admiranext.com/webmaster y Ayuda de Win95; solo sello, quién y novedades.
 //  · el badge del invitado (ubicacion/invitado): página pública por diseño (QR del badge).
 //  · vídeo, audio e imagen bajo /assets/ y /presentaciones/: los incrustan admiranext.com y
 //    las presentaciones del MCP. Son binarios: ni código, ni direcciones.
 const PUBLICO_EXACTO = new Set([
   '/auth-gate.js', '/admira-idioma.js', '/admira-idioma-paginas.js', '/admira-idioma-sitio.js',
-  '/version.json', '/robots.txt', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
+  '/version.json', '/releases.json', '/robots.txt', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
   '/ubicacion/invitado', '/ubicacion/invitado.html', '/ubicacion/manifest.webmanifest',
   '/admira-logo-retro.svg', '/app/apple-touch-icon.png',
 ]);

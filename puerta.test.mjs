@@ -11,7 +11,7 @@ const ctx = (path, { cookie, accept, env = { PUERTA_FIRMA: S }, method = 'GET', 
 });
 
 test('lista pública acotada', () => {
-  for (const p of ['/auth-gate.js', '/version.json', '/api/consejo/tts', '/auth/callback', '/ubicacion/invitado', '/assets/mouth-v2/boca-v2-ciclo.mp4', '/assets/x/y.png'])
+  for (const p of ['/auth-gate.js', '/version.json', '/releases.json', '/api/consejo/tts', '/auth/callback', '/ubicacion/invitado', '/assets/mouth-v2/boca-v2-ciclo.mp4', '/assets/x/y.png'])
     assert.equal(esPublico(p), true, p);
   for (const p of ['/', '/interactive', '/escena0/', '/failover.js', '/app.flt-100529.js', '/assets/interface-cli.js', '/assets/x.svg', '/assets/../app.js', '/assets/%2e%2e/a.mp4', '/control/', '/mcp/llms.txt', '/fleet-control/server.js', '/backups/x/machines.json.bak'])
     assert.equal(esPublico(p), false, p);
@@ -49,6 +49,7 @@ test('con cookie válida: contenido privado', async () => {
 test('falla cerrada sin secreto', async () => {
   assert.equal((await onRequest(ctx('/', { env: {} }))).status, 503);
   assert.equal((await onRequest(ctx('/version.json', { env: {} }))).status, 200);
+  assert.equal((await onRequest(ctx('/releases.json', { env: {} }))).status, 200);
 });
 
 test('kiosco: llave correcta abre, incorrecta no', async () => {

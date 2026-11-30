@@ -20,8 +20,13 @@ export function plClave(p) {
   return p ? String(p.id || p.stockId || p.url || "") : "";
 }
 
-export function plNombre(id) {
-  return PL_NOMBRES[id] || id;
+export function plNombre(id, st) {
+  if (PL_NOMBRES[id]) return PL_NOMBRES[id];
+  const custom = st && Array.isArray(st.custom) ? st.custom : [];
+  for (const c of custom) {
+    if (c && c.id === id) return c.name || id;
+  }
+  return id;
 }
 
 export function plEmptyState() {
@@ -30,10 +35,23 @@ export function plEmptyState() {
 
 export function plNormalizeState(raw) {
   const st = raw && typeof raw === "object" ? raw : {};
+  const custom = [];
+  const seen = new Set();
+  if (Array.isArray(st.custom)) {
+    for (const c of st.custom) {
+      if (!c || typeof c !== "object") continue;
+      const id = String(c.id || "").trim();
+      const name = String(c.name || c.id || "").trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      custom.push({ id, name: name || id });
+    }
+  }
   return {
     v: 1,
     selected: st.selected || PL_DEFAULT,
     overlays: st.overlays && typeof st.overlays === "object" ? st.overlays : {},
+    custom,
   };
 }
 
@@ -170,3 +188,93 @@ export function clampWinLeft(left, width, deskW = 640) {
   if (l > max) return max;
   return l;
 }
+
+export function plOficialesIds(officialIds) {
+  const list = Array.isArray(officialIds) && officialIds.length
+    ? officialIds
+    : Object.keys(PL_NOMBRES);
+  const out = [];
+  const seen = new Set();
+  for (const id of list) {
+    const s = String(id || "").trim();
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+  }
+  return out;
+}
+
+export function plAllIds(officialIds, st) {
+  const next = plNormalizeState(st);
+  const out = plOficialesIds(officialIds);
+  const seen = new Set(out);
+  for (const c of next.custom) {
+    if (!c || !c.id || seen.has(c.id)) continue;
+    seen.add(c.id);
+    out.push(c.id);
+  }
+  return out;
+}
+
+export function plContar(officialIds, st) {
+  return plAllIds(officialIds, st).length;
+}
+
+export function plSlugNombre(name) {
+  const s = String(name || "")
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return s || "playlist";
+}
+
+export function plCrearLista(st, name, officialIds) {
+  const next = plNormalizeState(st);
+  const nombre = String(name || "").replace(/[\r\n\\/:*?"<>|]/g, "").trim().slice(0, 60);
+  if (!nombre) return { ok: false, error: "nombre", st: next };
+  const official = plOficialesIds(officialIds);
+  const aliases = new Map();
+  const remember = (key, id) => {
+    const k = String(key || "").replace(/^#/, "").trim().toLowerCase();
+    if (k && !aliases.has(k)) aliases.set(k, id);
+  };
+  for (const id of official) {
+    remember(id, id);
+    remember(PL_NOMBRES[id], id);
+  }
+  for (const c of next.custom) {
+    remember(c.id, c.id);
+    remember(c.name, c.id);
+  }
+  const existing = aliases.get(nombre.replace(/^#/, "").trim().toLowerCase());
+  if (existing) {
+    next.selected = existing;
+    return { ok: true, exists: true, id: existing, st: next };
+  }
+  let id = plSlugNombre(nombre);
+  const used = new Set([...official, ...next.custom.map((c) => c.id)]);
+  if (used.has(id)) {
+    let n = 2;
+    while (used.has(id + "-" + n)) n += 1;
+    id = id + "-" + n;
+  }
+  next.custom = next.custom.concat([{ id, name: nombre }]);
+  next.selected = id;
+  if (!next.overlays[id]) next.overlays[id] = { order: [], removed: [], added: [] };
+  return { ok: true, exists: false, id, st: next };
+}
+
+export function plAnadirVarios(tagsCache, st, tag, recs) {
+  let next = plNormalizeState(st);
+  const id = tag || next.selected || PL_DEFAULT;
+  for (const rec of Array.isArray(recs) ? recs : []) {
+    next = plAnadirItem(tagsCache, next, id, rec);
+  }
+  next.selected = id;
+  return next;
+}
+

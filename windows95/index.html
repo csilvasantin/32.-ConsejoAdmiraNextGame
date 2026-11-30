@@ -249,6 +249,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #nap input.fin.focus::after{content:none;display:none}
 #nap .nap-pl-bar{margin:0 0 6px;display:flex;align-items:center;gap:6px}
 #napPlSel{height:21px;max-width:220px;font:11px Tahoma,"MS Sans Serif",Verdana,Arial,sans-serif;background:#fff;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#nap .btn.nap-plus{min-width:23px;width:23px;height:21px;padding:0;margin:0;font-size:13px;line-height:19px;font-weight:bold}
+#nap .nap-player .btn.nap-plus{height:22px;margin-right:4px}
+#nap .hdr .st{max-width:360px;white-space:normal}
+#nap .sbar #napS1{flex:1;min-width:0}
+#nap .sbar #napS2{flex:none;width:110px}
+#nap .sbar #napS3{flex:none;width:80px}
 #napHome .lvr{cursor:grab;height:18px}
 #napHome .lvr.dragging{opacity:.55;cursor:grabbing}
 #napHome .lvr.drop-before{box-shadow:inset 0 2px 0 #000080}
@@ -2165,13 +2171,13 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <script type="application/json" id="misiones-fallback-seed">{"ok":true,"generado":1795687800000,"generado_madrid":"26-11-2026 11:10","aviso":"","fuente":"admira.live","carpetas":[{"id":"fld-deep-neo","padre":"misiones","persona":"Neo","nombre":"Neo - #7621 Screen sync AdmiraNeXT01–05","principal":{"encargo":7621,"estado":"in_progress","estado_es":"en curso","titulo":"Screen sync AdmiraNeXT01–05","maquina":"macstudio","acuseMs":0},"abiertos":[{"encargo":7687,"etiqueta":"#7687.11.24","estado":"pending","estado_es":"pendiente","titulo":"StreamDeck","cuandoMs":1795515180000,"acuseMs":0},{"encargo":7632,"etiqueta":"#7632.11.20","estado":"blocked","estado_es":"bloqueado","titulo":"Modo Demo del player en las ultrawide…","cuandoMs":1795172160000,"acuseMs":0},{"encargo":7621,"etiqueta":"#7621.11.19","estado":"in_progress","estado_es":"en curso","titulo":"Screen sync AdmiraNeXT01–05","cuandoMs":1795073400000,"acuseMs":0}],"hechas":[],"ficheros":[{"id":"doc-mision-neo","nombre":"Misión del día.txt","texto":"MISIÓN DEL DÍA — Neo\n26-11-2026 11:10 hora de Madrid\n\nEncargo: #7621 (#7621.11.19)\nTítulo: Screen sync AdmiraNeXT01–05\nEstado: en curso\nMáquina: macstudio\nÚltimo latido: sin verificar\n\nResumen:\nRetoma de #7612 (Screen sync AdmiraNeXT01–05), sesión nueva. Los cinco PCs están listos; falta que Carlos pulse SINCRO en admiranext.com/demo.\n\nDocumento de solo lectura, hidratado desde admira.live. Sin secretos.","mtime":1795073400000},{"id":"doc-encargos-neo","nombre":"Encargos abiertos.txt","texto":"ENCARGOS ABIERTOS — Neo\n26-11-2026 11:10 hora de Madrid\n\n• #7687 · pendiente · StreamDeck\n  Máquina: macstudio · 24-11-2026 11:13\n• #7632 · bloqueado · Modo Demo del player en las ultrawide…\n  Máquina: macstudio · 20-11-2026 11:56\n• #7621 · en curso · Screen sync AdmiraNeXT01–05\n  Máquina: macstudio · 19-11-2026 08:30\n\nÚltimo latido de cada máquina: sin verificar en este visor.\nSolo lectura. Sin secretos, IPs ni claves.","mtime":1795073400000}]},{"id":"fld-deep-trinity","padre":"misiones","persona":"Trinity","nombre":"Trinity - #7736 Webhook Huang y espejo #7536","principal":{"encargo":7736,"estado":"pending","estado_es":"pendiente","titulo":"Webhook Huang y espejo #7536","maquina":"macbookairrosa","acuseMs":0},"abiertos":[{"encargo":7736,"etiqueta":"#7736.11.26","estado":"pending","estado_es":"pendiente","titulo":"Webhook Huang y espejo #7536","cuandoMs":1795680000000,"acuseMs":0},{"encargo":7693,"etiqueta":"#7693.11.25","estado":"blocked","estado_es":"bloqueado","titulo":"Prueba viva de los 6 webhooks principales y cruce…","cuandoMs":1795598040000,"acuseMs":0},{"encargo":7692,"etiqueta":"#7692.11.25","estado":"pending","estado_es":"pendiente","titulo":"Webhook Huang y espejo #7536","cuandoMs":1795597980000,"acuseMs":0}],"hechas":[],"ficheros":[{"id":"doc-mision-trinity","nombre":"Misión del día.txt","texto":"MISIÓN DEL DÍA — Trinity\n26-11-2026 11:10 hora de Madrid\n\nEncargo: #7736 (#7736.11.26)\nTítulo: Webhook Huang y espejo #7536\nEstado: pendiente\nMáquina: macbookairrosa\nÚltimo latido: sin verificar\n\nResumen:\nTitular: Retoma control mañana 26-nov — Reparar el 401 del webhook de Huang y cerrar el espejo #7536\n\nDocumento de solo lectura, hidratado desde admira.live. Sin secretos.","mtime":1795680000000},{"id":"doc-encargos-trinity","nombre":"Encargos abiertos.txt","texto":"ENCARGOS ABIERTOS — Trinity\n26-11-2026 11:10 hora de Madrid\n\n• #7736 · pendiente · Webhook Huang y espejo #7536\n  Máquina: macbookairrosa · 26-11-2026 09:00\n• #7693 · bloqueado · Prueba viva de los 6 webhooks principales y cruce…\n  Máquina: macbookpronegro14 · 25-11-2026 10:14\n• #7692 · pendiente · Webhook Huang y espejo #7536\n  Máquina: macbookairrosa · 25-11-2026 10:13\n\nÚltimo latido de cada máquina: sin verificar en este visor.\nSolo lectura. Sin secretos, IPs ni claves.","mtime":1795680000000}]},{"id":"fld-deep-morfeo","padre":"misiones","persona":"Morfeo","nombre":"Morfeo - #7706 Vuelta al 95, partir de main","principal":{"encargo":7706,"estado":"pending","estado_es":"pendiente","titulo":"Vuelta al 95, partir de main","maquina":"win95","acuseMs":0},"abiertos":[{"encargo":7706,"etiqueta":"#7706.11.25","estado":"pending","estado_es":"pendiente","titulo":"Vuelta al 95, partir de main","cuandoMs":1795626180000,"acuseMs":0},{"encargo":7704,"etiqueta":"#7704.11.25","estado":"pending","estado_es":"pendiente","titulo":"Vuelta al 95","cuandoMs":1795614720000,"acuseMs":0},{"encargo":7701,"etiqueta":"#7701.11.25","estado":"pending","estado_es":"pendiente","titulo":"Vuelta al 95","cuandoMs":1795611900000,"acuseMs":0},{"encargo":7695,"etiqueta":"#7695.11.25","estado":"pending","estado_es":"pendiente","titulo":"Demo /sala-voz Jobs↔Elon en las dos pantallas","cuandoMs":1795598040000,"acuseMs":0}],"hechas":[],"ficheros":[{"id":"doc-mision-morfeo","nombre":"Misión del día.txt","texto":"MISIÓN DEL DÍA — Morfeo\n26-11-2026 11:10 hora de Madrid\n\nEncargo: #7706 (#7706.11.25)\nTítulo: Vuelta al 95, partir de main\nEstado: pendiente\nMáquina: win95\nÚltimo latido: sin verificar\n\nResumen:\n«Vuelta al 95» (admira.live/windows95). Parte siempre de main y no subas tu HTML antiguo.\n\nDocumento de solo lectura, hidratado desde admira.live. Sin secretos.","mtime":1795626180000},{"id":"doc-encargos-morfeo","nombre":"Encargos abiertos.txt","texto":"ENCARGOS ABIERTOS — Morfeo\n26-11-2026 11:10 hora de Madrid\n\n• #7706 · pendiente · Vuelta al 95, partir de main\n  Máquina: win95 · 25-11-2026 18:03\n• #7704 · pendiente · Vuelta al 95\n  Máquina: win95 · 25-11-2026 14:52\n• #7701 · pendiente · Vuelta al 95\n  Máquina: win95 · 25-11-2026 14:05\n• #7695 · pendiente · Demo /sala-voz Jobs↔Elon en las dos pantallas\n  Máquina: macmini · 25-11-2026 10:14\n\nÚltimo latido de cada máquina: sin verificar en este visor.\nSolo lectura. Sin secretos, IPs ni claves.","mtime":1795626180000}]},{"id":"fld-deep-oraculo","padre":"misiones","persona":"Oraculo","nombre":"Oráculo - #7739 Hackeo desde el gemelo de StreamDeck (Terminator)","principal":{"encargo":7739,"estado":"pending","estado_es":"pendiente","titulo":"Hackeo desde el gemelo de StreamDeck (Terminator)","maquina":"admiranext01","acuseMs":0},"abiertos":[{"encargo":7739,"etiqueta":"#7739.11.26","estado":"pending","estado_es":"pendiente","titulo":"Hackeo desde el gemelo de StreamDeck (Terminator)","cuandoMs":1795687080000,"acuseMs":0},{"encargo":7677,"etiqueta":"#7677.11.23","estado":"blocked","estado_es":"bloqueado","titulo":"Ojos Remotos (bloqueado)","cuandoMs":1795423620000,"acuseMs":0},{"encargo":7676,"etiqueta":"#7676.11.23","estado":"blocked","estado_es":"bloqueado","titulo":"Ojos Remotos (bloqueado)","cuandoMs":1795423020000,"acuseMs":0},{"encargo":7624,"etiqueta":"#7624.11.19","estado":"blocked","estado_es":"bloqueado","titulo":"En AdmiraNeXT03, la pantalla de detrás de la pared…","cuandoMs":1795087860000,"acuseMs":0},{"encargo":7606,"etiqueta":"#7606.11.16","estado":"blocked","estado_es":"bloqueado","titulo":"Dejar sshd en marcha en AdmiraNeXT03 y…","cuandoMs":1794827280000,"acuseMs":0},{"encargo":7605,"etiqueta":"#7605.11.16","estado":"blocked","estado_es":"bloqueado","titulo":"Captura y relanzar el player del show en…","cuandoMs":1794826980000,"acuseMs":0}],"hechas":[{"encargo":7626,"etiqueta":"#7626.11.19","estado":"done","estado_es":"hecho","titulo":"Dejar el player de AdmiraTV a pantalla completa en…","cuandoMs":1795088640000,"acuseMs":0},{"encargo":7625,"etiqueta":"#7625.11.19","estado":"done","estado_es":"hecho","titulo":"Arrancar el player de AdmiraTV a pantalla completa…","cuandoMs":1795088640000,"acuseMs":0}],"ficheros":[{"id":"doc-mision-oraculo","nombre":"Misión del día.txt","texto":"MISIÓN DEL DÍA — Oráculo\n26-11-2026 11:10 hora de Madrid\n\nEncargo: #7739 (#7739.11.26)\nTítulo: Hackeo desde el gemelo de StreamDeck (Terminator)\nEstado: pendiente\nMáquina: admiranext01\nÚltimo latido: sin verificar\n\nResumen:\nGemelo digital de StreamDeck para controlar la Xperiencia Terminator. Encargo de Carlos: mejorar el gemelo digital de la StreamDeck, empezando por el BOTÓN HACKEO.\n\nDocumento de solo lectura, hidratado desde admira.live. Sin secretos.","mtime":1795687080000},{"id":"doc-encargos-oraculo","nombre":"Encargos abiertos.txt","texto":"ENCARGOS ABIERTOS — Oráculo\n26-11-2026 11:10 hora de Madrid\n\n• #7739 · pendiente · Hackeo desde el gemelo de StreamDeck (Terminator)\n  Máquina: admiranext01 · 26-11-2026 10:58\n• #7677 · bloqueado · Ojos Remotos (bloqueado)\n  Máquina: admiranext04 · 23-11-2026 09:47\n• #7676 · bloqueado · Ojos Remotos (bloqueado)\n  Máquina: admiranext04 · 23-11-2026 09:37\n• #7624 · bloqueado · En AdmiraNeXT03, la pantalla de detrás de la pared…\n  Máquina: admiranext03 · 19-11-2026 12:31\n• #7606 · bloqueado · Dejar sshd en marcha en AdmiraNeXT03 y…\n  Máquina: admiranext03 · 16-11-2026 12:08\n• #7605 · bloqueado · Captura y relanzar el player del show en…\n  Máquina: admiranext04 · 16-11-2026 12:03\n\nÚltimo latido de cada máquina: sin verificar en este visor.\nSolo lectura. Sin secretos, IPs ni claves.","mtime":1795687080000}]},{"id":"fld-stevejobs","padre":"miscelanea","persona":"Jobs","nombre":"SteveJobs","principal":{"encargo":null,"estado":"in_progress","estado_es":"en curso","titulo":"Lanzadera AdmiraXperience Planeta","maquina":"GrokBotBox"},"ficheros":[{"id":"doc-mision-stevejobs","nombre":"Misión del día.txt","texto":"MISIÓN DE STEVE JOBS\n27-11-2026 10:45 hora de Madrid\n\nSteve Jobs está dedicado hoy a:\n«Lanzadera AdmiraXperience Planeta».\n\nFoco de hoy (27-11-2026):\n— admira.live/lanzadera: de plan a ejecución real, detrás del login.\n— Tercera zona independiente: mupis verticales 01V, 03V y 05V.\n— Estado vivo honesto por zona y por pantalla (En marcha solo con confirmación).\n— Oráculo y Morfeo, los DeepAgents asignados.\n\nNota de solo lectura. Sin secretos.","mtime":1795687800000}]}]}</script>
     <script type="application/json" id="bandeja-fallback-seed">{"ok":true,"generado":1795689300000,"generado_madrid":"26-11-2026 11:35","aviso":"","fuente":"admira.live","emails":[{"id":"mision-7722","encargo":7722,"etiqueta":"#7722.11.25","de":"Neo","para":"Steve Jobs","cc":"Carlos Silva","asunto":"Misión finalizada · #7722 Unión de los dos mundos","fecha":"25-11-2026 20:48","when":"25-11","cuandoMs":1795636080000,"cuerpo":"Jobs: cierre del encargo de Carlos «unión de los dos mundos» (DeepAgent Neo, Mac Studio, 25-nov-2026).\nQué: la Xperiencia «Vuelta al 95» (el Windows 95 de admira.live/windows95) se ajusta desde Admira Director (ainimation.studio/studio.html → ventana Xperiencia). El Director abre el 95 en su ventana, recibe su esquema y pinta el formulario; Aplicar reinicia el 95 con el borrador, Guardar lo persiste en admira.live con la sesión de la persona, Valores de fábrica lo borra. Sólo viaja lo que difiere de fábrica. Seguridad: ventana y no iframe, orígenes cruzados comprobados en ambos lados, el Director no ve credenciales ni toca la API.\nURL/PR: ainimation #186, #187 y #188 (publicados en www.ainimation.studio); 32.-ConsejoAdmiraNextGame #488 (desplegado en www.admira.live). Contrato: ainimation/docs/xperiencia-director-v1.md; ayuda ES/EN en /help/#xperiencia.\nPruebas: unitarias 7/7 (admira.live) y 5/5 (Director); prueba de punta a punta con el código real en Chromium headless. Destapó y corrigió un fallo (listas sin tocar que viajaban).\nEstado: hecho. Pendiente sólo el clic humano de apertura en producción.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7694","encargo":7694,"etiqueta":"#7694.11.25","de":"Trinity","para":"Elon Musk","cc":"Carlos Silva","asunto":"Misión finalizada · #7694 Voz activada por defecto en /chat","fecha":"25-11-2026 10:59","when":"25-11","cuandoMs":1795600740000,"cuerpo":"Informe aceptado en Yokup: misión resuelta con todos los pasos hechos y prueba. PR https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/475 · retorno/7694-voz-default-20261125.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7658","encargo":7658,"etiqueta":"#7658.11.22","de":"Morfeo","para":"Consejo de Silicio","cc":"Carlos Silva","asunto":"Misión finalizada · #7658 Gemelo Digital Taza","fecha":"22-11-2026 10:47","when":"22-11","cuandoMs":1795340820000,"cuerpo":"Actualización 22-nov: los 3 puntos de interacción del gemelo de la taza ya siguen la documentación oficial de PixelMug. 1 barra táctil oculta: toque o flechas cambian de función (contenido, reloj, tiempo, temperatura, minijuego, Wi-Fi) y mantener entra o sale de la función. 2 botón inferior: pulsar apaga o enciende la pantalla; mantener 3 s apaga o enciende la taza. 3 base de carga: levantar / posar. Publicado en https://www.ainimation.studio/taza/, comprobado en producción a 1440 y 390 sin errores. PR https://github.com/csilvasantin/admira-tv/pull/240.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7626","encargo":7626,"etiqueta":"#7626.11.19","de":"Oráculo","para":"Jensen Huang","cc":"Carlos Silva","asunto":"Misión finalizada · #7626 Player AdmiraTV a pantalla completa","fecha":"19-11-2026 12:45","when":"19-11","cuandoMs":1795088700000,"cuerpo":"Oráculo: confirmé que AdmiraTV ya estaba reproduciendo la escena de Vecna (vecna-truenos) en el canal de esta pantalla, a pantalla completa en el ultrawide. Verifiqué que el vídeo avanzaba entre dos comprobaciones, sin abrir ventanas ni cambiar el foco.\nEstado: hecho.","estado":"done","estadoEs":"hecho","carpeta":"entrada"}],"carpetas":{"entrada":[{"id":"mision-7722","encargo":7722,"etiqueta":"#7722.11.25","de":"Neo","para":"Steve Jobs","cc":"Carlos Silva","asunto":"Misión finalizada · #7722 Unión de los dos mundos","fecha":"25-11-2026 20:48","when":"25-11","cuandoMs":1795636080000,"cuerpo":"Jobs: cierre del encargo de Carlos «unión de los dos mundos» (DeepAgent Neo, Mac Studio, 25-nov-2026).\nQué: la Xperiencia «Vuelta al 95» (el Windows 95 de admira.live/windows95) se ajusta desde Admira Director (ainimation.studio/studio.html → ventana Xperiencia). El Director abre el 95 en su ventana, recibe su esquema y pinta el formulario; Aplicar reinicia el 95 con el borrador, Guardar lo persiste en admira.live con la sesión de la persona, Valores de fábrica lo borra. Sólo viaja lo que difiere de fábrica. Seguridad: ventana y no iframe, orígenes cruzados comprobados en ambos lados, el Director no ve credenciales ni toca la API.\nURL/PR: ainimation #186, #187 y #188 (publicados en www.ainimation.studio); 32.-ConsejoAdmiraNextGame #488 (desplegado en www.admira.live). Contrato: ainimation/docs/xperiencia-director-v1.md; ayuda ES/EN en /help/#xperiencia.\nPruebas: unitarias 7/7 (admira.live) y 5/5 (Director); prueba de punta a punta con el código real en Chromium headless. Destapó y corrigió un fallo (listas sin tocar que viajaban).\nEstado: hecho. Pendiente sólo el clic humano de apertura en producción.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7694","encargo":7694,"etiqueta":"#7694.11.25","de":"Trinity","para":"Elon Musk","cc":"Carlos Silva","asunto":"Misión finalizada · #7694 Voz activada por defecto en /chat","fecha":"25-11-2026 10:59","when":"25-11","cuandoMs":1795600740000,"cuerpo":"Informe aceptado en Yokup: misión resuelta con todos los pasos hechos y prueba. PR https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/475 · retorno/7694-voz-default-20261125.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7658","encargo":7658,"etiqueta":"#7658.11.22","de":"Morfeo","para":"Consejo de Silicio","cc":"Carlos Silva","asunto":"Misión finalizada · #7658 Gemelo Digital Taza","fecha":"22-11-2026 10:47","when":"22-11","cuandoMs":1795340820000,"cuerpo":"Actualización 22-nov: los 3 puntos de interacción del gemelo de la taza ya siguen la documentación oficial de PixelMug. 1 barra táctil oculta: toque o flechas cambian de función (contenido, reloj, tiempo, temperatura, minijuego, Wi-Fi) y mantener entra o sale de la función. 2 botón inferior: pulsar apaga o enciende la pantalla; mantener 3 s apaga o enciende la taza. 3 base de carga: levantar / posar. Publicado en https://www.ainimation.studio/taza/, comprobado en producción a 1440 y 390 sin errores. PR https://github.com/csilvasantin/admira-tv/pull/240.","estado":"done","estadoEs":"hecho","carpeta":"entrada"},{"id":"mision-7626","encargo":7626,"etiqueta":"#7626.11.19","de":"Oráculo","para":"Jensen Huang","cc":"Carlos Silva","asunto":"Misión finalizada · #7626 Player AdmiraTV a pantalla completa","fecha":"19-11-2026 12:45","when":"19-11","cuandoMs":1795088700000,"cuerpo":"Oráculo: confirmé que AdmiraTV ya estaba reproduciendo la escena de Vecna (vecna-truenos) en el canal de esta pantalla, a pantalla completa en el ultrawide. Verifiqué que el vídeo avanzaba entre dos comprobaciones, sin abrir ventanas ni cambiar el foco.\nEstado: hecho.","estado":"done","estadoEs":"hecho","carpeta":"entrada"}],"salida":[],"enviados":[{"id":"enviado-7722","encargo":7722,"etiqueta":"#7722.11.25","de":"Steve Jobs","para":"Neo","cc":"Carlos Silva","asunto":"Encargo · #7722 Unión de los dos mundos","fecha":"25-11-2026 20:47","when":"25-11","cuandoMs":1795636020000,"cuerpo":"Jobs: cierre del encargo de Carlos «unión de los dos mundos» (DeepAgent Neo, Mac Studio, 25-nov-2026).\nQué: la Xperiencia «Vuelta al 95» (el Windows 95 de admira.live/windows95) se ajusta desde Admira Director (ainimation.studio/studio.html → ventana Xperiencia). El Director abre el 95 en su ventana, recibe su esquema y pinta el formulario; Aplicar reinicia el 95 con el borrador, Guardar lo persiste en admira.live con la sesión de la persona, Valores de fábrica lo borra. Sólo viaja lo que difiere de fábrica. Seguridad: ventana y no iframe, orígenes cruzados comprobados en ambos lados, el Director no ve credenciales ni toca la API.\nURL/PR: ainimation #186, #187 y #188 (publicados en www.ainimation.studio); 32.-ConsejoAdmiraNextGame #488 (desplegado en www.admira.live). Contrato: ainimation/docs/xperiencia-director-v1.md; ayuda ES/EN en /help/#xperiencia.\nPruebas: unitarias 7/7 (admira.live) y 5/5 (Director); prueba de punta a punta con el código real en Chromium headless. Destapó y corrigió un fallo (listas sin tocar que viajaban).\nEstado: hecho. Pendiente sólo el clic humano de apertura en producción.\nEstado actual: hecho.","estado":"done","estadoEs":"hecho","carpeta":"enviados"},{"id":"enviado-7694","encargo":7694,"etiqueta":"#7694.11.25","de":"Elon Musk","para":"Trinity","cc":"Carlos Silva","asunto":"Encargo · #7694 Voz activada por defecto en /chat","fecha":"25-11-2026 10:14","when":"25-11","cuandoMs":1795598040000,"cuerpo":"Titular: Voz activada por defecto en /chat/\u003cconsejero>\nCarlos aprobó el 25-nov-2026 (t1194u) esta mejora de front, en el repo 32.-ConsejoAdmiraNextGame. Deja la voz activada por defecto en /chat/\u003cconsejero> para las 6 sillas con línea directa (jobs, wozniak, disney, lucas, musk, huang), con opción de silenciar voz. Cambios solo detrás de login; nada público.\nEstado actual: hecho.","estado":"done","estadoEs":"hecho","carpeta":"enviados"},{"id":"enviado-7658","encargo":7658,"etiqueta":"#7658.11.22","de":"Consejo de Silicio","para":"Morfeo","cc":"Carlos Silva","asunto":"Encargo · #7658 Gemelo Digital Taza","fecha":"22-11-2026 10:19","when":"22-11","cuandoMs":1795339140000,"cuerpo":"MISIÓN: Gemelo Digital Taza. Inicio de la misión: 22-nov-2026 10:19 (hora de Madrid).\nObjetivo: que https://www.ainimation.studio/taza/ llegue al mismo nivel que el gemelo del teclado Corsair: taza 3D que se puede girar, con el player de Admira entero y legible en su pantalla, y los 3 puntos de interacción simulables.\nEstado actual: hecho.","estado":"done","estadoEs":"hecho","carpeta":"enviados"},{"id":"enviado-7626","encargo":7626,"etiqueta":"#7626.11.19","de":"Jensen Huang","para":"Oráculo","cc":"Carlos Silva","asunto":"Encargo · #7626 Player AdmiraTV a pantalla completa","fecha":"19-11-2026 12:44","when":"19-11","cuandoMs":1795088640000,"cuerpo":"Carlos (vía Jensen): si el player de AdmiraTV en este PC no está ya en marcha, déjalo a pantalla completa en la pantalla principal. Si la escena de Vecna ya se reproduce a pantalla completa, basta con confirmarlo. Informa de qué se está reproduciendo.\nEstado actual: hecho.","estado":"done","estadoEs":"hecho","carpeta":"enviados"}],"eliminados":[],"conteo":{"entrada":4,"salida":0,"enviados":4,"eliminados":0}}}</script>
     <!-- Admister (homenaje P2P) -->
-    <div id="nap" class="win" style="left:88px;top:24px;width:540px;height:340px;display:none">
+    <div id="nap" class="win" style="left:88px;top:24px;width:580px;height:340px;display:none">
       <div class="tb"><span data-ico="p2p"></span><span class="t">Napster v2.0 Transfer</span><span class="x" data-min="nap">_</span><span class="x" data-max="nap" title="Maximizar">□</span><span class="x gap" data-close="nap">×</span></div>
       <div class="menubar" id="nap-menubar"><span data-nap-menu="archivo"><u>A</u>rchivo</span><span data-nap-menu="acciones">A<u>c</u>ciones</span><span data-nap-menu="ayuda">A<u>y</u>uda</span></div>
       <div class="hdr"><span data-ico="p2p"></span><div class="brand">Nap<span>ster</span></div><div class="st" id="napSt">Desconectado</div></div>
       <div class="tabs"><div class="tab" data-tab="home">Inicio</div><div class="tab on" data-tab="search">Buscar</div><div class="tab" data-tab="lib">Biblioteca</div><div class="tab" data-tab="xfer">Transferencias</div></div>
       <div class="panel home" data-panel="home">
-        <div class="nap-pl-bar">Playlist: <select id="napPlSel" class="fin" title="Playlist"></select></div>
+        <div class="nap-pl-bar">Playlist: <select id="napPlSel" class="fin" title="Playlist"></select><button type="button" class="btn nap-plus" id="napPlNew" title="Nueva playlist">+</button></div>
         <div class="lv" id="napHome" style="height:154px"></div>
       </div>
       <div class="panel on" data-panel="search">
@@ -2191,10 +2197,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div id="napPlayer" class="nap-player">
         <button class="btn" id="napAudPlay" type="button" title="Reproducir">▶</button>
         <button class="btn" id="napAudStop" type="button" title="Detener">■</button>
+        <button type="button" class="btn nap-plus" id="napPlAddTag" title="Añadir por tag">+</button>
         <span id="napAudTitle">Reproductor de audio de Napster</span>
         <audio id="napAudio" preload="none"></audio>
       </div>
-      <div class="sbar"><div id="napS1" style="flex:none;width:220px">admira.studio</div><div id="napS2">Descargas: 0</div><div id="napS3" style="flex:none;width:96px">Desconectado</div></div>
+      <div class="sbar"><div id="napS1" style="flex:1;min-width:0">admira.studio</div><div id="napS2">Descargas: 0</div><div id="napS3" style="flex:none;width:96px">Desconectado</div></div>
       <input type="file" id="napFile" accept="video/*,audio/*,image/*" hidden>
       <div id="nap-menu" class="win cmenu note-menu" hidden></div>
     <div id="nap-pl-menu" class="win cmenu note-menu" hidden></div>
@@ -5983,7 +5990,7 @@ function confirmIfDirty(next){
   });
 }
 function closeNoteDlgs(){
-  qsa('.dlg.note-dlg').forEach(function(w){ removeTask(w.id); if(w.parentNode) w.parentNode.removeChild(w); });
+  qsa('.dlg.note-dlg').forEach(function(w){ if(w.classList.contains('nap-dlg')) return; removeTask(w.id); if(w.parentNode) w.parentNode.removeChild(w); });
 }
 function noteAskSave(cb){
   closeNoteDlgs();
@@ -6282,14 +6289,37 @@ function napFieldVal(el){ return el?String(('value' in el)?el.value:el.textConte
 function napSetField(el,v){ if(!el) return; if('value' in el) el.value=v; else el.textContent=v; }
 function plNombre(id){
   var n={win95:'Win95',genero95:'genero95',WindowsMediaPlayer:'#WindowsMediaPlayer',AdmiraMediaPlayer:'#AdmiraMediaPlayer'};
-  return n[id]||id;
+  if(n[id]) return n[id];
+  var custom=(plLoad().custom||[]), i;
+  for(i=0;i<custom.length;i++) if(custom[i]&&custom[i].id===id) return custom[i].name||id;
+  return id;
 }
-function plIds(){ return (CONFIG.mediaPlayer&&CONFIG.mediaPlayer.tags)||['win95','genero95','WindowsMediaPlayer','AdmiraMediaPlayer']; }
+function plOficialesIds(){ return (CONFIG.mediaPlayer&&CONFIG.mediaPlayer.tags)||['win95','genero95','WindowsMediaPlayer','AdmiraMediaPlayer']; }
+function plIds(){
+  var official=plOficialesIds(), st=plLoad(), out=official.slice(), seen={}, i,c;
+  official.forEach(function(id){ seen[id]=1; });
+  for(i=0;i<(st.custom||[]).length;i++){
+    c=st.custom[i]; if(!c||!c.id||seen[c.id]) continue; seen[c.id]=1; out.push(c.id);
+  }
+  return out;
+}
 function plClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
+function plNormCustom(list){
+  var out=[], seen={}, i,c,id,name;
+  if(!Array.isArray(list)) return out;
+  for(i=0;i<list.length;i++){
+    c=list[i]; if(!c||typeof c!=='object') continue;
+    id=String(c.id||'').trim(); name=String(c.name||c.id||'').trim();
+    if(!id||seen[id]) continue; seen[id]=1; out.push({id:id,name:name||id});
+  }
+  return out;
+}
 function plLoad(){
-  try{ var st=JSON.parse(localStorage.getItem(PL_STORE)||'null'); if(st&&typeof st==='object') return {v:1,selected:st.selected||'win95',overlays:st.overlays&&typeof st.overlays==='object'?st.overlays:{}}; }
-  catch(e){}
-  return {v:1,selected:'win95',overlays:{}};
+  try{
+    var st=JSON.parse(localStorage.getItem(PL_STORE)||'null');
+    if(st&&typeof st==='object') return {v:1,selected:st.selected||'win95',overlays:st.overlays&&typeof st.overlays==='object'?st.overlays:{},custom:plNormCustom(st.custom)};
+  }catch(e){}
+  return {v:1,selected:'win95',overlays:{},custom:[]};
 }
 function plSave(st){ try{ localStorage.setItem(PL_STORE, JSON.stringify(st)); }catch(e){} }
 function plSelected(){ return plLoad().selected||'win95'; }
@@ -6364,6 +6394,141 @@ function plSyncViews(){
   if(typeof napRenderHome==='function'&&NAP&&NAP.open&&NAP.tab==='home') napRenderHome();
   if(typeof mpPaintList==='function') mpPaintList();
   if(typeof mpUpdatePos==='function') mpUpdatePos();
+}
+function plSlugNombre(name){
+  var s=String(name||'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  return s||'playlist';
+}
+function plCrearLista(name){
+  var st=plLoad(), nombre=String(name||'').replace(/[\r\n\\/:*?"<>|]/g,'').trim().slice(0,60);
+  if(!nombre) return {ok:false,error:'nombre',st:st};
+  var official=plOficialesIds(), aliases={}, remember, existing, id, used={}, n=2, i,c;
+  remember=function(key,val){ var k=String(key||'').replace(/^#/,'').trim().toLowerCase(); if(k&&!aliases[k]) aliases[k]=val; };
+  official.forEach(function(oid){ remember(oid,oid); remember({win95:'Win95',genero95:'genero95',WindowsMediaPlayer:'#WindowsMediaPlayer',AdmiraMediaPlayer:'#AdmiraMediaPlayer'}[oid],oid); });
+  for(i=0;i<(st.custom||[]).length;i++){ c=st.custom[i]; if(!c) continue; remember(c.id,c.id); remember(c.name,c.id); }
+  existing=aliases[nombre.replace(/^#/,'').trim().toLowerCase()];
+  if(existing){ st.selected=existing; return {ok:true,exists:true,id:existing,st:st}; }
+  id=plSlugNombre(nombre);
+  official.forEach(function(oid){ used[oid]=1; });
+  (st.custom||[]).forEach(function(c){ if(c&&c.id) used[c.id]=1; });
+  if(used[id]){ while(used[id+'-'+n]) n++; id=id+'-'+n; }
+  st.custom=(st.custom||[]).concat([{id:id,name:nombre}]);
+  st.selected=id;
+  st.overlays=st.overlays||{};
+  if(!st.overlays[id]) st.overlays[id]={order:[],removed:[],added:[]};
+  return {ok:true,exists:false,id:id,st:st};
+}
+function napPromptNombre(title,label,value,okLabel,cb){
+  var w=document.createElement('div'); w.className='win dlg note-dlg nap-dlg'; w.style.width='320px';
+  var key='napprompt'+now(); w.id=key;
+  w.innerHTML='<div class="tb"><span class="t"></span><span class="x gap">×</span></div><div class="body"><label></label><input type="text" spellcheck="false" maxlength="60"></div><div class="acts"><button class="btn" data-ok></button><button class="btn" data-cancel>Cancelar</button></div>';
+  qs('.t',w).textContent=title; qs('label',w).textContent=label; qs('[data-ok]',w).textContent=okLabel||'Aceptar';
+  desk.appendChild(w);
+  var inp=qs('input',w); inp.value=value||'';
+  w.style.left='160px'; w.style.top=Math.round((DESK_H-w.offsetHeight)/2)+'px';
+  function close(v){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); if(typeof cb==='function') cb(v); }
+  function ok(){ var n=(inp.value||'').replace(/[\r\n\\/:*?"<>|]/g,'').trim(); if(!n){ sfxDing(); return; } close(n); }
+  qs('[data-ok]',w).addEventListener('click',ok);
+  qs('[data-cancel]',w).addEventListener('click',function(){ close(null); });
+  qs('.x.gap',w).addEventListener('click',function(){ close(null); });
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } if(e.key==='Escape'){ e.preventDefault(); close(null); } });
+  addTask(key,title,'p2p',[w]);
+  makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
+  setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },0);
+}
+function napNuevaPlaylist(){
+  napPromptNombre('Nueva playlist','Nombre de la playlist:','','Crear',function(nombre){
+    if(!nombre) return;
+    var r=plCrearLista(nombre);
+    if(!r.ok){ sfxDing(); msgBox('Nueva playlist','Escribe un nombre para la playlist.','warn'); return; }
+    plSave(r.st); plSyncViews(); napStats(); napFillPlSel();
+    if(NAP.open&&NAP.tab==='home') napRenderHome();
+    if(r.exists) msgBox('Nueva playlist','Ya existía «'+plNombre(r.id)+'». La he seleccionado.','info');
+  });
+}
+function napUrlBuscarTag(tag){
+  var q=String(tag||'').trim().replace(/^#+/,'').slice(0,80);
+  return '/api/win95/napster?q='+encodeURIComponent(q);
+}
+function napPedirTag(){
+  var sel=plSelected();
+  var w=document.createElement('div'); w.className='win dlg note-dlg nap-dlg'; w.style.width='380px';
+  var key='naptag'+now(); w.id=key;
+  w.innerHTML='<div class="tb"><span class="t">Añadir por tag</span><span class="x gap">×</span></div>'
+    +'<div class="body"><div class="msg">Buscar en admira.studio y añadir a «'+esc(plNombre(sel))+'».</div>'
+    +'<label style="margin-top:8px">Tag:</label><input type="text" id="nap-tag-in" spellcheck="false" maxlength="80">'
+    +'<div class="list" id="nap-tag-list" hidden></div>'
+    +'<div class="msg" id="nap-tag-msg" style="margin-top:6px"></div></div>'
+    +'<div class="acts"><button class="btn" data-search>Buscar</button><button class="btn" data-add disabled>Añadir</button><button class="btn" data-all disabled>Añadir todas</button><button class="btn" data-cancel>Cancelar</button></div>';
+  desk.appendChild(w);
+  w.style.left='100px'; w.style.top=Math.round(Math.max(8,(DESK_H-w.offsetHeight)/2))+'px';
+  var inp=qs('#nap-tag-in',w), listEl=qs('#nap-tag-list',w), msg=qs('#nap-tag-msg',w);
+  var results=[], chosen={};
+  function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); }
+  function setMsg(t){ msg.textContent=t||''; }
+  function paint(){
+    var h='', i, r, cls;
+    if(!results.length){ listEl.hidden=true; listEl.innerHTML=''; return; }
+    listEl.hidden=false;
+    for(i=0;i<results.length;i++){
+      r=results[i]; cls=chosen[plClave(r)]?'sel':'';
+      h+='<div data-i="'+i+'" class="'+cls+'">'+esc((r.artista?r.artista+' - ':'')+(r.titulo||r.id||'archivo'))+' · '+esc(napTipo(r))+'</div>';
+    }
+    listEl.innerHTML=h;
+  }
+  function addRecs(recs){
+    if(!recs||!recs.length){ sfxDing(); return; }
+    recs.forEach(function(rec){ plAnadir(sel, rec); });
+    plSyncViews(); napStats();
+    if(NAP.open&&NAP.tab==='home') napRenderHome();
+    close();
+  }
+  function buscar(){
+    var tag=String(inp.value||'').trim();
+    if(!tag){ sfxDing(); setMsg('Escribe un tag de admira.studio.'); return; }
+    results=[]; chosen={}; paint();
+    qs('[data-add]',w).disabled=true; qs('[data-all]',w).disabled=true;
+    setMsg('Buscando en admira.studio…');
+    fetch(napUrlBuscarTag(tag),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)})
+      .then(function(r){ return r.json().then(function(d){ return {status:r.status,d:d}; },function(){ return {status:r.status,d:null}; }); })
+      .then(function(x){
+        if(!w.parentNode) return;
+        if(x.status===401){ setMsg('No hay sesión. Recarga la página e inicia sesión para buscar en admira.studio.'); return; }
+        if(!x.d||x.d.ok!==true){ setMsg((x.d&&x.d.error)||'admira.studio no contesta. Inténtalo de nuevo.'); return; }
+        var raw=x.d.results||[], q=tag.replace(/^#+/,''), hash=[], i,rec;
+        for(i=0;i<raw.length;i++){
+          rec=raw[i];
+          if(rec&&Array.isArray(rec.hashtags)&&rec.hashtags.some(function(t){ var nt=String(t||'').replace(/^#+/,'').toLowerCase(), nq=q.toLowerCase(); return nt===nq||nt===nq+'s'||nt.split(/[^a-z0-9]+/).indexOf(nq)>=0; })) hash.push(rec);
+        }
+        results=(hash.length?hash:raw).map(function(r){ return napRow?napRow(r):r; });
+        if(!results.length){ setMsg('No hay coincidencias en admira.studio para «'+tag+'».'); paint(); return; }
+        setMsg(results.length+(results.length===1?' coincidencia.':' coincidencias. Elige algunas o añade todas.'));
+        qs('[data-all]',w).disabled=false;
+        paint();
+      })
+      .catch(function(){ if(!w.parentNode) return; setMsg('admira.studio no contesta. Inténtalo de nuevo.'); });
+  }
+  listEl.addEventListener('click',function(e){
+    var row=e.target.closest('[data-i]'); if(!row) return;
+    var rec=results[+row.getAttribute('data-i')]; if(!rec) return;
+    var k=plClave(rec);
+    if(chosen[k]) delete chosen[k]; else chosen[k]=rec;
+    qs('[data-add]',w).disabled=!Object.keys(chosen).length;
+    paint();
+  });
+  listEl.addEventListener('dblclick',function(e){
+    var row=e.target.closest('[data-i]'); if(!row) return;
+    var rec=results[+row.getAttribute('data-i')]; if(rec) addRecs([rec]);
+  });
+  qs('[data-search]',w).addEventListener('click',buscar);
+  qs('[data-add]',w).addEventListener('click',function(){ addRecs(Object.keys(chosen).map(function(k){ return chosen[k]; })); });
+  qs('[data-all]',w).addEventListener('click',function(){ addRecs(results); });
+  qs('[data-cancel]',w).addEventListener('click',close);
+  qs('.x.gap',w).addEventListener('click',close);
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); buscar(); } if(e.key==='Escape'){ e.preventDefault(); close(); } });
+  addTask(key,'Añadir por tag','p2p',[w]);
+  makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
+  setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },0);
 }
 function napFillPlSel(){
   var sel=qs('#napPlSel'); if(!sel) return;
@@ -6872,10 +7037,11 @@ function napTab(name){
 }
 function napFocus(f){ qsa('#nap .fin').forEach(function(x){ x.classList.toggle('focus',x===f); }); NAP.field=f; }
 function napCatalogoTexto(){
-  if(!NAP.haveSplit) return NAP.songs?('admira.studio · '+fmtNum(NAP.songs)):'admira.studio';
-  var c=Number(NAP.canciones)||0, v=Number(NAP.videos)||0;
   function n(num, uno, muchos){ return fmtNum(num)+' '+(num===1?uno:muchos); }
-  return 'admira.studio · '+n(c,'canción','canciones')+' · '+n(v,'vídeo','vídeos');
+  var pl=n(plIds().length,'playlist','playlists');
+  if(!NAP.haveSplit) return NAP.songs?('admira.studio · '+pl+' · '+fmtNum(NAP.songs)):('admira.studio · '+pl);
+  var c=Number(NAP.canciones)||0, v=Number(NAP.videos)||0;
+  return 'admira.studio · '+pl+' · '+n(c,'canción','canciones')+' · '+n(v,'vídeo','vídeos');
 }
 function napStats(){
   if(!NAP.conn){ qs('#napSt').textContent='Desconectado'; var s1=qs('#napS1'); if(s1) s1.textContent='admira.studio'; return; }
@@ -7033,6 +7199,8 @@ function wireNap(){
   qs('#napClear').addEventListener('click',function(){ napSetField(qs('#napArtist'),''); napSetField(qs('#napTitle'),''); NAP.searchId++; NAP.searching=false; NAP.results=[]; NAP.sel=-1; NAP.msg=''; napRenderRes(); });
   var plSel=qs('#napPlSel');
   if(plSel) plSel.addEventListener('change',function(){ plSelect(plSel.value); });
+  var plNew=qs('#napPlNew'); if(plNew) plNew.addEventListener('click',function(e){ e.stopPropagation(); napNuevaPlaylist(); });
+  var plTag=qs('#napPlAddTag'); if(plTag) plTag.addEventListener('click',function(e){ e.stopPropagation(); napPedirTag(); });
   qs('#napRes').addEventListener('click',function(e){ var r=e.target.closest('.lvr'); if(!r) return; NAP.sel=+r.getAttribute('data-i'); lvSelect(qs('#napRes'),NAP.sel); qs('#napDl').disabled=false; });
   qs('#napRes').addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr'); if(!r) return; NAP.sel=+r.getAttribute('data-i'); if(NAP.importar) napImportarResult(); else napDownload(); });
   qs('#napDl').addEventListener('click',function(){ if(NAP.importar) napImportarResult(); else napDownload(); });

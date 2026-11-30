@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   plOficiales, plResolve, plAnadirItem, plQuitarItem, plReordenarLista,
   plNormalizeState, plClave, clampWinLeft, PL_DEFAULT, PL_STORE,
+  plCrearLista, plAllIds, plContar, plNombre, plAnadirVarios, plSlugNombre,
 } from "./win95-playlist-lib.mjs";
 
 const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
@@ -83,5 +84,59 @@ test("t1400u está cableado en index.html", () => {
   assert.match(html, /ae\.id==='napArtist'\|\|ae\.id==='napTitle'/);
   assert.doesNotMatch(html, /NAP\.field\.textContent=NAP\.field\.textContent\.slice\(0,-1\)/);
   assert.match(html, /data-tab="home"/);
+  assert.equal(PL_DEFAULT, "win95");
+});
+
+const OFICIALES = ["win95", "genero95", "WindowsMediaPlayer", "AdmiraMediaPlayer"];
+
+test("t466u: crear playlist propia no rompe la Win95 oficial y se recuerda en el estado", () => {
+  let st = plNormalizeState({ selected: "win95" });
+  assert.equal(plContar(OFICIALES, st), 4);
+  const creado = plCrearLista(st, "Clásicos 80", OFICIALES);
+  assert.equal(creado.ok, true);
+  assert.equal(creado.exists, false);
+  assert.equal(creado.id, "clasicos-80");
+  st = creado.st;
+  assert.equal(st.selected, "clasicos-80");
+  assert.equal(plNombre("clasicos-80", st), "Clásicos 80");
+  assert.equal(plContar(OFICIALES, st), 5);
+  assert.deepEqual(plAllIds(OFICIALES, st).slice(0, 4), OFICIALES);
+  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e", "Win95 oficial intacta");
+  assert.equal(plResolve(tags, st, "clasicos-80").length, 0);
+
+  const otra = plCrearLista(st, "Win95", OFICIALES);
+  assert.equal(otra.exists, true);
+  assert.equal(otra.id, "win95");
+  assert.equal(plContar(OFICIALES, otra.st), 5, "no duplica Win95");
+
+  const vacia = plCrearLista(st, "   ", OFICIALES);
+  assert.equal(vacia.ok, false);
+  assert.equal(plContar(OFICIALES, vacia.st), 5);
+
+  st = plAnadirVarios(tags, st, "clasicos-80", [
+    { id: "n1", titulo: "Uno por tag", tipo: "audio", url: "https://stock.admira.store/stock/n1/asset.mp3", hashtags: ["80"] },
+    { id: "n2", titulo: "Dos por tag", tipo: "video", url: "https://stock.admira.store/stock/n2/asset.mp4", hashtags: ["80"] },
+  ]);
+  assert.equal(plResolve(tags, st, "clasicos-80").map((p) => p.id).join(), "n1,n2");
+  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e");
+  assert.equal(plSlugNombre("Clásicos 80"), "clasicos-80");
+});
+
+test("t466u está cableado en el Napster de index.html", () => {
+  assert.match(html, /id="napPlNew"/);
+  assert.match(html, /id="napPlAddTag"/);
+  assert.match(html, /function napNuevaPlaylist\(/);
+  assert.match(html, /function napPedirTag\(/);
+  assert.match(html, /function napCatalogoTexto\(/);
+  assert.match(html, /textoCatalogoNapster|playlist[s]?'/);
+  assert.match(html, /admira\.studio · '\+pl/);
+  assert.match(html, /function napUrlBuscarTag\(/);
+  assert.match(html, /\/api\/win95\/napster\?q=/);
+  const buscarTag = html.slice(html.indexOf("function napUrlBuscarTag("), html.indexOf("function napPedirTag(") + 80);
+  assert.doesNotMatch(buscarTag, /portaventura/i);
+  const napCss = html.slice(html.indexOf("#nap .nap-pl-bar"), html.indexOf("#napHome .lvr"));
+  assert.doesNotMatch(napCss, /cursor\s*:\s*none/i);
+  assert.doesNotMatch(html.slice(html.indexOf("function napPedirTag("), html.indexOf("function napFillPlSel(")), /portaventura/i);
+  assert.match(html, new RegExp(PL_STORE));
   assert.equal(PL_DEFAULT, "win95");
 });

@@ -13,6 +13,7 @@ import { AGENTES } from "../../../win95-asignacion-lib.mjs";
 import { kvAsignacion, leerAsignacion } from "../../_win95-asignacion.js";
 import { KEY_CONTROL, normalizarEstado, caducarPendientes } from "../../../win95-control-lib.mjs";
 import { construirVista } from "../../../win95-ver-agentes-lib.mjs";
+import { construir as construirFlota } from "./equipos.js";
 
 const leer = (f, url, headers = {}) => f(url, {
   headers: { accept: "application/json", "user-agent": "admira.live-win95", ...headers },
@@ -73,7 +74,10 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     const raw = await kvAsignacion(env).get(KEY_CONTROL);
     latidos = caducarPendientes(normalizarEstado(raw ? JSON.parse(raw) : null), ahora || Date.now()).latidos;
   } catch (e) { latidos = {}; }
-  const cuerpo = construirVista({ asignacion: await leerAsignacion(env), bandejas, ahora: ahora || Date.now(), aviso, latidos });
+  const cuando = ahora || Date.now();
+  const flota = await construirFlota({ fetchImpl: f, ahoraMs: cuando });
+  const avisoFlota = flota && flota.ok ? "" : "El latido de la flota no ha respondido; el estado en vivo puede faltar.";
+  const cuerpo = construirVista({ asignacion: await leerAsignacion(env), bandejas, ahora: cuando, aviso: [aviso, avisoFlota].filter(Boolean).join(" "), latidos, flota });
   if (contieneSecretoArq(JSON.stringify(cuerpo))) return json({ ok: false, error: "respuesta retenida por precaución (posible secreto)" }, 200);
   return json(cuerpo);
 }

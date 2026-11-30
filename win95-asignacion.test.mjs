@@ -45,16 +45,21 @@ function red() {
 const envBase = (kv, firma) => ({ CHAT_KV: kv, CONSUMOS_KV: kvMem(), ADMIRA_TELEGRAM_PANEL_KEY: "k-test", PUERTA_FIRMA: firma });
 
 test("por defecto: MacStudio (Trinity+Neo) y MacMini (Oráculo+Morfeo) encendidos, portátiles apagados, entrega CLI", () => {
-  assert.deepEqual(ORDENADORES.map((o) => o.etiqueta), ["MacStudio", "MacMini", "MacBookPro14", "MacBookPro16"]);
+  assert.deepEqual(ORDENADORES.map((o) => o.etiqueta), ["MacStudio", "MacMini", "MacBookPro14", "MacBookPro16", "AdmiraNeXT01", "AdmiraNeXT02", "AdmiraNeXT03", "AdmiraNeXT04", "AdmiraNeXT05"]);
   assert.deepEqual(ORDENADORES.filter((o) => o.activoDefecto).map((o) => o.id), ["macstudio", "macmini"]);
   assert.equal(ORDENADORES.find((o) => o.id === "mbp14").maquina, "macbookpronegro14");
   assert.equal(ORDENADORES.find((o) => o.id === "mbp16").maquina, "macbookpro16");
+  assert.equal(ORDENADORES.find((o) => o.id === "admiranext03").ubicacion, "Planeta");
+  assert.equal(ORDENADORES.find((o) => o.id === "macstudio").ubicacion, "Lab AdmiraNeXT");
+  assert.ok(ORDENADORES.filter((o) => o.id.startsWith("admiranext")).every((o) => o.ubicacion === "Planeta" && o.activoDefecto === false));
   assert.equal(ENTREGA_DEFECTO, "cli");
   const c = configVacia();
   assert.equal(c.ordenadores.macstudio.activo, true);
   assert.equal(c.ordenadores.macmini.activo, true);
   assert.equal(c.ordenadores.mbp14.activo, false);
   assert.equal(c.ordenadores.mbp16.activo, false);
+  assert.equal(c.ordenadores.admiranext01.activo, false);
+  assert.equal(c.ordenadores.admiranext05.activo, false);
   assert.equal(asignacionDe(c, "trinity", "macstudio").vigente, true);
   assert.equal(asignacionDe(c, "neo", "macstudio").vigente, true);
   assert.equal(asignacionDe(c, "oraculo", "macmini").vigente, true);
@@ -65,7 +70,8 @@ test("por defecto: MacStudio (Trinity+Neo) y MacMini (Oráculo+Morfeo) encendido
   const vig = destinosVigentes(c).map((d) => d.id);
   assert.deepEqual(vig, ["trinity-macstudio", "neo-macstudio", "morfeo-macmini", "oraculo-macmini"]);
   assert.deepEqual(destinosDefecto().map((d) => d.id), DESTINOS_ARQ.map((d) => d.id));
-  assert.equal(destinosPosibles().length, 16);
+  assert.equal(destinosPosibles().length, ORDENADORES.length * AGENTES.length);
+  assert.equal(destinosPosibles().length, 36);
   assert.equal(destinoArq("trinity-mbp14").maquina, "macbookpronegro14");
   assert.equal(destinoArq("oraculo-mbp16").equipo, "MacBookPro16");
   assert.equal(permitidoLanzar(c, "Trinity", "macstudio"), true);
@@ -156,7 +162,7 @@ test("GET/POST /api/win95/asignacion exige login, guarda y restaura predetermina
   assert.equal((await getAsig({ request: new Request("https://www.admira.live" + ASIGNACION_URL), env })).status, 401);
   const a = await (await get()).json();
   assert.equal(a.ok, true);
-  assert.deepEqual(a.ordenadores.map((o) => [o.etiqueta, o.activo]), [["MacStudio", true], ["MacMini", true], ["MacBookPro14", false], ["MacBookPro16", false]]);
+  assert.deepEqual(a.ordenadores.map((o) => [o.etiqueta, o.activo]), [["MacStudio", true], ["MacMini", true], ["MacBookPro14", false], ["MacBookPro16", false], ["AdmiraNeXT01", false], ["AdmiraNeXT02", false], ["AdmiraNeXT03", false], ["AdmiraNeXT04", false], ["AdmiraNeXT05", false]]);
   assert.equal(a.destinos.length, 4);
   assert.equal(a.temporizador.activo, true);
   assert.deepEqual(a.temporizador.minutos, { Trinity: 0, Neo: 15, Oraculo: 30, Morfeo: 45 });
@@ -283,6 +289,9 @@ test("Bandeja: menú Herramientas, diálogo de asignación y entrega CLI / app d
   assert.match(html, /function openAsig\(/);
   assert.match(html, /function wireMailMenus\(/);
   assert.match(html, /MacBookPro14/);
+  assert.match(html, /AdmiraNeXT01 a 05 de Planeta/);
+  assert.match(html, /estado en vivo/);
+  assert.doesNotMatch(html, /cursor:\s*none/);
   assert.match(html, /MacBookPro16/);
   assert.match(html, /app de escritorio/);
   assert.match(html, /ASIG_URL/);

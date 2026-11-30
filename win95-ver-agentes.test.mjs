@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { configVacia, normalizarConfig, ASIGNACION_URL } from "./win95-asignacion-lib.mjs";
 import {
   VER_AGENTES_URL, etiquetaEntrega, entregaDeEncargo, misionEnCurso, clasificarMisiones,
-  construirAgente, construirVista, lugarConfirmable, modoControl,
+  construirAgente, construirVista, lugarConfirmable, modoControl, vivoDe, ESTADO_VIVO_ES,
 } from "./win95-ver-agentes-lib.mjs";
 import { onRequestGet as getVista } from "./functions/api/win95/ver-agentes.js";
 import { KEY_ASIGNACION } from "./win95-asignacion-lib.mjs";
@@ -98,7 +98,8 @@ test("vista por defecto: asignado (no confirmado), libre o desactivado, portáti
   assert.equal(p14.agentes.length, 0);
   assert.equal(p16.agentes.length, 0);
   assert.ok(studio.agentes.every((a) => a.aqui === "asignado"));
-  assert.equal(studio.bola, "verde"); assert.equal(p16.bola, "rojo");
+  assert.equal(studio.bola, "amarillo"); assert.equal(p16.bola, "amarillo");
+  assert.equal(studio.vivo.estado, "sin-dato");
   assert.equal(por.Trinity.bola, "amarillo"); // asignado, sin confirmar
   assert.equal(por.Trinity.puedeEncargar, true);
   assert.equal(por.Trinity.destinoEncargo.id, "trinity-macstudio");
@@ -267,16 +268,20 @@ test("confirmado no coloca a un agente en un ordenador apagado (Trinity en el MB
   assert.equal(tri.mision.encargo, 7855); // se ve el dato, pero no como confirmado en el portátil
   const p16 = v.ordenadores.find((o) => o.id === "mbp16");
   assert.equal(p16.activo, false);
-  assert.equal(p16.bola, "rojo");
+  assert.equal(p16.bola, "amarillo");
+  assert.equal(p16.vivo.estado, "sin-dato");
   assert.equal(p16.agentes.some((a) => a.nombre === "Trinity"), false);
   assert.ok(lugarConfirmable(configVacia(), "Trinity", "macbookpro16").ok === false);
 });
 
-test("las bolas: verde encendido/en curso, rojo apagado/desactivado, amarillo si no se sabe", () => {
+test("las bolas del ordenador pintan el latido en vivo, no la asignación de Herramientas", () => {
   const cfg = normalizarConfig({ asignaciones: { "neo-macstudio": { activo: false, entrega: "cli" } } });
   const v = construirVista({ asignacion: cfg, bandejas: {}, ahora: T0 });
-  assert.equal(v.ordenadores.find((o) => o.id === "macstudio").bola, "verde");
-  assert.equal(v.ordenadores.find((o) => o.id === "mbp14").bola, "rojo");
+  assert.equal(v.ordenadores.find((o) => o.id === "macstudio").activo, true);
+  assert.equal(v.ordenadores.find((o) => o.id === "macstudio").bola, "amarillo");
+  assert.equal(v.ordenadores.find((o) => o.id === "macstudio").bola_es, "sin datos");
+  assert.equal(v.ordenadores.find((o) => o.id === "mbp14").activo, false);
+  assert.equal(v.ordenadores.find((o) => o.id === "mbp14").bola, "amarillo");
   assert.equal(v.agentes.find((a) => a.nombre === "Trinity").bola, "amarillo");
   assert.equal(v.agentes.find((a) => a.nombre === "Neo").bola, "rojo");
   assert.equal(v.agentes.find((a) => a.nombre === "Neo").puedeEncargar, false);
@@ -316,7 +321,10 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /win95-verag-plegado/);
   assert.match(html, /encargo antiguo sin cerrar/);
   assert.match(html, /verAgEncEnt/);
-  assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:hidden/);
+  assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:auto/);
+  assert.match(html, /latido /);
+  assert.match(html, /hora de Madrid/);
+  assert.match(html, /agentesVivos/);
   assert.match(html, /vigilantes aún pueden no cambiar solos/);
   assert.match(html, /btnabrir/);
   assert.match(html, /btncerrar/);
@@ -331,6 +339,62 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
 test("la vista no reutiliza el endpoint de asignación para pintar misiones", () => {
   assert.notEqual(VER_AGENTES_URL, ASIGNACION_URL);
   assert.match(readFileSync(join(raiz, "functions/api/win95/ver-agentes.js"), "utf8"), /construirVista/);
+  assert.match(readFileSync(join(raiz, "functions/api/win95/ver-agentes.js"), "utf8"), /construirFlota/);
+});
+
+test("AdmiraNeXT01–05 salen como los pilares, en Planeta, y los MBP en línea aunque la asignación esté apagada", () => {
+  const T = Date.parse("2026-11-30T11:42:00Z"); // 12:42 Madrid
+  const flota = {
+    ok: true,
+    equipos: [
+      { id: "macstudio", estado: "en-linea", haceS: 2, agentes: ["Neo"], fuentes: ["latido de presencia"] },
+      { id: "mbp14", estado: "en-linea", haceS: 2, agentes: ["Neo", "Trinity"], fuentes: ["latido de presencia", "registro de la flota"] },
+      { id: "mbp16", estado: "en-linea", haceS: 4, agentes: ["Oráculo"], fuentes: ["registro de la flota"] },
+      { id: "admiranext03", estado: "sin-dato", haceS: null, agentes: [], fuentes: [] },
+    ],
+  };
+  const v = construirVista({ asignacion: configVacia(), bandejas: {}, ahora: T, flota });
+  const ids = v.ordenadores.map((o) => o.id);
+  assert.deepEqual(ids.slice(0, 4), ["macstudio", "macmini", "mbp14", "mbp16"]);
+  assert.deepEqual(ids.slice(4), ["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
+  const p03 = v.ordenadores.find((o) => o.id === "admiranext03");
+  assert.equal(p03.etiqueta, "AdmiraNeXT03");
+  assert.equal(p03.ubicacion, "Planeta");
+  assert.equal(p03.activo, false);
+  assert.equal(p03.asignacion_es, "sin asignación de misiones");
+  assert.equal(p03.bola, "amarillo");
+  assert.equal(p03.vivo.estado, "sin-dato");
+  const p14 = v.ordenadores.find((o) => o.id === "mbp14");
+  assert.equal(p14.activo, false, "la asignación del MBP14 sigue apagada por defecto");
+  assert.equal(p14.bola, "verde");
+  assert.equal(p14.bola_es, "en línea");
+  assert.equal(p14.vivo.estado, "en-linea");
+  assert.equal(p14.vivo.hora, "30-11-2026 12:41");
+  assert.deepEqual(p14.agentesVivos, ["Neo", "Trinity"]);
+  const p16 = v.ordenadores.find((o) => o.id === "mbp16");
+  assert.equal(p16.bola, "verde");
+  assert.equal(p16.ubicacion, "portátil");
+  const studio = v.ordenadores.find((o) => o.id === "macstudio");
+  assert.equal(studio.ubicacion, "Lab AdmiraNeXT");
+  assert.equal(studio.bola, "verde");
+  const mini = v.ordenadores.find((o) => o.id === "macmini");
+  assert.equal(mini.bola, "amarillo");
+  assert.equal(vivoDe(flota, "mbp14", T).estado_es, ESTADO_VIVO_ES["en-linea"]);
+});
+
+test("un MBP fuera de línea se pinta en rojo aunque se le asigne una misión", () => {
+  const T = Date.parse("2026-11-30T11:42:00Z");
+  const v = construirVista({
+    asignacion: normalizarConfig({ ordenadores: { mbp14: { activo: true } } }),
+    bandejas: {},
+    ahora: T,
+    flota: { ok: true, equipos: [{ id: "mbp14", estado: "fuera", haceS: 3600, agentes: [], ultimosAgentes: ["Neo"], fuentes: ["registro de la flota"] }] },
+  });
+  const p14 = v.ordenadores.find((o) => o.id === "mbp14");
+  assert.equal(p14.activo, true);
+  assert.equal(p14.bola, "rojo");
+  assert.equal(p14.bola_es, "fuera de línea");
+  assert.equal(p14.vivo.hora, "30-11-2026 11:42");
 });
 
 test("el compositor de Encargar puede anular la entrega CLI / app en el POST del Arquitecto", () => {

@@ -8786,6 +8786,19 @@ function mpSetScale(fill){
   qs('#mpStage').classList.toggle('mp-fill',!!fill);
   mpStatus(fill?'Llenar · recorta los bordes, sin deformar':'Ajustar · muestra la pieza completa, sin deformar');
 }
+function mpPieceLink(){
+  if(MP.localPlaying||MP.swap||MP.mode!=='video') return '';
+  var v=mpVid(), url=v?mpSafeUrl(v.getAttribute('src')):'';
+  return /^https:\/\//.test(url)?url:'';
+}
+function mpCopyPieceLink(){
+  var url=mpPieceLink();
+  if(!url){ mpStatus('Esta pieza no tiene un enlace público para copiar'); return; }
+  function failed(){ mpStatus('No se pudo copiar · consulta el enlace en Archivo → Propiedades'); }
+  if(!navigator.clipboard||!navigator.clipboard.writeText){ failed(); return; }
+  try{ navigator.clipboard.writeText(url).then(function(){ mpStatus('Enlace de la pieza copiado'); },failed); }
+  catch(e){ failed(); }
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -8801,7 +8814,8 @@ function openMpMenu(kind,btn){
       {sep:1},
       {l:'Salir',fn:closeMedia}
     ],
-    edicion:[{l:'No disponible',disabled:true}],
+    edicion:[{l:'Copiar enlace de la pieza',disabled:!mpPieceLink(),fn:mpCopyPieceLink}]
+      .concat(mpPieceLink()?[]:[{l:'Solo vídeos con enlace público; no archivos locales ni canales',disabled:true}]),
     dispositivo:[{l:'No disponible',disabled:true}],
     escala:[
       {l:'Ajustar (pieza completa)',checked:!qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(false); }},
@@ -8814,6 +8828,7 @@ function openMpMenu(kind,btn){
   items.forEach(function(it){
     if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
     var row=document.createElement('div'); row.className='mi2'+(it.disabled?' disabled':'');
+    row.setAttribute('role','menuitem'); row.setAttribute('aria-disabled',String(!!it.disabled));
     if(typeof it.checked==='boolean'){
       row.setAttribute('role','menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
       row.setAttribute('aria-disabled',String(!!it.disabled));

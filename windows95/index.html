@@ -633,6 +633,9 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 /* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
 #mpw .mpv{position:absolute;left:6px;right:6px;top:44px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
 #mpw.mp-file-drop,#mpStage.mp-file-drop{outline:2px dashed #000080;outline-offset:-4px}
+#mpw .sbar1{display:flex;gap:8px}
+#mpSt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpTime{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 #mpw .mptrk{top:auto;bottom:50px}
 #mpw .mpbtns{top:auto;bottom:26px}
 #mpVideo,#mpVideo2,#mpFrame,#mpImg{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border:0;display:none;background:#000}
@@ -2280,7 +2283,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="mptrk" role="slider" tabindex="0" aria-label="Posición de reproducción" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-disabled="true" title="Posición: ←/→ 5 s, Inicio y Fin"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
       <div class="mpbtns"><button class="btn" id="mpPlay" type="button" title="Reproducir"></button><button class="btn" id="mpStop" type="button" title="Detener"></button><span class="sep"></span><button class="btn" id="mpPrev" type="button" title="Anterior"></button><button class="btn" id="mpNext" type="button" title="Siguiente"></button><span class="sep"></span><button class="btn" id="mpEject" type="button" title="Lista de reproducción"></button><span id="mpLive"><i></i>SIN SEÑAL</span><span id="mpPos" hidden></span></div>
       <div id="mpList" role="listbox" aria-label="Playlist"></div>
-      <div class="sbar1" id="mpSt">Listo</div>
+      <div class="sbar1"><span id="mpSt">Listo</span><span id="mpTime" aria-label="Tiempo transcurrido y duración">--:-- / --:--</span></div>
       <input type="file" id="mpFile" accept="video/*,audio/*,image/*" hidden>
       <div id="mp-menu" class="win cmenu note-menu" hidden></div>
     </div>
@@ -8969,12 +8972,25 @@ function openMedia(autoplay){
   }
 }
 function closeMedia(){ mpExitFS(); mpHideList(); mpStop(); closeMpMenu(); mpRevokeLocal(); MP.open=false; qs('#mpw').style.display='none'; removeTask('mpw'); }
+function mpTimeText(t){
+  if(!isFinite(t)||t<0) return '--:--';
+  t=Math.floor(t);
+  var h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=t%60;
+  return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(s).padStart(2,'0');
+}
+function mpUpdateTime(){
+  var el=qs('#mpTime'); if(!el) return;
+  var v=mpVid(), d=mpSeekDuration();
+  var text=d?mpTimeText(Math.max(0,Math.min(d,Number(v.currentTime)||0)))+' / '+mpTimeText(d):'--:-- / --:--';
+  if(el.textContent!==text) el.textContent=text;
+}
 function mpThumb(){
   if(!MP.open) return;
   var trk=qs('#mpw .mptrk'), thumb=qs('#mpThumb'), k=0, v=mpVid();
   if(MP.mode==='video'&&v&&v.duration&&isFinite(v.duration)&&v.duration>0) k=Math.max(0,Math.min(1,v.currentTime/v.duration));
   else if(MP.playing&&!MP.paused){ var R=CONFIG.mediaPlayer.rotateSeconds||60; k=((now()-MP.t0)/1000%R)/R; }
   mpSeekAria();
+  mpUpdateTime();
   if(!MP.seek) thumb.style.left=Math.round(k*Math.max(0,(trk.offsetWidth-11)))+'px';
 }
 function mpSeekDuration(){
@@ -9014,6 +9030,7 @@ function mpSeekTo(k){
     mpStatus((MP.paused?'En pausa · ':'')+t+' / '+d+' s · '+mpTag());
   }
   mpSeekAria();
+  mpUpdateTime();
 }
 function wireMedia(){
   qs('#mpT').textContent=mpName(); qs('#mpTag').textContent=mpTag();

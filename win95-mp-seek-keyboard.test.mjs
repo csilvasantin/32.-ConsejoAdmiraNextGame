@@ -10,7 +10,7 @@ function setup(mode='video',duration=60,swap=null){
   const ctx={MP:{mode,swap,paused:true},mpVid:()=>video,mpTag:()=>'#win95',mpStatus:()=>{},
     qs:s=>s==='#mpThumb'?{style:{}}:track};
   vm.createContext(ctx);
-  vm.runInContext(html.slice(html.indexOf('function mpSeekDuration(){'),html.indexOf('function wireMedia(){')),ctx);
+  vm.runInContext(html.slice(html.indexOf('function mpTimeText(t){'),html.indexOf('function wireMedia(){')),ctx);
   const key=(name,modifiers={})=>{
     const e={key:name,preventDefault(){this.prevented=true;},stopPropagation(){this.stopped=true;},...modifiers};
     ctx.mpSeekKey(e); return e;

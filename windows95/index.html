@@ -1618,6 +1618,8 @@ descargas de Napster etiquetadas #winamp y, si hay, con piezas de
 Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 (openAmp(false)). Suena al pulsar Reproducir o al abrir una pista
 de Descargas.
+Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
+←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881).
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
 vía /api/win95/emision y las descargas #AdmiraMediaPlayer.
@@ -3218,6 +3220,8 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
 }
+var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown'};
+function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11596,6 +11600,18 @@ function init(){
   qs('#bPause').addEventListener('click',pause);
   qs('#bStop').addEventListener('click',stop);
   qs('#bNext').addEventListener('click',function(){ step(1); });
+  // Atajos clásicos de Winamp (Z X C V B, ←/→ ±5 s, ↑/↓ volumen, S mezcla, R repetir) con el player activo.
+  document.addEventListener('keydown',function(e){
+    var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
+    var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
+    var a=ampKeyAction(e.key,e); if(!a) return;
+    e.preventDefault();
+    if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();
+    else if(a==='stop') qs('#bStop').click(); else if(a==='next') qs('#bNext').click();
+    else if(a==='shuffle') qs('#tShuf').click(); else if(a==='repeat') qs('#tRep').click();
+    else if(a==='volup'||a==='voldown') VOL.set(VOL.v+(a==='volup'?0.05:-0.05));
+    else if(a==='back'||a==='fwd'){ if(PL.state==='stop') return; var d=trackDur(PL.cur); if(!(d>0)) return; var t=clamp(elapsed()+(a==='fwd'?5:-5),0,d); seekTo(t/d); SEEK.set(t/d,true); overrideMarq((a==='fwd'?'AVANCE':'RETROCESO')+': '+fmt(t)+'/'+fmt(d)); }
+  });
   qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });

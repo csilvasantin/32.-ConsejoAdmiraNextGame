@@ -24,7 +24,7 @@ export const STEVEJOBS = {
   folderId: "fld-stevejobs",
   docId: "doc-mision-stevejobs",
 };
-export const ABIERTOS = new Set(["pending", "ack", "in_progress", "blocked"]);
+export const ABIERTOS = new Set(["pending", "ack", "in_progress", "blocked", "terminado_sin_publicar"]);
 export const ESTADO_ES = {
   pending: "pendiente",
   ack: "acusado",
@@ -37,6 +37,7 @@ export const ESTADO_ES = {
   error: "error",
   expired: "caducado",
   discarded: "descartado",
+  terminado_sin_publicar: "terminado sin publicar",
 };
 
 /** Redacción extra: claves SSH y correos, además de IPs/tokens de redactar(). */
@@ -333,10 +334,11 @@ export function consejeroMisiones({ persona, items, latido, ahora } = {}) {
       actual = { titulo, fuente: "encargo", encargo: curso.encargo, hoy: esHoyMadrid(Math.max(curso.acuseMs, curso.cuandoMs), t) };
     }
   }
+  const sin_publicar = lista ? lista.filter((e) => e.estado === "terminado_sin_publicar").map((e) => ({ encargo: e.encargo, titulo: titularCorto(e.texto, e.estado) || e.etiqueta || ("#" + e.encargo) })) : [];
   const falta = [];
   if (!lista || !lista.length) falta.push("sin encargos en su bandeja de bot.yokup.com");
   if (!l) falta.push("sin latido en mcp.admira.live/consejeros/latido");
-  return { persona, hechas, actual, falta };
+  return { persona, hechas, actual, falta, sin_publicar };
 }
 export function construirConsejeros({ bandejas, latido, ahora } = {}) {
   const cons = (latido && latido.consejeros) || {};

@@ -2330,7 +2330,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <span class="verag-hint">Pulsa el nombre para plegarlo. Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos.</span>
           <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Ayuda">?</button>
         </div>
-        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
+        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Debajo de cada ordenador se ve lo que está realmente abierto: Grok Bot, Claude o Codex (app de escritorio o CLI) y la sesión de Trinity, Neo, Oráculo o Morfeo si está en marcha, no solo la asignación. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -8019,7 +8019,10 @@ function eqFila(e){
   var cls='crow eq'+(e.estado==='en-linea'?'':e.estado==='fuera'?' off':' off unk');
   var col=e.estado==='en-linea'?'#3cc83c':e.estado==='fuera'?'#e03030':'#a0a0a0';
   var st=e.estado==='en-linea'?'en línea':e.estado==='fuera'?'fuera de línea · último latido hace '+eqHace(e.haceS):'sin datos';
-  var ag=e.agentes&&e.agentes.length?e.agentes.join(', '):(e.ultimosAgentes&&e.ultimosAgentes.length?'último: '+e.ultimosAgentes.join(', ')+(e.agentesHaceS!==null?' (hace '+eqHace(e.agentesHaceS)+')':''):'sin agente registrado');
+  var rt=(e.runtimes||[]).map(function(x){ var n=x&&(x.runtime||x); var s=x&&x.superficie||''; return n?(n+(s==='cli'?' (CLI)':s==='desktop'?' (app)':'')):''; }).filter(Boolean);
+  var agN=e.agentes&&e.agentes.length?e.agentes.join(', '):'';
+  var ult=(!agN && e.ultimosAgentes&&e.ultimosAgentes.length)?'último: '+e.ultimosAgentes.join(', ')+(e.agentesHaceS!==null?' (hace '+eqHace(e.agentesHaceS)+')':''):'';
+  var ag=[agN,rt.join(', '),ult].filter(Boolean).join(' · ')||'sin agente registrado';
   // Control remoto (t1422u): el mismo de admira.live/control (/control/?rc=<id del registro>). Sin ruta o equipo dormido → deshabilitado y con motivo.
   var c=e.control||{id:null,disponible:false,motivo:'sin ruta de control'}, rcOk=!!(c.id&&c.disponible);
   var tt=e.etiqueta+' · '+st+' · '+ag+(e.fuentes&&e.fuentes.length?' · fuente: '+e.fuentes.join(' + '):' · ninguna fuente tiene este equipo')+(rcOk?' · clic: control remoto (como admira.live/control)':' · control remoto no disponible: '+c.motivo);
@@ -10613,19 +10616,16 @@ function verAgPintar(datos){
     h.addEventListener('click',function(){ var now=pc.classList.toggle('plegado'); pl.textContent=now?'+':'–'; verAgSetPlegado(o.id,now); verAgAjustar(); });
     h.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); h.click(); } });
     pc.appendChild(h);
-    if(!o.agentes||!o.agentes.length){
-      var vac=document.createElement('div'); vac.className='vervacio';
-      var vivos=(o.agentesVivos&&o.agentesVivos.length)?o.agentesVivos.join(', '):'';
-      vac.textContent=vivos?('Ningún agente asignado ni confirmado aquí. Ahora en este equipo: '+vivos+'.'):'Ningún agente asignado ni confirmado aquí.';
-      pc.appendChild(vac);
-    } else o.agentes.forEach(function(a){
+    (o.abiertos||[]).forEach(function(a){ pc.appendChild(verAgFilaAbierto(a)); });
+    if(o.agentes&&o.agentes.length) o.agentes.forEach(function(a){
       var row=document.createElement('div'); row.className='verag '+(a.estado||'');
       row.appendChild(verAgBola(a.bola,a.bola_es||''));
       var nom=document.createElement('span'); nom.className='nom'; nom.textContent=a.nombre; row.appendChild(nom);
       var det=document.createElement('div'); det.className='det';
       var partes=[];
       if(a.desactivado&&a.estado==='desactivado') partes.push('desactivado');
-      if(a.asignado){ var ea=verAgEnt(a.asignado.entrega); partes.push((a.certezaLugar==='asignado'?'asignado: ':'')+a.asignado.equipo+(ea?' · '+ea:'')); }
+      if(a.aqui==='abierto') partes.push('abierto aquí');
+      if(a.asignado && a.aqui!=='abierto'){ var ea=verAgEnt(a.asignado.entrega); partes.push((a.certezaLugar==='asignado'?'asignado: ':'')+a.asignado.equipo+(ea?' · '+ea:'')); }
       if(a.confirmado){ var ec=verAgEnt(a.confirmado.entrega); partes.push('confirmado: '+a.confirmado.equipo+(ec?' · '+ec:'')); }
       if(a.proceso){ var pr=[]; if(a.proceso.cli&&a.proceso.cli!=='desconocido') pr.push('CLI '+a.proceso.cli); if(a.proceso.desktop&&a.proceso.desktop!=='desconocido') pr.push('app '+(a.app||'')+' '+a.proceso.desktop); if(pr.length) partes.push(pr.join(', ')); }
       var meta=document.createElement('div'); meta.className='meta'; meta.textContent=partes.join(' · '); det.appendChild(meta);
@@ -10662,11 +10662,32 @@ function verAgPintar(datos){
       pc.appendChild(row);
     });
     if(o.grokbot) pc.appendChild(verAgFilaGrok(o.grokbot));
+    var hayAg=o.agentes&&o.agentes.length;
+    var hayAb=o.abiertos&&o.abiertos.length;
+    var grokOn=o.grokbot&&o.grokbot.proceso&&o.grokbot.proceso.grokbot==='abierto';
+    if(!hayAg&&!hayAb&&!grokOn){
+      var vac=document.createElement('div'); vac.className='vervacio';
+      if(o.ahoraAbierto&&o.ahoraAbierto.length) vac.textContent='Ahora abierto en este equipo: '+o.ahoraAbierto.join(', ')+'.';
+      else if(o.agentesVivos&&o.agentesVivos.length) vac.textContent='Ahora abierto en este equipo: '+o.agentesVivos.join(', ')+'.';
+      else vac.textContent='Nada abierto ahora en este equipo.';
+      pc.appendChild(vac);
+    }
     box.appendChild(pc);
   });
   verAgAjustar();
 }
 
+function verAgFilaAbierto(a){
+  var row=document.createElement('div'); row.className='verag verag-abierto';
+  row.appendChild(verAgBola(a.bola||'verde',a.bola_es||'encendido'));
+  var nom=document.createElement('span'); nom.className='nom'; nom.textContent=a.nombre; row.appendChild(nom);
+  var det=document.createElement('div'); det.className='det';
+  var meta=document.createElement('div'); meta.className='meta';
+  meta.textContent=a.estado_es||'abierto aquí';
+  det.appendChild(meta);
+  row.appendChild(det);
+  return row;
+}
 function verAgFilaGrok(g){
   var row=document.createElement('div'); row.className='verag verag-grok';
   row.appendChild(verAgBola(g.bola,g.bola_es||''));

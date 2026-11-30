@@ -21,6 +21,8 @@ import {
 } from "./win95-asignacion-lib.mjs";
 import { appDePersona, bolaProceso, procesoDe, procesoGrok, bolaGrok, GROK_BOT } from "./win95-control-lib.mjs";
 
+const nombreClave = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
 export const VER_AGENTES_URL = "/api/win95/ver-agentes";
 
 export const ESTADO_AGENTE_ES = {
@@ -234,13 +236,30 @@ export function modoControl(proceso = {}, asignada = "cli", accion = "cerrar") {
   return asg;
 }
 
-export function construirGrok(ordenadorId, latidos = {}) {
+/** Si no hay latido de control, se infiere de los runtimes de presencia: Grok Bot abierto, o cerrado solo si hay otros runtimes frescos. */
+export function inferirGrok(proceso = {}, vivo = {}) {
+  if (proceso && proceso.grokbot === "abierto") return "abierto";
+  if (proceso && proceso.grokbot === "cerrado") return "cerrado";
+  const rts = Array.isArray(vivo.runtimes) ? vivo.runtimes : [];
+  const esGrok = (r) => {
+    const n = typeof r === "string" ? r : (r && r.runtime);
+    const k = nombreClave(n);
+    return k === "grokbot" || k === "grok";
+  };
+  if (rts.some(esGrok)) return "abierto";
+  if (rts.length) return "cerrado";
+  return "desconocido";
+}
+
+export function construirGrok(ordenadorId, latidos = {}, vivo = {}) {
   const o = ordenadorPorId(ordenadorId);
   if (!o) return null;
-  const proceso = procesoGrok(latidos, o.id);
+  const bruto = procesoGrok(latidos, o.id);
+  const estado = inferirGrok(bruto, vivo);
+  const proceso = { ...bruto, grokbot: estado };
   const bola = bolaGrok(proceso);
-  const abierto = proceso.grokbot === "abierto";
-  const cerrado = proceso.grokbot === "cerrado";
+  const abierto = estado === "abierto";
+  const cerrado = estado === "cerrado";
   return {
     id: GROK_BOT.id,
     persona: GROK_BOT.persona,
@@ -264,10 +283,51 @@ export function construirGrok(ordenadorId, latidos = {}) {
   };
 }
 
-function apareceEn(ag, ordenadorId) {
+function apareceEn(ag, ordenadorId, latidos = {}, vivo = {}) {
   if (ag.asignado && ag.asignado.ordenador === ordenadorId) return true;
   if (ag.confirmado && ag.confirmado.ordenador === ordenadorId) return true;
-  return false;
+  const p = procesoDe(latidos, ag.persona, ordenadorId);
+  if (p && (p.cli === "abierto" || p.desktop === "abierto")) return true;
+  const vivos = Array.isArray(vivo.agentes) ? vivo.agentes : [];
+  const yo = nombreClave(ag.persona || ag.nombre);
+  return vivos.some((n) => nombreClave(n) === yo);
+}
+
+export function abiertosDe(vivo = {}) {
+  const out = [];
+  for (const r of (vivo.runtimes || [])) {
+    const nombre = typeof r === "string" ? r : (r && r.runtime);
+    const k = nombreClave(nombre);
+    if (!nombre || k === "grok" || k === "grokbot") continue;
+    const superficie = (r && r.superficie) || "";
+    const entrega = superficie === "cli" ? "cli" : (superficie === "desktop" ? "desktop" : "");
+    out.push({
+      id: "runtime-" + k + (entrega ? "-" + entrega : ""),
+      nombre,
+      tipo: "runtime",
+      entrega,
+      estado_es: entrega === "cli" ? "CLI abierto" : (entrega === "desktop" ? "app de escritorio abierta" : "abierto"),
+      bola: "verde",
+      bola_es: "encendido",
+      aqui: "abierto",
+    });
+  }
+  return out;
+}
+
+function etiquetaAbiertos(abiertos = [], agentesVivos = [], grok) {
+  const partes = [];
+  for (const a of abiertos) {
+    const modo = a.entrega === "cli" ? "CLI" : (a.entrega === "desktop" ? "app de escritorio" : "");
+    partes.push(a.nombre + (modo ? " (" + modo + ")" : ""));
+  }
+  for (const n of (agentesVivos || [])) {
+    if (!partes.some((p) => p === n || p.startsWith(n + " "))) partes.push(n);
+  }
+  if (grok && grok.proceso && grok.proceso.grokbot === "abierto") {
+    if (!partes.some((p) => /grok/i.test(p))) partes.push("Grok Bot (app de escritorio)");
+  }
+  return partes;
 }
 
 export const ESTADO_VIVO_ES = {
@@ -281,7 +341,7 @@ export function vivoDe(flota, id, ahora = Date.now()) {
   const lista = (flota && Array.isArray(flota.equipos)) ? flota.equipos : (Array.isArray(flota) ? flota : []);
   const e = lista.find((x) => x && x.id === id) || null;
   if (!e) {
-    return { estado: "sin-dato", estado_es: ESTADO_VIVO_ES["sin-dato"], haceS: null, hora: "", agentes: [], ultimosAgentes: [], fuentes: [] };
+    return { estado: "sin-dato", estado_es: ESTADO_VIVO_ES["sin-dato"], haceS: null, hora: "", agentes: [], ultimosAgentes: [], runtimes: [], ultimosRuntimes: [], fuentes: [] };
   }
   const estado = (e.estado === "en-linea" || e.estado === "fuera") ? e.estado : "sin-dato";
   const haceS = e.haceS == null || e.haceS === "" ? null : Number(e.haceS);
@@ -294,6 +354,8 @@ export function vivoDe(flota, id, ahora = Date.now()) {
     hora,
     agentes: Array.isArray(e.agentes) ? e.agentes : [],
     ultimosAgentes: Array.isArray(e.ultimosAgentes) ? e.ultimosAgentes : [],
+    runtimes: Array.isArray(e.runtimes) ? e.runtimes : [],
+    ultimosRuntimes: Array.isArray(e.ultimosRuntimes) ? e.ultimosRuntimes : [],
     fuentes: Array.isArray(e.fuentes) ? e.fuentes : [],
   };
 }
@@ -314,16 +376,24 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
     const activo = !!(cfg.ordenadores[o.id] && cfg.ordenadores[o.id].activo);
     const vivo = vivoDe(flota, o.id, ahora);
     const { bola, bola_es } = bolaVivo(vivo.estado);
-    const lista = agentes.filter((ag) => apareceEn(ag, o.id)).map((ag) => {
+    const lista = agentes.filter((ag) => apareceEn(ag, o.id, latidos, vivo)).map((ag) => {
+      const procAqui = procesoDe(latidos, ag.persona, o.id);
+      const abiertoAqui = (procAqui && (procAqui.cli === "abierto" || procAqui.desktop === "abierto"))
+        || (vivo.agentes || []).some((n) => nombreClave(n) === nombreClave(ag.persona) || nombreClave(n) === nombreClave(ag.nombre));
       const aqui = (ag.confirmado && ag.confirmado.ordenador === o.id)
         ? "confirmado"
-        : ((ag.asignado && ag.asignado.ordenador === o.id) ? "asignado" : null);
-      return { ...ag, aqui };
+        : ((ag.asignado && ag.asignado.ordenador === o.id) ? "asignado" : (abiertoAqui ? "abierto" : null));
+      const usarAqui = procAqui && (procAqui.ts || procAqui.cli !== "desconocido" || procAqui.desktop !== "desconocido");
+      return { ...ag, aqui, proceso: usarAqui ? procAqui : ag.proceso };
     });
+    const grokbot = construirGrok(o.id, latidos, vivo);
+    const abiertos = abiertosDe(vivo);
     return {
       id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, ubicacion: o.ubicacion || "",
       activo, asignacion_es: activo ? "asignación activa" : "sin asignación de misiones",
-      bola, bola_es, vivo, agentes: lista, agentesVivos: vivo.agentes, grokbot: construirGrok(o.id, latidos),
+      bola, bola_es, vivo, agentes: lista, agentesVivos: vivo.agentes, abiertos,
+      ahoraAbierto: etiquetaAbiertos(abiertos, vivo.agentes, grokbot),
+      grokbot,
     };
   });
   return {
@@ -332,6 +402,6 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
     aviso: String(aviso || ""),
     ordenadores,
     agentes,
-    nota: "El estado en vivo (en línea / fuera de línea / sin datos) sale del latido de presencia y del registro de la flota, con la hora de Madrid del último latido; no se confunde con la asignación de misiones de Herramientas. El lugar y la entrega «confirmados» salen del encargo en curso de menos de 24 h, y nunca en un ordenador con la asignación apagada. Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
+    nota: "El estado en vivo (en línea / fuera de línea / sin datos) sale del latido de presencia y del registro de la flota, con la hora de Madrid del último latido; no se confunde con la asignación de misiones de Herramientas. Debajo de cada ordenador se ve lo que está realmente abierto (Grok Bot, Claude o Codex, en app de escritorio o CLI, y la sesión de Trinity, Neo, Oráculo o Morfeo si está en marcha), no solo la asignación. El lugar y la entrega «confirmados» salen del encargo en curso de menos de 24 h, y nunca en un ordenador con la asignación apagada. Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
   };
 }

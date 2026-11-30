@@ -73,23 +73,26 @@ export function extraerPrs(texto) {
   return out;
 }
 
-export function esConversacion({ texto = '', project_id = '', proyecto_id = '', materialize_mission, via = '', fuente = '' } = {}) {
+export function esConversacion({ texto = '', nota = '', project_id = '', proyecto_id = '', materialize_mission, via = '', fuente = '' } = {}) {
   const pid = String(project_id || proyecto_id || '').trim();
   const mision = materialize_mission === true || materialize_mission === 'true' || materialize_mission === 1;
   if (pid || mision) return false;
   const t = String(texto || '');
   const v = String(via || fuente || '').toLowerCase();
+  // Un chat va por delante de que el texto mencione admira.live o Win95.
   if (/\[chat-coetaneos\]/i.test(t)) return true;
-  if (/(?:^|[_\s-])(?:telegram_responder|consejero_responder|encargo_responder)(?:$|[_\s-])/i.test(v) || v === 'chat' || v.startsWith('chat/') || v.startsWith('chat-')) return true;
+  // Misión de código aunque nazca sin project_id (p. ej. el Arquitecto de Win95).
+  if (/\[win95-arquitecto\]/i.test(t) || PUBLICABLE_RE.test(`${t} ${nota || ''}`)) return false;
+  if (/(?:^|[_\s-])(?:telegram_responder|consejero_responder)(?:$|[_\s-])/i.test(v) || v === 'chat' || v.startsWith('chat/') || v.startsWith('chat-')) return true;
   if (materialize_mission === false || materialize_mission === 'false' || materialize_mission === 0) return true;
-  return !pid;
+  return false;
 }
 
 export function esTrabajoPublicable({ texto = '', nota = '', commit = '', url = '', pr_url = '', sello = '', publica, project_id = '', proyecto_id = '', materialize_mission, via = '', fuente = '' } = {}) {
   if (publica === false || publica === 'false' || publica === 0) return false;
   if (publica === true || publica === 'true' || publica === 1) return true;
   if (String(commit || '').trim() || parsePrUrl(pr_url) || parsePrUrl(url) || selloValido(sello)) return true;
-  if (esConversacion({ texto, project_id, proyecto_id, materialize_mission, via, fuente })) return false;
+  if (esConversacion({ texto, nota, project_id, proyecto_id, materialize_mission, via, fuente })) return false;
   return PUBLICABLE_RE.test(`${texto} ${nota} ${url} ${pr_url}`);
 }
 

@@ -22,7 +22,7 @@ test('parsePrUrl y selloValido', () => {
 test('esTrabajoPublicable: código sí, operativa no, escape publica=false', () => {
   assert.equal(esTrabajoPublicable({ texto: 'Arrancar el player de AdmiraTV a pantalla completa' }), false);
   assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95', project_id: 'admira-live' }), true);
-  assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95' }), false);
+  assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95' }), true);
   assert.equal(esTrabajoPublicable({ texto: 'Arrancar el player', pr_url: 'https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/1' }), true);
   assert.equal(esTrabajoPublicable({ texto: 'Cambio en Win95', publica: false }), false);
 });
@@ -43,7 +43,11 @@ test('chats y conversación sin project_id se cierran como done, no como termina
   assert.equal(esConversacion({ texto: chat, project_id: '', materialize_mission: false }), true);
   assert.equal(esTrabajoPublicable({ texto: chat, nota: 'No tengo el procedimiento del 401.', materialize_mission: false }), false);
   assert.equal(decidirCierre({ texto: chat, nota: 'Respuesta de chat, sin código.', materialize_mission: false }).estado, 'done');
-  assert.equal(decidirCierre({ texto: 'Hilo compartido admira.live', via: 'telegram_responder' }).estado, 'done');
+  assert.equal(decidirCierre({ texto: 'El 401 del puente, sin procedimiento y sin código.', via: 'telegram_responder' }).estado, 'done');
+  const arq = '[win95-arquitecto] (auto · 1 h sin elegir) Siguiente mejora de WinAmp (en admira.live/windows95)';
+  assert.equal(esConversacion({ texto: arq, materialize_mission: false }), false);
+  assert.equal(esTrabajoPublicable({ texto: arq, materialize_mission: false }), true);
+  assert.equal(decidirCierre({ texto: arq, nota: 'Hecho en local.', materialize_mission: false }).estado, ESTADO_SIN_PUBLICAR);
   assert.equal(esTrabajoPublicable({ texto: 'Win95: arrastrar carpetas', project_id: 'admira-live' }), true);
   assert.equal(decidirCierre({ texto: 'Win95: arrastrar carpetas', nota: 'Hecho en local.', project_id: 'admira-live' }).estado, ESTADO_SIN_PUBLICAR);
 });

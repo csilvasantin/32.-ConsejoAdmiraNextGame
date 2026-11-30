@@ -5486,6 +5486,23 @@ function msgBox(title,text,ico){
    con o sin /, lanza demo, matrix/win95, programas y atajos de admira.live.
    La demo del ratón fantasma se lanza escribiendo «demo» (o ?demo=1). */
 var RUNDLG=null;
+/* Ejecutar recuerda los últimos comandos (ronda 20, #7994): como el
+   desplegable del Win95 real, guarda los 10 últimos que funcionaron
+   (localStorage admira-win95-ejecutar), abre con el último escrito y
+   ↑/↓ los recorre; la lista sale también como sugerencias del campo. */
+var RUN_HIST_KEY='admira-win95-ejecutar', RUN_HIST_MAX=10;
+function runHistAdd(list,cmd){
+  var c=String(cmd||'').trim(); var out=(Array.isArray(list)?list:[]).filter(function(x){ return typeof x==='string'&&x.trim()&&x.trim().toLowerCase()!==c.toLowerCase(); });
+  if(c) out.unshift(c);
+  return out.slice(0,RUN_HIST_MAX);
+}
+function runHistPaso(len,idx,dir){
+  if(!len) return -1;
+  var i=(typeof idx==='number'&&idx>=0)?idx+dir:(dir>0?0:-1);
+  return Math.max(-1,Math.min(len-1,i));
+}
+function runHistLeer(){ try{ var v=JSON.parse(localStorage.getItem(RUN_HIST_KEY)||'[]'); return runHistAdd(v,''); }catch(e){ return []; } }
+function runHistGuardar(cmd){ try{ localStorage.setItem(RUN_HIST_KEY,JSON.stringify(runHistAdd(runHistLeer(),cmd))); }catch(e){} }
 function parseRun(raw){
   if(window.Win95Asistentes&&typeof window.Win95Asistentes.parseRunAsistente==='function'){ var as=window.Win95Asistentes.parseRunAsistente(raw); if(as) return as; }
   if(window.Win95Experto&&typeof window.Win95Experto.parseRunCommand==='function') return window.Win95Experto.parseRunCommand(raw);
@@ -5573,12 +5590,15 @@ function openRunDlg(){
     +'<p class="run-asist-mas"><b>streamdeck</b> (o <b>demo streamdeck</b>) — gemelo digital del Stream Deck y telemetría en vivo del físico y del digital.</p>'
     +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
     +'</div>'
-    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off"></label>'
+    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off" list="runHistList" title="↑/↓: comandos recientes"></label><datalist id="runHistList"></datalist>'
     +'<div class="run-fb" data-run-fb hidden></div>'
     +'<pre class="run-help" data-run-help hidden></pre></div>'
     +'<div class="acts"><button class="btn" data-ok>Aceptar</button> <button class="btn" data-cancel>Cancelar</button></div>';
   desk.appendChild(w); w.style.left='12px'; w.style.top=Math.round(Math.max(8, DESK_H-w.offsetHeight-8))+'px';
   RUNDLG=w; var inp=qs('input',w);
+  var hist=runHistLeer(), hIdx=-1, dl=qs('#runHistList',w);
+  if(hist.length){ inp.value=hist[0]; hIdx=0; }
+  if(dl) hist.forEach(function(c){ var o=document.createElement('option'); o.value=c; dl.appendChild(o); });
   function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); RUNDLG=null; }
   function ok(){
     var raw=String(inp.value||'');
@@ -5589,6 +5609,7 @@ function openRunDlg(){
       if(fb){ fb.hidden=false; fb.classList.remove('run-ok'); fb.textContent=(r&&r.message)||('No se encuentra «'+raw+'».\nPruebe con «ayuda».'); }
       return;
     }
+    runHistGuardar(raw);
     if(r.action==='help'){
       if(fb){ fb.hidden=true; fb.classList.remove('run-ok'); }
       if(hp){ hp.hidden=false; hp.textContent=r.text||''; }
@@ -5606,7 +5627,14 @@ function openRunDlg(){
     dispatchRun(r);
   }
   qs('[data-ok]',w).addEventListener('click',ok); qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
-  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); close(); } });
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); ok(); }
+    else if(e.key==='Escape'){ e.preventDefault(); close(); }
+    else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&hist.length&&!e.altKey){
+      e.preventDefault(); hIdx=runHistPaso(hist.length,hIdx,e.key==='ArrowUp'?1:-1);
+      inp.value=hIdx<0?'':hist[hIdx]; try{ inp.select(); }catch(x){}
+    }
+  });
   inp.addEventListener('input',function(){ var fb=qs('[data-run-fb]',w); if(fb){ fb.hidden=true; fb.classList.remove('run-ok'); } });
   addTask(key,'Ejecutar','info',[w]); makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); });
   focusWin(w); setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },30);

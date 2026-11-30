@@ -17,7 +17,7 @@ import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { validarSugerencias, lineaSugerencia } from "../../../win95-sugerencias-lib.mjs";
-import { registrarEleccion, crearEncargo } from "../../_win95-contador.js";
+import { registrarEleccion, registrarCambioAuto, crearEncargo } from "../../_win95-contador.js";
 import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
 import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
 import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
@@ -114,9 +114,18 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug), imagenes: imgs.imagenes.map((x) => x.url) });
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: "sin_confirmar" } : {}) }, 502);
   const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending", ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
-  // Contador de 1 hora (t1220u): cualquier misión enviada a ese DeepAgent cierra su tanda abierta como «elegida».
-  const cierre = await registrarEleccion({ env, destino: v.destino, encargo: r.id, etiqueta: r.etiqueta, ids: sug.map((x) => x.id), ahora }).catch(() => null);
-  if (cierre) res.tanda = cierre.yaCerrada ? { estado: cierre.estado, aviso: "La tanda de esta hora ya se había lanzado sola" + (cierre.encargoTanda ? " (encargo #" + cierre.encargoTanda + ")" : "") + "; tu misión se envía igualmente." } : { estado: "elegida" };
+  // «cambiar» (aviso de la bandeja): otra misión de verdad, sin cerrar la tanda abierta de esta hora.
+  const cambiarId = body && body.cambiar ? String(body.cambiar) : "";
+  if (cambiarId) {
+    const cam = await registrarCambioAuto({ env, destino: v.destino, tandaId: cambiarId, encargo: r.id, etiqueta: r.etiqueta, ids: sug.map((x) => x.id), ahora }).catch(() => null);
+    res.tanda = cam && cam.ok
+      ? { estado: "cambiada", aviso: "Has cambiado la misión que el cron eligió por ti." }
+      : { estado: (cam && cam.motivo) || "cambio_no_aplicado", aviso: "La misión se ha enviado; no pude marcar el cambio del aviso" + (cam && cam.motivo ? " (" + cam.motivo + ")" : "") + "." };
+  } else {
+    // Contador de 1 hora (t1220u): cualquier misión enviada a ese DeepAgent cierra su tanda abierta como «elegida».
+    const cierre = await registrarEleccion({ env, destino: v.destino, encargo: r.id, etiqueta: r.etiqueta, ids: sug.map((x) => x.id), ahora }).catch(() => null);
+    if (cierre) res.tanda = cierre.yaCerrada ? { estado: cierre.estado, aviso: "La tanda de esta hora ya se había lanzado sola" + (cierre.encargoTanda ? " (encargo #" + cierre.encargoTanda + ")" : "") + "; tu misión se envía igualmente." } : { estado: "elegida" };
+  }
   if (store && v.msgId) await store.put("win95:arq:msg:" + v.msgId, JSON.stringify(res), { expirationTtl: 86400 }).catch(() => {});
   return json({ ok: true, ...res }, 201);
 }

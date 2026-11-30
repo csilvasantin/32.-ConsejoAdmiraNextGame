@@ -1034,6 +1034,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayCnt{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer;position:relative}
 #trayCnt.on{display:inline-flex}
 #trayCnt svg{width:16px;height:16px}
+#trayCnt .ico-prox,#trayCnt.prox .ico-aviso{display:none}
+#trayCnt.prox .ico-prox{display:block}
 #trayAviso{display:none;position:absolute;right:8px;bottom:32px;z-index:5100;max-width:300px;padding:6px 22px 6px 8px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}
 #trayAviso.on{display:block}
 #trayAviso .av-cam{padding:0;margin:0;border:0;background:none;color:#000080;font:11px/14px Tahoma,Arial,sans-serif;text-decoration:underline;cursor:pointer}
@@ -2899,7 +2901,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -11122,7 +11124,7 @@ function sugEnvio(txt){
 /* Temporizador horario (t1220u / t1230u): si nadie elige, el cron lanza sola la sugerencia 1 en el minuto de cada
    DeepAgent (Trinity :00, Neo :15, Oráculo :30, Morfeo :45, editables en Herramientas). Unas 24 misiones al día. */
 var CONTADOR_URL='/api/win95/contador';
-var CNT={timer:0,recarga:0,aviso:null,cambio:null,avisoTimer:0};
+var CNT={timer:0,recarga:0,aviso:null,cambio:null,avisoTimer:0,agentes:[],skew:0,pausa:false};
 var AVISO_AUTO_KEY='admira-win95-aviso-auto-ocultos';
 function cuentaAtras(ms){ var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; function p(n){ return (n<10?'0':'')+n; } return h?(h+':'+p(m)+':'+p(x)):(p(m)+':'+p(x)); }
 function cntTanda(){ return SUG.datos&&SUG.datos.ok?SUG.datos.tanda:null; }
@@ -11166,8 +11168,8 @@ function cntAvisoPintar(){
   var el=qs('#trayAviso'), ico=qs('#trayCnt'); if(!el) return;
   var a=CNT.aviso;
   el.innerHTML='';
-  if(!a||!a.visible){ el.className=''; el.hidden=true; if(ico) ico.classList.remove('on'); return; }
-  el.hidden=false; el.className='on'; if(ico){ ico.classList.add('on'); ico.title=a.texto||'El cron eligió una misión por ti'; }
+  if(!a||!a.visible){ el.className=''; el.hidden=true; cntProxPintar(); return; }
+  el.hidden=false; el.className='on'; if(ico){ ico.classList.add('on'); ico.classList.remove('prox'); ico.title=a.texto||'El cron eligió una misión por ti'; }
   var txt=String(a.texto||('Elegí '+(a.tituloCorto||a.titulo||'la misión 1')+' por ti a las '+(a.hora||'')+' · cambiar'));
   var parts=txt.split(' · cambiar');
   el.appendChild(document.createTextNode(parts[0]+' · '));
@@ -11185,9 +11187,38 @@ function cntAvisoCargar(){
     .then(function(j){
       var a=j&&j.ok&&j.avisoAuto&&j.avisoAuto.visible?j.avisoAuto:null;
       if(a&&cntAvisoOcultos().indexOf(String(a.tanda))>=0) a=null;
+      if(j&&j.ok){ CNT.agentes=Array.isArray(j.agentes)?j.agentes:[]; CNT.pausa=!!j.pausa; CNT.skew=j.ahora?j.ahora-Date.now():0; }
       CNT.aviso=a; cntAvisoPintar();
     })
     .catch(function(){});
+}
+/* Ronda 23 (#8014): sin aviso, el icono del contador se queda en la bandeja (reloj de arena) con la próxima misión
+   que saldrá sola: «Próxima misión sola: Morfeo a las 17:45 (dentro de 12:34)». Clic → compositor con ese DeepAgent. */
+function cntProxima(agentes,ahora){
+  var mejor=null;
+  (agentes||[]).forEach(function(a){
+    var t=a&&a.tanda, v=t&&Number(t.vence); if(!t||t.pausa||!v||(t.estado&&t.estado!=='abierta')) return;
+    if(v<ahora-120000) return;
+    if(!mejor||v<mejor.vence) mejor={para:a.para,agente:a.agente||a.para,vence:v,horaVence:t.horaVence||'',primera:t.primera||''};
+  });
+  return mejor;
+}
+function cntProxTitulo(p,ahora,pausa){
+  if(pausa) return 'Contador en pausa: no saldrá sola ninguna misión · clic para escribir una';
+  if(!p) return '';
+  var rest=p.vence-ahora;
+  var t='Próxima misión sola: '+p.agente+(p.horaVence?' a las '+p.horaVence:'')+(rest>0?' (dentro de '+cuentaAtras(rest)+')':' (saliendo ahora)');
+  if(p.primera) t+=' · «'+tituloCorto95(p.primera)+'»';
+  return t+' · clic para elegir tú';
+}
+function tituloCorto95(s){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>40?s.slice(0,39).replace(/\s+$/,'')+'…':s; }
+function cntProxPintar(){
+  var ico=qs('#trayCnt'); if(!ico) return;
+  if(CNT.aviso&&CNT.aviso.visible) return;
+  var ahora=Date.now()+(CNT.skew||0), p=cntProxima(CNT.agentes,ahora), txt=cntProxTitulo(p,ahora,CNT.pausa);
+  CNT.prox=CNT.pausa?null:p;
+  if(!txt){ ico.classList.remove('on','prox'); return; }
+  ico.classList.add('on','prox'); ico.title=txt;
 }
 function cntAvisoDescartar(){
   var a=CNT.aviso; if(a&&a.tanda){ var xs=cntAvisoOcultos(); if(xs.indexOf(String(a.tanda))<0){ xs.push(String(a.tanda)); cntAvisoGuardarOcultos(xs); } }
@@ -11206,7 +11237,12 @@ function cntAvisoArrancar(){
   if(CNT.avisoTimer) clearInterval(CNT.avisoTimer);
   cntAvisoCargar();
   CNT.avisoTimer=setInterval(function(){ if(!document.hidden) cntAvisoCargar(); },30000);
-  var ico=qs('#trayCnt'); if(ico) ico.addEventListener('click',function(){ if(CNT.aviso&&CNT.aviso.visible){ var el=qs('#trayAviso'); if(el){ el.hidden=!el.hidden; el.classList.toggle('on',!el.hidden); } } else openArq(); });
+  var ico=qs('#trayCnt'); if(ico){
+    ico.addEventListener('pointerenter',cntProxPintar);
+    ico.addEventListener('click',function(){ if(CNT.aviso&&CNT.aviso.visible){ var el=qs('#trayAviso'); if(el){ el.hidden=!el.hidden; el.classList.toggle('on',!el.hidden); } return; }
+      if(CNT.prox&&CNT.prox.para){ var sel=qs('#arqPara'); if(sel&&[].some.call(sel.options||[],function(o){ return o.value===CNT.prox.para; })) sel.value=CNT.prox.para; }
+      openArq(); });
+  }
 }
 /* ---------- Nuevo mensaje: DeepAgent + equipo + modo (Carlos t1480u, 01-12-2026 20:15 Madrid) ----------
    «Escoger en qué equipo queremos que se ejecute y si en CLI o en Desktop App (abriéndola si está cerrada).»

@@ -940,10 +940,18 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asigw .acts{text-align:right;padding:8px 12px 10px}
 #asigw .acts .btn{min-width:88px;margin-left:6px}
 #asigw #asigSt{padding:0 12px 8px;font:11px "MS Sans Serif",Tahoma,sans-serif}
-#veragw.dlg .body{display:block;padding:8px 10px 2px;max-height:min(70vh,560px);overflow:auto}
+#veragw.win{flex-direction:column;overflow:hidden;box-sizing:border-box;min-height:200px}
+#veragw .tb{flex:none}
+#veragw.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 2px;max-height:none;overflow:hidden}
+#veragw .verag-toolbar{display:flex;align-items:center;gap:6px;flex:none;margin:0 0 6px}
+#veragw .verag-hint{flex:1;min-width:0;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#veragw #verAgAyuda{flex:none;min-width:22px;width:22px;height:20px;padding:0;cursor:pointer}
+#veragw #verAgList{flex:1 1 auto;min-height:0;overflow:auto}
+#veragw .asigintro{flex:none;max-height:88px;overflow:auto;margin:0 0 6px}
+#veragw .asigaviso{flex:none;margin:0 0 4px}
 #veragw .asigintro,#veragw .asigaviso{margin:0 0 6px;line-height:13px}
 #veragw .asigaviso{font-size:11px}
-#veragw .verpc{margin:0 0 6px;padding:4px 6px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#veragw .verpc{margin:0 0 3px;padding:2px 6px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 #veragw .verpc.off{opacity:.9}
 #veragw .verpch{display:flex;align-items:flex-start;flex-wrap:wrap;font-weight:bold;margin:0;cursor:pointer}
 #veragw .verpch .est{font-weight:normal;margin-left:6px;flex:1;min-width:160px;white-space:normal;line-height:13px}
@@ -952,7 +960,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #veragw .verbola.verde{background:#22c022}
 #veragw .verbola.rojo{background:#d01010}
 #veragw .verbola.amarillo{background:#e6c000}
-#veragw .verag{display:flex;align-items:flex-start;flex-wrap:wrap;padding:3px 0 3px 2px;border-top:1px solid #dfdfdf;gap:2px 6px}
+#veragw .verag{display:flex;align-items:flex-start;flex-wrap:wrap;padding:1px 0 1px 2px;border-top:1px solid #dfdfdf;gap:2px 6px}
 #veragw .verag .nom{font-weight:bold;min-width:64px}
 #veragw .verag .det{flex:1;min-width:160px;line-height:13px}
 #veragw .verag .mis.antiguo,#veragw .verag .aviso{color:#7a5a00}
@@ -965,7 +973,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #veragw #verAgMsg .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 #veragw #verAgMsg .encnote{font-size:11px;margin:0 0 4px;line-height:13px}
 #veragw .verag-grok select.verAgEscr{font:11px "MS Sans Serif",Tahoma,sans-serif;max-width:128px;margin:0}
-#veragw .vervacio{padding:2px 0 2px 16px;font-style:italic}
+#veragw .vervacio{padding:1px 0 1px 16px;font-style:italic}
 #veragw .verpc.plegado .verag,#veragw .verpc.plegado .vervacio{display:none}
 #veragw #verAgEnc label{display:block;margin:0 0 3px}
 #veragw #verAgEnc textarea{width:100%;height:56px;box-sizing:border-box;font:11px "MS Sans Serif",Tahoma,sans-serif;margin:0 0 4px}
@@ -982,9 +990,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #arqAdj{position:absolute;left:6px;right:6px;bottom:54px;margin:0;height:auto;max-height:52px;overflow:hidden;z-index:3}
 #arq.conadj textarea{bottom:108px}
 #arqAdjBtns{position:absolute;left:6px;bottom:30px;margin:0;z-index:4}#arq .arqnote{left:80px}
-#veragw .acts{text-align:right;padding:6px 10px 8px}
+#veragw .verag-foot{flex:none;display:flex;align-items:center;gap:8px;padding:2px 0 0;border-top:1px solid #808080;box-shadow:inset 0 1px #fff}
+#veragw .acts{text-align:right;padding:6px 10px 8px;margin-left:auto}
 #veragw .acts .btn{min-width:80px;margin-left:6px}
-#veragw #verAgSt{padding:0 10px 4px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+#veragw #verAgSt{padding:4px 10px;font:11px "MS Sans Serif",Tahoma,sans-serif;flex:1;min-width:0}
 
 
 #trayNet{display:none;margin-right:5px}
@@ -2308,10 +2317,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
 
     <!-- Ordenadores y agentes (Carlos t1233u): Ver de la Bandeja -->
-    <div id="veragw" class="win dlg" style="left:70px;top:20px;width:620px;display:none;height:auto" aria-label="Ordenadores y agentes">
-      <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x gap" data-close="veragw">×</span></div>
+    <div id="veragw" class="win dlg" style="left:70px;top:20px;width:620px;height:380px;display:none" aria-label="Ordenadores y agentes">
+      <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x" data-max="veragw" title="Maximizar">□</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
-        <p class="asigintro">Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 8 consejeros principales (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla.</p>
+        <div class="verag-toolbar">
+          <span class="verag-hint">Pulsa el nombre para plegarlo. Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos.</span>
+          <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Ayuda">?</button>
+        </div>
+        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 8 consejeros principales (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -2362,12 +2375,13 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <button class="btn" id="verAgMsgOk" type="button">Enviar</button>
           <button class="btn" id="verAgMsgNo" type="button">Cancelar</button>
         </div>
-        <p class="asigaviso">«Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
       </div>
-      <div id="verAgSt">Cargando…</div>
-      <div class="acts">
-        <button class="btn" id="verAgAct" type="button">Actualizar</button>
-        <button class="btn" id="verAgCerrar" type="button">Cerrar</button>
+      <div class="verag-foot">
+        <div id="verAgSt">Cargando…</div>
+        <div class="acts">
+          <button class="btn" id="verAgAct" type="button">Actualizar</button>
+          <button class="btn" id="verAgCerrar" type="button">Cerrar</button>
+        </div>
       </div>
     </div>
     <!-- Papelera de reciclaje -->
@@ -3995,6 +4009,7 @@ function winRestore(el){
   var b=winMaxBtn(el); if(b) b.textContent='□';
   if(isAmpWin(el)) layoutSkin(el);
   if(el.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); }
+  if(el.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar();
 }
 function winMaximize(el){
   if(!el) return;
@@ -4006,6 +4021,7 @@ function winMaximize(el){
   var b=winMaxBtn(el); if(b) b.textContent='❐';
   if(isAmpWin(el)) layoutSkin(el);
   if(el.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); }
+  if(el.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar();
   focusWin(el);
 }
 function winToggleMax(el){
@@ -10436,14 +10452,23 @@ function verAgBola(color,titulo){
 }
 function verAgAjustar(){
   var w=qs('#veragw'); if(!w||w.style.display==='none') return;
-  var body=w.querySelector('.body'); if(!body) return;
-  body.style.maxHeight='none'; body.style.overflow='hidden'; w.style.height='auto';
-  var rect=w.getBoundingClientRect(), max=Math.max(180,Math.floor((window.innerHeight||600)*0.88));
-  if(rect.height>max){
-    var extra=rect.height-body.clientHeight;
-    body.style.maxHeight=Math.max(80,max-extra)+'px';
-    body.style.overflow='auto';
+  var body=w.querySelector('.body');
+  if(body){ body.style.maxHeight=''; body.style.overflow=''; }
+  if(w.style.display==='block') w.style.display='flex';
+  if(w.classList.contains('max')){ w.style.height=''; return; }
+  var desk=(typeof DESK_H==='number'&&DESK_H>0)?DESK_H:452;
+  if(!w.style.height||w.style.height==='auto'){
+    w.style.height=Math.min(400, Math.max(240, desk-24))+'px';
   }
+  if(w.offsetHeight>desk) w.style.height=desk+'px';
+}
+function verAgToggleAyuda(){
+  var p=qs('#verAgAyudaTxt'), b=qs('#verAgAyuda');
+  if(!p||!b) return;
+  var abrir=p.hasAttribute('hidden');
+  if(abrir) p.removeAttribute('hidden'); else p.setAttribute('hidden','');
+  b.setAttribute('aria-expanded', abrir?'true':'false');
+  verAgAjustar();
 }
 function verAgPintar(datos){
   var box=qs('#verAgList'); if(!box) return;
@@ -10857,9 +10882,10 @@ function verAgCargar(force){
 }
 function openVerAg(){
   var w=qs('#veragw'); if(!w) return;
-  w.style.display='block'; w.style.height='auto';
+  w.style.display='flex';
   if(TASKS.veragw&&TASKS.veragw.min) toggleTask('veragw');
   addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
+  verAgAjustar();
   verAgCargar(true);
 }
 function closeVerAg(){ var w=qs('#veragw'); if(!w) return; verAgCerrarEncargo(); verAgCerrarControl(); verAgCerrarMensaje(); w.style.display='none'; removeTask('veragw'); }
@@ -10869,6 +10895,7 @@ function wireVerAg(){
   var mn=qs('[data-min="veragw"]'); if(mn) mn.addEventListener('click',function(){ minimize('veragw'); });
   qs('#verAgCerrar').addEventListener('click',closeVerAg);
   qs('#verAgAct').addEventListener('click',function(){ verAgCargar(true); });
+  var ay=qs('#verAgAyuda'); if(ay) ay.addEventListener('click',verAgToggleAyuda);
   var ok=qs('#verAgEncOk'), no=qs('#verAgEncNo');
   if(ok) ok.addEventListener('click',verAgEnviar);
   if(no) no.addEventListener('click',verAgCerrarEncargo);

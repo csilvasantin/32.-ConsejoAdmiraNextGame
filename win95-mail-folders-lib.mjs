@@ -117,15 +117,31 @@ export function escapeMailHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
-/** Fila de subcarpeta al estilo Outlook Express: sangría, líneas del árbol e icono. */
+/** Fila de subcarpeta al estilo Outlook Express: sangría, líneas del árbol e icono.
+ *  opts.level=2 anida un nivel más (consejero bajo un grupo).
+ *  opts.expandable / opts.open pintan el +/– de un subgrupo.
+ *  opts.attr sustituye el data-agente por defecto (p. ej. data-consejero / data-arq-grupo). */
 export function mailSubfolderRowHtml(a, opts = {}) {
   const id = escapeMailHtml((a && a.id) || '');
   const name = escapeMailHtml((a && (a.nombre || a.name || a.id)) || '');
   const n = opts.count || 0;
   const last = !!opts.last;
   const on = !!opts.on;
-  return '<div class="mf mf-child' + (last ? ' mf-last' : '') + (on ? ' on' : '') + '" data-agente="' + id + '" title="Misiones enviadas a ' + name + '">' +
-    '<span class="mf-gutter" aria-hidden="true"></span>' +
+  const open = !!opts.open;
+  const level = Number(opts.level) || 1;
+  const expandable = !!opts.expandable;
+  const attr = opts.attr || ('data-agente="' + id + '"');
+  const title = escapeMailHtml(opts.title || ('Misiones enviadas a ' + ((a && (a.nombre || a.name || a.id)) || '')));
+  const cls = 'mf mf-child'
+    + (level >= 2 ? ' mf-child2' : '')
+    + (last ? ' mf-last' : '')
+    + (on ? ' on' : '')
+    + (open ? ' mf-open' : '');
+  const pm = expandable
+    ? '<span class="mfpm" aria-hidden="true">' + (open ? '–' : '+') + '</span>'
+    : '';
+  return '<div class="' + cls + '" ' + attr + ' title="' + title + '">' +
+    '<span class="mf-gutter" aria-hidden="true">' + pm + '</span>' +
     '<span data-ico="folder"></span>' +
     '<span class="mf-lab">' + name + (n ? ' (' + n + ')' : '') + '</span></div>';
 }

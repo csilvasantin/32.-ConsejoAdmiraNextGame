@@ -16,6 +16,7 @@
 import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 import { destinosDefecto, destinoPorId, destinosPosibles } from "./win95-asignacion-lib.mjs";
+import { resolverConsejeroMision } from "./win95-misiones-consejeros-lib.mjs";
 
 export const ARQ_URL = "/api/win95/arquitecto";
 export const MARCA_ARQ = "[win95-arquitecto]";
@@ -208,11 +209,17 @@ export function desdeEncargo(item, detalle) {
     "",
     capturas.length ? `Capturas: ${capturas.length}` : (st === "done" ? "Capturas: el agente no adjuntó ninguna captura al encargo." : "Capturas: aún ninguna."),
   ];
+  const de = st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)");
+  const para = st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : `${nombre} · ${equipo}`;
+  const cons = resolverConsejeroMision({
+    ...x, nombre, de, para, accion, asunto: (auto ? "⏱ " : "") + accion, equipo,
+  });
   return {
     id: `arq-${n}`, encargo: n, etiqueta, estado: st, estadoEs: estadoEs(st),
     auto,
-    de: st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)"),
-    para: st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : `${nombre} · ${equipo}`,
+    consejero: cons.nombre, consejeroId: cons.id, consejeroCuenta: cons.cuenta,
+    de,
+    para,
     destino: destino ? destino.id : "", nombre, equipo,
     asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + asunto(accion),
     accion, resultado,

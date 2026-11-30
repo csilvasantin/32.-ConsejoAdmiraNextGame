@@ -257,5 +257,7 @@ test("el Netscape pinta el aviso Win95 y vigila el iframe; ya no deja un hueco o
   assert.match(html, /return brIframeAvisoHtml\(p,'blocked'\)/);
   assert.doesNotMatch(html, /p\.mode='chrome'; return '<div class="p95-msg" hidden><\/div>'/);
   assert.match(html, /win95-netscape-chrome-lib\.mjs\?v=20261130-iframe-aviso/);
+  assert.match(html, /getElementById\('brPage'\)/);
+  assert.doesNotMatch(html, /brArea/);
 });
 

@@ -30,6 +30,10 @@ export const DEEPAGENTS_BANDEJA = [
   { persona: "Arquitecto", nombre: "Arquitecto" },
 ];
 
+/** Consejeros cuya bandeja pública también se lee: sus encargos cerrados (con capturas) van a la
+ *  Bandeja de entrada (Carlos t145u, 30-11-2026). Mismo censo que ICQGram. */
+export const CONSEJEROS_BANDEJA = ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang", "Murati", "Lasseter"];
+
 /** Subcarpetas de «Elementos enviados» (Carlos t1465u, 28-11-2026): seguimiento por DeepAgent.
  *  Se amplía añadiendo una fila (id, persona, nombre). El resto de agentes de DEEPAGENTS_BANDEJA
  *  sigue saliendo en la carpeta padre, sin subcarpeta propia. */
@@ -161,7 +165,13 @@ export function emailDesdeEncargo(raw, opts = {}) {
     const paraTarget = paraDesdeRemitente(target);
     para = paraTarget !== PARA_DEFECTO ? paraTarget : paraDesdeRemitente(from);
   } else {
-    return null;
+    // Encargo de un consejero (sin DeepAgent): lo cierra el consejero de la bandeja (Carlos t145u,
+    // 30-11-2026: las capturas de los consejeros también llegan a la Bandeja de entrada).
+    const consTarget = paraDesdeRemitente(target);
+    if (consTarget === PARA_DEFECTO) return null;
+    de = consTarget;
+    const consFrom = paraDesdeRemitente(from);
+    para = consFrom !== PARA_DEFECTO && consFrom !== consTarget ? consFrom : PARA_DEFECTO;
   }
   const ms = n.cierreMs || n.cuandoMs || 0;
   const ahora = opts.ahora || Date.now();
@@ -179,6 +189,7 @@ export function emailDesdeEncargo(raw, opts = {}) {
     when: whenBandeja(ms, ahora),
     cuandoMs: ms,
     cuerpo,
+    capturas: capturasDe(raw),
   };
 }
 
@@ -321,7 +332,7 @@ export function mailDeEncargo(raw, opts = {}) {
   const finMs = (estado === "done" || estado === "blocked") ? (n.cierreMs || 0) : 0;
   const ag = agenteEnviadosDe(agente) || agenteEnviadosDe(para) || agenteEnviadosDe(opts.bandejaPersona);
   const resultado = sanear(String((raw && (raw.respuesta || raw.nota || raw.note || raw.reply)) || "")).trim();
-  const capturas = carpeta === "enviados" ? capturasDe(raw) : [];
+  const capturas = capturasDe(raw);
   let cuerpo = cuerpoCarpeta(carpeta, raw, n);
   if (carpeta === "enviados") cuerpo = cuerpoSeguimiento({ n, de, para, estado, estadoEs: ESTADO_ES[estado] || estado, inicioMs, finMs, resultado, capturas, texto: n.texto });
   if (!cuerpo) return null;

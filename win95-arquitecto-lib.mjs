@@ -137,10 +137,27 @@ export function urlImagenSegura(u) {
   return x.toString();
 }
 
+/** Ruta same-origin por la que Win95 enseña una captura: pasa por la puerta (cookie o Google) en
+ *  /api/win95/captura, así el navegador nunca pide la imagen a un host de fuera (Carlos t145u,
+ *  30-11-2026: capturas de los consejeros en Win95, «nada público sin login»). */
+export const CAPTURA_URL = "/api/win95/captura";
+/** Hosts propios que el proxy acepta (revisión de Morfeo #7979: fuera r2.dev y GitHub, donde
+ *  cualquiera puede alojar imágenes). */
+export const HOSTS_PROXY = /^(?:[a-z0-9-]+\.)*(?:yokup\.com|admira\.live|admiranext\.com|admira\.store)$/i;
+export function urlCapturaProxy(u) {
+  const s = urlImagenSegura(u);
+  if (!s) return null;
+  return HOSTS_PROXY.test(new URL(s).hostname) ? s : null;
+}
+export function srcCaptura(u) {
+  const s = urlCapturaProxy(u);
+  return s ? CAPTURA_URL + "?u=" + encodeURIComponent(s) : null;
+}
+
 /** Capturas del encargo: evidencias registradas + URLs de imagen en la nota. Nunca inventa. */
 export function capturasDe(item) {
   const out = [];
-  const add = (u, titulo, ms) => { const s = urlImagenSegura(u); if (s && !out.some((c) => c.url === s)) out.push({ url: s, titulo: sanear(String(titulo || "Captura")).slice(0, 80), cuando: cuandoMadrid(aMs(ms)) }); };
+  const add = (u, titulo, ms) => { const s = urlImagenSegura(u); if (s && !out.some((c) => c.url === s)) out.push({ url: s, src: srcCaptura(s), titulo: sanear(String(titulo || "Captura")).slice(0, 80), cuando: cuandoMadrid(aMs(ms)) }); };
   for (const e of (item && Array.isArray(item.evidencias) ? item.evidencias : [])) {
     if (!e) continue;
     if (typeof e === "string") { add(e, "Captura"); continue; }
@@ -241,4 +258,30 @@ export const necesitaDetalle = (it) => esDelArquitecto(it) && String(it.status |
 
 export function contieneSecretoArq(s) {
   return /192\.168\.|\b10\.\d+\.\d+\.\d+|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(String(s || ""));
+}
+
+/** Estados cuyo detalle puede traer captura para la ficha de ICQGram. */
+export const ESTADOS_CON_CAPTURA = new Set(["done", "in_progress", "ack", "blocked", "terminado_sin_publicar"]);
+const tsEncargo = (it) => aMs(it && (it.done_at || it.ack_at || it.ts)) || 0;
+
+/** Encargos de un consejero cuyo detalle hay que leer para su última captura (los más recientes). */
+export function encargosParaCaptura(items, max = 2) {
+  return (Array.isArray(items) ? items : [])
+    .filter((it) => it && Number(it.id || it.encargo) > 0 && ESTADOS_CON_CAPTURA.has(String(it.status || it.estado || "")))
+    .sort((a, b) => tsEncargo(b) - tsEncargo(a))
+    .slice(0, max);
+}
+
+/** Última captura real de un consejero (ficha de ICQGram, Carlos t145u 30-11-2026). Nunca inventa:
+ *  sin evidencia registrada devuelve null. Solo URLs seguras, servidas por /api/win95/captura. */
+export function ultimaCapturaConsejero(detalles) {
+  const lista = (Array.isArray(detalles) ? detalles : []).filter(Boolean).sort((a, b) => tsEncargo(b) - tsEncargo(a));
+  for (const it of lista) {
+    const caps = capturasDe(it).filter((c) => c.src);
+    if (!caps.length) continue;
+    const c = caps[caps.length - 1];
+    const id = Number(it.id || it.encargo);
+    return { src: c.src, titulo: c.titulo, cuando: c.cuando, encargo: id > 0 ? id : null, etiqueta: sanear(String(it.etiqueta || "")).slice(0, 20) };
+  }
+  return null;
 }

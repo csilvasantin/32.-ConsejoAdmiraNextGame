@@ -8,7 +8,8 @@
  * El campo «nota» no se reenvía. Nunca escribe nada.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
-import { emailGoogle } from "../../../chat-hilo-lib.mjs";
+import { emailGoogle, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
+import { encargosParaCaptura, ultimaCapturaConsejero } from "../../../win95-arquitecto-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { DEEPAGENTS, construirMisiones, MISIONES_FALLBACK, CONSEJEROS_ICQ, construirConsejeros } from "../../../win95-misiones-lib.mjs";
 
@@ -27,12 +28,12 @@ async function autorizado(request, env, f) {
   return !!(await emailGoogle(request, env, f));
 }
 
-const leer = (f, url) => f(url, {
-  headers: { accept: "application/json", "user-agent": "admira.live-win95" },
+const leer = (f, url, extra = {}) => f(url, {
+  headers: { accept: "application/json", "user-agent": "admira.live-win95", ...extra },
   signal: AbortSignal.timeout(8000),
 }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
-export async function construir({ fetchImpl, ahora } = {}) {
+export async function construir({ env, fetchImpl, ahora } = {}) {
   const f = fetchImpl || fetch;
   const t = ahora || Date.now();
   const bandejas = {};
@@ -56,6 +57,19 @@ export async function construir({ fetchImpl, ahora } = {}) {
     }),
   ]);
   const consejeros = construirConsejeros({ bandejas: bandejasC, latido: latido && latido.ok ? latido : null, ahora: t });
+  // Última captura de cada consejero (yokup_evidencia con su clave de silla). El detalle con
+  // evidencias solo se lee con la llave del panel, que nunca sale de este servidor.
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  await Promise.all(consejeros.map(async (c) => {
+    c.ultima_captura = null;
+    if (!llave) return;
+    const pend = encargosParaCaptura(bandejasC[c.persona], 2);
+    const detalles = await Promise.all(pend.map(async (it) => {
+      const d = await leer(f, `${BOT_INBOX}/${Number(it.id || it.encargo)}`, { authorization: "Bearer " + llave });
+      return d && d.item ? { ...it, ...d.item } : null;
+    }));
+    c.ultima_captura = ultimaCapturaConsejero(detalles);
+  }));
   if (fallos === DEEPAGENTS.length) {
     return { ...MISIONES_FALLBACK, generado: t, aviso, consejeros };
   }
@@ -65,7 +79,7 @@ export async function construir({ fetchImpl, ahora } = {}) {
 export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   if (!(await autorizado(request, env, f))) return json({ ok: false, error: "sesion" }, 401);
-  const cuerpo = await construir({ fetchImpl: f });
+  const cuerpo = await construir({ env, fetchImpl: f });
   const s = JSON.stringify(cuerpo);
   if (/192\.168\.|10\.\d+\.|100\.\d+\.\d+\.\d+|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(s)) {
     const cons = Array.isArray(cuerpo.consejeros) ? cuerpo.consejeros.map((c) => ({ persona: c.persona, hechas: c.hechas, actual: null, falta: c.falta })) : [];

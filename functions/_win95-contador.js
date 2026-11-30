@@ -20,7 +20,7 @@ import { KEY_FOCO } from "../consejo-foco-lib.mjs";
 import { KEY_OBJETIVOS_ABC, normalizarDocumento } from "../consejo-objetivos-abc-lib.mjs";
 import {
   KEY_CONFIG, keyDoc, normalizarConfig, normalizarDoc, vetadas, nuevaTanda, abierta, vencida, hayQueCrear,
-  envioAuto, cerrarTanda, misionManualEnVentana, resumenTanda, MAX_INTENTOS,
+  envioAuto, cerrarTanda, misionManualEnVentana, resumenTanda, avisoAutoDe, marcarCambioAuto, MAX_INTENTOS,
 } from "../win95-contador-lib.mjs";
 
 export const kvTandas = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -215,4 +215,13 @@ export async function tick({ env, f, ahora = Date.now() }) {
   return { ok: true, ahora, pausa: config.pausa, agentes: informe };
 }
 
-export { resumenTanda };
+/** Carlos pulsa «cambiar» en el aviso de la bandeja: envía otra misión de verdad y oculta el aviso, sin cerrar la tanda abierta de esta hora. */
+export async function registrarCambioAuto({ env, destino, tandaId, encargo, etiqueta, ids, ahora = Date.now() }) {
+  if (!kvTandas(env)) return null;
+  const doc = await leerDoc(env, destino.persona);
+  const r = marcarCambioAuto(doc, { tandaId, encargo, etiqueta, ids, ahora });
+  if (r.ok) await guardarDoc(env, destino.persona, r.doc);
+  return { ok: r.ok, motivo: r.motivo || "", estado: r.ok ? "cambiada" : r.motivo, avisoAuto: avisoAutoDe([r.doc], { ahora }) };
+}
+
+export { resumenTanda, avisoAutoDe };

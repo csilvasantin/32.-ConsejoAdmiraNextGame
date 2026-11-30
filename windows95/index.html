@@ -919,6 +919,14 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #trayNet.tx .s1,#trayNet.rx .s2{fill:#3cff3c}
 #trayMail{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer}
 #trayMail.on{display:inline-flex}
+/* Aviso bandeja: el cron eligió por ti (30-11-2026) */
+#trayCnt{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer;position:relative}
+#trayCnt.on{display:inline-flex}
+#trayCnt svg{width:16px;height:16px}
+#trayAviso{display:none;position:absolute;right:8px;bottom:32px;z-index:5100;max-width:300px;padding:6px 22px 6px 8px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}
+#trayAviso.on{display:block}
+#trayAviso .av-cam{padding:0;margin:0;border:0;background:none;color:#000080;font:11px/14px Tahoma,Arial,sans-serif;text-decoration:underline;cursor:pointer}
+#trayAviso .av-x{position:absolute;top:2px;right:2px;width:16px;height:16px;padding:0;border:0;background:none;font:bold 12px/16px Tahoma,Arial,sans-serif;color:#000;cursor:pointer}
 
 /* ---------- protector de pantalla ---------- */
 #ssaver{position:absolute;left:0;top:0;width:640px;height:480px;z-index:8800;display:none;background:#000}
@@ -2525,8 +2533,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
+  <div id="trayAviso" role="status" aria-live="polite" hidden></div>
   <div id="volpop" class="win"><div class="vt">Volumen</div><div class="vtrk" id="vtrk"><div class="groove"></div><div class="knob"></div></div><div class="vm" id="vmuteL"><span class="chk" id="vmute"></span>Silencio</div></div>
 
   <div id="cta" class="tip">Toca la pantalla: ¡pruébalo tú!</div>
@@ -10487,6 +10496,11 @@ function sugRender(){
 }
 function sugCargar(forzar){
   var para=qs('#arqPara').value, c=SUG.cache[para], n=++SUG.req;
+  var cam=CNT.cambio&&CNT.cambio.para===para?CNT.cambio:null;
+  if(cam&&cam.sugerencias&&cam.sugerencias.length){
+    SUG.datos={ok:true,para:cam.para,agente:cam.agente,proyecto:'cambio de misión',fuente:'cambio',fuenteEs:'cambio de la que eligió el cron',orden:'valor',sugerencias:cam.sugerencias,tanda:null,cambio:true,aviso:'El cron eligió «'+(cam.tituloCorto||cam.titulo||'la misión 1')+'» a las '+(cam.hora||'')+'. Elige otra y pulsa Enviar; la tanda de esta hora sigue abierta.',generado:now()};
+    sugRender(); arqSubject(); cntPintar(); return;
+  }
   if(c&&!forzar&&now()-c.at<60000){ SUG.datos=c.d; sugRender(); arqSubject(); cntPintar(); return; }
   SUG.datos=null; sugRender();
   fetch(SUG_URL+'?para='+encodeURIComponent(para),{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
@@ -10520,13 +10534,15 @@ function sugEnvio(txt){
 /* Temporizador horario (t1220u / t1230u): si nadie elige, el cron lanza sola la sugerencia 1 en el minuto de cada
    DeepAgent (Trinity :00, Neo :15, Oráculo :30, Morfeo :45, editables en Herramientas). Unas 24 misiones al día. */
 var CONTADOR_URL='/api/win95/contador';
-var CNT={timer:0,recarga:0};
+var CNT={timer:0,recarga:0,aviso:null,cambio:null,avisoTimer:0};
+var AVISO_AUTO_KEY='admira-win95-aviso-auto-ocultos';
 function cuentaAtras(ms){ var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; function p(n){ return (n<10?'0':'')+n; } return h?(h+':'+p(m)+':'+p(x)):(p(m)+':'+p(x)); }
 function cntTanda(){ return SUG.datos&&SUG.datos.ok?SUG.datos.tanda:null; }
 function cntPintar(){
   var el=qs('#arqCnt'); if(!el) return;
   var d=SUG.datos, t=cntTanda();
   el.innerHTML='';
+  if(d&&d.cambio){ el.className='arqcnt'; el.textContent='⏱ Cambiando la misión que el cron eligió por ti. La cuenta atrás de esta hora sigue en el servidor. '+(d.aviso||''); return; }
   if(!d||!d.ok){ el.className='arqcnt off'; el.textContent='⏱ Contador: esperando las sugerencias…'; return; }
   if(!t){ el.className='arqcnt off'; el.textContent='⏱ Sin contador ahora mismo: no se lanzará sola ninguna. '+(d.aviso||''); return; }
   var b=document.createElement('button'); b.type='button'; b.id='arqCntP';
@@ -10554,6 +10570,56 @@ function cntPausa(on){
 }
 function cntArrancar(){ cntParar(); cntPintar(); CNT.timer=setInterval(cntPintar,1000); }
 function cntParar(){ if(CNT.timer) clearInterval(CNT.timer); CNT.timer=0; if(CNT.recarga) clearTimeout(CNT.recarga); CNT.recarga=0; }
+/* Aviso en la bandeja cuando el cron elige por ti (30-11-2026): «Elegí X por ti a las HH:MM · cambiar». */
+function cntAvisoOcultos(){ try{ var x=JSON.parse(localStorage.getItem(AVISO_AUTO_KEY)||'[]'); return Array.isArray(x)?x.map(String).slice(-20):[]; }catch(e){ return []; } }
+function cntAvisoGuardarOcultos(xs){ try{ localStorage.setItem(AVISO_AUTO_KEY,JSON.stringify(xs.slice(-20))); }catch(e){} }
+function alternativasAviso(a){ var xs=(a&&a.sugerencias)||[], first=xs[0]&&xs[0].id; return xs.filter(function(s){ return s&&s.id&&s.id!==first; }); }
+function cntAvisoPintar(){
+  var el=qs('#trayAviso'), ico=qs('#trayCnt'); if(!el) return;
+  var a=CNT.aviso;
+  el.innerHTML='';
+  if(!a||!a.visible){ el.className=''; el.hidden=true; if(ico) ico.classList.remove('on'); return; }
+  el.hidden=false; el.className='on'; if(ico){ ico.classList.add('on'); ico.title=a.texto||'El cron eligió una misión por ti'; }
+  var txt=String(a.texto||('Elegí '+(a.tituloCorto||a.titulo||'la misión 1')+' por ti a las '+(a.hora||'')+' · cambiar'));
+  var parts=txt.split(' · cambiar');
+  el.appendChild(document.createTextNode(parts[0]+' · '));
+  var b=document.createElement('button'); b.type='button'; b.className='av-cam'; b.id='trayAvisoCam'; b.textContent='cambiar';
+  b.title='Elegir otra misión de verdad';
+  b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); cntAvisoCambiar(); });
+  el.appendChild(b);
+  var x=document.createElement('button'); x.type='button'; x.className='av-x'; x.setAttribute('aria-label','Ocultar este aviso'); x.textContent='×';
+  x.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); cntAvisoDescartar(); });
+  el.appendChild(x);
+}
+function cntAvisoCargar(){
+  fetch(CONTADOR_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.json().catch(function(){ return null; }); })
+    .then(function(j){
+      var a=j&&j.ok&&j.avisoAuto&&j.avisoAuto.visible?j.avisoAuto:null;
+      if(a&&cntAvisoOcultos().indexOf(String(a.tanda))>=0) a=null;
+      CNT.aviso=a; cntAvisoPintar();
+    })
+    .catch(function(){});
+}
+function cntAvisoDescartar(){
+  var a=CNT.aviso; if(a&&a.tanda){ var xs=cntAvisoOcultos(); if(xs.indexOf(String(a.tanda))<0){ xs.push(String(a.tanda)); cntAvisoGuardarOcultos(xs); } }
+  CNT.aviso=null; cntAvisoPintar();
+}
+function cntAvisoCambiar(){
+  var a=CNT.aviso; if(!a||!a.para){ openArq(); return; }
+  var alts=alternativasAviso(a);
+  CNT.cambio={tanda:a.tanda,para:a.para,agente:a.agente,titulo:a.titulo,tituloCorto:a.tituloCorto||a.titulo,hora:a.hora,encargo:a.encargo,sugerencias:alts};
+  var sel=qs('#arqPara'); if(sel) sel.value=a.para;
+  SUG.marcadas=[]; SUG.auto=''; SUG.i=0; SUG.cache={};
+  openArq();
+  var st=qs('#arqSt'); if(st) st.textContent='El cron eligió «'+(a.tituloCorto||a.titulo||'la misión 1')+'» a las '+(a.hora||'')+'. Marca otra sugerencia (o escribe la acción) y pulsa Enviar.';
+}
+function cntAvisoArrancar(){
+  if(CNT.avisoTimer) clearInterval(CNT.avisoTimer);
+  cntAvisoCargar();
+  CNT.avisoTimer=setInterval(function(){ if(!document.hidden) cntAvisoCargar(); },30000);
+  var ico=qs('#trayCnt'); if(ico) ico.addEventListener('click',function(){ if(CNT.aviso&&CNT.aviso.visible){ var el=qs('#trayAviso'); if(el){ el.hidden=!el.hidden; el.classList.toggle('on',!el.hidden); } } else openArq(); });
+}
 function openArq(){
   var w=qs('#arq'); if(!w) return;
   w.style.display='block';
@@ -10573,12 +10639,13 @@ function enviarArq(){
   verAgSubirImagenes('arq').then(function(imagenes){
     st.textContent='Enviando la misión…';
     var cuerpo={para:para,accion:txt,msg_id:msgId,sugerencias:sugEnvio(txt),tanda:(cntTanda()&&cntTanda().id)||undefined};
+    if(CNT.cambio&&CNT.cambio.para===para&&CNT.cambio.tanda) cuerpo.cambiar=CNT.cambio.tanda;
     if(imagenes.length) cuerpo.imagenes=imagenes;
     return fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(cuerpo)})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
-      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; if(CNT.cambio){ if(CNT.aviso&&CNT.cambio.tanda===CNT.aviso.tanda) CNT.aviso=null; CNT.cambio=null; cntAvisoPintar(); cntAvisoCargar(); } sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
     .catch(function(e){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: '+(e&&e.message?e.message:'sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'); });
@@ -10612,6 +10679,7 @@ function wireArq(){
     if(e.key==='Escape'){ e.preventDefault(); qs('#arqIn').focus(); }
   });
   qs('#arqPara').addEventListener('change',function(){
+    if(CNT.cambio&&CNT.cambio.para!==this.value) CNT.cambio=null;
     sugLimpiar(); SUG.i=0; sugCargar(false); arqSubject();
     qs('#arqSt').textContent='Sugerencias de '+(this.options[this.selectedIndex]||{}).text+': marcad 1, 2 o 3 (clic, o ↑/↓ + Espacio) o escribe la acción.';
   });
@@ -11826,7 +11894,7 @@ function init(){
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);
   qs('#ampMisc').addEventListener('click',function(){ overrideMarq('VARIOS'); });
-  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); wireCodex(); wireNet(); icqgInit();
+  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); cntAvisoArrancar(); wireCodex(); wireNet(); icqgInit();
 
   // reloj: solo muestra la hora (el protector se lanza desde Configuración)
   function clock(){ var d=new Date(); qs('#clock').textContent=pad2(d.getHours())+':'+pad2(d.getMinutes()); }

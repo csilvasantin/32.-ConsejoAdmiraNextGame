@@ -575,3 +575,10 @@ test("visor LCD: clic en el tiempo alterna transcurrido / restante (#7886)", asy
   assert.match(html, /function lcdTimeText\(/);
   assert.match(html, /admiramp\.timeRemaining/);
 });
+
+test("⏏ del player abre archivos y reproduce el primero (#7892)", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /llegan pronto/);
+  assert.match(html, /qs\('#bEject'\)\.addEventListener\('click',function\(\)\{ AMP_EJECT_PLAY=true;[^\n]*qs\('#ampFile'\)\.click\(\)/);
+  assert.match(html, /if\(playNow&&typeof first==='number'&&first<CONFIG\.tracks\.length\) play\(first\)/);
+});

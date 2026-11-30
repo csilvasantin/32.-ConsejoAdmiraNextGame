@@ -874,3 +874,21 @@ test("información de la pista: origen legible y enlace sin parámetros (#8002)"
   assert.match(html, /from:'napster'\}/);
   assert.match(html, /from:'emision'\}/);
 });
+test("reordenar la lista: mover una pista conserva la actual y la seleccionada (#7986)", async () => {
+  const { ampMoveRemap, ampMoveList, ampRowAt } = await import("./win95-admiramp-lib.mjs");
+  assert.deepEqual(ampMoveList(["a", "b", "c", "d"], 0, 2), ["b", "c", "a", "d"]);
+  assert.deepEqual(ampMoveList(["a", "b", "c", "d"], 3, 1), ["a", "d", "b", "c"]);
+  assert.deepEqual(ampMoveList(["a", "b"], 1, 9), ["a", "b"]);
+  // la pista que suena (índice 1, «b») sigue siendo «b» tras mover «a» al 2
+  const L = ["a", "b", "c", "d"];
+  for (const [from, to] of [[0, 2], [3, 1], [1, 3], [2, 0]]) {
+    const moved = ampMoveList(L, from, to);
+    for (let i = 0; i < L.length; i++) assert.equal(moved[ampMoveRemap(i, from, to)], L[i]);
+  }
+  assert.equal(ampRowAt(25, 0, 12, 10), 2);
+  assert.equal(ampRowAt(5, 120, 12, 10), 9);
+  assert.equal(ampRowAt(-3, 0, 12, 10), 0);
+  const html = win95Fuente();
+  assert.match(html, /function ampMoveTrack\(from,to\)/);
+  assert.match(html, /e\.altKey&&!e\.ctrlKey&&!e\.metaKey&&\(e\.key==='ArrowUp'\|\|e\.key==='ArrowDown'\)/);
+});

@@ -161,7 +161,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dirStage:fullscreen iframe,#dirStage:-webkit-full-screen iframe{width:100%;height:100%}
 
 </style>
-<link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052"><!-- #8052: estilos del WinAmp en su módulo -->
+<link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052-7986"><!-- #8052: estilos del WinAmp en su módulo -->
 <style>
 
 /* ---------- Admister (homenaje P2P) ---------- */
@@ -1834,6 +1834,8 @@ RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Supr quita la canción; Ctrl+Z (o VARIOS → Deshacer quitar) la
 devuelve a su sitio, y VARIOS → Restaurar quitadas recupera las
 quitadas en sesiones anteriores (#8030).
+Arrastrar una canción de la lista o Alt+↑/↓ la cambia de sitio
+(quita el orden por título/duración; #7986).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -3045,7 +3047,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
-<script src="/windows95/apps/winamp.js?v=8052"></script>
+<script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script src="/windows95/apps/mediaplayer.js?v=8052"></script>
 <script>
 (function(){
@@ -3548,6 +3550,7 @@ function ampMediaSessionSync(){ return __amp.ampMediaSessionSync.apply(this,argu
 function plScrollToRow(){ return __amp.plScrollToRow.apply(this,arguments); }
 function plSyncThumb(){ return __amp.plSyncThumb.apply(this,arguments); }
 function plKeyNav(){ return __amp.plKeyNav.apply(this,arguments); }
+function ampMoveTrack(){ return __amp.ampMoveTrack.apply(this,arguments); }
 function ampTaskSync(){ return __amp.ampTaskSync.apply(this,arguments); }
 function overrideMarq(){ return __amp.overrideMarq.apply(this,arguments); }
 function drawMarq(){ return __amp.drawMarq.apply(this,arguments); }
@@ -13493,6 +13496,11 @@ function init(){
     var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
     var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
     // Con la lista como última ventana pulsada, las flechas, RePág/AvPág, Inicio/Fin y Enter son de la lista, como en Winamp (#7928).
+    if(__amp.AMP_FOCUS==='plw'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+      e.preventDefault(); var to=PL.sel+(e.key==='ArrowUp'?-1:1);
+      if(ampMoveTrack(PL.sel,to)){ renderPlaylist(); var bx=qs('#plist'); if(bx){ bx.scrollTop=plScrollToRow(bx.scrollTop,bx.clientHeight,PL.sel,12); plSyncThumb(); } }
+      return;
+    }
     if(__amp.AMP_FOCUS==='plw'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
       var box=qs('#plist'), nv=plKeyNav(e.key,PL.sel,CONFIG.tracks.length,box?Math.max(1,Math.floor(box.clientHeight/12)):8);
       if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
@@ -13521,6 +13529,8 @@ function init(){
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
   ['amp','eqw','plw'].forEach(function(id){ var w=qs('#'+id); if(w) w.addEventListener('pointerdown',function(){ __amp.AMP_FOCUS=id; },true); });
+  // Arrastrar una fila de la lista la mueve en vivo, como en Winamp (#7986).
+  if(typeof __amp.ampWirePlaylistMove==='function') __amp.ampWirePlaylistMove();
   // Lista: la rueda desplaza 3 filas y la barra lateral se arrastra o se pulsa para saltar (#7923).
   qs('#plist').addEventListener('wheel',function(e){ if(!e.deltaY) return; e.preventDefault(); this.scrollTop+=(e.deltaY>0?36:-36); plSyncThumb(); },{passive:false});
   (function(){ var sb=qs('#plw .plsb'), box=qs('#plist'), drag=false; if(!sb||!box) return;

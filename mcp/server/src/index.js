@@ -383,12 +383,15 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   server.registerTool('encargo_responder', {
     title: 'Acusar o contestar un encargo',
-    description: 'Acuse y respuesta genéricos de un encargo del bot-inbox para cualquier agente o consejero (mismo mecanismo que telegram_responder: cambia el estado y el worker publica la nota en hilo en Telegram). ack al cogerlo, in_progress si va para largo, blocked con nota del motivo, done con nota de la respuesta. Solo su destinatario puede contestarlo: se comprueba antes de escribir.',
+    description: 'Acuse y respuesta genéricos de un encargo del bot-inbox para cualquier agente o consejero (mismo mecanismo que telegram_responder: cambia el estado y el worker publica la nota en hilo en Telegram). ack al cogerlo, in_progress si va para largo, blocked con nota del motivo, done con nota de la respuesta. Si el encargo publica código (Win95, web, PR, deploy), done exige la URL del PR ya mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit; si faltan, queda como terminado sin publicar (visible en rojo). Si no publica código, indica publica=false. Solo su destinatario puede contestarlo.',
     inputSchema: {
       numero: z.number().int().positive().describe('Número del encargo (el de #4502.09.27 es 4502), tal como sale en encargos_listar.'),
-      estado: z.enum(['ack', 'in_progress', 'blocked', 'done']).describe('ack, in_progress, blocked (exige nota) o done (exige nota o commit/url/verificación).'),
+      estado: z.enum(['ack', 'in_progress', 'blocked', 'done']).describe('ack, in_progress, blocked (exige nota) o done (exige nota o commit/url/verificación; si publica código, también PR mergeado + sello vivo).'),
       nota: z.string().max(1500).default('').describe('Qué has hecho / por qué está bloqueado / la respuesta. Texto plano: lo leen Carlos en el móvil y quien encargó.'),
       commit: z.string().max(120).optional(), url: z.string().url().optional(), verificacion: z.string().max(300).optional().describe('Cómo se comprobó, si aplica.'),
+      pr_url: z.string().url().optional().describe('URL del PR ya mergeado (https://github.com/…/pull/N).'),
+      sello: z.string().max(40).optional().describe('Sello vivo de /version.json que incluye ese commit, p. ej. v.30.11.2026.r385.11:25 (el de Inicio → Ayuda).'),
+      publica: z.boolean().optional().describe('false si este encargo no publica código (operativa, arranque, comprobación) y puede cerrarse sin PR ni sello. Por defecto se infiere del texto.'),
       como: COMO,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },

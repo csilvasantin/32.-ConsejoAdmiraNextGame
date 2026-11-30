@@ -732,3 +732,10 @@ export function plKeyNav(key, sel, n, page = 8) {
     default: return null;
   }
 }
+
+/** Tooltip de una fila de la lista: «N. Artista - Título (m:ss)», sin duración si aún no se conoce (#7932). */
+export function plRowTitle(i, t, time) {
+  t = t || {};
+  const n = (i + 1) + ". " + (t.artist || "Admira Studio") + " - " + (t.title || "");
+  return time && /\d/.test(time) ? n + " (" + time + ")" : n;
+}

@@ -3281,6 +3281,7 @@ function plSyncThumb(){ var box=qs('#plist'), sb=qs('#plw .plsb'), k=sb&&sb.firs
 /* Ventana de Winamp pulsada por última vez (amp, eqw o plw): decide si las flechas son del player o de la lista (#7928). */
 var AMP_FOCUS='amp';
 function plKeyNav(k,sel,n,pg){ if(!n) return null; var s=clamp(sel|0,0,n-1), p=Math.max(1,pg|0); switch(k){ case 'ArrowDown': return {sel:Math.min(n-1,s+1),play:false}; case 'ArrowUp': return {sel:Math.max(0,s-1),play:false}; case 'PageDown': return {sel:Math.min(n-1,s+p),play:false}; case 'PageUp': return {sel:Math.max(0,s-p),play:false}; case 'Home': return {sel:0,play:false}; case 'End': return {sel:n-1,play:false}; case 'Enter': return {sel:s,play:true}; } return null; }
+function plRowTitle(i,t,time){ t=t||{}; var n=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); return (time&&/\d/.test(time))?n+' ('+time+')':n; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -3395,6 +3396,8 @@ function renderPlaylist(){
   CONFIG.tracks.forEach(function(t,i){
     var r=document.createElement('div'); r.className='prow'; r.innerHTML='<span class="n"></span><span class="d"></span>';
     r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); r.lastChild.textContent=trackTime(i);
+    // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
+    r.title=plRowTitle(i,t,trackTime(i));
     r.addEventListener('click',function(e){ PL.sel=i; renderPlaylist(); if(e.isTrusted&&lastPointerType==='touch') play(i); });
     r.addEventListener('dblclick',function(){ play(i); });
     box.appendChild(r);

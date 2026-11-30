@@ -658,3 +658,12 @@ test("teclado en la lista: ↑/↓, RePág/AvPág, Inicio/Fin y Enter (#7928)", 
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /AMP_FOCUS==='plw'/);
 });
+
+test("tooltip de fila con el nombre completo y la duración (#7932)", async () => {
+  const { plRowTitle } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Admira Studio", title: "Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones" };
+  assert.equal(plRowTitle(7, t, "61:12"), "8. Admira Studio - Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones (61:12)");
+  assert.equal(plRowTitle(0, { artist: "Dire Straits", title: "Money" }, "--:--"), "1. Dire Straits - Money");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /r\.title=plRowTitle\(i,t,trackTime\(i\)\);/);
+});

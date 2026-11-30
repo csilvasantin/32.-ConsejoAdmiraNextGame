@@ -410,3 +410,30 @@ export function textoCatalogoNapster({
   return "admira.studio · " + pl;
 }
 
+
+export const NAP_TIP_MS = 5000;
+export const NAP_TIP_ENVIAR_MP = "Enviar la playlist al Admira Media Player";
+export const NAP_TIP_REPRODUCIR_NAP = "Reproducir la playlist en Napster";
+
+export function napSiguienteIndice(list, i) {
+  const n = Array.isArray(list) ? list.length : 0;
+  let k = Number(i) + 1;
+  while (k < n) {
+    if (list[k] && list[k].url) return k;
+    k += 1;
+  }
+  return -1;
+}
+
+export function napEtiquetaCola(list, i) {
+  const rec = Array.isArray(list) ? list[i] : null;
+  if (!rec) return "Reproductor de audio de Napster";
+  const label = ((rec.artista || rec.artist) ? (rec.artista || rec.artist) + " - " : "") + (rec.titulo || rec.name || rec.title || "audio");
+  return (i + 1) + "/" + list.length + " · " + label;
+}
+
+export function movimientoTip(prev, x, y, umbral = 2) {
+  if (!prev) return false;
+  return Math.abs(x - prev.x) + Math.abs(y - prev.y) > umbral;
+}
+

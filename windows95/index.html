@@ -1624,7 +1624,8 @@ Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 ←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
-J saltar a canción (#7913).
+J saltar a canción (#7913). En la lista (tras pulsarla): ↑/↓,
+RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -3275,6 +3276,9 @@ var PL_SCROLL={cur:-1};
 function plScrollToRow(st,vh,row,rh){ rh=rh||12; var top=Math.max(0,row)*rh; if(top<st) return top; if(top+rh>st+vh) return Math.max(0,top+rh-vh); return st; }
 function plThumbTop(st,sh,vh,th,kh){ kh=kh||18; var max=Math.max(0,sh-vh), room=Math.max(0,th-kh-2); if(!max) return 1; return 1+Math.round(clamp(st/max,0,1)*room); }
 function plSyncThumb(){ var box=qs('#plist'), sb=qs('#plw .plsb'), k=sb&&sb.firstElementChild; if(!box||!k) return; k.style.top=plThumbTop(box.scrollTop,box.scrollHeight,box.clientHeight,sb.clientHeight,18)+'px'; }
+/* Ventana de Winamp pulsada por última vez (amp, eqw o plw): decide si las flechas son del player o de la lista (#7928). */
+var AMP_FOCUS='amp';
+function plKeyNav(k,sel,n,pg){ if(!n) return null; var s=clamp(sel|0,0,n-1), p=Math.max(1,pg|0); switch(k){ case 'ArrowDown': return {sel:Math.min(n-1,s+1),play:false}; case 'ArrowUp': return {sel:Math.max(0,s-1),play:false}; case 'PageDown': return {sel:Math.min(n-1,s+p),play:false}; case 'PageUp': return {sel:Math.max(0,s-p),play:false}; case 'Home': return {sel:0,play:false}; case 'End': return {sel:n-1,play:false}; case 'Enter': return {sel:s,play:true}; } return null; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11703,6 +11707,11 @@ function init(){
   document.addEventListener('keydown',function(e){
     var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
     var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
+    // Con la lista como última ventana pulsada, las flechas, RePág/AvPág, Inicio/Fin y Enter son de la lista, como en Winamp (#7928).
+    if(AMP_FOCUS==='plw'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+      var box=qs('#plist'), nv=plKeyNav(e.key,PL.sel,CONFIG.tracks.length,box?Math.max(1,Math.floor(box.clientHeight/12)):8);
+      if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
+    }
     var a=ampKeyAction(e.key,e); if(!a) return;
     e.preventDefault();
     if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();
@@ -11723,6 +11732,7 @@ function init(){
   },true);
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
+  ['amp','eqw','plw'].forEach(function(id){ var w=qs('#'+id); if(w) w.addEventListener('pointerdown',function(){ AMP_FOCUS=id; },true); });
   // Lista: la rueda desplaza 3 filas y la barra lateral se arrastra o se pulsa para saltar (#7923).
   qs('#plist').addEventListener('wheel',function(e){ if(!e.deltaY) return; e.preventDefault(); this.scrollTop+=(e.deltaY>0?36:-36); plSyncThumb(); },{passive:false});
   (function(){ var sb=qs('#plw .plsb'), box=qs('#plist'), drag=false; if(!sb||!box) return;

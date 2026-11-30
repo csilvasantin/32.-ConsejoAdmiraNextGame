@@ -711,3 +711,24 @@ export function plThumbTop(scrollTop, scrollH, viewH, trackH, thumbH = 18) {
   if (!max) return 1;
   return 1 + Math.round(Math.min(1, Math.max(0, scrollTop / max)) * room);
 }
+
+/**
+ * Teclado en la lista de Winamp (#7928): con la lista como última ventana pulsada,
+ * ↑/↓ · Inicio/Fin · RePág/AvPág mueven la selección (page = filas visibles) y Enter reproduce.
+ * Devuelve {sel, play} o null si la tecla no es de la lista.
+ */
+export function plKeyNav(key, sel, n, page = 8) {
+  if (!n) return null;
+  const s = Math.min(n - 1, Math.max(0, sel | 0));
+  const p = Math.max(1, page | 0);
+  switch (key) {
+    case "ArrowDown": return { sel: Math.min(n - 1, s + 1), play: false };
+    case "ArrowUp": return { sel: Math.max(0, s - 1), play: false };
+    case "PageDown": return { sel: Math.min(n - 1, s + p), play: false };
+    case "PageUp": return { sel: Math.max(0, s - p), play: false };
+    case "Home": return { sel: 0, play: false };
+    case "End": return { sel: n - 1, play: false };
+    case "Enter": return { sel: s, play: true };
+    default: return null;
+  }
+}

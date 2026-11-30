@@ -642,3 +642,19 @@ test("la lista no se desborda sobre los botones: alto forzado frente al height:a
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /list\.style\.setProperty\('height',listH\+'px','important'\)/);
 });
+
+test("teclado en la lista: ↑/↓, RePág/AvPág, Inicio/Fin y Enter (#7928)", async () => {
+  const { plKeyNav } = await import("./win95-admiramp-lib.mjs");
+  assert.deepEqual(plKeyNav("ArrowDown", 0, 14), { sel: 1, play: false });
+  assert.deepEqual(plKeyNav("ArrowUp", 0, 14), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("ArrowDown", 13, 14), { sel: 13, play: false });
+  assert.deepEqual(plKeyNav("PageDown", 2, 14, 8), { sel: 10, play: false });
+  assert.deepEqual(plKeyNav("PageUp", 3, 14, 8), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("End", 0, 14), { sel: 13, play: false });
+  assert.deepEqual(plKeyNav("Home", 9, 14), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("Enter", 5, 14), { sel: 5, play: true });
+  assert.equal(plKeyNav("x", 5, 14), null);
+  assert.equal(plKeyNav("ArrowDown", 0, 0), null);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /AMP_FOCUS==='plw'/);
+});

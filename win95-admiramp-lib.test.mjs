@@ -542,6 +542,40 @@ test("mover WINAMP con EQ oculto y reabrir EQ lo coloca bajo el player, empujand
 });
 
 
+test("atajos clásicos de Winamp: Z X C V B, flechas, S y R", async () => {
+  const { ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampKeyAction("z"), "prev");
+  assert.equal(ampKeyAction("X"), "play");
+  assert.equal(ampKeyAction("c"), "pause");
+  assert.equal(ampKeyAction("v"), "stop");
+  assert.equal(ampKeyAction("b"), "next");
+  assert.equal(ampKeyAction("ArrowLeft"), "back");
+  assert.equal(ampKeyAction("ArrowRight"), "fwd");
+  assert.equal(ampKeyAction("ArrowUp"), "volup");
+  assert.equal(ampKeyAction("ArrowDown"), "voldown");
+  assert.equal(ampKeyAction("s"), "shuffle");
+  assert.equal(ampKeyAction("r"), "repeat");
+  assert.equal(ampKeyAction("Delete"), null);
+  assert.equal(ampKeyAction("c", { metaKey: true }), null);
+  assert.equal(ampKeyAction("x", { ctrlKey: true }), null);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampKeyAction\(/);
+  assert.match(html, /AMP_KEYS=\{z:'prev',x:'play',c:'pause',v:'stop',b:'next'/);
+});
+
+test("visor LCD: clic en el tiempo alterna transcurrido / restante (#7886)", async () => {
+  const { lcdTimeText, lcdHitsTime } = await import("./win95-admiramp-lib.mjs");
+  assert.deepEqual(lcdTimeText(65, 240, false), { neg: false, text: "01:05" });
+  assert.deepEqual(lcdTimeText(65, 240, true), { neg: true, text: "02:55" });
+  assert.deepEqual(lcdTimeText(250, 240, true), { neg: true, text: "00:00" });
+  assert.deepEqual(lcdTimeText(65, 0, true), { neg: false, text: "01:05" });
+  assert.equal(lcdHitsTime(8), true);
+  assert.equal(lcdHitsTime(30), false);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function lcdTimeText\(/);
+  assert.match(html, /admiramp\.timeRemaining/);
+});
+
 test("⏏ del player abre archivos y reproduce el primero (#7892)", () => {
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /llegan pronto/);

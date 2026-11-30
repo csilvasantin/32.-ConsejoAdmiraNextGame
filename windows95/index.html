@@ -3230,6 +3230,7 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
 }
 var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown'};
 function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
+function wheelVolume(v,dy,st){ st=st||0.05; v=clamp(+v||0,0,1); dy=+dy||0; if(!dy) return v; return Math.round(clamp(v+(dy<0?st:-st),0,1)*100)/100; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11722,6 +11723,13 @@ function init(){
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
   qs('#bEject').addEventListener('click',function(){ AMP_EJECT_PLAY=true; overrideMarq('ABRIR ARCHIVO...'); qs('#ampFile').click(); });
+  // Rueda del ratón sobre el player: volumen ±5 % por muesca, como en Winamp (#7900). Throttle para trackpads.
+  var ampWheelT=0;
+  qs('#amp').addEventListener('wheel',function(e){
+    if(!e.deltaY) return; e.preventDefault();
+    var t=Date.now(); if(t-ampWheelT<60) return; ampWheelT=t;
+    VOL.set(wheelVolume(VOL.v,e.deltaY));
+  },{passive:false});
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });

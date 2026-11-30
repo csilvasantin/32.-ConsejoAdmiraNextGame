@@ -634,10 +634,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 /* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
 #mpw .mpv{position:absolute;left:6px;right:6px;top:44px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#mpw.mp-file-drop,#mpStage.mp-file-drop{outline:2px dashed #000080;outline-offset:-4px}
 #mpw .mptrk{top:auto;bottom:50px}
 #mpw .mpbtns{top:auto;bottom:26px}
 #mpVideo,#mpVideo2,#mpFrame,#mpImg{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border:0;display:none;background:#000}
 #mpVideo,#mpVideo2,#mpImg{object-fit:contain;pointer-events:auto}
+#mpStage.mp-fill .mpVid,#mpStage.mp-fill #mpImg{object-fit:cover}
 #mpFrame{pointer-events:none}
 #mpw .menubar span{cursor:default}
 #mpw .menubar span.open,#mpw .menubar span.hl{background:#000080;color:#fff}
@@ -2283,7 +2285,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="mpw" class="win" style="left:140px;top:28px;width:356px;height:372px;display:none">
       <div class="tb"><span data-ico="media"></span><span class="t" id="mpT">Admira Media Player</span><span class="x" data-min="mpw">_</span><span class="x" id="mpMax" title="Pantalla completa">□</span><span class="x gap" data-close="mpw">×</span></div>
       <div class="menubar" id="mp-menubar"><span data-mp-menu="archivo"><u>A</u>rchivo</span><span data-mp-menu="edicion"><u>E</u>dición</span><span data-mp-menu="dispositivo"><u>D</u>ispositivo</span><span data-mp-menu="escala">E<u>s</u>cala</span><span data-mp-menu="ayuda">Ay<u>u</u>da</span></div>
-      <div class="mpv" id="mpStage"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
+      <div class="mpv" id="mpStage" title="Arrastra aquí un vídeo, audio o imagen local para abrirlo"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
         <div id="mpCard"><div class="bars"><i style="background:#c0c0c0"></i><i style="background:#c0c000"></i><i style="background:#00c0c0"></i><i style="background:#00c000"></i><i style="background:#c000c0"></i><i style="background:#c00000"></i><i style="background:#0000c0"></i></div><div class="low"></div><div class="box">admira.tv · <span id="mpTag">#win95</span><small id="mpMsg">Esperando contenidos de admira.studio…</small></div></div>
       </div>
       <div class="mptrk"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
@@ -8883,6 +8885,11 @@ function mpProperties(){
   msgBox(title,text,'info');
   w=DLGS[title]; if(w){ w.style.width='380px'; qs('.msg',w).style.overflowWrap='anywhere'; }
 }
+function mpSetScale(fill){
+  if(MP.mode==='iframe') return;
+  qs('#mpStage').classList.toggle('mp-fill',!!fill);
+  mpStatus(fill?'Llenar · recorta los bordes, sin deformar':'Ajustar · muestra la pieza completa, sin deformar');
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -8900,7 +8907,10 @@ function openMpMenu(kind,btn){
     ],
     edicion:[{l:'Repetir vídeo',checked:MP.repeat,fn:mpToggleRepeat}],
     dispositivo:mpRateMenu(),
-    escala:[{l:'No disponible',disabled:true}],
+    escala:[
+      {l:'Ajustar (pieza completa)',checked:!qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(false); }},
+      {l:'Llenar (recorta bordes)',checked:qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(true); }}
+    ].concat(MP.mode==='iframe'?[{l:'El canal controla su escala',disabled:true}]:[]),
     ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;
@@ -8909,10 +8919,11 @@ function openMpMenu(kind,btn){
     if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
     var row=document.createElement('div'); row.className='mi2'+(it.disabled?' disabled':'');
     if(typeof it.checked==='boolean'){
-      row.setAttribute('role','menuitemcheckbox');
-      row.setAttribute('aria-checked',String(it.checked));
+      row.setAttribute('role','menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
+      row.setAttribute('aria-disabled',String(!!it.disabled));
+      if(it.checked){ var mark=document.createElement('span'); mark.textContent='✓'; mark.style.cssText='position:absolute;left:5px'; row.appendChild(mark); }
     }
-    row.appendChild(document.createTextNode((it.checked?'✓ ':'')+it.l));
+    row.appendChild(document.createTextNode(it.l));
     if(it.acc){ var a=document.createElement('i'); a.className='acc'; a.textContent=it.acc; row.appendChild(a); }
     if(!it.disabled){
       row.addEventListener('mouseenter',function(){ qsa('.mi2',m).forEach(function(r){ r.classList.toggle('hl',r===row); }); });
@@ -8947,12 +8958,52 @@ function mpAbrirLocal(){
   var inp=qs('#mpFile'); if(!inp) return;
   inp.click();
 }
+function mpLocalFileKind(f){
+  var type=(f.type||'').toLowerCase(), name=f.name||'';
+  if(/^image\//.test(type)) return 'imagen';
+  if(/^audio\//.test(type)) return 'audio';
+  if(/^video\//.test(type)) return 'video';
+  if(type&&type!=='application/octet-stream') return '';
+  if(/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(name)) return 'imagen';
+  if(/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(name)) return 'audio';
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(name)?'video':'';
+}
+function mpDroppedFile(files){
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    if(mpLocalFileKind(f)) return f;
+  }
+  return null;
+}
+function mpWireFileDrop(){
+  var targets=[qs('#mpw'),qs('#mpStage')];
+  function clear(){ targets.forEach(function(el){ if(el) el.classList.remove('mp-file-drop'); }); }
+  targets.forEach(function(el){
+    if(!el) return;
+    el.addEventListener('dragover',function(e){
+      if(!e.dataTransfer||Array.prototype.indexOf.call(e.dataTransfer.types,'Files')<0) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy';
+      el.classList.add('mp-file-drop');
+    });
+    el.addEventListener('dragleave',function(e){ if(!el.contains(e.relatedTarget)) clear(); });
+    el.addEventListener('drop',function(e){
+      var files=e.dataTransfer&&e.dataTransfer.files;
+      clear(); if(!files||!files.length) return;
+      e.preventDefault(); e.stopPropagation();
+      var f=mpDroppedFile(files);
+      if(!f){ mpStatus('Archivo no compatible: arrastra un vídeo, audio o imagen.'); return; }
+      mpOpenLocalFile(f);
+      mpStatus((f.name||'Archivo local')+' · local · '+(files.length>1?'Abierto el primer archivo compatible. ':'')+'Solo en esta sesión; no se sube al catálogo.');
+    });
+  });
+  window.addEventListener('dragend',clear);
+}
 function mpOpenLocalFile(f){
   if(!f) return;
   var url=URL.createObjectURL(f);
   if(MP.localUrl) try{ URL.revokeObjectURL(MP.localUrl); }catch(e){}
   MP.localUrl=url;
-  var tipo=/^image\//.test(f.type)?'imagen':(/^audio\//.test(f.type)?'audio':'video');
+  var tipo=mpLocalFileKind(f)||'video';
   MP.local={id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,mime:f.type||'',url:url,tag:'local',local:true};
   if(!MP.open) openMedia(false);
   mpPlayLocal(MP.local);
@@ -9125,6 +9176,7 @@ function wireMedia(){
     vid.addEventListener('webkitendfullscreen',function(){ mpUpdatePos(); });
   });
   mpWireMenu();
+  mpWireFileDrop();
   qs('#mpFile').addEventListener('change',function(){
     var f=this.files&&this.files[0]; this.value='';
     if(f) mpOpenLocalFile(f);

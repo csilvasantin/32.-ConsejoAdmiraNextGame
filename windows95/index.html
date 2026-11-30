@@ -3132,7 +3132,7 @@ function directorEnviar(tipo,extra){
 }
 function directorEstado(){
   var vigente={}; fusionAjuste(vigente,AJUSTE.datos); if(AJUSTE.borrador) fusionAjuste(vigente,AJUSTE.borrador);
-  directorEnviar('estado',{ esquema:AJUSTE.esquema, fabrica:AJUSTE.fabrica, guardado:AJUSTE.datos, ajuste:vigente, at:AJUSTE.at, by:AJUSTE.by, borrador:!!AJUSTE.borrador, titulo:document.title, url:location.origin+location.pathname });
+  directorEnviar('estado',{ esquema:AJUSTE.esquema, fabrica:AJUSTE.fabrica, guardado:AJUSTE.datos, ajuste:vigente, at:AJUSTE.at, by:AJUSTE.by, borrador:!!AJUSTE.borrador, titulo:document.title.replace(/^\(\d+\+?\)\s+/,''), url:location.origin+location.pathname });
 }
 function directorPeticion(ruta,metodo,cuerpo){
   var o={ method:metodo, credentials:'same-origin', cache:'no-store', headers:{} };
@@ -8826,12 +8826,20 @@ function emailsToMails(emails, unreadInbox){
     return {id:e.id,from:e.de||'',to:e.para||'Consejo de Silicio',cc:e.cc||'Carlos Silva',subj:e.asunto||'',when:e.when||e.fecha||'',fecha:e.fecha||e.when||'',body:e.cuerpo||'',unread:!!unreadInbox&&leidos.indexOf(e.id)<0,encargo:e.encargo||0,estado:e.estado||'',estadoEs:e.estadoEs||'',carpeta:e.carpeta||'',capturas:e.capturas||null,arq:!!e.arq,inicio:e.inicio||'',fin:e.fin||'',inicioMs:e.inicioMs||0,finMs:e.finMs||0,resultado:e.resultado||'',agenteId:e.agenteId||agenteIdDe(e.para||e.agente||''),agente:e.agente||e.para||'',equipo:e.equipo||'',cuandoMs:Number(e.cuandoMs)||e.inicioMs||e.finMs||0,hoy:e.hoy===true||e.hoy===false?!!e.hoy:hoyDeMs(e.cuandoMs||e.inicioMs||e.finMs)};
   });
 }
+var TITULO_PESTANA=document.title;
+function tituloPestana(base,n){
+  base=String(base||'').replace(/^\(\d+\+?\)\s+/,'');
+  n=Math.max(0,Math.floor(Number(n)||0));
+  if(!n) return base;
+  return '('+(n>99?'99+':n)+') '+base;
+}
 function updateTrayMail(){
   var unread=mailsEntradaVisibles().filter(function(x){ return x.unread; }).length;
   var el=qs('#trayMail');
   el.classList.toggle('on',unread>0);
   el.classList.toggle('blinking',unread>0);
   el.title=tooltipBandeja(unread);
+  document.title=tituloPestana(TITULO_PESTANA,unread);
 }
 function aplicarBandeja(data){
   var cap=(data&&data.carpetas)||{};

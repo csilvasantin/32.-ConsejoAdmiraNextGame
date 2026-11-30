@@ -541,3 +541,24 @@ test("mover WINAMP con EQ oculto y reabrir EQ lo coloca bajo el player, empujand
   assert.ok(reopened.positions.plw.t >= reopened.positions.eqw.b);
 });
 
+
+test("atajos clásicos de Winamp: Z X C V B, flechas, S y R", async () => {
+  const { ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampKeyAction("z"), "prev");
+  assert.equal(ampKeyAction("X"), "play");
+  assert.equal(ampKeyAction("c"), "pause");
+  assert.equal(ampKeyAction("v"), "stop");
+  assert.equal(ampKeyAction("b"), "next");
+  assert.equal(ampKeyAction("ArrowLeft"), "back");
+  assert.equal(ampKeyAction("ArrowRight"), "fwd");
+  assert.equal(ampKeyAction("ArrowUp"), "volup");
+  assert.equal(ampKeyAction("ArrowDown"), "voldown");
+  assert.equal(ampKeyAction("s"), "shuffle");
+  assert.equal(ampKeyAction("r"), "repeat");
+  assert.equal(ampKeyAction("Delete"), null);
+  assert.equal(ampKeyAction("c", { metaKey: true }), null);
+  assert.equal(ampKeyAction("x", { ctrlKey: true }), null);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampKeyAction\(/);
+  assert.match(html, /AMP_KEYS=\{z:'prev',x:'play',c:'pause',v:'stop',b:'next'/);
+});

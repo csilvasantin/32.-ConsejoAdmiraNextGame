@@ -7,7 +7,10 @@ function setup(){
   const video={readyState:1,duration:125.9,videoWidth:1920,videoHeight:1080,getAttribute:()=>'/clip.mp4'};
   const image={complete:true,naturalWidth:640,naturalHeight:480};
   const c={MP:{mode:'video',list:[{titulo:'Pieza',url:'https://admira.studio/clip.mp4?key=x',duracion:9,tipo:'video'}],piece:0},mpVid:()=>video,qs:()=>image,pad2:n=>String(n).padStart(2,'0'),URL,location:{href:'https://www.admira.live/windows95/'}};
-  vm.createContext(c);vm.runInContext(html.slice(html.indexOf('function mpPropertiesText(){'),html.indexOf('function mpProperties(){')),c);
+  vm.createContext(c);
+  vm.runInContext(html.slice(html.indexOf('function mpSafeUrl(u){'),html.indexOf('function mpUrl(tag){')),c);
+  vm.runInContext(html.slice(html.indexOf('function mpPieceLink(){'),html.indexOf('function mpCopyPieceLink(){')),c);
+  vm.runInContext(html.slice(html.indexOf('function mpPropertiesText(){'),html.indexOf('function mpProperties(){')),c);
   return {c,video,image,text:()=>c.mpPropertiesText()};
 }
 test('reads intrinsic video metadata before catalogue duration; extension is labelled, no query leaked',()=>{
@@ -34,4 +37,20 @@ test('finite hour duration, live duration and missing metadata are distinguished
   const {c,video,text}=setup();video.duration=3661;assert.match(text(),/1:01:01/);
   video.duration=Infinity;assert.match(text(),/En directo \(sin duración fija\)/);
   video.duration=NaN;video.videoWidth=0;video.videoHeight=0;c.MP.list[0].duracion=0;assert.match(text(),/Duración: No disponible/);
+});
+test('#8028: Properties exposes the same public source as Copy link, without catalogue query',()=>{
+  const {video,text}=setup();
+  video.getAttribute=()=> 'https://admira.studio/public/clip.mp4';
+  assert.match(text(),/Enlace público: https:\/\/admira\.studio\/public\/clip\.mp4/);
+  assert.doesNotMatch(text(),/key=x/);
+});
+test('#8028: local files, swaps and channels never expose a source link in Properties',()=>{
+  for(const mode of ['local','swap','iframe','image']){
+    const {c,video,text}=setup();
+    video.getAttribute=()=> 'https://admira.studio/public/clip.mp4';
+    if(mode==='local'){ c.MP.localPlaying=true;c.MP.local={titulo:'Local',url:'blob:local'}; }
+    else if(mode==='swap') c.MP.swap={next:video};
+    else c.MP.mode=mode;
+    assert.doesNotMatch(text(),/Enlace público:/,mode);
+  }
 });

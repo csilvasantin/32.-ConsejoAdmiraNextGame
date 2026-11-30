@@ -829,6 +829,41 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mail .mf.on .mfpm{color:#000;background:#c0c0c0}
 #mail .mfsubs{padding:0}
 #mail .mf-child{padding-left:20px}
+#mail .mf[data-folder]{cursor:grab}
+#mail .mf[data-folder].mf-dragging{opacity:.55;cursor:grabbing}
+#mail .mfold.mf-sort{cursor:grabbing}
+#mail .mf.mf-drop-before{box-shadow:0 -2px 0 #000080}
+#mail .mf.mf-drop-after{box-shadow:0 2px 0 #000080}
+#helpw{width:460px;height:340px}
+#helpw .body{display:flex;flex-direction:column;padding:0;height:calc(100% - 22px);overflow:hidden}
+#helpw .help-actual{padding:8px 10px 8px;border-bottom:1px solid #808080;background:#d4d0c8}
+#helpw .help-actual .sello{font-weight:bold}
+#helpw .help-actual .meta{margin:2px 0 4px;color:#404040}
+#helpw .help-hist{flex:1;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;padding:6px 10px;line-height:14px}
+#helpw .help-rel{margin:0 0 10px;padding:0 0 8px;border-bottom:1px dotted #c0c0c0}
+#helpw .help-rel:last-child{border-bottom:0;margin-bottom:0}
+#helpw .help-rel .tit{font-weight:bold}
+#helpw .help-rel .meta{color:#404040;margin:1px 0 3px}
+#helpw .help-rel ul{margin:0;padding:0 0 0 16px}
+#helpw .help-rel li{margin:0 0 1px}
+#helpw .help-acts{padding:6px 10px;text-align:right;border-top:1px solid #808080}
+#helpw .help-acts .btn{min-width:88px;margin-left:6px}
+#helpw .help-unpub{padding:6px 10px;background:#fff0f0;color:#c00000;border-bottom:1px solid #c00000;display:flex;align-items:center;gap:8px}
+#helpw .help-unpub[hidden]{display:none}
+#helpw .help-unpub .btn{margin-left:auto;color:#c00000}
+#mail .mf[data-folder="unpub"]{color:#c00000;font-weight:bold}
+#mail .mf[data-folder="unpub"].on{color:#fff;background:#800000}
+#mlList .lvr.unpub,#mlPrev.unpub{color:#c00000}
+#unpubw{width:520px;height:380px}
+#unpubw .body{display:flex;flex-direction:column;padding:0;height:calc(100% - 22px);overflow:hidden}
+#unpubw .unpub-sello{padding:8px 10px;border-bottom:1px solid #808080;background:#d4d0c8}
+#unpubw .unpub-list{flex:1;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;padding:6px 10px;line-height:14px}
+#unpubw .unpub-item{margin:0 0 8px;padding:0 0 6px;border-bottom:1px dotted #c0c0c0}
+#unpubw .unpub-item .tit{font-weight:bold;color:#c00000}
+#unpubw .unpub-item .meta{color:#404040;margin:1px 0 2px}
+#unpubw .unpub-acts{padding:6px 10px;text-align:right;border-top:1px solid #808080}
+#unpubw .unpub-acts .btn{min-width:88px;margin-left:6px}
+.crow .mis.unpub,.cdet .unpub{color:#c00000;font-weight:bold}
 #mail #mlHoy{display:none}
 #mlSplitV{position:absolute;top:71px;bottom:26px;width:8px;margin:0;padding:0;border:0;background:transparent;cursor:col-resize;touch-action:none;z-index:6}
 #mlSplitV:hover,#mlSplitV:focus-visible{background:rgba(0,0,128,.12)}
@@ -2197,7 +2232,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
       <div id="ml-menu" class="win cmenu note-menu" hidden></div>
       <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo las misiones de hoy, o el historial completo">Historial</button></div>
-      <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente y seguir lo que han hecho hoy."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje»: estado, inicio, fin y resultado"><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
+      <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfUnpub" data-folder="unpub" title="Trabajo terminado que aún no está en la versión publicada. Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Sin publicar</div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" data-folder="da" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres. Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje». Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList" tabindex="0"></div>
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
@@ -2401,6 +2436,36 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div style="text-align:right;margin-top:8px">
           <button class="btn" type="button" id="deskfindGo" style="min-width:80px">Buscar ahora</button>
           <button class="btn" type="button" id="deskfindCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div id="helpw" class="win dlg" style="left:90px;top:36px;width:460px;height:340px;display:none" aria-label="Ayuda de Admira 95">
+      <div class="tb"><span data-ico="startHelp"></span><span class="t">Ayuda de Admira 95</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
+      <div class="body">
+        <div class="help-actual" id="helpActual">
+          <div class="sello" id="helpSello">Cargando versión…</div>
+          <div class="meta" id="helpMeta"></div>
+          <div id="helpNov"></div>
+        </div>
+        <div class="help-unpub" id="helpUnpub" hidden>
+          <span id="helpUnpubTxt">Hay trabajo sin publicar.</span>
+          <button class="btn" type="button" id="helpUnpubBtn">Sin publicar…</button>
+        </div>
+        <div class="help-hist" id="helpHist" tabindex="0"></div>
+        <div class="help-acts">
+          <button class="btn" type="button" id="helpOnline">Ayuda en línea…</button>
+          <button class="btn" type="button" id="helpCerrar">Cerrar</button>
+        </div>
+      </div>
+    </div>
+    <div id="unpubw" class="win dlg" style="left:110px;top:48px;width:520px;height:380px;display:none" aria-label="Sin publicar">
+      <div class="tb"><span data-ico="startHelp"></span><span class="t">Sin publicar</span><span class="x" data-min="unpubw">_</span><span class="x gap" data-close="unpubw">×</span></div>
+      <div class="body">
+        <div class="unpub-sello" id="unpubSello">Cargando trabajos sin publicar…</div>
+        <div class="unpub-list" id="unpubList" tabindex="0"></div>
+        <div class="unpub-acts">
+          <button class="btn" type="button" id="unpubRefrescar">Actualizar</button>
+          <button class="btn" type="button" id="unpubCerrar">Cerrar</button>
         </div>
       </div>
     </div>
@@ -7473,9 +7538,9 @@ function detalleMisiones(c, mis){
     else if(c.desconocido) out.push('<div>Sin dato de app de escritorio abierta.</div>');
     else out.push('<div>No abierto en app de escritorio ahora.</div>');
     p=c.principal;
-    if(p) out.push('<div><b>En curso:</b> #'+p.encargo+(p.etiqueta&&p.etiqueta!==('#'+p.encargo)?' ('+esc(p.etiqueta)+')':'')+' · '+esc(p.estado_es||p.estado)+' · '+esc(p.titulo)+(p.acuseMs?' · acusado':' · sin acuse')+'</div>');
+    if(p) out.push('<div'+(p.estado==='terminado_sin_publicar'?' class="unpub"':'')+'><b>En curso:</b> #'+p.encargo+(p.etiqueta&&p.etiqueta!==('#'+p.encargo)?' ('+esc(p.etiqueta)+')':'')+' · '+esc(p.estado_es||p.estado)+' · '+esc(p.titulo)+(p.acuseMs?' · acusado':' · sin acuse')+'</div>');
     else out.push('<div>Sin encargo abierto ahora.</div>');
-    (c.abiertos||[]).forEach(function(x){ if(!p||x.encargo!==p.encargo) out.push('<div>#'+x.encargo+' · '+esc(x.estado_es||x.estado)+' · '+esc(x.titulo)+'</div>'); });
+    (c.abiertos||[]).forEach(function(x){ if(!p||x.encargo!==p.encargo) out.push('<div'+(x.estado==='terminado_sin_publicar'?' class="unpub"':'')+'>#'+x.encargo+' · '+esc(x.estado_es||x.estado)+' · '+esc(x.titulo)+'</div>'); });
     hechas=c.hechas||[];
     if(hechas.length){
       out.push('<div><b>Hechas:</b></div>');
@@ -7486,6 +7551,10 @@ function detalleMisiones(c, mis){
     if(hn!==null) out.push('<div><b>Hechas:</b> '+hn+'</div>');
     if(mis) out.push('<div><b>En curso:</b> '+esc(mis.largo||mis.corto)+'</div>');
     else out.push('<div>Sin misión en curso en admira.live.</div>');
+    if(d&&d.sin_publicar&&d.sin_publicar.length){
+      out.push('<div class="unpub"><b>Sin publicar:</b></div>');
+      d.sin_publicar.forEach(function(e){ out.push('<div class="unpub">#'+e.encargo+' · '+esc(e.titulo||'encargo')+'</div>'); });
+    }
     if(d&&d.falta&&d.falta.length) out.push('<div>'+esc(d.falta.join('. '))+'.</div>');
   }
   return '<div class="cdet" data-id="'+c.id+'">'+out.join('')+'</div>';
@@ -7577,7 +7646,7 @@ function deepCargar(){
 }
 function renderContacts(){
 
-  function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=icqFilaAbierta(c); var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
+  function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis'+(mis.sinPublicar?' unpub':'')+'">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=icqFilaAbierta(c); var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
   var live=icqgLive(), off=CONFIG.contacts.filter(function(c){ return !c.on; }), on;
   // DeepAgents: cabecera «(N abiertos · M distintos)» del censo de apps de escritorio (/api/win95/deepagents), nunca el % de cupo; «(sin dato)» solo si no hay pulso ni process_snapshot. Una línea por deepagent con app y las máquinas donde está abierto.
   // Por cuenta: «Leyendas (15 % usado)» = % del plan Grok Bot semanal ya gastado (el mismo sentido que en la app), si hay lectura vigente (< 13 h y antes del reset); si la lectura tiene 2 h o más, se añade «hace X h»; si no hay dato vigente, «(sin dato)» o «(sin dato fresco)», nunca un número viejo presentado como actual. El tooltip trae usado, lo que queda, la hora de la lectura, la renovación y la fuente. Al lado de cada consejero, «(n)» = misiones hechas (encargos done de su bandeja) y «· misión» = la que está en curso (latido trabajando o encargo in_progress/ack; si no, la declarada en su carpeta de Miscelánea). Las dos salen de /api/win95/misiones, la misma fuente que la barra de título de su carpeta. «(0)» se muestra. «Fuera de línea» = cuentas caídas + los 3 de la demo. DeepAgents va justo antes, plegado por defecto.
@@ -8050,6 +8119,56 @@ function brBlockedHtml(t,p){
     '<a class="btn" data-ext="'+esc(p.url)+'">Abrir en ventana nueva ↗</a>'+
     '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
 }
+function brIframeAvisoHtml(p,reason){
+  var L=window.Win95NetscapeChrome;
+  var host=brHost(p&&p.url);
+  var c=L&&L.iframeAvisoCopy?L.iframeAvisoCopy(reason,host):{title:'Netscape no puede mostrar esta página aquí',lead:host+' no se puede mostrar aquí.',reason:'Ábrela en una pestaña real de Chrome.',button:'Abrir en una pestaña de Chrome'};
+  return '<div class="p95-msg"><div class="p95-card">'+
+    '<h1>'+esc(c.title)+'</h1>'+
+    '<p>'+esc(c.lead)+'</p>'+
+    '<p>'+esc(c.reason)+'</p>'+
+    '<a class="btn" data-ext="'+esc(p&&p.url||'')+'">'+esc(c.button)+' ↗</a>'+
+    '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
+}
+function brWatchIframe(p){
+  var iframe=document.getElementById('brWeb');
+  if(!iframe||!p) return;
+  var L=window.Win95NetscapeChrome;
+  var loads=0, done=false, tOut;
+  function fail(reason){
+    if(done) return;
+    done=true;
+    if(tOut) clearTimeout(tOut);
+    if(!iframe.isConnected) return;
+    var area=document.getElementById('brPage');
+    if(!area) return;
+    area.innerHTML=brIframeAvisoHtml(p,reason);
+    brStatus('No se ha podido mostrar aquí · '+brHost(p.url),1);
+  }
+  function markReady(){ done=true; if(tOut) clearTimeout(tOut); }
+  iframe.addEventListener('error',function(){ fail('error'); });
+  iframe.addEventListener('load',function(){ loads+=1; });
+  tOut=setTimeout(function(){
+    var v=L&&L.iframeLoadVerdict?L.iframeLoadVerdict({eventType:'timeout',loadCount:loads,elapsedMs:10000,timeoutMs:10000}):{failed:loads===0,reason:'timeout'};
+    if(v.failed) fail(v.reason||'timeout');
+  },10000);
+  window._brIframeWatch={url:p.url,p:p,fail:fail,markReady:markReady,iframe:iframe};
+}
+function brOnHouseMessage(ev){
+  var L=window.Win95NetscapeChrome;
+  if(!L||!L.parseHouseMessage) return;
+  var msg=L.parseHouseMessage(ev,location.origin);
+  if(!msg) return;
+  var watch=window._brIframeWatch;
+  if((msg.type==='ready'||msg.type==='framed-login')&&watch&&watch.markReady) watch.markReady();
+  if(msg.type!=='open-external'&&msg.type!=='framed-login') return;
+  var dest=msg.url||(watch&&watch.url)||'';
+  if(!/^https:\/\//i.test(dest)) return;
+  var area=document.getElementById('brPage');
+  var p={url:dest,mode:'iframe'};
+  if(area) area.innerHTML=brIframeAvisoHtml(p,msg.type==='open-external'?'login-tab':'framed-login');
+  brAbrirPestañaChrome(dest);
+}
 function brIframeHtml(p,ext){
   var host=esc(brHost(p.url));
   return '<div class="p26-web"><iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
@@ -8064,7 +8183,7 @@ function brWebHtml(p){
   if(t&&t.kind==='embed') return brEmbedHtml(t,p);
   var d=brOpenMode(p);
   if(d.mode==='youtube95') return brYoutube95Html(t);
-  if(d.mode==='chrome'){ p.mode='chrome'; return '<div class="p95-msg" hidden></div>'; }
+  if(d.mode==='chrome'){ p.mode='chrome'; return brIframeAvisoHtml(p,'blocked'); }
   if(d.mode==='check'){ p.mode='check'; brFrameCheck(p); return brCheckHtml(p); }
   return brIframeHtml(p,ext);
 }
@@ -8074,7 +8193,7 @@ function brWebHtml(p){
  * de popup. Netscape se queda en la página anterior y avisa en la barra de estado. No se muestra la
  * barra amarilla informativa ni la ventana de Chrome encajada. Con la extensión, sigue abriéndose dentro. */
 var BRC={win:null,url:'',state:'none',rect:null,calib:null,openedAt:0,timer:0,pend:null,pendAt:0,parked:'',verdicts:{},extVer:''};
-window.addEventListener('message',function(ev){ var L=window.Win95NetscapeChrome; if(!L) return; var h=L.parseExtensionHello(ev,location.origin,window); if(h) BRC.extVer=h.version; });
+window.addEventListener('message',function(ev){ var L=window.Win95NetscapeChrome; if(!L) return; brOnHouseMessage(ev); var h=L.parseExtensionHello(ev,location.origin,window); if(h) BRC.extVer=h.version; });
 function brExtVersion(){
   var L=window.Win95NetscapeChrome, a=document.documentElement.getAttribute('data-admira-netscape');
   var v=L?L.extensionVersionFromAttr(a):'';
@@ -8083,6 +8202,7 @@ function brExtVersion(){
 function brChromeClose(){ BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked=''; }
 function brChromeAfterHtml(p){
   if(p&&p.web&&p.mode==='chrome') brAbrirPestañaChrome(p.url);
+  if(p&&p.mode==='iframe') brWatchIframe(p);
 }
 function brFrameCheck(p){
   var id=BR.loadId, key=BR.page;
@@ -9244,7 +9364,7 @@ function wireMedia(){
    Entrada = done; Salida = en curso/pending; Enviados = encargos de consejeros;
    Eliminados = no acabadas (blocked/cancelled/failed…). Instantánea en
    #bandeja-fallback-seed; en vivo, GET /api/win95/bandeja cada 45 s. */
-var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0}, BANDEJA_ENTRADA=[], BANDEJA_SALIDA=[], ENVIADOS_AGENTES=[], SENT_AGENTE=null, SENT_HOY=true, SENT_OPEN=false;
+var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[],sinPublicar:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0}, BANDEJA_ENTRADA=[], BANDEJA_SALIDA=[], ENVIADOS_AGENTES=[], SENT_AGENTE=null, SENT_HOY=true, SENT_OPEN=false;
 function bandejaFallback(){
   try{ var el=qs('#bandeja-fallback-seed'); return el?JSON.parse(el.textContent):null; }catch(e){ return null; }
 }
@@ -9312,6 +9432,7 @@ function aplicarBandeja(data){
   ENVIADOS_AGENTES=cap.enviadosAgentes&&cap.enviadosAgentes.length?cap.enviadosAgentes.map(function(a){ return {id:a.id,nombre:a.nombre,hoy:a.hoy||0,total:a.total||0}; }):agruparEnviadosCliente(MAILBOX.enviados);
   if(typeof renderSentTree==='function') renderSentTree();
   MAILBOX.eliminados=emailsToMails(cap.eliminados||[],false);
+  MAILBOX.sinPublicar=emailsToMails(cap.sin_publicar||[],false);
   MSEL=0;
   var cur=mailList();
   if(selId){ for(var i=0;i<cur.length;i++){ if(cur[i].id===selId){ MSEL=i; break; } } }
@@ -9331,7 +9452,7 @@ var MVIEW='fin', DAMAILS=[];
 function mailKey(m){ var id=m&&m.id!=null&&m.id!==''?String(m.id):String((m&&m.subj)||'')+'|'+String((m&&(m.fecha||m.when))||''); return 'mail-'+id.replace(/[^A-Za-z0-9_.|:-]/g,'').slice(0,90); }
 function mailEnPapelera(k){ return TRASH.some(function(t){ return t&&t.def&&t.def.id===k; }); }
 function mailVisible(m){ var k=mailKey(m); return !HIDDEN[k]&&!mailEnPapelera(k); }
-var MAIL_CARPETAS={fin:'Bandeja de entrada',out:'Bandeja de salida',sent:'Elementos enviados',del:'Elementos eliminados',da:'Com. DeepAgents',arq:'Misiones a DeepAgents'};
+var MAIL_CARPETAS={fin:'Bandeja de entrada',unpub:'Sin publicar',out:'Bandeja de salida',sent:'Elementos enviados',del:'Elementos eliminados',da:'Com. DeepAgents',arq:'Misiones a DeepAgents'};
 function mailDelete(m){
   if(!m||!mailVisible(m)) return false;
   var k=mailKey(m), subj=String(m.subj||m.accion||'(sin asunto)').replace(/\s+/g,' ').trim().slice(0,80);
@@ -9354,11 +9475,12 @@ function mailListTodos(){
     return list;
   }
   if(MVIEW==='del') return MAILBOX.eliminados||[];
+  if(MVIEW==='unpub') return MAILBOX.sinPublicar||[];
   return MAILS;
 }
-function mailFolderIds(){ return {fin:'mfIn',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa',arq:'mfArq'}; }
+function mailFolderIds(){ return {fin:'mfIn',unpub:'mfUnpub',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa',arq:'mfArq'}; }
 function setMailView(v,agente){
-  var ok={fin:1,out:1,sent:1,del:1,da:1,arq:1};
+  var ok={fin:1,unpub:1,out:1,sent:1,del:1,da:1,arq:1};
   MVIEW=ok[v]?v:'fin'; MSEL=0;
   SENT_AGENTE=(MVIEW==='sent'&&agente)?String(agente):null;
   if(MVIEW==='sent') SENT_OPEN=true;
@@ -10216,12 +10338,93 @@ function wireVerAg(){
   verAgWirePegar('msg','#verAgMsgClip','#verAgMsgFile');
   window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
+function aplicarOrdenCarpetasMail(){
+  var root=qs('#mail .mfold'); if(!root) return;
+  var L=window.Win95MailFolders; if(!L) return;
+  var order=L.loadFolderOrder(window.localStorage);
+  L.applyFolderOrder(root, order);
+}
+function wireMailFolderDrag(){
+  var root=qs('#mail .mfold'); if(!root||root._ord) return;
+  var L=window.Win95MailFolders; if(!L) return;
+  root._ord=true;
+  aplicarOrdenCarpetasMail();
+  var drag=null;
+  function clearMarks(){ root.classList.remove('mf-sort'); qsa('.mf[data-folder]',root).forEach(function(el){ el.classList.remove('mf-dragging','mf-drop-before','mf-drop-after'); }); }
+  function overFolder(e){
+    var id=L.folderIdFromEventTarget(e.target, root);
+    return id||'';
+  }
+  function whereOver(e, id){
+    var el=root.querySelector('.mf[data-folder="'+id+'"]');
+    if(!el) return 'before';
+    var r=el.getBoundingClientRect();
+    return (e.clientY > r.top + r.height/2) ? 'after' : 'before';
+  }
+  function mark(over, where){
+    qsa('.mf[data-folder]',root).forEach(function(el){
+      var id=el.getAttribute('data-folder');
+      el.classList.toggle('mf-drop-before', over===id && where==='before');
+      el.classList.toggle('mf-drop-after', over===id && where==='after');
+      el.classList.toggle('mf-dragging', drag&&id===drag.id);
+    });
+  }
+  root.addEventListener('pointerdown',function(e){
+    if(e.button!=null&&e.button!==0) return;
+    if(L.isExpandControl(e.target)) return;
+    var id=L.folderIdFromEventTarget(e.target, root);
+    if(!id) return;
+    drag={id:id,x:e.clientX,y:e.clientY,moved:false,pid:e.pointerId};
+  });
+  root.addEventListener('pointermove',function(e){
+    if(!drag||drag.pid!==e.pointerId) return;
+    if(!drag.moved){
+      if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<5) return;
+      drag.moved=true;
+      root.classList.add('mf-sort');
+      try{ root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    var over=overFolder(e);
+    var where=over?whereOver(e,over):'after';
+    if(!over){
+      var ids=L.loadFolderOrder(window.localStorage);
+      over=ids[ids.length-1]; where='after';
+    }
+    drag.over=over; drag.where=where;
+    mark(over, where);
+    e.preventDefault();
+  });
+  function end(e){
+    if(!drag|| (e&&drag.pid!==e.pointerId)) return;
+    var d=drag; drag=null;
+    clearMarks();
+    try{ root.releasePointerCapture(d.pid); }catch(err){}
+    if(!d.moved) return;
+    var order=L.dropTargetAt(L.loadFolderOrder(window.localStorage), d.id, d.over, d.where);
+    L.saveFolderOrder(window.localStorage, order);
+    L.applyFolderOrder(root, order);
+    root._justDragged=true;
+    setTimeout(function(){ root._justDragged=false; },80);
+    if(e) e.preventDefault();
+  }
+  root.addEventListener('pointerup',end);
+  root.addEventListener('pointercancel',function(e){ if(!drag||drag.pid!==e.pointerId) return; drag=null; clearMarks(); });
+  // Evita que el click de soltar cambie de carpeta.
+  ['fin','out','sent','del','da','arq'].forEach(function(id){
+    var map={fin:'#mfIn',unpub:'#mfUnpub',out:'#mfOut',sent:'#mfSent',del:'#mfDel',da:'#mfDa',arq:'#mfArq'};
+    var el=qs(map[id]); if(!el) return;
+    el.addEventListener('click',function(e){
+      if(root._justDragged){ e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
+}
 function wireMail(){
   wireMailLayout();
   wireMailMenus();
   wireAsig();
   wireVerAg();
   qs('#mfIn').addEventListener('click',function(){ setMailView('fin'); });
+  var un=qs('#mfUnpub'); if(un) un.addEventListener('click',function(){ setMailView('unpub'); });
   qs('#mfOut').addEventListener('click',function(){ setMailView('out'); });
   qs('#mfSent').addEventListener('click',function(e){
     if(e.target&&(e.target.id==='mfSentPm'||e.target.classList&&e.target.classList.contains('mfpm'))){ SENT_OPEN=!SENT_OPEN; renderSentTree(); return; }
@@ -10232,6 +10435,7 @@ function wireMail(){
   qs('#mfDel').addEventListener('click',function(){ setMailView('del'); });
   qs('#mfDa').addEventListener('click',function(){ setMailView('da'); });
   qs('#mfArq').addEventListener('click',function(){ setMailView('arq'); });
+  wireMailFolderDrag();
   qs('#mlList').addEventListener('click',function(e){
     var r=e.target.closest('.lvr'); if(!r) return;
     MSEL=+r.getAttribute('data-i');
@@ -11329,6 +11533,7 @@ function buildStart(){
     el.addEventListener('mouseenter',function(){ if(qs('#smenu').classList.contains('open')) fly[id](); });
     el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
   });
+  wireHelp();
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
   qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
   qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
@@ -11354,9 +11559,116 @@ function buildStart(){
 
 var ADMIRA_DIRECTOR_URL='https://www.ainimation.studio/studio.html?lang=es';
 function openHelp(){
+  var w=qs('#helpw'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.helpw&&TASKS.helpw.min) toggleTask('helpw');
+  addTask('helpw','Ayuda de Admira 95','startHelp',[w]);
+  focusWin(w);
+  if(typeof cargarAyudaWin95==='function') cargarAyudaWin95();
+}
+function closeHelp(){ var w=qs('#helpw'); if(w) w.style.display='none'; removeTask('helpw'); }
+function openHelpOnline(){
   var url=(location.origin||'https://www.admira.live')+'/help/';
   openBrowser();
   brNavegar(url);
+}
+function wireHelp(){
+  var w=qs('#helpw'); if(!w||w._wired) return; w._wired=true;
+  var cx=qs('[data-close="helpw"]'); if(cx) cx.addEventListener('click',closeHelp);
+  var mn=qs('[data-min="helpw"]'); if(mn) mn.addEventListener('click',function(){ minimize('helpw'); });
+  var cl=qs('#helpCerrar'); if(cl) cl.addEventListener('click',closeHelp);
+  var on=qs('#helpOnline'); if(on) on.addEventListener('click',openHelpOnline);
+  var ub=qs('#helpUnpubBtn'); if(ub) ub.addEventListener('click',openSinPublicar);
+  if(typeof makeDraggable==='function') makeDraggable(qs('.tb',w),w);
+  if(typeof attachResize==='function') attachResize(w);
+  wireSinPublicar();
+}
+function openSinPublicar(){
+  var w=qs('#unpubw'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.unpubw&&TASKS.unpubw.min) toggleTask('unpubw');
+  addTask('unpubw','Sin publicar','startHelp',[w]);
+  focusWin(w);
+  cargarSinPublicar(true);
+}
+function closeSinPublicar(){ var w=qs('#unpubw'); if(w) w.style.display='none'; removeTask('unpubw'); }
+function wireSinPublicar(){
+  var w=qs('#unpubw'); if(!w||w._wired) return; w._wired=true;
+  var cx=qs('[data-close="unpubw"]'); if(cx) cx.addEventListener('click',closeSinPublicar);
+  var mn=qs('[data-min="unpubw"]'); if(mn) mn.addEventListener('click',function(){ minimize('unpubw'); });
+  var cl=qs('#unpubCerrar'); if(cl) cl.addEventListener('click',closeSinPublicar);
+  var rf=qs('#unpubRefrescar'); if(rf) rf.addEventListener('click',function(){ cargarSinPublicar(true); });
+  if(typeof makeDraggable==='function') makeDraggable(qs('.tb',w),w);
+  if(typeof attachResize==='function') attachResize(w);
+}
+function pintarSinPublicar(d){
+  var sello=qs('#unpubSello'), list=qs('#unpubList'), banner=qs('#helpUnpub'), txt=qs('#helpUnpubTxt');
+  var n=(d&&d.conteo&&d.conteo.total)||0;
+  var s=(d&&d.sello)?d.sello:'(sello desconocido)';
+  if(sello) sello.textContent=n?('Versión en vivo '+s+' · '+n+' sin publicar'):('Versión en vivo '+s+' · nada pendiente de publicar');
+  if(banner&&txt){
+    if(n){ banner.hidden=false; txt.textContent=n===1?'Hay 1 trabajo sin publicar.':'Hay '+n+' trabajos sin publicar.'; }
+    else banner.hidden=true;
+  }
+  if(!list) return;
+  if(!d||d.ok===false){ list.textContent=(d&&d.error==='sesion')?'Inicia sesión para ver lo que falta por publicar.':((d&&d.aviso)||'No se pudo leer la auditoría.'); return; }
+  var items=d.items||[];
+  if(!items.length){ list.textContent='No hay PRs abiertos recientes, ramas sin PR ni encargos terminados sin el sello vivo.'; return; }
+  list.innerHTML=items.map(function(it){
+    var h='<div class="unpub-item"><div class="tit">'+esc(it.titulo||'')+'</div>';
+    h+='<div class="meta">'+(it.repo?esc(it.repo)+' · ':'')+esc(it.estado||'')+(it.horas!=null?' · '+esc(String(it.horas))+' h':'')+(it.auto?' · listo para publicar':'')+'</div>';
+    if(it.detalle) h+='<div>'+esc(it.detalle)+'</div>';
+    if(it.url) h+='<div><a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.url)+'</a></div>';
+    return h+'</div>';
+  }).join('');
+}
+function cargarSinPublicar(forzar){
+  if(!forzar&&window.WIN95_SIN_PUBLICAR){ pintarSinPublicar(window.WIN95_SIN_PUBLICAR); return; }
+  var sello=qs('#unpubSello'); if(sello) sello.textContent='Leyendo trabajos sin publicar…';
+  fetch('/api/win95/sin-publicar?nc='+Date.now(),{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.json().then(function(j){ j=j||{}; if(!r.ok&&!j.error) j.error=r.status===401?'sesion':'error'; return j; }); })
+    .then(function(d){ window.WIN95_SIN_PUBLICAR=d; pintarSinPublicar(d); })
+    .catch(function(){ pintarSinPublicar({ok:false,aviso:'Sin conexión con la auditoría.',conteo:{total:0},items:[]}); });
+}
+function pintarReleaseHtml(r, actual){
+  if(!r) return '';
+  var L=window.Win95Ayuda, quien=r.signature|| (L&&L.quienDe?L.quienDe(r):'') || 'Consejo';
+  var fecha=r.fechaMadrid|| (L&&L.fechaMadridDe?L.fechaMadridDe(r):'');
+  var nov=(r.novedades&&r.novedades.length)?r.novedades:['Sin notas de esta publicación.'];
+  var h='<div class="help-rel'+(actual?' actual':'')+'">';
+  h+='<div class="tit">'+(actual?'Versión en vivo: ':'')+esc(r.version)+(r.tag?' <span class="tag">'+esc(r.tag)+'</span>':'')+'</div>';
+  h+='<div class="meta">'+(fecha?esc(fecha)+' (Madrid)':'')+(fecha&&quien?' · ':'')+esc(quien)+(r.git?' · '+esc(r.git):'')+'</div>';
+  h+='<ul>'+nov.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul></div>';
+  return h;
+}
+function cargarAyudaWin95(){
+  var sello=qs('#helpSello'), meta=qs('#helpMeta'), nov=qs('#helpNov'), hist=qs('#helpHist');
+  if(sello) sello.textContent='Cargando versión…';
+  if(meta) meta.textContent='';
+  if(nov) nov.innerHTML='';
+  if(hist) hist.textContent='Leyendo el historial de publicaciones…';
+  var L=window.Win95Ayuda;
+  if(!L||typeof L.cargarReleases!=='function'){
+    if(sello) sello.textContent='Ayuda de Admira 95';
+    if(hist) hist.textContent='No se pudo cargar el historial (falta la librería).';
+    return;
+  }
+  L.cargarReleases(typeof fetch==='function'?fetch:null, {seed: window.WIN95_RELEASES||[]}).then(function(r){
+    var v=r&&r.vista||{}, actual=v.actual, list=v.historial||[];
+    if(actual){
+      if(sello) sello.textContent='Versión en vivo: '+actual.version;
+      if(meta) meta.textContent=(actual.fechaMadrid||L.fechaMadridDe(actual)||'')+(actual.fechaMadrid||actual.deployedAt?' (Madrid) · ':'')+(actual.signature||L.quienDe(actual)||'Consejo')+(actual.git?' · '+actual.git:'');
+      if(nov){ nov.innerHTML='<ul>'+(actual.novedades&&actual.novedades.length?actual.novedades:['Sin notas de esta publicación.']).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'; }
+    } else if(sello) sello.textContent='No se pudo leer la versión en vivo.';
+    if(hist){
+      if(!list.length){ hist.textContent='No hay publicaciones anteriores en el historial.'; }
+      else hist.innerHTML=list.map(function(x){ return pintarReleaseHtml(x,false); }).join('');
+    }
+    if(typeof cargarSinPublicar==='function') cargarSinPublicar(false);
+  }).catch(function(){
+    if(sello) sello.textContent='No se pudo leer la versión.';
+    if(hist) hist.textContent='Sin conexión con el historial de publicaciones.';
+  });
 }
 function openInternetSearch(q){
   openBrowser();
@@ -12039,7 +12351,7 @@ function boot(){
 <script type="module">
   /* Netscape «abrir siempre» (encargo #7775): ventana real de Chrome / extensión Admira Netscape.
      Lógica pura en win95-netscape-chrome-lib.mjs; el cableado vive en el bloque «Chrome real» de arriba. */
-  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261128-r341';
+  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261130-iframe-aviso';
   window.Win95NetscapeChrome = Win95NetscapeChrome;
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>
@@ -12050,6 +12362,23 @@ function boot(){
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */
+  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261130-guardia';
+  import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
+  window.Win95MailFolders = Win95MailFolders;
+  window.Win95Ayuda = Win95Ayuda;
+  try {
+    var r = await fetch('/windows95/releases.json?v=20261130-guardia', { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' } });
+    if (r && r.ok) {
+      var j = await r.json();
+      window.WIN95_RELEASES = (j && j.releases) ? j.releases : (Array.isArray(j) ? j : []);
+    }
+  } catch (e) {}
+  if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
+  if (typeof wireHelp === 'function') wireHelp();
+  window.dispatchEvent(new Event('win95-ayuda-ready'));
 </script>
 </body>
 </html>

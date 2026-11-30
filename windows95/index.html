@@ -9627,6 +9627,21 @@ function mpCopyPieceLink(){
   try{ navigator.clipboard.writeText(url).then(function(){ mpStatus('Enlace de la pieza copiado'); },failed); }
   catch(e){ failed(); }
 }
+/* #8033 · Ayuda de los controles existentes, sin cambiar la reproducción. */
+function mpShortcuts(){
+  msgBox('Atajos · Admira Media Player',
+    'Con la ventana del reproductor activa y fuera de los controles:\n'
+    +'Espacio: reproducir o pausar.\nM: silenciar o recuperar sonido (vídeo o imagen).\n'
+    +'← / →: retroceder o avanzar 5 segundos en un vídeo.\n\n'
+    +'Con el foco en la barra de posición (vídeos con duración):\n'
+    +'← / ↓: retroceder 5 segundos. → / ↑: avanzar 5 segundos.\nInicio / Fin: ir al principio o al final.\n\n'
+    +'Con el foco en la lista de reproducción:\n'
+    +'↑ / ↓: elegir fila. Inicio / Fin: primera o última fila.\n'
+    +'Intro / Espacio: reproducir la fila. Escape: cerrar la lista.\n\n'
+    +'Escape: salir de pantalla completa.\n'
+    +'Para una posición exacta: Edición → Ir a tiempo.\n'
+    +'Los canales integrados pueden gestionar sus propias teclas.', 'info');
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -9650,7 +9665,7 @@ function openMpMenu(kind,btn){
       {l:'Llenar (recorta bordes)',checked:qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetFit(true); }}
     ].concat([{sep:1},{l:'50 %',fn:function(){mpSetScale(0.5);}},{l:'100 %',fn:function(){mpSetScale(1);}},{l:'Doble (200 %)',fn:function(){mpSetScale(2);}}]).concat(MP.mode==='iframe'?[{l:'El canal controla su escala',disabled:true}]:[]),
 
-    ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
+    ayuda:[{l:'Atajos de teclado...',fn:mpShortcuts},{sep:1},{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;
   m.innerHTML='';

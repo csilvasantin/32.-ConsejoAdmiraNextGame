@@ -383,7 +383,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   server.registerTool('encargo_responder', {
     title: 'Acusar o contestar un encargo',
-    description: 'Acuse y respuesta genéricos de un encargo del bot-inbox para cualquier agente o consejero (mismo mecanismo que telegram_responder: cambia el estado y el worker publica la nota en hilo en Telegram). ack al cogerlo, in_progress si va para largo, blocked con nota del motivo, done con nota de la respuesta. Si el encargo publica código (Win95, web, PR, deploy), done exige la URL del PR ya mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit; si faltan, queda como terminado sin publicar (visible en rojo). Si no publica código, indica publica=false. Solo su destinatario puede contestarlo.',
+    description: 'Acuse y respuesta genéricos de un encargo del bot-inbox para cualquier agente o consejero (mismo mecanismo que telegram_responder: cambia el estado y el worker publica la nota en hilo en Telegram). ack al cogerlo, in_progress si va para largo, blocked con nota del motivo, done con nota de la respuesta. Solo un encargo de código ligado a un proyecto o repo (con project_id, o misión materializable) exige al cerrar la URL del PR ya mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit; si faltan, queda como terminado sin publicar (visible en rojo). Los chats y las conversaciones sin project_id (también si se contestan con telegram_responder y no hay código) se cierran como hecho solos, con publica=false. Solo su destinatario puede contestarlo.',
     inputSchema: {
       numero: z.number().int().positive().describe('Número del encargo (el de #4502.09.27 es 4502), tal como sale en encargos_listar.'),
       estado: z.enum(['ack', 'in_progress', 'blocked', 'done']).describe('ack, in_progress, blocked (exige nota) o done (exige nota o commit/url/verificación; si publica código, también PR mergeado + sello vivo).'),
@@ -391,7 +391,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
       commit: z.string().max(120).optional(), url: z.string().url().optional(), verificacion: z.string().max(300).optional().describe('Cómo se comprobó, si aplica.'),
       pr_url: z.string().url().optional().describe('URL del PR ya mergeado (https://github.com/…/pull/N).'),
       sello: z.string().max(40).optional().describe('Sello vivo de /version.json que incluye ese commit, p. ej. v.30.11.2026.r385.11:25 (el de Inicio → Ayuda).'),
-      publica: z.boolean().optional().describe('false si este encargo no publica código (operativa, arranque, comprobación) y puede cerrarse sin PR ni sello. Por defecto se infiere del texto.'),
+      publica: z.boolean().optional().describe('false si este encargo no publica código y puede cerrarse sin PR ni sello. Por defecto: los chats y encargos sin project_id se cierran como hecho; solo los de un proyecto o repo exigen PR y sello.'),
       como: COMO,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -503,7 +503,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   server.registerTool('telegram_responder', {
     title: 'Responder un encargo de Telegram',
-    description: 'Contesta un encargo: estado ack al cogerlo, in_progress si va para largo, done con tu respuesta al terminar (o blocked con el motivo). El worker publica tu respuesta en Telegram EN HILO bajo el mensaje original, así Carlos la ve en el móvil. Si el encargo es trabajo de verdad, dalo también de alta en yokup con yokup_alta y cita el FLT en la respuesta.',
+    description: 'Contesta un encargo: estado ack al cogerlo, in_progress si va para largo, done con tu respuesta al terminar (o blocked con el motivo). El worker publica tu respuesta en Telegram EN HILO bajo el mensaje original, así Carlos la ve en el móvil. Si es un chat o una conversación sin project_id y no hay código, el cierre queda como hecho (publica=false) y no pide PR. Si el encargo es trabajo de un proyecto o repo, hace falta el PR mergeado y el sello vivo; dalo también de alta en yokup con yokup_alta y cita el FLT en la respuesta.',
     inputSchema: {
       como: COMO,
       encargo: z.number().int().positive().describe('Número del encargo (lo da telegram_bandeja).'),

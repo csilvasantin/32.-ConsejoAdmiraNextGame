@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  parsePrUrl, selloValido, esTrabajoPublicable, camposCierre, decidirCierre,
+  parsePrUrl, selloValido, esTrabajoPublicable, esConversacion, camposCierre, decidirCierre,
   tocaArchivoProhibido, prListoParaAuto, itemAuditoria, resumenAuditoria,
   textoInformeRutina, ESTADO_SIN_PUBLICAR, sanearTexto, extraerPrs,
 } from './publicar-guardia-lib.mjs';
@@ -21,7 +21,8 @@ test('parsePrUrl y selloValido', () => {
 
 test('esTrabajoPublicable: código sí, operativa no, escape publica=false', () => {
   assert.equal(esTrabajoPublicable({ texto: 'Arrancar el player de AdmiraTV a pantalla completa' }), false);
-  assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95' }), true);
+  assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95', project_id: 'admira-live' }), true);
+  assert.equal(esTrabajoPublicable({ texto: 'Que se puedan arrastrar las carpetas de la bandeja Win95' }), false);
   assert.equal(esTrabajoPublicable({ texto: 'Arrancar el player', pr_url: 'https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/1' }), true);
   assert.equal(esTrabajoPublicable({ texto: 'Cambio en Win95', publica: false }), false);
 });
@@ -30,10 +31,21 @@ test('decidirCierre: operativa cierra como done; código sin PR queda terminado 
   const a = decidirCierre({ texto: 'Deja el player a pantalla completa', nota: 'Ya lo estaba, lo confirmé.' });
   assert.equal(a.estado, 'done');
   assert.equal(a.ok, true);
-  const b = decidirCierre({ texto: 'Win95: arrastrar carpetas de la bandeja', nota: 'Hecho en local.' });
+  const b = decidirCierre({ texto: 'Win95: arrastrar carpetas de la bandeja', nota: 'Hecho en local.', project_id: 'admira-live' });
   assert.equal(b.estado, ESTADO_SIN_PUBLICAR);
   assert.equal(b.ok, false);
   assert.match(b.motivo, /terminado sin publicar|PR ya mergeado|sello vivo/i);
+});
+
+
+test('chats y conversación sin project_id se cierran como done, no como terminado sin publicar', () => {
+  const chat = '[chat-coetaneos] Carlos Silva → Elon Musk · hilo compartido admira.live · ICQGram (Vuelta al 95)\nContexto: el 401 de Show Control';
+  assert.equal(esConversacion({ texto: chat, project_id: '', materialize_mission: false }), true);
+  assert.equal(esTrabajoPublicable({ texto: chat, nota: 'No tengo el procedimiento del 401.', materialize_mission: false }), false);
+  assert.equal(decidirCierre({ texto: chat, nota: 'Respuesta de chat, sin código.', materialize_mission: false }).estado, 'done');
+  assert.equal(decidirCierre({ texto: 'Hilo compartido admira.live', via: 'telegram_responder' }).estado, 'done');
+  assert.equal(esTrabajoPublicable({ texto: 'Win95: arrastrar carpetas', project_id: 'admira-live' }), true);
+  assert.equal(decidirCierre({ texto: 'Win95: arrastrar carpetas', nota: 'Hecho en local.', project_id: 'admira-live' }).estado, ESTADO_SIN_PUBLICAR);
 });
 
 test('decidirCierre: sello que no es el vivo, o PR sin mergear, o commit no en vivo', () => {

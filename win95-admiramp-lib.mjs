@@ -755,7 +755,7 @@ export function ampErrorPlan({ errN = 1, maxRetries = 2, isLast = false, repeat 
 // #7946 · Arrastrar archivos a WinAmp: qué archivos valen y si suenan ya.
 // Soltar en la ventana principal añade y reproduce el primero; en la lista o
 // el ecualizador solo los añade al final.
-export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4)$/i;
+export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4|m3u8?)$/i;
 export function ampDropAccepts(file) {
   if (!file) return false;
   const type = String(file.type || "").toLowerCase();
@@ -786,4 +786,29 @@ export function ampTaskLabel(state, idx, track, base = "Winamp") {
   const song = (idx + 1) + ". " + artist + (title ? " - " + title : "");
   return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
 
+}
+
+// #8016 · abrir listas .m3u
+export function ampIsM3u(f){ return !!f&&/\.m3u8?$/i.test(String(f.name||'')); }
+export function ampParseM3u(text,permit){
+  var out={remote:[],local:[],skipped:0}, info=null;
+  String(text||'').replace(/^﻿/,'').split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim(); if(!line) return;
+    if(/^#EXTINF:/i.test(line)){
+      var m=/^#EXTINF:\s*(-?\d+(?:\.\d+)?)[^,]*,(.*)$/i.exec(line);
+      info=m?{duration:Math.max(0,+m[1]||0),name:m[2].trim()}:null; return;
+    }
+    if(line.charAt(0)==='#') return;
+    var name=(info&&info.name)||'', k=name.indexOf(' - '), meta=k>0?{artist:name.slice(0,k).trim(),title:name.slice(k+3).trim()}:{artist:'',title:name}, dur=info?info.duration:0;
+    info=null;
+    if(/^[a-z][a-z0-9+.-]*:/i.test(line)&&!/^[a-z]:[\\\/]/i.test(line)){
+      var ok=permit?permit(line):(/^https:\/\//i.test(line)?line:'');
+      if(!ok){ out.skipped++; return; }
+      var base=decodeURIComponent(ok.split(/[?#]/)[0].replace(/\/+$/,'').split('/').pop()||'').replace(/\.[A-Za-z0-9]{1,5}$/,'');
+      out.remote.push({artist:meta.artist||'Lista',title:meta.title||base||'Pista',duration:dur,src:ok});
+      return;
+    }
+    out.local.push(line.replace(/\\/g,'/').split('/').pop());
+  });
+  return out;
 }

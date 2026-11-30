@@ -22,7 +22,7 @@
 import { SILLAS } from './sillas.js';
 
 export const VIVO_SEG = 900;
-export const ESTADOS_ABIERTOS = ['pending', 'ack', 'in_progress', 'blocked'];
+export const ESTADOS_ABIERTOS = ['pending', 'ack', 'in_progress', 'blocked', 'terminado_sin_publicar'];
 export const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export const seg = (ts) => (Number(ts) > 4102444800 ? Math.floor(Number(ts) / 1000) : Number(ts) || 0);
 export function hace(ts, ahoraMs) {

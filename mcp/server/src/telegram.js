@@ -81,11 +81,12 @@ export function crearTelegram(env = {}, identidad, deps = {}) {
     return id;
   }
 
-  async function responder({ encargo, estado = 'done', respuesta = '', commit = '', url = '', verificacion = '' }) {
+  async function responder({ encargo, estado = 'done', respuesta = '', commit = '', url = '', verificacion = '', sello = '', pr_url = '', publica } = {}) {
     const id = await firmante(encargo);
     const body = { status: estado, persona: id.agent, machine: id.machine, respuesta };
     if (commit) body.commit = commit; if (url) body.url = url; if (verificacion) body.verification = verificacion;
-    if (estado === 'done' && !respuesta && !commit && !url && !verificacion) throw new Error('para cerrar hace falta la respuesta (o commit/url/verificación): un done sin nada no contesta a nadie');
+    if (sello) body.sello = sello; if (pr_url) body.pr_url = pr_url; if (publica === false || publica === 'false') body.publica = false; if (publica === true || publica === 'true') body.publica = true;
+    if (estado === 'done' && !respuesta && !commit && !url && !verificacion && !sello && !pr_url) throw new Error('para cerrar hace falta la respuesta (o commit/url/verificación): un done sin nada no contesta a nadie');
     if (estado === 'cancelled' && !respuesta) throw new Error('anular exige nota');
     const r = await llamar(`${base}/api/bot-inbox/${Number(encargo)}/status`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return { ok: !!r.ok, encargo: Number(encargo), firmado_como: id.agent, estado: r.item ? r.item.status : estado, publicado_en_telegram: !!r.ok && r.publicado !== false };  // el worker no publica los chats ([chat-coetaneos])

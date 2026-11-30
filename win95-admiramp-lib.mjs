@@ -653,3 +653,15 @@ export function lcdTimeText(elapsedSec, durationSec, remaining = false) {
 export function lcdHitsTime(y, canvasH = 42) {
   return Number(y) >= 0 && Number(y) < canvasH * 0.45;
 }
+
+/**
+ * Rueda del ratón sobre la ventana del player: volumen ±5 % por muesca, como en Winamp (#7900).
+ * deltaY < 0 (rueda arriba) sube; el resultado queda en 0..1 y redondeado a centésimas.
+ */
+export function wheelVolume(v, deltaY, step = 0.05) {
+  const d = Number(deltaY) || 0;
+  const cur = Math.min(1, Math.max(0, Number(v) || 0));
+  if (!d) return cur;
+  const next = cur + (d < 0 ? step : -step);
+  return Math.round(Math.min(1, Math.max(0, next)) * 100) / 100;
+}

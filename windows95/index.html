@@ -8927,9 +8927,11 @@ function mpKeydown(e){
   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.isComposing||!MP.open||!w||w.style.display==='none'||w.classList.contains('inactive')) return;
   if(target&&target.closest&&target.closest('input,textarea,select,button,a,[contenteditable]:not([contenteditable="false"]),[role="textbox"],[role="slider"],[role="listbox"],[role="menu"]')) return;
   var key=String(e.key).toLowerCase();
-  if(key!==' '&&key!=='m'&&key!=='arrowleft'&&key!=='arrowright') return;
+  if(key!==' '&&key!=='m'&&key!=='f'&&key!=='arrowleft'&&key!=='arrowright') return;
+  if(key==='f'){ var menu=qs('#mp-menu'); if(menu&&!menu.hidden) return; }
   e.preventDefault(); e.stopPropagation();
   if(e.repeat) return;
+  if(key==='f'){ mpToggleFS(); return; }
   if(key===' '){ mpTogglePlay(); return; }
   if(key==='m'){ if(MP.mode==='video'||MP.mode==='image') mpToggleMute(); return; }
   var v=mpVid();
@@ -8939,6 +8941,10 @@ function mpKeydown(e){
   }
 }
 
+/* #8006: atajos disponibles sin modificar el contenido ni la reproducción. */
+function mpKeyboardHelp(){
+  msgBox('Atajos · Admira Media Player','Con Admira Media Player activo y el foco fuera de botones, campos, menús y listas:\n\nF: entrar o salir de pantalla completa.\nEsc: salir de pantalla completa.\nEspacio: reproducir o pausar.\nM: silenciar o activar sonido en audio, vídeo e imágenes.\n← / →: retroceder o avanzar 5 segundos en audio y vídeo con duración conocida.\n\nEn la lista: ↑ / ↓, Inicio y Fin para elegir; Intro o Espacio para reproducir; Esc para cerrarla.\n\nLos canales integrados pueden capturar las teclas: usa el botón □ para ampliar y Esc para salir.','info');
+}
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
 function mpNormTag(t){ return String(t||'').replace(/^#/,'').toLowerCase(); }
 function mpPiezaClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
@@ -9480,30 +9486,32 @@ function mpRequestFS(){
   if(typeof closeMpMenu==='function') closeMpMenu();
   if(!MP.open) return;
   MP.wantFs=true;
+  var request=MP.fsRequest=(MP.fsRequest||0)+1;
+  function wanted(){ return MP.open&&MP.wantFs&&MP.fsRequest===request; }
   /* Sale del #stage con transform (CRT) antes del Fullscreen API: en Firefox
      un ancestro transformado hace que el FS del #mpw deje el cromado visible. */
   mpCssFS(true);
   var stage=qs('#mpStage');
   var el=stage||qs('#mpw');
   var fn=el&&(el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen);
-  function cssOnly(){ if(!mpApiFS()&&!mpVidWebkitFS()) mpCssFS(true); }
+  function cssOnly(){ if(wanted()&&!mpApiFS()&&!mpVidWebkitFS()) mpCssFS(true); }
   function tryDocThenCss(){
-    if(mpApiFS()||mpVidWebkitFS()) return;
+    if(!wanted()||mpApiFS()||mpVidWebkitFS()) return;
     var root=document.documentElement;
     var rf=root.requestFullscreen||root.webkitRequestFullscreen||root.mozRequestFullScreen;
     if(rf){
       var p2;
       try{ p2=rf.call(root,{navigationUI:'hide'}); }catch(e1){ try{ p2=rf.call(root); }catch(e2){ cssOnly(); return; } }
-      var check2=function(){ setTimeout(function(){ if(!mpApiFS()) mpCssFS(true); else { document.documentElement.classList.add('mp-fs-on'); mpCssFS(true); } }, 300); };
-      if(p2&&typeof p2.then==='function') p2.then(function(){ document.documentElement.classList.add('mp-fs-on'); mpCssFS(true); }).catch(function(){ cssOnly(); });
+      var check2=function(){ setTimeout(function(){ if(!wanted()) return; if(!mpApiFS()) mpCssFS(true); else { document.documentElement.classList.add('mp-fs-on'); mpCssFS(true); } }, 300); };
+      if(p2&&typeof p2.then==='function') p2.then(function(){ if(!wanted()) return; document.documentElement.classList.add('mp-fs-on'); mpCssFS(true); }).catch(function(){ cssOnly(); });
       else check2();
       return;
     }
     cssOnly();
   }
-  function fallback(){ tryDocThenCss(); }
+  function fallback(){ if(wanted()) tryDocThenCss(); }
   function after(p){
-    var check=function(){ setTimeout(fallback, 300); };
+    var check=function(){ if(wanted()) setTimeout(fallback, 300); };
     if(p&&typeof p.then==='function') p.then(check).catch(function(){ fallback(); });
     else check();
   }
@@ -9520,7 +9528,7 @@ function mpRequestFS(){
 }
 function mpExitFS(){
   var ours=MP.wantFs;
-  MP.wantFs=false; MP.apiFsOnce=false;
+  MP.wantFs=false; MP.apiFsOnce=false; MP.fsRequest=(MP.fsRequest||0)+1;
   try{
     var v=mpVid();
     if(v&&v.webkitDisplayingFullscreen&&typeof v.webkitExitFullscreen==='function') v.webkitExitFullscreen();
@@ -9650,7 +9658,7 @@ function openMpMenu(kind,btn){
       {l:'Llenar (recorta bordes)',checked:qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetFit(true); }}
     ].concat([{sep:1},{l:'50 %',fn:function(){mpSetScale(0.5);}},{l:'100 %',fn:function(){mpSetScale(1);}},{l:'Doble (200 %)',fn:function(){mpSetScale(2);}}]).concat(MP.mode==='iframe'?[{l:'El canal controla su escala',disabled:true}]:[]),
 
-    ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
+    ayuda:[{l:'Atajos de teclado...',fn:mpKeyboardHelp},{sep:1},{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;
   m.innerHTML='';
@@ -9888,7 +9896,9 @@ function mpSeekTo(k){
 }
 function wireMedia(){
   window.addEventListener('keydown',mpKeydown,true);
-  qs('#mpStage').title='Espacio: reproducir/pausar · ←/→: 5 segundos · M: silenciar';
+  qs('#mpStage').title='F: pantalla completa · Esc: salir · Espacio: reproducir/pausar · ←/→: 5 segundos · M: silenciar';
+  qs('#mpMax').title='Pantalla completa (F · Esc para salir)';
+  qs('#mpMax').setAttribute('aria-keyshortcuts','f');
   qs('#mpVolume').addEventListener('input',function(){ mpSetVolume(this.value); });
   qs('#mpMute').addEventListener('click',mpToggleMute);
   qs('#mpT').textContent=mpName(); qs('#mpTag').textContent=mpTag();

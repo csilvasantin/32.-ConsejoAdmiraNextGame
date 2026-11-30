@@ -826,6 +826,25 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mail .mf.on .mfpm{color:#000;background:#c0c0c0}
 #mail .mfsubs{padding:0}
 #mail .mf-child{padding-left:20px}
+#mail .mf[data-folder]{cursor:grab}
+#mail .mf[data-folder].mf-dragging{opacity:.55;cursor:grabbing}
+#mail .mfold.mf-sort{cursor:grabbing}
+#mail .mf.mf-drop-before{box-shadow:0 -2px 0 #000080}
+#mail .mf.mf-drop-after{box-shadow:0 2px 0 #000080}
+#helpw{width:460px;height:340px}
+#helpw .body{display:flex;flex-direction:column;padding:0;height:calc(100% - 22px);overflow:hidden}
+#helpw .help-actual{padding:8px 10px 8px;border-bottom:1px solid #808080;background:#d4d0c8}
+#helpw .help-actual .sello{font-weight:bold}
+#helpw .help-actual .meta{margin:2px 0 4px;color:#404040}
+#helpw .help-hist{flex:1;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;padding:6px 10px;line-height:14px}
+#helpw .help-rel{margin:0 0 10px;padding:0 0 8px;border-bottom:1px dotted #c0c0c0}
+#helpw .help-rel:last-child{border-bottom:0;margin-bottom:0}
+#helpw .help-rel .tit{font-weight:bold}
+#helpw .help-rel .meta{color:#404040;margin:1px 0 3px}
+#helpw .help-rel ul{margin:0;padding:0 0 0 16px}
+#helpw .help-rel li{margin:0 0 1px}
+#helpw .help-acts{padding:6px 10px;text-align:right;border-top:1px solid #808080}
+#helpw .help-acts .btn{min-width:88px;margin-left:6px}
 #mail #mlHoy{display:none}
 #mlSplitV{position:absolute;top:71px;bottom:26px;width:8px;margin:0;padding:0;border:0;background:transparent;cursor:col-resize;touch-action:none;z-index:6}
 #mlSplitV:hover,#mlSplitV:focus-visible{background:rgba(0,0,128,.12)}
@@ -2192,7 +2211,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
       <div id="ml-menu" class="win cmenu note-menu" hidden></div>
       <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo las misiones de hoy, o el historial completo">Historial</button></div>
-      <div class="mfold"><div class="mf on" id="mfIn" title="Bandeja de entrada"><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" title="Bandeja de salida"><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente y seguir lo que han hecho hoy."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" title="Elementos eliminados"><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres"><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje»: estado, inicio, fin y resultado"><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
+      <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span data-ico="inbox"></span>Bandeja de entrada</div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Bandeja de salida</div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mfpm" id="mfSentPm">+</span><span data-ico="folder"></span><span id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span data-ico="trash"></span>Elementos eliminados</div><div class="mf" id="mfDa" data-folder="da" title="Todas las comunicaciones DeepAgents: encargos, acuses, bloqueos y cierres. Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Com. DeepAgents</div><div class="mf" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents desde «Nuevo mensaje». Arrastra para reordenar las carpetas."><span data-ico="folder"></span>Misiones a DeepAgents</div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList" tabindex="0"></div>
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
@@ -2396,6 +2415,21 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div style="text-align:right;margin-top:8px">
           <button class="btn" type="button" id="deskfindGo" style="min-width:80px">Buscar ahora</button>
           <button class="btn" type="button" id="deskfindCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div id="helpw" class="win dlg" style="left:90px;top:36px;width:460px;height:340px;display:none" aria-label="Ayuda de Admira 95">
+      <div class="tb"><span data-ico="startHelp"></span><span class="t">Ayuda de Admira 95</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
+      <div class="body">
+        <div class="help-actual" id="helpActual">
+          <div class="sello" id="helpSello">Cargando versión…</div>
+          <div class="meta" id="helpMeta"></div>
+          <div id="helpNov"></div>
+        </div>
+        <div class="help-hist" id="helpHist" tabindex="0"></div>
+        <div class="help-acts">
+          <button class="btn" type="button" id="helpOnline">Ayuda en línea…</button>
+          <button class="btn" type="button" id="helpCerrar">Cerrar</button>
         </div>
       </div>
     </div>
@@ -10141,6 +10175,86 @@ function wireVerAg(){
   verAgWirePegar('msg','#verAgMsgClip','#verAgMsgFile');
   window.addEventListener('resize',function(){ if(qs('#veragw')&&qs('#veragw').style.display!=='none') verAgAjustar(); });
 }
+function aplicarOrdenCarpetasMail(){
+  var root=qs('#mail .mfold'); if(!root) return;
+  var L=window.Win95MailFolders; if(!L) return;
+  var order=L.loadFolderOrder(window.localStorage);
+  L.applyFolderOrder(root, order);
+}
+function wireMailFolderDrag(){
+  var root=qs('#mail .mfold'); if(!root||root._ord) return;
+  var L=window.Win95MailFolders; if(!L) return;
+  root._ord=true;
+  aplicarOrdenCarpetasMail();
+  var drag=null;
+  function clearMarks(){ root.classList.remove('mf-sort'); qsa('.mf[data-folder]',root).forEach(function(el){ el.classList.remove('mf-dragging','mf-drop-before','mf-drop-after'); }); }
+  function overFolder(e){
+    var id=L.folderIdFromEventTarget(e.target, root);
+    return id||'';
+  }
+  function whereOver(e, id){
+    var el=root.querySelector('.mf[data-folder="'+id+'"]');
+    if(!el) return 'before';
+    var r=el.getBoundingClientRect();
+    return (e.clientY > r.top + r.height/2) ? 'after' : 'before';
+  }
+  function mark(over, where){
+    qsa('.mf[data-folder]',root).forEach(function(el){
+      var id=el.getAttribute('data-folder');
+      el.classList.toggle('mf-drop-before', over===id && where==='before');
+      el.classList.toggle('mf-drop-after', over===id && where==='after');
+      el.classList.toggle('mf-dragging', drag&&id===drag.id);
+    });
+  }
+  root.addEventListener('pointerdown',function(e){
+    if(e.button!=null&&e.button!==0) return;
+    if(L.isExpandControl(e.target)) return;
+    var id=L.folderIdFromEventTarget(e.target, root);
+    if(!id) return;
+    drag={id:id,x:e.clientX,y:e.clientY,moved:false,pid:e.pointerId};
+  });
+  root.addEventListener('pointermove',function(e){
+    if(!drag||drag.pid!==e.pointerId) return;
+    if(!drag.moved){
+      if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<5) return;
+      drag.moved=true;
+      root.classList.add('mf-sort');
+      try{ root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    var over=overFolder(e);
+    var where=over?whereOver(e,over):'after';
+    if(!over){
+      var ids=L.loadFolderOrder(window.localStorage);
+      over=ids[ids.length-1]; where='after';
+    }
+    drag.over=over; drag.where=where;
+    mark(over, where);
+    e.preventDefault();
+  });
+  function end(e){
+    if(!drag|| (e&&drag.pid!==e.pointerId)) return;
+    var d=drag; drag=null;
+    clearMarks();
+    try{ root.releasePointerCapture(d.pid); }catch(err){}
+    if(!d.moved) return;
+    var order=L.dropTargetAt(L.loadFolderOrder(window.localStorage), d.id, d.over, d.where);
+    L.saveFolderOrder(window.localStorage, order);
+    L.applyFolderOrder(root, order);
+    root._justDragged=true;
+    setTimeout(function(){ root._justDragged=false; },80);
+    if(e) e.preventDefault();
+  }
+  root.addEventListener('pointerup',end);
+  root.addEventListener('pointercancel',function(e){ if(!drag||drag.pid!==e.pointerId) return; drag=null; clearMarks(); });
+  // Evita que el click de soltar cambie de carpeta.
+  ['fin','out','sent','del','da','arq'].forEach(function(id){
+    var map={fin:'#mfIn',out:'#mfOut',sent:'#mfSent',del:'#mfDel',da:'#mfDa',arq:'#mfArq'};
+    var el=qs(map[id]); if(!el) return;
+    el.addEventListener('click',function(e){
+      if(root._justDragged){ e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
+}
 function wireMail(){
   wireMailLayout();
   wireMailMenus();
@@ -10157,6 +10271,7 @@ function wireMail(){
   qs('#mfDel').addEventListener('click',function(){ setMailView('del'); });
   qs('#mfDa').addEventListener('click',function(){ setMailView('da'); });
   qs('#mfArq').addEventListener('click',function(){ setMailView('arq'); });
+  wireMailFolderDrag();
   qs('#mlList').addEventListener('click',function(e){
     var r=e.target.closest('.lvr'); if(!r) return;
     MSEL=+r.getAttribute('data-i');
@@ -11254,6 +11369,7 @@ function buildStart(){
     el.addEventListener('mouseenter',function(){ if(qs('#smenu').classList.contains('open')) fly[id](); });
     el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
   });
+  wireHelp();
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
   qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
   qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
@@ -11279,9 +11395,66 @@ function buildStart(){
 
 var ADMIRA_DIRECTOR_URL='https://www.ainimation.studio/studio.html?lang=es';
 function openHelp(){
+  var w=qs('#helpw'); if(!w) return;
+  w.style.display='block';
+  if(TASKS.helpw&&TASKS.helpw.min) toggleTask('helpw');
+  addTask('helpw','Ayuda de Admira 95','startHelp',[w]);
+  focusWin(w);
+  if(typeof cargarAyudaWin95==='function') cargarAyudaWin95();
+}
+function closeHelp(){ var w=qs('#helpw'); if(w) w.style.display='none'; removeTask('helpw'); }
+function openHelpOnline(){
   var url=(location.origin||'https://www.admira.live')+'/help/';
   openBrowser();
   brNavegar(url);
+}
+function wireHelp(){
+  var w=qs('#helpw'); if(!w||w._wired) return; w._wired=true;
+  var cx=qs('[data-close="helpw"]'); if(cx) cx.addEventListener('click',closeHelp);
+  var mn=qs('[data-min="helpw"]'); if(mn) mn.addEventListener('click',function(){ minimize('helpw'); });
+  var cl=qs('#helpCerrar'); if(cl) cl.addEventListener('click',closeHelp);
+  var on=qs('#helpOnline'); if(on) on.addEventListener('click',openHelpOnline);
+  if(typeof makeDraggable==='function') makeDraggable(qs('.tb',w),w);
+  if(typeof attachResize==='function') attachResize(w);
+}
+function pintarReleaseHtml(r, actual){
+  if(!r) return '';
+  var L=window.Win95Ayuda, quien=r.signature|| (L&&L.quienDe?L.quienDe(r):'') || 'Consejo';
+  var fecha=r.fechaMadrid|| (L&&L.fechaMadridDe?L.fechaMadridDe(r):'');
+  var nov=(r.novedades&&r.novedades.length)?r.novedades:['Sin notas de esta publicación.'];
+  var h='<div class="help-rel'+(actual?' actual':'')+'">';
+  h+='<div class="tit">'+(actual?'Versión en vivo: ':'')+esc(r.version)+(r.tag?' <span class="tag">'+esc(r.tag)+'</span>':'')+'</div>';
+  h+='<div class="meta">'+(fecha?esc(fecha)+' (Madrid)':'')+(fecha&&quien?' · ':'')+esc(quien)+(r.git?' · '+esc(r.git):'')+'</div>';
+  h+='<ul>'+nov.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul></div>';
+  return h;
+}
+function cargarAyudaWin95(){
+  var sello=qs('#helpSello'), meta=qs('#helpMeta'), nov=qs('#helpNov'), hist=qs('#helpHist');
+  if(sello) sello.textContent='Cargando versión…';
+  if(meta) meta.textContent='';
+  if(nov) nov.innerHTML='';
+  if(hist) hist.textContent='Leyendo el historial de publicaciones…';
+  var L=window.Win95Ayuda;
+  if(!L||typeof L.cargarReleases!=='function'){
+    if(sello) sello.textContent='Ayuda de Admira 95';
+    if(hist) hist.textContent='No se pudo cargar el historial (falta la librería).';
+    return;
+  }
+  L.cargarReleases(typeof fetch==='function'?fetch:null, {seed: window.WIN95_RELEASES||[]}).then(function(r){
+    var v=r&&r.vista||{}, actual=v.actual, list=v.historial||[];
+    if(actual){
+      if(sello) sello.textContent='Versión en vivo: '+actual.version;
+      if(meta) meta.textContent=(actual.fechaMadrid||L.fechaMadridDe(actual)||'')+(actual.fechaMadrid||actual.deployedAt?' (Madrid) · ':'')+(actual.signature||L.quienDe(actual)||'Consejo')+(actual.git?' · '+actual.git:'');
+      if(nov){ nov.innerHTML='<ul>'+(actual.novedades&&actual.novedades.length?actual.novedades:['Sin notas de esta publicación.']).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'; }
+    } else if(sello) sello.textContent='No se pudo leer la versión en vivo.';
+    if(hist){
+      if(!list.length){ hist.textContent='No hay publicaciones anteriores en el historial.'; }
+      else hist.innerHTML=list.map(function(x){ return pintarReleaseHtml(x,false); }).join('');
+    }
+  }).catch(function(){
+    if(sello) sello.textContent='No se pudo leer la versión.';
+    if(hist) hist.textContent='Sin conexión con el historial de publicaciones.';
+  });
 }
 function openInternetSearch(q){
   openBrowser();
@@ -11960,6 +12133,23 @@ function boot(){
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */
+  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261130-ayuda';
+  import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-ayuda';
+  window.Win95MailFolders = Win95MailFolders;
+  window.Win95Ayuda = Win95Ayuda;
+  try {
+    var r = await fetch('/windows95/releases.json?v=20261130-ayuda', { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' } });
+    if (r && r.ok) {
+      var j = await r.json();
+      window.WIN95_RELEASES = (j && j.releases) ? j.releases : (Array.isArray(j) ? j : []);
+    }
+  } catch (e) {}
+  if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
+  if (typeof wireHelp === 'function') wireHelp();
+  window.dispatchEvent(new Event('win95-ayuda-ready'));
 </script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
-import { DEEPAGENTS_BANDEJA, construirBandeja, BANDEJA_FALLBACK, contieneSecreto } from "../../../win95-bandeja-lib.mjs";
+import { DEEPAGENTS_BANDEJA, CONSEJEROS_BANDEJA, construirBandeja, BANDEJA_FALLBACK, contieneSecreto } from "../../../win95-bandeja-lib.mjs";
 
 const CABECERAS = {
   "content-type": "application/json; charset=utf-8",
@@ -33,6 +33,8 @@ const leer = (f, url, headers = {}) => f(url, {
 const itemsDe = (d) => (d && Array.isArray(d.items) ? d.items : (d && Array.isArray(d.encargos) ? d.encargos : null));
 
 const DETALLE_ESTADOS = new Set(["done", "blocked", "in_progress", "ack"]);
+// 7 DeepAgents + 8 consejeros + detalle ≤ 45 subpeticiones (límite de Pages Functions: 50).
+export const MAX_DETALLE = 30;
 
 export async function construir({ env, fetchImpl, ahora } = {}) {
   const f = fetchImpl || fetch;
@@ -44,6 +46,11 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
     const items = itemsDe(d);
     if (!items) { fallos += 1; bandejas[a.persona] = []; return; }
     bandejas[a.persona] = items;
+  }));
+  // Consejeros: su bandeja también alimenta la Bandeja de entrada (encargos cerrados con capturas).
+  await Promise.all(CONSEJEROS_BANDEJA.map(async (persona) => {
+    const items = itemsDe(await leer(f, INBOX_PUBLICO + "?" + new URLSearchParams({ persona })));
+    bandejas[persona] = items || [];
   }));
   const avisos = [];
   if (fallos === DEEPAGENTS_BANDEJA.length) {
@@ -58,20 +65,31 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
   for (const items of Object.values(bandejas)) {
     for (const it of items || []) {
       const st = String(it.status || it.estado || "");
-      if (DETALLE_ESTADOS.has(st) && pend.length < 32) pend.push(it);
+      if (DETALLE_ESTADOS.has(st)) pend.push(it);
     }
   }
+  // Tope de subpeticiones del Worker: primero los más recientes, sin repetir encargo.
+  const vistos = new Set();
+  const tsDe = (it) => Number(it.done_at || it.ack_at || it.ts || 0) || 0;
+  pend.sort((a, b) => tsDe(b) - tsDe(a));
+  pend.splice(0, pend.length, ...pend.filter((it) => {
+    const id = Number(it.id || it.encargo);
+    if (!id || vistos.has(id)) return false;
+    vistos.add(id);
+    return true;
+  }).slice(0, MAX_DETALLE));
   if (llave) {
     await Promise.all(pend.map(async (it) => {
       const id = Number(it.id || it.encargo);
       if (!id) { sinDetalle += 1; return; }
       const d = await leer(f, `${BOT_INBOX}/${id}`, { authorization: "Bearer " + llave });
       if (d && d.item) {
-        const persona = String(it.target_persona || it.persona || "");
-        const lista = bandejas[persona];
-        if (!Array.isArray(lista)) return;
-        const i = lista.findIndex((x) => Number(x.id || x.encargo) === id);
-        if (i >= 0) lista[i] = { ...lista[i], ...d.item };
+        // El mismo encargo puede estar en la bandeja del DeepAgent y en la del consejero.
+        for (const lista of Object.values(bandejas)) {
+          if (!Array.isArray(lista)) continue;
+          const i = lista.findIndex((x) => Number(x.id || x.encargo) === id);
+          if (i >= 0) lista[i] = { ...lista[i], ...d.item };
+        }
       } else sinDetalle += 1;
     }));
   } else if (pend.length) sinDetalle = pend.length;

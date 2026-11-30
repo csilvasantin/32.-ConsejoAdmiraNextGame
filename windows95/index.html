@@ -264,6 +264,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #napPlSel{height:21px;max-width:220px;font:11px Tahoma,"MS Sans Serif",Verdana,Arial,sans-serif;background:#fff;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #nap .btn.nap-plus{min-width:23px;width:23px;height:21px;padding:0;margin:0;font-size:13px;line-height:19px;font-weight:bold}
 #nap .nap-player .btn.nap-plus{height:22px;margin-right:4px}
+#nap-tip.tip{display:block;z-index:5600;pointer-events:none;white-space:nowrap}
 #nap .hdr .st{max-width:360px;white-space:normal}
 #nap .sbar #napS1{flex:1;min-width:0}
 #nap .sbar #napS2{flex:none;width:110px}
@@ -370,6 +371,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mlPrev.arq{overflow:auto}
 #mlPrev.arq .mb{font-family:"Lucida Console","Courier New",monospace;font-size:10px;line-height:12px}
 #mlPrev .arqcap{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cdet .icqcap a{display:block;margin-top:3px}
+.cdet .icqcap img{display:block;max-width:150px;max-height:96px;width:auto;height:auto;object-fit:contain;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #mlPrev .arqcap a{display:block;width:150px;font-size:10px;color:#000080;text-decoration:underline;white-space:normal}
 #mlPrev .arqcap img{display:block;width:150px;height:auto;max-height:110px;object-fit:contain;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;margin-bottom:2px}
 #cdx .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font-size:10px}
@@ -2235,8 +2238,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div class="prow2"><button class="btn" id="napPlay" disabled>Reproducir</button><button class="btn" id="napClean">Borrar terminadas</button><span class="turbo">TURBO 2026 ×120</span></div>
       </div>
       <div id="napPlayer" class="nap-player">
-        <button class="btn" id="napAudPlay" type="button" title="Reproducir">▶</button>
-        <button class="btn" id="napAudStop" type="button" title="Detener">■</button>
+        <button class="btn" id="napAudPlay" type="button" aria-label="Enviar la playlist al Admira Media Player">▶</button>
+        <button class="btn" id="napAudStop" type="button" aria-label="Reproducir la playlist en Napster">■</button>
         <button type="button" class="btn nap-plus" id="napPlAddTag" title="Añadir por tag">+</button>
         <span id="napAudTitle">Reproductor de audio de Napster</span>
         <audio id="napAudio" preload="none"></audio>
@@ -6442,7 +6445,7 @@ var COLS_X=[['Nombre de archivo',170],['Estado',86],['Progreso',110],['Velocidad
 var COLS_LIB=[['Nombre de archivo',168],['Tamaño',50],['Tipo',50],['Duración',50],['Eliminar',72],['Añadir',58]];
 var COLS_HOME=[['#',24],['Nombre',280],['Tipo',70],['',28]];
 var PL_STORE='admira-win95-playlists';
-var NAP={open:false,conn:false,tab:'search',field:null,results:[],sel:-1,msg:'',searching:false,searchId:0,xfers:[],xsel:-1,lastDone:false,libSel:-1,connTimer:null,users:0,songs:0,canciones:null,videos:null,haveSplit:false,library:[],aud:null,sessionLocal:[],probeQ:[],probing:false};
+var NAP={open:false,conn:false,tab:'search',field:null,results:[],sel:-1,msg:'',searching:false,searchId:0,xfers:[],xsel:-1,lastDone:false,libSel:-1,connTimer:null,users:0,songs:0,canciones:null,videos:null,haveSplit:false,library:[],aud:null,sessionLocal:[],probeQ:[],probing:false,queue:null,tipTimer:0,tipLast:null};
 
 var DL_STORE='admira-win95-descargas';
 function napEsVideo(r){ var t=String(r&&(r.tipo||r.type)||'').toLowerCase(); if(t==='video') return true; if(t==='audio'||t==='music') return false; return /\.(mp4|webm|mkv|mov)(\?|$)/i.test(String(r&&r.url||'')); }
@@ -7027,7 +7030,6 @@ function napStopAudio(){
   if(a){ try{ a.pause(); }catch(e){} a.removeAttribute('src'); try{ a.load(); }catch(e){} }
   NAP.aud=null;
   var t=qs('#napAudTitle'); if(t) t.textContent='Reproductor de audio de Napster';
-  var b=qs('#napAudPlay'); if(b) b.textContent='▶';
 }
 function napPlayAudio(rec){
   var a=qs('#napAudio'), url=rec&&rec.url;
@@ -7037,8 +7039,7 @@ function napPlayAudio(rec){
   a.src=url;
   a.play().catch(function(){});
   var label=(rec.artista?rec.artista+' - ':'')+(rec.titulo||rec.name||'audio');
-  qs('#napAudTitle').textContent=label;
-  qs('#napAudPlay').textContent='⏸';
+  if(!(NAP.queue&&NAP.queue.list)) qs('#napAudTitle').textContent=label;
   if(!(Number(rec.duracion)>0)){
     var grab=function(){
       a.removeEventListener('loadedmetadata', grab);
@@ -7054,8 +7055,99 @@ function napPlayAudio(rec){
 function napToggleAudio(){
   var a=qs('#napAudio');
   if(!a||!NAP.aud){ if(NAP.libSel>=0) napPlayLib(NAP.libSel); return; }
-  if(a.paused){ a.play().catch(function(){}); qs('#napAudPlay').textContent='⏸'; }
-  else { a.pause(); qs('#napAudPlay').textContent='▶'; }
+  if(a.paused) a.play().catch(function(){});
+  else a.pause();
+}
+var NAP_TIP_MS=5000;
+function napEtiquetaCola(list,i){
+  var rec=list&&list[i];
+  if(!rec) return 'Reproductor de audio de Napster';
+  var label=((rec.artista||rec.artist)?((rec.artista||rec.artist)+' - '):'')+(rec.titulo||rec.name||rec.title||'audio');
+  return (i+1)+'/'+list.length+' · '+label;
+}
+function napSiguienteIndice(list,i){
+  var n=list&&list.length||0, k=+i+1;
+  while(k<n){ if(list[k]&&list[k].url) return k; k++; }
+  return -1;
+}
+function napCerrarTip(){
+  clearTimeout(NAP.tipTimer); NAP.tipTimer=0;
+  var tip=qs('#nap-tip'); if(tip&&tip.parentNode) tip.parentNode.removeChild(tip);
+}
+function napMostrarTip(el,text){
+  napCerrarTip();
+  if(!el||!desk) return;
+  var tip=document.createElement('div'); tip.id='nap-tip'; tip.className='tip'; tip.textContent=text;
+  desk.appendChild(tip);
+  var br=el.getBoundingClientRect(), deskR=desk.getBoundingClientRect(), sc=SCALE||1;
+  var tw=tip.offsetWidth||160, th=tip.offsetHeight||18;
+  var left=(br.left-deskR.left)/sc;
+  var top=(br.bottom-deskR.top)/sc+4;
+  if(left+tw>DESK_W-4) left=DESK_W-tw-4;
+  if(left<4) left=4;
+  if(top+th>DESK_H-4) top=(br.top-deskR.top)/sc-th-4;
+  if(top<4) top=4;
+  tip.style.left=Math.round(left)+'px'; tip.style.top=Math.round(top)+'px';
+}
+function wireNapTip(el,text){
+  if(!el||el._napTip) return;
+  el._napTip=true;
+  function arm(e){
+    napCerrarTip();
+    NAP.tipLast={x:e.clientX,y:e.clientY};
+    NAP.tipTimer=setTimeout(function(){ napMostrarTip(el,text); },NAP_TIP_MS);
+  }
+  function moved(e){
+    return !NAP.tipLast || (Math.abs(e.clientX-NAP.tipLast.x)+Math.abs(e.clientY-NAP.tipLast.y)>2);
+  }
+  el.addEventListener('pointerenter',arm);
+  el.addEventListener('pointermove',function(e){
+    var visible=!!qs('#nap-tip');
+    var m=moved(e);
+    NAP.tipLast={x:e.clientX,y:e.clientY};
+    if(visible&&m){ napCerrarTip(); arm(e); return; }
+    if(!visible&&m){ clearTimeout(NAP.tipTimer); NAP.tipTimer=setTimeout(function(){ napMostrarTip(el,text); },NAP_TIP_MS); }
+  });
+  el.addEventListener('pointerleave',napCerrarTip);
+  el.addEventListener('click',napCerrarTip);
+  if(!NAP._tipDoc){
+    NAP._tipDoc=true;
+    document.addEventListener('pointermove',function(e){
+      if(!qs('#nap-tip')||!moved(e)) return;
+      napCerrarTip();
+    });
+  }
+}
+function napPlayQueueItem(){
+  var q=NAP.queue, rec, t;
+  if(!q||!q.list||q.i<0||q.i>=q.list.length){ NAP.queue=null; napStopAudio(); return; }
+  rec=q.list[q.i];
+  if(!rec||!rec.url){ q.i=napSiguienteIndice(q.list,q.i); napPlayQueueItem(); return; }
+  t=qs('#napAudTitle'); if(t) t.textContent=napEtiquetaCola(q.list,q.i);
+  napPlayAudio(rec);
+}
+function napEnviarAMediaPlayer(){
+  var list=typeof plResolve==='function'?plResolve(typeof plSelected==='function'?plSelected():'win95'):[];
+  napCerrarTip();
+  if(!list.length){ sfxDing(); msgBox('Napster','Esta playlist está vacía. Añade contenidos o espera a que cargue admira.studio.','warn'); return; }
+  NAP.queue=null; napStopAudio();
+  if(PL.state==='play') pause();
+  if(typeof openMedia==='function'){ if(!MP.open) openMedia(false); else { qs('#mpw').style.display='block'; focusWin(qs('#mpw')); } }
+  MP.piece=0;
+  if(typeof mpLoadTags==='function'){
+    mpLoadTags(function(){ if(typeof mpGoTo==='function') mpGoTo(0); else if(typeof mpPlay==='function') mpPlay(); });
+  } else if(typeof mpGoTo==='function') mpGoTo(0);
+}
+function napReproducirEnNapster(){
+  var list=typeof plResolve==='function'?plResolve(typeof plSelected==='function'?plSelected():'win95'):[];
+  napCerrarTip();
+  if(!list.length){ sfxDing(); msgBox('Napster','Esta playlist está vacía. Añade contenidos o espera a que cargue admira.studio.','warn'); return; }
+  if(typeof MP!=='undefined'&&MP.playing&&typeof mpStop==='function') mpStop();
+  napStopAudio();
+  NAP.queue={list:list.slice(),i:0};
+  while(NAP.queue.i<NAP.queue.list.length&&!(NAP.queue.list[NAP.queue.i]&&NAP.queue.list[NAP.queue.i].url)) NAP.queue.i++;
+  if(NAP.queue.i>=NAP.queue.list.length){ NAP.queue=null; sfxDing(); msgBox('Napster','Esta playlist no tiene un archivo reproducible.','warn'); return; }
+  napPlayQueueItem();
 }
 function napPlayLib(i){
   var list=NAP.library&&NAP.library.length?NAP.library:napBiblioteca();
@@ -7399,11 +7491,25 @@ function wireNap(){
   qs('#napLib').addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr'); if(!r) return; napPlayLib(+r.getAttribute('data-i')); });
   qs('#napLibPlay').addEventListener('click',function(){ if(NAP.libSel>=0) napPlayLib(NAP.libSel); });
   wireAmpDragSources();
-  qs('#napAudPlay').addEventListener('click',function(e){ e.stopPropagation(); napToggleAudio(); });
-  qs('#napAudStop').addEventListener('click',function(e){ e.stopPropagation(); napStopAudio(); });
-  qs('#napAudio').addEventListener('ended',function(){ var b=qs('#napAudPlay'); if(b) b.textContent='▶'; });
-  qs('#napAudio').addEventListener('play',function(){ var b=qs('#napAudPlay'); if(b) b.textContent='⏸'; });
-  qs('#napAudio').addEventListener('pause',function(){ var a=qs('#napAudio'); if(a&&a.ended) return; var b=qs('#napAudPlay'); if(b) b.textContent='▶'; });
+  qs('#napAudPlay').addEventListener('click',function(e){ e.stopPropagation(); napEnviarAMediaPlayer(); });
+  qs('#napAudStop').addEventListener('click',function(e){ e.stopPropagation(); napReproducirEnNapster(); });
+  wireNapTip(qs('#napAudPlay'),'Enviar la playlist al Admira Media Player');
+  wireNapTip(qs('#napAudStop'),'Reproducir la playlist en Napster');
+  qs('#napAudio').addEventListener('ended',function(){
+    if(NAP.queue&&NAP.queue.list){
+      NAP.queue.i=napSiguienteIndice(NAP.queue.list,NAP.queue.i);
+      if(NAP.queue.i>=0) napPlayQueueItem();
+      else { NAP.queue=null; napStopAudio(); }
+    }
+  });
+  qs('#napAudio').addEventListener('error',function(){
+    if(NAP.queue&&NAP.queue.list){
+      NAP.queue.i=napSiguienteIndice(NAP.queue.list,NAP.queue.i);
+      if(NAP.queue.i>=0) napPlayQueueItem();
+      else { NAP.queue=null; napStopAudio(); }
+    }
+  });
+
   qs('[data-close="nap"]').addEventListener('click',closeNap);
   qs('[data-min="nap"]').addEventListener('click',function(){ minimize('nap'); });
   window.addEventListener('keydown',napKey);
@@ -7829,6 +7935,8 @@ function detalleMisiones(c, mis){
       out.push('<div class="unpub"><b>Sin publicar:</b></div>');
       d.sin_publicar.forEach(function(e){ out.push('<div class="unpub">#'+e.encargo+' · '+esc(e.titulo||'encargo')+'</div>'); });
     }
+    var uc=d&&d.ultima_captura, ucs=capturaSrc(uc);
+    if(ucs) out.push('<div class="icqcap"><b>Última captura:</b>'+(uc.encargo?' #'+uc.encargo:'')+(uc.cuando?' · '+esc(uc.cuando):'')+'<a href="'+esc(ucs)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(ucs)+'" alt="'+esc(uc.titulo||'Captura')+'" loading="lazy" referrerpolicy="no-referrer"></a></div>');
     if(d&&d.falta&&d.falta.length) out.push('<div>'+esc(d.falta.join('. '))+'.</div>');
   }
   return '<div class="cdet" data-id="'+c.id+'">'+out.join('')+'</div>';
@@ -11062,12 +11170,19 @@ function arqMail(x,unread){
 function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
 function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
 function arqMailsSalida(){ return arqItems().filter(function(x){ return x.estado==='pending'||x.estado==='ack'||x.estado==='in_progress'; }).map(function(x){ return arqMail(x,false); }); }
+/* Capturas por la puerta (Carlos t145u, 30-11-2026): /api/win95/captura las sirve desde el mismo
+   origen y con sesión. Nunca se cae a la URL externa directa (revisión de Morfeo #7979). */
+function capturaSrc(c){
+  if(!c) return '';
+  var s=String(c.src||'');
+  return /^\/api\/win95\/captura\?u=https%3A%2F%2F[^\s"'<>]+$/.test(s)?s:'';
+}
 function arqCapturas(p,caps){
   var box=document.createElement('div'); box.className='arqcap';
   (caps||[]).forEach(function(c){
-    if(!c||!/^https:\/\//.test(String(c.url||''))) return;
-    var a=document.createElement('a'); a.href=c.url; a.target='_blank'; a.rel='noopener noreferrer';
-    var img=document.createElement('img'); img.src=c.url; img.alt=c.titulo||'Captura'; img.loading='lazy'; img.referrerPolicy='no-referrer';
+    var u=capturaSrc(c); if(!u) return;
+    var a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener noreferrer';
+    var img=document.createElement('img'); img.src=u; img.alt=c.titulo||'Captura'; img.loading='lazy'; img.referrerPolicy='no-referrer';
     a.appendChild(img); a.appendChild(document.createTextNode((c.titulo||'Captura')+(c.cuando?' · '+c.cuando:'')));
     box.appendChild(a);
   });

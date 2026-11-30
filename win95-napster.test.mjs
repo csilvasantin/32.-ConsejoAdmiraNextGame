@@ -7,6 +7,7 @@ import {
   MAX_RESULTS, STOCK_INDEX, buscar, catalogo, coincideArtista, coincideHashtag,
   coincideTitulo, contarTipos, esCancion, esAudioPieza, esVideoPieza, leerCatalogo, nombreArchivo, partirTitulo, pieza, responder, tagDescarga, urlPublica,
   vaciarCache, consultaTag, urlBuscarTag, filtrarPorTag, textoCatalogoNapster, NAPSTER_API_PATH,
+  NAP_TIP_MS, NAP_TIP_ENVIAR_MP, NAP_TIP_REPRODUCIR_NAP, napSiguienteIndice, napEtiquetaCola, movimientoTip,
 } from "./win95-napster-lib.mjs";
 import * as api from "./functions/api/win95/napster.js";
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from "./functions/_puerta.js";
@@ -275,5 +276,51 @@ test("t466u: la búsqueda por tag va solo a /api/win95/napster (admira.studio), 
     textoCatalogoNapster({ playlists: 5, canciones: 1, videos: 1, haveSplit: true }),
     "admira.studio · 5 playlists · 1 canción · 1 vídeo"
   );
+});
+
+
+test("t469u: cola del reproductor de Napster y textos del tooltip a 5 s", () => {
+  assert.equal(NAP_TIP_MS, 5000);
+  assert.equal(NAP_TIP_ENVIAR_MP, "Enviar la playlist al Admira Media Player");
+  assert.equal(NAP_TIP_REPRODUCIR_NAP, "Reproducir la playlist en Napster");
+  const list = [
+    { id: "a", titulo: "Uno", url: "https://stock.admira.store/stock/a/asset.mp3", artista: "A" },
+    { id: "b", titulo: "Dos", url: "" },
+    { id: "c", titulo: "Tres", url: "https://stock.admira.store/stock/c/asset.mp4", artista: "C" },
+  ];
+  assert.equal(napSiguienteIndice(list, 0), 2, "salta la pieza sin url");
+  assert.equal(napSiguienteIndice(list, 2), -1);
+  assert.equal(napEtiquetaCola(list, 0), "1/3 · A - Uno");
+  assert.equal(napEtiquetaCola(list, 2), "3/3 · C - Tres");
+  assert.equal(movimientoTip(null, 10, 10), false);
+  assert.equal(movimientoTip({ x: 10, y: 10 }, 10, 11), false);
+  assert.equal(movimientoTip({ x: 10, y: 10 }, 14, 10), true);
+});
+
+test("t469u está cableado en los botones ▶ y ■ de Napster", () => {
+  assert.match(html, /function napEnviarAMediaPlayer\(/);
+  assert.match(html, /function napReproducirEnNapster\(/);
+  assert.match(html, /function wireNapTip\(/);
+  assert.match(html, /NAP_TIP_MS=5000|var NAP_TIP_MS=5000/);
+  assert.match(html, /aria-label="Enviar la playlist al Admira Media Player"/);
+  assert.match(html, /aria-label="Reproducir la playlist en Napster"/);
+  assert.match(html, /id=['"]nap-tip['"]|#nap-tip/);
+  const playBtn = html.slice(html.indexOf('id="napAudPlay"'), html.indexOf('</button>', html.indexOf('id="napAudPlay"')) + 9);
+  const stopBtn = html.slice(html.indexOf('id="napAudStop"'), html.indexOf('</button>', html.indexOf('id="napAudStop"')) + 9);
+  assert.doesNotMatch(playBtn, /\stitle=/);
+  assert.doesNotMatch(stopBtn, /\stitle=/);
+  assert.match(playBtn, />▶</);
+  assert.match(stopBtn, />■</);
+  assert.match(html, /qs\('#napAudPlay'\)\.addEventListener\('click',function\(e\)\{ e\.stopPropagation\(\); napEnviarAMediaPlayer\(\); \}\)/);
+  assert.match(html, /qs\('#napAudStop'\)\.addEventListener\('click',function\(e\)\{ e\.stopPropagation\(\); napReproducirEnNapster\(\); \}\)/);
+  assert.match(html, /openMedia\(/);
+  assert.match(html, /mpGoTo\(0\)/);
+  assert.match(html, /function napPlayQueueItem\(/);
+  const tipFn = html.slice(html.indexOf("function wireNapTip("), html.indexOf("function napEnviarAMediaPlayer("));
+  assert.match(tipFn, /5000|NAP_TIP_MS/);
+  assert.match(tipFn, /pointermove/);
+  assert.doesNotMatch(tipFn, /el\.title\s*=/);
+  assert.doesNotMatch(tipFn, /cursor\s*:\s*none/i);
+  assert.doesNotMatch(html.slice(html.indexOf("#nap-tip"), html.indexOf("#nap-tip") + 400), /cursor\s*:\s*none/i);
 });
 

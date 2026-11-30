@@ -754,3 +754,18 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
   assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
 
 });
+
+test("#8012 Guardar lista .m3u: EXTINF, enlaces sin ?/# y locales por nombre", async () => {
+  const { ampM3u, ampM3uLine } = await import("./win95-admiramp-lib.mjs");
+  const txt = ampM3u([
+    { artist: "Admira", title: "Uno", duration: 61.4, src: "https://cdn.example/a.mp3?firma=x#t=1" },
+    { artist: "Local", title: "Dos", duration: 0, src: "blob:http://x/123", local: true, fileName: "Dos.wav" },
+    { title: "Tres", src: "/media/tres.mp3" },
+    { title: "Mala", src: "javascript:alert(1)" },
+  ], "https://www.admira.live");
+  assert.equal(txt, "#EXTM3U\r\n#EXTINF:61,Admira - Uno\r\nhttps://cdn.example/a.mp3\r\n#EXTINF:-1,Local - Dos\r\nDos.wav\r\n#EXTINF:-1,Tres\r\nhttps://www.admira.live/media/tres.mp3\r\n");
+  assert.equal(ampM3uLine({ src: "//evil/x" }, "https://a"), "");
+  assert.equal(ampM3u([]), "#EXTM3U\r\n");
+  assert.match(html, /\['m3u','GUARDAR LISTA \.M3U \(CTRL\+S\)'\]/);
+  assert.match(html, /else if\(o\[0\]==='m3u'\) ampSaveM3u\(\);/);
+});

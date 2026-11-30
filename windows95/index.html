@@ -1756,6 +1756,9 @@ Clic en el tiempo del visor: transcurrido ↔ restante
 el primero, como en Winamp (#7892). Arrastrar archivos de audio
 sobre Winamp: en la ventana principal se añaden y suena el primero;
 en la lista o el ecualizador solo se añaden (#7946).
+VARIOS → Guardar lista .M3U (o Ctrl+S en la lista): descarga
+admiramp.m3u con duración, artista y enlace sin parámetros;
+los archivos locales van por su nombre (#8012).
 
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
@@ -5007,6 +5010,7 @@ function wireFsKeys(){
   document.addEventListener('keydown',function(e){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampRemoveSelected(); return; }   // #7867
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='s'||e.key==='S')&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampSaveM3u(); return; }   // #8012
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }
     if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)&&!isMyPcSys(el._def)){ e.preventDefault(); startRename(el); return; }
@@ -12128,14 +12132,40 @@ function ampToggleSortMenu(){
   var m=qs('#ampSortMenu'); if(!m) return;
   if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
   m.innerHTML='';
-  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)']].forEach(function(o){
-    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]===AMP_SORT) d.className='on';
-    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else ampSetSort(o[0]); });
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
+    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
     m.appendChild(d);
   });
   m.hidden=false; m.classList.add('on');
 }
 function ampListHasFocus(){ var w=qs('#plw'); return !!(AMP_LIST_FOCUS&&w&&ampVisible(w)&&CONFIG.tracks.length); }
+function ampM3uLine(t,base){
+  var s=String((t&&t.src)||'');
+  if(t&&(t.local||/^(blob:|file:|data:)/i.test(s))) return String(t.fileName||'').replace(/[\r\n]+/g,' ').trim();
+  if(s.charAt(0)==='/'&&s.charAt(1)!=='/'&&base) s=String(base).replace(/\/+$/,'')+s;
+  if(!/^https?:\/\//i.test(s)) return '';
+  return s.split('#')[0].split('?')[0];
+}
+function ampM3u(tracks,base){
+  var out=['#EXTM3U'];
+  (tracks||[]).forEach(function(t){
+    var line=ampM3uLine(t,base); if(!line) return;
+    var d=Number(t.duration), name=[t.artist,t.title].filter(function(x){ return x&&String(x).trim(); }).join(' - ').replace(/[\r\n]+/g,' ');
+    out.push('#EXTINF:'+(isFinite(d)&&d>0?Math.round(d):-1)+','+(name||line));
+    out.push(line);
+  });
+  return out.join('\r\n')+'\r\n';
+}
+// #8012: Guardar lista como .m3u (VARIOS o Ctrl+S en la lista). Enlaces sin ?/# (no se filtran firmas); los locales van por nombre de fichero.
+function ampSaveM3u(){
+  var txt=ampM3u(CONFIG.tracks,location.origin), n=txt.split('#EXTINF').length-1;
+  if(!n){ overrideMarq('LISTA VACIA'); return; }
+  var url=URL.createObjectURL(new Blob([txt],{type:'audio/x-mpegurl'})), a=document.createElement('a');
+  a.href=url; a.download='admiramp.m3u'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  overrideMarq('LISTA GUARDADA: '+n+' PISTAS');
+}
 function ampRemoveSelected(){
   if(!CONFIG.tracks.length) return;
   var i=clamp(PL.sel,0,CONFIG.tracks.length-1);

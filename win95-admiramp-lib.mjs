@@ -787,3 +787,22 @@ export function ampTaskLabel(state, idx, track, base = "Winamp") {
   return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
 
 }
+
+// #8012 · Guardar lista .m3u
+export function ampM3uLine(t,base){
+  var s=String((t&&t.src)||'');
+  if(t&&(t.local||/^(blob:|file:|data:)/i.test(s))) return String(t.fileName||'').replace(/[\r\n]+/g,' ').trim();
+  if(s.charAt(0)==='/'&&s.charAt(1)!=='/'&&base) s=String(base).replace(/\/+$/,'')+s;
+  if(!/^https?:\/\//i.test(s)) return '';
+  return s.split('#')[0].split('?')[0];
+}
+export function ampM3u(tracks,base){
+  var out=['#EXTM3U'];
+  (tracks||[]).forEach(function(t){
+    var line=ampM3uLine(t,base); if(!line) return;
+    var d=Number(t.duration), name=[t.artist,t.title].filter(function(x){ return x&&String(x).trim(); }).join(' - ').replace(/[\r\n]+/g,' ');
+    out.push('#EXTINF:'+(isFinite(d)&&d>0?Math.round(d):-1)+','+(name||line));
+    out.push(line);
+  });
+  return out.join('\r\n')+'\r\n';
+}

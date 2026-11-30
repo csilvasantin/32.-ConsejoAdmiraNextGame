@@ -2277,7 +2277,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="mpv" id="mpStage" title="Arrastra aquí un vídeo, audio o imagen local para abrirlo"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
         <div id="mpCard"><div class="bars"><i style="background:#c0c0c0"></i><i style="background:#c0c000"></i><i style="background:#00c0c0"></i><i style="background:#00c000"></i><i style="background:#c000c0"></i><i style="background:#c00000"></i><i style="background:#0000c0"></i></div><div class="low"></div><div class="box">admira.tv · <span id="mpTag">#win95</span><small id="mpMsg">Esperando contenidos de admira.studio…</small></div></div>
       </div>
-      <div class="mptrk"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
+      <div class="mptrk" role="slider" tabindex="0" aria-label="Posición de reproducción" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-disabled="true" title="Posición: ←/→ 5 s, Inicio y Fin"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
       <div class="mpbtns"><button class="btn" id="mpPlay" type="button" title="Reproducir"></button><button class="btn" id="mpStop" type="button" title="Detener"></button><span class="sep"></span><button class="btn" id="mpPrev" type="button" title="Anterior"></button><button class="btn" id="mpNext" type="button" title="Siguiente"></button><span class="sep"></span><button class="btn" id="mpEject" type="button" title="Lista de reproducción"></button><span id="mpLive"><i></i>SIN SEÑAL</span><span id="mpPos" hidden></span></div>
       <div id="mpList" role="listbox" aria-label="Playlist"></div>
       <div class="sbar1" id="mpSt">Listo</div>
@@ -8974,7 +8974,32 @@ function mpThumb(){
   var trk=qs('#mpw .mptrk'), thumb=qs('#mpThumb'), k=0, v=mpVid();
   if(MP.mode==='video'&&v&&v.duration&&isFinite(v.duration)&&v.duration>0) k=Math.max(0,Math.min(1,v.currentTime/v.duration));
   else if(MP.playing&&!MP.paused){ var R=CONFIG.mediaPlayer.rotateSeconds||60; k=((now()-MP.t0)/1000%R)/R; }
+  mpSeekAria();
   if(!MP.seek) thumb.style.left=Math.round(k*Math.max(0,(trk.offsetWidth-11)))+'px';
+}
+function mpSeekDuration(){
+  var v=mpVid();
+  return MP.mode==='video'&&!MP.swap&&v&&isFinite(v.duration)&&v.duration>0?v.duration:0;
+}
+function mpSeekAria(){
+  var trk=qs('#mpw .mptrk'), d=mpSeekDuration(), v=mpVid();
+  var t=d?Math.max(0,Math.min(d,Number(v.currentTime)||0)):0;
+  trk.setAttribute('aria-disabled',d?'false':'true');
+  trk.setAttribute('aria-valuemax',String(d));
+  trk.setAttribute('aria-valuenow',String(t));
+  trk.setAttribute('aria-valuetext',d?Math.floor(t)+' de '+Math.floor(d)+' segundos':'Posición no disponible');
+}
+function mpSeekKey(e){
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  var d=mpSeekDuration(); if(!d) return;
+  var t=Number(mpVid().currentTime)||0;
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown') t-=5;
+  else if(e.key==='ArrowRight'||e.key==='ArrowUp') t+=5;
+  else if(e.key==='Home') t=0;
+  else if(e.key==='End') t=d;
+  else return;
+  e.preventDefault(); e.stopPropagation();
+  mpSeekTo(Math.max(0,Math.min(d,t))/d);
 }
 function mpSeekRatio(e){
   var trk=qs('#mpw .mptrk'), r=trk.getBoundingClientRect(), w=Math.max(1,r.width-11);
@@ -8988,6 +9013,7 @@ function mpSeekTo(k){
     var t=Math.round(v.currentTime), d=Math.round(v.duration);
     mpStatus((MP.paused?'En pausa · ':'')+t+' / '+d+' s · '+mpTag());
   }
+  mpSeekAria();
 }
 function wireMedia(){
   qs('#mpT').textContent=mpName(); qs('#mpTag').textContent=mpTag();
@@ -9016,6 +9042,7 @@ function wireMedia(){
   qs('#mpw .tb').addEventListener('dblclick',function(){ MP.max=qs('#mpw').classList.contains('max'); mpUpdatePos(); });
   qs('#mpw .mpv').addEventListener('dblclick',function(e){ e.preventDefault(); e.stopPropagation(); if(!mpListOpen()) mpToggleFS(); });
   var trk=qs('#mpw .mptrk');
+  trk.addEventListener('keydown',mpSeekKey);
   trk.addEventListener('pointerdown',function(e){
     e.stopPropagation(); MP.seek=true;
     try{ trk.setPointerCapture(e.pointerId); }catch(err){}

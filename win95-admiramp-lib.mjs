@@ -21,6 +21,7 @@ export const EQ_PRESETS = [
   ["PLANO", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   ["ROCK", [8, 5, -5, -8, -3, 4, 9, 11, 11, 11]],
   ["POP", [-2, 5, 7, 8, 5, 0, -2, -2, -2, -2]],
+  ["CLÁSICA", [0, 0, 0, 0, 0, 0, -3, -4, -4, -5]],
   ["CLUB", [0, 0, 4, 6, 6, 6, 4, 0, 0, 0]],
   ["GRAVES", [10, 10, 10, 5, 1, -4, -8, -10, -11, -11]],
   ["AGUDOS", [-10, -10, -8, -4, 0, 5, 9, 11, 12, 12]],
@@ -628,7 +629,7 @@ export function eqWaveSamples(wave, width = 113) {
  */
 export const AMP_KEYS = {
   z: "prev", x: "play", c: "pause", v: "stop", b: "next", s: "shuffle", r: "repeat",
-  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown",
+  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown", j: "jump",
 };
 export function ampKeyAction(key, mods = {}) {
   if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
@@ -664,4 +665,125 @@ export function wheelVolume(v, deltaY, step = 0.05) {
   if (!d) return cur;
   const next = cur + (d < 0 ? step : -step);
   return Math.round(Math.min(1, Math.max(0, next)) * 100) / 100;
+}
+
+/**
+ * «Saltar a canción» (tecla J, como en Winamp): índices de la lista cuyo «N. Artista - Título»
+ * contiene todas las palabras de la búsqueda, sin distinguir mayúsculas ni tildes (#7913).
+ */
+export function ampJumpMatches(tracks, query) {
+  const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  const out = [];
+  (tracks || []).forEach((t, i) => {
+    const hay = fold((i + 1) + ". " + (t && t.artist || "") + " - " + (t && t.title || ""));
+    if (words.every((w) => hay.includes(w))) out.push(i);
+  });
+  return out;
+}
+
+/**
+ * Metadatos para la Media Session del sistema (teclas multimedia, «Ahora suena» de macOS/Windows/Android):
+ * null si Winamp está parado, para no robarle las teclas al Media Player ni a otras pestañas (#7918).
+ */
+export function ampMediaMeta(state, idx, track) {
+  if (state === "stop" || !track) return null;
+  return {
+    title: String(track.title || "").trim() || "Pista " + (idx + 1),
+    artist: String(track.artist || "Admira Studio").trim(),
+    album: "Winamp · admira.live",
+    state: state === "pause" ? "paused" : "playing",
+  };
+}
+
+/**
+ * Lista de reproducción desplazable (#7923): scrollTop que deja visible la fila `row` (alto rowH)
+ * moviendo lo mínimo, y posición del pulgar de la barra lateral.
+ */
+export function plScrollToRow(scrollTop, viewH, row, rowH = 12) {
+  const top = Math.max(0, row) * rowH;
+  if (top < scrollTop) return top;
+  if (top + rowH > scrollTop + viewH) return Math.max(0, top + rowH - viewH);
+  return scrollTop;
+}
+export function plThumbTop(scrollTop, scrollH, viewH, trackH, thumbH = 18) {
+  const max = Math.max(0, scrollH - viewH);
+  const room = Math.max(0, trackH - thumbH - 2);
+  if (!max) return 1;
+  return 1 + Math.round(Math.min(1, Math.max(0, scrollTop / max)) * room);
+}
+
+/**
+ * Teclado en la lista de Winamp (#7928): con la lista como última ventana pulsada,
+ * ↑/↓ · Inicio/Fin · RePág/AvPág mueven la selección (page = filas visibles) y Enter reproduce.
+ * Devuelve {sel, play} o null si la tecla no es de la lista.
+ */
+export function plKeyNav(key, sel, n, page = 8) {
+  if (!n) return null;
+  const s = Math.min(n - 1, Math.max(0, sel | 0));
+  const p = Math.max(1, page | 0);
+  switch (key) {
+    case "ArrowDown": return { sel: Math.min(n - 1, s + 1), play: false };
+    case "ArrowUp": return { sel: Math.max(0, s - 1), play: false };
+    case "PageDown": return { sel: Math.min(n - 1, s + p), play: false };
+    case "PageUp": return { sel: Math.max(0, s - p), play: false };
+    case "Home": return { sel: 0, play: false };
+    case "End": return { sel: n - 1, play: false };
+    case "Enter": return { sel: s, play: true };
+    default: return null;
+  }
+}
+
+/** Tooltip de una fila de la lista: «N. Artista - Título (m:ss)», sin duración si aún no se conoce (#7932). */
+export function plRowTitle(i, t, time) {
+  t = t || {};
+  const n = (i + 1) + ". " + (t.artist || "Admira Studio") + " - " + (t.title || "");
+  return time && /\d/.test(time) ? n + " (" + time + ")" : n;
+}
+
+/**
+ * Pista que no se puede reproducir (#7937): tras los reintentos (errN > maxRetries) Winamp la marca
+ * y pasa a la siguiente; para si es la última sin repetir o si ya no queda ninguna reproducible.
+ */
+export function ampErrorPlan({ errN = 1, maxRetries = 2, isLast = false, repeat = false, shuffle = false, playable = 1 } = {}) {
+  if (errN <= maxRetries) return "retry";
+  if (playable <= 0) return "stop";
+  if (isLast && !repeat && !shuffle) return "stop";
+  return "skip";
+}
+
+// #7946 · Arrastrar archivos a WinAmp: qué archivos valen y si suenan ya.
+// Soltar en la ventana principal añade y reproduce el primero; en la lista o
+// el ecualizador solo los añade al final.
+export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4)$/i;
+export function ampDropAccepts(file) {
+  if (!file) return false;
+  const type = String(file.type || "").toLowerCase();
+  if (type.startsWith("audio/")) return true;
+  return AMP_DROP_EXT.test(String(file.name || ""));
+}
+export function ampDropPlan(files, target = "amp") {
+  const list = Array.from(files || []).filter(ampDropAccepts);
+  return { files: list, play: target === "amp" && list.length > 0, skipped: Array.from(files || []).length - list.length };
+}
+
+// #7960 · Parar al acabar la canción actual (Ctrl+V o Ctrl+clic en ⏹, como en Winamp).
+export function ampStopAfterKey(key, mods = {}) {
+  return !!(mods.ctrlKey && !mods.altKey && !mods.metaKey && String(key || "").toLowerCase() === "v");
+}
+export function ampEndAction({ stopAfter = false } = {}) {
+  return stopAfter ? "stop" : "next";
+}
+
+/**
+ * Texto del botón de Winamp en la barra de tareas, como el original:
+ * «3. Artista - Título - Winamp», con «[Pausa]» si está en pausa; parado → solo el nombre (#7905).
+ */
+export function ampTaskLabel(state, idx, track, base = "Winamp") {
+  if (state === "stop" || !track) return base;
+  const artist = String(track.artist || "Admira Studio").trim();
+  const title = String(track.title || "").trim();
+  const song = (idx + 1) + ". " + artist + (title ? " - " + title : "");
+  return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
+
 }

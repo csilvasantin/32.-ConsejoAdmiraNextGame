@@ -87,3 +87,20 @@
 /win95-experto-lib.mjs
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: public, max-age=300, must-revalidate
+
+/win95-mail-folders-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+
+/win95-ayuda-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+
+# Historial de publicaciones (Inicio → Ayuda, webmaster). Público, sin secretos; caché corta.
+/releases.json
+  Cache-Control: public, max-age=60, must-revalidate
+  Access-Control-Allow-Origin: *
+
+/windows95/releases.json
+  Cache-Control: public, max-age=60, must-revalidate
+

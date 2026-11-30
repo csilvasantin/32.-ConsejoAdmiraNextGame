@@ -26,12 +26,19 @@ export const KEY_ASIGNACION = "win95:asignacion:v1";
 export const ENTREGAS = ["cli", "desktop"];
 export const ENTREGA_DEFECTO = "cli";
 
-/** Ordenadores asignables (Carlos t1228u). maquina = valor de target_machine del bot-inbox. */
+/** Ordenadores asignables (Carlos t1228u y t468u). maquina = valor de target_machine del bot-inbox.
+ * Los 4 pilares (Lab + portátiles) y los 5 sobremesas Windows de la zona interactiva de Planeta.
+ * Solo Studio y Mini nacen con asignación de misiones; el resto se puede activar en Herramientas. */
 export const ORDENADORES = [
-  { id: "macstudio", etiqueta: "MacStudio", maquina: "macstudio", activoDefecto: true },
-  { id: "macmini", etiqueta: "MacMini", maquina: "macmini", activoDefecto: true },
-  { id: "mbp14", etiqueta: "MacBookPro14", maquina: "macbookpronegro14", activoDefecto: false },
-  { id: "mbp16", etiqueta: "MacBookPro16", maquina: "macbookpro16", activoDefecto: false },
+  { id: "macstudio", etiqueta: "MacStudio", maquina: "macstudio", activoDefecto: true, ubicacion: "Lab AdmiraNeXT" },
+  { id: "macmini", etiqueta: "MacMini", maquina: "macmini", activoDefecto: true, ubicacion: "Lab AdmiraNeXT" },
+  { id: "mbp14", etiqueta: "MacBookPro14", maquina: "macbookpronegro14", activoDefecto: false, ubicacion: "portátil" },
+  { id: "mbp16", etiqueta: "MacBookPro16", maquina: "macbookpro16", activoDefecto: false, ubicacion: "portátil" },
+  { id: "admiranext01", etiqueta: "AdmiraNeXT01", maquina: "admiranext01", activoDefecto: false, ubicacion: "Planeta" },
+  { id: "admiranext02", etiqueta: "AdmiraNeXT02", maquina: "admiranext02", activoDefecto: false, ubicacion: "Planeta" },
+  { id: "admiranext03", etiqueta: "AdmiraNeXT03", maquina: "admiranext03", activoDefecto: false, ubicacion: "Planeta" },
+  { id: "admiranext04", etiqueta: "AdmiraNeXT04", maquina: "admiranext04", activoDefecto: false, ubicacion: "Planeta" },
+  { id: "admiranext05", etiqueta: "AdmiraNeXT05", maquina: "admiranext05", activoDefecto: false, ubicacion: "Planeta" },
 ];
 
 /** Los 4 DeepAgents de la Bandeja. persona = target_persona del bot-inbox (sin tilde en Oraculo). */
@@ -222,6 +229,7 @@ export function resumenAsignacion(cfg) {
       id: o.id,
       etiqueta: o.etiqueta,
       maquina: o.maquina,
+      ubicacion: o.ubicacion || "",
       activo: !!(c.ordenadores[o.id] && c.ordenadores[o.id].activo),
       agentes: AGENTES.map((a) => {
         const asg = asignacionDe(c, a.id, o.id);

@@ -194,6 +194,7 @@ export function estadoCanonico(s) {
 export function carpetaDeEstado(estado) {
   const e = estadoCanonico(estado);
   if (e === "done") return "entrada";
+  if (e === "terminado_sin_publicar") return "sin_publicar";
   if (SALIDA_ESTADOS.has(e)) return "salida";
   if (ELIMINADOS_ESTADOS.has(e)) return "eliminados";
   return "";
@@ -230,6 +231,7 @@ export function asuntoCarpeta(carpeta, encargo, texto, estado) {
     return es.charAt(0).toUpperCase() + es.slice(1) + " · #" + id + cola;
   }
   if (carpeta === "enviados") return "Encargo · #" + id + cola;
+  if (carpeta === "sin_publicar") return "Terminado sin publicar · #" + id + cola;
   if (carpeta === "eliminados") {
     const es = ESTADO_ES[estadoCanonico(estado)] || "no acabada";
     return "No acabada · #" + id + " · " + es + cola;
@@ -260,6 +262,12 @@ export function cuerpoCarpeta(carpeta, raw, n) {
     if (texto) bits.push(texto);
     else bits.push("Encargo #" + ((n && n.encargo) || "") + " enviado al DeepAgent.");
     if (estado && estado !== "pending") bits.push("Estado actual: " + estadoEs + ".");
+    return recortaCuerpo(bits.join("\n\n"), MAX_CUERPO);
+  }
+  if (carpeta === "sin_publicar") {
+    const bits = ["Estado: terminado sin publicar. Falta el PR mergeado en la versión en vivo (Inicio → Ayuda)."];
+    if (texto) bits.push(texto);
+    if (nota) bits.push(nota);
     return recortaCuerpo(bits.join("\n\n"), MAX_CUERPO);
   }
   if (carpeta === "eliminados") {
@@ -387,8 +395,8 @@ function ordena(emails) {
 export function construirBandeja({ bandejas, ahora, aviso } = {}) {
   const t = ahora || Date.now();
   const bags = bandejas && typeof bandejas === "object" ? bandejas : {};
-  const seen = { entrada: new Set(), salida: new Set(), enviados: new Set(), eliminados: new Set() };
-  const carpetas = { entrada: [], salida: [], enviados: [], eliminados: [] };
+  const seen = { entrada: new Set(), salida: new Set(), enviados: new Set(), eliminados: new Set(), sin_publicar: new Set() };
+  const carpetas = { entrada: [], salida: [], enviados: [], eliminados: [], sin_publicar: [] };
   for (const [persona, items] of Object.entries(bags)) {
     const lista = Array.isArray(items) ? items : [];
     for (const raw of lista) {
@@ -402,7 +410,7 @@ export function construirBandeja({ bandejas, ahora, aviso } = {}) {
           seen.entrada.add(mail.encargo);
           carpetas.entrada.push({ ...mail, estado: "done", estadoEs: ESTADO_ES.done, carpeta: "entrada" });
         }
-      } else if (estadoCarpeta === "salida" || estadoCarpeta === "eliminados") {
+      } else if (estadoCarpeta === "salida" || estadoCarpeta === "eliminados" || estadoCarpeta === "sin_publicar") {
         const mail = mailDeEncargo(raw, { ...opts, carpeta: estadoCarpeta });
         if (mail && !seen[estadoCarpeta].has(mail.encargo)) {
           seen[estadoCarpeta].add(mail.encargo);
@@ -423,6 +431,7 @@ export function construirBandeja({ bandejas, ahora, aviso } = {}) {
   const salida = recorta(carpetas.salida);
   const enviados = recorta(carpetas.enviados);
   const eliminados = recorta(carpetas.eliminados);
+  const sin_publicar = recorta(carpetas.sin_publicar);
   const enviadosHoy = enviadosAgentes.reduce((n, a) => n + a.hoy, 0);
   return {
     ok: true,
@@ -436,9 +445,10 @@ export function construirBandeja({ bandejas, ahora, aviso } = {}) {
       salida,
       enviados,
       eliminados,
+      sin_publicar,
       enviadosAgentes,
       hoy: diaMadrid(t),
-      conteo: { entrada: entrada.length, salida: salida.length, enviados: enviados.length, eliminados: eliminados.length, enviadosHoy },
+      conteo: { entrada: entrada.length, salida: salida.length, enviados: enviados.length, eliminados: eliminados.length, sin_publicar: sin_publicar.length, enviadosHoy },
     },
   };
 }

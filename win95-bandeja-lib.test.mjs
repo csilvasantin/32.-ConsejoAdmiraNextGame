@@ -181,6 +181,7 @@ test("Win95: Bandeja de entrada pinta De/Para/CC, sondea /api/win95/bandeja y el
 
 test("las 4 carpetas mapean estados reales: entrada done, salida en curso, enviados del consejero, eliminados no acabadas", () => {
   assert.equal(carpetaDeEstado("done"), "entrada");
+  assert.equal(carpetaDeEstado("terminado_sin_publicar"), "sin_publicar");
   assert.equal(carpetaDeEstado("in_progress"), "salida");
   assert.equal(carpetaDeEstado("pending"), "salida");
   assert.equal(carpetaDeEstado("ack"), "salida");
@@ -293,7 +294,7 @@ test("Win95: las 4 carpetas del Correo Admira son clicables y Enviar y recibir l
   assert.match(html, /no acabadas/);
   assert.match(html, /SENT_AGENTE \? \[\['Asunto'/);
   assert.match(html, /loadBandeja\(true\); if\(MVIEW==='da'\) loadDaCom\(true\)/);
-  assert.match(html, /MAILBOX=\{entrada:\[\],salida:\[\],enviados:\[\],eliminados:\[\]\}/);
+  assert.match(html, /MAILBOX=\{entrada:\[\],salida:\[\],enviados:\[\],eliminados:\[\],sinPublicar:\[\]\}/);
   const seed = html.match(/id="bandeja-fallback-seed">([^<]+)</);
   const datos = JSON.parse(seed[1]);
   assert.equal(datos.carpetas.conteo.entrada, 4);

@@ -1,0 +1,249 @@
+{
+ "actual": "v.30.11.2026.r384.09:38",
+ "actualizado": "2026-11-30T08:38:20Z",
+ "nota": "Semilla del historial a 30-11-2026, reconstruida desde los tags rollback-v.* y el /version.json vivo. deploy.sh la extiende en cada publicación. Sin IPs ni secretos.",
+ "releases": [
+  {
+   "version": "v.30.11.2026.r384.09:38",
+   "tag": "",
+   "deployedAt": "2026-11-30T08:38:20Z",
+   "fechaMadrid": "",
+   "quien": "LucasGrokBot",
+   "machine": "GrokBotBox",
+   "signature": "LucasGrokBot · GrokBotBox",
+   "git": "cb0f480",
+   "gitFull": "cb0f48087ab914a2ae731acadb90beaedc87dbb6",
+   "novedades": [
+    "Win95: aviso en la bandeja cuando el cron elige por ti",
+    "Win95 Bandeja: pegar imágenes en Encargar y Escribir a… (#7878)",
+    "Win95: Ajustar y Llenar en Escala de Media Player (#7917)",
+    "Win95: abrir archivos locales arrastrándolos a Media Player (#7912)",
+    "Win95 · WinAmp: la rueda del ratón sobre el player ajusta el volumen (#7900)",
+    "Win95 · WinAmp: ⏏ abre archivos, los añade y reproduce el primero (#7892)",
+    "Win95: navegar la playlist de Media Player con teclado (#7890)",
+    "Win95 · WinAmp: atajos de teclado clásicos Z X C V B, flechas, S y R (#7881)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r379.20:29",
+   "tag": "rollback-v.29.11.2026.r379.2029",
+   "deployedAt": "2026-11-29T19:29:00Z",
+   "fechaMadrid": "29-11-2026 20:29",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "afdc185",
+   "gitFull": "afdc18533a284e8803f62c3cabf41f77a5a0e3a5",
+   "novedades": [
+    "Win95 Bandeja: Cerrar apunta a la app si el CLI ya está cerrado (t1239u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r378.20:20",
+   "tag": "rollback-v.29.11.2026.r378.2020",
+   "deployedAt": "2026-11-29T19:20:00Z",
+   "fechaMadrid": "29-11-2026 20:20",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "2caa67f",
+   "gitFull": "2caa67f5cb01b1b02aef3ba41626e841af93753a",
+   "novedades": [
+    "Win95 Bandeja: escribir a los 8 consejeros principales desde Grok Bot (t1238u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r377.19:46",
+   "tag": "rollback-v.29.11.2026.r377.1946",
+   "deployedAt": "2026-11-29T18:46:00Z",
+   "fechaMadrid": "29-11-2026 19:46",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "ade89e8",
+   "gitFull": "ade89e879d8f1ef066e03945a20a1c4b060a671b",
+   "novedades": [
+    "Win95 Bandeja: Abrir y Cerrar Grok Bot en Ordenadores y agentes (t1236u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r376.19:42",
+   "tag": "rollback-v.29.11.2026.r376.1942",
+   "deployedAt": "2026-11-29T18:42:00Z",
+   "fechaMadrid": "29-11-2026 19:42",
+   "quien": "Trinity",
+   "machine": "",
+   "signature": "Trinity",
+   "git": "8a1efd2",
+   "gitFull": "8a1efd24aee35611ce02291565cc53635de709d9",
+   "novedades": [
+    "Win95: propiedades de la pieza en Admira Media Player (#7865)",
+    "Win95 Bandeja: Abrir y Cerrar CLI o app de escritorio en Ordenadores y agentes (t1235u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r374.19:05",
+   "tag": "rollback-v.29.11.2026.r374.1905",
+   "deployedAt": "2026-11-29T18:05:00Z",
+   "fechaMadrid": "29-11-2026 19:05",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "d2bf964",
+   "gitFull": "d2bf964427710f6b753cf425c36ed12dfae5d796",
+   "novedades": [
+    "Win95 Bandeja: vista Ver más compacta, bolas de color, plegado y Encargar (t1234u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r373.18:39",
+   "tag": "rollback-v.29.11.2026.r373.1839",
+   "deployedAt": "2026-11-29T17:39:00Z",
+   "fechaMadrid": "29-11-2026 18:39",
+   "quien": "",
+   "machine": "",
+   "signature": "Consejo",
+   "git": "c02fff6",
+   "gitFull": "c02fff64c09434fe7925f506d59c6d2423e750bb",
+   "novedades": [
+    "fix(win95): synchronize Winamp durations and retain paused seek (#7859)",
+    "Win95 Bandeja: en Ver, vista sencilla de ordenadores y agentes (t1233u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r371.17:35",
+   "tag": "rollback-v.29.11.2026.r371.1735",
+   "deployedAt": "2026-11-29T16:35:00Z",
+   "fechaMadrid": "29-11-2026 17:35",
+   "quien": "Trinity",
+   "machine": "",
+   "signature": "Trinity",
+   "git": "5967711",
+   "gitFull": "5967711b624578928072a19a4edff4ea562bc8cf",
+   "novedades": [
+    "Win95 Bandeja: temporizador horario en Herramientas (Trinity :00, Neo :15, Oráculo :30, Morfeo :45) (t1230u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r370.17:05",
+   "tag": "rollback-v.29.11.2026.r370.1705",
+   "deployedAt": "2026-11-29T16:05:00Z",
+   "fechaMadrid": "29-11-2026 17:05",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "483e3b9",
+   "gitFull": "483e3b940822d510649f5cd670ca93e28de032c9",
+   "novedades": [
+    "Win95 Bandeja: en Herramientas, asignar ordenador y agente (CLI o app de escritorio) (t1228u, t1229u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r369.15:31",
+   "tag": "rollback-v.29.11.2026.r369.1531",
+   "deployedAt": "2026-11-29T14:31:00Z",
+   "fechaMadrid": "29-11-2026 15:31",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "8c62d57",
+   "gitFull": "8c62d579e3b0c358cad5fba4673be64bf3c46b22",
+   "novedades": [
+    "Win95: contador de 1 hora en las sugerencias de misión; si nadie elige sale sola la 1 (la de más valor) por cron (t1220u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r362.12:43",
+   "tag": "rollback-v.29.11.2026.r362.1243",
+   "deployedAt": "2026-11-29T11:43:00Z",
+   "fechaMadrid": "29-11-2026 12:43",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "194f49f",
+   "gitFull": "194f49f332618b73c23e06c833aec6dbdc6e0509",
+   "novedades": [
+    "Win95: botón derecho para vaciar Papelera y borrar contenidos/correos; sugerencias marcables 1, 2 o 3 (t1218u)"
+   ]
+  },
+  {
+   "version": "v.29.11.2026.r361.12:23",
+   "tag": "rollback-v.29.11.2026.r361.1223",
+   "deployedAt": "2026-11-29T11:23:00Z",
+   "fechaMadrid": "29-11-2026 12:23",
+   "quien": "Elon / Grok Bot",
+   "machine": "",
+   "signature": "Elon / Grok Bot",
+   "git": "58c3ccc",
+   "gitFull": "58c3ccc669bab96c08d506a08762ab7359d0f717",
+   "novedades": [
+    "Win95 Bandeja: 3 sugerencias de misión por DeepAgent según su proyecto, elegibles con clic y teclado (t1213u)"
+   ]
+  },
+  {
+   "version": "v.28.11.2026.r360.23:08",
+   "tag": "rollback-v.28.11.2026.r360.2308",
+   "deployedAt": "2026-11-28T22:08:00Z",
+   "fechaMadrid": "28-11-2026 23:08",
+   "quien": "",
+   "machine": "",
+   "signature": "Consejo",
+   "git": "5f813c2",
+   "gitFull": "5f813c2532c72abbb90d6504b25ebe75162a22b7",
+   "novedades": [
+    "Control remoto: «could not create image from display» ya no es un fallo transitorio eterno: aviso de pantalla dormida/bloqueada/tapa cerrada, botón Despertar y un despertar automático (t1424u)",
+    "Win95: el botón de encendido del monitor sale de la carcasa a pantalla completa (t1470u)",
+    "Win95: Demo Matrix en Documentos, secuencia hasta Deus y Ejecutar legible",
+    "control ?rc=: espera al censo, casa por id/nombre, abre con id del hub, aviso visible, sin ráfaga de capturas; ICQGram: mismas señales de en línea que /control (t1423u)",
+    "fix(mcp): MacStudio en MAQUINAS_FLOTA para que sus claves de flota no den 401",
+    "Win95: Inicio > Documentos pasa a ser lanzador de demos (AdmiraNeXT y PortAventuraNeXT)"
+   ]
+  },
+  {
+   "version": "v.21.11.2026.r125.12:27",
+   "tag": "rollback-v.21.11.2026.r125.1227",
+   "deployedAt": "2026-11-21T11:27:00Z",
+   "fechaMadrid": "21-11-2026 12:27",
+   "quien": "Neo",
+   "machine": "",
+   "signature": "Neo",
+   "git": "b054e66",
+   "gitFull": "b054e66fd60442e1ba2a65299b71d514a2fa4060",
+   "novedades": [
+    "feat(deepagents): AHORA — qué hace cada deepagent principal, de un vistazo",
+    "fix(live): la transcripción usa la misma sesión de Google que la puerta",
+    "fix(consejo): leer los mensajes privados por silla",
+    "fix(consejo): cruces reales y mensajes privados en Comunicaciones",
+    "feat(consejo): sección Comunicaciones Leyendas ↔ Coetáneos con contador vivo"
+   ]
+  },
+  {
+   "version": "v.21.11.2026.r221.12:18",
+   "tag": "rollback-v.21.11.2026.r221.1218",
+   "deployedAt": "2026-11-21T11:18:00Z",
+   "fechaMadrid": "21-11-2026 12:18",
+   "quien": "Neo",
+   "machine": "",
+   "signature": "Neo",
+   "git": "026b59f",
+   "gitFull": "026b59fdbefc59036bdeb6b3f53365fdd3c37c62",
+   "novedades": [
+    "feat(deepagents): /deepagents — registro de la comunicación deepagents ↔ consejeros"
+   ]
+  },
+  {
+   "version": "v.21.11.2026.r220.10:14",
+   "tag": "rollback-v.21.11.2026.r220.1014",
+   "deployedAt": "2026-11-21T09:14:00Z",
+   "fechaMadrid": "21-11-2026 10:14",
+   "quien": "",
+   "machine": "",
+   "signature": "Consejo",
+   "git": "756087b",
+   "gitFull": "756087b261bfd6418bab04ce9f0a97cde8c32a83",
+   "novedades": [
+    "fix(consejo): no cerrar la sesión autónoma por un coincido temprano"
+   ]
+  }
+ ]
+}

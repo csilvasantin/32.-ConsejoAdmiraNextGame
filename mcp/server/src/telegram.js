@@ -11,6 +11,7 @@
  */
 
 import { CONSEJEROS_GROKBOT, sillaCanonica } from './sillas.js';
+import { cierraSinPublicar } from './publicar-cierre.js';
 
 const limpiar = (s) => String(s || '').replace(/\/+$/, '');
 
@@ -81,11 +82,19 @@ export function crearTelegram(env = {}, identidad, deps = {}) {
     return id;
   }
 
-  async function responder({ encargo, estado = 'done', respuesta = '', commit = '', url = '', verificacion = '' }) {
+  async function responder({ encargo, estado = 'done', respuesta = '', commit = '', url = '', verificacion = '', sello = '', pr_url = '', publica, via = 'telegram_responder' } = {}) {
     const id = await firmante(encargo);
-    const body = { status: estado, persona: id.agent, machine: id.machine, respuesta };
+    let pub = publica;
+    if (estado === 'done' && pub == null && !commit && !url && !pr_url && !sello) {
+      try {
+        const d = await llamar(`${base}/api/bot-inbox/${Number(encargo)}`);
+        if (cierraSinPublicar(d && d.item, { via })) pub = false;
+      } catch { /* el worker aplica la misma regla al recibir el cierre */ }
+    }
+    const body = { status: estado, persona: id.agent, machine: id.machine, respuesta, via };
     if (commit) body.commit = commit; if (url) body.url = url; if (verificacion) body.verification = verificacion;
-    if (estado === 'done' && !respuesta && !commit && !url && !verificacion) throw new Error('para cerrar hace falta la respuesta (o commit/url/verificación): un done sin nada no contesta a nadie');
+    if (sello) body.sello = sello; if (pr_url) body.pr_url = pr_url; if (pub === false || pub === 'false') body.publica = false; if (pub === true || pub === 'true') body.publica = true;
+    if (estado === 'done' && !respuesta && !commit && !url && !verificacion && !sello && !pr_url) throw new Error('para cerrar hace falta la respuesta (o commit/url/verificación): un done sin nada no contesta a nadie');
     if (estado === 'cancelled' && !respuesta) throw new Error('anular exige nota');
     const r = await llamar(`${base}/api/bot-inbox/${Number(encargo)}/status`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return { ok: !!r.ok, encargo: Number(encargo), firmado_como: id.agent, estado: r.item ? r.item.status : estado, publicado_en_telegram: !!r.ok && r.publicado !== false };  // el worker no publica los chats ([chat-coetaneos])

@@ -594,3 +594,163 @@ test("rueda del ratón sobre el player ajusta el volumen ±5 % (#7900)", async (
   assert.match(html, /function wheelVolume\(/);
   assert.match(html, /qs\('#amp'\)\.addEventListener\('wheel'/);
 });
+
+test("J: saltar a canción filtra la lista por palabras, sin tildes (#7913)", async () => {
+  const { ampJumpMatches, ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  const tr = [
+    { artist: "Dire Straits", title: "Money For Nothing" },
+    { artist: "Lenny Kravitz", title: "Mr. Cab Driver" },
+    { artist: "Admira Studio", title: "Canción Ñoña" },
+  ];
+  assert.deepEqual(ampJumpMatches(tr, ""), [0, 1, 2]);
+  assert.deepEqual(ampJumpMatches(tr, "kravitz"), [1]);
+  assert.deepEqual(ampJumpMatches(tr, "cancion admira"), [2]);
+  assert.deepEqual(ampJumpMatches(tr, "money lenny"), []);
+  assert.deepEqual(ampJumpMatches(tr, "3."), [2]);
+  assert.equal(ampKeyAction("j"), "jump");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampJumpDialog\(/);
+});
+
+test("teclas multimedia: metadatos de la Media Session solo con Winamp sonando o en pausa (#7918)", async () => {
+  const { ampMediaMeta } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Lenny Kravitz", title: "Mr. Cab Driver" };
+  assert.deepEqual(ampMediaMeta("play", 1, t), { title: "Mr. Cab Driver", artist: "Lenny Kravitz", album: "Winamp · admira.live", state: "playing" });
+  assert.equal(ampMediaMeta("pause", 1, t).state, "paused");
+  assert.equal(ampMediaMeta("stop", 1, t), null);
+  assert.equal(ampMediaMeta("play", 4, { artist: "", title: "" }).title, "Pista 5");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampMediaSessionSync\(/);
+  assert.match(html, /ampMediaSessionSync\(\); \} \}catch\(e\)\{\}/);
+});
+
+test("lista desplazable: seguir la fila actual y pulgar de la barra (#7923)", async () => {
+  const { plScrollToRow, plThumbTop } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(plScrollToRow(0, 96, 3), 0);        // visible: no se mueve
+  assert.equal(plScrollToRow(0, 96, 10), 36);      // fila 11 abajo: lo justo
+  assert.equal(plScrollToRow(60, 96, 2), 24);      // fila 3 arriba
+  assert.equal(plThumbTop(0, 200, 100, 100), 1);
+  assert.equal(plThumbTop(100, 200, 100, 100), 81);
+  assert.equal(plThumbTop(50, 200, 100, 100), 41);
+  assert.equal(plThumbTop(0, 80, 100, 100), 1);   // cabe todo
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /qs\('#plist'\)\.addEventListener\('wheel'/);
+  assert.match(html, /var keepTop=box\.scrollTop;/);
+});
+
+test("la lista no se desborda sobre los botones: alto forzado frente al height:auto!important del CSS (#7923)", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /list\.style\.setProperty\('height',listH\+'px','important'\)/);
+});
+
+test("teclado en la lista: ↑/↓, RePág/AvPág, Inicio/Fin y Enter (#7928)", async () => {
+  const { plKeyNav } = await import("./win95-admiramp-lib.mjs");
+  assert.deepEqual(plKeyNav("ArrowDown", 0, 14), { sel: 1, play: false });
+  assert.deepEqual(plKeyNav("ArrowUp", 0, 14), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("ArrowDown", 13, 14), { sel: 13, play: false });
+  assert.deepEqual(plKeyNav("PageDown", 2, 14, 8), { sel: 10, play: false });
+  assert.deepEqual(plKeyNav("PageUp", 3, 14, 8), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("End", 0, 14), { sel: 13, play: false });
+  assert.deepEqual(plKeyNav("Home", 9, 14), { sel: 0, play: false });
+  assert.deepEqual(plKeyNav("Enter", 5, 14), { sel: 5, play: true });
+  assert.equal(plKeyNav("x", 5, 14), null);
+  assert.equal(plKeyNav("ArrowDown", 0, 0), null);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /AMP_FOCUS==='plw'/);
+});
+
+test("tooltip de fila con el nombre completo y la duración (#7932)", async () => {
+  const { plRowTitle } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Admira Studio", title: "Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones" };
+  assert.equal(plRowTitle(7, t, "61:12"), "8. Admira Studio - Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones (61:12)");
+  assert.equal(plRowTitle(0, { artist: "Dire Straits", title: "Money" }, "--:--"), "1. Dire Straits - Money");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /r\.title=plRowTitle\(i,t,trackTime\(i\)\);/);
+});
+
+test("pista rota: reintenta, luego la salta; para al final o si no queda ninguna (#7937)", async () => {
+  const { ampErrorPlan } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampErrorPlan({ errN: 1 }), "retry");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 5 }), "skip");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 0 }), "stop");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true }), "stop");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true, repeat: true }), "skip");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampTrackFailed\(/);
+  assert.match(html, /\.prow\.bad/);
+});
+
+test("arrastrar a WinAmp: solo audio; la ventana principal reproduce, la lista añade (#7946)", async () => {
+  const { ampDropAccepts, ampDropPlan } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampDropAccepts({ name: "tema.mp3", type: "" }), true);
+  assert.equal(ampDropAccepts({ name: "x", type: "audio/flac" }), true);
+  assert.equal(ampDropAccepts({ name: "foto.jpg", type: "image/jpeg" }), false);
+  assert.equal(ampDropAccepts({ name: "notas.txt", type: "text/plain" }), false);
+  const files = [{ name: "a.mp3", type: "audio/mpeg" }, { name: "b.png", type: "image/png" }, { name: "c.ogg", type: "" }];
+  assert.deepEqual(ampDropPlan(files, "amp").files.map((f) => f.name), ["a.mp3", "c.ogg"]);
+  assert.equal(ampDropPlan(files, "amp").play, true);
+  assert.equal(ampDropPlan(files, "amp").skipped, 1);
+  assert.equal(ampDropPlan(files, "plw").play, false);
+  assert.equal(ampDropPlan([{ name: "b.png", type: "image/png" }], "amp").play, false);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampWireFileDrop\(/);
+  assert.match(html, /\.amp-file-drop/);
+});
+
+test("parar al acabar la canción: Ctrl+V lo activa y el final de pista para (#7960)", async () => {
+  const { ampStopAfterKey, ampEndAction, ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampStopAfterKey("v", { ctrlKey: true }), true);
+  assert.equal(ampStopAfterKey("V", { ctrlKey: true }), true);
+  assert.equal(ampStopAfterKey("v", {}), false);
+  assert.equal(ampStopAfterKey("v", { ctrlKey: true, metaKey: true }), false);
+  assert.equal(ampKeyAction("v", {}), "stop");
+  assert.equal(ampEndAction({ stopAfter: true }), "stop");
+  assert.equal(ampEndAction({}), "next");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function stop\(\)\{ AMP_STOP_AFTER=false;/);
+  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER\}\)==='stop'/);
+});
+
+test("#7846 ecualizador: presets Rock, Pop y Clásica, iguales en la página y en la lib, y ganancias suavizadas", () => {
+  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  for (const n of ["rock", "pop", "clásica"]) {
+    const p = presetByName(n);
+    assert.ok(p, n);
+    assert.equal(p[1].length, 10);
+    assert.ok(p[1].every((db) => db >= -12 && db <= 12), n);
+  }
+  // Clásica recorta agudos y deja graves/medios planos (preset clásico de Winamp)
+  const cl = presetByName("CLÁSICA")[1];
+  assert.deepEqual(cl.slice(0, 6), [0, 0, 0, 0, 0, 0]);
+  assert.ok(cl.slice(6).every((db) => db < 0));
+  const m = page.match(/var PRESETS=(\[\[.*?\]\]\]);/);
+  assert.ok(m, "PRESETS en index.html");
+  const pagePresets = JSON.parse(m[1].replace(/'/g, '"'));
+  assert.deepEqual(pagePresets, EQ_PRESETS);
+  assert.match(page, /function eqSetGain\(param,v\)/);
+  assert.match(page, /setTargetAtTime\(v,t,0\.015\)/);
+  assert.match(page, /eqSetGain\(A\.bands\[i\]\.gain/);
+});
+
+test("#7846 PRESETS abre el menú sin saltar de preset y el menú cabe entero", () => {
+  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const h = page.match(/qs\('#eqPre'\)\.addEventListener\('click',function\(e\)\{[^\n]*\n?[^\n]*/);
+  assert.ok(h);
+  assert.doesNotMatch(h[0], /nextPreset\(\)/);
+  assert.match(page, /\.eq-presets\.on\{display:grid;grid-template-columns:repeat\(3,auto\)\}/);
+  assert.match(page, /nextPreset\(\); await ghostClick\(qs\('#eqPre'\),tk\)/);
+
+});
+
+test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)", async () => {
+  const { ampTaskLabel } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Dire Straits", title: "Money For Nothing" };
+  assert.equal(ampTaskLabel("play", 0, t), "1. Dire Straits - Money For Nothing - Winamp");
+  assert.equal(ampTaskLabel("pause", 2, t), "3. Dire Straits - Money For Nothing - Winamp [Pausa]");
+  assert.equal(ampTaskLabel("stop", 0, t), "Winamp");
+  assert.equal(ampTaskLabel("play", 0, null), "Winamp");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampTaskLabel\(/);
+  assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
+
+});

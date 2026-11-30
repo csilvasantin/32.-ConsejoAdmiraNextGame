@@ -696,3 +696,17 @@ test("arrastrar a WinAmp: solo audio; la ventana principal reproduce, la lista a
   assert.match(html, /function ampWireFileDrop\(/);
   assert.match(html, /\.amp-file-drop/);
 });
+
+test("parar al acabar la canción: Ctrl+V lo activa y el final de pista para (#7960)", async () => {
+  const { ampStopAfterKey, ampEndAction, ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampStopAfterKey("v", { ctrlKey: true }), true);
+  assert.equal(ampStopAfterKey("V", { ctrlKey: true }), true);
+  assert.equal(ampStopAfterKey("v", {}), false);
+  assert.equal(ampStopAfterKey("v", { ctrlKey: true, metaKey: true }), false);
+  assert.equal(ampKeyAction("v", {}), "stop");
+  assert.equal(ampEndAction({ stopAfter: true }), "stop");
+  assert.equal(ampEndAction({}), "next");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function stop\(\)\{ AMP_STOP_AFTER=false;/);
+  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER\}\)==='stop'/);
+});

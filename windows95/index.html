@@ -1636,7 +1636,8 @@ Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 ←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
-J saltar a canción (#7913). En la lista (tras pulsarla): ↑/↓,
+J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
+la canción que suena (#7960). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
@@ -2422,7 +2423,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bPrev" style="left:12px;top:73px"></div>
       <div class="sk tp" id="bPlay" style="left:35px;top:73px"></div>
       <div class="sk tp" id="bPause" style="left:58px;top:73px"></div>
-      <div class="sk tp" id="bStop" style="left:81px;top:73px"></div>
+      <div class="sk tp" id="bStop" style="left:81px;top:73px" title="Detener (V) · Ctrl+clic o Ctrl+V: parar al acabar esta canción"></div>
       <div class="sk tp" id="bNext" style="left:104px;top:73px"></div>
       <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
@@ -3194,13 +3195,13 @@ function play(i){
 }
 function resume(){ var t=CONFIG.tracks[PL.cur]; if(!t) return; PL.state='play'; if(t.src&&A.el){ var p=A.el.play(); if(p&&p.catch) p.catch(function(){}); } else { SEQ.playing=true; SEQ.next=A.ctx?A.ctx.currentTime+0.05:0; SEQ.vlast=null; } }
 function pause(){ if(PL.state==='play'){ PL.state='pause'; stopSound(); } else if(PL.state==='pause') resume(); }
-function stop(){ stopSound(); PL.state='stop'; SEQ.step=0; if(A.el){ try{ A.el.currentTime=0; }catch(e){} } renderPlaylist(); }
+function stop(){ AMP_STOP_AFTER=false; stopSound(); PL.state='stop'; SEQ.step=0; if(A.el){ try{ A.el.currentTime=0; }catch(e){} } renderPlaylist(); }
 function step(dir){
   var n=CONFIG.tracks.length, i;
   if(PL.shuffle&&dir>0) i=(PL.cur+1+Math.floor(Math.random()*(n-1)))%n; else i=(PL.cur+dir+n)%n;
   if(PL.state==='stop'){ PL.cur=i; PL.sel=i; MARQ.dirty=true; renderPlaylist(); } else play(i);
 }
-function onTrackEnd(){ SEQ.playing=false; if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
+function onTrackEnd(){ SEQ.playing=false; if(ampEndAction({stopAfter:AMP_STOP_AFTER})==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
 function seekTo(frac){
   if(PL.state==='stop') return; var t=CONFIG.tracks[PL.cur];
   if(t.src&&A.el){ if(isFinite(A.el.duration)) A.el.currentTime=frac*A.el.duration; }
@@ -3259,6 +3260,14 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var total=Math.max(0,n|0);
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
+}
+// Parar al acabar la canción actual: Ctrl+V o Ctrl+clic en ⏹, como en Winamp (#7960). Cualquier stop lo anula.
+var AMP_STOP_AFTER=false;
+function ampStopAfterKey(key,m){ m=m||{}; return !!(m.ctrlKey&&!m.altKey&&!m.metaKey&&String(key||'').toLowerCase()==='v'); }
+function ampEndAction(o){ return o&&o.stopAfter?'stop':'next'; }
+function ampToggleStopAfter(){
+  if(PL.state!=='play'&&PL.state!=='pause'){ overrideMarq('NADA SONANDO'); return; }
+  AMP_STOP_AFTER=!AMP_STOP_AFTER; overrideMarq('PARAR AL ACABAR: '+(AMP_STOP_AFTER?'SI':'NO'));
 }
 var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown',j:'jump'};
 function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
@@ -11869,7 +11878,7 @@ function init(){
   qs('#bPrev').addEventListener('click',function(){ step(-1); });
   qs('#bPlay').addEventListener('click',function(){ play(PL.state==='stop'&&PL.sel!==PL.cur?PL.sel:undefined); });
   qs('#bPause').addEventListener('click',pause);
-  qs('#bStop').addEventListener('click',stop);
+  qs('#bStop').addEventListener('click',function(e){ if(e&&e.ctrlKey&&!e.metaKey&&!e.altKey){ ampToggleStopAfter(); return; } stop(); });
   qs('#bNext').addEventListener('click',function(){ step(1); });
   // Atajos clásicos de Winamp (Z X C V B, ←/→ ±5 s, ↑/↓ volumen, S mezcla, R repetir) con el player activo.
   document.addEventListener('keydown',function(e){
@@ -11880,6 +11889,7 @@ function init(){
       var box=qs('#plist'), nv=plKeyNav(e.key,PL.sel,CONFIG.tracks.length,box?Math.max(1,Math.floor(box.clientHeight/12)):8);
       if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
     }
+    if(ampStopAfterKey(e.key,e)){ e.preventDefault(); ampToggleStopAfter(); return; }
     var a=ampKeyAction(e.key,e); if(!a) return;
     e.preventDefault();
     if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();

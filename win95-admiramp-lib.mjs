@@ -763,3 +763,11 @@ export function ampDropPlan(files, target = "amp") {
   const list = Array.from(files || []).filter(ampDropAccepts);
   return { files: list, play: target === "amp" && list.length > 0, skipped: Array.from(files || []).length - list.length };
 }
+
+// #7960 · Parar al acabar la canción actual (Ctrl+V o Ctrl+clic en ⏹, como en Winamp).
+export function ampStopAfterKey(key, mods = {}) {
+  return !!(mods.ctrlKey && !mods.altKey && !mods.metaKey && String(key || "").toLowerCase() === "v");
+}
+export function ampEndAction({ stopAfter = false } = {}) {
+  return stopAfter ? "stop" : "next";
+}

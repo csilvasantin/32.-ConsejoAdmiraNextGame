@@ -8226,7 +8226,7 @@ function wireBrowser(){
 }
 
 /* ---------- Admira Media Player: piezas de admira.studio vía admira.tv ---------- */
-var MP={open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
+var MP={rate:1,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
 function mpNormTag(t){ return String(t||'').replace(/^#/,'').toLowerCase(); }
 function mpPiezaClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
@@ -8373,6 +8373,23 @@ function mpToggleIcon(){
   btn.title=on?'Pausa':'Reproducir';
   btn.setAttribute('aria-label',btn.title);
 }
+function mpSetRate(rate){
+  if([0.5,0.75,1,1.25,1.5,2].indexOf(rate)<0) return;
+  if(!MP.swap&&MP.mode!=='video') return;
+  MP.rate=rate;
+  mpAllVids().forEach(mpApplyRateTo);
+}
+function mpApplyRateTo(v){
+  if(!v) return;
+  v.defaultPlaybackRate=MP.rate||1;
+  v.playbackRate=MP.rate||1;
+}
+function mpRateMenu(){
+  var enabled=!!MP.swap||MP.mode==='video';
+  return [0.5,0.75,1,1.25,1.5,2].map(function(rate){
+    return {l:((MP.rate||1)===rate?'✓ ':'')+'Velocidad '+String(rate).replace('.',',')+'×'+(rate===1?' (normal)':''),disabled:!enabled,fn:function(){mpSetRate(rate);}};
+  });
+}
 function mpApplyVolTo(v){
   if(!v) return;
   v.muted=!!SYSVOL.muted; v.volume=SYSVOL.muted?0:Math.max(0,Math.min(1,SYSVOL.v));
@@ -8446,6 +8463,7 @@ function mpLoadVideo(url, opts){
   function ready(){
     if(!MP.swap||MP.swap.next!==next) return;
     mpCancelSwap();
+    mpApplyRateTo(next);
     mpRevealNext(next);
     if(opts.onReady) opts.onReady();
   }
@@ -8453,7 +8471,7 @@ function mpLoadVideo(url, opts){
   next.addEventListener('playing',ready);
   next.addEventListener('canplay',ready);
   next.addEventListener('error',fail);
-  next.src=url;
+  next.src=url; mpApplyRateTo(next);
   if(!opts.paused) next.play().catch(function(){ try{ next.muted=true; next.play().catch(function(){}); }catch(e){} });
 }
 function mpTune(msg){
@@ -8795,7 +8813,7 @@ function openMpMenu(kind,btn){
       {l:'Salir',fn:closeMedia}
     ],
     edicion:[{l:'No disponible',disabled:true}],
-    dispositivo:[{l:'No disponible',disabled:true}],
+    dispositivo:mpRateMenu(),
     escala:[{l:'No disponible',disabled:true}],
     ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };

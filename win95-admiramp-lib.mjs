@@ -750,3 +750,18 @@ export function ampErrorPlan({ errN = 1, maxRetries = 2, isLast = false, repeat 
   if (isLast && !repeat && !shuffle) return "stop";
   return "skip";
 }
+
+// #7946 · Arrastrar archivos a WinAmp: qué archivos valen y si suenan ya.
+// Soltar en la ventana principal añade y reproduce el primero; en la lista o
+// el ecualizador solo los añade al final.
+export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4)$/i;
+export function ampDropAccepts(file) {
+  if (!file) return false;
+  const type = String(file.type || "").toLowerCase();
+  if (type.startsWith("audio/")) return true;
+  return AMP_DROP_EXT.test(String(file.name || ""));
+}
+export function ampDropPlan(files, target = "amp") {
+  const list = Array.from(files || []).filter(ampDropAccepts);
+  return { files: list, play: target === "amp" && list.length > 0, skipped: Array.from(files || []).length - list.length };
+}

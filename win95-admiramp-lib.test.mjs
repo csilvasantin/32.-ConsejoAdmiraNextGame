@@ -679,3 +679,20 @@ test("pista rota: reintenta, luego la salta; para al final o si no queda ninguna
   assert.match(html, /function ampTrackFailed\(/);
   assert.match(html, /\.prow\.bad/);
 });
+
+test("arrastrar a WinAmp: solo audio; la ventana principal reproduce, la lista añade (#7946)", async () => {
+  const { ampDropAccepts, ampDropPlan } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampDropAccepts({ name: "tema.mp3", type: "" }), true);
+  assert.equal(ampDropAccepts({ name: "x", type: "audio/flac" }), true);
+  assert.equal(ampDropAccepts({ name: "foto.jpg", type: "image/jpeg" }), false);
+  assert.equal(ampDropAccepts({ name: "notas.txt", type: "text/plain" }), false);
+  const files = [{ name: "a.mp3", type: "audio/mpeg" }, { name: "b.png", type: "image/png" }, { name: "c.ogg", type: "" }];
+  assert.deepEqual(ampDropPlan(files, "amp").files.map((f) => f.name), ["a.mp3", "c.ogg"]);
+  assert.equal(ampDropPlan(files, "amp").play, true);
+  assert.equal(ampDropPlan(files, "amp").skipped, 1);
+  assert.equal(ampDropPlan(files, "plw").play, false);
+  assert.equal(ampDropPlan([{ name: "b.png", type: "image/png" }], "amp").play, false);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampWireFileDrop\(/);
+  assert.match(html, /\.amp-file-drop/);
+});

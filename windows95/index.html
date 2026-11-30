@@ -635,6 +635,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 /* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
 #mpw .mpv{position:absolute;left:6px;right:6px;top:44px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#amp.amp-file-drop,#eqw.amp-file-drop,#plw.amp-file-drop{outline:2px dashed #00e000;outline-offset:-3px}
 #mpw.mp-file-drop,#mpStage.mp-file-drop{outline:2px dashed #000080;outline-offset:-4px}
 #mpw .mptrk{top:auto;bottom:50px}
 #mpw .mpbtns{top:auto;bottom:26px}
@@ -1632,7 +1633,9 @@ RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
-el primero, como en Winamp (#7892).
+el primero, como en Winamp (#7892). Arrastrar archivos de audio
+sobre Winamp: en la ventana principal se añaden y suena el primero;
+en la lista o el ecualizador solo se añaden (#7946).
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
 vía /api/win95/emision y las descargas #AdmiraMediaPlayer.
@@ -10906,6 +10909,32 @@ function ampAddLocalFiles(files){
   overrideMarq('ANADIDAS: '+files.length);
   return start;
 }
+var AMP_DROP_EXT=/\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4)$/i;
+function ampDropAccepts(f){ if(!f) return false; var t=String(f.type||'').toLowerCase(); if(t.indexOf('audio/')===0) return true; return AMP_DROP_EXT.test(String(f.name||'')); }
+function ampDropPlan(files,target){ var all=Array.prototype.slice.call(files||[]), list=all.filter(ampDropAccepts); return {files:list, play:target==='amp'&&list.length>0, skipped:all.length-list.length}; }
+function ampWireFileDrop(){
+  var targets=[qs('#amp'),qs('#eqw'),qs('#plw')];
+  function hasFiles(e){ return !!(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0); }
+  function clear(){ targets.forEach(function(el){ if(el) el.classList.remove('amp-file-drop'); }); }
+  targets.forEach(function(el){
+    if(!el) return;
+    el.addEventListener('dragover',function(e){
+      if(!hasFiles(e)) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy';
+      el.classList.add('amp-file-drop');
+    });
+    el.addEventListener('dragleave',function(e){ if(!el.contains(e.relatedTarget)) clear(); });
+    el.addEventListener('drop',function(e){
+      if(!hasFiles(e)) return;
+      e.preventDefault(); e.stopPropagation(); clear();
+      var plan=ampDropPlan(e.dataTransfer.files,el.id);
+      if(!plan.files.length){ overrideMarq('ARCHIVO NO COMPATIBLE: ARRASTRA AUDIO'); return; }
+      var first=ampAddLocalFiles(plan.files);
+      if(plan.play&&typeof first==='number'&&first<CONFIG.tracks.length) play(first);
+      else if(plan.skipped) overrideMarq('ANADIDAS: '+plan.files.length+' · IGNORADAS: '+plan.skipped);
+    });
+  });
+}
 function ampImportTrack(item){
   if(!item||!item.url) return {ok:false,msg:'Sin URL pública'};
   var typ=String(item.tipo||item.type||'').toLowerCase();
@@ -11837,6 +11866,7 @@ function init(){
   document.addEventListener('pointerdown',function(e){ var menu=qs('#eqPresetMenu'); if(!menu||menu.hidden) return; if(e.target.closest&&(e.target.closest('#eqPresetMenu')||e.target.closest('#eqPre'))) return; menu.classList.remove('on'); menu.hidden=true; });
   renderPlaylist(); drawEqGraph(); layoutAllAmp();
   loadAmpListState();
+  ampWireFileDrop();
   qs('#ampAdd').addEventListener('click',function(){ AMP_EJECT_PLAY=false; qs('#ampFile').click(); });
   qs('#ampFile').addEventListener('change',function(){ var files=this.files, playNow=AMP_EJECT_PLAY; AMP_EJECT_PLAY=false; if(files&&files.length){ var first=ampAddLocalFiles(files); if(playNow&&typeof first==='number'&&first<CONFIG.tracks.length) play(first); } this.value=''; });
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);

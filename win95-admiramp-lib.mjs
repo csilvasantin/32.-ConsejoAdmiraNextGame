@@ -628,7 +628,7 @@ export function eqWaveSamples(wave, width = 113) {
  */
 export const AMP_KEYS = {
   z: "prev", x: "play", c: "pause", v: "stop", b: "next", s: "shuffle", r: "repeat",
-  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown",
+  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown", j: "jump",
 };
 export function ampKeyAction(key, mods = {}) {
   if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
@@ -664,4 +664,19 @@ export function wheelVolume(v, deltaY, step = 0.05) {
   if (!d) return cur;
   const next = cur + (d < 0 ? step : -step);
   return Math.round(Math.min(1, Math.max(0, next)) * 100) / 100;
+}
+
+/**
+ * «Saltar a canción» (tecla J, como en Winamp): índices de la lista cuyo «N. Artista - Título»
+ * contiene todas las palabras de la búsqueda, sin distinguir mayúsculas ni tildes (#7913).
+ */
+export function ampJumpMatches(tracks, query) {
+  const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  const out = [];
+  (tracks || []).forEach((t, i) => {
+    const hay = fold((i + 1) + ". " + (t && t.artist || "") + " - " + (t && t.title || ""));
+    if (words.every((w) => hay.includes(w))) out.push(i);
+  });
+  return out;
 }

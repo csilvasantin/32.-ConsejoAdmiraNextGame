@@ -594,3 +594,20 @@ test("rueda del ratón sobre el player ajusta el volumen ±5 % (#7900)", async (
   assert.match(html, /function wheelVolume\(/);
   assert.match(html, /qs\('#amp'\)\.addEventListener\('wheel'/);
 });
+
+test("J: saltar a canción filtra la lista por palabras, sin tildes (#7913)", async () => {
+  const { ampJumpMatches, ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  const tr = [
+    { artist: "Dire Straits", title: "Money For Nothing" },
+    { artist: "Lenny Kravitz", title: "Mr. Cab Driver" },
+    { artist: "Admira Studio", title: "Canción Ñoña" },
+  ];
+  assert.deepEqual(ampJumpMatches(tr, ""), [0, 1, 2]);
+  assert.deepEqual(ampJumpMatches(tr, "kravitz"), [1]);
+  assert.deepEqual(ampJumpMatches(tr, "cancion admira"), [2]);
+  assert.deepEqual(ampJumpMatches(tr, "money lenny"), []);
+  assert.deepEqual(ampJumpMatches(tr, "3."), [2]);
+  assert.equal(ampKeyAction("j"), "jump");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampJumpDialog\(/);
+});

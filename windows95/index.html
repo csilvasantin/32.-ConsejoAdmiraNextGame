@@ -215,11 +215,13 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .eq-presets div:hover,.eq-presets div.on{background:#0000c6;color:#fff}
 #ampsel{z-index:40}
 #ampsel .body{display:block;padding:10px 10px 4px}
-#ampsel .amp-search{display:flex;gap:6px;align-items:center;margin:0 0 8px}
-#ampsel .amp-search input{flex:1;height:21px;padding:1px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:12px "MS Sans Serif",sans-serif;outline:none;background:#fff}
-#ampsel .list{height:148px;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:11px "MS Sans Serif",sans-serif}
-#ampsel .list div{padding:3px 6px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ampsel .list div.sel{background:#000080;color:#fff}
+#ampsel .amp-search,#ampjump .amp-search{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+#ampsel .amp-search input,#ampjump .amp-search input{flex:1;height:21px;padding:1px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:12px "MS Sans Serif",sans-serif;outline:none;background:#fff}
+#ampsel .list,#ampjump .list{height:148px;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:11px "MS Sans Serif",sans-serif}
+#ampsel .list div,#ampjump .list div{padding:3px 6px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ampsel .list div.sel,#ampjump .list div.sel{background:#000080;color:#fff}
+#ampjump .body{display:block;padding:10px 12px 4px}
+#ampjump .list{height:140px}
 #ampsel .st{margin:6px 0 0;font:11px "MS Sans Serif",sans-serif;color:#000;min-height:28px;white-space:pre-line}
 #ampsel .acts{text-align:right;padding:8px 10px 10px}
 
@@ -1621,7 +1623,8 @@ Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 (openAmp(false)). Suena al pulsar Reproducir o al abrir una pista
 de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
-←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881).
+←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
+J saltar a canción (#7913).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -3226,9 +3229,28 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
 }
-var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown'};
+var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown',j:'jump'};
 function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
 function wheelVolume(v,dy,st){ st=st||0.05; v=clamp(+v||0,0,1); dy=+dy||0; if(!dy) return v; return Math.round(clamp(v+(dy<0?st:-st),0,1)*100)/100; }
+/* «Saltar a canción» (J), como en Winamp: escribe para filtrar la lista, Enter o doble clic la reproduce (#7913). */
+function ampJumpMatches(tracks,q){ function f(x){ x=String(x||''); if(x.normalize) x=x.normalize('NFD').replace(/[\u0300-\u036f]/g,''); return x.toLowerCase(); } var w=f(q).split(/\s+/).filter(Boolean), out=[]; (tracks||[]).forEach(function(t,i){ var h=f((i+1)+'. '+(t&&t.artist||'')+' - '+(t&&t.title||'')); if(w.every(function(x){ return h.indexOf(x)>=0; })) out.push(i); }); return out; }
+function ampJumpDialog(){
+  var old=qs('#ampjump'); if(old){ focusWin(old); var oi=qs('input',old); if(oi) oi.focus(); return; }
+  var w=document.createElement('div'); w.id='ampjump'; w.className='win dlg'; w.style.width='330px';
+  w.innerHTML='<div class="tb"><span class="t">Saltar a canción</span><span class="x gap">×</span></div><div class="body"><div class="amp-search"><input type="text" spellcheck="false" placeholder="Escribe parte del título o del artista"></div><div class="list"></div></div><div class="acts"><button class="btn" data-ok>Reproducir</button> <button class="btn" data-cancel>Cerrar</button></div>';
+  desk.appendChild(w); w.style.left='150px'; w.style.top='70px';
+  var inp=qs('input',w), list=qs('.list',w), hits=[], sel=0;
+  function paint(){ list.replaceChildren(); hits.forEach(function(i,k){ var t=CONFIG.tracks[i], d=document.createElement('div'); d.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); if(k===sel) d.className='sel'; d.addEventListener('click',function(){ sel=k; paint(); }); d.addEventListener('dblclick',function(){ sel=k; go(); }); list.appendChild(d); }); var c=list.children[sel]; if(c&&c.scrollIntoView) c.scrollIntoView({block:'nearest'}); }
+  function filter(){ hits=ampJumpMatches(CONFIG.tracks,inp.value); sel=0; paint(); }
+  function close(){ removeTask('ampjump'); if(w.parentNode) w.parentNode.removeChild(w); }
+  function go(){ if(!hits.length) return; var i=hits[sel]; close(); play(i); }
+  inp.addEventListener('input',filter);
+  inp.addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); go(); } else if(e.key==='Escape'){ e.preventDefault(); close(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(hits.length){ sel=(sel+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length; paint(); } } });
+  qs('[data-ok]',w).addEventListener('click',go); qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
+  addTask('ampjump','Saltar a canción','amp',[w]);
+  makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
+  filter(); setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
+}
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11656,6 +11678,7 @@ function init(){
     if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();
     else if(a==='stop') qs('#bStop').click(); else if(a==='next') qs('#bNext').click();
     else if(a==='shuffle') qs('#tShuf').click(); else if(a==='repeat') qs('#tRep').click();
+    else if(a==='jump') ampJumpDialog();
     else if(a==='volup'||a==='voldown') VOL.set(VOL.v+(a==='volup'?0.05:-0.05));
     else if(a==='back'||a==='fwd'){ if(PL.state==='stop') return; var d=trackDur(PL.cur); if(!(d>0)) return; var t=clamp(elapsed()+(a==='fwd'?5:-5),0,d); seekTo(t/d); SEEK.set(t/d,true); overrideMarq((a==='fwd'?'AVANCE':'RETROCESO')+': '+fmt(t)+'/'+fmt(d)); }
   });

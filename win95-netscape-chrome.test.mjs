@@ -200,3 +200,62 @@ test("el script principal de index.html sigue siendo JavaScript válido", () => 
   assert.ok(m);
   assert.doesNotThrow(() => new Function(m));
 });
+
+test("isHouseHost y houseOrigin: solo nuestros dominios https", () => {
+  assert.equal(L.isHouseHost("admira.studio"), true);
+  assert.equal(L.isHouseHost("www.admira.live"), true);
+  assert.equal(L.isHouseHost("docs.admiranext.com"), true);
+  assert.equal(L.isHouseHost("accounts.google.com"), false);
+  assert.equal(L.isHouseHost("evil-admira.live.example"), false);
+  assert.equal(L.houseOrigin("https://admira.studio"), "https://admira.studio");
+  assert.equal(L.houseOrigin("https://www.admira.live"), "https://www.admira.live");
+  assert.equal(L.houseOrigin("http://admira.studio"), "");
+  assert.equal(L.houseOrigin("https://accounts.google.com"), "");
+});
+
+test("parseHouseMessage: solo orígenes de casa, tipos known y URL https nuestra", () => {
+  const ev = (origin, data, source = {}) => ({ origin, data, source });
+  assert.deepEqual(L.parseHouseMessage(ev("https://admira.studio", { source: "admira-house", type: "ready", url: "https://admira.studio/" })),
+    { ok: true, type: "ready", url: "https://admira.studio/", origin: "https://admira.studio" });
+  const login = L.parseHouseMessage(ev("https://admira.studio", {
+    source: "admira-house", type: "open-external", url: "https://admira.studio/auth/login?return_to=%2F",
+  }));
+  assert.equal(login.type, "open-external");
+  assert.match(login.url, /^https:\/\/admira\.studio\/auth\/login/);
+  assert.equal(L.parseHouseMessage(ev("https://accounts.google.com", { source: "admira-house", type: "open-external", url: "https://admira.studio/auth/login" })), null);
+  assert.equal(L.parseHouseMessage(ev("https://admira.studio", { source: "otro", type: "open-external", url: "https://admira.studio/auth/login" })), null);
+  assert.equal(L.parseHouseMessage(ev("https://admira.studio", { source: "admira-house", type: "open-external", url: "https://evil.example/x" })), null);
+  assert.equal(L.parseHouseMessage(ev("https://admira.studio", { source: "admira-house", type: "explode" })), null);
+});
+
+test("iframeLoadVerdict: error, timeout sin load, chrome-error; load bueno no falla", () => {
+  assert.deepEqual(L.iframeLoadVerdict({ eventType: "error" }), { failed: true, reason: "error" });
+  assert.deepEqual(L.iframeLoadVerdict({ eventType: "timeout", loadCount: 0, elapsedMs: 10000, timeoutMs: 10000 }), { failed: true, reason: "timeout" });
+  assert.deepEqual(L.iframeLoadVerdict({ eventType: "timeout", loadCount: 1, elapsedMs: 10000, timeoutMs: 10000 }), { failed: false, reason: "" });
+  assert.deepEqual(L.iframeLoadVerdict({ eventType: "load", childFrameUrls: ["chrome-error://chromewebdata/"] }), { failed: true, reason: "blocked" });
+  assert.deepEqual(L.iframeLoadVerdict({ eventType: "load", childFrameUrls: ["https://admira.studio/"] }), { failed: false, reason: "" });
+});
+
+test("iframeAvisoCopy: textos Win95 con botón a Chrome, sin cara triste", () => {
+  const login = L.iframeAvisoCopy("login-tab", "admira.studio");
+  assert.match(login.title, /entrada/i);
+  assert.match(login.button, /pestaña de Chrome/i);
+  assert.match(login.reason, /Google/i);
+  const blocked = L.iframeAvisoCopy("blocked", "admira.studio");
+  assert.match(blocked.title, /Netscape no puede mostrar/i);
+  assert.match(blocked.button, /pestaña de Chrome/i);
+  const timeout = L.iframeAvisoCopy("timeout", "admira.studio");
+  assert.match(timeout.lead, /no ha respondido a tiempo/i);
+});
+
+test("el Netscape pinta el aviso Win95 y vigila el iframe; ya no deja un hueco oculto en modo Chrome", () => {
+  assert.match(html, /function brIframeAvisoHtml\(/);
+  assert.match(html, /function brWatchIframe\(/);
+  assert.match(html, /function brOnHouseMessage\(/);
+  assert.match(html, /brOnHouseMessage\(ev\)/);
+  assert.match(html, /if\(p&&p\.mode==='iframe'\) brWatchIframe\(p\)/);
+  assert.match(html, /return brIframeAvisoHtml\(p,'blocked'\)/);
+  assert.doesNotMatch(html, /p\.mode='chrome'; return '<div class="p95-msg" hidden><\/div>'/);
+  assert.match(html, /win95-netscape-chrome-lib\.mjs\?v=20261130-iframe-aviso/);
+});
+

@@ -190,3 +190,118 @@ export function chromeStatusText(state, host = '') {
     default: return 'Sin ventana de Chrome';
   }
 }
+
+/** Origenes de casa que pueden avisar al Netscape (postMessage). */
+export const HOUSE_MESSAGE_SOURCE = 'admira-house';
+
+export const HOUSE_HOSTS = Object.freeze([
+  'admira.live',
+  'admira.studio',
+  'admira.store',
+  'admira.tv',
+  'admira.app',
+  'admira.biz',
+  'admiranext.com',
+  'pixeria.com',
+  'ainimation.studio',
+  'portaventuranext.com',
+  'yokup.com',
+]);
+
+export function isHouseHost(host) {
+  const h = String(host || '').toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+  if (!h) return false;
+  return HOUSE_HOSTS.some((root) => h === root || h.endsWith('.' + root));
+}
+
+export function houseOrigin(origin) {
+  try {
+    const u = new URL(String(origin || ''));
+    if (u.protocol !== 'https:') return '';
+    if (!isHouseHost(u.hostname)) return '';
+    return u.origin;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Mensaje de una página nuestra dentro del iframe.
+ * Tipos: ready, open-external (Iniciar sesión), framed-login.
+ */
+export function parseHouseMessage(ev, pageOrigin) {
+  if (!ev || typeof ev !== 'object') return null;
+  if (ev.source === (typeof window !== 'undefined' ? window : undefined)) return null;
+  if (!houseOrigin(ev.origin)) return null;
+  const data = ev.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (data.source !== HOUSE_MESSAGE_SOURCE) return null;
+  const type = String(data.type || '');
+  if (type !== 'ready' && type !== 'open-external' && type !== 'framed-login') return null;
+  let url = String(data.url || '').trim();
+  if (url) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'https:' || !isHouseHost(u.hostname)) url = '';
+      else url = u.href;
+    } catch {
+      url = '';
+    }
+  }
+  if ((type === 'open-external' || type === 'framed-login') && !url) return null;
+  return { ok: true, type, url, origin: ev.origin };
+}
+
+/**
+ * Si el iframe no carga, da error, o el navegador acaba en chrome-error.
+ * El padre no puede leer location de un origen distinto: por eso también
+ * miramos una lista opcional de URLs de frames (tests / automatización).
+ */
+export function iframeLoadVerdict({ eventType, loadCount = 0, elapsedMs = 0, childFrameUrls = [], timeoutMs = 10000 } = {}) {
+  const urls = Array.isArray(childFrameUrls) ? childFrameUrls.map(String) : [];
+  if (urls.some((u) => u.startsWith('chrome-error:') || u.startsWith('chrome://'))) {
+    return { failed: true, reason: 'blocked' };
+  }
+  if (eventType === 'error') return { failed: true, reason: 'error' };
+  if (eventType === 'timeout' && (loadCount || 0) === 0 && elapsedMs >= timeoutMs) {
+    return { failed: true, reason: 'timeout' };
+  }
+  return { failed: false, reason: '' };
+}
+
+/** Textos del aviso Win95 cuando una página no se deja ver en el iframe. */
+export function iframeAvisoCopy(reason, host = '') {
+  const h = String(host || '').trim();
+  switch (reason) {
+    case 'timeout':
+      return {
+        title: 'Netscape no puede mostrar esta página aquí',
+        lead: h ? (h + ' no ha respondido a tiempo dentro de esta ventana.') : 'La página no ha respondido a tiempo dentro de esta ventana.',
+        reason: 'Si la web bloquea el iframe, tarda demasiado o salta a otro origen, ábrela en una pestaña real de Chrome.',
+        button: 'Abrir en una pestaña de Chrome',
+      };
+    case 'error':
+      return {
+        title: 'Netscape no puede mostrar esta página aquí',
+        lead: h ? ('No se ha podido cargar ' + h + ' dentro de esta ventana.') : 'No se ha podido cargar esta página dentro de esta ventana.',
+        reason: 'El documento no ha llegado o el navegador ha interrumpido la carga en el iframe.',
+        button: 'Abrir en una pestaña de Chrome',
+      };
+    case 'login-tab':
+    case 'framed-login':
+      return {
+        title: 'La entrada se abre en Chrome',
+        lead: h ? ('La entrada de ' + h + ' no funciona bien dentro de esta ventana.') : 'La entrada con Google no funciona bien dentro de esta ventana.',
+        reason: 'Google no deja completar el acceso dentro de otra web. Ábrela en una pestaña real de Chrome.',
+        button: 'Abrir en una pestaña de Chrome',
+      };
+    default:
+      return {
+        title: 'Netscape no puede mostrar esta página aquí',
+        lead: h ? (h + ' bloquea que la abramos dentro de esta ventana.') : 'Esta web bloquea que la abramos dentro de esta ventana.',
+        reason: 'Esta web no se deja abrir dentro de otra (X-Frame-Options o CSP frame-ancestors), o ha saltado a una página que no se puede incrustar.',
+        button: 'Abrir en una pestaña de Chrome',
+      };
+  }
+}
+

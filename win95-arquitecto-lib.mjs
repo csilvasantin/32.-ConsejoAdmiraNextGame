@@ -141,8 +141,16 @@ export function urlImagenSegura(u) {
  *  /api/win95/captura, así el navegador nunca pide la imagen a un host de fuera (Carlos t145u,
  *  30-11-2026: capturas de los consejeros en Win95, «nada público sin login»). */
 export const CAPTURA_URL = "/api/win95/captura";
-export function srcCaptura(u) {
+/** Hosts propios que el proxy acepta (revisión de Morfeo #7979: fuera r2.dev y GitHub, donde
+ *  cualquiera puede alojar imágenes). */
+export const HOSTS_PROXY = /^(?:[a-z0-9-]+\.)*(?:yokup\.com|admira\.live|admiranext\.com|admira\.store)$/i;
+export function urlCapturaProxy(u) {
   const s = urlImagenSegura(u);
+  if (!s) return null;
+  return HOSTS_PROXY.test(new URL(s).hostname) ? s : null;
+}
+export function srcCaptura(u) {
+  const s = urlCapturaProxy(u);
   return s ? CAPTURA_URL + "?u=" + encodeURIComponent(s) : null;
 }
 

@@ -3,12 +3,12 @@
  * a Win95 desde el mismo origen y detrás de la verja (cookie de la puerta o sesión de Google).
  * Carlos t145u, 30-11-2026: «todos los consejeros tienen que poder pasar pantallazos del trabajo
  * hecho» → suben la captura con yokup_evidencia (su clave de silla) y Win95 la enseña aquí, sin
- * que el navegador la pida a un host externo. Solo hosts de HOSTS_IMG, sin parámetros de firma,
+ * que el navegador la pida a un host externo. Solo hosts propios (HOSTS_PROXY), sin parámetros de firma,
  * sin seguir redirecciones, solo png/jpeg/webp/gif/avif y como mucho 8 MB. Nunca escribe nada.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { urlImagenSegura } from "../../../win95-arquitecto-lib.mjs";
+import { urlCapturaProxy } from "../../../win95-arquitecto-lib.mjs";
 
 export const MAX_CAPTURA = 8_000_000;
 const TIPOS = /^image\/(?:png|jpeg|webp|gif|avif)$/i;
@@ -28,7 +28,7 @@ async function autorizado(request, env, f) {
 export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   if (!(await autorizado(request, env, f))) return texto("Acceso restringido", 401);
-  const u = urlImagenSegura(new URL(request.url).searchParams.get("u") || "");
+  const u = urlCapturaProxy(new URL(request.url).searchParams.get("u") || "");
   if (!u) return texto("Captura no permitida", 400);
   let r;
   try {
@@ -39,8 +39,22 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   if (!TIPOS.test(tipo)) return texto("No es una imagen", 415);
   const largo = Number(r.headers.get("content-length") || 0);
   if (largo > MAX_CAPTURA) return texto("Captura demasiado grande", 413);
-  const buf = await r.arrayBuffer();
-  if (buf.byteLength > MAX_CAPTURA) return texto("Captura demasiado grande", 413);
+  // Corte en streaming aunque falte content-length (revisión de Morfeo #7979).
+  const partes = [];
+  let total = 0;
+  if (r.body && r.body.getReader) {
+    const lector = r.body.getReader();
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_CAPTURA) { try { await lector.cancel(); } catch (_) {} return texto("Captura demasiado grande", 413); }
+      partes.push(value);
+    }
+  }
+  const buf = new Uint8Array(total);
+  let o = 0;
+  for (const p of partes) { buf.set(p, o); o += p.byteLength; }
   return new Response(buf, {
     status: 200,
     headers: {

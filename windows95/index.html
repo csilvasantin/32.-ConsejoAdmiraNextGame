@@ -10737,13 +10737,11 @@ function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
 function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
 function arqMailsSalida(){ return arqItems().filter(function(x){ return x.estado==='pending'||x.estado==='ack'||x.estado==='in_progress'; }).map(function(x){ return arqMail(x,false); }); }
 /* Capturas por la puerta (Carlos t145u, 30-11-2026): /api/win95/captura las sirve desde el mismo
-   origen y con sesión; solo si falta esa ruta se usa la https directa de un host conocido. */
+   origen y con sesión. Nunca se cae a la URL externa directa (revisión de Morfeo #7979). */
 function capturaSrc(c){
   if(!c) return '';
   var s=String(c.src||'');
-  if(/^\/api\/win95\/captura\?u=https%3A%2F%2F[^\s"'<>]+$/.test(s)) return s;
-  var u=String(c.url||'');
-  return /^https:\/\/[^\s"'<>]+$/.test(u)?u:'';
+  return /^\/api\/win95\/captura\?u=https%3A%2F%2F[^\s"'<>]+$/.test(s)?s:'';
 }
 function arqCapturas(p,caps){
   var box=document.createElement('div'); box.className='arqcap';

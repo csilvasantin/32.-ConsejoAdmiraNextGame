@@ -15,6 +15,8 @@ test("srcCaptura: ruta same-origin solo para hosts seguros y sin firma", () => {
   assert.equal(srcCaptura("http://api.yokup.com/media/fleet/x.png"), null);
   assert.equal(srcCaptura("https://evil.example.com/x.png"), null);
   assert.equal(srcCaptura(IMG + "?token=abc"), null);
+  assert.equal(srcCaptura("https://pub-x.r2.dev/a.png"), null, "r2.dev no pasa por el proxy");
+  assert.equal(srcCaptura("https://raw.githubusercontent.com/a/b/c.png"), null, "GitHub no pasa por el proxy");
 });
 
 test("capturasDe añade src por la puerta y conserva url", () => {
@@ -104,7 +106,7 @@ test("captura: con sesión sirve la imagen, privada y sin seguir redirecciones",
 });
 
 test("captura: host no permitido o URL con token → 400 sin pedir nada", async () => {
-  for (const u of ["https://evil.example.com/a.png", IMG + "?sig=1", "http://api.yokup.com/media/fleet/a.png"]) {
+  for (const u of ["https://evil.example.com/a.png", IMG + "?sig=1", "http://api.yokup.com/media/fleet/a.png", "https://pub-x.r2.dev/a.png", "https://raw.githubusercontent.com/a/b/c.png"]) {
     const { r, pedidas } = await conSesion(u, () => new Response("x"));
     assert.equal(r.status, 400, u);
     assert.equal(pedidas.length, 0);
@@ -156,4 +158,12 @@ test("API misiones: ficha de ICQGram con la última captura del consejero", asyn
   assert.equal(l.ultima_captura.src, srcCaptura(IMG));
   const sinLlave = await construirMisionesApi({ env: {}, fetchImpl: f, ahora: 1796040000000 });
   assert.equal(sinLlave.consejeros.find((c) => c.persona === "lasseter").ultima_captura, null);
+});
+
+test("captura: >8 MB sin content-length se corta en streaming", async () => {
+  const trozo = new Uint8Array(1_000_000);
+  let n = 0;
+  const cuerpo = new ReadableStream({ pull(c) { if (n++ < 10) c.enqueue(trozo); else c.close(); } });
+  const { r } = await conSesion(IMG, () => new Response(cuerpo, { status: 200, headers: { "content-type": "image/png" } }));
+  assert.equal(r.status, 413);
 });

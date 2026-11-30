@@ -963,8 +963,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #veragw .tb{flex:none}
 #veragw.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 2px;max-height:none;overflow:hidden}
 #veragw .verag-toolbar{display:flex;align-items:center;gap:6px;flex:none;margin:0 0 6px}
-#veragw .verag-hint{flex:1;min-width:0;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#veragw .verag-escenarios{display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap}
+#veragw .verag-escenarios .btn{min-width:0;height:20px;padding:0 8px;cursor:pointer}
 #veragw #verAgAyuda{flex:none;min-width:22px;width:22px;height:20px;padding:0;cursor:pointer}
+#veragw .verpc.manda{background:#d4d4c8}
+#veragw .verpc.sec{opacity:.78}
+#veragw .verpch .manda{display:inline-block;font-weight:normal;font-size:10px;margin:0 0 0 6px;padding:0 5px;background:#000080;color:#fff;line-height:14px;flex:none;align-self:center}
 #veragw #verAgList{flex:1 1 auto;min-height:0;overflow:auto}
 #veragw .asigintro{flex:none;max-height:88px;overflow:auto;margin:0 0 6px}
 #veragw .asigaviso{flex:none;margin:0 0 4px}
@@ -2340,10 +2344,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="mypc"></span><span class="t">Ordenadores y agentes</span><span class="x" data-min="veragw">_</span><span class="x" data-max="veragw" title="Maximizar">□</span><span class="x gap" data-close="veragw">×</span></div>
       <div class="body">
         <div class="verag-toolbar">
-          <span class="verag-hint">Pulsa el nombre para plegarlo. Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos.</span>
-          <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Ayuda">?</button>
+          <div class="verag-escenarios" role="group" aria-label="Escenario">
+            <button class="btn" id="verAgEscLab" type="button" data-escenario="lab" aria-pressed="false" title="Mandan los sobremesa de Planeta 7, primera planta: AdmiraNeXT01 a 05">AdmiraNeXT Lab</button>
+            <button class="btn on" id="verAgEscHome" type="button" data-escenario="home" aria-pressed="true" title="Mandan los dos pilares: MacStudio y MacMini">AdmiraNeXT Home</button>
+            <button class="btn" id="verAgEscPort" type="button" data-escenario="portatiles" aria-pressed="false" title="Mandan los portátiles MBP16 y MBP14">Portátiles</button>
+          </div>
+          <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos. Pulsa para más ayuda.">?</button>
         </div>
-        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Debajo de cada ordenador se ve lo que está realmente abierto: Grok Bot, Claude o Codex (app de escritorio o CLI) y la sesión de Trinity, Neo, Oráculo o Morfeo si está en marcha, no solo la asignación. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
+        <p class="asigintro" id="verAgAyudaTxt" hidden>Lab, Home y Portátiles eligen qué ordenadores mandan en esta lista. Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Debajo de cada ordenador se ve lo que está realmente abierto: Grok Bot, Claude o Codex (app de escritorio o CLI) y la sesión de Trinity, Neo, Oráculo o Morfeo si está en marcha, no solo la asignación. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -10603,6 +10611,63 @@ var VERAG_URL='/api/win95/ver-agentes';
 var VERAG_ARQ='/api/win95/arquitecto';
 var VERAG_CTRL='/api/win95/control';
 var VERAG={at:0,loading:false,datos:null,enc:null};
+var VERAG_ESC_KEY='win95-verag-escenario';
+var VERAG_ESC_DEF='home';
+var VERAG_ESCENARIOS={lab:{mandan:['admiranext01','admiranext02','admiranext03','admiranext04','admiranext05']},home:{mandan:['macstudio','macmini']},portatiles:{mandan:['mbp16','mbp14']}};
+function verAgEscLib(){ return window.Win95VerAgEscenarios||null; }
+function verAgNormEsc(id){
+  var L=verAgEscLib();
+  if(L&&L.normalizarEscenario) return L.normalizarEscenario(id);
+  var k=String(id||'').toLowerCase();
+  return VERAG_ESCENARIOS[k]?k:VERAG_ESC_DEF;
+}
+function verAgGetEsc(){
+  var L=verAgEscLib();
+  if(L&&L.loadEscenario) return L.loadEscenario(window.localStorage);
+  try{ return verAgNormEsc(localStorage.getItem(VERAG_ESC_KEY)); }catch(e){ return VERAG_ESC_DEF; }
+}
+function verAgSetEsc(id){
+  var L=verAgEscLib();
+  if(L&&L.saveEscenario) return L.saveEscenario(window.localStorage,id);
+  var n=verAgNormEsc(id);
+  try{ localStorage.setItem(VERAG_ESC_KEY,n); }catch(e){}
+  return n;
+}
+function verAgMandanIds(id){
+  var L=verAgEscLib();
+  if(L&&L.mandanDe) return L.mandanDe(id);
+  return (VERAG_ESCENARIOS[verAgNormEsc(id)]||VERAG_ESCENARIOS.home).mandan.slice();
+}
+function verAgEsManda(pcId,esc){
+  var L=verAgEscLib();
+  if(L&&L.esManda) return L.esManda(pcId,esc);
+  return verAgMandanIds(esc).indexOf(pcId)>=0;
+}
+function verAgOrdenar(lista,id){
+  var L=verAgEscLib();
+  if(L&&L.ordenarPorEscenario) return L.ordenarPorEscenario(lista,id);
+  var rank={}, ids=verAgMandanIds(id);
+  ids.forEach(function(k,i){ rank[k]=i; });
+  return (lista||[]).map(function(o,i){ return {o:o,i:i}; }).sort(function(a,b){
+    var ia=Object.prototype.hasOwnProperty.call(rank,a.o.id)?rank[a.o.id]:1000;
+    var ib=Object.prototype.hasOwnProperty.call(rank,b.o.id)?rank[b.o.id]:1000;
+    if(ia!==ib) return ia-ib;
+    return a.i-b.i;
+  }).map(function(x){ return x.o; });
+}
+function verAgPintarBotonesEsc(){
+  var cur=verAgGetEsc();
+  qsa('#veragw .verag-escenarios .btn[data-escenario]').forEach(function(b){
+    var on=b.getAttribute('data-escenario')===cur;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+}
+function verAgElegirEsc(id){
+  verAgSetEsc(id);
+  verAgPintarBotonesEsc();
+  if(VERAG.datos) verAgPintar(VERAG.datos);
+}
 function verAgEnt(e){ return e==='desktop'?'app de escritorio':(e==='cli'?'CLI':''); }
 function verAgPlegado(){
   try{ var m=JSON.parse(localStorage.getItem('win95-verag-plegado')||'{}'); return m&&typeof m==='object'?m:{}; }catch(e){ return {}; }
@@ -10638,13 +10703,17 @@ function verAgPintar(datos){
   var box=qs('#verAgList'); if(!box) return;
   box.innerHTML='';
   var plegado=verAgPlegado();
-  (datos&&datos.ordenadores||[]).forEach(function(o){
+  var escenario=verAgGetEsc();
+  verAgPintarBotonesEsc();
+  verAgOrdenar(datos&&datos.ordenadores||[],escenario).forEach(function(o){
     var enLinea=o.vivo&&o.vivo.estado==='en-linea';
     var cerrado=(plegado[o.id]!==undefined)?!!plegado[o.id]:(o.vivo&&o.vivo.estado==='fuera');
-    var pc=document.createElement('div'); pc.className='verpc'+(enLinea?'':' off')+(cerrado?' plegado':''); pc.setAttribute('data-pc',o.id);
+    var manda=verAgEsManda(o.id,escenario);
+    var pc=document.createElement('div'); pc.className='verpc'+(enLinea?'':' off')+(cerrado?' plegado':'')+(manda?' manda':' sec'); pc.setAttribute('data-pc',o.id);
     var h=document.createElement('div'); h.className='verpch'; h.setAttribute('role','button'); h.tabIndex=0;
     h.appendChild(verAgBola(o.bola,o.bola_es||'sin datos'));
     h.appendChild(document.createTextNode(o.etiqueta));
+    if(manda){ var tag=document.createElement('span'); tag.className='manda'; tag.textContent='mandan'; h.appendChild(tag); }
     var est=document.createElement('span'); est.className='est';
     var vivo=o.vivo||{};
     var trozos=[];
@@ -11067,6 +11136,7 @@ function openVerAg(){
   w.style.display='flex';
   if(TASKS.veragw&&TASKS.veragw.min) toggleTask('veragw');
   addTask('veragw','Ordenadores y agentes','mypc',[w]); focusWin(w);
+  verAgPintarBotonesEsc();
   verAgAjustar();
   verAgCargar(true);
 }
@@ -11078,6 +11148,10 @@ function wireVerAg(){
   qs('#verAgCerrar').addEventListener('click',closeVerAg);
   qs('#verAgAct').addEventListener('click',function(){ verAgCargar(true); });
   var ay=qs('#verAgAyuda'); if(ay) ay.addEventListener('click',verAgToggleAyuda);
+  qsa('#veragw .verag-escenarios .btn[data-escenario]').forEach(function(b){
+    b.addEventListener('click',function(){ verAgElegirEsc(b.getAttribute('data-escenario')); });
+  });
+  verAgPintarBotonesEsc();
   var ok=qs('#verAgEncOk'), no=qs('#verAgEncNo');
   if(ok) ok.addEventListener('click',verAgEnviar);
   if(no) no.addEventListener('click',verAgCerrarEncargo);
@@ -13495,6 +13569,13 @@ function boot(){
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  import * as Win95VerAgEscenarios from '/win95-ver-agentes-escenarios-lib.mjs?v=20261130-escenarios';
+  window.Win95VerAgEscenarios = Win95VerAgEscenarios;
+  if (typeof verAgPintarBotonesEsc === 'function') verAgPintarBotonesEsc();
+  if (typeof VERAG !== 'undefined' && VERAG && VERAG.datos && typeof verAgPintar === 'function') verAgPintar(VERAG.datos);
+  window.dispatchEvent(new Event('win95-verag-escenarios-ready'));
 </script>
 <script type="module">
   /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */

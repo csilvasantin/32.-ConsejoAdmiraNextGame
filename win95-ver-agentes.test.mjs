@@ -7,6 +7,7 @@ import { configVacia, normalizarConfig, ASIGNACION_URL } from "./win95-asignacio
 import {
   VER_AGENTES_URL, etiquetaEntrega, entregaDeEncargo, misionEnCurso, clasificarMisiones,
   construirAgente, construirVista, lugarConfirmable, modoControl, vivoDe, ESTADO_VIVO_ES,
+  inferirGrok, abiertosDe, construirGrok,
 } from "./win95-ver-agentes-lib.mjs";
 import { onRequestGet as getVista } from "./functions/api/win95/ver-agentes.js";
 import { KEY_ASIGNACION } from "./win95-asignacion-lib.mjs";
@@ -333,6 +334,10 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /latido /);
   assert.match(html, /hora de Madrid/);
   assert.match(html, /agentesVivos/);
+  assert.match(html, /verAgFilaAbierto/);
+  assert.match(html, /Nada abierto ahora en este equipo/);
+  assert.match(html, /lo que está realmente abierto/);
+  assert.doesNotMatch(html, /Ningún agente asignado ni confirmado aquí/);
   assert.match(html, /vigilantes aún pueden no cambiar solos/);
   assert.match(html, /btnabrir/);
   assert.match(html, /btncerrar/);
@@ -408,6 +413,49 @@ test("un MBP fuera de línea se pinta en rojo aunque se le asigne una misión", 
 test("el compositor de Encargar puede anular la entrega CLI / app en el POST del Arquitecto", () => {
   const src = readFileSync(join(raiz, "functions/api/win95/arquitecto.js"), "utf8");
   assert.match(src, /if \(ent === "cli" \|\| ent === "desktop"\) v\.destino\.entrega = ent;/);
+});
+
+test("en un AdmiraNeXT se ve lo abierto de verdad (Claude, Codex, Grok Bot y la sesión) aunque no haya asignación", () => {
+  const T = Date.parse("2026-11-30T13:00:00Z"); // 14:00 Madrid
+  assert.equal(inferirGrok({ grokbot: "desconocido" }, { runtimes: [{ runtime: "Grok Bot", superficie: "desktop" }] }), "abierto");
+  assert.equal(inferirGrok({}, { runtimes: [{ runtime: "Claude", superficie: "desktop" }] }), "cerrado");
+  assert.equal(inferirGrok({}, { agentes: ["Neo"] }), "desconocido");
+  const flota = {
+    ok: true,
+    equipos: [{
+      id: "admiranext05", estado: "en-linea", haceS: 5,
+      agentes: ["Morfeo"],
+      runtimes: [
+        { runtime: "Claude", superficie: "desktop" },
+        { runtime: "Codex", superficie: "desktop" },
+        { runtime: "Grok Bot", superficie: "desktop" },
+      ],
+      fuentes: ["latido de presencia", "registro de la flota"],
+    }],
+  };
+  const v = construirVista({
+    asignacion: configVacia(),
+    bandejas: {},
+    ahora: T,
+    flota,
+    latidos: { "morfeo@admiranext05": { persona: "Morfeo", maquina: "admiranext05", cli: "cerrado", desktop: "abierto", ts: T } },
+  });
+  const p05 = v.ordenadores.find((o) => o.id === "admiranext05");
+  assert.equal(p05.bola, "verde");
+  assert.equal(p05.activo, false);
+  assert.deepEqual(p05.agentes.map((a) => a.nombre + ":" + a.aqui), ["Morfeo:abierto"]);
+  assert.equal(p05.agentes[0].proceso.desktop, "abierto");
+  assert.deepEqual(p05.abiertos.map((a) => a.nombre + ":" + a.entrega), ["Claude:desktop", "Codex:desktop"]);
+  assert.ok(p05.ahoraAbierto.includes("Claude (app de escritorio)"));
+  assert.ok(p05.ahoraAbierto.includes("Codex (app de escritorio)"));
+  assert.ok(p05.ahoraAbierto.includes("Morfeo") || p05.ahoraAbierto.some((s) => s.startsWith("Morfeo")));
+  assert.equal(p05.grokbot.proceso.grokbot, "abierto");
+  assert.equal(p05.grokbot.estado_es, "app abierta");
+  const p03 = v.ordenadores.find((o) => o.id === "admiranext03");
+  assert.deepEqual(p03.abiertos, []);
+  assert.equal(p03.grokbot.proceso.grokbot, "desconocido");
+  assert.deepEqual(abiertosDe({ runtimes: [{ runtime: "Grok Bot", superficie: "desktop" }] }), []);
+  assert.equal(construirGrok("admiranext05", {}, { runtimes: [{ runtime: "Grok Bot", superficie: "desktop" }] }).proceso.grokbot, "abierto");
 });
 
 test("Cerrar usa la app si está abierta y el CLI no (el caso de Neo en el Mac Studio)", () => {

@@ -16,6 +16,7 @@
  *   Si ninguna fuente conoce el equipo: «sin dato» (se cuenta como no accesible, y se dice).
  * Agentes por equipo: los de los latidos de presencia con < 8 min (agente activo, como /control) SOLO si el equipo está en línea
  * (un equipo fuera de línea no «corre» nada: se enseñan como «último» con su antigüedad). Sin latidos: «sin agente registrado». Nada de agentes fijos.
+ * Runtimes (Claude, Codex, Grok Bot) y si están en app de escritorio o CLI salen del campo runtime/host del mismo latido, sin inventar nombres.
  * Solo nombres, estados y horas: ni IPs, ni FQDN, ni textos libres de foco.
  */
 export const FRESCO_PRESENCIA_S = 180;
@@ -57,6 +58,21 @@ export function agenteDe(persona) {
   const hit = AGENTES.filter((a) => p === sinTilde(a) || p.startsWith(sinTilde(a))).sort((a, b) => b.length - a.length)[0];
   return hit || null;
 }
+/** Claude / Codex / Grok Bot a partir del runtime (o persona si solo viene eso). host/focus dicen si es CLI o app. null si no se reconoce. */
+export function runtimeDe(runtime, persona, host, focus) {
+  const r = sinTilde(runtime).replace(/[^a-z0-9]/g, "");
+  const p = sinTilde(persona).replace(/[^a-z0-9]/g, "");
+  let nombre = null;
+  if (r === "claude" || p === "claude") nombre = "Claude";
+  else if (r === "codex" || r === "chatgpt" || p === "codex") nombre = "Codex";
+  else if (r === "grok" || r === "grokbot" || p === "grok" || p === "grokbot") nombre = "Grok Bot";
+  if (!nombre) return null;
+  const h = sinTilde([host, focus].filter(Boolean).join(" "));
+  let superficie = "";
+  if (/\bcli\b/.test(h) || r.endsWith("cli") || sinTilde(host).replace(/[^a-z0-9]/g, "") === "cli") superficie = "cli";
+  else if (/\bapp\b/.test(h) || /escritorio|desktop/.test(h) || sinTilde(host).replace(/[^a-z0-9]/g, "") === "app") superficie = "desktop";
+  return { runtime: nombre, superficie };
+}
 const seg = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n > 1e12 ? Math.floor(n / 1000) : Math.floor(n)) : 0; };
 
 /**
@@ -65,7 +81,7 @@ const seg = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (
  */
 export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = true, registroOk = true } = {}) {
   const ahora = ahoraS || Math.floor(Date.now() / 1000);
-  const por = new Map(EQUIPOS.map((e) => [e.id, { presencia: 0, registro: 0, regId: null, agentes: new Map(), fuentes: new Set() }]));
+  const por = new Map(EQUIPOS.map((e) => [e.id, { presencia: 0, registro: 0, regId: null, agentes: new Map(), runtimes: new Map(), fuentes: new Set() }]));
   for (const p of presence || []) {
     const id = equipoDe(p && p.machine);
     if (!id) continue;
@@ -74,6 +90,12 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
     d.presencia = Math.max(d.presencia, t); d.fuentes.add("latido de presencia");
     const ag = agenteDe(p.persona);
     if (ag) d.agentes.set(ag, Math.max(d.agentes.get(ag) || 0, t));
+    const rt = runtimeDe(p && p.runtime, p && p.persona, p && (p.host || p.surface || p.superficie), p && p.focus);
+    if (rt) {
+      const key = rt.runtime + "\t" + (rt.superficie || "");
+      const prev = d.runtimes.get(key);
+      d.runtimes.set(key, { ...rt, t: Math.max(prev ? prev.t : 0, t) });
+    }
   }
   for (const m of registro || []) {
     const id = equipoDe(m && m.id, m && m.name, m && m.fqdn);
@@ -93,13 +115,18 @@ export function equipos({ presence = [], registro = [], ahoraS, presenciaOk = tr
     const estado = enLinea ? "en-linea" : ultimo ? "fuera" : "sin-dato";
     const activos = [], vistos = [];
     for (const [a, t] of [...d.agentes].sort((x, y) => y[1] - x[1])) (enLinea && ahora - t < ACTIVO_AGENTE_S ? activos : vistos).push({ agente: a, haceS: Math.max(0, ahora - t) });
+    const rtActivos = [], rtVistos = [];
+    const rtLista = [...d.runtimes.values()].sort((x, y) => y.t - x.t);
+    for (const r of rtLista) (enLinea && ahora - r.t < ACTIVO_AGENTE_S ? rtActivos : rtVistos).push({ runtime: r.runtime, superficie: r.superficie || "", haceS: Math.max(0, ahora - r.t) });
     const control = !d.regId
       ? { id: null, disponible: false, motivo: registroOk ? "sin ruta de control: no figura en la flota de /control" : "sin ruta de control: no ha llegado el registro de la flota" }
       : enLinea ? { id: d.regId, disponible: true, motivo: "" }
         : { id: d.regId, disponible: false, motivo: "fuera de línea: necesita el equipo despierto" };
     return { id: e.id, etiqueta: e.etiqueta, grupo: e.grupo, grupoNombre: GRUPOS[e.grupo], control, estado, haceS: ultimo ? Math.max(0, ahora - ultimo) : null,
       agentes: activos.map((x) => x.agente), ultimosAgentes: activos.length ? [] : vistos.map((x) => x.agente),
-      agentesHaceS: activos.length ? null : (vistos[0] ? vistos[0].haceS : null), fuentes: [...d.fuentes] };
+      agentesHaceS: activos.length ? null : (vistos[0] ? vistos[0].haceS : null),
+      runtimes: rtActivos, ultimosRuntimes: rtActivos.length ? [] : rtVistos,
+      fuentes: [...d.fuentes] };
   });
   const enLinea = lista.filter((e) => e.estado === "en-linea").length;
   const sinDato = lista.filter((e) => e.estado === "sin-dato").length;

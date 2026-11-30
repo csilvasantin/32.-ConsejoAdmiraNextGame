@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { equipos, equipoDe, agenteDe, EQUIPOS, GRUPOS, FRESCO_PRESENCIA_S, FRESCO_REGISTRO_S } from "./win95-equipos-lib.mjs";
+import { equipos, equipoDe, agenteDe, runtimeDe, EQUIPOS, GRUPOS, FRESCO_PRESENCIA_S, FRESCO_REGISTRO_S } from "./win95-equipos-lib.mjs";
 import { construir } from "./functions/api/win95/equipos.js";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -42,6 +42,35 @@ test("nombres de las fuentes → equipo canónico (incluida MABPlata = MBAPlata 
 test("agenteDe: solo agentes conocidos; sufijos de máquina fuera", () => {
   assert.equal(agenteDe("NeoMBP16"), "Neo"); assert.equal(agenteDe("Oraculo"), "Oráculo"); assert.equal(agenteDe("Smith"), "Smith");
   assert.equal(agenteDe("Cualquiera"), null);
+  assert.equal(agenteDe("GrokBot"), null, "Grok Bot no es un DeepAgent de la bandeja");
+  assert.equal(agenteDe("Latido"), null);
+});
+
+test("runtimeDe: Claude, Codex y Grok Bot, con app o CLI; ignora runtimes desconocidos", () => {
+  assert.deepEqual(runtimeDe("Claude", "Latido", "app", "app de escritorio"), { runtime: "Claude", superficie: "desktop" });
+  assert.deepEqual(runtimeDe("Codex", "Oraculo", "cli", "sesion Oraculo · CLI"), { runtime: "Codex", superficie: "cli" });
+  assert.deepEqual(runtimeDe("Grok", "GrokBot", "app", "app de escritorio"), { runtime: "Grok Bot", superficie: "desktop" });
+  assert.equal(runtimeDe("x", "Neo", "app", ""), null);
+  assert.equal(runtimeDe("Windows", "Latido", "app", "aviso de encendido"), null);
+});
+
+test("runtimes frescos salen en el equipo en línea; no se inventan si el runtime no se reconoce", () => {
+  const r = equipos({
+    ahoraS: AHORA,
+    presence: [
+      { machine: "AdmiraNeXT05", persona: "Morfeo", runtime: "Claude", host: "app", focus: "sesion Morfeo · app de escritorio", updated: AHORA - 8 },
+      { machine: "AdmiraNeXT05", persona: "GrokBot", runtime: "Grok", host: "app", focus: "app de escritorio", updated: AHORA - 8 },
+      { machine: "AdmiraNeXT05", persona: "Latido", runtime: "Codex", host: "app", focus: "app de escritorio", updated: AHORA - 8 },
+      { machine: "AdmiraNeXT01", persona: "Latido", runtime: "x", host: "app", focus: "aviso de encendido", updated: AHORA - 8 },
+    ],
+  });
+  const e = Object.fromEntries(r.equipos.map((x) => [x.id, x]));
+  assert.equal(e.admiranext05.estado, "en-linea");
+  assert.deepEqual(e.admiranext05.agentes, ["Morfeo"]);
+  assert.deepEqual(e.admiranext05.runtimes.map((x) => x.runtime + ":" + x.superficie).sort(), ["Claude:desktop", "Codex:desktop", "Grok Bot:desktop"]);
+  assert.equal(e.admiranext01.estado, "en-linea");
+  assert.deepEqual(e.admiranext01.runtimes, []);
+  assert.deepEqual(e.admiranext01.agentes, []);
 });
 
 test("estado: en línea con latido < 3 min o registro < 5 min; viejo = fuera con su hora; ninguno = sin dato", () => {

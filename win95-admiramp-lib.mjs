@@ -634,7 +634,6 @@ export function ampKeyAction(key, mods = {}) {
   if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
   return AMP_KEYS[String(key).toLowerCase()] || null;
 }
-
 /**
  * Tiempo del visor LCD de Winamp: transcurrido «MM:SS» o, en modo restante (clic sobre los dígitos),
  * lo que falta con signo «-». Sin duración conocida el restante cae a transcurrido.
@@ -653,7 +652,6 @@ export function lcdTimeText(elapsedSec, durationSec, remaining = false) {
 export function lcdHitsTime(y, canvasH = 42) {
   return Number(y) >= 0 && Number(y) < canvasH * 0.45;
 }
-
 /**
  * Rueda del ratón sobre la ventana del player: volumen ±5 % por muesca, como en Winamp (#7900).
  * deltaY < 0 (rueda arriba) sube; el resultado queda en 0..1 y redondeado a centésimas.

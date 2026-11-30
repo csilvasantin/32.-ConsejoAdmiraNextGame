@@ -735,7 +735,8 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #admiradeskw .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 6px;overflow:hidden}
 #admiradeskw .hint,#admiradeskw #admiradeskLogin{flex:none}
 #admiradeskw #admiradeskPlayersWrap{flex:1 1 0;min-height:0;overflow:auto}
-#admiradeskw .admiradesk-panel,#admiradeskw #admiradeskRefresh{flex:none}
+#admiradeskw .admiradesk-todos,#admiradeskw .admiradesk-panel,#admiradeskw #admiradeskRefresh{flex:none}
+#admiradeskw .admiradesk-todos{display:flex;justify-content:flex-end;gap:6px;margin:4px 0}
 #admiradeskw fieldset{margin:6px 0;padding:6px 8px;border:none;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #admiradeskw legend{padding:0 5px}
 #admiradeskw .hint{margin:4px 0;line-height:14px;color:#000}
@@ -2621,6 +2622,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <legend>Contenido de las experiencias</legend>
           <div id="admiradeskRows"></div>
         </fieldset>
+        </div>
+        <div class="admiradesk-todos" id="admiradeskTodos" hidden>
+          <button type="button" class="btn" id="admiradeskEncenderTodos">Encender todos</button>
+          <button type="button" class="btn" id="admiradeskApagarTodos">Apagar todos</button>
         </div>
         <fieldset class="admiradesk-panel">
           <legend>Energía de los PCs</legend>
@@ -12795,6 +12800,10 @@ function openAdmiraDesk(){
     });
     qs('[data-min="admiradeskw"]').addEventListener('click',function(){ minimize('admiradeskw'); });
     qs('#admiradeskRefresh').addEventListener('click',function(){ admiraDeskRequest(); });
+    qs('#admiradeskEncenderTodos').addEventListener('click',function(){ admiraDeskRequest({todos:true,cmd:'resume'}); });
+    qs('#admiradeskApagarTodos').addEventListener('click',function(){
+      askBox('Apagar todos','¿Apagar el contenido de las 8 experiencias?\nSe enviará la orden a todos los players. No se apagarán los PCs.',function(){ admiraDeskRequest({todos:true,cmd:'standby'}); });
+    });
     makeDraggable(qs('.tb',w),w);
     w.addEventListener('pointerdown',function(){ focusWin(w); });
   }
@@ -12821,12 +12830,16 @@ function renderAdmiraDesk(d){
       b.type='button'; b.className='btn'; b.textContent=action[1];
       b.setAttribute('aria-label',action[1]+' '+exp.nombre);
       b.disabled=!d.puedeMandar;
-      b.addEventListener('click',function(){ admiraDeskRequest({id:exp.id,cmd:action[0],dry:d.dry}); });
+      b.addEventListener('click',function(){ admiraDeskRequest({id:exp.id,cmd:action[0]}); });
       actions.append(b);
     });
     row.append(label,actions); rows.append(row);
   });
   qs('#admiradeskPlayers').hidden=false;
+  var todos=qs('#admiradeskTodos');
+  todos.hidden=false;
+  qs('#admiradeskEncenderTodos').disabled=!d.puedeMandar;
+  qs('#admiradeskApagarTodos').disabled=!d.puedeMandar;
 }
 async function admiraDeskRequest(orden){
   var refresh=qs('#admiradeskRefresh'), players=qs('#admiradeskPlayers'), status=qs('#admiradeskStatus'), login=qs('#admiradeskLogin');
@@ -12842,7 +12855,15 @@ async function admiraDeskRequest(orden){
       var post=await fetch(url,{...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(orden)});
       if(post.ok){
         var resultado=await post.json();
-        mensaje=resultado.dry?'Simulacro registrado.':'Orden aceptada. Estado del player sin confirmar.';
+        if(orden.todos){
+          var hechas=(resultado.resultados||[]).filter(function(x){ return x.ok; }).length;
+          var total=(resultado.resultados||[]).length||8;
+          if(resultado.dry) mensaje='Simulacro registrado en las '+total+' experiencias.';
+          else if(resultado.ok) mensaje='Órdenes aceptadas en las '+total+' experiencias. Estado del player sin confirmar.';
+          else mensaje='Se confirmaron '+hechas+' de '+total+' órdenes.';
+        }else{
+          mensaje=resultado.dry?'Simulacro registrado.':'Orden aceptada. Estado del player sin confirmar.';
+        }
       }else if(post.status!==401){
         mensaje=post.status===403?'Esta sesión no puede enviar órdenes.':'No se pudo confirmar la orden.';
       }else{

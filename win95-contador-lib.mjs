@@ -51,7 +51,7 @@ export function normalizarConfig(c, seccionesValidas = []) {
   return out;
 }
 
-export function docVacio() { return { v: 1, actual: null, usadas: {}, hoy: { dia: "", n: 0, auto: 0, elegidas: 0, lista: [] }, ronda: 0 }; }
+export function docVacio() { return { v: 1, actual: null, usadas: {}, hoy: { dia: "", n: 0, auto: 0, elegidas: 0, lista: [] }, ronda: 0, ultimoAuto: null }; }
 export function normalizarDoc(d) {
   const b = docVacio();
   if (!d || typeof d !== "object") return b;
@@ -118,7 +118,13 @@ export function cerrarTanda(doc, { modo, encargo = 0, etiqueta = "", ids = [], a
   if (modo === "autolanzada" || modo === "elegida" || modo === "detectada") {
     d.hoy.n += 1;
     if (modo === "autolanzada") d.hoy.auto += 1; else d.hoy.elegidas += 1;
-    d.hoy.lista = [...d.hoy.lista, { tanda: d.actual.id, modo, encargo: Number(encargo) || 0, cuando: ahora }].slice(-40);
+    const fila = { tanda: d.actual.id, modo, encargo: Number(encargo) || 0, cuando: ahora };
+    if (modo === "autolanzada") {
+      const snap = snapshotAuto(d.actual, { encargo, cuando: ahora });
+      Object.assign(fila, snap);
+      d.ultimoAuto = { ...snap, cambiada: false };
+    }
+    d.hoy.lista = [...d.hoy.lista, fila].slice(-40);
     for (const id of ids) d.usadas[id] = ahora;
   }
   // Limpieza de vetos viejos.
@@ -152,6 +158,96 @@ export function resumenTanda(t, doc, ahora, { pausa = false } = {}) {
     hoy: { n: hoy.n || 0, auto: hoy.auto || 0, elegidas: hoy.elegidas || 0, objetivo: OBJETIVO_DIA },
     pausa: !!pausa,
   };
+}
+
+export const TITULO_CORTO_MAX = 40;
+
+/** Recorte del título para el aviso de la bandeja. */
+export function tituloCorto(titulo, max = TITULO_CORTO_MAX) {
+  const t = String(titulo || "").replace(/\s+/g, " ").trim();
+  if (!t) return "la misión 1";
+  const n = Number(max) > 8 ? Number(max) : TITULO_CORTO_MAX;
+  if (t.length <= n) return t;
+  return t.slice(0, n - 1).trimEnd() + "…";
+}
+
+/** «Elegí <título corto> por ti a las HH:MM · cambiar» (hora de Madrid). */
+export function textoAvisoAuto({ titulo, cuando } = {}) {
+  return `Elegí ${tituloCorto(titulo)} por ti a las ${horaMadrid(cuando)} · cambiar`;
+}
+
+/** Instantánea de una tanda autolanzada (título, hora, las 3 sugerencias) para el aviso y para «cambiar». */
+export function snapshotAuto(tanda, { encargo = 0, cuando } = {}) {
+  const xs = Array.isArray(tanda && tanda.sugerencias) ? tanda.sugerencias : [];
+  return {
+    tanda: tanda && tanda.id ? String(tanda.id) : "",
+    modo: "autolanzada",
+    encargo: Number(encargo) || 0,
+    cuando: Number(cuando) || 0,
+    titulo: xs[0] && xs[0].titulo ? String(xs[0].titulo) : "",
+    para: tanda && tanda.para ? tanda.para : "",
+    persona: tanda && tanda.persona ? tanda.persona : "",
+    agente: tanda && tanda.agente ? tanda.agente : "",
+    sugerencias: xs.map((s) => ({ id: s.id, tipo: s.tipo, ref: s.ref, estado: s.estado, valor: s.valor, titulo: s.titulo, asunto: s.asunto, accion: s.accion })),
+  };
+}
+
+/** Las otras sugerencias de la tanda (sin la 1, que ya lanzó el cron). */
+export function alternativasAviso(aviso) {
+  const xs = (aviso && Array.isArray(aviso.sugerencias)) ? aviso.sugerencias : [];
+  const first = xs[0] && xs[0].id;
+  return xs.filter((s) => s && s.id && s.id !== first);
+}
+
+/** Aviso visible: la autolanzada más reciente de hoy (Madrid) que no se ha cambiado ni ocultado. */
+export function avisoAutoDe(docs, { ahora = Date.now(), ocultos = [] } = {}) {
+  const dia = diaMadrid(ahora);
+  const oculto = new Set((ocultos || []).map((x) => String(x)));
+  const cand = [];
+  for (const doc of docs || []) {
+    const u = doc && doc.ultimoAuto;
+    if (!u || u.cambiada) continue;
+    if (!u.cuando || diaMadrid(u.cuando) !== dia) continue;
+    if (!u.tanda || oculto.has(String(u.tanda))) continue;
+    cand.push(u);
+  }
+  cand.sort((a, b) => Number(b.cuando) - Number(a.cuando));
+  const u = cand[0];
+  if (!u) return null;
+  return {
+    visible: true,
+    texto: textoAvisoAuto(u),
+    titulo: u.titulo || "",
+    tituloCorto: tituloCorto(u.titulo),
+    hora: horaMadrid(u.cuando),
+    cuando: u.cuando,
+    para: u.para || "",
+    persona: u.persona || "",
+    agente: u.agente || "",
+    encargo: Number(u.encargo) || 0,
+    tanda: u.tanda,
+    sugerencias: u.sugerencias || [],
+  };
+}
+
+/** Carlos eligió otra misión: el aviso se oculta; la tanda abierta de esta hora no se toca. */
+export function marcarCambioAuto(doc, { tandaId, encargo = 0, etiqueta = "", ids = [], ahora } = {}) {
+  const d = normalizarDoc(doc);
+  if (!d.ultimoAuto) return { doc: d, ok: false, motivo: "sin aviso" };
+  if (String(d.ultimoAuto.tanda) !== String(tandaId)) return { doc: d, ok: false, motivo: "tanda distinta" };
+  if (d.ultimoAuto.cambiada) return { doc: d, ok: false, motivo: "ya cambiada" };
+  d.ultimoAuto = {
+    ...d.ultimoAuto,
+    cambiada: true,
+    encargoCambio: Number(encargo) || 0,
+    etiquetaCambio: etiqueta || "",
+    idsCambio: Array.isArray(ids) ? ids : [],
+    cambiadaEn: ahora,
+  };
+  if (Array.isArray(d.hoy && d.hoy.lista)) {
+    d.hoy.lista = d.hoy.lista.map((x) => (x && x.tanda === tandaId && x.modo === "autolanzada" ? { ...x, cambiada: true, encargoCambio: Number(encargo) || 0 } : x));
+  }
+  return { doc: d, ok: true };
 }
 
 /** mm:ss (o h:mm:ss) de lo que falta. */

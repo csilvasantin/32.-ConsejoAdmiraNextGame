@@ -787,3 +787,13 @@ export function ampTaskLabel(state, idx, track, base = "Winamp") {
   return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
 
 }
+
+// #8030 · deshacer Quitar canción
+export function ampUndoPush(stack,entry,max){
+  var s=(stack||[]).concat([entry]), lim=max>0?max:20, dropped=s.length>lim?s.slice(0,s.length-lim):[];
+  return {stack:s.slice(-lim),dropped:dropped};
+}
+export function ampUndoPlace(len,index,cur){
+  var at=Math.max(0,Math.min(index|0,len|0));
+  return {at:at,cur:len>0&&at<=cur?cur+1:(len>0?cur:at)};
+}

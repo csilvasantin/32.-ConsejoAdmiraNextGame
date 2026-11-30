@@ -754,3 +754,32 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
   assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
 
 });
+
+test("#8007 el visor lee KBPS/KHZ/canales reales de WAV y MP3 y no inventa 128/44", async () => {
+  const { ampAudioFormat, ampFmtNeed, ampInfoKbps, ampInfoLayout } = await import("./win95-admiramp-lib.mjs");
+  // WAV PCM 22050 Hz mono 16 bit
+  const wav = new Uint8Array(44); const dv = new DataView(wav.buffer);
+  [..."RIFF"].forEach((c, i) => (wav[i] = c.charCodeAt(0))); dv.setUint32(4, 36, true);
+  [..."WAVEfmt "].forEach((c, i) => (wav[8 + i] = c.charCodeAt(0))); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 22050, true); dv.setUint32(28, 44100, true);
+  assert.deepEqual(ampAudioFormat(wav), { kind: "wav", kbps: 353, hz: 22050, channels: 1, vbr: false });
+  // MP3 MPEG1 L3 192 kbps 48 kHz joint stereo, dos tramas seguidas tras un ID3 de 20 bytes
+  const len = Math.floor(144 * 192000 / 48000);
+  const mp3 = new Uint8Array(30 + len * 2 + 4);
+  mp3.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 20]);
+  for (const o of [30, 30 + len]) mp3.set([0xff, 0xfb, 0xb4, 0x40], o);
+  assert.deepEqual(ampAudioFormat(mp3), { kind: "mp3", kbps: 192, hz: 48000, channels: 2, vbr: false });
+  assert.equal(ampFmtNeed(mp3), 30 + 4096);
+  // VBR (Xing): media real con bytes y duración
+  mp3.set([..."Xing"].map((c) => c.charCodeAt(0)), 30 + 4 + 32);
+  const vbr = ampAudioFormat(mp3);
+  assert.equal(vbr.vbr, true);
+  assert.equal(ampInfoKbps(vbr, 4_000_000, 200), 160);
+  assert.equal(ampAudioFormat(new Uint8Array(64)), null);
+  assert.equal(ampInfoKbps(null, 1, 1), 0);
+  assert.deepEqual(ampInfoLayout(0), { text: "", x: 20, labelX: 22 });
+  assert.deepEqual(ampInfoLayout(128), { text: "128", x: 2, labelX: 22 });
+  assert.deepEqual(ampInfoLayout(1411), { text: "1411", x: 0, labelX: 25 });
+  assert.doesNotMatch(html, /drawText\(c,'128',2,1,1/);
+  assert.match(html, /setAmpSrc\(t\.src\); ampFmtProbe\(t\.src\);/);
+});

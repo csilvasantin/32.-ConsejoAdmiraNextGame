@@ -82,10 +82,9 @@ export function applyFolderOrder(root, order, defaults = MAIL_FOLDER_IDS) {
     const el = root.querySelector('.mf[data-folder="' + cssAttr(id) + '"]');
     if (!el) continue;
     root.appendChild(el);
-    if (id === 'sent') {
-      const subs = root.querySelector('#mfSentSubs');
-      if (subs) root.appendChild(subs);
-    }
+    let subs = root.querySelector('.mfsubs[data-parent="' + cssAttr(id) + '"]');
+    if (!subs && id === 'sent') subs = root.querySelector('#mfSentSubs');
+    if (subs) root.appendChild(subs);
   }
   return ids;
 }
@@ -108,4 +107,78 @@ export function folderIdFromEventTarget(target, root) {
 
 export function isExpandControl(target) {
   return !!(target && target.closest && target.closest('.mfpm'));
+}
+
+export function escapeMailHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Fila de subcarpeta al estilo Outlook Express: sangría, líneas del árbol e icono. */
+export function mailSubfolderRowHtml(a, opts = {}) {
+  const id = escapeMailHtml((a && a.id) || '');
+  const name = escapeMailHtml((a && (a.nombre || a.name || a.id)) || '');
+  const n = opts.count || 0;
+  const last = !!opts.last;
+  const on = !!opts.on;
+  return '<div class="mf mf-child' + (last ? ' mf-last' : '') + (on ? ' on' : '') + '" data-agente="' + id + '" title="Misiones enviadas a ' + name + '">' +
+    '<span class="mf-gutter" aria-hidden="true"></span>' +
+    '<span data-ico="folder"></span>' +
+    '<span class="mf-lab">' + name + (n ? ' (' + n + ')' : '') + '</span></div>';
+}
+
+export const MAIL_DRAG_BODY_CLASS = 'mf-folder-drag';
+export const MAIL_DRAG_END_EVENTS = Object.freeze(['pointerup', 'mouseup', 'pointercancel', 'blur', 'dragend']);
+
+export function shouldHandleMailDragEnd(drag, ev) {
+  if (!drag) return false;
+  if (!ev) return true;
+  const type = ev.type || '';
+  if (type === 'keydown') return ev.key === 'Escape' || ev.key === 'Esc';
+  if (type === 'pointerup' || type === 'mouseup' || type === 'pointercancel') {
+    if (ev.pointerId != null && drag.pid != null && ev.pointerId !== drag.pid) return false;
+  }
+  return type === 'pointerup' || type === 'mouseup' || type === 'pointercancel' || type === 'blur' || type === 'dragend' || type === 'keydown';
+}
+
+export function startMailFolderDragStyle(body, root) {
+  if (root && root.classList) root.classList.add('mf-sort');
+  if (body && body.classList) body.classList.add(MAIL_DRAG_BODY_CLASS);
+  if (body && body.style) body.style.cursor = 'grabbing';
+}
+
+export function clearMailFolderDragStyle(body, root, folders) {
+  if (root && root.classList) root.classList.remove('mf-sort');
+  if (body && body.classList) body.classList.remove(MAIL_DRAG_BODY_CLASS);
+  if (body && body.style) {
+    const c = body.style.cursor || '';
+    if (c === 'grabbing' || c === 'grab') body.style.cursor = '';
+  }
+  const list = folders || (root && root.querySelectorAll && root.querySelectorAll('.mf[data-folder], .mf-child'));
+  if (list && typeof list.forEach === 'function') {
+    list.forEach((el) => {
+      if (el.classList) el.classList.remove('mf-dragging', 'mf-drop-before', 'mf-drop-after');
+    });
+  }
+}
+
+/** Engancha el fin del arrastre en window: pointerup/mouseup, pointercancel, blur, dragend y Escape. */
+export function bindMailFolderDragEnd(target, end, onKey) {
+  if (!target || typeof target.addEventListener !== 'function') return function () {};
+  const listeners = [];
+  for (const ev of MAIL_DRAG_END_EVENTS) {
+    const opts = ev === 'blur' ? undefined : true;
+    target.addEventListener(ev, end, opts);
+    listeners.push([ev, end, opts]);
+  }
+  if (typeof onKey === 'function') {
+    target.addEventListener('keydown', onKey, true);
+    listeners.push(['keydown', onKey, true]);
+  }
+  return function unbind() {
+    for (const [ev, fn, opts] of listeners) target.removeEventListener(ev, fn, opts);
+  };
 }

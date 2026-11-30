@@ -36,6 +36,17 @@
     var sello = String(d.version).trim();
     if (mostrado === sello) return;
     mostrado = sello;
+    // Una página puede pintar el mismo aviso con su propia piel (p. ej. el
+    // globo de la bandeja de Windows 95) sin copiar el sondeo ni el intervalo.
+    if (typeof window.__admiraAvisoVersionPintar === "function") {
+      window.__admiraAvisoVersionPintar(d, {
+        sello: sello,
+        pagina: SELLO_PAGINA,
+        hace: hace(d.deployedAt),
+        recargar: function () { window.location.reload(); }
+      });
+      return;
+    }
     var old = document.getElementById("admira-aviso-version");
     if (old) old.remove();
     var box = document.createElement("div");

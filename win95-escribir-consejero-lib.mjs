@@ -1,11 +1,10 @@
 /**
- * Escribir a los 8 consejeros principales desde la fila de Grok Bot
- * en Ver → Ordenadores y agentes (Carlos t1238u).
+ * Escribir a los consejeros del censo de Win95 desde la fila de Grok Bot
+ * en Ver → Ordenadores y agentes (Carlos t1238u; Jony Ive añadido el 30-11-2026).
  *
  * Principales de la Bandeja / ICQGram / Miscelánea (no los 16 de la mesa):
  *   Leyendas: Jobs, Wozniak, Disney, Lucas.
- *   Actuales: Elon Musk, Jensen Huang, Mira Murati, John Lasseter.
- * Jony Ive es consejero (CDO coetáneo), pero no es el cuarto principal de Actuales.
+ *   Actuales: Elon Musk, Jensen Huang, Mira Murati, John Lasseter, Jony Ive.
  *
  * El mensaje llega a la bandeja de admira.live (bot-inbox, máquina grokbot),
  * da igual qué cuenta de Grok Bot esté abierta en el Mac. Se anota el ordenador
@@ -26,6 +25,7 @@ export const CONSEJEROS_ESCRIBIR = Object.freeze([
   { id: "huang", persona: "huang", inbox: "Huang", nombre: "Jensen Huang", corto: "Jensen", grupo: "actuales", grupo_es: "Actuales", tieneChat: true },
   { id: "murati", persona: "murati", inbox: "Murati", nombre: "Mira Murati", corto: "Mira", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
   { id: "lasseter", persona: "lasseter", inbox: "Lasseter", nombre: "John Lasseter", corto: "Lasseter", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
+  { id: "ive", persona: "ive", inbox: "Ive", nombre: "Jony Ive", corto: "Jony", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
 ]);
 
 const ALIAS = {
@@ -37,6 +37,7 @@ const ALIAS = {
   huang: "huang", jensen: "huang", "jensen huang": "huang",
   murati: "murati", mira: "murati", "mira murati": "murati",
   lasseter: "lasseter", "john lasseter": "lasseter", john: "lasseter",
+  ive: "ive", jony: "ive", "jony ive": "ive", jonyive: "ive",
 };
 
 const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

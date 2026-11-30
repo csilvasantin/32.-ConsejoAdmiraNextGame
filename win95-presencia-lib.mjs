@@ -13,7 +13,7 @@
  *     encargo no se entregó, y no ha respondido después.
  * v3 (Carlos, 25-11-2026 21:05: «ES IMPOSIBLE que esté en línea Jensen y no lo esté Elon»). Los
  * consejeros viven en dos cuentas de Grok Bot: LEYENDAS (Jobs, Wozniak, Disney, Lucas) y ACTUALES
- * (Musk, Huang, Murati, Lasseter). La presencia es de la CUENTA y es uniforme dentro de ella:
+ * (Musk, Huang, Murati, Lasseter, Ive). La presencia es de la CUENTA y es uniforme dentro de ella:
  *   · en línea si CUALQUIERA de sus consejeros tiene evidencia (respuesta en hilo / encargo cerrado
  *     en 24 h, o latido < 15 min) y la cuenta no está atascada ni con el despertar roto;
  *   · atascada = hay un mensaje de Carlos sin contestar > 10 min a uno de sus consejeros y NINGÚN
@@ -39,6 +39,7 @@ export const CONSEJEROS = [
   { persona: "huang", latido: "Huang", nombre: "Jensen Huang", cuenta: "actuales", chat: true },
   { persona: "murati", latido: "Murati", nombre: "Mira Murati", cuenta: "actuales", chat: false },
   { persona: "lasseter", latido: "Lasseter", nombre: "John Lasseter", cuenta: "actuales", chat: false },
+  { persona: "ive", latido: "Ive", nombre: "Jony Ive", cuenta: "actuales", chat: false },
 ];
 
 const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);

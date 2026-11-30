@@ -1420,7 +1420,7 @@ chat de Grok Bot.
 Consejeros a los que aplica:
 
   LEYENDAS   Jobs, Wozniak, Disney y Lucas
-  ACTUALES   Musk, Huang, Murati y Lasseter
+  ACTUALES   Musk, Huang, Murati, Lasseter e Ive
 
 Un chat directo de Grok Bot (sin pasar por ICQGram) no lleva esta
 cabecera. La cabecera con caras es precisamente lo que distingue un
@@ -1652,14 +1652,14 @@ habla con /api/chat/hilo, /api/chat/enviar y /api/chat/adjunto.
 La presencia es POR CUENTA, no por silla suelta (PR #501, #515):
 
   LEYENDAS   Jobs, Wozniak, Disney, Lucas
-  ACTUALES   Musk, Huang, Murati, Lasseter
+  ACTUALES   Musk, Huang, Murati, Lasseter, Ive
 
 Una cuenta está en línea si cualquiera de los suyos tiene evidencia
 (respuesta en su hilo o encargo cerrado en 24 h, o latido < 15 min)
 y la cuenta no está atascada ni con el despertar roto. Si Carlos
 escribió y llevan más de 10 min sin respuesta, o el último despertar
 falló y nadie de la cuenta ha respondido después, quedan fuera de
-línea. Murati y Lasseter aún no tienen hilo propio en
+línea. Murati, Lasseter e Ive aún no tienen hilo propio en
 admira.live/chat/<persona> (chat:false): no se inventa la ruta.
 
 Junto al nombre del grupo puede salir el % de cupo («Leyendas · 86 %»).
@@ -2018,7 +2018,7 @@ Cada mensaje empieza así, con la hora real de Madrid:
   X, desde mi ordenador, chat de Grok Bot · HH:MM hora de Madrid
 
 (X es el nombre del consejero: Jobs, Wozniak, Disney, Lucas,
-Musk, Huang, Murati, Lasseter, …).
+Musk, Huang, Murati, Lasseter, Ive, …).
 
 Lo que no se haya comprobado se marca «sin verificar».
 Solo se pregunta cuando hay una decisión de verdad.
@@ -2079,7 +2079,7 @@ como esa silla, no como otra.
 Dos cuentas de Grok Bot, dos equipos:
 
   LEYENDAS    Jobs, Wozniak, Disney, Lucas
-  ACTUALES    Musk, Huang, Murati, Lasseter
+  ACTUALES    Musk, Huang, Murati, Lasseter, Ive
 
 Esta semana el trabajo de la experiencia lo llevan las
 Leyendas. No se despierta en bloque a consejeros dormidos.
@@ -2330,7 +2330,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <span class="verag-hint">Pulsa el nombre para plegarlo. Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos.</span>
           <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Ayuda">?</button>
         </div>
-        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 8 consejeros principales (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
+        <p class="asigintro" id="verAgAyudaTxt" hidden>Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
           <div id="verAgEncTit" style="font-weight:bold;margin:0 0 4px">Encargar</div>
@@ -2369,6 +2369,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
                 <option value="huang">Jensen Huang</option>
                 <option value="murati">Mira Murati</option>
                 <option value="lasseter">John Lasseter</option>
+                <option value="ive">Jony Ive</option>
               </optgroup>
             </select>
           </div>
@@ -7552,7 +7553,7 @@ var CONSEJO=[
   {id:'c-jobs',persona:'jobs',name:'Steve Jobs',cuenta:'leyendas'},{id:'c-wozniak',persona:'wozniak',name:'Steve Wozniak',cuenta:'leyendas'},
   {id:'c-disney',persona:'disney',name:'Walt Disney',cuenta:'leyendas'},{id:'c-lucas',persona:'lucas',name:'George Lucas',cuenta:'leyendas'},
   {id:'c-musk',persona:'musk',name:'Elon Musk',cuenta:'actuales'},{id:'c-huang',persona:'huang',name:'Jensen Huang',cuenta:'actuales'},
-  {id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales',sinChat:true},{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales',sinChat:true}
+  {id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales',sinChat:true},{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales',sinChat:true},{id:'c-ive',persona:'ive',name:'Jony Ive',cuenta:'actuales',sinChat:true}
 ];
 function chc(){ return window.ChatHiloClient||null; }
 function consejero(id){ for(var i=0;i<CONSEJO.length;i++) if(CONSEJO[i].id===id){ var c=CONSEJO[i], pr=presenciaDe(c.persona); return {id:c.id,persona:c.persona,name:c.name,cuenta:c.cuenta,sinChat:!!c.sinChat,chat:c.sinChat?null:'/chat/'+c.persona+'/',status:presenciaTxt(pr,c.sinChat),on:pr.online===true,desconocido:pr.online!==true&&pr.online!==false,real:true,hoy:pr.hoy||0,ultima:pr.ultima_respuesta||0}; } return null; }
@@ -10640,7 +10641,7 @@ function verAgFilaGrok(g){
   row.appendChild(det);
   var btns=document.createElement('div'); btns.className='btns';
   var sel=document.createElement('select'); sel.className='verAgEscr'; sel.setAttribute('aria-label','Escribir a un consejero');
-  sel.innerHTML='<option value="">Escribir a…</option><optgroup label="Leyendas"><option value="jobs">Steve Jobs</option><option value="wozniak">Steve Wozniak</option><option value="disney">Walt Disney</option><option value="lucas">George Lucas</option></optgroup><optgroup label="Actuales"><option value="musk">Elon Musk</option><option value="huang">Jensen Huang</option><option value="murati">Mira Murati</option><option value="lasseter">John Lasseter</option></optgroup>';
+  sel.innerHTML='<option value="">Escribir a…</option><optgroup label="Leyendas"><option value="jobs">Steve Jobs</option><option value="wozniak">Steve Wozniak</option><option value="disney">Walt Disney</option><option value="lucas">George Lucas</option></optgroup><optgroup label="Actuales"><option value="musk">Elon Musk</option><option value="huang">Jensen Huang</option><option value="murati">Mira Murati</option><option value="lasseter">John Lasseter</option><option value="ive">Jony Ive</option></optgroup>';
   sel.addEventListener('click',function(e){ e.stopPropagation(); });
   sel.addEventListener('change',function(e){ e.stopPropagation(); if(sel.value){ verAgAbrirMensaje(g,sel.value); sel.value=''; } });
   btns.appendChild(sel);
@@ -10890,7 +10891,7 @@ function verAgEnviarControl(){
     .catch(function(){ if(btn) btn.disabled=false; if(st) st.textContent='No se pudo encolar: sin conexión.'; });
 }
 var VERAG_MSG_URL='/api/win95/escribir-consejero';
-var VERAG_MSG_NOMBRE={jobs:'Steve Jobs',wozniak:'Steve Wozniak',disney:'Walt Disney',lucas:'George Lucas',musk:'Elon Musk',huang:'Jensen Huang',murati:'Mira Murati',lasseter:'John Lasseter'};
+var VERAG_MSG_NOMBRE={jobs:'Steve Jobs',wozniak:'Steve Wozniak',disney:'Walt Disney',lucas:'George Lucas',musk:'Elon Musk',huang:'Jensen Huang',murati:'Mira Murati',lasseter:'John Lasseter',ive:'Jony Ive'};
 function verAgCerrarMensaje(){
   VERAG.msg=null; VERAG.msgPersona=null;
   verAgPegarLimpiar('msg');
@@ -13300,8 +13301,8 @@ function boot(){
 </script>
 <script type="module">
   /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */
-  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261130-misiones-consejeros';
-  import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-consejeros';
+  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261130-misiones-ive';
+  import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-ive';
   import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;

@@ -18,10 +18,10 @@ import { desdeEncargo, MARCA_ARQ } from './win95-arquitecto-lib.mjs';
 const raiz = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(raiz, 'windows95/index.html'), 'utf8');
 
-test('el censo de carpetas coincide con ICQGram, la Bandeja y CONSEJEROS_ICQ (4+4)', () => {
-  assert.equal(CONSEJEROS_ACTUALES.length, 4);
+test('el censo de carpetas coincide con ICQGram, la Bandeja y CONSEJEROS_ICQ (5+4)', () => {
+  assert.equal(CONSEJEROS_ACTUALES.length, 5);
   assert.equal(CONSEJEROS_LEYENDAS.length, 4);
-  assert.deepEqual(CONSEJEROS_ACTUALES.map((c) => c.nombre), ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'John Lasseter']);
+  assert.deepEqual(CONSEJEROS_ACTUALES.map((c) => c.nombre), ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'John Lasseter', 'Jony Ive']);
   assert.deepEqual(CONSEJEROS_LEYENDAS.map((c) => c.nombre), ['Steve Jobs', 'Steve Wozniak', 'Walt Disney', 'George Lucas']);
   assert.deepEqual(CONSEJEROS_MAIL.map((c) => c.id).sort(), PRESENCIA.map((c) => c.persona).sort());
   assert.deepEqual(
@@ -34,7 +34,8 @@ test('el censo de carpetas coincide con ICQGram, la Bandeja y CONSEJEROS_ICQ (4+
   // El Consejo completo tiene 8+8 sillas: no se inventan aquí las que no están en Win95.
   assert.equal(SILLAS_CONSEJO.length, 8);
   assert.ok(SILLAS_CONSEJO.some((s) => s.coetaneos === 'Ruth Porat'));
-  assert.ok(!CONSEJEROS_MAIL.some((c) => c.id === 'porat' || c.id === 'ive' || c.id === 'ratti' || c.id === 'reynolds'));
+  assert.ok(CONSEJEROS_MAIL.some((c) => c.id === 'ive' && c.nombre === 'Jony Ive'));
+  assert.ok(!CONSEJEROS_MAIL.some((c) => c.id === 'porat' || c.id === 'ratti' || c.id === 'reynolds' || c.id === 'y'));
 });
 
 test('los grupos son Consejeros actuales (abierto) y Legendarios (plegado)', () => {
@@ -52,16 +53,22 @@ test('resolverConsejeroMision: campo, texto, DeepAgent del censo, o Sin consejer
   assert.equal(resolverConsejeroMision({ target_persona: 'Cypher' }).id, 'huang');
   assert.equal(resolverConsejeroMision({ para: 'Merovingio · MacMini' }).id, 'musk');
   assert.equal(resolverConsejeroMision({ nombre: 'Mouse' }).id, 'lasseter');
-  // Oráculo→Porat e Ive no están en el censo de Win95: no se inventa la carpeta.
-  assert.equal(resolverConsejeroMision({ nombre: 'Oraculo', de: 'Carlos (Arquitecto)' }).id, SIN_CONSEJERO.id);
-  assert.equal(resolverConsejeroMision({ nombre: 'Neo', para: 'Neo · MacStudio' }).id, SIN_CONSEJERO.id);
+  assert.equal(resolverConsejeroMision({ nombre: 'Arquitecto', de: 'Carlos (Arquitecto)' }).id, 'ive');
+  assert.equal(resolverConsejeroMision({ para: 'Arquitecto · MacStudio' }).id, 'ive');
+  assert.equal(resolverConsejeroMision({ consejero: 'Jony Ive' }).id, 'ive');
+  // «Carlos (Arquitecto)» es la firma del compositor, no el DeepAgent.
   assert.equal(resolverConsejeroMision({ de: 'Carlos (Arquitecto)', accion: 'abre la ventana' }).id, SIN_CONSEJERO.id);
+  // Oráculo→Porat no está en el censo de Win95.
+  assert.equal(resolverConsejeroMision({ nombre: 'Oraculo', de: 'Carlos (Arquitecto)' }).id, SIN_CONSEJERO.id);
+  // «Ive» no se come «admira.live» ni «Olivetti».
+  assert.equal(resolverConsejeroMision({ accion: 'publica en admira.live el recorte de Olivetti' }).id, SIN_CONSEJERO.id);
+  assert.equal(resolverConsejeroMision({ nombre: 'Neo', para: 'Neo · MacStudio' }).id, SIN_CONSEJERO.id);
   // Dos consejeros en el mismo texto: no se elige uno al azar.
   assert.equal(resolverConsejeroMision({ accion: 'Jobs y Disney revisan el arte' }).id, SIN_CONSEJERO.id);
   assert.equal(consejeroPorTexto('jensen').id, 'huang');
   assert.equal(consejeroPorDeepAgent('trinitymbp16').id, 'murati');
   assert.equal(consejeroPorId('sin-consejero').nombre, 'Sin consejero');
-  assert.deepEqual(Object.keys(DEEPAGENT_A_CONSEJERO).sort(), ['cypher', 'merovingio', 'mouse', 'trinity']);
+  assert.deepEqual(Object.keys(DEEPAGENT_A_CONSEJERO).sort(), ['arquitecto', 'cypher', 'merovingio', 'mouse', 'trinity']);
 });
 
 test('contar y filtrar por grupo o carpeta, incluida Sin consejero', () => {

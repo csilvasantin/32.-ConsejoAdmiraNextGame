@@ -14,3 +14,10 @@ test('el aviso sondea /version.json sin caché y empieza por el sello', () => {
 test('no hay service worker que pueda congelar la home', () => {
   assert.doesNotMatch(html, /serviceWorker\.register/);
 });
+
+test('una página puede pintar el aviso con su propia piel sin copiar el sondeo', () => {
+  assert.match(js, /__admiraAvisoVersionPintar/);
+  assert.match(js, /setInterval\(sondea, 120000\)/);
+  assert.match(js, /visibilitychange/);
+  assert.match(js, /SELLO_PAGINA && sello !== SELLO_PAGINA/);
+});

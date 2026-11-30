@@ -98,6 +98,11 @@ jq -n --arg v "$SELLO" --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
 echo "  ✓ $SELLO · $ADMIRA_RELEASE_AGENT · $ADMIRA_RELEASE_MACHINE"
 if [ "$NOVEDADES_JSON" != "[]" ]; then echo "  ✓ novedades: $NOVEDADES_JSON"; fi
 
+# Historial de releases para Inicio → Ayuda (y admiranext.com/webmaster).
+# Se publica /releases.json (público, como /version.json: solo sello, quién, novedades; sin secretos)
+# y una copia en /windows95/releases.json. Cada deploy añade el sello nuevo al historial ya publicado.
+node tools/win95-releases-append.mjs   --tmp "$TMP"   --version "$TMP/version.json"   --seed windows95/releases.json   --live-url "https://www.admira.live/releases.json"   --live-version-json "${VERSION_PUBLICADA:-}"
+
 # UN SITIO PUBLICADO, UN SOLO SELLO (MorfeoMacMini, 11-08-2026 · normas 07/09).
 # El sello de /version.json se leia de control/index.html, pero quien entra en / ve el
 # <meta> de index.html: dos ficheros distintos, y acabaron divergiendo. El 11-ago

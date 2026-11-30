@@ -3251,6 +3251,25 @@ function ampJumpDialog(){
   makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
   filter(); setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
 }
+/* Teclas multimedia y «Ahora suena» del sistema (Media Session API) mientras Winamp suena o está en pausa (#7918).
+   Parado o cerrado suelta las teclas, para no quitárselas al Media Player ni a otras pestañas. */
+function ampMediaMeta(st,i,t){ if(st==='stop'||!t) return null; return {title:String(t.title||'').trim()||('Pista '+(i+1)), artist:String(t.artist||'Admira Studio').trim(), album:'Winamp · admira.live', state:st==='pause'?'paused':'playing'}; }
+var AMP_MS={key:'',on:false};
+function ampMsSeek(d){ if(PL.state==='stop') return; var du=trackDur(PL.cur); if(!(du>0)) return; var t=clamp(elapsed()+d,0,du); seekTo(t/du); SEEK.set(t/du,true); }
+function ampMediaSessionSync(force){
+  var ms=navigator.mediaSession; if(!ms||typeof MediaMetadata==='undefined') return;
+  var m=PL.open?ampMediaMeta(PL.state,PL.cur,CONFIG.tracks[PL.cur]):null, key=m?[PL.cur,m.title,m.artist,m.state].join('|'):'';
+  if(key===AMP_MS.key&&!force) return; AMP_MS.key=key;
+  var acts={play:function(){ if(PL.state!=='play') qs('#bPlay').click(); }, pause:function(){ if(PL.state==='play') qs('#bPause').click(); }, stop:function(){ qs('#bStop').click(); },
+    previoustrack:function(){ qs('#bPrev').click(); }, nexttrack:function(){ qs('#bNext').click(); },
+    seekbackward:function(){ ampMsSeek(-5); }, seekforward:function(){ ampMsSeek(5); }};
+  try{
+    if(!m){ if(AMP_MS.on){ Object.keys(acts).forEach(function(a){ try{ ms.setActionHandler(a,null); }catch(e){} }); ms.metadata=null; ms.playbackState='none'; AMP_MS.on=false; } return; }
+    if(!AMP_MS.on){ Object.keys(acts).forEach(function(a){ try{ ms.setActionHandler(a,acts[a]); }catch(e){} }); AMP_MS.on=true; }
+    ms.metadata=new MediaMetadata({title:m.title,artist:m.artist,album:m.album,artwork:[{src:'icons/amp-logo.png',sizes:'302x384',type:'image/png'}]});
+    ms.playbackState=m.state;
+  }catch(e){}
+}
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -10935,7 +10954,7 @@ function closeAmp(){
   stop();
   if(A.el){ try{ A.el.pause(); }catch(e){} try{ A.el.removeAttribute('src'); A.el.src=''; A.el.load(); }catch(e){} }
   ['#amp','#eqw','#plw'].forEach(function(s){ qs(s).style.display='none'; });
-  PL.open=false; removeTask('amp');
+  PL.open=false; removeTask('amp'); ampMediaSessionSync();
 }
 function toggleSub(id,togId){
   var w=qs(id), hidden=w.getAttribute('data-hidden')==='1';
@@ -11732,7 +11751,7 @@ function init(){
 
   // bucles
   var lastT=0;
-  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); drawInfo(); drawPlInfo(); drawEqGraph(); ampUpdateSeek(); } }catch(e){} requestAnimationFrame(frame); }
+  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); drawInfo(); drawPlInfo(); drawEqGraph(); ampUpdateSeek(); ampMediaSessionSync(); } }catch(e){} requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
   setInterval(seqTick,25);
   setInterval(function(){

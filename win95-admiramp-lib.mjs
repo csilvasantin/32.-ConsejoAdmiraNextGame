@@ -680,3 +680,17 @@ export function ampJumpMatches(tracks, query) {
   });
   return out;
 }
+
+/**
+ * Metadatos para la Media Session del sistema (teclas multimedia, «Ahora suena» de macOS/Windows/Android):
+ * null si Winamp está parado, para no robarle las teclas al Media Player ni a otras pestañas (#7918).
+ */
+export function ampMediaMeta(state, idx, track) {
+  if (state === "stop" || !track) return null;
+  return {
+    title: String(track.title || "").trim() || "Pista " + (idx + 1),
+    artist: String(track.artist || "Admira Studio").trim(),
+    album: "Winamp · admira.live",
+    state: state === "pause" ? "paused" : "playing",
+  };
+}

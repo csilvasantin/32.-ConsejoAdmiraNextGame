@@ -611,3 +611,15 @@ test("J: saltar a canción filtra la lista por palabras, sin tildes (#7913)", as
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /function ampJumpDialog\(/);
 });
+
+test("teclas multimedia: metadatos de la Media Session solo con Winamp sonando o en pausa (#7918)", async () => {
+  const { ampMediaMeta } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Lenny Kravitz", title: "Mr. Cab Driver" };
+  assert.deepEqual(ampMediaMeta("play", 1, t), { title: "Mr. Cab Driver", artist: "Lenny Kravitz", album: "Winamp · admira.live", state: "playing" });
+  assert.equal(ampMediaMeta("pause", 1, t).state, "paused");
+  assert.equal(ampMediaMeta("stop", 1, t), null);
+  assert.equal(ampMediaMeta("play", 4, { artist: "", title: "" }).title, "Pista 5");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampMediaSessionSync\(/);
+  assert.match(html, /ampMediaSessionSync\(\); \} \}catch\(e\)\{\}/);
+});

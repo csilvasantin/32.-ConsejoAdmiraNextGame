@@ -1626,6 +1626,8 @@ Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 ←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
+⏏ abre archivos locales: los añade a la lista y suena
+el primero, como en Winamp (#7892).
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
 vía /api/win95/emision y las descargas #AdmiraMediaPlayer.
@@ -2406,7 +2408,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bPause" style="left:58px;top:73px"></div>
       <div class="sk tp" id="bStop" style="left:81px;top:73px"></div>
       <div class="sk tp" id="bNext" style="left:104px;top:73px"></div>
-      <div class="sk tp" id="bEject" style="left:133px;top:74px;width:22px;height:16px"></div>
+      <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
       <div class="sk tog on" id="tRep" style="left:206px;top:76px;width:30px;height:12px">REP</div>
       <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
@@ -10826,6 +10828,7 @@ function ampAddLocalFiles(files){
   saveAmpListState();
   if(CONFIG.tracks.length){ PL.sel=start; renderPlaylist(); }
   overrideMarq('ANADIDAS: '+files.length);
+  return start;
 }
 function ampImportTrack(item){
   if(!item||!item.url) return {ok:false,msg:'Sin URL pública'};
@@ -11716,7 +11719,9 @@ function init(){
     try{ localStorage.setItem('admiramp.timeRemaining',LCD_TIME.remaining?'1':'0'); }catch(_){}
     overrideMarq('TIEMPO: '+(LCD_TIME.remaining?'RESTANTE':'TRANSCURRIDO'));
   },true);
-  qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
+  // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
+  var AMP_EJECT_PLAY=false;
+  qs('#bEject').addEventListener('click',function(){ AMP_EJECT_PLAY=true; overrideMarq('ABRIR ARCHIVO...'); qs('#ampFile').click(); });
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });
@@ -11734,8 +11739,8 @@ function init(){
   document.addEventListener('pointerdown',function(e){ var menu=qs('#eqPresetMenu'); if(!menu||menu.hidden) return; if(e.target.closest&&(e.target.closest('#eqPresetMenu')||e.target.closest('#eqPre'))) return; menu.classList.remove('on'); menu.hidden=true; });
   renderPlaylist(); drawEqGraph(); layoutAllAmp();
   loadAmpListState();
-  qs('#ampAdd').addEventListener('click',function(){ qs('#ampFile').click(); });
-  qs('#ampFile').addEventListener('change',function(){ var files=this.files; if(files&&files.length) ampAddLocalFiles(files); this.value=''; });
+  qs('#ampAdd').addEventListener('click',function(){ AMP_EJECT_PLAY=false; qs('#ampFile').click(); });
+  qs('#ampFile').addEventListener('change',function(){ var files=this.files, playNow=AMP_EJECT_PLAY; AMP_EJECT_PLAY=false; if(files&&files.length){ var first=ampAddLocalFiles(files); if(playNow&&typeof first==='number'&&first<CONFIG.tracks.length) play(first); } this.value=''; });
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);
   qs('#ampMisc').addEventListener('click',function(){ overrideMarq('VARIOS'); });

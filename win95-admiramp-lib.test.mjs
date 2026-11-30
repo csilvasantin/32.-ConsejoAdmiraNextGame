@@ -667,3 +667,15 @@ test("tooltip de fila con el nombre completo y la duración (#7932)", async () =
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /r\.title=plRowTitle\(i,t,trackTime\(i\)\);/);
 });
+
+test("pista rota: reintenta, luego la salta; para al final o si no queda ninguna (#7937)", async () => {
+  const { ampErrorPlan } = await import("./win95-admiramp-lib.mjs");
+  assert.equal(ampErrorPlan({ errN: 1 }), "retry");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 5 }), "skip");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 0 }), "stop");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true }), "stop");
+  assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true, repeat: true }), "skip");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampTrackFailed\(/);
+  assert.match(html, /\.prow\.bad/);
+});

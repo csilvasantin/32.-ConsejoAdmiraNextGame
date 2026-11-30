@@ -189,6 +189,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .vs .knob{left:0;width:14px;height:9px}
 .eql{width:22px;text-align:center;font:bold 6px/1 Arial,sans-serif;color:#a0a0b4}
 #plist{background:#000;overflow:hidden;overflow-x:hidden;font:9px/12px Arial,sans-serif;color:#00e000}
+.prow.bad,.prow.bad .d{color:#6a6a6a;text-decoration:line-through}
 .prow{height:12px;padding:0 8px 0 3px;display:flex;white-space:nowrap;min-width:0;overflow:hidden;box-sizing:border-box}
 .prow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .prow .d{padding-left:6px}
@@ -3058,7 +3059,22 @@ function hookMediaSource(){
   if(!A.ctx||!A.el||A.elNode) return;
   try{ A.elNode=A.ctx.createMediaElementSource(A.el); A.elNode.connect(A.input); }catch(e){}
 }
+/* Pista que no se puede reproducir: tras 2 reintentos se marca (gris tachada) y Winamp pasa a la siguiente, como el original (#7937). */
+function ampErrorPlan(o){ o=o||{}; var n=o.errN||1, mr=o.maxRetries==null?2:o.maxRetries; if(n<=mr) return 'retry'; if((o.playable==null?1:o.playable)<=0) return 'stop'; if(o.isLast&&!o.repeat&&!o.shuffle) return 'stop'; return 'skip'; }
+function ampTrackFailed(){
+  var t=CONFIG.tracks[PL.cur]; if(!t) return;
+  t.broken=true; renderPlaylist();
+  var n=CONFIG.tracks.length, ok=CONFIG.tracks.filter(function(x){ return !x.broken; }).length;
+  var plan=ampErrorPlan({errN:99,isLast:PL.cur===n-1,repeat:PL.repeat,shuffle:PL.shuffle,playable:ok});
+  overrideMarq('NO SE PUEDE REPRODUCIR: '+(PL.cur+1)+'. '+(t.title||''));
+  if(PL.state!=='play') return;
+  if(plan==='stop'){ stop(); return; }
+  var from=PL.cur; setTimeout(function(){ if(PL.state==='play'&&PL.cur===from) step(1); },900);
+}
 function onAmpAudioError(){
+  if(A.errFor!==A.trackSrc){ A.errFor=A.trackSrc; A.errN=0; }
+  A.errN++;
+  if(ampErrorPlan({errN:A.errN})!=='retry'||/^(blob:|file:|data:)/i.test(A.directSrc||'')){ ampTrackFailed(); return; }
   if(A._retrying||!A.directSrc) return;
   if(A.usingProxy){
     var direct=audioUrlPermitida(A.directSrc);
@@ -3402,7 +3418,7 @@ function renderPlaylist(){
     r.addEventListener('dblclick',function(){ play(i); });
     box.appendChild(r);
   });
-  qsa('.prow',box).forEach(function(r,i){ r.classList.toggle('cur',i===PL.cur); r.classList.toggle('sel',i===PL.sel); });
+  qsa('.prow',box).forEach(function(r,i){ r.classList.toggle('cur',i===PL.cur); r.classList.toggle('sel',i===PL.sel); r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken)); });
   box.scrollTop=keepTop;
   // Sigue a la canción que suena cuando cambia (como Winamp): la fila actual entra en vista moviendo lo mínimo (#7923).
   if(PL_SCROLL.cur!==PL.cur){ PL_SCROLL.cur=PL.cur; box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.cur,12); }

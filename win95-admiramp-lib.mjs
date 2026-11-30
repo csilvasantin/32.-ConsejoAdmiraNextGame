@@ -739,3 +739,14 @@ export function plRowTitle(i, t, time) {
   const n = (i + 1) + ". " + (t.artist || "Admira Studio") + " - " + (t.title || "");
   return time && /\d/.test(time) ? n + " (" + time + ")" : n;
 }
+
+/**
+ * Pista que no se puede reproducir (#7937): tras los reintentos (errN > maxRetries) Winamp la marca
+ * y pasa a la siguiente; para si es la última sin repetir o si ya no queda ninguna reproducible.
+ */
+export function ampErrorPlan({ errN = 1, maxRetries = 2, isLast = false, repeat = false, shuffle = false, playable = 1 } = {}) {
+  if (errN <= maxRetries) return "retry";
+  if (playable <= 0) return "stop";
+  if (isLast && !repeat && !shuffle) return "stop";
+  return "skip";
+}

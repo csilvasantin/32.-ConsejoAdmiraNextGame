@@ -622,6 +622,37 @@ export function eqWaveSamples(wave, width = 113) {
 }
 
 /**
+ * Atajos de teclado clásicos de Winamp cuando la ventana del player (o su EQ/lista) está activa:
+ * Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ · ←/→ ±5 s · ↑/↓ volumen ±5 % · S mezcla · R repetir.
+ * Devuelve null si la tecla no es un atajo o lleva Ctrl/Alt/Cmd (no robar atajos del sistema).
+ */
+export const AMP_KEYS = {
+  z: "prev", x: "play", c: "pause", v: "stop", b: "next", s: "shuffle", r: "repeat",
+  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown",
+};
+export function ampKeyAction(key, mods = {}) {
+  if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
+  return AMP_KEYS[String(key).toLowerCase()] || null;
+}
+/**
+ * Tiempo del visor LCD de Winamp: transcurrido «MM:SS» o, en modo restante (clic sobre los dígitos),
+ * lo que falta con signo «-». Sin duración conocida el restante cae a transcurrido.
+ */
+export function lcdTimeText(elapsedSec, durationSec, remaining = false) {
+  const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+  const e = Math.max(0, Number(elapsedSec) || 0);
+  const d = Number(durationSec) || 0;
+  if (remaining && d > 0) {
+    const r = Math.max(0, d - e);
+    return { neg: true, text: pad(r / 60) + ":" + pad(r % 60) };
+  }
+  return { neg: false, text: pad(e / 60) + ":" + pad(e % 60) };
+}
+/** El clic cae sobre los dígitos del tiempo (franja superior del LCD 93×42) y no sobre el visualizador. */
+export function lcdHitsTime(y, canvasH = 42) {
+  return Number(y) >= 0 && Number(y) < canvasH * 0.45;
+}
+/**
  * Rueda del ratón sobre la ventana del player: volumen ±5 % por muesca, como en Winamp (#7900).
  * deltaY < 0 (rueda arriba) sube; el resultado queda en 0..1 y redondeado a centésimas.
  */

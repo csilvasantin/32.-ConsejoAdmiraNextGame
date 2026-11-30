@@ -632,10 +632,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 /* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
 #mpw .mpv{position:absolute;left:6px;right:6px;top:44px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#mpw.mp-file-drop,#mpStage.mp-file-drop{outline:2px dashed #000080;outline-offset:-4px}
 #mpw .mptrk{top:auto;bottom:50px}
 #mpw .mpbtns{top:auto;bottom:26px}
 #mpVideo,#mpVideo2,#mpFrame,#mpImg{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border:0;display:none;background:#000}
 #mpVideo,#mpVideo2,#mpImg{object-fit:contain;pointer-events:auto}
+#mpStage.mp-fill .mpVid,#mpStage.mp-fill #mpImg{object-fit:cover}
 #mpFrame{pointer-events:none}
 #mpw .menubar span{cursor:default}
 #mpw .menubar span.open,#mpw .menubar span.hl{background:#000080;color:#fff}
@@ -730,6 +732,8 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #mpList .it{display:flex;align-items:center;min-height:22px;padding:3px 6px;cursor:pointer;font:11px 'MS Sans Serif',Arial,sans-serif;color:#000}
 #mpList .it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mpList .it .tag{flex:none;margin-left:8px;color:#000080;white-space:nowrap}
+#mpList .it:focus{outline:1px dotted #000;outline-offset:-3px;background:#dfdfdf}
+#mpList .it.sel:focus{outline-color:#fff}
 #mpList .it.sel{background:#000080;color:#fff}
 #mpList .it.sel .tag{color:#fff}
 #mpList .it:active{background:#000080;color:#fff}
@@ -1618,6 +1622,12 @@ descargas de Napster etiquetadas #winamp y, si hay, con piezas de
 Stock que ya traen esa etiqueta. Al abrir el icono NO arranca solo
 (openAmp(false)). Suena al pulsar Reproducir o al abrir una pista
 de Descargas.
+Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
+←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881).
+Clic en el tiempo del visor: transcurrido ↔ restante
+(-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
+⏏ abre archivos locales: los añade a la lista y suena
+el primero, como en Winamp (#7892).
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
 vía /api/win95/emision y las descargas #AdmiraMediaPlayer.
@@ -2272,12 +2282,12 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="mpw" class="win" style="left:140px;top:28px;width:356px;height:372px;display:none">
       <div class="tb"><span data-ico="media"></span><span class="t" id="mpT">Admira Media Player</span><span class="x" data-min="mpw">_</span><span class="x" id="mpMax" title="Pantalla completa">□</span><span class="x gap" data-close="mpw">×</span></div>
       <div class="menubar" id="mp-menubar"><span data-mp-menu="archivo"><u>A</u>rchivo</span><span data-mp-menu="edicion"><u>E</u>dición</span><span data-mp-menu="dispositivo"><u>D</u>ispositivo</span><span data-mp-menu="escala">E<u>s</u>cala</span><span data-mp-menu="ayuda">Ay<u>u</u>da</span></div>
-      <div class="mpv" id="mpStage"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
+      <div class="mpv" id="mpStage" title="Arrastra aquí un vídeo, audio o imagen local para abrirlo"><video id="mpVideo" class="mpVid on" playsinline webkit-playsinline></video><video id="mpVideo2" class="mpVid" playsinline webkit-playsinline></video><img id="mpImg" alt=""><iframe id="mpFrame" allow="autoplay; fullscreen" title="admira.tv"></iframe>
         <div id="mpCard"><div class="bars"><i style="background:#c0c0c0"></i><i style="background:#c0c000"></i><i style="background:#00c0c0"></i><i style="background:#00c000"></i><i style="background:#c000c0"></i><i style="background:#c00000"></i><i style="background:#0000c0"></i></div><div class="low"></div><div class="box">admira.tv · <span id="mpTag">#win95</span><small id="mpMsg">Esperando contenidos de admira.studio…</small></div></div>
       </div>
       <div class="mptrk"><div class="groove"></div><div class="ticks"></div><div class="thumb" id="mpThumb"></div></div>
       <div class="mpbtns"><button class="btn" id="mpPlay" type="button" title="Reproducir"></button><button class="btn" id="mpStop" type="button" title="Detener"></button><span class="sep"></span><button class="btn" id="mpPrev" type="button" title="Anterior"></button><button class="btn" id="mpNext" type="button" title="Siguiente"></button><span class="sep"></span><button class="btn" id="mpEject" type="button" title="Lista de reproducción"></button><span id="mpLive"><i></i>SIN SEÑAL</span><span id="mpPos" hidden></span></div>
-      <div id="mpList" role="listbox" aria-label="Playlist"></div>
+      <div id="mpList" role="listbox" tabindex="0" aria-label="Playlist · flechas para navegar, Intro para reproducir, Escape para cerrar"></div>
       <div class="sbar1" id="mpSt">Listo</div>
       <input type="file" id="mpFile" accept="video/*,audio/*,image/*" hidden>
       <div id="mp-menu" class="win cmenu note-menu" hidden></div>
@@ -2398,7 +2408,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bPause" style="left:58px;top:73px"></div>
       <div class="sk tp" id="bStop" style="left:81px;top:73px"></div>
       <div class="sk tp" id="bNext" style="left:104px;top:73px"></div>
-      <div class="sk tp" id="bEject" style="left:133px;top:74px;width:22px;height:16px"></div>
+      <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
       <div class="sk tog on" id="tRep" style="left:206px;top:76px;width:30px;height:12px">REP</div>
       <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
@@ -3218,6 +3228,8 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
 }
+var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown'};
+function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
 function wheelVolume(v,dy,st){ st=st||0.05; v=clamp(+v||0,0,1); dy=+dy||0; if(!dy) return v; return Math.round(clamp(v+(dy<0?st:-st),0,1)*100)/100; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
@@ -3269,13 +3281,17 @@ function drawViz(c,t){
     }
   }
 }
+/* Tiempo del LCD: clic sobre los dígitos alterna transcurrido / restante, como en Winamp (#7886). */
+var LCD_TIME={remaining:false}; try{ LCD_TIME.remaining=localStorage.getItem('admiramp.timeRemaining')==='1'; }catch(e){}
+function lcdTimeText(el,d,rem){ el=Math.max(0,+el||0); d=+d||0; if(rem&&d>0){ var r=Math.max(0,d-el); return {neg:true,text:pad2(r/60)+':'+pad2(r%60)}; } return {neg:false,text:pad2(el/60)+':'+pad2(el%60)}; }
+function lcdHitsTime(y,h){ h=h||42; return y>=0&&y<h*0.45; }
 function drawLCD(t){
   var c=lcdCtx; if(!c||!lcdBg) return; c.drawImage(lcdBg,0,0);
   var st=ampVisorState();
   if(st==='play'){ c.fillStyle='#00e000'; for(var r=0;r<7;r++) c.fillRect(3,4+r,r<4?r+1:7-r,1); }
   else if(st==='pause'){ c.fillStyle='#e0a000'; c.fillRect(3,4,2,7); c.fillRect(6,4,2,7); }
   else { c.fillStyle='#a03030'; c.fillRect(3,4,7,7); }
-  if(st!=='stop'&&!(st==='pause'&&Math.floor(t/500)%2===0)){ var e=elapsed(); drawText(c,pad2(e/60)+':'+pad2(e%60),20,3,2,'#00e000'); }
+  if(st!=='stop'&&!(st==='pause'&&Math.floor(t/500)%2===0)){ var lt=lcdTimeText(elapsed(),trackDur(PL.cur),LCD_TIME.remaining); if(lt.neg) drawText(c,'-',13,7,1,'#00e000'); drawText(c,lt.text,20,3,2,'#00e000'); }
   drawViz(c,t);
 }
 function drawInfo(){
@@ -8227,7 +8243,7 @@ function wireBrowser(){
 }
 
 /* ---------- Admira Media Player: piezas de admira.studio vía admira.tv ---------- */
-var MP={open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
+var MP={rate:1,repeat:false,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
 function mpNormTag(t){ return String(t||'').replace(/^#/,'').toLowerCase(); }
 function mpPiezaClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
@@ -8374,6 +8390,23 @@ function mpToggleIcon(){
   btn.title=on?'Pausa':'Reproducir';
   btn.setAttribute('aria-label',btn.title);
 }
+function mpSetRate(rate){
+  if([0.5,0.75,1,1.25,1.5,2].indexOf(rate)<0) return;
+  if(!MP.swap&&MP.mode!=='video') return;
+  MP.rate=rate;
+  mpAllVids().forEach(mpApplyRateTo);
+}
+function mpApplyRateTo(v){
+  if(!v) return;
+  v.defaultPlaybackRate=MP.rate||1;
+  v.playbackRate=MP.rate||1;
+}
+function mpRateMenu(){
+  var enabled=!!MP.swap||MP.mode==='video';
+  return [0.5,0.75,1,1.25,1.5,2].map(function(rate){
+    return {l:((MP.rate||1)===rate?'✓ ':'')+'Velocidad '+String(rate).replace('.',',')+'×'+(rate===1?' (normal)':''),disabled:!enabled,fn:function(){mpSetRate(rate);}};
+  });
+}
 function mpApplyVolTo(v){
   if(!v) return;
   v.muted=!!SYSVOL.muted; v.volume=SYSVOL.muted?0:Math.max(0,Math.min(1,SYSVOL.v));
@@ -8447,6 +8480,7 @@ function mpLoadVideo(url, opts){
   function ready(){
     if(!MP.swap||MP.swap.next!==next) return;
     mpCancelSwap();
+    mpApplyRateTo(next);
     mpRevealNext(next);
     if(opts.onReady) opts.onReady();
   }
@@ -8454,7 +8488,7 @@ function mpLoadVideo(url, opts){
   next.addEventListener('playing',ready);
   next.addEventListener('canplay',ready);
   next.addEventListener('error',fail);
-  next.src=url;
+  next.src=url; mpApplyRateTo(next);
   if(!opts.paused) next.play().catch(function(){ try{ next.muted=true; next.play().catch(function(){}); }catch(e){} });
 }
 function mpTune(msg){
@@ -8557,6 +8591,11 @@ function mpSkip(dir){
   mpToggleIcon();
   mpPaintList();
 }
+function mpToggleRepeat(){
+  MP.repeat=!MP.repeat;
+  mpAllVids().forEach(function(v){ v.loop=MP.repeat; });
+  mpStatus(MP.repeat?'Repetir pieza: activado':'Repetir pieza: desactivado');
+}
 function mpPrevPiece(){ mpSkip(-1); }
 function mpNextPiece(auto){
   if(auto&&(!MP.playing||MP.paused)) return;
@@ -8586,6 +8625,8 @@ function mpListOpen(){ var el=qs('#mpList'); return !!(el&&el.classList.contains
 function mpPaintList(){
   var el=qs('#mpList'); if(!el||!mpListOpen()) return;
   var list=mpPlaylist(), i, row, tEl, tagEl, p, sel;
+  var focused=el.contains(document.activeElement)?document.activeElement:null;
+  var focusKey=focused&&focused.getAttribute('data-local')?'local':focused&&focused.getAttribute('data-i');
   el.innerHTML='';
   if(!MP.known&&!MP.local){ el.innerHTML='<div class="empty">Cargando playlist…</div>'; return; }
   if(!list.length&&!MP.local){ el.innerHTML='<div class="empty">No hay contenidos (0/0)</div>'; return; }
@@ -8593,7 +8634,7 @@ function mpPaintList(){
     row=document.createElement('div');
     sel=!!MP.localPlaying;
     row.className='it'+(sel?' sel':'');
-    row.setAttribute('role','option');
+    row.setAttribute('role','option'); row.tabIndex=-1;
     row.setAttribute('data-local','1');
     row.setAttribute('aria-selected',sel?'true':'false');
     tEl=document.createElement('span'); tEl.className='t'; tEl.textContent=MP.local.titulo||'Archivo local';
@@ -8606,7 +8647,7 @@ function mpPaintList(){
     sel=!MP.localPlaying&&i===MP.piece;
     row=document.createElement('div');
     row.className='it'+(sel?' sel':'');
-    row.setAttribute('role','option');
+    row.setAttribute('role','option'); row.tabIndex=-1;
     row.setAttribute('data-i',String(i));
     row.setAttribute('aria-selected',sel?'true':'false');
     tEl=document.createElement('span'); tEl.className='t'; tEl.textContent=p.titulo||('Pieza '+(i+1));
@@ -8614,8 +8655,30 @@ function mpPaintList(){
     row.appendChild(tEl); row.appendChild(tagEl);
     el.appendChild(row);
   }
-  row=el.querySelector('.it.sel');
+  if(focusKey!==null&&focusKey!==undefined){
+    var restore=el.querySelector(focusKey==='local'?'[data-local]':'[data-i="'+focusKey+'"]');
+    (restore||el).focus({preventScroll:true});
+  }
+  row=el.querySelector('.it:focus')||el.querySelector('.it.sel');
   if(row&&row.scrollIntoView) try{ row.scrollIntoView({block:'nearest'}); }catch(e){ row.scrollIntoView(); }
+}
+function mpListKey(e){
+  if(e.altKey||e.ctrlKey||e.metaKey||!mpListOpen()) return;
+  var el=qs('#mpList'), rows=Array.prototype.slice.call(el.querySelectorAll('.it'));
+  if(e.key==='Escape'){
+    e.preventDefault(); e.stopPropagation(); mpHideList(); qs('#mpEject').focus(); return;
+  }
+  if(['ArrowDown','ArrowUp','Home','End','Enter',' '].indexOf(e.key)<0) return;
+  e.preventDefault(); e.stopPropagation();
+  if(!rows.length) return;
+  var i=rows.indexOf(document.activeElement), on=el.querySelector('.it.sel');
+  if(i<0) i=Math.max(0,rows.indexOf(on));
+  if(e.key==='Enter'||e.key===' '){ rows[i].click(); return; }
+  if(e.key==='Home') i=0;
+  else if(e.key==='End') i=rows.length-1;
+  else i=Math.max(0,Math.min(rows.length-1,i+(e.key==='ArrowDown'?1:-1)));
+  rows[i].focus({preventScroll:true});
+  rows[i].scrollIntoView({block:'nearest'});
 }
 function mpShowList(){
   if(mpIsFs()) return;
@@ -8623,6 +8686,7 @@ function mpShowList(){
   el.classList.add('on');
   if(b){ b.classList.add('pressed'); b.title='Ocultar lista'; b.setAttribute('aria-pressed','true'); }
   mpPaintList();
+  el.focus({preventScroll:true});
 }
 function mpHideList(){
   var el=qs('#mpList'), b=qs('#mpEject'); if(!el) return;
@@ -8780,6 +8844,11 @@ function mpProperties(){
   msgBox(title,text,'info');
   w=DLGS[title]; if(w){ w.style.width='380px'; qs('.msg',w).style.overflowWrap='anywhere'; }
 }
+function mpSetScale(fill){
+  if(MP.mode==='iframe') return;
+  qs('#mpStage').classList.toggle('mp-fill',!!fill);
+  mpStatus(fill?'Llenar · recorta los bordes, sin deformar':'Ajustar · muestra la pieza completa, sin deformar');
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -8795,9 +8864,12 @@ function openMpMenu(kind,btn){
       {sep:1},
       {l:'Salir',fn:closeMedia}
     ],
-    edicion:[{l:'No disponible',disabled:true}],
-    dispositivo:[{l:'No disponible',disabled:true}],
-    escala:[{l:'No disponible',disabled:true}],
+    edicion:[{l:'Repetir vídeo',checked:MP.repeat,fn:mpToggleRepeat}],
+    dispositivo:mpRateMenu(),
+    escala:[
+      {l:'Ajustar (pieza completa)',checked:!qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(false); }},
+      {l:'Llenar (recorta bordes)',checked:qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(true); }}
+    ].concat(MP.mode==='iframe'?[{l:'El canal controla su escala',disabled:true}]:[]),
     ayuda:[{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;
@@ -8805,6 +8877,11 @@ function openMpMenu(kind,btn){
   items.forEach(function(it){
     if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
     var row=document.createElement('div'); row.className='mi2'+(it.disabled?' disabled':'');
+    if(typeof it.checked==='boolean'){
+      row.setAttribute('role',kind==='edicion'?'menuitemcheckbox':'menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
+      row.setAttribute('aria-disabled',String(!!it.disabled));
+      if(it.checked){ var mark=document.createElement('span'); mark.textContent='✓'; mark.style.cssText='position:absolute;left:5px'; row.appendChild(mark); }
+    }
     row.appendChild(document.createTextNode(it.l));
     if(it.acc){ var a=document.createElement('i'); a.className='acc'; a.textContent=it.acc; row.appendChild(a); }
     if(!it.disabled){
@@ -8840,12 +8917,52 @@ function mpAbrirLocal(){
   var inp=qs('#mpFile'); if(!inp) return;
   inp.click();
 }
+function mpLocalFileKind(f){
+  var type=(f.type||'').toLowerCase(), name=f.name||'';
+  if(/^image\//.test(type)) return 'imagen';
+  if(/^audio\//.test(type)) return 'audio';
+  if(/^video\//.test(type)) return 'video';
+  if(type&&type!=='application/octet-stream') return '';
+  if(/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(name)) return 'imagen';
+  if(/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(name)) return 'audio';
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(name)?'video':'';
+}
+function mpDroppedFile(files){
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    if(mpLocalFileKind(f)) return f;
+  }
+  return null;
+}
+function mpWireFileDrop(){
+  var targets=[qs('#mpw'),qs('#mpStage')];
+  function clear(){ targets.forEach(function(el){ if(el) el.classList.remove('mp-file-drop'); }); }
+  targets.forEach(function(el){
+    if(!el) return;
+    el.addEventListener('dragover',function(e){
+      if(!e.dataTransfer||Array.prototype.indexOf.call(e.dataTransfer.types,'Files')<0) return;
+      e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect='copy';
+      el.classList.add('mp-file-drop');
+    });
+    el.addEventListener('dragleave',function(e){ if(!el.contains(e.relatedTarget)) clear(); });
+    el.addEventListener('drop',function(e){
+      var files=e.dataTransfer&&e.dataTransfer.files;
+      clear(); if(!files||!files.length) return;
+      e.preventDefault(); e.stopPropagation();
+      var f=mpDroppedFile(files);
+      if(!f){ mpStatus('Archivo no compatible: arrastra un vídeo, audio o imagen.'); return; }
+      mpOpenLocalFile(f);
+      mpStatus((f.name||'Archivo local')+' · local · '+(files.length>1?'Abierto el primer archivo compatible. ':'')+'Solo en esta sesión; no se sube al catálogo.');
+    });
+  });
+  window.addEventListener('dragend',clear);
+}
 function mpOpenLocalFile(f){
   if(!f) return;
   var url=URL.createObjectURL(f);
   if(MP.localUrl) try{ URL.revokeObjectURL(MP.localUrl); }catch(e){}
   MP.localUrl=url;
-  var tipo=/^image\//.test(f.type)?'imagen':(/^audio\//.test(f.type)?'audio':'video');
+  var tipo=mpLocalFileKind(f)||'video';
   MP.local={id:'local-'+Date.now(),titulo:f.name||'Archivo local',tipo:tipo,mime:f.type||'',url:url,tag:'local',local:true};
   if(!MP.open) openMedia(false);
   mpPlayLocal(MP.local);
@@ -8947,6 +9064,7 @@ function wireMedia(){
   qs('#mpPrev').addEventListener('click',function(e){ e.stopPropagation(); mpPrevPiece(); });
   qs('#mpNext').addEventListener('click',function(e){ e.stopPropagation(); mpNextPiece(); });
   qs('#mpEject').addEventListener('click',function(e){ e.stopPropagation(); mpToggleList(); });
+  qs('#mpList').addEventListener('keydown',mpListKey);
   qs('#mpList').addEventListener('click',function(e){
     var it=e.target.closest('.it'); if(!it) return;
     e.stopPropagation();
@@ -9017,6 +9135,7 @@ function wireMedia(){
     vid.addEventListener('webkitendfullscreen',function(){ mpUpdatePos(); });
   });
   mpWireMenu();
+  mpWireFileDrop();
   qs('#mpFile').addEventListener('change',function(){
     var f=this.files&&this.files[0]; this.value='';
     if(f) mpOpenLocalFile(f);
@@ -10710,6 +10829,7 @@ function ampAddLocalFiles(files){
   saveAmpListState();
   if(CONFIG.tracks.length){ PL.sel=start; renderPlaylist(); }
   overrideMarq('ANADIDAS: '+files.length);
+  return start;
 }
 function ampImportTrack(item){
   if(!item||!item.url) return {ok:false,msg:'Sin URL pública'};
@@ -11579,6 +11699,30 @@ function init(){
   qs('#bPause').addEventListener('click',pause);
   qs('#bStop').addEventListener('click',stop);
   qs('#bNext').addEventListener('click',function(){ step(1); });
+  // Atajos clásicos de Winamp (Z X C V B, ←/→ ±5 s, ↑/↓ volumen, S mezcla, R repetir) con el player activo.
+  document.addEventListener('keydown',function(e){
+    var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
+    var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
+    var a=ampKeyAction(e.key,e); if(!a) return;
+    e.preventDefault();
+    if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();
+    else if(a==='stop') qs('#bStop').click(); else if(a==='next') qs('#bNext').click();
+    else if(a==='shuffle') qs('#tShuf').click(); else if(a==='repeat') qs('#tRep').click();
+    else if(a==='volup'||a==='voldown') VOL.set(VOL.v+(a==='volup'?0.05:-0.05));
+    else if(a==='back'||a==='fwd'){ if(PL.state==='stop') return; var d=trackDur(PL.cur); if(!(d>0)) return; var t=clamp(elapsed()+(a==='fwd'?5:-5),0,d); seekTo(t/d); SEEK.set(t/d,true); overrideMarq((a==='fwd'?'AVANCE':'RETROCESO')+': '+fmt(t)+'/'+fmt(d)); }
+  });
+  // Clic en los dígitos del tiempo: transcurrido ↔ restante (fase de captura para no cambiar también el visualizador).
+  (qs('#lcd').parentNode).addEventListener('click',function(e){
+    var lcd=qs('#lcd'); if(e.target!==lcd) return;
+    var r=lcd.getBoundingClientRect(); if(!r.height) return;
+    if(!lcdHitsTime((e.clientY-r.top)*42/r.height)) return;
+    e.stopPropagation(); LCD_TIME.remaining=!LCD_TIME.remaining;
+    try{ localStorage.setItem('admiramp.timeRemaining',LCD_TIME.remaining?'1':'0'); }catch(_){}
+    overrideMarq('TIEMPO: '+(LCD_TIME.remaining?'RESTANTE':'TRANSCURRIDO'));
+  },true);
+  // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
+  var AMP_EJECT_PLAY=false;
+  qs('#bEject').addEventListener('click',function(){ AMP_EJECT_PLAY=true; overrideMarq('ABRIR ARCHIVO...'); qs('#ampFile').click(); });
   // Rueda del ratón sobre el player: volumen ±5 % por muesca, como en Winamp (#7900). Throttle para trackpads.
   var ampWheelT=0;
   qs('#amp').addEventListener('wheel',function(e){
@@ -11586,7 +11730,6 @@ function init(){
     var t=Date.now(); if(t-ampWheelT<60) return; ampWheelT=t;
     VOL.set(wheelVolume(VOL.v,e.deltaY));
   },{passive:false});
-  qs('#bEject').addEventListener('click',function(){ msgBox('Abrir archivo','Inserta el disquete de admira.tv en la unidad A:\n(Las pistas del catálogo llegan pronto.)','info'); });
   qs('#lcd').addEventListener('click',function(){ VZ.mode=VZ.mode===VZ_MODE_BARS?VZ_MODE_WAVE:VZ_MODE_BARS; });
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });
@@ -11604,8 +11747,8 @@ function init(){
   document.addEventListener('pointerdown',function(e){ var menu=qs('#eqPresetMenu'); if(!menu||menu.hidden) return; if(e.target.closest&&(e.target.closest('#eqPresetMenu')||e.target.closest('#eqPre'))) return; menu.classList.remove('on'); menu.hidden=true; });
   renderPlaylist(); drawEqGraph(); layoutAllAmp();
   loadAmpListState();
-  qs('#ampAdd').addEventListener('click',function(){ qs('#ampFile').click(); });
-  qs('#ampFile').addEventListener('change',function(){ var files=this.files; if(files&&files.length) ampAddLocalFiles(files); this.value=''; });
+  qs('#ampAdd').addEventListener('click',function(){ AMP_EJECT_PLAY=false; qs('#ampFile').click(); });
+  qs('#ampFile').addEventListener('change',function(){ var files=this.files, playNow=AMP_EJECT_PLAY; AMP_EJECT_PLAY=false; if(files&&files.length){ var first=ampAddLocalFiles(files); if(playNow&&typeof first==='number'&&first<CONFIG.tracks.length) play(first); } this.value=''; });
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);
   qs('#ampMisc').addEventListener('click',function(){ overrideMarq('VARIOS'); });

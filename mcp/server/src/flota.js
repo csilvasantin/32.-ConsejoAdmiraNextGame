@@ -294,7 +294,7 @@ export function crearFlota(env = {}, identidad, deps = {}) {
     const d = await llamar(`${base}/api/bot-inbox/${Number(encargo)}`);
     const x = d && d.item; if (!x) throw new Error(`encargo #${encargo} no encontrado`);
     const st = String(x.status || 'pending');
-    const lectura = { pending: 'pendiente: nadie lo ha cogido aún', ack: 'acusado: lo ha cogido y está en ello', in_progress: 'en curso', blocked: 'bloqueado: mira la nota', done: 'hecho: la respuesta está en «respuesta»', cancelled: 'anulado' }[st] || st;
+    const lectura = { pending: 'pendiente: nadie lo ha cogido aún', ack: 'acusado: lo ha cogido y está en ello', in_progress: 'en curso', blocked: 'bloqueado: mira la nota', done: 'hecho: la respuesta está en «respuesta»', cancelled: 'anulado', terminado_sin_publicar: 'terminado sin publicar: falta el PR mergeado en el sello vivo (Ayuda)' }[st] || st;
     const etiqueta = etiquetaEncargo(x.id, x.ts, x.etiqueta);
     return { encargo: Number(x.id), etiqueta: etiqueta || null, estado: st, lectura, persona: x.target_persona || null, maquina: x.target_machine || null, de: x.from_name || '', cuando: cuando(x.ts),
       acuse: x.ack_at ? cuando(x.ack_at) : null, cierre: x.done_at ? cuando(x.done_at) : null, texto: String(x.text || ''), respuesta: x.note || '', proyecto_id: x.project_id || null, task_id: x.task_id || null, evidencias: x.evidencias || [] };
@@ -331,7 +331,7 @@ export function crearFlota(env = {}, identidad, deps = {}) {
   /** Acuse/respuesta genérica de un encargo (ack, in_progress, blocked, done) para CUALQUIER agente o
    *  consejero, por el mismo mecanismo que telegram_responder (POST /api/bot-inbox/:id/status). Solo
    *  el destinatario contesta: se lee el encargo antes y se rechaza si es de otra persona. */
-  async function responder({ numero, estado: st = 'ack', nota = '', commit = '', url = '', verificacion = '' }) {
+  async function responder({ numero, estado: st = 'ack', nota = '', commit = '', url = '', verificacion = '', sello = '', pr_url = '', publica } = {}) {
     if (!identidad || !identidad.persona) throw new Error('sin identidad: la clave del MCP no dice quién eres y un acuse se firma con nombre (consejero con clave compartida: pasa como)');
     const n = Number(numero);
     const d = await llamar(`${base}/api/bot-inbox/${n}`);
@@ -342,11 +342,14 @@ export function crearFlota(env = {}, identidad, deps = {}) {
     if (!para && x.target_machine && identidad.machine && norm(x.target_machine) !== norm(identidad.machine)) throw new Error(`el encargo #${n} es para la máquina ${x.target_machine}, no para ${identidad.machine}`);
     const texto = String(nota || '').trim();
     if (st === 'blocked' && !texto) throw new Error('blocked necesita nota con el motivo (qué falta y quién lo desbloquea)');
-    if (st === 'done' && !texto && !commit && !url && !verificacion) throw new Error('para cerrar hace falta nota con la respuesta (o commit/url/verificación)');
+    if (st === 'done' && !texto && !commit && !url && !verificacion && !sello && !pr_url) throw new Error('para cerrar hace falta nota con la respuesta (o commit/url/verificación/sello)');
     const antes = String(x.status || 'pending');
-    const r = await crearTelegram(env, identidad, deps).responder({ encargo: n, estado: st, respuesta: texto, commit, url, verificacion });
-    return { ...r, etiqueta: etiquetaEncargo(x.id, x.ts, x.etiqueta) || null, antes, destinatario: para || null,
-      siguiente: st === 'done' ? 'cerrado: la respuesta queda en la nota del encargo (encargo_estado) y en hilo en Telegram' : 'cuando avances, encargo_responder con in_progress / blocked (motivo) / done (respuesta)' };
+    const r = await crearTelegram(env, identidad, deps).responder({ encargo: n, estado: st, respuesta: texto, commit, url, verificacion, sello, pr_url, publica });
+    const stFinal = (r && r.item && r.item.status) || (r && r.estado) || st;
+    const siguiente = stFinal === 'terminado_sin_publicar'
+      ? ((r && r.error) || 'Quedó como terminado sin publicar: para darlo por hecho hace falta el PR mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit. Si no publica código, vuelve a cerrar con publica=false y una nota.')
+      : (stFinal === 'done' ? 'cerrado: la respuesta queda en la nota del encargo (encargo_estado) y en hilo en Telegram' : 'cuando avances, encargo_responder con in_progress / blocked (motivo) / done (respuesta, y si publicas código: url del PR mergeado + sello vivo)');
+    return { ...r, etiqueta: etiquetaEncargo(x.id, x.ts, x.etiqueta) || null, antes, destinatario: para || null, estado: stFinal, siguiente };
   }
 
   /** Anula un encargo (Carlos, 4-oct-2026). No hace falta ser el destinatario: puede

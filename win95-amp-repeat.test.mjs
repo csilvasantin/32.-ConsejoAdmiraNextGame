@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+const toggle=html.slice(html.indexOf('function mpToggleRepeat(){'),html.indexOf('function mpPrevPiece(){'));
+test('repetir activa y desactiva ambos buffers sin cambiar pieza, pausa ni posición',()=>{
+  const vids=[{loop:false,currentTime:12},{loop:false,currentTime:0}];
+  const MP={repeat:false,piece:3,paused:true};
+  const messages=[];
+  const ctx={MP,mpAllVids:()=>vids,mpStatus:s=>messages.push(s)};
+  runInNewContext(toggle+'mpToggleRepeat();',ctx);
+  assert.equal(MP.repeat,true);
+  assert.deepEqual(vids.map(v=>v.loop),[true,true]);
+  assert.equal(MP.piece,3); assert.equal(MP.paused,true);
+  assert.deepEqual(vids.map(v=>v.currentTime),[12,0]);
+  runInNewContext('mpToggleRepeat();',ctx);
+  assert.equal(MP.repeat,false);
+  assert.deepEqual(vids.map(v=>v.loop),[false,false]);
+  assert.deepEqual(messages,['Repetir pieza: activado','Repetir pieza: desactivado']);
+});

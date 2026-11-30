@@ -622,6 +622,19 @@ export function eqWaveSamples(wave, width = 113) {
 }
 
 /**
+ * Atajos de teclado clásicos de Winamp cuando la ventana del player (o su EQ/lista) está activa:
+ * Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ · ←/→ ±5 s · ↑/↓ volumen ±5 % · S mezcla · R repetir.
+ * Devuelve null si la tecla no es un atajo o lleva Ctrl/Alt/Cmd (no robar atajos del sistema).
+ */
+export const AMP_KEYS = {
+  z: "prev", x: "play", c: "pause", v: "stop", b: "next", s: "shuffle", r: "repeat",
+  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown",
+};
+export function ampKeyAction(key, mods = {}) {
+  if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
+  return AMP_KEYS[String(key).toLowerCase()] || null;
+}
+/**
  * Tiempo del visor LCD de Winamp: transcurrido «MM:SS» o, en modo restante (clic sobre los dígitos),
  * lo que falta con signo «-». Sin duración conocida el restante cae a transcurrido.
  */

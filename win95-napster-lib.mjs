@@ -365,3 +365,48 @@ export function tieneHashtag(tags, nombre) {
   }
   return false;
 }
+
+export const NAPSTER_API_PATH = "/api/win95/napster";
+
+export function consultaTag(tag) {
+  return String(tag || "").trim().replace(/^#+/, "").slice(0, 80);
+}
+
+export function urlBuscarTag(tag) {
+  const q = consultaTag(tag);
+  return NAPSTER_API_PATH + "?q=" + encodeURIComponent(q);
+}
+
+/** Prefers hashtag matches; if none, keeps other coincidences from the same admira.studio search. */
+export function filtrarPorTag(results, tag) {
+  const lista = Array.isArray(results) ? results : [];
+  const q = consultaTag(tag);
+  if (!q) return [];
+  const hash = lista.filter((r) => coincideHashtag(r && r.hashtags, q));
+  return hash.length ? hash : lista;
+}
+
+export function textoCatalogoNapster({
+  playlists = 0,
+  canciones = 0,
+  videos = 0,
+  songs = 0,
+  haveSplit = false,
+} = {}) {
+  const fmt = (n) => String(Number(n) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const palabra = (num, uno, muchos) => fmt(num) + " " + (Number(num) === 1 ? uno : muchos);
+  const pl = palabra(playlists, "playlist", "playlists");
+  if (haveSplit) {
+    return (
+      "admira.studio · " +
+      pl +
+      " · " +
+      palabra(canciones, "canción", "canciones") +
+      " · " +
+      palabra(videos, "vídeo", "vídeos")
+    );
+  }
+  if (songs) return "admira.studio · " + pl + " · " + fmt(songs);
+  return "admira.studio · " + pl;
+}
+

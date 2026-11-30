@@ -6,7 +6,7 @@ import fs from "node:fs";
 import {
   MAX_RESULTS, STOCK_INDEX, buscar, catalogo, coincideArtista, coincideHashtag,
   coincideTitulo, contarTipos, esCancion, esAudioPieza, esVideoPieza, leerCatalogo, nombreArchivo, partirTitulo, pieza, responder, tagDescarga, urlPublica,
-  vaciarCache,
+  vaciarCache, consultaTag, urlBuscarTag, filtrarPorTag, textoCatalogoNapster, NAPSTER_API_PATH,
 } from "./win95-napster-lib.mjs";
 import * as api from "./functions/api/win95/napster.js";
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from "./functions/_puerta.js";
@@ -251,3 +251,29 @@ test("t1398u: Duración real (metadata), Eliminar local con confirmación y Arch
   assert.match(html, /mpOpenLocalFile\(f\)/);
   assert.match(html, /function fmt\(sec\)\{ sec=Math\.max\(0,Math\.floor\(sec\|\|0\)\); return Math\.floor\(sec\/60\)\+':'\+pad2\(sec%60\); \}/);
 });
+
+
+test("t466u: la búsqueda por tag va solo a /api/win95/napster (admira.studio), nunca a PortAventura", () => {
+  assert.equal(consultaTag("  #80s "), "80s");
+  assert.equal(urlBuscarTag("#80"), NAPSTER_API_PATH + "?q=80");
+  assert.equal(urlBuscarTag("win95"), "/api/win95/napster?q=win95");
+  assert.match(urlBuscarTag("clásicos"), /^\/api\/win95\/napster\?q=/);
+  assert.doesNotMatch(urlBuscarTag("80"), /portaventura/i);
+  assert.doesNotMatch(STOCK_INDEX, /portaventura/i);
+  assert.match(STOCK_INDEX, /stock\.admira\.store/);
+  const resultados = [
+    { titulo: "Freestyler", hashtags: ["80", "videoclip"], id: "a" },
+    { titulo: "Otra 80", hashtags: ["demo"], id: "b" },
+  ];
+  assert.deepEqual(filtrarPorTag(resultados, "80").map((x) => x.id), ["a"]);
+  assert.deepEqual(filtrarPorTag(resultados, "inexistente").map((x) => x.id), ["a", "b"]);
+  assert.equal(
+    textoCatalogoNapster({ playlists: 1, canciones: 126, videos: 165, haveSplit: true }),
+    "admira.studio · 1 playlist · 126 canciones · 165 vídeos"
+  );
+  assert.equal(
+    textoCatalogoNapster({ playlists: 5, canciones: 1, videos: 1, haveSplit: true }),
+    "admira.studio · 5 playlists · 1 canción · 1 vídeo"
+  );
+});
+

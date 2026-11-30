@@ -785,6 +785,9 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mail{--mail-fold:176px;--mail-split:50%}
 #mail .mtools{height:28px;padding:3px 4px 0;white-space:nowrap}
 #mail .mtools .btn{min-width:0;height:22px;margin-right:4px;padding:0 8px}
+#mail .mtools{display:flex;align-items:flex-start}
+#mlBuscar{flex:1 1 60px;min-width:60px;max-width:150px;height:20px;margin-left:auto;box-sizing:border-box;padding:0 4px;font:inherit;font-size:11px;background:#fff;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;outline:none}
+#mlBuscar.on{background:#ffffe1}
 #mail .mfold{position:absolute;left:3px;top:71px;width:var(--mail-fold);bottom:26px;padding:3px 2px;overflow-x:hidden;overflow-y:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #mail .mf{display:flex;align-items:center;height:18px;padding:0 4px 0 1px;white-space:nowrap;overflow:hidden;min-width:0;position:relative}
 #mail .mf svg,#mail .mf [data-ico]{width:16px;height:16px;margin-right:3px;flex:none}
@@ -2403,7 +2406,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="inbox"></span><span class="t">Bandeja de entrada - Correo Admira</span><span class="x" data-min="mail">_</span><span class="x" data-max="mail" title="Maximizar">□</span><span class="x gap" data-close="mail">×</span></div>
       <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
       <div id="ml-menu" class="win cmenu note-menu" hidden></div>
-      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo los mensajes de hoy (hora de Madrid), o el historial completo">Historial</button></div>
+      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo los mensajes de hoy (hora de Madrid), o el historial completo">Historial</button><input type="search" id="mlBuscar" placeholder="Buscar…" spellcheck="false" autocomplete="off" aria-label="Buscar mensajes en esta carpeta" title="Buscar en De, Para, Asunto, Estado y texto (Ctrl+F). Esc borra la búsqueda."></div>
       <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="inbox"></span><span class="mf-lab">Bandeja de entrada</span></div><div class="mf" id="mfUnpub" data-folder="unpub" title="Trabajo terminado que aún no está en la versión publicada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Sin publicar</span></div><div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child mf-last" id="mfIdeas" title="Nuevas Ideas: carpetas con información para trabajar con los consejeros y convertir en misiones para los DeepAgents."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Nuevas Ideas</span></div></div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Bandeja de salida</span></div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfSentPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" data-parent="sent" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="trash"></span><span class="mf-lab">Elementos eliminados</span></div><div class="mf" id="mfDa" data-folder="da" title="Comunicaciones consejero · DeepAgent: pulsa para desplegar Por equipo, Por DeepAgent y Por consejero. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfDaPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfDaLab">Com. DeepAgents</span></div><div class="mfsubs" id="mfDaSubs" data-parent="da" hidden></div><div class="mf mf-open" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents y las peticiones que les hace en su app de escritorio. Pulsa para desplegar una carpeta por DeepAgent. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfArqPm">–</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfArqLab">Misiones a DeepAgents</span></div><div class="mfsubs" id="mfArqSubs" data-parent="arq"></div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList" tabindex="0"></div>
@@ -9111,7 +9114,30 @@ function mailList(){
   if(SENT_HOY) list=list.filter(mailEsHoy);
   return mailOrdenar(list, mailGridId());
 }
-function mailListTodos(){
+/* Ronda 24 (#8018): buscar mensajes en la carpeta abierta. Sin acentos ni mayúsculas; todas las palabras deben aparecer
+   en De, Para, Asunto, Estado, encargo o texto. Solo filtra la vista: no toca el correo ni la misión real. */
+var MAIL_BUSCA='';
+function mailBuscaNorm(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function mailCoincide(m,q){
+  q=mailBuscaNorm(q); if(!q) return true; if(!m) return false;
+  var t=mailBuscaNorm([m.from,m.to,m.paraAg,m.subj,m.accion,m.estadoEs,m.estado,m.consejero,m.encargo?'#'+m.encargo:'',m.when,m.fecha,m.body].join(' \n '));
+  return q.split(' ').every(function(p){ return t.indexOf(p)>=0; });
+}
+function mailBuscaOk(m){ return mailCoincide(m,MAIL_BUSCA); }
+function mailBuscaEstado(total){
+  if(!mailBuscaNorm(MAIL_BUSCA)) return;
+  var n=mailList().length, q=MAIL_BUSCA.trim();
+  qs('#mlSt').textContent=(n?n+' de '+total+(total===1?' mensaje':' mensajes')+(n===1?' coincide':' coinciden'):'Ningún mensaje coincide')+' con «'+q+'» · Esc para ver todos';
+  if(!n){ var p=qs('#mlPrev'); p.classList.remove('arq'); p.innerHTML=''; p.textContent='Ningún mensaje de esta carpeta coincide con «'+q+'».'; }
+}
+function mailBuscar(q){
+  MAIL_BUSCA=String(q==null?'':q); MSEL=0;
+  var inp=qs('#mlBuscar'); if(inp){ if(inp.value!==MAIL_BUSCA) inp.value=MAIL_BUSCA; inp.classList.toggle('on',!!mailBuscaNorm(MAIL_BUSCA)); }
+  renderMail();
+}
+function mailBuscarFoco(){ var inp=qs('#mlBuscar'); if(!inp) return; inp.focus(); inp.select(); }
+function mailListTodos(){ return mailListCarpeta().filter(mailBuscaOk); }
+function mailListCarpeta(){
   if(MVIEW==='da'){
     var list=DAMAILS.slice();
     var Lda=window.Win95DeepAgentsCli;
@@ -9479,8 +9505,9 @@ function wireMailLayout(){
 }
 function renderMail(){
   layoutMailPanes();
-  if(MVIEW==='da'){ renderMailDa(); return; }
-  if(MVIEW==='arq'){ renderMailArq(); return; }
+  var buscaTotal=(function(){ var l=mailListCarpeta().filter(mailVisible); return (SENT_HOY?l.filter(mailEsHoy):l).length; })();
+  if(MVIEW==='da'){ renderMailDa(); mailBuscaEstado(buscaTotal); return; }
+  if(MVIEW==='arq'){ renderMailArq(); mailBuscaEstado(buscaTotal); return; }
   var list=mailList();
   var cols, cells;
   cols=mailColsFor(MVIEW);
@@ -9513,7 +9540,7 @@ function renderMail(){
   else if(MVIEW==='del') st=n+(n===1?' misión no acabada':' no acabadas')+etiquetaHoySt();
   else if(MVIEW==='unpub') st=n+(n===1?' misión sin publicar':' sin publicar')+etiquetaHoySt();
   else st=n+' misiones finalizadas, '+unread+' sin leer'+etiquetaHoySt();
-  qs('#mlSt').textContent=st;
+  qs('#mlSt').textContent=st; mailBuscaEstado(buscaTotal);
   actualizarConteosCarpetas();
   updateTrayMail();
   if(typeof renderSentTree==='function') renderSentTree();
@@ -9573,7 +9600,9 @@ function openMailMenu(kind,btn){
       {l:'Cerrar',fn:closeMail}
     ],
     edicion:[
-      {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }}
+      {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }},
+      {sep:1},
+      {l:'Buscar mensajes...   Ctrl+F',fn:mailBuscarFoco}
     ],
     ver:[
       {l:'Actualizar',fn:function(){ qs('#mlSend').click(); }},
@@ -10935,6 +10964,21 @@ function avisoSelloNuevo(){
   qs('#mail').addEventListener('keydown',function(e){
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){ var m=mailList()[MSEL]; if(m){ e.preventDefault(); mailDelete(m); } }
   });
+  (function(){   // Ronda 24 (#8018): caja «Buscar…» de la Bandeja
+    var inp=qs('#mlBuscar'); if(!inp) return;
+    inp.addEventListener('input',function(){ mailBuscar(inp.value); });
+    inp.addEventListener('keydown',function(e){
+      e.stopPropagation();
+      if(e.key==='Escape'){ e.preventDefault(); if(inp.value) mailBuscar(''); else qs('#mlList').focus(); }
+      else if(e.key==='Enter'||e.key==='ArrowDown'){ e.preventDefault(); qs('#mlList').focus(); if(mailList().length) mailSel(MSEL); }
+    });
+    document.addEventListener('keydown',function(e){
+      if(!(e.ctrlKey||e.metaKey)||e.altKey||String(e.key).toLowerCase()!=='f') return;
+      var w=qs('#mail'); if(!w||w.style.display!=='block'||w.classList.contains('inactive')) return;
+      if(e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable]')&&e.target!==inp) return;
+      e.preventDefault(); e.stopPropagation(); mailBuscarFoco();
+    },true);
+  })();
   qs('#mlSend').addEventListener('click',function(){ loadBandeja(true); if(MVIEW==='da') loadDaCom(true); loadArq(true); });
   qs('#mlNew').addEventListener('click',function(){ openArq(); });
   qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(mailList()[MSEL]?mailList()[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
@@ -11024,7 +11068,7 @@ function daMailsDe(d){
   return ((d&&d.comunicaciones)||[]).map(function(c){ return {id:c.id,from:c.de,to:c.para,de:c.de,para:c.para,cc:c.cc||'Carlos Silva',subj:c.asunto||'',when:c.when||c.fecha||'',fecha:c.fecha||'',body:c.textoFichero||c.texto||'',estado:c.estadoEs||'',resultado:c.respuesta||'',parejaId:c.parejaId||'',parejaIds:c.parejaIds||[],parejaNombre:c.parejaNombre||'',encargo:c.encargo||0,tipo:c.tipo||'',cuandoMs:c.cuandoMs||0,enviadoMs:c.enviadoMs||c.cuandoMs||0,inicioMs:c.inicioMs||0,finMs:c.finMs||0,hoy:mailEsHoy(c),maquina:c.maquina||c.equipo||'',equipo:daEquipoDe(c),app:daAppDe(c),host:c.host||c.origen||'',agenteId:c.agenteId||'',persona:c.persona||c.agente||'',consejero:c.consejero||c.consejeroNombre||'',nombre:c.nombre||''}; });
 }
 function renderMailDa(){
-  var DAMAILSV=mailList();
+  var DAMAILSV=mailList(); DAMAILSV=DAMAILSV.filter(mailBuscaOk);
   var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto('da')}, h=lvHeader(cols,mailLv);
   DAMAILSV.forEach(function(m,i){
     var cells=DA_SEL&&DA_SEL.id?[esc(m.from),esc(m.to),esc(m.equipo||'—'),esc(m.app||'?'),esc(m.subj),esc(m.estado||''),esc(m.when||m.fecha)]:[esc(m.from),esc(m.to),esc(m.equipo||'—'),esc(m.app||'?'),esc(m.subj),esc(m.when||m.fecha)];

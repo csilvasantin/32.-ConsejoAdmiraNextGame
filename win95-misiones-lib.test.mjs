@@ -179,6 +179,7 @@ test("ICQGram: la misión se lee de la subcarpeta del consejero en Miscelánea; 
   assert.ok(coincideCarpetaConsejero("JensenHuang", { name: "Jensen Huang", persona: "huang" }));
   assert.ok(coincideCarpetaConsejero("MiraMurati", { name: "Mira Murati", persona: "murati" }));
   assert.ok(coincideCarpetaConsejero("JohnLasseter", { name: "John Lasseter", persona: "lasseter" }));
+  assert.ok(coincideCarpetaConsejero("JonyIve", { name: "Jony Ive", persona: "ive" }));
   assert.ok(!coincideCarpetaConsejero("Neo - #7621 Screen sync", jobs));
   const nota = notaSteveJobs(AHORA);
   assert.equal(misionDeclaradaEnTexto(nota), "Lanzadera AdmiraXperience Planeta");
@@ -282,7 +283,8 @@ test("consejeroMisiones: hechas de la bandeja, actual del latido o del encargo e
     latido: { ok: true, consejeros: { Jobs: { modo: "trabajando", mision: "Win95 Xperience y control de DeepAgents en admira.live", hasta: s + 600 } } },
     ahora: t,
   });
-  assert.equal(todos.length, 8);
+  assert.equal(todos.length, CONSEJEROS_ICQ.length);
+  assert.equal(todos.length, 9);
   assert.equal(todos[0].persona, "jobs");
   assert.equal(todos[0].hechas, 1);
   assert.equal(todos[0].actual.fuente, "latido");

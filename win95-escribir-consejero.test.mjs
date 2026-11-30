@@ -40,26 +40,30 @@ function fetchFalso(registro, { inboxOk = true } = {}) {
   };
 }
 
-test("los 8 principales: Leyendas Jobs, Woz, Disney, Lucas; Actuales Elon, Jensen, Mira, Lasseter (no Jony)", () => {
-  assert.equal(CONSEJEROS_ESCRIBIR.length, 8);
+test("el censo de Win95: Leyendas Jobs, Woz, Disney, Lucas; Actuales Elon, Jensen, Mira, Lasseter, Jony", () => {
+  assert.equal(CONSEJEROS_ESCRIBIR.length, 9);
   assert.deepEqual(CONSEJEROS_ESCRIBIR.filter((c) => c.grupo === "leyendas").map((c) => c.corto), ["Jobs", "Woz", "Disney", "Lucas"]);
-  assert.deepEqual(CONSEJEROS_ESCRIBIR.filter((c) => c.grupo === "actuales").map((c) => c.corto), ["Elon", "Jensen", "Mira", "Lasseter"]);
+  assert.deepEqual(CONSEJEROS_ESCRIBIR.filter((c) => c.grupo === "actuales").map((c) => c.corto), ["Elon", "Jensen", "Mira", "Lasseter", "Jony"]);
   assert.equal(consejeroPorId("Elon"), consejeroPorId("musk"));
   assert.equal(consejeroPorId("elon musk").inbox, "Musk");
   assert.equal(consejeroPorId("Mira").inbox, "Murati");
-  assert.equal(consejeroPorId("jony"), null);
-  assert.equal(consejeroPorId("Ive"), null);
   assert.equal(consejeroPorId("John Lasseter").inbox, "Lasseter");
+  assert.equal(consejeroPorId("Jony Ive").inbox, "Ive");
+  assert.equal(consejeroPorId("jony").inbox, "Ive");
+  assert.equal(consejeroPorId("Ive").inbox, "Ive");
   assert.equal(consejeroPorId("Jobs").tieneChat, true);
   assert.equal(consejeroPorId("murati").tieneChat, false);
+  assert.equal(consejeroPorId("ive").tieneChat, false);
   const g = gruposEscribir();
   assert.equal(g.leyendas.length, 4);
-  assert.equal(g.actuales.length, 4);
+  assert.equal(g.actuales.length, 5);
 });
 
 test("validarEscritura: consejero y ordenador de la lista, texto 1–300, anota el Mac", () => {
   assert.equal(validarEscritura({ persona: "jobs", texto: "hola", maquina: "xbox" }).ok, false);
-  assert.equal(validarEscritura({ persona: "jony", texto: "hola desde el lab", maquina: "macstudio" }).ok, false);
+  assert.equal(validarEscritura({ persona: "porat", texto: "hola desde el lab", maquina: "macstudio" }).ok, false);
+  assert.equal(validarEscritura({ persona: "jony", texto: "hola desde el lab", maquina: "macstudio" }).ok, true);
+  assert.equal(validarEscritura({ persona: "jony", texto: "hola desde el lab", maquina: "macstudio" }).consejero.persona, "ive");
   assert.equal(validarEscritura({ persona: "elon", texto: "", maquina: "macmini" }).ok, false);
   assert.equal(validarEscritura({ persona: "elon", texto: "x".repeat(301), maquina: "macstudio" }).ok, false);
   const v = validarEscritura({ persona: "Elon", texto: "  Hola Elon, prueba.  ", maquina: "MacStudio", msg_id: "verag-elon-1" });
@@ -123,17 +127,21 @@ test("API con sesión: envía a Elon, anota el Mac Studio, no filtra la llave, e
   assert.equal(reg.filter((r) => r.url.includes("bot-inbox") && r.init.method === "POST").length, 1);
 });
 
-test("API: Mira (sin hilo de chat) también llega a su bandeja; Jony se rechaza", async () => {
+test("API: Mira e Ive (sin hilo de chat) también llegan a su bandeja", async () => {
   const { firma, cookie } = await sesionPersona();
+  const headers = { cookie, Origin: "https://www.admira.live", "content-type": "application/json" };
   const reg = [];
   const env = { PUERTA_FIRMA: firma, ADMIRA_TELEGRAM_PANEL_KEY: "k-test", CHAT_KV: memKV() };
-  const headers = { cookie, Origin: "https://www.admira.live", "content-type": "application/json" };
   const p = await onRequestPost({ request: new Request("https://www.admira.live/api/win95/escribir-consejero", { method: "POST", headers, body: JSON.stringify({ persona: "mira", texto: "Hola Mira, prueba de bandeja.", maquina: "macmini", msg_id: "verag-mira-1" }) }), env, fetchImpl: fetchFalso(reg) });
   const j = await p.json();
   assert.equal(p.status, 201, JSON.stringify(j));
   assert.equal(JSON.parse(reg.find((r) => r.url.includes("bot-inbox")).init.body).target_persona, "Murati");
-  const no = await onRequestPost({ request: new Request("https://www.admira.live/api/win95/escribir-consejero", { method: "POST", headers, body: JSON.stringify({ persona: "jony", texto: "Hola Jony", maquina: "macstudio", msg_id: "verag-jony-1" }) }), env, fetchImpl: fetchFalso(reg) });
-  assert.equal(no.status, 400);
+  const regIve = [];
+  const envIve = { PUERTA_FIRMA: firma, ADMIRA_TELEGRAM_PANEL_KEY: "k-test", CHAT_KV: memKV() };
+  const ive = await onRequestPost({ request: new Request("https://www.admira.live/api/win95/escribir-consejero", { method: "POST", headers, body: JSON.stringify({ persona: "jony", texto: "Hola Jony, prueba de bandeja.", maquina: "macstudio", msg_id: "verag-jony-1" }) }), env: envIve, fetchImpl: fetchFalso(regIve) });
+  const ji = await ive.json();
+  assert.equal(ive.status, 201, JSON.stringify(ji));
+  assert.equal(JSON.parse(regIve.find((r) => r.url.includes("bot-inbox")).init.body).target_persona, "Ive");
 });
 
 test("Bandeja: desplegable Escribir a… en la fila de Grok Bot, compositor y misma vía de bandeja", () => {
@@ -145,9 +153,9 @@ test("Bandeja: desplegable Escribir a… en la fila de Grok Bot, compositor y mi
   assert.match(html, /Elon Musk/);
   assert.match(html, /Mira Murati/);
   assert.match(html, /John Lasseter/);
+  assert.match(html, /Jony Ive/);
   assert.match(html, /Leyendas/);
   assert.match(html, /Actuales/);
-  assert.doesNotMatch(html, /verAgEscr.*Jony Ive/);
   assert.match(html, /da igual qué cuenta de Grok Bot/);
   assert.match(html, /Abrir Grok Bot/);
   assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox|CHAT_HILO_TOKEN/);

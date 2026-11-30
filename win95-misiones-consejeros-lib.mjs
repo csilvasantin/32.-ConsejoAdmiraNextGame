@@ -3,21 +3,22 @@
  *
  * Censo: el mismo que ICQGram y la Bandeja de Win95
  * (win95-presencia-lib CONSEJEROS / CONSEJEROS_BANDEJA / CONSEJEROS_ICQ):
- * 4 actuales y 4 leyendas. No se inventan nombres.
+ * 5 actuales y 4 leyendas. No se inventan nombres.
  *
- * El Consejo completo (consejo-sillas-lib) tiene 8 coetáneos y 8 leyendas;
- * sillas.js añade Ive e Y con clave propia, y yk-quien.js lista también a
- * Porat, Ratti y Reynolds. Esas sillas aún no están en el censo de Win95,
- * así que no tienen carpeta aquí. Carlos dijo «5 consejeros actuales»:
- * en este censo hay 4 (Elon Musk, Jensen Huang, Mira Murati, John Lasseter).
+ * Carlos (t472u / 30-11-2026 13:32, hora de Madrid) confirmó que el quinto
+ * consejero actual es Jony Ive. El Consejo completo (consejo-sillas-lib)
+ * tiene 8 coetáneos y 8 leyendas; sillas.js añade también a Y, y yk-quien.js
+ * lista a Porat, Ratti y Reynolds. Esas sillas aún no están en el censo de
+ * Win95, así que no tienen carpeta aquí.
  *
  * Asignación de una misión a un consejero, en este orden:
  *  1) campos del encargo (consejero, creado_por, solicitante, origen, from_name, de, from, para);
  *  2) texto (acción, asunto, cuerpo) si nombra a un consejero del censo;
  *  3) DeepAgent de destino, solo si sillas.js / yk-quien lo empareja con un
  *     consejero de este censo (Trinity→Murati, Cypher→Huang, Merovingio→Musk,
- *     Mouse→Lasseter). Oráculo→Porat y Arquitecto→Ive no aplican aquí:
- *     Porat e Ive no están en el censo de Win95.
+ *     Mouse→Lasseter, Arquitecto→Ive). Oráculo→Porat no aplica aquí:
+ *     Porat no está en el censo de Win95. «Carlos (Arquitecto)» no cuenta
+ *     como el DeepAgent Arquitecto.
  * Si no hay consejero, la misión va a «Sin consejero».
  */
 export const CUENTA_ACTUALES = "actuales";
@@ -32,6 +33,7 @@ export const CONSEJEROS_MAIL = Object.freeze([
   { id: "huang", cuenta: CUENTA_ACTUALES, nombre: "Jensen Huang", claves: ["huang", "jensenhuang", "jensen huang", "jensen"] },
   { id: "murati", cuenta: CUENTA_ACTUALES, nombre: "Mira Murati", claves: ["murati", "miramurati", "mira murati", "mira"] },
   { id: "lasseter", cuenta: CUENTA_ACTUALES, nombre: "John Lasseter", claves: ["lasseter", "johnlasseter", "john lasseter"] },
+  { id: "ive", cuenta: CUENTA_ACTUALES, nombre: "Jony Ive", claves: ["ive", "jonyive", "jony ive", "jony"] },
 ]);
 
 export const CONSEJEROS_ACTUALES = Object.freeze(CONSEJEROS_MAIL.filter((c) => c.cuenta === CUENTA_ACTUALES));
@@ -55,6 +57,7 @@ export const DEEPAGENT_A_CONSEJERO = Object.freeze({
   merovingio: "musk",
   cypher: "huang",
   mouse: "lasseter",
+  arquitecto: "ive",
 });
 
 const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

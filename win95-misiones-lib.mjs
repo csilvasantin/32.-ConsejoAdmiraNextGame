@@ -313,6 +313,7 @@ export const CONSEJEROS_ICQ = [
   { persona: "disney", latido: "Disney" }, { persona: "lucas", latido: "Lucas" },
   { persona: "musk", latido: "Musk" }, { persona: "huang", latido: "Huang" },
   { persona: "murati", latido: "Murati" }, { persona: "lasseter", latido: "Lasseter" },
+  { persona: "ive", latido: "Ive" },
 ];
 export function consejeroMisiones({ persona, items, latido, ahora } = {}) {
   const t = ahora || Date.now();
@@ -348,7 +349,7 @@ export function construirConsejeros({ bandejas, latido, ahora } = {}) {
 /** Nombres de carpeta en Miscelánea que corresponden a un consejero (sin espacios). */
 export const CARPETAS_CONSEJERO = [
   "SteveJobs", "SteveWozniak", "WaltDisney", "GeorgeLucas",
-  "ElonMusk", "JensenHuang", "MiraMurati", "JohnLasseter",
+  "ElonMusk", "JensenHuang", "MiraMurati", "JohnLasseter", "JonyIve",
 ];
 
 export function clavesCarpetaConsejero(c) {

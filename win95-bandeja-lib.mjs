@@ -32,7 +32,7 @@ export const DEEPAGENTS_BANDEJA = [
 
 /** Consejeros cuya bandeja pública también se lee: sus encargos cerrados (con capturas) van a la
  *  Bandeja de entrada (Carlos t145u, 30-11-2026). Mismo censo que ICQGram. */
-export const CONSEJEROS_BANDEJA = ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang", "Murati", "Lasseter"];
+export const CONSEJEROS_BANDEJA = ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang", "Murati", "Lasseter", "Ive"];
 
 /** Subcarpetas de «Elementos enviados» (Carlos t1465u, 28-11-2026): seguimiento por DeepAgent.
  *  Se amplía añadiendo una fila (id, persona, nombre). El resto de agentes de DEEPAGENTS_BANDEJA
@@ -67,6 +67,7 @@ const CONSEJEROS_PARA = [
   { re: /\b(jensen\s+)?huang\b|huanggrokbot/i, nombre: "Jensen Huang" },
   { re: /\b(john\s+)?lasseter\b/i, nombre: "John Lasseter" },
   { re: /\b(mira\s+)?murati\b/i, nombre: "Mira Murati" },
+  { re: /\b(jony\s+)?ive\b|\bjonyive\b|\bjony\b/i, nombre: "Jony Ive" },
 ];
 
 const plain = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");

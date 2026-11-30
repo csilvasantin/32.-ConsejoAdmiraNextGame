@@ -20,6 +20,7 @@
 import { SILLAS, CONSEJEROS_GROKBOT, sillaCanonica } from './sillas.js';
 import { CONSEJEROS as CONSEJO_16 } from './consejo.js';
 import { crearTelegram } from './telegram.js';
+import { cierraSinPublicar } from './publicar-cierre.js';
 import { filasPresencia, cargaDe, ESTADOS_ABIERTOS } from './coordinacion.js';
 
 export const AGENTES_FLOTA = ['Neo', 'Morfeo', 'Trinity', 'Oraculo', 'Smith', 'Cypher', 'Switch', 'Niobe', 'Link', 'Persefone', 'Seraph', 'Arquitecto', 'Merovingio'];
@@ -343,8 +344,10 @@ export function crearFlota(env = {}, identidad, deps = {}) {
     const texto = String(nota || '').trim();
     if (st === 'blocked' && !texto) throw new Error('blocked necesita nota con el motivo (qué falta y quién lo desbloquea)');
     if (st === 'done' && !texto && !commit && !url && !verificacion && !sello && !pr_url) throw new Error('para cerrar hace falta nota con la respuesta (o commit/url/verificación/sello)');
+    let pub = publica;
+    if (st === 'done' && pub == null && cierraSinPublicar(x, { commit, url, pr_url, sello, via: 'encargo_responder' })) pub = false;
     const antes = String(x.status || 'pending');
-    const r = await crearTelegram(env, identidad, deps).responder({ encargo: n, estado: st, respuesta: texto, commit, url, verificacion, sello, pr_url, publica });
+    const r = await crearTelegram(env, identidad, deps).responder({ encargo: n, estado: st, respuesta: texto, commit, url, verificacion, sello, pr_url, publica: pub, via: 'encargo_responder' });
     const stFinal = (r && r.item && r.item.status) || (r && r.estado) || st;
     const siguiente = stFinal === 'terminado_sin_publicar'
       ? ((r && r.error) || 'Quedó como terminado sin publicar: para darlo por hecho hace falta el PR mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit. Si no publica código, vuelve a cerrar con publica=false y una nota.')

@@ -73,10 +73,23 @@ export function extraerPrs(texto) {
   return out;
 }
 
-export function esTrabajoPublicable({ texto = '', nota = '', commit = '', url = '', pr_url = '', sello = '', publica } = {}) {
+export function esConversacion({ texto = '', project_id = '', proyecto_id = '', materialize_mission, via = '', fuente = '' } = {}) {
+  const pid = String(project_id || proyecto_id || '').trim();
+  const mision = materialize_mission === true || materialize_mission === 'true' || materialize_mission === 1;
+  if (pid || mision) return false;
+  const t = String(texto || '');
+  const v = String(via || fuente || '').toLowerCase();
+  if (/\[chat-coetaneos\]/i.test(t)) return true;
+  if (/(?:^|[_\s-])(?:telegram_responder|consejero_responder|encargo_responder)(?:$|[_\s-])/i.test(v) || v === 'chat' || v.startsWith('chat/') || v.startsWith('chat-')) return true;
+  if (materialize_mission === false || materialize_mission === 'false' || materialize_mission === 0) return true;
+  return !pid;
+}
+
+export function esTrabajoPublicable({ texto = '', nota = '', commit = '', url = '', pr_url = '', sello = '', publica, project_id = '', proyecto_id = '', materialize_mission, via = '', fuente = '' } = {}) {
   if (publica === false || publica === 'false' || publica === 0) return false;
   if (publica === true || publica === 'true' || publica === 1) return true;
   if (String(commit || '').trim() || parsePrUrl(pr_url) || parsePrUrl(url) || selloValido(sello)) return true;
+  if (esConversacion({ texto, project_id, proyecto_id, materialize_mission, via, fuente })) return false;
   return PUBLICABLE_RE.test(`${texto} ${nota} ${url} ${pr_url}`);
 }
 
@@ -101,8 +114,8 @@ export function mensajeFaltaPublicacion({ pr, sello, motivo } = {}) {
  * `prInfo` opcional: { merged, mergeCommitSha, headSha }.
  * `commitEnVivo` true si el commit del PR es ancestro del git vivo.
  */
-export function decidirCierre({ texto, nota, commit, url, pr_url, sello, verificacion, publica, live, prInfo, commitEnVivo } = {}) {
-  if (!esTrabajoPublicable({ texto, nota, commit, url, pr_url, sello, publica })) {
+export function decidirCierre({ texto, nota, commit, url, pr_url, sello, verificacion, publica, project_id, proyecto_id, materialize_mission, via, fuente, live, prInfo, commitEnVivo } = {}) {
+  if (!esTrabajoPublicable({ texto, nota, commit, url, pr_url, sello, publica, project_id, proyecto_id, materialize_mission, via, fuente })) {
     return { ok: true, estado: 'done', motivo: '' };
   }
   const campos = camposCierre({ nota, commit, url, pr_url, sello, verificacion });
@@ -424,7 +437,7 @@ export async function auditarEncargos({ inboxFetch, live, now } = {}) {
         sello: raw.sello,
         verificacion: raw.verification,
       });
-      const publicable = esTrabajoPublicable({ texto, nota, commit: raw.commit, url: raw.url, pr_url: raw.pr_url, sello: raw.sello });
+      const publicable = esTrabajoPublicable({ texto, nota, commit: raw.commit, url: raw.url, pr_url: raw.pr_url, sello: raw.sello, project_id: raw.project_id || raw.proyecto_id, materialize_mission: raw.materialize_mission });
       const sinPub = estado === ESTADO_SIN_PUBLICAR;
       const hechoSinSello = estado === 'done' && publicable;
       if (!sinPub && !hechoSinSello) continue;

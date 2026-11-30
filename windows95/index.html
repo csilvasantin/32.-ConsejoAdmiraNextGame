@@ -8065,7 +8065,7 @@ function brWatchIframe(p){
     done=true;
     if(tOut) clearTimeout(tOut);
     if(!iframe.isConnected) return;
-    var area=document.getElementById('brArea');
+    var area=document.getElementById('brPage');
     if(!area) return;
     area.innerHTML=brIframeAvisoHtml(p,reason);
     brStatus('No se ha podido mostrar aquí · '+brHost(p.url),1);
@@ -8089,7 +8089,7 @@ function brOnHouseMessage(ev){
   if(msg.type!=='open-external'&&msg.type!=='framed-login') return;
   var dest=msg.url||(watch&&watch.url)||'';
   if(!/^https:\/\//i.test(dest)) return;
-  var area=document.getElementById('brArea');
+  var area=document.getElementById('brPage');
   var p={url:dest,mode:'iframe'};
   if(area) area.innerHTML=brIframeAvisoHtml(p,msg.type==='open-external'?'login-tab':'framed-login');
   brAbrirPestañaChrome(dest);

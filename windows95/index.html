@@ -8044,6 +8044,56 @@ function brBlockedHtml(t,p){
     '<a class="btn" data-ext="'+esc(p.url)+'">Abrir en ventana nueva ↗</a>'+
     '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
 }
+function brIframeAvisoHtml(p,reason){
+  var L=window.Win95NetscapeChrome;
+  var host=brHost(p&&p.url);
+  var c=L&&L.iframeAvisoCopy?L.iframeAvisoCopy(reason,host):{title:'Netscape no puede mostrar esta página aquí',lead:host+' no se puede mostrar aquí.',reason:'Ábrela en una pestaña real de Chrome.',button:'Abrir en una pestaña de Chrome'};
+  return '<div class="p95-msg"><div class="p95-card">'+
+    '<h1>'+esc(c.title)+'</h1>'+
+    '<p>'+esc(c.lead)+'</p>'+
+    '<p>'+esc(c.reason)+'</p>'+
+    '<a class="btn" data-ext="'+esc(p&&p.url||'')+'">'+esc(c.button)+' ↗</a>'+
+    '<p class="hint">Volver: botón Atrás o menú Ir.</p></div></div>';
+}
+function brWatchIframe(p){
+  var iframe=document.getElementById('brWeb');
+  if(!iframe||!p) return;
+  var L=window.Win95NetscapeChrome;
+  var loads=0, done=false, tOut;
+  function fail(reason){
+    if(done) return;
+    done=true;
+    if(tOut) clearTimeout(tOut);
+    if(!iframe.isConnected) return;
+    var area=document.getElementById('brArea');
+    if(!area) return;
+    area.innerHTML=brIframeAvisoHtml(p,reason);
+    brStatus('No se ha podido mostrar aquí · '+brHost(p.url),1);
+  }
+  function markReady(){ done=true; if(tOut) clearTimeout(tOut); }
+  iframe.addEventListener('error',function(){ fail('error'); });
+  iframe.addEventListener('load',function(){ loads+=1; });
+  tOut=setTimeout(function(){
+    var v=L&&L.iframeLoadVerdict?L.iframeLoadVerdict({eventType:'timeout',loadCount:loads,elapsedMs:10000,timeoutMs:10000}):{failed:loads===0,reason:'timeout'};
+    if(v.failed) fail(v.reason||'timeout');
+  },10000);
+  window._brIframeWatch={url:p.url,p:p,fail:fail,markReady:markReady,iframe:iframe};
+}
+function brOnHouseMessage(ev){
+  var L=window.Win95NetscapeChrome;
+  if(!L||!L.parseHouseMessage) return;
+  var msg=L.parseHouseMessage(ev,location.origin);
+  if(!msg) return;
+  var watch=window._brIframeWatch;
+  if((msg.type==='ready'||msg.type==='framed-login')&&watch&&watch.markReady) watch.markReady();
+  if(msg.type!=='open-external'&&msg.type!=='framed-login') return;
+  var dest=msg.url||(watch&&watch.url)||'';
+  if(!/^https:\/\//i.test(dest)) return;
+  var area=document.getElementById('brArea');
+  var p={url:dest,mode:'iframe'};
+  if(area) area.innerHTML=brIframeAvisoHtml(p,msg.type==='open-external'?'login-tab':'framed-login');
+  brAbrirPestañaChrome(dest);
+}
 function brIframeHtml(p,ext){
   var host=esc(brHost(p.url));
   return '<div class="p26-web"><iframe id="brWeb" title="'+host+'" src="'+esc(p.url)+'" referrerpolicy="no-referrer" allow="autoplay; fullscreen; clipboard-write"></iframe></div>';
@@ -8058,7 +8108,7 @@ function brWebHtml(p){
   if(t&&t.kind==='embed') return brEmbedHtml(t,p);
   var d=brOpenMode(p);
   if(d.mode==='youtube95') return brYoutube95Html(t);
-  if(d.mode==='chrome'){ p.mode='chrome'; return '<div class="p95-msg" hidden></div>'; }
+  if(d.mode==='chrome'){ p.mode='chrome'; return brIframeAvisoHtml(p,'blocked'); }
   if(d.mode==='check'){ p.mode='check'; brFrameCheck(p); return brCheckHtml(p); }
   return brIframeHtml(p,ext);
 }
@@ -8068,7 +8118,7 @@ function brWebHtml(p){
  * de popup. Netscape se queda en la página anterior y avisa en la barra de estado. No se muestra la
  * barra amarilla informativa ni la ventana de Chrome encajada. Con la extensión, sigue abriéndose dentro. */
 var BRC={win:null,url:'',state:'none',rect:null,calib:null,openedAt:0,timer:0,pend:null,pendAt:0,parked:'',verdicts:{},extVer:''};
-window.addEventListener('message',function(ev){ var L=window.Win95NetscapeChrome; if(!L) return; var h=L.parseExtensionHello(ev,location.origin,window); if(h) BRC.extVer=h.version; });
+window.addEventListener('message',function(ev){ var L=window.Win95NetscapeChrome; if(!L) return; brOnHouseMessage(ev); var h=L.parseExtensionHello(ev,location.origin,window); if(h) BRC.extVer=h.version; });
 function brExtVersion(){
   var L=window.Win95NetscapeChrome, a=document.documentElement.getAttribute('data-admira-netscape');
   var v=L?L.extensionVersionFromAttr(a):'';
@@ -8077,6 +8127,7 @@ function brExtVersion(){
 function brChromeClose(){ BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked=''; }
 function brChromeAfterHtml(p){
   if(p&&p.web&&p.mode==='chrome') brAbrirPestañaChrome(p.url);
+  if(p&&p.mode==='iframe') brWatchIframe(p);
 }
 function brFrameCheck(p){
   var id=BR.loadId, key=BR.page;
@@ -12210,7 +12261,7 @@ function boot(){
 <script type="module">
   /* Netscape «abrir siempre» (encargo #7775): ventana real de Chrome / extensión Admira Netscape.
      Lógica pura en win95-netscape-chrome-lib.mjs; el cableado vive en el bloque «Chrome real» de arriba. */
-  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261128-r341';
+  import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261130-iframe-aviso';
   window.Win95NetscapeChrome = Win95NetscapeChrome;
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>

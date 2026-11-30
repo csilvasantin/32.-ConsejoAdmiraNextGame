@@ -730,6 +730,18 @@ html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}
 #dispw label.opt input{margin:0 6px 0 0;vertical-align:middle}
 #dispw .acts{text-align:right;padding:8px 6px 8px}
 #dispw .acts .btn{min-width:75px;margin-left:6px}
+#admiradeskw{width:385px;max-width:100%;height:428px;max-height:428px;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
+#admiradeskw .tb{flex:none}
+#admiradeskw .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 6px;overflow:hidden}
+#admiradeskw .hint,#admiradeskw #admiradeskLogin{flex:none}
+#admiradeskw #admiradeskPlayersWrap{flex:1 1 0;min-height:0;overflow:auto}
+#admiradeskw .admiradesk-panel,#admiradeskw #admiradeskRefresh{flex:none}
+#admiradeskw fieldset{margin:6px 0;padding:6px 8px;border:none;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#admiradeskw legend{padding:0 5px}
+#admiradeskw .hint{margin:4px 0;line-height:14px;color:#000}
+#admiradeskw .admiradesk-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0}
+#admiradeskw .admiradesk-row .btn,#admiradeskw .admiradesk-panel .btn{margin:2px}
+#admiradeskw .admiradesk-actions{flex-shrink:0}
 
 #shutdlg .sdbody{padding:14px 16px 6px;display:flex;align-items:flex-start}
 #shutdlg .sdbody svg{width:32px;height:32px;margin-right:12px;flex:none}
@@ -2598,6 +2610,30 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sdbody"><span data-ico="power"></span><p>¿Está seguro de que desea apagar el sistema?<br><br>Los iconos del escritorio se recordarán en el sitio donde los dejó.</p></div>
       <div class="acts"><button class="btn" id="shutYes">Sí</button> <button class="btn" id="shutNo">No</button></div>
     </div>
+    <div id="admiradeskw" class="win dlg" data-display="flex" style="left:140px;top:20px;display:none" role="dialog" aria-labelledby="admiradeskTitle">
+      <div class="tb"><span data-ico="startSettings"></span><span class="t" id="admiradeskTitle">AdmiraDesk</span><span class="x" data-min="admiradeskw">_</span><span class="x gap" data-close="admiradeskw">×</span></div>
+      <div class="body">
+        <p class="hint"><strong id="admiradeskMode"></strong></p>
+        <p class="hint" id="admiradeskStatus" role="status"></p>
+        <div id="admiradeskLogin"></div>
+        <div id="admiradeskPlayersWrap">
+        <fieldset id="admiradeskPlayers" hidden>
+          <legend>Contenido de las experiencias</legend>
+          <div id="admiradeskRows"></div>
+        </fieldset>
+        </div>
+        <fieldset class="admiradesk-panel">
+          <legend>Energía de los PCs</legend>
+          <p class="hint">Arranque del PC no configurado</p>
+          <button type="button" class="btn" disabled aria-label="Arrancar AdmiraNeXT01">PC 01</button>
+          <button type="button" class="btn" disabled aria-label="Arrancar AdmiraNeXT02">PC 02</button>
+          <button type="button" class="btn" disabled aria-label="Arrancar AdmiraNeXT03">PC 03</button>
+          <button type="button" class="btn" disabled aria-label="Arrancar AdmiraNeXT04">PC 04</button>
+          <button type="button" class="btn" disabled aria-label="Arrancar AdmiraNeXT05">PC 05</button>
+        </fieldset>
+        <button type="button" class="btn" id="admiradeskRefresh">Actualizar</button>
+      </div>
+    </div>
     <div id="dispw" class="win dlg" style="left:140px;top:62px;width:360px;display:none">
       <div class="tb"><span data-ico="ssaver"></span><span class="t">Propiedades de Pantalla</span><span class="x" data-min="dispw">_</span><span class="x gap" data-close="dispw">×</span></div>
       <div class="tabs"><div class="tab" data-disptab="ssaver">Protector de pantalla</div><div class="tab on" data-disptab="settings">Configuración</div></div>
@@ -4250,7 +4286,7 @@ function removeTask(key){ var t=TASKS[key]; if(!t) return; t.btn.parentNode.remo
 function minimize(key){ if(key==='brw'&&typeof brExitFs==='function') brExitFs(); var t=TASKS[key]; if(!t) return; t.min=true; t.wins.forEach(function(w){ w.style.display='none'; }); t.btn.classList.remove('on'); }
 function toggleTask(key){
   var t=TASKS[key]; if(!t) return;
-  if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display='block'; }); focusWin(t.wins[0]); if(key==='icq'&&MODE==='interactive'&&typeof icqExpandirPorUsuario==='function') icqExpandirPorUsuario(); }
+  if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display=w.getAttribute('data-display')||'block'; }); focusWin(t.wins[0]); if(key==='icq'&&MODE==='interactive'&&typeof icqExpandirPorUsuario==='function') icqExpandirPorUsuario(); }
   else if(t.btn.classList.contains('on')) minimize(key);
   else focusWin(t.wins[0]);
 }
@@ -12455,6 +12491,7 @@ function fillStartSub(kind){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('ssaver','Protector de pantalla...',function(){ openDisplayProps('ssaver'); });
     item('startSettings','Barra de tareas...',function(){ msgBox('Barra de tareas','La barra de tareas está siempre visible abajo.\nDesde ella abres Inicio, las ventanas y la bandeja (reloj, correo, volumen).','info'); });
+    item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
   } else if(kind==='find'){
     item('startFind','En Internet...',function(){ openFindDialog(); });
     item('folder','En el escritorio...',function(){ openDeskFindDialog(); });
@@ -12727,6 +12764,87 @@ function openDisplayProps(tab){
 function closeDisplayProps(){
   var w=qs('#dispw'); if(w) w.style.display='none';
   removeTask('dispw');
+}
+function openAdmiraDesk(){
+  var w=qs('#admiradeskw');
+  if(!w._wired){
+    w._wired=true;
+    qs('[data-close="admiradeskw"]').addEventListener('click',function(){
+      w.style.display='none'; removeTask('admiradeskw');
+    });
+    qs('[data-min="admiradeskw"]').addEventListener('click',function(){ minimize('admiradeskw'); });
+    qs('#admiradeskRefresh').addEventListener('click',function(){ admiraDeskRequest(); });
+    makeDraggable(qs('.tb',w),w);
+    w.addEventListener('pointerdown',function(){ focusWin(w); });
+  }
+  w.style.display=w.getAttribute('data-display')||'flex';
+  addTask('admiradeskw','AdmiraDesk','startSettings',[w]);
+  focusWin(w);
+  admiraDeskRequest();
+}
+function renderAdmiraDesk(d){
+  qs('#admiradeskMode').textContent=d.dry?'Simulacro (DRY) · No se envían órdenes reales.':'En vivo · Las órdenes se envían al player.';
+  var rows=qs('#admiradeskRows');
+  rows.replaceChildren();
+  d.experiencias.forEach(function(exp){
+    var row=document.createElement('div'), label=document.createElement('div'), actions=document.createElement('div');
+    row.className='admiradesk-row'; actions.className='admiradesk-actions';
+    var name=document.createElement('strong'), state=document.createElement('div');
+    name.textContent=exp.nombre;
+    state.className='hint';
+    state.textContent='Estado '+exp.estado;
+    if(exp.ultimoSimulado) state.textContent+=' · '+(exp.ultimoSimulado==='resume'?'Encendido simulado':'Apagado simulado');
+    label.append(name,state);
+    [['resume','Encender'],['standby','Apagar']].forEach(function(action){
+      var b=document.createElement('button');
+      b.type='button'; b.className='btn'; b.textContent=action[1];
+      b.setAttribute('aria-label',action[1]+' '+exp.nombre);
+      b.disabled=!d.puedeMandar;
+      b.addEventListener('click',function(){ admiraDeskRequest({id:exp.id,cmd:action[0],dry:d.dry}); });
+      actions.append(b);
+    });
+    row.append(label,actions); rows.append(row);
+  });
+  qs('#admiradeskPlayers').hidden=false;
+}
+async function admiraDeskRequest(orden){
+  var refresh=qs('#admiradeskRefresh'), players=qs('#admiradeskPlayers'), status=qs('#admiradeskStatus'), login=qs('#admiradeskLogin');
+  if(refresh.disabled) return;
+  refresh.disabled=true; players.disabled=true; login.replaceChildren();
+  status.textContent=orden?'Procesando…':'Consultando estado…';
+  if(!orden){ players.hidden=true; qs('#admiradeskMode').textContent=''; }
+  var options={credentials:'same-origin',cache:'no-store',headers:cabecerasHilo()};
+  var url='/api/win95/admiradesk';
+  try{
+    var mensaje='';
+    if(orden){
+      var post=await fetch(url,{...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},body:JSON.stringify(orden)});
+      if(post.ok){
+        var resultado=await post.json();
+        mensaje=resultado.dry?'Simulacro registrado.':'Orden aceptada. Estado del player sin confirmar.';
+      }else if(post.status!==401){
+        mensaje=post.status===403?'Esta sesión no puede enviar órdenes.':'No se pudo confirmar la orden.';
+      }else{
+        mensaje='Inicia sesión para enviar órdenes.';
+      }
+    }
+    var r=await fetch(url,options);
+    if(r.status===401){
+      players.hidden=true; qs('#admiradeskMode').textContent='';
+      status.textContent='Inicia sesión en admira.live para usar AdmiraDesk.';
+      try{ chc().cargarGoogle(login,function(){ admiraDeskRequest(); }); }catch(e){}
+      return;
+    }
+    if(!r.ok) throw new Error();
+    var d=await r.json();
+    renderAdmiraDesk(d);
+    status.textContent=mensaje|| (d.puedeMandar?'':'Sesión de solo lectura.');
+  }catch(e){
+    players.hidden=true; qs('#admiradeskMode').textContent='';
+    status.textContent=orden?'No se pudo verificar el resultado. Actualiza el estado.':'No se pudo consultar AdmiraDesk.';
+  }finally{
+    refresh.disabled=false; players.disabled=false;
+  }
 }
 function dispApply(){
   var mode=dispSelectedMode();

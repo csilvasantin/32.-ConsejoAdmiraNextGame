@@ -9525,6 +9525,43 @@ function mpSetFit(fill){
   qs('#mpStage').classList.toggle('mp-fill',!!fill);
   mpStatus(fill?'Llenar · recorta los bordes, sin deformar':'Ajustar · muestra la pieza completa, sin deformar');
 }
+/* #7982 · Salto exacto sin cambiar el estado de reproducción. */
+function mpParseTime(value){
+  var text=String(value==null?'':value).trim();
+  if(!/^\d+(?::[0-5]\d){0,2}$/.test(text)) return null;
+  var parts=text.split(':'), seconds=0;
+  for(var i=0;i<parts.length;i++) seconds=seconds*60+Number(parts[i]);
+  return isFinite(seconds)&&seconds<=Number.MAX_SAFE_INTEGER?seconds:null;
+}
+function mpGoTime(){
+  var d=mpSeekDuration(); if(!d) return;
+  var old=qs('#mpGoTimeDlg'); if(old){ focusWin(old); qs('input',old).focus(); return; }
+  var video=mpVid(), src=video.currentSrc||video.getAttribute('src');
+  var w=document.createElement('div'); w.id='mpGoTimeDlg'; w.className='win dlg note-dlg'; w.style.width='320px';
+  w.setAttribute('role','dialog'); w.setAttribute('aria-labelledby','mpGoTimeTitle');
+  w.innerHTML='<div class="tb"><span class="t" id="mpGoTimeTitle">Ir a tiempo</span><span class="x gap">×</span></div><div class="body"><label for="mpGoTimeInput">Posición (segundos, mm:ss o h:mm:ss):</label><input id="mpGoTimeInput" type="text" spellcheck="false" maxlength="16" aria-describedby="mpGoTimeHint mpGoTimeError"><div id="mpGoTimeHint"></div><div id="mpGoTimeError" role="alert"></div></div><div class="acts"><button class="btn" data-ok>Ir</button> <button class="btn" data-cancel>Cancelar</button></div>';
+  desk.appendChild(w); w.style.left='150px'; w.style.top='70px';
+  var inp=qs('input',w), error=qs('#mpGoTimeError',w);
+  inp.value=mpTimeText(Number(video.currentTime)||0);
+  qs('#mpGoTimeHint',w).textContent='Entre 00:00 y '+mpTimeText(d)+'. Conserva la pausa o reproducción.';
+  function close(){ removeTask(w.id); if(w.parentNode) w.parentNode.removeChild(w); if(MP.open){ focusWin(qs('#mpw')); qs('#mpPlay').focus(); } }
+  function go(){
+    if(!MP.open||mpVid()!==video||(video.currentSrc||video.getAttribute('src'))!==src||!mpSeekDuration()){
+      error.textContent='La pieza cambió. Cierra y vuelve a abrir Ir a tiempo.'; return;
+    }
+    var seconds=mpParseTime(inp.value), duration=mpSeekDuration();
+    if(seconds===null||seconds>duration){
+      error.textContent='Escribe una posición válida entre 00:00 y '+mpTimeText(duration)+'.';
+      inp.setAttribute('aria-invalid','true'); inp.focus(); return;
+    }
+    mpSeekTo(seconds/duration); close();
+  }
+  inp.addEventListener('input',function(){ error.textContent=''; inp.removeAttribute('aria-invalid'); });
+  w.addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Escape'){ e.preventDefault(); close(); } else if(e.key==='Enter'&&e.target===inp){ e.preventDefault(); go(); } });
+  qs('[data-ok]',w).addEventListener('click',go); qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
+  addTask(w.id,'Ir a tiempo','media',[w]); makeDraggable(qs('.tb',w),w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w); inp.focus(); inp.select();
+}
 function mpPieceLink(){
   if(MP.localPlaying||MP.swap||MP.mode!=='video') return '';
   var v=mpVid(), url=v?mpSafeUrl(v.getAttribute('src')):'';
@@ -9553,7 +9590,7 @@ function openMpMenu(kind,btn){
       {sep:1},
       {l:'Salir',fn:closeMedia}
     ],
-    edicion:[{l:'Repetir vídeo',checked:MP.repeat,fn:mpToggleRepeat},{l:'Copiar enlace de la pieza',disabled:!mpPieceLink(),fn:mpCopyPieceLink}]
+    edicion:[{l:'Ir a tiempo...',disabled:!mpSeekDuration(),fn:mpGoTime},{l:'Repetir vídeo',checked:MP.repeat,fn:mpToggleRepeat},{l:'Copiar enlace de la pieza',disabled:!mpPieceLink(),fn:mpCopyPieceLink}]
       .concat(mpPieceLink()?[]:[{l:'Solo vídeos con enlace público; no archivos locales ni canales',disabled:true}]),
     dispositivo:mpRateMenu(),
     escala:[

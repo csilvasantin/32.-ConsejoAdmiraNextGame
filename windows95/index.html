@@ -191,6 +191,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .eql{width:22px;text-align:center;font:bold 6px/1 Arial,sans-serif;color:#a0a0b4}
 #plist{background:#000;overflow:hidden;overflow-x:hidden;font:9px/12px Arial,sans-serif;color:#00e000}
 .prow.bad,.prow.bad .d{color:#6a6a6a;text-decoration:line-through}
+.prow.mov{outline:1px dotted #0f0;outline-offset:-1px}
 .prow{height:12px;padding:0 8px 0 3px;display:flex;white-space:nowrap;min-width:0;overflow:hidden;box-sizing:border-box}
 .prow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .prow .d{padding-left:6px}
@@ -1727,6 +1728,8 @@ Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
 la canción que suena (#7960). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
+Arrastrar una canción de la lista o Alt+↑/↓ la cambia de sitio
+(quita el orden por título/duración; #7986).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -3466,6 +3469,18 @@ function plThumbTop(st,sh,vh,th,kh){ kh=kh||18; var max=Math.max(0,sh-vh), room=
 function plSyncThumb(){ var box=qs('#plist'), sb=qs('#plw .plsb'), k=sb&&sb.firstElementChild; if(!box||!k) return; k.style.top=plThumbTop(box.scrollTop,box.scrollHeight,box.clientHeight,sb.clientHeight,18)+'px'; }
 /* Ventana de Winamp pulsada por última vez (amp, eqw o plw): decide si las flechas son del player o de la lista (#7928). */
 var AMP_FOCUS='amp';
+// Reordenar la lista de Winamp: arrastrar una fila o Alt+↑/↓ con la lista activa (#7986).
+function ampMoveRemap(idx,from,to){ if(idx===from) return to; if(from<idx&&idx<=to) return idx-1; if(to<=idx&&idx<from) return idx+1; return idx; }
+function ampMoveTrack(from,to){
+  var n=CONFIG.tracks.length; from=from|0; to=clamp(to|0,0,n-1);
+  if(!n||from<0||from>=n||from===to) return false;
+  var t=CONFIG.tracks.splice(from,1)[0]; CONFIG.tracks.splice(to,0,t);
+  PL.cur=ampMoveRemap(PL.cur,from,to); PL.sel=ampMoveRemap(PL.sel,from,to);
+  if(typeof AMP_SORT!=='undefined'&&AMP_SORT){ AMP_SORT=null; if(typeof saveAmpListState==='function') saveAmpListState(); }
+  MARQ.dirty=true; return true;
+}
+var PL_MOVE=null;
+function ampRowAt(y,scrollTop,rowH,n){ if(!n) return 0; return clamp(Math.floor(((+y||0)+(+scrollTop||0))/(rowH||12)),0,n-1); }
 function plKeyNav(k,sel,n,pg){ if(!n) return null; var s=clamp(sel|0,0,n-1), p=Math.max(1,pg|0); switch(k){ case 'ArrowDown': return {sel:Math.min(n-1,s+1),play:false}; case 'ArrowUp': return {sel:Math.max(0,s-1),play:false}; case 'PageDown': return {sel:Math.min(n-1,s+p),play:false}; case 'PageUp': return {sel:Math.max(0,s-p),play:false}; case 'Home': return {sel:0,play:false}; case 'End': return {sel:n-1,play:false}; case 'Enter': return {sel:s,play:true}; } return null; }
 function plRowTitle(i,t,time){ t=t||{}; var n=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); return (time&&/\d/.test(time))?n+' ('+time+')':n; }
 /* Barra de tareas: el botón de Winamp muestra la canción que suena, como el original (#7905). */
@@ -3610,7 +3625,8 @@ function renderPlaylist(){
     r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); r.lastChild.textContent=trackTime(i);
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
-    r.addEventListener('click',function(e){ PL.sel=i; renderPlaylist(); if(e.isTrusted&&lastPointerType==='touch') play(i); });
+    r.addEventListener('pointerdown',function(e){ if(e.button===0&&e.pointerType!=='touch') PL_MOVE={i:i,y:e.clientY,moved:false}; });
+    r.addEventListener('click',function(e){ if(PL_MOVE&&PL_MOVE.moved){ PL_MOVE=null; return; } PL_MOVE=null; PL.sel=i; renderPlaylist(); if(e.isTrusted&&lastPointerType==='touch') play(i); });
     r.addEventListener('dblclick',function(){ play(i); });
     box.appendChild(r);
   });
@@ -12957,6 +12973,11 @@ function init(){
     var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
     var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
     // Con la lista como última ventana pulsada, las flechas, RePág/AvPág, Inicio/Fin y Enter son de la lista, como en Winamp (#7928).
+    if(AMP_FOCUS==='plw'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+      e.preventDefault(); var to=PL.sel+(e.key==='ArrowUp'?-1:1);
+      if(ampMoveTrack(PL.sel,to)){ renderPlaylist(); var bx=qs('#plist'); if(bx){ bx.scrollTop=plScrollToRow(bx.scrollTop,bx.clientHeight,PL.sel,12); plSyncThumb(); } }
+      return;
+    }
     if(AMP_FOCUS==='plw'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
       var box=qs('#plist'), nv=plKeyNav(e.key,PL.sel,CONFIG.tracks.length,box?Math.max(1,Math.floor(box.clientHeight/12)):8);
       if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
@@ -12983,6 +13004,20 @@ function init(){
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
   ['amp','eqw','plw'].forEach(function(id){ var w=qs('#'+id); if(w) w.addEventListener('pointerdown',function(){ AMP_FOCUS=id; },true); });
+  // Arrastrar una fila de la lista la mueve en vivo, como en Winamp (#7986).
+  document.addEventListener('pointermove',function(e){
+    if(!PL_MOVE) return;
+    if(!(e.buttons&1)){ PL_MOVE=null; return; }
+    if(!PL_MOVE.moved&&Math.abs(e.clientY-PL_MOVE.y)<4) return;
+    var box=qs('#plist'), first=box&&box.querySelector('.prow'); if(!first) return;
+    var r=box.getBoundingClientRect(), sc=(r.height/(box.clientHeight||1))||1, rh=first.offsetHeight||12;
+    var to=ampRowAt((e.clientY-r.top)/sc,box.scrollTop,rh,CONFIG.tracks.length);
+    if(!PL_MOVE.moved){ PL_MOVE.moved=true; PL.sel=PL_MOVE.i; }
+    if(to!==PL_MOVE.i&&ampMoveTrack(PL_MOVE.i,to)){ PL_MOVE.i=to; renderPlaylist(); }
+    var row=box.querySelectorAll('.prow')[PL_MOVE.i]; if(row) row.classList.add('mov');
+    e.preventDefault();
+  });
+  document.addEventListener('pointerup',function(){ if(PL_MOVE&&PL_MOVE.moved){ var mv=PL_MOVE; renderPlaylist(); overrideMarq('MOVIDA A LA POSICION '+(mv.i+1)); setTimeout(function(){ if(PL_MOVE===mv) PL_MOVE=null; },0); } else PL_MOVE=null; });
   // Lista: la rueda desplaza 3 filas y la barra lateral se arrastra o se pulsa para saltar (#7923).
   qs('#plist').addEventListener('wheel',function(e){ if(!e.deltaY) return; e.preventDefault(); this.scrollTop+=(e.deltaY>0?36:-36); plSyncThumb(); },{passive:false});
   (function(){ var sb=qs('#plw .plsb'), box=qs('#plist'), drag=false; if(!sb||!box) return;

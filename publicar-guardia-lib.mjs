@@ -288,15 +288,19 @@ export async function comprobarPrYCommit({ githubFetch, pr, liveGit } = {}) {
   return { prInfo, commitEnVivo: j.status === 'behind' || j.status === 'identical' || (j.behind_by > 0 && j.ahead_by === 0) };
 }
 
-async function auditarRepo({ repo, nombre, versionUrl, autoPublicar, githubFetch, versionFetch, now, horas }) {
+async function auditarRepo({ repo, nombre, versionUrl, autoPublicar, githubFetch, versionFetch, now, horas, ligero = true }) {
   const items = [];
   const vivo = versionUrl ? await leerJson(versionFetch || githubFetch, versionUrl) : null;
   const prs = await ghPaginas(githubFetch, `/repos/${repo}/pulls`, 'state=open&sort=updated&direction=desc');
   for (const p of prs) {
     const title = p.title || ('PR #' + p.number);
-    const filesR = await githubFetch(`https://api.github.com/repos/${repo}/pulls/${p.number}/files?per_page=100`);
-    const files = (filesR && filesR.ok) ? (await filesR.json()).map((f) => f.filename) : [];
-    const checks = await ciDePr(githubFetch, repo, p.head && p.head.sha);
+    let files = [];
+    let checks = { ok: null };
+    if (!ligero && autoPublicar) {
+      const filesR = await githubFetch(`https://api.github.com/repos/${repo}/pulls/${p.number}/files?per_page=100`);
+      files = (filesR && filesR.ok) ? (await filesR.json()).map((f) => f.filename) : [];
+      checks = await ciDePr(githubFetch, repo, p.head && p.head.sha);
+    }
     const h = horasDesde(p.updated_at, now);
     const auto = autoPublicar ? prListoParaAuto({
       isDraft: !!p.draft,
@@ -321,7 +325,8 @@ async function auditarRepo({ repo, nombre, versionUrl, autoPublicar, githubFetch
     }));
   }
 
-  // Ramas recientes sin PR.
+  // Ramas recientes sin PR (se omite en modo ligero: en un Pages Function agotaría el tiempo).
+  if (ligero) return { items, vivo };
   const ramas = await ghPaginas(githubFetch, `/repos/${repo}/branches`);
   const heads = new Set((prs || []).map((p) => p.head && p.head.ref).filter(Boolean));
   const corte = now - DIAS_RAMA * 24 * 3600000;
@@ -458,7 +463,7 @@ export async function auditarEncargos({ inboxFetch, live, now } = {}) {
  * Auditoría completa. Inyecta fetch autenticados (GitHub y, opcional, bandeja).
  * githubFetch(url) debe devolver un Response (con headers.get('link') si hay páginas).
  */
-export async function auditarSinPublicar({ githubFetch, versionFetch, inboxFetch, now, horas = HORAS_AUTO } = {}) {
+export async function auditarSinPublicar({ githubFetch, versionFetch, inboxFetch, now, horas = HORAS_AUTO, ligero = true } = {}) {
   const t = now || Date.now();
   const items = [];
   let sello = '';
@@ -472,7 +477,7 @@ export async function auditarSinPublicar({ githubFetch, versionFetch, inboxFetch
   } else {
     for (const r of REPOS_AUDITORIA) {
       try {
-        const part = await auditarRepo({ ...r, githubFetch, versionFetch: fetchV, now: t, horas });
+        const part = await auditarRepo({ ...r, githubFetch, versionFetch: fetchV, now: t, horas, ligero });
         items.push(...part.items);
       } catch (e) {
         aviso = (aviso ? aviso + ' ' : '') + `No se pudo leer ${r.repo}.`;

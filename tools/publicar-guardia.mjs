@@ -106,6 +106,7 @@ async function main() {
     inboxFetch,
     now: Date.now(),
     horas: args.hours,
+    ligero: !args.auto,
   });
   if (args.json) {
     process.stdout.write(JSON.stringify(resumen, null, 2) + '\n');

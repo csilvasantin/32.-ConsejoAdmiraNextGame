@@ -321,7 +321,15 @@ test("Bandeja: menú Ver abre Ordenadores y agentes; el diálogo es sencillo y s
   assert.match(html, /win95-verag-plegado/);
   assert.match(html, /encargo antiguo sin cerrar/);
   assert.match(html, /verAgEncEnt/);
-  assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:auto/);
+  assert.match(html, /#veragw #verAgList\{[^}]*min-height:0/);
+  assert.match(html, /#veragw #verAgList\{[^}]*overflow:auto/);
+  assert.match(html, /#veragw\.dlg \.body\{[^}]*min-height:0/);
+  assert.match(html, /#veragw\.dlg \.body\{[^}]*overflow:hidden/);
+  assert.match(html, /id="verAgAyuda"/);
+  assert.match(html, /verag-foot/);
+  assert.match(html, /data-max="veragw"/);
+  assert.match(html, /w\.style\.display='flex'/);
+  assert.doesNotMatch(html, /cursor:\s*none/);
   assert.match(html, /latido /);
   assert.match(html, /hora de Madrid/);
   assert.match(html, /agentesVivos/);

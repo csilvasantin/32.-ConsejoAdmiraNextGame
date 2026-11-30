@@ -8232,7 +8232,7 @@ function wireBrowser(){
 }
 
 /* ---------- Admira Media Player: piezas de admira.studio vía admira.tv ---------- */
-var MP={rate:1,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
+var MP={rate:1,repeat:false,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
 function mpNormTag(t){ return String(t||'').replace(/^#/,'').toLowerCase(); }
 function mpPiezaClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
@@ -8580,6 +8580,11 @@ function mpSkip(dir){
   mpToggleIcon();
   mpPaintList();
 }
+function mpToggleRepeat(){
+  MP.repeat=!MP.repeat;
+  mpAllVids().forEach(function(v){ v.loop=MP.repeat; });
+  mpStatus(MP.repeat?'Repetir pieza: activado':'Repetir pieza: desactivado');
+}
 function mpPrevPiece(){ mpSkip(-1); }
 function mpNextPiece(auto){
   if(auto&&(!MP.playing||MP.paused)) return;
@@ -8823,7 +8828,7 @@ function openMpMenu(kind,btn){
       {sep:1},
       {l:'Salir',fn:closeMedia}
     ],
-    edicion:[{l:'No disponible',disabled:true}],
+    edicion:[{l:'Repetir vídeo',checked:MP.repeat,fn:mpToggleRepeat}],
     dispositivo:mpRateMenu(),
     escala:[
       {l:'Ajustar (pieza completa)',checked:!qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetScale(false); }},
@@ -8837,7 +8842,7 @@ function openMpMenu(kind,btn){
     if(it.sep){ var s=document.createElement('div'); s.className='msep'; m.appendChild(s); return; }
     var row=document.createElement('div'); row.className='mi2'+(it.disabled?' disabled':'');
     if(typeof it.checked==='boolean'){
-      row.setAttribute('role','menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
+      row.setAttribute('role',kind==='edicion'?'menuitemcheckbox':'menuitemradio'); row.setAttribute('aria-checked',String(it.checked));
       row.setAttribute('aria-disabled',String(!!it.disabled));
       if(it.checked){ var mark=document.createElement('span'); mark.textContent='✓'; mark.style.cssText='position:absolute;left:5px'; row.appendChild(mark); }
     }

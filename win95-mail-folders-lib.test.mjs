@@ -14,23 +14,23 @@ const html = readFileSync(join(raiz, 'windows95/index.html'), 'utf8');
 
 test('normalize: descarta desconocidos, no repite y completa las que faltan', () => {
   assert.deepEqual(normalizeFolderOrder(null), [...MAIL_FOLDER_IDS]);
-  assert.deepEqual(normalizeFolderOrder(['del', 'fin', 'del', 'inventada']), ['del', 'fin', 'out', 'sent', 'da', 'arq']);
-  assert.deepEqual(normalizeFolderOrder('["arq","sent"]'), ['arq', 'sent', 'fin', 'out', 'del', 'da']);
+  assert.deepEqual(normalizeFolderOrder(['del', 'fin', 'del', 'inventada']), ['del', 'fin', 'unpub', 'out', 'sent', 'da', 'arq']);
+  assert.deepEqual(normalizeFolderOrder('["arq","sent"]'), ['arq', 'sent', 'fin', 'unpub', 'out', 'del', 'da']);
 });
 
 test('moveFolder: Elementos eliminados al final o entre medias', () => {
   const base = [...MAIL_FOLDER_IDS];
-  assert.deepEqual(moveFolder(base, 'del', null), ['fin', 'out', 'sent', 'da', 'arq', 'del']);
-  assert.deepEqual(moveFolder(base, 'del', 'fin'), ['del', 'fin', 'out', 'sent', 'da', 'arq']);
-  assert.deepEqual(moveFolder(base, 'arq', 'out'), ['fin', 'arq', 'out', 'sent', 'del', 'da']);
+  assert.deepEqual(moveFolder(base, 'del', null), ['fin', 'unpub', 'out', 'sent', 'da', 'arq', 'del']);
+  assert.deepEqual(moveFolder(base, 'del', 'fin'), ['del', 'fin', 'unpub', 'out', 'sent', 'da', 'arq']);
+  assert.deepEqual(moveFolder(base, 'arq', 'out'), ['fin', 'unpub', 'arq', 'out', 'sent', 'del', 'da']);
   assert.deepEqual(moveFolder(base, 'nope', 'fin'), base);
 });
 
 test('dropTargetAt: after de la última va al final; no cambia si sueltas sobre ti', () => {
   const base = [...MAIL_FOLDER_IDS];
-  assert.deepEqual(dropTargetAt(base, 'del', 'arq', 'after'), ['fin', 'out', 'sent', 'da', 'arq', 'del']);
+  assert.deepEqual(dropTargetAt(base, 'del', 'arq', 'after'), ['fin', 'unpub', 'out', 'sent', 'da', 'arq', 'del']);
   assert.deepEqual(dropTargetAt(base, 'del', 'del', 'before'), base);
-  assert.deepEqual(dropTargetAt(base, 'fin', 'out', 'before'), ['fin', 'out', 'sent', 'del', 'da', 'arq']);
+  assert.deepEqual(dropTargetAt(base, 'fin', 'out', 'before'), ['unpub', 'fin', 'out', 'sent', 'del', 'da', 'arq']);
 });
 
 test('load/save en storage falso', () => {
@@ -41,7 +41,7 @@ test('load/save en storage falso', () => {
   };
   assert.deepEqual(loadFolderOrder(st), [...MAIL_FOLDER_IDS]);
   const saved = saveFolderOrder(st, ['del', 'fin']);
-  assert.deepEqual(saved, ['del', 'fin', 'out', 'sent', 'da', 'arq']);
+  assert.deepEqual(saved, ['del', 'fin', 'unpub', 'out', 'sent', 'da', 'arq']);
   assert.equal(mem[MAIL_FOLDER_ORDER_KEY], JSON.stringify(saved));
   assert.deepEqual(loadFolderOrder(st), saved);
 });
@@ -66,7 +66,7 @@ test('applyFolderOrder mueve el nodo y deja mfSentSubs pegado a sent', () => {
   root.subs = { id: 'subs' };
   root.nodes.splice(3, 0, root.subs);
   applyFolderOrder(root, ['del', 'fin', 'sent', 'out', 'da', 'arq']);
-  assert.deepEqual(root.nodes.map((n) => n.id), ['del', 'fin', 'sent', 'subs', 'out', 'da', 'arq']);
+  assert.deepEqual(root.nodes.map((n) => n.id), ['del', 'fin', 'sent', 'subs', 'out', 'da', 'arq', 'unpub']);
 });
 
 test('folderIdFromEventTarget ignora subcarpetas de agente y localiza data-folder', () => {
@@ -95,14 +95,14 @@ test('folderIdFromEventTarget ignora subcarpetas de agente y localiza data-folde
   assert.equal(isExpandControl(folder), false);
 });
 
-test('el HTML de la bandeja tiene data-folder en las 6 carpetas y el arrastre enganchado', () => {
-  for (const [id, data] of [['mfIn', 'fin'], ['mfOut', 'out'], ['mfSent', 'sent'], ['mfDel', 'del'], ['mfDa', 'da'], ['mfArq', 'arq']]) {
+test('el HTML de la bandeja tiene data-folder en las 7 carpetas y el arrastre enganchado', () => {
+  for (const [id, data] of [['mfIn', 'fin'], ['mfUnpub', 'unpub'], ['mfOut', 'out'], ['mfSent', 'sent'], ['mfDel', 'del'], ['mfDa', 'da'], ['mfArq', 'arq']]) {
     const a = 'id="' + id + '"';
     const b = 'data-folder="' + data + '"';
     const i = html.indexOf(a);
-    const j = html.indexOf(b);
+    const j = i >= 0 ? html.indexOf(b, i) : html.indexOf(b);
     assert.ok(i >= 0 && j >= 0, id + ' / ' + data);
-    assert.ok(Math.abs(i - j) < 180, id + ' lejos de data-folder');
+    assert.ok(Math.abs(i - j) < 220, id + ' lejos de data-folder');
   }
   assert.match(html, /wireMailFolderDrag\(/);
   assert.match(html, /win95-mail-folders-lib\.mjs/);

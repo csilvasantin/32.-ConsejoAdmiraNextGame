@@ -2,7 +2,7 @@
  *  EMAL-16: el árbol de la izquierda se arrastra y el orden se recuerda en este navegador.
  *  Las subcarpetas de Elementos enviados viajan con su padre.
  */
-export const MAIL_FOLDER_IDS = Object.freeze(['fin', 'out', 'sent', 'del', 'da', 'arq']);
+export const MAIL_FOLDER_IDS = Object.freeze(['fin', 'unpub', 'out', 'sent', 'del', 'da', 'arq']);
 export const MAIL_FOLDER_ORDER_KEY = 'win95-mail-folder-order';
 
 export function normalizeFolderOrder(saved, defaults = MAIL_FOLDER_IDS) {

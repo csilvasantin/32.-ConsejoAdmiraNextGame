@@ -20,6 +20,21 @@ const PRIVADO = {
 };
 const texto = (msg, status) => new Response(msg + "\n", { status, headers: { "content-type": "text/plain; charset=utf-8", ...PRIVADO } });
 
+/** MEDIA PRIVADA fase 1 (Carlos 30-11-2026: «Sí, pero que los enlaces antiguos sigan funcionando»).
+ *  Cuando yokup-rtc encienda el interruptor, las capturas nuevas de api.yokup.com/media/fleet/
+ *  piden firma (yk_exp/yk_firma) o credencial. Este proxy ya está detrás de la puerta, así que pide
+ *  la imagen con la llave del panel DESDE EL SERVIDOR y solo a api.yokup.com: la llave nunca va al
+ *  navegador ni a otro host. Con el interruptor apagado la cabecera no cambia nada. */
+export const HOST_MEDIA_YOKUP = "api.yokup.com";
+export function cabecerasOrigen(u, env) {
+  const h = { accept: "image/*", "user-agent": "admira.live-win95" };
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  let host = "";
+  try { host = new URL(u).hostname.toLowerCase(); } catch (_) {}
+  if (llave && host === HOST_MEDIA_YOKUP) h.authorization = "Bearer " + llave;
+  return h;
+}
+
 async function autorizado(request, env, f) {
   if (await verificar(env && env.PUERTA_FIRMA, leerCookie(request))) return true;
   return !!(await emailGoogle(request, env, f));
@@ -32,7 +47,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   if (!u) return texto("Captura no permitida", 400);
   let r;
   try {
-    r = await f(u, { headers: { accept: "image/*", "user-agent": "admira.live-win95" }, redirect: "manual", signal: AbortSignal.timeout(15000) });
+    r = await f(u, { headers: cabecerasOrigen(u, env), redirect: "manual", signal: AbortSignal.timeout(15000) });
   } catch (_) { return texto("Captura no disponible", 502); }
   if (!r || r.status !== 200) return texto("Captura no encontrada", 404);
   const tipo = String(r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();

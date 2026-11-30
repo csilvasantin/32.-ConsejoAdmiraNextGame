@@ -36,8 +36,13 @@ test('POST + GET adjunto con token de máquina', async () => {
   assert.equal(j.ok, true);
   assert.match(j.url, /id=[a-f0-9]+/);
   const id = new URL(j.url).searchParams.get('id');
-  const get = await api.onRequestGet({
+  const getSin = await api.onRequestGet({
     request: new Request('https://www.admira.live/api/chat/adjunto?id=' + id, { headers: { Origin: 'https://www.admira.live' } }),
+    env: e,
+  });
+  assert.equal(getSin.status, 401);
+  const get = await api.onRequestGet({
+    request: new Request('https://www.admira.live/api/chat/adjunto?id=' + id, { headers: { Origin: 'https://www.admira.live', authorization: 'Bearer tok-test' } }),
     env: e,
   });
   assert.equal(get.status, 200);

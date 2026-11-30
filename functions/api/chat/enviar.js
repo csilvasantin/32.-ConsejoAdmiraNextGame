@@ -27,6 +27,39 @@ export function urlImagen(valor, requestUrl) {
   return { id, url: propio + "/api/chat/adjunto?id=" + id };
 }
 
+export const MAX_IMAGENES = 4;
+
+/** Lista de 0–4 URLs de /api/chat/adjunto ya subidas, o error. */
+export function urlsImagenes(valor, requestUrl) {
+  if (valor === undefined || valor === null || valor === "") return { ok: true, imagenes: [] };
+  const arr = Array.isArray(valor) ? valor : [valor];
+  if (arr.length > MAX_IMAGENES) return { ok: false, error: "máximo " + MAX_IMAGENES + " imágenes" };
+  const out = [];
+  for (const v of arr) {
+    const u = urlImagen(v, requestUrl);
+    if (!u) return { ok: false, error: "imagen inválida (sube antes la imagen a /api/chat/adjunto)" };
+    if (!out.some((x) => x.id === u.id)) out.push(u);
+  }
+  return { ok: true, imagenes: out };
+}
+
+export async function comprobarImagenes(env, imagenes) {
+  for (const im of imagenes || []) {
+    if (!(await kv(env).get(claveAdjunto(im.id)))) return { ok: false, error: "imagen no encontrada o caducada" };
+  }
+  return { ok: true };
+}
+
+export function lineasImagenes(urls) {
+  const lista = (urls || []).map((u) => String(u || "").trim()).filter(Boolean);
+  if (!lista.length) return "";
+  return "Imágenes adjuntas (ábrelas con tu sesión de admira.live; no son públicas):\n" + lista.map((u) => {
+    let path = u;
+    try { path = new URL(u).pathname + new URL(u).search; } catch (e) {}
+    return "- " + u + "\n  ruta: " + path;
+  }).join("\n");
+}
+
 export function onRequestOptions({ request }) {
   return new Response(null, { status: 204, headers: cabeceras(request.headers.get("Origin") || "", "POST, OPTIONS") });
 }

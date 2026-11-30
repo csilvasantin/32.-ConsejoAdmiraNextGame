@@ -219,6 +219,21 @@ export function construirAgente(cfg, persona, encargos, ahora = Date.now(), lati
 }
 
 
+/** Entrega por defecto de Abrir/Cerrar: la que está realmente abierta o cerrada, no solo la asignación (t1239u). */
+export function modoControl(proceso = {}, asignada = "cli", accion = "cerrar") {
+  const asg = asignada === "desktop" ? "desktop" : "cli";
+  const cli = proceso && proceso.cli === "abierto";
+  const desk = proceso && proceso.desktop === "abierto";
+  if (accion === "cerrar") {
+    if (desk && !cli) return "desktop";
+    if (cli && !desk) return "cli";
+    return asg;
+  }
+  if (!desk && cli) return "desktop";
+  if (desk && !cli) return "cli";
+  return asg;
+}
+
 export function construirGrok(ordenadorId, latidos = {}) {
   const o = ordenadorPorId(ordenadorId);
   if (!o) return null;

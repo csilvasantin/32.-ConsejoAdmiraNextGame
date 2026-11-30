@@ -148,3 +148,21 @@ test("Win95: «Nuevo mensaje» abre el compositor real y la Bandeja tiene «Misi
   // Sin secretos en el cliente.
   assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
 });
+
+test("textoMision y validarEnvio: imágenes en el texto del CLI, acción corta solo si hay adjuntos", () => {
+  assert.equal(validarEnvio({ para: "neo-macstudio", accion: "" }).ok, false);
+  const v = validarEnvio({ para: "neo-macstudio", accion: "", _nImagenes: 1 });
+  assert.equal(v.ok, true);
+  assert.equal(v.accion, "🖼 Imagen adjunta");
+  const url = "https://www.admira.live/api/chat/adjunto?id=" + "ab".repeat(16);
+  const tx = textoMision({ destino: TRIN, accion: ACCION_EJEMPLO, ahora: AHORA, imagenes: [url] });
+  assert.match(tx, /Imágenes adjuntas/);
+  assert.match(tx, /\/api\/chat\/adjunto\?id=ab/);
+  assert.match(tx, /ruta: \/api\/chat\/adjunto\?id=/);
+  assert.ok(tx.startsWith(MARCA_ARQ + " " + ACCION_EJEMPLO));
+  assert.equal(accionDe(tx), ACCION_EJEMPLO);
+  const b = cuerpoBotInbox({ destino: TRIN, accion: ACCION_EJEMPLO, ahora: AHORA, imagenes: [url] });
+  assert.deepEqual(b.mensaje.imagenes, [url]);
+  assert.doesNotMatch(JSON.stringify(b), /token=|Bearer /);
+});
+

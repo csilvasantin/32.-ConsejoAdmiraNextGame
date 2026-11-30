@@ -270,7 +270,41 @@ function apareceEn(ag, ordenadorId) {
   return false;
 }
 
-export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), aviso = "", latidos = {} } = {}) {
+export const ESTADO_VIVO_ES = {
+  "en-linea": "en línea",
+  "fuera": "fuera de línea",
+  "sin-dato": "sin datos",
+};
+
+/** Estado en vivo a partir de /api/win95/equipos (latido de presencia + registro de la flota). No se inventa: sin ficha o sin flota = «sin datos». */
+export function vivoDe(flota, id, ahora = Date.now()) {
+  const lista = (flota && Array.isArray(flota.equipos)) ? flota.equipos : (Array.isArray(flota) ? flota : []);
+  const e = lista.find((x) => x && x.id === id) || null;
+  if (!e) {
+    return { estado: "sin-dato", estado_es: ESTADO_VIVO_ES["sin-dato"], haceS: null, hora: "", agentes: [], ultimosAgentes: [], fuentes: [] };
+  }
+  const estado = (e.estado === "en-linea" || e.estado === "fuera") ? e.estado : "sin-dato";
+  const haceS = e.haceS == null || e.haceS === "" ? null : Number(e.haceS);
+  const ms = (haceS != null && Number.isFinite(haceS)) ? (ahora - haceS * 1000) : null;
+  const hora = ms != null ? (fechaMadrid(ms) + " " + horaMadrid(ms)) : "";
+  return {
+    estado,
+    estado_es: ESTADO_VIVO_ES[estado],
+    haceS: (haceS != null && Number.isFinite(haceS)) ? Math.max(0, Math.floor(haceS)) : null,
+    hora,
+    agentes: Array.isArray(e.agentes) ? e.agentes : [],
+    ultimosAgentes: Array.isArray(e.ultimosAgentes) ? e.ultimosAgentes : [],
+    fuentes: Array.isArray(e.fuentes) ? e.fuentes : [],
+  };
+}
+
+function bolaVivo(estado) {
+  if (estado === "en-linea") return { bola: "verde", bola_es: ESTADO_VIVO_ES["en-linea"] };
+  if (estado === "fuera") return { bola: "rojo", bola_es: ESTADO_VIVO_ES["fuera"] };
+  return { bola: "amarillo", bola_es: ESTADO_VIVO_ES["sin-dato"] };
+}
+
+export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), aviso = "", latidos = {}, flota = null } = {}) {
   const cfg = normalizarConfig(asignacion);
   const agentes = AGENTES.map((a) => {
     const items = (bandejas && (bandejas[a.persona] || bandejas[a.nombre] || bandejas[a.id])) || [];
@@ -278,14 +312,19 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
   });
   const ordenadores = ORDENADORES.map((o) => {
     const activo = !!(cfg.ordenadores[o.id] && cfg.ordenadores[o.id].activo);
+    const vivo = vivoDe(flota, o.id, ahora);
+    const { bola, bola_es } = bolaVivo(vivo.estado);
     const lista = agentes.filter((ag) => apareceEn(ag, o.id)).map((ag) => {
       const aqui = (ag.confirmado && ag.confirmado.ordenador === o.id)
         ? "confirmado"
         : ((ag.asignado && ag.asignado.ordenador === o.id) ? "asignado" : null);
       return { ...ag, aqui };
     });
-    const bola = activo ? "verde" : "rojo";
-    return { id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, activo, bola, bola_es: activo ? "encendido" : "apagado", agentes: lista, grokbot: construirGrok(o.id, latidos) };
+    return {
+      id: o.id, etiqueta: o.etiqueta, maquina: o.maquina, ubicacion: o.ubicacion || "",
+      activo, asignacion_es: activo ? "asignación activa" : "sin asignación de misiones",
+      bola, bola_es, vivo, agentes: lista, agentesVivos: vivo.agentes, grokbot: construirGrok(o.id, latidos),
+    };
   });
   return {
     ok: true,
@@ -293,6 +332,6 @@ export function construirVista({ asignacion, bandejas = {}, ahora = Date.now(), 
     aviso: String(aviso || ""),
     ordenadores,
     agentes,
-    nota: "El lugar y la entrega «confirmados» salen del encargo en curso de menos de 24 h, y nunca en un ordenador apagado. Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
+    nota: "El estado en vivo (en línea / fuera de línea / sin datos) sale del latido de presencia y del registro de la flota, con la hora de Madrid del último latido; no se confunde con la asignación de misiones de Herramientas. El lugar y la entrega «confirmados» salen del encargo en curso de menos de 24 h, y nunca en un ordenador con la asignación apagada. Si solo consta la asignación de Herramientas, se etiqueta «asignado». Los vigilantes aún pueden no cambiar solos entre CLI y app de escritorio.",
   };
 }

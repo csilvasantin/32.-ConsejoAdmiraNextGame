@@ -541,3 +541,15 @@ test("mover WINAMP con EQ oculto y reabrir EQ lo coloca bajo el player, empujand
   assert.ok(reopened.positions.plw.t >= reopened.positions.eqw.b);
 });
 
+
+test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)", async () => {
+  const { ampTaskLabel } = await import("./win95-admiramp-lib.mjs");
+  const t = { artist: "Dire Straits", title: "Money For Nothing" };
+  assert.equal(ampTaskLabel("play", 0, t), "1. Dire Straits - Money For Nothing - Winamp");
+  assert.equal(ampTaskLabel("pause", 2, t), "3. Dire Straits - Money For Nothing - Winamp [Pausa]");
+  assert.equal(ampTaskLabel("stop", 0, t), "Winamp");
+  assert.equal(ampTaskLabel("play", 0, null), "Winamp");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /function ampTaskLabel\(/);
+  assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
+});

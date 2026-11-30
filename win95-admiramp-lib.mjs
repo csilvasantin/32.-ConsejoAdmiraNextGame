@@ -620,3 +620,15 @@ export function eqWaveSamples(wave, width = 113) {
   }
   return out;
 }
+
+/**
+ * Texto del botón de Winamp en la barra de tareas, como el original:
+ * «3. Artista - Título - Winamp», con «[Pausa]» si está en pausa; parado → solo el nombre (#7905).
+ */
+export function ampTaskLabel(state, idx, track, base = "Winamp") {
+  if (state === "stop" || !track) return base;
+  const artist = String(track.artist || "Admira Studio").trim();
+  const title = String(track.title || "").trim();
+  const song = (idx + 1) + ". " + artist + (title ? " - " + title : "");
+  return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
+}

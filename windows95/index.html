@@ -3218,6 +3218,9 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
   return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
 }
+/* Barra de tareas: el botón de Winamp muestra la canción que suena, como el original (#7905). */
+function ampTaskLabel(st,i,t,base){ base=base||'Winamp'; if(st==='stop'||!t) return base; var a=String(t.artist||'Admira Studio').trim(), ti=String(t.title||'').trim(); return (i+1)+'. '+a+(ti?' - '+ti:'')+' - '+base+(st==='pause'?' [Pausa]':''); }
+function ampTaskSync(){ var tk=TASKS.amp; if(!tk) return; var l=ampTaskLabel(PL.state,PL.cur,CONFIG.tracks[PL.cur],CONFIG.names.player), sp=tk.btn.lastChild; if(sp.textContent===l) return; sp.textContent=l; tk.btn.title=l; }
 function overrideMarq(s){ MARQ.ovr=s; MARQ.ovrUntil=now()+1300; }
 function buildMarq(){ var t=CONFIG.tracks[PL.cur]; if(!t){ MARQ.img=null; MARQ.w=0; MARQ.dirty=false; return; } var s=(PL.cur+1)+'. '+t.artist+' - '+t.title+' ('+trackTime(PL.cur)+')  ***  '; var c=document.createElement('canvas'); c.width=Math.max(1,textW(s,1)); c.height=7; drawText(c.getContext('2d'),s,0,0,1,'#00e000'); MARQ.img=c; MARQ.w=c.width; MARQ.dirty=false; }
 function drawMarq(dt){
@@ -11610,7 +11613,7 @@ function init(){
 
   // bucles
   var lastT=0;
-  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); drawInfo(); drawPlInfo(); drawEqGraph(); ampUpdateSeek(); } }catch(e){} requestAnimationFrame(frame); }
+  function frame(t){ var dt=lastT?t-lastT:16; lastT=t; try{ if(PL.open){ drawLCD(t); drawMarq(dt); drawInfo(); drawPlInfo(); drawEqGraph(); ampUpdateSeek(); ampTaskSync(); } }catch(e){} requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
   setInterval(seqTick,25);
   setInterval(function(){

@@ -167,16 +167,29 @@ export function parejasDeCom(c) {
   return out;
 }
 
-export function agruparParejas(comunicaciones) {
+function diaMadridDA(ms) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+
+function comEsDeHoy(c, ahora) {
+  const t = ahora || Date.now();
+  const ms = (c && (c.cuandoMs || c.inicioMs || c.finMs || c.enviadoMs)) || 0;
+  if (!ms) return false;
+  return diaMadridDA(ms) === diaMadridDA(t);
+}
+
+export function agruparParejas(comunicaciones, ahora) {
   const map = new Map();
+  const t = ahora || Date.now();
   for (const c of Array.isArray(comunicaciones) ? comunicaciones : []) {
     for (const p of parejasDeCom(c)) {
       let row = map.get(p.id);
       if (!row) {
-        row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, cuandoMs: 0 };
+        row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, hoy: 0, cuandoMs: 0 };
         map.set(p.id, row);
       }
       row.total += 1;
+      if (comEsDeHoy(c, t)) row.hoy += 1;
       if ((c.cuandoMs || 0) > row.cuandoMs) row.cuandoMs = c.cuandoMs || 0;
     }
   }

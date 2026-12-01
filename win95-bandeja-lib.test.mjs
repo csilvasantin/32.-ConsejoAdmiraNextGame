@@ -7,6 +7,7 @@ import {
   nombreDeepAgent, paraDesdeRemitente, asuntoMision, fechaBandeja, whenBandeja,
   cuerpoMision, emailDesdeEncargo, construirBandeja, tooltipBandeja, aplicarLeidos,
   ENVIADOS_AGENTES, agruparEnviados, esDeHoy, diaMadrid, cuerpoSeguimiento,
+  fechaTextoEsHoy, mailEsDeHoy, filtrarMailsHoy, VACIO_MAIL_HOY,
   contieneSecreto, BANDEJA_FALLBACK, HECHAS_26NOV, BANDEJA_URL, BANDEJA_LEIDOS_KEY,
   BANDEJA_CADA_SEG, CC_CARLOS, PARA_DEFECTO, DEEPAGENTS_BANDEJA,
   mailDeEncargo, carpetaDeEstado, nombreConsejeroFiel, asuntoCarpeta,
@@ -365,5 +366,42 @@ test("Win95: Elementos enviados se despliega en subcarpetas por DeepAgent con Ho
   assert.match(html, /SENT_HOY=!SENT_HOY/);
   assert.match(html, /function renderSentTree\(\)/);
   assert.match(html, /n\?' \('\+n\+'\)'/);
+  assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
+});
+
+test("mailEsDeHoy reconoce el día de Madrid, la hora suelta y el histórico", () => {
+  const ahora = Date.parse("2026-12-01T15:00:00+01:00");
+  assert.equal(fechaTextoEsHoy("01-12-2026 12:24", ahora), true);
+  assert.equal(fechaTextoEsHoy("30-11-2026 23:50", ahora), false);
+  assert.equal(fechaTextoEsHoy("12:24", ahora), true);
+  assert.equal(mailEsDeHoy({ fecha: "01-12-2026 09:00" }, ahora), true);
+  assert.equal(mailEsDeHoy({ fecha: "30-11-2026 23:50" }, ahora), false);
+  assert.equal(mailEsDeHoy({ cuandoMs: ahora }, ahora), true);
+  assert.equal(mailEsDeHoy({ cuandoMs: ahora - 36 * 3600 * 1000 }, ahora), false);
+  assert.equal(mailEsDeHoy({ hoy: true, fecha: "30-11-2026" }, ahora), true);
+  const list = filtrarMailsHoy([
+    { id: "hoy", fecha: "01-12-2026 10:00" },
+    { id: "ayer", fecha: "30-11-2026 10:00" },
+  ], true, ahora);
+  assert.deepEqual(list.map((m) => m.id), ["hoy"]);
+  assert.equal(filtrarMailsHoy([{ id: "ayer", fecha: "30-11-2026 10:00" }], false, ahora).length, 1);
+  assert.equal(VACIO_MAIL_HOY, "No hay mensajes hoy · pulsa Historial");
+});
+
+test("Win95: todas las carpetas del Correo van por defecto a hoy y Historial lo abre", () => {
+  assert.match(html, /function mailEsHoy\(/);
+  assert.match(html, /function vacioMail\(\)/);
+  assert.match(html, /No hay mensajes hoy · pulsa Historial/);
+  assert.match(html, /#mail #mlHoy\{display:inline-block\}/);
+  assert.match(html, /actualizarBotonHoy\(\)/);
+  assert.match(html, /hoyBtn\.style\.display='inline-block'/);
+  assert.match(html, /SENT_HOY=!SENT_HOY/);
+  assert.match(html, /etiquetaHoySt\(\)/);
+  assert.match(html, / · Hoy/);
+  assert.match(html, / · Historial/);
+  assert.match(html, /function actualizarConteosCarpetas\(\)/);
+  assert.match(html, /setFolderLab\('#mfUnpub','Sin publicar'/);
+  assert.match(html, /setFolderLab\('#mfOut','Bandeja de salida'/);
+  assert.match(html, /setFolderLab\('#mfDel','Elementos eliminados'/);
   assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
 });

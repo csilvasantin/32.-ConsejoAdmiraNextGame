@@ -251,3 +251,16 @@ test("windows95/index.html: CLI DeepAgents debajo de ICQGram, Bandeja con vista 
   assert.match(html, /wireDaCli\(\);/);
   assert.ok(!/stdout falso|líneas inventadas/.test(html));
 });
+
+test("agruparParejas cuenta hoy y total por el día de Madrid", () => {
+  const ahora = Date.parse("2026-12-01T15:00:00+01:00");
+  const ayer = Date.parse("2026-11-30T15:00:00+01:00");
+  const pares = agruparParejas([
+    { id: "n1", de: "Huang", para: "Neo", parejaId: "huang-neo", parejaIds: ["huang-neo"], parejaNombre: "Huang · Neo", consejero: "Huang", agente: "Neo", agenteId: "neo", persona: "Neo", cuandoMs: ahora },
+    { id: "n0", de: "Huang", para: "Neo", parejaId: "huang-neo", parejaIds: ["huang-neo"], parejaNombre: "Huang · Neo", consejero: "Huang", agente: "Neo", agenteId: "neo", persona: "Neo", cuandoMs: ayer },
+  ], ahora);
+  const hn = pares.find((p) => p.id === "huang-neo" || /neo/i.test(p.id));
+  assert.ok(hn);
+  assert.equal(hn.total, 2);
+  assert.equal(hn.hoy, 1);
+});

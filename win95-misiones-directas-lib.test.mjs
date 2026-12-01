@@ -1,0 +1,184 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  AGENTES_MISIONES, TIPO_ES, MARCA_ASUNTO, DIRECTA_URL,
+  agentePorIdONombre, agenteIdDeNombre, estadoDirecta, validarDirecta,
+  itemDirecta, listaDirectas, upsertDirecta, contarMisionesAgente,
+  esMisionDeAgente, mezclarDirectas, idDirectaOk,
+} from "./win95-misiones-directas-lib.mjs";
+import { onRequestGet, onRequestPost } from "./functions/api/win95/misiones/directa.js";
+
+const raiz = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
+const AHORA = Date.parse("2026-12-01T08:20:00Z"); // 09:20 Madrid
+
+function memKV() {
+  const m = new Map();
+  return { get: async (k) => (m.has(k) ? m.get(k) : null), put: async (k, v) => { m.set(k, v); }, m };
+}
+const TOKEN = "s3creto-de-maquina-super-largo";
+const envDe = (kv) => ({ CONSUMOS_KV: kv, CONSUMOS_LECTURAS_TOKEN: TOKEN });
+const post = (body, headers = {}) => new Request("https://www.admira.live/api/win95/misiones/directa", {
+  method: "POST",
+  headers: { "content-type": "application/json", ...headers },
+  body: JSON.stringify(body),
+});
+const get = (q = "", headers = {}) => new Request("https://www.admira.live/api/win95/misiones/directa" + q, {
+  headers: { accept: "application/json", ...headers },
+});
+
+test("censo: Trinity, Neo, Oráculo y Morfeo; Smith no tiene carpeta", () => {
+  assert.deepEqual(AGENTES_MISIONES.map((a) => a.id), ["trinity", "neo", "oraculo", "morfeo"]);
+  assert.equal(agentePorIdONombre("Smith"), null);
+  assert.equal(agentePorIdONombre("Trinity").id, "trinity");
+  assert.equal(agentePorIdONombre("oráculo").nombre, "Oráculo");
+  assert.equal(agenteIdDeNombre("Trinity · AdmiraNeXT01"), "trinity");
+});
+
+test("validarDirecta: agente, máquina, encargo y sin secretos", () => {
+  assert.equal(validarDirecta({ agente: "jobs", maquina: "AdmiraNeXT01", encargo: "haz esto ahora" }).ok, false);
+  assert.equal(validarDirecta({ agente: "Trinity", maquina: "", encargo: "haz esto ahora" }).ok, false);
+  assert.equal(validarDirecta({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "hey" }).ok, false);
+  assert.equal(validarDirecta({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "conecta a 192.168.1.20 ya" }).ok, false);
+  const v = validarDirecta({
+    agente: "Trinity", maquina: "AdmiraNeXT01",
+    origen: "app de escritorio", de: "Arquitecto",
+    encargo: "  Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents  ",
+    estado: "en curso",
+  }, { ahora: AHORA });
+  assert.equal(v.ok, true);
+  assert.equal(v.agente.id, "trinity");
+  assert.equal(v.maquina, "AdmiraNeXT01");
+  assert.match(v.encargo, /Peticiones directas/);
+  assert.equal(v.estado, "in_progress");
+  assert.ok(idDirectaOk(v.id));
+});
+
+test("itemDirecta: marcada como petición directa del Arquitecto", () => {
+  const v = validarDirecta({
+    agente: "Trinity", maquina: "AdmiraNeXT01",
+    encargo: "Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents",
+    estado: "en curso", id: "dir-prueba1",
+  }, { ahora: AHORA });
+  const it = itemDirecta(v, { ahora: AHORA });
+  assert.equal(it.directa, true);
+  assert.equal(it.tipoEs, TIPO_ES);
+  assert.equal(it.de, "Arquitecto");
+  assert.equal(it.origen, "app de escritorio");
+  assert.equal(it.agenteId, "trinity");
+  assert.equal(it.equipo, "AdmiraNeXT01");
+  assert.equal(it.estadoEs, "en curso");
+  assert.match(it.asunto, new RegExp(MARCA_ASUNTO));
+  assert.match(it.cuerpo, /petición directa del Arquitecto/i);
+  assert.doesNotMatch(JSON.stringify(it), /192\.168\.|ghp_|Bearer /);
+});
+
+test("upsert y contar: se actualiza la misma entrada al cerrar", () => {
+  const alta = itemDirecta(validarDirecta({
+    agente: "Trinity", maquina: "AdmiraNeXT01",
+    encargo: "Anotar peticiones directas en Misiones a DeepAgents",
+    id: "dir-prueba2", estado: "en curso",
+  }, { ahora: AHORA }), { ahora: AHORA });
+  let list = upsertDirecta([], alta);
+  assert.equal(list.length, 1);
+  const cierre = itemDirecta(validarDirecta({
+    agente: "Trinity", maquina: "AdmiraNeXT01",
+    encargo: "Anotar peticiones directas en Misiones a DeepAgents",
+    id: "dir-prueba2", estado: "hecho", resultado: "Anotada y visible en su carpeta",
+  }, { ahora: AHORA + 1000 }), { ahora: AHORA + 1000, previa: list[0] });
+  list = upsertDirecta(list, cierre);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].estado, "done");
+  assert.match(list[0].resultado, /Anotada/);
+  const tallies = contarMisionesAgente(list);
+  assert.equal(tallies.counts.trinity, 1);
+  assert.equal(esMisionDeAgente(list[0], "trinity"), true);
+  assert.equal(esMisionDeAgente(list[0], "neo"), false);
+});
+
+test("mezclarDirectas: las directas no se caen del tope y van con las misiones", () => {
+  const directas = [itemDirecta(validarDirecta({
+    agente: "Neo", maquina: "MacStudio", encargo: "Una petición directa de prueba xx", id: "dir-mix1",
+  }, { ahora: AHORA }), { ahora: AHORA })];
+  const normales = Array.from({ length: 5 }, (_, i) => ({
+    id: "arq-" + (i + 1), encargo: i + 1, estado: "pending", directa: false,
+    nombre: "Trinity", equipo: "MacStudio", enviadoMs: AHORA - (i + 1) * 1000, agenteId: "trinity",
+  }));
+  const out = mezclarDirectas({ ok: true, items: normales, aviso: "" }, directas, { maxItems: 3 });
+  assert.equal(out.directas, 1);
+  assert.equal(out.items.filter((x) => x.directa).length, 1);
+  assert.ok(out.items.length <= 4);
+  assert.ok(out.items.some((x) => x.id === "dir-mix1"));
+});
+
+test("listaDirectas ignora basura y ids raros", () => {
+  assert.deepEqual(listaDirectas("no-json"), []);
+  assert.deepEqual(listaDirectas({ items: [{ id: "arq-1", directa: true }] }), []);
+  assert.equal(listaDirectas({ items: [{ id: "dir-abcd", directa: true, accion: "ok" }] }).length, 1);
+});
+
+test("API: sin sesión ni token → 401; con token de máquina crea y lista", async () => {
+  const kv = memKV();
+  const env = envDe(kv);
+  assert.equal((await onRequestGet({ request: get(), env })).status, 401);
+  assert.equal((await onRequestPost({ request: post({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "texto de prueba suficiente" }), env })).status, 401);
+  const r = await onRequestPost({
+    request: post({
+      agente: "Trinity", maquina: "AdmiraNeXT01", origen: "app de escritorio", de: "Arquitecto",
+      encargo: "Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents",
+      estado: "en curso", id: "dir-live1",
+    }, { "X-Council-Token": TOKEN }),
+    env,
+  });
+  assert.equal(r.status, 201);
+  const creado = await r.json();
+  assert.equal(creado.ok, true);
+  assert.equal(creado.id, "dir-live1");
+  assert.equal(creado.agente, "trinity");
+  assert.equal(creado.tipoEs, TIPO_ES);
+  const g = await onRequestGet({ request: get("?agente=Trinity", { "X-Council-Token": TOKEN }), env });
+  assert.equal(g.status, 200);
+  const d = await g.json();
+  assert.equal(d.ok, true);
+  assert.equal(d.items.length, 1);
+  assert.equal(d.items[0].directa, true);
+  assert.equal(d.items[0].equipo, "AdmiraNeXT01");
+  const up = await onRequestPost({
+    request: post({
+      agente: "Trinity", maquina: "AdmiraNeXT01",
+      encargo: "Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents",
+      estado: "hecho", resultado: "Registrada en la carpeta de Trinity", id: "dir-live1",
+    }, { "X-Council-Token": TOKEN }),
+    env,
+  });
+  assert.equal(up.status, 200);
+  assert.equal((await up.json()).creado, false);
+});
+
+test("API: token malo no cuela; un secreto en el encargo se rechaza", async () => {
+  const env = envDe(memKV());
+  assert.equal((await onRequestPost({
+    request: post({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "haz esto ahora si" }, { "X-Council-Token": "no" }),
+    env,
+  })).status, 401);
+  const r = await onRequestPost({
+    request: post({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "usa el token ghp_abcdefghijklmnopqrstuv" }, { "X-Council-Token": TOKEN }),
+    env,
+  });
+  assert.equal(r.status, 400);
+});
+
+test("Win95: carpetas por DeepAgent y marca visual de petición directa", () => {
+  assert.match(html, /id="mfArq"/);
+  assert.match(html, /id="mfArqSubs"/);
+  assert.match(html, /function renderArqTree\(/);
+  assert.match(html, /data-arq-agente/);
+  assert.match(html, /win95-misiones-directas-lib\.mjs/);
+  assert.match(html, /petición directa del Arquitecto/);
+  assert.match(html, /#mlList \.lvr\.directa/);
+  assert.match(html, new RegExp(DIRECTA_URL.replace(/\//g, "\\/")));
+  assert.doesNotMatch(html, /cursor\s*:\s*none/);
+});

@@ -17,6 +17,8 @@ import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 import { destinosDefecto, destinoPorId, destinosPosibles } from "./win95-asignacion-lib.mjs";
 import { resolverConsejeroMision } from "./win95-misiones-consejeros-lib.mjs";
+import { agenteIdDeNombre, mezclarDirectas } from "./win95-misiones-directas-lib.mjs";
+export { mezclarDirectas };
 
 export const ARQ_URL = "/api/win95/arquitecto";
 export const MARCA_ARQ = "[win95-arquitecto]";
@@ -220,7 +222,7 @@ export function desdeEncargo(item, detalle) {
     consejero: cons.nombre, consejeroId: cons.id, consejeroCuenta: cons.cuenta,
     de,
     para,
-    destino: destino ? destino.id : "", nombre, equipo,
+    destino: destino ? destino.id : "", nombre, equipo, agenteId: agenteIdDeNombre(nombre),
     asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + asunto(accion),
     accion, resultado,
     enviado: cuandoMadrid(enviadoMs), inicio: cuandoMadrid(inicioMs), fin: cuandoMadrid(finMs), duracion: dur,

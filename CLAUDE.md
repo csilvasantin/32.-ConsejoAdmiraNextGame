@@ -37,3 +37,7 @@ Al publicar una mejora:
 5. responder al usuario con la URL pública verificada, versión visible y commit.
 
 El `HANDOFF.md` es preferible al diario para continuidad operativa rápida. El diario queda para cierre del día o sesiones largas.
+
+## Peticiones directas del Arquitecto (Carlos)
+
+Cuando Carlos (el Arquitecto) te pida algo en la app de escritorio (Codex o Claude), anótalo al empezar en tu carpeta de «Misiones a DeepAgents» con `tools/anotar-peticion-directa.mjs` y actualízalo al terminar. El script lee el token de máquina y nunca lo imprime. Instrucción completa: `AGENTS.md` y `fleet/PETICIONES-DIRECTAS-ARQUITECTO.md`.

@@ -38,3 +38,28 @@ test('metadata probes are bounded, deduplicated and associate results with their
   audios[1].duration=182;audios[1].events.loadedmetadata();audios[2].events.error();
   assert.equal(c.AMP_DURATION_ACTIVE,0);assert.equal(c.trackTime(0),'--:--');
 });
+
+test('catalogue placeholder 18 is shown as unknown and does not skip the metadata probe',()=>{
+  const {context:c}=setup(), audios=[];
+  c.A.el.duration=NaN;c.A.trackSrc='';
+  c.CONFIG.tracks=[{src:'/a.mp3',duration:18,from:'emision',stockId:'a'},{src:'/b.mp3',duration:18,from:'emision',stockId:'b'}];
+  assert.equal(c.trackTime(0),'--:--');assert.equal(c.trackTime(1),'--:--');
+  assert.equal(c.ampTrustedDuration(c.CONFIG.tracks[0],18),0);
+  assert.equal(c.ampTrustedDuration({local:true},18),18);
+  c.Audio=function(){this.events={};this.duration=NaN;this.addEventListener=(n,f)=>this.events[n]=f;this.removeEventListener=()=>{};this.removeAttribute=()=>{};this.load=()=>{};audios.push(this)};
+  c.shouldProxyAudio=()=>false;c.proxyAudioUrl=x=>x;
+  c.ampProbeDurations();c.ampProbeDurations();
+  assert.equal(audios.length,2);
+  audios[0].duration=9921;audios[0].events.loadedmetadata();
+  assert.equal(c.trackTime(0),'165:21');
+  audios[1].duration=18;audios[1].events.loadedmetadata();
+  assert.equal(c.trackTime(1),'0:18');
+});
+
+test('playlist click selects without rebuilding the list so a double-click can play',()=>{
+  const html=win95Fuente();
+  assert.match(html,/function ampSelectPlaylistRow\(/);
+  assert.match(html,/r\.addEventListener\('click',function\(e\)\{\s*ampSelectPlaylistRow\(i\);/);
+  assert.match(html,/r\.addEventListener\('dblclick',function\(e\)\{\s*e\.preventDefault\(\);\s*play\(i\);/);
+  assert.doesNotMatch(html,/r\.addEventListener\('click',function\(e\)\{\s*PL\.sel=i;\s*renderPlaylist\(\);/);
+});

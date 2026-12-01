@@ -418,8 +418,8 @@ test("el visor del player WINAMP se activa cuando el audio está realmente sonan
 });
 
 test("el contador de la lista nunca pinta 1/0 y usa el total real de pistas", () => {
-  assert.equal(playlistCounterText(0, 0, 0, 0), "0/0 0:00/0:00");
-  assert.equal(playlistCounterText(0, 3, 0, 0), "1/3 0:00/0:00");
+  assert.equal(playlistCounterText(0, 0, 0, 0), "0/0 0:00/--:--");
+  assert.equal(playlistCounterText(0, 3, 0, 0), "1/3 0:00/--:--");
   assert.equal(playlistCounterText(1, 3, 75, 360), "2/3 1:15/6:00");
   assert.equal(playlistCounterText(9, 3, 12, 40), "3/3 0:12/0:40");
   assert.equal(playlistCount(0, 0), 0);

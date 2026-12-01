@@ -1,0 +1,206 @@
+/** Propiedades de Pantalla: protectores elegibles, espera y barra de tareas (Carlos t1478u, 01-12-2026).
+ *  Los clásicos de Win95 se RECREAN en canvas (campo de estrellas, Mystify, logo que rebota).
+ *  No se incrustan binarios de Microsoft. */
+export const SAVERS = Object.freeze([
+  Object.freeze({ id: 'none', label: '(Ninguno)' }),
+  Object.freeze({ id: 'admira', label: 'Admira volando' }),
+  Object.freeze({ id: 'stars', label: 'Volando por el espacio' }),
+  Object.freeze({ id: 'mystify', label: 'Mystify' }),
+  Object.freeze({ id: 'bounce', label: 'Logotipo de Admira' }),
+  Object.freeze({ id: 'mediaplayer', label: 'Admira Media Player' }),
+  Object.freeze({ id: 'winamp', label: 'Winamp' }),
+]);
+export const SS_KEY = 'admira-win95-screensaver';
+export const TB_KEY = 'admira-win95-taskbar';
+export const WAIT_MIN_DEFAULT = 5;
+export const WAIT_MIN_MAX = 99;
+export const TASKBAR_H = 28;
+
+export function saverPorId(id) {
+  const k = String(id || '').trim();
+  return SAVERS.find((s) => s.id === k) || SAVERS.find((s) => s.id === 'admira');
+}
+
+export function normalizarSs(raw) {
+  let d = raw;
+  if (typeof raw === 'string') { try { d = JSON.parse(raw); } catch { d = {}; } }
+  if (!d || typeof d !== 'object') d = {};
+  const id = saverPorId(d.id).id;
+  let wait = Number(d.waitMin != null ? d.waitMin : d.wait);
+  if (!Number.isFinite(wait)) wait = WAIT_MIN_DEFAULT;
+  wait = Math.max(1, Math.min(WAIT_MIN_MAX, Math.round(wait)));
+  return { id, waitMin: wait, activo: id !== 'none' };
+}
+
+export function normalizarTb(raw) {
+  let d = raw;
+  if (typeof raw === 'string') { try { d = JSON.parse(raw); } catch { d = raw; } }
+  if (d === 'auto' || d === true) return { auto: true };
+  if (d && typeof d === 'object' && (d.auto === true || d.hide === 'auto' || d.modo === 'auto')) return { auto: true };
+  return { auto: false };
+}
+
+export function leer(storage, key, normalizar) {
+  try { return normalizar(storage && typeof storage.getItem === 'function' ? storage.getItem(key) : null); } catch { return normalizar(null); }
+}
+export function guardar(storage, key, val) {
+  try { if (storage && typeof storage.setItem === 'function') storage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  return val;
+}
+export function leerSs(storage) { return leer(storage, SS_KEY, normalizarSs); }
+export function guardarSs(storage, val) { return guardar(storage, SS_KEY, normalizarSs(val)); }
+export function leerTb(storage) { return leer(storage, TB_KEY, normalizarTb); }
+export function guardarTb(storage, val) { return guardar(storage, TB_KEY, normalizarTb(val)); }
+
+export function esperaMs(waitMin) { return normalizarSs({ id: 'admira', waitMin }).waitMin * 60 * 1000; }
+
+/** Alto del escritorio. Con barra auto-ocultable el escritorio usa todo el visor (la barra se superpone); con barra fija se reserva TASKBAR_H. Las zonas de ventanas divididas deben usar deskH. */
+export function altoEscritorio({ extended, viewportH, autohide } = {}) {
+  const full = extended ? Math.max(0, Math.round(Number(viewportH) || 0)) : 480;
+  const deskH = autohide ? full : Math.max(0, full - TASKBAR_H);
+  return { stageH: full, deskH, taskbarH: autohide ? 0 : TASKBAR_H, topMax: Math.max(0, deskH - 22) };
+}
+
+function resetStar(s, far) {
+  s.x = (Math.random() * 2 - 1) * 1.2;
+  s.y = (Math.random() * 2 - 1) * 0.9;
+  s.z = far ? 1 + Math.random() * 0.25 : 0.2 + Math.random() * 0.9;
+}
+
+export function estadoSaver(id, w, h) {
+  const kind = saverPorId(id).id;
+  const st = { id: kind, stars: [], flags: [], lines: [], logo: null };
+  if (kind === 'stars' || kind === 'admira') {
+    const n = kind === 'admira' ? 90 : 140;
+    for (let i = 0; i < n; i++) { const s = {}; resetStar(s, false); st.stars.push(s); }
+    if (kind === 'admira') {
+      for (let i = 0; i < 12; i++) { const o = { r: (Math.random() * 2 - 1) * 0.25, ph: Math.random() * 6.28 }; resetStar(o, false); st.flags.push(o); }
+    }
+  }
+  if (kind === 'mystify') {
+    const cols = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00'];
+    for (let i = 0; i < 2; i++) {
+      const pts = [];
+      for (let k = 0; k < 4; k++) pts.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() * 2 - 1) * 80, vy: (Math.random() * 2 - 1) * 80 });
+      st.lines.push({ pts, color: cols[i % cols.length], trail: [] });
+    }
+  }
+  if (kind === 'bounce') {
+    st.logo = { x: w * 0.3, y: h * 0.3, vx: 70, vy: 50, w: 90, h: 48 };
+  }
+  return st;
+}
+
+export function tickSaver(st, w, h, dt, opts) {
+  if (!st) return st;
+  const id = st.id;
+  if (id === 'stars' || id === 'admira') {
+    const speed = id === 'admira' ? 0.35 : 0.55;
+    st.stars.forEach((s) => { s.z -= dt * speed; if (s.z < 0.05) resetStar(s, true); });
+    if (id === 'admira') st.flags.forEach((o) => { o.z -= dt * 0.18; o.ph += dt * 3; if (o.z < 0.08) resetStar(o, true); });
+  }
+  if (id === 'mystify') {
+    st.lines.forEach((ln) => {
+      ln.pts.forEach((p) => {
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx); }
+        if (p.x > w) { p.x = w; p.vx = -Math.abs(p.vx); }
+        if (p.y < 0) { p.y = 0; p.vy = Math.abs(p.vy); }
+        if (p.y > h) { p.y = h; p.vy = -Math.abs(p.vy); }
+      });
+      ln.trail.push(ln.pts.map((p) => ({ x: p.x, y: p.y })));
+      if (ln.trail.length > 18) ln.trail.shift();
+    });
+  }
+  if (id === 'bounce' && st.logo) {
+    const L = st.logo;
+    L.x += L.vx * dt; L.y += L.vy * dt;
+    if (L.x < 0) { L.x = 0; L.vx = Math.abs(L.vx); }
+    if (L.y < 0) { L.y = 0; L.vy = Math.abs(L.vy); }
+    if (L.x + L.w > w) { L.x = w - L.w; L.vx = -Math.abs(L.vx); }
+    if (L.y + L.h > h) { L.y = h - L.h; L.vy = -Math.abs(L.vy); }
+  }
+  return st;
+}
+
+function dibujarEstrellas(ctx, st, w, h) {
+  const cx = w / 2, cy = h / 2, f = Math.min(w, h) * 0.35;
+  ctx.fillStyle = '#fff';
+  st.stars.forEach((s) => {
+    const x = cx + s.x / s.z * f, y = cy + s.y / s.z * f;
+    if (x < 0 || x > w || y < 0 || y > h) { resetStar(s, true); return; }
+    ctx.globalAlpha = Math.max(0, Math.min(1, 1.2 - s.z));
+    const sz = s.z < 0.25 ? 2 : 1;
+    ctx.fillRect(x, y, sz, sz);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function dibujarLogo(ctx, L) {
+  const x = L.x, y = L.y, w = L.w, h = L.h;
+  const bw = w * 0.38, bh = h * 0.72, bx = x + 4, by = y + (h - bh) / 2, s = Math.max(1, Math.floor(bw / 8));
+  const cols = ['#f3632e', '#66c557', '#3d87cf', '#fac705'];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) {
+    ctx.fillStyle = cols[r * 2 + c];
+    ctx.fillRect(bx + c * (bw / 2 + s), by + r * (bh / 2 + s), bw / 2 - s, bh / 2 - s);
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold ' + Math.max(9, Math.floor(h * 0.32)) + 'px Tahoma,sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Admira', bx + bw + 6, y + h / 2);
+}
+
+export function pintarSaver(ctx, st, w, h, opts) {
+  if (!ctx || !st) return;
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  if (st.id === 'none') return;
+  if (st.id === 'stars' || st.id === 'admira') dibujarEstrellas(ctx, st, w, h);
+  if (st.id === 'admira' && st.flags) {
+    const cx = w / 2, cy = h / 2, f = Math.min(w, h) * 0.35;
+    const sprite = opts && opts.sprite;
+    st.flags.slice().sort((a, b) => b.z - a.z).forEach((o) => {
+      const k = 0.9 / o.z, x = cx + o.x / o.z * f, y = cy + o.y / o.z * f, ww = 40 * k, hh = 32 * k;
+      if (x < -ww || x > w + ww || y < -hh || y > h + hh) { resetStar(o, true); return; }
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((o.r || 0) + Math.sin(o.ph || 0) * 0.06);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1.25 - o.z) * 1.4));
+      if (sprite) ctx.drawImage(sprite, -ww / 2, -hh / 2, ww, hh);
+      else { ctx.fillStyle = '#679243'; ctx.fillRect(-ww / 2, -hh / 2, ww, hh); }
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
+  if (st.id === 'mystify') {
+    st.lines.forEach((ln) => {
+      ln.trail.forEach((pts, i) => {
+        ctx.strokeStyle = ln.color;
+        ctx.globalAlpha = (i + 1) / ln.trail.length;
+        ctx.beginPath();
+        pts.forEach((p, n) => { if (n) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+        ctx.closePath();
+        ctx.stroke();
+      });
+    });
+    ctx.globalAlpha = 1;
+  }
+  if (st.id === 'bounce' && st.logo) dibujarLogo(ctx, st.logo);
+  if (st.id === 'mediaplayer' || st.id === 'winamp') {
+    ctx.fillStyle = '#00e000';
+    ctx.font = 'bold 11px Tahoma,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(st.id === 'winamp' ? 'Winamp' : 'Admira Media Player', w / 2, h / 2 - 6);
+    ctx.font = '10px Tahoma,sans-serif';
+    ctx.fillStyle = '#c0c0c0';
+    ctx.fillText(st.id === 'winamp' ? 'Última playlist y visualización' : 'Última playlist a pantalla completa', w / 2, h / 2 + 10);
+    ctx.textAlign = 'start';
+  }
+}
+
+/** ¿El puntero está en la franja inferior que enseña la barra auto-ocultable? */
+export function enZonaBarra(y, stageH, zona = 8) {
+  return Number.isFinite(y) && Number.isFinite(stageH) && y >= stageH - zona;
+}

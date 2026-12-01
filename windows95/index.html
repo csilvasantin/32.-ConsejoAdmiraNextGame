@@ -58,8 +58,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 [data-ico] svg{display:block}
 
 /* ---------- escritorio ---------- */
-#desk{position:absolute;left:0;top:0;width:640px;height:452px}
-.icon{position:absolute;left:4px;width:72px;text-align:center;color:#fff}
+#desk{position:absolute;left:0;top:0;width:640px;height:452px;z-index:2}
+.icon{position:absolute;left:4px;width:72px;text-align:center;color:#fff;z-index:3}
 .icon svg,.icon img{display:block;width:32px;height:32px;margin:0 auto 3px;image-rendering:pixelated;image-rendering:-moz-crisp-edges;shape-rendering:crispEdges}
 .icon svg.smooth,.icon svg.smooth image,[data-ico="director"] svg,#ic-director svg{image-rendering:auto;image-rendering:-webkit-optimize-contrast;shape-rendering:auto}
 .mi [data-ico="director"] svg{image-rendering:auto;shape-rendering:auto}
@@ -586,9 +586,21 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #clock{cursor:default}
 
 /* Propiedades de Pantalla (Inicio → Configuración) · look Win95 */
-#dispw{z-index:5000;width:360px}
+#stage #crt-fx{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:0;overflow:hidden}
+#desk{z-index:2}
+#dispw{z-index:5000;width:360px;text-shadow:none;-webkit-font-smoothing:none}
+#dispw .tab,#dispw label,#dispw legend,#dispw .hint,#dispw select,#dispw fieldset,#dispw .acts,#dispw input{text-shadow:none}
 #dispw .body{display:block;padding:8px 10px 2px}
 #dispw .tabs{margin:0 2px;height:22px;padding:3px 6px 0}
+#dispw .disp-wait{display:flex;align-items:center;gap:6px;margin:8px 0 0}
+#dispw .disp-wait input{width:42px;height:21px;border:0;padding:1px 4px;background:#fff;font:11px "MS Sans Serif",Tahoma,sans-serif;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#dispw .disp-screen canvas{display:block;width:100%;height:100%;background:#000}
+#tb-hot{display:none;position:absolute;left:0;right:0;bottom:0;height:8px;z-index:4999}
+#stage.tb-auto #tb-hot{display:block}
+#taskbar{transition:transform .18s ease-out}
+#stage.tb-auto #taskbar{transform:translateY(100%)}
+#stage.tb-auto #taskbar.tb-show{transform:none}
+#tbmenu{display:none;position:absolute;z-index:7000;min-width:180px;padding:2px}
 #dispw .disp-panel{display:none;margin:0 2px;padding:12px 12px 10px;min-height:210px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080}
 #dispw .disp-panel.on{display:block}
 #dispw .disp-monitor{width:160px;height:118px;margin:0 auto 12px;padding:8px 10px 14px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080;position:relative}
@@ -927,7 +939,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayAviso .av-x{position:absolute;top:2px;right:2px;width:16px;height:16px;padding:0;border:0;background:none;font:bold 12px/16px Tahoma,Arial,sans-serif;color:#000;cursor:pointer}
 
 /* ---------- protector de pantalla ---------- */
-#ssaver{position:absolute;left:0;top:0;width:640px;height:480px;z-index:8800;display:none;background:#000}
+#ssaver{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8800;display:none;background:#000}
+#mpw.ss-fs{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:8801;margin:0;display:flex!important;flex-direction:column;padding:0}
+#mpw.ss-fs .tb,#mpw.ss-fs .mpbar,#mpw.ss-fs #mpList{display:none!important}
+#mpw.ss-fs .mpv,#mpw.ss-fs #mpStage{flex:1;height:auto!important}
 
 /* ---------- capas ---------- */
 .tip{position:absolute;z-index:5500;display:none;background:#ffffe1;border:1px solid #000;padding:3px 7px;line-height:14px;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
@@ -1130,6 +1145,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
   <canvas id="matrix-rain" aria-hidden="true"></canvas>
   <div id="desk">
     <div id="wall"><div class="art"></div></div>
+    <div id="crt-fx" aria-hidden="true"><div class="vig"></div><div class="scan"></div><div class="glass"></div></div>
     <!-- Bloc de notas -->
     <div id="note" class="win" style="left:150px;top:50px;width:340px;height:220px;display:none">
       <div class="tb"><span data-ico="readme"></span><span class="t">Léeme.txt - Bloc de notas</span><span class="x" data-min="note">_</span><span class="x" data-max="note" title="Maximizar">□</span><span class="x gap" data-close="note">×</span></div>
@@ -2552,16 +2568,25 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
     <div id="dispw" class="win dlg" style="left:140px;top:62px;width:360px;display:none">
       <div class="tb"><span data-ico="ssaver"></span><span class="t">Propiedades de Pantalla</span><span class="x" data-min="dispw">_</span><span class="x gap" data-close="dispw">×</span></div>
-      <div class="tabs"><div class="tab" data-disptab="ssaver">Protector de pantalla</div><div class="tab on" data-disptab="settings">Configuración</div></div>
+      <div class="tabs"><div class="tab" data-disptab="ssaver">Protector de pantalla</div><div class="tab on" data-disptab="settings">Configuración</div><div class="tab" data-disptab="taskbar">Barra de tareas</div></div>
       <div class="disp-panel" data-panel="ssaver">
-        <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"></div><div class="disp-base"></div></div>
+        <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"><canvas id="dispSsCv" width="140" height="86"></canvas></div><div class="disp-base"></div></div>
         <fieldset>
           <legend>Protector de pantalla</legend>
           <div class="disp-row">
-            <select id="dispSs" aria-label="Protector de pantalla"><option value="admira" selected>Admira volando</option></select>
+            <select id="dispSs" aria-label="Protector de pantalla">
+              <option value="none">(Ninguno)</option>
+              <option value="admira" selected>Admira volando</option>
+              <option value="stars">Volando por el espacio</option>
+              <option value="mystify">Mystify</option>
+              <option value="bounce">Logotipo de Admira</option>
+              <option value="mediaplayer">Admira Media Player</option>
+              <option value="winamp">Winamp</option>
+            </select>
             <button class="btn" type="button" id="dispSsPrev">Vista previa</button>
           </div>
-          <p class="hint">Muestra las nubes de Admira volando por el espacio. Mueva el ratón o pulse una tecla para volver.</p>
+          <div class="disp-wait"><span>Esperar:</span><input id="dispSsWait" type="number" min="1" max="99" value="5" aria-label="Minutos de espera"><span>minutos</span></div>
+          <p class="hint" id="dispSsHint">Se dispara solo tras el tiempo de inactividad. Mueva el ratón o pulse una tecla para volver. Los clásicos se recrean en el escritorio; no se usan binarios de Microsoft.</p>
         </fieldset>
       </div>
       <div class="disp-panel on" data-panel="settings">
@@ -2571,6 +2596,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <label class="opt"><input type="radio" name="dispMode" value="monitor"> <b>Monitor</b> — escritorio 4:3 con el marco CRT</label>
           <label class="opt"><input type="radio" name="dispMode" value="extended"> <b>Extended</b> — escritorio a todo el visor</label>
         </fieldset>
+      </div>
+      <div class="disp-panel" data-panel="taskbar">
+        <fieldset>
+          <legend>Apariencia de la barra de tareas</legend>
+          <label class="opt"><input type="radio" name="dispTb" value="always"> <b>Siempre visible</b> — la barra queda abajo y las ventanas no la tapan</label>
+          <label class="opt"><input type="radio" name="dispTb" value="auto"> <b>Ocultar automáticamente</b> — aparece al llevar el ratón a la zona inferior</label>
+        </fieldset>
+        <p class="hint">También puedes cambiarlo con el botón derecho sobre la barra de tareas.</p>
       </div>
       <div class="acts">
         <button class="btn" type="button" id="dispOk">Aceptar</button>
@@ -2624,10 +2657,17 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="msep"></div>
     <div class="mi2" id="im-props">Propiedades</div>
   </div>
+  <div id="tb-hot" aria-hidden="true"></div>
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
     <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+  </div>
+  <div id="tbmenu" class="win cmenu" hidden>
+    <div class="mi2" id="tm-always">Siempre visible</div>
+    <div class="mi2" id="tm-auto">Ocultar automáticamente</div>
+    <div class="msep"></div>
+    <div class="mi2" id="tm-props">Propiedades</div>
   </div>
   <div id="trayAviso" role="status" aria-live="polite" hidden></div>
   <div id="volpop" class="win"><div class="vt">Volumen</div><div class="vtrk" id="vtrk"><div class="groove"></div><div class="knob"></div></div><div class="vm" id="vmuteL"><span class="chk" id="vmute"></span>Silencio</div></div>
@@ -2665,7 +2705,6 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
-      <div id="crt-fx" aria-hidden="true"><div class="vig"></div><div class="scan"></div><div class="glass"></div></div>
     </div>
     <div id="crt-chin">
       <div id="crt-badge">ADMIRA</div>
@@ -3218,7 +3257,7 @@ function closeAmp(){ return __amp.closeAmp.apply(this,arguments); }
    ========================================================= */
 var stage,desk,ghostEl,ctaEl,hintEl,SCALE=1,Z=100;
 function stageW(){ return DESK_W; }
-function stageH(){ return DESK_H+28; }
+function stageH(){ return DESK_H+(taskbarAutohide()?0:28); }
 function viewportSize(){
   if(window.Win95DeskLayout&&typeof window.Win95DeskLayout.viewportSize==='function') return window.Win95DeskLayout.viewportSize(window);
   var w=Math.max(1,window.innerWidth||0), h=Math.max(1,window.innerHeight||0), left=0, top=0;
@@ -3232,16 +3271,36 @@ function viewportSize(){
   }catch(e){}
   return {w:w,h:h,left:left,top:top};
 }
+function taskbarAutohide(){
+  var L=window.Win95Pantalla;
+  if(L&&typeof L.leerTb==='function') return !!L.leerTb(window.localStorage).auto;
+  return false;
+}
+function hideTaskbarIfAuto(){
+  if(typeof taskbarAutohide!=='function'||!taskbarAutohide()) return;
+  var bar=qs('#taskbar'); if(!bar) return;
+  if(qs('#smenu')&&qs('#smenu').classList.contains('open')) return;
+  var menu=qs('#tbmenu'); if(menu&&!menu.hidden&&menu.style.display!=='none') return;
+  bar.classList.remove('tb-show');
+}
 function applyDeskMetrics(){
-  var ext=document.documentElement.classList.contains('crt-extended'), tb=28, vp=viewportSize();
+  var ext=document.documentElement.classList.contains('crt-extended'), vp=viewportSize();
+  var auto=typeof taskbarAutohide==='function'&&taskbarAutohide();
+  var m=null, L=window.Win95Pantalla;
+  if(L&&typeof L.altoEscritorio==='function') m=L.altoEscritorio({extended:ext,viewportH:vp.h,autohide:auto});
   if(ext){
     DESK_W=vp.w;
-    DESK_H=Math.max(0, vp.h-tb);
-    DESK_TOP_MAX=Math.max(0, DESK_H-22);
+    DESK_H=m?m.deskH:Math.max(0, vp.h-28);
+    DESK_TOP_MAX=m?m.topMax:Math.max(0, DESK_H-22);
     DESK_RIGHT_COL=Math.max(0, DESK_W-76);
+  } else if(m){
+    DESK_W=640; DESK_H=m.deskH; DESK_TOP_MAX=m.topMax; DESK_RIGHT_COL=564;
   } else {
     DESK_W=640; DESK_H=452; DESK_TOP_MAX=430; DESK_RIGHT_COL=564;
   }
+  if(stage) stage.classList.toggle('tb-auto', !!auto);
+  if(typeof hideTaskbarIfAuto==='function') hideTaskbarIfAuto();
+  if(!auto){ var tb=qs('#taskbar'); if(tb) tb.classList.remove('tb-show'); }
   if(desk){ desk.style.width=DESK_W+'px'; desk.style.height=DESK_H+'px'; }
   var wall=typeof qs==='function'?qs('#wall'):document.getElementById('wall');
   if(wall){ wall.style.width=DESK_W+'px'; wall.style.height=DESK_H+'px'; }
@@ -10602,8 +10661,8 @@ function buildVolPop(){
   place(); applySysVol();
 }
 
-/* ---------- protector de pantalla «Admira volando» (homenaje) ---------- */
-var SS={on:false,since:0,flags:[],stars:[],sprite:null,last:0,ctx:null};
+/* ---------- protectores de pantalla (Carlos t1478u): elegibles, con espera y vista previa ---------- */
+var SS={on:false,since:0,sprite:null,last:0,ctx:null,st:null,kind:'admira',media:false,amp:false,raf:0};
 function ssSprite(){
   var c=document.createElement('canvas'); c.width=80; c.height=64; var g=c.getContext('2d');
   g.fillStyle='#679243'; g.fillRect(8,0,64,64);
@@ -10612,36 +10671,88 @@ function ssSprite(){
   im.onload=function(){ g.clearRect(0,0,80,64); g.drawImage(im,8,0,64,64); };
   im.src='icons/admira-nube-64.png';
 }
-function ssReset(o,far){ o.x=(Math.random()*2-1)*1.2; o.y=(Math.random()*2-1)*0.9; o.z=far?1+Math.random()*0.25:0.25+Math.random()*0.9; o.r=(Math.random()*2-1)*0.25; o.ph=Math.random()*6.28; }
-function ssStart(){
-  // Arranque: Inicio → Configuración → Protector de pantalla → Vista previa (ya no el reloj).
-  if(SS.on) return; if(!SS.sprite) ssSprite();
-  SS.on=true; SS.since=now(); SS.ctx=qs('#ssaver').getContext('2d'); SS.flags=[]; SS.stars=[];
-  for(var i=0;i<12;i++){ var o={}; ssReset(o,false); SS.flags.push(o); }
-  for(var j=0;j<90;j++){ var s={}; ssReset(s,false); SS.stars.push(s); }
-  qs('#volpop').classList.remove('open'); closeStart();
-  qs('#ssaver').style.display='block'; SS.last=performance.now(); requestAnimationFrame(ssFrame);
+function ssKind(){
+  var L=window.Win95Pantalla, id=(qs('#dispSs')&&qs('#dispw')&&qs('#dispw').style.display==='block')?(qs('#dispSs').value):'';
+  if(!id){ var p=L&&L.leerSs?L.leerSs(window.localStorage):null; id=p?p.id:'admira'; }
+  return (L&&L.saverPorId?L.saverPorId(id).id:id)||'admira';
 }
-function ssStop(){ SS.on=false; qs('#ssaver').style.display='none'; }
+function ssLift(sel){
+  SS.home=SS.home||[];
+  var el=typeof sel==='string'?qs(sel):sel; if(!el) return;
+  SS.home.push({el:el,parent:el.parentNode,next:el.nextSibling});
+  if(stage) stage.appendChild(el);
+  el.classList.add('ss-fs');
+}
+function ssRestoreLifted(){
+  (SS.home||[]).forEach(function(h){
+    h.el.classList.remove('ss-fs');
+    if(h.next&&h.next.parentNode===h.parent) h.parent.insertBefore(h.el,h.next);
+    else if(h.parent) h.parent.appendChild(h.el);
+  });
+  SS.home=[];
+}
+function ssStartMedia(){
+  SS.media=true;
+  try{ if(typeof openMedia==='function') openMedia(true); }catch(_){}
+  var w=qs('#mpw'); if(w){ ssLift(w); w.style.display='block'; }
+}
+function ssStartAmp(){
+  SS.amp=true;
+  try{ if(typeof openAmp==='function') openAmp(true); }catch(_){}
+  ['#amp','#eqw','#plw'].forEach(function(id){ var w=qs(id); if(w&&w.style.display!=='none') ssLift(w); });
+}
+function ssStart(){
+  if(SS.on) return;
+  var kind=ssKind();
+  if(kind==='none') return;
+  if(!SS.sprite) ssSprite();
+  SS.on=true; SS.kind=kind; SS.since=now(); SS.media=false; SS.amp=false;
+  qs('#volpop').classList.remove('open'); if(typeof closeStart==='function') closeStart();
+  var L=window.Win95Pantalla;
+  var canvas=qs('#ssaver'); canvas.style.display='block';
+  SS.ctx=canvas.getContext('2d'); SS.last=performance.now();
+  var W=stageW(), H=stageH(); canvas.width=W; canvas.height=H;
+  SS.st=(L&&L.estadoSaver)?L.estadoSaver(kind,W,H):null;
+  if(kind==='mediaplayer') ssStartMedia();
+  else if(kind==='winamp') ssStartAmp();
+  SS.raf=requestAnimationFrame(ssFrame);
+}
+function ssStop(){
+  if(!SS.on) return;
+  SS.on=false;
+  if(SS.raf) try{ cancelAnimationFrame(SS.raf); }catch(_){}
+  SS.raf=0;
+  var canvas=qs('#ssaver'); if(canvas) canvas.style.display='none';
+  ssRestoreLifted();
+  SS.media=false; SS.amp=false;
+}
 function ssFrame(t){
   if(!SS.on) return;
-  var c=SS.ctx, canvas=c.canvas, W=stageW(), H=stageH();
+  var L=window.Win95Pantalla, c=SS.ctx, canvas=c&&c.canvas, W=stageW(), H=stageH();
   if(canvas && (canvas.width!==W || canvas.height!==H)){ canvas.width=W; canvas.height=H; }
-  var dt=Math.min(0.05,(t-SS.last)/1000), cx=W/2, cy=H/2, f=130; SS.last=t;
-  c.globalAlpha=1; c.fillStyle='#000'; c.fillRect(0,0,W,H); c.fillStyle='#fff';
-  SS.stars.forEach(function(s){
-    s.z-=dt*0.35; if(s.z<0.05) ssReset(s,true);
-    var x=cx+s.x/s.z*f, y=cy+s.y/s.z*f; if(x<0||x>W||y<0||y>H){ ssReset(s,true); return; }
-    c.globalAlpha=clamp(1.2-s.z,0,1); c.fillRect(x,y,s.z<0.3?2:1,s.z<0.3?2:1);
-  });
-  SS.flags.sort(function(a,b){ return b.z-a.z; });
-  SS.flags.forEach(function(o){
-    o.z-=dt*0.18; o.ph+=dt*3; if(o.z<0.08) ssReset(o,true);
-    var k=0.9/o.z, x=cx+o.x/o.z*f, y=cy+o.y/o.z*f, w=40*k, h=32*k;
-    if(x<-w||x>W+w||y<-h||y>H+h){ ssReset(o,true); return; }
-    c.save(); c.translate(x,y); c.rotate(o.r+Math.sin(o.ph)*0.06); c.globalAlpha=clamp((1.25-o.z)*1.4,0,1); c.drawImage(SS.sprite,-w/2,-h/2,w,h); c.restore();
-  });
-  c.globalAlpha=1; requestAnimationFrame(ssFrame);
+  var dt=Math.min(0.05,(t-SS.last)/1000); SS.last=t;
+  if(SS.kind==='mediaplayer'){ /* el vídeo va en #mpw.ss-fs; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
+  else if(L&&SS.st){ L.tickSaver(SS.st,W,H,dt); L.pintarSaver(c,SS.st,W,H,{sprite:SS.sprite}); }
+  else if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); }
+  SS.raf=requestAnimationFrame(ssFrame);
+}
+var SS_PREV={raf:0,st:null,last:0};
+function dispPreviewStop(){ if(SS_PREV.raf) try{ cancelAnimationFrame(SS_PREV.raf); }catch(_){} SS_PREV.raf=0; SS_PREV.st=null; }
+function dispPreviewStart(){
+  var L=window.Win95Pantalla, cv=qs('#dispSsCv'); if(!cv||!L) return;
+  dispPreviewStop();
+  var id=(qs('#dispSs')&&qs('#dispSs').value)||'admira';
+  var ctx=cv.getContext('2d'), w=cv.width, h=cv.height;
+  SS_PREV.st=L.estadoSaver(id,w,h); SS_PREV.last=performance.now();
+  if(!SS.sprite) ssSprite();
+  function tick(t){
+    if(!SS_PREV.st) return;
+    var dt=Math.min(0.05,(t-SS_PREV.last)/1000); SS_PREV.last=t;
+    L.tickSaver(SS_PREV.st,w,h,dt);
+    L.pintarSaver(ctx,SS_PREV.st,w,h,{sprite:SS.sprite});
+    SS_PREV.raf=requestAnimationFrame(tick);
+  }
+  SS_PREV.raf=requestAnimationFrame(tick);
 }
 
 /* ---------- (WinAmp (AdmirAmp): esta parte también vive en windows95/apps/winamp.js, #8052) ---------- */
@@ -10660,6 +10771,7 @@ function closeStart(){
   hideStartSub(true);
   qs('#start').classList.remove('on');
   qsa('#smenu .mi,#sub .mi').forEach(function(m){ m.classList.remove('hl'); });
+  if(typeof hideTaskbarIfAuto==='function') hideTaskbarIfAuto();
 }
 function hideStartSub(now){
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
@@ -10832,7 +10944,7 @@ function fillStartSub(kind){
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('ssaver','Protector de pantalla...',function(){ openDisplayProps('ssaver'); });
-    item('startSettings','Barra de tareas...',function(){ msgBox('Barra de tareas','La barra de tareas está siempre visible abajo.\nDesde ella abres Inicio, las ventanas y la bandeja (reloj, correo, volumen).','info'); });
+    item('startSettings','Barra de tareas...',function(){ openDisplayProps('taskbar'); });
     item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
   } else if(kind==='find'){
     item('startFind','En Internet...',function(){ openFindDialog(); });
@@ -10884,8 +10996,8 @@ function buildStart(){
     var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#smenu')))) return;
     hideStartSub();
   });
-  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start,#findw,#deskfindw,#dispw')) closeStart(); },true);
-  wireFindDialogs(); wireDisplayProps();
+  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
+  wireFindDialogs(); wireDisplayProps(); wireTaskbarProps();
   wireAdmiraDirector();
   wireControlRemoto();
 }
@@ -11101,12 +11213,26 @@ function dispSelectedMode(){
   var el=qs('#dispw input[name="dispMode"]:checked');
   return (el&&el.value==='extended')?'extended':'monitor';
 }
+function dispPrefsSs(){
+  var L=window.Win95Pantalla;
+  return L&&L.leerSs?L.leerSs(window.localStorage):{id:'admira',waitMin:5,activo:true};
+}
+function dispPrefsTb(){
+  var L=window.Win95Pantalla;
+  return L&&L.leerTb?L.leerTb(window.localStorage):{auto:false};
+}
 function dispSyncUi(){
   qsa('#dispw input[name="dispMode"]').forEach(function(r){ r.checked=(r.value===DISP.start); });
+  var ss=dispPrefsSs(), tb=dispPrefsTb();
+  var sel=qs('#dispSs'), wait=qs('#dispSsWait');
+  if(sel) sel.value=ss.id;
+  if(wait) wait.value=String(ss.waitMin);
+  qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
   DISP.dirty=false;
+  if(typeof dispPreviewStart==='function') dispPreviewStart();
 }
 function dispSetTab(tab){
-  DISP.tab=(tab==='ssaver')?'ssaver':'settings';
+  DISP.tab=(tab==='ssaver'||tab==='taskbar')?tab:'settings';
   qsa('#dispw .tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-disptab')===DISP.tab); });
   qsa('#dispw .disp-panel').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-panel')===DISP.tab); });
 }
@@ -11120,6 +11246,7 @@ function openDisplayProps(tab){
   focusWin(w);
 }
 function closeDisplayProps(){
+  if(typeof dispPreviewStop==='function') dispPreviewStop();
   var w=qs('#dispw'); if(w) w.style.display='none';
   removeTask('dispw');
 }
@@ -11223,16 +11350,28 @@ async function admiraDeskRequest(orden){
 function dispApply(){
   var mode=dispSelectedMode();
   displayModeWrite(mode);
-  DISP.start=mode; DISP.dirty=false;
+  DISP.start=mode;
+  var L=window.Win95Pantalla;
+  if(L){
+    var id=(qs('#dispSs')&&qs('#dispSs').value)||'admira';
+    var wait=qs('#dispSsWait')?qs('#dispSsWait').value:5;
+    L.guardarSs(window.localStorage,{id:id,waitMin:wait});
+    var auto=!!(qs('#dispw input[name="dispTb"]:checked')&&qs('#dispw input[name="dispTb"]:checked').value==='auto');
+    L.guardarTb(window.localStorage,{auto:auto});
+  }
+  if(typeof applyDeskMetrics==='function'){ applyDeskMetrics(); clampAllWindows(); }
+  if(typeof fit==='function') try{ fit(); }catch(_){}
+  DISP.dirty=false;
 }
 function wireDisplayProps(){
   var w=qs('#dispw'); if(!w||w._wired) return; w._wired=true;
   qsa('#dispw .tab').forEach(function(el){
-    el.addEventListener('click',function(){ dispSetTab(el.getAttribute('data-disptab')); });
+    el.addEventListener('click',function(){ dispSetTab(el.getAttribute('data-disptab')); if(el.getAttribute('data-disptab')==='ssaver') dispPreviewStart(); else dispPreviewStop(); });
   });
   qsa('#dispw input[name="dispMode"]').forEach(function(r){
     r.addEventListener('change',function(){ DISP.dirty=dispSelectedMode()!==DISP.start; });
   });
+  var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispPreviewStart(); });
   var prev=qs('#dispSsPrev');
   if(prev) prev.addEventListener('click',function(){
     if(MODE!=='interactive'&&typeof takeOver==='function') takeOver();
@@ -11249,6 +11388,53 @@ function wireDisplayProps(){
   w.addEventListener('pointerdown',function(){ focusWin(w); });
 }
 
+
+function closeTbMenu(){ var m=qs('#tbmenu'); if(m){ m.hidden=true; m.style.display='none'; } }
+function wireTaskbarProps(){
+  var bar=qs('#taskbar'), hot=qs('#tb-hot'), menu=qs('#tbmenu'); if(!bar||bar._tbProps) return; bar._tbProps=true;
+  var hideT=0;
+  function showBar(){ bar.classList.add('tb-show'); }
+  function maybeHide(){
+    if(!taskbarAutohide()) return;
+    if(qs('#smenu')&&qs('#smenu').classList.contains('open')) return;
+    if(menu&&!menu.hidden) return;
+    bar.classList.remove('tb-show');
+  }
+  function scheduleHide(){ clearTimeout(hideT); hideT=setTimeout(maybeHide, 600); }
+  bar.addEventListener('pointerenter',function(){ clearTimeout(hideT); showBar(); });
+  var st=qs('#start');
+  if(st) st.addEventListener('click',function(){ if(qs('#smenu')&&qs('#smenu').classList.contains('open')){ clearTimeout(hideT); showBar(); } });
+
+  bar.addEventListener('pointerleave',scheduleHide);
+  if(hot){ hot.addEventListener('pointerenter',function(){ clearTimeout(hideT); showBar(); }); }
+  bar.addEventListener('contextmenu',function(e){
+    if(e.target.closest('#start,#tasks .task,#tray button')) return;
+    e.preventDefault(); e.stopPropagation();
+    if(!menu) return;
+    var r=bar.getBoundingClientRect(), st=stage.getBoundingClientRect(), sc=SCALE||1;
+    var x=Math.max(0,(e.clientX-st.left)/sc), y=Math.max(0,(e.clientY-st.top)/sc);
+    var auto=taskbarAutohide();
+    var a=qs('#tm-always'), b=qs('#tm-auto');
+    if(a) a.textContent=(auto?'':'✓ ')+'Siempre visible';
+    if(b) b.textContent=(auto?'✓ ':'')+'Ocultar automáticamente';
+    menu.hidden=false; menu.style.display='block';
+    menu.style.left=Math.round(Math.min(x, DESK_W-190))+'px';
+    menu.style.top=Math.round(Math.max(0, (bar.offsetTop||DESK_H)-80))+'px';
+    showBar();
+  });
+  function setAuto(auto){
+    var L=window.Win95Pantalla;
+    if(L) L.guardarTb(window.localStorage,{auto:auto});
+    closeTbMenu();
+    if(typeof applyDeskMetrics==='function'){ applyDeskMetrics(); clampAllWindows(); }
+    if(typeof fit==='function') try{ fit(); }catch(_){}
+  }
+  var ta=qs('#tm-always'), tu=qs('#tm-auto'), tp=qs('#tm-props');
+  if(ta) ta.addEventListener('click',function(){ setAuto(false); });
+  if(tu) tu.addEventListener('click',function(){ setAuto(true); });
+  if(tp) tp.addEventListener('click',function(){ closeTbMenu(); openDisplayProps('taskbar'); });
+  document.addEventListener('pointerdown',function(e){ if(menu&&!menu.contains(e.target)&&e.target!==bar) closeTbMenu(); },true);
+}
 function wireFindDialogs(){
   var go=qs('#findGo'), cancel=qs('#findCancel'), inp=qs('#findQ');
   if(go&&!go._wired){ go._wired=true; go.addEventListener('click',function(){ var q=inp?inp.value:''; closeFindDialog(); openInternetSearch(q); }); }
@@ -11706,6 +11892,12 @@ function init(){
     var idle=now()-lastInput;
     if(idle>CONFIG.idleSeconds*1000) backToDemo();
   },1000);
+  setInterval(function(){
+    if(MODE!=='interactive'||SS.on) return;
+    var L=window.Win95Pantalla; if(!L||typeof L.leerSs!=='function') return;
+    var p=L.leerSs(window.localStorage); if(!p.activo) return;
+    if(now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
+  },1000);
 
   ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(function(t){ window.addEventListener(t,onInput,{capture:true,passive:true}); });
 }
@@ -11884,6 +12076,12 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95Snap from '/win95-snap-lib.mjs?v=20261201-r429-snap';
   window.Win95Snap = Win95Snap;
   window.dispatchEvent(new Event('win95-snap-ready'));
+</script>
+<script type="module">
+  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261201-r430-pantalla';
+  window.Win95Pantalla = Win95Pantalla;
+  if (typeof applyDeskMetrics === 'function') { try { applyDeskMetrics(); } catch (e) {} }
+  if (typeof wireTaskbarProps === 'function') { try { wireTaskbarProps(); } catch (e) {} }
 </script>
 <script type="module">
   import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261201-r429-ideas';

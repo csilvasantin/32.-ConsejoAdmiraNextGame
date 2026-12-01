@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 function setup(){
  const els=Object.fromEntries(['#mpw','#mpStage'].map(id=>[id,{events:{},classes:new Set(),contains(t){return t===this;},addEventListener(k,fn){this.events[k]=fn;},classList:{}}]));
  for(const el of Object.values(els)){el.classList.add=x=>el.classes.add(x);el.classList.remove=x=>el.classes.delete(x);}

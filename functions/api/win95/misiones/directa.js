@@ -25,7 +25,7 @@ const RATE_MS = 5000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
 
 async function quien(request, env, f, escritura) {
-  if (esMaquinaOFlota(request, env, esMaquina)) return { ok: true, tipo: "maquina" };
+  if (await esMaquinaOFlota(request, env, esMaquina, f)) return { ok: true, tipo: "maquina" };
   return sesion(request, env, f, { escritura });
 }
 

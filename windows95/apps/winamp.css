@@ -73,5 +73,10 @@
 #ampsel .list div.sel,#ampjump .list div.sel{background:#000080;color:#fff}
 #ampjump .body{display:block;padding:10px 12px 4px}
 #ampjump .list{height:140px}
+#ampinfo .body{display:block;padding:10px 12px 4px;font:11px "MS Sans Serif",sans-serif}
+#ampinfo table{border-collapse:collapse;width:100%}
+#ampinfo td{padding:2px 4px;vertical-align:top}
+#ampinfo td:first-child{white-space:nowrap;color:#404040;width:1%}
+#ampinfo td.v{word-break:break-all;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #ampsel .st{margin:6px 0 0;font:11px "MS Sans Serif",sans-serif;color:#000;min-height:28px;white-space:pre-line}
 #ampsel .acts{text-align:right;padding:8px 10px 10px}

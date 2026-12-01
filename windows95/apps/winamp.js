@@ -280,6 +280,45 @@ function ampJumpDialog(){
   makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
   filter(); setTimeout(function(){ try{ inp.focus(); }catch(e){} },0);
 }
+/* «Información de la pista» (Alt+3 o clic derecho en la lista), como en Winamp (#8002): de dónde viene y qué es.
+   El enlace se muestra sin «?…» ni «#…», para no enseñar firmas ni tokens de las URL. */
+function ampTrackOrigin(t){
+  if(!t) return '';
+  if(t.local) return 'Archivo de este ordenador (solo esta sesión)';
+  if(t.imported) return 'Stock de admira.studio (añadida a mano)';
+  if(t.from==='napster') return 'Descarga de Napster (#winamp)';
+  if(t.from==='emision') return 'Emisión #winamp del player virtual-win95';
+  if(t.src) return 'Stock de admira.studio (#winamp)';
+  return 'Sintetizador de AdmirAmp';
+}
+function ampSafeLink(src){ var u=String(src||''); if(!/^https?:\/\//i.test(u)) return ''; return u.replace(/[?#].*$/,''); }
+function ampTrackInfoRows(t,i,n,dur){
+  if(!t) return [];
+  var rows=[['Título',String(t.title||'').trim()||('Pista '+(i+1))],['Artista',String(t.artist||'Admira Studio').trim()],
+    ['Duración',dur>0?fmt(dur):'desconocida'],['Posición',(i+1)+' de '+n],['Origen',ampTrackOrigin(t)]];
+  if(t.local&&t.fileName) rows.push(['Fichero',String(t.fileName)]);
+  var link=ampSafeLink(t.src); if(link) rows.push(['Enlace',link]);
+  if(t.broken) rows.push(['Estado','No se puede reproducir']);
+  return rows;
+}
+function ampInfoDialog(i){
+  if(i==null) i=PL.sel; var t=CONFIG.tracks[i]; if(!t){ overrideMarq('LISTA VACIA'); return; }
+  var old=qs('#ampinfo'); if(old){ removeTask('ampinfo'); old.parentNode.removeChild(old); }
+  var w=document.createElement('div'); w.id='ampinfo'; w.className='win dlg'; w.style.width='360px';
+  w.innerHTML='<div class="tb"><span class="t">Información de la pista</span><span class="x gap">×</span></div><div class="body"><table></table></div><div class="acts"><button class="btn" data-play>Reproducir</button> <button class="btn" data-copy>Copiar enlace</button> <button class="btn" data-cancel>Cerrar</button></div>';
+  __w95.desk.appendChild(w); w.style.left='160px'; w.style.top='80px';
+  var tb=qs('table',w), rows=ampTrackInfoRows(t,i,CONFIG.tracks.length,trackDur(i)), link=ampSafeLink(t.src);
+  rows.forEach(function(r){ var tr=document.createElement('tr'), a=document.createElement('td'), b=document.createElement('td'); a.textContent=r[0]+':'; b.textContent=r[1]; b.className='v'; tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr); });
+  var cp=qs('[data-copy]',w); if(!link) cp.disabled=true;
+  function close(){ removeTask('ampinfo'); if(w.parentNode) w.parentNode.removeChild(w); }
+  cp.addEventListener('click',function(){ if(!link) return; var ok=function(){ cp.textContent='Copiado'; }; try{ navigator.clipboard.writeText(link).then(ok,function(){ cp.textContent='No se pudo'; }); }catch(e){ cp.textContent='No se pudo'; } });
+  qs('[data-play]',w).addEventListener('click',function(){ close(); play(i); });
+  qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
+  w.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } });
+  addTask('ampinfo','Información de la pista','amp',[w]);
+  makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
+  setTimeout(function(){ try{ qs('[data-cancel]',w).focus(); }catch(e){} },0);
+}
 /* Teclas multimedia y «Ahora suena» del sistema (Media Session API) mientras Winamp suena o está en pausa (#7918).
    Parado o cerrado suelta las teclas, para no quitárselas al Media Player ni a otras pestañas. */
 function ampMediaMeta(st,i,t){ if(st==='stop'||!t) return null; return {title:String(t.title||'').trim()||('Pista '+(i+1)), artist:String(t.artist||'Admira Studio').trim(), album:'Winamp · admira.live', state:st==='pause'?'paused':'playing'}; }
@@ -452,6 +491,7 @@ function renderPlaylist(){
     r.title=plRowTitle(i,t,trackTime(i));
     r.addEventListener('click',function(e){ PL.sel=i; renderPlaylist(); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
     r.addEventListener('dblclick',function(){ play(i); });
+    r.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); PL.sel=i; renderPlaylist(); ampInfoDialog(i); });
     box.appendChild(r);
   });
   qsa('.prow',box).forEach(function(r,i){ r.classList.toggle('cur',i===PL.cur); r.classList.toggle('sel',i===PL.sel); r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken)); });
@@ -689,7 +729,7 @@ var syncingWinamp = false;
 function trackFromDescarga(d){
   if(!d||!d.url) return null;
   var n=tituloLimpio(d);
-  return {stockId:d.id||d.stockId||'', artist:n.artist, title:n.title, duration:Number(d.duracion||d.duration)||0, bpm:120, src:d.url, tag:'winamp'};
+  return {stockId:d.id||d.stockId||'', artist:n.artist, title:n.title, duration:Number(d.duracion||d.duration)||0, bpm:120, src:d.url, tag:'winamp', from:'napster'};
 }
 /* Pieza de la emisión virtual-win95 (#winamp) → pista de AdmirAmp. Solo audio; la URL ya viene saneada por /api/win95/emision. */
 function trackFromEmision(p){
@@ -699,7 +739,7 @@ function trackFromEmision(p){
   var title=String(p.titulo||p.title||p.id||'').trim(), artist=String(p.artista||p.artist||'').trim();
   if(!artist && title.indexOf(' - ')>=0){ var k=title.indexOf(' - '); artist=title.slice(0,k).trim(); title=title.slice(k+3).trim(); }
   else if(artist && title.indexOf(artist+' - ')===0) title=title.slice(artist.length+3).trim();
-  return {stockId:String(p.id||p.stockId||''), artist:artist||'Admira Studio', title:title||String(p.id||''), duration:Number(p.duracion||p.duration)||0, bpm:120, src:p.url, tag:'winamp'};
+  return {stockId:String(p.id||p.stockId||''), artist:artist||'Admira Studio', title:title||String(p.id||''), duration:Number(p.duracion||p.duration)||0, bpm:120, src:p.url, tag:'winamp', from:'emision'};
 }
 /* Camino directo (encargo #7751): la playlist #winamp del player virtual-win95, por el mismo endpoint que el Media Player.
    Sin servidor (file:) o sin sesión no hay emisión: se lanza y entra el respaldo. */
@@ -1126,6 +1166,7 @@ function closeAmp(){
 }
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
+ampInfoDialog:ampInfoDialog,
 applyVol:applyVol, applyEq:applyEq, trackDur:trackDur, ampUpdateSeek:ampUpdateSeek, elapsed:elapsed, play:play,
 pause:pause, stop:stop, step:step, onTrackEnd:onTrackEnd, seekTo:seekTo, hSlider:hSlider,
 vSlider:vSlider, animateEq:animateEq, nextPreset:nextPreset, vizModeName:vizModeName, toggleVizMode:toggleVizMode, ampStopAfterKey:ampStopAfterKey,

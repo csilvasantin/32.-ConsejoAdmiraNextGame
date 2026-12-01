@@ -133,7 +133,7 @@ test("#7751: trackFromEmision (misma lógica que la página) convierte piezas de
   assert.ok(m, "trackFromEmision presente");
   const trackFromEmision = new Function(m[0] + "return trackFromEmision;")();
   const t = trackFromEmision({ id: "a1", titulo: "Daft Punk - Around the World", tipo: "audio", duracion: 18, url: "https://api.admira.store/stock/asset/a1?v=1" });
-  assert.deepEqual(t, { stockId: "a1", artist: "Daft Punk", title: "Around the World", duration: 18, bpm: 120, src: "https://api.admira.store/stock/asset/a1?v=1", tag: "winamp" });
+  assert.deepEqual(t, { stockId: "a1", artist: "Daft Punk", title: "Around the World", duration: 18, bpm: 120, src: "https://api.admira.store/stock/asset/a1?v=1", tag: "winamp", from: "emision" });
   assert.equal(trackFromEmision({ id: "a2", titulo: "Sin artista", tipo: "audio", url: "https://api.admira.store/stock/asset/a2" }).artist, "Admira Studio");
   assert.equal(trackFromEmision({ id: "v1", titulo: "Vídeo", tipo: "video", url: "https://api.admira.store/stock/asset/v1" }), null);
   assert.equal(trackFromEmision({ id: "h1", titulo: "http", tipo: "audio", url: "http://api.admira.store/stock/asset/h1" }), null);

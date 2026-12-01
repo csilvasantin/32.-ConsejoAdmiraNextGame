@@ -1622,7 +1622,8 @@ Reproducir o al abrir una pista de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 ←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
 J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
-la canción que suena (#7960). En la lista (tras pulsarla): ↑/↓,
+la canción que suena (#7960). Alt+3 o clic derecho en la lista:
+Información de la pista (origen, duración, enlace sin parámetros; #8002). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
@@ -3119,6 +3120,7 @@ get DESK_TOP_MAX(){ return DESK_TOP_MAX; }, set DESK_TOP_MAX(v){ DESK_TOP_MAX=v;
 get MODE(){ return MODE; }, set MODE(v){ MODE=v; }
 });
 var PL=__amp.PL, EQS=__amp.EQS, PRESETS=__amp.PRESETS, MARQ=__amp.MARQ, VZ_MODE_BARS=__amp.VZ_MODE_BARS, VZ=__amp.VZ, LCD_TIME=__amp.LCD_TIME;
+function ampInfoDialog(){ return __amp.ampInfoDialog.apply(this,arguments); }
 function applyVol(){ return __amp.applyVol.apply(this,arguments); }
 function applyEq(){ return __amp.applyEq.apply(this,arguments); }
 function trackDur(){ return __amp.trackDur.apply(this,arguments); }
@@ -11130,6 +11132,7 @@ function init(){
       if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
     }
     if(ampStopAfterKey(e.key,e)){ e.preventDefault(); ampToggleStopAfter(); return; }
+    if(e.altKey&&!e.ctrlKey&&!e.metaKey&&e.code==='Digit3'){ e.preventDefault(); ampInfoDialog(PL.sel); return; }
     var a=ampKeyAction(e.key,e); if(!a) return;
     e.preventDefault();
     if(a==='prev') qs('#bPrev').click(); else if(a==='play') qs('#bPlay').click(); else if(a==='pause') qs('#bPause').click();

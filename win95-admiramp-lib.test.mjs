@@ -755,3 +755,21 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
   assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
 
 });
+
+test("información de la pista: origen legible y enlace sin parámetros (#8002)", async () => {
+  const { ampTrackOrigin, ampSafeLink } = await import("./win95-admiramp-lib.mjs");
+  assert.match(ampTrackOrigin({ local: true, src: "blob:x" }), /Archivo de este ordenador/);
+  assert.match(ampTrackOrigin({ from: "napster", src: "https://a/b.mp3" }), /Napster/);
+  assert.match(ampTrackOrigin({ from: "emision", src: "https://a/b.mp3" }), /Emisión/);
+  assert.match(ampTrackOrigin({ imported: true, src: "https://a" }), /añadida a mano/);
+  assert.match(ampTrackOrigin({ src: "https://a" }), /Stock/);
+  assert.equal(ampSafeLink("https://cdn.example/a/b.mp3?X-Amz-Signature=abc&token=1"), "https://cdn.example/a/b.mp3");
+  assert.equal(ampSafeLink("https://cdn.example/a.mp3#t=10"), "https://cdn.example/a.mp3");
+  assert.equal(ampSafeLink("blob:https://admira.live/123"), "");
+  assert.equal(ampSafeLink(""), "");
+  const html = win95Fuente();
+  assert.match(html, /function ampInfoDialog\(/);
+  assert.match(html, /e\.code==='Digit3'/);
+  assert.match(html, /from:'napster'\}/);
+  assert.match(html, /from:'emision'\}/);
+});

@@ -787,3 +787,20 @@ export function ampTaskLabel(state, idx, track, base = "Winamp") {
   return song + " - " + base + (state === "pause" ? " [Pausa]" : "");
 
 }
+
+// #8002 · «Información de la pista» (Alt+3 o clic derecho en la lista).
+export function ampTrackOrigin(t) {
+  if (!t) return "";
+  if (t.local) return "Archivo de este ordenador (solo esta sesión)";
+  if (t.imported) return "Stock de admira.studio (añadida a mano)";
+  if (t.from === "napster") return "Descarga de Napster (#winamp)";
+  if (t.from === "emision") return "Emisión #winamp del player virtual-win95";
+  if (t.src) return "Stock de admira.studio (#winamp)";
+  return "Sintetizador de AdmirAmp";
+}
+// Enlace mostrable: solo http(s) y sin «?…» ni «#…» (firmas o tokens de las URL no se enseñan).
+export function ampSafeLink(src) {
+  const u = String(src || "");
+  if (!/^https?:\/\//i.test(u)) return "";
+  return u.replace(/[?#].*$/, "");
+}

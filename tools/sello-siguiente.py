@@ -17,8 +17,38 @@ son de esta publicación) o «-» si es viejo (no se repiten las de la anterior)
 ADMIRA_SELLO_AHORA=AAAA-MM-DDTHH:MM fija el reloj (pruebas).
 """
 import os, re, sys
-from datetime import datetime
+from calendar import monthrange
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
+
+
+def _last_sunday_utc(year, month, hour=1):
+    last = monthrange(year, month)[1]
+    d = datetime(year, month, last, hour, 0, tzinfo=timezone.utc)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def ahora_madrid(fijo=""):
+    """Hora de Europa/Madrid. En Windows, CPython no trae la base IANA salvo el
+    paquete tzdata; si falta, se aplica el horario de verano de la UE (último
+    domingo de marzo a las 01:00 UTC → UTC+2, hasta el de octubre)."""
+    if fijo:
+        return datetime.strptime(fijo, "%Y-%m-%dT%H:%M")
+    try:
+        return datetime.now(ZoneInfo("Europe/Madrid"))
+    except Exception:
+        pass
+    try:
+        import tzdata  # noqa: F401
+        return datetime.now(ZoneInfo("Europe/Madrid"))
+    except Exception:
+        pass
+    utc = datetime.now(timezone.utc)
+    inicio = _last_sunday_utc(utc.year, 3, 1)
+    fin = _last_sunday_utc(utc.year, 10, 1)
+    horas = 2 if inicio <= utc < fin else 1
+    return utc.astimezone(timezone(timedelta(hours=horas)))
+
 
 RX = re.compile(r"^v\.(\d{2})\.(\d{2})\.(\d{4})\.r(\d+)\.(\d{2}):(\d{2})$")
 
@@ -46,7 +76,7 @@ def main(argv):
         print("uso: sello-siguiente.py <publicado> <repo>", file=sys.stderr)
         return 2
     fijo = os.environ.get("ADMIRA_SELLO_AHORA", "").strip()
-    ahora = datetime.strptime(fijo, "%Y-%m-%dT%H:%M") if fijo else datetime.now(ZoneInfo("Europe/Madrid"))
+    ahora = ahora_madrid(fijo)
     try:
         sello, clave = siguiente(argv[1], argv[2], ahora)
     except ValueError as e:

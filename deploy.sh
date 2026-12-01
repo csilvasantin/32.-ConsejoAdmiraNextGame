@@ -79,6 +79,12 @@ fi
 # corre aqui ni quien lo puso: salia «sin portada». El sello se GENERA, no se teclea, y
 # se firma con quien publica — no se hereda la firma anterior.
 : "${ADMIRA_RELEASE_AGENT:?Define ADMIRA_RELEASE_AGENT (ej. MorfeoMacMini)}"
+# En Windows, CPython no incluye la base IANA (Europe/Madrid). En los Mac ya está
+# en el sistema: este chequeo no instala nada. El paquete tzdata no imprime secretos.
+if ! python3 -c "from zoneinfo import ZoneInfo; ZoneInfo(\"Europe/Madrid\")" >/dev/null 2>&1; then
+  echo "  ⚠ este Python no tiene Europe/Madrid (típico en Windows); instalo tzdata en el usuario"
+  python3 -m pip install --user --quiet tzdata
+fi
 : "${ADMIRA_RELEASE_MACHINE:?Define ADMIRA_RELEASE_MACHINE (ej. MacMini)}"
 # 15-10-2026 (MorfeoMacMini): hasta hoy el sello se COPIABA del <meta> de control/index.html y,
 # si nadie lo subía a mano, producción volvía a anunciar la publicación anterior (salió

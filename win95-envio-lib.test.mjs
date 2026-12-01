@@ -49,29 +49,34 @@ test("decidirApertura: solo abre la app de escritorio de un Mac en línea con la
   assert.equal(decidirApertura({ ...base, agente: "oraculo", equipo: "mbarosa", modo: "desktop", datos: D }).accion, "nada"); // sin dato = no se sabe → ver motivo
 });
 
-test("decidirApertura: CLI, Windows, fuera de línea y casilla desmarcada no abren nada (sin inventar lanzadores)", () => {
+test("decidirApertura: CLI abre tmux propio solo si el agente no corre ya en otro sitio; Windows, fuera de línea y casilla desmarcada no abren", () => {
   const base = { abrir: true, datos: D };
-  assert.equal(decidirApertura({ ...base, agente: "neo", equipo: "macmini", modo: "cli" }).accion, "nada");
+  const cli = decidirApertura({ ...base, agente: "neo", equipo: "macmini", modo: "cli" });
+  assert.equal(cli.accion, "abrir-cli"); assert.equal(cli.relay, "deepagentcli"); assert.equal(cli.arg, "abrir:neo"); assert.equal(cli.sesion, "deepagent-neo-cli");
+  const conLatido = datos([{ id: "macstudio", estado: "en-linea", agentes: ["Neo", "Trinity"], runtimes: [] }, { id: "macmini", estado: "en-linea", agentes: ["Morfeo", "Oráculo"], runtimes: [] }]);
+  const otro = decidirApertura({ abrir: true, datos: conLatido, agente: "neo", equipo: "macmini", modo: "cli" });
+  assert.equal(otro.accion, "nada"); assert.match(otro.motivo, /un solo sitio/);
+  assert.equal(decidirApertura({ abrir: true, datos: conLatido, agente: "oraculo", equipo: "macmini", modo: "cli" }).accion, "nada");
+  assert.equal(decidirApertura({ abrir: true, datos: conLatido, agente: "oraculo", equipo: "macstudio", modo: "cli" }).accion, "nada");
   assert.equal(decidirApertura({ ...base, agente: "neo", equipo: "admiranext01", modo: "desktop" }).accion, "nada");
+  assert.equal(decidirApertura({ ...base, agente: "neo", equipo: "admiranext01", modo: "cli" }).accion, "nada");
   assert.equal(decidirApertura({ ...base, agente: "neo", equipo: "mbp16", modo: "desktop" }).accion, "nada");
+  assert.equal(decidirApertura({ ...base, agente: "neo", equipo: "mbp16", modo: "cli" }).accion, "nada");
   assert.equal(decidirApertura({ ...base, abrir: false, agente: "neo", equipo: "macmini", modo: "desktop" }).accion, "nada");
   assert.equal(decidirApertura({ ...base, agente: "nadie", equipo: "macmini", modo: "desktop" }).accion, "nada");
-  for (const x of [{ modo: "cli", equipo: "macmini" }, { modo: "desktop", equipo: "admiranext01" }, { modo: "desktop", equipo: "mbp16" }]) {
-    assert.ok(decidirApertura({ ...base, agente: "neo", ...x }).motivo, "debe explicar por qué no abre");
-  }
+  assert.equal(decidirApertura({ ...base, agente: "trinity", equipo: "macstudio", modo: "desktop" }).relay, "deepagentapp");
 });
 
 test("pistaEnvio: dice la verdad sobre CLI y Windows", () => {
-  const cli = pistaEnvio({ agente: "neo", equipo: "macmini", modo: "cli", abrir: true, datos: D });
-  assert.match(cli, /No hay lanzador que abra la CLI/);
-  const win = pistaEnvio({ agente: "neo", equipo: "admiranext01", modo: "desktop", abrir: true, datos: D });
-  assert.match(win, /Windows/);
+  assert.match(pistaEnvio({ agente: "neo", equipo: "macmini", modo: "cli", abrir: true, datos: D }), /tmux deepagent-neo-cli/);
+  assert.match(pistaEnvio({ agente: "neo", equipo: "admiranext01", modo: "desktop", abrir: true, datos: D }), /Windows/);
 });
 
 test("página: el selector, el recuerdo y el módulo con versión", () => {
   for (const id of ["arqAg", "arqEq", "arqModo", "arqAbrir", "arqPista"]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /win95-envio-lib\.mjs\?v=20261201-envio-equipo/);
+  assert.match(html, /win95-envio-lib\.mjs\?v=20261201-lanzador-cli/);
   assert.match(html, /cuerpo\.abrir_si_cerrada=envAbrir/);
-  assert.match(html, /action:'deepagentapp',arg:dec\.arg/);
+  assert.match(html, /action:relay,arg:dec\.arg/);
+  assert.match(html, /decision\.accion==='abrir-cli'/);
   assert.match(html, /var ARQMAILSV=mailList\(\);/, "Misiones debe pasar por la lista ordenada");
 });

@@ -312,7 +312,7 @@ test("r233: cerrar/arrancar app: lista cerrada en el relay y en admira.live, fot
   assert.deepEqual(Object.keys(COMANDOS).sort(), ["abrir:claude", "abrir:codex", "cerrar:claude", "cerrar:codex"]);
   for (const mal of ["cerrar:Safari", "abrir:claude; rm -rf ~", "", null, "quit:codex"]) assert.throws(() => deepagentAppCommand(mal));
   assert.match(deepagentAppCommand("cerrar:claude"), /quit app "Claude"/);
-  assert.match(deepagentAppCommand("abrir:codex"), /open -a Codex/);
+  assert.match(deepagentAppCommand("abrir:codex"), /open -g -a Codex/);
   const srv = readFileSync(new URL("./fleet-control/server.js", import.meta.url), "utf8");
   assert.ok(srv.includes("deepagentapp: {\n    macos: (arg) => deepagentAppCommand(arg)\n  }"));
   const { validarAccion } = await import("./deepagents-app-lib.mjs");
@@ -324,4 +324,26 @@ test("r233: cerrar/arrancar app: lista cerrada en el relay y en admira.live, fot
   assert.ok(js.includes('action: "deepagentapp"') && js.includes("window.confirm(") && js.includes('el("button", "ag-foto")'));
   const fn = readFileSync(new URL("./functions/api/deepagents/app.js", import.meta.url), "utf8");
   assert.ok(fn.includes('q.tipo !== "persona"'));
+});
+
+test("t1481: lanzador sin foco — app con open -g (nada si ya está abierta) y CLI en tmux propio sin tocar sesiones", async () => {
+  const { createRequire } = await import("node:module");
+  const require = createRequire(import.meta.url);
+  const { deepagentAppCommand, deepagentCliCommand, sesionCli } = require("./fleet-control/deepagent-app.js");
+  for (const k of ["abrir:claude", "abrir:codex"]) {
+    const c = deepagentAppCommand(k);
+    assert.match(c, /open -g -a/); assert.doesNotMatch(c, /open -a/); assert.match(c, /pgrep -xq/);
+  }
+  for (const mal of ["abrir:smith", "abrir:neo; rm -rf ~", "", null, "cerrar:neo", "abrir:claude"]) assert.throws(() => deepagentCliCommand(mal));
+  const c = deepagentCliCommand("abrir:oraculo");
+  assert.equal(sesionCli("oraculo"), "deepagent-oraculo-cli");
+  assert.match(c, /new-session -d -s deepagent-oraculo-cli/);
+  assert.match(c, /command -v codex/);
+  assert.match(c, /or\(a\|á\)culo/);
+  assert.match(deepagentCliCommand("abrir:neo"), /command -v claude/);
+  for (const prohibido of [/kill-session/, /kill-server/, /attach/ , /osascript/, /open -a/]) assert.doesNotMatch(c.replace(/mirar: tmux attach -t [a-z-]+/, ""), prohibido);
+  const srv = readFileSync(new URL("./fleet-control/server.js", import.meta.url), "utf8");
+  assert.ok(srv.includes("deepagentcli: {\n    macos: (arg) => deepagentCliCommand(arg)\n  }"));
+  const { validarAccion } = await import("./deepagents-app-lib.mjs");
+  assert.equal(validarAccion({ agente: "Oráculo", maquina: "MacMini", accion: "abrir-cli" }).accion.arg, "abrir:oraculo");
 });

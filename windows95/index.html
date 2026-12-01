@@ -8473,6 +8473,7 @@ function renderArqTree(){
   var lab=qs('#mfArqLab'); if(lab) lab.textContent='Misiones a DeepAgents'+(tallies.total?' ('+tallies.total+')':'');
   var arq=qs('#mfArq'); if(arq){ arq.classList.toggle('on',MVIEW==='arq'&&!ARQ_SEL); arq.classList.toggle('mf-open',!!ARQ_OPEN); }
 }
+var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW={};
 function mailColsFor(view){
   var defs={
     sent: SENT_AGENTE ? [['Asunto',160],['Estado',62],['Inicio',70],['Fin',70]] : [['Para',80],['Asunto',130],['Estado',62],['Inicio',64],['Fin',64]],

@@ -112,9 +112,23 @@ function ampRememberDuration(track,duration){
   MARQ.dirty=true;
   if(typeof AMP_SORT!=='undefined'&&AMP_SORT==='dur') ampApplySort(); else renderPlaylist();
 }
+function ampDurationIsPlaceholder(track,duration){
+  duration=Number(duration);
+  if(duration!==18) return false;
+  if(track&&(track.local||track.from==='m3u')) return false;
+  return true;
+}
+function ampTrustedDuration(track,duration){
+  duration=Number(duration);
+  if(!isFinite(duration)||duration<=0) return 0;
+  if(ampDurationIsPlaceholder(track,duration)) return 0;
+  return duration;
+}
 function ampProbeDurations(){
-  CONFIG.tracks.forEach(function(t,i){
-    if(!t.src||trackDur(i)>0||AMP_DURATIONS[t.src]) return;
+  // La emisión de admira.tv manda duracion:18 como placeholder (duracionTotal.aproximada).
+  // No se toma como medida real ni se salta el sondeo: si no hay metadata, se muestra --:--.
+  CONFIG.tracks.forEach(function(t){
+    if(!t.src||AMP_DURATIONS[t.src]) return;
     AMP_DURATIONS[t.src]={pending:true}; AMP_DURATION_QUEUE.push(t);
   });
   function next(){
@@ -142,8 +156,10 @@ function ampProbeDurations(){
 function trackDur(i){
   var t=CONFIG.tracks[i]; if(!t) return 0;
   if(t.src&&A.el&&PL.cur===i&&A.trackSrc===t.src&&isFinite(A.el.duration)&&A.el.duration>0) return A.el.duration;
-  var cached=t.src&&AMP_DURATIONS[t.src], duration=cached&&cached.duration||Number(t.duration);
-  if(t.stockId||t.src) return isFinite(duration)&&duration>0?duration:0;
+  var cached=t.src&&AMP_DURATIONS[t.src], measured=cached&&cached.duration;
+  if(isFinite(measured)&&measured>0) return measured;
+  var duration=ampTrustedDuration(t,t.duration);
+  if(t.stockId||t.src) return duration;
   return t.bars?t.bars*16*(60/t.bpm/4):0;
 }
 function trackTime(i){ var d=trackDur(i); return d>0?fmt(d):'--:--'; }
@@ -262,7 +278,8 @@ function playlistCount(){
 function playlistCounterText(cur,n,elapsedSec,totalSec){
   var total=Math.max(0,n|0);
   var idx=total===0?0:Math.min(Math.max((cur|0)+1,1),total);
-  return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+fmt(totalSec||0);
+  var totTxt=(isFinite(totalSec)&&totalSec>0)?fmt(totalSec):'--:--';
+  return idx+'/'+total+' '+fmt(elapsedSec||0)+'/'+totTxt;
 }
 // Parar al acabar la canción actual: Ctrl+V o Ctrl+clic en ⏹, como en Winamp (#7960). Cualquier stop lo anula.
 var AMP_STOP_AFTER=false;
@@ -582,6 +599,20 @@ function drawEqGraph(){
     c.fillStyle='#ffe44a'; c.fillRect(x,top,1,hh); prev=y;
   }
 }
+function ampPaintPlaylistRows(){
+  var box=qs('#plist'); if(!box) return;
+  qsa('.prow',box).forEach(function(r,i){
+    r.classList.toggle('cur',i===PL.cur);
+    r.classList.toggle('sel',i===PL.sel);
+    r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken));
+  });
+}
+// El clic solo marca la fila: un renderPlaylist() aquí destruiría el nodo y el doble clic no llegaría a disparar play().
+function ampSelectPlaylistRow(i){
+  if(i==null||i<0||i>=CONFIG.tracks.length) return;
+  PL.sel=i;
+  ampPaintPlaylistRows();
+}
 function renderPlaylist(){
   var box=qs('#plist'); if(!box) return;
   var keepTop=box.scrollTop;
@@ -591,12 +622,12 @@ function renderPlaylist(){
     r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); var qm=ampQueueMark(AMP_QUEUE,ampTrackKey(t)); r.lastChild.textContent=(qm?'['+qm+'] ':'')+trackTime(i);
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
-    r.addEventListener('click',function(e){ PL.sel=i; renderPlaylist(); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
-    r.addEventListener('dblclick',function(){ play(i); });
-    r.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); PL.sel=i; renderPlaylist(); ampInfoDialog(i); });
+    r.addEventListener('click',function(e){ ampSelectPlaylistRow(i); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
+    r.addEventListener('dblclick',function(e){ e.preventDefault(); play(i); });
+    r.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); ampSelectPlaylistRow(i); ampInfoDialog(i); });
     box.appendChild(r);
   });
-  qsa('.prow',box).forEach(function(r,i){ r.classList.toggle('cur',i===PL.cur); r.classList.toggle('sel',i===PL.sel); r.classList.toggle('bad',!!(CONFIG.tracks[i]&&CONFIG.tracks[i].broken)); });
+  ampPaintPlaylistRows();
   box.scrollTop=keepTop;
   // Sigue a la canción que suena cuando cambia (como Winamp): la fila actual entra en vista moviendo lo mínimo (#7923).
   if(PL_SCROLL.cur!==PL.cur){ PL_SCROLL.cur=PL.cur; box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.cur,12); }
@@ -939,7 +970,7 @@ function ampResumeSeek(i){
 }
 // #7867: orden de la lista (título o duración). Se guarda con el resto del estado de la sesión y sobrevive al refresco de 60 s.
 var AMP_SORT=null;
-function ampTrackSecs(t){ var c=t&&t.src&&AMP_DURATIONS[t.src], d=(c&&c.duration)||Number(t&&t.duration); return isFinite(d)&&d>0?d:0; }
+function ampTrackSecs(t){ var c=t&&t.src&&AMP_DURATIONS[t.src], d=c&&c.duration; if(isFinite(d)&&d>0) return d; return ampTrustedDuration(t,t&&t.duration); }
 function ampSortTracks(list,key){
   if(key!=='title'&&key!=='dur') return list;
   function txt(v){ return String(v||'').trim(); }
@@ -982,7 +1013,7 @@ function cleanLocalName(filename){
 function probeLocalDuration(track){
   if(!track||!track.src) return;
   var a=new Audio(); a.preload='metadata';
-  a.addEventListener('loadedmetadata',function(){ if(isFinite(a.duration)&&a.duration>0){ track.duration=a.duration; renderPlaylist(); } try{ a.src=''; }catch(e){} });
+  a.addEventListener('loadedmetadata',function(){ if(isFinite(a.duration)&&a.duration>0) ampRememberDuration(track,a.duration); try{ a.src=''; }catch(e){} });
   a.src=track.src;
 }
 var AMP_LIST_FOCUS=false;
@@ -1383,7 +1414,7 @@ vSlider:vSlider, animateEq:animateEq, nextPreset:nextPreset, vizModeName:vizMode
 ampToggleStopAfter:ampToggleStopAfter, ampKeyAction:ampKeyAction, wheelVolume:wheelVolume, ampJumpDialog:ampJumpDialog, ampMediaSessionSync:ampMediaSessionSync, plScrollToRow:plScrollToRow,
 plSyncThumb:plSyncThumb, plKeyNav:plKeyNav, ampTaskSync:ampTaskSync, overrideMarq:overrideMarq, drawMarq:drawMarq, lcdHitsTime:lcdHitsTime,
 ampIsShaded:ampIsShaded, toggleAmpShade:toggleAmpShade, drawShade:drawShade, drawLCD:drawLCD, drawInfo:drawInfo, drawPlInfo:drawPlInfo,
-drawEqGraph:drawEqGraph, renderPlaylist:renderPlaylist, isAmpWin:isAmpWin, restackAmpDefault:restackAmpDefault, layoutSkin:layoutSkin, layoutAllAmp:layoutAllAmp,
+drawEqGraph:drawEqGraph, renderPlaylist:renderPlaylist, ampSelectPlaylistRow:ampSelectPlaylistRow, ampPaintPlaylistRows:ampPaintPlaylistRows, ampTrustedDuration:ampTrustedDuration, isAmpWin:isAmpWin, restackAmpDefault:restackAmpDefault, layoutSkin:layoutSkin, layoutAllAmp:layoutAllAmp,
 makeAmpDraggable:makeAmpDraggable, loadAmpListState:loadAmpListState, saveAmpState:saveAmpState, restoreAmpState:restoreAmpState, ampToggleSortMenu:ampToggleSortMenu, ampListHasFocus:ampListHasFocus,
 ampRemoveSelected:ampRemoveSelected, ampAddLocalFiles:ampAddLocalFiles, ampWireFileDrop:ampWireFileDrop, ampDropWinAt:ampDropWinAt, ampAddDropped:ampAddDropped, wireAmpDragSources:wireAmpDragSources,
 openAmpSel:openAmpSel, refreshWinamp:refreshWinamp, openAmp:openAmp, closeAmp:closeAmp, PL:PL, EQS:EQS,

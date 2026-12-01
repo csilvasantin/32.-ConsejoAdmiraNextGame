@@ -587,11 +587,12 @@ function defaultFmt(sec) {
   return String(m) + ":" + String(r).padStart(2, "0");
 }
 
-/** Texto del pie de la lista. Nunca "1/0": sin pistas es "0/0". */
+/** Texto del pie de la lista. Nunca "1/0": sin pistas es "0/0". Sin duración medida, "--:--". */
 export function playlistCounterText(cur, n, elapsedSec = 0, totalSec = 0, fmt = defaultFmt) {
   const total = Math.max(0, n | 0);
   const idx = total === 0 ? 0 : Math.min(Math.max((cur | 0) + 1, 1), total);
-  return idx + "/" + total + " " + fmt(elapsedSec || 0) + "/" + fmt(totalSec || 0);
+  const totTxt = Number.isFinite(totalSec) && totalSec > 0 ? fmt(totalSec) : "--:--";
+  return idx + "/" + total + " " + fmt(elapsedSec || 0) + "/" + totTxt;
 }
 
 export function playlistCount(tracksLength, domRows = 0) {

@@ -4,6 +4,33 @@
 # Uso:  ./deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# Auth de Cloudflare (compatible Mac y Windows):
+# wrangler pages deploy usa CLOUDFLARE_API_TOKEN solo si está definido y no vacío.
+# Un token vacío anula el OAuth y el deploy falla: se retira.
+# Si no hay token, se intenta la bóveda local (~/Claude/admira-vault/vault-get.sh) sin imprimir nada.
+# Si tampoco hay bóveda, wrangler usa la sesión de `npx wrangler login`.
+_admira_cf_auth() {
+  if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+    return 0
+  fi
+  unset CLOUDFLARE_API_TOKEN 2>/dev/null || true
+  local vault_get="${ADMIRA_VAULT_GET:-$HOME/Claude/admira-vault/vault-get.sh}"
+  if [ -x "$vault_get" ]; then
+    local tok
+    tok="$("$vault_get" CLOUDFLARE_API_TOKEN 2>/dev/null || true)"
+    if [ -n "$tok" ]; then
+      export CLOUDFLARE_API_TOKEN="$tok"
+    fi
+    unset tok
+  fi
+  if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+    unset CLOUDFLARE_API_TOKEN 2>/dev/null || true
+  fi
+}
+_admira_cf_auth
+unset -f _admira_cf_auth
+
 TMP="$(mktemp -d)"
 # Solo el contenido versionado de HEAD (sin .git ni basura del working tree)
 git archive --format=tar HEAD | tar -x -C "$TMP"

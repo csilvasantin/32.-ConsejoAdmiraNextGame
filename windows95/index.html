@@ -11276,13 +11276,19 @@ function preloadIcons(done){
   setTimeout(end,2000);
 }
 window.addEventListener('load',function(){ cargarAjuste(function(){ preloadIcons(boot); if(DIRECTOR.on){ directorEnviar('hola',{}); directorEstado(); } }); });
+var bootLanzo=false;
 function boot(){
-  init();
+  if(bootLanzo) return;
+  bootLanzo=true;
+  try{ init(); }catch(e){}
   // Integración con el player de Admira (si existe admira_api_content.js)
   var api=null;
   try{ if(typeof window.admira_api_content==='function'){ api=new window.admira_api_content(); api.onStart=function(){ start(); }; } }catch(e){ api=null; }
   setTimeout(start,api?4000:300); // red de seguridad: si onStart no llega, arranca igualmente
 }
+// Si window.load no llega (un módulo con await colgado, un JS que no termina),
+// el escritorio arranca igual y se quita la pantalla de carga.
+setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 })();
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
@@ -11394,16 +11400,20 @@ function boot(){
   window.Win95MisionesDirectas = Win95MisionesDirectas;
   window.Win95Ayuda = Win95Ayuda;
   if (typeof renderArqTree === 'function') renderArqTree();
-  try {
-    var r = await fetch('/windows95/releases.json?v=20261130-guardia', { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' } });
-    if (r && r.ok) {
-      var j = await r.json();
-      window.WIN95_RELEASES = (j && j.releases) ? j.releases : (Array.isArray(j) ? j : []);
-    }
-  } catch (e) {}
   if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
   if (typeof wireHelp === 'function') wireHelp();
   window.dispatchEvent(new Event('win95-ayuda-ready'));
+  // El historial de Ayuda se carga en segundo plano, SIN await de primer nivel:
+  // un fetch colgado bloqueaba window.load y la pantalla de arranque no se iba nunca.
+  var ac = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(4000) : undefined;
+  fetch('/windows95/releases.json?v=20261130-guardia', { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' }, signal: ac }).then(function(r){
+    if (!(r && r.ok)) return null;
+    return r.json();
+  }).then(function(j){
+    if (!j) return;
+    window.WIN95_RELEASES = (j && j.releases) ? j.releases : (Array.isArray(j) ? j : []);
+    if (typeof wireHelp === 'function') wireHelp();
+  }).catch(function(){});
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>
 <script defer src="/assets/aviso-version.js?v=20261130-win95"></script>

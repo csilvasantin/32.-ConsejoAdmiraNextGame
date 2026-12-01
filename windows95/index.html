@@ -3356,11 +3356,31 @@ function focusWin(el){
 }
 
 /* ---------- (WinAmp (AdmirAmp): esta parte también vive en windows95/apps/winamp.js, #8052) ---------- */
+/* Ventanas divididas (Carlos, 01-12-2026 · t1475u): al arrastrar una ventana al borde superior
+   aparece el selector «Mitades» / «Tres partes»; soltar en una caja la ajusta. Vive en
+   /win95-snap-lib.mjs; aquí solo se engancha al arrastre. */
+function win95SnapCtl(){
+  if(window.__win95Snap) return window.__win95Snap;
+  if(!window.Win95Snap||typeof window.Win95Snap.crearSnap!=='function') return null;
+  window.__win95Snap=window.Win95Snap.crearSnap({
+    desk:function(){ return desk||qs('#desk'); },
+    getDesk:function(){ return {w:DESK_W,h:DESK_H}; },
+    focusWin:focusWin,
+    onResized:function(w){
+      if(w.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); }
+      if(w.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar();
+      try{ w.dispatchEvent(new CustomEvent('win95-snap',{bubbles:true})); }catch(_){}
+    },
+    save:function(){ if(MODE==='interactive'&&typeof saveDeskLayout==='function') saveDeskLayout(); }
+  });
+  document.addEventListener('pointerdown',function(e){ var a=qs('#snapAssist'); if(a&&!a.contains(e.target)) window.__win95Snap.cerrarAsistente(); },true);
+  return window.__win95Snap;
+}
 function makeDraggable(handle,win){
   var sx,sy,ox,oy,id=null;
-  handle.addEventListener('pointerdown',function(e){ if(e.target.closest('.x,.sbx')) return; if(win.classList.contains('max')){ focusWin(win); return; } id=e.pointerId; try{ handle.setPointerCapture(id); }catch(_){} sx=e.clientX; sy=e.clientY; ox=win.offsetLeft; oy=win.offsetTop; focusWin(win); });
-  handle.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; win.style.left=Math.round(clampWinLeft(ox+(e.clientX-sx)/SCALE,win.offsetWidth))+'px'; win.style.top=Math.round(clamp(oy+(e.clientY-sy)/SCALE,0,DESK_TOP_MAX))+'px'; });
-  function end(e){ if(id===e.pointerId){ id=null; if(MODE==='interactive'&&typeof saveDeskLayout==='function') saveDeskLayout(); } }
+  handle.addEventListener('pointerdown',function(e){ if(e.target.closest('.x,.sbx')) return; if(win.classList.contains('max')){ focusWin(win); return; } id=e.pointerId; try{ handle.setPointerCapture(id); }catch(_){} sx=e.clientX; sy=e.clientY; ox=win.offsetLeft; oy=win.offsetTop; focusWin(win); var sn=win95SnapCtl(); if(sn) sn.dragStart(win,e); });
+  handle.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; var sn=win95SnapCtl(); if(sn&&sn.dragMove(win,e)){ sx=e.clientX; sy=e.clientY; ox=win.offsetLeft; oy=win.offsetTop; } win.style.left=Math.round(clampWinLeft(ox+(e.clientX-sx)/SCALE,win.offsetWidth))+'px'; win.style.top=Math.round(clamp(oy+(e.clientY-sy)/SCALE,0,DESK_TOP_MAX))+'px'; });
+  function end(e){ if(id===e.pointerId){ id=null; var sn=win95SnapCtl(); if(sn) sn.dragEnd(win); if(MODE==='interactive'&&typeof saveDeskLayout==='function') saveDeskLayout(); } }
   handle.addEventListener('pointerup',end); handle.addEventListener('pointercancel',end);
 }
 
@@ -11803,12 +11823,14 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95MisionesDirectas from '/win95-misiones-directas-lib.mjs?v=20261201-misiones-directas';
   import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-r426-sort';
   import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
+  import * as Win95Snap from '/win95-snap-lib.mjs?v=20261201-snap';
   window.Win95GridSort = Win95GridSort;
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;
   window.Win95MisionesDirectas = Win95MisionesDirectas;
   window.Win95DeepAgentsCli = Win95DeepAgentsCli;
   window.Win95Ayuda = Win95Ayuda;
+  window.Win95Snap = Win95Snap;
   if (typeof renderArqTree === 'function') renderArqTree();
   if (typeof renderDaTree === 'function') renderDaTree();
   if (typeof renderMail === 'function'){ var mw=document.getElementById('mail'); if(mw&&mw.style.display==='block') renderMail(); }

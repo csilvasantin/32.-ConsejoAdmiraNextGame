@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 const code=html.slice(html.indexOf('function mpRequestFS(){'),html.indexOf('function mpToggleFS(){'));
 function setup({promise=true}={}){
  const timers=[],pending=[],css=[];

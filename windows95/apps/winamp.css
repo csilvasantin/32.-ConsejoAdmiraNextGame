@@ -1,0 +1,77 @@
+/* WinAmp (AdmirAmp) del escritorio Win95 · #8052 (1-dic-2026): estilos sacados tal cual de windows95/index.html.
+   index.html los enlaza en el mismo punto de su <style>, así que el orden de la cascada no cambia. */
+/* ---------- AdmirAmp (piel propia) ---------- */
+.skin{position:absolute;z-index:10;display:none;background:#2a2a34;box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10;color:#d8d8e0;font-family:Arial,sans-serif}
+.skin>*{position:absolute}
+.atb{left:0;top:0;width:100%;height:14px;display:flex;align-items:center;padding:0 3px;background:#1d1d25}
+.atb .ln{flex:1;height:7px;background:repeating-linear-gradient(180deg,#4c4c60 0,#4c4c60 1px,transparent 1px,transparent 2px)}
+.skin.act .atb .ln{background:repeating-linear-gradient(180deg,#c8a64a 0,#c8a64a 1px,transparent 1px,transparent 2px)}
+.atb b{font:bold 8px/14px Arial,sans-serif;letter-spacing:1.5px;color:#e8e8f0;padding:0 6px;white-space:nowrap}
+.sbx{flex:none;width:9px;height:9px;margin-left:3px;background:#3c3c4a;box-shadow:inset 1px 1px #77778a,inset -1px -1px #111;font:bold 8px/9px Arial,sans-serif;text-align:center;color:#ddd}
+.sk{background:linear-gradient(#5f5f70,#393946);box-shadow:inset 1px 1px #9090a4,inset -1px -1px #15151c;display:flex;align-items:center;justify-content:center;font:bold 7px/1 Arial,sans-serif;letter-spacing:.4px;color:#b8b8c8;white-space:nowrap}
+.sk.pressed,.sk:active{background:linear-gradient(#2c2c36,#43434f);box-shadow:inset 1px 1px #101016,inset -1px -1px #6c6c7c}
+.sk svg{width:9px;height:9px;fill:#e0e0ea}
+.tp{width:23px;height:18px}
+.tog::before{content:'';width:3px;height:3px;background:#1f3a1f;margin-right:3px;flex:none}
+.tog.on{color:#7f7}
+.tog.on::before{background:#3f3;box-shadow:0 0 2px #3f3}
+.hs,.seek{background:#0d0d12;box-shadow:inset 1px 1px #000,inset -1px -1px #4a4a5a}
+.hs{height:9px}
+.hs .fill{position:absolute;left:1px;top:3px;height:3px;background:linear-gradient(90deg,#1c8a1c,#d8d81c,#d81c1c)}
+.hs .mid{position:absolute;left:18px;top:2px;width:1px;height:5px;background:#666}
+.hs .knob,.seek .knob,.vs .knob{position:absolute;background:linear-gradient(#a2a2b6,#5a5a6c);box-shadow:inset 1px 1px #d6d6e6,inset -1px -1px #202028}
+.hs .knob{top:-1px;width:12px;height:11px}
+.seek{height:10px}
+.seek .knob{top:0;width:28px;height:10px;display:none}
+.seek.on .knob{display:block}
+.vs{width:14px;height:58px}
+.vs .trk{position:absolute;left:5px;top:0;width:4px;height:58px;background:#0d0d12;box-shadow:inset 1px 1px #000,inset -1px -1px #4a4a5a}
+.vs .lvl{position:absolute;left:5px;bottom:0;width:4px;background:linear-gradient(#d81c1c,#d8d81c 50%,#1c8a1c);background-size:4px 58px;background-position:0 100%}
+.vs .knob{left:0;width:14px;height:9px}
+.eql{width:22px;text-align:center;font:bold 6px/1 Arial,sans-serif;color:#a0a0b4}
+#plist{background:#000;overflow:hidden;overflow-x:hidden;font:9px/12px Arial,sans-serif;color:#00e000}
+.prow.bad,.prow.bad .d{color:#6a6a6a;text-decoration:line-through}
+.prow{height:12px;padding:0 8px 0 3px;display:flex;white-space:nowrap;min-width:0;overflow:hidden;box-sizing:border-box}
+.prow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.prow .d{padding-left:6px}
+.prow.cur{color:#fff}
+.prow.sel{background:#0000c6}
+.plsb{background:#0d0d12}
+.plsb div{position:absolute;left:1px;top:1px;width:5px;height:18px;background:linear-gradient(90deg,#7a7a8e,#4a4a5a)}
+.alogo{width:20px;height:20px;border-radius:0;background:transparent;color:transparent;font:0/0 a;box-shadow:none;overflow:visible}
+.alogo img{display:block;width:20px;height:20px;object-fit:contain;image-rendering:auto;pointer-events:none}
+
+/* AdmirAmp: imán visual, lista que rellena y cuerpo de WINAMP/EQ que escala */
+#amp,#eqw,#plw{box-sizing:border-box;overflow:hidden}
+#amp>.atb,#eqw>.atb,#plw>.atb{z-index:5;width:auto;right:0}
+#amp>.skin-body,#eqw>.skin-body{position:absolute;left:0;top:14px;width:275px;height:102px;transform-origin:0 0}
+#amp>.skin-body>*,#eqw>.skin-body>*{position:absolute}
+/* Windowshade (#7821): el WINAMP se reduce a su barra de título con una minipantalla; el audio sigue */
+#ampShadeLcd{display:none;flex:none;width:110px;height:9px;margin:0 4px;background:#000;image-rendering:pixelated}
+#amp.shade{height:14px!important;min-height:0}
+#amp.shade>.skin-body,#amp.shade #ampName{display:none}
+#amp.shade #ampShadeLcd{display:block}
+#amp.shade>.grip{display:none}
+#plw>#plist{left:10px;top:18px;right:16px;bottom:23px;height:auto!important;overflow:hidden}
+#plw>.plsb{top:18px;right:9px;left:auto;width:7px;bottom:23px;height:auto!important}
+#plw>.pl-tools{position:absolute;left:10px;right:10px;bottom:7px;top:auto;height:13px;display:flex;align-items:center;gap:2px}
+#plw>.pl-tools .sk{position:relative;left:auto;top:auto;flex:none}
+#plw>.pl-tools #plinfo{position:relative;left:auto;top:auto;flex:1;min-width:84px;height:13px;background:#000}
+.eq-presets{position:absolute;z-index:30;right:6px;top:32px;background:#2a2a34;box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10,2px 2px 0 #000;padding:2px 0;min-width:78px;display:none}
+.eq-presets.on{display:grid;grid-template-columns:repeat(3,auto)}  /* #7846: 3 columnas para que quepan todos los presets dentro del EQ */
+.amp-sort-menu{top:auto;bottom:16px;right:auto;left:120px;min-width:140px}  /* #7867: menú VARIOS de la lista */
+.amp-sort-menu.on{display:block}
+
+.eq-presets div{padding:2px 8px;font:bold 8px/14px Arial,sans-serif;color:#d8d8e0;letter-spacing:.4px;cursor:default;white-space:nowrap}
+.eq-presets div:hover,.eq-presets div.on{background:#0000c6;color:#fff}
+#ampsel{z-index:40}
+#ampsel .body{display:block;padding:10px 10px 4px}
+#ampsel .amp-search,#ampjump .amp-search{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+#ampsel .amp-search input,#ampjump .amp-search input{flex:1;height:21px;padding:1px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:12px "MS Sans Serif",sans-serif;outline:none;background:#fff}
+#ampsel .list,#ampjump .list{height:148px;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:11px "MS Sans Serif",sans-serif}
+#ampsel .list div,#ampjump .list div{padding:3px 6px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ampsel .list div.sel,#ampjump .list div.sel{background:#000080;color:#fff}
+#ampjump .body{display:block;padding:10px 12px 4px}
+#ampjump .list{height:140px}
+#ampsel .st{margin:6px 0 0;font:11px "MS Sans Serif",sans-serif;color:#000;min-height:28px;white-space:pre-line}
+#ampsel .acts{text-align:right;padding:8px 10px 10px}

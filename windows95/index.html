@@ -1625,6 +1625,9 @@ J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
 la canción que suena (#7960). Alt+3 o clic derecho en la lista:
 Información de la pista (origen, duración, enlace sin parámetros; #8002). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
+Supr quita la canción; Ctrl+Z (o VARIOS → Deshacer quitar) la
+devuelve a su sitio, y VARIOS → Restaurar quitadas recupera las
+quitadas en sesiones anteriores (#8030).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -3126,6 +3129,7 @@ get DESK_TOP_MAX(){ return DESK_TOP_MAX; }, set DESK_TOP_MAX(v){ DESK_TOP_MAX=v;
 get MODE(){ return MODE; }, set MODE(v){ MODE=v; }
 });
 var PL=__amp.PL, EQS=__amp.EQS, PRESETS=__amp.PRESETS, MARQ=__amp.MARQ, VZ_MODE_BARS=__amp.VZ_MODE_BARS, VZ=__amp.VZ, LCD_TIME=__amp.LCD_TIME;
+function ampUndoRemove(){ return __amp.ampUndoRemove.apply(this,arguments); }
 function ampRepeatInfo(){ return __amp.ampRepeatInfo.apply(this,arguments); }
 function ampRepeatNext(){ return __amp.ampRepeatNext.apply(this,arguments); }
 function ampRepeatPaint(){ return __amp.ampRepeatPaint.apply(this,arguments); }
@@ -4297,6 +4301,7 @@ function wireFsKeys(){
   document.addEventListener('keydown',function(e){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampRemoveSelected(); return; }   // #7867
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='z'||e.key==='Z')&&typeof __amp.AMP_UNDO!=='undefined'&&__amp.AMP_UNDO.length&&typeof ampListHasFocus==='function'&&(ampListHasFocus()||(__amp.AMP_LIST_FOCUS&&!CONFIG.tracks.length))){ e.preventDefault(); ampUndoRemove(); return; }   // #8030
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='s'||e.key==='S')&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampSaveM3u(); return; }   // #8012
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }

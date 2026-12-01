@@ -976,14 +976,39 @@ function ampToggleSortMenu(){
   var m=qs('#ampSortMenu'); if(!m) return;
   if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
   m.innerHTML='';
-  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
-    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
-    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['undo','DESHACER QUITAR (CTRL+Z)'],['restore','RESTAURAR QUITADAS ('+AMP_HIDDEN.size+')'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
+    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='undo'&&o[0]!=='restore'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='undo') ampUndoRemove(); else if(o[0]==='restore') ampRestoreHidden(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
     m.appendChild(d);
   });
   m.hidden=false; m.classList.add('on');
 }
 function ampListHasFocus(){ var w=qs('#plw'); return !!(AMP_LIST_FOCUS&&w&&ampVisible(w)&&CONFIG.tracks.length); }
+function ampUndoPush(stack,entry,max){
+  var s=(stack||[]).concat([entry]), lim=max>0?max:20, dropped=s.length>lim?s.slice(0,s.length-lim):[];
+  return {stack:s.slice(-lim),dropped:dropped};
+}
+function ampUndoPlace(len,index,cur){
+  var at=Math.max(0,Math.min(index|0,len|0));
+  return {at:at,cur:len>0&&at<=cur?cur+1:(len>0?cur:at)};
+}
+// #8030: Quitar canción se puede deshacer (Ctrl+Z en la lista o VARIOS). Las quitadas de otras sesiones se recuperan con «Restaurar quitadas».
+var AMP_UNDO=[];
+function ampUndoRemove(){
+  var e=AMP_UNDO.pop(); if(!e){ overrideMarq('NADA QUE DESHACER'); return; }
+  var t=e.track, k=ampTrackKey(t), len=CONFIG.tracks.length;
+  if(k) AMP_HIDDEN.delete(k);
+  if(e.extra&&!AMP_EXTRAS.some(function(x){ return ampTrackKey(x)===k; })) AMP_EXTRAS.push(t);
+  var pos=ampUndoPlace(len,e.index,PL.cur);
+  CONFIG.tracks.splice(pos.at,0,t); PL.cur=pos.cur; PL.sel=pos.at;
+  saveAmpListState(); renderPlaylist(); MARQ.dirty=true;
+  overrideMarq('RECUPERADA: '+(t.title||t.artist||'PISTA'));
+}
+function ampRestoreHidden(){
+  var n=AMP_HIDDEN.size; if(!n){ overrideMarq('NO HAY CANCIONES QUITADAS'); return; }
+  AMP_HIDDEN.clear(); saveAmpListState(); void refreshWinamp();
+  overrideMarq('RESTAURADAS: '+n);
+}
 function ampM3uLine(t,base){
   var s=String((t&&t.src)||'');
   if(t&&(t.local||/^(blob:|file:|data:)/i.test(s))) return String(t.fileName||'').replace(/[\r\n]+/g,' ').trim();
@@ -1016,9 +1041,11 @@ function ampRemoveSelected(){
   var removed=CONFIG.tracks[i];
   var wasPlay=PL.state==='play'&&PL.cur===i;
   var k=ampTrackKey(removed);
+  var u=ampUndoPush(AMP_UNDO,{track:removed,index:i,extra:AMP_EXTRAS.some(function(t){ return ampTrackKey(t)===k; })},20);
+  AMP_UNDO=u.stack;
   if(k) AMP_HIDDEN.add(k);
   AMP_EXTRAS=AMP_EXTRAS.filter(function(t){ return ampTrackKey(t)!==k; });
-  if(removed&&removed.objectUrl){ try{ URL.revokeObjectURL(removed.objectUrl); }catch(e){} }
+  u.dropped.forEach(function(d){ if(d.track&&d.track.objectUrl){ try{ URL.revokeObjectURL(d.track.objectUrl); }catch(e){} } });
   CONFIG.tracks=CONFIG.tracks.filter(function(_,idx){ return idx!==i; });
   saveAmpListState();
   if(!CONFIG.tracks.length){ stop(); PL.sel=0; PL.cur=0; renderPlaylist(); MARQ.dirty=true; return; }
@@ -1328,6 +1355,8 @@ function closeAmp(){
 }
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
+ampUndoRemove:ampUndoRemove,
+get AMP_UNDO(){ return AMP_UNDO; }, set AMP_UNDO(v){ AMP_UNDO=v; },
 ampRepeatInfo:ampRepeatInfo,
 ampRepeatNext:ampRepeatNext,
 ampRepeatPaint:ampRepeatPaint,

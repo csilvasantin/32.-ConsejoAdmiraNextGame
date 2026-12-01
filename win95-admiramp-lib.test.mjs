@@ -756,6 +756,21 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
 
 });
 
+test("#8030 Quitar canción se deshace: pila de 20, vuelve a su sitio y la que suena sigue siendo la misma", async () => {
+  const { ampUndoPush, ampUndoPlace } = await import("./win95-admiramp-lib.mjs");
+  let st = [];
+  for (let i = 0; i < 22; i++) {
+    const r = ampUndoPush(st, { index: i }, 20); st = r.stack;
+    if (i === 21) assert.deepEqual(r.dropped, [{ index: 1 }]);
+  }
+  assert.equal(st.length, 20); assert.equal(st[0].index, 2);
+  assert.deepEqual(ampUndoPlace(5, 2, 4), { at: 2, cur: 5 });
+  assert.deepEqual(ampUndoPlace(5, 7, 1), { at: 5, cur: 1 });
+  assert.deepEqual(ampUndoPlace(0, 3, 0), { at: 0, cur: 0 });
+  assert.match(html, /\['undo','DESHACER QUITAR \(CTRL\+Z\)'\],\['restore','RESTAURAR QUITADAS \('\+AMP_HIDDEN\.size\+'\)'\]/);
+  assert.match(html, /AMP_HIDDEN\.clear\(\); saveAmpListState\(\); void refreshWinamp\(\);/);
+  assert.doesNotMatch(html, /if\(removed&&removed\.objectUrl\)\{ try\{ URL\.revokeObjectURL/);
+});
 test("#8025 REP cicla NO → TODAS → UNA y con UNA la canción vuelve a sonar", async () => {
   const { ampRepeatNext, ampRepeatInfo, ampEndAction } = await import("./win95-admiramp-lib.mjs");
   let s = { repeat: false, one: false };

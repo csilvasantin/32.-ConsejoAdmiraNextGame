@@ -2,8 +2,9 @@ import test from 'node:test';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+const html = win95Fuente();
 
 test('t1393u: el nombre visible es Admira Media Player, no Windows Media Player', () => {
   assert.equal(html.includes('Windows Media Player'), false);
@@ -41,7 +42,7 @@ test('t1393u: pantalla completa usa Fullscreen API con fallback CSS y sale con E
   assert.match(html, /el\.requestFullscreen\|\|el\.webkitRequestFullscreen/);
   assert.match(html, /function mpCssFS\(on\)\{/);
   assert.match(html, /v\.webkitEnterFullscreen/);
-  assert.match(html, /if\(!mpApiFS\(\)&&!mpVidWebkitFS\(\)\) mpCssFS\(true\)/);
+  assert.match(html, /if\(wanted\(\)&&!mpApiFS\(\)&&!mpVidWebkitFS\(\)\) mpCssFS\(true\)/);
   assert.match(html, /p\.then\(check\)\.catch\(function\(\)\{ fallback\(\); \}\)/);
   assert.match(html, /window\.addEventListener\('keydown',function\(e\)\{\s*if\(e\.key!=='Escape'\) return;\s*if\(mpIsFs\(\)\)\{ mpExitFS\(\); e\.preventDefault\(\); e\.stopPropagation\(\); \}/);
 });

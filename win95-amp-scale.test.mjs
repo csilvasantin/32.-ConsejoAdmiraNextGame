@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 const code=html.slice(html.indexOf('function mpSetScale(scale){'),html.indexOf('function mpRestoreSize(){'));
 function setup(dw=1400,dh=1000){
  const win={style:{},offsetLeft:1300,offsetTop:900,classList:{contains:()=>false}},stage={style:{}};
  const ctx={DESK_W:dw,DESK_H:dh,MP:{playing:true,paused:false},qs:s=>s==='#mpw'?win:stage,
  mpIsFs:()=>false,mpExitFS(){ctx.exited=true;},mpMaximize(){ctx.restored=true;},
  clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),winSaveRect(){ctx.saved=true;},mpUpdatePos(){},mpStatus:s=>ctx.status=s};
+ ctx.__w95=ctx; // #8052: en el módulo, lo que el escritorio reasigna se lee como __w95.X; aquí el propio contexto hace de escritorio.
  vm.createContext(ctx);vm.runInContext(code,ctx);return {ctx,win,stage};
 }
 test('Escala aplica 50 %, 100 % y doble al escenario sin alterar reproducción',()=>{

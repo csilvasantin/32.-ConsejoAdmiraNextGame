@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 import { SCREEN, TAGS, TAGS_WINAMP, LISTAS, tagsDeLista } from "./win95-emision-lib.mjs";
 import * as api from "./functions/api/win95/emision.js";
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from "./functions/_puerta.js";
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+const html = win95Fuente();
 
 test("#7751: la lista winamp existe, es solo #winamp y la lista por defecto sigue siendo la del Media Player", () => {
   assert.deepEqual(TAGS_WINAMP, ["winamp"]);
@@ -132,7 +133,7 @@ test("#7751: trackFromEmision (misma lógica que la página) convierte piezas de
   assert.ok(m, "trackFromEmision presente");
   const trackFromEmision = new Function(m[0] + "return trackFromEmision;")();
   const t = trackFromEmision({ id: "a1", titulo: "Daft Punk - Around the World", tipo: "audio", duracion: 18, url: "https://api.admira.store/stock/asset/a1?v=1" });
-  assert.deepEqual(t, { stockId: "a1", artist: "Daft Punk", title: "Around the World", duration: 18, bpm: 120, src: "https://api.admira.store/stock/asset/a1?v=1", tag: "winamp" });
+  assert.deepEqual(t, { stockId: "a1", artist: "Daft Punk", title: "Around the World", duration: 18, bpm: 120, src: "https://api.admira.store/stock/asset/a1?v=1", tag: "winamp", from: "emision" });
   assert.equal(trackFromEmision({ id: "a2", titulo: "Sin artista", tipo: "audio", url: "https://api.admira.store/stock/asset/a2" }).artist, "Admira Studio");
   assert.equal(trackFromEmision({ id: "v1", titulo: "Vídeo", tipo: "video", url: "https://api.admira.store/stock/asset/v1" }), null);
   assert.equal(trackFromEmision({ id: "h1", titulo: "http", tipo: "audio", url: "http://api.admira.store/stock/asset/h1" }), null);

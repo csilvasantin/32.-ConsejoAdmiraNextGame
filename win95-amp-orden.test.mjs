@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+import { win95Fuente } from './win95-fuente.mjs';
+const html = win95Fuente();
 const grab = (name) => {
   const i = html.indexOf("function " + name + "(");
   let d = 0, j = html.indexOf("{", i);

@@ -25,7 +25,38 @@ export function aceptaTokenFlota(request, env) {
   return !!(fleet && cand && iguales(cand, fleet));
 }
 
-export function esMaquinaOFlota(request, env, esMaquina) {
+const FLEET_BEAT = "https://fleet.yokup.com/machines/beat";
+
+/**
+ * Si Pages no tiene el mismo FLEET_TOKEN que el fichero de la máquina,
+ * comprobamos el token contra fleet.yokup.com (el mismo POST /machines/beat
+ * del aviso de encendido). 401 = token inválido; 200 o 404 (máquina
+ * de comprobación inexistente) = token de flota válido. Nunca se registra el token.
+ */
+export async function verificaTokenFlota(request, env, fetchImpl) {
+  if (aceptaTokenFlota(request, env)) return true;
+  const cand = tokenPresentado(request);
+  if (!cand || cand.length < 16 || cand.length > 256) return false;
+  const f = fetchImpl || fetch;
+  try {
+    const r = await f(FLEET_BEAT, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + cand,
+        "content-type": "application/json",
+        accept: "application/json",
+        "user-agent": "admira.live-misiones-directa",
+      },
+      body: JSON.stringify({ id: "__authcheck" }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return r.status === 200 || r.status === 404;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function esMaquinaOFlota(request, env, esMaquina, fetchImpl) {
   if (typeof esMaquina === "function" && esMaquina(request, env)) return true;
-  return aceptaTokenFlota(request, env);
+  return verificaTokenFlota(request, env, fetchImpl);
 }

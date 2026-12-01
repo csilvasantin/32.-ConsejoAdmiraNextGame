@@ -193,6 +193,35 @@ test("API: el token de flota (FLEET_TOKEN) también autentica", async () => {
   assert.equal(d.items[0].id, "dir-fleet1");
 });
 
+test("API: token de flota válido en yokup autentica aunque no haya FLEET_TOKEN en env", async () => {
+  const kv = memKV();
+  const env = { CONSUMOS_KV: kv };
+  const fetchImpl = async (url) => {
+    if (String(url).includes("fleet.yokup.com/machines/beat")) return { status: 404 };
+    throw new Error("fetch inesperado");
+  };
+  const r = await onRequestPost({
+    request: post({
+      agente: "Trinity", maquina: "AdmiraNeXT01", origen: "app de escritorio", de: "Arquitecto",
+      encargo: "Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents",
+      estado: "en curso", id: "dir-fleet2",
+    }, { Authorization: "Bearer fleet-machine-token-xxxx" }),
+    env, fetchImpl,
+  });
+  assert.equal(r.status, 201);
+  const g = await onRequestGet({
+    request: get("?agente=Trinity", { "X-Council-Token": "fleet-machine-token-xxxx" }),
+    env, fetchImpl,
+  });
+  assert.equal(g.status, 200);
+  assert.equal((await g.json()).items[0].id, "dir-fleet2");
+  const bad = await onRequestGet({
+    request: get("?agente=Trinity", { "X-Council-Token": "fleet-machine-token-xxxx" }),
+    env, fetchImpl: async () => ({ status: 401 }),
+  });
+  assert.equal(bad.status, 401);
+});
+
 test("Win95: carpetas por DeepAgent y marca visual de petición directa", () => {
   assert.match(html, /id="mfArq"/);
   assert.match(html, /id="mfArqSubs"/);

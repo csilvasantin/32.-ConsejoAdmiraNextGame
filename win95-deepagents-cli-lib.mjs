@@ -13,6 +13,7 @@
  */
 import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
+import { listarConsejeros, personaCanonica, generacionDe, SILLA_CLAVE } from "./consejo-sillas-lib.mjs";
 
 export const DA_COM_URL = "/api/win95/deepagents-comunicaciones";
 export const DA_LEIDOS_KEY = "admira-win95-dacom-leidos";
@@ -38,6 +39,13 @@ export const CONSEJERO_CARPETA = {
   murati: "Murati", mira: "Murati", miramurati: "Murati",
   lasseter: "Lasseter", johnlasseter: "Lasseter",
   ive: "Ive", jony: "Ive", jonyive: "Ive",
+  porat: "Porat", ruth: "Porat", ruthporat: "Porat",
+  ratti: "Ratti", carlo: "Ratti", carloratti: "Ratti", carlosratti: "Ratti",
+  reynolds: "Reynolds", ryan: "Reynolds", ryanreynolds: "Reynolds",
+  cook: "Cook", tim: "Cook", timcook: "Cook",
+  buffett: "Buffett", warren: "Buffett", warrenbuffett: "Buffett",
+  rams: "Rams", dieter: "Rams", dieterrams: "Rams",
+  schultz: "Schultz", howard: "Schultz", howardschultz: "Schultz",
   y: "Y",
   arquitecto: "Arquitecto", carlos: "Arquitecto", carlossilva: "Arquitecto",
   carlossilvasantin: "Arquitecto",
@@ -167,20 +175,263 @@ export function parejasDeCom(c) {
   return out;
 }
 
-export function agruparParejas(comunicaciones) {
+function diaMadridDA(ms) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+
+function comEsDeHoy(c, ahora) {
+  const t = ahora || Date.now();
+  const ms = (c && (c.cuandoMs || c.inicioMs || c.finMs || c.enviadoMs)) || 0;
+  if (!ms) return false;
+  return diaMadridDA(ms) === diaMadridDA(t);
+}
+
+export function agruparParejas(comunicaciones, ahora) {
   const map = new Map();
+  const t = ahora || Date.now();
   for (const c of Array.isArray(comunicaciones) ? comunicaciones : []) {
     for (const p of parejasDeCom(c)) {
       let row = map.get(p.id);
       if (!row) {
-        row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, cuandoMs: 0 };
+        row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, hoy: 0, cuandoMs: 0 };
         map.set(p.id, row);
       }
       row.total += 1;
+      if (comEsDeHoy(c, t)) row.hoy += 1;
       if ((c.cuandoMs || 0) > row.cuandoMs) row.cuandoMs = c.cuandoMs || 0;
     }
   }
   return [...map.values()].sort((a, b) => b.cuandoMs - a.cuandoMs || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Equipos canónicos de «Por equipo» (Carlos t1262u): 01–05, MBP14/16, Mac Studio, Mac Mini. */
+export const EQUIPOS_DACOM = Object.freeze([
+  { id: "admiranext01", nombre: "AdmiraNeXT01", claves: ["admiranext01", "admiranext1", "01"] },
+  { id: "admiranext02", nombre: "AdmiraNeXT02", claves: ["admiranext02", "admiranext2", "02"] },
+  { id: "admiranext03", nombre: "AdmiraNeXT03", claves: ["admiranext03", "admiranext3", "03"] },
+  { id: "admiranext04", nombre: "AdmiraNeXT04", claves: ["admiranext04", "admiranext4", "04"] },
+  { id: "admiranext05", nombre: "AdmiraNeXT05", claves: ["admiranext05", "admiranext5", "05"] },
+  { id: "mbp14", nombre: "MBP14", claves: ["mbp14", "macbookpro14", "macbookpro14negro", "macbookpro14"] },
+  { id: "mbp16", nombre: "MBP16", claves: ["mbp16", "macbookpro16"] },
+  { id: "macstudio", nombre: "Mac Studio", claves: ["macstudio", "mac studio"] },
+  { id: "macmini", nombre: "Mac Mini", claves: ["macmini", "mac mini"] },
+]);
+
+export const SIN_EQUIPO = Object.freeze({ id: "sin-equipo", nombre: "Sin equipo", claves: [] });
+
+/** Los cuatro DeepAgents a los que se pide la tarea (Carlos t1262u). Otros aparecen si hay correo. */
+export const DEEPAGENTS_DACOM_CARPETA = Object.freeze([
+  { id: "trinity", nombre: "Trinity" },
+  { id: "neo", nombre: "Neo" },
+  { id: "oraculo", nombre: "Oráculo" },
+  { id: "morfeo", nombre: "Morfeo" },
+]);
+
+export const ARQUITECTO_CARPETA = Object.freeze({ id: "arquitecto", nombre: "Arquitecto", cuenta: "arquitecto" });
+
+export const CONSEJEROS_DACOM_ACTUALES = Object.freeze(
+  listarConsejeros("coetaneos").map((c) => ({ id: plain(c.silla || c.persona), nombre: c.silla || c.persona, persona: c.persona, cuenta: "actuales" })),
+);
+export const CONSEJEROS_DACOM_LEYENDAS = Object.freeze(
+  listarConsejeros("leyendas").map((c) => ({ id: plain(c.silla || c.persona), nombre: c.silla || c.persona, persona: c.persona, cuenta: "leyendas" })),
+);
+
+function claveMaquina(v) {
+  return plain(maquinaDe(v) || v);
+}
+
+/** «macstudio», «MacBookPro14», «AdmiraNeXT02» → carpeta canónica, o null. */
+export function equipoCarpetaDe(v) {
+  const k = claveMaquina(v);
+  if (!k) return null;
+  // Evitar que «mbp16» case con un alias corto ambiguo: coincidencia exacta de id o clave, o nombre.
+  for (const e of EQUIPOS_DACOM) {
+    if (k === e.id || k === plain(e.nombre)) return e;
+    if ((e.claves || []).some((c) => k === plain(c))) return e;
+  }
+  // «AdmiraNeXT 02», «oraculoadmiranext04»
+  const m = k.match(/admiranext0?([1-5])$/);
+  if (m) return EQUIPOS_DACOM.find((e) => e.id === "admiranext0" + m[1]) || null;
+  if (/mbp14|macbookpro14/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp14") || null;
+  if (/mbp16|macbookpro16/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp16") || null;
+  if (/macstudio/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "macstudio") || null;
+  if (/macmini/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "macmini") || null;
+  return null;
+}
+
+export function equipoDeCom(c) {
+  return equipoCarpetaDe((c && (c.maquina || c.equipo || c.target_machine || c.maquinaId)) || "") || SIN_EQUIPO;
+}
+
+export function agenteCarpetaDe(c) {
+  const ag = agenteDe((c && (c.persona || c.agenteId || c.agente || c.nombre || c.para || c.de)) || "")
+    || (c && c.agenteId ? DEEPAGENTS_COM.find((a) => a.id === c.agenteId) : null);
+  if (!ag) return null;
+  return { id: ag.id, nombre: ag.nombre, persona: ag.persona };
+}
+
+/** Arquitecto (Carlos) o un consejero de las 16 sillas; nunca un DeepAgent. */
+export function consejeroCarpetaDe(from) {
+  const raw = String(from || "").trim();
+  if (!raw) return null;
+  if (agenteDe(raw) && !plain(nombreConsejeroCarpeta(raw) || "") && plain(raw) !== "arquitecto") return null;
+  const corto = nombreConsejeroCarpeta(raw);
+  if (corto === "Arquitecto") return ARQUITECTO_CARPETA;
+  const k = plain(corto || raw);
+  if (k === "arquitecto" || k === "carlos" || k === "carlossilva" || k === "carlossilvasantin") return ARQUITECTO_CARPETA;
+  const canon = personaCanonica(corto) || personaCanonica(raw);
+  if (!canon) {
+    if (corto && CONSEJERO_CARPETA[plain(corto)]) {
+      // Y u otros alias no sentados en sillas
+      const id = plain(corto);
+      return { id, nombre: corto, persona: corto, cuenta: null };
+    }
+    return null;
+  }
+  const gen = generacionDe(canon);
+  const nombre = SILLA_CLAVE[canon] || canon;
+  const cuenta = gen === "coetaneos" ? "actuales" : (gen === "leyendas" ? "leyendas" : null);
+  return { id: plain(nombre), nombre, persona: canon, cuenta };
+}
+
+/** Todos los consejeros (y el Arquitecto) de un hilo, en ambos sentidos y en copia. */
+export function consejerosDeCom(c) {
+  if (!c || typeof c !== "object") return [];
+  const seen = new Set();
+  const out = [];
+  const add = (v) => {
+    String(v || "").split(/[·,;]/).forEach((part) => {
+      const r = consejeroCarpetaDe(part);
+      if (r && r.id && !seen.has(r.id)) { seen.add(r.id); out.push(r); }
+    });
+  };
+  for (const p of parejasDeCom(c)) add(p.consejero);
+  add(c.consejero); add(c.consejeroNombre); add(c.de); add(c.para); add(c.cc); add(c.from); add(c.to);
+  return out;
+}
+
+function comEsDeHoyDA(c, ahora) {
+  const t = ahora || Date.now();
+  const ms = (c && (c.cuandoMs || c.inicioMs || c.finMs || c.enviadoMs)) || 0;
+  if (!ms) return false;
+  return diaMadridDA(ms) === diaMadridDA(t);
+}
+
+export function esComDeVista(c, sel) {
+  if (!sel || !sel.vista) return true;
+  const vista = String(sel.vista);
+  const id = String(sel.id || "");
+  if (vista === "grupo") return true; // «Por equipo» / «Por DeepAgent» / «Por consejero» sin hoja: todo
+  if (vista === "equipo") {
+    const eq = equipoDeCom(c);
+    return !id || eq.id === id;
+  }
+  if (vista === "agente") {
+    const ag = agenteCarpetaDe(c);
+    return !id || (ag && ag.id === id);
+  }
+  if (vista === "cuenta") {
+    return consejerosDeCom(c).some((x) => x.cuenta === id);
+  }
+  if (vista === "consejero") {
+    if (id === "arquitecto") return consejerosDeCom(c).some((x) => x.id === "arquitecto");
+    return consejerosDeCom(c).some((x) => x.id === id);
+  }
+  if (vista === "pareja") {
+    const ids = Array.isArray(c.parejaIds) && c.parejaIds.length ? c.parejaIds : (c.parejaId ? [c.parejaId] : []);
+    return !id || ids.indexOf(id) >= 0;
+  }
+  return true;
+}
+
+export function mailsDeVista(mails, sel) {
+  const arr = Array.isArray(mails) ? mails : [];
+  if (!sel || !sel.vista) return arr.slice();
+  return arr.filter((m) => esComDeVista(m, sel));
+}
+
+function filaGrupo(id, nombre, items, ahora) {
+  const hoy = items.filter((c) => comEsDeHoyDA(c, ahora)).length;
+  return { id, nombre, total: items.length, hoy };
+}
+
+/** Árbol de las 3 vistas: el mismo mensaje cuenta en equipo, DeepAgent y consejero. */
+export function agruparVistasDA(comunicaciones, ahora) {
+  const list = Array.isArray(comunicaciones) ? comunicaciones : [];
+  const t = ahora || Date.now();
+  const porEq = new Map();
+  const porAg = new Map();
+  const porCons = new Map();
+  for (const c of list) {
+    const eq = equipoDeCom(c);
+    if (!porEq.has(eq.id)) porEq.set(eq.id, { ...eq, items: [] });
+    porEq.get(eq.id).items.push(c);
+    const ag = agenteCarpetaDe(c);
+    if (ag) {
+      if (!porAg.has(ag.id)) porAg.set(ag.id, { ...ag, items: [] });
+      porAg.get(ag.id).items.push(c);
+    }
+    for (const cons of consejerosDeCom(c)) {
+      if (!porCons.has(cons.id)) porCons.set(cons.id, { ...cons, items: [] });
+      porCons.get(cons.id).items.push(c);
+    }
+  }
+  const equipos = EQUIPOS_DACOM.map((e) => filaGrupo(e.id, e.nombre, (porEq.get(e.id) || { items: [] }).items, t));
+  if (porEq.has(SIN_EQUIPO.id) && porEq.get(SIN_EQUIPO.id).items.length) {
+    equipos.push(filaGrupo(SIN_EQUIPO.id, SIN_EQUIPO.nombre, porEq.get(SIN_EQUIPO.id).items, t));
+  }
+  const agentesFijos = DEEPAGENTS_DACOM_CARPETA.map((a) => filaGrupo(a.id, a.nombre, (porAg.get(a.id) || { items: [] }).items, t));
+  const agentesExtra = [...porAg.values()]
+    .filter((a) => !DEEPAGENTS_DACOM_CARPETA.some((f) => f.id === a.id))
+    .map((a) => filaGrupo(a.id, a.nombre, a.items, t));
+  // En la carpeta usamos «Elon» (como en las parejas), no «Musk».
+  const actuales = CONSEJEROS_DACOM_ACTUALES.map((c) => {
+    const nombre = c.id === "musk" ? "Elon" : c.nombre;
+    const items = (porCons.get(c.id) || porCons.get(plain(nombre)) || { items: [] }).items;
+    return { ...filaGrupo(c.id, nombre, items, t), cuenta: "actuales", persona: c.persona };
+  });
+  const leyendas = CONSEJEROS_DACOM_LEYENDAS.map((c) => {
+    const items = (porCons.get(c.id) || { items: [] }).items;
+    return { ...filaGrupo(c.id, c.nombre, items, t), cuenta: "leyendas", persona: c.persona };
+  });
+  const itemsArq = (porCons.get("arquitecto") || { items: [] }).items;
+  return {
+    equipos,
+    agentes: agentesFijos.concat(agentesExtra),
+    actuales,
+    leyendas,
+    arquitecto: { ...filaGrupo("arquitecto", "Arquitecto", itemsArq, t), cuenta: "arquitecto" },
+    actualesTotal: actuales.reduce((n, x) => n + x.total, 0),
+    actualesHoy: actuales.reduce((n, x) => n + x.hoy, 0),
+    leyendasTotal: leyendas.reduce((n, x) => n + x.total, 0),
+    leyendasHoy: leyendas.reduce((n, x) => n + x.hoy, 0),
+  };
+}
+
+export function noLeidosPorVista(mails, vista) {
+  const por = {};
+  for (const m of Array.isArray(mails) ? mails : []) {
+    if (!m || !m.unread) continue;
+    let ids = [];
+    if (vista === "equipo") ids = [equipoDeCom(m).id];
+    else if (vista === "agente") { const a = agenteCarpetaDe(m); if (a) ids = [a.id]; }
+    else if (vista === "consejero") ids = consejerosDeCom(m).map((c) => c.id);
+    else if (vista === "cuenta") ids = [...new Set(consejerosDeCom(m).map((c) => c.cuenta).filter(Boolean))];
+    for (const id of ids) por[id] = (por[id] || 0) + 1;
+  }
+  return por;
+}
+
+export function guardarLeidosVistaDA(leidos, mails, sel) {
+  let list = Array.isArray(leidos) ? leidos.slice() : [];
+  for (const m of mailsDeVista(mails, sel)) {
+    if (m && m.id) list = guardarIdLeidoDA(list, m.id);
+  }
+  return list;
+}
+
+export function etiquetaVistaDA(nombre, unread, total) {
+  return etiquetaCarpetaDA(nombre, unread, total);
 }
 
 /** Petición directa del Arquitecto → misma forma que un encargo/mensaje, carpeta «Arquitecto · X». */

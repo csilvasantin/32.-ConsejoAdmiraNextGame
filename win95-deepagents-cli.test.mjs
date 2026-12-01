@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
+  equipoCarpetaDe, equipoDeCom, consejeroCarpetaDe, consejerosDeCom, agruparVistasDA, esComDeVista, mailsDeVista,
+  EQUIPOS_DACOM, CONSEJEROS_DACOM_ACTUALES, CONSEJEROS_DACOM_LEYENDAS, DEEPAGENTS_DACOM_CARPETA, ARQUITECTO_CARPETA,
   desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
   lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM, CC_CARLOS,
   aplicarLeidosDA, noLeidosPorPareja, totalNoLeidosDA, etiquetaCarpetaDA, guardarIdLeidoDA, guardarLeidosParejaDA,
@@ -250,4 +252,99 @@ test("windows95/index.html: CLI DeepAgents debajo de ICQGram, Bandeja con vista 
   assert.match(html, /setInterval\(function\(\)\{ if\(!document\.hidden\) loadDaCom\(false\); \},15000\)/);
   assert.match(html, /wireDaCli\(\);/);
   assert.ok(!/stdout falso|líneas inventadas/.test(html));
+});
+
+test("agruparParejas cuenta hoy y total por el día de Madrid", () => {
+  const ahora = Date.parse("2026-12-01T15:00:00+01:00");
+  const ayer = Date.parse("2026-11-30T15:00:00+01:00");
+  const pares = agruparParejas([
+    { id: "n1", de: "Huang", para: "Neo", parejaId: "huang-neo", parejaIds: ["huang-neo"], parejaNombre: "Huang · Neo", consejero: "Huang", agente: "Neo", agenteId: "neo", persona: "Neo", cuandoMs: ahora },
+    { id: "n0", de: "Huang", para: "Neo", parejaId: "huang-neo", parejaIds: ["huang-neo"], parejaNombre: "Huang · Neo", consejero: "Huang", agente: "Neo", agenteId: "neo", persona: "Neo", cuandoMs: ayer },
+  ], ahora);
+  const hn = pares.find((p) => p.id === "huang-neo" || /neo/i.test(p.id));
+  assert.ok(hn);
+  assert.equal(hn.total, 2);
+  assert.equal(hn.hoy, 1);
+});
+
+test("equipoCarpetaDe normaliza las máquinas del censo sin IPs", () => {
+  assert.equal(equipoCarpetaDe("AdmiraNeXT02").id, "admiranext02");
+  assert.equal(equipoCarpetaDe("admiranext01").nombre, "AdmiraNeXT01");
+  assert.equal(equipoCarpetaDe("macstudio").nombre, "Mac Studio");
+  assert.equal(equipoCarpetaDe("Mac Mini").id, "macmini");
+  assert.equal(equipoCarpetaDe("MacBookPro14").id, "mbp14");
+  assert.equal(equipoCarpetaDe("MBP16").nombre, "MBP16");
+  assert.equal(equipoCarpetaDe("macbookpro16").id, "mbp16");
+  assert.equal(equipoCarpetaDe(""), null);
+  assert.equal(equipoCarpetaDe("192.168.1.10"), null);
+  assert.equal(EQUIPOS_DACOM.length, 9);
+  assert.deepEqual(DEEPAGENTS_DACOM_CARPETA.map((a) => a.id), ["trinity", "neo", "oraculo", "morfeo"]);
+});
+
+test("Por consejero usa las 16 sillas: actuales y leyendas, más el Arquitecto", () => {
+  assert.equal(CONSEJEROS_DACOM_ACTUALES.length, 8);
+  assert.equal(CONSEJEROS_DACOM_LEYENDAS.length, 8);
+  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "huang"));
+  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "porat"));
+  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "ratti"));
+  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "reynolds"));
+  assert.ok(!CONSEJEROS_DACOM_ACTUALES.some((c) => /shotwell/i.test(c.nombre + c.id)));
+  assert.ok(CONSEJEROS_DACOM_LEYENDAS.some((c) => c.id === "jobs"));
+  assert.ok(CONSEJEROS_DACOM_LEYENDAS.some((c) => c.id === "cook"));
+  assert.equal(consejeroCarpetaDe("Jensen Huang").id, "huang");
+  assert.equal(consejeroCarpetaDe("Elon").nombre, "Musk");
+  assert.equal(consejeroCarpetaDe("Arquitecto").id, "arquitecto");
+  assert.equal(consejeroCarpetaDe("Carlos Silva").id, "arquitecto");
+  assert.equal(consejeroCarpetaDe("Neo"), null);
+  assert.equal(ARQUITECTO_CARPETA.nombre, "Arquitecto");
+});
+
+test("el mismo mensaje cuenta en Por equipo, Por DeepAgent y Por consejero", () => {
+  const ahora = Date.parse("2026-12-01T15:00:00+01:00");
+  const ayer = Date.parse("2026-11-30T15:00:00+01:00");
+  const msg = {
+    id: "n1", de: "Huang", para: "Neo", persona: "Neo", agenteId: "neo",
+    maquina: "AdmiraNeXT02", cuandoMs: ahora, parejaId: "huang-neo",
+    parejaIds: ["huang-neo", "arquitecto-neo"], cc: "Carlos Silva · Huang",
+  };
+  const viejo = { ...msg, id: "n0", cuandoMs: ayer, maquina: "macstudio" };
+  const vistas = agruparVistasDA([msg, viejo], ahora);
+  const eq02 = vistas.equipos.find((e) => e.id === "admiranext02");
+  const studio = vistas.equipos.find((e) => e.id === "macstudio");
+  const neo = vistas.agentes.find((a) => a.id === "neo");
+  const huang = vistas.actuales.find((c) => c.id === "huang");
+  assert.equal(eq02.total, 1);
+  assert.equal(eq02.hoy, 1);
+  assert.equal(studio.total, 1);
+  assert.equal(studio.hoy, 0);
+  assert.equal(neo.total, 2);
+  assert.equal(neo.hoy, 1);
+  assert.equal(huang.total, 2);
+  assert.equal(vistas.arquitecto.total, 2);
+  assert.equal(esComDeVista(msg, { vista: "equipo", id: "admiranext02" }), true);
+  assert.equal(esComDeVista(msg, { vista: "equipo", id: "macstudio" }), false);
+  assert.equal(esComDeVista(msg, { vista: "agente", id: "neo" }), true);
+  assert.equal(esComDeVista(msg, { vista: "consejero", id: "huang" }), true);
+  assert.equal(esComDeVista(msg, { vista: "consejero", id: "arquitecto" }), true);
+  assert.equal(esComDeVista(msg, { vista: "cuenta", id: "actuales" }), true);
+  assert.equal(mailsDeVista([msg, viejo], { vista: "equipo", id: "admiranext02" }).map((m) => m.id).join(), "n1");
+  const ids = consejerosDeCom(msg).map((c) => c.id).sort();
+  assert.ok(ids.includes("huang") && ids.includes("arquitecto"));
+});
+
+test("Win95: Com. DeepAgents se organiza por equipo, DeepAgent y consejero", () => {
+  assert.match(html, /Por equipo/);
+  assert.match(html, /Por DeepAgent/);
+  assert.match(html, /Por consejero/);
+  assert.match(html, /nombre:'Actuales'/);
+  assert.match(html, /nombre:'Leyendas'/);
+  assert.match(html, /nombre:'Arquitecto'/);
+  assert.match(html, /agruparVistasDA/);
+  assert.match(html, /mf-child3/);
+  assert.match(html, /data-da-vista/);
+  assert.match(html, /data-da-toggle/);
+  assert.match(html, /function marcarVistaLeida/);
+  assert.match(html, /var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW=\{\}/);
+  assert.match(html, /No hay mensajes hoy · pulsa Historial/);
+  assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
 });

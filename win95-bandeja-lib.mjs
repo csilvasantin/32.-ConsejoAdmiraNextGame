@@ -58,6 +58,35 @@ export function esDeHoy(msList, ahora) {
   return (msList || []).some((ms) => ms && diaMadrid(ms) === d);
 }
 
+/** Texto «DD-MM-YYYY …» o solo «HH:MM» (así se muestra lo de hoy en la bandeja). Europa/Madrid. */
+export function fechaTextoEsHoy(texto, ahora) {
+  const s = String(texto || "").trim();
+  if (!s) return false;
+  if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(s)) return true;
+  const m = s.match(/^(\d{2})-(\d{2})-(\d{4})/);
+  if (!m) return false;
+  return `${m[3]}-${m[2]}-${m[1]}` === diaMadrid(ahora || Date.now());
+}
+
+/** Un correo es de hoy si se envió, empezó, cerró o su fecha visible es el día de Madrid. */
+export function mailEsDeHoy(m, ahora) {
+  if (!m) return false;
+  if (m.hoy === true) return true;
+  const ms = m.cuandoMs || m.inicioMs || m.finMs || m.enviadoMs;
+  if (esDeHoy([ms], ahora)) return true;
+  return fechaTextoEsHoy(m.fecha || m.when || m.enviado || m.inicio || m.fin, ahora);
+}
+
+export function filtrarMailsHoy(list, soloHoy, ahora) {
+  const arr = Array.isArray(list) ? list : [];
+  if (!soloHoy) return arr.slice();
+  return arr.filter((m) => mailEsDeHoy(m, ahora));
+}
+
+export const VACIO_MAIL_HOY = "No hay mensajes hoy · pulsa Historial";
+export const ETIQUETA_MAIL_HOY = "Hoy";
+export const ETIQUETA_MAIL_HISTORIAL = "Historial";
+
 const CONSEJEROS_PARA = [
   { re: /\b(steve\s+)?jobs\b|jobsgrokbot/i, nombre: "Steve Jobs" },
   { re: /\b(steve\s+)?wozniak\b|\bwoz\b/i, nombre: "Steve Wozniak" },

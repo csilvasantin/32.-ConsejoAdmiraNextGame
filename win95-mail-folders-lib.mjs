@@ -118,7 +118,7 @@ export function escapeMailHtml(s) {
 }
 
 /** Fila de subcarpeta al estilo Outlook Express: sangría, líneas del árbol e icono.
- *  opts.level=2 anida un nivel más (consejero bajo un grupo).
+ *  opts.level=2 anida un nivel más (consejero bajo un grupo); level=3, un tercero.
  *  opts.expandable / opts.open pintan el +/– de un subgrupo.
  *  opts.attr sustituye el data-agente por defecto (p. ej. data-consejero / data-arq-grupo). */
 export function mailSubfolderRowHtml(a, opts = {}) {
@@ -135,6 +135,7 @@ export function mailSubfolderRowHtml(a, opts = {}) {
   const extra = String(opts.cls || opts.className || '').trim();
   const cls = 'mf mf-child'
     + (level >= 2 ? ' mf-child2' : '')
+    + (level >= 3 ? ' mf-child3' : '')
     + (last ? ' mf-last' : '')
     + (on ? ' on' : '')
     + (open ? ' mf-open' : '')

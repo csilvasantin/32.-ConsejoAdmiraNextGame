@@ -220,3 +220,11 @@ test('el HTML de la bandeja tiene el canal del árbol, el fin del arrastre en wi
   assert.match(mailCss, /mf-child \.mf-gutter::before/);
   assert.match(mailCss, /body\.mf-folder-drag/);
 });
+
+test("mailSubfolderRowHtml level 3 añade mf-child3", () => {
+  const html = mailSubfolderRowHtml({ id: "huang", nombre: "Huang" }, { level: 3, last: true, count: 2, attr: "data-da-vista=\"consejero\" data-da-id=\"huang\"" });
+  assert.match(html, /mf-child3/);
+  assert.match(html, /mf-child2/);
+  assert.match(html, /mf-last/);
+  assert.match(html, /Huang \(2\)/);
+});

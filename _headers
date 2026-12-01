@@ -113,6 +113,26 @@
 /windows95/index.html
   Cache-Control: private, no-store
 
+# Win95: /win95 es rewrite a index.html; las cabeceras de /windows95/index.html no se aplican a esta URL.
+/win95
+  Cache-Control: private, no-store
+
+/win95/
+  Cache-Control: private, no-store
+
+/win95-snap-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-ideas-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-ideas-ui.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+
 /win95-deepagents-cli-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 
@@ -122,3 +142,33 @@
 /win95-mail-folders-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 
+
+/windows95
+  Cache-Control: private, no-store
+
+/windows95/
+  Cache-Control: private, no-store
+
+/win95-misiones-consejeros-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-misiones-directas-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-misiones-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-comunicaciones-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-escribir-consejero-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/consejo-sillas-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate

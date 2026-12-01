@@ -10980,29 +10980,45 @@ function cargarAyudaWin95(){
   if(meta) meta.textContent='';
   if(nov) nov.innerHTML='';
   if(hist) hist.textContent='Leyendo el historial de publicaciones…';
-  var L=window.Win95Ayuda;
-  if(!L||typeof L.cargarReleases!=='function'){
-    if(sello) sello.textContent='Ayuda de Admira 95';
-    if(hist) hist.textContent='No se pudo cargar el historial (falta la librería).';
-    return;
-  }
-  L.cargarReleases(typeof fetch==='function'?fetch:null, {seed: window.WIN95_RELEASES||[]}).then(function(r){
+  function pintar(r){
+    var L=window.Win95Ayuda;
     var v=r&&r.vista||{}, actual=v.actual, list=v.historial||[];
     if(actual){
       if(sello) sello.textContent='Versión en vivo: '+actual.version;
       if(meta) meta.textContent=(actual.fechaMadrid||L.fechaMadridDe(actual)||'')+(actual.fechaMadrid||actual.deployedAt?' (Madrid) · ':'')+(actual.signature||L.quienDe(actual)||'Consejo')+(actual.git?' · '+actual.git:'');
-      if(nov){ nov.innerHTML='<ul>'+(actual.novedades&&actual.novedades.length?actual.novedades:['Sin notas de esta publicación.']).map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul>'; }
+      if(nov){ nov.innerHTML='<ul>'+(actual.novedades&&actual.novedades.length?actual.novedades:['Sin notas de esta publicación.']).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'; }
     } else if(sello) sello.textContent='No se pudo leer la versión en vivo.';
     if(hist){
       if(!list.length){ hist.textContent='No hay publicaciones anteriores en el historial.'; }
       else hist.innerHTML=list.map(function(x){ return pintarReleaseHtml(x,false); }).join('');
     }
     if(typeof cargarSinPublicar==='function') cargarSinPublicar(false);
-  }).catch(function(){
-    if(sello) sello.textContent='No se pudo leer la versión.';
-    if(hist) hist.textContent='Sin conexión con el historial de publicaciones.';
-  });
+  }
+  function conLib(L){
+    if(!L||typeof L.cargarReleases!=='function') return false;
+    L.cargarReleases(typeof fetch==='function'?fetch:null, {seed: window.WIN95_RELEASES||[]}).then(pintar).catch(function(){
+      if(sello) sello.textContent='No se pudo leer la versión.';
+      if(hist) hist.textContent='Sin conexión con el historial de publicaciones.';
+    });
+    return true;
+  }
+  function pedirLib(){
+    if(conLib(window.Win95Ayuda)) return;
+    if(!(window.__win95AyudaImport)){
+      window.__win95AyudaImport=import('/win95-ayuda-lib.mjs?v=20261201-r429-ayuda').then(function(m){ window.Win95Ayuda=m; window.dispatchEvent(new Event('win95-ayuda-ready')); return m; }).catch(function(e){ window.__win95AyudaImport=null; throw e; });
+    }
+    window.__win95AyudaImport.then(function(m){ conLib(m); }).catch(function(){
+      if(sello) sello.textContent='Ayuda de Admira 95';
+      if(hist) hist.textContent='No se pudo cargar el historial (falta la librería).';
+    });
+  }
+  if(conLib(window.Win95Ayuda)) return;
+  function onReady(){ window.removeEventListener('win95-ayuda-ready', onReady); if(!conLib(window.Win95Ayuda)) pedirLib(); }
+  window.addEventListener('win95-ayuda-ready', onReady);
+  setTimeout(function(){ window.removeEventListener('win95-ayuda-ready', onReady); pedirLib(); }, 800);
+  return;
 }
+
 function openInternetSearch(q){
   openBrowser();
   brNavegar(brGoogleSearchUrl(q));
@@ -11834,34 +11850,44 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-ive';
   import * as Win95MisionesDirectas from '/win95-misiones-directas-lib.mjs?v=20261201-misiones-directas';
   import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-r426-sort';
-  import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
-  import * as Win95Snap from '/win95-snap-lib.mjs?v=20261201-snap';
-  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261201-ideas';
   window.Win95GridSort = Win95GridSort;
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;
   window.Win95MisionesDirectas = Win95MisionesDirectas;
   window.Win95DeepAgentsCli = Win95DeepAgentsCli;
-  window.Win95Ayuda = Win95Ayuda;
-  window.Win95Snap = Win95Snap;
-  window.Win95IdeasUI = Win95IdeasUI;
   if (typeof renderArqTree === 'function') renderArqTree();
   if (typeof renderDaTree === 'function') renderDaTree();
   if (typeof renderMail === 'function'){ var mw=document.getElementById('mail'); if(mw&&mw.style.display==='block') renderMail(); }
   if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
+</script>
+<script type="module">
+  /* Ayuda va en su propio módulo: si Snap o Ideas fallan al cargar, el historial sigue vivo. */
+  import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261201-r429-ayuda';
+  window.Win95Ayuda = Win95Ayuda;
   if (typeof wireHelp === 'function') wireHelp();
   window.dispatchEvent(new Event('win95-ayuda-ready'));
-  // El historial de Ayuda se carga en segundo plano, SIN await de primer nivel:
-  // un fetch colgado bloqueaba window.load y la pantalla de arranque no se iba nunca.
   var ac = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(4000) : undefined;
-  fetch('/windows95/releases.json?v=20261130-guardia', { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' }, signal: ac }).then(function(r){
-    if (!(r && r.ok)) return null;
-    return r.json();
-  }).then(function(j){
+  fetch('/releases.json?nc='+Date.now(), { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' }, signal: ac }).then(function(r){
+    if (!(r && r.ok)) return fetch('/windows95/releases.json?nc='+Date.now(), { cache:'no-store', credentials:'same-origin', headers:{ accept:'application/json' }, signal: ac });
+    return r;
+  }).then(function(r){ return (r && r.ok) ? r.json() : null; }).then(function(j){
     if (!j) return;
     window.WIN95_RELEASES = (j && j.releases) ? j.releases : (Array.isArray(j) ? j : []);
     if (typeof wireHelp === 'function') wireHelp();
+    if (typeof cargarAyudaWin95 === 'function') {
+      var w = document.getElementById('helpw');
+      if (w && w.style.display === 'block') cargarAyudaWin95();
+    }
   }).catch(function(){});
+</script>
+<script type="module">
+  import * as Win95Snap from '/win95-snap-lib.mjs?v=20261201-r429-snap';
+  window.Win95Snap = Win95Snap;
+  window.dispatchEvent(new Event('win95-snap-ready'));
+</script>
+<script type="module">
+  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261201-r429-ideas';
+  window.Win95IdeasUI = Win95IdeasUI;
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>
 <script defer src="/assets/aviso-version.js?v=20261130-win95"></script>

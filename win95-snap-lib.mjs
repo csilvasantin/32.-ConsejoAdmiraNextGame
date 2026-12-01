@@ -12,7 +12,7 @@ export const SNAP_LAYOUTS = Object.freeze([
   Object.freeze({ id: 'mitades', label: 'Mitades', cols: Object.freeze([0.5, 0.5]) }),
   Object.freeze({ id: 'tres', label: 'Tres partes', cols: Object.freeze([0.25, 0.5, 0.25]) }),
 ]);
-export const SNAP_TRIGGER_PX = 6;
+export const SNAP_TRIGGER_PX = 24;
 
 export function layoutById(id) {
   return SNAP_LAYOUTS.find((l) => l.id === id) || null;
@@ -35,9 +35,16 @@ export function zonasDe(layoutId, deskW, deskH) {
   return out;
 }
 
-/** ¿El puntero (coordenadas del escritorio) está en la franja superior que abre el selector? */
+/** ¿El puntero (coordenadas del escritorio) está en la franja superior que abre el selector?
+ *  24 px, no 6: la barra de título mide 18 px más 3 px de borde, y al arrastrar una ventana
+ *  hasta arriba el cursor se queda en el centro de esa barra (~12 px), nunca en los 6 px del borde. */
 export function enBordeSuperior(y, umbral = SNAP_TRIGGER_PX) {
   return Number.isFinite(y) && y <= umbral;
+}
+
+/** Abre el selector si el puntero O la propia ventana se acercan al borde superior del escritorio. */
+export function acercandoAlBorde({ pointerY, windowTop } = {}, umbral = SNAP_TRIGGER_PX) {
+  return enBordeSuperior(pointerY, umbral) || (Number.isFinite(windowTop) && windowTop <= umbral);
 }
 
 /** Geometría del selector: un panel centrado arriba con una miniatura por plantilla.
@@ -251,7 +258,7 @@ export function crearSnap(env) {
       }
       const p = puntoDesk(e);
       const abierto = !!st.geo;
-      if (!abierto && enBordeSuperior(p.y)) { pintarSelector(); }
+      if (!abierto && acercandoAlBorde({ pointerY: p.y, windowTop: win.offsetTop })) { pintarSelector(); }
       if (!st.geo) return despego;
       const c = celdaEn(st.geo, p.x, p.y);
       if (!c && !dentro(st.geo.panel, p.x, p.y) && p.y > st.geo.panel.top + st.geo.panel.height + 24) { ocultarSelector(); return despego; }

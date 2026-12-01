@@ -121,11 +121,30 @@ export function maquinaDe(v) {
 /** CLI o app de escritorio, a partir de host/origen/app del latido o del encargo.
  *  Se mira el texto crudo (con guiones) para reconocer «Claude-app» y «Claude-cli». */
 export function tipoAppDe(c) {
+  /* 1) Modo del encargo, si lo trae escrito (t1480u/t1482u): nunca se adivina. */
+  const texto = String((c && (c.texto || c.text || c.body || c.cuerpo || c.textoFichero || c.entrega || "")) || "");
+  const entrega = texto.match(/\[entrega\][^\n]*\bmodo\s*=\s*(cli|desktop)\b/i);
+  if (entrega) return entrega[1].toLowerCase() === "desktop" ? "App" : "CLI";
+  const pedida = texto.match(/Entrega pedida:\s*([^\n.]+)/i);
+  if (pedida) {
+    const p = pedida[1].toLowerCase();
+    if (/escritorio|desktop|\bapp\b/.test(p)) return "App";
+    if (/\bcli\b/.test(p)) return "CLI";
+  }
+  /* 2) Tipo de sesión/app conocido (latido, host, origen, campo app). */
   const raw = [c && (c.host || c.origen || c.app || c.fuente || c.runtime || c.open || c.tipoApp || "")].filter(Boolean).join(" ").toLowerCase();
   if (!raw.trim()) return "";
+  if (raw === "cli" || raw === "app") return raw === "app" ? "App" : "CLI";
   if (/(desktop|escritorio|(^|[^a-z0-9])app([^a-z0-9]|$)|-app\b)/i.test(raw)) return "App";
   if (/(^|[^a-z0-9])cli([^a-z0-9]|$)|-cli\b/i.test(raw)) return "CLI";
   return "";
+}
+
+/** CLI, App o «?» si no se sabe (t1482u: nunca en blanco ni un valor inventado). */
+export function appDeCom(c, latidos) {
+  const filled = completarAppDesdeLatido(c, latidos);
+  const a = filled && filled.app;
+  return a === "CLI" || a === "App" ? a : "?";
 }
 
 function hostLimpio(v) {
@@ -150,10 +169,10 @@ export function completarAppDesdeLatido(com, latidos) {
   const actual = tipoAppDe(com) || com.app || "";
   if (actual === "CLI" || actual === "App") return { ...com, app: actual };
   const lat = latidos && (latidos[com.persona] || (com.agenteId && latidos[com.agenteId]));
-  if (!lat) return { ...com, app: "" };
-  if (com.maquina && lat.maquina && !mismaMaquinaDA(com.maquina, lat.maquina)) return { ...com, app: "" };
+  if (!lat) return { ...com, app: "?" };
+  if (com.maquina && lat.maquina && !mismaMaquinaDA(com.maquina, lat.maquina)) return { ...com, app: "?" };
   const app = tipoAppDe({ host: lat.host, origen: lat.origen, runtime: lat.runtime, open: lat.open, app: lat.app });
-  return { ...com, app: app || "", host: com.host || lat.host || "", origen: com.origen || lat.origen || "" };
+  return { ...com, app: app || "?", host: com.host || lat.host || "", origen: com.origen || lat.origen || "" };
 }
 
 /** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon».
@@ -259,8 +278,8 @@ export const EQUIPOS_DACOM = Object.freeze([
   { id: "admiranext03", nombre: "AdmiraNeXT03", claves: ["admiranext03", "admiranext3", "03"] },
   { id: "admiranext04", nombre: "AdmiraNeXT04", claves: ["admiranext04", "admiranext4", "04"] },
   { id: "admiranext05", nombre: "AdmiraNeXT05", claves: ["admiranext05", "admiranext5", "05"] },
-  { id: "mbp14", nombre: "MBP14", claves: ["mbp14", "macbookpro14", "macbookpro14negro", "macbookpro14"] },
-  { id: "mbp16", nombre: "MBP16", claves: ["mbp16", "macbookpro16"] },
+  { id: "mbp14", nombre: "MBP14", claves: ["mbp14", "macbookpro14", "macbookpro14negro", "macbookpronegro14", "macbookpronegro", "macbookpron", "macbook-pro-negro-14"] },
+  { id: "mbp16", nombre: "MBP16", claves: ["mbp16", "macbookpro16", "macbook-pro-16"] },
   { id: "mbaazul", nombre: "MBA Azul", claves: ["mbaazul", "macbookairazul", "macbookairazul"] },
   { id: "mbaplata", nombre: "MBA Plata", claves: ["mbaplata", "macbookairplata", "macbookair16plata"] },
   { id: "mbarosa", nombre: "MBA Rosa", claves: ["mbarosa", "macbookairrosa"] },
@@ -305,8 +324,8 @@ export function equipoCarpetaDe(v) {
   // «AdmiraNeXT 02», «oraculoadmiranext04»
   const m = k.match(/admiranext0?([1-5])$/);
   if (m) return EQUIPOS_DACOM.find((e) => e.id === "admiranext0" + m[1]) || null;
-  if (/mbp14|macbookpro14/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp14") || null;
-  if (/mbp16|macbookpro16/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp16") || null;
+  if (/mbp14|macbookpro14|macbookpronegro|macbookpro.?negro.?14/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp14") || null;
+  if (/mbp16|macbookpro16|macbook-pro-16/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp16") || null;
   if (/macbookairazul|mbaazul/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbaazul") || null;
   if (/macbookairrosa|mbarosa/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbarosa") || null;
   if (/macbookaircrema|mbacrema/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbacrema") || null;
@@ -584,7 +603,7 @@ export function desdeEncargoDA(raw, personaBandeja) {
     maquina,
     host: String(raw.host || raw.origen || raw.app || "").slice(0, 40),
     origen: String(raw.origen || raw.host || "").slice(0, 40),
-    app: tipoAppDe({ host: raw.host, origen: raw.origen, app: raw.app, fuente: raw.fuente }),
+    app: tipoAppDe({ host: raw.host, origen: raw.origen, app: raw.app, fuente: raw.fuente, texto }),
     cuandoMs,
     acuseMs,
     cierreMs,

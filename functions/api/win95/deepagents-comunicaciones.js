@@ -1,6 +1,6 @@
 /**
  * GET /api/win95/deepagents-comunicaciones — todas las comunicaciones Consejo ↔ DeepAgents
- * (encargos en cualquier estado, acuses, cierres y mensajes privados con tipo «agente») y los
+ * (encargos en cualquier estado, acuses, cierres, mensajes privados con tipo «agente» y peticiones directas del Arquitecto) y los
  * DeepAgents que trabajan ahora por orden de un consejero, para la carpeta «Misiones», la
  * Bandeja de entrada y el panel «CLI DeepAgents» de admira.live/windows95 (Carlos t1457u,
  * 27-11-2026). Solo lectura, mismo origen y detrás de la verja: cookie de la puerta o sesión
@@ -12,6 +12,7 @@ import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { leerMensajes } from "../consejo/comunicaciones.js";
 import { DEEPAGENTS_COM, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM } from "../../../win95-deepagents-cli-lib.mjs";
+import { KV_KEY, listaDirectas } from "../../../win95-misiones-directas-lib.mjs";
 
 const PRESENCIA = "https://bot.yokup.com/api/presence";
 const CABECERAS = {
@@ -52,10 +53,17 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
   if (fallos === DEEPAGENTS_COM.length) avisos.push("La bandeja de encargos de la flota no ha respondido.");
   else if (fallos) avisos.push("Alguna bandeja de DeepAgent no ha respondido; el resto está al día.");
   if (!pres || !Array.isArray(pres.presence)) avisos.push("Sin lectura de latidos ahora mismo.");
+  let directas = [];
+  const store = env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV);
+  if (store && typeof store.get === "function") {
+    try { directas = listaDirectas(await store.get(KV_KEY)); }
+    catch (e) { avisos.push("No se han podido leer las peticiones directas del Arquitecto."); }
+  }
   return construirComunicacionesDA({
     bandejas,
     mensajes: (mensajes && mensajes.items) || [],
     presence: (pres && pres.presence) || [],
+    directas,
     ahora: t,
     aviso: avisos.join(" "),
   });

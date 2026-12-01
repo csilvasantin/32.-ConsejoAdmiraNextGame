@@ -684,13 +684,14 @@ function mpPropertiesText(){
       if(ext&&/^(mp4|webm|mov|m4v|mkv|avi|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|avif|svg)$/i.test(ext[1])) format=ext[1].toUpperCase()+' (extensión)';
     }
   }
-  return 'Pieza: '+(p&&p.titulo||'Canal de admira.tv')+'\nDuración: '+duration+'\nFormato: '+format+'\nResolución: '+resolution+'\n\n'+(remote?'El canal integrado no expone sus metadatos.':'Datos disponibles al abrir este cuadro. Si la pieza está cargando, ciérrelo y vuelva a abrirlo.');
+  var link=mpPieceLink();
+  return 'Pieza: '+(p&&p.titulo||'Canal de admira.tv')+'\nDuración: '+duration+'\nFormato: '+format+'\nResolución: '+resolution+(link?'\nEnlace público: '+link:'')+'\n\n'+(remote?'El canal integrado no expone sus metadatos.':'Datos disponibles al abrir este cuadro. Si la pieza está cargando, ciérrelo y vuelva a abrirlo.');
 }
 function mpProperties(){
   var title='Propiedades · Admira Media Player', text=mpPropertiesText(), w=DLGS[title];
   if(w) qs('.msg',w).textContent=text;
   msgBox(title,text,'info');
-  w=DLGS[title]; if(w){ w.style.width='380px'; qs('.msg',w).style.overflowWrap='anywhere'; }
+  w=DLGS[title]; if(w){ w.style.width='380px'; var msg=qs('.msg',w); msg.style.overflowWrap='anywhere'; msg.style.userSelect='text'; msg.style.webkitUserSelect='text'; }
 }
 function mpSetFit(fill){
   if(MP.mode==='iframe') return;

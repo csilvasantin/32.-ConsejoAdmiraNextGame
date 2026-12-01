@@ -1631,6 +1631,9 @@ Clic en el tiempo del visor: transcurrido ↔ restante
 el primero, como en Winamp (#7892). Arrastrar archivos de audio
 sobre Winamp: en la ventana principal se añaden y suena el primero;
 en la lista o el ecualizador solo se añaden (#7946).
+VARIOS → Guardar lista .M3U (o Ctrl+S en la lista): descarga
+admiramp.m3u con duración, artista y enlace sin parámetros;
+los archivos locales van por su nombre (#8012).
 
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
@@ -3120,6 +3123,7 @@ get DESK_TOP_MAX(){ return DESK_TOP_MAX; }, set DESK_TOP_MAX(v){ DESK_TOP_MAX=v;
 get MODE(){ return MODE; }, set MODE(v){ MODE=v; }
 });
 var PL=__amp.PL, EQS=__amp.EQS, PRESETS=__amp.PRESETS, MARQ=__amp.MARQ, VZ_MODE_BARS=__amp.VZ_MODE_BARS, VZ=__amp.VZ, LCD_TIME=__amp.LCD_TIME;
+function ampSaveM3u(){ return __amp.ampSaveM3u.apply(this,arguments); }
 function ampInfoDialog(){ return __amp.ampInfoDialog.apply(this,arguments); }
 function applyVol(){ return __amp.applyVol.apply(this,arguments); }
 function applyEq(){ return __amp.applyEq.apply(this,arguments); }
@@ -4287,6 +4291,7 @@ function wireFsKeys(){
   document.addEventListener('keydown',function(e){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampRemoveSelected(); return; }   // #7867
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='s'||e.key==='S')&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampSaveM3u(); return; }   // #8012
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }
     if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)&&!isMyPcSys(el._def)){ e.preventDefault(); startRename(el); return; }

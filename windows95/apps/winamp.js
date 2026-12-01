@@ -972,14 +972,40 @@ function ampToggleSortMenu(){
   var m=qs('#ampSortMenu'); if(!m) return;
   if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
   m.innerHTML='';
-  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)']].forEach(function(o){
-    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]===AMP_SORT) d.className='on';
-    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else ampSetSort(o[0]); });
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
+    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
     m.appendChild(d);
   });
   m.hidden=false; m.classList.add('on');
 }
 function ampListHasFocus(){ var w=qs('#plw'); return !!(AMP_LIST_FOCUS&&w&&ampVisible(w)&&CONFIG.tracks.length); }
+function ampM3uLine(t,base){
+  var s=String((t&&t.src)||'');
+  if(t&&(t.local||/^(blob:|file:|data:)/i.test(s))) return String(t.fileName||'').replace(/[\r\n]+/g,' ').trim();
+  if(s.charAt(0)==='/'&&s.charAt(1)!=='/'&&base) s=String(base).replace(/\/+$/,'')+s;
+  if(!/^https?:\/\//i.test(s)) return '';
+  return s.split('#')[0].split('?')[0];
+}
+function ampM3u(tracks,base){
+  var out=['#EXTM3U'];
+  (tracks||[]).forEach(function(t){
+    var line=ampM3uLine(t,base); if(!line) return;
+    var d=Number(t.duration), name=[t.artist,t.title].filter(function(x){ return x&&String(x).trim(); }).join(' - ').replace(/[\r\n]+/g,' ');
+    out.push('#EXTINF:'+(isFinite(d)&&d>0?Math.round(d):-1)+','+(name||line));
+    out.push(line);
+  });
+  return out.join('\r\n')+'\r\n';
+}
+// #8012: Guardar lista como .m3u (VARIOS o Ctrl+S en la lista). Enlaces sin ?/# (no se filtran firmas); los locales van por nombre de fichero.
+function ampSaveM3u(){
+  var txt=ampM3u(CONFIG.tracks,location.origin), n=txt.split('#EXTINF').length-1;
+  if(!n){ overrideMarq('LISTA VACIA'); return; }
+  var url=URL.createObjectURL(new Blob([txt],{type:'audio/x-mpegurl'})), a=document.createElement('a');
+  a.href=url; a.download='admiramp.m3u'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+  overrideMarq('LISTA GUARDADA: '+n+' PISTAS');
+}
 function ampRemoveSelected(){
   if(!CONFIG.tracks.length) return;
   var i=clamp(PL.sel,0,CONFIG.tracks.length-1);
@@ -1250,6 +1276,7 @@ function closeAmp(){
 }
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
+ampSaveM3u:ampSaveM3u,
 ampInfoDialog:ampInfoDialog,
 applyVol:applyVol, applyEq:applyEq, trackDur:trackDur, ampUpdateSeek:ampUpdateSeek, elapsed:elapsed, play:play,
 pause:pause, stop:stop, step:step, onTrackEnd:onTrackEnd, seekTo:seekTo, hSlider:hSlider,

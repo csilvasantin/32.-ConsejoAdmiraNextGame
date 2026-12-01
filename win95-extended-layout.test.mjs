@@ -30,7 +30,9 @@ test('Extended usa 100dvh y mantiene la barra de tareas visible en el viewport',
   assert.match(html, /function viewportSize\(/);
   assert.match(html, /visualViewport/);
   assert.match(html, /visualViewport\.addEventListener\('resize',fit\)/);
-  assert.match(html, /DESK_H=Math\.max\(0, vp\.h-tb\)/);
+  assert.match(html, /DESK_H=m\?m\.deskH:Math\.max\(0, vp\.h-28\)/);
+  assert.match(html, /L\.altoEscritorio/);
+  assert.match(html, /win95-pantalla-lib\.mjs/);
   assert.match(crtJs, /visualViewport/);
   assert.match(html, /win95-desk-layout-lib\.mjs/);
 

@@ -3,8 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+const html = win95Fuente();
 
 test("abrir Winamp o Admira Media Player no reproduce solo; cerrar detiene el audio", () => {
   assert.match(html, /case 'amp': openAmp\(false\); break;/);

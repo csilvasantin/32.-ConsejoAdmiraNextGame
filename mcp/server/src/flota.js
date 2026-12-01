@@ -350,7 +350,7 @@ export function crearFlota(env = {}, identidad, deps = {}) {
     const r = await crearTelegram(env, identidad, deps).responder({ encargo: n, estado: st, respuesta: texto, commit, url, verificacion, sello, pr_url, publica: pub, via: 'encargo_responder' });
     const stFinal = (r && r.item && r.item.status) || (r && r.estado) || st;
     const siguiente = stFinal === 'terminado_sin_publicar'
-      ? ((r && r.error) || 'Quedó como terminado sin publicar: para darlo por hecho hace falta el PR mergeado y el sello vivo de /version.json (el de Inicio → Ayuda) que incluye ese commit. Si no publica código, vuelve a cerrar con publica=false y una nota.')
+      ? ((r && r.error) || 'Quedó como terminado sin publicar: para darlo por hecho hace falta el PR mergeado y que su commit esté en el /version.json vivo DEL PROYECTO del encargo (admira.live, admiranext.com, ainimation.studio, portaventuranext.com); si lo está, se anota solo el sello vivo de ese proyecto. Si no publica código, vuelve a cerrar con publica=false y una nota.')
       : (stFinal === 'done' ? 'cerrado: la respuesta queda en la nota del encargo (encargo_estado) y en hilo en Telegram' : 'cuando avances, encargo_responder con in_progress / blocked (motivo) / done (respuesta, y si publicas código: url del PR mergeado + sello vivo)');
     return { ...r, etiqueta: etiquetaEncargo(x.id, x.ts, x.etiqueta) || null, antes, destinatario: para || null, estado: stFinal, siguiente };
   }

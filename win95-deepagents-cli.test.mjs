@@ -119,6 +119,22 @@ test("nombreConsejeroCarpeta y parejaDeCom agrupan ambos sentidos sin jerarquía
   assert.equal(vuelta.id, ida.id);
   assert.equal(parejaDeCom({ de: "Neo", para: "Trinity", persona: "Trinity", agenteId: "trinity" }), null);
 });
+test("por orden de Carlos sin consejero es Arquitecto; status-web/yokup-desk sin silla son Sistema", () => {
+  assert.equal(nombreConsejeroCarpeta("por orden de Carlos"), "Arquitecto");
+  assert.equal(nombreConsejeroCarpeta("por orden de Carlos Silva"), "Arquitecto");
+  assert.equal(nombreConsejeroCarpeta("status-web · Trinity"), "Sistema");
+  assert.equal(nombreConsejeroCarpeta("yokup-desk · Smith"), "Sistema");
+  assert.equal(nombreConsejeroCarpeta("status-web · Jensen Huang (por orden de Carlos Silva,"), "Huang");
+});
+
+test("tipoAppDe distingue CLI y app de escritorio", async () => {
+  const { tipoAppDe, equipoCarpetaDe } = await import("./win95-deepagents-cli-lib.mjs");
+  assert.equal(tipoAppDe({ host: "cli" }), "CLI");
+  assert.equal(tipoAppDe({ origen: "app de escritorio" }), "App");
+  assert.equal(equipoCarpetaDe("MacBookAirRosa").nombre, "MBA Rosa");
+  assert.equal(equipoCarpetaDe("AdmiraNeXT02").nombre, "AdmiraNeXT02");
+});
+
 
 test("desdeDirectaDA entra en Arquitecto · X con CC Carlos, estado y resultado", () => {
   const c = desdeDirectaDA({
@@ -295,7 +311,7 @@ test("equipoCarpetaDe normaliza las máquinas del censo sin IPs", () => {
   assert.equal(equipoCarpetaDe("macbookpro16").id, "mbp16");
   assert.equal(equipoCarpetaDe(""), null);
   assert.equal(equipoCarpetaDe("192.168.1.10"), null);
-  assert.equal(EQUIPOS_DACOM.length, 9);
+  assert.equal(EQUIPOS_DACOM.length, 13);
   assert.deepEqual(DEEPAGENTS_DACOM_CARPETA.map((a) => a.id), ["trinity", "neo", "oraculo", "morfeo"]);
 });
 
@@ -315,6 +331,8 @@ test("Por consejero usa las 16 sillas: actuales y leyendas, más el Arquitecto",
   assert.equal(consejeroCarpetaDe("Carlos Silva").id, "arquitecto");
   assert.equal(consejeroCarpetaDe("Neo"), null);
   assert.equal(ARQUITECTO_CARPETA.nombre, "Arquitecto");
+  assert.equal(consejeroCarpetaDe("status-web · Trinity").id, "sistema");
+  assert.equal(consejeroCarpetaDe("por orden de Carlos").id, "arquitecto");
 });
 
 test("el mismo mensaje cuenta en Por equipo, Por DeepAgent y Por consejero", () => {

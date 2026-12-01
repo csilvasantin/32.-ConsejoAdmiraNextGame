@@ -11,6 +11,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { esMaquina } from "../../_lanzadera.js";
 import { esMaquinaOFlota } from "../../../win95-misiones-directas-auth.mjs";
+import { tokenMaquinaOk } from "../../../consejo-ask-lib.mjs";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { leerMensajes } from "../consejo/comunicaciones.js";
@@ -28,6 +29,9 @@ const json = (datos, status = 200) => new Response(JSON.stringify(datos), { stat
 
 async function autorizado(request, env, f) {
   if (await verificar(env && env.PUERTA_FIRMA, leerCookie(request))) return true;
+  // El MCP envía COUNCIL_MACHINE_TOKEN (token de Consejo, no el de flota).
+  // tokenMaquinaOk acepta COUNCIL_MACHINE_TOKEN, CONSEJERO_MENSAJES_TOKEN y WHITELIST_MACHINE_TOKEN.
+  if (tokenMaquinaOk(request, env)) return true;
   if (await esMaquinaOFlota(request, env, esMaquina, f)) return true;
   return !!(await emailGoogle(request, env, f));
 }

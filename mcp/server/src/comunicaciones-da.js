@@ -191,20 +191,60 @@ export function listarComDeepAgents(datos, opts = {}) {
   };
 }
 
+const INBOX_PUBLICO = 'https://bot.yokup.com/api/public/inbox';
+const PRESENCIA = 'https://bot.yokup.com/api/presence';
+const AGENTES_INBOX = ['Neo', 'Trinity', 'Oraculo', 'Morfeo', 'Merovingio', 'Cypher', 'Smith', 'Mouse', 'Link', 'Arquitecto'];
+
+async function construirDesdeFuentes(env, deps, aviso) {
+  const f = deps.fetch || fetch;
+  const leer = (url) => f(url, {
+    headers: { accept: 'application/json', 'user-agent': 'admira-live-mcp-com-deepagents' },
+    signal: AbortSignal.timeout(8000),
+  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const itemsDe = (d) => (d && Array.isArray(d.items) ? d.items : (d && Array.isArray(d.encargos) ? d.encargos : []));
+  const bandejas = {};
+  const [pres, ...inbox] = await Promise.all([
+    leer(PRESENCIA),
+    ...AGENTES_INBOX.map(async (p) => {
+      const items = itemsDe(await leer(INBOX_PUBLICO + '?' + new URLSearchParams({ persona: p })));
+      bandejas[p] = items;
+    }),
+  ]);
+  let construir;
+  try {
+    ({ construirComunicacionesDA: construir } = await import('../../../win95-deepagents-cli-lib.mjs'));
+  } catch (e) {
+    return { ok: true, generado: Date.now(), aviso: (aviso || '') + ' Sin librería de comunicaciones.', total: 0, comunicaciones: [], activos: [], enCola: [], agentes: [] };
+  }
+  return construir({
+    bandejas,
+    mensajes: [],
+    presence: (pres && (pres.presence || pres.items)) || [],
+    directas: [],
+    ahora: (deps.now || Date.now)(),
+    aviso: aviso || '',
+  });
+}
+
 export async function leerComDeepAgents(env, deps = {}) {
   const sitio = String((env && env.SITIO) || 'https://www.admira.live').replace(/\/$/, '');
-  const tok = String((env && env.COUNCIL_MACHINE_TOKEN) || '').trim();
-  if (!tok) throw new Error('falta COUNCIL_MACHINE_TOKEN: no se puede leer Com. DeepAgents');
+  const tok = String((env && (env.COUNCIL_MACHINE_TOKEN || env.CONSEJERO_MENSAJES_TOKEN)) || '').trim();
   const f = deps.fetch || fetch;
-  const r = await f(sitio + '/api/win95/deepagents-comunicaciones', {
-    headers: {
-      accept: 'application/json',
-      'x-council-token': tok,
-      'user-agent': 'admira-live-mcp-com-deepagents',
-    },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (r.status === 401) throw new Error('el API de Com. DeepAgents no acepta el token de máquina (401)');
-  if (!r.ok) throw new Error('Com. DeepAgents HTTP ' + r.status);
-  return r.json();
+  if (tok) {
+    const r = await f(sitio + '/api/win95/deepagents-comunicaciones', {
+      headers: {
+        accept: 'application/json',
+        'x-council-token': tok,
+        'x-mensajes-token': tok,
+        authorization: 'Bearer ' + tok,
+        'user-agent': 'admira-live-mcp-com-deepagents',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (r.ok) return r.json();
+    if (r.status !== 401) throw new Error('Com. DeepAgents HTTP ' + r.status);
+  }
+  // El token del MCP es el de Consejo, no el de flota: si Pages no lo tiene, leemos
+  // las mismas fuentes públicas (bandeja y latidos) para no dejar al consejero a ciegas.
+  return construirDesdeFuentes(env, deps, 'Lectura por fuentes de la flota (el API de Pages no aceptó el token de Consejo).');
 }

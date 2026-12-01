@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 const source=html.slice(html.indexOf('function mpParseTime('),html.indexOf('function mpPieceLink('));
 function dialog(){
   const nodes=new Map();
@@ -15,6 +16,7 @@ function dialog(){
     document:{createElement(){window=node();return window}},desk:{appendChild(w){w.parentNode={removeChild(){w.parentNode=null}}}},
     mpTimeText:t=>String(t),mpSeekTo:r=>{sought=r;video.currentTime=r*video.duration},
     removeTask(){removed=true},addTask(){},makeDraggable(){},focusWin(){}});
+  ctx.__w95=ctx; // #8052: en el módulo, lo que el escritorio reasigna se lee como __w95.X; aquí el propio contexto hace de escritorio.
   vm.runInContext(source,ctx);ctx.mpGoTime();
   return {ctx,nodes,video,state,submit(value){nodes.get('input').value=value;nodes.get('[data-ok]').events.click()},get sought(){return sought},get removed(){return removed}};
 }

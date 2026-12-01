@@ -755,7 +755,7 @@ export function ampErrorPlan({ errN = 1, maxRetries = 2, isLast = false, repeat 
 // #7946 · Arrastrar archivos a WinAmp: qué archivos valen y si suenan ya.
 // Soltar en la ventana principal añade y reproduce el primero; en la lista o
 // el ecualizador solo los añade al final.
-export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4)$/i;
+export const AMP_DROP_EXT = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|weba|webm|mp4|m3u8?)$/i;
 export function ampDropAccepts(file) {
   if (!file) return false;
   const type = String(file.type || "").toLowerCase();
@@ -771,8 +771,15 @@ export function ampDropPlan(files, target = "amp") {
 export function ampStopAfterKey(key, mods = {}) {
   return !!(mods.ctrlKey && !mods.altKey && !mods.metaKey && String(key || "").toLowerCase() === "v");
 }
-export function ampEndAction({ stopAfter = false } = {}) {
-  return stopAfter ? "stop" : "next";
+export function ampEndAction({ stopAfter = false, repeatOne = false } = {}) {
+  return stopAfter ? "stop" : repeatOne ? "again" : "next";
+}
+// #8025 · REP cicla NO → TODAS → UNA
+export function ampRepeatNext(repeat, one) {
+  return !repeat ? { repeat: true, one: false } : !one ? { repeat: true, one: true } : { repeat: false, one: false };
+}
+export function ampRepeatInfo(repeat, one) {
+  return repeat && one ? { label: "REP 1", marq: "REPETIR: UNA" } : repeat ? { label: "REP", marq: "REPETIR: TODAS" } : { label: "REP", marq: "REPETIR: NO" };
 }
 
 /**
@@ -796,4 +803,118 @@ export function ampUndoPush(stack,entry,max){
 export function ampUndoPlace(len,index,cur){
   var at=Math.max(0,Math.min(index|0,len|0));
   return {at:at,cur:len>0&&at<=cur?cur+1:(len>0?cur:at)};
+}
+// #8016 · abrir listas .m3u
+export function ampIsM3u(f){ return !!f&&/\.m3u8?$/i.test(String(f.name||'')); }
+export function ampParseM3u(text,permit){
+  var out={remote:[],local:[],skipped:0}, info=null;
+  String(text||'').replace(/^﻿/,'').split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim(); if(!line) return;
+    if(/^#EXTINF:/i.test(line)){
+      var m=/^#EXTINF:\s*(-?\d+(?:\.\d+)?)[^,]*,(.*)$/i.exec(line);
+      info=m?{duration:Math.max(0,+m[1]||0),name:m[2].trim()}:null; return;
+    }
+    if(line.charAt(0)==='#') return;
+    var name=(info&&info.name)||'', k=name.indexOf(' - '), meta=k>0?{artist:name.slice(0,k).trim(),title:name.slice(k+3).trim()}:{artist:'',title:name}, dur=info?info.duration:0;
+    info=null;
+    if(/^[a-z][a-z0-9+.-]*:/i.test(line)&&!/^[a-z]:[\\\/]/i.test(line)){
+      var ok=permit?permit(line):(/^https:\/\//i.test(line)?line:'');
+      if(!ok){ out.skipped++; return; }
+      var base=decodeURIComponent(ok.split(/[?#]/)[0].replace(/\/+$/,'').split('/').pop()||'').replace(/\.[A-Za-z0-9]{1,5}$/,'');
+      out.remote.push({artist:meta.artist||'Lista',title:meta.title||base||'Pista',duration:dur,src:ok});
+      return;
+    }
+    out.local.push(line.replace(/\\/g,'/').split('/').pop());
+  });
+  return out;
+}
+// #8012 · Guardar lista .m3u
+export function ampM3uLine(t,base){
+  var s=String((t&&t.src)||'');
+  if(t&&(t.local||/^(blob:|file:|data:)/i.test(s))) return String(t.fileName||'').replace(/[\r\n]+/g,' ').trim();
+  if(s.charAt(0)==='/'&&s.charAt(1)!=='/'&&base) s=String(base).replace(/\/+$/,'')+s;
+  if(!/^https?:\/\//i.test(s)) return '';
+  return s.split('#')[0].split('?')[0];
+}
+export function ampM3u(tracks,base){
+  var out=['#EXTM3U'];
+  (tracks||[]).forEach(function(t){
+    var line=ampM3uLine(t,base); if(!line) return;
+    var d=Number(t.duration), name=[t.artist,t.title].filter(function(x){ return x&&String(x).trim(); }).join(' - ').replace(/[\r\n]+/g,' ');
+    out.push('#EXTINF:'+(isFinite(d)&&d>0?Math.round(d):-1)+','+(name||line));
+    out.push(line);
+  });
+  return out.join('\r\n')+'\r\n';
+}
+// #8007 · visor KBPS/KHZ/STEREO con datos reales de la cabecera (WAV/MP3)
+const AMP_MP3_BR={
+  '3-3':[0,32,64,96,128,160,192,224,256,288,320,352,384,416,448],
+  '3-2':[0,32,48,56,64,80,96,112,128,160,192,224,256,320,384],
+  '3-1':[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],
+  '2-3':[0,32,48,56,64,80,96,112,128,144,160,176,192,224,256],
+  '2-2':[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160],
+  '2-1':[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]
+};
+export function ampFmtNeed(b){
+  if(b&&b.length>=10&&b[0]===0x49&&b[1]===0x44&&b[2]===0x33){
+    var sz=((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127);
+    return Math.min(10+sz+(b[5]&16?10:0)+4096,1048576);
+  }
+  return 16384;
+}
+export function ampMp3Frame(b,i){
+  if(i+4>b.length||b[i]!==0xFF||(b[i+1]&0xE0)!==0xE0) return null;
+  var ver=(b[i+1]>>3)&3, lay=(b[i+1]>>1)&3, bri=(b[i+2]>>4)&15, sri=(b[i+2]>>2)&3, pad=(b[i+2]>>1)&1, mode=(b[i+3]>>6)&3;
+  if(ver===1||lay===0||bri===0||bri===15||sri===3) return null;
+  var kbps=AMP_MP3_BR[(ver===3?3:2)+'-'+lay][bri], hz=[44100,48000,32000][sri]/(ver===3?1:ver===2?2:4);
+  var len=lay===3?Math.floor(12*kbps*1000/hz+pad)*4:Math.floor((ver!==3&&lay===1?72:144)*kbps*1000/hz)+pad;
+  return {kbps:kbps,hz:hz,channels:mode===3?1:2,len:len,ver:ver,lay:lay};
+}
+export function ampAudioFormat(b){
+  if(!b||b.length<12) return null;
+  var s=function(o,n){ var r=''; for(var k=0;k<n;k++) r+=String.fromCharCode(b[o+k]); return r; };
+  var u32=function(o){ return (b[o]|(b[o+1]<<8)|(b[o+2]<<16))+b[o+3]*16777216; };
+  if(s(0,4)==='RIFF'&&s(8,4)==='WAVE'){
+    for(var o=12;o+8<=b.length;){
+      var id=s(o,4), n=u32(o+4);
+      if(id==='fmt '&&o+24<=b.length){ var ch=b[o+10]|(b[o+11]<<8), hz=u32(o+12), bps=u32(o+16); if(!ch||!hz) return null; return {kind:'wav',kbps:Math.round(bps*8/1000),hz:hz,channels:ch,vbr:false}; }
+      o+=8+n+(n&1);
+    }
+    return null;
+  }
+  var i=0;
+  if(s(0,3)==='ID3'){ i=10+(((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127))+(b[5]&16?10:0); }
+  for(var lim=Math.min(b.length-4,i+65536);i<lim;i++){
+    var f=ampMp3Frame(b,i); if(!f) continue;
+    var nx=ampMp3Frame(b,i+f.len);
+    if(!nx&&i+f.len+4<=b.length) continue;
+    var side=f.ver===3?(f.channels===1?17:32):(f.channels===1?9:17), tag=s(i+4+side,4);
+    return {kind:'mp3',kbps:f.kbps,hz:f.hz,channels:f.channels,vbr:tag==='Xing'||s(i+36,4)==='VBRI'};
+  }
+  return null;
+}
+export function ampInfoKbps(fmt,bytes,dur){
+  if(!fmt) return 0;
+  if(fmt.vbr&&bytes>0&&dur>0) return Math.round(bytes*8/dur/1000);
+  return fmt.kbps||0;
+}
+export function ampInfoLayout(kbps){
+  var t=kbps>0?String(Math.min(9999,Math.round(kbps))):'';
+  return {text:t,x:t.length>3?0:20-6*t.length,labelX:t.length>3?25:22};
+}
+// #8002 · «Información de la pista» (Alt+3 o clic derecho en la lista).
+export function ampTrackOrigin(t) {
+  if (!t) return "";
+  if (t.local) return "Archivo de este ordenador (solo esta sesión)";
+  if (t.imported) return "Stock de admira.studio (añadida a mano)";
+  if (t.from === "napster") return "Descarga de Napster (#winamp)";
+  if (t.from === "emision") return "Emisión #winamp del player virtual-win95";
+  if (t.src) return "Stock de admira.studio (#winamp)";
+  return "Sintetizador de AdmirAmp";
+}
+// Enlace mostrable: solo http(s) y sin «?…» ni «#…» (firmas o tokens de las URL no se enseñan).
+export function ampSafeLink(src) {
+  const u = String(src || "");
+  if (!/^https?:\/\//i.test(u)) return "";
+  return u.replace(/[?#].*$/, "");
 }

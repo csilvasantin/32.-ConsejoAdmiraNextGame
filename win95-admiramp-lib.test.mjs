@@ -58,8 +58,9 @@ import {
 } from "./win95-admiramp-lib.mjs";
 import * as api from "./functions/api/win95/audio.js";
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from "./functions/_puerta.js";
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+const html = win95Fuente();
 
 test("el día arranca con los 3 bloques imantados y alineados en vertical", () => {
   const { positions, docks } = initialAmpLayout(182, 16);
@@ -558,7 +559,7 @@ test("atajos clásicos de Winamp: Z X C V B, flechas, S y R", async () => {
   assert.equal(ampKeyAction("Delete"), null);
   assert.equal(ampKeyAction("c", { metaKey: true }), null);
   assert.equal(ampKeyAction("x", { ctrlKey: true }), null);
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampKeyAction\(/);
   assert.match(html, /AMP_KEYS=\{z:'prev',x:'play',c:'pause',v:'stop',b:'next'/);
 });
@@ -571,13 +572,13 @@ test("visor LCD: clic en el tiempo alterna transcurrido / restante (#7886)", asy
   assert.deepEqual(lcdTimeText(65, 0, true), { neg: false, text: "01:05" });
   assert.equal(lcdHitsTime(8), true);
   assert.equal(lcdHitsTime(30), false);
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function lcdTimeText\(/);
   assert.match(html, /admiramp\.timeRemaining/);
 });
 
 test("⏏ del player abre archivos y reproduce el primero (#7892)", () => {
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.doesNotMatch(html, /llegan pronto/);
   assert.match(html, /qs\('#bEject'\)\.addEventListener\('click',function\(\)\{ AMP_EJECT_PLAY=true;[^\n]*qs\('#ampFile'\)\.click\(\)/);
   assert.match(html, /if\(playNow&&typeof first==='number'&&first<CONFIG\.tracks\.length\) play\(first\)/);
@@ -590,7 +591,7 @@ test("rueda del ratón sobre el player ajusta el volumen ±5 % (#7900)", async (
   assert.equal(wheelVolume(0.98, -3), 1);
   assert.equal(wheelVolume(0.02, 3), 0);
   assert.equal(wheelVolume(0.5, 0), 0.5);
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function wheelVolume\(/);
   assert.match(html, /qs\('#amp'\)\.addEventListener\('wheel'/);
 });
@@ -608,7 +609,7 @@ test("J: saltar a canción filtra la lista por palabras, sin tildes (#7913)", as
   assert.deepEqual(ampJumpMatches(tr, "money lenny"), []);
   assert.deepEqual(ampJumpMatches(tr, "3."), [2]);
   assert.equal(ampKeyAction("j"), "jump");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampJumpDialog\(/);
 });
 
@@ -619,7 +620,7 @@ test("teclas multimedia: metadatos de la Media Session solo con Winamp sonando o
   assert.equal(ampMediaMeta("pause", 1, t).state, "paused");
   assert.equal(ampMediaMeta("stop", 1, t), null);
   assert.equal(ampMediaMeta("play", 4, { artist: "", title: "" }).title, "Pista 5");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampMediaSessionSync\(/);
   assert.match(html, /ampMediaSessionSync\(\); \} \}catch\(e\)\{\}/);
 });
@@ -633,13 +634,13 @@ test("lista desplazable: seguir la fila actual y pulgar de la barra (#7923)", as
   assert.equal(plThumbTop(100, 200, 100, 100), 81);
   assert.equal(plThumbTop(50, 200, 100, 100), 41);
   assert.equal(plThumbTop(0, 80, 100, 100), 1);   // cabe todo
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /qs\('#plist'\)\.addEventListener\('wheel'/);
   assert.match(html, /var keepTop=box\.scrollTop;/);
 });
 
 test("la lista no se desborda sobre los botones: alto forzado frente al height:auto!important del CSS (#7923)", () => {
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /list\.style\.setProperty\('height',listH\+'px','important'\)/);
 });
 
@@ -655,7 +656,7 @@ test("teclado en la lista: ↑/↓, RePág/AvPág, Inicio/Fin y Enter (#7928)", 
   assert.deepEqual(plKeyNav("Enter", 5, 14), { sel: 5, play: true });
   assert.equal(plKeyNav("x", 5, 14), null);
   assert.equal(plKeyNav("ArrowDown", 0, 0), null);
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /AMP_FOCUS==='plw'/);
 });
 
@@ -664,7 +665,7 @@ test("tooltip de fila con el nombre completo y la duración (#7932)", async () =
   const t = { artist: "Admira Studio", title: "Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones" };
   assert.equal(plRowTitle(7, t, "61:12"), "8. Admira Studio - Clasicos De Los 80 y 90 En Inglés - Las Mejores Canciones (61:12)");
   assert.equal(plRowTitle(0, { artist: "Dire Straits", title: "Money" }, "--:--"), "1. Dire Straits - Money");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /r\.title=plRowTitle\(i,t,trackTime\(i\)\);/);
 });
 
@@ -675,7 +676,7 @@ test("pista rota: reintenta, luego la salta; para al final o si no queda ninguna
   assert.equal(ampErrorPlan({ errN: 3, playable: 0 }), "stop");
   assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true }), "stop");
   assert.equal(ampErrorPlan({ errN: 3, playable: 4, isLast: true, repeat: true }), "skip");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampTrackFailed\(/);
   assert.match(html, /\.prow\.bad/);
 });
@@ -692,7 +693,7 @@ test("arrastrar a WinAmp: solo audio; la ventana principal reproduce, la lista a
   assert.equal(ampDropPlan(files, "amp").skipped, 1);
   assert.equal(ampDropPlan(files, "plw").play, false);
   assert.equal(ampDropPlan([{ name: "b.png", type: "image/png" }], "amp").play, false);
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampWireFileDrop\(/);
   assert.match(html, /\.amp-file-drop/);
 });
@@ -706,13 +707,13 @@ test("parar al acabar la canción: Ctrl+V lo activa y el final de pista para (#7
   assert.equal(ampKeyAction("v", {}), "stop");
   assert.equal(ampEndAction({ stopAfter: true }), "stop");
   assert.equal(ampEndAction({}), "next");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function stop\(\)\{ AMP_STOP_AFTER=false;/);
-  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER\}\)==='stop'/);
+  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER,repeatOne:PL\.repeat\&\&PL\.repeatOne\}\); if\(endA==='stop'\)/);
 });
 
 test("#7846 ecualizador: presets Rock, Pop y Clásica, iguales en la página y en la lib, y ganancias suavizadas", () => {
-  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const page = win95Fuente();
   for (const n of ["rock", "pop", "clásica"]) {
     const p = presetByName(n);
     assert.ok(p, n);
@@ -733,7 +734,7 @@ test("#7846 ecualizador: presets Rock, Pop y Clásica, iguales en la página y e
 });
 
 test("#7846 PRESETS abre el menú sin saltar de preset y el menú cabe entero", () => {
-  const page = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const page = win95Fuente();
   const h = page.match(/qs\('#eqPre'\)\.addEventListener\('click',function\(e\)\{[^\n]*\n?[^\n]*/);
   assert.ok(h);
   assert.doesNotMatch(h[0], /nextPreset\(\)/);
@@ -749,7 +750,7 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
   assert.equal(ampTaskLabel("pause", 2, t), "3. Dire Straits - Money For Nothing - Winamp [Pausa]");
   assert.equal(ampTaskLabel("stop", 0, t), "Winamp");
   assert.equal(ampTaskLabel("play", 0, null), "Winamp");
-  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const html = win95Fuente();
   assert.match(html, /function ampTaskLabel\(/);
   assert.match(html, /ampUpdateSeek\(\); ampTaskSync\(\);/);
 
@@ -769,4 +770,94 @@ test("#8030 Quitar canción se deshace: pila de 20, vuelve a su sitio y la que s
   assert.match(html, /\['undo','DESHACER QUITAR \(CTRL\+Z\)'\],\['restore','RESTAURAR QUITADAS \('\+AMP_HIDDEN\.size\+'\)'\]/);
   assert.match(html, /AMP_HIDDEN\.clear\(\); saveAmpListState\(\); void refreshWinamp\(\);/);
   assert.doesNotMatch(html, /if\(removed&&removed\.objectUrl\)\{ try\{ URL\.revokeObjectURL/);
+});
+test("#8025 REP cicla NO → TODAS → UNA y con UNA la canción vuelve a sonar", async () => {
+  const { ampRepeatNext, ampRepeatInfo, ampEndAction } = await import("./win95-admiramp-lib.mjs");
+  let s = { repeat: false, one: false };
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: true, one: false });
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: true, one: true });
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: false, one: false });
+  assert.deepEqual(ampRepeatInfo(true, true), { label: "REP 1", marq: "REPETIR: UNA" });
+  assert.equal(ampRepeatInfo(true, false).marq, "REPETIR: TODAS");
+  assert.equal(ampRepeatInfo(false, true).marq, "REPETIR: NO");
+  assert.equal(ampEndAction({ repeatOne: true }), "again");
+  assert.equal(ampEndAction({ repeatOne: true, stopAfter: true }), "stop");
+  assert.match(html, /if\(endA==='again'\)\{ play\(PL\.cur\); return; \}/);
+  assert.match(html, /repeatOne:!!\(PL\.repeat&&PL\.repeatOne\)/);
+});
+test("#8016 abrir .m3u: enlaces permitidos con título y duración; locales por nombre; el resto se omite", async () => {
+  const { ampParseM3u, ampIsM3u, ampDropAccepts } = await import("./win95-admiramp-lib.mjs");
+  const permit = (u) => (/^https:\/\/stock\.admira\.store\//.test(u) ? u : "");
+  const txt = "﻿#EXTM3U\r\n#EXTINF:61,Admira - Uno\r\nhttps://stock.admira.store/s/a.mp3\r\n#EXTINF:-1,Dos\r\nC:\\Musica\\Dos.wav\r\n#EXTINF:5,Mala\r\nhttps://evil.example/x.mp3\r\njavascript:alert(1)\r\nhttps://stock.admira.store/s/tres%20b.mp3\r\n";
+  const r = ampParseM3u(txt, permit);
+  assert.deepEqual(r.remote, [
+    { artist: "Admira", title: "Uno", duration: 61, src: "https://stock.admira.store/s/a.mp3" },
+    { artist: "Lista", title: "tres b", duration: 0, src: "https://stock.admira.store/s/tres%20b.mp3" },
+  ]);
+  assert.deepEqual(r.local, ["Dos.wav"]);
+  assert.equal(r.skipped, 2);
+  assert.equal(ampIsM3u({ name: "admiramp.M3U8" }), true);
+  assert.equal(ampIsM3u({ name: "a.mp3" }), false);
+  assert.equal(ampDropAccepts({ name: "lista.m3u", type: "" }), true);
+  assert.match(html, /if\(ampIsM3u\(f\)\) lists\.push\(f\)/);
+  assert.match(html, /ampParseM3u\(txt,audioUrlPermitida\)/);
+});
+test("#8012 Guardar lista .m3u: EXTINF, enlaces sin ?/# y locales por nombre", async () => {
+  const { ampM3u, ampM3uLine } = await import("./win95-admiramp-lib.mjs");
+  const txt = ampM3u([
+    { artist: "Admira", title: "Uno", duration: 61.4, src: "https://cdn.example/a.mp3?firma=x#t=1" },
+    { artist: "Local", title: "Dos", duration: 0, src: "blob:http://x/123", local: true, fileName: "Dos.wav" },
+    { title: "Tres", src: "/media/tres.mp3" },
+    { title: "Mala", src: "javascript:alert(1)" },
+  ], "https://www.admira.live");
+  assert.equal(txt, "#EXTM3U\r\n#EXTINF:61,Admira - Uno\r\nhttps://cdn.example/a.mp3\r\n#EXTINF:-1,Local - Dos\r\nDos.wav\r\n#EXTINF:-1,Tres\r\nhttps://www.admira.live/media/tres.mp3\r\n");
+  assert.equal(ampM3uLine({ src: "//evil/x" }, "https://a"), "");
+  assert.equal(ampM3u([]), "#EXTM3U\r\n");
+  assert.match(html, /\['m3u','GUARDAR LISTA \.M3U \(CTRL\+S\)'\]/);
+  assert.match(html, /else if\(o\[0\]==='m3u'\) ampSaveM3u\(\);/);
+});
+test("#8007 el visor lee KBPS/KHZ/canales reales de WAV y MP3 y no inventa 128/44", async () => {
+  const { ampAudioFormat, ampFmtNeed, ampInfoKbps, ampInfoLayout } = await import("./win95-admiramp-lib.mjs");
+  // WAV PCM 22050 Hz mono 16 bit
+  const wav = new Uint8Array(44); const dv = new DataView(wav.buffer);
+  [..."RIFF"].forEach((c, i) => (wav[i] = c.charCodeAt(0))); dv.setUint32(4, 36, true);
+  [..."WAVEfmt "].forEach((c, i) => (wav[8 + i] = c.charCodeAt(0))); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 22050, true); dv.setUint32(28, 44100, true);
+  assert.deepEqual(ampAudioFormat(wav), { kind: "wav", kbps: 353, hz: 22050, channels: 1, vbr: false });
+  // MP3 MPEG1 L3 192 kbps 48 kHz joint stereo, dos tramas seguidas tras un ID3 de 20 bytes
+  const len = Math.floor(144 * 192000 / 48000);
+  const mp3 = new Uint8Array(30 + len * 2 + 4);
+  mp3.set([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 20]);
+  for (const o of [30, 30 + len]) mp3.set([0xff, 0xfb, 0xb4, 0x40], o);
+  assert.deepEqual(ampAudioFormat(mp3), { kind: "mp3", kbps: 192, hz: 48000, channels: 2, vbr: false });
+  assert.equal(ampFmtNeed(mp3), 30 + 4096);
+  // VBR (Xing): media real con bytes y duración
+  mp3.set([..."Xing"].map((c) => c.charCodeAt(0)), 30 + 4 + 32);
+  const vbr = ampAudioFormat(mp3);
+  assert.equal(vbr.vbr, true);
+  assert.equal(ampInfoKbps(vbr, 4_000_000, 200), 160);
+  assert.equal(ampAudioFormat(new Uint8Array(64)), null);
+  assert.equal(ampInfoKbps(null, 1, 1), 0);
+  assert.deepEqual(ampInfoLayout(0), { text: "", x: 20, labelX: 22 });
+  assert.deepEqual(ampInfoLayout(128), { text: "128", x: 2, labelX: 22 });
+  assert.deepEqual(ampInfoLayout(1411), { text: "1411", x: 0, labelX: 25 });
+  assert.doesNotMatch(html, /drawText\(c,'128',2,1,1/);
+  assert.match(html, /setAmpSrc\(t\.src\); ampFmtProbe\(t\.src\);/);
+});
+test("información de la pista: origen legible y enlace sin parámetros (#8002)", async () => {
+  const { ampTrackOrigin, ampSafeLink } = await import("./win95-admiramp-lib.mjs");
+  assert.match(ampTrackOrigin({ local: true, src: "blob:x" }), /Archivo de este ordenador/);
+  assert.match(ampTrackOrigin({ from: "napster", src: "https://a/b.mp3" }), /Napster/);
+  assert.match(ampTrackOrigin({ from: "emision", src: "https://a/b.mp3" }), /Emisión/);
+  assert.match(ampTrackOrigin({ imported: true, src: "https://a" }), /añadida a mano/);
+  assert.match(ampTrackOrigin({ src: "https://a" }), /Stock/);
+  assert.equal(ampSafeLink("https://cdn.example/a/b.mp3?X-Amz-Signature=abc&token=1"), "https://cdn.example/a/b.mp3");
+  assert.equal(ampSafeLink("https://cdn.example/a.mp3#t=10"), "https://cdn.example/a.mp3");
+  assert.equal(ampSafeLink("blob:https://admira.live/123"), "");
+  assert.equal(ampSafeLink(""), "");
+  const html = win95Fuente();
+  assert.match(html, /function ampInfoDialog\(/);
+  assert.match(html, /e\.code==='Digit3'/);
+  assert.match(html, /from:'napster'\}/);
+  assert.match(html, /from:'emision'\}/);
 });

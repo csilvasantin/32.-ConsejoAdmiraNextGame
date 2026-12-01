@@ -8,7 +8,7 @@ account_id = "5b14266aa29050f8e5acd442c61b9783"
 workers_dev = false
 
 [triggers]
-crons = ["* * * * *"]
+crons = []  # apagado 30-nov-2026 (Carlos t1423s7992). Restaurar: crons = ["* * * * *"] y `npx wrangler triggers deploy --show-diff`.
 
 [vars]
 TICK_URL = "https://www.admira.live/api/win95/contador/tick"

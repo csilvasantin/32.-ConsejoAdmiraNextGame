@@ -1,0 +1,59 @@
+/* Admira Media Player del escritorio Win95 · #8052 (1-dic-2026): estilos sacados tal cual de windows95/index.html.
+   index.html los enlaza en el mismo punto de su <style>, así que el orden de la cascada no cambia. */
+/* ---------- Admira Media Player (admira.tv / #win95 #WindowsMediaPlayer #AdmiraMediaPlayer) ---------- */
+#mpw .mpv{position:absolute;left:6px;right:6px;top:70px;height:auto;bottom:72px;overflow:hidden;background:#000;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000}
+#amp.amp-file-drop,#eqw.amp-file-drop,#plw.amp-file-drop{outline:2px dashed #00e000;outline-offset:-3px}
+#mpw.mp-file-drop,#mpStage.mp-file-drop{outline:2px dashed #000080;outline-offset:-4px}
+#mpw .sbar1{display:flex;gap:8px}
+#mpSt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mpTime{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mpw .mpaudio{position:absolute;left:8px;right:8px;top:44px;height:26px;display:flex;align-items:center;gap:5px;font-size:11px}
+#mpVolume{width:72px;min-width:24px;flex:1}
+#mpMute{padding:0 4px;min-width:24px;height:22px}
+
+#mpw .mptrk{top:auto;bottom:50px}
+#mpw .mpbtns{top:auto;bottom:26px}
+#mpVideo,#mpVideo2,#mpFrame,#mpImg{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);border:0;display:none;background:#000}
+#mpVideo,#mpVideo2,#mpImg{object-fit:contain;pointer-events:auto}
+#mpStage.mp-fill .mpVid,#mpStage.mp-fill #mpImg{object-fit:cover}
+#mpFrame{pointer-events:none}
+#mpw .menubar span{cursor:default}
+#mpw .menubar span.open,#mpw .menubar span.hl{background:#000080;color:#fff}
+#mp-menu{z-index:9000;min-width:180px}
+#mp-menu .mi2.disabled{color:#808080;pointer-events:none}
+.win.max,.skin.max{left:0!important;top:0!important;width:640px!important;height:452px!important}
+#mpw.max .mpv{width:auto!important;height:auto;top:70px;bottom:72px}
+#mpw.max .mptrk{top:auto;bottom:50px}
+#mpw.max .mpbtns{top:auto;bottom:26px}
+#mpw.fs .mpv,#mpw:fullscreen .mpv,#mpw:-webkit-full-screen .mpv,#mpw:-moz-full-screen .mpv{left:0;right:0;top:0;bottom:0;height:auto;box-shadow:none}
+#mpw.fs .tb,#mpw:fullscreen .tb,#mpw:-webkit-full-screen .tb,#mpw:-moz-full-screen .tb,
+#mpw.fs .menubar,#mpw:fullscreen .menubar,#mpw:-webkit-full-screen .menubar,#mpw:-moz-full-screen .menubar,
+#mpw.fs .mpaudio,#mpw:fullscreen .mpaudio,#mpw:-webkit-full-screen .mpaudio,#mpw:-moz-full-screen .mpaudio,
+#mpw.fs .mptrk,#mpw:fullscreen .mptrk,#mpw:-webkit-full-screen .mptrk,#mpw:-moz-full-screen .mptrk,
+#mpw.fs .mpbtns,#mpw:fullscreen .mpbtns,#mpw:-webkit-full-screen .mpbtns,#mpw:-moz-full-screen .mpbtns,
+#mpw.fs .sbar1,#mpw:fullscreen .sbar1,#mpw:-webkit-full-screen .sbar1,#mpw:-moz-full-screen .sbar1,
+#mpw.fs .grip,#mpw:fullscreen .grip,#mpw:-webkit-full-screen .grip,#mpw:-moz-full-screen .grip{display:none}
+.win{overflow:hidden}
+.win.max .grip,.skin.max .grip{display:none}
+.grip{position:absolute;right:2px;bottom:2px;width:13px;height:13px;z-index:200;cursor:se-resize;pointer-events:auto;background:
+  linear-gradient(135deg,transparent 55%,#fff 55%,#fff 60%,#808080 60%,#808080 70%,transparent 70%) no-repeat,
+  linear-gradient(135deg,transparent 70%,#fff 70%,#fff 75%,#808080 75%,#808080 85%,transparent 85%) no-repeat,
+  linear-gradient(135deg,transparent 40%,#fff 40%,#fff 45%,#808080 45%,#808080 55%,transparent 55%) no-repeat}
+.win.max>.grip,.skin.max>.grip{display:none}
+#mpw:fullscreen,#mpw:-webkit-full-screen,#mpw:-moz-full-screen{left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:10000}
+#mpw.fs{left:0!important;top:0!important;width:640px!important;height:480px!important;z-index:10000}
+#mpStage:fullscreen,#mpStage:-webkit-full-screen,#mpStage:-moz-full-screen,
+#mpStage.mp-fs-css{
+  position:fixed!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;
+  z-index:2147483647!important;background:#000!important;transform:none!important;box-shadow:none!important;overflow:hidden!important
+}
+#mpStage:fullscreen video,#mpStage:-webkit-full-screen video,#mpStage:-moz-full-screen video,
+#mpStage:fullscreen iframe,#mpStage:-webkit-full-screen iframe,#mpStage:-moz-full-screen iframe,
+#mpStage:fullscreen img,#mpStage:-webkit-full-screen img,#mpStage:-moz-full-screen img,
+#mpStage.mp-fs-css video,#mpStage.mp-fs-css iframe,#mpStage.mp-fs-css img,
+#mpStage:fullscreen #mpCard,#mpStage:-webkit-full-screen #mpCard,#mpStage:-moz-full-screen #mpCard,
+#mpStage.mp-fs-css #mpCard{
+  left:0!important;top:0!important;width:100%!important;height:100%!important;right:0!important;bottom:0!important
+}
+html.mp-fs-on,html.mp-fs-on body{overflow:hidden!important}

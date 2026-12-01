@@ -756,6 +756,23 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
 
 });
 
+test("#8016 abrir .m3u: enlaces permitidos con título y duración; locales por nombre; el resto se omite", async () => {
+  const { ampParseM3u, ampIsM3u, ampDropAccepts } = await import("./win95-admiramp-lib.mjs");
+  const permit = (u) => (/^https:\/\/stock\.admira\.store\//.test(u) ? u : "");
+  const txt = "﻿#EXTM3U\r\n#EXTINF:61,Admira - Uno\r\nhttps://stock.admira.store/s/a.mp3\r\n#EXTINF:-1,Dos\r\nC:\\Musica\\Dos.wav\r\n#EXTINF:5,Mala\r\nhttps://evil.example/x.mp3\r\njavascript:alert(1)\r\nhttps://stock.admira.store/s/tres%20b.mp3\r\n";
+  const r = ampParseM3u(txt, permit);
+  assert.deepEqual(r.remote, [
+    { artist: "Admira", title: "Uno", duration: 61, src: "https://stock.admira.store/s/a.mp3" },
+    { artist: "Lista", title: "tres b", duration: 0, src: "https://stock.admira.store/s/tres%20b.mp3" },
+  ]);
+  assert.deepEqual(r.local, ["Dos.wav"]);
+  assert.equal(r.skipped, 2);
+  assert.equal(ampIsM3u({ name: "admiramp.M3U8" }), true);
+  assert.equal(ampIsM3u({ name: "a.mp3" }), false);
+  assert.equal(ampDropAccepts({ name: "lista.m3u", type: "" }), true);
+  assert.match(html, /if\(ampIsM3u\(f\)\) lists\.push\(f\)/);
+  assert.match(html, /ampParseM3u\(txt,audioUrlPermitida\)/);
+});
 test("#8012 Guardar lista .m3u: EXTINF, enlaces sin ?/# y locales por nombre", async () => {
   const { ampM3u, ampM3uLine } = await import("./win95-admiramp-lib.mjs");
   const txt = ampM3u([

@@ -1634,6 +1634,9 @@ en la lista o el ecualizador solo se añaden (#7946).
 VARIOS → Guardar lista .M3U (o Ctrl+S en la lista): descarga
 admiramp.m3u con duración, artista y enlace sin parámetros;
 los archivos locales van por su nombre (#8012).
+Listas .m3u/.m3u8 (con ⏏ o arrastrándolas): entran sus enlaces
+https de Admira con título y duración; los nombres de archivos
+locales se casan con los audios que sueltes a la vez (#8016).
 
 
 Admira Media Player: vídeos y piezas públicas de admira.studio
@@ -2487,7 +2490,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk" id="ampRemove" title="Quitar la pista seleccionada">- QUITAR</div>
       <div class="sk" id="ampSel" title="Buscar música en admira.studio">SEL</div>
       <div class="sk" id="ampMisc" title="Varios">VARIOS</div>
-      <input id="ampFile" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
+      <input id="ampFile" type="file" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.m3u,.m3u8" multiple hidden>
       <canvas id="plinfo" width="84" height="9"></canvas>
       </div>
       <div class="eq-presets amp-sort-menu" id="ampSortMenu" hidden></div>
@@ -11200,7 +11203,7 @@ function init(){
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden') saveAmpState(); });
   ampWireFileDrop();
   qs('#ampAdd').addEventListener('click',function(){ AMP_EJECT_PLAY=false; qs('#ampFile').click(); });
-  qs('#ampFile').addEventListener('change',function(){ var files=this.files, playNow=AMP_EJECT_PLAY; AMP_EJECT_PLAY=false; if(files&&files.length){ var first=ampAddLocalFiles(files); if(playNow&&typeof first==='number'&&first<CONFIG.tracks.length) play(first); } this.value=''; });
+  qs('#ampFile').addEventListener('change',function(){ var files=this.files, playNow=AMP_EJECT_PLAY; AMP_EJECT_PLAY=false; if(files&&files.length){ var first=ampAddLocalFiles(files,playNow); if(playNow&&typeof first==='number'&&first<CONFIG.tracks.length) play(first); } this.value=''; });
 
   qs('#ampRemove').addEventListener('click',ampRemoveSelected);
   qs('#ampSel').addEventListener('click',openAmpSel);

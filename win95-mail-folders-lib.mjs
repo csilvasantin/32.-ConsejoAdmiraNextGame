@@ -132,11 +132,13 @@ export function mailSubfolderRowHtml(a, opts = {}) {
   const expandable = !!opts.expandable;
   const attr = opts.attr || ('data-agente="' + id + '"');
   const title = escapeMailHtml(opts.title || ('Misiones enviadas a ' + ((a && (a.nombre || a.name || a.id)) || '')));
+  const extra = String(opts.cls || opts.className || '').trim();
   const cls = 'mf mf-child'
     + (level >= 2 ? ' mf-child2' : '')
     + (last ? ' mf-last' : '')
     + (on ? ' on' : '')
-    + (open ? ' mf-open' : '');
+    + (open ? ' mf-open' : '')
+    + (extra ? ' ' + extra.replace(/[^A-Za-z0-9_\- ]/g, '') : '');
   const pm = expandable
     ? '<span class="mfpm" aria-hidden="true">' + (open ? '–' : '+') + '</span>'
     : '';

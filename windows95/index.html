@@ -754,6 +754,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mail .mf-child.mf-last .mf-gutter::before{height:9px}
 #mail .mf-child .mf-gutter::after{content:"";position:absolute;left:7px;top:9px;width:8px;height:1px;background:repeating-linear-gradient(to right,#808080 0 1px,transparent 1px 2px);pointer-events:none}
 #mail .mf-lab{overflow:hidden;text-overflow:ellipsis}
+#mail .mf.mf-unread .mf-lab{font-weight:bold}
+#mail .mf.mf-unread-blink .mf-lab{animation:da-unread-blink .7s steps(2,end) infinite}
+@keyframes da-unread-blink{0%,49%{font-weight:bold;background:#000080;color:#fff}50%,100%{font-weight:bold;background:transparent;color:inherit}}
+@media (prefers-reduced-motion:reduce){
+  #mail .mf.mf-unread-blink .mf-lab{animation:none;font-weight:bold;background:transparent;color:inherit}
+}
 #mail .mf-child2 .mf-gutter{width:30px}
 #mail .mf-child2 .mf-gutter::before{left:22px}
 #mail .mf-child2.mf-last .mf-gutter::before{height:9px}
@@ -4325,7 +4331,7 @@ function wireFsKeys(){
    Ver (Iconos grandes / pequeños / Lista / Detalles), Organizar iconos, arrastrar cualquier icono y
    botón derecho clásico. Persistencia en localStorage (admira-win95-notepad y admira-win95-vistas). */
 var HIDDEN={}, APPST={}, REMOTE={}, MISC_ID=null, MISIONES_ID=null, DL_ID=null, COMMS={at:0,loading:false,error:'',aviso:''}, FVIEW=null, BOOT_MS=Date.now();
-var FVIEW_KEY='admira-win95-vistas-v2', COMMS_URL='/api/win95/comunicaciones', MISIONES_URL='/api/win95/misiones', BANDEJA_URL='/api/win95/bandeja', BANDEJA_LEIDOS_KEY='admira-win95-bandeja-leidos';
+var FVIEW_KEY='admira-win95-vistas-v2', COMMS_URL='/api/win95/comunicaciones', MISIONES_URL='/api/win95/misiones', BANDEJA_URL='/api/win95/bandeja', BANDEJA_LEIDOS_KEY='admira-win95-bandeja-leidos', DA_LEIDOS_KEY='admira-win95-dacom-leidos';
 function isFixedDef(d){ return !!d&&d.kind==='app'&&(d.id==='mypc'||d.id==='trash'); }
 function isProtectedDef(d){ return !!d&&(d.kind==='app'||d.kind==='mail'||!!d.remote||isLeyendasDoc(d)||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d)||d.id==='fld-misc'||d.id==='fld-misiones'); }
 function canMoveDef(d){ return !!d&&!isFixedDef(d)&&!d.remote&&!isMiscSysDoc(d)&&!isDeepSys(d)&&!isMyPcSys(d); }
@@ -8381,8 +8387,10 @@ function setMailView(v,agente){
   MVIEW=ok[v]?v:'fin'; MSEL=0;
   SENT_AGENTE=(MVIEW==='sent'&&agente&&typeof agente!=='object')?String(agente):null;
   if(MVIEW==='sent') SENT_OPEN=true;
+  var daPrev=DA_PAREJA;
   DA_PAREJA=(MVIEW==='da'&&agente&&typeof agente!=='object')?String(agente):null;
   if(MVIEW==='da') DA_OPEN=true;
+  if(MVIEW==='da'&&DA_PAREJA&&typeof marcarParejaLeida==='function') marcarParejaLeida(DA_PAREJA);
   if(MVIEW==='arq'){
     ARQ_SEL=(agente&&typeof agente==='object')?agente:null;
     ARQ_OPEN=true;
@@ -8480,25 +8488,60 @@ function renderArqTree(){
   var lab=qs('#mfArqLab'); if(lab) lab.textContent='Misiones a DeepAgents'+(tallies.total?' ('+tallies.total+')':'');
   var arq=qs('#mfArq'); if(arq){ arq.classList.toggle('on',MVIEW==='arq'&&!ARQ_SEL); arq.classList.toggle('mf-open',!!ARQ_OPEN); }
 }
+function leidosDaCom(){
+  var L=window.Win95DeepAgentsCli;
+  try{
+    var raw=localStorage.getItem(DA_LEIDOS_KEY)||'[]';
+    if(L&&typeof L.idsLeidosDA==='function') return L.idsLeidosDA(raw);
+    var s=JSON.parse(raw); return Array.isArray(s)?s:[];
+  }catch(e){ return []; }
+}
+function persistirLeidosDaCom(list){
+  try{ localStorage.setItem(DA_LEIDOS_KEY, JSON.stringify(list||[])); }catch(e){}
+}
+function guardarLeidoDaCom(id){
+  var L=window.Win95DeepAgentsCli, list=leidosDaCom();
+  list=L&&typeof L.guardarIdLeidoDA==='function'?L.guardarIdLeidoDA(list,id):((list.indexOf(id)<0&&id)?list.concat([id]):list);
+  persistirLeidosDaCom(list);
+}
+function marcarParejaLeida(parejaId){
+  var L=window.Win95DeepAgentsCli, list=leidosDaCom();
+  if(L&&typeof L.guardarLeidosParejaDA==='function') list=L.guardarLeidosParejaDA(list, DAMAILS, parejaId);
+  else DAMAILS.forEach(function(m){ var ids=m.parejaIds&&m.parejaIds.length?m.parejaIds:(m.parejaId?[m.parejaId]:[]); if(!parejaId||ids.indexOf(parejaId)>=0){ if(m.id&&list.indexOf(m.id)<0) list.push(m.id); m.unread=false; } });
+  persistirLeidosDaCom(list);
+  DAMAILS.forEach(function(m){ var ids=m.parejaIds&&m.parejaIds.length?m.parejaIds:(m.parejaId?[m.parejaId]:[]); if(!parejaId||ids.indexOf(parejaId)>=0) m.unread=false; });
+}
+function aplicarUnreadDaMails(){
+  var L=window.Win95DeepAgentsCli, leidos=leidosDaCom();
+  if(L&&typeof L.aplicarLeidosDA==='function') DAMAILS=L.aplicarLeidosDA(DAMAILS, leidos);
+  else DAMAILS.forEach(function(m){ m.unread=!!m.id&&leidos.indexOf(m.id)<0; });
+}
 function renderDaTree(){
   var box=qs('#mfDaSubs'); if(!box) return;
   var d=DACOM&&DACOM.datos, pares=(d&&d.parejas)||[];
-  var T=window.Win95MailFolders, h='';
+  var L=window.Win95DeepAgentsCli, T=window.Win95MailFolders, h='';
+  aplicarUnreadDaMails();
+  var por=L&&typeof L.noLeidosPorPareja==='function'?L.noLeidosPorPareja(DAMAILS):{};
+  if(!L){ DAMAILS.forEach(function(m){ if(!m.unread) return; var ids=m.parejaIds&&m.parejaIds.length?m.parejaIds:(m.parejaId?[m.parejaId]:[]); ids.forEach(function(id){ por[id]=(por[id]||0)+1; }); }); }
+  var noLeidos=L&&typeof L.totalNoLeidosDA==='function'?L.totalNoLeidosDA(DAMAILS):DAMAILS.filter(function(m){ return m.unread; }).length;
   pares.forEach(function(a,i){
-    var n=a.total||0, on=MVIEW==='da'&&DA_PAREJA===a.id;
+    var unread=por[a.id]||0;
+    var n=unread>0?unread:(a.total||0);
+    var on=MVIEW==='da'&&DA_PAREJA===a.id;
+    var cls=unread>0?'mf-unread mf-unread-blink':'';
+    var titulo=unread>0?(unread+' sin leer en '+a.nombre):(('Misiones y conversaciones de '+a.nombre+' (los dos sentidos)'));
     if(T&&typeof T.mailSubfolderRowHtml==='function'){
-      h+=T.mailSubfolderRowHtml({id:a.id,nombre:a.nombre},{on:on,last:i===pares.length-1,count:n,attr:'data-pareja="'+esc(a.id)+'"',title:'Misiones y conversaciones de '+a.nombre+' (los dos sentidos)'});
+      h+=T.mailSubfolderRowHtml({id:a.id,nombre:a.nombre},{on:on,last:i===pares.length-1,count:n,cls:cls,attr:'data-pareja="'+esc(a.id)+'"',title:titulo});
     }else{
-      h+='<div class="mf mf-child'+(i===pares.length-1?' mf-last':'')+(on?' on':'')+'" data-pareja="'+esc(a.id)+'" title="Misiones y conversaciones de '+esc(a.nombre)+' (los dos sentidos)"><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">'+esc(a.nombre)+(n?' ('+n+')':'')+'</span></div>';
+      h+='<div class="mf mf-child'+(i===pares.length-1?' mf-last':'')+(on?' on':'')+(cls?' '+cls:'')+'" data-pareja="'+esc(a.id)+'" title="'+esc(titulo)+'"><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">'+esc(a.nombre)+(n?' ('+n+')':'')+'</span></div>';
     }
   });
   box.innerHTML=h;
   qsa('[data-ico]',box).forEach(function(el){ if(!el.firstChild) el.innerHTML=(typeof ICONS!=='undefined'&&ICONS[el.getAttribute('data-ico')])||''; });
   box.hidden=!DA_OPEN;
   var pm=qs('#mfDaPm'); if(pm) pm.textContent=DA_OPEN?'–':'+';
-  var tot=pares.reduce(function(n,a){ return n+(a.total||0); },0);
-  var lab=qs('#mfDaLab'); if(lab) lab.textContent='Com. DeepAgents'+(tot?' ('+tot+')':'');
-  var da=qs('#mfDa'); if(da){ da.classList.toggle('on',MVIEW==='da'&&!DA_PAREJA); da.classList.toggle('mf-open',!!DA_OPEN); }
+  var lab=qs('#mfDaLab'); if(lab) lab.textContent='Com. DeepAgents'+(noLeidos?' ('+noLeidos+')':((pares.reduce(function(n,a){ return n+(a.total||0); },0))?' ('+pares.reduce(function(n,a){ return n+(a.total||0); },0)+')':''));
+  var da=qs('#mfDa'); if(da){ da.classList.toggle('on',MVIEW==='da'&&!DA_PAREJA); da.classList.toggle('mf-open',!!DA_OPEN); da.classList.toggle('mf-unread',noLeidos>0); da.classList.toggle('mf-unread-blink',noLeidos>0); }
 }
 var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW={};
 function mailColsFor(view){
@@ -9566,9 +9609,10 @@ function wireMail(){
     MSEL=+r.getAttribute('data-i');
     var list=mailList();
     if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); }
+    if(MVIEW==='da'&&list[MSEL]&&list[MSEL].id){ list[MSEL].unread=false; guardarLeidoDaCom(list[MSEL].id); if(typeof renderDaTree==='function') renderDaTree(); }
     updateTrayMail(); renderMail();
   });
-  function mailSel(i){ MSEL=i; var list=mailList(); if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); } updateTrayMail(); renderMail(); return list[MSEL]; }
+  function mailSel(i){ MSEL=i; var list=mailList(); if(MVIEW==='fin'&&list[MSEL]){ list[MSEL].unread=false; guardarLeido(list[MSEL].id); } if(MVIEW==='da'&&list[MSEL]&&list[MSEL].id){ list[MSEL].unread=false; guardarLeidoDaCom(list[MSEL].id); if(typeof renderDaTree==='function') renderDaTree(); } updateTrayMail(); renderMail(); return list[MSEL]; }
   function mailProps(m){
     if(!m) return;
     var t='De: '+(m.from||m.paraAg||'—')+'\nPara: '+(m.to||m.paraAg||'—')+'\nAsunto: '+(m.subj||m.accion||'(sin asunto)')+'\nFecha: '+(m.fecha||m.when||m.enviado||'—')+(m.estadoEs?'\nEstado: '+m.estadoEs:'')+'\nCarpeta: '+(MAIL_CARPETAS[MVIEW]||'Bandeja de entrada')+'\nTipo: Mensaje de correo';
@@ -9649,7 +9693,7 @@ function renderMailDa(){
   var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
   DAMAILSV.forEach(function(m,i){
     var cells=DA_PAREJA?[esc(m.from),esc(m.to),esc(m.subj),esc(m.estado||''),esc(m.when||m.fecha)]:[esc(m.from),esc(m.to),esc(m.subj),esc(m.when||m.fecha)];
-    h+=lvRow(i,cols,cells,i===MSEL,mailLv);
+    h+=lvRow(i,cols,cells,i===MSEL,mailLv).replace('class="lvr','class="lvr'+(m.unread?' unread':''));
   });
   qs('#mlList').innerHTML=h;
   var m=DAMAILSV[MSEL], p=qs('#mlPrev');
@@ -9698,6 +9742,7 @@ function aplicarDaCom(d){
   DACOM.datos=d;
   applyDaComFolders(d);
   DAMAILS=daMailsDe(d);
+  if(typeof aplicarUnreadDaMails==='function') aplicarUnreadDaMails();
   if(typeof renderDaTree==='function') renderDaTree();
   if(qs('#mail').style.display==='block'&&MVIEW==='da') renderMail();
   var hay=!!(d&&d.activos&&d.activos.length), w=qs('#dacli');
@@ -11428,15 +11473,18 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */
-  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261130-misiones-ive';
+  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261201-dacom-leidos';
   import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-ive';
   import * as Win95MisionesDirectas from '/win95-misiones-directas-lib.mjs?v=20261201-misiones-directas';
+  import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-dacom-leidos';
   import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;
   window.Win95MisionesDirectas = Win95MisionesDirectas;
+  window.Win95DeepAgentsCli = Win95DeepAgentsCli;
   window.Win95Ayuda = Win95Ayuda;
   if (typeof renderArqTree === 'function') renderArqTree();
+  if (typeof renderDaTree === 'function') renderDaTree();
   if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
   if (typeof wireHelp === 'function') wireHelp();
   window.dispatchEvent(new Event('win95-ayuda-ready'));

@@ -12,6 +12,12 @@ export const DIAS_AUTO_MAX = 14;
 
 export const REPOS_AUDITORIA = Object.freeze([
   {
+    repo: 'csilvasantin/portaventura-next',
+    nombre: 'portaventuranext.com',
+    versionUrl: 'https://www.portaventuranext.com/version.json',
+    autoPublicar: false,
+  },
+  {
     repo: 'csilvasantin/32.-ConsejoAdmiraNextGame',
     nombre: 'admira.live (Win95 / Consejo)',
     versionUrl: 'https://www.admira.live/version.json',
@@ -30,6 +36,33 @@ export const REPOS_AUDITORIA = Object.freeze([
     autoPublicar: false,
   },
 ]);
+
+// project_id del censo de yokup → repositorio registrado (#8051). Copia de
+// admira-telegram/src/publicar-guardia.js: el PR manda; sin PR, el proyecto.
+export const PROYECTOS_REPO = Object.freeze({
+  'admiranext': 'csilvasantin/admira-next-web',
+  'admira-next': 'csilvasantin/admira-next-web',
+  'admira-next-web': 'csilvasantin/admira-next-web',
+  'admiranext.com': 'csilvasantin/admira-next-web',
+  'admira-live': 'csilvasantin/32.-ConsejoAdmiraNextGame',
+  'admira.live': 'csilvasantin/32.-ConsejoAdmiraNextGame',
+  'consejo': 'csilvasantin/32.-ConsejoAdmiraNextGame',
+  'win95': 'csilvasantin/32.-ConsejoAdmiraNextGame',
+  'ainimation': 'csilvasantin/ainimation',
+  'portaventura': 'csilvasantin/portaventura-next',
+  'portaventuranext': 'csilvasantin/portaventura-next',
+  'portaventura-next': 'csilvasantin/portaventura-next',
+});
+
+export function versionUrlParaEncargo({ pr, repo = '', texto = '', project_id = '' } = {}) {
+  const repository = pr ? `${pr.owner}/${pr.repo}` : repo;
+  if (repository) return (REPOS_AUDITORIA.find((r) => r.repo.toLowerCase() === repository.toLowerCase()) || {}).versionUrl || null;
+  const porProyecto = PROYECTOS_REPO[String(project_id || '').trim().toLowerCase()];
+  if (porProyecto) return (REPOS_AUDITORIA.find((r) => r.repo === porProyecto) || {}).versionUrl || null;
+  const context = `${texto} ${project_id}`.toLowerCase();
+  const matches = REPOS_AUDITORIA.filter((r) => context.includes(r.repo.split('/')[1].toLowerCase()) || context.includes(new URL(r.versionUrl).hostname.replace(/^www\./, '')));
+  return matches.length === 1 ? matches[0].versionUrl : null;
+}
 
 export const RUTAS_PROHIBIDAS = Object.freeze([
   'player.html',
@@ -58,6 +91,17 @@ export function parsePrUrl(s) {
 
 export function selloValido(s) {
   return SELLO_RE.test(String(s || '').trim());
+}
+
+/** Orden de sellos v.DD.MM.AAAA.rN.HH:MM: -1, 0, 1, o null si alguno no es válido. */
+export function compararSellos(a, b) {
+  const ma = String(a || '').trim().match(SELLO_RE);
+  const mb = String(b || '').trim().match(SELLO_RE);
+  if (!ma || !mb) return null;
+  const clave = (m) => [Number(m[3]), Number(m[2]), Number(m[1]), Number(m[5]), Number(m[6]), Number(m[4])];
+  const ka = clave(ma), kb = clave(mb);
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+  return 0;
 }
 
 export function extraerPrs(texto) {
@@ -122,10 +166,16 @@ export function decidirCierre({ texto, nota, commit, url, pr_url, sello, verific
     return { ok: true, estado: 'done', motivo: '' };
   }
   const campos = camposCierre({ nota, commit, url, pr_url, sello, verificacion });
+  const vivo = live && String(live.version || live.sello || '').trim();
+  // #8051: manda el /version.json del proyecto del encargo. PR mergeado y commit
+  // ancestro del git vivo de ESE proyecto ⇒ publicado, con el sello vivo.
+  if (campos.pr && prInfo && prInfo.merged === true && commitEnVivo === true && selloValido(vivo)) {
+    return { ok: true, estado: 'done', motivo: '', pr: campos.pr, sello: vivo, selloVivo: vivo, selloIndicado: campos.sello };
+  }
   if (!campos.pr || !campos.sello) {
     return { ok: false, estado: ESTADO_SIN_PUBLICAR, motivo: mensajeFaltaPublicacion(campos) };
   }
-  const vivo = live && String(live.version || live.sello || '').trim();
+  // Sello distinto del vivo y sin poder comprobar el commit: no se da por hecho.
   if (vivo && campos.sello !== vivo) {
     return {
       ok: false,
@@ -417,7 +467,7 @@ function notaDeEncargo(x) {
   return [x && x.note, x && x.respuesta, x && x.pr_url, x && x.url, x && x.sello, x && x.commit, x && x.verification, x && x.text].filter(Boolean).join(' ');
 }
 
-export async function auditarEncargos({ inboxFetch, live, now } = {}) {
+export async function auditarEncargos({ inboxFetch, live: liveDefecto, lives = null, now } = {}) {
   const items = [];
   if (typeof inboxFetch !== 'function') return items;
   const personas = ['Neo', 'Trinity', 'Morfeo', 'Oraculo', 'Smith', 'Niobe', 'Arquitecto', 'Jobs', 'Musk', 'Huang', 'Wozniak'];
@@ -441,6 +491,9 @@ export async function auditarEncargos({ inboxFetch, live, now } = {}) {
         verificacion: raw.verification,
       });
       const publicable = esTrabajoPublicable({ texto, nota, commit: raw.commit, url: raw.url, pr_url: raw.pr_url, sello: raw.sello, project_id: raw.project_id || raw.proyecto_id, materialize_mission: raw.materialize_mission });
+      // #8051: cada encargo se mira contra el /version.json de SU proyecto.
+      const urlProyecto = lives ? versionUrlParaEncargo({ pr: campos.pr, texto, project_id: raw.project_id || raw.proyecto_id }) : null;
+      const live = (lives && urlProyecto && lives[urlProyecto]) || liveDefecto;
       const sinPub = estado === ESTADO_SIN_PUBLICAR;
       const hechoSinSello = estado === 'done' && publicable;
       if (!sinPub && !hechoSinSello) continue;
@@ -451,7 +504,7 @@ export async function auditarEncargos({ inboxFetch, live, now } = {}) {
         if (campos.sello && vivo && campos.sello === vivo) continue;
         if (!campos.pr && !campos.commit) enVivo = false;
       }
-      if (hechoSinSello && campos.sello && live && live.version && campos.sello === live.version && campos.pr) {
+      if (hechoSinSello && campos.sello && live && live.version && campos.pr && (campos.sello === live.version || compararSellos(campos.sello, live.version) === -1)) {
         // Posible ok; se deja que el llamador verifique el commit. Si no hay verificación, se lista por precaución solo si falta sello.
         continue;
       }
@@ -501,7 +554,11 @@ export async function auditarSinPublicar({ githubFetch, versionFetch, inboxFetch
     }
   }
   try {
-    const enc = await auditarEncargos({ inboxFetch, live: vivoLive, now: t });
+    const lives = {};
+    for (const r of REPOS_AUDITORIA) {
+      lives[r.versionUrl] = r.versionUrl === 'https://www.admira.live/version.json' ? vivoLive : await leerJson(fetchV, r.versionUrl).catch(() => null);
+    }
+    const enc = await auditarEncargos({ inboxFetch, live: vivoLive, lives, now: t });
     items.push(...enc);
   } catch {
     aviso = (aviso ? aviso + ' ' : '') + 'No se pudieron leer los encargos.';

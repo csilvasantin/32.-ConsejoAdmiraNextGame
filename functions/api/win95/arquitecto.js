@@ -18,7 +18,8 @@ import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { validarSugerencias, lineaSugerencia } from "../../../win95-sugerencias-lib.mjs";
 import { registrarEleccion, registrarCambioAuto, crearEncargo } from "../../_win95-contador.js";
-import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino } from "../../../win95-arquitecto-lib.mjs";
+import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino, mezclarDirectas } from "../../../win95-arquitecto-lib.mjs";
+import { KV_KEY as KV_DIRECTAS, listaDirectas } from "../../../win95-misiones-directas-lib.mjs";
 import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
 import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 import { leerAsignacion } from "../../_win95-asignacion.js";
@@ -56,7 +57,14 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
   if (fallos === personas.length) avisos.push("La bandeja de encargos de la flota no ha respondido.");
   else if (fallos) avisos.push("Alguna bandeja de DeepAgent no ha respondido.");
   if (sinDetalle) avisos.push("Sin detalle de " + sinDetalle + (sinDetalle === 1 ? " misión" : " misiones") + " (resultado y capturas pendientes de leer).");
-  return construirArq({ bandejas, detalles, ahora: t, aviso: avisos.join(" ") });
+  const cuerpo = construirArq({ bandejas, detalles, ahora: t, aviso: avisos.join(" ") });
+  const store = kvDe(env);
+  let directas = [];
+  if (store) {
+    const raw = await store.get(KV_DIRECTAS).catch(() => null);
+    directas = listaDirectas(raw);
+  }
+  return mezclarDirectas(cuerpo, directas);
 }
 
 export async function onRequestGet({ request, env, fetchImpl }) {

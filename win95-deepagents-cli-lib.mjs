@@ -140,18 +140,43 @@ export function parejaDeCom(c) {
   };
 }
 
+
+/** Todas las carpetas donde se ve una comunicación: la pareja De/Para y, si hay, la copia al consejero. */
+export function parejasDeCom(c) {
+  const base = (c && (c.pareja || parejaDeCom(c))) || null;
+  const out = [];
+  if (base) out.push(base);
+  const cons = c && (c.consejeroNombre || c.consejeroId);
+  if (cons) {
+    const ag = agenteDe(c.persona) || agenteDe(c.para) || (c.agenteId ? DEEPAGENTS_COM.find((a) => a.id === c.agenteId) : null);
+    const nombreCons = nombreConsejeroCarpeta(c.consejeroNombre || c.consejeroId);
+    if (ag && nombreCons) {
+      const extra = {
+        id: parejaIdDe(nombreCons, ag.id),
+        nombre: nombreCons + " · " + ag.nombre,
+        consejero: nombreCons,
+        agente: ag.nombre,
+        agenteId: ag.id,
+        persona: ag.persona,
+      };
+      if (!out.some((x) => x.id === extra.id)) out.push(extra);
+    }
+  }
+  return out;
+}
+
 export function agruparParejas(comunicaciones) {
   const map = new Map();
   for (const c of Array.isArray(comunicaciones) ? comunicaciones : []) {
-    const p = (c && c.pareja) || parejaDeCom(c);
-    if (!p) continue;
-    let row = map.get(p.id);
-    if (!row) {
-      row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, cuandoMs: 0 };
-      map.set(p.id, row);
+    for (const p of parejasDeCom(c)) {
+      let row = map.get(p.id);
+      if (!row) {
+        row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, cuandoMs: 0 };
+        map.set(p.id, row);
+      }
+      row.total += 1;
+      if ((c.cuandoMs || 0) > row.cuandoMs) row.cuandoMs = c.cuandoMs || 0;
     }
-    row.total += 1;
-    if ((c.cuandoMs || 0) > row.cuandoMs) row.cuandoMs = c.cuandoMs || 0;
   }
   return [...map.values()].sort((a, b) => b.cuandoMs - a.cuandoMs || a.nombre.localeCompare(b.nombre, "es"));
 }
@@ -194,6 +219,8 @@ export function desdeDirectaDA(item) {
     texto,
     respuesta,
     eventos,
+    consejeroId: item.consejeroId || "",
+    consejeroNombre: item.consejeroNombre || "",
   };
 }
 
@@ -399,12 +426,15 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
   }
   coms.sort((a, b) => b.cuandoMs - a.cuandoMs || b.encargo - a.encargo);
   const comunicaciones = coms.slice(0, MAX_COMUNICACIONES).map((c) => {
-    const pareja = parejaDeCom(c);
+    const lista = parejasDeCom({ ...c, pareja: parejaDeCom(c) });
+    const pareja = lista[0] || null;
     const fila = {
       ...c,
-      cc: CC_CARLOS,
+      cc: CC_CARLOS + (c.consejeroNombre ? " · " + c.consejeroNombre : ""),
       pareja,
+      parejas: lista,
       parejaId: pareja ? pareja.id : "",
+      parejaIds: lista.map((p) => p.id),
       parejaNombre: pareja ? pareja.nombre : "",
       asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : (c.tipo === "directa" ? "Petición directa · " : "Mensaje · ")) + recorta(String(c.texto || "").split("\n")[0], 80),
       when: c.cuandoMs ? (fechaMadrid(c.cuandoMs) === fechaMadrid(ahora) ? horaMadrid(c.cuandoMs) : fechaMadrid(c.cuandoMs).slice(0, 5)) : "",

@@ -8,6 +8,7 @@ import {
   agentePorIdONombre, agenteIdDeNombre, estadoDirecta, validarDirecta,
   itemDirecta, listaDirectas, upsertDirecta, contarMisionesAgente,
   esMisionDeAgente, mezclarDirectas, idDirectaOk,
+  parejasDirecta, cuerpoAvisoConsejero,
 } from "./win95-misiones-directas-lib.mjs";
 import { onRequestGet, onRequestPost } from "./functions/api/win95/misiones/directa.js";
 
@@ -232,4 +233,66 @@ test("Win95: carpetas por DeepAgent y marca visual de petición directa", () => 
   assert.match(html, /#mlList \.lvr\.directa/);
   assert.match(html, new RegExp(DIRECTA_URL.replace(/\//g, "\\/")));
   assert.doesNotMatch(html, /cursor\s*:\s*none/);
+});
+
+test("consejero en copia: validar, carpetas de pareja y aviso sin secretos", () => {
+  assert.match(validarDirecta({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "Hola mundo" }).error || "ok", /ok/);
+  const bad = validarDirecta({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "Hola mundo", consejero: "Nadie" });
+  assert.equal(bad.ok, false);
+  const v = validarDirecta({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "Revisa las subcarpetas de Com. DeepAgents", consejero: "Jobs", de: "Arquitecto" }, { ahora: AHORA });
+  assert.equal(v.ok, true);
+  assert.equal(v.consejero.id, "jobs");
+  assert.equal(v.consejero.nombre, "Jobs");
+  const it = itemDirecta(v, { ahora: AHORA });
+  assert.match(it.cuerpo, /CC: Carlos Silva · Jobs/);
+  assert.equal(it.consejeroNombre, "Jobs");
+  const pares = parejasDirecta(it).map((x) => x.nombre);
+  assert.deepEqual(pares, ["Arquitecto · Trinity", "Jobs · Trinity"]);
+  const aviso = cuerpoAvisoConsejero({
+    consejero: v.consejero, agente: v.agente, encargo: v.encargo,
+    estadoEs: "en curso", de: "Arquitecto", id: it.id, maquina: "AdmiraNeXT01",
+  });
+  assert.equal(aviso.target_persona, "Jobs");
+  assert.equal(aviso.materialize_mission, false);
+  assert.match(aviso.text, /Jobs · Trinity/);
+  assert.ok(!/token|192\.168|Bearer /i.test(JSON.stringify(aviso)));
+});
+
+test("API: con consejero anota la pareja, avisa una vez y el GET lo muestra", async () => {
+  const kv = memKV();
+  const env = { ...envDe(kv), ADMIRA_TELEGRAM_PANEL_KEY: "llave-de-panel-de-prueba-no-real" };
+  let avisos = 0;
+  const fetchImpl = async (url, opts = {}) => {
+    if (String(url).includes("bot-inbox") && String((opts.method || "GET")).toUpperCase() === "POST") {
+      avisos += 1;
+      return new Response(JSON.stringify({ ok: true, id: 8058 }), { status: 201, headers: { "content-type": "application/json" } });
+    }
+    return new Response("{}", { status: 404 });
+  };
+  const r = await onRequestPost({
+    request: post({ agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "Alinea esto con Jobs", consejero: "Jobs", estado: "en curso" }, { origin: "https://www.admira.live", "X-Council-Token": TOKEN }),
+    env, fetchImpl,
+  });
+  assert.equal(r.status, 201);
+  const d = await r.json();
+  assert.equal(d.ok, true);
+  assert.equal(d.consejero, "Jobs");
+  assert.deepEqual(d.parejas, ["Arquitecto · Trinity", "Jobs · Trinity"]);
+  assert.equal(d.avisoConsejero, "enviado");
+  assert.equal(avisos, 1);
+  const r2 = await onRequestPost({
+    request: post({ id: d.id, agente: "Trinity", maquina: "AdmiraNeXT01", encargo: "Alinea esto con Jobs", consejero: "Jobs", estado: "hecho", resultado: "Listo" }, { origin: "https://www.admira.live", "X-Council-Token": TOKEN }),
+    env, fetchImpl,
+  });
+  const d2 = await r2.json();
+  assert.equal(d2.ok, true);
+  assert.equal(d2.avisoConsejero, "ya_enviado");
+  assert.equal(avisos, 1);
+  const g = await onRequestGet({ request: get("", { "X-Council-Token": TOKEN }), env, fetchImpl });
+  const lista = await g.json();
+  const it = lista.items.find((x) => x.id === d.id);
+  assert.ok(it);
+  assert.equal(it.consejeroNombre, "Jobs");
+  assert.deepEqual(it.parejas.map((x) => x.nombre), ["Arquitecto · Trinity", "Jobs · Trinity"]);
+  assert.match(it.cc, /Jobs/);
 });

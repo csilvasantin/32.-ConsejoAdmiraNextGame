@@ -12,6 +12,8 @@
  */
 import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
+import { consejeroPorId } from "./win95-escribir-consejero-lib.mjs";
+import { nombreConsejeroCarpeta, parejaIdDe } from "./win95-deepagents-cli-lib.mjs";
 
 export const DIRECTA_URL = "/api/win95/misiones/directa";
 export const KV_KEY = "win95:misiones:directas:v1";
@@ -118,7 +120,18 @@ export function validarDirecta(body, { ahora = Date.now() } = {}) {
   let id = String(b.id || "").trim();
   if (id && !idDirectaOk(id)) return { ok: false, error: "id no válido" };
   if (!id) id = idDirectaNuevo(ahora);
-  return { ok: true, agente, maquina: mq.maquina, encargo, resultado, origen, de, estado, id };
+  const consejeroRaw = limpiar(b.consejero || b.cc || b.ccConsejero || "");
+  let consejero = null;
+  if (consejeroRaw) {
+    const c = consejeroPorId(consejeroRaw);
+    if (!c) return { ok: false, error: "consejero no válido (Jobs, Wozniak, Disney, Lucas, Elon, Huang, Murati, Lasseter o Ive)" };
+    consejero = {
+      id: c.id,
+      inbox: c.inbox,
+      nombre: nombreConsejeroCarpeta(c.corto || c.inbox || c.nombre) || c.corto || c.inbox,
+    };
+  }
+  return { ok: true, agente, maquina: mq.maquina, encargo, resultado, origen, de, estado, id, consejero };
 }
 
 const cuandoMadrid = (ms) => (ms ? `${fechaMadrid(ms)} ${horaMadrid(ms)}` : "");
@@ -136,6 +149,7 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
   const encargo = (previa && previa.accion) || v.encargo;
   const origen = v.origen || ORIGEN_DEFECTO;
   const de = v.de || DE_DEFECTO;
+  const cons = v.consejero || (previa && previa.consejeroId ? { id: previa.consejeroId, inbox: previa.consejeroInbox, nombre: previa.consejeroNombre } : null);
   const nombre = v.agente.nombre;
   const equipo = v.maquina || (previa && previa.equipo) || "";
   const lineas = [
@@ -143,6 +157,7 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
     "",
     `De: ${de}`,
     `Para: ${nombre} · ${equipo}`,
+    `CC: Carlos Silva` + (cons ? ` · ${cons.nombre}` : ""),
     `Origen: ${origen}`,
     `Enviada: ${cuandoMadrid(creadoMs)} (Madrid)`,
     inicioMs ? `Inicio:  ${cuandoMadrid(inicioMs)} (Madrid)` : "Inicio:  al anotarla",
@@ -188,6 +203,10 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
     fecha: cuandoMadrid(finMs || inicioMs || creadoMs),
     capturas: [],
     cuerpo: lineas.join("\n"),
+    consejeroId: cons ? cons.id : "",
+    consejeroInbox: cons ? cons.inbox : "",
+    consejeroNombre: cons ? cons.nombre : "",
+    avisoConsejeroMs: (previa && previa.avisoConsejeroMs) || 0,
   };
 }
 
@@ -258,4 +277,52 @@ export function mezclarDirectas(cuerpo, directas, { maxItems = 60 } = {}) {
 
 export function contieneSecretoDirecta(s) {
   return /192\.168\.|\b10\.\d+\.\d+\.\d+|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(String(s || ""));
+}
+
+/** Carpetas de Com. DeepAgents donde debe verse esta petición (Arquitecto · X y, si hay copia, Consejero · X). */
+export function parejasDirecta(item) {
+  if (!item || !item.agenteId) return [];
+  const agId = item.agenteId;
+  const agNombre = item.nombre || item.persona || agId;
+  const deNombre = nombreConsejeroCarpeta(item.de) || "Arquitecto";
+  const out = [{
+    id: parejaIdDe(deNombre, agId),
+    nombre: deNombre + " · " + agNombre,
+  }];
+  if (item.consejeroNombre && item.consejeroId) {
+    const p = {
+      id: parejaIdDe(item.consejeroNombre, agId),
+      nombre: item.consejeroNombre + " · " + agNombre,
+    };
+    if (!out.some((x) => x.id === p.id)) out.push(p);
+  }
+  return out;
+}
+
+/** Cuerpo de la copia al consejero en bot-inbox (sin secretos, no es una misión nueva). */
+export function cuerpoAvisoConsejero({ consejero, agente, encargo, estadoEs, de, id, maquina } = {}) {
+  if (!consejero || !consejero.inbox) return null;
+  const quien = de || DE_DEFECTO;
+  const ag = (agente && (agente.nombre || agente.persona)) || "un DeepAgent";
+  const par = (consejero.nombre || consejero.inbox) + " · " + ag;
+  const texto = [
+    "Copia de alineación · Com. DeepAgents.",
+    quien + " ha pedido a " + ag + ": " + String(encargo || "").replace(/\s+/g, " ").trim().slice(0, 180),
+    "Ver la carpeta «" + par + "» (y «" + quien + " · " + ag + "»). Estado: " + (estadoEs || "en curso") + ".",
+  ].join(" ");
+  return {
+    text: texto.slice(0, 500),
+    target_persona: consejero.inbox,
+    target_machine: "grokbot",
+    from: "Admira.live · Com. DeepAgents" + (maquina ? " · " + maquina : ""),
+    materialize_mission: false,
+    mensaje: {
+      de: quien,
+      para: consejero.inbox,
+      texto: texto.slice(0, 400),
+      canal: "win95-com-deepagents",
+      desde: maquina || "",
+      id: id || "",
+    },
+  };
 }

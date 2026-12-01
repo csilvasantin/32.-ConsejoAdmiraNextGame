@@ -40,4 +40,4 @@ El `HANDOFF.md` es preferible al diario para continuidad operativa rápida. El d
 
 ## Peticiones directas del Arquitecto (Carlos)
 
-Cuando Carlos (el Arquitecto) te pida algo en la app de escritorio (Codex o Claude), anótalo al empezar en tu carpeta de «Misiones a DeepAgents» con `tools/anotar-peticion-directa.mjs` y actualízalo al terminar. El script lee el token de máquina y nunca lo imprime. Instrucción completa: `AGENTS.md` y `fleet/PETICIONES-DIRECTAS-ARQUITECTO.md`.
+Cuando Carlos (el Arquitecto) o un consejero te pida algo en la app de escritorio (Codex o Claude), anótalo al empezar con `tools/anotar-peticion-directa.mjs` y `--consejero` (el consejero del equipo o el de la conversación abierta; no hay jerarquía fija) y actualízalo al terminar. Si le pides tú algo a un consejero, anótalo igual. Queda en Com. DeepAgents (Arquitecto · tú y consejero · tú), con Carlos en CC, y el consejero recibe una copia. El script lee el token de máquina y nunca lo imprime. Instrucción completa: `AGENTS.md` y `fleet/PETICIONES-DIRECTAS-ARQUITECTO.md`.

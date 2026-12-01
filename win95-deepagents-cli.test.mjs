@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, agruparParejas, desdeDirectaDA,
+  agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
   desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
   lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM, CC_CARLOS,
 } from "./win95-deepagents-cli-lib.mjs";
@@ -153,6 +153,30 @@ test("construirComunicacionesDA: parejas, CC Carlos y directas en la misma lista
   assert.ok(jobsOra.total >= 2); // encargo + mensaje de vuelta
   assert.ok(d.comunicaciones.some((c) => c.tipo === "directa" && c.parejaId === "arquitecto-neo" && c.respuesta.includes("Anotado")));
   assert.equal(d.total, 5);
+});
+
+
+test("una directa con consejero se ve en Arquitecto · X y en Consejero · X", () => {
+  const d = construirComunicacionesDA({
+    bandejas: {},
+    mensajes: [],
+    directas: [{
+      id: "dir-cc-trinity", directa: true, de: "Arquitecto", agenteId: "trinity", persona: "Trinity",
+      nombre: "Trinity", accion: "Alinea las subcarpetas", estado: "in_progress",
+      resultado: "", enviadoMs: AHORA, inicioMs: AHORA, finMs: 0,
+      consejeroId: "jobs", consejeroNombre: "Jobs",
+    }],
+    presence: [],
+    ahora: AHORA,
+  });
+  const com = d.comunicaciones.find((c) => c.tipo === "directa");
+  assert.ok(com.parejaIds.includes("arquitecto-trinity"));
+  assert.ok(com.parejaIds.includes("jobs-trinity"));
+  assert.match(com.cc, /Jobs/);
+  const nombres = d.parejas.map((p) => p.nombre);
+  assert.ok(nombres.includes("Arquitecto · Trinity"));
+  assert.ok(nombres.includes("Jobs · Trinity"));
+  assert.equal(parejasDeCom(com).length, 2);
 });
 
 test("contieneSecretoDA detecta IPs, MACs y tokens", () => {

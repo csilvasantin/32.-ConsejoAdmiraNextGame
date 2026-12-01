@@ -25,3 +25,13 @@ test('AMP limita volumen y rechaza valores no numéricos',()=>{
  ctx.mpSetVolume(-10);assert.equal(ctx.SYSVOL.v,0);ctx.mpSetVolume('invalid');assert.equal(ctx.SYSVOL.v,0);
 });
 // El contador combinado se valida en win95-mp-time.test.mjs.
+
+test('AMP iframe disables mute and preserves shared audio; video restores the control',()=>{
+ const {ctx,els,videos}=setup();ctx.mpApplyVol();
+ ctx.MP.mode='iframe';ctx.mpAudioUI();
+ assert.equal(els['#mpVolume'].disabled,true);assert.equal(els['#mpMute'].disabled,true);
+ ctx.mpToggleMute();assert.equal(ctx.SYSVOL.muted,false);
+ assert(videos.every(v=>!v.muted&&v.volume===.8));
+ ctx.MP.mode='video';ctx.mpAudioUI();assert.equal(els['#mpMute'].disabled,false);
+ ctx.mpToggleMute();assert.equal(ctx.SYSVOL.muted,true);assert(videos.every(v=>v.muted));
+});

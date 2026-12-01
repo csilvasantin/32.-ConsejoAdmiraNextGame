@@ -223,13 +223,13 @@ function mpRateMenu(){
 function mpAudioUI(){
   var slider=qs('#mpVolume'), mute=qs('#mpMute');
   if(slider){ slider.value=Math.round(__w95.SYSVOL.v*100); slider.title='Volumen '+slider.value+' %'; slider.disabled=MP.mode==='iframe'; }
-  if(mute){ mute.textContent=__w95.SYSVOL.muted?'Mudo':'Sonido'; mute.setAttribute('aria-pressed',String(!!__w95.SYSVOL.muted)); mute.setAttribute('aria-label',__w95.SYSVOL.muted?'Activar sonido':'Silenciar'); }
+  if(mute){ mute.disabled=MP.mode==='iframe'; mute.textContent=__w95.SYSVOL.muted?'Mudo':'Sonido'; mute.setAttribute('aria-pressed',String(!!__w95.SYSVOL.muted)); mute.setAttribute('aria-label',__w95.SYSVOL.muted?'Activar sonido':'Silenciar'); }
 }
 function mpSetVolume(value){
   var n=Number(value); if(!isFinite(n)) return;
   __w95.SYSVOL.v=Math.max(0,Math.min(1,n/100)); applySysVol();
 }
-function mpToggleMute(){ __w95.SYSVOL.muted=!__w95.SYSVOL.muted; applySysVol(); }
+function mpToggleMute(){ if(MP.mode==='iframe') return; __w95.SYSVOL.muted=!__w95.SYSVOL.muted; applySysVol(); }
 
 function mpApplyVolTo(v){
   if(!v) return;

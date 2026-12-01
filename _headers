@@ -176,3 +176,7 @@
 /win95-pantalla-lib.mjs
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: private, no-cache, must-revalidate
+
+/win95-logo-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate

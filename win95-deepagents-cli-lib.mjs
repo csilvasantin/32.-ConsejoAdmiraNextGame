@@ -22,6 +22,25 @@ export const MAX_TEXTO_DA = 4000;
 export const LATIDO_VIVO_MS = 15 * 60 * 1000;
 export const NOTA_STREAM = "Sin stream de terminal en vivo todavía; mostrando eventos reales del encargo y latido";
 
+/** CC real de cada hilo consejero · DeepAgent (Carlos siempre ve y queda en copia). */
+export const CC_CARLOS = "Carlos Silva";
+
+/** Nombre corto de carpeta, como los pidió Carlos: «Elon · Morfeo», «Huang · Neo». */
+export const CONSEJERO_CARPETA = {
+  musk: "Elon", elon: "Elon", elonmusk: "Elon",
+  huang: "Huang", jensen: "Huang", jensenhuang: "Huang",
+  jobs: "Jobs", stevejobs: "Jobs",
+  wozniak: "Wozniak", woz: "Wozniak", stevewozniak: "Wozniak",
+  disney: "Disney", waltdisney: "Disney",
+  lucas: "Lucas", georgelucas: "Lucas",
+  murati: "Murati", mira: "Murati", miramurati: "Murati",
+  lasseter: "Lasseter", johnlasseter: "Lasseter",
+  ive: "Ive", jony: "Ive", jonyive: "Ive",
+  y: "Y",
+  arquitecto: "Arquitecto", carlos: "Arquitecto", carlossilva: "Arquitecto",
+  carlossilvasantin: "Arquitecto",
+};
+
 /** DeepAgents de la flota. Los cuatro primeros ya tienen subcarpeta fija en «Misiones». */
 export const DEEPAGENTS_COM = [
   { persona: "Neo", nombre: "Neo", id: "neo" },
@@ -81,6 +100,101 @@ export function maquinaDe(v) {
   const s = String(v || "").trim();
   if (!s || /\d{1,3}(\.\d{1,3}){3}/.test(s) || /:/.test(s) || /@/.test(s)) return "";
   return s.replace(/[^\w.\-áéíóúñ ]/gi, "").trim().slice(0, 40);
+}
+
+/** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon».
+ *  «Arquitecto» es Carlos (el firmante de las peticiones directas), no el agente homónimo. */
+export function nombreConsejeroCarpeta(from) {
+  const raw = consejeroDe(from);
+  const k = plain(raw);
+  if (CONSEJERO_CARPETA[k]) return CONSEJERO_CARPETA[k];
+  const first = plain(String(raw).split(/\s+/)[0] || "");
+  if (first && CONSEJERO_CARPETA[first]) return CONSEJERO_CARPETA[first];
+  if (agenteDe(from) || agenteDe(raw)) return null;
+  if (raw === "Consejo de Silicio") return "Consejo";
+  return raw.slice(0, 24);
+}
+
+export function parejaIdDe(consejeroNombre, agenteId) {
+  return plain(consejeroNombre) + "-" + String(agenteId || "");
+}
+
+/** Pareja consejero/Arquitecto · DeepAgent a partir de De/Para, en ambos sentidos. */
+export function parejaDeCom(c) {
+  if (!c || typeof c !== "object") return null;
+  const ag = agenteDe(c.persona) || agenteDe(c.para) || agenteDe(c.de)
+    || (c.agenteId ? DEEPAGENTS_COM.find((a) => a.id === c.agenteId) : null);
+  if (!ag) return null;
+  const deEsAgente = !!(agenteDe(c.de) && agenteDe(c.de).id === ag.id);
+  const otro = deEsAgente ? (c.para || "") : (c.de || "");
+  const consejero = nombreConsejeroCarpeta(otro);
+  if (agenteDe(otro) && !consejero) return null;
+  const nombreCons = consejero || "Consejo";
+  return {
+    id: parejaIdDe(nombreCons, ag.id),
+    nombre: nombreCons + " · " + ag.nombre,
+    consejero: nombreCons,
+    agente: ag.nombre,
+    agenteId: ag.id,
+    persona: ag.persona,
+  };
+}
+
+export function agruparParejas(comunicaciones) {
+  const map = new Map();
+  for (const c of Array.isArray(comunicaciones) ? comunicaciones : []) {
+    const p = (c && c.pareja) || parejaDeCom(c);
+    if (!p) continue;
+    let row = map.get(p.id);
+    if (!row) {
+      row = { id: p.id, nombre: p.nombre, consejero: p.consejero, agente: p.agente, agenteId: p.agenteId, persona: p.persona, total: 0, cuandoMs: 0 };
+      map.set(p.id, row);
+    }
+    row.total += 1;
+    if ((c.cuandoMs || 0) > row.cuandoMs) row.cuandoMs = c.cuandoMs || 0;
+  }
+  return [...map.values()].sort((a, b) => b.cuandoMs - a.cuandoMs || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Petición directa del Arquitecto → misma forma que un encargo/mensaje, carpeta «Arquitecto · X». */
+export function desdeDirectaDA(item) {
+  if (!item || typeof item !== "object" || !item.directa) return null;
+  const ag = agenteDe(item.agenteId || item.persona || item.nombre || item.paraAg || item.para);
+  if (!ag) return null;
+  const cuandoMs = Number(item.enviadoMs || item.cuandoMs || 0) || 0;
+  const acuseMs = Number(item.inicioMs || 0) || 0;
+  const cierreMs = Number(item.finMs || 0) || 0;
+  const estado = String(item.estado || "pending").toLowerCase().replace(/-/g, "_");
+  const est = ESTADOS_ES[estado] ? estado : "pending";
+  const de = nombreConsejeroCarpeta(item.de) || "Arquitecto";
+  const texto = recorta(sanear(String(item.accion || item.encargo || item.texto || "")), MAX_TEXTO_DA);
+  const respuesta = recorta(sanear(String(item.resultado || item.respuesta || "")), 1200);
+  const idCrudo = String(item.id || "").replace(/[^\w.-]/g, "").slice(0, 40);
+  if (!idCrudo) return null;
+  const eventos = [];
+  if (cuandoMs) eventos.push({ ms: cuandoMs, tipo: "orden", texto: `${de} → ${ag.nombre}: petición directa` });
+  if (acuseMs) eventos.push({ ms: acuseMs, tipo: "acuse", texto: `${ag.nombre} la tiene en curso` });
+  if (cierreMs) eventos.push({ ms: cierreMs, tipo: est === "cancelled" ? "anulado" : "cierre", texto: `petición ${ESTADOS_ES[est]}` });
+  if (respuesta) eventos.push({ ms: cierreMs || acuseMs || cuandoMs, tipo: "respuesta", texto: `Resultado de ${ag.nombre}: ${recorta(respuesta, 300)}` });
+  return {
+    id: "da-dir-" + idCrudo,
+    tipo: "directa",
+    encargo: 0,
+    etiqueta: "",
+    estado: est,
+    estadoEs: ESTADOS_ES[est],
+    de,
+    para: ag.nombre,
+    persona: ag.persona,
+    agenteId: ag.id,
+    proyecto: "",
+    maquina: maquinaDe(item.maquina || item.equipo),
+    cuandoMs, acuseMs, cierreMs,
+    fecha: fechaHora(cuandoMs),
+    texto,
+    respuesta,
+    eventos,
+  };
 }
 
 function recorta(t, max) {
@@ -241,6 +355,7 @@ export function textoFicheroCom(c) {
   L.push("".padEnd(60, "="));
   L.push(`De:        ${c.de}`);
   L.push(`Para:      ${c.para}`);
+  L.push(`CC:        ${c.cc || CC_CARLOS}`);
   if (c.proyecto) L.push(`Proyecto:  ${c.proyecto}`);
   if (c.maquina) L.push(`Máquina:   ${c.maquina}`);
   L.push(`Fecha:     ${c.fecha || "sin fecha"} (hora de Madrid)`);
@@ -262,7 +377,7 @@ export function textoFicheroCom(c) {
  * Todo junto: comunicaciones (recientes primero), activos (DeepAgents trabajando por orden de un
  * consejero), enCola (pendientes) y carpetas para «Misiones» con un .txt por comunicación.
  */
-export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presence = [], ahora = Date.now(), aviso = "" } = {}) {
+export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presence = [], directas = [], ahora = Date.now(), aviso = "" } = {}) {
   const vistos = new Set();
   const coms = [];
   for (const persona of Object.keys(bandejas || {})) {
@@ -277,14 +392,25 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
     if (!c || vistos.has(c.id)) continue;
     vistos.add(c.id); coms.push(c);
   }
+  for (const it of Array.isArray(directas) ? directas : []) {
+    const c = desdeDirectaDA(it);
+    if (!c || vistos.has(c.id)) continue;
+    vistos.add(c.id); coms.push(c);
+  }
   coms.sort((a, b) => b.cuandoMs - a.cuandoMs || b.encargo - a.encargo);
-  const comunicaciones = coms.slice(0, MAX_COMUNICACIONES).map((c) => ({
-    ...c,
-    asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : "Mensaje · ") + recorta(String(c.texto || "").split("\n")[0], 80),
-    when: c.cuandoMs ? (fechaMadrid(c.cuandoMs) === fechaMadrid(ahora) ? horaMadrid(c.cuandoMs) : fechaMadrid(c.cuandoMs).slice(0, 5)) : "",
-    nombreFichero: nombreFicheroCom(c),
-    textoFichero: textoFicheroCom(c),
-  }));
+  const comunicaciones = coms.slice(0, MAX_COMUNICACIONES).map((c) => {
+    const pareja = parejaDeCom(c);
+    const fila = {
+      ...c,
+      cc: CC_CARLOS,
+      pareja,
+      parejaId: pareja ? pareja.id : "",
+      parejaNombre: pareja ? pareja.nombre : "",
+      asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : (c.tipo === "directa" ? "Petición directa · " : "Mensaje · ")) + recorta(String(c.texto || "").split("\n")[0], 80),
+      when: c.cuandoMs ? (fechaMadrid(c.cuandoMs) === fechaMadrid(ahora) ? horaMadrid(c.cuandoMs) : fechaMadrid(c.cuandoMs).slice(0, 5)) : "",
+    };
+    return { ...fila, nombreFichero: nombreFicheroCom(fila), textoFichero: textoFicheroCom(fila) };
+  });
   const latidos = latidosDe(presence, ahora);
 
   const activos = [];
@@ -337,6 +463,7 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
     enCola,
     agentes,
     carpetas,
+    parejas: agruparParejas(comunicaciones),
     streamEnVivo: false,
     notaStream: NOTA_STREAM,
   };

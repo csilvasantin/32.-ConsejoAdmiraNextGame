@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  agenteDe, asMs, consejeroDe, maquinaDe, desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
-  lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM,
+  agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, agruparParejas, desdeDirectaDA,
+  desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
+  lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM, CC_CARLOS,
 } from "./win95-deepagents-cli-lib.mjs";
 import { onRequestGet, construir } from "./functions/api/win95/deepagents-comunicaciones.js";
 
@@ -100,6 +101,60 @@ test("construirComunicacionesDA: comunicaciones, activos, cola y carpetas de Mis
   assert.equal(contieneSecretoDA(JSON.stringify(d)), false);
 });
 
+
+test("nombreConsejeroCarpeta y parejaDeCom agrupan ambos sentidos sin jerarquía fija", () => {
+  assert.equal(nombreConsejeroCarpeta("status-web · Jensen Huang (por orden de Carlos Silva,"), "Huang");
+  assert.equal(nombreConsejeroCarpeta("Elon Musk"), "Elon");
+  assert.equal(nombreConsejeroCarpeta("JobsGrokBot"), "Jobs");
+  assert.equal(nombreConsejeroCarpeta("Arquitecto"), "Arquitecto");
+  assert.equal(nombreConsejeroCarpeta("Trinity"), null);
+  const ida = parejaDeCom({ de: "Jobs", para: "Trinity", persona: "Trinity", agenteId: "trinity" });
+  const vuelta = parejaDeCom({ de: "Trinity", para: "Jobs", persona: "Trinity", agenteId: "trinity" });
+  assert.equal(ida.id, "jobs-trinity");
+  assert.equal(ida.nombre, "Jobs · Trinity");
+  assert.equal(vuelta.id, ida.id);
+  assert.equal(parejaDeCom({ de: "Neo", para: "Trinity", persona: "Trinity", agenteId: "trinity" }), null);
+});
+
+test("desdeDirectaDA entra en Arquitecto · X con CC Carlos, estado y resultado", () => {
+  const c = desdeDirectaDA({
+    id: "dir-test-trinity", directa: true, de: "Arquitecto", agenteId: "trinity", persona: "Trinity",
+    nombre: "Trinity", accion: "Revisa las subcarpetas de Com. DeepAgents", estado: "in_progress",
+    estadoEs: "en curso", resultado: "", enviadoMs: AHORA, inicioMs: AHORA, finMs: 0,
+  });
+  assert.equal(c.de, "Arquitecto");
+  assert.equal(c.para, "Trinity");
+  assert.equal(c.tipo, "directa");
+  assert.equal(c.estadoEs, "en curso");
+  const p = parejaDeCom(c);
+  assert.equal(p.nombre, "Arquitecto · Trinity");
+});
+
+test("construirComunicacionesDA: parejas, CC Carlos y directas en la misma lista", () => {
+  const d = construirComunicacionesDA({
+    bandejas: { Neo: [ENC_NEO], Oraculo: [ENC_ORACULO], Trinity: [ENC_TRIN] },
+    mensajes: [{ id: 9, de: "Oraculo", de_tipo: "agente", para: "Jobs", texto: "poller listo", hora: AHORA - 500 }],
+    directas: [{
+      id: "dir-arq-neo", directa: true, de: "Arquitecto", agenteId: "neo", persona: "Neo",
+      nombre: "Neo", accion: "Anota esto en la bandeja", estado: "done", estadoEs: "hecho",
+      resultado: "Anotado", enviadoMs: AHORA - 2000, inicioMs: AHORA - 1500, finMs: AHORA - 1000,
+    }],
+    presence: [],
+    ahora: AHORA,
+  });
+  assert.ok(d.comunicaciones.every((c) => c.cc === CC_CARLOS && c.textoFichero.includes("CC:")));
+  const jobsNeo = d.parejas.find((p) => p.id === "jobs-neo");
+  const huangTrin = d.parejas.find((p) => p.id === "huang-trinity");
+  const arqNeo = d.parejas.find((p) => p.id === "arquitecto-neo");
+  const jobsOra = d.parejas.find((p) => p.id === "jobs-oraculo");
+  assert.equal(jobsNeo.nombre, "Jobs · Neo");
+  assert.equal(huangTrin.nombre, "Huang · Trinity");
+  assert.equal(arqNeo.nombre, "Arquitecto · Neo");
+  assert.ok(jobsOra.total >= 2); // encargo + mensaje de vuelta
+  assert.ok(d.comunicaciones.some((c) => c.tipo === "directa" && c.parejaId === "arquitecto-neo" && c.respuesta.includes("Anotado")));
+  assert.equal(d.total, 5);
+});
+
 test("contieneSecretoDA detecta IPs, MACs y tokens", () => {
   assert.ok(contieneSecretoDA("10.0.0.5"));
   assert.ok(contieneSecretoDA("aa:bb:cc:dd:ee:ff"));
@@ -132,6 +187,12 @@ test("windows95/index.html: CLI DeepAgents debajo de ICQGram, Bandeja con vista 
   assert.match(html, /#dacli \.dterm\{[^}]*background:#0c0c0c/);
   assert.match(html, /DA_COM_URL='\/api\/win95\/deepagents-comunicaciones'/);
   assert.match(html, /id="mfDa"/);
+  assert.match(html, /id="mfDaSubs"/);
+  assert.match(html, /id="mfDaPm"/);
+  assert.match(html, /function renderDaTree\(\)/);
+  assert.match(html, /var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW=\{\}/);
+  assert.match(html, /var bootLanzo=false/);
+  assert.match(html, /setTimeout\(function\(\)\{ if\(!bootLanzo\) boot\(\); \}, 3500\)/);
   assert.match(html, /label:'CLI DeepAgents'/);
   assert.match(html, /cli\.style\.top=\(4\+ih\+4\)\+'px'/);
   assert.match(html, /setInterval\(function\(\)\{ if\(!document\.hidden\) loadDaCom\(false\); \},15000\)/);

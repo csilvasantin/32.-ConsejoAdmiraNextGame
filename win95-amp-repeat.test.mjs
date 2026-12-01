@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 const toggle=html.slice(html.indexOf('function mpToggleRepeat(){'),html.indexOf('function mpPrevPiece(){'));
 test('repetir activa y desactiva ambos buffers sin cambiar pieza, pausa ni posición',()=>{
   const vids=[{loop:false,currentTime:12},{loop:false,currentTime:0}];

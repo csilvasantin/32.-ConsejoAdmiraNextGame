@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 function setup(){
   const videos=[{paused:true,currentTime:17},{paused:false,currentTime:3}];
   const c={MP:{mode:'video',rate:1},mpAllVids:()=>videos};

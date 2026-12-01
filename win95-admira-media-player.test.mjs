@@ -134,3 +134,17 @@ test('#7845: seek clamps to media bounds, updates time and ignores unavailable d
     assert.equal(video.currentTime, 0);
   }
 });
+
+test('t148u: menú Enviar a los ventiladores de AdmiraNeXT05 con el pase de admira.store', () => {
+  assert.match(html, /<span data-mp-menu="enviar">E<u>n<\/u>viar<\/span>/);
+  assert.match(html, /enviar:mpVentMenu\(\)/);
+  assert.match(html, /var MP_VENT_API='https:\/\/www\.admira\.store\/supercomputer\/pc-cocina\/api'/);
+  assert.match(html, /e\.origin!=='https:\/\/www\.admira\.store'/);
+  const src = readFileSync(new URL('./windows95/apps/mediaplayer.js', import.meta.url), 'utf8');
+  const i = src.indexOf('function mpVentEscena('), j = src.indexOf('function mpEnviarVentilador(');
+  const ctx = vm.createContext({}); vm.runInContext(src.slice(i, j) + ';this.f=mpVentEscena;', ctx);
+  const uno = JSON.parse(JSON.stringify(ctx.f({ modo: 'secuencia', piezas: ['p-1'], audio: { ventilador: 1 } }, 3, 'x-9')));
+  assert.equal(uno.modo, 'independiente'); assert.deepEqual(uno.ids['3'], ['x-9']); assert.deepEqual(uno.ids['1'], ['p-1']);
+  const todos = JSON.parse(JSON.stringify(ctx.f({ modo: 'independiente', ids: { 1: ['a'] } }, 0, 'x-9')));
+  assert.deepEqual(todos, { modo: 'repetir', piezas: ['x-9'] });
+});

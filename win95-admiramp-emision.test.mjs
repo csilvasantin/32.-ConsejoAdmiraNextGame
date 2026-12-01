@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 import { SCREEN, TAGS, TAGS_WINAMP, LISTAS, tagsDeLista } from "./win95-emision-lib.mjs";
 import * as api from "./functions/api/win95/emision.js";
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from "./functions/_puerta.js";
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+const html = win95Fuente();
 
 test("#7751: la lista winamp existe, es solo #winamp y la lista por defecto sigue siendo la del Media Player", () => {
   assert.deepEqual(TAGS_WINAMP, ["winamp"]);

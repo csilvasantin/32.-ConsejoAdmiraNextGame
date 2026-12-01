@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+import { win95Fuente } from './win95-fuente.mjs';
+const html=win95Fuente();
 function setup(){
   const classes=new Set(), updates=[];
   const context={CONFIG:{tracks:[{src:'/one.mp3',duration:0},{src:'/two.mp3',duration:0}]},PL:{cur:0,state:'play'},A:{el:{duration:278,currentTime:51},trackSrc:'/one.mp3'},MARQ:{dirty:false},SEQ:{step:0,spb:1},

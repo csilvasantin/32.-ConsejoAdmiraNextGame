@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import { win95Fuente } from './win95-fuente.mjs';
 
-const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+const html=win95Fuente();
 function setup(mode='video',duration=60,swap=null){
   const video={duration,currentTime:20}, attrs={};
   const track={offsetWidth:111,setAttribute:(k,v)=>attrs[k]=v};

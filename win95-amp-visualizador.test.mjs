@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+import { win95Fuente } from './win95-fuente.mjs';
+const html = win95Fuente();
 
 test("#7858 un clic en la pantalla alterna espectro/osciloscopio, lo anuncia y lo recuerda", () => {
   assert.match(html, /qs\('#lcd'\)\.addEventListener\('click',toggleVizMode\)/);

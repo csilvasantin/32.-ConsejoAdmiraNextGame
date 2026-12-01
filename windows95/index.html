@@ -823,6 +823,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #mlList .lvh .lvhc{position:relative;box-sizing:border-box}
 #mlList .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
 #mlList .lv-flex{flex:1 1 auto;min-width:64px;width:auto!important}
+.lvh .lvhc.lv-sort{cursor:pointer;-webkit-user-select:none;user-select:none}
+.lvh .lvhc.lv-sort:active{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #mlPrev{position:absolute;left:calc(var(--mail-fold) + 8px);right:3px;top:calc(var(--mail-split) + 4px);bottom:26px;padding:6px 8px;overflow:hidden;background:#fff;line-height:15px;white-space:pre-wrap;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #mlPrev .mh{margin:-2px -4px 6px;padding:2px 4px 4px;border-bottom:1px solid #c0c0c0;color:#404040;font-size:10px;line-height:13px}
 #mail .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
@@ -4855,9 +4857,19 @@ function trashWhere(t){
   var p=t.from!==undefined?t.from:(t.def&&t.def.parent);
   return 'C:\\WINDOWS\\Escritorio'+(p&&FS[p]?'\\'+FS[p].name:'');
 }
+function trashValorCol(it, key){
+  if(!it) return '';
+  if(key==='Nombre') return (it.def&&(it.def.label||it.def.name))||'';
+  if(key==='Ubicación original') return trashWhere(it);
+  if(key==='Fecha de eliminación') return it.when?it.when.getTime():0;
+  if(key==='Tipo') return itemMeta(it.def).type||'';
+  return '';
+}
 function renderTrash(){
-  var cols=[['Nombre',150],['Ubicación original',126],['Fecha de eliminación',112],['Tipo',110]], h=lvHeader(cols);
-  TRASH.forEach(function(it,i){ var w=it.when; h+=lvRow(i,cols,[esc(it.def.label||it.def.name||''),esc(trashWhere(it)),pad2(w.getDate())+'/'+pad2(w.getMonth()+1)+'/1997 '+pad2(w.getHours())+':'+pad2(w.getMinutes()),esc(itemMeta(it.def).type)],i===TRSEL); });
+  var cols=[['Nombre',150],['Ubicación original',126],['Fecha de eliminación',112],['Tipo',110]];
+  var rows=gridAplicar(TRASH.slice(), 'trash', {key:'Fecha de eliminación', dir:-1}, trashValorCol);
+  var h=lvHeader(cols,{gridId:'trash',sortDef:{key:'Fecha de eliminación', dir:-1}});
+  rows.forEach(function(it){ var i=TRASH.indexOf(it), w=it.when; h+=lvRow(i,cols,[esc(it.def.label||it.def.name||''),esc(trashWhere(it)),pad2(w.getDate())+'/'+pad2(w.getMonth()+1)+'/1997 '+pad2(w.getHours())+':'+pad2(w.getMinutes()),esc(itemMeta(it.def).type)],i===TRSEL); });
   if(!TRASH.length) h+='<div style="padding:8px 6px;color:#808080">La Papelera de reciclaje está vacía.</div>';
   qs('#trList').innerHTML=h; qs('#trSt').textContent=TRASH.length+' objeto(s)'+(hiddenCount()?' · '+hiddenCount()+' elemento(s) del sistema ocultos':'');
   qs('#trRestore').disabled=TRSEL<0; qs('#trEmpty').disabled=!TRASH.length;
@@ -4964,7 +4976,8 @@ function trashBgMenu(x,y){
 }
 function wireTrash(){
   var list=qs('#trList');
-  list.addEventListener('click',function(e){ var r=e.target.closest('.lvr'); if(!r){ TRSEL=-1; renderTrash(); return; } TRSEL=+r.getAttribute('data-i'); lvSelect(list,TRSEL); qs('#trRestore').disabled=false; var del=qs('#trDelete'); if(del) del.disabled=false; });
+  wireGridSort(list, 'trash', function(){ renderTrash(); }, {key:'Fecha de eliminación', dir:-1});
+  list.addEventListener('click',function(e){ if(e.target.closest('.lvhc[data-sort]')) return; var r=e.target.closest('.lvr'); if(!r){ TRSEL=-1; renderTrash(); return; } TRSEL=+r.getAttribute('data-i'); lvSelect(list,TRSEL); qs('#trRestore').disabled=false; var del=qs('#trDelete'); if(del) del.disabled=false; });
   list.addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr'); if(!r) return; var i=+r.getAttribute('data-i'), it=TRASH[i]; if(it) msgBox('Papelera de reciclaje','Para abrir «'+(it.def.label||it.def.name)+'», restáurelo primero.','info'); });
   list.addEventListener('contextmenu',function(e){
     e.preventDefault(); e.stopPropagation();
@@ -6103,19 +6116,29 @@ function napFillPlSel(){
   }
   if(!has&&sel.options.length){ sel.selectedIndex=0; plSelect(sel.value); }
 }
+function napValorHome(p, key){
+  if(!p) return '';
+  if(key==='#') return (p._i||0)+1;
+  if(key==='Nombre') return p.titulo||p.name||'';
+  if(key==='Tipo') return napTipo(p);
+  return '';
+}
 function napRenderHome(){
   var box=qs('#napHome'); if(!box) return;
   napFillPlSel();
-  var tag=plSelected(), list=plResolve(tag), h=lvHeader(COLS_HOME), i,p,tipo,xbtn;
+  var tag=plSelected(), list=plResolve(tag), i,p,tipo,xbtn, rows, gridId='nap:home:'+(tag||'default');
+  list.forEach(function(it,idx){ it._i=idx; });
+  rows=gridAplicar(list.slice(), gridId, null, napValorHome);
+  var h=lvHeader(COLS_HOME,{gridId:gridId});
   if(!list.length){
     box.innerHTML=h+'<div class="lvmsg">Esta playlist está vacía. En Biblioteca pulsa Añadir, o espera a que cargue el catálogo de admira.studio.</div>';
     return;
   }
-  for(i=0;i<list.length;i++){
-    p=list[i]; tipo=napTipo(p);
+  rows.forEach(function(p){
+    i=list.indexOf(p); tipo=napTipo(p);
     xbtn='<button type="button" class="btn nap-x" data-x="'+i+'" title="Quitar de esta playlist">×</button>';
     h+=lvRow(i,COLS_HOME,[String(i+1),esc(p.titulo||p.name||('Pieza '+(i+1))),tipo,xbtn],typeof MP!=='undefined'&&!MP.localPlaying&&i===MP.piece);
-  }
+  });
   box.innerHTML=h;
   napWireHomeDrag();
 }
@@ -6282,13 +6305,41 @@ function napError(msg){
 }
 function lvHeader(cols, opts){
   opts=opts||{};
+  var S=window.Win95GridSort;
+  var sort=opts.sort;
+  if(!sort&&opts.gridId&&S&&typeof S.leerOrden==='function') sort=S.leerOrden(opts.gridId, opts.sortDef);
   return '<div class="lvh">'+cols.map(function(c,i){
     var flex=opts.flex&&c[0]===opts.flex;
-    var cls='lvhc'+(flex?' lv-flex':'');
+    var sortable=opts.sortable!==false;
+    var cls='lvhc'+(flex?' lv-flex':'')+(sortable?' lv-sort':'');
     var style=flex?('min-width:'+c[1]+'px'):('width:'+c[1]+'px');
     var grip=opts.resize?'<i class="lv-resizer" data-col="'+i+'"></i>':'';
-    return '<div class="'+cls+'" data-col="'+i+'" style="'+style+'">'+c[0]+grip+'</div>';
+    var arrow=sort&&sort.key===c[0]?(sort.dir<0?' ▼':' ▲'):'';
+    var sortAttr=sortable?' data-sort="'+c[0]+'"':'';
+    return '<div class="'+cls+'" data-col="'+i+'"'+sortAttr+' style="'+style+'">'+c[0]+arrow+grip+'</div>';
   }).join('')+'</div>';
+}
+function wireGridSort(box, gridId, rerender, def){
+  if(!box||box.getAttribute('data-lv-sort')==='1') return;
+  box.setAttribute('data-lv-sort','1');
+  box.addEventListener('click',function(e){
+    if(e.target.closest('.lv-resizer')) return;
+    var hc=e.target.closest('.lvhc[data-sort]');
+    if(!hc||!box.contains(hc)) return;
+    e.preventDefault(); e.stopPropagation();
+    var S=window.Win95GridSort;
+    var id=typeof gridId==='function'?gridId():gridId;
+    var d=typeof def==='function'?def():def;
+    if(S&&typeof S.guardarOrden==='function') S.guardarOrden(id, S.alternarOrden(S.leerOrden(id, d), hc.getAttribute('data-sort')));
+    if(rerender) rerender();
+  }, true);
+}
+function gridAplicar(list, gridId, def, valor){
+  var S=window.Win95GridSort;
+  if(!S||typeof S.ordenarFilas!=='function') return list;
+  var sort=S.leerOrden(gridId, def);
+  if(!sort||!sort.key) return list;
+  return S.ordenarFilas(list, {key:sort.key, dir:sort.dir, tipo:S.tipoColumna(sort.key), valor:valor});
 }
 function lvRow(i,cols,cells,sel,opts){
   opts=opts||{};
@@ -6300,9 +6351,20 @@ function lvRow(i,cols,cells,sel,opts){
 }
 function lvSelect(box,i){ qsa('.lvr',box).forEach(function(r){ r.classList.toggle('sel',+r.getAttribute('data-i')===i); }); }
 
+function napValorRes(r, key){
+  if(!r) return '';
+  if(key==='Nombre de archivo') return r.f||'';
+  if(key==='Tamaño') return napSize(r)||0;
+  if(key==='Bitrate') return r.br||'';
+  if(key==='Duración') return napDur(r)||0;
+  if(key==='Usuario') return r.user||'';
+  if(key==='Conexión') return r.con||'';
+  return '';
+}
 function napRenderRes(){
-  var h=lvHeader(COLS_RES);
-  NAP.results.forEach(function(r,i){ h+=lvRow(i,COLS_RES,[esc(r.f),r.size>0||napDur(r)>0?fmtMB(napSize(r)):'—',r.br,napDur(r)>0?fmt(napDur(r)):'—',esc(r.user),'<span class="dot" style="background:'+CON[r.con].col+'"></span>'+r.con],i===NAP.sel); });
+  var rows=gridAplicar(NAP.results.slice(), 'nap:res', null, napValorRes);
+  var h=lvHeader(COLS_RES,{gridId:'nap:res'});
+  rows.forEach(function(r){ var i=NAP.results.indexOf(r); h+=lvRow(i,COLS_RES,[esc(r.f),r.size>0||napDur(r)>0?fmtMB(napSize(r)):'—',r.br,napDur(r)>0?fmt(napDur(r)):'—',esc(r.user),'<span class="dot" style="background:'+CON[r.con].col+'"></span>'+r.con],i===NAP.sel); });
   if(NAP.msg) h+='<div class="lvmsg">'+esc(NAP.msg)+'</div>';
   qs('#napRes').innerHTML=h;
   qs('#napDl').disabled=NAP.sel<0;
@@ -6313,9 +6375,19 @@ function napStatus(){
   if(act.length){ var x=act[0]; s+=' · quedan '+fmtEta(napSize(x.r)*1024*(1-x.p)/x.kb)+' (en 1999)'; }
   qs('#napS2').textContent=s;
 }
+function napValorX(x, key){
+  if(!x) return '';
+  if(key==='Nombre de archivo') return (x.r&&x.r.f)||'';
+  if(key==='Estado') return x.state==='done'?'Completado':'Descargando';
+  if(key==='Progreso') return Number(x.p)||0;
+  if(key==='Velocidad') return Number(x.kb)||0;
+  if(key==='Usuario') return (x.r&&x.r.user)||'';
+  return '';
+}
 function napRenderX(){
-  var h=lvHeader(COLS_X);
-  NAP.xfers.forEach(function(x,i){ var done=x.state==='done'; h+=lvRow(i,COLS_X,[esc(x.r.f),done?'Completado':'Descargando','<span class="pbar"><i style="width:'+Math.round(x.p*100)+'%"></i></span>',done?'—':x.kb.toFixed(1).replace('.',',')+' KB/s',esc(x.r.user)],i===NAP.xsel); });
+  var rows=gridAplicar(NAP.xfers.slice(), 'nap:x', null, napValorX);
+  var h=lvHeader(COLS_X,{gridId:'nap:x'});
+  rows.forEach(function(x){ var i=NAP.xfers.indexOf(x), done=x.state==='done'; h+=lvRow(i,COLS_X,[esc(x.r.f),done?'Completado':'Descargando','<span class="pbar"><i style="width:'+Math.round(x.p*100)+'%"></i></span>',done?'—':x.kb.toFixed(1).replace('.',',')+' KB/s',esc(x.r.user)],i===NAP.xsel); });
   qs('#napX').innerHTML=h;
   var cur=NAP.xfers[NAP.xsel]; qs('#napPlay').disabled=!(cur&&cur.state==='done');
   napStatus();
@@ -6391,16 +6463,26 @@ function napDrainProbe(){
     return;
   }
 }
+function napValorLib(rec, key){
+  if(!rec) return '';
+  if(key==='Nombre de archivo') return napLibNombre(rec);
+  if(key==='Tamaño') return Number(rec.size)||0;
+  if(key==='Tipo') return napTipo(rec);
+  if(key==='Duración') return Number(rec.duracion)||0;
+  return '';
+}
 function napRenderLib(){
-  var list=napBiblioteca(), h=lvHeader(COLS_LIB), i, rec, tam, dur, tipo, del, add;
+  var list=napBiblioteca(), rec, tam, dur, tipo, del, add, rows, i;
   var play=qs('#napLibPlay');
+  rows=gridAplicar(list.slice(), 'nap:lib', null, napValorLib);
+  var h=lvHeader(COLS_LIB,{gridId:'nap:lib'});
   if(!list.length){
     qs('#napLib').innerHTML=h+'<div class="lvmsg">No hay descargas todavía. Busca en admira.studio y pulsa Descargar; lo completado aparece aquí y se recuerda en este PC.</div>';
     if(play) play.disabled=true;
     return;
   }
-  for(i=0;i<list.length;i++){
-    rec=list[i];
+  rows.forEach(function(rec){
+    i=list.indexOf(rec);
     tam=Number(rec.size)>0?fmtMB(rec.size/1024/1024):'—';
     dur=Number(rec.duracion)>0?fmt(rec.duracion):'—';
     tipo=napTipo(rec);
@@ -6408,7 +6490,7 @@ function napRenderLib(){
     add='<button type="button" class="btn nap-add" data-add="'+i+'">Añadir</button>';
     h+=lvRow(i,COLS_LIB,[esc(napLibNombre(rec)),tam,tipo,dur,del,add],i===NAP.libSel);
     if(!(Number(rec.duracion)>0)) napFillDuration(rec);
-  }
+  });
   qs('#napLib').innerHTML=h; if(play) play.disabled=NAP.libSel<0;
 }
 function napStopAudio(){
@@ -6852,7 +6934,11 @@ function wireNap(){
   if(plSel) plSel.addEventListener('change',function(){ plSelect(plSel.value); });
   var plNew=qs('#napPlNew'); if(plNew) plNew.addEventListener('click',function(e){ e.stopPropagation(); napNuevaPlaylist(); });
   var plTag=qs('#napPlAddTag'); if(plTag) plTag.addEventListener('click',function(e){ e.stopPropagation(); napPedirTag(); });
-  qs('#napRes').addEventListener('click',function(e){ var r=e.target.closest('.lvr'); if(!r) return; NAP.sel=+r.getAttribute('data-i'); lvSelect(qs('#napRes'),NAP.sel); qs('#napDl').disabled=false; });
+  wireGridSort(qs('#napRes'), 'nap:res', function(){ napRenderRes(); });
+  wireGridSort(qs('#napX'), 'nap:x', function(){ napRenderX(); });
+  wireGridSort(qs('#napLib'), 'nap:lib', function(){ napRenderLib(); });
+  wireGridSort(qs('#napHome'), function(){ return 'nap:home:'+(plSelected()||'default'); }, function(){ napRenderHome(); });
+  qs('#napRes').addEventListener('click',function(e){ if(e.target.closest('.lvhc[data-sort]')) return; var r=e.target.closest('.lvr'); if(!r) return; NAP.sel=+r.getAttribute('data-i'); lvSelect(qs('#napRes'),NAP.sel); qs('#napDl').disabled=false; });
   qs('#napRes').addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr'); if(!r) return; NAP.sel=+r.getAttribute('data-i'); if(NAP.importar) napImportarResult(); else napDownload(); });
   qs('#napDl').addEventListener('click',function(){ if(NAP.importar) napImportarResult(); else napDownload(); });
   qs('#napX').addEventListener('click',function(e){ var r=e.target.closest('.lvr'); if(!r) return; NAP.xsel=+r.getAttribute('data-i'); lvSelect(qs('#napX'),NAP.xsel); var x=NAP.xfers[NAP.xsel]; qs('#napPlay').disabled=!(x&&x.state==='done'); });
@@ -8403,10 +8489,33 @@ function mailDelete(m){
   return true;
 }
 function mailRefrescar(){ var w=qs('#mail'); if(w&&w.style.display==='block') renderMail(); updateTrayMail(); }
+function mailGridId(){ return 'mail:'+MVIEW+(MVIEW==='sent'&&SENT_AGENTE?':'+SENT_AGENTE:''); }
+function mailOrdenDefecto(view){
+  if(view==='sent') return {key:'Inicio', dir:-1};
+  if(view==='arq') return {key:'Enviada', dir:-1};
+  if(view==='del') return null;
+  return {key:'Recibido', dir:-1};
+}
+function mailValorCol(m, key){
+  if(key==='De') return (m&&(m.from||m.de))||'';
+  if(key==='Para') return (m&&(m.to||m.para))||'';
+  if(key==='Equipo') return (m&&(m.equipo||m.maquina))||'';
+  if(key==='App') return (m&&m.app)||'';
+  if(key==='Asunto') return (m&&(m.subj||m.asunto))||'';
+  if(key==='Estado') return (m&&(m.estadoEs||m.estado))||'';
+  if(key==='Recibido') return (m&&(Number(m.cuandoMs)||m.when||m.fecha))||'';
+  if(key==='Enviada') return (m&&(Number(m.enviadoMs||m.cuandoMs)||m.enviado))||'';
+  if(key==='Inicio') return (m&&(Number(m.inicioMs)||m.inicio))||'';
+  if(key==='Fin') return (m&&(Number(m.finMs)||m.fin))||'';
+  return (m&&m[key])||'';
+}
+function mailOrdenar(list, gridId){
+  return gridAplicar(list, gridId||mailGridId(), mailOrdenDefecto(MVIEW), mailValorCol);
+}
 function mailList(){
   var list=mailListTodos().filter(mailVisible);
   if(SENT_HOY) list=list.filter(mailEsHoy);
-  return list;
+  return mailOrdenar(list, mailGridId());
 }
 function mailListTodos(){
   if(MVIEW==='da'){
@@ -8781,7 +8890,7 @@ function renderMail(){
   var list=mailList();
   var cols, cells;
   cols=mailColsFor(MVIEW);
-  var mailLv={resize:true,flex:'Asunto'};
+  var mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto(MVIEW)};
   var h=lvHeader(cols,mailLv);
   list.forEach(function(m,i){
     if(MVIEW==='sent') cells=SENT_AGENTE?[esc(m.subj),esc(m.estadoEs||''),esc(horaOFecha(m.inicio)),esc(horaOFecha(m.fin))]:[esc(m.to),esc(m.subj),esc(m.estadoEs||''),esc(horaOFecha(m.inicio)),esc(horaOFecha(m.fin))];
@@ -9774,7 +9883,9 @@ function avisoSelloNuevo(){
     if(grupoEl) setMailView('arq', {grupo:grupoEl.getAttribute('data-arq-grupo')});
   });
   wireMailFolderDrag();
+  wireGridSort(qs('#mlList'), mailGridId, function(){ renderMail(); }, function(){ return mailOrdenDefecto(MVIEW); });
   qs('#mlList').addEventListener('click',function(e){
+    if(e.target.closest('.lvhc[data-sort],.lv-resizer')) return;
     var r=e.target.closest('.lvr'); if(!r) return;
     MSEL=+r.getAttribute('data-i');
     var list=mailList();
@@ -9860,12 +9971,21 @@ function daEquipoDe(c){
   if(L&&typeof L.equipoCarpetaDe==='function'){ var e=L.equipoCarpetaDe(c&&(c.maquina||c.equipo||'')); if(e&&e.nombre) return e.nombre; }
   return (c&&(c.maquina||c.equipo))||'';
 }
+function daLatidosMap(){
+  var out={}, ag=((DACOM&&DACOM.datos&&DACOM.datos.agentes)||[]);
+  ag.forEach(function(a){ if(a&&a.persona&&a.latido) out[a.persona]=a.latido; });
+  return out;
+}
 function daAppDe(c){
   var L=window.Win95DeepAgentsCli;
+  if(L&&typeof L.completarAppDesdeLatido==='function'){
+    var filled=L.completarAppDesdeLatido(c||{}, daLatidosMap());
+    if(filled&&(filled.app==='CLI'||filled.app==='App')) return filled.app;
+  }
   if(L&&typeof L.tipoAppDe==='function'){ var a=L.tipoAppDe(c||{}); if(a) return a; }
-  var blob=String((c&&(c.host||c.origen||c.app||c.fuente||''))||'').toLowerCase();
-  if(/cli/.test(blob)&&!/desktop|escritorio/.test(blob)) return 'CLI';
-  if(/desktop|escritorio|app/.test(blob)) return 'App';
+  var blob=String((c&&(c.host||c.origen||c.app||c.fuente||c.open||c.runtime||''))||'').toLowerCase();
+  if(/(desktop|escritorio|-app\b|(^|[^a-z0-9])app([^a-z0-9]|$))/.test(blob)) return 'App';
+  if(/((^|[^a-z0-9])cli([^a-z0-9]|$)|-cli\b)/.test(blob)) return 'CLI';
   return '';
 }
 function daMailsDe(d){
@@ -9873,7 +9993,7 @@ function daMailsDe(d){
 }
 function renderMailDa(){
   var DAMAILSV=mailList();
-  var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
+  var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto('da')}, h=lvHeader(cols,mailLv);
   DAMAILSV.forEach(function(m,i){
     var cells=DA_SEL&&DA_SEL.id?[esc(m.from),esc(m.to),esc(m.equipo||''),esc(m.app||''),esc(m.subj),esc(m.estado||''),esc(m.when||m.fecha)]:[esc(m.from),esc(m.to),esc(m.equipo||''),esc(m.app||''),esc(m.subj),esc(m.when||m.fecha)];
     h+=lvRow(i,cols,cells,i===MSEL,mailLv).replace('class="lvr','class="lvr'+(m.unread?' unread':''));
@@ -10031,7 +10151,7 @@ function arqCorta(f){ var x=String(f||''); return /^\d\d-\d\d-\d{4} /.test(x)?x.
 function horaOFecha(f){ var x=String(f||''); if(!x) return '—'; if(SENT_HOY&&/^\d\d-\d\d-\d{4} /.test(x)) return x.slice(11); return arqCorta(x); }
 function renderMailArq(){
   var ARQMAILSV=(typeof mailListTodos==='function'?mailListTodos():ARQMAILS).filter(mailVisible);
-  var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto'}, h=lvHeader(cols,mailLv);
+  var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto('arq')}, h=lvHeader(cols,mailLv);
   ARQMAILSV.forEach(function(m,i){
     var asu=(m.directa?'★ Petición directa · ':'')+(m.auto?'⏱ Sola · ':'')+(m.accion||m.subj);
     h+=lvRow(i,cols,[esc(m.paraAg),(m.directa?'<span class="marca-dir">':'')+esc(asu)+(m.directa?'</span>':''),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,Object.assign({},mailLv,{cls:m.directa?'directa':''}));
@@ -11677,11 +11797,13 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Carpetas reordenables de la bandeja + Ayuda con historial de releases. */
-  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261201-r425-vistas';
+  import * as Win95GridSort from '/win95-grid-sort-lib.mjs?v=20261201-r426-sort';
+  import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261201-r426-sort';
   import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-ive';
   import * as Win95MisionesDirectas from '/win95-misiones-directas-lib.mjs?v=20261201-misiones-directas';
-  import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-r425-vistas';
+  import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-r426-sort';
   import * as Win95Ayuda from '/win95-ayuda-lib.mjs?v=20261130-guardia';
+  window.Win95GridSort = Win95GridSort;
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;
   window.Win95MisionesDirectas = Win95MisionesDirectas;
@@ -11689,6 +11811,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   window.Win95Ayuda = Win95Ayuda;
   if (typeof renderArqTree === 'function') renderArqTree();
   if (typeof renderDaTree === 'function') renderDaTree();
+  if (typeof renderMail === 'function'){ var mw=document.getElementById('mail'); if(mw&&mw.style.display==='block') renderMail(); }
   if (typeof wireMailFolderDrag === 'function') wireMailFolderDrag();
   if (typeof wireHelp === 'function') wireHelp();
   window.dispatchEvent(new Event('win95-ayuda-ready'));

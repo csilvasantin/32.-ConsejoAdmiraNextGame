@@ -126,22 +126,30 @@ export function textoNovedades(novedades) {
   return xs.map((s) => '· ' + s).join('\n');
 }
 
-export async function cargarReleases(fetchFn, { releasesUrl = RELEASES_URL, versionUrl = VERSION_URL, seed = [] } = {}) {
+export const RELEASES_URLS = Object.freeze([RELEASES_URL, '/windows95/releases.json']);
+
+async function fetchJson(f, url) {
+  const u = url + (url.includes('?') ? '&' : '?') + 'nc=' + Date.now();
+  const r = await f(u, { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
+  if (!r || !r.ok) return null;
+  try { return await r.json(); } catch { return null; }
+}
+
+export async function cargarReleases(fetchFn, { releasesUrl = RELEASES_URL, versionUrl = VERSION_URL, seed = [], releasesUrls } = {}) {
   const f = fetchFn || (typeof fetch === 'function' ? fetch : null);
   let viva = null;
   let live = [];
   if (f) {
-    try {
-      const r = await f(versionUrl + (versionUrl.includes('?') ? '&' : '?') + 'nc=' + Date.now(), { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
-      if (r && r.ok) viva = await r.json();
-    } catch (_) {}
-    try {
-      const r = await f(releasesUrl + (releasesUrl.includes('?') ? '&' : '?') + 'nc=' + Date.now(), { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } });
-      if (r && r.ok) {
-        const j = await r.json();
-        live = Array.isArray(j) ? j : (j && j.releases) || [];
-      }
-    } catch (_) {}
+    try { viva = await fetchJson(f, versionUrl); } catch (_) {}
+    const urls = releasesUrls || (releasesUrl && releasesUrl !== RELEASES_URL ? [releasesUrl] : RELEASES_URLS);
+    for (const u of urls) {
+      try {
+        const j = await fetchJson(f, u);
+        if (!j) continue;
+        const arr = Array.isArray(j) ? j : (j && j.releases) || [];
+        if (arr.length) { live = live.concat(arr); }
+      } catch (_) {}
+    }
   }
   const releases = mergeReleases([seed, live, viva ? [viva] : []]);
   return { releases, version: viva, vista: pintarAyuda(releases, viva) };

@@ -76,3 +76,11 @@ test('Ayuda abre ventana Win95 (no solo Netscape) y deploy.sh extiende releases.
   assert.match(deploy, /releases\.json/);
   assert.match(puerta, /\/releases\.json/);
 });
+
+test('la Ayuda vive en su propio script y recarga la librería si aún no está', () => {
+  assert.match(html, /import \* as Win95Ayuda from '\/win95-ayuda-lib\.mjs\?v=20261201-r429-ayuda'/);
+  assert.match(html, /import\('\/win95-ayuda-lib\.mjs\?v=20261201-r429-ayuda'\)/);
+  const ayudaBlock = html.split('import * as Win95Ayuda')[1].split('</script>')[0];
+  assert.doesNotMatch(ayudaBlock, /Win95Snap|Win95IdeasUI/, 'Snap e Ideas no pueden tumbar la Ayuda');
+  assert.match(html, /win95-ayuda-ready/);
+});

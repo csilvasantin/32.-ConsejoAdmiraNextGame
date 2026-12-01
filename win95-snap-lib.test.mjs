@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  SNAP_LAYOUTS, zonasDe, enBordeSuperior, selectorGeometria, celdaEn, zonasLibres, siguienteZona,
+  SNAP_LAYOUTS, SNAP_TRIGGER_PX, zonasDe, enBordeSuperior, acercandoAlBorde, selectorGeometria, celdaEn, zonasLibres, siguienteZona,
 } from "./win95-snap-lib.mjs";
 
 const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "windows95/index.html"), "utf8");
@@ -31,12 +31,19 @@ test("las zonas cubren el escritorio entero sin huecos ni solapes", () => {
   assert.deepEqual(zonasDe("nada", 640, 452), []);
 });
 
-test("el selector se abre solo en el borde superior", () => {
+test("el umbral del borde es 24 px, no 6: la barra de título cabe al pegar la ventana arriba", () => {
+  assert.equal(SNAP_TRIGGER_PX, 24);
   assert.equal(enBordeSuperior(0), true);
   assert.equal(enBordeSuperior(-3), true);
   assert.equal(enBordeSuperior(6), true);
+  assert.equal(enBordeSuperior(12), true, "centro de la barra de título (~12 px) al pegar arriba");
+  assert.equal(enBordeSuperior(24), true);
   assert.equal(enBordeSuperior(40), false);
   assert.equal(enBordeSuperior(NaN), false);
+  // El gesto real: ventana a top=0 y puntero en el centro de la barra, no en y=1.
+  assert.equal(acercandoAlBorde({ pointerY: 12, windowTop: 0 }), true);
+  assert.equal(acercandoAlBorde({ pointerY: 30, windowTop: 18 }), true, "la ventana ya está a menos de 24 px");
+  assert.equal(acercandoAlBorde({ pointerY: 80, windowTop: 80 }), false);
 });
 
 test("cada celda del selector apunta a su zona", () => {
@@ -61,7 +68,7 @@ test("las ventanas siguientes rellenan las zonas libres (en tres partes, el cent
 });
 
 test("index.html engancha el ajuste al arrastre de las ventanas", () => {
-  assert.match(html, /import \* as Win95Snap from '\/win95-snap-lib\.mjs/);
+  assert.match(html, /import \* as Win95Snap from '\/win95-snap-lib\.mjs\?v=20261201-r429-snap'/);
   assert.match(html, /window\.Win95Snap = Win95Snap/);
   assert.match(html, /function win95SnapCtl\(\)/);
   assert.match(html, /sn\.dragStart\(win,e\)/);

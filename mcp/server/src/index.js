@@ -36,6 +36,7 @@ import { crearAvisos } from './avisos.js';
 import { crearEquipos } from './equipos.js';
 import { personaCanonica as personaFlota } from './flota.js';
 import { leerVelocidad } from './velocidad.js';
+import { leerComDeepAgents, listarComDeepAgents } from './comunicaciones-da.js';
 import { latir, leerLatidos, vigentes, latidoPorEncargo, latidoPorActividad, leerDiarioHoy, misionesHoyPublicas, diaMadrid as diaMadridLatido, MIN_DEFECTO, MIN_MAX } from './latido.js';
 const NOMBRE = 'admira-live-mcp';
 
@@ -141,6 +142,21 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
     ]);
     if (presencia.e) throw new Error(`no se pudo leer la presencia de bot.yokup.com (${presencia.e})`);
     return texto(censoBots({ salud: salud.r || null, errorSalud: salud.e || null, presencia: presencia.r, ahoraMs: (deps.now || Date.now)() }));
+  }));
+
+  server.registerTool('com_deepagents', {
+    title: 'Com. DeepAgents (Correo Admira)',
+    description: 'Solo lectura: lista las comunicaciones de Correo Admira → Com. DeepAgents, filtrables por equipo (AdmiraNeXT01–05, MBP14, MBP16, Mac Studio, Mac Mini), DeepAgent (Trinity, Neo, Oráculo, Morfeo) o consejero (Actuales / Leyendas / Arquitecto o un nombre). Por defecto solo lo de hoy (Europe/Madrid); historial=true muestra días anteriores. El mismo mensaje puede salir en las tres vistas. No escribe nada.',
+    inputSchema: {
+      equipo: z.string().optional().describe('Filtro por máquina, p. ej. AdmiraNeXT02 o 02.'),
+      deepagent: z.string().optional().describe('Filtro por DeepAgent, p. ej. Neo, Trinity, Oráculo, Morfeo.'),
+      consejero: z.string().optional().describe('Filtro por consejero (Huang, Jobs, Elon…) o «actuales», «leyendas» o «Arquitecto».'),
+      historial: z.boolean().optional().describe('true = incluir días anteriores. Por defecto solo hoy.'),
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+  }, seguro(async (a) => {
+    const datos = await leerComDeepAgents(env, deps);
+    return texto(listarComDeepAgents(datos, { historial: !!a.historial, equipo: a.equipo, deepagent: a.deepagent, consejero: a.consejero, ahora: (deps.now || Date.now)() }));
   }));
 
   server.registerTool('flota_estado', {
@@ -602,7 +618,7 @@ export async function manejar(request, env, deps = {}) {
     return json({ nombre: NOMBRE, version: env.VERSION || '', sitio: env.SITIO || 'https://www.admira.live',
       que_es: 'MCP de admira.live: los consejeros del Consejo de Silicio, la flota y AgoraMatrix como herramientas MCP por HTTP.',
       endpoint_mcp: `${url.origin}/mcp`, transporte: 'streamable-http', autenticacion: 'Authorization: Bearer <MCP_KEY> (o ?key=)',
-      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
+      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
       latido_consejeros: `${url.origin}/consejeros/latido`,
       bandeja_consejeros: `${url.origin}/consejero/mensajes`,
       despertar_consejero: `${url.origin}/consejero/despertar`,

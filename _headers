@@ -108,3 +108,14 @@
 /windows95/releases.json
   Cache-Control: public, max-age=60, must-revalidate
 
+
+# Win95: el correo (Hoy/vistas) vive en index.html; sin esto un cliente abierto o en caché sigue con las parejas planas.
+/windows95/index.html
+  Cache-Control: private, no-store
+
+/win95-deepagents-cli-lib.mjs
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-mail-folders-lib.mjs
+  Cache-Control: private, no-cache, must-revalidate
+

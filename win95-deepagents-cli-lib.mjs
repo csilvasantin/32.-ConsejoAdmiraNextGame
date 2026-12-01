@@ -97,11 +97,17 @@ export function asMs(v) {
   return Number.isFinite(p) ? p : 0;
 }
 
-/** «status-web · Jensen Huang (por orden de Carlos Silva,» → «Jensen Huang»; «JobsGrokBot» → «Jobs». */
+const PREFIJO_SISTEMA = /^(status-web|yokup-desk|yokup|task-web|bot-inbox|system)\b/i;
+
+/** «status-web · Jensen Huang (por orden de Carlos Silva,» → «Jensen Huang»; «JobsGrokBot» → «Jobs».
+ *  «por orden de Carlos» sin consejero → Arquitecto. Prefijos de sistema (status-web, yokup-desk)
+ *  sin un consejero real se quedan vacíos para que la carpeta sea «Sistema». */
 export function consejeroDe(from) {
-  let s = sanear(String(from || "")).replace(/^\s*[\w-]+\s*·\s*/, "");
-  s = s.replace(/\(.*$/, "").replace(/GrokBot\b/gi, "").replace(/\s+/g, " ").trim();
-  if (!s) return "Consejo de Silicio";
+  let s = sanear(String(from || ""));
+  const porOrden = /por orden de carlos/i.test(s);
+  s = s.replace(/^\s*[\w-]+\s*·\s*/, "");
+  s = s.replace(/\(.*$/, "").replace(/GrokBot\b/gi, "").replace(/\s*por orden de carlos.*$/i, "").replace(/\s+/g, " ").trim();
+  if (!s) return porOrden ? "Arquitecto" : "Consejo de Silicio";
   return s.slice(0, 60);
 }
 
@@ -112,16 +118,29 @@ export function maquinaDe(v) {
   return s.replace(/[^\w.\-áéíóúñ ]/gi, "").trim().slice(0, 40);
 }
 
+/** CLI o app de escritorio, a partir de host/origen/app del latido o del encargo. */
+export function tipoAppDe(c) {
+  const blob = plain([c && (c.host || c.origen || c.app || c.fuente || c.runtime || "")].filter(Boolean).join(" "));
+  if (!blob) return "";
+  if (/(^|[^a-z])cli([^a-z]|$)/.test(blob) && !/desktop|escritorio/.test(blob)) return "CLI";
+  if (/desktop|escritorio|(^|[^a-z])app([^a-z]|$)/.test(blob)) return "App";
+  return "";
+}
+
 /** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon».
  *  «Arquitecto» es Carlos (el firmante de las peticiones directas), no el agente homónimo. */
 export function nombreConsejeroCarpeta(from) {
+  const crudo = String(from || "");
   const raw = consejeroDe(from);
   const k = plain(raw);
   if (CONSEJERO_CARPETA[k]) return CONSEJERO_CARPETA[k];
   const first = plain(String(raw).split(/\s+/)[0] || "");
   if (first && CONSEJERO_CARPETA[first]) return CONSEJERO_CARPETA[first];
+  if (/por orden de carlos/i.test(crudo) && (!raw || agenteDe(raw))) return "Arquitecto";
+  if (PREFIJO_SISTEMA.test(crudo.trim()) && (agenteDe(raw) || !k || k === "consejodesilicio")) return "Sistema";
   if (agenteDe(from) || agenteDe(raw)) return null;
-  if (raw === "Consejo de Silicio") return "Consejo";
+  if (raw === "Consejo de Silicio" || raw === "Arquitecto") return raw === "Arquitecto" ? "Arquitecto" : "Consejo";
+  if (PREFIJO_SISTEMA.test(crudo.trim())) return "Sistema";
   return raw.slice(0, 24);
 }
 
@@ -213,6 +232,10 @@ export const EQUIPOS_DACOM = Object.freeze([
   { id: "admiranext05", nombre: "AdmiraNeXT05", claves: ["admiranext05", "admiranext5", "05"] },
   { id: "mbp14", nombre: "MBP14", claves: ["mbp14", "macbookpro14", "macbookpro14negro", "macbookpro14"] },
   { id: "mbp16", nombre: "MBP16", claves: ["mbp16", "macbookpro16"] },
+  { id: "mbaazul", nombre: "MBA Azul", claves: ["mbaazul", "macbookairazul", "macbookairazul"] },
+  { id: "mbaplata", nombre: "MBA Plata", claves: ["mbaplata", "macbookairplata", "macbookair16plata"] },
+  { id: "mbarosa", nombre: "MBA Rosa", claves: ["mbarosa", "macbookairrosa"] },
+  { id: "mbacrema", nombre: "MBA Crema", claves: ["mbacrema", "macbookaircrema"] },
   { id: "macstudio", nombre: "Mac Studio", claves: ["macstudio", "mac studio"] },
   { id: "macmini", nombre: "Mac Mini", claves: ["macmini", "mac mini"] },
 ]);
@@ -228,6 +251,7 @@ export const DEEPAGENTS_DACOM_CARPETA = Object.freeze([
 ]);
 
 export const ARQUITECTO_CARPETA = Object.freeze({ id: "arquitecto", nombre: "Arquitecto", cuenta: "arquitecto" });
+export const SISTEMA_CARPETA = Object.freeze({ id: "sistema", nombre: "Sistema", cuenta: "sistema" });
 
 export const CONSEJEROS_DACOM_ACTUALES = Object.freeze(
   listarConsejeros("coetaneos").map((c) => ({ id: plain(c.silla || c.persona), nombre: c.silla || c.persona, persona: c.persona, cuenta: "actuales" })),
@@ -254,6 +278,10 @@ export function equipoCarpetaDe(v) {
   if (m) return EQUIPOS_DACOM.find((e) => e.id === "admiranext0" + m[1]) || null;
   if (/mbp14|macbookpro14/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp14") || null;
   if (/mbp16|macbookpro16/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbp16") || null;
+  if (/macbookairazul|mbaazul/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbaazul") || null;
+  if (/macbookairrosa|mbarosa/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbarosa") || null;
+  if (/macbookaircrema|mbacrema/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbacrema") || null;
+  if (/macbookairplata|macbookair16plata|mbaplata/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "mbaplata") || null;
   if (/macstudio/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "macstudio") || null;
   if (/macmini/.test(k)) return EQUIPOS_DACOM.find((e) => e.id === "macmini") || null;
   return null;
@@ -277,6 +305,7 @@ export function consejeroCarpetaDe(from) {
   if (agenteDe(raw) && !plain(nombreConsejeroCarpeta(raw) || "") && plain(raw) !== "arquitecto") return null;
   const corto = nombreConsejeroCarpeta(raw);
   if (corto === "Arquitecto") return ARQUITECTO_CARPETA;
+  if (corto === "Sistema") return SISTEMA_CARPETA;
   const k = plain(corto || raw);
   if (k === "arquitecto" || k === "carlos" || k === "carlossilva" || k === "carlossilvasantin") return ARQUITECTO_CARPETA;
   const canon = personaCanonica(corto) || personaCanonica(raw);
@@ -395,12 +424,14 @@ export function agruparVistasDA(comunicaciones, ahora) {
     return { ...filaGrupo(c.id, c.nombre, items, t), cuenta: "leyendas", persona: c.persona };
   });
   const itemsArq = (porCons.get("arquitecto") || { items: [] }).items;
+  const itemsSis = (porCons.get("sistema") || { items: [] }).items;
   return {
     equipos,
     agentes: agentesFijos.concat(agentesExtra),
     actuales,
     leyendas,
     arquitecto: { ...filaGrupo("arquitecto", "Arquitecto", itemsArq, t), cuenta: "arquitecto" },
+    sistema: { ...filaGrupo("sistema", "Sistema", itemsSis, t), cuenta: "sistema" },
     actualesTotal: actuales.reduce((n, x) => n + x.total, 0),
     actualesHoy: actuales.reduce((n, x) => n + x.hoy, 0),
     leyendasTotal: leyendas.reduce((n, x) => n + x.total, 0),
@@ -522,6 +553,9 @@ export function desdeEncargoDA(raw, personaBandeja) {
     agenteId: ag.id,
     proyecto,
     maquina,
+    host: String(raw.host || raw.origen || raw.app || "").slice(0, 40),
+    origen: String(raw.origen || raw.host || "").slice(0, 40),
+    app: tipoAppDe({ host: raw.host, origen: raw.origen, app: raw.app, fuente: raw.fuente }),
     cuandoMs,
     acuseMs,
     cierreMs,

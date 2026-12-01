@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import {
-  iguales, tokenPresentado, aceptaTokenFlota, esMaquinaOFlota, rutasTokenMaquina,
+  iguales, tokenPresentado, aceptaTokenFlota, esMaquinaOFlota,
 } from "./win95-misiones-directas-auth.mjs";
+import { rutasTokenMaquina } from "./win95-misiones-directas-rutas.mjs";
 
 function req(headers) {
   return { headers: { get(k) { return headers[k] || headers[k.toLowerCase()] || ""; } } };

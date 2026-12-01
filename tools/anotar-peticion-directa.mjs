@@ -26,8 +26,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
-import path from "node:path";
-import { rutasTokenMaquina } from "../win95-misiones-directas-auth.mjs";
+import { rutasTokenMaquina } from "../win95-misiones-directas-rutas.mjs";
 
 const URL_DEF = "https://www.admira.live";
 

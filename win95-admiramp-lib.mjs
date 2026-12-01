@@ -629,7 +629,7 @@ export function eqWaveSamples(wave, width = 113) {
  */
 export const AMP_KEYS = {
   z: "prev", x: "play", c: "pause", v: "stop", b: "next", s: "shuffle", r: "repeat",
-  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown", j: "jump",
+  arrowleft: "back", arrowright: "fwd", arrowup: "volup", arrowdown: "voldown", j: "jump", q: "queue",
 };
 export function ampKeyAction(key, mods = {}) {
   if (!key || mods.ctrlKey || mods.altKey || mods.metaKey) return null;
@@ -795,6 +795,10 @@ export function ampTaskLabel(state, idx, track, base = "Winamp") {
 
 }
 
+// #8035 · cola de reproducción (Q)
+export function ampQueueToggle(q,key){ q=(q||[]).slice(); if(!key) return q; var i=q.indexOf(key); if(i>=0) q.splice(i,1); else q.push(key); return q; }
+export function ampQueueMark(q,key){ var i=key?(q||[]).indexOf(key):-1; return i+1; }
+export function ampQueueNext(q,keys){ q=(q||[]).slice(); while(q.length){ var k=q.shift(), i=(keys||[]).indexOf(k); if(i>=0) return {index:i,queue:q}; } return {index:-1,queue:q}; }
 // #8030 · deshacer Quitar canción
 export function ampUndoPush(stack,entry,max){
   var s=(stack||[]).concat([entry]), lim=max>0?max:20, dropped=s.length>lim?s.slice(0,s.length-lim):[];

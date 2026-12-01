@@ -1621,7 +1621,9 @@ Al abrir el icono NO arranca solo (openAmp(false)). Suena al pulsar
 Reproducir o al abrir una pista de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
 ←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir: no/todas/una (#7881, #8025) ·
-J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
+J saltar a canción (#7913). Q encola la seleccionada: suena
+después de la actual, antes que la lista o la mezcla; [n] marca su
+turno y VARIOS → Vaciar cola la limpia (#8035). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
 la canción que suena (#7960). Alt+3 o clic derecho en la lista:
 Información de la pista (origen, duración, enlace sin parámetros; #8002). En la lista (tras pulsarla): ↑/↓,
 RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
@@ -3129,6 +3131,7 @@ get DESK_TOP_MAX(){ return DESK_TOP_MAX; }, set DESK_TOP_MAX(v){ DESK_TOP_MAX=v;
 get MODE(){ return MODE; }, set MODE(v){ MODE=v; }
 });
 var PL=__amp.PL, EQS=__amp.EQS, PRESETS=__amp.PRESETS, MARQ=__amp.MARQ, VZ_MODE_BARS=__amp.VZ_MODE_BARS, VZ=__amp.VZ, LCD_TIME=__amp.LCD_TIME;
+function ampToggleQueue(){ return __amp.ampToggleQueue.apply(this,arguments); }
 function ampUndoRemove(){ return __amp.ampUndoRemove.apply(this,arguments); }
 function ampRepeatInfo(){ return __amp.ampRepeatInfo.apply(this,arguments); }
 function ampRepeatNext(){ return __amp.ampRepeatNext.apply(this,arguments); }
@@ -11155,6 +11158,7 @@ function init(){
     else if(a==='stop') qs('#bStop').click(); else if(a==='next') qs('#bNext').click();
     else if(a==='shuffle') qs('#tShuf').click(); else if(a==='repeat') qs('#tRep').click();
     else if(a==='jump') ampJumpDialog();
+    else if(a==='queue') ampToggleQueue();
     else if(a==='volup'||a==='voldown') __amp.VOL.set(__amp.VOL.v+(a==='volup'?0.05:-0.05));
     else if(a==='back'||a==='fwd'){ if(PL.state==='stop') return; var d=trackDur(PL.cur); if(!(d>0)) return; var t=clamp(elapsed()+(a==='fwd'?5:-5),0,d); seekTo(t/d); __amp.SEEK.set(t/d,true); overrideMarq((a==='fwd'?'AVANCE':'RETROCESO')+': '+fmt(t)+'/'+fmt(d)); }
   });

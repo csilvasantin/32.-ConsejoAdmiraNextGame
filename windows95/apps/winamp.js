@@ -171,12 +171,26 @@ function resume(){ var t=CONFIG.tracks[PL.cur]; if(!t) return; PL.state='play'; 
 function pause(){ if(PL.state==='play'){ PL.state='pause'; stopSound(); } else if(PL.state==='pause') resume(); }
 function stop(){ AMP_STOP_AFTER=false; stopSound(); PL.state='stop'; SEQ.step=0; if(A.el){ try{ A.el.currentTime=0; }catch(e){} } AMP_RESUME=null; renderPlaylist(); saveAmpState(); }
 
+// #8035: cola de reproducción (Q), como en Winamp: lo encolado suena antes que la siguiente de la lista o la mezcla; ⏭ también la respeta.
+function ampQueueToggle(q,key){ q=(q||[]).slice(); if(!key) return q; var i=q.indexOf(key); if(i>=0) q.splice(i,1); else q.push(key); return q; }
+function ampQueueMark(q,key){ var i=key?(q||[]).indexOf(key):-1; return i+1; }
+function ampQueueNext(q,keys){ q=(q||[]).slice(); while(q.length){ var k=q.shift(), i=(keys||[]).indexOf(k); if(i>=0) return {index:i,queue:q}; } return {index:-1,queue:q}; }
+var AMP_QUEUE=[];
+function ampQueueKeys(){ return CONFIG.tracks.map(ampTrackKey); }
+function ampToggleQueue(i){
+  var t=CONFIG.tracks[i==null?PL.sel:i], k=ampTrackKey(t); if(!k) return;
+  AMP_QUEUE=ampQueueToggle(AMP_QUEUE,k); var n=ampQueueMark(AMP_QUEUE,k);
+  overrideMarq(n?'EN COLA: '+n+' · '+(t.title||t.artist||'PISTA'):'FUERA DE LA COLA'); renderPlaylist();
+}
+function ampClearQueue(){ var n=AMP_QUEUE.length; AMP_QUEUE=[]; overrideMarq(n?'COLA VACIADA':'LA COLA YA ESTABA VACIA'); renderPlaylist(); }
 function step(dir){
   var n=CONFIG.tracks.length, i;
-  if(PL.shuffle&&dir>0) i=(PL.cur+1+Math.floor(Math.random()*(n-1)))%n; else i=(PL.cur+dir+n)%n;
+  var qn=dir>0&&AMP_QUEUE.length?ampQueueNext(AMP_QUEUE,ampQueueKeys()):null; if(qn) AMP_QUEUE=qn.queue;
+  if(qn&&qn.index>=0) i=qn.index;
+  else if(PL.shuffle&&dir>0) i=(PL.cur+1+Math.floor(Math.random()*(n-1)))%n; else i=(PL.cur+dir+n)%n;
   if(PL.state==='stop'){ PL.cur=i; PL.sel=i; MARQ.dirty=true; renderPlaylist(); } else play(i);
 }
-function onTrackEnd(){ SEQ.playing=false; var endA=ampEndAction({stopAfter:AMP_STOP_AFTER,repeatOne:PL.repeat&&PL.repeatOne}); if(endA==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(endA==='again'){ play(PL.cur); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
+function onTrackEnd(){ SEQ.playing=false; var endA=ampEndAction({stopAfter:AMP_STOP_AFTER,repeatOne:PL.repeat&&PL.repeatOne}); if(endA==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(endA==='again'){ play(PL.cur); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle&&!AMP_QUEUE.length){ stop(); return; } step(1); }
 function seekTo(frac){
   if(PL.state==='stop') return; var t=CONFIG.tracks[PL.cur];
   if(t.src&&A.el){ if(isFinite(A.el.duration)) A.el.currentTime=frac*A.el.duration; }
@@ -262,7 +276,7 @@ function ampToggleStopAfter(){
   if(PL.state!=='play'&&PL.state!=='pause'){ overrideMarq('NADA SONANDO'); return; }
   AMP_STOP_AFTER=!AMP_STOP_AFTER; overrideMarq('PARAR AL ACABAR: '+(AMP_STOP_AFTER?'SI':'NO'));
 }
-var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown',j:'jump'};
+var AMP_KEYS={z:'prev',x:'play',c:'pause',v:'stop',b:'next',s:'shuffle',r:'repeat',arrowleft:'back',arrowright:'fwd',arrowup:'volup',arrowdown:'voldown',j:'jump',q:'queue'};
 function ampKeyAction(key,m){ m=m||{}; if(!key||m.ctrlKey||m.altKey||m.metaKey) return null; return AMP_KEYS[String(key).toLowerCase()]||null; }
 function wheelVolume(v,dy,st){ st=st||0.05; v=clamp(+v||0,0,1); dy=+dy||0; if(!dy) return v; return Math.round(clamp(v+(dy<0?st:-st),0,1)*100)/100; }
 /* «Saltar a canción» (J), como en Winamp: escribe para filtrar la lista, Enter o doble clic la reproduce (#7913). */
@@ -574,7 +588,7 @@ function renderPlaylist(){
   box.replaceChildren();
   CONFIG.tracks.forEach(function(t,i){
     var r=document.createElement('div'); r.className='prow'; r.innerHTML='<span class="n"></span><span class="d"></span>';
-    r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); r.lastChild.textContent=trackTime(i);
+    r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); var qm=ampQueueMark(AMP_QUEUE,ampTrackKey(t)); r.lastChild.textContent=(qm?'['+qm+'] ':'')+trackTime(i);
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
     r.addEventListener('click',function(e){ PL.sel=i; renderPlaylist(); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
@@ -976,9 +990,9 @@ function ampToggleSortMenu(){
   var m=qs('#ampSortMenu'); if(!m) return;
   if(!m.hidden){ m.classList.remove('on'); m.hidden=true; return; }
   m.innerHTML='';
-  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['undo','DESHACER QUITAR (CTRL+Z)'],['restore','RESTAURAR QUITADAS ('+AMP_HIDDEN.size+')'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
-    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='undo'&&o[0]!=='restore'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
-    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='undo') ampUndoRemove(); else if(o[0]==='restore') ampRestoreHidden(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
+  [['title','ORDENAR POR TÍTULO'],['dur','ORDENAR POR DURACIÓN'],[null,'ORDEN ORIGINAL'],['del','QUITAR CANCIÓN (SUPR)'],['undo','DESHACER QUITAR (CTRL+Z)'],['restore','RESTAURAR QUITADAS ('+AMP_HIDDEN.size+')'],['queue','ENCOLAR / DESENCOLAR (Q)'],['unqueue','VACIAR COLA ('+AMP_QUEUE.length+')'],['m3u','GUARDAR LISTA .M3U (CTRL+S)']].forEach(function(o){
+    var d=document.createElement('div'); d.textContent=o[1]; if(o[0]!=='del'&&o[0]!=='undo'&&o[0]!=='restore'&&o[0]!=='queue'&&o[0]!=='unqueue'&&o[0]!=='m3u'&&o[0]===AMP_SORT) d.className='on';
+    d.addEventListener('click',function(ev){ ev.stopPropagation(); m.classList.remove('on'); m.hidden=true; if(o[0]==='del') ampRemoveSelected(); else if(o[0]==='undo') ampUndoRemove(); else if(o[0]==='restore') ampRestoreHidden(); else if(o[0]==='queue') ampToggleQueue(); else if(o[0]==='unqueue') ampClearQueue(); else if(o[0]==='m3u') ampSaveM3u(); else ampSetSort(o[0]); });
     m.appendChild(d);
   });
   m.hidden=false; m.classList.add('on');
@@ -1355,6 +1369,7 @@ function closeAmp(){
 }
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
+ampToggleQueue:ampToggleQueue,
 ampUndoRemove:ampUndoRemove,
 get AMP_UNDO(){ return AMP_UNDO; }, set AMP_UNDO(v){ AMP_UNDO=v; },
 ampRepeatInfo:ampRepeatInfo,

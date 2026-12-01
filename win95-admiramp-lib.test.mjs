@@ -756,6 +756,19 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
 
 });
 
+test("#8035 cola (Q): encola y desencola por clave, [n] marca el turno y se salta lo que ya no está", async () => {
+  const { ampQueueToggle, ampQueueMark, ampQueueNext, ampKeyAction } = await import("./win95-admiramp-lib.mjs");
+  let q = ampQueueToggle([], "stock:a"); q = ampQueueToggle(q, "stock:b"); q = ampQueueToggle(q, "stock:c");
+  assert.deepEqual(q, ["stock:a", "stock:b", "stock:c"]);
+  assert.equal(ampQueueMark(q, "stock:b"), 2); assert.equal(ampQueueMark(q, "stock:z"), 0);
+  q = ampQueueToggle(q, "stock:b"); assert.deepEqual(q, ["stock:a", "stock:c"]);
+  assert.deepEqual(ampQueueNext(q, ["stock:x", "stock:c"]), { index: 1, queue: [] });
+  assert.deepEqual(ampQueueNext(["stock:a"], ["stock:x"]), { index: -1, queue: [] });
+  assert.equal(ampKeyAction("q"), "queue"); assert.equal(ampKeyAction("q", { ctrlKey: true }), null);
+  assert.match(html, /&&!PL\.shuffle&&!AMP_QUEUE\.length\)\{ stop\(\); return; \} step\(1\);/);
+  assert.match(html, /if\(qn&&qn\.index>=0\) i=qn\.index;/);
+  assert.match(html, /r\.lastChild\.textContent=\(qm\?'\['\+qm\+'\] ':''\)\+trackTime\(i\);/);
+});
 test("#8030 Quitar canción se deshace: pila de 20, vuelve a su sitio y la que suena sigue siendo la misma", async () => {
   const { ampUndoPush, ampUndoPlace } = await import("./win95-admiramp-lib.mjs");
   let st = [];

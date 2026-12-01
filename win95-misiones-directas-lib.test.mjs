@@ -171,6 +171,28 @@ test("API: token malo no cuela; un secreto en el encargo se rechaza", async () =
   assert.equal(r.status, 400);
 });
 
+test("API: el token de flota (FLEET_TOKEN) también autentica", async () => {
+  const kv = memKV();
+  const env = { CONSUMOS_KV: kv, FLEET_TOKEN: "fleet-secret-value-xxxx" };
+  assert.equal((await onRequestGet({ request: get(), env })).status, 401);
+  assert.equal((await onRequestGet({ request: get("", { "X-Council-Token": "no" }), env })).status, 401);
+  const r = await onRequestPost({
+    request: post({
+      agente: "Trinity", maquina: "AdmiraNeXT01", origen: "app de escritorio", de: "Arquitecto",
+      encargo: "Peticiones directas del Arquitecto se anotan en Misiones a DeepAgents",
+      estado: "en curso", id: "dir-fleet1",
+    }, { Authorization: "Bearer fleet-secret-value-xxxx" }),
+    env,
+  });
+  assert.equal(r.status, 201);
+  const g = await onRequestGet({ request: get("?agente=Trinity", { "X-Council-Token": "fleet-secret-value-xxxx" }), env });
+  assert.equal(g.status, 200);
+  const d = await g.json();
+  assert.equal(d.ok, true);
+  assert.equal(d.items.length, 1);
+  assert.equal(d.items[0].id, "dir-fleet1");
+});
+
 test("Win95: carpetas por DeepAgent y marca visual de petición directa", () => {
   assert.match(html, /id="mfArq"/);
   assert.match(html, /id="mfArqSubs"/);

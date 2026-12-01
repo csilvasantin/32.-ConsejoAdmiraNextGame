@@ -16,15 +16,15 @@ node tools/anotar-peticion-directa.mjs --agente Trinity --maquina AdmiraNeXT01 \
   --id dir-… --estado hecho --resultado "Resumen breve de lo hecho"
 ```
 
-El script funciona en Windows y en Mac. Lee el token de máquina del propio equipo y nunca lo imprime.
+El script funciona en Windows y en Mac. Lee el token de máquina del propio equipo (en los AdmiraNeXT, `%LOCALAPPDATA%\\AdmiraNeXT\\fleet.token`, el mismo del aviso de encendido) y nunca lo imprime.
 
 Equivalente curl (no hagas `echo` del token):
 
 ```bash
-TOK=$(cat "$HOME/.config/admira/consumos-lecturas.token")
+TOK=$(cat "${LOCALAPPDATA:-$HOME/AppData/Local}/AdmiraNeXT/fleet.token" 2>/dev/null || cat "$HOME/.config/admira/consumos-lecturas.token")
 curl -sS -X POST https://www.admira.live/api/win95/misiones/directa \
   -H "content-type: application/json" -H "X-Council-Token: $TOK" \
   -d '{"agente":"Trinity","maquina":"AdmiraNeXT01","origen":"app de escritorio","de":"Arquitecto","encargo":"…","estado":"en curso"}'
 ```
 
-POST /api/win95/misiones/directa exige sesión de persona o el token de máquina (`X-Council-Token`). Nada es público.
+POST /api/win95/misiones/directa exige sesión de persona, el token de Consejo o el token de flota (`X-Council-Token` o `Authorization: Bearer`). Nada es público.

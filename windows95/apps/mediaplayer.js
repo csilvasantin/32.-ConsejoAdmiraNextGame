@@ -748,6 +748,63 @@ function mpCopyPieceLink(){
   try{ navigator.clipboard.writeText(url).then(function(){ mpStatus('Enlace de la pieza copiado'); },failed); }
   catch(e){ failed(); }
 }
+// Enviar a los ventiladores de AdmiraNeXT05 (Carlos, 1-dic-2026 · t148u). La pieza que suena va a un ventilador
+// (modo independiente; los demás siguen con lo que tenían) o a los 7 a la vez (repetir). Manda con el pase de 1 h
+// de admira.store (el mismo del gemelo de AInimation): se abre una ventana de admira.store, comprueba la sesión y
+// devuelve el pase por postMessage. Sin claves en el navegador ni secretos nuevos.
+var MP_VENT_API='https://www.admira.store/supercomputer/pc-cocina/api', MP_VENT={pase:'',exp:0,pend:null};
+function mpVentPieza(){
+  var p=MP.list&&MP.list[MP.piece], id=p?String(p.id||p.stockId||''):'';
+  return /^[A-Za-z0-9-]{1,80}$/.test(id)&&String(p.tipo||'video')!=='audio'?id:'';
+}
+function mpVentPase(){
+  return new Promise(function(ok,ko){
+    if(MP_VENT.pase&&MP_VENT.exp*1000>Date.now()+60000){ ok(MP_VENT.pase); return; }
+    var w=window.open(MP_VENT_API+'/enlace?o='+encodeURIComponent(location.origin),'admira-pase','width=480,height=560');
+    if(!w){ ko(new Error('Permite ventanas emergentes de admira.store')); return; }
+    var t=setTimeout(function(){ window.removeEventListener('message',on); ko(new Error('No llegó el pase de admira.store')); },120000);
+    function on(e){
+      if(e.origin!=='https://www.admira.store'||!e.data||e.data.type!=='admira:supercomputer:pase') return;
+      clearTimeout(t); window.removeEventListener('message',on);
+      if(e.data.error||!e.data.pase){ ko(new Error('Tu acceso a admira.store es de solo lectura')); return; }
+      MP_VENT.pase=e.data.pase; MP_VENT.exp=Number(e.data.exp)||0; ok(MP_VENT.pase);
+    }
+    window.addEventListener('message',on);
+  });
+}
+function mpVentEscena(actual,n,id){
+  if(!n) return {modo:'repetir',piezas:[id],audio:actual&&actual.audio};
+  var ids={}, k;
+  for(k=1;k<=7;k++){
+    var antes=actual&&actual.modo==='independiente'&&actual.ids&&actual.ids[String(k)];
+    var v=antes&&antes.length?antes:(actual&&actual.piezas&&actual.piezas.length?actual.piezas:[]);
+    if(v.length) ids[String(k)]=v.slice(0,12);
+  }
+  ids[String(n)]=[id];
+  return {modo:'independiente',ids:ids,audio:actual&&actual.audio};
+}
+function mpEnviarVentilador(n){
+  var id=mpVentPieza(); if(!id){ mpStatus('Esta pieza no se puede mandar a los ventiladores (solo vídeo o imagen del Stock)'); return; }
+  var destino=n?'el ventilador '+n:'los 7 ventiladores';
+  mpStatus('Mandando a '+destino+'…');
+  mpVentPase().then(function(pase){
+    return fetch(MP_VENT_API+'/estado',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(est){
+      var actual=est&&est.deseado&&est.deseado.escena||null;
+      return fetch(MP_VENT_API+'/escena',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+pase},body:JSON.stringify(mpVentEscena(actual,n,id))});
+    });
+  }).then(function(r){
+    if(r.status===401){ MP_VENT.pase=''; throw new Error('El pase caducó: vuelve a mandar'); }
+    if(!r.ok) throw new Error('admira.store respondió '+r.status);
+    mpStatus('En '+destino+' de AdmiraNeXT05 · llega en unos segundos');
+  }).catch(function(e){ mpStatus('No se pudo mandar: '+(e&&e.message||e)); });
+}
+function mpVentMenu(){
+  var ok=!!mpVentPieza(), out=[];
+  for(var n=1;n<=7;n++) (function(n){ out.push({l:'AdmiraNeXT05 · Ventilador '+n,disabled:!ok,fn:function(){ mpEnviarVentilador(n); }}); })(n);
+  out.push({sep:1},{l:'AdmiraNeXT05 · Todos (los 7 a la vez)',disabled:!ok,fn:function(){ mpEnviarVentilador(0); }});
+  if(!ok) out.push({l:'Solo vídeo o imagen del Stock que esté sonando',disabled:true});
+  return out;
+}
 function closeMpMenu(){
   var m=qs('#mp-menu'); if(m){ m.hidden=true; m.innerHTML=''; }
   qsa('#mp-menubar span').forEach(function(s){ s.classList.remove('open','hl'); });
@@ -771,6 +828,7 @@ function openMpMenu(kind,btn){
       {l:'Llenar (recorta bordes)',checked:qs('#mpStage').classList.contains('mp-fill'),disabled:MP.mode==='iframe',fn:function(){ mpSetFit(true); }}
     ].concat([{sep:1},{l:'50 %',fn:function(){mpSetScale(0.5);}},{l:'100 %',fn:function(){mpSetScale(1);}},{l:'Doble (200 %)',fn:function(){mpSetScale(2);}}]).concat(MP.mode==='iframe'?[{l:'El canal controla su escala',disabled:true}]:[]),
 
+    enviar:mpVentMenu(),
     ayuda:[{l:'Atajos de teclado...',fn:mpKeyboardHelp},{sep:1},{l:'Acerca de Admira Media Player...',fn:function(){ mpStatus('Admira Media Player · contenidos de admira.studio'); }}]
   };
   var items=menus[kind]; if(!items) return;

@@ -12,6 +12,9 @@
  * Nunca abre terminales ni toca equipos: el vigilante de cada DeepAgent decide cómo lo ejecuta.
  * Respeta la asignación de Herramientas (t1228u): no entrega a un ordenador o agente desactivado.
  * La entrega CLI / app de escritorio (t1229u) se escribe en el encargo; el vigilante aún no la aplica solo.
+ * t1480u: también acepta { agente, equipo, entrega: "cli"|"desktop", abrir_si_cerrada } (los 13 equipos de EQUIPOS_ELEGIBLES);
+ *   esa elección es explícita y no pasa por Herramientas. La línea «[entrega] equipo=… modo=… abrir_si_cerrada=…» queda
+ *   en el texto del encargo para el lanzador; abrir la app de escritorio lo hace el navegador por el relay de la flota.
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
@@ -97,14 +100,19 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   const v = validarEnvio({ ...body, _nImagenes: imgs.imagenes.length });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
-  const asig = await leerAsignacion(env);
-  if (!permitidoLanzar(asig, v.destino.persona, v.destino.maquina)) {
-    return json({ ok: false, error: "ese DeepAgent o ese ordenador está desactivado en Herramientas → Asignar ordenador y agente" }, 403);
+  if (!v.manual) {
+    // Envío clásico (campo «para»): manda Herramientas → Asignar ordenador y agente.
+    const asig = await leerAsignacion(env);
+    if (!permitidoLanzar(asig, v.destino.persona, v.destino.maquina)) {
+      return json({ ok: false, error: "ese DeepAgent o ese ordenador está desactivado en Herramientas → Asignar ordenador y agente" }, 403);
+    }
+    const asg = asignacionDe(asig, v.destino.agente || v.destino.persona, v.destino.ordenador || v.destino.equipo);
+    if (asg) v.destino = { ...v.destino, entrega: asg.entrega, equipo: asg.equipo, maquina: asg.maquina };
+    const ent = String((body && body.entrega) || "").toLowerCase();
+    if (ent === "cli" || ent === "desktop") v.destino.entrega = ent;
   }
-  const asg = asignacionDe(asig, v.destino.agente || v.destino.persona, v.destino.ordenador || v.destino.equipo);
-  if (asg) v.destino = { ...v.destino, entrega: asg.entrega, equipo: asg.equipo, maquina: asg.maquina };
-  const ent = String((body && body.entrega) || "").toLowerCase();
-  if (ent === "cli" || ent === "desktop") v.destino.entrega = ent;
+  // Envío con DeepAgent + equipo + modo (t1480u): es una elección explícita de Carlos y no pasa por Herramientas;
+  // el modo y «abrir si cerrada» ya vienen en el destino y se escriben en el encargo ([entrega] …).
   // Sugerencia elegida en el compositor (opcional): queda escrita en el encargo y vuelve en la respuesta.
   const sug = validarSugerencias(body && (body.sugerencias || body.sugerencia));
   const store = kvDe(env);
@@ -121,7 +129,8 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug), imagenes: imgs.imagenes.map((x) => x.url) });
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: "sin_confirmar" } : {}) }, 502);
-  const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending", ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
+  const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending",
+    equipo: v.destino.equipo, maquina: v.destino.maquina, modo: v.destino.entrega === "desktop" ? "Desktop App" : "CLI", abrirSiCerrada: v.destino.abrirSiCerrada !== false, manual: !!v.manual, ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };
   // «cambiar» (aviso de la bandeja): otra misión de verdad, sin cerrar la tanda abierta de esta hora.
   const cambiarId = body && body.cambiar ? String(body.cambiar) : "";
   if (cambiarId) {

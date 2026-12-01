@@ -40,8 +40,9 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[1].url, URL_DEMO_PAN);
   assert.equal(list[1].ico, "demoPan");
   assert.equal(list[2].id, "xtore-segmentado");
-  assert.equal(list[2].url, "/windows95/demo-zapatillas.html");
-  assert.equal(existsSync(join(root, list[2].url)), true);
+  assert.equal(list[2].url, "https://admira.tv/videoanalytics/xtore/");
+  assert.equal(list[2].action, "open-tab");
+  assert.equal(existsSync(join(root, "windows95/demo-zapatillas.html")), true);
   assert.equal(list[3].id, "matrix");
   assert.equal(list[3].label, "Demo Matrix");
   assert.equal(list[3].url, null);
@@ -65,7 +66,8 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261201-zapatillas/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261201-xtore-directo/);
+  assert.match(html, /if\(d\.action==='open-tab'\)\{ window\.open\(d\.url,'_blank','noopener'\); return; \}/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(new URL\(d\.url, location\.href\)\.href\)/);
   assert.match(html, /function startDemoMatrix\(/);

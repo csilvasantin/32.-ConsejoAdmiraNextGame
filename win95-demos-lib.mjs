@@ -30,7 +30,8 @@ export const DEMOS = Object.freeze([
   Object.freeze({
     id: 'xtore-segmentado',
     label: 'Demo PlayerSegmentado',
-    url: '/windows95/demo-zapatillas.html',
+    url: 'https://admira.tv/videoanalytics/xtore/',
+    action: 'open-tab',
     ico: 'demoAdmira',
   }),
   Object.freeze({

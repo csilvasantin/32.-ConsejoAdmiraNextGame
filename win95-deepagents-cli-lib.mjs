@@ -118,13 +118,42 @@ export function maquinaDe(v) {
   return s.replace(/[^\w.\-áéíóúñ ]/gi, "").trim().slice(0, 40);
 }
 
-/** CLI o app de escritorio, a partir de host/origen/app del latido o del encargo. */
+/** CLI o app de escritorio, a partir de host/origen/app del latido o del encargo.
+ *  Se mira el texto crudo (con guiones) para reconocer «Claude-app» y «Claude-cli». */
 export function tipoAppDe(c) {
-  const blob = plain([c && (c.host || c.origen || c.app || c.fuente || c.runtime || "")].filter(Boolean).join(" "));
-  if (!blob) return "";
-  if (/(^|[^a-z])cli([^a-z]|$)/.test(blob) && !/desktop|escritorio/.test(blob)) return "CLI";
-  if (/desktop|escritorio|(^|[^a-z])app([^a-z]|$)/.test(blob)) return "App";
+  const raw = [c && (c.host || c.origen || c.app || c.fuente || c.runtime || c.open || c.tipoApp || "")].filter(Boolean).join(" ").toLowerCase();
+  if (!raw.trim()) return "";
+  if (/(desktop|escritorio|(^|[^a-z0-9])app([^a-z0-9]|$)|-app\b)/i.test(raw)) return "App";
+  if (/(^|[^a-z0-9])cli([^a-z0-9]|$)|-cli\b/i.test(raw)) return "CLI";
   return "";
+}
+
+function hostLimpio(v) {
+  const s = String(v || "").trim().slice(0, 40);
+  if (!s || /\d{1,3}(?:\.\d{1,3}){3}/.test(s) || /:/.test(s) || /@/.test(s)) return "";
+  return s;
+}
+
+/** Mismo equipo, usando el censo si se puede, sin comparar IPs. */
+export function mismaMaquinaDA(a, b) {
+  const ea = equipoCarpetaDe(a);
+  const eb = equipoCarpetaDe(b);
+  if (ea && eb) return ea.id === eb.id;
+  const pa = plain(a), pb = plain(b);
+  return !!(pa && pb && pa === pb);
+}
+
+/** Rellena app (CLI/App) desde el latido de ese DeepAgent si el encargo no lo trae.
+ *  Solo si la máquina coincide, o si el mensaje no trae máquina. */
+export function completarAppDesdeLatido(com, latidos) {
+  if (!com || typeof com !== "object") return com;
+  const actual = tipoAppDe(com) || com.app || "";
+  if (actual === "CLI" || actual === "App") return { ...com, app: actual };
+  const lat = latidos && (latidos[com.persona] || (com.agenteId && latidos[com.agenteId]));
+  if (!lat) return { ...com, app: "" };
+  if (com.maquina && lat.maquina && !mismaMaquinaDA(com.maquina, lat.maquina)) return { ...com, app: "" };
+  const app = tipoAppDe({ host: lat.host, origen: lat.origen, runtime: lat.runtime, open: lat.open, app: lat.app });
+  return { ...com, app: app || "", host: com.host || lat.host || "", origen: com.origen || lat.origen || "" };
 }
 
 /** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon».
@@ -614,6 +643,8 @@ export function latidosDe(presence, ahora) {
       vivo: ahora - ms < LATIDO_VIVO_MS,
       maquina: maquinaDe(p.machine),
       runtime: sanear(String(p.runtime || "")).slice(0, 24),
+      host: hostLimpio(p.host || p.origin || p.origen),
+      open: sanear(String(p.open || p.apps || "")).slice(0, 80),
       tarea: recorta(sanear(String(p.task || "")).replace(/\s+/g, " "), 160),
       terminalVisible: p.terminal_visible === true || p.terminal_visible === "True",
     };
@@ -712,10 +743,11 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
     vistos.add(c.id); coms.push(c);
   }
   coms.sort((a, b) => b.cuandoMs - a.cuandoMs || b.encargo - a.encargo);
+  const latidos = latidosDe(presence, ahora);
   const comunicaciones = coms.slice(0, MAX_COMUNICACIONES).map((c) => {
     const lista = parejasDeCom({ ...c, pareja: parejaDeCom(c) });
     const pareja = lista[0] || null;
-    const fila = {
+    const fila = completarAppDesdeLatido({
       ...c,
       cc: CC_CARLOS + (c.consejeroNombre ? " · " + c.consejeroNombre : ""),
       pareja,
@@ -725,10 +757,9 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
       parejaNombre: pareja ? pareja.nombre : "",
       asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : (c.tipo === "directa" ? "Petición directa · " : "Mensaje · ")) + recorta(String(c.texto || "").split("\n")[0], 80),
       when: c.cuandoMs ? (fechaMadrid(c.cuandoMs) === fechaMadrid(ahora) ? horaMadrid(c.cuandoMs) : fechaMadrid(c.cuandoMs).slice(0, 5)) : "",
-    };
+    }, latidos);
     return { ...fila, nombreFichero: nombreFicheroCom(fila), textoFichero: textoFicheroCom(fila) };
   });
-  const latidos = latidosDe(presence, ahora);
 
   const activos = [];
   const enCola = [];

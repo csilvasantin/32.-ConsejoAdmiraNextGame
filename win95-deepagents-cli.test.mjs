@@ -131,8 +131,20 @@ test("tipoAppDe distingue CLI y app de escritorio", async () => {
   const { tipoAppDe, equipoCarpetaDe } = await import("./win95-deepagents-cli-lib.mjs");
   assert.equal(tipoAppDe({ host: "cli" }), "CLI");
   assert.equal(tipoAppDe({ origen: "app de escritorio" }), "App");
+  assert.equal(tipoAppDe({ host: "Claude-app" }), "App");
+  assert.equal(tipoAppDe({ host: "Claude-cli" }), "CLI");
+  assert.equal(tipoAppDe({ open: "GrokBot,Claude-app,Claude-cli" }), "App");
   assert.equal(equipoCarpetaDe("MacBookAirRosa").nombre, "MBA Rosa");
   assert.equal(equipoCarpetaDe("AdmiraNeXT02").nombre, "AdmiraNeXT02");
+});
+
+test("completarAppDesdeLatido rellena CLI/App desde el latido de la misma máquina", async () => {
+  const { completarAppDesdeLatido } = await import("./win95-deepagents-cli-lib.mjs");
+  const lat = { Neo: { maquina: "AdmiraNeXT02", host: "cli" } };
+  assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT02" }, lat).app, "CLI");
+  assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT05" }, lat).app, "");
+  assert.equal(completarAppDesdeLatido({ persona: "Neo", host: "app", maquina: "AdmiraNeXT02" }, lat).app, "App");
+  assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT02" }, { Neo: { maquina: "AdmiraNeXT02", open: "Claude-app" } }).app, "App");
 });
 
 

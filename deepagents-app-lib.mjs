@@ -10,11 +10,13 @@ export function validarAccion(b) {
   const app = APP_DE_AGENTE[agente];
   if (!app) return { ok: false, error: "agente fuera de la lista (Trinity, Neo, Oráculo, Morfeo)" };
   const accion = String((b && b.accion) || "");
-  if (accion !== "abrir" && accion !== "cerrar") return { ok: false, error: "accion: abrir|cerrar" };
+  if (accion !== "abrir" && accion !== "cerrar" && accion !== "abrir-cli") return { ok: false, error: "accion: abrir|cerrar|abrir-cli" };
   const maquina = String((b && b.maquina) || "").trim();
   if (!MAQUINAS.test(maquina)) return { ok: false, error: "maquina no válida" };
   const fase = b && b.fase === "resultado" ? "resultado" : "pedida";
-  const out = { agente: agente === "Oraculo" ? "Oráculo" : agente, maquina, accion, app, arg: accion + ":" + app, fase };
+  // t1481: «abrir-cli» = acción deepagentcli del relay (tmux deepagent-<agente>-cli); arg = abrir:<agente>.
+  const idAg = agente === "Oraculo" || agente === "Oráculo" ? "oraculo" : agente.toLowerCase();
+  const out = { agente: agente === "Oraculo" ? "Oráculo" : agente, maquina, accion, app, arg: accion === "abrir-cli" ? "abrir:" + idAg : accion + ":" + app, fase };
   if (fase === "resultado") { out.ok = b.ok === true; out.salida = String(b.salida || "").replace(/[\u0000-\u001f]+/g, " ").slice(0, 300); }
   return { ok: true, accion: out };
 }

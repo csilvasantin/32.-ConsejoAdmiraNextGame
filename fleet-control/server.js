@@ -25,7 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { macOpenCommand, linuxOpenCommand, windowsOpenCommand } = require('./open-action');
-const { deepagentAppCommand } = require('./deepagent-app');
+const { deepagentAppCommand, deepagentCliCommand } = require('./deepagent-app');
 const { canonicalScreenId, preflightCommand, assessPreflight } = require('./signage-preflight');
 const { CALLBACK_URI:AUTH_CALLBACK_URI, PUBLIC_ORIGIN:AUTH_PUBLIC_ORIGIN, createChallengeStore, handoffOriginAllowed, parseGoogleCallback, safeReturnPath } = require('./auth-redirect');
 const { sessionMutationError } = require('./session-csrf');
@@ -463,6 +463,11 @@ const ACTIONS = {
   // r233: app de escritorio de un deepagent (lista cerrada en deepagent-app.js; solo macOS).
   deepagentapp: {
     macos: (arg) => deepagentAppCommand(arg)
+  },
+  // t1481 (Carlos 1-dic-2026 20:41): CLI del deepagent en una sesión tmux nueva deepagent-<agente>-cli, solo si ese
+  // agente no tiene ya sesión en ese Mac (lista cerrada en deepagent-app.js; solo macOS; sin ventana ni foco).
+  deepagentcli: {
+    macos: (arg) => deepagentCliCommand(arg)
   },
   closeapp: {
     macos: (arg) => 'osascript -e ' + sh('quit app "' + String(arg).replace(/"/g, '') + '"') + ' && echo "cerrada: ' + String(arg).replace(/"/g, '') + '"',

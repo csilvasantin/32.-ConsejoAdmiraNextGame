@@ -2256,7 +2256,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="body">
         <p class="asigintro">Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio. El temporizador reparte la misión automática de cada hora: Trinity a las :00, Neo a las :15, Oráculo a las :30 y Morfeo a las :45 (minutos editables; se puede apagar).</p>
         <div id="asigList"></div>
-        <p class="asigaviso">El «Nuevo mensaje» y el temporizador horario no entregan a un ordenador o agente desactivado. Si el temporizador está encendido, el cron lanza la sugerencia 1 en el minuto de cada DeepAgent, no a la hora de haberse abierto la tanda. Los vigilantes del MacStudio y del MacMini aún no cambian solos entre CLI y app de escritorio: la preferencia queda escrita en el encargo.</p>
+        <p class="asigaviso">El temporizador horario no entrega a un ordenador o agente desactivado. El «Nuevo mensaje» con equipo elegido a mano SÍ entrega: la elección manual manda sobre Herramientas (decisión de Carlos, 1-12-2026 20:41). Si el temporizador está encendido, el cron lanza la sugerencia 1 en el minuto de cada DeepAgent, no a la hora de haberse abierto la tanda. Con «Abrir si está cerrada», al enviar se abre en ese Mac la app de escritorio en segundo plano (sin robar el foco) o la CLI en una sesión tmux nueva deepagent-&lt;agente&gt;-cli, solo si ese agente no corre ya en otro sitio; en Windows no se abre nada. La preferencia queda escrita en el encargo.</p>
       </div>
       <div id="asigSt">Cargando…</div>
       <div class="acts">
@@ -10606,22 +10606,24 @@ function arqRegistrarApp(datos){
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }); }).catch(function(){ return {ok:false,error:'sin conexión'}; });
 }
 function arqMezcla(a,b){ var o={},k; for(k in a) o[k]=a[k]; for(k in b) o[k]=b[k]; return o; }
-/* Abre la app de escritorio del DeepAgent en ese equipo (solo si estaba cerrada o no se sabía). Devuelve el texto final. */
+/* Abre la app de escritorio (deepagentapp, open -g) o la CLI (deepagentcli, tmux deepagent-<agente>-cli) del DeepAgent en ese
+   equipo, en segundo plano y sin robar el foco (t1481, Carlos 1-dic-2026 20:41). Devuelve el texto final. */
 function arqAbrirApp(dec,agId,eqId){
   var L=arqEnv(), ag=L.agenteEnvio(agId), eq=L.equipoElegible(eqId);
-  var nombre=L.NOMBRE_APP[dec.app]||dec.app;
-  var base={agente:ag.id==='oraculo'?'Oraculo':ag.nombre,maquina:eq.etiqueta,accion:'abrir'};
+  var esCli=dec.accion==='abrir-cli', relay=dec.relay||(esCli?'deepagentcli':'deepagentapp');
+  var nombre=esCli?'la CLI de '+ag.nombre+' ('+dec.app+')':(L.NOMBRE_APP[dec.app]||dec.app);
+  var base={agente:ag.id==='oraculo'?'Oraculo':ag.nombre,maquina:eq.etiqueta,accion:esCli?'abrir-cli':'abrir'};
   function di(t){ var a=qs('#arqSt'); if(a&&qs('#arq').style.display==='block') a.textContent=t; var m=qs('#mlSt'); if(m&&qs('#mail').style.display==='block') m.textContent=t; return t; }
   di('Abriendo '+nombre+' en '+eq.etiqueta+'…');
   return arqRegistrarApp(arqMezcla({fase:'pedida'},base)).then(function(d){
     if(!d.ok) return di('No se abre '+nombre+': '+(d.error||'sin permiso'));
     return arqMeshCargar().then(function(m){
-      return m.json('/action',{method:'POST',headers:{'Content-Type':'application/json'},commandId:window.AdmiraFleetMesh.commandId(),body:JSON.stringify({machine:eq.maquina,action:'deepagentapp',arg:dec.arg})});
+      return m.json('/action',{method:'POST',headers:{'Content-Type':'application/json'},commandId:window.AdmiraFleetMesh.commandId(),body:JSON.stringify({machine:eq.maquina,action:relay,arg:dec.arg})});
     }).then(function(out){
       var r=out.response, x=out.data||{};
       var desconocida=r.status===400&&/acci[oó]n desconocida/i.test(String(x.error||''));
       var ok=r.ok&&(x.rc===0||x.rc==null)&&!x.error;
-      var texto=desconocida?'El relay de '+eq.etiqueta+' todavía no tiene la acción «deepagentapp»: hay que actualizar su FleetControl. El encargo ya está enviado.'
+      var texto=desconocida?'El relay de la flota todavía no tiene la acción «'+relay+'»: hay que actualizar su FleetControl. El encargo ya está enviado.'
         :r.status===401?'Sin sesión en la flota: entra una vez en admira.live/control y repite. El encargo ya está enviado.'
         :ok?((String(x.stdout||x.out||'').trim()||'Hecho.')+' ('+eq.etiqueta+')'):'No se pudo abrir '+nombre+': '+(x.error||x.stderr||('HTTP '+r.status))+'. El encargo ya está enviado.';
       arqRegistrarApp(arqMezcla({fase:'resultado',ok:ok,salida:texto},base));
@@ -10663,7 +10665,7 @@ function enviarArq(){
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
-      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; if(CNT.cambio){ if(CNT.aviso&&CNT.cambio.tanda===CNT.aviso.tanda) CNT.aviso=null; CNT.cambio=null; cntAvisoPintar(); cntAvisoCargar(); } sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+(j.modo?' · '+j.modo:'')+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); if(decision&&decision.accion==='abrir-app') arqAbrirApp(decision,envAg,envEq); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; if(CNT.cambio){ if(CNT.aviso&&CNT.cambio.tanda===CNT.aviso.tanda) CNT.aviso=null; CNT.cambio=null; cntAvisoPintar(); cntAvisoCargar(); } sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+(j.modo?' · '+j.modo:'')+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); if(decision&&(decision.accion==='abrir-app'||decision.accion==='abrir-cli')) arqAbrirApp(decision,envAg,envEq); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
     .catch(function(e){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: '+(e&&e.message?e.message:'sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'); });
@@ -12218,7 +12220,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Nuevo mensaje: equipo y modo (t1480u). Módulo propio: si falla otro import, esto no cae con él (y al revés). */
-  import * as Win95Envio from '/win95-envio-lib.mjs?v=20261201-envio-equipo';
+  import * as Win95Envio from '/win95-envio-lib.mjs?v=20261201-lanzador-cli';
   window.Win95Envio = Win95Envio;
   window.dispatchEvent(new Event('win95-envio-ready'));
 </script>

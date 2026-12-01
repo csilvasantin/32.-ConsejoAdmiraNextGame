@@ -100,6 +100,8 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   }
   const v = validarEnvio({ ...body, _nImagenes: imgs.imagenes.length });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
+  // Decisión de Carlos (1-dic-2026 20:41, t1481): la elección MANUAL de equipo y modo en «Nuevo mensaje» manda sobre
+  // Herramientas (no se filtra por permitidoLanzar). El cron/temporizador y el envío clásico «para» sí la respetan.
   if (!v.manual) {
     // Envío clásico (campo «para»): manda Herramientas → Asignar ordenador y agente.
     const asig = await leerAsignacion(env);

@@ -3,12 +3,13 @@
  * se ejecuta y MODO (CLI o Desktop App), con el estado vivo de cada equipo y la decisión de «abrir si está cerrada»
  * (Carlos t1480u, 01-12-2026 20:15 Madrid). Funciones PURAS y sin imports: las usan el navegador, el servidor y los tests.
  *
- * Qué se puede abrir de verdad HOY (sin inventar):
- *  · Desktop App: el relay de FleetControl de cada Mac tiene la acción «deepagentapp» (`open -a Claude|Codex`,
- *    fleet-control/deepagent-app.js). Solo macOS. Hace falta que ese Mac tenga la versión r233 del relay (no se puede
- *    comprobar desde la web sin sesión de flota); en Windows (AdmiraNeXT01-05) la acción no existe.
- *  · CLI: no hay ningún lanzador que abra una sesión de CLI. El encargo lleva la línea
- *    «[entrega] … modo=cli abrir_si_cerrada=si» y la orden en el texto; la sesión de CLI ya abierta la recoge su vigilante.
+ * Qué se puede abrir de verdad (t1481, Carlos 01-12-2026 20:41: lanzador en los Mac sin robar el foco):
+ *  · Desktop App: acción «deepagentapp» del relay de FleetControl (`open -g -a Claude|Codex`, en segundo plano, y nada
+ *    si ya está abierta; fleet-control/deepagent-app.js). Solo macOS; en Windows (AdmiraNeXT01-05) no existe.
+ *  · CLI: acción «deepagentcli» del relay: sesión tmux nueva y desacoplada deepagent-<agente>-cli con `claude` o `codex`
+ *    en el directorio de trabajo del agente, solo si ese agente no tiene ya sesión tmux en ese Mac. Antes de pedirla,
+ *    la web comprueba con los latidos que el agente no corra ya en OTRO equipo (un agente corre en un solo sitio).
+ *  · En ambos casos el encargo lleva «[entrega] … abrir_si_cerrada=si|no» y la orden en el texto.
  */
 
 /** Los 13 equipos (mismos id que win95-equipos-lib.mjs). maquina = target_machine del bot-inbox. */
@@ -81,26 +82,40 @@ export function appAbierta(equipoId, agenteId, datos) {
   return est.runtimes.some((r) => r && r.runtime === motor && r.superficie === "desktop");
 }
 
+const sinTilde = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Equipos en línea donde late ese agente (por nombre, sin tildes). */
+export function equiposDondeLate(agenteId, datos) {
+  const a = agenteEnvio(agenteId);
+  const lista = datos && Array.isArray(datos.equipos) ? datos.equipos : [];
+  if (!a) return [];
+  return lista.filter((x) => x && x.estado === "en-linea" && (x.agentes || []).some((n) => sinTilde(n) === sinTilde(a.nombre))).map((x) => x.id);
+}
+
 /**
- * Qué hará el navegador al enviar. accion: "abrir-app" (llama al relay del equipo), "nada" (ya abierta, no se pidió,
- * o no se puede). `abierta` es el último estado conocido. No toca nada por sí misma.
+ * Qué hará el navegador al enviar. accion: "abrir-app" (relay «deepagentapp»), "abrir-cli" (relay «deepagentcli»)
+ * o "nada" (ya abierta/ya corre, no se pidió, o no se puede). No toca nada por sí misma.
  */
 export function decidirApertura({ agente, equipo, modo, abrir, datos } = {}) {
   const a = agenteEnvio(agente), e = equipoElegible(equipo);
   if (!a || !e) return { accion: "nada", motivo: "destino no válido" };
   const m = String(modo || "").toLowerCase() === "desktop" ? "desktop" : "cli";
   if (abrir === false) return { accion: "nada", motivo: "has desmarcado «abrir si está cerrada»" };
-  if (m === "cli") {
-    return { accion: "nada", motivo: "no hay lanzador que abra la CLI: el encargo lleva la orden «abrir si cerrada» y lo recoge la sesión de CLI que ya esté abierta" };
-  }
-  if (e.so !== "macos") return { accion: "nada", motivo: e.etiqueta + " es Windows: el relay de la flota solo abre apps en macOS" };
+  if (e.so !== "macos") return { accion: "nada", motivo: e.etiqueta + " es Windows: el lanzador de la flota solo abre " + (m === "cli" ? "la CLI" : "apps") + " en macOS; el encargo lleva la orden «abrir si cerrada»" };
   const est = estadoEquipo(e.id, datos);
   if (est.estado === "fuera" || est.estado === "sin-dato") {
-    return { accion: "nada", motivo: e.etiqueta + " está " + (est.estado === "fuera" ? "fuera de línea" : "sin dato") + ": no se puede abrir la app ahora; el encargo queda pendiente" };
+    return { accion: "nada", motivo: e.etiqueta + " está " + (est.estado === "fuera" ? "fuera de línea" : "sin dato") + ": no se puede abrir " + (m === "cli" ? "la CLI" : "la app") + " ahora; el encargo queda pendiente" };
+  }
+  if (m === "cli") {
+    const donde = equiposDondeLate(a.id, datos);
+    const aqui = donde.includes(e.id), otros = donde.filter((x) => x !== e.id).map((x) => (equipoElegible(x) || { etiqueta: x }).etiqueta);
+    if (aqui) return { accion: "nada", motivo: a.nombre + " ya corre en " + e.etiqueta + ": su sesión recoge el encargo (no se abre otra)" };
+    if (otros.length) return { accion: "nada", motivo: a.nombre + " ya corre en " + otros.join(", ") + ": un agente corre en un solo sitio, no se abre otra CLI en " + e.etiqueta };
+    return { accion: "abrir-cli", relay: "deepagentcli", app: a.app, arg: "abrir:" + a.id, maquina: e.maquina, sesion: "deepagent-" + a.id + "-cli",
+      motivo: "se abrirá la CLI de " + a.nombre + " (" + a.app + ") en tmux deepagent-" + a.id + "-cli, en segundo plano, si no tiene ya sesión en " + e.etiqueta };
   }
   const abierta = appAbierta(e.id, a.id, datos);
   if (abierta === true) return { accion: "nada", abierta: true, motivo: NOMBRE_APP[a.app] + " ya está abierta en " + e.etiqueta };
-  return { accion: "abrir-app", app: a.app, arg: "abrir:" + a.app, maquina: e.maquina, abierta, motivo: abierta === false ? NOMBRE_APP[a.app] + " no aparece abierta en " + e.etiqueta + ": se abrirá" : "no se sabe si " + NOMBRE_APP[a.app] + " está abierta en " + e.etiqueta + ": se abrirá por si acaso" };
+  return { accion: "abrir-app", relay: "deepagentapp", app: a.app, arg: "abrir:" + a.app, maquina: e.maquina, abierta, motivo: (abierta === false ? NOMBRE_APP[a.app] + " no aparece abierta en " + e.etiqueta : "no se sabe si " + NOMBRE_APP[a.app] + " está abierta en " + e.etiqueta) + ": se abrirá en segundo plano (sin robar el foco)" };
 }
 
 /** Pista bajo el selector: estado vivo del equipo y qué pasará con la app o la CLI. Una línea. */

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
-  equipoCarpetaDe, equipoDeCom, consejeroCarpetaDe, consejerosDeCom, agruparVistasDA, esComDeVista, mailsDeVista,
+  equipoCarpetaDe, equipoDeCom, consejeroCarpetaDe, consejerosDeCom, agruparVistasDA, esComDeVista, mailsDeVista, appDeCom, tipoAppDe,
   EQUIPOS_DACOM, CONSEJEROS_DACOM_ACTUALES, CONSEJEROS_DACOM_LEYENDAS, DEEPAGENTS_DACOM_CARPETA, ARQUITECTO_CARPETA,
   desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
   lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM, CC_CARLOS,
@@ -134,6 +134,10 @@ test("tipoAppDe distingue CLI y app de escritorio", async () => {
   assert.equal(tipoAppDe({ host: "Claude-app" }), "App");
   assert.equal(tipoAppDe({ host: "Claude-cli" }), "CLI");
   assert.equal(tipoAppDe({ open: "GrokBot,Claude-app,Claude-cli" }), "App");
+  assert.equal(tipoAppDe({ texto: "[entrega] equipo=macbookpronegro14 agente=trinity modo=desktop abrir_si_cerrada=si" }), "App");
+  assert.equal(tipoAppDe({ texto: "[entrega] equipo=macstudio agente=neo modo=cli abrir_si_cerrada=no" }), "CLI");
+  assert.equal(tipoAppDe({ texto: "Entrega pedida: app de escritorio. El vigilante…" }), "App");
+  assert.equal(tipoAppDe({ texto: "una misión cualquiera sin marca de entrega" }), "");
   assert.equal(equipoCarpetaDe("MacBookAirRosa").nombre, "MBA Rosa");
   assert.equal(equipoCarpetaDe("AdmiraNeXT02").nombre, "AdmiraNeXT02");
 });
@@ -142,7 +146,7 @@ test("completarAppDesdeLatido rellena CLI/App desde el latido de la misma máqui
   const { completarAppDesdeLatido } = await import("./win95-deepagents-cli-lib.mjs");
   const lat = { Neo: { maquina: "AdmiraNeXT02", host: "cli" } };
   assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT02" }, lat).app, "CLI");
-  assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT05" }, lat).app, "");
+  assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT05" }, lat).app, "?");
   assert.equal(completarAppDesdeLatido({ persona: "Neo", host: "app", maquina: "AdmiraNeXT02" }, lat).app, "App");
   assert.equal(completarAppDesdeLatido({ persona: "Neo", maquina: "AdmiraNeXT02" }, { Neo: { maquina: "AdmiraNeXT02", open: "Claude-app" } }).app, "App");
 });
@@ -321,6 +325,9 @@ test("equipoCarpetaDe normaliza las máquinas del censo sin IPs", () => {
   assert.equal(equipoCarpetaDe("MacBookPro14").id, "mbp14");
   assert.equal(equipoCarpetaDe("MBP16").nombre, "MBP16");
   assert.equal(equipoCarpetaDe("macbookpro16").id, "mbp16");
+  assert.equal(equipoCarpetaDe("macbookpronegro14").id, "mbp14");
+  assert.equal(equipoCarpetaDe("macbookpron").id, "mbp14");
+  assert.equal(equipoCarpetaDe("macbookpron…").id, "mbp14");
   assert.equal(equipoCarpetaDe(""), null);
   assert.equal(equipoCarpetaDe("192.168.1.10"), null);
   assert.equal(EQUIPOS_DACOM.length, 13);
@@ -395,4 +402,20 @@ test("Win95: Com. DeepAgents se organiza por equipo, DeepAgent y consejero", () 
   assert.match(html, /var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW=\{\}/);
   assert.match(html, /No hay mensajes hoy · pulsa Historial/);
   assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);
+});
+
+test("appDeCom: CLI/App del encargo o «?» si no se sabe, nunca en blanco", () => {
+  assert.equal(appDeCom({ texto: "[entrega] equipo=x agente=trinity modo=desktop abrir_si_cerrada=si" }), "App");
+  assert.equal(appDeCom({ texto: "[entrega] modo=cli" }), "CLI");
+  assert.equal(appDeCom({ host: "cli" }), "CLI");
+  assert.equal(appDeCom({ texto: "revisar el importador de consumos" }), "?");
+  assert.equal(appDeCom(null), "?");
+});
+
+test("página: pulsar Por equipo despliega aunque se falle el [+] y App nunca queda vacía", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /tg==='eq'&&!DA_EQ_OPEN/);
+  assert.match(html, /hojas\(vistas\.equipos,'equipo',unreadEq,2,null,true\)/);
+  assert.match(html, /appDeCom|m\.app\|\|'\?'/);
+  assert.match(html, /macbookpronegro14/);
 });

@@ -16,6 +16,7 @@
  *   - ~/.config/admira/consumos-lecturas.token
  *   - ~/.fleet/council-machine.token
  *   - %APPDATA%\admira\consumos-lecturas.token (Windows)
+ *   - %LOCALAPPDATA%\AdmiraNeXT\fleet.token (Windows; el mismo del aviso de encendido)
  *
  * Equivalente curl (no hagas echo del token):
  *   TOK=$(cat "$HOME/.config/admira/consumos-lecturas.token")
@@ -26,6 +27,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { rutasTokenMaquina } from "../win95-misiones-directas-auth.mjs";
 
 const URL_DEF = "https://www.admira.live";
 
@@ -49,23 +51,10 @@ function args() {
   return out;
 }
 
-function rutasToken() {
-  const home = homedir();
-  const out = [
-    path.join(home, ".config", "admira", "consumos-lecturas.token"),
-    path.join(home, ".fleet", "council-machine.token"),
-  ];
-  if (process.platform === "win32") {
-    const appdata = process.env.APPDATA || path.join(home, "AppData", "Roaming");
-    out.push(path.join(appdata, "admira", "consumos-lecturas.token"));
-  }
-  return out;
-}
-
 function leerToken() {
-  const env = String(process.env.COUNCIL_MACHINE_TOKEN || process.env.CONSUMOS_LECTURAS_TOKEN || "").trim();
+  const env = String(process.env.COUNCIL_MACHINE_TOKEN || process.env.CONSUMOS_LECTURAS_TOKEN || process.env.FLEET_TOKEN || "").trim();
   if (env) return env;
-  for (const p of rutasToken()) {
+  for (const p of rutasTokenMaquina({ home: homedir(), platform: process.platform, env: process.env })) {
     try {
       if (!existsSync(p)) continue;
       const t = readFileSync(p, "utf8").trim();
@@ -89,7 +78,7 @@ if (!opt.agente || !opt.maquina || (!opt.encargo && !opt.id)) { uso(); process.e
 
 const token = leerToken();
 if (!token) {
-  console.error("sin token de máquina (prueba ~/.config/admira/consumos-lecturas.token o COUNCIL_MACHINE_TOKEN); no se escribe");
+  console.error("sin token de máquina (prueba %LOCALAPPDATA%\\AdmiraNeXT\\fleet.token, ~/.config/admira/consumos-lecturas.token o COUNCIL_MACHINE_TOKEN); no se escribe");
   process.exit(1);
 }
 

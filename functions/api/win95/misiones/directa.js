@@ -8,11 +8,14 @@
  *   GET  [?agente=trinity] → { ok, items } de las peticiones directas.
  *
  * Autenticación: cookie de persona / sesión de Google, o token de máquina
- * (X-Council-Token o Authorization: Bearer), el mismo que /api/consumos/lecturas
- * y el resto de escrituras de la flota. Nada es público. La llave nunca se
+ * (X-Council-Token o Authorization: Bearer): el de Consejo
+ * (CONSUMOS_LECTURAS_TOKEN / COUNCIL_MACHINE_TOKEN) o el de flota
+ * (FLEET_TOKEN en Pages; en los AdmiraNeXT, %LOCALAPPDATA%\AdmiraNeXT\fleet.token,
+ * el mismo que usa el aviso de encendido). Nada es público. La llave nunca se
  * devuelve. Texto saneado; si parece un secreto, se rechaza o se retiene.
  */
 import { json, sesion, mismoOrigen, esMaquina } from "../../../_lanzadera.js";
+import { esMaquinaOFlota } from "../../../../win95-misiones-directas-auth.mjs";
 import {
   KV_KEY, validarDirecta, itemDirecta, listaDirectas, upsertDirecta,
   esMisionDeAgente, contieneSecretoDirecta, agentePorIdONombre,
@@ -22,7 +25,7 @@ const RATE_MS = 5000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
 
 async function quien(request, env, f, escritura) {
-  if (esMaquina(request, env)) return { ok: true, tipo: "maquina" };
+  if (esMaquinaOFlota(request, env, esMaquina)) return { ok: true, tipo: "maquina" };
   return sesion(request, env, f, { escritura });
 }
 

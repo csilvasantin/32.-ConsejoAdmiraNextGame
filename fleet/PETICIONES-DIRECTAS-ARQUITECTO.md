@@ -6,7 +6,7 @@ Carlos (el Arquitecto) puede encargar trabajo a un DeepAgent en su app de escrit
 
 ```text
 node tools/anotar-peticion-directa.mjs --agente Trinity --maquina AdmiraNeXT01 \
-  --encargo "Lo que el Arquitecto acaba de pedir" --estado "en curso"
+  --encargo "Lo que el Arquitecto acaba de pedir" --estado "en curso" --consejero Jobs
 ```
 
 Al terminar, con el `id` que devolvió el alta:
@@ -26,5 +26,7 @@ curl -sS -X POST https://www.admira.live/api/win95/misiones/directa \
   -H "content-type: application/json" -H "X-Council-Token: $TOK" \
   -d '{"agente":"Trinity","maquina":"AdmiraNeXT01","origen":"app de escritorio","de":"Arquitecto","encargo":"…","estado":"en curso"}'
 ```
+
+Con `--consejero Jobs` (o Elon, Huang, etc., el de la conversación, sin jerarquía fija) la petición aparece también en la subcarpeta «Jobs · Trinity» de Com. DeepAgents y se envía una copia al consejero para que se entere. Carlos queda siempre en CC.
 
 POST /api/win95/misiones/directa exige sesión de persona, el token de Consejo o el token de flota (`X-Council-Token` o `Authorization: Bearer`). Nada es público.

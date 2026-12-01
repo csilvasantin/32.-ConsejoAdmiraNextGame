@@ -19,7 +19,9 @@ import { esMaquinaOFlota } from "../../../../win95-misiones-directas-auth.mjs";
 import {
   KV_KEY, validarDirecta, itemDirecta, listaDirectas, upsertDirecta,
   esMisionDeAgente, contieneSecretoDirecta, agentePorIdONombre,
+  parejasDirecta, cuerpoAvisoConsejero,
 } from "../../../../win95-misiones-directas-lib.mjs";
+import { BOT_INBOX } from "../../../../chat-hilo-lib.mjs";
 
 const RATE_MS = 5000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -49,7 +51,11 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   const { items } = await leerItems(env);
   const url = new URL(request.url);
   const filtro = agentePorIdONombre(url.searchParams.get("agente") || "");
-  const lista = filtro ? items.filter((x) => esMisionDeAgente(x, filtro.id)) : items;
+  const lista = (filtro ? items.filter((x) => esMisionDeAgente(x, filtro.id)) : items).map((x) => ({
+    ...x,
+    parejas: parejasDirecta(x),
+    cc: "Carlos Silva" + (x.consejeroNombre ? " · " + x.consejeroNombre : ""),
+  }));
   const cuerpo = { ok: true, generado: Date.now(), total: lista.length, items: lista };
   if (contieneSecretoDirecta(JSON.stringify(cuerpo))) {
     return json({ ok: true, generado: Date.now(), aviso: "Respuesta retenida por precaución (posible secreto).", total: 0, items: [] });
@@ -82,8 +88,39 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     await store.put("win95:misiones:directas:rate:" + s.tipo, String(ahora), { expirationTtl: 60 }).catch(() => {});
   }
   const previa = items.find((x) => x.id === v.id) || null;
-  const fila = itemDirecta(v, { ahora, previa });
+  let fila = itemDirecta(v, { ahora, previa });
   if (!fila) return json({ ok: false, error: "no se pudo construir la petición" }, 400);
+  let avisoConsejero = "no";
+  const yaAvisado = !!(previa && previa.avisoConsejeroMs);
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  if (fila.consejeroInbox && !yaAvisado && llave) {
+    const aviso = cuerpoAvisoConsejero({
+      consejero: { id: fila.consejeroId, inbox: fila.consejeroInbox, nombre: fila.consejeroNombre },
+      agente: { nombre: fila.nombre, persona: fila.persona },
+      encargo: fila.accion,
+      estadoEs: fila.estadoEs,
+      de: fila.de,
+      id: fila.id,
+      maquina: fila.equipo,
+    });
+    if (aviso && !contieneSecretoDirecta(JSON.stringify(aviso))) {
+      try {
+        const r = await f(BOT_INBOX, {
+          method: "POST", redirect: "manual", signal: AbortSignal.timeout(12000),
+          headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
+          body: JSON.stringify(aviso),
+        });
+        const d = await r.json().catch(() => null);
+        if (r.ok && d && (d.ok || d.id)) {
+          fila = { ...fila, avisoConsejeroMs: ahora };
+          avisoConsejero = "enviado";
+        } else avisoConsejero = "sin_confirmar";
+      } catch (e) {
+        avisoConsejero = "sin_confirmar";
+      }
+    }
+  } else if (fila.consejeroInbox && yaAvisado) avisoConsejero = "ya_enviado";
+  else if (fila.consejeroInbox && !llave) avisoConsejero = "sin_llave_panel";
   const siguiente = upsertDirecta(items, fila);
   await guardarItems(store, siguiente);
   if (contieneSecretoDirecta(JSON.stringify(fila))) {
@@ -98,5 +135,9 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     estado: fila.estado,
     estadoEs: fila.estadoEs,
     tipoEs: fila.tipoEs,
+    consejero: fila.consejeroNombre || "",
+    parejas: parejasDirecta(fila).map((x) => x.nombre),
+    cc: "Carlos Silva" + (fila.consejeroNombre ? " · " + fila.consejeroNombre : ""),
+    avisoConsejero,
   }, previa ? 200 : 201);
 }

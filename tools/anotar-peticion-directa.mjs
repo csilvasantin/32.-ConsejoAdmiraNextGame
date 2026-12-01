@@ -31,7 +31,7 @@ import { rutasTokenMaquina } from "../win95-misiones-directas-rutas.mjs";
 const URL_DEF = "https://www.admira.live";
 
 function args() {
-  const out = { url: URL_DEF, agente: "", maquina: "", encargo: "", estado: "", resultado: "", id: "", origen: "app de escritorio", de: "Arquitecto" };
+  const out = { url: URL_DEF, agente: "", maquina: "", encargo: "", estado: "", resultado: "", id: "", origen: "app de escritorio", de: "Arquitecto", consejero: "" };
   const a = process.argv.slice(2);
   for (let i = 0; i < a.length; i++) {
     const k = a[i];
@@ -45,6 +45,7 @@ function args() {
     else if (k === "--id" && v) { out.id = v; i++; }
     else if (k === "--origen" && v) { out.origen = v; i++; }
     else if (k === "--de" && v) { out.de = v; i++; }
+    else if ((k === "--consejero" || k === "--cc") && v) { out.consejero = v; i++; }
     else if (k === "--help" || k === "-h") out.help = true;
   }
   return out;
@@ -65,7 +66,7 @@ function leerToken() {
 
 function uso() {
   console.log(`Uso:
-  node tools/anotar-peticion-directa.mjs --agente Trinity --maquina AdmiraNeXT01 --encargo "…" [--estado "en curso"]
+  node tools/anotar-peticion-directa.mjs --agente Trinity --maquina AdmiraNeXT01 --encargo "…" [--estado "en curso"] [--consejero Jobs]
   node tools/anotar-peticion-directa.mjs --agente Trinity --maquina AdmiraNeXT01 --id dir-… --estado hecho --resultado "…"
 
 El token de máquina se lee de este equipo y nunca se imprime.`);
@@ -91,6 +92,7 @@ if (opt.encargo) cuerpo.encargo = opt.encargo;
 if (opt.estado) cuerpo.estado = opt.estado;
 if (opt.resultado) cuerpo.resultado = opt.resultado;
 if (opt.id) cuerpo.id = opt.id;
+if (opt.consejero) cuerpo.consejero = opt.consejero;
 
 const r = await fetch(opt.url + "/api/win95/misiones/directa", {
   method: "POST",
@@ -117,4 +119,8 @@ console.log(JSON.stringify({
   estado: datos.estadoEs || datos.estado,
   creado: !!datos.creado,
   tipo: datos.tipoEs,
+  consejero: datos.consejero || "",
+  parejas: datos.parejas || [],
+  cc: datos.cc || "",
+  avisoConsejero: datos.avisoConsejero || "",
 }, null, 2));

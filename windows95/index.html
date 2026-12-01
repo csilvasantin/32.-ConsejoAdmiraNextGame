@@ -8344,7 +8344,7 @@ function mailList(){ return mailListTodos().filter(mailVisible); }
 function mailListTodos(){
   if(MVIEW==='da'){
     var list=DAMAILS.slice();
-    if(DA_PAREJA) list=list.filter(function(m){ return m.parejaId===DA_PAREJA; });
+    if(DA_PAREJA) list=list.filter(function(m){ return m.parejaId===DA_PAREJA||(m.parejaIds&&m.parejaIds.indexOf(DA_PAREJA)>=0); });
     return list;
   }
   if(MVIEW==='arq'){
@@ -9642,7 +9642,7 @@ function applyDaComFolders(d){
   for(var r in renders){ if(FWIN[r]) renderFolder(r); }
 }
 function daMailsDe(d){
-  return ((d&&d.comunicaciones)||[]).map(function(c){ return {id:c.id,from:c.de,to:c.para,cc:c.cc||'Carlos Silva',subj:c.asunto||'',when:c.when||c.fecha||'',fecha:c.fecha||'',body:c.textoFichero||c.texto||'',estado:c.estadoEs||'',resultado:c.respuesta||'',parejaId:c.parejaId||'',parejaNombre:c.parejaNombre||'',encargo:c.encargo||0,tipo:c.tipo||''}; });
+  return ((d&&d.comunicaciones)||[]).map(function(c){ return {id:c.id,from:c.de,to:c.para,cc:c.cc||'Carlos Silva',subj:c.asunto||'',when:c.when||c.fecha||'',fecha:c.fecha||'',body:c.textoFichero||c.texto||'',estado:c.estadoEs||'',resultado:c.respuesta||'',parejaId:c.parejaId||'',parejaIds:c.parejaIds||[],parejaNombre:c.parejaNombre||'',encargo:c.encargo||0,tipo:c.tipo||''}; });
 }
 function renderMailDa(){
   var DAMAILSV=mailList();

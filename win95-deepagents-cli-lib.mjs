@@ -15,6 +15,8 @@ import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 
 export const DA_COM_URL = "/api/win95/deepagents-comunicaciones";
+export const DA_LEIDOS_KEY = "admira-win95-dacom-leidos";
+export const MAX_LEIDOS_DA = 2000;
 export const DA_CLI_CADA_SEG = 15;
 export const MAX_COMUNICACIONES = 240;
 export const MAX_POR_AGENTE = 40;
@@ -497,6 +499,63 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
     streamEnVivo: false,
     notaStream: NOTA_STREAM,
   };
+}
+
+
+/** Leídos por visor (localStorage). Un id no listado cuenta como no leído. */
+export function idsLeidosDA(crudo) {
+  if (Array.isArray(crudo)) return crudo.map((x) => String(x || "")).filter(Boolean);
+  try {
+    const d = typeof crudo === "string" ? JSON.parse(crudo) : crudo;
+    return Array.isArray(d) ? d.map((x) => String(x || "")).filter(Boolean) : [];
+  } catch (e) { return []; }
+}
+
+export function guardarIdLeidoDA(leidos, id) {
+  const list = idsLeidosDA(leidos);
+  const k = String(id || "");
+  if (!k || list.includes(k)) return list.slice(-MAX_LEIDOS_DA);
+  list.push(k);
+  return list.slice(-MAX_LEIDOS_DA);
+}
+
+export function guardarLeidosParejaDA(leidos, mails, parejaId) {
+  let list = idsLeidosDA(leidos);
+  for (const m of Array.isArray(mails) ? mails : []) {
+    const ids = Array.isArray(m.parejaIds) && m.parejaIds.length ? m.parejaIds : (m.parejaId ? [m.parejaId] : []);
+    if (!parejaId || ids.indexOf(parejaId) >= 0) list = guardarIdLeidoDA(list, m.id);
+  }
+  return list.slice(-MAX_LEIDOS_DA);
+}
+
+export function aplicarLeidosDA(mails, leidos) {
+  const set = new Set(idsLeidosDA(leidos));
+  return (Array.isArray(mails) ? mails : []).map((m) => ({ ...m, unread: !!(m && m.id) && !set.has(String(m.id)) }));
+}
+
+/** Recuento de no leídos por id de pareja (un mensaje en dos carpetas cuenta en las dos). */
+export function noLeidosPorPareja(mails) {
+  const map = {};
+  for (const m of Array.isArray(mails) ? mails : []) {
+    if (!m || !m.unread) continue;
+    const ids = Array.isArray(m.parejaIds) && m.parejaIds.length ? m.parejaIds : (m.parejaId ? [m.parejaId] : []);
+    for (const id of ids) {
+      if (!id) continue;
+      map[id] = (map[id] || 0) + 1;
+    }
+  }
+  return map;
+}
+
+export function totalNoLeidosDA(mails) {
+  return (Array.isArray(mails) ? mails : []).filter((m) => m && m.unread).length;
+}
+
+export function etiquetaCarpetaDA(nombre, unread, total) {
+  const n = Number(unread) || 0;
+  if (n > 0) return String(nombre || "") + " (" + n + ")";
+  const t = Number(total) || 0;
+  return t > 0 ? String(nombre || "") + " (" + t + ")" : String(nombre || "");
 }
 
 export function contieneSecretoDA(s) {

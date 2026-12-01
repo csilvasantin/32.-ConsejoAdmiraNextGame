@@ -215,7 +215,7 @@ test('el HTML de la bandeja tiene el canal del árbol, el fin del arrastre en wi
   assert.match(html, /bindMailFolderDragEnd/);
   assert.match(html, /clearMailFolderDragStyle/);
   const mailCssStart = html.indexOf('#mail .mf{display:flex');
-  const mailCss = html.slice(mailCssStart, mailCssStart + 2500);
+  const mailCss = html.slice(mailCssStart, mailCssStart + 4500);
   assert.doesNotMatch(mailCss, /cursor\s*:\s*none/);
   assert.match(mailCss, /mf-child \.mf-gutter::before/);
   assert.match(mailCss, /body\.mf-folder-drag/);

@@ -7,6 +7,8 @@ import {
   agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
   desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
   lineasCli, nombreFicheroCom, textoFicheroCom, construirComunicacionesDA, contieneSecretoDA, NOTA_STREAM, CC_CARLOS,
+  aplicarLeidosDA, noLeidosPorPareja, totalNoLeidosDA, etiquetaCarpetaDA, guardarIdLeidoDA, guardarLeidosParejaDA,
+
 } from "./win95-deepagents-cli-lib.mjs";
 import { onRequestGet, construir } from "./functions/api/win95/deepagents-comunicaciones.js";
 
@@ -179,6 +181,27 @@ test("una directa con consejero se ve en Arquitecto · X y en Consejero · X", (
   assert.equal(parejasDeCom(com).length, 2);
 });
 
+
+test("no leídos por pareja: recuento, marcado al abrir la carpeta y etiqueta como la Bandeja", () => {
+  const mails = aplicarLeidosDA([
+    { id: "a", parejaId: "huang-neo", parejaIds: ["huang-neo"] },
+    { id: "b", parejaId: "huang-neo", parejaIds: ["huang-neo"] },
+    { id: "c", parejaId: "jobs-trinity", parejaIds: ["jobs-trinity", "arquitecto-trinity"] },
+  ], ["a"]);
+  assert.equal(mails[0].unread, false);
+  assert.equal(mails[1].unread, true);
+  assert.equal(totalNoLeidosDA(mails), 2);
+  const por = noLeidosPorPareja(mails);
+  assert.equal(por["huang-neo"], 1);
+  assert.equal(por["jobs-trinity"], 1);
+  assert.equal(por["arquitecto-trinity"], 1);
+  assert.equal(etiquetaCarpetaDA("Huang · Neo", por["huang-neo"], 10), "Huang · Neo (1)");
+  assert.equal(etiquetaCarpetaDA("Com. DeepAgents", 0, 240), "Com. DeepAgents (240)");
+  const after = aplicarLeidosDA(mails, guardarLeidosParejaDA(["a"], mails, "huang-neo"));
+  assert.equal(noLeidosPorPareja(after)["huang-neo"], undefined);
+  assert.equal(guardarIdLeidoDA(["a"], "a").join(), "a");
+});
+
 test("contieneSecretoDA detecta IPs, MACs y tokens", () => {
   assert.ok(contieneSecretoDA("10.0.0.5"));
   assert.ok(contieneSecretoDA("aa:bb:cc:dd:ee:ff"));
@@ -216,6 +239,11 @@ test("windows95/index.html: CLI DeepAgents debajo de ICQGram, Bandeja con vista 
   assert.match(html, /function renderDaTree\(\)/);
   assert.match(html, /var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW=\{\}/);
   assert.match(html, /var bootLanzo=false/);
+  assert.match(html, /da-unread-blink/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(html, /DA_LEIDOS_KEY='admira-win95-dacom-leidos'/);
+  assert.match(html, /function marcarParejaLeida/);
+  assert.match(html, /Win95DeepAgentsCli/);
   assert.match(html, /setTimeout\(function\(\)\{ if\(!bootLanzo\) boot\(\); \}, 3500\)/);
   assert.match(html, /label:'CLI DeepAgents'/);
   assert.match(html, /cli\.style\.top=\(4\+ih\+4\)\+'px'/);

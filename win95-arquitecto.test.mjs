@@ -166,3 +166,26 @@ test("textoMision y validarEnvio: imágenes en el texto del CLI, acción corta s
   assert.doesNotMatch(JSON.stringify(b), /token=|Bearer /);
 });
 
+
+test("manual (t1480u): equipo y modo elegidos viajan en el encargo real, sin pasar por Herramientas", async () => {
+  const { emitir, COOKIE } = await import("./functions/_puerta.js");
+  const firma = "firma-de-prueba-arquitecto-0123456789abcdef";
+  const cookie = (await emitir(firma, "persona", "arquitecto")).valor;
+  const reg = [];
+  const env = { PUERTA_FIRMA: firma, ADMIRA_TELEGRAM_PANEL_KEY: "k-test", CHAT_KV: memKV() };
+  const headers = { cookie: `${COOKIE}=${cookie}`, Origin: "https://www.admira.live", "content-type": "application/json" };
+  const envio = (cuerpo) => onRequestPost({ request: new Request("https://www.admira.live/api/win95/arquitecto", { method: "POST", headers, body: JSON.stringify(cuerpo) }), env: { ...env, CHAT_KV: memKV() }, fetchImpl: fetchFalso(reg) });
+  const p = await envio({ agente: "neo", equipo: "mbp16", entrega: "desktop", abrir_si_cerrada: true, accion: ACCION_EJEMPLO, msg_id: "arq-man1" });
+  const j = await p.json();
+  assert.equal(p.status, 201); assert.equal(j.manual, true); assert.equal(j.modo, "Desktop App"); assert.equal(j.abrirSiCerrada, true);
+  const body = JSON.parse(reg.find((r) => r.init.method === "POST").init.body);
+  assert.equal(body.target_persona, "Neo"); assert.equal(body.target_machine, "macbookpro16");
+  assert.match(body.text, /\[entrega\] equipo=macbookpro16 agente=neo modo=desktop abrir_si_cerrada=si/);
+  const cli = await envio({ agente: "trinity", equipo: "admiranext02", entrega: "cli", abrir_si_cerrada: false, accion: ACCION_EJEMPLO, msg_id: "arq-man2" });
+  assert.equal(cli.status, 201);
+  const b2 = JSON.parse(reg.filter((r) => r.init.method === "POST")[1].init.body);
+  assert.equal(b2.target_machine, "admiranext02");
+  assert.match(b2.text, /modo=cli abrir_si_cerrada=no/);
+  const mal = await envio({ agente: "neo", equipo: "no-existe", entrega: "cli", accion: ACCION_EJEMPLO, msg_id: "arq-man3" });
+  assert.ok(mal.status >= 400 && mal.status < 500);
+});

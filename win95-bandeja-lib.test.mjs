@@ -150,7 +150,8 @@ test("Win95: Bandeja de entrada pinta De/Para/CC, sondea /api/win95/bandeja y el
   assert.match(html, /function updateTrayMail\(/);
   assert.match(html, /function leidosBandeja\(/);
   assert.match(html, /admira-win95-bandeja-leidos/);
-  assert.match(html, /CC: Carlos Silva/);
+  assert.doesNotMatch(html, /\\nCC: /); // t1480u: el CC no aporta en el detalle
+  assert.match(html, /function mailSinCC\(/);
   assert.match(html, /Para: '\+m\.to/);
   assert.match(html, /mision-7722/);
   assert.match(html, /Unión de los dos mundos/);

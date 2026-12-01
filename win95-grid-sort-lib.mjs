@@ -75,6 +75,7 @@ export function comparar(a, b, tipo, dir) {
 /**
  * Ordena una copia de las filas.
  * `valor(fila, key)` extrae el campo; si falta, se usa fila[key].
+ * `desempate(a, b)` (opcional) resuelve los empates, siempre igual en asc y desc (p. ej. lo más reciente primero).
  */
 export function ordenarFilas(filas, opts) {
   const o = opts || {};
@@ -88,6 +89,8 @@ export function ordenarFilas(filas, opts) {
     const va = typeof o.valor === "function" ? o.valor(a, key) : (a ? a[key] : null);
     const vb = typeof o.valor === "function" ? o.valor(b, key) : (b ? b[key] : null);
     const c = comparar(va, vb, tipo, dir);
+    // Empate (p. ej. casi todo «De: Jobs»): sin desempate el orden no parece cambiar al pulsar el cabezal.
+    if (c === 0 && typeof o.desempate === "function") return o.desempate(a, b) || 0;
     return c;
   });
   return list;

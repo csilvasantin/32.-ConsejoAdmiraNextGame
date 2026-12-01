@@ -65,11 +65,27 @@ test("alternarOrden y persistencia por retícula en localStorage", () => {
 });
 
 test("Win95: Correo Admira y las demás retículas usan el ayudante de ordenación", () => {
-  assert.match(html, /win95-grid-sort-lib\.mjs\?v=20261201-r426-sort/);
+  assert.match(html, /win95-grid-sort-lib\.mjs\?v=20261201-orden-cabezales/);
+  // módulo propio: no comparte bloque con otros imports (si uno falla, el orden no cae con él)
+  const bloque = html.split('<script type="module">').find((b) => b.includes('win95-grid-sort-lib.mjs'));
+  assert.ok(bloque && !/win95-(mail-folders|misiones|deepagents)/.test(bloque.split('</script>')[0]));
+  // orden de reserva y ordenación al pulsar (no solo al soltar)
+  assert.match(html, /var GS_FB=/);
+  assert.match(html, /addEventListener\('pointerdown'/);
+  assert.match(html, /#mlList \.lvh\{position:sticky/);
   assert.match(html, /window\.Win95GridSort/);
   assert.match(html, /function mailOrdenar/);
   assert.match(html, /function wireGridSort/);
   assert.match(html, /data-sort="'\+c\[0\]\+'/);
   assert.match(html, /var MAIL_FOLD=176, MAIL_SPLIT_PX=null, MAIL_COLW=\{\}/);
   assert.match(html, /lvhc\.lv-sort/);
+});
+
+test("ordenarFilas: el desempate resuelve los empates igual en asc y desc", () => {
+  const filas = [{ de: "Jobs", t: 1 }, { de: "Jobs", t: 3 }, { de: "Neo", t: 2 }, { de: "Jobs", t: 2 }];
+  const reciente = (a, b) => b.t - a.t;
+  const asc = ordenarFilas(filas, { key: "de", dir: 1, desempate: reciente }).map((f) => f.de + f.t);
+  const desc = ordenarFilas(filas, { key: "de", dir: -1, desempate: reciente }).map((f) => f.de + f.t);
+  assert.deepEqual(asc, ["Jobs3", "Jobs2", "Jobs1", "Neo2"]);
+  assert.deepEqual(desc, ["Neo2", "Jobs3", "Jobs2", "Jobs1"]);
 });

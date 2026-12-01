@@ -15,8 +15,9 @@
  */
 import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
-import { destinosDefecto, destinoPorId, destinosPosibles } from "./win95-asignacion-lib.mjs";
+import { destinosDefecto, destinoPorId, destinosPosibles, agentePorId, ordenadorPorId, entregaDe } from "./win95-asignacion-lib.mjs";
 import { resolverConsejeroMision } from "./win95-misiones-consejeros-lib.mjs";
+import { EQUIPOS_ELEGIBLES, equipoElegible, MODOS_ENVIO, nombreModoEnvio } from "./win95-envio-lib.mjs";
 import { agenteIdDeNombre, mezclarDirectas } from "./win95-misiones-directas-lib.mjs";
 export { mezclarDirectas };
 
@@ -36,6 +37,44 @@ export const ACCION_EJEMPLO = "Crea una bandera ASCII de un país al azar";
 export const DESTINOS_ARQ = destinosDefecto();
 export const destinoArq = (id) => destinoPorId(id);
 export const etiquetaDestino = (d) => (d ? `${d.nombre} · ${d.equipo}` : "");
+
+/**
+ * «Nuevo mensaje» con DeepAgent + equipo + modo (Carlos t1480u, 01-12-2026 20:15 Madrid): «escoger en qué equipo
+ * queremos que se ejecute y si en CLI o en Desktop App (abriéndola si está cerrada)».
+ * Los 13 equipos son los mismos de win95-equipos-lib.mjs (mismos id), para poder cruzarlos con su estado vivo.
+ * maquina = target_machine del bot-inbox. so = sistema del equipo (decide si el relay de la flota puede abrir la
+ * app de escritorio: la acción «deepagentapp» solo existe para macOS). Las MacBook Air no están en ORDENADORES
+ * (Herramientas) a propósito: solo se pueden elegir aquí, a mano.
+ */
+export { EQUIPOS_ELEGIBLES, equipoElegible };
+export const MODOS_ARQ = MODOS_ENVIO;
+export const nombreModo = nombreModoEnvio;
+
+/**
+ * Destino elegido a mano: { agente, equipo, modo }. null si el agente o el equipo no existen.
+ * No consulta Herramientas: elegir un equipo concreto en «Nuevo mensaje» es una decisión explícita de Carlos
+ * (Herramientas sigue mandando en el temporizador automático).
+ */
+export function destinoManual({ agente, equipo, modo, abrir } = {}) {
+  const a = agentePorId(agente);
+  const e = equipoElegible(equipo);
+  if (!a || !e) return null;
+  const o = ordenadorPorId(e.id);
+  return {
+    id: `${a.id}-${e.id}`,
+    persona: a.persona,
+    nombre: a.nombre,
+    maquina: e.maquina,
+    equipo: e.etiqueta,
+    ordenador: e.id,
+    agente: a.id,
+    defecto: !!(o && o.activoDefecto) && ["macstudio:trinity", "macstudio:neo", "macmini:morfeo", "macmini:oraculo"].includes(`${e.id}:${a.id}`),
+    entrega: entregaDe(modo),
+    abrirSiCerrada: abrir !== false,
+    so: e.so,
+    manual: true,
+  };
+}
 
 export const ESTADOS_ARQ = { pending: "pendiente", ack: "acusado", in_progress: "en curso", done: "hecho", blocked: "bloqueado", cancelled: "anulado" };
 export const estadoEs = (s) => ESTADOS_ARQ[s] || String(s || "pendiente");
@@ -57,8 +96,15 @@ function limpiarAccion(s) {
 /** Valida { para, accion, msg_id } del compositor. */
 export function validarEnvio(body) {
   const b = body && typeof body === "object" ? body : {};
-  const destino = destinoArq(b.para);
-  if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent y un ordenador asignado en Herramientas" };
+  const manual = !!(b.agente && b.equipo);
+  let destino;
+  if (manual) {
+    destino = destinoManual({ agente: b.agente, equipo: b.equipo, modo: b.entrega || b.modo, abrir: b.abrir_si_cerrada });
+    if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent y un equipo de la lista" };
+  } else {
+    destino = destinoArq(b.para);
+    if (!destino) return { ok: false, error: "destinatario no válido: elige un DeepAgent y un ordenador asignado en Herramientas" };
+  }
   let accion = limpiarAccion(b.accion);
   const nImg = Number(b._nImagenes || 0) || 0;
   if (accion.length < MIN_ACCION) {
@@ -68,7 +114,14 @@ export function validarEnvio(body) {
   if (accion.length > MAX_ACCION) return { ok: false, error: `la acción es demasiado larga (máx. ${MAX_ACCION})` };
   if (sanear(accion) !== accion) return { ok: false, error: "la acción parece llevar un secreto (token, IP, correo o clave): quítalo" };
   const msgId = String(b.msg_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
-  return { ok: true, destino, accion, msgId };
+  return { ok: true, destino, accion, msgId, manual };
+}
+
+/** Línea fija que puede leer un lanzador/vigilante sin interpretar prosa: equipo, modo y si hay que abrir. */
+export function lineaEntrega(destino) {
+  if (!destino) return "";
+  const modo = destino.entrega === "desktop" ? "desktop" : "cli";
+  return `[entrega] equipo=${destino.maquina || ""} agente=${String(destino.persona || "").toLowerCase()} modo=${modo} abrir_si_cerrada=${destino.abrirSiCerrada === false ? "no" : "si"}`;
 }
 
 /** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
@@ -80,6 +133,7 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
     `${MARCA_ARQ} ${accion}`,
     "",
     `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
+    lineaEntrega(destino),
     ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
     ...(imgs.length ? [
       "Imágenes adjuntas (ábrelas con tu sesión de admira.live; no son públicas):",
@@ -92,8 +146,8 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
     "CÓMO DEVOLVERLA (la respuesta vuelve como correo a la Bandeja de entrada de Win95):",
     "1) encargo_responder(numero, ack) al cogerla e in_progress al empezar: esa es la hora de inicio.",
     destino && destino.entrega === "desktop"
-      ? `2) Ejecútala en ${destino.equipo} en la app de escritorio (no en la CLI). No robes el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón.`
-      : `2) Ejecútala en ${destino.equipo}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
+      ? `2) Ejecútala en ${destino.equipo} en la app de escritorio (no en la CLI)${destino.abrirSiCerrada === false ? "" : "; si la app está cerrada, ábrela (en segundo plano si puedes)"}. No robes el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón.`
+      : `2) Ejecútala en ${destino.equipo}${destino.manual ? " por CLI" : ""}${destino.manual && destino.abrirSiCerrada !== false ? "; si tu sesión de CLI no está abierta, ábrela" : ""}. Si tu vigilante lo permite, en una ventana de Terminal visible abierta en segundo plano (sin robar el foco a Carlos: nada de activar ventanas ni tocar teclado/ratón).`,
     "3) Captura real de pantalla del resultado, adjunta al encargo: yokup_evidencia(encargo=numero, imagen_base64=…, momento='cierre'). Sin captura real, dilo en la nota.",
     "4) encargo_responder(numero, done, nota) con el resultado completo en texto (si es arte ASCII, pégalo entero). Si no puedes, blocked con el motivo.",
     "Entrega pedida: " + (destino && destino.entrega === "desktop" ? "app de escritorio" : "CLI") + ". El vigilante de ese equipo aún puede no cambiar solo de CLI a app (o al revés): si no coincide, dilo en la nota.",
@@ -183,7 +237,8 @@ export function desdeEncargo(item, detalle) {
   const destino = catalogo.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase() && d.maquina === String(x.target_machine || "").toLowerCase())
     || catalogo.find((d) => d.persona.toLowerCase() === String(x.target_persona || "").toLowerCase()) || null;
   const nombre = destino ? destino.nombre : sanear(String(x.target_persona || "DeepAgent"));
-  const equipo = String(x.target_machine || "").toLowerCase() === (destino && destino.maquina) ? destino.equipo : sanear(String(x.target_machine || "").slice(0, 30));
+  const elegible = equipoElegible(x.target_machine);
+  const equipo = String(x.target_machine || "").toLowerCase() === (destino && destino.maquina) ? destino.equipo : (elegible ? elegible.etiqueta : sanear(String(x.target_machine || "").slice(0, 30)));
   const enviadoMs = aMs(x.ts);
   const inicioMs = aMs(x.in_progress_at) || aMs(x.ack_at);
   const finMs = st === "done" || st === "blocked" ? (aMs(x.done_at) || aMs(x.updated_at)) : 0;

@@ -3,11 +3,14 @@
  * (encargos en cualquier estado, acuses, cierres, mensajes privados con tipo «agente» y peticiones directas del Arquitecto) y los
  * DeepAgents que trabajan ahora por orden de un consejero, para la carpeta «Misiones», la
  * Bandeja de entrada y el panel «CLI DeepAgents» de admira.live/windows95 (Carlos t1457u,
- * 27-11-2026). Solo lectura, mismo origen y detrás de la verja: cookie de la puerta o sesión
- * de Google. Sin stream de terminal inventado: streamEnVivo=false con nota honesta.
+ * 27-11-2026). Solo lectura, detrás de la verja: cookie de la puerta, sesión de Google, o token de máquina
+ * (X-Council-Token / Bearer: COUNCIL_MACHINE_TOKEN, CONSUMOS_LECTURAS_TOKEN o FLEET_TOKEN).
+ * Nada es público. Sin stream de terminal inventado: streamEnVivo=false con nota honesta.
  * Texto saneado en win95-deepagents-cli-lib.mjs: sin tokens, IPs, MACs, correos ni claves.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
+import { esMaquina } from "../../_lanzadera.js";
+import { esMaquinaOFlota } from "../../../win95-misiones-directas-auth.mjs";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import { leerMensajes } from "../consejo/comunicaciones.js";
@@ -25,6 +28,7 @@ const json = (datos, status = 200) => new Response(JSON.stringify(datos), { stat
 
 async function autorizado(request, env, f) {
   if (await verificar(env && env.PUERTA_FIRMA, leerCookie(request))) return true;
+  if (await esMaquinaOFlota(request, env, esMaquina, f)) return true;
   return !!(await emailGoogle(request, env, f));
 }
 

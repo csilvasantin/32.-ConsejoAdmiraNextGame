@@ -216,6 +216,24 @@ test("/api/win95/deepagents-comunicaciones: 401 sin sesión", async () => {
   assert.equal(r.status, 401);
 });
 
+test("/api/win95/deepagents-comunicaciones: acepta token de máquina (solo lectura)", async () => {
+  const token = "t".repeat(32);
+  const f = async (url) => {
+    const u = String(url);
+    if (u.includes("/api/presence")) return new Response(JSON.stringify({ presence: [] }));
+    if (u.includes("/inbox")) return new Response(JSON.stringify({ items: [] }));
+    return new Response("{}", { status: 404 });
+  };
+  const r = await onRequestGet({
+    request: new Request("https://www.admira.live/api/win95/deepagents-comunicaciones", { headers: { "X-Council-Token": token } }),
+    env: { COUNCIL_MACHINE_TOKEN: token },
+    fetchImpl: f,
+  });
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.equal(d.ok, true);
+});
+
 test("construir lee bandejas y presencia reales vía fetch inyectado", async () => {
   const f = async (url) => {
     const u = String(url);

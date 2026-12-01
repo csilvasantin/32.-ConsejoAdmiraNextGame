@@ -10259,7 +10259,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(!d.url) return;
   openBrowser();
-  brNavegar(d.url);
+  brNavegar(new URL(d.url, location.href).href);
 }
 var MATRIX_DEMO={on:false,token:0,esc:null};
 function cancelDemoMatrix(){
@@ -11369,7 +11369,7 @@ function boot(){
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261128-r356';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261201-zapatillas';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;

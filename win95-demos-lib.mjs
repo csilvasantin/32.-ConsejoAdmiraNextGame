@@ -28,6 +28,12 @@ export const DEMOS = Object.freeze([
     ico: 'demoPan',
   }),
   Object.freeze({
+    id: 'xtore-segmentado',
+    label: 'Demo PlayerSegmentado',
+    url: '/windows95/demo-zapatillas.html',
+    ico: 'demoAdmira',
+  }),
+  Object.freeze({
     id: 'matrix',
     label: 'Demo Matrix',
     url: null,

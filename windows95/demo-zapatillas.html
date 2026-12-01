@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo PlayerSegmentado</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; color: #edf4ff; background: #101927; margin: 0; }
+    main { max-width: 46rem; margin: auto; padding: 1.5rem; }
+    h1 { line-height: 1.1; }
+    section { padding: 1rem; margin-block: 1rem; border: 1px solid #7283a0; border-radius: .5rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+    button { font: inherit; padding: .5rem .75rem; border-radius: .3rem; cursor: pointer; }
+    button[aria-pressed="true"] { background: #b7dcff; color: #101927; }
+    .screen { background: #1b2c45; }
+    .screen h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 3rem); color: #b7dcff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Demo PlayerSegmentado</h1>
+    <p>Montseny 19 · Señal de puerta simulada</p>
+    <section aria-label="Señal de puerta">
+      <div class="controls" id="signals" aria-label="Elegir señal">
+        <button type="button" data-signal="idle" aria-pressed="true">Sin paso</button>
+        <button type="button" data-signal="person" aria-pressed="false">Persona</button>
+        <button type="button" data-signal="bike" aria-pressed="false">Bici</button>
+      </div>
+      <p class="controls">
+        <button type="button" id="play">Reproducir recorrido</button>
+        <button type="button" id="reset">Reiniciar</button>
+      </p>
+    </section>
+    <section class="screen" aria-label="Vista del player" aria-live="polite">
+      <p id="decision">Sin paso · Atraer</p>
+      <h2 id="creative">Descubre la colección</h2>
+    </section>
+    <p>Las piezas de ejemplo muestran cómo cambia el escaparate con cada señal.</p>
+  </main>
+  <script>
+    const scenes = {
+      idle: ['Sin paso · Atraer', 'Descubre la colección'],
+      person: ['Persona · Escaparate', 'Zapatillas para tu día a día'],
+      bike: ['Bici · Movilidad', 'Zapatillas para moverte por la ciudad'],
+    };
+    const signals = document.querySelectorAll('[data-signal]');
+    const decision = document.querySelector('#decision');
+    const creative = document.querySelector('#creative');
+    const play = document.querySelector('#play');
+    const sequence = ['idle', 'person', 'idle', 'bike', 'idle'];
+    let timer;
+
+    function show(signal) {
+      [decision.textContent, creative.textContent] = scenes[signal];
+      for (const button of signals) {
+        button.setAttribute('aria-pressed', String(button.dataset.signal === signal));
+      }
+    }
+
+    function stop() {
+      clearTimeout(timer);
+      play.disabled = false;
+    }
+
+    function advance(index) {
+      show(sequence[index]);
+      if (index + 1 === sequence.length) {
+        stop();
+        return;
+      }
+      timer = setTimeout(() => advance(index + 1), 2500);
+    }
+
+    for (const button of signals) {
+      button.addEventListener('click', () => {
+        stop();
+        show(button.dataset.signal);
+      });
+    }
+    play.addEventListener('click', () => {
+      play.disabled = true;
+      advance(0);
+    });
+    document.querySelector('#reset').addEventListener('click', () => {
+      stop();
+      show('idle');
+    });
+  </script>
+</body>
+</html>

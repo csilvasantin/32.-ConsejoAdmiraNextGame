@@ -709,7 +709,7 @@ test("parar al acabar la canción: Ctrl+V lo activa y el final de pista para (#7
   assert.equal(ampEndAction({}), "next");
   const html = win95Fuente();
   assert.match(html, /function stop\(\)\{ AMP_STOP_AFTER=false;/);
-  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER\}\)==='stop'/);
+  assert.match(html, /ampEndAction\(\{stopAfter:AMP_STOP_AFTER,repeatOne:PL\.repeat\&\&PL\.repeatOne\}\); if\(endA==='stop'\)/);
 });
 
 test("#7846 ecualizador: presets Rock, Pop y Clásica, iguales en la página y en la lib, y ganancias suavizadas", () => {
@@ -756,6 +756,20 @@ test("barra de tareas: el botón de Winamp muestra la canción que suena (#7905)
 
 });
 
+test("#8025 REP cicla NO → TODAS → UNA y con UNA la canción vuelve a sonar", async () => {
+  const { ampRepeatNext, ampRepeatInfo, ampEndAction } = await import("./win95-admiramp-lib.mjs");
+  let s = { repeat: false, one: false };
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: true, one: false });
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: true, one: true });
+  s = ampRepeatNext(s.repeat, s.one); assert.deepEqual(s, { repeat: false, one: false });
+  assert.deepEqual(ampRepeatInfo(true, true), { label: "REP 1", marq: "REPETIR: UNA" });
+  assert.equal(ampRepeatInfo(true, false).marq, "REPETIR: TODAS");
+  assert.equal(ampRepeatInfo(false, true).marq, "REPETIR: NO");
+  assert.equal(ampEndAction({ repeatOne: true }), "again");
+  assert.equal(ampEndAction({ repeatOne: true, stopAfter: true }), "stop");
+  assert.match(html, /if\(endA==='again'\)\{ play\(PL\.cur\); return; \}/);
+  assert.match(html, /repeatOne:!!\(PL\.repeat&&PL\.repeatOne\)/);
+});
 test("#8016 abrir .m3u: enlaces permitidos con título y duración; locales por nombre; el resto se omite", async () => {
   const { ampParseM3u, ampIsM3u, ampDropAccepts } = await import("./win95-admiramp-lib.mjs");
   const permit = (u) => (/^https:\/\/stock\.admira\.store\//.test(u) ? u : "");

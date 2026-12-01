@@ -176,7 +176,7 @@ function step(dir){
   if(PL.shuffle&&dir>0) i=(PL.cur+1+Math.floor(Math.random()*(n-1)))%n; else i=(PL.cur+dir+n)%n;
   if(PL.state==='stop'){ PL.cur=i; PL.sel=i; MARQ.dirty=true; renderPlaylist(); } else play(i);
 }
-function onTrackEnd(){ SEQ.playing=false; if(ampEndAction({stopAfter:AMP_STOP_AFTER})==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
+function onTrackEnd(){ SEQ.playing=false; var endA=ampEndAction({stopAfter:AMP_STOP_AFTER,repeatOne:PL.repeat&&PL.repeatOne}); if(endA==='stop'){ stop(); overrideMarq('PARADO AL ACABAR LA CANCION'); return; } if(endA==='again'){ play(PL.cur); return; } if(PL.cur===CONFIG.tracks.length-1&&!PL.repeat&&!PL.shuffle){ stop(); return; } step(1); }
 function seekTo(frac){
   if(PL.state==='stop') return; var t=CONFIG.tracks[PL.cur];
   if(t.src&&A.el){ if(isFinite(A.el.duration)) A.el.currentTime=frac*A.el.duration; }
@@ -253,7 +253,11 @@ function playlistCounterText(cur,n,elapsedSec,totalSec){
 // Parar al acabar la canción actual: Ctrl+V o Ctrl+clic en ⏹, como en Winamp (#7960). Cualquier stop lo anula.
 var AMP_STOP_AFTER=false;
 function ampStopAfterKey(key,m){ m=m||{}; return !!(m.ctrlKey&&!m.altKey&&!m.metaKey&&String(key||'').toLowerCase()==='v'); }
-function ampEndAction(o){ return o&&o.stopAfter?'stop':'next'; }
+function ampEndAction(o){ return o&&o.stopAfter?'stop':o&&o.repeatOne?'again':'next'; }
+// #8025: REP cicla NO → TODAS → UNA (repetir la canción que suena), como en Winamp. ⏮/⏭ siguen moviendo de pista.
+function ampRepeatNext(repeat,one){ return !repeat?{repeat:true,one:false}:!one?{repeat:true,one:true}:{repeat:false,one:false}; }
+function ampRepeatInfo(repeat,one){ return repeat&&one?{label:'REP 1',marq:'REPETIR: UNA'}:repeat?{label:'REP',marq:'REPETIR: TODAS'}:{label:'REP',marq:'REPETIR: NO'}; }
+function ampRepeatPaint(){ var b=qs('#tRep'); if(!b) return; var r=ampRepeatInfo(PL.repeat,PL.repeatOne); b.classList.toggle('on',!!PL.repeat); b.textContent=r.label; b.title='Repetir: '+(PL.repeat?(PL.repeatOne?'una':'todas'):'no')+' (R)'; }
 function ampToggleStopAfter(){
   if(PL.state!=='play'&&PL.state!=='pause'){ overrideMarq('NADA SONANDO'); return; }
   AMP_STOP_AFTER=!AMP_STOP_AFTER; overrideMarq('PARAR AL ACABAR: '+(AMP_STOP_AFTER?'SI':'NO'));
@@ -887,7 +891,7 @@ function ampStateNow(){
   var t=CONFIG.tracks[PL.cur], key=ampTrackKey(t), pos=PL.state==='stop'?0:elapsed();
   if(AMP_RESUME&&PL.state==='stop'){ key=AMP_RESUME.key; pos=AMP_RESUME.pos; }
   if(t&&t.local) { key=''; pos=0; }
-  return {v:1,at:Date.now(),vol:VOL?Math.round(VOL.v*1000)/1000:0.8,bal:BAL?Math.round(BAL.v*1000)/1000:0.5,shuffle:!!PL.shuffle,repeat:!!PL.repeat,key:key||'',pos:Math.max(0,Math.round(pos||0))};
+  return {v:1,at:Date.now(),vol:VOL?Math.round(VOL.v*1000)/1000:0.8,bal:BAL?Math.round(BAL.v*1000)/1000:0.5,shuffle:!!PL.shuffle,repeat:!!PL.repeat,repeatOne:!!(PL.repeat&&PL.repeatOne),key:key||'',pos:Math.max(0,Math.round(pos||0))};
 }
 function saveAmpState(){
   if(__w95.MODE!=='interactive') return;
@@ -906,8 +910,8 @@ function restoreAmpState(){
   if(VOL&&isFinite(o.vol)) VOL.set(clamp(+o.vol,0,1),true);
   if(BAL&&isFinite(o.bal)) BAL.set(clamp(+o.bal,0,1),true);
   applyVol();
-  PL.shuffle=!!o.shuffle; PL.repeat=!!o.repeat;
-  var sh=qs('#tShuf'), rp=qs('#tRep'); if(sh) sh.classList.toggle('on',PL.shuffle); if(rp) rp.classList.toggle('on',PL.repeat);
+  PL.shuffle=!!o.shuffle; PL.repeat=!!o.repeat; PL.repeatOne=!!(o.repeat&&o.repeatOne);
+  var sh=qs('#tShuf'); if(sh) sh.classList.toggle('on',PL.shuffle); ampRepeatPaint();
   AMP_RESUME=o.key?{key:String(o.key),pos:Math.max(0,+o.pos||0)}:null;
   ampApplyResume();
 }
@@ -1324,6 +1328,9 @@ function closeAmp(){
 }
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
+ampRepeatInfo:ampRepeatInfo,
+ampRepeatNext:ampRepeatNext,
+ampRepeatPaint:ampRepeatPaint,
 ampSaveM3u:ampSaveM3u,
 ampInfoDialog:ampInfoDialog,
 applyVol:applyVol, applyEq:applyEq, trackDur:trackDur, ampUpdateSeek:ampUpdateSeek, elapsed:elapsed, play:play,

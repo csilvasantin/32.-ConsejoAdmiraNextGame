@@ -771,8 +771,15 @@ export function ampDropPlan(files, target = "amp") {
 export function ampStopAfterKey(key, mods = {}) {
   return !!(mods.ctrlKey && !mods.altKey && !mods.metaKey && String(key || "").toLowerCase() === "v");
 }
-export function ampEndAction({ stopAfter = false } = {}) {
-  return stopAfter ? "stop" : "next";
+export function ampEndAction({ stopAfter = false, repeatOne = false } = {}) {
+  return stopAfter ? "stop" : repeatOne ? "again" : "next";
+}
+// #8025 · REP cicla NO → TODAS → UNA
+export function ampRepeatNext(repeat, one) {
+  return !repeat ? { repeat: true, one: false } : !one ? { repeat: true, one: true } : { repeat: false, one: false };
+}
+export function ampRepeatInfo(repeat, one) {
+  return repeat && one ? { label: "REP 1", marq: "REPETIR: UNA" } : repeat ? { label: "REP", marq: "REPETIR: TODAS" } : { label: "REP", marq: "REPETIR: NO" };
 }
 
 /**

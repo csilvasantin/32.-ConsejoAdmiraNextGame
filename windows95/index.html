@@ -1620,7 +1620,7 @@ Comprobar piezas:
 Al abrir el icono NO arranca solo (openAmp(false)). Suena al pulsar
 Reproducir o al abrir una pista de Descargas.
 Atajos clásicos con Winamp activo: Z ⏮ · X ▶ · C ⏸ · V ⏹ · B ⏭ ·
-←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir (#7881) ·
+←/→ ±5 s · ↑/↓ volumen · S mezcla · R repetir: no/todas/una (#7881, #8025) ·
 J saltar a canción (#7913). Ctrl+V o Ctrl+clic en ⏹: parar al acabar
 la canción que suena (#7960). Alt+3 o clic derecho en la lista:
 Información de la pista (origen, duración, enlace sin parámetros; #8002). En la lista (tras pulsarla): ↑/↓,
@@ -2465,7 +2465,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sk tp" id="bNext" style="left:104px;top:73px"></div>
       <div class="sk tp" id="bEject" title="Abrir archivo(s)… (como en Winamp: añade y reproduce)" style="left:133px;top:74px;width:22px;height:16px"></div>
       <div class="sk tog" id="tShuf" style="left:162px;top:76px;width:42px;height:12px">MEZCLA</div>
-      <div class="sk tog on" id="tRep" style="left:206px;top:76px;width:30px;height:12px">REP</div>
+      <div class="sk tog on" id="tRep" title="Repetir: no / todas / una (R)" style="left:206px;top:76px;width:30px;height:12px">REP</div>
       <div class="alogo" style="left:247px;top:70px" title="Winamp"><img src="icons/amp-badge.png" width="20" height="20" alt="Winamp"></div>
       </div>
     </div>
@@ -3126,6 +3126,9 @@ get DESK_TOP_MAX(){ return DESK_TOP_MAX; }, set DESK_TOP_MAX(v){ DESK_TOP_MAX=v;
 get MODE(){ return MODE; }, set MODE(v){ MODE=v; }
 });
 var PL=__amp.PL, EQS=__amp.EQS, PRESETS=__amp.PRESETS, MARQ=__amp.MARQ, VZ_MODE_BARS=__amp.VZ_MODE_BARS, VZ=__amp.VZ, LCD_TIME=__amp.LCD_TIME;
+function ampRepeatInfo(){ return __amp.ampRepeatInfo.apply(this,arguments); }
+function ampRepeatNext(){ return __amp.ampRepeatNext.apply(this,arguments); }
+function ampRepeatPaint(){ return __amp.ampRepeatPaint.apply(this,arguments); }
 function ampSaveM3u(){ return __amp.ampSaveM3u.apply(this,arguments); }
 function ampInfoDialog(){ return __amp.ampInfoDialog.apply(this,arguments); }
 function applyVol(){ return __amp.applyVol.apply(this,arguments); }
@@ -11014,8 +11017,8 @@ function resetDesktop(){
   __amp.EQV=[0,0,0,0,0,0,0,0,0,0]; __amp.PRE=0; __amp.PRESET_I=0; EQS.forEach(function(s){ s.set(0.5,true); }); PRES.set(0.5,true);
   PL.eqOn=true; qs('#eqOn').classList.add('on'); applyEq(); drawEqGraph();
   __amp.VOL.set(0.8,true); __amp.BAL.set(0.5,true); applyVol();
-  PL.cur=0; PL.sel=0; PL.shuffle=false; PL.repeat=true; VZ.mode=VZ_MODE_BARS; MARQ.dirty=true;
-  qs('#tShuf').classList.remove('on'); qs('#tRep').classList.add('on');
+  PL.cur=0; PL.sel=0; PL.shuffle=false; PL.repeat=true; PL.repeatOne=false; VZ.mode=VZ_MODE_BARS; MARQ.dirty=true;
+  qs('#tShuf').classList.remove('on'); ampRepeatPaint();
   ['#eqw','#plw'].forEach(function(s){ qs(s).removeAttribute('data-hidden'); }); qs('#tEQ').classList.add('on'); qs('#tPL').classList.add('on');
   qs('#amp').style.left='182px'; qs('#amp').style.top='16px'; qs('#eqw').style.left='182px'; qs('#eqw').style.top='132px'; qs('#plw').style.left='182px'; qs('#plw').style.top='248px'; qs('#note').style.left='150px'; qs('#note').style.top='50px';
   qs('#shut').style.display='none'; qs('#shade').style.display='none'; hideBoot();
@@ -11184,7 +11187,7 @@ function init(){
   qs('#tEQ').addEventListener('click',function(){ toggleSub('#eqw','#tEQ'); });
   qs('#tPL').addEventListener('click',function(){ toggleSub('#plw','#tPL'); });
   qs('#tShuf').addEventListener('click',function(){ PL.shuffle=!PL.shuffle; this.classList.toggle('on',PL.shuffle); overrideMarq('MEZCLA: '+(PL.shuffle?'SI':'NO')); saveAmpState(); });
-  qs('#tRep').addEventListener('click',function(){ PL.repeat=!PL.repeat; this.classList.toggle('on',PL.repeat); overrideMarq('REPETIR: '+(PL.repeat?'SI':'NO')); saveAmpState(); });
+  qs('#tRep').addEventListener('click',function(){ var r=ampRepeatNext(PL.repeat,PL.repeatOne); PL.repeat=r.repeat; PL.repeatOne=r.one; ampRepeatPaint(); overrideMarq(ampRepeatInfo(PL.repeat,PL.repeatOne).marq); saveAmpState(); });
   qs('#eqOn').addEventListener('click',function(){ PL.eqOn=!PL.eqOn; this.classList.toggle('on',PL.eqOn); applyEq(); drawEqGraph(); });
   qs('#eqAuto').addEventListener('click',function(){ this.classList.toggle('on'); });
   function renderEqPresets(){

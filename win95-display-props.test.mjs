@@ -26,7 +26,12 @@ test('Inicio → Configuración abre Propiedades de Pantalla con Monitor/Extende
   assert.match(html, /applyCrtCommand\(\{action:'crt',feature:'extended',mode:'on'\}/);
   assert.match(html, /applyCrtCommand\(\{action:'crt',feature:'monitor',mode:'on'\}/);
   assert.match(html, /item\('ssaver','Pantalla\.\.\.',function\(\)\{ openDisplayProps\('settings'\); \}\);/);
-  assert.match(html, /item\('ssaver','Protector de pantalla\.\.\.',function\(\)\{ openDisplayProps\('ssaver'\); \}\);/);
+  // Protector y Barra de tareas viven en las pestañas de Pantalla; no se duplican en Configuración (Carlos t1495u).
+  const settingsMenu = html.slice(html.indexOf("kind==='settings'"), html.indexOf("kind==='find'"));
+  assert.doesNotMatch(settingsMenu, /item\('ssaver','Protector de pantalla/);
+  assert.doesNotMatch(settingsMenu, /item\('startSettings','Barra de tareas/);
+  assert.match(html, /data-disptab="ssaver">Protector de pantalla</);
+  assert.match(html, /data-disptab="taskbar">Barra de tareas</);
   assert.match(html, /case 'ssaver': openDisplayProps\('ssaver'\);/);
   assert.match(html, /openDisplayProps\('settings'\)/);
   assert.match(html, /ssStart\(\)/);

@@ -179,7 +179,9 @@ test("endpoint: el modo real solo con WIN95_ENERGIA_REAL=1; por defecto la orden
 test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enmascarado, confirmación, ordenable; enlace en Ordenadores y agentes", () => {
   assert.match(html, /\/api\/win95\/energia/);
   assert.match(html, /id="energiaw"/);
-  assert.match(html, /item\('startSettings','Energía de AdmiraNeXT…',function\(\)\{ openEnergia\(\); \}\)/);
+  assert.match(html, /item\('startSettings','Dispositivos AdmiraNeXT…',function\(\)\{ openEnergia\(\); \}\)/);
+  assert.match(html, /aria-label="Dispositivos AdmiraNeXT"/);
+  assert.match(html, /addTask\('energiaw','Dispositivos AdmiraNeXT'/);
   assert.match(html, /id="energiaPin"[^>]*type="password"|type="password"[^>]*id="energiaPin"/);
   assert.match(html, /autocomplete="off"/);
   for (const t of ["Encender seleccionados", "Apagar seleccionados", "Encender todos", "Apagar todos", "Seleccionar todos"]) assert.ok(html.includes(t), t);

@@ -870,7 +870,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
 #ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
-#ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:13px}
+#ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
+#ventdemo.vd-busy,#ventdemo.vd-busy *{cursor:wait}
+#ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:26px}
 #asistf.win{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #asistf.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden}
 #asistf .asist-globo{position:relative;margin:0 0 12px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #808080;min-height:56px;line-height:14px;font:12px "MS Sans Serif",Tahoma,sans-serif;color:#000}
@@ -2720,7 +2722,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <p class="asist-nota">Las caras son las de Admira (Admirito y sus pieles). Aparecen en una ventana más del escritorio: nunca fijas encima de los players. También por Ejecutar: <b>admirito</b>, <b>bugito</b>, <b>asistentes</b>.</p>
     </div>
   </div>
-  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:580px;display:none" aria-label="Demo Ventiladores">
+  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:640px;display:none" aria-label="Demo Ventiladores">
     <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x gap" data-close="ventdemo">×</span></div>
     <div class="body">
       <p class="vd-intro">Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.</p>
@@ -2729,6 +2731,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdActivar" type="button">Activar</button>
         <button class="btn" id="vdDesactivar" type="button">Desactivar</button>
         <button class="btn" id="vdCerrar" type="button">Cerrar</button>
+        <span class="vd-sep" aria-hidden="true"></span>
+        <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
+        <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
     </div>
@@ -11456,41 +11461,60 @@ function vdMandar(m,cuerpo,pase){
 }
 function vdPrevio(){ try{ return JSON.parse(localStorage.getItem(vdLib().CLAVE_PREVIO)||'null')||{}; }catch(_){ return {}; } }
 function vdGuardar(p){ try{ localStorage.setItem(vdLib().CLAVE_PREVIO,JSON.stringify(p)); }catch(_){} }
-function vdResumen(rs,que){
-  var mal=rs.filter(function(r){ return !r.ok; });
-  if(!mal.length){ vdStatus('Demo '+que+' en '+rs.map(function(r){ return r.m.nombre; }).join(' y ')+' · llega a los ventiladores en unos segundos'); return; }
-  vdStatus('Demo '+que+' a medias: '+rs.map(function(r){ return r.m.nombre+(r.ok?' ✓':' ✗ ('+(r.status===401?'pase caducado: vuelve a pulsar':(r.status||'sin red'))+')'); }).join(' · '));
+function vdFila(r){ return {nombre:r.m.nombre,ok:r.ok,status:r.status,resultado:r.resultado,aplicada:!!r.aplicada,error:r.error}; }
+function vdBusy(on,texto){
+  VD.busy=!!on;
+  var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-busy',!!on);
+  ['vdActivar','vdDesactivar'].forEach(function(id){ var b=qs('#'+id); if(b) b.disabled=!!on; });
+  if(texto) vdStatus(texto);
+}
+function vdConfirmar(accion,rs){
+  var L=vdLib();
+  vdStatus(L.textoOrden(rs.map(vdFila)));
+  return Promise.all(rs.map(function(r){
+    if(!r.ok){ r.aplicada=false; return r; }
+    return vdEstadoDe(r.m).then(function(est){
+      var c=L.confirmaEstado(accion,est);
+      r.aplicada=c.aplicada; r.activa=c.activa;
+      return r;
+    });
+  })).then(function(out){ vdStatus(L.textoAplicada(accion,out.map(vdFila))); return out; });
 }
 function vdActivar(){
   var L=vdLib(); if(!L){ vdStatus('Cargando…'); return; } if(VD.busy) return;
-  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
     vdStatus('Mirando qué tienen ahora los ventiladores…');
     return Promise.all(L.MAQUINAS.map(vdEstadoDe)).then(function(est){
       var previo=vdPrevio();
       L.MAQUINAS.forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
       previo.at=Date.now(); vdGuardar(previo);
-      vdStatus('Mandando el Consejo a los 14 ventiladores…');
+      vdStatus('Enviando la orden a AdmiraNeXT01 y AdmiraNeXT05…');
       return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,{accion:'activar',escena:L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena)},pase); }));
     });
-  }).then(function(rs){ vdResumen(rs,'activada'); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
-    .then(function(){ VD.busy=false; });
+  }).then(function(rs){ return vdConfirmar('activar',rs); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
+    .then(function(){ vdBusy(false); });
 }
 function vdDesactivar(){
   var L=vdLib(); if(!L||VD.busy) return;
   var previo=vdPrevio();
-  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
-    vdStatus('Devolviendo a los ventiladores lo que tenían…');
+    vdStatus('Enviando la orden de desactivar a AdmiraNeXT01 y AdmiraNeXT05…');
     /* El servidor devuelve su propia instantánea; la de este navegador solo cuenta si el servidor no tiene (demo activada con la versión anterior). */
     return Promise.all(L.MAQUINAS.map(function(m){ return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaDemo(m,null):undefined},pase); }));
   }).then(function(rs){
     var p=vdPrevio(); rs.forEach(function(r){ if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; }); vdGuardar(p);
-    var sin=rs.filter(function(r){ return r.ok&&(r.resultado==='sin_previo'||r.resultado==='no_activa'); });
-    if(sin.length===rs.length&&rs.every(function(r){ return r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
-    vdResumen(rs,'desactivada');
-    if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
-  },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ VD.busy=false; });
+    if(rs.every(function(r){ return r.ok&&r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
+    return vdConfirmar('desactivar',rs).then(function(){
+      if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
+    });
+  },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
+}
+function vdAbrirGemelo(clave){
+  var L=vdLib(); if(!L) return;
+  var m=L.MAQUINAS.filter(function(x){ return x.clave===clave; })[0];
+  if(m&&m.gemelo) window.open(m.gemelo,'_blank','noopener');
 }
 function vdPintar(){
   var L=vdLib(), box=qs('#vdCols'); if(!box) return;
@@ -11518,6 +11542,8 @@ function vdCablear(){
   qs('#vdActivar').addEventListener('click',vdActivar);
   qs('#vdDesactivar').addEventListener('click',vdDesactivar);
   qs('#vdCerrar').addEventListener('click',closeDemoVentiladores);
+  qs('#vdGemelo01').addEventListener('click',function(){ vdAbrirGemelo('01'); });
+  qs('#vdGemelo05').addEventListener('click',function(){ vdAbrirGemelo('05'); });
   window.addEventListener('win95-demo-vent-ready',vdPintar);
 }
 function vdRefrescar(){
@@ -12930,7 +12956,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */
-  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-ventiladores';
+  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-gemelos';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
 </script>

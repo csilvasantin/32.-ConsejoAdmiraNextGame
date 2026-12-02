@@ -908,6 +908,11 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #verAgEnergia .energia-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #energiaw #verAgEnergia .energia-modo{padding:0 4px;background:#ffffc0;border:1px solid #808080}
 #energiaw #verAgEnergia .energia-modo.real{background:#ffd0d0}
+#energiaw #verAgEnergia .energia-toggle{margin:0 0 6px;padding:6px 8px;border:1px solid #808080;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;display:flex;flex-direction:column;gap:4px}
+#energiaw #verAgEnergia .energia-toggle.real{background:#ffd0d0}
+#energiaw #verAgEnergia .energia-toggle.sim{background:#ffffc0}
+#energiaw #verAgEnergia .energia-toggle label{font-weight:bold}
+#energiaw #energiaPedir.real{background:#ffd0d0}
 #energiaw #verAgEnergia .energia-lv{max-height:120px;overflow:auto;background:#fff;margin:0 0 4px}
 #energiaw #verAgEnergia .energia-lv .btn{min-width:0;padding:0 6px;font-size:11px}
 #energiaw #energiaPedir{margin:4px 0;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
@@ -2646,11 +2651,15 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   </div>
 
   <!-- Energía de AdmiraNeXT01–05 (Inicio → Configuración), Carlos t1284u: real, todos a la vez o seleccionados -->
-  <div id="energiaw" class="win dlg" style="left:90px;top:30px;width:560px;height:360px;display:none" aria-label="Energía de AdmiraNeXT">
+  <div id="energiaw" class="win dlg" style="left:90px;top:30px;width:580px;height:440px;display:none" aria-label="Energía de AdmiraNeXT">
     <div class="tb"><span data-ico="startSettings"></span><span class="t">Energía de AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
       <div id="verAgEnergia" aria-label="Energía de AdmiraNeXT01 a 05">
-        <div class="energia-cab"><b>AdmiraNeXT01–05 · Planeta</b> <span id="energiaModo" class="energia-modo">simulación</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
+        <div class="energia-cab"><b>AdmiraNeXT01–05 · Planeta</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
+        <div id="energiaToggleBar" class="energia-toggle real">
+          <label><input id="energiaSim" type="checkbox"> Usar modo prueba (simulación)</label>
+          <span id="energiaToggleAviso">Las órdenes son REALES: encienden o apagan de verdad. El PIN y la confirmación siguen siendo obligatorios.</span>
+        </div>
         <div class="energia-sel"><label><input id="energiaTodos" type="checkbox"> Seleccionar todos</label> <span id="energiaCuenta">0 seleccionados</span></div>
         <div id="energiaLista" class="lv energia-lv" role="grid" aria-label="Estado de energía"></div>
         <div class="energia-acc">
@@ -2664,7 +2673,6 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <p id="energiaPedirAviso" class="encwarn"></p>
           <div class="encrow"><label for="energiaPin">PIN:</label>
             <input id="energiaPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN de energía">
-            <label><input id="energiaSim" type="checkbox" checked> Simulación (no toca los equipos)</label>
           </div>
           <button class="btn" id="energiaOk" type="button">Confirmar</button>
           <button class="btn" id="energiaNo" type="button">Cancelar</button>
@@ -9872,10 +9880,12 @@ function verAgCargar(force){
     })
     .catch(function(){ VERAG.loading=false; if(st) st.textContent='No se pudo leer: sin conexión.'; return null; });
 }
-/* ---------- Energía AdmiraNeXT01–05 con PIN (t1273u / t1274u / t1280u / t1284u) ----------
+/* ---------- Energía AdmiraNeXT01–05 con PIN (t1273u / t1274u / t1280u / t1284u / t1285u) ----------
    Ventana propia en Inicio → Configuración → Energía de AdmiraNeXT (y botón en Ordenadores y agentes).
    Todos a la vez o seleccionados. Solo encola: el ejecutor de Planeta aplica WoL / apagado.
-   El PIN se teclea enmascarado, va solo en el POST y se borra del campo al momento; nunca se guarda. */
+   Si el servidor está en modo real, las órdenes son reales por defecto. El modo prueba (simulación)
+   es una casilla visible y apagada; hay que marcarla a propósito. PIN enmascarado, confirmación
+   que nombra los PCs; el PIN va solo en el POST y se borra del campo al momento; nunca se guarda. */
 var ENERGIA_URL='/api/win95/energia';
 var ENERGIA_PCS=['admiranext01','admiranext02','admiranext03','admiranext04','admiranext05'];
 var ENERGIA={datos:null,pedido:null,timer:0,sel:{}};
@@ -9893,9 +9903,7 @@ function energiaPintarSel(){
 function verAgEnergiaPintar(d){
   var box=qs('#energiaLista'), ob=qs('#energiaOrdenes'); if(!box) return;
   d=d||{pcs:ENERGIA_PCS.map(function(id){ return {id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'}; }),ordenes:[]};
-  var modo=qs('#energiaModo');
-  if(modo){ var real=d.modo==='real'; modo.textContent=real?'modo real activo':'solo simulación'; modo.classList.toggle('real',real);
-    modo.title=real?'Sin la casilla «Simulación», las órdenes encienden o apagan de verdad':'Modo real desactivado en el servidor: todo va en simulación'; }
+  energiaPintarToggle();
   var ej=qs('#energiaEjecutor');
   if(ej){ var e=d.ejecutor||{}; ej.textContent=e.vivo?('ejecutor de Planeta en línea · '+e.ultimo+' (hora de Madrid)'):(e.ultimo?('ejecutor sin latido desde las '+e.ultimo+' (hora de Madrid)'):'ejecutor de Planeta sin datos'); }
   var pend={}; (d.ordenes||[]).forEach(function(o){ if(o.estado==='pendiente'||o.estado==='recogida') (o.pcs||[]).forEach(function(p){ pend[p]=o.accion; }); });
@@ -9911,12 +9919,12 @@ function verAgEnergiaPintar(d){
   }).join('');
   wireGridSort(box,'energia-pcs',verAgEnergiaOrdenar,{key:'Equipo',dir:1});
   if(ob){
-    var oc=[['Pedida',60],['Acción',70],['Equipos',150],['Modo',70],['Estado',80],['Quién',100]];
+    var oc=[['Pedida',60],['Acción',70],['Equipos',120],['Modo',140],['Estado',80],['Quién',100]];
     var ords=gridAplicar((d.ordenes||[]).slice(),'energia-ordenes',null,function(o,k){
-      return k==='Pedida'?o.hora:k==='Acción'?o.accion:k==='Equipos'?(o.pcs||[]).join(', '):k==='Modo'?(o.simulado?'simulación':'real'):k==='Estado'?o.estado:k==='Quién'?o.quien:'';
+      return k==='Pedida'?o.hora:k==='Acción'?o.accion:k==='Equipos'?(o.pcs||[]).join(', '):k==='Modo'?energiaEtiquetaModo(o):k==='Estado'?o.estado:k==='Quién'?o.quien:'';
     });
     ob.innerHTML=lvHeader(oc,{gridId:'energia-ordenes'})+(ords.length?ords.map(function(o,i){
-      return lvRow(i,oc,[esc(o.hora||''),esc(o.accion),esc((o.pcs||[]).join(', ')),o.simulado?'simulación':'<b>real</b>',esc(o.estado)+(o.detalle?' · '+esc(o.detalle):''),esc(o.quien||'')],false);
+      return lvRow(i,oc,[esc(o.hora||''),esc(o.accion),esc((o.pcs||[]).join(', ')),o.simulado?'simulación · no toca equipos':'<b>REAL</b>',esc(o.estado)+(o.detalle?' · '+esc(o.detalle):''),esc(o.quien||'')],false);
     }).join(''):'<div class="lvr"><div style="width:400px">Sin órdenes todavía.</div></div>');
     wireGridSort(ob,'energia-ordenes',verAgEnergiaOrdenar,null);
   }
@@ -9931,17 +9939,51 @@ function verAgEnergiaCargar(){
     .then(function(j){ if(j&&j.ok){ ENERGIA.datos=j; verAgEnergiaPintar(j); } else verAgEnergiaPintar(ENERGIA.datos); return j; })
     .catch(function(){ return null; });
 }
+function energiaServidorReal(){ return !!(ENERGIA.datos && ENERGIA.datos.modo==='real'); }
+function energiaQuiereSim(){ var x=qs('#energiaSim'); return !energiaServidorReal() || !x || !!x.checked; }
+function energiaEtiquetaModo(o){ return o&&o.simulado?'simulación · no toca equipos':'REAL'; }
+function energiaPintarToggle(){
+  var bar=qs('#energiaToggleBar'), sim=qs('#energiaSim'), av=qs('#energiaToggleAviso');
+  var cargado=!!ENERGIA.datos, real=energiaServidorReal();
+  if(sim){ if(cargado&&!real){ sim.checked=true; sim.disabled=true; } else sim.disabled=!cargado; }
+  var prueba=energiaQuiereSim();
+  if(bar){ bar.classList.toggle('real', real&&!prueba); bar.classList.toggle('sim', !real||prueba); }
+  if(av){
+    if(!cargado) av.textContent='Consultando si el modo real está activo…';
+    else if(!real) av.textContent='El servidor está en solo simulación: las órdenes se registran y no tocan los equipos.';
+    else if(prueba) av.textContent='Modo prueba: las órdenes se registran pero no encienden ni apagan ningún equipo.';
+    else av.textContent='Las órdenes son REALES: encienden o apagan de verdad. El PIN y la confirmación siguen siendo obligatorios.';
+  }
+  var modo=qs('#energiaModo');
+  if(modo){
+    if(!cargado){ modo.textContent='…'; modo.classList.remove('real'); modo.title='Consultando el servidor…'; }
+    else if(!real){ modo.textContent='solo simulación'; modo.classList.remove('real'); modo.title='Modo real desactivado en el servidor: todo va en simulación'; }
+    else if(prueba){ modo.textContent='modo real disponible · prueba'; modo.classList.remove('real'); modo.title='El servidor admite órdenes reales, pero tienes marcada la casilla de modo prueba'; }
+    else { modo.textContent='modo real activo'; modo.classList.add('real'); modo.title='Las órdenes encienden o apagan de verdad (PIN y confirmación obligatorios)'; }
+  }
+  if(ENERGIA.pedido) energiaPedirTextos();
+}
+function energiaPedirTextos(){
+  var p=ENERGIA.pedido, box=qs('#energiaPedir'); if(!p) return;
+  var nombres=p.pcs.length===5?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
+  var prueba=energiaQuiereSim();
+  var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
+  if(tit) tit.textContent=(prueba?'Simular ':(p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad '))+nombres;
+  if(av){
+    if(prueba) av.textContent='Modo prueba (simulación): no se '+(p.accion==='apagar'?'apagará ':'encenderá ')+nombres+'. Solo se registrará la orden. Escribe el PIN y confirma.';
+    else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
+  }
+  if(ok) ok.textContent=prueba?(p.accion==='apagar'?'Simular apagado':'Simular encendido'):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad');
+  if(box) box.classList.toggle('real', !prueba);
+}
 function energiaPedir(accion,pcs){
   var box=qs('#energiaPedir'); if(!box) return;
   pcs=(pcs||[]).filter(function(p){ return ENERGIA_PCS.indexOf(p)>=0; });
   if(!pcs.length) return;
   ENERGIA.pedido={accion:accion,pcs:pcs};
-  var nombres=pcs.length===5?'los cinco AdmiraNeXT01–05':pcs.map(energiaEtiqueta).join(', ');
-  qs('#energiaPedirTit').textContent=(accion==='apagar'?'Apagar ':'Encender ')+nombres;
-  qs('#energiaPedirAviso').textContent=accion==='apagar'?'Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
-  qs('#energiaOk').textContent=accion==='apagar'?'Apagar':'Encender';
   var pin=qs('#energiaPin'); pin.value='';
   qs('#energiaSt').textContent='';
+  energiaPedirTextos();
   box.style.display='block'; pin.focus();
 }
 function energiaCerrar(){ var b=qs('#energiaPedir'); if(b) b.style.display='none'; var pin=qs('#energiaPin'); if(pin) pin.value=''; ENERGIA.pedido=null; }
@@ -9952,11 +9994,11 @@ function energiaEnviar(){
   if(!valor){ st.textContent='Falta el PIN.'; return; }
   ok.disabled=true; st.textContent='Enviando…';
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
-    body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:!!qs('#energiaSim').checked})})
+    body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:energiaQuiereSim()})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ok.disabled=false; valor='';
-      if(j&&j.ok){ energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent=''; var c=qs('#energiaEjecutor'); verAgEnergiaCargar(); msgBox('Energía','Orden encolada'+(j.orden&&j.orden.simulado?' en simulación':' (real)')+(j.aviso?'. '+j.aviso:'')+'. El ejecutor de Planeta la aplica en unos segundos.','info'); }
+      if(j&&j.ok){ energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent=''; verAgEnergiaCargar(); msgBox('Energía','Orden encolada'+(j.orden&&j.orden.simulado?' en simulación (no toca los equipos)':' REAL (enciende o apaga de verdad)')+(j.aviso?'. '+j.aviso:'')+'. El ejecutor de Planeta la aplica en unos segundos.','info'); }
       else st.textContent=((j&&j.error)||'No se pudo enviar')+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+'.';
     })
     .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; });
@@ -9977,6 +10019,7 @@ function wireEnergia(){
   qs('#energiaOk').addEventListener('click',energiaEnviar);
   qs('#energiaNo').addEventListener('click',energiaCerrar);
   qs('#energiaPin').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); energiaEnviar(); } else if(e.key==='Escape'){ energiaCerrar(); } });
+  var sim=qs('#energiaSim'); if(sim) sim.addEventListener('change',energiaPintarToggle);
 }
 function energiaSondeo(on){
   if(ENERGIA.timer){ clearInterval(ENERGIA.timer); ENERGIA.timer=0; }

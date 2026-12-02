@@ -3,7 +3,7 @@
  *   GET  (sesión) → estado público: energía de cada PC (latido del ejecutor), modo, bloqueo, últimas órdenes.
  *   POST (sesión de persona, mismo origen) { accion: encender|apagar, pcs: [...], pin, confirmar, simulado }
  *        PIN contra hash PBKDF2 (WIN95_ENERGIA_PIN_HASH), tiempo constante, 5 fallos/15 min → bloqueo 15 min.
- *        Solo AdmiraNeXT01..05. Simulación salvo WIN95_ENERGIA_REAL === "1". Registro de quién y cuándo.
+ *        Solo AdmiraNeXT01..05. Con WIN95_ENERGIA_REAL=1 la orden es real salvo que pida simulación. Registro de quién y cuándo.
  *   GET  ?cola=1 (llave de máquina) → órdenes pendientes para el ejecutor de la LAN de Planeta.
  *   POST (llave de máquina) { tipo: "resultado"|"latido", ... } → el ejecutor informa.
  * El navegador nunca toca la red de Planeta: solo encola. Sin IP, MAC, usuarios ni secretos en respuestas.

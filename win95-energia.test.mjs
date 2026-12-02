@@ -46,6 +46,8 @@ test("lista cerrada: solo AdmiraNeXT01..05; nunca Macs ni portátiles", () => {
   assert.deepEqual(o.pcs, ["admiranext04", "admiranext05"]);
   assert.equal(o.simulado, true, "sin modo real, siempre simulación");
   assert.equal(normalizarOrden({ accion: "encender", pcs: ["04"], simulado: false }, { real: true }).simulado, false);
+  assert.equal(normalizarOrden({ accion: "encender", pcs: ["04"] }, { real: true }).simulado, false, "con modo real, por defecto es real");
+  assert.equal(normalizarOrden({ accion: "encender", pcs: ["04"], simulado: true }, { real: true }).simulado, true);
 });
 
 test("PIN: hash PBKDF2, compara bien y no acepta vacíos ni otros", async () => {
@@ -159,12 +161,19 @@ test("endpoint: ciclo completo en simulación con registro de quién y cuándo",
   assert.ok(!JSON.stringify(reg).includes(PIN_PRUEBA));
 });
 
-test("endpoint: el modo real solo con WIN95_ENERGIA_REAL=1", async () => {
+test("endpoint: el modo real solo con WIN95_ENERGIA_REAL=1; por defecto la orden es real", async () => {
   const kv = kvMem();
   const { firma, cookie } = await sesion();
   const env = await envBase(kv, firma, { WIN95_ENERGIA_REAL: "1" });
-  const j = await (await onRequestPost({ request: post(cookie, { accion: "encender", pcs: ["04"], pin: PIN_PRUEBA, simulado: false }), env, ahora: T0 })).json();
-  assert.equal(j.orden.simulado, false);
+  const j = await (await onRequestPost({ request: post(cookie, { accion: "encender", pcs: ["04"], pin: PIN_PRUEBA }), env, ahora: T0 })).json();
+  assert.equal(j.orden.simulado, false, "sin casilla de simulación, la orden es real");
+  assert.equal(j.aviso, undefined);
+  const cola = await (await onRequestGet({ request: ejecutor("?cola=1"), env, ahora: T0 + 1000 })).json();
+  assert.equal(cola.modo, "real");
+  assert.equal(cola.pendientes.length, 1);
+  assert.equal(cola.pendientes[0].simulado, false);
+  const sim = await (await onRequestPost({ request: post(cookie, { accion: "apagar", pcs: ["02"], pin: PIN_PRUEBA, confirmar: true, simulado: true }), env, ahora: T0 + 2000 })).json();
+  assert.equal(sim.orden.simulado, true);
 });
 
 test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enmascarado, confirmación, ordenable; enlace en Ordenadores y agentes", () => {
@@ -178,7 +187,15 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
   assert.match(html, /verAgEnergiaOrdenar/);
   assert.match(html, /wireGridSort\(box,'energia-pcs'/);
   assert.match(html, /id="verAgEnergiaAbrir"/);
-  assert.match(html, /id="energiaSim" type="checkbox" checked/);
-  const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('id="energiaw"') + 4000);
+  assert.match(html, /id="energiaToggleBar"/);
+  assert.match(html, /id="energiaSim" type="checkbox">/);
+  assert.doesNotMatch(html, /id="energiaSim"[^>]*checked/);
+  assert.match(html, /Usar modo prueba \(simulación\)/);
+  assert.match(html, /Las órdenes son REALES/);
+  assert.match(html, /energiaQuiereSim/);
+  assert.match(html, /Apagar de verdad/);
+  assert.match(html, /simulación · no toca equipos/);
+  assert.match(html, /wireGridSort\(ob,'energia-ordenes'/);
+  const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('id="energiaw"') + 6000);
   assert.ok(!/macstudio|macmini|mbp1[46]/i.test(bloque));
 });

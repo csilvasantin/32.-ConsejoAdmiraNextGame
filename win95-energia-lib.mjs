@@ -6,7 +6,8 @@
  * - El PIN no viaja a ningún sitio más que al servidor: se guarda como hash PBKDF2 en el secreto
  *   WIN95_ENERGIA_PIN_HASH ("pbkdf2$<iter>$<salt b64u>$<hash b64u>"); nunca en el repo ni en KV.
  * - Límite de intentos: 5 fallos en 15 min bloquean el PIN 15 min (para todos).
- * - Simulación por defecto: una orden real solo sale si WIN95_ENERGIA_REAL === "1".
+ * - Si WIN95_ENERGIA_REAL === "1", la orden es real salvo que el cliente pida simulación.
+ *   Si el modo real no está activo en el servidor, todo va en simulación.
  * - El navegador no ejecuta nada: encola. Un ejecutor de la LAN de Planeta (siempre encendido)
  *   recoge la cola con la llave de máquina y llama al panel de encendido local.
  * - Respuestas públicas sin IP, MAC, usuarios SSH ni secretos.
@@ -125,8 +126,10 @@ export function normalizarOrden(b, { real = false } = {}) {
   }
   if (!pcs.length) return { ok: false, error: "elige al menos un equipo" };
   if (accion === "apagar" && b.confirmar !== true && b.confirmar !== "true") return { ok: false, error: "Apagar exige confirmación" };
+  const pideSim = b.simulado === true || b.simulado === "true" || b.dry === true;
   const pideReal = b.simulado === false || b.simulado === "false" || b.dry === false;
-  return { ok: true, accion, pcs: pcs.sort(), simulado: !(pideReal && real), realPedido: pideReal };
+  // Con el servidor en modo real, la orden es real por defecto; la simulación hay que pedirla.
+  return { ok: true, accion, pcs: pcs.sort(), simulado: !real || pideSim, realPedido: pideReal || (real && !pideSim) };
 }
 export function caducarPendientes(estado, t) {
   let cambio = false;

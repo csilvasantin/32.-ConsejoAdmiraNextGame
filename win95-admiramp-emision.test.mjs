@@ -88,7 +88,7 @@ test("#7751: una lista desconocida no abre un proxy: 400; sin lista sigue siendo
   const base = await api.onRequestGet({ request: mk(""), env: e, fetch: fakeFetch });
   assert.equal(base.status, 200);
   assert.equal((await base.json()).lista, "media");
-  assert.deepEqual(calls.sort(), [...TAGS].sort());
+  assert.deepEqual(calls.sort(), [...TAGS, "winamp"].sort()); // #8088: + #winamp para sus vídeos
 });
 
 test("#7751: AdmirAmp carga su lista por /api/win95/emision?lista=winamp; el raspado del Stock queda SOLO como respaldo si la emisión falla", () => {

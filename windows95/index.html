@@ -6281,10 +6281,18 @@ function plOverlay(st,tag){
   var ov=(st.overlays&&st.overlays[tag])||{};
   return {order:Array.isArray(ov.order)?ov.order.slice():[],removed:Array.isArray(ov.removed)?ov.removed.slice():[],added:Array.isArray(ov.added)?ov.added.slice():[]};
 }
+/* #8088 (regla del 25-nov, Carlos 2-dic): la lista por defecto (Win95) del Admira Media Player une las cuatro
+   etiquetas media #win95, #genero95, #WindowsMediaPlayer y #AdmiraMediaPlayer (con sus alias, mpNormTag), así que
+   al abrir el player la lista y el 1/x las cuentan todas. Las otras pestañas de Napster siguen con su etiqueta. */
+function plEtiquetasDe(tag){
+  if(mpNormTag(tag)==='win95') return plOficialesIds().map(mpNormTag);
+  return [mpNormTag(tag)];
+}
 function plOficiales(tag){
-  var want=mpNormTag(tag), out=[], seen={}, cache=(typeof MP!=='undefined'&&MP.tagsCache)||[], i,t,j,p,k;
+  var want=plEtiquetasDe(tag), out=[], seen={}, cache=(typeof MP!=='undefined'&&MP.tagsCache)||[], i,t,j,p,k,w;
+  for(w=0;w<want.length;w++)
   for(i=0;i<cache.length;i++){
-    t=cache[i]; if(!t||mpNormTag(t.tag)!==want||!t.piezas) continue;
+    t=cache[i]; if(!t||mpNormTag(t.tag)!==want[w]||!t.piezas) continue;
     for(j=0;j<t.piezas.length;j++){
       p=t.piezas[j]; if(!p) continue; k=plClave(p); if(!k||seen[k]) continue; seen[k]=1;
       out.push({id:p.id,titulo:p.titulo,tipo:p.tipo,duracion:p.duracion,url:p.url,tag:t.tag||tag,official:true});

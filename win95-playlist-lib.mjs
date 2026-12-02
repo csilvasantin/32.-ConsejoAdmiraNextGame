@@ -12,8 +12,17 @@ export const PL_NOMBRES = {
   AdmiraMediaPlayer: "#AdmiraMediaPlayer",
 };
 
+// #8078: alias del Admira Media Player (minúsculas, sin #).
+const PL_ALIAS = { "admira-media-player": "admiramediaplayer", "admira media player": "admiramediaplayer", "admira_media_player": "admiramediaplayer", admirador: "admiramediaplayer" };
 export function plNormTag(t) {
-  return String(t || "").replace(/^#/, "").toLowerCase();
+  const n = String(t || "").replace(/^#+/, "").toLowerCase().trim();
+  return PL_ALIAS[n] || n;
+}
+
+/** #8088 (regla del 25-nov): la lista por defecto (win95) une las cuatro etiquetas media; las demás, la suya. */
+export function plEtiquetasDe(tag, officialIds) {
+  if (plNormTag(tag) === PL_DEFAULT) return plOficialesIds(officialIds).map(plNormTag);
+  return [plNormTag(tag)];
 }
 
 export function plClave(p) {
@@ -64,12 +73,12 @@ export function plOverlay(st, tag) {
   };
 }
 
-export function plOficiales(tagsCache, tag) {
-  const want = plNormTag(tag);
+export function plOficiales(tagsCache, tag, officialIds) {
+  const wants = plEtiquetasDe(tag, officialIds);
   const out = [];
   const seen = Object.create(null);
   const cache = Array.isArray(tagsCache) ? tagsCache : [];
-  for (const t of cache) {
+  for (const want of wants) for (const t of cache) {
     if (!t || plNormTag(t.tag) !== want || !Array.isArray(t.piezas)) continue;
     for (const p of t.piezas) {
       if (!p) continue;

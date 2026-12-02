@@ -45,3 +45,26 @@ export function playlistUnica(tags) {
   }
   return out;
 }
+
+/**
+ * Encargo #8088 (Carlos, 2-dic-2026 18:20): un VÍDEO con #winamp va al Admira Media Player, no a AdmirAmp
+ * (que solo reproduce audio: trackFromEmision tira el vídeo y se quedaba huérfano, p. ej. Livin' La Vida Loca).
+ * Camino elegido: la lista media trae de #winamp SOLO los vídeos y los suma a #AdmiraMediaPlayer.
+ * El audio #winamp no entra en la lista media.
+ */
+export function esVideo(p) {
+  return !!p && /^video$/i.test(String(p.tipo || p.medio || ""));
+}
+
+export function unirVideosWinamp(tags, winamp) {
+  const lista = Array.isArray(tags) ? tags.map((t) => ({ ...t, piezas: Array.isArray(t && t.piezas) ? t.piezas.slice() : [] })) : [];
+  const videos = (winamp && Array.isArray(winamp.piezas) ? winamp.piezas : []).filter(esVideo);
+  if (!videos.length) return lista;
+  let destino = lista.find((t) => String((t && t.tag) || "").toLowerCase() === "admiramediaplayer");
+  if (!destino) { destino = { tag: "AdmiraMediaPlayer", total: 0, piezas: [], aviso: "" }; lista.push(destino); }
+  const seen = new Set();
+  for (const t of lista) for (const p of t.piezas) seen.add(piezaClave(p));
+  for (const p of videos) { const k = piezaClave(p); if (!k || seen.has(k)) continue; seen.add(k); destino.piezas.push({ ...p, via: "winamp" }); }
+  destino.total = destino.piezas.length;
+  return lista;
+}

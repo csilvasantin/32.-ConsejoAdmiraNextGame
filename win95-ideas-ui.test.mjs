@@ -167,8 +167,47 @@ test("Convertir en misión, tras el POST, abre Desktop App o CLI por el mismo re
   assert.match(cliTxt, /tmux new \(MacBookPro16\)/);
   assert.match(html, /abrirEntrega:function\(dec,agId,eqId\)\{ return arqAbrirApp\(dec,agId,eqId\); \}/);
   assert.match(html, /equiposDatos:function\(\)\{ return \(typeof EQ!=='undefined'&&EQ\)\?EQ\.datos:null; \}/);
-  assert.match(html, /win95-ideas-ui\.mjs\?v=20261202-ideas-relay/);
+  assert.match(html, /win95-ideas-ui\.mjs\?v=20261202-ideas-trabajar/);
   assert.match(uiSrc, /seguirAperturaTrasMision|planAperturaIdea/);
   assert.match(uiSrc, /env\.abrirEntrega \|\| /);
   assert.match(uiSrc, /data-cmd="mision"/);
+});
+
+const trabajoUI = await import('./win95-ideas-ui.mjs');
+test("Trabajar habilitado solo en borrador/consejo; historial y entregas confirmadas", () => {
+  for (const estado of ["borrador", "consejo", "mision", "trabajando", "entregado"]) {
+    assert.equal(trabajoUI.puedeTrabajarIdea({ estado }), ["borrador", "consejo"].includes(estado));
+  }
+  assert.equal(trabajoUI.puedeTrabajarIdea(null), false);
+  assert.match(trabajoUI.lineaHistorialIdea({ tipo: "trabajo", cuando: 1000, a: "Trinity", encargo: 123 }), /Puesto a trabajar · Elon Musk \+ Trinity · encargo #123/);
+  assert.match(trabajoUI.lineaHistorialIdea({ tipo: "entrega", cuando: 1000 }), / · Entregado$/);
+  const idea = { estado: "trabajando", historial: [{ tipo: "trabajo", encargo: 123 }] };
+  assert.deepEqual(trabajoUI.entregasPendientesIdeas([idea], { ok: true, carpetas: [{ hechas: [{ encargo: 123, estado: "done" }] }] }), [idea]);
+  for (const estado of ["blocked", "terminado_sin_publicar", "pending"]) {
+    assert.deepEqual(trabajoUI.entregasPendientesIdeas([idea], { ok: true, carpetas: [{ hechas: [{ encargo: 123, estado }] }] }), []);
+  }
+});
+
+test("Trabajar envía Elon y misión completos y conserva historial en orden", async () => {
+  const idea = { id: "idea-piloto", titulo: "Piloto", texto: "x".repeat(1000), estado: "borrador", imagenes: [], historial: [] };
+  const destino = { agente: "trinity", equipo: "macstudio", entrega: "desktop", nombre: "Trinity" };
+  const calls = [], events = [];
+  await trabajoUI.arrancarTrabajoIdea({ idea, destino, post: async (url, body) => {
+    calls.push({ url, body }); return { ok: true, encargo: 123 };
+  }, evento: async (body) => { events.push(body); return { ok: true }; } });
+  assert.equal(calls[0].body.persona, "musk");
+  assert.ok(calls.every((c) => (c.body.texto || c.body.accion).includes(idea.texto)));
+  assert.equal(calls[1].body.entrega, "desktop");
+  assert.deepEqual(events.map((e) => e.tipo), ["consejero", "mision", "trabajo"]);
+  for (const fallo of ["elon", "mision", "historial", "red"]) {
+    const ev = []; let n = 0;
+    await assert.rejects(trabajoUI.arrancarTrabajoIdea({ idea, destino,
+      post: async () => { n++; if (fallo === "red") throw Error("red"); return { ok: !(fallo === "elon" || fallo === "mision" && n === 2), encargo: 123 }; },
+      evento: async (b) => { ev.push(b.tipo); return { ok: fallo !== "historial" }; }
+    }));
+    assert.ok(!ev.includes("trabajo"));
+    if (fallo === "elon" || fallo === "red" || fallo === "historial") assert.equal(n, 1);
+  }
+  await assert.rejects(trabajoUI.arrancarTrabajoIdea({ idea: { ...idea, texto: "password: secreto" }, destino,
+    post: () => assert.fail("no se envían secretos"), evento: () => assert.fail() }));
 });

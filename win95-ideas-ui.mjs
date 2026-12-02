@@ -3,7 +3,7 @@
  *  ya existentes. Se elige DeepAgent, máquina e interfaz (CLI = subAgente, Desktop App = DeepAgent).
  *  Autoguardado, edición con doble clic, arrastre entre carpetas, pegar imagen/URL y menú contextual.
  */
-import { textoParaEnviar, contarPorCarpeta, ESTADOS_IDEA, CARPETA_RAIZ, tituloProvisional, textoPlano, sanitizarHtml, normalizarImagenes, normalizarEnlaces, urlEnlaceOk, MAX_IMAGENES } from "./win95-ideas-lib.mjs";
+import { textoParaEnviar, contarPorCarpeta, ESTADOS_IDEA, CARPETA_RAIZ, tituloProvisional, textoPlano, sanitizarHtml, normalizarImagenes, normalizarEnlaces, urlEnlaceOk, MAX_IMAGENES, contieneSecretoIdea } from "./win95-ideas-lib.mjs";
 import { AGENTES_ENVIO, agenteEnvio, equipoElegible, etiquetaTrabajo, nombreInterfaz, decidirApertura, NOMBRE_APP } from "./win95-envio-lib.mjs";
 
 export const IDEAS_URL = "/api/win95/ideas";
@@ -201,10 +201,59 @@ function reducirImagen(file, maxBytes = IMG_MAX_BYTES) {
   });
 }
 
+/** Solo hechos confirmados por Misiones a DeepAgents; nunca por ausencia del encargo. */
+export function entregasPendientesIdeas(ideas, misiones) {
+  if (!misiones?.ok) return [];
+  const hechas = new Set((misiones.carpetas || []).flatMap((c) => c.hechas || [])
+    .filter((e) => e.estado === "done").map((e) => Number(e.encargo)));
+  return (ideas || []).filter((i) => i.estado === "trabajando" && hechas.has(Number(
+    i.historial.slice().reverse().find((e) => e.tipo === "trabajo")?.encargo)));
+}
+
+export function puedeTrabajarIdea(idea) {
+  return !!idea && ["borrador", "consejo"].includes(idea.estado);
+}
+
+export function lineaHistorialIdea(e) {
+  const h = new Date(e.cuando).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
+  const encargo = e.encargo ? " · encargo #" + e.encargo : "";
+  return h + " · " + (e.tipo === "trabajo" ? "Puesto a trabajar · Elon Musk + " + e.a + encargo
+    : e.tipo === "entrega" ? "Entregado" : e.tipo === "mision" ? "Misión → " + e.a + encargo
+    : e.tipo === "consejero" ? "Enviada a " + e.a : e.nota);
+}
+
+/** No declara Trabajando hasta que ambos envíos y sus historiales estén confirmados.
+ * Los msg_id estables permiten reintentar un envío de respuesta incierta sin duplicarlo. */
+export async function arrancarTrabajoIdea({ idea, destino, carpeta = "", post, evento }) {
+  if (!puedeTrabajarIdea(idea)) throw new Error("La idea no está disponible para trabajar.");
+  if (!agenteEnvio(destino.agente) || !equipoElegible(destino.equipo)) throw new Error("Elige un DeepAgent y una máquina de la lista.");
+  if (contieneSecretoIdea(JSON.stringify(idea))) throw new Error("La idea parece contener un secreto: quítalo antes de enviar.");
+  const confirmar = async (tipo, body) => {
+    const r = await evento({ tipo, ...body });
+    if (!r || !r.ok) throw new Error("Envío realizado, pero no se pudo guardar el historial de " + tipo + ". No repitas el envío; revisa la Bandeja.");
+  };
+  const imgs = (idea.imagenes || []).map((x) => typeof x === "string" ? x : x.url);
+  const id = "idea-" + idea.id + "-trabajo";
+  let elon;
+  try { elon = await post("/api/win95/escribir-consejero", { persona: "musk", maquina: destino.equipo,
+    texto: textoParaEnviar(idea, { carpeta }), msg_id: id + "-elon", ...(imgs.length ? { imagenes: imgs } : {}) }); }
+  catch { throw new Error("No se confirmó el envío a Elon; no se ha creado misión. Reintenta para comprobar la entrega."); }
+  if (!elon?.ok) throw new Error("Elon no ha recibido la idea: " + (elon?.error || "error"));
+  await confirmar("consejero", { a: "Elon Musk", encargo: elon.encargo || 0 });
+  let mision;
+  try { mision = await post("/api/win95/arquitecto", cuerpoMisionIdea({ ...destino,
+    accion: textoParaEnviar(idea, { carpeta, para: "mision" }), msg_id: id + "-mision", imagenes: imgs })); }
+  catch { throw new Error("Elon ha recibido la idea; no se confirmó la misión. Reintenta para comprobarla."); }
+  if (!mision?.ok || !mision.encargo) throw new Error("Elon ha recibido la idea; misión no creada: " + (mision?.error || "sin número de encargo"));
+  await confirmar("mision", { a: destino.nombre, encargo: mision.encargo });
+  await confirmar("trabajo", { a: destino.nombre, encargo: mision.encargo });
+  return mision;
+}
+
 export function crearIdeas(env) {
   const doc = env.document || document;
   const st = { carpetas: [], ideas: [], sel: CARPETA_RAIZ, idea: null, cargado: false, ocupado: false };
-  let w = null, menu = null, timerAuto = 0, guardadoPendiente = false;
+  let w = null, menu = null, timerAuto = 0, guardadoPendiente = false, trabajando = false;
 
   function req(method, body) {
     return fetch(IDEAS_URL + (method === "GET" ? "?nc=" + Date.now() : ""), {
@@ -237,7 +286,8 @@ export function crearIdeas(env) {
       '<button class="btn" data-ideas="idea" title="Crear una idea en la carpeta abierta">Nueva idea</button>' +
       '<button class="btn" data-ideas="guardar">Guardar</button><button class="btn" data-ideas="borrar">Borrar</button>' +
       '<select data-ideas="cons" title="Consejero" aria-label="Consejero">' + CONSEJEROS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("") + '</select>' +
-      '<button class="btn" data-ideas="enviar" title="Mandar la idea al consejero para trabajarla juntos">Al consejero</button></div>' +
+      '<button class="btn" data-ideas="enviar" title="Mandar la idea al consejero para trabajarla juntos">Al consejero</button>' +
+      '<button class="btn" data-ideas="trabajar" title="Poner la idea a trabajar con El Creativo">Trabajar</button></div>' +
       '<div class="id-bar"><select data-ideas="agente" title="DeepAgent" aria-label="DeepAgent">' + opcionesAgentes() + '</select>' +
       '<select data-ideas="equipo" title="Máquina donde se ejecuta la misión" aria-label="Máquina">' + opcionesEquipos() + '</select>' +
       '<select data-ideas="entrega" title="Interfaz: Desktop App (DeepAgent) o CLI (subAgente)" aria-label="Interfaz">' + opcionesEntrega() + '</select>' +
@@ -347,23 +397,34 @@ export function crearIdeas(env) {
         : `<div class="id-empty">${st.cargado ? "Carpeta vacía. Pulsa «Nueva idea»." : "Inicia sesión en admira.live para ver tus ideas."}</div>`;
     }
     const i = ideaSel();
+    w.querySelector('[data-ideas="trabajar"]').disabled = trabajando || !puedeTrabajarIdea(i);
     const t = w.querySelector(".id-t"), x = w.querySelector(".id-x"), hh = w.querySelector(".id-h");
-    t.disabled = !i; x.setAttribute("contenteditable", i ? "true" : "false");
+    t.disabled = !i || trabajando; x.setAttribute("contenteditable", i && !trabajando ? "true" : "false");
     if (!i) { t.value = ""; x.innerHTML = ""; t._para = ""; hh.textContent = "Elige o crea una idea."; pintarAdjuntos(null); }
     else {
       if (t._para !== i.id) {
         t.value = i.titulo; t._para = i.id;
         x.innerHTML = i.html || (i.texto ? esc(i.texto).replace(/\n/g, "<br>") : "");
       }
-      hh.innerHTML = (i.historial.length ? i.historial.slice().reverse().map((e) => esc(hora(e.cuando) + " · " + (e.tipo === "mision" ? "Misión → " + e.a + (e.encargo ? " · encargo #" + e.encargo : "") : e.tipo === "consejero" ? "Enviada a " + e.a : e.nota))).join("<br>") : "Estado: " + esc(ESTADOS_IDEA[i.estado]) + " · sin envíos todavía.");
+      hh.innerHTML = (i.historial.length ? i.historial.slice().reverse().map((e) => esc(lineaHistorialIdea(e))).join("<br>") : "Estado: " + esc(ESTADOS_IDEA[i.estado]) + " · sin envíos todavía.");
       pintarAdjuntos(i);
     }
     if (st.nuevaCarpeta) { const inp = fold.querySelector(".id-new"); if (inp) { inp.focus(); inp.onkeydown = (e) => { if (e.key === "Enter") crearCarpeta(); if (e.key === "Escape") { st.nuevaCarpeta = false; pintar(); } }; } }
   }
 
+  async function actualizarEntregas() {
+    if (!st.ideas.some((i) => i.estado === "trabajando")) return;
+    try {
+      const r = await fetch("/api/win95/misiones", { credentials: "same-origin", cache: "no-store" });
+      if (!r.ok) return;
+      for (const i of entregasPendientesIdeas(st.ideas, await r.json())) {
+        await op({ op: "evento", id: i.id, tipo: "entrega" });
+      }
+    } catch (_) { /* Sin dato confirmado se conserva Trabajando. Sin sondeo periódico. */ }
+  }
   function cargar() {
     estado("Cargando Nuevas Ideas…");
-    return req("GET").then((j) => { if (j && j.ok) { aplicarDatos(j); estado(st.ideas.length + " ideas en " + st.carpetas.length + " carpetas."); } else estado("No cargadas: " + ((j && j.error) || "error")); pintar(); })
+    return req("GET").then((j) => { if (j && j.ok) { aplicarDatos(j); estado(st.ideas.length + " ideas en " + st.carpetas.length + " carpetas."); } else estado("No cargadas: " + ((j && j.error) || "error")); pintar(); return actualizarEntregas(); })
       .catch(() => { estado("No cargadas: sin conexión."); pintar(); });
   }
   function op(body, ok) {
@@ -491,6 +552,30 @@ export function crearIdeas(env) {
 
   function urlsDeIdea(idea) { return normalizarImagenes(idea && idea.imagenes).map((x) => x.url); }
 
+  async function trabajarIdea() {
+    if (trabajando || !puedeTrabajarIdea(ideaSel())) return;
+    trabajando = true; pintar();
+    try {
+      const guardado = await autoguardar();
+      if (!guardado || !guardado.ok) throw new Error("No se pudo autoguardar; no se ha enviado la idea.");
+      const idea = ideaSel(), destino = destinoElegido();
+      estado("Poniendo la idea a trabajar con Elon Musk + " + destino.nombre + "…");
+      const resultado = await arrancarTrabajoIdea({ idea, destino, carpeta: carpetaNombre(idea.carpeta), post: postJson,
+        evento: (body) => op({ op: "evento", id: idea.id, ...body }) });
+      estado("Trabajando · Elon Musk + " + destino.nombre + " · encargo #" + resultado.encargo);
+      try { env.onMision && env.onMision(); } catch (_) {}
+      let datos = null;
+      try { datos = typeof env.equiposDatos === "function" ? env.equiposDatos() : env.equiposDatos; } catch (_) {}
+      const dec = planAperturaIdea({ ...destino, datos });
+      if (dec && ["abrir-app", "abrir-cli"].includes(dec.accion)) {
+        const abrir = env.abrirEntrega || ((decision, ag, eq) => abrirRelayIdea(decision, ag, eq, { document: doc }));
+        try { await abrir(dec, destino.agente, destino.equipo); }
+        catch (_) { estado("Trabajando · encargo #" + resultado.encargo + ". No se pudo abrir la interfaz del DeepAgent; el encargo ya está enviado."); }
+      }
+    } catch (e) { estado("No se pudo completar Trabajar: " + e.message); }
+    finally { trabajando = false; pintar(); }
+  }
+
   function enviarOMision(act) {
     const i = ideaSel(); if (!i) { estado("Elige una idea primero."); return; }
     Promise.resolve(autoguardar()).then(() => {
@@ -532,6 +617,7 @@ export function crearIdeas(env) {
   }
 
   function onClick(e) {
+    if (trabajando) return;
     const a = e.target.closest("[data-ideas]"), act = a && a.getAttribute("data-ideas");
     if (act === "quita-img") {
       const i = ideaSel(); if (!i) return;
@@ -562,6 +648,7 @@ export function crearIdeas(env) {
       if (st.sel !== CARPETA_RAIZ) op({ op: "borrar-carpeta", id: st.sel }, () => { st.sel = CARPETA_RAIZ; estado("Carpeta borrada."); });
       return;
     }
+    if (act === "trabajar") { trabajarIdea(); return; }
     if (act === "enviar" || act === "mision") enviarOMision(act);
   }
 

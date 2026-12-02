@@ -59,13 +59,13 @@ test("el censo de Win95: Leyendas Jobs, Woz, Disney, Lucas; Actuales Elon, Jense
   assert.equal(g.actuales.length, 5);
 });
 
-test("validarEscritura: consejero y ordenador de la lista, texto 1–300, anota el Mac", () => {
+test("validarEscritura: consejero y ordenador de la lista, texto 1–1500, anota el Mac", () => {
   assert.equal(validarEscritura({ persona: "jobs", texto: "hola", maquina: "xbox" }).ok, false);
   assert.equal(validarEscritura({ persona: "porat", texto: "hola desde el lab", maquina: "macstudio" }).ok, false);
   assert.equal(validarEscritura({ persona: "jony", texto: "hola desde el lab", maquina: "macstudio" }).ok, true);
   assert.equal(validarEscritura({ persona: "jony", texto: "hola desde el lab", maquina: "macstudio" }).consejero.persona, "ive");
   assert.equal(validarEscritura({ persona: "elon", texto: "", maquina: "macmini" }).ok, false);
-  assert.equal(validarEscritura({ persona: "elon", texto: "x".repeat(301), maquina: "macstudio" }).ok, false);
+  assert.equal(validarEscritura({ persona: "elon", texto: "x".repeat(1501), maquina: "macstudio" }).ok, false);
   const v = validarEscritura({ persona: "Elon", texto: "  Hola Elon, prueba.  ", maquina: "MacStudio", msg_id: "verag-elon-1" });
   assert.equal(v.ok, true);
   assert.equal(v.consejero.persona, "musk");
@@ -102,7 +102,7 @@ test("API con sesión: envía a Elon, anota el Mac Studio, no filtra la llave, e
   const reg = [];
   const env = { PUERTA_FIRMA: firma, ADMIRA_TELEGRAM_PANEL_KEY: "k-test", CHAT_KV: memKV() };
   const headers = { cookie, Origin: "https://www.admira.live", "content-type": "application/json" };
-  const body = { persona: "elon", texto: "PRUEBA t1238u · mensaje de prueba desde Ordenadores y agentes (no es un encargo real).", maquina: "macstudio", msg_id: "verag-t1238u-elon-1" };
+  const body = { persona: "elon", texto: "x".repeat(1500), maquina: "macstudio", msg_id: "verag-t1238u-elon-1" };
   const p = await onRequestPost({ request: new Request("https://www.admira.live/api/win95/escribir-consejero", { method: "POST", headers, body: JSON.stringify(body) }), env, fetchImpl: fetchFalso(reg) });
   const j = await p.json();
   assert.equal(p.status, 201, JSON.stringify(j));
@@ -113,6 +113,7 @@ test("API con sesión: envía a Elon, anota el Mac Studio, no filtra la llave, e
   assert.equal(j.encargo, 7901);
   const post = reg.find((r) => r.url.includes("bot-inbox") && r.init.method === "POST");
   const inbox = JSON.parse(post.init.body);
+  assert.ok(inbox.text.includes(body.texto));
   assert.equal(inbox.target_persona, "Musk");
   assert.equal(inbox.target_machine, "grokbot");
   assert.match(inbox.from, /MacStudio/);

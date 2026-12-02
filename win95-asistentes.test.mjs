@@ -122,3 +122,46 @@ test("Ejecutar explica los 9 asistentes: quién es cada uno y el comando exacto"
   // el texto antiguo del Modo Experto ya no es el mensaje principal
   assert.doesNotMatch(dlg, /Escriba un comando del Modo Experto \(con o sin \/\)/);
 });
+
+test("seleccionar conserva la fila para doble clic y permite Invocar o Enter", async () => {
+  const { runInNewContext } = await import('node:vm');
+  const handlers = {};
+  const rows = ['admirito', 'bugito'].map(id => ({
+    getAttribute: () => id,
+    classList: { toggle(_name, selected) { this.selected = selected; } },
+    closest() { return this; },
+  }));
+  const button = { disabled: true, addEventListener(type, handler) { handlers['button:' + type] = handler; } };
+  const invocations = [];
+  let closed = 0;
+  const noopElement = { addEventListener() {} };
+  const panel = { addEventListener(type, handler) { handlers['panel:' + type] = handler; } };
+  const list = { addEventListener(type, handler) { handlers[type] = handler; } };
+  const state = { wired: false, sel: '' };
+  const context = {
+    ASIST: state,
+    qs(selector) { return selector === '#asistLista' ? list : selector === '#asistInvocar' ? button : selector === '#asistw' ? panel : noopElement; },
+    qsa() { return rows; },
+    asMostrar(id) { invocations.push(id); }, closeAsistentes() { closed++; },
+    asPintarLista() { throw new Error('seleccionar no debe reconstruir las filas'); },
+    asOcultar() {}, makeDraggable() {}, minimize() {}, focusWin() {}, asOtroConsejo() {}, openAsistentes() {},
+  };
+  runInNewContext(html.slice(html.indexOf('function asCablear(){'), html.indexOf('function openAsistentes(){')), context);
+  context.asCablear();
+  handlers.click({ target: rows[0] });
+  assert.equal(state.sel, 'admirito');
+  assert.equal(button.disabled, false);
+  assert.equal(rows[0].classList.selected, true);
+  handlers.click({ target: rows[1] });
+  handlers.click({ target: rows[1] });
+  assert.equal(rows[0].classList.selected, false);
+  assert.equal(rows[1].classList.selected, true);
+  handlers.dblclick({ target: rows[1] });
+  assert.deepEqual(invocations, ['bugito']);
+  assert.equal(closed, 1);
+  handlers['panel:keydown']({ key: 'Enter', target: { closest() { return null; } }, preventDefault() {} });
+  assert.deepEqual(invocations, ['bugito', 'bugito']);
+  handlers['button:click']();
+  assert.deepEqual(invocations, ['bugito', 'bugito', 'bugito']);
+  assert.equal(closed, 3);
+});

@@ -12176,7 +12176,7 @@ function asCablear(){
   qs('#asistInvocar').addEventListener('click',function(){ if(ASIST.sel){ asMostrar(ASIST.sel); closeAsistentes(); } });
   qs('#asistOcultar').addEventListener('click',asOcultar);
   var lista=qs('#asistLista');
-  lista.addEventListener('click',function(e){ var r=e.target.closest('.lvr[data-asist]'); if(!r) return; ASIST.sel=r.getAttribute('data-asist'); asPintarLista(); });
+  lista.addEventListener('click',function(e){ var r=e.target.closest('.lvr[data-asist]'); if(!r) return; ASIST.sel=r.getAttribute('data-asist'); qsa('.lvr[data-asist]',lista).forEach(function(fila){ fila.classList.toggle('sel',fila===r); }); qs('#asistInvocar').disabled=false; });
   lista.addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr[data-asist]'); if(!r) return; ASIST.sel=r.getAttribute('data-asist'); asMostrar(ASIST.sel); closeAsistentes(); });
   p.addEventListener('keydown',function(e){ if(e.key==='Enter'&&ASIST.sel&&!e.target.closest('button')){ e.preventDefault(); asMostrar(ASIST.sel); closeAsistentes(); } });
 }

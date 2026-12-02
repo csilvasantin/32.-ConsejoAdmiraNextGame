@@ -139,6 +139,9 @@
 /win95-grid-sort-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 
+/win95-asistentes-lib.mjs
+  Cache-Control: private, no-cache, must-revalidate
+
 /win95-envio-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 

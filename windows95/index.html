@@ -854,6 +854,26 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #mail .sbar1{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;white-space:nowrap;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #mail .menubar span{cursor:default}
 #mail .menubar span.open,#mail .menubar span.hl{background:#000080;color:#fff}
+/* Asistentes de Admira (Carlos, 02-12-2026): retroderno = marco y globo Win95 + cara animada actual */
+#asistw.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
+#asistw .asist-intro{margin:0 0 6px;line-height:14px}
+#asistw #asistLista{max-height:none;height:178px;overflow:auto;margin:0 0 6px}
+#asistw .lvr{cursor:default}
+#asistw .lvr.sel{background:#000080;color:#fff}
+#asistw .asist-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+#asistw .asist-nota{color:#404040;margin:2px 0 4px;line-height:13px}
+#asistf.win{flex-direction:column;overflow:hidden;box-sizing:border-box}
+#asistf.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden}
+#asistf .asist-globo{position:relative;margin:0 0 12px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #808080;min-height:56px;line-height:14px;font:12px "MS Sans Serif",Tahoma,sans-serif;color:#000}
+#asistf .asist-globo:before{content:"";position:absolute;left:46px;bottom:-9px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #000}
+#asistf .asist-globo:after{content:"";position:absolute;left:47px;bottom:-7px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #ffffe1}
+#asistf .asist-cara{position:relative;flex:none;width:100%;height:190px;background:#05080f;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;overflow:hidden}
+#asistf .asist-cara iframe{position:absolute;left:2px;top:-36px;width:calc(100% - 4px);height:calc(100% + 32px);border:0;background:#05080f} /* recorta la barra de la página: solo la cara */
+#asistf .asist-cara .asist-carga{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#86a6bd;font:11px "MS Sans Serif",Tahoma,sans-serif;pointer-events:none}
+#asistf .asist-acc{display:flex;gap:4px;margin:6px 0 2px}
+#asistf .asist-acc .btn{min-width:0;padding:0 6px;font-size:11px}
+@media (prefers-reduced-motion:no-preference){#asistf .asist-globo.nuevo{animation:asistGlobo .18s ease-out}}
+@keyframes asistGlobo{from{transform:translateY(3px);opacity:.4}to{transform:none;opacity:1}}
 #asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:420px;overflow:auto}
 #asigw .asigintro,#asigw .asigaviso{margin:0 0 8px;line-height:14px}
 #asigw .asigaviso{font-size:11px}
@@ -2641,6 +2661,34 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" type="button" id="dispOk">Aceptar</button>
         <button class="btn" type="button" id="dispCancel">Cancelar</button>
         <button class="btn" type="button" id="dispApply">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asistentes de Admira (Inicio → Programas / Configuración · Ejecutar «admirito»): Carlos, 02-12-2026.
+       Por defecto no sale ninguno; solo aparece el que se invoca y se cierra con la ×. -->
+  <div id="asistw" class="win dlg" style="left:110px;top:36px;width:520px;display:none" aria-label="Asistentes Admira">
+    <div class="tb"><span data-ico="startProg"></span><span class="t">Asistentes Admira</span><span class="x" data-min="asistw">_</span><span class="x gap" data-close="asistw">×</span></div>
+    <div class="body">
+      <p class="asist-intro">Elige un asistente para que te acompañe en las demos. Por defecto no sale ninguno. Doble clic o «Invocar» lo muestra (y esta lista se cierra); su × lo oculta.</p>
+      <div id="asistLista" class="lv" role="grid" aria-label="Asistentes de Admira"></div>
+      <div class="asist-acc">
+        <button class="btn" id="asistInvocar" type="button" disabled>Invocar</button>
+        <button class="btn" id="asistOcultar" type="button" disabled>Ocultar asistente</button>
+        <button class="btn" id="asistCerrar" type="button">Cerrar</button>
+      </div>
+      <p class="asist-nota">Las caras son las de Admira (Admirito y sus pieles). Aparecen en una ventana más del escritorio: nunca fijas encima de los players. También por Ejecutar: <b>admirito</b>, <b>bugito</b>, <b>asistentes</b>.</p>
+    </div>
+  </div>
+  <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
+    <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
+    <div class="body">
+      <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite"></div>
+      <div class="asist-cara" id="asistCara"><span class="asist-carga" id="asistCarga"></span></div>
+      <div class="asist-acc">
+        <button class="btn" id="asistOtro" type="button">Otro consejo</button>
+        <button class="btn" id="asistElegir" type="button">Elegir otro…</button>
+        <button class="btn" id="asistFin" type="button">Ocultar</button>
       </div>
     </div>
   </div>
@@ -5221,6 +5269,7 @@ function msgBox(title,text,ico){
    La demo del ratón fantasma se lanza escribiendo «demo» (o ?demo=1). */
 var RUNDLG=null;
 function parseRun(raw){
+  if(window.Win95Asistentes&&typeof window.Win95Asistentes.parseRunAsistente==='function'){ var as=window.Win95Asistentes.parseRunAsistente(raw); if(as) return as; }
   if(window.Win95Experto&&typeof window.Win95Experto.parseRunCommand==='function') return window.Win95Experto.parseRunCommand(raw);
   var cmd=String(raw||'').trim().toLowerCase().replace(/\.exe$/,'').replace(/^\/+/,'');
   if(cmd==='demo'||cmd==='demostracion'||cmd==='demostración') return {ok:true,action:'demo'};
@@ -5248,6 +5297,7 @@ function dispatchRun(r){
   if(r.action==='deus-direct'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openDeus) window.Win95DeusBoot.openDeus(); return; }
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
+  if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
   if(r.action==='app'){ openApp(r.app); return; }
@@ -11165,7 +11215,8 @@ function startPrograms(){
     {id:'inbox',ico:'inbox',label:'Bandeja de entrada',fn:function(){ openApp('inbox'); }},
     {id:'director',ico:'director',label:'Admira Director',fn:function(){ openApp('director'); }},
     {id:'dacli',ico:'startRun',label:'CLI DeepAgents',fn:function(){ openDaCli(true); }},
-    {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }}
+    {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }},
+    {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }}
   ];
 }
 function startDemoShortcuts(){
@@ -11291,6 +11342,131 @@ async function runDemoMatrix(tk){
     window.Win95DeusBoot.openDeus();
   }
 }
+/* ---------- Asistentes de Admira (Carlos, 02-12-2026) ----------
+   Retroderno: marco y globo de Win95 con la cara animada de Admira (digitalavatar.ai) dentro.
+   Por defecto no aparece ninguno. Son ventanas normales del escritorio (orden de ventanas como el resto):
+   nunca fijas encima de los players, sin tocar el puntero ni pedir micro/cámara. */
+var ASIST={sel:'',activo:'',n:0,tipTimer:0,typeTimer:0,cargaTimer:0,wired:false};
+function asLib(cb){
+  if(window.Win95Asistentes){ cb(window.Win95Asistentes); return; }
+  if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261202-asistentes').then(function(m){ window.Win95Asistentes=m; return m; });
+  window.__win95AsistImport.then(cb,function(){ window.__win95AsistImport=null; msgBox('Asistentes Admira','No se pudo cargar la lista de asistentes. Reintente en unos segundos.'); });
+}
+function asValor(f,key){
+  if(key==='Asistente') return f.Asistente; if(key==='Rol') return f.Rol; if(key==='Tipo') return f.Tipo;
+  if(key==='Estado') return f.id===ASIST.activo?'visible':''; return '';
+}
+function asPintarLista(){
+  var box=qs('#asistLista'); if(!box) return;
+  asLib(function(L){
+    var cols=[['Asistente',130],['Rol',230],['Tipo',70],['Estado',60]];
+    var rows=gridAplicar(L.filasAsistentes(),'asist:lista',null,asValor);
+    box.innerHTML=lvHeader(cols,{gridId:'asist:lista'})+rows.map(function(f,i){
+      return lvRow(i,cols,[esc(f.Asistente),esc(f.Rol),esc(f.Tipo),f.id===ASIST.activo?'● visible':''],f.id===ASIST.sel,{});
+    }).join('');
+    qsa('.lvr',box).forEach(function(r,i){ r.setAttribute('data-asist',rows[i].id); });
+    wireGridSort(box,'asist:lista',asPintarLista,null);
+    var inv=qs('#asistInvocar'), oc=qs('#asistOcultar');
+    if(inv) inv.disabled=!ASIST.sel; if(oc) oc.disabled=!ASIST.activo;
+  });
+}
+function asEscribirGlobo(texto){
+  var g=qs('#asistGlobo'); if(!g) return;
+  if(ASIST.typeTimer){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; }
+  g.classList.remove('nuevo'); void g.offsetWidth; g.classList.add('nuevo');
+  var reducido=false; try{ reducido=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(reducido||texto.length>240){ g.textContent=texto; return; }
+  var i=0; g.textContent='';
+  ASIST.typeTimer=setInterval(function(){ i+=2; g.textContent=texto.slice(0,i); if(i>=texto.length){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; } },22);
+}
+function asOtroConsejo(avanzar){
+  if(!ASIST.activo) return;
+  asLib(function(L){ if(avanzar!==false) ASIST.n++; asEscribirGlobo(L.consejo(ASIST.activo,ASIST.n)); });
+}
+function asSondeoConsejos(on){
+  if(ASIST.tipTimer){ clearInterval(ASIST.tipTimer); ASIST.tipTimer=0; }
+  if(on) ASIST.tipTimer=setInterval(function(){ var w=qs('#asistf'); if(!w||w.style.display==='none'||document.hidden) return; asOtroConsejo(true); },45000);
+}
+function asMostrar(id){
+  asLib(function(L){
+    var a=L.buscarAsistente(id); if(!a) return;
+    var w=qs('#asistf'); if(!w) return;
+    asCablear();
+    ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
+    qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
+    var cara=qs('#asistCara'), carga=qs('#asistCarga');
+    var old=qs('iframe',cara); if(old) old.parentNode.removeChild(old);
+    var fr=document.createElement('iframe');
+    fr.title='Cara de '+a.nombre; fr.setAttribute('referrerpolicy','no-referrer'); fr.setAttribute('loading','lazy');
+    fr.setAttribute('sandbox','allow-scripts allow-same-origin'); /* sin allow=: ni micro, ni cámara, ni pantalla */
+    carga.textContent='Cargando a '+a.nombre+'…';
+    if(ASIST.cargaTimer) clearTimeout(ASIST.cargaTimer);
+    fr.addEventListener('load',function(){ carga.textContent=''; if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; } });
+    ASIST.cargaTimer=setTimeout(function(){ if(carga.textContent) carga.textContent='La cara tarda en llegar; los consejos siguen funcionando.'; },9000);
+    fr.src=L.urlCara(a);
+    cara.insertBefore(fr,carga);
+    var abierta=w.style.display!=='none';
+    w.style.display='flex';
+    if(!abierta&&!w._colocada){ asColocar(w); w._colocada=true; }
+    if(TASKS.asistf&&TASKS.asistf.min) toggleTask('asistf');
+    addTask('asistf',a.nombre+' · asistente','startProg',[w]); focusWin(w);
+    asEscribirGlobo(L.consejo(a,0));
+    asSondeoConsejos(true);
+    asPintarLista();
+  });
+}
+function asColocar(w){
+  /* Esquina inferior derecha del escritorio, como un ayudante de Office; se puede arrastrar donde estorbe menos. */
+  var ww=w.offsetWidth||256, hh=w.offsetHeight||338;
+  w.style.left=Math.max(4,(DESK_W||800)-ww-14)+'px';
+  w.style.top=Math.max(4,(DESK_H||600)-hh-14)+'px';
+}
+function asOcultar(){
+  var w=qs('#asistf'); if(!w) return;
+  asSondeoConsejos(false);
+  if(ASIST.typeTimer){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; }
+  if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; }
+  var fr=qs('#asistCara iframe'); if(fr) fr.parentNode.removeChild(fr); /* descarga la cara: deja de gastar CPU */
+  w.style.display='none'; removeTask('asistf');
+  ASIST.activo='';
+  if(qs('#asistw')&&qs('#asistw').style.display!=='none') asPintarLista();
+}
+function asCablear(){
+  if(ASIST.wired) return; ASIST.wired=true;
+  var f=qs('#asistf'), p=qs('#asistw');
+  qs('[data-close="asistf"]',f).addEventListener('click',asOcultar);
+  var mnf=qs('[data-min="asistf"]',f); if(mnf) mnf.addEventListener('click',function(){ minimize('asistf'); });
+  makeDraggable(qs('.tb',f),f);
+  f.addEventListener('pointerdown',function(){ focusWin(f); });
+  qs('#asistFin').addEventListener('click',asOcultar);
+  qs('#asistOtro').addEventListener('click',function(){ asOtroConsejo(true); });
+  qs('#asistElegir').addEventListener('click',function(){ openAsistentes(); });
+  qs('[data-close="asistw"]',p).addEventListener('click',closeAsistentes);
+  var mnp=qs('[data-min="asistw"]',p); if(mnp) mnp.addEventListener('click',function(){ minimize('asistw'); });
+  makeDraggable(qs('.tb',p),p); if(typeof attachResize==='function') attachResize(p);
+  p.addEventListener('pointerdown',function(){ focusWin(p); });
+  qs('#asistCerrar').addEventListener('click',closeAsistentes);
+  qs('#asistInvocar').addEventListener('click',function(){ if(ASIST.sel){ asMostrar(ASIST.sel); closeAsistentes(); } });
+  qs('#asistOcultar').addEventListener('click',asOcultar);
+  var lista=qs('#asistLista');
+  lista.addEventListener('click',function(e){ var r=e.target.closest('.lvr[data-asist]'); if(!r) return; ASIST.sel=r.getAttribute('data-asist'); asPintarLista(); });
+  lista.addEventListener('dblclick',function(e){ var r=e.target.closest('.lvr[data-asist]'); if(!r) return; ASIST.sel=r.getAttribute('data-asist'); asMostrar(ASIST.sel); closeAsistentes(); });
+  p.addEventListener('keydown',function(e){ if(e.key==='Enter'&&ASIST.sel&&!e.target.closest('button')){ e.preventDefault(); asMostrar(ASIST.sel); closeAsistentes(); } });
+}
+function openAsistentes(){
+  var w=qs('#asistw'); if(!w) return;
+  asCablear();
+  w.style.display='block';
+  if(TASKS.asistw&&TASKS.asistw.min) toggleTask('asistw');
+  addTask('asistw','Asistentes Admira','startProg',[w]); focusWin(w);
+  asPintarLista();
+}
+function closeAsistentes(){ var w=qs('#asistw'); if(!w) return; w.style.display='none'; removeTask('asistw'); }
+/* Ejecutar → admirito · bugito · asistentes · asistente <nombre> · asistente cerrar */
+function asDespachar(r){
+  if(r&&r.cerrar){ asOcultar(); return; }
+  if(r&&r.id) asMostrar(r.id); else openAsistentes();
+}
 function fillStartSub(kind){
   var sub=qs('#sub'); if(!sub) return;
   sub.innerHTML='';
@@ -11319,6 +11495,7 @@ function fillStartSub(kind){
     item('startSettings','Barra de tareas...',function(){ openDisplayProps('taskbar'); });
     item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
     item('startSettings','Energía de AdmiraNeXT…',function(){ openEnergia(); });
+    item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
   } else if(kind==='find'){
     item('startFind','En Internet...',function(){ openFindDialog(); });
     item('folder','En el escritorio...',function(){ openDeskFindDialog(); });
@@ -12487,6 +12664,11 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 <script type="module">
   import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-relay';
   window.Win95IdeasUI = Win95IdeasUI;
+</script>
+<script type="module">
+  /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */
+  import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261202-asistentes';
+  window.Win95Asistentes = Win95Asistentes;
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>
 <script defer src="/assets/aviso-version.js?v=20261130-win95"></script>

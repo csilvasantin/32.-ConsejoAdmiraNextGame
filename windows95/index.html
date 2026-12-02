@@ -862,6 +862,15 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistw .lvr.sel{background:#000080;color:#fff}
 #asistw .asist-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #asistw .asist-nota{color:#404040;margin:2px 0 4px;line-height:13px}
+#ventdemo.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
+#ventdemo .vd-intro{margin:0 0 6px;line-height:14px}
+#ventdemo .vd-cols{display:flex;gap:8px;margin:0 0 6px}
+#ventdemo .vd-col{flex:1;border:2px inset #fff;background:#fff;padding:4px}
+#ventdemo .vd-col h4{margin:0 0 4px;font-size:11px}
+#ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
+#ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
+#ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+#ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:13px}
 #asistf.win{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #asistf.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden}
 #asistf .asist-globo{position:relative;margin:0 0 12px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #808080;min-height:56px;line-height:14px;font:12px "MS Sans Serif",Tahoma,sans-serif;color:#000}
@@ -2692,6 +2701,19 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <p class="asist-nota">Las caras son las de Admira (Admirito y sus pieles). Aparecen en una ventana más del escritorio: nunca fijas encima de los players. También por Ejecutar: <b>admirito</b>, <b>bugito</b>, <b>asistentes</b>.</p>
     </div>
   </div>
+  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:580px;display:none" aria-label="Demo Ventiladores">
+    <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x gap" data-close="ventdemo">×</span></div>
+    <div class="body">
+      <p class="vd-intro">Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.</p>
+      <div class="vd-cols" id="vdCols"></div>
+      <div class="vd-acc">
+        <button class="btn" id="vdActivar" type="button">Activar</button>
+        <button class="btn" id="vdDesactivar" type="button">Desactivar</button>
+        <button class="btn" id="vdCerrar" type="button">Cerrar</button>
+      </div>
+      <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
+    </div>
+  </div>
   <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
@@ -2889,6 +2911,7 @@ var CONFIG = {
     demoAdmira:'icons/admira-nube-32.png?v=20261128-r345',
     demoPan:'icons/demo-pan-32.png?v=20261128-r345',
     demoMatrix:'icons/demo-matrix-32.png?v=20261128-r356',
+    demoVent:'icons/demo-ventiladores-32.png?v=20261202-vent',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
     browser:'icono_netscape.png',
@@ -3112,6 +3135,7 @@ var ICONS={
   control:SV('0 0 32 32','<rect x="2" y="2" width="24" height="24" fill="#c0c0c0" stroke="#000"/><rect x="7" y="7" width="8" height="6" fill="#000080"/><rect x="8" y="8" width="6" height="3" fill="#008080"/><rect x="17" y="7" width="5" height="7" fill="#c0c0ff" stroke="#000"/><rect x="7" y="17" width="4" height="5" fill="#ff0" stroke="#000"/><rect x="16" y="18" width="7" height="4" fill="#c0c0c0" stroke="#000"/>'),
   demoAdmira:SV('0 0 16 16','<rect x="3" y="7" width="10" height="5" fill="#679243"/><rect x="5" y="5" width="6" height="4" fill="#7aa84e"/><rect x="4" y="8" width="8" height="1" fill="#8fbf5a"/>'),
   demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>'),
+  demoVent:SV('0 0 16 16','<circle cx="8" cy="8" r="7" fill="#14141e" stroke="#ffc83c"/><path d="M8 8L8 2L11 4Z M8 8L14 8L12 11Z M8 8L8 14L5 12Z M8 8L2 8L4 5Z" fill="#50aaff"/><circle cx="8" cy="8" r="2" fill="#ffc83c"/>'),
   demoMatrix:SV('0 0 16 16','<rect x="0" y="0" width="16" height="16" fill="#000"/><rect x="3" y="1" width="1" height="8" fill="#33ff66"/><rect x="6" y="3" width="1" height="7" fill="#00b43c"/><rect x="9" y="2" width="1" height="8" fill="#33ff66"/><rect x="12" y="4" width="1" height="6" fill="#00b43c"/><rect x="2" y="12" width="5" height="3" fill="#2850dc"/><rect x="9" y="12" width="5" height="3" fill="#e02020"/>')
 
 
@@ -11298,11 +11322,113 @@ function startDemoShortcuts(){
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
+  if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
   openBrowser();
   brNavegar(new URL(d.url, location.href).href);
 }
+/* Demo Ventiladores (Carlos 2-dic-2026 · t154u): las Leyendas en los 7 ventiladores del superordenador de
+   AdmiraNeXT01 y los Coetáneos en los 7 de AdmiraNeXT05, un retrato por ventilador. Datos y escenas en
+   win95-demo-ventiladores-lib.mjs; aquí la ventana, el pase «consejo» de admira.store (1 h) y los POST escena.
+   Lo que había antes se guarda en este navegador al activar y vuelve al desactivar. */
+var VD={pase:'',exp:0,wired:false,busy:false};
+function vdLib(){ return window.Win95DemoVent||null; }
+function vdStatus(t){ var s=qs('#vdEstado'); if(s) s.textContent=t; }
+function vdPase(){
+  return new Promise(function(ok,ko){
+    var L=vdLib();
+    if(VD.pase&&VD.exp*1000>Date.now()+60000){ ok(VD.pase); return; }
+    var w=window.open(L.enlaceConsejo(location.origin),'admira-pase-consejo','width=480,height=560');
+    if(!w){ ko(new Error('Permite ventanas emergentes de admira.store')); return; }
+    var t=setTimeout(function(){ window.removeEventListener('message',on); ko(new Error('No llegó el pase de admira.store')); },120000);
+    function on(e){
+      if(e.origin!==L.STORE||!e.data||e.data.type!=='admira:supercomputer:pase'||e.data.maquina!=='consejo') return;
+      clearTimeout(t); window.removeEventListener('message',on);
+      if(e.data.error||!e.data.pase){ ko(new Error('Tu acceso a admira.store es de solo lectura')); return; }
+      VD.pase=e.data.pase; VD.exp=Number(e.data.exp)||0; ok(VD.pase);
+    }
+    window.addEventListener('message',on);
+  });
+}
+function vdEstadoDe(m){
+  return fetch(m.api+'/estado',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+}
+function vdMandar(m,escena,pase){
+  return fetch(m.api+'/escena',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+pase},body:JSON.stringify(escena)})
+    .then(function(r){ if(r.status===401) VD.pase=''; return {m:m,ok:r.ok,status:r.status}; },function(){ return {m:m,ok:false,status:0}; });
+}
+function vdPrevio(){ try{ return JSON.parse(localStorage.getItem(vdLib().CLAVE_PREVIO)||'null')||{}; }catch(_){ return {}; } }
+function vdGuardar(p){ try{ localStorage.setItem(vdLib().CLAVE_PREVIO,JSON.stringify(p)); }catch(_){} }
+function vdResumen(rs,que){
+  var mal=rs.filter(function(r){ return !r.ok; });
+  if(!mal.length){ vdStatus('Demo '+que+' en '+rs.map(function(r){ return r.m.nombre; }).join(' y ')+' · llega a los ventiladores en unos segundos'); return; }
+  vdStatus('Demo '+que+' a medias: '+rs.map(function(r){ return r.m.nombre+(r.ok?' ✓':' ✗ ('+(r.status===401?'pase caducado: vuelve a pulsar':(r.status||'sin red'))+')'); }).join(' · '));
+}
+function vdActivar(){
+  var L=vdLib(); if(!L){ vdStatus('Cargando…'); return; } if(VD.busy) return;
+  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdPase().then(function(pase){
+    vdStatus('Mirando qué tienen ahora los ventiladores…');
+    return Promise.all(L.MAQUINAS.map(vdEstadoDe)).then(function(est){
+      var previo=vdPrevio();
+      L.MAQUINAS.forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
+      previo.at=Date.now(); vdGuardar(previo);
+      vdStatus('Mandando el Consejo a los 14 ventiladores…');
+      return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena),pase); }));
+    });
+  }).then(function(rs){ vdResumen(rs,'activada'); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
+    .then(function(){ VD.busy=false; });
+}
+function vdDesactivar(){
+  var L=vdLib(); if(!L||VD.busy) return;
+  var previo=vdPrevio(), hay=L.MAQUINAS.filter(function(m){ return previo[m.clave]; });
+  if(!hay.length){ vdStatus('Este navegador no guardó lo de antes de la demo: cambia la escena desde el gemelo de admira.store.'); return; }
+  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdPase().then(function(pase){
+    vdStatus('Devolviendo a los ventiladores lo que tenían…');
+    return Promise.all(hay.map(function(m){ return vdMandar(m,previo[m.clave],pase); }));
+  }).then(function(rs){
+    var p=vdPrevio(); rs.forEach(function(r){ if(r.ok) delete p[r.m.clave]; }); vdGuardar(p);
+    vdResumen(rs,'desactivada');
+  },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ VD.busy=false; });
+}
+function vdPintar(){
+  var L=vdLib(), box=qs('#vdCols'); if(!box) return;
+  box.innerHTML='';
+  if(!L){ box.textContent='Cargando…'; return; }
+  L.MAQUINAS.forEach(function(m){
+    var col=document.createElement('div'); col.className='vd-col';
+    var h=document.createElement('h4'); h.textContent=m.titulo+' · '+m.nombre; col.appendChild(h);
+    m.fans.forEach(function(x){
+      var row=document.createElement('div'); row.className='vd-fan';
+      var img=document.createElement('img'); img.src=x.img; img.alt=''; img.loading='lazy'; row.appendChild(img);
+      var t=document.createElement('span'); t.textContent='Ventilador '+x.n+' · '+x.persona+' ('+x.rol+')'; row.appendChild(t);
+      col.appendChild(row);
+    });
+    box.appendChild(col);
+  });
+}
+function vdCablear(){
+  if(VD.wired) return; VD.wired=true;
+  var w=qs('#ventdemo');
+  qs('[data-close="ventdemo"]',w).addEventListener('click',closeDemoVentiladores);
+  var mn=qs('[data-min="ventdemo"]',w); if(mn) mn.addEventListener('click',function(){ minimize('ventdemo'); });
+  makeDraggable(qs('.tb',w),w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#vdActivar').addEventListener('click',vdActivar);
+  qs('#vdDesactivar').addEventListener('click',vdDesactivar);
+  qs('#vdCerrar').addEventListener('click',closeDemoVentiladores);
+  window.addEventListener('win95-demo-vent-ready',vdPintar);
+}
+function openDemoVentiladores(){
+  var w=qs('#ventdemo'); if(!w) return;
+  vdCablear(); vdPintar();
+  w.style.display='block';
+  if(TASKS.ventdemo&&TASKS.ventdemo.min) toggleTask('ventdemo');
+  addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);
+}
+function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; w.style.display='none'; removeTask('ventdemo'); }
 var MATRIX_DEMO={on:false,token:0,esc:null};
 function cancelDemoMatrix(){
   if(!MATRIX_DEMO.on&&!MATRIX_DEMO.esc) { MATRIX_DEMO.token++; return; }
@@ -12657,11 +12783,17 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261201-xtore-directo';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261202-ventiladores';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */
+  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-ventiladores';
+  window.Win95DemoVent = Win95DemoVent;
+  window.dispatchEvent(new Event('win95-demo-vent-ready'));
 </script>
 <script type="module">
   import * as Win95VerAgEscenarios from '/win95-ver-agentes-escenarios-lib.mjs?v=20261130-escenarios';

@@ -3503,7 +3503,9 @@ function abrirNuevasIdeas(){
   if(!window.__win95Ideas) window.__win95Ideas=U.crearIdeas({
     desk:function(){ return desk||qs('#desk'); }, icons:(typeof ICONS!=='undefined'?ICONS:null),
     makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
-    onMision:function(){ if(typeof loadArq==='function') try{ loadArq(true); }catch(_){} }
+    onMision:function(){ if(typeof loadArq==='function') try{ loadArq(true); }catch(_){} },
+    equiposDatos:function(){ return (typeof EQ!=='undefined'&&EQ)?EQ.datos:null; },
+    abrirEntrega:function(dec,agId,eqId){ return arqAbrirApp(dec,agId,eqId); }
   });
   return window.__win95Ideas.abrir();
 }
@@ -12483,7 +12485,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   if (typeof wireTaskbarProps === 'function') { try { wireTaskbarProps(); } catch (e) {} }
 </script>
 <script type="module">
-  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-editor';
+  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-relay';
   window.Win95IdeasUI = Win95IdeasUI;
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>

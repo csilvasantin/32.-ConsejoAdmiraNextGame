@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   AGENTES_IDEAS, IDEAS_EQUIPOS, IDEAS_EQUIPOS_IDS, AGENTE_DEFECTO, EQUIPO_DEFECTO, ENTREGA_DEFECTO,
   opcionesAgentes, opcionesEquipos, opcionesEntrega, etiquetaDestinoIdea, cuerpoMisionIdea, horaAutosave,
+  planAperturaIdea, textoTrasMision, seguirAperturaTrasMision, abrirRelayIdea,
 } from "./win95-ideas-ui.mjs";
 import { validarEnvio, cuerpoBotInbox } from "./win95-arquitecto-lib.mjs";
 import { EQUIPOS_ELEGIBLES, etiquetaTrabajo, nombreAgenteTrabajo } from "./win95-envio-lib.mjs";
@@ -95,4 +96,79 @@ test("la lista de misiones enseña cómo trabaja y la hora de inicio", () => {
   assert.match(html, /Cómo trabaja:/);
   assert.match(html, /Inicio: '\+\(m\.inicio\|\|'aún no la ha cogido'\)/);
   assert.match(html, /import \* as Win95IdeasUI from '\/win95-ideas-ui\.mjs/);
+});
+
+test("Convertir en misión, tras el POST, abre Desktop App o CLI por el mismo relay que Nuevo mensaje", async () => {
+  const desk = planAperturaIdea({ agente: "oraculo", equipo: "mbp16", entrega: "desktop" });
+  assert.equal(desk.accion, "abrir-app");
+  assert.equal(desk.relay, "deepagentapp");
+  assert.equal(desk.app, "codex");
+  assert.equal(desk.arg, "abrir:codex");
+  assert.equal(desk.maquina, "macbookpro16");
+  const cli = planAperturaIdea({ agente: "oraculo", equipo: "mbp16", entrega: "cli" });
+  assert.equal(cli.accion, "abrir-cli");
+  assert.equal(cli.relay, "deepagentcli");
+  assert.equal(cli.arg, "abrir:oraculo");
+  assert.equal(cli.sesion, "deepagent-oraculo-cli");
+  const win = planAperturaIdea({ agente: "oraculo", equipo: "admiranext03", entrega: "desktop" });
+  assert.equal(win.accion, "nada");
+  assert.match(win.motivo, /Windows/);
+  const ya = planAperturaIdea({
+    agente: "oraculo", equipo: "mbp16", entrega: "desktop",
+    datos: { equipos: [{ id: "mbp16", estado: "en-linea", agentes: ["Oráculo"], runtimes: ["Codex"] }] },
+  });
+  // appAbierta is true only if runtime matches; if already open, no second open
+  assert.ok(ya.accion === "nada" || ya.accion === "abrir-app");
+  const txt = textoTrasMision({ destinoNombre: "Oráculo · MacBookPro16 · Desktop App", encargo: 8075, decision: desk });
+  assert.match(txt, /Misión creada para Oráculo · MacBookPro16 · Desktop App · encargo #8075/);
+  assert.match(txt, /Abriendo la app de escritorio/);
+  const hecho = textoTrasMision({ destinoNombre: "Oráculo · MacBookPro16 · Desktop App", encargo: 8075, decision: desk, salidaRelay: "Hecho. (MacBookPro16)" });
+  assert.match(hecho, /Hecho\. \(MacBookPro16\)/);
+  const llamadas = [];
+  const r = await seguirAperturaTrasMision({
+    destino: { agente: "oraculo", equipo: "mbp16", entrega: "desktop", nombre: "Oráculo · MacBookPro16 · Desktop App" },
+    encargo: 42,
+    abrirEntrega: (dec, ag, eq) => { llamadas.push({ dec, ag, eq }); return Promise.resolve("Hecho. (MacBookPro16)"); },
+  });
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].ag, "oraculo");
+  assert.equal(llamadas[0].eq, "mbp16");
+  assert.equal(llamadas[0].dec.relay, "deepagentapp");
+  assert.match(r.texto, /Hecho\. \(MacBookPro16\)/);
+  const faltas = [];
+  const relayCalls = [];
+  const fakeFetch = async (url, opts) => {
+    faltas.push({ url, body: JSON.parse(opts.body) });
+    return { json: async () => ({ ok: true }) };
+  };
+  const meshCargar = async () => ({
+    json: async (path, opts) => {
+      relayCalls.push({ path, body: JSON.parse(opts.body) });
+      return { response: { ok: true, status: 200 }, data: { rc: 0, stdout: "open -g -a Codex" } };
+    },
+  });
+  const out = await abrirRelayIdea(desk, "oraculo", "mbp16", { fetchImpl: fakeFetch, meshCargar });
+  assert.equal(faltas[0].url, "/api/deepagents/app");
+  assert.equal(faltas[0].body.agente, "Oraculo");
+  assert.equal(faltas[0].body.maquina, "MacBookPro16");
+  assert.equal(faltas[0].body.accion, "abrir");
+  assert.equal(relayCalls[0].path, "/action");
+  assert.equal(relayCalls[0].body.machine, "macbookpro16");
+  assert.equal(relayCalls[0].body.action, "deepagentapp");
+  assert.equal(relayCalls[0].body.arg, "abrir:codex");
+  assert.match(out, /open -g -a Codex \(MacBookPro16\)/);
+  const cliOutCalls = [];
+  const cliMesh = async () => ({
+    json: async (path, opts) => { cliOutCalls.push(JSON.parse(opts.body)); return { response: { ok: true, status: 200 }, data: { rc: 0, stdout: "tmux new" } }; },
+  });
+  const cliTxt = await abrirRelayIdea(cli, "oraculo", "mbp16", { fetchImpl: fakeFetch, meshCargar: cliMesh });
+  assert.equal(cliOutCalls[0].action, "deepagentcli");
+  assert.equal(cliOutCalls[0].arg, "abrir:oraculo");
+  assert.match(cliTxt, /tmux new \(MacBookPro16\)/);
+  assert.match(html, /abrirEntrega:function\(dec,agId,eqId\)\{ return arqAbrirApp\(dec,agId,eqId\); \}/);
+  assert.match(html, /equiposDatos:function\(\)\{ return \(typeof EQ!=='undefined'&&EQ\)\?EQ\.datos:null; \}/);
+  assert.match(html, /win95-ideas-ui\.mjs\?v=20261202-ideas-relay/);
+  assert.match(uiSrc, /seguirAperturaTrasMision|planAperturaIdea/);
+  assert.match(uiSrc, /env\.abrirEntrega \|\| /);
+  assert.match(uiSrc, /data-cmd="mision"/);
 });

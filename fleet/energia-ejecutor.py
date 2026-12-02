@@ -18,13 +18,14 @@ Llaves (600, nunca en el repo):
   ~/panel-encendido/token        (la del panel local)
 Uso:  python3 energia-ejecutor.py [--una-vez] [--intervalo 5]
 """
-import json, os, re, sys, time, urllib.request, urllib.error
+import base64, io, json, os, re, sys, time, urllib.request, urllib.error
 
 URL = os.environ.get("ADMIRA_ENERGIA_URL", "https://www.admira.live/api/win95/energia")
 PANEL = os.environ.get("ADMIRA_PANEL_URL", "http://127.0.0.1:8787").rstrip("/")
 REAL = os.environ.get("ADMIRA_ENERGIA_REAL", "") == "1"
 PERMITIDOS = ("01", "02", "03", "04", "05")
-ACCIONES = ("encender", "apagar")
+MODOS = ("kiosko", "trabajo")          # Carlos t491u: modo kiosko (Admira.tv) / modo trabajo (Grok Bot + reparto)
+ACCIONES = ("encender", "apagar") + MODOS + ("captura",)
 
 
 def _leer(ruta):
@@ -71,8 +72,40 @@ def admira(metodo, sufijo="", cuerpo=None):
     return http(metodo, URL + sufijo, {"Authorization": "Bearer " + llave_admira()}, cuerpo)
 
 
-def panel(metodo, ruta, cuerpo=None):
-    return http(metodo, PANEL + ruta, {"X-Panel-Token": token_panel()}, cuerpo, timeout=60)
+def panel(metodo, ruta, cuerpo=None, timeout=60):
+    return http(metodo, PANEL + ruta, {"X-Panel-Token": token_panel()}, cuerpo, timeout=timeout)
+
+
+def subir_captura(k):
+    """Sube a admira.live la ultima captura REAL del PC (la del vigia del panel). Sin retocar el contenido."""
+    req = urllib.request.Request(PANEL + "/captura/%s.jpg" % k, headers={"X-Panel-Token": token_panel()})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            jpg = r.read()
+    except Exception:
+        return False
+    try:  # si hay Pillow, se reduce a 1280 px de ancho (mismo contenido, menos bytes)
+        from PIL import Image
+        im = Image.open(io.BytesIO(jpg)).convert("RGB")
+        im.thumbnail((1280, 720))
+        b = io.BytesIO(); im.save(b, "JPEG", quality=78); jpg = b.getvalue()
+    except Exception:
+        pass
+    if not jpg or len(jpg) > 440 * 1024:
+        return False
+    req = urllib.request.Request(URL + "?captura=" + k, data=jpg, method="PUT",
+                                 headers={"Authorization": "Bearer " + llave_admira(), "Content-Type": "image/jpeg", "User-Agent": "admira-energia-ejecutor/1"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def refrescar_y_subir(pcs):
+    """Pide al panel una captura nueva de cada PC y la sube. Devuelve {pc: bool}."""
+    panel("POST", "/captura", {"pcs": pcs}, timeout=150)
+    return {k: subir_captura(k) for k in pcs}
 
 
 def ejecutar(orden):
@@ -81,6 +114,24 @@ def ejecutar(orden):
     simulado = (orden.get("simulado") is not False) or not REAL
     if accion not in ACCIONES or not pcs or len(pcs) != len(orden.get("pcs") or []):
         return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": True, "detalle": "orden rechazada por el ejecutor (fuera de la lista)"}
+    if accion == "captura":
+        sub = refrescar_y_subir(pcs)
+        return {"tipo": "resultado", "id": orden.get("id"), "ok": all(sub.values()), "simulado": False,
+                "pcs": {k: {"ok": v, "detalle": "captura real subida" if v else "no se pudo capturar la pantalla"} for k, v in sub.items()}}
+    if accion in MODOS:
+        # Modo de pantalla: el panel lo ejecuta en cada PC (SSH) y, si fue real, se sube una captura nueva para la Vista previa.
+        st, r = panel("POST", "/modo", {"modo": accion, "pcs": pcs, "dry": simulado}, timeout=200)
+        if st != 200:
+            return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": simulado, "detalle": "panel local respondió %s" % (st or "sin conexión")}
+        por_pc = {k: {"ok": bool((v or {}).get("ok")), "detalle": limpiar((v or {}).get("detalle") or "")} for k, v in (r.get("pcs") or {}).items() if k in pcs}
+        if not simulado:
+            time.sleep(4)  # que las ventanas terminen de colocarse antes de fotografiar
+            try:
+                refrescar_y_subir([k for k, v in por_pc.items() if v["ok"]] or pcs)
+            except Exception:
+                pass
+        return {"tipo": "resultado", "id": orden.get("id"), "ok": bool(r.get("ok")) and all(v["ok"] for v in por_pc.values()),
+                "simulado": bool(r.get("simulado", simulado)), "pcs": por_pc}
     st, r = panel("POST", "/" + accion, {"pcs": pcs, "dry": simulado})
     if st != 200:
         return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": simulado, "detalle": "panel local respondió %s" % (st or "sin conexión")}

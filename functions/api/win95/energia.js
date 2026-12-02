@@ -1,7 +1,10 @@
 /**
  * /api/win95/energia — Encender / Apagar AdmiraNeXT01–05 con PIN (Carlos t1273u / t1274u / t1280u).
  *   GET  (sesión) → estado público: energía de cada PC (latido del ejecutor), modo, bloqueo, últimas órdenes.
- *   POST (sesión de persona, mismo origen) { accion: encender|apagar, pcs: [...], pin, confirmar, simulado }
+ *   POST (sesión de persona, mismo origen) { accion: encender|apagar|kiosko|trabajo, pcs: [...], pin, confirmar, simulado }
+ *        kiosko = Admira.tv a pantalla completa; trabajo = Grok Bot y apps repartidas por grupo de pantallas (ejecuta cada PC).
+ *        { accion: "captura", pcs } pide una foto real de la pantalla (sin PIN, solo sesión) y no mueve nada.
+ *   GET  ?captura=01..05 (sesión) → JPEG real de la pantalla de ese PC (la sube el ejecutor); PUT ?captura=NN (llave de máquina).
  *        PIN contra hash PBKDF2 (WIN95_ENERGIA_PIN_HASH), tiempo constante, 5 fallos/15 min → bloqueo 15 min.
  *        Solo AdmiraNeXT01..05. Con WIN95_ENERGIA_REAL=1 la orden es real salvo que pida simulación. Registro de quién y cuándo.
  *   GET  ?cola=1 (llave de máquina) → órdenes pendientes para el ejecutor de la LAN de Planeta.
@@ -14,7 +17,7 @@ import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
 import { llaveControlValida } from "./control.js";
 import {
-  KEY_ENERGIA, estadoVacio, normalizarEstado, normalizarOrden, pinValido, pinConfigurado,
+  KEY_ENERGIA, KEY_CAPTURA, MAX_CAPTURA_BYTES, normalizarPc, codigoPc, capturaPendiente, aplicarCaptura, estadoVacio, normalizarEstado, normalizarOrden, pinValido, pinConfigurado,
   bloqueado, registrarFallo, limpiarFallos, intentosRestantes, encolar, anotarRechazo,
   colaEjecutor, aplicarResultado, aplicarLatido, resumenPublico, caducarPendientes,
 } from "../../../win95-energia-lib.mjs";
@@ -71,6 +74,17 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   }
   const s = await sesion(request, env, f);
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  const capPc = url.searchParams.get("captura");
+  if (capPc) {
+    const n = normalizarPc(capPc);
+    if (!n) return json({ ok: false, error: "equipo fuera de la lista" }, 400);
+    let raw = null;
+    try { raw = await leido.store.get(KEY_CAPTURA + codigoPc(n)); } catch (e) { raw = null; }
+    let c = null; try { c = raw ? JSON.parse(raw) : null; } catch (e) { c = null; }
+    if (!c || !c.jpg) return json({ ok: false, error: "sin captura todavía" }, 404);
+    const bin = Uint8Array.from(atob(c.jpg), (x) => x.charCodeAt(0));
+    return new Response(bin, { status: 200, headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Captura-T": String(c.t || 0), "X-Content-Type-Options": "nosniff" } });
+  }
   const estado = caducarPendientes(leido.estado, t);
   if (estado !== leido.estado) await guardar(leido.store, estado);
   const cuerpo = resumenPublico(estado, t, { pinListo: pinConfigurado(hashPin(env)), real: modoReal(env) });
@@ -109,6 +123,16 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
   const quien = s.tipo === "google" ? "sesión Google" : "sesión " + (s.tipo || "persona");
   let estado = caducarPendientes(leido.estado, t);
+  if (String(b.accion || b.action || "").toLowerCase() === "captura") {
+    // Una foto de pantalla no mueve nada: sin PIN, y no se apilan peticiones.
+    const oc = normalizarOrden(b, { real: true });
+    if (!oc.ok) return json({ ok: false, error: oc.error }, 400);
+    const ya = capturaPendiente(estado, oc.pcs);
+    if (ya) return limpio({ ok: true, orden: { id: ya.id, accion: ya.accion, pcs: ya.pcs, simulado: false, estado: ya.estado } });
+    const rc = encolar(estado, oc, quien, t);
+    await guardar(leido.store, rc.estado);
+    return limpio({ ok: true, orden: { id: rc.orden.id, accion: rc.orden.accion, pcs: rc.orden.pcs, simulado: false, estado: rc.orden.estado } });
+  }
   if (!pinConfigurado(hashPin(env))) return json({ ok: false, error: "PIN de energía sin configurar" }, 503);
   if (bloqueado(estado, t)) {
     await guardar(leido.store, anotarRechazo(estado, "bloqueado", quien, t));
@@ -131,4 +155,21 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     orden: { id: r.orden.id, accion: r.orden.accion, pcs: r.orden.pcs, simulado: r.orden.simulado, estado: r.orden.estado },
     aviso: orden.realPedido && orden.simulado ? "modo real aún desactivado: la orden va en simulación" : undefined,
   });
+}
+
+/** PUT ?captura=NN (llave de máquina): el ejecutor sube el JPEG real de la pantalla de ese PC. */
+export async function onRequestPut({ request, env, ahora }) {
+  const t = ahora || Date.now();
+  if (!await llaveEjecutorValida(request, env)) return json({ ok: false, error: "sesion" }, 401);
+  const n = normalizarPc(new URL(request.url).searchParams.get("captura"));
+  if (!n) return json({ ok: false, error: "equipo fuera de la lista" }, 400);
+  const buf = new Uint8Array(await request.arrayBuffer());
+  if (!buf.length || buf.length > MAX_CAPTURA_BYTES) return json({ ok: false, error: "captura vacía o demasiado grande" }, 413);
+  if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) return json({ ok: false, error: "solo JPEG" }, 415);
+  const leido = await leer(env);
+  if (!leido.ok) return json({ ok: false, error: leido.error }, leido.status);
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  await leido.store.put(KEY_CAPTURA + codigoPc(n), JSON.stringify({ t, jpg: btoa(bin) }));
+  await guardar(leido.store, aplicarCaptura(leido.estado, n, t));
+  return limpio({ ok: true, t });
 }

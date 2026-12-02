@@ -14,7 +14,12 @@
  */
 export const KEY_ENERGIA = "win95:energia:v1";
 export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
-export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar"]);
+export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo"]);
+/** encender/apagar/kiosko/trabajo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
+export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", ...MODOS_ENERGIA, "captura"]);
+export const GRUPO_ULTRAWIDE = Object.freeze(["admiranext01", "admiranext03", "admiranext05"]);
+export const KEY_CAPTURA = "win95:energia:cap:";
+export const MAX_CAPTURA_BYTES = 450 * 1024;
 export const MAX_FALLOS = 5;
 export const VENTANA_FALLOS_MS = 15 * 60 * 1000;
 export const BLOQUEO_MS = 15 * 60 * 1000;
@@ -36,7 +41,7 @@ export const codigoPc = (id) => { const n = normalizarPc(id); return n ? n.slice
 export const etiquetaPc = (id) => { const n = normalizarPc(id); return n ? "AdmiraNeXT" + n.slice(-2) : ""; };
 
 export function estadoVacio() {
-  return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null };
+  return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null, modos: {}, capturas: {} };
 }
 export function normalizarEstado(e) {
   const v = estadoVacio();
@@ -47,6 +52,8 @@ export function normalizarEstado(e) {
     fallos: Array.isArray(e.fallos) ? e.fallos.filter((n) => Number.isFinite(n)) : [],
     bloqueadoHasta: Number.isFinite(e.bloqueadoHasta) ? e.bloqueadoHasta : 0,
     ejecutor: e.ejecutor && typeof e.ejecutor === "object" ? e.ejecutor : null,
+    modos: e.modos && typeof e.modos === "object" ? e.modos : {},
+    capturas: e.capturas && typeof e.capturas === "object" ? e.capturas : {},
   };
 }
 
@@ -126,6 +133,8 @@ export function normalizarOrden(b, { real = false } = {}) {
   }
   if (!pcs.length) return { ok: false, error: "elige al menos un equipo" };
   if (accion === "apagar" && b.confirmar !== true && b.confirmar !== "true") return { ok: false, error: "Apagar exige confirmación" };
+  // Una foto real de la pantalla no cambia nada en el equipo: nunca es simulación y no pide PIN.
+  if (accion === "captura") return { ok: true, accion, pcs: pcs.sort(), simulado: false, realPedido: true, sinPin: true };
   const pideSim = b.simulado === true || b.simulado === "true" || b.dry === true;
   const pideReal = b.simulado === false || b.simulado === "false" || b.dry === false;
   // Con el servidor en modo real, la orden es real por defecto; la simulación hay que pedirla.
@@ -189,7 +198,13 @@ export function aplicarResultado(estado, b, t) {
   const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, simulado: b.simulado !== false && o.simulado !== false ? true : o.simulado, resultado: porPc, detalle: textoLimpio(b.detalle || "") };
   const ordenes = estado.ordenes.slice(); ordenes[i] = nueva;
   const registro = estado.registro.concat([{ t, tipo: "resultado", id, accion: o.accion, pcs: o.pcs, simulado: nueva.simulado, ok }]).slice(-MAX_REGISTRO);
-  return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro } };
+  // Último modo aplicado de verdad a cada PC (para rotular la vista previa).
+  let modos = estado.modos || {};
+  if (MODOS_ENERGIA.includes(o.accion) && nueva.simulado === false) {
+    modos = { ...modos };
+    for (const n of Object.keys(porPc)) if (porPc[n].ok) modos[n] = { modo: o.accion, t };
+  }
+  return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro, modos } };
 }
 export function aplicarLatido(estado, b, t) {
   const pcs = {};
@@ -203,20 +218,39 @@ export function aplicarLatido(estado, b, t) {
   }
   return { ...estado, ejecutor: { t, pcs } };
 }
+/** Orden de captura aún sin atender para alguno de estos PCs (evita apilar peticiones). */
+export function capturaPendiente(estado, pcs) {
+  return (estado.ordenes || []).find((o) => o.accion === "captura" && (o.estado === "pendiente" || o.estado === "recogida") && pcs.every((p) => o.pcs.includes(p))) || null;
+}
+/** El ejecutor subió una captura real de este PC. */
+export function aplicarCaptura(estado, pc, t) {
+  const n = normalizarPc(pc);
+  if (!n) return estado;
+  return { ...estado, capturas: { ...(estado.capturas || {}), [n]: { t } } };
+}
 const horaMadrid = (t) => new Date(t).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
 export function resumenPublico(estado, t, { pinListo = false, real = false } = {}) {
   const ej = estado.ejecutor;
   const ejVivo = !!(ej && t - ej.t < 6 * 60 * 1000); // latido cada 4 min o al cambiar
   return {
     ok: true,
-    pcs: PCS_ENERGIA.map((id) => ({ id, etiqueta: etiquetaPc(id), energia: ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido" })),
+    pcs: PCS_ENERGIA.map((id) => {
+      const cap = (estado.capturas || {})[id], mod = (estado.modos || {})[id];
+      return {
+        id, etiqueta: etiquetaPc(id), energia: ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido",
+        grupo: GRUPO_ULTRAWIDE.includes(id) ? "ultrawide" : "doble",
+        modo: mod ? mod.modo : "", modoHora: mod ? horaMadrid(mod.t) : "",
+        captura: cap ? { t: cap.t, hora: horaMadrid(cap.t) + " · " + new Date(cap.t).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit" }) } : null,
+        capturaPendiente: !!capturaPendiente(estado, [id]),
+      };
+    }),
     pinConfigurado: pinListo,
     modo: real ? "real" : "simulacion",
     bloqueado: bloqueado(estado, t),
     bloqueadoHasta: bloqueado(estado, t) ? horaMadrid(estado.bloqueadoHasta) : null,
     intentosRestantes: intentosRestantes(estado, t),
     ejecutor: ej ? { vivo: ejVivo, ultimo: horaMadrid(ej.t) } : { vivo: false, ultimo: null },
-    ordenes: estado.ordenes.slice(-10).reverse().map((o) => ({
+    ordenes: estado.ordenes.filter((o) => o.accion !== "captura").slice(-10).reverse().map((o) => ({
       id: o.id, accion: o.accion, pcs: o.pcs.map(etiquetaPc), simulado: o.simulado !== false,
       estado: o.estado, hora: horaMadrid(o.creado), quien: o.quien,
       resultado: o.resultado ? Object.fromEntries(Object.entries(o.resultado).map(([k, v]) => [etiquetaPc(k), v])) : null,

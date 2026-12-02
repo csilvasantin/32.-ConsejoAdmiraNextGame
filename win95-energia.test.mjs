@@ -5,9 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PCS_ENERGIA, KEY_ENERGIA, normalizarPc, normalizarOrden, hashPin, pinValido, pinConfigurado,
-  estadoVacio, registrarFallo, bloqueado, colaEjecutor, encolar, aplicarResultado, caducarPendientes, MAX_FALLOS,
+  estadoVacio, registrarFallo, MODOS_ENERGIA, ACCIONES_ENERGIA, capturaPendiente, resumenPublico, bloqueado, colaEjecutor, encolar, aplicarResultado, caducarPendientes, MAX_FALLOS,
 } from "./win95-energia-lib.mjs";
-import { onRequestGet, onRequestPost } from "./functions/api/win95/energia.js";
+import { onRequestGet, onRequestPost, onRequestPut } from "./functions/api/win95/energia.js";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
@@ -198,4 +198,62 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
   assert.match(html, /wireGridSort\(ob,'energia-ordenes'/);
   const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('id="energiaw"') + 6000);
   assert.ok(!/macstudio|macmini|mbp1[46]/i.test(bloque));
+});
+
+test("modos kiosko/trabajo: lista cerrada, mismo PIN, sin confirmación; captura sin PIN y nunca simulada", () => {
+  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo"]);
+  assert.ok(["encender", "apagar", "kiosko", "trabajo", "captura"].every((a) => ACCIONES_ENERGIA.includes(a)));
+  const k = normalizarOrden({ accion: "kiosko", pcs: ["01", "02", "03", "04", "05"] }, { real: true });
+  assert.equal(k.ok, true); assert.equal(k.pcs.length, 5); assert.equal(k.simulado, false);
+  assert.equal(normalizarOrden({ accion: "trabajo", pcs: ["03"], simulado: true }, { real: true }).simulado, true);
+  assert.equal(normalizarOrden({ accion: "trabajo", pcs: ["macstudio"] }).ok, false);
+  const c = normalizarOrden({ accion: "captura", pcs: ["02"] });
+  assert.equal(c.ok, true); assert.equal(c.simulado, false); assert.equal(c.sinPin, true);
+  assert.equal(normalizarOrden({ accion: "reiniciar", pcs: ["02"] }).ok, false);
+});
+
+test("endpoint: modo trabajo pide PIN, el resultado real anota el modo y la captura sube/baja con sesión", async () => {
+  const kv = kvMem();
+  const { firma, cookie } = await sesion();
+  const env = await envBase(kv, firma, { WIN95_ENERGIA_REAL: "1" });
+  const sinPin = await onRequestPost({ request: post(cookie, { accion: "trabajo", pcs: ["02"], pin: "0000" }), env, ahora: T0 });
+  assert.equal(sinPin.status, 403);
+  const j = await (await onRequestPost({ request: post(cookie, { accion: "trabajo", pcs: ["02"], pin: PIN_PRUEBA }), env, ahora: T0 + 1 })).json();
+  assert.equal(j.ok, true); assert.equal(j.orden.accion, "trabajo"); assert.equal(j.orden.simulado, false);
+  const cola = await (await onRequestGet({ request: ejecutor("?cola=1"), env, ahora: T0 + 1000 })).json();
+  assert.deepEqual(cola.pendientes.map((o) => [o.accion, o.pcs.join()]), [["trabajo", "02"]]);
+  const res = await onRequestPost({ request: ejecutor("", { tipo: "resultado", id: j.orden.id, ok: true, simulado: false, pcs: { "02": { ok: true, detalle: "trabajo aplicado" } } }), env, ahora: T0 + 2000 });
+  assert.equal(res.status, 200);
+  // Captura: pedir sin PIN, no apilar, subir con llave de máquina, bajar con sesión.
+  const pide = await (await onRequestPost({ request: post(cookie, { accion: "captura", pcs: ["02"] }), env, ahora: T0 + 3000 })).json();
+  assert.equal(pide.ok, true);
+  const otra = await (await onRequestPost({ request: post(cookie, { accion: "captura", pcs: ["02"] }), env, ahora: T0 + 3500 })).json();
+  assert.equal(otra.orden.id, pide.orden.id, "no se apilan capturas pendientes");
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  const malo = await onRequestPut({ request: new Request(URLB + "?captura=02", { method: "PUT", headers: { Authorization: "Bearer " + SECRETO }, body: new Uint8Array([1, 2, 3]) }), env, ahora: T0 + 4000 });
+  assert.equal(malo.status, 415);
+  const sinLlave = await onRequestPut({ request: new Request(URLB + "?captura=02", { method: "PUT", body: jpg }), env, ahora: T0 + 4000 });
+  assert.equal(sinLlave.status, 401);
+  const sube = await onRequestPut({ request: new Request(URLB + "?captura=02", { method: "PUT", headers: { Authorization: "Bearer " + SECRETO }, body: jpg }), env, ahora: T0 + 4000 });
+  assert.equal(sube.status, 200);
+  const baja = await onRequestGet({ request: new Request(URLB + "?captura=02", { headers: { Cookie: cookie } }), env, ahora: T0 + 5000 });
+  assert.equal(baja.status, 200); assert.equal(baja.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual([...new Uint8Array(await baja.arrayBuffer())], [...jpg]);
+  const anon = await onRequestGet({ request: new Request(URLB + "?captura=02"), env, ahora: T0 + 5000 });
+  assert.equal(anon.status, 401, "la captura exige sesión");
+  const g = await (await onRequestGet({ request: new Request(URLB, { headers: { Cookie: cookie } }), env, ahora: T0 + 6000 })).json();
+  const p02 = g.pcs.find((p) => p.id === "admiranext02");
+  assert.equal(p02.modo, "trabajo"); assert.equal(p02.grupo, "doble"); assert.ok(p02.captura && p02.captura.hora);
+  assert.equal(g.pcs.find((p) => p.id === "admiranext03").grupo, "ultrawide");
+  assert.ok(!g.ordenes.some((o) => o.accion === "captura"), "las capturas no ensucian Últimas órdenes");
+  assert.ok(!JSON.stringify(g).includes(PIN_PRUEBA));
+});
+
+test("UI: modos Kiosko/Trabajo en Acciones, Vista previa con captura real y filas sin recortar", () => {
+  for (const t of ["Modo kiosko (selec.)", "Modo trabajo (selec.)", "Kiosko todos", "Trabajo todos", "Vista previa", "Actualizar vista previa"]) assert.ok(html.includes(t), t);
+  assert.match(html, /data-energia="kiosko"/); assert.match(html, /data-energia="trabajo"/);
+  assert.match(html, /id="energiaPrev"/); assert.match(html, /id="energiaPrevMon"/);
+  assert.match(html, /\?captura=/); assert.match(html, /accion:'captura'/);
+  assert.match(html, /#energiaw #energiaLista \.lvr\{height:26px/, "las filas ya no miden 16 px: el botón Apagar no se corta");
+  assert.doesNotMatch(readFileSync(join(raiz, "fleet/windows/admiranext-modo.ps1"), "utf8").replace(/#.*$/gm, ""), /cursor\s*:\s*none|ShowCursor|BlockInput/i, "jamás se oculta el cursor ni se bloquea el ratón");
 });

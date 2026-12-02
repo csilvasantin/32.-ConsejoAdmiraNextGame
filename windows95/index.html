@@ -536,7 +536,20 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dun.dunv .tb,#dun.dunv .dunb,#dun.dunv .acts,#dun.dunv .grip{display:none}
 #dun.dunv .dunvid{display:block}
 /* página de 1997 */
-.p97{padding:10px 14px 14px;font:13px/1.35 "Times New Roman",Times,serif;color:#000;background-color:#ece6d6;background-image:radial-gradient(#d6ccb4 1px,transparent 1px);background-size:6px 6px}
+/* página de 1997 · fondo punteado a altura completa (Carlos t706u, 02-12-2026):
+   .p97 no llenaba el visor y .brview dejaba un bloque blanco bajo el pie.
+   min-height + box-sizing en .p97, y el mismo punteado en el contenedor cuando hay .p97
+   (quienes, libro, cool heredan el fondo a altura completa). No se aplica a era 26, live, webp, embeds ni a la 404 (.p404). */
+.p97{padding:10px 14px 14px;font:13px/1.35 "Times New Roman",Times,serif;color:#000;background-color:#ece6d6;background-image:radial-gradient(#d6ccb4 1px,transparent 1px);background-size:6px 6px;min-height:100%;box-sizing:border-box}
+.brview:has(.p97),#brPage:has(.p97){background-color:#ece6d6;background-image:radial-gradient(#d6ccb4 1px,transparent 1px);background-size:6px 6px}
+.p97-perro{position:relative;height:36px;margin:0 0 8px;overflow:hidden}
+.p97-perro img{position:absolute;top:2px;left:0;width:64px;height:32px;image-rendering:pixelated;image-rendering:crisp-edges;animation:perro-run 8s linear infinite}
+@keyframes perro-run{
+  0%{left:0;transform:scaleX(1)}
+  49.9%{left:calc(100% - 64px);transform:scaleX(1)}
+  50%{left:calc(100% - 64px);transform:scaleX(-1)}
+  100%{left:0;transform:scaleX(-1)}
+}
 .p97 a{color:#0000ee;text-decoration:underline;cursor:pointer}
 .p97 h2{margin:4px 0 8px;font:bold 22px "Times New Roman",serif;color:#800000}
 .p97 p{margin:0 0 8px}
@@ -8075,6 +8088,7 @@ var PAGES={
     '<div class="p97-title">¡Bienvenidos a <span>Admira</span>!</div>'+
     '<div class="p97-marq"><span>*** Pantallas en las tiendas: ¡el futuro ya está aquí! *** Última actualización: 25/11/1997 *** Añádenos a tus Marcadores ***</span></div>'+
     '<div class="p97-uc">'+WORKER+'<b>PÁGINA EN CONSTRUCCIÓN</b>'+WORKER+'</div>'+
+    '<div class="p97-perro" aria-hidden="true"><img src="/windows95/media/perro-dinamita.gif" width="64" height="32" alt=""></div>'+
     '<div class="p97-cols"><div class="p97-menu">» <a data-go="quienes">Quiénes somos</a><br>» <a data-go="libro">Libro de visitas</a><br>» <a data-go="cool">Enlaces cool</a><br><span class="blink">»</span> <a data-go="futuro" class="new">¡NUEVO! Ver el futuro &gt;&gt;</a></div>'+
     '<div class="p97-body"><div class="p97-img pi">'+SHOP+'</div><p>Admira lleva vídeos a las <b>pantallas de las tiendas</b>.</p><p>¿Pantallas... en una tienda? Sí. Créenos: esto va a ser <b class="blink">GRANDE</b>.</p></div></div>'+
     '<hr class="p97-hr"><div class="p97-counter">Eres el visitante nº <span class="odo">'+odo(BR.visitN)+'</span></div>'+
@@ -8190,16 +8204,17 @@ async function brNovedades(){
 function brHost(u){ return u.replace(/^https?:\/\//,'').split('/')[0]; }
 function brButtons(){ qs('#brBack').classList.toggle('dis',BR.pos<=0); qs('#brFwd').classList.toggle('dis',BR.pos>=BR.hist.length-1); }
 function setReveal(list,k){ list.forEach(function(el){ var v='inset(0 0 '+Math.round((1-k)*100)+'% 0)'; el.style.clipPath=v; el.style.webkitClipPath=v; el.style.filter=k<1?'blur('+(2.5*(1-k)).toFixed(1)+'px)':''; }); }
-/* Contador real (Carlos #7729): /api/win95/visitas suma una vez por sesión del navegador (cookie de sesión
-   en el servidor + sessionStorage aquí) y devuelve el total. La demo del ratón fantasma solo lee. */
+/* Contador real de visitas a la home http://www.admira.tv/ (Carlos t706u, 02-12-2026).
+   Cambia el criterio #7729 (25-11-2026, una vez por sesión con cookie + sessionStorage):
+   cada brLoad de PAGES.home cuenta como una visita, persistida en KV. POST solo si
+   MODE==='interactive'; la demo del ratón fantasma solo lee (GET). Recargas de otras
+   páginas 97 no suman. Si el fetch falla, no se inventa un número (queda ------ o el último conocido). */
 function contarVisita(){
-  var ya=false; try{ ya=sessionStorage.getItem('w95-visita')==='1'; }catch(e){}
-  var sumar=!ya&&MODE==='interactive';
+  var sumar=MODE==='interactive';
   fetch('/api/win95/visitas',{method:sumar?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
     .then(function(r){ return r.ok?r.json():null; })
     .then(function(d){
-      if(!d||!d.ok) return;
-      if(sumar){ try{ sessionStorage.setItem('w95-visita','1'); }catch(e){} }
+      if(!d||!d.ok||!isFinite(d.total)) return;
       BR.visitN=d.total;
       var el=qs('#brPage .p97-counter .odo'); if(el) el.innerHTML=odo(BR.visitN);
     }).catch(function(){});

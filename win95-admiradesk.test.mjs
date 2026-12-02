@@ -26,8 +26,8 @@ async function contexto(tipo, body, cambios = {}, origen = new URL(url).origin) 
   return { request, env, fetchImpl: envioProhibido };
 }
 
-test('Configuración abre AdmiraDesk debajo de Barra de tareas, con cinco teclas de panel deshabilitadas', () => {
-  assert.match(html, /Barra de tareas\.\.\.[^\n]*\n\s*item\('startSettings','AdmiraDesk…',function\(\)\{ openAdmiraDesk\(\); \}\);/);
+test('Configuración abre AdmiraDesk debajo de Pantalla, con cinco teclas de panel deshabilitadas', () => {
+  assert.match(html, /item\('ssaver','Pantalla\.\.\.',function\(\)\{ openDisplayProps\('settings'\); \}\);\n\s*item\('startSettings','AdmiraDesk…',function\(\)\{ openAdmiraDesk\(\); \}\);/);
   const dialogo = html.slice(html.indexOf('<div id="admiradeskw"'), html.indexOf('<div id="dispw"'));
   assert.match(dialogo, /class="win dlg"/);
   assert.match(dialogo, /Arranque del PC no configurado/);

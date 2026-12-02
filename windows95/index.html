@@ -1316,8 +1316,8 @@ autologon (los players y el vigilante salen al iniciar
 sesión). Pendiente: el 01, tras un apagado y encendido reales,
 no entró solo en esa cuenta (se está corrigiendo ahora); el 02
 aún tiene que pasar por netplwiz; el 04, comprobarlo.
-3.2  Energía real de AdmiraNeXT desde Win95
-En Inicio → Configuración → «Energía de AdmiraNeXT…» se
+3.2  Dispositivos AdmiraNeXT (antes Energía) desde Win95
+En Inicio → Configuración → «Dispositivos AdmiraNeXT…» se
 encienden y apagan los cinco PC, todos a la vez o solo los
 marcados. El modo real es el predeterminado; la simulación
 solo si se pide. Hace falta el PIN de protección y una
@@ -2383,7 +2383,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           </div>
           <button class="btn" id="verAgAyuda" type="button" aria-expanded="false" aria-controls="verAgAyudaTxt" title="Verde: en línea. Rojo: fuera de línea. Amarillo: sin datos. Pulsa para más ayuda.">?</button>
         </div>
-        <div class="energia-enlace"><button class="btn" id="verAgEnergiaAbrir" type="button" title="Encender y apagar AdmiraNeXT01–05 (Inicio → Configuración → Energía)">Energía AdmiraNeXT…</button> <span class="energia-nota">Encender y apagar los cinco PCs está en Configuración.</span></div>
+        <div class="energia-enlace"><button class="btn" id="verAgEnergiaAbrir" type="button" title="Encender y apagar AdmiraNeXT01–05 (Inicio → Configuración → Dispositivos AdmiraNeXT)">Dispositivos AdmiraNeXT…</button> <span class="energia-nota">Encender y apagar los cinco PCs está en Configuración → Dispositivos AdmiraNeXT.</span></div>
         <p class="asigintro" id="verAgAyudaTxt" hidden>Lab, Home y Portátiles eligen qué ordenadores mandan en esta lista. Pulsa el nombre del ordenador para plegarlo. Verde: en línea (latido fresco). Rojo: fuera de línea. Amarillo: sin datos de latido. La asignación de misiones de Herramientas va aparte y no pinta el estado del equipo. Debajo de cada ordenador se ve lo que está realmente abierto: Grok Bot, Claude o Codex (app de escritorio o CLI) y la sesión de Trinity, Neo, Oráculo o Morfeo si está en marcha, no solo la asignación. Encargar envía una misión. Abrir y Cerrar arrancan o cierran el CLI o la app de escritorio, y también Grok Bot en cada ordenador. En la fila de Grok Bot, «Escribir a…» manda un mensaje a los 9 consejeros del censo de Win95 (Leyendas: Jobs, Woz, Disney, Lucas; Actuales: Elon, Jensen, Mira, Lasseter, Jony) y llega a su bandeja de admira.live, da igual qué cuenta esté abierta en ese Mac. Cerrar pide confirmación; si cierras Grok Bot en el Mac desde el que hablas, se cortará la conversación en esa pantalla. «Confirmado» solo si el encargo en curso tiene menos de 24 h y el ordenador está encendido. Un encargo antiguo sin cerrar se marca en amarillo y no cuenta como la misión actual.</p>
         <div id="verAgList"></div>
         <div id="verAgEnc">
@@ -2792,8 +2792,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   </div>
 
   <!-- Energía de AdmiraNeXT01–05 (Inicio → Configuración), Carlos t1284u: real, todos a la vez o seleccionados -->
-  <div id="energiaw" class="win dlg" style="left:4px;top:4px;width:632px;height:440px;display:none" aria-label="Energía de AdmiraNeXT">
-    <div class="tb"><span data-ico="startSettings"></span><span class="t">Energía de AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
+  <div id="energiaw" class="win dlg" style="left:4px;top:4px;width:632px;height:440px;display:none" aria-label="Dispositivos AdmiraNeXT">
+    <div class="tb"><span data-ico="startSettings"></span><span class="t">Dispositivos AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
       <div class="energia-cab"><b>AdmiraNeXT y MBP · Planeta</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
       <div id="energiaToggleBar" class="energia-toggle real">
@@ -10487,7 +10487,7 @@ function openEnergia(){
   wireEnergia();
   w.style.display='flex';
   if(TASKS.energiaw&&TASKS.energiaw.min) toggleTask('energiaw');
-  addTask('energiaw','Energía de AdmiraNeXT','startSettings',[w]); focusWin(w);
+  addTask('energiaw','Dispositivos AdmiraNeXT','startSettings',[w]); focusWin(w);
   verAgEnergiaPintar(ENERGIA.datos); verAgEnergiaCargar(); energiaSondeo(true); energiaAjustar();
 }
 function closeEnergia(){ var w=qs('#energiaw'); if(!w) return; energiaCerrar(); energiaSondeo(false); w.style.display='none'; removeTask('energiaw'); }
@@ -12148,11 +12148,9 @@ function fillStartSub(kind){
     });
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
-    item('ssaver','Protector de pantalla...',function(){ openDisplayProps('ssaver'); });
-    item('startSettings','Barra de tareas...',function(){ openDisplayProps('taskbar'); });
     item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
-    item('startSettings','Energía de AdmiraNeXT…',function(){ openEnergia(); });
+    item('startSettings','Dispositivos AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
   } else if(kind==='find'){
     item('startFind','En Internet...',function(){ openFindDialog(); });

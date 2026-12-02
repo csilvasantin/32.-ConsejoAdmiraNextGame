@@ -23,7 +23,7 @@ export const ASISTENTES = Object.freeze([
       "Hola, soy Admirito. Si vas a enseñar el Win95, abre primero ICQGram y el CLI: así se ve el equipo trabajando.",
       "Truco de demo: Inicio → Ejecutar → «demo» y el ratón fantasma te enseña el escritorio solo.",
       "Para una demo limpia, cierra lo que no uses: lo que sobra en pantalla distrae al cliente.",
-      "¿Ordenadores encendidos? Mira Inicio → Configuración → Energía de AdmiraNeXT antes de empezar.",
+      "¿Ordenadores encendidos? Mira Inicio → Configuración → Dispositivos AdmiraNeXT antes de empezar.",
       "Nunca enseñes claves, IPs ni PIN en pantalla. Si te los piden, se mandan por el canal privado.",
     ],
   },

@@ -52,8 +52,8 @@ autologon (los players y el vigilante salen al iniciar
 sesión). Pendiente: el 01, tras un apagado y encendido reales,
 no entró solo en esa cuenta (se está corrigiendo ahora); el 02
 aún tiene que pasar por netplwiz; el 04, comprobarlo.
-3.2  Energía real de AdmiraNeXT desde Win95
-En Inicio → Configuración → «Energía de AdmiraNeXT…» se
+3.2  Dispositivos AdmiraNeXT (antes Energía) desde Win95
+En Inicio → Configuración → «Dispositivos AdmiraNeXT…» se
 encienden y apagan los cinco PC, todos a la vez o solo los
 marcados. El modo real es el predeterminado; la simulación
 solo si se pide. Hace falta el PIN de protección y una

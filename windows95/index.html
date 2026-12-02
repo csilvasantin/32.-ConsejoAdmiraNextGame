@@ -11331,7 +11331,7 @@ function openStartDemo(d){
 /* Demo Ventiladores (Carlos 2-dic-2026 · t154u): las Leyendas en los 7 ventiladores del superordenador de
    AdmiraNeXT01 y los Coetáneos en los 7 de AdmiraNeXT05, un retrato por ventilador. Datos y escenas en
    win95-demo-ventiladores-lib.mjs; aquí la ventana, el pase «consejo» de admira.store (1 h) y los POST escena.
-   Lo que había antes se guarda en este navegador al activar y vuelve al desactivar. */
+   Lo que había antes lo guarda el servidor de cada máquina al activar (POST /demo) y vuelve al desactivar desde cualquier navegador. */
 var VD={pase:'',exp:0,wired:false,busy:false};
 function vdLib(){ return window.Win95DemoVent||null; }
 function vdStatus(t){ var s=qs('#vdEstado'); if(s) s.textContent=t; }
@@ -11354,9 +11354,11 @@ function vdPase(){
 function vdEstadoDe(m){
   return fetch(m.api+'/estado',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
 }
-function vdMandar(m,escena,pase){
-  return fetch(m.api+'/escena',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+pase},body:JSON.stringify(escena)})
-    .then(function(r){ if(r.status===401) VD.pase=''; return {m:m,ok:r.ok,status:r.status}; },function(){ return {m:m,ok:false,status:0}; });
+function vdMandar(m,cuerpo,pase){
+  /* t155u: activar/desactivar van a /demo; la instantánea de «lo de antes» la guarda el servidor de cada máquina. */
+  return fetch(m.api+'/demo',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+pase},body:JSON.stringify(cuerpo)})
+    .then(function(r){ if(r.status===401) VD.pase=''; return r.json().catch(function(){ return {}; }).then(function(d){ return {m:m,ok:r.ok,status:r.status,resultado:d&&d.resultado}; }); },
+          function(){ return {m:m,ok:false,status:0}; });
 }
 function vdPrevio(){ try{ return JSON.parse(localStorage.getItem(vdLib().CLAVE_PREVIO)||'null')||{}; }catch(_){ return {}; } }
 function vdGuardar(p){ try{ localStorage.setItem(vdLib().CLAVE_PREVIO,JSON.stringify(p)); }catch(_){} }
@@ -11375,22 +11377,25 @@ function vdActivar(){
       L.MAQUINAS.forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
       previo.at=Date.now(); vdGuardar(previo);
       vdStatus('Mandando el Consejo a los 14 ventiladores…');
-      return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena),pase); }));
+      return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,{accion:'activar',escena:L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena)},pase); }));
     });
   }).then(function(rs){ vdResumen(rs,'activada'); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
     .then(function(){ VD.busy=false; });
 }
 function vdDesactivar(){
   var L=vdLib(); if(!L||VD.busy) return;
-  var previo=vdPrevio(), hay=L.MAQUINAS.filter(function(m){ return previo[m.clave]; });
-  if(!hay.length){ vdStatus('Este navegador no guardó lo de antes de la demo: cambia la escena desde el gemelo de admira.store.'); return; }
+  var previo=vdPrevio();
   VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
     vdStatus('Devolviendo a los ventiladores lo que tenían…');
-    return Promise.all(hay.map(function(m){ return vdMandar(m,previo[m.clave],pase); }));
+    /* El servidor devuelve su propia instantánea; la de este navegador solo cuenta si el servidor no tiene (demo activada con la versión anterior). */
+    return Promise.all(L.MAQUINAS.map(function(m){ return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaDemo(m,null):undefined},pase); }));
   }).then(function(rs){
-    var p=vdPrevio(); rs.forEach(function(r){ if(r.ok) delete p[r.m.clave]; }); vdGuardar(p);
+    var p=vdPrevio(); rs.forEach(function(r){ if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; }); vdGuardar(p);
+    var sin=rs.filter(function(r){ return r.ok&&(r.resultado==='sin_previo'||r.resultado==='no_activa'); });
+    if(sin.length===rs.length&&rs.every(function(r){ return r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
     vdResumen(rs,'desactivada');
+    if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
   },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ VD.busy=false; });
 }
 function vdPintar(){
@@ -11421,9 +11426,16 @@ function vdCablear(){
   qs('#vdCerrar').addEventListener('click',closeDemoVentiladores);
   window.addEventListener('win95-demo-vent-ready',vdPintar);
 }
+function vdRefrescar(){
+  var L=vdLib(); if(!L) return;
+  Promise.all(L.MAQUINAS.map(vdEstadoDe)).then(function(est){
+    var on=L.MAQUINAS.filter(function(m,i){ return est[i]&&est[i].demo&&est[i].demo.activa; });
+    if(!VD.busy) vdStatus(on.length?'Demo activa en '+on.map(function(m){ return m.nombre; }).join(' y ')+' · Desactivar devuelve la playlist de antes':'');
+  });
+}
 function openDemoVentiladores(){
   var w=qs('#ventdemo'); if(!w) return;
-  vdCablear(); vdPintar();
+  vdCablear(); vdPintar(); vdRefrescar();
   w.style.display='block';
   if(TASKS.ventdemo&&TASKS.ventdemo.min) toggleTask('ventdemo');
   addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);

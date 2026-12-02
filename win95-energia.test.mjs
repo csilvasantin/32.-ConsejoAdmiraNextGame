@@ -185,7 +185,8 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
   for (const t of ["Encender seleccionados", "Apagar seleccionados", "Encender todos", "Apagar todos", "Seleccionar todos"]) assert.ok(html.includes(t), t);
   assert.match(html, /data-energia-sel/);
   assert.match(html, /verAgEnergiaOrdenar/);
-  assert.match(html, /wireGridSort\(box,'energia-pcs'/);
+  assert.match(html, /energia-grp-h/);
+  assert.match(html, /grp\('admiranext','AdmiraNeXT'/);
   assert.match(html, /id="verAgEnergiaAbrir"/);
   assert.match(html, /id="energiaToggleBar"/);
   assert.match(html, /id="energiaSim" type="checkbox">/);
@@ -256,4 +257,24 @@ test("UI: modos Kiosko/Trabajo en Acciones, Vista previa con captura real y fila
   assert.match(html, /\?captura=/); assert.match(html, /accion:'captura'/);
   assert.match(html, /#energiaw #energiaLista \.lvr\{height:26px/, "las filas ya no miden 16 px: el botón Apagar no se corta");
   assert.doesNotMatch(readFileSync(join(raiz, "fleet/windows/admiranext-modo.ps1"), "utf8").replace(/#.*$/gm, ""), /cursor\s*:\s*none|ShowCursor|BlockInput/i, "jamás se oculta el cursor ni se bloquea el ratón");
+});
+
+test("UI: ventana redimensionable, cajas arrastrables y grupos AdmiraNeXT/MBP compactados", () => {
+  assert.match(html, /energiaw:\{w:400,h:280\}/);
+  assert.match(html, /id="energiaLayout"/);
+  assert.match(html, /id="energiaSplitV"/);
+  assert.match(html, /id="energiaSplitH"/);
+  assert.match(html, /vuelta95\.energia\.layout\./);
+  assert.match(html, /function energiaAjustar/);
+  assert.match(html, /open:\{admiranext:false,mbp:false\}/);
+  assert.match(html, /ENERGIA_MBP=\['mbp14','mbp16'\]/);
+  assert.match(html, /MacBookProNegro14/);
+  assert.match(html, /energia-grp-h/);
+  assert.match(html, /Seleccionar todos \(AdmiraNeXT\)/);
+  assert.equal(normalizarPc("mbp14"), null);
+  assert.equal(normalizarPc("mbp16"), null);
+  assert.equal(normalizarOrden({ accion: "apagar", pcs: ["mbp16"], confirmar: true }).ok, false);
+  assert.doesNotMatch(html, /data-energia="encender" data-pc="mbp/);
+  assert.match(html, /data-energia="kiosko"/);
+  assert.match(html, /sin encendido ni apagado/);
 });

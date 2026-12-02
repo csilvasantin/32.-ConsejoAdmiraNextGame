@@ -203,7 +203,7 @@ export function aplicarLatido(estado, b, t) {
 const horaMadrid = (t) => new Date(t).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
 export function resumenPublico(estado, t, { pinListo = false, real = false } = {}) {
   const ej = estado.ejecutor;
-  const ejVivo = !!(ej && t - ej.t < 2 * 60 * 1000);
+  const ejVivo = !!(ej && t - ej.t < 6 * 60 * 1000); // latido cada 4 min o al cambiar
   return {
     ok: true,
     pcs: PCS_ENERGIA.map((id) => ({ id, etiqueta: etiquetaPc(id), energia: ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido" })),

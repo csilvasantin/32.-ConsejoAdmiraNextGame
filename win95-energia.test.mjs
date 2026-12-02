@@ -167,13 +167,18 @@ test("endpoint: el modo real solo con WIN95_ENERGIA_REAL=1", async () => {
   assert.equal(j.orden.simulado, false);
 });
 
-test("UI: Ordenadores y agentes trae Encender/Apagar con PIN enmascarado, confirmación y cabeceras ordenables", () => {
+test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enmascarado, confirmación, ordenable; enlace en Ordenadores y agentes", () => {
   assert.match(html, /\/api\/win95\/energia/);
+  assert.match(html, /id="energiaw"/);
+  assert.match(html, /item\('startSettings','Energía de AdmiraNeXT…',function\(\)\{ openEnergia\(\); \}\)/);
   assert.match(html, /id="energiaPin"[^>]*type="password"|type="password"[^>]*id="energiaPin"/);
   assert.match(html, /autocomplete="off"/);
-  assert.match(html, /id="verAgEnergia"/);
+  for (const t of ["Encender seleccionados", "Apagar seleccionados", "Encender todos", "Apagar todos", "Seleccionar todos"]) assert.ok(html.includes(t), t);
+  assert.match(html, /data-energia-sel/);
   assert.match(html, /verAgEnergiaOrdenar/);
-  assert.match(html, /Encender grupo/);
-  assert.match(html, /Apagar grupo/);
-  assert.ok(!/macstudio[^\n]*energiaPedir|energiaPedir[^\n]*macstudio/i.test(html));
+  assert.match(html, /wireGridSort\(box,'energia-pcs'/);
+  assert.match(html, /id="verAgEnergiaAbrir"/);
+  assert.match(html, /id="energiaSim" type="checkbox" checked/);
+  const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('id="energiaw"') + 4000);
+  assert.ok(!/macstudio|macmini|mbp1[46]/i.test(bloque));
 });

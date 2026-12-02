@@ -1075,6 +1075,13 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 }
 #stage.theme-matrix .dlg .msg,#desktop.theme-matrix .dlg .msg{color:#c8ffd4}
 #stage.theme-matrix .skin{box-shadow:inset 1px 1px #5c5c70,inset -1px -1px #0c0c10,0 0 12px rgba(0,255,65,.35)}
+.rundlg .run-asist{margin:0 0 8px;line-height:14px}
+.rundlg .run-asist p{margin:0 0 6px}
+.rundlg .run-asist-lista{margin:0 0 4px;max-height:200px;overflow:auto;font:11px/15px "MS Sans Serif",Tahoma,sans-serif}
+.rundlg .run-asist-lista div{display:grid;grid-template-columns:126px 1fr;gap:8px;align-items:baseline}
+.rundlg .run-asist-lista b{font-family:"Lucida Console","Courier New",monospace;font-size:11px;white-space:nowrap}
+.rundlg .run-asist-util{margin:4px 0 6px;padding-top:4px;border-top:1px solid #808080}
+.rundlg .run-asist-mas{margin:0;color:#404040}
 .rundlg .run-open-lbl{flex:none;white-space:nowrap}
 .rundlg .run-fb{margin:8px 0 0;color:#800000;white-space:pre-line}
 .rundlg .run-fb.run-ok{color:#000080}
@@ -5339,14 +5346,32 @@ function crtRuntime(){
 }
 function openRunDlg(){
   if(RUNDLG){ focusWin(RUNDLG); try{ qs('input',RUNDLG).select(); }catch(e){} return; }
-  var w=document.createElement('div'), key='rundlg'; w.className='win dlg rundlg'; w.id=key; w.style.width='360px';
+  var w=document.createElement('div'), key='rundlg'; w.className='win dlg rundlg'; w.id=key; w.style.width='500px';
   w.innerHTML='<div class="tb"><span class="t">Ejecutar</span><span class="x gap">×</span></div>'
-    +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg" style="margin:0 0 8px">Escriba un comando del Modo Experto (con o sin /) y Admira 95 lo ejecutará.<br>Pruebe <b>demo</b>, <b>matrix</b> (entorno), <b>deus</b> o <b>deux</b> (píldoras), <b>win95</b> o <b>ayuda</b>.<br>Ejecuta <b>Computer</b> o <b>Entrelazado</b>. Monitor y Extended están en Inicio → Configuración → Pantalla...</div>'
+    +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg run-asist">'
+    +'<p>Escriba el comando de un <b>asistente de Admira</b> y pulse Aceptar. Por defecto no sale ninguno.</p>'
+    +'<div class="run-asist-lista">'
+    +'<div><b>admirito</b> — Admirito, anfitrión de las demos</div>'
+    +'<div><b>luna</b> — Luna, anfitriona web más humana</div>'
+    +'<div><b>asistente neo</b> — Neo, MetaHuman (si el render está encendido)</div>'
+    +'<div><b>bugito</b> — Bugito, rompe un player virtual para probar incidencias</div>'
+    +'<div><b>arquitecto</b> — El Arquitecto, crea y reforma Xpacios</div>'
+    +'<div><b>creativo</b> — El Creativo, ideas y piezas para las demos</div>'
+    +'<div><b>comercial</b> — El Comercial, cierra la conversación con el cliente</div>'
+    +'<div><b>angelito</b> — Angelito, el contrapunto bueno de Bugito</div>'
+    +'<div><b>supervisor</b> — El Supervisor, vigila y abre incidencias</div>'
+    +'</div>'
+    +'<div class="run-asist-lista run-asist-util">'
+    +'<div><b>asistentes</b> — abre la lista para elegir</div>'
+    +'<div><b>asistente cerrar</b> — oculta el asistente</div>'
+    +'</div>'
+    +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
+    +'</div>'
     +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off"></label>'
     +'<div class="run-fb" data-run-fb hidden></div>'
     +'<pre class="run-help" data-run-help hidden></pre></div>'
     +'<div class="acts"><button class="btn" data-ok>Aceptar</button> <button class="btn" data-cancel>Cancelar</button></div>';
-  desk.appendChild(w); w.style.left='12px'; w.style.top=Math.round(DESK_H-w.offsetHeight-8)+'px';
+  desk.appendChild(w); w.style.left='12px'; w.style.top=Math.round(Math.max(8, DESK_H-w.offsetHeight-8))+'px';
   RUNDLG=w; var inp=qs('input',w);
   function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); RUNDLG=null; }
   function ok(){

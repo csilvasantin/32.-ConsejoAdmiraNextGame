@@ -49,6 +49,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-ventiladores',
     ico: 'demoVent',
   }),
+  // Carlos 2-dic-2026 (t700u): historia DOOH Gràcia en 3 actos (kioskos de prensa de Gràcia en admira.biz →
+  // Jardinets con segmentación por transeúnte → paseo hasta Starbucks Paseo de Gràcia 103, Retail Media Platform).
+  // El Acto 1 abre admira.biz/?circuit=kioskos_gracia (clearchannel-tv PR #169).
+  Object.freeze({
+    id: 'dooh-gracia',
+    label: 'Demo DOOH Gràcia',
+    url: '/windows95/demo-dooh-gracia.html',
+    ico: 'demoAdmira',
+  }),
   Object.freeze({
     id: 'sincro-philips07',
     label: 'Sincro Philips07',

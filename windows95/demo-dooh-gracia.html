@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo DOOH Gràcia</title>
+  <style>
+    body { font: 1rem/1.5 system-ui, sans-serif; color: #edf4ff; background: #101927; margin: 0; }
+    main { max-width: 52rem; margin: auto; padding: 1.5rem; }
+    h1 { line-height: 1.1; margin-bottom: .2rem; }
+    section { padding: 1rem; margin-block: 1rem; border: 1px solid #7283a0; border-radius: .5rem; }
+    section[aria-current="step"] { border-color: #b7dcff; background: #1b2c45; }
+    h2 { margin: 0 0 .4rem; color: #b7dcff; }
+    ul { margin: .3rem 0; padding-left: 1.2rem; }
+    .go { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+    .go a, button { font: inherit; padding: .45rem .7rem; border-radius: .3rem; border: 1px solid #b7dcff; color: #101927; background: #b7dcff; text-decoration: none; cursor: pointer; }
+    .go a.sec { background: transparent; color: #b7dcff; }
+    .nota { font-size: .85rem; color: #a9b8d0; }
+    .falta { color: #ffd38a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Demo DOOH Gràcia</h1>
+    <p>Tres actos: los kioskos de prensa de Gràcia en admira.biz, la calle de Jardinets con sus transeúntes y el paseo hasta el Starbucks de Paseo de Gràcia 103.</p>
+    <p class="controls"><button type="button" id="prev">◀ Acto anterior</button> <button type="button" id="next">Acto siguiente ▶</button></p>
+
+    <section id="acto1" aria-current="step">
+      <h2>Acto 1 · El circuito</h2>
+      <p>admira.biz abre el circuito «Kioskos de prensa · Gràcia»: solo los diez kioskos del distrito, de Lesseps a Jardinets. Son Lesseps, Quiosc de premsa 068, Albert Collado, Revolució, el MUPI y el CanalKiosk de la Plaça de la Vila, News &amp; Coffee, Maite, The Rocks y Jardinets.</p>
+      <div class="go">
+        <a href="https://www.admira.biz/?circuit=kioskos_gracia&amp;lang=es" target="_blank" rel="noopener">Abrir los kioskos de Gràcia</a>
+        <a class="sec" href="https://www.admira.biz/?circuit=kioskos_gracia&amp;tour=1&amp;lang=es" target="_blank" rel="noopener">Tour DooH Gràcia</a>
+      </div>
+      <p class="nota">En el modo experto de admira.biz, «/demo dooh gracia» hace el mismo tour. El circuito CanalKiosk de toda España sigue igual.</p>
+    </section>
+
+    <section id="acto2">
+      <h2>Acto 2 · Jardinets, a pie de calle</h2>
+      <p>Desde la Vila caminamos en Street View hasta el quiosco de Jardinets. Allí la calle se llena de transeúntes: se elige a uno y la pantalla del quiosco cambia la pieza para él.</p>
+      <div class="go">
+        <a href="https://admira.tv/adcelerate/demo/?view=human&amp;site=jardinets" target="_blank" rel="noopener">Entrar en Jardinets (vista humana)</a>
+        <a class="sec" href="https://admira.tv/adcelerate/demo/?view=human&amp;site=vila" target="_blank" rel="noopener">Empezar en la Vila y caminar</a>
+      </div>
+      <p class="nota">La foto de la calle es de Street View y los transeúntes y sus gustos son de demostración: no hay detección real de personas.</p>
+    </section>
+
+    <section id="acto3">
+      <h2>Acto 3 · Starbucks Paseo de Gràcia 103</h2>
+      <p>Seguimos andando unos 344 m, de Jardinets a la fachada del 101-103. Pulsamos la puerta y entramos en el gemelo de la tienda: la pared de seis pantallas, el TPV y el iPad. Ahí la calle se convierte en Retail Media.</p>
+      <div class="go">
+        <a href="https://admira.tv/adcelerate/demo/?view=human&amp;site=starbucks" target="_blank" rel="noopener">Llegar al Starbucks</a>
+        <a class="sec" href="https://www.xpaceos.com/admira-xp/?autostart=xtanco&amp;visual=matrix&amp;loc=alsea-sbux-021" target="_blank" rel="noopener">Gemelo de la tienda</a>
+        <a class="sec" href="https://admira.biz/?circuit=alsea_starbucks&amp;tour=1&amp;marca=starbucks&amp;lang=es" target="_blank" rel="noopener">Tour Starbucks España</a>
+      </div>
+      <p class="nota">El panel del tour solo marca verde si el player informa de que está reproduciendo. El iPad de la tienda aún no tiene verificada su ubicación física.</p>
+    </section>
+  </main>
+  <script>
+    const actos = [...document.querySelectorAll('section')];
+    let i = 0;
+    function ir(n) {
+      i = Math.max(0, Math.min(actos.length - 1, n));
+      actos.forEach((a, k) => { if (k === i) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+      actos[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    document.querySelector('#prev').addEventListener('click', () => ir(i - 1));
+    document.querySelector('#next').addEventListener('click', () => ir(i + 1));
+  </script>
+</body>
+</html>

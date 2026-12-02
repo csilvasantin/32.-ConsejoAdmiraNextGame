@@ -211,3 +211,12 @@ test("Trabajar envía Elon y misión completos y conserva historial en orden", a
   await assert.rejects(trabajoUI.arrancarTrabajoIdea({ idea: { ...idea, texto: "password: secreto" }, destino,
     post: () => assert.fail("no se envían secretos"), evento: () => assert.fail() }));
 });
+
+ test("un duplicado sin encargo confirmado de Elon no crea misión ni Trabajando", async () => {
+  await assert.rejects(trabajoUI.arrancarTrabajoIdea({
+    idea: { id: "idea-prueba", titulo: "Prueba", estado: "borrador", historial: [] },
+    destino: { agente: "trinity", equipo: "macstudio", entrega: "desktop", nombre: "Trinity" },
+    post: async (url) => { assert.equal(url, "/api/win95/escribir-consejero"); return { ok: true, duplicado: true, encargo: null }; },
+    evento: () => assert.fail("sin entrega confirmada no se anota éxito")
+  }), /no ha confirmado/);
+});

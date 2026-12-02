@@ -238,7 +238,7 @@ export async function arrancarTrabajoIdea({ idea, destino, carpeta = "", post, e
   try { elon = await post("/api/win95/escribir-consejero", { persona: "musk", maquina: destino.equipo,
     texto: textoParaEnviar(idea, { carpeta }), msg_id: id + "-elon", ...(imgs.length ? { imagenes: imgs } : {}) }); }
   catch { throw new Error("No se confirmó el envío a Elon; no se ha creado misión. Reintenta para comprobar la entrega."); }
-  if (!elon?.ok) throw new Error("Elon no ha recibido la idea: " + (elon?.error || "error"));
+  if (!elon?.ok || !(Number(elon.encargo) > 0) || elon.turno && elon.turno.entrega !== "entregado") throw new Error("Elon no ha confirmado la recepción de la idea: " + (elon?.error || "sin confirmación de entrega; revisa la Bandeja"));
   await confirmar("consejero", { a: "Elon Musk", encargo: elon.encargo || 0 });
   let mision;
   try { mision = await post("/api/win95/arquitecto", cuerpoMisionIdea({ ...destino,

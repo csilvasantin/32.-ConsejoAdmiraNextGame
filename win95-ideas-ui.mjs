@@ -3,24 +3,68 @@
  *  «Al consejero» manda la idea a un consejero (/api/win95/escribir-consejero, el de Ver → Ordenadores
  *  y agentes) y «Convertir en misión» crea un encargo real para un DeepAgent (/api/win95/arquitecto,
  *  el de «Nuevo mensaje»). Cada envío queda anotado en el historial de la idea.
+ *
+ *  Máquinas de la misión (Carlos t485u, 02-12-2026): DeepAgent y equipo por separado, como en
+ *  «Nuevo mensaje». Equipos: MacStudio, MacMini, MBP14, MBP16 y AdmiraNeXT01–05. El POST lleva
+ *  { agente, equipo, accion, msg_id } (destinoManual del arquitecto → target_persona + target_machine).
  */
 import { textoParaEnviar, contarPorCarpeta, ESTADOS_IDEA, CARPETA_RAIZ } from "./win95-ideas-lib.mjs";
+import { AGENTES_ENVIO, EQUIPOS_ELEGIBLES, agenteEnvio, equipoElegible } from "./win95-envio-lib.mjs";
 
 export const IDEAS_URL = "/api/win95/ideas";
 export const CONSEJEROS = [
   ["jobs", "Steve Jobs"], ["wozniak", "Steve Wozniak"], ["disney", "Walt Disney"], ["lucas", "George Lucas"],
   ["musk", "Elon Musk"], ["huang", "Jensen Huang"], ["murati", "Mira Murati"], ["lasseter", "John Lasseter"], ["ive", "Jony Ive"],
 ];
-export const DESTINOS = [
-  ["trinity-macstudio", "Trinity · MacStudio"], ["neo-macstudio", "Neo · MacStudio"],
-  ["morfeo-macmini", "Morfeo · MacMini"], ["oraculo-macmini", "Oráculo · MacMini"],
-];
+/** DeepAgents a los que se puede convertir una idea en misión. Por defecto, Trinity. */
+export const AGENTES_IDEAS = AGENTES_ENVIO;
+/** Equipos a los que se puede enviar la misión (ids de win95-envio-lib / flota). Orden canónico de la flota. */
+export const IDEAS_EQUIPOS_IDS = ["macstudio", "macmini", "mbp14", "mbp16", "admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"];
+export const IDEAS_EQUIPOS = IDEAS_EQUIPOS_IDS.map((id) => equipoElegible(id)).filter(Boolean);
+export const AGENTE_DEFECTO = "trinity";
+export const EQUIPO_DEFECTO = "macstudio";
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+export function opcionesAgentes() {
+  return AGENTES_IDEAS.map((a) => `<option value="${esc(a.id)}"${a.id === AGENTE_DEFECTO ? " selected" : ""}>${esc(a.nombre)}</option>`).join("");
+}
+
+export function opcionesEquipos() {
+  const out = [];
+  let grupo = null;
+  for (const e of IDEAS_EQUIPOS) {
+    if (e.grupo !== grupo) {
+      if (grupo) out.push("</optgroup>");
+      out.push(`<optgroup label="${esc(e.grupo)}">`);
+      grupo = e.grupo;
+    }
+    out.push(`<option value="${esc(e.id)}"${e.id === EQUIPO_DEFECTO ? " selected" : ""}>${esc(e.etiqueta)}</option>`);
+  }
+  if (grupo) out.push("</optgroup>");
+  return out.join("");
+}
+
+/** Etiqueta que se anota en el historial y en el estado: «Trinity · AdmiraNeXT03». */
+export function etiquetaDestinoIdea(agente, equipo) {
+  const a = agenteEnvio(agente);
+  const e = equipoElegible(equipo);
+  if (!a || !e) return "";
+  return `${a.nombre} · ${e.etiqueta}`;
+}
+
+/** Cuerpo de POST /api/win95/arquitecto al convertir una idea en misión. */
+export function cuerpoMisionIdea({ agente, equipo, accion, msg_id }) {
+  return { agente: String(agente || ""), equipo: String(equipo || ""), accion, msg_id };
+}
 
 const CSS = `
 #ideasw{display:none;flex-direction:column;box-sizing:border-box;font:11px 'MS Sans Serif',Tahoma,sans-serif}
 #ideasw .id-bar{display:flex;flex-wrap:wrap;gap:3px;padding:3px 2px;align-items:center}
 #ideasw .id-bar .btn{min-width:0;height:21px;padding:0 6px}
 #ideasw .id-bar select{font:inherit;height:21px;max-width:130px}
+#ideasw .id-bar select[data-ideas="agente"]{max-width:92px}
+#ideasw .id-bar select[data-ideas="equipo"]{max-width:148px}
 #ideasw .id-main{flex:1;display:flex;gap:3px;min-height:0;padding:0 2px}
 #ideasw .id-pane{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf,inset 2px 2px #000,inset -2px -2px #c0c0c0;padding:3px;overflow:auto;min-height:0}
 #ideasw .id-fold{width:24%;min-width:90px}
@@ -36,7 +80,6 @@ const CSS = `
 #ideasw .id-empty{color:#808080;padding:6px}
 `;
 
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const hora = (ms) => { try { return new Date(ms).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
 
 export function crearIdeas(env) {
@@ -63,15 +106,16 @@ export function crearIdeas(env) {
   function crearVentana() {
     if (!doc.getElementById("ideasCss")) { const s = doc.createElement("style"); s.id = "ideasCss"; s.textContent = CSS; doc.head.appendChild(s); }
     w = doc.createElement("div"); w.id = "ideasw"; w.className = "win"; w.setAttribute("aria-label", "Nuevas Ideas");
-    Object.assign(w.style, { left: "50px", top: "26px", width: "560px", height: "380px" });
+    Object.assign(w.style, { left: "50px", top: "26px", width: "620px", height: "400px" });
     w.innerHTML = '<div class="tb"><span data-ico="folder"></span><span class="t">Nuevas Ideas · Sin publicar</span><span class="x" data-ideas="min">_</span><span class="x gap" data-ideas="close">×</span></div>' +
       '<div class="id-bar"><button class="btn" data-ideas="carpeta" title="Crear una carpeta con información">Nueva carpeta</button>' +
       '<button class="btn" data-ideas="idea" title="Crear una idea en la carpeta abierta">Nueva idea</button>' +
       '<button class="btn" data-ideas="guardar">Guardar</button><button class="btn" data-ideas="borrar">Borrar</button>' +
-      '<select data-ideas="cons" title="Consejero">' + CONSEJEROS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("") + '</select>' +
-      '<button class="btn" data-ideas="enviar" title="Mandar la idea al consejero para trabajarla juntos">Al consejero</button>' +
-      '<select data-ideas="dest" title="DeepAgent">' + DESTINOS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("") + '</select>' +
-      '<button class="btn" data-ideas="mision" title="Crear un encargo real para el DeepAgent con esta idea">Convertir en misión</button></div>' +
+      '<select data-ideas="cons" title="Consejero" aria-label="Consejero">' + CONSEJEROS.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("") + '</select>' +
+      '<button class="btn" data-ideas="enviar" title="Mandar la idea al consejero para trabajarla juntos">Al consejero</button></div>' +
+      '<div class="id-bar"><select data-ideas="agente" title="DeepAgent" aria-label="DeepAgent">' + opcionesAgentes() + '</select>' +
+      '<select data-ideas="equipo" title="Máquina donde se ejecuta la misión" aria-label="Máquina">' + opcionesEquipos() + '</select>' +
+      '<button class="btn" data-ideas="mision" title="Crear un encargo real para el DeepAgent en la máquina elegida">Convertir en misión</button></div>' +
       '<div class="id-main"><div class="id-pane id-fold" role="tree"></div><div class="id-pane id-list" role="listbox"></div>' +
       '<div class="id-pane id-ed"><input class="id-t" maxlength="120" placeholder="Título de la idea"><textarea class="id-x" maxlength="6000" placeholder="Información, enlaces, notas… (sin contraseñas ni tokens)"></textarea><div class="id-h"></div></div></div>' +
       '<div class="id-st">Nuevas Ideas: crea carpetas, escribe ideas, trabájalas con los consejeros y conviértelas en misiones.</div>';
@@ -159,9 +203,11 @@ export function crearIdeas(env) {
             .then((j) => { if (j && j.ok) op({ op: "evento", id: idea.id, tipo: "consejero", a: nombre }, () => estado("Enviada a " + nombre + ". La respuesta llega a la Bandeja.")); else estado("No enviada: " + ((j && j.error) || "error")); })
             .catch(() => estado("No enviada: sin conexión."));
         } else {
-          const sel = w.querySelector('[data-ideas="dest"]'), para = sel.value, nombre = sel.options[sel.selectedIndex].text;
+          const ag = w.querySelector('[data-ideas="agente"]'), eq = w.querySelector('[data-ideas="equipo"]');
+          const agente = ag.value, equipo = eq.value, nombre = etiquetaDestinoIdea(agente, equipo) || ((ag.options[ag.selectedIndex] || {}).text + " · " + (eq.options[eq.selectedIndex] || {}).text);
+          if (!agenteEnvio(agente) || !equipoElegible(equipo)) { estado("Elige un DeepAgent y una máquina de la lista."); return; }
           estado("Creando misión para " + nombre + "…");
-          postJson("/api/win95/arquitecto", { para, accion: textoParaEnviar(idea, { carpeta: carpetaNombre(idea.carpeta), para: "mision" }), msg_id: ("idea" + Date.now()).slice(0, 60) })
+          postJson("/api/win95/arquitecto", cuerpoMisionIdea({ agente, equipo, accion: textoParaEnviar(idea, { carpeta: carpetaNombre(idea.carpeta), para: "mision" }), msg_id: ("idea" + Date.now()).slice(0, 60) }))
             .then((j) => { if (j && j.ok) { op({ op: "evento", id: idea.id, tipo: "mision", a: nombre, encargo: j.encargo || 0 }, () => estado("Misión creada para " + nombre + (j.encargo ? " · encargo #" + j.encargo : "") + ". Síguela en «Misiones a DeepAgents».")); try { env.onMision && env.onMision(); } catch (_) {} } else estado("Misión no creada: " + ((j && j.error) || "error")); })
             .catch(() => estado("Misión no creada: sin conexión."));
         }

@@ -101,3 +101,24 @@ test("no toca player.html, :8765, admira.exe, :4749 ni estado.json", () => {
   const bloque = html.slice(html.indexOf("/* ---------- Asistentes de Admira"), html.indexOf("function fillStartSub"));
   assert.doesNotMatch(bloque + readFileSync(join(raiz, "win95-asistentes-lib.mjs"), "utf8"), /player\.html|8765|admira\.exe|4749|estado\.json/i);
 });
+
+test("Ejecutar explica los 9 asistentes: quién es cada uno y el comando exacto", () => {
+  const dlg = html.slice(html.indexOf("function openRunDlg"), html.indexOf("function closeDialogs"));
+  for (const cmd of ["admirito", "luna", "asistente neo", "bugito", "arquitecto", "creativo", "comercial", "angelito", "supervisor", "asistentes", "asistente cerrar"]) {
+    assert.match(dlg, new RegExp("<b>" + cmd + "</b>"), cmd);
+  }
+  assert.match(dlg, /Admirito, anfitrión de las demos/);
+  assert.match(dlg, /Luna, anfitriona web más humana/);
+  assert.match(dlg, /Neo, MetaHuman/);
+  assert.match(dlg, /Bugito, rompe un player virtual/);
+  assert.match(dlg, /El Arquitecto, crea y reforma Xpacios/);
+  assert.match(dlg, /El Creativo, ideas y piezas/);
+  assert.match(dlg, /El Comercial, cierra la conversación/);
+  assert.match(dlg, /Angelito, el contrapunto bueno de Bugito/);
+  assert.match(dlg, /El Supervisor, vigila y abre incidencias/);
+  assert.match(dlg, /abre la lista para elegir/);
+  assert.match(dlg, /oculta el asistente/);
+  assert.match(dlg, /Por defecto no sale ninguno/);
+  // el texto antiguo del Modo Experto ya no es el mensaje principal
+  assert.doesNotMatch(dlg, /Escriba un comando del Modo Experto \(con o sin \/\)/);
+});

@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 6);
+  assert.equal(list.length, 7);
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "Demo AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -55,10 +55,17 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("matrix").action, "demo-matrix");
-  assert.equal(list[5].id, "sincro-philips07");
-  assert.equal(list[5].label, "Sincro Philips07");
-  assert.equal(list[5].url, null);
-  assert.equal(list[5].action, "sincro-philips07");
+  assert.equal(list[5].id, "dooh-gracia");
+  assert.equal(list[5].url, "/windows95/demo-dooh-gracia.html");
+  assert.equal(existsSync(join(root, "windows95/demo-dooh-gracia.html")), true);
+  const dooh = readFileSync(join(root, "windows95/demo-dooh-gracia.html"), "utf8");
+  assert.match(dooh, /admira\.biz\/\?circuit=kioskos_gracia/);
+  assert.doesNotMatch(dooh, /circuit=kioskos&/);
+  assert.match(dooh, /de demostración/);
+  assert.equal(list[6].id, "sincro-philips07");
+  assert.equal(list[6].label, "Sincro Philips07");
+  assert.equal(list[6].url, null);
+  assert.equal(list[6].action, "sincro-philips07");
   assert.equal(demoById("sincro-philips07").action, "sincro-philips07");
   assert.equal(demoById("no-existe"), null);
 });
@@ -66,8 +73,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 6);
-  assert.equal(DEMOS.length, 6);
+  assert.equal(listDemos().length, 7);
+  assert.equal(DEMOS.length, 7);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -75,7 +82,7 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261202-ventiladores/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261202-dooh-gracia/);
   assert.match(html, /if\(d\.action==='open-tab'\)\{ window\.open\(d\.url,'_blank','noopener'\); return; \}/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(new URL\(d\.url, location\.href\)\.href\)/);

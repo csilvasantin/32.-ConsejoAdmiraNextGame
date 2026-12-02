@@ -1,0 +1,12 @@
+XpaceOS · minitutorial #8087
+Generado y exportado con https://www.admiranext.com/tiktok/ el 2-dic-2026.
+MP4 H.264/AAC, 1080×1920, 15,14 segundos.
+Es una animación explicativa, no una grabación real de pantalla.
+
+1. Abre https://www.admira.live/xpaceos y entra con tu login habitual.
+2. Abre Inicio → Configuración → Dispositivos AdmiraNeXT.
+3. Verás las mismas apps y datos de Win95 con estética Matrix. AdmiraDesk está integrada en Dispositivos; ya no aparece como entrada independiente en Configuración.
+
+/win95 conserva el aspecto clásico. XpaceOS no es otro inventario ni otra cuenta: comparte el HTML, las APIs y la sesión del SO.
+
+El tutorial no ejecuta órdenes sobre dispositivos ni acredita su estado o control remoto. Las comprobaciones de interfaz y los límites de la sesión usada se documentan aparte en Yokup FLT-102994 y en el PR #732.

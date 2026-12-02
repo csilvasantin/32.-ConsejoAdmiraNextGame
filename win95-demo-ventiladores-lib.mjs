@@ -21,6 +21,7 @@ export const MAQUINAS = Object.freeze([
   Object.freeze({
     clave: '01', nombre: 'AdmiraNeXT01', generacion: 'leyendas', titulo: 'Leyendas',
     api: STORE + '/supercomputer/api',
+    gemelo: STORE + '/supercomputer/',
     fans: Object.freeze([
       f(1, 'Steve Jobs', 'CEO', '1796206165728-5fyc2a', 'leyendas-steve-jobs'),
       f(2, 'Steve Wozniak', 'CTO', '1796206170150-m70i0j', 'leyendas-steve-wozniak'),
@@ -34,6 +35,7 @@ export const MAQUINAS = Object.freeze([
   Object.freeze({
     clave: '05', nombre: 'AdmiraNeXT05', generacion: 'coetaneos', titulo: 'Coetáneos',
     api: STORE + '/supercomputer/pc-cocina/api',
+    gemelo: STORE + '/supercomputer/pc-cocina/',
     fans: Object.freeze([
       f(1, 'Elon Musk', 'CEO', '1796206195841-hv6xa8', 'coetaneos-elon-musk'),
       f(2, 'Jensen Huang', 'CTO', '1796206200435-z9q6yt', 'coetaneos-jensen-huang'),
@@ -74,4 +76,42 @@ export function guardarPrevio(previo, maquina, escena) {
   const out = { ...(previo || {}) };
   if (escena && !esDemo(maquina, escena)) out[maquina.clave] = escena;
   return out;
+}
+
+/** Motivo corto si la orden no llegó (Win95, t156u). */
+export function motivoFallo(r) {
+  if (r && r.status === 401) return 'pase caducado: vuelve a pulsar';
+  if (r && r.error) return String(r.error);
+  if (r && r.status) return 'error ' + r.status;
+  return 'sin red';
+}
+
+/** Acuse inmediato: «Orden enviada a AdmiraNeXT01 ✓ · AdmiraNeXT05 ✓». */
+export function textoOrden(rs) {
+  return (rs || []).map((r) => r.ok
+    ? 'Orden enviada a ' + r.nombre + ' ✓'
+    : 'Orden a ' + r.nombre + ' ✗ (' + motivoFallo(r) + ')').join(' · ');
+}
+
+/** ¿El /estado confirma que activar (demo.activa) o desactivar (!demo.activa) quedó aplicado? */
+export function confirmaEstado(accion, estado) {
+  if (!estado || typeof estado !== 'object') return { aplicada: false, activa: false, error: 'sin estado' };
+  const activa = !!(estado.demo && estado.demo.activa);
+  return { aplicada: accion === 'activar' ? activa : !activa, activa };
+}
+
+/** Tras comprobar /estado: confirma por máquina o avisa si la orden llegó y el estado aún no. */
+export function textoAplicada(accion, rs) {
+  const filas = rs || [];
+  const verbo = accion === 'activar' ? 'la demo está activa' : 'la playlist anterior ha vuelto';
+  if (filas.length && filas.every((r) => r.ok && r.aplicada)) {
+    const nombres = filas.map((r) => r.nombre).join(' y ');
+    const cola = accion === 'activar' ? ' · llega a los ventiladores en unos segundos' : '';
+    return textoOrden(filas) + ' · ' + verbo + ' en ' + nombres + cola;
+  }
+  return filas.map((r) => {
+    if (!r.ok) return 'Orden a ' + r.nombre + ' ✗ (' + motivoFallo(r) + ')';
+    if (r.aplicada) return r.nombre + ' ✓ (' + (accion === 'activar' ? 'demo activa' : 'playlist restaurada') + ')';
+    return 'Orden enviada a ' + r.nombre + ' ✓, pero el estado aún no lo confirma';
+  }).join(' · ');
 }

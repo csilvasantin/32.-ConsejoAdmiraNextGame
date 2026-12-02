@@ -64,3 +64,45 @@ test('t155u: Activar y Desactivar van a /demo (la instantánea de lo de antes la
   assert.doesNotMatch(html, /Este navegador no guardó lo de antes/);
   assert.match(html, /function vdRefrescar\(\)/);
 });
+
+import { textoOrden, textoAplicada, confirmaEstado, motivoFallo } from './win95-demo-ventiladores-lib.mjs';
+
+test('t156u: Gemelo 01 y Gemelo 05 son los gemelos de admira.store (detrás del login), a la derecha de Cerrar', () => {
+  assert.equal(MAQUINAS[0].gemelo, 'https://www.admira.store/supercomputer/');
+  assert.equal(MAQUINAS[1].gemelo, 'https://www.admira.store/supercomputer/pc-cocina/');
+  assert.ok(html.indexOf('id="vdCerrar"') < html.indexOf('id="vdGemelo01"'));
+  assert.ok(html.indexOf('id="vdGemelo01"') < html.indexOf('id="vdGemelo05"'));
+  assert.match(html, /id="vdGemelo01"[^>]*>Gemelo 01/);
+  assert.match(html, /id="vdGemelo05"[^>]*>Gemelo 05/);
+  assert.match(html, /vdAbrirGemelo\('01'\)/);
+  assert.match(html, /vdAbrirGemelo\('05'\)/);
+  assert.match(html, /window\.open\(m\.gemelo,'_blank','noopener'\)/);
+  assert.doesNotMatch(MAQUINAS.map((m) => m.gemelo).join(' '), /ainimation/, 'el gemelo público de AInimation no es el de estos botones');
+});
+
+test('t156u: acuse por máquina y confirmación con demo.activa del /estado', () => {
+  const ok = [{ nombre: 'AdmiraNeXT01', ok: true }, { nombre: 'AdmiraNeXT05', ok: true }];
+  assert.equal(textoOrden(ok), 'Orden enviada a AdmiraNeXT01 ✓ · Orden enviada a AdmiraNeXT05 ✓');
+  assert.equal(
+    textoAplicada('activar', ok.map((r) => ({ ...r, aplicada: true }))),
+    'Orden enviada a AdmiraNeXT01 ✓ · Orden enviada a AdmiraNeXT05 ✓ · la demo está activa en AdmiraNeXT01 y AdmiraNeXT05 · llega a los ventiladores en unos segundos'
+  );
+  assert.equal(
+    textoAplicada('desactivar', ok.map((r) => ({ ...r, aplicada: true }))),
+    'Orden enviada a AdmiraNeXT01 ✓ · Orden enviada a AdmiraNeXT05 ✓ · la playlist anterior ha vuelto en AdmiraNeXT01 y AdmiraNeXT05'
+  );
+  assert.equal(textoOrden([{ nombre: 'AdmiraNeXT01', ok: false, status: 401 }]), 'Orden a AdmiraNeXT01 ✗ (pase caducado: vuelve a pulsar)');
+  assert.equal(motivoFallo({ status: 0 }), 'sin red');
+  assert.deepEqual(confirmaEstado('activar', { demo: { activa: true, conPrevio: true } }), { aplicada: true, activa: true });
+  assert.deepEqual(confirmaEstado('desactivar', { demo: { activa: false } }), { aplicada: true, activa: false });
+  assert.deepEqual(confirmaEstado('activar', { demo: { activa: false } }), { aplicada: false, activa: false });
+  assert.equal(confirmaEstado('activar', null).error, 'sin estado');
+  assert.equal(
+    textoAplicada('activar', [{ nombre: 'AdmiraNeXT01', ok: true, aplicada: true }, { nombre: 'AdmiraNeXT05', ok: true, aplicada: false }]),
+    'AdmiraNeXT01 ✓ (demo activa) · Orden enviada a AdmiraNeXT05 ✓, pero el estado aún no lo confirma'
+  );
+  assert.match(html, /function vdBusy\(/);
+  assert.match(html, /function vdConfirmar\(/);
+  assert.match(html, /classList\.toggle\('vd-busy'/);
+  assert.match(html, /\['vdActivar','vdDesactivar'\]/);
+});

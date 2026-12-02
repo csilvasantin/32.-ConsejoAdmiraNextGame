@@ -105,10 +105,16 @@ def latido():
     return {"tipo": "latido", "pcs": {k: {"on": bool((v or {}).get("on"))} for k, v in r.items() if k in PERMITIDOS}}
 
 
+ULTIMO = {"t": 0.0, "pcs": None}
+LATIDO_CADA = 240  # s; y siempre que cambie el estado (pocas escrituras en KV)
+
+
 def vuelta():
     l = latido()
-    if l:
-        admira("POST", "", l)
+    if l and (l["pcs"] != ULTIMO["pcs"] or time.time() - ULTIMO["t"] > LATIDO_CADA):
+        st, _ = admira("POST", "", l)
+        if st == 200:
+            ULTIMO.update(t=time.time(), pcs=l["pcs"])
     st, cola = admira("GET", "?cola=1")
     if st != 200:
         print(time.strftime("%H:%M:%S"), "cola no disponible:", st, flush=True)

@@ -8939,7 +8939,7 @@ function mailColsFor(view){
     sent: SENT_AGENTE ? [['Asunto',160],['Estado',62],['Inicio',70],['Fin',70]] : [['Para',80],['Asunto',130],['Estado',62],['Inicio',64],['Fin',64]],
     del:[['De',90],['Asunto',180],['Estado',80]],
     da: (DA_SEL&&DA_SEL.id) ? [['De',80],['Para',72],['Equipo',88],['App',52],['Asunto',130],['Estado',58],['Recibido',64]] : [['De',88],['Para',80],['Equipo',88],['App',52],['Asunto',170],['Recibido',80]],
-    arq:[['Para',96],['Asunto',150],['Estado',62],['Enviada',70]],
+    arq:[['Para',150],['Asunto',130],['Estado',58],['Enviada',64],['Inicio',64]],
     _def:[['De',110],['Asunto',220],['Recibido',88]]
   };
   var base=(defs[view]||defs._def).map(function(c){ return [c[0],c[1]]; });
@@ -10260,7 +10260,7 @@ function arqMail(x,unread){
   var leidos=leidosBandeja();
   var Lc=window.Win95MisionesConsejeros;
   var cons=x.consejeroId?{id:x.consejeroId,nombre:x.consejero||'',cuenta:x.consejeroCuenta||null}:(Lc&&typeof Lc.resolverConsejeroMision==='function'?Lc.resolverConsejeroMision(x):{id:'',nombre:'',cuenta:null});
-  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||x.enviado||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:(x.nombre||'')+' · '+(x.equipo||''),accion:x.accion||'',enviado:x.enviado||'',auto:!!x.auto,directa:!!x.directa,tipoEs:x.tipoEs||'',origen:x.origen||'',agenteId:x.agenteId||agenteIdDe(x.nombre||x.para||''),nombre:x.nombre||'',equipo:x.equipo||'',consejero:cons.nombre||x.consejero||'',consejeroId:cons.id||x.consejeroId||'',consejeroCuenta:cons.cuenta!=null?cons.cuenta:x.consejeroCuenta,enviadoMs:x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,cuandoMs:x.cuandoMs||x.enviadoMs||0,hoy:mailEsHoy({hoy:x.hoy,cuandoMs:x.cuandoMs||x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,fecha:x.fecha||x.enviado||'',when:x.when||'',enviado:x.enviado||''})};
+  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||x.enviado||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.trabaja||((x.nombre||'')+' · '+(x.equipo||'')+(x.interfaz?' · '+x.interfaz:'')),entrega:x.entrega||'',interfaz:x.interfaz||'',trabaja:x.trabaja||'',accion:x.accion||'',enviado:x.enviado||'',auto:!!x.auto,directa:!!x.directa,tipoEs:x.tipoEs||'',origen:x.origen||'',agenteId:x.agenteId||agenteIdDe(x.nombre||x.para||''),nombre:x.nombre||'',equipo:x.equipo||'',consejero:cons.nombre||x.consejero||'',consejeroId:cons.id||x.consejeroId||'',consejeroCuenta:cons.cuenta!=null?cons.cuenta:x.consejeroCuenta,enviadoMs:x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,cuandoMs:x.cuandoMs||x.enviadoMs||0,hoy:mailEsHoy({hoy:x.hoy,cuandoMs:x.cuandoMs||x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,fecha:x.fecha||x.enviado||'',when:x.when||'',enviado:x.enviado||''})};
 }
 function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
 function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
@@ -10313,13 +10313,13 @@ function renderMailArq(){
   var cols=mailColsFor('arq'), mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto('arq')}, h=lvHeader(cols,mailLv);
   ARQMAILSV.forEach(function(m,i){
     var asu=(m.directa?'★ Petición directa · ':'')+(m.auto?'⏱ Sola · ':'')+(m.accion||m.subj);
-    h+=lvRow(i,cols,[esc(m.paraAg),(m.directa?'<span class="marca-dir">':'')+esc(asu)+(m.directa?'</span>':''),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha))],i===MSEL,Object.assign({},mailLv,{cls:m.directa?'directa':''}));
+    h+=lvRow(i,cols,[esc(m.paraAg),(m.directa?'<span class="marca-dir">':'')+esc(asu)+(m.directa?'</span>':''),esc(m.estadoEs),esc(arqCorta(m.enviado||m.fecha)),esc(m.inicio?arqCorta(m.inicio):'—')],i===MSEL,Object.assign({},mailLv,{cls:m.directa?'directa':''}));
   });
   qs('#mlList').innerHTML=h;
   var m=ARQMAILSV[MSEL], p=qs('#mlPrev');
   if(m){
     p.classList.add('arq'); p.innerHTML='<div class="mh"></div><div class="mb"></div>';
-    qs('.mh',p).textContent=(m.directa?'Tipo: petición directa del Arquitecto\nOrigen: '+(m.origen||'app de escritorio')+'\nDe: '+(m.from||'Arquitecto')+'\n':'')+'Para: '+m.paraAg+'\nAsunto: '+m.subj+'\nEstado: '+m.estadoEs+(m.encargo?' · encargo #'+m.encargo:'')+(m.consejero&&!m.directa?'\nConsejero: '+m.consejero:'');
+    qs('.mh',p).textContent=(m.directa?'Tipo: petición directa del Arquitecto\nOrigen: '+(m.origen||'app de escritorio')+'\nDe: '+(m.from||'Arquitecto')+'\n':'')+'Para: '+m.paraAg+'\nCómo trabaja: '+(m.trabaja||m.paraAg)+'\nAsunto: '+m.subj+'\nEstado: '+m.estadoEs+(m.encargo?' · encargo #'+m.encargo:'')+'\nEnviada: '+(m.enviado||m.fecha||'sin dato')+'\nInicio: '+(m.inicio||'aún no la ha cogido')+(m.consejero&&!m.directa?'\nConsejero: '+m.consejero:'');
     qs('.mb',p).textContent=mailSinCC(m.body); arqCapturas(p,m.capturas);
   } else {
     p.classList.remove('arq'); p.innerHTML='';
@@ -12313,7 +12313,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   if (typeof wireTaskbarProps === 'function') { try { wireTaskbarProps(); } catch (e) {} }
 </script>
 <script type="module">
-  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-maquinas';
+  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-editor';
   window.Win95IdeasUI = Win95IdeasUI;
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>

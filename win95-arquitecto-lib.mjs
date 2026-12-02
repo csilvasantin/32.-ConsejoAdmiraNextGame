@@ -17,7 +17,7 @@ import { sanear } from "./win95-misiones-lib.mjs";
 import { fechaMadrid, horaMadrid } from "./win95-comunicaciones-lib.mjs";
 import { destinosDefecto, destinoPorId, destinosPosibles, agentePorId, ordenadorPorId, entregaDe } from "./win95-asignacion-lib.mjs";
 import { resolverConsejeroMision } from "./win95-misiones-consejeros-lib.mjs";
-import { EQUIPOS_ELEGIBLES, equipoElegible, MODOS_ENVIO, nombreModoEnvio } from "./win95-envio-lib.mjs";
+import { EQUIPOS_ELEGIBLES, equipoElegible, MODOS_ENVIO, nombreModoEnvio, etiquetaTrabajo, entregaDeTexto, nombreInterfaz } from "./win95-envio-lib.mjs";
 import { agenteIdDeNombre, mezclarDirectas } from "./win95-misiones-directas-lib.mjs";
 export { mezclarDirectas };
 
@@ -36,7 +36,7 @@ export const ACCION_EJEMPLO = "Crea una bandera ASCII de un país al azar";
  *  cuando están asignados en Herramientas (t1228u). */
 export const DESTINOS_ARQ = destinosDefecto();
 export const destinoArq = (id) => destinoPorId(id);
-export const etiquetaDestino = (d) => (d ? `${d.nombre} · ${d.equipo}` : "");
+export const etiquetaDestino = (d) => (d ? etiquetaTrabajo({ nombre: d.nombre, equipo: d.equipo, entrega: d.entrega }) : "");
 
 /**
  * «Nuevo mensaje» con DeepAgent + equipo + modo (Carlos t1480u, 01-12-2026 20:15 Madrid): «escoger en qué equipo
@@ -239,6 +239,8 @@ export function desdeEncargo(item, detalle) {
   const nombre = destino ? destino.nombre : sanear(String(x.target_persona || "DeepAgent"));
   const elegible = equipoElegible(x.target_machine);
   const equipo = String(x.target_machine || "").toLowerCase() === (destino && destino.maquina) ? destino.equipo : (elegible ? elegible.etiqueta : sanear(String(x.target_machine || "").slice(0, 30)));
+  const entrega = entregaDeTexto(x.text) || (destino && destino.entrega) || "cli";
+  const trabaja = etiquetaTrabajo({ nombre, equipo, entrega }) || `${nombre} · ${equipo} · ${nombreInterfaz(entrega)}`;
   const enviadoMs = aMs(x.ts);
   const inicioMs = aMs(x.in_progress_at) || aMs(x.ack_at);
   const finMs = st === "done" || st === "blocked" ? (aMs(x.done_at) || aMs(x.updated_at)) : 0;
@@ -251,7 +253,7 @@ export function desdeEncargo(item, detalle) {
   let dur = "";
   if (inicioMs && finMs && finMs >= inicioMs) { const min = Math.round((finMs - inicioMs) / 60000); dur = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`; }
   const lineas = [
-    `Misión ${etiqueta} · ${nombre} · ${equipo}`,
+    `Misión ${etiqueta} · ${trabaja}`,
     `Acción: ${accion}`,
     ...(auto ? ["⏱ Lanzada sola por el contador: nadie eligió en 1 hora y salió la sugerencia 1 (la de más valor según los consejeros)."] : []),
     "",
@@ -266,8 +268,8 @@ export function desdeEncargo(item, detalle) {
     "",
     capturas.length ? `Capturas: ${capturas.length}` : (st === "done" ? "Capturas: el agente no adjuntó ninguna captura al encargo." : "Capturas: aún ninguna."),
   ];
-  const de = st === "done" || st === "blocked" ? `${nombre} · ${equipo}` : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)");
-  const para = st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : `${nombre} · ${equipo}`;
+  const de = st === "done" || st === "blocked" ? trabaja : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)");
+  const para = st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : trabaja;
   const cons = resolverConsejeroMision({
     ...x, nombre, de, para, accion, asunto: (auto ? "⏱ " : "") + accion, equipo,
   });
@@ -277,7 +279,7 @@ export function desdeEncargo(item, detalle) {
     consejero: cons.nombre, consejeroId: cons.id, consejeroCuenta: cons.cuenta,
     de,
     para,
-    destino: destino ? destino.id : "", nombre, equipo, agenteId: agenteIdDeNombre(nombre),
+    destino: destino ? destino.id : "", nombre, equipo, entrega, interfaz: nombreInterfaz(entrega), trabaja, agenteId: agenteIdDeNombre(nombre),
     asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + asunto(accion),
     accion, resultado,
     enviado: cuandoMadrid(enviadoMs), inicio: cuandoMadrid(inicioMs), fin: cuandoMadrid(finMs), duracion: dur,

@@ -2577,7 +2577,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <!-- AdmirAmp: ventana principal -->
-    <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px">
+    <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px;display:none">
       <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><canvas id="ampShadeLcd" width="110" height="9" title="Modo Windowshade: sigue sonando"></canvas><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampShade" title="Modo Windowshade (reducir a una franja)">▬</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
       <div class="skin-body">
       <canvas id="lcd" width="93" height="42" style="left:9px;top:6px"></canvas>
@@ -2600,7 +2600,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <!-- AdmirAmp: ecualizador -->
-    <div id="eqw" class="skin" data-group="amp" style="left:182px;top:132px;width:275px;height:116px">
+    <div id="eqw" class="skin" data-group="amp" style="left:182px;top:132px;width:275px;height:116px;display:none">
       <div class="atb"><i class="ln"></i><b>ECUALIZADOR</b><i class="ln"></i><span class="sbx" data-min="eqw" title="Minimizar">_</span><span class="sbx" data-max="eqw" title="Maximizar">□</span><span class="sbx" data-close="eqw">×</span></div>
       <div class="skin-body">
       <div class="sk tog on" id="eqOn" style="left:12px;top:5px;width:28px;height:12px">ON</div>
@@ -2611,7 +2611,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="eq-presets" id="eqPresetMenu" hidden></div>
     </div>
     <!-- AdmirAmp: lista -->
-    <div id="plw" class="skin" data-group="amp" style="left:182px;top:248px;width:275px;height:150px">
+    <div id="plw" class="skin" data-group="amp" style="left:182px;top:248px;width:275px;height:150px;display:none">
       <div class="atb"><i class="ln"></i><b>LISTA DE REPRODUCCIÓN</b><i class="ln"></i><span class="sbx" data-min="plw" title="Minimizar">_</span><span class="sbx" data-max="plw" title="Maximizar">□</span><span class="sbx" data-close="plw">×</span></div>
       <div id="plist" style="left:10px;top:18px;width:246px;height:102px"></div>
       <div class="plsb" style="left:259px;top:18px;width:7px;height:102px"><div></div></div>
@@ -10631,10 +10631,9 @@ function aplicarDaCom(d){
   if(typeof aplicarUnreadDaMails==='function') aplicarUnreadDaMails();
   if(typeof renderDaTree==='function') renderDaTree();
   if(qs('#mail').style.display==='block'&&MVIEW==='da') renderMail();
-  var hay=!!(d&&d.activos&&d.activos.length), w=qs('#dacli');
-  // Se muestra solo cuando un DeepAgent trabaja por orden de un consejero (sin robar el foco).
-  if(hay&&w.style.display!=='block'&&!DACOM.cerradoPorCarlos&&MODE==='interactive') openDaCli(false);
-  else if(w.style.display==='block') renderDaCli();
+  var w=qs('#dacli');
+  // t1287u: el CLI no se abre solo (ni al arrancar ni cuando un DeepAgent trabaja). Se abre desde Inicio, Ejecutar o un comando explícito.
+  if(w&&w.style.display==='block') renderDaCli();
 }
 function loadDaCom(force){
   if(typeof fetch!=='function') return;
@@ -12563,10 +12562,10 @@ function takeOver(){
   try{ restoreAmpState(); }catch(e){}
   document.body.classList.remove('attract');
   ssStop(); closeDeskMenu(); cancelIconDrag(); ghostEl.style.display='none'; ghostEl.style.visibility=''; ctaEl.style.display='none';
-  if(ICQ.open&&ICQG.on){ closeChat(); renderContacts(); }   // ICQGram pasa de la demo a los consejeros reales
-  openIcq();
-  applyWinLayout();
-  icqEstadoVisibilidad();            // t1420u: al pasar a interactivo (openIcq sin «usuario» = automático, plegado si nadie está en uso) programa el refresco de 15 min o lee si el dato está viejo
+  if(ICQ.open&&ICQG.on){ closeChat(); renderContacts(); }   // si venías de la demo, ICQGram pasa a los consejeros reales
+  // t1287u: por defecto no se abre ningún programa (ni ICQGram ni CLI). Quedan iconos y barra de tareas.
+  applyWinLayout();                  // solo recuerda posición y tamaño; no reabre ventanas
+  icqEstadoVisibilidad();            // t1420u: el refresco de 15 min sigue en segundo plano aunque ICQGram no esté abierto
   hideBoot();
   if(qs('#shut').style.display==='block'||qs('#shade').style.display==='block'){ qs('#shut').style.display='none'; qs('#shut').classList.remove('more'); qs('#shade').style.display='none'; }
   closeStart();
@@ -12582,7 +12581,40 @@ function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(
 function startDesktop(){
   MODE='attract'; RUN.token++; var tk=RUN.token;     // durante la carga, un toque la salta
   ghostEl.style.display='none'; ctaEl.style.display='none'; hintEl.style.display='none';
-  bootSeq(tk).then(function(){ if(RUN.token===tk) takeOver(); },function(e){ if(e!==ABORT&&RUN.token===tk) takeOver(); });
+  bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } });
+}
+/** Escritorio limpio al arrancar (t1287u): ningún programa abierto. No restaura ICQGram ni CLI aunque hubiera tamaño guardado.
+    Los comandos explícitos (?demo=1, pildora, matrix, hidef, Inicio, Ejecutar) siguen abriendo lo que se pida después. */
+function cerrarProgramasArranque(){
+  try{ closeStart(); }catch(e){}
+  try{ closeAmp(); }catch(e){}
+  try{ closeNote(); }catch(e){}
+  try{ closeNap(); }catch(e){}
+  try{ closeIcq(); }catch(e){}
+  try{ closeDaCli(); }catch(e){}
+  try{ closeBrowser(); }catch(e){}
+  try{ closeMedia(); }catch(e){}
+  try{ closeMail(); }catch(e){}
+  try{ closeTrash(); }catch(e){}
+  try{ closeAllFolders(); }catch(e){}
+  try{ closeDialogs(); }catch(e){}
+  try{ closeAsig(); }catch(e){}
+  try{ closeEnergia(); }catch(e){}
+  try{ closeVerAg(); }catch(e){}
+  try{ closeArq(); }catch(e){}
+  try{ closeCodex(); }catch(e){}
+  try{ closeDemoVentiladores(); }catch(e){}
+  try{ closeAsistentes(); }catch(e){}
+  try{ asOcultar(); }catch(e){}
+  try{ closeHelp(); }catch(e){}
+  try{ closeSinPublicar(); }catch(e){}
+  try{ closeFindDialog(); }catch(e){}
+  try{ closeDeskFind(); }catch(e){}
+  try{ closeDisplayProps(); }catch(e){}
+  try{ closeAdmiraDirector(); }catch(e){}
+  try{ closeControlRemoto(); }catch(e){}
+  try{ closeTbMenu(); }catch(e){}
+  try{ closeDeskMenu(); }catch(e){}
 }
 
 /* ---------- detección de visitas ---------- */

@@ -58,7 +58,9 @@ test("ICQGram: los grupos de consejeros van plegados si nadie está en uso y se 
   assert.match(html, /case 'chat': openIcq\(true\)/);                 // Inicio / icono
   assert.match(fn("toggleIcqTray"), /openIcq\(true\)/);                // bandeja
   assert.match(fn("toggleTask"), /key==='icq'&&MODE==='interactive'/); // restaurar desde la barra de tareas
-  assert.match(fn("takeOver"), /openIcq\(\);\s+applyWinLayout\(\);\s+icqEstadoVisibilidad\(\);/);   // al arrancar NO cuenta como abrir (sin «true»)
+  assert.match(fn("takeOver"), /applyWinLayout\(\);/);
+  assert.match(fn("takeOver"), /icqEstadoVisibilidad\(\);/);
+  assert.doesNotMatch(fn("takeOver"), /openIcq\s*\(/, "al arrancar no se abre ICQGram");
   assert.match(fn("icqFilaAbierta"), /icqEnUso\(c\)/);                 // el consejero en uso sale abierto
 });
 

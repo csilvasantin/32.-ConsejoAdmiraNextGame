@@ -248,6 +248,7 @@ test('en windows95/media solo el clip, la voz de la frase y el fotograma (WebP/A
     'deus-fotograma.avif', 'deus-fotograma.jpg', 'deus-fotograma.webp',
     'deus-voz-frase.m4a', 'deus-voz-frase.mp3', 'deus-voz-frase.webm',
     'deus-what-do-you-want.m4a', 'deus-what-do-you-want.mp3', 'deus-what-do-you-want.webm',
+    'dialing-progress.mp4', // Netscape: ventana «Dialing Progress» (Carlos t704u), nada que ver con Deus
   ]);
   for (const f of media) assert.ok(statSync(new URL('./windows95/media/' + f, import.meta.url)).size < 400000, f);
   const raiz = new URL('./', import.meta.url).pathname;

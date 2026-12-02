@@ -612,10 +612,14 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dispw .disp-panel.on{display:block}
 #dispw .disp-monitor{width:160px;height:118px;margin:0 auto 12px;padding:8px 10px 14px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080;position:relative}
 #dispw .disp-screen{width:100%;height:86px;background:#008080;box-shadow:inset 1px 1px #000,inset -1px -1px #fff;position:relative;overflow:hidden}
+#dispw .disp-wall{position:absolute;left:0;top:0;width:640px;height:452px;transform-origin:0 0;pointer-events:none;overflow:hidden;z-index:0}
+#dispw .disp-wall img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+#dispw .disp-wall .art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:200px;height:140px}
+#dispw .disp-wall .art svg,#dispw .disp-wall svg{display:block;width:100%;height:auto}
 #dispw .disp-screen:after{content:"";position:absolute;left:50%;bottom:-16px;width:48px;height:10px;margin-left:-24px;background:#808080;box-shadow:inset 1px 1px #fff,inset -1px -1px #000}
 #dispw .disp-base{position:absolute;left:50%;bottom:2px;width:72px;height:8px;margin-left:-36px;background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000}
-#dispw fieldset{margin:0;padding:10px 8px 8px;border:none;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#dispw legend{padding:0 5px;margin-left:6px}
+#dispw fieldset{margin:0;padding:10px 8px 8px;border:1px solid #808080;border-right-color:#fff;border-bottom-color:#fff;box-shadow:1px 1px 0 #fff}
+#dispw legend{padding:0 5px;margin-left:6px;background:#c0c0c0;color:#000;line-height:1}
 #dispw .disp-row{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
 #dispw select{flex:1;min-width:0;height:21px;border:0;padding:1px 2px;background:#fff;font:11px "MS Sans Serif",Tahoma,sans-serif;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #dispw .hint{margin:6px 0 0;line-height:14px;color:#000}
@@ -630,8 +634,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #admiradeskw #admiradeskPlayersWrap{flex:1 1 0;min-height:0;overflow:auto}
 #admiradeskw .admiradesk-todos,#admiradeskw .admiradesk-panel,#admiradeskw #admiradeskRefresh{flex:none}
 #admiradeskw .admiradesk-todos{display:flex;justify-content:flex-end;gap:6px;margin:4px 0}
-#admiradeskw fieldset{margin:6px 0;padding:6px 8px;border:none;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#admiradeskw legend{padding:0 5px}
+#admiradeskw fieldset{margin:6px 0;padding:6px 8px;border:1px solid #808080;border-right-color:#fff;border-bottom-color:#fff;box-shadow:1px 1px 0 #fff}
+#admiradeskw legend{padding:0 5px;background:#c0c0c0;color:#000;line-height:1}
 #admiradeskw .hint{margin:4px 0;line-height:14px;color:#000}
 #admiradeskw .admiradesk-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0}
 #admiradeskw .admiradesk-row .btn,#admiradeskw .admiradesk-panel .btn{margin:2px}
@@ -2600,7 +2604,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         </fieldset>
       </div>
       <div class="disp-panel on" data-panel="settings">
-        <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"></div><div class="disp-base"></div></div>
+        <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"><div class="disp-wall" id="dispWall"></div></div><div class="disp-base"></div></div>
         <fieldset>
           <legend>Modo de pantalla</legend>
           <label class="opt"><input type="radio" name="dispMode" value="monitor"> <b>Monitor</b> — escritorio 4:3 con el marco CRT</label>
@@ -11428,10 +11432,26 @@ function dispSyncUi(){
   DISP.dirty=false;
   if(typeof dispPreviewStart==='function') dispPreviewStart();
 }
+function syncDispWallpaper(){
+  var wall=qs('#wall'), dst=qs('#dispWall');
+  if(!wall||!dst) return;
+  dst.replaceChildren();
+  var n=wall.childNodes;
+  for(var i=0;i<n.length;i++) dst.appendChild(n[i].cloneNode(true));
+  var sw=wall.offsetWidth||640, sh=wall.offsetHeight||452;
+  var screen=dst.parentElement;
+  var tw=(screen&&screen.clientWidth)||140, th=(screen&&screen.clientHeight)||86;
+  var s=Math.min(tw/sw, th/sh);
+  if(!isFinite(s)||s<=0) s=86/452;
+  dst.style.width=sw+'px';
+  dst.style.height=sh+'px';
+  dst.style.transform='translate('+((tw-sw*s)/2)+'px,'+((th-sh*s)/2)+'px) scale('+s+')';
+}
 function dispSetTab(tab){
   DISP.tab=(tab==='ssaver'||tab==='taskbar')?tab:'settings';
   qsa('#dispw .tab').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-disptab')===DISP.tab); });
   qsa('#dispw .disp-panel').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-panel')===DISP.tab); });
+  if(DISP.tab==='settings') syncDispWallpaper();
 }
 function openDisplayProps(tab){
   var w=qs('#dispw'); if(!w) return;
@@ -11441,6 +11461,7 @@ function openDisplayProps(tab){
   w.style.display='block';
   addTask('dispw','Propiedades de Pantalla','ssaver',[w]);
   focusWin(w);
+  syncDispWallpaper();
 }
 function closeDisplayProps(){
   if(typeof dispPreviewStop==='function') dispPreviewStop();
@@ -11948,8 +11969,8 @@ function init(){
   // pantalla de carga y fondo: homenaje propio, o imagen propia si se configura
   if(CONFIG.bootImage){ qs('#boot .clouds').style.display='none'; qs('#boot .art').style.display='none'; var bi=new Image(); bi.src=CONFIG.bootImage; qs('#boot').insertBefore(bi,qs('#boot .bar')); }
   else qs('#boot .art').innerHTML=logoSVG('#ffffff','#ffffff','agBoot');
-  if(CONFIG.wallpaperImage){ var wi=new Image(); wi.src=CONFIG.wallpaperImage; qs('#wall').innerHTML=''; qs('#wall').appendChild(wi); }
-  else qs('#wall .art').innerHTML=logoSVG('#ffffff','#d8f4f4','agWall');
+  if(CONFIG.wallpaperImage){ var wi=new Image(); wi.src=CONFIG.wallpaperImage; qs('#wall').innerHTML=''; qs('#wall').appendChild(wi); if(wi.complete) syncDispWallpaper(); else wi.addEventListener('load',syncDispWallpaper); }
+  else { qs('#wall .art').innerHTML=logoSVG('#ffffff','#d8f4f4','agWall'); syncDispWallpaper(); }
   buildDesktop(); buildStart();
 
   // ventanas

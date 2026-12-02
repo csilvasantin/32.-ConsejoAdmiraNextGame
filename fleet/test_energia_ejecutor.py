@@ -40,6 +40,7 @@ class Admira(BaseHTTPRequestHandler):
 
 class T(unittest.TestCase):
     def test_vuelta_simulada(self):
+        REC["panel"].clear(); REC["admira"].clear()
         p = ThreadingHTTPServer(("127.0.0.1", 0), Panel); a = ThreadingHTTPServer(("127.0.0.1", 0), Admira)
         for s in (p, a): threading.Thread(target=s.serve_forever, daemon=True).start()
         os.environ.update({"ADMIRA_PANEL_URL": "http://127.0.0.1:%d" % p.server_port, "ADMIRA_ENERGIA_URL": "http://127.0.0.1:%d/api" % a.server_port, "WIN95_ENERGIA_SECRET": "k" * 40})
@@ -59,6 +60,25 @@ class T(unittest.TestCase):
         self.assertNotIn("10.1.2.3", txt); self.assertNotIn("u@", txt)
         c = [r for r in REC["admira"] if r.get("id") == "c"][0]
         self.assertFalse(c["ok"])
+
+    def test_vuelta_real_respeta_simulado_de_la_orden(self):
+        REC["panel"].clear(); REC["admira"].clear()
+        p = ThreadingHTTPServer(("127.0.0.1", 0), Panel); a = ThreadingHTTPServer(("127.0.0.1", 0), Admira)
+        for s in (p, a): threading.Thread(target=s.serve_forever, daemon=True).start()
+        os.environ.update({"ADMIRA_PANEL_URL": "http://127.0.0.1:%d" % p.server_port, "ADMIRA_ENERGIA_URL": "http://127.0.0.1:%d/api" % a.server_port, "WIN95_ENERGIA_SECRET": "k" * 40, "ADMIRA_ENERGIA_REAL": "1"})
+        tf = os.path.join(AQUI, ".tok-test-real"); open(tf, "w").write("tok-panel"); os.environ["ADMIRA_PANEL_TOKEN_FILE"] = tf
+        try:
+            spec = importlib.util.spec_from_file_location("ej_real", os.path.join(AQUI, "energia-ejecutor.py")); ej = importlib.util.module_from_spec(spec); spec.loader.exec_module(ej)
+            self.assertTrue(ej.REAL)
+            self.assertEqual(ej.vuelta(), 3)
+        finally:
+            os.remove(tf); p.shutdown(); a.shutdown(); os.environ.pop("ADMIRA_ENERGIA_REAL", None)
+        self.assertEqual(REC["panel"][0], ("/apagar", {"pcs": ["04"], "dry": False}), "orden real llega al panel con dry=False")
+        self.assertEqual(REC["panel"][1][0], "/encender")
+        self.assertIs(REC["panel"][1][1]["dry"], True, "la orden marcada simulación sigue en dry")
+        self.assertEqual(len(REC["panel"]), 2, "la orden con macstudio no llega al panel")
+        txt = json.dumps(REC["admira"])
+        self.assertNotIn("10.1.2.3", txt); self.assertNotIn("u@", txt)
 
 
 if __name__ == "__main__":

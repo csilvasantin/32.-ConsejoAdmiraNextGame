@@ -14,13 +14,15 @@
     button[aria-pressed="true"] { background: #b7dcff; color: #101927; }
     .screen { background: #1b2c45; }
     .screen h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 3rem); color: #b7dcff; }
+    a { color: #b7dcff; }
   </style>
 </head>
 <body>
   <main>
     <h1>Demo PlayerSegmentado</h1>
-    <p>Montseny 19 · Señal de puerta simulada</p>
-    <p><a href="https://admira.tv/videoanalytics/xtore/" target="_blank" rel="noopener" style="color:#b7dcff">Abrir demo con Puerta Cam y Philips07</a></p>
+    <p>Santa Rosa 19 · Señal de puerta simulada</p>
+    <p>Esta página es un recorrido de ejemplo, sin cámara. La demo real está en Xtore: detecta quién pasa por Puerta Cam (persona, bici, coche o moto; sin caras ni edad) y cambia lo que emite la Philips07 de la sala Terminator.</p>
+    <p><a href="https://admira.tv/videoanalytics/xtore/" target="_blank" rel="noopener">Abrir la demo Xtore en la Philips07 (Puerta Cam)</a></p>
     <section aria-label="Señal de puerta">
       <div class="controls" id="signals" aria-label="Elegir señal">
         <button type="button" data-signal="idle" aria-pressed="true">Sin paso</button>
@@ -36,7 +38,7 @@
       <p id="decision">Sin paso · Atraer</p>
       <h2 id="creative">Descubre la colección</h2>
     </section>
-    <p>Las piezas de ejemplo muestran cómo cambia el escaparate con cada señal.</p>
+    <p>Las piezas de ejemplo muestran cómo cambia el escaparate con cada señal. En Windows 95, Inicio → Documentos → Demo PlayerSegmentado abre la demo real.</p>
   </main>
   <script>
     const scenes = {

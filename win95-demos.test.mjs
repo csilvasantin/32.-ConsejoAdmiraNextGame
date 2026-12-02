@@ -110,3 +110,12 @@ test("iconos de acceso directo por proyecto existen y están cableados", () => {
   assert.equal(existsSync(join(root, "windows95/icons/demo-matrix-16.png")), true);
   assert.equal(existsSync(join(root, "windows95/icons/demo-matrix-32.png")), true);
 });
+
+test("el simulacro de PlayerSegmentado es Santa Rosa 19 y enlaza a Xtore/Philips07", () => {
+  const page = readFileSync(join(root, "windows95/demo-zapatillas.html"), "utf8");
+  assert.match(page, /Santa Rosa 19/);
+  assert.doesNotMatch(page, /Montseny 19/);
+  assert.match(page, /https:\/\/admira\.tv\/videoanalytics\/xtore\//);
+  assert.match(page, /Philips07/);
+  assert.match(page, /sin cámara/);
+});

@@ -156,7 +156,9 @@ test("Win95: arranque por defecto con la distribución de Carlos (columna izq., 
   assert.match(html, /trash:\{left:564,top:378\}/);
   assert.match(html, /id="icq"[^>]*left:236px;top:118px;width:320px;height:330px/);
   assert.match(html, /DESK_RIGHT_COL-ww-8/);
-  assert.match(html, /openIcq\(\);\s*applyWinLayout\(\);/);
+  assert.match(html, /cerrarProgramasArranque\(\); takeOver\(\);/);
+  assert.match(html, /function takeOver\(\)[\s\S]*?applyWinLayout\(\);/);
+  assert.doesNotMatch(html.slice(html.indexOf("function takeOver("), html.indexOf("function backToDemo(")), /openIcq\s*\(/);
   assert.match(html, /if\(!data\|\|data\.v!==DESK_LAYOUT_VER/);
 });
 

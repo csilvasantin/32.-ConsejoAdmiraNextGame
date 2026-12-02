@@ -7,7 +7,7 @@
  *
  * - Fuente única de las caras: digitalavatar.ai/nube.html?personaje=<id> (el mismo cargador compartido que
  *   usa /admirito, /bugito, /arquitecto… en admiranext.com). Aquí NO se copian ni se inventan: solo se enchufan.
- * - Por defecto no aparece ninguno: el escritorio sigue con ICQGram y CLI. Un asistente solo sale cuando
+ * - Por defecto no aparece ninguno: el escritorio arranca vacío (solo iconos y barra de tareas). Un asistente solo sale cuando
  *   alguien lo invoca (Inicio → Programas → Asistentes Admira, Configuración, o Ejecutar → «admirito»).
  * - Sin permisos de micro, cámara ni nada: la cara va en un marco sin «allow».
  * - Módulo puro (sin DOM): lo prueba win95-asistentes.test.mjs.

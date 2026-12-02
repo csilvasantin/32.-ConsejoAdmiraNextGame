@@ -14,11 +14,11 @@ export const MAX_HISTORIAL = 40;
 export const MAX_HTML = 12000;
 export const MAX_IMAGENES = 4;
 export const MAX_ENLACES = 12;
-/** Topes de los endpoints que ya existen: escribir-consejero (300) y arquitecto (1500). */
-export const MAX_ENVIO_CONSEJERO = 300;
+/** Topes de los endpoints que ya existen: escribir-consejero (1500) y arquitecto (1500). */
+export const MAX_ENVIO_CONSEJERO = 1500;
 export const MAX_ENVIO_MISION = 1500;
 export const CARPETA_RAIZ = "general";
-export const ESTADOS_IDEA = Object.freeze({ borrador: "Borrador", consejo: "Con el Consejo", mision: "Misión enviada" });
+export const ESTADOS_IDEA = Object.freeze({ borrador: "Borrador", consejo: "Con el Consejo", mision: "Misión enviada", trabajando: "Trabajando", entregado: "Entregado" });
 
 const ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
@@ -159,7 +159,7 @@ export function normalizarEstado(raw) {
 
 function normalizarEvento(e) {
   if (!e || typeof e !== "object") return null;
-  const tipo = e.tipo === "consejero" || e.tipo === "mision" || e.tipo === "nota" ? e.tipo : null;
+  const tipo = e.tipo === "consejero" || e.tipo === "mision" || e.tipo === "nota" || e.tipo === "trabajo" || e.tipo === "entrega" ? e.tipo : null;
   if (!tipo) return null;
   return {
     tipo,
@@ -244,8 +244,12 @@ export function aplicar(estadoIn, body, { ahora = Date.now() } = {}) {
     const i = idea(b.id); if (!i) return err("idea no encontrada");
     const e = normalizarEvento({ tipo: b.tipo, a: b.a, encargo: b.encargo, nota: b.nota, cuando: ahora });
     if (!e) return err("evento inválido");
+    if (e.tipo === "entrega" && i.estado !== "trabajando") return err("solo se entrega una idea trabajando");
+    if (e.tipo === "trabajo" && !["borrador", "consejo", "mision"].includes(i.estado)) return err("la idea ya está trabajando o entregada");
     i.historial = i.historial.concat(e).slice(-MAX_HISTORIAL);
-    if (e.tipo === "mision") i.estado = "mision";
+    if (e.tipo === "trabajo") i.estado = "trabajando";
+    else if (e.tipo === "entrega") i.estado = "entregado";
+    else if (e.tipo === "mision" && !["trabajando", "entregado"].includes(i.estado)) i.estado = "mision";
     else if (e.tipo === "consejero" && i.estado === "borrador") i.estado = "consejo";
     i.editada = ahora; return fin(i);
   }

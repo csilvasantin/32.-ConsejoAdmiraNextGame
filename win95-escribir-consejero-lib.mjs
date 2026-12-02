@@ -13,7 +13,7 @@
 import { ORDENADORES } from "./win95-asignacion-lib.mjs";
 import { PERSONA_INBOX, NOMBRES, PERSONAS } from "./chat-hilo-lib.mjs";
 
-export const MAX_TEXTO = 300;
+export const MAX_TEXTO = 1500;
 export const MIN_TEXTO = 1;
 
 export const CONSEJEROS_ESCRIBIR = Object.freeze([

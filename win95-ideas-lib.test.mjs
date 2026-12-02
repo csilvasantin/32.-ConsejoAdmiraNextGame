@@ -82,3 +82,21 @@ test("index.html: Nuevas Ideas cuelga de Sin publicar y abre su ventana", () => 
   assert.match(html, /function abrirNuevasIdeas\(\)/);
   assert.match(html, /qs\('#mfIdeas'\)/);
 });
+
+test("trabajo y entrega se conservan ante eventos tardíos y al normalizar KV", () => {
+  let r = aplicar(null, { op: "idea", titulo: "Piloto" });
+  const id = r.item.id;
+  const evento = (tipo) => { r = aplicar(r.estado, { op: "evento", id, tipo, encargo: 123 }); return r; };
+  assert.equal(aplicar(r.estado, { op: "evento", id, tipo: "entrega" }).ok, false);
+  evento("consejero"); evento("mision"); evento("trabajo");
+  assert.equal(r.item.estado, "trabajando");
+  evento("mision"); evento("consejero");
+  assert.equal(r.item.estado, "trabajando");
+  evento("entrega"); evento("mision"); evento("consejero");
+  assert.equal(r.item.estado, "entregado");
+  const st = normalizarEstado(JSON.stringify(r.estado));
+  assert.equal(st.ideas[0].estado, "entregado");
+  assert.ok(st.ideas[0].historial.some((e) => e.tipo === "trabajo"));
+  assert.ok(st.ideas[0].historial.some((e) => e.tipo === "entrega"));
+  assert.equal(aplicar(st, { op: "evento", id, tipo: "trabajo" }).ok, false);
+});

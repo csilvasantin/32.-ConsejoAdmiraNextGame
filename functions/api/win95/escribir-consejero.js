@@ -9,10 +9,10 @@
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import {
-  BOT_INBOX, anadirTurno, identidadDeEmail, emailGoogle, claveHilo, MAX_TEXTO_WIN95,
+  BOT_INBOX, anadirTurno, identidadDeEmail, emailGoogle, claveHilo,
 } from "../../../chat-hilo-lib.mjs";
 import { kv, cargarHilo } from "../../../chat-hilo-http.mjs";
-import { validarEscritura, cuerpoInbox, esPersonaConHilo } from "../../../win95-escribir-consejero-lib.mjs";
+import { MAX_TEXTO, validarEscritura, cuerpoInbox, esPersonaConHilo } from "../../../win95-escribir-consejero-lib.mjs";
 import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 
 const RATE_MS = 20000;
@@ -52,7 +52,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const urls = imgs.imagenes.map((x) => x.url);
   const v = validarEscritura({ ...body, _nImagenes: urls.length });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
-  if (v.texto.length > MAX_TEXTO_WIN95) return json({ ok: false, error: "texto demasiado largo (máx. 300)" }, 400);
+  if (v.texto.length > MAX_TEXTO) return json({ ok: false, error: "texto demasiado largo (máx. 1500)" }, 400);
 
   const email = await emailGoogle(request, env, f);
   const identidad = identidadDeEmail(email || "");

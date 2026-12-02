@@ -526,6 +526,15 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dun .dunb{display:flex;align-items:center;padding:12px 12px 4px;line-height:16px}
 #dun .dunb svg{flex:none;width:40px;height:32px;margin-right:12px}
 #dun .acts{text-align:center;padding:10px 0 6px}
+/* Primera conexión de Netscape = la ventana «Dialing Progress» de Windows 95 con su sonido de módem (Carlos t704u, 02-12-2026).
+   Fuente: Short de YouTube vCruM_HL1I8 (6 s), recortado a la ventana (718×360) → media/dialing-progress.mp4. Sin controles ni marco propio:
+   el vídeo ES la ventana. Si el vídeo no arranca con sonido, #dun vuelve al diálogo «Conectar a» + módem sintético. */
+#dun .dunvid{display:none;position:relative;width:100%;height:100%}
+#dun .dunvid video{display:block;width:100%;height:100%;background:#008080;pointer-events:none}
+#dun .dunvid #dunVx{position:absolute;right:4px;top:6px;width:22px;height:20px;padding:0;border:0;background:transparent;cursor:default;-webkit-tap-highlight-color:transparent}
+#dun.dunv{padding:0;background:none;box-shadow:none;width:360px!important;height:181px!important}
+#dun.dunv .tb,#dun.dunv .dunb,#dun.dunv .acts,#dun.dunv .grip{display:none}
+#dun.dunv .dunvid{display:block}
 /* página de 1997 */
 .p97{padding:10px 14px 14px;font:13px/1.35 "Times New Roman",Times,serif;color:#000;background-color:#ece6d6;background-image:radial-gradient(#d6ccb4 1px,transparent 1px);background-size:6px 6px}
 .p97 a{color:#0000ee;text-decoration:underline;cursor:pointer}
@@ -2341,6 +2350,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span class="t">Conectar a</span><span class="x" data-min="dun">_</span><span class="x" data-max="dun" title="Maximizar">□</span><span class="x gap" id="dunX">×</span></div>
       <div class="dunb"><svg viewBox="0 0 40 32"><rect x="1.5" y="3.5" width="15" height="12" fill="#c0c0c0" stroke="#000"/><rect x="3.5" y="5.5" width="11" height="8" fill="#008080"/><rect x="23.5" y="13.5" width="15" height="12" fill="#c0c0c0" stroke="#000"/><rect x="25.5" y="15.5" width="11" height="8" fill="#008080"/><path d="M9 16v6h22v-2" fill="none" stroke="#000" stroke-dasharray="2 1"/></svg><div><b>AdmiraNeXT Online</b><br>Estado: <span id="dunSt">Marcando…</span></div></div>
       <div class="acts"><button class="btn" id="dunCancel">Cancelar</button></div>
+      <div class="dunvid" id="dunVid"><video id="dunVideo" src="/windows95/media/dialing-progress.mp4" preload="auto" playsinline disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" tabindex="-1" aria-label="Dialing Progress"></video><button type="button" id="dunVx" aria-label="Cancelar" tabindex="-1"></button></div>
     </div>
     <!-- Bandeja de entrada -->
     <div id="mail" class="win" style="left:70px;top:46px;width:500px;height:320px;display:none">
@@ -8643,18 +8653,63 @@ function wireChrome(){
   });
 }
 
+/* Vídeo «Dialing Progress» (Carlos t704u, 02-12-2026; Short de YouTube vCruM_HL1I8, recortado a la ventana de Win95).
+   Se llama de forma síncrona desde dialUp(), dentro del clic que abre Netscape/Inicio, para que play() con sonido cuente como gesto del usuario.
+   Resuelve 'ended' (terminó), 'stop' (Cancelar / X / cerrar Netscape) o 'fail' (no carga, no arranca o el navegador bloquea el sonido → fallback al módem sintético). */
+var DUNV={fin:null};
+function dunVideoPlay(){
+  return new Promise(function(res){
+    var v=qs('#dunVideo'), done=false, tStart=0, tEnd=0;
+    if(!v||typeof v.play!=='function'){ res('fail'); return; }
+    function fin(r){
+      if(done) return; done=true; clearTimeout(tStart); clearTimeout(tEnd); DUNV.fin=null;
+      ['ended','error','playing'].forEach(function(ev){ v.removeEventListener(ev,on[ev]); });
+      res(r);
+    }
+    var on={
+      ended:function(){ fin('ended'); },
+      error:function(){ fin('fail'); },
+      playing:function(){ clearTimeout(tStart); var rest=((isFinite(v.duration)&&v.duration>0?v.duration:6.3)-v.currentTime)*1000+2500; tEnd=setTimeout(function(){ fin('ended'); },rest); }
+    };
+    DUNV.fin=fin;
+    ['ended','error','playing'].forEach(function(ev){ v.addEventListener(ev,on[ev]); });
+    tStart=setTimeout(function(){ try{ v.pause(); }catch(e){} fin('fail'); },3500);
+    try{
+      v.currentTime=0; v.loop=false; v.controls=false;
+      var sv=(typeof SYSVOL==='object'&&SYSVOL)?SYSVOL:{v:1,muted:false};
+      v.muted=!!sv.muted; v.volume=clamp(+sv.v||0,0,1);
+      var p=v.play();
+      if(p&&p.catch) p.catch(function(){ try{ v.pause(); }catch(e){} fin('fail'); });
+    }catch(e){ fin('fail'); }
+  });
+}
+function dunVideoStop(){
+  var v=qs('#dunVideo'); if(v){ try{ v.pause(); v.currentTime=0; }catch(e){} }
+  if(DUNV.fin) DUNV.fin('stop');
+}
+function dunMode(video){
+  var d=qs('#dun'); d.classList.toggle('dunv',!!video); d.style.left=video?'140px':'180px';
+}
 async function dialUp(){
   var id=++BR.dialId, d=qs('#dun'), st=qs('#dunSt');
-  BR.dialing=true; d.style.display='block'; focusWin(d); sfxModem();
-  st.textContent='Marcando…'; brStatus('Marcando a AdmiraNeXT Online…',0);
-  await sleep(1400); if(id!==BR.dialId) return;
-  st.textContent='Negociando la conexión…'; await sleep(1300); if(id!==BR.dialId) return;
-  st.textContent='Verificando usuario y contraseña…'; await sleep(900); if(id!==BR.dialId) return;
-  st.textContent='Conectado a 28.800 bps'; await sleep(700); if(id!==BR.dialId) return;
-  d.style.display='none'; BR.dialing=false; BR.online=true;
+  BR.dialing=true; dunMode(true); d.style.display='block'; focusWin(d);
+  brStatus('Marcando a AdmiraNeXT Online…',0);
+  var r=await dunVideoPlay(); if(id!==BR.dialId) return;
+  if(r==='ended'){
+    brStatus('Conectado a 28.800 bps',0); await sleep(250); if(id!==BR.dialId) return;
+  } else {
+    // Fallback: sin vídeo con sonido, el diálogo «Conectar a» de siempre con el módem sintético.
+    dunVideoStop(); dunMode(false); sfxModem();
+    st.textContent='Marcando…';
+    await sleep(1400); if(id!==BR.dialId) return;
+    st.textContent='Negociando la conexión…'; await sleep(1300); if(id!==BR.dialId) return;
+    st.textContent='Verificando usuario y contraseña…'; await sleep(900); if(id!==BR.dialId) return;
+    st.textContent='Conectado a 28.800 bps'; await sleep(700); if(id!==BR.dialId) return;
+  }
+  d.style.display='none'; dunMode(false); BR.dialing=false; BR.online=true;
   if(BR.open){ focusWin(qs('#brw')); var pk=BR.pend; BR.pend=null; brGo(pk&&PAGES[pk]?pk:'home'); }
 }
-function cancelDial(){ BR.dialId++; BR.dialing=false; BR.pend=null; qs('#dun').style.display='none'; brStatus('No se ha podido conectar. Pulsa Inicio para volver a intentarlo.',0); }
+function cancelDial(){ BR.dialId++; BR.dialing=false; BR.pend=null; dunVideoStop(); qs('#dun').style.display='none'; dunMode(false); brStatus('No se ha podido conectar. Pulsa Inicio para volver a intentarlo.',0); }
 function openBrowser(){
   var w=qs('#brw'); w.style.display='block'; BR.open=true;
   addTask('brw',CONFIG.names.browser,'browser',[w]); focusWin(w);
@@ -8663,7 +8718,7 @@ function openBrowser(){
 function closeBrowser(){
   brChromeClose();
   brExitFs();
-  BR.loadId++; BR.dialId++; BR.dialing=false; BR.online=false; BR.open=false; BR.loaded=false; BR.page=null; BR.hist=[]; BR.pos=-1; BR.pend=null; BR.tabs=[brTabNuevo()]; BR.tab=0; closeBrMenu(); brRenderTabs();
+  BR.loadId++; BR.dialId++; dunVideoStop(); BR.dialing=false; BR.online=false; BR.open=false; BR.loaded=false; BR.page=null; BR.hist=[]; BR.pos=-1; BR.pend=null; BR.tabs=[brTabNuevo()]; BR.tab=0; closeBrMenu(); brRenderTabs();
   qs('#brw').style.display='none'; qs('#dun').style.display='none'; removeTask('brw');
   qs('#brPage').innerHTML=''; qs('#brUrl').value=''; brSecure(''); qs('#brT').textContent=CONFIG.names.browser; qs('#brThrob').classList.remove('on'); brStatus('Sin conexión',0); brButtons();
 }
@@ -8694,7 +8749,7 @@ function wireBrowser(){
   qsa('#brw [data-dgo]').forEach(function(b){ b.addEventListener('click',function(){ var g=b.getAttribute('data-dgo'); if(g==='@find') find(); else if(g==='novedades') brNovedades(); else if(g==='@soft') msgBox('Software','Netscape Navigator 4.0 beta (18 MB)\nTiempo estimado de descarga: 1 h 52 min.','info'); else brGo(g); }); });
   qs('[data-close="brw"]').addEventListener('click',closeBrowser);
   qs('[data-min="brw"]').addEventListener('click',function(){ minimize('brw'); });
-  qs('#dunCancel').addEventListener('click',cancelDial); qs('#dunX').addEventListener('click',cancelDial);
+  qs('#dunCancel').addEventListener('click',cancelDial); qs('#dunX').addEventListener('click',cancelDial); qs('#dunVx').addEventListener('click',cancelDial);
   wireChrome();
   brButtons();
 }

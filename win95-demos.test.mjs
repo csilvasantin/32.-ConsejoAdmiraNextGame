@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 5);
+  assert.equal(list.length, 6);
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "Demo AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -55,14 +55,19 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("matrix").action, "demo-matrix");
+  assert.equal(list[5].id, "sincro-philips07");
+  assert.equal(list[5].label, "Sincro Philips07");
+  assert.equal(list[5].url, null);
+  assert.equal(list[5].action, "sincro-philips07");
+  assert.equal(demoById("sincro-philips07").action, "sincro-philips07");
   assert.equal(demoById("no-existe"), null);
 });
 
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 5);
-  assert.equal(DEMOS.length, 5);
+  assert.equal(listDemos().length, 6);
+  assert.equal(DEMOS.length, 6);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 

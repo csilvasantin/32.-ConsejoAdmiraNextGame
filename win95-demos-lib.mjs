@@ -49,6 +49,13 @@ export const DEMOS = Object.freeze([
     action: 'demo-ventiladores',
     ico: 'demoVent',
   }),
+  Object.freeze({
+    id: 'sincro-philips07',
+    label: 'Sincro Philips07',
+    url: null,
+    action: 'sincro-philips07',
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */

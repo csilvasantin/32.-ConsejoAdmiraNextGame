@@ -38,6 +38,7 @@ export const HELP_TEXT = [
   '',
   'DEMO Y AYUDA',
   '  demo                           — demostración del ratón fantasma',
+  '  sincro · philips07             — panel Sincro Philips07 (ojos remotos y pruebas)',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -291,6 +292,9 @@ export function parseRunCommand(raw) {
   if (crt) return crt;
   if (cmd === 'demo' || cmd === 'demostracion') {
     return { ok: true, action: 'demo', raw: original, canonical: 'demo' };
+  }
+  if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
+    return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };
   }
   if (cmd === 'cli' || cmd === 'deepagents' || cmd === 'command' || cmd === 'cmd' || cmd === 'terminal') {
     return { ok: true, action: 'cli', raw: original, canonical: 'cli' };

@@ -871,6 +871,14 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:13px}
+#sincroph .sp-grid{display:flex;flex-direction:column;gap:6px}
+#sincroph .sp-frame-wrap{background:#000;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#sincroph #spFrame{max-width:100%;max-height:220px;display:block}
+#sincroph .sp-vacio{color:#c0c0c0;padding:20px;text-align:center}
+#sincroph .sp-estado{margin:0;line-height:14px}
+#sincroph .sp-estado b{display:inline-block;min-width:72px}
+#sincroph .sp-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+#sincroph .sp-log{color:#404040;margin:2px 0 0;line-height:13px;min-height:26px}
 #asistf.win{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #asistf.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden}
 #asistf .asist-globo{position:relative;margin:0 0 12px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #808080;min-height:56px;line-height:14px;font:12px "MS Sans Serif",Tahoma,sans-serif;color:#000}
@@ -2712,6 +2720,24 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdCerrar" type="button">Cerrar</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
+    </div>
+  </div>
+  <div id="sincroph" class="win dlg" style="left:120px;top:40px;width:640px;height:480px;display:none" aria-label="Sincro Philips07">
+    <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Sincro Philips07</span><span class="x" data-min="sincroph">_</span><span class="x gap" data-close="sincroph">×</span></div>
+    <div class="body">
+      <div class="sp-grid">
+        <div class="sp-frame-wrap"><img id="spFrame" alt="Ojos Remotos · Philips07" hidden><div class="sp-vacio" id="spVacio">Sin frame. El puente del 04 aún no ha subido foto.</div></div>
+        <p class="sp-estado" id="spPareja">Pareja: …</p>
+        <p class="sp-estado">Emite: <b id="spEmite">sin dato</b></p>
+        <p class="sp-estado">Telemetría: <span id="spTele">sin dato</span> · Frame: <span id="spTaken">sin dato</span></p>
+        <div class="sp-acc">
+          <button class="btn" id="spPersona" type="button">Persona</button>
+          <button class="btn" id="spBici" type="button">Bici</button>
+          <button class="btn" id="spCoche" type="button">Coche</button>
+          <button class="btn" id="spBase" type="button">Base</button>
+        </div>
+        <p class="sp-log" id="spLog" role="status">Enviado: <span id="spEnviado">—</span><br>Cambio observado: <span id="spCambio">—</span></p>
+      </div>
     </div>
   </div>
   <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
@@ -5336,6 +5362,7 @@ function dispatchRun(r){
   if(r.action==='deus-direct'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openDeus) window.Win95DeusBoot.openDeus(); return; }
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
+  if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
@@ -11323,6 +11350,7 @@ function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
+        if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
   openBrowser();
@@ -11441,6 +11469,78 @@ function openDemoVentiladores(){
   addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);
 }
 function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; w.style.display='none'; removeTask('ventdemo'); }
+var SP={timer:null,antes:null,cableado:false};
+function spLib(){ return window.Win95SincroPhilips; }
+function spCablear(){
+  if(SP.cableado) return;
+  var w=qs('#sincroph'); if(!w) return;
+  qs('[data-close="sincroph"]',w).addEventListener('click',closeSincroPhilips);
+  var mn=qs('[data-min="sincroph"]',w); if(mn) mn.addEventListener('click',function(){ minimize('sincroph'); });
+  makeDraggable(qs('.tb',w),w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  function bind(id,kind){ var b=qs('#'+id); if(b) b.addEventListener('click',function(){ spProbar(kind); }); }
+  bind('spPersona','persona'); bind('spBici','bici'); bind('spCoche','coche'); bind('spBase','base');
+  SP.cableado=true;
+}
+function spHora(v){ var L=spLib(); return L&&L.formatHoraMadrid? L.formatHoraMadrid(v): (v||'sin dato'); }
+async function spRefrescar(){
+  var L=spLib(); if(!L) return;
+  var img=qs('#spFrame'), vacio=qs('#spVacio');
+  try{
+    var fr=await fetch(L.OJOS_URL+'?t='+Date.now(),{credentials:'include',cache:'no-store'});
+    if(fr.status===401){ if(vacio) vacio.textContent='Entra en admira.live para ver el frame.'; if(img) img.hidden=true; if(vacio) vacio.hidden=false; }
+    else if(fr.ok){
+      var blob=await fr.blob();
+      var taken=fr.headers.get('x-ojos-taken-at');
+      if(qs('#spTaken')) qs('#spTaken').textContent=spHora(taken);
+      if(img){ img.src=URL.createObjectURL(blob); img.hidden=false; }
+      if(vacio) vacio.hidden=true;
+    } else { if(img) img.hidden=true; if(vacio){ vacio.hidden=false; vacio.textContent='Sin frame. El puente del 04 aún no ha subido foto.'; } }
+  }catch(e){ if(img) img.hidden=true; if(vacio){ vacio.hidden=false; vacio.textContent='No se pudo leer Ojos Remotos.'; } }
+  try{
+    var er=await fetch(L.ESTADO_URL,{credentials:'include',cache:'no-store',headers:{accept:'application/json'}});
+    if(er.ok){
+      var est=await er.json();
+      if(qs('#spPareja')) qs('#spPareja').textContent='Pareja: '+(est.pantalla||'')+' / '+(est.alias||'')+' → '+(est.pareja||L.SIN_DATO)+' ('+(est.modo||L.SIN_DATO)+')';
+      if(qs('#spEmite')) qs('#spEmite').textContent=est.emite||L.SIN_DATO;
+      if(qs('#spTele')) qs('#spTele').textContent=est.telemetria||L.SIN_DATO;
+      if(SP.enviando && L.cambioObservado && L.cambioObservado(SP.antes,est)){
+        if(qs('#spCambio')) qs('#spCambio').textContent=spHora(new Date());
+        SP.enviando=false; SP.antes=est;
+      } else if(!SP.enviando) SP.antes=est;
+    }
+  }catch(e){}
+}
+async function spProbar(boton){
+  var L=spLib(); if(!L) return;
+  var kind=L.kindForButton(boton);
+  var body=L.payloadAudiencia(kind);
+  if(!body) return;
+  SP.antes=SP.antes||{emite:(qs('#spEmite')&&qs('#spEmite').textContent)||L.SIN_DATO};
+  SP.enviando=true;
+  var ahora=new Date();
+  if(qs('#spEnviado')) qs('#spEnviado').textContent=spHora(ahora)+' · '+boton;
+  if(qs('#spCambio')) qs('#spCambio').textContent='esperando…';
+  try{
+    var r=await fetch(L.AUDIENCIA_URL,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    var t=await r.text();
+    var j={}; try{ j=JSON.parse(t);}catch(e2){}
+    if(r.status===401){ if(qs('#spCambio')) qs('#spCambio').textContent='hace falta la sesión de admira.tv (el mismo Google).'; SP.enviando=false; return; }
+    if(!r.ok||j.ok===false){ if(qs('#spCambio')) qs('#spCambio').textContent='error ' + r.status + (j.error?(' · '+j.error):''); SP.enviando=false; return; }
+    setTimeout(spRefrescar, 800);
+  }catch(e){ if(qs('#spCambio')) qs('#spCambio').textContent='no se pudo enviar'; SP.enviando=false; }
+}
+function openSincroPhilips(){
+  var w=qs('#sincroph'); if(!w) return;
+  spCablear();
+  w.style.display='block';
+  if(TASKS.sincroph&&TASKS.sincroph.min) toggleTask('sincroph');
+  addTask('sincroph','Sincro Philips07','demoAdmira',[w]); focusWin(w);
+  spRefrescar();
+  if(SP.timer) clearInterval(SP.timer);
+  SP.timer=setInterval(spRefrescar, 2000);
+}
+function closeSincroPhilips(){ var w=qs('#sincroph'); if(!w) return; w.style.display='none'; removeTask('sincroph'); if(SP.timer){ clearInterval(SP.timer); SP.timer=null; } }
 var MATRIX_DEMO={on:false,token:0,esc:null};
 function cancelDemoMatrix(){
   if(!MATRIX_DEMO.on&&!MATRIX_DEMO.esc) { MATRIX_DEMO.token++; return; }
@@ -11700,6 +11800,7 @@ function fillStartSub(kind){
     item('ssaver','Protector de pantalla...',function(){ openDisplayProps('ssaver'); });
     item('startSettings','Barra de tareas...',function(){ openDisplayProps('taskbar'); });
     item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
+    item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
     item('startSettings','Energía de AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
   } else if(kind==='find'){
@@ -12806,6 +12907,12 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-ventiladores';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
+</script>
+<script type="module">
+  /* Sincro Philips07 (2-dic-2026, t158u): ojos remotos + pruebas de audiencia. */
+  import * as Win95SincroPhilips from '/win95-sincro-philips07-lib.mjs?v=20261202-sincro';
+  window.Win95SincroPhilips = Win95SincroPhilips;
+  window.dispatchEvent(new Event('win95-sincro-philips-ready'));
 </script>
 <script type="module">
   import * as Win95VerAgEscenarios from '/win95-ver-agentes-escenarios-lib.mjs?v=20261130-escenarios';

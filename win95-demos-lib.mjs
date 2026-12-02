@@ -27,6 +27,13 @@ export const DEMOS = Object.freeze([
     url: URL_DEMO_PORTAVENTURANEXT,
     ico: 'demoPan',
   }),
+  // Carlos 2-dic-2026 (t701u): tienda virtual Stranger Things de la demo PortAventuraNeXT.
+  Object.freeze({
+    id: 'tienda-stranger-things',
+    label: 'Demo Tienda Virtual Stranger Things',
+    url: 'https://tienda-3d-demo.pages.dev/',
+    ico: 'demoPan',
+  }),
   Object.freeze({
     id: 'xtore-segmentado',
     label: 'Demo PlayerSegmentado',

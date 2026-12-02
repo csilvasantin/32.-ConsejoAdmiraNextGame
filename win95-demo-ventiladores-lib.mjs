@@ -1,0 +1,77 @@
+/**
+ * Demo Ventiladores (Inicio > Documentos) · Carlos, 2-dic-2026 (t154u):
+ * «cuando la activemos que meta en el Superordenador del 01 los consejeros leyendas en cada ventilador
+ *  y en el 05 los consejeros actuales» (Carlo Ratti incluido, que en la mesa queda tapado).
+ *
+ * Cada ventilador (UNI FAN TL LCD, pantalla redonda 400×400) recibe un retrato del Consejo de Silicio
+ * (recortes de assets/consejo-vacio/, ya en el Stock con el tag demo-ventiladores) en modo «independiente»:
+ * ids = { "1": [pieza], …, "7": [pieza] }. Al desactivar vuelve lo que había antes (se guarda al activar).
+ * Mandar pide el pase de 1 h de admira.store «consejo» (enlace?o=…&m=consejo), que vale para los dos
+ * superordenadores; mirar el estado es lo mismo que ya enseña el gemelo. Sin secretos en el navegador.
+ * Sillas: consejo-sillas-lib.mjs (Tim Cook y Howard Schultz no tienen arte; en la mesa de Leyendas preside
+ * Carlos Silva, que ocupa el 7.º ventilador del 01).
+ */
+export const DEMO_VENTILADORES_LABEL = 'Demo Ventiladores';
+export const STORE = 'https://www.admira.store';
+export const CLAVE_PREVIO = 'admira.demoVentiladores.previo';
+
+const f = (n, persona, rol, id, img) => Object.freeze({ n, persona, rol, id, img: '/assets/demo-ventiladores/' + img + '.png' });
+
+export const MAQUINAS = Object.freeze([
+  Object.freeze({
+    clave: '01', nombre: 'AdmiraNeXT01', generacion: 'leyendas', titulo: 'Leyendas',
+    api: STORE + '/supercomputer/api',
+    fans: Object.freeze([
+      f(1, 'Steve Jobs', 'CEO', '1796206165728-5fyc2a', 'leyendas-steve-jobs'),
+      f(2, 'Steve Wozniak', 'CTO', '1796206170150-m70i0j', 'leyendas-steve-wozniak'),
+      f(3, 'Warren Buffett', 'CFO', '1796206174879-hvuckj', 'leyendas-warren-buffett'),
+      f(4, 'Dieter Rams', 'CDO', '1796206182971-l01u53', 'leyendas-dieter-rams'),
+      f(5, 'Walt Disney', 'CCO', '1796206186825-uszlnl', 'leyendas-walt-disney'),
+      f(6, 'George Lucas', 'CSO', '1796206191762-dojve2', 'leyendas-george-lucas'),
+      f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'leyendas-carlos-silva'),
+    ]),
+  }),
+  Object.freeze({
+    clave: '05', nombre: 'AdmiraNeXT05', generacion: 'coetaneos', titulo: 'Coetáneos',
+    api: STORE + '/supercomputer/pc-cocina/api',
+    fans: Object.freeze([
+      f(1, 'Elon Musk', 'CEO', '1796206195841-hv6xa8', 'coetaneos-elon-musk'),
+      f(2, 'Jensen Huang', 'CTO', '1796206200435-z9q6yt', 'coetaneos-jensen-huang'),
+      f(3, 'Mira Murati', 'COO', '1796206204804-n1wi9l', 'coetaneos-mira-murati'),
+      f(4, 'Jony Ive', 'CDO', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
+      f(5, 'John Lasseter', 'CCO', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
+      f(6, 'Ryan Reynolds', 'CSO', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
+      f(7, 'Carlo Ratti', 'CXO', '1796206152103-oljkvs', 'coetaneos-carlo-ratti'),
+    ]),
+  }),
+]);
+
+/** Ventana de admira.store que entrega el pase «consejo» por postMessage al origen que la abre. */
+export function enlaceConsejo(origen) {
+  return STORE + '/supercomputer/pc-cocina/api/enlace?o=' + encodeURIComponent(origen) + '&m=consejo';
+}
+
+/** Escena de la demo para una máquina: un retrato por ventilador; el audio se queda como estaba. */
+export function escenaDemo(maquina, actual) {
+  const ids = {};
+  for (const x of maquina.fans) ids[String(x.n)] = [x.id];
+  const out = { modo: 'independiente', ids };
+  if (actual && actual.audio) out.audio = actual.audio;
+  return out;
+}
+
+/** ¿La escena es ya la de la demo? (para no guardar la demo como «lo de antes»). */
+export function esDemo(maquina, escena) {
+  if (!escena || escena.modo !== 'independiente' || !escena.ids) return false;
+  return maquina.fans.every((x) => {
+    const v = escena.ids[String(x.n)];
+    return Array.isArray(v) && v.length === 1 && v[0] === x.id;
+  });
+}
+
+/** Lo que había antes de activar: solo se guarda si no era ya la demo. */
+export function guardarPrevio(previo, maquina, escena) {
+  const out = { ...(previo || {}) };
+  if (escena && !esDemo(maquina, escena)) out[maquina.clave] = escena;
+  return out;
+}

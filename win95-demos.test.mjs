@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 4);
+  assert.equal(list.length, 5);
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "Demo AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -48,6 +48,10 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[3].url, null);
   assert.equal(list[3].action, "demo-matrix");
   assert.equal(list[3].ico, "demoMatrix");
+  assert.equal(list[4].id, "ventiladores");
+  assert.equal(list[4].label, "Demo Ventiladores");
+  assert.equal(list[4].url, null);
+  assert.equal(list[4].action, "demo-ventiladores");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("matrix").action, "demo-matrix");
@@ -57,8 +61,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 4);
-  assert.equal(DEMOS.length, 4);
+  assert.equal(listDemos().length, 5);
+  assert.equal(DEMOS.length, 5);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -66,7 +70,7 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261201-xtore-directo/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261202-ventiladores/);
   assert.match(html, /if\(d\.action==='open-tab'\)\{ window\.open\(d\.url,'_blank','noopener'\); return; \}/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(new URL\(d\.url, location\.href\)\.href\)/);

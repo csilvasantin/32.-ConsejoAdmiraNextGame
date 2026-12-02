@@ -41,6 +41,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-matrix',
     ico: 'demoMatrix',
   }),
+  // Carlos 2-dic-2026 (t154u): Leyendas en los ventiladores del 01 y Coetáneos en los del 05 (win95-demo-ventiladores-lib.mjs).
+  Object.freeze({
+    id: 'ventiladores',
+    label: 'Demo Ventiladores',
+    url: null,
+    action: 'demo-ventiladores',
+    ico: 'demoVent',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */

@@ -183,3 +183,16 @@
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: private, no-cache, must-revalidate
 
+
+# XpaceOS comparte el SO y la misma puerta de sesión que /win95.
+/xpaceos
+  Cache-Control: private, no-store
+
+/xpaceos/
+  Cache-Control: private, no-store
+
+/xpaceOS
+  Cache-Control: private, no-store
+
+/xpaceOS/
+  Cache-Control: private, no-store

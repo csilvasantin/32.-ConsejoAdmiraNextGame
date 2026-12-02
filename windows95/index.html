@@ -1229,7 +1229,34 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 </style>
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
-<script>(function(){try{var q=new URL(location.href).searchParams;var t=String(q.get("tema")||q.get("theme")||"").toLowerCase();var m=String(q.get("matrix")||"").toLowerCase();if(t==="matrix"||m==="1"||m==="true"||m==="on"){document.documentElement.classList.add("theme-matrix");document.addEventListener("DOMContentLoaded",function(){if(document.body)document.body.classList.add("theme-matrix");var s=document.getElementById("stage")||document.getElementById("desktop");if(s)s.classList.add("theme-matrix");var d=document.getElementById("desk");if(d)d.classList.add("theme-matrix");});}}catch(e){}})();</script>
+<script id="win95-theme-bootstrap">
+(function(){try{
+  var xpaceos=/^\/xpaceos\/?$/i.test(location.pathname);
+  var q=new URL(location.href).searchParams;
+  var t=String(q.get("tema")||q.get("theme")||"").toLowerCase();
+  var m=String(q.get("matrix")||"").toLowerCase();
+  if(xpaceos){
+    document.documentElement.classList.add("xpaceos");
+    document.title="XpaceOS · AdmiraNeXT";
+    // Las rutas nuevas comparten también los iconos y medios relativos del SO.
+    var base=document.createElement("base"); base.href="/windows95/"; document.head.appendChild(base);
+  }
+  if(xpaceos||t==="matrix"||m==="1"||m==="true"||m==="on"){
+    document.documentElement.classList.add("theme-matrix");
+    document.addEventListener("DOMContentLoaded",function(){
+      if(document.body)document.body.classList.add("theme-matrix");
+      var s=document.getElementById("stage")||document.getElementById("desktop");
+      if(s)s.classList.add("theme-matrix");
+      var d=document.getElementById("desk"); if(d)d.classList.add("theme-matrix");
+      if(xpaceos){
+        var side=document.querySelector("#smenu .side span"); if(side)side.textContent="XpaceOS";
+        document.querySelectorAll("#boot-frame .wname,#boot .wname").forEach(function(el){el.textContent="XpaceOS";});
+        document.querySelectorAll("#boot-frame .n95,#boot .n95").forEach(function(el){el.textContent="";});
+      }
+    });
+  }
+}catch(e){}})();
+</script>
 </head>
 <body class="attract">
 <div id="boot-frame" aria-hidden="true"><div class="clouds"><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs><g id="bfNube" fill="#fff"><rect x="15" y="0" width="10" height="1"/><rect x="13" y="1" width="14" height="1"/><rect x="12" y="2" width="6" height="1"/><rect x="21" y="2" width="7" height="1"/><rect x="11" y="3" width="4" height="1"/><rect x="24" y="3" width="5" height="1"/><rect x="10" y="4" width="4" height="1"/><rect x="26" y="4" width="4" height="1"/><rect x="9" y="5" width="4" height="1"/><rect x="27" y="5" width="3" height="1"/><rect x="5" y="6" width="7" height="1"/><rect x="28" y="6" width="7" height="1"/><rect x="3" y="7" width="8" height="1"/><rect x="28" y="7" width="8" height="1"/><rect x="2" y="8" width="8" height="1"/><rect x="29" y="8" width="8" height="1"/><rect x="1" y="9" width="4" height="1"/><rect x="34" y="9" width="4" height="1"/><rect x="1" y="10" width="3" height="1"/><rect x="35" y="10" width="4" height="1"/><rect x="0" y="11" width="3" height="1"/><rect x="36" y="11" width="3" height="1"/><rect x="0" y="12" width="3" height="1"/><rect x="37" y="12" width="2" height="1"/><rect x="0" y="13" width="3" height="1"/><rect x="37" y="13" width="3" height="1"/><rect x="0" y="14" width="2" height="1"/><rect x="37" y="14" width="3" height="1"/><rect x="0" y="15" width="3" height="1"/><rect x="37" y="15" width="3" height="1"/><rect x="0" y="16" width="3" height="1"/><rect x="37" y="16" width="3" height="1"/><rect x="0" y="17" width="3" height="1"/><rect x="36" y="17" width="3" height="1"/><rect x="1" y="18" width="3" height="1"/><rect x="35" y="18" width="4" height="1"/><rect x="1" y="19" width="4" height="1"/><rect x="12" y="19" width="2" height="1"/><rect x="26" y="19" width="2" height="1"/><rect x="35" y="19" width="3" height="1"/><rect x="2" y="20" width="5" height="1"/><rect x="10" y="20" width="5" height="1"/><rect x="25" y="20" width="5" height="1"/><rect x="33" y="20" width="5" height="1"/><rect x="3" y="21" width="14" height="1"/><rect x="23" y="21" width="14" height="1"/><rect x="4" y="22" width="31" height="1"/><rect x="14" y="23" width="11" height="1"/><rect x="18" y="24" width="3" height="1"/></g></defs></svg><svg class="n n1" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n2" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n3" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n4" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n5" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n6" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n7" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg><svg class="n n8" viewBox="0 0 40 25" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><use href="#bfNube"/></svg></div><div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="250 38 502 376" width="502" height="376" aria-hidden="true">
@@ -12218,7 +12245,6 @@ function fillStartSub(kind){
     });
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
-    item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
     item('startSettings','Dispositivos AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
@@ -13296,7 +13322,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
     Win95DeusScene.exitDeus();
     Win95DeusScene.hidePills();
     try { Win95Deus.syncPildoraUrl(null, window); } catch (e) {}
-    Win95Experto.setMatrixTheme(true);
+    Win95Experto.setMatrixTheme(true, { syncUrl:!document.documentElement.classList.contains("xpaceos") });
   }
   function openPills(){
     Win95DeusScene.exitDeus();
@@ -13337,6 +13363,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   if (pill === 'roja') openDeus(hidefUrl || undefined, false);
   else if (pill === 'azul') leaveAll();
   else if (Win95Experto.wantsMatrixFromUrl(location.search)) openMatrix();
+  else if (document.documentElement.classList.contains("xpaceos")) openMatrix();
   if (typeof fit === 'function') fit();
 </script>
 <script type="module">

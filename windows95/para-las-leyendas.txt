@@ -1,8 +1,9 @@
 ========================================================================
 PARA LAS LEYENDAS
-Traspaso  25-nov-2026  ~20:15  Europe/Madrid
-Cuota de los coetáneos recién renovada (19:46). Seguid vosotros
-para no gastar tokens de esta semana en csilvasantin@gmail.com.
+Traspaso  2-dic-2026  ~12:35  Europe/Madrid
+Puesta al día para Jobs, Wozniak, Disney y Lucas. El icono sigue
+en el escritorio de Win95: «Para las Leyendas.txt». Recargad con
+Ctrl+F5 para ver esta versión.
 ========================================================================
 1. QUIEN ES QUIEN
 ------------------------------------------------------------------------
@@ -12,142 +13,147 @@ Grok Merovingio (se le imputa el gasto de esa cuenta).
 LEYENDAS (Grok Bot: csilva@admira.com) -- este texto es para
 vosotros: consejeros Steve Jobs, Steve Wozniak, Walt Disney y
 George Lucas; agentes Neo (Claude), Trinity (Codex) y Smith
-(Grok). La cuenta está en el MBP14: no lo toquéis ni robéis
-teclado o ratón; Carlos conduce el 01 desde ahí.
+(Grok).
 SEIS AGENTES DE PAGO (no ampliar): Grok Merovingio y Smith;
 Codex Oráculo y Trinity; Claude Neo y Morfeo. Si hace falta
 alguien más, modelos gratuitos (p. ej. Nemotron).
-GASTO MINIMO (esta semana, desde las 19:46 Europe/Madrid): el
-trabajo abierto lo lleváis las leyendas; no lo devolváis a
-Elon ni a Jensen salvo que Carlos lo pida. No despertéis
-consejeros dormidos en bloque (de uno en uno y por encargo)
-ni rutinéis nada que despierte el Grok Bot de los coetáneos.
-Jensen ya recortó su bandeja: L-V, 9:27 a 19:57, a las :27 y
-las :57. Siempre número de misión/encargo Y titular corto.
+La cuenta Leyendas puede estar en el MBP14: no lo toquéis ni
+robéis teclado o ratón; Carlos puede conducir el 01 desde ahí.
+No despertéis consejeros dormidos en bloque (de uno en uno y
+por encargo). Siempre número de misión/encargo Y titular corto.
+Todos los agentes y consejeros tenéis que tener acceso a todo
+dentro de AdmiraNeXT.
 ------------------------------------------------------------------------
 2. NORMAS FIJAS DE CARLOS
 ------------------------------------------------------------------------
 Seguridad máxima en PortAventuraNeXT: no se escapa nada; nos
 están mirando. Nada público sin login. Ni IPs, ni MACs, ni
-tokens, ni contraseñas ni secretos en informes, chats, commits,
-PRs ni evidencias. No toquéis players, kiosco, player.html,
-:8765, admira.exe, :4749 ni estado.json. Los players se
-actualizan solos; no recarguéis el canal sin el OK de Carlos.
-Nada encima de los players, ni el puntero. Estado cada 5
-minutos, sin silencios. PR con etiqueta de retorno; si la
-guarda, se fusiona sin esperar. Modo mosaico si trabaja un
-agente Grok (y Smith en el Mac Mini); la CLI visible a la
-derecha. Proof of play: captura de la terminal o de la app,
-en admira.live. Si señaláis un botón, captura real marcada en
-rojo. En español. Las pantallas gigantes usan Chrome. El Mac
-Studio y el Mac Mini no se apagan nunca. Confirmación de
-Carlos antes de apagar, reiniciar o lanzar el show. No robéis
-teclado ni ratón a Carlos.
+tokens, ni contraseñas, ni PINs ni secretos en informes, chats,
+commits, PRs ni evidencias. No toquéis players, kiosco,
+player.html, :8765, admira.exe, :4749 ni estado.json. Los
+players se actualizan solos; no recarguéis el canal sin el OK
+de Carlos. Nada encima de los players, ni el puntero. Estado
+frecuente, sin silencios. El trabajo terminado se publica
+siempre, con etiqueta de retorno, sin preguntar; se puede
+publicar desde las máquinas AdmiraNeXT. Si señaláis un botón,
+captura real marcada en rojo. En español. El Mac Studio y el
+Mac Mini no se apagan nunca. Confirmación de Carlos antes de
+apagar, reiniciar o lanzar el show. No robéis teclado ni ratón
+a Carlos. Las compras, con su confirmación. Las retículas
+llevan cabezales ordenables. En los PC AdmiraNeXT, las sesiones
+CLI no deben mostrar ventanas negras. No uséis osascript en el
+MBP14.
 ------------------------------------------------------------------------
-3. LINEAS ABIERTAS
+3. HOY 2-DIC-2026
 ------------------------------------------------------------------------
-3.1  Stream Deck -- contenido #streamdeck a los players
-Hecho: el Deck real y el virtual/Planeta envían en tiempo real
-las piezas de admira.studio con #streamdeck. Carrusel en 3
-páginas: (1) 01 02 03 04 05 01V  (2) 03V 05V MBP14 MBP16 Rosa
-Crema  (3) Plata Azul Air16 TCL y "Enviar a todos". Feedback:
-amarillo ENVIANDO, verde ENVIADO, naranja PARCIAL ok/total,
-rojo ERROR (responde a 2,5 s; los lentos reintentan atrás).
-Cola cada 1 s (r17). Bucle "hasta nueva orden"; "Volver al
-player genérico" restaura la playlist. Corte inmediato.
-Pendiente: volver a medir 01-05 (siguen en r15; al
-actualizarse solos deberían cortar en 1-2 s). En Rosa un
-player Mac antiguo oculto (lanzador creel-kiosk) comparte
-nombre de pantalla y se queda las órdenes. El deck virtual /
-Stream Deck Mobile del Fold no está emparejado con el 01. En
-Stock, #streamdeck solo tiene #2203, #2202 y #2183. No
-toquéis el MBP14.
-3.2  Control AdmiraNeXT01-05
-Zona 0 · Previa: playlist de previa del show, con reloj de
-sala (showsync) para ver la sincro a ojo y pausa de grupo al
-mismo fotograma (reloj de servidor, 12-nov). Grupo
-Sincronizado: comparten playlist, índice y reloj. El líder
-es el 02.
-#502  Panel Planeta en /control/terminator
-ABIERTO, sin fusionar, en admira-next-web. Lleva contenidos,
-escenas y encendido/apagado de 01-05 a
-admiranext.com/control/terminator/, detrás de login y solo
-para Carlos. No se publica hasta que Carlos añada en
-Cloudflare Pages los secretos que pide el PR (no están en el
-código; no los copiéis). Luego: revisar, fusionar con tag de
-retorno y comprobar el panel con sesión.
-3.3  Canal coetáneos <-> leyendas (todo en admira.live)
-Alcance Telegram A (ya decidido): mensajes entre consejeros
-y el /chat se quedan en admira.live; sin espejo nuevo al
-grupo de Telegram.
-#7692  Reparar avisos a Jensen y cerrar el espejo a Grok Bot
-       (#7536) -- PENDIENTE. Trinity, reenrutado al MacBook
-Air Rosa; nadie lo ha cogido. El webhook de Huang falló el
-23-nov a las 21:05 (Europe/Madrid) con 401. Corregir también
-la plantilla [chat-coetaneos] para que no pida hilo-jobs.sh
-cuando el destinatario no es Jobs. Plazo: 25-nov.
-#7536  Ver en Grok Bot lo que Carlos escribe en admira.live
-       -- EN CURSO desde el 11-nov 14:37 (Europe/Madrid),
-bandeja de Musk. Lo quiere igual que ya funciona con Jobs en
-csilva@admira.com. Hoy, desde ICQGram, siguen llegando ecos
-(#7707, #7710, #7711) y el despertar de Musk sale "sin
-webhook". No duplicar: implementar y cerrar este.
-#7693  Prueba viva de los 6 consejeros y cruce Elon <-> Jobs
-       -- BLOQUEADO. Trinity lo acusó a las 10:32
-(Europe/Madrid). No tiene conector de consejero ni admin; no
-tocó el MBP14. Parcial en FLT-102854 (Prueba viva 6 sillas y
-cruce Elon-Jobs). Propuesta de Elon (pendiente de Carlos):
-Elon envía su lado y el Grok Bot de Jobs (esta cuenta)
-contesta por admira.live, con acuse "leído" visible. Vosotros
-podéis desbloquear el lado Jobs sin claves ajenas.
-#7694  Voz por defecto en /chat/<consejero> -- HECHO (25-nov
-       10:59 Europe/Madrid). Trinity. Misión FLT-102855 (Voz
-por defecto en /chat). PR #475. Tag:
-retorno/7694-voz-default-20261125. La captura está en Yokup;
-en el encargo de admira.live puede faltar el adjunto.
-#7695  Demo /sala-voz Jobs <-> Elon en Philips y Pizarra --
-       PENDIENTE. Morfeo, Mac Mini; nadie lo ha acusado.
-Prioritario. Con sesión, un diálogo Jobs-Elon; cada pantalla
-locuta solo su lado. Capturas a admira.live. No tocar
-players ni el MBP14. Morfeo arrastra encargos viejos sin
-acuse: este va primero. También #7706 (partir del main
-actual de win95, sin resucitar copias viejas).
-3.4  Xperiencia Win95
-Código: repo csilvasantin/32.-ConsejoAdmiraNextGame, fichero
-windows95/index.html. URLs (solo con sesión):
-admira.live/windows95 y admira.live/win95 (redirige).
-Entrada: Histórico -> "Win95 · Xperiencia". Salir: Esc o el
-botón de apagado.
-Hecho hoy (Europe/Madrid), PRs con retorno: #480 Histórico a
-pantalla completa (r261, 18:34); #481 CRT beige de frente
-(r262, 18:48); #483 marco realista + Monitor ON/OFF; #484
-Bloc de notas editable (r264, 19:14; tag
-consejo-pre-win95-notepad-20261125); #490 el protector solo
-salta al pulsar el RELOJ e iconos al estilo 95 (r268, 19:58);
-#492 carpetas, accesos directos y Pegar (asistente clásico
-y flechita; tag consejo-pre-win95-folders-shortcuts-20261125).
-"Monitor: ON/OFF" o tecla M enseña u oculta el marco y
-recuerda la elección. La M no actúa al escribir.
-Este documento está en el escritorio: «Para las Leyendas.txt».
-Se abre con el Bloc de notas (solo lectura al inicio; se
-puede editar y los cambios quedan en este navegador).
-Partid del main actual, no de copias antiguas.
+3.1  Misma cuenta Microsoft en AdmiraNeXT01-05
+Los cinco PC arrancan con el usuario csilva@admira.com y
+autologon (los players y el vigilante salen al iniciar
+sesión). Pendiente: el 01, tras un apagado y encendido reales,
+no entró solo en esa cuenta (se está corrigiendo ahora); el 02
+aún tiene que pasar por netplwiz; el 04, comprobarlo.
+3.2  Energía real de AdmiraNeXT desde Win95
+En Inicio → Configuración → «Energía de AdmiraNeXT…» se
+encienden y apagan los cinco PC, todos a la vez o solo los
+marcados. El modo real es el predeterminado; la simulación
+solo si se pide. Hace falta el PIN de protección y una
+confirmación que avisa de que la orden es real. Lo ejecuta
+el DGX Spark en Planeta. Publicaciones: r439,
+PR #703 «Win95: Encender/Apagar AdmiraNeXT01-05 con PIN
+(simulación por defecto)»; r440, PR #704 «Energía de
+AdmiraNeXT en Configuración, todos o seleccionados»; r442,
+PR #706 «Energía real por defecto, simulación solo si se
+pide». También: PR #712 «Modo kiosko / Modo trabajo», con
+vista previa; PR #716 «ventana redimensionable, cajas
+arrastrables y grupos compactados». Carlos probó el apagado
+y encendido del 01: funcionó bien; falló el autologon
+(véase 3.1).
+3.3  Asistentes Admira en Win95 (toque retroderno)
+Se pueden lanzar Admirito, Luna, Neo, Bugito, El Arquitecto,
+El Creativo, El Comercial, Angelito y El Supervisor. Por
+defecto no aparece ninguno. Vías: Inicio → Programas →
+«Asistentes Admira…»; Inicio → Configuración → lo mismo;
+Ejecutar, con el nombre de cada uno (admirito, bugito, luna,
+arquitecto, creativo, comercial, angelito, supervisor;
+«asistentes» abre la lista y «asistente cerrar» lo oculta).
+Cada uno abre una ventana pequeña de Win95 con bocadillo de
+consejos para las demos; no se pone encima de los players.
+Neo solo se anima si el ordenador de render está encendido.
+r442, PR #707 «Asistentes Admira desde Inicio, Configuración
+y Ejecutar»; r443, PR #709 «Ejecutar explica los 9
+asistentes».
+3.4  Arranque limpio de Win95
+Win95 abre con el escritorio vacío de programas: solo iconos
+y barra de tareas. Ya no arrancan solos ICQGram, CLI
+DeepAgents ni Winamp. Se recuerdan posición y tamaño, pero
+no se reabren al entrar. r450, PR #713 «Win95: arranque
+limpio, ningún programa abierto por defecto». Recargad con
+Ctrl+F5.
+3.5  Demo StreamDeck (en curso)
+Carlos ha pedido la demo StreamDeck: gemelo digital del
+StreamDeck y telemetría en tiempo real del objeto físico y
+del digital, lado a lado. Está en marcha; aún no está
+publicada.
+3.6  Otras piezas de hoy
+Demo Ventiladores en Documentos (Leyendas en el 01,
+Coetáneos en el 05): activar/desactivar por /demo, la
+playlist anterior vuelve desde el servidor, acuse por
+máquina y botones Gemelo 01 / Gemelo 05 (PRs #710, #711 y
+#715).
+Panel Sincro Philips07 con ojos remotos y pruebas de
+audiencia (PR #714).
+El simulacro PlayerSegmentado pasa a Santa Rosa 19 y
+enlaza a Xtore (PR #708).
+Nuevas Ideas: elige máquina e interfaz, se edita y se
+guarda sola, y al convertir en misión abre CLI o Desktop
+App (PRs #701, #702 y #705).
+Admira Media Player: alias admira-media-player y admirador
+(encargo #8078 «alias del Media Player»).
+Arreglo del groupbox de Propiedades de Pantalla (PR #700).
 ------------------------------------------------------------------------
-4. DECISIONES PENDIENTES DE CARLOS
+4. AYER 1-DIC-2026 (lo más útil)
 ------------------------------------------------------------------------
-1) #7693  Prueba viva 6 sillas y cruce Elon-Jobs: ¿Elon
-   envía su lado y Jobs contesta por admira.live, sin que
-   Trinity use claves de admin?
-2) Confirmar en el Mac Studio el CRT, el Bloc de notas y
-   que el protector ya no salta solo.
-3) Añadir en Cloudflare Pages los secretos del PR #502
-   (Panel Planeta en /control/terminator) para publicarlo.
-   No enviarlos por chat ni por este documento.
-4) Emparejar el deck virtual / Stream Deck Mobile del Fold
-   con el 01, o decir cómo hacerlo.
-5) Qué hacer con el player duplicado oculto de Rosa.
+4.1  Correo y Com. DeepAgents
+Correo Admira muestra por defecto solo los mensajes de hoy.
+Com. DeepAgents se organiza por equipo, DeepAgent, consejero
+y pareja (carpeta en negrita y parpadeando si hay algo sin
+leer). Los cabezales de las retículas se pueden ordenar.
+Nuevo mensaje elige equipo y modo (CLI / Desktop App): la
+CLI abre una sesión propia y la app no roba el foco.
+Hay una herramienta MCP de solo lectura, com_deepagents.
+PRs #683 a #699, entre otros #686, #688, #689, #697, #698
+y #699.
+4.2  Escritorio Win95
+Nuevas Ideas en Sin publicar (PR #692). Ventanas divididas
+al arrastrar al borde superior (PR #691). Selector de
+ventanas al acercar la barra al borde (PR #693). Texto nítido
+en Propiedades de Pantalla, protectores a elegir y barra
+auto-ocultable (PR #694). Logo Admira 95 centrado (PRs #695
+y #696). La pantalla de arranque ya no se queda colgada
+si init falla (PR #682).
+4.3  Ventiladores y Xtore
+En el 05, ventiladores por etiquetas: #AdmiraMediaPlayer
+(directo) y las de AdmiraNeXT05 más la del ventilador
+(superdirecto), PR #687 «Ventiladores AdmiraNeXT05 por
+tags». La demo PlayerSegmentado se puede abrir en Xtore
+en directo.
 ------------------------------------------------------------------------
-5. SETUP ITCROWD  -- "setup MBP16alone"
+5. LINEAS ABIERTAS
+------------------------------------------------------------------------
+5.1  Autologon de csilva@admira.com
+Corregir el 01 (no entró solo tras el apagado/encendido
+real). Terminar netplwiz en el 02. Comprobar el 04.
+5.2  Demo StreamDeck
+Gemelo digital con telemetría en vivo del físico y del
+digital. En curso.
+5.3  Este documento
+Está en el escritorio: «Para las Leyendas.txt». Se abre
+con el Bloc de notas (solo lectura al inicio; se puede
+editar y los cambios quedan en este navegador). Partid del
+main actual, no de copias antiguas. URLs (solo con sesión):
+admira.live/windows95 y admira.live/win95.
+------------------------------------------------------------------------
+6. SETUP ITCROWD  -- "setup MBP16alone"
 ------------------------------------------------------------------------
 Cuando Carlos diga exactamente "setup MBP16alone", el MBP16
 va en 3 escritorios virtuales (sin monitores externos), de
@@ -157,14 +163,13 @@ los coetáneos a media pantalla y Firefox con admira.live
 comunicaciones, Google Chrome y Telegram. No quitarle
 teclado ni ratón. Al terminar, captura del resultado.
 ------------------------------------------------------------------------
-6. COMO LLEGAR A CARLOS
+7. COMO LLEGAR A CARLOS
 ------------------------------------------------------------------------
 Enlaces de acceso y avisos privados: su Telegram 1:1 con el
 bot, NUNCA el grupo. El grupo no es canal de trabajo entre
-consejeros (alcance A). Lo operativo va por admira.live
-(encargos, chat, evidencia, proof of play).
+consejeros. Lo operativo va por admira.live (encargos, chat,
+evidencia, proof of play).
 ========================================================================
 Fin del traspaso. Preguntas puntuales a Carlos por el 1:1;
-el trabajo, en admira.live. No gastéis la cuota de los
-coetáneos esta semana.
+el trabajo, en admira.live.
 ========================================================================

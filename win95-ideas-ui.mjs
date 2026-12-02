@@ -4,7 +4,7 @@
  *  Autoguardado, edición con doble clic, arrastre entre carpetas, pegar imagen/URL y menú contextual.
  */
 import { textoParaEnviar, contarPorCarpeta, ESTADOS_IDEA, CARPETA_RAIZ, tituloProvisional, textoPlano, sanitizarHtml, normalizarImagenes, normalizarEnlaces, urlEnlaceOk, MAX_IMAGENES } from "./win95-ideas-lib.mjs";
-import { AGENTES_ENVIO, agenteEnvio, equipoElegible, etiquetaTrabajo, nombreInterfaz } from "./win95-envio-lib.mjs";
+import { AGENTES_ENVIO, agenteEnvio, equipoElegible, etiquetaTrabajo, nombreInterfaz, decidirApertura, NOMBRE_APP } from "./win95-envio-lib.mjs";
 
 export const IDEAS_URL = "/api/win95/ideas";
 export const CONSEJEROS = [
@@ -54,6 +54,80 @@ export function cuerpoMisionIdea({ agente, equipo, entrega, accion, msg_id, imag
   const urls = (imagenes || []).map((x) => (typeof x === "string" ? x : x && x.url)).filter(Boolean);
   if (urls.length) body.imagenes = urls;
   return body;
+}
+
+export function planAperturaIdea({ agente, equipo, entrega, datos, abrir = true } = {}) {
+  return decidirApertura({ agente, equipo, modo: entrega, abrir, datos });
+}
+
+/** Texto de la barra tras crear la misión; si hay relay, incluye su resultado. */
+export function textoTrasMision({ destinoNombre, encargo, decision, salidaRelay } = {}) {
+  let t = "Misión creada para " + (destinoNombre || "el DeepAgent") + (encargo ? " · encargo #" + encargo : "") + ". Inicio: al cogerla el agente. Síguela en «Misiones a DeepAgents».";
+  if (salidaRelay) return t + " " + String(salidaRelay);
+  if (decision && (decision.accion === "abrir-app" || decision.accion === "abrir-cli")) {
+    const que = decision.accion === "abrir-cli" ? "la CLI" : "la app de escritorio";
+    return t + " Abriendo " + que + "…";
+  }
+  if (decision && decision.motivo) return t + " " + decision.motivo;
+  return t;
+}
+
+/** Misma secuencia que arqAbrirApp en la Bandeja: registra y llama al relay (deepagentapp / deepagentcli). */
+export function abrirRelayIdea(dec, agId, eqId, { fetchImpl, document: doc, meshCargar } = {}) {
+  const f = fetchImpl || (typeof fetch === "function" ? fetch : null);
+  const ag = agenteEnvio(agId), eq = equipoElegible(eqId);
+  if (!ag || !eq || !dec) return Promise.resolve("No se abre la interfaz: destino no válido. El encargo ya está enviado.");
+  const esCli = dec.accion === "abrir-cli";
+  const relay = dec.relay || (esCli ? "deepagentcli" : "deepagentapp");
+  const nombre = esCli ? "la CLI de " + ag.nombre + " (" + dec.app + ")" : (NOMBRE_APP[dec.app] || dec.app);
+  const base = { agente: ag.id === "oraculo" ? "Oraculo" : ag.nombre, maquina: eq.etiqueta, accion: esCli ? "abrir-cli" : "abrir" };
+  const registrar = (datos) => f("/api/deepagents/app", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...base, ...datos }) })
+    .then((r) => r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }))).catch(() => ({ ok: false, error: "sin conexión" }));
+  const cargarMesh = meshCargar || ((d) => new Promise((ok, mal) => {
+    const w = d.defaultView || (typeof window !== "undefined" ? window : null);
+    if (w && w.AdmiraFleetMesh) { try { ok(w.AdmiraFleetMesh.create({ timeoutMs: 20000, cooldownMs: 15000 })); } catch (e) { mal(e); } return; }
+    if (!d || !d.head) { mal(new Error("no carga el cliente de la flota")); return; }
+    const sc = d.createElement("script");
+    sc.src = "/control/fleet-mesh.js?v=20261110-control-lan-55a36066f39c";
+    sc.onload = () => { try { ok((d.defaultView || window).AdmiraFleetMesh.create({ timeoutMs: 20000, cooldownMs: 15000 })); } catch (e) { mal(e); } };
+    sc.onerror = () => mal(new Error("no carga el cliente de la flota"));
+    d.head.appendChild(sc);
+  }));
+  return registrar({ fase: "pedida" }).then((d) => {
+    if (!d.ok) return "No se abre " + nombre + ": " + (d.error || "sin permiso");
+    return cargarMesh(doc || (typeof document !== "undefined" ? document : null)).then((m) => {
+      const w = (doc && doc.defaultView) || (typeof window !== "undefined" ? window : null);
+      const commandId = w && w.AdmiraFleetMesh && w.AdmiraFleetMesh.commandId ? w.AdmiraFleetMesh.commandId() : String(Date.now());
+      return m.json("/action", { method: "POST", headers: { "Content-Type": "application/json" }, commandId, body: JSON.stringify({ machine: eq.maquina, action: relay, arg: dec.arg }) });
+    }).then((out) => {
+      const r = out.response || {}, x = out.data || {};
+      const desconocida = r.status === 400 && /acci[oó]n desconocida/i.test(String(x.error || ""));
+      const ok = r.ok && (x.rc === 0 || x.rc == null) && !x.error;
+      const texto = desconocida ? "El relay de la flota todavía no tiene la acción «" + relay + "»: hay que actualizar su FleetControl. El encargo ya está enviado."
+        : r.status === 401 ? "Sin sesión en la flota: entra una vez en admira.live/control y repite. El encargo ya está enviado."
+        : ok ? ((String(x.stdout || x.out || "").trim() || "Hecho.") + " (" + eq.etiqueta + ")")
+        : "No se pudo abrir " + nombre + ": " + (x.error || x.stderr || ("HTTP " + r.status)) + ". El encargo ya está enviado.";
+      registrar({ fase: "resultado", ok, salida: texto });
+      return texto;
+    }).catch((e) => {
+      const msg = "No se pudo hablar con la flota para abrir " + nombre + ": " + ((e && e.message) || e) + ". El encargo ya está enviado.";
+      registrar({ fase: "resultado", ok: false, salida: msg });
+      return msg;
+    });
+  });
+}
+
+export async function seguirAperturaTrasMision({ destino, encargo, datos, abrirEntrega, fetchImpl, document: doc }) {
+  const decision = planAperturaIdea({ agente: destino.agente, equipo: destino.equipo, entrega: destino.entrega, datos });
+  const base = textoTrasMision({ destinoNombre: destino.nombre, encargo, decision });
+  if (!(decision && (decision.accion === "abrir-app" || decision.accion === "abrir-cli"))) return { decision, texto: base };
+  const abrir = abrirEntrega || ((dec, ag, eq) => abrirRelayIdea(dec, ag, eq, { fetchImpl, document: doc }));
+  try {
+    const salidaRelay = await Promise.resolve(abrir(decision, destino.agente, destino.equipo));
+    return { decision, texto: textoTrasMision({ destinoNombre: destino.nombre, encargo, decision, salidaRelay }) };
+  } catch (e) {
+    return { decision, texto: base + " No se pudo hablar con la flota para abrir la interfaz: " + ((e && e.message) || e) + ". El encargo ya está enviado." };
+  }
 }
 
 export function horaAutosave(ms, now = new Date(ms)) {
@@ -434,7 +508,24 @@ export function crearIdeas(env) {
         if (!agenteEnvio(d.agente) || !equipoElegible(d.equipo)) { estado("Elige un DeepAgent y una máquina de la lista."); return; }
         estado("Creando misión para " + d.nombre + "…");
         postJson("/api/win95/arquitecto", cuerpoMisionIdea({ agente: d.agente, equipo: d.equipo, entrega: d.entrega, accion: textoParaEnviar(idea, { carpeta: carpetaNombre(idea.carpeta), para: "mision" }), msg_id: ("idea" + Date.now()).slice(0, 60), imagenes: urlsDeIdea(idea) }))
-          .then((j) => { if (j && j.ok) { op({ op: "evento", id: idea.id, tipo: "mision", a: d.nombre, encargo: j.encargo || 0 }, () => estado("Misión creada para " + d.nombre + (j.encargo ? " · encargo #" + j.encargo : "") + ". Inicio: al cogerla el agente. Síguela en «Misiones a DeepAgents».")); try { env.onMision && env.onMision(); } catch (_) {} } else estado("Misión no creada: " + ((j && j.error) || "error")); })
+          .then((j) => {
+            if (!(j && j.ok)) { estado("Misión no creada: " + ((j && j.error) || "error")); return; }
+            let datos = null;
+            try { datos = typeof env.equiposDatos === "function" ? env.equiposDatos() : env.equiposDatos; } catch (_) {}
+            const dec = planAperturaIdea({ agente: d.agente, equipo: d.equipo, entrega: d.entrega, datos });
+            const base = textoTrasMision({ destinoNombre: d.nombre, encargo: j.encargo, decision: dec });
+            op({ op: "evento", id: idea.id, tipo: "mision", a: d.nombre, encargo: j.encargo || 0 });
+            estado(base);
+            try { env.onMision && env.onMision(); } catch (_) {}
+            if (dec && (dec.accion === "abrir-app" || dec.accion === "abrir-cli")) {
+              const abrir = env.abrirEntrega || ((decision, ag, eq) => abrirRelayIdea(decision, ag, eq, { document }));
+              Promise.resolve(abrir(dec, d.agente, d.equipo)).then((t) => {
+                estado(textoTrasMision({ destinoNombre: d.nombre, encargo: j.encargo, decision: dec, salidaRelay: t }));
+              }).catch((e) => {
+                estado(base + " No se pudo hablar con la flota para abrir la interfaz: " + ((e && e.message) || e) + ". El encargo ya está enviado.");
+              });
+            }
+          })
           .catch(() => estado("Misión no creada: sin conexión."));
       }
     });

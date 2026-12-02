@@ -977,6 +977,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #energiaLista .lvr .btn{height:18px;line-height:14px;padding:0 2px;margin:0 1px 0 0;box-sizing:border-box;font-size:9px;min-width:0}
 #energiaw #energiaLista .lvr.prev{background:#000080;color:#fff}
 #energiaw #energiaLista .lvr.prev .btn{color:#000}
+#energiaw #energiaLista .lvr.prev .btn[disabled]{color:#808080;text-shadow:1px 1px #fff}
 #energiaw .energia-grp-h{display:flex;align-items:center;gap:6px;padding:3px 6px;background:#d4d0c8;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;cursor:pointer;user-select:none;min-height:22px}
 #energiaw .energia-grp-h:focus{outline:1px dotted #000}
 #energiaw .energia-tri{width:10px;text-align:center;font-size:9px}
@@ -2807,10 +2808,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <div class="energia-sel"><label><input id="energiaTodos" type="checkbox"> Seleccionar todos (AdmiraNeXT)</label> <span id="energiaCuenta">0 seleccionados</span></div>
             <div id="energiaLista" class="lv energia-lv" role="tree" aria-label="Estado de energía por grupos"></div>
             <div class="energia-acc">
-              <button class="btn" id="energiaSelOn" type="button" disabled>Encender seleccionados</button>
-              <button class="btn" id="energiaSelOff" type="button" disabled>Apagar seleccionados</button>
-              <button class="btn" id="energiaGrupoOn" type="button" title="Encender los cinco sobremesa de Planeta (pide PIN)">Encender todos</button>
-              <button class="btn" id="energiaGrupoOff" type="button" title="Apagar los cinco sobremesa de Planeta (pide PIN y confirmación)">Apagar todos</button>
+              <button class="btn" id="energiaSelOn" type="button" disabled title="Selecciona al menos un equipo apagado para encenderlo.">Encender seleccionados</button>
+              <button class="btn" id="energiaSelOff" type="button" disabled title="Selecciona al menos un equipo encendido para apagarlo.">Apagar seleccionados</button>
+              <button class="btn" id="energiaGrupoOn" type="button" disabled title="Encender todos no está disponible: hay equipos ya encendidos o con estado desconocido.">Encender todos</button>
+              <button class="btn" id="energiaGrupoOff" type="button" disabled title="Apagar todos no está disponible: hay equipos ya apagados o con estado desconocido.">Apagar todos</button>
             </div>
             <div class="energia-acc">
               <button class="btn" id="energiaSelKiosko" type="button" disabled title="Admira.tv (el player) a pantalla completa en los seleccionados">Modo kiosko (selec.)</button>
@@ -10077,6 +10078,9 @@ function verAgCargar(force){
 /* ---------- Energía AdmiraNeXT01–05 y MBP con PIN (t1273u / t491u / t493u) ----------
    Ventana propia en Inicio → Configuración → Energía de AdmiraNeXT (y botón en Ordenadores y agentes).
    Todos a la vez o seleccionados. Solo encola: el ejecutor de Planeta aplica WoL / apagado.
+   Feedback bidireccional (Carlos t1489u): si está encendido, se marca y solo queda Apagar;
+   si está apagado, se marca y solo queda Encender. Si el estado es desconocido, no se adivina
+   ni se ofrece encender ni apagar. Encender/Apagar todos solo si los cinco coinciden.
    Si el servidor está en modo real, las órdenes son reales por defecto. El modo prueba (simulación)
    es una casilla visible y apagada; hay que marcarla a propósito. PIN enmascarado, confirmación
    que nombra los PCs; el PIN va solo en el POST y se borra del campo al momento; nunca se guarda. */
@@ -10090,7 +10094,7 @@ function energiaEsMbp(id){ return ENERGIA_MBP.indexOf(id)>=0; }
 function energiaEtiqueta(id){ if(energiaEsMbp(id)) return ENERGIA_MBP_NOM[id]||id; return 'AdmiraNeXT'+String(id).slice(-2); }
 function energiaTodosIds(){ return ENERGIA_PCS.concat(ENERGIA_MBP); }
 function verAgEnergiaOrdenar(){ verAgEnergiaPintar(ENERGIA.datos); }
-function energiaEstadoEs(e){ return e==='encendido'?'encendido':(e==='apagado'?'apagado':(e==='en-linea'?'en línea':(e==='fuera'?'fuera de línea':'sin datos'))); }
+function energiaEstadoEs(e){ return e==='encendido'?'encendido':(e==='apagado'?'apagado':(e==='en-linea'?'en línea':(e==='fuera'?'fuera de línea':'desconocido'))); }
 function energiaSeleccion(){ return ENERGIA_PCS.filter(function(id){ return !!ENERGIA.sel[id]; }); }
 function energiaLayoutKey(){ return 'vuelta95.energia.layout.'+(typeof deskUserId==='function'?deskUserId():'visita'); }
 function energiaLayoutDefecto(){ return {v:1, boxes:['equipos','prev','ordenes'], splitV:0.68, splitH:0.70}; }
@@ -10160,11 +10164,45 @@ function energiaAjustar(){
   var ob=qs('#energiaOrdenes');
   if(ob){ var ow=Math.max(240,(ob.clientWidth||240)-8); ob.style.setProperty('--energia-ord', Math.max(80, ow-60-70-80-80-8)+'px'); }
 }
+function energiaEsEncendido(e){ return e==='encendido'||e==='en-linea'; }
+function energiaEsApagado(e){ return e==='apagado'||e==='fuera'; }
+function energiaPuedeEncender(e){ return energiaEsApagado(e); }
+function energiaPuedeApagar(e){ return energiaEsEncendido(e); }
+function energiaMotivoAccion(accion,e){
+  if(accion==='encender') return energiaEsEncendido(e)?'Ya está encendido':(energiaEsApagado(e)?'':'Estado desconocido: no se ofrece encender ni apagar');
+  if(accion==='apagar') return energiaEsApagado(e)?'Ya está apagado':(energiaEsEncendido(e)?'':'Estado desconocido: no se ofrece encender ni apagar');
+  return '';
+}
+function energiaEstadoDe(id){ var p=energiaPcDatos(id); return (p&&p.energia)||'desconocido'; }
+function energiaFiltrarAccion(accion,ids){
+  ids=ids||[];
+  if(accion!=='encender'&&accion!=='apagar') return ids.slice();
+  return ids.filter(function(id){ return accion==='encender'?energiaPuedeEncender(energiaEstadoDe(id)):energiaPuedeApagar(energiaEstadoDe(id)); });
+}
+function energiaGrupoPuede(accion,ids){
+  ids=ids||[];
+  if(!ids.length) return false;
+  return ids.every(function(id){ return accion==='encender'?energiaPuedeEncender(energiaEstadoDe(id)):accion==='apagar'?energiaPuedeApagar(energiaEstadoDe(id)):false; });
+}
 function energiaPintarSel(){
   var n=energiaSeleccion().length, c=qs('#energiaCuenta'), t=qs('#energiaTodos');
   if(c) c.textContent=n+(n===1?' seleccionado':' seleccionados');
   if(t){ t.checked=n===ENERGIA_PCS.length; t.indeterminate=n>0&&n<ENERGIA_PCS.length; }
-  var on=qs('#energiaSelOn'), off=qs('#energiaSelOff'); if(on) on.disabled=!n; if(off) off.disabled=!n;
+  var sel=energiaSeleccion();
+  var onIds=energiaFiltrarAccion('encender',sel), offIds=energiaFiltrarAccion('apagar',sel);
+  var on=qs('#energiaSelOn'), off=qs('#energiaSelOff');
+  if(on){
+    on.disabled=!onIds.length;
+    on.title=!n?'Selecciona al menos un equipo apagado para encenderlo.':(onIds.length?(onIds.length<sel.length?'Solo se encenderán los seleccionados que están apagados (pide PIN).':'Encender los seleccionados (pide PIN)'):'Ningún seleccionado está apagado (o el estado es desconocido).');
+  }
+  if(off){
+    off.disabled=!offIds.length;
+    off.title=!n?'Selecciona al menos un equipo encendido para apagarlo.':(offIds.length?(offIds.length<sel.length?'Solo se apagarán los seleccionados que están encendidos (pide PIN).':'Apagar los seleccionados (pide PIN y confirmación)'):'Ningún seleccionado está encendido (o el estado es desconocido).');
+  }
+  var gon=qs('#energiaGrupoOn'), goff=qs('#energiaGrupoOff');
+  var puedeOnAll=energiaGrupoPuede('encender',ENERGIA_PCS), puedeOffAll=energiaGrupoPuede('apagar',ENERGIA_PCS);
+  if(gon){ gon.disabled=!puedeOnAll; gon.title=puedeOnAll?'Encender los cinco sobremesa de Planeta (pide PIN)':'Encender todos no está disponible: hay equipos ya encendidos o con estado desconocido.'; }
+  if(goff){ goff.disabled=!puedeOffAll; goff.title=puedeOffAll?'Apagar los cinco sobremesa de Planeta (pide PIN y confirmación)':'Apagar todos no está disponible: hay equipos ya apagados o con estado desconocido.'; }
   var sk=qs('#energiaSelKiosko'), st2=qs('#energiaSelTrabajo'); if(sk) sk.disabled=!n; if(st2) st2.disabled=!n;
   qsa('#energiaLista input[data-energia-sel]').forEach(function(x){ x.checked=!!ENERGIA.sel[x.getAttribute('data-energia-sel')]; });
 }
@@ -10179,9 +10217,14 @@ function energiaResumenGrupo(ids, mapa){
   if(ids===ENERGIA_MBP||(ids[0]&&energiaEsMbp(ids[0]))) return n+' equipos · '+on+' en línea';
   return n+' equipos · '+on+' encendidos';
 }
+function energiaBtnAccion(accion,p,etiqueta){
+  var e=p.energia||'desconocido', dis=false, tit='';
+  if(accion==='encender'||accion==='apagar'){ dis=accion==='encender'?!energiaPuedeEncender(e):!energiaPuedeApagar(e); tit=energiaMotivoAccion(accion,e); }
+  return '<button class="btn" type="button" data-energia="'+accion+'" data-pc="'+esc(p.id)+'"'+(dis?' disabled':'')+(tit?' title="'+esc(tit)+'"':'')+'>'+etiqueta+'</button>';
+}
 function energiaFilaAcciones(p){
   if(energiaEsMbp(p.id)) return '<span class="energia-sinacc" title="Los portátiles no se encienden ni se apagan desde aquí. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
-  return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button>';
+  return energiaBtnAccion('encender',p,'Encender')+' '+energiaBtnAccion('apagar',p,'Apagar')+' '+energiaBtnAccion('kiosko',p,'Kiosko')+' '+energiaBtnAccion('trabajo',p,'Trabajo');
 }
 function verAgEnergiaPintar(d){
   var box=qs('#energiaLista'), ob=qs('#energiaOrdenes'); if(!box) return;
@@ -10339,6 +10382,7 @@ function energiaPedirTextos(){
 function energiaPedir(accion,pcs){
   var box=qs('#energiaPedir'); if(!box) return;
   pcs=(pcs||[]).filter(function(p){ return ENERGIA_PCS.indexOf(p)>=0; });
+  if(accion==='encender'||accion==='apagar') pcs=energiaFiltrarAccion(accion,pcs);
   if(!pcs.length) return;
   ENERGIA.pedido={accion:accion,pcs:pcs};
   var pin=qs('#energiaPin'); pin.value='';
@@ -10443,7 +10487,7 @@ function wireEnergia(){
       return;
     }
     var b=e.target.closest('button[data-energia]');
-    if(b){ e.stopPropagation(); energiaPedir(b.getAttribute('data-energia'),[b.getAttribute('data-pc')]); return; }
+    if(b){ e.stopPropagation(); if(b.disabled) return; energiaPedir(b.getAttribute('data-energia'),[b.getAttribute('data-pc')]); return; }
     var fila=e.target.closest('#energiaLista .lvr');
     if(fila&&!e.target.closest('input,button')){ var id=fila.getAttribute('data-pc'); if(id) energiaPrevElegir(id); }
   });
@@ -10452,10 +10496,10 @@ function wireEnergia(){
   });
   w.addEventListener('change',function(e){ var x=e.target.closest('input[data-energia-sel]'); if(!x) return; ENERGIA.sel[x.getAttribute('data-energia-sel')]=x.checked; energiaPintarSel(); });
   qs('#energiaTodos').addEventListener('change',function(){ var v=this.checked; ENERGIA_PCS.forEach(function(id){ ENERGIA.sel[id]=v; }); energiaPintarSel(); });
-  qs('#energiaSelOn').addEventListener('click',function(){ energiaPedir('encender',energiaSeleccion()); });
-  qs('#energiaSelOff').addEventListener('click',function(){ energiaPedir('apagar',energiaSeleccion()); });
-  qs('#energiaGrupoOn').addEventListener('click',function(){ energiaPedir('encender',ENERGIA_PCS.slice()); });
-  qs('#energiaGrupoOff').addEventListener('click',function(){ energiaPedir('apagar',ENERGIA_PCS.slice()); });
+  qs('#energiaSelOn').addEventListener('click',function(){ energiaPedir('encender',energiaFiltrarAccion('encender',energiaSeleccion())); });
+  qs('#energiaSelOff').addEventListener('click',function(){ energiaPedir('apagar',energiaFiltrarAccion('apagar',energiaSeleccion())); });
+  qs('#energiaGrupoOn').addEventListener('click',function(){ if(!energiaGrupoPuede('encender',ENERGIA_PCS)) return; energiaPedir('encender',ENERGIA_PCS.slice()); });
+  qs('#energiaGrupoOff').addEventListener('click',function(){ if(!energiaGrupoPuede('apagar',ENERGIA_PCS)) return; energiaPedir('apagar',ENERGIA_PCS.slice()); });
   qs('#energiaSelKiosko').addEventListener('click',function(){ energiaPedir('kiosko',energiaSeleccion()); });
   qs('#energiaSelTrabajo').addEventListener('click',function(){ energiaPedir('trabajo',energiaSeleccion()); });
   qs('#energiaGrupoKiosko').addEventListener('click',function(){ energiaPedir('kiosko',ENERGIA_PCS.slice()); });

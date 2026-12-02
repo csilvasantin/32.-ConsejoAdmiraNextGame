@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   PCS_ENERGIA, KEY_ENERGIA, normalizarPc, normalizarOrden, hashPin, pinValido, pinConfigurado,
   estadoVacio, registrarFallo, MODOS_ENERGIA, ACCIONES_ENERGIA, capturaPendiente, resumenPublico, bloqueado, colaEjecutor, encolar, aplicarResultado, caducarPendientes, MAX_FALLOS,
+  energiaEsEncendido, energiaEsApagado, puedeEncender, puedeApagar, motivoAccionEnergia, filtrarPcsAccionEnergia, grupoPuedeAccionEnergia,
 } from "./win95-energia-lib.mjs";
 import { onRequestGet, onRequestPost, onRequestPut } from "./functions/api/win95/energia.js";
 
@@ -252,7 +253,7 @@ test("endpoint: modo trabajo pide PIN, el resultado real anota el modo y la capt
 
 test("UI: modos Kiosko/Trabajo en Acciones, Vista previa con captura real y filas sin recortar", () => {
   for (const t of ["Modo kiosko (selec.)", "Modo trabajo (selec.)", "Kiosko todos", "Trabajo todos", "Vista previa", "Actualizar vista previa"]) assert.ok(html.includes(t), t);
-  assert.match(html, /data-energia="kiosko"/); assert.match(html, /data-energia="trabajo"/);
+  assert.match(html, /energiaBtnAccion\('kiosko',p,'Kiosko'\)/); assert.match(html, /energiaBtnAccion\('trabajo',p,'Trabajo'\)/);
   assert.match(html, /id="energiaPrev"/); assert.match(html, /id="energiaPrevMon"/);
   assert.match(html, /\?captura=/); assert.match(html, /accion:'captura'/);
   assert.match(html, /#energiaw #energiaLista \.lvr\{height:26px/, "las filas ya no miden 16 px: el botón Apagar no se corta");
@@ -275,6 +276,85 @@ test("UI: ventana redimensionable, cajas arrastrables y grupos AdmiraNeXT/MBP co
   assert.equal(normalizarPc("mbp16"), null);
   assert.equal(normalizarOrden({ accion: "apagar", pcs: ["mbp16"], confirmar: true }).ok, false);
   assert.doesNotMatch(html, /data-energia="encender" data-pc="mbp/);
-  assert.match(html, /data-energia="kiosko"/);
+  assert.match(html, /energiaBtnAccion\('kiosko',p,'Kiosko'\)/);
   assert.match(html, /sin encendido ni apagado/);
+});
+
+test("feedback bidireccional: encender solo si apagado, apagar solo si encendido, nunca si desconocido", () => {
+  assert.equal(puedeEncender("apagado"), true);
+  assert.equal(puedeEncender("fuera"), true);
+  assert.equal(puedeEncender("encendido"), false);
+  assert.equal(puedeEncender("en-linea"), false);
+  assert.equal(puedeEncender("desconocido"), false);
+  assert.equal(puedeEncender(""), false);
+  assert.equal(puedeEncender(undefined), false);
+  assert.equal(puedeApagar("encendido"), true);
+  assert.equal(puedeApagar("en-linea"), true);
+  assert.equal(puedeApagar("apagado"), false);
+  assert.equal(puedeApagar("fuera"), false);
+  assert.equal(puedeApagar("desconocido"), false);
+  assert.equal(puedeApagar(null), false);
+  assert.equal(energiaEsEncendido("encendido"), true);
+  assert.equal(energiaEsApagado("apagado"), true);
+  assert.equal(motivoAccionEnergia("encender", "encendido"), "Ya está encendido");
+  assert.equal(motivoAccionEnergia("apagar", "apagado"), "Ya está apagado");
+  assert.equal(motivoAccionEnergia("encender", "desconocido"), "Estado desconocido: no se ofrece encender ni apagar");
+  assert.equal(motivoAccionEnergia("apagar", "desconocido"), "Estado desconocido: no se ofrece encender ni apagar");
+  assert.equal(motivoAccionEnergia("encender", "apagado"), "");
+  assert.equal(motivoAccionEnergia("apagar", "encendido"), "");
+});
+
+test("feedback bidireccional: selección mixta filtra; Encender/Apagar todos exigen el mismo estado en los cinco", () => {
+  const ids = PCS_ENERGIA;
+  const mixtos = { admiranext01: "encendido", admiranext02: "encendido", admiranext03: "apagado", admiranext04: "desconocido", admiranext05: "apagado" };
+  assert.deepEqual(filtrarPcsAccionEnergia("encender", ids, mixtos), ["admiranext03", "admiranext05"]);
+  assert.deepEqual(filtrarPcsAccionEnergia("apagar", ids, mixtos), ["admiranext01", "admiranext02"]);
+  assert.equal(grupoPuedeAccionEnergia("encender", ids, mixtos), false);
+  assert.equal(grupoPuedeAccionEnergia("apagar", ids, mixtos), false);
+  const todosOn = Object.fromEntries(ids.map((id) => [id, "encendido"]));
+  assert.equal(grupoPuedeAccionEnergia("apagar", ids, todosOn), true);
+  assert.equal(grupoPuedeAccionEnergia("encender", ids, todosOn), false);
+  assert.deepEqual(filtrarPcsAccionEnergia("encender", ids, todosOn), []);
+  const todosOff = Object.fromEntries(ids.map((id) => [id, "apagado"]));
+  assert.equal(grupoPuedeAccionEnergia("encender", ids, todosOff), true);
+  assert.equal(grupoPuedeAccionEnergia("apagar", ids, todosOff), false);
+  const desconocidos = Object.fromEntries(ids.map((id) => [id, "desconocido"]));
+  assert.equal(grupoPuedeAccionEnergia("encender", ids, desconocidos), false);
+  assert.equal(grupoPuedeAccionEnergia("apagar", ids, desconocidos), false);
+  assert.deepEqual(filtrarPcsAccionEnergia("encender", ids, desconocidos), []);
+  assert.deepEqual(filtrarPcsAccionEnergia("apagar", ids, desconocidos), []);
+  const unDesconocido = { ...todosOn, admiranext05: "desconocido" };
+  assert.equal(grupoPuedeAccionEnergia("apagar", ids, unDesconocido), false);
+  assert.deepEqual(filtrarPcsAccionEnergia("apagar", ids, unDesconocido), ["admiranext01", "admiranext02", "admiranext03", "admiranext04"]);
+  assert.deepEqual(filtrarPcsAccionEnergia("kiosko", ["admiranext01", "admiranext03"], mixtos), ["admiranext01", "admiranext03"]);
+  assert.equal(grupoPuedeAccionEnergia("encender", [], todosOff), false);
+});
+
+test("UI: Energía no ofrece Encender si ya está encendido ni Apagar si ya está apagado; desconocido no adivina", () => {
+  assert.match(html, /function energiaPuedeEncender/);
+  assert.match(html, /function energiaPuedeApagar/);
+  assert.match(html, /function energiaFiltrarAccion/);
+  assert.match(html, /function energiaGrupoPuede/);
+  assert.match(html, /function energiaBtnAccion/);
+  assert.match(html, /function energiaMotivoAccion/);
+  assert.match(html, /Ya está encendido/);
+  assert.match(html, /Ya está apagado/);
+  assert.match(html, /Estado desconocido: no se ofrece encender ni apagar/);
+  assert.match(html, /energiaEstadoEs\(e\)\{[^}]*'desconocido'/);
+  assert.match(html, /id="energiaGrupoOn"[^>]*disabled/);
+  assert.match(html, /id="energiaGrupoOff"[^>]*disabled/);
+  assert.match(html, /gon.disabled=!puedeOnAll/);
+  assert.match(html, /goff.disabled=!puedeOffAll/);
+  assert.match(html, /on.disabled=!onIds.length/);
+  assert.match(html, /off.disabled=!offIds.length/);
+  assert.match(html, /if\(accion==='encender'\|\|accion==='apagar'\) pcs=energiaFiltrarAccion\(accion,pcs\)/);
+  assert.match(html, /if\(b.disabled\) return/);
+  assert.match(html, /if\(!energiaGrupoPuede\('encender',ENERGIA_PCS\)\) return/);
+  assert.match(html, /if\(!energiaGrupoPuede\('apagar',ENERGIA_PCS\)\) return/);
+  assert.match(html, /lvr\.prev \.btn\[disabled\]/);
+  assert.match(html, /energiaFiltrarAccion\('encender',energiaSeleccion\(\)\)/);
+  assert.match(html, /energiaFiltrarAccion\('apagar',energiaSeleccion\(\)\)/);
+  // Los modos no se bloquean por el estado de energía en esta tanda.
+  assert.match(html, /energiaBtnAccion\('kiosko',p,'Kiosko'\)/);
+  assert.match(html, /if\(sk\) sk.disabled=!n; if\(st2\) st2.disabled=!n;/);
 });

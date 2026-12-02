@@ -1,0 +1,223 @@
+/**
+ * Win95 · Energía de AdmiraNeXT01–05 (Carlos t1273u / t1274u / t1280u, 02-12-2026).
+ * Encender (WoL) y Apagar (shutdown por SSH) los cinco sobremesa de Planeta, protegido por PIN.
+ *
+ * - Lista cerrada: SOLO admiranext01..05. Nunca Mac Studio, Mac Mini ni portátiles.
+ * - El PIN no viaja a ningún sitio más que al servidor: se guarda como hash PBKDF2 en el secreto
+ *   WIN95_ENERGIA_PIN_HASH ("pbkdf2$<iter>$<salt b64u>$<hash b64u>"); nunca en el repo ni en KV.
+ * - Límite de intentos: 5 fallos en 15 min bloquean el PIN 15 min (para todos).
+ * - Simulación por defecto: una orden real solo sale si WIN95_ENERGIA_REAL === "1".
+ * - El navegador no ejecuta nada: encola. Un ejecutor de la LAN de Planeta (siempre encendido)
+ *   recoge la cola con la llave de máquina y llama al panel de encendido local.
+ * - Respuestas públicas sin IP, MAC, usuarios SSH ni secretos.
+ */
+export const KEY_ENERGIA = "win95:energia:v1";
+export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
+export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar"]);
+export const MAX_FALLOS = 5;
+export const VENTANA_FALLOS_MS = 15 * 60 * 1000;
+export const BLOQUEO_MS = 15 * 60 * 1000;
+export const CADUCA_PENDIENTE_MS = 10 * 60 * 1000;
+export const MAX_ORDENES = 40;
+export const MAX_REGISTRO = 120;
+export const PBKDF2_ITER = 100000; // máximo que admite Cloudflare Workers
+
+const enc = new TextEncoder();
+
+/** "admiranext04", "AdmiraNeXT04", "04", "4", 4 → "admiranext04"; cualquier otra cosa → null. */
+export function normalizarPc(x) {
+  const s = String(x == null ? "" : x).trim().toLowerCase().replace(/[\s_-]+/g, "");
+  let m = s.match(/^admiranext0?([1-5])$/);
+  if (!m) m = s.match(/^0?([1-5])$/);
+  return m ? "admiranext0" + m[1] : null;
+}
+export const codigoPc = (id) => { const n = normalizarPc(id); return n ? n.slice(-2) : null; };
+export const etiquetaPc = (id) => { const n = normalizarPc(id); return n ? "AdmiraNeXT" + n.slice(-2) : ""; };
+
+export function estadoVacio() {
+  return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null };
+}
+export function normalizarEstado(e) {
+  const v = estadoVacio();
+  if (!e || typeof e !== "object") return v;
+  return {
+    ordenes: Array.isArray(e.ordenes) ? e.ordenes.slice(-MAX_ORDENES) : [],
+    registro: Array.isArray(e.registro) ? e.registro.slice(-MAX_REGISTRO) : [],
+    fallos: Array.isArray(e.fallos) ? e.fallos.filter((n) => Number.isFinite(n)) : [],
+    bloqueadoHasta: Number.isFinite(e.bloqueadoHasta) ? e.bloqueadoHasta : 0,
+    ejecutor: e.ejecutor && typeof e.ejecutor === "object" ? e.ejecutor : null,
+  };
+}
+
+/* ---------- PIN ---------- */
+function b64u(bytes) {
+  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function desB64u(t) {
+  const s = String(t || "").replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(s + "===".slice((s.length + 3) % 4));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+async function pbkdf2(pin, salt, iter) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(String(pin)), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, k, 256);
+  return new Uint8Array(bits);
+}
+/** Para generar el secreto (herramienta local); el resultado es lo único que se guarda. */
+export async function hashPin(pin, { iter = PBKDF2_ITER, salt } = {}) {
+  const s = salt || crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${iter}$${b64u(s)}$${b64u(await pbkdf2(pin, s, iter))}`;
+}
+export function pinConfigurado(hashGuardado) {
+  return /^pbkdf2\$\d{4,7}\$[A-Za-z0-9_-]{16,}\$[A-Za-z0-9_-]{40,}$/.test(String(hashGuardado || "").trim());
+}
+function igual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0; for (let i = 0; i < a.length; i++) r |= a[i] ^ b[i];
+  return r === 0;
+}
+/** Comparación en tiempo constante del PIN contra el hash guardado. */
+export async function pinValido(candidato, hashGuardado) {
+  const c = String(candidato == null ? "" : candidato);
+  if (!pinConfigurado(hashGuardado) || c.length < 4 || c.length > 32) return false;
+  const [, iterTxt, saltTxt, hashTxt] = String(hashGuardado).trim().split("$");
+  const iter = Number(iterTxt);
+  if (!Number.isFinite(iter) || iter < 1000 || iter > 100000) return false;
+  let salt, esperado;
+  try { salt = desB64u(saltTxt); esperado = desB64u(hashTxt); } catch (e) { return false; }
+  return igual(await pbkdf2(c, salt, iter), esperado);
+}
+
+/* ---------- Límite de intentos ---------- */
+export function bloqueado(estado, t) {
+  return (estado.bloqueadoHasta || 0) > t;
+}
+export function registrarFallo(estado, t) {
+  const fallos = (estado.fallos || []).filter((x) => t - x < VENTANA_FALLOS_MS).concat([t]);
+  const bloqueadoHasta = fallos.length >= MAX_FALLOS ? t + BLOQUEO_MS : (estado.bloqueadoHasta || 0);
+  return { ...estado, fallos: fallos.length >= MAX_FALLOS ? [] : fallos, bloqueadoHasta };
+}
+export function limpiarFallos(estado) {
+  return { ...estado, fallos: [], bloqueadoHasta: 0 };
+}
+export function intentosRestantes(estado, t) {
+  const n = (estado.fallos || []).filter((x) => t - x < VENTANA_FALLOS_MS).length;
+  return Math.max(0, MAX_FALLOS - n);
+}
+
+/* ---------- Órdenes ---------- */
+function nuevoId(t) {
+  const r = crypto.getRandomValues(new Uint8Array(6));
+  return "en-" + t.toString(36) + "-" + [...r].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+export function normalizarOrden(b, { real = false } = {}) {
+  const accion = String((b && (b.accion || b.action)) || "").toLowerCase().trim();
+  if (!ACCIONES_ENERGIA.includes(accion)) return { ok: false, error: "acción no válida (encender o apagar)" };
+  let lista = b && (b.pcs || b.maquinas || b.pc || b.maquina);
+  if (!Array.isArray(lista)) lista = lista == null ? [] : [lista];
+  if (lista.length > 5) return { ok: false, error: "como mucho 5 equipos" };
+  const pcs = [];
+  for (const x of lista) {
+    const n = normalizarPc(x);
+    if (!n) return { ok: false, error: "equipo fuera de la lista (solo AdmiraNeXT01 a 05)" };
+    if (!pcs.includes(n)) pcs.push(n);
+  }
+  if (!pcs.length) return { ok: false, error: "elige al menos un equipo" };
+  if (accion === "apagar" && b.confirmar !== true && b.confirmar !== "true") return { ok: false, error: "Apagar exige confirmación" };
+  const pideReal = b.simulado === false || b.simulado === "false" || b.dry === false;
+  return { ok: true, accion, pcs: pcs.sort(), simulado: !(pideReal && real), realPedido: pideReal };
+}
+export function caducarPendientes(estado, t) {
+  let cambio = false;
+  const ordenes = estado.ordenes.map((o) => {
+    if ((o.estado === "pendiente" || o.estado === "recogida") && t - o.creado > CADUCA_PENDIENTE_MS) {
+      cambio = true;
+      return { ...o, estado: "caducada", terminado: t, detalle: "ningún ejecutor de Planeta la recogió a tiempo" };
+    }
+    return o;
+  });
+  return cambio ? { ...estado, ordenes } : estado;
+}
+export function encolar(estado, orden, quien, t) {
+  const o = {
+    id: nuevoId(t), accion: orden.accion, pcs: orden.pcs, simulado: orden.simulado,
+    estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, 40),
+  };
+  const ordenes = estado.ordenes.concat([o]).slice(-MAX_ORDENES);
+  const registro = estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]).slice(-MAX_REGISTRO);
+  return { estado: { ...estado, ordenes, registro }, orden: o };
+}
+export function anotarRechazo(estado, motivo, quien, t) {
+  const registro = estado.registro.concat([{ t, tipo: "rechazo", motivo: String(motivo).slice(0, 60), quien: String(quien || "sesión").slice(0, 40) }]).slice(-MAX_REGISTRO);
+  return { ...estado, registro };
+}
+/** Cola para el ejecutor: marca como recogidas y devuelve solo códigos 01..05. */
+export function colaEjecutor(estado, t) {
+  const pend = [];
+  const ordenes = estado.ordenes.map((o) => {
+    if (o.estado !== "pendiente") return o;
+    pend.push({ id: o.id, accion: o.accion, pcs: o.pcs.map(codigoPc), simulado: o.simulado !== false });
+    return { ...o, estado: "recogida", recogida: t };
+  });
+  return { pendientes: pend, estado: pend.length ? { ...estado, ordenes } : estado };
+}
+function textoLimpio(s) {
+  return String(s == null ? "" : s)
+    .replace(/\b[\w.-]+@[\w.-]+/g, "[usuario]")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[ip]")
+    .replace(/\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/gi, "[mac]")
+    .slice(0, 160);
+}
+export function aplicarResultado(estado, b, t) {
+  const id = String((b && b.id) || "");
+  const i = estado.ordenes.findIndex((o) => o.id === id);
+  if (i < 0) return { ok: false, error: "orden desconocida" };
+  const o = estado.ordenes[i];
+  const porPc = {};
+  const crudo = (b && b.pcs) || {};
+  for (const k of Object.keys(crudo)) {
+    const n = normalizarPc(k);
+    if (!n || !o.pcs.includes(n)) continue;
+    const r = crudo[k] || {};
+    porPc[n] = { ok: r.ok !== false, detalle: textoLimpio(r.detalle || "") };
+  }
+  const ok = b.ok !== false && Object.values(porPc).every((r) => r.ok);
+  const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, simulado: b.simulado !== false && o.simulado !== false ? true : o.simulado, resultado: porPc, detalle: textoLimpio(b.detalle || "") };
+  const ordenes = estado.ordenes.slice(); ordenes[i] = nueva;
+  const registro = estado.registro.concat([{ t, tipo: "resultado", id, accion: o.accion, pcs: o.pcs, simulado: nueva.simulado, ok }]).slice(-MAX_REGISTRO);
+  return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro } };
+}
+export function aplicarLatido(estado, b, t) {
+  const pcs = {};
+  const crudo = (b && b.pcs) || {};
+  for (const k of Object.keys(crudo)) {
+    const n = normalizarPc(k);
+    if (!n) continue;
+    const v = crudo[k];
+    const on = typeof v === "object" && v ? v.on : v;
+    pcs[n] = on === true ? "encendido" : on === false ? "apagado" : "desconocido";
+  }
+  return { ...estado, ejecutor: { t, pcs } };
+}
+const horaMadrid = (t) => new Date(t).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" });
+export function resumenPublico(estado, t, { pinListo = false, real = false } = {}) {
+  const ej = estado.ejecutor;
+  const ejVivo = !!(ej && t - ej.t < 2 * 60 * 1000);
+  return {
+    ok: true,
+    pcs: PCS_ENERGIA.map((id) => ({ id, etiqueta: etiquetaPc(id), energia: ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido" })),
+    pinConfigurado: pinListo,
+    modo: real ? "real" : "simulacion",
+    bloqueado: bloqueado(estado, t),
+    bloqueadoHasta: bloqueado(estado, t) ? horaMadrid(estado.bloqueadoHasta) : null,
+    intentosRestantes: intentosRestantes(estado, t),
+    ejecutor: ej ? { vivo: ejVivo, ultimo: horaMadrid(ej.t) } : { vivo: false, ultimo: null },
+    ordenes: estado.ordenes.slice(-10).reverse().map((o) => ({
+      id: o.id, accion: o.accion, pcs: o.pcs.map(etiquetaPc), simulado: o.simulado !== false,
+      estado: o.estado, hora: horaMadrid(o.creado), quien: o.quien,
+      resultado: o.resultado ? Object.fromEntries(Object.entries(o.resultado).map(([k, v]) => [etiquetaPc(k), v])) : null,
+      detalle: o.detalle || "",
+    })),
+  };
+}

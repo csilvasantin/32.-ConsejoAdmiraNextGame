@@ -54,3 +54,13 @@ test('el pase es el «consejo» de admira.store y el Win95 la abre desde Documen
   assert.match(html, /e\.data\.maquina!=='consejo'/);
   assert.ok(existsSync(join(root, 'windows95/icons/demo-ventiladores-32.png')));
 });
+
+test('t155u: Activar y Desactivar van a /demo (la instantánea de lo de antes la guarda el servidor)', () => {
+  assert.match(html, /fetch\(m\.api\+'\/demo',\{method:'POST'/);
+  assert.match(html, /\{accion:'activar',escena:L\.escenaDemo\(/);
+  assert.match(html, /accion:'desactivar',previo:previo\[m\.clave\]\|\|undefined,demo:previo\[m\.clave\]\?L\.escenaDemo\(m,null\):undefined/);
+  assert.doesNotMatch(html, /m\.api\+'\/escena'/, 'ya no se manda la escena suelta');
+  // Desactivar ya no exige que el navegador recuerde nada: pide el pase y llama a las dos máquinas.
+  assert.doesNotMatch(html, /Este navegador no guardó lo de antes/);
+  assert.match(html, /function vdRefrescar\(\)/);
+});

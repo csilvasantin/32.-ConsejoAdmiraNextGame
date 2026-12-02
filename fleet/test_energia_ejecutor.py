@@ -81,5 +81,66 @@ class T(unittest.TestCase):
         self.assertNotIn("10.1.2.3", txt); self.assertNotIn("u@", txt)
 
 
+class PanelModos(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _r(self, d, ctype="application/json"):
+        b = d if isinstance(d, bytes) else json.dumps(d).encode()
+        self.send_response(200); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        assert self.headers.get("X-Panel-Token") == "tok-panel"
+        if self.path.startswith("/captura/"):
+            return self._r(b"\xff\xd8\xff\xe0fake-jpeg", "image/jpeg")
+        self._r({"02": {"on": True}})
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        REC["panel"].append((self.path, d))
+        if self.path == "/modo":
+            return self._r({"ok": True, "simulado": d["dry"], "pcs": {k: {"ok": True, "detalle": "modo %s ok u@10.1.2.3" % d["modo"]} for k in d["pcs"]}})
+        self._r({"ok": True, "pcs": {k: {"ok": True} for k in d["pcs"]}})
+
+
+class AdmiraModos(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _r(self, d):
+        b = json.dumps(d).encode(); self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_GET(self):
+        self._r({"ok": True, "pendientes": [
+            {"id": "m1", "accion": "trabajo", "pcs": ["02"], "simulado": False},
+            {"id": "m2", "accion": "kiosko", "pcs": ["02", "macstudio"], "simulado": False},
+            {"id": "m3", "accion": "captura", "pcs": ["02"], "simulado": False},
+        ]})
+    def do_POST(self):
+        REC["admira"].append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+        self._r({"ok": True})
+    def do_PUT(self):
+        n = int(self.headers["Content-Length"]); REC["admira"].append({"tipo": "PUT", "ruta": self.path, "jpg": self.rfile.read(n)[:3].hex(), "auth": self.headers.get("Authorization") == "Bearer " + "k" * 40})
+        self._r({"ok": True})
+
+
+class TModos(unittest.TestCase):
+    def test_modos_y_captura(self):
+        REC["panel"].clear(); REC["admira"].clear()
+        p = ThreadingHTTPServer(("127.0.0.1", 0), PanelModos); a = ThreadingHTTPServer(("127.0.0.1", 0), AdmiraModos)
+        for s in (p, a): threading.Thread(target=s.serve_forever, daemon=True).start()
+        os.environ.update({"ADMIRA_PANEL_URL": "http://127.0.0.1:%d" % p.server_port, "ADMIRA_ENERGIA_URL": "http://127.0.0.1:%d/api" % a.server_port, "WIN95_ENERGIA_SECRET": "k" * 40, "ADMIRA_ENERGIA_REAL": "1"})
+        tf = os.path.join(AQUI, ".tok-test-modos"); open(tf, "w").write("tok-panel"); os.environ["ADMIRA_PANEL_TOKEN_FILE"] = tf
+        try:
+            spec = importlib.util.spec_from_file_location("ej_modos", os.path.join(AQUI, "energia-ejecutor.py")); ej = importlib.util.module_from_spec(spec); spec.loader.exec_module(ej)
+            import time as _t; ej.time.sleep = lambda *_: None
+            self.assertEqual(ej.vuelta(), 3)
+        finally:
+            os.remove(tf); p.shutdown(); a.shutdown(); os.environ.pop("ADMIRA_ENERGIA_REAL", None)
+        rutas = [x for x, _ in REC["panel"]]
+        self.assertEqual(rutas[0], "/modo"); self.assertEqual(REC["panel"][0][1], {"modo": "trabajo", "pcs": ["02"], "dry": False})
+        self.assertIn("/captura", rutas, "tras un modo real se pide captura nueva")
+        self.assertEqual(rutas.count("/modo"), 1, "la orden con macstudio no llega al panel")
+        puts = [r for r in REC["admira"] if r.get("tipo") == "PUT"]
+        self.assertTrue(puts and all(x["auth"] and x["ruta"].endswith("?captura=02") and x["jpg"] == "ffd8ff" for x in puts))
+        res = {r["id"]: r for r in REC["admira"] if r.get("tipo") == "resultado"}
+        self.assertTrue(res["m1"]["ok"]); self.assertFalse(res["m2"]["ok"]); self.assertTrue(res["m3"]["ok"])
+        txt = json.dumps(REC["admira"])
+        self.assertNotIn("10.1.2.3", txt); self.assertNotIn("u@", txt)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -58,10 +58,14 @@ function mpKeyboardHelp(){
   msgBox('Atajos · Admira Media Player','Con Admira Media Player activo y el foco fuera de botones, campos, menús y listas:\n\nF: entrar o salir de pantalla completa.\nEsc: salir de pantalla completa.\nEspacio: reproducir o pausar.\nM: silenciar o activar sonido en audio, vídeo e imágenes.\n← / →: retroceder o avanzar 5 segundos en audio y vídeo con duración conocida.\n\nEn la lista: ↑ / ↓, Inicio y Fin para elegir; Intro o Espacio para reproducir; Esc para cerrarla.\n\nLos canales integrados pueden capturar las teclas: usa el botón □ para ampliar y Esc para salir.','info');
 }
 function mpName(){ return (CONFIG.names&&CONFIG.names.media)||'Admira Media Player'; }
-function mpNormTag(t){ return String(t||'').replace(/^#/,'').toLowerCase(); }
+/* Encargo #8078 (2-dic-2026): el traductor de etiquetas de admira.studio convertía #AdmiraMediaPlayer en «#admirador»
+   y la pieza no llegaba a esta playlist. Alias tolerante, siempre en minúsculas y sin #. */
+var MP_TAG_ALIAS={'admira-media-player':'admiramediaplayer','admira media player':'admiramediaplayer','admira_media_player':'admiramediaplayer','admirador':'admiramediaplayer'};
+function mpNormTag(t){ var n=String(t||'').replace(/^#+/,'').toLowerCase().trim(); return MP_TAG_ALIAS[n]||n; }
 function mpPiezaClave(p){ return p?String(p.id||p.stockId||p.url||''):''; }
 function mpIsMediaTag(tag){
-  var t=String(tag||'').replace(/^#/,'').toLowerCase();
+  var t=String(tag||'').replace(/^#+/,'').toLowerCase().trim().replace(/[\s_]+/g,'-');
+  if(t==='admira-media-player'||t==='admirador') t='admiramediaplayer'; /* #8078: alias tolerante */
   return t==='win95'||t==='genero95'||t==='windowsmediaplayer'||t==='admiramediaplayer';
 }
 function mpMergeDownloads(){

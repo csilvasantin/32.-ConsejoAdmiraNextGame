@@ -870,7 +870,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
 #ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
-#ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:13px}
+#ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
+#ventdemo.vd-busy,#ventdemo.vd-busy *{cursor:wait}
+#ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:26px}
 #sincroph .sp-grid{display:flex;flex-direction:column;gap:6px}
 #sincroph .sp-frame-wrap{background:#000;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #sincroph #spFrame{max-width:100%;max-height:220px;display:block}
@@ -950,17 +952,36 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #verAgEnergia .energia-toggle.sim{background:#ffffc0}
 #energiaw #verAgEnergia .energia-toggle label{font-weight:bold}
 #energiaw #energiaPedir.real{background:#ffd0d0}
-#energiaw #verAgEnergia .energia-lv{max-height:120px;overflow:auto;background:#fff;margin:0 0 4px}
+#energiaw #verAgEnergia .energia-lv{max-height:152px;overflow:auto;background:#fff;margin:0 0 4px}
 #energiaw #verAgEnergia .energia-lv .btn{min-width:0;padding:0 6px;font-size:11px}
 #energiaw #energiaPedir{margin:4px 0;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 #energiaw #energiaPedir .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 #energiaw #energiaPedir .encwarn{color:#7a0000;margin:0 0 4px;line-height:13px}
 #energiaw #energiaPin{width:80px;letter-spacing:3px}
 #energiaw .energia-st{margin-left:6px}
-#energiaw .body{overflow:auto}
+#energiaw.win{flex-direction:column;overflow:hidden;box-sizing:border-box;min-height:300px;max-width:100%}
+#energiaw .tb{flex:none}
+#energiaw.dlg .body{display:block;flex:1 1 auto;min-height:0;max-height:none;overflow:auto;padding:4px 6px 4px}
 #energiaw .energia-sel,#energiaw .energia-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #energiaw .energia-ej{color:#404040}
+#energiaw .energia-sel,#energiaw .energia-acc{gap:3px}
+#energiaw .energia-sel .btn,#energiaw .energia-acc .btn{min-width:0;height:20px;padding:0 4px;font-size:10px;line-height:14px}
+#energiaw #verAgEnergia .energia-toggle{padding:3px 6px;margin:0 0 4px}
 #energiaw #energiaLista{max-height:none}
+/* Filas con altura propia: los botones de la columna Acciones no se cortan (antes 16 px) */
+#energiaw #energiaLista .lvr{height:26px;line-height:22px;align-items:center}
+#energiaw #energiaLista .lvr div{overflow:visible;text-overflow:clip}
+#energiaw #energiaLista .lvr .btn{height:20px;line-height:14px;padding:0 2px;margin:0 1px 0 0;box-sizing:border-box;font-size:10px}
+#energiaw .energia-split{display:flex;align-items:flex-start;gap:6px;min-width:0}
+#energiaw .energia-split #verAgEnergia{flex:0 0 410px;width:410px;min-width:0;overflow:hidden;box-sizing:border-box;margin:4px 0 6px}
+#energiaw #energiaPrev{flex:1 1 0;min-width:170px;margin:4px 0 6px;padding:4px 6px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;box-sizing:border-box}
+#energiaw #energiaPrev .energia-pt{font-weight:bold;margin:0 0 4px}
+#energiaw #energiaPrev .energia-mon{background:#000;border:2px solid;border-color:#808080 #fff #fff #808080;box-shadow:inset 1px 1px #000;display:flex;align-items:center;justify-content:center;aspect-ratio:32/9;min-height:80px;overflow:hidden;cursor:zoom-in}
+#energiaw #energiaPrev .energia-mon img{width:100%;height:100%;object-fit:contain;display:block}
+#energiaw #energiaPrev .energia-mon .vacio{color:#c0c0c0;text-align:center;padding:6px;line-height:14px}
+#energiaw #energiaPrev .energia-pi{margin:4px 0;line-height:14px}
+#energiaw #energiaPrev .energia-pi .grp{color:#404040}
+#energiaw #energiaLista .lvr.prev{background:#000080;color:#fff}
 #veragw .energia-enlace{margin:4px 0 6px;display:flex;align-items:center;gap:6px}
 #veragw .energia-nota{color:#404040}
 #veragw #verAgEnc,#veragw #verAgCtrl,#veragw #verAgMsg{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
@@ -2566,7 +2587,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <!-- AdmirAmp: ventana principal -->
-    <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px">
+    <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px;display:none">
       <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><canvas id="ampShadeLcd" width="110" height="9" title="Modo Windowshade: sigue sonando"></canvas><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampShade" title="Modo Windowshade (reducir a una franja)">▬</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
       <div class="skin-body">
       <canvas id="lcd" width="93" height="42" style="left:9px;top:6px"></canvas>
@@ -2589,7 +2610,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <!-- AdmirAmp: ecualizador -->
-    <div id="eqw" class="skin" data-group="amp" style="left:182px;top:132px;width:275px;height:116px">
+    <div id="eqw" class="skin" data-group="amp" style="left:182px;top:132px;width:275px;height:116px;display:none">
       <div class="atb"><i class="ln"></i><b>ECUALIZADOR</b><i class="ln"></i><span class="sbx" data-min="eqw" title="Minimizar">_</span><span class="sbx" data-max="eqw" title="Maximizar">□</span><span class="sbx" data-close="eqw">×</span></div>
       <div class="skin-body">
       <div class="sk tog on" id="eqOn" style="left:12px;top:5px;width:28px;height:12px">ON</div>
@@ -2600,7 +2621,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="eq-presets" id="eqPresetMenu" hidden></div>
     </div>
     <!-- AdmirAmp: lista -->
-    <div id="plw" class="skin" data-group="amp" style="left:182px;top:248px;width:275px;height:150px">
+    <div id="plw" class="skin" data-group="amp" style="left:182px;top:248px;width:275px;height:150px;display:none">
       <div class="atb"><i class="ln"></i><b>LISTA DE REPRODUCCIÓN</b><i class="ln"></i><span class="sbx" data-min="plw" title="Minimizar">_</span><span class="sbx" data-max="plw" title="Maximizar">□</span><span class="sbx" data-close="plw">×</span></div>
       <div id="plist" style="left:10px;top:18px;width:246px;height:102px"></div>
       <div class="plsb" style="left:259px;top:18px;width:7px;height:102px"><div></div></div>
@@ -2709,7 +2730,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <p class="asist-nota">Las caras son las de Admira (Admirito y sus pieles). Aparecen en una ventana más del escritorio: nunca fijas encima de los players. También por Ejecutar: <b>admirito</b>, <b>bugito</b>, <b>asistentes</b>.</p>
     </div>
   </div>
-  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:580px;display:none" aria-label="Demo Ventiladores">
+  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:640px;display:none" aria-label="Demo Ventiladores">
     <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x gap" data-close="ventdemo">×</span></div>
     <div class="body">
       <p class="vd-intro">Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.</p>
@@ -2718,6 +2739,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdActivar" type="button">Activar</button>
         <button class="btn" id="vdDesactivar" type="button">Desactivar</button>
         <button class="btn" id="vdCerrar" type="button">Cerrar</button>
+        <span class="vd-sep" aria-hidden="true"></span>
+        <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
+        <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
     </div>
@@ -2754,9 +2778,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   </div>
 
   <!-- Energía de AdmiraNeXT01–05 (Inicio → Configuración), Carlos t1284u: real, todos a la vez o seleccionados -->
-  <div id="energiaw" class="win dlg" style="left:90px;top:30px;width:580px;height:440px;display:none" aria-label="Energía de AdmiraNeXT">
+  <div id="energiaw" class="win dlg" style="left:4px;top:4px;width:632px;height:440px;display:none" aria-label="Energía de AdmiraNeXT">
     <div class="tb"><span data-ico="startSettings"></span><span class="t">Energía de AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
+     <div class="energia-split">
       <div id="verAgEnergia" aria-label="Energía de AdmiraNeXT01 a 05">
         <div class="energia-cab"><b>AdmiraNeXT01–05 · Planeta</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
         <div id="energiaToggleBar" class="energia-toggle real">
@@ -2771,6 +2796,12 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <button class="btn" id="energiaGrupoOn" type="button" title="Encender los cinco sobremesa de Planeta (pide PIN)">Encender todos</button>
           <button class="btn" id="energiaGrupoOff" type="button" title="Apagar los cinco sobremesa de Planeta (pide PIN y confirmación)">Apagar todos</button>
         </div>
+        <div class="energia-acc">
+          <button class="btn" id="energiaSelKiosko" type="button" disabled title="Admira.tv (el player) a pantalla completa en los seleccionados">Modo kiosko (selec.)</button>
+          <button class="btn" id="energiaSelTrabajo" type="button" disabled title="Grok Bot y el resto de apps de trabajo repartidas en los seleccionados">Modo trabajo (selec.)</button>
+          <button class="btn" id="energiaGrupoKiosko" type="button" title="Modo kiosko en los cinco (pide PIN)">Kiosko todos</button>
+          <button class="btn" id="energiaGrupoTrabajo" type="button" title="Modo trabajo en los cinco (pide PIN)">Trabajo todos</button>
+        </div>
         <div id="energiaPedir" style="display:none">
           <div id="energiaPedirTit" style="font-weight:bold;margin:0 0 4px">Confirmar</div>
           <p id="energiaPedirAviso" class="encwarn"></p>
@@ -2784,6 +2815,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div style="margin:4px 0 2px;font-weight:bold">Últimas órdenes</div>
         <div id="energiaOrdenes" class="lv energia-lv" role="grid" aria-label="Últimas órdenes de energía"></div>
       </div>
+      <div id="energiaPrev" aria-label="Vista previa de la pantalla del AdmiraNeXT elegido">
+        <div class="energia-pt">Vista previa · <span id="energiaPrevPc">AdmiraNeXT01</span></div>
+        <div id="energiaPrevMon" class="energia-mon" title="Captura real de la pantalla (clic para ampliar)"><span class="vacio">Sin captura todavía</span></div>
+        <div id="energiaPrevInfo" class="energia-pi" aria-live="polite"></div>
+        <div class="energia-acc"><button class="btn" id="energiaPrevAct" type="button" title="Pide una captura nueva de la pantalla real (no mueve nada)">Actualizar vista previa</button> <button class="btn" id="energiaPrevAmp" type="button" title="Abrir la captura a tamaño completo">Ampliar</button></div>
+        <div class="energia-nota" style="color:#404040;line-height:13px">Foto real de la pantalla del equipo (todos sus monitores), tomada por el ejecutor de Planeta. Se refresca al aplicar un modo o con el botón.</div>
+      </div>
+     </div>
     </div>
   </div>
 
@@ -10014,7 +10053,7 @@ function verAgCargar(force){
    que nombra los PCs; el PIN va solo en el POST y se borra del campo al momento; nunca se guarda. */
 var ENERGIA_URL='/api/win95/energia';
 var ENERGIA_PCS=['admiranext01','admiranext02','admiranext03','admiranext04','admiranext05'];
-var ENERGIA={datos:null,pedido:null,timer:0,sel:{}};
+var ENERGIA={datos:null,pedido:null,timer:0,sel:{},prev:'admiranext01',filas:[],capVista:{},espera:0};
 function energiaEtiqueta(id){ return 'AdmiraNeXT'+String(id).slice(-2); }
 function verAgEnergiaOrdenar(){ verAgEnergiaPintar(ENERGIA.datos); }
 function energiaEstadoEs(e){ return e==='encendido'?'encendido':(e==='apagado'?'apagado':'sin datos'); }
@@ -10024,6 +10063,7 @@ function energiaPintarSel(){
   if(c) c.textContent=n+(n===1?' seleccionado':' seleccionados');
   if(t){ t.checked=n===ENERGIA_PCS.length; t.indeterminate=n>0&&n<ENERGIA_PCS.length; }
   var on=qs('#energiaSelOn'), off=qs('#energiaSelOff'); if(on) on.disabled=!n; if(off) off.disabled=!n;
+  var sk=qs('#energiaSelKiosko'), st2=qs('#energiaSelTrabajo'); if(sk) sk.disabled=!n; if(st2) st2.disabled=!n;
   qsa('#energiaLista input[data-energia-sel]').forEach(function(x){ x.checked=!!ENERGIA.sel[x.getAttribute('data-energia-sel')]; });
 }
 function verAgEnergiaPintar(d){
@@ -10033,15 +10073,16 @@ function verAgEnergiaPintar(d){
   var ej=qs('#energiaEjecutor');
   if(ej){ var e=d.ejecutor||{}; ej.textContent=e.vivo?('ejecutor de Planeta en línea · '+e.ultimo+' (hora de Madrid)'):(e.ultimo?('ejecutor sin latido desde las '+e.ultimo+' (hora de Madrid)'):'ejecutor de Planeta sin datos'); }
   var pend={}; (d.ordenes||[]).forEach(function(o){ if(o.estado==='pendiente'||o.estado==='recogida') (o.pcs||[]).forEach(function(p){ pend[p]=o.accion; }); });
-  var cols=[['Sel.',36],['Equipo',110],['Energía',90],['Pendiente',80],['Acciones',150]];
+  var cols=[['Sel.',26],['Equipo',78],['Energía',62],['Modo',44],['Acciones',184]];
   var filas=gridAplicar((d.pcs||[]).slice(),'energia-pcs',{key:'Equipo',dir:1},function(p,k){
-    if(k==='Equipo') return p.etiqueta; if(k==='Energía') return energiaEstadoEs(p.energia); if(k==='Pendiente') return pend[p.etiqueta]||''; if(k==='Sel.') return ENERGIA.sel[p.id]?'1':'0'; return '';
+    if(k==='Equipo') return p.etiqueta; if(k==='Energía') return energiaEstadoEs(p.energia); if(k==='Modo') return p.modo||''; if(k==='Pendiente') return pend[p.etiqueta]||''; if(k==='Sel.') return ENERGIA.sel[p.id]?'1':'0'; return '';
   });
+  ENERGIA.filas=filas.map(function(p){ return p.id; });
   box.innerHTML=lvHeader(cols,{gridId:'energia-pcs',sortDef:{key:'Equipo',dir:1}})+filas.map(function(p,i){
     var bola='<span class="verbola '+(p.energia==='encendido'?'verde':(p.energia==='apagado'?'rojo':'amarillo'))+'"></span> ';
     return lvRow(i,cols,['<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>',
-      esc(p.etiqueta),bola+esc(energiaEstadoEs(p.energia)),esc(pend[p.etiqueta]||''),
-      '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button>'],false);
+      esc(p.etiqueta),bola+esc(energiaEstadoEs(p.energia)),pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modo||'—'),
+      '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'" title="Admira.tv a pantalla completa">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'" title="Grok Bot y apps de trabajo repartidas">Trabajo</button>'],false,{cls:ENERGIA.prev===p.id?'prev':''});
   }).join('');
   wireGridSort(box,'energia-pcs',verAgEnergiaOrdenar,{key:'Equipo',dir:1});
   if(ob){
@@ -10055,6 +10096,7 @@ function verAgEnergiaPintar(d){
     wireGridSort(ob,'energia-ordenes',verAgEnergiaOrdenar,null);
   }
   energiaPintarSel();
+  energiaPrevPintar();
   var st=qs('#energiaSt');
   if(st&&d.bloqueado) st.textContent='PIN bloqueado hasta las '+d.bloqueadoHasta+' (hora de Madrid).';
 }
@@ -10089,17 +10131,51 @@ function energiaPintarToggle(){
   }
   if(ENERGIA.pedido) energiaPedirTextos();
 }
+function energiaPcDatos(id){ var l=(ENERGIA.datos&&ENERGIA.datos.pcs)||[]; for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null; }
+function energiaCapUrl(id,t){ return ENERGIA_URL+'?captura='+String(id).slice(-2)+'&v='+(t||0); }
+function energiaPrevPintar(){
+  var id=ENERGIA.prev||'admiranext01', pc=energiaPcDatos(id), mon=qs('#energiaPrevMon'), info=qs('#energiaPrevInfo'), tit=qs('#energiaPrevPc'), act=qs('#energiaPrevAct'), amp=qs('#energiaPrevAmp');
+  if(!mon) return;
+  if(tit) tit.textContent=energiaEtiqueta(id);
+  var cap=pc&&pc.captura, pend=!!(pc&&pc.capturaPendiente)||(ENERGIA.espera&&Date.now()-ENERGIA.espera<90000&&(!cap||cap.t<ENERGIA.espera));
+  if(cap){
+    var img=mon.querySelector('img');
+    if(!img||img.getAttribute('data-id')!==id||img.getAttribute('data-t')!==String(cap.t)){
+      mon.innerHTML='<img alt="Captura real de la pantalla de '+esc(energiaEtiqueta(id))+'" data-id="'+esc(id)+'" data-t="'+cap.t+'" src="'+esc(energiaCapUrl(id,cap.t))+'">';
+    }
+  } else {
+    mon.innerHTML='<span class="vacio">'+(pend?'Pidiendo captura al equipo…':'Sin captura todavía. Pulsa «Actualizar vista previa».')+'</span>';
+  }
+  if(info){
+    var g=pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):'';
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':'trabajo')+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):'Sin modo aplicado desde aquí';
+    info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):'Captura: ninguna')+(pend?' · <b>actualizando…</b>':'')+'</div>';
+  }
+  if(act) act.disabled=!!pend;
+  if(amp) amp.disabled=!cap;
+}
+function energiaPrevElegir(id){ if(ENERGIA_PCS.indexOf(id)<0) return; ENERGIA.prev=id; verAgEnergiaPintar(ENERGIA.datos); }
+function energiaPrevRefrescar(){
+  var id=ENERGIA.prev, st=qs('#energiaPrevInfo'); if(!id||typeof fetch!=='function') return;
+  ENERGIA.espera=Date.now(); energiaPrevPintar(); energiaSondeo(true);
+  fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:'captura',pcs:[id]})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){ if(!(j&&j.ok)){ ENERGIA.espera=0; if(st) st.textContent=(j&&j.error)||'No se pudo pedir la captura.'; } else verAgEnergiaCargar(); })
+    .catch(function(){ ENERGIA.espera=0; });
+}
 function energiaPedirTextos(){
   var p=ENERGIA.pedido, box=qs('#energiaPedir'); if(!p) return;
   var nombres=p.pcs.length===5?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
   var prueba=energiaQuiereSim();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
-  if(tit) tit.textContent=(prueba?'Simular ':(p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad '))+nombres;
+  var esModo=(p.accion==='kiosko'||p.accion==='trabajo');
+  if(tit) tit.textContent=esModo?((prueba?'Simular modo ':'Modo ')+p.accion+' en '+nombres):((prueba?'Simular ':(p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad '))+nombres);
   if(av){
-    if(prueba) av.textContent='Modo prueba (simulación): no se '+(p.accion==='apagar'?'apagará ':'encenderá ')+nombres+'. Solo se registrará la orden. Escribe el PIN y confirma.';
+    if(esModo) av.textContent=(prueba?'Modo prueba: solo se registra la orden. ':'')+(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
+    else if(prueba) av.textContent='Modo prueba (simulación): no se '+(p.accion==='apagar'?'apagará ':'encenderá ')+nombres+'. Solo se registrará la orden. Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
-  if(ok) ok.textContent=prueba?(p.accion==='apagar'?'Simular apagado':'Simular encendido'):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad');
+  if(ok) ok.textContent=esModo?((prueba?'Simular modo ':'Aplicar modo ')+p.accion):(prueba?(p.accion==='apagar'?'Simular apagado':'Simular encendido'):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad'));
   if(box) box.classList.toggle('real', !prueba);
 }
 function energiaPedir(accion,pcs){
@@ -10124,7 +10200,12 @@ function energiaEnviar(){
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ok.disabled=false; valor='';
-      if(j&&j.ok){ energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent=''; verAgEnergiaCargar(); msgBox('Energía','Orden encolada'+(j.orden&&j.orden.simulado?' en simulación (no toca los equipos)':' REAL (enciende o apaga de verdad)')+(j.aviso?'. '+j.aviso:'')+'. El ejecutor de Planeta la aplica en unos segundos.','info'); }
+      if(j&&j.ok){
+        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo');
+        energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent='';
+        if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
+        verAgEnergiaCargar(); energiaSondeo(true);
+        msgBox('Energía','Orden encolada'+(j.orden&&j.orden.simulado?' en simulación (no toca los equipos)':(esModo?' REAL (cambia el modo de pantalla)':' REAL (enciende o apaga de verdad)'))+(j.aviso?'. '+j.aviso:'')+'. El ejecutor de Planeta la aplica en unos segundos'+(esModo&&!(j.orden&&j.orden.simulado)?' y la vista previa se actualiza con una captura real':'')+'.','info'); }
       else st.textContent=((j&&j.error)||'No se pudo enviar')+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+'.';
     })
     .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; });
@@ -10135,21 +10216,40 @@ function wireEnergia(){
   var mn=qs('[data-min="energiaw"]',w); if(mn) mn.addEventListener('click',function(){ minimize('energiaw'); });
   makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
   w.addEventListener('pointerdown',function(){ focusWin(w); });
-  w.addEventListener('click',function(e){ var b=e.target.closest('button[data-energia]'); if(!b) return; e.stopPropagation(); energiaPedir(b.getAttribute('data-energia'),[b.getAttribute('data-pc')]); });
+  w.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-energia]');
+    if(b){ e.stopPropagation(); energiaPedir(b.getAttribute('data-energia'),[b.getAttribute('data-pc')]); return; }
+    var fila=e.target.closest('#energiaLista .lvr');
+    if(fila&&!e.target.closest('input,button')){ var id=ENERGIA.filas[+fila.getAttribute('data-i')]; if(id) energiaPrevElegir(id); }
+  });
   w.addEventListener('change',function(e){ var x=e.target.closest('input[data-energia-sel]'); if(!x) return; ENERGIA.sel[x.getAttribute('data-energia-sel')]=x.checked; energiaPintarSel(); });
   qs('#energiaTodos').addEventListener('change',function(){ var v=this.checked; ENERGIA_PCS.forEach(function(id){ ENERGIA.sel[id]=v; }); energiaPintarSel(); });
   qs('#energiaSelOn').addEventListener('click',function(){ energiaPedir('encender',energiaSeleccion()); });
   qs('#energiaSelOff').addEventListener('click',function(){ energiaPedir('apagar',energiaSeleccion()); });
   qs('#energiaGrupoOn').addEventListener('click',function(){ energiaPedir('encender',ENERGIA_PCS.slice()); });
   qs('#energiaGrupoOff').addEventListener('click',function(){ energiaPedir('apagar',ENERGIA_PCS.slice()); });
+  qs('#energiaSelKiosko').addEventListener('click',function(){ energiaPedir('kiosko',energiaSeleccion()); });
+  qs('#energiaSelTrabajo').addEventListener('click',function(){ energiaPedir('trabajo',energiaSeleccion()); });
+  qs('#energiaGrupoKiosko').addEventListener('click',function(){ energiaPedir('kiosko',ENERGIA_PCS.slice()); });
+  qs('#energiaGrupoTrabajo').addEventListener('click',function(){ energiaPedir('trabajo',ENERGIA_PCS.slice()); });
+  qs('#energiaPrevAct').addEventListener('click',energiaPrevRefrescar);
+  function ampliar(){ var pc=energiaPcDatos(ENERGIA.prev); if(pc&&pc.captura) window.open(energiaCapUrl(ENERGIA.prev,pc.captura.t),'_blank','noopener'); }
+  qs('#energiaPrevAmp').addEventListener('click',ampliar);
+  qs('#energiaPrevMon').addEventListener('click',ampliar);
   qs('#energiaOk').addEventListener('click',energiaEnviar);
   qs('#energiaNo').addEventListener('click',energiaCerrar);
   qs('#energiaPin').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); energiaEnviar(); } else if(e.key==='Escape'){ energiaCerrar(); } });
   var sim=qs('#energiaSim'); if(sim) sim.addEventListener('change',energiaPintarToggle);
 }
 function energiaSondeo(on){
-  if(ENERGIA.timer){ clearInterval(ENERGIA.timer); ENERGIA.timer=0; }
-  if(on) ENERGIA.timer=setInterval(function(){ var w=qs('#energiaw'); if(!w||w.style.display==='none'||document.hidden) return; verAgEnergiaCargar(); },10000);
+  if(ENERGIA.timer){ clearTimeout(ENERGIA.timer); ENERGIA.timer=0; }
+  if(!on) return;
+  /* 4 s mientras haya una orden o una captura en curso; 10 s en reposo */
+  var rapido=(ENERGIA.espera&&Date.now()-ENERGIA.espera<90000)||((ENERGIA.datos&&ENERGIA.datos.ordenes)||[]).some(function(o){ return o.estado==='pendiente'||o.estado==='recogida'; });
+  ENERGIA.timer=setTimeout(function(){
+    var w=qs('#energiaw');
+    if(w&&w.style.display!=='none'&&!document.hidden) verAgEnergiaCargar().then(function(){ energiaSondeo(true); }); else energiaSondeo(true);
+  },rapido?4000:10000);
 }
 function openEnergia(){
   var w=qs('#energiaw'); if(!w) return;
@@ -10563,10 +10663,9 @@ function aplicarDaCom(d){
   if(typeof aplicarUnreadDaMails==='function') aplicarUnreadDaMails();
   if(typeof renderDaTree==='function') renderDaTree();
   if(qs('#mail').style.display==='block'&&MVIEW==='da') renderMail();
-  var hay=!!(d&&d.activos&&d.activos.length), w=qs('#dacli');
-  // Se muestra solo cuando un DeepAgent trabaja por orden de un consejero (sin robar el foco).
-  if(hay&&w.style.display!=='block'&&!DACOM.cerradoPorCarlos&&MODE==='interactive') openDaCli(false);
-  else if(w.style.display==='block') renderDaCli();
+  var w=qs('#dacli');
+  // t1287u: el CLI no se abre solo (ni al arrancar ni cuando un DeepAgent trabaja). Se abre desde Inicio, Ejecutar o un comando explícito.
+  if(w&&w.style.display==='block') renderDaCli();
 }
 function loadDaCom(force){
   if(typeof fetch!=='function') return;
@@ -11390,41 +11489,60 @@ function vdMandar(m,cuerpo,pase){
 }
 function vdPrevio(){ try{ return JSON.parse(localStorage.getItem(vdLib().CLAVE_PREVIO)||'null')||{}; }catch(_){ return {}; } }
 function vdGuardar(p){ try{ localStorage.setItem(vdLib().CLAVE_PREVIO,JSON.stringify(p)); }catch(_){} }
-function vdResumen(rs,que){
-  var mal=rs.filter(function(r){ return !r.ok; });
-  if(!mal.length){ vdStatus('Demo '+que+' en '+rs.map(function(r){ return r.m.nombre; }).join(' y ')+' · llega a los ventiladores en unos segundos'); return; }
-  vdStatus('Demo '+que+' a medias: '+rs.map(function(r){ return r.m.nombre+(r.ok?' ✓':' ✗ ('+(r.status===401?'pase caducado: vuelve a pulsar':(r.status||'sin red'))+')'); }).join(' · '));
+function vdFila(r){ return {nombre:r.m.nombre,ok:r.ok,status:r.status,resultado:r.resultado,aplicada:!!r.aplicada,error:r.error}; }
+function vdBusy(on,texto){
+  VD.busy=!!on;
+  var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-busy',!!on);
+  ['vdActivar','vdDesactivar'].forEach(function(id){ var b=qs('#'+id); if(b) b.disabled=!!on; });
+  if(texto) vdStatus(texto);
+}
+function vdConfirmar(accion,rs){
+  var L=vdLib();
+  vdStatus(L.textoOrden(rs.map(vdFila)));
+  return Promise.all(rs.map(function(r){
+    if(!r.ok){ r.aplicada=false; return r; }
+    return vdEstadoDe(r.m).then(function(est){
+      var c=L.confirmaEstado(accion,est);
+      r.aplicada=c.aplicada; r.activa=c.activa;
+      return r;
+    });
+  })).then(function(out){ vdStatus(L.textoAplicada(accion,out.map(vdFila))); return out; });
 }
 function vdActivar(){
   var L=vdLib(); if(!L){ vdStatus('Cargando…'); return; } if(VD.busy) return;
-  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
     vdStatus('Mirando qué tienen ahora los ventiladores…');
     return Promise.all(L.MAQUINAS.map(vdEstadoDe)).then(function(est){
       var previo=vdPrevio();
       L.MAQUINAS.forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
       previo.at=Date.now(); vdGuardar(previo);
-      vdStatus('Mandando el Consejo a los 14 ventiladores…');
+      vdStatus('Enviando la orden a AdmiraNeXT01 y AdmiraNeXT05…');
       return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,{accion:'activar',escena:L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena)},pase); }));
     });
-  }).then(function(rs){ vdResumen(rs,'activada'); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
-    .then(function(){ VD.busy=false; });
+  }).then(function(rs){ return vdConfirmar('activar',rs); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
+    .then(function(){ vdBusy(false); });
 }
 function vdDesactivar(){
   var L=vdLib(); if(!L||VD.busy) return;
   var previo=vdPrevio();
-  VD.busy=true; vdStatus('Pidiendo el pase de admira.store…');
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
-    vdStatus('Devolviendo a los ventiladores lo que tenían…');
+    vdStatus('Enviando la orden de desactivar a AdmiraNeXT01 y AdmiraNeXT05…');
     /* El servidor devuelve su propia instantánea; la de este navegador solo cuenta si el servidor no tiene (demo activada con la versión anterior). */
     return Promise.all(L.MAQUINAS.map(function(m){ return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaDemo(m,null):undefined},pase); }));
   }).then(function(rs){
     var p=vdPrevio(); rs.forEach(function(r){ if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; }); vdGuardar(p);
-    var sin=rs.filter(function(r){ return r.ok&&(r.resultado==='sin_previo'||r.resultado==='no_activa'); });
-    if(sin.length===rs.length&&rs.every(function(r){ return r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
-    vdResumen(rs,'desactivada');
-    if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
-  },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ VD.busy=false; });
+    if(rs.every(function(r){ return r.ok&&r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
+    return vdConfirmar('desactivar',rs).then(function(){
+      if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
+    });
+  },function(e){ vdStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
+}
+function vdAbrirGemelo(clave){
+  var L=vdLib(); if(!L) return;
+  var m=L.MAQUINAS.filter(function(x){ return x.clave===clave; })[0];
+  if(m&&m.gemelo) window.open(m.gemelo,'_blank','noopener');
 }
 function vdPintar(){
   var L=vdLib(), box=qs('#vdCols'); if(!box) return;
@@ -11452,6 +11570,8 @@ function vdCablear(){
   qs('#vdActivar').addEventListener('click',vdActivar);
   qs('#vdDesactivar').addEventListener('click',vdDesactivar);
   qs('#vdCerrar').addEventListener('click',closeDemoVentiladores);
+  qs('#vdGemelo01').addEventListener('click',function(){ vdAbrirGemelo('01'); });
+  qs('#vdGemelo05').addEventListener('click',function(){ vdAbrirGemelo('05'); });
   window.addEventListener('win95-demo-vent-ready',vdPintar);
 }
 function vdRefrescar(){
@@ -12569,10 +12689,10 @@ function takeOver(){
   try{ restoreAmpState(); }catch(e){}
   document.body.classList.remove('attract');
   ssStop(); closeDeskMenu(); cancelIconDrag(); ghostEl.style.display='none'; ghostEl.style.visibility=''; ctaEl.style.display='none';
-  if(ICQ.open&&ICQG.on){ closeChat(); renderContacts(); }   // ICQGram pasa de la demo a los consejeros reales
-  openIcq();
-  applyWinLayout();
-  icqEstadoVisibilidad();            // t1420u: al pasar a interactivo (openIcq sin «usuario» = automático, plegado si nadie está en uso) programa el refresco de 15 min o lee si el dato está viejo
+  if(ICQ.open&&ICQG.on){ closeChat(); renderContacts(); }   // si venías de la demo, ICQGram pasa a los consejeros reales
+  // t1287u: por defecto no se abre ningún programa (ni ICQGram ni CLI). Quedan iconos y barra de tareas.
+  applyWinLayout();                  // solo recuerda posición y tamaño; no reabre ventanas
+  icqEstadoVisibilidad();            // t1420u: el refresco de 15 min sigue en segundo plano aunque ICQGram no esté abierto
   hideBoot();
   if(qs('#shut').style.display==='block'||qs('#shade').style.display==='block'){ qs('#shut').style.display='none'; qs('#shut').classList.remove('more'); qs('#shade').style.display='none'; }
   closeStart();
@@ -12588,7 +12708,40 @@ function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(
 function startDesktop(){
   MODE='attract'; RUN.token++; var tk=RUN.token;     // durante la carga, un toque la salta
   ghostEl.style.display='none'; ctaEl.style.display='none'; hintEl.style.display='none';
-  bootSeq(tk).then(function(){ if(RUN.token===tk) takeOver(); },function(e){ if(e!==ABORT&&RUN.token===tk) takeOver(); });
+  bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } });
+}
+/** Escritorio limpio al arrancar (t1287u): ningún programa abierto. No restaura ICQGram ni CLI aunque hubiera tamaño guardado.
+    Los comandos explícitos (?demo=1, pildora, matrix, hidef, Inicio, Ejecutar) siguen abriendo lo que se pida después. */
+function cerrarProgramasArranque(){
+  try{ closeStart(); }catch(e){}
+  try{ closeAmp(); }catch(e){}
+  try{ closeNote(); }catch(e){}
+  try{ closeNap(); }catch(e){}
+  try{ closeIcq(); }catch(e){}
+  try{ closeDaCli(); }catch(e){}
+  try{ closeBrowser(); }catch(e){}
+  try{ closeMedia(); }catch(e){}
+  try{ closeMail(); }catch(e){}
+  try{ closeTrash(); }catch(e){}
+  try{ closeAllFolders(); }catch(e){}
+  try{ closeDialogs(); }catch(e){}
+  try{ closeAsig(); }catch(e){}
+  try{ closeEnergia(); }catch(e){}
+  try{ closeVerAg(); }catch(e){}
+  try{ closeArq(); }catch(e){}
+  try{ closeCodex(); }catch(e){}
+  try{ closeDemoVentiladores(); }catch(e){}
+  try{ closeAsistentes(); }catch(e){}
+  try{ asOcultar(); }catch(e){}
+  try{ closeHelp(); }catch(e){}
+  try{ closeSinPublicar(); }catch(e){}
+  try{ closeFindDialog(); }catch(e){}
+  try{ closeDeskFind(); }catch(e){}
+  try{ closeDisplayProps(); }catch(e){}
+  try{ closeAdmiraDirector(); }catch(e){}
+  try{ closeControlRemoto(); }catch(e){}
+  try{ closeTbMenu(); }catch(e){}
+  try{ closeDeskMenu(); }catch(e){}
 }
 
 /* ---------- detección de visitas ---------- */
@@ -12904,7 +13057,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */
-  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-ventiladores';
+  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261202-gemelos';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
 </script>

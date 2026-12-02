@@ -79,6 +79,7 @@ test("GET /api/win95/emision sin sesión → 401; con puerta devuelve playlist r
   assert.equal(d.playlist.length, 2);
   assert.deepEqual(d.playlist.map((p) => p.titulo), ["Freestyler", "Fistraila"]);
   const asked = calls.map((u) => new URL(u).searchParams.get("tag")).sort();
-  assert.deepEqual(asked, ["AdmiraMediaPlayer", "WindowsMediaPlayer", "genero95", "win95"].sort());
+  // #8088: la lista media pide también #winamp para recoger sus VÍDEOS (el audio se queda en AdmirAmp).
+  assert.deepEqual(asked, ["AdmiraMediaPlayer", "WindowsMediaPlayer", "genero95", "win95", "winamp"].sort());
   assert.ok(!JSON.stringify(d).includes("secret") && !JSON.stringify(d).includes("token"));
 });

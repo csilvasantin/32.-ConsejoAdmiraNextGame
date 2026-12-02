@@ -22,11 +22,11 @@ const tags = [
   ]},
 ];
 
-test("playlist oficial Win95: 5 piezas y no mezcla otros hashtags", () => {
+test("playlist por defecto Win95 une las cuatro etiquetas media (#8088, regla del 25-nov)", () => {
   const list = plOficiales(tags, "win95");
-  assert.equal(list.length, 5);
-  assert.deepEqual(list.map((p) => p.id), ["a", "b", "c", "d", "e"]);
-  assert.equal(plResolve(tags, plNormalizeState({}), "win95").length, 5);
+  assert.equal(list.length, 6);
+  assert.deepEqual(list.map((p) => p.id), ["a", "b", "c", "d", "e", "z"]);
+  assert.equal(plResolve(tags, plNormalizeState({}), "win95").length, 6);
   assert.equal(plResolve(tags, plNormalizeState({}), "AdmiraMediaPlayer").map((p) => p.id).join(), "z");
 });
 
@@ -34,21 +34,21 @@ test("añadir cápsula, reordenar y quitar no toca el catálogo oficial", () => 
   let st = plNormalizeState({ selected: "win95" });
   st = plAnadirItem(tags, st, "win95", { id: "lib1", titulo: "Local", tipo: "audio", url: "https://api.admira.store/l.mp3" });
   let list = plResolve(tags, st, "win95");
-  assert.equal(list.length, 6);
-  assert.equal(list[5].id, "lib1");
+  assert.equal(list.length, 7);
+  assert.equal(list[6].id, "lib1");
   const keys = list.map(plClave);
-  st = plReordenarLista(st, "win95", keys, 5, 0);
+  st = plReordenarLista(st, "win95", keys, 6, 0);
   list = plResolve(tags, st, "win95");
   assert.equal(list[0].id, "lib1");
   assert.equal(list[1].id, "a");
   st = plQuitarItem(tags, st, "win95", "b");
   list = plResolve(tags, st, "win95");
-  assert.equal(list.map((p) => p.id).join(), "lib1,a,c,d,e");
-  assert.equal(plOficiales(tags, "win95").map((p) => p.id).join(), "a,b,c,d,e", "el oficial no se borra");
+  assert.equal(list.map((p) => p.id).join(), "lib1,a,c,d,e,z");
+  assert.equal(plOficiales(tags, "win95").map((p) => p.id).join(), "a,b,c,d,e,z", "el oficial no se borra");
   // quitar la añadida no la deja en removed oficial
   st = plQuitarItem(tags, st, "win95", "lib1");
   list = plResolve(tags, st, "win95");
-  assert.equal(list.map((p) => p.id).join(), "a,c,d,e");
+  assert.equal(list.map((p) => p.id).join(), "a,c,d,e,z");
 });
 
 test("clamp horizontal estricto: la ventana no sale del escritorio 640", () => {
@@ -101,7 +101,7 @@ test("t466u: crear playlist propia no rompe la Win95 oficial y se recuerda en el
   assert.equal(plNombre("clasicos-80", st), "Clásicos 80");
   assert.equal(plContar(OFICIALES, st), 5);
   assert.deepEqual(plAllIds(OFICIALES, st).slice(0, 4), OFICIALES);
-  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e", "Win95 oficial intacta");
+  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e,z", "Win95 oficial intacta");
   assert.equal(plResolve(tags, st, "clasicos-80").length, 0);
 
   const otra = plCrearLista(st, "Win95", OFICIALES);
@@ -118,7 +118,7 @@ test("t466u: crear playlist propia no rompe la Win95 oficial y se recuerda en el
     { id: "n2", titulo: "Dos por tag", tipo: "video", url: "https://stock.admira.store/stock/n2/asset.mp4", hashtags: ["80"] },
   ]);
   assert.equal(plResolve(tags, st, "clasicos-80").map((p) => p.id).join(), "n1,n2");
-  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e");
+  assert.equal(plResolve(tags, st, "win95").map((p) => p.id).join(), "a,b,c,d,e,z");
   assert.equal(plSlugNombre("Clásicos 80"), "clasicos-80");
 });
 

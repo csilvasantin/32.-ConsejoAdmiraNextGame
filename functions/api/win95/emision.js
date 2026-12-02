@@ -13,7 +13,7 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { SCREEN, tagsDeLista, playlistUnica } from "../../../win95-emision-lib.mjs";
+import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, TAGS_WINAMP } from "../../../win95-emision-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
 const CABECERAS = {
@@ -103,7 +103,12 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   if (!TAGS) return json({ ok: false, error: "lista" }, 400);
   const f = fetchImpl || fetch;
   try {
-    const tags = await Promise.all(TAGS.map((t) => leerTag(t, f)));
+    let tags = await Promise.all(TAGS.map((t) => leerTag(t, f)));
+    // #8088: en la lista media, los VÍDEOS de #winamp se suman a #AdmiraMediaPlayer (el audio sigue en AdmirAmp).
+    if (String(lista).toLowerCase() === "media") {
+      const winamp = await leerTag(TAGS_WINAMP[0], f).catch(() => null);
+      tags = unirVideosWinamp(tags, winamp);
+    }
     const playlist = playlistUnica(tags);
     return json({
       ok: true,

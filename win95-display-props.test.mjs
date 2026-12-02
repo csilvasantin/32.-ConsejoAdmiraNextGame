@@ -54,3 +54,38 @@ test('Ejecutar no sugiere monitor ni extended y el script principal sigue siendo
   assert.ok(m);
   assert.doesNotThrow(() => new Function(m));
 });
+
+
+test('los groupbox de Propiedades de Pantalla y AdmiraDesk interrumpen la línea bajo la leyenda', () => {
+  // Borde real (no solo box-shadow interior): <legend> corta la línea, como en Win95.
+  const dispFs = html.match(/#dispw fieldset\{[^}]+\}/)[0];
+  const deskFs = html.match(/#admiradeskw fieldset\{[^}]+\}/)[0];
+  const dispLg = html.match(/#dispw legend\{[^}]+\}/)[0];
+  const deskLg = html.match(/#admiradeskw legend\{[^}]+\}/)[0];
+  assert.match(dispFs, /border:\s*1px solid #808080/);
+  assert.match(deskFs, /border:\s*1px solid #808080/);
+  assert.doesNotMatch(dispFs, /border:\s*none/);
+  assert.doesNotMatch(deskFs, /border:\s*none/);
+  assert.match(dispLg, /background:\s*#c0c0c0/);
+  assert.match(deskLg, /background:\s*#c0c0c0/);
+  assert.match(html, /<legend>Modo de pantalla<\/legend>/);
+  assert.match(html, /<legend>Protector de pantalla<\/legend>/);
+  assert.match(html, /<legend>Apariencia de la barra de tareas<\/legend>/);
+});
+
+test('el monitor de Configuración muestra el fondo real del escritorio (logo Admira95 o wallpaperImage)', () => {
+  assert.match(html, /id="dispWall"/);
+  assert.match(html, /data-panel="settings"[\s\S]*?id="dispWall"/);
+  assert.match(html, /#dispw \.disp-wall \.art\{[^}]*left:\s*50%/);
+  assert.match(html, /#dispw \.disp-wall \.art\{[^}]*top:\s*50%/);
+  assert.match(html, /#dispw \.disp-wall \.art\{[^}]*translate\(-50%,\s*-50%\)/);
+  assert.match(html, /#dispw \.disp-wall \.art\{[^}]*width:\s*200px/);
+  assert.match(html, /#dispw \.disp-wall \.art\{[^}]*height:\s*140px/);
+  assert.match(html, /function syncDispWallpaper\(/);
+  assert.match(html, /cloneNode\(true\)/);
+  assert.match(html, /qs\('#dispWall'\)/);
+  // Se sincroniza al pintar el fondo, al abrir el diálogo y al volver a Configuración.
+  assert.match(html, /logoSVG\('#ffffff','#d8f4f4','agWall'\);\s*syncDispWallpaper\(\)/);
+  assert.match(html, /focusWin\(w\);\s*syncDispWallpaper\(\);/);
+  assert.match(html, /if\(DISP\.tab==='settings'\) syncDispWallpaper\(\);/);
+});

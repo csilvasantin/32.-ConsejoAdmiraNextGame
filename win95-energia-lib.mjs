@@ -218,6 +218,52 @@ export function aplicarLatido(estado, b, t) {
   }
   return { ...estado, ejecutor: { t, pcs } };
 }
+
+/** Encendido real según el latido (on === true). «en-linea» es el equivalente en portátiles. */
+export function energiaEsEncendido(e) {
+  return e === "encendido" || e === "en-linea";
+}
+/** Apagado real según el latido (on === false). «fuera» es el equivalente en portátiles. */
+export function energiaEsApagado(e) {
+  return e === "apagado" || e === "fuera";
+}
+/** Solo se puede encender un equipo que está apagado. Si el estado es desconocido, no se adivina. */
+export function puedeEncender(e) {
+  return energiaEsApagado(e);
+}
+/** Solo se puede apagar un equipo que está encendido. Si el estado es desconocido, no se adivina. */
+export function puedeApagar(e) {
+  return energiaEsEncendido(e);
+}
+export function motivoAccionEnergia(accion, e) {
+  if (accion === "encender") {
+    if (energiaEsEncendido(e)) return "Ya está encendido";
+    if (energiaEsApagado(e)) return "";
+    return "Estado desconocido: no se ofrece encender ni apagar";
+  }
+  if (accion === "apagar") {
+    if (energiaEsApagado(e)) return "Ya está apagado";
+    if (energiaEsEncendido(e)) return "";
+    return "Estado desconocido: no se ofrece encender ni apagar";
+  }
+  return "";
+}
+function estadoDePc(estadoDe, id) {
+  if (typeof estadoDe === "function") return estadoDe(id);
+  return (estadoDe && estadoDe[id]) || "desconocido";
+}
+/** De una lista, solo los PCs para los que la acción de energía es válida. kiosko/trabajo no se filtran aquí. */
+export function filtrarPcsAccionEnergia(accion, ids, estadoDe) {
+  const list = Array.isArray(ids) ? ids : [];
+  if (accion !== "encender" && accion !== "apagar") return list.slice();
+  return list.filter((id) => (accion === "encender" ? puedeEncender(estadoDePc(estadoDe, id)) : puedeApagar(estadoDePc(estadoDe, id))));
+}
+/** Encender/Apagar todos: solo si TODOS los ids tienen el estado que permite esa acción (ninguno desconocido). */
+export function grupoPuedeAccionEnergia(accion, ids, estadoDe) {
+  const list = Array.isArray(ids) ? ids : [];
+  if (!list.length) return false;
+  return list.every((id) => (accion === "encender" ? puedeEncender(estadoDePc(estadoDe, id)) : accion === "apagar" ? puedeApagar(estadoDePc(estadoDe, id)) : false));
+}
 /** Orden de captura aún sin atender para alguno de estos PCs (evita apilar peticiones). */
 export function capturaPendiente(estado, pcs) {
   return (estado.ordenes || []).find((o) => o.accion === "captura" && (o.estado === "pendiente" || o.estado === "recogida") && pcs.every((p) => o.pcs.includes(p))) || null;

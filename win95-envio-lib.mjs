@@ -134,3 +134,34 @@ export function pistaEnvio({ agente, equipo, modo, abrir, datos } = {}) {
   partes.push(ap.motivo.charAt(0).toUpperCase() + ap.motivo.slice(1));
   return partes.join(" · ");
 }
+
+/** Cómo trabaja un encargo: DeepAgent (Desktop App) o subAgente (CLI).
+ *  Trinity en app de escritorio → «Trinity · MacStudio · Desktop App».
+ *  Trinity por CLI → «subTrinity · MacStudio · CLI». Carlos t486u, 02-12-2026. */
+export function nombreInterfaz(modo) {
+  return String(modo || "").toLowerCase() === "desktop" ? "Desktop App" : "CLI";
+}
+function nombreBaseAgente(agenteONombre) {
+  const k = String(agenteONombre || "").trim();
+  if (!k) return "";
+  const low = k.toLowerCase();
+  const a = agenteEnvio(k) || AGENTES_ENVIO.find((x) => x.nombre.toLowerCase() === low || ("sub" + x.nombre).toLowerCase() === low);
+  if (a) return a.nombre;
+  return k.replace(/^sub/i, "") || k;
+}
+export function nombreAgenteTrabajo(agenteONombre, modo) {
+  const nom = nombreBaseAgente(agenteONombre);
+  if (!nom) return "";
+  return String(modo || "").toLowerCase() === "desktop" ? nom : "sub" + nom;
+}
+export function etiquetaTrabajo({ agente, nombre, equipo, entrega, modo } = {}) {
+  const m = entrega || modo;
+  const e = typeof equipo === "object" && equipo && equipo.etiqueta ? equipo : (equipoElegible(equipo) || { etiqueta: String(equipo || "") });
+  const nom = nombre || nombreBaseAgente(agente);
+  if (!nom || !e.etiqueta) return "";
+  return `${nombreAgenteTrabajo(nom, m)} · ${e.etiqueta} · ${nombreInterfaz(m)}`;
+}
+export function entregaDeTexto(texto) {
+  const m = String(texto || "").match(/\[entrega\][^\n]*\bmodo=(desktop|cli)\b/i);
+  return m && m[1].toLowerCase() === "desktop" ? "desktop" : "cli";
+}

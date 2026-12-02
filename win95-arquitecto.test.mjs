@@ -39,7 +39,7 @@ test("textoMision: marca y acción al principio (cabe en los 140 caracteres púb
   assert.match(TEXTO, /encargo_responder\(numero, ack\)/);
   assert.match(TEXTO, /yokup_evidencia\(encargo=numero/);
   assert.match(TEXTO, /sin robar el foco/);
-  assert.match(TEXTO, /Trinity · MacStudio/);
+  assert.match(TEXTO, /subTrinity · MacStudio · CLI/);
   assert.ok(TEXTO.length < 4000);
   const b = cuerpoBotInbox({ destino: TRIN, accion: ACCION_EJEMPLO, ahora: AHORA });
   assert.equal(b.target_persona, "Trinity"); assert.equal(b.target_machine, "macstudio"); assert.equal(b.materialize_mission, false);
@@ -61,7 +61,7 @@ test("desdeEncargo: done con inicio, fin y duración en Madrid, resultado y capt
   const pub = { id: "7790", ts: "1795892400", target_persona: "Trinity", target_machine: "macstudio", status: "done", ack_at: "1795892460", done_at: "1795892700", etiqueta: "#7790.11.28", text: TEXTO.slice(0, 140) };
   const det = { ...pub, text: TEXTO, note: "Bandera de Japón:\n+------+\n|  ()  |\n+------+\nIP 10.0.0.5", evidencias: [{ imagen: "https://api.yokup.com/fleet/media/flag.png", momento: "cierre" }] };
   const f = desdeEncargo(pub, det);
-  assert.equal(f.id, "arq-7790"); assert.equal(f.estado, "done"); assert.equal(f.de, "Trinity · MacStudio");
+  assert.equal(f.id, "arq-7790"); assert.equal(f.estado, "done"); assert.equal(f.de, "subTrinity · MacStudio · CLI"); assert.equal(f.entrega, "cli"); assert.equal(f.interfaz, "CLI");
   assert.equal(f.inicio, "28-11-2026 20:01"); assert.equal(f.fin, "28-11-2026 20:05"); assert.equal(f.duracion, "4 min");
   assert.match(f.cuerpo, /Inicio: {2}28-11-2026 20:01 \(Madrid\)/);
   assert.match(f.cuerpo, /Bandera de Japón/);
@@ -69,7 +69,7 @@ test("desdeEncargo: done con inicio, fin y duración en Madrid, resultado y capt
   assert.equal(f.capturas.length, 1);
   assert.match(f.asunto, /^Misión realizada · Crea una bandera ASCII/);
   const pend = desdeEncargo({ ...pub, status: "pending", ack_at: "None", done_at: "None" });
-  assert.equal(pend.inicio, ""); assert.match(pend.cuerpo, /aún no la ha cogido/); assert.match(pend.cuerpo, /Fin: {5}—/); assert.equal(pend.para, "Trinity · MacStudio");
+  assert.equal(pend.inicio, ""); assert.match(pend.cuerpo, /aún no la ha cogido/); assert.match(pend.cuerpo, /Fin: {5}—/); assert.equal(pend.para, "subTrinity · MacStudio · CLI");
   assert.equal(aMs("None"), 0);
 });
 
@@ -119,7 +119,7 @@ test("endpoint con sesión de persona: POST crea el encargo con la llave solo en
   const headers = { cookie: `${nombre}=${cookie}`, Origin: "https://www.admira.live", "content-type": "application/json" };
   const p = await onRequestPost({ request: new Request("https://www.admira.live/api/win95/arquitecto", { method: "POST", headers, body: JSON.stringify({ para: "trinity-macstudio", accion: ACCION_EJEMPLO, msg_id: "arq-t1" }) }), env, fetchImpl: fetchFalso(reg) });
   const j = await p.json();
-  assert.equal(p.status, 201); assert.equal(j.encargo, 7791); assert.equal(j.para, "Trinity · MacStudio");
+  assert.equal(p.status, 201); assert.equal(j.encargo, 7791); assert.equal(j.para, "subTrinity · MacStudio · CLI");
   const post = reg.find((r) => r.init.method === "POST");
   const body = JSON.parse(post.init.body);
   assert.equal(body.target_persona, "Trinity"); assert.equal(body.target_machine, "macstudio");

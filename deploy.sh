@@ -73,10 +73,27 @@ CENSO
 # (repos públicos, sin secretos: ver tools/hackeo-corpus.py) generado en
 # cada despliegue en control/hackeo-corpus/. No se versiona. Si falla, el HACKEO cae al
 # código de la propia web, como antes, y el despliegue sigue.
-if python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then :; else
+# Nunca esperar credenciales (el Git Credential Manager de Windows puede colgar el deploy).
+# Si falla o supera 180s, el sitio se publica igual, sin corpus.
+_corpus_ok=0
+export GIT_TERMINAL_PROMPT=0
+export GCM_INTERACTIVE=never
+export GIT_ASKPASS=true
+if command -v timeout >/dev/null 2>&1; then
+  if timeout --signal=KILL 180 python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then
+    _corpus_ok=1
+  fi
+else
+  if python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then
+    _corpus_ok=1
+  fi
+fi
+unset GIT_TERMINAL_PROMPT GCM_INTERACTIVE GIT_ASKPASS
+if [ "$_corpus_ok" -eq 1 ]; then :; else
   echo "  ⚠ corpus del HACKEO no generado — el modo CÓDIGO usará el código de la web" >&2
   rm -rf "$TMP/control/hackeo-corpus"
 fi
+unset _corpus_ok
 
 # EL SELLO, ANTES DE PUBLICAR (MorfeoMacMini, 10-08-2026 · normas 07/08/09). admira.live
 # no publicaba ningun /version.json, asi que admiranext.com/webmaster no podia leer que

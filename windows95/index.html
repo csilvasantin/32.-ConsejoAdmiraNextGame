@@ -452,6 +452,9 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #brFsHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;font:11px Tahoma,"MS Sans Serif",sans-serif;color:#000;background:#ffffe1;border:1px solid #000;padding:3px 8px;white-space:nowrap;pointer-events:none;opacity:1;transition:opacity .7s linear;box-shadow:1px 1px 0 #808080}
 #brFsHint.fade{opacity:0}
 #brw:not(.fs) #brFsHint,#brFsHint[hidden]{display:none!important}
+#brDemoFs{position:absolute;top:6px;right:6px;z-index:6;display:flex;gap:4px}
+#brDemoFs[hidden],#brDemoNative[hidden]{display:none}
+#brw.fs:fullscreen{width:100%!important;height:100%!important}
 #brPage.live.webp{background:#fff}
 #brPage .p26-web{height:100%;display:flex;flex-direction:column;min-height:0;background:#fff}
 #brPage .webbar{flex:none;height:18px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#ffffe1;border-bottom:1px solid #808080;font-size:10px;color:#000;white-space:nowrap;overflow:hidden}
@@ -2461,6 +2464,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="brview" id="brView"><div class="page" id="brPage"></div></div>
       <div class="brstat"><div class="key"><svg viewBox="0 0 14 14"><circle cx="4.5" cy="7" r="3" fill="#ffd800" stroke="#000"/><path d="M7.5 7h5M10 7v3M12 7v2" stroke="#000" stroke-width="1.5"/></svg></div><div id="brSt">Sin conexión</div><div class="brprog"><i id="brProg"></i></div></div>
       <div id="brFsHint" hidden>Pulsa Esc para salir de pantalla completa</div>
+      <div id="brDemoFs" hidden><button type="button" class="btn" id="brDemoNative">Pantalla completa del navegador</button><button type="button" class="btn" id="brDemoExit">Volver al escritorio (Esc)</button></div>
     </div>
     <!-- Acceso telefónico a redes -->
     <div id="dun" class="win dlg" style="left:180px;top:150px;width:280px;height:132px;display:none">
@@ -8523,9 +8527,10 @@ function brAbrirPestañaChrome(url){
   try{ window.open(url,'_blank'); }catch(e){}
   brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(url),0);
 }
-function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } var p=PAGES[key]; if(p&&p.web&&brOpenMode(p).mode==='chrome'){ brAbrirPestañaChrome(p.url); return; } BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
+function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } var p=PAGES[key]; if(p&&p.web&&!brEsDemo(p)&&brOpenMode(p).mode==='chrome'){ brAbrirPestañaChrome(p.url); return; } BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
 async function brLoad(key){
   var id=++BR.loadId, p=PAGES[key], fast=p.era===26, host=brHost(p.url);
+  if(BR.demoFs) brExitFs();
   BR.loaded=false; BR.page=key; brSetUrl(p); qs('#brThrob').classList.add('on'); brButtons(); brTabLoading(true);
   brStatus('Conectando con '+host+'…',0);
   await sleep(fast?150:700); if(id!==BR.loadId) return;
@@ -8547,6 +8552,7 @@ async function brLoad(key){
   qs('#brThrob').classList.remove('on'); qs('#brT').textContent=CONFIG.names.browser+' - ['+p.title+']'; BR.loaded=true;
   if(p.web&&p.mode==='chrome') brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(p.url),0); else if(p.web&&p.mode!=='check'&&brExtVersion()) brStatus('Admira Netscape activa · '+brHost(p.url),0);
   brTabTitle(p.title); brTabLoading(false);
+  brDemoMaybeFullscreen(p,id);
 }
 function brStop(){ if(BR.loaded||!BR.page) return; BR.loadId++; qs('#brThrob').classList.remove('on'); brStatus('Transferencia interrumpida',0); BR.loaded=true; brTabLoading(false); }
 
@@ -8608,6 +8614,12 @@ function brEnterFs(){
 function brExitFs(){
   var w=qs('#brw'); if(!w||!brIsFs()) return;
   w.classList.remove('fs');
+  if(BR.demoFs){
+    BR.demoFs=false;
+    BR.demoNative=false;
+    qs('#brDemoFs').hidden=true;
+    if(document.fullscreenElement===w) document.exitFullscreen().catch(function(){});
+  }
   var h=qs('#brFsHint'); if(h){ h.hidden=true; h.classList.remove('fade'); }
   clearTimeout(brHintFs._t); clearTimeout(brHintFs._t2);
   if(w.classList.contains('max')){
@@ -8618,6 +8630,32 @@ function brExitFs(){
   }
 }
 function brToggleFs(){ if(brIsFs()) brExitFs(); else brEnterFs(); }
+function brDemoNative(){
+  var w=qs('#brw');
+  if(!BR.demoFs||document.fullscreenElement||!w.requestFullscreen) return;
+  w.requestFullscreen().then(function(){
+    if(document.fullscreenElement===w && !BR.demoFs) return document.exitFullscreen();
+  }).catch(function(){});
+}
+function brDemoExit(){
+  if(BR.demoFs) minimize('brw');
+}
+function brEsDemo(p){
+  var L=window.Win95DemoFullscreen;
+  return !!(L&&p&&L.esDemoNetscape(p.url,location.origin));
+}
+function brDemoMaybeFullscreen(p,id){
+  var L=window.Win95DemoFullscreen, frame=qs('#brWeb'), w=qs('#brw');
+  if(!L||!BR.open||BR.demoFs||!w||w.style.display==='none'||w.classList.contains('inactive')) return;
+  if(!L.demoListaParaPantallaCompleta({demo:brEsDemo(p),
+    online:BR.online,dialing:BR.dialing,loaded:BR.loaded,iframeLoaded:frame&&frame._brDemoLoaded,
+    loadId:id,activeLoadId:BR.loadId})) return;
+  brEnterFs();
+  BR.demoFs=true;
+  qs('#brDemoFs').hidden=false;
+  qs('#brDemoNative').hidden=!w.requestFullscreen||!!document.fullscreenElement;
+  if(navigator.userActivation&&navigator.userActivation.isActive) brDemoNative();
+}
 // Capture en window (antes que document) para que Esc no detenga la carga ni salga del modo portátil/Duo (?fs=1).
 window.addEventListener('keydown',function(e){
   if(e.key==='F11'){
@@ -8628,7 +8666,7 @@ window.addEventListener('keydown',function(e){
   }
   if(e.key!=='Escape') return;
   if(!brIsFs()) return;
-  e.preventDefault(); e.stopPropagation(); brExitFs();
+  e.preventDefault(); e.stopPropagation(); if(BR.demoFs) brDemoExit(); else brExitFs();
 },true);
 function brTabNuevo(){ return {hist:[],pos:-1,page:null,title:'Nueva pestaña'}; }
 function brSitio(h){ h=String(h||'').toLowerCase().replace(/^www\./,''); for(var i=0;i<BR_SITES.length;i++) if(BR_SITES[i].h===h) return BR_SITES[i]; return null; }
@@ -8768,8 +8806,16 @@ function brExtVersion(){
 }
 function brChromeClose(){ BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked=''; }
 function brChromeAfterHtml(p){
-  if(p&&p.web&&p.mode==='chrome') brAbrirPestañaChrome(p.url);
+  if(p&&p.web&&p.mode==='chrome'&&!brEsDemo(p)) brAbrirPestañaChrome(p.url);
   if(p&&p.mode==='iframe') brWatchIframe(p);
+  var frame=qs('#brWeb'), id=BR.loadId;
+  if(frame&&brEsDemo(p)){
+    frame.addEventListener('load',function(){
+      if(frame!==qs('#brWeb')||id!==BR.loadId) return;
+      frame._brDemoLoaded=true;
+      brDemoMaybeFullscreen(p,id);
+    },{once:true});
+  }
 }
 function brFrameCheck(p){
   var id=BR.loadId, key=BR.page;
@@ -8781,7 +8827,7 @@ function brFrameCheck(p){
       var v=d&&d.ok?{embeddable:!!d.embeddable,reason:d.reason||''}:{embeddable:true,reason:'sin-comprobar'};
       if(d&&d.ok) BRC.verdicts[brHost(p.url).toLowerCase()]=v;
       p.verdict=v;
-      if(brOpenMode(p).mode==='chrome'){
+      if(brOpenMode(p).mode==='chrome'&&!brEsDemo(p)){
         brAbrirPestañaChrome(p.url);
         if(BR.hist[BR.pos]===key){ BR.hist.splice(BR.pos,1); BR.pos=Math.max(-1,BR.hist.length-1); }
         var prev=BR.pos>=0?BR.hist[BR.pos]:null;
@@ -9027,6 +9073,15 @@ function closeBrowser(){
   qs('#brPage').innerHTML=''; qs('#brUrl').value=''; brSecure(''); qs('#brT').textContent=CONFIG.names.browser; qs('#brThrob').classList.remove('on'); brStatus('Sin conexión',0); brButtons();
 }
 function wireBrowser(){
+  qs('#brDemoExit').addEventListener('click',brDemoExit);
+  qs('#brDemoNative').addEventListener('click',brDemoNative);
+  document.addEventListener('fullscreenchange',function(){
+    if(!BR.demoFs) return;
+    if(document.fullscreenElement===qs('#brw')){
+      BR.demoNative=true;
+      qs('#brDemoNative').hidden=true;
+    } else if(BR.demoNative) brDemoExit();
+  });
   qsa('#brw [data-tico]').forEach(function(b){ b.insertAdjacentHTML('afterbegin',TICO[b.getAttribute('data-tico')]); });
   qs('#brView').addEventListener('click',function(e){
     var fs=e.target.closest('[data-br-fs]'); if(fs){ e.preventDefault(); brEmbedFullscreen(); return; }
@@ -11474,7 +11529,15 @@ function renderMailArq(){
   if(m){
     p.classList.add('arq'); p.innerHTML='<div class="mh"></div><div class="mb"></div>';
     qs('.mh',p).textContent=(m.directa?'Tipo: petición directa del Arquitecto\nOrigen: '+(m.origen||'app de escritorio')+'\nDe: '+(m.from||'Arquitecto')+'\n':'')+'Para: '+m.paraAg+'\nCómo trabaja: '+(m.trabaja||m.paraAg)+'\nAsunto: '+m.subj+'\nEstado: '+m.estadoEs+(m.encargo?' · encargo #'+m.encargo:'')+'\nEnviada: '+(m.enviado||m.fecha||'sin dato')+'\nInicio: '+(m.inicio||'aún no la ha cogido')+(m.consejero&&!m.directa?'\nConsejero: '+m.consejero:'');
-    qs('.mb',p).textContent=mailSinCC(m.body); arqCapturas(p,m.capturas);
+    qs('.mb',p).textContent=mailSinCC(m.body);
+    var L=window.Win95EncargosPublicados;
+    if(L) L.enlacesPREncargo(m.body).forEach(function(url){
+      var a=document.createElement('a');
+      a.href=url; a.target='_blank'; a.rel='noopener noreferrer';
+      a.textContent='Abrir PR #'+url.split('/').pop();
+      p.appendChild(a); p.appendChild(document.createElement('br'));
+    });
+    arqCapturas(p,m.capturas);
   } else {
     p.classList.remove('arq'); p.innerHTML='';
     var vacio='Aún no has enviado misiones. Pulsa «Nuevo mensaje».';
@@ -12579,7 +12642,7 @@ function openDemoZapatillas(){
     w._dz=true;
     var bS=qs('#dzSincro'), bX=qs('#dzXtore'), bC=qs('#dzCopiar');
     if(bS) bS.addEventListener('click', function(){ openSincroPhilips(); });
-    if(bX) bX.addEventListener('click', function(){ try{ window.open(L.XTORE_URL,'_blank','noopener'); }catch(e){} });
+    if(bX) bX.addEventListener('click', function(){ openExpertoView(L.XTORE_URL); });
     if(bC) bC.addEventListener('click', function(){
       var t=(L.comandoArranque&&L.comandoArranque())||'';
       if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function(){});
@@ -14163,8 +14226,10 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
   import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-guion-pan';
+  import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
+  window.Win95DemoFullscreen = Win95DemoFullscreen;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
 </script>
@@ -14223,6 +14288,8 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95MailFolders from '/win95-mail-folders-lib.mjs?v=20261201-orden-cabezales';
   import * as Win95MisionesConsejeros from '/win95-misiones-consejeros-lib.mjs?v=20261130-misiones-ive';
   import * as Win95MisionesDirectas from '/win95-misiones-directas-lib.mjs?v=20261203-smith-cli';
+  import * as Win95EncargosPublicados from '/win95-encargos-publicados-lib.mjs';
+  window.Win95EncargosPublicados = Win95EncargosPublicados;
   import * as Win95DeepAgentsCli from '/win95-deepagents-cli-lib.mjs?v=20261201-por-equipo-app';
   window.Win95MailFolders = Win95MailFolders;
   window.Win95MisionesConsejeros = Win95MisionesConsejeros;

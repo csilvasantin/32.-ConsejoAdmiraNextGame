@@ -130,8 +130,11 @@ test("endpoint con sesión de persona: POST crea el encargo con la llave solo en
   assert.equal(reg.filter((r) => r.init.method === "POST").length, 1);
   const g = await onRequestGet({ request: new Request("https://www.admira.live/api/win95/arquitecto", { headers }), env, fetchImpl: fetchFalso(reg) });
   const d = await g.json();
-  assert.equal(g.status, 200); assert.equal(d.items[0].encargo, 7790); assert.equal(d.items[0].estado, "done");
-  assert.match(d.items[0].cuerpo, /hecho/); assert.equal(d.items[0].inicio, "28-11-2026 20:01");
+  assert.equal(g.status, 200);
+  const vuelta = d.items.find((item) => item.encargo === 7790);
+  assert.equal(vuelta.estado, "done");
+  assert.match(vuelta.cuerpo, /hecho/); assert.equal(vuelta.inicio, "28-11-2026 20:01");
+  assert.equal(d.items.find((item) => item.id === "dir-publicado-739").estado, "done");
   assert.equal(JSON.stringify(d).includes("k-test"), false);
 });
 

@@ -23,6 +23,7 @@ import { validarSugerencias, lineaSugerencia } from "../../../win95-sugerencias-
 import { registrarEleccion, registrarCambioAuto, crearEncargo } from "../../_win95-contador.js";
 import { DESTINOS_ARQ, validarEnvio, cuerpoBotInbox, construirArq, necesitaDetalle, contieneSecretoArq, etiquetaDestino, mezclarDirectas } from "../../../win95-arquitecto-lib.mjs";
 import { KV_KEY as KV_DIRECTAS, listaDirectas } from "../../../win95-misiones-directas-lib.mjs";
+import { encargosPublicados } from "../../../win95-encargos-publicados-lib.mjs";
 import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
 import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 import { leerAsignacion } from "../../_win95-asignacion.js";
@@ -67,7 +68,7 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
     const raw = await store.get(KV_DIRECTAS).catch(() => null);
     directas = listaDirectas(raw);
   }
-  return mezclarDirectas(cuerpo, directas);
+  return mezclarDirectas(cuerpo, [...directas, ...encargosPublicados()]);
 }
 
 export async function onRequestGet({ request, env, fetchImpl }) {

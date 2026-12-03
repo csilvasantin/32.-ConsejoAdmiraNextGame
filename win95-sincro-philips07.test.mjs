@@ -123,5 +123,6 @@ test('existen el puente de subida y las APIs, y no guardan claves', () => {
   const api = readFileSync(join(root, 'functions/api/win95/ojos-remotos.js'), 'utf8');
   assert.match(api, /sesionConsejero/);
   assert.match(api, /tokenMaquina/);
+  assert.match(api, /OJOS_REMOTOS_TOKEN/);
   assert.match(api, /private, no-store/);
 });

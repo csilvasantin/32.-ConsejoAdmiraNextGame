@@ -117,3 +117,37 @@ test('un frame demasiado grande se rechaza', async () => {
   });
   assert.equal(r.status, 413);
 });
+
+test('el puente también sube con OJOS_REMOTOS_TOKEN, sin el token de máquina genérico', async () => {
+  const kv = new Map();
+  const env = {
+    OJOS_REMOTOS_TOKEN: 'ojos-token-de-prueba-32chars-abcd',
+    RECORTE_KV: {
+      async get(k) { return kv.get(k) || null; },
+      async put(k, v) { kv.set(k, v); },
+    },
+  };
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9, 5, 6, 7, 8]);
+  const denied = await postOjos({
+    request: req('POST', 'https://www.admira.live/api/win95/ojos-remotos', {
+      headers: { 'content-type': 'image/jpeg', 'X-Council-Token': 'token-incorrecto-de-la-misma-longitudxxxx' },
+      body: jpeg,
+    }),
+    env,
+  });
+  assert.equal(denied.status, 401);
+
+  const taken = '2026-12-03T11:50:00.000Z';
+  const ok = await postOjos({
+    request: req('POST', 'https://www.admira.live/api/win95/ojos-remotos', {
+      headers: { 'content-type': 'image/jpeg', 'X-Council-Token': env.OJOS_REMOTOS_TOKEN, 'x-ojos-taken-at': taken },
+      body: jpeg,
+    }),
+    env,
+  });
+  assert.equal(ok.status, 200, await ok.clone().text());
+  const saved = await ok.json();
+  assert.equal(saved.ok, true);
+  assert.equal(saved.bytes, jpeg.byteLength);
+  assert.equal(saved.takenAt, taken);
+});

@@ -44,6 +44,10 @@
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
 
+/api/win95/streamdeck
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
 /api/consejo/escena0
   Cache-Control: no-store
 

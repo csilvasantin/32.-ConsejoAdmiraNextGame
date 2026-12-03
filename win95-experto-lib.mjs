@@ -39,6 +39,7 @@ export const HELP_TEXT = [
   'DEMO Y AYUDA',
   '  demo                           — demostración del ratón fantasma',
   '  sincro · philips07             — panel Sincro Philips07 (ojos remotos y pruebas)',
+  '  streamdeck · demo streamdeck   — gemelo digital del Stream Deck + telemetría en vivo',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -292,6 +293,10 @@ export function parseRunCommand(raw) {
   if (crt) return crt;
   if (cmd === 'demo' || cmd === 'demostracion') {
     return { ok: true, action: 'demo', raw: original, canonical: 'demo' };
+  }
+  // Carlos t1288u (2-dic-2026): demo StreamDeck (gemelo digital + telemetría). Misma regla que esComandoStreamdeck().
+  if (/^(demo |gemelo |gemelo digital |telemetria )?stream ?deck( gemelo| gemelo digital| telemetria)?$/.test(cmd.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_-]+/g, ' '))) {
+    return { ok: true, action: 'streamdeck', raw: original, canonical: 'streamdeck' };
   }
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };

@@ -72,6 +72,14 @@ export const DEMOS = Object.freeze([
     action: 'sincro-philips07',
     ico: 'demoAdmira',
   }),
+  // Carlos 2-dic-2026 (t1288u): gemelo digital del Stream Deck + telemetría en vivo del objeto físico y del digital (win95-streamdeck-lib.mjs).
+  Object.freeze({
+    id: 'streamdeck',
+    label: 'Demo StreamDeck',
+    url: null,
+    action: 'demo-streamdeck',
+    ico: 'demoSD',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */

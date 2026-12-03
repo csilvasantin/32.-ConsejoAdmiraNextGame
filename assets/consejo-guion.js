@@ -41,7 +41,7 @@ function css() {
     '#guion-pan-bar button[disabled]{opacity:.45;cursor:default}',
     '#guion-pan-bar .gp-reloj{font:700 13px/1 ui-monospace,Menlo,monospace;color:#ffd75e;padding:0 4px}',
     '#guion-pan-bar .gp-estado{color:#cbb98a;font-weight:500;max-width:440px}',
-    '#guion-pan-sub{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);z-index:40;width:min(86%,760px);background:rgba(8,5,2,.88);border:2px solid #c9a227;box-shadow:3px 3px 0 #000;padding:10px 14px;color:#f8eed2;font:500 17px/1.35 system-ui,sans-serif;text-align:left;pointer-events:none}',
+    '#guion-pan-sub{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:40;width:min(86%,760px);background:rgba(8,5,2,.88);border:2px solid #c9a227;box-shadow:3px 3px 0 #000;padding:10px 14px;color:#f8eed2;font:500 17px/1.35 system-ui,sans-serif;text-align:left;pointer-events:none}',
     '#guion-pan-sub[hidden]{display:none}',
     '#guion-pan-sub .gp-quien{display:block;color:#ffd75e;font:800 12px/1.2 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}',
     '@media (max-width:640px){#guion-pan-sub{font-size:14px;width:94%}}',

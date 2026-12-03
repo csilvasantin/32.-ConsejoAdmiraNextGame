@@ -6,12 +6,14 @@
  *        { accion: "captura", pcs } pide una foto real de la pantalla (sin PIN, solo sesión) y no mueve nada.
  *   GET  ?captura=01..05 (sesión) → JPEG real de la pantalla de ese PC (la sube el ejecutor); PUT ?captura=NN (llave de máquina).
  *        PIN contra hash PBKDF2 (WIN95_ENERGIA_PIN_HASH), tiempo constante, 5 fallos/15 min → bloqueo 15 min.
- *        Solo AdmiraNeXT01..05. Con WIN95_ENERGIA_REAL=1 la orden es real salvo que pida simulación. Registro de quién y cuándo.
+ *        Solo AdmiraNeXT01..05. Con WIN95_ENERGIA_REAL=1 la orden es real (la UI ya no ofrece modo prueba). Registro de quién (nombre de la sesión, nunca el email) y cuándo, y del equipo si se indica.
  *   GET  ?cola=1 (llave de máquina) → órdenes pendientes para el ejecutor de la LAN de Planeta.
  *   POST (llave de máquina) { tipo: "resultado"|"latido", ... } → el ejecutor informa.
  * El navegador nunca toca la red de Planeta: solo encola. Sin IP, MAC, usuarios ni secretos en respuestas.
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
+import { verificar, leerCookie } from "../../_puerta.js";
+import { emailGoogle, nombreDeEmail } from "../../../chat-hilo-lib.mjs";
 import { igualConstante } from "../../../win95-contador-lib.mjs";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
@@ -19,7 +21,7 @@ import { llaveControlValida } from "./control.js";
 import {
   KEY_ENERGIA, KEY_CAPTURA, MAX_CAPTURA_BYTES, normalizarPc, codigoPc, capturaPendiente, aplicarCaptura, estadoVacio, normalizarEstado, normalizarOrden, pinValido, pinConfigurado,
   bloqueado, registrarFallo, limpiarFallos, intentosRestantes, encolar, anotarRechazo,
-  colaEjecutor, aplicarResultado, aplicarLatido, resumenPublico, caducarPendientes,
+  colaEjecutor, aplicarResultado, aplicarLatido, resumenPublico, caducarPendientes, etiquetaQuien,
 } from "../../../win95-energia-lib.mjs";
 
 const enc = new TextEncoder();
@@ -41,6 +43,20 @@ export async function llaveEjecutorValida(request, env) {
 
 const modoReal = (env) => String((env && env.WIN95_ENERGIA_REAL) || "").trim() === "1";
 const hashPin = (env) => String((env && env.WIN95_ENERGIA_PIN_HASH) || "").trim();
+
+/** Autor visible de la orden: nombre de la sesión (nunca el email) y, si viene, el equipo de la lista cerrada. */
+async function quienDePeticion(request, env, f, body) {
+  let email = "";
+  try {
+    const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+    if (d && typeof d.s === "string" && d.s.includes("@")) email = d.s;
+  } catch (e) { /* sin cookie o firma: se intenta Google */ }
+  if (!email) {
+    try { email = (await emailGoogle(request, env, f)) || ""; } catch (e) { email = ""; }
+  }
+  const nombre = email ? nombreDeEmail(email) : "";
+  return etiquetaQuien(nombre, body && (body.desde || body.equipo));
+}
 
 async function leer(env) {
   const store = kvAsignacion(env);
@@ -121,7 +137,7 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
   if (!mismoOrigen(request)) return json({ ok: false, error: "origen" }, 403);
   const s = await sesion(request, env, f, { escritura: true });
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
-  const quien = s.tipo === "google" ? "sesión Google" : "sesión " + (s.tipo || "persona");
+  const quien = await quienDePeticion(request, env, f, b);
   let estado = caducarPendientes(leido.estado, t);
   if (String(b.accion || b.action || "").toLowerCase() === "captura") {
     // Una foto de pantalla no mueve nada: sin PIN, y no se apilan peticiones.

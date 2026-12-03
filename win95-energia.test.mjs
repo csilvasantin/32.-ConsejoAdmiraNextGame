@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   PCS_ENERGIA, KEY_ENERGIA, normalizarPc, normalizarOrden, hashPin, pinValido, pinConfigurado,
   estadoVacio, registrarFallo, MODOS_ENERGIA, ACCIONES_ENERGIA, capturaPendiente, resumenPublico, bloqueado, colaEjecutor, encolar, aplicarResultado, caducarPendientes, MAX_FALLOS,
+  etiquetaQuien, normalizarDesde,
 } from "./win95-energia-lib.mjs";
 import { onRequestGet, onRequestPost, onRequestPut } from "./functions/api/win95/energia.js";
 
@@ -157,7 +158,8 @@ test("endpoint: ciclo completo en simulación con registro de quién y cuándo",
   assert.equal(g.ejecutor.vivo, true);
   assert.ok(!JSON.stringify(g).includes("10.0.0.4"));
   const reg = JSON.parse(kv.m.get(KEY_ENERGIA)).registro;
-  assert.ok(reg.some((x) => x.tipo === "orden" && x.quien === "sesión persona" && x.t === T0));
+  assert.ok(reg.some((x) => x.tipo === "orden" && x.quien === "sesión" && x.t === T0));
+  assert.ok(!JSON.stringify(reg).includes("sesión persona"));
   assert.ok(!JSON.stringify(reg).includes(PIN_PRUEBA));
 });
 
@@ -190,17 +192,14 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
   assert.match(html, /energia-grp-h/);
   assert.match(html, /grp\('admiranext','AdmiraNeXT'/);
   assert.match(html, /id="verAgEnergiaAbrir"/);
-  assert.match(html, /id="energiaToggleBar"/);
-  assert.match(html, /id="energiaSim" type="checkbox">/);
-  assert.doesNotMatch(html, /id="energiaSim"[^>]*checked/);
-  assert.match(html, /Usar modo prueba \(simulación\)/);
-  assert.match(html, /Las órdenes son REALES/);
-  assert.match(html, /energiaQuiereSim/);
+  assert.doesNotMatch(html, /id="energiaToggleBar"/);
+  assert.doesNotMatch(html, /id="energiaSim"/);
+  assert.doesNotMatch(html, /Usar modo prueba/);
   assert.match(html, /Apagar de verdad/);
-  assert.match(html, /simulación · no toca equipos/);
+  assert.match(html, /simulado:false,desde:energiaDesdeLocal\(\)/);
   assert.match(html, /wireGridSort\(ob,'energia-ordenes'/);
-  const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('id="energiaw"') + 6000);
-  assert.ok(!/macstudio|macmini|mbp1[46]/i.test(bloque));
+  const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('<div id="smenu"'));
+  assert.ok(!/data-energia="apagar" data-pc="mac/i.test(bloque));
 });
 
 test("modos kiosko/trabajo: lista cerrada, mismo PIN, sin confirmación; captura sin PIN y nunca simulada", () => {
@@ -261,22 +260,60 @@ test("UI: modos Kiosko/Trabajo en Acciones, Vista previa con captura real y fila
   assert.doesNotMatch(readFileSync(join(raiz, "fleet/windows/admiranext-modo.ps1"), "utf8").replace(/#.*$/gm, ""), /cursor\s*:\s*none|ShowCursor|BlockInput/i, "jamás se oculta el cursor ni se bloquea el ratón");
 });
 
-test("UI: ventana redimensionable, cajas arrastrables y grupos AdmiraNeXT/MBP compactados", () => {
+test("UI: ventana redimensionable, cajas arrastrables y grupos AdmiraNeXT/MBP/Lab compactados", () => {
   assert.match(html, /energiaw:\{w:400,h:280\}/);
   assert.match(html, /id="energiaLayout"/);
   assert.match(html, /id="energiaSplitV"/);
   assert.match(html, /id="energiaSplitH"/);
   assert.match(html, /vuelta95\.energia\.layout\./);
   assert.match(html, /function energiaAjustar/);
-  assert.match(html, /open:\{admiranext:false,mbp:false\}/);
+  assert.match(html, /open:\{admiranext:false,mbp:false,lab:false\}/);
   assert.match(html, /ENERGIA_MBP=\['mbp14','mbp16'\]/);
+  assert.match(html, /ENERGIA_LAB=\['macstudio','macmini'\]/);
   assert.match(html, /MacBookProNegro14/);
+  assert.match(html, /grp\('lab','AdmiraNeXT Lab'/);
   assert.match(html, /energia-grp-h/);
   assert.match(html, /Seleccionar todos \(AdmiraNeXT\)/);
+  assert.match(html, /Los pilares del Lab no se apagan nunca/);
   assert.equal(normalizarPc("mbp14"), null);
   assert.equal(normalizarPc("mbp16"), null);
+  assert.equal(normalizarPc("macstudio"), null);
+  assert.equal(normalizarPc("macmini"), null);
   assert.equal(normalizarOrden({ accion: "apagar", pcs: ["mbp16"], confirmar: true }).ok, false);
+  assert.equal(normalizarOrden({ accion: "apagar", pcs: ["macstudio"], confirmar: true }).ok, false);
   assert.doesNotMatch(html, /data-energia="encender" data-pc="mbp/);
+  assert.doesNotMatch(html, /data-energia="apagar" data-pc="mac/);
   assert.match(html, /data-energia="kiosko"/);
   assert.match(html, /sin encendido ni apagado/);
+  assert.match(html, /grid-template-columns:58px 72px minmax\(110px,1\.4fr\)/);
+  assert.match(html, /function energiaResumenPcs/);
+});
+
+test("Quién: nombre de la sesión y equipo, nunca un email", () => {
+  assert.equal(normalizarDesde("admiranext03"), "AdmiraNeXT03");
+  assert.equal(normalizarDesde("AdmiraNeXT03"), "AdmiraNeXT03");
+  assert.equal(normalizarDesde("03"), "AdmiraNeXT03");
+  assert.equal(normalizarDesde("macstudio"), "Mac Studio");
+  assert.equal(normalizarDesde("not-a-pc"), "");
+  assert.equal(etiquetaQuien("Carlos", "admiranext03"), "Carlos · AdmiraNeXT03");
+  assert.equal(etiquetaQuien("Carlos"), "Carlos");
+  assert.equal(etiquetaQuien(""), "sesión");
+  assert.equal(etiquetaQuien("carlos@example.com", "admiranext03"), "sesión · AdmiraNeXT03");
+  assert.ok(!etiquetaQuien("Carlos", "admiranext03").includes("@"));
+});
+
+test("endpoint: Quién guarda el nombre de la sesión y el equipo, no el email", async () => {
+  const kv = kvMem();
+  const { emitir, COOKIE } = await import("./functions/_puerta.js");
+  const firma = "firma-de-prueba-win95-energia-0123456789abcdef";
+  const email = "csilva@admira.com";
+  const cookie = COOKIE + "=" + (await emitir(firma, "persona", email)).valor;
+  const env = await envBase(kv, firma, { WIN95_ENERGIA_REAL: "1" });
+  const j = await (await onRequestPost({ request: post(cookie, { accion: "trabajo", pcs: ["03"], pin: PIN_PRUEBA, confirmar: true, desde: "admiranext03" }), env, ahora: T0 + 1 })).json();
+  assert.equal(j.ok, true);
+  const g = await (await onRequestGet({ request: new Request(URLB, { headers: { Cookie: cookie } }), env, ahora: T0 + 2 })).json();
+  const o = g.ordenes.find((x) => x.id === j.orden.id);
+  assert.equal(o.quien, "Carlos · AdmiraNeXT03");
+  assert.ok(!JSON.stringify(g).includes(email));
+  assert.ok(!JSON.stringify(j).includes(email));
 });

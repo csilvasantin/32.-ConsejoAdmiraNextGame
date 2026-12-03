@@ -68,3 +68,24 @@ export function unirVideosWinamp(tags, winamp) {
   destino.total = destino.piezas.length;
   return lista;
 }
+
+/**
+ * Encargo Carlos 3-dic-2026 (t496u): el Admira Media Player es de VÍDEO e imagen; el audio es de AdmirAmp (#winamp).
+ * Antes #AdmiraMediaPlayer traía también mp3 (p. ej. Killing In The Name, Money For Nothing, también con #winamp), el
+ * <video> los reproducía sin imagen y parecía que sonaba música en vez de los vídeos con su etiqueta.
+ */
+export function esAudio(p) {
+  return !!p && /^audio$/i.test(String(p.tipo || p.medio || ""));
+}
+
+/** Quita el audio de las piezas de cada etiqueta (sin mutar la entrada) y cuenta lo omitido. */
+export function soloVideoImagen(tags) {
+  let omitidas = 0;
+  const lista = (Array.isArray(tags) ? tags : []).map((t) => {
+    const piezas = t && Array.isArray(t.piezas) ? t.piezas : [];
+    const buenas = piezas.filter((p) => !esAudio(p));
+    omitidas += piezas.length - buenas.length;
+    return { ...t, piezas: buenas, total: buenas.length };
+  });
+  return { tags: lista, omitidas };
+}

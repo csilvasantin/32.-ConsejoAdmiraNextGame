@@ -174,8 +174,12 @@ function mpLoadTags(cb){
   if(typeof fetch!=='function'){ done(); return; }
   fetch('/api/win95/emision',{credentials:'same-origin'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
     if(d&&d.ok&&Array.isArray(d.tags)){
-      MP.tagsCache=d.tags; MP.tagsAt=now(); MP.known=true;
-      MP.playlist=Array.isArray(d.playlist)?d.playlist.filter(function(p){ return p&&mpIsMediaTag(p.tag); }):null;
+      /* El Media Player es de vídeo e imagen; el audio (p. ej. mp3 con #AdmiraMediaPlayer y #winamp) es de AdmirAmp.
+         El servidor ya lo quita; aquí se repite por si llega una respuesta antigua en caché. */
+      var notAudio=function(p){ return p&&String(p.tipo||p.medio||'').toLowerCase()!=='audio'; };
+      MP.tagsCache=d.tags.map(function(t){ if(!t||!Array.isArray(t.piezas)) return t; var n={}; for(var k in t) n[k]=t[k]; n.piezas=t.piezas.filter(notAudio); n.total=n.piezas.length; return n; });
+      MP.tagsAt=now(); MP.known=true;
+      MP.playlist=Array.isArray(d.playlist)?d.playlist.filter(function(p){ return notAudio(p)&&mpIsMediaTag(p.tag); }):null;
       mpMergeDownloads();
     }
     done();

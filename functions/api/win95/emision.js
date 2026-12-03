@@ -2,7 +2,8 @@
  * GET /api/win95/emision — inventario saneado de piezas públicas de
  * admira.tv para el player virtual-win95.
  *   · sin parámetro o ?lista=media → Admira Media Player (hashtags #win95,
- *     #genero95, #WindowsMediaPlayer y #AdmiraMediaPlayer);
+ *     #genero95, #WindowsMediaPlayer y #AdmiraMediaPlayer), solo vídeo e imagen:
+ *     el audio de esas etiquetas se omite (es de AdmirAmp) y se cuenta en audioOmitido;
  *   · ?lista=winamp → AdmirAmp (hashtag #winamp), encargo #7751: Winamp
  *     va directo a la emisión del player virtual, sin raspar el Stock.
  * No es un proxy abierto: pantalla y listas van fijas (otra lista → 400),
@@ -13,7 +14,7 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, TAGS_WINAMP } from "../../../win95-emision-lib.mjs";
+import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP } from "../../../win95-emision-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
 const CABECERAS = {
@@ -104,10 +105,15 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   const f = fetchImpl || fetch;
   try {
     let tags = await Promise.all(TAGS.map((t) => leerTag(t, f)));
+    let audioOmitido = 0;
     // #8088: en la lista media, los VÍDEOS de #winamp se suman a #AdmiraMediaPlayer (el audio sigue en AdmirAmp).
     if (String(lista).toLowerCase() === "media") {
       const winamp = await leerTag(TAGS_WINAMP[0], f).catch(() => null);
       tags = unirVideosWinamp(tags, winamp);
+      // El Media Player es de vídeo e imagen: el audio (aunque lleve #AdmiraMediaPlayer) es de AdmirAmp.
+      const sv = soloVideoImagen(tags);
+      tags = sv.tags;
+      audioOmitido = sv.omitidas;
     }
     const playlist = playlistUnica(tags);
     return json({
@@ -117,6 +123,7 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
       tags,
       playlist,
       total: playlist.length,
+      audioOmitido,
       at: new Date().toISOString(),
     });
   } catch (e) {

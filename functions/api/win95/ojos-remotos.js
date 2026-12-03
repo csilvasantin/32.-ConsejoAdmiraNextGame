@@ -120,10 +120,27 @@ export async function onRequestPut({ request, env }) {
   return onRequestPost({ request, env });
 }
 
+function igualesOjos(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || !a || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+function candToken(request) {
+  const auth = String(request.headers.get("Authorization") || "");
+  return (auth.startsWith("Bearer ") ? auth.slice(7) : request.headers.get("X-Council-Token") || "").trim();
+}
+
 export async function onRequestPost({ request, env }) {
-  const tok = tokenMaquina(request, env);
-  if (tok === null) return texto("Escritura cerrada: falta el token de máquina en el proyecto", 503);
-  if (!tok) return texto("No autorizado", 401);
+  const cand = candToken(request);
+  const ojos = String((env && env.OJOS_REMOTOS_TOKEN) || "").trim();
+  const porOjos = !!(ojos && igualesOjos(ojos, cand));
+  if (!porOjos) {
+    const tok = tokenMaquina(request, env);
+    if (tok === null && !ojos) return texto("Escritura cerrada: falta el token de máquina en el proyecto", 503);
+    if (!tok) return texto("No autorizado", 401);
+  }
   const typo = String(request.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
   if (!TIPOS.test(typo)) return texto("Solo image/jpeg", 415);
   const buf = new Uint8Array(await request.arrayBuffer());

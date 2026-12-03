@@ -161,7 +161,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dirStage:fullscreen iframe,#dirStage:-webkit-full-screen iframe{width:100%;height:100%}
 
 </style>
-<link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052"><!-- #8052: estilos del WinAmp en su módulo -->
+<link rel="stylesheet" href="/windows95/apps/winamp.css?v=8052-7986"><!-- #8052: estilos del WinAmp en su módulo -->
 <style>
 
 /* ---------- Admister (homenaje P2P) ---------- */
@@ -785,6 +785,9 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mail{--mail-fold:176px;--mail-split:50%}
 #mail .mtools{height:28px;padding:3px 4px 0;white-space:nowrap}
 #mail .mtools .btn{min-width:0;height:22px;margin-right:4px;padding:0 8px}
+#mail .mtools{display:flex;align-items:flex-start}
+#mlBuscar{flex:1 1 60px;min-width:60px;max-width:150px;height:20px;margin-left:auto;box-sizing:border-box;padding:0 4px;font:inherit;font-size:11px;background:#fff;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;outline:none}
+#mlBuscar.on{background:#ffffe1}
 #mail .mfold{position:absolute;left:3px;top:71px;width:var(--mail-fold);bottom:26px;padding:3px 2px;overflow-x:hidden;overflow-y:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #mail .mf{display:flex;align-items:center;height:18px;padding:0 4px 0 1px;white-space:nowrap;overflow:hidden;min-width:0;position:relative}
 #mail .mf svg,#mail .mf [data-ico]{width:16px;height:16px;margin-right:3px;flex:none}
@@ -1086,6 +1089,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayCnt{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer;position:relative}
 #trayCnt.on{display:inline-flex}
 #trayCnt svg{width:16px;height:16px}
+#trayCnt .ico-prox,#trayCnt.prox .ico-aviso{display:none}
+#trayCnt.prox .ico-prox{display:block}
 #trayAviso{display:none;position:absolute;right:8px;bottom:32px;z-index:5100;max-width:300px;padding:6px 22px 6px 8px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}
 #trayAviso.on{display:block}
 #trayAviso .av-cam{padding:0;margin:0;border:0;background:none;color:#000080;font:11px/14px Tahoma,Arial,sans-serif;text-decoration:underline;cursor:pointer}
@@ -1856,6 +1861,8 @@ RePág/AvPág, Inicio/Fin seleccionan y Enter reproduce (#7928).
 Supr quita la canción; Ctrl+Z (o VARIOS → Deshacer quitar) la
 devuelve a su sitio, y VARIOS → Restaurar quitadas recupera las
 quitadas en sesiones anteriores (#8030).
+Arrastrar una canción de la lista o Alt+↑/↓ la cambia de sitio
+(quita el orden por título/duración; #7986).
 Clic en el tiempo del visor: transcurrido ↔ restante
 (-MM:SS, se recuerda; #7886). Clic en el resto del visor: visualizador.
 ⏏ abre archivos locales: los añade a la lista y suena
@@ -2428,7 +2435,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="tb"><span data-ico="inbox"></span><span class="t">Bandeja de entrada - Correo Admira</span><span class="x" data-min="mail">_</span><span class="x" data-max="mail" title="Maximizar">□</span><span class="x gap" data-close="mail">×</span></div>
       <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
       <div id="ml-menu" class="win cmenu note-menu" hidden></div>
-      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo los mensajes de hoy (hora de Madrid), o el historial completo">Historial</button></div>
+      <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo los mensajes de hoy (hora de Madrid), o el historial completo">Historial</button><input type="search" id="mlBuscar" placeholder="Buscar…" spellcheck="false" autocomplete="off" aria-label="Buscar mensajes en esta carpeta" title="Buscar en De, Para, Asunto, Estado y texto (Ctrl+F). Esc borra la búsqueda."></div>
       <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="inbox"></span><span class="mf-lab">Bandeja de entrada</span></div><div class="mf" id="mfUnpub" data-folder="unpub" title="Trabajo terminado que aún no está en la versión publicada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Sin publicar</span></div><div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child mf-last" id="mfIdeas" title="Nuevas Ideas: carpetas con información para trabajar con los consejeros y convertir en misiones para los DeepAgents."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Nuevas Ideas</span></div></div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Bandeja de salida</span></div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfSentPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" data-parent="sent" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="trash"></span><span class="mf-lab">Elementos eliminados</span></div><div class="mf" id="mfDa" data-folder="da" title="Comunicaciones consejero · DeepAgent: pulsa para desplegar Por equipo, Por DeepAgent y Por consejero. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfDaPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfDaLab">Com. DeepAgents</span></div><div class="mfsubs" id="mfDaSubs" data-parent="da" hidden></div><div class="mf mf-open" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents y las peticiones que les hace en su app de escritorio. Pulsa para desplegar una carpeta por DeepAgent. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfArqPm">–</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfArqLab">Misiones a DeepAgents</span></div><div class="mfsubs" id="mfArqSubs" data-parent="arq"></div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList" tabindex="0"></div>
@@ -3008,7 +3015,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -3067,7 +3074,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
-<script src="/windows95/apps/winamp.js?v=8052"></script>
+<script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script src="/windows95/apps/mediaplayer.js?v=8052"></script>
 <script>
 (function(){
@@ -3242,7 +3249,7 @@ function directorEnviar(tipo,extra){
 }
 function directorEstado(){
   var vigente={}; fusionAjuste(vigente,AJUSTE.datos); if(AJUSTE.borrador) fusionAjuste(vigente,AJUSTE.borrador);
-  directorEnviar('estado',{ esquema:AJUSTE.esquema, fabrica:AJUSTE.fabrica, guardado:AJUSTE.datos, ajuste:vigente, at:AJUSTE.at, by:AJUSTE.by, borrador:!!AJUSTE.borrador, titulo:document.title, url:location.origin+location.pathname });
+  directorEnviar('estado',{ esquema:AJUSTE.esquema, fabrica:AJUSTE.fabrica, guardado:AJUSTE.datos, ajuste:vigente, at:AJUSTE.at, by:AJUSTE.by, borrador:!!AJUSTE.borrador, titulo:document.title.replace(/^\(\d+\+?\)\s+/,''), url:location.origin+location.pathname });
 }
 function directorPeticion(ruta,metodo,cuerpo){
   var o={ method:metodo, credentials:'same-origin', cache:'no-store', headers:{} };
@@ -3570,6 +3577,7 @@ function ampMediaSessionSync(){ return __amp.ampMediaSessionSync.apply(this,argu
 function plScrollToRow(){ return __amp.plScrollToRow.apply(this,arguments); }
 function plSyncThumb(){ return __amp.plSyncThumb.apply(this,arguments); }
 function plKeyNav(){ return __amp.plKeyNav.apply(this,arguments); }
+function ampMoveTrack(){ return __amp.ampMoveTrack.apply(this,arguments); }
 function ampTaskSync(){ return __amp.ampTaskSync.apply(this,arguments); }
 function overrideMarq(){ return __amp.overrideMarq.apply(this,arguments); }
 function drawMarq(){ return __amp.drawMarq.apply(this,arguments); }
@@ -5511,6 +5519,23 @@ function msgBox(title,text,ico){
    con o sin /, lanza demo, matrix/win95, programas y atajos de admira.live.
    La demo del ratón fantasma se lanza escribiendo «demo» (o ?demo=1). */
 var RUNDLG=null;
+/* Ejecutar recuerda los últimos comandos (ronda 20, #7994): como el
+   desplegable del Win95 real, guarda los 10 últimos que funcionaron
+   (localStorage admira-win95-ejecutar), abre con el último escrito y
+   ↑/↓ los recorre; la lista sale también como sugerencias del campo. */
+var RUN_HIST_KEY='admira-win95-ejecutar', RUN_HIST_MAX=10;
+function runHistAdd(list,cmd){
+  var c=String(cmd||'').trim(); var out=(Array.isArray(list)?list:[]).filter(function(x){ return typeof x==='string'&&x.trim()&&x.trim().toLowerCase()!==c.toLowerCase(); });
+  if(c) out.unshift(c);
+  return out.slice(0,RUN_HIST_MAX);
+}
+function runHistPaso(len,idx,dir){
+  if(!len) return -1;
+  var i=(typeof idx==='number'&&idx>=0)?idx+dir:(dir>0?0:-1);
+  return Math.max(-1,Math.min(len-1,i));
+}
+function runHistLeer(){ try{ var v=JSON.parse(localStorage.getItem(RUN_HIST_KEY)||'[]'); return runHistAdd(v,''); }catch(e){ return []; } }
+function runHistGuardar(cmd){ try{ localStorage.setItem(RUN_HIST_KEY,JSON.stringify(runHistAdd(runHistLeer(),cmd))); }catch(e){} }
 function parseRun(raw){
   if(window.Win95Asistentes&&typeof window.Win95Asistentes.parseRunAsistente==='function'){ var as=window.Win95Asistentes.parseRunAsistente(raw); if(as) return as; }
   if(window.Win95Experto&&typeof window.Win95Experto.parseRunCommand==='function') return window.Win95Experto.parseRunCommand(raw);
@@ -5598,12 +5623,15 @@ function openRunDlg(){
     +'<p class="run-asist-mas"><b>streamdeck</b> (o <b>demo streamdeck</b>) — gemelo digital del Stream Deck y telemetría en vivo del físico y del digital.</p>'
     +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
     +'</div>'
-    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off"></label>'
+    +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off" list="runHistList" title="↑/↓: comandos recientes"></label><datalist id="runHistList"></datalist>'
     +'<div class="run-fb" data-run-fb hidden></div>'
     +'<pre class="run-help" data-run-help hidden></pre></div>'
     +'<div class="acts"><button class="btn" data-ok>Aceptar</button> <button class="btn" data-cancel>Cancelar</button></div>';
   desk.appendChild(w); w.style.left='12px'; w.style.top=Math.round(Math.max(8, DESK_H-w.offsetHeight-8))+'px';
   RUNDLG=w; var inp=qs('input',w);
+  var hist=runHistLeer(), hIdx=-1, dl=qs('#runHistList',w);
+  if(hist.length){ inp.value=hist[0]; hIdx=0; }
+  if(dl) hist.forEach(function(c){ var o=document.createElement('option'); o.value=c; dl.appendChild(o); });
   function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); RUNDLG=null; }
   function ok(){
     var raw=String(inp.value||'');
@@ -5614,6 +5642,7 @@ function openRunDlg(){
       if(fb){ fb.hidden=false; fb.classList.remove('run-ok'); fb.textContent=(r&&r.message)||('No se encuentra «'+raw+'».\nPruebe con «ayuda».'); }
       return;
     }
+    runHistGuardar(raw);
     if(r.action==='help'){
       if(fb){ fb.hidden=true; fb.classList.remove('run-ok'); }
       if(hp){ hp.hidden=false; hp.textContent=r.text||''; }
@@ -5631,7 +5660,14 @@ function openRunDlg(){
     dispatchRun(r);
   }
   qs('[data-ok]',w).addEventListener('click',ok); qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
-  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); close(); } });
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){ e.preventDefault(); ok(); }
+    else if(e.key==='Escape'){ e.preventDefault(); close(); }
+    else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&hist.length&&!e.altKey){
+      e.preventDefault(); hIdx=runHistPaso(hist.length,hIdx,e.key==='ArrowUp'?1:-1);
+      inp.value=hIdx<0?'':hist[hIdx]; try{ inp.select(); }catch(x){}
+    }
+  });
   inp.addEventListener('input',function(){ var fb=qs('[data-run-fb]',w); if(fb){ fb.hidden=true; fb.classList.remove('run-ok'); } });
   addTask(key,'Ejecutar','info',[w]); makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); });
   focusWin(w); setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },30);
@@ -8914,6 +8950,20 @@ function guardarLeido(id){
   var s=leidosBandeja();
   if(s.indexOf(id)<0){ s.push(id); try{ localStorage.setItem(BANDEJA_LEIDOS_KEY, JSON.stringify(s)); }catch(e){} }
 }
+// #8009 · ronda 22: «Marcar todo como leído» desde el icono del correo de la bandeja.
+// Marca como leídos los mensajes sin leer de la lista, guarda cada id y devuelve cuántos cambió.
+function marcarTodoLeido(lista, guardar){
+  var n=0;
+  (lista||[]).forEach(function(m){ if(m&&m.unread){ m.unread=false; n+=1; if(guardar) guardar(m.id); } });
+  return n;
+}
+function trayMailMenuItems(unread, abrir, marcar){
+  return [
+    {l:'Abrir Correo Admira',b:1,fn:abrir},
+    {sep:1},
+    {l:unread>0?'Marcar todo como leído ('+unread+')':'Marcar todo como leído',dis:!(unread>0),fn:marcar}
+  ];
+}
 function tooltipBandeja(n){
   if(!n) return 'Bandeja de entrada';
   if(n===1) return 'Bandeja de entrada: 1 misión finalizada sin leer';
@@ -8993,12 +9043,20 @@ function emailsToMails(emails, unreadInbox){
     return {id:e.id,from:e.de||'',to:e.para||'Consejo de Silicio',cc:e.cc||'Carlos Silva',subj:e.asunto||'',when:e.when||e.fecha||'',fecha:e.fecha||e.when||'',body:e.cuerpo||'',unread:!!unreadInbox&&leidos.indexOf(e.id)<0,encargo:e.encargo||0,estado:e.estado||'',estadoEs:e.estadoEs||'',carpeta:e.carpeta||'',capturas:e.capturas||null,arq:!!e.arq,inicio:e.inicio||'',fin:e.fin||'',inicioMs:e.inicioMs||0,finMs:e.finMs||0,resultado:e.resultado||'',agenteId:e.agenteId||agenteIdDe(e.para||e.agente||''),agente:e.agente||e.para||'',equipo:e.equipo||'',cuandoMs:Number(e.cuandoMs)||e.inicioMs||e.finMs||0,hoy:e.hoy===true||e.hoy===false?!!e.hoy:hoyDeMs(e.cuandoMs||e.inicioMs||e.finMs)};
   });
 }
+var TITULO_PESTANA=document.title;
+function tituloPestana(base,n){
+  base=String(base||'').replace(/^\(\d+\+?\)\s+/,'');
+  n=Math.max(0,Math.floor(Number(n)||0));
+  if(!n) return base;
+  return '('+(n>99?'99+':n)+') '+base;
+}
 function updateTrayMail(){
   var unread=mailsEntradaVisibles().filter(function(x){ return x.unread; }).length;
   var el=qs('#trayMail');
   el.classList.toggle('on',unread>0);
   el.classList.toggle('blinking',unread>0);
   el.title=tooltipBandeja(unread);
+  document.title=tituloPestana(TITULO_PESTANA,unread);
 }
 function aplicarBandeja(data){
   var cap=(data&&data.carpetas)||{};
@@ -9086,7 +9144,30 @@ function mailList(){
   if(SENT_HOY) list=list.filter(mailEsHoy);
   return mailOrdenar(list, mailGridId());
 }
-function mailListTodos(){
+/* Ronda 24 (#8018): buscar mensajes en la carpeta abierta. Sin acentos ni mayúsculas; todas las palabras deben aparecer
+   en De, Para, Asunto, Estado, encargo o texto. Solo filtra la vista: no toca el correo ni la misión real. */
+var MAIL_BUSCA='';
+function mailBuscaNorm(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
+function mailCoincide(m,q){
+  q=mailBuscaNorm(q); if(!q) return true; if(!m) return false;
+  var t=mailBuscaNorm([m.from,m.to,m.paraAg,m.subj,m.accion,m.estadoEs,m.estado,m.consejero,m.encargo?'#'+m.encargo:'',m.when,m.fecha,m.body].join(' \n '));
+  return q.split(' ').every(function(p){ return t.indexOf(p)>=0; });
+}
+function mailBuscaOk(m){ return mailCoincide(m,MAIL_BUSCA); }
+function mailBuscaEstado(total){
+  if(!mailBuscaNorm(MAIL_BUSCA)) return;
+  var n=mailList().length, q=MAIL_BUSCA.trim();
+  qs('#mlSt').textContent=(n?n+' de '+total+(total===1?' mensaje':' mensajes')+(n===1?' coincide':' coinciden'):'Ningún mensaje coincide')+' con «'+q+'» · Esc para ver todos';
+  if(!n){ var p=qs('#mlPrev'); p.classList.remove('arq'); p.innerHTML=''; p.textContent='Ningún mensaje de esta carpeta coincide con «'+q+'».'; }
+}
+function mailBuscar(q){
+  MAIL_BUSCA=String(q==null?'':q); MSEL=0;
+  var inp=qs('#mlBuscar'); if(inp){ if(inp.value!==MAIL_BUSCA) inp.value=MAIL_BUSCA; inp.classList.toggle('on',!!mailBuscaNorm(MAIL_BUSCA)); }
+  renderMail();
+}
+function mailBuscarFoco(){ var inp=qs('#mlBuscar'); if(!inp) return; inp.focus(); inp.select(); }
+function mailListTodos(){ return mailListCarpeta().filter(mailBuscaOk); }
+function mailListCarpeta(){
   if(MVIEW==='da'){
     var list=DAMAILS.slice();
     var Lda=window.Win95DeepAgentsCli;
@@ -9454,8 +9535,9 @@ function wireMailLayout(){
 }
 function renderMail(){
   layoutMailPanes();
-  if(MVIEW==='da'){ renderMailDa(); return; }
-  if(MVIEW==='arq'){ renderMailArq(); return; }
+  var buscaTotal=(function(){ var l=mailListCarpeta().filter(mailVisible); return (SENT_HOY?l.filter(mailEsHoy):l).length; })();
+  if(MVIEW==='da'){ renderMailDa(); mailBuscaEstado(buscaTotal); return; }
+  if(MVIEW==='arq'){ renderMailArq(); mailBuscaEstado(buscaTotal); return; }
   var list=mailList();
   var cols, cells;
   cols=mailColsFor(MVIEW);
@@ -9488,7 +9570,7 @@ function renderMail(){
   else if(MVIEW==='del') st=n+(n===1?' misión no acabada':' no acabadas')+etiquetaHoySt();
   else if(MVIEW==='unpub') st=n+(n===1?' misión sin publicar':' sin publicar')+etiquetaHoySt();
   else st=n+' misiones finalizadas, '+unread+' sin leer'+etiquetaHoySt();
-  qs('#mlSt').textContent=st;
+  qs('#mlSt').textContent=st; mailBuscaEstado(buscaTotal);
   actualizarConteosCarpetas();
   updateTrayMail();
   if(typeof renderSentTree==='function') renderSentTree();
@@ -9548,7 +9630,9 @@ function openMailMenu(kind,btn){
       {l:'Cerrar',fn:closeMail}
     ],
     edicion:[
-      {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }}
+      {l:'Eliminar',fn:function(){ qs('#mlDel').click(); }},
+      {sep:1},
+      {l:'Buscar mensajes...   Ctrl+F',fn:mailBuscarFoco}
     ],
     ver:[
       {l:'Actualizar',fn:function(){ qs('#mlSend').click(); }},
@@ -10893,7 +10977,7 @@ function avisoSelloNuevo(){
     e.preventDefault(); e.stopPropagation();
     var p=toStage(e), r=e.target.closest('.lvr');
     if(!r||r.closest('.lvh')){
-      popMenu([{l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},{l:'Nuevo mensaje',fn:function(){ qs('#mlNew').click(); }},{sep:1},{l:'Abrir Papelera de reciclaje',fn:openTrash}], p.x, p.y, 0);
+      popMenu([{l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},{l:'Nuevo mensaje',fn:function(){ qs('#mlNew').click(); }},{l:'Marcar todo como leído',dis:!MAILS.some(function(x){ return x&&x.unread; }),fn:function(){ mailMarcarTodo(); }},{sep:1},{l:'Abrir Papelera de reciclaje',fn:openTrash}], p.x, p.y, 0);
       return;
     }
     var m=mailSel(+r.getAttribute('data-i'));
@@ -10910,10 +10994,36 @@ function avisoSelloNuevo(){
   qs('#mail').addEventListener('keydown',function(e){
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){ var m=mailList()[MSEL]; if(m){ e.preventDefault(); mailDelete(m); } }
   });
+  (function(){   // Ronda 24 (#8018): caja «Buscar…» de la Bandeja
+    var inp=qs('#mlBuscar'); if(!inp) return;
+    inp.addEventListener('input',function(){ mailBuscar(inp.value); });
+    inp.addEventListener('keydown',function(e){
+      e.stopPropagation();
+      if(e.key==='Escape'){ e.preventDefault(); if(inp.value) mailBuscar(''); else qs('#mlList').focus(); }
+      else if(e.key==='Enter'||e.key==='ArrowDown'){ e.preventDefault(); qs('#mlList').focus(); if(mailList().length) mailSel(MSEL); }
+    });
+    document.addEventListener('keydown',function(e){
+      if(!(e.ctrlKey||e.metaKey)||e.altKey||String(e.key).toLowerCase()!=='f') return;
+      var w=qs('#mail'); if(!w||w.style.display!=='block'||w.classList.contains('inactive')) return;
+      if(e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable]')&&e.target!==inp) return;
+      e.preventDefault(); e.stopPropagation(); mailBuscarFoco();
+    },true);
+  })();
   qs('#mlSend').addEventListener('click',function(){ loadBandeja(true); if(MVIEW==='da') loadDaCom(true); loadArq(true); });
   qs('#mlNew').addEventListener('click',function(){ openArq(); });
   qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(mailList()[MSEL]?mailList()[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
   qs('#trayMail').addEventListener('click',function(){ openMail(false); });
+  function mailMarcarTodo(){
+    var n=marcarTodoLeido(MAILS, guardarLeido);
+    updateTrayMail(); if(typeof renderMail==='function') renderMail();
+    if(!n) sfxDing();
+    return n;
+  }
+  qs('#trayMail').addEventListener('contextmenu',function(e){   // #8009
+    e.preventDefault(); e.stopPropagation();
+    var p=toStage(e), unread=MAILS.filter(function(x){ return x&&x.unread; }).length;
+    popMenu(trayMailMenuItems(unread,function(){ openMail(false); },mailMarcarTodo), p.x, p.y, 0);
+  });
   qs('[data-close="mail"]').addEventListener('click',closeMail);
   qs('[data-min="mail"]').addEventListener('click',function(){ minimize('mail'); });
   mailReset();
@@ -10988,7 +11098,7 @@ function daMailsDe(d){
   return ((d&&d.comunicaciones)||[]).map(function(c){ return {id:c.id,from:c.de,to:c.para,de:c.de,para:c.para,cc:c.cc||'Carlos Silva',subj:c.asunto||'',when:c.when||c.fecha||'',fecha:c.fecha||'',body:c.textoFichero||c.texto||'',estado:c.estadoEs||'',resultado:c.respuesta||'',parejaId:c.parejaId||'',parejaIds:c.parejaIds||[],parejaNombre:c.parejaNombre||'',encargo:c.encargo||0,tipo:c.tipo||'',cuandoMs:c.cuandoMs||0,enviadoMs:c.enviadoMs||c.cuandoMs||0,inicioMs:c.inicioMs||0,finMs:c.finMs||0,hoy:mailEsHoy(c),maquina:c.maquina||c.equipo||'',equipo:daEquipoDe(c),app:daAppDe(c),host:c.host||c.origen||'',agenteId:c.agenteId||'',persona:c.persona||c.agente||'',consejero:c.consejero||c.consejeroNombre||'',nombre:c.nombre||''}; });
 }
 function renderMailDa(){
-  var DAMAILSV=mailList();
+  var DAMAILSV=mailList(); DAMAILSV=DAMAILSV.filter(mailBuscaOk);
   var cols=mailColsFor('da'), mailLv={resize:true,flex:'Asunto',gridId:mailGridId(),sortDef:mailOrdenDefecto('da')}, h=lvHeader(cols,mailLv);
   DAMAILSV.forEach(function(m,i){
     var cells=DA_SEL&&DA_SEL.id?[esc(m.from),esc(m.to),esc(m.equipo||'—'),esc(m.app||'?'),esc(m.subj),esc(m.estado||''),esc(m.when||m.fecha)]:[esc(m.from),esc(m.to),esc(m.equipo||'—'),esc(m.app||'?'),esc(m.subj),esc(m.when||m.fecha)];
@@ -11289,7 +11399,7 @@ function sugEnvio(txt){
 /* Temporizador horario (t1220u / t1230u): si nadie elige, el cron lanza sola la sugerencia 1 en el minuto de cada
    DeepAgent (Trinity :00, Neo :15, Oráculo :30, Morfeo :45, editables en Herramientas). Unas 24 misiones al día. */
 var CONTADOR_URL='/api/win95/contador';
-var CNT={timer:0,recarga:0,aviso:null,cambio:null,avisoTimer:0};
+var CNT={timer:0,recarga:0,aviso:null,cambio:null,avisoTimer:0,agentes:[],skew:0,pausa:false};
 var AVISO_AUTO_KEY='admira-win95-aviso-auto-ocultos';
 function cuentaAtras(ms){ var s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; function p(n){ return (n<10?'0':'')+n; } return h?(h+':'+p(m)+':'+p(x)):(p(m)+':'+p(x)); }
 function cntTanda(){ return SUG.datos&&SUG.datos.ok?SUG.datos.tanda:null; }
@@ -11333,8 +11443,8 @@ function cntAvisoPintar(){
   var el=qs('#trayAviso'), ico=qs('#trayCnt'); if(!el) return;
   var a=CNT.aviso;
   el.innerHTML='';
-  if(!a||!a.visible){ el.className=''; el.hidden=true; if(ico) ico.classList.remove('on'); return; }
-  el.hidden=false; el.className='on'; if(ico){ ico.classList.add('on'); ico.title=a.texto||'El cron eligió una misión por ti'; }
+  if(!a||!a.visible){ el.className=''; el.hidden=true; cntProxPintar(); return; }
+  el.hidden=false; el.className='on'; if(ico){ ico.classList.add('on'); ico.classList.remove('prox'); ico.title=a.texto||'El cron eligió una misión por ti'; }
   var txt=String(a.texto||('Elegí '+(a.tituloCorto||a.titulo||'la misión 1')+' por ti a las '+(a.hora||'')+' · cambiar'));
   var parts=txt.split(' · cambiar');
   el.appendChild(document.createTextNode(parts[0]+' · '));
@@ -11352,9 +11462,38 @@ function cntAvisoCargar(){
     .then(function(j){
       var a=j&&j.ok&&j.avisoAuto&&j.avisoAuto.visible?j.avisoAuto:null;
       if(a&&cntAvisoOcultos().indexOf(String(a.tanda))>=0) a=null;
+      if(j&&j.ok){ CNT.agentes=Array.isArray(j.agentes)?j.agentes:[]; CNT.pausa=!!j.pausa; CNT.skew=j.ahora?j.ahora-Date.now():0; }
       CNT.aviso=a; cntAvisoPintar();
     })
     .catch(function(){});
+}
+/* Ronda 23 (#8014): sin aviso, el icono del contador se queda en la bandeja (reloj de arena) con la próxima misión
+   que saldrá sola: «Próxima misión sola: Morfeo a las 17:45 (dentro de 12:34)». Clic → compositor con ese DeepAgent. */
+function cntProxima(agentes,ahora){
+  var mejor=null;
+  (agentes||[]).forEach(function(a){
+    var t=a&&a.tanda, v=t&&Number(t.vence); if(!t||t.pausa||!v||(t.estado&&t.estado!=='abierta')) return;
+    if(v<ahora-120000) return;
+    if(!mejor||v<mejor.vence) mejor={para:a.para,agente:a.agente||a.para,vence:v,horaVence:t.horaVence||'',primera:t.primera||''};
+  });
+  return mejor;
+}
+function cntProxTitulo(p,ahora,pausa){
+  if(pausa) return 'Contador en pausa: no saldrá sola ninguna misión · clic para escribir una';
+  if(!p) return '';
+  var rest=p.vence-ahora;
+  var t='Próxima misión sola: '+p.agente+(p.horaVence?' a las '+p.horaVence:'')+(rest>0?' (dentro de '+cuentaAtras(rest)+')':' (saliendo ahora)');
+  if(p.primera) t+=' · «'+tituloCorto95(p.primera)+'»';
+  return t+' · clic para elegir tú';
+}
+function tituloCorto95(s){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>40?s.slice(0,39).replace(/\s+$/,'')+'…':s; }
+function cntProxPintar(){
+  var ico=qs('#trayCnt'); if(!ico) return;
+  if(CNT.aviso&&CNT.aviso.visible) return;
+  var ahora=Date.now()+(CNT.skew||0), p=cntProxima(CNT.agentes,ahora), txt=cntProxTitulo(p,ahora,CNT.pausa);
+  CNT.prox=CNT.pausa?null:p;
+  if(!txt){ ico.classList.remove('on','prox'); return; }
+  ico.classList.add('on','prox'); ico.title=txt;
 }
 function cntAvisoDescartar(){
   var a=CNT.aviso; if(a&&a.tanda){ var xs=cntAvisoOcultos(); if(xs.indexOf(String(a.tanda))<0){ xs.push(String(a.tanda)); cntAvisoGuardarOcultos(xs); } }
@@ -11373,7 +11512,12 @@ function cntAvisoArrancar(){
   if(CNT.avisoTimer) clearInterval(CNT.avisoTimer);
   cntAvisoCargar();
   CNT.avisoTimer=setInterval(function(){ if(!document.hidden) cntAvisoCargar(); },30000);
-  var ico=qs('#trayCnt'); if(ico) ico.addEventListener('click',function(){ if(CNT.aviso&&CNT.aviso.visible){ var el=qs('#trayAviso'); if(el){ el.hidden=!el.hidden; el.classList.toggle('on',!el.hidden); } } else openArq(); });
+  var ico=qs('#trayCnt'); if(ico){
+    ico.addEventListener('pointerenter',cntProxPintar);
+    ico.addEventListener('click',function(){ if(CNT.aviso&&CNT.aviso.visible){ var el=qs('#trayAviso'); if(el){ el.hidden=!el.hidden; el.classList.toggle('on',!el.hidden); } return; }
+      if(CNT.prox&&CNT.prox.para){ var sel=qs('#arqPara'); if(sel&&[].some.call(sel.options||[],function(o){ return o.value===CNT.prox.para; })) sel.value=CNT.prox.para; }
+      openArq(); });
+  }
 }
 /* ---------- Nuevo mensaje: DeepAgent + equipo + modo (Carlos t1480u, 01-12-2026 20:15 Madrid) ----------
    «Escoger en qué equipo queremos que se ejecute y si en CLI o en Desktop App (abriéndola si está cerrada).»
@@ -13378,6 +13522,11 @@ function init(){
     var amp=qs('#amp'); if(!PL.open||!amp||!amp.classList.contains('act')) return;
     var tg=e.target, tn=tg&&tg.tagName; if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(tg&&tg.isContentEditable)) return;
     // Con la lista como última ventana pulsada, las flechas, RePág/AvPág, Inicio/Fin y Enter son de la lista, como en Winamp (#7928).
+    if(__amp.AMP_FOCUS==='plw'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
+      e.preventDefault(); var to=PL.sel+(e.key==='ArrowUp'?-1:1);
+      if(ampMoveTrack(PL.sel,to)){ renderPlaylist(); var bx=qs('#plist'); if(bx){ bx.scrollTop=plScrollToRow(bx.scrollTop,bx.clientHeight,PL.sel,12); plSyncThumb(); } }
+      return;
+    }
     if(__amp.AMP_FOCUS==='plw'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
       var box=qs('#plist'), nv=plKeyNav(e.key,PL.sel,CONFIG.tracks.length,box?Math.max(1,Math.floor(box.clientHeight/12)):8);
       if(nv){ e.preventDefault(); if(nv.play){ play(nv.sel); return; } PL.sel=nv.sel; renderPlaylist(); if(box){ box.scrollTop=plScrollToRow(box.scrollTop,box.clientHeight,PL.sel,12); plSyncThumb(); } return; }
@@ -13406,6 +13555,8 @@ function init(){
   // ⏏ Expulsar = Abrir archivo(s), como en Winamp: elige audio local, lo añade a la lista y suena el primero (#7892).
   var AMP_EJECT_PLAY=false;
   ['amp','eqw','plw'].forEach(function(id){ var w=qs('#'+id); if(w) w.addEventListener('pointerdown',function(){ __amp.AMP_FOCUS=id; },true); });
+  // Arrastrar una fila de la lista la mueve en vivo, como en Winamp (#7986).
+  if(typeof __amp.ampWirePlaylistMove==='function') __amp.ampWirePlaylistMove();
   // Lista: la rueda desplaza 3 filas y la barra lateral se arrastra o se pulsa para saltar (#7923).
   qs('#plist').addEventListener('wheel',function(e){ if(!e.deltaY) return; e.preventDefault(); this.scrollTop+=(e.deltaY>0?36:-36); plSyncThumb(); },{passive:false});
   (function(){ var sb=qs('#plw .plsb'), box=qs('#plist'), drag=false; if(!sb||!box) return;

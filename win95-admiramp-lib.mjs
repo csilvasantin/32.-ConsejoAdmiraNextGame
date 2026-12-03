@@ -923,3 +923,24 @@ export function ampSafeLink(src) {
   if (!/^https?:\/\//i.test(u)) return "";
   return u.replace(/[?#].*$/, "");
 }
+// #7986 · Reordenar la lista de Winamp (arrastrar una fila o Alt+↑/↓).
+// Índice nuevo de una fila cuando la pista `from` pasa a `to` (para la pista actual y la seleccionada).
+export function ampMoveRemap(idx, from, to) {
+  if (idx === from) return to;
+  if (from < idx && idx <= to) return idx - 1;
+  if (to <= idx && idx < from) return idx + 1;
+  return idx;
+}
+export function ampMoveList(list, from, to) {
+  const out = list.slice();
+  if (from < 0 || from >= out.length) return out;
+  to = Math.max(0, Math.min(out.length - 1, to));
+  const [t] = out.splice(from, 1);
+  out.splice(to, 0, t);
+  return out;
+}
+// Fila bajo el puntero: y en px de la lista (sin escala), con su desplazamiento.
+export function ampRowAt(y, scrollTop, rowH = 12, n = 0) {
+  if (!n) return 0;
+  return Math.max(0, Math.min(n - 1, Math.floor(((+y || 0) + (+scrollTop || 0)) / (rowH || 12))));
+}

@@ -380,6 +380,34 @@ function plThumbTop(st,sh,vh,th,kh){ kh=kh||18; var max=Math.max(0,sh-vh), room=
 function plSyncThumb(){ var box=qs('#plist'), sb=qs('#plw .plsb'), k=sb&&sb.firstElementChild; if(!box||!k) return; k.style.top=plThumbTop(box.scrollTop,box.scrollHeight,box.clientHeight,sb.clientHeight,18)+'px'; }
 /* Ventana de Winamp pulsada por última vez (amp, eqw o plw): decide si las flechas son del player o de la lista (#7928). */
 var AMP_FOCUS='amp';
+// Reordenar la lista de Winamp: arrastrar una fila o Alt+↑/↓ con la lista activa (#7986; portado al módulo #8052).
+function ampMoveRemap(idx,from,to){ if(idx===from) return to; if(from<idx&&idx<=to) return idx-1; if(to<=idx&&idx<from) return idx+1; return idx; }
+function ampMoveTrack(from,to){
+  var n=CONFIG.tracks.length; from=from|0; to=clamp(to|0,0,n-1);
+  if(!n||from<0||from>=n||from===to) return false;
+  var t=CONFIG.tracks.splice(from,1)[0]; CONFIG.tracks.splice(to,0,t);
+  PL.cur=ampMoveRemap(PL.cur,from,to); PL.sel=ampMoveRemap(PL.sel,from,to);
+  if(typeof AMP_SORT!=='undefined'&&AMP_SORT){ AMP_SORT=null; if(typeof saveAmpListState==='function') saveAmpListState(); }
+  MARQ.dirty=true; return true;
+}
+var PL_MOVE=null;
+function ampRowAt(y,scrollTop,rowH,n){ if(!n) return 0; return clamp(Math.floor(((+y||0)+(+scrollTop||0))/(rowH||12)),0,n-1); }
+// Arrastrar una fila de la lista la mueve en vivo, como en Winamp (#7986). El escritorio lo engancha una vez en init().
+function ampWirePlaylistMove(){
+  document.addEventListener('pointermove',function(e){
+    if(!PL_MOVE) return;
+    if(!(e.buttons&1)){ PL_MOVE=null; return; }
+    if(!PL_MOVE.moved&&Math.abs(e.clientY-PL_MOVE.y)<4) return;
+    var box=qs('#plist'), first=box&&box.querySelector('.prow'); if(!first) return;
+    var r=box.getBoundingClientRect(), sc=(r.height/(box.clientHeight||1))||1, rh=first.offsetHeight||12;
+    var to=ampRowAt((e.clientY-r.top)/sc,box.scrollTop,rh,CONFIG.tracks.length);
+    if(!PL_MOVE.moved){ PL_MOVE.moved=true; PL.sel=PL_MOVE.i; }
+    if(to!==PL_MOVE.i&&ampMoveTrack(PL_MOVE.i,to)){ PL_MOVE.i=to; renderPlaylist(); }
+    var row=box.querySelectorAll('.prow')[PL_MOVE.i]; if(row) row.classList.add('mov');
+    e.preventDefault();
+  });
+  document.addEventListener('pointerup',function(){ if(PL_MOVE&&PL_MOVE.moved){ var mv=PL_MOVE; renderPlaylist(); overrideMarq('MOVIDA A LA POSICION '+(mv.i+1)); setTimeout(function(){ if(PL_MOVE===mv) PL_MOVE=null; },0); } else PL_MOVE=null; });
+}
 function plKeyNav(k,sel,n,pg){ if(!n) return null; var s=clamp(sel|0,0,n-1), p=Math.max(1,pg|0); switch(k){ case 'ArrowDown': return {sel:Math.min(n-1,s+1),play:false}; case 'ArrowUp': return {sel:Math.max(0,s-1),play:false}; case 'PageDown': return {sel:Math.min(n-1,s+p),play:false}; case 'PageUp': return {sel:Math.max(0,s-p),play:false}; case 'Home': return {sel:0,play:false}; case 'End': return {sel:n-1,play:false}; case 'Enter': return {sel:s,play:true}; } return null; }
 function plRowTitle(i,t,time){ t=t||{}; var n=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); return (time&&/\d/.test(time))?n+' ('+time+')':n; }
 /* Barra de tareas: el botón de Winamp muestra la canción que suena, como el original (#7905). */
@@ -622,7 +650,8 @@ function renderPlaylist(){
     r.firstChild.textContent=(i+1)+'. '+(t.artist||'Admira Studio')+' - '+(t.title||''); var qm=ampQueueMark(AMP_QUEUE,ampTrackKey(t)); r.lastChild.textContent=(qm?'['+qm+'] ':'')+trackTime(i);
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
-    r.addEventListener('click',function(e){ ampSelectPlaylistRow(i); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
+    r.addEventListener('pointerdown',function(e){ if(e.button===0&&e.pointerType!=='touch') PL_MOVE={i:i,y:e.clientY,moved:false}; });
+    r.addEventListener('click',function(e){ if(PL_MOVE&&PL_MOVE.moved){ PL_MOVE=null; return; } PL_MOVE=null; ampSelectPlaylistRow(i); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
     r.addEventListener('dblclick',function(e){ e.preventDefault(); play(i); });
     r.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); ampSelectPlaylistRow(i); ampInfoDialog(i); });
     box.appendChild(r);
@@ -1412,7 +1441,7 @@ applyVol:applyVol, applyEq:applyEq, trackDur:trackDur, ampUpdateSeek:ampUpdateSe
 pause:pause, stop:stop, step:step, onTrackEnd:onTrackEnd, seekTo:seekTo, hSlider:hSlider,
 vSlider:vSlider, animateEq:animateEq, nextPreset:nextPreset, vizModeName:vizModeName, toggleVizMode:toggleVizMode, ampStopAfterKey:ampStopAfterKey,
 ampToggleStopAfter:ampToggleStopAfter, ampKeyAction:ampKeyAction, wheelVolume:wheelVolume, ampJumpDialog:ampJumpDialog, ampMediaSessionSync:ampMediaSessionSync, plScrollToRow:plScrollToRow,
-plSyncThumb:plSyncThumb, plKeyNav:plKeyNav, ampTaskSync:ampTaskSync, overrideMarq:overrideMarq, drawMarq:drawMarq, lcdHitsTime:lcdHitsTime,
+plSyncThumb:plSyncThumb, plKeyNav:plKeyNav, ampMoveTrack:ampMoveTrack, ampRowAt:ampRowAt, ampWirePlaylistMove:ampWirePlaylistMove, ampTaskSync:ampTaskSync, overrideMarq:overrideMarq, drawMarq:drawMarq, lcdHitsTime:lcdHitsTime,
 ampIsShaded:ampIsShaded, toggleAmpShade:toggleAmpShade, drawShade:drawShade, drawLCD:drawLCD, drawInfo:drawInfo, drawPlInfo:drawPlInfo,
 drawEqGraph:drawEqGraph, renderPlaylist:renderPlaylist, ampSelectPlaylistRow:ampSelectPlaylistRow, ampPaintPlaylistRows:ampPaintPlaylistRows, ampTrustedDuration:ampTrustedDuration, isAmpWin:isAmpWin, restackAmpDefault:restackAmpDefault, layoutSkin:layoutSkin, layoutAllAmp:layoutAllAmp,
 makeAmpDraggable:makeAmpDraggable, loadAmpListState:loadAmpListState, saveAmpState:saveAmpState, restoreAmpState:restoreAmpState, ampToggleSortMenu:ampToggleSortMenu, ampListHasFocus:ampListHasFocus,

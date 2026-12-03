@@ -651,7 +651,9 @@ function renderPlaylist(){
     // Nombre completo y duración al pasar el ratón: la fila recorta los títulos largos (#7932).
     r.title=plRowTitle(i,t,trackTime(i));
     r.addEventListener('pointerdown',function(e){ if(e.button===0&&e.pointerType!=='touch') PL_MOVE={i:i,y:e.clientY,moved:false}; });
-    r.addEventListener('click',function(e){ if(PL_MOVE&&PL_MOVE.moved){ PL_MOVE=null; return; } PL_MOVE=null; ampSelectPlaylistRow(i); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
+    // Tras arrastrar (#7986) el clic no selecciona ni reproduce: este oyente va antes y lo corta.
+    r.addEventListener('click',function(e){ if(PL_MOVE&&PL_MOVE.moved){ PL_MOVE=null; e.stopImmediatePropagation(); return; } PL_MOVE=null; });
+    r.addEventListener('click',function(e){ ampSelectPlaylistRow(i); if(e.isTrusted&&__w95.lastPointerType==='touch') play(i); });
     r.addEventListener('dblclick',function(e){ e.preventDefault(); play(i); });
     r.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); ampSelectPlaylistRow(i); ampInfoDialog(i); });
     box.appendChild(r);

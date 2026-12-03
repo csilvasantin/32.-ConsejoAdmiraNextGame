@@ -47,8 +47,9 @@ export const CONSEJERO_CARPETA = {
   rams: "Rams", dieter: "Rams", dieterrams: "Rams",
   schultz: "Schultz", howard: "Schultz", howardschultz: "Schultz",
   y: "Y",
-  arquitecto: "Arquitecto", carlos: "Arquitecto", carlossilva: "Arquitecto",
-  carlossilvasantin: "Arquitecto",
+  arquitecto: "Arquitecto",
+  carlos: "Carlos Silva", carlossilva: "Carlos Silva",
+  carlossilvasantin: "Carlos Silva",
 };
 
 /** DeepAgents de la flota. Los cuatro primeros ya tienen subcarpeta fija en «Misiones». */
@@ -100,14 +101,14 @@ export function asMs(v) {
 const PREFIJO_SISTEMA = /^(status-web|yokup-desk|yokup|task-web|bot-inbox|system)\b/i;
 
 /** «status-web · Jensen Huang (por orden de Carlos Silva,» → «Jensen Huang»; «JobsGrokBot» → «Jobs».
- *  «por orden de Carlos» sin consejero → Arquitecto. Prefijos de sistema (status-web, yokup-desk)
+ *  «por orden de Carlos» sin consejero → Carlos Silva. Prefijos de sistema (status-web, yokup-desk)
  *  sin un consejero real se quedan vacíos para que la carpeta sea «Sistema». */
 export function consejeroDe(from) {
   let s = sanear(String(from || ""));
   const porOrden = /por orden de carlos/i.test(s);
   s = s.replace(/^\s*[\w-]+\s*·\s*/, "");
   s = s.replace(/\(.*$/, "").replace(/GrokBot\b/gi, "").replace(/\s*por orden de carlos.*$/i, "").replace(/\s+/g, " ").trim();
-  if (!s) return porOrden ? "Arquitecto" : "Consejo de Silicio";
+  if (!s) return porOrden ? REMITENTE_CARLOS : "Consejo de Silicio";
   return s.slice(0, 60);
 }
 
@@ -175,21 +176,61 @@ export function completarAppDesdeLatido(com, latidos) {
   return { ...com, app: app || "?", host: com.host || lat.host || "", origen: com.origen || lat.origen || "" };
 }
 
-/** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon».
- *  «Arquitecto» es Carlos (el firmante de las peticiones directas), no el agente homónimo. */
+/** Correos de Carlos (nunca se muestran; solo sirven para el nombre visible). */
+export const EMAILS_CARLOS = Object.freeze(["csilva@admira.com", "csilvasantin@gmail.com"]);
+export const REMITENTE_CARLOS = "Carlos Silva";
+
+export function esEmailCarlos(email) {
+  const e = String(email || "").trim().toLowerCase();
+  return EMAILS_CARLOS.includes(e);
+}
+
+/** «Jony / Arquitecto», «John / Morfeo»: etiqueta de pareja, se conserva tal cual (t163u/t168u). */
+export function etiquetaParejaDe(s) {
+  const t = String(s || "").replace(/\s+/g, " ").trim();
+  const m = t.match(/^([^/\n]{1,40}?)\s*\/\s*([^/\n]{1,40})$/);
+  if (!m) return "";
+  const a = m[1].trim();
+  const b = m[2].trim();
+  if (!a || !b) return "";
+  return (a + " / " + b).slice(0, 40);
+}
+
+/** «Jensen Huang» → «Huang»; «Elon Musk» → «Elon»; «Carlos Silva» → «Carlos Silva».
+ *  Las parejas con barra («Jony / Arquitecto», «John / Morfeo») no se recortan ni se
+ *  convierten: la barra es el formato de remitente (t163u/t168u). «Arquitecto» a secas
+ *  sigue siendo Arquitecto (el rol o el agente), no Carlos. */
 export function nombreConsejeroCarpeta(from) {
   const crudo = String(from || "");
+  const pareja = etiquetaParejaDe(crudo) || etiquetaParejaDe(consejeroDe(from));
+  if (pareja) return pareja;
   const raw = consejeroDe(from);
   const k = plain(raw);
   if (CONSEJERO_CARPETA[k]) return CONSEJERO_CARPETA[k];
   const first = plain(String(raw).split(/\s+/)[0] || "");
   if (first && CONSEJERO_CARPETA[first]) return CONSEJERO_CARPETA[first];
-  if (/por orden de carlos/i.test(crudo) && (!raw || agenteDe(raw))) return "Arquitecto";
+  if (/por orden de carlos/i.test(crudo) && (!raw || agenteDe(raw))) return REMITENTE_CARLOS;
   if (PREFIJO_SISTEMA.test(crudo.trim()) && (agenteDe(raw) || !k || k === "consejodesilicio")) return "Sistema";
   if (agenteDe(from) || agenteDe(raw)) return null;
-  if (raw === "Consejo de Silicio" || raw === "Arquitecto") return raw === "Arquitecto" ? "Arquitecto" : "Consejo";
+  if (raw === "Consejo de Silicio") return "Consejo";
+  if (raw === "Arquitecto") return "Arquitecto";
   if (PREFIJO_SISTEMA.test(crudo.trim())) return "Sistema";
   return raw.slice(0, 24);
+}
+
+/** Remitente visible en De: Carlos Silva si es Carlos; pareja literal si viene «X / Y»;
+ *  si no, el nombre corto del consejero. Nunca escribe el correo. */
+export function remitenteVisible(from, { email } = {}) {
+  const crudo = String(from || "").trim();
+  if (!crudo) return esEmailCarlos(email) ? REMITENTE_CARLOS : "";
+  const pareja = etiquetaParejaDe(from);
+  if (pareja) return pareja;
+  const corto = nombreConsejeroCarpeta(from);
+  if (corto === REMITENTE_CARLOS) return REMITENTE_CARLOS;
+  if (corto && corto !== "Sistema" && corto !== "Consejo") return corto;
+  if (esEmailCarlos(email)) return REMITENTE_CARLOS;
+  if (corto && corto !== "Consejo") return corto;
+  return crudo.slice(0, 40);
 }
 
 export function parejaIdDe(consejeroNombre, agenteId) {
@@ -298,7 +339,7 @@ export const DEEPAGENTS_DACOM_CARPETA = Object.freeze([
   { id: "morfeo", nombre: "Morfeo" },
 ]);
 
-export const ARQUITECTO_CARPETA = Object.freeze({ id: "arquitecto", nombre: "Arquitecto", cuenta: "arquitecto" });
+export const ARQUITECTO_CARPETA = Object.freeze({ id: "arquitecto", nombre: "Carlos Silva", cuenta: "arquitecto" });
 export const SISTEMA_CARPETA = Object.freeze({ id: "sistema", nombre: "Sistema", cuenta: "sistema" });
 
 export const CONSEJEROS_DACOM_ACTUALES = Object.freeze(
@@ -351,8 +392,13 @@ export function consejeroCarpetaDe(from) {
   const raw = String(from || "").trim();
   if (!raw) return null;
   if (agenteDe(raw) && !plain(nombreConsejeroCarpeta(raw) || "") && plain(raw) !== "arquitecto") return null;
+  const pareja = etiquetaParejaDe(raw);
+  if (pareja) {
+    const izq = pareja.split(" / ")[0];
+    return consejeroCarpetaDe(izq);
+  }
   const corto = nombreConsejeroCarpeta(raw);
-  if (corto === "Arquitecto") return ARQUITECTO_CARPETA;
+  if (corto === "Arquitecto" || corto === REMITENTE_CARLOS) return ARQUITECTO_CARPETA;
   if (corto === "Sistema") return SISTEMA_CARPETA;
   const k = plain(corto || raw);
   if (k === "arquitecto" || k === "carlos" || k === "carlossilva" || k === "carlossilvasantin") return ARQUITECTO_CARPETA;
@@ -523,7 +569,7 @@ export function desdeDirectaDA(item) {
   const cierreMs = Number(item.finMs || 0) || 0;
   const estado = String(item.estado || "pending").toLowerCase().replace(/-/g, "_");
   const est = ESTADOS_ES[estado] ? estado : "pending";
-  const de = nombreConsejeroCarpeta(item.de) || "Arquitecto";
+  const de = remitenteVisible(item.de) || REMITENTE_CARLOS;
   const texto = recorta(sanear(String(item.accion || item.encargo || item.texto || "")), MAX_TEXTO_DA);
   const respuesta = recorta(sanear(String(item.resultado || item.respuesta || "")), 1200);
   const idCrudo = String(item.id || "").replace(/[^\w.-]/g, "").slice(0, 40);

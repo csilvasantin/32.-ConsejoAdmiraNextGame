@@ -1,5 +1,5 @@
 /**
- * Peticiones directas del Arquitecto (Carlos) a un DeepAgent en su app de
+ * Peticiones directas (Carlos Silva o un consejero, p. ej. John / Morfeo) a un DeepAgent en su app de
  * escritorio (Codex / Claude), anotadas en «Misiones a DeepAgents».
  *
  * Cada DeepAgent del censo de misiones tiene su carpeta (Trinity, Neo,
@@ -21,9 +21,15 @@ import { nombreConsejeroCarpeta, parejaIdDe } from "./win95-deepagents-cli-lib.m
 export const DIRECTA_URL = "/api/win95/misiones/directa";
 export const KV_KEY = "win95:misiones:directas:v1";
 export const TIPO_DIRECTA = "peticion-directa";
-export const TIPO_ES = "petición directa del Arquitecto";
+export const TIPO_ES = "petición directa";
 export const ORIGEN_DEFECTO = "app de escritorio";
-export const DE_DEFECTO = "Arquitecto";
+export const DE_DEFECTO = "Carlos Silva";
+
+/** Tipo visible: «petición directa de Carlos Silva» / «… de John / Morfeo». */
+export function tipoEsDirecta(de) {
+  const quien = String(de || "").trim() || DE_DEFECTO;
+  return "petición directa de " + quien;
+}
 export const MAX_ENCARGO = 1500;
 export const MIN_ENCARGO = 5;
 export const MAX_RESULTADO = 4000;
@@ -157,7 +163,7 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
   const nombre = v.agente.nombre;
   const equipo = v.maquina || (previa && previa.equipo) || "";
   const lineas = [
-    `${TIPO_ES}.`,
+    `${tipoEsDirecta(de)}.`,
     "",
     `De: ${de}`,
     `Para: ${nombre} · ${equipo}`,
@@ -168,7 +174,7 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
     finMs ? `Fin:     ${cuandoMadrid(finMs)} (Madrid)` : "Fin:     —",
     `Estado:  ${estadoEsDirecta(st)}`,
     "",
-    "Encargo del Arquitecto:",
+    `Encargo de ${de}:`,
     encargo,
     "",
     "Resultado:",
@@ -183,7 +189,7 @@ export function itemDirecta(datos, { ahora = Date.now(), previa = null } = {}) {
     auto: false,
     directa: true,
     tipo: TIPO_DIRECTA,
-    tipoEs: TIPO_ES,
+    tipoEs: tipoEsDirecta(de),
     origen,
     de,
     para: `${nombre} · ${equipo}`,

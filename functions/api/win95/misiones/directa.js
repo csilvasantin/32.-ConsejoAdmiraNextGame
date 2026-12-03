@@ -22,6 +22,7 @@ import {
   parejasDirecta, cuerpoAvisoConsejero,
 } from "../../../../win95-misiones-directas-lib.mjs";
 import { BOT_INBOX } from "../../../../chat-hilo-lib.mjs";
+import { REMITENTE_CARLOS, remitenteVisible } from "../../../../win95-deepagents-cli-lib.mjs";
 
 const RATE_MS = 5000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -73,6 +74,9 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400); }
   const ahora = Date.now();
+  if (!String((body && body.de) || "").trim()) {
+    body = { ...body, de: remitenteVisible("", { email: s.email }) || REMITENTE_CARLOS };
+  }
   const v = validarDirecta(body, { ahora });
   if (!v.ok) return json({ ok: false, error: v.error }, 400);
   const { items, store } = await leerItems(env);

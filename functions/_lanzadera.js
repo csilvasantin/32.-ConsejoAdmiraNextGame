@@ -33,7 +33,7 @@ export async function sesion(request, env, f, { escritura = false } = {}) {
     return { ok: true, tipo: d.t };
   }
   const email = await emailGoogle(request, env, f);
-  if (email) return { ok: true, tipo: 'google' };
+  if (email) return { ok: true, tipo: 'google', email };
   return { ok: false, status: 401, error: 'sesion' };
 }
 

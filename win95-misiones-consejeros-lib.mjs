@@ -114,7 +114,10 @@ const CAMPOS_AGENTE = ["nombre", "target_persona", "paraAg", "persona"];
 
 function noEsFirmaArquitecto(s) {
   const k = compact(s);
-  return k && !/^carlosarquitecto$/.test(k) && !/^contador1harquitecto$/.test(k) && k !== "arquitecto";
+  if (!k) return false;
+  if (/^carlosarquitecto$/.test(k) || /^contador1harquitecto$/.test(k) || /^contador1hcarlossilva$/.test(k)) return false;
+  if (k === "arquitecto" || k === "carlos" || k === "carlossilva" || k === "carlossilvasantin") return false;
+  return true;
 }
 
 export function resolverConsejeroMision(item) {

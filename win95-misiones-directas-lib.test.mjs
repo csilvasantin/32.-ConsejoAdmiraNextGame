@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  AGENTES_MISIONES, TIPO_ES, MARCA_ASUNTO, DIRECTA_URL,
+  AGENTES_MISIONES, TIPO_ES, tipoEsDirecta, MARCA_ASUNTO, DIRECTA_URL,
   agentePorIdONombre, agenteIdDeNombre, estadoDirecta, validarDirecta,
   itemDirecta, listaDirectas, upsertDirecta, contarMisionesAgente,
   esMisionDeAgente, mezclarDirectas, idDirectaOk,
@@ -67,15 +67,39 @@ test("itemDirecta: marcada como petición directa del Arquitecto", () => {
   }, { ahora: AHORA });
   const it = itemDirecta(v, { ahora: AHORA });
   assert.equal(it.directa, true);
-  assert.equal(it.tipoEs, TIPO_ES);
-  assert.equal(it.de, "Arquitecto");
+  assert.equal(it.de, "Carlos Silva");
+  assert.equal(it.tipoEs, tipoEsDirecta("Carlos Silva"));
   assert.equal(it.origen, "app de escritorio");
   assert.equal(it.agenteId, "trinity");
   assert.equal(it.equipo, "AdmiraNeXT01");
   assert.equal(it.estadoEs, "en curso");
   assert.match(it.asunto, new RegExp(MARCA_ASUNTO));
-  assert.match(it.cuerpo, /petición directa del Arquitecto/i);
+  assert.match(it.cuerpo, /petición directa de Carlos Silva/i);
+  assert.match(it.cuerpo, /Encargo de Carlos Silva:/);
   assert.doesNotMatch(JSON.stringify(it), /192\.168\.|ghp_|Bearer /);
+});
+
+
+test("itemDirecta: De conserva John / Morfeo y Jony / Arquitecto; Carlos Silva es el defecto", () => {
+  const john = itemDirecta(validarDirecta({
+    agente: "Morfeo", maquina: "AdmiraNeXT05", de: "John / Morfeo", origen: "CLI",
+    encargo: "Pasa el encargo #8112 por la CLI de Morfeo", id: "dir-8112-john-morfeo-cli",
+  }, { ahora: AHORA }), { ahora: AHORA });
+  assert.equal(john.de, "John / Morfeo");
+  assert.equal(john.tipoEs, "petición directa de John / Morfeo");
+  assert.match(john.cuerpo, /Encargo de John \/ Morfeo:/);
+  const jony = itemDirecta(validarDirecta({
+    agente: "Neo", maquina: "AdmiraNeXT02", de: "Jony / Arquitecto",
+    encargo: "Revisa el gemelo del 02 con Jony", id: "dir-jony-arq-neo",
+  }, { ahora: AHORA }), { ahora: AHORA });
+  assert.equal(jony.de, "Jony / Arquitecto");
+  assert.equal(jony.tipoEs, "petición directa de Jony / Arquitecto");
+  const legado = itemDirecta(validarDirecta({
+    agente: "Trinity", maquina: "AdmiraNeXT01", de: "Arquitecto",
+    encargo: "Una petición antigua firmada solo Arquitecto", id: "dir-legado-arq",
+  }, { ahora: AHORA }), { ahora: AHORA });
+  assert.equal(legado.de, "Arquitecto");
+  assert.equal(legado.tipoEs, "petición directa de Arquitecto");
 });
 
 test("upsert y contar: se actualiza la misma entrada al cerrar", () => {
@@ -140,7 +164,7 @@ test("API: sin sesión ni token → 401; con token de máquina crea y lista", as
   assert.equal(creado.ok, true);
   assert.equal(creado.id, "dir-live1");
   assert.equal(creado.agente, "trinity");
-  assert.equal(creado.tipoEs, TIPO_ES);
+  assert.equal(creado.tipoEs, tipoEsDirecta("Arquitecto"));
   const g = await onRequestGet({ request: get("?agente=Trinity", { "X-Council-Token": TOKEN }), env });
   assert.equal(g.status, 200);
   const d = await g.json();
@@ -230,7 +254,8 @@ test("Win95: carpetas por DeepAgent y marca visual de petición directa", () => 
   assert.match(html, /function renderArqTree\(/);
   assert.match(html, /data-arq-agente/);
   assert.match(html, /win95-misiones-directas-lib\.mjs/);
-  assert.match(html, /petición directa del Arquitecto/);
+  assert.match(html, /petición directa de /);
+  assert.match(html, /m\.from\|\|m\.de\|\|'Carlos Silva'/);
   assert.match(html, /#mlList \.lvr\.directa/);
   assert.match(html, new RegExp(DIRECTA_URL.replace(/\//g, "\\/")));
   assert.doesNotMatch(html, /cursor\s*:\s*none/);
@@ -278,7 +303,7 @@ test("API: con consejero anota la pareja, avisa una vez y el GET lo muestra", as
   const d = await r.json();
   assert.equal(d.ok, true);
   assert.equal(d.consejero, "Jobs");
-  assert.deepEqual(d.parejas, ["Arquitecto · Trinity", "Jobs · Trinity"]);
+  assert.deepEqual(d.parejas, ["Carlos Silva · Trinity", "Jobs · Trinity"]);
   assert.equal(d.avisoConsejero, "enviado");
   assert.equal(avisos, 1);
   const r2 = await onRequestPost({
@@ -294,7 +319,7 @@ test("API: con consejero anota la pareja, avisa una vez y el GET lo muestra", as
   const it = lista.items.find((x) => x.id === d.id);
   assert.ok(it);
   assert.equal(it.consejeroNombre, "Jobs");
-  assert.deepEqual(it.parejas.map((x) => x.nombre), ["Arquitecto · Trinity", "Jobs · Trinity"]);
+  assert.deepEqual(it.parejas.map((x) => x.nombre), ["Carlos Silva · Trinity", "Jobs · Trinity"]);
   assert.match(it.cc, /Jobs/);
 });
 

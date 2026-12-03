@@ -27,6 +27,7 @@ import { encargosPublicados } from "../../../win95-encargos-publicados-lib.mjs";
 import { permitidoLanzar, asignacionDe } from "../../../win95-asignacion-lib.mjs";
 import { urlsImagenes, comprobarImagenes } from "../chat/enviar.js";
 import { leerAsignacion } from "../../_win95-asignacion.js";
+import { REMITENTE_CARLOS, remitenteVisible } from "../../../win95-deepagents-cli-lib.mjs";
 
 const RATE_MS = 15000;
 const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
@@ -130,7 +131,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (prev && ahora - prev < RATE_MS) return json({ ok: false, error: "espera unos segundos antes de enviar otra misión" }, 429);
     await store.put("win95:arq:rate:" + s.tipo, String(ahora), { expirationTtl: 60 }).catch(() => {});
   }
-  const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: "Carlos", ahora, origen: lineaSugerencia(sug), imagenes: imgs.imagenes.map((x) => x.url) });
+  const r = await crearEncargo({ f, llavePanel: llave, destino: v.destino, accion: v.accion, autor: remitenteVisible("", { email: s.email }) || REMITENTE_CARLOS, ahora, origen: lineaSugerencia(sug), imagenes: imgs.imagenes.map((x) => x.url) });
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: "sin_confirmar" } : {}) }, 502);
   const res = { encargo: r.id, etiqueta: r.etiqueta, para: etiquetaDestino(v.destino), destino: v.destino.id, entrega: v.destino.entrega || "cli", estado: "pending",
     equipo: v.destino.equipo, maquina: v.destino.maquina, modo: v.destino.entrega === "desktop" ? "Desktop App" : "CLI", abrirSiCerrada: v.destino.abrirSiCerrada !== false, manual: !!v.manual, ...(sug.length ? { sugerencias: sug.map((x) => x.id), sugerencia: sug[0].id } : {}) };

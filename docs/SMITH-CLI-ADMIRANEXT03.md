@@ -1,7 +1,7 @@
 # Conexión Mira → Smith desde AdmiraNeXT03 (Carlos t499u, 3-dic-2026)
 
 Regla: cuando Mira le encargue algo a **Smith** (Grok CLI, equipo de Jobs), se abre su **CLI** en la mitad inferior del
-**tercer tercio** (columna derecha) de la ultrawide del **AdmiraNeXT03** para que se vea el encargo, y todo queda
+**columna derecha** (el tercio derecho de la pantalla) de la ultrawide del **AdmiraNeXT03** para que se vea el encargo, y todo queda
 registrado en **Win95** (admira.live/windows95 → Correo Admira → Misiones a DeepAgents → Smith).
 
 ## Invocación (en el 03)
@@ -30,7 +30,10 @@ Grok CLI en el **MacBookPro16** (equipo de casa de Smith en `CASA_AGENTE`). La s
 propia sesión `smith-win95` y no pasan por la bandeja bot-inbox. El 03 solo lo muestra y lo registra.
 
 ## Layout
-Ultrawide 3840×1080 (área de trabajo 3840×1032): ventana en x=2560, y=516, 1280×516 (mitad inferior del tercer tercio).
+Ultrawide 3840×1080 (área de trabajo 3840×1032), reparto 25/50/25 del modo trabajo: Grok Bot x=0 (960 px), Chrome x=960
+(1920 px), y la columna derecha x=2880 (960 px) partida en dos: **Codex arriba** (y=0, 960×516) y **la CLI de Smith abajo**
+(x=2880, y=516, 960×516). Sin solapes (t500u, 3-dic-2026; antes la CLI iba en x=2560, 1280 px, y tapaba la mitad de Codex y parte de Chrome).
+`admiranext-modo.ps1 -Modo trabajo` también recoloca la CLI si está abierta.
 Se coloca con `SetWindowPos` + `SWP_NOACTIVATE`, se sube por encima sin activarla (topmost y de vuelta a normal), devuelve el foco
 a la ventana anterior, se mantiene a la vista mientras espera la respuesta, no toca el ratón y no abre nada si el player
 (Admira / Admira Signage / Chrome del show) está visible. Si luego Carlos activa otra ventana, esa vuelve a taparla (comportamiento normal de Windows);

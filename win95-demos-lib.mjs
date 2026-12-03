@@ -58,7 +58,7 @@ export const DEMOS = Object.freeze([
     label: 'Hackeo',
     url: null,
     action: 'demo-hackeo',
-    ico: 'demoMatrix',
+    ico: 'demoHack',
   }),
   // Carlos 2-dic-2026 (t154u): Leyendas en los ventiladores del 01 y Coetáneos en los del 05 (win95-demo-ventiladores-lib.mjs).
   Object.freeze({

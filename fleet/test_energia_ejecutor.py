@@ -128,6 +128,7 @@ class TModos(unittest.TestCase):
             spec = importlib.util.spec_from_file_location("ej_modos", os.path.join(AQUI, "energia-ejecutor.py")); ej = importlib.util.module_from_spec(spec); spec.loader.exec_module(ej)
             import time as _t; ej.time.sleep = lambda *_: None
             self.assertEqual(ej.vuelta(), 3)
+            self.assertIn("hackeo", ej.MODOS)
         finally:
             os.remove(tf); p.shutdown(); a.shutdown(); os.environ.pop("ADMIRA_ENERGIA_REAL", None)
         rutas = [x for x, _ in REC["panel"]]

@@ -210,3 +210,28 @@ test("páginas: el lanzador tiene Parar por equipo y Parar los 5; la vista del P
   assert.match(pc, /d\.pcs\.indexOf\(pc\) < 0/);
   assert.match(html, /!mio&&HACKEO\.on&&HACKEO\.modo==='pc'/);
 });
+
+test("lanzador: la parrilla enseña TODOS los proyectos del corpus y marca los de cada AdmiraNeXT", () => {
+  const ctl = leer("windows95/hackeo-control.html");
+  assert.match(ctl, /\/control\/hackeo-corpus\/index\.json/);
+  assert.match(ctl, /lista\.forEach\(crearTile\)/);
+  assert.match(ctl, /asignados\[k\]/);
+  assert.match(ctl, /"→ " \+ a\.join/);
+  assert.match(ctl, /id="equipos"/);          // y a la vez los controles de los 5 equipos
+  assert.match(ctl, /id="rejilla"/);
+  assert.match(ctl, /cargaEscalonada/);       // 13 proyectos sin bloquear la página
+  assert.doesNotMatch(ctl, /cursor\s*:\s*none/);
+});
+
+test("identificación sin teclear: un Win95 de Windows sin número pregunta con un clic y los Mac no", () => {
+  const html = leer("windows95/index.html");
+  assert.match(html, /function hackeoEsWindows\(/);
+  assert.match(html, /\/Windows\/i\.test\(navigator\.userAgent/);
+  assert.match(html, /if\(!hackeoPcId\(\)&&!hackeoEsWindows\(\)\) return;/);
+  assert.match(html, /¿Qué AdmiraNeXT es este equipo\?/);
+  assert.match(html, /hackeoGuardaPc\(pc\); hackeoQuitaPregunta\(\)/);
+  assert.match(html, /w>=3000\?\['01','03','05'\]/);   // ultrawide: 01, 03, 05
+  assert.match(html, /\['02','04'\]/);                  // doble monitor: 02, 04
+  assert.match(html, /if\(d\.activo\) hackeoPregunta\(d\.sesion\)/);   // solo pregunta si hay un hackeo en marcha
+  assert.doesNotMatch(html.slice(html.indexOf("function hackeoPregunta"), html.indexOf("function hackeoVigila")), /\.focus\(\)/, "el aviso no roba el foco");
+});

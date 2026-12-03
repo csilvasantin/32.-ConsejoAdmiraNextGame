@@ -12315,18 +12315,47 @@ function openHackeo(modo,sesion){
   }
   try{ fr.focus(); }catch(e2){}
 }
-/* Vigilancia del lanzador: solo en equipos identificados (01–05) y solo con sesión. */
+/* Vigilancia del lanzador: los AdmiraNeXT identificados (01–05) latían y abren su vista al lanzar.
+   Un Win95 de Windows SIN identificar (primera vez tras actualizar) pregunta una sola vez, con un aviso pequeño de
+   un clic (sin teclear), «¿qué AdmiraNeXT es este?»; la respuesta se guarda en este navegador. Los Mac no preguntan. */
+var HACKEO_NO_KEY='win95_hackeo_no_pregunto';
+function hackeoEsWindows(){ try{ return /Windows/i.test(navigator.userAgent||''); }catch(e){ return false; } }
+function hackeoQuitaPregunta(){ var el=document.getElementById('hackeoPregunta'); if(el&&el.parentNode) el.parentNode.removeChild(el); }
+function hackeoPregunta(sesion){
+  if(document.getElementById('hackeoPregunta')) return;
+  try{ if(sessionStorage.getItem(HACKEO_NO_KEY)==='1') return; }catch(e0){}
+  var w=0; try{ w=screen.width||0; }catch(e1){}
+  var lista=w>=3000?['01','03','05']:((w>=2300&&w<3000)?['02','04']:['01','02','03','04','05']);
+  var d=document.createElement('div'); d.id='hackeoPregunta'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','¿Qué AdmiraNeXT es este equipo?');
+  d.style.cssText='position:fixed;right:12px;bottom:46px;z-index:8999;background:#c0c0c0;border:2px outset #fff;padding:8px 10px;font:12px Tahoma,Arial,sans-serif;color:#000;box-shadow:2px 2px 0 #000;max-width:300px';
+  var h='<div style="font-weight:700;margin-bottom:4px">Hackeo en marcha</div><div style="margin-bottom:6px">¿Qué AdmiraNeXT es este equipo? (una sola vez)</div><div id="hackeoPreguntaBtns" style="display:flex;gap:4px;flex-wrap:wrap"></div>';
+  d.innerHTML=h;
+  var cont=d.querySelector('#hackeoPreguntaBtns');
+  lista.forEach(function(pc){
+    var b=document.createElement('button'); b.type='button'; b.textContent='AdmiraNeXT'+pc; b.style.cssText='font:12px Tahoma,Arial,sans-serif;padding:2px 8px';
+    b.addEventListener('click',function(){ hackeoGuardaPc(pc); hackeoQuitaPregunta(); HACKEO.ultLatido=0; openHackeo('pc',sesion||''); });
+    cont.appendChild(b);
+  });
+  var no=document.createElement('button'); no.type='button'; no.textContent='Ahora no'; no.style.cssText='font:12px Tahoma,Arial,sans-serif;padding:2px 8px';
+  no.addEventListener('click',function(){ try{ sessionStorage.setItem(HACKEO_NO_KEY,'1'); }catch(e){} hackeoQuitaPregunta(); });
+  cont.appendChild(no);
+  document.body.appendChild(d);
+}
 function hackeoVigila(){
   if(HACKEO.vigila) return;
-  var pc=hackeoPcId(); if(!pc) return;
+  if(!hackeoPcId()&&!hackeoEsWindows()) return;
   HACKEO.vigila=true;
   function paso(){
-    var espera=3000;
+    var espera=3000, pc=hackeoPcId();
     fetch('/api/win95/hackeo',{credentials:'same-origin',cache:'no-store'})
       .then(function(r){ if(!r.ok){ espera=20000; return null; } return r.json(); })
       .catch(function(){ espera=20000; return null; })
       .then(function(d){
-        if(d&&d.ok){
+        pc=hackeoPcId();
+        if(d&&d.ok&&!pc){
+          if(d.activo) hackeoPregunta(d.sesion); else hackeoQuitaPregunta();
+          espera=5000;
+        } else if(d&&d.ok){
           var ahora=Date.now();
           if(ahora-HACKEO.ultLatido>5000){
             HACKEO.ultLatido=ahora;

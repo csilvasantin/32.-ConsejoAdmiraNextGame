@@ -5,40 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AdmiraNeXT · Hackeo · control</title>
 <style>
-  /* Lanzador del hackeo (Carlos t1297u, 3-dic-2026): parrilla de las cinco pantallas AdmiraNeXT con su proyecto.
-     Desde aquí se manda la velocidad, la pausa y el proyecto de cada equipo; cada AdmiraNeXT enseña su
-     pantalla completa dentro de Win95. Código real de los proyectos (público, sin secretos); IPs y MACs enmascaradas.
-     El cursor del ratón se deja siempre visible. Esc cierra el lanzador (los equipos siguen hasta «Parar»). */
-  :root { --verde:#00ff41; --verde2:#00b82e; --oscuro:#031a09; --fondo:#020a04; }
+  /* Lanzador del hackeo (Carlos t1297u/t1300u, 3-dic-2026). Dos vistas en una:
+     · ARRIBA: los cinco AdmiraNeXT (01–05) con su proyecto principal, su señal y su «Parar» propio.
+     · ABAJO: la parrilla de TODOS los proyectos Admira (como el hackeo de /control), cada uno tecleando su código real;
+       los proyectos que lleva un AdmiraNeXT se marcan con «→ 0N».
+     Velocidad y pausa valen para todo. Código real filtrado (sin claves; IPs y MACs enmascaradas).
+     El cursor se deja siempre visible. Esc cierra el lanzador (los equipos siguen hasta «Parar»). */
+  :root { --verde:#00ff41; --verde2:#00b82e; --oscuro:#031a09; --fondo:#020a04; --amar:#ffd400; --rojo:#ff4d4d; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--verde); font-family: Consolas, "Cascadia Mono", "Courier New", monospace; overflow: hidden; }
-  body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; }
-  .sup { display: flex; align-items: center; flex-wrap: wrap; gap: 1vmin 1.2vmin; padding: 1vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.7vmin, 24px); letter-spacing: .1em; }
+  body { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 100vh; }
+  .sup { display: flex; align-items: center; flex-wrap: wrap; gap: .8vmin 1.2vmin; padding: .9vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.6vmin, 22px); letter-spacing: .08em; }
   .sup .marca { font-weight: 700; text-shadow: 0 0 .6vmin var(--verde); } .sup .marca b { color: #fff; }
   .sup .espacio { flex: 1; }
   .grupo { display: inline-flex; gap: .3vmin; align-items: center; }
-  button { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde); border-radius: .4em; padding: .25em .8em; cursor: pointer; letter-spacing: .08em; font-weight: 700; }
+  button { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde); border-radius: .4em; padding: .2em .75em; cursor: pointer; letter-spacing: .06em; font-weight: 700; }
   button:hover, button:focus-visible { background: var(--verde); color: #000; outline: none; }
   button.on { background: var(--verde); color: #000; }
-  button.lanzar { border-color: #ffd400; color: #ffd400; } button.lanzar:hover { background: #ffd400; color: #000; }
-  button.parar { border-color: #ff4d4d; color: #ff4d4d; } button.parar:hover { background: #ff4d4d; color: #000; }
+  button.lanzar { border-color: var(--amar); color: var(--amar); } button.lanzar:hover { background: var(--amar); color: #000; }
+  button.parar { border-color: var(--rojo); color: var(--rojo); } button.parar:hover { background: var(--rojo); color: #000; }
   .estado { color: #9effb0; font-variant-numeric: tabular-nums; }
   .estado.act { color: #000; background: var(--verde); padding: .1em .6em; border-radius: .3em; font-weight: 700; }
-  main { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.2vmin; padding: 1.2vmin; min-height: 0; }
-  .tile { grid-column: span 2; position: relative; border: 1px solid var(--verde2); background: var(--oscuro); border-radius: .6vmin; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .tile:nth-child(n+4) { grid-column: span 3; }
-  .tile > h2 { flex-wrap: wrap; margin: 0; padding: .5vmin 1vmin; font-size: clamp(10px, 1.4vmin, 20px); font-weight: 700; letter-spacing: .1em; color: #ff4d4d; border-bottom: 1px solid #0b3d1a; display: flex; gap: 1vmin; align-items: center; flex: none; }
-  .tile > h2 .pc { color: #fff; } .tile > h2 .esp { flex: 1; }
-  .tile select { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); border-radius: .3em; padding: .1em .3em; }
-  .tile .ciclo { color: #9effb0; font-variant-numeric: tabular-nums; font-weight: 400; }
-  .tile button.uno { padding: .05em .5em; font-size: .95em; border-color: #ff4d4d; color: #ff4d4d; } .tile button.uno.off { border-color: #ffd400; color: #ffd400; }
-  .tile .luz { font-size: .9em; color: #888; } .tile .luz.vivo { color: var(--verde); }
-  .tile .rotulo { margin: 0; padding: .5vmin 1vmin 0; font-size: clamp(5px, 1.1vmin, 14px); line-height: 1.05; white-space: pre; overflow: hidden; flex: none; text-shadow: 0 0 .4vmin rgba(0,255,65,.5); }
+  /* Franja de los 5 equipos */
+  #equipos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8vmin; padding: .8vmin 1.2vmin; border-bottom: 1px solid var(--verde2); background: #021207; }
+  .pc { border: 1px solid var(--verde2); border-radius: .5vmin; padding: .5vmin .8vmin; display: flex; flex-direction: column; gap: .4vmin; font-size: clamp(9px, 1.25vmin, 17px); background: var(--oscuro); min-width: 0; }
+  .pc.corre { border-color: var(--verde); box-shadow: 0 0 .8vmin rgba(0,255,65,.35); }
+  .pc .fila { display: flex; align-items: center; gap: .6vmin; min-width: 0; }
+  .pc .nombre { color: #fff; font-weight: 700; letter-spacing: .08em; }
+  .pc .esp { flex: 1; }
+  .pc select { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); border-radius: .3em; padding: .1em .3em; min-width: 0; max-width: 100%; }
+  .pc .luz { color: #888; } .pc .luz.vivo { color: var(--verde); }
+  .pc .ciclo { color: #9effb0; font-variant-numeric: tabular-nums; }
+  .pc button.uno { padding: .05em .5em; font-size: .95em; border-color: var(--rojo); color: var(--rojo); } .pc button.uno.off { border-color: var(--amar); color: var(--amar); }
+  /* Parrilla de todos los proyectos */
+  main { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .9vmin; padding: .9vmin; min-height: 0; }
+  .tile { position: relative; border: 1px solid #0b3d1a; background: var(--oscuro); border-radius: .5vmin; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .tile.pc-asig { border-color: var(--verde); box-shadow: inset 0 0 .8vmin rgba(0,255,65,.25); }
+  .tile > h2 { margin: 0; padding: .35vmin .8vmin; font-size: clamp(8px, 1.15vmin, 16px); font-weight: 700; letter-spacing: .08em; color: var(--rojo); border-bottom: 1px solid #0b3d1a; display: flex; gap: .8vmin; align-items: center; flex: none; white-space: nowrap; overflow: hidden; }
+  .tile > h2 .num { color: #7fbf8f; } .tile > h2 .dom { color: #fff; } .tile > h2 .esp { flex: 1; }
+  .tile > h2 .asig { color: #000; background: var(--verde); border-radius: .3em; padding: 0 .5em; font-weight: 700; }
+  .tile .rotulo { margin: 0; padding: .3vmin .8vmin 0; font-size: clamp(4px, .8vmin, 11px); line-height: 1.05; white-space: pre; overflow: hidden; flex: none; text-shadow: 0 0 .4vmin rgba(0,255,65,.5); }
   .tile .rotulo:empty { display: none; }
-  .tile pre.cod { margin: 0; padding: .6vmin 1vmin; white-space: pre; overflow: hidden; flex: 1; min-height: 0; font: inherit; font-size: clamp(8px, 1.45vmin, 20px); line-height: 1.3; text-shadow: 0 0 .4vmin rgba(0,255,65,.45); }
-  .inf { display: flex; gap: 2vmin; padding: .7vmin 1.6vmin; border-top: 1px solid var(--verde2); background: #001a08; font-size: clamp(10px, 1.4vmin, 20px); color: #9effb0; letter-spacing: .06em; }
+  .tile pre.cod { margin: 0; padding: .4vmin .8vmin; white-space: pre; overflow: hidden; flex: 1; min-height: 0; font: inherit; font-size: clamp(6px, 1.05vmin, 15px); line-height: 1.25; text-shadow: 0 0 .3vmin rgba(0,255,65,.4); }
+  .inf { display: flex; gap: 2vmin; padding: .6vmin 1.6vmin; border-top: 1px solid var(--verde2); background: #001a08; font-size: clamp(9px, 1.3vmin, 18px); color: #9effb0; letter-spacing: .05em; }
   .inf .espacio { flex: 1; }
-  #aviso { color: #ffd400; }
+  #aviso { color: var(--amar); }
 </style>
 </head>
 <body>
@@ -52,9 +63,10 @@
   <button id="parar" type="button" class="parar" title="Cierra el hackeo en los cinco equipos">■ Parar los 5</button>
   <button id="cerrar" type="button" title="Cierra este lanzador (los equipos siguen; también con Esc)">Cerrar (Esc)</button>
 </header>
-<main id="rejilla"></main>
+<section id="equipos" aria-label="Los cinco AdmiraNeXT"></section>
+<main id="rejilla" aria-label="Todos los proyectos Admira"></main>
 <footer class="inf">
-  <span>AdmiraNeXT · cada equipo teclea el código de su proyecto principal · velocidad y proyecto se mandan en vivo</span>
+  <span>Los 5 AdmiraNeXT teclean el código de su proyecto en bucle hasta Esc o Parar · aquí se ven todos los proyectos</span>
   <span class="espacio"></span><span id="aviso"></span>
 </footer>
 <script type="module">
@@ -62,61 +74,87 @@ import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, clavePro
 "use strict";
 var $ = function (id) { return document.getElementById(id); };
 var S = { activo: false, pcs: PCS.slice(), velocidad: 1, pausa: false, proyectos: Object.assign({}, PROYECTO_PRINCIPAL_PC), conectados: {} };
-var tiles = {};            // pc → { tk, pre, rotulo, sel, luz, clave, filas }
-var corpus = {};           // clave → líneas | null
-var opciones = Object.keys(PROYECTOS);
+var pcs = {};              // pc → { caja, sel, luz, ciclo, uno }
+var tiles = {};            // clave → { tk, pre, rotulo, asig, filas, clave, num }
+var orden = [];            // claves en el orden del corpus
+var corpus = {};           // clave → true mientras se carga / cargado
 
 // ---- Controles de velocidad ----
 VELOCIDADES.forEach(function (v) {
   var b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = "×" + v;
-  b.addEventListener("click", function () { orden({ accion: "velocidad", velocidad: v }); });
+  b.addEventListener("click", function () { mandar({ accion: "velocidad", velocidad: v }); });
   $("vels").appendChild(b);
 });
-$("pausa").addEventListener("click", function () { orden({ accion: "pausa", pausa: !S.pausa }); });
-$("lanzar").addEventListener("click", function () { orden({ accion: "lanzar", pcs: PCS }); });
-$("parar").addEventListener("click", function () { orden({ accion: "parar" }); });
+$("pausa").addEventListener("click", function () { mandar({ accion: "pausa", pausa: !S.pausa }); });
+$("lanzar").addEventListener("click", function () { mandar({ accion: "lanzar", pcs: PCS }); });
+$("parar").addEventListener("click", function () { mandar({ accion: "parar" }); });
 function cerrar() { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*"); return; } } catch (e) {} try { window.close(); } catch (e2) {} }
 $("cerrar").addEventListener("click", cerrar);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); cerrar(); } });
 
-// ---- Parrilla: una pantalla por AdmiraNeXT ----
+// ---- Franja de los cinco AdmiraNeXT ----
 PCS.forEach(function (pc) {
-  var t = document.createElement("section"); t.className = "tile"; t.setAttribute("aria-label", "AdmiraNeXT" + pc);
-  t.innerHTML = '<h2><span class="pc">AdmiraNeXT' + pc + '</span><select aria-label="Proyecto de AdmiraNeXT' + pc + '"></select><span class="esp"></span><span class="ciclo" title="Veces que la secuencia ha vuelto a empezar (bucle sin fin hasta Esc o Parar)"></span><span class="luz" title="Si ese AdmiraNeXT está escuchando">○</span><button type="button" class="uno">■ Parar</button></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
-  $("rejilla").appendChild(t);
-  var sel = t.querySelector("select");
-  opciones.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = nombreProyecto(k); sel.appendChild(o); });
-  sel.addEventListener("change", function () { orden({ accion: "proyecto", pc: pc, proyecto: sel.value }); });
-  var uno = t.querySelector("button.uno");
-  uno.addEventListener("click", function () { var corre = S.activo && S.pcs.indexOf(pc) >= 0; orden(corre ? { accion: "parar", pcs: [pc] } : { accion: "lanzar", pcs: [pc] }); });
-  tiles[pc] = { tk: crearTeclador([""]), pre: t.querySelector("pre.cod"), rotulo: t.querySelector(".rotulo"), sel: sel, luz: t.querySelector(".luz"), ciclo: t.querySelector(".ciclo"), uno: uno, clave: "", filas: 12 };
+  var c = document.createElement("div"); c.className = "pc"; c.setAttribute("aria-label", "AdmiraNeXT" + pc);
+  c.innerHTML = '<div class="fila"><span class="nombre">AdmiraNeXT' + pc + '</span><span class="esp"></span><span class="ciclo" title="Veces que la secuencia ha vuelto a empezar (bucle sin fin hasta Esc o Parar)"></span><span class="luz" title="Si ese AdmiraNeXT está escuchando">○</span></div>'
+    + '<div class="fila"><select aria-label="Proyecto de AdmiraNeXT' + pc + '"></select><span class="esp"></span><button type="button" class="uno">■ Parar</button></div>';
+  $("equipos").appendChild(c);
+  var sel = c.querySelector("select"), uno = c.querySelector("button.uno");
+  sel.addEventListener("change", function () { mandar({ accion: "proyecto", pc: pc, proyecto: sel.value }); });
+  uno.addEventListener("click", function () { var corre = S.activo && S.pcs.indexOf(pc) >= 0; mandar(corre ? { accion: "parar", pcs: [pc] } : { accion: "lanzar", pcs: [pc] }); });
+  pcs[pc] = { caja: c, sel: sel, luz: c.querySelector(".luz"), ciclo: c.querySelector(".ciclo"), uno: uno };
 });
-function medir() { PCS.forEach(function (pc) { var T = tiles[pc], cs = getComputedStyle(T.pre), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; T.filas = Math.max(3, Math.floor((T.pre.clientHeight - 2) / lh)); }); }
-new ResizeObserver(medir).observe($("rejilla")); medir();
-
-// ---- Código real de cada proyecto (corpus filtrado de secretos; IP y MAC enmascaradas) ----
-function asignar(pc, clave) {
-  clave = claveProyecto(clave); var T = tiles[pc]; if (!clave || T.clave === clave) return;
-  T.clave = clave; T.sel.value = clave;
-  var poner = function (pj) {
-    if (T.clave !== clave) return;
-    var L = pj ? lineasDeProyecto(pj) : [];
-    T.tk = crearTeclador(L.length ? L : ["// " + nombreProyecto(clave) + " · sin código disponible"], { inicio: (parseInt(pc, 10) - 1) * 40 });
-    T.rotulo.textContent = pj ? rotuloSeguro(pj).join("\n") : nombreProyecto(clave).toUpperCase();
-    T.pre.textContent = "";
-  };
-  if (corpus[clave] !== undefined) { poner(corpus[clave]); return; }
-  fetch("/control/hackeo-corpus/" + clave + ".json", { credentials: "same-origin", cache: "no-cache" })
-    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-    .then(function (pj) { corpus[clave] = pj; poner(pj); });
+function llenaSelects(claves) {
+  PCS.forEach(function (pc) {
+    var sel = pcs[pc].sel; sel.textContent = "";
+    claves.forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = nombreProyecto(k); sel.appendChild(o); });
+    sel.value = S.proyectos[pc] || "";
+  });
 }
 
-// ---- Bucle: las pantallas del lanzador teclean a la velocidad que se está mandando ----
-var ult = performance.now();
+// ---- Parrilla de todos los proyectos ----
+function medir() { orden.forEach(function (k) { var T = tiles[k], cs = getComputedStyle(T.pre), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25; T.filas = Math.max(2, Math.floor((T.pre.clientHeight - 2) / lh)); }); }
+function crearTile(p, i) {
+  var k = claveProyecto(p.key); if (!k || tiles[k]) return;
+  var t = document.createElement("section"); t.className = "tile"; t.setAttribute("aria-label", p.project || nombreProyecto(k));
+  var num = ("0" + (p.num || i + 1)).slice(-2);
+  t.innerHTML = '<h2><span class="num">#' + num + '</span><span class="dom"></span><span class="esp"></span><span class="asig" hidden></span></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
+  t.querySelector(".dom").textContent = p.project || nombreProyecto(k);
+  $("rejilla").appendChild(t);
+  tiles[k] = { tk: crearTeclador([""]), caja: t, pre: t.querySelector("pre.cod"), rotulo: t.querySelector(".rotulo"), asig: t.querySelector(".asig"), filas: 8, clave: k, listo: false };
+  orden.push(k);
+}
+function cargarCodigo(k) {
+  if (corpus[k]) return Promise.resolve(); corpus[k] = true;
+  return fetch("/control/hackeo-corpus/" + k + ".json", { credentials: "same-origin", cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (pj) {
+      var T = tiles[k], L = pj ? lineasDeProyecto(pj) : [];
+      T.tk = crearTeclador(L.length ? L : ["// " + nombreProyecto(k) + " · sin código disponible"], { inicio: orden.indexOf(k) * 37 });
+      T.rotulo.textContent = pj ? rotuloSeguro(pj).join("\n") : "";
+      T.listo = true; medir();
+    });
+}
+function cargaEscalonada() { var i = 0; (function sig() { if (i >= orden.length) return; var k = orden[i++]; cargarCodigo(k).then(sig); })(); }
+// Los proyectos que llevan los AdmiraNeXT se cargan primero.
+function iniciarParrilla(index) {
+  var lista = (index && Array.isArray(index.projects) && index.projects.length) ? index.projects : Object.keys(PROYECTOS).map(function (k, i) { return { key: k, project: PROYECTOS[k], num: i + 1 }; });
+  lista.forEach(crearTile);
+  $("rejilla").style.gridTemplateRows = "repeat(" + Math.ceil(orden.length / 5) + ", minmax(0, 1fr))";
+  llenaSelects(orden); medir(); pinta();
+  PCS.forEach(function (pc) { var k = claveProyecto(S.proyectos[pc]); if (k && tiles[k]) cargarCodigo(k); });
+  cargaEscalonada();
+}
+new ResizeObserver(medir).observe($("rejilla"));
+fetch("/control/hackeo-corpus/index.json", { credentials: "same-origin", cache: "no-cache" })
+  .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+  .then(iniciarParrilla);
+
+// ---- Bucle: todas las pantallas del lanzador teclean a la velocidad que se está mandando ----
+var ult = performance.now(), cuenta = 0;
 function cuadro(now) {
-  var dt = Math.min(now - ult, 250); ult = now;
-  if (!S.pausa) PCS.forEach(function (pc) { var T = tiles[pc]; if (T.tk.teclear(dt, S.velocidad) > 0) T.pre.textContent = T.tk.texto(T.filas); });
-  PCS.forEach(function (pc) { var T = tiles[pc], v = T.tk.vueltas; T.ciclo.textContent = v ? "ciclo " + (v + 1) : ""; });
+  var dt = Math.min(now - ult, 250); ult = now; cuenta++;
+  if (!S.pausa) orden.forEach(function (k) { var T = tiles[k]; if (T.listo && T.tk.teclear(dt, S.velocidad) > 0 && (cuenta % 2 === 0)) T.pre.textContent = T.tk.texto(T.filas); });
+  if (cuenta % 15 === 0) PCS.forEach(function (pc) { var T = tiles[claveProyecto(S.proyectos[pc])], v = T ? T.tk.vueltas : 0; pcs[pc].ciclo.textContent = v ? "ciclo " + (v + 1) : ""; });
   requestAnimationFrame(cuadro);
 }
 requestAnimationFrame(cuadro);
@@ -127,21 +165,29 @@ function pinta() {
   $("pausa").classList.toggle("on", S.pausa);
   var e = $("estado"); e.classList.toggle("act", S.activo);
   e.textContent = S.activo ? (S.pausa ? "● EN BUCLE · en pausa" : "● EN BUCLE · ×" + S.velocidad) : "○ parado · los AdmiraNeXT esperan (al lanzar, la secuencia se repite sin fin hasta Esc o Parar)";
-  var vivos = 0;
+  var vivos = 0, asignados = {};
   PCS.forEach(function (pc) {
-    var c = S.conectados[pc] || {}, T = tiles[pc]; if (c.vivo) vivos++;
-    T.luz.classList.toggle("vivo", !!c.vivo); T.luz.textContent = c.vivo ? "●" : "○"; T.luz.title = c.vivo ? "Este AdmiraNeXT está escuchando al lanzador" : "Sin señal: abre Win95 en este AdmiraNeXT (con ?pc=NN o «equipo NN» en Ejecutar)";
-    var corre = S.activo && S.pcs.indexOf(pc) >= 0;
-    T.uno.textContent = corre ? "■ Parar" : "▶ Lanzar"; T.uno.classList.toggle("off", !corre);
-    T.uno.title = corre ? "Para solo AdmiraNeXT" + pc + " (los demás siguen en bucle)" : "Lanza solo AdmiraNeXT" + pc;
-    asignar(pc, S.proyectos[pc]);
+    var c = S.conectados[pc] || {}, P = pcs[pc], corre = S.activo && S.pcs.indexOf(pc) >= 0, k = claveProyecto(S.proyectos[pc]);
+    if (c.vivo) vivos++;
+    P.luz.classList.toggle("vivo", !!c.vivo); P.luz.textContent = c.vivo ? "●" : "○";
+    P.luz.title = c.vivo ? "Este AdmiraNeXT está escuchando al lanzador" : "Sin señal: recarga Win95 en ese AdmiraNeXT (Ctrl+F5) y elige su número en el aviso";
+    P.caja.classList.toggle("corre", corre);
+    P.uno.textContent = corre ? "■ Parar" : "▶ Lanzar"; P.uno.classList.toggle("off", !corre);
+    P.uno.title = corre ? "Para solo AdmiraNeXT" + pc + " (los demás siguen en bucle)" : "Lanza solo AdmiraNeXT" + pc;
+    if (k && pcs[pc].sel.value !== k && document.activeElement !== pcs[pc].sel) pcs[pc].sel.value = k;
+    if (k) (asignados[k] = asignados[k] || []).push(pc);
   });
-  $("aviso").textContent = S.activo && vivos < PCS.length ? vivos + "/" + PCS.length + " AdmiraNeXT escuchando (los que no, abren Win95 con ?pc=NN o «equipo NN» en Ejecutar)" : (vivos ? vivos + "/" + PCS.length + " AdmiraNeXT escuchando" : "");
+  orden.forEach(function (k) {
+    var T = tiles[k], a = asignados[k];
+    T.caja.classList.toggle("pc-asig", !!a); T.asig.hidden = !a; T.asig.textContent = a ? "→ " + a.join(" · ") : "";
+  });
+  $("aviso").textContent = vivos + "/" + PCS.length + " AdmiraNeXT escuchando" + (vivos < PCS.length ? " (los que no: Ctrl+F5 en Win95 y elegir su número)" : "");
 }
 function aplicar(d) {
   if (!d || !d.ok) return;
   S.activo = !!d.activo; S.pcs = Array.isArray(d.pcs) ? d.pcs : PCS.slice(); S.velocidad = d.velocidad; S.pausa = !!d.pausa;
   S.proyectos = Object.assign({}, S.proyectos, d.proyectos || {}); S.conectados = d.conectados || {};
+  PCS.forEach(function (pc) { var k = claveProyecto(S.proyectos[pc]); if (k && tiles[k]) cargarCodigo(k); });
   pinta();
 }
 function consulta() {
@@ -149,7 +195,7 @@ function consulta() {
     .then(function (r) { if (r.status === 401) { $("aviso").textContent = "sin sesión: entra con tu cuenta de admira.live"; return null; } return r.ok ? r.json() : null; })
     .catch(function () { return null; }).then(aplicar);
 }
-function orden(o) {
+function mandar(o) {
   fetch("/api/win95/hackeo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) })
     .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.error) || ("HTTP " + r.status)); return d; }); })
     .then(aplicar).catch(function (e) { $("aviso").textContent = "no se pudo mandar: " + e.message; });

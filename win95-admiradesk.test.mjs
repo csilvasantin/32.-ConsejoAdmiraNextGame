@@ -26,8 +26,13 @@ async function contexto(tipo, body, cambios = {}, origen = new URL(url).origin) 
   return { request, env, fetchImpl: envioProhibido };
 }
 
-test('Configuración abre AdmiraDesk debajo de Pantalla, con cinco teclas de panel deshabilitadas', () => {
-  assert.match(html, /item\('ssaver','Pantalla\.\.\.',function\(\)\{ openDisplayProps\('settings'\); \}\);\n\s*item\('startSettings','AdmiraDesk…',function\(\)\{ openAdmiraDesk\(\); \}\);/);
+test('Configuración conserva Dispositivos AdmiraNeXT y retira el acceso antiguo a AdmiraDesk', () => {
+  const settings = html.slice(html.indexOf("} else if(kind==='settings'){"), html.indexOf("} else if(kind==='find'){"));
+  assert.doesNotMatch(settings, /AdmiraDesk|openAdmiraDesk/);
+  assert.match(settings, /Dispositivos AdmiraNeXT….*openEnergia/);
+  assert.match(settings, /Pantalla/);
+  // La ventana sin enlazar y la API siguen disponibles para sus consumidores.
+
   const dialogo = html.slice(html.indexOf('<div id="admiradeskw"'), html.indexOf('<div id="dispw"'));
   assert.match(dialogo, /class="win dlg"/);
   assert.match(dialogo, /Arranque del PC no configurado/);

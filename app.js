@@ -2315,6 +2315,19 @@
     function handleCliCommandBase(raw) {
         const text = String(raw || '').trim();
         if (!text) return false;
+        // t157u (3-dic-2026): «demo PortAventuraNeXT» → los consejeros presentan PortAventuraNeXT con el
+        // guion editable (Win95 → Correo → Conversaciones, assets/consejo-guion.js) y al terminar sigue el control de la demo.
+        // Va antes de la lanzadera: ese comando ya no salta directo a /lanzadera/?demo=pan.
+        if (/^\/?(?:lanzar?\s+(?:la\s+)?)?demo\s+port\s?aventura\s?next$/i.test(text.replace(/\s+/g, ' '))) {
+            addUserEntry(text);
+            if (window.ConsejoGuionPan && typeof window.ConsejoGuionPan.lanzar === 'function') {
+                window.ConsejoGuionPan.lanzar();
+                setActionLine(cliT('🎬 Demo PortAventuraNeXT · los consejeros presentan (guion en Win95 → Conversaciones)', '🎬 PortAventuraNeXT demo · the council presents (script in Win95 → Conversaciones)'));
+            } else {
+                window.location.href = '/?guion=pan&auto=1';
+            }
+            return true;
+        }
         // t402u/t403u: «show the idea» / /idea [leyendas|actuales] — mapa en el centro, sin saltar a Coetáneos.
         if (window.IdeaMesa && typeof window.IdeaMesa.manejar === 'function' && window.IdeaMesa.manejar(text, setActionLine, addUserEntry)) {
             return true;

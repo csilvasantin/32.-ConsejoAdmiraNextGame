@@ -401,7 +401,7 @@ test("Win95: todas las carpetas del Correo van por defecto a hoy y Historial lo 
   assert.match(html, / · Hoy/);
   assert.match(html, / · Historial/);
   assert.match(html, /function actualizarConteosCarpetas\(\)/);
-  assert.match(html, /setFolderLab\('#mfUnpub','Sin publicar'/);
+  assert.match(html, /setFolderLab\('#mfUnpubVer','Sin publicar'/); // t158u: subcarpeta de Conversaciones
   assert.match(html, /setFolderLab\('#mfOut','Bandeja de salida'/);
   assert.match(html, /setFolderLab\('#mfDel','Elementos eliminados'/);
   assert.doesNotMatch(html, /ADMIRA_TELEGRAM_PANEL_KEY|bot\.yokup\.com\/api\/bot-inbox/);

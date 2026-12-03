@@ -67,6 +67,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .icon span{display:inline-block;padding:0 2px;line-height:13px;color:#fff;background:transparent;border:1px dotted transparent}
 .icon.sel span{background:#000080;color:#fff;border-color:#ffff00}
 .icon.sel svg{filter:url(#win95-sel)}
+#desk,.foldwin .foldbody{touch-action:none}
+.win95-marquee{position:absolute;box-sizing:border-box;border:1px dotted #fff;mix-blend-mode:difference;pointer-events:none;z-index:4}
 
 /* ---------- controles 95 ---------- */
 .btn{font:inherit;font-size:11px;color:#000;background:#c0c0c0;border:0;border-radius:0;min-width:75px;height:23px;padding:0 8px;outline:none;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
@@ -4091,7 +4093,77 @@ function updateTasks(active){ for(var k in TASKS) TASKS[k].btn.classList.toggle(
 
 /* ---------- iconos del escritorio ---------- */
 var lastPointerType='mouse';
-function selectIcon(el){ qsa('.icon').forEach(function(i){ i.classList.toggle('sel',i===el); }); }
+function paintIconSelection(selected){
+  qsa('.icon').forEach(function(el){ el.classList.toggle('sel',selected.has(el)); });
+}
+function selectIcon(el, additive){
+  var lib=window.Win95Marquee, initial=additive?qsa('.icon.sel'):[];
+  paintIconSelection(lib?lib.clickSelection(initial,el,additive):new Set(el?[el]:[]));
+}
+function wireMarquee(root, longPress){
+  var gesture=null, box=document.createElement('div');
+  box.className='win95-marquee'; box.setAttribute('aria-hidden','true');
+  function point(e){ return {x:e.clientX,y:e.clientY}; }
+  function finish(){
+    clearTimeout(gesture.timer); gesture=null; box.remove();
+  }
+  function paint(e){
+    var r=root.getBoundingClientRect(), left=r.left+root.clientLeft*SCALE, top=r.top+root.clientTop*SCALE;
+    var right=left+root.clientWidth*SCALE, bottom=top+root.clientHeight*SCALE;
+    function clamp(p){ return {x:Math.min(right,Math.max(left,p.x)),y:Math.min(bottom,Math.max(top,p.y))}; }
+    var lib=window.Win95Marquee, rect=lib.selectionRect(clamp(gesture.start),clamp(point(e)));
+    var items=qsa(':scope > .icon:not(.dragging)',root).filter(function(el){
+      return el.getClientRects().length;
+    }).map(function(el){
+      return {id:el,bounds:el.getBoundingClientRect()};
+    });
+    paintIconSelection(lib.marqueeSelection(items,rect,gesture.additive?gesture.initial:[]));
+    box.style.left=((rect.left-left)/SCALE+root.scrollLeft)+'px';
+    box.style.top=((rect.top-top)/SCALE+root.scrollTop)+'px';
+    box.style.width=((rect.right-rect.left)/SCALE)+'px';
+    box.style.height=((rect.bottom-rect.top)/SCALE)+'px';
+    if(box.parentNode!==root) root.appendChild(box);
+  }
+  root.addEventListener('pointerdown',function(e){
+    if(e.target!==root||e.button!==0||!e.isPrimary||gesture) return;
+    if(!window.Win95Marquee){ selectIcon(null); return; }
+    var start=point(e);
+    gesture={id:e.pointerId,start:start,initial:qsa('.icon.sel'),additive:e.ctrlKey||e.metaKey,drag:false};
+    gesture.initial.forEach(function(el){ clearTimeout(el._renT); });
+    root.setPointerCapture(e.pointerId);
+    if(longPress&&e.pointerType==='touch'){
+      var p=toStage(e);
+      gesture.timer=setTimeout(function(){ finish(); selectIcon(null); longPress(p); },600);
+    }
+  });
+  function update(e){
+    if(!gesture||gesture.id!==e.pointerId) return;
+    if(!gesture.drag&&window.Win95Marquee.pointerGesture(true,gesture.start,point(e))==='marquee'){
+      gesture.drag=true;
+      clearTimeout(gesture.timer);
+    }
+    if(gesture.drag) paint(e);
+  }
+  root.addEventListener('pointermove',update);
+  root.addEventListener('pointerup',function(e){
+    if(!gesture||gesture.id!==e.pointerId) return;
+    update(e);
+    if(!gesture.drag) selectIcon(null);
+    finish();
+  });
+  function cancel(e){
+    if(!gesture||gesture.id!==e.pointerId) return;
+    if(gesture.drag) paintIconSelection(new Set(gesture.initial));
+    finish();
+  }
+  root.addEventListener('pointercancel',cancel);
+  root.addEventListener('lostpointercapture',cancel);
+  root.addEventListener('contextmenu',function(e){
+    if(!gesture||e.target!==root) return;
+    if(gesture.drag){ e.preventDefault(); e.stopImmediatePropagation(); }
+    else finish();
+  });
+}
 function buildDesktop(){
   var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
   list.forEach(function(d){
@@ -4104,14 +4176,8 @@ function buildDesktop(){
   loadComms(false);
   loadMisiones(false);
   // clic derecho (o pulsación larga en pantalla táctil) sobre el escritorio → menú contextual
-  var lp=null;
-  desk.addEventListener('pointerdown',function(e){
-    if(e.target!==desk) return; selectIcon(null);
-    if(e.pointerType==='touch'){ var p=toStage(e); lp={x:e.clientX,y:e.clientY,t:setTimeout(function(){ lp=null; openDeskMenu(p.x,p.y); },600)}; }
-  });
-  desk.addEventListener('pointermove',function(e){ if(lp&&Math.abs(e.clientX-lp.x)+Math.abs(e.clientY-lp.y)>10){ clearTimeout(lp.t); lp=null; } });
-  desk.addEventListener('pointerup',function(){ if(lp){ clearTimeout(lp.t); lp=null; } });
-  desk.addEventListener('contextmenu',function(e){ if(e.target!==desk) return; var p=toStage(e); DM.parent=null; openDeskMenu(p.x,p.y); });
+  wireMarquee(desk,function(p){ DM.parent=null; openDeskMenu(p.x,p.y); });
+  desk.addEventListener('contextmenu',function(e){ if(e.target!==desk) return; selectIcon(null); var p=toStage(e); DM.parent=null; openDeskMenu(p.x,p.y); });
   document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 }
 var ICON_DEFS=[], DRAG=null;
@@ -4146,13 +4212,16 @@ function wireIcon(el){
   el.addEventListener('pointerdown',function(e){
     if(el.lastChild.classList.contains('ren')) return;
     if(e.button===2){ selectIcon(el); return; }
+    if(e.button!==0||!e.isPrimary) return;
     st={id:e.pointerId,x:e.clientX,y:e.clientY,ox:el.offsetLeft,oy:el.offsetTop,drag:false};
     try{ el.setPointerCapture(e.pointerId); }catch(_){}
   });
   el.addEventListener('pointermove',function(e){
     if(!st||st.id!==e.pointerId) return;
     var dx=e.clientX-st.x, dy=e.clientY-st.y;
-    if(!st.drag&&Math.abs(dx)+Math.abs(dy)>6){ st.drag=true; startIconDrag(el); }
+    var lib=window.Win95Marquee;
+    var moved=lib?lib.pointerGesture(false,st,{x:e.clientX,y:e.clientY})==='icon-drag':Math.abs(dx)+Math.abs(dy)>6;
+    if(!st.drag&&moved){ st.drag=true; startIconDrag(el); }
     if(st.drag){
       var p=iconDeskPos(el);
       moveIconDrag(el, p.x+dx/SCALE, p.y+dy/SCALE);
@@ -4162,7 +4231,12 @@ function wireIcon(el){
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',function(e){ if(st&&st.drag) cancelIconDrag(); st=null; });
   el.addEventListener('click',function(e){
     if(el._justDragged) return;
-    var already=el.classList.contains('sel');
+    if(e.ctrlKey||e.metaKey){
+      qsa('.icon.sel').forEach(function(i){ clearTimeout(i._renT); });
+      selectIcon(el,true);
+      return;
+    }
+    var already=el.classList.contains('sel')&&qsa('.icon.sel').length===1;
     selectIcon(el);
     if(e.isTrusted&&lastPointerType==='touch'&&!el.lastChild.classList.contains('ren')) openIcon(el);
     else if(already&&MODE==='interactive'&&el._def&&!isSystemDef(el._def)&&!el._def.remote&&!el.lastChild.classList.contains('ren')){
@@ -4170,7 +4244,7 @@ function wireIcon(el){
       el._renT=setTimeout(function(){ if(el.classList.contains('sel')&&!el._justDragged) startRename(el); }, 800);
     }
   });
-  el.addEventListener('dblclick',function(){ clearTimeout(el._renT); if(el._justDragged||el.lastChild.classList.contains('ren')) return; openIcon(el); });
+  el.addEventListener('dblclick',function(e){ clearTimeout(el._renT); if(e.ctrlKey||e.metaKey||el._justDragged||el.lastChild.classList.contains('ren')) return; openIcon(el); });
   el.addEventListener('contextmenu',function(e){
     e.preventDefault(); e.stopPropagation();
     selectIcon(el);
@@ -4472,7 +4546,7 @@ function openFolder(id){
   qs('[data-up]',w).addEventListener('click',function(e){ e.stopPropagation(); var cur=FS[w._fid||id], par=cur&&fsParent(cur); if(par&&FS[par]&&FS[par].kind==='folder') openFolder(par); });
   w.addEventListener('pointerdown',function(){ focusWin(w); });
   var body=qs('.foldbody',w);
-  body.addEventListener('pointerdown',function(e){ if(e.target===body) selectIcon(null); });
+  wireMarquee(body);
   body.addEventListener('contextmenu',function(e){
     if(e.target!==body&&!e.target.closest('.dethead')) return;
     e.preventDefault(); e.stopPropagation();
@@ -4499,7 +4573,8 @@ function renderFolder(id){
   var pathEl=qs('.foldpath',w); if(pathEl){ pathEl.textContent=folderPathLabel(id); pathEl.title=folderPathLabel(id); }
   var upBtn=qs('[data-up]',w); if(upBtn) upBtn.disabled=!fsParent(it);
   if(TASKS['fw-'+id]) TASKS['fw-'+id].btn.lastChild.textContent=miscFolderTitle(it);
-  var v=folderView(id), sel=selectedIcon(), selId=sel&&sel._def?sel._def.id:null, sTop=body.scrollTop;
+  var v=folderView(id), sTop=body.scrollTop;
+  var selectedIds=new Set(qsa(':scope > .icon.sel',body).map(function(el){ return el._def.id; }));
   body.className='foldbody v-'+v.mode;
   applyColWidths(body, v.cols);
   body.innerHTML='';
@@ -4526,7 +4601,7 @@ function renderFolder(id){
       var m=itemMeta(ch), lab=el.lastChild;
       [['size',m.size==null?'':fmtSize(m.size)],['date',m.mtime?fecha95(m.mtime):''],['type',m.type]].forEach(function(c){ var n=document.createElement('i'); n.className='dc dc-'+c[0]; n.textContent=c[1]; el.insertBefore(n, lab); });
     }
-    if(ch.id===selId) el.classList.add('sel');
+    if(selectedIds.has(ch.id)) el.classList.add('sel');
   }
   if(v.mode==='details'){ var hd2=qs('.dethead',body); if(hd2) body.insertBefore(hd2, body.firstChild); }
   if(v.mode==='large') autoPlaceFolderIcons(body);
@@ -13962,6 +14037,10 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */
   import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261202-asistentes';
   window.Win95Asistentes = Win95Asistentes;
+</script>
+<script type="module">
+  import * as Win95Marquee from '/win95-marquee-lib.mjs';
+  window.Win95Marquee = Win95Marquee;
 </script>
 <script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>
 <script defer src="/assets/aviso-version.js?v=20261130-win95"></script>

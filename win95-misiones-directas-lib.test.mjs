@@ -31,9 +31,10 @@ const get = (q = "", headers = {}) => new Request("https://www.admira.live/api/w
   headers: { accept: "application/json", ...headers },
 });
 
-test("censo: Trinity, Neo, Oráculo y Morfeo; Smith no tiene carpeta", () => {
-  assert.deepEqual(AGENTES_MISIONES.map((a) => a.id), ["trinity", "neo", "oraculo", "morfeo"]);
-  assert.equal(agentePorIdONombre("Smith"), null);
+test("censo: Trinity, Neo, Oráculo, Morfeo y Smith (CLI desde AdmiraNeXT03, t499u)", () => {
+  assert.deepEqual(AGENTES_MISIONES.map((a) => a.id), ["trinity", "neo", "oraculo", "morfeo", "smith"]);
+  assert.equal(agentePorIdONombre("Smith").id, "smith");
+  assert.equal(agenteIdDeNombre("Smith · AdmiraNeXT03"), "smith");
   assert.equal(agentePorIdONombre("Trinity").id, "trinity");
   assert.equal(agentePorIdONombre("oráculo").nombre, "Oráculo");
   assert.equal(agenteIdDeNombre("Trinity · AdmiraNeXT01"), "trinity");
@@ -295,4 +296,19 @@ test("API: con consejero anota la pareja, avisa una vez y el GET lo muestra", as
   assert.equal(it.consejeroNombre, "Jobs");
   assert.deepEqual(it.parejas.map((x) => x.nombre), ["Arquitecto · Trinity", "Jobs · Trinity"]);
   assert.match(it.cc, /Jobs/);
+});
+
+test("Smith (CLI desde AdmiraNeXT03, t499u): se anota con interfaz CLI, hora de inicio y su carpeta", () => {
+  const ahora = Date.UTC(2026, 11, 3, 10, 30);
+  const v = validarDirecta({ agente: "Smith", maquina: "AdmiraNeXT03", origen: "CLI de Smith (subSmith) · ventana de solo lectura en AdmiraNeXT03", de: "Mira", encargo: "Prueba: responde OK con la hora", estado: "in_progress" }, { ahora });
+  assert.equal(v.ok, true);
+  const it = itemDirecta(v, { ahora });
+  assert.equal(it.agenteId, "smith");
+  assert.equal(it.nombre, "Smith");
+  assert.equal(it.equipo, "AdmiraNeXT03");
+  assert.match(it.origen, /CLI/);
+  assert.ok(it.inicioMs > 0, "lleva hora de inicio");
+  assert.match(it.cuerpo, /Para: Smith · AdmiraNeXT03/);
+  assert.ok(esMisionDeAgente(it, "smith"));
+  assert.equal(esMisionDeAgente(it, "neo"), false);
 });

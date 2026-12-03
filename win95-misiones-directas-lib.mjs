@@ -3,8 +3,11 @@
  * escritorio (Codex / Claude), anotadas en «Misiones a DeepAgents».
  *
  * Cada DeepAgent del censo de misiones tiene su carpeta (Trinity, Neo,
- * Oráculo, Morfeo). Smith no entra: no está en DEEPAGENTS de
- * win95-misiones-lib.mjs (solo en el catálogo general).
+ * Oráculo, Morfeo). Smith (Grok CLI, equipo de Jobs) tiene carpeta propia
+ * desde el 3-dic-2026 (Carlos t499u): sus encargos se lanzan desde la CLI en la
+ * pantalla del AdmiraNeXT03 (C:\ProgramData\AdmiraNeXT\encargo-smith.ps1) y se
+ * anotan aquí con interfaz CLI. No está en DEEPAGENTS de win95-misiones-lib.mjs
+ * (las misiones del compositor siguen siendo de los cuatro de escritorio).
  *
  * El DeepAgent las registra con POST /api/win95/misiones/directa (sesión de
  * persona o token de máquina X-Council-Token). Nada es público.
@@ -33,6 +36,7 @@ export const AGENTES_MISIONES = Object.freeze([
   { id: "neo", persona: "Neo", nombre: "Neo" },
   { id: "oraculo", persona: "Oraculo", nombre: "Oráculo" },
   { id: "morfeo", persona: "Morfeo", nombre: "Morfeo" },
+  { id: "smith", persona: "Smith", nombre: "Smith" },
 ]);
 
 const compact = (s) => String(s || "")
@@ -102,7 +106,7 @@ function maquinaOk(s) {
 export function validarDirecta(body, { ahora = Date.now() } = {}) {
   const b = body && typeof body === "object" ? body : {};
   const agente = agentePorIdONombre(b.agente || b.persona || b.para);
-  if (!agente) return { ok: false, error: "agente no válido: Trinity, Neo, Oráculo o Morfeo" };
+  if (!agente) return { ok: false, error: "agente no válido: Trinity, Neo, Oráculo, Morfeo o Smith" };
   const mq = maquinaOk(b.maquina || b.equipo || b.ordenador);
   if (!mq.ok) return mq;
   const encargo = limpiar(b.encargo || b.accion || b.asunto || b.texto);

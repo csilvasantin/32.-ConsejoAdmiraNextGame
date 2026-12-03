@@ -11,6 +11,10 @@ cd "$(dirname "$0")"
 # Si no hay token, se intenta la bóveda local (~/Claude/admira-vault/vault-get.sh) sin imprimir nada.
 # Si tampoco hay bóveda, wrangler usa la sesión de `npx wrangler login`.
 _admira_cf_auth() {
+  if [ "${ADMIRA_DEPLOY_OAUTH_ONLY:-0}" = "1" ]; then
+    unset CLOUDFLARE_API_TOKEN
+    return 0
+  fi
   if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
     return 0
   fi
@@ -205,6 +209,18 @@ PY2
 
 npx --yes wrangler pages deploy "$TMP" --project-name=admira-live --branch="${ADMIRA_DEPLOY_BRANCH:-main}" --commit-dirty=true
 rm -rf "$TMP"
+if [ "${ADMIRA_DEPLOY_OAUTH_ONLY:-0}" = "1" ]; then
+  for intento in {1..15}; do
+    GIT_VIVO="$(curl -fsS --max-time 10 "https://www.admira.live/version.json?verificar=$GIT-$intento" | jq -r '.gitFull // .git // empty' || true)"
+    if [ "$GIT_VIVO" = "$GIT" ]; then
+      echo "✓ revisión $SELLO verificada en www.admira.live ($GIT)"
+      exit 0
+    fi
+    sleep 4
+  done
+  echo "✗ www.admira.live/version.json todavía no anuncia $GIT" >&2
+  exit 1
+fi
 # VERIFICACION POST-DESPLIEGUE (NeoMBP14, 01-09-2026). Publicar no es funcionar: se comprueba
 # por el camino del usuario (www, no pages.dev) que la barra recien sellada responde 200, y se
 # avisa si la zona sigue pisando el Cache-Control de _headers.

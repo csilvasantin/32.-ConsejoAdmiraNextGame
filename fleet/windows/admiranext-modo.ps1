@@ -7,7 +7,7 @@
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
 #           arrancado y VISIBLE en un monitor; solo despues minimiza (no cierra) Grok Bot, Claude, Codex y el Chrome de trabajo.
 # TRABAJO : lanza Grok Bot (y lo que falte) y coloca las ventanas por grupo de pantallas. El player se minimiza (sigue vivo).
-#   Ultrawide (01, 03, 05)  -> tres columnas: Grok Bot | Chrome | app de agente
+#   Ultrawide (01, 03, 05)  -> tres columnas 25/50/25 (ultima disposicion de Windows): Grok Bot | Chrome (centro ancho) | app de agente
 #       app de agente por defecto (provisional, Carlos no lo ha fijado): 01 y 03 = Codex (DeepAgent Trinity), 05 = Claude.
 #       Sobrescribible con C:\ProgramData\AdmiraNeXT\modo.json  {"agente":"codex|claude|ninguno"}
 #       con "ninguno": Grok Bot mitad izquierda + Chrome mitad derecha.
@@ -62,6 +62,7 @@ public static class AM {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
@@ -113,6 +114,11 @@ public static class AM {
   public static bool BarraOculta() { IntPtr t = FindWindow("Shell_TrayWnd", null); return t != IntPtr.Zero && !IsWindowVisible(t); }
   public static void MostrarBarra() { foreach (string c in new string[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) { IntPtr t = FindWindow(c, null); if (t != IntPtr.Zero) ShowWindow(t, 4); } }
   public static void ToTop(IntPtr h) { SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); }
+  // Minimiza sin activar. El player a pantalla completa ignora SW_SHOWMINNOACTIVE (7).
+  public static bool MinNoActivate(IntPtr h) {
+    SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+    return PostMessage(h, 0x0112, new IntPtr(0xF020), IntPtr.Zero);
+  }
 }
 '@
 [AM]::Dpi()
@@ -289,7 +295,9 @@ function Colocar($app, $v, $x, $y, $w, $h, $etq) {
 }
 function Minimizar($apps) {
   foreach ($v in @(Ventanas | Where-Object { $_.app -in $apps -and -not $_.min })) {
-    if (-not $DryRun) { [void][AM]::ShowWindow($v.h, 7) }
+    if (-not $DryRun) {
+      if ($v.app -eq 'player') { [void][AM]::MinNoActivate($v.h) } else { [void][AM]::ShowWindow($v.h, 7) }
+    }
     [void]$informe.Add(@{ app = $v.app; etiqueta = 'minimizada'; ok = $true; simulado = [bool]$DryRun })
   }
 }
@@ -368,11 +376,12 @@ function RepartoTrabajo {
       if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy ($m.ww - $a) $m.wh 'navegador · mitad derecha')) { $okTodo = $false }
     } else {
       $ap = Asegurar $agente
-      $a = [int]($m.ww / 3)
-      if (-not (Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · columna 1')) { $okTodo = $false }
-      if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy $a $m.wh 'navegador · columna 2')) { $okTodo = $false }
+      $lado = [int]($m.ww / 4)
+      $centro = $m.ww - 2 * $lado
+      if (-not (Colocar 'grok' $gk $m.wx $m.wy $lado $m.wh 'Grok Bot · columna izquierda')) { $okTodo = $false }
+      if (-not (Colocar 'chrome' $ch ($m.wx + $lado) $m.wy $centro $m.wh 'navegador · columna central ancha')) { $okTodo = $false }
       $et = if ($agente -eq 'claude') { 'Claude (DeepAgent)' } else { 'Codex (DeepAgent)' }
-      if (-not (Colocar $agente $ap ($m.wx + 2 * $a) $m.wy ($m.ww - 2 * $a) $m.wh ($et + ' · columna 3'))) { $okTodo = $false }
+      if (-not (Colocar $agente $ap ($m.wx + $lado + $centro) $m.wy $lado $m.wh ($et + ' · columna derecha'))) { $okTodo = $false }
     }
   }
   if ($otra) { Minimizar @($otra) }

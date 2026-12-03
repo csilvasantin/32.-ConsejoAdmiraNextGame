@@ -25,3 +25,10 @@ if (-not (Test-Path $ps1)) { W 'falta admiranext-modo.ps1'; exit 1 }
 W ("aplica modo=$modo pc=$pc")
 & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $ps1 -Modo $modo -Pc $pc -EsperaArranque
 W ("fin exit=$LASTEXITCODE")
+if ($modo -eq 'trabajo') {
+  $vig = 'C:\ProgramData\AdmiraNeXT\modo-trabajo-vigilar-player.ps1'
+  if (Test-Path $vig) {
+    Start-Process -FilePath 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$vig) | Out-Null
+    W 'vigila player 3 min'
+  }
+}

@@ -3204,6 +3204,7 @@ var CONFIG = {
     demoPan:'icons/demo-pan-32.png?v=20261128-r345',
     demoMatrix:'icons/demo-matrix-32.png?v=20261128-r356',
     demoVent:'icons/demo-ventiladores-32.png?v=20261202-vent',
+    demoHack:'icons/demo-hackeo-32.png?v=20261203-hack',
     demoSD:'icons/demo-streamdeck-32.png?v=20261202-sd',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
@@ -3428,6 +3429,7 @@ var ICONS={
   control:SV('0 0 32 32','<rect x="2" y="2" width="24" height="24" fill="#c0c0c0" stroke="#000"/><rect x="7" y="7" width="8" height="6" fill="#000080"/><rect x="8" y="8" width="6" height="3" fill="#008080"/><rect x="17" y="7" width="5" height="7" fill="#c0c0ff" stroke="#000"/><rect x="7" y="17" width="4" height="5" fill="#ff0" stroke="#000"/><rect x="16" y="18" width="7" height="4" fill="#c0c0c0" stroke="#000"/>'),
   demoAdmira:SV('0 0 16 16','<rect x="3" y="7" width="10" height="5" fill="#679243"/><rect x="5" y="5" width="6" height="4" fill="#7aa84e"/><rect x="4" y="8" width="8" height="1" fill="#8fbf5a"/>'),
   demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>'),
+  demoHack:SV('0 0 16 16','<rect x="1" y="2" width="14" height="12" fill="#020a04" stroke="#00ff41"/><path d="M3 6h6M3 8h8M3 10h4" stroke="#00ff41"/>'),
   demoVent:SV('0 0 16 16','<circle cx="8" cy="8" r="7" fill="#14141e" stroke="#ffc83c"/><path d="M8 8L8 2L11 4Z M8 8L14 8L12 11Z M8 8L8 14L5 12Z M8 8L2 8L4 5Z" fill="#50aaff"/><circle cx="8" cy="8" r="2" fill="#ffc83c"/>'),
   demoMatrix:SV('0 0 16 16','<rect x="0" y="0" width="16" height="16" fill="#000"/><rect x="3" y="1" width="1" height="8" fill="#33ff66"/><rect x="6" y="3" width="1" height="7" fill="#00b43c"/><rect x="9" y="2" width="1" height="8" fill="#33ff66"/><rect x="12" y="4" width="1" height="6" fill="#00b43c"/><rect x="2" y="12" width="5" height="3" fill="#2850dc"/><rect x="9" y="12" width="5" height="3" fill="#e02020"/>')
 
@@ -10811,7 +10813,7 @@ function energiaPrevPintar(){
   }
   if(info){
     var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
-    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':'trabajo')+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':'trabajo'))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
     info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(solo?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!solo?' · <b>actualizando…</b>':'')+'</div>';
   }
   if(act) act.disabled=!!pend||solo;
@@ -10836,10 +10838,11 @@ function energiaPedirTextos(){
   var nombres=p.pcs.length===5&&p.pcs.every(function(id){ return ENERGIA_PCS.indexOf(id)>=0; })?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
   var soloSim=!energiaServidorReal();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
-  var esModo=(p.accion==='kiosko'||p.accion==='trabajo');
+  var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo');
   if(tit) tit.textContent=esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres);
   if(av){
     if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
+    else if(p.accion==='hackeo') av.textContent='Se abre el emulador de hackeo (código que se escribe solo, en Chrome) en el centro de las ultrawide 01·03·05 y en el monitor derecho de 02 y 04. No se cierra ni se mueve nada más; se para con «Parar» (modo trabajo), con Esc o con su botón. El cursor sigue visible. Escribe el PIN y confirma.';
     else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
@@ -10870,7 +10873,7 @@ function energiaEnviar(){
     .then(function(j){
       ok.disabled=false; valor='';
       if(j&&j.ok){
-        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo');
+        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo');
         energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent='';
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
@@ -12257,10 +12260,18 @@ function startDemoShortcuts(){
     return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
   });
 }
+/* Demo Hackeo (Carlos 3-dic-2026 · t502u): abre el panel de control «Hackeo · AdmiraNext Fleet» que ya existe
+   (/control/?hackeo=1). «desde=win95» hace que su botón «Volver al control» devuelva aquí. */
+function openDemoHackeo(){
+  var w=window.open('/control/?hackeo=1&desde=win95','admira-hackeo-control');
+  if(!w) location.href='/control/?hackeo=1&desde=win95';
+  else { try{ w.focus(); }catch(e){} }
+}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
+  if(d.action==='demo-hackeo'){ openDemoHackeo(); return; }
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }

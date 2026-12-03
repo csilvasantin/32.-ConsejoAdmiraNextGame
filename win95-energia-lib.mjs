@@ -15,8 +15,8 @@
  */
 export const KEY_ENERGIA = "win95:energia:v1";
 export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
-export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo"]);
-/** encender/apagar/kiosko/trabajo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
+export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo"]);
+/** encender/apagar/kiosko/trabajo/hackeo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
 export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", ...MODOS_ENERGIA, "captura"]);
 export const GRUPO_ULTRAWIDE = Object.freeze(["admiranext01", "admiranext03", "admiranext05"]);
 export const KEY_CAPTURA = "win95:energia:cap:";
@@ -40,6 +40,28 @@ export function normalizarPc(x) {
 }
 export const codigoPc = (id) => { const n = normalizarPc(id); return n ? n.slice(-2) : null; };
 export const etiquetaPc = (id) => { const n = normalizarPc(id); return n ? "AdmiraNeXT" + n.slice(-2) : ""; };
+
+
+/** Ajustes del hackeo (Carlos t502u): velocidad, guion y proyecto por equipo. Todo validado; nada libre. */
+export const VELOCIDADES_HACKEO = Object.freeze([1, 10, 50, 100, 1000]);
+export const GUIONES_HACKEO = Object.freeze(["intrusion", "codigo"]);
+/** Reparto fijo por defecto: cada equipo enseña el código de un proyecto distinto, nunca el mismo. */
+export const PROYECTO_POR_PC = Object.freeze({ "01": "studio", "02": "store", "03": "tv", "04": "app", "05": "biz" });
+const CLAVE_PROYECTO = /^[a-z][a-z0-9]{1,23}$/;
+export function normalizarAjustesHackeo(h) {
+  const o = h && typeof h === "object" ? h : {};
+  const v = Number(o.velocidad);
+  const velocidad = VELOCIDADES_HACKEO.includes(v) ? v : 1;
+  const guion = GUIONES_HACKEO.includes(String(o.guion)) ? String(o.guion) : "intrusion";
+  const proyectos = { ...PROYECTO_POR_PC };
+  const crudo = o.proyectos && typeof o.proyectos === "object" ? o.proyectos : {};
+  for (const k of Object.keys(crudo)) {
+    const c = codigoPc(k);
+    const val = String(crudo[k]);
+    if (c && CLAVE_PROYECTO.test(val)) proyectos[c] = val;
+  }
+  return { velocidad, guion, proyectos };
+}
 
 /** Longitud máxima de «Quién» en el registro público (nunca un email). */
 export const QUIEN_MAX = 48;
@@ -181,7 +203,9 @@ export function normalizarOrden(b, { real = false } = {}) {
   const pideSim = b.simulado === true || b.simulado === "true" || b.dry === true;
   const pideReal = b.simulado === false || b.simulado === "false" || b.dry === false;
   // Con el servidor en modo real, la orden es real por defecto; la simulación hay que pedirla.
-  return { ok: true, accion, pcs: pcs.sort(), simulado: !real || pideSim, realPedido: pideReal || (real && !pideSim) };
+  const res = { ok: true, accion, pcs: pcs.sort(), simulado: !real || pideSim, realPedido: pideReal || (real && !pideSim) };
+  if (accion === "hackeo") res.ajustes = normalizarAjustesHackeo(b.hackeo);
+  return res;
 }
 export function caducarPendientes(estado, t) {
   let cambio = false;
@@ -199,6 +223,7 @@ export function encolar(estado, orden, quien, t) {
     id: nuevoId(t), accion: orden.accion, pcs: orden.pcs, simulado: orden.simulado,
     estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, QUIEN_MAX),
   };
+  if (orden.accion === "hackeo" && orden.ajustes) o.ajustes = orden.ajustes;
   const ordenes = estado.ordenes.concat([o]).slice(-MAX_ORDENES);
   const registro = estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]).slice(-MAX_REGISTRO);
   return { estado: { ...estado, ordenes, registro }, orden: o };
@@ -212,7 +237,9 @@ export function colaEjecutor(estado, t) {
   const pend = [];
   const ordenes = estado.ordenes.map((o) => {
     if (o.estado !== "pendiente") return o;
-    pend.push({ id: o.id, accion: o.accion, pcs: o.pcs.map(codigoPc), simulado: o.simulado !== false });
+    const it = { id: o.id, accion: o.accion, pcs: o.pcs.map(codigoPc), simulado: o.simulado !== false };
+    if (o.accion === "hackeo") it.ajustes = normalizarAjustesHackeo(o.ajustes);
+    pend.push(it);
     return { ...o, estado: "recogida", recogida: t };
   });
   return { pendientes: pend, estado: pend.length ? { ...estado, ordenes } : estado };

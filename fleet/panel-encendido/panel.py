@@ -161,15 +161,35 @@ def player_accion(k, accion, dry=False):
 # Modos de pantalla de AdmiraNeXT01-05 (Carlos t491u): "kiosko" (Admira.tv a pantalla completa) y "trabajo"
 # (Grok Bot + reparto por grupo). Lo ejecuta C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 en cada PC
 # (fleet/windows/admiranext-modo.ps1 del repo); el script se relanza solo en la sesion de consola.
-MODOS = ("kiosko", "trabajo")
+MODOS = ("kiosko", "trabajo", "hackeo")  # hackeo (t500u): emulador de codigo en Chrome; se para con "trabajo" (o "kiosko")
 
-def modo_accion(k, modo, dry=False):
+# Hackeo (t502u): velocidad, guion y proyecto por equipo. Todo validado aqui: al PC solo llegan enteros y claves [a-z0-9].
+HK_VELOCIDADES = (1, 10, 50, 100, 1000)
+HK_GUIONES = ("intrusion", "codigo")
+HK_PROYECTO_POR_PC = {"01": "studio", "02": "store", "03": "tv", "04": "app", "05": "biz"}  # nunca el mismo en dos equipos
+
+def hackeo_args(k, aj):
+    aj = aj if isinstance(aj, dict) else {}
+    try:
+        v = int(aj.get("velocidad"))
+    except (TypeError, ValueError):
+        v = 1
+    if v not in HK_VELOCIDADES:
+        v = 1
+    guion = aj.get("guion") if aj.get("guion") in HK_GUIONES else "intrusion"
+    pr = (aj.get("proyectos") or {}) if isinstance(aj.get("proyectos"), dict) else {}
+    proy = str(pr.get(k) or HK_PROYECTO_POR_PC.get(k) or "studio")
+    if not re.fullmatch(r"[a-z][a-z0-9]{1,23}", proy):
+        proy = HK_PROYECTO_POR_PC.get(k) or "studio"
+    return f" -Velocidad {v} -Guion {guion} -Proyecto {proy}"
+
+def modo_accion(k, modo, dry=False, aj=None):
     if dry:
         return {"ok": True, "detalle": "simulado: modo %s" % modo, "simulado": True}
     if not state[k]["on"]:
         return {"ok": False, "detalle": "PC apagado"}
     try:
-        r = ssh(k, f"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 -Modo {modo}", 170)
+        r = ssh(k, f"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 -Modo {modo}" + (hackeo_args(k, aj) if modo == "hackeo" else ""), 170)
         line = [l for l in r.stdout.splitlines() if l.strip().startswith("{")]
         j = json.loads(line[-1]) if line else None
     except Exception as e:
@@ -726,7 +746,7 @@ class H(BaseHTTPRequestHandler):
             if modo not in MODOS:
                 return self._send(400, '{"error":"modo no valido"}')
             with ThreadPoolExecutor(5) as ex:
-                res = dict(zip(keys, ex.map(lambda k: modo_accion(k, modo, dry), keys)))
+                res = dict(zip(keys, ex.map(lambda k: modo_accion(k, modo, dry, data.get("ajustes")), keys)))
             log(f"{ip} MODO {modo} {keys} dry={dry} -> {json.dumps(res)}")
             return self._send(200, json.dumps({"ok": all(r.get("ok") for r in res.values()), "accion": modo, "pcs": res, "simulado": dry}))
         if u.path == "/captura":

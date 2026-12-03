@@ -10,8 +10,8 @@
 #  1) Registra el encargo en Win95 / admira.live (Misiones a DeepAgents > Smith): agente Smith, equipo AdmiraNeXT03,
 #     interfaz CLI, hora de inicio (Madrid) y titular corto. POST /api/win95/misiones/directa con el token de flota
 #     de este equipo (%LOCALAPPDATA%\AdmiraNeXT\fleet.token). Al terminar lo cierra (hecho / bloqueado) con la respuesta saneada.
-#  2) Abre (o reutiliza) UNA terminal de solo lectura con la CLI de Smith, colocada en la mitad INFERIOR del TERCER TERCIO
-#     (columna derecha) de la pantalla ultrawide: Windows Terminal -> ssh (clave restringida) -> tmux attach -r de la
+#  2) Abre (o reutiliza) UNA terminal de solo lectura con la CLI de Smith, colocada en la mitad INFERIOR de la COLUMNA DERECHA
+#     (el 25 % de la derecha; Codex ocupa la mitad superior) de la pantalla ultrawide: Windows Terminal -> ssh (clave restringida) -> tmux attach -r de la
 #     sesion «smith-win95» del MacBookPro16. Se ve el encargo, el inicio y la respuesta de Smith en vivo.
 #  3) Manda el encargo por la misma clave restringida (solo verbos ver / encargo / estado, sin shell) y espera la respuesta.
 #
@@ -160,12 +160,24 @@ function Monitores {
   }; @($l | Sort-Object x, y)
 }
 function Zona {
-  # Mitad INFERIOR del TERCER TERCIO del area de trabajo de la ultrawide (el monitor primario; en 03 es el unico).
+  # Mitad INFERIOR de la COLUMNA DERECHA (25 %) del area de trabajo de la ultrawide (el monitor primario; en 03 es el unico).
+  # Es la misma columna del modo trabajo (admiranext-modo.ps1): Codex ocupa la mitad SUPERIOR y esta CLI la inferior, sin solaparse
+  # y sin pisar a Chrome (columna central 50 %, de x=960 a x=2880 en 3840 px). t500u (03-12-2026).
   $ms = Monitores
   $m = $ms | Where-Object primario | Select-Object -First 1; if (-not $m) { $m = $ms[0] }
-  $tercio = [int][math]::Floor($m.ww / 3)
+  $lado = [int][math]::Floor($m.ww / 4)
   $mitad = [int][math]::Floor($m.wh / 2)
-  @{ x = $m.wx + 2 * $tercio; y = $m.wy + $mitad; w = $m.ww - 2 * $tercio; h = $m.wh - $mitad; monitor = "$($m.w)x$($m.h)" }
+  # Codex (ChatGPT) no baja de ~600 px de alto: si su ventana esta en esa columna, la CLI empieza justo debajo (sin solaparse).
+  foreach ($w in @([SM]::Wins())) {
+    $p = $w.Split('|', 4)
+    if ($p[2] -eq '1') { continue }
+    $pr = Get-Process -Id ([int]$p[1]) -ErrorAction SilentlyContinue
+    if ($pr -and $pr.ProcessName -ieq 'ChatGPT') {
+      $r = [SM]::Visible([IntPtr][int64]$p[0])
+      if ($r[0] -ge ($m.wx + $m.ww - $lado - 8) -and ($r[3] - $m.wy) -gt $mitad -and ($r[3] - $m.wy) -le [int]($m.wh * 0.75)) { $mitad = $r[3] - $m.wy }
+    }
+  }
+  @{ x = $m.wx + $m.ww - $lado; y = $m.wy + $mitad; w = $lado; h = $m.wh - $mitad; monitor = "$($m.w)x$($m.h)" }
 }
 function VentanasTodas {
   $o = @(); foreach ($s in [SM]::Wins()) { $p = $s.Split('|', 4); $o += [pscustomobject]@{ h = [IntPtr][int64]$p[0]; pid = [int]$p[1]; min = ($p[2] -eq '1'); titulo = $p[3] } }; $o

@@ -881,7 +881,7 @@
 </div>
 <div id="hack" class="hack-overlay">
   <div class="hack-topbar">
-    <button id="hackBack" title="Volver al panel de control">← Volver al control</button>
+    <button id="hackBack" title="Volver al panel de control (si lo abriste desde Win95 > Documentos, te devuelve a Win95)">← Volver al control</button>
     <span class="hack-title">HACKEO</span>
     <span class="hack-seg" id="hkSpeedSeg" title="Velocidad del hackeo en todos los equipos">
       <button type="button" data-speed="1">×1</button><button type="button" data-speed="10">×10</button><button type="button" data-speed="50">×50</button><button type="button" data-speed="100">×100</button><button type="button" data-speed="1000">×1000</button>
@@ -3578,6 +3578,14 @@ function collapseAllToggle(){
         { id: "admira-reuniones-1",        role: "Reuniones · Windows",  persona: "REUNIONES-1",        ip: "100.112.183.17",       host: "reuniones-1",         user: "csilvasantin", platform: "win" },
         { id: "admira-pccocina",           role: "Cocina · Morfeo (Windows)", persona: "PC Cocina",    ip: "pc-cocina",            host: "PC-COCINA",           user: "carla", platform: "win" },
         { id: "admira-metaverso",          role: "Metaverso · Windows",  persona: "PC Metaverso",       ip: "metaverso",            host: "METAVERSO",           user: "metaverso", platform: "win" },
+        // AdmiraNeXT01-05 (Carlos t502u): cada uno teclea el código de UN proyecto distinto (01 studio, 02 store, 03 tv, 04 app, 05 biz).
+        // No los lanza council-api: los lanza la orden de Energía (ver hkPcsOrden), que coloca el emulador en el tercio central
+        // de las ultrawide (01, 03, 05) o en el monitor derecho (02, 04).
+        { id: "admira-admiranext01",       role: "admira.studio · ultrawide centro", persona: "AdmiraNeXT01", ip: "admiranext01", host: "ADMIRANEXT01", user: "carlos", platform: "win", pcAdmira: "01" },
+        { id: "admira-admiranext02",       role: "admira.store · monitor derecho",   persona: "AdmiraNeXT02", ip: "admiranext02", host: "ADMIRANEXT02", user: "carlos", platform: "win", pcAdmira: "02" },
+        { id: "admira-admiranext03",       role: "admira.tv · ultrawide centro",     persona: "AdmiraNeXT03", ip: "admiranext03", host: "ADMIRANEXT03", user: "carlos", platform: "win", pcAdmira: "03" },
+        { id: "admira-admiranext04",       role: "admira.app · monitor derecho",     persona: "AdmiraNeXT04", ip: "admiranext04", host: "ADMIRANEXT04", user: "carlos", platform: "win", pcAdmira: "04" },
+        { id: "admira-admiranext05",       role: "admira.biz · ultrawide centro",    persona: "AdmiraNeXT05", ip: "admiranext05", host: "ADMIRANEXT05", user: "carlos", platform: "win", pcAdmira: "05" },
         // ThinkStation Linux (Ubuntu) — usa el guion unix (HACK_LINES); el backend le abre gnome-terminal a pantalla completa.
         { id: "admira-thinkstation",       role: "Sobremesa · Linux",    persona: "ThinkStation PGX",   ip: "100.75.211.23",        host: "thinkstationpgx-e82e", user: "test", platform: "linux" },
         { id: "admira-dgx-spark",          role: "Player DS · Linux",    persona: "DGX Spark",          ip: "100.119.58.65",        host: "dgx-spark",           user: "bitsatoms", platform: "linux" },
@@ -3664,7 +3672,25 @@ function collapseAllToggle(){
     if(!hkAllPaused) hkTerms.forEach(t=>{ t.acc=0; });   // reanuda sin acel\u00f3n
     if(hackMode){ const ids=(window.__HK_LAUNCHED&&window.__HK_LAUNCHED.length)?window.__HK_LAUNCHED.slice():Array.from(HK_SEL); hkPushPausa(ids, hkAllPaused); }
   }
+  // REPARTO FIJO DE LOS ADMIRANEXT (Carlos, 03-12-2026): 01 admira.studio, 02 admira.store, 03 admira.tv, 04 admira.app,
+  // 05 admira.biz. Nunca el mismo en dos equipos: esos cinco proyectos quedan reservados y el resto de equipos
+  // (Mac, Linux…) reparte al azar entre los demás proyectos.
+  const HK_PC_PROY={ "01":"studio", "02":"store", "03":"tv", "04":"app", "05":"biz" };
+  const hkPcId=n=>"admira-admiranext"+n;
+  const hkEsPc=m=>!!(m&&m.pcAdmira);
+  function hkRepartoFijo(base){
+    const reservadas=Object.keys(HK_PC_PROY).map(k=>HK_PC_PROY[k]);
+    const libres=(base.claves||[]).filter(k=>reservadas.indexOf(k)<0);
+    const resto=hkIdsPrioridad().filter(id=>!/^admira-admiranext0[1-5]$/.test(id));
+    const map=hkReparto(libres.slice(),resto,base.seed>>>0);
+    Object.keys(HK_PC_PROY).forEach(n=>{ map[hkPcId(n)]=HK_PC_PROY[n]; });
+    return { seed:base.seed, map:map, claves:base.claves, origen:base.origen, fijo:true };
+  }
   async function hkPideAsignacion(claves){
+    const r0=await hkPideAsignacionBase(claves);
+    return hkRepartoFijo(r0);
+  }
+  async function hkPideAsignacionBase(claves){
     const ids=hkIdsPrioridad();
     try{
       const r=await fetch(HACKEO_API+"/hackeo/config",{ method:"POST", headers:{ "Content-Type":"application/json" },
@@ -3680,11 +3706,16 @@ function collapseAllToggle(){
     const path = mode==="stop" ? "/hackeo/stop" : "/hackeo";
     // Al parar, cerrar los Terminales de TODAS las máquinas lanzadas (si las registramos al
     // arrancar); si no, los equipos elegidos / toda la flota (lista vacía) como siempre.
-    const only = (mode==="stop" && window.__HK_LAUNCHED && window.__HK_LAUNCHED.length)
+    const esPcId=hkEsPcId;
+    let only = (mode==="stop" && window.__HK_LAUNCHED && window.__HK_LAUNCHED.length)
       ? window.__HK_LAUNCHED.slice() : Array.from(HK_SEL);
+    // Los AdmiraNeXT01-05 no los toca council-api (su simulacro antiguo): los lanza/para la orden de Energía.
+    only = only.filter(id=>!esPcId(id));
+    if(!only.length && !HK_SEL.size) only = HACK_MACHINES.filter(m=>!hkEsPc(m)).map(m=>m.id).concat(["admira-macbookairblanco"]);
+    if(!only.length) return { ok:true, machines:[], summary:{ total:0 } };
     // speed/mode: el backend los usa para que los Terminales reales tecleen al mismo ritmo y guion.
     const body = JSON.stringify(mode==="stop" ? { only_ids: only, exclude_ip: "" } : { only_ids: only, exclude_ip: "", speed: hkSpeed, mode: hkMode, ids: hkIdsPrioridad(),
-        seed: hkAsig?hkAsig.seed:null, proyectos: hkAsig?hkAsig.map:{} });
+        seed: (hkAsig&&!hkAsig.fijo)?hkAsig.seed:null, proyectos: hkAsig?hkAsig.map:{} });
     const res = await fetch(HACK_API + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -3693,6 +3724,123 @@ function collapseAllToggle(){
     });
     if(!res.ok) throw new Error("HTTP "+res.status);
     return await res.json();
+  }
+
+
+  // ── AdmiraNeXT01-05: el HACKEO también los lanza, por la orden de Energía (Carlos t502u) ─────────────────────────────
+  // Misma cola, PIN y ejecutor de Planeta que Win95 > Dispositivos AdmiraNeXT. El emulador (Chrome) se abre en el tercio central
+  // de las ultrawide 01/03/05 y en el monitor derecho de 02/04, con la velocidad y el guion de este panel y el proyecto fijo
+  // de cada equipo. Un solo PIN por visita (en memoria; no se guarda ni se escribe en ningún sitio).
+  const hkEsPcId=id=>/^(admira-?)?admiranext0[1-5]$/i.test(String(id));
+  const hkSinPcs=ids=>(ids||[]).filter(id=>!hkEsPcId(id));
+  const ENERGIA_API="/api/win95/energia", DESDE_WIN95=/[?&]desde=win95(&|$)/.test(location.search);
+  let hkPin="", hkPrevios={}, hkPcsLanzados=[], hkReapT=null;
+  function hkPcsElegidos(){
+    if(!HK_SEL.size) return ["01","02","03","04","05"];
+    const o=[]; HK_SEL.forEach(id=>{ const m=String(id).match(/admiranext0([1-5])$/i); if(m&&o.indexOf("0"+m[1])<0) o.push("0"+m[1]); });
+    return o.sort();
+  }
+  function hkDesde(){ try{ return localStorage.getItem("vuelta95.esteEquipo")||""; }catch(e){ return ""; } }
+  function hkPedirPin(aviso){
+    return new Promise(res=>{
+      const ov=document.createElement("div");
+      ov.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace";
+      ov.innerHTML='<div style="background:#020a04;border:1px solid #00ff41;border-radius:8px;padding:18px 22px;color:#9effb0;min-width:320px;box-shadow:0 0 24px rgba(0,255,65,.35)">'
+        +'<div style="font-weight:700;letter-spacing:1px;margin-bottom:6px">PIN de Energía · AdmiraNeXT01–05</div>'
+        +'<div id="hkPinMsg" style="font-size:12px;min-height:16px;margin-bottom:8px;color:#ffd400">'+(aviso||"Para abrir el emulador en los cinco equipos.")+'</div>'
+        +'<input id="hkPinIn" type="password" autocomplete="off" inputmode="numeric" maxlength="32" style="width:100%;box-sizing:border-box;background:#000;color:#00ff41;border:1px solid #00ff41;border-radius:4px;padding:8px;font:inherit;font-size:16px">'
+        +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="hkPinNo" style="font:inherit;background:#0a0a0a;color:#9effb0;border:1px solid #1f6f4a;border-radius:6px;padding:6px 12px;cursor:pointer">Sin los AdmiraNeXT</button>'
+        +'<button id="hkPinOk" style="font:inherit;background:#00ff41;color:#000;border:1px solid #00ff41;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer">Aceptar</button></div></div>';
+      document.body.appendChild(ov);
+      const inp=ov.querySelector("#hkPinIn");
+      const fin=v=>{ ov.remove(); res(v); };
+      ov.querySelector("#hkPinOk").onclick=()=>fin(inp.value||null);
+      ov.querySelector("#hkPinNo").onclick=()=>fin(null);
+      inp.addEventListener("keydown",e=>{ e.stopPropagation(); if(e.key==="Enter") fin(inp.value||null); if(e.key==="Escape") fin(null); });
+      setTimeout(()=>{ try{ inp.focus(); }catch(e){} },50);
+    });
+  }
+  function hkBadgePc(n,txt,color,title){
+    const id=hkPcId(n), term=document.getElementById("hack-term-"+id); if(!term) return;
+    const header=term.querySelector(".hack-terminal-header"); if(!header) return;
+    let st=header.querySelector(".hack-real-status");
+    if(!st){ st=document.createElement("span"); st.className="hack-real-status"; st.style.cssText="margin-left:8px;font-size:10px;letter-spacing:1px;"; header.insertBefore(st, header.querySelector(".hk-num")); }
+    st.textContent=txt; st.style.color=color; st.title=title||"";
+  }
+  async function hkEnviarOrden(accion, pcs, aj){
+    let aviso="";
+    for(let intento=0; intento<3; intento++){
+      if(!hkPin){ hkPin=await hkPedirPin(aviso)||""; if(!hkPin) return { ok:false, error:"sin PIN" }; }
+      const cuerpo={ accion:accion, pcs:pcs, pin:hkPin, confirmar:true, simulado:false, desde:hkDesde() };
+      if(aj) cuerpo.hackeo=aj;
+      let r, j;
+      try{
+        r=await fetch(ENERGIA_API,{ method:"POST", cache:"no-store", credentials:"same-origin", headers:{ "content-type":"application/json", accept:"application/json" }, body:JSON.stringify(cuerpo), signal:AbortSignal.timeout(20000) });
+        j=await r.json().catch(()=>({ ok:false, error:"HTTP "+r.status }));
+      }catch(e){ return { ok:false, error:"sin conexión" }; }
+      if(r.status===403){ hkPin=""; aviso=(j&&j.error)||"PIN incorrecto"; continue; }   // PIN mal: se vuelve a pedir
+      if(r.status===401) return { ok:false, error:"inicia sesión en admira.live" };
+      if(r.status===429) hkPin="";
+      return j;
+    }
+    return { ok:false, error:"PIN incorrecto" };
+  }
+  async function hkSeguirOrden(id, pcs, etiquetaOk){
+    // Consulta la orden hasta que el ejecutor de Planeta la aplique (máx. ~2 min) y rotula cada equipo.
+    for(let i=0;i<40;i++){
+      await new Promise(r=>setTimeout(r,3000));
+      if(!hackMode && etiquetaOk==="hackeo") return;
+      try{
+        const r=await fetch(ENERGIA_API+"?id="+encodeURIComponent(id),{ cache:"no-store", credentials:"same-origin" });
+        const j=r.ok?await r.json():null, o=j&&j.orden; if(!o) continue;
+        if(o.estado==="hecha"||o.estado==="fallida"||o.estado==="caducada"){
+          pcs.forEach(n=>{ const rs=o.resultado&&o.resultado["AdmiraNeXT"+n]; const ok=o.estado==="hecha"&&(!rs||rs.ok!==false);
+            if(etiquetaOk==="hackeo") hkBadgePc(n, ok?"\u25cf HACKED":(o.estado==="caducada"?"\u2717 sin ejecutor":"\u2717 FAIL"), ok?"#0f0":"#f66", (rs&&rs.detalle)||o.detalle||""); });
+          return;
+        }
+      }catch(e){}
+    }
+  }
+  async function hkPcsLanzar(ses){
+    const pcs=hkPcsElegidos(); if(!pcs.length) return;
+    pcs.forEach(n=>hkBadgePc(n,"\u25d0 orden\u2026","#fc0","enviando al ejecutor de Planeta"));
+    // modo en el que estaba cada PC, para dejarlo igual al parar
+    try{ const r=await fetch(ENERGIA_API,{ cache:"no-store", credentials:"same-origin" }); const j=r.ok?await r.json():null;
+      hkPrevios={}; ((j&&j.pcs)||[]).forEach(p=>{ const m=String(p.id).match(/(\d\d)$/); if(m) hkPrevios[m[1]]=(p.modo==="kiosko"?"kiosko":"trabajo"); }); }catch(e){}
+    const aj={ velocidad:hkSpeed, guion:hkMode, proyectos:{} };
+    pcs.forEach(n=>{ aj.proyectos[n]=(hkAsig&&hkAsig.map[hkPcId(n)])||HK_PC_PROY[n]; });
+    const j=await hkEnviarOrden("hackeo", pcs, aj);
+    if(ses!==hkSes) return;
+    if(j&&j.ok&&j.orden){
+      hkPcsLanzados=pcs.slice();
+      pcs.forEach(n=>hkBadgePc(n,"\u25d0 en cola","#fc0","orden "+j.orden.id));
+      if(typeof toast==="function") toast("up","\ud83d\udd76\ufe0f AdmiraNeXT "+pcs.join("\u00b7"), "orden enviada \u00b7 \u00d7"+hkSpeed+" \u00b7 "+(hkMode==="codigo"?"c\u00f3digo":"intrusi\u00f3n"));
+      hkSeguirOrden(j.orden.id, pcs, "hackeo");
+    }else{
+      pcs.forEach(n=>hkBadgePc(n,"\u2717 "+((j&&j.error)||"sin orden"),"#f66",(j&&j.error)||""));
+      if(typeof toast==="function") toast("down","\u26a0\ufe0f AdmiraNeXT01\u201305 sin lanzar", (j&&j.error)||"");
+    }
+  }
+  // Ajuste en caliente (velocidad / guion): el emulador de los PC se reabre con los valores nuevos.
+  function hkPcsReaplicar(){
+    if(!hkPcsLanzados.length||!hkPin) return;
+    clearTimeout(hkReapT); hkReapT=setTimeout(()=>{ if(!hackMode) return; const ses=hkSes; const pcs=hkPcsLanzados.slice();
+      const aj={ velocidad:hkSpeed, guion:hkMode, proyectos:{} }; pcs.forEach(n=>{ aj.proyectos[n]=(hkAsig&&hkAsig.map[hkPcId(n)])||HK_PC_PROY[n]; });
+      hkEnviarOrden("hackeo", pcs, aj).then(j=>{ if(ses===hkSes&&j&&j.ok&&j.orden) hkSeguirOrden(j.orden.id, pcs, "hackeo"); }); },1500);
+  }
+  // Parar: cierra el emulador y deja cada PC en el modo (kiosko / trabajo) que tenía antes.
+  async function hkPcsParar(){
+    const pcs=hkPcsLanzados.slice(); hkPcsLanzados=[]; clearTimeout(hkReapT);
+    if(!pcs.length||!hkPin) return null;
+    const grupos={ kiosko:[], trabajo:[] }; pcs.forEach(n=>grupos[hkPrevios[n]==="kiosko"?"kiosko":"trabajo"].push(n));
+    let ok=true, err="";
+    for(const m of ["trabajo","kiosko"]){ if(!grupos[m].length) continue; const j=await hkEnviarOrden(m, grupos[m]); if(!(j&&j.ok)){ ok=false; err=(j&&j.error)||"sin orden"; } }
+    return { ok:ok, error:err, n:pcs.length };
+  }
+  function hkVolverWin95(){
+    // «Volver al control» desde la demo de Win95: devuelve a Win95 (la pestaña que nos abrió, o la misma pestaña).
+    try{ if(window.opener&&!window.opener.closed){ window.opener.focus(); window.close(); setTimeout(()=>{ if(!window.closed) location.href="/windows95/"; },400); return; } }catch(e){}
+    location.href="/windows95/";
   }
 
   function paintHackeoStatus(res){
@@ -3745,6 +3893,7 @@ function collapseAllToggle(){
     // Primero el reparto (semilla del servidor) y los rótulos; luego el guion y el lanzamiento.
     await hkAsignar(ses); if(!hackMode||ses!==hkSes) return;
     applyHkMode();
+    hkPcsLanzar(ses).catch(()=>{});   // AdmiraNeXT01-05 por la orden de Energía (en paralelo, sin ventana de selección)
     try{ const res=await callCouncilHackeo("start"); paintHackeoStatus(res&&res.machines?res:{error:"no response"});
       if(res&&res.asignacion&&res.asignacion.origen) window.__HK_ASIG_LANZADA=res.asignacion;
       // Máquinas realmente lanzadas (para cerrarlas al volver al control)
@@ -3996,7 +4145,7 @@ function collapseAllToggle(){
     const sl=document.getElementById("hkSyncLine");
     try{
       const r=await fetch(HACKEO_API+"/hackeo/config",{ method:"POST", headers:{ "Content-Type":"application/json" },
-        body:JSON.stringify({ speed:paused?0:hkSpeed, mode:hkMode, only_ids:(ids||[]) }), signal:AbortSignal.timeout(12000) });
+        body:JSON.stringify({ speed:paused?0:hkSpeed, mode:hkMode, only_ids:hkSinPcs(ids||[]) }), signal:AbortSignal.timeout(12000) });
       const d=r.ok?await r.json().catch(()=>null):null, s=d&&d.summary;
       if(sl){ const q=ids&&ids.length?(ids.length+" equipo"+(ids.length===1?"":"s")):"la flota"; 
         sl.textContent=(paused?"\u23f8 pausando ":"\u25b6 reanudando ")+q+(s?" \u00b7 "+s.updated+"/"+s.online:""); sl.style.color="#0f0"; }
@@ -4007,7 +4156,7 @@ function collapseAllToggle(){
     const sl=document.getElementById("hkSyncLine"), tag="\u00d7"+hkSpeed+" \u00b7 "+(hkMode==="codigo"?"c\u00f3digo":"intrusi\u00f3n");
     try{
       const res=await fetch(HACKEO_API+"/hackeo/config",{ method:"POST", headers:{ "Content-Type":"application/json" },
-        body:JSON.stringify({ speed:hkAllPaused?0:hkSpeed, mode:hkMode, only_ids:Array.from(HK_SEL) }), signal:AbortSignal.timeout(15000) });
+        body:JSON.stringify({ speed:hkAllPaused?0:hkSpeed, mode:hkMode, only_ids:(HK_SEL.size?hkSinPcs(Array.from(HK_SEL)):HACK_MACHINES.filter(m=>!hkEsPc(m)).map(m=>m.id)) }), signal:AbortSignal.timeout(15000) });
       if(!res.ok) throw new Error("HTTP "+res.status);
       const d=await res.json().catch(()=>null), s=d&&d.summary;
       if(d&&d.ok===false) throw new Error(d.error||"sin equipos");
@@ -4023,12 +4172,12 @@ function collapseAllToggle(){
   document.getElementById("hkSpeedSeg") && document.getElementById("hkSpeedSeg").addEventListener("click",(e)=>{
     const b=e.target.closest("button[data-speed]"); if(!b||+b.dataset.speed===hkSpeed) return;
     hkSpeed=+b.dataset.speed; localStorage.setItem("hk_speed",hkSpeed); paintHkSegs();
-    if(hackMode) pushHkConfig();
+    if(hackMode){ pushHkConfig(); hkPcsReaplicar(); }
   });
   document.getElementById("hkModeSeg") && document.getElementById("hkModeSeg").addEventListener("click",(e)=>{
     const b=e.target.closest("button[data-mode]"); if(!b||b.dataset.mode===hkMode) return;
     hkMode=b.dataset.mode; localStorage.setItem("hk_mode",hkMode); paintHkSegs();
-    if(hackMode){ applyHkMode(); pushHkConfig(); }
+    if(hackMode){ applyHkMode(); pushHkConfig(); hkPcsReaplicar(); }
   });
   paintHkSegs();
 
@@ -4044,6 +4193,7 @@ function collapseAllToggle(){
     // CERRAR LOS TERMINALES de todas las máquinas lanzadas y confirmar en la UI (Carlos, 07-10-2026).
     const lanzadas=(window.__HK_LAUNCHED&&window.__HK_LAUNCHED.length)||0;
     if(typeof toast==="function") toast("warn","\ud83d\uded1 Cerrando terminales\u2026", lanzadas?("en "+lanzadas+" m\u00e1quina"+(lanzadas===1?"":"s")+" lanzada"+(lanzadas===1?"":"s")):"en la flota");
+    hkPcsParar().then(r=>{ if(r&&typeof toast==="function") toast(r.ok?"up":"warn", r.ok?"\u2705 AdmiraNeXT01\u201305 como estaban":"\u26a0\ufe0f AdmiraNeXT sin restaurar", r.ok?(r.n+" equipo"+(r.n===1?"":"s")):r.error); }).catch(()=>{});
     try{
       const res=await callCouncilHackeo("stop");
       const ms=(res&&res.machines)||[];
@@ -4084,7 +4234,7 @@ function collapseAllToggle(){
   if(document.documentElement.classList.contains("hk-ruta")){ const hb=document.getElementById("hackOpen");
     if(hb){ setTimeout(()=>{ try{ hb.scrollIntoView({block:"center"}); hb.focus({preventScroll:true}); }catch(e){} },400);
       hb.addEventListener("click",()=>document.documentElement.classList.remove("hk-ruta"),{once:true}); } }
-  document.getElementById("hackBack") && document.getElementById("hackBack").addEventListener("click", stopHack);
+  document.getElementById("hackBack") && document.getElementById("hackBack").addEventListener("click", async function(){ await stopHack(); if(DESDE_WIN95) hkVolverWin95(); });
   { const ti=document.querySelector(".hack-title"); if(ti) ti.addEventListener("click",()=>{ if(hackMode) hkToggleAllPause(); }); }
   window.addEventListener("keydown",(e)=>{ if(e.key==="Escape"&&hackMode) stopHack(); });
 

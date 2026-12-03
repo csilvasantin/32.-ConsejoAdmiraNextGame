@@ -51,6 +51,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-matrix',
     ico: 'demoMatrix',
   }),
+  // Carlos 3-dic-2026 (t1296u): el efecto de hackeo (código verde) va a pantalla
+  // completa DENTRO de Win95, en la columna central; Esc vuelve al escritorio.
+  Object.freeze({
+    id: 'hackeo',
+    label: 'Hackeo',
+    url: null,
+    action: 'demo-hackeo',
+    ico: 'demoHack',
+  }),
   // Carlos 2-dic-2026 (t154u): Leyendas en los ventiladores del 01 y Coetáneos en los del 05 (win95-demo-ventiladores-lib.mjs).
   Object.freeze({
     id: 'ventiladores',
@@ -82,15 +91,6 @@ export const DEMOS = Object.freeze([
     url: null,
     action: 'demo-streamdeck',
     ico: 'demoSD',
-  }),
-  // Carlos 3-dic-2026 (t502u): abre el panel de control que ya existe («Hackeo · AdmiraNext Fleet», /control/?hackeo=1).
-  // «desde=win95» hace que su botón «Volver al control» devuelva a Win95. El HACKEO de ese panel lanza en todos los equipos.
-  Object.freeze({
-    id: 'hackeo',
-    label: 'Demo Hackeo',
-    url: '/control/?hackeo=1&desde=win95',
-    action: 'demo-hackeo',
-    ico: 'demoHack',
   }),
 ]);
 

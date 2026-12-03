@@ -80,6 +80,16 @@ test('parseRunCommand: demo se mantiene', () => {
   }
 });
 
+test('parseRunCommand: hackeo abre el efecto dentro de Win95', () => {
+  for (const raw of ['hackeo', '/hackeo', 'HACKEO', 'demo hackeo']) {
+    const r = parseRunCommand(raw);
+    assert.equal(r.ok, true, raw);
+    assert.equal(r.action, 'hackeo', raw);
+    assert.equal(r.canonical, 'hackeo', raw);
+  }
+  assert.match(HELP_TEXT, /hackeo/);
+});
+
 test('parseRunCommand: programas de Win95', () => {
   const cases = {
     winamp: ['app', 'amp'],

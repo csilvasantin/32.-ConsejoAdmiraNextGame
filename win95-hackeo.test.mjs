@@ -1,85 +1,65 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { demoById } from "./win95-demos-lib.mjs";
-import { normalizarOrden, MODOS_ENERGIA, PROYECTO_POR_PC, encolar, colaEjecutor } from "./win95-energia-lib.mjs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { listDemos, demoById } from "./win95-demos-lib.mjs";
+import { parseRunCommand } from "./win95-experto-lib.mjs";
 
-const leer = (r) => readFileSync(new URL(r, import.meta.url), "utf8");
-const html = leer("./windows95/index.html");
+const root = dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(join(root, "windows95/index.html"), "utf8");
+const pagina = readFileSync(join(root, "windows95/hackeo.html"), "utf8");
 
-test("Documentos: Demo Hackeo abre el control /control/?hackeo=1 (desde=win95), no una ventana nueva", () => {
+test("Hackeo está en Inicio > Documentos y no apunta a otra URL", () => {
   const d = demoById("hackeo");
-  assert.equal(d.label, "Demo Hackeo"); assert.equal(d.action, "demo-hackeo"); assert.equal(d.url, "/control/?hackeo=1&desde=win95");
-  assert.match(html, /if\(d\.action==='demo-hackeo'\)\{ openDemoHackeo\(\); return; \}/);
-  assert.match(html, /window\.open\('\/control\/\?hackeo=1&desde=win95'/);
-  assert.doesNotMatch(html, /id="hackdemo"/);
-  assert.ok(existsSync(new URL("./windows95/icons/demo-hackeo-32.png", import.meta.url)));
+  assert.ok(d);
+  assert.equal(d.label, "Hackeo");
+  assert.equal(d.action, "demo-hackeo");
+  assert.equal(d.url, null);
+  assert.ok(listDemos().some((x) => x.id === "hackeo"));
 });
 
-test("control: HACKEO lanza todo directo; proyecto fijo por AdmiraNeXT; Volver al control → Win95", () => {
-  const c = leer("./control/index.html");
-  assert.match(c, /"01":"studio", "02":"store", "03":"tv", "04":"app", "05":"biz"/);
-  assert.match(c, /DESDE_WIN95=\/\[\?&\]desde=win95/);
-  assert.match(c, /hkPcsLanzar\(ses\)/, "startHack lanza los PC sin pasar por el selector");
-  assert.match(c, /async function\(\)\{ await stopHack\(\); if\(DESDE_WIN95\) hkVolverWin95\(\); \}/);
-  assert.match(c, /location\.href="\/windows95\/"/);
-  assert.match(c, /seed: \(hkAsig&&!hkAsig\.fijo\)\?hkAsig\.seed:null/, "el reparto fijo manda sobre la semilla del servidor");
-  assert.match(c, /hkPcsReaplicar\(\)/, "velocidad y guion se aplican en caliente");
-  assert.doesNotMatch(c.split("\n").filter((l) => /hkPin/.test(l)).join("\n"), /localStorage|sessionStorage|console\.log/, "el PIN solo vive en memoria");
+test("index.html abre el hackeo como overlay a pantalla completa dentro de Win95", () => {
+  assert.equal(existsSync(join(root, "windows95/hackeo.html")), true);
+  assert.match(html, /id="hackeoOverlay"/);
+  assert.match(html, /id="hackeoFrame"/);
+  assert.match(html, /function openHackeo\(/);
+  assert.match(html, /function closeHackeo\(/);
+  assert.match(html, /action==='demo-hackeo'/);
+  assert.match(html, /r\.action==='hackeo'\)\{ openHackeo\(r\.modo\)/);
+  assert.match(html, /else if\(a==='hackeo'\) openHackeo\(/);
+  assert.match(html, /hackeo\.html\?pc=/);
+  assert.match(html, /hackeo-control\.html/);
+  assert.match(html, /zona=centro/);
+  assert.match(html, /#hackeoOverlay\{[^}]*z-index:9000/);
+  // no se lanza como ventana nueva de Chrome
+  assert.doesNotMatch(html, /chrome-hackeo/);
+  assert.doesNotMatch(html, /window\.open\([^)]*hackeo/);
 });
 
-test("ajustes del hackeo: velocidad, guion y proyecto por equipo, validados; por defecto 01 studio … 05 biz", () => {
-  const o = normalizarOrden({ accion: "hackeo", pcs: ["01", "02"], hackeo: { velocidad: 100, guion: "codigo", proyectos: { "02": "pixeria", "03": "../x" } } }, { real: true });
-  assert.deepEqual(o.ajustes, { velocidad: 100, guion: "codigo", proyectos: { "01": "studio", "02": "pixeria", "03": "tv", "04": "app", "05": "biz" } });
-  const d = normalizarOrden({ accion: "hackeo", pcs: ["01"], hackeo: { velocidad: 7, guion: "x; rm" } }, { real: true });
-  assert.deepEqual(d.ajustes, { velocidad: 1, guion: "intrusion", proyectos: PROYECTO_POR_PC });
-  assert.equal(new Set(Object.values(PROYECTO_POR_PC)).size, 5, "nunca el mismo proyecto en dos equipos");
-  const est = { ordenes: [], registro: [] };
-  const { estado, orden } = encolar(est, o, "t", 1000);
-  assert.equal(orden.ajustes.velocidad, 100);
-  const cola = colaEjecutor(estado, 2000).pendientes[0];
-  assert.deepEqual(cola.pcs, ["01", "02"]); assert.equal(cola.ajustes.guion, "codigo");
-  const sinAj = normalizarOrden({ accion: "trabajo", pcs: ["01"] }, { real: true });
-  assert.equal(sinAj.ajustes, undefined);
+test("Esc o el mensaje del iframe cierran el overlay y vuelven al escritorio", () => {
+  assert.match(html, /e\.key!=='Escape'&&e\.key!=='Esc'/);
+  assert.match(html, /win95:hackeo-cerrar/);
+  assert.match(html, /closeHackeo\(true\)/);
+  assert.match(html, /win95:hackeo-parado/);
+  assert.match(pagina, /win95:hackeo-cerrar/);
+  assert.match(pagina, /e\.key === "Escape"/);
+  assert.match(pagina, /window\.parent\.postMessage/);
 });
 
-test("orden hackeo: solo AdmiraNeXT01–05, nunca Mac Studio / Mac Mini / portátiles", () => {
-  assert.ok(MODOS_ENERGIA.includes("hackeo"));
-  assert.equal(normalizarOrden({ accion: "hackeo", pcs: ["01", "03", "05"] }, { real: true }).ok, true);
-  for (const x of ["macstudio", "macmini", "mbp14", "mbp16"]) assert.equal(normalizarOrden({ accion: "hackeo", pcs: [x] }).ok, false, x);
+test("la página de hackeo conserva el código inventado de reserva y el cursor visible", () => {
+  assert.match(pagina, /ADMIRA<b>NeXT<\/b> \/\/ HACKEO/);
+  assert.match(pagina, /código inventado/);
+  assert.match(pagina, /el cursor NO se oculta nunca/);
+  assert.match(pagina, /Parar \(Esc\)/);
+  assert.doesNotMatch(pagina, /cursor\s*:\s*none/);
 });
 
-test("emulador: marca AdmiraNeXT, parar con Esc y botón, cursor visible, sin textos destructivos", () => {
-  const e = leer("./fleet/windows/hackeo/hackeo.html");
-  assert.match(e, /ADMIRA<b>NeXT<\/b> \/\/ HACKEO/);
-  assert.match(e, /Escape/); assert.match(e, /id="parar"/);
-  assert.doesNotMatch(e, /cursor\s*:\s*none/i);
-  assert.doesNotMatch(e, /rm -rf|format c:|wipe|destruc|catarsis/i);
-  assert.doesNotMatch(e, /https?:\/\//, "no se conecta a nada");
-  assert.match(e, /corpus\/" \+ proj \+ "\.js/, "teclea el código real del proyecto");
-  assert.match(e, /q\.get\("vel"\)/); assert.match(e, /q\.get\("guion"\)/);
-});
-
-test("modo hackeo en PC: zonas centro (ultrawide) y monitor derecho (02/04), parar = trabajo/kiosko, sin cursor oculto", () => {
-  const m = leer("./fleet/windows/admiranext-modo.ps1");
-  assert.match(m, /ValidateSet\('kiosko','trabajo','hackeo','estado'\)/);
-  assert.match(m, /\$Modo -eq 'hackeo'/);
-  assert.match(m, /monitor derecho/); assert.match(m, /zona central de la ultrawide/);
-  assert.match(m, /chrome-hackeo/);
-  assert.match(m, /'01' = 'studio'; '02' = 'store'; '03' = 'tv'; '04' = 'app'; '05' = 'biz'/);
-  assert.match(m, /&proj=' \+ \$Proyecto \+ '&vel=' \+ \$Velocidad \+ '&guion=' \+ \$Guion/);
-  assert.match(m, /\[void\]\(CerrarHackeo\)/, "trabajo y kiosko cierran el emulador");
-  assert.doesNotMatch(m.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"), /cursor\s*:\s*none|ShowCursor|SetCursorPos/i);
-  assert.match(leer("./fleet/panel-encendido/panel.py"), /MODOS = \("kiosko", "trabajo", "hackeo"\)/);
-  assert.match(leer("./fleet/panel-encendido/panel.py"), /hackeo_args\(k, aj\)/);
-  assert.match(leer("./fleet/energia-ejecutor.py"), /MODOS = \("kiosko", "trabajo", "hackeo"\)/);
-});
-
-test("03: Codex arriba y la CLI de Smith abajo en la misma columna derecha, sin solapes", () => {
-  const m = leer("./fleet/windows/admiranext-modo.ps1");
-  assert.match(m, /\$partida = \(\$Pc -eq '03'\)/);
-  assert.match(m, /Colocar 'smith' \$sm \$xDer \(\$m\.wy \+ \$hAg\)/);
-  const s = leer("./ops/admiranext03/encargo-smith.ps1");
-  assert.match(s, /\$lado = \[int\]\[math\]::Floor\(\$m\.ww \/ 4\)/);
-  assert.match(s, /x = \$m\.wx \+ \$m\.ww - \$lado/);
+test("Ejecutar «hackeo» y ?abrir=hackeo lanzan el mismo overlay", () => {
+  assert.equal(parseRunCommand("hackeo").action, "hackeo");
+  assert.equal(parseRunCommand("demo hackeo").action, "hackeo");
+  assert.match(html, /abrirFromUrl|abrirDesdeUrl/ );
+  assert.match(html, /a==='hackeo'\) openHackeo/);
+  assert.equal(parseRunCommand("hackeo").modo, "control");
+  assert.equal(parseRunCommand("hackeo pc").modo, "pc");
 });

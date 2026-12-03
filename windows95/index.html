@@ -1139,6 +1139,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 
 /* ---------- protector de pantalla ---------- */
 #ssaver{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8800;display:none;background:#000}
+#hackeoOverlay{position:absolute;left:0;top:0;width:100%;height:100%;z-index:9000;display:none;background:#020a04}
+#hackeoOverlay.on{display:block}
+#hackeoOverlay iframe{border:0;width:100%;height:100%;background:#020a04}
 #mpw.ss-fs{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:8801;margin:0;display:flex!important;flex-direction:column;padding:0}
 #mpw.ss-fs .tb,#mpw.ss-fs .mpbar,#mpw.ss-fs #mpList{display:none!important}
 #mpw.ss-fs .mpv,#mpw.ss-fs #mpStage{flex:1;height:auto!important}
@@ -3142,6 +3145,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <path fill="#3d87cf" d="M262 222 L276 222 L272 233 L257 234 Z"/>
 </svg><div class="word"><span class="ms">AdmiraNeXT</span><div class="winline"><span class="wname">Windows</span><span class="n95">95</span></div></div></div><div class="bar"></div></div>
   <div id="shut"><div class="wait">Espere mientras se apaga el equipo...</div><div class="l1">Ya puede apagar el equipo.</div><div class="l2">...o mejor, venir a 2026.</div><div class="l3">ADMIRANEXT · ADMIRA.TV</div></div>
+  <div id="hackeoOverlay" hidden>
+    <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
+  </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
@@ -5729,6 +5735,8 @@ function dispatchRun(r){
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
+  if(r.action==='hackeo'){ openHackeo(r.modo); return; }
+  if(r.action==='equipo'){ hackeoGuardaPc(r.pc); hackeoVigila(); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
@@ -12252,6 +12260,117 @@ function startPrograms(){
     {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }}
   ];
 }
+/* Hackeo (Carlos t1296u/t1297u, 3-dic-2026), DENTRO de Win95 (columna central del 25/50/25), Esc vuelve al escritorio.
+   · «hackeo» (Documentos → Hackeo / Ejecutar) abre el LANZADOR: parrilla de los 5 AdmiraNeXT con velocidad y proyecto.
+   · Cada AdmiraNeXT (01–05) vigila /api/win95/hackeo (solo con sesión) y, cuando el lanzador lanza, abre su vista a
+     pantalla completa con el código de su proyecto principal. «hackeo pc» abre esa vista a mano. No abre otra ventana.
+   · La identidad del equipo sale de ?pc=NN (o ?equipo=NN) y se guarda aquí; «equipo NN» en Ejecutar también. */
+var HACKEO={on:false,modo:'',esc:null,msg:null,sesion:'',vigila:false,ultLatido:0};
+var HACKEO_PC_KEY='win95_pc', HACKEO_DESC_KEY='win95_hackeo_descartado';
+function hackeoPcId(){
+  var pc='';
+  try{ var q=new URLSearchParams(location.search); pc=(q.get('pc')||q.get('equipo')||'').replace(/[^0-9]/g,''); }catch(e){}
+  if(!pc){ try{ pc=(localStorage.getItem(HACKEO_PC_KEY)||'').replace(/[^0-9]/g,''); }catch(e2){} }
+  var n=parseInt(pc,10);
+  return (n>=1&&n<=5)?('0'+n):'';
+}
+function hackeoGuardaPc(pc){ try{ localStorage.setItem(HACKEO_PC_KEY,pc); }catch(e){} }
+function closeHackeo(manual){
+  var o=qs('#hackeoOverlay'), fr=qs('#hackeoFrame');
+  if(manual&&HACKEO.modo==='pc'&&HACKEO.sesion){ try{ sessionStorage.setItem(HACKEO_DESC_KEY,HACKEO.sesion); }catch(e0){} }
+  if(fr) try{ fr.src='about:blank'; }catch(e){}
+  if(o){ o.classList.remove('on'); o.hidden=true; }
+  HACKEO.on=false; HACKEO.modo='';
+  if(HACKEO.esc){ document.removeEventListener('keydown',HACKEO.esc,true); HACKEO.esc=null; }
+}
+function openHackeo(modo,sesion){
+  closeHackeo(false);
+  var o=qs('#hackeoOverlay'), fr=qs('#hackeoFrame');
+  if(!o||!fr) return;
+  if(typeof closeStart==='function') closeStart();
+  var pc=hackeoPcId();
+  if(modo!=='pc') modo='control';
+  var url;
+  if(modo==='control') url='hackeo-control.html';
+  else url='hackeo.html?pc='+encodeURIComponent(pc)+'&zona=centro'+(pc?('&sync=1'+(sesion?'':'&libre=1')):'&vel=1');
+  fr.src=url;
+  o.hidden=false; o.classList.add('on');
+  HACKEO.on=true; HACKEO.modo=modo; HACKEO.sesion=sesion||'';
+  function onEsc(e){
+    if(!e||(e.key!=='Escape'&&e.key!=='Esc')) return;
+    if(!HACKEO.on) return;
+    e.preventDefault(); e.stopPropagation();
+    closeHackeo(true);
+  }
+  HACKEO.esc=onEsc;
+  document.addEventListener('keydown',onEsc,true);
+  if(!HACKEO.msg){
+    HACKEO.msg=function(e){
+      var d=e&&e.data;
+      if(!d||(d.type!=='win95:hackeo-cerrar'&&d.type!=='win95:hackeo-parado')) return;
+      if(e.origin&&e.origin!=='null'&&e.origin!==location.origin) return;
+      closeHackeo(d.type==='win95:hackeo-cerrar');
+    };
+    window.addEventListener('message',HACKEO.msg);
+  }
+  try{ fr.focus(); }catch(e2){}
+}
+/* Vigilancia del lanzador: los AdmiraNeXT identificados (01–05) latían y abren su vista al lanzar.
+   Un Win95 de Windows SIN identificar (primera vez tras actualizar) pregunta una sola vez, con un aviso pequeño de
+   un clic (sin teclear), «¿qué AdmiraNeXT es este?»; la respuesta se guarda en este navegador. Los Mac no preguntan. */
+var HACKEO_NO_KEY='win95_hackeo_no_pregunto';
+function hackeoEsWindows(){ try{ return /Windows/i.test(navigator.userAgent||''); }catch(e){ return false; } }
+function hackeoQuitaPregunta(){ var el=document.getElementById('hackeoPregunta'); if(el&&el.parentNode) el.parentNode.removeChild(el); }
+function hackeoPregunta(sesion){
+  if(document.getElementById('hackeoPregunta')) return;
+  try{ if(sessionStorage.getItem(HACKEO_NO_KEY)==='1') return; }catch(e0){}
+  var w=0; try{ w=screen.width||0; }catch(e1){}
+  var lista=w>=3000?['01','03','05']:((w>=2300&&w<3000)?['02','04']:['01','02','03','04','05']);
+  var d=document.createElement('div'); d.id='hackeoPregunta'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','¿Qué AdmiraNeXT es este equipo?');
+  d.style.cssText='position:fixed;right:12px;bottom:46px;z-index:8999;background:#c0c0c0;border:2px outset #fff;padding:8px 10px;font:12px Tahoma,Arial,sans-serif;color:#000;box-shadow:2px 2px 0 #000;max-width:300px';
+  var h='<div style="font-weight:700;margin-bottom:4px">Hackeo en marcha</div><div style="margin-bottom:6px">¿Qué AdmiraNeXT es este equipo? (una sola vez)</div><div id="hackeoPreguntaBtns" style="display:flex;gap:4px;flex-wrap:wrap"></div>';
+  d.innerHTML=h;
+  var cont=d.querySelector('#hackeoPreguntaBtns');
+  lista.forEach(function(pc){
+    var b=document.createElement('button'); b.type='button'; b.textContent='AdmiraNeXT'+pc; b.style.cssText='font:12px Tahoma,Arial,sans-serif;padding:2px 8px';
+    b.addEventListener('click',function(){ hackeoGuardaPc(pc); hackeoQuitaPregunta(); HACKEO.ultLatido=0; openHackeo('pc',sesion||''); });
+    cont.appendChild(b);
+  });
+  var no=document.createElement('button'); no.type='button'; no.textContent='Ahora no'; no.style.cssText='font:12px Tahoma,Arial,sans-serif;padding:2px 8px';
+  no.addEventListener('click',function(){ try{ sessionStorage.setItem(HACKEO_NO_KEY,'1'); }catch(e){} hackeoQuitaPregunta(); });
+  cont.appendChild(no);
+  document.body.appendChild(d);
+}
+function hackeoVigila(){
+  if(HACKEO.vigila) return;
+  if(!hackeoPcId()&&!hackeoEsWindows()) return;
+  HACKEO.vigila=true;
+  function paso(){
+    var espera=3000, pc=hackeoPcId();
+    fetch('/api/win95/hackeo',{credentials:'same-origin',cache:'no-store'})
+      .then(function(r){ if(!r.ok){ espera=20000; return null; } return r.json(); })
+      .catch(function(){ espera=20000; return null; })
+      .then(function(d){
+        pc=hackeoPcId();
+        if(d&&d.ok&&!pc){
+          if(d.activo) hackeoPregunta(d.sesion); else hackeoQuitaPregunta();
+          espera=5000;
+        } else if(d&&d.ok){
+          var ahora=Date.now();
+          if(ahora-HACKEO.ultLatido>5000){
+            HACKEO.ultLatido=ahora;
+            try{ fetch('/api/win95/hackeo',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'latido',pc:pc})}).catch(function(){}); }catch(e){}
+          }
+          var mio=d.activo&&d.pcs&&d.pcs.indexOf(pc)>=0;
+          var desc=''; try{ desc=sessionStorage.getItem(HACKEO_DESC_KEY)||''; }catch(e1){}
+          if(mio&&!HACKEO.on&&d.sesion!==desc) openHackeo('pc',d.sesion);
+          else if(!mio&&HACKEO.on&&HACKEO.modo==='pc') closeHackeo(false);
+        }
+        setTimeout(paso,espera);
+      });
+  }
+  paso();
+}
 function startDemoShortcuts(){
   var L=window.Win95Demos, list=[];
   if(L&&typeof L.listDemos==='function') list=L.listDemos();
@@ -12260,18 +12379,11 @@ function startDemoShortcuts(){
     return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
   });
 }
-/* Demo Hackeo (Carlos 3-dic-2026 · t502u): abre el panel de control «Hackeo · AdmiraNext Fleet» que ya existe
-   (/control/?hackeo=1). «desde=win95» hace que su botón «Volver al control» devuelva aquí. */
-function openDemoHackeo(){
-  var w=window.open('/control/?hackeo=1&desde=win95','admira-hackeo-control');
-  if(!w) location.href='/control/?hackeo=1&desde=win95';
-  else { try{ w.focus(); }catch(e){} }
-}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
+  if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
-  if(d.action==='demo-hackeo'){ openDemoHackeo(); return; }
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
@@ -13879,9 +13991,10 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
+  try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
   MODE='attract'; RUN.token++; var tk=RUN.token;     // durante la carga, un toque la salta
   ghostEl.style.display='none'; ctaEl.style.display='none'; hintEl.style.display='none';
   bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } });
@@ -14236,7 +14349,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-guion-pan';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-hackeo-control';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

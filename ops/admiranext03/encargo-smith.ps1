@@ -143,6 +143,8 @@ public static class SM {
     RECT r; if (DwmGetWindowAttribute(h, 9, out r, Marshal.SizeOf(typeof(RECT))) != 0) GetWindowRect(h, out r);
     return new int[] { r.L, r.T, r.R, r.B };
   }
+  // Sube la ventana por encima de las demas SIN activarla (topmost y de vuelta a normal): quien tiene el foco no la tapa.
+  public static void Subir(IntPtr h) { SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
   // Coloca sin activar ni mover el raton. HWND_TOP (0): por encima de las ventanas normales (Codex, Chrome), no topmost.
   public static bool Put(IntPtr h, int x, int y, int w, int ht) {
     RECT a; GetWindowRect(h, out a); int[] v = Visible(h);
@@ -246,9 +248,10 @@ function AsegurarVentana {
   if (-not $v) { $res.motivo = 'la ventana no aparecio'; return $res }
   if ($v.min) { [void][SM]::ShowWindow($v.h, 4); Start-Sleep -Milliseconds 300 }
   for ($k = 0; $k -lt 3; $k++) { [void][SM]::Put($v.h, $z.x, $z.y, $z.w, $z.h); Start-Sleep -Milliseconds 350 }
+  [SM]::Subir($v.h)
   $r = [SM]::Visible($v.h)
   $res.abierta = $true; $res.rect = @{ x = $r[0]; y = $r[1]; w = $r[2] - $r[0]; h = $r[3] - $r[1] }
-  if ($prev -ne [IntPtr]::Zero -and $prev -ne $v.h) { [void][SM]::SetForegroundWindow($prev); $res.foco_devuelto = $true }
+  if ($prev -ne [IntPtr]::Zero -and $prev -ne $v.h) { [void][SM]::SetForegroundWindow($prev); $res.foco_devuelto = $true; Start-Sleep -Milliseconds 250; [void][SM]::Put($v.h, $z.x, $z.y, $z.w, $z.h); [SM]::Subir($v.h) }  # devolver el foco sube la otra ventana: se vuelve a poner la CLI por encima (sin activarla)
   return $res
 }
 
@@ -305,6 +308,7 @@ if (-not $SinEjecutar -and -not $DryRun) {
     $t0 = Get-Date; $estadoFinal = 'in_progress'
     while (((Get-Date) - $t0).TotalSeconds -lt $EsperaSeg) {
       Start-Sleep -Seconds 3
+      if ($w.abierta -and $w.zona -and -not $DryRun) { $vv = VentanaSmith; if ($vv -and -not (PlayerVisible)) { [void][SM]::Put($vv.h, $w.zona.x, $w.zona.y, $w.zona.w, $w.zona.h); [SM]::Subir($vv.h) } }  # la mantiene a la vista, sin activarla
       $e = Gate "estado $id"
       if ($e.texto -match 'estado=(done|blocked)') {
         $estadoFinal = $Matches[1]

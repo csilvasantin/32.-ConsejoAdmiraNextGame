@@ -5,6 +5,7 @@
 # Todo ocurre a la vista en este pane (norma en vivo); AdmiraNeXT03 lo ve en solo lectura con `tmux attach -r`.
 # Solo lanza un encargo a la vez, sin reintentos. No imprime claves.
 export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 D="$HOME/.fleet/smith-encargos"; mkdir -p "$D"
 GO="$HOME/Claude/admira-vault/grok-go.sh"
 MAXTURNS="${SMITH_MAX_TURNS:-4}"

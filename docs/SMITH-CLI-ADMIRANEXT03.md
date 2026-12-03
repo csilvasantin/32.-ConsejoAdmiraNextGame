@@ -31,10 +31,14 @@ propia sesión `smith-win95` y no pasan por la bandeja bot-inbox. El 03 solo lo 
 
 ## Layout
 Ultrawide 3840×1080 (área de trabajo 3840×1032): ventana en x=2560, y=516, 1280×516 (mitad inferior del tercer tercio).
-Se coloca con `SetWindowPos` + `SWP_NOACTIVATE` (HWND_TOP), devuelve el foco a la ventana anterior, no toca el ratón y no
-abre nada si el player (Admira / Admira Signage / Chrome del show) está visible.
+Se coloca con `SetWindowPos` + `SWP_NOACTIVATE`, se sube por encima sin activarla (topmost y de vuelta a normal), devuelve el foco
+a la ventana anterior, se mantiene a la vista mientras espera la respuesta, no toca el ratón y no abre nada si el player
+(Admira / Admira Signage / Chrome del show) está visible. Si luego Carlos activa otra ventana, esa vuelve a taparla (comportamiento normal de Windows);
+`encargo-smith.ps1 -SoloVentana` la vuelve a subir.
 
 ## Huecos conocidos
 - Smith no pasa por el vigilante de bot-inbox: sus encargos de Mira no cuentan en consumos/highscore (solo en Win95).
 - La carpeta «Arquitecto · Smith» de Com. DeepAgents no existe; la anotación sale en Misiones a DeepAgents → Smith.
 - Si la ventana del player está visible, no se abre la CLI (se avisa en el JSON).
+- La sesión `smith-win95` y la clave SSH no arrancan solas tras reiniciar el MBP16: la puerta la levanta al primer `ver`/`encargo`.
+- Smith ejecuta con `grok -p` (un turno, máx. 4 turnos de agente), no con la TUI interactiva.

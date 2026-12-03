@@ -26,9 +26,10 @@ test("index.html abre el hackeo como overlay a pantalla completa dentro de Win95
   assert.match(html, /function openHackeo\(/);
   assert.match(html, /function closeHackeo\(/);
   assert.match(html, /action==='demo-hackeo'/);
-  assert.match(html, /r\.action==='hackeo'\)\{ openHackeo\(\)/);
-  assert.match(html, /else if\(a==='hackeo'\) openHackeo\(\)/);
+  assert.match(html, /r\.action==='hackeo'\)\{ openHackeo\(r\.modo\)/);
+  assert.match(html, /else if\(a==='hackeo'\) openHackeo\(/);
   assert.match(html, /hackeo\.html\?pc=/);
+  assert.match(html, /hackeo-control\.html/);
   assert.match(html, /zona=centro/);
   assert.match(html, /#hackeoOverlay\{[^}]*z-index:9000/);
   // no se lanza como ventana nueva de Chrome
@@ -39,17 +40,17 @@ test("index.html abre el hackeo como overlay a pantalla completa dentro de Win95
 test("Esc o el mensaje del iframe cierran el overlay y vuelven al escritorio", () => {
   assert.match(html, /e\.key!=='Escape'&&e\.key!=='Esc'/);
   assert.match(html, /win95:hackeo-cerrar/);
-  assert.match(html, /closeHackeo\(\)/);
+  assert.match(html, /closeHackeo\(true\)/);
+  assert.match(html, /win95:hackeo-parado/);
   assert.match(pagina, /win95:hackeo-cerrar/);
   assert.match(pagina, /e\.key === "Escape"/);
   assert.match(pagina, /window\.parent\.postMessage/);
 });
 
-test("la página de hackeo es una demo con código inventado y el cursor visible", () => {
+test("la página de hackeo conserva el código inventado de reserva y el cursor visible", () => {
   assert.match(pagina, /ADMIRA<b>NeXT<\/b> \/\/ HACKEO/);
-  assert.match(pagina, /todo el código es inventado/);
   assert.match(pagina, /código inventado/);
-  assert.match(pagina, /El cursor del ratón NO se oculta nunca/);
+  assert.match(pagina, /el cursor NO se oculta nunca/);
   assert.match(pagina, /Parar \(Esc\)/);
   assert.doesNotMatch(pagina, /cursor\s*:\s*none/);
 });
@@ -59,4 +60,6 @@ test("Ejecutar «hackeo» y ?abrir=hackeo lanzan el mismo overlay", () => {
   assert.equal(parseRunCommand("demo hackeo").action, "hackeo");
   assert.match(html, /abrirFromUrl|abrirDesdeUrl/ );
   assert.match(html, /a==='hackeo'\) openHackeo/);
+  assert.equal(parseRunCommand("hackeo").modo, "control");
+  assert.equal(parseRunCommand("hackeo pc").modo, "pc");
 });

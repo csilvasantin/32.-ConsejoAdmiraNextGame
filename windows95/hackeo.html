@@ -37,6 +37,11 @@
   .inf .espacio { flex: 1; }
   .barra { display: inline-block; width: 18vmin; height: 1.2vmin; border: 1px solid var(--verde2); vertical-align: middle; margin-left: .8vmin; }
   .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .4s linear; }
+  #rotulo { margin: 0; padding: .8vmin 1.6vmin 0; font-size: clamp(7px, 1.5vmin, 18px); line-height: 1.05; color: #00ff41; text-shadow: 0 0 .5vmin rgba(0,255,65,.55); white-space: pre; overflow: hidden; flex: none; }
+  #rotulo:empty { display: none; }
+  #codigo { white-space: pre; word-break: normal; }
+  .sup .vel { background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sup .proy { color: #fff; font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
   @media (max-width: 700px) { main { grid-template-columns: 1fr; } .lateral { display: none; } }
 </style>
@@ -45,14 +50,17 @@
 <header class="sup">
   <span class="marca">ADMIRA<b>NeXT</b> // HACKEO</span>
   <span class="eq" id="eq">demo</span>
+  <span class="proy" id="proy"></span>
   <span class="espacio"></span>
+  <span class="vel" id="vel" title="Velocidad que manda el lanzador">×1</span>
   <span class="cuenta" id="lineas">0 líneas</span>
   <span class="reloj" id="reloj">--:--:--</span>
   <button id="parar" type="button" title="Cerrar el emulador (también con Esc)">■ Parar (Esc)</button>
 </header>
 <main>
   <section class="panel" aria-label="Editor de código">
-    <h2><span id="fichero">src/admiranext/nucleo.ts</span><span>escribiendo…</span></h2>
+    <h2><span id="fichero">src/admiranext/nucleo.ts</span><span><span id="estado">escribiendo…</span></h2>
+    <pre id="rotulo" aria-hidden="true"></pre>
     <pre id="codigo"></pre>
   </section>
   <div class="lateral">
@@ -67,215 +75,139 @@
   </div>
 </main>
 <footer class="inf">
-  <span>AdmiraNeXT · demostración: todo el código es inventado</span>
+  <span id="pie">AdmiraNeXT · demostración: todo el código es inventado</span>
   <span class="espacio"></span>
   <span>compilación <span class="barra"><i id="prog"></i></span></span>
 </footer>
-<script>
-(function () {
-  "use strict";
-  var q = new URLSearchParams(location.search);
-  var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
-  var zona = (q.get("zona") || "").replace(/[^a-zA-Záéíóúñ ]/g, "").slice(0, 20);
-  var vel = Math.max(0.25, Math.min(8, parseFloat(q.get("vel")) || 1));
-  var eq = document.getElementById("eq");
-  eq.textContent = pc ? "AdmiraNeXT" + pc + (zona ? " · " + zona : "") : "demo";
-  document.title = "AdmiraNeXT · Hackeo" + (pc ? " · " + pc : "");
+<script type="module">
+import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, lineaSegura } from "/win95-hackeo-lib.mjs?v=20261203-control";
+"use strict";
+var q = new URLSearchParams(location.search);
+var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
+var zona = (q.get("zona") || "").replace(/[^a-zA-Záéíóúñ ]/g, "").slice(0, 20);
+var sync = q.get("sync") === "1" && !!pc;
+var libre = q.get("libre") === "1";                 // vista abierta a mano: sigue velocidad y proyecto aunque no haya lanzamiento          // dentro de Win95: sigue al lanzador
+var velLocal = Math.max(1, Math.min(1000, parseFloat(q.get("vel")) || 1));
+var $ = function (id) { return document.getElementById(id); };
+$("eq").textContent = pc ? "AdmiraNeXT" + pc + (zona ? " · " + zona : "") : "demo";
+document.title = "AdmiraNeXT · Hackeo" + (pc ? " · " + pc : "");
 
-  var FICHEROS = [
-    ["src/admiranext/nucleo.ts", [
-      "// AdmiraNeXT · núcleo de la demo (código inventado)",
-      "import { Pantalla, Consejo, Senal } from './tipos';",
-      "",
-      "export class Nucleo {",
-      "  private pantallas = new Map<string, Pantalla>();",
-      "  private cola: Senal[] = [];",
-      "",
-      "  async arrancar(equipos: string[]) {",
-      "    for (const id of equipos) {",
-      "      const p = await Pantalla.abrir(id, { modo: 'escena' });",
-      "      this.pantallas.set(id, p);",
-      "      console.log(`[ok] pantalla ${id} lista`);",
-      "    }",
-      "    return this.pantallas.size;",
-      "  }",
-      "",
-      "  emitir(s: Senal) {",
-      "    this.cola.push(s);",
-      "    if (this.cola.length > 64) this.cola.shift();",
-      "    for (const p of this.pantallas.values()) p.pintar(s);",
-      "  }",
-      "}",
-      ""]],
-    ["src/admiranext/consejo.py", [
-      "# AdmiraNeXT · reparto de turnos del Consejo (código inventado)",
-      "from dataclasses import dataclass",
-      "from itertools import cycle",
-      "",
-      "@dataclass",
-      "class Turno:",
-      "    quien: str",
-      "    segundos: int = 12",
-      "",
-      "def repartir(consejeros, minutos=5):",
-      "    ronda = cycle(consejeros)",
-      "    total, plan = 0, []",
-      "    while total < minutos * 60:",
-      "        t = Turno(next(ronda))",
-      "        plan.append(t)",
-      "        total += t.segundos",
-      "    return plan",
-      "",
-      "if __name__ == '__main__':",
-      "    print(len(repartir(['Musk', 'Huang', 'Jobs', 'Wozniak'])), 'turnos')",
-      ""]],
-    ["src/admiranext/escena.rs", [
-      "// AdmiraNeXT · motor de escenas (código inventado)",
-      "use std::collections::VecDeque;",
-      "",
-      "pub struct Escena { capas: VecDeque<Capa>, fps: u32 }",
-      "",
-      "impl Escena {",
-      "    pub fn nueva(fps: u32) -> Self {",
-      "        Self { capas: VecDeque::with_capacity(16), fps }",
-      "    }",
-      "    pub fn apilar(&mut self, c: Capa) -> usize {",
-      "        self.capas.push_back(c);",
-      "        self.capas.len()",
-      "    }",
-      "    pub fn pintar(&self) -> u64 {",
-      "        self.capas.iter().map(|c| c.pixeles()).sum()",
-      "    }",
-      "}",
-      ""]],
-    ["src/admiranext/ruta.go", [
-      "// AdmiraNeXT · ruta de señales (código inventado)",
-      "package ruta",
-      "",
-      "import \"sync\"",
-      "",
-      "type Tabla struct {",
-      "\tmu sync.RWMutex",
-      "\tdestinos map[string][]string",
-      "}",
-      "",
-      "func (t *Tabla) Anadir(origen, destino string) {",
-      "\tt.mu.Lock()",
-      "\tdefer t.mu.Unlock()",
-      "\tt.destinos[origen] = append(t.destinos[origen], destino)",
-      "}",
-      "",
-      "func (t *Tabla) A(origen string) []string {",
-      "\tt.mu.RLock()",
-      "\tdefer t.mu.RUnlock()",
-      "\treturn t.destinos[origen]",
-      "}",
-      ""]],
-    ["scripts/desplegar.sh", [
-      "#!/usr/bin/env bash",
-      "# AdmiraNeXT · despliegue de la demo (script inventado)",
-      "set -euo pipefail",
-      "",
-      "VERSION=\"$(date +%Y.%m.%d)\"",
-      "for eq in 01 02 03 04 05; do",
-      "  echo \"[..] preparando AdmiraNeXT${eq}\"",
-      "  sleep 0.2",
-      "  echo \"[ok] AdmiraNeXT${eq} en la versión ${VERSION}\"",
-      "done",
-      "echo \"[ok] los cinco equipos al día\"",
-      ""]]
-  ];
-  var LOGS = [
-    ["ok", "[ok] módulo núcleo cargado"], ["az", "[..] resolviendo dependencias"], ["", "sincronizando relojes de las pantallas"],
-    ["ok", "[ok] consejo.py · 48 turnos planificados"], ["av", "[!!] latencia 41 ms, dentro de lo previsto"], ["", "compilando escena.rs"],
-    ["ok", "[ok] ruta.go · 12 destinos"], ["az", "[..] firmando paquete de demostración"], ["", "empaquetando recursos de AdmiraNeXT"],
-    ["ok", "[ok] pruebas 214/214"], ["", "escribiendo registro de la sesión"], ["az", "[..] calentando la caché de escenas"],
-    ["ok", "[ok] pantalla central lista"], ["", "repartiendo señales entre los equipos"], ["av", "[!!] reintento 1/3 (simulado)"],
-    ["ok", "[ok] reintento superado"], ["", "optimizando cola de emisión"], ["ok", "[ok] despliegue de demostración completado"]
-  ];
+// Código inventado: solo si no hay proyecto real (sin corpus o sin sincronía). Todo es de mentira.
+var INVENTADO = [
+  "// AdmiraNeXT · núcleo de la demo (código inventado)", "import { Pantalla, Consejo, Senal } from './tipos';", "",
+  "export class Nucleo {", "  private pantallas = new Map<string, Pantalla>();", "  private cola: Senal[] = [];", "",
+  "  async arrancar(equipos: string[]) {", "    for (const id of equipos) {", "      const p = await Pantalla.abrir(id, { modo: 'escena' });",
+  "      this.pantallas.set(id, p);", "      console.log(`[ok] pantalla ${id} lista`);", "    }", "    return this.pantallas.size;", "  }", "",
+  "  emitir(s: Senal) {", "    this.cola.push(s);", "    if (this.cola.length > 64) this.cola.shift();", "    for (const p of this.pantallas.values()) p.pintar(s);", "  }", "}", "",
+  "# AdmiraNeXT · reparto de turnos del Consejo (código inventado)", "def repartir(consejeros, minutos=5):", "    ronda = cycle(consejeros)", "    total, plan = 0, []",
+  "    while total < minutos * 60:", "        plan.append(Turno(next(ronda)))", "        total += 12", "    return plan", "",
+  "pub struct Escena { capas: VecDeque<Capa>, fps: u32 }", "impl Escena {", "    pub fn apilar(&mut self, c: Capa) -> usize {", "        self.capas.push_back(c);", "        self.capas.len()", "    }", "}", ""
+];
+var LOGS = [
+  ["ok", "[ok] módulo núcleo cargado"], ["az", "[..] resolviendo dependencias"], ["", "sincronizando relojes de las pantallas"],
+  ["ok", "[ok] consejo.py · 48 turnos planificados"], ["av", "[!!] latencia 41 ms, dentro de lo previsto"], ["", "compilando escena.rs"],
+  ["ok", "[ok] ruta.go · 12 destinos"], ["az", "[..] firmando paquete de demostración"], ["", "empaquetando recursos de AdmiraNeXT"],
+  ["ok", "[ok] pruebas 214/214"], ["", "escribiendo registro de la sesión"], ["az", "[..] calentando la caché de escenas"],
+  ["ok", "[ok] pantalla central lista"], ["", "repartiendo señales entre los equipos"], ["av", "[!!] reintento 1/3 (simulado)"],
+  ["ok", "[ok] reintento superado"], ["", "optimizando cola de emisión"], ["ok", "[ok] despliegue de demostración completado"]
+];
 
-  var $ = function (id) { return document.getElementById(id); };
-  var codigo = $("codigo"), registro = $("registro"), hex = $("hex"), lineasEl = $("lineas"), fichero = $("fichero"), prog = $("prog");
-  var MAX_LINEAS_COD = 400, totalLineas = 0;
+var estado = { velocidad: velLocal, pausa: false, proyecto: "", activo: true };
+var tk = crearTeclador(INVENTADO, { inicio: pc ? parseInt(pc, 10) * 7 : 0 });
+var codigo = $("codigo"), rotulo = $("rotulo"), registro = $("registro"), hex = $("hex"), lineasEl = $("lineas"), fichero = $("fichero"), prog = $("prog"), estadoEl = $("estado");
+var filas = 30;
+function medir() { var cs = getComputedStyle(codigo), lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.32); filas = Math.max(4, Math.floor((codigo.clientHeight - 2) / lh)); }
+new ResizeObserver(medir).observe(codigo); medir();
+function cuenta() { lineasEl.textContent = tk.total.toLocaleString("es-ES") + " líneas"; }
 
-  function recortar(el, max) { var t = el.textContent.split("\n"); if (t.length > max) el.textContent = t.slice(t.length - max).join("\n"); }
-  function llena(el) { return el.scrollHeight > el.clientHeight + 2; }
-  function quitarPrimeras(el, n) { var t = el.textContent.split("\n"); el.textContent = t.slice(n).join("\n"); }
-  function cuenta() { lineasEl.textContent = totalLineas.toLocaleString("es-ES") + " líneas"; }
-
-  // ---- Editor: escribe carácter a carácter, fichero tras fichero ----
-  var f = Math.floor(Math.random() * FICHEROS.length), l = 0, c = 0;
-  var cur = document.createElement("span"); cur.className = "cursor";
-  var texto = document.createTextNode("");
-  codigo.appendChild(texto); codigo.appendChild(cur);
-  function paso() {
-    var fich = FICHEROS[f], linea = fich[1][l];
-    fichero.textContent = fich[0];
-    if (c < linea.length) {
-      var rafaga = 1 + Math.floor(Math.random() * 3 * vel);
-      texto.nodeValue += linea.substr(c, rafaga); c += rafaga;
-      setTimeout(paso, (18 + Math.random() * 55) / vel);
-    } else {
-      texto.nodeValue += "\n"; l++; c = 0; totalLineas++; cuenta();
-      if (l >= fich[1].length) { f = (f + 1) % FICHEROS.length; l = 0; texto.nodeValue += "\n// ─────────────\n\n"; }
-      var guard = 0;
-      while (llena(codigo) && guard++ < 40) { texto.nodeValue = texto.nodeValue.split("\n").slice(3).join("\n"); }
-      setTimeout(paso, (60 + Math.random() * 260) / vel);
+// ---- Editor: bucle por fotograma; el tiempo × velocidad decide cuántos caracteres salen ----
+var ult = performance.now(), pintado = "", vistas = 0;
+function cuadro(now) {
+  var dt = Math.min(now - ult, 250); ult = now;
+  if (!estado.pausa && estado.velocidad > 0) {
+    if (tk.teclear(dt, estado.velocidad) > 0) {
+      var tx = tk.texto(filas);
+      if (tx !== pintado) { codigo.textContent = tx; pintado = tx; }
+      cuenta(); if (tk.vueltas !== vistas) { vistas = tk.vueltas; pintaVel(); }
     }
   }
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
 
-  // ---- Registro ----
-  var iLog = Math.floor(Math.random() * LOGS.length);
-  function hora() { return new Date().toLocaleTimeString("es-ES", { hour12: false }); }
-  function logPaso() {
-    var e = LOGS[iLog++ % LOGS.length];
-    var s = document.createElement("div"); if (e[0]) s.className = e[0];
-    s.textContent = hora() + " " + e[1]; registro.appendChild(s);
-    var guard = 0; while (llena(registro) && registro.firstChild && guard++ < 40) registro.removeChild(registro.firstChild);
-    setTimeout(logPaso, (350 + Math.random() * 900) / vel);
-  }
+function pintaVel() {
+  $("vel").textContent = estado.pausa ? "⏸ pausa" : "×" + estado.velocidad;
+  estadoEl.textContent = estado.pausa ? "en pausa" : "escribiendo…" + (tk.vueltas ? " · ciclo " + (tk.vueltas + 1) : "");
+}
+pintaVel();
 
-  // ---- Volcado hexadecimal ----
-  var dir = 0x4000 + Math.floor(Math.random() * 0x1000) * 16;
-  function hexPaso() {
-    var b = [], a = "";
-    for (var i = 0; i < 8; i++) { var v = Math.floor(Math.random() * 256); b.push(("0" + v.toString(16)).slice(-2)); a += (v > 32 && v < 127) ? String.fromCharCode(v) : "."; }
-    var linea = ("0000" + dir.toString(16)).slice(-6) + "  " + b.join(" ") + "  " + a;
-    dir += 8;
-    var d = document.createElement("div"); d.textContent = linea; hex.appendChild(d);
-    var guard = 0; while (llena(hex) && hex.firstChild && guard++ < 40) hex.removeChild(hex.firstChild);
-    setTimeout(hexPaso, (45 + Math.random() * 70) / vel);
-  }
+// ---- Proyecto real (corpus ya filtrado de secretos) ----
+var cargando = "";
+function cargarProyecto(clave) {
+  clave = claveProyecto(clave);
+  if (!clave || clave === estado.proyecto || clave === cargando) return;
+  cargando = clave;
+  fetch("/control/hackeo-corpus/" + clave + ".json", { credentials: "same-origin", cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (pj) {
+      if (cargando !== clave) return; cargando = "";
+      var L = pj ? lineasDeProyecto(pj) : [];
+      if (!L.length) { $("proy").textContent = nombreProyecto(clave) + " (sin código)"; estado.proyecto = clave; return; }
+      estado.proyecto = clave;
+      $("pie").textContent = "AdmiraNeXT · código real de " + nombreProyecto(clave) + " · en bucle hasta Esc o Parar · sin claves, IPs ni MACs";
+      tk = crearTeclador(L, { inicio: pc ? (parseInt(pc, 10) - 1) * 40 : 0 });
+      pintado = ""; vistas = 0; codigo.textContent = "";
+      rotulo.textContent = rotuloSeguro(pj).join("\n");
+      $("proy").textContent = nombreProyecto(clave);
+      fichero.textContent = (pj.project || nombreProyecto(clave)) + " · " + (pj.files && pj.files[0] ? "código real" : "");
+      medir();
+    });
+}
 
-  // ---- Reloj y barra de compilación ----
-  var pr = 0;
-  setInterval(function () {
-    $("reloj").textContent = hora();
-    pr += 2 + Math.random() * 7; if (pr > 100) pr = 4;
-    prog.style.width = pr.toFixed(0) + "%";
-  }, 1000);
+// ---- Sincronía con el lanzador (solo dentro de Win95 y con sesión) ----
+function avisaPadre(tipo) { try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: tipo }, location.origin || "*"); } catch (e) {} }
+function consulta() {
+  fetch("/api/win95/hackeo", { credentials: "same-origin", cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    .then(function (d) {
+      if (!d || !d.ok) { estadoEl.textContent = "sin conexión con el lanzador"; return; }
+      if (!libre && (!d.activo || (d.pcs && d.pcs.indexOf(pc) < 0))) { avisaPadre("win95:hackeo-parado"); return; }
+      estado.velocidad = d.velocidad; estado.pausa = !!d.pausa; pintaVel();
+      var k = d.proyectos && d.proyectos[pc]; if (k) cargarProyecto(k);
+    });
+}
+if (sync) { consulta(); setInterval(consulta, 2000); } else if (velLocal > 1) { $("vel").textContent = "×" + velLocal; }
 
-  // ---- Parar: Esc o botón. Si va dentro de Win95, avisa al padre y vuelve al escritorio.
-  // El cursor del ratón NO se oculta nunca. ----
-  function parar() {
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*");
-        return;
-      }
-    } catch (e) {}
-    try { window.close(); } catch (e2) {}
-    setTimeout(function () {
-      document.body.innerHTML = '<p style="padding:4vmin;font-size:3vmin">Hackeo parado. Puedes cerrar esta ventana.</p>';
-    }, 300);
-  }
-  $("parar").addEventListener("click", parar);
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); parar(); }
-  });
+// ---- Registro y volcado (adorno inventado; ritmo ligado a la velocidad, con tope) ----
+function hora() { return new Date().toLocaleTimeString("es-ES", { hour12: false }); }
+function llena(el) { return el.scrollHeight > el.clientHeight + 2; }
+var iLog = Math.floor(Math.random() * LOGS.length);
+function logPaso() {
+  var e = LOGS[iLog++ % LOGS.length], s = document.createElement("div"); if (e[0]) s.className = e[0];
+  s.textContent = hora() + " " + e[1]; registro.appendChild(s);
+  var g = 0; while (llena(registro) && registro.firstChild && g++ < 40) registro.removeChild(registro.firstChild);
+  setTimeout(logPaso, (350 + Math.random() * 900) / Math.min(20, Math.max(1, estado.velocidad)) * (estado.pausa ? 20 : 1));
+}
+var dir = 0x4000 + Math.floor(Math.random() * 0x1000) * 16;
+function hexPaso() {
+  var b = [], a = "";
+  for (var i = 0; i < 8; i++) { var v = Math.floor(Math.random() * 256); b.push(("0" + v.toString(16)).slice(-2)); a += (v > 32 && v < 127) ? String.fromCharCode(v) : "."; }
+  var d = document.createElement("div"); d.textContent = ("0000" + dir.toString(16)).slice(-6) + "  " + b.join(" ") + "  " + a; dir += 8; hex.appendChild(d);
+  var g = 0; while (llena(hex) && hex.firstChild && g++ < 40) hex.removeChild(hex.firstChild);
+  setTimeout(hexPaso, (45 + Math.random() * 70) / Math.min(20, Math.max(1, estado.velocidad)) * (estado.pausa ? 20 : 1));
+}
+var pr = 0;
+setInterval(function () { $("reloj").textContent = hora(); pr += (estado.pausa ? 0 : 2 + Math.random() * 7); if (pr > 100) pr = 4; prog.style.width = pr.toFixed(0) + "%"; }, 1000);
 
-  paso(); logPaso(); hexPaso(); cuenta();
-})();
+// ---- Parar: Esc o botón. Dentro de Win95 avisa al padre y vuelve al escritorio; el cursor NO se oculta nunca. ----
+function parar() {
+  try { if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*"); return; } } catch (e) {}
+  try { window.close(); } catch (e2) {}
+  setTimeout(function () { document.body.innerHTML = '<p style="padding:4vmin;font-size:3vmin">Hackeo parado. Puedes cerrar esta ventana.</p>'; }, 300);
+}
+$("parar").addEventListener("click", parar);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); parar(); } });
+logPaso(); hexPaso(); cuenta();
 </script>
 </body>
 </html>

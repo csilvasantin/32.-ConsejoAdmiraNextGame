@@ -41,7 +41,9 @@ export const HELP_TEXT = [
   '  sincro · philips07             — panel Sincro Philips07 (ojos remotos y pruebas)',
   '  zapatillas · segmentado        — demo Zapatillas (Sincro + Xtore + kiosko)',
   '  streamdeck · demo streamdeck   — gemelo digital del Stream Deck + telemetría en vivo',
-  '  hackeo · demo hackeo          — efecto de hackeo a pantalla completa en Win95 (Esc vuelve al escritorio)',
+  '  hackeo · demo hackeo          — lanzador del hackeo: parrilla de los 5 AdmiraNeXT, velocidad y proyecto (Esc vuelve a Win95)',
+  '  hackeo pc                     — vista de hackeo de este equipo, a pantalla completa en el centro (Esc sale)',
+  '  equipo 01 … equipo 05         — dice a Win95 qué AdmiraNeXT es para seguir al lanzador del hackeo',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -301,8 +303,17 @@ export function parseRunCommand(raw) {
     return { ok: true, action: 'streamdeck', raw: original, canonical: 'streamdeck' };
   }
   // Carlos t1296u (3-dic-2026): hackeo a pantalla completa dentro de Win95; Esc vuelve al escritorio.
-  if (cmd === 'hackeo' || cmd === 'demo hackeo' || cmd === 'hacking') {
-    return { ok: true, action: 'hackeo', raw: original, canonical: 'hackeo' };
+  // Carlos t1297u: «hackeo» abre el LANZADOR (parrilla de los 5 AdmiraNeXT con velocidad y proyecto);
+  // «hackeo pc» abre la vista de este equipo; «equipo NN» le dice a Win95 qué AdmiraNeXT es.
+  if (cmd === 'hackeo' || cmd === 'demo hackeo' || cmd === 'hacking' || cmd === 'hackeo control' || cmd === 'hackeo lanzador') {
+    return { ok: true, action: 'hackeo', modo: 'control', raw: original, canonical: 'hackeo' };
+  }
+  if (cmd === 'hackeo pc' || cmd === 'hackeo local' || cmd === 'hackeo equipo') {
+    return { ok: true, action: 'hackeo', modo: 'pc', raw: original, canonical: 'hackeo pc' };
+  }
+  const mEquipo = /^(?:equipo|pc|admiranext)\s*0?([1-5])$/.exec(cmd);
+  if (mEquipo) {
+    return { ok: true, action: 'equipo', pc: '0' + mEquipo[1], raw: original, canonical: 'equipo 0' + mEquipo[1] };
   }
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };

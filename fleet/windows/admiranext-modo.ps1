@@ -253,7 +253,7 @@ $lanzadores = @{
   grok   = { if (Test-Path 'C:\Program Files\Grok Bot\Grok Bot.exe') { Start-Process -FilePath 'C:\Program Files\Grok Bot\Grok Bot.exe' } elseif (Test-Path "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe") { Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe" } else { LanzarApp 'Grok Bot' '.' } }
   claude = { LanzarApp 'Claude' '.' }
   codex  = { LanzarApp 'ChatGPT' 'OpenAI\.Codex|com\.openai\.codex' }
-  chrome = { Start-Process -FilePath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--new-window', 'https://admira.live/windows95/' }
+  chrome = { Start-Process -FilePath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--new-window', "https://admira.live/windows95/?pc=$Pc" }
 }
 function Primera($app) { @(Ventanas | Where-Object { $_.app -eq $app })[0] }
 function Asegurar($app) {

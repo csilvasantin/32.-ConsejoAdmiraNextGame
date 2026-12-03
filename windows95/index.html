@@ -5733,7 +5733,8 @@ function dispatchRun(r){
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
-  if(r.action==='hackeo'){ openHackeo(); return; }
+  if(r.action==='hackeo'){ openHackeo(r.modo); return; }
+  if(r.action==='equipo'){ hackeoGuardaPc(r.pc); hackeoVigila(); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
@@ -12256,47 +12257,87 @@ function startPrograms(){
     {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }}
   ];
 }
-/* Hackeo (Carlos t1296u, 3-dic-2026): efecto a pantalla completa DENTRO de Win95
-   (columna central del 25/50/25). Esc o «Parar» vuelven al escritorio. No abre otra ventana. */
-var HACKEO={on:false,esc:null,msg:null};
-function closeHackeo(){
+/* Hackeo (Carlos t1296u/t1297u, 3-dic-2026), DENTRO de Win95 (columna central del 25/50/25), Esc vuelve al escritorio.
+   · «hackeo» (Documentos → Hackeo / Ejecutar) abre el LANZADOR: parrilla de los 5 AdmiraNeXT con velocidad y proyecto.
+   · Cada AdmiraNeXT (01–05) vigila /api/win95/hackeo (solo con sesión) y, cuando el lanzador lanza, abre su vista a
+     pantalla completa con el código de su proyecto principal. «hackeo pc» abre esa vista a mano. No abre otra ventana.
+   · La identidad del equipo sale de ?pc=NN (o ?equipo=NN) y se guarda aquí; «equipo NN» en Ejecutar también. */
+var HACKEO={on:false,modo:'',esc:null,msg:null,sesion:'',vigila:false,ultLatido:0};
+var HACKEO_PC_KEY='win95_pc', HACKEO_DESC_KEY='win95_hackeo_descartado';
+function hackeoPcId(){
+  var pc='';
+  try{ var q=new URLSearchParams(location.search); pc=(q.get('pc')||q.get('equipo')||'').replace(/[^0-9]/g,''); }catch(e){}
+  if(!pc){ try{ pc=(localStorage.getItem(HACKEO_PC_KEY)||'').replace(/[^0-9]/g,''); }catch(e2){} }
+  var n=parseInt(pc,10);
+  return (n>=1&&n<=5)?('0'+n):'';
+}
+function hackeoGuardaPc(pc){ try{ localStorage.setItem(HACKEO_PC_KEY,pc); }catch(e){} }
+function closeHackeo(manual){
   var o=qs('#hackeoOverlay'), fr=qs('#hackeoFrame');
+  if(manual&&HACKEO.modo==='pc'&&HACKEO.sesion){ try{ sessionStorage.setItem(HACKEO_DESC_KEY,HACKEO.sesion); }catch(e0){} }
   if(fr) try{ fr.src='about:blank'; }catch(e){}
   if(o){ o.classList.remove('on'); o.hidden=true; }
-  HACKEO.on=false;
+  HACKEO.on=false; HACKEO.modo='';
   if(HACKEO.esc){ document.removeEventListener('keydown',HACKEO.esc,true); HACKEO.esc=null; }
 }
-function openHackeo(){
-  closeHackeo();
+function openHackeo(modo,sesion){
+  closeHackeo(false);
   var o=qs('#hackeoOverlay'), fr=qs('#hackeoFrame');
   if(!o||!fr) return;
   if(typeof closeStart==='function') closeStart();
-  var pc='';
-  try{
-    var q=new URLSearchParams(location.search);
-    pc=(q.get('pc')||q.get('equipo')||'').replace(/[^0-9]/g,'').slice(0,2);
-  }catch(e){}
-  fr.src='hackeo.html?pc='+encodeURIComponent(pc)+'&zona=centro&vel=1';
+  var pc=hackeoPcId();
+  if(modo!=='pc') modo='control';
+  var url;
+  if(modo==='control') url='hackeo-control.html';
+  else url='hackeo.html?pc='+encodeURIComponent(pc)+'&zona=centro'+(pc?('&sync=1'+(sesion?'':'&libre=1')):'&vel=1');
+  fr.src=url;
   o.hidden=false; o.classList.add('on');
-  HACKEO.on=true;
+  HACKEO.on=true; HACKEO.modo=modo; HACKEO.sesion=sesion||'';
   function onEsc(e){
     if(!e||(e.key!=='Escape'&&e.key!=='Esc')) return;
     if(!HACKEO.on) return;
     e.preventDefault(); e.stopPropagation();
-    closeHackeo();
+    closeHackeo(true);
   }
   HACKEO.esc=onEsc;
   document.addEventListener('keydown',onEsc,true);
   if(!HACKEO.msg){
     HACKEO.msg=function(e){
       var d=e&&e.data;
-      if(!d||d.type!=='win95:hackeo-cerrar') return;
+      if(!d||(d.type!=='win95:hackeo-cerrar'&&d.type!=='win95:hackeo-parado')) return;
       if(e.origin&&e.origin!=='null'&&e.origin!==location.origin) return;
-      closeHackeo();
+      closeHackeo(d.type==='win95:hackeo-cerrar');
     };
     window.addEventListener('message',HACKEO.msg);
   }
   try{ fr.focus(); }catch(e2){}
+}
+/* Vigilancia del lanzador: solo en equipos identificados (01–05) y solo con sesión. */
+function hackeoVigila(){
+  if(HACKEO.vigila) return;
+  var pc=hackeoPcId(); if(!pc) return;
+  HACKEO.vigila=true;
+  function paso(){
+    var espera=3000;
+    fetch('/api/win95/hackeo',{credentials:'same-origin',cache:'no-store'})
+      .then(function(r){ if(!r.ok){ espera=20000; return null; } return r.json(); })
+      .catch(function(){ espera=20000; return null; })
+      .then(function(d){
+        if(d&&d.ok){
+          var ahora=Date.now();
+          if(ahora-HACKEO.ultLatido>5000){
+            HACKEO.ultLatido=ahora;
+            try{ fetch('/api/win95/hackeo',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'latido',pc:pc})}).catch(function(){}); }catch(e){}
+          }
+          var mio=d.activo&&d.pcs&&d.pcs.indexOf(pc)>=0;
+          var desc=''; try{ desc=sessionStorage.getItem(HACKEO_DESC_KEY)||''; }catch(e1){}
+          if(mio&&!HACKEO.on&&d.sesion!==desc) openHackeo('pc',d.sesion);
+          else if(!mio&&HACKEO.on&&HACKEO.modo==='pc') closeHackeo(false);
+        }
+        setTimeout(paso,espera);
+      });
+  }
+  paso();
 }
 function startDemoShortcuts(){
   var L=window.Win95Demos, list=[];
@@ -13918,9 +13959,10 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='hackeo') openHackeo(); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
+  try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
   MODE='attract'; RUN.token++; var tk=RUN.token;     // durante la carga, un toque la salta
   ghostEl.style.display='none'; ctaEl.style.display='none'; hintEl.style.display='none';
   bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } });
@@ -14275,7 +14317,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-hackeo-centro';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-hackeo-control';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

@@ -45,8 +45,9 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[2].ico, "demoPan");
   assert.equal(list[2].action, null);
   assert.equal(list[3].id, "xtore-segmentado");
+  assert.equal(list[3].label, "Demo Zapatillas");
+  assert.equal(list[3].action, "demo-zapatillas");
   assert.equal(list[3].url, "https://admira.tv/videoanalytics/xtore/");
-  assert.equal(list[3].action, "open-tab");
   assert.equal(existsSync(join(root, "windows95/demo-zapatillas.html")), true);
   assert.equal(list[4].id, "matrix");
   assert.equal(list[4].label, "Demo Matrix");

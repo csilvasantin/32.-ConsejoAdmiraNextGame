@@ -39,6 +39,7 @@ export const HELP_TEXT = [
   'DEMO Y AYUDA',
   '  demo                           — demostración del ratón fantasma',
   '  sincro · philips07             — panel Sincro Philips07 (ojos remotos y pruebas)',
+  '  zapatillas · segmentado        — demo Zapatillas (Sincro + Xtore + kiosko)',
   '  streamdeck · demo streamdeck   — gemelo digital del Stream Deck + telemetría en vivo',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
@@ -300,6 +301,9 @@ export function parseRunCommand(raw) {
   }
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };
+  }
+  if (cmd === 'zapatillas' || cmd === 'segmentado' || cmd === 'playersegmentado' || cmd === 'demo zapatillas') {
+    return { ok: true, action: 'demo-zapatillas', raw: original, canonical: 'zapatillas' };
   }
   if (cmd === 'cli' || cmd === 'deepagents' || cmd === 'command' || cmd === 'cmd' || cmd === 'terminal') {
     return { ok: true, action: 'cli', raw: original, canonical: 'cli' };

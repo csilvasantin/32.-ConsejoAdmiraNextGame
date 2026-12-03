@@ -906,6 +906,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #sincroph .sp-estado b{display:inline-block;min-width:72px}
 #sincroph .sp-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #sincroph .sp-log{color:#404040;margin:2px 0 0;line-height:13px;min-height:26px}
+#demozap .dz-intro{margin:0 0 6px;line-height:14px}
+#demozap .dz-huecos{margin:0 0 8px;padding-left:18px;max-height:210px;overflow:auto}
+#demozap .dz-huecos li{margin:0 0 5px;line-height:14px}
+#demozap .dz-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+#demozap .dz-cmd{margin:6px 0 0;padding:4px 6px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font:11px "Courier New",monospace;line-height:14px;word-break:break-all}
+#demozap .dz-nota{color:#404040;margin:6px 0 0;line-height:13px}
 #sdtwin{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #sdtwin .tb{flex:none}
 #sdtwin .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:auto;position:relative}
@@ -2848,6 +2854,20 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
+    </div>
+  </div>
+  <div id="demozap" class="win dlg" style="left:100px;top:48px;width:640px;height:480px;display:none" aria-label="Demo Zapatillas">
+    <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Demo Zapatillas</span><span class="x" data-min="demozap">_</span><span class="x gap" data-close="demozap">×</span></div>
+    <div class="body">
+      <p class="dz-intro">Un clic aquí abre el panel Sincro Philips07 y Xtore. Para quitar el selector de pestaña de Puerta Cam, arranca el kiosko dedicado en un AdmiraNeXT (no uses el monitor 1 del 02 o del 04).</p>
+      <ol class="dz-huecos" id="dzHuecos"></ol>
+      <div class="dz-acc">
+        <button class="btn" id="dzSincro" type="button">Abrir Sincro</button>
+        <button class="btn" id="dzXtore" type="button">Abrir Xtore</button>
+        <button class="btn" id="dzCopiar" type="button">Copiar comando del kiosko</button>
+      </div>
+      <p class="dz-cmd" id="dzCmd"></p>
+      <p class="dz-nota" id="dzNota">El primer login de IEU y de admira.tv en el perfil del kiosko es tuyo. El token de los ojos remotos no se crea ni se lee desde aquí.</p>
     </div>
   </div>
   <div id="sincroph" class="win dlg" style="left:120px;top:40px;width:640px;height:480px;display:none" aria-label="Sincro Philips07">
@@ -5564,6 +5584,7 @@ function dispatchRun(r){
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
+  if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
@@ -12038,6 +12059,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
+  if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
@@ -12238,6 +12260,37 @@ async function spProbar(boton){
     if(!r.ok||j.ok===false){ if(qs('#spCambio')) qs('#spCambio').textContent='error ' + r.status + (j.error?(' · '+j.error):''); SP.enviando=false; return; }
     setTimeout(spRefrescar, 800);
   }catch(e){ if(qs('#spCambio')) qs('#spCambio').textContent='no se pudo enviar'; SP.enviando=false; }
+}
+function openDemoZapatillas(){
+  var L=window.Win95DemoZapatillas; var w=qs('#demozap'); if(!w||!L) return;
+  var ol=qs('#dzHuecos');
+  if(ol && !ol.getAttribute('data-dz')){
+    ol.setAttribute('data-dz','1'); ol.innerHTML='';
+    (L.HUECOS||[]).forEach(function(h){
+      var li=document.createElement('li');
+      li.innerHTML='<b></b> — <span></span>';
+      li.querySelector('b').textContent=h.titulo;
+      li.querySelector('span').textContent=h.detalle;
+      ol.appendChild(li);
+    });
+  }
+  var cmd=qs('#dzCmd'); if(cmd) cmd.textContent=(L.comandoArranque&&L.comandoArranque())||L.COMANDO_KIOSKO||'';
+  if(!w._dz){
+    w._dz=true;
+    var bS=qs('#dzSincro'), bX=qs('#dzXtore'), bC=qs('#dzCopiar');
+    if(bS) bS.addEventListener('click', function(){ openSincroPhilips(); });
+    if(bX) bX.addEventListener('click', function(){ try{ window.open(L.XTORE_URL,'_blank','noopener'); }catch(e){} });
+    if(bC) bC.addEventListener('click', function(){
+      var t=(L.comandoArranque&&L.comandoArranque())||'';
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function(){});
+      var n=qs('#dzNota'); if(n) n.textContent='Comando copiado. Pévalo en un AdmiraNeXT. En el 02 y el 04, solo en el monitor de pruebas.';
+    });
+  }
+  w.style.display='block';
+  if(TASKS.demozap&&TASKS.demozap.min) toggleTask('demozap');
+  addTask('demozap','Demo Zapatillas','demoAdmira',[w]); focusWin(w);
+  openSincroPhilips();
+  try{ window.open(L.XTORE_URL,'_blank','noopener'); }catch(e){}
 }
 function openSincroPhilips(){
   var w=qs('#sincroph'); if(!w) return;
@@ -12666,6 +12719,7 @@ function fillStartSub(kind){
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
+    item('demoAdmira','Demo Zapatillas…',function(){ openDemoZapatillas(); });
     item('demoSD','Demo StreamDeck…',function(){ openSdTwin({limpio:false}); });
     item('startSettings','Dispositivos AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
@@ -13821,6 +13875,12 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95SincroPhilips from '/win95-sincro-philips07-lib.mjs?v=20261202-sincro';
   window.Win95SincroPhilips = Win95SincroPhilips;
   window.dispatchEvent(new Event('win95-sincro-philips-ready'));
+</script>
+<script type="module">
+  /* Demo Zapatillas (3-dic-2026, t160u): orquesta Sincro + Xtore; el kiosko quita el selector. */
+  import * as Win95DemoZapatillas from '/win95-demo-zapatillas-lib.mjs?v=20261203-zapatillas';
+  window.Win95DemoZapatillas = Win95DemoZapatillas;
+  window.dispatchEvent(new Event('win95-demo-zapatillas-ready'));
 </script>
 <script type="module">
   /* Demo StreamDeck (2-dic-2026, t1288u): gemelo digital + telemetría en vivo del Stream Deck XL (AdmiraNeXT01). */

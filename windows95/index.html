@@ -903,6 +903,36 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #sincroph .sp-estado b{display:inline-block;min-width:72px}
 #sincroph .sp-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #sincroph .sp-log{color:#404040;margin:2px 0 0;line-height:13px;min-height:26px}
+#sdtwin{flex-direction:column;overflow:hidden;box-sizing:border-box}
+#sdtwin .tb{flex:none}
+#sdtwin .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:auto;position:relative}
+#sdtwin .sd-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+#sdtwin .sd-bar .btn{min-width:0;padding:0 8px}
+#sdtwin .sd-bar .btn.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;background:#d8d8d8;font-weight:bold}
+#sdtwin .sd-estado{color:#404040;line-height:13px;min-height:13px;flex:1 1 200px}
+#sdtwin .sd-cols{display:flex;gap:6px;flex:none}
+#sdtwin .sd-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+#sdtwin h4{margin:0 0 3px;font-size:11px;line-height:15px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+#sdtwin .sd-badge{display:inline-block;padding:0 4px;color:#fff;background:#808080;font-size:9px;line-height:13px;white-space:nowrap}
+#sdtwin .sd-badge.ok{background:#008000}#sdtwin .sd-badge.no{background:#c00000}#sdtwin .sd-badge.rep{background:#6a2fb0}#sdtwin .sd-badge.warn{background:#c07000}
+#sdtwin .sd-vis{height:188px;background:#000;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff}
+#sdtwin .sd-frame{position:absolute;left:0;top:0;width:200%;height:200%;border:0;background:#101018;transform:scale(.5);transform-origin:0 0}
+#sdtwin [hidden]{display:none!important}
+#sdtwin .sd-cara{width:92%;max-width:400px;aspect-ratio:2/1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(4,1fr);gap:3px;padding:4px;background:#1a1a1a;border-radius:4px;box-sizing:border-box;transition:box-shadow .2s}
+#sdtwin .sd-cara.pulso{box-shadow:0 0 0 3px #ffd000}
+#sdtwin .sd-k{display:block;padding:0;border:0;border-radius:2px;background-color:#000;background-image:var(--sd-cara,none);background-size:800% 400%;cursor:default;outline:none;position:relative}
+#sdtwin .sd-virt .sd-k{cursor:pointer}
+#sdtwin .sd-virt .sd-k:hover{box-shadow:0 0 0 2px #00aaff}
+#sdtwin .sd-k.on{box-shadow:0 0 0 3px #ffd000;filter:brightness(1.5)}
+#sdtwin .sd-vacio{position:absolute;color:#c0c0c0;padding:10px;text-align:center;line-height:14px}
+#sdtwin .sd-nota{position:absolute;left:4px;bottom:3px;right:4px;color:#ffe080;font-size:10px;text-align:center;pointer-events:none}
+#sdtwin .sd-lv{height:92px;overflow:auto;background:#fff;margin:4px 0 0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#sdtwin .sd-ev{height:66px;flex:none;margin-top:5px}
+#sdtwin .lvr{height:15px;line-height:15px}
+#sdtwin .sd-hbtn{display:none;flex:none;align-self:flex-end;margin-top:3px;min-width:0;height:16px;line-height:12px;padding:0 6px;font-size:10px;opacity:.55}
+#sdtwin.sd-limpio .sd-hbtn{display:block}
+#sdtwin.sd-limpio .sd-bar,#sdtwin.sd-limpio .sd-pie{display:none}
+#sdtwin .sd-pie{flex:none;margin:4px 0 0;color:#404040;line-height:13px}
 #asistf.win{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #asistf.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden}
 #asistf .asist-globo{position:relative;margin:0 0 12px;padding:6px 8px;background:#ffffe1;border:1px solid #000;box-shadow:2px 2px 0 #808080;min-height:56px;line-height:14px;font:12px "MS Sans Serif",Tahoma,sans-serif;color:#000}
@@ -2801,6 +2831,34 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
   </div>
+  <div id="sdtwin" class="win dlg sd-limpio" data-display="flex" style="left:36px;top:18px;width:900px;height:562px;display:none" aria-label="Demo StreamDeck">
+    <div class="tb"><span data-ico="demoSD"></span><span class="t">Demo StreamDeck · gemelo digital y telemetría en vivo</span><span class="x" data-min="sdtwin">_</span><span class="x" data-max="sdtwin" title="Maximizar">□</span><span class="x gap" data-close="sdtwin">×</span></div>
+    <div class="body">
+      <div class="sd-bar" id="sdBar">
+        <button class="btn on" id="sdV3d" type="button">Gemelo 3D</button>
+        <button class="btn" id="sdV2d" type="button">Teclas virtuales</button>
+        <button class="btn" id="sdAct" type="button">Actualizar</button>
+        <button class="btn" id="sdPausa" type="button">Pausar</button>
+        <button class="btn" id="sdLimpio" type="button" title="Oculta esta barra (tecla H)">Ocultar opciones (H)</button>
+        <span class="sd-estado" id="sdEstado" role="status"></span>
+      </div>
+      <div class="sd-cols">
+        <section class="sd-col" aria-label="Objeto físico">
+          <h4>Objeto físico · AdmiraNeXT01 <b class="sd-badge" id="sdFisB">…</b></h4>
+          <div class="sd-vis"><div class="sd-cara" id="sdCaraF"></div><div class="sd-vacio" id="sdVacioF">Leyendo la cara del Stream Deck…</div></div>
+          <div class="sd-lv" id="sdLvF" aria-label="Telemetría del objeto físico"></div>
+        </section>
+        <section class="sd-col" aria-label="Gemelo digital">
+          <h4>Gemelo digital · <span id="sdGemT">3D</span> <b class="sd-badge" id="sdGemB">…</b></h4>
+          <div class="sd-vis"><iframe class="sd-frame" id="sdFrame3d" title="Gemelo 3D del Stream Deck XL" referrerpolicy="no-referrer"></iframe><div class="sd-cara sd-virt" id="sdCaraV" hidden></div><div class="sd-nota" id="sdNotaV" hidden>Teclas virtuales SIMULADAS: no se envía nada a los players ni al deck.</div></div>
+          <div class="sd-lv" id="sdLvG" aria-label="Telemetría del gemelo digital"></div>
+        </section>
+      </div>
+      <div class="sd-lv sd-ev" id="sdLvE" aria-label="Registro de eventos"></div>
+      <p class="sd-pie" id="sdPie">Datos reales del puente del Stream Deck XL de AdmiraNeXT01 (admira.store), cada 2 s. La nube dice que se ha usado el deck, no qué tecla. Tecla H: oculta o muestra las opciones.</p>
+      <button class="btn sd-hbtn" id="sdH" type="button" title="Mostrar u ocultar las opciones (tecla H)">▼ Opciones (H)</button>
+    </div>
+  </div>
   <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
@@ -3025,6 +3083,7 @@ var CONFIG = {
     demoPan:'icons/demo-pan-32.png?v=20261128-r345',
     demoMatrix:'icons/demo-matrix-32.png?v=20261128-r356',
     demoVent:'icons/demo-ventiladores-32.png?v=20261202-vent',
+    demoSD:'icons/demo-streamdeck-32.png?v=20261202-sd',
     ssaver:'icons/ssaver.png',
     amp:'icons/amp.png?v=20261127-r329',
     browser:'icono_netscape.png',
@@ -5454,6 +5513,7 @@ function dispatchRun(r){
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
+  if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
@@ -5507,6 +5567,7 @@ function openRunDlg(){
     +'<div><b>asistentes</b> — abre la lista para elegir</div>'
     +'<div><b>asistente cerrar</b> — oculta el asistente</div>'
     +'</div>'
+    +'<p class="run-asist-mas"><b>streamdeck</b> (o <b>demo streamdeck</b>) — gemelo digital del Stream Deck y telemetría en vivo del físico y del digital.</p>'
     +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
     +'</div>'
     +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off"></label>'
@@ -11759,6 +11820,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
+  if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
   openBrowser();
@@ -11970,6 +12032,165 @@ function openSincroPhilips(){
   SP.timer=setInterval(spRefrescar, 2000);
 }
 function closeSincroPhilips(){ var w=qs('#sincroph'); if(!w) return; w.style.display='none'; removeTask('sincroph'); if(SP.timer){ clearInterval(SP.timer); SP.timer=null; } }
+var SDT={timer:null,cableado:false,f:null,prev:null,v:null,reg:[],pulsos:0,ultimaPulsacion:null,ultimaAccion:'',caraHash:'',caraUrl:'',vista:'3d',limpio:true,pausa:false,busy:false,lastRtt:null,t3d:null,celdas:false};
+function sdLib(){ return window.Win95StreamDeck||null; }
+function sdEstado(t){ var s=qs('#sdEstado'); if(s) s.textContent=t||''; }
+function sdLimpioSet(on){
+  SDT.limpio=!!on; var w=qs('#sdtwin'); if(w) w.classList.toggle('sd-limpio',SDT.limpio);
+  var b=qs('#sdH'); if(b) b.textContent=SDT.limpio?'▼ Opciones (H)':'▲ Ocultar (H)';
+}
+function sdVista(v){
+  SDT.vista=v==='2d'?'2d':'3d';
+  var f=qs('#sdFrame3d'), c=qs('#sdCaraV'), n=qs('#sdNotaV'), t=qs('#sdGemT');
+  if(f) f.hidden=SDT.vista!=='3d'; if(c) c.hidden=SDT.vista!=='2d'; if(n) n.hidden=SDT.vista!=='2d';
+  if(t) t.textContent=SDT.vista==='3d'?'3D':'teclas virtuales 2D';
+  var b3=qs('#sdV3d'), b2=qs('#sdV2d'); if(b3) b3.classList.toggle('on',SDT.vista==='3d'); if(b2) b2.classList.toggle('on',SDT.vista==='2d');
+}
+function sdCeldas(box,interactivo){
+  if(!box||box.getAttribute('data-sd')==='1') return;
+  box.setAttribute('data-sd','1'); box.innerHTML='';
+  var L=sdLib(); if(!L) return;
+  for(var r=0;r<L.FILAS;r++) for(var c=0;c<L.COLS;c++){
+    var k=document.createElement(interactivo?'button':'div'); k.className='sd-k'; if(interactivo) k.type='button';
+    k.setAttribute('data-f',r); k.setAttribute('data-c',c);
+    k.style.backgroundPosition=(c*100/(L.COLS-1))+'% '+(r*100/(L.FILAS-1))+'%';
+    if(interactivo) k.setAttribute('aria-label','Tecla virtual fila '+(r+1)+' columna '+(c+1));
+    box.appendChild(k);
+  }
+}
+function sdTitulos(){
+  var f=SDT.f, L=sdLib(); if(!f||!L) return;
+  [qs('#sdCaraF'),qs('#sdCaraV')].forEach(function(box){
+    if(!box) return;
+    qsa('.sd-k',box).forEach(function(k){
+      var t=null; (f.teclas||[]).forEach(function(x){ if(x.fila===+k.getAttribute('data-f')&&x.col===+k.getAttribute('data-c')) t=x; });
+      k.title=t?((t.titulo?('«'+t.titulo+'» · '):'')+t.accion):('Tecla '+((+k.getAttribute('data-f'))*L.COLS+(+k.getAttribute('data-c'))+1)+' · sin acción');
+    });
+  });
+}
+function sdCara(){
+  var f=SDT.f; if(!f||!f.ok||!f.hash||f.hash===SDT.caraHash) return Promise.resolve();
+  var hash=f.hash;
+  return fetch(sdLib().CARA_URL,{credentials:'include',cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error(String(r.status));
+    return r.blob();
+  }).then(function(b){
+    var u=URL.createObjectURL(b), old=SDT.caraUrl; SDT.caraUrl=u; SDT.caraHash=hash;
+    ['#sdCaraF','#sdCaraV'].forEach(function(id){ var x=qs(id); if(x) x.style.setProperty('--sd-cara','url("'+u+'")'); });
+    if(SDT.v){ SDT.v.caraHash=hash; SDT.v.caraEn=Date.now(); }
+    if(old) setTimeout(function(){ URL.revokeObjectURL(old); },2000);
+    var v=qs('#sdVacioF'); if(v) v.hidden=true;
+  }).catch(function(){ var v=qs('#sdVacioF'); if(v&&!SDT.caraUrl){ v.hidden=false; v.textContent='No se pudo leer la cara del Stream Deck.'; } });
+}
+function sdBadges(){
+  var f=SDT.f, L=sdLib(), a=qs('#sdFisB'), g=qs('#sdGemB'); if(!L||!a||!g) return;
+  function pon(el,cls,txt){ el.className='sd-badge '+cls; el.textContent=txt; }
+  if(!f||!f.ok){ pon(a,'warn','SIN DATOS'); pon(g,'warn','SIN DATOS'); return; }
+  if(!f.enLinea) pon(a,'no','SIN SEÑAL'); else if(f.estado==='reposo') pon(a,'rep','EN LÍNEA · REPOSO'); else pon(a,'ok','EN LÍNEA · ACTIVO');
+  var s=L.estadoSincro(f,Date.now());
+  pon(g,s.codigo==='sincronizado'?'ok':(s.codigo==='retrasado'?'warn':'no'),s.codigo==='sincronizado'?'SINCRONIZADO':(s.codigo==='retrasado'?'RETRASADO':'SIN PUENTE'));
+}
+function sdGrid(box,id,cols,filas,def,valor,fmt){
+  if(!box) return;
+  var y=box.scrollTop;
+  var list=gridAplicar(filas.slice(),id,def,valor);
+  box.innerHTML=lvHeader(cols,{gridId:id,sortDef:def})+list.map(function(r,i){ return lvRow(i,cols,fmt(r),false); }).join('');
+  box.scrollTop=y;
+  wireGridSort(box,id,sdPintar,def);
+}
+function sdPintar(){
+  var L=sdLib(); if(!L) return;
+  var f=SDT.f, t=Date.now();
+  sdBadges();
+  var vm=function(r,k){ return k==='Métrica'?r.metrica:(k==='Valor'?r.valor:(k==='Hora'?r.hora:'')); };
+  var fm=function(r){ return [esc(r.metrica),esc(r.valor),esc(r.hora?L.horaMadrid(r.hora):'—')]; };
+  sdGrid(qs('#sdLvF'),'sd-fisico',L.COLUMNAS_FISICO.map(function(c){ return c.slice(); }),L.filasFisico(f,t,{pulsaciones:SDT.pulsos,ultimaPulsacion:SDT.ultimaPulsacion,ultimaAccion:SDT.ultimaAccion,caraEn:SDT.v&&SDT.v.caraEn}),null,vm,fm);
+  sdGrid(qs('#sdLvG'),'sd-gemelo',L.COLUMNAS_GEMELO.map(function(c){ return c.slice(); }),L.filasGemelo(f,SDT.v,t),null,vm,fm);
+  var evc=L.COLUMNAS_EVENTOS.map(function(c){ return c.slice(); });
+  sdGrid(qs('#sdLvE'),'sd-eventos',evc,SDT.reg.length?SDT.reg:[{ts:t,origen:'Win95',evento:'Esperando eventos…',detalle:'Se anotan los cambios reales del deck físico y las pulsaciones del gemelo.'}],{key:'Hora',dir:-1},
+    function(r,k){ return k==='Hora'?r.ts:(k==='Origen'?r.origen:(k==='Evento'?r.evento:(k==='Detalle'?r.detalle:''))); },
+    function(r){ return [esc(L.horaMadrid(r.ts)),esc(r.origen),esc(r.evento),esc(r.detalle)]; });
+}
+function sdAnotar(evs){ var L=sdLib(); if(!L||!evs||!evs.length) return; SDT.reg=L.anotar(SDT.reg,evs); }
+function sdPulso(){
+  var c=qs('#sdCaraF'); if(!c) return; c.classList.add('pulso'); setTimeout(function(){ c.classList.remove('pulso'); },1200);
+}
+function sdSondeo(manual){
+  var w=qs('#sdtwin'), L=sdLib(); if(!w||!L||SDT.busy) return;
+  if(!manual&&(SDT.pausa||w.style.display==='none')) return;
+  SDT.busy=true;
+  fetch(L.ESTADO_URL,{credentials:'include',cache:'no-store',headers:{accept:'application/json'}}).then(function(r){
+    if(r.status===401){ sdEstado('Entra en admira.live para ver la telemetría del Stream Deck.'); return null; }
+    return r.ok?r.json():null;
+  }).then(function(j){
+    if(!j||!j.ok){ if(j===null&&!SDT.f) sdEstado('No se pudo leer la telemetría. Reintentando…'); if(!SDT.f){ SDT.f=L.normalizarFisico(null,Date.now(),null); } sdPintar(); return; }
+    var prev=SDT.f, cur=j.fisico;
+    var evs=prev?L.detectarEventos(prev,cur,Date.now()):[{ts:Date.now(),origen:'Win95',evento:'Telemetría conectada',detalle:cur.ok?(cur.enLinea?'El Stream Deck XL de '+cur.maquina+' está en línea · '+cur.estado:'El puente del Stream Deck no da señal'):'Sin datos de la nube'}];
+    evs.forEach(function(e){ if(e.evento==='Pulsación en el deck físico'||e.evento==='Deck tocado: sale de reposo'){ SDT.pulsos++; SDT.ultimaPulsacion=e.ts; SDT.ultimaAccion='tecla exacta: sin dato · página «'+cur.pagina+'»'; sdPulso(); } });
+    sdAnotar(evs);
+    SDT.f=cur; SDT.lastRtt=j.rttMs;
+    sdEstado('Actualizado '+L.horaMadrid(Date.now())+' (hora de Madrid)');
+    sdCara().then(sdTitulos); sdPintar();
+  }).catch(function(){ sdEstado('No se pudo leer la telemetría. Reintentando…'); }).then(function(){ SDT.busy=false; });
+}
+function sdVirtualPulsar(fila,col){
+  var L=sdLib(); if(!L) return;
+  var r=L.pulsarVirtual(SDT.v,fila,col,SDT.f,Date.now()); SDT.v=r.v; if(r.evento) sdAnotar([r.evento]);
+  var k=qs('#sdCaraV .sd-k[data-f="'+fila+'"][data-c="'+col+'"]'); if(k){ k.classList.add('on'); setTimeout(function(){ k.classList.remove('on'); },450); }
+  sdPintar();
+}
+function sdCablear(){
+  if(SDT.cableado) return; SDT.cableado=true;
+  var w=qs('#sdtwin'); if(!w) return;
+  qs('[data-close="sdtwin"]',w).addEventListener('click',closeSdTwin);
+  var mn=qs('[data-min="sdtwin"]',w); if(mn) mn.addEventListener('click',function(){ minimize('sdtwin'); });
+  makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#sdV3d').addEventListener('click',function(){ sdVista('3d'); });
+  qs('#sdV2d').addEventListener('click',function(){ sdVista('2d'); });
+  qs('#sdAct').addEventListener('click',function(){ sdSondeo(true); });
+  qs('#sdPausa').addEventListener('click',function(){ SDT.pausa=!SDT.pausa; qs('#sdPausa').textContent=SDT.pausa?'Reanudar':'Pausar'; sdEstado(SDT.pausa?'En pausa: no se actualiza.':''); });
+  qs('#sdLimpio').addEventListener('click',function(){ sdLimpioSet(true); });
+  qs('#sdH').addEventListener('click',function(){ sdLimpioSet(!SDT.limpio); });
+  qs('#sdCaraV').addEventListener('click',function(e){ var k=e.target.closest('.sd-k'); if(!k) return; sdVirtualPulsar(+k.getAttribute('data-f'),+k.getAttribute('data-c')); });
+  document.addEventListener('keydown',function(e){
+    var L=sdLib(); if(!L||!L.esTeclaLimpia(e)) return;
+    if(w.style.display==='none'||w.classList.contains('inactive')) return;
+    e.preventDefault(); sdLimpioSet(!SDT.limpio);
+  },true);
+  var fr=qs('#sdFrame3d');
+  fr.addEventListener('load',function(){ if(fr.getAttribute('src')&&fr.getAttribute('src')!=='about:blank'){ clearTimeout(SDT.t3d); if(SDT.v) SDT.v.cargado3d=true; sdPintar(); } });
+}
+function openSdTwin(opts){
+  var w=qs('#sdtwin'), L=sdLib(); if(!w) return;
+  if(!L){ msgBox('Demo StreamDeck','Cargando el módulo… Reintente en unos segundos.'); return; }
+  opts=opts||{};
+  sdCablear();
+  if(!SDT.v) SDT.v=L.nuevoVirtual();
+  sdCeldas(qs('#sdCaraF'),false); sdCeldas(qs('#sdCaraV'),true);
+  sdLimpioSet(opts.limpio!==false); sdVista('3d');
+  w.style.display='flex';
+  if(TASKS.sdtwin&&TASKS.sdtwin.min) toggleTask('sdtwin');
+  addTask('sdtwin','Demo StreamDeck','demoSD',[w]); focusWin(w);
+  if(!w.classList.contains('max')) winMaximize(w);
+  var fr=qs('#sdFrame3d');
+  if(fr&&(!fr.getAttribute('src')||fr.getAttribute('src')==='about:blank')){
+    SDT.v.cargado3d=null; fr.src=L.GEMELO_URL;
+    clearTimeout(SDT.t3d); SDT.t3d=setTimeout(function(){ if(SDT.v&&SDT.v.cargado3d===null){ SDT.v.cargado3d=false; sdPintar(); } },15000);
+  }
+  SDT.pausa=false; var pb=qs('#sdPausa'); if(pb) pb.textContent='Pausar';
+  sdPintar(); sdSondeo(true);
+  if(SDT.timer) clearInterval(SDT.timer);
+  SDT.timer=setInterval(function(){ sdSondeo(false); },L.POLL_MS);
+}
+function closeSdTwin(){
+  var w=qs('#sdtwin'); if(!w) return;
+  w.style.display='none'; removeTask('sdtwin');
+  if(SDT.timer){ clearInterval(SDT.timer); SDT.timer=null; }
+  clearTimeout(SDT.t3d);
+  var fr=qs('#sdFrame3d'); if(fr) fr.src='about:blank';   /* para el 3D: no consume GPU con la ventana cerrada */
+  if(SDT.v) SDT.v.cargado3d=null;
+}
 var MATRIX_DEMO={on:false,token:0,esc:null};
 function cancelDemoMatrix(){
   if(!MATRIX_DEMO.on&&!MATRIX_DEMO.esc) { MATRIX_DEMO.token++; return; }
@@ -12228,6 +12449,7 @@ function fillStartSub(kind){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('startSettings','AdmiraDesk…',function(){ openAdmiraDesk(); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
+    item('demoSD','Demo StreamDeck…',function(){ openSdTwin({limpio:false}); });
     item('startSettings','Dispositivos AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
   } else if(kind==='find'){
@@ -13038,6 +13260,7 @@ function cerrarProgramasArranque(){
   try{ closeArq(); }catch(e){}
   try{ closeCodex(); }catch(e){}
   try{ closeDemoVentiladores(); }catch(e){}
+  try{ closeSdTwin(); }catch(e){}
   try{ closeAsistentes(); }catch(e){}
   try{ asOcultar(); }catch(e){}
   try{ closeHelp(); }catch(e){}
@@ -13373,6 +13596,12 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
   import * as Win95SincroPhilips from '/win95-sincro-philips07-lib.mjs?v=20261202-sincro';
   window.Win95SincroPhilips = Win95SincroPhilips;
   window.dispatchEvent(new Event('win95-sincro-philips-ready'));
+</script>
+<script type="module">
+  /* Demo StreamDeck (2-dic-2026, t1288u): gemelo digital + telemetría en vivo del Stream Deck XL (AdmiraNeXT01). */
+  import * as Win95StreamDeck from '/win95-streamdeck-lib.mjs?v=20261202-sd';
+  window.Win95StreamDeck = Win95StreamDeck;
+  window.dispatchEvent(new Event('win95-streamdeck-ready'));
 </script>
 <script type="module">
   import * as Win95VerAgEscenarios from '/win95-ver-agentes-escenarios-lib.mjs?v=20261130-escenarios';

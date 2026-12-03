@@ -8825,6 +8825,20 @@ function guardarLeido(id){
   var s=leidosBandeja();
   if(s.indexOf(id)<0){ s.push(id); try{ localStorage.setItem(BANDEJA_LEIDOS_KEY, JSON.stringify(s)); }catch(e){} }
 }
+// #8009 · ronda 22: «Marcar todo como leído» desde el icono del correo de la bandeja.
+// Marca como leídos los mensajes sin leer de la lista, guarda cada id y devuelve cuántos cambió.
+function marcarTodoLeido(lista, guardar){
+  var n=0;
+  (lista||[]).forEach(function(m){ if(m&&m.unread){ m.unread=false; n+=1; if(guardar) guardar(m.id); } });
+  return n;
+}
+function trayMailMenuItems(unread, abrir, marcar){
+  return [
+    {l:'Abrir Correo Admira',b:1,fn:abrir},
+    {sep:1},
+    {l:unread>0?'Marcar todo como leído ('+unread+')':'Marcar todo como leído',dis:!(unread>0),fn:marcar}
+  ];
+}
 function tooltipBandeja(n){
   if(!n) return 'Bandeja de entrada';
   if(n===1) return 'Bandeja de entrada: 1 misión finalizada sin leer';
@@ -10804,7 +10818,7 @@ function avisoSelloNuevo(){
     e.preventDefault(); e.stopPropagation();
     var p=toStage(e), r=e.target.closest('.lvr');
     if(!r||r.closest('.lvh')){
-      popMenu([{l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},{l:'Nuevo mensaje',fn:function(){ qs('#mlNew').click(); }},{sep:1},{l:'Abrir Papelera de reciclaje',fn:openTrash}], p.x, p.y, 0);
+      popMenu([{l:'Enviar y recibir',fn:function(){ qs('#mlSend').click(); }},{l:'Nuevo mensaje',fn:function(){ qs('#mlNew').click(); }},{l:'Marcar todo como leído',dis:!MAILS.some(function(x){ return x&&x.unread; }),fn:function(){ mailMarcarTodo(); }},{sep:1},{l:'Abrir Papelera de reciclaje',fn:openTrash}], p.x, p.y, 0);
       return;
     }
     var m=mailSel(+r.getAttribute('data-i'));
@@ -10825,6 +10839,17 @@ function avisoSelloNuevo(){
   qs('#mlNew').addEventListener('click',function(){ openArq(); });
   qs('#mlReply').addEventListener('click',function(){ sfxDing(); msgBox('Responder','Para responder a '+(mailList()[MSEL]?mailList()[MSEL].from:'nadie')+', pásate por el stand de AdmiraNeXT. ;-)','info'); });
   qs('#trayMail').addEventListener('click',function(){ openMail(false); });
+  function mailMarcarTodo(){
+    var n=marcarTodoLeido(MAILS, guardarLeido);
+    updateTrayMail(); if(typeof renderMail==='function') renderMail();
+    if(!n) sfxDing();
+    return n;
+  }
+  qs('#trayMail').addEventListener('contextmenu',function(e){   // #8009
+    e.preventDefault(); e.stopPropagation();
+    var p=toStage(e), unread=MAILS.filter(function(x){ return x&&x.unread; }).length;
+    popMenu(trayMailMenuItems(unread,function(){ openMail(false); },mailMarcarTodo), p.x, p.y, 0);
+  });
   qs('[data-close="mail"]').addEventListener('click',closeMail);
   qs('[data-min="mail"]').addEventListener('click',function(){ minimize('mail'); });
   mailReset();

@@ -31,6 +31,26 @@
   #hkProjCount { font-size: 1.05em; font-weight: 700; color: #0a0a0a; background: #9fe6b0; border-radius: 6px; padding: 4px 9px; letter-spacing: 1px; white-space: nowrap; }
   #hkCorpusTotal:empty, #hkProjCount:empty { display: none; }
   .tile > h2 .lin { color: #7fbf8f; font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* Lenguajes en que está programado todo (Carlos t1305u): barra apilada junto al Σ; clic = desglose total y por proyecto. Cifras REALES del corpus. */
+  #hkLang { display: inline-flex; flex-direction: column; gap: 3px; min-width: 15vmin; cursor: pointer; flex: none; }
+  #hkLang:empty { display: none; }
+  #hkLang .barra { display: flex; height: 1.5vmin; min-height: 9px; border: 1px solid var(--verde2); border-radius: 3px; overflow: hidden; }
+  #hkLang .barra i { display: block; height: 100%; }
+  #hkLang .txt { font-size: .9em; color: #9effb0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #panelLang { position: fixed; z-index: 20; top: 13vmin; left: 1.6vmin; width: min(62vmin, 92vw); max-height: 80vh; overflow: auto; background: #001a08; border: 1px solid var(--verde); border-radius: .6vmin; padding: 1vmin 1.4vmin; font-size: clamp(10px, 1.35vmin, 18px); box-shadow: 0 1vmin 4vmin rgba(0,0,0,.8); display: none; }
+  #panelLang.abierto { display: block; }
+  #panelLang h3 { margin: .2em 0 .5em; color: #fff; font-size: 1.05em; letter-spacing: .08em; }
+  #panelLang table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #panelLang td, #panelLang th { padding: .12em .5em; text-align: right; border-bottom: 1px solid #0b3d1a; } #panelLang td:first-child, #panelLang th:first-child { text-align: left; }
+  #panelLang .sw { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .5em; vertical-align: -1px; }
+  #panelLang .nota { color: #7fbf8f; font-size: .9em; margin-top: .6em; }
+  /* Nivel de programación (Carlos t1305u) */
+  #niveles button { padding: .2em .6em; } #niveles .rotulo-nivel { color: #7fbf8f; margin-right: .5vmin; }
+  .tile > h2 .niv { display: none; border: 1px solid currentColor; border-radius: .3em; padding: 0 .4em; font-weight: 700; }
+  .tile.nv-go > h2 .niv, .tile.nv-rust > h2 .niv, .tile.nv-asm > h2 .niv { display: inline; }
+  .tile.nv-go { --codigo: #7fe7ff; } .tile.nv-rust { --codigo: #ffb06b; } .tile.nv-asm { --codigo: #ff9ce0; }
+  .tile[class*="nv-"] > h2 .niv { color: var(--codigo); } .tile[class*="nv-"] pre.cod { color: var(--codigo); text-shadow: 0 0 .3vmin var(--codigo); }
+  .pc select.nivelpc { font-size: .92em; }
   .estado { color: #9effb0; font-variant-numeric: tabular-nums; }
   .estado.act { color: #000; background: var(--verde); padding: .1em .6em; border-radius: .3em; font-weight: 700; }
   /* Franja de los 5 equipos */
@@ -68,6 +88,8 @@
     <span id="hkLineCount" title="Líneas tecleadas entre todos los paneles desde que empezó este hackeo (cada línea lleva su numeral de 10 en 10)">0 líneas</span>
   </span>
   <span id="hkProjCount" title="Proyectos AdmiraNeXT en el hackeo"></span>
+  <span id="hkLang" role="button" tabindex="0" title="En qué lenguajes está programado todo (cifras reales del corpus). Clic: desglose total y por proyecto"></span>
+  <span class="grupo" id="niveles" role="group" aria-label="Nivel de programación en el lanzador y en los cinco AdmiraNeXT"><span class="rotulo-nivel" title="Nivel de programación que se teclea en todas las pantallas">NIVEL</span></span>
   <span class="espacio"></span>
   <span class="grupo" id="vels" role="group" aria-label="Velocidad del hackeo en los cinco AdmiraNeXT"></span>
   <button id="pausa" type="button" title="Congela o reanuda los cinco equipos">⏸ Pausa</button>
@@ -76,16 +98,19 @@
   <button id="cerrar" type="button" title="Cierra este lanzador (los equipos siguen; también con Esc)">Cerrar (Esc)</button>
 </header>
 <section id="equipos" aria-label="Los cinco AdmiraNeXT"></section>
+<section id="panelLang" aria-label="Lenguajes en que está programado todo"></section>
 <main id="rejilla" aria-label="Todos los proyectos Admira"></main>
 <footer class="inf">
   <span>Los 5 AdmiraNeXT teclean el código de su proyecto en bucle hasta Esc o Parar · aquí se ven todos los proyectos</span>
+  <span id="notaNivel"></span>
   <span class="espacio"></span><span id="aviso"></span>
 </footer>
 <script type="module">
-import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, PCS, PROYECTOS, PROYECTO_PRINCIPAL_PC, VELOCIDADES } from "/win95-hackeo-lib.mjs?v=20261203-control";
+import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, PCS, PROYECTOS, PROYECTO_PRINCIPAL_PC, VELOCIDADES } from "/win95-hackeo-lib.mjs?v=20261203-niveles";
+import { traducirLineas, NIVELES, NIVEL_ETIQUETA, NIVEL_DESCRIPCION, normalizarNivel } from "/win95-hackeo-niveles.mjs?v=20261203-niveles";
 "use strict";
 var $ = function (id) { return document.getElementById(id); };
-var S = { activo: false, pcs: PCS.slice(), velocidad: 1, pausa: false, proyectos: Object.assign({}, PROYECTO_PRINCIPAL_PC), conectados: {} };
+var S = { nivel: "original", niveles: {}, activo: false, pcs: PCS.slice(), velocidad: 1, pausa: false, proyectos: Object.assign({}, PROYECTO_PRINCIPAL_PC), conectados: {} };
 var pcs = {};              // pc → { caja, sel, luz, ciclo, uno }
 var tiles = {};            // clave → { tk, pre, rotulo, asig, filas, clave, num }
 var orden = [];            // claves en el orden del corpus
@@ -103,6 +128,46 @@ function pintaTotales(idx) {
     + "\n\nTotal: " + fmt(idx.lines_total_all) + " líneas · " + fmt(idx.files_total_all) + " ficheros";
 }
 
+// Lenguajes: todo sale de index.json (lenguajes_total_all y lenguajes_unique por proyecto); nada se calcula ni se inventa aquí.
+var COLORES_LG = { JavaScript: "#f7df1e", HTML: "#ff7a45", CSS: "#4aa8ff", Python: "#5ad17a", Shell: "#c0c0c0", Swift: "#ff5a5a", TypeScript: "#3b82f6", SQL: "#d08cff", Java: "#e0a04a", Otros: "#777777" };
+var colorLg = function (lg) { return COLORES_LG[lg] || "#9aa"; };
+var pct = function (n, tot) { return tot > 0 ? (100 * n / tot) : 0; };
+var pctTxt = function (n, tot) { var v = pct(n, tot); return (v < 0.1 && n > 0 ? "<0,1" : v.toFixed(1).replace(".", ",")) + "%"; };
+function pintaLenguajes(idx) {
+  var el = $("hkLang"), panel = $("panelLang"), L = idx && idx.lenguajes_total_all;
+  if (!L || !Object.keys(L).length) { el.textContent = ""; return; }
+  var tot = 0; Object.keys(L).forEach(function (k) { tot += L[k]; });
+  var claves = Object.keys(L).sort(function (a, b) { return L[b] - L[a]; });
+  el.textContent = "";
+  var barra = document.createElement("span"); barra.className = "barra";
+  claves.forEach(function (k) { var i = document.createElement("i"); i.style.width = pct(L[k], tot) + "%"; i.style.background = colorLg(k); i.title = k + " · " + fmt(L[k]) + " líneas · " + pctTxt(L[k], tot); barra.appendChild(i); });
+  var txt = document.createElement("span"); txt.className = "txt";
+  txt.textContent = claves.slice(0, 3).map(function (k) { return k + " " + pctTxt(L[k], tot); }).join(" · ");
+  el.appendChild(barra); el.appendChild(txt);
+  el.title = "Lenguajes de las " + fmt(tot) + " líneas (sin duplicar):\n" + claves.map(function (k) { return k + ": " + fmt(L[k]) + " líneas · " + pctTxt(L[k], tot); }).join("\n") + "\n\nClic: desglose total y por proyecto";
+  var h = "<h3>EN QUÉ ESTÁ PROGRAMADO TODO · " + fmt(tot) + " líneas · " + fmt(idx.files_total_all) + " ficheros</h3><table><tr><th>Lenguaje</th><th>Líneas</th><th>%</th></tr>";
+  claves.forEach(function (k) { h += '<tr><td><span class="sw" style="background:' + colorLg(k) + '"></span>' + k + "</td><td>" + fmt(L[k]) + "</td><td>" + pctTxt(L[k], tot) + "</td></tr>"; });
+  h += "</table><h3 style=\"margin-top:.9em\">POR PROYECTO (líneas que aporta cada uno, sin duplicar)</h3><table>";
+  (idx.projects || []).forEach(function (p) {
+    var Lp = p.lenguajes_unique || {}, t = 0; Object.keys(Lp).forEach(function (k) { t += Lp[k]; });
+    var c = Object.keys(Lp).sort(function (a, b) { return Lp[b] - Lp[a]; }).slice(0, 4);
+    h += "<tr><td>" + (p.project || p.key) + "</td><td>" + fmt(t) + "</td><td style=\"text-align:left\">" + (c.length ? c.map(function (k) { return k + " " + pctTxt(Lp[k], t); }).join(" · ") : "—") + "</td></tr>";
+  });
+  h += '</table><div class="nota">Se cuenta por la extensión de cada fichero (un .html cuenta como HTML aunque lleve JS o CSS dentro). Solo ficheros fuente: no entran JSON, Markdown ni PowerShell. Cifras medidas en el corpus real; Go, Rust y ASM del selector son representaciones, no cuentan.</div>';
+  panel.innerHTML = h;
+}
+$("panelLang").addEventListener("click", function () { this.classList.remove("abierto"); });
+$("hkLang").addEventListener("click", function () { $("panelLang").classList.toggle("abierto"); });
+$("hkLang").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("panelLang").classList.toggle("abierto"); } });
+
+// ---- Niveles de programación ----
+NIVELES.forEach(function (n) {
+  var b = document.createElement("button"); b.type = "button"; b.dataset.n = n; b.textContent = NIVEL_ETIQUETA[n];
+  b.title = n === "original" ? "Código real de cada proyecto, tal cual" : "Nivel " + ({ go: "alto (servicios)", rust: "sistemas", asm: "bajo (máquina)" })[n] + ": " + NIVEL_DESCRIPCION[n] + ". Vale para el lanzador y los cinco AdmiraNeXT";
+  b.addEventListener("click", function () { mandar({ accion: "nivel", nivel: n }); });
+  $("niveles").appendChild(b);
+});
+
 // ---- Controles de velocidad ----
 VELOCIDADES.forEach(function (v) {
   var b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = "×" + v;
@@ -114,18 +179,20 @@ $("lanzar").addEventListener("click", function () { mandar({ accion: "lanzar", p
 $("parar").addEventListener("click", function () { mandar({ accion: "parar" }); });
 function cerrar() { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*"); return; } } catch (e) {} try { window.close(); } catch (e2) {} }
 $("cerrar").addEventListener("click", cerrar);
-document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); cerrar(); } });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); if ($("panelLang").classList.contains("abierto")) { $("panelLang").classList.remove("abierto"); return; } cerrar(); } });
 
 // ---- Franja de los cinco AdmiraNeXT ----
 PCS.forEach(function (pc) {
   var c = document.createElement("div"); c.className = "pc"; c.setAttribute("aria-label", "AdmiraNeXT" + pc);
   c.innerHTML = '<div class="fila"><span class="nombre">AdmiraNeXT' + pc + '</span><span class="esp"></span><span class="ciclo" title="Veces que la secuencia ha vuelto a empezar (bucle sin fin hasta Esc o Parar)"></span><span class="luz" title="Si ese AdmiraNeXT está escuchando">○</span></div>'
-    + '<div class="fila"><select aria-label="Proyecto de AdmiraNeXT' + pc + '"></select><span class="esp"></span><button type="button" class="uno">■ Parar</button></div>';
+    + '<div class="fila"><select aria-label="Proyecto de AdmiraNeXT' + pc + '"></select><span class="esp"></span><button type="button" class="uno">■ Parar</button></div>'
+    + '<div class="fila"><select class="nivelpc" aria-label="Nivel de programación de AdmiraNeXT' + pc + '" title="Nivel de este equipo (por defecto, el de todos)"><option value="heredar">nivel: = todos</option>' + NIVELES.map(function (n) { return '<option value="' + n + '">' + NIVEL_ETIQUETA[n] + "</option>"; }).join("") + "</select></div>";
   $("equipos").appendChild(c);
-  var sel = c.querySelector("select"), uno = c.querySelector("button.uno");
+  var sel = c.querySelector("select:not(.nivelpc)"), selNivel = c.querySelector("select.nivelpc"), uno = c.querySelector("button.uno");
   sel.addEventListener("change", function () { mandar({ accion: "proyecto", pc: pc, proyecto: sel.value }); });
   uno.addEventListener("click", function () { var corre = S.activo && S.pcs.indexOf(pc) >= 0; mandar(corre ? { accion: "parar", pcs: [pc] } : { accion: "lanzar", pcs: [pc] }); });
-  pcs[pc] = { caja: c, sel: sel, luz: c.querySelector(".luz"), ciclo: c.querySelector(".ciclo"), uno: uno };
+  selNivel.addEventListener("change", function () { mandar({ accion: "nivel", pc: pc, nivel: selNivel.value }); });
+  pcs[pc] = { selNivel: selNivel, caja: c, sel: sel, luz: c.querySelector(".luz"), ciclo: c.querySelector(".ciclo"), uno: uno };
 });
 function llenaSelects(claves) {
   PCS.forEach(function (pc) {
@@ -141,11 +208,11 @@ function crearTile(p, i) {
   var k = claveProyecto(p.key); if (!k || tiles[k]) return;
   var t = document.createElement("section"); t.className = "tile"; t.setAttribute("aria-label", p.project || nombreProyecto(k));
   var num = ("0" + (p.num || i + 1)).slice(-2);
-  t.innerHTML = '<h2><span class="num">#' + num + '</span><span class="dom"></span><span class="lin"></span><span class="esp"></span><span class="asig" hidden></span></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
+  t.innerHTML = '<h2><span class="num">#' + num + '</span><span class="dom"></span><span class="lin"></span><span class="niv"></span><span class="esp"></span><span class="asig" hidden></span></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
   t.querySelector(".dom").textContent = p.project || nombreProyecto(k);
   if (p.lines_total) t.querySelector(".lin").textContent = "· " + fmt(p.lines_total) + " líneas";
   $("rejilla").appendChild(t);
-  tiles[k] = { tk: crearTeclador([""]), caja: t, pre: t.querySelector("pre.cod"), rotulo: t.querySelector(".rotulo"), asig: t.querySelector(".asig"), filas: 8, clave: k, listo: false };
+  tiles[k] = { tk: crearTeclador([""]), base: null, cache: {}, acum: 0, nivel: "original", caja: t, nivBadge: t.querySelector(".niv"), pre: t.querySelector("pre.cod"), rotulo: t.querySelector(".rotulo"), asig: t.querySelector(".asig"), filas: 8, clave: k, listo: false };
   orden.push(k);
 }
 function cargarCodigo(k) {
@@ -154,16 +221,39 @@ function cargarCodigo(k) {
     .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     .then(function (pj) {
       var T = tiles[k], L = pj ? lineasDeProyecto(pj) : [];
-      T.tk = crearTeclador(L.length ? L : ["// " + nombreProyecto(k) + " · sin código disponible"], { inicio: orden.indexOf(k) * 37 });
+      T.base = L.length ? L : ["// " + nombreProyecto(k) + " · sin código disponible"]; T.nivel = "original";
+      T.tk = crearTeclador(T.base, { inicio: orden.indexOf(k) * 37 });
       T.rotulo.textContent = pj ? rotuloSeguro(pj).join("\n") : "";
-      T.listo = true; medir();
+      T.listo = true; medir(); aplicaNiveles();
     });
+}
+// Nivel de cada casilla: el del equipo que la lleva si tiene uno propio; si no, el de todos.
+function nivelDeTile(k) { for (var i = 0; i < PCS.length; i++) { var pc = PCS[i]; if (claveProyecto(S.proyectos[pc]) === k && S.niveles[pc]) return normalizarNivel(S.niveles[pc]); } return normalizarNivel(S.nivel); }
+function aplicaNiveles() {
+  orden.forEach(function (k, i) {
+    var T = tiles[k]; if (!T || !T.listo || !T.base) return;
+    var n = nivelDeTile(k);
+    T.caja.className = T.caja.className.replace(/\bnv-\w+\b/g, "").trim() + (n !== "original" ? " nv-" + n : "");
+    T.nivBadge.textContent = n === "original" ? "" : "REPRESENTACIÓN EN " + NIVEL_ETIQUETA[n].toUpperCase();
+    T.nivBadge.title = NIVEL_DESCRIPCION[n];
+    if (T.nivel === n) return;
+    T.nivel = n;
+    setTimeout(function () {   // la traducción se reparte en el tiempo para no congelar el lanzador
+      if (T.nivel !== n) return;
+      T.acum += T.tk.total;
+      if (!T.cache[n]) T.cache[n] = n === "original" ? T.base : traducirLineas(T.base, n);
+      T.tk = crearTeclador(T.cache[n], { inicio: orden.indexOf(k) * 37 }); T.pre.textContent = "";
+    }, i * 40);
+  });
+  var nv = normalizarNivel(S.nivel), nota = $("notaNivel");
+  nota.textContent = nv === "original" ? "" : "· Nivel " + NIVEL_ETIQUETA[nv] + ": REPRESENTACIÓN simulada del código real (no es código real) · el Σ y los lenguajes son los reales";
+  document.querySelectorAll("#niveles button").forEach(function (b) { b.classList.toggle("on", b.dataset.n === normalizarNivel(S.nivel)); });
 }
 function cargaEscalonada() { var i = 0; (function sig() { if (i >= orden.length) return; var k = orden[i++]; cargarCodigo(k).then(sig); })(); }
 // Los proyectos que llevan los AdmiraNeXT se cargan primero.
 function iniciarParrilla(index) {
   var lista = (index && Array.isArray(index.projects) && index.projects.length) ? index.projects : Object.keys(PROYECTOS).map(function (k, i) { return { key: k, project: PROYECTOS[k], num: i + 1 }; });
-  pintaTotales(index);
+  pintaTotales(index); pintaLenguajes(index);
   lista.forEach(crearTile);
   $("rejilla").style.gridTemplateRows = "repeat(" + Math.ceil(orden.length / 5) + ", minmax(0, 1fr))";
   llenaSelects(orden); medir(); pinta();
@@ -180,7 +270,7 @@ var ult = performance.now(), cuenta = 0;
 function cuadro(now) {
   var dt = Math.min(now - ult, 250); ult = now; cuenta++;
   if (!S.pausa) orden.forEach(function (k) { var T = tiles[k]; if (T.listo && T.tk.teclear(dt, S.velocidad) > 0 && (cuenta % 2 === 0)) T.pre.textContent = T.tk.texto(T.filas); });
-  if (cuenta % 15 === 0) { var tot = 0; orden.forEach(function (k) { tot += tiles[k].tk.total; }); $("hkLineCount").textContent = fmt(tot) + (tot === 1 ? " línea" : " líneas"); }
+  if (cuenta % 15 === 0) { var tot = 0; orden.forEach(function (k) { tot += tiles[k].acum + tiles[k].tk.total; }); $("hkLineCount").textContent = fmt(tot) + (tot === 1 ? " línea" : " líneas"); }
   if (cuenta % 15 === 0) PCS.forEach(function (pc) { var T = tiles[claveProyecto(S.proyectos[pc])], v = T ? T.tk.vueltas : 0; pcs[pc].ciclo.textContent = v ? "ciclo " + (v + 1) : ""; });
   requestAnimationFrame(cuadro);
 }
@@ -196,6 +286,7 @@ function pinta() {
   PCS.forEach(function (pc) {
     var c = S.conectados[pc] || {}, P = pcs[pc], corre = S.activo && S.pcs.indexOf(pc) >= 0, k = claveProyecto(S.proyectos[pc]);
     if (c.vivo) vivos++;
+    if (document.activeElement !== P.selNivel) P.selNivel.value = S.niveles[pc] || "heredar";
     P.luz.classList.toggle("vivo", !!c.vivo); P.luz.textContent = c.vivo ? "●" : "○";
     P.luz.title = c.vivo ? "Este AdmiraNeXT está escuchando al lanzador" : "Sin señal: recarga Win95 en ese AdmiraNeXT (Ctrl+F5) y elige su número en el aviso";
     P.caja.classList.toggle("corre", corre);
@@ -214,8 +305,9 @@ function aplicar(d) {
   if (!d || !d.ok) return;
   S.activo = !!d.activo; S.pcs = Array.isArray(d.pcs) ? d.pcs : PCS.slice(); S.velocidad = d.velocidad; S.pausa = !!d.pausa;
   S.proyectos = Object.assign({}, S.proyectos, d.proyectos || {}); S.conectados = d.conectados || {};
+  S.nivel = normalizarNivel(d.nivel); S.niveles = d.niveles && typeof d.niveles === "object" ? d.niveles : {};
   PCS.forEach(function (pc) { var k = claveProyecto(S.proyectos[pc]); if (k && tiles[k]) cargarCodigo(k); });
-  pinta();
+  pinta(); aplicaNiveles();
 }
 function consulta() {
   fetch("/api/win95/hackeo", { credentials: "same-origin", cache: "no-store" })

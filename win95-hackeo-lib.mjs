@@ -33,6 +33,10 @@ export const PROYECTOS = Object.freeze({
   admiralive: "admira.live", farm: "admira.farm",
 });
 
+/** Niveles de programación (Carlos t1305u): código real o su representación en Go (alto), Rust (sistemas) o ensamblador (bajo). */
+export const NIVELES = Object.freeze(["original", "go", "rust", "asm"]);
+export const nivelValido = (n) => NIVELES.includes(String(n));
+export const normalizarNivel = (n) => (nivelValido(n) ? String(n) : "original");
 export const normalizarPc = (v) => {
   const d = String(v == null ? "" : v).replace(/^admiranext/i, "").replace(/[^0-9]/g, "");
   const n = d.length === 1 ? "0" + d : d;
@@ -49,6 +53,7 @@ export function estadoVacio() {
   return {
     v: VERSION, activo: false, sesion: "", velocidad: 1, pausa: false, modo: "codigo",
     pcs: PCS.slice(), proyectos: { ...PROYECTO_PRINCIPAL_PC }, at: 0, by: "", latidos: {},
+    nivel: "original", niveles: {},
   };
 }
 
@@ -64,8 +69,11 @@ export function normalizarEstado(e) {
   if (e.latidos && typeof e.latidos === "object") {
     for (const pc of PCS) { const t = Number(e.latidos[pc]); if (Number.isFinite(t) && t > 0) latidos[pc] = t; }
   }
+  const niveles = {};
+  if (e.niveles && typeof e.niveles === "object") for (const pc of PCS) if (nivelValido(e.niveles[pc])) niveles[pc] = String(e.niveles[pc]);
   return {
     v: VERSION,
+    nivel: normalizarNivel(e.nivel), niveles,
     activo: e.activo === true,
     sesion: /^[a-z0-9]{3,16}$/.test(String(e.sesion || "")) ? String(e.sesion) : "",
     velocidad: velocidadValida(e.velocidad) ? Number(e.velocidad) : 1,
@@ -117,6 +125,21 @@ export function aplicarOrden(estado, orden, ahora = Date.now(), quien = "") {
     if (!velocidadValida(o.velocidad)) return { ok: false, error: "velocidad no válida (" + VELOCIDADES.map((v) => "×" + v).join(", ") + ")" };
     return { ok: true, estado: { ...e, ...sello, velocidad: Number(o.velocidad), pausa: false } };
   }
+  if (accion === "nivel") {
+    // Sin «pc»: el nivel vale para los 5 equipos y el lanzador (y borra los ajustes por equipo). Con «pc»: solo ese equipo
+    // («heredar» = vuelve al nivel de todos).
+    if (o.pc !== undefined && o.pc !== null && o.pc !== "") {
+      const pc = normalizarPc(o.pc);
+      if (!pc) return { ok: false, error: "equipo fuera de la lista" };
+      const niveles = { ...e.niveles };
+      if (String(o.nivel) === "heredar") delete niveles[pc];
+      else if (nivelValido(o.nivel)) niveles[pc] = String(o.nivel);
+      else return { ok: false, error: "nivel no válido (" + NIVELES.join(", ") + ")" };
+      return { ok: true, estado: { ...e, ...sello, niveles } };
+    }
+    if (!nivelValido(o.nivel)) return { ok: false, error: "nivel no válido (" + NIVELES.join(", ") + ")" };
+    return { ok: true, estado: { ...e, ...sello, nivel: String(o.nivel), niveles: {} } };
+  }
   if (accion === "pausa") return { ok: true, estado: { ...e, ...sello, pausa: o.pausa === true } };
   if (accion === "proyecto") {
     const pc = normalizarPc(o.pc), k = claveProyecto(o.proyecto);
@@ -136,7 +159,7 @@ export function resumenPublico(estado, ahora = Date.now()) {
     conectados[pc] = { vivo: t > 0 && ahora - t < VIVO_MS, haceS: t ? Math.max(0, Math.round((ahora - t) / 1000)) : null };
   }
   return {
-    ok: true, version: VERSION, activo: e.activo && ahora - e.at < ACTIVO_MAX_MS, sesion: e.sesion, velocidad: e.velocidad, pausa: e.pausa, modo: e.modo,
+    ok: true, version: VERSION, activo: e.activo && ahora - e.at < ACTIVO_MAX_MS, sesion: e.sesion, velocidad: e.velocidad, pausa: e.pausa, modo: e.modo, nivel: e.nivel, niveles: e.niveles, nivelesValidos: NIVELES,
     pcs: e.pcs, proyectos: e.proyectos, nombres: Object.fromEntries(PCS.map((pc) => [pc, nombreProyecto(e.proyectos[pc])])),
     velocidades: VELOCIDADES, at: e.at, by: e.by, conectados,
   };

@@ -252,3 +252,22 @@ test("el total de líneas de todos los proyectos sale del corpus real y se ve en
   assert.match(ctl, /p\.lines_total/);                // líneas de cada proyecto en su casilla
   assert.match(pc, /id="total"/); assert.match(pc, /pj\.lines_total/);
 });
+
+test("nivel de programación por el endpoint: login obligatorio, vale para todos o por equipo, y no se cuela un valor raro", async () => {
+  const kv = kvMem();
+  const { firma, cookie } = await sesion("persona");
+  const env = { CHAT_KV: kv, PUERTA_FIRMA: firma };
+  const ctx = (request, extra = {}) => ({ request, env, fetchImpl: sinGoogle, ahora: T0, ...extra });
+  assert.equal((await onRequestPost(ctx(post(null, { accion: "nivel", nivel: "go" })))).status, 401);
+  let d = await (await onRequestPost(ctx(post(cookie, { accion: "nivel", nivel: "rust" })))).json();
+  assert.equal(d.nivel, "rust"); assert.deepEqual(d.niveles, {});
+  d = await (await onRequestPost(ctx(post(cookie, { accion: "nivel", pc: "03", nivel: "asm" })))).json();
+  assert.equal(d.nivel, "rust"); assert.equal(d.niveles["03"], "asm");
+  d = await (await onRequestGet(ctx(get(cookie)))).json();
+  assert.equal(d.niveles["03"], "asm"); assert.deepEqual(d.nivelesValidos, ["original", "go", "rust", "asm"]);
+  d = await (await onRequestPost(ctx(post(cookie, { accion: "nivel", nivel: "go" })))).json();
+  assert.deepEqual(d.niveles, {}, "el nivel de todos borra los ajustes por equipo");
+  assert.equal((await onRequestPost(ctx(post(cookie, { accion: "nivel", nivel: "cobol" })))).status, 400);
+  assert.equal((await onRequestPost(ctx(post(cookie, { accion: "nivel", pc: "09", nivel: "go" })))).status, 400);
+  assert.equal((await onRequestPost(ctx(post(cookie, { accion: "nivel", nivel: "<script>" })))).status, 400);
+});

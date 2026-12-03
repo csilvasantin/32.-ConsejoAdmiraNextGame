@@ -107,6 +107,29 @@ def rotulo(texto: str) -> list:
     return ["".join(medio[(a, b)] for a, b in zip(filas[r], filas[r + 1])).rstrip() for r in (0, 2, 4)]
 
 
+# LENGUAJES (Carlos t1305u, 3-dic-2026): «¿en qué código está programado todo lo que hacemos?».
+# Se mide con los MISMOS ficheros y líneas que el Σ (líneas no vacías de los ficheros fuente), por
+# extensión del fichero. Un .html cuenta como HTML aunque lleve JS o CSS dentro (no se parte).
+LENGUAJE_DE_EXT = {
+    ".js": "JavaScript", ".mjs": "JavaScript", ".cjs": "JavaScript", ".jsx": "JavaScript",
+    ".ts": "TypeScript", ".tsx": "TypeScript", ".html": "HTML", ".htm": "HTML",
+    ".css": "CSS", ".scss": "CSS", ".py": "Python", ".sh": "Shell", ".swift": "Swift",
+    ".kt": "Kotlin", ".java": "Java", ".go": "Go", ".rs": "Rust", ".php": "PHP", ".rb": "Ruby",
+    ".sql": "SQL", ".vue": "Vue", ".svelte": "Svelte",
+}
+
+
+def lenguaje(rel: str) -> str:
+    return LENGUAJE_DE_EXT.get(Path(rel).suffix.lower(), "Otros")
+
+
+def suma_por_lenguaje(pares):
+    out = {}
+    for lg, n in pares:
+        out[lg] = out.get(lg, 0) + n
+    return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+
+
 MAX_LINEAS_FICHERO = 400       # por fichero en la muestra (tramo)
 PRESUPUESTO = 320_000          # bytes de muestra por proyecto
 MIN_LINEAS = 25
@@ -135,7 +158,7 @@ def elegibles(raiz: Path):
             continue
         if sum(len(l) for l in llenas) / len(llenas) > 220:   # minificado / generado
             continue
-        yield rel, llenas, hashlib.sha1("\n".join(llenas).encode("utf-8", "replace")).hexdigest()
+        yield rel, llenas, hashlib.sha1("\n".join(llenas).encode("utf-8", "replace")).hexdigest(), lenguaje(rel)
 
 
 _AL_DIA = set()   # repos ya puestos al día en esta pasada
@@ -154,8 +177,10 @@ def proyecto(p: dict, tmp: Path) -> dict:
     _AL_DIA.add(p["repo"])
     commit = sh("git", "rev-parse", "--short", "HEAD", cwd=dst).strip()
     con_hash = list(elegibles(dst))
-    p["_hashes"] = {h: len(l) for _, l, h in con_hash}
-    ficheros = [(r, l) for r, l, _ in con_hash]
+    p["_hashes"] = {h: len(l) for _, l, h, _ in con_hash}
+    p["_lenguaje_de_hash"] = {h: lg for _, _, h, lg in con_hash}
+    p["lenguajes"] = suma_por_lenguaje((lg, len(l)) for _, l, _, lg in con_hash)
+    ficheros = [(r, l) for r, l, _, _ in con_hash]
     total = sum(len(l) for _, l in ficheros)
     # muestra: orden estable pero variado (hash del nombre), ficheros con chicha
     candidatos = sorted((f for f in ficheros if len(f[1]) >= MIN_LINEAS),
@@ -205,6 +230,7 @@ def main():
                 print(f"  ✗ {p['project']:<16} {p['repo']:<30} sin clonar ({(e.stderr or '').strip()[:120]})")
                 continue
             hashes = d.pop("_hashes")
+            lg_de = d.pop("_lenguaje_de_hash")
             d["generated"] = ahora
             propios = {h: n for h, n in hashes.items() if h not in visto}
             comparte = {}
@@ -214,6 +240,7 @@ def main():
             for h in propios:
                 visto[h] = d["key"]
             d["files_unique"], d["lines_unique"] = len(propios), sum(propios.values())
+            d["lenguajes_unique"] = suma_por_lenguaje((lg_de[h], n) for h, n in propios.items())   # suma = lines_unique
             d["shares_repo_with"] = repo_de.get(d["repo"], "")
             repo_de.setdefault(d["repo"], d["project"])
             nombre = {q["key"]: q["project"] for q in PROYECTOS}
@@ -222,7 +249,7 @@ def main():
             resumen = {k: d.get(k) for k in ("key", "num", "project", "domain", "repo", "commit", "familia", "par",
                                              "files_total", "lines_total", "files_unique", "lines_unique",
                                              "shares_repo_with", "shares_lines_with", "sample_files", "sample_lines",
-                                             "banner")}
+                                             "banner", "lenguajes", "lenguajes_unique")}
             idx.append(resumen)
             print(f"  ✓ {d['project']:<16} {d['repo']:<30} {d['files_total']:>5} fich · {d['lines_total']:>7} lín"
                   f" · únicas {d['lines_unique']:>7}" + (f" · comparte repo con {d['shares_repo_with']}" if d['shares_repo_with'] else "")
@@ -230,7 +257,9 @@ def main():
     tot = {"generated": ahora, "projects": idx,
            "files_total_all": sum(p["files_unique"] for p in idx),
            "lines_total_all": sum(p["lines_unique"] for p in idx),
-           "lines_total_bruto": sum(p["lines_total"] for p in idx)}
+           "lines_total_bruto": sum(p["lines_total"] for p in idx),
+           # Σ por lenguaje, SIN duplicar (la suma de los valores = lines_total_all)
+           "lenguajes_total_all": suma_por_lenguaje(par for p in idx for par in p["lenguajes_unique"].items())}
     (out / "index.json").write_text(json.dumps(tot, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"  ✓ AdmiraNeXT (sin duplicar): {tot['files_total_all']} ficheros · {tot['lines_total_all']} líneas"
           f" (sumando a lo bruto serían {tot['lines_total_bruto']})")

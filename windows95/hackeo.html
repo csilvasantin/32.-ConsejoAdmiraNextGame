@@ -12,7 +12,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--verde); font-family: Consolas, "Cascadia Mono", "Courier New", monospace; overflow: hidden; }
   body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; }
-  .sup { display: flex; align-items: center; gap: 1.2vmin; padding: 1vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.9vmin, 26px); letter-spacing: .12em; }
+  .sup { display: flex; flex-wrap: wrap; align-items: center; gap: .6vmin 1.2vmin; padding: 1vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.9vmin, 26px); letter-spacing: .12em; }
   .sup .marca { font-weight: 700; color: var(--verde); text-shadow: 0 0 .6vmin var(--verde); }
   .sup .marca b { color: #fff; }
   .sup .eq { color: #9effb0; opacity: .9; }
@@ -44,6 +44,12 @@
   .sup .total { color: var(--verde); border: 1px solid var(--verde); border-radius: .3em; padding: .1em .6em; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .sup .total:empty { display: none; }
   .sup .vel { background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* Nivel de programación (Carlos t1305u): Original / representación en Go, Rust o ensamblador. Cada nivel tiñe el código. */
+  .sup .niv { border: 1px solid currentColor; border-radius: .3em; padding: .1em .6em; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+  .sup .niv:empty { display: none; }
+  body.nv-go { --codigo: #7fe7ff; } body.nv-rust { --codigo: #ffb06b; } body.nv-asm { --codigo: #ff9ce0; }
+  body.nv-go .sup .niv { color: #7fe7ff; } body.nv-rust .sup .niv { color: #ffb06b; } body.nv-asm .sup .niv { color: #ff9ce0; }
+  body[class*="nv-"] #codigo { color: var(--codigo); text-shadow: 0 0 .4em var(--codigo); }
   .sup .proy { color: #fff; font-weight: 700; white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
   @media (max-width: 700px) { main { grid-template-columns: 1fr; } .lateral { display: none; } }
@@ -54,6 +60,7 @@
   <span class="marca">ADMIRA<b>NeXT</b> // HACKEO</span>
   <span class="eq" id="eq">demo</span>
   <span class="proy" id="proy"></span>
+  <span class="niv" id="niv" title="Representación: no es código real"></span>
   <span class="espacio"></span>
   <span class="vel" id="vel" title="Velocidad que manda el lanzador">×1</span>
   <span class="total" id="total" title="Total de líneas de código de todos los proyectos AdmiraNeXT juntos, sin duplicar"></span>
@@ -84,7 +91,8 @@
   <span>compilación <span class="barra"><i id="prog"></i></span></span>
 </footer>
 <script type="module">
-import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, lineaSegura } from "/win95-hackeo-lib.mjs?v=20261203-control";
+import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, lineaSegura } from "/win95-hackeo-lib.mjs?v=20261203-niveles";
+import { traducirLineas, NIVEL_ETIQUETA, NIVEL_DESCRIPCION, normalizarNivel } from "/win95-hackeo-niveles.mjs?v=20261203-niveles";
 "use strict";
 var q = new URLSearchParams(location.search);
 var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
@@ -118,12 +126,31 @@ var LOGS = [
 ];
 
 var estado = { velocidad: velLocal, pausa: false, proyecto: "", activo: true };
+var base = null, acum = 0, nivel = normalizarNivel(q.get("nivel")), nombreBase = "";
 var tk = crearTeclador(INVENTADO, { inicio: pc ? parseInt(pc, 10) * 7 : 0 });
 var codigo = $("codigo"), rotulo = $("rotulo"), registro = $("registro"), hex = $("hex"), lineasEl = $("lineas"), fichero = $("fichero"), prog = $("prog"), estadoEl = $("estado");
 var filas = 30;
 function medir() { var cs = getComputedStyle(codigo), lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.32); filas = Math.max(4, Math.floor((codigo.clientHeight - 2) / lh)); }
 new ResizeObserver(medir).observe(codigo); medir();
-function cuenta() { lineasEl.textContent = tk.total.toLocaleString("es-ES") + " líneas"; }
+function cuenta() { lineasEl.textContent = (acum + tk.total).toLocaleString("es-ES") + " líneas"; }
+var cacheNivel = {};
+// Nivel de programación: el MISMO código real, tal cual (original) o su representación en Go / Rust / ensamblador.
+// La representación se calcula aquí a partir del código real que se está tecleando; no cambia ninguna cifra del corpus.
+function pintaNivel() {
+  document.body.className = document.body.className.replace(/\bnv-\w+\b/g, "").trim() + (nivel !== "original" ? " nv-" + nivel : "");
+  $("niv").textContent = nivel === "original" ? "" : "REPRESENTACIÓN " + NIVEL_ETIQUETA[nivel].toUpperCase() + " · no es real";
+  $("niv").title = NIVEL_DESCRIPCION[nivel];
+  if (base) fichero.textContent = nombreBase + " · " + (nivel === "original" ? "código real" : NIVEL_DESCRIPCION[nivel]);
+  var pie = $("pie"); if (base && pie) pie.textContent = "AdmiraNeXT · " + (nivel === "original" ? "código real de " : "representación en " + NIVEL_ETIQUETA[nivel] + " del código real de ") + nombreBase + " · en bucle hasta Esc o Parar · sin claves, IPs ni MACs";
+}
+function armar(reiniciaCuenta) {
+  if (!base) return;
+  if (reiniciaCuenta) acum = 0; else acum += tk.total;
+  if (!cacheNivel[nivel]) cacheNivel[nivel] = traducirLineas(base, nivel);
+  tk = crearTeclador(cacheNivel[nivel], { inicio: pc ? (parseInt(pc, 10) - 1) * 40 : 0 });
+  pintado = ""; vistas = 0; codigo.textContent = ""; pintaNivel(); medir(); cuenta();
+}
+function cambiaNivel(n) { n = normalizarNivel(n); if (n === nivel) return; nivel = n; armar(false); }
 
 // ---- Editor: bucle por fotograma; el tiempo × velocidad decide cuántos caracteres salen ----
 var ult = performance.now(), pintado = "", vistas = 0;
@@ -168,13 +195,11 @@ function cargarProyecto(clave) {
       var L = pj ? lineasDeProyecto(pj) : [];
       if (!L.length) { $("proy").textContent = nombreProyecto(clave) + " (sin código)"; estado.proyecto = clave; return; }
       estado.proyecto = clave;
-      $("pie").textContent = "AdmiraNeXT · código real de " + nombreProyecto(clave) + " · en bucle hasta Esc o Parar · sin claves, IPs ni MACs";
-      tk = crearTeclador(L, { inicio: pc ? (parseInt(pc, 10) - 1) * 40 : 0 });
-      pintado = ""; vistas = 0; codigo.textContent = "";
+      base = L; cacheNivel = {}; nombreBase = pj.project || nombreProyecto(clave);
+      armar(true);
       rotulo.textContent = rotuloSeguro(pj).join("\n");
       $("proy").textContent = nombreProyecto(clave) + (pj.lines_total ? " · " + fmt(pj.lines_total) + " líneas" : "");
-      fichero.textContent = (pj.project || nombreProyecto(clave)) + " · " + (pj.files && pj.files[0] ? "código real" : "");
-      medir();
+      pintaNivel();
     });
 }
 
@@ -187,6 +212,7 @@ function consulta() {
       if (!d || !d.ok) { estadoEl.textContent = "sin conexión con el lanzador"; return; }
       if (!libre && (!d.activo || (d.pcs && d.pcs.indexOf(pc) < 0))) { avisaPadre("win95:hackeo-parado"); return; }
       estado.velocidad = d.velocidad; estado.pausa = !!d.pausa; pintaVel();
+      cambiaNivel((d.niveles && d.niveles[pc]) || d.nivel || "original");
       var k = d.proyectos && d.proyectos[pc]; if (k) cargarProyecto(k);
     });
 }
@@ -221,7 +247,7 @@ function parar() {
 }
 $("parar").addEventListener("click", parar);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); parar(); } });
-logPaso(); hexPaso(); cuenta();
+logPaso(); hexPaso(); cuenta(); pintaNivel();
 </script>
 </body>
 </html>

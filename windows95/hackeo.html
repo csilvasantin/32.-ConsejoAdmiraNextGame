@@ -40,8 +40,11 @@
   #rotulo { margin: 0; padding: .8vmin 1.6vmin 0; font-size: clamp(7px, 1.5vmin, 18px); line-height: 1.05; color: #00ff41; text-shadow: 0 0 .5vmin rgba(0,255,65,.55); white-space: pre; overflow: hidden; flex: none; }
   #rotulo:empty { display: none; }
   #codigo { white-space: pre; word-break: normal; }
+  /* Σ de todos los proyectos (cifra real del corpus), como en el hackeo de /control (Carlos t1302u/t1303u) */
+  .sup .total { color: var(--verde); border: 1px solid var(--verde); border-radius: .3em; padding: .1em .6em; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sup .total:empty { display: none; }
   .sup .vel { background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .sup .proy { color: #fff; font-weight: 700; }
+  .sup .proy { color: #fff; font-weight: 700; white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
   @media (max-width: 700px) { main { grid-template-columns: 1fr; } .lateral { display: none; } }
 </style>
@@ -53,7 +56,8 @@
   <span class="proy" id="proy"></span>
   <span class="espacio"></span>
   <span class="vel" id="vel" title="Velocidad que manda el lanzador">×1</span>
-  <span class="cuenta" id="lineas">0 líneas</span>
+  <span class="total" id="total" title="Total de líneas de código de todos los proyectos AdmiraNeXT juntos, sin duplicar"></span>
+  <span class="cuenta" id="lineas" title="Líneas tecleadas en esta pantalla (cada línea lleva su numeral de 10 en 10)">0 líneas</span>
   <span class="reloj" id="reloj">--:--:--</span>
   <button id="parar" type="button" title="Cerrar el emulador (también con Esc)">■ Parar (Esc)</button>
 </header>
@@ -89,6 +93,7 @@ var sync = q.get("sync") === "1" && !!pc;
 var libre = q.get("libre") === "1";                 // vista abierta a mano: sigue velocidad y proyecto aunque no haya lanzamiento          // dentro de Win95: sigue al lanzador
 var velLocal = Math.max(1, Math.min(1000, parseFloat(q.get("vel")) || 1));
 var $ = function (id) { return document.getElementById(id); };
+var fmt = function (n) { return (+n || 0).toLocaleString("es-ES"); };
 $("eq").textContent = pc ? "AdmiraNeXT" + pc + (zona ? " · " + zona : "") : "demo";
 document.title = "AdmiraNeXT · Hackeo" + (pc ? " · " + pc : "");
 
@@ -141,6 +146,15 @@ function pintaVel() {
 }
 pintaVel();
 
+// ---- Σ de todos los proyectos: cifra REAL del índice del corpus (nunca inventada) ----
+fetch("/control/hackeo-corpus/index.json", { credentials: "same-origin", cache: "no-cache" })
+  .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+  .then(function (idx) {
+    if (!idx || !(idx.lines_total_all > 0)) return;
+    $("total").textContent = "Σ AdmiraNeXT " + fmt(idx.lines_total_all) + " líneas";
+    $("total").title = "Todas las líneas de código de todos los proyectos AdmiraNeXT, sin duplicar · " + (idx.projects ? idx.projects.length : 0) + " proyectos · " + fmt(idx.files_total_all) + " ficheros";
+  });
+
 // ---- Proyecto real (corpus ya filtrado de secretos) ----
 var cargando = "";
 function cargarProyecto(clave) {
@@ -158,7 +172,7 @@ function cargarProyecto(clave) {
       tk = crearTeclador(L, { inicio: pc ? (parseInt(pc, 10) - 1) * 40 : 0 });
       pintado = ""; vistas = 0; codigo.textContent = "";
       rotulo.textContent = rotuloSeguro(pj).join("\n");
-      $("proy").textContent = nombreProyecto(clave);
+      $("proy").textContent = nombreProyecto(clave) + (pj.lines_total ? " · " + fmt(pj.lines_total) + " líneas" : "");
       fichero.textContent = (pj.project || nombreProyecto(clave)) + " · " + (pj.files && pj.files[0] ? "código real" : "");
       medir();
     });

@@ -1,7 +1,8 @@
 ========================================================================
 PARA LAS LEYENDAS
-Traspaso  2-dic-2026  ~12:35  Europe/Madrid
-Puesta al día para Jobs, Wozniak, Disney y Lucas. El icono sigue
+Traspaso del 2-dic-2026  ·  3-dic-2026  ~07:30  Europe/Madrid
+Hoy es 3-dic-2026. Lo que sigue es el traspaso del 2-dic, para que
+Jobs, Wozniak, Disney y Lucas se pongan al día. El icono sigue
 en el escritorio de Win95: «Para las Leyendas.txt». Recargad con
 Ctrl+F5 para ver esta versión.
 ========================================================================
@@ -44,7 +45,7 @@ llevan cabezales ordenables. En los PC AdmiraNeXT, las sesiones
 CLI no deben mostrar ventanas negras. No uséis osascript en el
 MBP14.
 ------------------------------------------------------------------------
-3. HOY 2-DIC-2026
+3. TRASPASO DEL 2-DIC-2026
 ------------------------------------------------------------------------
 3.1  Misma cuenta Microsoft en AdmiraNeXT01-05
 Los cinco PC arrancan con el usuario csilva@admira.com y
@@ -111,7 +112,7 @@ Admira Media Player: alias admira-media-player y admirador
 (encargo #8078 «alias del Media Player»).
 Arreglo del groupbox de Propiedades de Pantalla (PR #700).
 ------------------------------------------------------------------------
-4. AYER 1-DIC-2026 (lo más útil)
+4. EL 1-DIC-2026 (lo más útil)
 ------------------------------------------------------------------------
 4.1  Correo y Com. DeepAgents
 Correo Admira muestra por defecto solo los mensajes de hoy.

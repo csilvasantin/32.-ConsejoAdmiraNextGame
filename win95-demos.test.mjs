@@ -42,7 +42,7 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[1].action, "demo-pan"); // t157u: ventana con la intro de los consejeros
   assert.equal(list[2].id, "tienda-stranger-things");
   assert.equal(list[2].label, "Demo Tienda Virtual Stranger Things");
-  assert.equal(list[2].url, "https://tienda-3d-demo.pages.dev/");
+  assert.equal(list[2].url, "https://www.portaventuranext.com/dmz/netflixventura/store/");
   assert.equal(list[2].ico, "demoPan");
   assert.equal(list[2].action, null);
   assert.equal(list[3].id, "xtore-segmentado");
@@ -66,7 +66,7 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[6].action, "demo-ventiladores");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
-  assert.equal(demoById("tienda-stranger-things").url, "https://tienda-3d-demo.pages.dev/");
+  assert.equal(demoById("tienda-stranger-things").url, "https://www.portaventuranext.com/dmz/netflixventura/store/");
   assert.equal(demoById("tienda-stranger-things").label, "Demo Tienda Virtual Stranger Things");
   assert.equal(demoById("tienda-stranger-things").ico, "demoPan");
   assert.equal(demoById("matrix").action, "demo-matrix");

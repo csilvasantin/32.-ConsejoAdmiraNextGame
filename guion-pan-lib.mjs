@@ -84,25 +84,30 @@ export function mesaDe(persona) {
   return c ? c.mesa : null;
 }
 
-/** Guion de serie, en castellano de España: una reunión del Consejo en la que los consejeros se
- *  pasan la palabra y explican lo que se va a ver (sala Terminator, zona interactiva con los cinco
- *  AdmiraNeXT y la maqueta de la cocina). duracion = segundos del turno (0 = se calcula del texto). */
+/** Guion de serie, en castellano de España (Carlos, 3-dic-2026): una reunión del Consejo en tres
+ *  tiempos, los tres lanzados desde Win95 → Inicio → Documentos. 1) El sistema operativo propio
+ *  (Admira 95, Netscape y la página de 1997). 2) El propio Consejo como equipo de presentación
+ *  (cada uno con su voz, guion editable en Correo → Conversaciones, Demo Ventiladores). 3) La
+ *  propuesta: la tienda de PortAventura convertida en Stranger Things con Physical AI (gemelo del
+ *  Stream Deck hoy, Hawkins Supply Co. como gemelo de la tienda de NetflixVentura).
+ *  duracion = segundos del turno (0 = se calcula del texto). */
 export const GUION_DEFECTO = Object.freeze({
   id: GUION_ID,
-  titulo: 'PortAventuraNeXT · reunión de presentación del Consejo',
+  titulo: 'PortAventuraNeXT · el Consejo presenta en tres tiempos',
   lineas: Object.freeze([
-    { persona: 'Steve Jobs', texto: 'Empezamos. Hoy el Consejo os presenta PortAventuraNeXT: el parque que se cuenta solo. Walt, tú lo viste primero: ¿qué vamos a ver?', pausa: 600, duracion: 0, accion: 'mapa' },
-    { persona: 'Walt Disney', texto: 'Un parque donde la historia no se corta en cada puerta. Lo que se ve en una pantalla sigue en la cola, en la tienda, en la mesa y en el hotel. George, cuéntales la sala.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'George Lucas', texto: 'Primera parada: la sala Terminator. Las pantallas de la entrada y la pizarra abren el relato, y todo va con un solo reloj. Woz, ¿cómo se sincroniza eso?', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Steve Wozniak', texto: 'Sin cables ni técnicos: cada pantalla recibe la misma orden a la vez. Y la pared extendida es una sola imagen repartida entre varios monitores.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Warren Buffett', texto: 'A mí me interesa otra cosa: cada pantalla sabe cuánta gente tiene delante. Si lo podemos medir, lo podemos vender.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Elon Musk', texto: 'Desde los Coetáneos tomo el relevo. Segunda parada: la zona interactiva, con los cinco ordenadores AdmiraNeXT. Aquí el visitante no mira: juega. Jensen.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Jensen Huang', texto: 'Cinco máquinas, un solo cerebro. Cuando el parque quiere, las cinco cuentan lo mismo en el mismo fotograma; si no, cada una va a su ritmo con su público.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'John Lasseter', texto: 'Y la emoción se queda. En la tienda el visitante se lleva el capítulo que acaba de vivir, no una camiseta cualquiera. Mira, la última parada es tuya.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Mira Murati', texto: 'Tercera parada: la maqueta de la cocina. Ahí veréis la carta, la campaña y el producto saliendo de la misma historia, a la vez y desde el mismo sitio.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Dieter Rams', texto: 'Y una regla para todo lo que vais a ver: menos, pero mejor. Ninguna pantalla grita; cada una cuenta su capítulo y se calla.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Steve Jobs', texto: 'Sala Terminator, zona interactiva y cocina: una sola historia con un solo reloj. Carlos, cuando quieras.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Carlos Silva', texto: 'Gracias, Consejo. Pasamos al control de la demo de PortAventuraNeXT y empezamos por la sala Terminator.', pausa: 900, duracion: 0, accion: '' },
+    { persona: 'Steve Jobs', texto: 'Empezamos. Hoy el Consejo presenta PortAventuraNeXT en tres tiempos: el sistema operativo que acabáis de ver, este equipo de presentación y una propuesta para la tienda. Woz, el primer tiempo es tuyo: ¿qué era esa pantalla con nubes?', pausa: 600, duracion: 0, accion: 'mapa' },
+    { persona: 'Steve Wozniak', texto: 'Era Windows 95, pero nuestro: Admira 95. Arranca con las nubes de Admira, abre Netscape, el módem marca seis segundos y entra en la página de 1997: «¡Bienvenidos a Admira!», con su contador de visitas y el perro de la dinamita. No es un decorado: todo lo que veréis hoy se lanza desde ahí.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Dieter Rams', texto: 'Y fijaos en lo que no hay: ni un menú de más. Un escritorio, Documentos y una caja que dice «escribe aquí». Menos, pero mejor. Walt, el segundo tiempo.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Walt Disney', texto: 'Segundo tiempo: nosotros. Somos el equipo de presentación más potente del mundo, y no por los nombres: porque cada uno habla con su voz y su subtítulo en la mesa, y el guion se escribe en Win95, en Correo, en Conversaciones. Lo que decimos hoy se cambia mañana sin tocar código. George, ¿y fuera de la pantalla?', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'George Lucas', texto: 'También salimos de ella. Con Demo Ventiladores, las Leyendas giramos en los ventiladores del superordenador del 01 y los Coetáneos en los del 05. El Consejo se ve, se oye y se toca. Elon, el tercer tiempo lo abrís vosotros.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Elon Musk', texto: 'Tercer tiempo, la propuesta: convertir la tienda de PortAventura en Stranger Things con Physical AI. No una tienda temática: una tienda que sabe quién entra, qué coge y qué está pasando en el parque. Jensen, explica Physical AI con algo que ya tenemos.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Jensen Huang', texto: 'El gemelo digital del Stream Deck. En Demo StreamDeck veis el objeto físico y su gemelo con la telemetría en vivo: pulsas un botón de verdad y el digital lo sabe al instante, y al revés. Eso es Physical AI: lo físico y lo digital con el mismo reloj. Mira, llévalo a la tienda.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Mira Murati', texto: 'En la tienda el objeto físico es el producto. El visitante coge una camiseta de Hawkins y el escaparate reacciona: se da la vuelta al Upside Down. Nadie pulsa nada detrás de un mostrador: lo mueve lo que hace la gente.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Jony Ive', texto: 'Y ya existe en prototipo: Hawkins Supply Co., el gemelo digital de la tienda de NetflixVentura. Un recorrido en primera persona por la ropa, los coleccionables, el arcade y, al fondo, el portal. Lo que diseñamos en el gemelo es lo que se construye en la tienda.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'John Lasseter', texto: 'Y el visitante no se lleva una camiseta: se lleva el capítulo que acaba de vivir. La tienda es el último acto de la atracción, no el pasillo de salida.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Warren Buffett', texto: 'A mí me vale con un dato: cada escaparate sabe cuánta gente tiene delante y qué producto se cogió. Si se mide, se vende. Y el gemelo nos lo cuenta antes de poner un solo ladrillo.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Steve Jobs', texto: 'Tres tiempos, una sola historia: el sistema es nuestro, el equipo somos nosotros y la tienda es Hawkins. Carlos, cuando quieras.', pausa: 600, duracion: 0, accion: '' },
+    { persona: 'Carlos Silva', texto: 'Gracias, Consejo. Volvemos a Win95, Documentos, «Demo Tienda Virtual Stranger Things», y entramos en Hawkins Supply Co. El control de la demo queda abierto en esta pestaña.', pausa: 900, duracion: 0, accion: '' },
   ].map(Object.freeze)),
   continuar: Object.freeze({ url: URL_CONTROL_PAN, auto: true, segundos: 8 }),
 });

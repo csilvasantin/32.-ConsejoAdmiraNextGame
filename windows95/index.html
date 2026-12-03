@@ -1004,10 +1004,6 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw .energia-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px;flex:none}
 #energiaw .energia-modo{padding:0 4px;background:#ffffc0;border:1px solid #808080}
 #energiaw .energia-modo.real{background:#ffd0d0}
-#energiaw .energia-toggle{margin:0 0 4px;padding:3px 6px;border:1px solid #808080;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;display:flex;flex-direction:column;gap:4px;flex:none}
-#energiaw .energia-toggle.real{background:#ffd0d0}
-#energiaw .energia-toggle.sim{background:#ffffc0}
-#energiaw .energia-toggle label{font-weight:bold}
 #energiaw #energiaPedir.real{background:#ffd0d0}
 #energiaw #energiaPedir{margin:4px 0;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
 #energiaw #energiaPedir .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
@@ -1045,7 +1041,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #energiaPrev .energia-pi .grp{color:#404040}
 #energiaw #energiaPrev .energia-nota{color:#404040;line-height:13px;flex:none}
 #energiaw #energiaOrdenes.energia-lv{flex:1 1 auto;max-height:none;overflow:auto;background:#fff;min-height:40px}
-#energiaw #energiaOrdenes .lvr div:nth-child(3){width:var(--energia-ord,120px);flex:1 1 auto}
+#energiaw #energiaOrdenes .lvh,
+#energiaw #energiaOrdenes .lvr{display:grid;grid-template-columns:58px 72px minmax(110px,1.4fr) 56px minmax(72px,0.9fr) minmax(110px,1fr);align-items:center;width:100%;box-sizing:border-box}
+#energiaw #energiaOrdenes .lvh>div,
+#energiaw #energiaOrdenes .lvr>div{width:auto!important;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
+#energiaw #energiaOrdenes .lvr.energia-ord-vacio{display:block}
+#energiaw #energiaOrdenes .lvr.energia-ord-vacio>div{width:auto!important}
 #veragw .energia-enlace{margin:4px 0 6px;display:flex;align-items:center;gap:6px}
 #veragw .energia-nota{color:#404040}
 #veragw #verAgEnc,#veragw #verAgCtrl,#veragw #verAgMsg{display:none;margin:6px 0 4px;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
@@ -1404,10 +1405,11 @@ aún tiene que pasar por netplwiz; el 04, comprobarlo.
 3.2  Dispositivos AdmiraNeXT (antes Energía) desde Win95
 En Inicio → Configuración → «Dispositivos AdmiraNeXT…» se
 encienden y apagan los cinco PC, todos a la vez o solo los
-marcados. El modo real es el predeterminado; la simulación
-solo si se pide. Hace falta el PIN de protección y una
-confirmación que avisa de que la orden es real. Lo ejecuta
-el DGX Spark en Planeta. Publicaciones: r439,
+marcados. Las órdenes son siempre reales (ya no hay modo
+prueba en la interfaz). Hace falta el PIN de protección y una
+confirmación que avisa de que la orden es real. El Mac Studio
+y el Mac Mini (grupo AdmiraNeXT Lab) solo muestran su estado:
+nunca se apagan. Lo ejecuta el DGX Spark en Planeta. Publicaciones: r439,
 PR #703 «Win95: Encender/Apagar AdmiraNeXT01-05 con PIN
 (simulación por defecto)»; r440, PR #704 «Energía de
 AdmiraNeXT en Configuración, todos o seleccionados»; r442,
@@ -2911,11 +2913,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="energiaw" class="win dlg" style="left:4px;top:4px;width:632px;height:440px;display:none" aria-label="Dispositivos AdmiraNeXT">
     <div class="tb"><span data-ico="startSettings"></span><span class="t">Dispositivos AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
-      <div class="energia-cab"><b>AdmiraNeXT y MBP · Planeta</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
-      <div id="energiaToggleBar" class="energia-toggle real">
-        <label><input id="energiaSim" type="checkbox"> Usar modo prueba (simulación)</label>
-        <span id="energiaToggleAviso">Las órdenes son REALES: encienden o apagan de verdad. El PIN y la confirmación siguen siendo obligatorios.</span>
-      </div>
+      <div class="energia-cab"><b>AdmiraNeXT, MBP y Lab</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
       <div id="energiaLayout" class="energia-layout">
         <div class="energia-box" data-box="equipos" id="verAgEnergia" aria-label="Equipos de Energía">
           <div class="energia-box-tb" data-drag-box="equipos">Equipos</div>
@@ -10325,21 +10323,70 @@ function verAgCargar(force){
     })
     .catch(function(){ VERAG.loading=false; if(st) st.textContent='No se pudo leer: sin conexión.'; return null; });
 }
-/* ---------- Energía AdmiraNeXT01–05 y MBP con PIN (t1273u / t491u / t493u) ----------
-   Ventana propia en Inicio → Configuración → Energía de AdmiraNeXT (y botón en Ordenadores y agentes).
-   Todos a la vez o seleccionados. Solo encola: el ejecutor de Planeta aplica WoL / apagado.
-   Si el servidor está en modo real, las órdenes son reales por defecto. El modo prueba (simulación)
-   es una casilla visible y apagada; hay que marcarla a propósito. PIN enmascarado, confirmación
-   que nombra los PCs; el PIN va solo en el POST y se borra del campo al momento; nunca se guarda. */
+/* ---------- Dispositivos AdmiraNeXT (t1273u / t491u / t493u / t495u) ----------
+   Ventana propia en Inicio → Configuración → Dispositivos AdmiraNeXT (y botón en Ordenadores y agentes).
+   AdmiraNeXT01–05: todos a la vez o seleccionados. Solo encola: el ejecutor de Planeta aplica WoL / apagado.
+   Las órdenes son siempre reales (ya no hay modo prueba en la interfaz). PIN enmascarado, confirmación
+   que nombra los PCs; el PIN va solo en el POST y se borra del campo al momento; nunca se guarda.
+   MBP y AdmiraNeXT Lab (Mac Studio, Mac Mini): solo estado y, si hay, vista previa. Los pilares no se apagan. */
 var ENERGIA_URL='/api/win95/energia';
 var ENERGIA_PCS=['admiranext01','admiranext02','admiranext03','admiranext04','admiranext05'];
 var ENERGIA_MBP=['mbp14','mbp16'];
 var ENERGIA_MBP_NOM={mbp14:'MBP14',mbp16:'MBP16'};
 var ENERGIA_MBP_TIT={mbp14:'MBP14 · MacBookProNegro14',mbp16:'MBP16 · MacBookPro16'};
-var ENERGIA={datos:null,pedido:null,timer:0,sel:{},prev:'admiranext01',filas:[],capVista:{},espera:0,open:{admiranext:false,mbp:false},flota:{},layout:null};
+var ENERGIA_LAB=['macstudio','macmini'];
+var ENERGIA_LAB_NOM={macstudio:'Mac Studio',macmini:'Mac Mini'};
+var ENERGIA_LAB_TIT={macstudio:'Mac Studio · Lab AdmiraNeXT',macmini:'Mac Mini · Lab AdmiraNeXT'};
+var ENERGIA={datos:null,pedido:null,timer:0,sel:{},prev:'admiranext01',filas:[],capVista:{},espera:0,open:{admiranext:false,mbp:false,lab:false},flota:{},layout:null};
 function energiaEsMbp(id){ return ENERGIA_MBP.indexOf(id)>=0; }
-function energiaEtiqueta(id){ if(energiaEsMbp(id)) return ENERGIA_MBP_NOM[id]||id; return 'AdmiraNeXT'+String(id).slice(-2); }
-function energiaTodosIds(){ return ENERGIA_PCS.concat(ENERGIA_MBP); }
+function energiaEsLab(id){ return ENERGIA_LAB.indexOf(id)>=0; }
+function energiaEsSoloEstado(id){ return energiaEsMbp(id)||energiaEsLab(id); }
+function energiaEtiqueta(id){
+  if(energiaEsMbp(id)) return ENERGIA_MBP_NOM[id]||id;
+  if(energiaEsLab(id)) return ENERGIA_LAB_NOM[id]||id;
+  return 'AdmiraNeXT'+String(id).slice(-2);
+}
+function energiaTitulo(id){
+  if(energiaEsMbp(id)) return ENERGIA_MBP_TIT[id]||energiaEtiqueta(id);
+  if(energiaEsLab(id)) return ENERGIA_LAB_TIT[id]||energiaEtiqueta(id);
+  return energiaEtiqueta(id);
+}
+function energiaTodosIds(){ return ENERGIA_PCS.concat(ENERGIA_MBP,ENERGIA_LAB); }
+function energiaIdDeNombre(x){
+  var k=String(x||'').toLowerCase().replace(/[\s._-]+/g,'');
+  if(/^admiranext0[1-5]$/.test(k)||/^0[1-5]$/.test(k)) return 'admiranext'+k.slice(-2);
+  if(k==='mbp14'||k==='macbookpro14'||k==='macbookpronegro14') return 'mbp14';
+  if(k==='mbp16'||k==='macbookpro16') return 'mbp16';
+  if(k==='macstudio') return 'macstudio';
+  if(k==='macmini') return 'macmini';
+  return '';
+}
+function energiaResumenPcs(pcs){
+  var ids=[], visto={};
+  (pcs||[]).forEach(function(x){
+    var id=energiaIdDeNombre(x)||String(x||'');
+    if(!id||visto[id]) return; visto[id]=1; ids.push(id);
+  });
+  var next=ENERGIA_PCS.filter(function(id){ return visto[id]; });
+  var mbp=ENERGIA_MBP.filter(function(id){ return visto[id]; });
+  var lab=ENERGIA_LAB.filter(function(id){ return visto[id]; });
+  var parts=[];
+  if(next.length===5) parts.push('Todos AdmiraNeXT (5)');
+  else if(next.length) parts.push(next.map(energiaEtiqueta).join(', '));
+  if(mbp.length===2) parts.push('MBP (2)');
+  else if(mbp.length) parts.push(mbp.map(energiaEtiqueta).join(', '));
+  if(lab.length===2) parts.push('AdmiraNeXT Lab (2)');
+  else if(lab.length) parts.push(lab.map(energiaEtiqueta).join(', '));
+  var titulo=ids.map(function(id){ return energiaTitulo(id)||id; }).join(', ');
+  return {texto:parts.join(' · ')||'—', titulo:titulo||'—'};
+}
+function energiaDesdeLocal(){
+  try{
+    var k=localStorage.getItem('vuelta95.esteEquipo')||'';
+    if(k) return k;
+  }catch(e){}
+  return '';
+}
 function verAgEnergiaOrdenar(){ verAgEnergiaPintar(ENERGIA.datos); }
 function energiaEstadoEs(e){ return e==='encendido'?'encendido':(e==='apagado'?'apagado':(e==='en-linea'?'en línea':(e==='fuera'?'fuera de línea':'sin datos'))); }
 function energiaSeleccion(){ return ENERGIA_PCS.filter(function(id){ return !!ENERGIA.sel[id]; }); }
@@ -10408,8 +10455,6 @@ function energiaAjustar(){
     var acc=Math.max(170, aw-22-96-62-52-8);
     lista.style.setProperty('--energia-acc', acc+'px');
   }
-  var ob=qs('#energiaOrdenes');
-  if(ob){ var ow=Math.max(240,(ob.clientWidth||240)-8); ob.style.setProperty('--energia-ord', Math.max(80, ow-60-70-80-80-8)+'px'); }
 }
 function energiaPintarSel(){
   var n=energiaSeleccion().length, c=qs('#energiaCuenta'), t=qs('#energiaTodos');
@@ -10427,10 +10472,11 @@ function energiaResumenGrupo(ids, mapa){
     if(e&&e!=='desconocido') dato++;
   });
   if(!dato) return n+' equipos · sin datos';
-  if(ids===ENERGIA_MBP||(ids[0]&&energiaEsMbp(ids[0]))) return n+' equipos · '+on+' en línea';
+  if(ids===ENERGIA_MBP||ids===ENERGIA_LAB||(ids[0]&&energiaEsSoloEstado(ids[0]))) return n+' equipos · '+on+' en línea';
   return n+' equipos · '+on+' encendidos';
 }
 function energiaFilaAcciones(p){
+  if(energiaEsLab(p.id)) return '<span class="energia-sinacc" title="Los pilares del Lab no se apagan nunca. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
   if(energiaEsMbp(p.id)) return '<span class="energia-sinacc" title="Los portátiles no se encienden ni se apagan desde aquí. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
   return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button>';
 }
@@ -10443,22 +10489,22 @@ function verAgEnergiaPintar(d){
   var pend={}; (d.ordenes||[]).forEach(function(o){ if(o.estado==='pendiente'||o.estado==='recogida') (o.pcs||[]).forEach(function(p){ pend[p]=o.accion; }); });
   var mapa={};
   (d.pcs||[]).forEach(function(p){ mapa[p.id]=p; });
-  ENERGIA_MBP.forEach(function(id){
+  ENERGIA_MBP.concat(ENERGIA_LAB).forEach(function(id){
     var f=ENERGIA.flota[id]||{}, vivo=f.vivo||{};
     var est=vivo.estado==='en-linea'?'en-linea':(vivo.estado==='fuera'?'fuera':'desconocido');
-    mapa[id]={id:id, etiqueta:energiaEtiqueta(id), energia:est, modo:'', captura:null, grupo:'portatil'};
+    mapa[id]={id:id, etiqueta:energiaEtiqueta(id), energia:est, modo:'', captura:null, grupo:energiaEsLab(id)?'lab':'portatil'};
   });
   var cols=[['Sel.',22],['Equipo',96],['Energía',62],['Modo',52],['Acciones',200]];
   function filasDe(ids){
     return ids.map(function(id,i){
       var p=mapa[id]||{id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'};
       var bola='<span class="verbola '+(p.energia==='encendido'||p.energia==='en-linea'?'verde':(p.energia==='apagado'||p.energia==='fuera'?'rojo':'amarillo'))+'"></span> ';
-      var sel=energiaEsMbp(id)?'':('<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>');
+      var sel=energiaEsSoloEstado(id)?'':('<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>');
       var modo=pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modo||'—');
       var prev=ENERGIA.prev===id?' prev':'';
       return '<div class="lvr'+prev+'" data-i="'+i+'" data-pc="'+esc(id)+'" role="row">'
         +'<div style="width:22px">'+sel+'</div>'
-        +'<div style="width:96px" title="'+esc((energiaEsMbp(id)?(ENERGIA_MBP_TIT[id]||p.etiqueta):p.etiqueta))+'" >'+esc(p.etiqueta)+'</div>'
+        +'<div style="width:96px" title="'+esc(energiaTitulo(id))+'" >'+esc(p.etiqueta)+'</div>'
         +'<div style="width:62px">'+bola+esc(energiaEstadoEs(p.energia))+'</div>'
         +'<div style="width:52px">'+modo+'</div>'
         +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+'</div></div>';
@@ -10471,7 +10517,7 @@ function verAgEnergiaPintar(d){
       +(abierto?('<div class="energia-grp-b"><div class="lvh">'+lvHeader(cols,{gridId:'energia-pcs-'+id,sortDef:{key:'Equipo',dir:1}})+'</div>'+filasDe(ids)+'</div>'):'')
       +'</div>';
   }
-  box.innerHTML=grp('admiranext','AdmiraNeXT',ENERGIA_PCS)+grp('mbp','MBP',ENERGIA_MBP);
+  box.innerHTML=grp('admiranext','AdmiraNeXT',ENERGIA_PCS)+grp('mbp','MBP',ENERGIA_MBP)+grp('lab','AdmiraNeXT Lab',ENERGIA_LAB);
   ENERGIA.filas=energiaTodosIds();
   if(ob){
     var oc=[['Pedida',60],['Acción',70],['Equipos',120],['Modo',80],['Estado',80],['Quién',100]];
@@ -10479,8 +10525,16 @@ function verAgEnergiaPintar(d){
       return k==='Pedida'?o.hora:k==='Acción'?o.accion:k==='Equipos'?(o.pcs||[]).join(', '):k==='Modo'?energiaEtiquetaModo(o):k==='Estado'?o.estado:k==='Quién'?o.quien:'';
     });
     ob.innerHTML=lvHeader(oc,{gridId:'energia-ordenes'})+(ords.length?ords.map(function(o,i){
-      return lvRow(i,oc,[esc(o.hora||''),esc(o.accion),esc((o.pcs||[]).join(', ')),o.simulado?'simulación · no toca equipos':'<b>REAL</b>',esc(o.estado)+(o.detalle?' · '+esc(o.detalle):''),esc(o.quien||'')],false);
-    }).join(''):'<div class="lvr"><div style="width:400px">Sin órdenes todavía.</div></div>');
+      var eq=energiaResumenPcs(o.pcs||[]), modo=o.simulado?'simulación':'REAL', est=esc(o.estado)+(o.detalle?' · '+esc(o.detalle):'');
+      return lvRow(i,oc,[
+        esc(o.hora||''),
+        esc(o.accion),
+        '<span title="'+esc(eq.titulo)+'">'+esc(eq.texto)+'</span>',
+        o.simulado?'<span title="simulación · no toca equipos">simulación</span>':'<b title="REAL">REAL</b>',
+        '<span title="'+est+'">'+est+'</span>',
+        '<span title="'+esc(o.quien||'')+'">'+esc(o.quien||'')+'</span>'
+      ],false);
+    }).join(''):'<div class="lvr energia-ord-vacio"><div>Sin órdenes todavía.</div></div>');
     wireGridSort(ob,'energia-ordenes',verAgEnergiaOrdenar,null);
   }
   energiaPintarSel();
@@ -10495,7 +10549,7 @@ function verAgEnergiaCargar(){
     .then(function(r){ return r&&r.json?r.json().catch(function(){ return null; }):null; })
     .then(function(j){
       var m={};
-      ((j&&j.ordenadores)||[]).forEach(function(o){ if(o&&energiaEsMbp(o.id)) m[o.id]=o; });
+      ((j&&j.ordenadores)||[]).forEach(function(o){ if(o&&energiaEsSoloEstado(o.id)) m[o.id]=o; });
       ENERGIA.flota=m;
     })
     .catch(function(){ });
@@ -10506,46 +10560,34 @@ function verAgEnergiaCargar(){
   }).catch(function(){ return null; });
 }
 function energiaServidorReal(){ return !!(ENERGIA.datos && ENERGIA.datos.modo==='real'); }
-function energiaQuiereSim(){ var x=qs('#energiaSim'); return !energiaServidorReal() || !x || !!x.checked; }
-function energiaEtiquetaModo(o){ return o&&o.simulado?'simulación · no toca equipos':'REAL'; }
+function energiaEtiquetaModo(o){ return o&&o.simulado?'simulación':'REAL'; }
 function energiaPintarToggle(){
-  var bar=qs('#energiaToggleBar'), sim=qs('#energiaSim'), av=qs('#energiaToggleAviso');
   var cargado=!!ENERGIA.datos, real=energiaServidorReal();
-  if(sim){ if(cargado&&!real){ sim.checked=true; sim.disabled=true; } else sim.disabled=!cargado; }
-  var prueba=energiaQuiereSim();
-  if(bar){ bar.classList.toggle('real', real&&!prueba); bar.classList.toggle('sim', !real||prueba); }
-  if(av){
-    if(!cargado) av.textContent='Consultando si el modo real está activo…';
-    else if(!real) av.textContent='El servidor está en solo simulación: las órdenes se registran y no tocan los equipos.';
-    else if(prueba) av.textContent='Modo prueba: las órdenes se registran pero no encienden ni apagan ningún equipo.';
-    else av.textContent='Las órdenes son REALES: encienden o apagan de verdad. El PIN y la confirmación siguen siendo obligatorios.';
-  }
   var modo=qs('#energiaModo');
   if(modo){
     if(!cargado){ modo.textContent='…'; modo.classList.remove('real'); modo.title='Consultando el servidor…'; }
-    else if(!real){ modo.textContent='solo simulación'; modo.classList.remove('real'); modo.title='Modo real desactivado en el servidor: todo va en simulación'; }
-    else if(prueba){ modo.textContent='modo real disponible · prueba'; modo.classList.remove('real'); modo.title='El servidor admite órdenes reales, pero tienes marcada la casilla de modo prueba'; }
-    else { modo.textContent='modo real activo'; modo.classList.add('real'); modo.title='Las órdenes encienden o apagan de verdad (PIN y confirmación obligatorios)'; }
+    else if(!real){ modo.textContent='servidor en solo simulación'; modo.classList.remove('real'); modo.title='El modo real está desactivado en el servidor: las órdenes se registran y no tocan los equipos'; }
+    else { modo.textContent='órdenes reales · PIN obligatorio'; modo.classList.add('real'); modo.title='Las órdenes encienden o apagan de verdad (PIN y confirmación obligatorios)'; }
   }
   if(ENERGIA.pedido) energiaPedirTextos();
 }
 function energiaPcDatos(id){
-  if(energiaEsMbp(id)){
+  if(energiaEsSoloEstado(id)){
     var f=ENERGIA.flota[id]||{}, vivo=f.vivo||{};
     var est=vivo.estado==='en-linea'?'en-linea':(vivo.estado==='fuera'?'fuera':'desconocido');
-    return {id:id, etiqueta:energiaEtiqueta(id), energia:est, modo:'', captura:null, grupo:'portatil'};
+    return {id:id, etiqueta:energiaEtiqueta(id), energia:est, modo:'', captura:null, grupo:energiaEsLab(id)?'lab':'portatil'};
   }
   var l=(ENERGIA.datos&&ENERGIA.datos.pcs)||[]; for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null;
 }
-function energiaCapUrl(id,t){ if(energiaEsMbp(id)) return ''; return ENERGIA_URL+'?captura='+String(id).slice(-2)+'&v='+(t||0); }
+function energiaCapUrl(id,t){ if(energiaEsSoloEstado(id)) return ''; return ENERGIA_URL+'?captura='+String(id).slice(-2)+'&v='+(t||0); }
 function energiaPrevPintar(){
   var id=ENERGIA.prev||'admiranext01', pc=energiaPcDatos(id), mon=qs('#energiaPrevMon'), info=qs('#energiaPrevInfo'), tit=qs('#energiaPrevPc'), act=qs('#energiaPrevAct'), amp=qs('#energiaPrevAmp'), nota=qs('#energiaPrevNota');
   if(!mon) return;
-  if(tit) tit.textContent=(energiaEsMbp(id)&&(ENERGIA_MBP_TIT[id]))||energiaEtiqueta(id);
-  var esMbp=energiaEsMbp(id);
+  if(tit) tit.textContent=energiaTitulo(id);
+  var solo=energiaEsSoloEstado(id);
   var cap=pc&&pc.captura, pend=!!(pc&&pc.capturaPendiente)||(ENERGIA.espera&&Date.now()-ENERGIA.espera<90000&&(!cap||cap.t<ENERGIA.espera));
-  if(esMbp){
-    mon.innerHTML='<span class="vacio">Sin captura en esta ventana. Los MBP no pasan por el ejecutor de Planeta; la cola de capturas de la flota aún no alimenta la vista previa (no inventamos la foto).</span>';
+  if(solo){
+    mon.innerHTML='<span class="vacio">Sin captura en esta ventana. '+(energiaEsLab(id)?'El Mac Studio y el Mac Mini no se apagan nunca. ':'Los portátiles no se encienden ni se apagan desde aquí. ')+'La cola de capturas de la flota aún no alimenta la vista previa (no inventamos la foto).</span>';
   } else if(cap){
     var img=mon.querySelector('img');
     if(!img||img.getAttribute('data-id')!==id||img.getAttribute('data-t')!==String(cap.t)){
@@ -10555,17 +10597,21 @@ function energiaPrevPintar(){
     mon.innerHTML='<span class="vacio">'+(pend?'Pidiendo captura al equipo…':'Sin captura todavía. Pulsa «Actualizar vista previa».')+'</span>';
   }
   if(info){
-    var g=esMbp?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):'');
-    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':'trabajo')+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(esMbp?'Sin acciones de modo desde Energía':'Sin modo aplicado desde aquí');
-    info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(esMbp?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!esMbp?' · <b>actualizando…</b>':'')+'</div>';
+    var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':'trabajo')+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
+    info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(solo?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!solo?' · <b>actualizando…</b>':'')+'</div>';
   }
-  if(act) act.disabled=!!pend||esMbp;
-  if(amp) amp.disabled=!cap||esMbp;
-  if(nota) nota.textContent=esMbp?'Los portátiles no se encienden ni se apagan desde Energía. El estado sale del latido de la flota. La vista previa por la cola de capturas de la flota aún no está cableada en esta ventana.':'Foto real de la pantalla del equipo (todos sus monitores), tomada por el ejecutor de Planeta. Se refresca al aplicar un modo o con el botón.';
+  if(act) act.disabled=!!pend||solo;
+  if(amp) amp.disabled=!cap||solo;
+  if(nota){
+    if(energiaEsLab(id)) nota.textContent='El Mac Studio y el Mac Mini son pilares: no se apagan nunca. El estado sale del latido de la flota. La vista previa por la cola de capturas de la flota aún no está cableada en esta ventana.';
+    else if(energiaEsMbp(id)) nota.textContent='Los portátiles no se encienden ni se apagan desde aquí. El estado sale del latido de la flota. La vista previa por la cola de capturas de la flota aún no está cableada en esta ventana.';
+    else nota.textContent='Foto real de la pantalla del equipo (todos sus monitores), tomada por el ejecutor de Planeta. Se refresca al aplicar un modo o con el botón.';
+  }
 }
 function energiaPrevElegir(id){ if(energiaTodosIds().indexOf(id)<0) return; ENERGIA.prev=id; verAgEnergiaPintar(ENERGIA.datos); }
 function energiaPrevRefrescar(){
-  var id=ENERGIA.prev, st=qs('#energiaPrevInfo'); if(!id||energiaEsMbp(id)||typeof fetch!=='function') return;
+  var id=ENERGIA.prev, st=qs('#energiaPrevInfo'); if(!id||energiaEsSoloEstado(id)||typeof fetch!=='function') return;
   ENERGIA.espera=Date.now(); energiaPrevPintar(); energiaSondeo(true);
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:'captura',pcs:[id]})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
@@ -10575,18 +10621,19 @@ function energiaPrevRefrescar(){
 function energiaPedirTextos(){
   var p=ENERGIA.pedido, box=qs('#energiaPedir'); if(!p) return;
   var nombres=p.pcs.length===5&&p.pcs.every(function(id){ return ENERGIA_PCS.indexOf(id)>=0; })?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
-  var prueba=energiaQuiereSim();
+  var soloSim=!energiaServidorReal();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
   var esModo=(p.accion==='kiosko'||p.accion==='trabajo');
-  if(tit) tit.textContent=esModo?((prueba?'Simular modo ':'Modo ')+p.accion+' en '+nombres):((prueba?'Simular ':(p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad '))+nombres);
+  if(tit) tit.textContent=esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres);
   if(av){
-    if(esModo) av.textContent=(prueba?'Modo prueba: solo se registra la orden. ':'')+(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
-    else if(prueba) av.textContent='Modo prueba (simulación): no se '+(p.accion==='apagar'?'apagará ':'encenderá ')+nombres+'. Solo se registrará la orden. Escribe el PIN y confirma.';
+    if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
+    else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
-  if(ok) ok.textContent=esModo?((prueba?'Simular modo ':'Aplicar modo ')+p.accion):(prueba?(p.accion==='apagar'?'Simular apagado':'Simular encendido'):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad'));
-  if(box) box.classList.toggle('real', !prueba);
+  if(ok) ok.textContent=esModo?('Aplicar modo '+p.accion):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad');
+  if(box) box.classList.toggle('real', !soloSim);
 }
+
 function energiaPedir(accion,pcs){
   var box=qs('#energiaPedir'); if(!box) return;
   pcs=(pcs||[]).filter(function(p){ return ENERGIA_PCS.indexOf(p)>=0; });
@@ -10605,7 +10652,7 @@ function energiaEnviar(){
   if(!valor){ st.textContent='Falta el PIN.'; return; }
   ok.disabled=true; st.textContent='Enviando…';
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
-    body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:energiaQuiereSim()})})
+    body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ok.disabled=false; valor='';
@@ -10718,7 +10765,6 @@ function wireEnergia(){
   qs('#energiaOk').addEventListener('click',energiaEnviar);
   qs('#energiaNo').addEventListener('click',energiaCerrar);
   qs('#energiaPin').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); energiaEnviar(); } else if(e.key==='Escape'){ energiaCerrar(); } });
-  var sim=qs('#energiaSim'); if(sim) sim.addEventListener('change',energiaPintarToggle);
   window.addEventListener('resize',function(){ if(qs('#energiaw')&&qs('#energiaw').style.display!=='none') energiaAjustar(); });
 }
 function energiaSondeo(on){
@@ -10733,7 +10779,7 @@ function energiaSondeo(on){
 }
 function openEnergia(){
   var w=qs('#energiaw'); if(!w) return;
-  ENERGIA.open={admiranext:false,mbp:false};
+  ENERGIA.open={admiranext:false,mbp:false,lab:false};
   if(!ENERGIA.layout) ENERGIA.layout=energiaLayoutCargar();
   wireEnergia();
   w.style.display='flex';

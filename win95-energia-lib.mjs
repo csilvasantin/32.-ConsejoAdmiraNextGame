@@ -6,7 +6,8 @@
  * - El PIN no viaja a ningún sitio más que al servidor: se guarda como hash PBKDF2 en el secreto
  *   WIN95_ENERGIA_PIN_HASH ("pbkdf2$<iter>$<salt b64u>$<hash b64u>"); nunca en el repo ni en KV.
  * - Límite de intentos: 5 fallos en 15 min bloquean el PIN 15 min (para todos).
- * - Si WIN95_ENERGIA_REAL === "1", la orden es real salvo que el cliente pida simulación.
+ * - Si WIN95_ENERGIA_REAL === "1", la orden es real. La UI ya no ofrece modo prueba;
+ *   si alguien pide simulación por API, el servidor aún puede registrarla.
  *   Si el modo real no está activo en el servidor, todo va en simulación.
  * - El navegador no ejecuta nada: encola. Un ejecutor de la LAN de Planeta (siempre encendido)
  *   recoge la cola con la llave de máquina y llama al panel de encendido local.
@@ -39,6 +40,48 @@ export function normalizarPc(x) {
 }
 export const codigoPc = (id) => { const n = normalizarPc(id); return n ? n.slice(-2) : null; };
 export const etiquetaPc = (id) => { const n = normalizarPc(id); return n ? "AdmiraNeXT" + n.slice(-2) : ""; };
+
+/** Longitud máxima de «Quién» en el registro público (nunca un email). */
+export const QUIEN_MAX = 48;
+/** Equipos desde los que se puede firmar una orden (lista cerrada; solo la etiqueta visible). */
+export const EQUIPOS_DESDE = Object.freeze({
+  admiranext01: "AdmiraNeXT01",
+  admiranext02: "AdmiraNeXT02",
+  admiranext03: "AdmiraNeXT03",
+  admiranext04: "AdmiraNeXT04",
+  admiranext05: "AdmiraNeXT05",
+  mbp14: "MBP14",
+  mbp16: "MBP16",
+  macstudio: "Mac Studio",
+  macmini: "Mac Mini",
+});
+/** «admiranext03», «AdmiraNeXT03», «03» → «AdmiraNeXT03»; cualquier otra cosa → "". */
+export function normalizarDesde(v) {
+  const s = String(v == null ? "" : v).trim().toLowerCase().replace(/[\s._-]+/g, "");
+  const alias = {
+    admiranext01: "admiranext01", "01": "admiranext01", "1": "admiranext01",
+    admiranext02: "admiranext02", "02": "admiranext02", "2": "admiranext02",
+    admiranext03: "admiranext03", "03": "admiranext03", "3": "admiranext03",
+    admiranext04: "admiranext04", "04": "admiranext04", "4": "admiranext04",
+    admiranext05: "admiranext05", "05": "admiranext05", "5": "admiranext05",
+    mbp14: "mbp14", macbookpro14: "mbp14", macbookpronegro14: "mbp14",
+    mbp16: "mbp16", macbookpro16: "mbp16",
+    macstudio: "macstudio", macmini: "macmini",
+  };
+  const id = alias[s];
+  return id ? EQUIPOS_DESDE[id] : "";
+}
+/**
+ * Etiqueta visible de autor. El nombre sale de la sesión (nunca un email).
+ * El equipo, si se indica, tiene que estar en la lista cerrada.
+ */
+export function etiquetaQuien(nombre, desde) {
+  const n = String(nombre || "").trim().replace(/\s+/g, " ").slice(0, 24);
+  const seguro = n && !/@/.test(n) ? n : "";
+  const base = seguro || "sesión";
+  const d = normalizarDesde(desde);
+  return (d ? base + " · " + d : base).slice(0, QUIEN_MAX);
+}
 
 export function estadoVacio() {
   return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null, modos: {}, capturas: {} };
@@ -154,14 +197,14 @@ export function caducarPendientes(estado, t) {
 export function encolar(estado, orden, quien, t) {
   const o = {
     id: nuevoId(t), accion: orden.accion, pcs: orden.pcs, simulado: orden.simulado,
-    estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, 40),
+    estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, QUIEN_MAX),
   };
   const ordenes = estado.ordenes.concat([o]).slice(-MAX_ORDENES);
   const registro = estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]).slice(-MAX_REGISTRO);
   return { estado: { ...estado, ordenes, registro }, orden: o };
 }
 export function anotarRechazo(estado, motivo, quien, t) {
-  const registro = estado.registro.concat([{ t, tipo: "rechazo", motivo: String(motivo).slice(0, 60), quien: String(quien || "sesión").slice(0, 40) }]).slice(-MAX_REGISTRO);
+  const registro = estado.registro.concat([{ t, tipo: "rechazo", motivo: String(motivo).slice(0, 60), quien: String(quien || "sesión").slice(0, QUIEN_MAX) }]).slice(-MAX_REGISTRO);
   return { ...estado, registro };
 }
 /** Cola para el ejecutor: marca como recogidas y devuelve solo códigos 01..05. */

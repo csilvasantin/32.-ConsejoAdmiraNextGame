@@ -1,7 +1,7 @@
-﻿# AdmiraNeXT01-05 (Windows) · Modo kiosko / Modo trabajo (Carlos t491u, 02-12-2026).
+﻿# AdmiraNeXT01-05 (Windows) · Modo kiosko / Modo trabajo (Carlos t491u / t494u, 02-12-2026).
 #
-#   admiranext-modo.ps1 -Modo kiosko   [-Pc 01..05] [-DryRun]
-#   admiranext-modo.ps1 -Modo trabajo  [-Pc 01..05] [-DryRun]
+#   admiranext-modo.ps1 -Modo kiosko   [-Pc 01..05] [-DryRun] [-EsperaArranque]
+#   admiranext-modo.ps1 -Modo trabajo  [-Pc 01..05] [-DryRun] [-EsperaArranque]
 #   admiranext-modo.ps1 -Modo estado   (solo informa: monitores y ventanas, no toca nada)
 #
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
@@ -15,6 +15,11 @@
 #       monitor IZQUIERDO partido en dos: Grok Bot a la izquierda + app a la derecha
 #       02: Claude con Neo | 04: Codex (ChatGPT) con Oraculo.
 #
+# Arranque (t494u): al iniciar sesion, modo-arranque.ps1 aplica el ultimo modo (por defecto trabajo)
+# con -EsperaArranque: espera a que esten los monitores y las ventanas (Grok/Claude/Codex tardan en abrir)
+# y reintenta la colocacion porque las apps Electron suelen ignorar el primer SetWindowPos y restaurar su sitio.
+# En 02 se minimiza Codex si aparece; en 04 se minimiza Claude (esta en el inicio y se solapa con Codex).
+#
 # Las ventanas de Ojos remotos (Chrome "Ojos ...") y los terminales de los agentes en trabajo no se tocan; en kiosko los terminales se minimizan.
 # Reglas: nunca toca el raton ni el cursor (jamas cursor:none), no cierra ni borra nada, no roba el foco
 # (SWP_NOACTIVATE / SW_SHOWMINNOACTIVE; solo los lanzamientos de apps que faltan pueden coger el foco).
@@ -24,6 +29,7 @@ param(
   [ValidateSet('kiosko','trabajo','estado')][string]$Modo = 'estado',
   [string]$Pc = '',
   [switch]$DryRun,
+  [switch]$EsperaArranque,
   [string]$Salida = ''
 )
 $ErrorActionPreference = 'Continue'
@@ -90,6 +96,8 @@ public static class AM {
       return true; }, IntPtr.Zero);
     return l;
   }
+  public static bool Zoomed(IntPtr h) { return IsZoomed(h); }
+  public static bool Iconic(IntPtr h) { return IsIconic(h); }
   // Rectangulo visible real (sin los bordes invisibles de Windows 10/11): l,t,r,b
   public static int[] Visible(IntPtr h) {
     RECT r; if (DwmGetWindowAttribute(h, 9, out r, Marshal.SizeOf(typeof(RECT))) != 0) GetWindowRect(h, out r);
@@ -98,8 +106,8 @@ public static class AM {
   public static bool Put(IntPtr h, int x, int y, int w, int ht) {
     RECT a; GetWindowRect(h, out a); int[] v = Visible(h);
     int il = v[0] - a.L, it = v[1] - a.T, ir = a.R - v[2], ib = a.B - v[3];
-    // 0x0010 NOACTIVATE | 0x0040 SHOWWINDOW ; HWND_NOTOPMOST = -2
-    return SetWindowPos(h, new IntPtr(-2), x - il, y - it, w + il + ir, ht + it + ib, 0x0010 | 0x0040);
+    // 0x0010 NOACTIVATE | 0x0040 SHOWWINDOW | 0x0020 FRAMECHANGED ; HWND_NOTOPMOST = -2
+    return SetWindowPos(h, new IntPtr(-2), x - il, y - it, w + il + ir, ht + it + ib, 0x0010 | 0x0040 | 0x0020);
   }
   [DllImport("user32.dll", CharSet = CharSet.Auto)] static extern IntPtr FindWindow(string c, string n);
   public static bool BarraOculta() { IntPtr t = FindWindow("Shell_TrayWnd", null); return t != IntPtr.Zero && !IsWindowVisible(t); }
@@ -109,6 +117,9 @@ public static class AM {
 '@
 [AM]::Dpi()
 
+function LogLine($s) {
+  try { Add-Content -LiteralPath 'C:\Users\Public\admiranext-modo.log' -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $s) -Encoding UTF8 } catch { }
+}
 function Salir($o) {
   $json = $o | ConvertTo-Json -Depth 6 -Compress
   if ($Salida) { [System.IO.File]::WriteAllText($Salida, $json, (New-Object System.Text.UTF8Encoding $false)) }
@@ -132,34 +143,56 @@ if ($mia -ne $consola -and -not $Salida) {
   $tmp = 'C:\Users\Public\modo-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.json'
   $tn = 'AdmiraNeXT-Modo'
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
-  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' })
+  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
   $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $args2
   $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$u" -LogonType Interactive -RunLevel Highest
-  Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 3)) -Force | Out-Null
+  Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force | Out-Null
   Start-ScheduledTask -TaskName $tn
-  for ($i = 0; $i -lt 400 -and -not (Test-Path $tmp); $i++) { Start-Sleep -Milliseconds 300 }
+  for ($i = 0; $i -lt 800 -and -not (Test-Path $tmp); $i++) { Start-Sleep -Milliseconds 300 }
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
   if (Test-Path $tmp) { $t = Get-Content $tmp -Raw; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; Write-Output $t.Trim(); exit 0 }
   Write-Output (@{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'la tarea en la sesion de consola no respondio' } | ConvertTo-Json -Compress); exit 1
 }
 
 # ---- Monitores (ordenados de izquierda a derecha) ----
-$mons = @()
-foreach ($l in [AM]::Mons()) {
-  $p = $l.Split('|')
-  $mons += [pscustomobject]@{ x = [int]$p[0]; y = [int]$p[1]; w = [int]$p[2]; h = [int]$p[3]; wx = [int]$p[4]; wy = [int]$p[5]; ww = [int]$p[6]; wh = [int]$p[7]; primario = ($p[8] -eq '1'); disp = $p[9] }
+function RecargarMonitores {
+  $list = @()
+  foreach ($l in [AM]::Mons()) {
+    $p = $l.Split('|')
+    $list += [pscustomobject]@{ x = [int]$p[0]; y = [int]$p[1]; w = [int]$p[2]; h = [int]$p[3]; wx = [int]$p[4]; wy = [int]$p[5]; ww = [int]$p[6]; wh = [int]$p[7]; primario = ($p[8] -eq '1'); disp = $p[9] }
+  }
+  return @($list | Sort-Object x, y)
 }
-$mons = @($mons | Sort-Object x, y)
+$mons = RecargarMonitores
 $nota = @()
+$esperaSeg = if ($EsperaArranque) { 60 } else { 20 }
+if ($Grupo -eq 'doble' -and $mons.Count -lt 2) {
+  LogLine "PC=$Pc modo=$Modo espera monitores (ahora $($mons.Count))"
+  $t0 = Get-Date
+  while ($mons.Count -lt 2 -and ((Get-Date) - $t0).TotalSeconds -lt $esperaSeg) {
+    Start-Sleep -Seconds 2
+    $mons = RecargarMonitores
+  }
+}
 $GrupoEfectivo = $Grupo
 if ($Grupo -eq 'doble' -and $mons.Count -lt 2) { $GrupoEfectivo = 'ultrawide'; $nota += 'solo se detecta un monitor: se usa el reparto de tres columnas' }
+elseif ($Grupo -eq 'doble') { LogLine "PC=$Pc monitores=$($mons.Count) izq=($($mons[0].x),$($mons[0].wx),$($mons[0].ww)x$($mons[0].wh)) der=($($mons[-1].x),$($mons[-1].wx),$($mons[-1].ww)x$($mons[-1].wh))" }
 
 # ---- Configuracion opcional ----
 $cfg = $null
-try { $cfgPath = 'C:\ProgramData\AdmiraNeXT\modo.json'; if (Test-Path $cfgPath) { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json } } catch { }
+$cfgPath = 'C:\ProgramData\AdmiraNeXT\modo.json'
+try { if (Test-Path $cfgPath) { $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json } } catch { }
 $agente = switch ($Pc) { '01' { 'codex' } '02' { 'claude' } '03' { 'codex' } '04' { 'codex' } '05' { 'claude' } }
 if ($Grupo -eq 'ultrawide' -and $cfg -and $cfg.agente -in 'codex', 'claude', 'ninguno') { $agente = $cfg.agente }
 $agenteNombre = @{ '02' = 'Neo'; '04' = 'Oraculo' }[$Pc]
+function GuardarUltimo($m) {
+  try {
+    $o = @{ ultimo = $m; t = (Get-Date).ToString('s') }
+    if ($cfg -and $cfg.agente) { $o.agente = [string]$cfg.agente }
+    $json = $o | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText($cfgPath, $json, (New-Object System.Text.UTF8Encoding $false))
+  } catch { }
+}
 
 # ---- Ventanas ----
 $cmdCache = @{}
@@ -200,12 +233,18 @@ function EnPantalla($r) {
   foreach ($m in $mons) { if ($r.x -lt ($m.x + $m.w) -and ($r.x + $r.w) -gt $m.x -and $r.y -lt ($m.y + $m.h) -and ($r.y + $r.h) -gt $m.y) { return $true } }
   $false
 }
+function VentanaLista($v) {
+  if (-not $v) { return $false }
+  if ($v.min) { return $false }
+  $r = Rect $v
+  return ($r.w -ge 200 -and $r.h -ge 200)
+}
 function LanzarApp($nombre, $patronId) {
   $a = Get-StartApps | Where-Object { $_.Name -eq $nombre -and $_.AppID -match $patronId } | Select-Object -First 1
   if ($a) { Start-Process explorer.exe ('shell:AppsFolder\' + $a.AppID) }
 }
 $lanzadores = @{
-  grok   = { if (Test-Path 'C:\Program Files\Grok Bot\Grok Bot.exe') { Start-Process -FilePath 'C:\Program Files\Grok Bot\Grok Bot.exe' } else { LanzarApp 'Grok Bot' '.' } }
+  grok   = { if (Test-Path 'C:\Program Files\Grok Bot\Grok Bot.exe') { Start-Process -FilePath 'C:\Program Files\Grok Bot\Grok Bot.exe' } elseif (Test-Path "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe") { Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe" } else { LanzarApp 'Grok Bot' '.' } }
   claude = { LanzarApp 'Claude' '.' }
   codex  = { LanzarApp 'ChatGPT' 'OpenAI\.Codex|com\.openai\.codex' }
   chrome = { Start-Process -FilePath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--new-window', 'https://admira.live/windows95/' }
@@ -213,24 +252,40 @@ $lanzadores = @{
 function Primera($app) { @(Ventanas | Where-Object { $_.app -eq $app })[0] }
 function Asegurar($app) {
   $v = Primera $app
-  if ($v) { return $v }
-  if ($DryRun -or -not $lanzadores.ContainsKey($app)) { return $null }
-  try { & $lanzadores[$app] } catch { }
-  for ($i = 0; $i -lt 60 -and -not $v; $i++) { Start-Sleep -Milliseconds 500; $v = Primera $app }
+  if (VentanaLista $v) { return $v }
+  if ($v -and $v.min -and -not $DryRun) { [void][AM]::ShowWindow($v.h, 9); Start-Sleep -Milliseconds 400; $v = Primera $app; if (VentanaLista $v) { return $v } }
+  if ($DryRun -or -not $lanzadores.ContainsKey($app)) { return $v }
+  if (-not $v) { try { & $lanzadores[$app] } catch { } }
+  $intentos = if ($EsperaArranque) { 90 } else { 70 }
+  for ($i = 0; $i -lt $intentos -and -not (VentanaLista $v); $i++) {
+    Start-Sleep -Milliseconds 500
+    $v = Primera $app
+    if ($v -and $v.min -and -not $DryRun) { [void][AM]::ShowWindow($v.h, 9) }
+    if (($i -eq 20) -and -not $v) { try { & $lanzadores[$app] } catch { } }
+  }
   $v
 }
 $informe = New-Object System.Collections.ArrayList
+function Restaurar($v) {
+  if (-not $v -or $DryRun) { return }
+  if ($v.min -or $v.max -or [AM]::Zoomed($v.h) -or [AM]::Iconic($v.h)) {
+    [void][AM]::ShowWindow($v.h, 9)  # SW_RESTORE
+    Start-Sleep -Milliseconds 200
+    if ([AM]::Zoomed($v.h)) { [void][AM]::ShowWindow($v.h, 4); Start-Sleep -Milliseconds 150; [void][AM]::ShowWindow($v.h, 9) }
+  }
+}
 function Colocar($app, $v, $x, $y, $w, $h, $etq) {
-  if (-not $v) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $false; detalle = 'no se encontro la ventana' }); return }
+  if (-not $v) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $false; detalle = 'no se encontro la ventana' }); return $false }
   $objetivo = @{ x = $x; y = $y; w = $w; h = $h }
-  if ($DryRun) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $true; simulado = $true; objetivo = $objetivo }); return }
-  if ($v.min -or $v.max) { [void][AM]::ShowWindow($v.h, 9); Start-Sleep -Milliseconds 250 }
-  for ($i = 0; $i -lt 2; $i++) { [void][AM]::Put($v.h, $x, $y, $w, $h); Start-Sleep -Milliseconds 200 }
+  if ($DryRun) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $true; simulado = $true; objetivo = $objetivo }); return $true }
+  Restaurar $v
+  for ($i = 0; $i -lt 3; $i++) { [void][AM]::Put($v.h, $x, $y, $w, $h); Start-Sleep -Milliseconds 220 }
   $r = Rect $v
-  $ok = ([math]::Abs($r.x - $x) -le 3 -and [math]::Abs($r.y - $y) -le 3 -and [math]::Abs($r.w - $w) -le 8 -and [math]::Abs($r.h - $h) -le 8)
+  $ok = ([math]::Abs($r.x - $x) -le 8 -and [math]::Abs($r.y - $y) -le 8 -and [math]::Abs($r.w - $w) -le 24 -and [math]::Abs($r.h - $h) -le 24)
   $e = @{ app = $app; etiqueta = $etq; ok = $ok; objetivo = $objetivo; real = $r }
-  if (-not $ok) { $e.detalle = 'la app no respeta el tamano exacto (minimo propio)' }
+  if (-not $ok) { $e.detalle = 'la app no respeta el tamano exacto (minimo propio o aun no esta lista)' }
   [void]$informe.Add($e)
+  return $ok
 }
 function Minimizar($apps) {
   foreach ($v in @(Ventanas | Where-Object { $_.app -in $apps -and -not $_.min })) {
@@ -251,7 +306,6 @@ if ($Modo -eq 'kiosko') {
   $player = @(Ventanas | Where-Object { $_.app -eq 'player' })
   if (-not $DryRun -and @($player | Where-Object min).Count) { foreach ($v in @($player | Where-Object min)) { [void][AM]::ShowWindow($v.h, 9) }; Start-Sleep -Milliseconds 400; $player = @(Ventanas | Where-Object { $_.app -eq 'player' }) }
   if (-not (PlayersEnPantalla).Count -and -not $DryRun) {
-    # Ni arrancado ni visible: el propio script de player de cada PC (player.ps1 arrancar) lo arranca y lo coloca.
     $ps = 'C:\ProgramData\AdmiraNeXT\player.ps1'
     if (Test-Path $ps) { & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $ps arrancar | Out-Null }
     elseif (-not $player.Count -and (Test-Path 'C:\admira\admira.exe')) { Start-Process -FilePath 'C:\admira\admira.exe' -WorkingDirectory 'C:\admira' }
@@ -265,7 +319,6 @@ if ($Modo -eq 'kiosko') {
     if ($v.min) { [void][AM]::ShowWindow($v.h, 9); Start-Sleep -Milliseconds 300 }
     $r = Rect $v
     if (-not (EnPantalla $r) -and -not $hay) {
-      # Ninguno esta en pantalla: se trae este al monitor principal (si hay otro visible, no se toca este)
       $pm = @($mons | Where-Object primario)[0]; if (-not $pm) { $pm = $mons[0] }
       [void][AM]::Put($v.h, $pm.x, $pm.y, $pm.w, $pm.h); Start-Sleep -Milliseconds 300; $r = Rect $v
       $nota += 'el player estaba fuera de pantalla: se ha traido al monitor principal'
@@ -278,6 +331,7 @@ if ($Modo -eq 'kiosko') {
     Salir @{ ok = $false; pc = $Pc; modo = $Modo; grupo = $Grupo; detalle = 'el player no esta visible: no se minimiza nada'; ventanas = $informe }
   }
   Minimizar @('grok', 'claude', 'codex', 'chrome', 'terminal')
+  if (-not $DryRun) { GuardarUltimo 'kiosko' }
   $r = @{ ok = $true; pc = $Pc; modo = 'kiosko'; grupo = $Grupo; simulado = [bool]$DryRun; player = 'visible'; ventanas = $informe }
   if ($nota.Count) { $r.nota = ($nota -join '; ') }
   Salir $r
@@ -286,33 +340,59 @@ if ($Modo -eq 'kiosko') {
 # ---- TRABAJO ----
 Minimizar @('player')
 if (-not $DryRun -and [AM]::BarraOculta()) { [AM]::MostrarBarra(); $nota += 'la barra de tareas estaba oculta por el kiosko: se ha vuelto a mostrar' }
-$ch = Asegurar 'chrome'
-$gk = Asegurar 'grok'
-if ($GrupoEfectivo -eq 'doble') {
-  $izq = $mons[0]; $der = $mons[$mons.Count - 1]
-  $app2 = if ($Pc -eq '02') { 'claude' } else { 'codex' }
-  $ap = Asegurar $app2
-  $mitad = [int]($izq.ww / 2)
-  Colocar 'chrome' $ch $der.wx $der.wy $der.ww $der.wh 'navegador · monitor derecho'
-  Colocar 'grok' $gk $izq.wx $izq.wy $mitad $izq.wh 'Grok Bot · monitor izquierdo, mitad izquierda'
-  $et = if ($app2 -eq 'claude') { 'Claude con ' + $agenteNombre } else { 'Codex (ChatGPT) con ' + $agenteNombre }
-  Colocar $app2 $ap ($izq.wx + $mitad) $izq.wy ($izq.ww - $mitad) $izq.wh ($et + ' · monitor izquierdo, mitad derecha')
-} else {
-  $m = $mons | Where-Object primario | Select-Object -First 1; if (-not $m) { $m = $mons[0] }
-  if ($agente -eq 'ninguno') {
-    $a = [int]($m.ww / 2)
-    Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · mitad izquierda'
-    Colocar 'chrome' $ch ($m.wx + $a) $m.wy ($m.ww - $a) $m.wh 'navegador · mitad derecha'
+# En el equipo de dos monitores, la otra app de agente (Claude en 04, Codex en 02) no debe tapar el reparto.
+$otra = if ($Pc -eq '02') { 'codex' } elseif ($Pc -eq '04') { 'claude' } else { $null }
+if ($otra) { Minimizar @($otra) }
+
+function RepartoTrabajo {
+  $script:informe = New-Object System.Collections.ArrayList
+  $monsLocal = RecargarMonitores
+  if ($monsLocal.Count) { $script:mons = $monsLocal }
+  $ch = Asegurar 'chrome'
+  $gk = Asegurar 'grok'
+  $okTodo = $true
+  if ($GrupoEfectivo -eq 'doble' -and $script:mons.Count -ge 2) {
+    $izq = $script:mons[0]; $der = $script:mons[$script:mons.Count - 1]
+    $app2 = if ($Pc -eq '02') { 'claude' } else { 'codex' }
+    $ap = Asegurar $app2
+    $mitad = [int]($izq.ww / 2)
+    if (-not (Colocar 'chrome' $ch $der.wx $der.wy $der.ww $der.wh 'navegador · monitor derecho')) { $okTodo = $false }
+    if (-not (Colocar 'grok' $gk $izq.wx $izq.wy $mitad $izq.wh 'Grok Bot · monitor izquierdo, mitad izquierda')) { $okTodo = $false }
+    $et = if ($app2 -eq 'claude') { 'Claude con ' + $agenteNombre } else { 'Codex (ChatGPT) con ' + $agenteNombre }
+    if (-not (Colocar $app2 $ap ($izq.wx + $mitad) $izq.wy ($izq.ww - $mitad) $izq.wh ($et + ' · monitor izquierdo, mitad derecha'))) { $okTodo = $false }
   } else {
-    $ap = Asegurar $agente
-    $a = [int]($m.ww / 3)
-    Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · columna 1'
-    Colocar 'chrome' $ch ($m.wx + $a) $m.wy $a $m.wh 'navegador · columna 2'
-    $et = if ($agente -eq 'claude') { 'Claude (DeepAgent)' } else { 'Codex (DeepAgent)' }
-    Colocar $agente $ap ($m.wx + 2 * $a) $m.wy ($m.ww - 2 * $a) $m.wh ($et + ' · columna 3')
+    $m = $script:mons | Where-Object primario | Select-Object -First 1; if (-not $m) { $m = $script:mons[0] }
+    if ($agente -eq 'ninguno') {
+      $a = [int]($m.ww / 2)
+      if (-not (Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · mitad izquierda')) { $okTodo = $false }
+      if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy ($m.ww - $a) $m.wh 'navegador · mitad derecha')) { $okTodo = $false }
+    } else {
+      $ap = Asegurar $agente
+      $a = [int]($m.ww / 3)
+      if (-not (Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · columna 1')) { $okTodo = $false }
+      if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy $a $m.wh 'navegador · columna 2')) { $okTodo = $false }
+      $et = if ($agente -eq 'claude') { 'Claude (DeepAgent)' } else { 'Codex (DeepAgent)' }
+      if (-not (Colocar $agente $ap ($m.wx + 2 * $a) $m.wy ($m.ww - 2 * $a) $m.wh ($et + ' · columna 3'))) { $okTodo = $false }
+    }
   }
+  if ($otra) { Minimizar @($otra) }
+  return $okTodo
 }
-$todoOk = -not (@($informe | Where-Object { $_.ok -eq $false }).Count)
+
+$pases = if ($EsperaArranque) { 6 } else { 4 }
+$pausas = if ($EsperaArranque) { @(0, 2, 4, 7, 11, 16) } else { @(0, 2, 5, 9) }
+$todoOk = $false
+$ultimoInforme = $null
+for ($p = 0; $p -lt $pases; $p++) {
+  if ($pausas[$p] -gt 0) { Start-Sleep -Seconds $pausas[$p] }
+  $todoOk = RepartoTrabajo
+  $ultimoInforme = @($informe)
+  LogLine "PC=$Pc pase=$($p+1)/$pases ok=$todoOk"
+  if ($todoOk -and $p -ge 1) { break }
+}
+$informe = New-Object System.Collections.ArrayList
+foreach ($e in $ultimoInforme) { [void]$informe.Add($e) }
+if (-not $DryRun) { GuardarUltimo 'trabajo' }
 $r = @{ ok = $todoOk; pc = $Pc; modo = 'trabajo'; grupo = $GrupoEfectivo; simulado = [bool]$DryRun; ventanas = $informe }
 if ($nota.Count) { $r.nota = ($nota -join '; ') }
 Salir $r

@@ -2,18 +2,31 @@
 #
 #   admiranext-modo.ps1 -Modo kiosko   [-Pc 01..05] [-DryRun] [-EsperaArranque]
 #   admiranext-modo.ps1 -Modo trabajo  [-Pc 01..05] [-DryRun] [-EsperaArranque]
+#   admiranext-modo.ps1 -Modo hackeo   [-Pc 01..05] [-Velocidad 1|10|50|100|1000] [-Guion intrusion|codigo] [-Proyecto clave] [-DryRun]   (emulador de hackeo, Carlos t500u; se para con -Modo trabajo|kiosko)
 #   admiranext-modo.ps1 -Modo estado   (solo informa: monitores y ventanas, no toca nada)
 #
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
 #           arrancado y VISIBLE en un monitor; solo despues minimiza (no cierra) Grok Bot, Claude, Codex y el Chrome de trabajo.
 # TRABAJO : lanza Grok Bot (y lo que falte) y coloca las ventanas por grupo de pantallas. El player se minimiza (sigue vivo).
-#   Ultrawide (01, 03, 05)  -> tres columnas: Grok Bot | Chrome | app de agente
+#   Ultrawide (01, 03, 05)  -> tres columnas 25/50/25 (ultima disposicion de Windows): Grok Bot | Chrome (centro ancho) | app de agente
 #       app de agente por defecto (provisional, Carlos no lo ha fijado): 01 y 03 = Codex (DeepAgent Trinity), 05 = Claude.
 #       Sobrescribible con C:\ProgramData\AdmiraNeXT\modo.json  {"agente":"codex|claude|ninguno"}
 #       con "ninguno": Grok Bot mitad izquierda + Chrome mitad derecha.
 #   Dos monitores (02, 04)  -> Chrome en el monitor DERECHO (area de trabajo completa);
 #       monitor IZQUIERDO partido en dos: Grok Bot a la izquierda + app a la derecha
 #       02: Claude con Neo | 04: Codex (ChatGPT) con Oraculo.
+#
+# HACKEO (t500u): abre en Chrome (perfil propio chrome-hackeo; kiosko en el monitor derecho de 02/04, ventana --app en la zona central de las ultrawide) el emulador de hackeo de AdmiraNeXT
+#           (C:\ProgramData\AdmiraNeXT\hackeo\hackeo.html: codigo que se escribe solo, verde sobre negro, todo inventado).
+#           Ultrawide (01, 03, 05): zona CENTRAL (columna central ancha 25/50/25) de la pantalla.
+#           Dos monitores (02, 04): monitor DERECHO entero. No cierra ni mueve ninguna otra app: el emulador va encima (sin activarse: no roba el foco) y,
+#           al parar, el reparto de trabajo vuelve a verse tal cual. Parar = Esc / boton Parar en la propia pantalla, o
+#           -Modo trabajo / -Modo kiosko (cierran SOLO la ventana del emulador). No cambia el «ultimo modo» del arranque.
+#           El cursor del raton nunca se oculta.
+#
+# Layout de 03 (t500u): columna derecha 25 %: app de agente (Codex) ARRIBA y la CLI de Smith
+# («Smith - CLI (solo lectura) - AdmiraNeXT03», encargo-smith.ps1) ABAJO; no se solapan. Codex no baja de ~600 px de alto:
+# si no cabe la mitad exacta (516), Codex se queda en su minimo y la CLI ocupa el resto.
 #
 # Arranque (t494u): al iniciar sesion, modo-arranque.ps1 aplica el ultimo modo (por defecto trabajo)
 # con -EsperaArranque: espera a que esten los monitores y las ventanas (Grok/Claude/Codex tardan en abrir)
@@ -26,8 +39,11 @@
 # Se puede invocar por SSH o desde una tarea: si no corre en la sesion de consola, se relanza en ella.
 # Salida: una ultima linea JSON (y, con -Salida, el mismo JSON en ese fichero). Sin secretos.
 param(
-  [ValidateSet('kiosko','trabajo','estado')][string]$Modo = 'estado',
+  [ValidateSet('kiosko','trabajo','hackeo','estado')][string]$Modo = 'estado',
   [string]$Pc = '',
+  [ValidateSet(1,10,50,100,1000)][int]$Velocidad = 1,            # hackeo: ritmo de tecleo (x1..x1000)
+  [ValidateSet('intrusion','codigo')][string]$Guion = 'intrusion', # hackeo: intrusion (registro + volcado) o solo codigo
+  [ValidatePattern('^([a-z][a-z0-9]{1,23})?$')][string]$Proyecto = '', # hackeo: codigo de ESTE proyecto (por defecto 01 studio, 02 store, 03 tv, 04 app, 05 biz: nunca el mismo)
   [switch]$DryRun,
   [switch]$EsperaArranque,
   [string]$Salida = ''
@@ -62,6 +78,7 @@ public static class AM {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
@@ -96,6 +113,9 @@ public static class AM {
       return true; }, IntPtr.Zero);
     return l;
   }
+  // Pone la ventana por encima de todo SIN activarla (no roba el foco). Solo el emulador de hackeo.
+  public static void Arriba(IntPtr h) { SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+  public static bool Cerrar(IntPtr h) { return PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   public static bool Zoomed(IntPtr h) { return IsZoomed(h); }
   public static bool Iconic(IntPtr h) { return IsIconic(h); }
   // Rectangulo visible real (sin los bordes invisibles de Windows 10/11): l,t,r,b
@@ -113,6 +133,11 @@ public static class AM {
   public static bool BarraOculta() { IntPtr t = FindWindow("Shell_TrayWnd", null); return t != IntPtr.Zero && !IsWindowVisible(t); }
   public static void MostrarBarra() { foreach (string c in new string[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) { IntPtr t = FindWindow(c, null); if (t != IntPtr.Zero) ShowWindow(t, 4); } }
   public static void ToTop(IntPtr h) { SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040); }
+  // Minimiza sin activar. El player a pantalla completa ignora SW_SHOWMINNOACTIVE (7).
+  public static bool MinNoActivate(IntPtr h) {
+    SetWindowPos(h, new IntPtr(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+    return PostMessage(h, 0x0112, new IntPtr(0xF020), IntPtr.Zero);
+  }
 }
 '@
 [AM]::Dpi()
@@ -143,7 +168,7 @@ if ($mia -ne $consola -and -not $Salida) {
   $tmp = 'C:\Users\Public\modo-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.json'
   $tn = 'AdmiraNeXT-Modo'
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
-  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
+  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
   $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $args2
   $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$u" -LogonType Interactive -RunLevel Highest
   Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force | Out-Null
@@ -212,6 +237,7 @@ function Clasificar($procId) {
     '^(admira|admira signage)$' { return 'player' }
     '^chrome$' {
       $c = CmdDe $procId
+      if ($c -match 'chrome-hackeo') { return 'hackeo' }
       if ($c -match 'chrome-profile-(show|philips)|AdmiraNeXT[\\/]+show|PortAventuraNeXT|AdmiraVideo[\\/]+(philips|m[12]|ultra)\.html|--app=') { return 'player' }
       return 'chrome'
     }
@@ -224,6 +250,7 @@ function Ventanas {
     $p = $l.Split('|', 6)
     $app = Clasificar ([int]$p[1])
     if ($app -in 'chrome', 'player' -and $p[5] -match 'Ojos') { $app = 'ojos' }  # Ojos remotos: nunca se mueven ni se minimizan
+    if ($app -eq 'terminal' -and $p[5] -like 'Smith - CLI*') { $app = 'smith' }  # CLI de Smith (encargo-smith.ps1): se coloca aparte
     if ($app) { $out += [pscustomobject]@{ app = $app; h = [IntPtr][int64]$p[0]; hn = [int64]$p[0]; pid = [int]$p[1]; clase = $p[2]; min = ($p[3] -eq '1'); max = ($p[4] -eq '1'); titulo = $p[5] } }
   }
   $out
@@ -289,9 +316,27 @@ function Colocar($app, $v, $x, $y, $w, $h, $etq) {
 }
 function Minimizar($apps) {
   foreach ($v in @(Ventanas | Where-Object { $_.app -in $apps -and -not $_.min })) {
-    if (-not $DryRun) { [void][AM]::ShowWindow($v.h, 7) }
+    if (-not $DryRun) {
+      if ($v.app -eq 'player') { [void][AM]::MinNoActivate($v.h) } else { [void][AM]::ShowWindow($v.h, 7) }
+    }
     [void]$informe.Add(@{ app = $v.app; etiqueta = 'minimizada'; ok = $true; simulado = [bool]$DryRun })
   }
+}
+
+# Cierra SOLO la ventana del emulador de hackeo (WM_CLOSE; perfil chrome-hackeo). No toca ninguna otra app.
+function CerrarHackeo {
+  $hs = @(Ventanas | Where-Object { $_.app -eq 'hackeo' })
+  if (-not $hs.Count) { return 0 }
+  if ($DryRun) { [void]$informe.Add(@{ app = 'hackeo'; etiqueta = 'emulador cerrado'; ok = $true; simulado = $true }); return $hs.Count }
+  foreach ($v in $hs) { [void][AM]::Cerrar($v.h) }
+  for ($i = 0; $i -lt 20 -and @(Ventanas | Where-Object { $_.app -eq 'hackeo' }).Count; $i++) { Start-Sleep -Milliseconds 300 }
+  # Si Chrome no cierra solo (perfil chrome-hackeo, nuestro), se termina ese proceso y solo ese.
+  if (@(Ventanas | Where-Object { $_.app -eq 'hackeo' }).Count) {
+    Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -match 'chrome-hackeo' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
+  }
+  [void]$informe.Add(@{ app = 'hackeo'; etiqueta = 'emulador cerrado'; ok = (-not @(Ventanas | Where-Object { $_.app -eq 'hackeo' }).Count) })
+  return $hs.Count
 }
 
 # ---- Estado ----
@@ -302,6 +347,7 @@ if ($Modo -eq 'estado') {
 
 # ---- KIOSKO ----
 if ($Modo -eq 'kiosko') {
+  [void](CerrarHackeo)
   function PlayersEnPantalla { @(Ventanas | Where-Object { $_.app -eq 'player' -and -not $_.min -and (EnPantalla (Rect $_)) }) }
   $player = @(Ventanas | Where-Object { $_.app -eq 'player' })
   if (-not $DryRun -and @($player | Where-Object min).Count) { foreach ($v in @($player | Where-Object min)) { [void][AM]::ShowWindow($v.h, 9) }; Start-Sleep -Milliseconds 400; $player = @(Ventanas | Where-Object { $_.app -eq 'player' }) }
@@ -330,14 +376,73 @@ if ($Modo -eq 'kiosko') {
   if (-not $visible) {
     Salir @{ ok = $false; pc = $Pc; modo = $Modo; grupo = $Grupo; detalle = 'el player no esta visible: no se minimiza nada'; ventanas = $informe }
   }
-  Minimizar @('grok', 'claude', 'codex', 'chrome', 'terminal')
+  Minimizar @('grok', 'claude', 'codex', 'chrome', 'terminal', 'smith')
   if (-not $DryRun) { GuardarUltimo 'kiosko' }
   $r = @{ ok = $true; pc = $Pc; modo = 'kiosko'; grupo = $Grupo; simulado = [bool]$DryRun; player = 'visible'; ventanas = $informe }
   if ($nota.Count) { $r.nota = ($nota -join '; ') }
   Salir $r
 }
 
+# ---- HACKEO ----
+if ($Modo -eq 'hackeo') {
+  $chromeExe = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+  if (-not (Test-Path $chromeExe)) { $chromeExe = 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe' }
+  $pagina = 'C:\ProgramData\AdmiraNeXT\hackeo\hackeo.html'
+  if (-not (Test-Path $chromeExe)) { Salir @{ ok = $false; pc = $Pc; modo = 'hackeo'; grupo = $Grupo; detalle = 'Chrome no esta instalado en este equipo' } }
+  if (-not (Test-Path $pagina)) { Salir @{ ok = $false; pc = $Pc; modo = 'hackeo'; grupo = $Grupo; detalle = 'falta el emulador (hackeo.html)' } }
+  # Zona: ultrawide = columna central ancha (25/50/25) a toda la altura del monitor; dos monitores = monitor derecho entero.
+  if ($GrupoEfectivo -eq 'doble' -and $mons.Count -ge 2) {
+    $d = $mons[$mons.Count - 1]
+    $zx = $d.x; $zy = $d.y; $zw = $d.w; $zh = $d.h; $zonaTxt = 'monitor derecho'; $zonaQ = 'derecha'
+  } else {
+    $m = $mons | Where-Object primario | Select-Object -First 1; if (-not $m) { $m = $mons[0] }
+    $lado = [int]($m.w / 4)
+    $zx = $m.x + $lado; $zy = $m.y; $zw = $m.w - 2 * $lado; $zh = $m.h; $zonaTxt = 'zona central de la ultrawide'; $zonaQ = 'centro'
+  }
+  $objetivo = @{ x = $zx; y = $zy; w = $zw; h = $zh }
+  # Proyecto de este equipo: cada AdmiraNeXT enseña el codigo de uno distinto.
+  $porPc = @{ '01' = 'studio'; '02' = 'store'; '03' = 'tv'; '04' = 'app'; '05' = 'biz' }
+  $nn = ([string]$Pc -replace '[^0-9]', ''); if ($nn.Length -eq 1) { $nn = '0' + $nn }
+  if (-not $Proyecto) { $Proyecto = $(if ($porPc.ContainsKey($nn)) { $porPc[$nn] } else { 'studio' }) }
+  $yaHay = @(Ventanas | Where-Object { $_.app -eq 'hackeo' })
+  if ($DryRun) {
+    [void]$informe.Add(@{ app = 'hackeo'; etiqueta = $zonaTxt; ok = $true; simulado = $true; objetivo = $objetivo; yaAbierto = [bool]$yaHay.Count; proyecto = $Proyecto; velocidad = $Velocidad; guion = $Guion })
+    Salir @{ ok = $true; pc = $Pc; modo = 'hackeo'; grupo = $Grupo; simulado = $true; zona = $zonaTxt; ventanas = $informe }
+  }
+  # Si ya habia un emulador (otros ajustes), se cierra y se abre con los nuevos: solo la ventana chrome-hackeo.
+  if ($yaHay.Count) { [void](CerrarHackeo); $yaHay = @() }
+  if (-not $yaHay.Count) {
+    $perfil = Join-Path $env:LOCALAPPDATA 'AdmiraNeXT\chrome-hackeo'
+    New-Item -ItemType Directory -Force -Path $perfil | Out-Null
+    $url = 'file:///C:/ProgramData/AdmiraNeXT/hackeo/hackeo.html?pc=' + $Pc + '&zona=' + $zonaQ + '&proj=' + $Proyecto + '&vel=' + $Velocidad + '&guion=' + $Guion
+    # Dos monitores: kiosko (pantalla completa del monitor derecho). Ultrawide: ventana --app sin marco colocada en la zona central
+    # (un kiosko ocuparia los 3840 px y taparia Grok Bot y Codex).
+    $ar = @("--user-data-dir=$perfil", '--no-first-run', '--no-default-browser-check', '--disable-session-crash-bubble', '--noerrdialogs', '--disable-infobars',
+            "--window-position=$zx,$zy", "--window-size=$zw,$zh")
+    if ($zonaQ -eq 'derecha') { $ar += @('--kiosk', $url) } else { $ar += "--app=$url" }
+    Start-Process -FilePath $chromeExe -ArgumentList $ar | Out-Null
+    for ($i = 0; $i -lt 60 -and -not @(Ventanas | Where-Object { $_.app -eq 'hackeo' }).Count; $i++) { Start-Sleep -Milliseconds 500 }
+  }
+  $v = @(Ventanas | Where-Object { $_.app -eq 'hackeo' })[0]
+  $ok = $false
+  if ($v) {
+    if ($v.min) { [void][AM]::ShowWindow($v.h, 9); Start-Sleep -Milliseconds 300 }
+    for ($i = 0; $i -lt 3; $i++) { [void][AM]::Put($v.h, $zx, $zy, $zw, $zh); [AM]::Arriba($v.h); Start-Sleep -Milliseconds 400 }
+    $r = Rect $v
+    $ok = ([math]::Abs($r.x - $zx) -le 8 -and [math]::Abs($r.y - $zy) -le 8 -and [math]::Abs($r.w - $zw) -le 24 -and [math]::Abs($r.h - $zh) -le 24)
+    $e = @{ app = 'hackeo'; etiqueta = $zonaTxt; ok = $ok; objetivo = $objetivo; real = $r }
+    if (-not $ok) { $e.detalle = 'la ventana no ocupa exactamente la zona' }
+    [void]$informe.Add($e)
+  } else {
+    [void]$informe.Add(@{ app = 'hackeo'; etiqueta = $zonaTxt; ok = $false; detalle = 'la ventana del emulador no aparecio' })
+  }
+  LogLine "PC=$Pc hackeo ok=$ok zona=$zonaTxt proyecto=$Proyecto vel=$Velocidad guion=$Guion"
+  # No se guarda como ultimo modo: tras un reinicio vuelve el modo kiosko o trabajo de antes.
+  Salir @{ ok = $ok; pc = $Pc; modo = 'hackeo'; grupo = $Grupo; simulado = $false; zona = $zonaTxt; proyecto = $Proyecto; velocidad = $Velocidad; guion = $Guion; ventanas = $informe }
+}
+
 # ---- TRABAJO ----
+[void](CerrarHackeo)
 Minimizar @('player')
 if (-not $DryRun -and [AM]::BarraOculta()) { [AM]::MostrarBarra(); $nota += 'la barra de tareas estaba oculta por el kiosko: se ha vuelto a mostrar' }
 # En el equipo de dos monitores, la otra app de agente (Claude en 04, Codex en 02) no debe tapar el reparto.
@@ -368,11 +473,26 @@ function RepartoTrabajo {
       if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy ($m.ww - $a) $m.wh 'navegador · mitad derecha')) { $okTodo = $false }
     } else {
       $ap = Asegurar $agente
-      $a = [int]($m.ww / 3)
-      if (-not (Colocar 'grok' $gk $m.wx $m.wy $a $m.wh 'Grok Bot · columna 1')) { $okTodo = $false }
-      if (-not (Colocar 'chrome' $ch ($m.wx + $a) $m.wy $a $m.wh 'navegador · columna 2')) { $okTodo = $false }
+      $lado = [int]($m.ww / 4)
+      $centro = $m.ww - 2 * $lado
+      $xDer = $m.wx + $lado + $centro
+      # 03 (t500u): columna derecha partida en dos: app de agente arriba y la CLI de Smith (encargo-smith.ps1) abajo.
+      $partida = ($Pc -eq '03')
+      $hAg = if ($partida) { [int]($m.wh / 2) } else { $m.wh }
+      if (-not (Colocar 'grok' $gk $m.wx $m.wy $lado $m.wh 'Grok Bot · columna izquierda')) { $okTodo = $false }
+      if (-not (Colocar 'chrome' $ch ($m.wx + $lado) $m.wy $centro $m.wh 'navegador · columna central ancha')) { $okTodo = $false }
       $et = if ($agente -eq 'claude') { 'Claude (DeepAgent)' } else { 'Codex (DeepAgent)' }
-      if (-not (Colocar $agente $ap ($m.wx + 2 * $a) $m.wy ($m.ww - 2 * $a) $m.wh ($et + ' · columna 3'))) { $okTodo = $false }
+      $okAg = Colocar $agente $ap $xDer $m.wy $lado $hAg ($et + $(if ($partida) { ' · columna derecha, mitad superior' } else { ' · columna derecha' }))
+      if ($partida) {
+        # Codex (ChatGPT) no baja de ~600 px de alto: si es asi, se acepta ese alto y la CLI de Smith ocupa el resto de la columna.
+        $ult = $informe[$informe.Count - 1]
+        if (-not $okAg -and $ult.real -and [math]::Abs($ult.real.x - $xDer) -le 8 -and [math]::Abs($ult.real.w - $lado) -le 24 -and $ult.real.h -gt $hAg -and $ult.real.h -le 700) {
+          $hAg = [int]$ult.real.h; $ult.ok = $true; $ult.detalle = 'la app tiene un alto minimo propio; la CLI de Smith ocupa el resto de la columna'; $okAg = $true
+        }
+        $sm = Primera 'smith'
+        if ($sm) { [void](Colocar 'smith' $sm $xDer ($m.wy + $hAg) $lado ($m.wh - $hAg) 'CLI de Smith · columna derecha, mitad inferior') }
+      }
+      if (-not $okAg) { $okTodo = $false }
     }
   }
   if ($otra) { Minimizar @($otra) }

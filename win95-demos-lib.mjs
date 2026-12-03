@@ -83,6 +83,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-streamdeck',
     ico: 'demoSD',
   }),
+  // Carlos 3-dic-2026 (t502u): abre el panel de control que ya existe («Hackeo · AdmiraNext Fleet», /control/?hackeo=1).
+  // «desde=win95» hace que su botón «Volver al control» devuelva a Win95. El HACKEO de ese panel lanza en todos los equipos.
+  Object.freeze({
+    id: 'hackeo',
+    label: 'Demo Hackeo',
+    url: '/control/?hackeo=1&desde=win95',
+    action: 'demo-hackeo',
+    ico: 'demoHack',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */

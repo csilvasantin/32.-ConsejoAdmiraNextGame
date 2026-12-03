@@ -24,7 +24,7 @@ URL = os.environ.get("ADMIRA_ENERGIA_URL", "https://www.admira.live/api/win95/en
 PANEL = os.environ.get("ADMIRA_PANEL_URL", "http://127.0.0.1:8787").rstrip("/")
 REAL = os.environ.get("ADMIRA_ENERGIA_REAL", "") == "1"
 PERMITIDOS = ("01", "02", "03", "04", "05")
-MODOS = ("kiosko", "trabajo")          # Carlos t491u: modo kiosko (Admira.tv) / modo trabajo (Grok Bot + reparto)
+MODOS = ("kiosko", "trabajo", "hackeo")   # t491u: kiosko (Admira.tv) / trabajo (Grok Bot + reparto); t500u: hackeo (emulador de codigo; se para volviendo a trabajo)
 ACCIONES = ("encender", "apagar") + MODOS + ("captura",)
 
 
@@ -120,7 +120,7 @@ def ejecutar(orden):
                 "pcs": {k: {"ok": v, "detalle": "captura real subida" if v else "no se pudo capturar la pantalla"} for k, v in sub.items()}}
     if accion in MODOS:
         # Modo de pantalla: el panel lo ejecuta en cada PC (SSH) y, si fue real, se sube una captura nueva para la Vista previa.
-        st, r = panel("POST", "/modo", {"modo": accion, "pcs": pcs, "dry": simulado}, timeout=200)
+        st, r = panel("POST", "/modo", dict({"modo": accion, "pcs": pcs, "dry": simulado}, **({"ajustes": orden.get("ajustes")} if accion == "hackeo" and isinstance(orden.get("ajustes"), dict) else {})), timeout=200)
         if st != 200:
             return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": simulado, "detalle": "panel local respondió %s" % (st or "sin conexión")}
         por_pc = {k: {"ok": bool((v or {}).get("ok")), "detalle": limpiar((v or {}).get("detalle") or "")} for k, v in (r.get("pcs") or {}).items() if k in pcs}

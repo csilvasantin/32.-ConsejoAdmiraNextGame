@@ -203,12 +203,15 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
 });
 
 test("modos kiosko/trabajo: lista cerrada, mismo PIN, sin confirmación; captura sin PIN y nunca simulada", () => {
-  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo"]);
-  assert.ok(["encender", "apagar", "kiosko", "trabajo", "captura"].every((a) => ACCIONES_ENERGIA.includes(a)));
+  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo", "hackeo"]);
+  assert.ok(["encender", "apagar", "kiosko", "trabajo", "hackeo", "captura"].every((a) => ACCIONES_ENERGIA.includes(a)));
   const k = normalizarOrden({ accion: "kiosko", pcs: ["01", "02", "03", "04", "05"] }, { real: true });
   assert.equal(k.ok, true); assert.equal(k.pcs.length, 5); assert.equal(k.simulado, false);
   assert.equal(normalizarOrden({ accion: "trabajo", pcs: ["03"], simulado: true }, { real: true }).simulado, true);
   assert.equal(normalizarOrden({ accion: "trabajo", pcs: ["macstudio"] }).ok, false);
+  const h = normalizarOrden({ accion: "hackeo", pcs: ["01", "02", "03", "04", "05"] }, { real: true });
+  assert.equal(h.ok, true); assert.equal(h.pcs.length, 5); assert.equal(h.simulado, false);
+  assert.equal(normalizarOrden({ accion: "hackeo", pcs: ["macmini"] }).ok, false);
   const c = normalizarOrden({ accion: "captura", pcs: ["02"] });
   assert.equal(c.ok, true); assert.equal(c.simulado, false); assert.equal(c.sinPin, true);
   assert.equal(normalizarOrden({ accion: "reiniciar", pcs: ["02"] }).ok, false);

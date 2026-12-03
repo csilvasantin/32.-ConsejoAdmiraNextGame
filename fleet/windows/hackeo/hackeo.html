@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdmiraNeXT · Hackeo (demo)</title>
+<style>
+  /* Emulador de hackeo de AdmiraNeXT (Carlos 3-dic-2026): pantalla de «escribir código solo».
+     Es una escena de demostración: no se conecta a nada y teclea código del corpus publicado (sin secretos) de un proyecto AdmiraNeXT.
+     El cursor del ratón se deja siempre visible (nunca se oculta). Esc o «Parar» la cierran. */
+  :root { --verde:#00ff41; --verde2:#00b82e; --oscuro:#031a09; --fondo:#020a04; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--verde); font-family: Consolas, "Cascadia Mono", "Courier New", monospace; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; }
+  .sup { display: flex; align-items: center; gap: 1.2vmin; padding: 1vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.9vmin, 26px); letter-spacing: .12em; }
+  .sup .marca { font-weight: 700; color: var(--verde); text-shadow: 0 0 .6vmin var(--verde); }
+  .sup .marca b { color: #fff; }
+  .sup .eq { color: #9effb0; opacity: .9; }
+  .sup .espacio { flex: 1; }
+  .sup .reloj { font-variant-numeric: tabular-nums; color: #9effb0; }
+  .sup .cuenta { background: var(--verde); color: #000; padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #parar { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde); border-radius: .4em; padding: .25em .9em; cursor: pointer; letter-spacing: .1em; font-weight: 700; }
+  #parar:hover, #parar:focus-visible { background: var(--verde); color: #000; outline: none; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); gap: 1.2vmin; padding: 1.2vmin; min-height: 0; }
+  .panel { position: relative; border: 1px solid var(--verde2); background: var(--oscuro); border-radius: .6vmin; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .panel > h2 { margin: 0; padding: .6vmin 1.2vmin; font-size: clamp(10px, 1.6vmin, 22px); font-weight: 700; letter-spacing: .14em; color: #ff4d4d; border-bottom: 1px solid #0b3d1a; display: flex; justify-content: space-between; flex: none; }
+  .panel > h2 span:last-child { color: var(--verde); }
+  pre { margin: 0; padding: 1.2vmin 1.6vmin; white-space: pre-wrap; word-break: break-all; overflow: hidden; flex: 1; min-height: 0; font: inherit; }
+  #codigo { white-space: pre; word-break: normal; font-size: clamp(11px, 2.35vmin, 34px); line-height: 1.32; text-shadow: 0 0 .5vmin rgba(0,255,65,.55); }
+  .lateral { display: grid; grid-template-rows: 1.15fr 1fr; gap: 1.2vmin; min-height: 0; }
+  #registro, #hex { font-size: clamp(9px, 1.55vmin, 22px); line-height: 1.28; color: #6dff8d; }
+  #hex { color: #1fcf4a; }
+  .ok { color: #fff; } .av { color: #ffd400; } .az { color: #6fefff; }
+  .cursor { display: inline-block; width: .6em; height: 1.05em; background: var(--verde); vertical-align: -.15em; animation: parpadeo 1s steps(1) infinite; }
+  @keyframes parpadeo { 50% { opacity: 0; } }
+  .inf { display: flex; gap: 2vmin; padding: .8vmin 1.6vmin; border-top: 1px solid var(--verde2); background: #001a08; font-size: clamp(10px, 1.6vmin, 22px); color: #9effb0; letter-spacing: .08em; }
+  .inf .espacio { flex: 1; }
+  .barra { display: inline-block; width: 18vmin; height: 1.2vmin; border: 1px solid var(--verde2); vertical-align: middle; margin-left: .8vmin; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .4s linear; }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+  body.solo main { grid-template-columns: 1fr; } body.solo .lateral { display: none; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } .lateral { display: none; } }
+</style>
+</head>
+<body>
+<header class="sup">
+  <span class="marca">ADMIRA<b>NeXT</b> // HACKEO</span>
+  <span class="eq" id="eq">demo</span>
+  <span class="espacio"></span>
+  <span class="cuenta" id="lineas">0 líneas</span>
+  <span class="reloj" id="reloj">--:--:--</span>
+  <button id="parar" type="button" title="Cerrar el emulador (también con Esc)">■ Parar (Esc)</button>
+</header>
+<main>
+  <section class="panel" aria-label="Editor de código">
+    <h2><span id="fichero">src/admiranext/nucleo.ts</span><span>escribiendo…</span></h2>
+    <pre id="codigo"></pre>
+  </section>
+  <div class="lateral">
+    <section class="panel" aria-label="Registro">
+      <h2><span>REGISTRO</span><span>AdmiraNeXT</span></h2>
+      <pre id="registro"></pre>
+    </section>
+    <section class="panel" aria-label="Volcado">
+      <h2><span>VOLCADO</span><span>0x</span></h2>
+      <pre id="hex"></pre>
+    </section>
+  </div>
+</main>
+<footer class="inf">
+  <span>AdmiraNeXT · demostración · código real del proyecto, sin secretos</span>
+  <span class="espacio"></span>
+  <span>compilación <span class="barra"><i id="prog"></i></span></span>
+</footer>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
+  var zona = (q.get("zona") || "").replace(/[^a-zA-Záéíóúñ ]/g, "").slice(0, 20);
+  var proj = (q.get("proj") || "").replace(/[^a-z0-9]/g, "").slice(0, 24);
+  var vel = parseFloat(q.get("vel")); if (!(vel >= 1 && vel <= 1000)) vel = 1;
+  var guion = q.get("guion") === "codigo" ? "codigo" : "intrusion";
+  var $ = function (id) { return document.getElementById(id); };
+  var eq = $("eq");
+  document.title = "AdmiraNeXT · Hackeo" + (pc ? " · " + pc : "");
+  if (guion === "codigo") document.body.classList.add("solo");
+
+  // Código de relleno (inventado) por si no está el corpus del proyecto en este equipo.
+  var RESERVA = [
+    ["src/admiranext/nucleo.ts", [
+      "// AdmiraNeXT · núcleo de la demo (código inventado)",
+      "import { Pantalla, Consejo, Senal } from './tipos';", "",
+      "export class Nucleo {",
+      "  private pantallas = new Map<string, Pantalla>();",
+      "  private cola: Senal[] = [];", "",
+      "  async arrancar(equipos: string[]) {",
+      "    for (const id of equipos) {",
+      "      const p = await Pantalla.abrir(id, { modo: 'escena' });",
+      "      this.pantallas.set(id, p);",
+      "    }",
+      "    return this.pantallas.size;",
+      "  }", "}"]]
+  ];
+  var FICHEROS = RESERVA, dominio = "", banner = "";
+
+  var codigo = $("codigo"), registro = $("registro"), hex = $("hex"), lineasEl = $("lineas"), fichero = $("fichero"), prog = $("prog");
+  var totalLineas = 0;
+  function cuenta() { lineasEl.textContent = totalLineas.toLocaleString("es-ES") + " líneas"; }
+  function llena(el) { return el.scrollHeight > el.clientHeight + 2; }
+  function hora() { return new Date().toLocaleTimeString("es-ES", { hour12: false }); }
+
+  function etiqueta() {
+    eq.textContent = (pc ? "AdmiraNeXT" + pc : "demo") + (zona ? " · " + zona : "") + (dominio ? " · " + dominio : "") + " · ×" + vel;
+  }
+  etiqueta();
+
+  // ---- Editor: teclea el código real del proyecto, numerado estilo BASIC (10, 20, 30…) ----
+  var f = 0, l = 0, c = 0, n = 0, acc = 0, pausa = 0;
+  var vis = [], actual = "", cur = document.createElement("span"); cur.className = "cursor";
+  var texto = document.createTextNode("");
+  codigo.appendChild(texto); codigo.appendChild(cur);
+  var maxVis = 30;
+  function calcVis() { var lh = parseFloat(getComputedStyle(codigo).lineHeight) || 20; maxVis = Math.max(6, Math.floor((codigo.clientHeight - 16) / lh) - 1); }
+  function num(k) { return String(k * 10).padStart(6, " ") + "  "; }
+  function pintar() {
+    var t = vis.concat([num(n + 1) + actual]).slice(-maxVis);
+    texto.nodeValue = t.join("\n");
+  }
+  var TICK = 30;
+  function paso() {
+    var fich = FICHEROS[f], lin = (fich[1][l] || "").replace(/\t/g, "  ");
+    if (pausa > 0) { pausa -= TICK; return; }
+    // caracteres por segundo ≈ 40 × velocidad; a ×1000 salta líneas enteras
+    acc += (40 * vel) * (TICK / 1000);
+    var guard = 0;
+    while (acc >= 1 && guard++ < 4000) {
+      var restan = lin.length - c;
+      if (restan > 0) {
+        var k = Math.min(restan, Math.floor(acc)); actual += lin.substr(c, k); c += k; acc -= k;
+      } else {
+        vis.push(num(n + 1) + actual); n++; totalLineas++; actual = ""; c = 0; l++;
+        if (l >= fich[1].length) { f = (f + 1) % FICHEROS.length; l = 0; vis.push(""); }
+        if (vis.length > 400) vis = vis.slice(-200);
+        fich = FICHEROS[f]; lin = (fich[1][l] || "").replace(/\t/g, "  ");
+        acc -= 1; if (vel <= 10) { pausa = (40 + Math.random() * 120) / vel; break; }
+      }
+    }
+    fichero.textContent = (dominio ? dominio + "/" : "") + FICHEROS[f][0];
+    pintar(); cuenta();
+  }
+
+  // ---- Registro e intrusión ----
+  var LOGS = [
+    ["az", "[..] resolviendo dependencias"], ["ok", "[ok] núcleo cargado"], ["", "sincronizando relojes de las pantallas"],
+    ["av", "[!!] latencia dentro de lo previsto"], ["", "compilando módulos"], ["az", "[..] firmando paquete de demostración"],
+    ["ok", "[ok] pruebas superadas"], ["", "escribiendo registro de la sesión"], ["ok", "[ok] acceso concedido (simulado)"],
+    ["", "repartiendo señales entre los equipos"], ["av", "[!!] reintento 1/3 (simulado)"], ["ok", "[ok] reintento superado"]
+  ];
+  var iLog = Math.floor(Math.random() * LOGS.length), cuentaLog = 0;
+  function logPaso() {
+    var e = LOGS[iLog++ % LOGS.length];
+    var s = document.createElement("div"); if (e[0]) s.className = e[0];
+    s.textContent = hora() + " " + (dominio ? dominio + " · " : "") + e[1]; registro.appendChild(s);
+    var g = 0; while (llena(registro) && registro.firstChild && g++ < 40) registro.removeChild(registro.firstChild);
+  }
+  var dir = 0x4000 + Math.floor(Math.random() * 0x1000) * 16;
+  function hexPaso() {
+    var b = [], a = "";
+    for (var i = 0; i < 8; i++) { var v = Math.floor(Math.random() * 256); b.push(("0" + v.toString(16)).slice(-2)); a += (v > 32 && v < 127) ? String.fromCharCode(v) : "."; }
+    var d = document.createElement("div"); d.textContent = ("0000" + dir.toString(16)).slice(-6) + "  " + b.join(" ") + "  " + a; dir += 8; hex.appendChild(d);
+    var g = 0; while (llena(hex) && hex.firstChild && g++ < 40) hex.removeChild(hex.firstChild);
+  }
+  var pr = 0;
+  function cadaSegundo() { $("reloj").textContent = hora(); pr += 2 + Math.random() * 7; if (pr > 100) pr = 4; prog.style.width = pr.toFixed(0) + "%"; }
+
+  // ---- Parar: Esc o botón. El cursor del ratón NO se oculta nunca. ----
+  function parar() { try { window.close(); } catch (e) {} setTimeout(function () { document.body.innerHTML = '<p style="padding:4vmin;font-size:3vmin">Hackeo parado. Puedes cerrar esta ventana.</p>'; }, 300); }
+  $("parar").addEventListener("click", parar);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") parar(); });
+
+  function arrancar() {
+    f = 0; l = 0; c = 0;
+    calcVis(); window.addEventListener("resize", calcVis);
+    setInterval(paso, TICK);
+    if (guion !== "codigo") {
+      setInterval(logPaso, Math.max(60, 700 / Math.min(vel, 10)));
+      setInterval(hexPaso, Math.max(30, 90 / Math.min(vel, 3)));
+    }
+    setInterval(cadaSegundo, 1000); cadaSegundo(); cuenta();
+  }
+
+  // Corpus real del proyecto (sin secretos), copiado junto a esta página: corpus/<clave>.js
+  if (proj) {
+    var sc = document.createElement("script"); sc.src = "corpus/" + proj + ".js";
+    sc.onload = function () {
+      try {
+        var C = window.__HK_CORPUS;
+        if (C && C.files && C.files.length) {
+          FICHEROS = C.files.filter(function (x) { return x.lines && x.lines.length; }).map(function (x) { return [x.path, x.lines.slice(0, 400)]; });
+          dominio = C.project || ""; banner = C.banner || "";
+          if (!FICHEROS.length) FICHEROS = RESERVA;
+        }
+      } catch (e) { FICHEROS = RESERVA; }
+      etiqueta(); arrancar();
+    };
+    sc.onerror = function () { etiqueta(); arrancar(); };
+    document.head.appendChild(sc);
+  } else { arrancar(); }
+})();
+</script>
+</body>
+</html>

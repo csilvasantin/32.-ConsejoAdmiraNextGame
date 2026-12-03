@@ -235,3 +235,20 @@ test("identificación sin teclear: un Win95 de Windows sin número pregunta con 
   assert.match(html, /if\(d\.activo\) hackeoPregunta\(d\.sesion\)/);   // solo pregunta si hay un hackeo en marcha
   assert.doesNotMatch(html.slice(html.indexOf("function hackeoPregunta"), html.indexOf("function hackeoVigila")), /\.focus\(\)/, "el aviso no roba el foco");
 });
+
+test("el total de líneas de todos los proyectos sale del corpus real y se ve en el lanzador y en cada AdmiraNeXT", () => {
+  const ctl = leer("windows95/hackeo-control.html"), pc = leer("windows95/hackeo.html");
+  for (const s of [ctl, pc]) {
+    assert.match(s, /\/control\/hackeo-corpus\/index\.json/);
+    assert.match(s, /lines_total_all/);
+    assert.match(s, /Σ AdmiraNeXT /);
+    assert.doesNotMatch(s, /lines_total_all\s*=\s*\d/, "ninguna cifra escrita a mano");
+    assert.doesNotMatch(s, /\b\d{1,3}(?:\.\d{3}){2,}\s*líneas/, "ninguna cifra inventada");
+  }
+  // como en el hackeo de /control: Σ arriba, debajo las tecleadas, y el nº de proyectos
+  assert.match(ctl, /id="hkCorpusTotal"/); assert.match(ctl, /id="hkLineCount"/); assert.match(ctl, /id="hkProjCount"/);
+  assert.match(ctl, /class="hk-contadores"/);
+  assert.match(ctl, /aporta /);                       // detalle por proyecto en el tooltip
+  assert.match(ctl, /p\.lines_total/);                // líneas de cada proyecto en su casilla
+  assert.match(pc, /id="total"/); assert.match(pc, /pj\.lines_total/);
+});

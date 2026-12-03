@@ -24,6 +24,13 @@
   button.on { background: var(--verde); color: #000; }
   button.lanzar { border-color: var(--amar); color: var(--amar); } button.lanzar:hover { background: var(--amar); color: #000; }
   button.parar { border-color: var(--rojo); color: var(--rojo); } button.parar:hover { background: var(--rojo); color: #000; }
+  /* Contadores como en el hackeo de /control (Carlos t1302u/t1303u): Σ de todos los proyectos arriba y, debajo, las líneas tecleadas; a la derecha, nº de proyectos */
+  .hk-contadores { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; flex: none; text-align: center; }
+  #hkCorpusTotal { font-size: 1.05em; font-weight: 700; color: #00ff41; border: 1px solid #00ff41; border-radius: 6px; padding: 2px 9px; letter-spacing: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #hkLineCount { font-size: 1.05em; font-weight: 700; color: #000; background: #00ff41; border-radius: 6px; padding: 2px 9px; letter-spacing: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #hkProjCount { font-size: 1.05em; font-weight: 700; color: #0a0a0a; background: #9fe6b0; border-radius: 6px; padding: 4px 9px; letter-spacing: 1px; white-space: nowrap; }
+  #hkCorpusTotal:empty, #hkProjCount:empty { display: none; }
+  .tile > h2 .lin { color: #7fbf8f; font-weight: 400; font-variant-numeric: tabular-nums; }
   .estado { color: #9effb0; font-variant-numeric: tabular-nums; }
   .estado.act { color: #000; background: var(--verde); padding: .1em .6em; border-radius: .3em; font-weight: 700; }
   /* Franja de los 5 equipos */
@@ -56,6 +63,11 @@
 <header class="sup">
   <span class="marca">ADMIRA<b>NeXT</b> // HACKEO · CONTROL</span>
   <span class="estado" id="estado">…</span>
+  <span class="hk-contadores">
+    <span id="hkCorpusTotal" title="Total de líneas de código de todos los proyectos AdmiraNeXT juntos, sin duplicar"></span>
+    <span id="hkLineCount" title="Líneas tecleadas entre todos los paneles desde que empezó este hackeo (cada línea lleva su numeral de 10 en 10)">0 líneas</span>
+  </span>
+  <span id="hkProjCount" title="Proyectos AdmiraNeXT en el hackeo"></span>
   <span class="espacio"></span>
   <span class="grupo" id="vels" role="group" aria-label="Velocidad del hackeo en los cinco AdmiraNeXT"></span>
   <button id="pausa" type="button" title="Congela o reanuda los cinco equipos">⏸ Pausa</button>
@@ -78,6 +90,18 @@ var pcs = {};              // pc → { caja, sel, luz, ciclo, uno }
 var tiles = {};            // clave → { tk, pre, rotulo, asig, filas, clave, num }
 var orden = [];            // claves en el orden del corpus
 var corpus = {};           // clave → true mientras se carga / cargado
+
+function fmt(n) { return (+n || 0).toLocaleString("es-ES"); }
+// Σ de todos los proyectos: sale del índice REAL del corpus (nunca inventado), sin duplicar repos ni ficheros.
+function pintaTotales(idx) {
+  var el = $("hkCorpusTotal"), pc = $("hkProjCount"); if (!el || !idx || !idx.projects) return;
+  var n = idx.projects.length;
+  pc.textContent = n + " proyecto" + (n === 1 ? "" : "s");
+  el.textContent = "Σ AdmiraNeXT " + fmt(idx.lines_total_all) + " líneas";
+  el.title = "Todas las líneas de código de todos los proyectos AdmiraNeXT, SIN duplicar\n(un fichero idéntico en dos repos cuenta una vez; un repo compartido no suma dos veces)\n\n"
+    + idx.projects.map(function (p) { return p.project + ": " + fmt(p.lines_total) + " líneas · aporta " + fmt(p.lines_unique != null ? p.lines_unique : p.lines_total) + (p.shares_repo_with ? " (mismo repo que " + p.shares_repo_with + ")" : ""); }).join("\n")
+    + "\n\nTotal: " + fmt(idx.lines_total_all) + " líneas · " + fmt(idx.files_total_all) + " ficheros";
+}
 
 // ---- Controles de velocidad ----
 VELOCIDADES.forEach(function (v) {
@@ -117,8 +141,9 @@ function crearTile(p, i) {
   var k = claveProyecto(p.key); if (!k || tiles[k]) return;
   var t = document.createElement("section"); t.className = "tile"; t.setAttribute("aria-label", p.project || nombreProyecto(k));
   var num = ("0" + (p.num || i + 1)).slice(-2);
-  t.innerHTML = '<h2><span class="num">#' + num + '</span><span class="dom"></span><span class="esp"></span><span class="asig" hidden></span></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
+  t.innerHTML = '<h2><span class="num">#' + num + '</span><span class="dom"></span><span class="lin"></span><span class="esp"></span><span class="asig" hidden></span></h2><pre class="rotulo"></pre><pre class="cod"></pre>';
   t.querySelector(".dom").textContent = p.project || nombreProyecto(k);
+  if (p.lines_total) t.querySelector(".lin").textContent = "· " + fmt(p.lines_total) + " líneas";
   $("rejilla").appendChild(t);
   tiles[k] = { tk: crearTeclador([""]), caja: t, pre: t.querySelector("pre.cod"), rotulo: t.querySelector(".rotulo"), asig: t.querySelector(".asig"), filas: 8, clave: k, listo: false };
   orden.push(k);
@@ -138,6 +163,7 @@ function cargaEscalonada() { var i = 0; (function sig() { if (i >= orden.length)
 // Los proyectos que llevan los AdmiraNeXT se cargan primero.
 function iniciarParrilla(index) {
   var lista = (index && Array.isArray(index.projects) && index.projects.length) ? index.projects : Object.keys(PROYECTOS).map(function (k, i) { return { key: k, project: PROYECTOS[k], num: i + 1 }; });
+  pintaTotales(index);
   lista.forEach(crearTile);
   $("rejilla").style.gridTemplateRows = "repeat(" + Math.ceil(orden.length / 5) + ", minmax(0, 1fr))";
   llenaSelects(orden); medir(); pinta();
@@ -154,6 +180,7 @@ var ult = performance.now(), cuenta = 0;
 function cuadro(now) {
   var dt = Math.min(now - ult, 250); ult = now; cuenta++;
   if (!S.pausa) orden.forEach(function (k) { var T = tiles[k]; if (T.listo && T.tk.teclear(dt, S.velocidad) > 0 && (cuenta % 2 === 0)) T.pre.textContent = T.tk.texto(T.filas); });
+  if (cuenta % 15 === 0) { var tot = 0; orden.forEach(function (k) { tot += tiles[k].tk.total; }); $("hkLineCount").textContent = fmt(tot) + (tot === 1 ? " línea" : " líneas"); }
   if (cuenta % 15 === 0) PCS.forEach(function (pc) { var T = tiles[claveProyecto(S.proyectos[pc])], v = T ? T.tk.vueltas : 0; pcs[pc].ciclo.textContent = v ? "ciclo " + (v + 1) : ""; });
   requestAnimationFrame(cuadro);
 }

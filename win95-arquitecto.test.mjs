@@ -43,7 +43,8 @@ test("textoMision: marca y acción al principio (cabe en los 140 caracteres púb
   assert.ok(TEXTO.length < 4000);
   const b = cuerpoBotInbox({ destino: TRIN, accion: ACCION_EJEMPLO, ahora: AHORA });
   assert.equal(b.target_persona, "Trinity"); assert.equal(b.target_machine, "macstudio"); assert.equal(b.materialize_mission, false);
-  assert.match(b.from, /Arquitecto/);
+  assert.match(b.from, /Carlos Silva · Win95 Bandeja/);
+  assert.match(TEXTO, /Misión de Carlos Silva para/);
 });
 
 test("urlImagenSegura y capturasDe: solo https de hosts conocidos, sin firmas", () => {

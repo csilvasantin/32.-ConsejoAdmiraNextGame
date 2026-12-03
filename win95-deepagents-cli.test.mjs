@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
+  agenteDe, asMs, consejeroDe, maquinaDe, nombreConsejeroCarpeta, etiquetaParejaDe, remitenteVisible, REMITENTE_CARLOS, parejaDeCom, parejasDeCom, agruparParejas, desdeDirectaDA,
   equipoCarpetaDe, equipoDeCom, consejeroCarpetaDe, consejerosDeCom, agruparVistasDA, esComDeVista, mailsDeVista, appDeCom, tipoAppDe,
   EQUIPOS_DACOM, CONSEJEROS_DACOM_ACTUALES, CONSEJEROS_DACOM_LEYENDAS, DEEPAGENTS_DACOM_CARPETA, ARQUITECTO_CARPETA,
   desdeEncargoDA, desdeMensajeDA, latidosDe, bolitaDe,
@@ -119,9 +119,30 @@ test("nombreConsejeroCarpeta y parejaDeCom agrupan ambos sentidos sin jerarquía
   assert.equal(vuelta.id, ida.id);
   assert.equal(parejaDeCom({ de: "Neo", para: "Trinity", persona: "Trinity", agenteId: "trinity" }), null);
 });
-test("por orden de Carlos sin consejero es Arquitecto; status-web/yokup-desk sin silla son Sistema", () => {
-  assert.equal(nombreConsejeroCarpeta("por orden de Carlos"), "Arquitecto");
-  assert.equal(nombreConsejeroCarpeta("por orden de Carlos Silva"), "Arquitecto");
+
+test("el remitente visible es Carlos Silva, John / Morfeo o Jony / Arquitecto; Arquitecto a secas no se reescribe", () => {
+  assert.equal(nombreConsejeroCarpeta("Carlos Silva"), "Carlos Silva");
+  assert.equal(nombreConsejeroCarpeta("Carlos"), "Carlos Silva");
+  assert.equal(nombreConsejeroCarpeta("Arquitecto"), "Arquitecto");
+  assert.equal(nombreConsejeroCarpeta("Jony / Arquitecto"), "Jony / Arquitecto");
+  assert.equal(nombreConsejeroCarpeta("John / Morfeo"), "John / Morfeo");
+  assert.equal(nombreConsejeroCarpeta("jony ive"), "Ive");
+  assert.equal(etiquetaParejaDe("Jony / Arquitecto"), "Jony / Arquitecto");
+  assert.equal(etiquetaParejaDe("John / Morfeo"), "John / Morfeo");
+  assert.equal(remitenteVisible(""), "");
+  assert.equal(remitenteVisible("", { email: "csilva@admira.com" }), "Carlos Silva");
+  assert.equal(remitenteVisible("", { email: "csilvasantin@gmail.com" }), "Carlos Silva");
+  assert.equal(remitenteVisible("John / Morfeo", { email: "csilva@admira.com" }), "John / Morfeo");
+  assert.equal(remitenteVisible("Arquitecto (Carlos) · Win95 Bandeja"), "Arquitecto");
+  assert.equal(remitenteVisible("status-web · Arquitecto (por encargo de Carlos, t159u)"), "Arquitecto");
+  assert.equal(consejeroCarpetaDe("Jony / Arquitecto").id, "ive");
+  assert.equal(consejeroCarpetaDe("Carlos Silva").id, "arquitecto");
+  assert.equal(REMITENTE_CARLOS, "Carlos Silva");
+});
+
+test("por orden de Carlos sin consejero es Carlos Silva; status-web/yokup-desk sin silla son Sistema", () => {
+  assert.equal(nombreConsejeroCarpeta("por orden de Carlos"), "Carlos Silva");
+  assert.equal(nombreConsejeroCarpeta("por orden de Carlos Silva"), "Carlos Silva");
   assert.equal(nombreConsejeroCarpeta("status-web · Trinity"), "Sistema");
   assert.equal(nombreConsejeroCarpeta("yokup-desk · Smith"), "Sistema");
   assert.equal(nombreConsejeroCarpeta("status-web · Jensen Huang (por orden de Carlos Silva,"), "Huang");
@@ -349,7 +370,7 @@ test("Por consejero usa las 16 sillas: actuales y leyendas, más el Arquitecto",
   assert.equal(consejeroCarpetaDe("Arquitecto").id, "arquitecto");
   assert.equal(consejeroCarpetaDe("Carlos Silva").id, "arquitecto");
   assert.equal(consejeroCarpetaDe("Neo"), null);
-  assert.equal(ARQUITECTO_CARPETA.nombre, "Arquitecto");
+  assert.equal(ARQUITECTO_CARPETA.nombre, "Carlos Silva");
   assert.equal(consejeroCarpetaDe("status-web · Trinity").id, "sistema");
   assert.equal(consejeroCarpetaDe("por orden de Carlos").id, "arquitecto");
 });
@@ -393,7 +414,7 @@ test("Win95: Com. DeepAgents se organiza por equipo, DeepAgent y consejero", () 
   assert.match(html, /Por consejero/);
   assert.match(html, /nombre:'Actuales'/);
   assert.match(html, /nombre:'Leyendas'/);
-  assert.match(html, /nombre:'Arquitecto'/);
+  assert.match(html, /nombre:\(arq\.nombre\|\|'Carlos Silva'\)/);
   assert.match(html, /agruparVistasDA/);
   assert.match(html, /mf-child3/);
   assert.match(html, /data-da-vista/);

@@ -1,6 +1,6 @@
 /**
- * win95-arquitecto-lib.mjs — «Nuevo mensaje» de la Bandeja de admira.live/windows95: el Arquitecto
- * (Carlos) reparte trabajo a los DeepAgents como si fueran correos (Carlos t1463u, 28-11-2026 19:47 Madrid):
+ * win95-arquitecto-lib.mjs — «Nuevo mensaje» de la Bandeja de admira.live/windows95: Carlos Silva
+ * reparte trabajo a los DeepAgents como si fueran correos (Carlos t1463u, 28-11-2026 19:47 Madrid):
  * «enviarles "emails" a los deepagents con lo que tienen que hacer y ellos los devuelven una vez realizados
  *  … destinatario Trinity o Neo en el MacStudio o Morfeo u Oráculo en el MacMini … al finalizar en bandeja
  *  de entrada estar en resumen con la hora de inicio, hora fin y el resultado, con pantallazos».
@@ -19,6 +19,7 @@ import { destinosDefecto, destinoPorId, destinosPosibles, agentePorId, ordenador
 import { resolverConsejeroMision } from "./win95-misiones-consejeros-lib.mjs";
 import { EQUIPOS_ELEGIBLES, equipoElegible, MODOS_ENVIO, nombreModoEnvio, etiquetaTrabajo, entregaDeTexto, nombreInterfaz } from "./win95-envio-lib.mjs";
 import { agenteIdDeNombre, mezclarDirectas } from "./win95-misiones-directas-lib.mjs";
+import { REMITENTE_CARLOS } from "./win95-deepagents-cli-lib.mjs";
 export { mezclarDirectas };
 
 export const ARQ_URL = "/api/win95/arquitecto";
@@ -126,13 +127,13 @@ export function lineaEntrega(destino) {
 
 /** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
  *  pública recorta el texto a 140 caracteres y así la acción se sigue viendo aunque falle el detalle. */
-export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "", imagenes = [] }) {
+export function textoMision({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [] }) {
   const hora = cuandoMadrid(ahora);
   const imgs = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return [
     `${MARCA_ARQ} ${accion}`,
     "",
-    `${SEP_ARQ} Misión del Arquitecto (${autor}) para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
+    `${SEP_ARQ} Misión de ${autor} para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
     lineaEntrega(destino),
     ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
     ...(imgs.length ? [
@@ -156,13 +157,13 @@ export function textoMision({ destino, accion, autor = "Carlos", ahora = Date.no
 }
 
 /** Cuerpo del POST al bot-inbox (mismo contrato que agente_encargar del MCP). */
-export function cuerpoBotInbox({ destino, accion, autor = "Carlos", ahora = Date.now(), origen = "", imagenes = [] }) {
+export function cuerpoBotInbox({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [] }) {
   const urls = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return {
     text: textoMision({ destino, accion, autor, ahora, origen, imagenes: urls }),
     target_persona: destino.persona,
     target_machine: destino.maquina,
-    from: `Arquitecto (${autor}) · Win95 Bandeja`,
+    from: `${autor} · Win95 Bandeja`,
     materialize_mission: false,
     ...(urls.length ? { mensaje: { imagenes: urls, texto: accion } } : {}),
   };
@@ -268,8 +269,8 @@ export function desdeEncargo(item, detalle) {
     "",
     capturas.length ? `Capturas: ${capturas.length}` : (st === "done" ? "Capturas: el agente no adjuntó ninguna captura al encargo." : "Capturas: aún ninguna."),
   ];
-  const de = st === "done" || st === "blocked" ? trabaja : (auto ? "Contador 1 h (Arquitecto)" : "Carlos (Arquitecto)");
-  const para = st === "done" || st === "blocked" ? "Carlos (Arquitecto)" : trabaja;
+  const de = st === "done" || st === "blocked" ? trabaja : (auto ? "Contador 1 h (" + REMITENTE_CARLOS + ")" : REMITENTE_CARLOS);
+  const para = st === "done" || st === "blocked" ? REMITENTE_CARLOS : trabaja;
   const cons = resolverConsejeroMision({
     ...x, nombre, de, para, accion, asunto: (auto ? "⏱ " : "") + accion, equipo,
   });

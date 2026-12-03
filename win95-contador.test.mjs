@@ -237,7 +237,7 @@ test("Bandeja: la misión lanzada sola se ve marcada (⏱) y el estado cuenta la
   const it = { id: 9300, text: textoMision({ destino: d, accion: PREFIJO_AUTO + " WinAmp: modo Windowshade", autor: "Contador 1 h", ahora: T0 }), status: "pending", target_persona: "Neo", target_machine: "macstudio", ts: new Date(T0).toISOString() };
   const x = desdeEncargo(it);
   assert.equal(x.auto, true); assert.equal(x.accion, "WinAmp: modo Windowshade"); assert.match(x.asunto, /^⏱ Lanzada sola · WinAmp/);
-  assert.equal(x.de, "Contador 1 h (Arquitecto)"); assert.match(x.cuerpo, /Lanzada sola por el contador/);
+  assert.equal(x.de, "Contador 1 h (Carlos Silva)"); assert.match(x.cuerpo, /Lanzada sola por el contador/);
   assert.match(html, /esc\(\(m\.auto\?'⏱ Sola · ':''\)\+\(m\.accion\|\|m\.subj\)\)/);
   assert.match(html, /lanzadas solas por el contador/);
   assert.match(html, /Se ha lanzado sola 1 misión/);

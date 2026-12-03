@@ -58,6 +58,7 @@ test('resolverConsejeroMision: campo, texto, DeepAgent del censo, o Sin consejer
   assert.equal(resolverConsejeroMision({ consejero: 'Jony Ive' }).id, 'ive');
   // «Carlos (Arquitecto)» es la firma del compositor, no el DeepAgent.
   assert.equal(resolverConsejeroMision({ de: 'Carlos (Arquitecto)', accion: 'abre la ventana' }).id, SIN_CONSEJERO.id);
+  assert.equal(resolverConsejeroMision({ de: 'Carlos Silva', accion: 'abre la ventana' }).id, SIN_CONSEJERO.id);
   // Oráculo→Porat no está en el censo de Win95.
   assert.equal(resolverConsejeroMision({ nombre: 'Oraculo', de: 'Carlos (Arquitecto)' }).id, SIN_CONSEJERO.id);
   // «Ive» no se come «admira.live» ni «Olivetti».

@@ -21,10 +21,13 @@ export const DEMOS = Object.freeze([
     url: URL_DEMO_ADMIRANEXT,
     ico: 'demoAdmira',
   }),
+  // Carlos 3-dic-2026 (t157u): abre la ventana de la demo: intro de los consejeros con guion editable
+  // (guion-pan-lib.mjs) y, después, el control. La URL queda como respaldo.
   Object.freeze({
     id: 'portaventuranext',
     label: 'Demo PortAventuraNeXT',
     url: URL_DEMO_PORTAVENTURANEXT,
+    action: 'demo-pan',
     ico: 'demoPan',
   }),
   // Carlos 2-dic-2026 (t701u): tienda virtual Stranger Things de la demo PortAventuraNeXT.

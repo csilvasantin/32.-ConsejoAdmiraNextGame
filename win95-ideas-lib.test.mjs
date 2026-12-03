@@ -76,8 +76,9 @@ test("endpoint: sin sesión 401; con sesión guarda en KV; agente de solo lectur
   assert.equal(bad.status, 400);
 });
 
-test("index.html: Nuevas Ideas cuelga de Sin publicar y abre su ventana", () => {
-  assert.match(html, /<div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child mf-last" id="mfIdeas"/);
+test("index.html: Nuevas Ideas cuelga de Conversaciones (antes Sin publicar) y abre su ventana", () => {
+  // t158u: la carpeta se llama Conversaciones; Sin publicar es su primera subcarpeta y Nuevas Ideas la última.
+  assert.match(html, /<div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child" id="mfUnpubVer"[^]*?<div class="mf mf-child mf-last" id="mfIdeas"/);
   assert.match(html, /import \* as Win95IdeasUI from '\/win95-ideas-ui\.mjs/);
   assert.match(html, /function abrirNuevasIdeas\(\)/);
   assert.match(html, /qs\('#mfIdeas'\)/);

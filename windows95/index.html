@@ -845,8 +845,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #helpw .help-unpub{padding:6px 10px;background:#fff0f0;color:#c00000;border-bottom:1px solid #c00000;display:flex;align-items:center;gap:8px}
 #helpw .help-unpub[hidden]{display:none}
 #helpw .help-unpub .btn{margin-left:auto;color:#c00000}
-#mail .mf[data-folder="unpub"]{color:#c00000;font-weight:bold}
-#mail .mf[data-folder="unpub"].on{color:#fff;background:#800000}
+#mail #mfUnpubVer{color:#c00000;font-weight:bold}
+#mail #mfUnpubVer.on{color:#fff;background:#800000}
 #mlList .lvr.unpub,#mlPrev.unpub{color:#c00000}
 #unpubw{width:520px;height:380px}
 #unpubw .body{display:flex;flex-direction:column;padding:0;height:calc(100% - 22px);overflow:hidden}
@@ -899,6 +899,35 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
 #ventdemo.vd-busy,#ventdemo.vd-busy *{cursor:wait}
+#pandemo.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
+#pandemo .pd-intro{margin:0 0 6px;line-height:14px}
+#pandemo .pd-guion{border:2px inset #fff;background:#fff;padding:4px 6px;margin:0 0 6px;max-height:190px;overflow:auto;line-height:14px}
+#pandemo .pd-guion ol{margin:2px 0 2px 18px;padding:0}
+#pandemo .pd-guion li{margin:0 0 3px}
+#pandemo .pd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+#convw.dlg .body{display:block;padding:6px 8px 2px;max-height:none;height:calc(100% - 22px);overflow:hidden}
+#convw .cv-cab{display:flex;align-items:center;margin:0 0 4px}
+#convw .cv-cab input{flex:1;margin-left:6px;height:19px;padding:1px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;font:11px Tahoma,sans-serif}
+#convw .cv-cols{display:flex;font-weight:bold;padding:0 4px 2px;border-bottom:1px solid #808080}
+#convw .cv-cols span,#convw .cv-fila .cv-meta > *{flex:none}
+#convw .c1{width:20px}#convw .c2{width:178px}#convw .c3{width:64px}#convw .c4{width:64px}#convw .c5{width:118px}#convw .c6{width:56px}
+#convw .cv-lista{height:calc(100% - 96px);overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px}
+#convw .cv-fila{border-bottom:1px dotted #808080;padding:3px 2px}
+#convw .cv-fila.on{background:#ffffe0}
+#convw .cv-meta{display:flex;align-items:center}
+#convw .cv-meta select{width:172px;margin-right:6px;font:11px Tahoma,sans-serif}
+#convw .cv-meta input{width:44px;margin-right:4px;font:11px Tahoma,sans-serif}
+#convw .cv-meta .u{width:16px;color:#404040}
+#convw .cv-meta .cv-t{width:118px;font-family:"Lucida Console",monospace;font-size:10px}
+#convw .cv-meta .cv-real{width:56px;font-family:"Lucida Console",monospace;font-size:10px;color:#006000}
+#convw .cv-meta .cv-real.largo{color:#c00000}
+#convw .cv-meta .cv-ops{margin-left:auto;white-space:nowrap}
+#convw .cv-meta .cv-ops button{min-width:0;width:20px;height:18px;padding:0;margin-left:1px}
+#convw .cv-fila textarea{display:block;width:100%;box-sizing:border-box;height:34px;margin-top:2px;resize:vertical;border:1px solid #808080;font:11px Tahoma,sans-serif}
+#convw .cv-pie{display:flex;align-items:center;margin-top:4px}
+#convw .cv-pie .btn{min-width:56px;margin-left:4px}
+#convw #cvTotal{font-weight:bold;margin-right:auto}
+#pandemo .pd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
 #ventdemo .vd-estado{color:#404040;margin:2px 0 4px;line-height:13px;min-height:26px}
 #sincroph .sp-grid{display:flex;flex-direction:column;gap:6px}
 #sincroph .sp-frame-wrap{background:#000;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -2446,7 +2475,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="menubar" id="ml-menubar"><span data-ml-menu="archivo"><u>A</u>rchivo</span><span data-ml-menu="edicion"><u>E</u>dición</span><span data-ml-menu="ver"><u>V</u>er</span><span data-ml-menu="herramientas"><u>H</u>erramientas</span><span data-ml-menu="redactar"><u>R</u>edactar</span><span data-ml-menu="ayuda">Ay<u>u</u>da</span></div>
       <div id="ml-menu" class="win cmenu note-menu" hidden></div>
       <div class="mtools"><button class="btn" id="mlSend">Enviar y recibir</button><button class="btn" id="mlNew">Nuevo mensaje</button><button class="btn" id="mlReply">Responder</button><button class="btn" id="mlDel" title="Eliminar (a la Papelera de reciclaje)">Eliminar</button><button class="btn" id="mlHoy" type="button" title="Ver solo los mensajes de hoy (hora de Madrid), o el historial completo">Historial</button><input type="search" id="mlBuscar" placeholder="Buscar…" spellcheck="false" autocomplete="off" aria-label="Buscar mensajes en esta carpeta" title="Buscar en De, Para, Asunto, Estado y texto (Ctrl+F). Esc borra la búsqueda."></div>
-      <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="inbox"></span><span class="mf-lab">Bandeja de entrada</span></div><div class="mf" id="mfUnpub" data-folder="unpub" title="Trabajo terminado que aún no está en la versión publicada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Sin publicar</span></div><div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child mf-last" id="mfIdeas" title="Nuevas Ideas: carpetas con información para trabajar con los consejeros y convertir en misiones para los DeepAgents."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Nuevas Ideas</span></div></div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Bandeja de salida</span></div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfSentPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" data-parent="sent" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="trash"></span><span class="mf-lab">Elementos eliminados</span></div><div class="mf" id="mfDa" data-folder="da" title="Comunicaciones consejero · DeepAgent: pulsa para desplegar Por equipo, Por DeepAgent y Por consejero. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfDaPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfDaLab">Com. DeepAgents</span></div><div class="mfsubs" id="mfDaSubs" data-parent="da" hidden></div><div class="mf mf-open" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents y las peticiones que les hace en su app de escritorio. Pulsa para desplegar una carpeta por DeepAgent. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfArqPm">–</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfArqLab">Misiones a DeepAgents</span></div><div class="mfsubs" id="mfArqSubs" data-parent="arq"></div></div>
+      <div class="mfold"><div class="mf on" id="mfIn" data-folder="fin" title="Bandeja de entrada. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="inbox"></span><span class="mf-lab">Bandeja de entrada</span></div><div class="mf" id="mfUnpub" data-folder="unpub" title="Conversaciones del Consejo: el guion de la presentación de PortAventuraNeXT (consejero, texto y tiempos). Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Conversaciones</span></div><div class="mfsubs" id="mfUnpubSubs" data-parent="unpub"><div class="mf mf-child" id="mfUnpubVer" title="Sin publicar: trabajo terminado que aún no está en la versión publicada (lo que antes era esta carpeta)."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Sin publicar</span></div><div class="mf mf-child mf-last" id="mfIdeas" title="Nuevas Ideas: carpetas con información para trabajar con los consejeros y convertir en misiones para los DeepAgents."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Nuevas Ideas</span></div></div><div class="mf" id="mfOut" data-folder="out" title="Bandeja de salida. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="folder"></span><span class="mf-lab">Bandeja de salida</span></div><div class="mf" id="mfSent" data-folder="sent" title="Elementos enviados a los DeepAgents. Pulsa para desplegar una carpeta por agente. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfSentPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfSentLab">Elementos enviados</span></div><div class="mfsubs" id="mfSentSubs" data-parent="sent" hidden></div><div class="mf" id="mfDel" data-folder="del" title="Elementos eliminados. Arrastra para reordenar las carpetas."><span class="mf-gutter" aria-hidden="true"></span><span data-ico="trash"></span><span class="mf-lab">Elementos eliminados</span></div><div class="mf" id="mfDa" data-folder="da" title="Comunicaciones consejero · DeepAgent: pulsa para desplegar Por equipo, Por DeepAgent y Por consejero. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfDaPm">+</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfDaLab">Com. DeepAgents</span></div><div class="mfsubs" id="mfDaSubs" data-parent="da" hidden></div><div class="mf mf-open" id="mfArq" data-folder="arq" title="Misiones que el Arquitecto envía a los DeepAgents y las peticiones que les hace en su app de escritorio. Pulsa para desplegar una carpeta por DeepAgent. Arrastra para reordenar las carpetas."><span class="mf-gutter"><span class="mfpm" id="mfArqPm">–</span></span><span data-ico="folder"></span><span class="mf-lab" id="mfArqLab">Misiones a DeepAgents</span></div><div class="mfsubs" id="mfArqSubs" data-parent="arq"></div></div>
       <button type="button" id="mlSplitV" class="ml-split-v" aria-label="Redimensionar panel de carpetas"></button>
       <div class="lv" id="mlList" tabindex="0"></div>
       <button type="button" id="mlSplitH" class="ml-split-h" aria-label="Redimensionar panel de lectura"></button>
@@ -2856,6 +2885,39 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
+    </div>
+  </div>
+  <div id="convw" class="win dlg" style="left:6px;top:6px;width:628px;height:440px;display:none" aria-label="Conversaciones">
+    <div class="tb"><span data-ico="folder"></span><span class="t">Conversaciones · Presentación PortAventuraNeXT</span><span class="x" data-min="convw">_</span><span class="x gap" data-close="convw">×</span></div>
+    <div class="body">
+      <div class="cv-cab"><label for="cvTitulo">Título</label> <input id="cvTitulo" type="text" maxlength="120"></div>
+      <div class="cv-cols" aria-hidden="true"><span class="c1">#</span><span class="c2">Consejero</span><span class="c3">Duración</span><span class="c4">Pausa</span><span class="c5">Transcurrido</span><span class="c6">Real</span></div>
+      <div class="cv-lista" id="cvLista"></div>
+      <div class="cv-pie">
+        <span id="cvTotal">Total 0:00</span>
+        <button class="btn" id="cvAnadir" type="button">Añadir</button>
+        <button class="btn" id="cvGuardar" type="button">Guardar</button>
+        <button class="btn" id="cvProbar" type="button" title="Abre la sala del Consejo y empieza la reunión">▶ Probar</button>
+        <button class="btn" id="cvRestaurar" type="button" title="Vuelve al guion de serie">De serie</button>
+        <button class="btn" id="cvCerrar" type="button">Cerrar</button>
+      </div>
+      <p class="vd-estado" id="cvEstado" role="status"></p>
+    </div>
+  </div>
+  <div id="pandemo" class="win dlg" style="left:160px;top:56px;width:600px;display:none" aria-label="Demo PortAventuraNeXT">
+    <div class="tb"><span data-ico="demoPan"></span><span class="t">Demo PortAventuraNeXT</span><span class="x" data-min="pandemo">_</span><span class="x gap" data-close="pandemo">×</span></div>
+    <div class="body">
+      <p class="pd-intro">Los consejeros se reúnen en la sala de admira.live y presentan <b>PortAventuraNeXT</b> hablando entre ellos, con texto y cada uno con su voz, y al terminar se sigue en el control de la demo. También se lanza escribiendo <b>demo PortAventuraNeXT</b> en «escribe aquí». No toca las pantallas de las salas.</p>
+      <div class="pd-guion" id="pdGuion">Cargando el guion…</div>
+      <div class="pd-acc">
+        <button class="btn" id="pdLanzar" type="button" title="Abre la sala del Consejo y empieza la intro">▶ Lanzar la intro</button>
+        <button class="btn" id="pdEditar" type="button" title="Abre Conversaciones: consejero, texto y tiempos de cada turno">✎ Editar guion</button>
+        <button class="btn" id="pdCerrar" type="button">Cerrar</button>
+        <span class="pd-sep" aria-hidden="true"></span>
+        <button class="btn" id="pdControl" type="button" title="admiranext.com/demo/PortAventuraNeXT/control/ (pide sesión)">Control de la demo</button>
+        <button class="btn" id="pdShow" type="button" title="admiranext.com/demo/PortAventuraNeXT/show/ (pide sesión)">Presentación</button>
+      </div>
+      <p class="vd-estado" id="pdEstado" role="status"></p>
     </div>
   </div>
   <div id="demozap" class="win dlg" style="left:100px;top:48px;width:640px;height:480px;display:none" aria-label="Demo Zapatillas">
@@ -9126,7 +9188,7 @@ function actualizarConteosCarpetas(){
   var unread=mailsEntradaVisibles().filter(function(x){ return x.unread; }).length;
   var nFin=contarMailsVista('fin');
   setFolderLab('#mfIn','Bandeja de entrada', unread||nFin);
-  setFolderLab('#mfUnpub','Sin publicar', contarMailsVista('unpub'));
+  setFolderLab('#mfUnpubVer','Sin publicar', contarMailsVista('unpub'));
   setFolderLab('#mfOut','Bandeja de salida', contarMailsVista('out'));
   setFolderLab('#mfDel','Elementos eliminados', contarMailsVista('del'));
   actualizarBotonHoy();
@@ -9296,7 +9358,7 @@ function mailListCarpeta(){
   if(MVIEW==='unpub') return MAILBOX.sinPublicar||[];
   return MAILS;
 }
-function mailFolderIds(){ return {fin:'mfIn',unpub:'mfUnpub',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa',arq:'mfArq'}; }
+function mailFolderIds(){ return {fin:'mfIn',unpub:'mfUnpubVer',out:'mfOut',sent:'mfSent',del:'mfDel',da:'mfDa',arq:'mfArq'}; }
 function setMailView(v,agente){
   var ok={fin:1,unpub:1,out:1,sent:1,del:1,da:1,arq:1};
   MVIEW=ok[v]?v:'fin'; MSEL=0;
@@ -11023,7 +11085,10 @@ function wireMail(){
   wireAsig();
   wireVerAg();
   qs('#mfIn').addEventListener('click',function(){ setMailView('fin'); });
-  var un=qs('#mfUnpub'); if(un) un.addEventListener('click',function(){ setMailView('unpub'); });
+  /* Carlos t158u (3-dic-2026): «Sin publicar» pasa a ser «Conversaciones» (guion de la presentación de
+     PortAventuraNeXT). La vista de siempre de lo sin publicar sigue en su subcarpeta «Sin publicar». */
+  var un=qs('#mfUnpub'); if(un) un.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#mfUnpubSubs')) return; openConversaciones(); });
+  var unv=qs('#mfUnpubVer'); if(unv) unv.addEventListener('click',function(e){ e.stopPropagation(); setMailView('unpub'); });
   qs('#mfOut').addEventListener('click',function(){ setMailView('out'); });
   qs('#mfSent').addEventListener('click',function(e){
     if(e.target&&(e.target.id==='mfSentPm'||e.target.classList&&e.target.classList.contains('mfpm'))){ SENT_OPEN=!SENT_OPEN; renderSentTree(); return; }
@@ -12133,6 +12198,7 @@ function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
+  if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
@@ -12274,6 +12340,165 @@ function openDemoVentiladores(){
   if(TASKS.ventdemo&&TASKS.ventdemo.min) toggleTask('ventdemo');
   addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);
 }
+/* Conversaciones (Carlos 3-dic-2026 · t158u): la carpeta que antes era «Sin publicar». Edita el guion de la
+   reunión en la que los consejeros presentan PortAventuraNeXT: consejero, texto, duración de cada turno
+   (0 = se calcula del texto), pausa, tiempo transcurrido acumulado y lo que duró de verdad la última vez
+   que se dijo en la sala (localStorage de admira.live). Se guarda en /api/consejo/guion (KV). */
+var CV={wired:false,lineas:[],titulo:'',continuar:null,busy:false};
+function cvLib(){ return window.Win95GuionPan||null; }
+function cvStatus(t){ var s=qs('#cvEstado'); if(s) s.textContent=t; }
+function cvMedido(){ var L=cvLib(); try{ return JSON.parse(localStorage.getItem(L?L.CLAVE_MEDIDO:'guion-pan-medido')||'null'); }catch(e){ return null; } }
+function cvOpcionesPersona(sel){
+  var L=cvLib(); if(!L) return '<option>'+pdEsc(sel)+'</option>';
+  var g={leyendas:'Leyendas',coetaneos:'Coetáneos'}, out='';
+  ['leyendas','coetaneos'].forEach(function(m){
+    out+='<optgroup label="'+g[m]+'">';
+    L.CONSEJEROS.forEach(function(c){ if(c.mesa===m) out+='<option value="'+pdEsc(c.persona)+'"'+(c.persona===sel?' selected':'')+'>'+pdEsc(c.persona)+' · '+pdEsc(c.rol)+'</option>'; });
+    out+='</optgroup>';
+  });
+  return out;
+}
+function cvTiempos(){
+  var L=cvLib(); if(!L) return;
+  var t=L.tiemposGuion({lineas:CV.lineas}), med=cvMedido(), filas=qsa('#cvLista .cv-fila');
+  for(var i=0;i<filas.length;i++){
+    var f=t.filas[i]; if(!f) continue;
+    var el=qs('.cv-t',filas[i]); if(el) el.textContent=L.mmss(f.inicio)+' → '+L.mmss(f.fin)+(f.fija?'':' ·auto');
+    var dur=qs('[data-k="duracion"]',filas[i]); if(dur) dur.placeholder=String(L.estimarSegundos(CV.lineas[i].texto));
+    var r=qs('.cv-real',filas[i]), m=null;
+    if(med&&med.lineas) for(var j=0;j<med.lineas.length;j++){ if(med.lineas[j].i===i&&med.lineas[j].persona===CV.lineas[i].persona){ m=med.lineas[j]; break; } }
+    if(r){ r.textContent=m?(m.seg+' s'):'—'; r.className='cv-real'+(m&&m.seg>f.duracion+1?' largo':''); r.title=m?('Última vez en la sala ('+(L.horaMadrid(med.at)||'')+'): '+m.seg+' s; previsto '+f.duracion+' s'):'Aún no se ha dicho en la sala desde este navegador'; }
+  }
+  var tot=qs('#cvTotal'); if(tot) tot.textContent='Total '+L.mmss(t.total)+' · '+CV.lineas.length+' turnos';
+}
+function cvPintar(){
+  var box=qs('#cvLista'); if(!box) return;
+  box.innerHTML=CV.lineas.map(function(l,i){
+    return '<div class="cv-fila" data-i="'+i+'"><div class="cv-meta"><span class="c1">'+(i+1)+'</span>'+
+      '<select data-k="persona">'+cvOpcionesPersona(l.persona)+'</select>'+
+      '<input data-k="duracion" type="number" min="0" max="120" step="0.5" value="'+(l.duracion>0?l.duracion:'')+'" title="Duración del turno en segundos (vacío = se calcula del texto)"><span class="u">s</span>'+
+      '<input data-k="pausa" type="number" min="0" max="15" step="0.1" value="'+(Math.round((l.pausa||0)/100)/10)+'" title="Pausa después del turno, en segundos"><span class="u">s</span>'+
+      '<span class="cv-t"></span><span class="cv-real">—</span>'+
+      '<span class="cv-ops"><button class="btn" type="button" data-op="up" title="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="btn" type="button" data-op="down" title="Bajar"'+(i===CV.lineas.length-1?' disabled':'')+'>↓</button><button class="btn" type="button" data-op="del" title="Borrar">×</button></span></div>'+
+      '<textarea data-k="texto" maxlength="600" placeholder="Lo que dice en la reunión">'+pdEsc(l.texto)+'</textarea></div>';
+  }).join('');
+  cvTiempos();
+}
+function cvCargarEn(g){
+  CV.titulo=g.titulo||''; CV.continuar=g.continuar||null;
+  CV.lineas=(g.lineas||[]).map(function(l){ return {persona:l.persona,texto:l.texto,pausa:l.pausa,duracion:l.duracion||0,accion:l.accion||''}; });
+  var t=qs('#cvTitulo'); if(t) t.value=CV.titulo;
+  cvPintar();
+}
+function cvLeer(){
+  var L=cvLib(); cvStatus('Leyendo el guion…');
+  fetch(L?L.URL_API:'/api/consejo/guion',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+    .then(function(r){ if(r.status===401) throw new Error('entra en admira.live para leer el guion'); return r.json(); })
+    .then(function(d){ if(!d||!d.ok) throw new Error((d&&d.error)||'sin respuesta'); cvCargarEn(d.guion); cvStatus(d.guardado&&d.at?('Guardado por '+(d.by||'—')+' · '+(L?L.horaMadrid(d.at):d.at)):'Guion de serie: edítalo y pulsa Guardar.'); })
+    .catch(function(e){ if(L&&!CV.lineas.length) cvCargarEn(L.GUION_DEFECTO); cvStatus('No se pudo leer el guion guardado ('+(e.message||e)+'); se muestra el de serie.'); });
+}
+function cvEnviar(metodo,cuerpo){
+  var L=cvLib();
+  return fetch(L?L.URL_API:'/api/consejo/guion',{method:metodo,credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json',accept:'application/json'},body:cuerpo?JSON.stringify(cuerpo):undefined})
+    .then(function(r){ return r.json().catch(function(){ return null; }).then(function(d){ if(!r.ok||!d||!d.ok) throw new Error((d&&d.error)||('HTTP '+r.status)); return d; }); });
+}
+function cvGuardar(){
+  var L=cvLib(); if(!L||CV.busy) return;
+  var r=L.sanearGuion({titulo:(qs('#cvTitulo')||{}).value,lineas:CV.lineas,continuar:CV.continuar||L.GUION_DEFECTO.continuar});
+  if(!r.guion.lineas.length){ cvStatus('El guion necesita al menos un turno con texto.'); return; }
+  CV.busy=true; cvStatus('Orden enviada ✓ · guardando…');
+  cvEnviar('PUT',{guion:r.guion}).then(function(d){ cvCargarEn(d.guion); cvStatus('Guardado ✓ · '+d.guion.lineas.length+' turnos · '+L.mmss(L.tiemposGuion(d.guion).total)+(r.errores.length?' · descartado: '+r.errores.join('; '):'')); })
+    .catch(function(e){ cvStatus('No se pudo guardar: '+e.message); })
+    .then(function(){ CV.busy=false; });
+}
+function cvCablear(){
+  if(CV.wired) return; CV.wired=true;
+  var w=qs('#convw');
+  qs('[data-close="convw"]',w).addEventListener('click',closeConversaciones);
+  var mn=qs('[data-min="convw"]',w); if(mn) mn.addEventListener('click',function(){ minimize('convw'); });
+  makeDraggable(qs('.tb',w),w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  var lista=qs('#cvLista');
+  function campo(e){
+    var k=e.target.getAttribute&&e.target.getAttribute('data-k'); if(!k) return;
+    var f=e.target.closest('.cv-fila'); if(!f) return; var i=+f.getAttribute('data-i'); if(!CV.lineas[i]) return;
+    var v=e.target.value;
+    if(k==='duracion') CV.lineas[i].duracion=Math.max(0,Number(v)||0);
+    else if(k==='pausa') CV.lineas[i].pausa=Math.round(Math.max(0,Number(v)||0)*1000);
+    else CV.lineas[i][k]=v;
+    cvTiempos();
+  }
+  lista.addEventListener('input',campo); lista.addEventListener('change',campo);
+  lista.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-op]'); if(!b) return;
+    var i=+b.closest('.cv-fila').getAttribute('data-i'), op=b.getAttribute('data-op'), a=CV.lineas;
+    if(op==='up'&&i>0){ var x=a[i-1]; a[i-1]=a[i]; a[i]=x; }
+    else if(op==='down'&&i<a.length-1){ var y=a[i+1]; a[i+1]=a[i]; a[i]=y; }
+    else if(op==='del') a.splice(i,1);
+    cvPintar();
+  });
+  qs('#cvAnadir').addEventListener('click',function(){ var u=CV.lineas[CV.lineas.length-1]; if(CV.lineas.length>=40) return; CV.lineas.push({persona:u?u.persona:'Steve Jobs',texto:'',pausa:600,duracion:0,accion:''}); cvPintar(); var ts=qsa('#cvLista textarea'); if(ts.length){ ts[ts.length-1].focus(); } });
+  qs('#cvGuardar').addEventListener('click',cvGuardar);
+  qs('#cvProbar').addEventListener('click',function(){ var L=cvLib(); var v=window.open((L?L.URL_SALA:'/?guion=pan')+'&auto=1','_blank'); cvStatus(v?'Orden enviada ✓ · la sala se abre en otra pestaña (guarda antes para que diga lo último)':'El navegador bloqueó la ventana: permite ventanas emergentes de admira.live.'); });
+  qs('#cvRestaurar').addEventListener('click',function(){ if(!confirm('¿Volver al guion de serie? Se borra lo guardado.')) return; cvEnviar('DELETE').then(function(d){ cvCargarEn(d.guion); cvStatus('Restaurado el guion de serie ✓'); }).catch(function(e){ cvStatus('No se pudo restaurar: '+e.message); }); });
+  qs('#cvCerrar').addEventListener('click',closeConversaciones);
+  window.addEventListener('storage',function(e){ var L=cvLib(); if(e.key===(L?L.CLAVE_MEDIDO:'guion-pan-medido')) cvTiempos(); });
+  window.addEventListener('win95-guion-pan-ready',function(){ if(qs('#convw').style.display==='block') cvPintar(); });
+}
+function openConversaciones(){
+  var w=qs('#convw'); if(!w) return;
+  cvCablear(); cvLeer();
+  w.style.display='block';
+  if(TASKS.convw&&TASKS.convw.min) toggleTask('convw');
+  addTask('convw','Conversaciones','folder',[w]); focusWin(w);
+}
+function closeConversaciones(){ var w=qs('#convw'); if(!w) return; w.style.display='none'; removeTask('convw'); }
+/* Demo PortAventuraNeXT (Carlos 3-dic-2026 · t157u): intro de los consejeros con guion editable
+   (guion-pan-lib.mjs, /api/consejo/guion, editor en /guion/) y después el control de la demo. */
+var PD={wired:false};
+function pdLib(){ return window.Win95GuionPan||null; }
+function pdStatus(t){ var s=qs('#pdEstado'); if(s) s.textContent=t; }
+function pdEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function pdPintar(d){
+  var L=pdLib(), box=qs('#pdGuion'); if(!box) return;
+  var g=d&&d.guion?d.guion:(L?L.GUION_DEFECTO:null);
+  if(!g){ box.textContent='Cargando el guion…'; return; }
+  var pie=d&&d.guardado&&d.at?('Guardado por '+pdEsc(d.by||'—')+' · '+pdEsc(L?L.horaMadrid(d.at):d.at)):'Guion de serie (aún no se ha guardado ninguno).';
+  box.innerHTML='<b>'+pdEsc(g.titulo)+'</b> · '+pdEsc(L?L.resumenGuion(g):'')+'<ol>'+g.lineas.map(function(l){ return '<li><b>'+pdEsc(l.persona)+':</b> '+pdEsc(l.texto)+'</li>'; }).join('')+'</ol><i>'+pie+'</i>';
+}
+function pdRefrescar(){
+  var L=pdLib(); pdPintar(null);
+  fetch(L?L.URL_API:'/api/consejo/guion',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+    .then(function(r){ if(r.status===401){ pdStatus('Entra en admira.live para leer el guion guardado; se muestra el de serie.'); return null; } return r.json(); })
+    .then(function(d){ if(d&&d.ok) pdPintar(d); })
+    .catch(function(){ pdStatus('No se pudo leer el guion guardado; se muestra el de serie.'); });
+}
+function pdAbrir(url,etiqueta){
+  var w=window.open(url,'_blank');
+  pdStatus(w?('Orden enviada ✓ · '+etiqueta+' abierta en otra pestaña'):('El navegador bloqueó la ventana: permite ventanas emergentes de admira.live y vuelve a pulsar.'));
+}
+function pdCablear(){
+  if(PD.wired) return; PD.wired=true;
+  var w=qs('#pandemo');
+  qs('[data-close="pandemo"]',w).addEventListener('click',closeDemoPan);
+  var mn=qs('[data-min="pandemo"]',w); if(mn) mn.addEventListener('click',function(){ minimize('pandemo'); });
+  makeDraggable(qs('.tb',w),w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#pdLanzar').addEventListener('click',function(){ var L=pdLib(); pdAbrir((L?L.URL_SALA:'/?guion=pan')+'&auto=1','la sala del Consejo con la intro'); });
+  qs('#pdEditar').addEventListener('click',function(){ openConversaciones(); pdStatus('Guion abierto en Correo → Conversaciones'); });
+  qs('#pdCerrar').addEventListener('click',closeDemoPan);
+  qs('#pdControl').addEventListener('click',function(){ var L=pdLib(); pdAbrir(L?L.URL_CONTROL_PAN:'https://www.admiranext.com/demo/PortAventuraNeXT/control/','el control de la demo'); });
+  qs('#pdShow').addEventListener('click',function(){ var L=pdLib(); pdAbrir(L?L.URL_SHOW_PAN:'https://www.admiranext.com/demo/PortAventuraNeXT/show/','la presentación'); });
+  window.addEventListener('win95-guion-pan-ready',pdRefrescar);
+}
+function openDemoPan(){
+  var w=qs('#pandemo'); if(!w) return;
+  pdCablear(); pdStatus(''); pdRefrescar();
+  w.style.display='block';
+  if(TASKS.pandemo&&TASKS.pandemo.min) toggleTask('pandemo');
+  addTask('pandemo','Demo PortAventuraNeXT','demoPan',[w]); focusWin(w);
+}
+function closeDemoPan(){ var w=qs('#pandemo'); if(!w) return; w.style.display='none'; removeTask('pandemo'); }
 function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; w.style.display='none'; removeTask('ventdemo'); }
 var SP={timer:null,antes:null,cableado:false};
 function spLib(){ return window.Win95SincroPhilips; }
@@ -13579,11 +13804,13 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 /* Demo solo a petición (#7728): Inicio → Ejecutar → «demo», o explícita con ?demo=1 en la URL. */
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
+/* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   MODE='attract'; RUN.token++; var tk=RUN.token;     // durante la carga, un toque la salta
   ghostEl.style.display='none'; ctaEl.style.display='none'; hintEl.style.display='none';
-  bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); } });
+  bootSeq(tk).then(function(){ if(RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } },function(e){ if(e!==ABORT&&RUN.token===tk){ cerrarProgramasArranque(); takeOver(); abrirDesdeUrl(); } });
 }
 /** Escritorio limpio al arrancar (t1287u): ningún programa abierto. No restaura ICQGram ni CLI aunque hubiera tamaño guardado.
     Los comandos explícitos (?demo=1, pildora, matrix, hidef, Inicio, Ejecutar) siguen abriendo lo que se pida después. */
@@ -13606,6 +13833,8 @@ function cerrarProgramasArranque(){
   try{ closeArq(); }catch(e){}
   try{ closeCodex(); }catch(e){}
   try{ closeDemoVentiladores(); }catch(e){}
+  try{ closeDemoPan(); }catch(e){}
+  try{ closeConversaciones(); }catch(e){}
   try{ closeSdTwin(); }catch(e){}
   try{ closeAsistentes(); }catch(e){}
   try{ asOcultar(); }catch(e){}
@@ -13933,11 +14162,17 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261202-tienda-st';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261203-guion-pan';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  /* Demo PortAventuraNeXT (3-dic-2026, t157u): guion editable de la intro de los consejeros. */
+  import * as Win95GuionPan from '/guion-pan-lib.mjs?v=20261203-guion';
+  window.Win95GuionPan = Win95GuionPan;
+  window.dispatchEvent(new Event('win95-guion-pan-ready'));
 </script>
 <script type="module">
   /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */

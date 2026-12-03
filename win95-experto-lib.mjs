@@ -41,6 +41,7 @@ export const HELP_TEXT = [
   '  sincro · philips07             — panel Sincro Philips07 (ojos remotos y pruebas)',
   '  zapatillas · segmentado        — demo Zapatillas (Sincro + Xtore + kiosko)',
   '  streamdeck · demo streamdeck   — gemelo digital del Stream Deck + telemetría en vivo',
+  '  hackeo · demo hackeo          — efecto de hackeo a pantalla completa en Win95 (Esc vuelve al escritorio)',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -298,6 +299,10 @@ export function parseRunCommand(raw) {
   // Carlos t1288u (2-dic-2026): demo StreamDeck (gemelo digital + telemetría). Misma regla que esComandoStreamdeck().
   if (/^(demo |gemelo |gemelo digital |telemetria )?stream ?deck( gemelo| gemelo digital| telemetria)?$/.test(cmd.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_-]+/g, ' '))) {
     return { ok: true, action: 'streamdeck', raw: original, canonical: 'streamdeck' };
+  }
+  // Carlos t1296u (3-dic-2026): hackeo a pantalla completa dentro de Win95; Esc vuelve al escritorio.
+  if (cmd === 'hackeo' || cmd === 'demo hackeo' || cmd === 'hacking') {
+    return { ok: true, action: 'hackeo', raw: original, canonical: 'hackeo' };
   }
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };

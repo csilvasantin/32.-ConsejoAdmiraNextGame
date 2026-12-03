@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 9);
+  assert.equal(list.length, 10);
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "Demo AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -55,36 +55,43 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[4].url, null);
   assert.equal(list[4].action, "demo-matrix");
   assert.equal(list[4].ico, "demoMatrix");
-  assert.equal(list[5].id, "ventiladores");
-  assert.equal(list[5].label, "Demo Ventiladores");
+  assert.equal(list[5].id, "hackeo");
+  assert.equal(list[5].label, "Hackeo");
   assert.equal(list[5].url, null);
-  assert.equal(list[5].action, "demo-ventiladores");
+  assert.equal(list[5].action, "demo-hackeo");
+  assert.equal(demoById("hackeo").action, "demo-hackeo");
+  assert.equal(list[6].id, "ventiladores");
+  assert.equal(list[6].label, "Demo Ventiladores");
+  assert.equal(list[6].url, null);
+  assert.equal(list[6].action, "demo-ventiladores");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("tienda-stranger-things").url, "https://tienda-3d-demo.pages.dev/");
   assert.equal(demoById("tienda-stranger-things").label, "Demo Tienda Virtual Stranger Things");
   assert.equal(demoById("tienda-stranger-things").ico, "demoPan");
   assert.equal(demoById("matrix").action, "demo-matrix");
-  assert.equal(list[6].id, "dooh-gracia");
-  assert.equal(list[6].url, "/windows95/demo-dooh-gracia.html");
+  assert.equal(list[7].id, "dooh-gracia");
+  assert.equal(list[7].url, "/windows95/demo-dooh-gracia.html");
   assert.equal(existsSync(join(root, "windows95/demo-dooh-gracia.html")), true);
   const dooh = readFileSync(join(root, "windows95/demo-dooh-gracia.html"), "utf8");
   assert.match(dooh, /admira\.biz\/\?circuit=kioskos_gracia/);
   assert.doesNotMatch(dooh, /circuit=kioskos&/);
   assert.match(dooh, /de demostración/);
-  assert.equal(list[7].id, "sincro-philips07");
-  assert.equal(list[7].label, "Sincro Philips07");
-  assert.equal(list[7].url, null);
-  assert.equal(list[7].action, "sincro-philips07");
+  assert.equal(list[8].id, "sincro-philips07");
+  assert.equal(list[8].label, "Sincro Philips07");
+  assert.equal(list[8].url, null);
+  assert.equal(list[8].action, "sincro-philips07");
   assert.equal(demoById("sincro-philips07").action, "sincro-philips07");
+  assert.equal(list[9].id, "streamdeck");
+  assert.equal(list[9].action, "demo-streamdeck");
   assert.equal(demoById("no-existe"), null);
 });
 
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 9);
-  assert.equal(DEMOS.length, 9);
+  assert.equal(listDemos().length, 10);
+  assert.equal(DEMOS.length, 10);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -92,12 +99,13 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261203-guion-pan/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261203-hackeo-centro/);
   assert.match(html, /if\(d\.action==='open-tab'\)\{ window\.open\(d\.url,'_blank','noopener'\); return; \}/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(new URL\(d\.url, location\.href\)\.href\)/);
   assert.match(html, /function startDemoMatrix\(/);
   assert.match(html, /action==='demo-matrix'/);
+  assert.match(html, /action==='demo-hackeo'/);
   assert.match(html, /kind==='docs'[\s\S]{0,400}startDemoShortcuts\(/);
   assert.match(html, /data-shortcut/);
   assert.match(html, /lnk-arr/);

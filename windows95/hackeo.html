@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdmiraNeXT · Hackeo (demo)</title>
+<style>
+  /* Emulador de hackeo de AdmiraNeXT (Carlos 3-dic-2026): pantalla de «escribir código solo».
+     Es una escena de demostración: no se conecta a nada, no lee nada y todo el texto es inventado.
+     El cursor del ratón se deja siempre visible (nunca se oculta). Esc o «Parar» la cierran. */
+  :root { --verde:#00ff41; --verde2:#00b82e; --oscuro:#031a09; --fondo:#020a04; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--verde); font-family: Consolas, "Cascadia Mono", "Courier New", monospace; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; }
+  .sup { display: flex; align-items: center; gap: 1.2vmin; padding: 1vmin 1.6vmin; border-bottom: 1px solid var(--verde2); background: #001a08; font-size: clamp(11px, 1.9vmin, 26px); letter-spacing: .12em; }
+  .sup .marca { font-weight: 700; color: var(--verde); text-shadow: 0 0 .6vmin var(--verde); }
+  .sup .marca b { color: #fff; }
+  .sup .eq { color: #9effb0; opacity: .9; }
+  .sup .espacio { flex: 1; }
+  .sup .reloj { font-variant-numeric: tabular-nums; color: #9effb0; }
+  .sup .cuenta { background: var(--verde); color: #000; padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #parar { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde); border-radius: .4em; padding: .25em .9em; cursor: pointer; letter-spacing: .1em; font-weight: 700; }
+  #parar:hover, #parar:focus-visible { background: var(--verde); color: #000; outline: none; }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); gap: 1.2vmin; padding: 1.2vmin; min-height: 0; }
+  .panel { position: relative; border: 1px solid var(--verde2); background: var(--oscuro); border-radius: .6vmin; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .panel > h2 { margin: 0; padding: .6vmin 1.2vmin; font-size: clamp(10px, 1.6vmin, 22px); font-weight: 700; letter-spacing: .14em; color: #ff4d4d; border-bottom: 1px solid #0b3d1a; display: flex; justify-content: space-between; flex: none; }
+  .panel > h2 span:last-child { color: var(--verde); }
+  pre { margin: 0; padding: 1.2vmin 1.6vmin; white-space: pre-wrap; word-break: break-all; overflow: hidden; flex: 1; min-height: 0; font: inherit; }
+  #codigo { font-size: clamp(11px, 2.35vmin, 34px); line-height: 1.32; text-shadow: 0 0 .5vmin rgba(0,255,65,.55); }
+  .lateral { display: grid; grid-template-rows: 1.15fr 1fr; gap: 1.2vmin; min-height: 0; }
+  #registro, #hex { font-size: clamp(9px, 1.55vmin, 22px); line-height: 1.28; color: #6dff8d; }
+  #hex { color: #1fcf4a; }
+  .ok { color: #fff; } .av { color: #ffd400; } .az { color: #6fefff; }
+  .cursor { display: inline-block; width: .6em; height: 1.05em; background: var(--verde); vertical-align: -.15em; animation: parpadeo 1s steps(1) infinite; }
+  @keyframes parpadeo { 50% { opacity: 0; } }
+  .inf { display: flex; gap: 2vmin; padding: .8vmin 1.6vmin; border-top: 1px solid var(--verde2); background: #001a08; font-size: clamp(10px, 1.6vmin, 22px); color: #9effb0; letter-spacing: .08em; }
+  .inf .espacio { flex: 1; }
+  .barra { display: inline-block; width: 18vmin; height: 1.2vmin; border: 1px solid var(--verde2); vertical-align: middle; margin-left: .8vmin; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .4s linear; }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } .lateral { display: none; } }
+</style>
+</head>
+<body>
+<header class="sup">
+  <span class="marca">ADMIRA<b>NeXT</b> // HACKEO</span>
+  <span class="eq" id="eq">demo</span>
+  <span class="espacio"></span>
+  <span class="cuenta" id="lineas">0 líneas</span>
+  <span class="reloj" id="reloj">--:--:--</span>
+  <button id="parar" type="button" title="Cerrar el emulador (también con Esc)">■ Parar (Esc)</button>
+</header>
+<main>
+  <section class="panel" aria-label="Editor de código">
+    <h2><span id="fichero">src/admiranext/nucleo.ts</span><span>escribiendo…</span></h2>
+    <pre id="codigo"></pre>
+  </section>
+  <div class="lateral">
+    <section class="panel" aria-label="Registro">
+      <h2><span>REGISTRO</span><span>AdmiraNeXT</span></h2>
+      <pre id="registro"></pre>
+    </section>
+    <section class="panel" aria-label="Volcado">
+      <h2><span>VOLCADO</span><span>0x</span></h2>
+      <pre id="hex"></pre>
+    </section>
+  </div>
+</main>
+<footer class="inf">
+  <span>AdmiraNeXT · demostración: todo el código es inventado</span>
+  <span class="espacio"></span>
+  <span>compilación <span class="barra"><i id="prog"></i></span></span>
+</footer>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
+  var zona = (q.get("zona") || "").replace(/[^a-zA-Záéíóúñ ]/g, "").slice(0, 20);
+  var vel = Math.max(0.25, Math.min(8, parseFloat(q.get("vel")) || 1));
+  var eq = document.getElementById("eq");
+  eq.textContent = pc ? "AdmiraNeXT" + pc + (zona ? " · " + zona : "") : "demo";
+  document.title = "AdmiraNeXT · Hackeo" + (pc ? " · " + pc : "");
+
+  var FICHEROS = [
+    ["src/admiranext/nucleo.ts", [
+      "// AdmiraNeXT · núcleo de la demo (código inventado)",
+      "import { Pantalla, Consejo, Senal } from './tipos';",
+      "",
+      "export class Nucleo {",
+      "  private pantallas = new Map<string, Pantalla>();",
+      "  private cola: Senal[] = [];",
+      "",
+      "  async arrancar(equipos: string[]) {",
+      "    for (const id of equipos) {",
+      "      const p = await Pantalla.abrir(id, { modo: 'escena' });",
+      "      this.pantallas.set(id, p);",
+      "      console.log(`[ok] pantalla ${id} lista`);",
+      "    }",
+      "    return this.pantallas.size;",
+      "  }",
+      "",
+      "  emitir(s: Senal) {",
+      "    this.cola.push(s);",
+      "    if (this.cola.length > 64) this.cola.shift();",
+      "    for (const p of this.pantallas.values()) p.pintar(s);",
+      "  }",
+      "}",
+      ""]],
+    ["src/admiranext/consejo.py", [
+      "# AdmiraNeXT · reparto de turnos del Consejo (código inventado)",
+      "from dataclasses import dataclass",
+      "from itertools import cycle",
+      "",
+      "@dataclass",
+      "class Turno:",
+      "    quien: str",
+      "    segundos: int = 12",
+      "",
+      "def repartir(consejeros, minutos=5):",
+      "    ronda = cycle(consejeros)",
+      "    total, plan = 0, []",
+      "    while total < minutos * 60:",
+      "        t = Turno(next(ronda))",
+      "        plan.append(t)",
+      "        total += t.segundos",
+      "    return plan",
+      "",
+      "if __name__ == '__main__':",
+      "    print(len(repartir(['Musk', 'Huang', 'Jobs', 'Wozniak'])), 'turnos')",
+      ""]],
+    ["src/admiranext/escena.rs", [
+      "// AdmiraNeXT · motor de escenas (código inventado)",
+      "use std::collections::VecDeque;",
+      "",
+      "pub struct Escena { capas: VecDeque<Capa>, fps: u32 }",
+      "",
+      "impl Escena {",
+      "    pub fn nueva(fps: u32) -> Self {",
+      "        Self { capas: VecDeque::with_capacity(16), fps }",
+      "    }",
+      "    pub fn apilar(&mut self, c: Capa) -> usize {",
+      "        self.capas.push_back(c);",
+      "        self.capas.len()",
+      "    }",
+      "    pub fn pintar(&self) -> u64 {",
+      "        self.capas.iter().map(|c| c.pixeles()).sum()",
+      "    }",
+      "}",
+      ""]],
+    ["src/admiranext/ruta.go", [
+      "// AdmiraNeXT · ruta de señales (código inventado)",
+      "package ruta",
+      "",
+      "import \"sync\"",
+      "",
+      "type Tabla struct {",
+      "\tmu sync.RWMutex",
+      "\tdestinos map[string][]string",
+      "}",
+      "",
+      "func (t *Tabla) Anadir(origen, destino string) {",
+      "\tt.mu.Lock()",
+      "\tdefer t.mu.Unlock()",
+      "\tt.destinos[origen] = append(t.destinos[origen], destino)",
+      "}",
+      "",
+      "func (t *Tabla) A(origen string) []string {",
+      "\tt.mu.RLock()",
+      "\tdefer t.mu.RUnlock()",
+      "\treturn t.destinos[origen]",
+      "}",
+      ""]],
+    ["scripts/desplegar.sh", [
+      "#!/usr/bin/env bash",
+      "# AdmiraNeXT · despliegue de la demo (script inventado)",
+      "set -euo pipefail",
+      "",
+      "VERSION=\"$(date +%Y.%m.%d)\"",
+      "for eq in 01 02 03 04 05; do",
+      "  echo \"[..] preparando AdmiraNeXT${eq}\"",
+      "  sleep 0.2",
+      "  echo \"[ok] AdmiraNeXT${eq} en la versión ${VERSION}\"",
+      "done",
+      "echo \"[ok] los cinco equipos al día\"",
+      ""]]
+  ];
+  var LOGS = [
+    ["ok", "[ok] módulo núcleo cargado"], ["az", "[..] resolviendo dependencias"], ["", "sincronizando relojes de las pantallas"],
+    ["ok", "[ok] consejo.py · 48 turnos planificados"], ["av", "[!!] latencia 41 ms, dentro de lo previsto"], ["", "compilando escena.rs"],
+    ["ok", "[ok] ruta.go · 12 destinos"], ["az", "[..] firmando paquete de demostración"], ["", "empaquetando recursos de AdmiraNeXT"],
+    ["ok", "[ok] pruebas 214/214"], ["", "escribiendo registro de la sesión"], ["az", "[..] calentando la caché de escenas"],
+    ["ok", "[ok] pantalla central lista"], ["", "repartiendo señales entre los equipos"], ["av", "[!!] reintento 1/3 (simulado)"],
+    ["ok", "[ok] reintento superado"], ["", "optimizando cola de emisión"], ["ok", "[ok] despliegue de demostración completado"]
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var codigo = $("codigo"), registro = $("registro"), hex = $("hex"), lineasEl = $("lineas"), fichero = $("fichero"), prog = $("prog");
+  var MAX_LINEAS_COD = 400, totalLineas = 0;
+
+  function recortar(el, max) { var t = el.textContent.split("\n"); if (t.length > max) el.textContent = t.slice(t.length - max).join("\n"); }
+  function llena(el) { return el.scrollHeight > el.clientHeight + 2; }
+  function quitarPrimeras(el, n) { var t = el.textContent.split("\n"); el.textContent = t.slice(n).join("\n"); }
+  function cuenta() { lineasEl.textContent = totalLineas.toLocaleString("es-ES") + " líneas"; }
+
+  // ---- Editor: escribe carácter a carácter, fichero tras fichero ----
+  var f = Math.floor(Math.random() * FICHEROS.length), l = 0, c = 0;
+  var cur = document.createElement("span"); cur.className = "cursor";
+  var texto = document.createTextNode("");
+  codigo.appendChild(texto); codigo.appendChild(cur);
+  function paso() {
+    var fich = FICHEROS[f], linea = fich[1][l];
+    fichero.textContent = fich[0];
+    if (c < linea.length) {
+      var rafaga = 1 + Math.floor(Math.random() * 3 * vel);
+      texto.nodeValue += linea.substr(c, rafaga); c += rafaga;
+      setTimeout(paso, (18 + Math.random() * 55) / vel);
+    } else {
+      texto.nodeValue += "\n"; l++; c = 0; totalLineas++; cuenta();
+      if (l >= fich[1].length) { f = (f + 1) % FICHEROS.length; l = 0; texto.nodeValue += "\n// ─────────────\n\n"; }
+      var guard = 0;
+      while (llena(codigo) && guard++ < 40) { texto.nodeValue = texto.nodeValue.split("\n").slice(3).join("\n"); }
+      setTimeout(paso, (60 + Math.random() * 260) / vel);
+    }
+  }
+
+  // ---- Registro ----
+  var iLog = Math.floor(Math.random() * LOGS.length);
+  function hora() { return new Date().toLocaleTimeString("es-ES", { hour12: false }); }
+  function logPaso() {
+    var e = LOGS[iLog++ % LOGS.length];
+    var s = document.createElement("div"); if (e[0]) s.className = e[0];
+    s.textContent = hora() + " " + e[1]; registro.appendChild(s);
+    var guard = 0; while (llena(registro) && registro.firstChild && guard++ < 40) registro.removeChild(registro.firstChild);
+    setTimeout(logPaso, (350 + Math.random() * 900) / vel);
+  }
+
+  // ---- Volcado hexadecimal ----
+  var dir = 0x4000 + Math.floor(Math.random() * 0x1000) * 16;
+  function hexPaso() {
+    var b = [], a = "";
+    for (var i = 0; i < 8; i++) { var v = Math.floor(Math.random() * 256); b.push(("0" + v.toString(16)).slice(-2)); a += (v > 32 && v < 127) ? String.fromCharCode(v) : "."; }
+    var linea = ("0000" + dir.toString(16)).slice(-6) + "  " + b.join(" ") + "  " + a;
+    dir += 8;
+    var d = document.createElement("div"); d.textContent = linea; hex.appendChild(d);
+    var guard = 0; while (llena(hex) && hex.firstChild && guard++ < 40) hex.removeChild(hex.firstChild);
+    setTimeout(hexPaso, (45 + Math.random() * 70) / vel);
+  }
+
+  // ---- Reloj y barra de compilación ----
+  var pr = 0;
+  setInterval(function () {
+    $("reloj").textContent = hora();
+    pr += 2 + Math.random() * 7; if (pr > 100) pr = 4;
+    prog.style.width = pr.toFixed(0) + "%";
+  }, 1000);
+
+  // ---- Parar: Esc o botón. Si va dentro de Win95, avisa al padre y vuelve al escritorio.
+  // El cursor del ratón NO se oculta nunca. ----
+  function parar() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*");
+        return;
+      }
+    } catch (e) {}
+    try { window.close(); } catch (e2) {}
+    setTimeout(function () {
+      document.body.innerHTML = '<p style="padding:4vmin;font-size:3vmin">Hackeo parado. Puedes cerrar esta ventana.</p>';
+    }, 300);
+  }
+  $("parar").addEventListener("click", parar);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); parar(); }
+  });
+
+  paso(); logPaso(); hexPaso(); cuenta();
+})();
+</script>
+</body>
+</html>

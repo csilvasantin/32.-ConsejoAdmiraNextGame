@@ -3,6 +3,7 @@
 #   admiranext-modo.ps1 -Modo kiosko   [-Pc 01..05] [-DryRun] [-EsperaArranque]
 #   admiranext-modo.ps1 -Modo trabajo  [-Pc 01..05] [-DryRun] [-EsperaArranque]
 #   admiranext-modo.ps1 -Modo hackeo   [-Pc 01..05] [-Velocidad 1|10|50|100|1000] [-Guion intrusion|codigo] [-Proyecto clave] [-DryRun]   (emulador de hackeo, Carlos t500u; se para con -Modo trabajo|kiosko)
+#   admiranext-modo.ps1 -Modo win95    [-Pc 01..05] (solo despierta monitores y abre Win95 con la llave de dispositivo; no coloca ni minimiza nada)
 #   admiranext-modo.ps1 -Modo estado   (solo informa: monitores y ventanas, no toca nada)
 #
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
@@ -36,10 +37,11 @@
 # Las ventanas de Ojos remotos (Chrome "Ojos ...") y los terminales de los agentes en trabajo no se tocan; en kiosko los terminales se minimizan.
 # Reglas: nunca toca el raton ni el cursor (jamas cursor:none), no cierra ni borra nada, no roba el foco
 # (SWP_NOACTIVATE / SW_SHOWMINNOACTIVE; solo los lanzamientos de apps que faltan pueden coger el foco).
+# Despertar monitores (t1312u): kiosko, trabajo y hackeo encienden las pantallas apagadas antes de colocar nada y dejan el apagado automatico de pantalla (corriente) en «nunca».
 # Se puede invocar por SSH o desde una tarea: si no corre en la sesion de consola, se relanza en ella.
 # Salida: una ultima linea JSON (y, con -Salida, el mismo JSON en ese fichero). Sin secretos.
 param(
-  [ValidateSet('kiosko','trabajo','hackeo','estado')][string]$Modo = 'estado',
+  [ValidateSet('kiosko','trabajo','hackeo','win95','estado')][string]$Modo = 'estado',
   [string]$Pc = '',
   [ValidateSet(1,10,50,100,1000)][int]$Velocidad = 1,            # hackeo: ritmo de tecleo (x1..x1000)
   [ValidateSet('intrusion','codigo')][string]$Guion = 'intrusion', # hackeo: intrusion (registro + volcado) o solo codigo
@@ -165,19 +167,79 @@ if ($mia -ne $consola -and -not $Salida) {
   $ex = Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object { $_.SessionId -eq $consola } | Select-Object -First 1
   if (-not $ex) { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'nadie ha iniciado sesion en la pantalla' } }
   $u = (Invoke-CimMethod -InputObject $ex -MethodName GetOwner).User
+  if (-not $u) {
+    # Sin privilegios de administrador GetOwner no puede leer el explorer de OTRO usuario (devuelve vacio): se pregunta a la sesion (t1312u, AdmiraNeXT05).
+    try {
+      $w = Add-Type -Name WTSq -Namespace AdmiraNeXT -PassThru -MemberDefinition '[DllImport("wtsapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool WTSQuerySessionInformation(IntPtr h, int sid, int cls, out IntPtr buf, out int len); [DllImport("wtsapi32.dll")] public static extern void WTSFreeMemory(IntPtr p);'
+      $buf = [IntPtr]::Zero; $len = 0
+      if ($w::WTSQuerySessionInformation([IntPtr]::Zero, [int]$consola, 5, [ref]$buf, [ref]$len)) { $u = [Runtime.InteropServices.Marshal]::PtrToStringUni($buf); $w::WTSFreeMemory($buf) }
+    } catch { }
+  }
+  if (-not $u) { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'no se pudo saber quien esta en la pantalla' } }
   $tmp = 'C:\Users\Public\modo-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.json'
   $tn = 'AdmiraNeXT-Modo'
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
-  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
+  $args2 = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
   $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $args2
   $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$u" -LogonType Interactive -RunLevel Highest
-  Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force | Out-Null
+  try { Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force -ErrorAction Stop | Out-Null }
+  catch { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = ('no hay permisos de administrador para lanzar en la sesion de ' + $u + ' (esta orden corre en otra sesion): hay que lanzarlo desde esa sesion') } }
   Start-ScheduledTask -TaskName $tn
   for ($i = 0; $i -lt 800 -and -not (Test-Path $tmp); $i++) { Start-Sleep -Milliseconds 300 }
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
   if (Test-Path $tmp) { $t = Get-Content $tmp -Raw; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; Write-Output $t.Trim(); exit 0 }
   Write-Output (@{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'la tarea en la sesion de consola no respondio' } | ConvertTo-Json -Compress); exit 1
 }
+
+# ---- DESPERTAR MONITORES (Carlos t1312u): kiosko, trabajo y hackeo encienden las pantallas si estan apagadas o en reposo ----
+# Orden de encendido (SC_MONITORPOWER -1) + reinicio del temporizador de inactividad de la pantalla (ES_DISPLAY_REQUIRED, sin
+# ES_CONTINUOUS: no deja nada retenido) + un movimiento de raton de 0 px (despierta sin mover el puntero ni coger el foco).
+# Para toda la sesion: tiempo de apagado de pantalla en corriente = 0 (nunca) en el plan activo; el valor anterior se guarda una vez
+# en backup\ y no se vuelve a pisar. Sin ventanas (powercfg sin consola). No toca el player ni el kiosco.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Despierta {
+  [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr res);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+  [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
+  public static void Todo() {
+    IntPtr r;
+    SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)(-1), 2, 1500, out r);   // WM_SYSCOMMAND / SC_MONITORPOWER / encender
+    SetThreadExecutionState(0x00000003);                                                     // ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED (solo reinicia el temporizador)
+    mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero);                                              // MOUSEEVENTF_MOVE de 0 px
+  }
+  public static void Apagar() { IntPtr r; SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)2, 2, 1500, out r); }   // solo para pruebas
+}
+'@
+function PowerCfgSinVentana($argumentos) {
+  $pi = New-Object System.Diagnostics.ProcessStartInfo
+  $pi.FileName = (Join-Path $env:SystemRoot 'System32\powercfg.exe')
+  $pi.Arguments = $argumentos
+  $pi.UseShellExecute = $false; $pi.CreateNoWindow = $true; $pi.RedirectStandardOutput = $true; $pi.RedirectStandardError = $true
+  $pr = [System.Diagnostics.Process]::Start($pi)
+  $so = $pr.StandardOutput.ReadToEnd(); [void]$pr.WaitForExit(8000)
+  return $so
+}
+function DespertarMonitores {
+  if ($DryRun -or $Modo -eq 'estado') { return }
+  try {
+    [Despierta]::Todo()
+    $txt = PowerCfgSinVentana '/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE'
+    # Salida de powercfg en cualquier idioma: los dos ultimos valores 0x........ son CA y CC (batería); el primero es CA.
+    $m = [regex]::Matches($txt, '0x([0-9a-fA-F]{8})\s*$', 'Multiline')
+    $ac = if ($m.Count -ge 2) { [Convert]::ToInt64($m[$m.Count - 2].Groups[1].Value, 16) } else { -1 }
+    if ($ac -ne 0) {
+      $bk = 'C:\ProgramData\AdmiraNeXT\backup\pantalla-timeout-' + $Pc + '.txt'
+      if (-not (Test-Path $bk)) { try { [void](New-Item -ItemType Directory -Force -Path (Split-Path $bk)); Set-Content -LiteralPath $bk -Value ("monitor-timeout-ac (segundos) antes de t1312u: " + $ac) -Encoding UTF8 } catch { } }
+      [void](PowerCfgSinVentana '/change monitor-timeout-ac 0')
+      LogLine "PC=$Pc modo=$Modo pantalla: apagado automatico en corriente antes=$ac -> 0 (nunca)"
+    }
+    LogLine "PC=$Pc modo=$Modo monitores despertados"
+    Start-Sleep -Milliseconds 1500   # los monitores dormidos tardan en volver a aparecer en la enumeracion
+  } catch { LogLine ("PC=$Pc despertar monitores: " + $_.Exception.Message) }
+}
+DespertarMonitores
 
 # ---- Monitores (ordenados de izquierda a derecha) ----
 function RecargarMonitores {
@@ -374,6 +436,12 @@ function CerrarHackeo {
 if ($Modo -eq 'estado') {
   $ven = @(Ventanas | ForEach-Object { @{ app = $_.app; titulo = $_.titulo; minimizada = $_.min; rect = (Rect $_) } })
   Salir @{ ok = $true; pc = $Pc; modo = 'estado'; grupo = $Grupo; monitores = @($mons | ForEach-Object { @{ x = $_.x; y = $_.y; w = $_.w; h = $_.h; trabajo = @{ x = $_.wx; y = $_.wy; w = $_.ww; h = $_.wh } } }); ventanas = $ven }
+}
+
+# ---- WIN95 (t1312u): abre Win95 con la llave de dispositivo y nada mas (no coloca, no minimiza, no toca el player) ----
+if ($Modo -eq 'win95') {
+  if (-not $DryRun) { AbrirWin95 }
+  Salir @{ ok = $true; pc = $Pc; modo = 'win95'; simulado = [bool]$DryRun; detalle = 'Win95 abierto con la llave de dispositivo (si existe); sin tocar nada mas' }
 }
 
 # ---- KIOSKO ----

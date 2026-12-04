@@ -30,3 +30,13 @@ curl -sS -X POST https://www.admira.live/api/win95/misiones/directa \
 Con `--consejero Jobs` (o Elon, Huang, etc., el de la conversación, sin jerarquía fija) la petición aparece también en la subcarpeta «Jobs · Trinity» de Com. DeepAgents y se envía una copia al consejero para que se entere. Carlos queda siempre en CC.
 
 POST /api/win95/misiones/directa exige sesión de persona, el token de Consejo o el token de flota (`X-Council-Token` o `Authorization: Bearer`). Nada es público.
+
+## Encargos oficiales de un consejero (encargo #8107/#8135, 4-dic-2026)
+
+Si un consejero te manda un encargo por `agente_encargar` (tiene número del bot-inbox), **no** abras una
+petición directa: sale como CLI (`[entrega] … modo=cli`, lo sella el MCP) y se cierra en el mismo número:
+
+    node tools/anotar-peticion-directa.mjs --agente Neo --maquina MacStudio \
+      --encargo-id 8135 --estado hecho --resultado "Resumen breve de lo hecho"
+
+Lo de Carlos (Arquitecto) desde la app de escritorio sigue como petición directa «Arquitecto · Desktop App».

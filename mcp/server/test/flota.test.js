@@ -321,3 +321,27 @@ test('#7796: el Mac Studio es equipo de la flota: la clave de Trinity|MacStudio 
   const kn = await claveFlota(env, 'Neo', 'MacStudio');
   assert.equal((await identidadPorClaveAsync(kn, env)).agent, 'NeoMacStudio');
 });
+
+test('encargo #8107/#8135: consejero → DeepAgent sale sellado como CLI; Morfeo → agente y consejero → consejero no', async () => {
+  const { client, peticiones } = await cliente('clave-de-jobs-xxxxxxxxxxxxxxxxxxxx');
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', maquina: 'MacStudio', texto: 'Jobs pide a Neo una prueba.' } }));
+  let post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.match(post.body.text, /\n\[entrega\] equipo=macstudio agente=neo modo=cli abrir_si_cerrada=si$/);
+  // «de» explícito de un consejero (Jensen → Huang) también vale aunque la clave sea de otro.
+  const otro = await cliente('clave-que-no-existe');
+  res(await otro.client.callTool({ name: 'agente_encargar', arguments: { persona: 'Oráculo', de: 'Jensen', texto: 'Jensen pide a Oráculo una prueba.' } }));
+  post = otro.peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.match(post.body.text, /\[entrega\] equipo=macmini agente=oraculo modo=cli/);
+  // Un encargo que ya trae su [entrega] (p. ej. desktop) no se toca.
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', texto: 'Con app.\n[entrega] equipo=macstudio agente=neo modo=desktop abrir_si_cerrada=si' } }));
+  post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.equal((post.body.text.match(/\[entrega\]/g) || []).length, 1);
+  // Consejero → consejero y agente → agente: sin sello.
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Wozniak', texto: 'Woz, mira esto.' } }));
+  post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.doesNotMatch(post.body.text, /\[entrega\]/);
+  const morfeo = await cliente('clave-de-morfeo-macmini-xxxxxxxxxx');
+  res(await morfeo.client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', texto: 'Morfeo pide a Neo algo.' } }));
+  post = morfeo.peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.doesNotMatch(post.body.text, /\[entrega\]/);
+});

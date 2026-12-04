@@ -266,6 +266,37 @@ function VentanaLista($v) {
   $r = Rect $v
   return ($r.w -ge 200 -and $r.h -ge 200)
 }
+# WIN95 SIN LOGIN (Carlos t1306u): el Chrome de trabajo entra con la LLAVE DE DISPOSITIVO de este equipo, no con una cuenta.
+#   C:\ProgramData\AdmiraNeXT\dispositivo.key  = llave larga y aleatoria generada EN LOCAL (permisos: solo SYSTEM, Administradores y el
+#   usuario de la sesion; en la nube solo vive su SHA-256 y se revoca por equipo). Se manda UNA vez por POST (cuerpo, nunca la URL) con un
+#   formulario local de un solo uso (%LOCALAPPDATA%\AdmiraNeXT\entrada\, se borra a los segundos) y el servidor devuelve una cookie HttpOnly
+#   de solo lectura que solo abre Win95 + hackeo. Sin llave (o si falla) abre la URL de siempre, que pedira el acceso habitual. Nada se imprime.
+function AbrirWin95 {
+  $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+  $destino = "/windows95/?pc=$Pc"
+  $entrada = $null
+  try {
+    $llave = 'C:\ProgramData\AdmiraNeXT\dispositivo.key'
+    if (Test-Path -LiteralPath $llave) {
+      $k = ([IO.File]::ReadAllText($llave)).Trim()
+      if ($k -match '^[A-Za-z0-9_-]{32,200}$') {
+        $dir = Join-Path $env:LOCALAPPDATA 'AdmiraNeXT\entrada'
+        [void](New-Item -ItemType Directory -Force -Path $dir)
+        Get-ChildItem -LiteralPath $dir -Filter 'entrada-*.html' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        $entrada = Join-Path $dir "entrada-$Pc.html"
+        $html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>AdmiraNeXT</title><body style="background:#008080" onload="document.forms[0].submit()"><form method="post" action="https://www.admira.live/puerta/dispositivo"><input type="hidden" name="pc" value="' + $Pc + '"><input type="hidden" name="k" value="' + $k + '"><input type="hidden" name="a" value="' + $destino + '"></form></body>'
+        [IO.File]::WriteAllText($entrada, $html, (New-Object Text.UTF8Encoding($false)))
+      }
+    }
+  } catch { $entrada = $null }
+  if ($entrada) {
+    Start-Process -FilePath $chrome -ArgumentList '--new-window', ([Uri]$entrada).AbsoluteUri
+    Start-Sleep -Seconds 8
+    Remove-Item -LiteralPath $entrada -Force -ErrorAction SilentlyContinue
+  } else {
+    Start-Process -FilePath $chrome -ArgumentList '--new-window', ('https://admira.live' + $destino)
+  }
+}
 function LanzarApp($nombre, $patronId) {
   $a = Get-StartApps | Where-Object { $_.Name -eq $nombre -and $_.AppID -match $patronId } | Select-Object -First 1
   if ($a) { Start-Process explorer.exe ('shell:AppsFolder\' + $a.AppID) }
@@ -274,7 +305,7 @@ $lanzadores = @{
   grok   = { if (Test-Path 'C:\Program Files\Grok Bot\Grok Bot.exe') { Start-Process -FilePath 'C:\Program Files\Grok Bot\Grok Bot.exe' } elseif (Test-Path "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe") { Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe" } else { LanzarApp 'Grok Bot' '.' } }
   claude = { LanzarApp 'Claude' '.' }
   codex  = { LanzarApp 'ChatGPT' 'OpenAI\.Codex|com\.openai\.codex' }
-  chrome = { Start-Process -FilePath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--new-window', "https://admira.live/windows95/?pc=$Pc" }
+  chrome = { AbrirWin95 }
 }
 function Primera($app) { @(Ventanas | Where-Object { $_.app -eq $app })[0] }
 function Asegurar($app) {

@@ -11,7 +11,7 @@ import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle, nombreDeEmail } from "../../../chat-hilo-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
-import { KEY_HACKEO, estadoVacio, normalizarEstado, aplicarOrden, resumenPublico } from "../../../win95-hackeo-lib.mjs";
+import { KEY_HACKEO, estadoVacio, normalizarEstado, aplicarOrden, resumenPublico, normalizarPc } from "../../../win95-hackeo-lib.mjs";
 
 const MAX_CUERPO = 2000;
 
@@ -33,7 +33,7 @@ async function nombreDeSesion(request, env, f) {
 
 export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const f = fetchImpl || fetch;
-  const s = await sesion(request, env, f);
+  const s = await sesion(request, env, f, { dispositivo: true });   // un AdmiraNeXT con su credencial de dispositivo puede LEER
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
   const { estado } = await leer(env);
   return json(resumenPublico(estado, ahora || Date.now()));
@@ -49,8 +49,10 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
   if (!b || typeof b !== "object") return json({ ok: false, error: "json inválido" }, 400);
   const latido = String(b.accion || "").toLowerCase() === "latido";
   if (!mismoOrigen(request)) return json({ ok: false, error: "origen" }, 403);
-  const s = await sesion(request, env, f, { escritura: !latido });
+  const s = await sesion(request, env, f, { escritura: !latido, dispositivo: latido });
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  // Un dispositivo solo da latido de SU equipo (nunca manda órdenes ni habla por otro).
+  if (s.tipo === 'dispositivo' && (!latido || normalizarPc(b.pc) !== s.pc)) return json({ ok: false, error: 'equipo' }, 403);
   const { store, estado } = await leer(env);
   if (!store) return json({ ok: false, error: "hackeo sin almacén" }, 503);
   const quien = latido ? "" : await nombreDeSesion(request, env, f);

@@ -5,6 +5,7 @@
  * Los equipos de la flota entran con su token de máquina (X-Council-Token), nunca con la cookie.
  */
 import { verificar, leerCookie } from './_puerta.js';
+import { vigente as vigenteDispositivo, parseSujeto } from './_dispositivos.js';
 import { emailGoogle } from '../chat-hilo-lib.mjs';
 import { autorizado as tokenMaquina } from './api/consumos/lecturas.js';
 import { KV_KEY, estadoVacio, censoDesdePresencia, contieneSecreto } from '../lanzadera-ejecucion-lib.mjs';
@@ -26,8 +27,13 @@ export function json(datos, status = 200) {
 }
 
 /** Sesión de persona. `escritura`: la llave de kiosco y la de agente (solo lectura) no lanzan demos. */
-export async function sesion(request, env, f, { escritura = false } = {}) {
-  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+export async function sesion(request, env, f, { escritura = false, dispositivo = false } = {}) {
+  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo });
+  if (d && d.t === 'dispositivo') {
+    // Solo los endpoints que lo piden (hackeo) aceptan la cookie de un AdmiraNeXT; nunca para escribir.
+    if (escritura || !(await vigenteDispositivo(env, d))) return { ok: false, status: 401, error: 'sesion' };
+    return { ok: true, tipo: 'dispositivo', pc: (parseSujeto(d.s) || {}).pc || '' };
+  }
   if (d) {
     if (escritura && d.t !== 'persona') return { ok: false, status: 403, error: 'esta sesión es de solo lectura' };
     return { ok: true, tipo: d.t };

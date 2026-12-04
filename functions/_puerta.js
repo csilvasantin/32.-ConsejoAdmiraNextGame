@@ -25,6 +25,8 @@ export const VIDA = {
   persona: { renovar: 24 * 3600, tope: 7 * 24 * 3600 },
   agente: { renovar: 12 * 3600, tope: 12 * 3600 },
   kiosco: { renovar: 30 * 24 * 3600, tope: 365 * 24 * 3600 },
+  // Dispositivo de un AdmiraNeXT (t1306u): la renueva el propio arranque; alcance mínimo (ver dispositivoPuede).
+  dispositivo: { renovar: 14 * 24 * 3600, tope: 90 * 24 * 3600 },
 };
 
 // Lo único que se sirve sin sesión, y por qué (ver README de la PR):
@@ -43,6 +45,24 @@ const PUBLICO_EXACTO = new Set([
 ]);
 const PUBLICO_PREFIJO = ['/api/', '/auth/', '/puerta/'];
 const MEDIA = /^\/(?:assets|presentaciones)\/[^?#]+\.(?:mp4|webm|m4v|mov|mp3|m4a|wav|ogg|png|jpe?g|gif|webp|avif)$/i;
+
+/**
+ * ALCANCE de la cookie de dispositivo (AdmiraNeXT, t1306u): solo lectura y solo lo que Win95 necesita para arrancar y
+ * hacer el hackeo. Todo lo demás de la puerta (el sitio, /control, /mcp, el resto de /api con sesión) le da 401.
+ */
+const DISPOSITIVO_RUTAS = [
+  /^\/windows95(?:\/.*)?$/,
+  /^\/win95-[\w.-]+\.mjs$/, /^\/guion-pan-lib\.mjs$/, /^\/consejo-(?:sillas|comunicaciones)-lib\.mjs$/,
+  /^\/assets\/(?:win95|aviso-version|chat-hilo)[\w.-]*\.(?:js|css)$/,
+  /^\/control\/hackeo-corpus\/[\w.-]+\.json$/,
+];
+export function dispositivoPuede(pathname, method = 'GET') {
+  if (!/^(GET|HEAD)$/.test(method)) return false;
+  let p = String(pathname || '/');
+  try { p = decodeURIComponent(p); } catch (_) { return false; }
+  if (p.includes('..') || p.includes('\\') || p.includes('\0')) return false;
+  return DISPOSITIVO_RUTAS.some((re) => re.test(p));
+}
 
 export function esPublico(pathname) {
   let p = String(pathname || '/');
@@ -74,7 +94,7 @@ export async function firmar(secreto, datos) {
   return cuerpo + '.' + b64u(firma);
 }
 
-export async function verificar(secreto, valor, ahora = Math.floor(Date.now() / 1000)) {
+export async function verificar(secreto, valor, ahora = Math.floor(Date.now() / 1000), { dispositivo = false } = {}) {
   if (!secretoValido(secreto)) return null;
   const v = String(valor || '');
   if (v.length > 1024 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/.test(v)) return null;
@@ -85,6 +105,7 @@ export async function verificar(secreto, valor, ahora = Math.floor(Date.now() / 
   let d;
   try { d = JSON.parse(new TextDecoder().decode(desB64u(cuerpo))); } catch (_) { return null; }
   const vida = d && VIDA[d.t];
+  if (d && d.t === 'dispositivo' && !dispositivo) return null;   // la cookie de dispositivo solo la ve quien la pide a propósito
   if (!vida || typeof d.s !== 'string' || !Number.isFinite(d.i) || !Number.isFinite(d.x)) return null;
   if (d.x <= ahora || d.i > ahora + 300 || ahora - d.i > vida.tope) return null;
   return d;

@@ -280,7 +280,8 @@ export function crearFlota(env = {}, identidad, deps = {}) {
     // Lo de Carlos (Win95 / app de escritorio) no pasa por aquí y sigue igual.
     const remitenteConsejero = (yo && esConsejero(yo)) || (de && (esConsejero(de) || !!consejeroDeMaquina(de) || !!consejeroDeMaquina(String(de).split(/\s+/)[0])));
     if (!propio && !libre && !esConsejero(p) && remitenteConsejero && !/\[entrega\]/i.test(cuerpo)) {
-      cuerpo += `\n[entrega] equipo=${destino || ''} agente=${p.toLowerCase()} modo=cli abrir_si_cerrada=si`;
+      // Delante: la bandeja pública (/api/public/inbox, de la que lee Win95) recorta el texto a 140 caracteres.
+      cuerpo = `[entrega] equipo=${destino || ''} agente=${p.toLowerCase()} modo=cli abrir_si_cerrada=si\n` + cuerpo;
     }
     const firma = de || (identidad ? identidad.agent : 'MCP admira.live');
     // Contrato del bot-inbox: con proyecto el encargo nace como misión FLT en yokup; sin proyecto

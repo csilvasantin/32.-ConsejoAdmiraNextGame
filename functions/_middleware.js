@@ -4,8 +4,9 @@
  */
 import {
   FLEET, VIDA, esPublico, verificar, emitir, cookieDe, cookieFuera, leerCookie,
-  secretoValido, sha256hex, igual, rutaSegura,
+  secretoValido, sha256hex, igual, rutaSegura, dispositivoPuede,
 } from './_puerta.js';
+import { leerDispositivos, sujetoDe, vigente, PCS_DISPOSITIVO } from './_dispositivos.js';
 import { emitirSesion, cookieSesion } from '../chat-hilo-lib.mjs';
 
 const SIN_CACHE = { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
@@ -89,6 +90,23 @@ async function puerta(context, url, secreto) {
     const c = await emitir(secreto, 'kiosco', 'kiosco-' + (n + 1));
     return new Response(null, { status: 303, headers: { Location: rutaSegura(url.searchParams.get('a')), 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
   }
+  if (ruta === '/puerta/dispositivo') {
+    // Entrada de un AdmiraNeXT con su llave de dispositivo (t1306u). POST con la llave en el CUERPO (nunca en la URL).
+    if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405, { Allow: 'POST' });
+    const texto = await request.text();
+    if (texto.length > 2048) return json({ ok: false, error: 'cuerpo' }, 413);
+    let campos = {};
+    if (/json/i.test(request.headers.get('Content-Type') || '')) { try { campos = JSON.parse(texto) || {}; } catch (_) { campos = {}; } }
+    else campos = Object.fromEntries(new URLSearchParams(texto));
+    const pc = String(campos.pc || ''), k = String(campos.k || '');
+    const reg = PCS_DISPOSITIVO.includes(pc) ? (await leerDispositivos(env))[pc] : null;
+    const h = k.length >= 32 && k.length <= 256 ? await sha256hex(k) : '';
+    if (!reg || !h || !igual(reg.h, h)) return new Response('Llave de dispositivo no válida\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
+    const c = await emitir(secreto, 'dispositivo', sujetoDe(pc, reg.gen));
+    const a = String(campos.a || '/windows95/');
+    const destino = /^\/windows95(?:\/|\?|$)/.test(a) && rutaSegura(a) === a ? a : '/windows95/';
+    return new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
+  }
   if (ruta === '/puerta/salir') {
     const h = { Location: '/', 'Set-Cookie': cookieFuera(), ...SIN_CACHE };
     const res = new Response(null, { status: 303, headers: h });
@@ -96,7 +114,8 @@ async function puerta(context, url, secreto) {
     return res;
   }
   if (ruta === '/puerta/estado') {
-    const d = await verificar(secreto, leerCookie(request));
+    const d = await verificar(secreto, leerCookie(request), undefined, { dispositivo: true });
+    if (d && d.t === 'dispositivo' && !(await vigente(env, d))) return json({ ok: false });
     return json(d ? { ok: true, tipo: d.t, hasta: d.x } : { ok: false });
   }
   return json({ ok: false, error: 'no encontrado' }, 404);
@@ -134,7 +153,11 @@ export async function onRequest(context) {
   // Sin secreto la puerta no abre (falla cerrada): nunca se sirve el sitio sin comprobar.
   if (!secretoValido(secreto)) return new Response('admira.live · puerta sin configurar\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   const ahora = Math.floor(Date.now() / 1000);
-  const d = await verificar(secreto, leerCookie(request), ahora);
+  let d = await verificar(secreto, leerCookie(request), ahora, { dispositivo: true });
+  if (d && d.t === 'dispositivo') {
+    // Cookie de dispositivo: solo lo que necesita el hackeo de Win95, y solo si su equipo sigue dado de alta (revocable).
+    if (!dispositivoPuede(url.pathname, request.method) || !(await vigente(env, d))) d = null;
+  }
   if (!d) {
     if (quierePagina(request, url.pathname)) {
       const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';

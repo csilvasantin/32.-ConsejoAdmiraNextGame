@@ -158,7 +158,8 @@ test("Ejecutar: «hackeo» abre el lanzador, «hackeo pc» la vista local, «equ
 
 test("el script de AdmiraNeXT abre Win95 con ?pc=NN y no toca player, kiosco ni estado.json", () => {
   const ps = leer("fleet/windows/admiranext-modo.ps1");
-  assert.match(ps, /https:\/\/admira\.live\/windows95\/\?pc=\$Pc/);
+  assert.match(ps, /\$destino = "\/windows95\/\?pc=\$Pc"/);
+  assert.match(ps, /'https:\/\/admira\.live' \+ \$destino/);   // sin llave de dispositivo: la URL de siempre
 });
 
 test("bucle sin fin: al acabar la secuencia vuelve a empezar (numeración incluida) hasta que se pare", () => {

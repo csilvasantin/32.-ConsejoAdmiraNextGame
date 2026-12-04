@@ -479,6 +479,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (e) {
         if (e && e.ok === true && e.tipo === "kiosco") { entrarAgente({ name: "kiosco" }); return; }
+        if (e && e.ok === true && e.tipo === "dispositivo") { entrarAgente({ name: "dispositivo" }); return; }   // AdmiraNeXT con su llave de dispositivo (t1306u)
         loadGoogle();
       })
       .catch(loadGoogle);

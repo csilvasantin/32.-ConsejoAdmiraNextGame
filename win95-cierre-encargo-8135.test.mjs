@@ -41,3 +41,11 @@ test("el script con --encargo-id solo escribe en el bot-inbox (nunca en /misione
   assert.equal(vistas[0].url, "/api/bot-inbox/8135/status");
   assert.equal(vistas[0].body.status, "done");
 });
+
+test("Win95 lee el sello [entrega] delante (texto recortado a 140) como CLI y no lo usa de asunto", async () => {
+  const m = await import("./win95-deepagents-cli-lib.mjs");
+  const texto = ("[entrega] equipo=macstudio agente=neo modo=cli abrir_si_cerrada=si\nEjemplo: Jensen pide a Neo comprobar que sale como CLI y se cierra en el mismo número con --encargo-id.").slice(0, 140);
+  const c = m.completarAppDesdeLatido(m.desdeEncargoDA({ id: 8136, ts: 1796371186, from_name: "status-web · Jensen", target_persona: "Neo", target_machine: "macstudio", status: "pending", text: texto, host: "app" }, "Neo"), {});
+  assert.equal(c.de, "Jensen"); assert.equal(c.para, "Neo"); assert.equal(c.app, "CLI");
+  assert.match(m.primeraLineaUtil(texto), /^Ejemplo: Jensen pide/);
+});

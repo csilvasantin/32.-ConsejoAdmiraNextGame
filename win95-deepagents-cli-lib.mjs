@@ -71,6 +71,8 @@ export const DEEPAGENTS_COM = [
 export const ESTADOS_ES = {
   pending: "pendiente", ack: "acusado", in_progress: "en curso", blocked: "bloqueado",
   done: "hecho", cancelled: "anulado", failed: "fallido",
+  // #8135: el bot-inbox deja así lo cerrado sin PR en el sello vivo; antes caía a «pendiente».
+  terminado_sin_publicar: "terminado sin publicar",
 };
 export const TRABAJANDO = new Set(["ack", "in_progress"]);
 

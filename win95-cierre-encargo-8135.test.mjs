@@ -49,3 +49,9 @@ test("Win95 lee el sello [entrega] delante (texto recortado a 140) como CLI y no
   assert.equal(c.de, "Jensen"); assert.equal(c.para, "Neo"); assert.equal(c.app, "CLI");
   assert.match(m.primeraLineaUtil(texto), /^Ejemplo: Jensen pide/);
 });
+
+test("Com. DeepAgents: un encargo cerrado que el bot deja «terminado_sin_publicar» no sale como pendiente", async () => {
+  const m = await import("./win95-deepagents-cli-lib.mjs");
+  const c = m.desdeEncargoDA({ id: 8137, ts: 1796371555, done_at: 1796371574, from_name: "status-web · Jensen", target_persona: "Neo", target_machine: "macstudio", status: "terminado_sin_publicar", text: "[entrega] equipo=macstudio agente=neo modo=cli abrir_si_cerrada=si\nEjemplo 2" }, "Neo");
+  assert.equal(c.estado, "terminado_sin_publicar"); assert.equal(c.estadoEs, "terminado sin publicar");
+});

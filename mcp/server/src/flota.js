@@ -274,6 +274,14 @@ export function crearFlota(env = {}, identidad, deps = {}) {
       destino = await maquinaDe(p);
       nota = destino ? `en cola para ${p} en ${destino} (${CASA_AGENTE[p] ? 'su equipo de casa' : 'la máquina donde late ahora'}); su vigilante lo inyecta en su sesión en ≤15 s` : `${p} no late en ningún equipo desde hace 15 min: el encargo queda en cola y lo cogerá al despertar; a los 30 min sin acuse se reasigna`;
     } else nota = `en cola para ${p} en ${destino}; si allí no late, a los 30 min se reasigna`;
+    // Encargo #8107/#8135 (Carlos, 3-dic-2026): consejero → DeepAgent sale como CLI. Se sella la misma línea
+    // «[entrega] … modo=cli» que escribe el «Nuevo mensaje» de Win95, para que Correo Admira y Misiones a
+    // DeepAgents lo muestren como «Jensen → Neo · CLI» y no como «Arquitecto · app de escritorio».
+    // Lo de Carlos (Win95 / app de escritorio) no pasa por aquí y sigue igual.
+    const remitenteConsejero = (yo && esConsejero(yo)) || (de && (esConsejero(de) || !!consejeroDeMaquina(de) || !!consejeroDeMaquina(String(de).split(/\s+/)[0])));
+    if (!propio && !libre && !esConsejero(p) && remitenteConsejero && !/\[entrega\]/i.test(cuerpo)) {
+      cuerpo += `\n[entrega] equipo=${destino || ''} agente=${p.toLowerCase()} modo=cli abrir_si_cerrada=si`;
+    }
     const firma = de || (identidad ? identidad.agent : 'MCP admira.live');
     // Contrato del bot-inbox: con proyecto el encargo nace como misión FLT en yokup; sin proyecto
     // es conversación (materialize_mission:false) y no ensucia el tablero de misiones.

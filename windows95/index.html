@@ -8575,13 +8575,17 @@ function brStop(){ if(BR.loaded||!BR.page) return; BR.loadId++; qs('#brThrob').c
  * (16:9, pantalla completa); la portada y las búsquedas abren YouTube 95, sin inventar resultados.
  * Vimeo, Maps y Spotify tienen regla de embed. Lib: win95-netscape-embed-lib.mjs y
  * win95-netscape-chrome-lib.mjs. */
+// Accesos de persona: la sesión del proveedor se elige allí; una URL no cambia de cuenta.
 var BR_SITES=[
-  {h:'admira.studio',n:'Admira Studio',url:'https://admira.studio/',c:'#7b3fe4',l:'S',frame:true,d:'Crea contenidos, interactivos y vídeo con IA.'},
-  {h:'admira.store',n:'Admira Store',url:'https://admira.store/',c:'#e0563b',l:'St',frame:false,d:'La tienda de AdmiraNeXT. Pide iniciar sesión con Google y no se deja abrir dentro de otra web, así que se abre en una pestaña real.'},
+  {h:'trinity',n:'Trinity',url:'https://chatgpt.com/codex',c:'#1f8f4e',l:'T',frame:false,agent:true,windowTitle:'Codex · Trinity'},
+  {h:'neo',n:'Neo',url:'https://claude.ai/',c:'#b46b48',l:'N',frame:false,agent:true,windowTitle:'Claude · Neo'},
+  {h:'oraculo',n:'Oráculo',url:'https://chatgpt.com/codex',c:'#7350a0',l:'O',frame:false,agent:true,windowTitle:'Codex · Oráculo'},
+  {h:'morfeo',n:'Morfeo',url:'https://claude.ai/',c:'#376a9c',l:'M',frame:false,agent:true,windowTitle:'Claude · Morfeo'},
   {h:'admira.tv',n:'Admira TV',url:'https://admira.tv/',c:'#d4145a',l:'TV',frame:true,d:'El canal: contenido, música con licencia y turnos.'},
   {h:'admira.app',n:'Admira App',url:'https://admira.app/',c:'#1f8f4e',l:'A',frame:true,d:'La app de AdmiraNeXT.'},
   {h:'admira.biz',n:'Admira Biz',url:'https://admira.biz/',c:'#1f6feb',l:'B',frame:true,d:'AdmiraNeXT para empresas.'}
 ];
+function brEtiquetaSitio(s){ return s.agent?s.n:s.h; }
 var BR_BK_KEY='vuelta95.marcadores';
 var BR_BK_BAR_KEY='vuelta95.netscape.barra-marcadores';
 var BR_BK_BAR_VER=1; // default oculto; solo se honra una elección explícita guardada con esta versión
@@ -8684,7 +8688,7 @@ function brSinEsquema(u){ return String(u||'').replace(/^https?:\/\//i,'').repla
 PAGES.newtab={url:'',title:'Nueva pestaña',kb:12,era:26,html:function(){
   return '<div class="pnt"><div class="logo"><b>A</b><b>d</b><b>m</b><b>i</b>raScape</div>'+
     '<form class="q" id="brNtF"><input id="brNtQ" type="text" autocomplete="off" spellcheck="false" placeholder="Busca o escribe una dirección web"></form>'+
-    '<div class="tiles">'+BR_SITES.map(function(s){ return '<div class="tile" data-site="'+esc(s.h)+'" title="'+esc(s.url)+'"><i style="background:'+s.c+'">'+esc(s.l)+'</i><span>'+esc(s.h)+'</span></div>'; }).join('')+'</div></div>';
+    '<div class="tiles">'+BR_SITES.map(function(s){ return '<div class="tile" data-site="'+esc(s.h)+'" title="'+esc(s.windowTitle||s.url)+'"><i style="background:'+s.c+'">'+esc(s.l)+'</i><span>'+esc(brEtiquetaSitio(s))+'</span></div>'; }).join('')+'</div></div>';
 }};
 function brResolveTarget(url){
   var api=window.Win95NetscapeEmbed;
@@ -8886,7 +8890,17 @@ function brResolver(txt){
   return brPaginaBusqueda(t);
 }
 function brNavegar(txt){ var k=brResolver(txt); if(!k) return; closeBrMenu(); try{ qs('#brUrl').blur(); }catch(e){} brGo(k); }
-function brIrSitio(h){ var s=brSitio(h); if(s){ closeBrMenu(); brGo(brPaginaWeb(s.url)); } }
+function brIrSitio(h){
+  var s=brSitio(h); if(!s) return;
+  closeBrMenu();
+  if(s.agent){
+    // Proveedores externos: no iframe ni cambio automático de cuenta.
+    try{ window.open(s.url,'deepagent-'+s.h,'noopener,noreferrer'); }catch(e){}
+    brStatus(s.windowTitle+' · comprueba la cuenta en el proveedor',0);
+    return;
+  }
+  brGo(brPaginaWeb(s.url));
+}
 function brAbrirReal(url){ if(!/^https?:\/\//i.test(String(url||''))) return; try{ window.open(url,'_blank','noopener,noreferrer'); }catch(e){} brStatus('Abierto en una pestaña nueva: '+brHost(url),0); }
 function brSecure(u){ var o=qs('#brOmni'); if(o) o.classList.toggle('sec',/^https:/i.test(u||'')); }
 function brSetUrl(p){ var i=qs('#brUrl'); if(!i) return; i.value=p.url||''; brSecure(p.url); brStarPaint(); }
@@ -8935,11 +8949,18 @@ function brMarcar(){
 }
 function brRenderBk(){
   var box=qs('#brBk'); if(!box) return;
-  box.innerHTML=BR_SITES.map(function(s){ return '<button class="btn bk" data-bk="'+esc(s.h)+'" title="'+esc(s.n+' · '+s.url)+'"><i style="background:'+s.c+'">'+esc(s.l.charAt(0))+'</i>'+esc(s.h)+'</button>'; }).join('');
+  box.innerHTML=BR_SITES.map(function(s){ return '<button class="btn bk" data-bk="'+esc(s.h)+'" title="'+esc((s.windowTitle||s.n)+' · '+s.url)+'"><i style="background:'+s.c+'">'+esc(s.l.charAt(0))+'</i>'+esc(brEtiquetaSitio(s))+'</button>'; }).join('');
 }
 // ---- menús desplegables (Archivo, Edición, Ver, Ir, Marcadores, Opciones, Ayuda) ----
 function closeBrMenu(){ var m=qs('#br-menu'); if(m){ m.hidden=true; m.innerHTML=''; } qsa('#br-menubar span').forEach(function(x){ x.classList.remove('open','hl'); }); }
-function brItemsSitios(){ return BR_SITES.map(function(s){ return {l:s.h+(s.frame?'':'  ↗'),fav:s,fn:function(){ brIrSitio(s.h); }}; }); }
+function brItemsSitios(){
+  var items=[];
+  BR_SITES.forEach(function(s,i){
+    if(i&&BR_SITES[i-1].agent&&!s.agent) items.push({sep:1});
+    items.push({l:brEtiquetaSitio(s)+(s.frame?'':'  ↗'),fav:s,fn:function(){ brIrSitio(s.h); }});
+  });
+  return items;
+}
 function brItemsHistorial(){
   var out=[], seen={}; for(var i=BR.hist.length-1;i>=0&&out.length<6;i--){ var k=BR.hist[i], p=PAGES[k]; if(!p||seen[k]||k==='newtab') continue; seen[k]=1; (function(k,p){ out.push({l:p.title,fn:function(){ brGo(k); }}); })(k,p); }
   return out;

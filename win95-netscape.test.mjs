@@ -7,13 +7,21 @@ import { fileURLToPath } from "node:url";
 const raiz = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
 
-test("Netscape de Win95: menú Ir desplegable con los cinco sitios de AdmiraNeXT", () => {
-  for (const s of ["admira.studio", "admira.store", "admira.tv", "admira.app", "admira.biz"]) {
-    assert.match(html, new RegExp("url:'https://" + s.replace(".", "\\.") + "/'"), s + " debe estar en BR_SITES");
-  }
+test("Netscape de Win95: Ir ofrece los cuatro DeepAgents y TV, App, Biz", async () => {
+  const { runInNewContext } = await import('node:vm');
+  const sitios = html.match(/var BR_SITES=(\[[\s\S]*?\n\]);/)[1];
+  const sandbox = { sitios: null, items: null, abiertos: [], window: { open: (...args) => sandbox.abiertos.push(args) }, closeBrMenu() {}, brStatus() {}, brGo() { throw Error('agente no debe usar iframe'); } };
+  runInNewContext('var BR_SITES='+sitios+';'+html.match(/function brEtiquetaSitio[^\n]+/)[0]+html.match(/function brSitio[^\n]+/)[0]+html.match(/function brIrSitio\(h\)\{[\s\S]*?\n\}/)[0]+html.match(/function brItemsSitios\(\)\{[\s\S]*?\n\}/)[0]+'; sitios=BR_SITES; items=brItemsSitios();', sandbox);
+  assert.deepEqual(Array.from(sandbox.sitios, s => s.h), ['trinity','neo','oraculo','morfeo','admira.tv','admira.app','admira.biz']);
+  assert.deepEqual(Array.from(sandbox.items, s => s.sep ? '---' : s.l), ['Trinity  ↗','Neo  ↗','Oráculo  ↗','Morfeo  ↗','---','admira.tv','admira.app','admira.biz']);
+  sandbox.items.slice(0,4).forEach(s => s.fn());
+  assert.deepEqual(Array.from(sandbox.abiertos, a => Array.from(a)), [
+    ['https://chatgpt.com/codex','deepagent-trinity','noopener,noreferrer'],
+    ['https://claude.ai/','deepagent-neo','noopener,noreferrer'],
+    ['https://chatgpt.com/codex','deepagent-oraculo','noopener,noreferrer'],
+    ['https://claude.ai/','deepagent-morfeo','noopener,noreferrer']
+  ]);
   assert.match(html, /data-br-menu="ir"/);
-  assert.match(html, /id="brGoDrop"/);
-  assert.match(html, /ir:\[\{l:'Atrás'/);
 });
 
 test("Netscape de Win95: omnibox, pestañas y marcadores como un navegador actual", () => {
@@ -25,9 +33,11 @@ test("Netscape de Win95: omnibox, pestañas y marcadores como un navegador actua
   assert.match(html, /brPaginaWeb\('https:\/\/'\+t\)/, "sin https:// se completa");
 });
 
-test("Netscape de Win95: admira.store no se incrusta (frame-ancestors 'none') y ofrece pestaña real", () => {
-  assert.match(html, /h:'admira\.store'[^\n]*frame:false/);
-  assert.match(html, /function brAbrirReal\(url\)\{ if\(!\/\^https\?:\\\/\\\/\/i\.test/);
+test("Netscape de Win95: Studio y Store siguen siendo direcciones válidas fuera del catálogo", async () => {
+  const { resolveBrowserTarget } = await import('./win95-netscape-embed-lib.mjs');
+  for (const host of ['admira.studio','admira.store']) {
+    assert.equal(resolveBrowserTarget('https://'+host+'/').pageUrl, 'https://'+host+'/');
+  }
 });
 
 test("windows95 conserva la verja de login", () => {

@@ -73,27 +73,38 @@
 
   var COMO = "yokup_evidencia (conector de su silla) · encargo = nº de un encargo suyo o el que tiene declarado en su latido (aunque el destinatario sea un DeepAgent) · titulo = «Resultado · …», «Encargo · …» o «Conversación · …» · imagen_base64 o imagen_url (captura real).";
 
-  // Casilla de captura del estado (proof of play del consejero): resultado, encargo o conversación, con su hora.
-  function casillaCaptura(v, sinLectura, ahoraS) {
+  function pieCaptura(c, ahoraS) {
+    return (c.tipo === "conversación" ? "Conversación" : (c.tipo ? c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1) : "Captura"))
+      + " · " + (CE.fecha(c.ts) || SIN) + " (" + (CE.edad(ahoraS - c.ts) || SIN) + ")"
+      + (c.encargo ? " · #" + c.encargo : "") + (c.titulo ? " · " + c.titulo : "");
+  }
+  function unaCasilla(etq, c, vacio, v, sinLectura, ahoraS) {
     var box = el("div", "cc-cap");
-    box.appendChild(el("p", "cc-etq", "Captura del estado"));
-    var c = v.captura;
+    box.appendChild(el("p", "cc-etq", etq));
     if (c && /^https:\/\/api\.yokup\.com\/media\//.test(c.image || "")) {
       var a = el("a", "cc-cap-img");
       a.href = c.image; a.target = "_blank"; a.rel = "noopener";
-      a.title = "Captura de " + c.tipo + " · " + (c.titulo || "");
-      var im = el("img"); im.src = c.image; im.alt = "Captura (" + c.tipo + ") de " + v.nombre; im.loading = "lazy";
+      a.title = etq + " · " + (c.titulo || "");
+      var im = el("img"); im.src = c.image; im.alt = etq + " de " + v.nombre; im.loading = "lazy";
       a.appendChild(im);
       box.appendChild(a);
-      box.appendChild(el("p", "cc-cap-pie", c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1) + " · " + (CE.fecha(c.ts) || SIN) + " (" + (CE.edad(ahoraS - c.ts) || SIN) + ")" + (c.encargo ? " · #" + c.encargo : "") + (c.titulo ? " · " + c.titulo : "")));
+      box.appendChild(el("p", "cc-cap-pie", pieCaptura(c, ahoraS)));
     } else {
-      box.appendChild(el("p", "cc-sin-proof", sinLectura ? "Captura: no se puede leer desde aquí" : "Sin captura"));
+      box.appendChild(el("p", "cc-sin-proof", sinLectura ? "Captura: no se puede leer desde aquí" : vacio));
     }
+    return box;
+  }
+  // Dos casillas: Encargo (Encargo· o Conversación·) y Resultado (Resultado·), cada una con su hora y número.
+  function casillasCaptura(v, sinLectura, ahoraS) {
+    var wrap = el("div", "cc-caps");
+    var caps = v.capturas || {};
+    wrap.appendChild(unaCasilla("Encargo", caps.encargo, "sin captura de encargo", v, sinLectura, ahoraS));
+    wrap.appendChild(unaCasilla("Resultado", caps.resultado, "sin resultado todavía", v, sinLectura, ahoraS));
     var d = el("details", "cc-como");
     d.appendChild(el("summary", "", "Cómo se declara"));
     d.appendChild(el("p", "", COMO));
-    box.appendChild(d);
-    return box;
+    wrap.appendChild(d);
+    return wrap;
   }
 
   function tarjeta(v, sinLectura) {
@@ -103,8 +114,19 @@
     img.src = "/avatars/" + (AVATAR[v.persona] || CE.norm(v.persona)) + ".jpg";
     cab.appendChild(img);
     var quien = el("div", "cc-quien");
-    quien.appendChild(el("div", "cc-nom", v.nombre || v.persona));
+    var nom = el("div", "cc-nom");
+    nom.appendChild(document.createTextNode(v.nombre || v.persona));
+    if (v.hoy) {
+      var cero = v.hoy.x === 0 && v.hoy.y === 0;
+      var badge = el("span", "cc-xy" + (cero ? " cc-xy-cero" : ""));
+      badge.textContent = "(" + v.hoy.x + "/" + v.hoy.y + ")";
+      badge.title = v.hoy.x + " cerradas hoy · " + v.hoy.y + " recibidas o declaradas hoy (día de Madrid)";
+      nom.appendChild(badge);
+      if (cero) art.className += " cc-cero";
+    }
+    quien.appendChild(nom);
     quien.appendChild(el("div", "cc-rol", (v.rol || SIN) + " · " + (v.proyecto || SIN)));
+    if (v.hoy) quien.appendChild(el("div", "cc-xy-hint", "cerradas / recibidas o declaradas hoy"));
     cab.appendChild(quien);
     var titLuz = v.luz === "amarillo" ? "Trabajando · tarea declarada o encargo en curso"
       : v.luz === "verde" ? "Disponible · el grupo está en vivo y este consejero está libre"
@@ -138,7 +160,7 @@
     filaDato(dl, "Máquina", v.maquina, !v.maquina);
     filaDato(dl, "Grok Bot abierto en", v.appsAbiertas.length ? v.appsAbiertas.join(" · ") : null, !v.appsAbiertas.length);
     filaDato(dl, "Último latido", v.ultimoLatidoEdad, !v.ultimoLatidoEdad);
-    filaDato(dl, "Hechas hoy", v.hechasHoy != null ? String(v.hechasHoy) : null, v.hechasHoy == null);
+    filaDato(dl, "Hechas hoy", v.hoy ? (v.hoy.x + "/" + v.hoy.y) : (v.hechasHoy != null ? String(v.hechasHoy) : null), !v.hoy && v.hechasHoy == null);
     filaDato(dl, "Abiertos", v.abiertos != null ? v.abiertos + (v.bloqueados ? " · " + v.bloqueados + " bloqueado" + (v.bloqueados > 1 ? "s" : "") : "") : null, v.abiertos == null);
     art.appendChild(dl);
     if (v.abiertosRecientes.length) {
@@ -150,7 +172,7 @@
       art.appendChild(ul2);
     }
 
-    art.appendChild(casillaCaptura(v, sinLectura, ahoraS));
+    art.appendChild(casillasCaptura(v, sinLectura, ahoraS));
 
     var lista = CE.filtrar(v.historico, q);
     var det = el("details", "cc-hist");

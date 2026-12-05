@@ -50,3 +50,6 @@
 .cc-como{margin-top:4px;font:11px/1.4 var(--mono);color:var(--dim)}
 .cc-como>summary{cursor:pointer;color:var(--brand);min-height:24px;display:flex;align-items:center}
 .cc-como p{margin:2px 0 0;overflow-wrap:anywhere}
+
+.cons-grupo{margin:0 0 2px;font:700 13px/1.3 var(--mono);color:var(--brand);letter-spacing:.04em;text-transform:uppercase}
+body[data-grupo="actuales"] .cons-grupo{color:var(--accent)}

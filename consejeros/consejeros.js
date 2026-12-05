@@ -5,7 +5,7 @@
   "use strict";
   var CE = window.ConsejerosEstado;
   var API = "/api/consejeros/estado", FLOTA = "/api/flota/trabajando", CADA_MS = 60000;
-  var AVATAR = { Jobs: "jobs", Wozniak: "wozniak", Lucas: "lucas", Disney: "disney" };
+  var AVATAR = { Jobs: "jobs", Wozniak: "wozniak", Lucas: "lucas", Disney: "disney", Musk: "musk", Huang: "huang", Murati: "murati", Lasseter: "lasseter" };
   var $ = function (id) { return document.getElementById(id); };
   var datos = { api: null, flota: null }, q = "", abiertos = {};
 
@@ -16,6 +16,33 @@
     return n;
   }
   var SIN = "sin dato";
+
+  function grupoActivo() {
+    try { return new URLSearchParams(location.search).get("grupo") === "actuales" ? "actuales" : "leyendas"; }
+    catch (e) { return "leyendas"; }
+  }
+  function urlDelGrupo(g) { return g === "actuales" ? "/consejeros/?grupo=actuales" : "/consejeros/"; }
+  // La pestaña Consejeros / Counselors es un conmutador: cada pulsación pasa al otro grupo (Carlos, 5-dic-2026 13:56).
+  function armarConmutador() {
+    var actual = grupoActivo(), otro = actual === "leyendas" ? "actuales" : "leyendas";
+    var href = urlDelGrupo(otro);
+    var titulo = actual === "leyendas" ? "Consejeros · ver los 4 actuales" : "Consejeros · ver los 4 leyendas";
+    var tituloEn = actual === "leyendas" ? "Counselors · see the 4 current ones" : "Counselors · see the 4 legends";
+    var links = document.querySelectorAll('a[href*="/consejeros"]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i], h = a.getAttribute("href") || "";
+      if (/asignaciones/.test(h)) continue;
+      a.setAttribute("href", href);
+      a.setAttribute("title", titulo);
+      a.setAttribute("aria-label", titulo);
+      a.setAttribute("data-grupo-activo", actual);
+      if (a.hasAttribute("data-en-title")) a.setAttribute("data-en-title", tituloEn);
+    }
+    var g = $("cons-grupo");
+    if (g) g.textContent = actual === "actuales" ? "los 4 actuales" : "los 4 leyendas";
+    document.body.setAttribute("data-grupo", actual);
+  }
+
 
   function filaDato(dl, k, v, aviso) {
     dl.appendChild(el("dt", "", k));
@@ -46,7 +73,7 @@
     return li;
   }
 
-  var COMO = "yokup_evidencia (conector de su silla) · encargo = nº de su último encargo · titulo = «Resultado · …», «Encargo · …» o «Conversación · …» · imagen_base64 o imagen_url (captura real).";
+  var COMO = "yokup_evidencia (conector de su silla) · encargo = nº de un encargo suyo o el que tiene declarado en su latido (aunque el destinatario sea un DeepAgent) · titulo = «Resultado · …», «Encargo · …» o «Conversación · …» · imagen_base64 o imagen_url (captura real).";
 
   // Casilla de captura del estado (proof of play del consejero): resultado, encargo o conversación, con su hora.
   function casillaCaptura(v, sinLectura, ahoraS) {
@@ -147,9 +174,15 @@
       return;
     }
     var tarjetas = (datos.flota && datos.flota.tarjetas) || [];
-    api.consejeros.forEach(function (f) { cont.appendChild(tarjeta(CE.vista(f, CE.tarjetaDe(tarjetas, f.persona), ahoraS), api.sin_detalle === -1)); });
+    var grupo = grupoActivo();
+    var lista = api.consejeros.filter(function (f) { return (f.grupo || "leyendas") === grupo; });
+    if (!lista.length) cont.appendChild(el("p", "cons-vacio", "Sin consejeros en este grupo · " + SIN));
+    lista.forEach(function (f) { cont.appendChild(tarjeta(CE.vista(f, CE.tarjetaDe(tarjetas, f.persona), ahoraS), api.sin_detalle === -1)); });
     var hora = api.hora ? new Date(api.hora).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) : null;
-    lect.textContent = "los 4 leyendas · qué hacen ahora y su histórico · leído a las " + (hora || SIN) + " (hora de Madrid)";
+    var grupo = grupoActivo();
+    var etiqueta = grupo === "actuales" ? "los 4 actuales" : "los 4 leyendas";
+    lect.textContent = etiqueta + " · qué hacen ahora y su histórico · leído a las " + (hora || SIN) + " (hora de Madrid)";
+    armarConmutador();
     var avisos = [];
     if (api.sin_bandeja) avisos.push("la bandeja de " + api.sin_bandeja + " agente(s) no respondió");
     if (!api.latido_ok) avisos.push("el latido de los consejeros no respondió");
@@ -175,6 +208,7 @@
     cab.appendChild(inp);
   }
 
+  armarConmutador();
   buscador();
   cargar();
   window.setInterval(cargar, CADA_MS);

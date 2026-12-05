@@ -1,5 +1,5 @@
 /**
- * /api/consejeros/estado — qué hace cada consejero legendario (Jobs, Woz, Lucas, Walt) y su histórico, para
+ * /api/consejeros/estado — qué hace cada consejero: leyendas (Jobs, Woz, Lucas, Walt) y actuales (Musk, Huang, Murati, Lasseter) y su histórico, para
  * admira.live/consejeros. Solo lectura. Carlos, 5-dic-2026 12:42.
  *
  * GET → { ok, consejeros: [ { persona, nombre, rol, proyecto, ahora: {texto, estado, encargo, ts, fuente}|null (SOLO tarea declarada
@@ -51,18 +51,18 @@ export async function construir({ env, fetchImpl, ahoraS } = {}) {
   DEEPAGENTS.forEach((p, i) => { const t = tandas[CONSEJEROS.length + i]; if (t) deAgentes[p] = t; });
   sinBandeja = tandas.filter((t) => !t).length;
   const latidos = (lat && lat.consejeros) || {};
+  const presencias = pres && Array.isArray(pres.presence) ? pres.presence : [];
 
-  // Detalle (capturas) de los encargos más recientes de cada consejero: ≤ 5 por consejero.
+  // Detalle (capturas): históricos recientes, 2 recibidos, y el encargo declarado en latido o presencia.
   const detalle = {};
   if (llave) {
-    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes)))];
+    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes, undefined, latidos[c.persona], presencias)))];
     await Promise.all(ids.map(async (id) => {
       const x = await leer(f, `${BOT_INBOX}/${id}`, { authorization: "Bearer " + llave });
       if (x && x.item) detalle[id] = x.item; else sinDetalle += 1;
     }));
   } else sinDetalle = -1; // sin llave de panel: no se pueden leer capturas
 
-  const presencias = pres && Array.isArray(pres.presence) ? pres.presence : [];
   const consejeros = CONSEJEROS.map((c, i) => ficha(c, propias[i] || [], deAgentes, latidos[c.persona] || null, detalle, ahora, presencias));
   return { ok: sinBandeja < tandas.length, consejeros, sin_bandeja: sinBandeja, sin_detalle: sinDetalle, latido_ok: !!lat, presencia_ok: !!pres, hora: new Date(ahora * 1000).toISOString() };
 }

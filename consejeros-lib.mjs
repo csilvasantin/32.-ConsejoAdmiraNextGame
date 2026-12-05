@@ -10,12 +10,24 @@ import { tituloCorto, EN_CURSO, PERSONAS as DEEPAGENTS } from "./deepagents-evid
 
 /** Los cuatro leyendas. `persona` = nombre en la bandeja y el latido; `nombre` = nombre corto en la app;
  *  `proyecto` = dominio de su misión principal (memoria de Carlos, 27-sep-2026); `remitente` = cómo firma en from_name. */
-export const CONSEJEROS = [
-  { persona: "Jobs", nombre: "Jobs", rol: "CEO", proyecto: "admira.live", remitente: /\bjobs/i },
-  { persona: "Wozniak", nombre: "Woz", rol: "CTO", proyecto: "xpaceos.com", remitente: /\b(wozniak|woz)\b/i },
-  { persona: "Lucas", nombre: "Lucas", rol: "CSO", proyecto: "pixeria.com", remitente: /\blucas/i },
-  { persona: "Disney", nombre: "Walt", rol: "CCO", proyecto: "admira.app", remitente: /\b(disney|walt)\b/i },
+/** Leyendas (por defecto) y actuales. `persona` = nombre en tools, bandeja y latido (Musk, Huang, Murati, Lasseter).
+ *  `nombre` = cómo se les llama en la tarjeta (Elon, Jensen, Mira, Lasseter). Sin proyecto inventado en los actuales. */
+export const LEYENDAS = [
+  { persona: "Jobs", nombre: "Jobs", rol: "CEO", proyecto: "admira.live", remitente: /\bjobs/i, grupo: "leyendas" },
+  { persona: "Wozniak", nombre: "Woz", rol: "CTO", proyecto: "xpaceos.com", remitente: /\b(wozniak|woz)\b/i, grupo: "leyendas" },
+  { persona: "Lucas", nombre: "Lucas", rol: "CSO", proyecto: "pixeria.com", remitente: /\blucas/i, grupo: "leyendas" },
+  { persona: "Disney", nombre: "Walt", rol: "CCO", proyecto: "admira.app", remitente: /\b(disney|walt)\b/i, grupo: "leyendas" },
 ];
+export const ACTUALES = [
+  { persona: "Musk", nombre: "Elon", rol: "CEO", proyecto: "", remitente: /\b(musk|elon)\b/i, grupo: "actuales" },
+  { persona: "Huang", nombre: "Jensen", rol: "CTO", proyecto: "", remitente: /\b(huang|jensen)\b/i, grupo: "actuales" },
+  { persona: "Murati", nombre: "Mira", rol: "COO", proyecto: "", remitente: /\b(murati|mira)\b/i, grupo: "actuales" },
+  { persona: "Lasseter", nombre: "Lasseter", rol: "CCO", proyecto: "", remitente: /\b(lasseter)\b/i, grupo: "actuales" },
+];
+export const GRUPOS = { leyendas: LEYENDAS, actuales: ACTUALES };
+export const CONSEJEROS = [...LEYENDAS, ...ACTUALES];
+export const grupoDe = (q) => String(q || "").toLowerCase() === "actuales" ? "actuales" : "leyendas";
+export const delGrupo = (q) => GRUPOS[grupoDe(q)];
 export const MAX_HISTORICO = 12;
 export const CON_DETALLE = 5; // entradas por consejero de las que se lee el detalle (capturas)
 export { DEEPAGENTS };
@@ -138,10 +150,13 @@ export function historico(consejero, itemsPropios, itemsPorAgente, detallePorId 
 }
 
 /** Ids de los encargos de los que conviene leer el detalle (capturas): los más recientes del histórico. */
-export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE) {
-  // + sus 2 últimos encargos recibidos: yokup_evidencia solo deja colgar la captura de un encargo suyo.
+export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE, latido, presencias) {
+  // + sus 2 últimos recibidos + el encargo que él mismo tiene declarado en latido o presencia (aunque el destinatario sea un DeepAgent).
   const propios = recibidos(itemsPropios, consejero.persona).slice(0, 2).map((it) => Number(it.id));
-  return [...new Set([...historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo), ...propios])];
+  const declarados = [];
+  const deLat = num(latido && latido.encargo); if (deLat) declarados.push(deLat);
+  const dePres = presenciaDe(consejero, presencias); if (dePres && dePres.encargo) declarados.push(dePres.encargo);
+  return [...new Set([...historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo), ...propios, ...declarados])];
 }
 
 /** Una tarea declarada solo cuenta como «ahora» si es de hace menos de 30 minutos (Carlos, 5-dic-2026 13:17). */
@@ -163,7 +178,7 @@ export function presenciaDe(consejero, presencias) {
     const ts = num(e.declared_updated) || num(e.updated);
     const texto = limpio(e.focus) || limpio(e.task);
     if (!ts || !texto) continue;
-    if (!mejor || ts > mejor.ts) mejor = { texto, ts, encargo: null, fuente: "estado declarado (yokup_presencia)" };
+    if (!mejor || ts > mejor.ts) mejor = { texto, ts, encargo: num(e.encargo || e.assignment), fuente: "estado declarado (yokup_presencia)" };
   }
   return mejor;
 }
@@ -219,12 +234,12 @@ export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePo
   const l = latido && typeof latido === "object" ? latido : null;
   const hist = historico(consejero, itemsPropios, itemsPorAgente, detallePorId);
   return {
-    persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto,
+    persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto, grupo: consejero.grupo || "leyendas",
     ahora: ahora(consejero, l, presencias, ahoraS),
     ultimo: ultimo(consejero, l, presencias, hist),
     abiertos: abiertos(consejero, itemsPropios),
-    latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado } : null,
-    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
+    latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado, encargo: num(l.encargo) } : null,
+    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,
   };

@@ -99,6 +99,35 @@ test("idsParaDetalle y captura incluyen el encargo declarado en el latido (caso 
   assert.match(f.captura.titulo, /Mapa 3D PortAventura/);
 });
 
+test("misionDeclarada: ignora el auto-latido de yokup_evidencia y el de acusar un encargo", () => {
+  assert.equal(lib.misionDeclarada("Mapa 3D PortAventura: Ferrari Land con logos"), "Mapa 3D PortAventura: Ferrari Land con logos");
+  assert.equal(lib.misionDeclarada("encargo #8145.12.05 · evidencia registrada"), "");
+  assert.equal(lib.misionDeclarada("misión FLT-1 · evidencia registrada"), "");
+  assert.equal(lib.misionDeclarada("encargo #8148"), "");
+  assert.equal(lib.latidoDe({ mision: "encargo #8145.12.05 · evidencia registrada", at: AHORA, modo: "trabajando" }), null);
+});
+
+test("tras reposo, Último y la captura salen del diario de hoy (caso Walt #8145/#8147), no de «evidencia registrada»", () => {
+  const hoy = [
+    { mision: "Mapa 3D PortAventura: Ferrari Land con logos y enlaces en portaventuranext.com/3D (MBP16)", encargo: 8145, cuando: AHORA - 84 * 60 },
+    { mision: "encargo #8145.12.05 · evidencia registrada", encargo: 8145, cuando: AHORA - 46 * 60 },
+    { mision: "Mapa 3D PortAventura: leyenda con árboles como obstáculo y etiquetas sin solaparse", encargo: 8147, cuando: AHORA - 19 * 60 },
+  ];
+  const latidoReposo = { modo: "reposo", mision: null, encargo: null, at: AHORA - 5 * 60, caducado: false };
+  // El encargo ya no está en el latido vigente, pero sí en el diario.
+  const ids = lib.idsParaDetalle(WALT, [], {}, 5, latidoReposo, [], hoy);
+  assert.ok(ids.includes(8145) && ids.includes(8147));
+  const det = { 8145: { id: 8145, evidencias: [{ image: "https://api.yokup.com/media/fleet/63c6045b7205bee1.jpeg", titulo: "Encargo · Mapa 3D PortAventura v4 con Ferrari Land a los 12 s, modo leyenda en curso", captured_at: (AHORA - 46 * 60) * 1000, inbox_id: 8145, owner: "DisneyGrokBot" }] } };
+  const f = lib.ficha(WALT, [], {}, latidoReposo, det, AHORA, [], hoy);
+  assert.equal(f.ahora, null, "reposo explícito: no es Ahora, aunque la misión de #8147 tenga menos de 30 min");
+  assert.equal(f.ultimo.texto, "Mapa 3D PortAventura: leyenda con árboles como obstáculo y etiquetas sin solaparse");
+  assert.equal(f.ultimo.encargo, 8147);
+  assert.equal(f.ultimo.ts, AHORA - 19 * 60);
+  assert.doesNotMatch(f.ultimo.texto, /evidencia registrada/);
+  assert.equal(f.captura.tipo, "encargo"); assert.equal(f.captura.encargo, 8145);
+  assert.match(f.captura.titulo, /v4 con Ferrari Land/);
+});
+
 test("histórico: une recibidos y encargados a DeepAgents, sin repetidos y por fecha", () => {
   const propios = [it(5, { target_persona: "Jobs", ts: AHORA - 500 })];
   const deAgentes = {

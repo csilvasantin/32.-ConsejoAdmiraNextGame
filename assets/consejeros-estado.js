@@ -47,7 +47,7 @@
     var viva = !!ahora;
     return {
       persona: f.persona || (t && t.agente) || "", nombre: f.nombre || "", rol: f.rol || "", proyecto: f.proyecto || "",
-      ahora: ahora, ultimo: ultimoDecl, luz: viva ? "verde" : "gris",
+      ahora: ahora, ultimo: ultimoDecl, captura: f.captura || null, luz: viva ? "verde" : "gris",
       maquina: (t && t.maquina) || null,
       appsAbiertas: otras,
       ultimoLatido: ultimo, ultimoLatidoEdad: ultimo && ahoraS ? edad(ahoraS - ultimo) : null,

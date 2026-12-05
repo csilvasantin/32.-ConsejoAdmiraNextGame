@@ -22,6 +22,7 @@ import { CONSEJEROS as CONSEJO_16 } from './consejo.js';
 import { crearTelegram } from './telegram.js';
 import { cierraSinPublicar } from './publicar-cierre.js';
 import { filasPresencia, cargaDe, ESTADOS_ABIERTOS } from './coordinacion.js';
+import { leerLatidos, vigentes } from './latido.js';
 
 export const AGENTES_FLOTA = ['Neo', 'Morfeo', 'Trinity', 'Oraculo', 'Smith', 'Cypher', 'Switch', 'Niobe', 'Link', 'Persefone', 'Seraph', 'Arquitecto', 'Merovingio'];
 /** «el Merovingio» es el deepagent de Musk; el carné es Merovingio.
@@ -68,6 +69,86 @@ export function personaCanonica(nombre) {
 export const CASA_AGENTE = { Morfeo: 'macmini', Smith: 'macbookpro16', Oraculo: 'macmini', Neo: 'macstudio', Trinity: 'macstudio' };
 
 export const esConsejero = (persona) => CONSEJEROS.includes(personaCanonica(persona));
+
+/** Ventana en la que una presencia cuenta como vigente para adjuntar evidencia (igual que un latido vivo de flota). */
+export const PRESENCIA_VIGENTE_S = 15 * 60;
+
+/** Nombres con los que se reconoce a un consejero en el texto de un encargo (no alias de máquina). */
+const ALIAS_TEXTO = {
+  Disney: ['Walt', 'Walt Disney', 'DisneyGrokBot'],
+  Wozniak: ['Woz', 'Steve Wozniak', 'WozniakGrokBot'],
+  Jobs: ['Steve Jobs', 'JobsGrokBot'],
+  Lucas: ['George Lucas', 'LucasGrokBot'],
+  Musk: ['Elon', 'Elon Musk', 'MuskGrokBot'],
+  Huang: ['Jensen', 'Jensen Huang', 'HuangGrokBot'],
+  Murati: ['Mira', 'Mira Murati', 'MuratiGrokBot'],
+  Lasseter: ['John Lasseter', 'LasseterGrokBot'],
+  Ive: ['Jony Ive', 'Jony'],
+};
+
+export function nombresDelConsejero(persona) {
+  const silla = sillaCanonica(persona) || personaCanonica(persona);
+  if (!silla || !CONSEJEROS.includes(silla)) return [];
+  return [...new Set([silla, ...(ALIAS_TEXTO[silla] || [])])];
+}
+
+/** ¿El texto del encargo va dirigido a este consejero? (flecha «→ Walt Disney · CCO», «revisa Walt», «para Musk»…). Una mera mención no basta. */
+export function textoDirigidoA(texto, persona) {
+  const silla = sillaCanonica(persona) || personaCanonica(persona);
+  const nombres = nombresDelConsejero(silla);
+  if (!silla || !nombres.length || !texto) return false;
+  const esc = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const nombresRe = nombres.sort((a, b) => b.length - a.length).map(esc).join('|');
+  const pats = [
+    new RegExp('(?:→|->|⇒)\\s*(?:[^\\n]{0,60}?)(?:' + nombresRe + ')\\b', 'i'),
+    new RegExp('\\b(?:para|revisa|review|dirigid[oa]\\s+a)\\s+(?:' + nombresRe + ')\\b', 'i'),
+    new RegExp('(?:' + nombresRe + ')\\s*·\\s*(?:C[A-Z]{1,3}|leyendas|coet[aá]neos)', 'i'),
+  ];
+  return pats.some((re) => re.test(String(texto)));
+}
+
+/** Latido vigente (trabajando, no caducado) que declara este número de encargo. */
+export function encargoEnLatido(latido, numero, ahoraS) {
+  if (!latido || !numero) return false;
+  if (latido.caducado || latido.modo !== 'trabajando') return false;
+  if (latido.hasta && Number(latido.hasta) <= ahoraS) return false;
+  return Number(latido.encargo) === Number(numero);
+}
+
+/** Presencia vigente de este consejero que declara este número (campo encargo o assignment). */
+export function encargoEnPresencia(fila, persona, numero, ahoraS) {
+  const silla = sillaCanonica(persona) || personaCanonica(persona);
+  const p = sillaCanonica(fila && fila.persona) || personaCanonica(fila && fila.persona);
+  if (!silla || p !== silla) return false;
+  const enc = Number((fila && (fila.encargo || fila.assignment)) || 0);
+  if (!enc || enc !== Number(numero)) return false;
+  const raw = Number((fila && (fila.declared_updated || fila.updated)) || 0);
+  const ts = raw > 1e11 ? Math.floor(raw / 1000) : raw;
+  return ts > 0 && ahoraS - ts <= PRESENCIA_VIGENTE_S;
+}
+
+/**
+ * Quién puede adjuntar evidencia a un encargo: el destinatario y su máquina, o un consejero
+ * que lo tiene en su latido o presencia vigente, o a quien el texto va dirigido.
+ * → { ok, via, adjuntado_por } | { ok:false }
+ */
+export function puedeAdjuntarEvidencia({ identidad, encargo, latido, presencia, ahoraS }) {
+  if (!identidad || !identidad.persona || !encargo) return { ok: false };
+  const para = personaCanonica(encargo.persona) || sillaCanonica(encargo.persona);
+  const yo = personaCanonica(identidad.persona) || sillaCanonica(identidad.persona) || identidad.persona;
+  const maquinaOk = !encargo.maquina || norm(encargo.maquina) === norm(identidad.machine);
+  if ((!para && !encargo.maquina) || (para && para === yo && maquinaOk) || (!para && maquinaOk)) {
+    if ((para && para === yo && maquinaOk) || (!para && maquinaOk)) return { ok: true, via: 'destinatario', adjuntado_por: identidad.agent };
+  }
+  if (!yo || !CONSEJEROS.includes(yo) && !CONSEJEROS.includes(sillaCanonica(yo))) return { ok: false };
+  const n = encargo.encargo || encargo.numero;
+  if (encargoEnLatido(latido, n, ahoraS)) return { ok: true, via: 'latido', adjuntado_por: identidad.agent };
+  const filas = Array.isArray(presencia) ? presencia : [];
+  if (filas.some((f) => encargoEnPresencia(f, yo, n, ahoraS))) return { ok: true, via: 'presencia', adjuntado_por: identidad.agent };
+  if (textoDirigidoA(encargo.texto, yo)) return { ok: true, via: 'texto', adjuntado_por: identidad.agent };
+  return { ok: false };
+}
+
 // CONSEJEROS NO PRINCIPALES (orden de Carlos, encargo 5674): solo Musk, Huang, Jobs y Wozniak despiertan su Grok Bot
 // de pago. Un encargo a cualquiera de los otros doce (Murati, Porat, Lasseter, Ive, Ratti, Reynolds, Lucas,
 // Disney, Cook, Buffett, Rams, Schultz) lo contesta Cypher en la GrokBotBox con Nemotron 3 Ultra gratis, firmando
@@ -310,16 +391,25 @@ export function crearFlota(env = {}, identidad, deps = {}) {
       acuse: x.ack_at ? cuando(x.ack_at) : null, cierre: x.done_at ? cuando(x.done_at) : null, texto: String(x.text || ''), respuesta: x.note || '', proyecto_id: x.project_id || null, task_id: x.task_id || null, evidencias: x.evidencias || [] };
   }
 
-  /** Authorize before uploading: an assignment has no mission owner to check. */
+  /** Authorize before uploading: an assignment has no mission owner to check.
+   *  Destinatario + su máquina, o un consejero con el encargo en su latido/presencia vigente, o a quien va dirigido el texto. */
   async function encargoPropio(numero) {
     if (!identidad || !identidad.persona) throw new Error('sin identidad: adjuntar evidencia exige tu clave (o como para el Consejo)');
     const x = await estado({ encargo: numero });
-    const para = personaCanonica(x.persona) || sillaCanonica(x.persona);
-    const yo = personaCanonica(identidad.persona) || sillaCanonica(identidad.persona);
-    if ((!para && !x.maquina) || (para && para !== yo) || (x.maquina && norm(x.maquina) !== norm(identidad.machine))) {
-      throw new Error(`el encargo #${numero} no es de ${identidad.agent}: solo el destinatario y su máquina pueden adjuntar evidencia`);
+    const ahoraS = Math.floor(ahora() / 1000);
+    let latido = null;
+    if (env.ADMIRA_LIVE_DESDE) {
+      const yo = personaCanonica(identidad.persona) || sillaCanonica(identidad.persona) || identidad.persona;
+      const todos = vigentes(await leerLatidos(env.ADMIRA_LIVE_DESDE), ahoraS);
+      latido = todos[yo] || todos[identidad.persona] || null;
     }
-    return x;
+    let presencia = [];
+    try { presencia = await presenciaCruda(); } catch { presencia = []; }
+    const r = puedeAdjuntarEvidencia({ identidad, encargo: x, latido, presencia, ahoraS });
+    if (!r.ok) {
+      throw new Error(`el encargo #${numero} no es de ${identidad.agent}: solo el destinatario y su máquina, o un consejero que lo tiene en su latido o presencia vigente, o a quien va dirigido el texto, pueden adjuntar evidencia`);
+    }
+    return { ...x, evidencia_via: r.via, adjuntado_por: r.adjuntado_por || identidad.agent };
   }
 
   /** Mandamiento 15 «Cuenta tus tokens» (Carlos, 6-sep-2026): declarar el consumo propio en las

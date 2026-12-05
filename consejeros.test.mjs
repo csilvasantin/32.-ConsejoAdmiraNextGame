@@ -17,8 +17,9 @@ const WALT = lib.CONSEJEROS.find((c) => c.persona === "Disney");
 const it = (id, extra = {}) => ({ id, ts: AHORA - 100 * id % 5000, from_name: "status-web · Carlos", target_persona: "Jobs", status: "done", text: `Encargo ${id} para probar la tarjeta`, etiqueta: `#${id}.12.05`, project_id: null, ...extra });
 
 test("los cuatro leyendas, con su rol y el dominio de su misión principal", () => {
-  assert.deepEqual(lib.CONSEJEROS.map((c) => [c.nombre, c.rol, c.proyecto]),
+  assert.deepEqual(lib.LEYENDAS.map((c) => [c.nombre, c.rol, c.proyecto]),
     [["Jobs", "CEO", "admira.live"], ["Woz", "CTO", "xpaceos.com"], ["Lucas", "CSO", "pixeria.com"], ["Walt", "CCO", "admira.app"]]);
+  assert.equal(lib.CONSEJEROS.length, 8);
 });
 
 const pres = (persona, focus, task, haceS) => ({ persona, machine: "GrokBot", runtime: "Grok", focus, task, updated: String(AHORA - haceS) });
@@ -82,6 +83,22 @@ test("captura: el tipo va al principio del título; sin tipo, sin imagen de Yoku
   assert.doesNotMatch(JSON.stringify(lib.capturaDe([{ id: 3, evidencias: [ev("Resultado · escribe a carlos@admira.com", 1796473500000)] }])), /carlos@/);
 });
 
+test("grupos: leyendas por defecto, actuales son Musk Huang Murati Lasseter, sin inventar proyecto", () => {
+  assert.equal(lib.grupoDe(null), "leyendas"); assert.equal(lib.grupoDe("actuales"), "actuales"); assert.equal(lib.grupoDe("otro"), "leyendas");
+  assert.deepEqual(lib.delGrupo("actuales").map((c) => c.persona), ["Musk", "Huang", "Murati", "Lasseter"]);
+  assert.deepEqual(lib.LEYENDAS.map((c) => c.nombre), ["Jobs", "Woz", "Lucas", "Walt"]);
+  assert.ok(lib.ACTUALES.every((c) => c.proyecto === ""));
+});
+
+test("idsParaDetalle y captura incluyen el encargo declarado en el latido (caso Walt #8145, destinatario Cypher)", () => {
+  const ids = lib.idsParaDetalle(WALT, [], {}, 5, { encargo: 8145, modo: "trabajando", at: AHORA }, []);
+  assert.ok(ids.includes(8145));
+  const det = { 8145: { id: 8145, evidencias: [{ image: "https://api.yokup.com/media/fleet/mapa.png", titulo: "Encargo · Mapa 3D PortAventura v3 a los 12 s, Ferrari Land en curso", captured_at: (AHORA - 30) * 1000, inbox_id: 8145 }] } };
+  const f = lib.ficha(WALT, [], {}, { encargo: 8145, modo: "trabajando", at: AHORA, mision: "Mapa 3D" }, det, AHORA, []);
+  assert.equal(f.captura.tipo, "encargo"); assert.equal(f.captura.encargo, 8145);
+  assert.match(f.captura.titulo, /Mapa 3D PortAventura/);
+});
+
 test("histórico: une recibidos y encargados a DeepAgents, sin repetidos y por fecha", () => {
   const propios = [it(5, { target_persona: "Jobs", ts: AHORA - 500 })];
   const deAgentes = {
@@ -139,11 +156,12 @@ function remoto({ detalle = true } = {}) {
   return { f, vistos };
 }
 
-test("API: 4 fichas con ahora, histórico y proof of play; la llave de panel no sale en la respuesta", async () => {
+test("API: 8 fichas (4 leyendas + 4 actuales) con ahora, histórico y proof of play; la llave de panel no sale en la respuesta", async () => {
   const { f, vistos } = remoto();
   const d = await api.construir({ env: { ADMIRA_TELEGRAM_PANEL_KEY: "LLAVE-SECRETA-123" }, fetchImpl: f, ahoraS: AHORA });
   assert.equal(d.ok, true);
-  assert.deepEqual(d.consejeros.map((c) => c.nombre), ["Jobs", "Woz", "Lucas", "Walt"]);
+  assert.deepEqual(d.consejeros.map((c) => c.nombre), ["Jobs", "Woz", "Lucas", "Walt", "Elon", "Jensen", "Mira", "Lasseter"]);
+  assert.deepEqual(d.consejeros.map((c) => c.grupo), ["leyendas", "leyendas", "leyendas", "leyendas", "actuales", "actuales", "actuales", "actuales"]);
   const jobs = d.consejeros[0];
   assert.equal(jobs.ahora.texto, "Página Consejeros con datos reales"); assert.equal(jobs.ahora.estado, "declarado");
   assert.equal(jobs.abiertos.total, 1); // su encargo #30 en curso va a Abiertos, no a «ahora»
@@ -157,7 +175,9 @@ test("API: 4 fichas con ahora, histórico y proof of play; la llave de panel no 
   assert.equal(d.consejeros[2].ultimo, null); // Lucas sin nada → null
   // casilla de captura: Jobs tiene una de conversación (ms → s); las sin tipo (highscore, «Resultado» pelado) no cuentan; el resto, null
   assert.deepEqual(jobs.captura, { image: "https://api.yokup.com/media/c.png?yk_exp=1", tipo: "conversación", titulo: "Carlos pide el pantallazo · 13:31 Madrid", ts: AHORA - 120, encargo: 30 });
-  assert.deepEqual(d.consejeros.slice(1).map((c) => c.captura), [null, null, null]);
+  assert.deepEqual(d.consejeros.filter((c) => c.persona !== "Jobs").every((c) => c.captura == null), true);
+  assert.equal(d.consejeros.find((c) => c.persona === "Murati").ahora, null);
+  assert.equal(d.consejeros.find((c) => c.persona === "Lasseter").ultimo, null);
   assert.doesNotMatch(JSON.stringify(d), /LLAVE-SECRETA/);
   assert.ok(vistos.length <= 20, "pocas subpeticiones");
 });
@@ -177,7 +197,7 @@ test("API: es privada: sin cookie 401; con la cookie de la puerta de una persona
   const c = await emitir(FIRMA, "persona", "prueba");
   const cookie = cookieDe(c.valor, c.maxAge);
   const r = await api.onRequestGet({ request: req({ cookie: cookie.split(";")[0] }), env, fetchImpl: remoto().f });
-  assert.equal(r.status, 200); assert.equal((await r.json()).consejeros.length, 4);
+  assert.equal(r.status, 200); assert.equal((await r.json()).consejeros.length, 8);
 });
 
 // ── Vista del navegador ─────────────────────────────────────────────────────────────────────────────────────
@@ -201,6 +221,16 @@ test("vista: edad, hora de Madrid y filtro del histórico", () => {
 });
 
 // ── Página, barra y alias ───────────────────────────────────────────────────────────────────────────────────
+test("página: el conmutador Consejeros pasa de leyendas a actuales y deja el grupo en la URL", () => {
+  const html = readFileSync("consejeros/index.html", "utf8"), js = readFileSync("consejeros/consejeros.js", "utf8");
+  assert.match(html, /id="cons-grupo"/);
+  assert.match(html, /los 4 leyendas/);
+  assert.match(js, /grupo=actuales/);
+  assert.match(js, /los 4 actuales/);
+  assert.match(js, /armarConmutador/);
+  assert.doesNotMatch(js, /<select|selector/);
+});
+
 test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y máquinas)", () => {
   const h = readFileSync("consejeros/index.html", "utf8");
   assert.match(h, /<title>Consejeros · /); assert.match(h, /data-yk-title="CONSEJEROS"/); assert.match(h, /<h1>Consejeros /);
@@ -208,7 +238,7 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /los 4 actuales/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
 });
 

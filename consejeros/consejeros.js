@@ -38,8 +38,6 @@
       a.setAttribute("data-grupo-activo", actual);
       if (a.hasAttribute("data-en-title")) a.setAttribute("data-en-title", tituloEn);
     }
-    var g = $("cons-grupo");
-    if (g) g.textContent = actual === "actuales" ? "los 4 actuales" : "los 4 leyendas";
     document.body.setAttribute("data-grupo", actual);
   }
 
@@ -108,27 +106,31 @@
     quien.appendChild(el("div", "cc-nom", v.nombre || v.persona));
     quien.appendChild(el("div", "cc-rol", (v.rol || SIN) + " · " + (v.proyecto || SIN)));
     cab.appendChild(quien);
-    var led = el("span", "cc-led"); led.title = v.luz === "verde" ? "Con trabajo en curso" : "Sin trabajo en curso ahora";
+    var titLuz = v.luz === "amarillo" ? "Trabajando · tarea declarada o encargo en curso"
+      : v.luz === "verde" ? "Disponible · el grupo está en vivo y este consejero está libre"
+      : "Apagado · el grupo no tiene Grok Bot abierto ni señal de vida reciente";
+    var led = el("span", "cc-led"); led.title = titLuz; led.setAttribute("aria-label", titLuz);
     cab.appendChild(led);
     art.appendChild(cab);
 
-    art.appendChild(el("p", "cc-etq", "Ahora"));
     var a = v.ahora, u = v.ultimo, ahoraS = Math.floor(Date.now() / 1000);
     if (a) {
-      // Solo una tarea declarada por el propio consejero hace menos de 30 min.
+      // «AHORA» solo si hay una tarea declarada por el propio consejero hace menos de 30 min.
+      art.appendChild(el("p", "cc-etq", "Ahora"));
       art.appendChild(el("p", "cc-ahora", a.texto));
       var sub = ["declarado " + (CE.edad(ahoraS - a.ts) || SIN)];
       if (a.encargo) sub.push("#" + a.encargo);
       sub.push(a.fuente);
       art.appendChild(el("p", "cc-ahora-sub", sub.join(" · ")));
     } else if (u) {
-      art.appendChild(el("p", "cc-ahora cc-ultimo", "Último: " + u.texto));
+      art.appendChild(el("p", "cc-etq", "Último"));
+      art.appendChild(el("p", "cc-ahora cc-ultimo", u.texto));
       var sub2 = [(CE.fecha(u.ts) || SIN) + " (" + (CE.edad(ahoraS - u.ts) || SIN) + ")"];
       if (u.encargo) sub2.push("#" + u.encargo);
       sub2.push(u.fuente);
-      sub2.push("sin tarea declarada en los últimos 30 min");
       art.appendChild(el("p", "cc-ahora-sub", sub2.join(" · ")));
     } else {
+      art.appendChild(el("p", "cc-etq", "Último"));
       art.appendChild(el("p", "cc-ahora cc-sin", "Sin declarar"));
     }
 
@@ -173,15 +175,26 @@
       lect.textContent = "sin lectura";
       return;
     }
-    var tarjetas = (datos.flota && datos.flota.tarjetas) || [];
+    var flota = datos.flota || null;
+    var tarjetasFlota = (flota && flota.tarjetas) || [];
     var grupo = grupoActivo();
     var lista = api.consejeros.filter(function (f) { return (f.grupo || "leyendas") === grupo; });
-    if (!lista.length) cont.appendChild(el("p", "cons-vacio", "Sin consejeros en este grupo · " + SIN));
-    lista.forEach(function (f) { cont.appendChild(tarjeta(CE.vista(f, CE.tarjetaDe(tarjetas, f.persona), ahoraS), api.sin_detalle === -1)); });
+    var vistas = lista.map(function (f) { return CE.vista(f, CE.tarjetaDe(tarjetasFlota, f.persona), ahoraS); });
+    var est = CE.estadoGrupo(vistas, flota, grupo, ahoraS);
+    vistas.forEach(function (v) { v.luz = CE.luzTarjeta(est, v, ahoraS); });
+    if (!vistas.length) cont.appendChild(el("p", "cons-vacio", "Sin consejeros en este grupo · " + SIN));
+    vistas.forEach(function (v) { cont.appendChild(tarjeta(v, api.sin_detalle === -1)); });
     var hora = api.hora ? new Date(api.hora).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) : null;
-    var grupo = grupoActivo();
-    var etiqueta = grupo === "actuales" ? "los 4 actuales" : "los 4 leyendas";
-    lect.textContent = etiqueta + " · qué hacen ahora y su histórico · leído a las " + (hora || SIN) + " (hora de Madrid)";
+    var g = $("cons-grupo");
+    if (g) {
+      g.className = "cons-grupo cons-grupo-" + est.luz;
+      g.textContent = "";
+      var ledG = el("span", "cons-grupo-led");
+      ledG.title = est.luz === "verde" ? "Grupo en vivo" : "Grupo apagado";
+      g.appendChild(ledG);
+      g.appendChild(document.createTextNode(est.rotulo));
+    }
+    lect.textContent = est.rotulo + " · qué hacen ahora y su histórico · leído a las " + (hora || SIN) + " (hora de Madrid)";
     armarConmutador();
     var avisos = [];
     if (api.sin_bandeja) avisos.push("la bandeja de " + api.sin_bandeja + " agente(s) no respondió");

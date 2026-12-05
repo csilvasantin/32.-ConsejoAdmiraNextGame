@@ -150,12 +150,16 @@ export function historico(consejero, itemsPropios, itemsPorAgente, detallePorId 
 }
 
 /** Ids de los encargos de los que conviene leer el detalle (capturas): los más recientes del histórico. */
-export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE, latido, presencias) {
-  // + sus 2 últimos recibidos + el encargo que él mismo tiene declarado en latido o presencia (aunque el destinatario sea un DeepAgent).
+export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE, latido, presencias, misionesHoy) {
+  // + sus 2 últimos recibidos + el encargo que él mismo tiene declarado en latido, presencia o el diario de hoy
+  // (misiones_hoy), aunque el destinatario sea un DeepAgent y aunque haya pasado a reposo (el latido vigente ya no lo lleva).
   const propios = recibidos(itemsPropios, consejero.persona).slice(0, 2).map((it) => Number(it.id));
   const declarados = [];
   const deLat = num(latido && latido.encargo); if (deLat) declarados.push(deLat);
   const dePres = presenciaDe(consejero, presencias); if (dePres && dePres.encargo) declarados.push(dePres.encargo);
+  for (const x of Array.isArray(misionesHoy) ? misionesHoy : []) {
+    const id = num(x && x.encargo); if (id) declarados.push(id);
+  }
   return [...new Set([...historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo), ...propios, ...declarados])];
 }
 
@@ -165,6 +169,27 @@ const limpio = (t, n = 160) => {
   const x = String(t == null ? "" : t).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim();
   return !x || PRIVADO.test(x) ? "" : x.length > n ? x.slice(0, n - 1).trimEnd() + "…" : x;
 };
+/** Misión que el consejero declaró de verdad. Cero si el texto es el auto-latido de yokup_evidencia
+ *  («encargo #8145.12.05 · evidencia registrada») o el de acusar un encargo («encargo #8148»). */
+export function misionDeclarada(texto) {
+  const t = limpio(texto, 160);
+  if (!t) return "";
+  if (/evidencia registrada$/i.test(t)) return "";
+  if (/^encargo\s+#\d/i.test(t)) return "";
+  if (/^misi[oó]n\s+\S/i.test(t) && /\b(captura en paso|cerrada)\b/i.test(t)) return "";
+  return t;
+}
+/** Diario público de hoy (GET /consejeros/latido → misiones_hoy): cada misión con hora, sin los auto-textos. */
+export function misionesDeHoy(lista) {
+  const out = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    const texto = misionDeclarada(x && x.mision);
+    const ts = num(x && x.cuando);
+    if (!texto || !ts) continue;
+    out.push({ texto, ts, encargo: num(x && x.encargo), fuente: "latido (consejero_latido)" });
+  }
+  return out;
+}
 const sinTilde = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Latidos de presencia (bot.yokup.com/api/presence?all=1) de un consejero: el más reciente con texto declarado.
@@ -186,9 +211,9 @@ export function presenciaDe(consejero, presencias) {
 /** Misión del latido propio (consejero_latido) con su hora; null si no declaró ninguna. */
 export function latidoDe(latido) {
   const l = latido && typeof latido === "object" ? latido : null;
-  const texto = l && limpio(l.mision, 120);
+  const texto = l && misionDeclarada(l.mision);
   const ts = l && num(l.at);
-  return texto && ts ? { texto, ts, encargo: num(l.encargo), fuente: "latido (consejero_latido)", modo: l.modo, caducado: !!l.caducado } : null;
+  return texto && ts ? { texto: limpio(texto, 120), ts, encargo: num(l.encargo), fuente: "latido (consejero_latido)", modo: l.modo, caducado: !!l.caducado } : null;
 }
 
 /**
@@ -209,11 +234,12 @@ export function ahora(consejero, latido, presencias, ahoraS) {
   return c ? { texto: c.texto, estado: "declarado", encargo: c.encargo || null, fuente: c.fuente, ts: c.ts } : null;
 }
 
-/** «Último» = lo más reciente con hora entre lo que declaró (latido, estado) y su histórico. → { texto, ts, fuente, encargo|null } | null */
-export function ultimo(consejero, latido, presencias, hist) {
+/** «Último» = lo más reciente con hora entre lo que declaró (latido vigente, diario de hoy, estado) y su histórico. → { texto, ts, fuente, encargo|null } | null */
+export function ultimo(consejero, latido, presencias, hist, misionesHoy) {
   const cands = [];
   const l = latidoDe(latido); if (l) cands.push({ texto: l.texto, ts: l.ts, fuente: l.fuente, encargo: l.encargo });
-  const p = presenciaDe(consejero, presencias); if (p) cands.push({ texto: p.texto, ts: p.ts, fuente: p.fuente, encargo: null });
+  for (const m of misionesDeHoy(misionesHoy)) cands.push(m);
+  const p = presenciaDe(consejero, presencias); if (p && misionDeclarada(p.texto)) cands.push({ texto: p.texto, ts: p.ts, fuente: p.fuente, encargo: p.encargo || null });
   const h = (hist || [])[0];
   if (h && (h.hecho || h.ts)) cands.push({ texto: h.titulo, ts: h.hecho || h.ts, fuente: h.dir === "encargado" ? "su último encargo a un DeepAgent" : "su último encargo recibido", encargo: h.encargo });
   cands.sort((a, b) => b.ts - a.ts);
@@ -230,16 +256,16 @@ export function abiertos(consejero, itemsPropios) {
 }
 
 /** Ficha de un consejero para la página. */
-export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS, presencias = []) {
+export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS, presencias = [], misionesHoy = []) {
   const l = latido && typeof latido === "object" ? latido : null;
   const hist = historico(consejero, itemsPropios, itemsPorAgente, detallePorId);
   return {
     persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto, grupo: consejero.grupo || "leyendas",
     ahora: ahora(consejero, l, presencias, ahoraS),
-    ultimo: ultimo(consejero, l, presencias, hist),
+    ultimo: ultimo(consejero, l, presencias, hist, misionesHoy),
     abiertos: abiertos(consejero, itemsPropios),
     latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado, encargo: num(l.encargo) } : null,
-    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
+    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias, misionesHoy).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,
   };

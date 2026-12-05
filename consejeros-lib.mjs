@@ -112,45 +112,85 @@ export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_
   return historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo);
 }
 
-/**
- * Qué está haciendo AHORA, por este orden, con lo que de verdad hay:
- *  1. encargo propio en curso (el más reciente) · 2. encargo suyo a un DeepAgent aún abierto ·
- *  3. latido «trabajando» vigente · 4. última misión declarada (en reposo) · si nada, null.
- * → { texto, estado, encargo|null, etiqueta, fuente, ts, otrosEnCurso } | null
- */
-export function ahora(consejero, itemsPropios, itemsPorAgente, latido, ahoraS) {
-  const propios = recibidos(itemsPropios, consejero.persona);
-  const enCurso = propios.filter((it) => EN_CURSO.has(String(it.status || "")));
-  if (enCurso.length) {
-    const it = enCurso[0];
-    return { texto: titulo(it.text) || "(contenido reservado)", estado: estadoVisible(it.status), encargo: Number(it.id), etiqueta: it.etiqueta || "",
-      fuente: "encargo en su bandeja", ts: num(it.ack_at) || num(it.ts), otrosEnCurso: enCurso.length - 1 };
+/** Una tarea declarada solo cuenta como «ahora» si es de hace menos de 30 minutos (Carlos, 5-dic-2026 13:17). */
+export const FRESCO_S = 30 * 60;
+const limpio = (t, n = 160) => {
+  const x = String(t == null ? "" : t).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim();
+  return !x || PRIVADO.test(x) ? "" : x.length > n ? x.slice(0, n - 1).trimEnd() + "…" : x;
+};
+const sinTilde = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Latidos de presencia (bot.yokup.com/api/presence?all=1) de un consejero: el más reciente con texto declarado.
+ *  Texto = foco (yokup_presencia lo exige, es «en qué estás ahora») o, si falta, tarea. → { texto, ts, encargo, fuente } | null */
+export function presenciaDe(consejero, presencias) {
+  const k = sinTilde(consejero.persona);
+  let mejor = null;
+  for (const e of Array.isArray(presencias) ? presencias : []) {
+    const p = sinTilde(e && e.persona);
+    if (!e || (p !== k && p !== k + "grokbot")) continue;
+    const ts = num(e.declared_updated) || num(e.updated);
+    const texto = limpio(e.focus) || limpio(e.task);
+    if (!ts || !texto) continue;
+    if (!mejor || ts > mejor.ts) mejor = { texto, ts, encargo: null, fuente: "estado declarado (yokup_presencia)" };
   }
-  const abiertos = encargados(itemsPorAgente, consejero).filter((it) => /^(pending|ack|in_progress)$/.test(String(it.status || "")) && (ahoraS || 0) - Number(it.ts || 0) <= 24 * 3600);
-  if (abiertos.length) {
-    const it = abiertos[0];
-    return { texto: `Esperando a ${String(it.target_persona || "un DeepAgent")}: ${titulo(it.text) || "(contenido reservado)"}`, estado: estadoVisible(it.status),
-      encargo: Number(it.id), etiqueta: it.etiqueta || "", fuente: "encargo suyo a un DeepAgent", ts: num(it.ts), otrosEnCurso: abiertos.length - 1 };
-  }
+  return mejor;
+}
+
+/** Misión del latido propio (consejero_latido) con su hora; null si no declaró ninguna. */
+export function latidoDe(latido) {
   const l = latido && typeof latido === "object" ? latido : null;
-  if (l && l.modo === "trabajando" && !l.caducado) {
-    const origen = String(l.origen || "");
-    const texto = (l.mision && String(l.mision).slice(0, 120)) || (/agente_encargar/.test(origen) ? "Encargando un trabajo a un DeepAgent" : "Trabajando, sin misión declarada");
-    return { texto, estado: "trabajando", encargo: num(l.encargo), etiqueta: "", fuente: "latido del consejero", ts: num(l.at), otrosEnCurso: 0 };
-  }
-  if (l && l.mision) {
-    return { texto: String(l.mision).slice(0, 120), estado: "en reposo", encargo: num(l.encargo), etiqueta: "", fuente: "última misión declarada", ts: num(l.at), otrosEnCurso: 0 };
-  }
-  return null;
+  const texto = l && limpio(l.mision, 120);
+  const ts = l && num(l.at);
+  return texto && ts ? { texto, ts, encargo: num(l.encargo), fuente: "latido (consejero_latido)", modo: l.modo, caducado: !!l.caducado } : null;
+}
+
+/**
+ * «Ahora» = SOLO una tarea declarada por el propio consejero hace menos de 30 min: la misión de su latido
+ * (si no dijo reposo) o el foco de su estado. Nunca un encargo abierto viejo. Si no hay, null.
+ * → { texto, estado: "declarado", encargo|null, fuente, ts } | null
+ */
+export function ahora(consejero, latido, presencias, ahoraS) {
+  const t = Number(ahoraS) || Math.floor(Date.now() / 1000);
+  const cands = [];
+  const l = latidoDe(latido);
+  // reposo explícito (no caducado) = «he acabado»: esa misión ya no es ahora.
+  if (l && (l.modo === "trabajando" || l.caducado) && t - l.ts <= FRESCO_S) cands.push(l);
+  const p = presenciaDe(consejero, presencias);
+  if (p && t - p.ts <= FRESCO_S) cands.push(p);
+  cands.sort((a, b) => b.ts - a.ts);
+  const c = cands[0];
+  return c ? { texto: c.texto, estado: "declarado", encargo: c.encargo || null, fuente: c.fuente, ts: c.ts } : null;
+}
+
+/** «Último» = lo más reciente con hora entre lo que declaró (latido, estado) y su histórico. → { texto, ts, fuente, encargo|null } | null */
+export function ultimo(consejero, latido, presencias, hist) {
+  const cands = [];
+  const l = latidoDe(latido); if (l) cands.push({ texto: l.texto, ts: l.ts, fuente: l.fuente, encargo: l.encargo });
+  const p = presenciaDe(consejero, presencias); if (p) cands.push({ texto: p.texto, ts: p.ts, fuente: p.fuente, encargo: null });
+  const h = (hist || [])[0];
+  if (h && (h.hecho || h.ts)) cands.push({ texto: h.titulo, ts: h.hecho || h.ts, fuente: h.dir === "encargado" ? "su último encargo a un DeepAgent" : "su último encargo recibido", encargo: h.encargo });
+  cands.sort((a, b) => b.ts - a.ts);
+  return cands[0] || null;
+}
+
+/** Encargos propios aún abiertos (en curso, acusados, pendientes o bloqueados): van aquí, nunca a «ahora». */
+export function abiertos(consejero, itemsPropios) {
+  const lista = recibidos(itemsPropios, consejero.persona).filter((it) => /^(in_progress|ack|pending|blocked)$/.test(String(it.status || "")));
+  return {
+    total: lista.length, bloqueados: lista.filter((it) => it.status === "blocked").length,
+    recientes: lista.slice(0, 3).map((it) => ({ encargo: Number(it.id), etiqueta: it.etiqueta || "", ts: num(it.ts), estado: estadoVisible(it.status), titulo: titulo(it.text) || "(contenido reservado)" })),
+  };
 }
 
 /** Ficha de un consejero para la página. */
-export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS) {
+export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS, presencias = []) {
   const l = latido && typeof latido === "object" ? latido : null;
   const hist = historico(consejero, itemsPropios, itemsPorAgente, detallePorId);
   return {
     persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto,
-    ahora: ahora(consejero, itemsPropios, itemsPorAgente, l, ahoraS),
+    ahora: ahora(consejero, l, presencias, ahoraS),
+    ultimo: ultimo(consejero, l, presencias, hist),
+    abiertos: abiertos(consejero, itemsPropios),
     latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado } : null,
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,

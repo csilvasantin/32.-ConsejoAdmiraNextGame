@@ -39,3 +39,6 @@
 .cons-nota{margin:8px 0 0;color:var(--accent);font-size:13px}
 .cons-q{margin-left:auto;font:13px/1.2 var(--sans);color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:36px;min-width:200px}
 .cons-q:focus{outline:none;border-color:var(--brand)}
+.cc-ultimo{color:var(--mut);font-weight:500}
+.cc-abiertos{margin:2px 0 0;padding:0 0 0 14px;font:11px/1.4 var(--mono);color:var(--dim)}
+.cc-abiertos li{margin:1px 0;overflow-wrap:anywhere}

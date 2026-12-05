@@ -21,31 +21,51 @@ test("los cuatro leyendas, con su rol y el dominio de su misión principal", () 
     [["Jobs", "CEO", "admira.live"], ["Woz", "CTO", "xpaceos.com"], ["Lucas", "CSO", "pixeria.com"], ["Walt", "CCO", "admira.app"]]);
 });
 
-test("ahora: encargo propio en curso manda; cuenta los otros abiertos", () => {
-  const propios = [it(1, { target_persona: "Wozniak", status: "in_progress", ack_at: AHORA - 50, text: "Mejorar los asistentes de Admira" }),
-    it(2, { target_persona: "Wozniak", status: "in_progress", ts: AHORA - 9 }), it(3, { target_persona: "Wozniak", status: "done" })];
-  const a = lib.ahora(WOZ, propios, {}, { modo: "reposo", mision: "otra cosa" }, AHORA);
-  assert.equal(a.encargo, 2); assert.equal(a.estado, "en curso"); assert.equal(a.otrosEnCurso, 1);
-  assert.match(a.fuente, /bandeja/);
+const pres = (persona, focus, task, haceS) => ({ persona, machine: "GrokBot", runtime: "Grok", focus, task, updated: String(AHORA - haceS) });
+
+test("ahora: un encargo propio abierto y viejo (el #8080 de Woz) NUNCA es «ahora»; va a Abiertos", () => {
+  const propios = [it(8080, { target_persona: "Wozniak", status: "in_progress", ack_at: AHORA - 3 * 86400, ts: AHORA - 3 * 86400, text: "Mejorar los asistentes de Admira" }), it(2, { target_persona: "Wozniak", status: "blocked" })];
+  assert.equal(lib.ahora(WOZ, { modo: "reposo", mision: "3 mejoras Alsea", at: AHORA - 13 * 3600 }, [], AHORA), null);
+  const f = lib.ficha(WOZ, propios, {}, { modo: "reposo", mision: "3 mejoras Alsea", at: AHORA - 13 * 3600 }, {}, AHORA, []);
+  assert.equal(f.ahora, null);
+  assert.equal(f.abiertos.total, 2); assert.equal(f.abiertos.bloqueados, 1); assert.ok(f.abiertos.recientes.some((r) => r.encargo === 8080 && r.titulo === "Mejorar los asistentes de Admira"));
+  assert.doesNotMatch(JSON.stringify(f.ahora), /8080|asistentes/);
 });
 
-test("ahora: sin encargo propio, un encargo reciente suyo a un DeepAgent aún abierto", () => {
-  const deAgentes = { Oraculo: [it(10, { target_persona: "Oraculo", from_name: "status-web · Jobs", status: "pending", text: "Dibuja la bandera de Chipre en ASCII" })] };
-  const a = lib.ahora(JOBS, [], deAgentes, null, AHORA);
-  assert.match(a.texto, /^Esperando a Oraculo: /); assert.equal(a.encargo, 10);
-  // uno de hace más de 24 h no cuenta como «ahora»
-  const viejo = { Oraculo: [it(11, { target_persona: "Oraculo", from_name: "JobsGrokBot", status: "pending", ts: AHORA - 3 * 86400 })] };
-  assert.equal(lib.ahora(JOBS, [], viejo, null, AHORA), null);
+test("ahora: solo una tarea declarada hace < 30 min (latido con misión o estado con foco)", () => {
+  const l = (min, extra = {}) => ({ modo: "trabajando", mision: "Compra de un termostato", at: AHORA - min * 60, caducado: false, ...extra });
+  assert.equal(lib.ahora(WOZ, l(5), [], AHORA).texto, "Compra de un termostato");
+  assert.equal(lib.ahora(WOZ, l(29), [], AHORA).fuente, "latido (consejero_latido)");
+  assert.equal(lib.ahora(WOZ, l(31), [], AHORA), null, "31 min: ya no es ahora");
+  // caducado a los 10 min pero declarado hace 20: sigue siendo una tarea declarada fresca
+  assert.equal(lib.ahora(WOZ, l(20, { modo: "reposo", caducado: true }), [], AHORA).texto, "Compra de un termostato");
+  // reposo explícito: ha acabado
+  assert.equal(lib.ahora(WOZ, l(2, { modo: "reposo", caducado: false }), [], AHORA), null);
+  // sin misión (solo actividad): no hay tarea declarada
+  assert.equal(lib.ahora(JOBS, { modo: "trabajando", mision: null, origen: "actividad agente_encargar", at: AHORA - 10 }, [], AHORA), null);
+  // estado (yokup_presencia): foco fresco de su persona; el de otro consejero no cuenta
+  const ps = [pres("Disney", "Mapa 3D de PortAventura", "Acuse viejo", 10 * 60), pres("Lucas", "Vídeo Ferrari Land", "", 5 * 60)];
+  const a = lib.ahora(WALT, null, ps, AHORA);
+  assert.equal(a.texto, "Mapa 3D de PortAventura"); assert.match(a.fuente, /yokup_presencia/);
+  assert.equal(lib.ahora(WALT, null, [pres("Disney", "Mapa 3D", "", 45 * 60)], AHORA), null);
+  // gana la declaración más reciente
+  assert.equal(lib.ahora(WALT, l(20), [pres("Disney", "Mapa 3D de PortAventura", "", 2 * 60)], AHORA).texto, "Mapa 3D de PortAventura");
 });
 
-test("ahora: latido trabajando vigente; reposo = última misión; sin nada = null (sin inventar)", () => {
-  const trab = lib.ahora(JOBS, [], {}, { modo: "trabajando", mision: null, origen: "actividad agente_encargar", at: AHORA - 10, caducado: false }, AHORA);
-  assert.equal(trab.estado, "trabajando"); assert.match(trab.texto, /DeepAgent/);
-  const cad = lib.ahora(JOBS, [], {}, { modo: "trabajando", mision: null, at: AHORA - 9999, caducado: true }, AHORA);
-  assert.equal(cad, null);
-  const rep = lib.ahora(WOZ, [], {}, { modo: "reposo", mision: "3 mejoras Alsea", encargo: 8140, at: AHORA - 5000 }, AHORA);
-  assert.equal(rep.estado, "en reposo"); assert.equal(rep.encargo, 8140);
-  assert.equal(lib.ahora(WALT, [], {}, null, AHORA), null);
+test("ahora: un encargo reciente a un DeepAgent o en su bandeja tampoco es «ahora» si él no declaró nada", () => {
+  const deAgentes = { Oraculo: [it(10, { target_persona: "Oraculo", from_name: "status-web · Jobs", status: "in_progress", ts: AHORA - 60 })] };
+  const f = lib.ficha(JOBS, [it(11, { target_persona: "Jobs", status: "in_progress", ts: AHORA - 30 })], deAgentes, null, {}, AHORA, []);
+  assert.equal(f.ahora, null);
+});
+
+test("último: lo más reciente con hora (latido, estado o histórico) o null si no hay nada", () => {
+  const hist = [{ titulo: "Cierra tu #8144", ts: AHORA - 4000, hecho: AHORA - 3000, dir: "encargado", encargo: 8146 }];
+  const u = lib.ultimo(JOBS, { mision: "3 mejoras", at: AHORA - 90000 }, [pres("Jobs", "Reposo tras parte", "", 80000)], hist);
+  assert.equal(u.texto, "Cierra tu #8144"); assert.equal(u.ts, AHORA - 3000);
+  const u2 = lib.ultimo(JOBS, { mision: "3 mejoras Alsea", at: AHORA - 50 }, [], hist);
+  assert.equal(u2.texto, "3 mejoras Alsea"); assert.equal(u2.encargo, null);
+  assert.equal(lib.ultimo(WALT, null, [], []), null);
+  assert.doesNotMatch(JSON.stringify(lib.presenciaDe(WALT, [pres("Disney", "Escribe a carlos@admira.com ahora", "", 60)]) || {}), /carlos@/);
 });
 
 test("histórico: une recibidos y encargados a DeepAgents, sin repetidos y por fecha", () => {
@@ -90,7 +110,8 @@ function remoto({ detalle = true } = {}) {
   const vistos = [];
   const f = async (u) => {
     u = String(u); vistos.push(u);
-    if (u.includes("/consejeros/latido")) return new Response(JSON.stringify({ ok: true, consejeros: { Jobs: { modo: "reposo", mision: "Lanzadera", at: AHORA - 60, caducado: false } } }), { status: 200 });
+    if (u.includes("/consejeros/latido")) return new Response(JSON.stringify({ ok: true, consejeros: { Jobs: { modo: "trabajando", mision: "Página Consejeros con datos reales", at: AHORA - 60, caducado: false } } }), { status: 200 });
+    if (u.includes("/api/presence")) return new Response(JSON.stringify({ ok: true, presence: [pres("Disney", "Mapa 3D de PortAventura", "", 120), pres("Wozniak", "misión FLT-102989: Mejorar los asistentes de Admira", "Cierre bloqueado", 3 * 86400)], now: AHORA }), { status: 200 });
     if (u.includes("/api/bot-inbox/")) {
       if (!detalle) return new Response("no", { status: 500 });
       const id = Number(u.split("/").pop());
@@ -110,11 +131,16 @@ test("API: 4 fichas con ahora, histórico y proof of play; la llave de panel no 
   assert.equal(d.ok, true);
   assert.deepEqual(d.consejeros.map((c) => c.nombre), ["Jobs", "Woz", "Lucas", "Walt"]);
   const jobs = d.consejeros[0];
-  assert.equal(jobs.ahora.encargo, 30); assert.equal(jobs.ahora.estado, "en curso");
+  assert.equal(jobs.ahora.texto, "Página Consejeros con datos reales"); assert.equal(jobs.ahora.estado, "declarado");
+  assert.equal(jobs.abiertos.total, 1); // su encargo #30 en curso va a Abiertos, no a «ahora»
+  assert.equal(d.consejeros[3].ahora.texto, "Mapa 3D de PortAventura"); // Walt: estado declarado fresco
+  assert.equal(d.presencia_ok, true);
   assert.deepEqual(jobs.historico.map((e) => [e.encargo, e.dir]).sort((a, b) => a[0] - b[0]), [[30, "recibido"], [31, "encargado"]]);
   assert.ok(jobs.historico.every((e) => e.evidencia && e.evidencia.image.startsWith("https://api.yokup.com/media/")));
   assert.equal(jobs.con_proof, 2);
-  assert.equal(d.consejeros[1].ahora, null); // Woz sin datos → null, no inventado
+  assert.equal(d.consejeros[1].ahora, null); // Woz: su estado declarado es de hace 3 días → no es «ahora», no inventado
+  assert.match(d.consejeros[1].ultimo.texto, /Mejorar los asistentes/); assert.ok(d.consejeros[1].ultimo.ts < AHORA - 86400);
+  assert.equal(d.consejeros[2].ultimo, null); // Lucas sin nada → null
   assert.doesNotMatch(JSON.stringify(d), /LLAVE-SECRETA/);
   assert.ok(vistos.length <= 20, "pocas subpeticiones");
 });
@@ -123,7 +149,7 @@ test("API: sin llave de panel no hay capturas y lo dice (sin_detalle = -1); sin 
   const d = await api.construir({ env: {}, fetchImpl: remoto().f, ahoraS: AHORA });
   assert.equal(d.sin_detalle, -1); assert.ok(d.consejeros[0].historico.every((e) => e.evidencia === null));
   const roto = await api.construir({ env: {}, fetchImpl: async () => new Response("x", { status: 503 }), ahoraS: AHORA });
-  assert.equal(roto.ok, false); assert.equal(roto.consejeros[0].ahora, null); assert.equal(roto.latido_ok, false);
+  assert.equal(roto.ok, false); assert.equal(roto.consejeros[0].ahora, null); assert.equal(roto.consejeros[0].ultimo, null); assert.equal(roto.latido_ok, false); assert.equal(roto.presencia_ok, false);
 });
 
 test("API: es privada: sin cookie 401; con la cookie de la puerta de una persona, 200", async () => {
@@ -139,11 +165,13 @@ test("API: es privada: sin cookie 401; con la cookie de la puerta de una persona
 
 // ── Vista del navegador ─────────────────────────────────────────────────────────────────────────────────────
 test("vista: une ficha y tarjeta de la flota; lo que falta queda en null", () => {
-  const ficha = { persona: "Jobs", nombre: "Jobs", rol: "CEO", proyecto: "admira.live", ahora: { texto: "x", estado: "trabajando" }, latido: { ts: AHORA - 300 }, historico: [{ titulo: "a" }], con_proof: 1 };
+  const ficha = { persona: "Jobs", nombre: "Jobs", rol: "CEO", proyecto: "admira.live", ahora: { texto: "x", estado: "declarado", ts: AHORA - 60 }, ultimo: { texto: "y", ts: AHORA - 60 }, abiertos: { total: 2, bloqueados: 1, recientes: [{ encargo: 1 }] }, latido: { ts: AHORA - 300 }, historico: [{ titulo: "a" }], con_proof: 1 };
   const t = { agente: "Jobs", maquina: "MacBookPro16", haceS: 400, abiertos: 5, bloqueados: 1, hechasHoy: [{}], appMaquinas: [{ corta: "MBP16" }, { corta: "Mini" }] };
   const v = CE.vista(ficha, t, AHORA);
   assert.equal(v.maquina, "MacBookPro16"); assert.equal(v.luz, "verde"); assert.deepEqual(Array.from(v.appsAbiertas), ["MBP16", "Mini"]);
-  assert.equal(v.ultimoLatido, AHORA - 300); assert.equal(v.ultimoLatidoEdad, "hace 5 min"); assert.equal(v.hechasHoy, 1);
+  assert.equal(v.ultimoLatido, AHORA - 300); assert.equal(v.ultimoLatidoEdad, "hace 5 min"); assert.equal(v.hechasHoy, 1); assert.equal(v.abiertos, 2); assert.equal(v.bloqueados, 1); assert.equal(v.abiertosRecientes.length, 1);
+  const sinAhora = CE.vista(Object.assign({}, ficha, { ahora: null }), t, AHORA);
+  assert.equal(sinAhora.luz, "gris"); assert.equal(sinAhora.ahora, null); assert.equal(sinAhora.ultimo.texto, "y");
   const vacio = CE.vista({ persona: "Lucas", nombre: "Lucas", historico: [] }, null, AHORA);
   assert.equal(vacio.maquina, null); assert.equal(vacio.ultimoLatido, null); assert.equal(vacio.abiertos, null); assert.equal(vacio.luz, "gris");
 });
@@ -163,7 +191,7 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
 });
 

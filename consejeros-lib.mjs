@@ -100,6 +100,27 @@ export function capturaDe(detalles) {
   return mejor;
 }
 
+/**
+ * Las dos casillas de captura: Encargo (título Encargo· o Conversación·) y Resultado (Resultado·).
+ * Cada una es la más reciente de su tipo, con hora y número. → { encargo, resultado } (cada uno o null)
+ */
+export function capturasDe(detalles) {
+  let encargo = null, resultado = null;
+  for (const d of detalles || []) {
+    for (const ev of (d && Array.isArray(d.evidencias) ? d.evidencias : [])) {
+      if (!ev || !IMAGEN_OK.test(String(ev.image || ""))) continue;
+      const tipo = tipoCaptura(ev.titulo);
+      if (!tipo) continue;
+      const ts = segundos(ev.captured_at);
+      const item = { image: String(ev.image), tipo, titulo: limpio(String(ev.titulo).replace(TIPO_RE, ""), 110), ts, encargo: Number(d.id || ev.inbox_id) || null };
+      if (tipo === "resultado") {
+        if (!resultado || ts > resultado.ts) resultado = item;
+      } else if (!encargo || ts > encargo.ts) encargo = item;
+    }
+  }
+  return { encargo, resultado };
+}
+
 /** Una línea de histórico. dir = «recibido» (en su bandeja) o «encargado» (lo encargó él a un DeepAgent). */
 export function entrada(it, dir, detalle) {
   const t = titulo((detalle && detalle.text) || it.text);
@@ -255,17 +276,59 @@ export function abiertos(consejero, itemsPropios) {
   };
 }
 
+/** Día natural en Europe/Madrid (YYYY-MM-DD). Acepta segundos o milisegundos. */
+export function diaMadrid(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const ms = n < 1e11 ? n * 1000 : n;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+}
+const CERRADO_HOY = /^(done|completed|failed|blocked)$/;
+
+/**
+ * Contador del día de Madrid: (x/y).
+ * x = encargos suyos (recibidos o enviados a un DeepAgent) cerrados hoy (done/failed/blocked, con hora de cierre).
+ * y = encargos recibidos o enviados hoy, más las misiones que él declaró hoy (misiones_hoy), sin repetir número.
+ * Una declaración sin número suma 1 a y. No usa el recorte del histórico (máx. 12).
+ * → { x, y, cerradas: [id], recibidas: [id], declaradas: n }
+ */
+export function hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahoraS) {
+  const hoy = diaMadrid((Number(ahoraS) || Math.floor(Date.now() / 1000)) * 1000);
+  const esHoy = (ts) => ts && diaMadrid(ts) === hoy;
+  const yIds = new Set(), xIds = new Set();
+  let declaradas = 0;
+  const contar = (it) => {
+    if (!it || !(Number(it.id) > 0)) return;
+    const id = Number(it.id);
+    if (esHoy(num(it.ts))) yIds.add(id);
+    if (CERRADO_HOY.test(String(it.status || "")) && esHoy(num(it.done_at))) xIds.add(id);
+  };
+  for (const it of recibidos(itemsPropios, consejero.persona)) contar(it);
+  for (const it of encargados(itemsPorAgente, consejero)) contar(it);
+  for (const m of Array.isArray(misionesHoy) ? misionesHoy : []) {
+    if (!m || !esHoy(num(m.cuando))) continue;
+    const id = num(m.encargo);
+    if (id) yIds.add(id);
+    else declaradas += 1;
+  }
+  return { x: xIds.size, y: yIds.size + declaradas, cerradas: [...xIds], recibidas: [...yIds], declaradas };
+}
+
 /** Ficha de un consejero para la página. */
 export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS, presencias = [], misionesHoy = []) {
   const l = latido && typeof latido === "object" ? latido : null;
   const hist = historico(consejero, itemsPropios, itemsPorAgente, detallePorId);
+  const dets = idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias, misionesHoy).map((id) => detallePorId && detallePorId[id]).filter(Boolean);
+  const caps = capturasDe(dets);
   return {
     persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto, grupo: consejero.grupo || "leyendas",
     ahora: ahora(consejero, l, presencias, ahoraS),
     ultimo: ultimo(consejero, l, presencias, hist, misionesHoy),
     abiertos: abiertos(consejero, itemsPropios),
     latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado, encargo: num(l.encargo) } : null,
-    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias, misionesHoy).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
+    captura: caps.encargo && caps.resultado ? ((caps.encargo.ts >= caps.resultado.ts) ? caps.encargo : caps.resultado) : (caps.encargo || caps.resultado),
+    capturas: caps,
+    hoy: hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahoraS),
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,
   };

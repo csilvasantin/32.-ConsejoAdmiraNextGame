@@ -81,6 +81,38 @@ test("captura: el tipo va al principio del título; sin tipo, sin imagen de Yoku
   assert.equal(c.tipo, "resultado"); assert.equal(c.titulo, "b"); assert.equal(c.encargo, 1); assert.equal(c.ts, 1796473500);
   assert.equal(lib.capturaDe([]), null); assert.equal(lib.capturaDe(null), null);
   assert.doesNotMatch(JSON.stringify(lib.capturaDe([{ id: 3, evidencias: [ev("Resultado · escribe a carlos@admira.com", 1796473500000)] }])), /carlos@/);
+  const dos = lib.capturasDe(d);
+  assert.equal(dos.resultado.titulo, "b"); assert.equal(dos.resultado.encargo, 1);
+  assert.equal(dos.encargo.tipo, "encargo"); assert.equal(dos.encargo.titulo, "a");
+  const conv = lib.capturasDe([{ id: 9, evidencias: [ev("Conversación · con Carlos", 1796474000000)] }]);
+  assert.equal(conv.encargo.tipo, "conversación"); assert.equal(conv.resultado, null);
+  assert.deepEqual(lib.capturasDe([]), { encargo: null, resultado: null });
+});
+
+test("hoyDe: (x/y) del día de Madrid, sin repetir y sin contar lo de ayer; una declaración sin número suma a y", () => {
+  assert.equal(lib.diaMadrid(AHORA * 1000), "2026-12-05");
+  const ayer = AHORA - 86400;
+  const propios = [
+    it(10, { target_persona: "Jobs", status: "done", ts: AHORA - 100, done_at: AHORA - 50, text: "Parte del día" }),
+    it(11, { target_persona: "Jobs", status: "in_progress", ts: AHORA - 200, text: "Abierto hoy" }),
+    it(12, { target_persona: "Jobs", status: "done", ts: ayer, done_at: ayer, text: "Cerrado ayer" }),
+    it(13, { target_persona: "Jobs", status: "done", ts: ayer, done_at: AHORA - 30, text: "Recibido ayer, cerrado hoy" }),
+  ];
+  const deAgentes = { Neo: [it(10, { target_persona: "Neo", from_name: "status-web · Jobs", status: "done", ts: AHORA - 100, done_at: AHORA - 50 }), it(20, { target_persona: "Neo", from_name: "status-web · Jobs", status: "pending", ts: AHORA - 80 })] };
+  const hoyM = [
+    { mision: "Página Consejeros", encargo: 10, cuando: AHORA - 90 },
+    { mision: "Casilla de captura", encargo: null, cuando: AHORA - 40 },
+    { mision: "De ayer", encargo: 99, cuando: ayer },
+  ];
+  const h = lib.hoyDe(JOBS, propios, deAgentes, hoyM, AHORA);
+  // y: 10 y 11 recibidos hoy, 20 enviado hoy, declaración sin número; 10 no se repite. 12/13/99 no son de hoy en y (13 se recibió ayer).
+  assert.equal(h.y, 4); assert.equal(h.x, 2); // 10 cerrado hoy y 13 cerrado hoy (recibido ayer)
+  assert.ok(h.cerradas.includes(10) && h.cerradas.includes(13));
+  assert.equal(h.declaradas, 1);
+  const cero = lib.hoyDe(WALT, [], {}, [], AHORA);
+  assert.deepEqual(cero, { x: 0, y: 0, cerradas: [], recibidas: [], declaradas: 0 });
+  const f = lib.ficha(JOBS, propios, deAgentes, null, {}, AHORA, [], hoyM);
+  assert.equal(f.hoy.x, 2); assert.equal(f.hoy.y, 4);
 });
 
 test("grupos: leyendas por defecto, actuales son Musk Huang Murati Lasseter, sin inventar proyecto", () => {
@@ -240,6 +272,8 @@ test("vista: une ficha y tarjeta de la flota; lo que falta queda en null", () =>
   assert.equal(sinAhora.luz, null); assert.equal(sinAhora.ahora, null); assert.equal(sinAhora.ultimo.texto, "y");
   const vacio = CE.vista({ persona: "Lucas", nombre: "Lucas", historico: [] }, null, AHORA);
   assert.equal(vacio.maquina, null); assert.equal(vacio.ultimoLatido, null); assert.equal(vacio.abiertos, null); assert.equal(vacio.luz, null);
+  const conHoy = CE.vista(Object.assign({}, ficha, { hoy: { x: 2, y: 5 } }), t, AHORA);
+  assert.equal(conHoy.hoy.x, 2); assert.equal(conHoy.hoy.y, 5); assert.equal(conHoy.hechasHoy, 2);
 });
 
 test("piloto de grupo: Grok Bot abierto enciende a los 4 leyendas; el que trabaja sale amarillo; los actuales siguen apagados", () => {
@@ -323,7 +357,7 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
 });
 

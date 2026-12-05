@@ -53,7 +53,9 @@
       abiertos: ab ? ab.total : (t && t.abiertos != null ? t.abiertos : null),
       bloqueados: ab ? ab.bloqueados : (t && t.bloqueados != null ? t.bloqueados : null),
       abiertosRecientes: ab && Array.isArray(ab.recientes) ? ab.recientes : [],
-      hechasHoy: t && Array.isArray(t.hechasHoy) ? t.hechasHoy.length : null,
+      hoy: f.hoy || null,
+      hechasHoy: f.hoy ? f.hoy.x : (t && Array.isArray(t.hechasHoy) ? t.hechasHoy.length : null),
+      capturas: f.capturas || null,
       historico: Array.isArray(f.historico) ? f.historico : [],
       conProof: f.con_proof || 0,
     };

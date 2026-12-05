@@ -110,7 +110,7 @@
     }
     var title = t.agente + " · " + estTxt + (t.actividadPorque ? " — " + t.actividadPorque : t.motivo ? " — " + t.motivo : "") + (t.conectadoPor ? " · " + t.conectadoPor : "") + "\n" +
       (ab == null ? "" : T("Encargos abiertos: ", "Open tasks: ") + ab + (t.bloqueados ? " (" + t.bloqueados + T(" bloqueados", " blocked") + ")" : "") + "\n") + tq;
-    return '<a class="ar ' + est + (con === true ? " con" : con === false ? " descon" : "") + '" href="/asignaciones/" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
+    return '<a class="ar ' + est + (con === true ? " con" : con === false ? " descon" : "") + '" href="/consejeros/" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
       '<span class="ar-dot" aria-hidden="true"></span><span class="ar-n">' + esc(t.agente) + "</span>" + nHoy(t) + enc + q + "</a>";
   }
 

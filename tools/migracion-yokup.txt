@@ -9,7 +9,7 @@
 # añadir su línea aquí y relanzar tools/sync-yokup.sh — no hay más sitios que tocar.
 #
 # TODAS: la lista completa de páginas de la plataforma, para poder calcular las pendientes.
-TODAS = dashboard objetivos decisiones misiones tareas informes notificaciones equipo status asistencia app admira-live asignaciones normativa highscore consumos
+TODAS = dashboard objetivos decisiones misiones tareas informes notificaciones equipo status asistencia app admira-live normativa highscore consumos
 
 highscore | highscore.html highscoreDetail.html highscore-daily-record.js highscore-desktop-app.js highscore-race.js highscore-race-bonus.js highscore-work-clock.js highscore-runner-state.css highscore-detail.js highscore-detail-page.js yk-frame.css yk-frame.js yk-agent-identity.js yk-avatar.js img/highscore-podio-pixel.png img/highscore-podio-pixel.webp img/highscore-presite-decathlon.webp media/trackfield-1722.mp3
 
@@ -67,8 +67,8 @@ objetivos con puerta | objetivos.html yk-objetivos-grid.js yk-display-ref.js yk-
 # sesión, así que va SIN puerta (como el Highscore y Consumos).
 normativa | normativa.html app/apple-touch-icon.png
 
-# Asignaciones: censo de responsables por proyecto. Escribe → con puerta. Vive en subcarpeta.
-asignaciones con puerta | asignaciones/index.html app/apple-touch-icon.png
+# Asignaciones YA NO viaja (Carlos, 5-dic-2026): pasó a llamarse Consejeros y es página propia de admira.live
+# (consejeros/index.html, con las tarjetas de los 4 consejeros). asignaciones/index.html es solo el alias que redirige.
 
 # admira.live · encolados: el visor de la cola de AgoraMatrix de admira.live. Escribe por bot.yokup.com → con puerta.
 admira-live con puerta | admira-live.html avatar-widget.js app/apple-touch-icon.png

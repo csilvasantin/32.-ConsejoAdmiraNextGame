@@ -1,0 +1,140 @@
+/* /consejeros — los cuatro consejeros leyendas (Jobs, Woz, Lucas, Walt): qué hace cada uno ahora y su histórico.
+ * Carlos, 5-dic-2026 12:42. Datos: /api/consejeros/estado (ficha + histórico + proof of play) y /api/flota/trabajando
+ * (máquina, latido, abiertos). Solo datos reales: lo que falta se escribe «sin dato». */
+(function () {
+  "use strict";
+  var CE = window.ConsejerosEstado;
+  var API = "/api/consejeros/estado", FLOTA = "/api/flota/trabajando", CADA_MS = 60000;
+  var AVATAR = { Jobs: "jobs", Wozniak: "wozniak", Lucas: "lucas", Disney: "disney" };
+  var $ = function (id) { return document.getElementById(id); };
+  var datos = { api: null, flota: null }, q = "", abiertos = {};
+
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  }
+  var SIN = "sin dato";
+
+  function filaDato(dl, k, v, aviso) {
+    dl.appendChild(el("dt", "", k));
+    dl.appendChild(el("dd", aviso ? "cc-sin" : "", v == null || v === "" ? SIN : v));
+  }
+
+  function lineaHistorico(e, sinLectura) {
+    var li = el("li", "cc-h cc-h-" + String(e.estado || "x").replace(/[^a-z_]/g, ""));
+    var cab = el("div", "cc-h-cab");
+    cab.appendChild(el("span", "cc-h-cuando", CE.fecha(e.ts) || SIN));
+    cab.appendChild(el("span", "cc-h-id", e.etiqueta || ("#" + e.encargo)));
+    cab.appendChild(el("span", "cc-h-estado", e.estado === "done" ? "hecho" : e.estado === "in_progress" ? "en curso" : e.estado === "pending" ? "pendiente" : e.estado === "ack" ? "acusado" : e.estado === "blocked" ? "bloqueado" : e.estado === "cancelled" ? "anulado" : e.estado === "failed" ? "fallido" : (e.estado || SIN).replace(/_/g, " ")));
+    li.appendChild(cab);
+    li.appendChild(el("p", "cc-h-que", e.titulo));
+    var quien = e.dir === "encargado" ? "Encargó a " + (e.con || SIN) : "Recibido de " + (e.con || SIN);
+    li.appendChild(el("p", "cc-h-con", quien + (e.proyecto ? " · " + e.proyecto : "") + (e.hecho ? " · cerrado " + CE.fecha(e.hecho) : "")));
+    var ev = e.evidencia;
+    if (ev && /^https:\/\/api\.yokup\.com\/media\//.test(ev.image || "")) {
+      var a = el("a", "cc-prueba");
+      a.href = ev.image; a.target = "_blank"; a.rel = "noopener";
+      a.title = (ev.titulo || "Proof of play") + " · " + (e.etiqueta || "#" + e.encargo);
+      var im = el("img"); im.src = ev.image; im.alt = "Proof of play del encargo " + (e.etiqueta || e.encargo); im.loading = "lazy";
+      a.appendChild(im); a.appendChild(el("span", "", "Proof of play"));
+      li.appendChild(a);
+    } else if (e.estado === "done") {
+      li.appendChild(el("p", "cc-sin-proof", sinLectura ? "Proof of play: no se puede leer desde aquí" : "Sin proof of play"));
+    }
+    return li;
+  }
+
+  function tarjeta(v, sinLectura) {
+    var art = el("article", "cc cc-" + v.luz);
+    var cab = el("div", "cc-cab");
+    var img = el("img"); img.alt = ""; img.loading = "lazy";
+    img.src = "/avatars/" + (AVATAR[v.persona] || CE.norm(v.persona)) + ".jpg";
+    cab.appendChild(img);
+    var quien = el("div", "cc-quien");
+    quien.appendChild(el("div", "cc-nom", v.nombre || v.persona));
+    quien.appendChild(el("div", "cc-rol", (v.rol || SIN) + " · " + (v.proyecto || SIN)));
+    cab.appendChild(quien);
+    var led = el("span", "cc-led"); led.title = v.luz === "verde" ? "Con trabajo en curso" : "Sin trabajo en curso ahora";
+    cab.appendChild(led);
+    art.appendChild(cab);
+
+    art.appendChild(el("p", "cc-etq", "Ahora"));
+    var a = v.ahora;
+    if (a) {
+      art.appendChild(el("p", "cc-ahora", a.texto));
+      var sub = [];
+      if (a.etiqueta) sub.push(a.etiqueta); else if (a.encargo) sub.push("#" + a.encargo);
+      sub.push(a.estado);
+      var ed = a.ts ? CE.edad(Math.floor(Date.now() / 1000) - a.ts) : null;
+      if (ed) sub.push(ed);
+      if (a.otrosEnCurso > 0) sub.push("+" + a.otrosEnCurso + " más en curso");
+      art.appendChild(el("p", "cc-ahora-sub", sub.join(" · ")));
+    } else {
+      art.appendChild(el("p", "cc-ahora cc-sin", "Sin tarea declarada · " + SIN));
+    }
+
+    var dl = el("dl", "cc-datos");
+    filaDato(dl, "Máquina", v.maquina, !v.maquina);
+    filaDato(dl, "Grok Bot abierto en", v.appsAbiertas.length ? v.appsAbiertas.join(" · ") : null, !v.appsAbiertas.length);
+    filaDato(dl, "Último latido", v.ultimoLatidoEdad, !v.ultimoLatidoEdad);
+    filaDato(dl, "Hechas hoy", v.hechasHoy != null ? String(v.hechasHoy) : null, v.hechasHoy == null);
+    filaDato(dl, "Abiertos", v.abiertos != null ? v.abiertos + (v.bloqueados ? " · " + v.bloqueados + " bloqueado" + (v.bloqueados > 1 ? "s" : "") : "") : null, v.abiertos == null);
+    art.appendChild(dl);
+
+    var lista = CE.filtrar(v.historico, q);
+    var det = el("details", "cc-hist");
+    det.dataset.persona = v.persona;
+    if (abiertos[v.persona] || q) det.open = true;
+    det.addEventListener("toggle", function () { abiertos[v.persona] = det.open; });
+    var sm = el("summary", "", "Histórico · " + lista.length + (q ? " de " + v.historico.length : "") + (v.conProof ? " · " + v.conProof + " con proof of play" : ""));
+    det.appendChild(sm);
+    if (!lista.length) det.appendChild(el("p", "cc-sin", v.historico.length ? "Nada coincide con la búsqueda" : "Sin histórico · " + SIN));
+    else { var ul = el("ul", "cc-hl"); lista.forEach(function (e) { ul.appendChild(lineaHistorico(e, sinLectura)); }); det.appendChild(ul); }
+    art.appendChild(det);
+    return art;
+  }
+
+  function pintar() {
+    var cont = $("cons"), nota = $("cons-nota"), lect = $("cons-lectura");
+    var api = datos.api, ahoraS = Math.floor(Date.now() / 1000);
+    cont.textContent = "";
+    if (!api || !Array.isArray(api.consejeros)) {
+      cont.appendChild(el("p", "cons-vacio", "No se puede leer a los consejeros ahora mismo · " + SIN));
+      nota.hidden = false; nota.textContent = "Si la página pide sesión, entra con tu cuenta de admira.live y recarga.";
+      lect.textContent = "sin lectura";
+      return;
+    }
+    var tarjetas = (datos.flota && datos.flota.tarjetas) || [];
+    api.consejeros.forEach(function (f) { cont.appendChild(tarjeta(CE.vista(f, CE.tarjetaDe(tarjetas, f.persona), ahoraS), api.sin_detalle === -1)); });
+    var hora = api.hora ? new Date(api.hora).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) : null;
+    lect.textContent = "los 4 leyendas · qué hacen ahora y su histórico · leído a las " + (hora || SIN) + " (hora de Madrid)";
+    var avisos = [];
+    if (api.sin_bandeja) avisos.push("la bandeja de " + api.sin_bandeja + " agente(s) no respondió");
+    if (!api.latido_ok) avisos.push("el latido de los consejeros no respondió");
+    if (!datos.flota) avisos.push("la flota no respondió: máquina y abiertos salen «sin dato»");
+    nota.hidden = !avisos.length; nota.textContent = avisos.length ? "Aviso: " + avisos.join(" · ") + "." : "";
+  }
+
+  function pedir(url) {
+    return fetch(url, { credentials: "same-origin", headers: { accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function cargar() {
+    return Promise.all([pedir(API), pedir(FLOTA)]).then(function (r) { datos.api = r[0]; datos.flota = r[1]; pintar(); });
+  }
+
+  function buscador() {
+    var cab = document.querySelector(".cons-sec .capa");
+    if (!cab || $("cons-q")) return;
+    var inp = el("input", "cons-q"); inp.id = "cons-q"; inp.type = "search"; inp.autocomplete = "off";
+    inp.placeholder = "buscar en los históricos…"; inp.setAttribute("aria-label", "Buscar en el histórico de los consejeros");
+    inp.addEventListener("input", function () { q = inp.value; pintar(); });
+    cab.appendChild(inp);
+  }
+
+  buscador();
+  cargar();
+  window.setInterval(cargar, CADA_MS);
+})();

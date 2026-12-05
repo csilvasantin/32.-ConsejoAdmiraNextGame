@@ -46,6 +46,31 @@
     return li;
   }
 
+  var COMO = "yokup_evidencia (conector de su silla) · encargo = nº de su último encargo · titulo = «Resultado · …», «Encargo · …» o «Conversación · …» · imagen_base64 o imagen_url (captura real).";
+
+  // Casilla de captura del estado (proof of play del consejero): resultado, encargo o conversación, con su hora.
+  function casillaCaptura(v, sinLectura, ahoraS) {
+    var box = el("div", "cc-cap");
+    box.appendChild(el("p", "cc-etq", "Captura del estado"));
+    var c = v.captura;
+    if (c && /^https:\/\/api\.yokup\.com\/media\//.test(c.image || "")) {
+      var a = el("a", "cc-cap-img");
+      a.href = c.image; a.target = "_blank"; a.rel = "noopener";
+      a.title = "Captura de " + c.tipo + " · " + (c.titulo || "");
+      var im = el("img"); im.src = c.image; im.alt = "Captura (" + c.tipo + ") de " + v.nombre; im.loading = "lazy";
+      a.appendChild(im);
+      box.appendChild(a);
+      box.appendChild(el("p", "cc-cap-pie", c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1) + " · " + (CE.fecha(c.ts) || SIN) + " (" + (CE.edad(ahoraS - c.ts) || SIN) + ")" + (c.encargo ? " · #" + c.encargo : "") + (c.titulo ? " · " + c.titulo : "")));
+    } else {
+      box.appendChild(el("p", "cc-sin-proof", sinLectura ? "Captura: no se puede leer desde aquí" : "Sin captura"));
+    }
+    var d = el("details", "cc-como");
+    d.appendChild(el("summary", "", "Cómo se declara"));
+    d.appendChild(el("p", "", COMO));
+    box.appendChild(d);
+    return box;
+  }
+
   function tarjeta(v, sinLectura) {
     var art = el("article", "cc cc-" + v.luz);
     var cab = el("div", "cc-cab");
@@ -95,6 +120,8 @@
       });
       art.appendChild(ul2);
     }
+
+    art.appendChild(casillaCaptura(v, sinLectura, ahoraS));
 
     var lista = CE.filtrar(v.historico, q);
     var det = el("details", "cc-hist");

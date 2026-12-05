@@ -45,6 +45,8 @@ export function remitenteVisible(fromName) {
   return s && !PRIVADO.test(s) ? s.slice(0, 48) : null;
 }
 
+/** captured_at de Yokup viene en milisegundos; el resto de la página va en segundos. */
+const segundos = (v) => { const n = Number(v) || 0; return n > 1e11 ? Math.floor(n / 1000) : n; };
 const num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
 
 /** Última captura con imagen de un encargo con detalle (item.evidencias): { image, titulo, ts } o null. */
@@ -52,8 +54,36 @@ export function evidenciaDe(detalle) {
   let mejor = null;
   for (const ev of (detalle && Array.isArray(detalle.evidencias) ? detalle.evidencias : [])) {
     if (!ev || !IMAGEN_OK.test(String(ev.image || ""))) continue;
-    const ts = Number(ev.captured_at || 0);
+    const ts = segundos(ev.captured_at);
     if (!mejor || ts > mejor.ts) mejor = { image: String(ev.image), titulo: String(ev.titulo || "").slice(0, 160), ts };
+  }
+  return mejor;
+}
+
+/** Tipos de captura de estado (proof of play de un consejero). El tipo va al principio del título de la evidencia:
+ *  «Resultado · …», «Encargo · …» o «Conversación · …» (yokup_evidencia, campo titulo). */
+export const TIPOS_CAPTURA = { resultado: "resultado", encargo: "encargo", conversacion: "conversación" };
+const TIPO_RE = /^\s*(resultado|encargo|conversaci[oó]n)\s*[·:\-—]\s*/i;
+export function tipoCaptura(tituloEv) {
+  const m = TIPO_RE.exec(String(tituloEv || ""));
+  return m ? TIPOS_CAPTURA[sinTilde(m[1])] : null;
+}
+
+/**
+ * Captura del estado de un consejero: la más reciente, entre los detalles de sus encargos recientes, cuya evidencia
+ * lleva imagen de api.yokup.com y un título con tipo (Resultado/Encargo/Conversación). Las capturas sin tipo
+ * (highscore de inicio y cierre, etc.) no cuentan: no son un pantallazo del estado. → { image, tipo, titulo, ts, encargo } | null
+ */
+export function capturaDe(detalles) {
+  let mejor = null;
+  for (const d of detalles || []) {
+    for (const ev of (d && Array.isArray(d.evidencias) ? d.evidencias : [])) {
+      if (!ev || !IMAGEN_OK.test(String(ev.image || ""))) continue;
+      const tipo = tipoCaptura(ev.titulo);
+      if (!tipo) continue;
+      const ts = segundos(ev.captured_at);
+      if (!mejor || ts > mejor.ts) mejor = { image: String(ev.image), tipo, titulo: limpio(String(ev.titulo).replace(TIPO_RE, ""), 110), ts, encargo: Number(d.id || ev.inbox_id) || null };
+    }
   }
   return mejor;
 }
@@ -109,7 +139,9 @@ export function historico(consejero, itemsPropios, itemsPorAgente, detallePorId 
 
 /** Ids de los encargos de los que conviene leer el detalle (capturas): los más recientes del histórico. */
 export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE) {
-  return historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo);
+  // + sus 2 últimos encargos recibidos: yokup_evidencia solo deja colgar la captura de un encargo suyo.
+  const propios = recibidos(itemsPropios, consejero.persona).slice(0, 2).map((it) => Number(it.id));
+  return [...new Set([...historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo), ...propios])];
 }
 
 /** Una tarea declarada solo cuenta como «ahora» si es de hace menos de 30 minutos (Carlos, 5-dic-2026 13:17). */
@@ -192,6 +224,7 @@ export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePo
     ultimo: ultimo(consejero, l, presencias, hist),
     abiertos: abiertos(consejero, itemsPropios),
     latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado } : null,
+    captura: capturaDe(idsParaDetalle(consejero, itemsPropios, itemsPorAgente).map((id) => detallePorId && detallePorId[id]).filter(Boolean)),
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,
   };

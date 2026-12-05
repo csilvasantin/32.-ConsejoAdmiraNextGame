@@ -68,6 +68,20 @@ test("último: lo más reciente con hora (latido, estado o histórico) o null si
   assert.doesNotMatch(JSON.stringify(lib.presenciaDe(WALT, [pres("Disney", "Escribe a carlos@admira.com ahora", "", 60)]) || {}), /carlos@/);
 });
 
+test("captura: el tipo va al principio del título; sin tipo, sin imagen de Yokup o de otro dominio no cuenta; gana la más reciente", () => {
+  assert.equal(lib.tipoCaptura("Resultado · página /consejeros r492"), "resultado");
+  assert.equal(lib.tipoCaptura("encargo: pantallazo en Grok Bot, 13:30"), "encargo");
+  assert.equal(lib.tipoCaptura("Conversacion — con Carlos"), "conversación");
+  assert.equal(lib.tipoCaptura("highscore cierre"), null);
+  assert.equal(lib.tipoCaptura("Resultados varios"), null);
+  const ev = (titulo, ts, image = "https://api.yokup.com/media/x.png") => ({ titulo, captured_at: ts, image });
+  const d = [{ id: 1, evidencias: [ev("Encargo · a", 1796473000000), ev("Resultado · b", 1796473500000), ev("Resultado · c", 1796473999999, "https://evil.example/x.png"), ev("sin tipo", 1796474000000)] }, { id: 2, evidencias: [ev("Conversación · d", 1796470000000)] }];
+  const c = lib.capturaDe(d);
+  assert.equal(c.tipo, "resultado"); assert.equal(c.titulo, "b"); assert.equal(c.encargo, 1); assert.equal(c.ts, 1796473500);
+  assert.equal(lib.capturaDe([]), null); assert.equal(lib.capturaDe(null), null);
+  assert.doesNotMatch(JSON.stringify(lib.capturaDe([{ id: 3, evidencias: [ev("Resultado · escribe a carlos@admira.com", 1796473500000)] }])), /carlos@/);
+});
+
 test("histórico: une recibidos y encargados a DeepAgents, sin repetidos y por fecha", () => {
   const propios = [it(5, { target_persona: "Jobs", ts: AHORA - 500 })];
   const deAgentes = {
@@ -115,7 +129,7 @@ function remoto({ detalle = true } = {}) {
     if (u.includes("/api/bot-inbox/")) {
       if (!detalle) return new Response("no", { status: 500 });
       const id = Number(u.split("/").pop());
-      return new Response(JSON.stringify({ ok: true, item: { id, text: `Texto completo ${id}`, evidencias: [{ image: "https://api.yokup.com/media/p.png", titulo: "Resultado", captured_at: 5 }] } }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, item: { id, text: `Texto completo ${id}`, evidencias: [{ image: "https://api.yokup.com/media/p.png", titulo: "Resultado", captured_at: 5 }, ...(id === 30 ? [{ image: "https://api.yokup.com/media/c.png?yk_exp=1", titulo: "Conversación · Carlos pide el pantallazo · 13:31 Madrid", captured_at: (AHORA - 120) * 1000 }, { image: "https://api.yokup.com/media/h.png", titulo: "highscore inicio", captured_at: (AHORA - 5) * 1000 }] : [])] } }), { status: 200 });
     }
     const p = new URL(u).searchParams.get("persona");
     const items = p === "Jobs" ? [it(30, { target_persona: "Jobs", status: "in_progress", text: "Parte del día" })]
@@ -141,6 +155,9 @@ test("API: 4 fichas con ahora, histórico y proof of play; la llave de panel no 
   assert.equal(d.consejeros[1].ahora, null); // Woz: su estado declarado es de hace 3 días → no es «ahora», no inventado
   assert.match(d.consejeros[1].ultimo.texto, /Mejorar los asistentes/); assert.ok(d.consejeros[1].ultimo.ts < AHORA - 86400);
   assert.equal(d.consejeros[2].ultimo, null); // Lucas sin nada → null
+  // casilla de captura: Jobs tiene una de conversación (ms → s); las sin tipo (highscore, «Resultado» pelado) no cuentan; el resto, null
+  assert.deepEqual(jobs.captura, { image: "https://api.yokup.com/media/c.png?yk_exp=1", tipo: "conversación", titulo: "Carlos pide el pantallazo · 13:31 Madrid", ts: AHORA - 120, encargo: 30 });
+  assert.deepEqual(d.consejeros.slice(1).map((c) => c.captura), [null, null, null]);
   assert.doesNotMatch(JSON.stringify(d), /LLAVE-SECRETA/);
   assert.ok(vistos.length <= 20, "pocas subpeticiones");
 });
@@ -191,7 +208,7 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
 });
 

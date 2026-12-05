@@ -36,22 +36,24 @@
   /** Vista de un consejero: ficha de la API + tarjeta de la flota (cualquiera de las dos puede faltar). */
   function vista(ficha, tarjeta, ahoraS) {
     var f = ficha || {}, t = tarjeta || null;
-    var ahora = f.ahora || null;
+    var ahora = f.ahora || null, ultimoDecl = f.ultimo || null, ab = f.abiertos || null;
     var ts = [];
     if (f.latido && f.latido.ts) ts.push(f.latido.ts);
     if (t && t.haceS != null && ahoraS) ts.push(ahoraS - t.haceS);
     var ultimo = ts.length ? Math.max.apply(null, ts) : null;
     var otras = [];
     if (t && Array.isArray(t.appMaquinas)) t.appMaquinas.forEach(function (m) { if (m && m.corta) otras.push(m.corta); });
-    var viva = !!(ahora && (ahora.estado === "en curso" || ahora.estado === "trabajando" || ahora.estado === "acusado"));
+    // «Ahora» solo existe si el consejero declaró una tarea hace < 30 min (lo decide la API); aquí solo se pinta.
+    var viva = !!ahora;
     return {
       persona: f.persona || (t && t.agente) || "", nombre: f.nombre || "", rol: f.rol || "", proyecto: f.proyecto || "",
-      ahora: ahora, luz: viva ? "verde" : "gris",
+      ahora: ahora, ultimo: ultimoDecl, luz: viva ? "verde" : "gris",
       maquina: (t && t.maquina) || null,
       appsAbiertas: otras,
       ultimoLatido: ultimo, ultimoLatidoEdad: ultimo && ahoraS ? edad(ahoraS - ultimo) : null,
-      abiertos: t && t.abiertos != null ? t.abiertos : null,
-      bloqueados: t && t.bloqueados != null ? t.bloqueados : null,
+      abiertos: ab ? ab.total : (t && t.abiertos != null ? t.abiertos : null),
+      bloqueados: ab ? ab.bloqueados : (t && t.bloqueados != null ? t.bloqueados : null),
+      abiertosRecientes: ab && Array.isArray(ab.recientes) ? ab.recientes : [],
       hechasHoy: t && Array.isArray(t.hechasHoy) ? t.hechasHoy.length : null,
       historico: Array.isArray(f.historico) ? f.historico : [],
       conProof: f.con_proof || 0,

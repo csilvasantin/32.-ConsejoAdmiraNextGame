@@ -61,18 +61,23 @@
     art.appendChild(cab);
 
     art.appendChild(el("p", "cc-etq", "Ahora"));
-    var a = v.ahora;
+    var a = v.ahora, u = v.ultimo, ahoraS = Math.floor(Date.now() / 1000);
     if (a) {
+      // Solo una tarea declarada por el propio consejero hace menos de 30 min.
       art.appendChild(el("p", "cc-ahora", a.texto));
-      var sub = [];
-      if (a.etiqueta) sub.push(a.etiqueta); else if (a.encargo) sub.push("#" + a.encargo);
-      sub.push(a.estado);
-      var ed = a.ts ? CE.edad(Math.floor(Date.now() / 1000) - a.ts) : null;
-      if (ed) sub.push(ed);
-      if (a.otrosEnCurso > 0) sub.push("+" + a.otrosEnCurso + " más en curso");
+      var sub = ["declarado " + (CE.edad(ahoraS - a.ts) || SIN)];
+      if (a.encargo) sub.push("#" + a.encargo);
+      sub.push(a.fuente);
       art.appendChild(el("p", "cc-ahora-sub", sub.join(" · ")));
+    } else if (u) {
+      art.appendChild(el("p", "cc-ahora cc-ultimo", "Último: " + u.texto));
+      var sub2 = [(CE.fecha(u.ts) || SIN) + " (" + (CE.edad(ahoraS - u.ts) || SIN) + ")"];
+      if (u.encargo) sub2.push("#" + u.encargo);
+      sub2.push(u.fuente);
+      sub2.push("sin tarea declarada en los últimos 30 min");
+      art.appendChild(el("p", "cc-ahora-sub", sub2.join(" · ")));
     } else {
-      art.appendChild(el("p", "cc-ahora cc-sin", "Sin tarea declarada · " + SIN));
+      art.appendChild(el("p", "cc-ahora cc-sin", "Sin declarar"));
     }
 
     var dl = el("dl", "cc-datos");
@@ -82,6 +87,14 @@
     filaDato(dl, "Hechas hoy", v.hechasHoy != null ? String(v.hechasHoy) : null, v.hechasHoy == null);
     filaDato(dl, "Abiertos", v.abiertos != null ? v.abiertos + (v.bloqueados ? " · " + v.bloqueados + " bloqueado" + (v.bloqueados > 1 ? "s" : "") : "") : null, v.abiertos == null);
     art.appendChild(dl);
+    if (v.abiertosRecientes.length) {
+      var ul2 = el("ul", "cc-abiertos");
+      v.abiertosRecientes.forEach(function (o) {
+        var li = el("li", "", (o.etiqueta || "#" + o.encargo) + " · " + o.estado + " · " + (CE.edad(ahoraS - o.ts) || SIN) + " · " + o.titulo);
+        ul2.appendChild(li);
+      });
+      art.appendChild(ul2);
+    }
 
     var lista = CE.filtrar(v.historico, q);
     var det = el("details", "cc-hist");
@@ -113,6 +126,7 @@
     var avisos = [];
     if (api.sin_bandeja) avisos.push("la bandeja de " + api.sin_bandeja + " agente(s) no respondió");
     if (!api.latido_ok) avisos.push("el latido de los consejeros no respondió");
+    if (api.presencia_ok === false) avisos.push("el estado declarado de los consejeros no respondió");
     if (!datos.flota) avisos.push("la flota no respondió: máquina y abiertos salen «sin dato»");
     nota.hidden = !avisos.length; nota.textContent = avisos.length ? "Aviso: " + avisos.join(" · ") + "." : "";
   }

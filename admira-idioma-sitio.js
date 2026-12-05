@@ -466,7 +466,7 @@
   "Hechas hoy": "Done today",
   "Abiertos": "Open",
   "Grok Bot abierto en": "Grok Bot open on",
-  "Sin tarea declarada · sin dato": "No declared task · no data",
+  "Sin declarar": "Not declared",
   "Sin proof of play": "No proof of play",
   "los 4 leyendas · qué hacen ahora y su histórico": "the 4 legends · what they are doing now and their history",
   "Consejo, aquí).": "Council, here).",

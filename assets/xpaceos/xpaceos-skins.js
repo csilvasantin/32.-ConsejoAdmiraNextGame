@@ -14,7 +14,7 @@
   var SKINS = ["win95", "generico", "xpaceos", "matrix"];
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix" };
   var CSS_BASE = "/assets/xpaceos/";
-  var CSS_V = "?v=20261205-skins1";
+  var CSS_V = "?v=20261205-movil2";
   var html = root.document.documentElement;
   var current = "win95";
   var orig = null;       // textos originales del arranque / menú Inicio, para restaurarlos al volver a win95
@@ -82,9 +82,66 @@
     var frameOff = base.frameOff, ext = base.ext;
     if (skin === "xpaceos" || skin === "generico") frameOff = true;   // sin marco de monitor beige
     if (skin === "generico" && movilNormal()) { ext = true; frameOff = true; } // escritorio a pantalla completa (modo Extended ya existente)
+    var mov = skin === "generico" && movilNormal();
     html.classList.toggle("crt-frame-off", frameOff);
     html.classList.toggle("crt-extended", ext);
+    html.classList.toggle("xp-movil", mov);
+    viewportCover(mov);
+    movilUi(mov);
+    chip(skin === "xpaceos" || mov);
     if (typeof root.fit === "function") { try { root.fit(); } catch (e) {} }
+  }
+
+  /* --- Genérico en móvil normal: viewport-fit=cover (zonas seguras), botón «atrás» del dock --- */
+  var metaOrig = null;
+  function viewportCover(on) {
+    var m = root.document.querySelector('meta[name="viewport"]');
+    if (!m) return;
+    if (metaOrig === null) metaOrig = m.getAttribute("content") || "";
+    var base = metaOrig.replace(/,?\s*viewport-fit=[a-z]+/i, "");
+    m.setAttribute("content", on ? base + ", viewport-fit=cover" : metaOrig);
+  }
+  var obs = null, rafId = 0;
+  function hojaSuperior() { // la ventana visible de más arriba que se pueda cerrar (no menús ni submenús)
+    var best = null, bz = -1;
+    root.document.querySelectorAll("#desk > .win").forEach(function (w) {
+      if (w.classList.contains("cmenu") || w.hidden || !w.offsetParent || w.classList.contains("max-ocultar")) return;
+      if (root.getComputedStyle(w).display === "none") return;
+      var x = w.querySelector(".tb [data-close], .tb .x.gap, .tb .x:last-child");
+      if (!x) return;
+      var z = parseInt(w.style.zIndex || "0", 10) || 0;
+      if (z >= bz) { bz = z; best = x; }
+    });
+    return best;
+  }
+  function actualizarAtras() {
+    rafId = 0;
+    var b = root.document.getElementById("xpBack");
+    if (!b) return;
+    html.classList.toggle("xp-hoja", !!hojaSuperior());
+  }
+  function movilUi(on) {
+    var tb = root.document.getElementById("taskbar"), desk = root.document.getElementById("desk");
+    var b = root.document.getElementById("xpBack");
+    if (!on) {
+      if (b) b.remove();
+      if (obs) { obs.disconnect(); obs = null; }
+      html.classList.remove("xp-hoja");
+      return;
+    }
+    if (!tb || !desk) return;
+    if (!b) {
+      b = root.document.createElement("button");
+      b.id = "xpBack"; b.type = "button"; b.setAttribute("aria-label", "Cerrar ventana"); b.title = "Cerrar ventana";
+      b.innerHTML = '<span aria-hidden="true">\u2039</span><b>Atrás</b>';
+      b.addEventListener("click", function () { var x = hojaSuperior(); if (x) x.click(); actualizarAtras(); });
+      tb.insertBefore(b, tb.firstChild);
+    }
+    if (!obs && root.MutationObserver) {
+      obs = new root.MutationObserver(function () { if (!rafId) rafId = root.requestAnimationFrame(actualizarAtras); });
+      obs.observe(desk, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+    }
+    actualizarAtras();
   }
 
   /* --- textos de marca (arranque y menú Inicio): se restauran al volver a win95 --- */
@@ -139,7 +196,7 @@
   }
 
   function clases(skin) {
-    ["skin-xpaceos", "skin-generico", "skin-core"].forEach(function (c) { html.classList.remove(c); });
+    ["skin-xpaceos", "skin-generico", "skin-core", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
     if (skin === "xpaceos" || skin === "generico") html.classList.add("skin-core", "skin-" + skin);
     if (skin === "xpaceos" || skin === "generico") html.setAttribute("data-skin", skin); else html.removeAttribute("data-skin");
     try { if (new URL(root.location.href).searchParams.get("fx") === "0") html.classList.add("xp-fx0"); } catch (e) {}
@@ -161,7 +218,6 @@
     clases(skin);
     aplicarCrt(skin);
     marca(skin);
-    chip(skin === "xpaceos");
     if (opts.persist !== false && !opts.initial) save(skin);
     return { ok: true, skin: skin, message: "Skin: " + LABEL[skin] };
   }
@@ -185,7 +241,7 @@
     clases(start);
     aplicarCrt(start);
     root.document.addEventListener("DOMContentLoaded", function () {
-      marca(start); chip(start === "xpaceos");
+      marca(start);
       // assets/win95-crt.js reaplica su estado al cargar el DOM; se vuelve a aplicar la skin justo después.
       root.setTimeout(function () { if (current === start) aplicarCrt(start); }, 0);
     });

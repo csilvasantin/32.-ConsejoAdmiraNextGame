@@ -1,0 +1,160 @@
+/* ============================================================================
+   XpaceOS · NÚCLEO (tokens + componentes)  — se carga solo con las skins xpaceos y generico.
+   Capa de tema sobre windows95/index.html: mismo DOM, mismos ids, mismos manejadores.
+   Cada skin (xpaceos.css, generico.css) solo define los tokens --xp-* y pequeños ajustes.
+   win95 y matrix no cargan este fichero.  Prefijo html.skin-core.
+   ============================================================================ */
+html.skin-core{
+  /* tokens (valores por defecto = skin xpaceos; cada skin los sobrescribe) */
+  --xp-bg:#05080f; --xp-bg2:#0b1424;
+  --xp-panel:rgba(9,15,30,.82); --xp-panel2:rgba(14,24,46,.9);
+  --xp-line:rgba(34,211,238,.38); --xp-line-hi:#22d3ee; --xp-accent2:#8b5cf6;
+  --xp-text:#d7ecff; --xp-dim:#7f9bb8; --xp-ok:#34d399; --xp-warn:#fbbf24;
+  --xp-field:#060b16; --xp-field-text:#cfe8ff;
+  --xp-glow:rgba(34,211,238,.14); --xp-shadow:rgba(0,0,0,.55);
+  --xp-grid:rgba(34,211,238,.07); --xp-grid-size:32px; --xp-scan:rgba(255,255,255,.022);
+  --xp-radius:3px; --xp-radius-lg:6px;
+  --xp-corner:var(--xp-line-hi); --xp-corner-size:12px;
+  --xp-mono:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,"Courier New",monospace;
+  --xp-sans:"Space Grotesk","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --xp-title-font:var(--xp-mono); --xp-title-case:uppercase; --xp-title-track:.14em; --xp-title-size:9px;
+  --xp-blur:14px;
+  /* tonos con transparencia ya calculados (sin color-mix: compatible con el player ≈Chrome 80) */
+  --xp-m-accent2-16:rgba(139,92,246,0.16);
+  --xp-m-accent2-20:rgba(139,92,246,0.2);
+  --xp-m-accent2-30:rgba(139,92,246,0.3);
+  --xp-m-accent2-55:rgba(139,92,246,0.55);
+  --xp-m-dim-14:rgba(127,155,184,0.14);
+  --xp-m-dim-28:rgba(127,155,184,0.28);
+  --xp-m-dim-35:rgba(127,155,184,0.35);
+  --xp-m-dim-60:rgba(127,155,184,0.6);
+  --xp-m-line-hi-12:rgba(34,211,238,0.12);
+  --xp-m-line-hi-14:rgba(34,211,238,0.14);
+  --xp-m-line-hi-22:rgba(34,211,238,0.22);
+  --xp-m-line-hi-28:rgba(34,211,238,0.28);
+  --xp-m-line-hi-32:rgba(34,211,238,0.32);
+  --xp-m-line-hi-34:rgba(34,211,238,0.34);
+  --xp-m-line-hi-35:rgba(34,211,238,0.35);
+  --xp-m-line-hi-45:rgba(34,211,238,0.45);
+  --xp-m-line-hi-70:rgba(34,211,238,0.7);
+  --xp-m-line-hi-9:rgba(34,211,238,0.09);
+  --xp-m-panel-90:rgba(9,15,30,0.9);
+  --xp-m-panel2-90:rgba(14,24,46,0.9);
+  --xp-m-panel2-96:rgba(14,24,46,0.96);
+  --xp-m-text-4:rgba(215,236,255,0.04);
+  --xp-m-text-5:rgba(215,236,255,0.05);
+}
+/* ---- lienzo ---- */
+html.skin-core,html.skin-core body{background:radial-gradient(ellipse at 50% 40%,var(--xp-bg2) 0%,var(--xp-bg) 70%)!important}
+html.skin-core body{
+  background-image:linear-gradient(var(--xp-grid) 1px,transparent 1px),linear-gradient(90deg,var(--xp-grid) 1px,transparent 1px)!important;
+  background-size:calc(var(--xp-grid-size)*1.5) calc(var(--xp-grid-size)*1.5)!important;
+}
+html.skin-core #stage{
+  background:
+    radial-gradient(ellipse at 50% 38%,var(--xp-glow),transparent 62%),
+    radial-gradient(ellipse at 90% 100%,var(--xp-m-accent2-16),transparent 55%),
+    linear-gradient(var(--xp-grid) 1px,transparent 1px) 0 0/var(--xp-grid-size) var(--xp-grid-size),
+    linear-gradient(90deg,var(--xp-grid) 1px,transparent 1px) 0 0/var(--xp-grid-size) var(--xp-grid-size),
+    var(--xp-bg);
+  color:var(--xp-text);font-family:var(--xp-sans);
+  box-shadow:0 0 0 1px var(--xp-line),0 0 60px var(--xp-glow);
+}
+html.skin-core #stage::after{ /* línea de barrido, muy tenue */
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:9400;
+  background:repeating-linear-gradient(0deg,var(--xp-scan) 0 1px,transparent 1px 3px);
+}
+html.skin-core #wall .art{opacity:0}
+html.skin-core #wall::after{
+  content:attr(data-xp-word);position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
+  font:700 46px/1 var(--xp-mono);letter-spacing:.3em;text-indent:.3em;color:var(--xp-m-line-hi-12);
+}
+/* ---- iconos: misma silueta, placa + brillo (el SVG no cambia) ---- */
+html.skin-core .icon svg,html.skin-core .icon img{
+  box-sizing:content-box;padding:2px;margin:0 auto 1px;border-radius:var(--xp-radius-lg);
+  background:linear-gradient(160deg,var(--xp-m-panel2-90),var(--xp-m-panel-90));
+  box-shadow:inset 0 0 0 1px var(--xp-m-line-hi-28),0 0 10px var(--xp-glow);
+  filter:saturate(.95) contrast(1.05);
+}
+html.skin-core .icon span{font:600 10px/12px var(--xp-sans);letter-spacing:.03em;color:var(--xp-text);text-shadow:0 1px 3px var(--xp-shadow)}
+html.skin-core .icon.sel span{background:var(--xp-m-line-hi-22);color:var(--xp-text);border-color:var(--xp-line-hi)}
+html.skin-core .icon.sel svg{filter:none;box-shadow:inset 0 0 0 1px var(--xp-line-hi),0 0 14px var(--xp-m-line-hi-45)}
+/* ---- ventanas ---- */
+html.skin-core .win:not(.skin){
+  --c:var(--xp-corner); --s:var(--xp-corner-size);
+  background:
+    linear-gradient(var(--c),var(--c)) 0 0/var(--s) 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 0/2px var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 0/var(--s) 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 0/2px var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 0 100%/var(--s) 2px no-repeat,linear-gradient(var(--c),var(--c)) 0 100%/2px var(--s) no-repeat,
+    linear-gradient(var(--c),var(--c)) 100% 100%/var(--s) 2px no-repeat,linear-gradient(var(--c),var(--c)) 100% 100%/2px var(--s) no-repeat,
+    var(--xp-panel);
+  color:var(--xp-text);border-radius:var(--xp-radius);
+  backdrop-filter:blur(var(--xp-blur)) saturate(1.2);-webkit-backdrop-filter:blur(var(--xp-blur)) saturate(1.2);
+  box-shadow:inset 0 0 0 1px var(--xp-line),0 10px 34px var(--xp-shadow),0 0 22px var(--xp-glow);
+  animation:xpOpen .18s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes xpOpen{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+html.skin-core .win.inactive:not(.skin){--c:var(--xp-m-dim-60);box-shadow:inset 0 0 0 1px var(--xp-m-dim-28),0 6px 18px var(--xp-shadow)}
+html.skin-core .tb{
+  background:linear-gradient(90deg,var(--xp-m-line-hi-28),var(--xp-m-accent2-20) 55%,transparent);
+  color:var(--xp-text);font:600 var(--xp-title-size)/1 var(--xp-title-font);letter-spacing:var(--xp-title-track);text-transform:var(--xp-title-case);
+  border-bottom:1px solid var(--xp-line);
+}
+html.skin-core .win.inactive .tb{background:var(--xp-m-dim-14);color:var(--xp-dim)}
+html.skin-core .x,html.skin-core .btn{
+  background:var(--xp-m-line-hi-9);color:var(--xp-text);border-radius:var(--xp-radius);
+  box-shadow:inset 0 0 0 1px var(--xp-line);font-family:var(--xp-sans);
+}
+html.skin-core .btn:hover,html.skin-core .x:hover{background:var(--xp-m-line-hi-22);box-shadow:inset 0 0 0 1px var(--xp-line-hi),0 0 10px var(--xp-glow)}
+html.skin-core .btn:active,html.skin-core .x:active{background:var(--xp-m-line-hi-34)}
+html.skin-core .menubar{color:var(--xp-dim);font:10px var(--xp-sans)}
+html.skin-core .notebody,html.skin-core #note #nt{background:var(--xp-field);color:var(--xp-field-text);font-family:var(--xp-mono);box-shadow:inset 0 0 0 1px var(--xp-line)}
+html.skin-core .dlg .msg{color:var(--xp-text)}
+html.skin-core .tip{background:var(--xp-panel2);color:var(--xp-text);border:0;border-radius:var(--xp-radius);box-shadow:inset 0 0 0 1px var(--xp-line),0 0 14px var(--xp-glow);font:10px/14px var(--xp-sans)}
+/* ---- dock (barra de tareas) + chip de telemetría ---- */
+html.skin-core #taskbar{
+  background:linear-gradient(180deg,var(--xp-m-panel2-96),var(--xp-panel));
+  border-top:1px solid var(--xp-line-hi);box-shadow:0 -6px 26px var(--xp-glow);color:var(--xp-text);font-family:var(--xp-sans);
+}
+html.skin-core #start{
+  background:linear-gradient(135deg,var(--xp-m-line-hi-32),var(--xp-m-accent2-30));
+  box-shadow:inset 0 0 0 1px var(--xp-line-hi),0 0 12px var(--xp-glow);color:var(--xp-text);border-radius:var(--xp-radius);
+}
+html.skin-core #start b{font:700 9px/1 var(--xp-title-font);letter-spacing:.2em;text-transform:uppercase}
+html.skin-core .task{background:var(--xp-m-text-5);color:var(--xp-dim);box-shadow:inset 0 -2px 0 var(--xp-m-dim-35);border-radius:var(--xp-radius);font:10px var(--xp-sans)}
+html.skin-core .task.on{background:var(--xp-m-line-hi-14);color:var(--xp-text);font-weight:600;box-shadow:inset 0 -2px 0 var(--xp-line-hi),0 0 10px var(--xp-glow)}
+html.skin-core #tray{background:var(--xp-m-text-4);box-shadow:inset 0 0 0 1px var(--xp-line);border-radius:var(--xp-radius);color:var(--xp-text)}
+html.skin-core #clock{font:600 10px var(--xp-mono);letter-spacing:.08em;color:var(--xp-text)}
+#xpTel{display:inline-flex;align-items:center;margin-right:8px;padding-right:8px;border-right:1px solid var(--xp-line,#888);font:9px/1 var(--xp-mono,monospace);letter-spacing:.06em;color:var(--xp-dim,#888);white-space:nowrap}
+#xpTel i{width:5px;height:5px;border-radius:50%;background:var(--xp-ok,#3c9);box-shadow:0 0 6px var(--xp-ok,#3c9);margin-right:5px;animation:xpPulse 2s ease-in-out infinite}
+#xpTel.off i{background:var(--xp-warn,#fb2);box-shadow:0 0 6px var(--xp-warn,#fb2)}
+@keyframes xpPulse{50%{opacity:.35}}
+/* ---- menú Inicio y submenús ---- */
+html.skin-core #smenu,html.skin-core #sub,html.skin-core .cmenu{
+  background:var(--xp-panel2);color:var(--xp-text);border-radius:var(--xp-radius);
+  backdrop-filter:blur(var(--xp-blur));-webkit-backdrop-filter:blur(var(--xp-blur));
+  box-shadow:inset 0 0 0 1px var(--xp-line),0 12px 40px var(--xp-shadow),0 0 24px var(--xp-glow);
+}
+html.skin-core #smenu .side{background:linear-gradient(0deg,var(--xp-m-accent2-55),var(--xp-m-line-hi-35))}
+html.skin-core #smenu .side span{font:700 13px/18px var(--xp-title-font);letter-spacing:.35em;color:#fff;text-transform:uppercase}
+html.skin-core .mi{font:11px var(--xp-sans)}
+html.skin-core .mi.hl,html.skin-core .mi:hover{background:linear-gradient(90deg,var(--xp-m-line-hi-28),transparent);color:var(--xp-text);box-shadow:inset 2px 0 0 var(--xp-line-hi)}
+html.skin-core .msep{box-shadow:inset 0 1px var(--xp-line)}
+/* ---- arranque ---- */
+html.skin-core #boot-frame,html.skin-core #boot{background:radial-gradient(ellipse at 50% 45%,var(--xp-bg2) 0%,var(--xp-bg) 70%);color:var(--xp-text);font-family:var(--xp-mono)}
+html.skin-core #boot-frame .clouds,html.skin-core #boot .clouds{display:none}
+html.skin-core #boot-frame .word .ms,html.skin-core #boot .word .ms{color:var(--xp-dim);font:600 12px var(--xp-mono);letter-spacing:.5em;text-transform:uppercase;font-style:normal}
+html.skin-core #boot-frame .wname,html.skin-core #boot .wname{color:var(--xp-text);font:700 44px/1 var(--xp-mono);font-style:normal;letter-spacing:.14em;text-shadow:0 0 22px var(--xp-m-line-hi-70)}
+html.skin-core #boot-frame .n95,html.skin-core #boot .n95{display:none}
+html.skin-core #boot-frame .bar,html.skin-core #boot .bar{height:3px;background:linear-gradient(90deg,transparent,var(--xp-line-hi),var(--xp-accent2),transparent);box-shadow:0 0 14px var(--xp-line-hi)}
+/* ---- respaldos y accesibilidad ---- */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ /* players antiguos (≈Chrome 80): fondo sólido */
+  html.skin-core .win:not(.skin){background-color:var(--xp-bg2)}
+  html.skin-core #smenu,html.skin-core #sub,html.skin-core .cmenu{background:var(--xp-bg2)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.skin-core .win,html.skin-core #xpTel i{animation:none!important}
+  html.skin-core #stage::after{display:none}
+}
+html.skin-core.xp-fx0 .win,html.skin-core.xp-fx0 #xpTel i{animation:none!important}
+html.skin-core.xp-fx0 #stage::after{display:none}

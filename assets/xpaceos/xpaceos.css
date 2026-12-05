@@ -1,0 +1,3 @@
+/* Skin XpaceOS: el HUD tecnológico por defecto del núcleo (tokens del núcleo tal cual). */
+html.skin-xpaceos #wall::after{content:"XPACEOS"}
+html.skin-xpaceos #boot-frame .art>svg,html.skin-xpaceos #boot .art svg{filter:hue-rotate(155deg) saturate(1.3) drop-shadow(0 0 14px rgba(34,211,238,.6))}

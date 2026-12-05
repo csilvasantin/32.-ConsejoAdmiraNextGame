@@ -1308,6 +1308,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 </style>
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
+<script src="/assets/xpaceos/xpaceos-skins.js?v=20261205-skins1"></script>
 <script id="win95-theme-bootstrap">
 (function(){try{
   var xpaceos=/^\/xpaceos\/?$/i.test(location.pathname);
@@ -5704,6 +5705,8 @@ function runHistPaso(len,idx,dir){
 function runHistLeer(){ try{ var v=JSON.parse(localStorage.getItem(RUN_HIST_KEY)||'[]'); return runHistAdd(v,''); }catch(e){ return []; } }
 function runHistGuardar(cmd){ try{ localStorage.setItem(RUN_HIST_KEY,JSON.stringify(runHistAdd(runHistLeer(),cmd))); }catch(e){} }
 function parseRun(raw){
+  /* XpaceOS: /win95 /generico /xpaceos /matrix cambian la skin (mayúsculas y «/» opcionales). */
+  if(window.XpaceOS&&typeof window.XpaceOS.parseCommand==='function'){ var sk=window.XpaceOS.parseCommand(raw); if(sk) return {ok:true,action:'skin',skin:sk,raw:String(raw||'')}; }
   if(window.Win95Asistentes&&typeof window.Win95Asistentes.parseRunAsistente==='function'){ var as=window.Win95Asistentes.parseRunAsistente(raw); if(as) return as; }
   if(window.Win95Experto&&typeof window.Win95Experto.parseRunCommand==='function') return window.Win95Experto.parseRunCommand(raw);
   var cmd=String(raw||'').trim().toLowerCase().replace(/\.exe$/,'').replace(/^\/+/,'');
@@ -5726,6 +5729,7 @@ function openExpertoView(url){
 }
 function dispatchRun(r){
   if(!r||!r.ok) return;
+  if(r.action==='skin'){ return window.XpaceOS?window.XpaceOS.set(r.skin):{ok:false,message:'XpaceOS no está disponible.'}; }
   if(r.action==='matrix'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openMatrix) window.Win95DeusBoot.openMatrix(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(true); return; }
   if(r.action==='deus'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openPills) window.Win95DeusBoot.openPills(); return; }
   if(r.action==='hidef'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openHidef) window.Win95DeusBoot.openHidef(r.modo, r.defecto); return; }
@@ -5792,6 +5796,7 @@ function openRunDlg(){
     +'</div>'
     +'<p class="run-asist-mas"><b>streamdeck</b> (o <b>demo streamdeck</b>) — gemelo digital del Stream Deck y telemetría en vivo del físico y del digital.</p>'
     +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
+    +'<p class="run-asist-mas">Skin (se recuerda): <b>/win95</b>, <b>/generico</b>, <b>/xpaceos</b>, <b>/matrix</b>.</p>'
     +'</div>'
     +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off" list="runHistList" title="↑/↓: comandos recientes"></label><datalist id="runHistList"></datalist>'
     +'<div class="run-fb" data-run-fb hidden></div>'
@@ -5818,6 +5823,12 @@ function openRunDlg(){
       if(hp){ hp.hidden=false; hp.textContent=r.text||''; }
       w.style.width='440px';
       w.style.top=Math.round(Math.max(8, DESK_H-w.offsetHeight-8))+'px';
+      return;
+    }
+    if(r.action==='skin'){
+      if(hp) hp.hidden=true;
+      var so=dispatchRun(r);
+      if(fb){ fb.hidden=false; fb.classList.add('run-ok'); fb.textContent=(so&&so.message)||''; }
       return;
     }
     if(r.action==='crt'){
@@ -14287,7 +14298,7 @@ setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261128-r342';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261205-skins1';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.

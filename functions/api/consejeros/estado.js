@@ -57,7 +57,7 @@ export async function construir({ env, fetchImpl, ahoraS } = {}) {
   // Detalle (capturas): históricos recientes, 2 recibidos, y el encargo declarado en latido, presencia o el diario de hoy.
   const detalle = {};
   if (llave) {
-    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes, undefined, latidos[c.persona], presencias, misionesHoy[c.persona] || [])))];
+    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes, undefined, latidos[c.persona], presencias, misionesHoy[c.persona] || [], ahora)))];
     await Promise.all(ids.map(async (id) => {
       const x = await leer(f, `${BOT_INBOX}/${id}`, { authorization: "Bearer " + llave });
       if (x && x.item) detalle[id] = x.item; else sinDetalle += 1;

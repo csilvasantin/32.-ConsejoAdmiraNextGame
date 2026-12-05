@@ -14,6 +14,7 @@ const AHORA = 1796471627;
 const JOBS = lib.CONSEJEROS.find((c) => c.persona === "Jobs");
 const WOZ = lib.CONSEJEROS.find((c) => c.persona === "Wozniak");
 const WALT = lib.CONSEJEROS.find((c) => c.persona === "Disney");
+const LUCAS = lib.CONSEJEROS.find((c) => c.persona === "Lucas");
 const it = (id, extra = {}) => ({ id, ts: AHORA - 100 * id % 5000, from_name: "status-web · Carlos", target_persona: "Jobs", status: "done", text: `Encargo ${id} para probar la tarjeta`, etiqueta: `#${id}.12.05`, project_id: null, ...extra });
 
 test("los cuatro leyendas, con su rol y el dominio de su misión principal", () => {
@@ -115,6 +116,71 @@ test("hoyDe: (x/y) del día de Madrid, sin repetir y sin contar lo de ayer; una 
   assert.equal(f.hoy.x, 2); assert.equal(f.hoy.y, 4);
 });
 
+test("listasHoy y pulsarContador: x recorre finalizadas, y las encargadas o recibidas, ( y ) avanzan, 0 no navega", () => {
+  const ayer = AHORA - 86400;
+  const propios = [
+    it(10, { target_persona: "Jobs", status: "done", ts: AHORA - 100, done_at: AHORA - 50, text: "Parte del día" }),
+    it(11, { target_persona: "Jobs", status: "in_progress", ts: AHORA - 200, text: "Abierto hoy" }),
+    it(12, { target_persona: "Jobs", status: "done", ts: ayer, done_at: ayer, text: "Cerrado ayer" }),
+    it(13, { target_persona: "Jobs", status: "done", ts: ayer, done_at: AHORA - 30, text: "Recibido ayer, cerrado hoy" }),
+  ];
+  const deAgentes = { Neo: [it(10, { target_persona: "Neo", from_name: "status-web · Jobs", status: "done", ts: AHORA - 100, done_at: AHORA - 50 }), it(20, { target_persona: "Neo", from_name: "status-web · Jobs", status: "pending", ts: AHORA - 80 })] };
+  const hoyM = [
+    { mision: "Página Consejeros", encargo: 10, cuando: AHORA - 90 },
+    { mision: "Casilla de captura", encargo: null, cuando: AHORA - 40 },
+    { mision: "De ayer", encargo: 99, cuando: ayer },
+  ];
+  const f = lib.ficha(JOBS, propios, deAgentes, null, {}, AHORA, [], hoyM);
+  assert.equal(f.hoy.x, 2); assert.equal(f.hoy.y, 4);
+  assert.deepEqual(f.hoy.finalizadas.map((m) => m.encargo), [13, 10]); // por done_at, lo más reciente primero
+  assert.deepEqual(f.hoy.encargadas.map((m) => m.encargo), [null, 20, 10, 11]);
+  assert.match(f.hoy.encargadas[0].titulo, /Casilla de captura/);
+  assert.equal(f.hoy.encargadas[0].dir, "declarada");
+
+  let n = lib.pulsarContador(f.hoy, null, 0, "x");
+  assert.equal(n.modo, "x"); assert.equal(n.item.encargo, 13); assert.equal(n.pos, "1 de 2 · finalizadas");
+  assert.equal(n.hayPrev, false); assert.equal(n.haySig, true);
+  n = lib.pulsarContador(f.hoy, "x", 0, "sig");
+  assert.equal(n.item.encargo, 10); assert.equal(n.pos, "2 de 2 · finalizadas"); assert.equal(n.haySig, false);
+  n = lib.pulsarContador(f.hoy, "x", 1, "sig"); // al final no envuelve
+  assert.equal(n.item.encargo, 10); assert.equal(n.pos, "2 de 2 · finalizadas");
+  n = lib.pulsarContador(f.hoy, "x", 1, "prev");
+  assert.equal(n.item.encargo, 13);
+  n = lib.pulsarContador(f.hoy, "x", 0, "x"); // pulsar x otra vez cancela
+  assert.equal(n.modo, null); assert.equal(n.item, null); assert.equal(n.pos, null);
+
+  n = lib.pulsarContador(f.hoy, null, 0, "y");
+  assert.equal(n.modo, "y"); assert.equal(n.item.encargo, null); assert.equal(n.pos, "1 de 4 · encargadas o recibidas");
+  n = lib.pulsarContador(f.hoy, "y", 0, "sig");
+  assert.equal(n.item.encargo, 20);
+  n = lib.pulsarContador(f.hoy, null, 0, "prev"); // sin selección, los paréntesis no navegan
+  assert.equal(n.modo, null);
+
+  const cero = lib.ficha(WALT, [], {}, null, {}, AHORA, [], []).hoy;
+  const zx = lib.pulsarContador(cero, null, 0, "x");
+  const zy = lib.pulsarContador(cero, null, 0, "y");
+  assert.equal(zx.modo, null); assert.equal(zy.modo, null);
+
+  // La máquina de la página (CE) coincide con la del lib.
+  const ce = CE.pulsarContador(f.hoy, "x", 0, "sig");
+  assert.equal(ce.pos, "2 de 2 · finalizadas"); assert.equal(ce.item.encargo, 10);
+});
+
+test("listasHoy: Lucas #8142 aparece en finalizadas con su Resultado · Ferrari Land v2", () => {
+  const titulo = "Resultado · Ferrari Land × Stranger Things v2 · cima Red Force en el Upside Down";
+  const propios = [it(8142, { target_persona: "Lucas", status: "done", ts: 1796427053, done_at: 1796427113, text: "3 mejoras AdmiraNeXT para hoy", from_name: "status-web · LucasGrokBot" })];
+  const det = { 8142: { id: 8142, evidencias: [{ image: "https://api.yokup.com/media/fleet/2506262ae803e580.jpeg", titulo, captured_at: 1796474468489, inbox_id: 8142, owner: "LucasGrokBot" }] } };
+  const hoyM = [{ mision: "Vídeo Ferrari Land × Stranger Things (Red Force en Hawkins) para PortAventuraNeXT · v3", encargo: null, cuando: 1796474446 }];
+  const f = lib.ficha(LUCAS, propios, {}, { mision: hoyM[0].mision, encargo: null, at: 1796474446, modo: "reposo" }, det, AHORA, [], hoyM);
+  assert.equal(f.hoy.x, 1); assert.ok(f.hoy.y >= 1);
+  const fin = f.hoy.finalizadas.find((m) => m.encargo === 8142);
+  assert.ok(fin); assert.equal(fin.capturas.resultado.encargo, 8142);
+  assert.match(fin.capturas.resultado.titulo, /Ferrari Land × Stranger Things v2/);
+  const n = lib.pulsarContador(f.hoy, null, 0, "x");
+  assert.equal(n.item.encargo, 8142); assert.equal(n.pos, "1 de 1 · finalizadas");
+  assert.equal(n.item.capturas.resultado.encargo, 8142);
+});
+
 test("grupos: leyendas por defecto, actuales son Musk Huang Murati Lasseter, sin inventar proyecto", () => {
   assert.equal(lib.grupoDe(null), "leyendas"); assert.equal(lib.grupoDe("actuales"), "actuales"); assert.equal(lib.grupoDe("otro"), "leyendas");
   assert.deepEqual(lib.delGrupo("actuales").map((c) => c.persona), ["Musk", "Huang", "Murati", "Lasseter"]);
@@ -129,6 +195,26 @@ test("idsParaDetalle y captura incluyen el encargo declarado en el latido (caso 
   const f = lib.ficha(WALT, [], {}, { encargo: 8145, modo: "trabajando", at: AHORA, mision: "Mapa 3D" }, det, AHORA, []);
   assert.equal(f.captura.tipo, "encargo"); assert.equal(f.captura.encargo, 8145);
   assert.match(f.captura.titulo, /Mapa 3D PortAventura/);
+});
+
+test("Lucas #8142: el Resultado · Ferrari Land v2 se pinta aunque el encargo quede fuera de los 5 más recientes y la misión de hoy no lleve número", () => {
+  const titulo = "Resultado · Ferrari Land × Stranger Things v2 · cima Red Force en el Upside Down";
+  assert.equal(lib.tipoCaptura(titulo), "resultado");
+  assert.equal(lib.tipoCaptura("Resultado·Ferrari Land sin espacios"), "resultado");
+  const masNuevos = Array.from({ length: 8 }, (_, i) => it(9000 + i, { target_persona: "Lucas", status: "done", ts: AHORA - i, done_at: AHORA - i, from_name: "status-web · Carlos" }));
+  const propios = [...masNuevos, it(8142, { target_persona: "Lucas", status: "done", ts: 1796427053, done_at: 1796427113, text: "3 mejoras AdmiraNeXT para hoy", from_name: "status-web · LucasGrokBot" })];
+  const hoyM = [{ mision: "Vídeo Ferrari Land × Stranger Things (Red Force en Hawkins) para PortAventuraNeXT · v3", encargo: null, cuando: 1796474446 }];
+  const latido = { mision: hoyM[0].mision, encargo: null, at: 1796474446, modo: "reposo", caducado: true };
+  // Sin los ids de hoy, los 8 más nuevos desplazan el #8142 fuera de CON_DETALLE=5.
+  const soloHist = lib.historico(LUCAS, propios, {}, {}, 5).map((e) => e.encargo);
+  assert.equal(soloHist.includes(8142), false);
+  const ids = lib.idsParaDetalle(LUCAS, propios, {}, 5, latido, [], hoyM, AHORA);
+  assert.ok(ids.includes(8142), "el #8142 de hoy tiene que seguir pidiéndose el detalle");
+  const det = { 8142: { id: 8142, evidencias: [{ image: "https://api.yokup.com/media/fleet/2506262ae803e580.jpeg", titulo, captured_at: 1796474468489, inbox_id: 8142, owner: "LucasGrokBot" }] } };
+  const f = lib.ficha(LUCAS, propios, {}, latido, det, AHORA, [], hoyM);
+  assert.equal(f.capturas.resultado.encargo, 8142);
+  assert.match(f.capturas.resultado.titulo, /Ferrari Land × Stranger Things v2/);
+  assert.equal(f.capturas.encargo, null);
 });
 
 test("misionDeclarada: ignora el auto-latido de yokup_evidencia y el de acusar un encargo", () => {
@@ -357,8 +443,10 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /pulsarContador/); assert.match(js, /cc-xy-pos/); assert.match(js, /cc-xy-activo/); assert.match(js, /"Finalizada"/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
+  const css = readFileSync("consejeros/consejeros.css", "utf8");
+  assert.match(css, /min-width:\s*44px/); assert.match(css, /min-height:\s*44px/); assert.match(css, /cc-xy-activo/);
 });
 
 test("alias: /asignaciones sigue viva y lleva a /consejeros (redirección y respaldo en la propia página)", () => {

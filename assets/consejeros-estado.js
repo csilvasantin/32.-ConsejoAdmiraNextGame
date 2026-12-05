@@ -160,7 +160,46 @@
     return trabajando(v, ahoraS) ? "amarillo" : "verde";
   }
 
+  function listaDelModo(hoy, modo) {
+    if (!hoy) return [];
+    if (modo === "x") return Array.isArray(hoy.finalizadas) ? hoy.finalizadas : [];
+    if (modo === "y") return Array.isArray(hoy.encargadas) ? hoy.encargadas : [];
+    return [];
+  }
+  function etiquetaModo(modo) {
+    return modo === "x" ? "finalizadas" : modo === "y" ? "encargadas o recibidas" : "";
+  }
+  /** Estado de navegación del (x/y). Sin modo, la tarjeta se ve como siempre. */
+  function estadoNav(hoy, modo, i) {
+    var lista = listaDelModo(hoy, modo);
+    if (!modo || !lista.length) return { modo: null, i: 0, item: null, pos: null, hayPrev: false, haySig: false, n: 0 };
+    var n = lista.length;
+    var j = Math.max(0, Math.min(n - 1, Number(i) || 0));
+    return {
+      modo: modo,
+      i: j,
+      item: lista[j],
+      pos: (j + 1) + " de " + n + " · " + etiquetaModo(modo),
+      hayPrev: j > 0,
+      haySig: j < n - 1,
+      n: n,
+    };
+  }
+  /** Pulsar x, y, prev «(» o sig «)». Si x=0 o y=0, ese lado no entra. Pulsar el lado activo otra vez cancela. */
+  function pulsarContador(hoy, modoActual, i, lado) {
+    if (lado === "x" || lado === "y") {
+      if (!listaDelModo(hoy, lado).length) return estadoNav(hoy, modoActual, i);
+      if (modoActual === lado) return estadoNav(hoy, null, 0);
+      return estadoNav(hoy, lado, 0);
+    }
+    if (!modoActual) return estadoNav(hoy, null, 0);
+    if (lado === "prev") return estadoNav(hoy, modoActual, (Number(i) || 0) - 1);
+    if (lado === "sig") return estadoNav(hoy, modoActual, (Number(i) || 0) + 1);
+    return estadoNav(hoy, modoActual, i);
+  }
+
   return { norm: norm, edad: edad, fecha: fecha, tarjetaDe: tarjetaDe, vista: vista, filtrar: filtrar,
     grupoDe: grupoDe, trabajando: trabajando, senalVida: senalVida, grokBotDelGrupo: grokBotDelGrupo,
-    estadoGrupo: estadoGrupo, luzTarjeta: luzTarjeta, FRESCO_S: FRESCO_S };
+    estadoGrupo: estadoGrupo, luzTarjeta: luzTarjeta, FRESCO_S: FRESCO_S,
+    listaDelModo: listaDelModo, etiquetaModo: etiquetaModo, estadoNav: estadoNav, pulsarContador: pulsarContador };
 });

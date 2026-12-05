@@ -7,7 +7,7 @@
   var API = "/api/consejeros/estado", FLOTA = "/api/flota/trabajando", CADA_MS = 60000;
   var AVATAR = { Jobs: "jobs", Wozniak: "wozniak", Lucas: "lucas", Disney: "disney", Musk: "musk", Huang: "huang", Murati: "murati", Lasseter: "lasseter" };
   var $ = function (id) { return document.getElementById(id); };
-  var datos = { api: null, flota: null }, q = "", abiertos = {};
+  var datos = { api: null, flota: null }, q = "", abiertos = {}, navs = {};
 
   function el(tag, cls, txt) {
     var n = document.createElement(tag);
@@ -107,6 +107,32 @@
     return wrap;
   }
 
+
+  function fuenteMision(m) {
+    return m.dir === "encargado" ? "enviado hoy" : m.dir === "declarada" ? "declarada hoy" : "recibido hoy";
+  }
+  function bloqueMision(art, item, etq, ahoraS) {
+    art.appendChild(el("p", "cc-etq", etq));
+    art.appendChild(el("p", "cc-ahora", item.titulo || "Sin título"));
+    var sub = [];
+    if (item.ts) sub.push((CE.fecha(item.ts) || SIN) + " (" + (CE.edad(ahoraS - item.ts) || SIN) + ")");
+    if (item.encargo) sub.push("#" + item.encargo);
+    if (item.hecho) sub.push("cerrado " + (CE.fecha(item.hecho) || SIN));
+    sub.push(fuenteMision(item));
+    art.appendChild(el("p", "cc-ahora-sub", sub.join(" · ")));
+  }
+  function botonXy(cls, txt, opts) {
+    var b = el("button", cls, txt);
+    b.type = "button";
+    if (opts.aria) b.setAttribute("aria-label", opts.aria);
+    if (opts.title) b.title = opts.title;
+    if (opts.toggle) b.setAttribute("aria-pressed", opts.pressed ? "true" : "false");
+    if (opts.off) { b.disabled = true; b.className += " cc-xy-off"; }
+    if (opts.activo) b.className += " cc-xy-activo";
+    if (opts.click && !opts.off) b.addEventListener("click", opts.click);
+    return b;
+  }
+
   function tarjeta(v, sinLectura) {
     var art = el("article", "cc cc-" + v.luz);
     var cab = el("div", "cc-cab");
@@ -116,17 +142,38 @@
     var quien = el("div", "cc-quien");
     var nom = el("div", "cc-nom");
     nom.appendChild(document.createTextNode(v.nombre || v.persona));
+    var nav = { modo: null, i: 0, item: null, pos: null, hayPrev: false, haySig: false };
     if (v.hoy) {
-      var cero = v.hoy.x === 0 && v.hoy.y === 0;
+      var h = v.hoy, cero = h.x === 0 && h.y === 0;
+      var st = navs[v.persona] || { modo: null, i: 0 };
+      nav = CE.estadoNav(h, st.modo, st.i);
+      navs[v.persona] = { modo: nav.modo, i: nav.i };
       var badge = el("span", "cc-xy" + (cero ? " cc-xy-cero" : ""));
-      badge.textContent = "(" + v.hoy.x + "/" + v.hoy.y + ")";
-      badge.title = v.hoy.x + " cerradas hoy · " + v.hoy.y + " recibidas o declaradas hoy (día de Madrid)";
+      badge.setAttribute("role", "group");
+      badge.setAttribute("aria-label", h.x + " finalizadas hoy, " + h.y + " encargadas o recibidas hoy");
+      function ir(lado) {
+        return function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var cur = navs[v.persona] || { modo: null, i: 0 };
+          navs[v.persona] = CE.pulsarContador(h, cur.modo, cur.i, lado);
+          pintar();
+        };
+      }
+      badge.appendChild(botonXy("cc-xy-par", "(", { aria: "Misión anterior", title: "Misión anterior", off: !nav.modo || !nav.hayPrev, click: ir("prev") }));
+      badge.appendChild(botonXy("cc-xy-n", String(h.x), { aria: h.x + " finalizadas hoy", title: h.x + " finalizadas hoy · pulsa para recorrerlas", toggle: true, pressed: nav.modo === "x", activo: nav.modo === "x", off: h.x === 0, click: ir("x") }));
+      badge.appendChild(el("span", "cc-xy-sep", "/"));
+      badge.appendChild(botonXy("cc-xy-n", String(h.y), { aria: h.y + " encargadas o recibidas hoy", title: h.y + " encargadas o recibidas hoy · pulsa para recorrerlas", toggle: true, pressed: nav.modo === "y", activo: nav.modo === "y", off: h.y === 0, click: ir("y") }));
+      badge.appendChild(botonXy("cc-xy-par", ")", { aria: "Misión siguiente", title: "Misión siguiente", off: !nav.modo || !nav.haySig, click: ir("sig") }));
       nom.appendChild(badge);
       if (cero) art.className += " cc-cero";
     }
     quien.appendChild(nom);
     quien.appendChild(el("div", "cc-rol", (v.rol || SIN) + " · " + (v.proyecto || SIN)));
-    if (v.hoy) quien.appendChild(el("div", "cc-xy-hint", "cerradas / recibidas o declaradas hoy"));
+    if (v.hoy) {
+      quien.appendChild(el("div", "cc-xy-hint", "cerradas / recibidas o declaradas hoy"));
+      if (nav.pos) quien.appendChild(el("div", "cc-xy-pos", nav.pos));
+    }
     cab.appendChild(quien);
     var titLuz = v.luz === "amarillo" ? "Trabajando · tarea declarada o encargo en curso"
       : v.luz === "verde" ? "Disponible · el grupo está en vivo y este consejero está libre"
@@ -136,7 +183,12 @@
     art.appendChild(cab);
 
     var a = v.ahora, u = v.ultimo, ahoraS = Math.floor(Date.now() / 1000);
-    if (a) {
+    var vistaCap = v;
+    if (nav.item) {
+      // Con (x/y) activo, Último + Encargo/Resultado enseñan esa misión (número, título, horas).
+      bloqueMision(art, nav.item, nav.modo === "x" ? "Finalizada" : "Encargada o recibida", ahoraS);
+      vistaCap = { nombre: v.nombre, capturas: (nav.item.capturas || { encargo: null, resultado: null }) };
+    } else if (a) {
       // «AHORA» solo si hay una tarea declarada por el propio consejero hace menos de 30 min.
       art.appendChild(el("p", "cc-etq", "Ahora"));
       art.appendChild(el("p", "cc-ahora", a.texto));
@@ -172,7 +224,7 @@
       art.appendChild(ul2);
     }
 
-    art.appendChild(casillasCaptura(v, sinLectura, ahoraS));
+    art.appendChild(casillasCaptura(vistaCap, sinLectura, ahoraS));
 
     var lista = CE.filtrar(v.historico, q);
     var det = el("details", "cc-hist");

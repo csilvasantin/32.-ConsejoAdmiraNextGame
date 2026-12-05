@@ -171,9 +171,11 @@ export function historico(consejero, itemsPropios, itemsPorAgente, detallePorId 
 }
 
 /** Ids de los encargos de los que conviene leer el detalle (capturas): los más recientes del histórico. */
-export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE, latido, presencias, misionesHoy) {
-  // + sus 2 últimos recibidos + el encargo que él mismo tiene declarado en latido, presencia o el diario de hoy
-  // (misiones_hoy), aunque el destinatario sea un DeepAgent y aunque haya pasado a reposo (el latido vigente ya no lo lleva).
+export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_DETALLE, latido, presencias, misionesHoy, ahoraS) {
+  // + sus 2 últimos recibidos + el encargo declarado en latido, presencia o el diario de hoy
+  // + los de hoy (recibidos, enviados o cerrados), para que una captura como la de Lucas #8142
+  // no se caiga cuando el histórico reciente se llena de otros encargos. Aunque el destinatario sea
+  // un DeepAgent y aunque el latido vigente ya no lleve el número.
   const propios = recibidos(itemsPropios, consejero.persona).slice(0, 2).map((it) => Number(it.id));
   const declarados = [];
   const deLat = num(latido && latido.encargo); if (deLat) declarados.push(deLat);
@@ -181,6 +183,8 @@ export function idsParaDetalle(consejero, itemsPropios, itemsPorAgente, n = CON_
   for (const x of Array.isArray(misionesHoy) ? misionesHoy : []) {
     const id = num(x && x.encargo); if (id) declarados.push(id);
   }
+  const deHoy = hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahoraS);
+  declarados.push(...deHoy.recibidas, ...deHoy.cerradas);
   return [...new Set([...historico(consejero, itemsPropios, itemsPorAgente, {}, n).map((e) => e.encargo), ...propios, ...declarados])];
 }
 
@@ -314,12 +318,124 @@ export function hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahor
   return { x: xIds.size, y: yIds.size + declaradas, cerradas: [...xIds], recibidas: [...yIds], declaradas };
 }
 
+/** Una misión del día para recorrer el (x/y): número, título, horas y capturas Encargo/Resultado de esa misión. */
+export function misionDeHoy(it, dir, detalle) {
+  const caps = capturasDe(detalle ? [detalle] : []);
+  const id = num(it && it.id);
+  return {
+    encargo: id,
+    titulo: titulo((detalle && detalle.text) || (it && it.text)) || (id ? "#" + id : "Sin título"),
+    ts: num(it && it.ts),
+    hecho: num(it && it.done_at),
+    estado: String((it && it.status) || ""),
+    dir: dir || "recibido",
+    con: dir === "encargado" ? (String((it && it.target_persona) || "") || null)
+      : dir === "declarada" ? null
+      : remitenteVisible(it && it.from_name),
+    capturas: caps,
+  };
+}
+
+/**
+ * Listas navegables del (x/y). finalizadas = cerradas hoy (el x); encargadas = recibidas, enviadas
+ * o declaradas hoy (el y). Lo más reciente primero. Una declaración sin número entra en y sin #.
+ */
+export function listasHoy(consejero, itemsPropios, itemsPorAgente, misionesHoy, detallePorId = {}, ahoraS) {
+  const hoy = diaMadrid((Number(ahoraS) || Math.floor(Date.now() / 1000)) * 1000);
+  const esHoy = (ts) => ts && diaMadrid(ts) === hoy;
+  const detDe = (id) => (detallePorId && (detallePorId[id] || detallePorId[String(id)])) || null;
+  const porId = new Map();
+  for (const it of encargados(itemsPorAgente, consejero)) {
+    if (it && Number(it.id) > 0) porId.set(Number(it.id), { it, dir: "encargado" });
+  }
+  for (const it of recibidos(itemsPropios, consejero.persona)) {
+    if (it && Number(it.id) > 0) porId.set(Number(it.id), { it, dir: "recibido" });
+  }
+  const finalizadas = [], encargadas = [], vistosY = new Set();
+  for (const [id, { it, dir }] of porId) {
+    const m = misionDeHoy(it, dir, detDe(id));
+    if (CERRADO_HOY.test(String(it.status || "")) && esHoy(num(it.done_at))) finalizadas.push(m);
+    if (esHoy(num(it.ts))) { encargadas.push(m); vistosY.add(id); }
+  }
+  for (const m of Array.isArray(misionesHoy) ? misionesHoy : []) {
+    if (!m || !esHoy(num(m.cuando))) continue;
+    const id = num(m.encargo);
+    if (id) {
+      if (vistosY.has(id)) continue;
+      const row = porId.get(id);
+      const item = row
+        ? misionDeHoy(row.it, row.dir, detDe(id))
+        : misionDeHoy({ id, ts: num(m.cuando), text: m.mision, status: "" }, "declarada", detDe(id));
+      if (!item.titulo || /^#\d+$/.test(item.titulo)) item.titulo = limpio(m.mision, 160) || item.titulo;
+      encargadas.push(item);
+      vistosY.add(id);
+    } else {
+      encargadas.push({
+        encargo: null,
+        titulo: limpio(m.mision, 160) || "Misión declarada",
+        ts: num(m.cuando),
+        hecho: null,
+        estado: "",
+        dir: "declarada",
+        con: null,
+        capturas: { encargo: null, resultado: null },
+      });
+    }
+  }
+  finalizadas.sort((a, b) => (b.hecho || 0) - (a.hecho || 0) || (b.ts || 0) - (a.ts || 0));
+  encargadas.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  return { finalizadas, encargadas };
+}
+
+export function listaDelModo(hoy, modo) {
+  if (!hoy) return [];
+  if (modo === "x") return Array.isArray(hoy.finalizadas) ? hoy.finalizadas : [];
+  if (modo === "y") return Array.isArray(hoy.encargadas) ? hoy.encargadas : [];
+  return [];
+}
+
+export function etiquetaModo(modo) {
+  return modo === "x" ? "finalizadas" : modo === "y" ? "encargadas o recibidas" : "";
+}
+
+/** Estado de navegación del (x/y): sin modo la tarjeta se ve como siempre. */
+export function estadoNav(hoy, modo, i) {
+  const lista = listaDelModo(hoy, modo);
+  if (!modo || !lista.length) return { modo: null, i: 0, item: null, pos: null, hayPrev: false, haySig: false, n: 0 };
+  const n = lista.length;
+  const j = Math.max(0, Math.min(n - 1, Number(i) || 0));
+  return {
+    modo,
+    i: j,
+    item: lista[j],
+    pos: (j + 1) + " de " + n + " · " + etiquetaModo(modo),
+    hayPrev: j > 0,
+    haySig: j < n - 1,
+    n,
+  };
+}
+
+/** Pulsar x, y, prev «(» o sig «)». Si x=0 o y=0, ese lado no entra. Pulsar de nuevo el lado activo cancela la selección. */
+export function pulsarContador(hoy, modoActual, i, lado) {
+  if (lado === "x" || lado === "y") {
+    if (!listaDelModo(hoy, lado).length) return estadoNav(hoy, modoActual, i);
+    if (modoActual === lado) return estadoNav(hoy, null, 0);
+    return estadoNav(hoy, lado, 0);
+  }
+  if (!modoActual) return estadoNav(hoy, null, 0);
+  if (lado === "prev") return estadoNav(hoy, modoActual, (Number(i) || 0) - 1);
+  if (lado === "sig") return estadoNav(hoy, modoActual, (Number(i) || 0) + 1);
+  return estadoNav(hoy, modoActual, i);
+}
+
 /** Ficha de un consejero para la página. */
 export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePorId, ahoraS, presencias = [], misionesHoy = []) {
   const l = latido && typeof latido === "object" ? latido : null;
   const hist = historico(consejero, itemsPropios, itemsPorAgente, detallePorId);
-  const dets = idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias, misionesHoy).map((id) => detallePorId && detallePorId[id]).filter(Boolean);
+  const dets = idsParaDetalle(consejero, itemsPropios, itemsPorAgente, CON_DETALLE, l, presencias, misionesHoy, ahoraS).map((id) => detallePorId && detallePorId[id]).filter(Boolean);
   const caps = capturasDe(dets);
+  const h = hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahoraS);
+  const listas = listasHoy(consejero, itemsPropios, itemsPorAgente, misionesHoy, detallePorId, ahoraS);
   return {
     persona: consejero.persona, nombre: consejero.nombre, rol: consejero.rol, proyecto: consejero.proyecto, grupo: consejero.grupo || "leyendas",
     ahora: ahora(consejero, l, presencias, ahoraS),
@@ -328,7 +444,7 @@ export function ficha(consejero, itemsPropios, itemsPorAgente, latido, detallePo
     latido: l ? { ts: num(l.at), modo: String(l.modo || ""), caducado: !!l.caducado, encargo: num(l.encargo) } : null,
     captura: caps.encargo && caps.resultado ? ((caps.encargo.ts >= caps.resultado.ts) ? caps.encargo : caps.resultado) : (caps.encargo || caps.resultado),
     capturas: caps,
-    hoy: hoyDe(consejero, itemsPropios, itemsPorAgente, misionesHoy, ahoraS),
+    hoy: { ...h, ...listas },
     historico: hist,
     con_proof: hist.filter((e) => e.evidencia).length,
   };

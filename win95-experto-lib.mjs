@@ -35,6 +35,7 @@ export const HELP_TEXT = [
   '  ?tema=matrix&pildora=roja      — entra directo a la Ciudad de las Máquinas',
   '  win95 · clasico · normal       — vuelve al Win95 clásico',
   '  matrix off                     — apaga el entorno Matrix',
+  '  /win95 · /generico · /xpaceos · /matrix — cambia la skin (XpaceOS: núcleo + 4 skins; se recuerda)',
   '',
   'DEMO Y AYUDA',
   '  demo                           — demostración del ratón fantasma',

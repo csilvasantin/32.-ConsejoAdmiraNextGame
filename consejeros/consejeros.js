@@ -133,6 +133,100 @@
     return b;
   }
 
+
+  var API_PROYECTO = "/api/consejeros/proyecto";
+  var TOQUE_LARGO_MS = 550;
+
+  function tipProyecto(pp) {
+    if (!pp) return "";
+    if (pp.definido && (pp.actualizado_por || pp.actualizado_en)) {
+      var cuando = pp.actualizado_en ? (CE.fecha(pp.actualizado_en) || "") : "";
+      var por = pp.actualizado_por || "";
+      var t = [por, cuando].filter(Boolean).join(" · ");
+      if (pp.reserva && pp.valor && pp.reserva !== pp.valor) t = (t ? t + " · " : "") + "dominio " + pp.reserva;
+      return t || "";
+    }
+    if (pp.reserva) return "sin definir todavía · se muestra " + pp.reserva + " como reserva";
+    return "sin proyecto principal definido";
+  }
+
+  function guardarProyecto(persona, valor, alOk, alError) {
+    fetch(API_PROYECTO, {
+      method: "POST", credentials: "same-origin",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({ persona: persona, proyecto: valor }),
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok && d && d.ok !== false, status: r.status, body: d }; }); })
+      .then(function (x) {
+        if (!x.ok) { if (alError) alError((x.body && x.body.error) || ("no se pudo guardar (" + x.status + ")")); return; }
+        if (cargar) cargar();
+        else if (alOk) alOk(x.body);
+      }).catch(function () { if (alError) alError("no se pudo guardar"); });
+  }
+
+  function editarProyecto(caja, v, pp) {
+    if (caja.querySelector("input")) return;
+    var visible = caja.querySelector(".cc-proy");
+    var val = pp && pp.definido ? (pp.valor || "") : (pp && pp.visible) || "";
+    var inp = el("input", "cc-proy-inp");
+    inp.type = "text";
+    inp.maxLength = 120;
+    inp.value = val;
+    inp.setAttribute("aria-label", "Proyecto principal de " + (v.nombre || v.persona));
+    if (visible) visible.replaceWith(inp); else caja.insertBefore(inp, caja.querySelector(".cc-dom"));
+    inp.focus(); inp.select();
+    var listo = false;
+    function cancelar() {
+      if (listo) return; listo = true;
+      pintar();
+    }
+    function guardar() {
+      if (listo) return; listo = true;
+      var nuevo = inp.value.replace(/\s+/g, " ").trim();
+      guardarProyecto(v.persona, nuevo, function () { cargar(); }, function (err) {
+        listo = false;
+        inp.setAttribute("title", err);
+        inp.classList.add("cc-proy-err");
+      });
+    }
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); guardar(); }
+      if (ev.key === "Escape") { ev.preventDefault(); cancelar(); }
+    });
+    inp.addEventListener("blur", function () { setTimeout(function () { if (!listo) cancelar(); }, 120); });
+  }
+
+  function activarEdicion(nodo, v, pp) {
+    var toque;
+    nodo.addEventListener("dblclick", function (ev) { ev.preventDefault(); ev.stopPropagation(); editarProyecto(nodo, v, pp); });
+    nodo.addEventListener("touchstart", function (ev) {
+      if (ev.touches && ev.touches.length > 1) return;
+      toque = window.setTimeout(function () { toque = 0; editarProyecto(nodo, v, pp); }, TOQUE_LARGO_MS);
+    }, { passive: true });
+    function fin() { if (toque) { window.clearTimeout(toque); toque = 0; } }
+    nodo.addEventListener("touchend", fin);
+    nodo.addEventListener("touchcancel", fin);
+    nodo.addEventListener("touchmove", fin);
+    nodo.addEventListener("contextmenu", function (ev) { if (toque === 0) ev.preventDefault(); });
+  }
+
+  function lineaCargo(v) {
+    var caja = el("div", "cc-rol");
+    var pp = v.proyectoPrincipal || null;
+    var rol = el("span", "cc-cargo", v.rol || SIN);
+    caja.appendChild(rol);
+    caja.appendChild(el("span", "cc-rol-sep", " · "));
+    var proy = el("span", "cc-proy" + (pp && pp.definido ? " cc-proy-def" : " cc-proy-reserva"), (pp && pp.visible) || SIN);
+    proy.title = tipProyecto(pp);
+    caja.appendChild(proy);
+    if (pp && pp.definido && pp.reserva && pp.reserva !== pp.visible) {
+      var dom = el("span", "cc-dom", pp.reserva);
+      dom.title = "Dominio de la misión principal";
+      caja.appendChild(dom);
+    }
+    activarEdicion(caja, v, pp);
+    return caja;
+  }
+
   function tarjeta(v, sinLectura) {
     var art = el("article", "cc cc-" + v.luz);
     var cab = el("div", "cc-cab");
@@ -169,7 +263,7 @@
       if (cero) art.className += " cc-cero";
     }
     quien.appendChild(nom);
-    quien.appendChild(el("div", "cc-rol", (v.rol || SIN) + " · " + (v.proyecto || SIN)));
+    quien.appendChild(lineaCargo(v));
     if (v.hoy) {
       quien.appendChild(el("div", "cc-xy-hint", "cerradas / recibidas o declaradas hoy"));
       if (nav.pos) quien.appendChild(el("div", "cc-xy-pos", nav.pos));

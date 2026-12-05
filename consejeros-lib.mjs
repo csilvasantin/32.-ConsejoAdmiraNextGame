@@ -26,6 +26,46 @@ export const ACTUALES = [
 ];
 export const GRUPOS = { leyendas: LEYENDAS, actuales: ACTUALES };
 export const CONSEJEROS = [...LEYENDAS, ...ACTUALES];
+
+export const CONSEJEROS_PROYECTO = ["Jobs", "Wozniak", "Lucas", "Disney", "Musk", "Huang", "Murati", "Lasseter"];
+
+/** Jobs, Woz, Walt, Elon… → la persona canónica de los 8; null si no es uno de ellos. */
+export function canonicoProyecto(persona) {
+  const n = String(persona || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (!n) return null;
+  const alias = {
+    jobs: "Jobs", stevejobs: "Jobs",
+    wozniak: "Wozniak", woz: "Wozniak", stevewozniak: "Wozniak",
+    lucas: "Lucas", georgelucas: "Lucas",
+    disney: "Disney", walt: "Disney", waltdisney: "Disney",
+    musk: "Musk", elon: "Musk", elonmusk: "Musk",
+    huang: "Huang", jensen: "Huang", jensenhuang: "Huang",
+    murati: "Murati", mira: "Murati", miramurati: "Murati",
+    lasseter: "Lasseter", johnlasseter: "Lasseter",
+  };
+  const plano = n.replace(/[^a-z0-9]+/g, "");
+  if (alias[plano]) return alias[plano];
+  const c = CONSEJEROS.find((x) => x.persona.toLowerCase() === n || x.nombre.toLowerCase() === n);
+  return c && CONSEJEROS_PROYECTO.includes(c.persona) ? c.persona : null;
+}
+
+export function etiquetaProyectoPagina() { return "Carlos · /consejeros"; }
+
+/** Proyecto visible en la tarjeta: el definido, o el dominio como reserva (sin inventar nombres). */
+export function vistaProyecto(consejero, entrada) {
+  const valor = entrada && entrada.valor ? String(entrada.valor) : "";
+  const reserva = String((consejero && consejero.proyecto) || "");
+  return {
+    persona: (consejero && consejero.persona) || (entrada && entrada.persona) || "",
+    valor,
+    reserva,
+    visible: valor || reserva,
+    definido: !!valor,
+    actualizado_en: (entrada && Number(entrada.actualizado_en)) || null,
+    actualizado_por: (entrada && entrada.actualizado_por) || null,
+  };
+}
+
 export const grupoDe = (q) => String(q || "").toLowerCase() === "actuales" ? "actuales" : "leyendas";
 export const delGrupo = (q) => GRUPOS[grupoDe(q)];
 export const MAX_HISTORICO = 12;

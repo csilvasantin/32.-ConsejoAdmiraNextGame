@@ -181,6 +181,23 @@ test("listasHoy: Lucas #8142 aparece en finalizadas con su Resultado · Ferrari 
   assert.equal(n.item.capturas.resultado.encargo, 8142);
 });
 
+test("vistaProyecto y canonicoProyecto: valor de Jobs, reserva de dominio, alias, sin inventar en actuales", () => {
+  assert.equal(lib.canonicoProyecto("walt"), "Disney");
+  assert.equal(lib.canonicoProyecto("Elon Musk"), "Musk");
+  assert.equal(lib.canonicoProyecto("Ive"), null);
+  const jobs = lib.vistaProyecto(JOBS, { valor: "Lanzadera AdmiraXperience Planeta", actualizado_por: "sistema · valor inicial", actualizado_en: AHORA });
+  assert.equal(jobs.visible, "Lanzadera AdmiraXperience Planeta");
+  assert.equal(jobs.definido, true);
+  assert.equal(jobs.reserva, "admira.live");
+  const woz = lib.vistaProyecto(WOZ, { valor: "" });
+  assert.equal(woz.visible, "xpaceos.com");
+  assert.equal(woz.definido, false);
+  const elon = lib.CONSEJEROS.find((c) => c.persona === "Musk");
+  const ev = lib.vistaProyecto(elon, null);
+  assert.equal(ev.visible, "");
+  assert.equal(ev.definido, false);
+});
+
 test("grupos: leyendas por defecto, actuales son Musk Huang Murati Lasseter, sin inventar proyecto", () => {
   assert.equal(lib.grupoDe(null), "leyendas"); assert.equal(lib.grupoDe("actuales"), "actuales"); assert.equal(lib.grupoDe("otro"), "leyendas");
   assert.deepEqual(lib.delGrupo("actuales").map((c) => c.persona), ["Musk", "Huang", "Murati", "Lasseter"]);
@@ -289,6 +306,7 @@ function remoto({ detalle = true } = {}) {
   const f = async (u) => {
     u = String(u); vistos.push(u);
     if (u.includes("/consejeros/latido")) return new Response(JSON.stringify({ ok: true, consejeros: { Jobs: { modo: "trabajando", mision: "Página Consejeros con datos reales", at: AHORA - 60, caducado: false } } }), { status: 200 });
+    if (u.includes("/consejeros/proyecto")) return new Response(JSON.stringify({ ok: true, consejeros: { Jobs: { persona: "Jobs", valor: "Lanzadera AdmiraXperience Planeta", actualizado_en: AHORA - 10, actualizado_por: "sistema · valor inicial", historico: [] }, Wozniak: { persona: "Wozniak", valor: "", actualizado_en: null, actualizado_por: null, historico: [] } } }), { status: 200 });
     if (u.includes("/api/presence")) return new Response(JSON.stringify({ ok: true, presence: [pres("Disney", "Mapa 3D de PortAventura", "", 120), pres("Wozniak", "misión FLT-102989: Mejorar los asistentes de Admira", "Cierre bloqueado", 3 * 86400)], now: AHORA }), { status: 200 });
     if (u.includes("/api/bot-inbox/")) {
       if (!detalle) return new Response("no", { status: 500 });
@@ -310,6 +328,11 @@ test("API: 8 fichas (4 leyendas + 4 actuales) con ahora, histórico y proof of p
   assert.deepEqual(d.consejeros.map((c) => c.nombre), ["Jobs", "Woz", "Lucas", "Walt", "Elon", "Jensen", "Mira", "Lasseter"]);
   assert.deepEqual(d.consejeros.map((c) => c.grupo), ["leyendas", "leyendas", "leyendas", "leyendas", "actuales", "actuales", "actuales", "actuales"]);
   const jobs = d.consejeros[0];
+  assert.equal(jobs.proyecto_principal.visible, "Lanzadera AdmiraXperience Planeta");
+  assert.equal(jobs.proyecto_principal.definido, true);
+  assert.equal(jobs.proyecto_principal.reserva, "admira.live");
+  assert.equal(d.consejeros[1].proyecto_principal.visible, "xpaceos.com"); // Woz: sin definir, dominio de reserva
+  assert.equal(d.consejeros[1].proyecto_principal.definido, false);
   assert.equal(jobs.ahora.texto, "Página Consejeros con datos reales"); assert.equal(jobs.ahora.estado, "declarado");
   assert.equal(jobs.abiertos.total, 1); // su encargo #30 en curso va a Abiertos, no a «ahora»
   assert.equal(d.consejeros[3].ahora.texto, "Mapa 3D de PortAventura"); // Walt: estado declarado fresco
@@ -346,6 +369,32 @@ test("API: es privada: sin cookie 401; con la cookie de la puerta de una persona
   const r = await api.onRequestGet({ request: req({ cookie: cookie.split(";")[0] }), env, fetchImpl: remoto().f });
   assert.equal(r.status, 200); assert.equal((await r.json()).consejeros.length, 8);
 });
+
+test("API proyecto: GET público; POST solo con sesión de persona, y etiqueta Carlos · /consejeros", async () => {
+  const proy = await import("./functions/api/consejeros/proyecto.js");
+  const { onRequestGet, onRequestPost } = proy;
+  const env = { PUERTA_FIRMA: FIRMA, ADMIRA_TELEGRAM_PANEL_KEY: "panel-key-de-prueba-32chars!!" };
+  const vistas = [];
+  const f = async (u, init = {}) => {
+    vistas.push({ u: String(u), method: init.method || "GET", body: init.body, auth: (init.headers || {}).authorization });
+    return new Response(JSON.stringify({ ok: true, persona: "Lucas", valor: "pixeria.com", actualizado_por: "Carlos · /consejeros", actualizado_en: AHORA, historico: [] }), { status: 200 });
+  };
+  const g = await onRequestGet({ request: new Request("https://www.admira.live/api/consejeros/proyecto?persona=Lucas"), env, fetchImpl: f });
+  assert.equal(g.status, 200);
+  const no = await onRequestPost({ request: new Request("https://www.admira.live/api/consejeros/proyecto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ persona: "Lucas", proyecto: "pixeria.com" }) }), env, fetchImpl: f });
+  assert.equal(no.status, 401);
+  const c = await emitir(FIRMA, "persona", "csilva@admira.com");
+  const cookie = cookieDe(c.valor, c.maxAge);
+  const ok = await onRequestPost({ request: new Request("https://www.admira.live/api/consejeros/proyecto", { method: "POST", headers: { "content-type": "application/json", cookie: cookie.split(";")[0] }, body: JSON.stringify({ persona: "Lucas", proyecto: "pixeria.com" }) }), env, fetchImpl: f });
+  assert.equal(ok.status, 200);
+  const post = vistas.find((x) => x.method === "POST");
+  assert.ok(post && post.auth.startsWith("Bearer "));
+  assert.match(post.body, /Carlos · \/consejeros/);
+  const agente = await emitir(FIRMA, "agente", "Neo");
+  const ag = await onRequestPost({ request: new Request("https://www.admira.live/api/consejeros/proyecto", { method: "POST", headers: { "content-type": "application/json", cookie: cookieDe(agente.valor, agente.maxAge).split(";")[0] }, body: JSON.stringify({ persona: "Jobs", proyecto: "x" }) }), env, fetchImpl: f });
+  assert.equal(ag.status, 401);
+});
+
 
 // ── Vista del navegador ─────────────────────────────────────────────────────────────────────────────────────
 test("vista: une ficha y tarjeta de la flota; lo que falta queda en null", () => {
@@ -443,7 +492,8 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /pulsarContador/); assert.match(js, /cc-xy-pos/); assert.match(js, /cc-xy-activo/); assert.match(js, /"Finalizada"/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /pulsarContador/); assert.match(js, /cc-xy-pos/); assert.match(js, /cc-xy-activo/); assert.match(js, /"Finalizada"/);
+  assert.match(js, /dblclick/); assert.match(js, /TOQUE_LARGO_MS/); assert.match(js, /cc-proy/); assert.match(js, /\/api\/consejeros\/proyecto/); assert.match(js, /"Enter"/); assert.match(js, /"Escape"/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
   const css = readFileSync("consejeros/consejeros.css", "utf8");
   assert.match(css, /min-width:\s*44px/); assert.match(css, /min-height:\s*44px/);

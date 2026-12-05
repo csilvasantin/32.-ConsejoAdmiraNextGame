@@ -17,12 +17,13 @@
 import { cabeceras, json } from "../../../chat-hilo-http.mjs";
 import { BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
-import { CONSEJEROS, DEEPAGENTS, ficha, idsParaDetalle } from "../../../consejeros-lib.mjs";
+import { CONSEJEROS, DEEPAGENTS, ficha, idsParaDetalle, vistaProyecto } from "../../../consejeros-lib.mjs";
 import { lector } from "../deepagents/registro.js";
 
 const METODOS = "GET, OPTIONS";
 export const LATIDO = "https://mcp.admira.live/consejeros/latido";
 export const PRESENCIA = "https://bot.yokup.com/api/presence?all=1";
+export const PROYECTO = "https://mcp.admira.live/consejeros/proyecto";
 
 export function onRequestOptions({ request }) {
   return new Response(null, { status: 204, headers: cabeceras(request.headers.get("Origin") || "", METODOS) });
@@ -40,9 +41,10 @@ export async function construir({ env, fetchImpl, ahoraS } = {}) {
   const base = String(INBOX_PUBLICO || "https://bot.yokup.com/api/public/inbox");
   let sinBandeja = 0, sinDetalle = 0;
   const bandeja = (p) => leer(f, `${base}?persona=${encodeURIComponent(p)}`).then((d) => (d && Array.isArray(d.items) ? d.items : null));
-  const [lat, pres, ...tandas] = await Promise.all([
+  const [lat, pres, proy, ...tandas] = await Promise.all([
     leer(f, LATIDO),
     leer(f, PRESENCIA),
+    leer(f, PROYECTO),
     ...CONSEJEROS.map((c) => bandeja(c.persona)),
     ...DEEPAGENTS.map((p) => bandeja(p)),
   ]);
@@ -64,8 +66,13 @@ export async function construir({ env, fetchImpl, ahoraS } = {}) {
     }));
   } else sinDetalle = -1; // sin llave de panel: no se pueden leer capturas
 
-  const consejeros = CONSEJEROS.map((c, i) => ficha(c, propias[i] || [], deAgentes, latidos[c.persona] || null, detalle, ahora, presencias, misionesHoy[c.persona] || []));
-  return { ok: sinBandeja < tandas.length, consejeros, sin_bandeja: sinBandeja, sin_detalle: sinDetalle, latido_ok: !!lat, presencia_ok: !!pres, hora: new Date(ahora * 1000).toISOString() };
+  const porProy = (proy && proy.consejeros) || {};
+  const consejeros = CONSEJEROS.map((c, i) => {
+    const f = ficha(c, propias[i] || [], deAgentes, latidos[c.persona] || null, detalle, ahora, presencias, misionesHoy[c.persona] || []);
+    f.proyecto_principal = vistaProyecto(c, porProy[c.persona]);
+    return f;
+  });
+  return { ok: sinBandeja < tandas.length, consejeros, sin_bandeja: sinBandeja, sin_detalle: sinDetalle, latido_ok: !!lat, presencia_ok: !!pres, proyecto_ok: !!proy, hora: new Date(ahora * 1000).toISOString() };
 }
 
 export async function onRequestGet({ request, env, fetchImpl }) {

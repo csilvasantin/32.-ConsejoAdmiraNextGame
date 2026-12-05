@@ -234,12 +234,63 @@ test("vista: une ficha y tarjeta de la flota; lo que falta queda en null", () =>
   const ficha = { persona: "Jobs", nombre: "Jobs", rol: "CEO", proyecto: "admira.live", ahora: { texto: "x", estado: "declarado", ts: AHORA - 60 }, ultimo: { texto: "y", ts: AHORA - 60 }, abiertos: { total: 2, bloqueados: 1, recientes: [{ encargo: 1 }] }, latido: { ts: AHORA - 300 }, historico: [{ titulo: "a" }], con_proof: 1 };
   const t = { agente: "Jobs", maquina: "MacBookPro16", haceS: 400, abiertos: 5, bloqueados: 1, hechasHoy: [{}], appMaquinas: [{ corta: "MBP16" }, { corta: "Mini" }] };
   const v = CE.vista(ficha, t, AHORA);
-  assert.equal(v.maquina, "MacBookPro16"); assert.equal(v.luz, "verde"); assert.deepEqual(Array.from(v.appsAbiertas), ["MBP16", "Mini"]);
+  assert.equal(v.maquina, "MacBookPro16"); assert.equal(v.luz, null); assert.deepEqual(Array.from(v.appsAbiertas), ["MBP16", "Mini"]);
   assert.equal(v.ultimoLatido, AHORA - 300); assert.equal(v.ultimoLatidoEdad, "hace 5 min"); assert.equal(v.hechasHoy, 1); assert.equal(v.abiertos, 2); assert.equal(v.bloqueados, 1); assert.equal(v.abiertosRecientes.length, 1);
   const sinAhora = CE.vista(Object.assign({}, ficha, { ahora: null }), t, AHORA);
-  assert.equal(sinAhora.luz, "gris"); assert.equal(sinAhora.ahora, null); assert.equal(sinAhora.ultimo.texto, "y");
+  assert.equal(sinAhora.luz, null); assert.equal(sinAhora.ahora, null); assert.equal(sinAhora.ultimo.texto, "y");
   const vacio = CE.vista({ persona: "Lucas", nombre: "Lucas", historico: [] }, null, AHORA);
-  assert.equal(vacio.maquina, null); assert.equal(vacio.ultimoLatido, null); assert.equal(vacio.abiertos, null); assert.equal(vacio.luz, "gris");
+  assert.equal(vacio.maquina, null); assert.equal(vacio.ultimoLatido, null); assert.equal(vacio.abiertos, null); assert.equal(vacio.luz, null);
+});
+
+test("piloto de grupo: Grok Bot abierto enciende a los 4 leyendas; el que trabaja sale amarillo; los actuales siguen apagados", () => {
+  const jobs = CE.vista({ persona: "Jobs", nombre: "Jobs", grupo: "leyendas", ahora: { texto: "Página Consejeros", ts: AHORA - 60 }, latido: { ts: AHORA - 60 } }, { agente: "Jobs", appMaquinas: [{ corta: "Mini" }] }, AHORA);
+  const woz = CE.vista({ persona: "Wozniak", nombre: "Woz", grupo: "leyendas", ahora: null, latido: { ts: AHORA - 4000 } }, { agente: "Wozniak", appMaquinas: [{ corta: "Mini" }] }, AHORA);
+  const lucas = CE.vista({ persona: "Lucas", nombre: "Lucas", grupo: "leyendas" }, { agente: "Lucas", appMaquinas: [{ corta: "Mini" }] }, AHORA);
+  const walt = CE.vista({ persona: "Disney", nombre: "Walt", grupo: "leyendas" }, { agente: "Disney", abiertoApp: "Grok Bot abierto en Mini (cuenta Leyendas)", appMaquinas: [{ corta: "Mini" }] }, AHORA);
+  const flota = { tarjetas: [
+    { agente: "Jobs", abiertoApp: "Grok Bot abierto en Mini (cuenta Leyendas)", appMaquinas: [{ corta: "Mini" }] },
+    { agente: "Musk", appMaquinas: [] },
+  ] };
+  const est = CE.estadoGrupo([jobs, woz, lucas, walt], flota, "leyendas", AHORA);
+  assert.equal(est.luz, "verde"); assert.equal(est.rotulo, "Leyendas · en vivo"); assert.equal(est.abierto, true);
+  assert.equal(CE.luzTarjeta(est, jobs, AHORA), "amarillo");
+  assert.equal(CE.luzTarjeta(est, woz, AHORA), "verde");
+  assert.equal(CE.luzTarjeta(est, lucas, AHORA), "verde");
+  assert.equal(CE.luzTarjeta(est, walt, AHORA), "verde");
+  const act = CE.estadoGrupo([CE.vista({ persona: "Musk", grupo: "actuales" }, null, AHORA)], flota, "actuales", AHORA);
+  assert.equal(act.luz, "rojo"); assert.equal(act.rotulo, "Actuales · apagado");
+  assert.equal(CE.luzTarjeta(act, { persona: "Musk" }, AHORA), "rojo");
+  assert.doesNotMatch(JSON.stringify(est), /@admira\.com|@gmail\.com/);
+});
+
+test("piloto de grupo: sin Grok Bot ni señal de vida reciente no se inventa en vivo; un latido fresco sí enciende al grupo", () => {
+  const muertos = ["Jobs", "Wozniak", "Lucas", "Disney"].map((p) => CE.vista({ persona: p, grupo: "leyendas", ahora: null, latido: { ts: AHORA - 4000 } }, null, AHORA));
+  const off = CE.estadoGrupo(muertos, { tarjetas: [], appsGrokBot: [] }, "leyendas", AHORA);
+  assert.equal(off.luz, "rojo"); assert.equal(off.abierto, false); assert.equal(off.rotulo, "Leyendas · apagado");
+  const conVida = muertos.slice();
+  conVida[1] = CE.vista({ persona: "Wozniak", grupo: "leyendas", ahora: null, latido: { ts: AHORA - 10 * 60 } }, null, AHORA);
+  const vivo = CE.estadoGrupo(conVida, { tarjetas: [], appsGrokBot: [] }, "leyendas", AHORA);
+  assert.equal(vivo.luz, "verde"); assert.equal(vivo.abierto, false, "hay vida, pero no se inventa un Grok Bot abierto");
+  assert.equal(CE.luzTarjeta(vivo, conVida[1], AHORA), "verde");
+  // pulso fresco de la cuenta de actuales (Murati hereda el grupo aunque no tenga ficha de app)
+  const apps = { appsGrokBot: [{ maquina: "MacBookPro16", cuenta: "csilvasantin@gmail.com", haceS: 40, fuente: "app" }], tarjetas: [] };
+  const murati = CE.vista({ persona: "Murati", grupo: "actuales" }, null, AHORA);
+  const estA = CE.estadoGrupo([murati], apps, "actuales", AHORA);
+  assert.equal(estA.luz, "verde"); assert.equal(estA.abierto, true);
+  assert.equal(CE.luzTarjeta(estA, murati, AHORA), "verde");
+  assert.doesNotMatch(estA.rotulo, /@/);
+  // pulso viejo (> 15 min) no cuenta como abierto
+  const viejo = CE.estadoGrupo([murati], { appsGrokBot: [{ maquina: "MacBookPro16", cuenta: "csilvasantin@gmail.com", haceS: 2000, fuente: "app" }], tarjetas: [] }, "actuales", AHORA);
+  assert.equal(viejo.abierto, false); assert.equal(viejo.luz, "rojo");
+});
+
+test("trabajando: un encargo en curso de hace menos de 30 min pone la tarjeta en amarillo si el grupo está en vivo", () => {
+  const v = CE.vista({ persona: "Wozniak", grupo: "leyendas", ahora: null, abiertos: { total: 1, bloqueados: 0, recientes: [{ encargo: 8148, estado: "en curso", ts: AHORA - 5 * 60, titulo: "XpaceOS" }] } }, { agente: "Wozniak", appMaquinas: [{ corta: "Mini" }] }, AHORA);
+  assert.equal(CE.trabajando(v, AHORA), true);
+  const est = CE.estadoGrupo([v], { tarjetas: [{ agente: "Wozniak", appMaquinas: [{ corta: "Mini" }], abiertoApp: "x" }] }, "leyendas", AHORA);
+  assert.equal(CE.luzTarjeta(est, v, AHORA), "amarillo");
+  const viejo = CE.vista({ persona: "Wozniak", ahora: null, abiertos: { recientes: [{ encargo: 8080, estado: "en curso", ts: AHORA - 3 * 86400, titulo: "viejo" }] } }, null, AHORA);
+  assert.equal(CE.trabajando(viejo, AHORA), false);
 });
 
 test("vista: edad, hora de Madrid y filtro del histórico", () => {
@@ -253,9 +304,14 @@ test("vista: edad, hora de Madrid y filtro del histórico", () => {
 test("página: el conmutador Consejeros pasa de leyendas a actuales y deja el grupo en la URL", () => {
   const html = readFileSync("consejeros/index.html", "utf8"), js = readFileSync("consejeros/consejeros.js", "utf8");
   assert.match(html, /id="cons-grupo"/);
-  assert.match(html, /los 4 leyendas/);
+  assert.match(html, /cons-leyenda/);
+  assert.match(html, /verde disponible/);
+  assert.match(html, /amarillo trabajando/);
+  assert.match(html, /rojo apagado/);
   assert.match(js, /grupo=actuales/);
-  assert.match(js, /los 4 actuales/);
+  assert.match(js, /estadoGrupo/);
+  assert.match(js, /est\.rotulo/);
+  assert.match(js, /en vivo|apagado/);
   assert.match(js, /armarConmutador/);
   assert.doesNotMatch(js, /<select|selector/);
 });
@@ -267,7 +323,7 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.ok(h.indexOf('id="cons"') < h.indexOf('id="members"') && h.indexOf('id="members"') < h.indexOf('id="machines"'), "tarjetas → Consejo → máquinas");
   assert.match(h, /consejeros-estado\.js/); assert.match(h, /consejeros\/consejeros\.js/);
   const js = readFileSync("consejeros/consejeros.js", "utf8");
-  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /Último: /); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /los 4 actuales/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
+  assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /Captura del estado/); assert.match(js, /Sin captura/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
 });
 

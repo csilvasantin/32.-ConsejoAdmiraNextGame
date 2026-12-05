@@ -43,11 +43,10 @@
     var ultimo = ts.length ? Math.max.apply(null, ts) : null;
     var otras = [];
     if (t && Array.isArray(t.appMaquinas)) t.appMaquinas.forEach(function (m) { if (m && m.corta) otras.push(m.corta); });
-    // «Ahora» solo existe si el consejero declaró una tarea hace < 30 min (lo decide la API); aquí solo se pinta.
-    var viva = !!ahora;
+    // La luz la decide el grupo (luzGrupo / luzTarjeta): no se pinta aquí con la tarea individual.
     return {
-      persona: f.persona || (t && t.agente) || "", nombre: f.nombre || "", rol: f.rol || "", proyecto: f.proyecto || "",
-      ahora: ahora, ultimo: ultimoDecl, captura: f.captura || null, luz: viva ? "verde" : "gris",
+      persona: f.persona || (t && t.agente) || "", nombre: f.nombre || "", rol: f.rol || "", proyecto: f.proyecto || "", grupo: f.grupo || "",
+      ahora: ahora, ultimo: ultimoDecl, captura: f.captura || null, luz: null,
       maquina: (t && t.maquina) || null,
       appsAbiertas: otras,
       ultimoLatido: ultimo, ultimoLatidoEdad: ultimo && ahoraS ? edad(ahoraS - ultimo) : null,
@@ -69,5 +68,97 @@
     });
   }
 
-  return { norm: norm, edad: edad, fecha: fecha, tarjetaDe: tarjetaDe, vista: vista, filtrar: filtrar };
+
+  /** 30 min: tarea declarada o señal de vida. 15 min: pulso de Grok Bot abierto (la misma ventana que la flota). */
+  var FRESCO_S = 30 * 60, APP_FRESCA_S = 15 * 60;
+  var PERSONAS_GRUPO = {
+    leyendas: ["Jobs", "Wozniak", "Lucas", "Disney"],
+    actuales: ["Musk", "Huang", "Murati", "Lasseter"],
+  };
+  function grupoDe(persona) {
+    var p = norm(persona);
+    if (/^(jobs|wozniak|lucas|disney)$/.test(p)) return "leyendas";
+    if (/^(musk|huang|murati|lasseter)$/.test(p)) return "actuales";
+    return null;
+  }
+  function encargoEnCurso(v, ahoraS) {
+    var rec = (v && v.abiertosRecientes) || (v && v.abiertos && Array.isArray(v.abiertos.recientes) ? v.abiertos.recientes : []) || [];
+    for (var i = 0; i < rec.length; i++) {
+      var e = rec[i];
+      if (!e || e.estado !== "en curso") continue;
+      if (e.ts && ahoraS && ahoraS - e.ts <= FRESCO_S) return true;
+    }
+    return false;
+  }
+  /** Trabajando: tarea declarada hace < 30 min, o un encargo suyo en curso de ese mismo tramo. */
+  function trabajando(v, ahoraS) {
+    return !!(v && v.ahora) || encargoEnCurso(v, ahoraS);
+  }
+  /** Señal de vida real de un consejero en los últimos 30 min (latido, declaración, captura o encargo en curso). */
+  function senalVida(v, ahoraS) {
+    if (!v || !ahoraS) return false;
+    if (trabajando(v, ahoraS)) return true;
+    if (v.latido && v.latido.ts && ahoraS - v.latido.ts <= FRESCO_S) return true;
+    if (v.ultimoLatido && ahoraS - v.ultimoLatido <= FRESCO_S) return true;
+    if (v.captura && v.captura.ts && ahoraS - v.captura.ts <= FRESCO_S) return true;
+    if (v.ultimo && v.ultimo.ts && ahoraS - v.ultimo.ts <= FRESCO_S) return true;
+    return false;
+  }
+  function appGrokFresca(a) {
+    if (!a || !a.maquina) return false;
+    if (a.haceS == null || a.haceS === "") return false;
+    var n = Number(a.haceS);
+    return isFinite(n) && n >= 0 && n <= APP_FRESCA_S;
+  }
+  /**
+   * Grok Bot abierto con ese grupo: pulso fresco de la cuenta del grupo (Leyendas / Coetáneos) o
+   * appMaquinas / abiertoApp ya filtrados en las tarjetas de la flota. No se muestran correos.
+   */
+  function grokBotDelGrupo(flota, grupo) {
+    var maq = [], vistos = {};
+    function pon(m) {
+      var k = norm(m);
+      if (!k || vistos[k]) return;
+      vistos[k] = true; maq.push(String(m));
+    }
+    var cuenta = grupo === "actuales" ? "csilvasantin@gmail.com" : "csilva@admira.com";
+    ((flota && flota.appsGrokBot) || []).forEach(function (a) {
+      if (a && a.cuenta === cuenta && appGrokFresca(a)) pon(a.maquina);
+    });
+    ((flota && flota.tarjetas) || []).forEach(function (t) {
+      if (!t || grupoDe(t.agente) !== grupo) return;
+      if (t.abiertoApp || (t.appMaquinas && t.appMaquinas.length)) {
+        (t.appMaquinas || []).forEach(function (m) { if (m) pon(m.corta || m.maquina); });
+      }
+    });
+    return maq;
+  }
+  /**
+   * Estado del grupo. Cabecera: verde = en vivo (Grok Bot abierto o señal de vida < 30 min); rojo = apagado.
+   * No se inventa un Grok Bot abierto si la flota no lo dice.
+   */
+  function estadoGrupo(vistas, flota, grupo, ahoraS) {
+    var maq = grokBotDelGrupo(flota, grupo);
+    var abierto = maq.length > 0;
+    var vida = (vistas || []).some(function (v) { return senalVida(v, ahoraS); });
+    var enVivo = abierto || vida;
+    return {
+      grupo: grupo === "actuales" ? "actuales" : "leyendas",
+      nombre: grupo === "actuales" ? "Actuales" : "Leyendas",
+      enVivo: enVivo,
+      abierto: abierto,
+      maquinas: maq,
+      luz: enVivo ? "verde" : "rojo",
+      rotulo: (grupo === "actuales" ? "Actuales" : "Leyendas") + (enVivo ? " · en vivo" : " · apagado"),
+    };
+  }
+  /** Tarjeta: rojo si el grupo está apagado; amarillo si ese consejero trabaja; verde si el grupo está en vivo y él libre. */
+  function luzTarjeta(est, v, ahoraS) {
+    if (!est || !est.enVivo) return "rojo";
+    return trabajando(v, ahoraS) ? "amarillo" : "verde";
+  }
+
+  return { norm: norm, edad: edad, fecha: fecha, tarjetaDe: tarjetaDe, vista: vista, filtrar: filtrar,
+    grupoDe: grupoDe, trabajando: trabajando, senalVida: senalVida, grokBotDelGrupo: grokBotDelGrupo,
+    estadoGrupo: estadoGrupo, luzTarjeta: luzTarjeta, FRESCO_S: FRESCO_S };
 });

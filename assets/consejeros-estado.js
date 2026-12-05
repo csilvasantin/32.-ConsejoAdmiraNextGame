@@ -54,6 +54,7 @@
       bloqueados: ab ? ab.bloqueados : (t && t.bloqueados != null ? t.bloqueados : null),
       abiertosRecientes: ab && Array.isArray(ab.recientes) ? ab.recientes : [],
       hoy: f.hoy || null,
+      proyectoPrincipal: f.proyecto_principal || null,
       hechasHoy: f.hoy ? f.hoy.x : (t && Array.isArray(t.hechasHoy) ? t.hechasHoy.length : null),
       capturas: f.capturas || null,
       historico: Array.isArray(f.historico) ? f.historico : [],

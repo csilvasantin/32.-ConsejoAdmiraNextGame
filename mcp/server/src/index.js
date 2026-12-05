@@ -38,6 +38,7 @@ import { personaCanonica as personaFlota } from './flota.js';
 import { leerVelocidad } from './velocidad.js';
 import { leerComDeepAgents, listarComDeepAgents } from './comunicaciones-da.js';
 import { latir, leerLatidos, vigentes, latidoPorEncargo, latidoPorActividad, leerDiarioHoy, misionesHoyPublicas, diaMadrid as diaMadridLatido, MIN_DEFECTO, MIN_MAX } from './latido.js';
+import { leerTodos as leerProyectos, leerUno as leerProyecto, definir as definirProyecto, canonico as canonicoProyecto, etiquetaBot, CONSEJEROS_PROYECTO } from './proyecto-principal.js';
 const NOMBRE = 'admira-live-mcp';
 
 const texto = (data) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
@@ -548,6 +549,31 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
     return texto(await latir(env.ADMIRA_LIVE_DESDE, id.persona, a));
   }));
 
+  server.registerTool('consejero_proyecto', {
+    title: 'Leer o definir el proyecto principal',
+    description: 'Proyecto del que eres responsable (el de la cabecera de Grok Bot y el de /consejeros, al lado del cargo). Bidireccional: lo mismo se edita con doble clic en la zona de Consejeros. accion=leer (todos o uno) o definir (el de tu silla; proyecto vacío lo borra y la tarjeta vuelve a mostrar el dominio como reserva). Firmado por tu silla, como consejero_latido.',
+    inputSchema: {
+      accion: z.enum(['leer', 'definir']).default('leer').describe('leer el dato (público) o definir el de tu silla.'),
+      persona: z.string().max(40).optional().describe('Consejero (Jobs, Wozniak, Lucas, Disney, Musk, Huang, Murati, Lasseter). En leer, sin valor = los 8. En definir, sin valor = tu silla.'),
+      proyecto: z.string().max(120).optional().describe('El proyecto principal (una línea). Vacío: deja de estar definido.'),
+      como: COMO,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, seguro(async (a) => {
+    const id = idDe(a);
+    const accion = a && a.accion ? a.accion : 'leer';
+    if (accion === 'leer') {
+      if (a && a.persona) return texto(await leerProyecto(env.ADMIRA_LIVE_DESDE, a.persona));
+      return texto(await leerProyectos(env.ADMIRA_LIVE_DESDE));
+    }
+    if (!id || id.tipo !== 'consejero') throw new Error('definir el proyecto es para los consejeros de Grok Bot (' + CONSEJEROS_PROYECTO.join(', ') + ')');
+    const destino = canonicoProyecto(a && a.persona ? a.persona : id.persona);
+    if (!destino) throw new Error('consejero desconocido: usa ' + CONSEJEROS_PROYECTO.join(', '));
+    if (destino !== id.persona && !CONSEJEROS_PROYECTO.includes(id.persona)) throw new Error('solo puedes definir el proyecto de tu silla');
+    if (destino !== id.persona) throw new Error('solo puedes definir el proyecto de tu silla (' + id.persona + ')');
+    return texto(await definirProyecto(env.ADMIRA_LIVE_DESDE, destino, a && a.proyecto, etiquetaBot(id.persona)));
+  }));
+
   server.registerResource('consejeros', 'admira://consejo/consejeros', {
     title: 'Consejeros', description: 'Los 16 consejeros del Consejo de Silicio.', mimeType: 'application/json',
   }, async () => ({ contents: [{ uri: 'admira://consejo/consejeros', mimeType: 'application/json', text: JSON.stringify(consejeros(), null, 2) }] }));
@@ -618,8 +644,9 @@ export async function manejar(request, env, deps = {}) {
     return json({ nombre: NOMBRE, version: env.VERSION || '', sitio: env.SITIO || 'https://www.admira.live',
       que_es: 'MCP de admira.live: los consejeros del Consejo de Silicio, la flota y AgoraMatrix como herramientas MCP por HTTP.',
       endpoint_mcp: `${url.origin}/mcp`, transporte: 'streamable-http', autenticacion: 'Authorization: Bearer <MCP_KEY> (o ?key=)',
-      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
+      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'consejero_proyecto', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
       latido_consejeros: `${url.origin}/consejeros/latido`,
+      proyecto_consejeros: `${url.origin}/consejeros/proyecto`,
       bandeja_consejeros: `${url.origin}/consejero/mensajes`,
       despertar_consejero: `${url.origin}/consejero/despertar`,
       flota: `Con una clave por consejero (MCP_KEYS), ${CONSEJEROS_GROKBOT.join('/')} trabajan en yokup como ${CONSEJEROS_GROKBOT.map((c) => c + 'GrokBot').join('/')} (equipo GrokBot, runtime Grok). Con una clave por agente y equipo (mcp-conectar.sh), Claude Code, Codex y OpenCode entran identificados (MorfeoMacMini…). Una clave de agente no firma como consejero aunque pase «como».`,
@@ -670,6 +697,48 @@ export async function manejar(request, env, deps = {}) {
       consejeros: vigentes(await leerLatidos(env.ADMIRA_LIVE_DESDE), ahoraS),
       misiones_hoy: misionesHoyPublicas(diario),
     }, 200, cors);
+  }
+
+  /* Proyecto principal de los 8 consejeros. GET público. PUT/POST: silla (Bearer de MCP) o panel (sesión de Carlos vía /api/consejeros/proyecto). */
+  if (ruta === '/consejeros/proyecto' || ruta.startsWith('/consejeros/proyecto/')) {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const trozo = ruta.slice('/consejeros/proyecto'.length).replace(/^\//, '');
+    const personaUrl = trozo ? decodeURIComponent(trozo) : (url.searchParams.get('persona') || '');
+    if (request.method === 'GET') {
+      try {
+        if (personaUrl) return json(await leerProyecto(env.ADMIRA_LIVE_DESDE, personaUrl), 200, cors);
+        return json(await leerProyectos(env.ADMIRA_LIVE_DESDE), 200, cors);
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e) }, 400, cors);
+      }
+    }
+    if (request.method === 'PUT' || request.method === 'POST') {
+      const b = await request.json().catch(() => ({}));
+      const destino = (b && b.persona) || personaUrl;
+      let auth;
+      if (panelKeyValida(request, env)) auth = { por: (b && b.actualizado_por) || 'Carlos · /consejeros' };
+      else {
+        const id = await identidadPorClaveAsync(claveRecibida(request), env);
+        if (!id || id.tipo !== 'consejero' || !id.persona) {
+          return json({ ok: false, error: 'no autorizado: Bearer de tu silla o, desde /consejeros, la sesión de Carlos' }, 401, { ...cors, 'www-authenticate': 'Bearer realm="admira-live-proyecto"' });
+        }
+        const propia = canonicoProyecto(id.persona);
+        const dest = canonicoProyecto(destino || id.persona);
+        if (!propia || !dest) return json({ ok: false, error: 'consejero desconocido' }, 400, cors);
+        if (dest !== propia) return json({ ok: false, error: 'solo puedes definir el proyecto de tu silla (' + propia + ')' }, 403, cors);
+        auth = { por: etiquetaBot(propia), destino: dest };
+      }
+      try {
+        const dest = auth.destino || canonicoProyecto(destino);
+        if (!dest) return json({ ok: false, error: 'indica el consejero (persona)' }, 400, cors);
+        const r = await definirProyecto(env.ADMIRA_LIVE_DESDE, dest, b && b.proyecto, auth.por);
+        return json(r, 200, cors);
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e) }, 400, cors);
+      }
+    }
+    return json({ ok: false, error: 'usa GET, PUT o POST' }, 405, cors);
   }
 
   /* Mensajes entre consejeros, visibles en el chat. Solo lectura. Sin secretos. */

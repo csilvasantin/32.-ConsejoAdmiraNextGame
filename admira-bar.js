@@ -35,7 +35,7 @@
 
   // BARRA ÚNICA (Carlos, 21-11-2026: «la barra superior igual en TODAS las páginas»):
   // [opciones] [admira] Dashboard · Objetivos · Decisiones · Misiones · Tareas · Highscore ·
-  // Asignaciones · DeepAgents · Consumo … [avanzado] [experto]. Mismo orden y mismos rótulos
+  // Consejeros · DeepAgents · Consumo … [avanzado] [experto]. Mismo orden y mismos rótulos
   // que la home (index.html .top-bar) y que el marco de plataforma (yk-frame.js APP_NAV);
   // barra-unica.test.mjs vigila que las tres sigan iguales. DeepAgents (antes la pastilla
   // «N comunicaciones») va justo ANTES de Consumo, sin número (Carlos, 21-11-2026).
@@ -45,7 +45,7 @@
     { t: "⚖️ Decisiones",   en: "⚖️ Decisions",   h: "https://www.admira.live/decisiones" },
     { t: "🚀 Misiones",     en: "🚀 Missions",    h: "https://www.admira.live/misiones" },
     { t: "✅ Tareas",       en: "✅ Tasks",       h: "https://www.admira.live/tareas" },
-    { t: "🧩 Asignaciones", en: "🧩 Assignments", h: "https://www.admira.live/asignaciones/" },
+    { t: "🧩 Consejeros",   en: "🧩 Counselors",  h: "https://www.admira.live/consejeros/" },
     { t: "🤖 DeepAgents",   en: "🤖 DeepAgents",  h: "https://www.admira.live/deepagents" },
     { t: "💸 Consumo",      en: "💸 Usage",       h: "https://www.admira.live/consumos" }
   ];

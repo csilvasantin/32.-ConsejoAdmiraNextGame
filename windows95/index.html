@@ -1310,6 +1310,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
 <script src="/assets/xpaceos/xpaceos-skins.js?v=20261205-ronda2"></script>
 <script src="/assets/xpaceos/xpaceos-os.js?v=20261205-ronda2" defer></script>
+<script src="/assets/xpaceos/escritorio-usuario.js?v=20261205-escritorio"></script>
 <script id="win95-theme-bootstrap">
 (function(){try{
   var xpaceos=/^\/xpaceos\/?$/i.test(location.pathname);
@@ -3075,6 +3076,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="msep"></div>
     <div class="mi2" id="dm-arrange">Organizar iconos<i class="arr">▶</i></div>
     <div class="mi2" id="dm-align">Alinear iconos</div>
+    <div class="mi2" id="dm-reset">Restaurar escritorio por defecto</div>
     <div class="msep"></div>
     <div class="mi2 dis" id="dm-paste">Pegar</div>
     <div class="mi2 dis" id="dm-paste-lnk">Pegar acceso directo</div>
@@ -4082,6 +4084,7 @@ function saveDeskLayout(){
     wins[el.id]={left:left,top:top,width:width,height:height};
   });
   try{ localStorage.setItem(deskStoreKey(), JSON.stringify({v:DESK_LAYOUT_VER,at:Date.now(),icons:map,windows:wins,desk:{w:DESK_W,h:DESK_H,extended:document.documentElement.classList.contains('crt-extended')}})); }catch(e){}
+  escCambio();
 }
 function applyIconLayout(){
   var data=null;
@@ -4247,6 +4250,7 @@ function buildDesktop(){
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
     ICON_DEFS.push(def); addIcon(def);
   });
+  try{ if(window.Win95Escritorio){ window.Win95Escritorio.enlazar({recargar:escRecargar}); window.Win95Escritorio.arrancar({uid:deskUserId()}); } }catch(e){}   // escritorio por usuario: antes de leer iconos y papelera
   applyIconLayout();
   restoreNoteDocs();
   loadComms(false);
@@ -4259,6 +4263,7 @@ function buildDesktop(){
 var ICON_DEFS=[], DRAG=null;
 function toStage(e){ var r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left)/SCALE, y:(e.clientY-r.top)/SCALE}; }
 function addIcon(def, root){
+  if(!root||root===desk){ var fp=escLibreCerca(def.left||0,def.top||0); def.left=fp.left; def.top=fp.top; }   // nunca encima de otro icono
   var el=document.createElement('div'); el.className='icon'; el.id='ic-'+def.id; el._def=def;
   el.style.left=(def.left||0)+'px'; el.style.top=(def.top||0)+'px';
   var ico=def.ico||(def.kind==='folder'?'folder':'txt');
@@ -4371,6 +4376,7 @@ function endIconDrag(el){
     return;
   }
   // soltar en el escritorio: sale de la carpeta si venía de una
+  var sp=escSnap(el,x,y); x=sp.left; y=sp.top;   // rejilla sin solapes (escritorio por usuario)
   if(cur){
     if(el._def&&!canMoveDef(el._def)){ sfxDing(); if(el._def.remote) msgBox('Miscelánea','«'+el._def.label+'» es una comunicación del Consejo (solo lectura).\nCópiela (Copiar → Pegar) para tener una copia propia.','info'); else if(isMiscSysDoc(el._def)) msgBox('Miscelánea','«'+el._def.label+'» es un documento del Consejo (solo lectura).\nCópiela (Copiar → Pegar) para tener una copia propia.','info'); return; }
     moveItemTo(el, null, x, y);
@@ -4385,13 +4391,85 @@ function markIconUserMoved(el){
   if(el._def) el._def.userMoved=true;
   el.setAttribute('data-user-moved','1');
 }
-function alignIcons(){ qsa('#desk > .icon').forEach(function(el){ el.style.left=(Math.round((el.offsetLeft-4)/78)*78+4)+'px'; el.style.top=(Math.round((el.offsetTop-6)/62)*62+6)+'px'; markIconUserMoved(el); }); if(MODE==='interactive') saveIconLayout(); }
+function alignIcons(){
+  if(escGridOn()){ escAlinear(); return; }
+  qsa('#desk > .icon').forEach(function(el){ el.style.left=(Math.round((el.offsetLeft-4)/78)*78+4)+'px'; el.style.top=(Math.round((el.offsetTop-6)/62)*62+6)+'px'; markIconUserMoved(el); }); if(MODE==='interactive') saveIconLayout();
+}
+
+/* ---------- escritorio por usuario (assets/xpaceos/escritorio-usuario.js) ----------
+   Rejilla de iconos sin solapes, nuevos al primer hueco libre y perfil JSON por usuario (iconos, carpetas, papelera, skin)
+   en /api/win95/escritorio con localStorage de caché. Apagable con ?escritorio=0 (vuelve el comportamiento anterior). */
+function escOn(){ var E=window.Win95Escritorio; return !!(E&&E.activo&&E.activo()); }
+function escGridOn(){ return escOn()&&!document.documentElement.classList.contains('xp-movil'); }   // en Genérico móvil la cuadrícula la pone el CSS
+function escGrid(){ return window.Win95Escritorio.rejilla(DESK_W,DESK_H); }
+function escOcupados(except){ return qsa('#desk > .icon').filter(function(i){ return i!==except&&i.style.display!=='none'; }).map(function(i){ return {left:i.offsetLeft,top:i.offsetTop}; }); }
+function escSnap(el,x,y){
+  if(!escGridOn()) return {left:Math.round(x),top:Math.round(y)};
+  return window.Win95Escritorio.snap(x,y,escOcupados(el),escGrid());
+}
+function escLibreCerca(x,y){
+  if(!escGridOn()||typeof desk==='undefined'||!desk) return {left:x,top:y};
+  var E=window.Win95Escritorio, oc=escOcupados(null), p={left:x,top:y};
+  return E.libre(p,oc)?p:E.snap(x,y,oc,escGrid());
+}
+function escPrimerHueco(){ return window.Win95Escritorio.primerHueco(escOcupados(null),escGrid()); }
+function escCambio(){ if(MODE==='interactive'&&window.Win95Escritorio) try{ window.Win95Escritorio.cambio(); }catch(e){} }
+/** El servidor trae un escritorio distinto del local (otro equipo, otro navegador): se vuelve a pintar desde el almacén ya actualizado. */
+function escRecargar(){
+  if(typeof NOTE!=='undefined'&&NOTE.dirty) return;     // no se pisa un documento a medio escribir
+  try{ resetIcons(); }catch(e){ try{ console.error('[escritorio]',e); }catch(_){} }
+}
+/** Alinear iconos: cada uno a la celda libre más cercana, sin solapes. */
+function escAlinear(){
+  var E=window.Win95Escritorio, g=escGrid(), placed=[];
+  var els=qsa('#desk > .icon').sort(function(a,b){ return (a.offsetLeft-b.offsetLeft)||(a.offsetTop-b.offsetTop); });
+  els.forEach(function(el){
+    var p=E.snap(el.offsetLeft,el.offsetTop,placed,g);
+    el.style.left=p.left+'px'; el.style.top=p.top+'px'; if(el._def){ el._def.left=p.left; el._def.top=p.top; }
+    placed.push(p); markIconUserMoved(el);
+  });
+  if(MODE==='interactive'){ saveIconLayout(); saveNoteDocs(); }
+}
+/** Organizar iconos en el escritorio (por nombre, tipo, tamaño o fecha): columnas de la rejilla, bordes derechos para Bandeja y Papelera. */
+function escOrganizar(defs){
+  var E=window.Win95Escritorio, g=escGrid();
+  var pos=E.organizar(defs.map(function(d){ return {id:d.id,borde:d.id==='trash'?'abajo':(d.id==='inbox'?'arriba':null)}; }),g);
+  defs.forEach(function(d){ var el=qs('#ic-'+d.id), p=pos[d.id]; if(!el||!p) return; el.style.left=p.left+'px'; el.style.top=p.top+'px'; d.left=p.left; d.top=p.top; markIconUserMoved(el); });
+}
+function escRestaurarAsk(){
+  closeDeskMenu();
+  askBox('Restaurar escritorio por defecto','Los iconos del sistema vuelven a su sitio y los que estén en la Papelera o ocultos reaparecen. Sus documentos y carpetas se conservan, colocados en la rejilla. ¿Continuar?',escRestaurar);
+}
+function escRestaurar(){
+  closeAllFolders(); cancelIconDrag();
+  for(var i=TRASH.length-1;i>=0;i--){ var t=TRASH[i]; if(t&&t.def&&t.def.kind==='app') trashRestore(i); }
+  if(hiddenCount()) restoreHidden();
+  ICON_DEFS.forEach(function(d){ if(isFixedDef(d)) return; var st=APPST[d.id]; if(st&&(st.parent||st.trashed)) APPST[d.id]={parent:null}; });
+  applyAppState();
+  var els=qsa('#desk > .icon');
+  els.forEach(function(el){ if(el._def) el._def.userMoved=false; el.removeAttribute('data-user-moved'); });
+  ICON_DEFS.forEach(function(d){ var el=qs('#ic-'+d.id), p=DESK_POS[d.id]; if(el&&p){ el.style.left=p.left+'px'; el.style.top=p.top+'px'; d.left=p.left; d.top=p.top; } });
+  reflowDesktopIcons(DESK_W,DESK_H);
+  if(escGridOn()){
+    var E=window.Win95Escritorio, g=escGrid(), placed=[], isApp=function(el){ return !!(el._def&&el._def.kind==='app'); };
+    qsa('#desk > .icon').sort(function(a,b){ return (isApp(b)-isApp(a))||(a.offsetLeft-b.offsetLeft)||(a.offsetTop-b.offsetTop); }).forEach(function(el){
+      var p={left:el.offsetLeft,top:el.offsetTop};
+      if(!E.libre(p,placed)) p=E.snap(p.left,p.top,placed,g);
+      el.style.left=p.left+'px'; el.style.top=p.top+'px'; if(el._def){ el._def.left=p.left; el._def.top=p.top; }
+      placed.push(p);
+    });
+  }
+  setTrashIcon(); renderTrash();
+  saveIconLayout(); saveNoteDocs();
+  sfxDing();
+}
 
 /* ---------- menú contextual del escritorio ---------- */
 var DM={x:0,y:0};
 function openDeskMenu(x,y){
   closeDeskMenu(); closeStart();
   updatePasteMenus();
+  var rs=qs('#dm-reset'); if(rs) rs.style.display=(DM.parent||!escOn())?'none':'';
   var m=qs('#dmenu'); m.style.display='block';
   m.style.left=Math.round(Math.min(x,DESK_W-m.offsetWidth-2))+'px'; m.style.top=Math.round(Math.min(y,DESK_H-m.offsetHeight-2))+'px';
   DM.x=x; DM.y=y;
@@ -4415,6 +4493,7 @@ function wireDeskMenu(){
   deskSub('dm-arrange', function(){ return arrangeMenuItems(DM.parent||null); });
   qsa('#dmenu .mi2').forEach(function(m){ if(m.id!=='dm-view'&&m.id!=='dm-arrange'&&m.id!=='dm-new') m.addEventListener('mouseenter',function(){ closeDynMenus(0); qs('#dmenu2').style.display='none'; qs('#dm-new').classList.remove('hl'); }); });
   qs('#dm-new').addEventListener('mouseenter',openNewMenu);
+  qs('#dm-reset').addEventListener('click',escRestaurarAsk);
   qs('#dm-align').addEventListener('click',function(){ var fp=DM.parent||null; closeDeskMenu(); if(fp) arrangeBy(fp, folderView(fp).sort); else alignIcons(); });
   qs('#dm-props').addEventListener('click',function(){ var fp=DM.parent||null; closeDeskMenu(); if(fp&&FS[fp]){ itemProps(FS[fp]); return; } openDisplayProps('settings'); });
   qs('#dm-txt').addEventListener('click',function(){ var p=DM.parent||null; closeDeskMenu(); newTextDoc(DM.x,DM.y,MODE==='interactive',p); });
@@ -4525,6 +4604,7 @@ function placeNewItem(def, rename){
   }
   var root=itemContainer(def.parent||null);
   var el=null;
+  if(root===desk&&escGridOn()){ var hu=escPrimerHueco(); def.left=hu.left; def.top=hu.top; }   // los nuevos al primer hueco libre
   if(root){ el=addIcon(def, root); selectIcon(el); if(rename) startRename(el); }
   saveNoteDocs();
   return el;
@@ -4727,7 +4807,7 @@ function moveItemTo(el, parent, x, y){
   var prev=fsParent(d);
   d.parent=parent; if(FS[d.id]) FS[d.id].parent=parent;
   if(d.kind==='app') APPST[d.id]={parent:parent};
-  d.left=Math.round(clamp(x,0,568)); d.top=Math.round(clamp(y,0,404));
+  d.left=Math.round(clamp(x,0,parent?568:Math.max(568,DESK_W-72))); d.top=Math.round(clamp(y,0,parent?404:Math.max(404,DESK_H-48)));
   if(el.parentNode) el.parentNode.removeChild(el);
   var root=itemContainer(parent);
   if(root){
@@ -5350,7 +5430,8 @@ function arrangeBy(parent, key){
   var els=qsa('#desk > .icon'), defs=els.map(function(el){ return el._def; }).filter(Boolean);
   var fixed=defs.filter(isFixedDef), rest=sortItems(defs.filter(function(d){ return !isFixedDef(d); }),{sort:key,dir:dir});
   fixed.sort(function(a,b){ return a.id==='mypc'?-1:b.id==='mypc'?1:0; });
-  fixed.concat(rest).forEach(function(d,i){
+  if(escGridOn()) escOrganizar(fixed.concat(rest));
+  else fixed.concat(rest).forEach(function(d,i){
     var el=qs('#ic-'+d.id); if(!el) return;
     var c=Math.floor(i/7), r=i%7;
     el.style.left=(4+c*78)+'px'; el.style.top=(6+r*62)+'px'; d.left=4+c*78; d.top=6+r*62;
@@ -5894,7 +5975,7 @@ function serializeItem(d){
   if(d&&d.kind==='mail') return {id:d.id,kind:'mail',mailId:d.mailId||'',name:d.name||d.label,folder:d.folder||'fin',de:d.de||''};
   var el=qs('#ic-'+d.id);
   if(d.remote) return {id:d.id,kind:'doc',remote:true,name:d.name||d.label,parent:d.parent||null,ico:'txt'};
-  if(d.kind==='app') return {id:d.id,kind:'app',app:d.app||d.id,name:d.label||d.name,parent:d.parent||null,ico:d.ico||d.id};
+  if(d.kind==='app') return {id:d.id,kind:'app',app:d.app||d.id,name:d.label||d.name,parent:d.parent||null,ico:d.ico||d.id,left:(typeof d.left==='number'?d.left:undefined),top:(typeof d.top==='number'?d.top:undefined)};
   var o={mtime:d.mtime||0,id:d.id,kind:d.kind||'doc',name:d.name||d.label,parent:d.parent||null,ico:d.ico,text:d.text||'',target:d.target||null,left:el?el.offsetLeft:(d.left||0),top:el?el.offsetTop:(d.top||0),leyendasLocal:!!d.leyendasLocal,leyendasRev:d.leyendasRev||null};
   if(d.kind==='media'){ o.stockId=d.stockId||''; o.url=d.url||''; o.tag=d.tag||''; o.tipo=d.tipo||''; o.artist=d.artist||''; o.titulo=d.titulo||''; o.duration=+d.duration||0; o.size=+d.size||0; }
   return o;
@@ -5909,6 +5990,7 @@ function saveNoteDocs(){
   st.items=items; st.docs=items.filter(function(it){ return it.kind==='doc'&&!it.parent; }).map(function(it){ return {id:it.id,name:it.name,text:it.text||'',left:it.left,top:it.top}; });
   st.trash=TRASH.map(function(t){ return {def:serializeItem(t.def),from:t.from||null,when:(t.when&&t.when.toISOString)?t.when.toISOString():t.when}; });
   try{ localStorage.setItem(NOTE_STORE, JSON.stringify(st)); }catch(e){}
+  escCambio();
 }
 function restoreNoteDocs(){
   var st=loadNoteStore();
@@ -5931,7 +6013,7 @@ function restoreNoteDocs(){
     if(!t||!t.def||!t.def.id) return;
     if(TRASH.some(function(x){ return x.def&&x.def.id===t.def.id; })) return;
     var when=t.when?new Date(t.when):new Date(), def=t.def;
-    if(def.kind==='app'){ def=appDef(def.id); if(!def||isFixedDef(def)) return; APPST[def.id]={parent:(APPST[def.id]&&APPST[def.id].parent)||t.from||null,trashed:true}; }
+    if(def.kind==='app'){ var sv=def; def=appDef(sv.id); if(!def||isFixedDef(def)) return; if(typeof sv.left==='number'&&typeof sv.top==='number'){ def.left=sv.left; def.top=sv.top; } APPST[def.id]={parent:(APPST[def.id]&&APPST[def.id].parent)||t.from||null,trashed:true}; }
     else if(def.kind==='mail'){ def.label=def.label||def.name; }
     else if(!def.remote){
       // reparación: antes lo tirado seguía en FS y volvía a salir en el escritorio o en su carpeta

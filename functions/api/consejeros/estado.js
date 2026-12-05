@@ -10,7 +10,7 @@
  * Fuentes (todas ya públicas o con la llave de panel del servidor, que nunca viaja al cliente):
  *  · bandeja pública de bot.yokup.com de cada consejero (lo que recibe) y de los 4 DeepAgents (lo que ellos le encargan),
  *  · latido propio de cada consejero (mcp.admira.live/consejeros/latido: consejero_latido) y su estado declarado
- *    (bot.yokup.com/api/presence?all=1: yokup_presencia),
+ *    (bot.yokup.com/api/presence?all=1: yokup_presencia) y el diario de misiones de hoy (misiones_hoy del mismo latido),
  *  · con la llave de panel, el detalle de los encargos recientes para leer sus capturas (proof of play).
  * PRIVADO como /api/deepagents/*: cookie de la puerta de una persona o agente, token de máquina o sesión Google; si no, 401.
  */
@@ -51,19 +51,20 @@ export async function construir({ env, fetchImpl, ahoraS } = {}) {
   DEEPAGENTS.forEach((p, i) => { const t = tandas[CONSEJEROS.length + i]; if (t) deAgentes[p] = t; });
   sinBandeja = tandas.filter((t) => !t).length;
   const latidos = (lat && lat.consejeros) || {};
+  const misionesHoy = (lat && lat.misiones_hoy) || {};
   const presencias = pres && Array.isArray(pres.presence) ? pres.presence : [];
 
-  // Detalle (capturas): históricos recientes, 2 recibidos, y el encargo declarado en latido o presencia.
+  // Detalle (capturas): históricos recientes, 2 recibidos, y el encargo declarado en latido, presencia o el diario de hoy.
   const detalle = {};
   if (llave) {
-    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes, undefined, latidos[c.persona], presencias)))];
+    const ids = [...new Set(CONSEJEROS.flatMap((c, i) => idsParaDetalle(c, propias[i] || [], deAgentes, undefined, latidos[c.persona], presencias, misionesHoy[c.persona] || [])))];
     await Promise.all(ids.map(async (id) => {
       const x = await leer(f, `${BOT_INBOX}/${id}`, { authorization: "Bearer " + llave });
       if (x && x.item) detalle[id] = x.item; else sinDetalle += 1;
     }));
   } else sinDetalle = -1; // sin llave de panel: no se pueden leer capturas
 
-  const consejeros = CONSEJEROS.map((c, i) => ficha(c, propias[i] || [], deAgentes, latidos[c.persona] || null, detalle, ahora, presencias));
+  const consejeros = CONSEJEROS.map((c, i) => ficha(c, propias[i] || [], deAgentes, latidos[c.persona] || null, detalle, ahora, presencias, misionesHoy[c.persona] || []));
   return { ok: sinBandeja < tandas.length, consejeros, sin_bandeja: sinBandeja, sin_detalle: sinDetalle, latido_ok: !!lat, presencia_ok: !!pres, hora: new Date(ahora * 1000).toISOString() };
 }
 

@@ -45,22 +45,31 @@ export function elegirTarea(lista, ahoraS) {
   return r && ahora - Number(r.ts || 0) <= VENTANA_S ? r : null;
 }
 
-/** Última evidencia con imagen de una lista de encargos con detalle (item.evidencias). */
+const RANGO = { cierre: 2, proceso: 1 };
+const ES_HIGHSCORE = /highscore/i;
+
+/**
+ * Última evidencia con imagen de una lista de encargos con detalle (item.evidencias). Las capturas de highscore
+ * (inicio/cierre de cada encargo) no son la prueba del resultado y no cuentan; la prueba de cierre gana a la de
+ * proceso y a igualdad manda la más reciente.
+ */
 export function ultimaEvidencia(detalles) {
   let mejor = null;
   for (const it of detalles || []) {
     for (const ev of (it && Array.isArray(it.evidencias) ? it.evidencias : [])) {
       if (!ev || !IMAGEN_OK.test(String(ev.image || ""))) continue;
-      const ts = Number(ev.captured_at || 0);
-      if (!mejor || ts > mejor.ts) {
+      if (ES_HIGHSCORE.test(String(ev.titulo || "")) || ES_HIGHSCORE.test(String(ev.transcript || "").slice(0, 80))) continue;
+      const ts = Number(ev.captured_at || 0), rango = RANGO[String(ev.momento || "")] || 0;
+      if (!mejor || rango > mejor.rango || (rango === mejor.rango && ts > mejor.ts)) {
         mejor = {
           encargo: Number(it.id || ev.inbox_id) || null, etiqueta: it.etiqueta || "",
           image: String(ev.image), titulo: String(ev.titulo || "").slice(0, 160), momento: String(ev.momento || ""),
-          ts,
+          ts, rango,
         };
       }
     }
   }
+  if (mejor) delete mejor.rango;
   return mejor;
 }
 

@@ -40,6 +40,13 @@ test("ultimaEvidencia: la más reciente con imagen de api.yokup.com; ignora otra
     { id: 8143, evidencias: [{ image: IMG + "2", captured_at: 3 }] },
   ]);
   assert.equal(ev.encargo, 8144); assert.equal(ev.image, IMG); assert.equal(ev.titulo, "Bandera");
+  // la captura de highscore (más reciente) no es la prueba; el cierre gana al proceso aunque sea más antiguo
+  const mix = ultimaEvidencia([
+    { id: 8146, evidencias: [{ image: IMG + "h", captured_at: 99, titulo: "#8146 · Highscore al cierre", momento: "cierre" }, { image: IMG + "p", captured_at: 98, titulo: "diagnóstico", momento: "proceso" }] },
+    { id: 8144, evidencias: [{ image: IMG, captured_at: 50, titulo: "Bandera de Chipre", momento: "cierre" }] },
+  ]);
+  assert.equal(mix.encargo, 8144); assert.equal(mix.image, IMG); assert.equal("rango" in mix, false);
+  assert.equal(ultimaEvidencia([{ id: 1, evidencias: [{ image: IMG, captured_at: 1, titulo: "Highscore real", momento: "inicio" }] }]), null);
   assert.equal(ultimaEvidencia([{ id: 1, evidencias: [] }]), null);
   assert.equal(ultimaEvidencia(null), null);
 });

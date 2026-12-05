@@ -64,11 +64,99 @@ html.skin-generico #boot-frame .art>svg,html.skin-generico #boot .art svg,html.s
 html.skin-generico #boot-frame .wname,html.skin-generico #boot .wname{color:var(--xp-text);font:700 52px/1 var(--xp-sans);letter-spacing:.01em;text-shadow:none}
 html.skin-generico #boot-frame .word .ms,html.skin-generico #boot .word .ms{color:var(--xp-dim);letter-spacing:.3em}
 html.skin-generico #boot-frame .bar,html.skin-generico #boot .bar{background:linear-gradient(90deg,transparent,var(--xp-line-hi),var(--xp-accent2),transparent);box-shadow:none}
-/* Teléfono vertical normal: ventanas a pantalla completa sobre el dock (el escritorio ya ocupa todo gracias a crt-extended) */
-@media (max-width:700px){
-  html.skin-generico.crt-extended .win:not(.dlg):not(.cmenu):not(.note-menu):not(#smenu):not(#sub):not(.skin){
-    left:0!important;top:0!important;width:100%!important;max-width:100%!important;height:calc(100% - 4px)!important;border-radius:0
-  }
-  html.skin-generico.crt-extended #smenu{width:min(300px,86vw)}
-  html.skin-generico.crt-extended .icon span{font-size:11px}
+/* ============================================================================
+   Genérico · teléfono vertical «normal» (html.xp-movil, lo pone xpaceos-skins.js: ancho ≤ 700 px y NO pantalla dual).
+   Escritorio a pantalla completa (modo Extended ya existente) + cuadrícula de apps, dock inferior y ventanas como hojas.
+   En pantallas duales (iPhone Duo) no se activa: se queda el portátil retro.  No cambia DOM ni manejadores.
+   ============================================================================ */
+html.skin-generico.xp-movil{
+  --dock-h:60px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+  --dock-total:calc(var(--dock-h) + var(--safe-b));
+  -webkit-text-size-adjust:100%;
 }
+html.skin-generico.xp-movil #stage{
+  background:linear-gradient(180deg,#f7f9ff 0%,#eaf0ff 100%);
+}
+html.skin-generico.xp-movil #wall{display:none}
+/* a) cuadrícula de apps: 4 columnas centradas, objetivos táctiles ≥ 44 px */
+html.skin-generico.xp-movil #desk{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;justify-items:center;
+  gap:18px 2px;padding:calc(var(--safe-t) + 22px) calc(var(--safe-r) + 10px) 24px calc(var(--safe-l) + 10px);
+  box-sizing:border-box;
+}
+html.skin-generico.xp-movil #desk > .icon{
+  position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  width:100%!important;max-width:88px;min-height:84px;margin:0!important;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;
+  -webkit-tap-highlight-color:rgba(37,99,235,.18);
+}
+html.skin-generico.xp-movil #desk > .icon svg,html.skin-generico.xp-movil #desk > .icon img{
+  width:44px;height:44px;padding:7px;margin:0 0 6px;border-radius:16px;background:#fff;box-sizing:content-box;
+  box-shadow:0 1px 2px rgba(15,23,42,.14),0 6px 16px rgba(37,99,235,.12);
+}
+html.skin-generico.xp-movil #desk > .icon span{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;
+  padding:0 2px;border:0;font:600 11px/13px var(--xp-sans);color:var(--xp-text);text-shadow:none;word-break:break-word;
+}
+html.skin-generico.xp-movil #desk > .icon.sel span{background:var(--xp-line-hi);color:#fff;border-radius:6px}
+html.skin-generico.xp-movil #desk > .icon.sel svg{box-shadow:0 0 0 2px var(--xp-line-hi),0 6px 16px rgba(37,99,235,.25)}
+/* b) dock inferior (sustituye el aspecto de barra de tareas) */
+html.skin-generico.xp-movil #taskbar{
+  left:0;right:0;width:100%;height:var(--dock-total);box-sizing:border-box;
+  padding:8px calc(var(--safe-r) + 10px) calc(8px + var(--safe-b)) calc(var(--safe-l) + 10px);gap:8px;
+  display:flex;align-items:center;background:rgba(255,255,255,.94);border-top:1px solid var(--xp-line);
+  box-shadow:0 -4px 20px rgba(15,23,42,.10);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+html.skin-generico.xp-movil #start{
+  flex:none;height:44px;min-width:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--xp-line-hi);color:#fff;
+  box-shadow:0 2px 8px rgba(37,99,235,.35);display:flex;align-items:center;
+}
+html.skin-generico.xp-movil #start b{font:700 14px/1 var(--xp-sans)}
+html.skin-generico.xp-movil #start [data-ico]{margin-right:6px}
+html.skin-generico.xp-movil #start [data-ico] svg{width:22px;height:22px}
+html.skin-generico.xp-movil #tasks{
+  flex:1 1 auto;min-width:0;margin:0;overflow-x:auto;overflow-y:hidden;display:flex;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+html.skin-generico.xp-movil #tasks::-webkit-scrollbar{display:none}
+html.skin-generico.xp-movil .task{flex:0 0 auto;width:auto;max-width:132px;min-width:44px;height:44px;margin:0;padding:0 12px;border-radius:22px;background:#eef2fb;font:600 12px var(--xp-sans)}
+html.skin-generico.xp-movil .task svg{width:20px;height:20px}
+html.skin-generico.xp-movil .task.on{background:#dfe9ff;box-shadow:inset 0 0 0 1.5px var(--xp-line-hi)}
+html.skin-generico.xp-movil #tray{flex:none;height:44px;padding:0 10px;border-radius:22px;background:#eef2fb;display:flex;align-items:center;gap:2px}
+html.skin-generico.xp-movil #tray > span:not(#clock):not(#xpTel):not(#trayMail):not(#trayIcq){display:none}
+html.skin-generico.xp-movil #tray > #trayMail,html.skin-generico.xp-movil #tray > #trayIcq{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:44px}
+html.skin-generico.xp-movil #xpTel{margin:0 6px 0 0;padding:0 8px 0 0;font:600 10px/1 var(--xp-sans);color:var(--xp-dim)}
+html.skin-generico.xp-movil #xpTel [data-xp-ver]{display:none}
+html.skin-generico.xp-movil #clock{font:700 13px/1 var(--xp-sans);color:var(--xp-text);padding-left:2px}
+/* control «Atrás»: cierra la hoja de arriba; solo se ve con una ventana abierta */
+#xpBack{display:none}
+html.skin-generico.xp-movil.xp-hoja #xpBack{
+  display:flex;flex:none;align-items:center;justify-content:center;gap:2px;height:44px;width:44px;padding:0;border:0;border-radius:22px;
+  background:#fff;color:var(--xp-text);box-shadow:inset 0 0 0 1.5px var(--xp-line),0 1px 4px rgba(15,23,42,.12);font:700 14px/1 var(--xp-sans);cursor:pointer;
+}
+html.skin-generico.xp-movil #xpBack span{font-size:32px;line-height:1;margin:-4px 2px 0 0;color:var(--xp-line-hi)}
+html.skin-generico.xp-movil #xpBack b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+html.skin-generico.xp-movil.xp-hoja #tray > #trayMail,html.skin-generico.xp-movil.xp-hoja #tray > #trayIcq{display:none}
+html.skin-generico.xp-movil #xpBack:active{background:#e6eeff}
+html.skin-generico.xp-movil.xp-hoja #start b{display:none}
+html.skin-generico.xp-movil.xp-hoja #start{padding:0 12px}
+/* c) ventanas = hojas a pantalla completa con desplazamiento propio; menús, diálogos y submenús quedan como estaban */
+html.skin-generico.xp-movil #desk > .win:not(.dlg):not(.cmenu):not(.note-menu):not(.skin){
+  left:0!important;top:var(--safe-t)!important;width:100%!important;max-width:100%!important;
+  height:calc(100% - var(--dock-total) + 28px - var(--safe-t))!important;
+  border-radius:18px 18px 0 0;box-shadow:0 -6px 28px rgba(15,23,42,.22);overflow:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+}
+html.skin-generico.xp-movil #desk > .win:not(.cmenu) .tb{border-radius:15px 15px 0 0;font-size:12px}
+html.skin-generico.xp-movil .tb [data-min],html.skin-generico.xp-movil .tb [data-max]{display:none}
+html.skin-generico.xp-movil .tb .x{position:relative;width:22px;height:16px;font-size:14px;line-height:15px;border-radius:8px;background:#eef2fb}
+html.skin-generico.xp-movil .tb .x::before{content:"";position:absolute;left:-12px;right:-12px;top:-14px;bottom:-14px} /* área táctil ≈ 46×44 sin mover nada */
+html.skin-generico.xp-movil .dlg{max-width:calc(100% - 16px)}
+html.skin-generico.xp-movil #desk > .win.dlg{left:8px!important;top:auto!important;bottom:calc(var(--dock-total) - 28px + 8px)!important;max-height:calc(100% - var(--dock-total) - 36px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y} /* diálogos: hoja inferior, nunca tapada por el dock */
+html.skin-generico.xp-movil .notebody,html.skin-generico.xp-movil #note #nt{font-size:14px;line-height:19px}
+html.skin-generico.xp-movil #smenu{
+  left:8px;bottom:calc(var(--dock-total) + 6px);width:min(320px,calc(100% - 16px));border-radius:18px;padding-top:6px;padding-bottom:6px;
+}
+html.skin-generico.xp-movil .mi{height:48px;font:600 14px var(--xp-sans)}
+html.skin-generico.xp-movil #sub{left:auto!important;right:8px;min-width:0;width:min(250px,calc(100% - 16px));max-width:calc(100% - 16px)}
+html.skin-generico.xp-movil .tip,html.skin-generico.xp-movil #hint{left:10px;right:10px;width:auto!important;bottom:calc(var(--dock-total) + 8px)}

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-function entorno(href = "https://www.admira.live/windows95/", guardado = {}) {
+function entorno(href = "https://www.admira.live/windows95/", guardado = {}, medias = () => false) {
   const clases = new Set();
   const store = { ...guardado };
   const url = new URL(href);
@@ -17,7 +17,7 @@ function entorno(href = "https://www.admira.live/windows95/", guardado = {}) {
   const win = {
     document: doc, location: { href, pathname: url.pathname }, history: { replaceState: (_s, _t, u) => { win.location.href = new URL(u, href).href; } },
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
-    addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), performance: { now: () => 0 },
+    addEventListener() {}, matchMedia: (q) => ({ matches: !!medias(q), addEventListener() {} }), performance: { now: () => 0 },
     fetch: () => Promise.reject(new Error("sin red")),
   };
   win.window = win;
@@ -69,4 +69,20 @@ test("matrix guardado o por ?skin=: deja ?tema=matrix para el arranque Matrix ex
 test("valor guardado inválido se ignora", () => {
   const e = entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "zzz" });
   assert.equal(e.win.XpaceOS.current(), "win95");
+});
+
+test("xp-movil: solo con genérico, pantalla estrecha y sin pantalla dual (iPhone Duo conserva el portátil retro)", async () => {
+  const estrecho = (q) => q === "(max-width: 700px)";
+  const dual = (q) => q === "(max-width: 700px)" || q === "(horizontal-viewport-segments: 2)";
+  const espera = () => new Promise((r) => setTimeout(r, 20));
+  let e = entorno("https://www.admira.live/windows95/?skin=generico", {}, estrecho); await espera();
+  assert.ok(e.clases.has("xp-movil") && e.clases.has("skin-generico"));
+  e = entorno("https://www.admira.live/windows95/?skin=generico", {}, dual); await espera();
+  assert.ok(!e.clases.has("xp-movil") && e.clases.has("skin-generico"));
+  e = entorno("https://www.admira.live/windows95/?skin=generico"); await espera();
+  assert.ok(!e.clases.has("xp-movil"));
+  e = entorno("https://www.admira.live/windows95/", {}, estrecho); await espera();
+  assert.equal(e.clases.size, 0);
+  e = entorno("https://www.admira.live/windows95/?skin=xpaceos", {}, estrecho); await espera();
+  assert.ok(!e.clases.has("xp-movil"));
 });

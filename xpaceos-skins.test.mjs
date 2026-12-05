@@ -16,7 +16,7 @@ function entorno(href = "https://www.admira.live/windows95/", guardado = {}, med
   };
   const win = {
     document: doc, location: { href, pathname: url.pathname }, history: { replaceState: (_s, _t, u) => { win.location.href = new URL(u, href).href; } },
-    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
     addEventListener() {}, matchMedia: (q) => ({ matches: !!medias(q), addEventListener() {} }), performance: { now: () => 0 },
     fetch: () => Promise.reject(new Error("sin red")),
   };
@@ -85,4 +85,59 @@ test("xp-movil: solo con genérico, pantalla estrecha y sin pantalla dual (iPhon
   assert.equal(e.clases.size, 0);
   e = entorno("https://www.admira.live/windows95/?skin=xpaceos", {}, estrecho); await espera();
   assert.ok(!e.clases.has("xp-movil"));
+});
+
+test("next: alias de la skin xpaceos con el nombre visible «NeXT» (cualquier mayúscula, con o sin /)", () => {
+  let { win, clases, store } = entorno();
+  const p = win.XpaceOS.parseCommand, f = win.XpaceOS.parseFull;
+  for (const c of ["/next", "NEXT", "/NeXT", "next os", "skin next", "tema Next"]) { assert.equal(p(c), "xpaceos", c); assert.equal(f(c).next, true, c); }
+  assert.equal(f("/xpaceos").next, false); assert.equal(f("/matrix").next, false); assert.equal(f("demo"), null);
+  assert.equal(win.XpaceOS.set("xpaceos", { next: true }).message, "Skin: NeXT");
+  assert.equal(win.XpaceOS.nombre(), "NeXT"); assert.equal(win.XpaceOS.isNext(), true);
+  assert.equal(store["admira-xpaceos-skin"], "xpaceos"); assert.equal(store["admira-xpaceos-alias"], "next");
+  assert.ok(clases.has("skin-xpaceos"));
+  assert.equal(win.XpaceOS.set("xpaceos").message, "Skin: XpaceOS"); assert.equal(win.XpaceOS.isNext(), false); assert.ok(!("admira-xpaceos-alias" in store));
+  win.XpaceOS.set("xpaceos", { next: true }); win.XpaceOS.set("win95");
+  assert.equal(win.XpaceOS.isNext(), false); assert.ok(!("admira-xpaceos-alias" in store));
+});
+
+test("next: ?skin=next y lo guardado arrancan como NeXT; win95 sigue siendo el valor por defecto", () => {
+  let e = entorno("https://www.admira.live/windows95/?skin=next");
+  assert.equal(e.win.XpaceOS.current(), "xpaceos"); assert.equal(e.win.XpaceOS.isNext(), true);
+  assert.deepEqual(e.store, {});
+  e = entorno("https://www.admira.live/windows95/?skin=xpaceos", { "admira-xpaceos-skin": "xpaceos", "admira-xpaceos-alias": "next" });
+  assert.equal(e.win.XpaceOS.isNext(), false);
+  e = entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "xpaceos", "admira-xpaceos-alias": "next" });
+  assert.equal(e.win.XpaceOS.isNext(), true);
+  e = entorno("https://www.admira.live/windows95/", { "admira-xpaceos-alias": "next" });
+  assert.equal(e.win.XpaceOS.current(), "win95"); assert.equal(e.win.XpaceOS.isNext(), false);
+});
+
+function entornoOs() {
+  const e = entorno();
+  vm.runInNewContext(readFileSync(new URL("./assets/xpaceos/xpaceos-os.js", import.meta.url), "utf8"), { window: e.win, URL, console, setInterval, clearInterval });
+  return e.win.XpaceOSOS;
+}
+
+test("xpaceos-os: autocompletado de Ejecutar (skins primero, sin acentos, sin barra)", () => {
+  const os = entornoOs();
+  assert.equal(JSON.stringify(os.sugerencias("gen").map((x) => x.c)), JSON.stringify(["/generico"]));
+  assert.equal(os.sugerencias("/NE")[0].c, "/next");
+  assert.equal(os.sugerencias("xpa")[0].c, "/xpaceos");
+  assert.equal(os.sugerencias("MA")[0].c, "/matrix");
+  assert.equal(os.sugerencias("").length, 0);
+  assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "next"));
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 5);
+});
+
+test("xpaceos-os: «atajos» / «comandos» devuelven la ayuda del teclado; el resto no lo toca", () => {
+  const os = entornoOs();
+  for (const c of ["atajos", "/ATAJOS", "comandos", "teclas"]) { const r = os.parseRun(c); assert.equal(r.action, "help"); assert.match(r.text, /\/next/); assert.match(r.text, /Alt\+Shift|Ctrl\+Alt/); }
+  assert.equal(os.parseRun("demo"), null); assert.equal(os.parseRun("/next"), null); assert.equal(os.parseRun(""), null);
+});
+
+test("xpaceos-os: sin __win95WM no rompe nada y expone la API", () => {
+  const os = entornoOs();
+  assert.equal(os.ventanas.activa(), null); assert.equal(os.ventanas.ciclar(1), false); assert.equal(os.ventanas.escritorio(), false);
+  assert.equal(typeof os.refresh, "function"); assert.equal(typeof os.run, "function");
 });

@@ -1,7 +1,8 @@
 /* XpaceOS · núcleo de skins para Win95 Xperience (windows95/index.html)
  *
  * Skins: win95 (por defecto, sin cambios) · generico · xpaceos · matrix (el tema Matrix YA existente).
- * Cambio en vivo: Inicio → Ejecutar → /win95 · /generico · /xpaceos · /matrix (mayúsculas y «/» opcionales).
+ * «next» (/next, ?skin=next) es otro nombre de la skin xpaceos: misma skin, el nombre visible dice «NeXT» (se recuerda).
+ * Cambio en vivo: Inicio → Ejecutar → /win95 · /generico · /next · /xpaceos · /matrix (mayúsculas y «/» opcionales).
  * Persistencia: localStorage «admira-xpaceos-skin». Parámetros: ?skin=… (también ?tema=… / ?theme=…).
  *   · La URL manda sobre lo guardado y NO lo sobrescribe; el cambio por Ejecutar sí lo guarda.
  *   · matrix reutiliza el código existente (?tema=matrix, Win95DeusBoot.openMatrix / leaveAll): aquí solo se orquesta.
@@ -11,14 +12,15 @@
 (function (root) {
   "use strict";
   var KEY = "admira-xpaceos-skin";
+  var KEY_ALIAS = "admira-xpaceos-alias";
   var SKINS = ["win95", "generico", "xpaceos", "matrix"];
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix" };
+  var aliasNext = false;  // la skin xpaceos se llama «NeXT» en pantalla
   var CSS_BASE = "/assets/xpaceos/";
-  var CSS_V = "?v=20261205-movil2";
+  var CSS_V = "?v=20261205-ronda2";
   var html = root.document.documentElement;
   var current = "win95";
   var orig = null;       // textos originales del arranque / menú Inicio, para restaurarlos al volver a win95
-  var telTimer = 0;
 
   function strip(s) { return String(s || "").normalize ? String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : String(s || ""); }
   function norm(raw) {
@@ -28,6 +30,7 @@
     win95: "win95", clasico: "win95", classic: "win95", normal: "win95",
     generico: "generico", generic: "generico",
     xpaceos: "xpaceos", xpace: "xpaceos",
+    next: "xpaceos", nextos: "xpaceos", "next os": "xpaceos",
     matrix: "matrix", matriz: "matrix", "matrix on": "matrix"
   };
   /** «/XpaceOS», «matrix», «skin generico», «tema win95»… → nombre de skin o null. */
@@ -35,14 +38,24 @@
     var c = norm(raw).replace(/^(skin|tema|theme) /, "");
     return ALIAS.hasOwnProperty(c) ? ALIAS[c] : null;
   }
+  /** Igual que parseCommand pero dice también si se ha pedido con el nombre «NeXT»: { skin, next } o null. */
+  function parseFull(raw) {
+    var c = norm(raw).replace(/^(skin|tema|theme) /, "");
+    if (!ALIAS.hasOwnProperty(c)) return null;
+    return { skin: ALIAS[c], next: ALIAS[c] === "xpaceos" && /^next/.test(c) };
+  }
+  function nombre(skin) { return skin === "xpaceos" && aliasNext ? "NeXT" : (LABEL[skin] || skin); }
+  function savedAlias() { try { return root.localStorage.getItem(KEY_ALIAS) === "next"; } catch (e) { return false; } }
+  function saveAlias(on) { try { if (on) root.localStorage.setItem(KEY_ALIAS, "next"); else root.localStorage.removeItem(KEY_ALIAS); } catch (e) {} }
   function saved() { try { var v = root.localStorage.getItem(KEY); return SKINS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   function save(s) { try { root.localStorage.setItem(KEY, s); } catch (e) {} }
+  var urlNext = false;
   function fromUrl() {
     try {
       var q = new URL(root.location.href).searchParams;
       var a = q.get("skin") || q.get("tema") || q.get("theme");
       var s = a ? ALIAS[norm(a)] : null;
-      if (s) return s;
+      if (s) { urlNext = s === "xpaceos" && /^next/.test(norm(a)); return s; }
       var m = String(q.get("matrix") || "").toLowerCase();
       if (m === "1" || m === "true" || m === "on") return "matrix";
     } catch (e) {}
@@ -155,11 +168,11 @@
     guardarOrig();
     if (!orig) return;
     var side = root.document.querySelector("#smenu .side span");
-    var nombre = skin === "generico" ? "Admira" : skin === "xpaceos" ? "XpaceOS" : null;
-    if (nombre) {
-      if (side) side.textContent = nombre;
-      root.document.querySelectorAll("#boot-frame .wname,#boot .wname").forEach(function (e) { e.textContent = nombre; });
-      root.document.title = skin === "generico" ? "Admira" : "XpaceOS · AdmiraNeXT";
+    var nom = skin === "generico" ? "Admira" : skin === "xpaceos" ? (aliasNext ? "NeXT" : "XpaceOS") : null;
+    if (nom) {
+      if (side) side.textContent = nom;
+      root.document.querySelectorAll("#boot-frame .wname,#boot .wname").forEach(function (e) { e.textContent = nom; });
+      root.document.title = skin === "generico" ? "Admira" : nom + " · AdmiraNeXT";
     } else {
       if (side && orig.side !== null && !html.classList.contains("xpaceos")) side.innerHTML = orig.side;
       orig.wname.forEach(function (p) { if (!html.classList.contains("xpaceos")) p[0].textContent = p[1]; });
@@ -167,32 +180,33 @@
     }
   }
 
-  /* --- chip de telemetría de solo lectura: conexión, latencia y versión (GET /version.json, el mismo que usa Ayuda) --- */
+  /* --- chip de telemetría de solo lectura: conexión, latencia y versión. El sondeo de /version.json lo hace
+         assets/xpaceos/xpaceos-os.js (un único sondeo para toda la bandeja); aquí solo se pinta. --- */
+  var onEstado = null;
   function chip(on) {
     var tray = root.document.getElementById("tray"), clock = root.document.getElementById("clock");
     var el = root.document.getElementById("xpTel");
-    if (!on) { if (el) el.remove(); clearInterval(telTimer); telTimer = 0; return; }
+    if (!on) {
+      if (el) el.remove();
+      if (onEstado) { root.removeEventListener("xp-estado", onEstado); onEstado = null; }
+      return;
+    }
     if (!tray || !clock || el) return;
     el = root.document.createElement("span"); el.id = "xpTel"; el.setAttribute("title", "Conexión con admira.live");
     el.innerHTML = '<i></i><span data-xp-lat>–</span><span data-xp-ver></span>';
     tray.insertBefore(el, clock);
-    function medir() {
-      var t0 = root.performance.now();
-      root.fetch("/version.json", { cache: "no-store", credentials: "same-origin" }).then(function (r) {
-        if (!r.ok) throw new Error(r.status);
-        return r.json().catch(function () { return {}; });
-      }).then(function (v) {
-        el.classList.remove("off");
-        el.querySelector("[data-xp-lat]").textContent = Math.round(root.performance.now() - t0) + " ms";
-        var s = v && v.version ? String(v.version).replace(/^v\./, "") : "";
-        el.querySelector("[data-xp-ver]").textContent = s ? " · " + s.split(".").slice(-2).join(".") : "";
-      }).catch(function () {
-        el.classList.add("off");
-        el.querySelector("[data-xp-lat]").textContent = "sin enlace";
-        el.querySelector("[data-xp-ver]").textContent = "";
-      });
+    function pintar(E) {
+      if (!E || E.ok === null) return;
+      var off = E.ok === false || (root.navigator && root.navigator.onLine === false);
+      el.classList.toggle("off", off);
+      el.querySelector("[data-xp-lat]").textContent = off ? "sin enlace" : (E.ms === null ? "–" : E.ms + " ms");
+      var s = !off && E.version ? String(E.version).replace(/^v\./, "") : "";
+      el.querySelector("[data-xp-ver]").textContent = s ? " · " + s.split(".").slice(-2).join(".") : "";
     }
-    medir(); telTimer = setInterval(medir, 30000);
+    onEstado = function (ev) { pintar(ev && ev.detail); };
+    root.addEventListener("xp-estado", onEstado);
+    pintar(root.__xpEstado);
+    if (root.XpaceOSOS && root.XpaceOSOS.refresh) root.XpaceOSOS.refresh();
   }
 
   function clases(skin) {
@@ -214,18 +228,21 @@
       else if (skin === "matrix" && root.Win95Experto) { try { root.Win95Experto.setMatrixTheme(true); } catch (e) {} }
     }
     current = skin;
+    aliasNext = skin === "xpaceos" && !!opts.next;
     if (skin === "xpaceos" || skin === "generico") { cssLink("core"); cssLink(skin); }
     clases(skin);
     aplicarCrt(skin);
     marca(skin);
-    if (opts.persist !== false && !opts.initial) save(skin);
-    return { ok: true, skin: skin, message: "Skin: " + LABEL[skin] };
+    if (opts.persist !== false && !opts.initial) { save(skin); saveAlias(aliasNext); }
+    try { root.dispatchEvent(new root.CustomEvent("xpaceos-skin", { detail: { skin: skin, nombre: nombre(skin) } })); } catch (e) {}
+    return { ok: true, skin: skin, next: aliasNext, message: "Skin: " + nombre(skin) };
   }
 
   /* --- arranque (en <head>): resolver skin y dejar listo el tema Matrix existente por URL --- */
   var urlSkin = fromUrl();
   var start = rutaXpaceos() ? "matrix" : (urlSkin || saved() || "win95");
   current = start;
+  aliasNext = start === "xpaceos" && (urlSkin ? urlNext : savedAlias());
   if (start === "matrix" && !rutaXpaceos()) {
     // El arranque del tema Matrix ya existente lee ?tema=matrix: se lo dejamos puesto (sin recargar).
     try {
@@ -266,5 +283,5 @@
     }
   } catch (e) {}
 
-  root.XpaceOS = { SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, set: set, current: function () { return current; }, saved: saved };
+  root.XpaceOS = { SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; } };
 })(window);

@@ -83,14 +83,18 @@ body[data-grupo="actuales"] .cons-grupo-verde{color:var(--good)}
   .cc-datos{font-size:11px;gap:2px 8px}
 }
 
-.cc-nom{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap}
-.cc-xy{display:inline-flex;align-items:center;font:700 14px/1 var(--mono);color:var(--brand);letter-spacing:0;white-space:nowrap;vertical-align:middle}
-.cc-xy button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:44px;min-height:44px;padding:0 8px;margin:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.cc-nom{display:flex;align-items:center;gap:2px 4px;flex-wrap:wrap}
+.cc-xy{display:inline-flex;align-items:center;gap:0;font:700 15px/1 var(--mono);color:var(--brand);letter-spacing:0;white-space:nowrap;vertical-align:middle;margin:0}
+.cc-xy button{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;padding:0;margin:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;position:relative}
+.cc-xy-n{min-width:44px;padding:0 4px}
+/* Los paréntesis se ven pegados al nombre y al número; la zona táctil de 44 px no empuja el contador. */
+.cc-xy-par{font-size:18px;font-weight:700;min-width:0;width:0.85em;padding:0;flex:none}
+.cc-xy-par::before{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .cc-xy button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .cc-xy button:disabled,.cc-xy .cc-xy-off{color:var(--dim);cursor:default;opacity:.5}
-.cc-xy-activo{color:#02080d !important;background:var(--accent,#ffd866);font-weight:800;opacity:1 !important}
-.cc-xy-par{font-size:22px;font-weight:700}
-.cc-xy-sep{padding:0 1px;color:var(--mut);font-weight:500;pointer-events:none;user-select:none}
+/* Especificidad > .cc-xy button (si no, el fondo transparente deja el número oscuro sobre la tarjeta oscura). */
+.cc-xy button.cc-xy-activo{color:#02080d;background:#ffe44d;font-weight:800;opacity:1}
+.cc-xy-sep{padding:0;color:var(--mut);font-weight:500;pointer-events:none;user-select:none}
 .cc-xy-cero{color:var(--dim);font-weight:500}
 .cc-xy-hint{margin-top:2px;font:10px/1.3 var(--mono);color:var(--dim)}
 .cc-xy-pos{margin-top:3px;font:700 12px/1.3 var(--mono);color:var(--accent,#ffd866)}

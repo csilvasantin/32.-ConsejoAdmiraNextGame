@@ -446,7 +446,10 @@ test("página: Consejeros arriba y debajo lo de siempre (Consejo de 8 roles y m�
   assert.match(js, /\/api\/consejeros\/estado/); assert.match(js, /"Último"/); assert.match(js, /"Ahora"/); assert.match(js, /casillasCaptura/); assert.match(js, /sin captura de encargo/); assert.match(js, /sin resultado todavía/); assert.match(js, /cc-xy/); assert.match(js, /cerradas \/ recibidas o declaradas hoy/); assert.match(js, /pulsarContador/); assert.match(js, /cc-xy-pos/); assert.match(js, /cc-xy-activo/); assert.match(js, /"Finalizada"/); assert.match(js, /yokup_evidencia/); assert.match(js, /grupo=actuales/); assert.match(js, /estadoGrupo/); assert.match(js, /armarConmutador/); assert.match(js, /Sin declarar/); assert.match(js, /\/api\/flota\/trabajando/);
   assert.doesNotMatch(js, /innerHTML\s*=/, "texto de datos siempre con textContent");
   const css = readFileSync("consejeros/consejeros.css", "utf8");
-  assert.match(css, /min-width:\s*44px/); assert.match(css, /min-height:\s*44px/); assert.match(css, /cc-xy-activo/);
+  assert.match(css, /min-width:\s*44px/); assert.match(css, /min-height:\s*44px/);
+  assert.match(css, /\.cc-xy button\.cc-xy-activo/);
+  assert.match(css, /\.cc-xy button\.cc-xy-activo[^}]*background:\s*#ffe44d/);
+  assert.match(css, /\.cc-xy-par::before[^}]*width:\s*44px/);
 });
 
 test("alias: /asignaciones sigue viva y lleva a /consejeros (redirección y respaldo en la propia página)", () => {

@@ -36,7 +36,7 @@
   function esPa(skin) { return !!(paId(skin) && PA[paId(skin)]); }
   var aliasNext = false;  // la skin xpaceos se llama «NeXT» en pantalla
   var CSS_BASE = "/assets/xpaceos/";
-  var CSS_V = "?v=20261206-clientes";
+  var CSS_V = "?v=20261206-mapas";
   var html = root.document.documentElement;
   var current = "win95";
   var orig = null;       // textos originales del arranque / menú Inicio, para restaurarlos al volver a win95
@@ -182,6 +182,37 @@
     actualizarAtras();
   }
 
+
+  /* Mapa de la adaptación en el centro del escritorio, debajo del logo (Carlos, 6-dic-2026). */
+  function mapaEscritorio(skin) {
+    var desk = root.document.getElementById("desk");
+    var el = root.document.getElementById("paMap");
+    if (!esPa(skin) || !desk) {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      return;
+    }
+    var id = paId(skin), P = PA[id];
+    if (!P) { if (el && el.parentNode) el.parentNode.removeChild(el); return; }
+    if (!el) {
+      el = root.document.createElement("a");
+      el.id = "paMap";
+      el.target = "_blank";
+      el.rel = "noopener";
+      var img = root.document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      el.appendChild(img);
+      desk.insertBefore(el, desk.firstChild);
+    }
+    var img = el.querySelector("img");
+    var src = "/assets/xpaceos/mapas/pa-" + id + ".webp" + CSS_V;
+    if (img && img.getAttribute("src") !== src) img.setAttribute("src", src);
+    if (img) img.alt = "Mapa ilustrativo de PortAventuraNeXT × " + P.nombre + " (concepto, sin acuerdo firmado). Abrir el plano general.";
+    el.href = "https://www.portaventuranext.com/dmz/control/visualizador/?tema=" + id;
+    el.title = "Abrir el plano de PortAventuraNeXT × " + P.nombre;
+    el.setAttribute("aria-label", el.title);
+  }
+
   /* --- textos de marca (arranque y menú Inicio): se restauran al volver a win95 --- */
   function guardarOrig() {
     if (orig || !root.document.body) return;
@@ -203,6 +234,7 @@
       orig.wname.forEach(function (p) { if (!html.classList.contains("xpaceos")) p[0].textContent = p[1]; });
       if (!html.classList.contains("xpaceos")) root.document.title = orig.title;
     }
+    mapaEscritorio(skin);
   }
 
   /* --- chip de telemetría de solo lectura: conexión, latencia y versión. El sondeo de /version.json lo hace

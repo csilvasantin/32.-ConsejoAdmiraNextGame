@@ -1,6 +1,10 @@
 /* XpaceOS · núcleo de skins para Win95 Xperience (windows95/index.html)
  *
  * Skins: win95 (por defecto, sin cambios) · generico · xpaceos · matrix (el tema Matrix YA existente).
+ * Skins de cliente (6-dic-2026): pa-netflix · pa-sony · pa-universal · pa-skydance = «PortAventuraNeXT · powered by <partner>».
+ *   Comparten estado con el mapa de PortAventuraNeXT (portaventuranext.com, otro repo y otro dominio): el mapa usa ?tema=<partner>
+ *   (netflix|universal|sony|skydance), y aquí ?tema=<partner> (también ?skin=pa-<partner>) aplica la skin; entre ventanas de
+ *   ambos dominios se sincronizan por postMessage {type:"pan-tema", tema}.
  * «next» (/next, ?skin=next) es otro nombre de la skin xpaceos: misma skin, el nombre visible dice «NeXT» (se recuerda).
  * Cambio en vivo: Inicio → Ejecutar → /win95 · /generico · /next · /xpaceos · /matrix (mayúsculas y «/» opcionales).
  * Persistencia: localStorage «admira-xpaceos-skin». Parámetros: ?skin=… (también ?tema=… / ?theme=…).
@@ -13,11 +17,26 @@
   "use strict";
   var KEY = "admira-xpaceos-skin";
   var KEY_ALIAS = "admira-xpaceos-alias";
-  var SKINS = ["win95", "generico", "xpaceos", "matrix"];
-  var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix" };
+  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance"];
+  var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
+    "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance" };
+  /* Partners de PortAventuraNeXT: mismos ids que los temas IP del mapa (portaventura-next · dmz/control/ip-themes.js). */
+  var PA = {
+    netflix:   { skin: "pa-netflix",   nombre: "Netflix",   mark: "NETFLIX",   ip: "Stranger Things · Hawkins",
+      zonas: "Hawkins Supply Co. (tienda) · La Mesa de Hawkins (restaurante) · La Brecha de Hawkins (atracción) · Hotel Casa Creel (hotel)" },
+    sony:      { skin: "pa-sony",      nombre: "Sony",      mark: "SONY",      ip: "Spider-Man",
+      zonas: "Ghostbusters · Jumanji · Spider-Man · Hotel Transylvania · Karate Kid" },
+    universal: { skin: "pa-universal", nombre: "Universal", mark: "UNIVERSAL", ip: "Harry Potter · Hogsmeade",
+      zonas: "Jurassic World · Minions · Harry Potter · Back to the Future · Nintendo" },
+    skydance:  { skin: "pa-skydance",  nombre: "Skydance",  mark: "SKYDANCE",  ip: "Top Gun · Fightertown",
+      zonas: "Top Gun · Mission: Impossible · Skydance Theatre" }
+  };
+  var PA_ORIGENES = ["https://www.portaventuranext.com", "https://portaventuranext.com"];
+  function paId(skin) { return skin && skin.indexOf("pa-") === 0 ? skin.slice(3) : null; }
+  function esPa(skin) { return !!(paId(skin) && PA[paId(skin)]); }
   var aliasNext = false;  // la skin xpaceos se llama «NeXT» en pantalla
   var CSS_BASE = "/assets/xpaceos/";
-  var CSS_V = "?v=20261205-ronda2";
+  var CSS_V = "?v=20261206-clientes";
   var html = root.document.documentElement;
   var current = "win95";
   var orig = null;       // textos originales del arranque / menú Inicio, para restaurarlos al volver a win95
@@ -33,6 +52,12 @@
     next: "xpaceos", nextos: "xpaceos", "next os": "xpaceos",
     matrix: "matrix", matriz: "matrix", "matrix on": "matrix"
   };
+  /* Skins de cliente: «pa-netflix», «pa netflix», «portaventura netflix», «portaventuranext sony»… */
+  Object.keys(PA).forEach(function (k) {
+    ["pa-" + k, "pa " + k, "pa_" + k, "portaventura " + k, "portaventura-" + k, "portaventuranext " + k, "portaventuranext-" + k, "portaventura next " + k].forEach(function (n) { ALIAS[n] = "pa-" + k; });
+  });
+  /* Solo para la URL (?tema=netflix, el mismo parámetro que usa el mapa): el nombre pelado del partner. */
+  var URL_ALIAS = { netflix: "pa-netflix", sony: "pa-sony", universal: "pa-universal", skydance: "pa-skydance" };
   /** «/XpaceOS», «matrix», «skin generico», «tema win95»… → nombre de skin o null. */
   function parseCommand(raw) {
     var c = norm(raw).replace(/^(skin|tema|theme) /, "");
@@ -54,7 +79,7 @@
     try {
       var q = new URL(root.location.href).searchParams;
       var a = q.get("skin") || q.get("tema") || q.get("theme");
-      var s = a ? ALIAS[norm(a)] : null;
+      var s = a ? (ALIAS[norm(a)] || URL_ALIAS[norm(a)] || null) : null;
       if (s) { urlNext = s === "xpaceos" && /^next/.test(norm(a)); return s; }
       var m = String(q.get("matrix") || "").toLowerCase();
       if (m === "1" || m === "true" || m === "on") return "matrix";
@@ -93,7 +118,7 @@
   function aplicarCrt(skin) {
     var base = crtBase();
     var frameOff = base.frameOff, ext = base.ext;
-    if (skin === "xpaceos" || skin === "generico") frameOff = true;   // sin marco de monitor beige
+    if (skin === "xpaceos" || skin === "generico" || esPa(skin)) frameOff = true;   // sin marco de monitor beige
     if (skin === "generico" && movilNormal()) { ext = true; frameOff = true; } // escritorio a pantalla completa (modo Extended ya existente)
     var mov = skin === "generico" && movilNormal();
     html.classList.toggle("crt-frame-off", frameOff);
@@ -101,7 +126,7 @@
     html.classList.toggle("xp-movil", mov);
     viewportCover(mov);
     movilUi(mov);
-    chip(skin === "xpaceos" || mov);
+    chip(skin === "xpaceos" || esPa(skin) || mov);
     if (typeof root.fit === "function") { try { root.fit(); } catch (e) {} }
   }
 
@@ -168,11 +193,11 @@
     guardarOrig();
     if (!orig) return;
     var side = root.document.querySelector("#smenu .side span");
-    var nom = skin === "generico" ? "Admira" : skin === "xpaceos" ? (aliasNext ? "NeXT" : "XpaceOS") : null;
+    var nom = skin === "generico" ? "Admira" : skin === "xpaceos" ? (aliasNext ? "NeXT" : "XpaceOS") : esPa(skin) ? "PortAventuraNeXT" : null;
     if (nom) {
       if (side) side.textContent = nom;
       root.document.querySelectorAll("#boot-frame .wname,#boot .wname").forEach(function (e) { e.textContent = nom; });
-      root.document.title = skin === "generico" ? "Admira" : nom + " · AdmiraNeXT";
+      root.document.title = skin === "generico" ? "Admira" : esPa(skin) ? "PortAventuraNeXT · powered by " + PA[paId(skin)].nombre : nom + " · AdmiraNeXT";
     } else {
       if (side && orig.side !== null && !html.classList.contains("xpaceos")) side.innerHTML = orig.side;
       orig.wname.forEach(function (p) { if (!html.classList.contains("xpaceos")) p[0].textContent = p[1]; });
@@ -210,9 +235,10 @@
   }
 
   function clases(skin) {
-    ["skin-xpaceos", "skin-generico", "skin-core", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
+    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
     if (skin === "xpaceos" || skin === "generico") html.classList.add("skin-core", "skin-" + skin);
-    if (skin === "xpaceos" || skin === "generico") html.setAttribute("data-skin", skin); else html.removeAttribute("data-skin");
+    if (esPa(skin)) html.classList.add("skin-core", "skin-pa");
+    if (skin === "xpaceos" || skin === "generico" || esPa(skin)) html.setAttribute("data-skin", skin); else html.removeAttribute("data-skin");
     try { if (new URL(root.location.href).searchParams.get("fx") === "0") html.classList.add("xp-fx0"); } catch (e) {}
   }
 
@@ -230,11 +256,13 @@
     current = skin;
     aliasNext = skin === "xpaceos" && !!opts.next;
     if (skin === "xpaceos" || skin === "generico") { cssLink("core"); cssLink(skin); }
+    if (esPa(skin)) { cssLink("core"); cssLink("pa"); }
     clases(skin);
     aplicarCrt(skin);
     marca(skin);
     if (opts.persist !== false && !opts.initial) { save(skin); saveAlias(aliasNext); }
     try { root.dispatchEvent(new root.CustomEvent("xpaceos-skin", { detail: { skin: skin, nombre: nombre(skin) } })); } catch (e) {}
+    if (!opts.initial && !opts.desdeMapa) avisarMapa(skin);
     return { ok: true, skin: skin, next: aliasNext, message: "Skin: " + nombre(skin) };
   }
 
@@ -253,8 +281,8 @@
         root.history.replaceState({}, "", u.pathname + "?" + q.toString() + u.hash);
       }
     } catch (e) {}
-  } else if (start === "xpaceos" || start === "generico") {
-    cssLink("core"); cssLink(start);
+  } else if (start === "xpaceos" || start === "generico" || esPa(start)) {
+    cssLink("core"); cssLink(esPa(start) ? "pa" : start);
     clases(start);
     aplicarCrt(start);
     root.document.addEventListener("DOMContentLoaded", function () {
@@ -283,5 +311,53 @@
     }
   } catch (e) {}
 
-  root.XpaceOS = { SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; } };
+  /* --- vínculo con el mapa de PortAventuraNeXT (otro dominio): postMessage {type:"pan-tema", tema} en los dos sentidos --- */
+  function avisarMapa(skin) {
+    var msg = { type: "pan-tema", tema: esPa(skin) ? paId(skin) : null, source: "xpaceos" };
+    var dest = [];
+    try { if (root.opener && root.opener !== root) dest.push(root.opener); } catch (e) {}
+    try { if (root.parent && root.parent !== root) dest.push(root.parent); } catch (e) {}
+    dest.forEach(function (w) { PA_ORIGENES.forEach(function (o) { try { w.postMessage(msg, o); } catch (e) {} }); });
+  }
+  root.addEventListener("message", function (ev) {
+    if (PA_ORIGENES.indexOf(ev.origin) < 0 || !ev.data || ev.data.type !== "pan-tema" || ev.data.source === "xpaceos") return;
+    var t = String(ev.data.tema || "").toLowerCase();
+    if (PA[t]) set("pa-" + t, { desdeMapa: true });
+    else if (!t && esPa(current)) set("win95", { desdeMapa: true });
+  });
+  // Mismo origen (consejo en otra pestaña, /idea ip-<partner>): la skin guardada cambia en vivo, sin tocar matrix.
+  root.addEventListener("storage", function (ev) {
+    if (ev.key !== KEY) return;
+    var n = saved();
+    if (!n || n === current || n === "matrix") return;
+    if (esPa(n) || esPa(current)) set(n, { persist: false, desdeMapa: true });
+  });
+  /** Texto de «acerca»: marca y partner de la skin activa. */
+  function acerca() {
+    var id = paId(current);
+    if (!id || !PA[id]) return "XpaceOS · AdmiraNeXT\nSkin activa: " + nombre(current) + ".\nSkins de cliente: /pa-netflix · /pa-sony · /pa-universal · /pa-skydance.";
+    var P = PA[id];
+    return "PortAventuraNeXT · powered by " + P.nombre + "\nXpaceOS, el sistema operativo de las cosas, con el look and feel de PortAventuraNeXT.\n" +
+      "Mundo temático: " + P.ip + "\nEn el mapa: " + P.zonas + "\n" +
+      "Concepto ilustrativo de AdmiraNeXT: rotulación y colores propios, sin logotipos oficiales ni acuerdo firmado con " + P.nombre + ".\n" +
+      "Mapa de PortAventuraNeXT con esta marca: «mapa» (plano general) · «mapa3d» (visor 3D).";
+  }
+  /** Acciones de Ejecutar de las skins de cliente: «mapa» y «mapa3d» abren el mapa de PortAventuraNeXT con el mismo partner. */
+  function accion(r) {
+    var id = paId(current), base = "https://www.portaventuranext.com";
+    if (!id || !PA[id]) return { ok: false, message: "Elige antes una skin de cliente: /pa-netflix · /pa-sony · /pa-universal · /pa-skydance." };
+    var url, msg;
+    if (r.xpa === "mapa3d") {
+      url = base + "/dmz/3d/visor/" + (id === "netflix" ? "?version=netflix" : "");
+      msg = id === "netflix" ? "Mapa 3D de PortAventuraNeXT en versión Netflix (Ferrari Land = Stranger Things)."
+        : "El visor 3D solo tiene versión Netflix por ahora; se abre el original. El plano general sí sale en " + PA[id].nombre + ": «mapa».";
+    } else {
+      url = base + "/dmz/control/visualizador/?tema=" + id;
+      msg = "Plano general de PortAventuraNeXT con el tema " + PA[id].nombre + ".";
+    }
+    try { root.open(url, "_blank", "noopener"); } catch (e) { return { ok: false, message: "No se pudo abrir el mapa: " + url }; }
+    return { ok: true, message: msg };
+  }
+
+  root.XpaceOS = { PA: PA, partner: function () { var i = paId(current); return i && PA[i] ? PA[i] : null; }, acerca: acerca, accion: accion, SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; } };
 })(window);

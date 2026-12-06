@@ -30,6 +30,14 @@
     { c: "/next", d: "Skin NeXT (HUD tecnológico)", skin: "next" },
     { c: "/xpaceos", d: "Skin XpaceOS (la misma, con su nombre)", skin: "xpaceos" },
     { c: "/matrix", d: "Skin Matrix", skin: "matrix" },
+    { c: "/pa-netflix", d: "PortAventuraNeXT × Netflix (skin de cliente)", skin: "pa-netflix" },
+    { c: "/pa-sony", d: "PortAventuraNeXT × Sony (skin de cliente)", skin: "pa-sony" },
+    { c: "/pa-universal", d: "PortAventuraNeXT × Universal (skin de cliente)", skin: "pa-universal" },
+    { c: "/pa-skydance", d: "PortAventuraNeXT × Skydance (skin de cliente)", skin: "pa-skydance" },
+    { c: "skins", d: "Lista de skins y de skins de cliente" },
+    { c: "acerca", d: "Acerca de esta skin (marca y partner)" },
+    { c: "mapa", d: "Plano de PortAventuraNeXT con el partner de la skin" },
+    { c: "mapa3d", d: "Mapa 3D de PortAventuraNeXT con el partner de la skin" },
     { c: "demo", d: "Demo guiada de Admira" },
     { c: "demo streamdeck", d: "Stream Deck digital y telemetría" },
     { c: "streamdeck", d: "Stream Deck digital y telemetría" },
@@ -65,6 +73,8 @@
   }
   var TEXTO_ATAJOS =
     "Skins (se recuerdan): /win95 · /generico · /next (NeXT) · /xpaceos · /matrix\n" +
+    "Skins de cliente PortAventuraNeXT: /pa-netflix · /pa-sony · /pa-universal · /pa-skydance (también «portaventura netflix»…)\n" +
+    "  «acerca» · «mapa» · «mapa3d» · «skins» (en una skin de cliente abren el mapa con su partner)\n" +
     "Teclado de ventanas (" + MOD + " + tecla):\n" +
     "  ← / →   ajustar a la mitad izquierda / derecha (otra vez: restaurar)\n" +
     "  ↑       maximizar o restaurar        ↓   restaurar o minimizar\n" +
@@ -74,6 +84,10 @@
   function parseRun(raw) {
     var c = norm(raw);
     if (c === "atajos" || c === "teclas" || c === "shortcuts" || c === "comandos" || c === "commands") return { ok: true, action: "help", text: TEXTO_ATAJOS, raw: String(raw || "") };
+    if (c === "skins" || c === "skin" || c === "pa" || c === "portaventura" || c === "portaventuranext" || c === "clientes")
+      return { ok: true, action: "help", text: "Skins: /win95 · /generico · /next · /xpaceos · /matrix\nSkins de cliente (PortAventuraNeXT · powered by…): /pa-netflix · /pa-sony · /pa-universal · /pa-skydance\nActual: " + (root.XpaceOS ? root.XpaceOS.nombre() : "Win95"), raw: String(raw || "") };
+    if ((c === "acerca" || c === "about" || c === "acerca de") && root.XpaceOS && root.XpaceOS.acerca) return { ok: true, action: "help", text: root.XpaceOS.acerca(), raw: String(raw || "") };
+    if (c === "mapa" || c === "map" || c === "mapa3d" || c === "mapa 3d" || c === "map3d") return { ok: true, action: "xpa", xpa: /3d/.test(c) ? "mapa3d" : "mapa", raw: String(raw || "") };
     return null;
   }
   /** Se llama desde openRunDlg() con la ventana, el campo y la función que ejecuta. */

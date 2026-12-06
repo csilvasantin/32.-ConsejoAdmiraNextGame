@@ -1,0 +1,142 @@
+/* Skins de cliente · PortAventuraNeXT × <partner>  (pa-netflix · pa-sony · pa-universal · pa-skydance)
+   Base común «PortAventuraNeXT»: verde bosque/menta del panel de control, esquinas redondas, rótulo en mayúsculas con tracking,
+   sin HUD de esquinas ni barrido. Cada partner pone su paleta, su tipografía de rotulación y su marca de texto
+   «PortAventuraNeXT · powered by <partner>».  Concepto ilustrativo de AdmiraNeXT: SOLO rótulos de texto y colores, sin logotipos
+   oficiales ni acuerdo firmado.  Se carga tras core.css (mismos tokens --xp-*).  GENERADO por clientes/gen_pa_css.py. */
+html.skin-pa{
+  --pa-mint:#95edbb; --pa-amber:#ffcc93;
+  --xp-radius:8px; --xp-radius-lg:12px; --xp-corner:transparent; --xp-corner-size:0px;
+  --xp-grid-size:48px; --xp-scan:rgba(0,0,0,0); --xp-blur:10px;
+  --xp-title-font:var(--xp-sans); --xp-title-case:uppercase; --xp-title-track:.12em; --xp-title-size:10px;
+  --xp-sans:system-ui,-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --xp-mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+}
+html.skin-pa #stage::after{display:none}
+html.skin-pa #stage{box-shadow:0 0 0 1px var(--xp-line)}
+html.skin-pa #wall::after{
+  content:"PortAventuraNeXT";top:44%;font:800 clamp(26px,4.2vw,54px)/1 var(--xp-sans);letter-spacing:-.045em;text-indent:0;color:var(--pa-ink);
+}
+html.skin-pa #wall::before{
+  content:"powered by " var(--pa-mark);position:absolute;left:0;right:0;top:calc(44% + 34px);text-align:center;
+  font:var(--pa-sub-font);letter-spacing:var(--pa-sub-track);color:var(--pa-ink2);text-transform:none;pointer-events:none;
+}
+html.skin-pa .icon svg,html.skin-pa .icon img{border-radius:12px}
+html.skin-pa .win:not(.skin){border-radius:10px;animation:xpOpen .16s ease-out}
+html.skin-pa .tb{border-radius:9px 9px 0 0}
+html.skin-pa #taskbar{border-top:1px solid var(--pa-ring)}
+html.skin-pa #start{background:var(--pa-start-bg);color:var(--pa-start-fg);box-shadow:inset 0 0 0 1px var(--pa-ring),0 0 12px var(--xp-glow);padding-left:6px;padding-right:8px}
+html.skin-pa #start b{font-size:0;letter-spacing:0;text-transform:none}
+html.skin-pa #start b::after{content:var(--pa-mark);font:var(--pa-start-font);color:var(--pa-start-fg)}
+html.skin-pa #tray::before{
+  content:"PortAventuraNeXT · powered by " var(--pa-mark);display:inline-flex;align-items:center;margin-right:8px;padding-right:8px;
+  border-right:1px solid var(--xp-line);font:700 8.5px/1 var(--xp-sans);letter-spacing:.07em;text-transform:uppercase;color:var(--xp-dim);white-space:nowrap;
+}
+html.skin-pa #smenu .side{background:var(--pa-side)}
+html.skin-pa #smenu .side span{font:700 12px/18px var(--xp-sans);letter-spacing:.1em;text-transform:none;color:#fff}
+html.skin-pa #boot-frame .art>svg,html.skin-pa #boot .art svg,html.skin-pa #boot-frame .flag{display:none}
+html.skin-pa #boot-frame .word .ms,html.skin-pa #boot .word .ms{color:var(--pa-mint);font:750 11px var(--xp-sans);letter-spacing:.28em;text-transform:uppercase}
+html.skin-pa #boot-frame .wname,html.skin-pa #boot .wname{font:800 clamp(34px,5vw,56px)/1 var(--xp-sans);letter-spacing:-.045em;text-shadow:0 0 28px var(--xp-glow)}
+html.skin-pa #boot-frame .word::after,html.skin-pa #boot .word::after{
+  content:"powered by " var(--pa-mark);display:block;margin-top:12px;font:var(--pa-sub-font);letter-spacing:var(--pa-sub-track);color:var(--pa-start-fg);
+}
+html.skin-pa #boot-frame .bar,html.skin-pa #boot .bar{background:linear-gradient(90deg,transparent,var(--pa-mint),var(--xp-line-hi),transparent);box-shadow:0 0 14px var(--xp-glow)}
+@media (max-width:900px){html.skin-pa #tray::before{content:"× " var(--pa-mark)}}
+@media (prefers-reduced-motion:reduce){html.skin-pa .win{animation:none!important}}
+
+/* ================= PortAventuraNeXT × Netflix ================= */
+html[data-skin=pa-netflix]{
+  --xp-bg:#050807; --xp-bg2:#2a0508; --xp-panel:rgba(16,21,19,0.88); --xp-panel2:#171c1a;
+  --xp-line:rgba(229,9,20,0.42); --xp-line-hi:#e50914; --xp-accent2:#ff5a5f;
+  --xp-text:#f5f5f1; --xp-dim:#a9b3ad; --xp-ok:#95edbb; --xp-warn:#ffd36b;
+  --xp-field:#090d0b; --xp-field-text:#f5f5f1;
+  --xp-glow:rgba(229,9,20,0.16); --xp-shadow:rgba(0,0,0,.6); --xp-grid:rgba(229,9,20,0.05);
+  --pa-mark:"NETFLIX"; --pa-display:'Bebas Neue','Avenir Next Condensed','Roboto Condensed','Arial Narrow',Impact,sans-serif; --pa-ring:#e50914; --pa-start-bg:#000; --pa-start-fg:#e50914; --pa-side:linear-gradient(0deg,#5a0008,#e50914);
+  --pa-ink:rgba(245,245,241,0.16); --pa-ink2:rgba(229,9,20,0.85); --pa-sub-font:700 20px/1 var(--pa-display); --pa-sub-track:.14em;
+  --xp-m-accent2-16:rgba(255,90,95,0.16); --xp-m-accent2-20:rgba(255,90,95,0.2); --xp-m-accent2-30:rgba(255,90,95,0.3); --xp-m-accent2-55:rgba(255,90,95,0.55);
+  --xp-m-dim-14:rgba(169,179,173,0.14); --xp-m-dim-28:rgba(169,179,173,0.28); --xp-m-dim-35:rgba(169,179,173,0.35); --xp-m-dim-60:rgba(169,179,173,0.6);
+  --xp-m-line-hi-9:rgba(229,9,20,0.09); --xp-m-line-hi-12:rgba(229,9,20,0.12); --xp-m-line-hi-14:rgba(229,9,20,0.14); --xp-m-line-hi-22:rgba(229,9,20,0.22); --xp-m-line-hi-28:rgba(229,9,20,0.28);
+  --xp-m-line-hi-32:rgba(229,9,20,0.32); --xp-m-line-hi-34:rgba(229,9,20,0.34); --xp-m-line-hi-35:rgba(229,9,20,0.35); --xp-m-line-hi-45:rgba(229,9,20,0.45); --xp-m-line-hi-70:rgba(229,9,20,0.7);
+  --xp-m-panel-90:rgba(16,21,19,0.9); --xp-m-panel2-90:rgba(23,28,26,0.9); --xp-m-panel2-96:rgba(23,28,26,0.96); --xp-m-text-4:rgba(245,245,241,0.04); --xp-m-text-5:rgba(245,245,241,0.05);
+  --pa-coaster:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='none' stroke='%23e50914' stroke-opacity='0.28' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M0 300 C120 300 150 90 270 90 C380 90 380 270 470 270 C560 270 570 150 650 150 C740 150 730 300 830 300 C960 300 960 60 1090 60 C1210 60 1190 280 1290 280 C1390 280 1400 170 1470 170 C1530 170 1560 250 1600 250'/%3E%3Cpath d='M0 322 L1600 322' stroke-opacity='0.168'/%3E%3C/g%3E%3Cg stroke='%23e50914' stroke-opacity='0.196' stroke-width='2'%3E%3Cpath d='M40 322 L40 308'/%3E%3Cpath d='M120 322 L120 308'/%3E%3Cpath d='M200 322 L200 308'/%3E%3Cpath d='M280 322 L280 308'/%3E%3Cpath d='M360 322 L360 308'/%3E%3Cpath d='M440 322 L440 308'/%3E%3Cpath d='M520 322 L520 308'/%3E%3Cpath d='M600 322 L600 308'/%3E%3Cpath d='M680 322 L680 308'/%3E%3Cpath d='M760 322 L760 308'/%3E%3Cpath d='M840 322 L840 308'/%3E%3Cpath d='M920 322 L920 308'/%3E%3Cpath d='M1000 322 L1000 308'/%3E%3Cpath d='M1080 322 L1080 308'/%3E%3Cpath d='M1160 322 L1160 308'/%3E%3Cpath d='M1240 322 L1240 308'/%3E%3Cpath d='M1320 322 L1320 308'/%3E%3Cpath d='M1400 322 L1400 308'/%3E%3Cpath d='M1480 322 L1480 308'/%3E%3Cpath d='M1560 322 L1560 308'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin=pa-netflix] #stage{background:radial-gradient(900px 480px at 78% -8%,rgba(229,9,20,.30),transparent 62%),radial-gradient(700px 520px at -8% 90%,rgba(95,0,120,.22),transparent 62%),#050807}
+html[data-skin=pa-netflix] #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--pa-coaster) center bottom/cover no-repeat}
+html[data-skin=pa-netflix] .tb{background:linear-gradient(90deg,rgba(229,9,20,.55),rgba(255,90,95,.18) 60%,transparent)}
+html[data-skin=pa-netflix] #start b::after{font:900 14px/1 var(--pa-display);letter-spacing:.1em}
+html[data-skin=pa-netflix] #wall::before{color:#e50914}
+
+/* ================= PortAventuraNeXT × Sony ================= */
+html[data-skin=pa-sony]{
+  --xp-bg:#f4f4f2; --xp-bg2:#ffffff; --xp-panel:rgba(255,255,255,0.97); --xp-panel2:#ffffff;
+  --xp-line:#d6d6d2; --xp-line-hi:#0057ff; --xp-accent2:#0a0a0a;
+  --xp-text:#0a0a0a; --xp-dim:#555555; --xp-ok:#0a8a4a; --xp-warn:#d23c1e;
+  --xp-field:#ffffff; --xp-field-text:#0a0a0a;
+  --xp-glow:rgba(0,87,255,.06); --xp-shadow:rgba(10,10,10,.20); --xp-grid:rgba(10,10,10,.035);
+  --pa-mark:"SONY"; --pa-display:'Helvetica Neue','Inter',Arial,sans-serif; --pa-ring:#0a0a0a; --pa-start-bg:#0a0a0a; --pa-start-fg:#ffffff; --pa-side:linear-gradient(0deg,#0a0a0a,#2a2a2a);
+  --pa-ink:rgba(10,10,10,0.12); --pa-ink2:rgba(10,10,10,0.85); --pa-sub-font:800 18px/1 var(--pa-display); --pa-sub-track:-.01em;
+  --xp-m-accent2-16:rgba(10,10,10,0.16); --xp-m-accent2-20:rgba(10,10,10,0.2); --xp-m-accent2-30:rgba(10,10,10,0.3); --xp-m-accent2-55:rgba(10,10,10,0.55);
+  --xp-m-dim-14:rgba(85,85,85,0.14); --xp-m-dim-28:rgba(85,85,85,0.28); --xp-m-dim-35:rgba(85,85,85,0.35); --xp-m-dim-60:rgba(85,85,85,0.6);
+  --xp-m-line-hi-9:rgba(0,87,255,0.09); --xp-m-line-hi-12:rgba(0,87,255,0.12); --xp-m-line-hi-14:rgba(0,87,255,0.14); --xp-m-line-hi-22:rgba(0,87,255,0.22); --xp-m-line-hi-28:rgba(0,87,255,0.28);
+  --xp-m-line-hi-32:rgba(0,87,255,0.32); --xp-m-line-hi-34:rgba(0,87,255,0.34); --xp-m-line-hi-35:rgba(0,87,255,0.35); --xp-m-line-hi-45:rgba(0,87,255,0.45); --xp-m-line-hi-70:rgba(0,87,255,0.7);
+  --xp-m-panel-90:rgba(255,255,255,0.96); --xp-m-panel2-90:rgba(255,255,255,0.96); --xp-m-panel2-96:rgba(255,255,255,0.98); --xp-m-text-4:rgba(10,10,10,0.04); --xp-m-text-5:rgba(10,10,10,0.05);
+  --pa-coaster:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='none' stroke='%230a0a0a' stroke-opacity='0.16' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M0 300 C120 300 150 90 270 90 C380 90 380 270 470 270 C560 270 570 150 650 150 C740 150 730 300 830 300 C960 300 960 60 1090 60 C1210 60 1190 280 1290 280 C1390 280 1400 170 1470 170 C1530 170 1560 250 1600 250'/%3E%3Cpath d='M0 322 L1600 322' stroke-opacity='0.096'/%3E%3C/g%3E%3Cg stroke='%230a0a0a' stroke-opacity='0.11199999999999999' stroke-width='2'%3E%3Cpath d='M40 322 L40 308'/%3E%3Cpath d='M120 322 L120 308'/%3E%3Cpath d='M200 322 L200 308'/%3E%3Cpath d='M280 322 L280 308'/%3E%3Cpath d='M360 322 L360 308'/%3E%3Cpath d='M440 322 L440 308'/%3E%3Cpath d='M520 322 L520 308'/%3E%3Cpath d='M600 322 L600 308'/%3E%3Cpath d='M680 322 L680 308'/%3E%3Cpath d='M760 322 L760 308'/%3E%3Cpath d='M840 322 L840 308'/%3E%3Cpath d='M920 322 L920 308'/%3E%3Cpath d='M1000 322 L1000 308'/%3E%3Cpath d='M1080 322 L1080 308'/%3E%3Cpath d='M1160 322 L1160 308'/%3E%3Cpath d='M1240 322 L1240 308'/%3E%3Cpath d='M1320 322 L1320 308'/%3E%3Cpath d='M1400 322 L1400 308'/%3E%3Cpath d='M1480 322 L1480 308'/%3E%3Cpath d='M1560 322 L1560 308'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin=pa-sony] #stage{background:radial-gradient(800px 440px at 80% -10%,rgba(0,87,255,.10),transparent 62%),radial-gradient(700px 500px at -6% 100%,rgba(10,10,10,.07),transparent 62%),#f4f4f2}
+html[data-skin=pa-sony] #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--pa-coaster) center bottom/cover no-repeat}
+html[data-skin=pa-sony] .tb{background:linear-gradient(90deg,#0a0a0a,#2b2b2b 70%,#0057ff)}
+html[data-skin=pa-sony] #start b::after{font:800 13px/1 var(--pa-display);letter-spacing:-.01em}
+html[data-skin=pa-sony] #taskbar{background:#fff;border-top:2px solid #0a0a0a}
+html[data-skin=pa-sony] .tb{color:#fff}
+html[data-skin=pa-sony] .win.inactive .tb{background:#8a8a88;color:#fff}
+html[data-skin=pa-sony] .task.on{box-shadow:inset 0 -2px 0 #0057ff}
+html[data-skin=pa-sony] #wall::after{color:rgba(10,10,10,.12)}
+html[data-skin=pa-sony] #wall::before{color:#0057ff}
+html[data-skin=pa-sony] #boot-frame .word .ms,html[data-skin=pa-sony] #boot .word .ms{color:#0057ff}
+html[data-skin=pa-sony] #boot-frame .word::after,html[data-skin=pa-sony] #boot .word::after{color:#0a0a0a}
+html[data-skin=pa-sony] #boot-frame .wname,html[data-skin=pa-sony] #boot .wname{text-shadow:none}
+html[data-skin=pa-sony] #smenu .side span{color:#fff}
+html[data-skin=pa-sony] .icon.sel span{color:#fff;background:#0057ff}
+
+/* ================= PortAventuraNeXT × Universal ================= */
+html[data-skin=pa-universal]{
+  --xp-bg:#020a1f; --xp-bg2:#0a2a6e; --xp-panel:rgba(7,22,58,0.88); --xp-panel2:#0a1d4a;
+  --xp-line:rgba(212,166,58,0.42); --xp-line-hi:#d4a63a; --xp-accent2:#7fc4ff;
+  --xp-text:#eef3ff; --xp-dim:#a9b6d6; --xp-ok:#95edbb; --xp-warn:#f2c14e;
+  --xp-field:#040e28; --xp-field-text:#eef3ff;
+  --xp-glow:rgba(42,120,255,0.2); --xp-shadow:rgba(0,0,10,.6); --xp-grid:rgba(127,196,255,0.05);
+  --pa-mark:"UNIVERSAL"; --pa-display:'Trajan Pro','Cinzel','Optima','Palatino Linotype',Georgia,serif; --pa-ring:#d4a63a; --pa-start-bg:#06143a; --pa-start-fg:#f2c14e; --pa-side:linear-gradient(0deg,#0a2a6e,#d4a63a);
+  --pa-ink:rgba(238,243,255,0.16); --pa-ink2:rgba(242,193,78,0.85); --pa-sub-font:600 15px/1 var(--pa-display); --pa-sub-track:.24em;
+  --xp-m-accent2-16:rgba(127,196,255,0.16); --xp-m-accent2-20:rgba(127,196,255,0.2); --xp-m-accent2-30:rgba(127,196,255,0.3); --xp-m-accent2-55:rgba(127,196,255,0.55);
+  --xp-m-dim-14:rgba(169,182,214,0.14); --xp-m-dim-28:rgba(169,182,214,0.28); --xp-m-dim-35:rgba(169,182,214,0.35); --xp-m-dim-60:rgba(169,182,214,0.6);
+  --xp-m-line-hi-9:rgba(212,166,58,0.09); --xp-m-line-hi-12:rgba(212,166,58,0.12); --xp-m-line-hi-14:rgba(212,166,58,0.14); --xp-m-line-hi-22:rgba(212,166,58,0.22); --xp-m-line-hi-28:rgba(212,166,58,0.28);
+  --xp-m-line-hi-32:rgba(212,166,58,0.32); --xp-m-line-hi-34:rgba(212,166,58,0.34); --xp-m-line-hi-35:rgba(212,166,58,0.35); --xp-m-line-hi-45:rgba(212,166,58,0.45); --xp-m-line-hi-70:rgba(212,166,58,0.7);
+  --xp-m-panel-90:rgba(7,22,58,0.9); --xp-m-panel2-90:rgba(10,29,74,0.9); --xp-m-panel2-96:rgba(10,29,74,0.96); --xp-m-text-4:rgba(238,243,255,0.04); --xp-m-text-5:rgba(238,243,255,0.05);
+  --pa-coaster:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='none' stroke='%23d4a63a' stroke-opacity='0.28' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M0 300 C120 300 150 90 270 90 C380 90 380 270 470 270 C560 270 570 150 650 150 C740 150 730 300 830 300 C960 300 960 60 1090 60 C1210 60 1190 280 1290 280 C1390 280 1400 170 1470 170 C1530 170 1560 250 1600 250'/%3E%3Cpath d='M0 322 L1600 322' stroke-opacity='0.168'/%3E%3C/g%3E%3Cg stroke='%23d4a63a' stroke-opacity='0.196' stroke-width='2'%3E%3Cpath d='M40 322 L40 308'/%3E%3Cpath d='M120 322 L120 308'/%3E%3Cpath d='M200 322 L200 308'/%3E%3Cpath d='M280 322 L280 308'/%3E%3Cpath d='M360 322 L360 308'/%3E%3Cpath d='M440 322 L440 308'/%3E%3Cpath d='M520 322 L520 308'/%3E%3Cpath d='M600 322 L600 308'/%3E%3Cpath d='M680 322 L680 308'/%3E%3Cpath d='M760 322 L760 308'/%3E%3Cpath d='M840 322 L840 308'/%3E%3Cpath d='M920 322 L920 308'/%3E%3Cpath d='M1000 322 L1000 308'/%3E%3Cpath d='M1080 322 L1080 308'/%3E%3Cpath d='M1160 322 L1160 308'/%3E%3Cpath d='M1240 322 L1240 308'/%3E%3Cpath d='M1320 322 L1320 308'/%3E%3Cpath d='M1400 322 L1400 308'/%3E%3Cpath d='M1480 322 L1480 308'/%3E%3Cpath d='M1560 322 L1560 308'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin=pa-universal] #stage{background:radial-gradient(900px 520px at 50% -18%,rgba(42,120,255,.40),transparent 62%),radial-gradient(600px 400px at 100% 100%,rgba(212,166,58,.16),transparent 62%),#020a1f}
+html[data-skin=pa-universal] #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--pa-coaster) center bottom/cover no-repeat}
+html[data-skin=pa-universal] .tb{background:linear-gradient(90deg,rgba(42,120,255,.45),rgba(212,166,58,.25) 60%,transparent)}
+html[data-skin=pa-universal] #start b::after{font:700 11px/1 var(--pa-display);letter-spacing:.16em}
+html[data-skin=pa-universal] #wall::before{color:#f2c14e}
+
+/* ================= PortAventuraNeXT × Skydance ================= */
+html[data-skin=pa-skydance]{
+  --xp-bg:#06122b; --xp-bg2:#13295a; --xp-panel:rgba(11,27,62,0.88); --xp-panel2:#0f2350;
+  --xp-line:rgba(201,210,224,0.34); --xp-line-hi:#c9d2e0; --xp-accent2:#9fd3ff;
+  --xp-text:#f3f6fb; --xp-dim:#9aa8c0; --xp-ok:#95edbb; --xp-warn:#ffb870;
+  --xp-field:#050e22; --xp-field-text:#f3f6fb;
+  --xp-glow:rgba(159,211,255,0.14); --xp-shadow:rgba(0,4,16,.6); --xp-grid:rgba(159,211,255,0.045);
+  --pa-mark:"SKYDANCE"; --pa-display:'Avenir Next','Montserrat','Futura','Century Gothic',system-ui,sans-serif; --pa-ring:#c9d2e0; --pa-start-bg:#08183a; --pa-start-fg:#e6ecf6; --pa-side:linear-gradient(0deg,#13295a,#9fd3ff);
+  --pa-ink:rgba(243,246,251,0.16); --pa-ink2:rgba(201,210,224,0.85); --pa-sub-font:300 15px/1 var(--pa-display); --pa-sub-track:.42em;
+  --xp-m-accent2-16:rgba(159,211,255,0.16); --xp-m-accent2-20:rgba(159,211,255,0.2); --xp-m-accent2-30:rgba(159,211,255,0.3); --xp-m-accent2-55:rgba(159,211,255,0.55);
+  --xp-m-dim-14:rgba(154,168,192,0.14); --xp-m-dim-28:rgba(154,168,192,0.28); --xp-m-dim-35:rgba(154,168,192,0.35); --xp-m-dim-60:rgba(154,168,192,0.6);
+  --xp-m-line-hi-9:rgba(201,210,224,0.09); --xp-m-line-hi-12:rgba(201,210,224,0.12); --xp-m-line-hi-14:rgba(201,210,224,0.14); --xp-m-line-hi-22:rgba(201,210,224,0.22); --xp-m-line-hi-28:rgba(201,210,224,0.28);
+  --xp-m-line-hi-32:rgba(201,210,224,0.32); --xp-m-line-hi-34:rgba(201,210,224,0.34); --xp-m-line-hi-35:rgba(201,210,224,0.35); --xp-m-line-hi-45:rgba(201,210,224,0.45); --xp-m-line-hi-70:rgba(201,210,224,0.7);
+  --xp-m-panel-90:rgba(11,27,62,0.9); --xp-m-panel2-90:rgba(15,35,80,0.9); --xp-m-panel2-96:rgba(15,35,80,0.96); --xp-m-text-4:rgba(243,246,251,0.04); --xp-m-text-5:rgba(243,246,251,0.05);
+  --pa-coaster:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 360' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='none' stroke='%23c9d2e0' stroke-opacity='0.28' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M0 300 C120 300 150 90 270 90 C380 90 380 270 470 270 C560 270 570 150 650 150 C740 150 730 300 830 300 C960 300 960 60 1090 60 C1210 60 1190 280 1290 280 C1390 280 1400 170 1470 170 C1530 170 1560 250 1600 250'/%3E%3Cpath d='M0 322 L1600 322' stroke-opacity='0.168'/%3E%3C/g%3E%3Cg stroke='%23c9d2e0' stroke-opacity='0.196' stroke-width='2'%3E%3Cpath d='M40 322 L40 308'/%3E%3Cpath d='M120 322 L120 308'/%3E%3Cpath d='M200 322 L200 308'/%3E%3Cpath d='M280 322 L280 308'/%3E%3Cpath d='M360 322 L360 308'/%3E%3Cpath d='M440 322 L440 308'/%3E%3Cpath d='M520 322 L520 308'/%3E%3Cpath d='M600 322 L600 308'/%3E%3Cpath d='M680 322 L680 308'/%3E%3Cpath d='M760 322 L760 308'/%3E%3Cpath d='M840 322 L840 308'/%3E%3Cpath d='M920 322 L920 308'/%3E%3Cpath d='M1000 322 L1000 308'/%3E%3Cpath d='M1080 322 L1080 308'/%3E%3Cpath d='M1160 322 L1160 308'/%3E%3Cpath d='M1240 322 L1240 308'/%3E%3Cpath d='M1320 322 L1320 308'/%3E%3Cpath d='M1400 322 L1400 308'/%3E%3Cpath d='M1480 322 L1480 308'/%3E%3Cpath d='M1560 322 L1560 308'/%3E%3C/g%3E%3C/svg%3E");
+}
+html[data-skin=pa-skydance] #stage{background:linear-gradient(180deg,#0a1a3d 0,#06122b 55%,#040c1e),#06122b}
+html[data-skin=pa-skydance] #stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--pa-coaster) center bottom/cover no-repeat}
+html[data-skin=pa-skydance] .tb{background:linear-gradient(90deg,rgba(159,211,255,.38),rgba(201,210,224,.14) 60%,transparent)}
+html[data-skin=pa-skydance] #start b::after{font:300 11px/1 var(--pa-display);letter-spacing:.3em}
+html[data-skin=pa-skydance] #wall::before{color:#c9d2e0}

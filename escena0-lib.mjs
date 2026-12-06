@@ -194,6 +194,16 @@ export const TEMAS_PRESET = Object.freeze([
 export const IDEAS_PRESET = Object.freeze([
   Object.freeze({ id: 'ip-portaventura', es: 'PortAventura con IP (4 parques)', en: 'IP-led PortAventura (4 parks)',
     src: '/assets/escena0/idea-ip-portaventura.webp?v=20261119', pie: 'Ilustrativo · PortAventura con IP: Netflix, Universal, Sony, Skydance', pieEn: 'Illustrative · IP-led PortAventura: Netflix, Universal, Sony, Skydance' }),
+  /* Un panel por partner (recortes del mismo mapa ilustrativo; Carlos 6-dic-2026: el SO y el mapa comparten partner).
+     La skin de XpaceOS (localStorage admira-xpaceos-skin = pa-<id>) y estas ideas se siguen la una a la otra. */
+  Object.freeze({ id: 'ip-netflix', es: 'PortAventuraNeXT × Netflix', en: 'PortAventuraNeXT × Netflix',
+    src: '/assets/escena0/idea-ip-netflix.webp?v=20261206', pie: 'Ilustrativo · PortAventuraNeXT × Netflix (Stranger Things · Hawkins)', pieEn: 'Illustrative · PortAventuraNeXT × Netflix (Stranger Things · Hawkins)' }),
+  Object.freeze({ id: 'ip-sony', es: 'PortAventuraNeXT × Sony', en: 'PortAventuraNeXT × Sony',
+    src: '/assets/escena0/idea-ip-sony.webp?v=20261206', pie: 'Ilustrativo · PortAventuraNeXT × Sony', pieEn: 'Illustrative · PortAventuraNeXT × Sony' }),
+  Object.freeze({ id: 'ip-universal', es: 'PortAventuraNeXT × Universal', en: 'PortAventuraNeXT × Universal',
+    src: '/assets/escena0/idea-ip-universal.webp?v=20261206', pie: 'Ilustrativo · PortAventuraNeXT × Universal', pieEn: 'Illustrative · PortAventuraNeXT × Universal' }),
+  Object.freeze({ id: 'ip-skydance', es: 'PortAventuraNeXT × Skydance', en: 'PortAventuraNeXT × Skydance',
+    src: '/assets/escena0/idea-ip-skydance.webp?v=20261206', pie: 'Ilustrativo · PortAventuraNeXT × Skydance', pieEn: 'Illustrative · PortAventuraNeXT × Skydance' }),
   Object.freeze({ id: 'cuatro-patas', es: 'AdmiraNeXT · las 4 patas del retail OS', en: 'AdmiraNeXT · the 4 legs of the retail OS',
     src: '/assets/escena0/idea-admiranext.svg?v=20261126-lanzadera', pie: 'Fuente · admiranext.com: studio, store, biz y app', pieEn: 'Source · admiranext.com: studio, store, biz and app' }),
 ]);

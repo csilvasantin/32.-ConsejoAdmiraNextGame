@@ -1308,8 +1308,8 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 </style>
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
-<script src="/assets/xpaceos/xpaceos-skins.js?v=20261205-ronda2"></script>
-<script src="/assets/xpaceos/xpaceos-os.js?v=20261205-ronda2" defer></script>
+<script src="/assets/xpaceos/xpaceos-skins.js?v=20261206-clientes"></script>
+<script src="/assets/xpaceos/xpaceos-os.js?v=20261206-clientes" defer></script>
 <script src="/assets/xpaceos/escritorio-usuario.js?v=20261205-escritorio"></script>
 <script id="win95-theme-bootstrap">
 (function(){try{
@@ -5814,6 +5814,7 @@ function openExpertoView(url){
 function dispatchRun(r){
   if(!r||!r.ok) return;
   if(r.action==='skin'){ return window.XpaceOS?window.XpaceOS.set(r.skin,{next:!!r.next}):{ok:false,message:'XpaceOS no está disponible.'}; }
+  if(r.action==='xpa'){ return window.XpaceOS&&window.XpaceOS.accion?window.XpaceOS.accion(r):{ok:false,message:'XpaceOS no está disponible.'}; }
   if(r.action==='matrix'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openMatrix) window.Win95DeusBoot.openMatrix(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(true); return; }
   if(r.action==='deus'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openPills) window.Win95DeusBoot.openPills(); return; }
   if(r.action==='hidef'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.openHidef) window.Win95DeusBoot.openHidef(r.modo, r.defecto); return; }
@@ -5909,7 +5910,7 @@ function openRunDlg(){
       w.style.top=Math.round(Math.max(8, DESK_H-w.offsetHeight-8))+'px';
       return;
     }
-    if(r.action==='skin'){
+    if(r.action==='skin'||r.action==='xpa'){
       if(hp) hp.hidden=true;
       var so=dispatchRun(r);
       if(fb){ fb.hidden=false; fb.classList.add('run-ok'); fb.textContent=(so&&so.message)||''; }

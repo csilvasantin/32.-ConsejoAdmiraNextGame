@@ -127,7 +127,8 @@ test("xpaceos-os: autocompletado de Ejecutar (skins primero, sin acentos, sin ba
   assert.equal(os.sugerencias("MA")[0].c, "/matrix");
   assert.equal(os.sugerencias("").length, 0);
   assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "next"));
-  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 5);
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 9); // + 4 skins de cliente PortAventuraNeXT
+  assert.equal(os.sugerencias("/pa-n")[0].c, "/pa-netflix");
 });
 
 test("xpaceos-os: «atajos» / «comandos» devuelven la ayuda del teclado; el resto no lo toca", () => {
@@ -140,4 +141,26 @@ test("xpaceos-os: sin __win95WM no rompe nada y expone la API", () => {
   const os = entornoOs();
   assert.equal(os.ventanas.activa(), null); assert.equal(os.ventanas.ciclar(1), false); assert.equal(os.ventanas.escritorio(), false);
   assert.equal(typeof os.refresh, "function"); assert.equal(typeof os.run, "function");
+});
+
+test("skins de cliente PortAventuraNeXT: alias, clases, persistencia, URL (?tema= del mapa) y mapa", () => {
+  const { win, clases, store } = entorno();
+  const X = win.XpaceOS, p = X.parseCommand;
+  for (const k of ["netflix", "sony", "universal", "skydance"]) {
+    for (const c of ["/pa-" + k, "PA " + k, "portaventura " + k.toUpperCase(), "portaventuranext-" + k, "skin pa-" + k]) assert.equal(p(c), "pa-" + k, c);
+  }
+  assert.equal(p("netflix"), null); // el nombre pelado solo vale en la URL
+  assert.equal(X.set("pa-netflix").ok, true);
+  assert.equal(store["admira-xpaceos-skin"], "pa-netflix"); assert.ok(clases.has("skin-core") && clases.has("skin-pa"));
+  assert.equal(X.partner().mark, "NETFLIX"); assert.match(X.acerca(), /PortAventuraNeXT · powered by Netflix/); assert.match(X.acerca(), /Casa Creel/);
+  X.set("pa-sony"); assert.equal(X.partner().nombre, "Sony");
+  X.set("generico"); assert.ok(!clases.has("skin-pa") && X.partner() === null);
+  assert.equal(X.accion({ xpa: "mapa" }).ok, false); // sin skin de cliente no abre nada
+  X.set("pa-universal");
+  let abierto = null; win.open = (u) => { abierto = u; };
+  assert.equal(X.accion({ xpa: "mapa" }).ok, true); assert.equal(abierto, "https://www.portaventuranext.com/dmz/control/visualizador/?tema=universal");
+  X.set("pa-netflix"); X.accion({ xpa: "mapa3d" }); assert.equal(abierto, "https://www.portaventuranext.com/dmz/3d/visor/?version=netflix");
+  for (const [q, esp] of [["?tema=netflix", "pa-netflix"], ["?tema=Skydance", "pa-skydance"], ["?skin=pa-sony", "pa-sony"], ["?skin=portaventura%20universal", "pa-universal"]]) {
+    const e = entorno("https://www.admira.live/windows95/" + q); assert.equal(e.win.XpaceOS.current(), esp, q); assert.equal(e.store["admira-xpaceos-skin"], undefined);
+  }
 });

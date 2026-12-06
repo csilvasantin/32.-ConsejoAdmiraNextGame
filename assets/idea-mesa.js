@@ -6,7 +6,7 @@
  * elegida. Respeta la retícula (el mapa vive en el escenario, no tapa el menú
  * superior; las opciones van en la barra de demo de abajo o se invocan por CLI).
  */
-import { comandoMostrarIdea, IDEAS_PRESET } from '/escena0-lib.mjs?v=20261126-lanzadera';
+import { comandoMostrarIdea, IDEAS_PRESET } from '/escena0-lib.mjs?v=20261206-pa';
 
 let actualIdea = IDEAS_PRESET[0] || { src: '/assets/escena0/idea-ip-portaventura.webp?v=20261119', pie: '', pieEn: '' };
 function SRC() { return actualIdea.src; }
@@ -22,6 +22,30 @@ function usar(idOrObj) {
   colocar();
   return actualIdea;
 }
+
+/* Partner compartido con XpaceOS (Carlos 6-dic-2026): la skin pa-<partner> del SO (localStorage admira-xpaceos-skin, mismo
+   origen) y la idea de la mesa se siguen. Elegir el partner aquí (IdeaMesa.partner / «/idea ip-netflix») deja puesta la skin
+   del SO; elegir la skin en el SO cambia la idea en vivo (evento storage) y al abrir la home. Sin skin pa-*: no cambia nada. */
+const LS_SKIN = 'admira-xpaceos-skin';
+const PARTNERS = ['netflix', 'sony', 'universal', 'skydance'];
+function partnerDeSkin() {
+  try { const v = String(localStorage.getItem(LS_SKIN) || ''); return v.indexOf('pa-') === 0 && PARTNERS.includes(v.slice(3)) ? v.slice(3) : null; } catch (e) { return null; }
+}
+function seguirSkin() {
+  const p = partnerDeSkin();
+  if (p) { const x = IDEAS_PRESET.find((i) => i.id === 'ip-' + p); if (x) actualIdea = x; }
+  else if (actualIdea && /^ip-(netflix|sony|universal|skydance)$/.test(actualIdea.id || '')) actualIdea = IDEAS_PRESET[0] || actualIdea;
+  else return;
+  colocar();
+}
+function partner(p) {
+  p = String(p || '').toLowerCase();
+  if (p && !PARTNERS.includes(p)) return actualIdea;
+  try { if (p) localStorage.setItem(LS_SKIN, 'pa-' + p); else if (partnerDeSkin()) localStorage.setItem(LS_SKIN, 'win95'); } catch (e) {}
+  usar(p ? 'ip-' + p : IDEAS_PRESET[0].id);
+  return actualIdea;
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === LS_SKIN) seguirSkin(); });
 
 function lang() {
   try {
@@ -161,6 +185,7 @@ function aviso(msg) {
 
 function aplicar(cmd) {
   if (cmd && cmd.mesa) irA(cmd.mesa);
+  if (cmd && typeof cmd.src === 'string' && /^ip-(netflix|sony|universal|skydance)$/.test(cmd.src)) partner(cmd.src.slice(3));
   if (cmd.on === false) { ideaOn = false; ideaGrande = false; }
   else if (cmd.on === true) ideaOn = true;
   else ideaOn = !ideaOn;
@@ -189,6 +214,7 @@ function manejar(text, setActionLine, addUserEntry) {
 }
 
 function montar() {
+  seguirSkin();
   asegurarDom();
   pintarBarra();
   window.addEventListener('resize', colocar);
@@ -205,7 +231,7 @@ function montar() {
 
 window.IdeaMesa = {
   comando: comandoMostrarIdea,
-  manejar, aplicar, colocar, usar,
+  manejar, aplicar, colocar, usar, partner,
   on: () => ideaOn,
 };
 

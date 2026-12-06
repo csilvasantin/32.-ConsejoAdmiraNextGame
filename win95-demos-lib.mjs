@@ -13,6 +13,9 @@
  */
 export const URL_DEMO_ADMIRANEXT = 'https://www.admiranext.com/demo/';
 export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAventuraNeXT/';
+/** Hawkins Supply Co.: gemelo digital de la tienda de NetflixVentura (ropa, coleccionables, arcade y el portal). */
+export const URL_TIENDA_HAWKINS = 'https://www.portaventuranext.com/dmz/netflixventura/store/';
+export const URL_TIENDA_3D_RESERVA = 'https://tienda-3d-demo.pages.dev/';
 
 export const DEMOS = Object.freeze([
   Object.freeze({
@@ -31,10 +34,13 @@ export const DEMOS = Object.freeze([
     ico: 'demoPan',
   }),
   // Carlos 2-dic-2026 (t701u): tienda virtual Stranger Things de la demo PortAventuraNeXT.
+  // Carlos 3-dic-2026: abre Hawkins Supply Co., el gemelo digital de la tienda de NetflixVentura
+  // (tercer tiempo del guion de los consejeros). Está tras el acceso de portaventuranext.com,
+  // como admira.live; la tienda 3D genérica (tienda-3d-demo.pages.dev) queda como reserva.
   Object.freeze({
     id: 'tienda-stranger-things',
     label: 'Demo Tienda Virtual Stranger Things',
-    url: 'https://tienda-3d-demo.pages.dev/',
+    url: URL_TIENDA_HAWKINS,
     ico: 'demoPan',
   }),
   Object.freeze({

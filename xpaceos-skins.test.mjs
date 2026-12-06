@@ -164,3 +164,40 @@ test("skins de cliente PortAventuraNeXT: alias, clases, persistencia, URL (?tema
     const e = entorno("https://www.admira.live/windows95/" + q); assert.equal(e.win.XpaceOS.current(), esp, q); assert.equal(e.store["admira-xpaceos-skin"], undefined);
   }
 });
+
+test("mapa del escritorio: #paMap con el plano del partner, se quita al salir de la skin", () => {
+  const byId = {};
+  const desk = {
+    childNodes: [],
+    firstChild: null,
+    insertBefore(el) { this.childNodes.unshift(el); this.firstChild = el; el.parentNode = this; return el; },
+    removeChild(el) { this.childNodes = this.childNodes.filter((x) => x !== el); this.firstChild = this.childNodes[0] || null; if (el.attrs && el.attrs.id) delete byId[el.attrs.id]; el.parentNode = null; return el; },
+  };
+  byId.desk = desk;
+  const { win } = entorno();
+  win.document.getElementById = (id) => byId[id] || null;
+  win.document.createElement = (tag) => {
+    const el = {
+      tagName: String(tag).toUpperCase(), children: [], attrs: {}, style: {}, href: "", title: "", alt: "", rel: "", target: "",
+      setAttribute(k, v) { this.attrs[k] = String(v); if (k === "id") { this.id = v; byId[v] = this; } },
+      getAttribute(k) { if (k === "src") return this.src || this.attrs.src || null; return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+      querySelector(sel) { return sel === "img" ? this.children[0] : null; },
+      appendChild(c) { this.children.push(c); return c; },
+      parentNode: null,
+      src: "",
+    };
+    Object.defineProperty(el, "id", { configurable: true, get() { return this.attrs.id; }, set(v) { this.attrs.id = v; byId[v] = this; } });
+    return el;
+  };
+  win.document.body = {};
+  assert.equal(win.XpaceOS.set("pa-netflix").ok, true);
+  const el = byId.paMap;
+  assert.ok(el);
+  assert.match(el.children[0].attrs.src, /\/assets\/xpaceos\/mapas\/pa-netflix\.webp/);
+  assert.equal(el.href, "https://www.portaventuranext.com/dmz/control/visualizador/?tema=netflix");
+  win.XpaceOS.set("pa-sony");
+  assert.match(byId.paMap.children[0].attrs.src, /pa-sony\.webp/);
+  assert.equal(byId.paMap.href, "https://www.portaventuranext.com/dmz/control/visualizador/?tema=sony");
+  win.XpaceOS.set("win95");
+  assert.equal(byId.paMap, undefined);
+});

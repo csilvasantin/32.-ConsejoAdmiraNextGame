@@ -479,7 +479,8 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (e) {
         if (e && e.ok === true && e.tipo === "kiosco") { entrarAgente({ name: "kiosco" }); return; }
-        if (e && e.ok === true && e.tipo === "dispositivo") { entrarAgente({ name: "dispositivo" }); return; }   // AdmiraNeXT con su llave de dispositivo (t1306u)
+        if (e && e.ok === true && e.tipo === "dispositivo") { entrarAgente({ name: "dispositivo" }); return; }
+        if (e && e.ok === true && e.tipo === "invitado") { entrarAgente({ name: "invitado" }); return; }   // pase de los enlaces de admiranext.com: solo lectura de Win95   // AdmiraNeXT con su llave de dispositivo (t1306u)
         loadGoogle();
       })
       .catch(loadGoogle);

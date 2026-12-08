@@ -6,6 +6,7 @@ import {
   FLEET, VIDA, esPublico, verificar, emitir, cookieDe, cookieFuera, leerCookie,
   secretoValido, sha256hex, igual, rutaSegura, dispositivoPuede,
 } from './_puerta.js';
+import { verificarPase, destinoDe, invitadoPuede } from './_invitado.js';
 import { leerDispositivos, sujetoDe, vigente, PCS_DISPOSITIVO } from './_dispositivos.js';
 import { emitirSesion, cookieSesion } from '../chat-hilo-lib.mjs';
 
@@ -90,6 +91,18 @@ async function puerta(context, url, secreto) {
     const c = await emitir(secreto, 'kiosco', 'kiosco-' + (n + 1));
     return new Response(null, { status: 303, headers: { Location: rutaSegura(url.searchParams.get('a')), 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
   }
+  if (ruta === '/puerta/invitado') {
+    // Pase de invitado de los enlaces de admiranext.com (8-dic-2026): GET con el pase firmado en p=. El pase se canjea
+    // por una cookie de solo lectura de Win95 y la respuesta redirige a una ruta FIJA sin el pase en la URL.
+    if (!/^(GET|HEAD)$/.test(request.method)) return json({ ok: false, error: 'method' }, 405, { Allow: 'GET, HEAD' });
+    const p = url.searchParams.get('p') || '';
+    const d = await verificarPase(p, env);
+    if (!d) return new Response('Pase de invitado no válido o caducado\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
+    const c = await emitir(secreto, 'invitado', 'win95-' + d.skin);
+    // La cookie nunca vive más que el pase.
+    const maxAge = Math.max(0, Math.min(c.maxAge, d.exp - Math.floor(Date.now() / 1000)));
+    return new Response(null, { status: 303, headers: { Location: destinoDe(d.skin), 'Set-Cookie': cookieDe(c.valor, maxAge), ...SIN_CACHE } });
+  }
   if (ruta === '/puerta/dispositivo') {
     // Entrada de un AdmiraNeXT con su llave de dispositivo (t1306u). POST con la llave en el CUERPO (nunca en la URL).
     if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405, { Allow: 'POST' });
@@ -114,7 +127,7 @@ async function puerta(context, url, secreto) {
     return res;
   }
   if (ruta === '/puerta/estado') {
-    const d = await verificar(secreto, leerCookie(request), undefined, { dispositivo: true });
+    const d = await verificar(secreto, leerCookie(request), undefined, { dispositivo: true, invitado: true });
     if (d && d.t === 'dispositivo' && !(await vigente(env, d))) return json({ ok: false });
     return json(d ? { ok: true, tipo: d.t, hasta: d.x } : { ok: false });
   }
@@ -153,10 +166,14 @@ export async function onRequest(context) {
   // Sin secreto la puerta no abre (falla cerrada): nunca se sirve el sitio sin comprobar.
   if (!secretoValido(secreto)) return new Response('admira.live · puerta sin configurar\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   const ahora = Math.floor(Date.now() / 1000);
-  let d = await verificar(secreto, leerCookie(request), ahora, { dispositivo: true });
+  let d = await verificar(secreto, leerCookie(request), ahora, { dispositivo: true, invitado: true });
   if (d && d.t === 'dispositivo') {
     // Cookie de dispositivo: solo lo que necesita el hackeo de Win95, y solo si su equipo sigue dado de alta (revocable).
     if (!dispositivoPuede(url.pathname, request.method) || !(await vigente(env, d))) d = null;
+  }
+  if (d && d.t === 'invitado') {
+    // Cookie de invitado (pase de admiranext.com): solo lectura de Win95 con sus cinco skins; nada más.
+    if (!invitadoPuede(url.pathname, request.method, url.search)) d = null;
   }
   if (!d) {
     if (quierePagina(request, url.pathname)) {
@@ -168,7 +185,7 @@ export async function onRequest(context) {
   const res = privada(await context.next());
   // Renovación deslizante: a mitad de vida se reemite (sin pasar nunca del tope desde el login).
   const vida = VIDA[d.t];
-  if (d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {
+  if (d.t !== 'invitado' && d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {   // el invitado no se renueva: nunca vive más que su pase
     const c = await emitir(secreto, d.t, d.s, d.i, ahora);
     if (c.maxAge > 0) res.headers.append('Set-Cookie', cookieDe(c.valor, c.maxAge));
   }

@@ -83,6 +83,7 @@ test('panel: importar abre UNA ventana de admira.studio (gesto del usuario) y lo
   const st = imp.estado;
   st.candidatos = [{ id: A, titulo: 'SpaceX Starship Vuelo 15', canal: 'x', url: 'u', miniatura: 'm' }, { id: B, titulo: 'Lanzan cohete Starship', canal: 'x', url: 'u', miniatura: 'm' }];
   st.sel = new Set([A, B]);
+  st.via = 'ventana'; // alternativa por ventana (la importación por defecto es en el servidor)
   const onMsg = e.msgs[0];
   assert.ok(onMsg, 'el panel escucha mensajes');
   imp.importar();
@@ -112,10 +113,10 @@ test('panel: importar abre UNA ventana de admira.studio (gesto del usuario) y lo
 test('panel y HTML: aviso claro en el visor, ventana por defecto y mensajes con origen verificado', () => {
   const p = readFileSync('win95-importer-panel.mjs', 'utf8');
   assert.match(p, /Abre Stock en ventana\.<\/b> El navegador bloquea la sesión de admira\.studio dentro de admira\.live/);
-  assert.match(p, /via: 'ventana'/);
+  assert.match(p, /via: 'servidor'/);
   assert.match(p, /IL\.esAvisoImporter\(e\.origin, e\.data\)/);
   assert.match(p, /win\.open\(url, VENTANA_IMPORTADOR\)/);
   const h = readFileSync('windows95/index.html', 'utf8');
-  assert.match(h, /win95-importer-panel\.mjs\?v=20261210-importer2/);
-  assert.match(h, /win95-importer-lib\.mjs\?v=20261210-importer2/);
+  assert.match(h, /win95-importer-panel\.mjs\?v=20261210-importer3/);
+  assert.match(h, /win95-importer-lib\.mjs\?v=20261210-importer3/);
 });

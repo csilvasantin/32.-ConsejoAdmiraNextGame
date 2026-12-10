@@ -23,9 +23,8 @@ export const VOCES_GROK = {
   "ruth-porat":     { voice_id: "liora",  speed: 0.96, tono: "serena y analítica" },
   "john-lasseter":  { voice_id: "cosmo",  speed: 1.08, tono: "curiosa y entusiasta" },
   "jony-ive":       { voice_id: "sal",    speed: 0.86, tono: "suave y contenida" },
-  "carlos-ratti":   { voice_id: "castor", speed: 1.02, tono: "cercana y mediterránea" },
   "ryan-reynolds":  { voice_id: "sirius", speed: 1.12, tono: "ágil e irónica" },
-  // Invitados de Escena 0 (guion Carlos Silva ↔ Carlo Bonomi)
+  // Carlos Silva (preside; silla CXO de Coetáneos desde el 10-dic-2026) y el invitado de Escena 0 Carlo Bonomi (guion Carlos ↔ Carlo)
   "carlos-silva":   { voice_id: "rex",    speed: 1.00, tono: "clara y segura" },
   "carlo-bonomi":   { voice_id: "perseus",speed: 0.98, tono: "confiable y sobria" },
 };
@@ -52,8 +51,6 @@ export const ALIAS = {
   "lasseter": "john-lasseter",
   "ive": "jony-ive",
   "jony": "jony-ive",
-  "ratti": "carlos-ratti",
-  "carlo-ratti": "carlos-ratti",
   "reynolds": "ryan-reynolds",
   "ryan": "ryan-reynolds",
   "carlos": "carlos-silva",

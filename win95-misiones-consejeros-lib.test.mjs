@@ -35,7 +35,7 @@ test('el censo de carpetas coincide con ICQGram, la Bandeja y CONSEJEROS_ICQ (5+
   assert.equal(SILLAS_CONSEJO.length, 8);
   assert.ok(SILLAS_CONSEJO.some((s) => s.coetaneos === 'Ruth Porat'));
   assert.ok(CONSEJEROS_MAIL.some((c) => c.id === 'ive' && c.nombre === 'Jony Ive'));
-  assert.ok(!CONSEJEROS_MAIL.some((c) => c.id === 'porat' || c.id === 'ratti' || c.id === 'reynolds' || c.id === 'y'));
+  assert.ok(!CONSEJEROS_MAIL.some((c) => c.id === 'porat' || c.id === 'reynolds' || c.id === 'y'));
 });
 
 test('los grupos son Consejeros actuales (abierto) y Legendarios (plegado)', () => {

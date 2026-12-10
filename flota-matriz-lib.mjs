@@ -42,13 +42,14 @@ export const MAPA = {
 export const POOL_MEROVINGIO = ["Musk", "Huang", "Grok Bot (Consejo)", "Grok Bot"];
 /** r6 (Carlos, 13:01): solo 2 consejeros principales por cuenta van en Grok Bot de pago: Musk + Huang (csilvasantin,
  *  pool de Merovingio) y Jobs + Wozniak (csilva@admira.com, Grok de Smith). TODOS los demás del Consejo (Murati,
- *  Porat, Lasseter, Ive, Ratti, Reynolds, Cook, Buffett, Disney, Rams, Schultz, Lucas… y cualquiera nuevo en
+ *  Porat, Lasseter, Ive, Reynolds, Cook, Buffett, Disney, Rams, Schultz, Lucas… y cualquiera nuevo en
  *  mcp/server/src/consejo.js) van por defecto en Nemotron 3 Ultra GRATIS; si consumen Grok Bot de pago, en rojo. */
 export const CONSEJEROS_PRINCIPALES = ["Musk", "Huang", "Jobs", "Wozniak"];
 const apellido = (n) => String(n || "").trim().split(/\s+/).pop();
 for (const c of CONSEJO) for (const gen of ["leyendas", "coetaneos"]) {
   const ap = apellido(c[gen]);
-  if (!ap || CONSEJEROS_PRINCIPALES.includes(ap) || MAPA[ap]) continue;
+  // Carlos Silva (Presidente, silla CXO coetánea) es el humano: no es un modelo ni va «por defecto» en Nemotron.
+  if (!ap || CONSEJEROS_PRINCIPALES.includes(ap) || MAPA[ap] || c[gen] === "Carlos Silva") continue;
   MAPA[ap] = { nombre: c[gen], depende: "Carlos", equipo: gen === "leyendas" ? LEY : COET, modelo: "Nemotron 3 Ultra (por defecto)", abierto: true, coste: "gratis", porDefecto: true, consejero: true, rol: c.rol };
 }
 export const CONSEJEROS_GRATIS = Object.keys(MAPA).filter((k) => MAPA[k].porDefecto);

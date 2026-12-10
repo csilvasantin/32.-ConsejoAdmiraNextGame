@@ -22,7 +22,7 @@
     "Ruth Porat": "Chief Financial Officer",
     "John Lasseter": "Chief Creative Officer",
     "Jony Ive": "Chief Design Officer",
-    "Carlos Ratti": "Chief Experience Officer",
+    "Carlos Silva": "Chief Experience Officer",
     "Ryan Reynolds": "Chief Storytelling Officer"
   };
   var CHAT = {

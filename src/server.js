@@ -73,7 +73,7 @@ const MATRIX_COUNCIL_LINKS = new Map([
   ["Ruth Porat", { alias: "Oráculo", role: "CFO" }],
   ["John Lasseter", { alias: "Mouse", role: "CCO" }],
   ["Jony Ive", { alias: "Arquitecto", role: "CDO" }],
-  ["Carlos Ratti", { alias: "Link", role: "CXO" }]
+  ["Carlos Silva", { alias: "Link", role: "CXO" }]
 ]);
 // Agentes extra del Consejo (fuera de las 8 leyendas Matrix). Smith = OpenCode+DeepSeek,
 // soporte al resto del equipo, atendido por un demonio agora-attend en su máquina.

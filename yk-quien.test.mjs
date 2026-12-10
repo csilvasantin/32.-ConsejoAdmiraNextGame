@@ -13,7 +13,7 @@ test("el censo copia MATRIX_LINKS: consejero → deepagent, Reynolds sin agente"
     ["Porat", "oraculo"],
     ["Lasseter", "mouse"],
     ["Ive", "arquitecto"],
-    ["Ratti", "link"],
+    ["Silva", "link"],
     ["Reynolds", null]
   ]);
   assert.deepEqual(Q.LEYENDAS.map(c => c.quien), ["Wozniak", "Jobs", "Lucas", "Disney"]);

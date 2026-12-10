@@ -47,7 +47,7 @@ const CONSEJEROS = [
   { id: 'murati', aliases: ['murati', 'mira', 'miramurati'] },
   { id: 'porat', aliases: ['porat', 'ruth', 'ruthporat'] },
   { id: 'ive', aliases: ['ive', 'jony', 'jonyive'] },
-  { id: 'ratti', aliases: ['ratti', 'carlo', 'carloratti'] },
+  { id: 'silva', aliases: ['silva', 'carlossilva', 'csilva'] },
   { id: 'lasseter', aliases: ['lasseter', 'johnlasseter'] },
   { id: 'wozniak', aliases: ['wozniak', 'woz'] },
   { id: 'disney', aliases: ['disney', 'walt', 'waltdisney'] },
@@ -127,7 +127,7 @@ export function esDeVista(c, sel) {
   return true;
 }
 
-const ACTUALES = new Set(['huang', 'musk', 'jobs', 'murati', 'porat', 'ive', 'ratti', 'lasseter']);
+const ACTUALES = new Set(['huang', 'musk', 'jobs', 'murati', 'porat', 'ive', 'silva', 'lasseter']);
 const LEYENDAS = new Set(['wozniak', 'disney', 'lucas', 'cook', 'buffett', 'rams', 'schultz', 'reynolds']);
 
 export function resumenVistas(comunicaciones, ahora = Date.now()) {

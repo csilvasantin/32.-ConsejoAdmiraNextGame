@@ -21,9 +21,9 @@ test('mapa de hashtags: inicial + apellido, único y completo (Leyendas, Coetán
     'Ryan Reynolds': 'rreynolds', 'Mira Murati': 'mmurati',
   });
   assert.equal(new Set(Object.values(HASHTAGS_CONSEJEROS)).size, 17);
-  assert.equal(HASHTAGS_CONSEJEROS['Carlo Ratti'], undefined, 'Carlos 10-dic-2026: Carlo Ratti ya no es consejero');
-  // todos los consejeros de las sillas tienen hashtag, salvo Carlo Ratti (ya no es consejero, 10-dic-2026)
-  for (const c of SILLAS) { assert.ok(HASHTAGS_CONSEJEROS[c.leyendas], c.leyendas); if (c.coetaneos !== 'Carlo Ratti') assert.ok(HASHTAGS_CONSEJEROS[c.coetaneos], c.coetaneos); }
+  assert.equal(HASHTAGS_CONSEJEROS['Carlos Silva'], 'csilva');
+  // todos los consejeros de las sillas (incl. Carlos Silva en la CXO coetánea) tienen hashtag
+  for (const c of SILLAS) { assert.ok(HASHTAGS_CONSEJEROS[c.leyendas], c.leyendas); assert.ok(HASHTAGS_CONSEJEROS[c.coetaneos], c.coetaneos); }
   assert.equal(tagConsejero('#CSilva'), 'csilva');
   assert.equal(tagConsejero(' emusk '), 'emusk');
   for (const malo of ['', 'winamp', 'win95', 'csilva/../x', null, undefined, 'CSILVA&tag=x']) assert.equal(tagConsejero(malo), null, String(malo));

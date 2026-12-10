@@ -155,12 +155,12 @@
         // ── Racional ── Coetáneos ── (sillas rojas, izquierda)
         { name: "CEO", role: "Chief Executive Officer",   persona: "Elon Musk",       side: "racional", gen: "coetaneos", icon: "🏛️", machineId: "admira-macbookair16",      machine: "MacBook Air 16",       member: "Carlos",         pair: "CSO", pairPersona: "Ryan Reynolds",    territory: "Innovacion radical y vision de futuro" },
         { name: "CTO", role: "Chief Technology Officer",  persona: "Jensen Huang",    side: "racional", gen: "coetaneos", icon: "⚙️", machineId: "admira-macbookpronegro14", machine: "MacBook Pro Negro 14", member: "Carlos Silva",   pair: "CCO", pairPersona: "John Lasseter",    territory: "IA, GPUs y plataformas de computo" },
-        { name: "COO", role: "Chief Operations Officer",  persona: "Mira Murati", side: "racional", gen: "coetaneos", icon: "📋", machineId: "admira-macbookairplata",   machine: "MacBook Air Plata",    member: "Nines",          pair: "CXO", pairPersona: "Carlos Ratti",     territory: "Ejecucion a escala y logistica" },
+        { name: "COO", role: "Chief Operations Officer",  persona: "Mira Murati", side: "racional", gen: "coetaneos", icon: "📋", machineId: "admira-macbookairplata",   machine: "MacBook Air Plata",    member: "Nines",          pair: "CXO", pairPersona: "Carlos Silva",     territory: "Ejecucion a escala y logistica" },
         { name: "CFO", role: "Chief Financial Officer",   persona: "Ruth Porat",      side: "racional", gen: "coetaneos", icon: "💰", machineId: "admira-macmini",           machine: "Mac Mini",             member: "Braulio Blanco", pair: "CDO", pairPersona: "Jony Ive",          territory: "Gestion financiera y crecimiento sostenible" },
         // ── Creativo ── Coetáneos ── (sillas azules, derecha)
         { name: "CCO", role: "Chief Creative Officer",    persona: "John Lasseter",   side: "creativo", gen: "coetaneos", icon: "💡", machineId: "admira-macbookairluna",   machine: "MacBook Air Luna",   member: "Cesar",          pair: "CTO", pairPersona: "Jensen Huang",     territory: "Animacion, storytelling y creatividad" },
         { name: "CDO", role: "Chief Design Officer",      persona: "Jony Ive",        side: "creativo", gen: "coetaneos", icon: "🎨", machineId: "admira-macbookairazul",    machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Ruth Porat",        territory: "Diseno industrial y simplicidad" },
-        { name: "CXO", role: "Chief Experience Officer",  persona: "Carlos Ratti",    side: "creativo", gen: "coetaneos", icon: "🧭", machineId: "admira-pctwin",            machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Mira Murati",  territory: "Ciudades inteligentes y experiencia urbana" },
+        { name: "CXO", role: "Chief Experience Officer",  persona: "Carlos Silva",    side: "creativo", gen: "coetaneos", icon: "🧭", machineId: "admira-pctwin",            machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Mira Murati",  territory: "Experiencia y espacio vivido" },
         { name: "CSO", role: "Chief Storytelling Officer", persona: "Ryan Reynolds",   side: "creativo", gen: "coetaneos", icon: "📖", machineId: "admira-macbookaircrema",   machine: "MacBook Air Crema",    member: "Carla Rosa",     pair: "CEO", pairPersona: "Elon Musk",         territory: "Marketing viral y narrativa de marca" },
     ];
 
@@ -180,7 +180,6 @@
         "Ruth Porat":      "Crecer con cabeza. ¿Qué números sostienen esta idea?",
         "John Lasseter":   "El arte humaniza la tecnología. ¿Qué vamos a emocionar?",
         "Jony Ive":        "El cuidado se nota en lo que no se ve. ¿Qué hacemos inevitable?",
-        "Carlos Ratti":    "La ciudad es un organismo vivo. ¿Qué espacio activamos?",
         "Ryan Reynolds":   "Si no es memorable, no existe. ¿Cómo lo hacemos viral?",
     };
     function councilGreeting(agent) {
@@ -200,7 +199,7 @@
             "Ruth Porat":      { alias: "Oráculo",    channel: "Oraculo" },
             "John Lasseter":   { alias: "Mouse",      channel: "Mouse" },
             "Jony Ive":        { alias: "Arquitecto", channel: "Arquitecto" },
-            "Carlos Ratti":    { alias: "Link",       channel: "Link" },
+            "Carlos Silva":    { alias: "Link",       channel: "Link" },
         },
     };
 
@@ -6718,7 +6717,7 @@
     {name:"Elon Musk",persona:"Merovingio"},{name:"Jensen Huang",persona:"Cypher"},
     {name:"Mira Murati",persona:"Trinity"},{name:"Ruth Porat",persona:"Oráculo"},
     {name:"John Lasseter",persona:"Mouse"},{name:"Jony Ive",persona:"Arquitecto"},
-    {name:"Carlos Ratti",persona:"Link"}
+    {name:"Carlos Silva",persona:"Link"}
   ];
   var API = "/hub/api/agora/coetaneos?limit=24";
   var panel=document.getElementById('agm-panel'), head=document.getElementById('agm-head'),

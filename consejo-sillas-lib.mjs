@@ -1,7 +1,8 @@
 /**
  * Mapa canónico de las 16 sillas del Consejo de Silicio (8 roles × 2 generaciones).
  * Fuente única para ask, sesión autónoma, MCP y entre-consejeros.
- * Nombres: Carlo Ratti (no Carlos), Mira Murati es COO coetánea; Gwynne Shotwell ya no está en la mesa.
+ * Nombres: Carlos Silva (Presidente) ocupa desde el 10-dic-2026 la silla CXO de los Coetáneos;
+ * Mira Murati es COO coetánea; Gwynne Shotwell ya no está en la mesa.
  */
 export const ROLES = Object.freeze(['CEO', 'CTO', 'COO', 'CFO', 'CCO', 'CDO', 'CXO', 'CSO']);
 export const GENERACIONES = Object.freeze(['leyendas', 'coetaneos']);
@@ -13,7 +14,7 @@ export const CONSEJEROS = Object.freeze([
   { rol: 'CFO', cargo: 'Chief Financial Officer', lado: 'racional', leyendas: 'Warren Buffett', coetaneos: 'Ruth Porat' },
   { rol: 'CCO', cargo: 'Chief Creative Officer', lado: 'creativo', leyendas: 'Walt Disney', coetaneos: 'John Lasseter' },
   { rol: 'CDO', cargo: 'Chief Design Officer', lado: 'creativo', leyendas: 'Dieter Rams', coetaneos: 'Jony Ive' },
-  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: 'Howard Schultz', coetaneos: 'Carlo Ratti' },
+  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: 'Howard Schultz', coetaneos: 'Carlos Silva' },
   { rol: 'CSO', cargo: 'Chief Storytelling Officer', lado: 'creativo', leyendas: 'George Lucas', coetaneos: 'Ryan Reynolds' },
 ]);
 
@@ -33,7 +34,7 @@ export const SILLA_CLAVE = Object.freeze({
   'Ruth Porat': 'Porat',
   'John Lasseter': 'Lasseter',
   'Jony Ive': 'Ive',
-  'Carlo Ratti': 'Ratti',
+  'Carlos Silva': 'Silva',
   'Ryan Reynolds': 'Reynolds',
 });
 
@@ -52,9 +53,7 @@ const ALIAS = Object.freeze({
   porat: 'Ruth Porat', ruth: 'Ruth Porat', ruthporat: 'Ruth Porat',
   lasseter: 'John Lasseter', johnlasseter: 'John Lasseter', john: 'John Lasseter',
   ive: 'Jony Ive', jony: 'Jony Ive', jonyive: 'Jony Ive',
-  ratti: 'Carlo Ratti', carlo: 'Carlo Ratti', carloratti: 'Carlo Ratti',
-  // typo histórico en consejo_bots: no redirigir «Carlos Silva».
-  carlosratti: 'Carlo Ratti',
+  silva: 'Carlos Silva', carlossilva: 'Carlos Silva', csilva: 'Carlos Silva',
   reynolds: 'Ryan Reynolds', ryan: 'Ryan Reynolds', ryanreynolds: 'Ryan Reynolds',
 });
 
@@ -141,6 +140,6 @@ export const ENTRE_CONSEJEROS = Object.freeze({
   murati: 'Murati', mira: 'Murati',
   reynolds: 'Reynolds', ryan: 'Reynolds',
   cook: 'Cook', buffett: 'Buffett', rams: 'Rams', schultz: 'Schultz',
-  porat: 'Porat', ratti: 'Ratti', carlo: 'Ratti',
+  porat: 'Porat', silva: 'Silva', carlossilva: 'Silva', csilva: 'Silva',
   y: 'Y',
 });

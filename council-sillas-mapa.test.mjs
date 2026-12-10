@@ -59,7 +59,7 @@ const LEY_VISIBLES = [
 ];
 const LEY_AUSENTES = ['Tim Cook', 'Howard Schultz'];
 const COE_VISIBLES = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Jony Ive', 'John Lasseter', 'Ryan Reynolds'];
-const COE_AUSENTES = ['Ruth Porat', 'Carlos Ratti', 'Gwynne Shotwell'];
+const COE_AUSENTES = ['Ruth Porat', 'Gwynne Shotwell'];
 
 test('mapeo nombre-silla en Leyendas y Coetáneos: siluetas, placas, papeles y recortes coinciden', () => {
   const sil = siluetas();
@@ -115,7 +115,7 @@ test('mapeo nombre-silla en Leyendas y Coetáneos: siluetas, placas, papeles y r
   assert.equal(llevaFlecha('Howard Schultz'), false);
   assert.equal(PAPEL_POS.leyendas['Howard Schultz'].flecha, null);
 
-  // Coetáneos: las 6 figuras de la foto, sin Porat/Ratti/Shotwell.
+  // Coetáneos: las 6 figuras de la foto, sin Porat/Shotwell.
   for (const n of COE_VISIBLES) {
     assert.ok(n in sil.coetaneos.paths, `máscara coetáneos: ${n}`);
     assert.ok(plates.coetaneos.some((p) => p.persona === n), `placa coetáneos: ${n}`);

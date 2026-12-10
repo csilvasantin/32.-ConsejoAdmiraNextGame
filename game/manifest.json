@@ -55,7 +55,7 @@
       { "name": "CFO", "role": "Chief Financial Officer", "persona": "Ruth Porat", "side": "racional", "machine": "Mac Mini", "territory": "Gestión financiera y crecimiento sostenible", "greeting": "Crecer con cabeza. ¿Qué números sostienen esta idea?" },
       { "name": "CCO", "role": "Chief Creative Officer", "persona": "John Lasseter", "side": "creativo", "machine": "MacBook Air Blanco", "territory": "Animación, storytelling y creatividad", "greeting": "El arte humaniza la tecnología. ¿Qué vamos a emocionar?" },
       { "name": "CDO", "role": "Chief Design Officer", "persona": "Jony Ive", "side": "creativo", "machine": "MacBook Air Azul", "territory": "Diseño industrial y simplicidad", "greeting": "El cuidado se nota en lo que no se ve. ¿Qué hacemos inevitable?" },
-      { "name": "CXO", "role": "Chief Experience Officer", "persona": "Carlos Ratti", "side": "creativo", "machine": "AdmiraTwin (PC)", "territory": "Ciudades inteligentes y experiencia urbana", "greeting": "La ciudad es un organismo vivo. ¿Qué espacio activamos?" },
+      { "name": "CXO", "role": "Chief Experience Officer", "persona": "Carlos Silva", "side": "creativo", "machine": "AdmiraTwin (PC)", "territory": "Experiencia y espacio vivido" },
       { "name": "CSO", "role": "Chief Storytelling Officer", "persona": "Ryan Reynolds", "side": "creativo", "machine": "MacBook Air Crema", "territory": "Marketing viral y narrativa de marca", "greeting": "Si no es memorable, no existe. ¿Cómo lo hacemos viral?" }
     ]
   },

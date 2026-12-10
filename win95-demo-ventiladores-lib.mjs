@@ -46,7 +46,6 @@ export const MAQUINAS = Object.freeze([
       // 10-dic-2026 (Carlos: «añádeme al ventilador de los coetáneos»): Carlos Silva preside también el 7.º ventilador del 05,
       // como en el 01. Pieza del Stock: la misma que el 7.º del 01 (1796206179013-2xy6hv); si el Stock del 05 no la tiene,
       // subir assets/demo-ventiladores/coetaneos-carlos-silva.png con el tag demo-ventiladores y poner aquí el id nuevo.
-      // 10-dic-2026 (Carlos: «Carlo Ratti ya no es consejero de Admira, elimínalo»): fuera de la demo; su retrato sigue en assets/demo-ventiladores/.
       f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'coetaneos-carlos-silva'),
     ]),
   }),
@@ -123,7 +122,7 @@ export function textoAplicada(accion, rs) {
 /** Menú de consejeros (Carlos, 10-dic-2026: «deja que salga el menú de opciones de los consejeros al pulsar la letra H
  *  y pueda volver a poner a Carlo cuando sea oportuno»). Tecla H con la ventana Demo Ventiladores delante: un desplegable
  *  por ventilador. La elección se guarda en localStorage y la usa «Activar». Solo consejeros con pieza en el Stock.
- *  05 · ventilador 7: Carlos Silva (Presidente). Carlo Ratti ya no es consejero (10-dic-2026). */
+ *  05 · ventilador 7: Carlos Silva (Presidente). */
 export const CLAVE_ELECCION = 'admira.demoVentiladores.eleccion';
 const c = (persona, rol, generacion, id, img) => Object.freeze({ persona, rol, generacion, id, img: '/assets/demo-ventiladores/' + img + '.png' });
 export const CONSEJEROS_VENTILADOR = Object.freeze([

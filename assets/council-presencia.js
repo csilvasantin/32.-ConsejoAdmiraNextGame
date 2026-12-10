@@ -24,7 +24,7 @@
       ['Ruth Porat', 'CFO', 'racional', ['porat', 'ruth', 'ruth porat', 'ruth-porat']],
       ['John Lasseter', 'CCO', 'creativo', ['lasseter', 'john', 'john lasseter', 'john-lasseter']],
       ['Jony Ive', 'CDO', 'creativo', ['ive', 'jony', 'jony ive', 'jony-ive']],
-      ['Carlos Ratti', 'CXO', 'creativo', ['ratti', 'carlos ratti', 'carlos-ratti']],
+      ['Carlos Silva', 'CXO', 'creativo', ['silva', 'carlos silva', 'carlos-silva', 'csilva']],
       ['Ryan Reynolds', 'CSO', 'creativo', ['reynolds', 'ryan', 'ryan reynolds', 'ryan-reynolds']]
     ]
   };
@@ -133,7 +133,7 @@
     document.querySelectorAll('#nameplates .np[data-persona], #body-hotspots [data-persona]').forEach(function (n) {
       var p = n.getAttribute('data-persona'); var off = personas(gen).indexOf(p) >= 0 && !estado.visible(gen, p);
       // Carlos Silva (figura Y-3 de Leyendas) sale con su recorte: fuera su cartela y su hotspot.
-      if (p === 'Carlos Silva') off = gen === 'leyendas' && !estado.carlosVisible();
+      if (p === 'Carlos Silva' && gen === 'leyendas') off = !estado.carlosVisible();
       n.style.display = off ? 'none' : '';
     });
     document.querySelectorAll('.presente-cb[data-persona]').forEach(function (cb) { cb.checked = estado.visible(gen, cb.getAttribute('data-persona')); });

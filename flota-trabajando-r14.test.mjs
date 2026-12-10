@@ -98,7 +98,7 @@ test("r16: caras de Matrix para los agentes; los consejeros conservan la suya", 
   assert.equal(retratoDe("Persephone").img, "/avatars/persefone.jpg");
   assert.equal(retratoDe("Jobs").img, "/assets/council-leyendas.jpg");
   assert.equal(retratoDe("Merovingio").img, "/avatars/merovingio.jpg");
-  const m = conRetratos({ filas: [{ persona: "Cypher" }, { persona: "Ratti" }], resumen: {} });
+  const m = conRetratos({ filas: [{ persona: "Cypher" }, { persona: "Silva" }], resumen: {} });
   assert.equal(m.filas[0].retrato.img, "/avatars/cypher.jpg");
   assert.equal(m.filas[1].retrato, undefined);
 });

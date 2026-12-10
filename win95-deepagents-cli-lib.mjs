@@ -40,7 +40,7 @@ export const CONSEJERO_CARPETA = {
   lasseter: "Lasseter", johnlasseter: "Lasseter",
   ive: "Ive", jony: "Ive", jonyive: "Ive",
   porat: "Porat", ruth: "Porat", ruthporat: "Porat",
-  ratti: "Ratti", carlo: "Ratti", carloratti: "Ratti", carlosratti: "Ratti",
+  silva: "Silva", carlossilva: "Silva", csilva: "Silva",
   reynolds: "Reynolds", ryan: "Reynolds", ryanreynolds: "Reynolds",
   cook: "Cook", tim: "Cook", timcook: "Cook",
   buffett: "Buffett", warren: "Buffett", warrenbuffett: "Buffett",

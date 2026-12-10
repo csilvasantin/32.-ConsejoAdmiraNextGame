@@ -21,7 +21,7 @@ import { COOKIE, emitir } from './functions/_puerta.js';
 
 const AHORA = Date.parse('2026-11-21T11:00:00Z');
 
-test('reconoce remitentes reales sin confundir Carlos con Carlo Ratti', () => {
+test('reconoce remitentes reales sin confundir Carlos con Carlo Bonomi', () => {
   assert.equal(personaEnRemitente('status-web · Elon Musk (por encargo de Carlos)'), 'Elon Musk');
   assert.equal(personaEnRemitente('Jobs'), 'Steve Jobs');
   assert.equal(personaEnRemitente('JobsGrokBot'), 'Steve Jobs');

@@ -194,7 +194,7 @@ export function especialidadDeTag(valor) {
   if (!t) return null;
   const persona = Object.keys(HASHTAGS_CONSEJEROS).find((k) => HASHTAGS_CONSEJEROS[k] === t);
   const e = ESPECIALIDADES_CONSEJEROS[persona];
-  if (!e) return null; // sin especialidad = no entrena (p. ej. Carlo Ratti, que ya no es consejero)
+  if (!e) return null; // sin especialidad = no entrena (p. ej. una persona sin hashtag de especialidad)
   return { persona, hashtag: t, especialidad: e.especialidad, consulta: e.consulta };
 }
 

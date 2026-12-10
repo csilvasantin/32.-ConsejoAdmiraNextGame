@@ -9,7 +9,7 @@
  * Mandar pide el pase de 1 h de admira.store «consejo» (enlace?o=…&m=consejo), que vale para los dos
  * superordenadores; mirar el estado es lo mismo que ya enseña el gemelo. Sin secretos en el navegador.
  * Sillas: consejo-sillas-lib.mjs (Tim Cook y Howard Schultz no tienen arte; en la mesa de Leyendas preside
- * Carlos Silva, que ocupa el 7.º ventilador del 01).
+ * Carlos Silva, que ocupa el 7.º ventilador del 01, y desde el 10-dic-2026 también el 7.º del 05, cabecera de Coetáneos).
  */
 export const DEMO_VENTILADORES_LABEL = 'Demo Ventiladores';
 export const STORE = 'https://www.admira.store';
@@ -43,7 +43,11 @@ export const MAQUINAS = Object.freeze([
       f(4, 'Jony Ive', 'CDO', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
       f(5, 'John Lasseter', 'CCO', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
       f(6, 'Ryan Reynolds', 'CSO', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
-      f(7, 'Carlo Ratti', 'CXO', '1796206152103-oljkvs', 'coetaneos-carlo-ratti'),
+      // 10-dic-2026 (Carlos: «añádeme al ventilador de los coetáneos»): Carlos Silva preside también el 7.º ventilador del 05,
+      // como en el 01. Pieza del Stock: la misma que el 7.º del 01 (1796206179013-2xy6hv); si el Stock del 05 no la tiene,
+      // subir assets/demo-ventiladores/coetaneos-carlos-silva.png con el tag demo-ventiladores y poner aquí el id nuevo.
+      // Carlo Ratti (CXO) deja el ventilador (7 pantallas por máquina); su retrato sigue en assets/demo-ventiladores/.
+      f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'coetaneos-carlos-silva'),
     ]),
   }),
 ]);
@@ -114,4 +118,71 @@ export function textoAplicada(accion, rs) {
     if (r.aplicada) return r.nombre + ' ✓ (' + (accion === 'activar' ? 'demo activa' : 'playlist restaurada') + ')';
     return 'Orden enviada a ' + r.nombre + ' ✓, pero el estado aún no lo confirma';
   }).join(' · ');
+}
+
+/** Menú de consejeros (Carlos, 10-dic-2026: «deja que salga el menú de opciones de los consejeros al pulsar la letra H
+ *  y pueda volver a poner a Carlo cuando sea oportuno»). Tecla H con la ventana Demo Ventiladores delante: un desplegable
+ *  por ventilador. La elección se guarda en localStorage y la usa «Activar». Solo consejeros con pieza en el Stock.
+ *  05 · ventilador 7: por defecto Carlos Silva (Presidente); se puede volver a poner a Carlo Ratti. */
+export const CLAVE_ELECCION = 'admira.demoVentiladores.eleccion';
+const c = (persona, rol, generacion, id, img) => Object.freeze({ persona, rol, generacion, id, img: '/assets/demo-ventiladores/' + img + '.png' });
+export const CONSEJEROS_VENTILADOR = Object.freeze([
+  c('Carlos Silva', 'Presidente', 'ambas', '1796206179013-2xy6hv', 'leyendas-carlos-silva'),
+  c('Steve Jobs', 'CEO', 'leyendas', '1796206165728-5fyc2a', 'leyendas-steve-jobs'),
+  c('Steve Wozniak', 'CTO', 'leyendas', '1796206170150-m70i0j', 'leyendas-steve-wozniak'),
+  c('Warren Buffett', 'CFO', 'leyendas', '1796206174879-hvuckj', 'leyendas-warren-buffett'),
+  c('Dieter Rams', 'CDO', 'leyendas', '1796206182971-l01u53', 'leyendas-dieter-rams'),
+  c('Walt Disney', 'CCO', 'leyendas', '1796206186825-uszlnl', 'leyendas-walt-disney'),
+  c('George Lucas', 'CSO', 'leyendas', '1796206191762-dojve2', 'leyendas-george-lucas'),
+  c('Elon Musk', 'CEO', 'coetaneos', '1796206195841-hv6xa8', 'coetaneos-elon-musk'),
+  c('Jensen Huang', 'CTO', 'coetaneos', '1796206200435-z9q6yt', 'coetaneos-jensen-huang'),
+  c('Mira Murati', 'COO', 'coetaneos', '1796206204804-n1wi9l', 'coetaneos-mira-murati'),
+  c('Jony Ive', 'CDO', 'coetaneos', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
+  c('John Lasseter', 'CCO', 'coetaneos', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
+  c('Ryan Reynolds', 'CSO', 'coetaneos', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
+  c('Carlo Ratti', 'CXO', 'coetaneos', '1796206152103-oljkvs', 'coetaneos-carlo-ratti'),
+]);
+
+export function consejeroPorNombre(nombre) {
+  return CONSEJEROS_VENTILADOR.find((x) => x.persona === nombre) || null;
+}
+
+/** Normaliza lo guardado: { "01": { "1": "Steve Jobs", … }, "05": { … } }; descarta máquinas, ventiladores y nombres desconocidos. */
+export function leerEleccion(guardado) {
+  const out = {};
+  if (!guardado || typeof guardado !== 'object') return out;
+  for (const m of MAQUINAS) {
+    const g = guardado[m.clave];
+    if (!g || typeof g !== 'object') continue;
+    for (const fan of m.fans) {
+      const n = String(fan.n), nombre = g[n];
+      if (consejeroPorNombre(nombre) && nombre !== fan.persona) (out[m.clave] = out[m.clave] || {})[n] = nombre;
+    }
+  }
+  return out;
+}
+
+/** Guarda la elección de un ventilador (si es la de serie, la borra). Devuelve la elección nueva. */
+export function elegirConsejero(eleccion, clave, n, nombre) {
+  const out = leerEleccion(eleccion);
+  const m = MAQUINAS.find((x) => x.clave === clave);
+  if (!m) return out;
+  const fan = m.fans.find((x) => String(x.n) === String(n));
+  if (!fan || !consejeroPorNombre(nombre)) return out;
+  if (nombre === fan.persona) { if (out[clave]) { delete out[clave][String(n)]; if (!Object.keys(out[clave]).length) delete out[clave]; } return out; }
+  (out[clave] = out[clave] || {})[String(n)] = nombre;
+  return out;
+}
+
+/** Máquina con los consejeros elegidos en cada ventilador (sin elección = la de serie). */
+export function maquinaConEleccion(maquina, eleccion) {
+  const el = (eleccion && eleccion[maquina.clave]) || {};
+  const fans = maquina.fans.map((fan) => {
+    const c2 = consejeroPorNombre(el[String(fan.n)]);
+    if (!c2) return fan;
+    // Carlos tiene su retrato de Coetáneos en el 05.
+    const img = c2.persona === 'Carlos Silva' && maquina.generacion === 'coetaneos' ? '/assets/demo-ventiladores/coetaneos-carlos-silva.png' : c2.img;
+    return Object.freeze({ n: fan.n, persona: c2.persona, rol: c2.rol, id: c2.id, img });
+  });
+  return Object.freeze({ ...maquina, fans: Object.freeze(fans) });
 }

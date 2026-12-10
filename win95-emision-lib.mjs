@@ -116,6 +116,42 @@ export const HASHTAGS_CONSEJEROS = Object.freeze({
   'Mira Murati': 'mmurati',
 });
 
+/**
+ * Entrenar consejero (Carlos, 10-dic-2026): la ESPECIALIDAD de cada consejero como consulta de búsqueda en YouTube.
+ * MAPA EDITABLE, junto a HASHTAGS_CONSEJEROS (mismas claves): «Entrenar consejero» de la Demo Ventiladores busca vídeos
+ * nuevos con `consulta`, los importa al Stock de admira.studio con AdmiraStudioImporter y los etiqueta con su hashtag.
+ * Para afinar a un consejero basta con cambiar aquí su consulta (en inglés suele haber más y mejores vídeos).
+ */
+export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
+  'Carlos Silva': { especialidad: 'Admira y digital signage', consulta: 'digital signage retail innovation' },
+  'Steve Jobs': { especialidad: 'Producto y keynotes de Apple', consulta: 'Apple keynote product launch' },
+  'Steve Wozniak': { especialidad: 'Ingeniería y electrónica', consulta: 'computer engineering electronics hardware design' },
+  'Walt Disney': { especialidad: 'Animación y parques temáticos', consulta: 'Disney imagineering theme park animation' },
+  'George Lucas': { especialidad: 'Cine y storyworld', consulta: 'filmmaking visual effects worldbuilding' },
+  'Warren Buffett': { especialidad: 'Inversión en valor', consulta: 'value investing Berkshire Hathaway' },
+  'Tim Cook': { especialidad: 'Operaciones y cadena de suministro', consulta: 'Apple operations supply chain Tim Cook' },
+  'Dieter Rams': { especialidad: 'Diseño industrial', consulta: 'industrial design Dieter Rams good design' },
+  'Howard Schultz': { especialidad: 'Retail y experiencia de café', consulta: 'Starbucks retail customer experience coffee' },
+  'Elon Musk': { especialidad: 'Cohetes y coche eléctrico', consulta: 'SpaceX Starship Tesla' },
+  'Jensen Huang': { especialidad: 'GPU e IA', consulta: 'NVIDIA GPU AI keynote' },
+  'Gwynne Shotwell': { especialidad: 'Operaciones de SpaceX', consulta: 'SpaceX launch operations Falcon 9' },
+  'Ruth Porat': { especialidad: 'Finanzas corporativas', consulta: 'corporate finance CFO strategy' },
+  'John Lasseter': { especialidad: 'Pixar y animación 3D', consulta: 'Pixar animation behind the scenes' },
+  'Jony Ive': { especialidad: 'Diseño de producto', consulta: 'Jony Ive product design' },
+  'Carlo Ratti': { especialidad: 'Ciudades y arquitectura', consulta: 'smart cities architecture Carlo Ratti' },
+  'Ryan Reynolds': { especialidad: 'Marketing y cine', consulta: 'Ryan Reynolds marketing Maximum Effort ad' },
+  'Mira Murati': { especialidad: 'Inteligencia artificial', consulta: 'artificial intelligence frontier models' },
+});
+
+/** Especialidad de un hashtag de consejero ({persona, hashtag, especialidad, consulta}) o null si no es de la lista. */
+export function especialidadDeTag(valor) {
+  const t = tagConsejero(valor);
+  if (!t) return null;
+  const persona = Object.keys(HASHTAGS_CONSEJEROS).find((k) => HASHTAGS_CONSEJEROS[k] === t);
+  const e = ESPECIALIDADES_CONSEJEROS[persona] || { especialidad: '', consulta: persona };
+  return { persona, hashtag: t, especialidad: e.especialidad, consulta: e.consulta };
+}
+
 /** Hashtag canónico (sin #, minúsculas) si es el de algún consejero; si no, null (lista cerrada: no es un proxy abierto). */
 export function tagConsejero(valor) {
   const t = String(valor == null ? '' : valor).trim().replace(/^#/, '').toLowerCase();

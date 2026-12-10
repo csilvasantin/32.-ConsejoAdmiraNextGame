@@ -1,5 +1,5 @@
 /**
- * Demo Universidad Entreno (Inicio > Documentos) · Carlos, 10-dic-2026:
+ * Modo Entreno de la Demo Ventiladores (Inicio > Documentos; antes «Demo Universidad Entreno») · Carlos, 10-dic-2026:
  * «ver cómo entrenan los consejeros»: se asigna un consejero en modo entreno a los ventiladores de su superordenador.
  *   · El ventilador PRINCIPAL (el 1) muestra al consejero (su retrato de siempre, el de la Demo Ventiladores).
  *   · Los otros 6 reproducen, UNO POR VENTILADOR, los contenidos de su playlist del player virtual-win95 de admira.tv
@@ -16,8 +16,13 @@ import { MAQUINAS, STORE, CLAVE_PREVIO, CONSEJEROS_VENTILADOR, consejeroPorNombr
 import { HASHTAGS_CONSEJEROS, tagConsejero } from './win95-emision-lib.mjs?v=20261210-entreno';
 
 export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado, HASHTAGS_CONSEJEROS, tagConsejero };
-export const DEMO_ENTRENO_LABEL = 'Demo Universidad Entreno';
+export const DEMO_ENTRENO_LABEL = 'Demo Ventiladores · Entreno';
 export const CLAVE_CONSEJERO = 'admira.universidadEntreno.consejero';
+/** Modo de la Demo Ventiladores unificada (Consejo | Entreno), recordado en localStorage. */
+export const CLAVE_MODO = 'admira:ventiladores:modo';
+export const MODOS = Object.freeze(['consejo', 'entreno']);
+export const MODO_DEFECTO = 'consejo';
+export function leerModo(raw) { return MODOS.includes(raw) ? raw : MODO_DEFECTO; }
 export const PRINCIPAL = 1;
 export const ROTACION_SEG = 45;
 export const URL_EMISION = '/api/win95/emision?lista=entreno&tag=';
@@ -53,11 +58,14 @@ export function maquinaDe(consejero, clave) {
   return MAQUINAS.find((m) => m.clave === k) || MAQUINAS[0];
 }
 
-/** Ventiladores en contenido: del 2 al 7 (y también el 1 si el consejero no tiene retrato en el Stock). */
-export function ventiladoresContenido(consejero) {
-  const n = [];
-  for (let i = consejero && consejero.retrato ? PRINCIPAL + 1 : PRINCIPAL; i <= 7; i++) n.push(i);
-  return n;
+/** Ventiladores del consejero: 1 (principal) por defecto, o cualquiera de los 7 (Carlos 10-dic-2026). */
+export const VENTILADORES = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
+export function ventiladorValido(n) { const v = Math.trunc(Number(n)); return v >= 1 && v <= 7 ? v : PRINCIPAL; }
+
+/** Ventiladores en contenido: los 6 que no son el del consejero (los 7 si no tiene retrato en el Stock). */
+export function ventiladoresContenido(consejero, ventilador = PRINCIPAL) {
+  const v = ventiladorValido(ventilador);
+  return VENTILADORES.filter((n) => !(consejero && consejero.retrato && n === v));
 }
 /** Cuántas rondas de rotación hay (1 = sin rotación). */
 export function rondas(total, huecos = 6) { return total > huecos ? Math.ceil(total / huecos) : 1; }
@@ -74,12 +82,13 @@ export function repartir(piezas, huecos, ronda = 0) {
  * Escena «independiente» del entrenamiento. Sin piezas, los ventiladores secundarios repiten el retrato del consejero
  * (estado vacío claro: lo avisa la ventana) y, si no tiene retrato, no hay escena (null).
  */
-export function escenaEntreno(maquina, consejero, piezas, ronda = 0, actual = null) {
+export function escenaEntreno(maquina, consejero, piezas, ronda = 0, actual = null, ventilador = PRINCIPAL) {
   const c = consejero || consejeroEntreno(CONSEJERO_DEFECTO);
-  const fans = ventiladoresContenido(c);
+  const vp = ventiladorValido(ventilador);
+  const fans = ventiladoresContenido(c, vp);
   const rep = repartir(piezas, fans.length, ronda);
   const ids = {};
-  if (c.retrato) ids[String(PRINCIPAL)] = [c.retrato];
+  if (c.retrato) ids[String(vp)] = [c.retrato];
   fans.forEach((n, i) => {
     const p = rep[i];
     if (p) ids[String(n)] = [String(p.id)];
@@ -92,10 +101,11 @@ export function escenaEntreno(maquina, consejero, piezas, ronda = 0, actual = nu
 }
 
 /** ¿La escena es la del entrenamiento actual? (no se guarda como «lo de antes») */
-export function esEntreno(maquina, escena, consejero) {
+export function esEntreno(maquina, escena, consejero, ventilador = null) {
   if (!escena || escena.modo !== 'independiente' || !escena.ids) return false;
   const c = consejero || consejeroEntreno(CONSEJERO_DEFECTO);
-  return !!c.retrato && Array.isArray(escena.ids[String(PRINCIPAL)]) && escena.ids[String(PRINCIPAL)][0] === c.retrato && !esDemo(maquina, escena);
+  const vs = ventilador == null ? VENTILADORES : [ventiladorValido(ventilador)];
+  return !!c.retrato && vs.some((n) => Array.isArray(escena.ids[String(n)]) && escena.ids[String(n)][0] === c.retrato) && !esDemo(maquina, escena);
 }
 
 /** Frase de estado según lo que devolvió la emisión (sin romper si falla, 0 contenidos o hay de sobra). */
@@ -112,5 +122,12 @@ export function textoContenidos(consejero, resultado) {
 }
 export function textoHashtags() {
   return CONSEJEROS.map((c) => c.persona + ' #' + c.hashtag).join(' · ');
+}
+/** Lo recordado del modo Entreno ({persona, maquina, ventilador}), saneado: consejero válido (Carlos por defecto), máquina 01/05 o la suya, ventilador 1-7 (1 por defecto). */
+export function leerEntreno(raw) {
+  const g = raw && typeof raw === 'object' ? raw : {};
+  const c = consejeroEntreno(g.persona);
+  const maquina = MAQUINAS.some((m) => m.clave === g.maquina) && g.persona === c.persona ? g.maquina : maquinaDe(c).clave;
+  return { persona: c.persona, maquina, ventilador: ventiladorValido(g.ventilador) };
 }
 export { consejeroPorNombre, CONSEJEROS_VENTILADOR };

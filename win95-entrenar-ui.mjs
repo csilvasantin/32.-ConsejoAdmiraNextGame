@@ -5,7 +5,14 @@
  * admira.studio con la sesión del usuario), sigue el progreso mirando el Stock y al terminar relee la playlist.
  * Lógica pura en win95-entrenar-lib.mjs; aquí solo DOM.
  */
-import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, estadoTanda, textoProgreso } from './win95-entrenar-lib.mjs?v=20261210-entrenar';
+import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, estadoTanda, textoProgreso, expertiseDe } from './win95-entrenar-lib.mjs?v=20261210-shorts';
+import * as EM from './win95-emision-lib.mjs?v=20261210-shorts';
+
+/** Clave de localStorage con la expertise editada por el usuario ({hashtag: texto}); la define la tabla de consejeros. */
+export const CLAVE_EXPERTISE = EM.CLAVE_EXPERTISE || 'admira:ventiladores:expertise';
+export function expertiseEditada(storage) {
+  try { const v = JSON.parse((storage || globalThis.localStorage).getItem(CLAVE_EXPERTISE) || 'null'); return v && typeof v === 'object' ? v : null; } catch (_) { return null; }
+}
 
 export const URL_ENTRENAR = '/api/win95/entrenar';
 export const VENTANA_IMPORTADOR = 'admira-importer';
@@ -38,7 +45,7 @@ export function crearEntrenar(env) {
   const doc = env.document || document;
   const win = env.window || window;
   const f = env.fetch || ((...a) => win.fetch(...a));
-  const st = { consejero: null, candidatos: [], sel: new Set(), datos: null, tanda: null, buscando: false };
+  const st = { consejero: null, expertise: '', candidatos: [], sel: new Set(), datos: null, tanda: null, buscando: false };
   let w = null, timer = 0, pop = null;
 
   const $ = (s) => w && w.querySelector(s);
@@ -55,7 +62,7 @@ export function crearEntrenar(env) {
     Object.assign(w.style, { left: '70px', top: '40px', width: '640px', height: '400px' });
     w.innerHTML = '<div class="tb"><span data-ico="demoVent"></span><span class="t">Entrenar consejero</span><span class="x" data-en="min">_</span><span class="x gap" data-en="close">×</span></div>' +
       '<div class="en-bar"><span class="en-esp"></span></div>' +
-      '<div class="en-bar"><label>Buscar en YouTube</label><input type="text" data-en="q" maxlength="120" title="Especialidad del consejero (se edita en ESPECIALIDADES_CONSEJEROS)">' +
+      '<div class="en-bar"><label>Shorts de YouTube</label><input type="text" data-en="q" maxlength="120" title="Consulta = expertise del consejero (columna Expertise) + su especialidad; se puede retocar aquí">' +
       '<select data-en="periodo" title="Solo vídeos nuevos">' + Object.keys(PERIODOS).map((k) => `<option value="${esc(k)}"${k === PERIODO_DEFECTO ? ' selected' : ''}>${esc(PERIODOS[k].txt)}</option>`).join('') + '</select>' +
       '<button class="btn" data-en="buscar" type="button">Buscar</button></div>' +
       '<div class="en-lista"><table><thead><tr><th></th><th></th><th>Título</th><th>Canal</th><th>Duración</th><th>Publicado</th><th>Vistas</th><th></th></tr></thead><tbody></tbody></table></div>' +
@@ -83,7 +90,7 @@ export function crearEntrenar(env) {
     const c = st.consejero; if (!w || !c) return;
     $('.tb .t').textContent = 'Entrenar consejero · ' + c.persona + ' · #' + c.hashtag;
     const d = st.datos;
-    $('.en-esp').textContent = c.persona + ' · #' + c.hashtag + (d && d.especialidad ? ' · especialidad: ' + d.especialidad : '');
+    $('.en-esp').textContent = c.persona + ' · #' + c.hashtag + (d && d.expertise ? ' · expertise: ' + d.expertise : '') + (d && d.especialidad ? ' · especialidad: ' + d.especialidad : '');
     const tb = $('tbody'); tb.innerHTML = '';
     const tanda = st.tanda;
     st.candidatos.forEach((v) => {
@@ -93,7 +100,7 @@ export function crearEntrenar(env) {
       tr.innerHTML = `<td><input type="checkbox" data-id="${esc(v.id)}"${st.sel.has(v.id) ? ' checked' : ''}${tanda ? ' disabled' : ''} aria-label="Importar"></td>` +
         `<td><img src="${esc(v.miniatura)}" alt="" loading="lazy"></td>` +
         `<td class="en-t" title="${esc(v.titulo)}"><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.titulo)}</a></td>` +
-        `<td>${esc(v.canal)}</td><td>${esc(v.duracionTxt || '—')}</td><td>${esc(v.publicado)}</td><td>${esc(vistasTxt(v.vistas))}</td>` +
+        `<td>${esc(v.canal)}</td><td>${esc(v.duracionTxt || (v.short ? 'Short' : '—'))}</td><td>${esc(v.publicado)}</td><td>${esc(vistasTxt(v.vistas))}</td>` +
         `<td>${hecho ? '✓ en Stock' : actual ? 'importando…' : `<a href="${esc(urlImportador(v, c.hashtag, c.persona))}" target="${VENTANA_IMPORTADOR}" rel="opener" title="Importar solo este con AdmiraStudioImporter">Importar</a>`}</td>`;
       tb.appendChild(tr);
     });
@@ -104,8 +111,9 @@ export function crearEntrenar(env) {
     const c = st.consejero; if (!c || st.buscando) return;
     st.buscando = true;
     const q = ($('[data-en="q"]').value || '').trim(), periodo = $('[data-en="periodo"]').value;
-    estado('Buscando vídeos nuevos (' + (PERIODOS[periodo] || PERIODOS[PERIODO_DEFECTO]).txt + ') para ' + c.persona + '…');
-    const u = URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&periodo=' + encodeURIComponent(periodo) + (q && st.datos && q !== st.datos.consulta ? '&q=' + encodeURIComponent(q) : '');
+    estado('Buscando Shorts (' + (PERIODOS[periodo] || PERIODOS[PERIODO_DEFECTO]).txt + ') para ' + c.persona + '…');
+    const ex = expertiseDe(c.hashtag, EM.EXPERTISE_CONSEJEROS, expertiseEditada(win.localStorage));
+    const u = URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&periodo=' + encodeURIComponent(periodo) + '&expertise=' + encodeURIComponent(ex) + (q && st.datos && q !== st.datos.consulta ? '&q=' + encodeURIComponent(q) : '');
     return getJson(u).then((d) => {
       st.buscando = false;
       if (c !== st.consejero) return;
@@ -115,8 +123,8 @@ export function crearEntrenar(env) {
       const qi = $('[data-en="q"]'); if (qi && !qi.value) qi.value = d.consulta || '';
       pintar();
       estado(st.candidatos.length
-        ? st.candidatos.length + ' vídeos nuevos (' + d.yaEnStock + ' ya estaban en el Stock y se omiten). Marcados los ' + st.sel.size + ' mejores; cambia la selección y pulsa Importar.' + (d.aviso ? ' ' + d.aviso : '')
-        : 'Sin vídeos nuevos para «' + d.consulta + '» (' + d.yaEnStock + ' ya en el Stock). Prueba otro periodo u otra búsqueda.');
+        ? st.candidatos.length + ' Shorts para «' + d.consulta + '» (' + d.yaEnStock + ' ya estaban en el Stock y se omiten). Marcados los ' + st.sel.size + ' mejores; cambia la selección y pulsa Importar.' + (d.aviso ? ' ' + d.aviso : '')
+        : 'Sin Shorts nuevos para «' + d.consulta + '» (' + d.yaEnStock + ' ya en el Stock). Prueba otro periodo u otra búsqueda.');
     });
   }
 

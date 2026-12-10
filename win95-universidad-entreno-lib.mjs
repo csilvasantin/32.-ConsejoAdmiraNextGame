@@ -12,10 +12,11 @@
  * así que se lee por /api/win95/emision?lista=entreno&tag=… y cada id se manda al ventilador que toca.
  * Limitación: la rotación solo corre con la ventana abierta y mientras el pase «consejo» de admira.store (1 h) sea válido.
  */
-import { MAQUINAS, STORE, CLAVE_PREVIO, CONSEJEROS_VENTILADOR, consejeroPorNombre, guardarPrevio, esDemo, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado } from './win95-demo-ventiladores-lib.mjs?v=20261210-menu-h';
-import { HASHTAGS_CONSEJEROS, tagConsejero } from './win95-emision-lib.mjs?v=20261210-entreno';
+import { MAQUINAS, STORE, CLAVE_PREVIO, CONSEJEROS_VENTILADOR, consejeroPorNombre, guardarPrevio, esDemo, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado } from './win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
+import { HASHTAGS_CONSEJEROS, tagConsejero, expertiseDe } from './win95-emision-lib.mjs?v=20261210-entreno';
 
 export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado, HASHTAGS_CONSEJEROS, tagConsejero };
+export { EXPERTISE_CONSEJEROS, expertiseDe, guardarExpertise, CLAVE_EXPERTISE, EXPERTISE_MAX } from './win95-emision-lib.mjs?v=20261210-entreno';
 export const DEMO_ENTRENO_LABEL = 'Demo Ventiladores · Entreno';
 export const CLAVE_CONSEJERO = 'admira.universidadEntreno.consejero';
 /** Modo de la Demo Ventiladores unificada (Consejo | Entreno), recordado en localStorage. */
@@ -159,16 +160,23 @@ export const CLAVE_COLUMNAS = 'admira:ventiladores:columnas';
 export const GRID_TABLA = 'demo-ventiladores-consejeros';
 export const ORDEN_TABLA = Object.freeze({ key: 'Grupo', dir: 1 });
 export const COLUMNAS_TABLA = Object.freeze([
-  ['Retrato', 46], ['Nombre', 118], ['Cargo', 72], ['Grupo', 78], ['Hashtag', 82], ['Contenidos', 74], ['Ventilador', 92],
+  ['Retrato', 46], ['Nombre', 118], ['Cargo', 72], ['Expertise', 86], ['Grupo', 78], ['Hashtag', 82], ['Contenidos', 74], ['Ventilador', 92],
 ]);
+/** Orden de columnas antes de añadir Expertise (anchos guardados como lista de 7). */
+const COLUMNAS_ANTES_EXPERTISE = Object.freeze(['Retrato', 'Nombre', 'Cargo', 'Grupo', 'Hashtag', 'Contenidos', 'Ventilador']);
 export const COLUMNA_MIN = 36;
 export const COLUMNA_MAX = 420;
-export function leerColumnas(raw) {
-  return COLUMNAS_TABLA.map(([, w], i) => {
-    const v = Array.isArray(raw) ? Math.round(Number(raw[i])) : NaN;
-    return Number.isFinite(v) ? Math.min(COLUMNA_MAX, Math.max(COLUMNA_MIN, v)) : w;
+const anchoValido = (v, def) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(COLUMNA_MAX, Math.max(COLUMNA_MIN, x)) : def; };
+/** Anchos guardados: lista (por posición; la antigua de 7 columnas se recoloca por nombre) u objeto {columna: ancho}. */
+function anchosGuardados(cols, raw, antes) {
+  return cols.map(([nombre, w], i) => {
+    let v;
+    if (Array.isArray(raw)) v = (antes && raw.length === antes.length && raw.length !== cols.length) ? raw[antes.indexOf(nombre)] : raw[i];
+    else if (raw && typeof raw === 'object') v = raw[nombre];
+    return anchoValido(v, w);
   });
 }
+export function leerColumnas(raw) { return anchosGuardados(COLUMNAS_TABLA, raw, COLUMNAS_ANTES_EXPERTISE); }
 /** Tamaño recordado de la ventana (px del escritorio Win95), saneado; null si no hay. */
 export function leerTam(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -184,7 +192,7 @@ export function grupoDe(c) { return c.persona === CONSEJERO_DEFECTO ? 'President
  * Filas de la tabla (los 18 consejeros con hashtag). `maquinas` = MAQUINAS con la elección aplicada (modo Consejo),
  * `entreno` = {persona, maquina, ventilador} (modo Entreno), `cuentas` = {hashtag: nº de contenidos | null}.
  */
-export function filasTabla({ modo = 'consejo', maquinas = MAQUINAS, entreno = null, cuentas = {} } = {}) {
+export function filasTabla({ modo = 'consejo', maquinas = MAQUINAS, entreno = null, cuentas = {}, expertise = null } = {}) {
   return CONSEJEROS.map((c) => {
     let ventilador = '';
     if (modo === 'entreno') {
@@ -195,7 +203,7 @@ export function filasTabla({ modo = 'consejo', maquinas = MAQUINAS, entreno = nu
     const k = cuentas ? cuentas[c.hashtag] : undefined;
     return {
       persona: c.persona, rol: c.persona === CONSEJERO_DEFECTO ? 'Presidente' : (c.rol || ''), grupo: grupoDe(c),
-      hashtag: '#' + c.hashtag, tag: c.hashtag, contenidos: Number.isFinite(k) ? k : null, ventilador, img: c.img,
+      hashtag: '#' + c.hashtag, tag: c.hashtag, expertise: expertiseDe(c.hashtag, expertise), contenidos: Number.isFinite(k) ? k : null, ventilador, img: c.img,
       asignable: modo === 'entreno' || !!c.retrato, actual: modo === 'entreno' ? !!(entreno && entreno.persona === c.persona) : !!ventilador,
     };
   });
@@ -205,6 +213,7 @@ export function valorTabla(f, key) {
   switch (key) {
     case 'Retrato': case 'Nombre': return f.persona;
     case 'Cargo': return f.rol;
+    case 'Expertise': return f.expertise;
     case 'Grupo': return f.grupo;
     case 'Hashtag': return f.hashtag;
     case 'Contenidos': return f.contenidos == null ? '' : f.contenidos;
@@ -223,5 +232,74 @@ export function ordenarTabla(filas, key, dir = 1) {
     if (eb) return -1;
     const c = (typeof va === 'number' && typeof vb === 'number') ? va - vb : String(va).localeCompare(String(vb), 'es', { sensitivity: 'base', numeric: true });
     return (c * d) || a.persona.localeCompare(b.persona, 'es');
+  });
+}
+
+/* ── Zona inferior como hoja de cálculo (Carlos, 10-dic-2026: «en la zona inferior no está aplicada la cuadrícula como si
+   fuera una hoja de cálculo, que sí está en la superior»). Mismo ListView «Detalles» con cabeceras, cuadrícula, columnas
+   redimensionables y ordenables. Modo Consejo: una hoja por máquina (Leyendas · 01 y Coetáneos · 05). Modo Entreno: la
+   lista de los 7 ventiladores. ── */
+export const COLUMNAS_INFERIOR_CONSEJO = Object.freeze([
+  ['Ventilador', 72], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Estado', 96],
+]);
+export const COLUMNAS_INFERIOR_ENTRENO = Object.freeze([
+  ['Ventilador', 72], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Contenido', 220],
+]);
+export const CLAVE_COLUMNAS_INFERIOR = 'admira:ventiladores:columnas-inferior';
+export const GRID_INFERIOR_CONSEJO = 'demo-ventiladores-inferior-consejo';
+export const GRID_INFERIOR_ENTRENO = 'demo-ventiladores-inferior-entreno';
+export const ORDEN_INFERIOR = Object.freeze({ key: 'Ventilador', dir: 1 });
+export function leerColumnasInferior(raw, modo = 'consejo') {
+  const cols = modo === 'entreno' ? COLUMNAS_INFERIOR_ENTRENO : COLUMNAS_INFERIOR_CONSEJO;
+  return anchosGuardados(cols, raw, null);
+}
+const HASHTAG_DE = (persona) => HASHTAGS_CONSEJEROS[persona] || '';
+/** Filas de la hoja de una máquina en modo Consejo: un ventilador por fila; `destino` = {clave, n} marcado en la tabla. */
+export function filasInferiorConsejo(maquina, { destino = null, eleccion = null, expertise = null } = {}) {
+  const el = (eleccion && eleccion[maquina.clave]) || {};
+  return maquina.fans.map((x) => {
+    const marcado = !!(destino && destino.clave === maquina.clave && Number(destino.n) === Number(x.n));
+    const cambiado = !!el[String(x.n)];
+    return {
+      n: x.n, persona: x.persona, rol: x.rol, img: x.img, clave: maquina.clave,
+      expertise: expertiseDe(HASHTAG_DE(x.persona), expertise),
+      estado: (marcado ? 'marcado' : '') + (cambiado ? (marcado ? ' · cambiado' : 'cambiado') : (marcado ? '' : 'de serie')),
+      marcado,
+    };
+  });
+}
+/** Filas de la hoja de ventiladores en modo Entreno a partir de lo que pinta la lista (ueFilas): {n, principal, img, txt, tipo, vacio}. */
+export function filasInferiorEntreno(filas, consejero, expertise = null) {
+  const c = consejero || {};
+  const exp = expertiseDe(c.hashtag, expertise);
+  return (filas || []).map((f) => ({
+    n: f.n, principal: !!f.principal, vacio: !!f.vacio, img: f.img || null, tipo: f.tipo || '',
+    persona: f.principal ? (c.persona || '') : '', rol: f.principal ? (c.rol || '') : '',
+    expertise: f.principal ? exp : '',
+    contenido: f.principal ? (c.persona || '') + ' · retrato' : (f.txt || ''),
+  }));
+}
+/** Ordena filas de la zona inferior por una columna (Ventilador como número; vacíos al final). */
+export function ordenarInferior(filas, key, dir = 1) {
+  const d = dir < 0 ? -1 : 1;
+  const val = (f) => {
+    switch (key) {
+      case 'Ventilador': return Number(f.n);
+      case 'Retrato': case 'Consejero': return f.persona || '';
+      case 'Cargo': return f.rol || '';
+      case 'Expertise': return f.expertise || '';
+      case 'Estado': return f.estado || '';
+      case 'Contenido': return f.contenido || '';
+      default: return '';
+    }
+  };
+  return (filas || []).slice().sort((a, b) => {
+    const va = val(a), vb = val(b);
+    const ea = va === '' || va == null, eb = vb === '' || vb == null;
+    if (ea && eb) return a.n - b.n;
+    if (ea) return 1;
+    if (eb) return -1;
+    const c = (typeof va === 'number' && typeof vb === 'number') ? va - vb : String(va).localeCompare(String(vb), 'es', { sensitivity: 'base', numeric: true });
+    return (c * d) || a.n - b.n;
   });
 }

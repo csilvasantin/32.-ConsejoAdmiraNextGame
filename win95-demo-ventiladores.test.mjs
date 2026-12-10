@@ -108,20 +108,23 @@ test('t156u: acuse por máquina y confirmación con demo.activa del /estado', ()
   assert.match(html, /\['vdActivar','vdDesactivar'\]/);
 });
 
-test('menú de consejeros (H): volver a poner a Carlo Ratti en el 7.º del 05 y recordar la elección', async () => {
+test('menú de consejeros (H): Carlo Ratti ya no es consejero (10-dic-2026) y lo guardado con él vuelve a Carlos', async () => {
   const L = await import('./win95-demo-ventiladores-lib.mjs');
   const cinco = L.MAQUINAS[1];
   assert.equal(cinco.fans[6].persona, 'Carlos Silva');
-  assert.ok(L.consejeroPorNombre('Carlo Ratti'));
-  let e = L.elegirConsejero({}, '05', 7, 'Carlo Ratti');
-  assert.deepEqual(e, { '05': { '7': 'Carlo Ratti' } });
-  const m = L.maquinaConEleccion(cinco, e);
-  assert.equal(m.fans[6].persona, 'Carlo Ratti');
-  assert.equal(m.fans[6].id, '1796206152103-oljkvs');
-  assert.equal(L.escenaDemo(m, null).ids['7'][0], '1796206152103-oljkvs');
-  // volver a Carlos = de serie
-  e = L.elegirConsejero(e, '05', 7, 'Carlos Silva');
+  assert.equal(L.consejeroPorNombre('Carlo Ratti'), null);
+  assert.ok(!L.CONSEJEROS_VENTILADOR.some((c) => /Ratti/.test(c.persona)));
+  const e = L.elegirConsejero({}, '05', 7, 'Carlo Ratti');
   assert.deepEqual(e, {});
+  // lo guardado antes con Ratti se descarta
+  assert.deepEqual(L.leerEleccion({ '05': { '7': 'Carlo Ratti' } }), {});
+  // elegir a otro consejero sigue funcionando y se recuerda
+  let e2 = L.elegirConsejero({}, '05', 7, 'Elon Musk');
+  assert.deepEqual(e2, { '05': { '7': 'Elon Musk' } });
+  assert.equal(L.maquinaConEleccion(cinco, e2).fans[6].persona, 'Elon Musk');
+  // volver a Carlos = de serie
+  e2 = L.elegirConsejero(e2, '05', 7, 'Carlos Silva');
+  assert.deepEqual(e2, {});
   // lo guardado se sanea
   assert.deepEqual(L.leerEleccion({ '05': { '7': 'Nadie', '9': 'Elon Musk' }, '99': { '1': 'Elon Musk' } }), {});
   assert.deepEqual(L.leerEleccion(null), {});

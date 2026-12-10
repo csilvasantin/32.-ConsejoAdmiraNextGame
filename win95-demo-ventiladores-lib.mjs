@@ -1,7 +1,7 @@
 /**
  * Demo Ventiladores (Inicio > Documentos) · Carlos, 2-dic-2026 (t154u):
  * «cuando la activemos que meta en el Superordenador del 01 los consejeros leyendas en cada ventilador
- *  y en el 05 los consejeros actuales» (Carlo Ratti incluido, que en la mesa queda tapado).
+ *  y en el 05 los consejeros actuales».
  *
  * Cada ventilador (UNI FAN TL LCD, pantalla redonda 400×400) recibe un retrato del Consejo de Silicio
  * (recortes de assets/consejo-vacio/, ya en el Stock con el tag demo-ventiladores) en modo «independiente»:
@@ -46,7 +46,7 @@ export const MAQUINAS = Object.freeze([
       // 10-dic-2026 (Carlos: «añádeme al ventilador de los coetáneos»): Carlos Silva preside también el 7.º ventilador del 05,
       // como en el 01. Pieza del Stock: la misma que el 7.º del 01 (1796206179013-2xy6hv); si el Stock del 05 no la tiene,
       // subir assets/demo-ventiladores/coetaneos-carlos-silva.png con el tag demo-ventiladores y poner aquí el id nuevo.
-      // Carlo Ratti (CXO) deja el ventilador (7 pantallas por máquina); su retrato sigue en assets/demo-ventiladores/.
+      // 10-dic-2026 (Carlos: «Carlo Ratti ya no es consejero de Admira, elimínalo»): fuera de la demo; su retrato sigue en assets/demo-ventiladores/.
       f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'coetaneos-carlos-silva'),
     ]),
   }),
@@ -123,7 +123,7 @@ export function textoAplicada(accion, rs) {
 /** Menú de consejeros (Carlos, 10-dic-2026: «deja que salga el menú de opciones de los consejeros al pulsar la letra H
  *  y pueda volver a poner a Carlo cuando sea oportuno»). Tecla H con la ventana Demo Ventiladores delante: un desplegable
  *  por ventilador. La elección se guarda en localStorage y la usa «Activar». Solo consejeros con pieza en el Stock.
- *  05 · ventilador 7: por defecto Carlos Silva (Presidente); se puede volver a poner a Carlo Ratti. */
+ *  05 · ventilador 7: Carlos Silva (Presidente). Carlo Ratti ya no es consejero (10-dic-2026). */
 export const CLAVE_ELECCION = 'admira.demoVentiladores.eleccion';
 const c = (persona, rol, generacion, id, img) => Object.freeze({ persona, rol, generacion, id, img: '/assets/demo-ventiladores/' + img + '.png' });
 export const CONSEJEROS_VENTILADOR = Object.freeze([
@@ -140,7 +140,6 @@ export const CONSEJEROS_VENTILADOR = Object.freeze([
   c('Jony Ive', 'CDO', 'coetaneos', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
   c('John Lasseter', 'CCO', 'coetaneos', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
   c('Ryan Reynolds', 'CSO', 'coetaneos', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
-  c('Carlo Ratti', 'CXO', 'coetaneos', '1796206152103-oljkvs', 'coetaneos-carlo-ratti'),
 ]);
 
 export function consejeroPorNombre(nombre) {

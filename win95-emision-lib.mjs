@@ -111,7 +111,6 @@ export const HASHTAGS_CONSEJEROS = Object.freeze({
   'Ruth Porat': 'rporat',
   'John Lasseter': 'jlasseter',
   'Jony Ive': 'jive',
-  'Carlo Ratti': 'cratti',
   'Ryan Reynolds': 'rreynolds',
   'Mira Murati': 'mmurati',
 });
@@ -141,6 +140,53 @@ export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
   'Ryan Reynolds': { especialidad: 'Marketing y cine', consulta: 'Ryan Reynolds marketing Maximum Effort ad' },
   'Mira Murati': { especialidad: 'Inteligencia artificial', consulta: 'artificial intelligence frontier models' },
 });
+
+/**
+ * Expertise de cada consejero (Carlos, 10-dic-2026: «añadir la columna expertise entre Cargo y Grupo para que se busquen
+ * los shorts de YouTube más adecuados; por defecto ponemos a todos los leyenda creatividad y a los actuales tecnología»).
+ * Claves por hashtag CON almohadilla. Valores por defecto: Leyendas = «creatividad», Coetáneos (actuales) = «tecnología»;
+ * Carlos Silva (Presidente, en las dos mesas) = «tecnología». La columna Expertise de la Demo Ventiladores deja cambiarlo
+ * (doble clic o F2 en la celda) y guarda el cambio en localStorage (CLAVE_EXPERTISE); ese cambio solo vive en ese navegador.
+ * Este mapa es el valor de serie.
+ */
+export const EXPERTISE_CONSEJEROS = Object.freeze({
+  '#csilva': 'tecnología',
+  '#sjobs': 'creatividad',
+  '#swozniak': 'creatividad',
+  '#wdisney': 'creatividad',
+  '#glucas': 'creatividad',
+  '#wbuffett': 'creatividad',
+  '#tcook': 'creatividad',
+  '#drams': 'creatividad',
+  '#hschultz': 'creatividad',
+  '#emusk': 'tecnología',
+  '#jhuang': 'tecnología',
+  '#gshotwell': 'tecnología',
+  '#rporat': 'tecnología',
+  '#jlasseter': 'tecnología',
+  '#jive': 'tecnología',
+  '#rreynolds': 'tecnología',
+  '#mmurati': 'tecnología',
+});
+export const CLAVE_EXPERTISE = 'admira:ventiladores:expertise';
+export const EXPERTISE_MAX = 60;
+/** Expertise efectivo de un hashtag: lo editado (guardado {hashtag: texto}) si lo hay, si no el de serie. */
+export function expertiseDe(hashtag, guardado) {
+  const k = '#' + String(hashtag == null ? '' : hashtag).trim().replace(/^#/, '').toLowerCase();
+  const g = guardado && typeof guardado === 'object' ? guardado[k] : undefined;
+  if (typeof g === 'string' && g.trim()) return g.trim().slice(0, EXPERTISE_MAX);
+  return EXPERTISE_CONSEJEROS[k] || '';
+}
+/** Guarda (o borra, si queda igual que el de serie o vacío) la expertise editada de un hashtag. Devuelve el mapa nuevo. */
+export function guardarExpertise(guardado, hashtag, valor) {
+  const out = {};
+  if (guardado && typeof guardado === 'object') for (const [k, v] of Object.entries(guardado)) if (EXPERTISE_CONSEJEROS[k] && typeof v === 'string' && v.trim() && v.trim() !== EXPERTISE_CONSEJEROS[k]) out[k] = v.trim().slice(0, EXPERTISE_MAX);
+  const k = '#' + String(hashtag == null ? '' : hashtag).trim().replace(/^#/, '').toLowerCase();
+  if (!EXPERTISE_CONSEJEROS[k]) return out;
+  const v = String(valor == null ? '' : valor).trim().slice(0, EXPERTISE_MAX);
+  if (!v || v === EXPERTISE_CONSEJEROS[k]) delete out[k]; else out[k] = v;
+  return out;
+}
 
 /** Especialidad de un hashtag de consejero ({persona, hashtag, especialidad, consulta}) o null si no es de la lista. */
 export function especialidadDeTag(valor) {

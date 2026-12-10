@@ -18,11 +18,12 @@ test('mapa de hashtags: inicial + apellido, único y completo (Leyendas, Coetán
     'Carlos Silva': 'csilva', 'Steve Jobs': 'sjobs', 'Steve Wozniak': 'swozniak', 'Walt Disney': 'wdisney', 'George Lucas': 'glucas',
     'Warren Buffett': 'wbuffett', 'Tim Cook': 'tcook', 'Dieter Rams': 'drams', 'Howard Schultz': 'hschultz', 'Elon Musk': 'emusk',
     'Jensen Huang': 'jhuang', 'Gwynne Shotwell': 'gshotwell', 'Ruth Porat': 'rporat', 'John Lasseter': 'jlasseter', 'Jony Ive': 'jive',
-    'Carlo Ratti': 'cratti', 'Ryan Reynolds': 'rreynolds', 'Mira Murati': 'mmurati',
+    'Ryan Reynolds': 'rreynolds', 'Mira Murati': 'mmurati',
   });
-  assert.equal(new Set(Object.values(HASHTAGS_CONSEJEROS)).size, 18);
-  // todos los consejeros de las sillas tienen hashtag
-  for (const c of SILLAS) { assert.ok(HASHTAGS_CONSEJEROS[c.leyendas], c.leyendas); assert.ok(HASHTAGS_CONSEJEROS[c.coetaneos], c.coetaneos); }
+  assert.equal(new Set(Object.values(HASHTAGS_CONSEJEROS)).size, 17);
+  assert.equal(HASHTAGS_CONSEJEROS['Carlo Ratti'], undefined, 'Carlos 10-dic-2026: Carlo Ratti ya no es consejero');
+  // todos los consejeros de las sillas tienen hashtag, salvo Carlo Ratti (ya no es consejero, 10-dic-2026)
+  for (const c of SILLAS) { assert.ok(HASHTAGS_CONSEJEROS[c.leyendas], c.leyendas); if (c.coetaneos !== 'Carlo Ratti') assert.ok(HASHTAGS_CONSEJEROS[c.coetaneos], c.coetaneos); }
   assert.equal(tagConsejero('#CSilva'), 'csilva');
   assert.equal(tagConsejero(' emusk '), 'emusk');
   for (const malo of ['', 'winamp', 'win95', 'csilva/../x', null, undefined, 'CSILVA&tag=x']) assert.equal(tagConsejero(malo), null, String(malo));
@@ -171,9 +172,10 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
 });
 
 test('tabla de consejeros tipo Excel: columnas, grupos, contenidos, ventilador asignado y orden asc/desc', () => {
-  assert.deepEqual(U.COLUMNAS_TABLA.map((c) => c[0]), ['Retrato', 'Nombre', 'Cargo', 'Grupo', 'Hashtag', 'Contenidos', 'Ventilador']);
+  assert.deepEqual(U.COLUMNAS_TABLA.map((c) => c[0]), ['Retrato', 'Nombre', 'Cargo', 'Expertise', 'Grupo', 'Hashtag', 'Contenidos', 'Ventilador']);
   let f = U.filasTabla({});
-  assert.equal(f.length, 18);
+  assert.equal(f.length, 17);
+  assert.ok(!f.some((x) => /Ratti/.test(x.persona)));
   const carlos = f.find((x) => x.persona === 'Carlos Silva');
   assert.equal(carlos.grupo, 'Presidente'); assert.equal(carlos.rol, 'Presidente'); assert.equal(carlos.hashtag, '#csilva');
   assert.equal(carlos.ventilador, '01 · V7, 05 · V7');
@@ -190,7 +192,7 @@ test('tabla de consejeros tipo Excel: columnas, grupos, contenidos, ventilador a
   // orden: contenidos desc (vacíos al final), nombre asc/desc, grupo
   assert.deepEqual(U.ordenarTabla(f, 'Contenidos', -1).slice(0, 2).map((x) => x.persona), ['Elon Musk', 'Carlos Silva']);
   assert.deepEqual(U.ordenarTabla(f, 'Contenidos', 1).slice(0, 2).map((x) => x.persona), ['Carlos Silva', 'Elon Musk']);
-  assert.equal(U.ordenarTabla(f, 'Nombre', 1)[0].persona, 'Carlo Ratti');
+  assert.equal(U.ordenarTabla(f, 'Nombre', 1)[0].persona, 'Carlos Silva');
   assert.equal(U.ordenarTabla(f, 'Nombre', -1)[0].persona, 'Warren Buffett');
   assert.equal(U.ordenarTabla(f, 'Grupo', 1)[0].grupo, 'Coetáneos');
   // anchos de columna y tamaño de ventana recordados, saneados
@@ -233,4 +235,50 @@ test('gemelo digital de ainimation.studio: misma escena por postMessage, solo vi
   assert.match(html, /e\.origin!==L\.ORIGEN_GEMELO/);
   assert.match(html, /e\.source!==f\.contentWindow/);
   assert.match(html, /if\(r\.ok\) vgSync\(true\);/);
+});
+
+test('Expertise: mapa EXPERTISE_CONSEJEROS por hashtag (Leyendas creatividad, actuales y Carlos tecnología) y edición guardada', async () => {
+  const E = await import('./win95-emision-lib.mjs');
+  assert.deepEqual(Object.keys(E.EXPERTISE_CONSEJEROS).sort(), Object.values(E.HASHTAGS_CONSEJEROS).map((t) => '#' + t).sort());
+  assert.equal(E.EXPERTISE_CONSEJEROS['#csilva'], 'tecnología');
+  for (const t of ['#sjobs', '#swozniak', '#wdisney', '#glucas', '#wbuffett', '#tcook', '#drams', '#hschultz']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'creatividad', t);
+  for (const t of ['#emusk', '#jhuang', '#gshotwell', '#rporat', '#jlasseter', '#jive', '#rreynolds', '#mmurati']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'tecnología', t);
+  assert.equal(E.EXPERTISE_CONSEJEROS['#cratti'], undefined);
+  let g = E.guardarExpertise({}, 'sjobs', 'producto y diseño');
+  assert.deepEqual(g, { '#sjobs': 'producto y diseño' });
+  assert.equal(E.expertiseDe('#sjobs', g), 'producto y diseño');
+  assert.equal(E.expertiseDe('emusk', g), 'tecnología');
+  g = E.guardarExpertise(g, '#sjobs', 'creatividad');
+  assert.deepEqual(g, {}, 'igual que el de serie: se borra lo editado');
+  assert.deepEqual(E.guardarExpertise({ '#cratti': 'x', '#emusk': 'cohetes' }, 'hackeo', 'y'), { '#emusk': 'cohetes' });
+  const f = U.filasTabla({ expertise: { '#emusk': 'cohetes' } });
+  assert.equal(f.find((x) => x.persona === 'Elon Musk').expertise, 'cohetes');
+  assert.equal(f.find((x) => x.persona === 'Walt Disney').expertise, 'creatividad');
+  assert.equal(U.ordenarTabla(f, 'Expertise', 1)[0].expertise, 'cohetes');
+  // anchos guardados antes de Expertise (lista de 7) se recolocan por nombre
+  const w = U.leerColumnas([50, 120, 70, 80, 90, 60, 100]);
+  assert.equal(w.length, 8); assert.equal(w[3], U.COLUMNAS_TABLA[3][1]); assert.equal(w[4], 80);
+  // en el Win95: doble clic en la celda Expertise o F2 la editan
+  assert.match(html, /if\(e\.target\.closest\('\.vt-exp'\)\)\{ vtEditarExpertise\(f\.persona\); return; \}/);
+  assert.match(html, /e\.key==='F2'&&VT\.sel/);
+});
+
+test('zona inferior como hoja de cálculo: mismas cabeceras, cuadrícula, columnas redimensionables y ordenables', () => {
+  assert.deepEqual(U.COLUMNAS_INFERIOR_CONSEJO.map((c) => c[0]), ['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Estado']);
+  assert.deepEqual(U.COLUMNAS_INFERIOR_ENTRENO.map((c) => c[0]), ['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Contenido']);
+  const f = U.filasInferiorConsejo(U.MAQUINAS[1], { destino: { clave: '05', n: 2 }, eleccion: { '05': { '3': 'Steve Jobs' } } });
+  assert.equal(f.length, 7);
+  assert.equal(f[1].estado, 'marcado'); assert.equal(f[2].estado, 'cambiado'); assert.equal(f[0].estado, 'de serie');
+  assert.equal(f[6].persona, 'Carlos Silva');
+  const e = U.filasInferiorEntreno([
+    { n: 1, principal: true, img: '/x.png' }, { n: 2, txt: 'Short de cohetes', tipo: 'video' }, { n: 3, vacio: true, txt: 'sin contenidos' },
+  ], { persona: 'Elon Musk', rol: 'CEO', hashtag: 'emusk' });
+  assert.equal(e[0].persona, 'Elon Musk'); assert.equal(e[0].expertise, 'tecnología');
+  assert.equal(e[1].contenido, 'Short de cohetes'); assert.equal(e[1].persona, '');
+  assert.deepEqual(U.ordenarInferior(f, 'Consejero', 1).map((x) => x.persona).slice(0, 2), ['Carlos Silva', 'Elon Musk']);
+  assert.deepEqual(U.ordenarInferior(f, 'Ventilador', -1).map((x) => x.n), [7, 6, 5, 4, 3, 2, 1]);
+  assert.match(html, /function viCablear\(\)/);
+  assert.match(html, /viCabecera\('consejo'\)/);
+  assert.match(html, /viCabecera\('entreno'\)/);
+  assert.match(html, /#ventdemo \.vd-grid \.lvr>div,#ventdemo \.vd-tabla \.lvr>div\{box-sizing:border-box;border-right:1px solid #d4d4d4/);
 });

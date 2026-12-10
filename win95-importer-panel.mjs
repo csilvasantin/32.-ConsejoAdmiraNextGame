@@ -9,7 +9,7 @@
  */
 import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, expertiseDe, construirConsulta, STUDIO_STOCK } from './win95-entrenar-lib.mjs?v=20261210-shorts';
 import * as EM from './win95-emision-lib.mjs?v=20261210-shorts';
-import * as IL from './win95-importer-lib.mjs?v=20261210-importer';
+import * as IL from './win95-importer-lib.mjs?v=20261210-importer2';
 
 export const URL_ENTRENAR = '/api/win95/entrenar';
 export const VENTANA_IMPORTADOR = 'admira-importer';
@@ -48,12 +48,17 @@ const CSS = `
 #ventdemo .vd-imp .im-c .im-e.importando,#ventdemo .vd-imp .im-c .im-e.enviado{color:#000080;font-weight:bold}
 #ventdemo .vd-imp .im-c .im-e.enstock{color:#006400;font-weight:bold}
 #ventdemo .vd-imp .im-c .im-e.sesion,#ventdemo .vd-imp .im-c .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
+#ventdemo .vd-imp .im-c .im-e.error{color:#a00000;font-weight:bold}
+#ventdemo .vd-imp .im-c .im-e{max-width:170px}
 #ventdemo .vd-imp .im-vacio-c{padding:8px;color:#606060}
 #ventdemo .vd-imp .im-prog{flex:1;min-width:60px;height:12px;border:2px inset #fff;background:#fff}
 #ventdemo .vd-imp .im-prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 8px,#fff 8px 10px)}
 #ventdemo .vd-imp .im-visor{position:relative;flex:1 1 150px;min-height:130px;border:2px inset #fff;background:#05070d}
 #ventdemo .vd-imp .im-visor iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#05070d}
-#ventdemo .vd-imp .im-vacio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#9aa4b8;font-size:11px}
+#ventdemo .vd-imp .im-vacio{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;text-align:center;padding:8px;color:#c8d0e0;font-size:11px;line-height:14px;overflow:auto}
+#ventdemo .vd-imp .im-vacio .btn{min-width:0;width:auto;padding:0 8px}
+#ventdemo .vd-imp .im-vacio .ok{color:#6cff6c;font-weight:bold}
+#ventdemo .vd-imp .im-vacio .aviso{color:#ffd24a}
 #ventdemo .vd-imp .im-log{height:78px;overflow:auto;border:2px inset #fff;background:#000;color:#c0c0c0;font:10px/12px 'Lucida Console',monospace;padding:2px 4px}
 #ventdemo .vd-imp .im-log div{white-space:pre-wrap;word-break:break-word}
 #ventdemo .vd-imp .im-log .busca{color:#7fd4ff}
@@ -67,7 +72,7 @@ export function crearImporter(env) {
   const doc = env.document || document, win = env.window || window;
   const f = env.fetch || ((...a) => win.fetch(...a));
   const ahora = env.now || (() => Date.now());
-  const st = { consejero: null, datos: null, candidatos: [], sel: new Set(), tanda: null, buscando: false, log: [], prevQ: '', abierta: false, sesionTimer: 0, poll: 0, pop: null };
+  const st = { consejero: null, datos: null, candidatos: [], sel: new Set(), tanda: null, buscando: false, log: [], prevQ: '', abierta: false, sesionTimer: 0, poll: 0, pop: null, via: 'ventana' };
   let root = null;
 
   const $ = (s) => root && root.querySelector('[data-im="' + s + '"]');
@@ -84,7 +89,7 @@ export function crearImporter(env) {
   function progreso() {
     const i = root && root.querySelector('.im-prog i'); if (!i) return;
     const r = st.tanda ? IL.resumen(st.tanda) : null;
-    i.style.width = r && r.total ? Math.round(((r.enStock + r.sinConfirmar) / r.total) * 100) + '%' : '0';
+    i.style.width = r && r.total ? Math.round(((r.enStock + r.sinConfirmar + r.errores) / r.total) * 100) + '%' : '0';
   }
 
   function expertiseActual() {
@@ -113,7 +118,7 @@ export function crearImporter(env) {
       box.innerHTML = '<div class="im-vacio-c">' + (st.datos ? 'Sin Shorts nuevos para esta consulta. Prueba otro periodo u otra búsqueda.' : 'Sin buscar todavía: pulsa «Buscar» (o «Entrenar consejero») para que el Importer busque Shorts de su expertise.') + '</div>';
     } else {
       box.innerHTML = st.candidatos.map((v) => {
-        const it = t && t.items[v.id], vista = IL.vistaEstado(it);
+        const it = (t && t.items[v.id]) || (!t && st.resultados && st.resultados[v.id]), vista = IL.vistaEstado(it);
         const cls = (v.recomendado ? 'rec ' : '') + (t && t.actual === v.id ? 'actual ' : '') + (it && it.estado === 'enstock' ? 'enstock' : '');
         return `<div class="im-c ${cls}" data-id="${esc(v.id)}"><input type="checkbox" data-id="${esc(v.id)}"${st.sel.has(v.id) ? ' checked' : ''}${t ? ' disabled' : ''} aria-label="Importar ${esc(v.titulo)}">` +
           `<img src="${esc(v.miniatura)}" alt="" loading="lazy"><span class="im-t"><a href="${esc(v.url)}" target="_blank" rel="noopener" title="${esc(v.titulo)}">${esc(v.titulo)}</a>` +
@@ -144,9 +149,10 @@ export function crearImporter(env) {
       '<button class="btn" data-im="releer" type="button" title="Vuelve a leer la playlist #hashtag y la pone en los ventiladores">Releer playlist</button>' +
       '<span class="im-prog"><i></i></span></div>' +
       '<div class="im-visor"><iframe data-im="frame" title="admira.studio · Stock · AdmiraStudio Importer" referrerpolicy="origin" allow="clipboard-write"></iframe>' +
-      '<div class="im-vacio" data-im="vacio">Visor de admira.studio/stock.html<br>Aquí se ve el Importer cuando envías un Short al Stock.</div></div>' +
+      '<div class="im-vacio" data-im="vacio"></div></div>' +
       '<div class="im-log" data-im="log" role="log" aria-live="polite" aria-label="Registro del Importer"></div>' +
-      '<div class="im-nota">«enviado» e «importando» salen de este navegador; «en Stock · id» solo cuando el Stock ya lo tiene. Si pide sesión: pendiente de confirmar en Stock.</div>';
+      '<div class="im-nota">La importación se hace en una ventana de admira.studio con TU sesión y esa ventana avisa aquí (origen verificado) de la sesión, el inicio y el id de Stock. «en Stock · id» solo si Stock lo confirma.</div>';
+    pintarVisor();
     root.addEventListener('click', onClick);
     root.addEventListener('change', (e) => { const cb = e.target.closest && e.target.closest('input[data-id]'); if (cb) { cb.checked ? st.sel.add(cb.dataset.id) : st.sel.delete(cb.dataset.id); pintarCandidatos(); } });
     $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar(); });
@@ -171,7 +177,7 @@ export function crearImporter(env) {
 
   function buscar() {
     const c = st.consejero; if (!c || st.buscando || st.tanda) return Promise.resolve();
-    st.buscando = true; pill('buscando…', 'vivo'); pintarCandidatos();
+    st.buscando = true; st.resultados = null; pill('buscando…', 'vivo'); pintarCandidatos();
     const q = ($('q').value || '').trim(), periodo = $('periodo').value, ex = expertiseActual();
     const e = EM.especialidadDeTag ? EM.especialidadDeTag(c.hashtag) : null;
     nota('busca', c.persona + ' · #' + c.hashtag + ' · expertise «' + ex + '»' + (e ? ' · especialidad ' + e.especialidad : ''));
@@ -194,42 +200,89 @@ export function crearImporter(env) {
     const t = st.tanda, c = st.consejero; if (!t || !t.actual) return '';
     const v = st.candidatos.find((x) => x.id === t.actual); return v ? urlImportador(v, c.hashtag, c.persona) : '';
   }
+  /** Texto del visor: por defecto avisa de que la sesión no entra en el iframe y se importa en ventana. */
+  function pintarVisor(estado) {
+    const v = $('vacio'); if (!v) return;
+    const fr = $('frame');
+    if (st.via === 'visor') { v.style.display = st.visorVisto ? 'none' : 'flex'; if (!st.visorVisto) v.innerHTML = '<span>Visor de admira.studio/stock.html<br>Aquí se ve el Importer cuando envías un Short al Stock.</span>'; if (fr) fr.style.visibility = ''; return; }
+    if (fr) fr.style.visibility = 'hidden';
+    v.style.display = 'flex';
+    const pie = '<button class="btn" type="button" data-im="abrir-ventana">Abrir Stock en ventana</button><button class="btn" type="button" data-im="probar-visor" title="Intenta importar dentro de este visor (solo funciona si el navegador deja pasar la cookie de admira.studio)">Probar en el visor</button>';
+    if (estado === 'conectada') v.innerHTML = '<span class="ok">✓ Ventana de Stock conectada con tu sesión (lo confirma admira.studio)</span><span>La importación sigue allí; aquí se anota cada paso y el id de Stock.</span>' + pie;
+    else if (estado === 'sesion') v.innerHTML = '<span class="aviso">La ventana de Stock pide iniciar sesión con Google.</span><span>Inicia sesión allí: la importación sigue sola al terminar.</span>' + pie;
+    else v.innerHTML = '<span><b>Abre Stock en ventana.</b> El navegador bloquea la sesión de admira.studio dentro de admira.live, así que el visor no puede importar.</span><span>La importación se hace en esa ventana (con tu sesión) y aquí se confirma cada Short, con su id de Stock.</span>' + pie;
+  }
   function enviarSiguiente() {
     const { tanda, id } = IL.enviar(st.tanda, ahora()); st.tanda = tanda;
     if (!id) { pintarCandidatos(); return; }
     const v = st.candidatos.find((x) => x.id === id), url = urlActual();
     clearTimeout(st.sesionTimer);
-    $('vacio').style.display = 'none';
     $('ventana').style.display = '';
-    $('frame').src = url;
-    nota('busca', 'Enviado a AdmiraStudioImporter (' + (IL.resumen(st.tanda).enStock + 1) + ' de ' + st.tanda.ids.length + '): «' + (v ? v.titulo : id) + '» → stock.html · etiqueta #' + st.consejero.hashtag);
-    pill('importando', 'vivo'); pintarCandidatos();
+    nota('busca', 'Enviado a AdmiraStudioImporter (' + (IL.resumen(st.tanda).enStock + 1) + ' de ' + st.tanda.ids.length + '): «' + (v ? v.titulo : id) + '» → stock.html (' + (st.via === 'visor' ? 'visor' : 'ventana de admira.studio') + ') · etiqueta #' + st.consejero.hashtag);
+    if (st.via === 'visor') { st.visorVisto = true; pintarVisor(); $('frame').src = url; }
+    else if (!abrirVentana(url)) { st.tanda = IL.alPedirSesion(st.tanda, 'cerrada'); pintarVisor(); nota('aviso', 'No se pudo abrir la ventana de admira.studio (¿bloqueada?). Pulsa «Abrir en ventana» o permite ventanas emergentes para admira.live.'); }
+    pill(st.tanda.items[id].estado === 'sesion' ? 'abre la ventana' : 'importando', 'vivo'); pintarCandidatos();
   }
   function alCargarVisor() {
-    const t = st.tanda; if (!t || !t.actual || t.items[t.actual].estado !== 'enviado') return;
+    const t = st.tanda; if (st.via !== 'visor' || !t || !t.actual || t.items[t.actual].estado !== 'enviado') return;
     clearTimeout(st.sesionTimer);
     st.sesionTimer = setTimeout(() => {
       if (!st.tanda || st.tanda.actual !== t.actual || st.tanda.items[t.actual].estado !== 'enviado') return;
       st.tanda = IL.alCargar(st.tanda);
-      nota('info', 'El visor terminó de cargar y no llegó ningún aviso de sesión: se da por «importando» (inferido; solo se confirma cuando el vídeo aparece en el Stock).');
+      nota('info', 'El visor terminó de cargar y no llegó ningún aviso de sesión: se da por «importando» (inferido; solo se confirma cuando Stock lo avisa o el vídeo aparece).');
       pintarCandidatos();
     }, IL.ESPERA_SESION_MS);
   }
+  function tituloDe(id) { const v = st.candidatos.find((x) => x.id === id); return v ? v.titulo : id; }
+  /** Aviso de la ventana/visor de admira.studio (origen y forma verificados en IL.esAvisoImporter). */
+  function onAviso(d) {
+    if (!st.tanda) return;
+    const r = IL.alAvisoImporter(st.tanda, d); st.tanda = r.tanda;
+    const nom = '«' + tituloDe(d.videoId) + '»';
+    if (r.evento === 'sesion-ok') { nota('ok', 'admira.studio confirma que tu sesión está activa en la ventana del Importer. Importando ' + nom + '.'); pintarVisor('conectada'); pill('importando', 'vivo'); }
+    else if (r.evento === 'importando') { nota('info', 'El Importer empezó la descarga de ' + nom + ' (confirmado por admira.studio).'); pill('importando', 'vivo'); }
+    else if (r.evento === 'en-stock') { nota('ok', '✓ El Importer confirma que ' + nom + ' está en el Stock · id ' + (st.tanda.items[d.videoId].stockId || '—')); pill('importando', 'vivo'); }
+    else if (r.evento === 'sesion') { nota('aviso', 'La ventana de admira.studio no tiene sesión: inicia sesión allí y se reanuda. ' + nom + ' queda pendiente de confirmar en Stock.'); pintarVisor('sesion'); pill('inicia sesión en la ventana', 'vivo'); }
+    else if (r.evento === 'error') { nota('error', 'El Importer no pudo importar ' + nom + ': ' + (st.tanda.items[d.videoId].error || 'error')); }
+    else return;
+    pintarCandidatos();
+    if (r.evento === 'en-stock' || r.evento === 'error') despuesDeUno();
+  }
+  function despuesDeUno() {
+    if (!st.tanda) return;
+    if (IL.resumen(st.tanda).terminada) { terminar(); return; }
+    if (!IL.enCurso(st.tanda)) setTimeout(() => { if (st.tanda && !IL.enCurso(st.tanda)) enviarSiguiente(); }, 1500);
+  }
   function onMensaje(e) {
+    if (IL.esAvisoImporter(e.origin, e.data)) { onAviso(e.data); return; }
     if (!IL.esMensajeSesion(e.origin, e.data)) return;
     const fr = $('frame'); if (!fr || e.source !== fr.contentWindow) return;
     if (!st.tanda || !st.tanda.actual) return;
     clearTimeout(st.sesionTimer);
-    st.tanda = IL.alPedirSesion(st.tanda);
-    $('ventana').style.display = '';
-    nota('aviso', 'El Stock pide iniciar sesión con Google dentro del visor: pendiente de confirmar en Stock. Pulsa «Abrir en ventana» para importar con tu sesión de admira.studio.');
-    pill('pide sesión', 'vivo'); pintarCandidatos();
+    st.tanda = IL.alPedirSesion(st.tanda, 'visor'); st.via = 'ventana';
+    $('ventana').style.display = ''; pintarVisor();
+    nota('aviso', 'El navegador no deja pasar tu sesión de admira.studio al visor (cookie SameSite): la importación sigue en una ventana de admira.studio. Pulsa «Abrir en ventana».');
+    pill('abre la ventana', 'vivo'); pintarCandidatos();
   }
-  function abrirVentana() {
-    const url = urlActual() || STUDIO_STOCK;
-    try { if (st.pop && !st.pop.closed) { st.pop.location.href = url; return; } } catch (_) {}
+  /** Abre (o reutiliza) la ventana de admira.studio con la URL dada; true si hay ventana. Con gesto del usuario no la bloquea el navegador. */
+  function abrirVentana(url) {
+    url = url || urlActual() || STUDIO_STOCK;
+    try { if (st.pop && !st.pop.closed) { st.pop.location.href = url; return true; } } catch (_) {}
     st.pop = win.open(url, VENTANA_IMPORTADOR);
-    nota(st.pop ? 'info' : 'error', st.pop ? 'Importación abierta en una ventana de admira.studio.' : 'El navegador bloqueó la ventana: permite ventanas emergentes para admira.live.');
+    if (!st.pop) return false;
+    nota('info', 'Importación abierta en una ventana de admira.studio.');
+    return true;
+  }
+  function clicVentana() {
+    if (st.tanda && st.tanda.actual) { st.tanda = IL.reenviar(st.tanda, ahora()); st.via = 'ventana'; }
+    if (!abrirVentana()) nota('error', 'El navegador bloqueó la ventana: permite ventanas emergentes para admira.live.');
+    else if (st.tanda) pill('importando', 'vivo');
+    pintarVisor(); pintarCandidatos();
+  }
+  function probarVisor() {
+    st.via = 'visor'; st.visorVisto = false; pintarVisor();
+    nota('info', 'Visor activado: el siguiente envío se intenta dentro del panel. Si admira.studio pide sesión, vuelve a la ventana.');
+    if (st.tanda && st.tanda.actual) { st.tanda = IL.reenviar(st.tanda, ahora()); st.visorVisto = true; pintarVisor(); $('frame').src = urlActual(); pintarCandidatos(); }
   }
   function importar() {
     const c = st.consejero; if (!c || st.tanda) return;
@@ -259,10 +312,11 @@ export function crearImporter(env) {
     const c = st.consejero, t = st.tanda; clearInterval(st.poll); clearTimeout(st.sesionTimer);
     const r = IL.resumen(t);
     st.candidatos = st.candidatos.filter((v) => !(t.items[v.id] && t.items[v.id].estado === 'enstock'));
+    st.resultados = Object.fromEntries(Object.entries(t.items).filter(([, x]) => x.estado !== 'enstock'));
     st.tanda = null; st.sel.clear(); pintarCandidatos();
     $('ventana').style.display = 'none';
-    nota('ok', '✓ ' + r.enStock + ' Short(s) en el Stock con #' + c.hashtag + (r.sinConfirmar ? ' · ' + r.sinConfirmar + ' pendiente(s) de confirmar en Stock' : '') + '. Releyendo la playlist…');
-    pill(r.sinConfirmar ? 'terminado con pendientes' : 'terminado', 'ok');
+    nota('ok', '✓ ' + r.enStock + ' Short(s) en el Stock con #' + c.hashtag + (r.sinConfirmar ? ' · ' + r.sinConfirmar + ' pendiente(s) de confirmar en Stock' : '') + (r.errores ? ' · ' + r.errores + ' fallaron en el Importer' : '') + '. Releyendo la playlist…');
+    pill(r.sinConfirmar || r.errores ? 'terminado con pendientes' : 'terminado', 'ok');
     const i = root.querySelector('.im-prog i'); if (i) i.style.width = '100%';
     Promise.resolve(env.releer && env.releer()).then(() => nota('ok', 'Playlist #' + c.hashtag + ' releída. Pulsa Activar para mandarla a los ventiladores.'));
   }
@@ -271,7 +325,9 @@ export function crearImporter(env) {
     const a = b.getAttribute('data-im');
     if (a === 'buscar') buscar();
     else if (a === 'importar') importar();
-    else if (a === 'ventana') abrirVentana();
+    else if (a === 'ventana' || a === 'abrir-ventana') clicVentana();
+    else if (a === 'probar-visor') probarVisor();
+    else if (a === 'abrir') { e.preventDefault(); if (!abrirVentana(STUDIO_STOCK)) nota('error', 'El navegador bloqueó la ventana: permite ventanas emergentes para admira.live.'); }
     else if (a === 'releer') { nota('info', 'Releyendo #' + (st.consejero && st.consejero.hashtag) + '…'); Promise.resolve(env.releer && env.releer()).then(() => nota('ok', 'Playlist releída.')); }
     else if (a === 'cerrar') { cerrar(); if (env.alCerrar) env.alCerrar(); }
   }

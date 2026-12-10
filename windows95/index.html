@@ -2964,6 +2964,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <span class="vd-modo-txt">o clic en la lista</span>
         </div>
         <div class="ue-lista" id="ueLista"></div>
+        <div class="ue-fila" id="ueEntrenarFila"><button class="btn" id="ueEntrenar" type="button" title="Busca en YouTube vídeos nuevos de su especialidad y los lleva al Stock de admira.studio con AdmiraStudioImporter, etiquetados con su hashtag">Entrenar consejero</button><span class="vd-modo-txt">vídeos nuevos de su especialidad → Stock (#hashtag) → ventiladores</span></div>
       </div>
       <div class="vd-acc">
         <button class="btn" id="vdActivar" type="button">Activar</button>
@@ -13128,6 +13129,18 @@ function ueCablear(){
   qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value); });
   window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
 }
+/* Entrenar consejero (Carlos 10-dic-2026): vídeos nuevos de su especialidad en YouTube → AdmiraStudioImporter → Stock
+   de admira.studio con su hashtag → «Releer playlist». Ventana en /win95-entrenar-ui.mjs, lógica en /win95-entrenar-lib.mjs. */
+function abrirEntrenarConsejero(){
+  var U=window.Win95EntrenarUI; if(!U||typeof U.crearEntrenar!=='function'||!UE.consejero) return;
+  if(!window.__win95Entrenar) window.__win95Entrenar=U.crearEntrenar({
+    desk:function(){ var v=qs('#ventdemo'); return (v&&v.parentNode)||desk||qs('#desk'); }, /* junto a la Demo Ventiladores (#stage), para quedar encima */ icons:(typeof ICONS!=='undefined'?ICONS:null),
+    makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
+    releer:function(){ return ueLeer(); }
+  });
+  return window.__win95Entrenar.abrir({persona:UE.consejero.persona,hashtag:UE.consejero.hashtag});
+}
+document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#ueEntrenar')) abrirEntrenarConsejero(); });
 function ueIniciar(){
   var L=ueLib(); if(!L||UE.consejero) return;
   var g=L.leerEntreno(ueGuardado());
@@ -15075,6 +15088,11 @@ window.__win95WM={
 <script type="module">
   import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-trabajar';
   window.Win95IdeasUI = Win95IdeasUI;
+</script>
+<script type="module">
+  /* Entrenar consejero (10-dic-2026): YouTube → AdmiraStudioImporter → Stock → ventiladores. */
+  import * as Win95EntrenarUI from '/win95-entrenar-ui.mjs?v=20261210-entrenar';
+  window.Win95EntrenarUI = Win95EntrenarUI;
 </script>
 <script type="module">
   /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */

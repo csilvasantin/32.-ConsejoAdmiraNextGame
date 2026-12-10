@@ -23,12 +23,9 @@
     'Jensen Huang': ['jensen huang', 'jensen', 'huang', 'yensen', 'jenson'],
     'John Lasseter': ['john lasseter', 'lasseter', 'laseter', 'john'],
     'Jony Ive': ['jony ive', 'jony', 'johnny ive', 'ive', 'yoni ive'],
-    'Tim Cook': ['tim cook', 'cook'],
     'Warren Buffett': ['warren buffett', 'warren buffet', 'buffett', 'buffet', 'warren'],
     'Dieter Rams': ['dieter rams', 'rams', 'dieter'],
     'Howard Schultz': ['howard schultz', 'schultz', 'howard'],
-    'Gwynne Shotwell': ['gwynne shotwell', 'shotwell', 'gwynne', 'gwen'],
-    'Ruth Porat': ['ruth porat', 'porat', 'ruth'],
     'Carlos Silva': ['carlos silva', 'carlossilva', 'silva', 'csilva'],
     'Ryan Reynolds': ['ryan reynolds', 'reynolds', 'ryan']
   };
@@ -160,7 +157,7 @@
   /* t1347u (Carlos, 14-11): /consejero <nombre> desaparecer|aparecer en Conversación.
    * Quita o devuelve a un consejero de la mesa. Nunca se envía al consejero ni suena voz.
    * Carlos Silva es la figura Y-3 del centro de Leyendas; Carlo Bonomi es el invitado de la
-   * cabecera de Coetáneos (assets/consejo-cabecera.js). Gwynne Shotwell ya no está en la mesa. */
+   * cabecera de Coetáneos (assets/consejo-cabecera.js). COO de Leyendas y CFO de Coetáneos: sillas vacías. */
   var CONSEJERO = /^\/(?:consejeros?|advisors?|councill?ors?)(?:\s+([\s\S]*))?$/i;
   var OCULTAR = /^(desaparecer|desaparece|ocultar|oculta|hide)$/;
   var MOSTRAR = /^(aparecer|aparece|mostrar|muestra|show)$/;
@@ -168,7 +165,6 @@
     leyendas: {
       'Steve Jobs': ['steve jobs', 'jobs', 'steve'],
       'Steve Wozniak': ['steve wozniak', 'wozniak', 'woz'],
-      'Tim Cook': ['tim cook', 'cook', 'tim'],
       'Warren Buffett': ['warren buffett', 'warren buffet', 'buffett', 'buffet', 'warren'],
       'Walt Disney': ['walt disney', 'disney', 'walt'],
       'Dieter Rams': ['dieter rams', 'rams', 'dieter'],
@@ -180,14 +176,13 @@
       'Elon Musk': ['elon musk', 'elon', 'musk'],
       'Jensen Huang': ['jensen huang', 'jensen', 'huang'],
       'Mira Murati': ['mira murati', 'murati', 'mira'],
-      'Ruth Porat': ['ruth porat', 'porat', 'ruth'],
       'John Lasseter': ['john lasseter', 'lasseter', 'john'],
       'Jony Ive': ['jony ive', 'jony', 'ive'],
       'Ryan Reynolds': ['ryan reynolds', 'reynolds', 'ryan'],
       'Carlo Bonomi': ['carlo bonomi', 'carlobonomi', 'bonomi', 'bononi', 'carlo']
     }
   };
-  var FUERA_MESA = { 'gwynne shotwell': 'Gwynne Shotwell', 'shotwell': 'Gwynne Shotwell', 'gwynne': 'Gwynne Shotwell' };
+  var FUERA_MESA = {}; // bajas: ya no se nombran (sus sillas están vacías)
   function mesaDe(nombre) {
     var n = norm(nombre); if (!n) return null;
     for (var g in MESA) for (var p in MESA[g]) if (MESA[g][p].indexOf(n) >= 0) return { persona: p, mesa: g };

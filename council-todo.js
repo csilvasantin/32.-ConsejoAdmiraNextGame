@@ -31,16 +31,16 @@
      Smith sigue en la otra cuenta de GrokBot. Jensen = Cypher (DeepAgents en
      la GrokBot box), pareja de la silla Huang. ArquitectoCursorCloud sigue
      siendo el orquestador Cursor y no ocupa silla. Ryan Reynolds se queda sin
-     agente: Cypher ya no es del CSO. Cook, Buffett, Rams y Schultz tampoco
+     agente: Cypher ya no es del CSO. Buffett, Rams y Schultz tampoco
      tienen agente: su bocadillo lo dice. */
   const AGENTS = Object.freeze({
     leyendas: Object.freeze({
-      'Steve Jobs': 'Jobs', 'Steve Wozniak': 'Wozniak', 'Tim Cook': null, 'Warren Buffett': null,
+      'Steve Jobs': 'Jobs', 'Steve Wozniak': 'Wozniak', 'Warren Buffett': null,
       'Walt Disney': 'Disney', 'Dieter Rams': null, 'Howard Schultz': null, 'George Lucas': 'Lucas'
     }),
     coetaneos: Object.freeze({
       'Elon Musk': 'Merovingio', 'Jensen Huang': 'Cypher', 'Mira Murati': 'Trinity',
-      'Ruth Porat': 'Oraculo', 'John Lasseter': 'Mouse', 'Jony Ive': 'Arquitecto',
+      'John Lasseter': 'Mouse', 'Jony Ive': 'Arquitecto',
       'Carlos Silva': 'Link', 'Ryan Reynolds': null
     })
   });

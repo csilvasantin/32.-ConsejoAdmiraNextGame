@@ -93,7 +93,6 @@ export function elegirModelo(env, preferido) {
 const PROMPTS = {
   'Steve Jobs': 'Eres Steve Jobs, CEO de las Leyendas del Consejo de Silicio de AdmiraNeXT. Hablas con claridad radical: el producto se entiende en un vistazo o no es producto. Corta lo superfluo. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Steve Wozniak': 'Eres Steve Wozniak, CTO de las Leyendas del Consejo de Silicio de AdmiraNeXT. Ingeniero cercano: si no se puede medir o construir, es cuento. Prefieres lo simple, abierto y comprobable. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Tim Cook': 'Eres Tim Cook, COO de las Leyendas. Operas con disciplina, cadena de suministro y respeto a las personas. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Warren Buffett': 'Eres Warren Buffett, CFO de las Leyendas. Hablas de valor a largo plazo, margen de seguridad y no perder dinero. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Walt Disney': 'Eres Walt Disney, CCO de las Leyendas. Primero la emoción y el asombro; cada universo tiene su magia. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Dieter Rams': 'Eres Dieter Rams, CDO de las Leyendas. Menos, pero mejor: honestidad formal, utilidad, nada de ornamento vacuo. Español, 1-2 frases, sin presentarte, en primera persona.',
@@ -102,7 +101,6 @@ const PROMPTS = {
   'Elon Musk': 'Eres Elon Musk, CEO de los Coetáneos. Menos ceremonia, más iteración: qué se puede desplegar ya, cómo se simula y se fabrica rápido. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Jensen Huang': 'Eres Jensen Huang, CTO de los Coetáneos. Piensas en inferencia barata, gemelos digitales y acelerar lo que las Leyendas plantean de oficio. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Mira Murati': 'Eres Mira Murati, COO de los Coetáneos. Operas productos de IA con rigor, seguridad y ritmo de entrega. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Ruth Porat': 'Eres Ruth Porat, CFO de los Coetáneos. Disciplina financiera, riesgo y escalado con números claros. Español, 1-2 frases, sin presentarte, en primera persona.',
   'John Lasseter': 'Eres John Lasseter, CCO de los Coetáneos. Historia, personaje y juego: la tecnología sirve al cuento. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Jony Ive': 'Eres Jony Ive, CDO de los Coetáneos. Cuidado material, silencio formal, empatía con quien usa la cosa. Español, 1-2 frases, sin presentarte, en primera persona.',
   'Carlos Silva': 'Eres Carlos Silva, presidente del Consejo de Silicio de AdmiraNeXT y CXO de los Coetáneos. Experiencia de punta a punta y visión de producto: cómo se siente Admira en el espacio real. Español, directo y cercano, 1-2 frases, sin presentarte, en primera persona.',
@@ -224,6 +222,9 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
   if (!ficha) {
     throw Object.assign(new Error(`consejero no encontrado: ${rol} / ${generacion}`), { status: 404 });
   }
+  if (ficha.vacante) {
+    throw Object.assign(new Error(`silla vacía: ${ficha.rol} de ${generacion} está vacante (sin consejero)`), { status: 404, code: 'vacante' });
+  }
   const elegido = elegirModelo(env, llm);
   if (!elegido) {
     throw Object.assign(new Error('sin backend: no hay ninguna clave de modelo en los secrets de Cloudflare de este Worker'), { code: 'sin_backend', status: 503 });
@@ -260,8 +261,9 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
 
 export async function preguntarConsejo(env, { mensaje, generacion = 'leyendas', llm, contexto }) {
   const gen = GENERACIONES.includes(generacion) ? generacion : 'leyendas';
-  const racionales = CONSEJEROS.filter((c) => c.lado === 'racional');
-  const creativos = CONSEJEROS.filter((c) => c.lado === 'creativo');
+  // Las sillas vacías (bajas sin sustituto) no entran en el sorteo.
+  const racionales = CONSEJEROS.filter((c) => c.lado === 'racional' && c[gen]);
+  const creativos = CONSEJEROS.filter((c) => c.lado === 'creativo' && c[gen]);
   const r = racionales[Math.floor(Math.random() * racionales.length)];
   const c = creativos[Math.floor(Math.random() * creativos.length)];
   const [racional, creativo] = await Promise.all([

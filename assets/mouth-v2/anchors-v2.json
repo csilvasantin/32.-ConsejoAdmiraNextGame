@@ -4,7 +4,6 @@
   "order": [
     "Jobs",
     "Woz",
-    "Cook",
     "Buffett",
     "Disney",
     "Scorsese",
@@ -37,20 +36,6 @@
       "fx": 0.225,
       "fy": 0.59,
       "style": "inherit-idle"
-    },
-    "Cook": {
-      "x": 1112,
-      "y": 1147,
-      "fx": 0.3251,
-      "fy": 0.5181,
-      "w": 36,
-      "h": 24,
-      "sprite": "sprites/cook-sheet.png",
-      "cell": [
-        56,
-        40
-      ],
-      "style": "soft-oval-v2"
     },
     "Buffett": {
       "x": 1521,
@@ -104,7 +89,6 @@
   },
   "demo": {
     "Jobs": "hablar",
-    "Cook": "pensar",
     "Disney": "hablar",
     "Lucas": "hablar"
   },
@@ -134,48 +118,6 @@
         133,
         67,
         52
-      ],
-      "cavity": [
-        20,
-        11,
-        9
-      ],
-      "teeth": [
-        242,
-        234,
-        220
-      ],
-      "gum": [
-        145,
-        80,
-        80
-      ]
-    },
-    "Cook": {
-      "skin": [
-        170,
-        130,
-        106
-      ],
-      "skin_shadow": [
-        139,
-        106,
-        86
-      ],
-      "skin_hi": [
-        181,
-        139,
-        113
-      ],
-      "lip": [
-        115,
-        59,
-        45
-      ],
-      "lip_hi": [
-        143,
-        73,
-        56
       ],
       "cavity": [
         20,

@@ -16,14 +16,16 @@ const html = readFileSync(join(root, 'windows95/index.html'), 'utf8');
 test('mapa de hashtags: inicial + apellido, único y completo (Leyendas, Coetáneos y Carlos)', () => {
   assert.deepEqual(HASHTAGS_CONSEJEROS, {
     'Carlos Silva': 'csilva', 'Steve Jobs': 'sjobs', 'Steve Wozniak': 'swozniak', 'Walt Disney': 'wdisney', 'George Lucas': 'glucas',
-    'Warren Buffett': 'wbuffett', 'Tim Cook': 'tcook', 'Dieter Rams': 'drams', 'Howard Schultz': 'hschultz', 'Elon Musk': 'emusk',
-    'Jensen Huang': 'jhuang', 'Gwynne Shotwell': 'gshotwell', 'Ruth Porat': 'rporat', 'John Lasseter': 'jlasseter', 'Jony Ive': 'jive',
+    'Warren Buffett': 'wbuffett', 'Dieter Rams': 'drams', 'Howard Schultz': 'hschultz', 'Elon Musk': 'emusk',
+    'Jensen Huang': 'jhuang', 'John Lasseter': 'jlasseter', 'Jony Ive': 'jive',
     'Ryan Reynolds': 'rreynolds', 'Mira Murati': 'mmurati',
   });
-  assert.equal(new Set(Object.values(HASHTAGS_CONSEJEROS)).size, 17);
+  assert.equal(new Set(Object.values(HASHTAGS_CONSEJEROS)).size, 14);
+  // Bajas del 10-dic-2026: ni nombre ni hashtag.
+  for (const t of ['tcook', 'gshotwell', 'rporat']) assert.ok(!Object.values(HASHTAGS_CONSEJEROS).includes(t), t);
   assert.equal(HASHTAGS_CONSEJEROS['Carlos Silva'], 'csilva');
   // todos los consejeros de las sillas (incl. Carlos Silva en la CXO coetánea) tienen hashtag
-  for (const c of SILLAS) { assert.ok(HASHTAGS_CONSEJEROS[c.leyendas], c.leyendas); assert.ok(HASHTAGS_CONSEJEROS[c.coetaneos], c.coetaneos); }
+  for (const c of SILLAS) for (const g of ['leyendas', 'coetaneos']) if (c[g]) assert.ok(HASHTAGS_CONSEJEROS[c[g]], c[g]); // las sillas vacías no tienen hashtag
   assert.equal(tagConsejero('#CSilva'), 'csilva');
   assert.equal(tagConsejero(' emusk '), 'emusk');
   for (const malo of ['', 'winamp', 'win95', 'csilva/../x', null, undefined, 'CSILVA&tag=x']) assert.equal(tagConsejero(malo), null, String(malo));
@@ -97,7 +99,7 @@ test('escena de entreno: principal = retrato, 6 ventiladores con una pieza cada 
   assert.match(U.textoContenidos(c, { ok: false, error: 'sesion' }), /No se pudo leer la playlist #csilva/);
   assert.match(U.textoContenidos(c, { ok: true, total: 13 }), /13 contenidos con #csilva.*6 en 6/);
   // sin retrato en el Stock: los 7 ventiladores en contenido; sin contenido tampoco hay escena
-  const cook = U.consejeroEntreno('Tim Cook');
+  const cook = U.consejeroEntreno('Howard Schultz');
   assert.equal(cook.retrato, null);
   assert.equal(U.escenaEntreno(m, cook, []), null);
   assert.equal(Object.keys(U.escenaEntreno(m, cook, piezas(7)).ids).length, 7);
@@ -128,7 +130,7 @@ test('Entreno: el consejero puede ir a CUALQUIERA de los 7 ventiladores y los ot
   assert.deepEqual(U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids['4'], [c.retrato]);
   assert.deepEqual([1, 2, 3, 5, 6, 7].map((n) => U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids[String(n)][0]), ['p6', 'p7', 'p8', 'p9', 'p10', 'p11']);
   // sin retrato: los 7 en contenido, da igual el ventilador
-  assert.equal(U.ventiladoresContenido(U.consejeroEntreno('Tim Cook'), 4).length, 7);
+  assert.equal(U.ventiladoresContenido(U.consejeroEntreno('Howard Schultz'), 4).length, 7);
 });
 
 test('Entreno recordado: consejero (Carlos por defecto), máquina y ventilador saneados; modo Consejo|Entreno', () => {
@@ -174,14 +176,14 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
 test('tabla de consejeros tipo Excel: columnas, grupos, contenidos, ventilador asignado y orden asc/desc', () => {
   assert.deepEqual(U.COLUMNAS_TABLA.map((c) => c[0]), ['Retrato', 'Nombre', 'Cargo', 'Expertise', 'Grupo', 'Hashtag', 'Contenidos', 'Ventilador']);
   let f = U.filasTabla({});
-  assert.equal(f.length, 17);
-  assert.ok(!f.some((x) => /Ratti/.test(x.persona)));
+  assert.equal(f.length, 14);
+  assert.ok(!f.some((x) => /Ratti|Shotwell|Porat|Tim Cook/.test(x.persona)));
   const carlos = f.find((x) => x.persona === 'Carlos Silva');
   assert.equal(carlos.grupo, 'Presidente'); assert.equal(carlos.rol, 'Presidente'); assert.equal(carlos.hashtag, '#csilva');
   assert.equal(carlos.ventilador, '01 · V7, 05 · V7');
   assert.equal(f.find((x) => x.persona === 'Steve Jobs').grupo, 'Leyendas');
   assert.equal(f.find((x) => x.persona === 'Elon Musk').grupo, 'Coetáneos');
-  assert.equal(f.find((x) => x.persona === 'Tim Cook').asignable, false, 'sin retrato no va a un ventilador en Consejo');
+  assert.equal(f.find((x) => x.persona === 'Howard Schultz').asignable, false, 'sin retrato no va a un ventilador en Consejo');
   // Entreno: solo el consejero elegido lleva ventilador, y todos se pueden elegir
   f = U.filasTabla({ modo: 'entreno', entreno: { persona: 'Elon Musk', maquina: '05', ventilador: 4 }, cuentas: { emusk: 13, csilva: 1 } });
   assert.equal(f.find((x) => x.persona === 'Elon Musk').ventilador, '05 · V4');
@@ -241,8 +243,8 @@ test('Expertise: mapa EXPERTISE_CONSEJEROS por hashtag (Leyendas creatividad, ac
   const E = await import('./win95-emision-lib.mjs');
   assert.deepEqual(Object.keys(E.EXPERTISE_CONSEJEROS).sort(), Object.values(E.HASHTAGS_CONSEJEROS).map((t) => '#' + t).sort());
   assert.equal(E.EXPERTISE_CONSEJEROS['#csilva'], 'tecnología');
-  for (const t of ['#sjobs', '#swozniak', '#wdisney', '#glucas', '#wbuffett', '#tcook', '#drams', '#hschultz']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'creatividad', t);
-  for (const t of ['#emusk', '#jhuang', '#gshotwell', '#rporat', '#jlasseter', '#jive', '#rreynolds', '#mmurati']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'tecnología', t);
+  for (const t of ['#sjobs', '#swozniak', '#wdisney', '#glucas', '#wbuffett', '#drams', '#hschultz']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'creatividad', t);
+  for (const t of ['#emusk', '#jhuang', '#jlasseter', '#jive', '#rreynolds', '#mmurati']) assert.equal(E.EXPERTISE_CONSEJEROS[t], 'tecnología', t);
   assert.equal(E.EXPERTISE_CONSEJEROS['#cratti'], undefined);
   let g = E.guardarExpertise({}, 'sjobs', 'producto y diseño');
   assert.deepEqual(g, { '#sjobs': 'producto y diseño' });

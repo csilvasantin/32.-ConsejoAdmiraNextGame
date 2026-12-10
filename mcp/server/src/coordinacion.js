@@ -43,12 +43,12 @@ export const CENSO_COETANEOS = [
   { id: 'Merovingio', role: 'CEO', persona: 'Elon Musk', agente: 'Merovingio', consejero: 'MuskGrokBot', deepagent_de: 'Musk', maquina: SILLAS.Musk.deepagent_maquina, runtime: SILLAS.Musk.deepagent_runtime },
   { id: 'Cypher', role: 'CTO', persona: 'Jensen Huang', agente: 'Cypher', consejero: 'HuangGrokBot', deepagent_de: 'Huang', maquina: SILLAS.Huang.deepagent_maquina, runtime: SILLAS.Huang.deepagent_runtime, modelo: SILLAS.Huang.deepagent_model },
   { id: 'Trinity', role: 'COO', persona: 'Mira Murati', agente: 'Trinity' },
-  { id: 'Oráculo', role: 'CFO', persona: 'Ruth Porat', agente: 'Oraculo' },
   { id: 'Mouse', role: 'CCO', persona: 'John Lasseter', agente: 'Mouse' },
   { id: 'Arquitecto', role: 'CDO', persona: 'Jony Ive', agente: 'Arquitecto', excluir_maquina: 'CursorCloud' },
   { id: 'Link', role: 'CXO', persona: 'Carlos Silva', agente: 'Link' },
 ];
 export const BOTS_EXTRA = [
+  { id: 'Oráculo', role: 'Agente', persona: 'Oráculo', agente: 'Oraculo', nota: 'Oráculo sigue en la flota, pero ya no ocupa silla: la CFO de Coetáneos está vacante desde el 10-dic-2026 (baja de Ruth Porat).' },
   { id: 'Smith', role: 'Soporte', persona: 'Agent Smith', agente: 'Smith', nota: 'Smith es del otro GrokBot (otra cuenta): no es el CEO. El CEO coetáneo Elon Musk es MuskGrokBot con su deepagent Merovingio.' },
   { id: 'ArquitectoCursorCloud', role: 'Orquestador', persona: 'Arquitecto', agente: 'Arquitecto', maquina: 'CursorCloud', runtime: 'Cursor', nota: 'ArquitectoCursorCloud es el orquestador de Cursor Cloud: no ocupa la silla CTO. El CTO coetáneo Jensen Huang es HuangGrokBot y su deepagent es Cypher (DeepAgents, GrokBotBox).' },
 ];

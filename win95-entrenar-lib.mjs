@@ -186,7 +186,7 @@ export function candidatos(videos, enStock, n = RECOMENDADOS) {
 }
 
 /** Expertise por defecto si win95-emision-lib.mjs aún no exporta EXPERTISE_CONSEJEROS: Leyendas → creatividad, actuales → tecnología. */
-export const LEYENDAS = Object.freeze(['csilva', 'sjobs', 'swozniak', 'wdisney', 'glucas', 'wbuffett', 'tcook', 'drams', 'hschultz']);
+export const LEYENDAS = Object.freeze(['csilva', 'sjobs', 'swozniak', 'wdisney', 'glucas', 'wbuffett', 'drams', 'hschultz']);
 export function expertiseDefecto(hashtag) { return LEYENDAS.includes(String(hashtag || '').replace(/^#/, '').toLowerCase()) ? 'creatividad' : 'tecnología'; }
 export function limpiarExpertise(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>#"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
 /** Expertise efectiva: la editada por el usuario (localStorage, mapa {hashtag: texto}) > EXPERTISE_CONSEJEROS > defecto. */

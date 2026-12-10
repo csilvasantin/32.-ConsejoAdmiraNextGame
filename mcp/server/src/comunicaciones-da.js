@@ -45,14 +45,12 @@ const CONSEJEROS = [
   { id: 'musk', aliases: ['musk', 'elon', 'elonmusk'] },
   { id: 'jobs', aliases: ['jobs', 'stevejobs'] },
   { id: 'murati', aliases: ['murati', 'mira', 'miramurati'] },
-  { id: 'porat', aliases: ['porat', 'ruth', 'ruthporat'] },
   { id: 'ive', aliases: ['ive', 'jony', 'jonyive'] },
   { id: 'silva', aliases: ['silva', 'carlossilva', 'csilva'] },
   { id: 'lasseter', aliases: ['lasseter', 'johnlasseter'] },
   { id: 'wozniak', aliases: ['wozniak', 'woz'] },
   { id: 'disney', aliases: ['disney', 'walt', 'waltdisney'] },
   { id: 'lucas', aliases: ['lucas', 'george', 'georgelucas'] },
-  { id: 'cook', aliases: ['cook', 'tim', 'timcook'] },
   { id: 'buffett', aliases: ['buffett', 'warren'] },
   { id: 'rams', aliases: ['rams', 'dieter'] },
   { id: 'schultz', aliases: ['schultz', 'howard'] },
@@ -127,8 +125,8 @@ export function esDeVista(c, sel) {
   return true;
 }
 
-const ACTUALES = new Set(['huang', 'musk', 'jobs', 'murati', 'porat', 'ive', 'silva', 'lasseter']);
-const LEYENDAS = new Set(['wozniak', 'disney', 'lucas', 'cook', 'buffett', 'rams', 'schultz', 'reynolds']);
+const ACTUALES = new Set(['huang', 'musk', 'jobs', 'murati', 'ive', 'silva', 'lasseter']);
+const LEYENDAS = new Set(['wozniak', 'disney', 'lucas', 'buffett', 'rams', 'schultz', 'reynolds']);
 
 export function resumenVistas(comunicaciones, ahora = Date.now()) {
   const list = Array.isArray(comunicaciones) ? comunicaciones : [];

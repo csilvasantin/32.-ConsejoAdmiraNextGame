@@ -2020,7 +2020,7 @@
   "de Yokup · misma sesión y mismos datos de": "from Yokup · same session and same data as",
   "de este repo). El primero, local en": "of this repo). The first one, local at",
   "de la": "of the",
-  "de la mesa para actuar sobre él (p. ej. Preguntar a Tim Cook).": "at the table to act on them (e.g. Ask Tim Cook).",
+  "de la mesa para actuar sobre él (p. ej. Preguntar a Warren Buffett).": "at the table to act on them (e.g. Ask Warren Buffett).",
   "de lo que ya existe. Si hay que explicar diez URLs, la suite ha fallado.": "of what already exists. If you have to explain ten URLs, the suite has failed.",
   "de login + su": "login + their",
   "de v1 una vez (emails existentes, superusers → owners), pero desde entonces son independientes. Cambios de permisos del grupo → Acceso v2; la whitelist de": "from v1 once (existing emails, superusers → owners), but since then they are independent. Group permission changes → Access v2; the whitelist of",

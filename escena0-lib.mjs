@@ -31,15 +31,15 @@ export const ROLES = Object.freeze({
 });
 
 export const IMG = Object.freeze({
-  leyendas: '/assets/council-leyendas.jpg?v=20261114-mesa',
-  coetaneos: '/assets/council-coetaneos.jpg?v=20261114-mesa4',
+  leyendas: '/assets/council-leyendas.jpg?v=20261210-gadgets',
+  coetaneos: '/assets/council-coetaneos.jpg?v=20261210-gadgets',
 });
 
 /** Carlos 15-11 19:34: en Escena 0 Carlos Silva (figura Y-3 del centro de las Leyendas) y Carlo Bonomi (cabecera de
  *  los Coetáneos) NO están por defecto: solo salen si se les llama en modo experto (/consejero carlos silva,
  *  /consejero carlo bonomi) o si la URL los pide (?cabecera=bonomi, guion con ellos). Arte de las Leyendas con su
  *  silla vacía: council-leyendas.jpg con la placa de consejo-vacio/leyendas.jpg en su caja (598,185,197×234). */
-export const IMG_SIN_CARLOS = Object.freeze({ leyendas: '/assets/council-leyendas-sin-carlos.jpg?v=20261115-expertos' });
+export const IMG_SIN_CARLOS = Object.freeze({ leyendas: '/assets/council-leyendas-sin-carlos.jpg?v=20261210-gadgets' });
 
 /** Comando de modo experto tecleado en Escena 0: «/consejero <nombre> [aparecer|desaparecer]».
  *  Sin verbo, invierte. Devuelve {quien: 'carlos'|'bonomi', on: true|false|null} o {error} o null si no es suyo. */

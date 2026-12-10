@@ -35,7 +35,7 @@ export const MESA = {
   leyendas: [
     { persona: 'Steve Jobs', rol: 'CEO', fuentes: [silla('Jobs')], maquina_silla: SILLAS.Jobs.maquina },
     { persona: 'Steve Wozniak', rol: 'CTO', fuentes: [silla('Wozniak')], maquina_silla: SILLAS.Wozniak.maquina },
-    { persona: 'Tim Cook', rol: 'COO', fuentes: [] },
+    // COO: silla vacía desde el 10-dic-2026 (baja de Tim Cook, sin sustituto).
     { persona: 'Warren Buffett', rol: 'CFO', fuentes: [] },
     { persona: 'Walt Disney', rol: 'CCO', fuentes: [silla('Disney')], maquina_silla: SILLAS.Disney.maquina },
     { persona: 'Dieter Rams', rol: 'CDO', fuentes: [] },
@@ -46,7 +46,7 @@ export const MESA = {
     { persona: 'Elon Musk', rol: 'CEO', fuentes: [deep('Musk', SILLAS.Musk), silla('Musk')] },
     { persona: 'Jensen Huang', rol: 'CTO', fuentes: [deep('Huang', SILLAS.Huang), silla('Huang')] },
     { persona: 'Mira Murati', rol: 'COO', fuentes: [agente('Trinity')] },
-    { persona: 'Ruth Porat', rol: 'CFO', fuentes: [agente('Oraculo')] },
+    // CFO: silla vacía desde el 10-dic-2026 (baja de Ruth Porat, sin sustituto). Oráculo sigue en la flota, sin silla.
     { persona: 'John Lasseter', rol: 'CCO', fuentes: [agente('Mouse')] },
     { persona: 'Jony Ive', rol: 'CDO', fuentes: [agente('Arquitecto', { excluir_maquina: 'CursorCloud' })] },
     { persona: 'Carlos Silva', rol: 'CXO', fuentes: [agente('Link')] },

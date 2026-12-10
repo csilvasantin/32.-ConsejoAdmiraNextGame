@@ -33,7 +33,7 @@ test('el censo de carpetas coincide con ICQGram, la Bandeja y CONSEJEROS_ICQ (5+
   assert.deepEqual(CONSEJEROS_MAIL.map((c) => c.id).sort(), CONSEJEROS_ICQ.map((c) => c.persona).sort());
   // El Consejo completo tiene 8+8 sillas: no se inventan aquí las que no están en Win95.
   assert.equal(SILLAS_CONSEJO.length, 8);
-  assert.ok(SILLAS_CONSEJO.some((s) => s.coetaneos === 'Ruth Porat'));
+  assert.ok(SILLAS_CONSEJO.some((s) => s.rol === 'CFO' && s.coetaneos === null), 'CFO coetánea vacante');
   assert.ok(CONSEJEROS_MAIL.some((c) => c.id === 'ive' && c.nombre === 'Jony Ive'));
   assert.ok(!CONSEJEROS_MAIL.some((c) => c.id === 'porat' || c.id === 'reynolds' || c.id === 'y'));
 });
@@ -59,7 +59,7 @@ test('resolverConsejeroMision: campo, texto, DeepAgent del censo, o Sin consejer
   // «Carlos (Arquitecto)» es la firma del compositor, no el DeepAgent.
   assert.equal(resolverConsejeroMision({ de: 'Carlos (Arquitecto)', accion: 'abre la ventana' }).id, SIN_CONSEJERO.id);
   assert.equal(resolverConsejeroMision({ de: 'Carlos Silva', accion: 'abre la ventana' }).id, SIN_CONSEJERO.id);
-  // Oráculo→Porat no está en el censo de Win95.
+  // Oráculo ya no tiene silla (CFO coetánea vacante).
   assert.equal(resolverConsejeroMision({ nombre: 'Oraculo', de: 'Carlos (Arquitecto)' }).id, SIN_CONSEJERO.id);
   // «Ive» no se come «admira.live» ni «Olivetti».
   assert.equal(resolverConsejeroMision({ accion: 'publica en admira.live el recorte de Olivetti' }).id, SIN_CONSEJERO.id);

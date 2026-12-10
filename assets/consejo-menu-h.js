@@ -1,0 +1,141 @@
+/* Menú oculto de la H (Carlos, 10-dic-2026): «recuerda poner el menú para las interacciones básicas con ambos
+ * consejos… los gadgets de los consejeros off hasta que lo seleccionamos en el menú oculto que activamos y
+ * desactivamos con la H». Mismo gesto que el menú de Demo Ventiladores (Windows 95): H abre y cierra, Esc cierra,
+ * nunca mientras se escribe ni con Ctrl/⌘/Alt (ConsejoGadgets.esTeclaH).
+ * Secciones: Mesa (Leyendas ↔ Coetáneos) · Consejeros de la mesa (Preguntar / Ficha; sillas vacías sin botón) ·
+ * Gadgets (Todos + uno a uno, de las dos mesas; por defecto todos OFF) · Atajos. */
+(function (root) {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var G = root.ConsejoGadgets;
+  if (!G) return;
+  var ID = 'consejo-menu-h';
+  var MESAS = { leyendas: '★ Leyendas', coetaneos: '🚀 Coetáneos' };
+
+  function api() { return root.CouncilMenuH || null; }
+  function mesa() {
+    var a = api(); if (a) return a.mesa();
+    var el = document.querySelector('.council-image'); return (el && el.getAttribute('data-generation')) || 'leyendas';
+  }
+  function placas() { try { return !!(root.CouncilCabecera && root.CouncilCabecera.placasVisibles()); } catch (e) { return false; } }
+  function avisar(detalle) { try { root.dispatchEvent(new CustomEvent(G.EVENTO, { detail: detalle || {} })); } catch (e) {} }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function estilos() {
+    if (document.getElementById(ID + '-css')) return;
+    var st = document.createElement('style'); st.id = ID + '-css';
+    st.textContent =
+      '#' + ID + '{position:fixed;top:64px;right:18px;z-index:99990;width:min(380px,92vw);max-height:calc(100vh - 90px);overflow:auto;' +
+      'background:#c0c0c0;color:#000;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:4px 4px 0 rgba(0,0,0,.45);' +
+      'font:13px/1.35 "MS Sans Serif",Tahoma,Verdana,sans-serif}' +
+      '#' + ID + '[hidden]{display:none}' +
+      '#' + ID + ' .mh-tit{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;padding:3px 6px;position:sticky;top:0}' +
+      '#' + ID + ' .mh-tit button{font:700 12px/1 Tahoma,sans-serif;width:20px;height:18px;padding:0}' +
+      '#' + ID + ' section{padding:6px 8px;border-top:1px solid #808080}' +
+      '#' + ID + ' h4{margin:2px 0 5px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#000080}' +
+      '#' + ID + ' button{background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;font:12px Tahoma,sans-serif;padding:2px 8px;cursor:pointer;color:#000}' +
+      '#' + ID + ' button[aria-pressed="true"]{border-color:#404040 #fff #fff #404040;background:#d8d8d8;font-weight:700}' +
+      '#' + ID + ' button:disabled{color:#808080;cursor:default}' +
+      '#' + ID + ' .mh-fila{display:flex;align-items:center;gap:6px;margin:2px 0}' +
+      '#' + ID + ' .mh-fila .mh-nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#' + ID + ' .mh-vac{color:#606060;font-style:italic}' +
+      '#' + ID + ' label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}' +
+      '#' + ID + ' .mh-nota{color:#505050;font-size:11px}' +
+      '#' + ID + ' .mh-grupo{margin:4px 0 2px;font-weight:700}' +
+      '#' + ID + ' kbd{background:#fff;border:1px solid #808080;padding:0 4px;font:11px monospace}';
+    document.head.appendChild(st);
+  }
+
+  function panel() {
+    var el = document.getElementById(ID);
+    if (el) return el;
+    estilos();
+    el = document.createElement('div');
+    el.id = ID; el.hidden = true;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Menú H del Consejo');
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mh]'); if (!b || b.disabled) return;
+      var acc = b.getAttribute('data-mh'), v = b.getAttribute('data-v');
+      var a = api();
+      if (acc === 'cerrar') { cerrar(); return; }
+      if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
+      if (acc === 'preguntar' && a) { a.preguntar(v); return; }
+      if (acc === 'ficha' && a) { a.ficha(v); return; }
+    });
+    el.addEventListener('change', function (e) {
+      var cb = e.target; if (!cb || cb.type !== 'checkbox') return;
+      var id = cb.getAttribute('data-gadget');
+      if (id === '*') G.estado.todos(cb.checked);
+      else if (id && id.indexOf('*:') === 0) G.estado.todos(cb.checked, id.slice(2));
+      else if (id) G.estado.set(id, cb.checked);
+      avisar({ id: id, on: cb.checked });
+    });
+    return el;
+  }
+
+  function seccionMesa(gen) {
+    return '<section><h4>Mesa</h4><div class="mh-fila">' + Object.keys(MESAS).map(function (k) {
+      return '<button type="button" data-mh="mesa" data-v="' + k + '" aria-pressed="' + (k === gen) + '">' + MESAS[k] + '</button>';
+    }).join('') + '</div></section>';
+  }
+  function seccionConsejeros(gen) {
+    var a = api();
+    var miembros = a ? a.miembros(gen) : [];
+    var vac = a ? a.vacantes(gen) : [];
+    var h = '<section><h4>Consejeros · ' + esc(MESAS[gen] || gen) + '</h4>';
+    if (!miembros.length && !vac.length) h += '<div class="mh-nota">La mesa aún no está lista.</div>';
+    miembros.forEach(function (m) {
+      h += '<div class="mh-fila"><span class="mh-nom" title="' + esc(m.rol) + '"><b>' + esc(m.cargo) + '</b> · ' + esc(m.persona) + '</span>' +
+        '<button type="button" data-mh="preguntar" data-v="' + esc(m.persona) + '">Preguntar</button>' +
+        '<button type="button" data-mh="ficha" data-v="' + esc(m.persona) + '">Ficha</button></div>';
+    });
+    vac.forEach(function (v) {
+      h += '<div class="mh-fila mh-vac"><span class="mh-nom">🪑 <b>' + esc(v.cargo) + '</b> · Silla vacía</span><button type="button" disabled>Vacante</button></div>';
+    });
+    return h + '</section>';
+  }
+  function seccionGadgets(gen) {
+    var conPlacas = placas();
+    var todos = G.estado.todosDe(), alguno = G.estado.algunoDe();
+    var h = '<section><h4>Gadgets</h4><label><input type="checkbox" data-gadget="*"' + (todos ? ' checked' : '') + (alguno && !todos ? ' data-mixto="1"' : '') + '> <b>Todos</b> <span class="mh-nota">(por defecto, todos apagados)</span></label>';
+    // Primero los de la mesa que se ve; luego los de la otra.
+    [gen, gen === 'leyendas' ? 'coetaneos' : 'leyendas'].forEach(function (g) {
+      h += '<label class="mh-grupo"><input type="checkbox" data-gadget="*:' + g + '"' + (G.estado.todosDe(g) ? ' checked' : '') + '> ' + esc(MESAS[g]) + '</label>';
+      G.deMesa(g).forEach(function (x) {
+        var nota = (g === 'coetaneos' && conPlacas && x.sinPlacas) ? ' <span class="mh-nota">(con placas no se ve)</span>' : '';
+        if (x.tipo === 'cabecera') nota += ' <span class="mh-nota">(cuando preside él)</span>';
+        h += '<label style="padding-left:18px"><input type="checkbox" data-gadget="' + x.id + '"' + (G.estado.activo(x.id) ? ' checked' : '') + '> ' + esc(x.persona) + ' — ' + esc(x.nombre) + nota + '</label>';
+      });
+    });
+    return h + '</section>';
+  }
+  function seccionAtajos() {
+    return '<section><h4>Atajos</h4><div class="mh-nota"><kbd>H</kbd> abre y cierra este menú · <kbd>Esc</kbd> lo cierra · <kbd>1</kbd>–<kbd>9</kbd> verbos · <kbd>S</kbd> sonido · ' +
+      'en Windows 95 → Demo Ventiladores la <kbd>H</kbd> abre su propio menú.</div></section>';
+  }
+  function pintar() {
+    var el = document.getElementById(ID); if (!el || el.hidden) return;
+    var gen = mesa();
+    el.innerHTML = '<div class="mh-tit"><span>Menú H · Consejo</span><button type="button" data-mh="cerrar" aria-label="Cerrar">×</button></div>' +
+      seccionMesa(gen) + seccionConsejeros(gen) + seccionGadgets(gen) + seccionAtajos();
+    var mix = el.querySelector('input[data-mixto]'); if (mix) mix.indeterminate = true;
+  }
+  function abrir() { var el = panel(); el.hidden = false; pintar(); document.documentElement.setAttribute('data-menu-h', ''); }
+  function cerrar() { var el = document.getElementById(ID); if (el) el.hidden = true; document.documentElement.removeAttribute('data-menu-h'); }
+  function abierto() { var el = document.getElementById(ID); return !!(el && !el.hidden); }
+  function alternar() { if (abierto()) cerrar(); else abrir(); }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && abierto()) { cerrar(); return; }
+    if (!G.esTeclaH(e)) return;
+    e.preventDefault(); alternar();
+  });
+  root.addEventListener(G.EVENTO, pintar);
+  function vigilarMesa() {
+    var box = document.querySelector('.council-image');
+    if (box && root.MutationObserver) new MutationObserver(pintar).observe(box, { attributes: true, attributeFilter: ['data-generation'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigilarMesa); else vigilarMesa();
+  root.ConsejoMenuH = { abrir: abrir, cerrar: cerrar, alternar: alternar, abierto: abierto };
+})(typeof window !== 'undefined' ? window : globalThis);

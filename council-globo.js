@@ -49,7 +49,6 @@
     leyendas: {
       'Steve Jobs': { activo: true, sobre: 'papel', puntos: [[18.162, 75.391], [21.397, 76.432], [25.588, 76.302], [27.5, 72.396], [29.559, 72.005], [30.147, 69.141], [25.662, 68.49], [25.588, 67.708], [24.338, 67.708], [23.971, 68.49], [21.324, 72.005], [20.074, 71.615]], flecha: { x: 10.368, y: 39.583 }, x: 24.154, y: 72.07, w: 11.985, h: 8.724 },
       'Steve Wozniak': { activo: true, sobre: 'papel', puntos: [[26.912, 61.458], [28.309, 62.5], [31.25, 62.5], [32.941, 60.156], [33.824, 59.115], [32.868, 58.594], [31.176, 58.724], [29.412, 58.464], [28.309, 58.333]], flecha: { x: 21.471, y: 31.51 }, x: 30.368, y: 60.416, w: 6.912, h: 4.167 },
-      'Tim Cook': { activo: false, sobre: 'ninguno', puntos: [], flecha: null, x: 0, y: 0, w: 0, h: 0 },
       'Warren Buffett': { activo: false, sobre: 'papel', puntos: [[30, 51.823], [30.294, 52.734], [31.618, 52.344], [33.676, 52.344], [35.147, 53.125], [39.118, 54.427], [40.441, 53.125], [41.176, 51.823], [40.882, 50.651], [40.294, 50.391], [38.088, 50.391], [36.765, 51.042], [33.824, 50], [31.471, 50.521]], flecha: { x: 33.088, y: 24.479 }, x: 35.588, y: 52.213, w: 11.176, h: 4.427 },
       'Carlos Silva': { activo: true, nuncaFlecha: true, sobre: 'ninguno', puntos: [], flecha: { x: 50, y: 23.958 }, x: 0, y: 0, w: 0, h: 0 },
       'Walt Disney': { activo: true, sobre: 'papel', puntos: [[73.382, 63.932], [73.382, 64.714], [75.882, 64.714], [75.882, 65.234], [78.529, 65.234], [78.529, 64.062], [78.088, 63.021], [77.059, 62.24], [73.676, 63.411]], flecha: { x: 80, y: 32.292 }, x: 75.956, y: 63.737, w: 5.147, h: 2.994 },
@@ -69,6 +68,7 @@
   const CSS = `
 #mesa-atrezo{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible}
 #mesa-atrezo .atrezo{position:absolute;width:auto;transform:translate(-50%,-100%);image-rendering:pixelated;pointer-events:none;user-select:none;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.45))}
+#mesa-atrezo .atrezo.atrezo-parche{transform:none;filter:none;image-rendering:auto}
 #papel-halos{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
 #papel-halos svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;display:block}
 #papel-halos .consejero-marker{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;transform:translate(-50%,-100%);pointer-events:none;color:inherit}
@@ -548,14 +548,14 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
    * flechas), debajo de las cajas y sin capturar clics. t1296u: manzana y
    * Mickey suben hasta los apuntes de Woz y de Disney (antes parecían de
    * Jobs y de Lucas). */
-  const ATREZO = {
-    leyendas: [
-      { id: 'lampara', persona: 'Steve Jobs', src: 'assets/atrezo/lampara.png', cx: 19.5, base: 72, alto: 16, alt: 'Lámpara de Pixar (Luxo Jr.)' },
-      { id: 'manzana', persona: 'Steve Wozniak', src: 'assets/atrezo/manzana.png', cx: 29.5, base: 60.5, alto: 7, alt: 'Manzana de Apple de colores' },
-      { id: 'mickey', persona: 'Walt Disney', src: 'assets/atrezo/mickey.png', cx: 76.5, base: 66.5, alto: 12, alt: 'Mickey Mouse' },
-    ],
-  };
-  const ATREZO_V = '20261112-r179';
+  /* t1294u + Carlos 10-dic-2026: el atrezo de las mesas son los GADGETS de cada consejero (lámpara, manzana,
+   * Mickey, radio Braun, sable de luz; Tesla, DGX, portátil, iPod, Buzz Lightyear). El arte va sin ellos y
+   * cada uno sale SOLO si está encendido en el menú oculto de la H (assets/consejo-gadgets.js): por defecto OFF.
+   * Sprites por su base (como las flechas) y parches del arte original en % del arte; sin capturar clics. */
+  function gadgetsLib() { return root.ConsejoGadgets || null; }
+  function placasVisibles() {
+    try { return !!(root.CouncilCabecera && root.CouncilCabecera.placasVisibles && root.CouncilCabecera.placasVisibles()); } catch (e) { return false; }
+  }
   function pintarAtrezo() {
     const d = doc(); const stage = escena(); if (!d || !stage) return;
     let c = d.getElementById('mesa-atrezo');
@@ -566,22 +566,33 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
     }
     ajustarCapa(c);
     const gen = genActual();
-    if (c.getAttribute('data-gen') === gen && c.childElementCount === (ATREZO[gen] || []).length) return;
+    const G = gadgetsLib();
+    const lista = G ? G.visibles(gen, G.estado, { placas: gen === 'coetaneos' && placasVisibles() }) : [];
+    const firma = gen + ':' + lista.map((a) => a.id).join(',');
+    if (c.getAttribute('data-firma') === firma) return;
+    c.setAttribute('data-firma', firma);
     c.setAttribute('data-gen', gen);
     c.replaceChildren();
-    (ATREZO[gen] || []).forEach((a) => {
+    lista.forEach((a) => {
       const img = d.createElement('img');
-      img.className = 'atrezo atrezo-' + a.id;
-      img.src = a.src + '?v=' + ATREZO_V;
-      img.alt = a.alt;
+      img.className = 'atrezo atrezo-' + a.id + (a.tipo === 'parche' ? ' atrezo-parche' : '');
+      img.src = a.src + '?v=' + (G.V || '1');
+      img.alt = a.nombre;
       img.setAttribute('data-persona', a.persona);
+      img.setAttribute('data-gadget', a.id);
       img.draggable = false;
-      img.style.left = a.cx + '%';
-      img.style.top = a.base + '%';
-      img.style.height = a.alto + '%';
+      if (a.tipo === 'parche') {
+        img.style.left = a.x + '%'; img.style.top = a.y + '%';
+        img.style.width = a.w + '%'; img.style.height = a.h + '%';
+      } else {
+        img.style.left = a.cx + '%';
+        img.style.top = a.base + '%';
+        img.style.height = a.alto + '%';
+      }
       c.appendChild(img);
     });
   }
+  try { root.addEventListener && root.addEventListener('consejo-gadgets', () => { try { pintarAtrezo(); } catch (e) {} }); } catch (e) {}
   function puntosDe(p) {
     return (p && Array.isArray(p.puntos) && p.puntos.length >= 3) ? p.puntos : [];
   }

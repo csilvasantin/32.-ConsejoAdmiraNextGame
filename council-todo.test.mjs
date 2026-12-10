@@ -4,8 +4,8 @@ import './council-todo.js';
 
 const T = globalThis.CouncilTodo;
 const NOW = 1790513800;
-const leyendas = ['Steve Jobs', 'Steve Wozniak', 'Tim Cook', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'Howard Schultz', 'George Lucas'];
-const coetaneos = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive', 'Carlos Silva', 'Ryan Reynolds'];
+const leyendas = ['Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'Howard Schultz', 'George Lucas'];
+const coetaneos = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'John Lasseter', 'Jony Ive', 'Carlos Silva', 'Ryan Reynolds'];
 const sources = {
   activeWork: { ok: true, participants: [
     { family_key: 'jobs@grokbot', state: 'assigned_stale', reference: 'FLT-101116', title: 'Sincro matinal 27-sep · ArquitectoCursorCloud (Cursor Cloud) pide priorización del día.', ended_at: null },
@@ -36,7 +36,7 @@ test('trunca a 60 caracteres con elipsis', () => {
 test('cada consejero de Leyendas y Coetáneos tiene texto', () => {
   for (const [gen, list] of [['leyendas', leyendas], ['coetaneos', coetaneos]]) {
     const st = T.statusesFor(gen, list, sources, NOW);
-    assert.equal(st.length, 8);
+    assert.equal(st.length, 7); // 8 sillas, una vacante por mesa
     for (const s of st) { assert.ok(s.text && s.text.trim(), gen + ' ' + s.persona); assert.ok([...s.text].length <= 60); }
   }
 });
@@ -45,8 +45,8 @@ test('mapa real: misión, presencia, encargo, nada y sin agente', () => {
   const ley = Object.fromEntries(T.statusesFor('leyendas', leyendas, sources, NOW).map(s => [s.persona, s]));
   assert.match(ley['Steve Jobs'].text, /^FLT-101116 · Sincro matinal/);
   assert.equal(ley['George Lucas'].text, 'ahora mismo nada'); // foco de hace 2 h: no es «ahora»
-  assert.equal(ley['Tim Cook'].text, 'sin datos ahora mismo');
-  assert.equal(ley['Tim Cook'].kind, 'sin-agente');
+  assert.equal(ley['Warren Buffett'].text, 'sin datos ahora mismo');
+  assert.equal(ley['Warren Buffett'].kind, 'sin-agente');
   const co = Object.fromEntries(T.statusesFor('coetaneos', coetaneos, sources, NOW).map(s => [s.persona, s]));
   assert.equal(co['Elon Musk'].text, 'Merovingio · Grok CLI');            // deepagent de Musk, no Smith
   assert.equal(co['Jensen Huang'].text, 'Cypher · DeepAgents');          // deepagent de Huang, no ArquitectoCursorCloud
@@ -62,7 +62,7 @@ test('fuente caída → «sin datos ahora mismo», nunca vacío', () => {
   assert.ok(st.every(s => s.text === 'sin datos ahora mismo'));
   const part = T.statusesFor('leyendas', leyendas, { ...sources, presence: null }, NOW);
   assert.match(part[0].text, /^FLT-101116/);
-  assert.equal(part[7].text, 'sin datos ahora mismo');
+  assert.equal(part[6].text, 'sin datos ahora mismo');
 });
 
 test('fetchSources tolera errores de red', async () => {

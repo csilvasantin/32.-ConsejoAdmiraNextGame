@@ -7,7 +7,7 @@
  * (MCP_KEY_LASSETER / MCP_KEY_IVE) desde el 22-10-2026 (aprobado por Carlos). Sin MacBook.
  * Murati (Mira Murati, COO, coetánea) tiene silla con clave propia (MCP_KEY_MURATI) desde el
  * 26-11-2026 (aprobado por Carlos). Sin MacBook. Su deepagent es Trinity (GrokBotBox).
- * Un coetáneo nuevo (Porat, Reynolds)
+ * Un coetáneo nuevo (p. ej. Reynolds)
  * se añade en este objeto cuando tenga clave y webhook: el resto lo importa.
  * El alias de Murati es Mira / Mira Murati; no se usa «Trinity» como alias, para no
  * confundir la silla con el agente Trinity de la flota.

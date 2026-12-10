@@ -15,19 +15,26 @@ export const GENERACIONES = ['leyendas', 'coetaneos'];
 export const CONSEJEROS = [
   { rol: 'CEO', cargo: 'Chief Executive Officer', lado: 'racional', leyendas: 'Steve Jobs', coetaneos: 'Elon Musk' },
   { rol: 'CTO', cargo: 'Chief Technology Officer', lado: 'racional', leyendas: 'Steve Wozniak', coetaneos: 'Jensen Huang' },
-  { rol: 'COO', cargo: 'Chief Operations Officer', lado: 'racional', leyendas: 'Tim Cook', coetaneos: 'Mira Murati' },
-  { rol: 'CFO', cargo: 'Chief Financial Officer', lado: 'racional', leyendas: 'Warren Buffett', coetaneos: 'Ruth Porat' },
+  { rol: 'COO', cargo: 'Chief Operations Officer', lado: 'racional', leyendas: null, coetaneos: 'Mira Murati' }, // Tim Cook: baja 10-dic-2026, silla vacía
+  { rol: 'CFO', cargo: 'Chief Financial Officer', lado: 'racional', leyendas: 'Warren Buffett', coetaneos: null }, // Ruth Porat: baja 10-dic-2026, silla vacía
   { rol: 'CCO', cargo: 'Chief Creative Officer', lado: 'creativo', leyendas: 'Walt Disney', coetaneos: 'John Lasseter' },
   { rol: 'CDO', cargo: 'Chief Design Officer', lado: 'creativo', leyendas: 'Dieter Rams', coetaneos: 'Jony Ive' },
   { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: 'Howard Schultz', coetaneos: 'Carlos Silva' },
   { rol: 'CSO', cargo: 'Chief Storytelling Officer', lado: 'creativo', leyendas: 'George Lucas', coetaneos: 'Ryan Reynolds' },
 ];
 
+/** ¿Silla sin consejero? (bajas sin sustituto: COO de Leyendas y CFO de Coetáneos desde el 10-dic-2026). */
+export function sillaVacia(rol, generacion) {
+  const fila = CONSEJEROS.find((c) => c.rol === String(rol || '').toUpperCase());
+  return !!(fila && GENERACIONES.includes(generacion) && !fila[generacion]);
+}
+
 export function consejeros(generacion) {
   const gens = generacion ? [generacion] : GENERACIONES;
   const out = [];
   for (const g of gens) {
     for (const c of CONSEJEROS) {
+      if (!c[g]) continue; // silla vacía (baja sin sustituto)
       out.push({ rol: c.rol, cargo: c.cargo, lado: c.lado, generacion: g, persona: c[g],
         ficha: `https://www.admira.live/consejero.html?p=${c[g].toLowerCase().replace(/\s+/g, '-')}` });
     }
@@ -127,6 +134,7 @@ export function crearCliente(env = {}, deps = {}) {
       ),
 
     preguntarConsejero: ({ rol, mensaje, generacion = 'leyendas', llm = 'grok-4.6', contexto, max_tokens = 300 }) =>
+      sillaVacia(rol, generacion) ? Promise.reject(new Error(`la silla ${String(rol).toUpperCase()} de ${generacion} está vacía (vacante): no hay consejero a quien preguntar`)) :
       enCascada(
         () => llamar(`${askBase}/council/ask-one`, { method: 'POST', headers: cabecerasAsk(),
           body: JSON.stringify({ message: mensaje, agent_name: rol, generation: generacion, llm, max_tokens, context: contexto || null, report: false }) }),

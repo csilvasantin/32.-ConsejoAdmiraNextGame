@@ -10,7 +10,6 @@
     leyendas: [
       ['Steve Jobs', 'CEO', 'racional', ['jobs', 'steve jobs', 'steve-jobs']],
       ['Steve Wozniak', 'CTO', 'racional', ['woz', 'wozniak', 'steve wozniak', 'steve-wozniak']],
-      ['Tim Cook', 'COO', 'racional', ['cook', 'tim', 'tim cook', 'tim-cook']],
       ['Warren Buffett', 'CFO', 'racional', ['buffett', 'buffet', 'warren', 'warren buffett', 'warren-buffett']],
       ['Walt Disney', 'CCO', 'creativo', ['disney', 'walt', 'walt disney', 'walt-disney']],
       ['Dieter Rams', 'CDO', 'creativo', ['rams', 'dieter', 'dieter rams', 'dieter-rams']],
@@ -20,8 +19,7 @@
     coetaneos: [
       ['Elon Musk', 'CEO', 'racional', ['musk', 'elon', 'elon musk', 'elon-musk']],
       ['Jensen Huang', 'CTO', 'racional', ['jensen', 'huang', 'jensen huang', 'jensen-huang']],
-      ['Mira Murati', 'COO', 'racional', ['murati', 'mira', 'mira murati', 'mira-murati', 'shotwell', 'gwynne', 'gwynne shotwell', 'gwynne-shotwell']],
-      ['Ruth Porat', 'CFO', 'racional', ['porat', 'ruth', 'ruth porat', 'ruth-porat']],
+      ['Mira Murati', 'COO', 'racional', ['murati', 'mira', 'mira murati', 'mira-murati']],
       ['John Lasseter', 'CCO', 'creativo', ['lasseter', 'john', 'john lasseter', 'john-lasseter']],
       ['Jony Ive', 'CDO', 'creativo', ['ive', 'jony', 'jony ive', 'jony-ive']],
       ['Carlos Silva', 'CXO', 'creativo', ['silva', 'carlos silva', 'carlos-silva', 'csilva']],

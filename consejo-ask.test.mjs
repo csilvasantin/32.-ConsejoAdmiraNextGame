@@ -7,9 +7,14 @@ import {
   referenciaCruzada, identidadCorrecta, pareceEspanol, transcriptPublico, SESION_TURNOS_MAX,
 } from './consejo-sesion-lib.mjs';
 
-test('16 sillas canónicas: Murati COO, Carlos Silva CXO, sin Shotwell', () => {
+test('16 sillas canónicas (2 vacantes): Murati COO, Carlos Silva CXO, sin Shotwell, Cook ni Porat', () => {
   const todos = listarConsejeros();
-  assert.equal(todos.length, 16);
+  assert.equal(todos.length, 14);
+  assert.equal(listarConsejeros(null, { vacantes: true }).length, 16);
+  assert.deepEqual(fichaDe('COO', 'leyendas'), { rol: 'COO', cargo: 'Chief Operations Officer', lado: 'racional', generacion: 'leyendas', persona: null, vacante: true, silla: null, ficha: null });
+  assert.equal(fichaDe('CFO', 'coetaneos').vacante, true);
+  for (const n of ['Tim Cook', 'cook', 'Ruth Porat', 'porat', 'Gwynne Shotwell']) assert.equal(personaCanonica(n), null, n);
+  assert.ok(!todos.some((c) => /cook|porat/i.test(c.persona)));
   assert.equal(fichaDe('COO', 'coetaneos').persona, 'Mira Murati');
   assert.equal(fichaDe('CXO', 'coetaneos').persona, 'Carlos Silva');
   assert.equal(personaCanonica('Carlos Silva'), 'Carlos Silva');
@@ -119,7 +124,7 @@ test('un coincido temprano no cierra; hace falta cierre explícito tras 6 turnos
     ['Elon Musk', 'Steve, coincido: un solo producto, lo simulamos ya.'],
     ['Steve Wozniak', 'Elon, coincido, pero lo construyo simple y abierto.'],
     ['Jensen Huang', 'Yo pongo la infraestructura para medirlo hoy.'],
-    ['Tim Cook', 'Operamos con calendario y no improvisamos el cierre.'],
+    ['Warren Buffett', 'Operamos con calendario y no improvisamos el cierre.'],
     ['Mira Murati', 'Coordinamos el despliegue con el mismo tope.'],
   ];
   for (const [persona, texto] of frases) {
@@ -130,4 +135,11 @@ test('un coincido temprano no cierra; hace falta cierre explícito tras 6 turnos
   d = registrarTurno(d, { persona: 'Elon Musk', texto: 'Trato hecho. Lo desplegamos hoy en admira.live.', llm: 'grok-4.6', ms: 200 });
   assert.equal(d.estado, 'parada');
   assert.equal(d.motivo_parada, 'acuerdo');
+});
+
+test('bajas del 10-dic-2026: preguntar a una silla vacía es 404 «vacante», sin llamar a ningún modelo', async () => {
+  const { preguntarConsejero } = await import('./consejo-ask-lib.mjs');
+  for (const [rol, generacion] of [['COO', 'leyendas'], ['CFO', 'coetaneos']]) {
+    await assert.rejects(preguntarConsejero({}, { rol, generacion, mensaje: 'hola' }), (e) => e.status === 404 && e.code === 'vacante');
+  }
 });

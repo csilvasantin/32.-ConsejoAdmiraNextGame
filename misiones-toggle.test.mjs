@@ -45,6 +45,8 @@ test('t1294u: detalle solo con clic en el consejero; sin hover; × vuelve al res
 });
 
 test('t1294u: atrezo de Leyendas (lámpara, manzana, Mickey) sin capturar clics', () => {
-  for (const id of ['lampara', 'manzana', 'mickey']) assert.match(src, new RegExp("id: '" + id + "'"));
+  // Desde el 10-dic-2026 el atrezo son gadgets (assets/consejo-gadgets.js), apagados por defecto.
+  const gadgets = readFileSync(new URL('./assets/consejo-gadgets.js', import.meta.url), 'utf8');
+  for (const id of ['lampara', 'manzana', 'mickey']) assert.match(gadgets, new RegExp("id: '" + id + "'"));
   assert.match(src, /#mesa-atrezo\{[^}]*pointer-events:none/);
 });

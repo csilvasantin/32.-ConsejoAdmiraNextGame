@@ -78,10 +78,10 @@ test('consejero con bot y sin latido es libre, nunca desconocido', () => {
 });
 
 test('asiento sin bot → desconocido / amarillo', () => {
-  assert.equal(tieneBot('Tim Cook'), false);
+  assert.equal(tieneBot('Howard Schultz'), false);
   assert.equal(tieneBot('Mira Murati'), false);
-  assert.equal(clasificar({ persona: 'Tim Cook', entrada: null, ahoraS: S }), 'desconocido');
-  const s = asientoPublico({ persona: 'Tim Cook', rol: 'COO' }, { latidos: {}, bandejas: {}, ahoraS: S });
+  assert.equal(clasificar({ persona: 'Howard Schultz', entrada: null, ahoraS: S }), 'desconocido');
+  const s = asientoPublico({ persona: 'Howard Schultz', rol: 'CXO' }, { latidos: {}, bandejas: {}, ahoraS: S });
   assert.equal(s.estado, 'desconocido');
   assert.equal(s.texto, 'desconocido');
 });
@@ -130,12 +130,13 @@ test('hora de Madrid: mismo día solo HH:MM; otro día con fecha', () => {
 
 test('armarMesa cubre las dos generaciones y todos los papeles tienen posición', () => {
   const d = armarMesa({ latidos: { Wozniak: { modo: 'trabajando', mision: 'globo', encargo: 1, at: S - 10, hasta: S + 100 } }, bandejas: {}, ahoraMs: AHORA });
-  assert.equal(d.mesa.leyendas.length, 8);
+  assert.equal(d.mesa.leyendas.length, 7);
   assert.equal(d.mesa.coetaneos.length, 6);
+  assert.ok(!d.mesa.leyendas.some((s) => s.persona === 'Tim Cook'), 'COO de Leyendas vacante');
   const woz = d.mesa.leyendas.find((s) => s.persona === 'Steve Wozniak');
   assert.equal(woz.estado, 'trabajando');
-  const cook = d.mesa.leyendas.find((s) => s.persona === 'Tim Cook');
-  assert.equal(cook.estado, 'desconocido');
+  const schultz = d.mesa.leyendas.find((s) => s.persona === 'Howard Schultz');
+  assert.equal(schultz.estado, 'desconocido');
   for (const gen of Object.keys(MESA)) {
     for (const s of MESA[gen]) {
       const p = PAPEL_POS[gen][s.persona];
@@ -159,7 +160,7 @@ test('halos: folio o placa con polígono real; flecha en la cabeza; sin silueta'
   const L = PAPEL_POS.leyendas;
   assert.equal(L['Steve Jobs'].sobre, 'papel');
   assert.equal(L['Steve Wozniak'].sobre, 'papel');
-  assert.equal(L['Tim Cook'].sobre, 'ninguno');
+  assert.ok(!L['Tim Cook'], 'COO de Leyendas vacante: sin halo');
   assert.equal(L['Dieter Rams'].sobre, 'papel');
   assert.equal(L['Howard Schultz'].sobre, 'ninguno');
   assert.equal(L['George Lucas'].sobre, 'papel');
@@ -172,16 +173,13 @@ test('halos: folio o placa con polígono real; flecha en la cabeza; sin silueta'
     }
   }
   // Asignación r137 era incorrecta: el fajo del frente izquierdo está junto al
-  // codo de Jobs; el folio con clip lo toca Woz. Cook no está en la foto.
+  // codo de Jobs; el folio con clip lo toca Woz. La COO de Leyendas está vacante.
   const jobs = L['Steve Jobs'];
   assert.ok(jobs.y > 68 && jobs.x > 18 && jobs.x < 28, 'Jobs ilumina el fajo del frente, no su silueta');
   assert.ok(jobs.flecha && jobs.flecha.y < 42 && jobs.flecha.x < 14, 'flecha de Jobs sobre su cabeza');
   const woz = L['Steve Wozniak'];
   assert.ok(woz.y < 65 && woz.w < 10, 'Woz ilumina el folio de sus manos, no el fajo del frente');
   assert.ok(woz.flecha && woz.flecha.y < 34 && woz.flecha.x > 18 && woz.flecha.x < 25, 'flecha de Woz sobre su cabeza');
-  const cook = L['Tim Cook'];
-  assert.equal(cook.flecha, null, 'Cook no está en la foto: sin flecha');
-  assert.equal(cook.puntos.length, 0);
   const buffett = L['Warren Buffett'];
   assert.ok(buffett.x < 45 && buffett.y > 48, 'Buffett en sus folios, no en el cuerpo de Y');
   assert.equal(L['Carlos Silva'].nuncaFlecha, true, 'Carlos Y-3, en el centro, nunca flecha');
@@ -215,7 +213,7 @@ test('solo los consejeros activos llevan flecha; sin halo de papeles; Carlos nun
   const L = PAPEL_POS.leyendas;
   // Jobs, Woz, Disney y Lucas llevan flecha. Buffett y Rams no están activados
   // (Carlos lo pidió antes; reaparecieron al abrir el ranking de 6). Carlos (Y-3) nunca.
-  // Cook y Schultz no están en la foto.
+  // Schultz no está en la foto; la COO de Leyendas está vacante.
   assert.deepEqual(
     Object.keys(L).filter((n) => llevaFlecha(n)),
     ['Steve Jobs', 'Steve Wozniak', 'Walt Disney', 'George Lucas'],
@@ -228,7 +226,7 @@ test('solo los consejeros activos llevan flecha; sin halo de papeles; Carlos nun
   assert.equal(esActivo('Carlos Silva'), true);
   assert.equal(nuncaFlecha('Carlos Silva'), true);
   assert.equal(llevaFlecha('Carlos Silva'), false);
-  for (const n of ['Warren Buffett', 'Dieter Rams', 'Howard Schultz', 'Tim Cook']) {
+  for (const n of ['Warren Buffett', 'Dieter Rams', 'Howard Schultz']) {
     assert.equal(esActivo(n), false, n);
     assert.equal(llevaFlecha(n), false, n);
     assert.equal(llevaHalo(n), false, n);
@@ -271,14 +269,14 @@ test('flecha y papeles de un consejero leen el mismo mapa de estado', () => {
 });
 
 
-test('el ranking de hoy es por mesa de 6: leyendas y coetáneos, no Cook ni Carlos', () => {
+test('el ranking de hoy es por mesa de 6: leyendas y coetáneos, no Schultz ni Carlos', () => {
   assert.equal(CONSEJO_RANKING_TOTAL, 6);
   assert.deepEqual(CONSEJO_RANKING, [
     'Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'George Lucas',
     'Elon Musk', 'Jensen Huang', 'Mira Murati', 'John Lasseter', 'Jony Ive', 'Ryan Reynolds',
   ]);
   for (const n of CONSEJO_RANKING) assert.equal(enRanking(n), true, n);
-  for (const n of ['Carlos Silva', 'Tim Cook', 'Howard Schultz']) {
+  for (const n of ['Carlos Silva', 'Tim Cook', 'Ruth Porat', 'Howard Schultz']) {
     assert.equal(enRanking(n), false, n);
   }
 });
@@ -410,7 +408,7 @@ test('armarMesa recuenta por mesa de 6; la etiqueta es solo el número; PRs y Yo
   assert.equal(por['John Lasseter'].hoy.n, 0);
   assert.equal(por['Mira Murati'].hoy.n, 0);
   assert.equal(por['Ryan Reynolds'].hoy.n, 0);
-  assert.equal(por['Tim Cook'].hoy.etiqueta, null, 'Cook no entra en el ranking de leyendas');
+  assert.equal(por['Howard Schultz'].hoy.etiqueta, null, 'Schultz no entra en el ranking de leyendas');
   const sinFuentes = armarMesa({
     latidos: {},
     bandejas: { Huang: null },
@@ -546,7 +544,7 @@ test('proyecto del latido vigente se publica; el caducado queda atenuado; sin da
   const vacio = asientoPublico({ persona: 'George Lucas', rol: 'CSO' }, { latidos: { Lucas: { modo: 'reposo', at: S - 100 } }, bandejas: {}, ahoraS: S });
   assert.deepEqual(vacio.proyecto, { nombre: null, vigente: false });
 
-  const sinBot = asientoPublico({ persona: 'Tim Cook', rol: 'COO' }, { latidos: {}, bandejas: {}, ahoraS: S });
+  const sinBot = asientoPublico({ persona: 'Howard Schultz', rol: 'CXO' }, { latidos: {}, bandejas: {}, ahoraS: S });
   assert.deepEqual(sinBot.proyecto, { nombre: null, vigente: false });
 });
 

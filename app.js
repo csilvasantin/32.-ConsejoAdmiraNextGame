@@ -141,25 +141,31 @@
 
     // All 16 council members — mixed council (racional left/red + creativo right/blue)
     // 1 consejero = 1 máquina. Sin máquina = sin conexión (gris)
+    // Sillas vacías (bajas sin sustituto, 10-dic-2026): mismo mapa que consejo-sillas-lib.mjs.
+    const VACANTES = [
+        { name: "COO", role: "Chief Operations Officer", side: "racional", gen: "leyendas" },
+        { name: "CFO", role: "Chief Financial Officer",  side: "racional", gen: "coetaneos" },
+    ];
+    window.COUNCIL_VACANTES = VACANTES;
     const COUNCIL = [
         // ── Racional ── Leyendas ── (sillas rojas, izquierda)
         { name: "CEO", role: "Chief Executive Officer",   persona: "Steve Jobs",      side: "racional", gen: "leyendas", icon: "🏛️", machineId: "admira-macbookair16",       machine: "MacBook Air 16",       member: "Carlos",         pair: "CSO", pairPersona: "George Lucas",    territory: "Producto, criterio y foco extremo" },
         { name: "CTO", role: "Chief Technology Officer",  persona: "Steve Wozniak",   side: "racional", gen: "leyendas", icon: "⚙️", machineId: "admira-macbookpronegro14",  machine: "MacBook Pro Negro 14", member: "Carlos Silva",   pair: "CCO", pairPersona: "Walt Disney",      territory: "Ingenio tecnico y elegancia al construir" },
-        { name: "COO", role: "Chief Operations Officer",  persona: "Tim Cook",        side: "racional", gen: "leyendas", icon: "📋", machineId: "admira-macbookairplata",    machine: "MacBook Air Plata",    member: "Nines",          pair: "CXO", pairPersona: "Howard Schultz",   territory: "Escala, disciplina y excelencia operativa" },
+        // COO de Leyendas: silla vacía desde el 10-dic-2026 (baja de Tim Cook, sin sustituto). La pinta VACANTES.
         { name: "CFO", role: "Chief Financial Officer",   persona: "Warren Buffett",  side: "racional", gen: "leyendas", icon: "💰", machineId: "admira-macmini",            machine: "Mac Mini",             member: "Braulio Blanco", pair: "CDO", pairPersona: "Dieter Rams",      territory: "Capital, paciencia y sostenibilidad" },
         // ── Creativo ── Leyendas ── (sillas azules, derecha)
         { name: "CCO", role: "Chief Creative Officer",    persona: "Walt Disney",     side: "creativo", gen: "leyendas", icon: "💡", machineId: "admira-macbookairluna",    machine: "MacBook Air Luna",   member: "Cesar",          pair: "CTO", pairPersona: "Steve Wozniak",    territory: "Mundo de marca y experiencia memorable" },
         { name: "CDO", role: "Chief Design Officer",      persona: "Dieter Rams",     side: "creativo", gen: "leyendas", icon: "🎨", machineId: "admira-macbookairazul",     machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Warren Buffett",   territory: "Orden, funcion y claridad radical" },
-        { name: "CXO", role: "Chief Experience Officer",  persona: "Howard Schultz",  side: "creativo", gen: "leyendas", icon: "🧭", machineId: "admira-pctwin",             machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Tim Cook",          territory: "Escenografia, inmersion y cohesion sensorial" },
+        { name: "CXO", role: "Chief Experience Officer",  persona: "Howard Schultz",  side: "creativo", gen: "leyendas", icon: "🧭", machineId: "admira-pctwin",             machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Silla vacía",       territory: "Escenografia, inmersion y cohesion sensorial" },
         { name: "CSO", role: "Chief Storytelling Officer", persona: "George Lucas",    side: "creativo", gen: "leyendas", icon: "📖", machineId: "admira-macbookaircrema",    machine: "MacBook Air Crema",    member: "Carla Rosa",     pair: "CEO", pairPersona: "Steve Jobs",        territory: "Storyworld, expansion y coherencia narrativa" },
         // ── Racional ── Coetáneos ── (sillas rojas, izquierda)
         { name: "CEO", role: "Chief Executive Officer",   persona: "Elon Musk",       side: "racional", gen: "coetaneos", icon: "🏛️", machineId: "admira-macbookair16",      machine: "MacBook Air 16",       member: "Carlos",         pair: "CSO", pairPersona: "Ryan Reynolds",    territory: "Innovacion radical y vision de futuro" },
         { name: "CTO", role: "Chief Technology Officer",  persona: "Jensen Huang",    side: "racional", gen: "coetaneos", icon: "⚙️", machineId: "admira-macbookpronegro14", machine: "MacBook Pro Negro 14", member: "Carlos Silva",   pair: "CCO", pairPersona: "John Lasseter",    territory: "IA, GPUs y plataformas de computo" },
         { name: "COO", role: "Chief Operations Officer",  persona: "Mira Murati", side: "racional", gen: "coetaneos", icon: "📋", machineId: "admira-macbookairplata",   machine: "MacBook Air Plata",    member: "Nines",          pair: "CXO", pairPersona: "Carlos Silva",     territory: "Ejecucion a escala y logistica" },
-        { name: "CFO", role: "Chief Financial Officer",   persona: "Ruth Porat",      side: "racional", gen: "coetaneos", icon: "💰", machineId: "admira-macmini",           machine: "Mac Mini",             member: "Braulio Blanco", pair: "CDO", pairPersona: "Jony Ive",          territory: "Gestion financiera y crecimiento sostenible" },
+        // CFO de Coetáneos: silla vacía desde el 10-dic-2026 (baja de Ruth Porat, sin sustituto). La pinta VACANTES.
         // ── Creativo ── Coetáneos ── (sillas azules, derecha)
         { name: "CCO", role: "Chief Creative Officer",    persona: "John Lasseter",   side: "creativo", gen: "coetaneos", icon: "💡", machineId: "admira-macbookairluna",   machine: "MacBook Air Luna",   member: "Cesar",          pair: "CTO", pairPersona: "Jensen Huang",     territory: "Animacion, storytelling y creatividad" },
-        { name: "CDO", role: "Chief Design Officer",      persona: "Jony Ive",        side: "creativo", gen: "coetaneos", icon: "🎨", machineId: "admira-macbookairazul",    machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Ruth Porat",        territory: "Diseno industrial y simplicidad" },
+        { name: "CDO", role: "Chief Design Officer",      persona: "Jony Ive",        side: "creativo", gen: "coetaneos", icon: "🎨", machineId: "admira-macbookairazul",    machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Silla vacía",        territory: "Diseno industrial y simplicidad" },
         { name: "CXO", role: "Chief Experience Officer",  persona: "Carlos Silva",    side: "creativo", gen: "coetaneos", icon: "🧭", machineId: "admira-pctwin",            machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Mira Murati",  territory: "Experiencia y espacio vivido" },
         { name: "CSO", role: "Chief Storytelling Officer", persona: "Ryan Reynolds",   side: "creativo", gen: "coetaneos", icon: "📖", machineId: "admira-macbookaircrema",   machine: "MacBook Air Crema",    member: "Carla Rosa",     pair: "CEO", pairPersona: "Elon Musk",         territory: "Marketing viral y narrativa de marca" },
     ];
@@ -168,7 +174,6 @@
     const GREETINGS = {
         "Steve Jobs":      "La gente no sabe lo que quiere hasta que se lo enseñas. ¿Qué vamos a crear?",
         "Steve Wozniak":   "Si es elegante por dentro, lo demás llega solo. ¿Qué construimos?",
-        "Tim Cook":        "La excelencia operativa no es glamour, es disciplina. Dime el reto.",
         "Warren Buffett":  "El tiempo es amigo del buen negocio. ¿Dónde ponemos el capital?",
         "Walt Disney":     "Si lo puedes soñar, lo puedes hacer. ¿Qué historia contamos?",
         "Dieter Rams":     "Menos, pero mejor. ¿Qué quitamos para que esto brille?",
@@ -177,7 +182,6 @@
         "Elon Musk":       "Pensemos desde los primeros principios. ¿Qué límite rompemos?",
         "Jensen Huang":    "Cuanto más cómputo, más adelante vamos. ¿Qué escalamos?",
         "Mira Murati": "La inteligencia se construye con rigor. ¿Qué vamos a entrenar y hasta dónde?",
-        "Ruth Porat":      "Crecer con cabeza. ¿Qué números sostienen esta idea?",
         "John Lasseter":   "El arte humaniza la tecnología. ¿Qué vamos a emocionar?",
         "Jony Ive":        "El cuidado se nota en lo que no se ve. ¿Qué hacemos inevitable?",
         "Ryan Reynolds":   "Si no es memorable, no existe. ¿Cómo lo hacemos viral?",
@@ -196,7 +200,6 @@
             "Elon Musk":       { alias: "Merovingio", channel: "Merovingio" },
             "Jensen Huang":    { alias: "Cypher",     channel: "Cypher" },
             "Mira Murati": { alias: "Trinity",    channel: "Trinity" },
-            "Ruth Porat":      { alias: "Oráculo",    channel: "Oraculo" },
             "John Lasseter":   { alias: "Mouse",      channel: "Mouse" },
             "Jony Ive":        { alias: "Arquitecto", channel: "Arquitecto" },
             "Carlos Silva":    { alias: "Link",       channel: "Link" },
@@ -222,7 +225,7 @@
     const NAMEPLATE_POS = {
         leyendas: [
             // Racional (left/red) — posiciones sobre la cabeza de cada personaje.
-            // En la foto no están Tim Cook ni Howard Schultz.
+            // En la foto no está Howard Schultz; la COO de Leyendas está vacante (baja de Tim Cook, 10-dic-2026).
             // Disney ocupa la silla que era de Schultz (derecha, traje y bigote).
             { role: "CEO", persona: "Steve Jobs",      x: 10, y: 38, machineId: "admira-macbookair16",      body: { left: 7,  top: 44, width: 7,  height: 17 } },
             { role: "CTO", persona: "Steve Wozniak",   x: 20, y: 32, machineId: "admira-macbookpronegro14", body: { left: 18, top: 36, width: 8,  height: 21 } },
@@ -260,7 +263,7 @@
     let currentGen = "leyendas";
     let speakerTurnMap = {};
     let activeLegendPersona = "Steve Jobs";
-    const COUNCIL_IMAGE_VERSION = "20261114-mesa4";
+    const COUNCIL_IMAGE_VERSION = "20261210-gadgets";
     const LEGEND_MANDATES = {
         "Steve Jobs": {
             short: "foco producto",
@@ -269,10 +272,6 @@
         "Steve Wozniak": {
             short: "ingeniería honesta",
             prompt: "Steve Wozniak, revisa la solución como sistema: ¿qué arquitectura simple, robusta y divertida permitiría construirlo sin deuda innecesaria?"
-        },
-        "Tim Cook": {
-            short: "operación y escala",
-            prompt: "Tim Cook, conviértelo en plan operativo: responsables, secuencia, riesgos de ejecución y métrica de control."
         },
         "Warren Buffett": {
             short: "capital paciente",
@@ -624,6 +623,17 @@
 
             if (member.side === "creativo") creativoHtml.push(html);
             else racionalHtml.push(html);
+        });
+        // Bajas sin sustituto (10-dic-2026): la silla se ve, pero vacía.
+        VACANTES.filter(v => v.gen === currentGen).forEach(v => {
+            const html = `<div class="member-row nameplate-gray member-vacante" data-vacante="${v.name}">
+                    <span class="member-icon" title="Silla vacía">🪑</span>
+                    <div class="member-info">
+                        <div class="member-name">${v.name} — Silla vacía</div>
+                        <div class="member-role">${v.role} · vacante</div>
+                    </div>
+                </div>`;
+            if (v.side === "creativo") creativoHtml.push(html); else racionalHtml.push(html);
         });
 
         // Una sola escritura DOM por panel (evita O(n²) y recrear miniaturas cada ciclo)
@@ -5031,6 +5041,20 @@
        alternar Leyendas/Coetáneos y una copia se quedaría en la de arranque. */
     try { Object.defineProperty(window, 'currentGenPublic', { get: () => currentGen, configurable: true }); }
     catch (e) { window.currentGenPublic = currentGen; }
+    /* Menú oculto de la H (assets/consejo-menu-h.js, Carlos 10-dic-2026): interacciones básicas con las dos mesas
+       sin tocar el resto de la UI. Cambiar de mesa va por el mismo comando que los cuadros (/leyendas, /coetaneos). */
+    window.CouncilMenuH = {
+        mesa: () => currentGen,
+        miembros: (gen) => COUNCIL.filter(m => m.gen === (gen || currentGen)).map(m => ({ persona: m.persona, cargo: m.name, rol: m.role, lado: m.side })),
+        vacantes: (gen) => VACANTES.filter(v => v.gen === (gen || currentGen)).map(v => ({ cargo: v.name, rol: v.role, lado: v.side })),
+        cambiarMesa: (gen) => { if (["leyendas", "coetaneos"].includes(gen) && gen !== currentGen) handleCliCommandBase("/" + gen); },
+        preguntar: (persona) => {
+            const btn = document.querySelector('.verb-btn[data-verb="preguntar"]');
+            if (btn && currentVerb !== 'preguntar') selectVerb(btn);
+            selectAgentByPersona(persona);
+        },
+        ficha: (persona) => openFichaConsejero(persona),
+    };
     /* Puerta para el mapa: fija el tema y lanza el debate. Va por aquí y no desde
        el módulo porque `currentProject` es un `let` de este fichero y no vive en
        window. De paso evita el window.prompt() de DEBATIR, que bloquea la pestaña:
@@ -6747,7 +6771,7 @@
   // Personas Matrix ligadas a los coetáneos del Consejo (espejo de MATRIX_LINKS).
   var COETANEOS = [
     {name:"Elon Musk",persona:"Merovingio"},{name:"Jensen Huang",persona:"Cypher"},
-    {name:"Mira Murati",persona:"Trinity"},{name:"Ruth Porat",persona:"Oráculo"},
+    {name:"Mira Murati",persona:"Trinity"},
     {name:"John Lasseter",persona:"Mouse"},{name:"Jony Ive",persona:"Arquitecto"},
     {name:"Carlos Silva",persona:"Link"}
   ];

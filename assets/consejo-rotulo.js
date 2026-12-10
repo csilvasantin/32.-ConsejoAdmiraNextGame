@@ -10,7 +10,6 @@
   var TITULO = { /* cargos retirados: solo se muestra el nombre */
     "Steve Jobs": "Chief Executive Officer",
     "Steve Wozniak": "Chief Technology Officer",
-    "Tim Cook": "Chief Operations Officer",
     "Warren Buffett": "Chief Financial Officer",
     "Walt Disney": "Chief Creative Officer",
     "Dieter Rams": "Chief Design Officer",
@@ -19,7 +18,6 @@
     "Elon Musk": "Chief Executive Officer",
     "Jensen Huang": "Chief Technology Officer",
     "Mira Murati": "Chief Operations Officer",
-    "Ruth Porat": "Chief Financial Officer",
     "John Lasseter": "Chief Creative Officer",
     "Jony Ive": "Chief Design Officer",
     "Carlos Silva": "Chief Experience Officer",

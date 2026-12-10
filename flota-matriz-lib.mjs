@@ -42,7 +42,7 @@ export const MAPA = {
 export const POOL_MEROVINGIO = ["Musk", "Huang", "Grok Bot (Consejo)", "Grok Bot"];
 /** r6 (Carlos, 13:01): solo 2 consejeros principales por cuenta van en Grok Bot de pago: Musk + Huang (csilvasantin,
  *  pool de Merovingio) y Jobs + Wozniak (csilva@admira.com, Grok de Smith). TODOS los demás del Consejo (Murati,
- *  Porat, Lasseter, Ive, Reynolds, Cook, Buffett, Disney, Rams, Schultz, Lucas… y cualquiera nuevo en
+ *  Lasseter, Ive, Reynolds, Buffett, Disney, Rams, Schultz, Lucas… y cualquiera nuevo en
  *  mcp/server/src/consejo.js) van por defecto en Nemotron 3 Ultra GRATIS; si consumen Grok Bot de pago, en rojo. */
 export const CONSEJEROS_PRINCIPALES = ["Musk", "Huang", "Jobs", "Wozniak"];
 const apellido = (n) => String(n || "").trim().split(/\s+/).pop();
@@ -84,7 +84,6 @@ export function persona(n) {
   if (/merovingio/.test(k)) return "Merovingio";
   if (/^elon/.test(k)) return "Musk";
   if (/^jensen/.test(k)) return "Huang";
-  if (/^(gwynne|shotwell|gwynneshotwell)$/.test(k)) return "Murati";
   const todas = [...PERSONAS, ...PERSONAS_EXTRA()];
   // «Mira Murati», «Ryan Reynolds» → apellido del Consejo.
   const ap = llave(apellido(n));

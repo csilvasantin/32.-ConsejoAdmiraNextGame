@@ -909,20 +909,34 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
 #ventdemo.vd-busy,#ventdemo.vd-busy *{cursor:wait}
 /* Demo Universidad Entreno (Carlos 10-dic-2026) */
-#entdemo.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
-#entdemo .ue-intro{margin:0 0 6px;line-height:14px}
-#entdemo .ue-fila{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}
-#entdemo .ue-fila select{font:11px 'MS Sans Serif',Tahoma,sans-serif;min-width:170px}
-#entdemo .ue-tag{font-weight:bold;color:#000080}
-#entdemo .ue-lista{border:2px inset #fff;background:#fff;padding:4px;margin:0 0 6px}
-#entdemo .ue-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
-#entdemo .ue-fan img,#entdemo .ue-fan .ue-ph{width:32px;height:32px;border-radius:50%;background:#000;flex:none;box-sizing:border-box}
-#entdemo .ue-fan .ue-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 9px/30px Tahoma,sans-serif;text-align:center}
-#entdemo .ue-fan span.ue-n{flex:none;width:92px}
-#entdemo .ue-fan span.ue-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#entdemo .ue-vacio{color:#800000}
-#entdemo .ue-nota{margin:0 0 4px;color:#404040;font-size:10px;line-height:12px}
-#entdemo.ue-busy,#entdemo.ue-busy *{cursor:wait}
+#ventdemo .vd-modos{display:flex;align-items:center;gap:6px;margin:0 0 6px}
+#ventdemo .vd-modo{min-width:92px;font-weight:bold}
+#ventdemo .vd-modo.on{border-style:inset;background:#fff;color:#000080}
+#ventdemo .vd-modo-txt{color:#404040;font-size:10px;line-height:12px}
+#ventdemo .ue-fila{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+#ventdemo .ue-fila select{font:11px 'MS Sans Serif',Tahoma,sans-serif;min-width:120px;max-width:190px}
+#ventdemo .ue-fila{gap:5px;margin:0 0 4px}
+#ventdemo .ue-fila .btn{padding:1px 6px}
+#ventdemo .vd-modos{margin:0 0 4px}
+#ventdemo .vd-intro{margin:0 0 4px}
+#ventdemo .ue-tag{font-weight:bold;color:#000080}
+#ventdemo .ue-nums{display:inline-flex;gap:2px}
+#ventdemo .ue-nums .btn{min-width:24px;padding:1px 4px}
+#ventdemo .ue-nums .btn.on{border-style:inset;background:#fff;color:#000080;font-weight:bold}
+#ventdemo #vdPanelEntreno{position:relative}
+#ventdemo .ue-rejilla{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;border:2px outset #fff;background:#fff;padding:2px;margin:0;position:absolute;left:0;right:0;z-index:6;box-shadow:2px 2px 0 #000}
+#ventdemo .ue-rejilla button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0;border:1px solid transparent;background:none;font:9px/10px Tahoma,sans-serif;cursor:pointer;min-width:0}
+#ventdemo .ue-rejilla button.on{border-color:#000080;background:#dfe6ff}
+#ventdemo .ue-rejilla img,#ventdemo .ue-rejilla .ue-ph{width:28px;height:28px;border-radius:50%;background:#000;box-sizing:border-box}
+#ventdemo .ue-rejilla span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ventdemo .ue-lista{border:2px inset #fff;background:#fff;padding:2px;margin:0 0 4px}
+#ventdemo .ue-fan{display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;line-height:13px;cursor:pointer}
+#ventdemo .ue-fan.on{background:#dfe6ff;outline:1px solid #000080}
+#ventdemo .ue-fan img,#ventdemo .ue-fan .ue-ph{width:22px;height:22px;border-radius:50%;background:#000;flex:none;box-sizing:border-box}
+#ventdemo .ue-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 8px/20px Tahoma,sans-serif;text-align:center}
+#ventdemo .ue-fan span.ue-n{flex:none;width:118px}
+#ventdemo .ue-fan span.ue-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ventdemo .ue-vacio{color:#800000}
 
 #pandemo.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
 #pandemo .pd-intro{margin:0 0 6px;line-height:14px}
@@ -2903,44 +2917,46 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <p class="asist-nota">Las caras son las de Admira (Admirito y sus pieles). Aparecen en una ventana más del escritorio: nunca fijas encima de los players. También por Ejecutar: <b>admirito</b>, <b>bugito</b>, <b>asistentes</b>.</p>
     </div>
   </div>
-  <div id="ventdemo" class="win dlg" style="left:140px;top:48px;width:640px;display:none" aria-label="Demo Ventiladores">
+  <div id="ventdemo" class="win dlg" style="left:140px;top:30px;width:640px;display:none" aria-label="Demo Ventiladores">
     <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x gap" data-close="ventdemo">×</span></div>
     <div class="body">
-      <p class="vd-intro">Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.</p>
-      <div class="vd-cols" id="vdCols"></div>
+      <div class="vd-modos" role="radiogroup" aria-label="Modo de la demo">
+        <button class="btn vd-modo on" id="vdModoConsejo" data-modo="consejo" type="button" role="radio" aria-checked="true" title="Un consejero por ventilador">Consejo</button>
+        <button class="btn vd-modo" id="vdModoEntreno" data-modo="entreno" type="button" role="radio" aria-checked="false" title="Un consejero y su playlist por hashtag en los ventiladores">Entreno</button>
+        <span class="vd-modo-txt" id="vdModoTxt"></span>
+      </div>
+      <p class="vd-intro" id="vdIntro"></p>
+      <div id="vdPanelConsejo">
+        <div class="vd-cols" id="vdCols"></div>
+        <div class="vd-acc vd-consejeros" id="vdConsejeros" style="display:none">
+          <span>Consejeros por ventilador · tecla H abre o cierra · se recuerda</span>
+          <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
+        </div>
+      </div>
+      <div id="vdPanelEntreno" style="display:none">
+        <div class="ue-fila">
+          <label for="ueConsejero">Consejero</label><select id="ueConsejero"></select>
+          <label for="ueMaquina">Ventiladores de</label><select id="ueMaquina"><option value="01">AdmiraNeXT01 · Leyendas</option><option value="05">AdmiraNeXT05 · Coetáneos</option></select>
+          <span class="ue-tag" id="ueTag">#csilva</span>
+          <button class="btn" id="ueRetratos" type="button" title="Rejilla de retratos (tecla H)">Retratos (H)</button>
+        </div>
+        <div class="ue-rejilla" id="ueRejilla" style="display:none"></div>
+        <div class="ue-fila">
+          <span>Consejero en el ventilador</span><span class="ue-nums" id="ueFans" role="radiogroup" aria-label="Ventilador del consejero"></span>
+          <span class="vd-modo-txt">o clic en la lista</span>
+        </div>
+        <div class="ue-lista" id="ueLista"></div>
+      </div>
       <div class="vd-acc">
         <button class="btn" id="vdActivar" type="button">Activar</button>
         <button class="btn" id="vdDesactivar" type="button">Desactivar</button>
+        <button class="btn" id="ueLeer" type="button" title="Vuelve a leer la playlist #hashtag en admira.tv" style="display:none">Releer playlist</button>
         <button class="btn" id="vdCerrar" type="button">Cerrar</button>
         <span class="vd-sep" aria-hidden="true"></span>
         <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
       </div>
-      <div class="vd-acc vd-consejeros" id="vdConsejeros" style="display:none">
-        <span>Consejeros por ventilador · tecla H abre o cierra · se recuerda</span>
-        <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
-      </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
-    </div>
-  </div>
-  <div id="entdemo" class="win dlg" style="left:120px;top:36px;width:640px;display:none" aria-label="Demo Universidad Entreno">
-    <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Universidad Entreno</span><span class="x" data-min="entdemo">_</span><span class="x gap" data-close="entdemo">×</span></div>
-    <div class="body">
-      <p class="ue-intro">Así entrenan los consejeros: el <b>ventilador 1</b> es el consejero y los otros <b>6</b> reproducen, uno por ventilador, su playlist de admira.tv por hashtag. Con más de 6 contenidos se alternan solos.</p>
-      <div class="ue-fila">
-        <label for="ueConsejero">Consejero</label><select id="ueConsejero"></select>
-        <label for="ueMaquina">Ventiladores de</label><select id="ueMaquina"><option value="01">AdmiraNeXT01 · Leyendas</option><option value="05">AdmiraNeXT05 · Coetáneos</option></select>
-        <span class="ue-tag" id="ueTag">#csilva</span>
-      </div>
-      <div class="ue-lista" id="ueLista"></div>
-      <div class="vd-acc">
-        <button class="btn" id="ueActivar" type="button">Activar entreno</button>
-        <button class="btn" id="ueDesactivar" type="button">Desactivar</button>
-        <button class="btn" id="ueLeer" type="button" title="Vuelve a leer la playlist #hashtag en admira.tv">Releer playlist</button>
-        <button class="btn" id="ueCerrar" type="button">Cerrar</button>
-      </div>
-      <p class="vd-estado" id="ueEstado" role="status">Elige un consejero. La primera vez que actives se abre admira.store para dar el pase (1 h).</p>
-      <p class="ue-nota">Los ventiladores no leen admira.tv: reproducen piezas del Stock por id. Se lee la playlist #hashtag (player virtual-win95) y se manda cada pieza al ventilador que toca. La rotación (más de 6) funciona con esta ventana abierta y el pase vigente. «Desactivar» devuelve lo que había antes.</p>
     </div>
   </div>
   <div id="convw" class="win dlg" style="left:6px;top:6px;width:628px;height:440px;display:none" aria-label="Conversaciones">
@@ -12549,7 +12565,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
-  if(d.action==='demo-universidad-entreno'){ openDemoEntreno(); return; }
+  if(d.action==='demo-universidad-entreno'){ openDemoVentiladores('entreno'); return; } /* acción antigua: abre la unificada en modo Entreno */
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
@@ -12563,7 +12579,7 @@ function openStartDemo(d){
    AdmiraNeXT01 y los Coetáneos en los 7 de AdmiraNeXT05, un retrato por ventilador. Datos y escenas en
    win95-demo-ventiladores-lib.mjs; aquí la ventana, el pase «consejo» de admira.store (1 h) y los POST escena.
    Lo que había antes lo guarda el servidor de cada máquina al activar (POST /demo) y vuelve al desactivar desde cualquier navegador. */
-var VD={pase:'',exp:0,wired:false,busy:false};
+var VD={pase:'',exp:0,wired:false,busy:false,modo:'consejo'};
 function vdLib(){ return window.Win95DemoVent||null; }
 function vdStatus(t){ var s=qs('#vdEstado'); if(s) s.textContent=t; }
 function vdPase(){
@@ -12613,6 +12629,7 @@ function vdConfirmar(accion,rs){
   })).then(function(out){ vdStatus(L.textoAplicada(accion,out.map(vdFila))); return out; });
 }
 function vdActivar(){
+  if(VD.modo==='entreno'){ ueActivar(); return; }
   var L=vdLib(); if(!L){ vdStatus('Cargando…'); return; } if(VD.busy) return;
   vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
@@ -12628,6 +12645,7 @@ function vdActivar(){
     .then(function(){ vdBusy(false); });
 }
 function vdDesactivar(){
+  if(VD.modo==='entreno'){ ueDesactivar(); return; }
   var L=vdLib(); if(!L||VD.busy) return;
   var previo=vdPrevio();
   vdBusy(true,'Pidiendo el pase de admira.store…');
@@ -12669,6 +12687,7 @@ function vdElegir(clave,n,nombre){
 }
 /* ¿La ventana está delante? (la de mayor z-index entre las visibles; también cuenta si está dentro de #desk y no inactiva). */
 function vdMenuToggle(forzar){
+  if(VD.modo==='entreno'){ ueRejillaToggle(forzar); return; } /* en Entreno, la H abre o cierra el selector de consejero */
   VD.menu=(forzar===undefined)?!VD.menu:!!forzar;
   vdPintar();
   var box=qs('#vdConsejeros'); if(box) box.style.display=VD.menu?'flex':'none';
@@ -12711,6 +12730,8 @@ function vdCablear(){
   qs('#vdGemelo01').addEventListener('click',function(){ vdAbrirGemelo('01'); });
   qs('#vdGemelo05').addEventListener('click',function(){ vdAbrirGemelo('05'); });
   var sr=qs('#vdSerie'); if(sr) sr.addEventListener('click',vdSerie);
+  qsa('.vd-modo',w).forEach(function(b){ b.addEventListener('click',function(){ vdSetModo(b.getAttribute('data-modo')); }); });
+  ueCablear();
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey) return;
     if(e.key!=='h'&&e.key!=='H') return;
@@ -12727,26 +12748,45 @@ function vdRefrescar(){
     if(!VD.busy) vdStatus(on.length?'Demo activa en '+on.map(function(m){ return m.nombre; }).join(' y ')+' · Desactivar devuelve la playlist de antes':'');
   });
 }
-function openDemoVentiladores(){
+/* Modo de la ventana (Consejo | Entreno): se recuerda en localStorage; un solo Activar / Desactivar, un solo pase «consejo». */
+var VD_MODOS={
+  consejo:{txt:'Un consejero en cada ventilador',intro:'Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.'},
+  entreno:{txt:'Un consejero + su playlist por hashtag',intro:'El <b>consejero</b> aparece en el <b>ventilador</b> que elijas (1 a 7) y los otros <b>6</b> reproducen su playlist de admira.tv por hashtag; con más de 6 contenidos se alternan cada 45 s.'}
+};
+function vdModoGuardado(){ var L=ueLib(); try{ var v=localStorage.getItem(L?L.CLAVE_MODO:'admira:ventiladores:modo'); return L?L.leerModo(v):(v==='entreno'?'entreno':'consejo'); }catch(_){ return 'consejo'; } }
+function vdModoAplicar(){
+  var m=VD.modo, d=VD_MODOS[m];
+  qsa('#ventdemo .vd-modo').forEach(function(b){ var on=b.getAttribute('data-modo')===m; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
+  var t=qs('#vdModoTxt'); if(t) t.textContent=d.txt;
+  var i=qs('#vdIntro'); if(i) i.innerHTML=d.intro;
+  var pc=qs('#vdPanelConsejo'), pe=qs('#vdPanelEntreno'); if(pc) pc.style.display=m==='consejo'?'':'none'; if(pe) pe.style.display=m==='entreno'?'':'none';
+  var lr=qs('#ueLeer'); if(lr) lr.style.display=m==='entreno'?'':'none';
+  var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-entreno',m==='entreno');
+  if(m==='entreno'){ ueRellenarConsejeros(); ueIniciar(); uePintar(); } else { uePararRotacion(); ueRejillaToggle(false); }
+}
+function vdSetModo(modo){
+  var L=ueLib(); VD.modo=L?L.leerModo(modo):(modo==='entreno'?'entreno':'consejo');
+  try{ localStorage.setItem(L?L.CLAVE_MODO:'admira:ventiladores:modo',VD.modo); }catch(_){}
+  vdModoAplicar();
+  if(VD.modo==='entreno'&&UE.activo&&UE.piezas.length>6) ueArrancarRotacion();
+}
+function openDemoVentiladores(modo){
   var w=qs('#ventdemo'); if(!w) return;
-  vdCablear(); vdPintar(); vdRefrescar();
+  vdCablear(); VD.modo=(modo==='entreno'||modo==='consejo')?modo:vdModoGuardado();
+  if(modo==='entreno'||modo==='consejo'){ try{ localStorage.setItem(ueLib()?ueLib().CLAVE_MODO:'admira:ventiladores:modo',VD.modo); }catch(_){} }
+  vdPintar(); vdModoAplicar(); vdRefrescar();
   w.style.display='block';
   if(TASKS.ventdemo&&TASKS.ventdemo.min) toggleTask('ventdemo');
   addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);
 }
-/* Demo Universidad Entreno (Carlos 10-dic-2026): un consejero en modo entreno en los ventiladores. Datos y escenas en
-   win95-universidad-entreno-lib.mjs; reutiliza el pase «consejo» y los POST /demo de la Demo Ventiladores (vdPase, vdMandar). */
-var UE={wired:false,busy:false,piezas:[],resultado:null,ronda:0,activo:false,timer:null,consejero:null,maquina:null};
+/* Modo Entreno (Carlos 10-dic-2026), dentro de la misma ventana de la Demo Ventiladores: un consejero en cualquiera de los 7 ventiladores
+   (el 1 por defecto) y los otros 6 reproducen su playlist de admira.tv por hashtag. Datos y escenas en win95-universidad-entreno-lib.mjs;
+   comparte con el modo Consejo el pase «consejo» (vdPase), los POST /demo (vdMandar), el estado (vdStatus) y el botón Activar / Desactivar. */
+var UE={wired:false,piezas:[],resultado:null,ronda:0,activo:false,timer:null,consejero:null,maquinaClave:null,ventilador:1,rejilla:false};
 function ueLib(){ return window.Win95Entreno||null; }
-function ueStatus(t){ var s=qs('#ueEstado'); if(s) s.textContent=t; }
-function ueBusy(on,texto){
-  UE.busy=!!on;
-  var w=qs('#entdemo'); if(w) w.classList.toggle('ue-busy',!!on);
-  ['ueActivar','ueDesactivar'].forEach(function(id){ var b=qs('#'+id); if(b) b.disabled=!!on; });
-  if(texto) ueStatus(texto);
-}
+function ueStatus(t){ vdStatus(t); }
 function ueGuardado(){ try{ return JSON.parse(localStorage.getItem(ueLib().CLAVE_CONSEJERO)||'null')||{}; }catch(_){ return {}; } }
-function ueGuardar(){ try{ localStorage.setItem(ueLib().CLAVE_CONSEJERO,JSON.stringify({persona:UE.consejero&&UE.consejero.persona,maquina:UE.maquinaClave})); }catch(_){} }
+function ueGuardar(){ try{ localStorage.setItem(ueLib().CLAVE_CONSEJERO,JSON.stringify({persona:UE.consejero&&UE.consejero.persona,maquina:UE.maquinaClave,ventilador:UE.ventilador})); }catch(_){} }
 function ueMaquinaObj(){ var L=ueLib(); return L.maquinaDe(UE.consejero,UE.maquinaClave); }
 function ueRellenarConsejeros(){
   var L=ueLib(), sel=qs('#ueConsejero'); if(!L||!sel) return;
@@ -12756,21 +12796,51 @@ function ueRellenarConsejeros(){
       return '<option value="'+pdEsc(c.persona)+'">'+pdEsc(c.persona)+' · #'+pdEsc(c.hashtag)+'</option>'; }).join('')+'</optgroup>';
   });
   sel.innerHTML=out; if(UE.consejero) sel.value=UE.consejero.persona;
+  var nums=qs('#ueFans');
+  if(nums&&!nums.children.length) L.VENTILADORES.forEach(function(n){
+    var b=document.createElement('button'); b.type='button'; b.className='btn'; b.textContent=String(n); b.setAttribute('data-n',String(n)); b.setAttribute('role','radio');
+    b.title='Poner al consejero en el ventilador '+n; b.addEventListener('click',function(){ ueElegirVentilador(n); }); nums.appendChild(b);
+  });
 }
-function ueElegir(persona,maquina){
+/* Rejilla de retratos: un clic elige consejero (H la abre o cierra). */
+function ueRejillaPintar(){
+  var L=ueLib(), box=qs('#ueRejilla'); if(!box||!L) return;
+  box.innerHTML='';
+  L.CONSEJEROS.forEach(function(c){
+    var b=document.createElement('button'); b.type='button'; b.setAttribute('data-persona',c.persona); b.title=c.persona+' · #'+c.hashtag;
+    if(UE.consejero&&UE.consejero.persona===c.persona) b.className='on';
+    if(c.img){ var im=document.createElement('img'); im.src=c.img; im.alt=''; im.loading='lazy'; b.appendChild(im); }
+    else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=c.persona.split(' ').map(function(x){ return x[0]; }).join(''); b.appendChild(ph); }
+    var t=document.createElement('span'); t.textContent=c.persona.split(' ').slice(-1)[0]; b.appendChild(t);
+    b.addEventListener('click',function(){ ueElegir(c.persona,null); ueRejillaToggle(false); });
+    box.appendChild(b);
+  });
+}
+function ueRejillaToggle(forzar){
+  UE.rejilla=(forzar===undefined)?!UE.rejilla:!!forzar;
+  var box=qs('#ueRejilla'); if(box) box.style.display=UE.rejilla?'grid':'none';
+  if(UE.rejilla) ueRejillaPintar();
+}
+function ueElegir(persona,maquina,ventilador){
   var L=ueLib(); if(!L) return;
   UE.consejero=L.consejeroEntreno(persona);
   UE.maquinaClave=maquina||L.maquinaDe(UE.consejero).clave;
+  if(ventilador!==undefined) UE.ventilador=L.ventiladorValido(ventilador);
   var s1=qs('#ueConsejero'); if(s1) s1.value=UE.consejero.persona;
   var s2=qs('#ueMaquina'); if(s2) s2.value=UE.maquinaClave;
   var t=qs('#ueTag'); if(t) t.textContent='#'+UE.consejero.hashtag;
   UE.ronda=0; ueGuardar(); uePintar(); ueLeer();
 }
+function ueElegirVentilador(n){
+  var L=ueLib(); if(!L||!UE.consejero) return;
+  UE.ventilador=L.ventiladorValido(n); UE.ronda=0; ueGuardar(); uePintar();
+  ueStatus(UE.consejero.persona+' irá al ventilador '+UE.ventilador+' de '+ueMaquinaObj().nombre+'; los otros 6 reproducen #'+UE.consejero.hashtag+'. Se envía al pulsar Activar'+(UE.activo?' (pulsa Activar para moverlo)':'')+'.');
+}
 function ueFilas(){
-  var L=ueLib(), c=UE.consejero, fans=L.ventiladoresContenido(c), rep=L.repartir(UE.piezas,fans.length,UE.ronda), filas=[];
-  if(c.retrato) filas.push({n:L.PRINCIPAL,principal:true,img:c.img,txt:c.persona+' ('+(c.rol||'consejero')+') · retrato'});
-  fans.forEach(function(n,i){
-    var p=rep[i];
+  var L=ueLib(), c=UE.consejero, fans=L.ventiladoresContenido(c,UE.ventilador), rep=L.repartir(UE.piezas,fans.length,UE.ronda), filas=[];
+  L.VENTILADORES.forEach(function(n){
+    if(c.retrato&&n===UE.ventilador){ filas.push({n:n,principal:true,img:c.img,txt:c.persona+' ('+(c.rol||'consejero')+') · retrato'}); return; }
+    var p=rep[fans.indexOf(n)];
     if(p) filas.push({n:n,txt:(p.titulo||('pieza '+p.id)),tipo:p.tipo});
     else filas.push({n:n,vacio:true,img:c.img,txt:c.retrato?'sin contenidos · repite el retrato':'sin contenidos'});
   });
@@ -12780,13 +12850,17 @@ function uePintar(){
   var L=ueLib(), box=qs('#ueLista'); if(!box||!L||!UE.consejero) return;
   box.innerHTML='';
   ueFilas().forEach(function(f){
-    var row=document.createElement('div'); row.className='ue-fan';
+    var row=document.createElement('div'); row.className='ue-fan'+(f.principal?' on':''); row.setAttribute('data-n',String(f.n));
+    row.title='Clic: poner a '+UE.consejero.persona+' en el ventilador '+f.n;
     if(f.img){ var im=document.createElement('img'); im.src=f.img; im.alt=''; row.appendChild(im); }
     else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=f.tipo==='imagen'?'IMG':'▶'; row.appendChild(ph); }
-    var n=document.createElement('span'); n.className='ue-n'; n.textContent='Ventilador '+f.n+(f.principal?' · principal':''); row.appendChild(n);
+    var n=document.createElement('span'); n.className='ue-n'; n.textContent='Ventilador '+f.n+(f.principal?' · consejero':''); row.appendChild(n);
     var t=document.createElement('span'); t.className='ue-t'+(f.vacio?' ue-vacio':''); t.textContent=f.txt; t.title=f.txt; row.appendChild(t);
+    row.addEventListener('click',function(){ ueElegirVentilador(f.n); });
     box.appendChild(row);
   });
+  qsa('#ueFans .btn').forEach(function(b){ var on=Number(b.getAttribute('data-n'))===UE.ventilador; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
+  qsa('#ueRejilla button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-persona')===UE.consejero.persona); });
 }
 function ueLeer(){
   var L=ueLib(); if(!L||!UE.consejero) return Promise.resolve();
@@ -12803,20 +12877,20 @@ function ueLeer(){
 }
 function ueEscena(m,est){
   var L=ueLib();
-  return L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,est&&est.deseado&&est.deseado.escena);
+  return L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,est&&est.deseado&&est.deseado.escena,UE.ventilador);
 }
 function ueActivar(){
-  var L=ueLib(), V=vdLib(); if(!L||!V){ ueStatus('Cargando…'); return; } if(UE.busy) return;
+  var L=ueLib(), V=vdLib(); if(!L||!V){ ueStatus('Cargando…'); return; } if(VD.busy) return;
   var m=ueMaquinaObj(), c=UE.consejero;
-  if(!L.escenaEntreno(m,c,UE.piezas,0)){ ueStatus(c.persona+' no tiene retrato en el Stock y #'+c.hashtag+' no tiene contenidos: no hay nada que mandar a los ventiladores.'); return; }
-  ueBusy(true,'Pidiendo el pase de admira.store…');
+  if(!L.escenaEntreno(m,c,UE.piezas,0,null,UE.ventilador)){ ueStatus(c.persona+' no tiene retrato en el Stock y #'+c.hashtag+' no tiene contenidos: no hay nada que mandar a los ventiladores.'); return; }
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
     ueStatus('Mirando qué tiene ahora '+m.nombre+'…');
     return vdEstadoDe(m).then(function(est){
       var previo=vdPrevio(), yaDemo=!!(est&&est.demo&&est.demo.activa);
       var antes=est&&est.deseado&&est.deseado.escena;
       if(!yaDemo&&!L.esEntreno(m,antes,c)){ previo=L.guardarPrevio(previo,m,antes); previo.at=Date.now(); vdGuardar(previo); }
-      ueStatus('Enviando el entreno de '+c.persona+' a '+m.nombre+'…');
+      ueStatus('Enviando el entreno de '+c.persona+' (ventilador '+UE.ventilador+') a '+m.nombre+'…');
       return vdMandar(m,{accion:'activar',escena:ueEscena(m,est)},pase);
     });
   }).then(function(r){
@@ -12827,16 +12901,16 @@ function ueActivar(){
       ueStatus(V.textoAplicada('activar',[fila])+(UE.piezas.length>6?' · rotando cada '+L.ROTACION_SEG+' s':'')+(UE.piezas.length?'':' · '+L.textoContenidos(c,UE.resultado)));
       ueArrancarRotacion();
     });
-  },function(e){ ueStatus('No se pudo activar: '+(e&&e.message||e)); }).then(function(){ ueBusy(false); });
+  },function(e){ ueStatus('No se pudo activar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
 }
 function ueRotar(){
-  var L=ueLib(); if(!L||!UE.activo||UE.busy||!UE.consejero) return;
-  var w=qs('#entdemo'); if(!w||w.style.display==='none'){ uePararRotacion(); return; }
+  var L=ueLib(); if(!L||!UE.activo||VD.busy||!UE.consejero) return;
+  var w=qs('#ventdemo'); if(!w||w.style.display==='none'||VD.modo!=='entreno'){ uePararRotacion(); return; }
   if(UE.piezas.length<=6){ uePararRotacion(); return; }
-  if(!(VD.pase&&VD.exp*1000>Date.now()+30000)){ uePararRotacion(); ueStatus('La rotación se ha parado: el pase de admira.store ha caducado. Pulsa Activar entreno para seguir.'); return; }
+  if(!(VD.pase&&VD.exp*1000>Date.now()+30000)){ uePararRotacion(); ueStatus('La rotación se ha parado: el pase de admira.store ha caducado. Pulsa Activar para seguir.'); return; }
   var m=ueMaquinaObj();
   UE.ronda=(UE.ronda+1)%L.rondas(UE.piezas.length); uePintar();
-  vdMandar(m,{accion:'activar',escena:L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda)},VD.pase).then(function(r){
+  vdMandar(m,{accion:'activar',escena:L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,null,UE.ventilador)},VD.pase).then(function(r){
     ueStatus(r.ok?('Ronda '+(UE.ronda+1)+' de '+L.rondas(UE.piezas.length)+' enviada a '+m.nombre+' ✓'):('Rotación ✗ ('+L.motivoFallo(r)+')'));
   });
 }
@@ -12846,13 +12920,13 @@ function ueArrancarRotacion(){
 }
 function uePararRotacion(){ if(UE.timer){ clearInterval(UE.timer); UE.timer=null; } }
 function ueDesactivar(){
-  var L=ueLib(), V=vdLib(); if(!L||!V||UE.busy) return;
+  var L=ueLib(), V=vdLib(); if(!L||!V||VD.busy) return;
   var m=ueMaquinaObj(), previo=vdPrevio();
   uePararRotacion(); UE.activo=false;
-  ueBusy(true,'Pidiendo el pase de admira.store…');
+  vdBusy(true,'Pidiendo el pase de admira.store…');
   vdPase().then(function(pase){
     ueStatus('Enviando la orden de desactivar a '+m.nombre+'…');
-    return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda):undefined},pase);
+    return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,null,UE.ventilador):undefined},pase);
   }).then(function(r){
     var p=vdPrevio(); if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; vdGuardar(p);
     if(r.ok&&r.resultado==='no_activa'){ ueStatus('La demo no estaba activa en '+m.nombre+'.'); return; }
@@ -12860,36 +12934,21 @@ function ueDesactivar(){
       var fila=vdFila(r); fila.aplicada=V.confirmaEstado('desactivar',est).aplicada;
       ueStatus(V.textoAplicada('desactivar',[fila])+(r.resultado==='sin_previo'?' · no había playlist anterior guardada.':''));
     });
-  },function(e){ ueStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ ueBusy(false); });
+  },function(e){ ueStatus('No se pudo desactivar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
 }
 function ueCablear(){
   if(UE.wired) return; UE.wired=true;
-  var w=qs('#entdemo');
-  qs('[data-close="entdemo"]',w).addEventListener('click',closeDemoEntreno);
-  var mn=qs('[data-min="entdemo"]',w); if(mn) mn.addEventListener('click',function(){ minimize('entdemo'); });
-  makeDraggable(qs('.tb',w),w);
-  w.addEventListener('pointerdown',function(){ focusWin(w); });
-  qs('#ueActivar').addEventListener('click',ueActivar);
-  qs('#ueDesactivar').addEventListener('click',ueDesactivar);
   qs('#ueLeer').addEventListener('click',ueLeer);
-  qs('#ueCerrar').addEventListener('click',closeDemoEntreno);
+  qs('#ueRetratos').addEventListener('click',function(){ ueRejillaToggle(); });
   qs('#ueConsejero').addEventListener('change',function(){ var c=ueLib().consejeroEntreno(this.value); ueElegir(c.persona,null); });
   qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value); });
-  window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); });
+  window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
 }
 function ueIniciar(){
   var L=ueLib(); if(!L||UE.consejero) return;
-  var g=ueGuardado(), c=L.consejeroEntreno(g.persona||L.CONSEJERO_DEFECTO);
-  ueElegir(c.persona,(g.persona===c.persona&&g.maquina)?g.maquina:null);
+  var g=L.leerEntreno(ueGuardado());
+  ueElegir(g.persona,g.maquina,g.ventilador);
 }
-function openDemoEntreno(){
-  var w=qs('#entdemo'); if(!w) return;
-  ueCablear(); ueRellenarConsejeros(); ueIniciar();
-  w.style.display='block';
-  if(TASKS.entdemo&&TASKS.entdemo.min) toggleTask('entdemo');
-  addTask('entdemo','Demo Universidad Entreno','demoVent',[w]); focusWin(w);
-}
-function closeDemoEntreno(){ var w=qs('#entdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('entdemo'); }
 /* Conversaciones (Carlos 3-dic-2026 · t158u): la carpeta que antes era «Sin publicar». Edita el guion de la
    reunión en la que los consejeros presentan PortAventuraNeXT: consejero, texto, duración de cada turno
    (0 = se calcula del texto), pausa, tiempo transcurrido acumulado y lo que duró de verdad la última vez
@@ -13049,7 +13108,7 @@ function openDemoPan(){
   addTask('pandemo','Demo PortAventuraNeXT','demoPan',[w]); focusWin(w);
 }
 function closeDemoPan(){ var w=qs('#pandemo'); if(!w) return; w.style.display='none'; removeTask('pandemo'); }
-function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; w.style.display='none'; removeTask('ventdemo'); }
+function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); }
 var SP={timer:null,antes:null,cableado:false};
 function spLib(){ return window.Win95SincroPhilips; }
 function spCablear(){
@@ -14720,7 +14779,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261210-universidad-entreno';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261210-unificada';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
@@ -14739,7 +14798,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-menu-h';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-entreno';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-unificada';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

@@ -61,20 +61,13 @@ export const DEMOS = Object.freeze([
     ico: 'demoHack',
   }),
   // Carlos 2-dic-2026 (t154u): Leyendas en los ventiladores del 01 y Coetáneos en los del 05 (win95-demo-ventiladores-lib.mjs).
+  // Carlos 10-dic-2026: una sola ventana con dos modos, «Consejo» (lo de siempre) y «Entreno» (consejero + playlist por hashtag,
+  // win95-universidad-entreno-lib.mjs). La entrada «Demo Universidad Entreno» se fundió aquí; su action antigua abre este modo.
   Object.freeze({
     id: 'ventiladores',
     label: 'Demo Ventiladores',
     url: null,
     action: 'demo-ventiladores',
-    ico: 'demoVent',
-  }),
-  // Carlos 10-dic-2026: «ver cómo entrenan los consejeros». Un consejero en modo entreno en los ventiladores: el principal es él
-  // y los otros 6 reproducen su playlist de admira.tv por hashtag (win95-universidad-entreno-lib.mjs).
-  Object.freeze({
-    id: 'universidad-entreno',
-    label: 'Demo Universidad Entreno',
-    url: null,
-    action: 'demo-universidad-entreno',
     ico: 'demoVent',
   }),
   // Carlos 2-dic-2026 (t700u): historia DOOH Gràcia en 3 actos (kioskos de prensa de Gràcia en admira.biz →

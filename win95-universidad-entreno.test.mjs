@@ -108,16 +108,63 @@ test('escena de entreno: principal = retrato, 6 ventiladores con una pieza cada 
   for (const k of U.CONSEJEROS.filter((x) => x.img)) assert.ok(existsSync(join(root, k.img)), k.img);
 });
 
-test('Inicio > Documentos: «Demo Universidad Entreno» junto a «Demo Ventiladores» y cableada en el Win95', () => {
-  const i = DEMOS.findIndex((d) => d.id === 'ventiladores');
-  assert.equal(DEMOS[i + 1].id, 'universidad-entreno');
-  assert.equal(DEMOS[i + 1].label, 'Demo Universidad Entreno');
-  assert.equal(DEMOS[i + 1].action, 'demo-universidad-entreno');
-  assert.match(html, /if\(d\.action==='demo-universidad-entreno'\)\{ openDemoEntreno\(\); return; \}/);
-  for (const id of ['entdemo', 'ueConsejero', 'ueMaquina', 'ueLista', 'ueActivar', 'ueDesactivar', 'ueLeer', 'ueEstado']) assert.match(html, new RegExp('id="' + id + '"'), id);
+test('Entreno: el consejero puede ir a CUALQUIERA de los 7 ventiladores y los otros 6 reproducen su playlist', () => {
+  const c = U.consejeroEntreno('Carlos Silva'), m = U.maquinaDe(c);
+  const piezas = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, titulo: 'P' + i }));
+  assert.deepEqual(U.VENTILADORES, [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(U.ventiladorValido(0), 1); assert.equal(U.ventiladorValido('x'), 1); assert.equal(U.ventiladorValido(8), 1); assert.equal(U.ventiladorValido('5'), 5);
+  for (let v = 1; v <= 7; v++) {
+    const e = U.escenaEntreno(m, c, piezas(13), 0, null, v);
+    assert.deepEqual(e.ids[String(v)], [c.retrato], 'consejero en el ' + v);
+    const otros = [1, 2, 3, 4, 5, 6, 7].filter((n) => n !== v);
+    assert.deepEqual(U.ventiladoresContenido(c, v), otros);
+    assert.deepEqual(otros.map((n) => e.ids[String(n)][0]), ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+    assert.equal(Object.keys(e.ids).length, 7);
+    assert.ok(U.esEntreno(m, e, c, v)); assert.ok(U.esEntreno(m, e, c));
+  }
+  // por defecto, el principal (1); con rotación el consejero no se mueve
+  assert.deepEqual(U.escenaEntreno(m, c, piezas(2)).ids['1'], [c.retrato]);
+  assert.deepEqual(U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids['4'], [c.retrato]);
+  assert.deepEqual([1, 2, 3, 5, 6, 7].map((n) => U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids[String(n)][0]), ['p6', 'p7', 'p8', 'p9', 'p10', 'p11']);
+  // sin retrato: los 7 en contenido, da igual el ventilador
+  assert.equal(U.ventiladoresContenido(U.consejeroEntreno('Tim Cook'), 4).length, 7);
+});
+
+test('Entreno recordado: consejero (Carlos por defecto), máquina y ventilador saneados; modo Consejo|Entreno', () => {
+  assert.deepEqual(U.leerEntreno(null), { persona: 'Carlos Silva', maquina: '01', ventilador: 1 });
+  assert.deepEqual(U.leerEntreno({ persona: 'Elon Musk', maquina: '05', ventilador: 4 }), { persona: 'Elon Musk', maquina: '05', ventilador: 4 });
+  assert.deepEqual(U.leerEntreno({ persona: 'Elon Musk', maquina: '99', ventilador: 12 }), { persona: 'Elon Musk', maquina: '05', ventilador: 1 });
+  assert.deepEqual(U.leerEntreno({ persona: 'Nadie', maquina: '05', ventilador: 3 }), { persona: 'Carlos Silva', maquina: '01', ventilador: 3 });
+  assert.equal(U.leerModo('entreno'), 'entreno'); assert.equal(U.leerModo('consejo'), 'consejo'); assert.equal(U.leerModo('x'), 'consejo'); assert.equal(U.leerModo(null), 'consejo');
+  assert.equal(U.CLAVE_MODO, 'admira:ventiladores:modo');
+});
+
+test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos; la action antigua abre Entreno', () => {
+  assert.equal(DEMOS.filter((d) => d.id === 'ventiladores').length, 1);
+  assert.equal(DEMOS.some((d) => d.id === 'universidad-entreno' || /Universidad Entreno/.test(d.label)), false);
+  assert.match(html, /if\(d\.action==='demo-universidad-entreno'\)\{ openDemoVentiladores\('entreno'\); return; \}/);
+  assert.match(html, /if\(d\.action==='demo-ventiladores'\)\{ openDemoVentiladores\(\); return; \}/);
+  // una sola ventana: no queda #entdemo ni openDemoEntreno
+  assert.doesNotMatch(html, /id="entdemo"|openDemoEntreno|closeDemoEntreno|#entdemo|ueActivar'\)|id="ueActivar"|id="ueEstado"/);
+  for (const id of ['ventdemo', 'vdModoConsejo', 'vdModoEntreno', 'vdPanelConsejo', 'vdPanelEntreno', 'vdActivar', 'vdDesactivar', 'vdEstado', 'ueConsejero', 'ueMaquina', 'ueRetratos', 'ueRejilla', 'ueFans', 'ueLista', 'ueLeer']) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
+  }
+  assert.match(html, />Consejo<\/button>/); assert.match(html, />Entreno<\/button>/);
+  // un solo Activar / Desactivar que reparte según el modo, y un solo pase
+  assert.match(html, /function vdActivar\(\)\{\n  if\(VD\.modo==='entreno'\)\{ ueActivar\(\); return; \}/);
+  assert.match(html, /function vdDesactivar\(\)\{\n  if\(VD\.modo==='entreno'\)\{ ueDesactivar\(\); return; \}/);
+  assert.equal((html.match(/function vdPase\(/g) || []).length, 1);
+  assert.match(html, /vdMandar\(m,\{accion:'activar',escena:ueEscena\(m,est\)\},pase\)/);
+  assert.match(html, /setInterval\(ueRotar,L\.ROTACION_SEG\*1000\)/);
+  assert.match(html, /function ueStatus\(t\)\{ vdStatus\(t\); \}/);
+  // H: en Entreno abre/cierra el selector de consejero (rejilla de retratos)
+  assert.match(html, /function vdMenuToggle\(forzar\)\{\n  if\(VD\.modo==='entreno'\)\{ ueRejillaToggle\(forzar\); return; \}/);
+  // ventilador del consejero: botones 1-7 y clic en la fila; se recuerda
+  assert.match(html, /function ueElegirVentilador\(/);
+  assert.match(html, /row\.addEventListener\('click',function\(\)\{ ueElegirVentilador\(f\.n\); \}\)/);
+  assert.match(html, /ventilador:UE\.ventilador/);
+  assert.match(html, /L\.CLAVE_MODO/);
   assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=/);
   assert.match(html, /window\.Win95Entreno = Win95Entreno/);
   assert.match(html, /URL_EMISION/);
-  assert.match(html, /vdMandar\(m,\{accion:'activar',escena:ueEscena\(m,est\)\},pase\)/);
-  assert.match(html, /setInterval\(ueRotar,L\.ROTACION_SEG\*1000\)/);
 });

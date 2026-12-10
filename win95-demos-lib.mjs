@@ -68,6 +68,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-ventiladores',
     ico: 'demoVent',
   }),
+  // Carlos 10-dic-2026: «ver cómo entrenan los consejeros». Un consejero en modo entreno en los ventiladores: el principal es él
+  // y los otros 6 reproducen su playlist de admira.tv por hashtag (win95-universidad-entreno-lib.mjs).
+  Object.freeze({
+    id: 'universidad-entreno',
+    label: 'Demo Universidad Entreno',
+    url: null,
+    action: 'demo-universidad-entreno',
+    ico: 'demoVent',
+  }),
   // Carlos 2-dic-2026 (t700u): historia DOOH Gràcia en 3 actos (kioskos de prensa de Gràcia en admira.biz →
   // Jardinets con segmentación por transeúnte → paseo hasta Starbucks Paseo de Gràcia 103, Retail Media Platform).
   // El Acto 1 abre admira.biz/?circuit=kioskos_gracia (clearchannel-tv PR #169).

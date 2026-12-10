@@ -58,7 +58,7 @@ test('GET ?job: estado del nodo con el motivo real (detail) y el id de Stock al 
   assert.equal((await api.onRequestGet({ request: get('?job=../x', c), env, fetch: async () => stock() })).status, 400);
   assert.equal((await api.onRequestGet({ request: get('?job=abc&nodo=7', c), env, fetch: async () => stock() })).status, 400);
   const pub = await (await api.onRequestGet({ request: get('?job=abc123&nodo=0', c), env, fetch: async (u) => { assert.match(String(u), /\/status\?id=abc123$/); return new Response(JSON.stringify({ ok: true, state: 'published', size: 5263482, assetId: '1796999-x' })); } })).json();
-  assert.deepEqual(I.estadoNodo(pub), { fase: 'enstock', mb: 5, stockId: '1796999-x', final: true });
+  assert.deepEqual(I.estadoNodo(pub), { fase: 'enstock', mb: 5, totalMb: 0, stockId: '1796999-x', final: true });
   const err = await (await api.onRequestGet({ request: get('?job=abc123', c), env, fetch: async () => new Response(JSON.stringify({ ok: false, state: 'error', error: 'import-download', detail: '[youtube] Dn6ZqYx6jpg: This video is unavailable' })) })).json();
   const e = I.estadoNodo(err);
   assert.equal(e.fase, 'error');
@@ -70,7 +70,7 @@ test('GET ?job: estado del nodo con el motivo real (detail) y el id de Stock al 
 });
 
 test('lib: fases del nodo en la fila (cola, descargando MB, publicando, reintento)', () => {
-  assert.deepEqual(I.estadoNodo({ ok: true, state: 'queued' }), { fase: 'cola', mb: 0, final: false });
+  assert.deepEqual(I.estadoNodo({ ok: true, state: 'queued' }), { fase: 'cola', mb: 0, totalMb: 0, final: false });
   assert.equal(I.estadoNodo({ ok: true, state: 'running', size: 36452014 }).mb, 34.8);
   assert.equal(I.estadoNodo({ ok: true, state: 'done', size: 1048576 }).fase, 'publicando');
   let t = I.enviar(I.crearTanda(['LYH6KEhfGvc'], 0), 0).tanda;

@@ -80,7 +80,7 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   try {
     const r = await f(lista[n] + "/status?id=" + encodeURIComponent(job), { headers: cabecerasNodo(env), signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
-    return json({ ok: d.ok !== false, state: String(d.state || (r.status === 404 ? "notfound" : "error")), size: Number(d.size) || 0, title: String(d.title || "").slice(0, 200),
+    return json({ ok: d.ok !== false, state: String(d.state || (r.status === 404 ? "notfound" : "error")), size: Number(d.size) || 0, total: Number(d.total || d.totalSize || d.filesize) || 0, title: String(d.title || "").slice(0, 200),
       error: d.error ? String(d.error).slice(0, 200) : null, detail: String(d.detail || "").slice(0, 240), assetId: String(d.assetId || ""), nodo: n });
   } catch (e) { return json({ ok: false, state: "error", error: "nodo sin respuesta (" + ((e && e.message) || "error") + ")" }, 502); }
 }

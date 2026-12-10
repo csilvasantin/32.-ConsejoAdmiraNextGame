@@ -9,7 +9,8 @@
  */
 import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, expertiseDe, construirConsulta, STUDIO_STOCK } from './win95-entrenar-lib.mjs?v=20261210-shorts';
 import * as EM from './win95-emision-lib.mjs?v=20261210-shorts';
-import * as IL from './win95-importer-lib.mjs?v=20261210-importer3';
+import * as IL from './win95-importer-lib.mjs?v=20261210-columnas';
+import * as GS from './win95-grid-sort-lib.mjs?v=20261201-orden-cabezales';
 
 export const URL_ENTRENAR = '/api/win95/entrenar';
 export const URL_IMPORTAR = '/api/win95/importar';
@@ -70,6 +71,36 @@ const CSS = `
 #ventdemo .vd-imp .im-log .aviso{color:#ffd24a}
 #ventdemo .vd-imp .im-log .error{color:#ff7b7b}
 #ventdemo .vd-imp .im-nota{color:#404040;font-size:10px;line-height:12px}
+
+/* Tabla de candidatos (Carlos 10-dic-2026): misma retícula que la tabla de consejeros */
+#ventdemo .vd-imp .im-cand{max-height:230px}
+#ventdemo .vd-imp .im-cand .im-lv{display:block;width:100%}
+#ventdemo .vd-imp .im-cand .lvh{position:sticky;top:0;z-index:3;display:flex;height:18px}
+#ventdemo .vd-imp .im-cand .lvh .lvhc{position:relative;box-sizing:border-box;flex:none;padding:2px 4px 0;white-space:nowrap;overflow:hidden;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080;border-right:1px solid #808080;cursor:default}
+#ventdemo .vd-imp .im-cand .lvh .lvhc.lv-sort{cursor:pointer}
+#ventdemo .vd-imp .im-cand .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+#ventdemo .vd-imp .im-cand .lvr{display:flex;height:34px;align-items:stretch}
+#ventdemo .vd-imp .im-cand .lvr>div{flex:none;box-sizing:border-box;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;display:flex;align-items:center}
+#ventdemo .vd-imp .im-cand .lvr>div:last-child,#ventdemo .vd-imp .im-cand .lvh>div:last-child{flex:1 1 0!important;min-width:104px;width:auto!important;border-right:0}
+#ventdemo .vd-imp .im-cand .lvh .lvhc.lv-flex,#ventdemo .vd-imp .im-cand .lvr>div.im-k2{flex:1.2 1 0}
+#ventdemo .vd-imp .im-cand .lvr.rec{background:#f3f6ff}
+#ventdemo .vd-imp .im-cand .lvr.actual{background:#fff6cc}
+#ventdemo .vd-imp .im-cand .lvr.enstock{background:#e6ffe6}
+#ventdemo .vd-imp .im-cand .lvr img{width:56px;height:30px;object-fit:cover;background:#000;flex:none}
+#ventdemo .vd-imp .im-cand .lvr .im-k0{justify-content:center;padding:0}
+#ventdemo .vd-imp .im-cand .lvr .im-k2{flex-direction:column;align-items:flex-start;justify-content:center;line-height:12px}
+#ventdemo .vd-imp .im-cand .lvr .im-k2 a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:100%;overflow:hidden;white-space:normal;word-break:break-word;color:#000;line-height:11px}
+#ventdemo .vd-imp .im-cand .lvr .im-k2 small{color:#606060}
+#ventdemo .vd-imp .im-cand .lvr .im-k4{gap:4px}
+#ventdemo .vd-imp .im-cand .im-pb{display:inline-block;flex:0 1 44px;min-width:18px;height:12px;padding:1px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
+#ventdemo .vd-imp .im-cand .im-pb i{display:block;height:100%;background:repeating-linear-gradient(90deg,#000080 0 6px,transparent 6px 8px)}
+#ventdemo .vd-imp .im-cand .im-pct,#ventdemo .vd-imp .im-cand .im-mb{font-size:10px;white-space:nowrap}
+#ventdemo .vd-imp .im-cand .im-e{font-size:10px;line-height:11px;color:#404040;white-space:normal;max-width:none}
+#ventdemo .vd-imp .im-cand .im-e.importando,#ventdemo .vd-imp .im-cand .im-e.enviado{color:#000080;font-weight:bold}
+#ventdemo .vd-imp .im-cand .im-e.enstock{color:#006400;font-weight:bold}
+#ventdemo .vd-imp .im-cand .im-e.sesion,#ventdemo .vd-imp .im-cand .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
+#ventdemo .vd-imp .im-cand .im-e.error{color:#a00000;font-weight:bold}
+#ventdemo .vd-imp .im-pie-t{padding:2px 4px;color:#606060;font-size:10px;border-top:1px solid #e0e0e0}
 `;
 
 export function crearImporter(env) {
@@ -114,6 +145,22 @@ export function crearImporter(env) {
     if (q && (!q.value || q.value === st.prevQ)) q.value = prev;
     st.prevQ = prev;
   }
+  /* Tabla de candidatos estilo Excel/Win95 (como la tabla de consejeros): ☐ · Miniatura · Nombre · Vistas · Progreso · Estado.
+     El orden elegido solo cambia la VISTA; la cola real de importación sigue el orden de los candidatos. */
+  const storage = () => { try { return win.localStorage; } catch (_) { return null; } };
+  function ordenTabla() { try { return GS.leerOrden(IL.GRID_IMPORTER, null); } catch (_) { return st.orden || null; } }
+  function columnasTabla() {
+    let g = null; try { const s = storage(); g = s && JSON.parse(s.getItem(IL.CLAVE_COLUMNAS_IMPORTER) || 'null'); } catch (_) { g = null; }
+    return IL.columnasImporter(g);
+  }
+  function itemDe(id) { const t = st.tanda; return (t && t.items[id]) || (!t && st.resultados && st.resultados[id]) || null; }
+  function celdaProgreso(it) {
+    const p = IL.progresoFila(it);
+    if (!p.texto) return '';
+    const tit = p.nota || p.texto;
+    if (!p.barra) return `<span class="im-mb" title="${esc(tit)}">${esc(p.texto)}${p.nota ? '<small>*</small>' : ''}</span>`;
+    return `<span class="im-pb" title="${esc(tit)}"><i style="width:${p.pct}%"></i></span><span class="im-pct">${p.pct} %</span>`;
+  }
   function pintarCandidatos() {
     const box = $('cand'); if (!box) return;
     const c = st.consejero, t = st.tanda;
@@ -121,20 +168,84 @@ export function crearImporter(env) {
     else if (!st.candidatos.length) {
       box.innerHTML = '<div class="im-vacio-c">' + (st.datos ? 'Sin Shorts nuevos para esta consulta. Prueba otro periodo u otra búsqueda.' : 'Sin buscar todavía: pulsa «Buscar» (o «Entrenar consejero») para que el Importer busque Shorts de su expertise.') + '</div>';
     } else {
-      box.innerHTML = st.candidatos.map((v) => {
-        const it = (t && t.items[v.id]) || (!t && st.resultados && st.resultados[v.id]), vista = IL.vistaEstado(it);
+      const cols = columnasTabla(), sort = ordenTabla();
+      const vista = IL.ordenarCandidatos(st.candidatos, itemDe, sort);
+      let sinTotal = false;
+      const cab = '<div class="lvh">' + cols.map((col, i) => {
+        const ordenable = col[2];
+        const flecha = ordenable && sort && sort.key === col[0] ? (sort.dir < 0 ? ' ▼' : ' ▲') : '';
+        const attr = ordenable ? ' data-sort="' + esc(col[0]) + '" title="Ordenar por ' + esc(col[0]) + ' (clic: ascendente, otro clic: descendente)"' : '';
+        return '<div class="lvhc' + (ordenable ? ' lv-sort' : '') + (col[0] === 'Nombre' ? ' lv-flex' : '') + '" data-col="' + i + '"' + attr + ' style="width:' + col[1] + 'px">' + esc(col[0]) + flecha + '<i class="lv-resizer" data-col="' + i + '"></i></div>';
+      }).join('') + '</div>';
+      const filas = vista.map((v, i) => {
+        const it = itemDe(v.id), vistaE = IL.estadoColumna(it), p = IL.progresoFila(it);
+        if (p.nota && p.pct == null && p.mb > 0) sinTotal = true;
         const cls = (v.recomendado ? 'rec ' : '') + (t && t.actual === v.id ? 'actual ' : '') + (it && it.estado === 'enstock' ? 'enstock' : '');
-        return `<div class="im-c ${cls}" data-id="${esc(v.id)}"><input type="checkbox" data-id="${esc(v.id)}"${st.sel.has(v.id) ? ' checked' : ''}${t ? ' disabled' : ''} aria-label="Importar ${esc(v.titulo)}">` +
-          `<img src="${esc(v.miniatura)}" alt="" loading="lazy"><span class="im-t"><a href="${esc(v.url)}" target="_blank" rel="noopener" title="${esc(v.titulo)}">${esc(v.titulo)}</a>` +
-          `<small>${esc(v.canal)} · ${esc(v.duracionTxt || (v.short ? 'Short' : '—'))}${v.vistas ? ' · ' + esc(vistasTxt(v.vistas)) : ''}</small></span>` +
-          `<span class="im-e ${esc(vista.cls)}" data-estado="${esc(vista.cls)}">${esc(vista.txt)}</span></div>`;
+        const celdas = [
+          `<input type="checkbox" data-id="${esc(v.id)}"${st.sel.has(v.id) ? ' checked' : ''}${t ? ' disabled' : ''} aria-label="Importar ${esc(v.titulo)}">`,
+          `<img src="${esc(v.miniatura)}" alt="" loading="lazy">`,
+          `<a href="${esc(v.url)}" target="_blank" rel="noopener" title="${esc(v.titulo)}">${esc(v.titulo)}</a><small>${esc(v.canal)}${v.duracionTxt ? ' · ' + esc(v.duracionTxt) : ''}</small>`,
+          esc(v.vistas ? vistasTxt(v.vistas) : '—'),
+          celdaProgreso(it),
+          `<span class="im-e ${esc(vistaE.cls)}" data-estado="${esc(vistaE.cls)}" title="${esc(vistaE.txt)}">${esc(vistaE.txt)}</span>`,
+        ];
+        return `<div class="lvr im-r ${cls}" data-i="${i}" data-id="${esc(v.id)}">` + celdas.map((x, k) => `<div class="im-k${k}" style="width:${cols[k][1]}px">${x}</div>`).join('') + '</div>';
       }).join('');
+      const sc = box.scrollTop;
+      box.innerHTML = '<div class="im-lv">' + cab + filas + '</div>' + (sinTotal ? '<div class="im-pie-t">* MB ya descargados en el nodo: el nodo admira-tube no informa del tamaño total, así que no hay %.</div>' : '');
+      box.scrollTop = sc;
     }
     const b = $('importar');
     if (b) { b.textContent = 'Importar seleccionados (' + st.sel.size + ')'; b.disabled = !c || !st.sel.size || st.sel.size > MAX_IMPORTAR || !!t; }
     progreso();
   }
-
+  function cablearTabla() {
+    const box = $('cand'); if (!box || typeof box.getAttribute !== 'function' || typeof box.addEventListener !== 'function' || box.getAttribute('data-tabla') === '1') return;
+    box.setAttribute('data-tabla', '1');
+    const ya = { k: '', t: 0 };
+    const ordenar = (hc) => {
+      const key = hc.getAttribute('data-sort');
+      const nuevo = GS.alternarOrden(ordenTabla(), key);
+      st.orden = nuevo;
+      try { GS.guardarOrden(IL.GRID_IMPORTER, nuevo); } catch (_) {}
+      pintarCandidatos();
+    };
+    // Como en la tabla de consejeros: se ordena al pulsar (el sondeo del nodo repinta cada 3 s y perdería el click).
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target.closest && e.target.closest('.lv-resizer'))) return;
+      const hc = e.target.closest && e.target.closest('.lvhc[data-sort]'); if (!hc) return;
+      ya.k = hc.getAttribute('data-sort'); ya.t = Date.now(); ordenar(hc);
+    }, true);
+    box.addEventListener('click', (e) => {
+      const hc = e.target.closest && e.target.closest('.lvhc[data-sort]'); if (!hc || (e.target.closest && e.target.closest('.lv-resizer'))) return;
+      e.preventDefault(); e.stopPropagation();
+      if (ya.k === hc.getAttribute('data-sort') && Date.now() - ya.t < 2500) { ya.k = ''; return; }
+      ordenar(hc);
+    });
+    box.addEventListener('pointerdown', (e) => {
+      const grip = e.target.closest && e.target.closest('.lv-resizer'); if (!grip) return;
+      e.preventDefault(); e.stopPropagation();
+      const col = +grip.getAttribute('data-col'), inicio = columnasTabla().map((c) => c[1]);
+      const pid = e.pointerId, sx = e.clientX, scale = (typeof win.SCALE === 'number' && win.SCALE) ? win.SCALE : 1;
+      try { grip.setPointerCapture(pid); } catch (_) {}
+      let ultimos = inicio;
+      const mover = (ev) => {
+        if (ev.pointerId !== pid) return; ev.preventDefault();
+        ultimos = inicio.slice();
+        ultimos[col] = Math.max(IL.COL_IMP_MIN, Math.min(IL.COL_IMP_MAX, Math.round(inicio[col] + (ev.clientX - sx) / scale)));
+        box.querySelectorAll('.lvh .lvhc, .lvr > div').forEach((cell) => {
+          const row = cell.parentNode, idx = row.classList.contains('lvh') ? +cell.getAttribute('data-col') : [...row.children].indexOf(cell);
+          if (idx >= 0 && ultimos[idx] != null) cell.style.width = ultimos[idx] + 'px';
+        });
+      };
+      const soltar = (ev) => {
+        if (ev.pointerId !== pid) return;
+        doc.removeEventListener('pointermove', mover, true); doc.removeEventListener('pointerup', soltar, true); doc.removeEventListener('pointercancel', soltar, true);
+        try { const s = storage(); if (s) s.setItem(IL.CLAVE_COLUMNAS_IMPORTER, JSON.stringify(ultimos)); } catch (_) {}
+      };
+      doc.addEventListener('pointermove', mover, true); doc.addEventListener('pointerup', soltar, true); doc.addEventListener('pointercancel', soltar, true);
+    }, true);
+  }
   function montar() {
     if (root) return;
     root = env.root || doc.getElementById('imPanel');
@@ -159,6 +270,7 @@ export function crearImporter(env) {
     pintarVisor();
     root.addEventListener('click', onClick);
     root.addEventListener('change', (e) => { const cb = e.target.closest && e.target.closest('input[data-id]'); if (cb) { cb.checked ? st.sel.add(cb.dataset.id) : st.sel.delete(cb.dataset.id); pintarCandidatos(); } });
+    cablearTabla();
     $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar(); });
     $('frame').addEventListener('load', alCargarVisor);
     win.addEventListener('message', onMensaje);
@@ -274,7 +386,7 @@ export function crearImporter(env) {
         const e = IL.estadoNodo(d);
         if (!e.final) {
           if (ahora() - j.desde > IL.NODO_ESPERA_MS) { st.job = null; return falloNodo(j.id, 'import-timeout', 'el nodo no terminó en ' + Math.round(IL.NODO_ESPERA_MS / 60000) + ' min', j.intento); }
-          st.tanda = IL.marcarNodo(st.tanda, j.id, { fase: e.fase, mb: e.mb, intento: j.intento }); pintarVisor(); pintarCandidatos(); sondearNodo(); return;
+          st.tanda = IL.marcarNodo(st.tanda, j.id, { fase: e.fase, mb: e.mb, totalMb: e.totalMb, intento: j.intento }); pintarVisor(); pintarCandidatos(); sondearNodo(); return;
         }
         st.job = null;
         if (e.fase === 'enstock') {

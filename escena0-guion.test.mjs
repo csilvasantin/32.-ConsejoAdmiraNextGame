@@ -60,12 +60,18 @@ test('/cabecera en la home: pone, alterna, quita y rechaza desconocidos', () => 
   vm.runInNewContext(readFileSync(new URL('./assets/consejo-cabecera.js', import.meta.url), 'utf8'), ctx);
   const lib = ctx.CouncilCabeceraLib;
   const m = {}; const e = lib.crearEstado({ getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; }, removeItem: (k) => { delete m[k]; } });
+  // 10-dic-2026: sin nada guardado, Carlos Silva preside la cabecera de Coetáneos (como en Leyendas).
+  assert.equal(e.get(), 'carlos-silva'); assert.equal(lib.PREDETERMINADA, 'carlos-silva');
+  assert.equal(lib.CABECERAS['carlos-silva'].nombre, 'Carlos Silva');
+  assert.equal(lib.buscar('carlos').id, 'carlos-silva');
   let r = lib.comando('/cabecera Carlo Bonomi', e);
   assert.equal(r.ok, true); assert.equal(r.gen, 'coetaneos'); assert.equal(e.get(), 'carlo-bonomi');
   assert.equal(m[lib.KEY], 'carlo-bonomi');
-  r = lib.comando('/cabecera off', e); assert.equal(e.get(), null); assert.equal(m[lib.KEY], undefined);
-  r = lib.comando('/cabecera', e); assert.equal(e.get(), 'carlo-bonomi');
+  r = lib.comando('/cabecera off', e); assert.equal(e.get(), null); assert.equal(m[lib.KEY], 'off');
+  assert.equal(lib.crearEstado({ getItem: (k) => m[k] ?? null, setItem() {} }).get(), null);
+  r = lib.comando('/cabecera', e); assert.equal(e.get(), 'carlos-silva');
   r = lib.comando('/cabecera', e); assert.equal(e.get(), null);
+  r = lib.comando('/cabecera carlos', e); assert.equal(e.get(), 'carlos-silva'); assert.equal(m[lib.KEY], 'carlos-silva');
   r = lib.comando('/cabecera pepe', e); assert.equal(r.ok, false);
   assert.equal(lib.comando('/consejero todos', e), null);
 });

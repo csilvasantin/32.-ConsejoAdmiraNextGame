@@ -9,7 +9,7 @@
  * Mandar pide el pase de 1 h de admira.store «consejo» (enlace?o=…&m=consejo), que vale para los dos
  * superordenadores; mirar el estado es lo mismo que ya enseña el gemelo. Sin secretos en el navegador.
  * Sillas: consejo-sillas-lib.mjs (Tim Cook y Howard Schultz no tienen arte; en la mesa de Leyendas preside
- * Carlos Silva, que ocupa el 7.º ventilador del 01).
+ * Carlos Silva, que ocupa el 7.º ventilador del 01, y desde el 10-dic-2026 también el 7.º del 05, cabecera de Coetáneos).
  */
 export const DEMO_VENTILADORES_LABEL = 'Demo Ventiladores';
 export const STORE = 'https://www.admira.store';
@@ -43,7 +43,11 @@ export const MAQUINAS = Object.freeze([
       f(4, 'Jony Ive', 'CDO', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
       f(5, 'John Lasseter', 'CCO', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
       f(6, 'Ryan Reynolds', 'CSO', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
-      f(7, 'Carlo Ratti', 'CXO', '1796206152103-oljkvs', 'coetaneos-carlo-ratti'),
+      // 10-dic-2026 (Carlos: «añádeme al ventilador de los coetáneos»): Carlos Silva preside también el 7.º ventilador del 05,
+      // como en el 01. Pieza del Stock: la misma que el 7.º del 01 (1796206179013-2xy6hv); si el Stock del 05 no la tiene,
+      // subir assets/demo-ventiladores/coetaneos-carlos-silva.png con el tag demo-ventiladores y poner aquí el id nuevo.
+      // Carlo Ratti (CXO) deja el ventilador (7 pantallas por máquina); su retrato sigue en assets/demo-ventiladores/.
+      f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'coetaneos-carlos-silva'),
     ]),
   }),
 ]);

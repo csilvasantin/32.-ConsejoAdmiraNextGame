@@ -9,22 +9,23 @@ import { CONSEJEROS } from './consejo-sillas-lib.mjs';
 const root = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(root, 'windows95/index.html'), 'utf8');
 
-test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno, con Carlo Ratti en el 05', () => {
+test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno, con Carlos Silva presidiendo (7.º) en los dos', () => {
   const [uno, cinco] = MAQUINAS;
   assert.equal(uno.nombre, 'AdmiraNeXT01');
   assert.equal(cinco.nombre, 'AdmiraNeXT05');
   assert.deepEqual(uno.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(cinco.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
-  assert.ok(cinco.fans.some((f) => f.persona === 'Carlo Ratti'));
+  assert.equal(uno.fans[6].persona, 'Carlos Silva'); assert.equal(cinco.fans[6].persona, 'Carlos Silva');
   const leyendas = new Set(CONSEJEROS.map((c) => c.leyendas));
   const coetaneos = new Set(CONSEJEROS.map((c) => c.coetaneos));
   for (const f of uno.fans) if (f.persona !== 'Carlos Silva') assert.ok(leyendas.has(f.persona), f.persona);
-  for (const f of cinco.fans) assert.ok(coetaneos.has(f.persona), f.persona);
+  for (const f of cinco.fans) if (f.persona !== 'Carlos Silva') assert.ok(coetaneos.has(f.persona), f.persona);
   for (const m of MAQUINAS) for (const f of m.fans) {
     assert.match(f.id, /^[A-Za-z0-9-]{1,80}$/);
     assert.ok(existsSync(join(root, f.img)), f.img);
   }
-  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 14);
+  // 13: Carlos usa la misma pieza del Stock en el 01 y en el 05
+  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 13);
 });
 
 test('la escena de la demo es independiente, una pieza por ventilador, y conserva el audio', () => {

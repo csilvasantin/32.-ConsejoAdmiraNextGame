@@ -20,16 +20,20 @@ export const MAX_CANDIDATOS = 15;
 export const RECOMENDADOS = 4;          // «por defecto los 3–6 mejores»
 export const MAX_IMPORTAR = 6;          // tope por tanda
 export const DURACION_MIN = 20;         // s: fuera clips mudos/teasers
-export const DURACION_MAX = 15 * 60;    // s: un ventilador no es un cine
 export const ESPERA_IMPORT_MS = 8 * 60 * 1000; // por vídeo; luego se pasa al siguiente
 
-/** Periodos de «vídeos nuevos» → filtro `sp` de la búsqueda pública de YouTube (tipo vídeo) y días para la Data API. */
+/**
+ * Se buscan SHORTS de YouTube (Carlos, 10-dic-2026: «vídeos cortos, los más adecuados para el consejero»).
+ * Periodo → filtro `sp` de la búsqueda pública (tipo Shorts) y días para la Data API. «todos» = relevancia sin fecha.
+ */
 export const PERIODOS = Object.freeze({
-  semana: { sp: 'EgQIAxAB', dias: 7, txt: 'última semana' },
-  mes: { sp: 'EgQIBBAB', dias: 31, txt: 'último mes' },
-  'año': { sp: 'EgQIBRAB', dias: 365, txt: 'último año' },
+  todos: { sp: 'EgIQCQ==', dias: 0, txt: 'más adecuados (sin fecha)' },
+  semana: { sp: 'EgQIAxAJ', dias: 7, txt: 'última semana' },
+  mes: { sp: 'EgQIBBAJ', dias: 31, txt: 'último mes' },
+  'año': { sp: 'EgQIBRAJ', dias: 365, txt: 'último año' },
 });
-export const PERIODO_DEFECTO = 'año';
+export const PERIODO_DEFECTO = 'todos';
+export const SHORT_MAX = 180;           // s: un Short dura hasta 3 min
 export function periodoValido(p) { return Object.prototype.hasOwnProperty.call(PERIODOS, p) ? p : PERIODO_DEFECTO; }
 
 /** Id de vídeo de YouTube (11 caracteres) de una URL o de una miniatura i.ytimg/img.youtube; '' si no hay. */
@@ -122,6 +126,18 @@ export function videosDeYtData(data) {
       vistas: vistasNum(textos.find((t) => /\d/.test(t) && t !== canal && !/hace|ago/i.test(t)) || ''), directo: !badge,
     });
   }
+  for (const sh of recorrer(data, 'shortsLockupViewModel')) {
+    const ep = sh && sh.onTap && sh.onTap.innertubeCommand && sh.onTap.innertubeCommand.reelWatchEndpoint;
+    const id = (ep && ep.videoId) || (String((sh && sh.entityId) || '').match(/([A-Za-z0-9_-]{11})$/) || [])[1];
+    if (!id) continue;
+    const om = sh.overlayMetadata || {};
+    const fila = ((om.secondRow && om.secondRow.metadataParts) || []).map((p) => txt(p && p.text)).join(' · ');
+    const acc = String(sh.accessibilityText || '');
+    const vistasTxt = txt(om.secondaryText) || fila || (acc.match(/,\s*([^,]*(?:visualizaci|views)[^,]*)/i) || [])[1] || '';
+    meter({ id, titulo: txt(om.primaryText) || acc.replace(/,\s*[^,]*(?:visualizaci|views).*$/i, ''), canal: '', duracion: 0,
+      publicado: (fila.match(/(hace [^·]+|\d+ \w+ ago)/i) || acc.match(/(hace [^,-]+|\d+ \w+ ago)/i) || [])[1] || '',
+      vistas: vistasNum(vistasTxt), short: true, directo: false });
+  }
   return out;
 }
 
@@ -141,9 +157,10 @@ export function idsEnStock(indice) {
 export function puntuar(v) {
   let p = Math.log10(1 + (Number(v.vistas) || 0));
   const d = Number(v.duracion) || 0;
-  if (v.directo || !d) p -= 3;
-  else if (d < DURACION_MIN || d > DURACION_MAX) p -= 2;
-  else if (d <= 5 * 60) p += 1;
+  if (v.short) p += 1;                               // Short: corto y vertical, ideal para el ventilador
+  else if (v.directo || !d) p -= 3;
+  else if (d < DURACION_MIN || d > SHORT_MAX) p -= 2;
+  else p += 0.5;
   return Math.round(p * 100) / 100;
 }
 
@@ -152,19 +169,39 @@ export function candidatos(videos, enStock, n = RECOMENDADOS) {
   const ya = enStock instanceof Map ? enStock : new Map();
   const lista = (Array.isArray(videos) ? videos : [])
     .filter((v) => v && /^[A-Za-z0-9_-]{11}$/.test(v.id) && !ya.has(v.id))
+    .filter((v) => v.short || (Number(v.duracion) > 0 && Number(v.duracion) <= SHORT_MAX)) // solo vídeos cortos
     .map((v) => ({
       id: v.id, url: urlVideo(v.id), titulo: String(v.titulo || '').slice(0, 200), canal: String(v.canal || '').slice(0, 120),
       duracion: Number(v.duracion) || 0, duracionTxt: duracionTxt(v.duracion), publicado: String(v.publicado || '').slice(0, 60),
-      vistas: Number(v.vistas) || 0, miniatura: miniatura(v.id), puntos: puntuar(v),
+      vistas: Number(v.vistas) || 0, short: !!v.short, miniatura: miniatura(v.id), puntos: puntuar(v),
     }))
     .sort((a, b) => b.puntos - a.puntos)
     .slice(0, MAX_CANDIDATOS);
   let marcados = 0;
   for (const c of lista) {
-    c.apto = !!c.duracion && c.duracion >= DURACION_MIN && c.duracion <= DURACION_MAX;
+    c.apto = c.short || (!!c.duracion && c.duracion >= DURACION_MIN && c.duracion <= SHORT_MAX);
     c.recomendado = c.apto && marcados < Math.min(Math.max(1, n), MAX_IMPORTAR) ? (++marcados, true) : false;
   }
   return lista;
+}
+
+/** Expertise por defecto si win95-emision-lib.mjs aún no exporta EXPERTISE_CONSEJEROS: Leyendas → creatividad, actuales → tecnología. */
+export const LEYENDAS = Object.freeze(['csilva', 'sjobs', 'swozniak', 'wdisney', 'glucas', 'wbuffett', 'tcook', 'drams', 'hschultz']);
+export function expertiseDefecto(hashtag) { return LEYENDAS.includes(String(hashtag || '').replace(/^#/, '').toLowerCase()) ? 'creatividad' : 'tecnología'; }
+export function limpiarExpertise(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>#"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
+/** Expertise efectiva: la editada por el usuario (localStorage, mapa {hashtag: texto}) > EXPERTISE_CONSEJEROS > defecto. */
+export function expertiseDe(hashtag, mapa, editado) {
+  const t = String(hashtag || '').replace(/^#/, '').toLowerCase();
+  const e = editado && typeof editado === 'object' ? limpiarExpertise(editado[t]) : '';
+  if (e) return e;
+  const m = mapa && typeof mapa === 'object' ? limpiarExpertise(mapa[t]) : '';
+  return m || expertiseDefecto(t);
+}
+/** Consulta de Shorts: expertise + especialidad del consejero (que ya nombra su mundo; p. ej. «creatividad Apple keynote product launch»). */
+export function construirConsulta(expertise, especialidadConsulta) {
+  const ex = limpiarExpertise(expertise), base = String(especialidadConsulta || '').trim();
+  const repetida = ex && base.toLowerCase().includes(ex.toLowerCase());
+  return [repetida ? '' : ex, base].filter(Boolean).join(' ').slice(0, 120);
 }
 
 /** Etiquetas de la pieza en el Stock: el hashtag del consejero (lo que lee admira.tv) + marca de esta función. */

@@ -119,7 +119,7 @@ export const HASHTAGS_CONSEJEROS = Object.freeze({
 /**
  * Entrenar consejero (Carlos, 10-dic-2026): la ESPECIALIDAD de cada consejero como consulta de búsqueda en YouTube.
  * MAPA EDITABLE, junto a HASHTAGS_CONSEJEROS (mismas claves): «Entrenar consejero» de la Demo Ventiladores busca vídeos
- * nuevos con `consulta`, los importa al Stock de admira.studio con AdmiraStudioImporter y los etiqueta con su hashtag.
+ * Shorts con «expertise (EXPERTISE_CONSEJEROS) + consulta», los importa al Stock de admira.studio con AdmiraStudioImporter y los etiqueta con su hashtag.
  * Para afinar a un consejero basta con cambiar aquí su consulta (en inglés suele haber más y mejores vídeos).
  */
 export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
@@ -138,7 +138,6 @@ export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
   'Ruth Porat': { especialidad: 'Finanzas corporativas', consulta: 'corporate finance CFO strategy' },
   'John Lasseter': { especialidad: 'Pixar y animación 3D', consulta: 'Pixar animation behind the scenes' },
   'Jony Ive': { especialidad: 'Diseño de producto', consulta: 'Jony Ive product design' },
-  'Carlo Ratti': { especialidad: 'Ciudades y arquitectura', consulta: 'smart cities architecture Carlo Ratti' },
   'Ryan Reynolds': { especialidad: 'Marketing y cine', consulta: 'Ryan Reynolds marketing Maximum Effort ad' },
   'Mira Murati': { especialidad: 'Inteligencia artificial', consulta: 'artificial intelligence frontier models' },
 });
@@ -148,7 +147,8 @@ export function especialidadDeTag(valor) {
   const t = tagConsejero(valor);
   if (!t) return null;
   const persona = Object.keys(HASHTAGS_CONSEJEROS).find((k) => HASHTAGS_CONSEJEROS[k] === t);
-  const e = ESPECIALIDADES_CONSEJEROS[persona] || { especialidad: '', consulta: persona };
+  const e = ESPECIALIDADES_CONSEJEROS[persona];
+  if (!e) return null; // sin especialidad = no entrena (p. ej. Carlo Ratti, que ya no es consejero)
   return { persona, hashtag: t, especialidad: e.especialidad, consulta: e.consulta };
 }
 

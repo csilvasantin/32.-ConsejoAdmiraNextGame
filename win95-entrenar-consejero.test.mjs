@@ -32,8 +32,10 @@ function fetchMock(log, { youtube = ytHtml, stockOk = true, api: apiResp } = {})
   };
 }
 
-test('especialidades: un mapa editable con la misma lista que HASHTAGS_CONSEJEROS', () => {
-  assert.deepEqual(Object.keys(ESPECIALIDADES_CONSEJEROS).sort(), Object.keys(HASHTAGS_CONSEJEROS).sort());
+test('especialidades: mapa editable junto a HASHTAGS_CONSEJEROS (sin Carlo Ratti)', () => {
+  for (const p of Object.keys(ESPECIALIDADES_CONSEJEROS)) assert.ok(HASHTAGS_CONSEJEROS[p], p);
+  assert.equal(ESPECIALIDADES_CONSEJEROS['Carlo Ratti'], undefined, 'Carlo Ratti ya no es consejero');
+  assert.equal(especialidadDeTag('cratti'), null);
   for (const [p, e] of Object.entries(ESPECIALIDADES_CONSEJEROS)) { assert.ok(e.especialidad && e.consulta, p); }
   assert.equal(especialidadDeTag('#CSILVA').persona, 'Carlos Silva');
   assert.match(especialidadDeTag('csilva').consulta, /digital signage/);
@@ -52,12 +54,25 @@ test('lib: ids, duraciones, vistas', () => {
   assert.equal(L.vistasNum('1,7\u00a0M visualizaciones'), 1700000); assert.equal(L.vistasNum('17 K'), 17000); assert.equal(L.vistasNum('27.060 visualizaciones'), 27060); assert.equal(L.vistasNum('2 mil'), 2000);
 });
 
-test('lib: lee resultados de YouTube (videoRenderer y lockupViewModel)', () => {
+test('lib: expertise (editada > EXPERTISE_CONSEJEROS > Leyendas creatividad / actuales tecnología) y consulta', () => {
+  assert.equal(L.expertiseDe('sjobs'), 'creatividad'); assert.equal(L.expertiseDe('jhuang'), 'tecnología'); assert.equal(L.expertiseDe('csilva'), 'creatividad');
+  assert.equal(L.expertiseDe('sjobs', { sjobs: 'diseño' }), 'diseño');
+  assert.equal(L.expertiseDe('sjobs', { sjobs: 'diseño' }, { sjobs: 'storytelling' }), 'storytelling');
+  assert.equal(L.expertiseDe('sjobs', null, { sjobs: '  <b>x</b> ' }), 'b x /b');
+  assert.equal(L.construirConsulta('creatividad', 'Apple keynote product launch'), 'creatividad Apple keynote product launch');
+  assert.equal(L.construirConsulta('Apple', 'Apple keynote'), 'Apple keynote');
+  assert.equal(L.PERIODO_DEFECTO, 'todos'); assert.equal(L.PERIODOS.todos.sp, 'EgIQCQ==');
+});
+
+test('lib: lee resultados de YouTube (videoRenderer, lockupViewModel y Shorts)', () => {
   const v = L.videosDeYtData(L.ytInitialData(ytHtml));
   assert.ok(v.length >= 6);
   for (const x of v) { assert.match(x.id, /^[A-Za-z0-9_-]{11}$/); assert.ok(x.titulo); }
   assert.ok(v.some((x) => x.id === 'vOsf1K1c_4s' && x.duracion === 68 && x.canal));
   assert.ok(v.some((x) => x.id === '5J-47F8Hrdw' && x.duracion > 0 && x.vistas > 0));
+  const sh = v.filter((x) => x.short);
+  assert.ok(sh.length >= 5 && sh.every((x) => x.titulo && /^[A-Za-z0-9_-]{11}$/.test(x.id)));
+  assert.ok(sh.some((x) => x.id === 'KuOoyEEhQSg' && x.vistas > 1000));
   assert.equal(L.ytInitialData('<html>consent</html>'), null);
 });
 
@@ -69,8 +84,10 @@ test('lib: candidatos sin duplicados del Stock, puntuados y con los recomendados
   assert.ok(!c.some((x) => x.id === '5J-47F8Hrdw'), 'quita lo que ya está en el Stock');
   assert.ok(c.filter((x) => x.recomendado).length <= L.RECOMENDADOS && c.filter((x) => x.recomendado).length >= 1);
   for (let i = 1; i < c.length; i++) assert.ok(c[i - 1].puntos >= c[i].puntos);
+  assert.ok(c.every((x) => x.short || x.duracion <= L.SHORT_MAX), 'solo vídeos cortos');
+  assert.ok(c.some((x) => x.short && x.recomendado), 'recomienda Shorts');
   const largo = L.candidatos([{ id: 'aaaaaaaaaaa', titulo: 'largo', duracion: 3600, vistas: 1e9 }, { id: 'bbbbbbbbbbb', titulo: 'corto', duracion: 120, vistas: 10 }], new Map());
-  assert.equal(largo.find((x) => x.id === 'aaaaaaaaaaa').recomendado, false, 'una hora no va a un ventilador');
+  assert.deepEqual(largo.map((x) => x.id), ['bbbbbbbbbbb'], 'una hora no va a un ventilador');
 });
 
 test('lib: handoff idéntico al de la extensión AdmiraStudioImporter, con el hashtag del consejero', () => {
@@ -103,7 +120,12 @@ test('API: búsqueda pública (sin clave) quita lo ya importado y no expone nada
   assert.equal(d.yaEnStock, 1);
   assert.ok(d.candidatos.length > 0 && !d.candidatos.some((c) => c.id === '5J-47F8Hrdw'));
   const yt = log.find((u) => u.startsWith('https://www.youtube.com/results'));
-  assert.match(yt, /search_query=Apple%20keynote%20product%20launch/); assert.match(yt, /sp=EgQIBBAB/);
+  assert.match(yt, /search_query=creatividad%20Apple%20keynote%20product%20launch/); assert.match(yt, /sp=EgQIBBAJ/);
+  assert.equal(d.expertise, 'creatividad'); assert.equal(d.formato, 'shorts');
+  const log2 = [];
+  await api.onRequestGet({ request: req('?tag=jhuang&expertise=' + encodeURIComponent('robótica'), await cookie()), env: { PUERTA_FIRMA: FIRMA }, fetch: fetchMock(log2) });
+  assert.match(log2.find((u) => u.includes('youtube.com/results')), /search_query=rob%C3%B3tica%20NVIDIA/);
+  assert.match(log2.find((u) => u.includes('youtube.com/results')), /sp=EgIQCQ%3D%3D/);
   assert.equal(r.headers.get('cache-control'), 'private, no-store');
 });
 
@@ -120,15 +142,16 @@ test('API: con YOUTUBE_API_KEY usa la Data API (clave solo en el servidor)', asy
   const apiResp = {
     search: { items: [{ id: { videoId: 'AAAAAAAAAAA' }, snippet: { title: 'GPU keynote', channelTitle: 'NVIDIA', publishedAt: '2026-12-01T10:00:00Z', liveBroadcastContent: 'none' } },
       { id: { videoId: '5J-47F8Hrdw' }, snippet: { title: 'ya está', channelTitle: 'x', publishedAt: '2026-12-01', liveBroadcastContent: 'none' } }] },
-    videos: { items: [{ id: 'AAAAAAAAAAA', contentDetails: { duration: 'PT3M10S' }, statistics: { viewCount: '120000' } }] },
+    videos: { items: [{ id: 'AAAAAAAAAAA', contentDetails: { duration: 'PT2M10S' }, statistics: { viewCount: '120000' } }] },
   };
   const r = await api.onRequestGet({ request: req('?tag=jhuang', await cookie()), env: { PUERTA_FIRMA: FIRMA, YOUTUBE_API_KEY: 'k-secreta' }, fetch: fetchMock(log, { api: apiResp }) });
   const d = await r.json();
   assert.equal(d.buscador, 'youtube-data-api');
   assert.deepEqual(d.candidatos.map((c) => c.id), ['AAAAAAAAAAA']);
-  assert.equal(d.candidatos[0].duracion, 190); assert.equal(d.candidatos[0].recomendado, true);
+  assert.equal(d.candidatos[0].duracion, 130); assert.equal(d.candidatos[0].short, true); assert.equal(d.candidatos[0].recomendado, true);
   assert.ok(!JSON.stringify(d).includes('k-secreta'));
-  assert.ok(log.some((u) => u.includes('publishedAfter=')));
+  assert.ok(log.some((u) => u.includes('videoDuration=short')));
+  assert.ok(!log.some((u) => u.includes('publishedAfter=')), 'por defecto, los más adecuados sin fecha');
 });
 
 test('API: ?estado= dice qué vídeos ya están en el Stock y si llevan el hashtag', async () => {

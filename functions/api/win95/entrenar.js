@@ -1,7 +1,8 @@
 /**
  * GET /api/win95/entrenar — «Entrenar consejero» de la Demo Ventiladores (Carlos, 10-dic-2026).
- *   · ?tag=csilva[&periodo=semana|mes|año][&q=consulta]  → candidatos NUEVOS de YouTube para la especialidad del
- *     consejero (ESPECIALIDADES_CONSEJEROS en win95-emision-lib.mjs), sin los que ya están en el Stock.
+ *   · ?tag=csilva[&periodo=todos|semana|mes|año][&expertise=…][&q=consulta] → SHORTS de YouTube para el consejero:
+ *     consulta = expertise (EXPERTISE_CONSEJEROS o la editada que manda el Win95) + especialidad (ESPECIALIDADES_CONSEJEROS),
+ *     sin los que ya están en el Stock.
  *   · ?tag=csilva&estado=ID1,ID2…  → qué ids de YouTube ya están en el Stock (para el progreso de la importación).
  * Buscador: YouTube Data API v3 si el proyecto Pages tiene el secreto YOUTUBE_API_KEY (search.list + videos.list);
  * si no, la página pública de resultados de YouTube (ytInitialData), sin clave. La importación NO pasa por aquí:
@@ -10,8 +11,8 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { especialidadDeTag } from "../../../win95-emision-lib.mjs";
-import { PERIODOS, periodoValido, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS } from "../../../win95-entrenar-lib.mjs";
+import * as EM from "../../../win95-emision-lib.mjs";
+import { PERIODOS, periodoValido, expertiseDe, construirConsulta, limpiarExpertise, SHORT_MAX, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS } from "../../../win95-entrenar-lib.mjs";
 
 export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
@@ -39,9 +40,9 @@ export async function buscarPublico(consulta, periodo, f) {
 }
 
 export async function buscarApi(consulta, periodo, key, f) {
-  const desde = new Date(Date.now() - PERIODOS[periodo].dias * 86400000).toISOString();
+  const dias = PERIODOS[periodo].dias;
   const s = new URL("https://www.googleapis.com/youtube/v3/search");
-  Object.entries({ part: "snippet", type: "video", maxResults: "25", q: consulta, publishedAfter: desde, relevanceLanguage: "es", safeSearch: "moderate", videoEmbeddable: "true", key }).forEach(([k, v]) => s.searchParams.set(k, v));
+  Object.entries({ part: "snippet", type: "video", videoDuration: "short", maxResults: "25", q: consulta + " #shorts", relevanceLanguage: "es", safeSearch: "moderate", key, ...(dias ? { publishedAfter: new Date(Date.now() - dias * 86400000).toISOString() } : {}) }).forEach(([k, v]) => s.searchParams.set(k, v));
   const r = await f(s, { signal: AbortSignal.timeout(12000) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("youtube api " + r.status + (d && d.error && d.error.errors && d.error.errors[0] ? " " + d.error.errors[0].reason : ""));
@@ -56,7 +57,7 @@ export async function buscarApi(consulta, periodo, key, f) {
     const x = det.get(i.id.videoId) || {};
     return { id: i.id.videoId, titulo: i.snippet.title, canal: i.snippet.channelTitle, publicado: String(i.snippet.publishedAt || "").slice(0, 10),
       duracion: duracionSeg(x.contentDetails && x.contentDetails.duration), vistas: vistasNum(x.statistics && x.statistics.viewCount),
-      directo: i.snippet.liveBroadcastContent !== "none" };
+      directo: i.snippet.liveBroadcastContent !== "none", short: duracionSeg(x.contentDetails && x.contentDetails.duration) <= SHORT_MAX };
   });
 }
 
@@ -64,7 +65,7 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   if (!(await autorizado(request, env))) return json({ ok: false, error: "sesion" }, 401);
   const f = fetchImpl || fetch;
   const qp = new URL(request.url).searchParams;
-  const esp = especialidadDeTag(qp.get("tag"));
+  const esp = EM.especialidadDeTag(qp.get("tag"));
   if (!esp) return json({ ok: false, error: "tag" }, 400);
 
   if (qp.has("estado")) {
@@ -77,7 +78,10 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
 
   const periodo = periodoValido(qp.get("periodo"));
   const q = String(qp.get("q") || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 120);
-  const consulta = q || esp.consulta;
+  // Expertise: la que manda el Win95 (editada por el usuario en localStorage) > EXPERTISE_CONSEJEROS > defecto por generación.
+  const editada = limpiarExpertise(qp.get("expertise"));
+  const expertise = expertiseDe(esp.hashtag, EM.EXPERTISE_CONSEJEROS, editada ? { [esp.hashtag]: editada } : null);
+  const consulta = q || construirConsulta(expertise, esp.consulta);
   const key = String((env && env.YOUTUBE_API_KEY) || "").trim();
   const buscador = key ? "youtube-data-api" : "youtube-publico";
   let videos, stock, aviso = "";
@@ -91,5 +95,5 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   }
   const yaEnStock = videos.filter((v) => stock.has(v.id)).length;
   const lista = candidatos(videos, stock, RECOMENDADOS);
-  return json({ ok: true, persona: esp.persona, tag: esp.hashtag, especialidad: esp.especialidad, consulta, periodo, buscador, encontrados: videos.length, yaEnStock, candidatos: lista, aviso, at: new Date().toISOString() });
+  return json({ ok: true, persona: esp.persona, tag: esp.hashtag, especialidad: esp.especialidad, expertise, formato: "shorts", consulta, periodo, buscador, encontrados: videos.length, yaEnStock, candidatos: lista, aviso, at: new Date().toISOString() });
 }

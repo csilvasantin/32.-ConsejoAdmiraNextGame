@@ -894,7 +894,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistw .asist-nota{color:#404040;margin:2px 0 4px;line-height:13px}
 #ventdemo.dlg .body{display:block;padding:8px 10px 4px;max-height:none;overflow:auto}
 #ventdemo .vd-intro{margin:0 0 6px;line-height:14px}
-#ventdemo .vd-cols{display:flex;gap:8px;margin:0 0 6px}
+#ventdemo .vd-cols{display:flex;gap:0;margin:0 0 6px}
 #ventdemo .vd-col{flex:1;border:2px inset #fff;background:#fff;padding:4px}
 #ventdemo .vd-col h4{margin:0 0 4px;font-size:11px}
 #ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
@@ -921,17 +921,23 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .ue-nums .btn.on{border-style:inset;background:#fff;color:#000080;font-weight:bold}
 #ventdemo.dlg .body{height:calc(100% - 22px);box-sizing:border-box;overflow:auto}
 #ventdemo .vd-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;min-height:100%}
-#ventdemo .vd-main{flex:1 1 520px;min-width:0}
-#ventdemo .vd-gem{flex:1 1 340px;min-width:280px;flex-direction:column;gap:4px;min-height:320px}
+#ventdemo .vd-main{flex:1 1 520px;min-width:0;min-height:0}
+#ventdemo .vd-gem{flex-direction:column;gap:4px}
+/* Columna lateral (Gemelo digital y/o AdmiraStudio Importer): si hay los dos, uno encima del otro (Carlos 10-dic-2026) */
+#ventdemo #vdSide{flex:1 1 360px;min-width:300px;display:none;flex-direction:column;gap:6px;min-height:0}
+#ventdemo #vdSide>.vd-gem,#ventdemo #vdSide>.vd-imp{flex:1 1 0;min-height:230px;min-width:0}
+#ventdemo #vdSide>.vd-gem>#vgFrame{min-height:150px}
 #ventdemo .vg-bar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 #ventdemo .vg-maq.on,#ventdemo #vgVer[aria-pressed="true"]{border-style:inset;background:#fff;color:#000080;font-weight:bold}
 #ventdemo .vg-abrir{margin-left:auto;font-size:10px;color:#000080}
 #ventdemo #vgFrame{flex:1 1 auto;width:100%;min-height:260px;border:2px inset #fff;background:#05070d;box-sizing:border-box}
 #ventdemo .vg-estado{margin:0;color:#404040;font-size:10px;line-height:12px;min-height:24px}
-#ventdemo .vd-cols{flex-wrap:wrap}
-#ventdemo.vg-estrecho .vd-gem{order:-1;flex:1 1 100%;min-height:0}
+#ventdemo .vd-cols{flex-wrap:nowrap}
+#ventdemo.vg-estrecho #vdSide{order:-1;flex:1 1 100%;min-height:0}
+#ventdemo.vg-estrecho #vdSide>.vd-gem,#ventdemo.vg-estrecho #vdSide>.vd-imp{flex:none}
 #ventdemo.vg-estrecho #vgFrame{flex:none;height:210px;min-height:0}
-#ventdemo .vd-col{min-width:250px}
+#ventdemo.vg-estrecho .vd-wrap{height:auto;min-height:100%;flex-wrap:wrap}
+#ventdemo .vd-col{min-width:0}
 #ventdemo .vd-fan{cursor:pointer;padding:0 2px}
 #ventdemo .vd-fan.on{background:#dfe6ff;outline:1px dotted #000080}
 #ventdemo .vd-tabla{border:2px inset #fff;background:#fff;margin:0 0 6px;max-height:232px;overflow:auto;outline:none}
@@ -955,7 +961,26 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-grid .lvr>div,#ventdemo .vd-tabla .lvr>div{box-sizing:border-box;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4}
 #ventdemo .vd-grid .lvr>div:last-child,#ventdemo .vd-tabla .lvr>div:last-child{border-right:0}
 #ventdemo .vd-grid .lvr.sel>div,#ventdemo .vd-tabla .lvr.sel>div{border-right-color:#3a3a9a;border-bottom-color:#3a3a9a}
-#ventdemo .vd-cols .vd-col{flex:1 1 300px;min-width:280px}
+#ventdemo .vd-cols .vd-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+#ventdemo .vd-cols .vd-col .vd-grid{flex:1 1 auto;min-height:60px}
+/* Separadores en «T» (Carlos 10-dic-2026): franja gris arrastrable, estilo Win95 */
+#ventdemo .vd-split{flex:none;box-sizing:border-box;background:#c0c0c0;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #808080;border-bottom:1px solid #808080;touch-action:none;outline:none;z-index:2}
+#ventdemo .vd-split:hover,#ventdemo .vd-split:focus,#ventdemo .vd-split.arrastrando{background:#a8a8a8;box-shadow:inset 0 0 0 1px #000080}
+#ventdemo .vd-split-h{display:none;height:6px;margin:0 0 3px;cursor:row-resize}
+#ventdemo .vd-split-v{width:6px;cursor:col-resize;align-self:stretch}
+#ventdemo.vd-arrastrando,#ventdemo.vd-arrastrando *{user-select:none}
+#ventdemo.vd-arrastrando-h,#ventdemo.vd-arrastrando-h *{cursor:row-resize!important}
+#ventdemo.vd-arrastrando-v,#ventdemo.vd-arrastrando-v *{cursor:col-resize!important}
+/* La zona inferior rellena la ventana: la tabla y los paneles se reparten el alto */
+#ventdemo .vd-wrap{height:100%;min-height:0;flex-wrap:nowrap}
+#ventdemo .vd-main{display:flex;flex-direction:column}
+#ventdemo #vdPanelConsejo,#ventdemo #vdPanelEntreno{flex:1 1 auto;min-height:140px}
+#ventdemo #vdPanelConsejo{display:flex;flex-direction:column}
+#ventdemo #vdPanelEntreno{display:flex;flex-direction:column}
+#ventdemo #vdPanelEntreno>.ue-fila{flex:none}
+#ventdemo #vdPanelEntreno>.ue-lista{flex:1 1 0;min-height:60px;overflow:auto}
+#ventdemo #vdPanelConsejo>.vd-cols{flex:1 1 auto;min-height:0}
+#ventdemo .vd-main>.vd-tabla,#ventdemo .vd-main>.vd-split-h,#ventdemo .vd-main>.vd-acc,#ventdemo .vd-main>.vd-estado{flex:none}
 #ventdemo .vd-col h4{margin:0 0 2px}
 #ventdemo .vd-grid{border:2px inset #fff;background:#fff;overflow:auto;outline:none}
 #ventdemo .vd-grid .vi-lv{display:block;width:100%}
@@ -2973,6 +2998,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
       </div>
       <div class="vd-tabla" id="vdTabla" tabindex="0" role="grid" aria-label="Consejeros" style="display:none"></div>
+      <div class="vd-split vd-split-h" id="vdSplitH" role="separator" aria-orientation="horizontal" aria-label="Alto de la tabla de consejeros" tabindex="0" title="Arrastra para cambiar el alto de la tabla · doble clic restaura · flechas ↑↓"></div>
       <div id="vdPanelConsejo">
         <div class="vd-cols" id="vdCols"></div>
       </div>
@@ -2998,10 +3024,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
         <button class="btn" id="vgVer" type="button" aria-pressed="false" title="Gemelo digital 3D de ainimation.studio dentro de esta ventana">Gemelo digital ▸</button>
+        <button class="btn" id="imVer" type="button" aria-pressed="false" title="AdmiraStudio Importer: busca los Shorts del expertise del consejero y los importa al Stock de admira.studio, al lado de esta ventana">Importer ▸</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
     </div>
-    <div class="vd-gem" id="vgPanel" style="display:none" aria-label="Gemelo digital">
+    <div id="vdSide"><div class="vd-gem" id="vgPanel" style="display:none" aria-label="Gemelo digital">
       <div class="vg-bar">
         <b>Gemelo digital</b>
         <button class="btn vg-maq on" id="vg01" data-clave="01" type="button">AdmiraNeXT01</button>
@@ -3012,6 +3039,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <iframe id="vgFrame" title="Gemelo digital AdmiraNeXT (ainimation.studio)" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="origin"></iframe>
       <p class="vg-estado" id="vgEstado" role="status">ainimation.studio · el gemelo enseña la misma escena que la demo manda a los ventiladores.</p>
     </div>
+    <div class="vd-imp" id="imPanel" style="display:none" aria-label="AdmiraStudio Importer"></div></div>
     </div></div>
   </div>
   <div id="convw" class="win dlg" style="left:6px;top:6px;width:628px;height:440px;display:none" aria-label="Conversaciones">
@@ -12740,6 +12768,7 @@ function vdMenuToggle(forzar){
   vtBarra();
   var b=qs('#vdTablaBtn'); if(b) b.setAttribute('aria-pressed',VT.abierta?'true':'false');
   if(VT.abierta){ vtPintar(); vtRecuentos(); try{ box.focus({preventScroll:true}); }catch(_){} }
+  vsAplicar();
 }
 function vdSerie(){ vdGuardarEleccion({}); vdPintar(); vtPintar(); vgSync(); vdStatus('Consejeros de serie: Carlos Silva en el 7.º ventilador del 01 y del 05.'); }
 /* Modo Consejo: clic en un ventilador lo marca como destino de la tabla (doble clic en un consejero lo asigna ahí). */
@@ -12795,7 +12824,9 @@ function vdPintar(){
       vdDestino(r.getAttribute('data-clave'),Number(r.getAttribute('data-n')));
     });
     col.appendChild(hoja); box.appendChild(col);
+    if(mi===0&&puede){ var sv=document.createElement('div'); sv.className='vd-split vd-split-v'; sv.id='vdSplitV'; sv.setAttribute('role','separator'); sv.setAttribute('aria-orientation','vertical'); sv.setAttribute('aria-label','Reparto entre Leyendas y Coetáneos'); sv.tabIndex=0; sv.title='Arrastra para repartir el ancho entre Leyendas y Coetáneos · doble clic restaura · flechas ←→'; box.appendChild(sv); }
   });
+  vsAplicar();
 }
 /* ── Tabla de consejeros tipo Excel (ListView «Detalles»): cabeceras que ordenan (▲/▼), bordes que ensanchan columnas,
    clic selecciona y doble clic / Intro elige. En Consejo asigna al ventilador marcado; en Entreno elige al consejero. ── */
@@ -12842,7 +12873,7 @@ function vtEditarExpertise(persona){
       try{ localStorage.setItem(L.CLAVE_EXPERTISE,JSON.stringify(VT.expertise)); }catch(_){}
       vdStatus('Expertise de '+persona+': '+L.expertiseDe(f.tag,VT.expertise)+' (guardada en este navegador).');
     }
-    vtPintar(); vdPintar(); uePintar(); try{ box.focus({preventScroll:true}); }catch(_){}
+    vtPintar(); vdPintar(); uePintar(); if(guardar&&IM.panel) IM.panel.refrescar(); try{ box.focus({preventScroll:true}); }catch(_){}
   }
   inp.addEventListener('keydown',function(e){
     e.stopPropagation();
@@ -13000,24 +13031,127 @@ function vgSync(real){
 function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); vgSync(); }
 function vgToggle(forzar){
   VG.abierto=(forzar===undefined)?!VG.abierto:!!forzar; vgGuardar();
-  var p=qs('#vgPanel'), b=qs('#vgVer'), w=qs('#ventdemo');
+  var p=qs('#vgPanel'), b=qs('#vgVer');
   if(p) p.style.display=VG.abierto?'flex':'none';
-  if(!VG.abierto&&w) w.classList.remove('vg-estrecho');
   if(b){ b.setAttribute('aria-pressed',VG.abierto?'true':'false'); b.textContent=VG.abierto?'Gemelo digital ◂':'Gemelo digital ▸'; }
-  if(VG.abierto){
-    if(VD.modo==='entreno'&&UE.maquinaClave) VG.clave=UE.maquinaClave;
-    /* Hace sitio al gemelo: con escritorio ancho (Extended) va al lado y la ventana se ensancha hasta donde quepa;
-       en la pantalla CRT de 640 px va arriba, con la ventana maximizada, y la demo debajo. */
-    var estrecho=DESK_W<900; if(w) w.classList.toggle('vg-estrecho',estrecho);
-    if(w&&estrecho){ if(!w.classList.contains('max')&&typeof winMaximize==='function') winMaximize(w); var bd=qs('.body',w); if(bd) bd.scrollTop=0; }
-    else if(w&&!w.classList.contains('max')){
-      var ancho=Math.min(DESK_W,Math.max(w.offsetWidth,900)), alto=Math.min(DESK_H,Math.max(w.offsetHeight,440));
-      w.style.width=ancho+'px'; w.style.height=alto+'px';
-      w.style.left=Math.max(0,Math.min(w.offsetLeft,DESK_W-ancho))+'px'; w.style.top=Math.max(0,Math.min(w.offsetTop,DESK_H-alto))+'px';
-      vdGuardarTam();
-    }
-    vgCargar(); vgSync();
+  if(VG.abierto&&VD.modo==='entreno'&&UE.maquinaClave) VG.clave=UE.maquinaClave;
+  vdSideLayout();
+  if(VG.abierto){ vgCargar(); vgSync(); }
+}
+/* Columna lateral (Gemelo digital y/o AdmiraStudio Importer): hace sitio al lado de la demo; con los dos abiertos van apilados
+   (Gemelo arriba, Importer debajo) y la ventana crece en ancho y alto. En la pantalla CRT de 640 px va arriba, con la ventana maximizada. */
+function vdSideLayout(){
+  var w=qs('#ventdemo'), side=qs('#vdSide'), I=window.Win95ImporterLib; if(!w) return;
+  var n=(VG.abierto?1:0)+(IM.abierto?1:0);
+  if(side) side.style.display=n?'flex':'none';
+  if(!n){ w.classList.remove('vg-estrecho'); vsAplicar(); return; }
+  var lay=I?I.layoutLateral({gemelo:VG.abierto,importer:IM.abierto,deskW:DESK_W,deskH:DESK_H,anchoActual:w.offsetWidth,altoActual:w.offsetHeight}):{estrecho:DESK_W<900,ancho:Math.min(DESK_W,Math.max(w.offsetWidth,900)),alto:Math.min(DESK_H,Math.max(w.offsetHeight,440))};
+  w.classList.toggle('vg-estrecho',lay.estrecho);
+  if(lay.estrecho){ if(!w.classList.contains('max')&&typeof winMaximize==='function') winMaximize(w); var bd=qs('.body',w); if(bd) bd.scrollTop=0; }
+  else if(!w.classList.contains('max')){
+    w.style.width=lay.ancho+'px'; w.style.height=lay.alto+'px';
+    w.style.left=Math.max(0,Math.min(w.offsetLeft,DESK_W-lay.ancho))+'px'; w.style.top=Math.max(0,Math.min(w.offsetTop,DESK_H-lay.alto))+'px';
+    vdGuardarTam();
   }
+  vsAplicar();
+}
+/* ── AdmiraStudio Importer (Carlos 10-dic-2026): el botón Entreno / Entrenar consejero abre, como el gemelo, un panel al lado donde se ve
+   cómo se busca el expertise del consejero en YouTube Shorts y cómo se importa al Stock de admira.studio. Módulo en /win95-importer-panel.mjs. ── */
+var IM={abierto:false,panel:null,auto:false};
+function imPanel(){
+  var M=window.Win95ImporterPanel; if(!M) return null;
+  if(!IM.panel) IM.panel=M.crearImporter({root:qs('#imPanel'),releer:function(){ return ueLeer(); },alCerrar:function(){ imToggle(false); }});
+  return IM.panel;
+}
+function imConsejero(){ return UE.consejero?{persona:UE.consejero.persona,hashtag:UE.consejero.hashtag}:null; }
+function imToggle(forzar,buscar,auto){
+  IM.abierto=(forzar===undefined)?!IM.abierto:!!forzar;
+  if(IM.abierto) IM.auto=!!auto; else IM.auto=false;
+  var b=qs('#imVer'); if(b){ b.setAttribute('aria-pressed',IM.abierto?'true':'false'); b.textContent=IM.abierto?'Importer ◂':'Importer ▸'; }
+  var p=imPanel();
+  if(p){ if(IM.abierto) p.abrir(imConsejero(),{buscar:!!buscar}); else p.cerrar(); }
+  vdSideLayout();
+}
+/* ── Separadores en «T» (Carlos 10-dic-2026): horizontal entre la tabla de consejeros y los paneles de abajo; vertical entre
+   «Leyendas · AdmiraNeXT01» y «Coetáneos · AdmiraNeXT05». Arrastrables, con teclado, doble clic restaura, se recuerdan. ── */
+var VS={split:null,raf:0};
+function vsLib(){ return window.Win95VdSplit||null; }
+function vsLeer(){
+  var S=vsLib(); if(!S) return {tabla:null,col:0.5};
+  if(!VS.split){ var raw=null; try{ raw=JSON.parse(localStorage.getItem(S.CLAVE_SPLIT)||'null'); }catch(_){} VS.split=S.leerSplit(raw); }
+  return VS.split;
+}
+function vsGuardar(){ var S=vsLib(); if(!S||!VS.split) return; try{ localStorage.setItem(S.CLAVE_SPLIT,JSON.stringify(VS.split)); }catch(_){} }
+function vsPanelInferior(){ return qs(VD.modo==='entreno'?'#vdPanelEntreno':'#vdPanelConsejo'); }
+/* Alto que se reparten la tabla y el panel de abajo: el de la ventana menos todo lo demás (modos, intro, botones, estado, franja). */
+function vsDisponible(){
+  var w=qs('#ventdemo'), main=qs('.vd-main',w), tabla=qs('#vdTabla'), panel=vsPanelInferior(); if(!main||!tabla||!panel) return 400;
+  var otros=0, mg=function(el){ var cs=getComputedStyle(el); return (parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0); };
+  [].forEach.call(main.children,function(c){
+    if(c===tabla||c===panel){ otros+=mg(c); return; }
+    if(c.id==='vdPanelConsejo'||c.id==='vdPanelEntreno') return;
+    var cs=getComputedStyle(c); if(cs.display==='none') return;
+    otros+=c.offsetHeight+mg(c);
+  });
+  var fijo=!!w.style.height||w.classList.contains('max');
+  return Math.max(0,(fijo?main.clientHeight:DESK_H-60)-otros);
+}
+function vsAplicar(){
+  var S=vsLib(), w=qs('#ventdemo'); if(!S||!w) return;
+  var tabla=qs('#vdTabla'), sh=qs('#vdSplitH'), sp=vsLeer();
+  if(sh) sh.style.display=(VT.abierta&&tabla&&tabla.style.display!=='none')?'block':'none';
+  if(tabla){
+    if(sp.tabla==null||!VT.abierta){ tabla.style.height=''; tabla.style.maxHeight=''; }
+    else { tabla.style.maxHeight='none'; tabla.style.height=S.limitarTabla(sp.tabla,vsDisponible())+'px'; }
+  }
+  var box=qs('#vdCols'), c0=box&&box.children[0];
+  if(c0&&qs('#vdSplitV',box)){ c0.style.flex='0 0 calc((100% - '+S.GRIP+'px) * '+S.limitarCol(sp.col,box.clientWidth)+')'; var c1=box.children[2]; if(c1) c1.style.flex='1 1 0'; }
+}
+function vsAplicarLuego(){ if(VS.raf) return; VS.raf=requestAnimationFrame(function(){ VS.raf=0; vsAplicar(); }); }
+function vsCablear(){
+  var S=vsLib(), w=qs('#ventdemo'); if(!S||!w||w.getAttribute('data-vs')==='1') return;
+  w.setAttribute('data-vs','1');
+  function arrastre(e,vertical){
+    if(e.button!==undefined&&e.button!==0) return;
+    e.preventDefault(); e.stopPropagation();
+    var sep=e.currentTarget, tabla=qs('#vdTabla'), box=qs('#vdCols'), c0=box&&box.children[0];
+    var pid=e.pointerId, sx=e.clientX, sy=e.clientY, scale=(typeof SCALE==='number'&&SCALE)?SCALE:1;
+    var ini=vertical?(c0?c0.offsetWidth:0):(tabla?tabla.offsetHeight:0), disp=vertical?(box?box.clientWidth:0):vsDisponible();
+    try{ sep.setPointerCapture(pid); }catch(_){}
+    sep.classList.add('arrastrando'); w.classList.add('vd-arrastrando',vertical?'vd-arrastrando-v':'vd-arrastrando-h');
+    function move(ev){ if(ev.pointerId!==pid) return; ev.preventDefault();
+      var sp=vsLeer();
+      if(vertical) sp.col=S.arrastrarCol(ini,ev.clientX-sx,scale,disp); else sp.tabla=S.arrastrarTabla(ini,ev.clientY-sy,scale,disp);
+      vsAplicar();
+    }
+    function up(ev){ if(ev.pointerId!==pid) return; try{ sep.releasePointerCapture(pid); }catch(_){}
+      document.removeEventListener('pointermove',move,true); document.removeEventListener('pointerup',up,true); document.removeEventListener('pointercancel',up,true);
+      sep.classList.remove('arrastrando'); w.classList.remove('vd-arrastrando','vd-arrastrando-v','vd-arrastrando-h'); vsGuardar();
+    }
+    document.addEventListener('pointermove',move,true); document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
+  }
+  function restaurar(vertical){ var sp=vsLeer(); if(vertical) sp.col=S.SPLIT_DEFECTO.col; else sp.tabla=null; vsGuardar(); vsAplicar(); vdStatus(vertical?'Reparto 50/50 entre Leyendas y Coetáneos.':'Alto de la tabla restaurado.'); }
+  function teclado(e,vertical){
+    var k=S.teclaSeparador(e.key,vertical,e.shiftKey); if(!k) return; e.preventDefault();
+    var sp=vsLeer(), tabla=qs('#vdTabla'), box=qs('#vdCols'), c0=box&&box.children[0];
+    if(k.restaurar){ restaurar(vertical); return; }
+    if(vertical){ var ancho=box.clientWidth, util=ancho-S.GRIP;
+      if(k.extremo) sp.col=S.limitarCol(k.extremo==='min'?0:1,ancho); else sp.col=S.limitarCol((c0.offsetWidth+k.delta)/util,ancho); }
+    else { var d=vsDisponible();
+      if(k.extremo) sp.tabla=S.limitarTabla(k.extremo==='min'?S.TABLA_MIN:99999,d); else sp.tabla=S.limitarTabla(tabla.offsetHeight+k.delta,d); }
+    vsGuardar(); vsAplicar();
+  }
+  var sh=qs('#vdSplitH'); if(sh){ sh.addEventListener('pointerdown',function(e){ arrastre(e,false); }); sh.addEventListener('dblclick',function(){ restaurar(false); }); sh.addEventListener('keydown',function(e){ teclado(e,false); }); }
+  /* El separador vertical se recrea con cada pintado de la zona inferior: delegación en #vdCols. */
+  var cols=qs('#vdCols');
+  if(cols){
+    cols.addEventListener('pointerdown',function(e){ var sv=e.target.closest&&e.target.closest('#vdSplitV'); if(sv){ arrastre({button:e.button,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,currentTarget:sv,preventDefault:function(){ e.preventDefault(); },stopPropagation:function(){ e.stopPropagation(); }},true); } },true);
+    cols.addEventListener('dblclick',function(e){ if(e.target.closest&&e.target.closest('#vdSplitV')) restaurar(true); });
+    cols.addEventListener('keydown',function(e){ if(e.target&&e.target.id==='vdSplitV') teclado(e,true); });
+  }
+  /* Al redimensionar la ventana (o el navegador) los tamaños guardados se vuelven a limitar. */
+  if(typeof ResizeObserver==='function') new ResizeObserver(vsAplicarLuego).observe(w);
+  window.addEventListener('resize',vsAplicarLuego);
 }
 function vgMensaje(e){
   var L=ueLib(); if(!L||e.origin!==L.ORIGEN_GEMELO||!e.data||typeof e.data!=='object') return;
@@ -13056,10 +13190,11 @@ function vdCablear(){
   qsa('.vd-modo',w).forEach(function(b){ b.addEventListener('click',function(){ vdSetModo(b.getAttribute('data-modo')); }); });
   qs('#vdTablaBtn').addEventListener('click',function(){ vdMenuToggle(); });
   qs('#vgVer').addEventListener('click',function(){ vgToggle(); });
+  qs('#imVer').addEventListener('click',function(){ imToggle(); });
   qsa('.vg-maq',w).forEach(function(b){ b.addEventListener('click',function(){ vgElegir(b.getAttribute('data-clave')); }); });
   qs('#vgReal').addEventListener('click',function(){ vgSync(true); });
   window.addEventListener('message',vgMensaje);
-  vtCablear(); viCablear(); ueCablear();
+  vtCablear(); viCablear(); ueCablear(); vsCablear();
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey) return;
     if(e.key!=='h'&&e.key!=='H') return;
@@ -13068,6 +13203,8 @@ function vdCablear(){
     e.preventDefault(); vdMenuToggle();
   });
   window.addEventListener('win95-demo-vent-ready',function(){ vdPintar(); vtPintar(); });
+  window.addEventListener('win95-demo-importer-ready',function(){ vsCablear(); vdPintar(); });
+  if(window.Win95VdSplit) vsCablear();
 }
 function vdRefrescar(){
   var L=vdLib(); if(!L) return;
@@ -13098,6 +13235,10 @@ function vdSetModo(modo){
   try{ localStorage.setItem(L?L.CLAVE_MODO:'admira:ventiladores:modo',VD.modo); }catch(_){}
   vdModoAplicar();
   if(VD.modo==='entreno'&&UE.activo&&UE.piezas.length>6) ueArrancarRotacion();
+  /* Entreno abre al lado el AdmiraStudio Importer (como el gemelo); al volver a Consejo se cierra si lo abrió el modo y no hay una importación en curso. */
+  if(VD.modo==='entreno'){ if(!IM.abierto) imToggle(true,false,true); else if(IM.panel) IM.panel.setConsejero(imConsejero()); }
+  else if(IM.abierto&&IM.auto&&!(IM.panel&&IM.panel.estado.tanda)) imToggle(false);
+  vsAplicar();
 }
 function openDemoVentiladores(modo){
   var w=qs('#ventdemo'); if(!w) return;
@@ -13143,6 +13284,7 @@ function ueElegir(persona,maquina,ventilador){
   UE.ronda=0; ueGuardar(); uePintar(); vtPintar();
   if(VD.modo==='entreno'&&VG.abierto&&VG.clave!==UE.maquinaClave){ VG.clave=UE.maquinaClave; vgGuardar(); vgCargar(); }
   vgSync(); ueLeer();
+  if(IM.panel) IM.panel.setConsejero(imConsejero());
 }
 function ueElegirVentilador(n){
   var L=ueLib(); if(!L||!UE.consejero) return;
@@ -13278,16 +13420,11 @@ function ueCablear(){
   qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value); });
   window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
 }
-/* Entrenar consejero (Carlos 10-dic-2026): vídeos nuevos de su especialidad en YouTube → AdmiraStudioImporter → Stock
-   de admira.studio con su hashtag → «Releer playlist». Ventana en /win95-entrenar-ui.mjs, lógica en /win95-entrenar-lib.mjs. */
+/* Entrenar consejero (Carlos 10-dic-2026): Shorts de su expertise en YouTube → AdmiraStudioImporter → Stock de admira.studio con su hashtag →
+   «Releer playlist». Se ve en el panel lateral AdmiraStudio Importer (/win95-importer-panel.mjs; lógica en /win95-importer-lib.mjs y /win95-entrenar-lib.mjs). */
 function abrirEntrenarConsejero(){
-  var U=window.Win95EntrenarUI; if(!U||typeof U.crearEntrenar!=='function'||!UE.consejero) return;
-  if(!window.__win95Entrenar) window.__win95Entrenar=U.crearEntrenar({
-    desk:function(){ var v=qs('#ventdemo'); return (v&&v.parentNode)||desk||qs('#desk'); }, /* junto a la Demo Ventiladores (#stage), para quedar encima */ icons:(typeof ICONS!=='undefined'?ICONS:null),
-    makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
-    releer:function(){ return ueLeer(); }
-  });
-  return window.__win95Entrenar.abrir({persona:UE.consejero.persona,hashtag:UE.consejero.hashtag});
+  if(!UE.consejero) return;
+  if(!IM.abierto) imToggle(true,true); else if(IM.panel){ IM.panel.setConsejero(imConsejero()); IM.panel.buscar(); }
 }
 document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#ueEntrenar')) abrirEntrenarConsejero(); });
 function ueIniciar(){
@@ -15279,9 +15416,12 @@ window.__win95WM={
   window.Win95IdeasUI = Win95IdeasUI;
 </script>
 <script type="module">
-  /* Entrenar consejero (10-dic-2026): YouTube → AdmiraStudioImporter → Stock → ventiladores. */
-  import * as Win95EntrenarUI from '/win95-entrenar-ui.mjs?v=20261210-shorts';
-  window.Win95EntrenarUI = Win95EntrenarUI;
+  /* Demo Ventiladores (10-dic-2026): separadores en T y panel lateral AdmiraStudio Importer (YouTube Shorts → Stock de admira.studio). */
+  import * as Win95VdSplit from '/win95-vd-split-lib.mjs?v=20261210-split';
+  import * as Win95ImporterLib from '/win95-importer-lib.mjs?v=20261210-importer';
+  import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261210-importer';
+  window.Win95VdSplit = Win95VdSplit; window.Win95ImporterLib = Win95ImporterLib; window.Win95ImporterPanel = Win95ImporterPanel;
+  window.dispatchEvent(new Event('win95-demo-importer-ready'));
 </script>
 <script type="module">
   /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */

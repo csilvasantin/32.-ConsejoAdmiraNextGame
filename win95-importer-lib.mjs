@@ -1,0 +1,123 @@
+/**
+ * Panel lateral «AdmiraStudio Importer» de la Demo Ventiladores (Carlos, 10-dic-2026: «el botón de Entreno tiene que abrir,
+ * como el gemelo digital, una pantalla al lado donde se vea el Admira.Studio Importer y cómo realiza la búsqueda del expertise
+ * del consejero e importa los contenidos en admira.studio dentro de Stock»).
+ *
+ * Aquí solo lógica PURA (sin DOM ni red): el estado honesto de cada importación, el registro en vivo y los mensajes del Stock.
+ * Qué se sabe de verdad desde el navegador de admira.live (otro origen que admira.studio):
+ *   · «enviado»      → este panel ha puesto la URL de importación (handoff de AdmiraStudioImporter) en el visor o en la ventana.
+ *   · «importando»   → el visor del Stock cargó sin pedir sesión; el Stock NO avisa del progreso entre orígenes: es una inferencia.
+ *   · «en Stock»     → CONFIRMADO: el índice del Stock (/api/win95/entrenar?estado=) ya trae ese vídeo, con su id de Stock.
+ *   · «pendiente de confirmar en Stock» → el Stock pidió sesión (mensaje framed-login) o venció la espera sin aparecer: lo dice tal cual.
+ */
+import { ESPERA_IMPORT_MS, MAX_IMPORTAR } from './win95-entrenar-lib.mjs?v=20261210-shorts';
+
+export const CLAVE_IMPORTER = 'admira:ventiladores:importer';
+export const ORIGENES_STUDIO = Object.freeze(['https://admira.studio', 'https://www.admira.studio']);
+export const ESPERA_SESION_MS = 3500;   // tras cargar el visor, si no llega «framed-login» en este tiempo se da por «importando»
+export const MAX_LOG = 80;
+
+export const ESTADO = Object.freeze({
+  COLA: 'cola', ENVIADO: 'enviado', IMPORTANDO: 'importando', EN_STOCK: 'enstock', SESION: 'sesion', SIN_CONFIRMAR: 'sinconfirmar',
+});
+const FINALES = new Set([ESTADO.EN_STOCK, ESTADO.SIN_CONFIRMAR]);
+
+/** Lo guardado ({abierto}) → {abierto:boolean}. */
+export function leerImporter(raw) { return { abierto: !!(raw && typeof raw === 'object' && raw.abierto === true) }; }
+
+/** ¿Este mensaje (window.postMessage) es del Stock pidiendo sesión dentro del visor? Solo de admira.studio. */
+export function esMensajeSesion(origin, data) {
+  return ORIGENES_STUDIO.includes(String(origin || '')) && !!data && typeof data === 'object' && data.source === 'admira-house' && data.type === 'framed-login';
+}
+
+export function crearTanda(ids, ahora = 0) {
+  const lim = [...new Set((Array.isArray(ids) ? ids : []).map(String).filter((x) => /^[A-Za-z0-9_-]{11}$/.test(x)))].slice(0, MAX_IMPORTAR);
+  const items = {}; lim.forEach((id) => { items[id] = { estado: ESTADO.COLA, stockId: '', desde: 0 }; });
+  return { ids: lim, items, actual: null, inicio: ahora };
+}
+const copiar = (t) => ({ ...t, items: Object.fromEntries(Object.entries(t.items).map(([k, v]) => [k, { ...v }])) });
+
+/** Siguiente vídeo en cola (el primero sin estado final ni en curso). */
+export function siguiente(t) { return t.ids.find((id) => t.items[id].estado === ESTADO.COLA) || null; }
+/** ¿Hay uno en curso (enviado/importando/sesión)? */
+export function enCurso(t) { return t.ids.find((id) => [ESTADO.ENVIADO, ESTADO.IMPORTANDO, ESTADO.SESION].includes(t.items[id].estado)) || null; }
+
+/** Marca el siguiente de la cola como «enviado». → {tanda, id|null}. */
+export function enviar(t, ahora) {
+  if (enCurso(t)) return { tanda: t, id: null };
+  const id = siguiente(t); if (!id) return { tanda: t, id: null };
+  const n = copiar(t); n.items[id] = { estado: ESTADO.ENVIADO, stockId: '', desde: ahora }; n.actual = id;
+  return { tanda: n, id };
+}
+/** El visor cargó la página del Stock → el actual pasa a «importando» (inferido). */
+export function alCargar(t) {
+  const id = t.actual; if (!id || t.items[id].estado !== ESTADO.ENVIADO) return t;
+  const n = copiar(t); n.items[id].estado = ESTADO.IMPORTANDO; return n;
+}
+/** El Stock pidió sesión en el visor → «pendiente de confirmar en Stock» (no se inventa progreso). */
+export function alPedirSesion(t) {
+  const id = t.actual; if (!id || FINALES.has(t.items[id].estado)) return t;
+  const n = copiar(t); n.items[id].estado = ESTADO.SESION; return n;
+}
+/** El índice del Stock trae vídeos de la tanda: [{id, stockId}] → «en Stock» con su id. → {tanda, nuevos:[ids]}. */
+export function conStock(t, lista) {
+  const n = copiar(t), nuevos = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    const it = n.items[x && x.id]; if (!it || it.estado === ESTADO.EN_STOCK) continue;
+    it.estado = ESTADO.EN_STOCK; it.stockId = String(x.stockId || ''); nuevos.push(x.id);
+  }
+  if (n.actual && n.items[n.actual].estado === ESTADO.EN_STOCK) n.actual = null;
+  return { tanda: nuevos.length ? n : t, nuevos };
+}
+/** Vence la espera del actual → «sin confirmar». → {tanda, vencido|null}. */
+export function caducar(t, ahora, espera = ESPERA_IMPORT_MS) {
+  const id = t.actual; if (!id) return { tanda: t, vencido: null };
+  const it = t.items[id];
+  if (FINALES.has(it.estado) || ahora - it.desde <= espera) return { tanda: t, vencido: null };
+  const n = copiar(t); n.items[id].estado = ESTADO.SIN_CONFIRMAR; n.actual = null; return { tanda: n, vencido: id };
+}
+export function resumen(t) {
+  const v = t.ids.map((id) => t.items[id].estado);
+  const n = (e) => v.filter((x) => x === e).length;
+  return { total: v.length, enStock: n(ESTADO.EN_STOCK), sinConfirmar: n(ESTADO.SIN_CONFIRMAR), enCurso: v.filter((x) => [ESTADO.ENVIADO, ESTADO.IMPORTANDO, ESTADO.SESION].includes(x)).length, cola: n(ESTADO.COLA),
+    terminada: v.length > 0 && v.every((x) => FINALES.has(x)) };
+}
+
+/** Texto y clase de una fila de candidato. item = tanda.items[id] o undefined (sin importar). */
+export function vistaEstado(item) {
+  if (!item) return { cls: 'nuevo', txt: '—' };
+  switch (item.estado) {
+    case ESTADO.COLA: return { cls: 'cola', txt: 'en cola' };
+    case ESTADO.ENVIADO: return { cls: 'enviado', txt: 'enviado al Importer' };
+    case ESTADO.IMPORTANDO: return { cls: 'importando', txt: 'importando… (inferido)' };
+    case ESTADO.EN_STOCK: return { cls: 'enstock', txt: '✓ en Stock' + (item.stockId ? ' · id ' + item.stockId : '') };
+    case ESTADO.SESION: return { cls: 'sesion', txt: 'pendiente de confirmar en Stock · pide sesión' };
+    case ESTADO.SIN_CONFIRMAR: return { cls: 'sinconfirmar', txt: 'pendiente de confirmar en Stock' };
+    default: return { cls: 'nuevo', txt: '—' };
+  }
+}
+
+/** Hora de Madrid «HH:MM:SS» de un instante (ms). */
+export function horaLog(ms) {
+  try { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date(ms)); }
+  catch (_) { return ''; }
+}
+/** Añade una línea al registro (los más recientes al final, tope MAX_LOG). tipo: info|busca|ok|aviso|error. */
+export function anotar(log, ms, tipo, texto) {
+  const l = (Array.isArray(log) ? log : []).concat([{ ms, hora: horaLog(ms), tipo: ['info', 'busca', 'ok', 'aviso', 'error'].includes(tipo) ? tipo : 'info', texto: String(texto == null ? '' : texto).slice(0, 300) }]);
+  return l.length > MAX_LOG ? l.slice(l.length - MAX_LOG) : l;
+}
+
+/** Ficha del consejero para la cabecera del panel: nombre, hashtag, expertise y especialidad. */
+export function fichaTexto(persona, hashtag, expertise, especialidad) {
+  return [persona || '—', hashtag ? '#' + String(hashtag).replace(/^#/, '') : '', expertise ? 'expertise: ' + expertise : '', especialidad ? 'especialidad: ' + especialidad : ''].filter(Boolean).join(' · ');
+}
+
+/** Distribución de la columna derecha: gemelo y/o importer. → {lado:'derecha'|'arriba', paneles:n, ancho, alto}. */
+export function layoutLateral({ gemelo, importer, deskW, deskH, anchoActual = 0, altoActual = 0 }) {
+  const n = (gemelo ? 1 : 0) + (importer ? 1 : 0);
+  if (!n) return { paneles: 0, estrecho: false };
+  const estrecho = deskW < 900;
+  const anchoMin = importer ? 1000 : 900, altoMin = n === 2 ? 760 : (importer ? 680 : 440);
+  return { paneles: n, estrecho, ancho: Math.min(deskW, Math.max(anchoActual, anchoMin)), alto: Math.min(deskH, Math.max(altoActual, altoMin)) };
+}

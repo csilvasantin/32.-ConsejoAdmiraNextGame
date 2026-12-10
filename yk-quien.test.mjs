@@ -10,7 +10,6 @@ test("el censo copia MATRIX_LINKS: consejero → deepagent, Reynolds sin agente"
     ["Musk", "merovingio"],
     ["Huang", "cypher"],
     ["Murati", "trinity"],
-    ["Porat", "oraculo"],
     ["Lasseter", "mouse"],
     ["Ive", "arquitecto"],
     ["Silva", "link"],
@@ -19,7 +18,7 @@ test("el censo copia MATRIX_LINKS: consejero → deepagent, Reynolds sin agente"
   assert.deepEqual(Q.LEYENDAS.map(c => c.quien), ["Wozniak", "Jobs", "Lucas", "Disney"]);
   assert.equal(Q.deepagentOf("Musk").label, "Merovingio");
   assert.equal(Q.deepagentOf("Huang").label, "Cypher");
-  assert.equal(Q.deepagentOf("Porat").label, "Oráculo");
+  assert.equal(Q.deepagentOf("Porat"), null);
   assert.equal(Q.deepagentOf("Reynolds"), null);
   assert.equal(Q.deepagentOf("Jobs"), null);
   assert.deepEqual(Q.DEEPAGENTS.map(d => d.quien), [
@@ -60,8 +59,8 @@ test("un consejero enseña su trabajo y el de su deepagent, con la insignia vía
   assert.equal(Q.viaLabel({ target_persona: "Elon Musk" }, musk), "");
   assert.equal(Q.viaLabel({ from_name: "status-web · JobsGrokBot" }, { tipo: "consejeros", quien: "Jobs" }), "");
   assert.equal(Q.itemMatches({ from_name: "status-web · JobsGrokBot", assignee: "" }, { tipo: "consejeros", quien: "Jobs" }), true);
-  assert.equal(Q.itemMatches({ executor: "Oraculo", agent_identity: "Oráculo" }, { tipo: "consejeros", quien: "Porat" }), true);
-  assert.equal(Q.viaLabel({ executor: "Oráculo" }, { tipo: "consejeros", quien: "Porat" }), "vía Oráculo");
+  assert.equal(Q.itemMatches({ executor: "Trinity", agent_identity: "Trinity" }, { tipo: "consejeros", quien: "Murati" }), true);
+  assert.equal(Q.viaLabel({ executor: "Trinity" }, { tipo: "consejeros", quien: "Murati" }), "vía Trinity");
 });
 
 test("la pestaña DeepAgents suma el censo estático y las personas vistas", () => {

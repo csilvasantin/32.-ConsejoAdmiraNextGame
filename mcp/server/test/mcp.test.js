@@ -44,14 +44,17 @@ async function cliente(env = ENV, peticiones = []) {
   return { client, server, peticiones };
 }
 
-test('los 16 consejeros se listan sin red, con persona y ficha', () => {
+test('los 14 consejeros (16 sillas, 2 vacantes) se listan sin red, con persona y ficha', () => {
   assert.equal(CONSEJEROS.length, 8);
   const todos = consejeros();
-  assert.equal(todos.length, 16);
+  assert.equal(todos.length, 14);
+  assert.ok(!todos.some((c) => /Cook|Porat|Shotwell/.test(c.persona)), 'bajas fuera');
+  assert.equal(CONSEJEROS.find((c) => c.rol === 'COO').leyendas, null);
+  assert.equal(CONSEJEROS.find((c) => c.rol === 'CFO').coetaneos, null);
   const woz = todos.find((c) => c.persona === 'Steve Wozniak');
   assert.deepEqual({ rol: woz.rol, lado: woz.lado, generacion: woz.generacion }, { rol: 'CTO', lado: 'racional', generacion: 'leyendas' });
   assert.equal(woz.ficha, 'https://www.admira.live/consejero.html?p=steve-wozniak');
-  assert.equal(consejeros('coetaneos').length, 8);
+  assert.equal(consejeros('coetaneos').length, 7);
   assert.ok(consejeros('coetaneos').every((c) => c.generacion === 'coetaneos'));
 });
 
@@ -108,7 +111,10 @@ test('sin token de máquina el error es legible y no tumba el servidor', async (
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /falta COUNCIL_MACHINE_TOKEN/);
   const ok = await client.callTool({ name: 'consejo_consejeros', arguments: { generacion: 'leyendas' } });
-  assert.equal(JSON.parse(ok.content[0].text).length, 8);
+  assert.equal(JSON.parse(ok.content[0].text).length, 7);
+  const vac = await client.callTool({ name: 'consejero_preguntar', arguments: { rol: 'COO', generacion: 'leyendas', mensaje: 'hola mundo' } });
+  assert.equal(vac.isError, true);
+  assert.match(vac.content[0].text, /vac/);
 });
 
 test('flota, tareas, modelos y AgoraMatrix van a sus bases correctas', async () => {

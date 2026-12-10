@@ -7,17 +7,17 @@
  *
  * Carlos (t472u / 30-11-2026 13:32, hora de Madrid) confirmó que el quinto
  * consejero actual es Jony Ive. El Consejo completo (consejo-sillas-lib)
- * tiene 8 coetáneos y 8 leyendas; sillas.js añade también a Y, y yk-quien.js
- * lista a Porat y Reynolds. Esas sillas aún no están en el censo de
- * Win95, así que no tienen carpeta aquí.
+ * tiene 16 sillas (dos vacantes: COO de Leyendas y CFO de Coetáneos); sillas.js
+ * añade también a Y, y yk-quien.js lista a Reynolds. Esa silla aún no está en el
+ * censo de Win95, así que no tiene carpeta aquí.
  *
  * Asignación de una misión a un consejero, en este orden:
  *  1) campos del encargo (consejero, creado_por, solicitante, origen, from_name, de, from, para);
  *  2) texto (acción, asunto, cuerpo) si nombra a un consejero del censo;
  *  3) DeepAgent de destino, solo si sillas.js / yk-quien lo empareja con un
  *     consejero de este censo (Trinity→Murati, Cypher→Huang, Merovingio→Musk,
- *     Mouse→Lasseter, Arquitecto→Ive). Oráculo→Porat no aplica aquí:
- *     Porat no está en el censo de Win95. «Carlos (Arquitecto)» no cuenta
+ *     Mouse→Lasseter, Arquitecto→Ive). Oráculo ya no tiene silla (la CFO
+ *     coetánea está vacante). «Carlos (Arquitecto)» no cuenta
  *     como el DeepAgent Arquitecto.
  * Si no hay consejero, la misión va a «Sin consejero».
  */

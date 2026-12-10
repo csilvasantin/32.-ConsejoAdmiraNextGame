@@ -70,7 +70,7 @@
     else return { ok: false, visibles: est.get(), msg: '⚠️ Uso: /consejeros placas (alterna) · /consejeros placas on · off' };
     est.set(v);
     return { ok: true, visibles: v, msg: v ? '🪧 Placas de los Coetáneos visibles (sin objetos) · /consejeros placas las oculta'
-                                         : '🚗 Placas ocultas: cada consejero con su objeto en la mesa · /consejeros placas las enseña' };
+                                         : '🚗 Placas ocultas · los gadgets de cada consejero se encienden con la H · /consejeros placas las enseña' };
   }
   function crearEstadoPlacas(storage) {
     var v = false;
@@ -108,6 +108,8 @@
     if (qp != null) placas.set(['on', '1', 'si', 'true'].indexOf(plano(qp)) >= 0);
   } catch (e) {}
   var genVista = null;
+  function gadgetOn(id) { var G = root.ConsejoGadgets; return !!(G && G.estado && G.estado.activo(id)); }
+  try { root.addEventListener('consejo-gadgets', function () { if (genVista) pintar(genVista); }); } catch (e) {}
 
   function capa() {
     var box = document.querySelector('.council-image'); if (!box) return null;
@@ -134,7 +136,7 @@
   // Carlos 21:50: al pasar de Leyendas a Coetáneos, Bonomi (y el neón de demo) salían antes que la mesa.
   // Las capas esperan a que #council-img tenga el arte de su mesa cargado y visible, y entran con el mismo fundido (.4s).
   var FUNDIDO = 'opacity .4s ease';
-  var ARTE_V = '20261114-mesa4'; // = COUNCIL_IMAGE_VERSION de app.flt-100529.js / app.js
+  var ARTE_V = '20261210-gadgets'; // = COUNCIL_IMAGE_VERSION de app.flt-100529.js / app.js
   function mesaLista(gen) {
     var img = document.getElementById('council-img');
     if (!img) return true;
@@ -183,7 +185,8 @@
     }
     var vis = placas.get();
     var pl = el.querySelector('.cabecera-placa'); if (pl) pl.style.display = vis ? '' : 'none';
-    var obj = el.querySelector('.cabecera-objeto'); if (obj) obj.style.display = vis ? 'none' : '';
+    // Carlos 10-dic-2026: el objeto del invitado (maqueta de Ferrari Land) es un gadget más: OFF hasta encenderlo en el menú H.
+    var obj = el.querySelector('.cabecera-objeto'); if (obj) obj.style.display = (vis || !gadgetOn('ferrariland')) ? 'none' : '';
     alMostrar(el, gen);
   }
   // Cambia el arte de la mesa en pantalla (si se ven los Coetáneos) sin parpadeo: precarga y cambia de golpe.
@@ -213,7 +216,10 @@
     arteCoetaneos: function () { return arte(placas.get(), ARTE_V); },
     comandoPlacas: function (texto) {
       var r = comandoPlacas(texto, placas); if (!r) return null;
-      if (r.ok) { aplicarArte(); pintar(genVista || 'coetaneos'); }
+      if (r.ok) {
+        aplicarArte(); pintar(genVista || 'coetaneos');
+        try { root.dispatchEvent(new CustomEvent('consejo-gadgets', { detail: { placas: r.visibles } })); } catch (e) {}
+      }
       return r;
     }
   };

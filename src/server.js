@@ -70,7 +70,6 @@ const MATRIX_COUNCIL_LINKS = new Map([
   ["Elon Musk", { alias: "Merovingio", role: "CEO" }],
   ["Jensen Huang", { alias: "Cypher", role: "CTO" }],
   ["Mira Murati", { alias: "Trinity", role: "COO" }],
-  ["Ruth Porat", { alias: "Oráculo", role: "CFO" }],
   ["John Lasseter", { alias: "Mouse", role: "CCO" }],
   ["Jony Ive", { alias: "Arquitecto", role: "CDO" }],
   ["Carlos Silva", { alias: "Link", role: "CXO" }]

@@ -8,7 +8,7 @@
  * ids = { "1": [pieza], …, "7": [pieza] }. Al desactivar vuelve lo que había antes (se guarda al activar).
  * Mandar pide el pase de 1 h de admira.store «consejo» (enlace?o=…&m=consejo), que vale para los dos
  * superordenadores; mirar el estado es lo mismo que ya enseña el gemelo. Sin secretos en el navegador.
- * Sillas: consejo-sillas-lib.mjs (Tim Cook y Howard Schultz no tienen arte; en la mesa de Leyendas preside
+ * Sillas: consejo-sillas-lib.mjs (Howard Schultz no tiene arte; COO de Leyendas y CFO de Coetáneos, vacantes; en la mesa de Leyendas preside
  * Carlos Silva, que ocupa el 7.º ventilador del 01, y desde el 10-dic-2026 también el 7.º del 05, cabecera de Coetáneos).
  */
 export const DEMO_VENTILADORES_LABEL = 'Demo Ventiladores';

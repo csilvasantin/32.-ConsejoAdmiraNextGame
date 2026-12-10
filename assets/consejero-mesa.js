@@ -42,7 +42,7 @@
     var uso = 'Uso: /consejero <nombre> desaparecer · /consejero <nombre> aparecer (p. ej. /consejero carlos desaparecer, /consejero bonomi aparecer). No se ha enviado nada.';
     if (!l) return uso;
     if (l.mensaje === 'consejero-fuera') return l.persona + ' no está en la mesa (la silla COO de Coetáneos es de Mira Murati). No se ha enviado nada.';
-    if (l.mensaje === 'consejero-nombre') return '«' + (l.nombre || '') + '» no está en la mesa. Leyendas: Jobs, Woz, Cook, Buffett, Disney, Rams, Schultz, Lucas y Carlos Silva · Coetáneos: Elon, Jensen, Murati, Porat, Lasseter, Ive, Reynolds y Carlo Bonomi. No se ha enviado nada.';
+    if (l.mensaje === 'consejero-nombre') return '«' + (l.nombre || '') + '» no está en la mesa. Leyendas: Jobs, Woz, Buffett, Disney, Rams, Schultz, Lucas y Carlos Silva · Coetáneos: Elon, Jensen, Murati, Lasseter, Ive, Reynolds y Carlo Bonomi. No se ha enviado nada.';
     return uso;
   }
 

@@ -28,10 +28,9 @@ export const PRINCIPAL = 1;
 export const ROTACION_SEG = 45;
 export const URL_EMISION = '/api/win95/emision?lista=entreno&tag=';
 
-/** Consejeros sin pieza de retrato en el Stock (Tim Cook y Howard Schultz no tienen arte; Shotwell y Porat tampoco): entrenan con los 7 ventiladores en contenido. */
+/** Consejeros sin pieza de retrato en el Stock (Howard Schultz no tiene arte): entrena con los 7 ventiladores en contenido. Las sillas vacías (COO de Leyendas, CFO de Coetáneos) no entrenan. */
 const SIN_RETRATO = [
-  ['Tim Cook', 'COO', 'leyendas'], ['Howard Schultz', 'CXO', 'leyendas'],
-  ['Gwynne Shotwell', 'COO', 'coetaneos'], ['Ruth Porat', 'CFO', 'coetaneos'],
+  ['Howard Schultz', 'CXO', 'leyendas'],
 ];
 
 /** Lista de la demo: todos los consejeros con su hashtag, máquina (01 Leyendas · 05 Coetáneos) y retrato del Stock si lo hay. */

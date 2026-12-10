@@ -150,20 +150,17 @@ export function puedeAdjuntarEvidencia({ identidad, encargo, latido, presencia, 
 }
 
 // CONSEJEROS NO PRINCIPALES (orden de Carlos, encargo 5674): solo Musk, Huang, Jobs y Wozniak despiertan su Grok Bot
-// de pago. Un encargo a cualquiera de los otros once (Murati, Porat, Lasseter, Ive, Reynolds, Lucas,
-// Disney, Cook, Buffett, Rams, Schultz) lo contesta Cypher en la GrokBotBox con Nemotron 3 Ultra gratis, firmando
+// de pago. Un encargo a cualquiera de los otros nueve (Murati, Lasseter, Ive, Reynolds, Lucas,
+// Disney, Buffett, Rams, Schultz) lo contesta Cypher en la GrokBotBox con Nemotron 3 Ultra gratis, firmando
 // como ese consejero: el bot-inbox hace el desvío, aquí solo se le reconoce y se dice la verdad en la nota.
 export const CONSEJEROS_PRINCIPALES = ['Musk', 'Huang', 'Jobs', 'Wozniak'];
-export const CONSEJEROS_NEMOTRON = CONSEJO_16.flatMap((c) => ['leyendas', 'coetaneos'].map((gen) => ({ nombre: c[gen], apellido: c[gen].split(' ').pop(), rol: c.rol, gen })))
+export const CONSEJEROS_NEMOTRON = CONSEJO_16.flatMap((c) => ['leyendas', 'coetaneos'].filter((gen) => c[gen]).map((gen) => ({ nombre: c[gen], apellido: c[gen].split(' ').pop(), rol: c.rol, gen })))
   // Carlos Silva (Presidente, silla CXO coetánea desde el 10-dic-2026) es el humano: un encargo «a Carlos» no lo contesta Cypher.
   .filter((c) => !CONSEJEROS_PRINCIPALES.includes(c.apellido) && c.nombre !== 'Carlos Silva');
-/** «Murati», «Mira Murati», «Shotwell», «Walt» → el consejero no principal; null si es principal o no es consejero. */
-const ALIAS_NEMOTRON = { shotwell: 'Murati', gwynne: 'Murati', gwynneshotwell: 'Murati' };
+/** «Murati», «Mira Murati», «Walt» → el consejero no principal; null si es principal o no es consejero. */
 export function consejeroNemotron(nombre) {
   const n = norm(nombre);
   if (n.length < 3) return null;
-  const alias = ALIAS_NEMOTRON[n];
-  if (alias) return CONSEJEROS_NEMOTRON.find((c) => c.apellido === alias) || null;
   return CONSEJEROS_NEMOTRON.find((c) => n === norm(c.apellido) || n === norm(c.nombre) || n === norm(c.nombre.split(' ')[0])) || null;
 }
 

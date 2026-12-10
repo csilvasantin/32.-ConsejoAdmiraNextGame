@@ -20,10 +20,10 @@ const MAC = [v('Jorge', 'es-ES'), v('Mónica', 'es-ES'), v('Juan', 'es-MX'), v('
   v('Grandpa (Español (España))', 'es-ES'), v('Shelley (Español (España))', 'es-ES'), v('Sandy (Español (España))', 'es-ES'),
   v('Samantha', 'en-US')];
 
-test('casting: los 16 consejeros del Consejo, una entrada cada uno', () => {
+test('casting: los 14 consejeros del Consejo (2 sillas vacantes), una entrada cada uno', () => {
   const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const personas = [...app.matchAll(/persona: "([^"]+)",\s+side:/g)].map(m => m[1]);
-  assert.equal(personas.length, 16);
+  assert.equal(personas.length, 14);
   assert.deepEqual(V.CASTING.map(c => c.persona).sort(), [...personas].sort());
   for (const c of V.CASTING) {
     assert.match(c.lang, /^es-ES$/);
@@ -32,12 +32,13 @@ test('casting: los 16 consejeros del Consejo, una entrada cada uno', () => {
     assert.ok(c.prefer.length >= 3 && c.timbre && c.frase, c.persona);
   }
   assert.equal(V.casting('Mira Murati').genero, 'f');
-  assert.equal(V.casting('ruth-porat').genero, 'f');
+  assert.equal(V.casting('ruth-porat'), null);
+  assert.equal(V.casting('tim-cook'), null);
 });
 
 test('ritmo y tono: no hay dos consejeros con el mismo par', () => {
   const pares = new Set(V.CASTING.map(c => c.rate + '/' + c.pitch));
-  assert.equal(pares.size, 16);
+  assert.equal(pares.size, 14);
 });
 
 test('en un Mac con las voces de serie, cada consejero suena con una de sus voces preferidas, repartidas', () => {
@@ -57,7 +58,7 @@ test('en un Mac con las voces de serie, cada consejero suena con una de sus voce
   const usos = {}; for (const p of perf) usos[p.voiceName] = (usos[p.voiceName] || 0) + 1;
   assert.ok(Math.max(...Object.values(usos)) <= 3, JSON.stringify(usos));
   // las mujeres nunca caen en voz masculina conocida
-  for (const n of ['Steve Jobs', 'Mira Murati', 'Ruth Porat']) assert.equal(V.generoDe(V.profile(n).voice), 'f', n);
+  for (const n of ['Steve Jobs', 'Mira Murati']) assert.equal(V.generoDe(V.profile(n).voice), 'f', n);
   // nunca una voz que no sea española si hay españolas
   for (const p of perf) assert.match(p.lang, /^es/);
 });

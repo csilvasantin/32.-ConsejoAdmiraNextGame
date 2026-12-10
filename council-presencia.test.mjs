@@ -9,16 +9,16 @@ function mem() { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k,
 
 test('default: todos visibles y Carlos visible', () => {
   const e = lib.crearEstado(mem());
-  assert.equal(e.visibles('leyendas').length, 8);
+  assert.equal(e.visibles('leyendas').length, 7);
   assert.equal(e.carlosVisible(), true);
 });
 test('ninguno / todos', () => {
   const e = lib.crearEstado(mem());
   assert.match(lib.comando('/consejero ninguno', 'leyendas', e).msg, /solo sillas/);
   assert.equal(e.visibles('leyendas').length, 0);
-  assert.equal(e.visibles('coetaneos').length, 8);
+  assert.equal(e.visibles('coetaneos').length, 7);
   lib.comando('/consejero todos', 'leyendas', e);
-  assert.equal(e.visibles('leyendas').length, 8);
+  assert.equal(e.visibles('leyendas').length, 7);
 });
 test('toggle por nombre y aliases', () => {
   const e = lib.crearEstado(mem());
@@ -27,9 +27,9 @@ test('toggle por nombre y aliases', () => {
   assert.match(r.msg, /Jobs oculto/);
   lib.comando('/consejero Jobs', 'leyendas', e);
   assert.equal(e.visible('leyendas', 'Steve Jobs'), true);
-  for (const [a, p] of [['woz', 'Steve Wozniak'], ['wozniak', 'Steve Wozniak'], ['walt', 'Walt Disney'], ['lucas', 'George Lucas'], ['buffett', 'Warren Buffett'], ['rams', 'Dieter Rams'], ['schultz', 'Howard Schultz'], ['cook', 'Tim Cook']])
+  for (const [a, p] of [['woz', 'Steve Wozniak'], ['wozniak', 'Steve Wozniak'], ['walt', 'Walt Disney'], ['lucas', 'George Lucas'], ['buffett', 'Warren Buffett'], ['rams', 'Dieter Rams'], ['schultz', 'Howard Schultz']])
     assert.equal(lib.resolver(a, 'leyendas').persona, p);
-  for (const a of ['musk', 'elon', 'jensen', 'huang', 'shotwell', 'gwynne', 'porat', 'lasseter', 'ive', 'jony', 'silva', 'reynolds'])
+  for (const a of ['musk', 'elon', 'jensen', 'huang', 'lasseter', 'ive', 'jony', 'silva', 'reynolds'])
     assert.equal(lib.resolver(a, 'leyendas').gen, 'coetaneos');
 });
 test('otra generación: cambia de mesa', () => {
@@ -47,12 +47,12 @@ test('/consejero a secas invierte', () => {
   lib.comando('/consejero', 'leyendas', e);
   assert.equal(e.visibles('leyendas').length, 0);
   lib.comando('/consejero', 'leyendas', e);
-  assert.equal(e.visibles('leyendas').length, 8);
+  assert.equal(e.visibles('leyendas').length, 7);
 });
 test('nombre desconocido: error y sin cambios', () => {
   const e = lib.crearEstado(mem());
   const r = lib.comando('/consejero pepito', 'leyendas', e);
-  assert.equal(r.ok, false); assert.equal(e.visibles('leyendas').length, 8);
+  assert.equal(r.ok, false); assert.equal(e.visibles('leyendas').length, 7);
 });
 test('mitad por lado y persistencia', () => {
   const s = mem(); const e = lib.crearEstado(s);
@@ -60,7 +60,7 @@ test('mitad por lado y persistencia', () => {
   assert.equal(e.visibles('leyendas').filter(p => lib.lado('leyendas', 'racional').includes(p)).join(','), 'Steve Jobs,Steve Wozniak');
   lib.comando('/ceo', 'coetaneos', e);
   const e2 = lib.crearEstado(s);
-  assert.equal(e2.visible('leyendas', 'Tim Cook'), false);
+  assert.equal(e2.visible('leyendas', 'Warren Buffett'), false);
   assert.equal(e2.carlosVisible(), false);
   assert.equal(lib.comando('/ceo', 'leyendas', e2).gen, 'leyendas');
   assert.equal(e2.carlosVisible(), true);

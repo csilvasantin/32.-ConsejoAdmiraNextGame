@@ -64,10 +64,10 @@ test("cada consejero de las dos salas tiene silueta en el arte", () => {
   assert.equal(data.leyendas.height, 768);
   assert.equal(data.coetaneos.width, 1280);
   assert.equal(data.coetaneos.height, 720);
-  for (const name of ["Steve Jobs", "Steve Wozniak", "Tim Cook", "Warren Buffett", "Walt Disney", "Dieter Rams", "Howard Schultz", "George Lucas"]) {
+  for (const name of ["Steve Jobs", "Steve Wozniak", "Warren Buffett", "Walt Disney", "Dieter Rams", "Howard Schultz", "George Lucas"]) {
     assert.match(data.leyendas.paths[name], /^M\d+ \d+(?: L\d+ \d+){5,} Z$/, name);
   }
-  for (const name of ["Elon Musk", "Jensen Huang", "Mira Murati", "Ruth Porat", "John Lasseter", "Jony Ive", "Carlos Silva", "Ryan Reynolds"]) {
+  for (const name of ["Elon Musk", "Jensen Huang", "Mira Murati", "John Lasseter", "Jony Ive", "Carlos Silva", "Ryan Reynolds"]) {
     assert.match(data.coetaneos.paths[name], /^M\d+ \d+(?: L\d+ \d+){5,} Z$/, name);
   }
 });

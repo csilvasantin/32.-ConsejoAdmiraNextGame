@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolver, limpiarTexto, VOCES_GROK, vocesUsadas, TTS_MAX_CHARS, esVozFemeninaGrok } from './consejeros-voces-grok.mjs';
 
-test('los 15 consejeros, Carlos Silva y el invitado Bonomi tienen voz Grok distinta (Carlo Ratti ya no es consejero)', () => {
+test('los 13 consejeros, Carlos Silva y el invitado Bonomi tienen voz Grok distinta (sin Ratti, Cook, Porat ni Shotwell)', () => {
   const personas = [
-    'Steve Jobs', 'Steve Wozniak', 'Tim Cook', 'Warren Buffett', 'Walt Disney',
+    'Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Walt Disney',
     'Dieter Rams', 'Howard Schultz', 'George Lucas', 'Elon Musk', 'Jensen Huang',
-    'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive',
+    'Mira Murati', 'John Lasseter', 'Jony Ive',
     'Ryan Reynolds', 'Carlos Silva', 'Carlo Bonomi',
   ];
   assert.equal(personas.length, Object.keys(VOCES_GROK).length);
@@ -35,9 +35,10 @@ test('alias habituales resuelven al mismo consejero', () => {
   assert.equal(resolver(''), null);
 });
 
-test('Jobs y Elon no comparten voz; Murati y Porat tampoco', () => {
+test('Jobs y Elon no comparten voz; Murati e Ive tampoco; las bajas no tienen voz', () => {
   assert.notEqual(resolver('Steve Jobs').voice_id, resolver('Elon Musk').voice_id);
-  assert.notEqual(resolver('Mira Murati').voice_id, resolver('Ruth Porat').voice_id);
+  assert.notEqual(resolver('Mira Murati').voice_id, resolver('Jony Ive').voice_id);
+  for (const n of ['Tim Cook', 'Ruth Porat', 'cook', 'porat']) assert.ok(!resolver(n), n);
 });
 
 test('limpia y recorta el texto', () => {

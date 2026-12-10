@@ -246,12 +246,13 @@ import { CONSEJEROS as CONSEJO_MCP } from "./mcp/server/src/consejo.js";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-test("r43 · consejeros = los 16 del Consejo (mcp/server/src/consejo.js) por apellido; los agentes no", () => {
-  assert.equal(APELLIDOS_CONSEJO.length, CONSEJO_MCP.length * 2);
-  for (const n of ["Jobs", "Disney", "Wozniak", "Lucas", "Huang", "Musk", "Murati", "Shotwell", "Porat", "Lasseter", "Ive", "Reynolds", "Silva", "Carlos Silva", "Mira Murati", "Steve Jobs"]) assert.equal(esConsejero(n), true, n);
+test("r43 · consejeros = los 14 del Consejo (2 sillas vacantes) (mcp/server/src/consejo.js) por apellido; los agentes no", () => {
+  assert.equal(APELLIDOS_CONSEJO.length, CONSEJO_MCP.reduce((n, c) => n + (c.leyendas ? 1 : 0) + (c.coetaneos ? 1 : 0), 0));
+  assert.equal(APELLIDOS_CONSEJO.length, 14);
+  for (const n of ["Jobs", "Disney", "Wozniak", "Lucas", "Huang", "Musk", "Murati", "Lasseter", "Ive", "Reynolds", "Silva", "Carlos Silva", "Mira Murati", "Steve Jobs"]) assert.equal(esConsejero(n), true, n);
   for (const n of ["Morfeo", "Neo", "Trinity", "Oráculo", "Smith", "Merovingio", "Niobe", "Cypher", "Elon / Merovingio", "Grok Bot (Consejo)", "Mouse", "Link"]) assert.equal(esConsejero(n), false, n);
   assert.equal(canonico("Mira Murati"), "Murati");
-  assert.equal(canonico("Shotwell"), "Murati");
+  for (const n of ["Shotwell", "Porat", "Cook", "Tim Cook"]) assert.equal(esConsejero(n), false, n);
   assert.equal(canonico("Jony Ive"), "Ive");
 });
 

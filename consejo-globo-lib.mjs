@@ -34,7 +34,7 @@ export const BOT_POR_PERSONA = Object.freeze({
 
 /**
  * Ranking por mesa: 6 consejeros en leyendas y 6 en coetáneos/actuales.
- * Carlos (Y-3), Cook y Schultz no entran (Cook y Schultz ya no están en la foto).
+ * Carlos (Y-3) y Schultz no entran (Schultz no está en la foto; la COO de Leyendas está vacante).
  * El puesto se pinta dentro de la flecha; la etiqueta es solo el recuento (sin «/6»).
  */
 export const CONSEJO_RANKING = Object.freeze([
@@ -48,7 +48,6 @@ export const MESA = Object.freeze({
   leyendas: [
     { persona: 'Steve Jobs', rol: 'CEO' },
     { persona: 'Steve Wozniak', rol: 'CTO' },
-    { persona: 'Tim Cook', rol: 'COO' },
     { persona: 'Warren Buffett', rol: 'CFO' },
     { persona: 'Walt Disney', rol: 'CCO' },
     { persona: 'Dieter Rams', rol: 'CDO' },
@@ -71,11 +70,11 @@ export const MESA = Object.freeze({
  * píxeles sobre council-leyendas.jpg (1360×768) y council-coetaneos.jpg (1280×720).
  * x,y,w,h es la caja envolvente (centro + tamaño), por compatibilidad.
  * flecha={x,y}: punta de la flecha (hacia abajo) justo encima de la coronilla;
- * ausente o null si ese consejero no aparece en la foto (p. ej. Tim Cook).
+ * ausente o null si ese consejero no aparece en la foto (p. ej. Howard Schultz).
  * Las coordenadas se conservan aunque `activo` sea false, para reactivar con un flag.
  * activo: si es false no se pinta flecha ni halo ni el rectángulo de cifra.
  * Buffett y Rams no están activados (Carlos, 21:50): coordenadas se conservan.
- * Cook y Schultz no están en la foto. Carlos (Y-3) tiene nuncaFlecha.
+ * Schultz no está en la foto. Carlos (Y-3) tiene nuncaFlecha.
  * nuncaFlecha: esa figura no lleva flecha nunca. En leyendas, Carlos Silva
  * (Y-3, centro) siempre está disponible y no lleva flecha. Disney sí: tiene
  * bot y está en la silla que era de Schultz (derecha).
@@ -84,13 +83,12 @@ export const MESA = Object.freeze({
  * sobre=ninguno: no se pinta halo de folio/placa.
  * El estado (verde/rojo/amarillo) no vive aquí: flecha y papel leen el mismo
  * mapa construido desde /api/consejo/estado (ver mapaEstados).
- * #7520: Lasseter en la silla anterior, sin Porat.
+ * #7520: Lasseter en la silla anterior (CFO coetánea vacante).
  */
 export const PAPEL_POS = Object.freeze({
   leyendas: {
     'Steve Jobs': { activo: true, sobre: 'papel', puntos: [[18.162, 75.391], [21.397, 76.432], [25.588, 76.302], [27.5, 72.396], [29.559, 72.005], [30.147, 69.141], [25.662, 68.49], [25.588, 67.708], [24.338, 67.708], [23.971, 68.49], [21.324, 72.005], [20.074, 71.615]], flecha: { x: 10.368, y: 39.583 }, x: 24.154, y: 72.07, w: 11.985, h: 8.724 },
     'Steve Wozniak': { activo: true, sobre: 'papel', puntos: [[26.912, 61.458], [28.309, 62.5], [31.25, 62.5], [32.941, 60.156], [33.824, 59.115], [32.868, 58.594], [31.176, 58.724], [29.412, 58.464], [28.309, 58.333]], flecha: { x: 21.471, y: 31.51 }, x: 30.368, y: 60.416, w: 6.912, h: 4.167 },
-    'Tim Cook': { activo: false, sobre: 'ninguno', puntos: [], flecha: null, x: 0, y: 0, w: 0, h: 0 },
     'Warren Buffett': { activo: false, sobre: 'papel', puntos: [[30, 51.823], [30.294, 52.734], [31.618, 52.344], [33.676, 52.344], [35.147, 53.125], [39.118, 54.427], [40.441, 53.125], [41.176, 51.823], [40.882, 50.651], [40.294, 50.391], [38.088, 50.391], [36.765, 51.042], [33.824, 50], [31.471, 50.521]], flecha: { x: 33.088, y: 24.479 }, x: 35.588, y: 52.213, w: 11.176, h: 4.427 },
     'Carlos Silva': { activo: true, nuncaFlecha: true, sobre: 'ninguno', puntos: [], flecha: { x: 50, y: 23.958 }, x: 0, y: 0, w: 0, h: 0 },
     'Walt Disney': { activo: true, sobre: 'papel', puntos: [[73.382, 63.932], [73.382, 64.714], [75.882, 64.714], [75.882, 65.234], [78.529, 65.234], [78.529, 64.062], [78.088, 63.021], [77.059, 62.24], [73.676, 63.411]], flecha: { x: 80, y: 32.292 }, x: 75.956, y: 63.737, w: 5.147, h: 2.994 },

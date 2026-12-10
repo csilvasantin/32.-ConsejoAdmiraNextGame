@@ -3675,7 +3675,7 @@ AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
 # Voces macOS say por consejero
 VOICE_MAP = {
-    "CEO": "Eddy",       # Steve Jobs / Tim Cook (coetáneo)
+    "CEO": "Eddy",       # Steve Jobs / Elon Musk (coetáneo)
     "CTO": "Grandpa",    # Wozniak
     "COO": "Eddy",
     "CFO": "Grandpa",    # Buffett

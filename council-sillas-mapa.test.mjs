@@ -57,9 +57,10 @@ const LEY_VISIBLES = [
   'Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Carlos Silva',
   'Dieter Rams', 'Walt Disney', 'George Lucas',
 ];
-const LEY_AUSENTES = ['Tim Cook', 'Howard Schultz'];
+const LEY_AUSENTES = ['Howard Schultz'];
+const BAJAS = ['Tim Cook', 'Ruth Porat', 'Gwynne Shotwell']; // sillas vacías: ni máscara ni placa ni papel
 const COE_VISIBLES = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Jony Ive', 'John Lasseter', 'Ryan Reynolds'];
-const COE_AUSENTES = ['Ruth Porat', 'Gwynne Shotwell'];
+const COE_AUSENTES = BAJAS;
 
 test('mapeo nombre-silla en Leyendas y Coetáneos: siluetas, placas, papeles y recortes coinciden', () => {
   const sil = siluetas();

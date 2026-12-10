@@ -162,9 +162,10 @@ test('API: ?estado= dice qué vídeos ya están en el Stock y si llevan el hasht
   assert.equal(r2.status, 502);
 });
 
-test('Win95: botón «Entrenar consejero» en el panel Entreno y módulo propio (aislado)', () => {
+test('Win95: botón «Entrenar consejero» en el panel Entreno → panel lateral del Importer (módulo propio, aislado)', () => {
   assert.match(html, /<div id="vdPanelEntreno"[\s\S]*id="ueEntrenar"[\s\S]*<div class="vd-acc">/);
   assert.match(html, /function abrirEntrenarConsejero\(\)/);
-  assert.match(html, /<script type="module">\s*\/\*[^*]*\*\/\s*import \* as Win95EntrenarUI from '\/win95-entrenar-ui\.mjs\?v=[^']+';\s*window\.Win95EntrenarUI = Win95EntrenarUI;\s*<\/script>/);
+  assert.match(html, /import \* as Win95ImporterPanel from '\/win95-importer-panel\.mjs\?v=[^']+';[\s\S]*window\.Win95ImporterPanel = Win95ImporterPanel;/);
+  assert.ok(!/win95-entrenar-ui/.test(html), 'la ventana suelta de Entrenar se sustituyó por el panel lateral del Importer');
   assert.match(html, /releer:function\(\)\{ return ueLeer\(\); \}/);
 });

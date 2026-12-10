@@ -6,6 +6,8 @@
  *     el audio de esas etiquetas se omite (es de AdmirAmp) y se cuenta en audioOmitido;
  *   · ?lista=winamp → AdmirAmp (hashtag #winamp), encargo #7751: Winamp
  *     va directo a la emisión del player virtual, sin raspar el Stock.
+ *   · ?lista=entreno&tag=csilva → Demo Universidad Entreno (10-dic-2026): la playlist del hashtag de UN consejero
+ *     (HASHTAGS_CONSEJEROS de win95-emision-lib.mjs, lista cerrada); vídeo e imagen, sin audio. Vacía = total 0.
  * No es un proxy abierto: pantalla y listas van fijas (otra lista → 400),
  * y solo se devuelven campos públicos (título, tipo, duración, URL https
  * de hosts Admira). Sin secretos.
@@ -14,7 +16,7 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP } from "../../../win95-emision-lib.mjs";
+import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero } from "../../../win95-emision-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
 const CABECERAS = {
@@ -100,9 +102,22 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   } catch {
     lista = "media";
   }
+  const f = fetchImpl || fetch;
+  if (String(lista).toLowerCase() === "entreno") {
+    let tag = null;
+    try { tag = tagConsejero(new URL(request.url).searchParams.get("tag")); } catch { tag = null; }
+    if (!tag) return json({ ok: false, error: "tag" }, 400);
+    try {
+      const t = await leerTag(tag, f);
+      const sv = soloVideoImagen([t]);
+      const playlist = playlistUnica(sv.tags);
+      return json({ ok: true, screen: SCREEN, lista: "entreno", tag, tags: sv.tags, playlist, total: playlist.length, audioOmitido: sv.omitidas, at: new Date().toISOString() });
+    } catch (e) {
+      return json({ ok: false, error: "admira.tv no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
+    }
+  }
   const TAGS = tagsDeLista(lista);
   if (!TAGS) return json({ ok: false, error: "lista" }, 400);
-  const f = fetchImpl || fetch;
   try {
     let tags = await Promise.all(TAGS.map((t) => leerTag(t, f)));
     let audioOmitido = 0;

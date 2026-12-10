@@ -89,3 +89,37 @@ export function soloVideoImagen(tags) {
   });
   return { tags: lista, omitidas };
 }
+
+/**
+ * Demo Universidad Entreno (Carlos, 10-dic-2026): cada consejero tiene una playlist del player virtual-win95
+ * segmentada por su hashtag (inicial + apellido). ÚNICO MAPA de hashtags: se cambia aquí y lo usan el endpoint
+ * (?lista=entreno&tag=…), la demo del Win95 y los tests. Propuesta pendiente del OK final de Carlos.
+ */
+export const HASHTAGS_CONSEJEROS = Object.freeze({
+  'Carlos Silva': 'csilva',
+  'Steve Jobs': 'sjobs',
+  'Steve Wozniak': 'swozniak',
+  'Walt Disney': 'wdisney',
+  'George Lucas': 'glucas',
+  'Warren Buffett': 'wbuffett',
+  'Tim Cook': 'tcook',
+  'Dieter Rams': 'drams',
+  'Howard Schultz': 'hschultz',
+  'Elon Musk': 'emusk',
+  'Jensen Huang': 'jhuang',
+  'Gwynne Shotwell': 'gshotwell',
+  'Ruth Porat': 'rporat',
+  'John Lasseter': 'jlasseter',
+  'Jony Ive': 'jive',
+  'Carlo Ratti': 'cratti',
+  'Ryan Reynolds': 'rreynolds',
+  'Mira Murati': 'mmurati',
+});
+
+/** Hashtag canónico (sin #, minúsculas) si es el de algún consejero; si no, null (lista cerrada: no es un proxy abierto). */
+export function tagConsejero(valor) {
+  const t = String(valor == null ? '' : valor).trim().replace(/^#/, '').toLowerCase();
+  if (!t) return null;
+  for (const k of Object.keys(HASHTAGS_CONSEJEROS)) if (HASHTAGS_CONSEJEROS[k] === t) return t;
+  return null;
+}

@@ -7,13 +7,15 @@ import {
   referenciaCruzada, identidadCorrecta, pareceEspanol, transcriptPublico, SESION_TURNOS_MAX,
 } from './consejo-sesion-lib.mjs';
 
-test('16 sillas canónicas: Murati COO, Carlo Ratti, sin Shotwell', () => {
+test('16 sillas canónicas: Murati COO, Carlos Silva CXO, sin Shotwell', () => {
   const todos = listarConsejeros();
   assert.equal(todos.length, 16);
   assert.equal(fichaDe('COO', 'coetaneos').persona, 'Mira Murati');
-  assert.equal(fichaDe('CXO', 'coetaneos').persona, 'Carlo Ratti');
-  assert.equal(personaCanonica('Carlos Ratti'), 'Carlo Ratti');
-  assert.equal(personaCanonica('carlo'), 'Carlo Ratti');
+  assert.equal(fichaDe('CXO', 'coetaneos').persona, 'Carlos Silva');
+  assert.equal(personaCanonica('Carlos Silva'), 'Carlos Silva');
+  assert.equal(personaCanonica('csilva'), 'Carlos Silva');
+  assert.equal(personaCanonica('carlo'), null);
+  assert.equal(personaCanonica('ratti'), null);
   assert.ok(!todos.some((c) => /shotwell/i.test(c.persona)));
   assert.equal(generacionDe('Steve Wozniak'), 'leyendas');
   assert.equal(generacionDe('John Lasseter'), 'coetaneos');

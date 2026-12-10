@@ -169,11 +169,11 @@ test('a un consejero NO principal no se le despierta el Grok Bot: va sin equipo,
   assert.ok(post.every((p) => p.body.target_machine === '' && p.body.grokbot === undefined), 'sin equipo grokbot y sin pedir Grok Bot');
 });
 
-test('los doce no principales están definidos y ningún principal se cuela', async () => {
+test('los once no principales están definidos, ningún principal se cuela y Carlos (el humano) no se desvía a Cypher', async () => {
   const { CONSEJEROS_NEMOTRON, consejeroNemotron } = await import('../src/flota.js');
-  assert.equal(CONSEJEROS_NEMOTRON.length, 12);
-  for (const n of ['Musk', 'Elon', 'Huang', 'Jensen', 'Jobs', 'Steve', 'Wozniak', 'Woz', 'Neo', 'Cypher', 'Carlos', '']) assert.equal(consejeroNemotron(n), null, n);
-  for (const n of ['Cook', 'Buffett', 'Rams', 'Schultz', 'Lasseter', 'Ratti', 'Reynolds', 'carlo ratti']) assert.ok(consejeroNemotron(n), n);
+  assert.equal(CONSEJEROS_NEMOTRON.length, 11);
+  for (const n of ['Musk', 'Elon', 'Huang', 'Jensen', 'Jobs', 'Steve', 'Wozniak', 'Woz', 'Neo', 'Cypher', 'Carlos', 'Silva', 'Carlos Silva', 'Ratti', 'carlo ratti', '']) assert.equal(consejeroNemotron(n), null, n);
+  for (const n of ['Cook', 'Buffett', 'Rams', 'Schultz', 'Lasseter', 'Reynolds']) assert.ok(consejeroNemotron(n), n);
 });
 
 test('encargo_estado devuelve el estado legible y la respuesta cuando está hecho', async () => {

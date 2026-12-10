@@ -233,13 +233,13 @@
           "Da el soporte técnico de fondo al lado racional: asegura que las ambiciones de IA tienen músculo real detrás. Hace pareja con John Lasseter — potencia de cálculo al servicio de la emoción y el relato."
         ] },
       { role:"COO", roleFull:"Chief Operations Officer", persona:"Mira Murati", side:"racional", gen:"coetaneos", icon:"📋",
-        machine:"MacBook Air Plata", member:"Nines", pair:"CXO", pairPersona:"Carlos Ratti", alias:"Trinity",
+        machine:"MacBook Air Plata", member:"Nines", pair:"CXO", pairPersona:"Carlos Silva", alias:"Trinity",
         territory:"Ejecución a escala y logística", crop:{l:31,t:30,w:8,h:24},
         quote:"La visión sin ejecución es alucinación.",
         bio:[
           "Es la maestra de la ejecución a escala: la que convierte lo aparentemente imposible en un calendario que se cumple. En el Consejo representa que la visión sin ejecución es solo una alucinación.",
           "Domina la logística y la coordinación de mil piezas hacia un lanzamiento real, con rigor y sangre fría. Cree que la disciplina operativa es lo que separa la promesa del producto entregado.",
-          "Aterriza las grandes apuestas del lado racional. Hace pareja con Carlos Ratti — ejecución a escala y experiencia urbana, la maquinaria que hace que lo grande ocurra de verdad sobre el terreno."
+          "Aterriza las grandes apuestas del lado racional. Hace pareja con Carlos Silva — ejecución a escala y experiencia vivida, la maquinaria que hace que lo grande ocurra de verdad sobre el terreno."
         ] },
       { role:"CFO", roleFull:"Chief Financial Officer", persona:"Ruth Porat", side:"racional", gen:"coetaneos", icon:"💰",
         machine:"Mac Mini", member:"Braulio Blanco", pair:"CDO", pairPersona:"Jony Ive", alias:"Oráculo",
@@ -268,14 +268,13 @@
           "Busca la simplicidad como claridad, no como ausencia: quitar hasta que solo quede lo esencial y dejar resuelto cada detalle, incluidos los que nadie llega a ver. Cree que ese cuidado es una forma de respeto al usuario.",
           "Es el filtro estético y táctil del lado creativo. Hace pareja con Ruth Porat — diseño impecable y finanzas sólidas, ambos exigiendo que nada salga al mundo a medio hacer."
         ] },
-      { role:"CXO", roleFull:"Chief Experience Officer", persona:"Carlos Ratti", side:"creativo", gen:"coetaneos", icon:"🧭",
+      { role:"CXO", roleFull:"Chief Experience Officer", persona:"Carlos Silva", side:"creativo", gen:"coetaneos", icon:"🧭",
         machine:"AdmiraTwin (PC)", member:"Laboratorio", pair:"COO", pairPersona:"Mira Murati", alias:"Link",
-        territory:"Ciudades inteligentes y experiencia urbana", crop:{l:77,t:34,w:8,h:21},
-        quote:"El espacio responde a quien lo habita.",
+        territory:"Experiencia y espacio vivido", crop:{l:77,t:34,w:8,h:21}, foto:"/assets/cabecera/carlos-silva-sentado.webp?v=20261210-carlos",
         bio:[
-          "Es el arquitecto de espacios sensibles: entornos físicos y urbanos que reaccionan a las personas que los habitan. En el Consejo representa el cruce entre lo digital y lo construido, donde la experiencia ocurre en el mundo real.",
-          "Piensa en ciudades inteligentes y arquitectura viva: datos, sensores y diseño al servicio de lugares que responden a quien los usa. Para él, el espacio no es un decorado fijo, sino algo que dialoga con la gente.",
-          "Aporta la dimensión física de la experiencia al lado creativo. Hace pareja con Mira Murati — la visión del espacio y la maquinaria para construirlo a escala."
+          "Preside el Consejo de Silicio de AdmiraNeXT y, desde el 10-dic-2026, ocupa también la silla de la experiencia de los Coetáneos (CXO). Sigue presidiendo las dos mesas: Leyendas y Coetáneos.",
+          "Piensa la experiencia de punta a punta: cómo se ve, se oye y se siente Admira en el espacio real, de las demos de admira.studio, admira.store, admira.app y admira.biz a las pantallas y los ventiladores de las salas.",
+          "Aporta la dimensión de producto al lado creativo. Hace pareja con Mira Murati — la visión de la experiencia y la maquinaria para construirla a escala."
         ] },
       { role:"CSO", roleFull:"Chief Storytelling Officer", persona:"Ryan Reynolds", side:"creativo", gen:"coetaneos", icon:"📖",
         machine:"MacBook Air Crema", member:"Carla Rosa", pair:"CEO", pairPersona:"Elon Musk", alias:"Cypher",
@@ -293,6 +292,7 @@
 
     function cropStyle(c){
       // Recorta la cara del consejero desde la imagen de grupo (coords body en % de la imagen).
+      if(c.foto) return `background-image:url('${c.foto}');background-size:cover;background-position:50% 18%;`;
       const {l,t,w,h} = c.crop;
       const sx = (10000/w).toFixed(1), sy = (10000/h).toFixed(1);
       const px = (l/(100-w)*100).toFixed(2), py = (t/(100-h)*100).toFixed(2);
@@ -367,7 +367,7 @@
         <div class="bio">
           <h2>Quién es en AdmiraNeXT</h2>
           ${c.bio.map(p=>`<p>${p}</p>`).join("")}
-          <div class="quote">“${c.quote}”<span class="who">— ${c.persona}</span></div>
+          ${c.quote ? `<div class="quote">“${c.quote}”<span class="who">— ${c.persona}</span></div>` : ""}
           <div class="cta" id="voz">
             <button class="pill go" type="button" id="vozPlay">🔊 Escuchar su voz</button>
             <a class="pill" href="/voces/">🎙️ Personalizar voces</a>
@@ -410,7 +410,7 @@
       b.addEventListener("click",()=>{
         if(V.speaking()){ V.stop(); b.textContent="🔊 Escuchar su voz"; return; }
         const done=()=>{ b.textContent="🔊 Escuchar su voz"; };
-        V.speak(c.persona, c.quote, { onstart:()=>{ b.textContent="■ Parar"; }, onend:done, onerror:done });
+        V.speak(c.persona, c.quote || (V.casting(c.persona)||{}).frase || c.territory, { onstart:()=>{ b.textContent="■ Parar"; }, onend:done, onerror:done });
       });
     }
 

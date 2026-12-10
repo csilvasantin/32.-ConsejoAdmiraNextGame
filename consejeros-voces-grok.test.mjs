@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolver, limpiarTexto, VOCES_GROK, vocesUsadas, TTS_MAX_CHARS, esVozFemeninaGrok } from './consejeros-voces-grok.mjs';
 
-test('los 16 consejeros y los dos invitados tienen voz Grok distinta', () => {
+test('los 15 consejeros, Carlos Silva y el invitado Bonomi tienen voz Grok distinta (Carlo Ratti ya no es consejero)', () => {
   const personas = [
     'Steve Jobs', 'Steve Wozniak', 'Tim Cook', 'Warren Buffett', 'Walt Disney',
     'Dieter Rams', 'Howard Schultz', 'George Lucas', 'Elon Musk', 'Jensen Huang',
-    'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive', 'Carlos Ratti',
+    'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive',
     'Ryan Reynolds', 'Carlos Silva', 'Carlo Bonomi',
   ];
   assert.equal(personas.length, Object.keys(VOCES_GROK).length);

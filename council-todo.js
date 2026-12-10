@@ -41,7 +41,7 @@
     coetaneos: Object.freeze({
       'Elon Musk': 'Merovingio', 'Jensen Huang': 'Cypher', 'Mira Murati': 'Trinity',
       'Ruth Porat': 'Oraculo', 'John Lasseter': 'Mouse', 'Jony Ive': 'Arquitecto',
-      'Carlos Ratti': 'Link', 'Ryan Reynolds': null
+      'Carlos Silva': 'Link', 'Ryan Reynolds': null
     })
   });
 

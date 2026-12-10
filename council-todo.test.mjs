@@ -5,7 +5,7 @@ import './council-todo.js';
 const T = globalThis.CouncilTodo;
 const NOW = 1790513800;
 const leyendas = ['Steve Jobs', 'Steve Wozniak', 'Tim Cook', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'Howard Schultz', 'George Lucas'];
-const coetaneos = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive', 'Carlos Ratti', 'Ryan Reynolds'];
+const coetaneos = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Ruth Porat', 'John Lasseter', 'Jony Ive', 'Carlos Silva', 'Ryan Reynolds'];
 const sources = {
   activeWork: { ok: true, participants: [
     { family_key: 'jobs@grokbot', state: 'assigned_stale', reference: 'FLT-101116', title: 'Sincro matinal 27-sep · ArquitectoCursorCloud (Cursor Cloud) pide priorización del día.', ended_at: null },

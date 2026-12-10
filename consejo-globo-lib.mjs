@@ -84,7 +84,7 @@ export const MESA = Object.freeze({
  * sobre=ninguno: no se pinta halo de folio/placa.
  * El estado (verde/rojo/amarillo) no vive aquí: flecha y papel leen el mismo
  * mapa construido desde /api/consejo/estado (ver mapaEstados).
- * #7520: Lasseter en la silla de Ratti, sin Porat ni Ratti.
+ * #7520: Lasseter en la silla anterior, sin Porat.
  */
 export const PAPEL_POS = Object.freeze({
   leyendas: {

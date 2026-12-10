@@ -8,7 +8,7 @@
  * Carlos (t472u / 30-11-2026 13:32, hora de Madrid) confirmó que el quinto
  * consejero actual es Jony Ive. El Consejo completo (consejo-sillas-lib)
  * tiene 8 coetáneos y 8 leyendas; sillas.js añade también a Y, y yk-quien.js
- * lista a Porat, Ratti y Reynolds. Esas sillas aún no están en el censo de
+ * lista a Porat y Reynolds. Esas sillas aún no están en el censo de
  * Win95, así que no tienen carpeta aquí.
  *
  * Asignación de una misión a un consejero, en este orden:

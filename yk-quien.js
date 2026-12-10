@@ -23,7 +23,7 @@
     { id: "porat", quien: "Porat", label: "Porat", full: "Ruth Porat", grupo: "coetaneos", deepagent: "oraculo" },
     { id: "lasseter", quien: "Lasseter", label: "Lasseter", full: "John Lasseter", grupo: "coetaneos", deepagent: "mouse" },
     { id: "ive", quien: "Ive", label: "Ive", full: "Jony Ive", grupo: "coetaneos", deepagent: "arquitecto" },
-    { id: "ratti", quien: "Ratti", label: "Ratti", full: "Carlo Ratti", grupo: "coetaneos", deepagent: "link" },
+    { id: "silva", quien: "Silva", label: "Silva", full: "Carlos Silva", grupo: "coetaneos", deepagent: "link" },
     { id: "reynolds", quien: "Reynolds", label: "Reynolds", full: "Ryan Reynolds", grupo: "coetaneos", deepagent: null }
   ];
   var DEEPAGENTS = [
@@ -80,7 +80,7 @@
   alias("RuthPorat", "porat");
   alias("JohnLasseter", "lasseter");
   alias("JonyIve", "ive");
-  alias("CarlosRatti", "ratti");
+  alias("CarlosSilva", "silva");
   alias("RyanReynolds", "reynolds");
   alias("Oraculo", "oraculo");
   alias("Oracle", "oraculo");

@@ -29,7 +29,7 @@ test('toggle por nombre y aliases', () => {
   assert.equal(e.visible('leyendas', 'Steve Jobs'), true);
   for (const [a, p] of [['woz', 'Steve Wozniak'], ['wozniak', 'Steve Wozniak'], ['walt', 'Walt Disney'], ['lucas', 'George Lucas'], ['buffett', 'Warren Buffett'], ['rams', 'Dieter Rams'], ['schultz', 'Howard Schultz'], ['cook', 'Tim Cook']])
     assert.equal(lib.resolver(a, 'leyendas').persona, p);
-  for (const a of ['musk', 'elon', 'jensen', 'huang', 'shotwell', 'gwynne', 'porat', 'lasseter', 'ive', 'jony', 'ratti', 'reynolds'])
+  for (const a of ['musk', 'elon', 'jensen', 'huang', 'shotwell', 'gwynne', 'porat', 'lasseter', 'ive', 'jony', 'silva', 'reynolds'])
     assert.equal(lib.resolver(a, 'leyendas').gen, 'coetaneos');
 });
 test('otra generación: cambia de mesa', () => {

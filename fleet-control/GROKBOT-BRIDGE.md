@@ -100,4 +100,4 @@ mostrando solo el `prompt` limpio. El worker no publica esos encargos en Ágora/
 la rutina del consejero despierta igual y la respuesta vuelve al chat de admira.live.
 Mira Murati no usa ese inbox: el router la manda al encargo de Trinity en
 GrokBotBox, con la misma marca y el mismo historial, sin cambiar el usuario de GrokBot.
-Porat, Lasseter, Ive, Ratti y Reynolds siguen fuera: no hay deepagent con latido en esa máquina.
+Porat, Lasseter, Ive y Reynolds siguen fuera: no hay deepagent con latido en esa máquina.

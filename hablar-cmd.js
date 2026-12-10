@@ -29,7 +29,7 @@
     'Howard Schultz': ['howard schultz', 'schultz', 'howard'],
     'Gwynne Shotwell': ['gwynne shotwell', 'shotwell', 'gwynne', 'gwen'],
     'Ruth Porat': ['ruth porat', 'porat', 'ruth'],
-    'Carlos Ratti': ['carlos ratti', 'carlo ratti', 'ratti'],
+    'Carlos Silva': ['carlos silva', 'carlossilva', 'silva', 'csilva'],
     'Ryan Reynolds': ['ryan reynolds', 'reynolds', 'ryan']
   };
   var COLGAR = /^(off|fin|adios|adiós|cerrar|colgar|stop|end|bye|gracias)$/i;
@@ -183,7 +183,6 @@
       'Ruth Porat': ['ruth porat', 'porat', 'ruth'],
       'John Lasseter': ['john lasseter', 'lasseter', 'john'],
       'Jony Ive': ['jony ive', 'jony', 'ive'],
-      'Carlos Ratti': ['carlos ratti', 'carlo ratti', 'ratti'],
       'Ryan Reynolds': ['ryan reynolds', 'reynolds', 'ryan'],
       'Carlo Bonomi': ['carlo bonomi', 'carlobonomi', 'bonomi', 'bononi', 'carlo']
     }

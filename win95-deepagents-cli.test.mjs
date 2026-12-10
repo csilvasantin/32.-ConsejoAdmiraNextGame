@@ -360,7 +360,7 @@ test("Por consejero usa las 16 sillas: actuales y leyendas, más el Arquitecto",
   assert.equal(CONSEJEROS_DACOM_LEYENDAS.length, 8);
   assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "huang"));
   assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "porat"));
-  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "ratti"));
+  assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "silva"));
   assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "reynolds"));
   assert.ok(!CONSEJEROS_DACOM_ACTUALES.some((c) => /shotwell/i.test(c.nombre + c.id)));
   assert.ok(CONSEJEROS_DACOM_LEYENDAS.some((c) => c.id === "jobs"));

@@ -37,7 +37,7 @@ export const CONSEJEROS_GROK = ["Jobs", "Wozniak", "Lucas", "Disney", "Musk", "H
 /**
  * r43 (Carlos, 12:59): la franja separa AGENTES de CONSEJEROS. Fuente de verdad del Consejo: los 16 de
  * mcp/server/src/consejo.js (leyendas y coetáneos: Jobs, Wozniak, Cook, Buffett, Disney, Rams, Schultz, Lucas, Musk,
- * Huang, Murati, Porat, Lasseter, Ive, Ratti, Reynolds), por apellido. Merovingio, Cypher, Trinity… son agentes aunque
+ * Huang, Murati, Porat, Lasseter, Ive, Reynolds), por apellido. Merovingio, Cypher, Trinity… son agentes aunque
  * un consejero dependa de ellos.
  */
 export const APELLIDOS_CONSEJO = [...new Set(CONSEJO.flatMap((c) => GENERACIONES.map((g) => String(c[g] || "").trim().split(/\s+/).pop())).filter(Boolean))];

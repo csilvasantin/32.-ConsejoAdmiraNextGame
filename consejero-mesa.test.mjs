@@ -25,7 +25,6 @@ test('t1347u: Carlos Silva y Carlo Bonomi con sus alias, desaparecer y aparecer'
     assert.deepEqual({ ...H.parseLinea('/consejero ' + a + ' aparecer') }, { accion: 'consejero', persona: 'Carlo Bonomi', mesa: 'coetaneos', visible: true });
   for (const v of ['desaparecer', 'desaparece', 'ocultar']) assert.equal(H.parseLinea('/consejero jobs ' + v).visible, false);
   for (const v of ['aparecer', 'aparece', 'mostrar']) assert.equal(H.parseLinea('/consejero elon ' + v).visible, true);
-  assert.equal(H.parseLinea('/consejero carlos ratti desaparece').persona, 'Carlos Ratti');
   assert.equal(H.parseLinea('/Consejero MURATI ocultar').persona, 'Mira Murati');
 });
 

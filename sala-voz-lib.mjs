@@ -15,7 +15,7 @@ export const LEYENDAS = Object.freeze([
   "Jobs", "Wozniak", "Cook", "Buffett", "Disney", "Rams", "Schultz", "Lucas",
 ]);
 export const COETANEOS = Object.freeze([
-  "Musk", "Huang", "Ive", "Shotwell", "Murati", "Porat", "Lasseter", "Ratti", "Reynolds",
+  "Musk", "Huang", "Ive", "Shotwell", "Murati", "Porat", "Lasseter", "Silva", "Reynolds",
 ]);
 
 export const NOMBRE = Object.freeze({
@@ -34,7 +34,7 @@ export const NOMBRE = Object.freeze({
   Murati: "Mira Murati",
   Porat: "Ruth Porat",
   Lasseter: "John Lasseter",
-  Ratti: "Carlos Ratti",
+  Silva: "Carlos Silva",
   Reynolds: "Ryan Reynolds",
 });
 
@@ -58,7 +58,7 @@ export const RETRATO = Object.freeze({
   Porat: "/assets/consejo-vacio/coetaneos-ruth-porat.webp",
   Lasseter: "/assets/consejo-vacio/coetaneos-john-lasseter.webp",
   Ive: "/assets/consejo-vacio/coetaneos-jony-ive.webp",
-  Ratti: "/assets/consejo-vacio/coetaneos-carlos-ratti.webp",
+  Silva: "/assets/cabecera/carlos-silva-sentado.webp",
   Reynolds: "/assets/consejo-vacio/coetaneos-ryan-reynolds.webp",
 });
 
@@ -78,7 +78,7 @@ const ALIAS = Object.freeze({
   murati: "Murati", miramurati: "Murati", mira: "Murati",
   porat: "Porat", ruthporat: "Porat", ruth: "Porat",
   lasseter: "Lasseter", johnlasseter: "Lasseter", john: "Lasseter",
-  ratti: "Ratti", carlosratti: "Ratti", carloratti: "Ratti", carlo: "Ratti",
+  silva: "Silva", carlossilva: "Silva", csilva: "Silva",
   reynolds: "Reynolds", ryanreynolds: "Reynolds", ryan: "Reynolds",
 });
 

@@ -197,14 +197,14 @@ test('halos: folio o placa con polígono real; flecha en la cabeza; sin silueta'
   assert.equal(L['Howard Schultz'].puntos.length, 0);
   const C = PAPEL_POS.coetaneos;
   assert.equal(Object.keys(C).length, 6);
-  assert.ok(!C['Ruth Porat'] && !C['Carlos Ratti'], 'Porat y Ratti ya no tienen asiento (#7520)');
+  assert.ok(!C['Ruth Porat'], 'Porat ya no tiene asiento (#7520)');
   assert.ok(!C['Gwynne Shotwell'], 'Shotwell sale; entra Murati');
   for (const k of ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Jony Ive', 'John Lasseter', 'Ryan Reynolds']) {
     assert.equal(C[k].sobre, 'placa', k);
     assert.ok(C[k].puntos.length >= 4, k);
     assert.ok(C[k].flecha && Number.isFinite(C[k].flecha.x), 'flecha de ' + k);
   }
-  // Lasseter está en la silla que era de Ratti; su placa no es la antigua (~56, 60).
+  // Lasseter está en la silla anterior; su placa no es la antigua (~56, 60).
   assert.ok(C['John Lasseter'].y > 74 && C['John Lasseter'].x > 68);
   assert.ok(C['Jensen Huang'].y < 75 && C['Jensen Huang'].x < 40, 'Huang ocupa la placa que era de Mira, a su lado');
   assert.ok(C['Mira Murati'].x > 40 && C['Mira Murati'].x < 52 && C['Mira Murati'].y < 76, 'Mira tiene placa nueva delante, sin tapar las demás');

@@ -26,7 +26,7 @@ export const COLOR = Object.freeze({
   Murati: "#9b7dff",
   Porat: "#3db8c5",
   Lasseter: "#ff8ec6",
-  Ratti: "#5cc8ff",
+  Silva: "#5cc8ff",
   Reynolds: "#e23b4c",
   Y: "#e8e8e8",
 });

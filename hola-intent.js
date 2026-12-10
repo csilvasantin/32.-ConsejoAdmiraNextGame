@@ -31,7 +31,7 @@
     "Ruth Porat":      ["ruth porat", "porat", "ruth", "rut porat", "rut"],
     "John Lasseter":   ["john lasseter", "lasseter", "laseter", "lasetter", "yon lasseter", "jon lasseter", "john"],
     "Jony Ive":        ["jony ive", "jony", "johnny ive", "yoni ive", "jony aiv", "ive", "aiv", "yony"],
-    "Carlos Ratti":    ["carlos ratti", "carlo ratti", "ratti", "rati", "ratty"],
+    "Carlos Silva":    ["carlos silva", "carlossilva", "silva", "csilva"],
     "Ryan Reynolds":   ["ryan reynolds", "reynolds", "ryan", "rayan", "raian", "reinolds", "renolds"]
   };
   // índice: alias → persona, de más largo a más corto (para que «steve jobs» gane a «steve»)

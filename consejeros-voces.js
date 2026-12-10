@@ -109,10 +109,12 @@
       prefer: ["Pablo", "Jorge", "Alvaro", "Eddy"],
       timbre: "Suave y lento, casi en confidencia; cuidado en cada sílaba.",
       frase: "Soy Jony Ive. El cuidado se nota en lo que no se ve." },
-    { persona: "Carlos Ratti", role: "CXO", gen: "coetaneos", genero: "m", lang: "es-ES", rate: 1.02, pitch: 1.06,
+    // Carlos Silva ocupa la silla CXO de Coetáneos desde el 10-dic-2026. Con el servidor habla con su voz Grok «rex»
+    // (consejeros-voces-grok.mjs, ya definida); estos parámetros son solo el respaldo del navegador, PROVISIONALES.
+    { persona: "Carlos Silva", role: "CXO", gen: "coetaneos", genero: "m", lang: "es-ES", rate: 1.02, pitch: 1.06,
       prefer: ["Diego", "Lorenzo", "Tomas", "Juan"],
-      timbre: "Vivo y mediterráneo; el urbanista que gesticula al hablar.",
-      frase: "Soy Carlo Ratti. La ciudad es un organismo vivo. ¿Qué espacio activamos?" },
+      timbre: "Provisional: voz masculina de reserva del navegador; con el servidor, voz Grok «rex» (clara y segura).",
+      frase: "Soy Carlos Silva, presidente del Consejo de Silicio. ¿Qué experiencia construimos?" },
     { persona: "Ryan Reynolds", role: "CSO", gen: "coetaneos", genero: "m", lang: "es-ES", rate: 1.12, pitch: 1.04,
       prefer: ["Alonso", "Carlos", "Juan", "Reed"],
       timbre: "Ágil e irónico; remata cada frase con un guiño.",
@@ -546,8 +548,8 @@
     }
     var c = casting(persona);
     var quien = c ? c.persona : persona;
-    // Invitados de Escena 0 (Carlos Silva, Carlo Bonomi) no están en el CASTING
-    // de los 16, pero sí tienen voz Grok en el servidor.
+    // Carlo Bonomi (invitado de Escena 0) no está en el CASTING de los 16,
+    // pero sí tiene voz Grok en el servidor.
     if (!c && !puedeGrok()) {
       if (opts.onerror) opts.onerror(new Error("persona desconocida"));
       return false;

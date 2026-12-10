@@ -173,7 +173,7 @@ export const EXPERTISE_MAX = 60;
 /** Expertise efectivo de un hashtag: lo editado (guardado {hashtag: texto}) si lo hay, si no el de serie. */
 export function expertiseDe(hashtag, guardado) {
   const k = '#' + String(hashtag == null ? '' : hashtag).trim().replace(/^#/, '').toLowerCase();
-  const g = guardado && typeof guardado === 'object' ? guardado[k] : undefined;
+  const g = guardado && typeof guardado === 'object' ? (guardado[k] ?? guardado[k.slice(1)]) : undefined;
   if (typeof g === 'string' && g.trim()) return g.trim().slice(0, EXPERTISE_MAX);
   return EXPERTISE_CONSEJEROS[k] || '';
 }

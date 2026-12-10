@@ -192,9 +192,10 @@ export function limpiarExpertise(v) { return String(v == null ? '' : v).replace(
 /** Expertise efectiva: la editada por el usuario (localStorage, mapa {hashtag: texto}) > EXPERTISE_CONSEJEROS > defecto. */
 export function expertiseDe(hashtag, mapa, editado) {
   const t = String(hashtag || '').replace(/^#/, '').toLowerCase();
-  const e = editado && typeof editado === 'object' ? limpiarExpertise(editado[t]) : '';
+  const leer = (o) => (o && typeof o === 'object' ? limpiarExpertise(o['#' + t] ?? o[t]) : ''); // claves con # (EXPERTISE_CONSEJEROS) o sin #
+  const e = leer(editado);
   if (e) return e;
-  const m = mapa && typeof mapa === 'object' ? limpiarExpertise(mapa[t]) : '';
+  const m = leer(mapa);
   return m || expertiseDefecto(t);
 }
 /** Consulta de Shorts: expertise + especialidad del consejero (que ya nombra su mundo; p. ej. «creatividad Apple keynote product launch»). */

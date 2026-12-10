@@ -947,6 +947,29 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-tabla .lvr.sel{background:#000080;color:#fff}
 #ventdemo .vd-tabla .vt-img,#ventdemo .vd-tabla .vt-ph{display:inline-block;width:18px;height:18px;border-radius:50%;background:#000;vertical-align:middle;box-sizing:border-box}
 #ventdemo .vd-tabla .vt-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 7px/16px Tahoma,sans-serif;text-align:center}
+/* La última columna rellena el ancho de la hoja (sin hueco blanco a la derecha) */
+#ventdemo .vd-grid .vi-lv,#ventdemo .vd-tabla .vt-lv{display:block;width:100%}
+#ventdemo .vd-grid .lvh>div:last-child,#ventdemo .vd-grid .lvr>div:last-child,#ventdemo .vd-tabla .lvh>div:last-child,#ventdemo .vd-tabla .lvr>div:last-child{flex:1 1 auto!important;width:auto!important}
+/* Cuadrícula tipo hoja de cálculo en la tabla de consejeros y en la zona inferior (Carlos 10-dic-2026) */
+#ventdemo .vd-grid .lvh .lvhc,#ventdemo .vd-tabla .lvh .lvhc{border-right:1px solid #808080}
+#ventdemo .vd-grid .lvr>div,#ventdemo .vd-tabla .lvr>div{box-sizing:border-box;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4}
+#ventdemo .vd-grid .lvr>div:last-child,#ventdemo .vd-tabla .lvr>div:last-child{border-right:0}
+#ventdemo .vd-grid .lvr.sel>div,#ventdemo .vd-tabla .lvr.sel>div{border-right-color:#3a3a9a;border-bottom-color:#3a3a9a}
+#ventdemo .vd-cols .vd-col{flex:1 1 300px;min-width:280px}
+#ventdemo .vd-col h4{margin:0 0 2px}
+#ventdemo .vd-grid{border:2px inset #fff;background:#fff;overflow:auto;outline:none}
+#ventdemo .vd-grid .vi-lv{display:block;width:100%}
+#ventdemo .vd-grid .lvh{position:sticky;top:0;z-index:3}
+#ventdemo .vd-grid .lvh .lvhc{position:relative;box-sizing:border-box}
+#ventdemo .vd-grid .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+#ventdemo .vd-grid .lvr{height:24px;line-height:24px;cursor:pointer}
+#ventdemo .vd-grid .lvr.vi-on{font-weight:bold}
+#ventdemo .vd-grid .lvr.sel{background:#000080;color:#fff}
+#ventdemo .vd-grid .vi-img,#ventdemo .vd-grid .vi-ph{display:inline-block;width:20px;height:20px;border-radius:50%;background:#000;vertical-align:middle;box-sizing:border-box;object-fit:cover}
+#ventdemo .vd-grid .vi-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 8px/18px Tahoma,sans-serif;text-align:center}
+#ventdemo .vd-grid .vi-vacio{color:#800000}
+#ventdemo .vd-tabla .vt-exp{cursor:text}
+#ventdemo .vd-tabla .vt-exp input{width:100%;height:20px;box-sizing:border-box;border:1px solid #000080;font:11px 'MS Sans Serif',Tahoma,sans-serif;padding:0 2px}
 #ventdemo .ue-lista{border:2px inset #fff;background:#fff;padding:2px;margin:0 0 4px}
 #ventdemo .ue-fan{display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;line-height:13px;cursor:pointer}
 #ventdemo .ue-fan.on{background:#dfe6ff;outline:1px solid #000080}
@@ -12725,27 +12748,58 @@ function vdDestino(clave,n){
   vdStatus('Destino: ventilador '+n+' de '+(clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01')+'. Doble clic en un consejero de la tabla (H) para ponerlo ahí.');
   if(!VT.abierta) vdMenuToggle(true);
 }
+/* Zona inferior como hoja de cálculo (Carlos 10-dic-2026): cabeceras, cuadrícula, columnas redimensionables y ordenables. */
+var VI={cols:{}};
+function viCols(modo){
+  var L=ueLib(); if(!L||!L.COLUMNAS_INFERIOR_CONSEJO) return [];
+  var def=modo==='entreno'?L.COLUMNAS_INFERIOR_ENTRENO:L.COLUMNAS_INFERIOR_CONSEJO;
+  if(!VI.cols[modo]){ var raw=null; try{ var g=JSON.parse(localStorage.getItem(L.CLAVE_COLUMNAS_INFERIOR)||'null'); raw=g&&g[modo]; }catch(_){} VI.cols[modo]=L.leerColumnasInferior(raw,modo); }
+  return def.map(function(c,i){ return [c[0],VI.cols[modo][i]]; });
+}
+function viGuardarCols(){
+  var L=ueLib(); if(!L) return;
+  try{ localStorage.setItem(L.CLAVE_COLUMNAS_INFERIOR,JSON.stringify({consejo:VI.cols.consejo,entreno:VI.cols.entreno})); }catch(_){}
+}
+function viOrden(modo){
+  var L=ueLib(), S=gridLib(); if(!L) return {key:'Ventilador',dir:1};
+  return S.leerOrden(modo==='entreno'?L.GRID_INFERIOR_ENTRENO:L.GRID_INFERIOR_CONSEJO,L.ORDEN_INFERIOR)||L.ORDEN_INFERIOR;
+}
+function viRetrato(img,txt,ph){
+  if(img) return '<img class="vi-img" src="'+pdEsc(img)+'" alt="" loading="lazy">';
+  return '<span class="vi-ph">'+(ph||pdEsc((txt||'').split(' ').map(function(x){ return x[0]; }).join('')))+'</span>';
+}
+function viCabecera(modo){
+  var cols=viCols(modo);
+  return '<div class="vi-lv" data-modo="'+modo+'">'+lvHeader(cols,{sort:viOrden(modo),resize:true});
+}
 function vdPintar(){
-  var L=vdLib(), box=qs('#vdCols'); if(!box) return;
+  var L=vdLib(), U=ueLib(), box=qs('#vdCols'); if(!box) return;
   box.innerHTML='';
   if(!L){ box.textContent='Cargando…'; return; }
+  var puede=U&&U.filasInferiorConsejo, cols=puede?viCols('consejo'):[], sort=puede?viOrden('consejo'):null, el=vdEleccion();
   vdMaquinas().forEach(function(m,mi){
     var col=document.createElement('div'); col.className='vd-col';
     var h=document.createElement('h4'); h.textContent=m.titulo+' · '+m.nombre; col.appendChild(h);
-    m.fans.forEach(function(x){
-      var row=document.createElement('div'); row.className='vd-fan'+(VT.destino.clave===m.clave&&VT.destino.n===x.n?' on':'');
-      row.title='Clic: elegir el consejero de este ventilador en la tabla (H)';
-      var img=document.createElement('img'); img.src=x.img; img.alt=''; img.loading='lazy'; row.appendChild(img);
-      var t=document.createElement('span'); t.textContent='Ventilador '+x.n+' · '+x.persona+' ('+x.rol+')'; row.appendChild(t);
-      row.addEventListener('click',function(){ vdDestino(m.clave,x.n); });
-      col.appendChild(row);
+    if(!puede){ box.appendChild(col); return; }
+    var hoja=document.createElement('div'); hoja.className='vd-grid'; hoja.setAttribute('data-clave',m.clave); hoja.setAttribute('role','grid');
+    hoja.setAttribute('aria-label',m.titulo+' · '+m.nombre);
+    var filas=U.ordenarInferior(U.filasInferiorConsejo(m,{destino:VT.destino,eleccion:el,expertise:vtExpertise()}),sort.key,sort.dir);
+    hoja.innerHTML=viCabecera('consejo')+filas.map(function(f,i){
+      return '<div class="lvr'+(f.marcado?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" data-clave="'+m.clave+'" title="Clic: marcar este ventilador como destino de la tabla de consejeros (H)">'+
+        [String(f.n),viRetrato(f.img,f.persona),pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),pdEsc(f.estado)].map(function(c,k){
+          return '<div style="width:'+cols[k][1]+'px">'+c+'</div>'; }).join('')+'</div>';
+    }).join('')+'</div>';
+    hoja.addEventListener('click',function(e){
+      if(e.target.closest('.lvh')) return;
+      var r=e.target.closest('.lvr'); if(!r) return;
+      vdDestino(r.getAttribute('data-clave'),Number(r.getAttribute('data-n')));
     });
-    box.appendChild(col);
+    col.appendChild(hoja); box.appendChild(col);
   });
 }
 /* ── Tabla de consejeros tipo Excel (ListView «Detalles»): cabeceras que ordenan (▲/▼), bordes que ensanchan columnas,
    clic selecciona y doble clic / Intro elige. En Consejo asigna al ventilador marcado; en Entreno elige al consejero. ── */
-var VT={abierta:false,sel:null,destino:{clave:'01',n:1},cuentas:{},cuentasAt:0,cargando:false,cols:null,vista:[]};
+var VT={abierta:false,sel:null,destino:{clave:'01',n:1},cuentas:{},cuentasAt:0,cargando:false,cols:null,vista:[],expertise:null,editando:null};
 function vtCols(){
   var L=ueLib(); if(!L) return [];
   if(!VT.cols){ var raw=null; try{ raw=JSON.parse(localStorage.getItem(L.CLAVE_COLUMNAS)||'null'); }catch(_){} VT.cols=L.leerColumnas(raw); }
@@ -12753,12 +12807,51 @@ function vtCols(){
 }
 function vtFilas(){
   var L=ueLib(); if(!L) return [];
-  return L.filasTabla({modo:VD.modo,maquinas:vdMaquinas(),entreno:UE.consejero?{persona:UE.consejero.persona,maquina:UE.maquinaClave,ventilador:UE.ventilador}:null,cuentas:VT.cuentas});
+  return L.filasTabla({modo:VD.modo,maquinas:vdMaquinas(),entreno:UE.consejero?{persona:UE.consejero.persona,maquina:UE.maquinaClave,ventilador:UE.ventilador}:null,cuentas:VT.cuentas,expertise:vtExpertise()});
 }
 function vtBarra(){
   var bar=qs('#vdConsejeros'); if(bar) bar.style.display=VT.abierta?'flex':'none';
   var sr=qs('#vdSerie'); if(sr) sr.style.display=VD.modo==='consejo'?'':'none';
   var ay=qs('#vdTablaAyuda'); if(ay) ay.textContent=VD.modo==='entreno'?'Doble clic (o Intro) en un consejero lo pone a entrenar · clic en una cabecera ordena · arrastra su borde para ensanchar':'Doble clic (o Intro) en un consejero lo asigna al ventilador marcado ('+VT.destino.clave+' · V'+VT.destino.n+') · clic en una cabecera ordena · arrastra su borde para ensanchar';
+}
+/* Expertise editable (Carlos 10-dic-2026): doble clic o F2 en la celda Expertise; se guarda en localStorage. */
+function vtExpertise(){
+  var L=ueLib(); if(!L||!L.CLAVE_EXPERTISE) return null;
+  if(!VT.expertise){ try{ VT.expertise=JSON.parse(localStorage.getItem(L.CLAVE_EXPERTISE)||'null')||{}; }catch(_){ VT.expertise={}; } }
+  return VT.expertise;
+}
+function lvRowExp(i,cols,cells,sel,cls){
+  return '<div class="lvr'+(sel?' sel':'')+(cls?' '+cls:'')+'" data-i="'+i+'">'+cells.map(function(c,k){
+    var exp=cols[k]&&cols[k][0]==='Expertise';
+    return '<div class="'+(exp?'vt-exp':'')+'"'+(exp?' title="Doble clic o F2: cambiar la expertise (se usa para buscar sus shorts)"':'')+' style="width:'+cols[k][1]+'px">'+c+'</div>';
+  }).join('')+'</div>';
+}
+function vtEditarExpertise(persona){
+  var L=ueLib(), box=qs('#vdTabla'); if(!L||!box||!L.guardarExpertise) return;
+  var f=VT.vista.filter(function(x){ return x.persona===persona; })[0]; if(!f) return;
+  var i=VT.vista.indexOf(f), row=qs('.lvr[data-i="'+i+'"]',box), cell=row&&qs('.vt-exp',row); if(!cell||qs('input',cell)) return;
+  VT.sel=persona; VT.editando=persona;
+  var inp=document.createElement('input'); inp.type='text'; inp.maxLength=L.EXPERTISE_MAX||60; inp.value=f.expertise||'';
+  inp.setAttribute('aria-label','Expertise de '+persona);
+  cell.textContent=''; cell.appendChild(inp); inp.focus(); inp.select();
+  var cerrado=false;
+  function cerrar(guardar){
+    if(cerrado) return; cerrado=true; VT.editando=null;
+    if(guardar){
+      VT.expertise=L.guardarExpertise(vtExpertise(),f.tag,inp.value);
+      try{ localStorage.setItem(L.CLAVE_EXPERTISE,JSON.stringify(VT.expertise)); }catch(_){}
+      vdStatus('Expertise de '+persona+': '+L.expertiseDe(f.tag,VT.expertise)+' (guardada en este navegador).');
+    }
+    vtPintar(); vdPintar(); uePintar(); try{ box.focus({preventScroll:true}); }catch(_){}
+  }
+  inp.addEventListener('keydown',function(e){
+    e.stopPropagation();
+    if(e.key==='Enter'){ e.preventDefault(); cerrar(true); }
+    else if(e.key==='Escape'){ e.preventDefault(); cerrar(false); }
+  });
+  inp.addEventListener('blur',function(){ cerrar(true); });
+  inp.addEventListener('click',function(e){ e.stopPropagation(); });
+  inp.addEventListener('dblclick',function(e){ e.stopPropagation(); });
 }
 function vtPintar(){
   var L=ueLib(), box=qs('#vdTabla'); if(!box||!L||!VT.abierta) return;
@@ -12769,7 +12862,7 @@ function vtPintar(){
     var ini=f.persona.split(' ').map(function(x){ return x[0]; }).join('');
     var ret=f.img?'<img class="vt-img" src="'+pdEsc(f.img)+'" alt="" loading="lazy">':'<span class="vt-ph">'+pdEsc(ini)+'</span>';
     var cont=f.contenidos==null?(VT.cargando?'…':'—'):String(f.contenidos);
-    return lvRow(i,cols,[ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.grupo),pdEsc(f.hashtag),cont,pdEsc(f.ventilador||'')],f.persona===VT.sel,{cls:(f.actual?'vt-actual':'')+(f.asignable?'':' vt-no')});
+    return lvRowExp(i,cols,[ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise||''),pdEsc(f.grupo),pdEsc(f.hashtag),cont,pdEsc(f.ventilador||'')],f.persona===VT.sel,(f.actual?'vt-actual':'')+(f.asignable?'':' vt-no'));
   }).join('')+'</div>';
   box.scrollTop=sc;
   vtBarra();
@@ -12806,10 +12899,15 @@ function vtCablear(){
     VT.sel=f.persona; lvSelect(box,+r.getAttribute('data-i'));
   });
   box.addEventListener('dblclick',function(e){
+    if(e.target.closest('input')) return;
     var r=e.target.closest('.lvr'); if(!r) return;
-    var f=VT.vista[+r.getAttribute('data-i')]; if(f) vtElegir(f.persona);
+    var f=VT.vista[+r.getAttribute('data-i')]; if(!f) return;
+    if(e.target.closest('.vt-exp')){ vtEditarExpertise(f.persona); return; }
+    vtElegir(f.persona);
   });
   box.addEventListener('keydown',function(e){
+    if(e.target.closest('input')) return;
+    if(e.key==='F2'&&VT.sel){ e.preventDefault(); vtEditarExpertise(VT.sel); return; }
     if(e.key==='Enter'&&VT.sel){ e.preventDefault(); vtElegir(VT.sel); return; }
     if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
     e.preventDefault();
@@ -12838,6 +12936,36 @@ function vtCablear(){
     }
     document.addEventListener('pointermove',move,true); document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
   },true);
+}
+/* Zona inferior: cabeceras que ordenan y bordes que ensanchan, igual que la tabla de consejeros. */
+function viCablear(){
+  [['#vdCols','consejo'],['#ueLista','entreno']].forEach(function(par){
+    var box=qs(par[0]), modo=par[1]; if(!box||box.getAttribute('data-vi')==='1') return;
+    box.setAttribute('data-vi','1');
+    wireGridSort(box,function(){ var L=ueLib(); return modo==='entreno'?(L&&L.GRID_INFERIOR_ENTRENO||'demo-ventiladores-inferior-entreno'):(L&&L.GRID_INFERIOR_CONSEJO||'demo-ventiladores-inferior-consejo'); },
+      function(){ if(modo==='entreno') uePintar(); else vdPintar(); },function(){ return {key:'Ventilador',dir:1}; });
+    box.addEventListener('pointerdown',function(e){
+      var grip=e.target.closest('.lv-resizer'); if(!grip||!box.contains(grip)) return;
+      var hoja=grip.closest('.vd-grid'); if(!hoja) return;
+      e.preventDefault(); e.stopPropagation();
+      var col=+grip.getAttribute('data-col'), start=viCols(modo).map(function(c){ return c[1]; });
+      var pid=e.pointerId, sx=e.clientX, scale=(typeof SCALE==='number'&&SCALE)?SCALE:1, Lb=ueLib();
+      try{ grip.setPointerCapture(pid); }catch(_){}
+      function move(ev){ if(ev.pointerId!==pid) return; ev.preventDefault();
+        var next=start.slice(); next[col]=Math.max(Lb.COLUMNA_MIN,Math.min(Lb.COLUMNA_MAX,Math.round(start[col]+(ev.clientX-sx)/scale)));
+        VI.cols[modo]=next;
+        qsa('.vd-grid .lvh .lvhc, .vd-grid .lvr > div',box).forEach(function(cell){
+          var row=cell.parentNode, idx=row.classList.contains('lvh')?+cell.getAttribute('data-col'):[].indexOf.call(row.children,cell);
+          if(idx>=0&&next[idx]!=null) cell.style.width=next[idx]+'px';
+        });
+      }
+      function up(ev){ if(ev.pointerId!==pid) return; try{ grip.releasePointerCapture(pid); }catch(_){}
+        document.removeEventListener('pointermove',move,true); document.removeEventListener('pointerup',up,true); document.removeEventListener('pointercancel',up,true);
+        viGuardarCols();
+      }
+      document.addEventListener('pointermove',move,true); document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
+    },true);
+  });
 }
 /* ── Gemelo digital (ainimation.studio) dentro de la ventana: la misma escena que va a los ventiladores reales ── */
 var VG={abierto:false,clave:'01',cargado:'',estado:{}};
@@ -12931,7 +13059,7 @@ function vdCablear(){
   qsa('.vg-maq',w).forEach(function(b){ b.addEventListener('click',function(){ vgElegir(b.getAttribute('data-clave')); }); });
   qs('#vgReal').addEventListener('click',function(){ vgSync(true); });
   window.addEventListener('message',vgMensaje);
-  vtCablear(); ueCablear();
+  vtCablear(); viCablear(); ueCablear();
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey) return;
     if(e.key!=='h'&&e.key!=='H') return;
@@ -13033,17 +13161,38 @@ function ueFilas(){
 }
 function uePintar(){
   var L=ueLib(), box=qs('#ueLista'); if(!box||!L||!UE.consejero) return;
-  box.innerHTML='';
-  ueFilas().forEach(function(f){
-    var row=document.createElement('div'); row.className='ue-fan'+(f.principal?' on':''); row.setAttribute('data-n',String(f.n));
-    row.title='Clic: poner a '+UE.consejero.persona+' en el ventilador '+f.n;
-    if(f.img){ var im=document.createElement('img'); im.src=f.img; im.alt=''; row.appendChild(im); }
-    else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=f.tipo==='imagen'?'IMG':'▶'; row.appendChild(ph); }
-    var n=document.createElement('span'); n.className='ue-n'; n.textContent='Ventilador '+f.n+(f.principal?' · consejero':''); row.appendChild(n);
-    var t=document.createElement('span'); t.className='ue-t'+(f.vacio?' ue-vacio':''); t.textContent=f.txt; t.title=f.txt; row.appendChild(t);
-    row.addEventListener('click',function(){ ueElegirVentilador(f.n); });
-    box.appendChild(row);
-  });
+  if(L.filasInferiorEntreno&&L.COLUMNAS_INFERIOR_ENTRENO){
+    /* Hoja de cálculo de los 7 ventiladores (Carlos 10-dic-2026): cabeceras, cuadrícula, columnas redimensionables y ordenables. */
+    var cols=viCols('entreno'), sort=viOrden('entreno'), c=UE.consejero;
+    var filas=L.ordenarInferior(L.filasInferiorEntreno(ueFilas(),c,vtExpertise()),sort.key,sort.dir);
+    box.classList.add('vd-grid'); box.setAttribute('role','grid');
+    box.innerHTML=viCabecera('entreno')+filas.map(function(f,i){
+      var ret=f.img?viRetrato(f.img,c.persona):viRetrato(null,null,f.tipo==='imagen'?'IMG':'▶');
+      var celdas=[String(f.n),ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),
+        '<span class="'+(f.vacio?'vi-vacio':'')+'" title="'+pdEsc(f.contenido)+'">'+pdEsc(f.contenido)+'</span>'];
+      return '<div class="lvr'+(f.principal?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+'">'+
+        celdas.map(function(x,k){ return '<div style="width:'+cols[k][1]+'px">'+x+'</div>'; }).join('')+'</div>';
+    }).join('')+'</div>';
+    if(box.getAttribute('data-ue')!=='1'){
+      box.setAttribute('data-ue','1');
+      box.addEventListener('click',function(e){
+        if(e.target.closest('.lvh')) return;
+        var r=e.target.closest('.lvr'); if(r) ueElegirVentilador(Number(r.getAttribute('data-n')));
+      });
+    }
+  } else {
+    box.innerHTML='';
+    ueFilas().forEach(function(f){
+      var row=document.createElement('div'); row.className='ue-fan'+(f.principal?' on':''); row.setAttribute('data-n',String(f.n));
+      row.title='Clic: poner a '+UE.consejero.persona+' en el ventilador '+f.n;
+      if(f.img){ var im=document.createElement('img'); im.src=f.img; im.alt=''; row.appendChild(im); }
+      else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=f.tipo==='imagen'?'IMG':'▶'; row.appendChild(ph); }
+      var n=document.createElement('span'); n.className='ue-n'; n.textContent='Ventilador '+f.n+(f.principal?' · consejero':''); row.appendChild(n);
+      var t=document.createElement('span'); t.className='ue-t'+(f.vacio?' ue-vacio':''); t.textContent=f.txt; t.title=f.txt; row.appendChild(t);
+      row.addEventListener('click',function(){ ueElegirVentilador(f.n); });
+      box.appendChild(row);
+    });
+  }
   qsa('#ueFans .btn').forEach(function(b){ var on=Number(b.getAttribute('data-n'))===UE.ventilador; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
 }
 function ueLeer(){
@@ -14992,10 +15141,10 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */
-  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-menu-h';
+  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-gemelo';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-cuadricula';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

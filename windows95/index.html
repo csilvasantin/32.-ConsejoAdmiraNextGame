@@ -900,10 +900,6 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
 #ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
 #ventdemo .vd-sel{margin-left:auto;width:140px;flex:none;font:11px 'MS Sans Serif',Tahoma,sans-serif}
-#ventdemo.vd-menu{width:640px!important}
-#ventdemo.vd-menu .vd-cols{display:flex}
-#ventdemo.vd-menu .vd-fan>span{flex:0 0 auto;min-width:72px}
-#ventdemo.vd-menu .vd-fan>span{white-space:nowrap}
 #ventdemo .vd-consejeros{font-size:11px;justify-content:flex-start;gap:10px}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
@@ -923,12 +919,34 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .ue-nums{display:inline-flex;gap:2px}
 #ventdemo .ue-nums .btn{min-width:24px;padding:1px 4px}
 #ventdemo .ue-nums .btn.on{border-style:inset;background:#fff;color:#000080;font-weight:bold}
-#ventdemo #vdPanelEntreno{position:relative}
-#ventdemo .ue-rejilla{display:grid;grid-template-columns:repeat(9,1fr);gap:1px;border:2px outset #fff;background:#fff;padding:2px;margin:0;position:absolute;left:0;right:0;z-index:6;box-shadow:2px 2px 0 #000}
-#ventdemo .ue-rejilla button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 0;border:1px solid transparent;background:none;font:9px/10px Tahoma,sans-serif;cursor:pointer;min-width:0}
-#ventdemo .ue-rejilla button.on{border-color:#000080;background:#dfe6ff}
-#ventdemo .ue-rejilla img,#ventdemo .ue-rejilla .ue-ph{width:28px;height:28px;border-radius:50%;background:#000;box-sizing:border-box}
-#ventdemo .ue-rejilla span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ventdemo.dlg .body{height:calc(100% - 22px);box-sizing:border-box;overflow:auto}
+#ventdemo .vd-wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;min-height:100%}
+#ventdemo .vd-main{flex:1 1 520px;min-width:0}
+#ventdemo .vd-gem{flex:1 1 340px;min-width:280px;flex-direction:column;gap:4px;min-height:320px}
+#ventdemo .vg-bar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#ventdemo .vg-maq.on,#ventdemo #vgVer[aria-pressed="true"]{border-style:inset;background:#fff;color:#000080;font-weight:bold}
+#ventdemo .vg-abrir{margin-left:auto;font-size:10px;color:#000080}
+#ventdemo #vgFrame{flex:1 1 auto;width:100%;min-height:260px;border:2px inset #fff;background:#05070d;box-sizing:border-box}
+#ventdemo .vg-estado{margin:0;color:#404040;font-size:10px;line-height:12px;min-height:24px}
+#ventdemo .vd-cols{flex-wrap:wrap}
+#ventdemo.vg-estrecho .vd-gem{order:-1;flex:1 1 100%;min-height:0}
+#ventdemo.vg-estrecho #vgFrame{flex:none;height:210px;min-height:0}
+#ventdemo .vd-col{min-width:250px}
+#ventdemo .vd-fan{cursor:pointer;padding:0 2px}
+#ventdemo .vd-fan.on{background:#dfe6ff;outline:1px dotted #000080}
+#ventdemo .vd-tabla{border:2px inset #fff;background:#fff;margin:0 0 6px;max-height:232px;overflow:auto;outline:none}
+#ventdemo .vd-tabla:focus{box-shadow:0 0 0 1px #000080}
+#ventdemo .vd-tabla .vt-lv{display:inline-block;min-width:100%}
+#ventdemo .vd-tabla .lvh{position:sticky;top:0;z-index:3}
+#ventdemo .vd-tabla .lvh .lvhc{position:relative;box-sizing:border-box}
+#ventdemo .vd-tabla .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+#ventdemo .vd-tabla .lvr{height:22px;line-height:22px;cursor:default}
+#ventdemo .vd-tabla .lvr>div{box-sizing:border-box}
+#ventdemo .vd-tabla .lvr.vt-actual{font-weight:bold}
+#ventdemo .vd-tabla .lvr.vt-no{color:#808080}
+#ventdemo .vd-tabla .lvr.sel{background:#000080;color:#fff}
+#ventdemo .vd-tabla .vt-img,#ventdemo .vd-tabla .vt-ph{display:inline-block;width:18px;height:18px;border-radius:50%;background:#000;vertical-align:middle;box-sizing:border-box}
+#ventdemo .vd-tabla .vt-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 7px/16px Tahoma,sans-serif;text-align:center}
 #ventdemo .ue-lista{border:2px inset #fff;background:#fff;padding:2px;margin:0 0 4px}
 #ventdemo .ue-fan{display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;line-height:13px;cursor:pointer}
 #ventdemo .ue-fan.on{background:#dfe6ff;outline:1px solid #000080}
@@ -2918,29 +2936,29 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
   </div>
   <div id="ventdemo" class="win dlg" style="left:140px;top:30px;width:640px;display:none" aria-label="Demo Ventiladores">
-    <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x gap" data-close="ventdemo">×</span></div>
-    <div class="body">
+    <div class="tb"><span data-ico="demoVent"></span><span class="t">Demo Ventiladores</span><span class="x" data-min="ventdemo">_</span><span class="x" data-max="ventdemo" title="Maximizar / restaurar">□</span><span class="x gap" data-close="ventdemo">×</span></div>
+    <div class="body"><div class="vd-wrap"><div class="vd-main">
       <div class="vd-modos" role="radiogroup" aria-label="Modo de la demo">
         <button class="btn vd-modo on" id="vdModoConsejo" data-modo="consejo" type="button" role="radio" aria-checked="true" title="Un consejero por ventilador">Consejo</button>
         <button class="btn vd-modo" id="vdModoEntreno" data-modo="entreno" type="button" role="radio" aria-checked="false" title="Un consejero y su playlist por hashtag en los ventiladores">Entreno</button>
         <span class="vd-modo-txt" id="vdModoTxt"></span>
+        <button class="btn" id="vdTablaBtn" type="button" title="Tabla de consejeros (tecla H)">Consejeros (H)</button>
       </div>
       <p class="vd-intro" id="vdIntro"></p>
+      <div class="vd-acc vd-consejeros" id="vdConsejeros" style="display:none">
+        <span id="vdTablaAyuda">Doble clic (o Intro) en un consejero lo asigna al ventilador marcado · clic en una cabecera ordena · arrastra su borde para ensanchar</span>
+        <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
+      </div>
+      <div class="vd-tabla" id="vdTabla" tabindex="0" role="grid" aria-label="Consejeros" style="display:none"></div>
       <div id="vdPanelConsejo">
         <div class="vd-cols" id="vdCols"></div>
-        <div class="vd-acc vd-consejeros" id="vdConsejeros" style="display:none">
-          <span>Consejeros por ventilador · tecla H abre o cierra · se recuerda</span>
-          <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
-        </div>
       </div>
       <div id="vdPanelEntreno" style="display:none">
         <div class="ue-fila">
           <label for="ueConsejero">Consejero</label><select id="ueConsejero"></select>
           <label for="ueMaquina">Ventiladores de</label><select id="ueMaquina"><option value="01">AdmiraNeXT01 · Leyendas</option><option value="05">AdmiraNeXT05 · Coetáneos</option></select>
           <span class="ue-tag" id="ueTag">#csilva</span>
-          <button class="btn" id="ueRetratos" type="button" title="Rejilla de retratos (tecla H)">Retratos (H)</button>
         </div>
-        <div class="ue-rejilla" id="ueRejilla" style="display:none"></div>
         <div class="ue-fila">
           <span>Consejero en el ventilador</span><span class="ue-nums" id="ueFans" role="radiogroup" aria-label="Ventilador del consejero"></span>
           <span class="vd-modo-txt">o clic en la lista</span>
@@ -2955,9 +2973,22 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <span class="vd-sep" aria-hidden="true"></span>
         <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
+        <button class="btn" id="vgVer" type="button" aria-pressed="false" title="Gemelo digital 3D de ainimation.studio dentro de esta ventana">Gemelo digital ▸</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
     </div>
+    <div class="vd-gem" id="vgPanel" style="display:none" aria-label="Gemelo digital">
+      <div class="vg-bar">
+        <b>Gemelo digital</b>
+        <button class="btn vg-maq on" id="vg01" data-clave="01" type="button">AdmiraNeXT01</button>
+        <button class="btn vg-maq" id="vg05" data-clave="05" type="button">AdmiraNeXT05</button>
+        <button class="btn" id="vgReal" type="button" title="Quita la vista previa y enseña lo que tiene la máquina">Ver real</button>
+        <a class="vg-abrir" id="vgAbrir" href="https://www.ainimation.studio/digital-twins/" target="_blank" rel="noopener">abrir ↗</a>
+      </div>
+      <iframe id="vgFrame" title="Gemelo digital AdmiraNeXT (ainimation.studio)" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="origin"></iframe>
+      <p class="vg-estado" id="vgEstado" role="status">ainimation.studio · el gemelo enseña la misma escena que la demo manda a los ventiladores.</p>
+    </div>
+    </div></div>
   </div>
   <div id="convw" class="win dlg" style="left:6px;top:6px;width:628px;height:440px;display:none" aria-label="Conversaciones">
     <div class="tb"><span data-ico="folder"></span><span class="t">Conversaciones · Presentación PortAventuraNeXT</span><span class="x" data-min="convw">_</span><span class="x gap" data-close="convw">×</span></div>
@@ -4043,7 +4074,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -4103,6 +4134,7 @@ function attachResize(win){
     win._rzing=null; win.style.cursor='';
     if(win.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); }
     if(win.id==='energiaw'&&typeof energiaAjustar==='function') energiaAjustar();
+    if(win.id==='ventdemo'&&typeof vdGuardarTam==='function') vdGuardarTam();
     if(MODE==='interactive') saveDeskLayout();
   }
   win.addEventListener('pointermove',move);
@@ -12655,6 +12687,7 @@ function vdDesactivar(){
     return Promise.all(L.MAQUINAS.map(function(m){ return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaDemo(m,null):undefined},pase); }));
   }).then(function(rs){
     var p=vdPrevio(); rs.forEach(function(r){ if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; }); vdGuardar(p);
+    if(rs.some(function(r){ return r.ok; })) vgSync(true);
     if(rs.every(function(r){ return r.ok&&r.resultado==='no_activa'; })){ vdStatus('La demo no estaba activa en ninguna de las dos máquinas.'); return; }
     return vdConfirmar('desactivar',rs).then(function(){
       if(rs.some(function(r){ return r.ok&&r.resultado==='sin_previo'; })) vdStatus(qs('#vdEstado').textContent+' · en '+rs.filter(function(r){ return r.resultado==='sin_previo'; }).map(function(r){ return r.m.nombre; }).join(' y ')+' no había playlist anterior guardada.');
@@ -12670,30 +12703,27 @@ function vdAbrirGemelo(clave){
 function vdEleccion(){ var L=vdLib(); if(!L||!L.leerEleccion) return {}; try{ return L.leerEleccion(JSON.parse(localStorage.getItem(L.CLAVE_ELECCION)||'null')); }catch(_){ return {}; } }
 function vdGuardarEleccion(e){ var L=vdLib(); try{ localStorage.setItem(L.CLAVE_ELECCION,JSON.stringify(e||{})); }catch(_){} }
 function vdMaquinas(){ var L=vdLib(); if(!L) return []; var e=vdEleccion(); return L.MAQUINAS.map(function(m){ return L.maquinaConEleccion?L.maquinaConEleccion(m,e):m; }); }
-function vdOpciones(m,actual){
-  var L=vdLib(), g={leyendas:'Leyendas',coetaneos:'Coetáneos',ambas:'Presidente'}, out='';
-  ['ambas','leyendas','coetaneos'].forEach(function(gr){
-    var ops=L.CONSEJEROS_VENTILADOR.filter(function(c){ return c.generacion===gr; });
-    if(!ops.length) return;
-    out+='<optgroup label="'+g[gr]+'">'+ops.map(function(c){ return '<option value="'+pdEsc(c.persona)+'"'+(c.persona===actual?' selected':'')+'>'+pdEsc(c.persona)+' · '+pdEsc(c.rol)+'</option>'; }).join('')+'</optgroup>';
-  });
-  return out;
-}
 function vdElegir(clave,n,nombre){
   var L=vdLib(); if(!L) return;
   vdGuardarEleccion(L.elegirConsejero(vdEleccion(),clave,n,nombre));
-  vdPintar();
+  vdPintar(); vtPintar(); vgSync();
   vdStatus('Ventilador '+n+' de '+(clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01')+': '+nombre+'. Se guarda y se envía al pulsar Activar.');
 }
-/* ¿La ventana está delante? (la de mayor z-index entre las visibles; también cuenta si está dentro de #desk y no inactiva). */
+/* H (Carlos 10-dic-2026): abre o cierra la tabla de consejeros en los dos modos. */
 function vdMenuToggle(forzar){
-  if(VD.modo==='entreno'){ ueRejillaToggle(forzar); return; } /* en Entreno, la H abre o cierra el selector de consejero */
-  VD.menu=(forzar===undefined)?!VD.menu:!!forzar;
-  vdPintar();
-  var box=qs('#vdConsejeros'); if(box) box.style.display=VD.menu?'flex':'none';
-  var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-menu',!!VD.menu);
+  VT.abierta=(forzar===undefined)?!VT.abierta:!!forzar;
+  var box=qs('#vdTabla'); if(box) box.style.display=VT.abierta?'block':'none';
+  vtBarra();
+  var b=qs('#vdTablaBtn'); if(b) b.setAttribute('aria-pressed',VT.abierta?'true':'false');
+  if(VT.abierta){ vtPintar(); vtRecuentos(); try{ box.focus({preventScroll:true}); }catch(_){} }
 }
-function vdSerie(){ vdGuardarEleccion({}); vdPintar(); vdStatus('Consejeros de serie: Carlos Silva en el 7.º ventilador del 01 y del 05.'); }
+function vdSerie(){ vdGuardarEleccion({}); vdPintar(); vtPintar(); vgSync(); vdStatus('Consejeros de serie: Carlos Silva en el 7.º ventilador del 01 y del 05.'); }
+/* Modo Consejo: clic en un ventilador lo marca como destino de la tabla (doble clic en un consejero lo asigna ahí). */
+function vdDestino(clave,n){
+  VT.destino={clave:clave,n:n}; vdPintar();
+  vdStatus('Destino: ventilador '+n+' de '+(clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01')+'. Doble clic en un consejero de la tabla (H) para ponerlo ahí.');
+  if(!VT.abierta) vdMenuToggle(true);
+}
 function vdPintar(){
   var L=vdLib(), box=qs('#vdCols'); if(!box) return;
   box.innerHTML='';
@@ -12702,27 +12732,191 @@ function vdPintar(){
     var col=document.createElement('div'); col.className='vd-col';
     var h=document.createElement('h4'); h.textContent=m.titulo+' · '+m.nombre; col.appendChild(h);
     m.fans.forEach(function(x){
-      var row=document.createElement('div'); row.className='vd-fan';
+      var row=document.createElement('div'); row.className='vd-fan'+(VT.destino.clave===m.clave&&VT.destino.n===x.n?' on':'');
+      row.title='Clic: elegir el consejero de este ventilador en la tabla (H)';
       var img=document.createElement('img'); img.src=x.img; img.alt=''; img.loading='lazy'; row.appendChild(img);
       var t=document.createElement('span'); t.textContent='Ventilador '+x.n+' · '+x.persona+' ('+x.rol+')'; row.appendChild(t);
-      if(VD.menu){
-        var sel=document.createElement('select'); sel.className='vd-sel'; sel.setAttribute('data-clave',m.clave); sel.setAttribute('data-n',String(x.n));
-        sel.title='Consejero de este ventilador (H abre o cierra este menú)';
-        sel.innerHTML=vdOpciones(m,x.persona); row.appendChild(sel);
-        t.textContent='Ventilador '+x.n;
-        sel.addEventListener('change',function(){ vdElegir(m.clave,x.n,sel.value); });
-      }
+      row.addEventListener('click',function(){ vdDestino(m.clave,x.n); });
       col.appendChild(row);
     });
     box.appendChild(col);
   });
+}
+/* ── Tabla de consejeros tipo Excel (ListView «Detalles»): cabeceras que ordenan (▲/▼), bordes que ensanchan columnas,
+   clic selecciona y doble clic / Intro elige. En Consejo asigna al ventilador marcado; en Entreno elige al consejero. ── */
+var VT={abierta:false,sel:null,destino:{clave:'01',n:1},cuentas:{},cuentasAt:0,cargando:false,cols:null,vista:[]};
+function vtCols(){
+  var L=ueLib(); if(!L) return [];
+  if(!VT.cols){ var raw=null; try{ raw=JSON.parse(localStorage.getItem(L.CLAVE_COLUMNAS)||'null'); }catch(_){} VT.cols=L.leerColumnas(raw); }
+  return L.COLUMNAS_TABLA.map(function(c,i){ return [c[0],VT.cols[i]]; });
+}
+function vtFilas(){
+  var L=ueLib(); if(!L) return [];
+  return L.filasTabla({modo:VD.modo,maquinas:vdMaquinas(),entreno:UE.consejero?{persona:UE.consejero.persona,maquina:UE.maquinaClave,ventilador:UE.ventilador}:null,cuentas:VT.cuentas});
+}
+function vtBarra(){
+  var bar=qs('#vdConsejeros'); if(bar) bar.style.display=VT.abierta?'flex':'none';
+  var sr=qs('#vdSerie'); if(sr) sr.style.display=VD.modo==='consejo'?'':'none';
+  var ay=qs('#vdTablaAyuda'); if(ay) ay.textContent=VD.modo==='entreno'?'Doble clic (o Intro) en un consejero lo pone a entrenar · clic en una cabecera ordena · arrastra su borde para ensanchar':'Doble clic (o Intro) en un consejero lo asigna al ventilador marcado ('+VT.destino.clave+' · V'+VT.destino.n+') · clic en una cabecera ordena · arrastra su borde para ensanchar';
+}
+function vtPintar(){
+  var L=ueLib(), box=qs('#vdTabla'); if(!box||!L||!VT.abierta) return;
+  var cols=vtCols(), S=gridLib(), sort=S.leerOrden(L.GRID_TABLA,L.ORDEN_TABLA)||L.ORDEN_TABLA;
+  var filas=L.ordenarTabla(vtFilas(),sort.key||L.ORDEN_TABLA.key,sort.dir||1); VT.vista=filas;
+  var sc=box.scrollTop;
+  box.innerHTML='<div class="vt-lv">'+lvHeader(cols,{sort:sort,resize:true})+filas.map(function(f,i){
+    var ini=f.persona.split(' ').map(function(x){ return x[0]; }).join('');
+    var ret=f.img?'<img class="vt-img" src="'+pdEsc(f.img)+'" alt="" loading="lazy">':'<span class="vt-ph">'+pdEsc(ini)+'</span>';
+    var cont=f.contenidos==null?(VT.cargando?'…':'—'):String(f.contenidos);
+    return lvRow(i,cols,[ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.grupo),pdEsc(f.hashtag),cont,pdEsc(f.ventilador||'')],f.persona===VT.sel,{cls:(f.actual?'vt-actual':'')+(f.asignable?'':' vt-no')});
+  }).join('')+'</div>';
+  box.scrollTop=sc;
+  vtBarra();
+}
+function vtElegir(persona){
+  var L=ueLib(), f=VT.vista.filter(function(x){ return x.persona===persona; })[0]; if(!L||!f) return;
+  VT.sel=persona;
+  if(VD.modo==='entreno'){ ueElegir(persona,null); vtPintar(); return; }
+  if(!f.asignable){ vdStatus(persona+' no tiene retrato en el Stock: en modo Consejo no puede ir a un ventilador (en Entreno sí, con su playlist).'); vtPintar(); return; }
+  vdElegir(VT.destino.clave,VT.destino.n,persona);
+}
+/* Nº de contenidos con su hashtag en admira.tv (la misma emisión que usa el Entreno); se piden de 3 en 3 y se guardan 5 min. */
+function vtRecuentos(){
+  var L=ueLib(); if(!L||VT.cargando||(Date.now()-VT.cuentasAt<300000&&Object.keys(VT.cuentas).length)) return;
+  VT.cargando=true; vtPintar();
+  var tags=L.CONSEJEROS.map(function(c){ return c.hashtag; }), i=0;
+  function uno(){
+    if(i>=tags.length) return Promise.resolve();
+    var t=tags[i++];
+    return fetch(L.URL_EMISION+encodeURIComponent(t),{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+      .then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; })
+      .then(function(d){ if(d&&d.ok!==false&&Number.isFinite(Number(d.total))) VT.cuentas[t]=Number(d.total); vtPintar(); return uno(); });
+  }
+  Promise.all([uno(),uno(),uno()]).then(function(){ VT.cargando=false; VT.cuentasAt=Date.now(); vtPintar(); });
+}
+function vtCablear(){
+  var box=qs('#vdTabla'), L=ueLib(); if(!box||box.getAttribute('data-vt')==='1') return;
+  box.setAttribute('data-vt','1');
+  wireGridSort(box,function(){ return ueLib()?ueLib().GRID_TABLA:'demo-ventiladores-consejeros'; },vtPintar,function(){ return ueLib()?ueLib().ORDEN_TABLA:{key:'Grupo',dir:1}; });
+  box.addEventListener('click',function(e){
+    if(e.target.closest('.lvh')) return;
+    var r=e.target.closest('.lvr'); if(!r) return;
+    var f=VT.vista[+r.getAttribute('data-i')]; if(!f) return;
+    VT.sel=f.persona; lvSelect(box,+r.getAttribute('data-i'));
+  });
+  box.addEventListener('dblclick',function(e){
+    var r=e.target.closest('.lvr'); if(!r) return;
+    var f=VT.vista[+r.getAttribute('data-i')]; if(f) vtElegir(f.persona);
+  });
+  box.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&VT.sel){ e.preventDefault(); vtElegir(VT.sel); return; }
+    if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
+    e.preventDefault();
+    var i=VT.vista.findIndex(function(x){ return x.persona===VT.sel; });
+    i=Math.max(0,Math.min(VT.vista.length-1,i+(e.key==='ArrowDown'?1:-1)));
+    VT.sel=VT.vista[i]&&VT.vista[i].persona; lvSelect(box,i);
+  });
+  /* Ensanchar columnas arrastrando el borde de la cabecera (como el Explorador); se recuerda. */
+  box.addEventListener('pointerdown',function(e){
+    var grip=e.target.closest('.lv-resizer'); if(!grip||!box.contains(grip)) return;
+    e.preventDefault(); e.stopPropagation();
+    var col=+grip.getAttribute('data-col'), start=vtCols().map(function(c){ return c[1]; });
+    var pid=e.pointerId, sx=e.clientX, scale=(typeof SCALE==='number'&&SCALE)?SCALE:1, Lb=ueLib();
+    try{ grip.setPointerCapture(pid); }catch(_){}
+    function move(ev){ if(ev.pointerId!==pid) return; ev.preventDefault();
+      var next=start.slice(); next[col]=Math.max(Lb.COLUMNA_MIN,Math.min(Lb.COLUMNA_MAX,Math.round(start[col]+(ev.clientX-sx)/scale)));
+      VT.cols=next;
+      qsa('.lvh .lvhc, .lvr > div',box).forEach(function(cell){
+        var row=cell.parentNode, idx=row.classList.contains('lvh')?+cell.getAttribute('data-col'):[].indexOf.call(row.children,cell);
+        if(idx>=0&&next[idx]!=null) cell.style.width=next[idx]+'px';
+      });
+    }
+    function up(ev){ if(ev.pointerId!==pid) return; try{ grip.releasePointerCapture(pid); }catch(_){}
+      document.removeEventListener('pointermove',move,true); document.removeEventListener('pointerup',up,true); document.removeEventListener('pointercancel',up,true);
+      try{ localStorage.setItem(Lb.CLAVE_COLUMNAS,JSON.stringify(VT.cols)); }catch(_){}
+    }
+    document.addEventListener('pointermove',move,true); document.addEventListener('pointerup',up,true); document.addEventListener('pointercancel',up,true);
+  },true);
+}
+/* ── Gemelo digital (ainimation.studio) dentro de la ventana: la misma escena que va a los ventiladores reales ── */
+var VG={abierto:false,clave:'01',cargado:'',estado:{}};
+function vgGuardar(){ var L=ueLib(); try{ localStorage.setItem(L?L.CLAVE_GEMELO:'admira:ventiladores:gemelo',JSON.stringify({abierto:VG.abierto,clave:VG.clave})); }catch(_){} }
+function vgEscena(clave){
+  var L=ueLib(), V=vdLib(); if(!L||!V) return null;
+  if(VD.modo==='entreno'){
+    if(!UE.consejero||UE.maquinaClave!==clave) return null;
+    return L.escenaEntreno(ueMaquinaObj(),UE.consejero,UE.piezas,UE.ronda,null,UE.ventilador);
+  }
+  var m=vdMaquinas().filter(function(x){ return x.clave===clave; })[0];
+  return m?V.escenaDemo(m,null):null;
+}
+function vgEtiqueta(){ return VD.modo==='entreno'?('Entreno · '+(UE.consejero?UE.consejero.persona+' · V'+UE.ventilador:'')):'Consejo'; }
+function vgEstadoTxt(){
+  var s=qs('#vgEstado'); if(!s) return;
+  var e=VG.estado[VG.clave], nom=VG.clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01';
+  s.textContent=nom+' · '+(e?(e.enLinea?'en vivo (lo real)':'simulación (el PC no informa)')+(e.previa?' · vista previa de la demo':' · enseñando lo real'):'cargando el gemelo de ainimation.studio…')+' · los ventiladores reales reciben la orden al pulsar Activar.';
+}
+function vgCargar(){
+  var L=ueLib(), f=qs('#vgFrame'); if(!L||!f) return;
+  var url=L.GEMELOS[VG.clave];
+  if(VG.cargado!==url){ VG.cargado=url; f.src=url; }
+  var a=qs('#vgAbrir'); if(a) a.href=url.replace('?embed=1','');
+  qsa('#ventdemo .vg-maq').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-clave')===VG.clave); });
+  vgEstadoTxt();
+}
+function vgSync(real){
+  var L=ueLib(), f=qs('#vgFrame'); if(!VG.abierto||!L||!f||!f.contentWindow) return;
+  try{ f.contentWindow.postMessage(L.mensajeGemelo(VG.clave,real?null:vgEscena(VG.clave),vgEtiqueta()),L.ORIGEN_GEMELO); }catch(_){}
+}
+function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); vgSync(); }
+function vgToggle(forzar){
+  VG.abierto=(forzar===undefined)?!VG.abierto:!!forzar; vgGuardar();
+  var p=qs('#vgPanel'), b=qs('#vgVer'), w=qs('#ventdemo');
+  if(p) p.style.display=VG.abierto?'flex':'none';
+  if(!VG.abierto&&w) w.classList.remove('vg-estrecho');
+  if(b){ b.setAttribute('aria-pressed',VG.abierto?'true':'false'); b.textContent=VG.abierto?'Gemelo digital ◂':'Gemelo digital ▸'; }
+  if(VG.abierto){
+    if(VD.modo==='entreno'&&UE.maquinaClave) VG.clave=UE.maquinaClave;
+    /* Hace sitio al gemelo: con escritorio ancho (Extended) va al lado y la ventana se ensancha hasta donde quepa;
+       en la pantalla CRT de 640 px va arriba, con la ventana maximizada, y la demo debajo. */
+    var estrecho=DESK_W<900; if(w) w.classList.toggle('vg-estrecho',estrecho);
+    if(w&&estrecho){ if(!w.classList.contains('max')&&typeof winMaximize==='function') winMaximize(w); var bd=qs('.body',w); if(bd) bd.scrollTop=0; }
+    else if(w&&!w.classList.contains('max')){
+      var ancho=Math.min(DESK_W,Math.max(w.offsetWidth,900)), alto=Math.min(DESK_H,Math.max(w.offsetHeight,440));
+      w.style.width=ancho+'px'; w.style.height=alto+'px';
+      w.style.left=Math.max(0,Math.min(w.offsetLeft,DESK_W-ancho))+'px'; w.style.top=Math.max(0,Math.min(w.offsetTop,DESK_H-alto))+'px';
+      vdGuardarTam();
+    }
+    vgCargar(); vgSync();
+  }
+}
+function vgMensaje(e){
+  var L=ueLib(); if(!L||e.origin!==L.ORIGEN_GEMELO||!e.data||typeof e.data!=='object') return;
+  var d=e.data, f=qs('#vgFrame'); if(!f||e.source!==f.contentWindow) return;
+  if(d.type==='admira:gemelo:listo'){ vgSync(); return; }
+  if(d.type==='admira:gemelo:estado'&&(d.maquina==='01'||d.maquina==='05')){ VG.estado[d.maquina]={enLinea:!!d.enLinea,previa:!!d.previa}; vgEstadoTxt(); }
+}
+/* Tamaño de la ventana (asa y bordes de los 95): se recuerda en localStorage. */
+function vdGuardarTam(){
+  var w=qs('#ventdemo'), L=ueLib(); if(!w||!L||w.classList.contains('max')) return;
+  try{ localStorage.setItem(L.CLAVE_TAM,JSON.stringify({w:w.offsetWidth,h:w.offsetHeight,l:w.offsetLeft,t:w.offsetTop})); }catch(_){}
+}
+function vdRestaurarTam(){
+  var w=qs('#ventdemo'), L=ueLib(); if(!w||!L) return;
+  var raw=null; try{ raw=JSON.parse(localStorage.getItem(L.CLAVE_TAM)||'null'); }catch(_){}
+  var t=L.leerTam(raw); if(!t) return false;
+  var ancho=Math.min(t.w,DESK_W), alto=Math.min(t.h,DESK_H);
+  w.style.width=ancho+'px'; w.style.height=alto+'px';
+  w.style.left=Math.max(0,Math.min(t.l,DESK_W-ancho))+'px'; w.style.top=Math.max(0,Math.min(t.t,DESK_H-alto))+'px';
+  return true;
 }
 function vdCablear(){
   if(VD.wired) return; VD.wired=true;
   var w=qs('#ventdemo');
   qs('[data-close="ventdemo"]',w).addEventListener('click',closeDemoVentiladores);
   var mn=qs('[data-min="ventdemo"]',w); if(mn) mn.addEventListener('click',function(){ minimize('ventdemo'); });
-  makeDraggable(qs('.tb',w),w);
+  makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
+  var mx=qs('[data-max="ventdemo"]',w); if(mx) mx.addEventListener('click',function(e){ e.stopPropagation(); winToggleMax(w); });
   w.addEventListener('pointerdown',function(){ focusWin(w); });
   qs('#vdActivar').addEventListener('click',vdActivar);
   qs('#vdDesactivar').addEventListener('click',vdDesactivar);
@@ -12731,7 +12925,12 @@ function vdCablear(){
   qs('#vdGemelo05').addEventListener('click',function(){ vdAbrirGemelo('05'); });
   var sr=qs('#vdSerie'); if(sr) sr.addEventListener('click',vdSerie);
   qsa('.vd-modo',w).forEach(function(b){ b.addEventListener('click',function(){ vdSetModo(b.getAttribute('data-modo')); }); });
-  ueCablear();
+  qs('#vdTablaBtn').addEventListener('click',function(){ vdMenuToggle(); });
+  qs('#vgVer').addEventListener('click',function(){ vgToggle(); });
+  qsa('.vg-maq',w).forEach(function(b){ b.addEventListener('click',function(){ vgElegir(b.getAttribute('data-clave')); }); });
+  qs('#vgReal').addEventListener('click',function(){ vgSync(true); });
+  window.addEventListener('message',vgMensaje);
+  vtCablear(); ueCablear();
   document.addEventListener('keydown',function(e){
     if(e.ctrlKey||e.metaKey||e.altKey) return;
     if(e.key!=='h'&&e.key!=='H') return;
@@ -12739,7 +12938,7 @@ function vdCablear(){
     var w=qs('#ventdemo'); if(!w||w.style.display!=='block') return;
     e.preventDefault(); vdMenuToggle();
   });
-  window.addEventListener('win95-demo-vent-ready',vdPintar);
+  window.addEventListener('win95-demo-vent-ready',function(){ vdPintar(); vtPintar(); });
 }
 function vdRefrescar(){
   var L=vdLib(); if(!L) return;
@@ -12762,7 +12961,8 @@ function vdModoAplicar(){
   var pc=qs('#vdPanelConsejo'), pe=qs('#vdPanelEntreno'); if(pc) pc.style.display=m==='consejo'?'':'none'; if(pe) pe.style.display=m==='entreno'?'':'none';
   var lr=qs('#ueLeer'); if(lr) lr.style.display=m==='entreno'?'':'none';
   var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-entreno',m==='entreno');
-  if(m==='entreno'){ ueRellenarConsejeros(); ueIniciar(); uePintar(); } else { uePararRotacion(); ueRejillaToggle(false); }
+  if(m==='entreno'){ ueRellenarConsejeros(); ueIniciar(); uePintar(); if(VG.abierto&&UE.maquinaClave&&VG.clave!==UE.maquinaClave){ VG.clave=UE.maquinaClave; vgCargar(); } } else { uePararRotacion(); }
+  vtPintar(); vgSync();
 }
 function vdSetModo(modo){
   var L=ueLib(); VD.modo=L?L.leerModo(modo):(modo==='entreno'?'entreno':'consejo');
@@ -12776,6 +12976,7 @@ function openDemoVentiladores(modo){
   if(modo==='entreno'||modo==='consejo'){ try{ localStorage.setItem(ueLib()?ueLib().CLAVE_MODO:'admira:ventiladores:modo',VD.modo); }catch(_){} }
   vdPintar(); vdModoAplicar(); vdRefrescar();
   w.style.display='block';
+  if(!w._tamOk){ w._tamOk=true; if(!vdRestaurarTam()){ var ah=Math.min(DESK_W,660), al=Math.min(DESK_H-Math.max(0,w.offsetTop||0),440); w.style.width=ah+'px'; w.style.height=Math.max(260,al)+'px'; w.style.left=Math.max(0,Math.min(w.offsetLeft||0,DESK_W-ah))+'px'; } var Lg=ueLib(); if(Lg){ var g=null; try{ g=JSON.parse(localStorage.getItem(Lg.CLAVE_GEMELO)||'null'); }catch(_){} g=Lg.leerGemelo(g); VG.clave=g.clave; if(g.abierto) vgToggle(true); } }
   if(TASKS.ventdemo&&TASKS.ventdemo.min) toggleTask('ventdemo');
   addTask('ventdemo','Demo Ventiladores','demoVent',[w]); focusWin(w);
 }
@@ -12802,25 +13003,6 @@ function ueRellenarConsejeros(){
     b.title='Poner al consejero en el ventilador '+n; b.addEventListener('click',function(){ ueElegirVentilador(n); }); nums.appendChild(b);
   });
 }
-/* Rejilla de retratos: un clic elige consejero (H la abre o cierra). */
-function ueRejillaPintar(){
-  var L=ueLib(), box=qs('#ueRejilla'); if(!box||!L) return;
-  box.innerHTML='';
-  L.CONSEJEROS.forEach(function(c){
-    var b=document.createElement('button'); b.type='button'; b.setAttribute('data-persona',c.persona); b.title=c.persona+' · #'+c.hashtag;
-    if(UE.consejero&&UE.consejero.persona===c.persona) b.className='on';
-    if(c.img){ var im=document.createElement('img'); im.src=c.img; im.alt=''; im.loading='lazy'; b.appendChild(im); }
-    else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=c.persona.split(' ').map(function(x){ return x[0]; }).join(''); b.appendChild(ph); }
-    var t=document.createElement('span'); t.textContent=c.persona.split(' ').slice(-1)[0]; b.appendChild(t);
-    b.addEventListener('click',function(){ ueElegir(c.persona,null); ueRejillaToggle(false); });
-    box.appendChild(b);
-  });
-}
-function ueRejillaToggle(forzar){
-  UE.rejilla=(forzar===undefined)?!UE.rejilla:!!forzar;
-  var box=qs('#ueRejilla'); if(box) box.style.display=UE.rejilla?'grid':'none';
-  if(UE.rejilla) ueRejillaPintar();
-}
 function ueElegir(persona,maquina,ventilador){
   var L=ueLib(); if(!L) return;
   UE.consejero=L.consejeroEntreno(persona);
@@ -12829,11 +13011,13 @@ function ueElegir(persona,maquina,ventilador){
   var s1=qs('#ueConsejero'); if(s1) s1.value=UE.consejero.persona;
   var s2=qs('#ueMaquina'); if(s2) s2.value=UE.maquinaClave;
   var t=qs('#ueTag'); if(t) t.textContent='#'+UE.consejero.hashtag;
-  UE.ronda=0; ueGuardar(); uePintar(); ueLeer();
+  UE.ronda=0; ueGuardar(); uePintar(); vtPintar();
+  if(VD.modo==='entreno'&&VG.abierto&&VG.clave!==UE.maquinaClave){ VG.clave=UE.maquinaClave; vgGuardar(); vgCargar(); }
+  vgSync(); ueLeer();
 }
 function ueElegirVentilador(n){
   var L=ueLib(); if(!L||!UE.consejero) return;
-  UE.ventilador=L.ventiladorValido(n); UE.ronda=0; ueGuardar(); uePintar();
+  UE.ventilador=L.ventiladorValido(n); UE.ronda=0; ueGuardar(); uePintar(); vtPintar(); vgSync();
   ueStatus(UE.consejero.persona+' irá al ventilador '+UE.ventilador+' de '+ueMaquinaObj().nombre+'; los otros 6 reproducen #'+UE.consejero.hashtag+'. Se envía al pulsar Activar'+(UE.activo?' (pulsa Activar para moverlo)':'')+'.');
 }
 function ueFilas(){
@@ -12860,7 +13044,6 @@ function uePintar(){
     box.appendChild(row);
   });
   qsa('#ueFans .btn').forEach(function(b){ var on=Number(b.getAttribute('data-n'))===UE.ventilador; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
-  qsa('#ueRejilla button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-persona')===UE.consejero.persona); });
 }
 function ueLeer(){
   var L=ueLib(); if(!L||!UE.consejero) return Promise.resolve();
@@ -12872,7 +13055,8 @@ function ueLeer(){
     .then(function(d){
       if(c!==UE.consejero) return;
       UE.resultado=d; UE.piezas=(d&&d.ok!==false&&Array.isArray(d.playlist))?d.playlist:[]; UE.ronda=0;
-      uePintar(); ueStatus(L.textoContenidos(c,d));
+      if(d&&d.ok!==false&&Number.isFinite(Number(d.total))) VT.cuentas[c.hashtag]=Number(d.total);
+      uePintar(); vtPintar(); vgSync(); ueStatus(L.textoContenidos(c,d));
     });
 }
 function ueEscena(m,est){
@@ -12909,7 +13093,7 @@ function ueRotar(){
   if(UE.piezas.length<=6){ uePararRotacion(); return; }
   if(!(VD.pase&&VD.exp*1000>Date.now()+30000)){ uePararRotacion(); ueStatus('La rotación se ha parado: el pase de admira.store ha caducado. Pulsa Activar para seguir.'); return; }
   var m=ueMaquinaObj();
-  UE.ronda=(UE.ronda+1)%L.rondas(UE.piezas.length); uePintar();
+  UE.ronda=(UE.ronda+1)%L.rondas(UE.piezas.length); uePintar(); vgSync();
   vdMandar(m,{accion:'activar',escena:L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,null,UE.ventilador)},VD.pase).then(function(r){
     ueStatus(r.ok?('Ronda '+(UE.ronda+1)+' de '+L.rondas(UE.piezas.length)+' enviada a '+m.nombre+' ✓'):('Rotación ✗ ('+L.motivoFallo(r)+')'));
   });
@@ -12929,6 +13113,7 @@ function ueDesactivar(){
     return vdMandar(m,{accion:'desactivar',previo:previo[m.clave]||undefined,demo:previo[m.clave]?L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,null,UE.ventilador):undefined},pase);
   }).then(function(r){
     var p=vdPrevio(); if(r.ok&&r.resultado!=='sin_previo') delete p[r.m.clave]; vdGuardar(p);
+    if(r.ok) vgSync(true);
     if(r.ok&&r.resultado==='no_activa'){ ueStatus('La demo no estaba activa en '+m.nombre+'.'); return; }
     return vdEstadoDe(r.m).then(function(est){
       var fila=vdFila(r); fila.aplicada=V.confirmaEstado('desactivar',est).aplicada;
@@ -12939,7 +13124,6 @@ function ueDesactivar(){
 function ueCablear(){
   if(UE.wired) return; UE.wired=true;
   qs('#ueLeer').addEventListener('click',ueLeer);
-  qs('#ueRetratos').addEventListener('click',function(){ ueRejillaToggle(); });
   qs('#ueConsejero').addEventListener('change',function(){ var c=ueLib().consejeroEntreno(this.value); ueElegir(c.persona,null); });
   qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value); });
   window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
@@ -14798,7 +14982,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-menu-h';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-unificada';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261210-gemelo';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

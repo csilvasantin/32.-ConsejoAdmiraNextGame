@@ -146,7 +146,7 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
   assert.match(html, /if\(d\.action==='demo-ventiladores'\)\{ openDemoVentiladores\(\); return; \}/);
   // una sola ventana: no queda #entdemo ni openDemoEntreno
   assert.doesNotMatch(html, /id="entdemo"|openDemoEntreno|closeDemoEntreno|#entdemo|ueActivar'\)|id="ueActivar"|id="ueEstado"/);
-  for (const id of ['ventdemo', 'vdModoConsejo', 'vdModoEntreno', 'vdPanelConsejo', 'vdPanelEntreno', 'vdActivar', 'vdDesactivar', 'vdEstado', 'ueConsejero', 'ueMaquina', 'ueRetratos', 'ueRejilla', 'ueFans', 'ueLista', 'ueLeer']) {
+  for (const id of ['ventdemo', 'vdModoConsejo', 'vdModoEntreno', 'vdPanelConsejo', 'vdPanelEntreno', 'vdActivar', 'vdDesactivar', 'vdEstado', 'ueConsejero', 'ueMaquina', 'ueFans', 'ueLista', 'ueLeer', 'vdTabla', 'vdTablaBtn', 'vgVer', 'vgPanel', 'vgFrame', 'vgReal', 'vg01', 'vg05']) {
     assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
   }
   assert.match(html, />Consejo<\/button>/); assert.match(html, />Entreno<\/button>/);
@@ -157,8 +157,9 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
   assert.match(html, /vdMandar\(m,\{accion:'activar',escena:ueEscena\(m,est\)\},pase\)/);
   assert.match(html, /setInterval\(ueRotar,L\.ROTACION_SEG\*1000\)/);
   assert.match(html, /function ueStatus\(t\)\{ vdStatus\(t\); \}/);
-  // H: en Entreno abre/cierra el selector de consejero (rejilla de retratos)
-  assert.match(html, /function vdMenuToggle\(forzar\)\{\n  if\(VD\.modo==='entreno'\)\{ ueRejillaToggle\(forzar\); return; \}/);
+  // H: abre/cierra la tabla de consejeros en los dos modos (ya no hay rejilla de retratos)
+  assert.match(html, /function vdMenuToggle\(forzar\)\{\n  VT\.abierta=/);
+  assert.doesNotMatch(html, /ueRejilla|ueRetratos/);
   // ventilador del consejero: botones 1-7 y clic en la fila; se recuerda
   assert.match(html, /function ueElegirVentilador\(/);
   assert.match(html, /row\.addEventListener\('click',function\(\)\{ ueElegirVentilador\(f\.n\); \}\)/);
@@ -167,4 +168,69 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
   assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=/);
   assert.match(html, /window\.Win95Entreno = Win95Entreno/);
   assert.match(html, /URL_EMISION/);
+});
+
+test('tabla de consejeros tipo Excel: columnas, grupos, contenidos, ventilador asignado y orden asc/desc', () => {
+  assert.deepEqual(U.COLUMNAS_TABLA.map((c) => c[0]), ['Retrato', 'Nombre', 'Cargo', 'Grupo', 'Hashtag', 'Contenidos', 'Ventilador']);
+  let f = U.filasTabla({});
+  assert.equal(f.length, 18);
+  const carlos = f.find((x) => x.persona === 'Carlos Silva');
+  assert.equal(carlos.grupo, 'Presidente'); assert.equal(carlos.rol, 'Presidente'); assert.equal(carlos.hashtag, '#csilva');
+  assert.equal(carlos.ventilador, '01 · V7, 05 · V7');
+  assert.equal(f.find((x) => x.persona === 'Steve Jobs').grupo, 'Leyendas');
+  assert.equal(f.find((x) => x.persona === 'Elon Musk').grupo, 'Coetáneos');
+  assert.equal(f.find((x) => x.persona === 'Tim Cook').asignable, false, 'sin retrato no va a un ventilador en Consejo');
+  // Entreno: solo el consejero elegido lleva ventilador, y todos se pueden elegir
+  f = U.filasTabla({ modo: 'entreno', entreno: { persona: 'Elon Musk', maquina: '05', ventilador: 4 }, cuentas: { emusk: 13, csilva: 1 } });
+  assert.equal(f.find((x) => x.persona === 'Elon Musk').ventilador, '05 · V4');
+  assert.equal(f.find((x) => x.persona === 'Carlos Silva').ventilador, '');
+  assert.ok(f.every((x) => x.asignable));
+  assert.equal(f.find((x) => x.persona === 'Elon Musk').contenidos, 13);
+  assert.equal(f.find((x) => x.persona === 'Steve Jobs').contenidos, null);
+  // orden: contenidos desc (vacíos al final), nombre asc/desc, grupo
+  assert.deepEqual(U.ordenarTabla(f, 'Contenidos', -1).slice(0, 2).map((x) => x.persona), ['Elon Musk', 'Carlos Silva']);
+  assert.deepEqual(U.ordenarTabla(f, 'Contenidos', 1).slice(0, 2).map((x) => x.persona), ['Carlos Silva', 'Elon Musk']);
+  assert.equal(U.ordenarTabla(f, 'Nombre', 1)[0].persona, 'Carlo Ratti');
+  assert.equal(U.ordenarTabla(f, 'Nombre', -1)[0].persona, 'Warren Buffett');
+  assert.equal(U.ordenarTabla(f, 'Grupo', 1)[0].grupo, 'Coetáneos');
+  // anchos de columna y tamaño de ventana recordados, saneados
+  assert.deepEqual(U.leerColumnas(null), U.COLUMNAS_TABLA.map((c) => c[1]));
+  assert.deepEqual(U.leerColumnas([10, 900, 'x']).slice(0, 3), [U.COLUMNA_MIN, U.COLUMNA_MAX, 72]);
+  assert.equal(U.leerTam(null), null); assert.equal(U.leerTam({ w: 'x', h: 3 }), null);
+  assert.deepEqual(U.leerTam({ w: 700, h: 500, l: 10, t: -5 }), { w: 700, h: 500, l: 10, t: 0 });
+  // en el Win95: cabeceras que ordenan (lvHeader + wireGridSort), bordes que ensanchan, doble clic / Intro elige
+  assert.match(html, /lvHeader\(cols,\{sort:sort,resize:true\}\)/);
+  assert.match(html, /wireGridSort\(box,/);
+  assert.match(html, /box\.addEventListener\('dblclick'/);
+  assert.match(html, /e\.key==='Enter'&&VT\.sel/);
+  assert.match(html, /localStorage\.setItem\(Lb\.CLAVE_COLUMNAS/);
+  assert.match(html, /function vdDestino\(clave,n\)/);
+  assert.match(html, /vdElegir\(VT\.destino\.clave,VT\.destino\.n,persona\)/);
+});
+
+test('ventana redimensionable (asa y bordes de los 95) y tamaño recordado', () => {
+  assert.match(html, /ventdemo:\{w:420,h:260\}/);
+  assert.match(html, /makeDraggable\(qs\('\.tb',w\),w\); if\(typeof attachResize==='function'\) attachResize\(w\);\n  var mx=qs\('\[data-max="ventdemo"\]'/);
+  assert.match(html, /if\(win\.id==='ventdemo'&&typeof vdGuardarTam==='function'\) vdGuardarTam\(\);/);
+  assert.match(html, /function vdRestaurarTam\(\)/);
+  assert.match(html, /#ventdemo\.dlg \.body\{height:calc\(100% - 22px\)/);
+});
+
+test('gemelo digital de ainimation.studio: misma escena por postMessage, solo vista', () => {
+  assert.equal(U.ORIGEN_GEMELO, 'https://www.ainimation.studio');
+  assert.equal(U.GEMELOS['01'], 'https://www.ainimation.studio/digital-twins/admiranext01/?embed=1');
+  assert.equal(U.GEMELOS['05'], 'https://www.ainimation.studio/digital-twins/admiranext05/?embed=1');
+  const c = U.consejeroEntreno('Carlos Silva'), m = U.maquinaDe(c, '05');
+  const e = U.escenaEntreno(m, c, [{ id: 'p1' }], 0, { audio: { x: 1 } }, 3);
+  const msg = U.mensajeGemelo('05', e, 'Entreno · Carlos Silva · V3');
+  assert.deepEqual(msg, { type: 'admira:gemelo:escena', maquina: '05', escena: { modo: 'independiente', ids: e.ids }, etiqueta: 'Entreno · Carlos Silva · V3' });
+  assert.equal(U.mensajeGemelo('05', null).escena, null);
+  assert.equal(U.mensajeGemelo('99', e).maquina, '01');
+  assert.deepEqual(U.leerGemelo(null), { abierto: false, clave: '01' });
+  assert.deepEqual(U.leerGemelo({ abierto: true, clave: '05' }), { abierto: true, clave: '05' });
+  // el Win95 lo manda solo al origen del gemelo y solo acepta respuestas de ese iframe
+  assert.match(html, /postMessage\(L\.mensajeGemelo\(VG\.clave,real\?null:vgEscena\(VG\.clave\),vgEtiqueta\(\)\),L\.ORIGEN_GEMELO\)/);
+  assert.match(html, /e\.origin!==L\.ORIGEN_GEMELO/);
+  assert.match(html, /e\.source!==f\.contentWindow/);
+  assert.match(html, /if\(r\.ok\) vgSync\(true\);/);
 });

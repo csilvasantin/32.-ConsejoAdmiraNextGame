@@ -131,3 +131,97 @@ export function leerEntreno(raw) {
   return { persona: c.persona, maquina, ventilador: ventiladorValido(g.ventilador) };
 }
 export { consejeroPorNombre, CONSEJEROS_VENTILADOR };
+
+/* ── Gemelo digital de ainimation.studio dentro de la Demo Ventiladores (Carlos, 10-dic-2026: «vemos los cambios en el
+   ordenador digital y vemos el real») ──
+   El simulador vive en el repo csilvasantin/ainimation (digital-twins/admiranext01 y admiranext05, three.js) y se publica
+   en www.ainimation.studio (Cloudflare Pages). Con ?embed=1 solo enseña el 3D y la tira de ventiladores. La ventana le manda
+   por postMessage la misma escena «independiente» que envía (o enviará) a los ventiladores reales; el gemelo la pinta con las
+   piezas del Stock como vista previa y, en vivo, la retira sola cuando el PC real informa la misma escena. */
+export const ORIGEN_GEMELO = 'https://www.ainimation.studio';
+export const GEMELOS = Object.freeze({
+  '01': ORIGEN_GEMELO + '/digital-twins/admiranext01/?embed=1',
+  '05': ORIGEN_GEMELO + '/digital-twins/admiranext05/?embed=1',
+});
+export const CLAVE_GEMELO = 'admira:ventiladores:gemelo';
+export function mensajeGemelo(clave, escena, etiqueta) {
+  const e = escena && escena.modo === 'independiente' && escena.ids ? { modo: 'independiente', ids: escena.ids } : null;
+  return { type: 'admira:gemelo:escena', maquina: GEMELOS[clave] ? clave : '01', escena: e, etiqueta: String(etiqueta || '').slice(0, 60) };
+}
+export function leerGemelo(raw) {
+  const g = raw && typeof raw === 'object' ? raw : {};
+  return { abierto: g.abierto === true, clave: GEMELOS[g.clave] ? g.clave : '01' };
+}
+
+/* ── Tabla de consejeros tipo Excel (ListView «Detalles» de los 95): cabeceras que ordenan y columnas redimensionables ── */
+export const CLAVE_TAM = 'admira:ventiladores:tam';
+export const CLAVE_COLUMNAS = 'admira:ventiladores:columnas';
+export const GRID_TABLA = 'demo-ventiladores-consejeros';
+export const ORDEN_TABLA = Object.freeze({ key: 'Grupo', dir: 1 });
+export const COLUMNAS_TABLA = Object.freeze([
+  ['Retrato', 46], ['Nombre', 118], ['Cargo', 72], ['Grupo', 78], ['Hashtag', 82], ['Contenidos', 74], ['Ventilador', 92],
+]);
+export const COLUMNA_MIN = 36;
+export const COLUMNA_MAX = 420;
+export function leerColumnas(raw) {
+  return COLUMNAS_TABLA.map(([, w], i) => {
+    const v = Array.isArray(raw) ? Math.round(Number(raw[i])) : NaN;
+    return Number.isFinite(v) ? Math.min(COLUMNA_MAX, Math.max(COLUMNA_MIN, v)) : w;
+  });
+}
+/** Tamaño recordado de la ventana (px del escritorio Win95), saneado; null si no hay. */
+export function leerTam(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const n = (v, a, b) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : null; };
+  const w = n(raw.w, 360, 4000), h = n(raw.h, 240, 4000);
+  if (w == null || h == null) return null;
+  return { w, h, l: n(raw.l, 0, 4000) ?? 0, t: n(raw.t, 0, 4000) ?? 0 };
+}
+const GRUPO = { leyendas: 'Leyendas', coetaneos: 'Coetáneos' };
+/** Grupo para la tabla: Carlos es el Presidente (está en las dos mesas). */
+export function grupoDe(c) { return c.persona === CONSEJERO_DEFECTO ? 'Presidente' : (GRUPO[c.generacion] || ''); }
+/**
+ * Filas de la tabla (los 18 consejeros con hashtag). `maquinas` = MAQUINAS con la elección aplicada (modo Consejo),
+ * `entreno` = {persona, maquina, ventilador} (modo Entreno), `cuentas` = {hashtag: nº de contenidos | null}.
+ */
+export function filasTabla({ modo = 'consejo', maquinas = MAQUINAS, entreno = null, cuentas = {} } = {}) {
+  return CONSEJEROS.map((c) => {
+    let ventilador = '';
+    if (modo === 'entreno') {
+      if (entreno && entreno.persona === c.persona) ventilador = (entreno.maquina || maquinaDe(c).clave) + ' · V' + ventiladorValido(entreno.ventilador);
+    } else {
+      ventilador = maquinas.flatMap((m) => m.fans.filter((x) => x.persona === c.persona).map((x) => m.clave + ' · V' + x.n)).join(', ');
+    }
+    const k = cuentas ? cuentas[c.hashtag] : undefined;
+    return {
+      persona: c.persona, rol: c.persona === CONSEJERO_DEFECTO ? 'Presidente' : (c.rol || ''), grupo: grupoDe(c),
+      hashtag: '#' + c.hashtag, tag: c.hashtag, contenidos: Number.isFinite(k) ? k : null, ventilador, img: c.img,
+      asignable: modo === 'entreno' || !!c.retrato, actual: modo === 'entreno' ? !!(entreno && entreno.persona === c.persona) : !!ventilador,
+    };
+  });
+}
+/** Valor de cada columna para ordenar (contenidos como número; vacío al final). */
+export function valorTabla(f, key) {
+  switch (key) {
+    case 'Retrato': case 'Nombre': return f.persona;
+    case 'Cargo': return f.rol;
+    case 'Grupo': return f.grupo;
+    case 'Hashtag': return f.hashtag;
+    case 'Contenidos': return f.contenidos == null ? '' : f.contenidos;
+    case 'Ventilador': return f.ventilador;
+    default: return f[key];
+  }
+}
+/** Ordena como la retícula de los 95: texto con números naturales, vacíos al final en asc y desc. */
+export function ordenarTabla(filas, key, dir = 1) {
+  const d = dir < 0 ? -1 : 1;
+  return filas.slice().sort((a, b) => {
+    const va = valorTabla(a, key), vb = valorTabla(b, key);
+    const ea = va === '' || va == null, eb = vb === '' || vb == null;
+    if (ea && eb) return a.persona.localeCompare(b.persona, 'es');
+    if (ea) return 1;
+    if (eb) return -1;
+    const c = (typeof va === 'number' && typeof vb === 'number') ? va - vb : String(va).localeCompare(String(vb), 'es', { sensitivity: 'base', numeric: true });
+    return (c * d) || a.persona.localeCompare(b.persona, 'es');
+  });
+}

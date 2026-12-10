@@ -9,6 +9,13 @@
  *   · «importando»   → el visor del Stock cargó sin pedir sesión; el Stock NO avisa del progreso entre orígenes: es una inferencia.
  *   · «en Stock»     → CONFIRMADO: el índice del Stock (/api/win95/entrenar?estado=) ya trae ese vídeo, con su id de Stock.
  *   · «pendiente de confirmar en Stock» → el Stock pidió sesión (mensaje framed-login) o venció la espera sin aparecer: lo dice tal cual.
+ *
+ * 10-dic-2026 (prueba real de Carlos, r517): la cookie de sesión de admira.studio es SameSite=Lax y NUNCA viaja dentro de un iframe de
+ * admira.live, aunque Carlos esté dentro: el visor siempre enseñaba el login. Por eso la importación va por una VENTANA propia de
+ * admira.studio (con su sesión) y es ESA ventana la que avisa por postMessage (origen verificado) de sesión / inicio / resultado:
+ *   · «importando (confirmado por el Importer)» → la ventana avisó de que cargó con sesión o de que empezó la descarga.
+ *   · «✓ en Stock · id» → la ventana avisó de que el Stock aceptó la pieza (o el índice del Stock la trae).
+ *   · «falló» → la ventana avisó del motivo del fallo.
  */
 import { ESPERA_IMPORT_MS, MAX_IMPORTAR } from './win95-entrenar-lib.mjs?v=20261210-shorts';
 
@@ -18,9 +25,11 @@ export const ESPERA_SESION_MS = 3500;   // tras cargar el visor, si no llega «f
 export const MAX_LOG = 80;
 
 export const ESTADO = Object.freeze({
-  COLA: 'cola', ENVIADO: 'enviado', IMPORTANDO: 'importando', EN_STOCK: 'enstock', SESION: 'sesion', SIN_CONFIRMAR: 'sinconfirmar',
+  COLA: 'cola', ENVIADO: 'enviado', IMPORTANDO: 'importando', EN_STOCK: 'enstock', SESION: 'sesion', SIN_CONFIRMAR: 'sinconfirmar', ERROR: 'error',
 });
-const FINALES = new Set([ESTADO.EN_STOCK, ESTADO.SIN_CONFIRMAR]);
+const FINALES = new Set([ESTADO.EN_STOCK, ESTADO.SIN_CONFIRMAR, ESTADO.ERROR]);
+export const ORIGEN_AVISO = 'admira-studio-importer';
+export const MOTIVO_SESION = Object.freeze({ VISOR: 'visor', LOGIN: 'login', CERRADA: 'cerrada' });
 
 /** Lo guardado ({abierto}) → {abierto:boolean}. */
 export function leerImporter(raw) { return { abierto: !!(raw && typeof raw === 'object' && raw.abierto === true) }; }
@@ -28,6 +37,12 @@ export function leerImporter(raw) { return { abierto: !!(raw && typeof raw === '
 /** ¿Este mensaje (window.postMessage) es del Stock pidiendo sesión dentro del visor? Solo de admira.studio. */
 export function esMensajeSesion(origin, data) {
   return ORIGENES_STUDIO.includes(String(origin || '')) && !!data && typeof data === 'object' && data.source === 'admira-house' && data.type === 'framed-login';
+}
+
+/** ¿Es un aviso de la ventana/visor de admira.studio (Importer)? Solo de admira.studio y con la forma esperada. */
+export function esAvisoImporter(origin, data) {
+  return ORIGENES_STUDIO.includes(String(origin || '')) && !!data && typeof data === 'object' && data.source === ORIGEN_AVISO
+    && ['session', 'start', 'result'].includes(data.type) && /^[A-Za-z0-9_-]{11}$/.test(String(data.videoId || ''));
 }
 
 export function crearTanda(ids, ahora = 0) {
@@ -54,10 +69,33 @@ export function alCargar(t) {
   const id = t.actual; if (!id || t.items[id].estado !== ESTADO.ENVIADO) return t;
   const n = copiar(t); n.items[id].estado = ESTADO.IMPORTANDO; return n;
 }
-/** El Stock pidió sesión en el visor → «pendiente de confirmar en Stock» (no se inventa progreso). */
-export function alPedirSesion(t) {
+/** El Stock no tiene (o no recibe) la sesión: visor (cookie SameSite), login en la ventana, o ventana cerrada/bloqueada. */
+export function alPedirSesion(t, motivo = MOTIVO_SESION.LOGIN) {
   const id = t.actual; if (!id || FINALES.has(t.items[id].estado)) return t;
-  const n = copiar(t); n.items[id].estado = ESTADO.SESION; return n;
+  const n = copiar(t); n.items[id].estado = ESTADO.SESION; n.items[id].motivo = Object.values(MOTIVO_SESION).includes(motivo) ? motivo : MOTIVO_SESION.LOGIN; return n;
+}
+/** Se vuelve a enviar el actual (el usuario abrió/reabrió la ventana): de «sesión» a «enviado». */
+export function reenviar(t, ahora) {
+  const id = t.actual; if (!id || t.items[id].estado !== ESTADO.SESION) return t;
+  const n = copiar(t); n.items[id] = { estado: ESTADO.ENVIADO, stockId: '', desde: ahora }; return n;
+}
+/**
+ * Aviso de admira.studio (ya verificado con esAvisoImporter) → {tanda, evento}. evento: 'sesion-ok' | 'importando' | 'en-stock' |
+ * 'sesion' | 'error' | null (no es de esta tanda o no cambia nada). El id de la pieza del Stock viene en data.id.
+ */
+export function alAvisoImporter(t, data) {
+  const id = String(data && data.videoId || ''), it = t && t.items[id];
+  if (!it || it.estado === ESTADO.EN_STOCK) return { tanda: t, evento: null };
+  const n = copiar(t), x = n.items[id];
+  if (data.type === 'session' || data.type === 'start') {
+    if (FINALES.has(x.estado)) return { tanda: t, evento: null };
+    const antes = x.estado; x.estado = ESTADO.IMPORTANDO; x.confirmado = true; delete x.motivo;
+    return { tanda: n, evento: data.type === 'session' && antes !== ESTADO.IMPORTANDO ? 'sesion-ok' : 'importando' };
+  }
+  if (data.ok === true) { x.estado = ESTADO.EN_STOCK; x.stockId = String(data.id || ''); x.confirmado = true; delete x.motivo; if (n.actual === id) n.actual = null; return { tanda: n, evento: 'en-stock' }; }
+  if (data.reason === 'sesion') { x.estado = ESTADO.SESION; x.motivo = MOTIVO_SESION.LOGIN; return { tanda: n, evento: 'sesion' }; }
+  x.estado = ESTADO.ERROR; x.error = String(data.error || data.reason || 'error').slice(0, 160); if (n.actual === id) n.actual = null;
+  return { tanda: n, evento: 'error' };
 }
 /** El índice del Stock trae vídeos de la tanda: [{id, stockId}] → «en Stock» con su id. → {tanda, nuevos:[ids]}. */
 export function conStock(t, lista) {
@@ -79,7 +117,7 @@ export function caducar(t, ahora, espera = ESPERA_IMPORT_MS) {
 export function resumen(t) {
   const v = t.ids.map((id) => t.items[id].estado);
   const n = (e) => v.filter((x) => x === e).length;
-  return { total: v.length, enStock: n(ESTADO.EN_STOCK), sinConfirmar: n(ESTADO.SIN_CONFIRMAR), enCurso: v.filter((x) => [ESTADO.ENVIADO, ESTADO.IMPORTANDO, ESTADO.SESION].includes(x)).length, cola: n(ESTADO.COLA),
+  return { total: v.length, enStock: n(ESTADO.EN_STOCK), sinConfirmar: n(ESTADO.SIN_CONFIRMAR), errores: n(ESTADO.ERROR), enCurso: v.filter((x) => [ESTADO.ENVIADO, ESTADO.IMPORTANDO, ESTADO.SESION].includes(x)).length, cola: n(ESTADO.COLA),
     terminada: v.length > 0 && v.every((x) => FINALES.has(x)) };
 }
 
@@ -89,9 +127,11 @@ export function vistaEstado(item) {
   switch (item.estado) {
     case ESTADO.COLA: return { cls: 'cola', txt: 'en cola' };
     case ESTADO.ENVIADO: return { cls: 'enviado', txt: 'enviado al Importer' };
-    case ESTADO.IMPORTANDO: return { cls: 'importando', txt: 'importando… (inferido)' };
+    case ESTADO.IMPORTANDO: return { cls: 'importando', txt: item.confirmado ? 'importando… (confirmado por el Importer)' : 'importando… (inferido)' };
     case ESTADO.EN_STOCK: return { cls: 'enstock', txt: '✓ en Stock' + (item.stockId ? ' · id ' + item.stockId : '') };
-    case ESTADO.SESION: return { cls: 'sesion', txt: 'pendiente de confirmar en Stock · pide sesión' };
+    case ESTADO.SESION: return { cls: 'sesion', txt: item.motivo === MOTIVO_SESION.VISOR ? 'pendiente de confirmar en Stock · el visor no recibe tu sesión: usa la ventana'
+      : item.motivo === MOTIVO_SESION.CERRADA ? 'pendiente de confirmar en Stock · ventana cerrada o bloqueada: ábrela' : 'pendiente de confirmar en Stock · pide sesión en la ventana' };
+    case ESTADO.ERROR: return { cls: 'error', txt: 'falló en el Importer' + (item.error ? ': ' + item.error : '') };
     case ESTADO.SIN_CONFIRMAR: return { cls: 'sinconfirmar', txt: 'pendiente de confirmar en Stock' };
     default: return { cls: 'nuevo', txt: '—' };
   }

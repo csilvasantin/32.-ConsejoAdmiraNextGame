@@ -127,7 +127,7 @@ export function vistaEstado(item) {
   switch (item.estado) {
     case ESTADO.COLA: return { cls: 'cola', txt: 'en cola' };
     case ESTADO.ENVIADO: return { cls: 'enviado', txt: 'enviado al Importer' };
-    case ESTADO.IMPORTANDO: return { cls: 'importando', txt: item.confirmado ? 'importando… (confirmado por el Importer)' : 'importando… (inferido)' };
+    case ESTADO.IMPORTANDO: return { cls: 'importando', txt: item.fase ? textoFaseNodo(item.fase, item.mb, item.intento) : item.confirmado ? 'importando… (confirmado por el Importer)' : 'importando… (inferido)' };
     case ESTADO.EN_STOCK: return { cls: 'enstock', txt: '✓ en Stock' + (item.stockId ? ' · id ' + item.stockId : '') };
     case ESTADO.SESION: return { cls: 'sesion', txt: item.motivo === MOTIVO_SESION.VISOR ? 'pendiente de confirmar en Stock · el visor no recibe tu sesión: usa la ventana'
       : item.motivo === MOTIVO_SESION.CERRADA ? 'pendiente de confirmar en Stock · ventana cerrada o bloqueada: ábrela' : 'pendiente de confirmar en Stock · pide sesión en la ventana' };
@@ -160,4 +160,54 @@ export function layoutLateral({ gemelo, importer, deskW, deskH, anchoActual = 0,
   const estrecho = deskW < 900;
   const anchoMin = importer ? 1000 : 900, altoMin = n === 2 ? 760 : (importer ? 680 : 440);
   return { paneles: n, estrecho, ancho: Math.min(deskW, Math.max(anchoActual, anchoMin)), alto: Math.min(deskH, Math.max(altoActual, altoMin)) };
+}
+
+/* ── Importación en el SERVIDOR (10-dic-2026, Carlos: «deberíamos abrir el importador dentro de admira.live/windows95») ──
+ * /api/win95/importar (Pages Function de admira.live, con la misma puerta que Entrenar) pide al nodo admira-tube de la flota
+ * que descargue y publique en el Stock. Nada depende de la cookie de admira.studio ni de ventanas emergentes.
+ * El nodo hace UNA descarga cada vez; el panel además espera el resultado final de una antes de mandar la siguiente,
+ * hace una pausa entre descargas y reintenta 2 veces con espera creciente si el fallo es pasajero. */
+export const NODO_PAUSA_MS = 4000;
+export const NODO_SONDEO_MS = 3000;
+export const NODO_REINTENTOS = Object.freeze([6000, 15000]);
+export const NODO_ESPERA_MS = 12 * 60 * 1000;
+
+/** Respuesta de /api/win95/importar?job= → {fase, mb, stockId, error, detail, final}. fase: cola|descargando|publicando|enstock|error. */
+export function estadoNodo(d) {
+  if (!d || typeof d !== 'object') return { fase: 'error', error: 'sin respuesta', detail: '', final: true };
+  const st = String(d.state || ''), mb = Number(d.size) > 0 ? Math.round(Number(d.size) / 104857.6) / 10 : 0;
+  if (d.ok === false && st !== 'error') return { fase: 'error', error: String(d.error || 'error'), detail: String(d.detail || ''), final: true };
+  if (st === 'queued') return { fase: 'cola', mb, final: false };
+  if (st === 'running') return { fase: 'descargando', mb, final: false };
+  if (st === 'done') return { fase: 'publicando', mb, final: false };
+  if (st === 'published') return { fase: 'enstock', mb, stockId: String(d.assetId || ''), final: true };
+  if (st === 'error') return { fase: 'error', error: String(d.error || 'error'), detail: String(d.detail || ''), final: true };
+  if (st === 'notfound') return { fase: 'error', error: 'el nodo ya no tiene ese trabajo', detail: '', final: true };
+  return { fase: 'descargando', mb, final: false };
+}
+/** ¿Reintentar? No si el vídeo no existe, es privado/restringido o es demasiado grande. */
+export function reintentable(error, detail) {
+  const e = String(error || ''), d = String(detail || '');
+  if (/too-large|^sesion$|^tag$|^id$|^origen$|^json$|Host not allowed/i.test(e)) return false;
+  return !/unavailable|private|removed|not available in your country|age-restricted|confirm your age|members-only|copyright|does not exist|no longer available/i.test(e + ' ' + d);
+}
+/** El nodo está trabajando en este vídeo: fase (cola|descargando|publicando), MB e intento. */
+export function marcarNodo(t, id, { fase, mb = 0, intento = 0 } = {}) {
+  const it = t && t.items[id]; if (!it || FINALES.has(it.estado)) return t;
+  const n = copiar(t); Object.assign(n.items[id], { estado: ESTADO.IMPORTANDO, confirmado: true, fase, mb, intento }); delete n.items[id].motivo; return n;
+}
+/** Motivo legible (el real del nodo si viene: «[youtube] ID: This video is unavailable» → «This video is unavailable»). */
+export function motivoNodo(error, detail) {
+  const d = String(detail || '').replace(/^\[youtube\]\s*[A-Za-z0-9_-]{11}:\s*/, '').trim();
+  const e = String(error || '');
+  const base = e === 'import-download' ? 'el nodo no pudo descargar el vídeo' : e === 'import-timeout' ? 'la descarga tardó demasiado' : e === 'import-too-large' ? 'el vídeo es demasiado grande' : e;
+  return (base + (d ? ' · ' + d : '')).slice(0, 200);
+}
+/** Texto de la fila mientras el nodo trabaja. */
+export function textoFaseNodo(fase, mb, intento) {
+  const r = intento ? ' · reintento ' + intento : '';
+  if (fase === 'cola') return 'en la cola del nodo' + r;
+  if (fase === 'descargando') return 'descargando en el nodo' + (mb ? ' · ' + mb + ' MB' : '') + r;
+  if (fase === 'publicando') return 'publicando en Stock' + (mb ? ' · ' + mb + ' MB' : '') + r;
+  return fase;
 }

@@ -175,15 +175,15 @@ export const NODO_ESPERA_MS = 12 * 60 * 1000;
 /** Respuesta de /api/win95/importar?job= → {fase, mb, stockId, error, detail, final}. fase: cola|descargando|publicando|enstock|error. */
 export function estadoNodo(d) {
   if (!d || typeof d !== 'object') return { fase: 'error', error: 'sin respuesta', detail: '', final: true };
-  const st = String(d.state || ''), mb = Number(d.size) > 0 ? Math.round(Number(d.size) / 104857.6) / 10 : 0;
+  const st = String(d.state || ''), b = bytesNodo(d), mb = b.mb, totalMb = b.totalMb;
   if (d.ok === false && st !== 'error') return { fase: 'error', error: String(d.error || 'error'), detail: String(d.detail || ''), final: true };
-  if (st === 'queued') return { fase: 'cola', mb, final: false };
-  if (st === 'running') return { fase: 'descargando', mb, final: false };
-  if (st === 'done') return { fase: 'publicando', mb, final: false };
-  if (st === 'published') return { fase: 'enstock', mb, stockId: String(d.assetId || ''), final: true };
+  if (st === 'queued') return { fase: 'cola', mb, totalMb, final: false };
+  if (st === 'running') return { fase: 'descargando', mb, totalMb, final: false };
+  if (st === 'done') return { fase: 'publicando', mb, totalMb, final: false };
+  if (st === 'published') return { fase: 'enstock', mb, totalMb, stockId: String(d.assetId || ''), final: true };
   if (st === 'error') return { fase: 'error', error: String(d.error || 'error'), detail: String(d.detail || ''), final: true };
   if (st === 'notfound') return { fase: 'error', error: 'el nodo ya no tiene ese trabajo', detail: '', final: true };
-  return { fase: 'descargando', mb, final: false };
+  return { fase: 'descargando', mb, totalMb, final: false };
 }
 /** ¿Reintentar? No si el vídeo no existe, es privado/restringido o es demasiado grande. */
 export function reintentable(error, detail) {
@@ -192,9 +192,9 @@ export function reintentable(error, detail) {
   return !/unavailable|private|removed|not available in your country|age-restricted|confirm your age|members-only|copyright|does not exist|no longer available/i.test(e + ' ' + d);
 }
 /** El nodo está trabajando en este vídeo: fase (cola|descargando|publicando), MB e intento. */
-export function marcarNodo(t, id, { fase, mb = 0, intento = 0 } = {}) {
+export function marcarNodo(t, id, { fase, mb = 0, totalMb = 0, intento = 0 } = {}) {
   const it = t && t.items[id]; if (!it || FINALES.has(it.estado)) return t;
-  const n = copiar(t); Object.assign(n.items[id], { estado: ESTADO.IMPORTANDO, confirmado: true, fase, mb, intento }); delete n.items[id].motivo; return n;
+  const n = copiar(t); Object.assign(n.items[id], { estado: ESTADO.IMPORTANDO, confirmado: true, fase, mb, totalMb: totalMb || n.items[id].totalMb || 0, intento }); delete n.items[id].motivo; return n;
 }
 /** Motivo legible (el real del nodo si viene: «[youtube] ID: This video is unavailable» → «This video is unavailable»). */
 export function motivoNodo(error, detail) {
@@ -210,4 +210,86 @@ export function textoFaseNodo(fase, mb, intento) {
   if (fase === 'descargando') return 'descargando en el nodo' + (mb ? ' · ' + mb + ' MB' : '') + r;
   if (fase === 'publicando') return 'publicando en Stock' + (mb ? ' · ' + mb + ' MB' : '') + r;
   return fase;
+}
+
+/* ── Tabla de candidatos del Importer (Carlos, 10-dic-2026: «añade columnas en la pestaña de importación múltiple de los
+ * consejeros en la demo de los ventiladores para poder ordenar por porcentaje de descarga o nombre»).
+ * Misma retícula Excel/Win95 que la tabla de consejeros: cabeceras que ordenan (▲/▼) y bordes que ensanchan.
+ * Ordenar es solo de VISTA: la cola real de importación (tanda.ids) sigue el orden de los candidatos.
+ * Progreso: el % solo con dato REAL del nodo (bytes descargados / total). El nodo admira-tube hoy solo da `size`
+ * (bytes ya descargados, por el tamaño de los ficheros parciales): entonces se enseñan los MB sin %. 100 % al publicar. */
+export const GRID_IMPORTER = 'demo-ventiladores-importer';
+export const COLUMNAS_IMPORTER = Object.freeze([
+  ['☐', 24, false], ['Miniatura', 50, false], ['Nombre', 120, true], ['Vistas', 48, true], ['Progreso', 92, true], ['Estado', 110, true],
+]);
+export const CLAVE_COLUMNAS_IMPORTER = 'admira:ventiladores:importer-columnas';
+export const COL_IMP_MIN = 22, COL_IMP_MAX = 520;
+
+export function columnasImporter(guardado) {
+  const g = Array.isArray(guardado) ? guardado : [];
+  return COLUMNAS_IMPORTER.map((c, i) => { const x = Math.round(Number(g[i])); return [c[0], Number.isFinite(x) && x > 0 ? Math.min(COL_IMP_MAX, Math.max(COL_IMP_MIN, x)) : c[1], c[2]]; });
+}
+
+const mb1 = (bytes) => Math.round(Number(bytes) / 104857.6) / 10;
+/** Respuesta del nodo → bytes descargados y total (0 si el nodo no lo da). Acepta total/totalSize/filesize si algún día llega. */
+export function bytesNodo(d) {
+  const bajados = Number(d && d.size) > 0 ? Number(d.size) : 0;
+  const total = Number(d && (d.total || d.totalSize || d.filesize)) > 0 ? Number(d.total || d.totalSize || d.filesize) : 0;
+  return { bajados, total, mb: bajados ? mb1(bajados) : 0, totalMb: total ? mb1(total) : 0 };
+}
+
+/** Progreso de una fila. → {pct:number|null, mb, totalMb, texto, nota, barra:boolean}. */
+export function progresoFila(item) {
+  const vacio = { pct: null, mb: 0, totalMb: 0, texto: '', nota: '', barra: false };
+  if (!item) return vacio;
+  const e = item.estado, mb = Number(item.mb) || 0, totalMb = Number(item.totalMb) || 0;
+  if (e === ESTADO.EN_STOCK) return { pct: 100, mb, totalMb, texto: '100 %', nota: '', barra: true };
+  if (e === ESTADO.COLA) return vacio;
+  if (e === ESTADO.IMPORTANDO && item.fase === 'cola') return vacio;
+  if (e === ESTADO.ERROR && !mb) return vacio;
+  if (totalMb > 0 && mb > 0) {
+    const pct = Math.min(99, Math.max(0, Math.round((mb / totalMb) * 100)));
+    return { pct, mb, totalMb, texto: pct + ' %', nota: mb + ' / ' + totalMb + ' MB', barra: true };
+  }
+  if (mb > 0) return { pct: null, mb, totalMb: 0, texto: mb + ' MB', nota: 'el nodo no da el total: sin %', barra: false };
+  if (e === ESTADO.IMPORTANDO && item.fase === 'publicando') return { pct: null, mb: 0, totalMb: 0, texto: 'descargado', nota: '', barra: false };
+  return vacio;
+}
+
+const ORDEN_ESTADO = { error: 0, sesion: 1, sinconfirmar: 2, importando: 3, enviado: 3, cola: 4, enstock: 5, nuevo: 6 };
+/** Orden de vista de los candidatos. sort = {key:'Nombre'|'Vistas'|'Progreso'|'Estado', dir:1|-1}; sin sort → orden original (el de la cola). */
+export function ordenarCandidatos(lista, itemDe, sort) {
+  const base = (Array.isArray(lista) ? lista : []).map((v, i) => ({ v, i }));
+  if (!sort || !sort.key) return base.map((x) => x.v);
+  const dir = sort.dir < 0 ? -1 : 1;
+  const col = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const valor = (x) => {
+    const it = itemDe ? itemDe(x.v.id) : null;
+    if (sort.key === 'Nombre') return col(x.v.titulo);
+    if (sort.key === 'Vistas') return Number(x.v.vistas) || 0;
+    if (sort.key === 'Estado') return ORDEN_ESTADO[(it && it.estado) || 'nuevo'] ?? 6;
+    // Con % real (o 100 % publicado) manda el %; si el nodo solo da MB, manda el MB pero por debajo de cualquier %.
+    if (sort.key === 'Progreso') { const p = progresoFila(it); return p.pct != null ? [1, p.pct] : (p.mb > 0 ? [0, p.mb] : [-1, 0]); }
+    return 0;
+  };
+  base.sort((a, b) => {
+    const va = valor(a), vb = valor(b);
+    const c = Array.isArray(va) ? (va[0] - vb[0] || va[1] - vb[1]) : typeof va === 'string' ? va.localeCompare(vb, 'es') : va - vb;
+    return c ? c * dir : a.i - b.i;   // estable: a igualdad, el orden original
+  });
+  return base.map((x) => x.v);
+}
+
+/** Estado CORTO para la columna Estado de la tabla (los MB van en la columna Progreso). */
+export function estadoColumna(item) {
+  const v = vistaEstado(item);
+  if (!item) return { cls: v.cls, txt: '' };
+  const r = item.intento ? ' · reintento ' + item.intento : '';
+  if (item.estado === ESTADO.IMPORTANDO && item.fase) {
+    if (item.fase === 'cola') return { cls: 'cola', txt: 'en cola' + r };
+    if (item.fase === 'descargando') return { cls: 'importando', txt: 'descargando' + r };
+    if (item.fase === 'publicando') return { cls: 'importando', txt: 'publicando' + r };
+  }
+  if (item.estado === ESTADO.ERROR) return { cls: 'error', txt: 'falló' + (item.error ? ': ' + item.error : '') };
+  return v;
 }

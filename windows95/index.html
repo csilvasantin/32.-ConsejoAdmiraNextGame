@@ -899,6 +899,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-col h4{margin:0 0 4px;font-size:11px}
 #ventdemo .vd-fan{display:flex;align-items:center;gap:6px;margin:2px 0;line-height:13px}
 #ventdemo .vd-fan img{width:32px;height:32px;border-radius:50%;background:#000;flex:none}
+#ventdemo .vd-sel{margin-left:auto;width:140px;flex:none;font:11px 'MS Sans Serif',Tahoma,sans-serif}
+#ventdemo.vd-menu{width:640px!important}
+#ventdemo.vd-menu .vd-cols{display:flex}
+#ventdemo.vd-menu .vd-fan>span{flex:0 0 auto;min-width:72px}
+#ventdemo.vd-menu .vd-fan>span{white-space:nowrap}
+#ventdemo .vd-consejeros{font-size:11px;justify-content:flex-start;gap:10px}
 #ventdemo .vd-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #ventdemo .vd-sep{width:2px;height:18px;background:#808080;border-right:1px solid #fff;margin:0 2px;flex:none}
 #ventdemo.vd-busy,#ventdemo.vd-busy *{cursor:wait}
@@ -2893,6 +2899,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <span class="vd-sep" aria-hidden="true"></span>
         <button class="btn" id="vdGemelo01" type="button" title="Gemelo digital de AdmiraNeXT01 en admira.store (pide sesión)">Gemelo 01</button>
         <button class="btn" id="vdGemelo05" type="button" title="Gemelo digital de AdmiraNeXT05 en admira.store (pide sesión)">Gemelo 05</button>
+      </div>
+      <div class="vd-acc vd-consejeros" id="vdConsejeros" style="display:none">
+        <span>Consejeros por ventilador · tecla H abre o cierra · se recuerda</span>
+        <button class="btn" id="vdSerie" type="button" title="Vuelve a los consejeros de serie">De serie</button>
       </div>
       <p class="vd-estado" id="vdEstado" role="status">La primera vez se abre admira.store para dar el pase (1 h).</p>
     </div>
@@ -12572,10 +12582,10 @@ function vdActivar(){
     vdStatus('Mirando qué tienen ahora los ventiladores…');
     return Promise.all(L.MAQUINAS.map(vdEstadoDe)).then(function(est){
       var previo=vdPrevio();
-      L.MAQUINAS.forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
+      vdMaquinas().forEach(function(m,i){ previo=L.guardarPrevio(previo,m,est[i]&&est[i].deseado&&est[i].deseado.escena); });
       previo.at=Date.now(); vdGuardar(previo);
       vdStatus('Enviando la orden a AdmiraNeXT01 y AdmiraNeXT05…');
-      return Promise.all(L.MAQUINAS.map(function(m,i){ return vdMandar(m,{accion:'activar',escena:L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena)},pase); }));
+      return Promise.all(vdMaquinas().map(function(m,i){ return vdMandar(m,{accion:'activar',escena:L.escenaDemo(m,est[i]&&est[i].deseado&&est[i].deseado.escena)},pase); }));
     });
   }).then(function(rs){ return vdConfirmar('activar',rs); },function(e){ vdStatus('No se pudo activar: '+(e&&e.message||e)); })
     .then(function(){ vdBusy(false); });
@@ -12601,17 +12611,51 @@ function vdAbrirGemelo(clave){
   var m=L.MAQUINAS.filter(function(x){ return x.clave===clave; })[0];
   if(m&&m.gemelo) window.open(m.gemelo,'_blank','noopener');
 }
+/* Menú de consejeros (Carlos 10-dic-2026): tecla H con la ventana delante; un desplegable por ventilador; se recuerda en localStorage. */
+function vdEleccion(){ var L=vdLib(); if(!L||!L.leerEleccion) return {}; try{ return L.leerEleccion(JSON.parse(localStorage.getItem(L.CLAVE_ELECCION)||'null')); }catch(_){ return {}; } }
+function vdGuardarEleccion(e){ var L=vdLib(); try{ localStorage.setItem(L.CLAVE_ELECCION,JSON.stringify(e||{})); }catch(_){} }
+function vdMaquinas(){ var L=vdLib(); if(!L) return []; var e=vdEleccion(); return L.MAQUINAS.map(function(m){ return L.maquinaConEleccion?L.maquinaConEleccion(m,e):m; }); }
+function vdOpciones(m,actual){
+  var L=vdLib(), g={leyendas:'Leyendas',coetaneos:'Coetáneos',ambas:'Presidente'}, out='';
+  ['ambas','leyendas','coetaneos'].forEach(function(gr){
+    var ops=L.CONSEJEROS_VENTILADOR.filter(function(c){ return c.generacion===gr; });
+    if(!ops.length) return;
+    out+='<optgroup label="'+g[gr]+'">'+ops.map(function(c){ return '<option value="'+pdEsc(c.persona)+'"'+(c.persona===actual?' selected':'')+'>'+pdEsc(c.persona)+' · '+pdEsc(c.rol)+'</option>'; }).join('')+'</optgroup>';
+  });
+  return out;
+}
+function vdElegir(clave,n,nombre){
+  var L=vdLib(); if(!L) return;
+  vdGuardarEleccion(L.elegirConsejero(vdEleccion(),clave,n,nombre));
+  vdPintar();
+  vdStatus('Ventilador '+n+' de '+(clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01')+': '+nombre+'. Se guarda y se envía al pulsar Activar.');
+}
+/* ¿La ventana está delante? (la de mayor z-index entre las visibles; también cuenta si está dentro de #desk y no inactiva). */
+function vdMenuToggle(forzar){
+  VD.menu=(forzar===undefined)?!VD.menu:!!forzar;
+  vdPintar();
+  var box=qs('#vdConsejeros'); if(box) box.style.display=VD.menu?'flex':'none';
+  var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-menu',!!VD.menu);
+}
+function vdSerie(){ vdGuardarEleccion({}); vdPintar(); vdStatus('Consejeros de serie: Carlos Silva en el 7.º ventilador del 01 y del 05.'); }
 function vdPintar(){
   var L=vdLib(), box=qs('#vdCols'); if(!box) return;
   box.innerHTML='';
   if(!L){ box.textContent='Cargando…'; return; }
-  L.MAQUINAS.forEach(function(m){
+  vdMaquinas().forEach(function(m,mi){
     var col=document.createElement('div'); col.className='vd-col';
     var h=document.createElement('h4'); h.textContent=m.titulo+' · '+m.nombre; col.appendChild(h);
     m.fans.forEach(function(x){
       var row=document.createElement('div'); row.className='vd-fan';
       var img=document.createElement('img'); img.src=x.img; img.alt=''; img.loading='lazy'; row.appendChild(img);
       var t=document.createElement('span'); t.textContent='Ventilador '+x.n+' · '+x.persona+' ('+x.rol+')'; row.appendChild(t);
+      if(VD.menu){
+        var sel=document.createElement('select'); sel.className='vd-sel'; sel.setAttribute('data-clave',m.clave); sel.setAttribute('data-n',String(x.n));
+        sel.title='Consejero de este ventilador (H abre o cierra este menú)';
+        sel.innerHTML=vdOpciones(m,x.persona); row.appendChild(sel);
+        t.textContent='Ventilador '+x.n;
+        sel.addEventListener('change',function(){ vdElegir(m.clave,x.n,sel.value); });
+      }
       col.appendChild(row);
     });
     box.appendChild(col);
@@ -12629,6 +12673,14 @@ function vdCablear(){
   qs('#vdCerrar').addEventListener('click',closeDemoVentiladores);
   qs('#vdGemelo01').addEventListener('click',function(){ vdAbrirGemelo('01'); });
   qs('#vdGemelo05').addEventListener('click',function(){ vdAbrirGemelo('05'); });
+  var sr=qs('#vdSerie'); if(sr) sr.addEventListener('click',vdSerie);
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey) return;
+    if(e.key!=='h'&&e.key!=='H') return;
+    if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+    var w=qs('#ventdemo'); if(!w||w.style.display!=='block') return;
+    e.preventDefault(); vdMenuToggle();
+  });
   window.addEventListener('win95-demo-vent-ready',vdPintar);
 }
 function vdRefrescar(){
@@ -14491,7 +14543,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Demo Ventiladores (2-dic-2026): consejeros en los ventiladores de AdmiraNeXT01 y 05. */
-  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-carlos';
+  import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-menu-h';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
 </script>

@@ -58,7 +58,7 @@ test('el pase es el «consejo» de admira.store y el Win95 la abre desde Documen
 
 test('t155u: Activar y Desactivar van a /demo (la instantánea de lo de antes la guarda el servidor)', () => {
   assert.match(html, /fetch\(m\.api\+'\/demo',\{method:'POST'/);
-  assert.match(html, /\{accion:'activar',escena:L\.escenaDemo\(/);
+  assert.match(html, /\{accion:'activar',escena:L\.escenaDemo\(m,/);
   assert.match(html, /accion:'desactivar',previo:previo\[m\.clave\]\|\|undefined,demo:previo\[m\.clave\]\?L\.escenaDemo\(m,null\):undefined/);
   assert.doesNotMatch(html, /m\.api\+'\/escena'/, 'ya no se manda la escena suelta');
   // Desactivar ya no exige que el navegador recuerde nada: pide el pase y llama a las dos máquinas.
@@ -106,4 +106,31 @@ test('t156u: acuse por máquina y confirmación con demo.activa del /estado', ()
   assert.match(html, /function vdConfirmar\(/);
   assert.match(html, /classList\.toggle\('vd-busy'/);
   assert.match(html, /\['vdActivar','vdDesactivar'\]/);
+});
+
+test('menú de consejeros (H): volver a poner a Carlo Ratti en el 7.º del 05 y recordar la elección', async () => {
+  const L = await import('./win95-demo-ventiladores-lib.mjs');
+  const cinco = L.MAQUINAS[1];
+  assert.equal(cinco.fans[6].persona, 'Carlos Silva');
+  assert.ok(L.consejeroPorNombre('Carlo Ratti'));
+  let e = L.elegirConsejero({}, '05', 7, 'Carlo Ratti');
+  assert.deepEqual(e, { '05': { '7': 'Carlo Ratti' } });
+  const m = L.maquinaConEleccion(cinco, e);
+  assert.equal(m.fans[6].persona, 'Carlo Ratti');
+  assert.equal(m.fans[6].id, '1796206152103-oljkvs');
+  assert.equal(L.escenaDemo(m, null).ids['7'][0], '1796206152103-oljkvs');
+  // volver a Carlos = de serie
+  e = L.elegirConsejero(e, '05', 7, 'Carlos Silva');
+  assert.deepEqual(e, {});
+  // lo guardado se sanea
+  assert.deepEqual(L.leerEleccion({ '05': { '7': 'Nadie', '9': 'Elon Musk' }, '99': { '1': 'Elon Musk' } }), {});
+  assert.deepEqual(L.leerEleccion(null), {});
+});
+
+test('menú de consejeros (H): la ventana Demo Ventiladores lo abre con la tecla H y lo recuerda', () => {
+  assert.match(html, /id="vdConsejeros"/);
+  assert.match(html, /id="vdSerie"/);
+  assert.match(html, /e\.key!=='h'&&e\.key!=='H'/);
+  assert.match(html, /vdMenuToggle\(\)/);
+  assert.match(html, /admira\.demoVentiladores\.eleccion|CLAVE_ELECCION/);
 });

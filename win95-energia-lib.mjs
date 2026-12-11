@@ -15,7 +15,7 @@
  */
 export const KEY_ENERGIA = "win95:energia:v1";
 export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
-export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo"]);
+export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo", "desarrollo"]);   // desarrollo: t1318u (11-12-2026)
 /** encender/apagar/kiosko/trabajo/hackeo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
 export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", ...MODOS_ENERGIA, "captura"]);
 export const GRUPO_ULTRAWIDE = Object.freeze(["admiranext01", "admiranext03", "admiranext05"]);

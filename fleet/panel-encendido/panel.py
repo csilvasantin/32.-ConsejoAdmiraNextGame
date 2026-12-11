@@ -161,7 +161,7 @@ def player_accion(k, accion, dry=False):
 # Modos de pantalla de AdmiraNeXT01-05 (Carlos t491u): "kiosko" (Admira.tv a pantalla completa) y "trabajo"
 # (Grok Bot + reparto por grupo). Lo ejecuta C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 en cada PC
 # (fleet/windows/admiranext-modo.ps1 del repo); el script se relanza solo en la sesion de consola.
-MODOS = ("kiosko", "trabajo", "hackeo")  # hackeo (t500u): emulador de codigo en Chrome; se para con "trabajo" (o "kiosko")
+MODOS = ("kiosko", "trabajo", "hackeo", "desarrollo")  # hackeo (t500u): emulador de codigo en Chrome; se para con "trabajo" (o "kiosko")
 
 # Hackeo (t502u): velocidad, guion y proyecto por equipo. Todo validado aqui: al PC solo llegan enteros y claves [a-z0-9].
 HK_VELOCIDADES = (1, 10, 50, 100, 1000)

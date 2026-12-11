@@ -56,6 +56,8 @@ export const ACCIONES = Object.freeze({
   playoff: { etiqueta: 'Parar playlist', corta: 'Stop ■', via: 'mesh', relay: 'signage_off', so: ['macos'], confirmar: true, ayuda: 'Para el player de Admira de ese equipo (macOS). En AdmiraNeXT01 y 05: «Ventiladores OFF».' },
   venton: { etiqueta: 'Ventiladores ON (01+05)', corta: 'Vent ON', via: 'ventiladores', global: true, confirmar: true, ayuda: 'Activa la Demo Ventiladores en AdmiraNeXT01 y AdmiraNeXT05 (guarda la playlist de antes).' },
   ventoff: { etiqueta: 'Ventiladores OFF (01+05)', corta: 'Vent OFF', via: 'ventiladores', global: true, confirmar: true, ayuda: 'Desactiva la Demo Ventiladores y devuelve la playlist anterior.' },
+  desarrollo: { etiqueta: 'Modo desarrollo (equipo)', corta: 'Dev ⌨', via: 'energia', so: ['windows'], ayuda: 'Modo desarrollo en el AdmiraNeXT elegido (Grok Bot · navegador · LLM; en 02 y 04 navegador a pantalla completa a la derecha). Pide el PIN de Energía.' },
+  desarrollo5: { etiqueta: 'Modo desarrollo (los 5)', corta: 'Dev ×5', via: 'energia', global: true, pcs: ['01', '02', '03', '04', '05'], ayuda: 'Modo desarrollo en AdmiraNeXT01–05. Pide el PIN de Energía.' },
   gemelo01: { etiqueta: 'Gemelo 01', corta: 'Gem 01', via: 'gemelo', global: true, clave: '01', ayuda: 'Abre el gemelo digital de AdmiraNeXT01.' },
   gemelo05: { etiqueta: 'Gemelo 05', corta: 'Gem 05', via: 'gemelo', global: true, clave: '05', ayuda: 'Abre el gemelo digital de AdmiraNeXT05.' },
   refrescar: { etiqueta: 'Actualizar estado', corta: '⟳ Estado', via: 'refrescar', global: true, ayuda: 'Vuelve a leer qué equipos están en línea.' },
@@ -73,7 +75,7 @@ export const TECLAS = Object.freeze((() => {
   TERMINATOR.slice(7).forEach((e, i) => { t['1,' + i] = { tipo: 'equipo', id: e.id }; });
   ['refrescar', 'gemelo01', 'gemelo05'].forEach((a, i) => { t['1,' + (5 + i)] = { tipo: 'accion', id: a }; });
   ['ver', 'control', 'demo', 'chrome', 'despertar', 'aviso', 'info'].forEach((a, i) => { t['2,' + i] = { tipo: 'accion', id: a }; });
-  ['playon', 'playoff', 'venton', 'ventoff'].forEach((a, i) => { t['3,' + i] = { tipo: 'accion', id: a }; });
+  ['playon', 'playoff', 'venton', 'ventoff', 'desarrollo', 'desarrollo5'].forEach((a, i) => { t['3,' + i] = { tipo: 'accion', id: a }; });
   return Object.freeze(t);
 })());
 
@@ -149,7 +151,7 @@ export function rotuloTecla(fila, col, equipos, elegido) {
     return { titulo: e.corta, sub: est, clase, ayuda: e.nombre + ' · ' + l.texto + (e.player && e.player.motivo ? ' (' + e.player.motivo + ')' : '') + (e.motivo ? ' · ' + e.motivo : '') + ' · clic: elegir este equipo' };
   }
   const a = ACCIONES[k.id];
-  return { titulo: a.corta, sub: a.global ? '' : (a.so.length === 1 ? 'macOS' : ''), clase: 'accion a-' + k.id, ayuda: a.etiqueta + ' · ' + a.ayuda };
+  return { titulo: a.corta, sub: a.global ? '' : (a.so.length === 1 ? (a.so[0] === 'windows' ? 'Windows' : 'macOS') : ''), clase: 'accion a-' + k.id, ayuda: a.etiqueta + ' · ' + a.ayuda };
 }
 
 /**
@@ -163,6 +165,7 @@ export function planAccion(accionId, eq) {
   if (a.global) {
     const out = { ok: true, via: a.via, accion: accionId, etiqueta: a.etiqueta };
     if (a.via === 'gemelo') out.clave = a.clave;
+    if (a.via === 'energia') { out.pcs = a.pcs.slice(); return out; }
     if (a.confirmar) out.confirmar = a.etiqueta + ': cambia lo que se ve en los ventiladores de AdmiraNeXT01 y AdmiraNeXT05. ¿Tienes esa zona? (cadena de mando)';
     return out;
   }
@@ -170,6 +173,11 @@ export function planAccion(accionId, eq) {
   // En AdmiraNeXT01/05 la playlist es la Demo Ventiladores.
   if ((accionId === 'playon' || accionId === 'playoff') && (eq.id === 'admiranext01' || eq.id === 'admiranext05')) {
     return planAccion(accionId === 'playon' ? 'venton' : 'ventoff', eq);
+  }
+  if (a.via === 'energia') {
+    const m = /^admiranext0([1-5])$/.exec(eq.id || '');
+    if (!m) return { ok: false, error: a.etiqueta + ': solo para AdmiraNeXT01–05 (' + eq.nombre + ' no lo tiene).' };
+    return { ok: true, via: 'energia', accion: accionId, etiqueta: a.etiqueta, equipo: eq.id, pcs: ['0' + m[1]] };
   }
   if (!a.so.includes(eq.so)) return { ok: false, error: a.etiqueta + ' no existe en ' + (eq.so === 'windows' ? 'Windows' : 'macOS') + ' (' + eq.nombre + ').' };
   if (!eq.controlId) return { ok: false, error: eq.nombre + ': ' + (eq.motivo || 'sin ruta de control en la flota') + '.' };

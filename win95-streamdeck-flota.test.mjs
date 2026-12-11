@@ -32,7 +32,7 @@ test("mando 8×4: filas 1-2 equipos, filas 3-4 acciones; 26 teclas con acción",
   assert.deepEqual(F.tecla(2, 0), { tipo: "accion", id: "ver" });
   assert.deepEqual(F.tecla(3, 0), { tipo: "accion", id: "playon" });
   assert.equal(F.tecla(3, 7), null);
-  assert.equal(F.teclasConAccion(), 26);
+  assert.equal(F.teclasConAccion(), 28);
   for (const k of Object.values(F.TECLAS)) if (k.tipo === "accion") assert.ok(F.ACCIONES[k.id], k.id);
 });
 
@@ -113,4 +113,17 @@ test('semáforo: verde solo con latido Y player emitiendo; amarillo si late sin 
   assert.equal(por('mbp14').luz, 'ok');
   assert.equal(F.equiposFlota(datos, null).find((e) => e.id === 'admiranext01').luz, 'nd');
   assert.match(F.rotuloTecla(0, 1, eq, '').clase, /equipo nd/);
+});
+
+test("modo desarrollo (t1318u): teclas 3,4 (equipo) y 3,5 (los 5) van a Energía con PIN", () => {
+  assert.deepEqual(F.tecla(3, 4), { tipo: "accion", id: "desarrollo" });
+  assert.deepEqual(F.tecla(3, 5), { tipo: "accion", id: "desarrollo5" });
+  const todos = F.planAccion("desarrollo5", null);
+  assert.equal(todos.ok, true); assert.equal(todos.via, "energia"); assert.deepEqual(todos.pcs, ["01", "02", "03", "04", "05"]);
+  const eq = F.equiposFlota(null).find((e) => e.id === "admiranext02");
+  const uno = F.planAccion("desarrollo", eq);
+  assert.equal(uno.ok, true); assert.deepEqual(uno.pcs, ["02"]);
+  const otro = F.equiposFlota(null).find((e) => !/^admiranext0[1-5]$/.test(e.id));
+  if (otro) assert.equal(F.planAccion("desarrollo", otro).ok, false);
+  assert.equal(F.planAccion("desarrollo", null).ok, false);
 });

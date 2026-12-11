@@ -3228,6 +3228,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <button class="btn" id="energiaSelTrabajo" type="button" disabled title="Grok Bot y el resto de apps de trabajo repartidas en los seleccionados">Modo trabajo (selec.)</button>
               <button class="btn" id="energiaGrupoKiosko" type="button" title="Modo kiosko en los cinco (pide PIN)">Kiosko todos</button>
               <button class="btn" id="energiaGrupoTrabajo" type="button" title="Modo trabajo en los cinco (pide PIN)">Trabajo todos</button>
+              <button class="btn" id="energiaSelDesarrollo" type="button" disabled title="Modo desarrollo: Grok Bot · navegador · LLM (ultrawide) o Grok Bot y LLM a la izquierda y navegador a pantalla completa a la derecha (02 consumos, 04 hackeo)">Modo desarrollo (selec.)</button>
+              <button class="btn" id="energiaGrupoDesarrollo" type="button" title="Modo desarrollo en los cinco (pide PIN)">Desarrollo todos</button>
             </div>
             <div id="energiaPedir" style="display:none">
               <div id="energiaPedirTit" style="font-weight:bold;margin:0 0 4px">Confirmar</div>
@@ -11014,7 +11016,7 @@ function energiaPintarSel(){
   if(c) c.textContent=n+(n===1?' seleccionado':' seleccionados');
   if(t){ t.checked=n===ENERGIA_PCS.length; t.indeterminate=n>0&&n<ENERGIA_PCS.length; }
   var on=qs('#energiaSelOn'), off=qs('#energiaSelOff'); if(on) on.disabled=!n; if(off) off.disabled=!n;
-  var sk=qs('#energiaSelKiosko'), st2=qs('#energiaSelTrabajo'); if(sk) sk.disabled=!n; if(st2) st2.disabled=!n;
+  var sk=qs('#energiaSelKiosko'), st2=qs('#energiaSelTrabajo'), sd=qs('#energiaSelDesarrollo'); if(sk) sk.disabled=!n; if(st2) st2.disabled=!n; if(sd) sd.disabled=!n;
   qsa('#energiaLista input[data-energia-sel]').forEach(function(x){ x.checked=!!ENERGIA.sel[x.getAttribute('data-energia-sel')]; });
 }
 function energiaResumenGrupo(ids, mapa){
@@ -11031,7 +11033,7 @@ function energiaResumenGrupo(ids, mapa){
 function energiaFilaAcciones(p){
   if(energiaEsLab(p.id)) return '<span class="energia-sinacc" title="Los pilares del Lab no se apagan nunca. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
   if(energiaEsMbp(p.id)) return '<span class="energia-sinacc" title="Los portátiles no se encienden ni se apagan desde aquí. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
-  return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button>';
+  return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button> <button class="btn" type="button" data-energia="desarrollo" data-pc="'+esc(p.id)+'">Desarrollo</button>';
 }
 function verAgEnergiaPintar(d){
   var box=qs('#energiaLista'), ob=qs('#energiaOrdenes'); if(!box) return;
@@ -11151,7 +11153,7 @@ function energiaPrevPintar(){
   }
   if(info){
     var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
-    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':'trabajo'))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':(pc.modo==='desarrollo'?'desarrollo':'trabajo')))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
     info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(solo?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!solo?' · <b>actualizando…</b>':'')+'</div>';
   }
   if(act) act.disabled=!!pend||solo;
@@ -11176,11 +11178,12 @@ function energiaPedirTextos(){
   var nombres=p.pcs.length===5&&p.pcs.every(function(id){ return ENERGIA_PCS.indexOf(id)>=0; })?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
   var soloSim=!energiaServidorReal();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
-  var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo');
+  var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo'||p.accion==='desarrollo');
   if(tit) tit.textContent=esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres);
   if(av){
     if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
     else if(p.accion==='hackeo') av.textContent='Se abre el emulador de hackeo (código que se escribe solo, en Chrome) en el centro de las ultrawide 01·03·05 y en el monitor derecho de 02 y 04. No se cierra ni se mueve nada más; se para con «Parar» (modo trabajo), con Esc o con su botón. El cursor sigue visible. Escribe el PIN y confirma.';
+    else if(p.accion==='desarrollo') av.textContent='Modo desarrollo: ultrawide 01·03·05 con Grok Bot a la izquierda, navegador en el centro y LLM a la derecha; 02 y 04 con Grok Bot y LLM en el monitor izquierdo y el navegador a pantalla completa (no kiosko) en el derecho: consumos en el 02 y hackeo en el 04. Los players que ocupan esos monitores se minimizan (siguen funcionando); admira.exe no se toca. Se sale con Modo trabajo o kiosko. Escribe el PIN y confirma.';
     else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
@@ -11211,7 +11214,7 @@ function energiaEnviar(){
     .then(function(j){
       ok.disabled=false; valor='';
       if(j&&j.ok){
-        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo');
+        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo');
         energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent='';
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
@@ -11312,6 +11315,8 @@ function wireEnergia(){
   qs('#energiaSelTrabajo').addEventListener('click',function(){ energiaPedir('trabajo',energiaSeleccion()); });
   qs('#energiaGrupoKiosko').addEventListener('click',function(){ energiaPedir('kiosko',ENERGIA_PCS.slice()); });
   qs('#energiaGrupoTrabajo').addEventListener('click',function(){ energiaPedir('trabajo',ENERGIA_PCS.slice()); });
+  qs('#energiaSelDesarrollo').addEventListener('click',function(){ energiaPedir('desarrollo',energiaSeleccion()); });
+  qs('#energiaGrupoDesarrollo').addEventListener('click',function(){ energiaPedir('desarrollo',ENERGIA_PCS.slice()); });
   qs('#energiaPrevAct').addEventListener('click',energiaPrevRefrescar);
   function ampliar(){ var pc=energiaPcDatos(ENERGIA.prev); if(pc&&pc.captura) window.open(energiaCapUrl(ENERGIA.prev,pc.captura.t),'_blank','noopener'); }
   qs('#energiaPrevAmp').addEventListener('click',ampliar);
@@ -14002,6 +14007,7 @@ function sfPulsar(f,c){
     if(SDT.v) SDT.v.enviadas=(SDT.v.enviadas||0)+1;
     sfAnotar(sfEquipo('admiranext01'),plan.etiqueta+': orden enviada (el resultado sale en la Demo Ventiladores)','Orden enviada'); SDF.ult.admiranext05=SDF.ult.admiranext01; return;
   }
+  if(plan.via==='energia'){ if(typeof openEnergia==='function') openEnergia(); energiaPedir('desarrollo',plan.pcs); sfAnotar(eq,plan.etiqueta+': escribe el PIN en Energía para aplicarlo','Orden'); return; }
   if(plan.via==='enlace'){ window.open(plan.url,'_blank','noopener'); sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': abierto en otra pestaña','Orden'); return; }
   if(plan.via==='frame'){ sfRemotaAbrir(eq,plan); return; }
   if(plan.via!=='mesh') return;

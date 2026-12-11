@@ -9,6 +9,7 @@ export const SAVERS = Object.freeze([
   Object.freeze({ id: 'bounce', label: 'Logotipo de Admira' }),
   Object.freeze({ id: 'mediaplayer', label: 'Admira Media Player' }),
   Object.freeze({ id: 'winamp', label: 'Winamp' }),
+  Object.freeze({ id: 'admiratv', label: 'Player de admira.tv' }),
 ]);
 export const SS_KEY = 'admira-win95-screensaver';
 export const TB_KEY = 'admira-win95-taskbar';
@@ -187,6 +188,15 @@ export function pintarSaver(ctx, st, w, h, opts) {
     ctx.globalAlpha = 1;
   }
   if (st.id === 'bounce' && st.logo) dibujarLogo(ctx, st.logo);
+  if (st.id === 'admiratv') {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#7fd4d4';
+    ctx.font = `${Math.max(8, Math.round(h / 9))}px "MS Sans Serif", Tahoma, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Player de admira.tv', w / 2, h / 2 + 3);
+    return;
+  }
   if (st.id === 'mediaplayer' || st.id === 'winamp') {
     ctx.fillStyle = '#00e000';
     ctx.font = 'bold 11px Tahoma,sans-serif';

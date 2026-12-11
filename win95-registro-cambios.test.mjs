@@ -11,18 +11,18 @@ function cargarFunciones() {
   return new Function(html.slice(a, b) + '\nreturn { registroLineaDe, regLimpiarLinea };')();
 }
 
-test('Inicio: «Ayuda» se sustituye por «Registro de cambios» en el mismo hueco, con icono de documento', () => {
+test('Inicio: «Ayuda» se sustituye por «Registro de cambios» en el mismo hueco, con el icono de Ayuda', () => {
   const menu = html.slice(html.indexOf('<div id="smenu"'), html.indexOf('<div id="sub"'));
-  assert.match(menu, /id="mi-help"><span data-ico="registroCambios"><\/span><span>Registro de cambios<\/span>/);
+  assert.match(menu, /id="mi-help"><span data-ico="startHelp"><\/span><span>Registro de cambios<\/span>/);
   assert.doesNotMatch(menu, />Ayuda</);
   assert.ok(menu.indexOf('Buscar') < menu.indexOf('Registro de cambios') && menu.indexOf('Registro de cambios') < menu.indexOf('Ejecutar'));
-  assert.match(html, /registroCambios:'icons\/readme\.png/);
+  assert.match(html, /id="mi-help"><span data-ico="startHelp"><\/span><span>Registro de cambios/);
   assert.match(html, /qs\('#mi-help'\)\.addEventListener\('click',function\(\)\{ closeStart\(\); openHelp\(\); \}\);/);
 });
 
 test('la ventana reutiliza la de Ayuda con su historial real de publicaciones', () => {
   assert.match(html, /aria-label="Registro de cambios"/);
-  assert.match(html, /addTask\('helpw','Registro de cambios','registroCambios'/);
+  assert.match(html, /addTask\('helpw','Registro de cambios','startHelp'/);
   assert.match(html, /function openHelp\(\)/);
   assert.match(html, /id="helpOnline"/);          // la ayuda en línea sigue disponible dentro de la ventana
   assert.match(html, /cargarReleases/);
@@ -40,4 +40,8 @@ test('una línea por publicación: junta las novedades, quita códigos internos 
 
 test('la Ayuda de comandos sigue existiendo en Ejecutar', () => {
   assert.match(html, /if\(r\.action==='help'\)\{/);
+});
+
+test('el icono de documento ya no se usa', () => {
+  assert.doesNotMatch(html, /registroCambios/);
 });

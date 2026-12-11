@@ -2843,8 +2843,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         </div>
       </div>
     </div>
-    <div id="helpw" class="win dlg" style="left:90px;top:36px;width:460px;height:340px;display:none" aria-label="Ayuda de Admira 95">
-      <div class="tb"><span data-ico="startHelp"></span><span class="t">Ayuda de Admira 95</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
+    <div id="helpw" class="win dlg" style="left:90px;top:36px;width:540px;height:400px;display:none" aria-label="Registro de cambios">
+      <div class="tb"><span data-ico="registroCambios"></span><span class="t">Registro de cambios</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
       <div class="body">
         <div class="help-actual" id="helpActual">
           <div class="sello" id="helpSello">Cargando versión…</div>
@@ -2855,6 +2855,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <span id="helpUnpubTxt">Hay trabajo sin publicar.</span>
           <button class="btn" type="button" id="helpUnpubBtn">Sin publicar…</button>
         </div>
+        <div class="help-sub" id="helpIntro" style="margin:2px 0 4px;color:#404040">Versiones publicadas de admira.live, de la más reciente a la más antigua.</div>
         <div class="help-hist" id="helpHist" tabindex="0"></div>
         <div class="help-acts">
           <button class="btn" type="button" id="helpOnline">Ayuda en línea…</button>
@@ -3270,7 +3271,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-docs"><span data-ico="startDocs"></span><span>Documentos</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-settings"><span data-ico="startSettings"></span><span>Configuración</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-find"><span data-ico="startFind"></span><span>Buscar</span><i class="arr">▶</i></div>
-    <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Ayuda</span></div>
+    <div class="mi" id="mi-help"><span data-ico="registroCambios"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
     <div class="msep"></div>
     <div class="mi" id="mi-shutdown"><span data-ico="startShutdown"></span><span>Apagar el sistema...</span></div>
@@ -3432,6 +3433,7 @@ var CONFIG = {
     startSettings:'icons/start-settings.png',
     startFind:'icons/start-find.png',
     startHelp:'icons/start-help.png',
+    registroCambios:'icons/readme.png?v=20261211-registro',
     startRun:'icons/start-run.png',
     startShutdown:'icons/start-shutdown.png'
   },
@@ -14519,7 +14521,7 @@ function openHelp(){
   var w=qs('#helpw'); if(!w) return;
   w.style.display='block';
   if(TASKS.helpw&&TASKS.helpw.min) toggleTask('helpw');
-  addTask('helpw','Ayuda de Admira 95','startHelp',[w]);
+  addTask('helpw','Registro de cambios','registroCambios',[w]);
   focusWin(w);
   if(typeof cargarAyudaWin95==='function') cargarAyudaWin95();
 }
@@ -14587,15 +14589,50 @@ function cargarSinPublicar(forzar){
     .then(function(d){ window.WIN95_SIN_PUBLICAR=d; pintarSinPublicar(d); })
     .catch(function(){ pintarSinPublicar({ok:false,aviso:'Sin conexión con la auditoría.',conteo:{total:0},items:[]}); });
 }
+/* Registro de cambios (Carlos, 11-dic-2026, t1570u): una línea en español claro por cada publicación.
+   Fuente real: /releases.json (lo extiende deploy.sh en cada publicación). No se inventa nada. */
+var REG_SIGLAS={PC:'ordenador',PCs:'ordenadores',CLI:'terminal',cli:'terminal',UI:'pantalla',PR:'propuesta',PRs:'propuestas',JS:'JavaScript',IA:'inteligencia artificial'};
+var REG_STOP=/^(sin|con|el|la|los|las|de|del|en|y|o|no|un|una|que|por|para|al|a|se|su|sus|solo|cuando|como|más|mas|ya|todo|toda|cada|entre|sobre|desde|hasta|es|lo|le|mi|tu|dos|tres|ni|pero|si|qué|cómo|donde|donde|también|nunca|siempre|hay|va|son)$/i;
+function regLimpiarLinea(t){
+  t=String(t||'').replace(/\s+/g,' ').trim();
+  t=t.replace(/\s*\((?:t\d+u(?:\s*\/\s*t\d+u)*|#\d+(?:\s*[,·/]\s*#\d+)*)\)/g,'');
+  t=t.replace(/\s*#\d+\b/g,'');
+  t=t.replace(/\b(PCs?|CLI|cli|UI|PRs?|JS|IA)\b/g,function(m){ return REG_SIGLAS[m]; });
+  t=t.replace(/\s+([,.;:])/g,'$1').replace(/\s{2,}/g,' ').trim();
+  if(!t) return '';
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function regEsPrefijo(t){
+  var w=String(t||'').split(/\s+/).filter(Boolean);
+  if(!w.length||w.length>4) return false;
+  return !w.some(function(x){ return REG_STOP.test(x.replace(/[^\p{L}]/gu,'')); });
+}
+function registroLineaDe(r){
+  var nov=(r&&r.novedades&&r.novedades.length)?r.novedades:[];
+  var partes=nov.map(function(x){ var t=String(x||'').trim(); var m=/^([^:]{2,60}):\s+(.+)$/.exec(t); return m&&regEsPrefijo(m[1])?[m[1],m[2]]:t.split(/\s+[·|]\s+/); });
+  var cab='';
+  if(partes.length>1&&partes.every(function(p){ return p.length>1&&p[0].trim()===partes[0][0].trim(); })&&regEsPrefijo(partes[0][0])) cab=partes[0][0].trim();
+  var out=[];
+  partes.forEach(function(p){
+    var t=(cab?p.slice(1).join(' · '):(p.length>1&&regEsPrefijo(p[0])?p[0]+': '+p.slice(1).join(' · '):p.join(' · '))).trim();
+    if(t&&out.indexOf(t)<0) out.push(t);
+  });
+  var linea=out.join('; ');
+  if(cab) linea=cab+': '+linea;
+  linea=regLimpiarLinea(linea);
+  if(!linea) return 'Sin notas de esta publicación.';
+  if(linea.length>220){ var c=linea.slice(0,220); var k=c.lastIndexOf(' '); linea=(k>120?c.slice(0,k):c).replace(/[,;:]$/,'')+'…'; }
+  if(!/[.!?…]$/.test(linea)) linea+='.';
+  return linea;
+}
 function pintarReleaseHtml(r, actual){
   if(!r) return '';
   var L=window.Win95Ayuda, quien=r.signature|| (L&&L.quienDe?L.quienDe(r):'') || 'Consejo';
   var fecha=r.fechaMadrid|| (L&&L.fechaMadridDe?L.fechaMadridDe(r):'');
-  var nov=(r.novedades&&r.novedades.length)?r.novedades:['Sin notas de esta publicación.'];
   var h='<div class="help-rel'+(actual?' actual':'')+'">';
   h+='<div class="tit">'+(actual?'Versión en vivo: ':'')+esc(r.version)+(r.tag?' <span class="tag">'+esc(r.tag)+'</span>':'')+'</div>';
   h+='<div class="meta">'+(fecha?esc(fecha)+' (Madrid)':'')+(fecha&&quien?' · ':'')+esc(quien)+(r.git?' · '+esc(r.git):'')+'</div>';
-  h+='<ul>'+nov.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ul></div>';
+  h+='<div class="linea">'+esc(registroLineaDe(r))+'</div></div>';
   return h;
 }
 function cargarAyudaWin95(){
@@ -14610,7 +14647,7 @@ function cargarAyudaWin95(){
     if(actual){
       if(sello) sello.textContent='Versión en vivo: '+actual.version;
       if(meta) meta.textContent=(actual.fechaMadrid||L.fechaMadridDe(actual)||'')+(actual.fechaMadrid||actual.deployedAt?' (Madrid) · ':'')+(actual.signature||L.quienDe(actual)||'Consejo')+(actual.git?' · '+actual.git:'');
-      if(nov){ nov.innerHTML='<ul>'+(actual.novedades&&actual.novedades.length?actual.novedades:['Sin notas de esta publicación.']).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>'; }
+      if(nov){ nov.innerHTML='<div class="linea">'+esc(registroLineaDe(actual))+'</div>'; }
     } else if(sello) sello.textContent='No se pudo leer la versión en vivo.';
     if(hist){
       if(!list.length){ hist.textContent='No hay publicaciones anteriores en el historial.'; }
@@ -14632,7 +14669,7 @@ function cargarAyudaWin95(){
       window.__win95AyudaImport=import('/win95-ayuda-lib.mjs?v=20261201-r429-ayuda').then(function(m){ window.Win95Ayuda=m; window.dispatchEvent(new Event('win95-ayuda-ready')); return m; }).catch(function(e){ window.__win95AyudaImport=null; throw e; });
     }
     window.__win95AyudaImport.then(function(m){ conLib(m); }).catch(function(){
-      if(sello) sello.textContent='Ayuda de Admira 95';
+      if(sello) sello.textContent='Registro de cambios';
       if(hist) hist.textContent='No se pudo cargar el historial (falta la librería).';
     });
   }

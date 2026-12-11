@@ -13,7 +13,7 @@ const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'assets/w
 
 test('hay protectores recreados en canvas, no .scr de Microsoft, más Media Player y Winamp', () => {
   const ids = SAVERS.map((s) => s.id);
-  assert.deepEqual(ids, ['none', 'admira', 'stars', 'mystify', 'bounce', 'mediaplayer', 'winamp']);
+  assert.deepEqual(ids, ['none', 'admira', 'stars', 'mystify', 'bounce', 'mediaplayer', 'winamp', 'admiratv']);
   assert.equal(saverPorId('stars').label, 'Volando por el espacio');
   assert.doesNotMatch(html, /src=["'][^"']+\.scr/i);
   assert.doesNotMatch(html, /application\/octet-stream/);

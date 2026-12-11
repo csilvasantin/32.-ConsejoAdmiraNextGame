@@ -1278,6 +1278,15 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #hackeoOverlay{position:absolute;left:0;top:0;width:100%;height:100%;z-index:9000;display:none;background:#020a04}
 #hackeoOverlay.on{display:block}
 #hackeoOverlay iframe{border:0;width:100%;height:100%;background:#020a04}
+/* Protector «Player de admira.tv» (Carlos, 11-dic-2026, t1571u): el player web en un iframe a pantalla completa.
+   La tapa transparente deja que el ratón y las teclas salgan del protector como en los demás. */
+#ssTv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
+#ssTv iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+#ssTv .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default}
+/* Fondo del escritorio: Centrado (de serie), Mosaico o Expandido */
+#wall.fondo-expandido img{object-fit:fill}
+#wall.fondo-mosaico img,#wall.fondo-mosaico .art{visibility:hidden}
+#wall.fondo-centrado img{object-fit:none;object-position:center}
 #mpw.ss-fs{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:8801;margin:0;display:flex!important;flex-direction:column;padding:0}
 #mpw.ss-fs .tb,#mpw.ss-fs .mpbar,#mpw.ss-fs #mpList{display:none!important}
 #mpw.ss-fs .mpv,#mpw.ss-fs #mpStage{flex:1;height:auto!important}
@@ -2844,7 +2853,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <div id="helpw" class="win dlg" style="left:90px;top:36px;width:540px;height:400px;display:none" aria-label="Registro de cambios">
-      <div class="tb"><span data-ico="registroCambios"></span><span class="t">Registro de cambios</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
+      <div class="tb"><span data-ico="startHelp"></span><span class="t">Registro de cambios</span><span class="x" data-min="helpw">_</span><span class="x gap" data-close="helpw">×</span></div>
       <div class="body">
         <div class="help-actual" id="helpActual">
           <div class="sello" id="helpSello">Cargando versión…</div>
@@ -2972,6 +2981,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <option value="bounce">Logotipo de Admira</option>
               <option value="mediaplayer">Admira Media Player</option>
               <option value="winamp">Winamp</option>
+              <option value="admiratv">Player de admira.tv</option>
             </select>
             <button class="btn" type="button" id="dispSsPrev">Vista previa</button>
           </div>
@@ -2981,6 +2991,18 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
       <div class="disp-panel on" data-panel="settings">
         <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"><div class="disp-wall" id="dispWall"></div></div><div class="disp-base"></div></div>
+        <fieldset>
+          <legend>Fondo del escritorio</legend>
+          <div class="disp-row">
+            <label for="dispFondo">Mostrar:</label>
+            <select id="dispFondo" aria-label="Cómo se coloca el fondo">
+              <option value="centrado">Centrado</option>
+              <option value="mosaico">Mosaico</option>
+              <option value="expandido">Expandido</option>
+            </select>
+          </div>
+          <p class="hint" id="dispFondoHint">Mosaico repite la imagen del fondo en baldosas, como en Windows 95. Con el fondo de serie (el logotipo) se repite el logotipo.</p>
+        </fieldset>
         <fieldset>
           <legend>Modo de pantalla</legend>
           <label class="opt"><input type="radio" name="dispMode" value="monitor"> <b>Monitor</b> — escritorio 4:3 con el marco CRT</label>
@@ -3271,7 +3293,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-docs"><span data-ico="startDocs"></span><span>Documentos</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-settings"><span data-ico="startSettings"></span><span>Configuración</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-find"><span data-ico="startFind"></span><span>Buscar</span><i class="arr">▶</i></div>
-    <div class="mi" id="mi-help"><span data-ico="registroCambios"></span><span>Registro de cambios</span></div>
+    <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
     <div class="msep"></div>
     <div class="mi" id="mi-shutdown"><span data-ico="startShutdown"></span><span>Apagar el sistema...</span></div>
@@ -3359,6 +3381,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
+  <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -3433,7 +3456,6 @@ var CONFIG = {
     startSettings:'icons/start-settings.png',
     startFind:'icons/start-find.png',
     startHelp:'icons/start-help.png',
-    registroCambios:'icons/readme.png?v=20261211-registro',
     startRun:'icons/start-run.png',
     startShutdown:'icons/start-shutdown.png'
   },
@@ -12501,6 +12523,20 @@ function ssStartAmp(){
   try{ if(typeof openAmp==='function') openAmp(true); }catch(_){}
   ['#amp','#eqw','#plw'].forEach(function(id){ var w=qs(id); if(w&&w.style.display!=='none') ssLift(w); });
 }
+/* Protector «Player de admira.tv»: el mismo canal web que usa Admira Media Player en Win95 (player virtual virtual-win95). */
+var SS_TV_URL='https://admira.tv/canal.html?screen=virtual-win95&circuit=itcrowd-win95&playerType=virtual&clean=1&mode=local&cam=0&shot=0&muted=1';
+function ssStartTv(){
+  var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr) return;
+  SS.tv=true;
+  fr.src=SS_TV_URL;
+  box.style.display='block';
+}
+function ssStopTv(){
+  var box=qs('#ssTv'), fr=qs('#ssTvFrame');
+  if(box) box.style.display='none';
+  if(fr) fr.src='about:blank';
+  SS.tv=false;
+}
 function ssStart(){
   if(SS.on) return;
   var kind=ssKind();
@@ -12515,6 +12551,7 @@ function ssStart(){
   SS.st=(L&&L.estadoSaver)?L.estadoSaver(kind,W,H):null;
   if(kind==='mediaplayer') ssStartMedia();
   else if(kind==='winamp') ssStartAmp();
+  else if(kind==='admiratv') ssStartTv();
   SS.raf=requestAnimationFrame(ssFrame);
 }
 function ssStop(){
@@ -12524,6 +12561,7 @@ function ssStop(){
   SS.raf=0;
   var canvas=qs('#ssaver'); if(canvas) canvas.style.display='none';
   ssRestoreLifted();
+  if(SS.tv) ssStopTv();
   SS.media=false; SS.amp=false;
 }
 function ssFrame(t){
@@ -12531,7 +12569,7 @@ function ssFrame(t){
   var L=window.Win95Pantalla, c=SS.ctx, canvas=c&&c.canvas, W=stageW(), H=stageH();
   if(canvas && (canvas.width!==W || canvas.height!==H)){ canvas.width=W; canvas.height=H; }
   var dt=Math.min(0.05,(t-SS.last)/1000); SS.last=t;
-  if(SS.kind==='mediaplayer'){ /* el vídeo va en #mpw.ss-fs; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
+  if(SS.kind==='mediaplayer'||SS.kind==='admiratv'){ /* el vídeo va encima; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
   else if(L&&SS.st){ L.tickSaver(SS.st,W,H,dt); L.pintarSaver(c,SS.st,W,H,{sprite:SS.sprite}); }
   else if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); }
   SS.raf=requestAnimationFrame(ssFrame);
@@ -14521,7 +14559,7 @@ function openHelp(){
   var w=qs('#helpw'); if(!w) return;
   w.style.display='block';
   if(TASKS.helpw&&TASKS.helpw.min) toggleTask('helpw');
-  addTask('helpw','Registro de cambios','registroCambios',[w]);
+  addTask('helpw','Registro de cambios','startHelp',[w]);
   focusWin(w);
   if(typeof cargarAyudaWin95==='function') cargarAyudaWin95();
 }
@@ -14777,9 +14815,43 @@ function dispSyncUi(){
   if(sel) sel.value=ss.id;
   if(wait) wait.value=String(ss.waitMin);
   qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
+  var fd0=qs('#dispFondo'); if(fd0) fd0.value=fondoLeer();
   DISP.dirty=false;
   if(typeof dispPreviewStart==='function') dispPreviewStart();
 }
+/* Fondo del escritorio (Carlos, 11-dic-2026, t1571u): Centrado, Mosaico o Expandido.
+   El fondo en sí lo da CONFIG.wallpaperImage (ajuste de Admira Director) o, vacío, el logotipo de serie.
+   La colocación se guarda en este navegador, junto a las preferencias del protector y la barra de tareas. */
+var FONDO_KEY='admira-win95-fondo';
+var FONDO_MODOS=['centrado','mosaico','expandido'];
+function fondoLeer(){
+  try{ var v=window.localStorage.getItem(FONDO_KEY); if(FONDO_MODOS.indexOf(v)>=0) return v; }catch(_){}
+  return 'centrado';
+}
+function fondoGuardar(m){ try{ window.localStorage.setItem(FONDO_KEY,FONDO_MODOS.indexOf(m)>=0?m:'centrado'); }catch(_){} }
+function fondoMosaicoUrl(wall){
+  var img=qs('img',wall);
+  if(img&&img.src) return 'url("'+img.src.replace(/"/g,'%22')+'")';
+  var svg=qs('.art svg',wall);
+  if(svg) return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))+'")';
+  return '';
+}
+function aplicarFondo(modo){
+  var wall=qs('#wall'); if(!wall) return;
+  var m=FONDO_MODOS.indexOf(modo)>=0?modo:'centrado';
+  FONDO_MODOS.forEach(function(x){ wall.classList.toggle('fondo-'+x,x===m); });
+  if(m==='mosaico'){
+    var u=fondoMosaicoUrl(wall);
+    wall.style.backgroundImage=u||'';
+    wall.style.backgroundRepeat='repeat';
+    wall.style.backgroundPosition='0 0';
+    wall.style.backgroundSize=qs('img',wall)?'auto':'120px auto';
+  } else {
+    wall.style.backgroundImage=''; wall.style.backgroundRepeat=''; wall.style.backgroundPosition=''; wall.style.backgroundSize='';
+  }
+  if(typeof syncDispWallpaper==='function' && qs('#dispw') && qs('#dispw').style.display==='block') syncDispWallpaper();
+}
+function fondoSeleccionado(){ var f=qs('#dispFondo'); return f&&FONDO_MODOS.indexOf(f.value)>=0?f.value:'centrado'; }
 function syncDispWallpaper(){
   var wall=qs('#wall'), dst=qs('#dispWall');
   if(!wall||!dst) return;
@@ -14805,6 +14877,7 @@ function openDisplayProps(tab){
   var w=qs('#dispw'); if(!w) return;
   DISP.start=displayModeRead();
   dispSyncUi();
+  var fd=qs('#dispFondo'); if(fd) fd.value=fondoLeer();
   dispSetTab(tab||'settings');
   w.style.display='block';
   addTask('dispw','Propiedades de Pantalla','ssaver',[w]);
@@ -14925,6 +14998,7 @@ function dispApply(){
     var auto=!!(qs('#dispw input[name="dispTb"]:checked')&&qs('#dispw input[name="dispTb"]:checked').value==='auto');
     L.guardarTb(window.localStorage,{auto:auto});
   }
+  fondoGuardar(fondoSeleccionado()); aplicarFondo(fondoSeleccionado());
   if(typeof applyDeskMetrics==='function'){ applyDeskMetrics(); clampAllWindows(); }
   if(typeof fit==='function') try{ fit(); }catch(_){}
   DISP.dirty=false;
@@ -14938,6 +15012,7 @@ function wireDisplayProps(){
     r.addEventListener('change',function(){ DISP.dirty=dispSelectedMode()!==DISP.start; });
   });
   var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispPreviewStart(); });
+  var fsel=qs('#dispFondo'); if(fsel) fsel.addEventListener('change',function(){ DISP.dirty=true; aplicarFondo(fsel.value); });
   var prev=qs('#dispSsPrev');
   if(prev) prev.addEventListener('click',function(){
     if(MODE!=='interactive'&&typeof takeOver==='function') takeOver();
@@ -14945,10 +15020,10 @@ function wireDisplayProps(){
   });
   var ok=qs('#dispOk'), ca=qs('#dispCancel'), ap=qs('#dispApply');
   if(ok) ok.addEventListener('click',function(){ dispApply(); closeDisplayProps(); });
-  if(ca) ca.addEventListener('click',function(){ displayModeWrite(DISP.start); closeDisplayProps(); });
+  if(ca) ca.addEventListener('click',function(){ displayModeWrite(DISP.start); aplicarFondo(fondoLeer()); closeDisplayProps(); });
   if(ap) ap.addEventListener('click',dispApply);
   var xc=qs('[data-close="dispw"]'), xm=qs('[data-min="dispw"]');
-  if(xc) xc.addEventListener('click',function(){ displayModeWrite(DISP.start); closeDisplayProps(); });
+  if(xc) xc.addEventListener('click',function(){ displayModeWrite(DISP.start); aplicarFondo(fondoLeer()); closeDisplayProps(); });
   if(xm) xm.addEventListener('click',function(){ minimize('dispw'); });
   makeDraggable(qs('.tb',w),w);
   w.addEventListener('pointerdown',function(){ focusWin(w); });
@@ -15358,6 +15433,7 @@ function init(){
   else qs('#boot .art').innerHTML=logoSVG('#ffffff','#ffffff','agBoot');
   if(CONFIG.wallpaperImage){ var wi=new Image(); wi.src=CONFIG.wallpaperImage; qs('#wall').innerHTML=''; qs('#wall').appendChild(wi); if(wi.complete) syncDispWallpaper(); else wi.addEventListener('load',syncDispWallpaper); }
   else { qs('#wall .art').innerHTML=logoSVG('#ffffff','#d8f4f4','agWall'); syncDispWallpaper(); }
+  aplicarFondo(fondoLeer());
   buildDesktop(); buildStart();
 
   // ventanas

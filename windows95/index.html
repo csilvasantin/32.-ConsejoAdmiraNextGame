@@ -1281,10 +1281,24 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 /* Protector «Player de admira.tv» (Carlos, 11-dic-2026, t1571u): el player web en un iframe a pantalla completa.
    La tapa transparente deja que el ratón y las teclas salgan del protector como en los demás. */
 #ssTv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
-#ssTv iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+/* El canal de admira.tv dibuja su contenido en 16:9 y deja franjas si su hueco no es 16:9. El iframe se pone
+   en 16:9 y se agranda hasta cubrir toda la pantalla (como «rellenar»); lo que sobra a los lados se recorta. */
+#ssTv iframe{position:absolute;left:50%;top:50%;width:100%;height:100%;border:0;pointer-events:none;background:#000;transform:translate(-50%,-50%)}
 #ssTv .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default}
 /* Fondo del escritorio: Centrado (de serie), Mosaico o Expandido */
 #wall.fondo-expandido img{object-fit:fill}
+#wall.fondo-expandido .art{width:92%;height:92%;display:flex;align-items:center;justify-content:center}
+#wall.fondo-expandido .art svg{width:100%;height:100%}
+#dispw .disp-wall.fondo-expandido img{object-fit:fill}
+#dispw .disp-wall.fondo-expandido .art{width:92%;height:92%;display:flex;align-items:center;justify-content:center}
+#dispw .disp-wall.fondo-expandido .art svg{width:100%;height:100%}
+#dispw .disp-wall.fondo-mosaico img,#dispw .disp-wall.fondo-mosaico .art{visibility:hidden}
+#dispw .disp-wall.fondo-centrado img{object-fit:none;object-position:center}
+/* La ventana cabe entera por encima de la barra de tareas, también en modo Monitor (11-dic-2026) */
+#dispw .disp-monitor{height:92px;margin-bottom:6px;padding:6px 10px 12px}
+#dispw .disp-screen{height:72px}
+#dispw .disp-panel{padding:8px 12px 6px;min-height:0}
+#dispw .acts{padding-top:4px;padding-bottom:6px}
 #wall.fondo-mosaico img,#wall.fondo-mosaico .art{visibility:hidden}
 #wall.fondo-centrado img{object-fit:none;object-position:center}
 #mpw.ss-fs{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;z-index:8801;margin:0;display:flex!important;flex-direction:column;padding:0}
@@ -2965,7 +2979,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button type="button" class="btn" id="admiradeskRefresh">Actualizar</button>
       </div>
     </div>
-    <div id="dispw" class="win dlg" style="left:140px;top:62px;width:360px;display:none">
+    <div id="dispw" class="win dlg" style="left:140px;top:8px;width:360px;display:none">
       <div class="tb"><span data-ico="ssaver"></span><span class="t">Propiedades de Pantalla</span><span class="x" data-min="dispw">_</span><span class="x gap" data-close="dispw">×</span></div>
       <div class="tabs"><div class="tab" data-disptab="ssaver">Protector de pantalla</div><div class="tab on" data-disptab="settings">Configuración</div><div class="tab" data-disptab="taskbar">Barra de tareas</div></div>
       <div class="disp-panel" data-panel="ssaver">
@@ -12525,11 +12539,18 @@ function ssStartAmp(){
 }
 /* Protector «Player de admira.tv»: el mismo canal web que usa Admira Media Player en Win95 (player virtual virtual-win95). */
 var SS_TV_URL='https://admira.tv/canal.html?screen=virtual-win95&circuit=itcrowd-win95&playerType=virtual&clean=1&mode=local&cam=0&shot=0&muted=1';
+function ssTvAjustar(){
+  var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr||!SS.tv) return;
+  var W=box.clientWidth||stageW(), H=box.clientHeight||stageH();
+  var w=Math.max(W, H*16/9), h=w*9/16;
+  fr.style.width=Math.ceil(w)+'px'; fr.style.height=Math.ceil(h)+'px';
+}
 function ssStartTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr) return;
   SS.tv=true;
   fr.src=SS_TV_URL;
   box.style.display='block';
+  ssTvAjustar();
 }
 function ssStopTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame');
@@ -14866,6 +14887,13 @@ function syncDispWallpaper(){
   dst.style.width=sw+'px';
   dst.style.height=sh+'px';
   dst.style.transform='translate('+((tw-sw*s)/2)+'px,'+((th-sh*s)/2)+'px) scale('+s+')';
+  // La vista previa refleja Centrado, Mosaico o Expandido (11-dic-2026).
+  FONDO_MODOS.forEach(function(x){ dst.classList.toggle('fondo-'+x, wall.classList.contains('fondo-'+x)); });
+  dst.style.backgroundColor=getComputedStyle(wall).backgroundColor;
+  if(wall.classList.contains('fondo-mosaico')){
+    dst.style.backgroundImage=wall.style.backgroundImage; dst.style.backgroundRepeat='repeat';
+    dst.style.backgroundPosition='0 0'; dst.style.backgroundSize=wall.style.backgroundSize;
+  } else { dst.style.backgroundImage=''; }
 }
 function dispSetTab(tab){
   DISP.tab=(tab==='ssaver'||tab==='taskbar')?tab:'settings';
@@ -15423,7 +15451,7 @@ function onInput(e){
 function init(){
   setInterval(refreshWinamp, 60000);
   stage=qs('#stage'); desk=qs('#desk'); ghostEl=qs('#ghost'); ctaEl=qs('#cta'); hintEl=qs('#hint');
-  fit(); window.addEventListener('resize',fit);
+  fit(); window.addEventListener('resize',function(){ fit(); if(typeof ssTvAjustar==='function') ssTvAjustar(); });
   try{ if(window.visualViewport){ visualViewport.addEventListener('resize',fit); visualViewport.addEventListener('scroll',fit); } }catch(e){}
   qsa('[data-ico]').forEach(function(el){ if(!el.firstChild) el.innerHTML=ICONS[el.getAttribute('data-ico')]||''; });
   Object.keys(TP).forEach(function(id){ qs('#'+id).innerHTML='<svg viewBox="0 0 9 9"><path d="'+TP[id]+'"/></svg>'; });

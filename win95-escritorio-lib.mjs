@@ -14,7 +14,7 @@ export const MAX_CUERPO = 524288;          // 512 KB por perfil
 export const MAX_ICONOS = 400;
 export const MAX_ITEMS = 2000;
 export const MAX_PAPELERA = 500;
-export const SKINS = ["win95", "generico", "xpaceos", "matrix"];
+export const SKINS = ["win95", "generico", "xpaceos", "matrix", "zorin", "xero"];
 export const claveKV = (email) => "win95:escritorio:v1:" + String(email || "").trim().toLowerCase();
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;

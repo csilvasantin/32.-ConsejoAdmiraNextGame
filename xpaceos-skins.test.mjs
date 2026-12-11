@@ -87,10 +87,10 @@ test("xp-movil: solo con genérico, pantalla estrecha y sin pantalla dual (iPhon
   assert.ok(!e.clases.has("xp-movil"));
 });
 
-test("next: alias de la skin xpaceos con el nombre visible «NeXT» (cualquier mayúscula, con o sin /)", () => {
+test("nextos: alias de la skin xpaceos con el nombre visible «NeXT» (cualquier mayúscula, con o sin /)", () => {
   let { win, clases, store } = entorno();
   const p = win.XpaceOS.parseCommand, f = win.XpaceOS.parseFull;
-  for (const c of ["/next", "NEXT", "/NeXT", "next os", "skin next", "tema Next"]) { assert.equal(p(c), "xpaceos", c); assert.equal(f(c).next, true, c); }
+  for (const c of ["/nextos", "NEXTOS", "/NeXTos", "next os", "skin nextos", "tema Next OS"]) { assert.equal(p(c), "xpaceos", c); assert.equal(f(c).next, true, c); }
   assert.equal(f("/xpaceos").next, false); assert.equal(f("/matrix").next, false); assert.equal(f("demo"), null);
   assert.equal(win.XpaceOS.set("xpaceos", { next: true }).message, "Skin: NeXT");
   assert.equal(win.XpaceOS.nombre(), "NeXT"); assert.equal(win.XpaceOS.isNext(), true);
@@ -99,6 +99,20 @@ test("next: alias de la skin xpaceos con el nombre visible «NeXT» (cualquier m
   assert.equal(win.XpaceOS.set("xpaceos").message, "Skin: XpaceOS"); assert.equal(win.XpaceOS.isNext(), false); assert.ok(!("admira-xpaceos-alias" in store));
   win.XpaceOS.set("xpaceos", { next: true }); win.XpaceOS.set("win95");
   assert.equal(win.XpaceOS.isNext(), false); assert.ok(!("admira-xpaceos-alias" in store));
+});
+
+test("nextstep (fase 3): /next, /skin next, /skin nextstep → skin de escritorio NeXTSTEP", () => {
+  const { win, clases, store } = entorno();
+  const p = win.XpaceOS.parseCommand, f = win.XpaceOS.parseFull;
+  for (const c of ["/next", "NEXT", "/NeXT", "skin next", "/skin nextstep", "tema NeXTSTEP", "next step", "nextspace"]) { assert.equal(p(c), "nextstep", c); assert.equal(f(c).next, false, c); }
+  const r = win.XpaceOS.set("nextstep");
+  assert.equal(r.message, "Skin: NeXTSTEP"); assert.equal(win.XpaceOS.nombre(), "NeXTSTEP");
+  assert.equal(store["admira-xpaceos-skin"], "nextstep");
+  assert.ok(clases.has("skin-nextstep") && clases.has("skin-linux") && clases.has("skin-core"));
+  win.XpaceOS.set("win95");
+  assert.ok(!clases.has("skin-nextstep") && !clases.has("skin-linux"));
+  const e = entorno("https://www.admira.live/windows95/?skin=nextstep");
+  assert.equal(e.win.XpaceOS.current(), "nextstep");
 });
 
 test("next: ?skin=next y lo guardado arrancan como NeXT; win95 sigue siendo el valor por defecto", () => {
@@ -126,8 +140,9 @@ test("xpaceos-os: autocompletado de Ejecutar (skins primero, sin acentos, sin ba
   assert.equal(os.sugerencias("xpa")[0].c, "/xpaceos");
   assert.equal(os.sugerencias("MA")[0].c, "/matrix");
   assert.equal(os.sugerencias("").length, 0);
-  assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "next"));
-  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 11); // + 4 skins de cliente PortAventuraNeXT + zorin y xero
+  assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "nextstep"));
+  assert.ok(os.COMANDOS.some((x) => x.c === "/nextos" && x.skin === "nextos"));
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 12); // + 4 skins de cliente PortAventuraNeXT + zorin, xero y nextstep (+ /nextos)
   assert.equal(os.sugerencias("/pa-n")[0].c, "/pa-netflix");
 });
 

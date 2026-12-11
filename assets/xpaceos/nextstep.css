@@ -1,0 +1,254 @@
+/* ============================================================================
+   Skin NeXTSTEP (Carlos, 11-dic-2026 23:35 · «haz lo mismo con NeXTStep look and feel, iconos, todo»).
+   Referencias: el vídeo de la historia de NeXT (fotogramas del escritorio NeXTSTEP 3) y NEXTSPACE (trunkmaster/nextspace:
+   GNUstep + Window Maker). Escritorio liso azul grisáceo, Dock vertical a la derecha con baldosas biseladas de 40 px de
+   escenario (≈64 px de pantalla), menú vertical flotante arriba a la izquierda (lo pinta nextstep-skin.js), ventanas con
+   barra de título negra con foco y gris sin él, título centrado en Helvetica negrita, miniaturizar a la izquierda y cerrar a
+   la derecha, biseles grises sin esquinas redondeadas, barra de redimensión abajo con sus tres tramos y scrollbars a la
+   izquierda. Iconos SVG propios (nextstep-skin.js): nada de iconos oficiales de NeXT, Apple ni GNUstep.
+   Se carga detrás de core.css y ANTES de linux-apps.css: por eso todo va con html.skin-nextstep.skin-linux (más específico).
+   Tokens --ls-* (Apariencia: tema clásico/oscuro, acento de selección, fondo, fuente y tamaño) y --nx-* propios.
+   ============================================================================ */
+/* nodos propios: fuera de NeXTSTEP no se ven (nextstep-skin.js además los quita al salir) */
+#nxApps,#nxTrash,#nxCal,#nxMenu,.nx-sub,#nxMinis,.nx-path,.nx-logo{display:none}
+html.skin-nextstep{
+  --nx-face:#aaaaaa; --nx-hi:#ffffff; --nx-lo:#555555; --nx-dk:#000000; --nx-text:#000000;
+  --nx-field:#ffffff; --nx-field-text:#000000; --nx-title:#000000; --nx-title-text:#ffffff;
+  --nx-title-in:#aaaaaa; --nx-title-in-text:#000000; --nx-trough:#555555; --nx-label:#ffffff;
+  --ls-win:var(--nx-face); --ls-win-in:var(--nx-face); --ls-tb:var(--nx-title);
+  --ls-text:var(--nx-text); --ls-dim:var(--nx-lo); --ls-line:var(--nx-lo); --ls-line2:var(--nx-lo);
+  --ls-surface:var(--nx-field); --ls-surface2:var(--nx-face); --ls-surface-text:var(--nx-field-text);
+  --ls-raise:var(--nx-face); --ls-raise-hover:var(--nx-face); --ls-ctrl:var(--nx-face); --ls-ctrl-hover:var(--nx-face);
+  --ls-bar:var(--nx-face); --ls-menu:var(--nx-face); --ls-shadow:transparent; --ls-scroll:var(--nx-face);
+  --ls-accent:#ffffff; --ls-accent-a:rgba(255,255,255,.45); --ls-accent-b:#ffffff; --ls-accent-c:#ffffff; --ls-accent-fg:#000000;
+  --ls-wall:#46607c;
+  --ls-r:0px; --ls-r-lg:0px; --ls-fs:11px;
+  --ls-font:Helvetica,"Nimbus Sans","Nimbus Sans L","Liberation Sans",Arial,sans-serif;
+  --nx-bevel:inset 1px 1px var(--nx-hi),inset -1px -1px var(--nx-dk),inset -2px -2px var(--nx-lo);
+  --nx-bevel-in:inset 1px 1px var(--nx-lo),inset -1px -1px var(--nx-hi),inset 2px 2px var(--nx-dk);
+  --xp-bg:#46607c; --xp-bg2:#3b5068; --xp-panel:var(--nx-face); --xp-panel2:var(--nx-face);
+  --xp-line:var(--nx-lo); --xp-line-hi:var(--nx-dk); --xp-accent2:#ffffff;
+  --xp-text:var(--nx-text); --xp-dim:var(--nx-lo); --xp-ok:#2e7d32; --xp-warn:#b8860b;
+  --xp-field:var(--nx-field); --xp-field-text:var(--nx-field-text);
+  --xp-glow:transparent; --xp-shadow:transparent; --xp-grid:rgba(0,0,0,0); --xp-scan:rgba(0,0,0,0);
+  --xp-radius:0px; --xp-radius-lg:0px; --xp-corner:transparent; --xp-corner-size:0px;
+  --xp-sans:var(--ls-font); --xp-mono:"Ohlfs","Courier New",Courier,"Nimbus Mono PS",monospace;
+  --xp-title-font:var(--ls-font); --xp-title-case:none; --xp-title-track:0; --xp-title-size:var(--ls-fs);
+  --xp-blur:0px;
+  --xp-m-accent2-16:var(--ls-accent-a); --xp-m-accent2-20:var(--ls-accent-a); --xp-m-accent2-30:var(--ls-accent-a); --xp-m-accent2-55:var(--ls-accent-a);
+  --xp-m-dim-14:var(--nx-lo); --xp-m-dim-28:var(--nx-lo); --xp-m-dim-35:var(--nx-lo); --xp-m-dim-60:var(--nx-lo);
+  --xp-m-line-hi-12:var(--ls-accent-a); --xp-m-line-hi-14:var(--ls-accent-a); --xp-m-line-hi-22:var(--ls-accent-a); --xp-m-line-hi-28:var(--ls-accent-a);
+  --xp-m-line-hi-32:var(--ls-accent-a); --xp-m-line-hi-34:var(--ls-accent-a); --xp-m-line-hi-35:var(--ls-accent-a); --xp-m-line-hi-45:var(--ls-accent-a);
+  --xp-m-line-hi-70:var(--ls-accent-a); --xp-m-line-hi-9:var(--ls-accent-a);
+  --xp-m-panel-90:var(--nx-face); --xp-m-panel2-90:var(--nx-face); --xp-m-panel2-96:var(--nx-face);
+  --xp-m-text-4:var(--nx-lo); --xp-m-text-5:var(--nx-lo);
+}
+/* Tema oscuro (Apariencia → Tema): el mismo NeXT en grises profundos */
+html.skin-nextstep.ls-oscuro{
+  --nx-face:#5c5c5c; --nx-hi:#8e8e8e; --nx-lo:#2e2e2e; --nx-dk:#000000; --nx-text:#f2f2f2;
+  --nx-field:#2a2a2a; --nx-field-text:#eeeeee; --nx-title:#000000; --nx-title-text:#ffffff;
+  --nx-title-in:#444444; --nx-title-in-text:#c8c8c8; --nx-trough:#333333;
+}
+html.skin-nextstep,html.skin-nextstep body{background:#1b1f26!important}
+html.skin-nextstep #stage{background:var(--ls-wall);box-shadow:none;font-family:var(--ls-font);color:var(--nx-text);
+  -webkit-font-smoothing:none;font-smooth:never;text-rendering:optimizeSpeed}
+html.skin-nextstep #stage::after,html.skin-nextstep #crt-fx{display:none}
+html.skin-nextstep #wall .art{opacity:0}
+html.skin-nextstep #wall::after{content:none}
+/* ---- nada redondeado ni translúcido en todo el escritorio (salvo los botones de radio y el reciclador) ---- */
+html.skin-nextstep.skin-linux #stage *:not([type="radio"]):not(.nx-round){border-radius:0!important}
+html.skin-nextstep.skin-linux #stage *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important}
+/* ---- iconos del escritorio: SVG propios a 36 px, rótulo Helvetica; las columnas se apartan del menú y del Dock ---- */
+html.skin-nextstep.skin-linux #desk > .icon{transition:none}
+html.skin-nextstep.skin-linux #desk > .icon.nx-izq{transform:translateX(88px)}
+html.skin-nextstep.skin-linux #desk > .icon.nx-der{transform:translateX(-44px)}
+html.skin-nextstep.skin-linux .icon svg.nx-ico{width:36px;height:36px;margin:0 auto 2px;padding:0;background:transparent;box-shadow:none;filter:none;border:0;
+  image-rendering:auto;shape-rendering:geometricPrecision}
+html.skin-nextstep.skin-linux #desk > .icon svg,html.skin-nextstep.skin-linux #desk > .icon img{background:transparent;box-shadow:none;filter:none;padding:0}
+html.skin-nextstep.skin-linux #desk > .icon span{font:calc(var(--ls-fs) - 1px)/1.15 var(--ls-font);color:var(--nx-label);text-shadow:1px 1px 0 #000;letter-spacing:0}
+html.skin-nextstep.skin-linux #desk > .icon.sel span{background:#fff;color:#000;text-shadow:none;border:0;outline:1px solid #000}
+html.skin-nextstep.skin-linux #desk > .icon.sel svg{background:rgba(255,255,255,.85);outline:1px solid #000}
+html.skin-nextstep.skin-linux .foldbody:not(.v-details):not(.v-list):not(.v-small) .icon svg.nx-ico{width:30px;height:30px}
+html.skin-nextstep.skin-linux .foldbody.v-details .icon svg.nx-ico,html.skin-nextstep.skin-linux .foldbody.v-list .icon svg.nx-ico,html.skin-nextstep.skin-linux .foldbody.v-small .icon svg.nx-ico{width:16px;height:16px;margin:0 3px 0 4px}
+/* ---- ventanas: gris NeXT, borde negro, bisel 3D, sin sombra ni esquinas ---- */
+html.skin-nextstep.skin-linux .win:not(.skin){background:var(--nx-face);color:var(--nx-text);font-family:var(--ls-font);
+  box-shadow:0 0 0 1px var(--nx-dk),inset 1px 1px var(--nx-hi),inset -1px -1px var(--nx-lo)}
+html.skin-nextstep.skin-linux .win.inactive:not(.skin){background:var(--nx-face);box-shadow:0 0 0 1px var(--nx-dk),inset 1px 1px var(--nx-hi),inset -1px -1px var(--nx-lo)}
+/* barra de título: negra con foco, gris sin él; título centrado en Helvetica negrita */
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb{height:21px;margin:0 -3px;padding:0 3px;background:var(--nx-title);color:var(--nx-title-text);
+  font:bold calc(var(--ls-fs) + 1px)/21px var(--ls-font);border:0;box-shadow:inset 0 -1px 0 var(--nx-dk)}
+html.skin-nextstep.skin-linux .win:not(.skin).inactive > .tb{background:var(--nx-title-in);color:var(--nx-title-in-text);
+  box-shadow:inset 1px 1px var(--nx-hi),inset 0 -1px 0 var(--nx-dk),inset -1px 0 var(--nx-lo)}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .t{order:1;flex:1 1 auto;text-align:center;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb [data-ico],html.skin-nextstep.skin-linux .win:not(.skin) > .tb .fico,html.skin-nextstep.skin-linux .win:not(.skin) > .tb > svg{display:none}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x{order:2;flex:none;width:15px;height:15px;margin:0;padding:0;background:var(--nx-face) no-repeat center;color:transparent;font-size:0;
+  box-shadow:var(--nx-bevel);cursor:default}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x:active{box-shadow:var(--nx-bevel-in)}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x[data-min]{order:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Crect x='.5' y='.5' width='8' height='8' fill='none' stroke='%23000'/%3E%3Crect x='.5' y='.5' width='8' height='2' fill='%23000'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x[data-max]{display:none}
+html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x[data-close],html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x.gap,html.skin-nextstep.skin-linux .win:not(.skin) > .tb .x:not([data-min]):not([data-max]){order:2;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath d='M1 1l7 7M8 1L1 8' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux .win:not(.skin).inactive > .tb .x{opacity:.85}
+/* barra de redimensión abajo con sus tramos (las ventanas con agarradera; los paneles/diálogos no la llevan) */
+html.skin-nextstep.skin-linux #desk > .win:not(.skin):not(.dlg):not(.cmenu):not(.nobk):not(#lsApar)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;z-index:30;pointer-events:none;
+  background:linear-gradient(to right,transparent 22px,var(--nx-dk) 22px,var(--nx-dk) 23px,var(--nx-hi) 23px,var(--nx-hi) 24px,transparent 24px,transparent calc(100% - 24px),var(--nx-dk) calc(100% - 24px),var(--nx-dk) calc(100% - 23px),var(--nx-hi) calc(100% - 23px),var(--nx-hi) calc(100% - 22px),transparent calc(100% - 22px)),var(--nx-face);
+  box-shadow:inset 0 1px var(--nx-dk),inset 0 2px var(--nx-hi),inset 0 -1px var(--nx-lo)}
+html.skin-nextstep.skin-linux .grip{opacity:0}
+/* maximizada: el escritorio menos el Dock */
+html.skin-nextstep.skin-linux #desk > .win.max{width:calc(100% - 41px)!important;height:100%!important}
+/* ---- botones biselados; el de por defecto lleva su ↵ ---- */
+html.skin-nextstep.skin-linux .win:not(.skin) .btn,html.skin-nextstep.skin-linux .btn{background:var(--nx-face);color:var(--nx-text);font:var(--ls-fs) var(--ls-font);
+  box-shadow:var(--nx-bevel);min-height:21px;filter:none}
+html.skin-nextstep.skin-linux .win:not(.skin) .btn:hover{background:var(--nx-face);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux .win:not(.skin) .btn:active,html.skin-nextstep.skin-linux .win:not(.skin) .btn.pressed,html.skin-nextstep.skin-linux .win:not(.skin) .btn.on{background:var(--nx-hi);color:#000;box-shadow:var(--nx-bevel-in)}
+html.skin-nextstep.skin-linux .win:not(.skin) .btn:focus-visible{outline:1px dotted var(--nx-dk);outline-offset:-4px}
+html.skin-nextstep.skin-linux .win:not(.skin) .btn[data-ok],html.skin-nextstep.skin-linux .win.dlg:not(.skin) .acts .btn:first-child{background:var(--nx-face);color:var(--nx-text);box-shadow:var(--nx-bevel);filter:none}
+html.skin-nextstep.skin-linux .win:not(.skin) .btn[data-ok]::after,html.skin-nextstep.skin-linux .win.dlg:not(.skin) .acts .btn:first-child::after{content:"\21B5";display:inline-block;margin-left:8px;padding:0 2px;font:bold 11px/1 Arial,sans-serif;
+  box-shadow:inset 1px 1px var(--nx-lo),inset -1px -1px var(--nx-hi)}
+html.skin-nextstep.skin-linux .xp-chip[aria-pressed="true"]{background:var(--nx-hi)!important;color:#000!important;box-shadow:var(--nx-bevel-in)!important}
+/* ---- campos de texto y paneles hundidos: blanco con bisel hacia dentro ---- */
+html.skin-nextstep.skin-linux .win:not(.skin) input[type="text"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="search"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="url"],
+html.skin-nextstep.skin-linux .win:not(.skin) input[type="password"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="number"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="email"],
+html.skin-nextstep.skin-linux .win:not(.skin) select,html.skin-nextstep.skin-linux .win:not(.skin) textarea{background:var(--nx-field)!important;color:var(--nx-field-text)!important;
+  box-shadow:var(--nx-bevel-in)!important;border:0!important;font-family:var(--ls-font);caret-color:var(--nx-field-text)}
+html.skin-nextstep.skin-linux .win:not(.skin) select{background:var(--nx-face)!important;color:var(--nx-text)!important;box-shadow:var(--nx-bevel)!important}
+html.skin-nextstep.skin-linux .win:not(.skin) .notebody,html.skin-nextstep.skin-linux .win:not(.skin) .lv,html.skin-nextstep.skin-linux .win:not(.skin) .clist,html.skin-nextstep.skin-linux .win.foldwin:not(.skin) .foldbody,
+html.skin-nextstep.skin-linux .win:not(.skin) #mpList,html.skin-nextstep.skin-linux .win:not(.skin) #icqc .hist,html.skin-nextstep.skin-linux .win:not(.skin) .run-help,html.skin-nextstep.skin-linux .win:not(.skin) #helpw .help-hist,
+html.skin-nextstep.skin-linux .win:not(.skin) #mail .mfold,html.skin-nextstep.skin-linux .win:not(.skin) #mlPrev{background:var(--nx-field)!important;color:var(--nx-field-text)!important;box-shadow:var(--nx-bevel-in)!important}
+html.skin-nextstep.skin-linux .win:not(.skin) .notebody textarea,html.skin-nextstep.skin-linux .win:not(.skin) #note #nt{background:transparent!important;box-shadow:none!important;font-family:var(--xp-mono)}
+html.skin-nextstep.skin-linux .win:not(.skin) .sel:not(.icon){background:var(--ls-accent-b)!important;color:#000!important}
+html.skin-nextstep.skin-linux .win:not(.skin) .icon.sel span{background:var(--ls-accent-b);color:#000;outline:1px solid var(--nx-dk)}
+html.skin-nextstep.skin-linux .win:not(.skin) .icon span{color:var(--nx-field-text);text-shadow:none}
+html.skin-nextstep.skin-linux .win:not(.skin) .lvh div,html.skin-nextstep.skin-linux .foldbody.v-details .dethead div{background:var(--nx-face);color:var(--nx-text);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux .win:not(.skin) .chk{background:var(--nx-face);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux .win:not(.skin) .chk.on{background:var(--nx-face)}
+html.skin-nextstep.skin-linux .win:not(.skin) .chk.on::after{border-color:#000}
+html.skin-nextstep.skin-linux .win:not(.skin) input[type="checkbox"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="radio"],html.skin-nextstep.skin-linux .win:not(.skin) input[type="range"]{accent-color:#555}
+html.skin-nextstep.skin-linux .win:not(.skin) .pbar{background:var(--nx-trough);box-shadow:var(--nx-bevel-in)}
+html.skin-nextstep.skin-linux .win:not(.skin) .pbar i{background:var(--nx-face);box-shadow:var(--nx-bevel)}
+/* barras de estado y de menú (los menús de la app también salen en el menú vertical) */
+html.skin-nextstep.skin-linux .win:not(.skin) .sbar div,html.skin-nextstep.skin-linux .win:not(.skin) .sbar1,html.skin-nextstep.skin-linux .win:not(.skin) .brstat>div,html.skin-nextstep.skin-linux .win.foldwin:not(.skin) .foldst{background:var(--nx-face)!important;color:var(--nx-text)!important;box-shadow:inset 1px 1px var(--nx-lo),inset -1px -1px var(--nx-hi)!important;font-family:var(--ls-font)}
+html.skin-nextstep.skin-linux .win:not(.skin) .menubar{background:var(--nx-face);box-shadow:inset 0 -1px var(--nx-lo)}
+html.skin-nextstep.skin-linux .win:not(.skin) .menubar span:hover,html.skin-nextstep.skin-linux .win:not(.skin) .menubar span.open,html.skin-nextstep.skin-linux .win:not(.skin) .menubar span.hl{background:var(--nx-hi);color:#000;box-shadow:var(--nx-bevel-in)}
+/* menús desplegables y contextuales: celdas grises biseladas, resaltado blanco */
+html.skin-nextstep.skin-linux .cmenu,html.skin-nextstep.skin-linux #sub,html.skin-nextstep.skin-linux .note-menu,html.skin-nextstep.skin-linux #smenu{background:var(--nx-face)!important;color:var(--nx-text);padding:0;
+  box-shadow:0 0 0 1px var(--nx-dk)!important}
+html.skin-nextstep.skin-linux .cmenu .mi2,html.skin-nextstep.skin-linux .note-menu .mi2,html.skin-nextstep.skin-linux #sub .mi,html.skin-nextstep.skin-linux #smenu .mi{font:var(--ls-fs) var(--ls-font);color:var(--nx-text);box-shadow:var(--nx-bevel);background:var(--nx-face)}
+html.skin-nextstep.skin-linux .mi2.hl,html.skin-nextstep.skin-linux .mi2:hover,html.skin-nextstep.skin-linux #sub .mi.hl,html.skin-nextstep.skin-linux #sub .mi:hover,html.skin-nextstep.skin-linux #smenu .mi:hover,html.skin-nextstep.skin-linux #smenu .mi.hl{background:var(--nx-hi);color:#000;box-shadow:var(--nx-bevel-in)}
+html.skin-nextstep.skin-linux .cmenu .msep,html.skin-nextstep.skin-linux .note-menu .msep,html.skin-nextstep.skin-linux #sub .msep,html.skin-nextstep.skin-linux #smenu .msep{height:3px;margin:0;box-shadow:inset 0 1px var(--nx-lo),inset 0 -1px var(--nx-hi)}
+/* el menú Inicio clásico (logo del Dock): a la izquierda del Dock, arriba */
+html.skin-nextstep.skin-linux #smenu{left:auto!important;right:42px;top:2px;bottom:auto!important;width:190px;padding:0}
+html.skin-nextstep.skin-linux #smenu .side{display:none}
+html.skin-nextstep.skin-linux #smenu .mi [data-ico] svg{width:16px;height:16px}
+html.skin-nextstep.skin-linux #sub{min-width:150px}
+/* ---- scrollbars NeXT: canal oscuro, mando gris con hoyuelo y las dos flechas juntas abajo; a la izquierda en las listas ---- */
+html.skin-nextstep.skin-linux #stage *{scrollbar-width:auto;scrollbar-color:auto}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar{width:13px;height:13px;background:var(--nx-trough)}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-track{background:var(--nx-trough)!important;box-shadow:inset 1px 1px #000!important}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-thumb{border:0!important;border-radius:0!important;background-clip:border-box!important;
+  background:radial-gradient(circle at 50% 50%,var(--nx-lo) 0 1.6px,var(--nx-hi) 2.2px,var(--nx-face) 3px) var(--nx-face)!important;box-shadow:var(--nx-bevel)!important;min-height:16px}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button{display:none;width:13px;height:13px}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:vertical:end:decrement,html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:vertical:end:increment,
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:horizontal:end:decrement,html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:horizontal:end:increment{display:block;background:var(--nx-face) no-repeat center;box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:vertical:end:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M3.5 0L7 5H0z'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:vertical:end:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M0 0h7L3.5 5z'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:horizontal:end:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='7'%3E%3Cpath d='M0 3.5L5 0v7z'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-button:horizontal:end:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='7'%3E%3Cpath d='M0 0l5 3.5L0 7z'/%3E%3C/svg%3E")}
+html.skin-nextstep.skin-linux #stage ::-webkit-scrollbar-corner{background:var(--nx-face)}
+@supports not selector(::-webkit-scrollbar){html.skin-nextstep.skin-linux #stage *{scrollbar-color:var(--nx-face) var(--nx-trough)}}
+html.skin-nextstep.skin-linux .rundlg .run-asist-lista,html.skin-nextstep.skin-linux #mpList,html.skin-nextstep.skin-linux .lv,html.skin-nextstep.skin-linux #icqc .hist,html.skin-nextstep.skin-linux .clist,
+html.skin-nextstep.skin-linux #helpw .help-hist,html.skin-nextstep.skin-linux .run-help{direction:rtl}
+html.skin-nextstep.skin-linux .rundlg .run-asist-lista > *,html.skin-nextstep.skin-linux #mpList > *,html.skin-nextstep.skin-linux .lv > *,html.skin-nextstep.skin-linux #icqc .hist > *,html.skin-nextstep.skin-linux .clist > *,
+html.skin-nextstep.skin-linux #helpw .help-hist > *{direction:ltr}
+html.skin-nextstep.skin-linux .run-help{text-align:left;unicode-bidi:plaintext}
+html.skin-nextstep.skin-linux #note #nt{direction:rtl;unicode-bidi:plaintext;text-align:left}
+/* ---- Netscape, Media Player, Ejecutar ---- */
+html.skin-nextstep.skin-linux #brw .brtabs{background:var(--nx-face);padding:2px 4px 0;box-shadow:inset 0 -1px var(--nx-lo)}
+html.skin-nextstep.skin-linux #brw .brtab{background:var(--nx-face);color:var(--nx-text);box-shadow:inset 1px 1px var(--nx-hi),inset -1px 0 var(--nx-lo);font-family:var(--ls-font)}
+html.skin-nextstep.skin-linux #brw .brtab.on{background:var(--nx-hi);color:#000;font-weight:bold;box-shadow:inset 1px 1px var(--nx-hi),inset -1px 0 var(--nx-dk)}
+html.skin-nextstep.skin-linux .brtab-new{background:var(--nx-face);color:var(--nx-text);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux #brw .brtools{background:var(--nx-face);box-shadow:inset 0 -1px var(--nx-lo)}
+html.skin-nextstep.skin-linux .tbtn,html.skin-nextstep.skin-linux #brw .tbtn{background:transparent;color:var(--nx-text);box-shadow:none}
+html.skin-nextstep.skin-linux .tbtn:hover,html.skin-nextstep.skin-linux #brw .tbtn:hover{background:var(--nx-face);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux .tbtn:active,html.skin-nextstep.skin-linux #brw .tbtn:active{background:var(--nx-hi);box-shadow:var(--nx-bevel-in)}
+html.skin-nextstep.skin-linux #brw .brview{box-shadow:var(--nx-bevel-in)!important}
+html.skin-nextstep.skin-linux #mpw .mpv{box-shadow:var(--nx-bevel-in)!important}
+html.skin-nextstep.skin-linux .mptrk .groove,html.skin-nextstep.skin-linux .vtrk .groove{background:var(--nx-trough);box-shadow:inset 1px 1px #000,inset -1px -1px var(--nx-hi)}
+html.skin-nextstep.skin-linux .mptrk .thumb,html.skin-nextstep.skin-linux .vtrk .knob{background:var(--nx-face);box-shadow:var(--nx-bevel)}
+html.skin-nextstep.skin-linux .mptrk .seek-time{background:var(--nx-hi);color:#000;box-shadow:0 0 0 1px #000}
+html.skin-nextstep.skin-linux #mpw .mpbtns .btn{min-width:24px}
+html.skin-nextstep.skin-linux .rundlg .run-asist-lista b,html.skin-nextstep.skin-linux .rundlg .run-asist-mas b{color:var(--nx-text)}
+html.skin-nextstep.skin-linux .rundlg .run-asist-mas{color:var(--nx-lo)}
+html.skin-nextstep.ls-oscuro.skin-linux .rundlg .run-asist-mas{color:#cfcfcf}
+html.skin-nextstep.skin-linux .rundlg .run-fb{color:#8b0000}
+html.skin-nextstep.skin-linux .rundlg .run-fb.run-ok{color:var(--nx-text)}
+html.skin-nextstep.skin-linux #dacli .dterm{background:#000!important;color:#e8e8e8;font:10px/1.35 var(--xp-mono);box-shadow:var(--nx-bevel-in)!important}
+html.skin-nextstep.skin-linux .tip{background:#ffffe8;color:#000;box-shadow:0 0 0 1px #000;font:var(--ls-fs)/1.35 var(--ls-font)}
+/* ---- File Viewer (Mi PC y carpetas): vista de ruta con iconos y ▷ sobre la lista ---- */
+html.skin-nextstep.skin-linux .foldwin .foldbar{display:none!important}
+html.skin-nextstep.skin-linux .foldwin .foldbody{top:104px!important}
+html.skin-nextstep.skin-linux .foldwin .nx-path{display:flex;position:absolute;left:3px;right:3px;top:43px;height:52px;align-items:center;gap:0;padding:0 6px;overflow:hidden;
+  background:var(--nx-face);box-shadow:var(--nx-bevel-in);color:var(--nx-text);font:calc(var(--ls-fs) - 1px)/1.1 var(--ls-font)}
+html.skin-nextstep.skin-linux .foldwin .nx-scroller{position:absolute;left:3px;right:3px;top:96px;height:7px;background:var(--nx-trough);box-shadow:inset 1px 1px #000}
+html.skin-nextstep.skin-linux .foldwin .nx-scroller i{position:absolute;right:0;top:0;bottom:0;width:38%;background:var(--nx-face);box-shadow:var(--nx-bevel)}
+.nx-path .nx-seg{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;max-width:84px;padding:2px 3px;border:0;background:transparent;color:inherit;font:inherit;cursor:default}
+.nx-path .nx-seg svg{width:28px;height:28px}
+.nx-path .nx-seg span{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-path .nx-seg.on span{background:#fff;color:#000;outline:1px solid #000;padding:0 2px}
+.nx-path .nx-flecha{flex:0 0 auto;width:0;height:0;margin:0 6px 12px;border:5px solid transparent;border-left:7px solid var(--nx-hi);border-right:0;filter:drop-shadow(1px 1px 0 #000)}
+/* ---- Dock vertical a la derecha: #taskbar convertido en columna de baldosas biseladas ---- */
+html.skin-nextstep.skin-linux #taskbar{left:auto!important;right:0;top:0;bottom:0;width:40px!important;height:auto!important;padding:0;margin:0;gap:0;
+  flex-direction:column;align-items:stretch;justify-content:flex-start;background:transparent;border:0;box-shadow:none;transform:none!important}
+html.skin-nextstep.skin-linux #tasks{display:none!important}
+html.skin-nextstep.skin-linux #start,html.skin-nextstep.skin-linux .nx-tile,html.skin-nextstep.skin-linux #tray{position:relative;flex:0 0 40px;width:40px;min-width:40px;height:40px;margin:0;padding:0;
+  display:flex;align-items:center;justify-content:center;border:0;
+  background:linear-gradient(135deg,#bdbdbd,#a4a4a4 55%,#969696);box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #555;cursor:default}
+html.skin-nextstep.skin-linux #start:active,html.skin-nextstep.skin-linux .nx-tile:active{background:#c8c8c8}
+html.skin-nextstep.skin-linux #start > *:not(.nx-logo){display:none!important}
+html.skin-nextstep.skin-linux #start .nx-logo,html.skin-nextstep.skin-linux #nxApps,html.skin-nextstep.skin-linux #nxTrash,html.skin-nextstep.skin-linux #nxCal{display:flex}
+html.skin-nextstep.skin-linux #start .nx-logo svg{width:32px;height:32px}
+html.skin-nextstep.skin-linux #nxApps{flex-direction:column;flex:0 0 auto}
+html.skin-nextstep.skin-linux .nx-tile svg{width:32px;height:32px;pointer-events:none}
+html.skin-nextstep.skin-linux .nx-tile .nx-dots{position:absolute;left:4px;bottom:1px;font:bold 9px/7px Helvetica,Arial,sans-serif;color:#000;letter-spacing:0;pointer-events:none}
+html.skin-nextstep.skin-linux .nx-tile.nx-on .nx-dots{display:none}
+html.skin-nextstep.skin-linux #nxTrash{margin-top:auto}
+/* baldosa del reloj (bandeja): banda LCD con la hora y hoja de calendario; los iconos de la bandeja, en fila abajo */
+html.skin-nextstep.skin-linux #tray{flex:0 0 auto;height:auto;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:1px 2px;padding:3px 3px 3px;color:#000}
+html.skin-nextstep.skin-linux #clock{order:-2;flex:0 0 100%;height:11px;margin:0 0 1px;padding:0;background:#000;color:#5cff86;font:bold 9px/11px "Courier New",monospace;text-align:center;letter-spacing:.5px;box-shadow:inset 1px 1px #555;display:block}
+html.skin-nextstep.skin-linux #nxCal{order:-1;flex:0 0 100%;flex-direction:column;align-items:center;background:#fff;box-shadow:inset -1px -1px #555,0 0 0 1px #000;margin:0 2px 2px;padding:1px 0;line-height:1}
+#nxCal b{font:bold 7px/8px Helvetica,Arial,sans-serif;color:#b00000;text-transform:uppercase}
+#nxCal i{font:bold 12px/12px Helvetica,Arial,sans-serif;font-style:normal;color:#000}
+#nxCal u{font:bold 6px/7px Helvetica,Arial,sans-serif;text-decoration:none;color:#000;text-transform:uppercase}
+html.skin-nextstep.skin-linux #tray > span:not(#clock){width:10px;height:10px;flex:0 0 10px;margin:0}
+html.skin-nextstep.skin-linux #tray > span svg{width:10px;height:10px}
+html.skin-nextstep.skin-linux #trayCnt{display:none}
+/* ---- menú vertical flotante (y submenús arrancables) ---- */
+html.skin-nextstep.skin-linux #nxMenu,html.skin-nextstep.skin-linux .nx-sub{display:block;position:absolute;z-index:5500;width:100px;background:var(--nx-face);box-shadow:0 0 0 1px #000;
+  font:var(--ls-fs)/1 var(--ls-font);color:var(--nx-text);user-select:none;-webkit-user-select:none}
+html.skin-nextstep.skin-linux #nxMenu{left:1px;top:1px}
+.nx-mt{position:relative;height:16px;padding:0 16px 0 4px;background:#000;color:#fff;font-weight:bold;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
+.nx-mt .nx-cerrar{display:none;position:absolute;right:1px;top:1px;width:13px;height:13px;background:#aaa;color:#000;box-shadow:inset 1px 1px #fff,inset -1px -1px #000;font:bold 10px/13px Arial,sans-serif;text-align:center}
+.nx-sub.nx-torn .nx-mt .nx-cerrar{display:block}
+.nx-mi{position:relative;height:15px;padding:0 14px 0 4px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;
+  box-shadow:inset 1px 1px var(--nx-hi),inset -1px -1px var(--nx-lo),inset 0 -1px 0 var(--nx-lo)}
+.nx-mi:hover,.nx-mi.nx-abierto{background:#fff;color:#000;box-shadow:inset 1px 1px var(--nx-lo),inset -1px -1px var(--nx-hi)}
+.nx-mi.nx-dis{color:var(--nx-lo);pointer-events:none}
+.nx-mi i{position:absolute;right:3px;top:4px;width:0;height:0;border:3.5px solid transparent;border-left:5px solid currentColor;border-right:0}
+.nx-mi .nx-k{position:absolute;right:4px;top:0;font-size:9px;opacity:.85}
+.nx-mi.nx-check::before{content:"\2713";position:absolute;right:4px}
+.nx-sep{height:3px;box-shadow:inset 0 1px var(--nx-lo),inset 0 -1px var(--nx-hi)}
+html.skin-nextstep.skin-linux .nx-sub{width:132px}
+/* ---- miniventanas abajo a la izquierda ---- */
+html.skin-nextstep.skin-linux #nxMinis{display:flex;position:absolute;left:1px;bottom:1px;z-index:6;gap:1px;pointer-events:none}
+.nx-mini{position:relative;width:40px;height:40px;padding:8px 0 0;border:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:default;
+  background:linear-gradient(135deg,#bdbdbd,#9a9a9a);box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #555}
+.nx-mini b{position:absolute;left:1px;right:1px;top:1px;height:8px;background:#000;color:#fff;font:bold 6px/8px Helvetica,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;text-align:center}
+.nx-mini svg{width:26px;height:26px}
+/* ---- arranque ---- */
+html.skin-nextstep #boot-frame,html.skin-nextstep #boot{background:#2a2a2a}
+html.skin-nextstep #boot-frame .wname,html.skin-nextstep #boot .wname{color:#e6e6e6;font:bold 34px/1 Helvetica,Arial,sans-serif;letter-spacing:.02em;text-shadow:none}
+@media (prefers-reduced-motion:reduce){html.skin-nextstep #stage *{transition:none!important}}
+
+/* Apariencia: el elemento marcado usa el texto del acento (negro sobre blanco también en tema oscuro) */
+html.skin-nextstep.skin-linux #lsApar .ls-nav button.on,html.skin-nextstep.skin-linux #lsApar .ls-opt.on{color:var(--ls-accent-fg)!important}

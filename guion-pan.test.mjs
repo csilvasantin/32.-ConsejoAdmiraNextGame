@@ -83,7 +83,7 @@ test('la sala engancha el comando antes que la lanzadera (app.js y app.flt-10052
     if (lanz > 0) assert.ok(i < lanz, f + ': antes de la lanzadera');
   }
   const html = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(html, /assets\/consejo-guion\.js\?v=20261203-guion/);
+  assert.match(html, /assets\/consejo-guion\.js\?v=20261203-tres-tiempos/);
   const sala = fs.readFileSync(new URL('./assets/consejo-guion.js', import.meta.url), 'utf8');
   assert.doesNotMatch(sala, /lanzadera\/api|\/api\/lanzadera|ejecutar\(/, 'la intro no manda órdenes a las pantallas');
   assert.doesNotMatch(sala, /SpeechSynthesisUtterance/, 'nunca la voz genérica del sistema');
@@ -95,7 +95,7 @@ test('Win95: Demo PortAventuraNeXT abre su ventana', () => {
   const w = fs.readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
   assert.match(w, /id="pandemo"/);
   assert.match(w, /d\.action==='demo-pan'\)\{ openDemoPan\(\); return; \}/);
-  assert.match(w, /guion-pan-lib\.mjs\?v=20261203-guion/);
+  assert.match(w, /guion-pan-lib\.mjs\?v=20261203-tres-tiempos/);
 });
 
 test('API del guion: GET con sesión, escritura solo con Google y misma web', () => {

@@ -206,9 +206,9 @@ export function filasGemelo(f, v, ahora) {
     { metrica: 'Sincronía', valor: s.texto, hora: f && f.visto ? f.visto : null },
     { metrica: 'Retraso de sincronía', valor: s.retrasoMs != null ? s.retrasoMs + ' ms' : SIN_DATO, hora: f && f.visto ? f.visto : null },
     { metrica: 'Cara del gemelo', valor: vv.caraHash ? (f && f.hash && vv.caraHash === f.hash ? vv.caraHash + ' = físico' : vv.caraHash + ' ≠ físico') : SIN_DATO, hora: vv.caraEn },
-    { metrica: 'Teclas virtuales', valor: COLS * FILAS + ' (' + (f && f.ok ? f.teclasConAccion : 0) + ' con acción)', hora: null },
+    { metrica: 'Teclas virtuales', valor: COLS * FILAS + ' (' + (vv.conAccion != null ? vv.conAccion + ' con acción · mando Flota Terminator' : (f && f.ok ? f.teclasConAccion : 0) + ' con acción') + ')', hora: null },
     { metrica: 'Pulsaciones virtuales', valor: String(vv.pulsaciones || 0), hora: vv.ultima ? vv.ultima.ts : null },
-    { metrica: 'Acciones enviadas', valor: String(vv.enviadas || 0) + ' · modo simulación', hora: null },
+    { metrica: 'Acciones enviadas', valor: String(vv.enviadas || 0) + (vv.conAccion != null ? ' · a la flota (órdenes reales)' : ' · modo simulación'), hora: null },
     { metrica: 'Última tecla virtual', valor: vv.ultima ? '«' + vv.ultima.nombre + '» · ' + vv.ultima.accion : '—', hora: vv.ultima ? vv.ultima.ts : null },
   ];
   return filas;

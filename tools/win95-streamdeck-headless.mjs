@@ -2,7 +2,8 @@
 /* Servidor local para probar la Demo StreamDeck de Win95 con Chrome headless (sin login real):
  *  - sirve el árbol del repo y sustituye auth-gate por un stub de sesión;
  *  - /api/win95/streamdeck usa el servidor REAL (functions/api/win95/streamdeck.js) con sesión firmada de prueba
- *    y lee de verdad admira.store (vía curl); /__sim?modo=activo|reposo|caido|real simula transiciones para ver el registro.
+ *    y lee de verdad admira.store (vía curl); /__sim?modo=activo|reposo|caido|real simula transiciones para ver el registro;
+ *  - /api/win95/equipos lee el registro público de la flota (solo nombres y estados) para el mando Flota Terminator.
  * Uso: node tools/win95-streamdeck-headless.mjs 8830
  */
 import http from "node:http";
@@ -47,6 +48,7 @@ http.createServer(async (req, res) => {
     const r = await onRequestGet({ request: new Request("https://www.admira.live" + req.url, { headers: { Cookie: cookie } }), env: { PUERTA_FIRMA: FIRMA }, fetchImpl });
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
+  if (u.pathname === "/api/win95/equipos") { res.writeHead(200, { "content-type": "application/json" }); res.end(execFileSync("curl", ["-s", "-m", "20", "https://www.admira.live/api/win95/equipos"])); return; }
   if (u.pathname.startsWith("/api/")) { res.writeHead(404, { "content-type": "application/json" }); res.end('{"ok":false}'); return; }
   let p = path.join(ROOT, decodeURIComponent(u.pathname === "/" || u.pathname === "/win95" ? "/windows95/index.html" : u.pathname));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); res.end("no"); return; }

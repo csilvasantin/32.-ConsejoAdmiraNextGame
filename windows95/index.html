@@ -1050,17 +1050,42 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #demozap .dz-nota{color:#404040;margin:6px 0 0;line-height:13px}
 #sdtwin{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #sdtwin .tb{flex:none}
-#sdtwin .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:auto;position:relative}
+#sdtwin .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden;position:relative}
 #sdtwin .sd-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
 #sdtwin .sd-bar .btn{min-width:0;padding:0 8px}
 #sdtwin .sd-bar .btn.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;background:#d8d8d8;font-weight:bold}
 #sdtwin .sd-estado{color:#404040;line-height:13px;min-height:13px;flex:1 1 200px}
-#sdtwin .sd-cols{display:flex;gap:6px;flex:none}
-#sdtwin .sd-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+#sdtwin .sd-cols{display:flex;gap:0;flex:1 1 auto;min-height:120px}
+#sdtwin .sd-col{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#sdtwin .sd-col .sd-lv{flex:0 1 auto;min-height:30px}
+#sdtwin .sd-ev{min-height:30px;flex:0 1 auto!important}
+#sdtwin .sd-split{flex:none;box-sizing:border-box;background:#c0c0c0;border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #808080;border-bottom:1px solid #808080;touch-action:none;outline:none}
+#sdtwin .sd-split:hover,#sdtwin .sd-split:focus,#sdtwin .sd-split.arrastrando{background:#a8a8a8;box-shadow:inset 0 0 0 1px #000080}
+#sdtwin .sd-vs{width:6px;margin:0 2px;cursor:col-resize;align-self:stretch}
+#sdtwin .sd-hs{height:6px;margin:3px 0 0;cursor:row-resize}
+#sdtwin .sd-mando-vis{background:#101010;container-type:size}
+#sdtwin .sd-mando{width:96%;height:94%;max-height:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(4,1fr);gap:3px;padding:4px;background:#1a1a1a;border-radius:4px;box-sizing:border-box}
+#sdtwin .sd-mk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;padding:1px;border:0;border-radius:3px;background:#2a2a2a;color:#e0e0e0;font:bold clamp(5px,2.1cqw,13px)/1.1 Tahoma,Arial,sans-serif;cursor:pointer;overflow:hidden;outline:none;white-space:nowrap}
+#sdtwin .sd-mk small{font-weight:normal;font-size:clamp(4px,1.5cqw,10px);line-height:1.1;opacity:.85;white-space:nowrap}
+#sdtwin .sd-mk:hover,#sdtwin .sd-mk:focus{box-shadow:0 0 0 2px #00aaff}
+#sdtwin .sd-mk.vacia{background:#151515;cursor:default;box-shadow:none}
+#sdtwin .sd-mk.equipo.ok{background:#0d4f1c;color:#b8ffc8}#sdtwin .sd-mk.equipo.off{background:#4a1010;color:#ffb8b8}#sdtwin .sd-mk.equipo.nd{background:#3a3a3a}
+#sdtwin .sd-mk.equipo.sel{box-shadow:0 0 0 3px #ffd000;filter:brightness(1.3)}
+#sdtwin .sd-mk.accion{background:#0b2f5c;color:#cfe6ff}#sdtwin .sd-mk.a-venton,#sdtwin .sd-mk.a-ventoff,#sdtwin .sd-mk.a-playon,#sdtwin .sd-mk.a-playoff{background:#4a3200;color:#ffe2a0}
+#sdtwin .sd-mk.on{box-shadow:0 0 0 3px #ffd000;filter:brightness(1.6)}
+#sdremota{flex-direction:column;overflow:hidden;box-sizing:border-box}
+#sdremota .tb{flex:none}
+#sdremota .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:4px 6px}
+#sdremota .sd-rem-bar{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px}
+#sdremota .sd-rem-bar .btn{min-width:0;padding:0 8px}
+#sdremota .sd-rem-st{color:#404040;flex:1 1 160px;line-height:13px}
+#sdremota .sd-rem-vis{flex:1 1 auto;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff}
+#sdremota .sd-rem-vis img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#sdremota .sd-rem-vis img:not([src]){display:none}
 #sdtwin h4{margin:0 0 3px;font-size:11px;line-height:15px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
 #sdtwin .sd-badge{display:inline-block;padding:0 4px;color:#fff;background:#808080;font-size:9px;line-height:13px;white-space:nowrap}
 #sdtwin .sd-badge.ok{background:#008000}#sdtwin .sd-badge.no{background:#c00000}#sdtwin .sd-badge.rep{background:#6a2fb0}#sdtwin .sd-badge.warn{background:#c07000}
-#sdtwin .sd-vis{height:188px;background:#000;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff}
+#sdtwin .sd-vis{flex:1 1 auto;min-height:60px;height:auto;background:#000;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #808080;border-right-color:#fff;border-bottom-color:#fff}
 #sdtwin .sd-frame{position:absolute;left:0;top:0;width:200%;height:200%;border:0;background:#101018;transform:scale(.5);transform-origin:0 0}
 #sdtwin [hidden]{display:none!important}
 #sdtwin .sd-cara{width:92%;max-width:400px;aspect-ratio:2/1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(4,1fr);gap:3px;padding:4px;background:#1a1a1a;border-radius:4px;box-sizing:border-box;transition:box-shadow .2s}
@@ -1071,8 +1096,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #sdtwin .sd-k.on{box-shadow:0 0 0 3px #ffd000;filter:brightness(1.5)}
 #sdtwin .sd-vacio{position:absolute;color:#c0c0c0;padding:10px;text-align:center;line-height:14px}
 #sdtwin .sd-nota{position:absolute;left:4px;bottom:3px;right:4px;color:#ffe080;font-size:10px;text-align:center;pointer-events:none}
-#sdtwin .sd-lv{height:92px;overflow:auto;background:#fff;margin:4px 0 0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#sdtwin .sd-ev{height:66px;flex:none;margin-top:5px}
+#sdtwin .sd-lv{flex:none;height:110px;overflow:auto;background:#fff;margin:3px 0 0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#sdtwin .sd-ev{height:120px;flex:none;margin-top:3px}
 #sdtwin .lvr{height:15px;line-height:15px}
 #sdtwin .sd-hbtn{display:none;flex:none;align-self:flex-end;margin-top:3px;min-width:0;height:16px;line-height:12px;padding:0 6px;font-size:10px;opacity:.55}
 #sdtwin.sd-limpio .sd-hbtn{display:block}
@@ -3112,27 +3137,51 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="body">
       <div class="sd-bar" id="sdBar">
         <button class="btn on" id="sdV3d" type="button">Gemelo 3D</button>
-        <button class="btn" id="sdV2d" type="button">Teclas virtuales</button>
+        <button class="btn" id="sdV2d" type="button">Teclas virtuales (simuladas)</button>
+        <button class="btn" id="sdFlAct" type="button" title="Vuelve a leer qué equipos de la flota están en línea">Flota: actualizar</button>
         <button class="btn" id="sdAct" type="button">Actualizar</button>
         <button class="btn" id="sdPausa" type="button">Pausar</button>
         <button class="btn" id="sdLimpio" type="button" title="Oculta esta barra (tecla H)">Ocultar opciones (H)</button>
         <span class="sd-estado" id="sdEstado" role="status"></span>
       </div>
-      <div class="sd-cols">
-        <section class="sd-col" aria-label="Objeto físico">
+      <div class="sd-cols" id="sdCols">
+        <section class="sd-col" id="sdColF" aria-label="Objeto físico">
           <h4>Objeto físico · AdmiraNeXT01 <b class="sd-badge" id="sdFisB">…</b></h4>
           <div class="sd-vis"><div class="sd-cara" id="sdCaraF"></div><div class="sd-vacio" id="sdVacioF">Leyendo la cara del Stream Deck…</div></div>
+          <div class="sd-split sd-hs" data-hs="tablaF" role="separator" aria-orientation="horizontal" aria-label="Alto de la tabla del objeto físico" tabindex="0" title="Arrastra para cambiar el alto de la tabla · doble clic restaura · flechas ↑↓"></div>
           <div class="sd-lv" id="sdLvF" aria-label="Telemetría del objeto físico"></div>
         </section>
-        <section class="sd-col" aria-label="Gemelo digital">
+        <div class="sd-split sd-vs" data-vs="1" role="separator" aria-orientation="vertical" aria-label="Reparto entre objeto físico y gemelo digital" tabindex="0" title="Arrastra para repartir el ancho · doble clic restaura · flechas ←→"></div>
+        <section class="sd-col" id="sdColG" aria-label="Gemelo digital">
           <h4>Gemelo digital · <span id="sdGemT">3D</span> <b class="sd-badge" id="sdGemB">…</b></h4>
           <div class="sd-vis"><iframe class="sd-frame" id="sdFrame3d" title="Gemelo 3D del Stream Deck XL" referrerpolicy="no-referrer"></iframe><div class="sd-cara sd-virt" id="sdCaraV" hidden></div><div class="sd-nota" id="sdNotaV" hidden>Teclas virtuales SIMULADAS: no se envía nada a los players ni al deck.</div></div>
+          <div class="sd-split sd-hs" data-hs="tablaG" role="separator" aria-orientation="horizontal" aria-label="Alto de la tabla del gemelo" tabindex="0" title="Arrastra para cambiar el alto de la tabla · doble clic restaura · flechas ↑↓"></div>
           <div class="sd-lv" id="sdLvG" aria-label="Telemetría del gemelo digital"></div>
         </section>
+        <div class="sd-split sd-vs" data-vs="2" role="separator" aria-orientation="vertical" aria-label="Reparto entre gemelo digital y mando de la flota" tabindex="0" title="Arrastra para repartir el ancho · doble clic restaura · flechas ←→"></div>
+        <section class="sd-col" id="sdColM" aria-label="Mando de la Flota Terminator">
+          <h4>Mando · Flota Terminator <b class="sd-badge" id="sdFlB">…</b></h4>
+          <div class="sd-vis sd-mando-vis"><div class="sd-mando" id="sdMando" role="group" aria-label="32 teclas del mando: filas 1-2 eligen equipo, filas 3-4 acciones"></div></div>
+          <div class="sd-split sd-hs" data-hs="tablaM" role="separator" aria-orientation="horizontal" aria-label="Alto de la tabla de la flota" tabindex="0" title="Arrastra para cambiar el alto de la tabla · doble clic restaura · flechas ↑↓"></div>
+          <div class="sd-lv" id="sdLvM" aria-label="Equipos de la Flota Terminator"></div>
+        </section>
       </div>
+      <div class="sd-split sd-hs" data-hs="abajo" role="separator" aria-orientation="horizontal" aria-label="Alto del registro de eventos" tabindex="0" title="Arrastra para cambiar el alto del registro · doble clic restaura · flechas ↑↓"></div>
       <div class="sd-lv sd-ev" id="sdLvE" aria-label="Registro de eventos"></div>
-      <p class="sd-pie" id="sdPie">Datos reales del puente del Stream Deck XL de AdmiraNeXT01 (admira.store), cada 2 s. La nube dice que se ha usado el deck, no qué tecla. Tecla H: oculta o muestra las opciones.</p>
+      <p class="sd-pie" id="sdPie">Datos reales del puente del Stream Deck XL de AdmiraNeXT01 (admira.store), cada 2 s. Mando de la flota: filas 1-2 eligen equipo, filas 3-4 mandan la acción por el relay de admira.live/control (órdenes reales). Franjas grises: arrastra para ajustar los paneles. Doble clic en la barra de título: maximiza o restaura. Tecla H: oculta o muestra las opciones.</p>
       <button class="btn sd-hbtn" id="sdH" type="button" title="Mostrar u ocultar las opciones (tecla H)">▼ Opciones (H)</button>
+    </div>
+  </div>
+  <div id="sdremota" class="win dlg" data-display="flex" style="left:140px;top:60px;width:640px;height:420px;display:none" aria-label="Pantalla remota">
+    <div class="tb"><span data-ico="demoSD"></span><span class="t" id="sdRemT">Pantalla remota</span><span class="x" data-min="sdremota">_</span><span class="x" data-max="sdremota" title="Maximizar">□</span><span class="x gap" data-close="sdremota">×</span></div>
+    <div class="body">
+      <div class="sd-rem-bar">
+        <button class="btn" id="sdRemAct" type="button">Actualizar</button>
+        <button class="btn" id="sdRemPausa" type="button">Pausar</button>
+        <label>Pantalla <select id="sdRemD"><option value="0">1</option><option value="1">2</option><option value="2">3</option></select></label>
+        <span class="sd-rem-st" id="sdRemSt" role="status">Solo mirar: se renueva cada 4 s mientras esta ventana está abierta.</span>
+      </div>
+      <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
   <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
@@ -4092,8 +4141,15 @@ function winToggleMax(el){
   if(el.classList.contains('max')) winRestore(el); else winMaximize(el);
 }
 function winRestoreAll(){ qsa('.win.max, .skin.max').forEach(winRestore); }
+/* Ventanas de aplicación fuera de #desk (Demo StreamDeck, Ventiladores, Conversaciones, Sincro Philips…): como en Windows,
+   doble clic en la barra de título maximiza o restaura si la ventana tiene botón de maximizar (Carlos, 11-dic-2026, t170u). */
+function winChromeBarras(){
+  return qsa('#desk .win .tb, #desk .skin .atb').concat(qsa('.win > .tb').filter(function(tb){
+    var w=tb.parentNode; return w&&!w.closest('#desk')&&!!qs('[data-max]',tb);
+  }));
+}
 function wireWinChrome(){
-  qsa('#desk .win .tb, #desk .skin .atb').forEach(function(tb){
+  winChromeBarras().forEach(function(tb){
     if(tb._winChrome) return; tb._winChrome=true;
     tb.addEventListener('dblclick',function(e){
       if(e.target.closest('.x,.sbx')) return;
@@ -4126,7 +4182,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -4196,7 +4252,7 @@ function attachResize(win){
   document.addEventListener('pointerup',end);
   document.addEventListener('pointercancel',end);
 }
-function wireWinResize(){ qsa('#desk > .win, #desk > .skin').forEach(attachResize); }
+function wireWinResize(){ qsa('#desk > .win, #desk > .skin').forEach(attachResize); qsa('.win').forEach(function(w){ if(!w.closest('#desk')&&w.id&&qs('.tb [data-max]',w)) attachResize(w); }); }
 
 /* ---------- iconos del escritorio: recordar sitio al apagar ---------- */
 function deskUserId(){
@@ -13802,6 +13858,7 @@ function sdPintar(){
   var vm=function(r,k){ return k==='Métrica'?r.metrica:(k==='Valor'?r.valor:(k==='Hora'?r.hora:'')); };
   var fm=function(r){ return [esc(r.metrica),esc(r.valor),esc(r.hora?L.horaMadrid(r.hora):'—')]; };
   sdGrid(qs('#sdLvF'),'sd-fisico',L.COLUMNAS_FISICO.map(function(c){ return c.slice(); }),L.filasFisico(f,t,{pulsaciones:SDT.pulsos,ultimaPulsacion:SDT.ultimaPulsacion,ultimaAccion:SDT.ultimaAccion,caraEn:SDT.v&&SDT.v.caraEn}),null,vm,fm);
+  sfPintar();
   sdGrid(qs('#sdLvG'),'sd-gemelo',L.COLUMNAS_GEMELO.map(function(c){ return c.slice(); }),L.filasGemelo(f,SDT.v,t),null,vm,fm);
   var evc=L.COLUMNAS_EVENTOS.map(function(c){ return c.slice(); });
   sdGrid(qs('#sdLvE'),'sd-eventos',evc,SDT.reg.length?SDT.reg:[{ts:t,origen:'Win95',evento:'Esperando eventos…',detalle:'Se anotan los cambios reales del deck físico y las pulsaciones del gemelo.'}],{key:'Hora',dir:-1},
@@ -13850,6 +13907,9 @@ function sdCablear(){
   qs('#sdLimpio').addEventListener('click',function(){ sdLimpioSet(true); });
   qs('#sdH').addEventListener('click',function(){ sdLimpioSet(!SDT.limpio); });
   qs('#sdCaraV').addEventListener('click',function(e){ var k=e.target.closest('.sd-k'); if(!k) return; sdVirtualPulsar(+k.getAttribute('data-f'),+k.getAttribute('data-c')); });
+  qs('#sdMando').addEventListener('click',function(e){ var k=e.target.closest('.sd-mk'); if(!k||k.classList.contains('vacia')) return; sfPulsar(+k.getAttribute('data-f'),+k.getAttribute('data-c')); });
+  qs('#sdFlAct').addEventListener('click',function(){ sfCargar(true); });
+  sdSplitCablear();
   document.addEventListener('keydown',function(e){
     var L=sdLib(); if(!L||!L.esTeclaLimpia(e)) return;
     if(w.style.display==='none'||w.classList.contains('inactive')) return;
@@ -13857,6 +13917,177 @@ function sdCablear(){
   },true);
   var fr=qs('#sdFrame3d');
   fr.addEventListener('load',function(){ if(fr.getAttribute('src')&&fr.getAttribute('src')!=='about:blank'){ clearTimeout(SDT.t3d); if(SDT.v) SDT.v.cargado3d=true; sdPintar(); } });
+}
+
+/* ---------- Flota Terminator: mando real de 32 teclas (Carlos, 11-dic-2026 10:03, t170u) ----------
+   Filas 1-2 eligen equipo (registro de la flota vía /api/win95/equipos), filas 3-4 mandan acciones SEGURAS por el relay de
+   FleetControl (control/fleet-mesh.js: sesión Google de admira.live/control + CSRF). Nunca dormir/apagar/cerrar apps. */
+var SDF={datos:null,equipos:[],sel:'',ult:{},cargando:false,cargaT:null,rem:{eq:null,timer:null,busy:false,pausa:false,url:''}};
+function sfLib(){ return window.Win95StreamDeckFlota||null; }
+function sfSelLeer(){ var L=sfLib(); try{ return String(localStorage.getItem(L?L.CLAVE_EQUIPO:'admira:streamdeck:equipo')||''); }catch(_){ return ''; } }
+function sfSelGuardar(id){ var L=sfLib(); try{ if(id) localStorage.setItem(L.CLAVE_EQUIPO,id); else localStorage.removeItem(L.CLAVE_EQUIPO); }catch(_){} }
+function sfEquipo(id){ var x=null; SDF.equipos.forEach(function(e){ if(e.id===id) x=e; }); return x; }
+function sfCargar(manual){
+  var L=sfLib(); if(!L) return;
+  if(!SDF.equipos.length) SDF.equipos=L.equiposFlota(null);
+  if(!SDF.sel) SDF.sel=sfSelLeer();
+  if(!SDF.cargaT) SDF.cargaT=setInterval(function(){ var w=qs('#sdtwin'); if(w&&w.style.display!=='none') sfCargar(false); },30000);
+  if(SDF.cargando) return; SDF.cargando=true;
+  fetch('/api/win95/equipos',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(d){
+    SDF.cargando=false;
+    if(d&&d.ok){ SDF.datos=d; SDF.equipos=L.equiposFlota(d); if(manual) sdAnotar([{ts:Date.now(),origen:'Flota',evento:'Estado leído',detalle:SDF.equipos.filter(function(e){ return e.estado==='en-linea'; }).length+' de '+SDF.equipos.length+' equipos Terminator en línea (registro de la flota)'}]); }
+    else if(manual) sdAnotar([{ts:Date.now(),origen:'Flota',evento:'Sin lectura',detalle:'No se pudo leer el registro de la flota; las teclas siguen, pero sin estado'}]);
+    sdPintar();
+  });
+}
+function sfPintar(){
+  var L=sfLib(), box=qs('#sdMando'), b=qs('#sdFlB'); if(!L||!box) return;
+  if(!SDF.equipos.length) SDF.equipos=L.equiposFlota(SDF.datos);
+  if(box.getAttribute('data-sf')!=='1'){
+    box.setAttribute('data-sf','1'); box.innerHTML='';
+    for(var r=0;r<L.FILAS;r++) for(var c=0;c<L.COLS;c++){ var k=document.createElement('button'); k.type='button'; k.className='sd-mk'; k.setAttribute('data-f',r); k.setAttribute('data-c',c); k.innerHTML='<span></span><small></small>'; box.appendChild(k); }
+  }
+  qsa('.sd-mk',box).forEach(function(k){
+    var t=L.rotuloTecla(+k.getAttribute('data-f'),+k.getAttribute('data-c'),SDF.equipos,SDF.sel);
+    var on=k.classList.contains('on');
+    k.className='sd-mk '+t.clase+(on?' on':''); k.title=t.ayuda; k.setAttribute('aria-label',t.ayuda);
+    k.firstChild.textContent=t.titulo; k.lastChild.textContent=t.sub;
+  });
+  var en=SDF.equipos.filter(function(e){ return e.estado==='en-linea'; }).length, eq=sfEquipo(SDF.sel);
+  if(b){ b.className='sd-badge '+(SDF.datos?(en?'ok':'no'):'warn'); b.textContent=(SDF.datos?(en+'/'+SDF.equipos.length+' EN LÍNEA'):'SIN LECTURA')+(eq?' · '+eq.corta:''); }
+  if(SDT.v){ SDT.v.conAccion=L.teclasConAccion(); }
+  var cols=[['Equipo',96],['Estado',64],['Última orden',260]];
+  sdGrid(qs('#sdLvM'),'sd-flota',cols,SDF.equipos.map(function(e){ return {e:e,u:SDF.ult[e.id]||null}; }),null,
+    function(r,k){ return k==='Equipo'?r.e.nombre:(k==='Estado'?r.e.estado:(k==='Última orden'?(r.u?r.u.ts:0):'')); },
+    function(r){ var est=r.e.estado==='en-linea'?'en línea':r.e.estado==='fuera'?'fuera de línea':'sin dato'; return [esc((SDF.sel===r.e.id?'▶ ':'')+r.e.nombre),esc(est),esc(r.u?(sdLib().horaMadrid(r.u.ts)+' · '+r.u.texto):(r.e.controlId?'—':'sin ruta: '+r.e.motivo))]; });
+}
+function sfFlash(f,c){ var k=qs('#sdMando .sd-mk[data-f="'+f+'"][data-c="'+c+'"]'); if(k){ k.classList.add('on'); setTimeout(function(){ k.classList.remove('on'); },450); } }
+function sfAnotar(eq,texto,evento){
+  if(eq) SDF.ult[eq.id]={ts:Date.now(),texto:texto};
+  sdAnotar([{ts:Date.now(),origen:'Mando flota',evento:evento||'Orden',detalle:texto}]); sdEstado(texto); sdPintar();
+}
+function sfPulsar(f,c){
+  var L=sfLib(); if(!L) return; var k=L.tecla(f,c); if(!k) return; sfFlash(f,c);
+  if(SDT.v){ SDT.v.pulsaciones=(SDT.v.pulsaciones||0)+1; SDT.v.ultima={ts:Date.now(),fila:f,col:c,nombre:L.rotuloTecla(f,c,SDF.equipos,SDF.sel).titulo,accion:k.tipo==='equipo'?'elegir equipo':L.ACCIONES[k.id].etiqueta}; }
+  if(k.tipo==='equipo'){ var e=sfEquipo(k.id); SDF.sel=k.id; sfSelGuardar(k.id); sfAnotar(null,'Equipo elegido: '+e.nombre+(e.controlId?'':' · '+e.motivo),'Equipo elegido'); return; }
+  var eq=sfEquipo(SDF.sel), plan=L.planAccion(k.id,eq);
+  if(!plan.ok){ sfAnotar(eq,plan.error,'Orden no enviada'); return; }
+  if(plan.confirmar&&!window.confirm(plan.confirmar+(plan.aviso?'\n'+plan.aviso:''))){ sfAnotar(eq,plan.etiqueta+': cancelado','Orden cancelada'); return; }
+  if(plan.via==='ninguno'){ SDF.sel=''; sfSelGuardar(''); sfAnotar(null,'Sin equipo elegido','Equipo elegido'); return; }
+  if(plan.via==='refrescar'){ sfCargar(true); return; }
+  if(plan.via==='gemelo'){ if(typeof vdAbrirGemelo==='function'){ if(!vdLib()) { sfAnotar(null,'Cargando el gemelo… repite en unos segundos','Orden no enviada'); return; } vdAbrirGemelo(plan.clave); } sfAnotar(null,plan.etiqueta+' abierto en otra pestaña','Orden'); return; }
+  if(plan.via==='ventiladores'){
+    if(typeof openDemoVentiladores!=='function'||!vdLib()){ sfAnotar(null,'La Demo Ventiladores aún se está cargando: repite en unos segundos','Orden no enviada'); return; }
+    openDemoVentiladores('consejo'); if(plan.accion==='venton') vdActivar(); else vdDesactivar();
+    if(SDT.v) SDT.v.enviadas=(SDT.v.enviadas||0)+1;
+    sfAnotar(sfEquipo('admiranext01'),plan.etiqueta+': orden enviada (el resultado sale en la Demo Ventiladores)','Orden enviada'); SDF.ult.admiranext05=SDF.ult.admiranext01; return;
+  }
+  if(plan.via==='enlace'){ window.open(plan.url,'_blank','noopener'); sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': abierto en otra pestaña','Orden'); return; }
+  if(plan.via==='frame'){ sfRemotaAbrir(eq,plan); return; }
+  if(plan.via!=='mesh') return;
+  sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': enviando…'+(plan.aviso?' ('+plan.aviso+')':''),'Orden enviada');
+  if(SDT.v) SDT.v.enviadas=(SDT.v.enviadas||0)+1;
+  arqMeshCargar().then(function(m){
+    return m.json('/action',{method:'POST',headers:{'Content-Type':'application/json'},commandId:window.AdmiraFleetMesh.commandId(),body:JSON.stringify(plan.peticion)});
+  }).then(function(out){ sfAnotar(eq,L.textoResultado(plan,eq,out.response.status,out.data),'Resultado'); },
+    function(e){ sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': no se pudo hablar con la flota ('+L.limpiar((e&&e.message)||e,80)+')','Resultado'); });
+}
+/* Ventana «Pantalla remota»: solo mirar (live frame del relay), cada 4 s mientras está abierta y no en pausa. */
+function sfRemotaCablear(){
+  var w=qs('#sdremota'); if(!w||w._sf) return; w._sf=true;
+  qs('[data-close="sdremota"]',w).addEventListener('click',sfRemotaCerrar);
+  qs('[data-min="sdremota"]',w).addEventListener('click',function(){ minimize('sdremota'); });
+  makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#sdRemAct').addEventListener('click',function(){ sfRemotaFrame(true); });
+  qs('#sdRemPausa').addEventListener('click',function(){ SDF.rem.pausa=!SDF.rem.pausa; qs('#sdRemPausa').textContent=SDF.rem.pausa?'Reanudar':'Pausar'; });
+  qs('#sdRemD').addEventListener('change',function(){ sfRemotaFrame(true); });
+}
+function sfRemotaAbrir(eq,plan){
+  var w=qs('#sdremota'); if(!w) return; sfRemotaCablear();
+  SDF.rem.eq=eq; SDF.rem.pausa=false; qs('#sdRemPausa').textContent='Pausar';
+  qs('#sdRemT').textContent='Pantalla remota · '+eq.nombre;
+  if(!w._tamOk&&!w.classList.contains('max')){ w._tamOk=true; var ah=Math.min(520,DESK_W-40), al=Math.min(340,DESK_H-40); w.style.width=ah+'px'; w.style.height=al+'px'; w.style.left=Math.max(0,DESK_W-ah-20)+'px'; w.style.top='20px'; }
+  w.style.display='flex'; if(TASKS.sdremota&&TASKS.sdremota.min) toggleTask('sdremota');
+  addTask('sdremota','Pantalla remota','demoSD',[w]); focusWin(w);
+  sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': pidiendo la pantalla…','Orden');
+  if(SDF.rem.timer) clearInterval(SDF.rem.timer);
+  SDF.rem.timer=setInterval(function(){ sfRemotaFrame(false); },sfLib().FRAME_MS);
+  sfRemotaFrame(true);
+}
+function sfRemotaFrame(manual){
+  var w=qs('#sdremota'), L=sfLib(), eq=SDF.rem.eq; if(!w||!L||!eq||SDF.rem.busy) return;
+  if(!manual&&(SDF.rem.pausa||w.style.display==='none')) return;
+  var plan=L.planAccion('ver',eq); if(!plan.ok){ qs('#sdRemSt').textContent=plan.error; return; }
+  var d=+qs('#sdRemD').value||0, st=qs('#sdRemSt');
+  SDF.rem.busy=true;
+  arqMeshCargar().then(function(m){ return m.request(plan.path.replace('display=0','display='+d),{method:'GET'}); }).then(function(r){
+    if(r.ok&&/image\//.test(String(r.headers.get('content-type')||''))) return r.blob().then(function(b){
+      var u=URL.createObjectURL(b), old=SDF.rem.url; SDF.rem.url=u; qs('#sdRemImg').src=u; if(old) setTimeout(function(){ URL.revokeObjectURL(old); },2000);
+      st.textContent=eq.nombre+' · pantalla '+(d+1)+' · '+sdLib().horaMadrid(Date.now())+' (hora de Madrid) · solo mirar';
+      if(manual) SDF.ult[eq.id]={ts:Date.now(),texto:'Pantalla vista'};
+    });
+    return r.json().catch(function(){ return {}; }).then(function(x){ st.textContent=r.status===401?L.textoResultado(plan,eq,401,x):(eq.nombre+': sin imagen ('+L.limpiar(x.error||x.detail||('HTTP '+r.status),90)+')'); });
+  }).catch(function(e){ st.textContent=eq.nombre+': no se pudo hablar con la flota ('+L.limpiar((e&&e.message)||e,80)+')'; }).then(function(){ SDF.rem.busy=false; });
+}
+function sfRemotaCerrar(){
+  var w=qs('#sdremota'); if(!w) return; w.style.display='none'; removeTask('sdremota');
+  if(SDF.rem.timer){ clearInterval(SDF.rem.timer); SDF.rem.timer=null; }
+  if(SDF.rem.url){ URL.revokeObjectURL(SDF.rem.url); SDF.rem.url=''; } var im=qs('#sdRemImg'); if(im) im.removeAttribute('src');
+}
+/* ---------- entreventanas de la Demo StreamDeck: columnas y tablas ajustables, se recuerdan ---------- */
+var SDS=null;
+function sdSplitLeer(){ var L=sfLib(); if(!L) return null; if(SDS) return SDS; var raw=null; try{ raw=JSON.parse(localStorage.getItem(L.CLAVE_SPLIT)||'null'); }catch(_){} SDS=L.leerSplit(raw); return SDS; }
+function sdSplitGuardar(){ var L=sfLib(); if(!L||!SDS) return; try{ localStorage.setItem(L.CLAVE_SPLIT,JSON.stringify(SDS)); }catch(_){} }
+function sdSplitAplicar(){
+  var L=sfLib(), s=sdSplitLeer(); if(!L||!s) return;
+  var f=qs('#sdColF'), g=qs('#sdColG');
+  if(f) f.style.flex='0 0 calc('+(s.c1*100).toFixed(1)+'% - 6px)';
+  if(g) g.style.flex='0 0 calc('+(s.c2*100).toFixed(1)+'% - 6px)';
+  [['#sdLvF','tablaF'],['#sdLvG','tablaG'],['#sdLvM','tablaM'],['#sdLvE','abajo']].forEach(function(p){ var el=qs(p[0]); if(el) el.style.height=(s[p[1]]!=null?s[p[1]]:L.SPLIT_DEFECTO.tablaF)+'px'; });
+}
+function sdSplitCablear(){
+  var w=qs('#sdtwin'), L=sfLib(); if(!w||!L||w._sds) return; w._sds=true;
+  function hsDisp(cual,el){
+    var col=cual==='abajo'?qs('#sdtwin .body'):el.parentNode, r=col.getBoundingClientRect();
+    return (r.height/SCALE)-(cual==='abajo'?120:60);
+  }
+  function hsPoner(cual,el,px){
+    var s=sdSplitLeer(), min=cual==='abajo'?L.ABAJO_MIN:L.TABLA_MIN;
+    s[cual]=L.limitarAlto(px,hsDisp(cual,el),min,L.VIS_MIN); SDS=s; sdSplitAplicar();
+  }
+  qsa('.sd-vs',w).forEach(function(el){
+    var cual=+el.getAttribute('data-vs');
+    el.addEventListener('pointerdown',function(e){
+      if(e.button) return; e.preventDefault(); e.stopPropagation(); try{ el.setPointerCapture(e.pointerId); }catch(_){}
+      el.classList.add('arrastrando');
+      function mv(ev){ var r=qs('#sdCols').getBoundingClientRect(); SDS=L.moverColumna(sdSplitLeer(),cual,(ev.clientX-r.left)/r.width); sdSplitAplicar(); }
+      function up(){ el.classList.remove('arrastrando'); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); el.removeEventListener('pointercancel',up); sdSplitGuardar(); }
+      el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+    });
+    el.addEventListener('dblclick',function(e){ e.stopPropagation(); var s=sdSplitLeer(); s.c1=L.SPLIT_DEFECTO.c1; s.c2=L.SPLIT_DEFECTO.c2; SDS=s; sdSplitAplicar(); sdSplitGuardar(); });
+    el.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight') return; e.preventDefault(); e.stopPropagation();
+      var s=sdSplitLeer(), paso=(e.shiftKey?0.08:0.02)*(e.key==='ArrowLeft'?-1:1), x=cual===1?s.c1+paso:s.c1+s.c2+paso;
+      SDS=L.moverColumna(s,cual,x); sdSplitAplicar(); sdSplitGuardar();
+    });
+  });
+  qsa('.sd-hs',w).forEach(function(el){
+    var cual=el.getAttribute('data-hs');
+    el.addEventListener('pointerdown',function(e){
+      if(e.button) return; e.preventDefault(); e.stopPropagation(); try{ el.setPointerCapture(e.pointerId); }catch(_){}
+      el.classList.add('arrastrando');
+      var y0=e.clientY, h0=sdSplitLeer()[cual];
+      function mv(ev){ hsPoner(cual,el,h0-(ev.clientY-y0)/SCALE); }
+      function up(){ el.classList.remove('arrastrando'); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); el.removeEventListener('pointercancel',up); sdSplitGuardar(); }
+      el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+    });
+    el.addEventListener('dblclick',function(e){ e.stopPropagation(); var s=sdSplitLeer(); s[cual]=L.SPLIT_DEFECTO[cual]; SDS=s; sdSplitAplicar(); sdSplitGuardar(); });
+    el.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown') return; e.preventDefault(); e.stopPropagation();
+      hsPoner(cual,el,sdSplitLeer()[cual]+(e.shiftKey?64:16)*(e.key==='ArrowUp'?1:-1)); sdSplitGuardar();
+    });
+  });
 }
 function openSdTwin(opts){
   var w=qs('#sdtwin'), L=sdLib(); if(!w) return;
@@ -13869,6 +14100,8 @@ function openSdTwin(opts){
   w.style.display='flex';
   if(TASKS.sdtwin&&TASKS.sdtwin.min) toggleTask('sdtwin');
   addTask('sdtwin','Demo StreamDeck','demoSD',[w]); focusWin(w);
+  /* Tamaño «restaurado» que cabe en el escritorio: el doble clic en la barra vuelve aquí (como Windows). */
+  if(!w._tamOk&&!w.classList.contains('max')){ w._tamOk=true; var ah=Math.min(900,DESK_W-24), al=Math.min(562,DESK_H-24); w.style.width=ah+'px'; w.style.height=al+'px'; w.style.left=Math.max(0,Math.round((DESK_W-ah)/2))+'px'; w.style.top='8px'; }
   if(!w.classList.contains('max')) winMaximize(w);
   var fr=qs('#sdFrame3d');
   if(fr&&(!fr.getAttribute('src')||fr.getAttribute('src')==='about:blank')){
@@ -13876,6 +14109,7 @@ function openSdTwin(opts){
     clearTimeout(SDT.t3d); SDT.t3d=setTimeout(function(){ if(SDT.v&&SDT.v.cargado3d===null){ SDT.v.cargado3d=false; sdPintar(); } },15000);
   }
   SDT.pausa=false; var pb=qs('#sdPausa'); if(pb) pb.textContent='Pausar';
+  sdSplitAplicar(); sfCargar(false);
   sdPintar(); sdSondeo(true);
   if(SDT.timer) clearInterval(SDT.timer);
   SDT.timer=setInterval(function(){ sdSondeo(false); },L.POLL_MS);
@@ -13886,6 +14120,7 @@ function closeSdTwin(){
   if(SDT.timer){ clearInterval(SDT.timer); SDT.timer=null; }
   clearTimeout(SDT.t3d);
   var fr=qs('#sdFrame3d'); if(fr) fr.src='about:blank';   /* para el 3D: no consume GPU con la ventana cerrada */
+  if(SDF.cargaT){ clearInterval(SDF.cargaT); SDF.cargaT=null; }
   if(SDT.v) SDT.v.cargado3d=null;
 }
 var MATRIX_DEMO={on:false,token:0,esc:null};
@@ -14932,7 +15167,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -15339,8 +15574,11 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Demo StreamDeck (2-dic-2026, t1288u): gemelo digital + telemetría en vivo del Stream Deck XL (AdmiraNeXT01). */
-  import * as Win95StreamDeck from '/win95-streamdeck-lib.mjs?v=20261202-sd';
+  import * as Win95StreamDeck from '/win95-streamdeck-lib.mjs?v=20261211-flota';
   window.Win95StreamDeck = Win95StreamDeck;
+  /* Flota Terminator (11-dic-2026, t170u): mando real de AdmiraNeXT01-05, MBP14, MBP16 y MacBook Air + entreventanas. */
+  import * as Win95StreamDeckFlota from '/win95-streamdeck-flota-lib.mjs?v=20261211-flota';
+  window.Win95StreamDeckFlota = Win95StreamDeckFlota;
   window.dispatchEvent(new Event('win95-streamdeck-ready'));
 </script>
 <script type="module">

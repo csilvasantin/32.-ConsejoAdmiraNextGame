@@ -27,80 +27,80 @@ export function expertiseEditada(storage) {
 }
 
 const CSS = `
-#ventdemo .vd-imp{display:none;flex-direction:column;gap:4px;font:11px Tahoma,'MS Sans Serif',sans-serif}
-#ventdemo .vd-imp .im-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#ventdemo .vd-imp .im-pill{border:1px inset #fff;background:#fff;padding:0 5px;font-size:10px;color:#404040}
-#ventdemo .vd-imp .im-pill.vivo{color:#000080;font-weight:bold}
-#ventdemo .vd-imp .im-pill.ok{color:#006400;font-weight:bold}
-#ventdemo .vd-imp .im-abrir{margin-left:auto;font-size:10px;color:#000080}
-#ventdemo .vd-imp .im-bar .btn{min-width:0;width:auto;padding:0 7px;line-height:14px}
-#ventdemo .vd-imp .im-ficha{border:1px inset #fff;background:#fff;padding:2px 5px;color:#000080;font-weight:bold;line-height:13px}
-#ventdemo .vd-imp .im-fila{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-#ventdemo .vd-imp .im-fila input[type=text]{flex:1;min-width:120px;font:11px Tahoma,sans-serif}
-#ventdemo .vd-imp .im-cand{border:2px inset #fff;background:#fff;overflow:auto;min-height:92px;max-height:190px}
-#ventdemo .vd-imp .im-c{display:flex;align-items:center;gap:5px;padding:2px 4px;border-bottom:1px solid #e0e0e0}
-#ventdemo .vd-imp .im-c.rec{background:#f3f6ff}
-#ventdemo .vd-imp .im-c.actual{background:#fff6cc}
-#ventdemo .vd-imp .im-c.enstock{background:#e6ffe6}
-#ventdemo .vd-imp .im-c img{width:56px;height:32px;object-fit:cover;background:#000;flex:none}
-#ventdemo .vd-imp .im-c .im-t{flex:1;min-width:0;line-height:12px}
-#ventdemo .vd-imp .im-c .im-t a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#000}
-#ventdemo .vd-imp .im-c .im-t small{color:#606060}
-#ventdemo .vd-imp .im-c .im-e{flex:none;max-width:130px;text-align:right;font-size:10px;line-height:11px;color:#404040}
-#ventdemo .vd-imp .im-c .im-e.importando,#ventdemo .vd-imp .im-c .im-e.enviado{color:#000080;font-weight:bold}
-#ventdemo .vd-imp .im-c .im-e.enstock{color:#006400;font-weight:bold}
-#ventdemo .vd-imp .im-c .im-e.sesion,#ventdemo .vd-imp .im-c .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
-#ventdemo .vd-imp .im-c .im-e.error{color:#a00000;font-weight:bold}
-#ventdemo .vd-imp .im-c .im-e{max-width:170px}
-#ventdemo .vd-imp .im-vacio-c{padding:8px;color:#606060}
-#ventdemo .vd-imp .im-prog{flex:1;min-width:60px;height:12px;border:2px inset #fff;background:#fff}
-#ventdemo .vd-imp .im-prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 8px,#fff 8px 10px)}
-#ventdemo .vd-imp .im-visor{position:relative;flex:1 1 150px;min-height:130px;border:2px inset #fff;background:#05070d}
-#ventdemo .vd-imp .im-visor iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#05070d}
-#ventdemo .vd-imp .im-vacio{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;text-align:center;padding:8px;color:#c8d0e0;font-size:11px;line-height:14px;overflow:auto}
-#ventdemo .vd-imp .im-vacio .btn{min-width:0;width:auto;padding:0 8px}
-#ventdemo .vd-imp .im-vacio .ok{color:#6cff6c;font-weight:bold}
-#ventdemo .vd-imp .im-vacio .aviso{color:#ffd24a}
-#ventdemo .vd-imp .im-vacio .im-srv{display:flex;gap:8px;align-items:center;text-align:left;max-width:100%}
-#ventdemo .vd-imp .im-vacio .im-srv img{width:96px;height:54px;object-fit:cover;border:2px inset #fff;flex:none;background:#000}
-#ventdemo .vd-imp .im-vacio .im-fase{color:#7fd4ff;font-weight:bold}
-#ventdemo .vd-imp .im-log{height:78px;overflow:auto;border:2px inset #fff;background:#000;color:#c0c0c0;font:10px/12px 'Lucida Console',monospace;padding:2px 4px}
-#ventdemo .vd-imp .im-log div{white-space:pre-wrap;word-break:break-word}
-#ventdemo .vd-imp .im-log .busca{color:#7fd4ff}
-#ventdemo .vd-imp .im-log .ok{color:#6cff6c}
-#ventdemo .vd-imp .im-log .aviso{color:#ffd24a}
-#ventdemo .vd-imp .im-log .error{color:#ff7b7b}
-#ventdemo .vd-imp .im-nota{color:#404040;font-size:10px;line-height:12px}
+:is(#ventdemo,#entrenarwin) .vd-imp{display:none;flex-direction:column;gap:4px;font:11px Tahoma,'MS Sans Serif',sans-serif}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-pill{border:1px inset #fff;background:#fff;padding:0 5px;font-size:10px;color:#404040}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-pill.vivo{color:#000080;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-pill.ok{color:#006400;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-abrir{margin-left:auto;font-size:10px;color:#000080}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-bar .btn{min-width:0;width:auto;padding:0 7px;line-height:14px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-ficha{border:1px inset #fff;background:#fff;padding:2px 5px;color:#000080;font-weight:bold;line-height:13px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-fila{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-fila input[type=text]{flex:1;min-width:120px;font:11px Tahoma,sans-serif}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand{border:2px inset #fff;background:#fff;overflow:auto;min-height:92px;max-height:190px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c{display:flex;align-items:center;gap:5px;padding:2px 4px;border-bottom:1px solid #e0e0e0}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c.rec{background:#f3f6ff}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c.actual{background:#fff6cc}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c.enstock{background:#e6ffe6}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c img{width:56px;height:32px;object-fit:cover;background:#000;flex:none}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-t{flex:1;min-width:0;line-height:12px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-t a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#000}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-t small{color:#606060}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e{flex:none;max-width:130px;text-align:right;font-size:10px;line-height:11px;color:#404040}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.importando,:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.enviado{color:#000080;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.enstock{color:#006400;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.sesion,:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e.error{color:#a00000;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-c .im-e{max-width:170px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio-c{padding:8px;color:#606060}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-prog{flex:1;min-width:60px;height:12px;border:2px inset #fff;background:#fff}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-prog i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 8px,#fff 8px 10px)}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-visor{position:relative;flex:1 1 150px;min-height:130px;border:2px inset #fff;background:#05070d}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-visor iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#05070d}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;text-align:center;padding:8px;color:#c8d0e0;font-size:11px;line-height:14px;overflow:auto}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .btn{min-width:0;width:auto;padding:0 8px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .ok{color:#6cff6c;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .aviso{color:#ffd24a}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .im-srv{display:flex;gap:8px;align-items:center;text-align:left;max-width:100%}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .im-srv img{width:96px;height:54px;object-fit:cover;border:2px inset #fff;flex:none;background:#000}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-vacio .im-fase{color:#7fd4ff;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log{height:78px;overflow:auto;border:2px inset #fff;background:#000;color:#c0c0c0;font:10px/12px 'Lucida Console',monospace;padding:2px 4px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log div{white-space:pre-wrap;word-break:break-word}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log .busca{color:#7fd4ff}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log .ok{color:#6cff6c}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log .aviso{color:#ffd24a}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-log .error{color:#ff7b7b}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-nota{color:#404040;font-size:10px;line-height:12px}
 
 /* Tabla de candidatos (Carlos 10-dic-2026): misma retícula que la tabla de consejeros */
-#ventdemo .vd-imp .im-cand{max-height:230px}
-#ventdemo .vd-imp .im-cand .im-lv{display:block;width:100%}
-#ventdemo .vd-imp .im-cand .lvh{position:sticky;top:0;z-index:3;display:flex;height:18px}
-#ventdemo .vd-imp .im-cand .lvh .lvhc{position:relative;box-sizing:border-box;flex:none;padding:2px 4px 0;white-space:nowrap;overflow:hidden;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080;border-right:1px solid #808080;cursor:default}
-#ventdemo .vd-imp .im-cand .lvh .lvhc.lv-sort{cursor:pointer}
-#ventdemo .vd-imp .im-cand .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
-#ventdemo .vd-imp .im-cand .lvr{display:flex;height:34px;align-items:stretch}
-#ventdemo .vd-imp .im-cand .lvr>div{flex:none;box-sizing:border-box;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;display:flex;align-items:center}
-#ventdemo .vd-imp .im-cand .lvr>div:last-child,#ventdemo .vd-imp .im-cand .lvh>div:last-child{flex:1 1 0!important;min-width:104px;width:auto!important;border-right:0}
-#ventdemo .vd-imp .im-cand .lvh .lvhc.lv-flex,#ventdemo .vd-imp .im-cand .lvr>div.im-k2{flex:1.2 1 0}
-#ventdemo .vd-imp .im-cand .lvr.rec{background:#f3f6ff}
-#ventdemo .vd-imp .im-cand .lvr.actual{background:#fff6cc}
-#ventdemo .vd-imp .im-cand .lvr.enstock{background:#e6ffe6}
-#ventdemo .vd-imp .im-cand .lvr img{width:56px;height:30px;object-fit:cover;background:#000;flex:none}
-#ventdemo .vd-imp .im-cand .lvr .im-k0{justify-content:center;padding:0}
-#ventdemo .vd-imp .im-cand .lvr .im-k2{flex-direction:column;align-items:flex-start;justify-content:center;line-height:12px}
-#ventdemo .vd-imp .im-cand .lvr .im-k2 a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:100%;overflow:hidden;white-space:normal;word-break:break-word;color:#000;line-height:11px}
-#ventdemo .vd-imp .im-cand .lvr .im-k2 small{color:#606060}
-#ventdemo .vd-imp .im-cand .lvr .im-k4{gap:4px}
-#ventdemo .vd-imp .im-cand .im-pb{display:inline-block;flex:0 1 44px;min-width:18px;height:12px;padding:1px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
-#ventdemo .vd-imp .im-cand .im-pb i{display:block;height:100%;background:repeating-linear-gradient(90deg,#000080 0 6px,transparent 6px 8px)}
-#ventdemo .vd-imp .im-cand .im-pct,#ventdemo .vd-imp .im-cand .im-mb{font-size:10px;white-space:nowrap}
-#ventdemo .vd-imp .im-cand .im-e{font-size:10px;line-height:11px;color:#404040;white-space:normal;max-width:none}
-#ventdemo .vd-imp .im-cand .im-e.importando,#ventdemo .vd-imp .im-cand .im-e.enviado{color:#000080;font-weight:bold}
-#ventdemo .vd-imp .im-cand .im-e.enstock{color:#006400;font-weight:bold}
-#ventdemo .vd-imp .im-cand .im-e.sesion,#ventdemo .vd-imp .im-cand .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
-#ventdemo .vd-imp .im-cand .im-e.error{color:#a00000;font-weight:bold}
-#ventdemo .vd-imp .im-pie-t{padding:2px 4px;color:#606060;font-size:10px;border-top:1px solid #e0e0e0}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand{max-height:230px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-lv{display:block;width:100%}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvh{position:sticky;top:0;z-index:3;display:flex;height:18px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvh .lvhc{position:relative;box-sizing:border-box;flex:none;padding:2px 4px 0;white-space:nowrap;overflow:hidden;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080;border-right:1px solid #808080;cursor:default}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvh .lvhc.lv-sort{cursor:pointer}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lv-resizer{position:absolute;right:-4px;top:0;width:8px;height:100%;cursor:col-resize;touch-action:none;z-index:2}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr{display:flex;height:34px;align-items:stretch}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr>div{flex:none;box-sizing:border-box;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #d4d4d4;border-bottom:1px solid #d4d4d4;display:flex;align-items:center}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr>div:last-child,:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvh>div:last-child{flex:1 1 0!important;min-width:104px;width:auto!important;border-right:0}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvh .lvhc.lv-flex,:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr>div.im-k2{flex:1.2 1 0}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr.rec{background:#f3f6ff}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr.actual{background:#fff6cc}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr.enstock{background:#e6ffe6}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr img{width:56px;height:30px;object-fit:cover;background:#000;flex:none}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr .im-k0{justify-content:center;padding:0}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr .im-k2{flex-direction:column;align-items:flex-start;justify-content:center;line-height:12px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr .im-k2 a{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:100%;overflow:hidden;white-space:normal;word-break:break-word;color:#000;line-height:11px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr .im-k2 small{color:#606060}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .lvr .im-k4{gap:4px}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-pb{display:inline-block;flex:0 1 44px;min-width:18px;height:12px;padding:1px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-pb i{display:block;height:100%;background:repeating-linear-gradient(90deg,#000080 0 6px,transparent 6px 8px)}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-pct,:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-mb{font-size:10px;white-space:nowrap}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e{font-size:10px;line-height:11px;color:#404040;white-space:normal;max-width:none}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.importando,:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.enviado{color:#000080;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.enstock{color:#006400;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.sesion,:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.sinconfirmar{color:#9a5b00;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-cand .im-e.error{color:#a00000;font-weight:bold}
+:is(#ventdemo,#entrenarwin) .vd-imp .im-pie-t{padding:2px 4px;color:#606060;font-size:10px;border-top:1px solid #e0e0e0}
 `;
 
 export function crearImporter(env) {
@@ -267,6 +267,7 @@ export function crearImporter(env) {
       '<div class="im-vacio" data-im="vacio"></div></div>' +
       '<div class="im-log" data-im="log" role="log" aria-live="polite" aria-label="Registro del Importer"></div>' +
       '<div class="im-nota">La importación se hace aquí mismo: admira.live pide al nodo admira-tube de la flota (Mac Studio) que descargue cada Short, de uno en uno, y lo publique en el Stock con #hashtag y entrenar-consejero. «en Stock · id» solo cuando el nodo o el índice del Stock lo confirman.</div>';
+    if (env.sinPlaylist) { const rl = $('releer'); if (rl) rl.style.display = 'none'; }
     pintarVisor();
     root.addEventListener('click', onClick);
     root.addEventListener('change', (e) => { const cb = e.target.closest && e.target.closest('input[data-id]'); if (cb) { cb.checked ? st.sel.add(cb.dataset.id) : st.sel.delete(cb.dataset.id); pintarCandidatos(); } });
@@ -309,6 +310,19 @@ export function crearImporter(env) {
       pill(st.candidatos.length ? 'candidatos listos' : 'sin novedades', st.candidatos.length ? 'ok' : '');
       pintarCandidatos();
     });
+  }
+
+  /** El comando /entrenar (Win95 → Ejecutar) ya buscó en YouTube con su propia ventana: aquí se cargan esos mismos candidatos
+   *  (sin repetir la búsqueda) con los ids elegidos marcados. Misma lógica que el final de buscar(). */
+  function usarBusqueda(d, ids) {
+    st.buscando = false; st.resultados = null;
+    st.datos = d; st.candidatos = (d && d.candidatos) || [];
+    const validos = new Set(st.candidatos.map((v) => v.id));
+    st.sel = new Set((Array.isArray(ids) ? ids : st.candidatos.filter((v) => v.recomendado).map((v) => v.id)).filter((id) => validos.has(id)));
+    const q = $('q'); if (q && d && d.consulta) { q.value = d.consulta; st.prevQ = d.consulta; }
+    nota('ok', st.candidatos.length + ' Shorts encontrados (' + ((d && d.buscador) || 'YouTube') + '); ' + ((d && d.yaEnStock) || 0) + ' ya estaban en el Stock y se omiten. Elegidos ' + st.sel.size + '.');
+    pill(st.sel.size ? 'candidatos listos' : 'sin novedades', st.sel.size ? 'ok' : '');
+    pintarCandidatos();
   }
 
   /* ── Importación: uno a uno, en el visor ── */
@@ -495,14 +509,16 @@ export function crearImporter(env) {
   function terminar() {
     const c = st.consejero, t = st.tanda; clearInterval(st.poll); clearTimeout(st.sesionTimer); clearTimeout(st.nodoTimer); clearTimeout(st.sigTimer); st.job = null;
     const r = IL.resumen(t);
+    const hechos = t.ids.filter((id) => t.items[id] && t.items[id].estado === 'enstock').map((id) => ({ id, titulo: tituloDe(id), stockId: t.items[id].stockId || '' }));
     st.candidatos = st.candidatos.filter((v) => !(t.items[v.id] && t.items[v.id].estado === 'enstock'));
     st.resultados = Object.fromEntries(Object.entries(t.items).filter(([, x]) => x.estado !== 'enstock'));
     st.tanda = null; st.sel.clear(); pintarCandidatos();
     $('ventana').style.display = 'none';
-    nota('ok', '✓ ' + r.enStock + ' Short(s) en el Stock con #' + c.hashtag + (r.sinConfirmar ? ' · ' + r.sinConfirmar + ' pendiente(s) de confirmar en Stock' : '') + (r.errores ? ' · ' + r.errores + ' fallaron en el Importer' : '') + '. Releyendo la playlist…');
+    nota('ok', '✓ ' + r.enStock + ' Short(s) en el Stock con #' + c.hashtag + (r.sinConfirmar ? ' · ' + r.sinConfirmar + ' pendiente(s) de confirmar en Stock' : '') + (r.errores ? ' · ' + r.errores + ' fallaron en el Importer' : '') + (env.sinPlaylist ? '. Abriendo el Stock…' : '. Releyendo la playlist…'));
     pill(r.sinConfirmar || r.errores ? 'terminado con pendientes' : 'terminado', 'ok');
     const i = root.querySelector('.im-prog i'); if (i) i.style.width = '100%';
-    Promise.resolve(env.releer && env.releer()).then(() => nota('ok', 'Playlist #' + c.hashtag + ' releída. Pulsa Activar para mandarla a los ventiladores.'));
+    if (env.sinPlaylist) { if (env.alTerminar) env.alTerminar({ consejero: c, hechos, resumen: r }); return; }
+    Promise.resolve(env.releer && env.releer()).then(() => { nota('ok', 'Playlist #' + c.hashtag + ' releída. Pulsa Activar para mandarla a los ventiladores.'); if (env.alTerminar) env.alTerminar({ consejero: c, hechos, resumen: r }); });
   }
   function onClick(e) {
     const b = e.target.closest && e.target.closest('[data-im]'); if (!b) return;
@@ -525,5 +541,5 @@ export function crearImporter(env) {
     return Promise.resolve();
   }
   function cerrar() { st.abierta = false; if (root) root.style.display = 'none'; }
-  return { abrir, cerrar, setConsejero, refrescar, buscar, importar, sondear, estado: st, enviarSiguiente };
+  return { abrir, cerrar, setConsejero, refrescar, buscar, usarBusqueda, importar, sondear, estado: st, enviarSiguiente };
 }

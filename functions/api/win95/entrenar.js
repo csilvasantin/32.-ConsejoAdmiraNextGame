@@ -94,6 +94,8 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     return json({ ok: false, error: "No se pudo buscar en YouTube (" + (e && e.message || "error") + ")." + (key ? "" : " Sin YOUTUBE_API_KEY se usa la búsqueda pública."), buscador }, 502);
   }
   const yaEnStock = videos.filter((v) => stock.has(v.id)).length;
-  const lista = candidatos(videos, stock, RECOMENDADOS);
+  // ?n=3 (comando /entrenar): cuántos se marcan como recomendados; sin él, los RECOMENDADOS de la Demo Ventiladores.
+  const nPedido = parseInt(qp.get("n") || "", 10);
+  const lista = candidatos(videos, stock, nPedido >= 1 && nPedido <= 6 ? nPedido : RECOMENDADOS);
   return json({ ok: true, persona: esp.persona, tag: esp.hashtag, especialidad: esp.especialidad, expertise, formato: "shorts", consulta, periodo, buscador, encontrados: videos.length, yaEnStock, candidatos: lista, aviso, at: new Date().toISOString() });
 }

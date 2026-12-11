@@ -117,6 +117,6 @@ test('panel y HTML: aviso claro en el visor, ventana por defecto y mensajes con 
   assert.match(p, /IL\.esAvisoImporter\(e\.origin, e\.data\)/);
   assert.match(p, /win\.open\(url, VENTANA_IMPORTADOR\)/);
   const h = readFileSync('windows95/index.html', 'utf8');
-  assert.match(h, /win95-importer-panel\.mjs\?v=20261210-columnas/);
+  assert.match(h, /win95-importer-panel\.mjs\?v=20261211-entrenar/);
   assert.match(h, /win95-importer-lib\.mjs\?v=20261210-columnas/);
 });

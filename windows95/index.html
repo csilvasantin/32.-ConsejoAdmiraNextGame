@@ -13955,7 +13955,7 @@ function enEntrenar(r){
     '<div class="en-est" id="enEstado">Entrenar '+enEsc(r.persona)+' (#'+enEsc(r.hashtag)+') · '+n+' vídeos. Escribiendo la búsqueda…</div><div id="enRes"></div></div>'+
     '<div class="en-pie" id="enPie">Paso 1 de 3 · buscar en YouTube Shorts por la expertise y la especialidad del consejero.</div>');
   /* La búsqueda real al servidor arranca ya; mientras tanto se teclea la consulta. */
-  var u='/api/win95/entrenar?tag='+encodeURIComponent(c.hashtag)+'&periodo=todos&n='+n+(ex?'&expertise='+encodeURIComponent(ex):'');
+  var u='/api/win95/entrenar?tag='+encodeURIComponent(c.hashtag)+'&periodo=todos&n='+n+(ex?'&expertise='+encodeURIComponent(ex):'')+'&q='+encodeURIComponent(consultaIni);
   var respuesta=null, tecleado=false;
   fetch(u,{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
     .then(function(rs){ return rs.json().catch(function(){ return {ok:false,error:'HTTP '+rs.status}; }).then(function(j){ if(rs.status===401) j={ok:false,error:'inicia sesión en admira.live (pase consejo o Google)'}; return j; }); },function(){ return {ok:false,error:'sin red'}; })
@@ -13963,7 +13963,7 @@ function enEntrenar(r){
   var i=0, txt=qs('#enTxt');
   (function teclea(){
     if(run!==EN.run) return;
-    if(i<=consultaIni.length){ if(txt) txt.textContent=consultaIni.slice(0,i); i++; enEspera(45,teclea,run); return; }
+    if(i<=consultaIni.length){ if(txt) txt.textContent=consultaIni.slice(0,i); i++; enEspera(70,teclea,run); return; }
     var q=qs('#enQ'); if(q) q.className='en-q hecho';
     enEstado('Buscando «'+consultaIni+'» en YouTube Shorts…'); tecleado=true;
     if(respuesta) enResultados(run,r,c,n,respuesta);
@@ -13988,12 +13988,12 @@ function enResultados(run,r,c,n,d){
     if(k<ids.length){
       var f=qs('#enRes [data-v="'+ids[k]+'"]'); k++;
       if(f){ f.classList.add('elegido'); var ins=document.createElement('span'); ins.className='en-ins'; ins.textContent='✓ ELEGIDO '+k+' DE '+ids.length; f.lastChild.appendChild(ins); if(k===1) f.scrollIntoView({block:'nearest'}); }
-      enEspera(650,marca,run); return;
+      enEspera(900,marca,run); return;
     }
     qsa('#enRes .en-res:not(.elegido)').forEach(function(f){ f.classList.add('descartado'); });
     enEstado('Elegidos '+ids.length+' de '+lista.length+'. Pasando al AdmiraStudio Importer…',true);
     var pie=qs('#enPie'); if(pie) pie.textContent='Paso 2 de 3 · importar los '+ids.length+' con el AdmiraStudio Importer.';
-    enEspera(900,function(){ enImportar(run,r,c,d,ids); },run);
+    enEspera(2500,function(){ enImportar(run,r,c,d,ids); },run);
   })();
 }
 function enImportar(run,r,c,d,ids){
@@ -16065,7 +16065,7 @@ window.__win95WM={
   import * as Win95VdSplit from '/win95-vd-split-lib.mjs?v=20261210-split';
   import * as Win95ImporterLib from '/win95-importer-lib.mjs?v=20261210-columnas';
   import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261211-entrenar';
-  import * as Win95EntrenarCmd from '/win95-entrenar-comando-lib.mjs?v=20261211-entrenar';
+  import * as Win95EntrenarCmd from '/win95-entrenar-comando-lib.mjs?v=20261211-nombre';
   window.Win95VdSplit = Win95VdSplit; window.Win95ImporterLib = Win95ImporterLib; window.Win95ImporterPanel = Win95ImporterPanel; window.Win95EntrenarCmd = Win95EntrenarCmd;
   window.dispatchEvent(new Event('win95-demo-importer-ready'));
 </script>

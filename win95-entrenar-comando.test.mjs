@@ -51,8 +51,9 @@ test('no pisa otros comandos y sale en la ayuda', () => {
 
 test('consulta tecleada, elección de los 3 mejores y piezas del Stock', () => {
   const jobs = C.resolverConsejero('jobs').consejero;
-  assert.equal(C.consultaPrevia(jobs), 'creatividad Apple keynote product launch');
-  assert.equal(C.consultaPrevia(jobs, { '#sjobs': 'diseño' }), 'diseño Apple keynote product launch');
+  assert.equal(C.consultaPrevia(jobs), 'Steve Jobs creatividad Apple keynote product launch');
+  assert.equal(C.consultaPrevia(jobs, { '#sjobs': 'diseño' }), 'Steve Jobs diseño Apple keynote product launch');
+  assert.ok(C.consultaPrevia(C.resolverConsejero('woz').consejero).startsWith('Steve Wozniak '));
   const cands = [1, 2, 3, 4, 5].map((i) => ({ id: 'a'.repeat(10) + i, recomendado: i <= 3, apto: true }));
   assert.deepEqual(C.elegirMejores(cands).map((v) => v.id.slice(-1)), ['1', '2', '3']);
   assert.equal(C.elegirMejores([{ id: 'x', apto: true }], 3).length, 1);
@@ -84,9 +85,10 @@ test('Win95: Ejecutar lanza las tres ventanas (YouTube, Importer con el mismo pa
   assert.match(html, /if\(r\.action==='entrenar'\)\{ enEntrenar\(r\); return; \}/);
   for (const id of ['entrenaryt', 'entrenarwin', 'entrenarstock']) assert.match(html, new RegExp("'" + id + "'"), id);
   assert.match(html, /\/api\/win95\/entrenar\?tag='\+encodeURIComponent\(c\.hashtag\)\+'&periodo=todos&n='\+n/);
+  assert.match(html, /'&q='\+encodeURIComponent\(consultaIni\)/);
   assert.match(html, /EN\.panel\.usarBusqueda\(d,ids\);\s*EN\.panel\.importar\(\)/);
   assert.match(html, /stock\.admira\.store\/stock\/index\.json/);
-  assert.match(html, /win95-entrenar-comando-lib\.mjs\?v=20261211-entrenar/);
+  assert.match(html, /win95-entrenar-comando-lib\.mjs\?v=20261211-nombre/);
   assert.match(html, /win95-experto-lib\.mjs\?v=20261211-entrenar/);
   assert.match(panel, /:is\(#ventdemo,#entrenarwin\) \.vd-imp/);
   assert.match(panel, /sinPlaylist/);

@@ -91,10 +91,15 @@ export function piezasDeEntreno(indice, hashtag, { marca = 'entrenar-consejero' 
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
 
-/** Consulta que se teclea en YouTube antes de que conteste el servidor: expertise (editada o de serie) + especialidad. */
+/**
+ * Consulta que se teclea en YouTube: el NOMBRE del consejero + su expertise (editada o de serie) + su especialidad.
+ * Con el nombre delante salen vídeos de la propia persona (sin él, «creatividad Apple keynote…» devolvía productos de Apple
+ * y no a Steve Jobs). Se manda al servidor como ?q= para que busque exactamente lo que se ve teclear.
+ */
 export function consultaPrevia(consejero, editada) {
   if (!consejero) return '';
-  return construirConsulta(expertiseDe(consejero.hashtag, EXPERTISE_CONSEJEROS, editada), consejero.consulta);
+  const base = construirConsulta(expertiseDe(consejero.hashtag, EXPERTISE_CONSEJEROS, editada), consejero.consulta);
+  return (consejero.persona + ' ' + base).replace(/\s+/g, ' ').trim().slice(0, 120);
 }
 
 /** Id de YouTube de una pieza del Stock importada con yt-dlp ('' si no es de YouTube). */

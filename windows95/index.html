@@ -52,6 +52,20 @@ html.booting #crt-ui{display:none!important}
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 body{-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text}   /* Netscape «Chrome disfrazado» (t1532u): copiar/pegar/seleccionar en cualquier campo; Safari/WebKit no pega con user-select:none heredado */
+#brImpBtn{min-width:0;height:20px;padding:0 6px;font-size:10px;white-space:nowrap}
+#brImpBtn[hidden]{display:none}
+#brImpBtn.yt{font-weight:bold;color:#006400}
+#brImp{right:10px;bottom:30px;width:320px;z-index:70;padding:3px}
+#brImp[hidden]{display:none}
+#brImp .bd{padding:8px 8px 6px;font:11px/1.4 Tahoma,"MS Sans Serif",Verdana,Arial,sans-serif;color:#000}
+#brImp .u{font-size:10px;color:#444;word-break:break-all;margin-bottom:5px}
+#brImp .pb{height:12px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000;margin:4px 0 6px;padding:2px}
+#brImp .pb i{display:block;height:100%;width:0;background:#000080;transition:width .3s}
+#brImp.ok .pb i{background:#008000}#brImp.err .pb i{background:#c00000}
+#brImp .bd .t{min-height:44px}#brImp.err .bd .t{color:#8b0000}#brImp.ok .bd .t{color:#006400;font-weight:bold}
+#brImp .a{text-align:right;margin-top:6px}
+#brImp .a .btn{min-width:60px;height:21px;margin-left:4px;text-decoration:none;display:inline-block;line-height:21px;color:#000;cursor:default}
+#brImp .a .btn[hidden]{display:none}
 #brDrop{display:none;position:absolute;left:0;right:0;top:18px;bottom:0;z-index:60;background:rgba(0,0,128,.18);border:2px dashed #000080;align-items:center;justify-content:center;text-align:center;color:#000080;font:bold 13px Tahoma,"MS Sans Serif",Arial,sans-serif;pointer-events:auto}
 #brDrop.on{display:flex}
 #brDrop span{background:#ffffe1;border:1px solid #000;padding:6px 12px;box-shadow:2px 2px #000}
@@ -2671,9 +2685,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div class="tbtn" id="brStop" data-tico="stop"><span>Detener</span></div>
         <div class="throb" id="brThrob"><div class="tA" aria-hidden="true"></div><i></i><i></i><i></i></div>
       </div>
-      <div class="brloc"><span class="brlbl">Dirección:</span><span class="omni" id="brOmni"><svg class="lk" viewBox="0 0 11 12"><rect x=".5" y="5.5" width="10" height="6" fill="#ffd800" stroke="#000"/><path d="M2.5 5.5V4a3 3 0 0 1 6 0v1.5" fill="none" stroke="#000"/></svg><input class="fin" id="brUrl" type="text" spellcheck="false" autocomplete="off" aria-label="Barra de direcciones" placeholder="Busca o escribe una dirección web"></span><button class="btn" id="brGoBtn" title="Ir a la dirección">Ir</button><button class="btn" id="brGoDrop" title="Sitios de AdmiraNeXT" aria-label="Desplegar Ir">▾</button><button class="btn star" id="brStar" title="Añadir a marcadores">☆</button></div>
+      <div class="brloc"><span class="brlbl">Dirección:</span><span class="omni" id="brOmni"><svg class="lk" viewBox="0 0 11 12"><rect x=".5" y="5.5" width="10" height="6" fill="#ffd800" stroke="#000"/><path d="M2.5 5.5V4a3 3 0 0 1 6 0v1.5" fill="none" stroke="#000"/></svg><input class="fin" id="brUrl" type="text" spellcheck="false" autocomplete="off" aria-label="Barra de direcciones" placeholder="Busca o escribe una dirección web"></span><button class="btn" id="brGoBtn" title="Ir a la dirección">Ir</button><button class="btn" id="brGoDrop" title="Sitios de AdmiraNeXT" aria-label="Desplegar Ir">▾</button><button class="btn star" id="brStar" title="Añadir a marcadores">☆</button><button class="btn" id="brImpBtn" type="button" hidden title="Importar la página que estás viendo a admira.studio (Stock)">⬇ Importar</button></div>
       <div class="brdir" id="brDir"><button class="btn" data-dgo="novedades">Novedades</button><span class="bksep"></span><span id="brBk" style="display:contents"></span><button class="btn" id="brBkMore" title="Más marcadores">»</button></div>
       <div class="brview" id="brView"><div class="page" id="brPage"></div></div>
+      <div id="brImp" class="win" hidden role="dialog" aria-label="Importar a admira.studio"><div class="tb"><span class="t">Importar a admira.studio</span><span class="x gap" id="brImpX" title="Cerrar">×</span></div><div class="bd"><div class="u" id="brImpU"></div><div class="pb"><i id="brImpBar"></i></div><div class="t" id="brImpT"></div><div class="a"><a class="btn" id="brImpOpen" hidden data-ext="">Ver en Stock ↗</a><button class="btn" id="brImpRe" type="button" hidden>Reintentar</button><button class="btn" id="brImpOk" type="button">Cerrar</button></div></div></div>
       <div id="brDrop" aria-hidden="true"><span>Suelta aquí el enlace o el texto para abrirlo en Netscape</span></div>
       <div class="brstat"><div class="key"><svg viewBox="0 0 14 14"><circle cx="4.5" cy="7" r="3" fill="#ffd800" stroke="#000"/><path d="M7.5 7h5M10 7v3M12 7v2" stroke="#000" stroke-width="1.5"/></svg></div><div id="brSt">Sin conexión</div><div class="brprog"><i id="brProg"></i></div></div>
       <div id="brFsHint" hidden>Pulsa Esc para salir de pantalla completa</div>
@@ -9311,7 +9326,7 @@ function brIrSitio(h){
 }
 function brAbrirReal(url){ if(!/^https?:\/\//i.test(String(url||''))) return; try{ window.open(url,'_blank','noopener,noreferrer'); }catch(e){} brStatus('Abierto en una pestaña nueva: '+brHost(url),0); }
 function brSecure(u){ var o=qs('#brOmni'); if(o) o.classList.toggle('sec',/^https:/i.test(u||'')); }
-function brSetUrl(p){ var i=qs('#brUrl'); if(!i) return; i.value=p.url||''; brSecure(p.url); brStarPaint(); if(document.activeElement===i){ try{ i.select(); }catch(e){} } }
+function brSetUrl(p){ var i=qs('#brUrl'); if(!i) return; i.value=p.url||''; brSecure(p.url); brStarPaint(); brImpBtnPaint(p); if(document.activeElement===i){ try{ i.select(); }catch(e){} } }
 function brFocoOmni(){ var i=qs('#brUrl'); if(!i) return; i.focus(); try{ i.select(); }catch(e){} }
 function brAtras(){ if(BR.pos>0){ BR.pos--; brLoad(BR.hist[BR.pos]); } }
 function brAdelante(){ if(BR.pos<BR.hist.length-1){ BR.pos++; brLoad(BR.hist[BR.pos]); } }
@@ -9377,13 +9392,13 @@ function openBrMenu(kind,btn,anchor){
   var m=qs('#br-menu'), w=qs('#brw'); if(!m||!w) return;
   var off=!BR.online;
   var menus={
-    archivo:[{l:'Nueva pestaña',acc:'Ctrl+T',fn:function(){ brNuevaTab(); }},{l:'Abrir en una pestaña real',acc:'↗',dis:!brUrlActual(),fn:function(){ brAbrirReal(brUrlActual()); }},{l:'Cerrar pestaña',acc:'Ctrl+W',fn:function(){ brCierraTab(BR.tab); }},{sep:1},{l:'Salir',fn:closeBrowser}],
+    archivo:[{l:'Nueva pestaña',acc:'Ctrl+T',fn:function(){ brNuevaTab(); }},{l:'Abrir en una pestaña real',acc:'↗',dis:!brUrlActual(),fn:function(){ brAbrirReal(brUrlActual()); }},{l:'Importar a admira.studio…',fn:brImportar},{l:'Cerrar pestaña',acc:'Ctrl+W',fn:function(){ brCierraTab(BR.tab); }},{sep:1},{l:'Salir',fn:closeBrowser}],
     edicion:[{l:'Cortar',acc:'Ctrl+X',fn:function(){ brCopiarBarra(true); }},{l:'Copiar',acc:'Ctrl+C',fn:function(){ brCopiarBarra(false); }},{l:'Pegar',acc:'Ctrl+V',fn:function(){ brPegarBarra(false); }},{l:'Pegar y navegar',fn:function(){ brPegarBarra(true); }},{l:'Seleccionar todo',acc:'Ctrl+A',fn:brFocoOmni},{sep:1},{l:'Ir a la barra de direcciones',acc:'Ctrl+L',fn:brFocoOmni},{l:'Copiar dirección',dis:!brUrlActual(),fn:function(){ try{ navigator.clipboard.writeText(brUrlActual()); brStatus('Dirección copiada',0); }catch(e){} }}],
     ver:[{l:'Recargar',acc:'F5',dis:!BR.page,fn:brReload},{l:'Detener',acc:'Esc',dis:BR.loaded||!BR.page||brIsFs(),fn:brStop},{l:'Pantalla completa',acc:'F11',fn:brToggleFs},{sep:1},{l:(brBarOculta()?'Mostrar':'Ocultar')+' barra de marcadores',fn:brToggleBarra}],
     ir:[{l:'Atrás',acc:'Alt+←',dis:BR.pos<=0,fn:brAtras},{l:'Adelante',acc:'Alt+→',dis:BR.pos>=BR.hist.length-1,fn:brAdelante},{l:'Inicio',acc:'Alt+Inicio',fn:brInicio},{sep:1}].concat(brItemsSitios(),(function(){ var h=brItemsHistorial(); return h.length?[{sep:1}].concat(h):[]; })()),
     marcadores:[{l:(brEsMarcado(brUrlActual())?'Quitar':'Añadir')+' esta página',acc:'Ctrl+D',dis:!brUrlActual(),fn:brMarcar},{sep:1}].concat(brItemsSitios(),brMarcadoresPropios().map(function(mk){ return {l:mk.title||brHost(mk.url),fn:function(){ brGo(brPaginaWeb(mk.url)); }}; })),
     opciones:[{l:'Página de inicio: AdmiraNeXT 1997',fn:brInicio},{l:'Instalar Admira Netscape…',fn:function(){ brGo('instalar'); }},{l:(brBarOculta()?'Mostrar':'Ocultar')+' barra de marcadores',fn:brToggleBarra}],
-    ayuda:[{l:'Atajos de teclado',fn:function(){ msgBox('Atajos','Ctrl+L  barra de direcciones\nCtrl+T  nueva pestaña · Ctrl+W  cerrar pestaña\nAlt+← / Alt+→  atrás / adelante\nF5  recargar · Esc  detener · F11  pantalla completa\nEsc  sale de pantalla completa · Ctrl+D  marcador\nCtrl+V / ⌘V  pegar en la barra · Ctrl+C / ⌘C  copiar la dirección\nClic derecho en la barra: Cortar, Copiar, Pegar\nArrastra un enlace a la ventana para abrirlo','info'); }},{l:'Acerca de Netscape Navigator',fn:function(){ msgBox('Acerca de','Netscape Navigator · edición 1997 → 2026\nCon pestañas, barra de direcciones inteligente\ny los sitios de AdmiraNeXT a un clic.','info'); }}],
+    ayuda:[{l:'Atajos de teclado',fn:function(){ msgBox('Atajos','Ctrl+L  barra de direcciones\nCtrl+T  nueva pestaña · Ctrl+W  cerrar pestaña\nAlt+← / Alt+→  atrás / adelante\nF5  recargar · Esc  detener · F11  pantalla completa\nEsc  sale de pantalla completa · Ctrl+D  marcador\nCtrl+V / ⌘V  pegar en la barra · Ctrl+C / ⌘C  copiar la dirección\nClic derecho en la barra: Cortar, Copiar, Pegar\nArrastra un enlace a la ventana para abrirlo\nArchivo → Importar a admira.studio (o el botón ⬇): manda el vídeo al Stock','info'); }},{l:'Acerca de Netscape Navigator',fn:function(){ msgBox('Acerca de','Netscape Navigator · edición 1997 → 2026\nCon pestañas, barra de direcciones inteligente\ny los sitios de AdmiraNeXT a un clic.','info'); }}],
     mas:[{l:'Lo más cool',fn:function(){ brGo('cool'); }},{l:'Personas',fn:function(){ brGo('libro'); }},{l:'Buscar en la red',fn:brFocoOmni},{l:'Software',fn:function(){ msgBox('Software','Netscape Navigator 4.0 beta (18 MB)\nTiempo estimado de descarga: 1 h 52 min.','info'); }}].concat(brMarcadoresPropios().length?[{sep:1}].concat(brMarcadoresPropios().map(function(mk){ return {l:mk.title||brHost(mk.url),fn:function(){ brGo(brPaginaWeb(mk.url)); }}; })):[])
   };
   var items=menus[kind]; if(!items) return;
@@ -9467,9 +9482,72 @@ function brWireDrop(){
     brNavegar(t);
   });
 }
+/* ---------- Importar a admira.studio desde el Netscape (Carlos t1533u · 11-dic-2026) ----------
+ * Importador: AdmiraStudioImporter (handoff de la extensión de Chrome: admira.studio/stock.html?importSource=chrome&importUrl=…).
+ * Corre en la ventana de admira.studio con LA SESIÓN de Carlos y avisa por postMessage (origen verificado). Para webs que no son
+ * de YouTube abre /importar-enlace (sin aviso de vuelta). Lógica pura: win95-netscape-importar-lib.mjs. Nunca en silencio. */
+var BRI={est:null,plan:null,win:null,t:0,msg:'',cls:''};
+function brImpLib(){ return window.Win95NetscapeImportar||null; }
+function brImpPlan(){
+  var L=brImpLib(), p=BR.page&&PAGES[BR.page];
+  if(!L) return {tipo:'',motivo:'El importador todavía está cargando: inténtalo otra vez en un segundo.'};
+  if(!p||!p.web) return L.planImportacion('');
+  return L.planImportacion(p.url);
+}
+function brImpBtnPaint(p){
+  var b=qs('#brImpBtn'); if(!b) return;
+  var L=brImpLib(), web=!!(p&&p.web&&/^https?:/i.test(p.url||''));
+  b.hidden=!web; b.classList.toggle('yt',!!(web&&L&&L.idYoutube(p.url)));
+  b.textContent=(web&&L&&L.idYoutube(p.url))?'⬇ Importar a admira.studio':'⬇ Importar';
+}
+function brImpPintar(){
+  var w=qs('#brImp'); if(!w) return; var L=brImpLib(), e=BRI.est;
+  w.hidden=false;
+  qs('#brImpU').textContent=(e&&e.url)||(BRI.plan&&BRI.plan.url)||'';
+  var fase=e?e.fase:'', texto=e&&L?L.textoFase(e):BRI.msg;
+  var ok=fase==='enstock', err=fase==='error'||fase==='bloqueada'||(!e&&BRI.cls==='err');
+  w.classList.toggle('ok',ok); w.classList.toggle('err',err);
+  qs('#brImpT').textContent=texto;
+  qs('#brImpBar').style.width=Math.round((e&&L?L.pasoBarra(e):(err?0:0))*100)+'%';
+  var pieza=e&&L?L.urlPieza(e):'', a=qs('#brImpOpen'); a.hidden=!pieza; a.setAttribute('data-ext',pieza);
+  qs('#brImpRe').hidden=!(e&&L&&(fase==='error'||fase==='bloqueada'||fase==='sinaviso'));
+  brStatus(e?('Importar a admira.studio · '+(texto.length>70?texto.slice(0,68)+'…':texto)):('Importar a admira.studio · '+texto.slice(0,70)),e&&L?L.pasoBarra(e):0);
+}
+function brImpTick(){
+  var L=brImpLib(), e=BRI.est; if(!L||!e){ clearInterval(BRI.t); return; }
+  var n=L.alPasarElTiempo(e,Date.now());
+  try{ if(BRI.win&&BRI.win.closed) n=L.ventanaCerrada(n); }catch(x){}
+  if(n!==e){ BRI.est=n; brImpPintar(); }
+  if(L.esFinal(BRI.est.fase)||BRI.est.fase==='sinaviso'&&!(BRI.win&&!BRI.win.closed)) clearInterval(BRI.t);
+}
+function brImportar(){
+  var L=brImpLib(), plan=brImpPlan();
+  closeBrMenu();
+  BRI.plan=plan; clearInterval(BRI.t);
+  if(!plan.tipo){ BRI.est=null; BRI.msg='No se puede importar esta página. '+(plan.motivo||''); BRI.cls='err'; brImpPintar(); return; }
+  BRI.est=L.nueva(plan,Date.now()); BRI.msg=''; BRI.cls='';
+  var w=null; try{ w=window.open(plan.destino,L.VENTANA_IMPORTADOR); }catch(x){ w=null; }
+  BRI.win=w;
+  if(!w) BRI.est=L.bloqueada(BRI.est);
+  else BRI.t=setInterval(brImpTick,1000);
+  brImpPintar();
+}
+function brImpCerrar(){ var w=qs('#brImp'); if(w) w.hidden=true; clearInterval(BRI.t); }
+window.addEventListener('message',function(ev){
+  var L=brImpLib(); if(!L||!BRI.est||BRI.est.tipo!=='youtube') return;
+  if(!L.esAviso(ev.origin,ev.data,BRI.est.id)) return;
+  if(BRI.win&&ev.source&&ev.source!==BRI.win) return;
+  BRI.est=L.aplicarAviso(BRI.est,ev.data); brImpPintar();
+  if(L.esFinal(BRI.est.fase)) clearInterval(BRI.t);
+});
 function wireChrome(){
   if(wireChrome._on) return; wireChrome._on=true;
   brWireDrop();
+  qs('#brImpBtn').addEventListener('click',brImportar);
+  qs('#brImpRe').addEventListener('click',brImportar);
+  qs('#brImpOk').addEventListener('click',brImpCerrar);
+  qs('#brImpX').addEventListener('click',brImpCerrar);
+  qs('#brImpOpen').addEventListener('click',function(e){ e.preventDefault(); brAbrirReal(this.getAttribute('data-ext')); });
   brRenderTabs(); brRenderBk(); brInitBarra();
   var bar=qs('#br-menubar');
   bar.addEventListener('click',function(e){ var b=e.target.closest('[data-br-menu]'); if(!b) return; e.stopPropagation(); if(b.classList.contains('open')) closeBrMenu(); else openBrMenu(b.getAttribute('data-br-menu'),b); });
@@ -16012,6 +16090,8 @@ window.__win95WM={
   window.Win95NetscapeChrome = Win95NetscapeChrome;
   import * as Win95NetscapePortapapeles from '/win95-netscape-portapapeles-lib.mjs?v=20261211-pegar';
   window.Win95NetscapePortapapeles = Win95NetscapePortapapeles;
+  import * as Win95NetscapeImportar from '/win95-netscape-importar-lib.mjs?v=20261211-importar';
+  window.Win95NetscapeImportar = Win95NetscapeImportar;
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>
 <script type="module">

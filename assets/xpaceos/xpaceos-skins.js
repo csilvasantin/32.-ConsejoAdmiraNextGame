@@ -7,6 +7,9 @@
  *   ambos dominios se sincronizan por postMessage {type:"pan-tema", tema}.
  * «next» (/next, ?skin=next) es otro nombre de la skin xpaceos: misma skin, el nombre visible dice «NeXT» (se recuerda).
  * Cambio en vivo: Inicio → Ejecutar → /win95 · /generico · /next · /xpaceos · /matrix (mayúsculas y «/» opcionales).
+ * Skins de escritorio Linux (11-dic-2026, Carlos): zorin (barra blanca, lanzador centrado, ventanas claras redondeadas) y
+ *   xero (barra superior + dock flotante, ventanas translúcidas con semáforo). «/skin zorin» · «/skin xero» · «/skin win95»;
+ *   «/skin» o «apariencia» sin más abre el selector «Apariencia» (lo pinta assets/xpaceos/linux-skins.js). CSS: zorin.css / xero.css.
  * Persistencia: localStorage «admira-xpaceos-skin». Parámetros: ?skin=… (también ?tema=… / ?theme=…).
  *   · La URL manda sobre lo guardado y NO lo sobrescribe; el cambio por Ejecutar sí lo guarda.
  *   · matrix reutiliza el código existente (?tema=matrix, Win95DeusBoot.openMatrix / leaveAll): aquí solo se orquesta.
@@ -17,9 +20,13 @@
   "use strict";
   var KEY = "admira-xpaceos-skin";
   var KEY_ALIAS = "admira-xpaceos-alias";
-  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance"];
+  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero"];
+  var LINUX = { zorin: 1, xero: 1 };   // skins de escritorio Linux: núcleo + su hoja + extras de linux-skins.js
+  function esLinux(skin) { return LINUX.hasOwnProperty(skin); }
+  var CSS_V_LINUX = "?v=20261211-skins";
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
-    "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance" };
+    "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance",
+    zorin: "Zorin", xero: "Xero" };
   /* Partners de PortAventuraNeXT: mismos ids que los temas IP del mapa (portaventura-next · dmz/control/ip-themes.js). */
   var PA = {
     netflix:   { skin: "pa-netflix",   nombre: "Netflix",   mark: "NETFLIX",   ip: "Stranger Things · Hawkins",
@@ -50,7 +57,11 @@
     generico: "generico", generic: "generico",
     xpaceos: "xpaceos", xpace: "xpaceos",
     next: "xpaceos", nextos: "xpaceos", "next os": "xpaceos",
-    matrix: "matrix", matriz: "matrix", "matrix on": "matrix"
+    matrix: "matrix", matriz: "matrix", "matrix on": "matrix",
+    zorin: "zorin", "zorin os": "zorin", zorinos: "zorin",
+    xero: "xero", xerolinux: "xero", "xero linux": "xero",
+    /* «/skin» sin argumento y «apariencia»: no es una skin, abre el selector (set("selector") no cambia ni guarda nada) */
+    skin: "selector", tema: "selector", theme: "selector", apariencia: "selector", appearance: "selector"
   };
   /* Skins de cliente: «pa-netflix», «pa netflix», «portaventura netflix», «portaventuranext sony»… */
   Object.keys(PA).forEach(function (k) {
@@ -80,6 +91,7 @@
       var q = new URL(root.location.href).searchParams;
       var a = q.get("skin") || q.get("tema") || q.get("theme");
       var s = a ? (ALIAS[norm(a)] || URL_ALIAS[norm(a)] || null) : null;
+      if (s === "selector") s = null;   // ?skin=skin no es una skin
       if (s) { urlNext = s === "xpaceos" && /^next/.test(norm(a)); return s; }
       var m = String(q.get("matrix") || "").toLowerCase();
       if (m === "1" || m === "true" || m === "on") return "matrix";
@@ -92,7 +104,7 @@
   function cssLink(name) {
     var id = "xpaceos-css-" + name;
     if (root.document.getElementById(id)) return;
-    var href = CSS_BASE + name + ".css" + CSS_V;
+    var href = CSS_BASE + name + ".css" + (esLinux(name) ? CSS_V_LINUX : CSS_V);
     if (root.document.readyState === "loading") {
       root.document.write('<link id="' + id + '" rel="stylesheet" href="' + href + '">');
     } else {
@@ -118,7 +130,7 @@
   function aplicarCrt(skin) {
     var base = crtBase();
     var frameOff = base.frameOff, ext = base.ext;
-    if (skin === "xpaceos" || skin === "generico" || esPa(skin)) frameOff = true;   // sin marco de monitor beige
+    if (skin === "xpaceos" || skin === "generico" || esPa(skin) || esLinux(skin)) frameOff = true;   // sin marco de monitor beige
     if (skin === "generico" && movilNormal()) { ext = true; frameOff = true; } // escritorio a pantalla completa (modo Extended ya existente)
     var mov = skin === "generico" && movilNormal();
     html.classList.toggle("crt-frame-off", frameOff);
@@ -224,11 +236,11 @@
     guardarOrig();
     if (!orig) return;
     var side = root.document.querySelector("#smenu .side span");
-    var nom = skin === "generico" ? "Admira" : skin === "xpaceos" ? (aliasNext ? "NeXT" : "XpaceOS") : esPa(skin) ? "PortAventuraNeXT" : null;
+    var nom = skin === "generico" ? "Admira" : skin === "xpaceos" ? (aliasNext ? "NeXT" : "XpaceOS") : esPa(skin) ? "PortAventuraNeXT" : esLinux(skin) ? "AdmiraNeXT" : null;
     if (nom) {
       if (side) side.textContent = nom;
       root.document.querySelectorAll("#boot-frame .wname,#boot .wname").forEach(function (e) { e.textContent = nom; });
-      root.document.title = skin === "generico" ? "Admira" : esPa(skin) ? "PortAventuraNeXT · powered by " + PA[paId(skin)].nombre : nom + " · AdmiraNeXT";
+      root.document.title = skin === "generico" ? "Admira" : esPa(skin) ? "PortAventuraNeXT · powered by " + PA[paId(skin)].nombre : esLinux(skin) ? "AdmiraNeXT · " + LABEL[skin] : nom + " · AdmiraNeXT";
     } else {
       if (side && orig.side !== null && !html.classList.contains("xpaceos")) side.innerHTML = orig.side;
       orig.wname.forEach(function (p) { if (!html.classList.contains("xpaceos")) p[0].textContent = p[1]; });
@@ -267,16 +279,22 @@
   }
 
   function clases(skin) {
-    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
+    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "skin-zorin", "skin-xero", "skin-linux", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
     if (skin === "xpaceos" || skin === "generico") html.classList.add("skin-core", "skin-" + skin);
     if (esPa(skin)) html.classList.add("skin-core", "skin-pa");
-    if (skin === "xpaceos" || skin === "generico" || esPa(skin)) html.setAttribute("data-skin", skin); else html.removeAttribute("data-skin");
+    if (esLinux(skin)) html.classList.add("skin-core", "skin-linux", "skin-" + skin);
+    if (skin === "xpaceos" || skin === "generico" || esPa(skin) || esLinux(skin)) html.setAttribute("data-skin", skin); else html.removeAttribute("data-skin");
     try { if (new URL(root.location.href).searchParams.get("fx") === "0") html.classList.add("xp-fx0"); } catch (e) {}
   }
 
   /** Cambia de skin. opts.persist (por defecto true) guarda la elección; opts.initial = arranque sin tocar matrix. */
   function set(skin, opts) {
     opts = opts || {};
+    if (skin === "selector") {   // «/skin» sin argumento: abre «Apariencia» sin cambiar ni guardar la skin
+      var L = root.Win95LinuxSkins;
+      if (L && L.abrirApariencia) { try { L.abrirApariencia(); } catch (e) {} }
+      return { ok: true, skin: current, selector: true, message: "Apariencia: /skin win95 · /skin zorin · /skin xero (actual: " + nombre(current) + ")" };
+    }
     if (SKINS.indexOf(skin) < 0) return { ok: false, message: "Skin desconocida: «" + skin + "»." };
     var prev = current;
     var boot = root.Win95DeusBoot;
@@ -289,6 +307,7 @@
     aliasNext = skin === "xpaceos" && !!opts.next;
     if (skin === "xpaceos" || skin === "generico") { cssLink("core"); cssLink(skin); }
     if (esPa(skin)) { cssLink("core"); cssLink("pa"); }
+    if (esLinux(skin)) { cssLink("core"); cssLink(skin); }
     clases(skin);
     aplicarCrt(skin);
     marca(skin);
@@ -313,7 +332,7 @@
         root.history.replaceState({}, "", u.pathname + "?" + q.toString() + u.hash);
       }
     } catch (e) {}
-  } else if (start === "xpaceos" || start === "generico" || esPa(start)) {
+  } else if (start === "xpaceos" || start === "generico" || esPa(start) || esLinux(start)) {
     cssLink("core"); cssLink(esPa(start) ? "pa" : start);
     clases(start);
     aplicarCrt(start);
@@ -391,5 +410,5 @@
     return { ok: true, message: msg };
   }
 
-  root.XpaceOS = { PA: PA, partner: function () { var i = paId(current); return i && PA[i] ? PA[i] : null; }, acerca: acerca, accion: accion, SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; } };
+  root.XpaceOS = { PA: PA, partner: function () { var i = paId(current); return i && PA[i] ? PA[i] : null; }, acerca: acerca, accion: accion, SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; }, esLinux: esLinux };
 })(window);

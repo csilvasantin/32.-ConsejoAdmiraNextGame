@@ -127,7 +127,7 @@ test("xpaceos-os: autocompletado de Ejecutar (skins primero, sin acentos, sin ba
   assert.equal(os.sugerencias("MA")[0].c, "/matrix");
   assert.equal(os.sugerencias("").length, 0);
   assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "next"));
-  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 9); // + 4 skins de cliente PortAventuraNeXT
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 11); // + 4 skins de cliente PortAventuraNeXT + zorin y xero
   assert.equal(os.sugerencias("/pa-n")[0].c, "/pa-netflix");
 });
 
@@ -200,4 +200,23 @@ test("mapa del escritorio: #paMap con el plano del partner, se quita al salir de
   assert.equal(byId.paMap.href, "https://www.portaventuranext.com/dmz/control/visualizador/?tema=sony");
   win.XpaceOS.set("win95");
   assert.equal(byId.paMap, undefined);
+});
+
+test("skins Linux zorin/xero: /skin <x>, selector sin argumento, clases y persistencia", () => {
+  const { win, clases, store } = entorno();
+  const X = win.XpaceOS, p = X.parseCommand;
+  assert.equal(p("/skin Zorin"), "zorin"); assert.equal(p("/SKIN XERO"), "xero"); assert.equal(p("/skin win95"), "win95");
+  assert.equal(p("zorin os"), "zorin"); assert.equal(p("/xerolinux"), "xero");
+  assert.equal(p("/skin"), "selector"); assert.equal(p("apariencia"), "selector");
+  assert.equal(X.set("zorin").ok, true);
+  assert.ok(clases.has("skin-core") && clases.has("skin-linux") && clases.has("skin-zorin") && clases.has("crt-frame-off"));
+  assert.equal(store["admira-xpaceos-skin"], "zorin");
+  const r = X.set("selector");   // no cambia ni guarda
+  assert.equal(r.ok, true); assert.equal(r.selector, true); assert.equal(X.current(), "zorin"); assert.equal(store["admira-xpaceos-skin"], "zorin");
+  X.set("xero"); assert.ok(clases.has("skin-xero") && !clases.has("skin-zorin"));
+  X.set("win95"); assert.ok(!clases.has("skin-core") && !clases.has("skin-linux") && !clases.has("skin-xero"));
+  assert.equal(store["admira-xpaceos-skin"], "win95");
+  assert.equal(entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "xero" }).win.XpaceOS.current(), "xero");
+  assert.equal(entorno("https://www.admira.live/windows95/?skin=zorin").win.XpaceOS.current(), "zorin");
+  assert.equal(entorno("https://www.admira.live/windows95/?skin=skin").win.XpaceOS.current(), "win95");
 });

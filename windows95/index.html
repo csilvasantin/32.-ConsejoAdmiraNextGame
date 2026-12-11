@@ -51,6 +51,10 @@ html.booting #crt-ui{display:none!important}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 body{-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}   /* Netscape «Chrome disfrazado» (t1532u): copiar/pegar/seleccionar en cualquier campo; Safari/WebKit no pega con user-select:none heredado */
+#brDrop{display:none;position:absolute;left:0;right:0;top:18px;bottom:0;z-index:60;background:rgba(0,0,128,.18);border:2px dashed #000080;align-items:center;justify-content:center;text-align:center;color:#000080;font:bold 13px Tahoma,"MS Sans Serif",Arial,sans-serif;pointer-events:auto}
+#brDrop.on{display:flex}
+#brDrop span{background:#ffffe1;border:1px solid #000;padding:6px 12px;box-shadow:2px 2px #000}
 /* t428u: el cursor permanece visible también en el modo attract / cartelería */
 #stage{position:absolute;left:0;top:0;width:640px;height:480px;transform-origin:0 0;overflow:hidden;background:#008080;font-family:Tahoma,"MS Sans Serif",Verdana,Arial,sans-serif;font-size:11px;color:#000}
 canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
@@ -2670,6 +2674,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="brloc"><span class="brlbl">Dirección:</span><span class="omni" id="brOmni"><svg class="lk" viewBox="0 0 11 12"><rect x=".5" y="5.5" width="10" height="6" fill="#ffd800" stroke="#000"/><path d="M2.5 5.5V4a3 3 0 0 1 6 0v1.5" fill="none" stroke="#000"/></svg><input class="fin" id="brUrl" type="text" spellcheck="false" autocomplete="off" aria-label="Barra de direcciones" placeholder="Busca o escribe una dirección web"></span><button class="btn" id="brGoBtn" title="Ir a la dirección">Ir</button><button class="btn" id="brGoDrop" title="Sitios de AdmiraNeXT" aria-label="Desplegar Ir">▾</button><button class="btn star" id="brStar" title="Añadir a marcadores">☆</button></div>
       <div class="brdir" id="brDir"><button class="btn" data-dgo="novedades">Novedades</button><span class="bksep"></span><span id="brBk" style="display:contents"></span><button class="btn" id="brBkMore" title="Más marcadores">»</button></div>
       <div class="brview" id="brView"><div class="page" id="brPage"></div></div>
+      <div id="brDrop" aria-hidden="true"><span>Suelta aquí el enlace o el texto para abrirlo en Netscape</span></div>
       <div class="brstat"><div class="key"><svg viewBox="0 0 14 14"><circle cx="4.5" cy="7" r="3" fill="#ffd800" stroke="#000"/><path d="M7.5 7h5M10 7v3M12 7v2" stroke="#000" stroke-width="1.5"/></svg></div><div id="brSt">Sin conexión</div><div class="brprog"><i id="brProg"></i></div></div>
       <div id="brFsHint" hidden>Pulsa Esc para salir de pantalla completa</div>
       <div id="brDemoFs" hidden><button type="button" class="btn" id="brDemoNative">Pantalla completa del navegador</button><button type="button" class="btn" id="brDemoExit">Volver al escritorio (Esc)</button></div>
@@ -4552,7 +4557,14 @@ function buildDesktop(){
   // clic derecho (o pulsación larga en pantalla táctil) sobre el escritorio → menú contextual
   wireMarquee(desk,function(p){ DM.parent=null; openDeskMenu(p.x,p.y); });
   desk.addEventListener('contextmenu',function(e){ if(e.target!==desk) return; selectIcon(null); var p=toStage(e); DM.parent=null; openDeskMenu(p.x,p.y); });
-  document.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+  // Menú nativo (Cortar/Copiar/Pegar/Seleccionar todo) en los campos de texto; en el resto del escritorio sigue sin menú del navegador.
+  document.addEventListener('contextmenu',function(e){ if(e.defaultPrevented) return; if(brEsCampoTexto(e.target)) return; e.preventDefault(); });
+}
+function brEsCampoTexto(el){
+  var P=window.Win95NetscapePortapapeles; if(P&&P.esCampoDeTexto) return P.esCampoDeTexto(el);
+  if(!el||el.nodeType!==1) return false; var tg=String(el.tagName||'').toUpperCase();
+  if(tg==='TEXTAREA') return true; if(tg==='INPUT') return /^(|text|search|url|tel|email|password|number)$/i.test(el.getAttribute('type')||'');
+  return el.isContentEditable===true;
 }
 var ICON_DEFS=[], DRAG=null;
 function toStage(e){ var r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left)/SCALE, y:(e.clientY-r.top)/SCALE}; }
@@ -5315,6 +5327,7 @@ function wireFsKeys(){
   if(wireFsKeys._on) return; wireFsKeys._on=true;
   document.addEventListener('keydown',function(e){
     if(e.target&&(e.target.closest&&(e.target.closest('input,textarea,[contenteditable],#nt,.ren')))) return;
+    if(typeof brAtajoPortapapeles==='function'&&brAtajoPortapapeles(e)) return;   // Netscape activo: Ctrl/⌘+V/A/C van a la barra de direcciones, no a «pegar iconos»
     if((e.key==='Delete'||(e.key==='Backspace'&&e.metaKey))&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampRemoveSelected(); return; }   // #7867
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='z'||e.key==='Z')&&typeof __amp.AMP_UNDO!=='undefined'&&__amp.AMP_UNDO.length&&typeof ampListHasFocus==='function'&&(ampListHasFocus()||(__amp.AMP_LIST_FOCUS&&!CONFIG.tracks.length))){ e.preventDefault(); ampUndoRemove(); return; }   // #8030
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='s'||e.key==='S')&&typeof ampListHasFocus==='function'&&ampListHasFocus()){ e.preventDefault(); ampSaveM3u(); return; }   // #8012
@@ -8930,7 +8943,7 @@ function brAbrirPestañaChrome(url){
   try{ window.open(url,'_blank'); }catch(e){}
   brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(url),0);
 }
-function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } var p=PAGES[key]; if(p&&p.web&&!brEsDemo(p)&&brOpenMode(p).mode==='chrome'){ brAbrirPestañaChrome(p.url); return; } BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
+function brGo(key){ if(!PAGES[key]) return; if(!BR.online){ BR.pend=key; if(!BR.dialing) dialUp(); return; } var p=PAGES[key]; BR.autoAbrir=!!(p&&p.web); BR.hist=BR.hist.slice(0,BR.pos+1); BR.hist.push(key); BR.pos=BR.hist.length-1; brLoad(key); }
 async function brLoad(key){
   var id=++BR.loadId, p=PAGES[key], fast=p.era===26, host=brHost(p.url);
   if(BR.demoFs) brExitFs();
@@ -9109,6 +9122,7 @@ function brYoutube95Html(t){
     '<a class="btn" data-ext="https://www.youtube.com/">Abrir YouTube en ventana nueva ↗</a>'+
     '</div></div>';
 }
+function brEmbedSrc(t){ var P=brPortapapeles(); return (P&&P.conAutoplay&&t.provider==='youtube')?P.conAutoplay(t.src):t.src; }   // el vídeo pegado arranca solo dentro de la ventana
 function brEmbedHtml(t,p){
   var host=esc(brHost(p.url));
   var fs=t.aspect==='16:9'||t.aspect==='page';
@@ -9118,7 +9132,7 @@ function brEmbedHtml(t,p){
     '<div class="webbar"><span>🔒 '+host+'</span>'+(fs?'<a data-br-fs="1">Pantalla completa</a>':'')+
     '<a data-ext="'+esc(p.url)+'">Abrir en pestaña nueva ↗</a></div>'+
     '<div class="embstage"><div class="'+box+'">'+
-    '<iframe id="brWeb" title="'+esc(t.title||host)+'" src="'+esc(t.src)+'" referrerpolicy="origin-when-cross-origin" allow="'+allow+'" allowfullscreen></iframe>'+
+    '<iframe id="brWeb" title="'+esc(t.title||host)+'" src="'+esc(brEmbedSrc(t))+'" referrerpolicy="origin-when-cross-origin" allow="'+allow+'" allowfullscreen></iframe>'+
     '</div></div></div>';
 }
 function brBlockedHtml(t,p){
@@ -9213,7 +9227,8 @@ function brExtVersion(){
 }
 function brChromeClose(){ BRC.win=null; BRC.pend=null; BRC.state='none'; BRC.parked=''; }
 function brChromeAfterHtml(p){
-  if(p&&p.web&&p.mode==='chrome'&&!brEsDemo(p)) brAbrirPestañaChrome(p.url);
+  // La pestaña real se abre UNA vez, al navegar (Intro, enlace, soltar). Atrás, Adelante y Recargar solo muestran la tarjeta.
+  if(p&&p.web&&p.mode==='chrome'&&!brEsDemo(p)&&BR.autoAbrir){ BR.autoAbrir=false; brAbrirPestañaChrome(p.url); }
   if(p&&p.mode==='iframe') brWatchIframe(p);
   var frame=qs('#brWeb'), id=BR.loadId;
   if(frame&&brEsDemo(p)){
@@ -9235,11 +9250,11 @@ function brFrameCheck(p){
       if(d&&d.ok) BRC.verdicts[brHost(p.url).toLowerCase()]=v;
       p.verdict=v;
       if(brOpenMode(p).mode==='chrome'&&!brEsDemo(p)){
-        brAbrirPestañaChrome(p.url);
-        if(BR.hist[BR.pos]===key){ BR.hist.splice(BR.pos,1); BR.pos=Math.max(-1,BR.hist.length-1); }
-        var prev=BR.pos>=0?BR.hist[BR.pos]:null;
-        if(prev) brLoad(prev);
-        else { BR.page=null; qs('#brPage').innerHTML=''; brStatus('Abierto en una pestaña nueva de Chrome: '+brHost(p.url),0); }
+        // No se deja incrustar: página «estilo Netscape» con el botón para abrirla en una pestaña real (nunca pantalla en blanco).
+        p.mode='chrome';
+        var area=qs('#brPage'); if(area) area.innerHTML=brIframeAvisoHtml(p,'blocked');
+        brChromeAfterHtml(p);
+        brStatus('No se puede mostrar aquí · '+brHost(p.url),0);
         return;
       }
       var box=qs('#brPage'); if(!box) return;
@@ -9282,7 +9297,7 @@ function brResolver(txt){
   if(/^(localhost|[^\s\/]+\.[a-z]{2,})(:\d+)?(\/\S*)?$/i.test(t)) return brPaginaWeb('https://'+t);
   return brPaginaBusqueda(t);
 }
-function brNavegar(txt){ var k=brResolver(txt); if(!k) return; closeBrMenu(); try{ qs('#brUrl').blur(); }catch(e){} brGo(k); }
+function brNavegar(txt){ var k=brResolver(txt); if(!k) return; closeBrMenu(); brGo(k); }   // la barra conserva el foco: el siguiente Ctrl/⌘+V sigue pegando
 function brIrSitio(h){
   var s=brSitio(h); if(!s) return;
   closeBrMenu();
@@ -9296,7 +9311,7 @@ function brIrSitio(h){
 }
 function brAbrirReal(url){ if(!/^https?:\/\//i.test(String(url||''))) return; try{ window.open(url,'_blank','noopener,noreferrer'); }catch(e){} brStatus('Abierto en una pestaña nueva: '+brHost(url),0); }
 function brSecure(u){ var o=qs('#brOmni'); if(o) o.classList.toggle('sec',/^https:/i.test(u||'')); }
-function brSetUrl(p){ var i=qs('#brUrl'); if(!i) return; i.value=p.url||''; brSecure(p.url); brStarPaint(); }
+function brSetUrl(p){ var i=qs('#brUrl'); if(!i) return; i.value=p.url||''; brSecure(p.url); brStarPaint(); if(document.activeElement===i){ try{ i.select(); }catch(e){} } }
 function brFocoOmni(){ var i=qs('#brUrl'); if(!i) return; i.focus(); try{ i.select(); }catch(e){} }
 function brAtras(){ if(BR.pos>0){ BR.pos--; brLoad(BR.hist[BR.pos]); } }
 function brAdelante(){ if(BR.pos<BR.hist.length-1){ BR.pos++; brLoad(BR.hist[BR.pos]); } }
@@ -9363,12 +9378,12 @@ function openBrMenu(kind,btn,anchor){
   var off=!BR.online;
   var menus={
     archivo:[{l:'Nueva pestaña',acc:'Ctrl+T',fn:function(){ brNuevaTab(); }},{l:'Abrir en una pestaña real',acc:'↗',dis:!brUrlActual(),fn:function(){ brAbrirReal(brUrlActual()); }},{l:'Cerrar pestaña',acc:'Ctrl+W',fn:function(){ brCierraTab(BR.tab); }},{sep:1},{l:'Salir',fn:closeBrowser}],
-    edicion:[{l:'Ir a la barra de direcciones',acc:'Ctrl+L',fn:brFocoOmni},{l:'Copiar dirección',dis:!brUrlActual(),fn:function(){ try{ navigator.clipboard.writeText(brUrlActual()); brStatus('Dirección copiada',0); }catch(e){} }}],
+    edicion:[{l:'Cortar',acc:'Ctrl+X',fn:function(){ brCopiarBarra(true); }},{l:'Copiar',acc:'Ctrl+C',fn:function(){ brCopiarBarra(false); }},{l:'Pegar',acc:'Ctrl+V',fn:function(){ brPegarBarra(false); }},{l:'Pegar y navegar',fn:function(){ brPegarBarra(true); }},{l:'Seleccionar todo',acc:'Ctrl+A',fn:brFocoOmni},{sep:1},{l:'Ir a la barra de direcciones',acc:'Ctrl+L',fn:brFocoOmni},{l:'Copiar dirección',dis:!brUrlActual(),fn:function(){ try{ navigator.clipboard.writeText(brUrlActual()); brStatus('Dirección copiada',0); }catch(e){} }}],
     ver:[{l:'Recargar',acc:'F5',dis:!BR.page,fn:brReload},{l:'Detener',acc:'Esc',dis:BR.loaded||!BR.page||brIsFs(),fn:brStop},{l:'Pantalla completa',acc:'F11',fn:brToggleFs},{sep:1},{l:(brBarOculta()?'Mostrar':'Ocultar')+' barra de marcadores',fn:brToggleBarra}],
     ir:[{l:'Atrás',acc:'Alt+←',dis:BR.pos<=0,fn:brAtras},{l:'Adelante',acc:'Alt+→',dis:BR.pos>=BR.hist.length-1,fn:brAdelante},{l:'Inicio',acc:'Alt+Inicio',fn:brInicio},{sep:1}].concat(brItemsSitios(),(function(){ var h=brItemsHistorial(); return h.length?[{sep:1}].concat(h):[]; })()),
     marcadores:[{l:(brEsMarcado(brUrlActual())?'Quitar':'Añadir')+' esta página',acc:'Ctrl+D',dis:!brUrlActual(),fn:brMarcar},{sep:1}].concat(brItemsSitios(),brMarcadoresPropios().map(function(mk){ return {l:mk.title||brHost(mk.url),fn:function(){ brGo(brPaginaWeb(mk.url)); }}; })),
     opciones:[{l:'Página de inicio: AdmiraNeXT 1997',fn:brInicio},{l:'Instalar Admira Netscape…',fn:function(){ brGo('instalar'); }},{l:(brBarOculta()?'Mostrar':'Ocultar')+' barra de marcadores',fn:brToggleBarra}],
-    ayuda:[{l:'Atajos de teclado',fn:function(){ msgBox('Atajos','Ctrl+L  barra de direcciones\nCtrl+T  nueva pestaña · Ctrl+W  cerrar pestaña\nAlt+← / Alt+→  atrás / adelante\nF5  recargar · Esc  detener · F11  pantalla completa\nEsc  sale de pantalla completa · Ctrl+D  marcador','info'); }},{l:'Acerca de Netscape Navigator',fn:function(){ msgBox('Acerca de','Netscape Navigator · edición 1997 → 2026\nCon pestañas, barra de direcciones inteligente\ny los sitios de AdmiraNeXT a un clic.','info'); }}],
+    ayuda:[{l:'Atajos de teclado',fn:function(){ msgBox('Atajos','Ctrl+L  barra de direcciones\nCtrl+T  nueva pestaña · Ctrl+W  cerrar pestaña\nAlt+← / Alt+→  atrás / adelante\nF5  recargar · Esc  detener · F11  pantalla completa\nEsc  sale de pantalla completa · Ctrl+D  marcador\nCtrl+V / ⌘V  pegar en la barra · Ctrl+C / ⌘C  copiar la dirección\nClic derecho en la barra: Cortar, Copiar, Pegar\nArrastra un enlace a la ventana para abrirlo','info'); }},{l:'Acerca de Netscape Navigator',fn:function(){ msgBox('Acerca de','Netscape Navigator · edición 1997 → 2026\nCon pestañas, barra de direcciones inteligente\ny los sitios de AdmiraNeXT a un clic.','info'); }}],
     mas:[{l:'Lo más cool',fn:function(){ brGo('cool'); }},{l:'Personas',fn:function(){ brGo('libro'); }},{l:'Buscar en la red',fn:brFocoOmni},{l:'Software',fn:function(){ msgBox('Software','Netscape Navigator 4.0 beta (18 MB)\nTiempo estimado de descarga: 1 h 52 min.','info'); }}].concat(brMarcadoresPropios().length?[{sep:1}].concat(brMarcadoresPropios().map(function(mk){ return {l:mk.title||brHost(mk.url),fn:function(){ brGo(brPaginaWeb(mk.url)); }}; })):[])
   };
   var items=menus[kind]; if(!items) return;
@@ -9390,8 +9405,71 @@ function openBrMenu(kind,btn,anchor){
   left=Math.max(2,Math.min(left,w.clientWidth-m.offsetWidth-2));
   m.style.left=left+'px'; m.style.top=top+'px'; m.setAttribute('data-kind',kind);
 }
+/* ---------- Portapapeles y arrastrar-y-soltar del Netscape «Chrome disfrazado» (Carlos t1532u · 11-dic-2026) ----------
+ * Pegar con Ctrl/⌘+V, clic derecho → Pegar (menú nativo), Edición → Pegar / Pegar y navegar, y soltar un enlace sobre la
+ * ventana. Lógica pura en win95-netscape-portapapeles-lib.mjs (esCampoDeTexto, textoParaBarra, textoDeArrastre, conAutoplay). */
+function brActivo(){ var w=qs('#brw'); return !!(BR.open&&w&&w.style.display!=='none'&&!w.classList.contains('inactive')); }
+function brPortapapeles(){ return window.Win95NetscapePortapapeles||null; }
+function brTextoBarra(t){ var P=brPortapapeles(); if(P&&P.textoParaBarra) return P.textoParaBarra(t); var l=String(t||'').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean)[0]||''; return {tipo:l?'texto':'vacio',texto:l}; }
+function brCopiarTexto(t){ try{ return navigator.clipboard.writeText(t); }catch(e){ return Promise.reject(e); } }
+function brCopiarBarra(corte){
+  var i=qs('#brUrl'); if(!i) return;
+  var a=i.selectionStart, b=i.selectionEnd, txt=(a!==b)?i.value.slice(a,b):i.value;
+  if(!txt){ brStatus('No hay nada que copiar',0); return; }
+  brCopiarTexto(txt).then(function(){ brStatus(corte?'Cortado':'Copiado',0); if(corte){ i.focus(); if(a!==b){ i.setRangeText('',a,b,'start'); } else { i.value=''; } } })
+    .catch(function(){ i.focus(); try{ i.select(); document.execCommand(corte?'cut':'copy'); }catch(e){} });
+}
+function brPegarBarra(ir){
+  var i=qs('#brUrl'); if(!i) return;
+  var rd=navigator.clipboard&&navigator.clipboard.readText;
+  function sinAcceso(){ brFocoOmni(); brStatus('El navegador no deja leer el portapapeles desde el menú: pulsa Ctrl+V (⌘V) con la barra seleccionada',0); }
+  if(!rd){ sinAcceso(); return; }
+  navigator.clipboard.readText().then(function(t){
+    var r=brTextoBarra(t); if(r.tipo==='vacio'){ brStatus('El portapapeles está vacío',0); return; }
+    i.focus(); i.value=r.texto; brSecure(r.texto);
+    if(ir) brNavegar(r.texto); else { try{ i.select(); }catch(e){} brStatus('Pegado en la barra de direcciones',0); }
+  }).catch(sinAcceso);
+}
+// Atajos con Netscape activo y el foco fuera de un campo (p. ej. tras hacer clic en la página): llevan a la barra, no a «pegar iconos».
+function brAtajoPortapapeles(e){
+  if(!brActivo()||e.altKey||!(e.ctrlKey||e.metaKey)) return false;
+  var i=qs('#brUrl'); if(!i) return false;
+  var k=String(e.key||'').toLowerCase();
+  if(k==='v'){ i.focus(); try{ i.select(); }catch(_){} return true; }   // sin preventDefault: el pegado nativo cae en la barra
+  if(k==='a'){ e.preventDefault(); i.focus(); try{ i.select(); }catch(_){} return true; }
+  if(k==='c'&&!(window.getSelection&&String(window.getSelection()))){ var u=brUrlActual(); if(!u) return false; e.preventDefault(); brCopiarTexto(u).then(function(){ brStatus('Dirección copiada',0); }).catch(function(){}); return true; }
+  return false;
+}
+// Soltar un enlace (o texto) sobre la ventana: abre la dirección o busca. La zona de soltar tapa el iframe mientras se arrastra.
+function brWireDrop(){
+  var w=qs('#brw'), dz=qs('#brDrop'); if(!w||!dz||brWireDrop._on) return; brWireDrop._on=true;
+  var tHide=0;
+  function conTexto(dt){ var P=brPortapapeles(); if(P&&P.arrastreConTexto) return P.arrastreConTexto(dt); var t=dt&&dt.types?Array.prototype.slice.call(dt.types):[]; return t.indexOf('text/uri-list')>=0||t.indexOf('text/plain')>=0; }
+  function ocultar(){ clearTimeout(tHide); dz.classList.remove('on'); }
+  function armar(){ clearTimeout(tHide); dz.classList.add('on'); tHide=setTimeout(ocultar,700); }
+  function visible(){ return !!(BR.open&&w.style.display!=='none'); }
+  document.addEventListener('dragenter',function(e){ if(visible()&&conTexto(e.dataTransfer)) armar(); });
+  document.addEventListener('dragover',function(e){
+    if(!visible()||!conTexto(e.dataTransfer)) return;
+    armar();
+    if(w.contains(e.target)){ e.preventDefault(); try{ e.dataTransfer.dropEffect='copy'; }catch(_){} }
+  });
+  document.addEventListener('dragleave',function(e){ if(!e.relatedTarget) ocultar(); });
+  document.addEventListener('dragend',ocultar);
+  document.addEventListener('drop',function(e){
+    var dentro=w.contains(e.target); ocultar();
+    if(!dentro||!visible()||!conTexto(e.dataTransfer)) return;
+    var P=brPortapapeles(), t=P&&P.textoDeArrastre?P.textoDeArrastre(e.dataTransfer):String((e.dataTransfer&&e.dataTransfer.getData('text/plain'))||'').trim();
+    e.preventDefault();
+    if(!t){ brStatus('Lo soltado no es una dirección ni un texto',0); return; }
+    var i=qs('#brUrl'); if(i){ i.value=t; }
+    brStatus('Soltado: '+t.slice(0,80),0);
+    brNavegar(t);
+  });
+}
 function wireChrome(){
   if(wireChrome._on) return; wireChrome._on=true;
+  brWireDrop();
   brRenderTabs(); brRenderBk(); brInitBarra();
   var bar=qs('#br-menubar');
   bar.addEventListener('click',function(e){ var b=e.target.closest('[data-br-menu]'); if(!b) return; e.stopPropagation(); if(b.classList.contains('open')) closeBrMenu(); else openBrMenu(b.getAttribute('data-br-menu'),b); });
@@ -15932,6 +16010,8 @@ window.__win95WM={
      Lógica pura en win95-netscape-chrome-lib.mjs; el cableado vive en el bloque «Chrome real» de arriba. */
   import * as Win95NetscapeChrome from '/win95-netscape-chrome-lib.mjs?v=20261130-iframe-aviso';
   window.Win95NetscapeChrome = Win95NetscapeChrome;
+  import * as Win95NetscapePortapapeles from '/win95-netscape-portapapeles-lib.mjs?v=20261211-pegar';
+  window.Win95NetscapePortapapeles = Win95NetscapePortapapeles;
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>
 <script type="module">

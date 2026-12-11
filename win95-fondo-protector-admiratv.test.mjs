@@ -31,3 +31,12 @@ test('Protector «Player de admira.tv»: opción nueva, los demás siguen, URL r
   assert.match(html, /if\(SS\.tv\) ssStopTv\(\);/);
   assert.match(html, /#ssTv iframe\{[^}]*pointer-events:none/);   // el ratón llega a Win95 y sale del protector
 });
+
+test('ajustes r528: protector 16:9 que cubre la pantalla, vista previa con el modo de fondo, logotipo expandido', () => {
+  assert.match(html, /function ssTvAjustar\(\)/);
+  assert.match(html, /var w=Math\.max\(W, H\*16\/9\), h=w\*9\/16;/);
+  assert.match(html, /#ssTv iframe\{[^}]*left:50%;top:50%/);
+  assert.match(html, /dst\.classList\.toggle\('fondo-'\+x, wall\.classList\.contains\('fondo-'\+x\)\)/);
+  assert.match(html, /#wall\.fondo-expandido \.art\{width:92%;height:92%/);
+  assert.match(html, /id="dispw" class="win dlg" style="left:140px;top:8px/);
+});

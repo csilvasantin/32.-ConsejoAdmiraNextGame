@@ -27,7 +27,8 @@
   var COMANDOS = [
     { c: "/win95", d: "Skin Win95 clásico (la de siempre)", skin: "win95" },
     { c: "/generico", d: "Skin Genérico (app de Admira, sin marca)", skin: "generico" },
-    { c: "/next", d: "Skin NeXT (HUD tecnológico)", skin: "next" },
+    { c: "/next", d: "Skin NeXTSTEP (Dock vertical, menú flotante, ventanas negras)", skin: "nextstep" },
+    { c: "/nextos", d: "Skin NeXT (HUD tecnológico de XpaceOS)", skin: "nextos" },
     { c: "/xpaceos", d: "Skin XpaceOS (la misma, con su nombre)", skin: "xpaceos" },
     { c: "/matrix", d: "Skin Matrix", skin: "matrix" },
     { c: "/zorin", d: "Skin Zorin (barra blanca, lanzador centrado, ventanas claras)", skin: "zorin" },
@@ -36,9 +37,10 @@
     { c: "/pa-sony", d: "PortAventuraNeXT × Sony (skin de cliente)", skin: "pa-sony" },
     { c: "/pa-universal", d: "PortAventuraNeXT × Universal (skin de cliente)", skin: "pa-universal" },
     { c: "/pa-skydance", d: "PortAventuraNeXT × Skydance (skin de cliente)", skin: "pa-skydance" },
-    { c: "/skin", d: "Apariencia: elegir skin (Win95 · Zorin · Xero)" },
+    { c: "/skin", d: "Apariencia: elegir skin (Win95 · Zorin · Xero · NeXTSTEP)" },
     { c: "/skin zorin", d: "Skin Zorin" },
     { c: "/skin xero", d: "Skin Xero" },
+    { c: "/skin next", d: "Skin NeXTSTEP" },
     { c: "/skin win95", d: "Volver al Win95 de siempre" },
     { c: "skins", d: "Lista de skins y de skins de cliente" },
     { c: "acerca", d: "Acerca de esta skin (marca y partner)" },
@@ -75,11 +77,11 @@
   function skinActual() {
     var X = root.XpaceOS; if (!X) return "win95";
     var s = X.current();
-    return s === "xpaceos" ? (X.isNext && X.isNext() ? "next" : "xpaceos") : s;
+    return s === "xpaceos" ? (X.isNext && X.isNext() ? "nextos" : "xpaceos") : s;
   }
   var TEXTO_ATAJOS =
-    "Skins (se recuerdan): /win95 · /generico · /next (NeXT) · /xpaceos · /matrix · /zorin · /xero\n" +
-    "  /skin zorin · /skin xero · /skin win95 · /skin (o «apariencia») abre el selector\n" +
+    "Skins (se recuerdan): /win95 · /generico · /next (NeXTSTEP) · /nextos (HUD NeXT) · /xpaceos · /matrix · /zorin · /xero\n" +
+    "  /skin zorin · /skin xero · /skin next · /skin win95 · /skin (o «apariencia») abre el selector\n" +
     "Skins de cliente PortAventuraNeXT: /pa-netflix · /pa-sony · /pa-universal · /pa-skydance (también «portaventura netflix»…)\n" +
     "  «acerca» · «mapa» · «mapa3d» · «skins» (en una skin de cliente abren el mapa con su partner)\n" +
     "Teclado de ventanas (" + MOD + " + tecla):\n" +
@@ -92,7 +94,7 @@
     var c = norm(raw);
     if (c === "atajos" || c === "teclas" || c === "shortcuts" || c === "comandos" || c === "commands") return { ok: true, action: "help", text: TEXTO_ATAJOS, raw: String(raw || "") };
     if (c === "skins" || c === "skin" || c === "pa" || c === "portaventura" || c === "portaventuranext" || c === "clientes")
-      return { ok: true, action: "help", text: "Skins: /win95 · /generico · /next · /xpaceos · /matrix · /zorin · /xero (también /skin zorin…)\nSkins de cliente (PortAventuraNeXT · powered by…): /pa-netflix · /pa-sony · /pa-universal · /pa-skydance\nActual: " + (root.XpaceOS ? root.XpaceOS.nombre() : "Win95"), raw: String(raw || "") };
+      return { ok: true, action: "help", text: "Skins: /win95 · /generico · /next (NeXTSTEP) · /nextos · /xpaceos · /matrix · /zorin · /xero (también /skin zorin…)\nSkins de cliente (PortAventuraNeXT · powered by…): /pa-netflix · /pa-sony · /pa-universal · /pa-skydance\nActual: " + (root.XpaceOS ? root.XpaceOS.nombre() : "Win95"), raw: String(raw || "") };
     if ((c === "acerca" || c === "about" || c === "acerca de") && root.XpaceOS && root.XpaceOS.acerca) return { ok: true, action: "help", text: root.XpaceOS.acerca(), raw: String(raw || "") };
     if (c === "mapa" || c === "map" || c === "mapa3d" || c === "mapa 3d" || c === "map3d") return { ok: true, action: "xpa", xpa: /3d/.test(c) ? "mapa3d" : "mapa", raw: String(raw || "") };
     return null;

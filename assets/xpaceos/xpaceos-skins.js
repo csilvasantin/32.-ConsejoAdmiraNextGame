@@ -5,7 +5,10 @@
  *   Comparten estado con el mapa de PortAventuraNeXT (portaventuranext.com, otro repo y otro dominio): el mapa usa ?tema=<partner>
  *   (netflix|universal|sony|skydance), y aquí ?tema=<partner> (también ?skin=pa-<partner>) aplica la skin; entre ventanas de
  *   ambos dominios se sincronizan por postMessage {type:"pan-tema", tema}.
- * «next» (/next, ?skin=next) es otro nombre de la skin xpaceos: misma skin, el nombre visible dice «NeXT» (se recuerda).
+ * «nextos» (/nextos, y ?skin=next en la URL por los pases de invitado de admiranext.com) es otro nombre de la skin xpaceos:
+ *   misma skin, el nombre visible dice «NeXT» (se recuerda).
+ * Fase 3 (11-dic-2026 23:35, Carlos): «/next», «/skin next», «/skin nextstep» → skin de escritorio NeXTSTEP (Dock vertical,
+ *   menú flotante, ventanas negras/grises, iconos propios). CSS nextstep.css + linux-apps.css; DOM propio en nextstep-skin.js.
  * Cambio en vivo: Inicio → Ejecutar → /win95 · /generico · /next · /xpaceos · /matrix (mayúsculas y «/» opcionales).
  * Skins de escritorio Linux (11-dic-2026, Carlos): zorin (barra blanca, lanzador centrado, ventanas claras redondeadas) y
  *   xero (barra superior + dock flotante, ventanas translúcidas con semáforo). «/skin zorin» · «/skin xero» · «/skin win95»;
@@ -20,14 +23,14 @@
   "use strict";
   var KEY = "admira-xpaceos-skin";
   var KEY_ALIAS = "admira-xpaceos-alias";
-  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero"];
-  var LINUX = { zorin: 1, xero: 1 };   // skins de escritorio Linux: núcleo + su hoja + linux-apps.css + extras de linux-skins.js
+  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero", "nextstep"];
+  var LINUX = { zorin: 1, xero: 1, nextstep: 1 };   // skins de escritorio (Linux y NeXTSTEP): núcleo + su hoja + linux-apps.css + extras de linux-skins.js
   function esLinux(skin) { return LINUX.hasOwnProperty(skin); }
-  var CSS_LINUX = { zorin: 1, xero: 1, "linux-apps": 1 };
-  var CSS_V_LINUX = "?v=20261211-f2";
+  var CSS_LINUX = { zorin: 1, xero: 1, nextstep: 1, "linux-apps": 1 };
+  var CSS_V_LINUX = "?v=20261211-f3";
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
     "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance",
-    zorin: "Zorin", xero: "Xero" };
+    zorin: "Zorin", xero: "Xero", nextstep: "NeXTSTEP" };
   /* Partners de PortAventuraNeXT: mismos ids que los temas IP del mapa (portaventura-next · dmz/control/ip-themes.js). */
   var PA = {
     netflix:   { skin: "pa-netflix",   nombre: "Netflix",   mark: "NETFLIX",   ip: "Stranger Things · Hawkins",
@@ -57,7 +60,8 @@
     win95: "win95", clasico: "win95", classic: "win95", normal: "win95",
     generico: "generico", generic: "generico",
     xpaceos: "xpaceos", xpace: "xpaceos",
-    next: "xpaceos", nextos: "xpaceos", "next os": "xpaceos",
+    nextos: "xpaceos", "next os": "xpaceos",
+    next: "nextstep", nextstep: "nextstep", "next step": "nextstep", nextspace: "nextstep", "nextstep os": "nextstep",
     matrix: "matrix", matriz: "matrix", "matrix on": "matrix",
     zorin: "zorin", "zorin os": "zorin", zorinos: "zorin",
     xero: "xero", xerolinux: "xero", "xero linux": "xero",
@@ -92,6 +96,7 @@
       var q = new URL(root.location.href).searchParams;
       var a = q.get("skin") || q.get("tema") || q.get("theme");
       var s = a ? (ALIAS[norm(a)] || URL_ALIAS[norm(a)] || null) : null;
+      if (a && norm(a) === "next") s = "xpaceos";   // ?skin=next: el enlace «XpaceOS NeXT» de admiranext.com (pases de invitado) sigue abriendo el HUD
       if (s === "selector") s = null;   // ?skin=skin no es una skin
       if (s) { urlNext = s === "xpaceos" && /^next/.test(norm(a)); return s; }
       var m = String(q.get("matrix") || "").toLowerCase();
@@ -280,7 +285,7 @@
   }
 
   function clases(skin) {
-    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "skin-zorin", "skin-xero", "skin-linux", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
+    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "skin-zorin", "skin-xero", "skin-nextstep", "skin-linux", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
     if (skin === "xpaceos" || skin === "generico") html.classList.add("skin-core", "skin-" + skin);
     if (esPa(skin)) html.classList.add("skin-core", "skin-pa");
     if (esLinux(skin)) html.classList.add("skin-core", "skin-linux", "skin-" + skin);
@@ -294,7 +299,7 @@
     if (skin === "selector") {   // «/skin» sin argumento: abre «Apariencia» sin cambiar ni guardar la skin
       var L = root.Win95LinuxSkins;
       if (L && L.abrirApariencia) { try { L.abrirApariencia(); } catch (e) {} }
-      return { ok: true, skin: current, selector: true, message: "Apariencia: /skin win95 · /skin zorin · /skin xero (actual: " + nombre(current) + ")" };
+      return { ok: true, skin: current, selector: true, message: "Apariencia: /skin win95 · /skin zorin · /skin xero · /skin next (actual: " + nombre(current) + ")" };
     }
     if (SKINS.indexOf(skin) < 0) return { ok: false, message: "Skin desconocida: «" + skin + "»." };
     var prev = current;

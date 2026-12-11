@@ -1,64 +1,63 @@
 /* ============================================================================
    Skin ZORIN (Carlos, 11-dic-2026) — escritorio Linux claro estilo «Zorin»: barra blanca abajo a todo lo ancho,
    lanzador centrado con buscador y cuadrícula, ventanas claras muy redondeadas con sombras grandes.
-   Se apoya en core.css (tokens --xp-*) y en assets/xpaceos/linux-skins.js (lanzador, Apariencia, cubo).
+   Fase 2 (11-dic 23:01): colores en tokens --ls-* (tema claro/oscuro y acento desde «Apariencia»); el interior de las
+   apps está en linux-apps.css (común a Zorin y Xero). Se apoya en core.css y en linux-skins.js.
    Fondo y logos ORIGINALES de AdmiraNeXT (fondos/zorin.svg); nada de logos oficiales. Prefijo html.skin-zorin.
    ============================================================================ */
 html.skin-zorin{
-  --xp-bg:#f6efe6; --xp-bg2:#ffffff;
-  --xp-panel:rgba(255,255,255,.97); --xp-panel2:rgba(255,255,255,.94);
-  --xp-line:#e3e3e8; --xp-line-hi:#15a6f0; --xp-accent2:#e67300;
-  --xp-text:#2b2b31; --xp-dim:#6b6b76; --xp-ok:#1db954; --xp-warn:#e67300;
-  --xp-field:#ffffff; --xp-field-text:#24242a;
-  --xp-glow:rgba(0,0,0,0); --xp-shadow:rgba(40,24,10,.28);
-  --xp-grid:rgba(0,0,0,0); --xp-scan:rgba(0,0,0,0);
-  --xp-radius:8px; --xp-radius-lg:12px;
-  --xp-corner:transparent; --xp-corner-size:0px;
-  --xp-sans:"Inter","Ubuntu","Cantarell","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-  --xp-title-font:var(--xp-sans); --xp-title-case:none; --xp-title-track:0; --xp-title-size:11px;
+  /* tokens propios de la skin (tema claro por defecto; html.ls-oscuro los cambia en linux-apps.css) */
+  --ls-win:rgba(255,255,255,.97); --ls-win-in:rgba(250,250,252,.95); --ls-tb:rgba(255,255,255,.98);
+  --ls-text:#2b2b31; --ls-dim:#6b6b76; --ls-line:rgba(0,0,0,.09); --ls-line2:rgba(0,0,0,.16);
+  --ls-surface:#ffffff; --ls-surface2:#f4f4f7; --ls-surface-text:#24242a;
+  --ls-raise:#f2f2f5; --ls-raise-hover:#e9e9ee; --ls-ctrl:rgba(0,0,0,.06); --ls-ctrl-hover:rgba(0,0,0,.12);
+  --ls-bar:rgba(255,255,255,.88); --ls-menu:rgba(255,255,255,.95); --ls-shadow:rgba(40,24,10,.30); --ls-scroll:rgba(0,0,0,.28);
+  --ls-accent:#15a6f0; --ls-accent-a:rgba(21,166,240,.14); --ls-accent-b:rgba(21,166,240,.28); --ls-accent-c:rgba(21,166,240,.55); --ls-accent-fg:#fff;
+  --ls-wall:#e67300 url("/assets/xpaceos/fondos/zorin.svg?v=20261211-skins") center/cover no-repeat;
+  --ls-r:8px; --ls-r-lg:12px; --ls-fs:11px;
+  --ls-font:"Inter","Ubuntu","Cantarell","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  /* núcleo (core.css) */
+  --xp-bg:#f6efe6; --xp-bg2:#ffffff; --xp-panel:var(--ls-win); --xp-panel2:var(--ls-menu);
+  --xp-line:var(--ls-line); --xp-line-hi:var(--ls-accent); --xp-accent2:#e67300;
+  --xp-text:var(--ls-text); --xp-dim:var(--ls-dim); --xp-ok:#1db954; --xp-warn:#e67300;
+  --xp-field:var(--ls-surface); --xp-field-text:var(--ls-surface-text);
+  --xp-glow:rgba(0,0,0,0); --xp-shadow:var(--ls-shadow); --xp-grid:rgba(0,0,0,0); --xp-scan:rgba(0,0,0,0);
+  --xp-radius:var(--ls-r); --xp-radius-lg:var(--ls-r-lg); --xp-corner:transparent; --xp-corner-size:0px;
+  --xp-sans:var(--ls-font); --xp-title-font:var(--ls-font); --xp-title-case:none; --xp-title-track:0; --xp-title-size:var(--ls-fs);
   --xp-blur:18px;
   --xp-m-accent2-16:rgba(230,115,0,.16); --xp-m-accent2-20:rgba(230,115,0,.2); --xp-m-accent2-30:rgba(230,115,0,.3); --xp-m-accent2-55:rgba(230,115,0,.55);
-  --xp-m-dim-14:rgba(107,107,118,.14); --xp-m-dim-28:rgba(107,107,118,.28); --xp-m-dim-35:rgba(107,107,118,.35); --xp-m-dim-60:rgba(107,107,118,.6);
-  --xp-m-line-hi-12:rgba(21,166,240,.12); --xp-m-line-hi-14:rgba(21,166,240,.14); --xp-m-line-hi-22:rgba(21,166,240,.22); --xp-m-line-hi-28:rgba(21,166,240,.28);
-  --xp-m-line-hi-32:rgba(21,166,240,.32); --xp-m-line-hi-34:rgba(21,166,240,.34); --xp-m-line-hi-35:rgba(21,166,240,.35); --xp-m-line-hi-45:rgba(21,166,240,.45);
-  --xp-m-line-hi-70:rgba(21,166,240,.7); --xp-m-line-hi-9:rgba(21,166,240,.09);
-  --xp-m-panel-90:rgba(255,255,255,.9); --xp-m-panel2-90:rgba(255,255,255,.9); --xp-m-panel2-96:rgba(255,255,255,.96);
-  --xp-m-text-4:rgba(43,43,49,.04); --xp-m-text-5:rgba(43,43,49,.05);
+  --xp-m-dim-14:var(--ls-line); --xp-m-dim-28:var(--ls-line2); --xp-m-dim-35:var(--ls-line2); --xp-m-dim-60:var(--ls-dim);
+  --xp-m-line-hi-12:var(--ls-accent-a); --xp-m-line-hi-14:var(--ls-accent-a); --xp-m-line-hi-22:var(--ls-accent-b); --xp-m-line-hi-28:var(--ls-accent-b);
+  --xp-m-line-hi-32:var(--ls-accent-b); --xp-m-line-hi-34:var(--ls-accent-b); --xp-m-line-hi-35:var(--ls-accent-b); --xp-m-line-hi-45:var(--ls-accent-c);
+  --xp-m-line-hi-70:var(--ls-accent-c); --xp-m-line-hi-9:var(--ls-accent-a);
+  --xp-m-panel-90:var(--ls-win); --xp-m-panel2-90:var(--ls-win); --xp-m-panel2-96:var(--ls-menu);
+  --xp-m-text-4:var(--ls-line); --xp-m-text-5:var(--ls-line);
 }
-/* ---- lienzo: paisaje vectorial propio ---- */
+/* ---- lienzo: paisaje vectorial propio (o el fondo elegido en Apariencia → Escritorio) ---- */
 html.skin-zorin,html.skin-zorin body{background:#2a1408!important}
-html.skin-zorin #stage{background:#e67300 url("/assets/xpaceos/fondos/zorin.svg?v=20261211-skins") center/cover no-repeat;box-shadow:none;font-family:var(--xp-sans)}
+html.skin-zorin #stage{background:var(--ls-wall);box-shadow:none;font-family:var(--ls-font)}
 html.skin-zorin #stage::after,html.skin-zorin #crt-fx{display:none}
 html.skin-zorin #wall .art{opacity:0}
 html.skin-zorin #wall::after{content:none}
-/* ---- iconos del escritorio: placa blanca redondeada, etiqueta con sombra ---- */
-html.skin-zorin .icon svg,html.skin-zorin .icon img{background:rgba(255,255,255,.92);border-radius:11px;padding:5px;box-shadow:0 2px 6px rgba(60,30,10,.25);filter:none}
-html.skin-zorin .icon span{font:500 10px/12px var(--xp-sans);color:#fff;text-shadow:0 1px 3px rgba(40,15,0,.75);letter-spacing:0}
-html.skin-zorin .icon.sel span{background:rgba(21,166,240,.85);border-color:transparent;border-radius:4px;text-shadow:none}
-html.skin-zorin .icon.sel svg,html.skin-zorin .icon.sel img{box-shadow:0 0 0 2px #15a6f0,0 2px 8px rgba(60,30,10,.3)}
-/* ---- ventanas: claras, radio grande, sombra difusa, botones planos a la derecha ---- */
-html.skin-zorin .win:not(.skin){background:var(--xp-panel);border-radius:12px;padding:3px;
-  box-shadow:0 0 0 1px rgba(0,0,0,.07),0 18px 46px rgba(40,24,10,.32),0 4px 12px rgba(40,24,10,.16);
+/* ---- iconos del escritorio: placa redondeada, etiqueta con sombra ---- */
+html.skin-zorin #desk > .icon svg,html.skin-zorin #desk > .icon img{background:rgba(255,255,255,.92);border-radius:11px;padding:5px;box-shadow:0 2px 6px rgba(60,30,10,.25);filter:none}
+html.skin-zorin #desk > .icon span{font:500 calc(var(--ls-fs) - 1px)/1.15 var(--ls-font);color:#fff;text-shadow:0 1px 3px rgba(40,15,0,.75);letter-spacing:0}
+html.skin-zorin #desk > .icon.sel span{background:var(--ls-accent-c);border-color:transparent;border-radius:4px;text-shadow:none}
+html.skin-zorin #desk > .icon.sel svg,html.skin-zorin #desk > .icon.sel img{box-shadow:0 0 0 2px var(--ls-accent),0 2px 8px rgba(60,30,10,.3)}
+/* ---- ventanas (forma, sombra, título: ver linux-apps.css) ---- */
+html.skin-zorin .win:not(.skin){background:var(--ls-win);border-radius:var(--ls-r-lg);
+  box-shadow:0 0 0 1px var(--ls-line),0 18px 46px var(--ls-shadow),0 4px 12px rgba(40,24,10,.14);
   backdrop-filter:none;-webkit-backdrop-filter:none;animation:xpOpen .2s cubic-bezier(.2,.8,.2,1)}
-html.skin-zorin .win.inactive:not(.skin){box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 26px rgba(40,24,10,.2)}
-html.skin-zorin .tb{background:transparent;color:var(--xp-text);font:600 11px/1 var(--xp-sans);letter-spacing:0;border-bottom:0;border-radius:9px 9px 0 0;padding:0 2px 0 6px}
-html.skin-zorin .tb .t{text-align:center}
-html.skin-zorin .win.inactive .tb{background:transparent;color:var(--xp-dim)}
-html.skin-zorin .tb .x{width:16px;height:16px;margin-left:5px;border-radius:50%;background:rgba(0,0,0,.06);box-shadow:none;color:#4a4a52;font:700 9px/16px var(--xp-sans)}
-html.skin-zorin .tb .x:hover{background:rgba(0,0,0,.12);box-shadow:none}
+html.skin-zorin .win.inactive:not(.skin){background:var(--ls-win-in);box-shadow:0 0 0 1px var(--ls-line),0 10px 26px rgba(40,24,10,.2)}
+html.skin-zorin .tb .x{border-radius:50%}
 html.skin-zorin .tb .x[data-close]:hover,html.skin-zorin .tb .x.gap:hover{background:#e5484d;color:#fff}
-html.skin-zorin .btn{background:#f2f2f5;color:var(--xp-text);border-radius:8px;box-shadow:inset 0 0 0 1px #dcdce2;font-family:var(--xp-sans)}
-html.skin-zorin .btn:hover{background:#e9f6fe;box-shadow:inset 0 0 0 1px #15a6f0}
-html.skin-zorin .menubar{color:var(--xp-text)}
-html.skin-zorin .tip{background:#fff;color:var(--xp-text);border-radius:12px;box-shadow:0 8px 24px rgba(40,24,10,.25)}
-/* ---- barra de tareas: blanca, a todo lo ancho, transparencia sutil; inicio a la izquierda, iconos centrados ---- */
-html.skin-zorin #taskbar{background:rgba(255,255,255,.88);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
-  border-top:0;box-shadow:0 -1px 0 rgba(0,0,0,.06),0 -6px 20px rgba(40,24,10,.12);padding:2px 4px 0}
+/* ---- barra de tareas: a todo lo ancho, transparencia sutil; inicio a la izquierda, iconos centrados ---- */
+html.skin-zorin #taskbar{background:var(--ls-bar);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+  border-top:0;box-shadow:0 -1px 0 var(--ls-line),0 -6px 20px rgba(40,24,10,.12);padding:2px 4px 0}
 html.skin-zorin #start{width:30px;min-width:30px;height:24px;padding:0;justify-content:center;background:transparent;box-shadow:none;border-radius:8px}
-html.skin-zorin #start:hover,html.skin-zorin #start.on{background:rgba(21,166,240,.14)}
+html.skin-zorin #start:hover,html.skin-zorin #start.on{background:var(--ls-accent-a)}
 html.skin-zorin #start b{display:none}
-html.skin-zorin #start [data-ico]{margin:0;width:20px;height:20px;border-radius:6px;
-  background:linear-gradient(135deg,#3cc4ff,#1279d8) center/cover;box-shadow:0 1px 3px rgba(0,60,120,.35);position:relative}
+html.skin-zorin #start [data-ico]{margin:0;width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#3cc4ff,#1279d8);box-shadow:0 1px 3px rgba(0,60,120,.35);position:relative}
 html.skin-zorin #start [data-ico] svg{display:none}
 html.skin-zorin #start [data-ico]::before,html.skin-zorin #start [data-ico]::after{content:"";position:absolute;left:5px;right:5px;height:2.5px;border-radius:2px;background:#fff}
 html.skin-zorin #start [data-ico]::before{top:6px;right:8px}
@@ -67,35 +66,28 @@ html.skin-zorin #tasks{justify-content:center;gap:2px}
 html.skin-zorin .task{width:30px;min-width:30px;flex:0 0 30px;height:24px;padding:0;justify-content:center;margin:0;background:transparent;box-shadow:none;border-radius:8px;position:relative}
 html.skin-zorin .task span{display:none}
 html.skin-zorin .task svg,html.skin-zorin .task img{margin:0;width:18px;height:18px}
-html.skin-zorin .task:hover{background:rgba(0,0,0,.06)}
-html.skin-zorin .task.on{background:rgba(21,166,240,.12);box-shadow:none}
-html.skin-zorin .task::after{content:"";position:absolute;left:50%;bottom:1px;width:4px;height:2px;margin-left:-2px;border-radius:2px;background:#9a9aa6}
-html.skin-zorin .task.on::after{width:10px;margin-left:-5px;background:#15a6f0}
-html.skin-zorin #tray{background:transparent;box-shadow:none;color:var(--xp-text)}
-html.skin-zorin #clock{font:500 10px var(--xp-sans);color:var(--xp-text)}
+html.skin-zorin .task:hover{background:var(--ls-ctrl)}
+html.skin-zorin .task.on{background:var(--ls-accent-a);box-shadow:none}
+html.skin-zorin .task::after{content:"";position:absolute;left:50%;bottom:1px;width:4px;height:2px;margin-left:-2px;border-radius:2px;background:var(--ls-dim)}
+html.skin-zorin .task.on::after{width:10px;margin-left:-5px;background:var(--ls-accent)}
+html.skin-zorin #tray{background:transparent;box-shadow:none;color:var(--ls-text)}
+html.skin-zorin #clock{font:500 calc(var(--ls-fs) - 1px) var(--ls-font);color:var(--ls-text)}
 /* ---- menú Inicio = lanzador centrado (buscador + cuadrícula 6×3 + accesos del sistema) ---- */
 html.skin-zorin #smenu{left:50%;bottom:36px;width:420px;margin-left:-210px;padding:14px 14px 10px;border-radius:16px;
-  background:rgba(255,255,255,.93);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);
-  box-shadow:0 0 0 1px rgba(0,0,0,.06),0 24px 60px rgba(40,24,10,.35);color:var(--xp-text)}
+  background:var(--ls-menu);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);
+  box-shadow:0 0 0 1px var(--ls-line),0 24px 60px var(--ls-shadow);color:var(--ls-text)}
 html.skin-zorin #smenu.open{display:flex;flex-wrap:wrap;gap:4px;animation:lsPop .18s cubic-bezier(.2,.8,.2,1)}
 @keyframes lsPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 html.skin-zorin #smenu .side{display:none}
-html.skin-zorin #smenu > .mi{height:26px;flex:0 0 auto;padding:0 9px 0 4px;border-radius:13px;background:rgba(0,0,0,.04);font:500 10px var(--xp-sans)}
+html.skin-zorin #smenu > .mi{height:26px;flex:0 0 auto;padding:0 9px 0 4px;border-radius:13px;background:var(--ls-ctrl);font:500 calc(var(--ls-fs) - 1px) var(--ls-font)}
 html.skin-zorin #smenu > .mi [data-ico]{margin-right:4px}
 html.skin-zorin #smenu > .mi [data-ico] svg{width:16px;height:16px}
 html.skin-zorin #smenu > .mi .arr{display:none}
-html.skin-zorin #smenu > .mi.hl,html.skin-zorin #smenu > .mi:hover{background:rgba(21,166,240,.16);color:var(--xp-text);box-shadow:none}
+html.skin-zorin #smenu > .mi.hl,html.skin-zorin #smenu > .mi:hover{background:var(--ls-accent-b);color:var(--ls-text);box-shadow:none}
 html.skin-zorin #smenu > .msep{display:none}
-html.skin-zorin #sub{border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 14px 36px rgba(40,24,10,.3);color:var(--xp-text)}
-html.skin-zorin #sub .mi.hl,html.skin-zorin #sub .mi:hover{background:rgba(21,166,240,.16);color:var(--xp-text);box-shadow:none}
-html.skin-zorin .cmenu{border-radius:10px;background:rgba(255,255,255,.97);color:var(--xp-text);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 10px 28px rgba(40,24,10,.28)}
 /* ---- arranque ---- */
 html.skin-zorin #boot-frame,html.skin-zorin #boot{background:linear-gradient(#ffb347,#e67300)}
-html.skin-zorin #boot-frame .wname,html.skin-zorin #boot .wname{color:#fff;font:700 44px/1 var(--xp-sans);letter-spacing:0;text-shadow:0 2px 12px rgba(80,30,0,.35)}
+html.skin-zorin #boot-frame .wname,html.skin-zorin #boot .wname{color:#fff;font:700 44px/1 var(--ls-font);letter-spacing:0;text-shadow:0 2px 12px rgba(80,30,0,.35)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  html.skin-zorin #taskbar,html.skin-zorin #smenu{background:#fff}
+  html.skin-zorin #taskbar,html.skin-zorin #smenu{background:var(--ls-surface)}
 }
-/* ---- barras de herramientas internas (Netscape y similares): botones planos ---- */
-html.skin-zorin .tbtn{box-shadow:none;border-radius:8px;background:transparent;color:var(--xp-text)}
-html.skin-zorin .tbtn:hover{background:rgba(0,0,0,.06)}
-html.skin-zorin .brtools{box-shadow:inset 0 -1px rgba(0,0,0,.06)}

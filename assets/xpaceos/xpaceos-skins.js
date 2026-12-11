@@ -21,9 +21,10 @@
   var KEY = "admira-xpaceos-skin";
   var KEY_ALIAS = "admira-xpaceos-alias";
   var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero"];
-  var LINUX = { zorin: 1, xero: 1 };   // skins de escritorio Linux: núcleo + su hoja + extras de linux-skins.js
+  var LINUX = { zorin: 1, xero: 1 };   // skins de escritorio Linux: núcleo + su hoja + linux-apps.css + extras de linux-skins.js
   function esLinux(skin) { return LINUX.hasOwnProperty(skin); }
-  var CSS_V_LINUX = "?v=20261211-skins";
+  var CSS_LINUX = { zorin: 1, xero: 1, "linux-apps": 1 };
+  var CSS_V_LINUX = "?v=20261211-f2";
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
     "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance",
     zorin: "Zorin", xero: "Xero" };
@@ -104,7 +105,7 @@
   function cssLink(name) {
     var id = "xpaceos-css-" + name;
     if (root.document.getElementById(id)) return;
-    var href = CSS_BASE + name + ".css" + (esLinux(name) ? CSS_V_LINUX : CSS_V);
+    var href = CSS_BASE + name + ".css" + (CSS_LINUX.hasOwnProperty(name) ? CSS_V_LINUX : CSS_V);
     if (root.document.readyState === "loading") {
       root.document.write('<link id="' + id + '" rel="stylesheet" href="' + href + '">');
     } else {
@@ -307,7 +308,7 @@
     aliasNext = skin === "xpaceos" && !!opts.next;
     if (skin === "xpaceos" || skin === "generico") { cssLink("core"); cssLink(skin); }
     if (esPa(skin)) { cssLink("core"); cssLink("pa"); }
-    if (esLinux(skin)) { cssLink("core"); cssLink(skin); }
+    if (esLinux(skin)) { cssLink("core"); cssLink(skin); cssLink("linux-apps"); }
     clases(skin);
     aplicarCrt(skin);
     marca(skin);
@@ -334,6 +335,7 @@
     } catch (e) {}
   } else if (start === "xpaceos" || start === "generico" || esPa(start) || esLinux(start)) {
     cssLink("core"); cssLink(esPa(start) ? "pa" : start);
+    if (esLinux(start)) cssLink("linux-apps");
     clases(start);
     aplicarCrt(start);
     root.document.addEventListener("DOMContentLoaded", function () {

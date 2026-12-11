@@ -13924,7 +13924,7 @@ function sdCablear(){
 /* ---------- Flota Terminator: mando real de 32 teclas (Carlos, 11-dic-2026 10:03, t170u) ----------
    Filas 1-2 eligen equipo (registro de la flota vía /api/win95/equipos), filas 3-4 mandan acciones SEGURAS por el relay de
    FleetControl (control/fleet-mesh.js: sesión Google de admira.live/control + CSRF). Nunca dormir/apagar/cerrar apps. */
-var SDF={datos:null,equipos:[],sel:'',ult:{},cargando:false,cargaT:null,rem:{eq:null,timer:null,busy:false,pausa:false,url:''}};
+var SDF={datos:null,censo:null,equipos:[],sel:'',ult:{},cargando:false,cargaT:null,rem:{eq:null,timer:null,busy:false,pausa:false,url:''}};
 function sfLib(){ return window.Win95StreamDeckFlota||null; }
 function sfSelLeer(){ var L=sfLib(); try{ return String(localStorage.getItem(L?L.CLAVE_EQUIPO:'admira:streamdeck:equipo')||''); }catch(_){ return ''; } }
 function sfSelGuardar(id){ var L=sfLib(); try{ if(id) localStorage.setItem(L.CLAVE_EQUIPO,id); else localStorage.removeItem(L.CLAVE_EQUIPO); }catch(_){} }
@@ -13935,9 +13935,13 @@ function sfCargar(manual){
   if(!SDF.sel) SDF.sel=sfSelLeer();
   if(!SDF.cargaT) SDF.cargaT=setInterval(function(){ var w=qs('#sdtwin'); if(w&&w.style.display!=='none') sfCargar(false); },30000);
   if(SDF.cargando) return; SDF.cargando=true;
+  /* censo de players admira.tv: verde solo si el equipo late Y su player emite (Carlos 11-dic-2026) */
+  fetch(L.CENSO_URL,{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(c){
+    SDF.censo=c&&Array.isArray(c.screens)?c.screens:null; if(SDF.datos){ SDF.equipos=L.equiposFlota(SDF.datos,SDF.censo); sdPintar(); }
+  });
   fetch('/api/win95/equipos',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(d){
     SDF.cargando=false;
-    if(d&&d.ok){ SDF.datos=d; SDF.equipos=L.equiposFlota(d); sfAlGemelo(); if(manual) sdAnotar([{ts:Date.now(),origen:'Flota',evento:'Estado leído',detalle:SDF.equipos.filter(function(e){ return e.estado==='en-linea'; }).length+' de '+SDF.equipos.length+' equipos Terminator en línea (registro de la flota)'}]); }
+    if(d&&d.ok){ SDF.datos=d; SDF.equipos=L.equiposFlota(d,SDF.censo); sfAlGemelo(); if(manual) sdAnotar([{ts:Date.now(),origen:'Flota',evento:'Estado leído',detalle:SDF.equipos.filter(function(e){ return e.estado==='en-linea'; }).length+' de '+SDF.equipos.length+' equipos Terminator en línea (registro de la flota)'}]); }
     else if(manual) sdAnotar([{ts:Date.now(),origen:'Flota',evento:'Sin lectura',detalle:'No se pudo leer el registro de la flota; las teclas siguen, pero sin estado'}]);
     sdPintar();
   });
@@ -13951,7 +13955,7 @@ function sfAlGemelo(){
 }
 function sfPintar(){
   var L=sfLib(), box=qs('#sdMando'), b=qs('#sdFlB'); if(!L||!box) return;
-  if(!SDF.equipos.length) SDF.equipos=L.equiposFlota(SDF.datos);
+  if(!SDF.equipos.length) SDF.equipos=L.equiposFlota(SDF.datos,SDF.censo);
   if(box.getAttribute('data-sf')!=='1'){
     box.setAttribute('data-sf','1'); box.innerHTML='';
     for(var r=0;r<L.FILAS;r++) for(var c=0;c<L.COLS;c++){ var k=document.createElement('button'); k.type='button'; k.className='sd-mk'; k.setAttribute('data-f',r); k.setAttribute('data-c',c); k.innerHTML='<span></span><small></small>'; box.appendChild(k); }
@@ -13968,7 +13972,7 @@ function sfPintar(){
   var cols=[['Equipo',96],['Estado',64],['Última orden',260]];
   sdGrid(qs('#sdLvM'),'sd-flota',cols,SDF.equipos.map(function(e){ return {e:e,u:SDF.ult[e.id]||null}; }),null,
     function(r,k){ return k==='Equipo'?r.e.nombre:(k==='Estado'?r.e.estado:(k==='Última orden'?(r.u?r.u.ts:0):'')); },
-    function(r){ var est=r.e.estado==='en-linea'?'en línea':r.e.estado==='fuera'?'fuera de línea':'sin dato', luz=r.e.estado==='en-linea'?'ok':r.e.estado==='fuera'?'off':'nd', hs=r.e.haceS!=null&&r.e.haceS>=0?(r.e.haceS<60?' · '+r.e.haceS+' s':r.e.haceS<3600?' · '+Math.round(r.e.haceS/60)+' min':' · '+Math.round(r.e.haceS/3600)+' h'):''; return [esc((SDF.sel===r.e.id?'▶ ':'')+r.e.nombre),'<span class="sd-luz '+luz+'" aria-hidden="true"></span>'+esc(est+hs),esc(r.u?(sdLib().horaMadrid(r.u.ts)+' · '+r.u.texto):(r.e.controlId?'—':'sin ruta: '+r.e.motivo))]; });
+    function(r){ var est=r.e.luzTexto||(r.e.estado==='en-linea'?'en línea':r.e.estado==='fuera'?'fuera de línea':'sin dato'), luz=r.e.luz||'nd', hs=r.e.haceS!=null&&r.e.haceS>=0?(r.e.haceS<60?' · '+r.e.haceS+' s':r.e.haceS<3600?' · '+Math.round(r.e.haceS/60)+' min':' · '+Math.round(r.e.haceS/3600)+' h'):''; return [esc((SDF.sel===r.e.id?'▶ ':'')+r.e.nombre),'<span class="sd-luz '+luz+'" aria-hidden="true"></span>'+esc(est+hs),esc(r.u?(sdLib().horaMadrid(r.u.ts)+' · '+r.u.texto):(r.e.controlId?'—':'sin ruta: '+r.e.motivo))]; });
 }
 function sfFlash(f,c){ var k=qs('#sdMando .sd-mk[data-f="'+f+'"][data-c="'+c+'"]'); if(k){ k.classList.add('on'); setTimeout(function(){ k.classList.remove('on'); },450); } }
 function sfAnotar(eq,texto,evento){

@@ -99,3 +99,18 @@ test("ventana Windows: barra con doble clic (wireWinChrome), redimensionable, fr
   assert.ok(!/'(shutdown|sleep|reboot|closeapp|lock)'/.test(bloque));
   assert.match(bloque, /m\.json\('\/action'/);
 });
+
+test('semáforo: verde solo con latido Y player emitiendo; amarillo si late sin player; rojo fuera de línea', async () => {
+  const datos = { ok: true, equipos: [
+    { id: 'admiranext01', estado: 'en-linea', haceS: 10 }, { id: 'admiranext02', estado: 'en-linea', haceS: 10 },
+    { id: 'admiranext03', estado: 'fuera', haceS: 9000 }, { id: 'mbp14', estado: 'en-linea', haceS: 5 } ] };
+  const censo = [{ screen: 'admiranext01-a', online: true, age_seconds: 5, device: { display: { visible: 100 } } }];
+  const eq = F.equiposFlota(datos, censo), por = (id) => eq.find((e) => e.id === id);
+  assert.equal(por('admiranext01').luz, 'ok');
+  assert.equal(por('admiranext02').luz, 'nd');
+  assert.equal(por('admiranext03').luz, 'off');
+  assert.equal(por('admiranext04').luz, 'nd');
+  assert.equal(por('mbp14').luz, 'ok');
+  assert.equal(F.equiposFlota(datos, null).find((e) => e.id === 'admiranext01').luz, 'nd');
+  assert.match(F.rotuloTecla(0, 1, eq, '').clase, /equipo nd/);
+});

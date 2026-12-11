@@ -91,15 +91,45 @@ export function equipoTerminator(id) {
  * Equipos Terminator con su estado real a partir de GET /api/win95/equipos.
  * Sin datos → estado «sin-lectura» y sin ruta (no se inventa nada).
  */
-export function equiposFlota(datos) {
+/** Censo de players admira.tv (el mismo que usa el MANDO KIOSKO del gemelo). Solo 01–05 tienen player. */
+export const CENSO_URL = 'https://api.admira.store/signage/screens';
+export const SEÑAL_PLAYER_S = 60;
+const PANTALLA_PLAYER = Object.freeze({ admiranext01: 'admiranext01-a', admiranext02: 'admiranext02-a', admiranext03: 'admiranext03-a', admiranext04: 'admiranext04-a', admiranext05: 'admiranext05-a' });
+/** → null (equipo sin player) | {listo, motivo}. censo null = sin leer. */
+export function playerDe(censo, id) {
+  const screen = PANTALLA_PLAYER[id];
+  if (!screen) return null;
+  if (!censo) return { listo: false, leido: false, motivo: 'censo de players sin leer' };
+  const lista = Array.isArray(censo) ? censo : (censo.screens || []);
+  const p = lista.find((x) => x && x.screen === screen);
+  if (!p || !p.online || !(Number(p.age_seconds) < SEÑAL_PLAYER_S)) return { listo: false, leido: true, motivo: 'player parado o sin señal' };
+  const d = (p.device && p.device.display) || {};
+  if (!(Number(d.visible) > 0)) return { listo: false, leido: true, motivo: 'player no visible' };
+  return { listo: true, leido: true, motivo: '' };
+}
+/**
+ * Semáforo de Carlos (11-dic-2026): verde = latido reciente Y (si el equipo tiene player) player emitiendo;
+ * amarillo = zona gris (late pero sin player, o sin dato); rojo = fuera de línea con dato. Nunca verde ni rojo por defecto.
+ */
+export function luzDe(estado, player) {
+  if (estado === 'fuera') return { luz: 'off', texto: 'fuera de línea' };
+  if (estado !== 'en-linea') return { luz: 'nd', texto: 'sin dato' };
+  if (!player) return { luz: 'ok', texto: 'en línea' };
+  if (player.listo) return { luz: 'ok', texto: 'en línea · player emitiendo' };
+  return { luz: 'nd', texto: 'en línea · ' + (player.leido ? 'sin player' : 'player sin leer') };
+}
+
+export function equiposFlota(datos, censo = null) {
   const lista = datos && Array.isArray(datos.equipos) ? datos.equipos : null;
   return TERMINATOR.map((t) => {
     const e = lista ? lista.find((x) => x && x.id === t.id) : null;
     const c = e && e.control && typeof e.control === 'object' ? e.control : null;
     const controlId = c && typeof c.id === 'string' && /^[a-z0-9._-]{2,64}$/i.test(c.id) ? c.id : null;
+    const estado = !lista ? 'sin-lectura' : (e ? (e.estado || 'sin-dato') : 'sin-dato');
+    const player = playerDe(censo, t.id), l = luzDe(estado, player);
     return {
       id: t.id, corta: t.corta, nombre: t.nombre, so: t.so, protegido: !!t.protegido,
-      estado: !lista ? 'sin-lectura' : (e ? (e.estado || 'sin-dato') : 'sin-dato'),
+      estado, player, luz: l.luz, luzTexto: l.texto,
       haceS: e && e.haceS != null ? Number(e.haceS) : null,
       controlId, disponible: !!(c && c.disponible && controlId),
       motivo: !lista ? 'sin lectura del registro de la flota' : (!e ? 'no figura en el registro de la flota' : (c && c.motivo) || ''),
@@ -113,9 +143,10 @@ export function rotuloTecla(fila, col, equipos, elegido) {
   if (!k) return { titulo: '', sub: '', clase: 'vacia', ayuda: 'Tecla ' + (fila * COLS + col + 1) + ' · sin acción' };
   if (k.tipo === 'equipo') {
     const e = (equipos || []).find((x) => x.id === k.id) || equiposFlota(null).find((x) => x.id === k.id);
-    const est = e.estado === 'en-linea' ? 'en línea' : e.estado === 'fuera' ? 'fuera' : 'sin dato';
-    const clase = 'equipo ' + (e.estado === 'en-linea' ? 'ok' : e.estado === 'fuera' ? 'off' : 'nd') + (elegido === e.id ? ' sel' : '');
-    return { titulo: e.corta, sub: est, clase, ayuda: e.nombre + ' · ' + est + (e.motivo ? ' · ' + e.motivo : '') + ' · clic: elegir este equipo' };
+    const l = e.luz ? { luz: e.luz, texto: e.luzTexto } : luzDe(e.estado, null);
+    const est = l.luz === 'ok' ? 'en línea' : l.luz === 'off' ? 'fuera' : (e.estado === 'en-linea' ? 'sin player' : 'sin dato');
+    const clase = 'equipo ' + l.luz + (elegido === e.id ? ' sel' : '');
+    return { titulo: e.corta, sub: est, clase, ayuda: e.nombre + ' · ' + l.texto + (e.player && e.player.motivo ? ' (' + e.player.motivo + ')' : '') + (e.motivo ? ' · ' + e.motivo : '') + ' · clic: elegir este equipo' };
   }
   const a = ACCIONES[k.id];
   return { titulo: a.corta, sub: a.global ? '' : (a.so.length === 1 ? 'macOS' : ''), clase: 'accion a-' + k.id, ayuda: a.etiqueta + ' · ' + a.ayuda };

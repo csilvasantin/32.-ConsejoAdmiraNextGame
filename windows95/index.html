@@ -1048,6 +1048,49 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #demozap .dz-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #demozap .dz-cmd{margin:6px 0 0;padding:4px 6px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font:11px "Courier New",monospace;line-height:14px;word-break:break-all}
 #demozap .dz-nota{color:#404040;margin:6px 0 0;line-height:13px}
+/* /entrenar <nombre> (Carlos, 11-dic-2026): búsqueda en YouTube → AdmiraStudio Importer → Stock, a la vista en tres ventanas. */
+#entrenaryt.dlg .body,#entrenarwin.dlg .body,#entrenarstock.dlg .body{display:block;padding:4px 6px;max-height:none;overflow:auto;height:calc(100% - 26px);box-sizing:border-box}
+#entrenarwin .vd-imp{display:flex;min-height:100%}
+#entrenarwin .vd-imp .im-visor{flex:0 0 72px!important;min-height:72px!important}
+#entrenarwin .vd-imp .im-vacio{gap:2px;padding:2px;font-size:10px;line-height:12px}
+#entrenarwin .vd-imp .im-vacio .im-srv img{width:64px;height:36px}
+#entrenarwin .vd-imp .im-cand{max-height:none!important;flex:1 1 120px;min-height:100px}
+#entrenarwin .vd-imp .im-nota{display:none}
+#entrenarwin .vd-imp .im-log{height:64px;flex:none}
+.en-dir{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:11px}
+.en-dir span{flex:1;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf;padding:2px 4px;font-family:'Courier New',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en-pag{background:#fff;color:#0f0f0f;font:12px Arial,Helvetica,sans-serif;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf;height:calc(100% - 52px);overflow:auto}
+.en-cab{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid #e5e5e5;position:sticky;top:0;background:#fff;z-index:2}
+.en-logo{display:inline-flex;align-items:center;gap:3px;font:bold 15px Arial,sans-serif;letter-spacing:-.5px}
+.en-logo i{display:inline-block;width:26px;height:18px;border-radius:5px;background:#f00;position:relative}
+.en-logo i:after{content:'';position:absolute;left:10px;top:4px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.en-q{flex:1;display:flex;align-items:center;border:1px solid #bbb;border-radius:16px;padding:3px 10px;font-size:13px;min-height:18px}
+.en-q b{font-weight:normal}
+.en-q .en-cur{display:inline-block;width:1px;height:14px;background:#000;margin-left:1px;animation:enBlink 1s steps(1) infinite}
+.en-q.hecho .en-cur{display:none}
+@keyframes enBlink{50%{opacity:0}}
+.en-lupa{border:1px solid #bbb;border-radius:0 16px 16px 0;padding:3px 10px;background:#f8f8f8;font-size:12px}
+.en-est{padding:5px 10px;color:#606060;font-size:11px}
+.en-est.ok{color:#0a6b0a}
+.en-res{display:flex;gap:10px;padding:6px 10px;border-bottom:1px solid #f0f0f0;align-items:flex-start}
+.en-res img{width:120px;height:68px;object-fit:cover;background:#000;border-radius:6px;flex:none}
+.en-res .en-t{font-size:13px;line-height:16px;font-weight:bold;color:#0f0f0f;max-height:32px;overflow:hidden}
+.en-res .en-m{color:#606060;font-size:11px;line-height:14px;margin-top:2px}
+.en-res.elegido{background:#eaf7ea;outline:2px solid #2a8a2a;outline-offset:-2px}
+.en-res .en-ins{display:inline-block;margin-top:3px;background:#2a8a2a;color:#fff;font:bold 10px Tahoma,sans-serif;padding:1px 6px;border-radius:8px}
+.en-res.descartado{opacity:.55}
+.en-pie{padding:4px 2px 0;font-size:11px;color:#404040}
+.en-stk{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf;overflow:auto;height:calc(100% - 58px)}
+.en-stk table{border-collapse:collapse;width:100%;font:11px Tahoma,'MS Sans Serif',sans-serif}
+.en-stk th{position:sticky;top:0;background:#c0c0c0;text-align:left;padding:2px 5px;box-shadow:inset -1px -1px #808080,inset 1px 1px #fff;font-weight:normal}
+.en-stk td{padding:2px 5px;border-bottom:1px solid #e0e0e0;vertical-align:middle}
+.en-stk td img{width:64px;height:36px;object-fit:cover;background:#000;display:block}
+.en-stk tr.nueva{background:#e6ffe6}
+.en-stk .en-nuevo{display:inline-block;background:#006400;color:#fff;font-weight:bold;font-size:10px;padding:0 5px;margin-left:4px}
+.en-stk .en-tags{color:#404040}
+.en-stk .en-tags b{color:#000080}
+.en-stk-top{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:11px}
+.en-stk-top .en-t{flex:1;font-weight:bold}
 #sdtwin{flex-direction:column;overflow:hidden;box-sizing:border-box}
 #sdtwin .tb{flex:none}
 #sdtwin .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:6px 8px 4px;overflow:hidden;position:relative}
@@ -6078,6 +6121,7 @@ function dispatchRun(r){
   if(r.action==='hackeo'){ openHackeo(r.modo); return; }
   if(r.action==='equipo'){ hackeoGuardaPc(r.pc); hackeoVigila(); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
+  if(r.action==='entrenar'){ enEntrenar(r); return; }
   if(r.action==='cli'){ openDaCli(true); return; }
   if(r.action==='codex'){ openCodex(true); return; }
   if(r.action==='app'){ openApp(r.app); return; }
@@ -13849,6 +13893,152 @@ function openModoPresentaciones(){
     })
     .catch(function(){ mpTexto('No se pudo enviar la orden (sin red).'); });
 }
+/* ── /entrenar <nombre> (Carlos, 11-dic-2026) ──────────────────────────────────────────────────────────────────────────────
+   «te digo /entrenar jobs y tú lanzas un entreno de 3 vídeos de Steve Jobs y que se vea en el escritorio de Win95 cómo lo buscas
+   en YouTube, lo importas con el admira.studio importer y el resultado final en Stock». Tres ventanas, de izquierda a derecha:
+     1. YouTube: se teclea la consulta (expertise + especialidad) y salen los Shorts reales; se marcan los 3 mejores.
+     2. AdmiraStudio Importer: el MISMO panel de la Demo Ventiladores (win95-importer-panel.mjs), con tabla, progreso y registro;
+        el nodo admira-tube de la flota (Mac Studio) descarga y publica cada vídeo en el Stock con #hashtag + entrenar-consejero.
+     3. Stock de admira.studio: lista de lo que hay con ese hashtag; los 3 nuevos, resaltados.
+   Lógica pura en /win95-entrenar-comando-lib.mjs; la búsqueda y la importación son las de «Entrenar consejero». ── */
+var EN={activo:false,run:0,panel:null,persona:'',timers:[]};
+function enLib(){ return window.Win95EntrenarCmd||null; }
+function enEsc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function enVistas(n){ return !n?'':n>=1e6?(n/1e6).toFixed(1).replace('.0','')+' M visualizaciones':n>=1e3?Math.round(n/1e3)+' K visualizaciones':n+' visualizaciones'; }
+function enEspera(ms,fn,run){ var t=setTimeout(function(){ if(run===EN.run) fn(); },ms); EN.timers.push(t); return t; }
+function enVentana(key,titulo,ico,x,y,w,h,cuerpo){
+  var el=qs('#'+key);
+  if(!el){
+    el=document.createElement('div'); el.className='win dlg'; el.id=key; el.style.display='none';
+    el.innerHTML='<div class="tb"><span class="t"></span><span class="x" data-min="'+key+'">_</span><span class="x" data-max="'+key+'" title="Maximizar / restaurar">□</span><span class="x gap" data-close="'+key+'">×</span></div><div class="body"></div>';
+    qs('.t',el).textContent=titulo; qs('.body',el).innerHTML=cuerpo;
+    desk.appendChild(el);
+    qs('[data-min="'+key+'"]',el).addEventListener('click',function(){ minimize(key); });
+    qs('[data-max="'+key+'"]',el).addEventListener('click',function(){ winToggleMax(el); });
+    qs('[data-close="'+key+'"]',el).addEventListener('click',function(){ enCerrarVentana(key); });
+    makeDraggable(qs('.tb',el),el); attachResize(el); el.addEventListener('pointerdown',function(){ focusWin(el); });
+  }else{
+    qs('.t',el).textContent=titulo; qs('.body',el).innerHTML=cuerpo;
+  }
+  var ancho=Math.min(w,DESK_W-8), alto=Math.min(h,DESK_H-8);
+  el.classList.remove('max'); el.style.width=ancho+'px'; el.style.height=alto+'px';
+  el.style.left=Math.max(0,Math.min(x,DESK_W-ancho))+'px'; el.style.top=Math.max(0,Math.min(y,DESK_H-alto))+'px';
+  el.style.display='block';
+  if(TASKS[key]&&TASKS[key].min) toggleTask(key);
+  addTask(key,titulo,ico,[el]); focusWin(el);
+  if(DESK_W<900&&typeof winMaximize==='function') winMaximize(el);
+  return el;
+}
+function enCerrarVentana(key){
+  var el=qs('#'+key); if(!el) return;
+  el.style.display='none'; removeTask(key);
+  if(key==='entrenarwin'&&EN.panel&&EN.panel.estado&&EN.panel.estado.tanda) return; /* el entreno sigue: el nodo no se para por cerrar la ventana */
+}
+function enFinal(run,mensaje){ if(run!==EN.run) return; EN.activo=false; if(mensaje) enEstado(mensaje); }
+function enEstado(t,ok){ var e=qs('#enEstado'); if(e){ e.textContent=t; e.className='en-est'+(ok?' ok':''); } }
+function enEntrenar(r){
+  var L=enLib();
+  if(!L){ msgBox('Entrenar consejero','El módulo de entrenar no se ha cargado. Recarga la página.','warn'); return; }
+  if(r.error){ msgBox('Entrenar consejero',r.message,'warn'); return; }
+  if(EN.activo){ msgBox('Entrenar consejero','Ya hay un entreno en marcha ('+EN.persona+'). Espera a que termine o ciérralo.','warn'); var y=qs('#entrenaryt'); if(y) focusWin(y); return; }
+  EN.activo=true; EN.persona=r.persona; EN.timers.forEach(clearTimeout); EN.timers=[]; var run=++EN.run;
+  var c=L.resolverConsejero(r.nombre).consejero;
+  var P=window.Win95ImporterPanel, ed=null; try{ ed=P&&P.expertiseEditada?P.expertiseEditada(localStorage):null; }catch(_){ }
+  var consultaIni=L.consultaPrevia(c,ed), n=r.n||L.N_COMANDO;
+  var ex=''; try{ ex=ed&&(ed['#'+c.hashtag]||ed[c.hashtag])||''; }catch(_){ }
+  var anchoYt=DESK_W>=1100?Math.min(520,Math.round(DESK_W*0.4)):DESK_W-8;
+  /* Paso 1 · YouTube */
+  var url0='https://www.youtube.com/results?search_query='+encodeURIComponent(consultaIni).replace(/%20/g,'+')+'&sp=EgIQCQ%253D%253D';
+  enVentana('entrenaryt','YouTube · '+r.persona+' – Búsqueda','demoAdmira',4,4,anchoYt,Math.min(DESK_H-8,560),
+    '<div class="en-dir"><b>Dirección:</b><span id="enDir">'+enEsc(url0)+'</span></div>'+
+    '<div class="en-pag"><div class="en-cab"><span class="en-logo"><i></i>YouTube</span><span class="en-q" id="enQ"><b id="enTxt"></b><span class="en-cur"></span></span><span class="en-lupa">🔍</span></div>'+
+    '<div class="en-est" id="enEstado">Entrenar '+enEsc(r.persona)+' (#'+enEsc(r.hashtag)+') · '+n+' vídeos. Escribiendo la búsqueda…</div><div id="enRes"></div></div>'+
+    '<div class="en-pie" id="enPie">Paso 1 de 3 · buscar en YouTube Shorts por la expertise y la especialidad del consejero.</div>');
+  /* La búsqueda real al servidor arranca ya; mientras tanto se teclea la consulta. */
+  var u='/api/win95/entrenar?tag='+encodeURIComponent(c.hashtag)+'&periodo=todos&n='+n+(ex?'&expertise='+encodeURIComponent(ex):'');
+  var respuesta=null, tecleado=false;
+  fetch(u,{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+    .then(function(rs){ return rs.json().catch(function(){ return {ok:false,error:'HTTP '+rs.status}; }).then(function(j){ if(rs.status===401) j={ok:false,error:'inicia sesión en admira.live (pase consejo o Google)'}; return j; }); },function(){ return {ok:false,error:'sin red'}; })
+    .then(function(j){ respuesta=j||{ok:false,error:'sin respuesta'}; if(tecleado) enResultados(run,r,c,n,respuesta); });
+  var i=0, txt=qs('#enTxt');
+  (function teclea(){
+    if(run!==EN.run) return;
+    if(i<=consultaIni.length){ if(txt) txt.textContent=consultaIni.slice(0,i); i++; enEspera(45,teclea,run); return; }
+    var q=qs('#enQ'); if(q) q.className='en-q hecho';
+    enEstado('Buscando «'+consultaIni+'» en YouTube Shorts…'); tecleado=true;
+    if(respuesta) enResultados(run,r,c,n,respuesta);
+  })();
+}
+function enResultados(run,r,c,n,d){
+  if(run!==EN.run) return;
+  var L=enLib();
+  if(!d||d.ok===false){ enFinal(run,'No se pudo buscar en YouTube: '+((d&&d.error)||'error')+'. El entreno se detiene.'); msgBox('Entrenar consejero','No se pudo buscar en YouTube para '+r.persona+':\n'+((d&&d.error)||'error'),'warn'); return; }
+  var lista=d.candidatos||[], elegidos=L.elegirMejores(lista,n), ids=elegidos.map(function(v){ return v.id; });
+  var dir=qs('#enDir'); if(dir&&d.consulta) dir.textContent='https://www.youtube.com/results?search_query='+encodeURIComponent(d.consulta).replace(/%20/g,'+')+'&sp=EgIQCQ%253D%253D';
+  var tx=qs('#enTxt'); if(tx&&d.consulta) tx.textContent=d.consulta;
+  if(!ids.length){ enFinal(run,'Sin Shorts nuevos para esta búsqueda ('+(d.yaEnStock||0)+' ya estaban en el Stock). Nada que importar.'); msgBox('Entrenar consejero','No hay Shorts nuevos de '+r.persona+' para importar ahora mismo.','warn'); return; }
+  enEstado(lista.length+' Shorts encontrados · '+(d.yaEnStock||0)+' ya estaban en el Stock y se descartan. Eligiendo los '+ids.length+' mejores…',true);
+  var res=qs('#enRes'); if(!res) return;
+  res.innerHTML=lista.map(function(v){
+    return '<div class="en-res" data-v="'+enEsc(v.id)+'"><img src="'+enEsc(v.miniatura)+'" alt=""><div><div class="en-t">'+enEsc(v.titulo)+'</div><div class="en-m">'+enEsc(v.canal)+(v.duracionTxt?' · '+enEsc(v.duracionTxt):'')+(v.vistas?' · '+enEsc(enVistas(v.vistas)):'')+'</div></div></div>';
+  }).join('');
+  var k=0;
+  (function marca(){
+    if(run!==EN.run) return;
+    if(k<ids.length){
+      var f=qs('#enRes [data-v="'+ids[k]+'"]'); k++;
+      if(f){ f.classList.add('elegido'); var ins=document.createElement('span'); ins.className='en-ins'; ins.textContent='✓ ELEGIDO '+k+' DE '+ids.length; f.lastChild.appendChild(ins); if(k===1) f.scrollIntoView({block:'nearest'}); }
+      enEspera(650,marca,run); return;
+    }
+    qsa('#enRes .en-res:not(.elegido)').forEach(function(f){ f.classList.add('descartado'); });
+    enEstado('Elegidos '+ids.length+' de '+lista.length+'. Pasando al AdmiraStudio Importer…',true);
+    var pie=qs('#enPie'); if(pie) pie.textContent='Paso 2 de 3 · importar los '+ids.length+' con el AdmiraStudio Importer.';
+    enEspera(900,function(){ enImportar(run,r,c,d,ids); },run);
+  })();
+}
+function enImportar(run,r,c,d,ids){
+  if(run!==EN.run) return;
+  var P=window.Win95ImporterPanel; if(!P){ enFinal(run,'El Importer no se ha cargado.'); msgBox('Entrenar consejero','El AdmiraStudio Importer no se ha cargado. Recarga la página.','warn'); return; }
+  var x=DESK_W>=1100?Math.min(520,Math.round(DESK_W*0.4))+10:4, ancho=DESK_W>=1100?Math.min(760,DESK_W-x-6):DESK_W-8;
+  enVentana('entrenarwin','AdmiraStudio Importer · '+r.persona,'demoAdmira',x,4,ancho,Math.min(DESK_H-8,600),'<div class="vd-imp" id="enImp" style="display:none" aria-label="AdmiraStudio Importer"></div>');
+  if(!EN.panel){
+    EN.panel=P.crearImporter({root:qs('#enImp'),sinPlaylist:true,releer:function(){ return Promise.resolve(); },
+      alCerrar:function(){ enCerrarVentana('entrenarwin'); },
+      alTerminar:function(res){ enStock(EN.run,res); }});
+  }
+  EN.panel.abrir({persona:r.persona,hashtag:r.hashtag});
+  var st=EN.panel.estado; if(st&&st.tanda){ enFinal(run,'Ya hay una importación en curso en el Importer.'); return; }
+  EN.panel.usarBusqueda(d,ids);
+  EN.panel.importar();
+}
+function enStock(run,res){
+  if(run!==EN.run) return;
+  var L=enLib(); if(!L) return;
+  var c=res.consejero, hashtag=c.hashtag, hechos=res.hechos||[], tit=hechos.length+' de '+(res.resumen&&res.resumen.total||hechos.length);
+  var x=DESK_W>=1100?Math.round(DESK_W*0.12):4, y=DESK_W>=1100?Math.round(DESK_H*0.14):4, ancho=DESK_W>=1100?Math.min(900,DESK_W-x-8):DESK_W-8;
+  enVentana('entrenarstock','Stock · admira.studio · #'+hashtag,'demoAdmira',x,y,ancho,Math.min(DESK_H-8,520),
+    '<div class="en-stk-top"><span class="en-t" id="enStkT">Leyendo el Stock de admira.studio…</span><a href="https://www.admira.studio/stock.html" target="admira-importer" rel="noopener">stock.html ↗</a></div>'+
+    '<div class="en-stk" id="enStk"></div><div class="en-pie" id="enStkPie">Paso 3 de 3 · resultado final en el Stock.</div>');
+  function pintar(piezas,aviso){
+    var marc=L.marcarNuevas(piezas,hechos), nuevas=marc.filter(function(p){ return p.nueva; }).length;
+    var t=qs('#enStkT'); if(t) t.textContent='Stock · #'+hashtag+' · '+marc.length+' vídeo(s) con ese hashtag · '+nuevas+' nuevo(s) de este entreno ('+tit+' importados)';
+    var cont=qs('#enStk'); if(!cont) return;
+    cont.innerHTML='<table><thead><tr><th style="width:72px">Miniatura</th><th>Nombre</th><th>Etiquetas</th><th>Id en el Stock</th><th>Fecha</th></tr></thead><tbody>'+
+      marc.map(function(p){
+        var mini=p.thumbnail||(L.idYoutubeDePieza(p)?'https://img.youtube.com/vi/'+L.idYoutubeDePieza(p)+'/mqdefault.jpg':'');
+        return '<tr class="'+(p.nueva?'nueva':'')+'"><td>'+(mini?'<img src="'+enEsc(mini)+'" alt="">':'')+'</td><td>'+enEsc(p.title||p.id)+(p.nueva?'<span class="en-nuevo">NUEVO</span>':'')+'</td><td class="en-tags">'+(p.tags||[]).map(function(g){ return String(g).toLowerCase()===hashtag?'<b>#'+enEsc(g)+'</b>':enEsc(g); }).join(', ')+'</td><td>'+enEsc(p.id)+'</td><td>'+enEsc(String(p.createdAt||'').slice(0,16).replace('T',' '))+'</td></tr>';
+      }).join('')+'</tbody></table>';
+    var pie=qs('#enStkPie'); if(pie) pie.textContent=aviso||('Entreno terminado: '+nuevas+' vídeo(s) nuevo(s) de '+c.persona+' en el Stock con #'+hashtag+'.');
+    enFinal(run,'');
+  }
+  fetch('https://stock.admira.store/stock/index.json',{cache:'no-store'})
+    .then(function(rs){ if(!rs.ok) throw new Error('Stock '+rs.status); return rs.json(); })
+    .then(function(ix){ pintar(L.piezasDeEntreno(ix,hashtag)); })
+    .catch(function(e){
+      var t=qs('#enStkT'); if(t) t.textContent='No se pudo leer el Stock ahora ('+((e&&e.message)||'error')+').';
+      pintar(hechos.map(function(h){ return {id:h.stockId||h.id,title:h.titulo,tags:[hashtag,'entrenar-consejero'],createdAt:''}; }),'No se pudo leer el índice del Stock; se muestran los vídeos que confirmó el Importer.');
+    });
+}
 function openSincroPhilips(){
   var w=qs('#sincroph'); if(!w) return;
   spCablear();
@@ -15663,7 +15853,7 @@ window.__win95WM={
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261205-skins1';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261211-entrenar';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
@@ -15874,8 +16064,9 @@ window.__win95WM={
   /* Demo Ventiladores (10-dic-2026): separadores en T y panel lateral AdmiraStudio Importer (YouTube Shorts → Stock de admira.studio). */
   import * as Win95VdSplit from '/win95-vd-split-lib.mjs?v=20261210-split';
   import * as Win95ImporterLib from '/win95-importer-lib.mjs?v=20261210-columnas';
-  import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261210-columnas';
-  window.Win95VdSplit = Win95VdSplit; window.Win95ImporterLib = Win95ImporterLib; window.Win95ImporterPanel = Win95ImporterPanel;
+  import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261211-entrenar';
+  import * as Win95EntrenarCmd from '/win95-entrenar-comando-lib.mjs?v=20261211-entrenar';
+  window.Win95VdSplit = Win95VdSplit; window.Win95ImporterLib = Win95ImporterLib; window.Win95ImporterPanel = Win95ImporterPanel; window.Win95EntrenarCmd = Win95EntrenarCmd;
   window.dispatchEvent(new Event('win95-demo-importer-ready'));
 </script>
 <script type="module">

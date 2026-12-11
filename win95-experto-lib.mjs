@@ -2,6 +2,8 @@
 // (Modo Experto) y lluvia Matrix fiel a admira.studio/matrix-rain.js.
 // También se carga desde windows95/index.html (window.Win95Experto).
 
+import { parseEntrenar } from './win95-entrenar-comando-lib.mjs';
+
 export const MATRIX_GLYPHS =
   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFｦﾞﾟ｡･ｰ';
 export const MATRIX_FONT_SIZE = 16;
@@ -45,6 +47,7 @@ export const HELP_TEXT = [
   '  hackeo · demo hackeo          — lanzador del hackeo: parrilla de los 5 AdmiraNeXT, velocidad y proyecto (Esc vuelve a Win95)',
   '  hackeo pc                     — vista de hackeo de este equipo, a pantalla completa en el centro (Esc sale)',
   '  equipo 01 … equipo 05         — dice a Win95 qué AdmiraNeXT es para seguir al lanzador del hackeo',
+  '  /entrenar <nombre>             — entreno de 3 vídeos del consejero: búsqueda en YouTube → Importer → Stock (p. ej. /entrenar jobs)',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -296,6 +299,8 @@ export function parseRunCommand(raw) {
   }
   const crt = parseCrtCommand(cmd, original, { fromRun: true });
   if (crt) return crt;
+  const entrenar = parseEntrenar(cmd, original);
+  if (entrenar) return entrenar;
   if (cmd === 'demo' || cmd === 'demostracion') {
     return { ok: true, action: 'demo', raw: original, canonical: 'demo' };
   }

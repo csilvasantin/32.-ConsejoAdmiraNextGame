@@ -412,7 +412,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #icqc .cst{position:absolute;left:3px;right:3px;bottom:3px;height:20px;padding:3px 6px 0;color:#404040;white-space:nowrap;overflow:hidden;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 .blinking{animation:blink .8s steps(1) infinite}
 
-/* ---------- AdmiraScape (homenaje navegador) ---------- */
+/* ---------- Navegador homenaje (Netscape Navigator; página de inicio AdmiraNeXT, antes AdmiraScape — Carlos 11-dic-2026) ---------- */
 .brtools{height:42px;display:flex;align-items:center;padding:2px 2px 2px 4px;box-shadow:inset 0 1px #fff,inset 0 -1px #808080}
 .tbtn{width:47px;height:38px;margin-right:1px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}
 .tbtn svg{width:20px;height:20px;margin-bottom:1px}
@@ -2668,7 +2668,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div id="nap-menu" class="win cmenu note-menu" hidden></div>
     <div id="nap-pl-menu" class="win cmenu note-menu" hidden></div>
     </div>
-    <!-- AdmiraScape (homenaje navegador) -->
+    <!-- Navegador homenaje (Netscape Navigator · inicio AdmiraNeXT) -->
     <div id="brw" class="win nobk" style="left:40px;top:10px;width:560px;height:430px;display:none">
       <div class="tb"><span data-ico="browser"></span><span class="t" id="brT">Netscape Navigator</span><span class="x" data-min="brw">_</span><span class="x" data-max="brw" title="Maximizar">□</span><span class="x gap" data-close="brw">×</span></div>
       <div class="brtabs" id="brTabs" role="tablist" aria-label="Pestañas"></div>
@@ -2688,7 +2688,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="brloc"><span class="brlbl">Dirección:</span><span class="omni" id="brOmni"><svg class="lk" viewBox="0 0 11 12"><rect x=".5" y="5.5" width="10" height="6" fill="#ffd800" stroke="#000"/><path d="M2.5 5.5V4a3 3 0 0 1 6 0v1.5" fill="none" stroke="#000"/></svg><input class="fin" id="brUrl" type="text" spellcheck="false" autocomplete="off" aria-label="Barra de direcciones" placeholder="Busca o escribe una dirección web"></span><button class="btn" id="brGoBtn" title="Ir a la dirección">Ir</button><button class="btn" id="brGoDrop" title="Sitios de AdmiraNeXT" aria-label="Desplegar Ir">▾</button><button class="btn star" id="brStar" title="Añadir a marcadores">☆</button><button class="btn" id="brImpBtn" type="button" hidden title="Importar la página que estás viendo a admira.studio (Stock)">⬇ Importar</button></div>
       <div class="brdir" id="brDir"><button class="btn" data-dgo="novedades">Novedades</button><span class="bksep"></span><span id="brBk" style="display:contents"></span><button class="btn" id="brBkMore" title="Más marcadores">»</button></div>
       <div class="brview" id="brView"><div class="page" id="brPage"></div></div>
-      <div id="brImp" class="win" hidden role="dialog" aria-label="Importar a admira.studio"><div class="tb"><span class="t">Importar a admira.studio</span><span class="x gap" id="brImpX" title="Cerrar">×</span></div><div class="bd"><div class="u" id="brImpU"></div><div class="pb"><i id="brImpBar"></i></div><div class="t" id="brImpT"></div><div class="a"><a class="btn" id="brImpOpen" hidden data-ext="">Ver en Stock ↗</a><button class="btn" id="brImpRe" type="button" hidden>Reintentar</button><button class="btn" id="brImpOk" type="button">Cerrar</button></div></div></div>
+      <div id="brImp" class="win" hidden role="dialog" aria-label="Importar a admira.studio"><div class="tb"><span class="t">Importar a admira.studio</span><span class="x gap" id="brImpX" title="Cerrar">×</span></div><div class="bd"><div class="u" id="brImpU"></div><div class="pb"><i id="brImpBar"></i></div><div class="t" id="brImpT"></div><div class="a"><button class="btn" id="brImpOpen" type="button" hidden data-stock="">Ver en Admira Media Player</button><button class="btn" id="brImpVent" type="button" hidden title="Abre el importador en una ventana de admira.studio (con tu sesión)">Abrir en admira.studio</button><button class="btn" id="brImpRe" type="button" hidden>Reintentar</button><button class="btn" id="brImpOk" type="button">Cerrar</button></div></div></div>
       <div id="brDrop" aria-hidden="true"><span>Suelta aquí el enlace o el texto para abrirlo en Netscape</span></div>
       <div class="brstat"><div class="key"><svg viewBox="0 0 14 14"><circle cx="4.5" cy="7" r="3" fill="#ffd800" stroke="#000"/><path d="M7.5 7h5M10 7v3M12 7v2" stroke="#000" stroke-width="1.5"/></svg></div><div id="brSt">Sin conexión</div><div class="brprog"><i id="brProg"></i></div></div>
       <div id="brFsHint" hidden>Pulsa Esc para salir de pantalla completa</div>
@@ -3477,7 +3477,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
-<script src="/windows95/apps/mediaplayer.js?v=8052"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20261211-stock"></script>
 <script>
 (function(){
 'use strict';
@@ -3541,7 +3541,7 @@ var CONFIG = {
   // PAUSADO (25/11): sin driver se mueve todo el rato mientras tiene corriente, y Windows no puede cortar la del puerto USB.
   // Para reactivarlo: url:'http://127.0.0.1:9595/salamandra' cuando haya un interruptor de corriente (relé USB o enchufe inteligente).
   salamandra: { url:'', cooldownSeconds:15 },
-  futureVideo: '',            // opcional: vídeo (p. ej. Admira_Next.mp4 en esta carpeta) para la página de 2026 de AdmiraScape
+  futureVideo: '',            // opcional: vídeo (p. ej. Admira_Next.mp4 en esta carpeta) para la página de 2026 del navegador (AdmiraNeXT)
   // Admira Media Player = piezas públicas de admira.studio con #win95, #WindowsMediaPlayer,
   // #AdmiraMediaPlayer o #genero95 (traducción ya existente de #win95) vía admira.tv.
   // Muestra lo que se publique en admira.studio con esos hashtags (sin #; mayúsculas indiferentes).
@@ -8791,7 +8791,7 @@ function wireIcq(){
   renderContacts();
 }
 
-/* ---------- AdmiraScape (homenaje navegador) ---------- */
+/* ---------- Navegador homenaje (Netscape Navigator; página de inicio AdmiraNeXT, antes AdmiraScape — Carlos 11-dic-2026) ---------- */
 var BR={open:false,online:false,dialing:false,dialId:0,loadId:0,loaded:false,page:null,hist:[],pos:-1,pend:null,visitN:null,tabs:[{hist:[],pos:-1,page:null,title:'Nueva pestaña'}],tab:0};
 var TICO={
   back:'<svg viewBox="0 0 20 20"><path d="M3 10l7-7v4h7v6h-7v4z" fill="#3a9a3a" stroke="#000"/></svg>',
@@ -9107,7 +9107,7 @@ function brTabNuevo(){ return {hist:[],pos:-1,page:null,title:'Nueva pestaña'};
 function brSitio(h){ h=String(h||'').toLowerCase().replace(/^www\./,''); for(var i=0;i<BR_SITES.length;i++) if(BR_SITES[i].h===h) return BR_SITES[i]; return null; }
 function brSinEsquema(u){ return String(u||'').replace(/^https?:\/\//i,'').replace(/\/+$/,'').toLowerCase(); }
 PAGES.newtab={url:'',title:'Nueva pestaña',kb:12,era:26,html:function(){
-  return '<div class="pnt"><div class="logo"><b>A</b><b>d</b><b>m</b><b>i</b>raScape</div>'+
+  return '<div class="pnt"><div class="logo" aria-label="AdmiraNeXT"><b>A</b><b>d</b><b>m</b><b>i</b>raNeXT</div>'+
     '<form class="q" id="brNtF"><input id="brNtQ" type="text" autocomplete="off" spellcheck="false" placeholder="Busca o escribe una dirección web"></form>'+
     '<div class="tiles">'+BR_SITES.map(function(s){ return '<div class="tile" data-site="'+esc(s.h)+'" title="'+esc(s.windowTitle||s.url)+'"><i style="background:'+s.c+'">'+esc(s.l)+'</i><span>'+esc(brEtiquetaSitio(s))+'</span></div>'; }).join('')+'</div></div>';
 }};
@@ -9486,7 +9486,7 @@ function brWireDrop(){
  * Importador: AdmiraStudioImporter (handoff de la extensión de Chrome: admira.studio/stock.html?importSource=chrome&importUrl=…).
  * Corre en la ventana de admira.studio con LA SESIÓN de Carlos y avisa por postMessage (origen verificado). Para webs que no son
  * de YouTube abre /importar-enlace (sin aviso de vuelta). Lógica pura: win95-netscape-importar-lib.mjs. Nunca en silencio. */
-var BRI={est:null,plan:null,win:null,t:0,msg:'',cls:''};
+var BRI={est:null,plan:null,win:null,t:0,sondeo:0,gen:0,oculto:false,msg:'',cls:''};
 function brImpLib(){ return window.Win95NetscapeImportar||null; }
 function brImpPlan(){
   var L=brImpLib(), p=BR.page&&PAGES[BR.page];
@@ -9502,15 +9502,16 @@ function brImpBtnPaint(p){
 }
 function brImpPintar(){
   var w=qs('#brImp'); if(!w) return; var L=brImpLib(), e=BRI.est;
-  w.hidden=false;
+  if(!BRI.oculto||!e||(L&&(L.esFinal(e.fase)||e.fase==='sinaviso'))){ w.hidden=false; BRI.oculto=false; }
   qs('#brImpU').textContent=(e&&e.url)||(BRI.plan&&BRI.plan.url)||'';
   var fase=e?e.fase:'', texto=e&&L?L.textoFase(e):BRI.msg;
   var ok=fase==='enstock', err=fase==='error'||fase==='bloqueada'||(!e&&BRI.cls==='err');
   w.classList.toggle('ok',ok); w.classList.toggle('err',err);
   qs('#brImpT').textContent=texto;
   qs('#brImpBar').style.width=Math.round((e&&L?L.pasoBarra(e):(err?0:0))*100)+'%';
-  var pieza=e&&L?L.urlPieza(e):'', a=qs('#brImpOpen'); a.hidden=!pieza; a.setAttribute('data-ext',pieza);
+  var sid=(e&&fase==='enstock'&&e.stockId)||'', a=qs('#brImpOpen'); a.hidden=!sid; a.setAttribute('data-stock',sid);
   qs('#brImpRe').hidden=!(e&&L&&(fase==='error'||fase==='bloqueada'||fase==='sinaviso'));
+  qs('#brImpVent').hidden=!(e&&e.modo==='servidor'&&(e.alternativa||fase==='sinaviso'));
   brStatus(e?('Importar a admira.studio · '+(texto.length>70?texto.slice(0,68)+'…':texto)):('Importar a admira.studio · '+texto.slice(0,70)),e&&L?L.pasoBarra(e):0);
 }
 function brImpTick(){
@@ -9520,11 +9521,32 @@ function brImpTick(){
   if(n!==e){ BRI.est=n; brImpPintar(); }
   if(L.esFinal(BRI.est.fase)||BRI.est.fase==='sinaviso'&&!(BRI.win&&!BRI.win.closed)) clearInterval(BRI.t);
 }
-function brImportar(){
-  var L=brImpLib(), plan=brImpPlan();
-  closeBrMenu();
-  BRI.plan=plan; clearInterval(BRI.t);
-  if(!plan.tipo){ BRI.est=null; BRI.msg='No se puede importar esta página. '+(plan.motivo||''); BRI.cls='err'; brImpPintar(); return; }
+/* YouTube: servidor a servidor (/api/win95/importar → nodo admira-tube → Stock). Sin ventana ni pestaña: el foco se queda en Win95. */
+function brImpQa(){ try{ return localStorage.getItem('win95:importar-qa')==='1'; }catch(x){ return false; } }
+function brImpJson(r){ return r.json().catch(function(){ return null; }).then(function(d){ return [r.status,d]; }); }
+function brImpServidor(plan){
+  var L=brImpLib(), gen=++BRI.gen, p=BR.page&&PAGES[BR.page];
+  BRI.est=L.nueva(plan,Date.now(),'servidor'); BRI.win=null; brImpPintar();
+  fetch(L.API_IMPORTAR,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify(L.pedidoServidor(plan,(p&&p.title)||'',brImpQa()))})
+    .then(brImpJson,function(){ return [0,null]; })
+    .then(function(x){
+      if(gen!==BRI.gen) return;
+      BRI.est=L.aplicarArranque(BRI.est,x[0],x[1]); brImpPintar();
+      if(L.sigueSondeo(BRI.est)) BRI.sondeo=setTimeout(brImpSondeo,2500);
+    });
+}
+function brImpSondeo(){
+  var L=brImpLib(), e=BRI.est, gen=BRI.gen; if(!L||!L.sigueSondeo(e)) return;
+  fetch(L.API_IMPORTAR+'?job='+encodeURIComponent(e.job)+'&nodo='+encodeURIComponent(e.nodo),{credentials:'same-origin',cache:'no-store'})
+    .then(brImpJson,function(){ return [0,null]; })
+    .then(function(x){
+      if(gen!==BRI.gen) return;
+      BRI.est=L.aplicarEstadoNodo(BRI.est,x[0],x[1],Date.now()); brImpPintar();
+      if(L.sigueSondeo(BRI.est)) BRI.sondeo=setTimeout(brImpSondeo,3000);
+    });
+}
+function brImpVentana(plan){
+  var L=brImpLib();
   BRI.est=L.nueva(plan,Date.now()); BRI.msg=''; BRI.cls='';
   var w=null; try{ w=window.open(plan.destino,L.VENTANA_IMPORTADOR); }catch(x){ w=null; }
   BRI.win=w;
@@ -9532,7 +9554,17 @@ function brImportar(){
   else BRI.t=setInterval(brImpTick,1000);
   brImpPintar();
 }
-function brImpCerrar(){ var w=qs('#brImp'); if(w) w.hidden=true; clearInterval(BRI.t); }
+function brImportar(modo){
+  var L=brImpLib(), plan=brImpPlan();
+  closeBrMenu();
+  BRI.plan=plan; clearInterval(BRI.t); clearTimeout(BRI.sondeo); BRI.gen++; BRI.oculto=false;
+  if(!plan.tipo){ BRI.est=null; BRI.msg='No se puede importar esta página. '+(plan.motivo||''); BRI.cls='err'; brImpPintar(); return; }
+  BRI.msg=''; BRI.cls='';
+  if(plan.tipo==='youtube'&&modo!=='ventana') brImpServidor(plan);
+  else brImpVentana(plan);
+}
+/* Cerrar el panel no cancela nada: la importación sigue en el servidor y el panel vuelve a salir con el resultado. */
+function brImpCerrar(){ var w=qs('#brImp'); if(w) w.hidden=true; clearInterval(BRI.t); var L=brImpLib(); if(L&&L.sigueSondeo(BRI.est)) BRI.oculto=true; }
 window.addEventListener('message',function(ev){
   var L=brImpLib(); if(!L||!BRI.est||BRI.est.tipo!=='youtube') return;
   if(!L.esAviso(ev.origin,ev.data,BRI.est.id)) return;
@@ -9543,11 +9575,13 @@ window.addEventListener('message',function(ev){
 function wireChrome(){
   if(wireChrome._on) return; wireChrome._on=true;
   brWireDrop();
-  qs('#brImpBtn').addEventListener('click',brImportar);
-  qs('#brImpRe').addEventListener('click',brImportar);
+  qs('#brImpBtn').addEventListener('click',function(){ brImportar(); });
+  qs('#brImpRe').addEventListener('click',function(){ brImportar(); });
+  qs('#brImpVent').addEventListener('click',function(){ var p=BRI.plan&&BRI.plan.tipo==='youtube'?BRI.plan:brImpPlan(); BRI.plan=p; clearTimeout(BRI.sondeo); BRI.gen++; if(p.tipo) brImpVentana(p); });
   qs('#brImpOk').addEventListener('click',brImpCerrar);
   qs('#brImpX').addEventListener('click',brImpCerrar);
-  qs('#brImpOpen').addEventListener('click',function(e){ e.preventDefault(); brAbrirReal(this.getAttribute('data-ext')); });
+  qs('#brImpOpen').addEventListener('click',function(e){ e.preventDefault(); var id=this.getAttribute('data-stock');
+    if(!id||typeof mpPlayStock!=='function'||!mpPlayStock(id,{})) brStatus('No se pudo abrir esa pieza en el Admira Media Player',0); });
   brRenderTabs(); brRenderBk(); brInitBarra();
   var bar=qs('#br-menubar');
   bar.addEventListener('click',function(e){ var b=e.target.closest('[data-br-menu]'); if(!b) return; e.stopPropagation(); if(b.classList.contains('open')) closeBrMenu(); else openBrMenu(b.getAttribute('data-br-menu'),b); });
@@ -9718,6 +9752,7 @@ function mpGoTo(){ return __mp.mpGoTo.apply(this,arguments); }
 function mpPaintList(){ return __mp.mpPaintList.apply(this,arguments); }
 function mpSync(){ return __mp.mpSync.apply(this,arguments); }
 function mpOpenLocalFile(){ return __mp.mpOpenLocalFile.apply(this,arguments); }
+function mpPlayStock(){ return __mp.mpPlayStock.apply(this,arguments); }
 function napImportarResult(){ return __mp.napImportarResult.apply(this,arguments); }
 function mpPlayDownload(){ return __mp.mpPlayDownload.apply(this,arguments); }
 function openMedia(){ return __mp.openMedia.apply(this,arguments); }
@@ -12664,7 +12699,7 @@ function wireNet(){
     var t=now(), on=netConnected()||t-NET.tx<1500||t-NET.rx<1500;
     if(MP.playing&&Math.random()<0.5) net('rx');            // el canal de admira.tv va llegando
     if(BR.dialing) net(Math.random()<0.5?'tx':'rx');         // el módem marcando y negociando
-    if(BR.page&&!BR.loaded) net('rx');                       // AdmiraScape cargando la página
+    if(BR.page&&!BR.loaded) net('rx');                       // el navegador (AdmiraNeXT) cargando la página
     if(NAP.searching&&Math.random()<0.6) net(Math.random()<0.3?'tx':'rx');
     NAP.xfers.forEach(function(x){ if(x.state==='dl'){ net('rx'); if(Math.random()<0.2) net('tx'); } });
     el.classList.toggle('on',on); el.classList.toggle('tx',t-NET.tx<250); el.classList.toggle('rx',t-NET.rx<250);

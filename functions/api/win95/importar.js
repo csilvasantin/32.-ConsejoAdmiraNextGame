@@ -8,6 +8,9 @@
  * Seguridad: misma puerta que Entrenar (pase del consejo o sesión Google), POST solo desde el mismo origen, lista cerrada de
  * hashtags de consejeros, id de YouTube de 11 caracteres (no es un proxy abierto). Si el proyecto tiene el secreto
  * ADMIRA_TUBE_KEY se manda al nodo como X-Admira-Key (nunca llega al navegador).
+ *   · POST {origen:'netscape', id, titulo, qa} → botón «Importar a admira.studio» del Netscape de Win95 (Carlos t1534u, 11-dic-2026:
+ *     «podemos hacer que la importación no cambie el foco de win95»). Mismo nodo y mismo Stock, SIN ventana de admira.studio:
+ *     cualquier vídeo de YouTube (id de 11), etiquetas fijas win95 + netscape (+ qa-win95 si qa:true). Misma puerta y mismo origen.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
@@ -35,6 +38,19 @@ function nodos(env) {
   return extra.length ? extra : NODOS.slice();
 }
 
+export const TAGS_NETSCAPE = Object.freeze(["win95", "netscape"]);
+export const TAG_QA = "qa-win95";
+/** Cuerpo para /tube/import-to-stock cuando importa el Netscape de Win95 (cualquier vídeo de YouTube, etiquetas cerradas). */
+export function pedidoNetscape(id, titulo, qa) {
+  const t = String(titulo || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 180);
+  return {
+    url: "https://www.youtube.com/watch?v=" + id,
+    format: "video",
+    comment: ("Importado desde Netscape de Win95 (admira.live)" + (t ? " · " + t : "")).slice(0, 500),
+    tags: qa ? [...TAGS_NETSCAPE, TAG_QA] : TAGS_NETSCAPE.slice(),
+  };
+}
+
 /** Cuerpo para /tube/import-to-stock del nodo. */
 export function pedidoNodo(esp, id, titulo) {
   const t = String(titulo || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 180);
@@ -53,16 +69,18 @@ export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   const f = fetchImpl || fetch;
   let body;
   try { const raw = await request.text(); if (raw.length > 4000) return json({ ok: false, error: "grande" }, 413); body = JSON.parse(raw); } catch (_) { return json({ ok: false, error: "json" }, 400); }
-  const esp = EM.especialidadDeTag(body && body.tag);
-  if (!esp) return json({ ok: false, error: "tag" }, 400);
+  const netscape = !!body && body.origen === "netscape";
+  const esp = netscape ? null : EM.especialidadDeTag(body && body.tag);
+  if (!netscape && !esp) return json({ ok: false, error: "tag" }, 400);
   const id = String((body && body.id) || "");
   if (!ID.test(id)) return json({ ok: false, error: "id" }, 400);
   try { const st = await leerStock(f); if (st.has(id)) return json({ ok: true, yaEnStock: true, id, stockId: st.get(id).stockId }); } catch (_) { /* si el índice no contesta, se importa igual */ }
+  const pedido = netscape ? pedidoNetscape(id, body.titulo, body.qa === true) : pedidoNodo(esp, id, body.titulo);
   const lista = nodos(env);
   let ultimo = "";
   for (let n = 0; n < lista.length; n++) {
     try {
-      const r = await f(lista[n] + "/import-to-stock", { method: "POST", headers: { ...cabecerasNodo(env), "content-type": "application/json" }, body: JSON.stringify(pedidoNodo(esp, id, body.titulo)), signal: AbortSignal.timeout(20000) });
+      const r = await f(lista[n] + "/import-to-stock", { method: "POST", headers: { ...cabecerasNodo(env), "content-type": "application/json" }, body: JSON.stringify(pedido), signal: AbortSignal.timeout(20000) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d && JOB.test(String(d.jobId || ""))) return json({ ok: true, id, job: d.jobId, nodo: n, state: d.state || "queued" }, 202);
       ultimo = "nodo " + r.status + (d && d.error ? ": " + d.error : "");

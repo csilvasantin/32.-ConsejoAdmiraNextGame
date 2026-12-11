@@ -85,7 +85,7 @@ function mpPlaylist(){
   return MP.playlist&&MP.playlist.length?MP.playlist.slice():[];
 }
 function mpPosText(){
-  if(MP.localPlaying) return 'local';
+  if(MP.localPlaying) return (MP.local&&MP.local.etiqueta)||'local';
   var list=mpPlaylist(), x=list.length;
   if(!MP.known&&!x) return '';
   if(!x) return '0/0';
@@ -937,11 +937,12 @@ function mpOpenLocalFile(f){
 }
 function mpPlayLocal(rec){
   if(!rec||!rec.url) return;
+  var et=rec.etiqueta||'local';
   MP.localPlaying=true;
   MP.playing=true; MP.paused=false;
-  mpTitle((rec.titulo||'Archivo local')+' · local');
-  qs('#mpTag').textContent='#local';
-  mpStatus((rec.titulo||'Archivo local')+' · local');
+  mpTitle((rec.titulo||'Archivo local')+' · '+et);
+  qs('#mpTag').textContent='#'+et;
+  mpStatus(rec.cargando||((rec.titulo||'Archivo local')+' · '+et));
   mpUpdatePos(); mpPaintList(); mpToggleIcon();
   if(rec.tipo==='imagen'){
     mpCancelSwap();
@@ -949,11 +950,33 @@ function mpPlayLocal(rec){
     mpLive(true);
     return;
   }
-  mpLoadVideo(rec.url,{card:'Abriendo archivo local…',onReady:function(){
-    mpTitle((rec.titulo||'Archivo local')+' · local');
-    mpStatus((rec.titulo||'Archivo local')+' · local');
+  mpLoadVideo(rec.url,{card:rec.cargando||'Abriendo archivo local…',onReady:function(){
+    mpTitle((rec.titulo||'Archivo local')+' · '+et);
+    mpStatus((rec.titulo||'Archivo local')+' · '+et+(rec.stock?' · id '+rec.id:''));
     mpUpdatePos();
   }});
+}
+/* Reproducir una pieza del Stock de admira.studio por su id (Carlos, 11-dic-2026: el «Ver en Admira Media Player» del importador del
+   Netscape). El fichero público es stock.admira.store/stock/<id>/asset.mp4 (CORS *, sin sesión); el título real sale de meta.json.
+   Va como pieza suelta (igual que un archivo local): no toca la playlist oficial #AdmiraMediaPlayer ni las Descargas. */
+var MP_STOCK='https://stock.admira.store/stock/';
+function mpStockId(id){ id=String(id||'').trim(); return /^[A-Za-z0-9_-]{6,80}$/.test(id)?id:''; }
+function mpPlayStock(id,info){
+  id=mpStockId(id); if(!id) return false;
+  info=info||{};
+  mpRevokeLocal();
+  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:MP_STOCK+id+'/asset.mp4',tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
+  MP.local=rec;
+  if(!MP.open) openMedia(false); else focusWin(qs('#mpw'));
+  if(PL.state==='play') pause();
+  mpPlayLocal(rec);
+  try{
+    fetch(MP_STOCK+id+'/meta.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(m){
+      if(!m||MP.local!==rec) return;
+      if(m.title){ rec.titulo=String(m.title).slice(0,140); mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
+    }).catch(function(){});
+  }catch(e){}
+  return true;
 }
 function mpImportar(){
   if(typeof NAP==='object') NAP.importar=true;
@@ -1125,7 +1148,7 @@ function wireMedia(){
     v.addEventListener('playing',function(){
       if(!MP.open||v!==mpVid()) return;
       MP.playing=true; MP.paused=false; mpToggleIcon();
-      if(MP.localPlaying){ mpStatus((MP.local&&MP.local.titulo?MP.local.titulo+' · ':'')+'local'); mpUpdatePos(); return; }
+      if(MP.localPlaying){ mpStatus((MP.local&&MP.local.titulo?MP.local.titulo+' · ':'')+((MP.local&&MP.local.etiqueta)||'local')+(MP.local&&MP.local.stock?' · id '+MP.local.id:'')); mpUpdatePos(); return; }
       var piece=MP.list[MP.piece];
       mpTitle((piece&&piece.titulo?piece.titulo+' · ':'')+'admira.tv '+mpTag());
       var pos=mpPosText();
@@ -1190,7 +1213,7 @@ function wireMedia(){
 return {
 mpNormTag:mpNormTag, mpPiezaClave:mpPiezaClave, mpMergeDownloads:mpMergeDownloads, mpPlaylist:mpPlaylist, mpUpdatePos:mpUpdatePos, mpHasContent:mpHasContent,
 mpLoadTags:mpLoadTags, mpTune:mpTune, mpPlay:mpPlay, mpStop:mpStop, mpGoTo:mpGoTo, mpPaintList:mpPaintList,
-mpSync:mpSync, mpOpenLocalFile:mpOpenLocalFile, napImportarResult:napImportarResult, mpPlayDownload:mpPlayDownload, openMedia:openMedia, closeMedia:closeMedia,
+mpSync:mpSync, mpOpenLocalFile:mpOpenLocalFile, mpPlayStock:mpPlayStock, napImportarResult:napImportarResult, mpPlayDownload:mpPlayDownload, openMedia:openMedia, closeMedia:closeMedia,
 wireMedia:wireMedia, MP:MP
 };
 };

@@ -19,5 +19,5 @@ test('el menú H tiene la sección Voz con Real y Robot, conectada a AdmiraVoces
 
 test('el home carga consejeros-voces.js (AdmiraVoces) y la versión nueva del menú H', () => {
   assert.match(idx, /consejeros-voces\.js\?v=20261212-voz-modo/);
-  assert.match(idx, /consejo-menu-h\.js\?v=20261212-idioma/);
+  assert.match(idx, /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
 });

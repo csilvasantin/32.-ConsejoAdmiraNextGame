@@ -44,6 +44,6 @@ test('la silla vacía sigue igual', () => {
 });
 
 test('la home carga las versiones nuevas del menú H y de la app', () => {
-  assert.match(idx, /consejo-menu-h\.js\?v=20261212-idioma/);
+  assert.match(idx, /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
   assert.match(idx, /app\.flt-100529\.js\?v=20261212-menu-h-altavoz/);
 });

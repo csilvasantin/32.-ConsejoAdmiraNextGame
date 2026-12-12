@@ -262,7 +262,7 @@
     // Hilo compartido (Jobs): tras entrar con Google se envía el texto conservado en el compositor.
     onAuthReady(persona){const text=typeof drafts[persona]==='string'?drafts[persona]:'';if(persona===draftPersona&&text.trim())sendPreview(text);},
     onPending({persona}){if(activePersona!==persona)return;dismissed=false;activeTurn=null;prepare(persona,'GrokBot');speech.begin({persona,turnId:'pending'});bubble.querySelector('.speech-text').textContent='Enviando al bot…';},
-    onAnswer({persona,text,messageId,status}){if(activePersona===persona&&!dismissed)show(persona,'GrokBot',text,{animate:true,messageId,status});},
+    onAnswer({persona,text,messageId,status,source}){if(source==='hilo'&&(!status||status==='done'))respuestaLista(persona,text,'hilo');/* Menú H (12-dic-2026): el hilo compartido no pasa por onSettled */if(activePersona===persona&&!dismissed)show(persona,'GrokBot',text,{animate:true,messageId,status});},
     onRestore({persona,text,messageId,status='done'}){if(activePersona===persona){dismissed=false;show(persona,'GrokBot',text,{messageId,status});}},
     onSettled({persona,status,text,messageId}){if(status==='done')respuestaLista(persona,text);if(activePersona!==persona||dismissed)return;if(!text){activeTurn=null;speech.cancel();bubble.querySelector('.speech-text').textContent=CouncilGrokBot.LABELS[status]||'Sin respuesta';}else if(activeTurn?.messageId===messageId){const dicho=bocadillo(text);speech.update(activeTurn.token,dicho,{final:true,revision:++activeTurn.revision});locutar(persona,dicho);}},
     onError({persona,message}){if(activePersona===persona){speech.cancel();bubble.querySelector('.speech-text').textContent=message;}},

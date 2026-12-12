@@ -22,7 +22,7 @@ test('aviso para oír y zona amplia sobre retrato y nombre', () => {
 
 test('el ratón no quita el protector de leyenda (t31u: hace falta para llegar a las flechas); clic o tecla sí, siempre', () => {
   assert.match(html, /now\(\)-SS\.since>800&&!ssOirEntrada\(e\)\) ssStop\(\);/);
-  assert.match(bloque, /if\(dentro\) ssOirEntrar\(\); else ssOirSalir\(\);\s*return true;/);
+  assert.match(bloque, /if\(dentro\) ssOirEntrar\(\); else ssOirSalir\(\);[\s\S]*?return true;/);
   assert.doesNotMatch(bloque, /return SS_OIR\.camino<=160;/);
   assert.match(bloque, /if\(ssOirZona\(e\.clientX,e\.clientY\)\) ssOirMarcarDesbloqueado\(\);\s*return false;/);
 });

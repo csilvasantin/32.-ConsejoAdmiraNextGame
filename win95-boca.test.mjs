@@ -11,7 +11,7 @@ test('hay boca para cada leyenda, dentro del retrato y con al menos seis formas'
   for (const l of LEYENDAS_PROTECTOR) {
     const b = BOCAS[l.id];
     assert.ok(b, 'boca de ' + l.id);
-    assert.ok(b.cx > 20 && b.cx < 108 && b.cy > 40 && b.cy < 90 && b.w >= 8 && b.w <= 16, l.id);
+    assert.ok(b.cx > 40 && b.cx < 216 && b.cy > 80 && b.cy < 180 && b.w >= 16 && b.w <= 32, l.id);
   }
   for (const v of ['X', 'MBP', 'A', 'E', 'I', 'O', 'U', 'FV', 'C']) assert.ok(VISEMAS[v], v);
   assert.equal(VISEMAS.X.drop, 0);
@@ -89,7 +89,7 @@ test('pintado: reposo deja el retrato tal cual; abrir baja la mandíbula y pinta
 });
 
 test('Win95: el retrato se pinta en un lienzo con boca, modos texto, voz por palabras y audio', () => {
-  assert.match(html, /<canvas id="ssLeyCv" width="128" height="128"/);
+  assert.match(html, /<canvas id="ssLeyCv" width="256" height="256"/);
   assert.match(html, /import \* as Win95Boca from '\/win95-boca-lib\.mjs/);
   assert.match(html, /u\.onboundary=function\(e\)\{/);
   assert.match(html, /B\.alinear\(SS_BOCA\.reloj,e\.charIndex,performance\.now\(\)\)/);

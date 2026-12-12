@@ -7,7 +7,7 @@
 
 export const INBOX_URL = 'https://bot.yokup.com/api/public/inbox';
 export const LATIDO_URL = 'https://mcp.admira.live/consejeros/latido';
-const IMG = (s) => '/assets/demo-ventiladores/leyendas-' + s + '.png';
+const IMG = (s) => '/assets/protector-leyendas/' + s.replace(/^leyendas-/, '') + '.png';   // t32u: retratos reencuadrados 256x256 solo para el protector
 
 /** id = sufijo del protector (leyenda-<id>); persona = nombre en bandeja y latido; voz = nombre en AdmiraVoces (consejeros-voces.js). */
 export const LEYENDAS_PROTECTOR = Object.freeze([
@@ -157,3 +157,6 @@ export function flechaEn(x, y, W, H) {
   return null;
 }
 
+
+/** Avance solo del protector (Carlos 12-dic-2026, t32u): si nadie toca en 1 minuto, pasa a la leyenda siguiente. */
+export const ESPERA_AUTO_MS = 60000;

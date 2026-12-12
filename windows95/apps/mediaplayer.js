@@ -16,7 +16,7 @@ var plSyncViews=__w95.plSyncViews, napTagOf=__w95.napTagOf, rememberDescarga=__w
 var napDownload=__w95.napDownload, openNap=__w95.openNap, applySysVol=__w95.applySysVol, refreshWinamp=__w95.refreshWinamp;
 /* ---- código de la app (idéntico al que vivía en windows95/index.html) ---- */
 /* ---------- Admira Media Player: piezas de admira.studio vía admira.tv ---------- */
-var MP={rate:1,repeat:false,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null};
+var MP={rate:1,repeat:false,open:false,playing:false,paused:false,live:false,timer:null,timer2:null,rot:null,t0:0,idx:0,cur:'',piece:0,list:[],tagsCache:null,tagsAt:0,playlist:null,known:false,fetching:false,pend:null,rect:null,max:false,seek:false,mode:'none',local:null,localUrl:'',localPlaying:false,wantFs:false,apiFsOnce:false,swap:null,stageHome:null,stageNext:null,durs:{},durPend:{},durProbe:null,stockExtra:null,stockWant:'',stBase:''};
 /* AMP preferences are local to this browser; never persist blob/file URLs. */
 var MP_LAST_KEY='win95.amp.last.v1', mpRestorePending=true;
 function mpRememberPiece(){
@@ -81,11 +81,22 @@ function mpPlaylist(){
   /* La lista de reproducción activa es la playlist seleccionada en Napster (por defecto Win95),
      con el overlay local (orden, altas y bajas). descargasDe('AdmiraMediaPlayer') sigue existiendo
      para la Biblioteca; se añaden a una playlist con el botón Añadir, no se inyectan solas. */
-  if(typeof plResolve==='function') return plResolve(typeof plSelected==='function'?plSelected():'win95');
-  return MP.playlist&&MP.playlist.length?MP.playlist.slice():[];
+  var list;
+  if(typeof plResolve==='function') list=plResolve(typeof plSelected==='function'?plSelected():'win95');
+  else list=MP.playlist&&MP.playlist.length?MP.playlist.slice():[];
+  /* 12-dic-2026: pieza abierta desde el Stock que no está en la playlist: se añade al final para poder navegar. */
+  if(MP.stockExtra&&!list.some(function(p){ return mpMismoId(p,MP.stockExtra.id); })) list=list.concat([MP.stockExtra]);
+  return list;
+}
+function mpMismoId(p,id){
+  if(!p||!id) return false;
+  if(String(p.id||'')===id||String(p.stockId||'')===id) return true;
+  var u=String(p.url||'');
+  return u.indexOf('/stock/'+id+'/')>=0||u.indexOf('/stock/asset/'+id)>=0;
 }
 function mpPosText(){
-  if(MP.localPlaying) return (MP.local&&MP.local.etiqueta)||'local';
+  if(MP.localPlaying&&!(MP.local&&MP.local.stock)) return (MP.local&&MP.local.etiqueta)||'local';
+  if(MP.localPlaying){ var ls=mpPlaylist(), ks=mpStockIdx(ls); if(ks>=0) return (ks+1)+'/'+ls.length; return (MP.local&&MP.local.etiqueta)||'Stock'; }
   var list=mpPlaylist(), x=list.length;
   if(!MP.known&&!x) return '';
   if(!x) return '0/0';
@@ -94,7 +105,75 @@ function mpPosText(){
   if(i<1) i=1;
   return i+'/'+x;
 }
+function mpStockIdx(list){
+  var id=MP.local&&MP.local.stock?String(MP.local.id||''):'';
+  if(!id) return -1;
+  for(var i=0;i<list.length;i++) if(mpMismoId(list[i],id)) return i;
+  return -1;
+}
+/* 12-dic-2026 · barra de estado: «Cápsula 3/12 · total 14:32». La duración de cada cápsula sale de sus datos o de
+   los metadatos del propio vídeo; si alguna aún no se conoce, el total es un mínimo («≥»), y si no se conoce ninguna, se dice. */
+function mpDurDe(p){
+  if(!p) return 0;
+  var d=Number(p.duracion||p.duracionSeg||0);
+  if(isFinite(d)&&d>0) return d;
+  var k=mpPiezaClave(p);
+  return k&&MP.durs[k]>0?MP.durs[k]:0;
+}
+function mpResumenLista(){
+  if(MP.localPlaying&&!(MP.local&&MP.local.stock)) return '';
+  var list=mpPlaylist(), n=list.length, i, suma=0, faltan=0, d;
+  if(!n) return MP.known?'':'';
+  for(i=0;i<n;i++){ d=mpDurDe(list[i]); if(d>0) suma+=d; else faltan++; }
+  var idx;
+  if(MP.localPlaying) idx=mpStockIdx(list);
+  else if((!MP.list||!MP.list.length)&&MP.mode==='none'&&!MP.playing) idx=-1;
+  else idx=MP.piece>=0&&MP.piece<n?MP.piece:-1;
+  var total;
+  if(!faltan) total='total '+mpTimeText(suma);
+  else if(faltan<n) total='total ≥ '+mpTimeText(suma)+' ('+faltan+' sin duración conocida)';
+  else total='total: duración aún desconocida';
+  return (idx>=0?'Cápsula '+(idx+1)+'/'+n:n+(n===1?' cápsula':' cápsulas'))+' · '+total;
+}
+function mpPintarEstado(){
+  var el=qs('#mpSt'); if(!el) return;
+  var r=mpResumenLista(), base=MP.stBase||'';
+  el.textContent=r?(base?r+' · '+base:r):base; /* el resumen va delante: la barra recorta por la derecha */
+  if(r) mpPedirDuraciones();
+}
+function mpPedirDuraciones(){
+  var list=mpPlaylist(), cola=[], i, p, k;
+  for(i=0;i<list.length;i++){
+    p=list[i]; k=mpPiezaClave(p);
+    if(!k||mpDurDe(p)>0||MP.durs[k]===-1||MP.durPend[k]) continue;
+    if(/^(imagen|image)$/i.test(String(p.tipo||''))){ MP.durs[k]=-1; continue; }
+    if(!mpSafeUrl(p.url)){ MP.durs[k]=-1; continue; }
+    cola.push(p);
+  }
+  if(!cola.length||MP.durProbe) return;
+  MP.durProbe=true;
+  (function paso(){
+    var q=cola.shift();
+    if(!q){ MP.durProbe=null; return; }
+    var key=mpPiezaClave(q), v=document.createElement('video'), hecho=false;
+    MP.durPend[key]=1;
+    v.preload='metadata'; v.muted=true;
+    function fin(d){
+      if(hecho) return; hecho=true;
+      clearTimeout(to); delete MP.durPend[key];
+      MP.durs[key]=d>0?d:-1;
+      try{ v.removeAttribute('src'); v.load(); }catch(e){}
+      if(MP.open) mpPintarEstado();
+      paso();
+    }
+    var to=setTimeout(function(){ fin(0); },15000);
+    v.addEventListener('loadedmetadata',function(){ fin(isFinite(v.duration)&&v.duration>0?v.duration:0); });
+    v.addEventListener('error',function(){ fin(0); });
+    v.src=mpSafeUrl(q.url);
+  })();
+}
 function mpUpdatePos(){
+  mpPintarEstado();
   var el=qs('#mpPos'); if(!el) return;
   var hide=mpIsFs(), txt=mpPosText();
   if(hide||!txt){ el.hidden=true; el.textContent=''; return; }
@@ -185,8 +264,8 @@ function mpLoadTags(cb){
     done();
   }).catch(function(){ done(); });
 }
-function mpStatus(s){ qs('#mpSt').textContent=s; }
-function mpLive(on){ MP.live=on; var l=qs('#mpLive'); l.classList.toggle('on',on); l.lastChild.textContent=on?'EN DIRECTO':'SIN SEÑAL'; mpUpdatePos(); }
+function mpStatus(s){ MP.stBase=s==null?'':String(s); mpPintarEstado(); }
+function mpLive(on){ MP.live=on; var l=qs('#mpLive'); l.classList.toggle('on',on); l.lastChild.textContent=on?(MP.mode==='iframe'?'EN DIRECTO':'REPRODUCIENDO'):'SIN SEÑAL'; /* 12-dic-2026: un vídeo del Stock o de la playlist no es un directo */ mpUpdatePos(); }
 function mpCard(msg){
   var fr=qs('#mpFrame'), v=mpVid();
   fr.style.display='none'; if(v) v.style.display='none';
@@ -414,6 +493,11 @@ function mpStop(msg){
 }
 function mpSkip(dir){
   var list=mpPlaylist(), label=dir<0?'Anterior':'Siguiente';
+  if(MP.localPlaying&&MP.local&&MP.local.stock){
+    var ks=mpStockIdx(list);
+    if(ks>=0){ MP.piece=ks; MP.localPlaying=false; }
+    else if(list.length&&MP.known){ MP.piece=dir<0?0:list.length-1; MP.localPlaying=false; }
+  }
   if(!MP.known){ mpStatus('Cargando playlist…'); return; }
   if(!list.length){ mpStatus('Playlist vacía · 0/0'); mpUpdatePos(); return; }
   mpRestorePending=false;
@@ -446,6 +530,7 @@ function mpNextPiece(auto){
 }
 function mpGoTo(i){
   var list=mpPlaylist();
+  if(MP.localPlaying&&MP.local&&MP.local.stock) MP.localPlaying=false;
   if(!MP.known){ mpStatus('Cargando playlist…'); return; }
   if(!list.length){ mpStatus('Playlist vacía · 0/0'); mpUpdatePos(); return; }
   i=+i; if(i<0||i>=list.length) return;
@@ -466,7 +551,8 @@ function mpPaintList(){
   el.innerHTML='';
   if(!MP.known&&!MP.local){ el.innerHTML='<div class="empty">Cargando playlist…</div>'; return; }
   if(!list.length&&!MP.local){ el.innerHTML='<div class="empty">No hay contenidos (0/0)</div>'; return; }
-  if(MP.local){
+  var stockEnLista=!!(MP.local&&MP.local.stock&&mpStockIdx(list)>=0);
+  if(MP.local&&!stockEnLista){
     row=document.createElement('div');
     sel=!!MP.localPlaying;
     row.className='it'+(sel?' sel':'');
@@ -480,7 +566,7 @@ function mpPaintList(){
   }
   for(i=0;i<list.length;i++){
     p=list[i];
-    sel=!MP.localPlaying&&i===MP.piece;
+    sel=(!MP.localPlaying&&i===MP.piece)||(stockEnLista&&i===mpStockIdx(list));
     row=document.createElement('div');
     row.className='it'+(sel?' sel':'');
     row.setAttribute('role','option'); row.tabIndex=-1;
@@ -956,6 +1042,22 @@ function mpPlayLocal(rec){
     mpUpdatePos();
   }});
 }
+/* 12-dic-2026: al abrir una pieza del Stock, se sitúa en la playlist (la seleccionada) para que |◀ ▶| naveguen desde ella.
+   Si no está en la playlist, se añade al final (MP.stockExtra). Sigue sonando como pieza del Stock. */
+function mpStockSituar(id){
+  if(MP.stockWant!==id||!MP.local||!MP.local.stock||String(MP.local.id)!==id) return;
+  if(!MP.known) return;
+  var list=mpPlaylist(), i, k=-1;
+  for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
+  if(k<0){
+    MP.stockExtra={id:id,stockId:id,titulo:(MP.local&&MP.local.titulo)||('Pieza del Stock '+id),tipo:'video',duracion:0,url:MP_STOCK+id+'/asset.mp4',tag:'stock'};
+    list=mpPlaylist();
+    for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
+  }
+  if(k>=0){ MP.piece=k; MP.list=list; }
+  MP.stockWant='';
+  mpUpdatePos(); mpPaintList();
+}
 /* Reproducir una pieza del Stock de admira.studio por su id (Carlos, 11-dic-2026: el «Ver en Admira Media Player» del importador del
    Netscape). El fichero público es stock.admira.store/stock/<id>/asset.mp4 (CORS *, sin sesión); el título real sale de meta.json.
    Va como pieza suelta (igual que un archivo local): no toca la playlist oficial #AdmiraMediaPlayer ni las Descargas. */
@@ -970,10 +1072,12 @@ function mpPlayStock(id,info){
   if(!MP.open) openMedia(false); else focusWin(qs('#mpw'));
   if(PL.state==='play') pause();
   mpPlayLocal(rec);
+  MP.stockWant=id;
+  mpLoadTags(function(){ mpStockSituar(id); });
   try{
     fetch(MP_STOCK+id+'/meta.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(m){
       if(!m||MP.local!==rec) return;
-      if(m.title){ rec.titulo=String(m.title).slice(0,140); mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
+      if(m.title){ rec.titulo=String(m.title).slice(0,140); if(MP.stockExtra&&MP.stockExtra.id===id) MP.stockExtra.titulo=rec.titulo; mpTitle(rec.titulo+' · Stock'); if(MP.mode==='video') mpStatus(rec.titulo+' · Stock · id '+id); mpPaintList(); }
     }).catch(function(){});
   }catch(e){}
   return true;

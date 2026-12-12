@@ -3506,7 +3506,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
-<script src="/windows95/apps/mediaplayer.js?v=20261211-stock"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20261212-playlist"></script>
 <script>
 (function(){
 'use strict';
@@ -14236,35 +14236,36 @@ function openDemoZapatillas(){
 }
 /* Modo presentaciones (10-dic-2026, t1567u): Inicio → Configuración. Encola la orden; el MacBookAirRosa de la sala
    Terminator abre el Consejo en la Philips y digitalsignage.ai en la Pizarra, en kiosco, y confirma. */
-var MP={timer:null,id:'',vueltas:0};
-var MP_URL='/api/win95/presentaciones';
+/* 12-dic-2026: antes «MP» y «MP_URL»; ese var MP tapaba el MP del Admira Media Player (mismo ámbito) y dejaba su playlist vacía (0/0, sin anterior/siguiente). */
+var MPRES={timer:null,id:'',vueltas:0};
+var MPRES_URL='/api/win95/presentaciones';
 function mpTexto(t){
   var L=window.Win95ModoPresentaciones; var titulo=(L&&L.TITULO)||'Modo presentaciones';
   var w=DLGS[titulo];
   if(w){ var m=qs('.msg',w); if(m) m.textContent=t; focusWin(w); }
   else msgBox(titulo,t,'info');
 }
-function mpParar(){ if(MP.timer){ clearInterval(MP.timer); MP.timer=null; } }
+function mpParar(){ if(MPRES.timer){ clearInterval(MPRES.timer); MPRES.timer=null; } }
 function mpSondear(){
-  MP.vueltas++;
-  fetch(MP_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+  MPRES.vueltas++;
+  fetch(MPRES_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
     .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
     .then(function(j){
       if(!(j&&j.ok)) return;
-      if(j.id&&MP.id&&j.id!==MP.id) return;
+      if(j.id&&MPRES.id&&j.id!==MPRES.id) return;
       if(j.fase!=='pendiente'){ mpParar(); mpTexto(j.texto||''); return; }
-      if(MP.vueltas>100){ mpParar(); mpTexto('Sigo sin respuesta del portátil de la sala. Mira si el MacBookAirRosa está encendido.'); }
+      if(MPRES.vueltas>100){ mpParar(); mpTexto('Sigo sin respuesta del portátil de la sala. Mira si el MacBookAirRosa está encendido.'); }
     }).catch(function(){});
 }
 function openModoPresentaciones(){
-  mpParar(); MP.id=''; MP.vueltas=0;
+  mpParar(); MPRES.id=''; MPRES.vueltas=0;
   mpTexto('Enviando la orden al portátil de la sala de Terminator (MacBookAirRosa)…');
-  fetch(MP_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:'lanzar'})})
+  fetch(MPRES_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:'lanzar'})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       if(!(j&&j.ok)){ mpTexto('No se pudo lanzar: '+((j&&j.error)||'error')); return; }
-      MP.id=j.id||''; mpTexto(j.texto||'Orden enviada.');
-      MP.timer=setInterval(mpSondear,2000);
+      MPRES.id=j.id||''; mpTexto(j.texto||'Orden enviada.');
+      MPRES.timer=setInterval(mpSondear,2000);
     })
     .catch(function(){ mpTexto('No se pudo enviar la orden (sin red).'); });
 }

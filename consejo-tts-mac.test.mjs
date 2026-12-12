@@ -2,7 +2,8 @@
 // con secreto compartido; si el Mac falla o tarda, habla la voz de serie de Grok (rex) y la cabecera lo dice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sintetizar, MAC_TIMEOUT_MS, MAC_MAX_CHARS } from './functions/api/consejo/tts.js';
+import { sintetizar, MAC_TIMEOUT_MS, MAC_TIMEOUT_MAX_MS, MAC_MAX_CHARS, macTimeoutMs } from './functions/api/consejo/tts.js';
+import { readFileSync } from 'node:fs';
 import { VOCES_REALES, resolverReal } from './consejeros-voces-reales.mjs';
 
 const ENV = { XAI_API_KEY: 'k', ADMIRA_VOZ_MAC_URL: 'https://voz.example/', ADMIRA_VOZ_MAC_SECRET: 's3cr3t-de-prueba' };
@@ -101,9 +102,28 @@ test('modo robot nunca llama al Mac', async () => {
   assert.equal(llamadas.length, 0);
 });
 
-test('límites razonables: timeout ~12 s y tope de 400 caracteres (igual que el servidor del Mac)', () => {
-  assert.ok(MAC_TIMEOUT_MS >= 8000 && MAC_TIMEOUT_MS <= 20000);
+test('límites razonables: ~12 s para una frase corta, crece con el texto, tope 20 s; 400 caracteres como el Mac', () => {
+  assert.ok(Math.abs(macTimeoutMs('x'.repeat(36)) - MAC_TIMEOUT_MS) < 1000);
+  assert.ok(macTimeoutMs('x'.repeat(80)) > macTimeoutMs('x'.repeat(20)));
+  assert.equal(macTimeoutMs('x'.repeat(400)), MAC_TIMEOUT_MAX_MS);
+  assert.ok(MAC_TIMEOUT_MAX_MS <= 20000);
   assert.equal(MAC_MAX_CHARS, 400);
+});
+
+test('el cliente espera a Carlos más que a las voces de xAI (24 s > tope del servidor + voz de serie)', () => {
+  const src = readFileSync(new URL('./consejeros-voces.js', import.meta.url), 'utf8');
+  assert.match(src, /TTS_ESPERA_LENTA\s*=\s*\{\s*"carlos-silva":\s*24000\s*\}/);
+  assert.match(src, /TTS_ESPERA_LENTA\[c\.slug\]\)\s*\|\|\s*8000/);
+  assert.ok(24000 > MAC_TIMEOUT_MAX_MS + 2000);
+});
+
+test('una voz de serie ya cacheada que entra como respaldo del clon dice real-serie-fallback', async () => {
+  const { almacen } = entorno({ mac: 'caido' });
+  await pedir({ persona: 'carlos', text: 'Hola' }, { XAI_API_KEY: 'k' });          // sin Mac: rex cacheado como real-serie
+  const r = await pedir({ persona: 'carlos', text: 'Hola' });                        // con Mac caído: rex desde caché
+  assert.equal(r.headers.get('x-admira-tts-cache'), 'hit');
+  assert.equal(r.headers.get('x-admira-voz'), 'real-serie-fallback');
+  assert.equal(almacen.size, 1);
 });
 
 test('los demás consejeros no se tocan: Woz sigue con su voz de serie', async () => {

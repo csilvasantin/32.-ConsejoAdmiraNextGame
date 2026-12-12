@@ -22,8 +22,13 @@ import { resolver, limpiarTexto, TTS_URL, TTS_LANG } from "../../../consejeros-v
 import { resolverReal } from "../../../consejeros-voces-reales.mjs";
 
 const METODOS = "GET, POST, OPTIONS";
-export const MAC_TIMEOUT_MS = 12000;
+export const MAC_TIMEOUT_MS = 12000;      // referencia (~40 caracteres); el real crece con el texto
+export const MAC_TIMEOUT_MAX_MS = 20000;  // tope: el cliente espera hasta 24 s a Carlos (consejeros-voces.js)
 export const MAC_MAX_CHARS = 400;
+/** El Mac genera a ~2,5× tiempo real: ~6 s fijos + ~170 ms por carácter, con tope. */
+export function macTimeoutMs(texto) {
+  return Math.min(MAC_TIMEOUT_MAX_MS, 6000 + 170 * String(texto || "").length);
+}
 
 function cors(origin) {
   const o = origin || "*";
@@ -122,7 +127,12 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
     try {
       if (cache) {
         const hit = await cache.match(cacheUrl);
-        if (hit) return withCors(hit, origin, true);
+        if (hit) {
+          const h = withCors(hit, origin, true);
+          // La misma voz de serie puede venir cacheada de antes: la etiqueta dice lo que pasa AHORA.
+          if (c.origen === "serie") h.headers.set("x-admira-voz", real ? "real-serie-fallback" : "real-serie");
+          return h;
+        }
       }
     } catch (e) {}
 
@@ -131,7 +141,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
         method: "POST",
         headers: { "content-type": "application/json", "x-admira-voz-secret": macSecret },
         body: JSON.stringify({ text: texto, voz: c.voz, lang: "es" }),
-        signal: AbortSignal.timeout(MAC_TIMEOUT_MS),
+        signal: AbortSignal.timeout(macTimeoutMs(texto)),
       }).catch((e) => e)
       : await fetch(TTS_URL, {
       method: "POST",

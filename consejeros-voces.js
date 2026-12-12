@@ -110,8 +110,8 @@
       prefer: ["Pablo", "Jorge", "Alvaro", "Eddy"],
       timbre: "Suave y lento, casi en confidencia; cuidado en cada sílaba.",
       frase: "Soy Jony Ive. El cuidado se nota en lo que no se ve." },
-    // Carlos Silva ocupa la silla CXO de Coetáneos desde el 10-dic-2026. Con el servidor habla con su voz Grok «rex»
-    // (consejeros-voces-grok.mjs, ya definida); estos parámetros son solo el respaldo del navegador, PROVISIONALES.
+    // Carlos Silva ocupa la silla CXO de Coetáneos desde el 10-dic-2026. En modo Real habla con SU voz clonada (servidor
+    // del Mac Studio, 12-dic-2026) y, si no responde, con la voz Grok «rex»; estos parámetros son el respaldo del navegador.
     { persona: "Carlos Silva", role: "CXO", gen: "coetaneos", genero: "m", lang: "es-ES", rate: 1.02, pitch: 1.06,
       prefer: ["Diego", "Lorenzo", "Tomas", "Juan"],
       timbre: "Provisional: voz masculina de reserva del navegador; con el servidor, voz Grok «rex» (clara y segura).",
@@ -465,9 +465,14 @@
     } catch (e) {}
     return "/api/consejo/tts";
   }
+  // La voz real de Carlos se genera en el Mac Studio (~2,5× tiempo real, 12-dic-2026): se le espera más que a xAI
+  // (el servidor corta al Mac a los 20 s como mucho y entonces responde con la voz de serie).
+  var TTS_ESPERA_LENTA = { "carlos-silva": 24000 };
   function hablarGrok(persona, texto, opts, token) {
     var ac = typeof root.AbortController === "function" ? new root.AbortController() : null;
-    var to = root.setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, 8000);
+    var c = casting(persona);
+    var espera = (c && TTS_ESPERA_LENTA[c.slug]) || 8000;
+    var to = root.setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, espera);
     currentAbort = ac;
     var cuerpo = { persona: persona, text: texto, lang: (opts && opts.lang) || "es-ES", modo: "real" };  // Escena 0 (Carlos 19-11): opts.lang "en-US" para voces en inglés
     return root.fetch(ttsUrl(), {

@@ -11,11 +11,19 @@
  *   · robot → la voz es la del navegador y no se llama a xAI (409).
  * Cabecera x-admira-voz: real-clon | real-serie | real-serie-fallback (el clon falló y habló la de serie).
  * La caché se firma con el voice_id realmente usado, así que clon y serie nunca se mezclan.
+ *
+ * Clones «mac» (12-dic-2026): la voz se genera en el Mac Studio (servidor AdmiraVoces, Chatterbox) a través de
+ * Cloudflare Tunnel. Secretos de Pages: ADMIRA_VOZ_MAC_URL (https://voz.admira.live) y ADMIRA_VOZ_MAC_SECRET (cabecera
+ * X-Admira-Voz-Secret). Solo español y hasta MAC_MAX_CHARS. Si el Mac no responde en MAC_TIMEOUT_MS, habla la voz de
+ * serie (real-serie-fallback); el Mac termina igualmente y guarda el audio en su caché, así que la siguiente vez ya
+ * sale el clon. Cabecera x-admira-voz: real-clon-mac.
  */
 import { resolver, limpiarTexto, TTS_URL, TTS_LANG } from "../../../consejeros-voces-grok.mjs";
 import { resolverReal } from "../../../consejeros-voces-reales.mjs";
 
 const METODOS = "GET, POST, OPTIONS";
+export const MAC_TIMEOUT_MS = 12000;
+export const MAC_MAX_CHARS = 400;
 
 function cors(origin) {
   const o = origin || "*";
@@ -85,7 +93,8 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   const modo = String(pedido.modo || "real").toLowerCase() === "robot" ? "robot" : "real";
   if (modo === "robot") return json({ ok: false, error: "modo robot: la voz es la del navegador" }, 409, origin);
   const key = env && env.XAI_API_KEY;
-  if (!key) return json({ ok: false, error: "tts no configurado" }, 503, origin);
+  const macUrl = env && env.ADMIRA_VOZ_MAC_URL ? String(env.ADMIRA_VOZ_MAC_URL).replace(/\/+$/, "") : "";
+  const macSecret = env && env.ADMIRA_VOZ_MAC_SECRET ? String(env.ADMIRA_VOZ_MAC_SECRET) : "";
 
   // xAI TTS acepta «en» (no «en-US»): normalizamos para que la voz salga en inglés de verdad (Carlos 19-11, t112u).
   let lang = String(pedido.lang || TTS_LANG).trim() || TTS_LANG;
@@ -95,15 +104,21 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   // serie está afinada para las voces de serie).
   const real = resolverReal(voz.slug, mapaReales);
   const candidatas = [];
-  if (real) candidatas.push({ voice_id: real.voice_id, speed: 1, origen: "clon" });
-  candidatas.push({ voice_id: voz.voice_id, speed: voz.speed, origen: "serie" });
+  if (real && real.tipo === "mac") {
+    if (macUrl && macSecret && /^es([-_]|$)/i.test(lang) && texto.length <= MAC_MAX_CHARS) {
+      candidatas.push({ voice_id: "mac:" + real.voz, voz: real.voz, origen: "clon-mac" });
+    }
+  } else if (real && key) candidatas.push({ voice_id: real.voice_id, speed: 1, origen: "clon" });
+  if (key) candidatas.push({ voice_id: voz.voice_id, speed: voz.speed, origen: "serie" });
+  if (!candidatas.length) return json({ ok: false, error: "tts no configurado" }, 503, origin);
 
   const cache = typeof caches !== "undefined" ? caches.default : null;
   let fallo = 0;
   for (let n = 0; n < candidatas.length; n++) {
     const c = candidatas[n];
-    const firma = await hashKey([c.voice_id, c.speed, lang, texto].join("|"));
-    const cacheUrl = new Request("https://tts.admira.live/grok/v1/" + firma);
+    const esMac = c.origen === "clon-mac";
+    const firma = await hashKey((esMac ? [c.voice_id, lang, texto] : [c.voice_id, c.speed, lang, texto]).join("|"));
+    const cacheUrl = new Request("https://tts.admira.live/" + (esMac ? "mac/v1/" : "grok/v1/") + firma);
     try {
       if (cache) {
         const hit = await cache.match(cacheUrl);
@@ -111,7 +126,14 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
       }
     } catch (e) {}
 
-    const r = await fetch(TTS_URL, {
+    const r = esMac
+      ? await fetch(macUrl + "/tts", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-admira-voz-secret": macSecret },
+        body: JSON.stringify({ text: texto, voz: c.voz, lang: "es" }),
+        signal: AbortSignal.timeout(MAC_TIMEOUT_MS),
+      }).catch((e) => e)
+      : await fetch(TTS_URL, {
       method: "POST",
       headers: {
         authorization: "Bearer " + key,
@@ -136,7 +158,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
     const ctype = (r.headers.get("content-type") || "").includes("audio")
       ? r.headers.get("content-type")
       : "audio/mpeg";
-    const etiqueta = c.origen === "clon" ? "real-clon" : (real ? "real-serie-fallback" : "real-serie");
+    const etiqueta = esMac ? "real-clon-mac" : c.origen === "clon" ? "real-clon" : (real ? "real-serie-fallback" : "real-serie");
     const resp = new Response(buf, {
       status: 200,
       headers: {

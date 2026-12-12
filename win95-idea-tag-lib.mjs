@@ -328,6 +328,11 @@ export function planATexto(p, max = 6000) {
   L.push("REVIEW · " + p.review.join(" "));
   L.push("Riesgos: " + p.riesgos.join(" "));
   if (p.enlace) L.push("Enlace original: " + p.enlace);
+  if (p.adjuntos && p.adjuntos.creo && p.adjuntos.creo.length) {
+    const m = p.adjuntos.miro || [];
+    L.push("Adjuntos (📎 en Ideas del Consejo): tres láminas hechas por " + ((p.adjuntos.consejero && p.adjuntos.consejero.persona) || p.dueno.persona) + " (Sueño, Plan, Hacer)" +
+      (m.length ? " y " + (m.length === 1 ? "1 pieza parecida" : m.length + " piezas parecidas") + " del Stock que ha mirado: " + m.map((x) => x.titulo).join(" · ") : "; sin piezas parecidas en el Stock") + ".");
+  }
   const t = L.join("\n");
   return t.length > max ? t.slice(0, max - 1) + "…" : t;
 }

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "descripcion": "Contenido de prueba por ordenador para el protector «Player de admira.tv» de Win95. Cada ordenador usa la pantalla virtual virtual-win95-<ordenador>. Si «ids» tiene piezas del Stock, salen esas; si está vacío, sale lo que lleve el hashtag del Stock. El id de pantalla no se puede cambiar aquí.",
+  "circuito": "itcrowd-win95",
+  "pantallas": {
+    "macstudio": {
+      "tag": "win95-macstudio",
+      "ids": [
+        "1796206186825-uszlnl"
+      ],
+      "nota": "prueba: retrato de Walt Disney"
+    },
+    "macmini": {
+      "tag": "win95-macmini",
+      "ids": [
+        "1796206191762-dojve2"
+      ],
+      "nota": "prueba: retrato de George Lucas"
+    },
+    "mbp14": {
+      "tag": "win95-mbp14",
+      "ids": [
+        "1796206182971-l01u53"
+      ],
+      "nota": "prueba: retrato de Dieter Rams"
+    }
+  }
+}

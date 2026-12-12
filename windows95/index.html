@@ -3065,6 +3065,16 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <button class="btn" type="button" id="dispSsPrev">Vista previa</button>
           </div>
           <div class="disp-wait"><span>Esperar:</span><input id="dispSsWait" type="number" min="1" max="99" value="5" aria-label="Minutos de espera"><span>minutos</span></div>
+          <div class="disp-row" id="dispSsPcRow">
+            <label for="dispSsPc">Pantalla de este ordenador:</label>
+            <select id="dispSsPc" aria-label="Pantalla de este ordenador para el Player de admira.tv">
+              <option value="compartida">Compartida (todos los Win95)</option>
+              <option value="macstudio">MacStudio</option>
+              <option value="macmini">MacMini</option>
+              <option value="mbp14">MBP14</option>
+            </select>
+          </div>
+          <p class="hint" id="dispSsPcHint"></p>
           <p class="hint" id="dispSsHint">Se dispara solo tras el tiempo de inactividad. Mueva el ratón o pulse una tecla para volver. Los clásicos se recrean en el escritorio; no se usan binarios de Microsoft.</p>
         </fieldset>
       </div>
@@ -12782,10 +12792,26 @@ function ssTvAjustar(){
   var w=Math.max(W, H*16/9), h=w*9/16;
   fr.style.width=Math.ceil(w)+'px'; fr.style.height=Math.ceil(h)+'px';
 }
+/* Pantalla del player por ordenador (12-dic-2026): cada Win95 pide a admira.tv la pantalla virtual de SU ordenador
+   (virtual-win95-macstudio, -macmini, -mbp14). Sin ordenador elegido sigue la compartida (SS_TV_URL). */
+var SS_PC_CFG=null;
+function ssPcCargarCfg(){
+  try{ fetch('/windows95/pantallas-ordenador.json',{cache:'no-store',credentials:'same-origin'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ SS_PC_CFG=j; if(typeof dispPcHint==='function') dispPcHint(); }).catch(function(){}); }catch(_){}
+}
+ssPcCargarCfg();
+function ssPcActual(){
+  var L=window.Win95Pantalla, sel=qs('#dispSsPc'), w=qs('#dispw');
+  if(L&&sel&&w&&w.style.display==='block') return L.normalizarPc(sel.value);   /* Vista previa con el cuadro abierto: lo que se ve en el desplegable */
+  return L&&L.pcActual?L.pcActual(window.localStorage):'compartida';
+}
+function ssTvUrl(){
+  var L=window.Win95Pantalla;
+  return (L&&L.urlProtectorTv)?L.urlProtectorTv(ssPcActual(),SS_PC_CFG):SS_TV_URL;
+}
 function ssStartTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr) return;
   SS.tv=true;
-  fr.src=SS_TV_URL;
+  fr.src=ssTvUrl();
   box.style.display='block';
   ssTvAjustar();
 }
@@ -15212,12 +15238,18 @@ function dispPrefsTb(){
   var L=window.Win95Pantalla;
   return L&&L.leerTb?L.leerTb(window.localStorage):{auto:false};
 }
+function dispPcHint(){
+  var L=window.Win95Pantalla, sel=qs('#dispSsPc'), h=qs('#dispSsPcHint'); if(!L||!sel||!h) return;
+  h.textContent=L.resumenPantalla(sel.value,SS_PC_CFG);
+}
 function dispSyncUi(){
   qsa('#dispw input[name="dispMode"]').forEach(function(r){ r.checked=(r.value===DISP.start); });
   var ss=dispPrefsSs(), tb=dispPrefsTb();
   var sel=qs('#dispSs'), wait=qs('#dispSsWait');
   if(sel) sel.value=ss.id;
   if(wait) wait.value=String(ss.waitMin);
+  var pcSel=qs('#dispSsPc'); if(pcSel&&window.Win95Pantalla) pcSel.value=window.Win95Pantalla.pcActual(window.localStorage);
+  dispPcHint();
   qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
   var fd0=qs('#dispFondo'); if(fd0) fd0.value=fondoLeer();
   DISP.dirty=false;
@@ -15406,6 +15438,7 @@ function dispApply(){
     var id=(qs('#dispSs')&&qs('#dispSs').value)||'admira';
     var wait=qs('#dispSsWait')?qs('#dispSsWait').value:5;
     L.guardarSs(window.localStorage,{id:id,waitMin:wait});
+    if(qs('#dispSsPc')&&L.guardarPc) L.guardarPc(window.localStorage,qs('#dispSsPc').value);
     var auto=!!(qs('#dispw input[name="dispTb"]:checked')&&qs('#dispw input[name="dispTb"]:checked').value==='auto');
     L.guardarTb(window.localStorage,{auto:auto});
   }
@@ -15423,6 +15456,7 @@ function wireDisplayProps(){
     r.addEventListener('change',function(){ DISP.dirty=dispSelectedMode()!==DISP.start; });
   });
   var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispPreviewStart(); });
+  var pcSel=qs('#dispSsPc'); if(pcSel) pcSel.addEventListener('change',function(){ DISP.dirty=true; dispPcHint(); });
   var fsel=qs('#dispFondo'); if(fsel) fsel.addEventListener('change',function(){ DISP.dirty=true; aplicarFondo(fsel.value); });
   var prev=qs('#dispSsPrev');
   if(prev) prev.addEventListener('click',function(){
@@ -16248,8 +16282,10 @@ window.__win95WM={
   window.dispatchEvent(new Event('win95-snap-ready'));
 </script>
 <script type="module">
-  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261201-r430-pantalla';
+  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261212-pantalla-pc';
   window.Win95Pantalla = Win95Pantalla;
+  /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
+  try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}
   if (typeof applyDeskMetrics === 'function') { try { applyDeskMetrics(); } catch (e) {} }
   if (typeof wireTaskbarProps === 'function') { try { wireTaskbarProps(); } catch (e) {} }
 </script>

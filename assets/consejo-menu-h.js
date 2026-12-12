@@ -12,6 +12,7 @@
  * de ese consejero (con el modo de «Voz: Real / Robot» elegido; vuelve a pulsar para parar), y junto a «Mesa» un desplegable
  * «Proyectos» (proyectos AdmiraNeXT reales + el proyecto principal en vivo de cada consejero): el elegido se recuerda y
  * se antepone a la pregunta («Sobre el proyecto X: …»).
+ * Demo (12-dic-2026, Carlos 19:03): botón «Demo» a la derecha de Proyectos; activo si el proyecto elegido tiene demo (objeto DEMOS), la abre en pestaña nueva.
  * Gadgets plegados y altavoz que habla solo (12-dic-2026, Carlos 18:42): «vamos a compactar el tema de Gadgets y que
  * aparezcan todos compactados por defecto y el sistema de respuestas que hay al lado de preguntar no funciona, lo que quiero es que
  * si lo selecciono al lado de Preguntar, se oiga la respuesta del consejero». Gadgets: cabecera con «Todos» y un ▸/▾; dentro, Leyendas
@@ -63,8 +64,11 @@
       '#' + ID + ' button.mh-voz{flex:0 0 auto;padding:2px 5px;line-height:1.2}' +
       '#' + ID + ' button.mh-voz:disabled{opacity:.4}' +
       '#' + ID + ' .mh-mesa{flex-wrap:wrap}' +
+      '#' + ID + ' .mh-proy-fila{flex:1 1 100%;display:flex;align-items:center;gap:6px;min-width:0}' +
       '#' + ID + ' .mh-proy{flex:1 1 auto;min-width:0}' +
-      '#' + ID + ' .mh-proy select{flex:1 1 110px;min-width:0;max-width:100%;font:12px Tahoma,sans-serif;padding:1px 2px;background:#fff;color:#000;border:2px solid;border-color:#808080 #fff #fff #808080}' +
+      '#' + ID + ' .mh-demo-w{flex:0 0 auto;display:inline-flex}' +
+      '#' + ID + ' button.mh-demo{flex:0 0 auto;padding:2px 8px;font-weight:700}' +
+      '#' + ID + ' .mh-proy select{flex:1 1 90px;min-width:0;width:100%;max-width:100%;text-overflow:ellipsis;font:12px Tahoma,sans-serif;padding:1px 2px;background:#fff;color:#000;border:2px solid;border-color:#808080 #fff #fff #808080}' +
       '#' + ID + ' label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}' +
       '#' + ID + ' .mh-nota{color:#505050;font-size:11px}' +
       '#' + ID + ' .mh-grupo{margin:4px 0 2px;font-weight:700}' +
@@ -98,6 +102,7 @@
       if (acc === 'preguntar' && a) { enviarPregunta(b, v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
       if (acc === 'oir') { alternarAltavoz(v); return; }
+      if (acc === 'demo') { lanzarDemo(); return; }
       if (acc === 'plegar') { plegados[v] = !plegados[v]; pintar(); return; }
     });
     el.addEventListener('keydown', function (e) {
@@ -163,12 +168,43 @@
       proyectosVivos = out; pintar();
     }).catch(function () {});
   }
+  // ── Demos de proyecto (Carlos, 12-dic-2026 19:03) ────────────────────────────────────────────────────────────────
+  // Botón «Demo» a la derecha de Proyectos: activo solo si el proyecto elegido tiene demo (se abre en pestaña nueva). Los datos
+  // viven aquí, en un único objeto: para añadir la demo de otro proyecto basta una entrada más. La clave se compara con el
+  // valor elegido sin mayúsculas, espacios ni signos (da igual que el desplegable diga «PortAventuraNeXT» o «PortAventura NeXT»).
+  var DEMOS = {
+    portaventuranext: {
+      nombre: 'PortAventuraNeXT',
+      es: 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo',
+      en: 'https://www.portaventuranext.com/dmz/presentation/?demo=15#consejo',
+      info: { es: 'demo de 15 minutos en tres actos', en: '15-minute demo in three acts' }
+    }
+  };
+  function claveDemo(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ''); }
+  function demoDe(valor) {
+    var k = claveDemo(valor); if (!k) return null;
+    for (var c in DEMOS) if (Object.prototype.hasOwnProperty.call(DEMOS, c) && k.indexOf(c) !== -1) return DEMOS[c];
+    return null;
+  }
+  function urlDemo(d, idioma) { return d ? (idioma === 'en' ? d.en : d.es) || d.es || d.en || '' : ''; }
+  function lanzarDemo() {
+    var d = demoDe(proyectoElegido()), url = urlDemo(d, idiomaConsejeros());
+    if (!url) return;
+    try { root.open(url, '_blank', 'noopener'); } catch (e) {}
+  }
+  function botonDemo() {
+    var en = idiomaConsejeros() === 'en', d = demoDe(proyectoElegido());
+    var titulo = d ? (en ? 'Open the ' + d.nombre + ' demo (' + d.info.en + ') in a new tab' : 'Abre la demo de ' + d.nombre + ' (' + d.info.es + ') en una pestaña nueva')
+      : (en ? 'This project has no demo yet' : 'Este proyecto aún no tiene demo');
+    return '<span class="mh-demo-w" title="' + esc(titulo) + '"><button type="button" class="mh-demo" data-mh="demo"' + (d ? '' : ' disabled') +
+      ' title="' + esc(titulo) + '" aria-label="' + esc(titulo) + '">Demo</button></span>';
+  }
   function seccionProyectos() {
     var sel = proyectoElegido(), vistos = {};
     PROYECTOS_ADMIRA.forEach(function (p) { vistos[p.toLowerCase()] = 1; });
     var vivos = proyectosVivos.filter(function (p) { return !vistos[p.valor.toLowerCase()]; });
     var enLista = !sel || vistos[sel.toLowerCase()] || vivos.some(function (p) { return p.valor === sel; });
-    var h = '<label class="mh-proy" title="El proyecto elegido se antepone a tu pregunta: «Sobre el proyecto …»"><b>Proyectos</b> ' +
+    var h = '<div class="mh-proy-fila"><label class="mh-proy" title="El proyecto elegido se antepone a tu pregunta: «Sobre el proyecto …»"><b>Proyectos</b> ' +
       '<select class="mh-proy-sel" aria-label="Proyecto de AdmiraNeXT del que hablar"><option value=""' + (sel ? '' : ' selected') + '>Todos / sin proyecto</option>' +
       '<optgroup label="Proyectos AdmiraNeXT">';
     PROYECTOS_ADMIRA.forEach(function (p) { h += '<option value="' + esc(p) + '"' + (p === sel ? ' selected' : '') + '>' + esc(p) + '</option>'; });
@@ -178,8 +214,17 @@
       vivos.forEach(function (p) { h += '<option value="' + esc(p.valor) + '"' + (p.valor === sel ? ' selected' : '') + '>' + esc(p.valor) + ' (' + esc(p.quien) + ')</option>'; });
       h += '</optgroup>';
     }
-    if (!enLista) h += '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>';
-    return h + '</select></label>';
+    var conDemo = Object.keys(DEMOS).filter(function (c) {
+      return !PROYECTOS_ADMIRA.concat(proyectosVivos.map(function (p) { return p.valor; })).some(function (v) { return claveDemo(v).indexOf(c) !== -1; });
+    });
+    if (conDemo.length) {
+      h += '<optgroup label="Proyectos con demo">';
+      conDemo.forEach(function (c) { var n = DEMOS[c].nombre; h += '<option value="' + esc(n) + '"' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; });
+      h += '</optgroup>';
+    }
+    var yaEsta = conDemo.some(function (c) { return DEMOS[c].nombre === sel; });
+    if (!enLista && !yaEsta) h += '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>';
+    return h + '</select></label>' + botonDemo() + '</div>';
   }
 
   // ── Altavoz 🔊: oír la última respuesta del consejero ─────────────────────────────────────────────────────────────
@@ -424,5 +469,5 @@
     if (box && root.MutationObserver) new MutationObserver(pintar).observe(box, { attributes: true, attributeFilter: ['data-generation'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigilarMesa); else vigilarMesa();
-  root.ConsejoMenuH = { abrir: abrir, cerrar: cerrar, alternar: alternar, abierto: abierto };
+  root.ConsejoMenuH = { abrir: abrir, cerrar: cerrar, alternar: alternar, abierto: abierto, demos: DEMOS, demoDe: demoDe, urlDemo: urlDemo };
 })(typeof window !== 'undefined' ? window : globalThis);

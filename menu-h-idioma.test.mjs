@@ -127,5 +127,5 @@ test('no se toca la capa de voz: el menú solo lee y escribe la clave y dispara 
   const m = leer('./assets/consejo-menu-h.js');
   assert.match(m, /var LS_IDIOMA = 'admira_idioma_consejeros'/);
   assert.match(m, /root\.addEventListener\('admira:idioma', alCambiarIdioma\)/);
-  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
+  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-demo/);
 });

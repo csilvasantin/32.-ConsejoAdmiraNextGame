@@ -137,5 +137,5 @@ test('las respuestas del hilo compartido (Jobs, Woz, Disney, Lucas, Elon, Jensen
   assert.match(ci, /onAnswer\(\{persona,text,messageId,status,source\}\)\{if\(source==='hilo'&&\(!status\|\|status==='done'\)\)respuestaLista\(persona,text,'hilo'\)/);
   assert.match(leer('./council-grokbot.js'), /source:'hilo'/);
   assert.match(leer('./index.html'), /council-integration\.js\?v=20261212-altavoz-hilo/);
-  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
+  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-demo/);
 });

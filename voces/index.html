@@ -56,6 +56,7 @@
     .mrow{display:flex;align-items:center;gap:6px;font-size:.4rem;color:var(--ink);margin:4px 0;line-height:1.6}
     .mrow .msel{flex:1;width:auto;min-width:0}
     #modoGlobal{width:auto;min-width:210px;font-size:.44rem}
+    #idiomaGlobal{width:auto;min-width:150px;font-size:.44rem}
     #modoBar .hint{font-size:.38rem;color:var(--ink);opacity:.75;flex:1 1 260px;line-height:1.7;margin:0}
   </style>
 </head>
@@ -78,6 +79,11 @@
     <select id="modoGlobal" aria-label="Voz global de los consejeros: Real o Robot">
       <option value="real">Real (voz Grok)</option>
       <option value="robot">Robot (voz del navegador)</option>
+    </select>
+    <label for="idiomaGlobal"><b>🌐 Idioma:</b></label>
+    <select id="idiomaGlobal" aria-label="Idioma de los consejeros: Castellano o English">
+      <option value="es">Castellano</option>
+      <option value="en">English</option>
     </select>
     <span class="hint" id="modoHint">Vale para todos los consejeros salvo los que elijas distinto abajo. Se recuerda en este navegador. Si la voz Real no está disponible, suena la del navegador.</span>
   </div>
@@ -196,6 +202,18 @@
     else if (!V.spanish().length) { w.style.display="block"; w.textContent="Este equipo no tiene voces en español instaladas; se usan las que hay, con su tono y ritmo."; }
     else w.style.display="none";
   }
+  // Idioma de los consejeros (12-dic-2026): mismo ajuste que el Menú H (localStorage admira_idioma_consejeros + evento admira:idioma).
+  (function () {
+    var sel = $("idiomaGlobal"); if (!sel) return;
+    var leer = function () { try { return V && typeof V.idioma === "function" ? V.idioma() : (localStorage.getItem("admira_idioma_consejeros") === "en" ? "en" : "es"); } catch (e) { return "es"; } };
+    sel.value = leer();
+    sel.addEventListener("change", function (e) {
+      var v = e.target.value === "en" ? "en" : "es";
+      try { localStorage.setItem("admira_idioma_consejeros", v); } catch (err) {}
+      window.dispatchEvent(new CustomEvent("admira:idioma", { detail: { idioma: v } }));
+    });
+    window.addEventListener("admira:idioma", function () { sel.value = leer(); });
+  })();
   $("modoGlobal").value = V.modoGlobal();
   $("modoGlobal").addEventListener("change", function(e){
     V.setModoGlobal(e.target.value); V.stop();

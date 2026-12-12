@@ -168,7 +168,7 @@ test('las respuestas llegan al menú por el aviso consejo:respuesta, desde el hi
 
 test('la home carga las versiones nuevas (menú H, app e integración)', () => {
   const idx = leer('./index.html');
-  assert.match(idx, /consejo-menu-h\.js\?v=20261212-altavoz-proyectos/);
+  assert.match(idx, /consejo-menu-h\.js\?v=20261212-idioma/);
   assert.match(idx, /app\.flt-100529\.js\?v=20261212-menu-h-altavoz/);
   assert.match(idx, /council-integration\.js\?v=20261212-altavoz/);
 });

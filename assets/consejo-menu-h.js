@@ -80,6 +80,7 @@
       var a = api();
       if (acc === 'cerrar') { cerrar(); return; }
       if (acc === 'voz') { ponerModoVoz(v); pintar(); return; }
+      if (acc === 'idioma') { ponerIdioma(v); return; }
       if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
       if (acc === 'preguntar' && a) { enviarPregunta(b, v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
@@ -111,7 +112,7 @@
     var fila = b.closest('.mh-fila'), inp = fila && fila.querySelector('input.mh-preg');
     var texto = inp ? String(inp.value || '').trim() : '';
     if (!texto) { a.preguntar(persona); if (inp) inp.focus(); return; }
-    var ok = a.preguntarTexto ? a.preguntarTexto(persona, conProyecto(texto)) : (a.preguntar(persona), false);
+    var ok = a.preguntarTexto ? a.preguntarTexto(persona, conIdioma(conProyecto(texto))) : (a.preguntar(persona), false);
     if (ok !== false && inp) inp.value = '';
   }
 
@@ -176,24 +177,51 @@
     if (modo !== 'robot' && s.length > MAX_REAL) s = s.slice(0, MAX_REAL).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '') + '…';
     return s;
   }
-  // Idioma de la voz (otra capa de voz de los consejeros): localStorage admira_idioma_consejeros ('es' | 'en', por defecto 'es').
-  // Se lee al pulsar el 🔊, así que el cambio (también el aviso window «admira:idioma») vale desde la siguiente pulsación.
-  function idiomaVoz() {
-    try { return String(root.localStorage.getItem('admira_idioma_consejeros') || '').toLowerCase() === 'en' ? 'en-US' : 'es-ES'; } catch (e) { return 'es-ES'; }
+  // ── Idioma de los consejeros: Castellano / English (12-dic-2026) ─────────────────────────────────────────────────────────────────────
+  // Acuerdo con la capa de voz: localStorage admira_idioma_consejeros = 'es' | 'en' (por defecto 'es'); al cambiar se avisa con
+  // window CustomEvent('admira:idioma', { detail: { idioma } }). AdmiraVoces lo lee en cada locución (y ?lang=en|es de la URL manda en la voz).
+  var LS_IDIOMA = 'admira_idioma_consejeros';
+  function idiomaConsejeros() {
+    var V = root.AdmiraVoces;
+    if (V && typeof V.idioma === 'function') { try { var x = V.idioma(); if (x === 'en' || x === 'es') return x; } catch (e) {} }
+    try { var v = String(root.localStorage.getItem(LS_IDIOMA) || '').toLowerCase(); return /^en/.test(v) ? 'en' : 'es'; } catch (e) { return 'es'; }
+  }
+  function ponerIdioma(v) {
+    v = v === 'en' ? 'en' : 'es';
+    try { root.localStorage.setItem(LS_IDIOMA, v); } catch (e) {}
+    try { root.dispatchEvent(new CustomEvent('admira:idioma', { detail: { idioma: v } })); } catch (e) {}
+  }
+  function seccionIdioma() {
+    var i = idiomaConsejeros();
+    return '<div class="mh-fila"><span class="mh-nom"><b>Idioma:</b></span>' +
+      '<button type="button" data-mh="idioma" data-v="es" aria-pressed="' + (i === 'es') + '" title="Los consejeros hablan en castellano">Castellano</button>' +
+      '<button type="button" data-mh="idioma" data-v="en" aria-pressed="' + (i === 'en') + '" title="Los consejeros hablan en inglés">English</button></div>';
+  }
+  // Con English, la pregunta lleva al final la indicación de responder en inglés (no se toca si es una orden que empieza por «/»).
+  function conIdioma(texto) {
+    if (idiomaConsejeros() !== 'en' || /^\s*\//.test(texto)) return texto;
+    return texto + '\n\n(Please answer in English.)';
+  }
+  function alCambiarIdioma() {
+    // el 🔊 que estuviera sonando se para: la siguiente pulsación ya suena en el idioma nuevo
+    if (hablando) { try { var V = root.AdmiraVoces; if (V && V.stop) V.stop(); } catch (e) {} hablando = null; }
+    pintar();
   }
   function hayRespuesta(persona) { return !!respuestas[clavePersona(persona)]; }
   function oirRespuesta(persona) {
     var V = root.AdmiraVoces, r = respuestas[clavePersona(persona)];
     if (!V || typeof V.speak !== 'function' || !r) return;
     if (hablando === persona && V.speaking && V.speaking()) { try { V.stop(); } catch (e) {} hablando = null; pintar(); return; }
-    var modo = modoVoz(), lang = idiomaVoz();
+    var modo = modoVoz();
     var fin = function () { if (hablando === persona) { hablando = null; pintar(); } };
     hablando = persona;
     var ok = false;
-    try { ok = V.speak(persona, textoParaVoz(r.texto, modo), { modo: modo, lang: lang, onend: fin, onerror: fin }); } catch (e) { ok = false; }
+    try { ok = V.speak(persona, textoParaVoz(r.texto, modo), { modo: modo, onend: fin, onerror: fin }); } catch (e) { ok = false; }
     if (!ok) hablando = null;
     pintar();
   }
+  root.addEventListener('admira:idioma', alCambiarIdioma);
+  root.addEventListener('storage', function (e) { if (e && e.key === LS_IDIOMA) alCambiarIdioma(); });
   root.addEventListener('consejo:respuesta', function (e) {
     var d = e && e.detail; if (!d || !d.persona || !String(d.text || '').trim()) return;
     respuestas[clavePersona(d.persona)] = { texto: String(d.text) };
@@ -217,6 +245,7 @@
     return '<section><h4>Voz</h4><div class="mh-fila"><span class="mh-nom"><b>Voz:</b></span>' +
       '<button type="button" data-mh="voz" data-v="real" aria-pressed="' + (m === 'real') + '" title="Voz Grok del servidor (con su clon cuando lo tenga)">Real</button>' +
       '<button type="button" data-mh="voz" data-v="robot" aria-pressed="' + (m === 'robot') + '" title="La voz del navegador, el robot de siempre">Robot</button></div>' +
+      seccionIdioma() +
       '<div class="mh-nota">Vale para todos los consejeros (también en Win95 y en /voces). Por consejero: <a href="/voces/">/voces</a>.</div></section>';
   }
   function seccionMesa(gen) {

@@ -5719,6 +5719,8 @@
             else addConvEntry(panelId, reply.icon, reply.name, reply.persona, reply.side, reply.content);
             apuntaEnHilo({ role: "assistant", content: reply.name + ": " + reply.content, persona: reply.persona, name: reply.name, icon: reply.icon, side: reply.side });
             void notifyAgoraCouncil("answer", question, agent, reply.content);
+            // Menú H (Carlos, 12-dic-2026 18:13): la respuesta final se avisa a la página; el 🔊 del menú H la lee en voz alta.
+            try { window.dispatchEvent(new CustomEvent("consejo:respuesta", { detail: { persona: agent.persona, text: String(reply.content || ""), fuente: "ask-one" } })); } catch (e) {}
 
             setActionLine("✅ " + agent.persona + " ha respondido — escribe para seguir preguntando");
             // Keep agent selected for follow-up questions

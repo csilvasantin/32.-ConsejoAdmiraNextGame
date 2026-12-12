@@ -8,6 +8,10 @@
  * va la casilla para escribir la pregunta, y «Preguntar» (o Intro) se la envía a ese consejero por el mismo camino que la
  * caja de abajo (CouncilMenuH.preguntarTexto → sendMessage). Con la casilla vacía, «Preguntar» hace lo de siempre: elige
  * al consejero y deja el foco en la casilla.
+ * Altavoz y Proyectos (12-dic-2026, Carlos 18:13): junto a la casilla de la pregunta va un 🔊 que lee en voz alta la última respuesta
+ * de ese consejero (con el modo de «Voz: Real / Robot» elegido; vuelve a pulsar para parar), y junto a «Mesa» un desplegable
+ * «Proyectos» (proyectos AdmiraNeXT reales + el proyecto principal en vivo de cada consejero): el elegido se recuerda y
+ * se antepone a la pregunta («Sobre el proyecto X: …»).
  * Voz (12-dic-2026, Carlos): «Voz: Real / Robot» global, el mismo estado que /voces y el Win95 (localStorage admira_voz_modo,
  * vía AdmiraVoces.setModoGlobal). Real = voz Grok del servidor; Robot = la voz del navegador. */
 (function (root) {
@@ -50,6 +54,11 @@
       '#' + ID + ' button.mh-nom:focus-visible{outline:1px dotted #000;outline-offset:1px}' +
       '#' + ID + ' .mh-fila > button[data-mh="preguntar"]{flex:0 0 auto;padding:2px 6px}' +
       '#' + ID + ' input.mh-preg{flex:0 1 118px;width:118px;min-width:64px;box-sizing:border-box;font:12px Tahoma,sans-serif;padding:2px 4px;background:#fff;color:#000;border:2px solid;border-color:#808080 #fff #fff #808080}' +
+      '#' + ID + ' button.mh-voz{flex:0 0 auto;padding:2px 5px;line-height:1.2}' +
+      '#' + ID + ' button.mh-voz:disabled{opacity:.4}' +
+      '#' + ID + ' .mh-mesa{flex-wrap:wrap}' +
+      '#' + ID + ' .mh-proy{flex:1 1 auto;min-width:0}' +
+      '#' + ID + ' .mh-proy select{flex:1 1 110px;min-width:0;max-width:100%;font:12px Tahoma,sans-serif;padding:1px 2px;background:#fff;color:#000;border:2px solid;border-color:#808080 #fff #fff #808080}' +
       '#' + ID + ' label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}' +
       '#' + ID + ' .mh-nota{color:#505050;font-size:11px}' +
       '#' + ID + ' .mh-grupo{margin:4px 0 2px;font-weight:700}' +
@@ -74,6 +83,7 @@
       if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
       if (acc === 'preguntar' && a) { enviarPregunta(b, v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
+      if (acc === 'oir') { oirRespuesta(v); return; }
     });
     el.addEventListener('keydown', function (e) {
       var inp = e.target;
@@ -83,6 +93,8 @@
       if (b) enviarPregunta(b, inp.getAttribute('data-preg'));
     });
     el.addEventListener('change', function (e) {
+      var sel = e.target;
+      if (sel && sel.classList && sel.classList.contains('mh-proy-sel')) { guardarProyecto(sel.value); return; }
       var cb = e.target; if (!cb || cb.type !== 'checkbox') return;
       var id = cb.getAttribute('data-gadget');
       if (id === '*') G.estado.todos(cb.checked);
@@ -99,9 +111,94 @@
     var fila = b.closest('.mh-fila'), inp = fila && fila.querySelector('input.mh-preg');
     var texto = inp ? String(inp.value || '').trim() : '';
     if (!texto) { a.preguntar(persona); if (inp) inp.focus(); return; }
-    var ok = a.preguntarTexto ? a.preguntarTexto(persona, texto) : (a.preguntar(persona), false);
+    var ok = a.preguntarTexto ? a.preguntarTexto(persona, conProyecto(texto)) : (a.preguntar(persona), false);
     if (ok !== false && inp) inp.value = '';
   }
+
+  // ── Proyectos (Carlos, 12-dic-2026 18:13) ─────────────────────────────────────────────────────────────────────────
+  // Lista REAL, nada inventado: (1) los proyectos AdmiraNeXT del repo (win95-hackeo-lib.mjs → PROYECTOS: las 5 verticales
+  // studio/store/tv/app/biz y el resto de dominios; un test vigila que esta copia no se desvíe) y (2) el proyecto principal
+  // que cada consejero tiene definido AHORA (GET /api/consejeros/proyecto, el dato de www.admira.live/consejeros).
+  var LS_PROYECTO = 'admira_menu_h_proyecto_v1';
+  var PROYECTOS_ADMIRA = ['admira.studio', 'admira.store', 'admira.tv', 'admira.app', 'admira.biz', 'pixeria.com', 'xpaceos.com',
+    'clearchannel.tv', 'yokup.com', 'admiranext.com', 'ainimation.studio', 'digitalavatar.ai', 'admira.live', 'admira.farm'];
+  var proyectosVivos = [];        // [{ valor, quien }] — el proyecto principal de cada consejero, leído en vivo
+  var proyectosLeidosEn = 0;
+  function proyectoElegido() { try { return String(root.localStorage.getItem(LS_PROYECTO) || '').trim(); } catch (e) { return ''; } }
+  function guardarProyecto(v) {
+    v = String(v || '').trim().slice(0, 120);
+    try { if (v) root.localStorage.setItem(LS_PROYECTO, v); else root.localStorage.removeItem(LS_PROYECTO); } catch (e) {}
+    pintar();
+  }
+  function conProyecto(texto) { var p = proyectoElegido(); return p ? 'Sobre el proyecto ' + p + ': ' + texto : texto; }
+  function leerProyectosVivos() {
+    if (typeof root.fetch !== 'function' || Date.now() - proyectosLeidosEn < 60000) return;
+    proyectosLeidosEn = Date.now();
+    root.fetch('/api/consejeros/proyecto', { headers: { accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var c = d && d.consejeros; if (!c) return;
+      var vistos = {}, out = [];
+      Object.keys(c).forEach(function (k) {
+        var v = c[k] && c[k].valor ? String(c[k].valor).trim() : ''; if (!v) return;
+        var kk = v.toLowerCase(); if (vistos[kk]) return; vistos[kk] = 1;
+        out.push({ valor: v, quien: (c[k] && c[k].persona) || k });
+      });
+      proyectosVivos = out; pintar();
+    }).catch(function () {});
+  }
+  function seccionProyectos() {
+    var sel = proyectoElegido(), vistos = {};
+    PROYECTOS_ADMIRA.forEach(function (p) { vistos[p.toLowerCase()] = 1; });
+    var vivos = proyectosVivos.filter(function (p) { return !vistos[p.valor.toLowerCase()]; });
+    var enLista = !sel || vistos[sel.toLowerCase()] || vivos.some(function (p) { return p.valor === sel; });
+    var h = '<label class="mh-proy" title="El proyecto elegido se antepone a tu pregunta: «Sobre el proyecto …»"><b>Proyectos</b> ' +
+      '<select class="mh-proy-sel" aria-label="Proyecto de AdmiraNeXT del que hablar"><option value=""' + (sel ? '' : ' selected') + '>Todos / sin proyecto</option>' +
+      '<optgroup label="Proyectos AdmiraNeXT">';
+    PROYECTOS_ADMIRA.forEach(function (p) { h += '<option value="' + esc(p) + '"' + (p === sel ? ' selected' : '') + '>' + esc(p) + '</option>'; });
+    h += '</optgroup>';
+    if (vivos.length) {
+      h += '<optgroup label="Proyecto principal de cada consejero">';
+      vivos.forEach(function (p) { h += '<option value="' + esc(p.valor) + '"' + (p.valor === sel ? ' selected' : '') + '>' + esc(p.valor) + ' (' + esc(p.quien) + ')</option>'; });
+      h += '</optgroup>';
+    }
+    if (!enLista) h += '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>';
+    return h + '</select></label>';
+  }
+
+  // ── Altavoz 🔊: oír la última respuesta del consejero ─────────────────────────────────────────────────────────────
+  // Reutiliza AdmiraVoces (consejeros-voces.js): modo «robot» = voz del navegador; «real» = el mismo camino de voz real del
+  // resto del sitio (/api/consejo/tts, con su caída a la voz del navegador). No se añade ningún servicio nuevo.
+  var respuestas = {};            // persona (plano) → { texto }
+  var hablando = null;            // persona que suena ahora por el altavoz del menú
+  var MAX_REAL = 1200;            // tope de caracteres en voz real (una llamada de voz por pulsación)
+  function clavePersona(p) { return String(p || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function textoParaVoz(t, modo) {
+    var s = String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_~`#>]+/g, '').replace(/\s+/g, ' ').trim();
+    if (modo !== 'robot' && s.length > MAX_REAL) s = s.slice(0, MAX_REAL).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '') + '…';
+    return s;
+  }
+  // Idioma de la voz (otra capa de voz de los consejeros): localStorage admira_idioma_consejeros ('es' | 'en', por defecto 'es').
+  // Se lee al pulsar el 🔊, así que el cambio (también el aviso window «admira:idioma») vale desde la siguiente pulsación.
+  function idiomaVoz() {
+    try { return String(root.localStorage.getItem('admira_idioma_consejeros') || '').toLowerCase() === 'en' ? 'en-US' : 'es-ES'; } catch (e) { return 'es-ES'; }
+  }
+  function hayRespuesta(persona) { return !!respuestas[clavePersona(persona)]; }
+  function oirRespuesta(persona) {
+    var V = root.AdmiraVoces, r = respuestas[clavePersona(persona)];
+    if (!V || typeof V.speak !== 'function' || !r) return;
+    if (hablando === persona && V.speaking && V.speaking()) { try { V.stop(); } catch (e) {} hablando = null; pintar(); return; }
+    var modo = modoVoz(), lang = idiomaVoz();
+    var fin = function () { if (hablando === persona) { hablando = null; pintar(); } };
+    hablando = persona;
+    var ok = false;
+    try { ok = V.speak(persona, textoParaVoz(r.texto, modo), { modo: modo, lang: lang, onend: fin, onerror: fin }); } catch (e) { ok = false; }
+    if (!ok) hablando = null;
+    pintar();
+  }
+  root.addEventListener('consejo:respuesta', function (e) {
+    var d = e && e.detail; if (!d || !d.persona || !String(d.text || '').trim()) return;
+    respuestas[clavePersona(d.persona)] = { texto: String(d.text) };
+    pintar();
+  });
 
   // Modo de voz: lee y escribe con AdmiraVoces (consejeros-voces.js); sin el módulo, directo en localStorage (misma clave).
   function modoVoz() {
@@ -123,9 +220,15 @@
       '<div class="mh-nota">Vale para todos los consejeros (también en Win95 y en /voces). Por consejero: <a href="/voces/">/voces</a>.</div></section>';
   }
   function seccionMesa(gen) {
-    return '<section><h4>Mesa</h4><div class="mh-fila">' + Object.keys(MESAS).map(function (k) {
+    return '<section><h4>Mesa · Proyectos</h4><div class="mh-fila mh-mesa">' + Object.keys(MESAS).map(function (k) {
       return '<button type="button" data-mh="mesa" data-v="' + k + '" aria-pressed="' + (k === gen) + '">' + MESAS[k] + '</button>';
-    }).join('') + '</div></section>';
+    }).join('') + seccionProyectos() + '</div></section>';
+  }
+  function botonOir(persona) {
+    var hay = hayRespuesta(persona), suena = hablando === persona;
+    var modo = modoVoz() === 'robot' ? 'voz de robot' : 'voz real';
+    var titulo = !hay ? 'Aún no hay respuesta de ' + persona + ' que oír' : suena ? 'Parar la voz' : 'Oír la respuesta de ' + persona + ' (' + modo + ')';
+    return '<button type="button" class="mh-voz" data-mh="oir" data-v="' + esc(persona) + '"' + (hay ? '' : ' disabled') + ' aria-pressed="' + suena + '" title="' + esc(titulo) + '" aria-label="' + esc(titulo) + '">' + (suena ? '⏹' : '🔊') + '</button>';
   }
   function seccionConsejeros(gen) {
     var a = api();
@@ -136,7 +239,7 @@
     miembros.forEach(function (m) {
       h += '<div class="mh-fila"><button type="button" class="mh-nom" data-mh="ficha" data-v="' + esc(m.persona) + '" title="Ver ficha" aria-label="Ver ficha de ' + esc(m.persona) + '"><b>' + esc(m.cargo) + '</b> · ' + esc(m.persona) + '</button>' +
         '<button type="button" data-mh="preguntar" data-v="' + esc(m.persona) + '" title="Enviar la pregunta a ' + esc(m.persona) + '">Preguntar</button>' +
-        '<input type="text" class="mh-preg" data-preg="' + esc(m.persona) + '" placeholder="Escribe tu pregunta…" maxlength="500" autocomplete="off" aria-label="Pregunta para ' + esc(m.persona) + '"></div>';
+        '<input type="text" class="mh-preg" data-preg="' + esc(m.persona) + '" placeholder="Escribe tu pregunta…" maxlength="500" autocomplete="off" aria-label="Pregunta para ' + esc(m.persona) + '">' + botonOir(m.persona) + '</div>';
     });
     vac.forEach(function (v) {
       h += '<div class="mh-fila mh-vac"><span class="mh-nom">🪑 <b>' + esc(v.cargo) + '</b> · Silla vacía</span><button type="button" disabled>Vacante</button></div>';
@@ -188,7 +291,7 @@
   }
   var vozEscucha = false;
   function abrir() {
-    var el = panel(); el.hidden = false; pintar();
+    var el = panel(); el.hidden = false; pintar(); leerProyectosVivos();
     if (!vozEscucha && root.AdmiraVoces && root.AdmiraVoces.onModo) { vozEscucha = true; root.AdmiraVoces.onModo(pintar); }   // se repinta si cambia desde otro sitio
     document.documentElement.setAttribute('data-menu-h', '');
   }

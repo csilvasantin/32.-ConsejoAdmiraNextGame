@@ -1348,7 +1348,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssTv iframe{position:absolute;left:50%;top:50%;width:100%;height:100%;border:0;pointer-events:none;background:#000;transform:translate(-50%,-50%)}
 #ssLey{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:radial-gradient(ellipse at 50% 35%,#1d2a44 0%,#05070c 70%);overflow:hidden;color:#fff;font-family:Tahoma,"MS Sans Serif",sans-serif}
 #ssLey .ley-marco{position:absolute;left:0;top:0;width:100%;height:100%;text-align:center}
-#ssLey img{position:absolute;left:50%;top:5%;height:48%;aspect-ratio:1/1;width:auto;transform:translateX(-50%);object-fit:cover;border-radius:50%;border:4px solid #ffd34d;box-shadow:0 0 30px rgba(255,211,77,.35);background:#111;image-rendering:pixelated}
+#ssLey canvas{position:absolute;left:50%;top:5%;height:48%;aspect-ratio:1/1;width:auto;transform:translateX(-50%);object-fit:cover;border-radius:50%;border:4px solid #ffd34d;box-shadow:0 0 30px rgba(255,211,77,.35);background:#111;image-rendering:pixelated}
+#ssLey img{display:none}
+#ssLey canvas.habla{transform:translateX(-50%) translateY(-1px) rotate(-0.4deg)}
 #ssLey .ley-nom{position:absolute;left:0;right:0;top:55%;font-size:24px;font-weight:bold;text-shadow:0 2px 4px #000}
 #ssLey .ley-rol{position:absolute;left:0;right:0;top:61%;font-size:13px;color:#ffd34d;letter-spacing:.06em;text-transform:uppercase}
 #ssLey .ley-sub{position:absolute;left:6%;right:6%;bottom:9%;min-height:56px;padding:10px 16px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.18);border-radius:6px;font-size:21px;line-height:1.35;text-align:center;text-shadow:0 1px 2px #000}
@@ -3484,7 +3486,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
-  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
+  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="128" height="128" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
@@ -12859,21 +12861,79 @@ function ssLeyVoces(){
     document.head.appendChild(s);
   });
 }
+/* Boca que habla (Carlos 12-dic-2026, t1578u: «un Monkey Island del 2027»). La forma de la boca sale de la línea de
+   tiempo de visemas de cada frase (win95-boca-lib.mjs). Modo «texto»: reloj estimado, al ritmo del subtítulo. Modo «voz»:
+   arranca con la voz del navegador y cada palabra que anuncia la voz (boundary) realinea el reloj; si no llegan, sigue lo
+   estimado. Modo «audio» (para un <audio> futuro): el volumen real abre la boca (Web Audio). Entre frases, boca cerrada. */
+var SS_BOCA={img:null,ctx:null,boca:null,col:null,reloj:null,modo:'',fin:true,raf:0,ultV:'',nivel:null};
+function ssBocaLib(){ return window.Win95Boca||null; }
+function ssBocaPintar(v,forzar){
+  var B=ssBocaLib(); if(!B||!SS_BOCA.ctx||!SS_BOCA.img||!SS_BOCA.img.naturalWidth) return;
+  if(v===SS_BOCA.ultV&&!forzar) return;
+  SS_BOCA.ultV=v; B.pintarBoca(SS_BOCA.ctx,SS_BOCA.img,SS_BOCA.boca,v,SS_BOCA.col);
+  var cv=qs('#ssLeyCv'); if(cv){ cv.setAttribute('data-visema',v); cv.classList.toggle('habla',v==='A'||v==='O'); }
+}
+function ssBocaTick(){
+  SS_BOCA.raf=0; if(!SS.ley) return;
+  var B=ssBocaLib(), v='X';
+  if(B&&SS_BOCA.nivel) v=B.visemaPorAmplitud(SS_BOCA.nivel());
+  else if(B&&SS_BOCA.reloj&&!SS_BOCA.fin) v=B.visemaReloj(SS_BOCA.reloj,performance.now(),false);
+  ssBocaPintar(v,false);
+  SS_BOCA.raf=requestAnimationFrame(ssBocaTick);
+}
+function ssBocaPreparar(ley){
+  var B=ssBocaLib(), cv=qs('#ssLeyCv'), img=qs('#ssLeyImg'); if(!B||!cv||!img) return;
+  SS_BOCA.ctx=cv.getContext('2d'); SS_BOCA.boca=B.BOCAS[ley.id]||null; SS_BOCA.img=img; SS_BOCA.col=null; SS_BOCA.ultV=''; SS_BOCA.fin=true; SS_BOCA.reloj=null;
+  function listo(){
+    try{ var t=document.createElement('canvas'); t.width=t.height=128; var c=t.getContext('2d'); c.drawImage(img,0,0,128,128); SS_BOCA.col={hueco:B.colorBoca(c.getImageData(0,0,128,128).data,SS_BOCA.boca)}; }catch(_){ SS_BOCA.col={}; }
+    ssBocaPintar('X',true);
+  }
+  if(img.complete&&img.naturalWidth) listo(); else img.onload=listo;
+  if(!SS_BOCA.raf) SS_BOCA.raf=requestAnimationFrame(ssBocaTick);
+}
+function ssBocaEmpezar(lt,msU,modo){
+  var B=ssBocaLib(); if(!B||!lt) return;
+  SS_BOCA.reloj=B.nuevoReloj(lt,performance.now(),msU); SS_BOCA.fin=false; SS_BOCA.modo=modo;
+  var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo',modo);
+}
+function ssBocaParar(){ SS_BOCA.fin=true; SS_BOCA.reloj=null; ssBocaPintar('X',false); }
+function ssBocaConAudio(audio){
+  try{
+    var Ctx=window.AudioContext||window.webkitAudioContext, ac=new Ctx(), src=ac.createMediaElementSource(audio), an=ac.createAnalyser();
+    an.fftSize=512; src.connect(an); an.connect(ac.destination);
+    var buf=new Uint8Array(an.fftSize);
+    SS_BOCA.nivel=function(){ an.getByteTimeDomainData(buf); var s=0; for(var i=0;i<buf.length;i++){ var x=(buf[i]-128)/128; s+=x*x; } return Math.sqrt(s/buf.length); };
+    audio.addEventListener('ended',function(){ SS_BOCA.nivel=null; ssBocaPintar('X',false); });
+    var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo','audio');
+    return true;
+  }catch(_){ SS_BOCA.nivel=null; return false; }
+}
+window.Win95BocaAudio=ssBocaConAudio;   /* para un <audio> futuro (voz grabada): la boca sigue su volumen */
 function ssLeyHablar(ley,frase,tok,done){
-  var V=window.AdmiraVoces, synth=window.speechSynthesis, p=null, fin=false, t=0;
-  var ms=Math.max(3500, frase.split(/\s+/).length*430);
-  function ok(){ if(fin) return; fin=true; clearTimeout(t); if(tok===SS_LEY.tok) done(); }
+  var V=window.AdmiraVoces, synth=window.speechSynthesis, p=null, fin=false, t=0, B=ssBocaLib();
+  var lt=B?B.lineaTiempo(frase):null;
+  var estim=lt?B.duracionMs(lt,1):frase.split(/\s+/).length*430;
+  var ms=Math.max(2600, estim+700);   /* el subtítulo dura lo que dura la boca, más una pausa */
+  function ok(){ if(fin) return; fin=true; clearTimeout(t); ssBocaParar(); if(tok===SS_LEY.tok) setTimeout(function(){ if(tok===SS_LEY.tok) done(); },450); }
+  function modoTexto(){ if(lt) ssBocaEmpezar(lt,B.MS_UNIDAD,'texto'); clearTimeout(t); t=setTimeout(ok,ms); }
   try{ p=V&&V.profile?V.profile(ley.voz):null; }catch(_){}
   var box=qs('#ssLey');
-  if(!p||!p.voice||!synth||!window.SpeechSynthesisUtterance){ SS_LEY.voz=''; if(box) box.setAttribute('data-voz','sin voz'); t=setTimeout(ok,ms); return; }
-  t=setTimeout(ok,ms+9000);
+  if(!p||!p.voice||!synth||!window.SpeechSynthesisUtterance){ SS_LEY.voz=''; if(box) box.setAttribute('data-voz','sin voz'); modoTexto(); return; }
+  var rate=p.rate||1;
+  t=setTimeout(ok,ms/rate+9000);
   try{
     var u=new SpeechSynthesisUtterance(frase);
-    u.voice=p.voice; u.lang=p.lang||'es-ES'; u.rate=p.rate||1; u.pitch=p.pitch||1;
+    u.voice=p.voice; u.lang=p.lang||'es-ES'; u.rate=rate; u.pitch=p.pitch||1;
+    u.onstart=function(){ if(lt) ssBocaEmpezar(lt,B.MS_UNIDAD/rate,'voz'); };
+    u.onboundary=function(e){
+      if(!lt||!SS_BOCA.reloj||(e&&e.name&&e.name!=='word')) return;
+      B.alinear(SS_BOCA.reloj,e.charIndex,performance.now());
+      var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo','voz+palabras');
+    };
     u.onend=ok;
-    u.onerror=function(){ clearTimeout(t); t=setTimeout(ok,ms); };   /* audio bloqueado hasta un gesto: siguen los subtítulos */
+    u.onerror=function(){ modoTexto(); };   /* audio bloqueado hasta un gesto: la boca sigue el subtítulo */
     synth.speak(u); SS_LEY.voz=p.voice.name||'';
-  }catch(_){ clearTimeout(t); t=setTimeout(ok,ms); }
+  }catch(_){ modoTexto(); }
   if(box) box.setAttribute('data-voz',SS_LEY.voz||'sin voz');
 }
 function ssLeyHora(){ try{ return new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}); }catch(_){ return ''; } }
@@ -12901,6 +12961,7 @@ function ssStartLey(kind,intento){
   var ley=L.leyendaPorSaver(kind); if(!ley) return;
   var tok=++SS_LEY.tok; SS.ley=true;
   qs('#ssLeyImg').src=ley.img; qs('#ssLeyNom').textContent=ley.nombre;
+  ssBocaPreparar(ley);
   qs('#ssLeyRol').textContent=(L.CARGOS[ley.rol]||ley.rol)+' · Consejo de Leyendas';
   qs('#ssLeySub').textContent='Un momento, miro lo último que he hecho…'; qs('#ssLeyPie').textContent='';
   box.setAttribute('data-leyenda',ley.id); box.removeAttribute('data-guion');
@@ -12910,6 +12971,7 @@ function ssStartLey(kind,intento){
 function ssStopLey(){
   SS_LEY.tok++; clearTimeout(SS_LEY.timer);
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
+  SS_BOCA.fin=true; SS_BOCA.reloj=null; SS_BOCA.nivel=null;
   var b=qs('#ssLey'); if(b) b.style.display='none';
   SS.ley=false;
 }
@@ -16377,6 +16439,8 @@ window.__win95WM={
 </script>
 <script type="module">
   import * as Win95ProtectorLey from '/win95-protector-consejeros-lib.mjs?v=20261212-leyendas';
+  import * as Win95Boca from '/win95-boca-lib.mjs?v=20261212-boca';
+  window.Win95Boca = Win95Boca;
   window.Win95ProtectorLey = Win95ProtectorLey;
 </script>
 <script type="module">

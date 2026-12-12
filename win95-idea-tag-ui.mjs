@@ -21,16 +21,17 @@ export function horaMadrid(ms) {
 export function filaHtml(p, sel) {
   const e = p.estado || "pendiente";
   return '<div class="it-row' + (sel ? " sel" : "") + '" data-plan="' + esc(p.stockId) + '" role="option">' +
-    '<span class="it-est it-' + esc(e) + '">' + esc(etiquetaEstado(e)) + "</span> " +
+    '<span class="it-est it-' + esc(e) + '">' + esc(etiquetaEstado(e)) + "</span> " + (p.deSerie ? '<span class="it-est it-serie" title="' + esc(p.motivoSerie || "") + '">de serie</span> ' : "") +
     '<b>' + esc(p.titulo || p.stockId) + "</b>" + (p.dueno ? '<br><span class="it-due">Responsable: ' + esc(p.dueno.persona) + "</span>" : "") + "</div>";
 }
 
 /** Detalle del plan (todo en palabras llanas). */
 export function detalleHtml(p) {
-  if (!p) return '<p class="it-vacio">Elige una idea de la lista. Cuando añades la etiqueta #idea a un contenido del Stock (o #ideaSteve, #ideaWoz…, para elegir consejero), aquí aparece el plan del Consejo.</p>';
+  if (!p) return '<p class="it-vacio">Elige una idea de la lista. Cuando escribes a mano la etiqueta #idea en un contenido del Stock (o #ideaSteve, #ideaWoz…, para elegir consejero), aquí aparece el plan del Consejo. La etiqueta «idea» que el Stock pone de serie al importar no cuenta.</p>';
   if (p.estado !== "listo") return '<h3>' + esc(p.titulo || p.stockId) + '</h3><p><span class="it-est it-' + esc(p.estado) + '">' + esc(etiquetaEstado(p.estado)) + "</span> El plan se termina en la próxima pasada (al actualizar esta ventana).</p>";
   const li = (a) => a.map((x) => "<li>" + esc(x) + "</li>").join("");
   return '<h3>' + esc(p.titulo) + "</h3>" +
+    (p.deSerie ? '<p class="it-serie-aviso"><span class="it-est it-serie">de serie</span> ' + esc(p.motivoSerie || "Hecho por la etiqueta «idea» que el Stock pone de serie, no por una etiqueta puesta a mano.") + "</p>" : "") +
     '<p class="it-meta"><span class="it-est it-listo">' + esc(etiquetaEstado(p.estado)) + "</span> Proyecto: <b>" + esc(p.proyecto) + "</b> · Responsable: <b>" + esc(p.dueno.persona) + "</b> (" + esc(p.dueno.cargo) + ") · Integra: " + esc(p.integra) +
     (p.creado ? " · " + esc(horaMadrid(p.creado)) : "") + "</p>" +
     '<p class="it-meta">Por qué ' + esc(p.dueno.persona) + ": " + esc(p.dueno.motivo) + ".</p>" +
@@ -55,6 +56,7 @@ const CSS = "#ideastagw{display:none;flex-direction:column;box-sizing:border-box
   "#ideastagw .it-row{padding:3px;border-bottom:1px dotted #c0c0c0}#ideastagw .it-row.sel{background:#000080;color:#fff}" +
   "#ideastagw .it-due{color:#555}#ideastagw .it-row.sel .it-due{color:#dfe}" +
   "#ideastagw .it-est{display:inline-block;padding:0 4px;border:1px solid #808080;font-size:10px;background:#ffffe0;color:#000}" +
+  "#ideastagw .it-serie{background:#e0e0e0;color:#444}#ideastagw .it-serie-aviso{background:#f0f0f0;border:1px solid #a0a0a0;padding:3px}" +
   "#ideastagw .it-listo{background:#d8f5d0}#ideastagw .it-elaborando{background:#fff0c0}#ideastagw .it-error{background:#f8d0d0}" +
   "#ideastagw h3{margin:2px 0 4px;font-size:13px}#ideastagw h4{margin:8px 0 2px;font-size:11px;color:#000080}" +
   "#ideastagw ul{margin:2px 0 2px 16px;padding:0}#ideastagw p{margin:2px 0}#ideastagw .it-meta{color:#444}" +

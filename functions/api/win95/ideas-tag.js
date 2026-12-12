@@ -11,11 +11,14 @@
  *   GET            → { ok, planes, base, persistencia }            (sesión de persona)
  *   GET ?escanear=1 → { ok, nuevos:[{stockId, estado, dueno}], total } (sin sesión: sin textos del plan)
  *   POST { op:"elaborar", stockId, consejero? } → rehace o crea el plan de cualquier pieza del Stock (sesión + mismo origen)
+ * Solo a mano (Carlos, 12-dic-2026 23:35): la «idea» que el Stock pone de serie a lo importado NO dispara; solo «#idea»
+ * escrito a mano en el comentario o título, o «#idea+consejero» (#ideaSteve…). Los planes ya hechos por la «idea» de serie
+ * no se borran: se marcan con deSerie.
  * Coste: cero. El plan sale de reglas fijas (sin modelo de pago). La opinión «de viva voz» de un consejero se pide desde
  * «Nuevas Ideas» con el botón «Al consejero» que ya existe (cada plan se copia allí, carpeta «Ideas del Stock (#idea)»).
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
-import { KV_KEY, MAX_POR_PASADA, MAX_PLANES, CARPETA_IDEAS, detectar, elaborarPlan, planATexto, normalizarEstado, listaPlanes, resumenDeHtml, enlaceLegible } from "../../../win95-idea-tag-lib.mjs";
+import { KV_KEY, MAX_POR_PASADA, MAX_PLANES, CARPETA_IDEAS, detectar, marcarDeSerie, elaborarPlan, planATexto, normalizarEstado, listaPlanes, resumenDeHtml, enlaceLegible } from "../../../win95-idea-tag-lib.mjs";
 import { KV_KEY as IDEAS_KEY, aplicar as aplicarIdeas, normalizarEstado as normalizarIdeas } from "../../../win95-ideas-lib.mjs";
 import { STOCK_INDEX } from "./entrenar.js";
 
@@ -72,6 +75,7 @@ export async function escanear(env, f, { ahora = Date.now(), max = MAX_POR_PASAD
   const { st, store } = await leer(env);
   const items = await leerIndice(f);
   const { estado, nuevas } = detectar(st, items);
+  const marcados = marcarDeSerie(estado, items);
   const hechos = [];
   for (const it of nuevas.slice(0, max)) {
     const resumen = await leerResumen(it.prompt, f);
@@ -87,7 +91,7 @@ export async function escanear(env, f, { ahora = Date.now(), max = MAX_POR_PASAD
   for (const p of hechos) if (ideas[p.stockId]) p.ideaId = ideas[p.stockId];
   const orden = listaPlanes(estado);
   if (orden.length > MAX_PLANES) for (const p of orden.slice(MAX_PLANES)) delete estado.planes[p.stockId];
-  if (hechos.length || quedan || !st.baseHecha) { estado.actualizado = ahora; await guardar(store, estado); }
+  if (hechos.length || quedan || marcados || !st.baseHecha || !st.baseManualHecha) { estado.actualizado = ahora; await guardar(store, estado); }
   return { estado, hechos, quedan, persistencia: store ? "kv" : "memoria" };
 }
 

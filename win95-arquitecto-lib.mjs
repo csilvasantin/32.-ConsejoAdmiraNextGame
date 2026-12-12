@@ -115,7 +115,10 @@ export function validarEnvio(body) {
   if (accion.length > MAX_ACCION) return { ok: false, error: `la acción es demasiado larga (máx. ${MAX_ACCION})` };
   if (sanear(accion) !== accion) return { ok: false, error: "la acción parece llevar un secreto (token, IP, correo o clave): quítalo" };
   const msgId = String(b.msg_id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
-  return { ok: true, destino, accion, msgId, manual };
+  // Asunto opcional del «Nuevo mensaje» (12-dic-2026): una línea, como mucho 120, sin secretos.
+  const asuntoLibre = String(b.asunto || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (asuntoLibre && sanear(asuntoLibre) !== asuntoLibre) return { ok: false, error: "el asunto parece llevar un secreto (token, IP, correo o clave): quítalo" };
+  return { ok: true, destino, accion, msgId, manual, ...(asuntoLibre ? { asunto: asuntoLibre } : {}) };
 }
 
 /** Línea fija que puede leer un lanzador/vigilante sin interpretar prosa: equipo, modo y si hay que abrir. */
@@ -127,7 +130,7 @@ export function lineaEntrega(destino) {
 
 /** Texto del encargo que lee el DeepAgent en su sesión. Empieza por la marca y la acción: la bandeja
  *  pública recorta el texto a 140 caracteres y así la acción se sigue viendo aunque falle el detalle. */
-export function textoMision({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [] }) {
+export function textoMision({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [], asunto: asuntoLibre = "" }) {
   const hora = cuandoMadrid(ahora);
   const imgs = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return [
@@ -135,6 +138,7 @@ export function textoMision({ destino, accion, autor = REMITENTE_CARLOS, ahora =
     "",
     `${SEP_ARQ} Misión de ${autor} para ${etiquetaDestino(destino)}, enviada desde la Bandeja de admira.live/windows95 el ${hora} (Madrid).`,
     lineaEntrega(destino),
+    ...(asuntoLibre ? [PREFIJO_ASUNTO + String(asuntoLibre).replace(/\s+/g, " ").slice(0, 120)] : []),
     ...(origen ? [sanear(String(origen)).replace(/[\r\n]+/g, " ").slice(0, 400)] : []),
     ...(imgs.length ? [
       "Imágenes adjuntas (ábrelas con tu sesión de admira.live; no son públicas):",
@@ -157,10 +161,16 @@ export function textoMision({ destino, accion, autor = REMITENTE_CARLOS, ahora =
 }
 
 /** Cuerpo del POST al bot-inbox (mismo contrato que agente_encargar del MCP). */
-export function cuerpoBotInbox({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [] }) {
+export const PREFIJO_ASUNTO = "Asunto: ";
+/** Asunto escrito a mano en el «Nuevo mensaje» (línea «Asunto: …» del texto completo), o "". */
+export function asuntoDeTexto(texto) {
+  const m = String(texto || "").match(/^Asunto: ([^\n]{1,120})$/m);
+  return m ? m[1].trim() : "";
+}
+export function cuerpoBotInbox({ destino, accion, autor = REMITENTE_CARLOS, ahora = Date.now(), origen = "", imagenes = [], asunto: asuntoLibre = "" }) {
   const urls = (imagenes || []).map((u) => String(u || "").trim()).filter(Boolean);
   return {
-    text: textoMision({ destino, accion, autor, ahora, origen, imagenes: urls }),
+    text: textoMision({ destino, accion, autor, ahora, origen, imagenes: urls, asunto: asuntoLibre }),
     target_persona: destino.persona,
     target_machine: destino.maquina,
     from: `${autor} · Win95 Bandeja`,
@@ -250,11 +260,13 @@ export function desdeEncargo(item, detalle) {
   const accion = auto ? accion0.slice(PREFIJO_AUTO.length).trim() : accion0;
   const resultado = sanear(String(x.note || "")).trim();
   const capturas = capturasDe(x);
+  const asuntoLibre = sanear(asuntoDeTexto(x.text));
   const etiqueta = x.etiqueta ? String(x.etiqueta) : `#${n}`;
   let dur = "";
   if (inicioMs && finMs && finMs >= inicioMs) { const min = Math.round((finMs - inicioMs) / 60000); dur = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`; }
   const lineas = [
     `Misión ${etiqueta} · ${trabaja}`,
+    ...(asuntoLibre ? ["Asunto: " + asuntoLibre] : []),
     `Acción: ${accion}`,
     ...(auto ? ["⏱ Lanzada sola por el contador: nadie eligió en 1 hora y salió la sugerencia 1 (la de más valor según los consejeros)."] : []),
     "",
@@ -281,7 +293,7 @@ export function desdeEncargo(item, detalle) {
     de,
     para,
     destino: destino ? destino.id : "", nombre, equipo, entrega, interfaz: nombreInterfaz(entrega), trabaja, agenteId: agenteIdDeNombre(nombre),
-    asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + asunto(accion),
+    asunto: (auto ? "⏱ " : "") + (st === "done" ? "Misión realizada · " : st === "blocked" ? "Misión bloqueada · " : auto ? "Lanzada sola · " : "") + (asuntoLibre || asunto(accion)),
     accion, resultado,
     enviado: cuandoMadrid(enviadoMs), inicio: cuandoMadrid(inicioMs), fin: cuandoMadrid(finMs), duracion: dur,
     enviadoMs, inicioMs, finMs,

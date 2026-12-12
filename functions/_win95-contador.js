@@ -104,13 +104,13 @@ export async function tandaActual({ env, f, destino, ahora = Date.now(), config 
 }
 
 /** POST al buzón de encargos (mismo contrato que el «Nuevo mensaje»). */
-export async function crearEncargo({ f, llavePanel, destino, accion, autor, ahora, origen, imagenes }) {
+export async function crearEncargo({ f, llavePanel, destino, accion, autor, ahora, origen, imagenes, asunto }) {
   let r, d;
   try {
     r = await f(BOT_INBOX, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llavePanel },
-      body: JSON.stringify(cuerpoBotInbox({ destino, accion, autor, ahora, origen, imagenes })),
+      body: JSON.stringify(cuerpoBotInbox({ destino, accion, autor, ahora, origen, imagenes, asunto })),
     });
     d = await r.json().catch(() => null);
   } catch (e) {

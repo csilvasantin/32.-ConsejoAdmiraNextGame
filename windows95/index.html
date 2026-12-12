@@ -4270,6 +4270,7 @@ function winSaveRect(el){
 function winRestore(el){
   if(!el) return;
   el.classList.remove('max');
+  winMaxLimpiarFuera(el);
   var r=el._winRect;
   if(r){ el.style.left=r.left; el.style.top=r.top; el.style.width=r.width; el.style.height=r.height; }
   clampWinHoriz(el);
@@ -4279,13 +4280,39 @@ function winRestore(el){
   if(el.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar();
   if(el.id==='energiaw'&&typeof energiaAjustar==='function') energiaAjustar();
 }
+var WIN_MAX_PROPS=['left','top','width','height'];
+function winMaxFueraDesk(el){
+  var d=qs('#desk');
+  if(!el||!d||el.parentNode===d||d.contains(el)||el.parentNode!==d.parentNode) return null;
+  var H=document.documentElement, nx=H.classList.contains('skin-nextstep'), r={left:d.offsetLeft,top:d.offsetTop,w:null,h:null};
+  if(H.classList.contains('skin-linux')||nx){ r.w=d.offsetWidth; r.h=d.offsetHeight; }
+  if(nx) r.w=Math.max(0,d.offsetWidth-41);
+  return r;
+}
+function winMaxLimpiarFuera(el){
+  if(!el||!el._winMaxFuera) return; el._winMaxFuera=false;
+  WIN_MAX_PROPS.forEach(function(k){ el.style.removeProperty(k); });
+  var q=el._winRect;
+  if(q){ el.style.left=q.left; el.style.top=q.top; el.style.width=q.width; el.style.height=q.height; }
+}
 function winMaximize(el){
   if(!el) return;
   if(el.classList.contains('max')){ winRestore(el); return; }
   if(el.id==='amp'&&el.classList.contains('shade')){ el.classList.remove('shade'); layoutSkin(el); }
   winSaveRect(el);
   el.classList.add('max');
-  el.style.left='0px'; el.style.top='0px'; el.style.width=DESK_W+'px'; el.style.height=DESK_H+'px';
+  /* 12-dic-2026: las ventanas colgadas de #stage (Conversaciones, Asistentes, demos…) se maximizan sobre el rectángulo del escritorio,
+     no sobre #stage: en Xero #desk empieza bajo la barra superior y en NeXTSTEP termina antes del Dock (lo mismo que hace el CSS con #desk > .win.max). */
+  var mr=winMaxFueraDesk(el);
+  if(mr){
+    /* el CSS .win.max{…!important} fija 0,0: estas ventanas necesitan !important en línea para respetar el escritorio */
+    el._winMaxFuera=true;
+    el.style.setProperty('left',mr.left+'px','important'); el.style.setProperty('top',mr.top+'px','important');
+    if(mr.w!=null) el.style.setProperty('width',mr.w+'px','important');
+    if(mr.h!=null) el.style.setProperty('height',mr.h+'px','important');
+  } else {
+    el.style.left='0px'; el.style.top='0px'; el.style.width=DESK_W+'px'; el.style.height=DESK_H+'px';
+  }
   var b=winMaxBtn(el); if(b) b.textContent='❐';
   if(isAmpWin(el)) layoutSkin(el);
   if(el.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); }
@@ -4300,21 +4327,41 @@ function winToggleMax(el){
 function winRestoreAll(){ qsa('.win.max, .skin.max').forEach(winRestore); }
 /* Ventanas de aplicación fuera de #desk (Demo StreamDeck, Ventiladores, Conversaciones, Sincro Philips…): como en Windows,
    doble clic en la barra de título maximiza o restaura si la ventana tiene botón de maximizar (Carlos, 11-dic-2026, t170u). */
-function winChromeBarras(){
-  return qsa('#desk .win .tb, #desk .skin .atb').concat(qsa('.win > .tb').filter(function(tb){
-    var w=tb.parentNode; return w&&!w.closest('#desk')&&!!qs('[data-max]',tb);
-  }));
+/* 12-dic-2026 (Carlos): el doble clic en la barra de título maximiza o restaura TODAS las ventanas, como en Windows 95.
+   Antes cada barra recibía su propio listener al arrancar (wireWinChrome), así que las ventanas creadas después
+   (Nuevas Ideas, carpetas de Mi PC/Descargas/Miscelánea, Ejecutar, diálogos, Apariencia) no respondían, y las de fuera de
+   #desk sin botón de maximizar (Asistentes, Conversaciones, demos…) tampoco. Además, en el borde superior (6 px) el
+   redimensionado captura el puntero y el dblclick llega a la ventana, no a la barra (Winamp: toda su barra pegada al borde).
+   Ahora: un único listener delegado en fase de captura; la barra se reconoce por el objetivo o, si fue redirigido, por las coordenadas. */
+var WIN_TB_SEL='.tb, .atb';
+function winBarraDeEvento(e){
+  var t=e.target; if(!t||t.nodeType!==1||!t.closest) return null;
+  var tb=t.closest(WIN_TB_SEL);
+  if(tb) return tb;
+  var w=t.closest('.win, .skin'); if(!w) return null;
+  var bajo=document.elementFromPoint(e.clientX,e.clientY);
+  if(bajo&&w.contains(bajo)){ tb=bajo.closest(WIN_TB_SEL); if(tb&&w.contains(tb)) return tb; }
+  var barras=w.querySelectorAll(':scope > .tb, :scope > .atb');
+  for(var i=0;i<barras.length;i++){
+    var r=barras[i].getBoundingClientRect();
+    if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top-6&&e.clientY<=r.bottom) return barras[i];
+  }
+  return null;
+}
+function winDobleClicBarra(e){
+  var tb=winBarraDeEvento(e); if(!tb) return;
+  var w=tb.parentNode;
+  if(!w||!(w.classList.contains('win')||w.classList.contains('skin'))||w.classList.contains('cmenu')) return;
+  /* los botones de la barra (minimizar, maximizar, cerrar, shade) no cuentan como doble clic en la barra */
+  var bajo=document.elementFromPoint(e.clientX,e.clientY)||e.target;
+  if((e.target.closest&&e.target.closest('.x,.sbx,button'))||(bajo.closest&&bajo.closest('.x,.sbx,button')&&tb.contains(bajo))) return;
+  if(w.id==='amp'&&w.classList.contains('shade')) return;
+  e.preventDefault();
+  winToggleMax(w);
+  if(MODE==='interactive'&&typeof saveDeskLayout==='function') saveDeskLayout();
 }
 function wireWinChrome(){
-  winChromeBarras().forEach(function(tb){
-    if(tb._winChrome) return; tb._winChrome=true;
-    tb.addEventListener('dblclick',function(e){
-      if(e.target.closest('.x,.sbx')) return;
-      var w=tb.closest('.win, .skin'); if(!w) return;
-      e.preventDefault(); e.stopPropagation();
-      winToggleMax(w);
-    });
-  });
+  if(!document._winDblMax){ document._winDblMax=true; document.addEventListener('dblclick',winDobleClicBarra,true); }
   qsa('[data-max]').forEach(function(b){
     if(b._winMax) return; b._winMax=true;
     b.addEventListener('click',function(e){

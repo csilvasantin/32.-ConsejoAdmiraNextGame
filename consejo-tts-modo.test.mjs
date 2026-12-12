@@ -20,8 +20,8 @@ function entorno({ rechazaClon = false } = {}) {
 }
 const pedir = (cuerpo, mapa) => sintetizar({ request: new Request('https://x/api/consejo/tts', { method: 'POST', body: JSON.stringify(cuerpo) }), env: { XAI_API_KEY: 'k' } }, mapa);
 
-test('el mapa de voces reales está vacío de momento: Real = voz de serie de Grok', async () => {
-  assert.deepEqual(Object.keys(VOCES_REALES), []);
+test('en el mapa de voces reales solo está Carlos (clon mac): el resto, Real = voz de serie de Grok', async () => {
+  assert.deepEqual(Object.keys(VOCES_REALES), ['carlos-silva']);
   const { llamadas } = entorno();
   const r = await pedir({ persona: 'Steve Wozniak', text: 'Hola' });   // sin modo = real
   assert.equal(r.status, 200);

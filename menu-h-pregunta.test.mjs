@@ -27,7 +27,7 @@ test('Preguntar e Intro envían la pregunta escrita; vacía, se elige al conseje
   assert.match(menu, /if \(acc === 'preguntar' && a\) \{ enviarPregunta\(b, v\); return; \}/);
   assert.match(menu, /e\.key !== 'Enter'[\s\S]*mh-preg/);
   assert.match(menu, /if \(!texto\) \{ a\.preguntar\(persona\); if \(inp\) inp\.focus\(\); return; \}/);
-  assert.match(menu, /a\.preguntarTexto\(persona, conProyecto\(texto\)\)/);
+  assert.match(menu, /a\.preguntarTexto\(persona, conIdioma\(conProyecto\(texto\)\)\)/);
   assert.match(menu, /if \(ok !== false && inp\) inp\.value = '';/);
 });
 
@@ -44,6 +44,6 @@ test('la silla vacía sigue igual', () => {
 });
 
 test('la home carga las versiones nuevas del menú H y de la app', () => {
-  assert.match(idx, /consejo-menu-h\.js\?v=20261212-altavoz-proyectos/);
+  assert.match(idx, /consejo-menu-h\.js\?v=20261212-idioma/);
   assert.match(idx, /app\.flt-100529\.js\?v=20261212-menu-h-altavoz/);
 });

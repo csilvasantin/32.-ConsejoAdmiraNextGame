@@ -1350,12 +1350,18 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssLey .ley-marco{position:absolute;left:0;top:0;width:100%;height:100%;text-align:center}
 #ssLey canvas{position:absolute;left:50%;top:5%;height:48%;aspect-ratio:1/1;width:auto;transform:translateX(-50%);object-fit:cover;border-radius:50%;border:4px solid #ffd34d;box-shadow:0 0 30px rgba(255,211,77,.35);background:#111;image-rendering:pixelated}
 #ssLey img{display:none}
+#ssLey .ley-oir{position:absolute;left:50%;top:66.5%;transform:translateX(-50%);padding:4px 12px;border:1px solid rgba(255,211,77,.55);border-radius:14px;background:rgba(0,0,0,.45);font-size:13px;color:#ffe49a;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+#ssLey .ley-zona{position:absolute;left:50%;top:2%;width:38%;height:71%;transform:translateX(-50%);border-radius:18px;pointer-events:none;border:2px dashed transparent}
+#ssLey.oir-encima .ley-zona{border-color:rgba(255,211,77,.45)}
+#ssLey.oir-encima .ley-oir{background:rgba(120,90,0,.7);border-color:#ffd34d;color:#fff}
+
 #ssLey canvas.habla{transform:translateX(-50%) translateY(-1px) rotate(-0.4deg)}
 #ssLey .ley-nom{position:absolute;left:0;right:0;top:55%;font-size:24px;font-weight:bold;text-shadow:0 2px 4px #000}
 #ssLey .ley-rol{position:absolute;left:0;right:0;top:61%;font-size:13px;color:#ffd34d;letter-spacing:.06em;text-transform:uppercase}
 #ssLey .ley-sub{position:absolute;left:6%;right:6%;bottom:9%;min-height:56px;padding:10px 16px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.18);border-radius:6px;font-size:21px;line-height:1.35;text-align:center;text-shadow:0 1px 2px #000}
 #ssLey .ley-pie{position:absolute;left:0;right:0;bottom:4%;font-size:12px;color:#9aa4b8;text-align:center}
 #ssLey .ss-tv-tapa,#ssTv .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default}
+#ssLey.oir-zona-cursor .ss-tv-tapa{cursor:pointer}
 /* Fondo del escritorio: Centrado (de serie), Mosaico o Expandido */
 #wall.fondo-expandido img{object-fit:fill}
 #wall.fondo-expandido .art{width:92%;height:92%;display:flex;align-items:center;justify-content:center}
@@ -3486,7 +3492,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
-  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="128" height="128" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
+  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="128" height="128" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
@@ -12909,32 +12915,141 @@ function ssBocaConAudio(audio){
   }catch(_){ SS_BOCA.nivel=null; return false; }
 }
 window.Win95BocaAudio=ssBocaConAudio;   /* para un <audio> futuro (voz grabada): la boca sigue su volumen */
+/* Oír al pasar el ratón (Carlos 12-dic-2026, t1579u): por defecto la leyenda habla MUDA (subtítulo y boca). Con el ratón
+   sobre el retrato o el nombre (zona amplia) se oye la voz del navegador; al salir, vuelve a muda. Pasar el ratón no da
+   permiso de sonido al navegador: si la voz no arranca, se pide un clic en el nombre, que sí lo da y se recuerda en la sesión. */
+var SS_OIR={ley:null,encima:false,clic:false,frase:null,vozT:0,prev:null,camino:0,habla:false};
+function ssOirDesbloqueado(){ if(SS_OIR.clic) return true; try{ return sessionStorage.getItem('admira-win95-leyenda-oir')==='1'; }catch(_){ return false; } }
+function ssOirMarcarDesbloqueado(){ SS_OIR.clic=true; try{ sessionStorage.setItem('admira-win95-leyenda-oir','1'); }catch(_){} }
+function ssOirAviso(txt){ var a=qs('#ssLeyOir'); if(a&&a.textContent!==txt) a.textContent=txt; }
+function ssOirEstado(){
+  var box=qs('#ssLey'); if(!box) return;
+  var estado=!SS_OIR.encima?'mudo':(SS_OIR.habla?'oyendo':'esperando');
+  box.setAttribute('data-oir',estado);
+  box.classList.toggle('oir-encima',SS_OIR.encima);
+  if(!SS_OIR.encima) ssOirAviso('🔊 pon el ratón aquí para oírme');
+  else if(SS_OIR.habla) ssOirAviso('🔊 me estás oyendo · quita el ratón para silenciarme');
+  else ssOirAviso('haz clic en el nombre para oírme');
+}
 function ssLeyHablar(ley,frase,tok,done){
-  var V=window.AdmiraVoces, synth=window.speechSynthesis, p=null, fin=false, t=0, B=ssBocaLib();
+  var fin=false, t=0, B=ssBocaLib();
   var lt=B?B.lineaTiempo(frase):null;
   var estim=lt?B.duracionMs(lt,1):frase.split(/\s+/).length*430;
   var ms=Math.max(2600, estim+700);   /* el subtítulo dura lo que dura la boca, más una pausa */
-  function ok(){ if(fin) return; fin=true; clearTimeout(t); ssBocaParar(); if(tok===SS_LEY.tok) setTimeout(function(){ if(tok===SS_LEY.tok) done(); },450); }
-  function modoTexto(){ if(lt) ssBocaEmpezar(lt,B.MS_UNIDAD,'texto'); clearTimeout(t); t=setTimeout(ok,ms); }
-  try{ p=V&&V.profile?V.profile(ley.voz):null; }catch(_){}
+  var F={ley:ley,frase:frase,tok:tok,lt:lt,ms:ms,t0:performance.now(),voz:false,finRef:function(){ return fin; }};
+  SS_OIR.frase=F;
+  function ok(){ if(fin) return; fin=true; clearTimeout(t); F.parado=true; clearTimeout(SS_OIR.vozT); if(SS_OIR.frase===F){ SS_OIR.frase=null; if(F.voz){ try{ window.speechSynthesis.cancel(); }catch(_){} } } ssBocaParar(); if(tok===SS_LEY.tok) setTimeout(function(){ if(tok===SS_LEY.tok) done(); },450); }
+  F.ok=ok; F.pararReloj=function(){ clearTimeout(t); };
+  F.seguirMudo=function(desde){
+    /* vuelve al ritmo del texto desde donde iba la frase */
+    var queda=Math.max(600, ms-(performance.now()-F.t0));
+    if(lt){ SS_BOCA.reloj=B.nuevoReloj(lt,F.t0,B.MS_UNIDAD); SS_BOCA.fin=false; SS_BOCA.modo='texto'; var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo','texto'); }
+    clearTimeout(t); t=setTimeout(ok,queda);
+  };
   var box=qs('#ssLey');
-  if(!p||!p.voice||!synth||!window.SpeechSynthesisUtterance){ SS_LEY.voz=''; if(box) box.setAttribute('data-voz','sin voz'); modoTexto(); return; }
-  var rate=p.rate||1;
-  t=setTimeout(ok,ms/rate+9000);
+  if(box) box.setAttribute('data-voz','mudo');
+  if(lt) ssBocaEmpezar(lt,B.MS_UNIDAD,'texto');
+  t=setTimeout(ok,ms);
+  if(SS_OIR.encima) ssOirDecir(F);
+}
+function ssOirDecir(F){
+  var V=window.AdmiraVoces, synth=window.speechSynthesis, p=null, B=ssBocaLib();
+  if(!F||F.finRef()||F.voz||F.tok!==SS_LEY.tok) return;
+  try{ p=V&&V.profile?V.profile(F.ley.voz):null; }catch(_){}
+  var box=qs('#ssLey');
+  if(!p||!p.voice||!synth||!window.SpeechSynthesisUtterance){ if(box) box.setAttribute('data-voz','sin voz'); SS_OIR.habla=false; ssOirEstado(); return; }
+  var rate=p.rate||1, lt=F.lt, arranco=false;
   try{
-    var u=new SpeechSynthesisUtterance(frase);
+    var u=new SpeechSynthesisUtterance(F.frase);
     u.voice=p.voice; u.lang=p.lang||'es-ES'; u.rate=rate; u.pitch=p.pitch||1;
-    u.onstart=function(){ if(lt) ssBocaEmpezar(lt,B.MS_UNIDAD/rate,'voz'); };
+    u.onstart=function(){ arranco=true; SS_OIR.habla=true; clearTimeout(SS_OIR.vozT); F.pararReloj(); ssOirEstado(); if(lt&&F.voz){ ssBocaEmpezar(lt,B.MS_UNIDAD/rate,'voz'); SS_BOCA.reloj.t0=performance.now(); } };
     u.onboundary=function(e){
-      if(!lt||!SS_BOCA.reloj||(e&&e.name&&e.name!=='word')) return;
+      if(!F.voz||!lt||!SS_BOCA.reloj||(e&&e.name&&e.name!=='word')) return;
       B.alinear(SS_BOCA.reloj,e.charIndex,performance.now());
       var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo','voz+palabras');
     };
-    u.onend=ok;
-    u.onerror=function(){ modoTexto(); };   /* audio bloqueado hasta un gesto: la boca sigue el subtítulo */
-    synth.speak(u); SS_LEY.voz=p.voice.name||'';
-  }catch(_){ modoTexto(); }
-  if(box) box.setAttribute('data-voz',SS_LEY.voz||'sin voz');
+    u.onend=function(){ if(F.voz) F.ok(); };
+    u.onerror=function(){ if(!F.voz) return; F.voz=false; SS_OIR.habla=false; ssOirEstado(); F.seguirMudo(); };
+    F.voz=true; F.u=u;
+    synth.speak(u);
+    if(box) box.setAttribute('data-voz',p.voice.name||'');
+    /* si en 1,2 s la voz no ha empezado, el navegador no deja sonar sin un clic */
+    clearTimeout(SS_OIR.vozT);
+    SS_OIR.vozT=setTimeout(function(){
+      if(arranco||!F.voz||F.finRef()) return;
+      var sonando=false; try{ sonando=!!synth.speaking; }catch(_){}
+      if(sonando){ arranco=true; SS_OIR.habla=true; ssOirEstado(); return; }
+      F.voz=false; SS_OIR.habla=false; try{ synth.cancel(); }catch(_){}
+      ssOirEstado();
+    },1200);
+  }catch(_){ F.voz=false; }
+}
+function ssOirCallar(){
+  var F=SS_OIR.frase;
+  clearTimeout(SS_OIR.vozT);
+  SS_OIR.habla=false;
+  if(F&&F.voz){ F.voz=false; try{ window.speechSynthesis.cancel(); }catch(_){} F.seguirMudo(); }
+  var box=qs('#ssLey'); if(box&&F) box.setAttribute('data-voz','mudo');
+}
+/* Zona para oír: retrato, nombre y aviso, con margen amplio. */
+function ssOirDistZona(x,y){
+  var box=qs('#ssLey'); if(!box) return 0;
+  var r=box.getBoundingClientRect(), W=r.width, H=r.height, zw=Math.max(W*0.38, H*0.62), cx=r.left+W/2;
+  var dx=Math.max(cx-zw/2-x,0,x-(cx+zw/2)), dy=Math.max(r.top+H*0.02-y,0,y-(r.top+H*0.73));
+  return Math.sqrt(dx*dx+dy*dy);
+}
+function ssOirZona(x,y){
+  var box=qs('#ssLey'); if(!box||box.style.display==='none') return false;
+  var r=box.getBoundingClientRect(), W=r.width, H=r.height;
+  var zw=Math.max(W*0.38, H*0.62), cx=r.left+W/2;
+  return x>=cx-zw/2 && x<=cx+zw/2 && y>=r.top+H*0.02 && y<=r.top+H*0.73;
+}
+function ssOirEntrar(){
+  if(SS_OIR.encima) return;
+  SS_OIR.encima=true; SS_OIR.camino=0;
+  ssOirEstado();
+  if(SS_OIR.frase) ssOirDecir(SS_OIR.frase);
+  ssOirEstado();
+}
+var ssOirSalio=0;
+function ssOirSalir(){
+  if(!SS_OIR.encima) return;
+  ssOirSalio=performance.now(); SS_OIR.camino=0;
+  SS_OIR.encima=false; ssOirCallar(); ssOirEstado();
+}
+/* Entrada del ratón y del teclado mientras hay un protector de leyenda. Devuelve true si el evento NO debe quitarlo. */
+function ssOirEntrada(e){
+  if(!SS.on||!SS.ley) return false;
+  var box=qs('#ssLey');
+  if(e.type==='pointermove'){
+    if(e.pointerType==='touch') return false;
+    var dentro=ssOirZona(e.clientX,e.clientY);
+    if(box) box.classList.toggle('oir-zona-cursor',dentro);
+    var prev=SS_OIR.prev; SS_OIR.prev={x:e.clientX,y:e.clientY};
+    if(dentro){ ssOirEntrar(); ssOirSalio=0; return true; }
+    ssOirSalir();
+    if(!prev) return true;
+    var d=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);
+    /* fuera de la zona: mientras el ratón se ACERCA a la zona (va hacia el nombre) no se quita; solo suma recorrido
+       lo que se aleja o va de lado, y lo quita cuando ese recorrido pasa de 160 px. Así se llega al nombre desde
+       cualquier esquina, y mover el ratón por otro sitio lo quita enseguida. */
+    if(ssOirSalio && performance.now()-ssOirSalio<1500) return true;   /* acaba de salir de la zona: margen para apartarse sin quitarlo */
+    if(ssOirDistZona(e.clientX,e.clientY)<ssOirDistZona(prev.x,prev.y)-1) return true;
+    SS_OIR.camino+=d;
+    return SS_OIR.camino<=160;
+  }
+  if(e.type==='pointerdown'||e.type==='touchstart'){
+    if(ssOirZona(e.clientX,e.clientY)){
+      ssOirMarcarDesbloqueado();
+      SS_OIR.encima=true; SS_OIR.camino=0;
+      ssOirCallar();
+      if(SS_OIR.frase) ssOirDecir(SS_OIR.frase);
+      ssOirEstado();
+      return true;
+    }
+    return false;
+  }
+  return false;   /* teclas y rueda: lo quitan como siempre */
 }
 function ssLeyHora(){ try{ return new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}); }catch(_){ return ''; } }
 function ssLeyLeer(url){ return fetch(url,{cache:'no-store',credentials:'omit'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
@@ -12965,11 +13080,15 @@ function ssStartLey(kind,intento){
   qs('#ssLeyRol').textContent=(L.CARGOS[ley.rol]||ley.rol)+' · Consejo de Leyendas';
   qs('#ssLeySub').textContent='Un momento, miro lo último que he hecho…'; qs('#ssLeyPie').textContent='';
   box.setAttribute('data-leyenda',ley.id); box.removeAttribute('data-guion');
+  SS_OIR.ley=ley; SS_OIR.encima=false; SS_OIR.habla=false; SS_OIR.camino=0; SS_OIR.prev=null; SS_OIR.frase=null;
+  ssOirEstado();
   box.style.display='block';
   ssLeyRonda(ley,tok);
 }
 function ssStopLey(){
-  SS_LEY.tok++; clearTimeout(SS_LEY.timer);
+  SS_LEY.tok++; clearTimeout(SS_LEY.timer); clearTimeout(SS_OIR.vozT);
+  SS_OIR.encima=false; SS_OIR.habla=false; SS_OIR.frase=null; SS_OIR.prev=null; SS_OIR.camino=0;
+  var bl=qs('#ssLey'); if(bl){ bl.classList.remove('oir-encima'); bl.classList.remove('oir-zona-cursor'); }
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
   SS_BOCA.fin=true; SS_BOCA.reloj=null; SS_BOCA.nivel=null;
   var b=qs('#ssLey'); if(b) b.style.display='none';
@@ -16014,7 +16133,7 @@ function onInput(e){
     lastMove=p;
   }
   lastInput=now();
-  if(SS.on&&MODE==='interactive'&&now()-SS.since>800) ssStop();   // el protector se quita al mover o tocar
+  if(SS.on&&MODE==='interactive'&&now()-SS.since>800&&!ssOirEntrada(e)) ssStop();   // el protector se quita al mover o tocar (salvo la zona para oír a la leyenda)
   if(MODE==='attract'&&started) takeOver();
 }
 

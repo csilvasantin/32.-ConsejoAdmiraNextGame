@@ -557,8 +557,8 @@
     return "/api/consejo/tts";
   }
   // La voz real de Carlos se genera en el Mac Studio (~2,5× tiempo real, 12-dic-2026): se le espera más que a xAI
-  // (el servidor corta al Mac a los 20 s como mucho y entonces responde con la voz de serie).
-  var TTS_ESPERA_LENTA = { "carlos-silva": 24000 };
+  // (el servidor corta al Mac a los 22 s como mucho y entonces responde con la voz de serie).
+  var TTS_ESPERA_LENTA = { "carlos-silva": 26000 };
   function hablarGrok(persona, texto, opts, token) {
     var ac = typeof root.AbortController === "function" ? new root.AbortController() : null;
     var c = casting(persona);

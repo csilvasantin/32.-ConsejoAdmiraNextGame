@@ -106,15 +106,15 @@ test('límites razonables: ~12 s para una frase corta, crece con el texto, tope 
   assert.ok(Math.abs(macTimeoutMs('x'.repeat(36)) - MAC_TIMEOUT_MS) < 1000);
   assert.ok(macTimeoutMs('x'.repeat(80)) > macTimeoutMs('x'.repeat(20)));
   assert.equal(macTimeoutMs('x'.repeat(400)), MAC_TIMEOUT_MAX_MS);
-  assert.ok(MAC_TIMEOUT_MAX_MS <= 20000);
+  assert.ok(MAC_TIMEOUT_MAX_MS <= 22000);
   assert.equal(MAC_MAX_CHARS, 400);
 });
 
-test('el cliente espera a Carlos más que a las voces de xAI (24 s > tope del servidor + voz de serie)', () => {
+test('el cliente espera a Carlos más que a las voces de xAI (26 s > tope del servidor + voz de serie)', () => {
   const src = readFileSync(new URL('./consejeros-voces.js', import.meta.url), 'utf8');
-  assert.match(src, /TTS_ESPERA_LENTA\s*=\s*\{\s*"carlos-silva":\s*24000\s*\}/);
+  assert.match(src, /TTS_ESPERA_LENTA\s*=\s*\{\s*"carlos-silva":\s*26000\s*\}/);
   assert.match(src, /TTS_ESPERA_LENTA\[c\.slug\]\)\s*\|\|\s*8000/);
-  assert.ok(24000 > MAC_TIMEOUT_MAX_MS + 2000);
+  assert.ok(26000 > MAC_TIMEOUT_MAX_MS + 2000);
 });
 
 test('una voz de serie ya cacheada que entra como respaldo del clon dice real-serie-fallback', async () => {

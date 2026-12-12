@@ -1362,6 +1362,16 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssLey .ley-pie{position:absolute;left:0;right:0;bottom:4%;font-size:12px;color:#9aa4b8;text-align:center}
 #ssLey .ss-tv-tapa,#ssTv .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default}
 #ssLey.oir-zona-cursor .ss-tv-tapa{cursor:pointer}
+/* Flechas ◀ ▶ (t31u): estilo Win95; con el ratón encima parpadean y a los 5 s pasan a la leyenda anterior/siguiente. Sin eventos propios: se detectan por geometría. */
+#ssLey .ley-flecha{position:absolute;top:29%;width:72px;height:96px;margin-top:-48px;box-sizing:border-box;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:inset -1px -1px 0 #808080,inset 1px 1px 0 #dfdfdf;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.78;overflow:hidden}
+#ssLey .ley-flecha.izq{left:10px}#ssLey .ley-flecha.der{right:10px}
+#ssLey .ley-flecha i{display:block;width:0;height:0;border-style:solid}
+#ssLey .ley-flecha.izq i{border-width:20px 28px 20px 0;border-color:transparent #000 transparent transparent}
+#ssLey .ley-flecha.der i{border-width:20px 0 20px 28px;border-color:transparent transparent transparent #000}
+#ssLey .ley-flecha b{position:absolute;left:0;bottom:0;height:6px;width:0;background:#000080}
+#ssLey .ley-flecha.blink{opacity:1;border-color:#404040 #fff #fff #404040;animation:leyFlBlink .5s steps(2,start) infinite}
+#ssLey .ley-flecha.blink b{width:100%;transition:width 5s linear}
+@keyframes leyFlBlink{0%{background:#c0c0c0}50%{background:#ffff00}100%{background:#c0c0c0}}
 /* Fondo del escritorio: Centrado (de serie), Mosaico o Expandido */
 #wall.fondo-expandido img{object-fit:fill}
 #wall.fondo-expandido .art{width:92%;height:92%;display:flex;align-items:center;justify-content:center}
@@ -3492,7 +3502,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
-  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="128" height="128" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
+  <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="128" height="128" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
@@ -13017,36 +13027,54 @@ function ssOirSalir(){
   ssOirSalio=performance.now(); SS_OIR.camino=0;
   SS_OIR.encima=false; ssOirCallar(); ssOirEstado();
 }
-/* Entrada del ratón y del teclado mientras hay un protector de leyenda. Devuelve true si el evento NO debe quitarlo. */
+/* Flechas ◀ ▶ (Carlos 12-dic-2026, t31u): con el ratón encima parpadean y, si sigue encima 5 s, el protector pasa a la
+   leyenda anterior / siguiente (Win95ProtectorLey.leyendaVecina); si se sale antes, se cancela. Si el ratón se queda encima, sigue
+   pasando de 5 s en 5 s. Moverse o pasar por encima NUNCA quita el protector (hace falta para llegar a las flechas). */
+var SS_FL={lado:'',timer:0};
+function ssFlCancelar(){
+  clearTimeout(SS_FL.timer); SS_FL.timer=0; SS_FL.lado='';
+  var a=qsa('#ssLey .ley-flecha'); for(var i=0;i<a.length;i++){ a[i].classList.remove('blink'); }
+}
+function ssFlEntrar(lado){
+  if(SS_FL.lado===lado) return;
+  ssFlCancelar();
+  var el=qs(lado==='izq'?'#ssLeyFlIzq':'#ssLeyFlDer'); if(!el) return;
+  SS_FL.lado=lado;
+  void el.offsetWidth; el.classList.add('blink');
+  var L=ssLeyLib(), ms=(L&&L.ESPERA_FLECHA_MS)||5000;
+  SS_FL.timer=setTimeout(function(){ if(SS_FL.lado===lado) ssLeyIr(lado==='izq'?-1:1); },ms);
+}
+function ssLeyIr(delta){
+  var L=ssLeyLib(); if(!L||!SS.on||!SS.ley||!SS_OIR.ley) return;
+  var lado=SS_FL.lado, vec=L.leyendaVecina(SS_OIR.ley.id,delta); if(!vec) return;
+  ssFlCancelar();
+  var F0=SS_OIR.frase; if(F0){ F0.voz=false; if(F0.pararReloj) F0.pararReloj(); }   // la frase vieja no toca la boca de la nueva
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
+  clearTimeout(SS_LEY.timer); clearTimeout(SS_OIR.vozT);
+  SS_OIR.frase=null; SS_OIR.habla=false; SS_OIR.encima=false; ssBocaParar();
+  SS.kind=L.PREFIJO+vec.id;
+  ssStartLey(SS.kind);
+  var box=qs('#ssLey'); if(box) box.setAttribute('data-cambio',String(Date.now()));
+  if(lado) ssFlEntrar(lado);   // el ratón sigue encima: vuelve a contar 5 s para el siguiente
+}
+/* Entrada del ratón y del teclado mientras hay un protector de leyenda. Devuelve true si el evento NO debe quitarlo.
+   Mover o pasar el ratón no lo quita; CUALQUIER clic/toque o tecla (o rueda) lo quita siempre. */
 function ssOirEntrada(e){
   if(!SS.on||!SS.ley) return false;
   var box=qs('#ssLey');
   if(e.type==='pointermove'){
     if(e.pointerType==='touch') return false;
-    var dentro=ssOirZona(e.clientX,e.clientY);
+    var br=box?box.getBoundingClientRect():null;
+    var L=ssLeyLib(), lado=(br&&L&&L.flechaEn)?L.flechaEn(e.clientX-br.left,e.clientY-br.top,br.width,br.height):null;
+    if(lado) ssFlEntrar(lado); else ssFlCancelar();
+    var dentro=!lado&&ssOirZona(e.clientX,e.clientY);
     if(box) box.classList.toggle('oir-zona-cursor',dentro);
-    var prev=SS_OIR.prev; SS_OIR.prev={x:e.clientX,y:e.clientY};
-    if(dentro){ ssOirEntrar(); ssOirSalio=0; return true; }
-    ssOirSalir();
-    if(!prev) return true;
-    var d=Math.abs(e.clientX-prev.x)+Math.abs(e.clientY-prev.y);
-    /* fuera de la zona: mientras el ratón se ACERCA a la zona (va hacia el nombre) no se quita; solo suma recorrido
-       lo que se aleja o va de lado, y lo quita cuando ese recorrido pasa de 160 px. Así se llega al nombre desde
-       cualquier esquina, y mover el ratón por otro sitio lo quita enseguida. */
-    if(ssOirSalio && performance.now()-ssOirSalio<1500) return true;   /* acaba de salir de la zona: margen para apartarse sin quitarlo */
-    if(ssOirDistZona(e.clientX,e.clientY)<ssOirDistZona(prev.x,prev.y)-1) return true;
-    SS_OIR.camino+=d;
-    return SS_OIR.camino<=160;
+    if(dentro) ssOirEntrar(); else ssOirSalir();
+    return true;
   }
   if(e.type==='pointerdown'||e.type==='touchstart'){
-    if(ssOirZona(e.clientX,e.clientY)){
-      ssOirMarcarDesbloqueado();
-      SS_OIR.encima=true; SS_OIR.camino=0;
-      ssOirCallar();
-      if(SS_OIR.frase) ssOirDecir(SS_OIR.frase);
-      ssOirEstado();
-      return true;
-    }
+    /* un clic en el nombre sigue dando permiso de sonido al navegador (se recuerda en la sesión), pero quita el protector */
+    if(ssOirZona(e.clientX,e.clientY)) ssOirMarcarDesbloqueado();
     return false;
   }
   return false;   /* teclas y rueda: lo quitan como siempre */
@@ -13074,7 +13102,7 @@ function ssStartLey(kind,intento){
   var L=ssLeyLib(), box=qs('#ssLey'); if(!box) return;
   if(!L){ if((intento||0)<10) setTimeout(function(){ if(SS.on&&SS.kind===kind) ssStartLey(kind,(intento||0)+1); },300); return; }
   var ley=L.leyendaPorSaver(kind); if(!ley) return;
-  var tok=++SS_LEY.tok; SS.ley=true;
+  var tok=++SS_LEY.tok; SS.ley=true; ssFlCancelar();
   qs('#ssLeyImg').src=ley.img; qs('#ssLeyNom').textContent=ley.nombre;
   ssBocaPreparar(ley);
   qs('#ssLeyRol').textContent=(L.CARGOS[ley.rol]||ley.rol)+' · Consejo de Leyendas';
@@ -13086,6 +13114,7 @@ function ssStartLey(kind,intento){
   ssLeyRonda(ley,tok);
 }
 function ssStopLey(){
+  ssFlCancelar();
   SS_LEY.tok++; clearTimeout(SS_LEY.timer); clearTimeout(SS_OIR.vozT);
   SS_OIR.encima=false; SS_OIR.habla=false; SS_OIR.frase=null; SS_OIR.prev=null; SS_OIR.camino=0;
   var bl=qs('#ssLey'); if(bl){ bl.classList.remove('oir-encima'); bl.classList.remove('oir-zona-cursor'); }
@@ -16558,7 +16587,7 @@ window.__win95WM={
   window.dispatchEvent(new Event('win95-snap-ready'));
 </script>
 <script type="module">
-  import * as Win95ProtectorLey from '/win95-protector-consejeros-lib.mjs?v=20261212-leyendas';
+  import * as Win95ProtectorLey from '/win95-protector-consejeros-lib.mjs?v=20261212-flechas';
   import * as Win95Boca from '/win95-boca-lib.mjs?v=20261212-boca';
   window.Win95Boca = Win95Boca;
   window.Win95ProtectorLey = Win95ProtectorLey;

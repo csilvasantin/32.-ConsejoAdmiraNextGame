@@ -134,3 +134,26 @@ export function guion(leyenda, items, latido, ahoraS) {
   else if (latido && latido.modo === 'trabajando' && !latido.caducado) frases.push('Ahora mismo estoy trabajando.');
   return { frases, texto: frases.join(' '), hechos: lista.length, fuente: 'bandeja' };
 }
+
+/** Flechas del protector (Carlos 12-dic-2026, t31u): una a cada lado; con el ratón encima parpadea y, a los 5 s sin
+ *  salir, pasa a la leyenda anterior (izq) o siguiente (der). Cualquier clic o tecla quita el protector. Lógica pura. */
+export const ESPERA_FLECHA_MS = 5000;
+export const FLECHA = Object.freeze({ ancho: 72, alto: 96, borde: 10, centroPct: 0.29, margen: 14 });
+
+/** Leyenda vecina de la que se muestra (delta -1 anterior, +1 siguiente), dando la vuelta a la lista. */
+export function leyendaVecina(id, delta, lista = LEYENDAS_PROTECTOR) {
+  const n = lista.length; if (!n) return null;
+  const i = lista.findIndex((l) => l.id === String(id || '').replace(PREFIJO, ''));
+  const d = delta < 0 ? -1 : 1;
+  return lista[((i < 0 ? 0 : i) + d + n) % n];
+}
+/** Flecha bajo el puntero (x, y relativos al protector de ancho W y alto H): 'izq' | 'der' | null. Zona algo mayor que el icono. */
+export function flechaEn(x, y, W, H) {
+  const { ancho, alto, borde, centroPct, margen } = FLECHA;
+  const cy = H * centroPct;
+  if (!(y >= cy - alto / 2 - margen && y <= cy + alto / 2 + margen)) return null;
+  if (x >= 0 && x <= borde + ancho + margen) return 'izq';
+  if (x <= W && x >= W - (borde + ancho + margen)) return 'der';
+  return null;
+}
+

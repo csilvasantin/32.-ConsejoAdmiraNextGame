@@ -20,15 +20,14 @@ test('aviso para oír y zona amplia sobre retrato y nombre', () => {
   assert.match(html, /#ssLey\.oir-zona-cursor \.ss-tv-tapa\{cursor:pointer\}/);
 });
 
-test('el ratón no quita el protector de leyenda dentro de la zona; fuera, solo si se aleja', () => {
+test('el ratón no quita el protector de leyenda (t31u: hace falta para llegar a las flechas); clic o tecla sí, siempre', () => {
   assert.match(html, /now\(\)-SS\.since>800&&!ssOirEntrada\(e\)\) ssStop\(\);/);
-  assert.match(bloque, /if\(dentro\)\{ ssOirEntrar\(\); ssOirSalio=0; return true; \}/);
-  assert.match(bloque, /ssOirDistZona\(e\.clientX,e\.clientY\)<ssOirDistZona\(prev\.x,prev\.y\)-1\) return true;/);
-  assert.match(bloque, /ssOirSalio && performance\.now\(\)-ssOirSalio<1500/);
-  assert.match(bloque, /return SS_OIR\.camino<=160;/);
+  assert.match(bloque, /if\(dentro\) ssOirEntrar\(\); else ssOirSalir\(\);\s*return true;/);
+  assert.doesNotMatch(bloque, /return SS_OIR\.camino<=160;/);
+  assert.match(bloque, /if\(ssOirZona\(e\.clientX,e\.clientY\)\) ssOirMarcarDesbloqueado\(\);\s*return false;/);
 });
 
-test('clic en el nombre desbloquea el sonido y se recuerda en la sesión; al salir de la zona vuelve a mudo', () => {
+test('clic en el nombre desbloquea el sonido (y quita el protector) y se recuerda en la sesión; al salir de la zona vuelve a mudo', () => {
   assert.match(bloque, /sessionStorage\.setItem\('admira-win95-leyenda-oir','1'\)/);
   assert.match(bloque, /ssOirMarcarDesbloqueado\(\);/);
   assert.match(bloque, /function ssOirSalir\(\)\{[\s\S]*ssOirCallar\(\)/);

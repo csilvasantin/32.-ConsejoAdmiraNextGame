@@ -1728,6 +1728,8 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
             backface-visibility: hidden;
         }
         .mac-proyecto.on { display: block; }
+        /* Capa de proyecto «implícita» sin imagen de actividad del consejero: se aparta y deja ver el player de #idea (mac-proyecto.js). */
+        .mac-proyecto.en-pausa, .mac-proyecto.on.en-pausa { display: none; }
         .mac-proyecto__frame, .mac-proyecto__shot {
             position: absolute; left: 0; top: 0; width: 1280px; height: 855px; border: 0;
             transform: scale(.4); transform-origin: 0 0; background: #fff; display: none;
@@ -1747,9 +1749,9 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         /* El cristal NO se oculta (visibility:hidden lo dejaba sin clic y el toque caía en
            #body-hotspots → «clic fuera» → se guardaba el proyecto y nunca abría la vista ampliada,
            24-10 17:05). Queda encima, transparente, solo como botón para ampliar. */
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass { z-index: 4; mix-blend-mode: normal; background: transparent; }
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass > *,
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass::before { visibility: hidden; animation: none; }
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass { z-index: 4; mix-blend-mode: normal; background: transparent; }
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass > *,
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass::before { visibility: hidden; animation: none; }
         /* El Mac del proyecto va al CENTRO de la mesa y algo mayor para que el site se lea. */
         body.examinar-mac .mac-hoy-prop { left: 38%; top: 50%; width: 25%; z-index: 6; }
         @media (max-width: 760px) { body.examinar-mac .mac-hoy-prop { left: 31%; top: 42%; width: 38%; } }
@@ -4686,8 +4688,8 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261212-idea"></script>
-<script src="assets/mac-proyecto.js?v=20261024-previos2"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261212-idea-reposo"></script>
+<script src="assets/mac-proyecto.js?v=20261212-idea-reposo"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

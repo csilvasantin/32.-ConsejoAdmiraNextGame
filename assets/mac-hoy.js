@@ -275,6 +275,12 @@ let lastRoot = null;
 let lastFetch = fetch;
 let lastText = IDLE_COPY;
 let reproductorIdeas = null;
+/* Escritorio remoto SIN imagen (placa «sin actividad» / «sin captura»): Carlos, 12-dic-2026 «no veo la playlist #idea».
+   Al elegir un consejero (Examinar, Preguntar, pestaña Escritorio) el Mac pasa a modo 'remote' y, si ese consejero no tiene
+   captura viva, solo enseñaba una placa casi en blanco. Mientras no haya imagen de actividad, la pantalla vuelve a ser el
+   player de #idea (misma clase modo-idea que la pantalla de inicio); en cuanto llega una captura real, se ve la captura. */
+let remoteSinImagen = false;
+export function remotoEnReposo() { return modo === 'remote' && remoteSinImagen; }
 
 /* Ancho natural de mac-1984-mesa.png. El plano del CRT se compone en 512x342
    —los píxeles reales del Macintosh 128K— y la matriz --mac-scr lo proyecta
@@ -333,15 +339,19 @@ function aplicarModo(root) {
   // escritorio invalida también selecciones y errores de imagen en vuelo.
   if (modo !== 'remote') stopRemotePoll();
   if (modo !== 'pong') paraPong();
+  if (modo !== 'remote') remoteSinImagen = false;
+  const reposo = remotoEnReposo();
   root.querySelectorAll('#mac-hoy-prop, .mac-hoy-front-stage').forEach((el) => {
-    MODOS.forEach((m) => el.classList.toggle('modo-' + m, m === modo));
+    MODOS.forEach((m) => el.classList.toggle('modo-' + m, m === modo || (m === 'idea' && reposo)));
+    el.classList.toggle('modo-remote-reposo', reposo);
   });
   remoteImgs(root).forEach((img) => {
     // No depender de reglas genéricas para las imágenes de la carcasa:
     // captura y Pong nunca deben quedar visibles simultáneamente.
-    if (img.style) img.style.display = modo === 'remote' ? 'block' : 'none';
+    // Sin imagen de actividad (reposo) manda el player de #idea.
+    if (img.style) img.style.display = modo === 'remote' && !reposo ? 'block' : 'none';
   });
-  emitScreen(root,'mac-screen-mode',{mode:modo,persona:remotePersona});
+  emitScreen(root,'mac-screen-mode',{mode:modo,persona:remotePersona,reposo});
   if (reproductorIdeas) reproductorIdeas.aplicar();
 }
 
@@ -930,6 +940,14 @@ function paintRemoteError(root, alias, code='capture_unavailable') {
 
 export function remoteSeat() { return remotePersona; }
 
+/* Cambia «hay / no hay imagen de actividad» y repinta solo si cambia (el sondeo corre cada 5 s). */
+function fijarRemotoSinImagen(root, valor) {
+  const v = !!valor;
+  if (remoteSinImagen === v) return;
+  remoteSinImagen = v;
+  if (modo === 'remote') aplicarModo(root);
+}
+
 export function evidencePlacard(title, subtitle = '') {
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const head = esc(String(title || 'sin actividad').slice(0, 40));
@@ -978,6 +996,7 @@ export async function mostrarProyectoAnterior(root = lastRoot || (typeof documen
     if (alias) remotePersona = alias;
     else remotePersona = chairAlias(closed.persona) || chairAlias(String(closed.role || '').split('·').pop()) || remotePersona;
     modo = 'remote';
+    remoteSinImagen = false;
     aplicarModo(root);
     fitScreen(root);
     remoteImgs(root).forEach((img) => {
@@ -1013,6 +1032,9 @@ export function showRemote(persona, root = lastRoot || (typeof document !== 'und
   }
   remotePersona = alias;
   modo = 'remote';
+  // Sin captura anterior de este consejero (o la anterior era una placa), mientras conecta se ve #idea y no una pantalla en blanco.
+  const anterior = lastRemoteFrames.get(alias);
+  remoteSinImagen = !anterior || !!anterior.reposo;
   if (!visible) setVisible(true, root, fetchImpl);
   // Encender el Mac no aplica el modo: también el PRIMER Examinar debe
   // sustituir el logo por la captura en las tres superficies.
@@ -1031,18 +1053,19 @@ export function showRemote(persona, root = lastRoot || (typeof document !== 'und
   const showUrl = (url, meta) => {
     loading = false;
     if (!isCurrent()) return;
-    lastRemoteFrames.set(alias, { url, at: meta?.capturedAt || Date.now(), label: meta?.label || '' });
+    lastRemoteFrames.set(alias, { url, at: meta?.capturedAt || Date.now(), label: meta?.label || '', reposo: !!meta?.reposo });
     remoteImgs(root).forEach(img => {
       img.src = url;
       img.alt = meta?.alt || ('Pantalla de ' + alias);
-      if (img.style) img.style.display = 'block';
+      if (img.style) img.style.display = meta?.reposo ? 'none' : 'block';   // la placa «sin actividad» no tapa el player de #idea
     });
     const hora = formatCaptureAt(meta?.capturedAt);
+    fijarRemotoSinImagen(root, !!meta?.reposo);
     remoteStatus(root, alias, meta?.code || 'frame', meta?.message || (hora ? ('Captura ' + hora + ' Madrid') : ('Evidencia de ' + alias)));
   };
   const showIdle = (label, detail) => {
     const url = evidencePlacard(label, detail || '');
-    showUrl(url, { label, code: label === 'sin actividad' ? 'idle' : 'waiting', message: detail ? (label + ' · ' + detail) : label, alt: label, capturedAt: Date.now() });
+    showUrl(url, { label, code: label === 'sin actividad' ? 'idle' : 'waiting', message: detail ? (label + ' · ' + detail) : label, alt: label, capturedAt: Date.now(), reposo: true });
   };
   const tick = () => {
     if (!isCurrent() || loading || (typeof document !== 'undefined' && document.querySelector('.mac-ultra'))) return;
@@ -1311,7 +1334,7 @@ export function boot(root = document, fetchImpl = fetch) {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, ideas: () => reproductorIdeas };
+  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, ideas: () => reproductorIdeas };
   const bootAndMaybeRemote = () => {
     boot();
     try {

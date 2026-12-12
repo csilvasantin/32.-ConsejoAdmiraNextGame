@@ -10,6 +10,14 @@
  *
  * Etiquetas que disparan: «idea» y «idea+consejero» (#ideaSteve, #ideaWoz, #ideaDisney…). La segunda fija
  * al consejero responsable. «ideas» (plural) no dispara: era una etiqueta de archivo anterior.
+ *
+ * Solo a mano (Carlos, 12-dic-2026 23:35: «Sí, solo con las etiquetas que ponga yo a mano»): el Stock pone la
+ * etiqueta «idea» DE SERIE a lo que se importa (218 de 2.287 piezas), y el Stock guarda todas las etiquetas sin «#»,
+ * así que en la lista de etiquetas la «idea» de serie y una «idea» escrita a mano son idénticas. Lo que Carlos escribe
+ * a mano con «#» (#idea, #ideaSteve…) se conserva tal cual en el comentario o el título de la pieza. Por eso:
+ *   · «idea» a secas solo dispara si la pieza lleva «#idea» escrito en su comentario o título;
+ *   · «idea+consejero» (ideasteve, ideawoz…) dispara siempre: el Stock nunca la pone de serie;
+ *   · una etiqueta guardada con «#» delante («#idea») cuenta como escrita a mano.
  */
 export const KV_KEY = "win95:ideas-tag:v1";
 export const TAG = "idea";
@@ -91,14 +99,47 @@ export function leerEtiqueta(tag) {
   if (m && POR_ALIAS.has(m[1])) return { idea: true, consejero: POR_ALIAS.get(m[1]) };
   return null;
 }
-/** Etiquetas de una pieza → { idea, consejero } (el primer #idea+consejero manda). */
-export function disparo(tags) {
+/**
+ * Etiquetas de una pieza → { idea, consejero } (el primer #idea+consejero manda).
+ * Sin item, la «idea» a secas cuenta (uso interno). Con item, la «idea» a secas solo cuenta si la pieza
+ * lleva «#idea» escrito a mano en el comentario o el título (ver disparoPieza).
+ */
+export function disparo(tags, item = null) {
   let idea = false, consejero = null;
+  const manualIdea = item ? ideaEscritaAMano(item) : true;
   for (const t of Array.isArray(tags) ? tags : []) {
     const r = leerEtiqueta(t); if (!r) continue;
+    const conAlmohadilla = /^\s*#/.test(String(t));
+    if (!r.consejero && !conAlmohadilla && !manualIdea) continue; // «idea» de serie del Stock: no dispara
     idea = true; if (r.consejero && !consejero) consejero = r.consejero;
   }
+  if (item && !idea && manualIdea) idea = true; // «#idea» escrito en el comentario aunque no esté en las etiquetas
+  if (item && !consejero) { const c = consejeroEscritoAMano(item); if (c) { idea = true; consejero = c; } }
   return { idea, consejero };
+}
+
+const HASHTAG = /(?:^|[\s(\[{«"'“¿¡,;:])#([\p{L}\p{N}_-]{2,40})/gu;
+/** Hashtags escritos en el comentario o el título de la pieza (con su «#»). */
+export function hashtagsEscritos(item) {
+  const txt = [item && item.comment, item && item.title].filter(Boolean).join("\n");
+  return [...String(txt).matchAll(HASHTAG)].map((m) => m[1]);
+}
+/** ¿La pieza lleva «#idea» escrito a mano en su comentario o título? */
+export function ideaEscritaAMano(item) {
+  return hashtagsEscritos(item).some((h) => { const r = leerEtiqueta(h); return !!r && !r.consejero; });
+}
+/** Consejero pedido con «#idea+consejero» escrito a mano en el comentario o el título (o null). */
+export function consejeroEscritoAMano(item) {
+  for (const h of hashtagsEscritos(item)) { const r = leerEtiqueta(h); if (r && r.consejero) return r.consejero; }
+  return null;
+}
+/**
+ * ¿Esta pieza dispara un plan, y con qué consejero? Solo con etiquetas puestas a mano por Carlos:
+ * «#idea» escrito en el comentario o título, o «#idea+consejero» (#ideaSteve, #ideaWoz…). La «idea» que el
+ * Stock pone de serie no dispara.
+ */
+export function disparoPieza(item) {
+  return disparo(item && item.tags, item || {});
 }
 /** Las etiquetas que puso la persona (sin las que el Stock pone de serie). */
 export function etiquetasPropias(tags) {
@@ -218,7 +259,7 @@ export function riesgos(texto) {
  * item: pieza del índice del Stock · resumen: texto leído del enlace (opcional) · ahora: ms.
  */
 export function elaborarPlan(item, { resumen = "", ahora = 0, forzado = null } = {}) {
-  const d = disparo(item && item.tags);
+  const d = disparoPieza(item);
   const consejero = forzado || d.consejero;
   const resumenLimpio = limpiarLinea(resumen, 1200);
   const titulo = tituloIdea(item, resumenLimpio);
@@ -299,6 +340,8 @@ export function normalizarEstado(raw) {
   if (!d || typeof d !== "object") return out;
   out.base = Array.isArray(d.base) ? d.base.map(String).filter((s) => /^[A-Za-z0-9_-]{4,64}$/.test(s)).slice(0, 5000) : [];
   if (d.baseHecha === true) out.baseHecha = true;
+  if (Array.isArray(d.baseManual)) out.baseManual = d.baseManual.map(String).filter((s) => /^[A-Za-z0-9_-]{4,64}$/.test(s)).slice(0, 5000);
+  if (d.baseManualHecha === true) out.baseManualHecha = true;
   const planes = d.planes && typeof d.planes === "object" ? d.planes : {};
   for (const [k, p] of Object.entries(planes)) {
     if (!/^[A-Za-z0-9_-]{4,64}$/.test(k) || !p || typeof p !== "object") continue;
@@ -316,15 +359,43 @@ export function normalizarEstado(raw) {
  */
 export function detectar(estadoIn, items, { desde = DESDE } = {}) {
   const st = normalizarEstado(JSON.parse(JSON.stringify(estadoIn || estadoVacio())));
-  const lista = (Array.isArray(items) ? items : []).filter((it) => it && /^[A-Za-z0-9_-]{4,64}$/.test(String(it.id || "")) && disparo(it.tags).idea);
+  const lista = (Array.isArray(items) ? items : []).filter((it) => it && /^[A-Za-z0-9_-]{4,64}$/.test(String(it.id || "")) && disparoPieza(it).idea);
   if (!st.baseHecha) {
-    st.base = lista.filter((it) => String(it.createdAt || "") < desde && !disparo(it.tags).consejero).map((it) => String(it.id));
+    st.base = lista.filter((it) => String(it.createdAt || "") < desde && !disparoPieza(it).consejero).map((it) => String(it.id));
     st.baseHecha = true;
   }
-  const base = new Set(st.base);
+  // Solo a mano: las piezas antiguas (antes de DESDE) que ya llevaban «#idea» escrito a mano, pero no la etiqueta en su
+  // lista (p. ej. las de agosto), no estaban en la base de r561. La primera pasada con esta regla las apunta para que no
+  // reciban plan hacia atrás. Las que ya tienen plan no se tocan.
+  if (!st.baseManualHecha) {
+    const bm = new Set(st.baseManual || []);
+    for (const it of lista) if (String(it.createdAt || "") < desde && !st.planes[String(it.id)]) bm.add(String(it.id));
+    st.baseManual = [...bm];
+    st.baseManualHecha = true;
+  }
+  const base = new Set([...st.base, ...(st.baseManual || [])]);
   const nuevas = lista.filter((it) => !base.has(String(it.id)) && !st.planes[String(it.id)])
     .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   return { estado: st, nuevas };
+}
+
+export const MOTIVO_SERIE = "Hecho por la etiqueta «idea» que el Stock pone de serie, no por una etiqueta puesta a mano. Se conserva como referencia.";
+/**
+ * Planes ya guardados que salieron de la «idea» de serie (p. ej. el de Alvin Ali del 12-dic): no se borran, se marcan
+ * con deSerie para que la ventana lo diga. Si la pieza luego recibe una etiqueta a mano, se le quita la marca.
+ * Una pieza que ya no está en el índice no se toca. → número de planes cuya marca cambió.
+ */
+export function marcarDeSerie(estado, items) {
+  const porId = new Map((Array.isArray(items) ? items : []).filter((it) => it && it.id).map((it) => [String(it.id), it]));
+  let cambios = 0;
+  for (const p of Object.values((estado && estado.planes) || {})) {
+    const it = porId.get(String(p.stockId));
+    if (!it) continue;
+    const serie = !disparoPieza(it).idea;
+    if (serie && !p.deSerie) { p.deSerie = true; p.motivoSerie = MOTIVO_SERIE; cambios++; }
+    else if (!serie && p.deSerie) { delete p.deSerie; delete p.motivoSerie; cambios++; }
+  }
+  return cambios;
 }
 
 /** Lista para la ventana: los planes más recientes primero. */

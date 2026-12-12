@@ -196,3 +196,44 @@ export function tagConsejero(valor) {
   for (const k of Object.keys(HASHTAGS_CONSEJEROS)) if (HASHTAGS_CONSEJEROS[k] === t) return t;
   return null;
 }
+
+/**
+ * Mac 1984 de la mesa (Carlos, 12-dic-2026): reproductor virtual propio que SOLO pone vídeos del Stock con el hashtag #idea,
+ * de la idea más reciente a la más antigua y vuelta a empezar. Misma emisión que el resto de players virtuales
+ * (admira.tv/api/emision?screen=virtual-win95&tag=idea), ordenada aquí por número de Stock (el último importado manda).
+ */
+export const TAG_IDEA = "idea";
+export const MAX_IDEAS = 300;
+
+/** Número de Stock de una pieza; si falta, la marca de tiempo (ms) con la que se nombra su id «1797103739981-u4t2gi». */
+export function ordenPieza(p) {
+  if (!p || typeof p !== "object") return 0;
+  const n = Number(p.num);
+  if (Number.isFinite(n) && n > 0) return n;
+  const ts = Number(String(p.id || p.stockId || "").split("-")[0]);
+  return Number.isFinite(ts) && ts > 0 ? ts : 0;
+}
+
+/** Fecha de alta en el Stock (ISO UTC) deducida del id, o "" si el id no lleva marca de tiempo. */
+export function altaDePieza(p) {
+  const ts = Number(String((p && (p.id || p.stockId)) || "").split("-")[0]);
+  if (!Number.isFinite(ts) || ts < 1e12 || ts > 4e12) return "";
+  return new Date(ts).toISOString();
+}
+
+/** Solo vídeo (el player del Mac es una pantalla de vídeo: imágenes y audio fuera), sin repetidos, de la más nueva a la más antigua. */
+export function ideasEnOrden(piezas, max = MAX_IDEAS) {
+  const seen = new Set();
+  const out = [];
+  for (const p of Array.isArray(piezas) ? piezas : []) {
+    if (!esVideo(p)) continue;
+    const k = piezaClave(p);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    out.push(p);
+  }
+  const clave = (p) => [ordenPieza(p), Number(String(p.id || "").split("-")[0]) || 0];
+  out.sort((a, b) => { const x = clave(a), y = clave(b); return (y[0] - x[0]) || (y[1] - x[1]); });
+  return out.slice(0, Math.max(1, Number(max) || MAX_IDEAS));
+}
+

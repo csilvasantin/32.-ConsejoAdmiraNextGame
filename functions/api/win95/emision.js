@@ -6,6 +6,8 @@
  *     el audio de esas etiquetas se omite (es de AdmirAmp) y se cuenta en audioOmitido;
  *   · ?lista=winamp → AdmirAmp (hashtag #winamp), encargo #7751: Winamp
  *     va directo a la emisión del player virtual, sin raspar el Stock.
+ *   · ?lista=idea → Mac 1984 de la mesa (12-dic-2026): SOLO vídeos del Stock con #idea, de la más nueva a la más antigua
+ *     (ordenados por número de Stock; el primero es «la última idea»). Misma emisión de admira.tv que el resto de players virtuales.
  *   · ?lista=entreno&tag=csilva → Demo Universidad Entreno (10-dic-2026): la playlist del hashtag de UN consejero
  *     (HASHTAGS_CONSEJEROS de win95-emision-lib.mjs, lista cerrada); vídeo e imagen, sin audio. Vacía = total 0.
  * No es un proxy abierto: pantalla y listas van fijas (otra lista → 400),
@@ -16,7 +18,7 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero } from "../../../win95-emision-lib.mjs";
+import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero, TAG_IDEA, MAX_IDEAS, ideasEnOrden, altaDePieza, ordenPieza } from "../../../win95-emision-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
 const CABECERAS = {
@@ -63,13 +65,18 @@ function piezaPublica(p) {
   if (tipo && !/^(video|imagen|image|html|url|audio)$/i.test(tipo)) {
     // Se admite igualmente: el player solo reproduce si el recurso abre.
   }
-  return {
+  const pieza = {
     id: String(p.id || p.stockId || "").slice(0, 80),
     titulo: String(p.titulo || "").slice(0, 200),
     tipo: tipo || "video",
     duracion: Number(p.duracion) > 0 ? Number(p.duracion) : 0,
     url,
   };
+  // El número de Stock ordena «lo último»; la miniatura es el cartel del vídeo mientras carga. Solo si vienen y son públicos.
+  if (Number(p.num) > 0) pieza.num = Number(p.num);
+  const mini = urlPublica(p.miniatura);
+  if (mini) pieza.miniatura = mini;
+  return pieza;
 }
 
 async function autorizado(request, env) {
@@ -78,7 +85,7 @@ async function autorizado(request, env) {
   return !!(await emailGoogle(request, env));
 }
 
-async function leerTag(tag, fetchImpl) {
+async function leerTag(tag, fetchImpl, max = 50) {
   const u = `${UPSTREAM}?screen=${encodeURIComponent(SCREEN)}&tag=${encodeURIComponent(tag)}`;
   const r = await fetchImpl(u, {
     headers: { accept: "application/json", "user-agent": "admira.live-win95" },
@@ -88,7 +95,7 @@ async function leerTag(tag, fetchImpl) {
   if (!r.ok) return { tag, total: 0, piezas: [], aviso: `admira.tv ${r.status}` };
   const d = await r.json();
   const raw = Array.isArray(d && d.piezas) ? d.piezas : [];
-  const piezas = raw.map(piezaPublica).filter(Boolean).slice(0, 50);
+  const piezas = raw.map(piezaPublica).filter(Boolean).slice(0, max);
   const avisos = Array.isArray(d && d.avisos) ? d.avisos : [];
   const aviso = avisos.map((a) => (a && (a.es || a.en)) || "").filter(Boolean)[0] || "";
   return { tag, total: piezas.length, piezas, aviso: aviso.slice(0, 240) };
@@ -103,6 +110,15 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     lista = "media";
   }
   const f = fetchImpl || fetch;
+  if (String(lista).toLowerCase() === "idea") {
+    try {
+      const t = await leerTag(TAG_IDEA, f, 1000);
+      const playlist = ideasEnOrden(t.piezas, MAX_IDEAS).map((p) => ({ ...p, tag: TAG_IDEA, alta: altaDePieza(p), orden: ordenPieza(p) }));
+      return json({ ok: true, screen: SCREEN, lista: "idea", tag: TAG_IDEA, playlist, total: playlist.length, piezasConTag: t.total, noVideo: t.total - playlist.length, aviso: t.aviso || "", at: new Date().toISOString() });
+    } catch (e) {
+      return json({ ok: false, error: "admira.tv no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
+    }
+  }
   if (String(lista).toLowerCase() === "entreno") {
     let tag = null;
     try { tag = tagConsejero(new URL(request.url).searchParams.get("tag")); } catch { tag = null; }

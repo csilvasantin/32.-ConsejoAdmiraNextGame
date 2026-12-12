@@ -23,7 +23,7 @@
       if(!activate)return;
       const mac=root.MacHoy;
       mac?.closeFront();
-      if(view==='conversation'){mac?.setModo('logo');return;}
+      if(view==='conversation'){mac?.setModo(mac.MODO_INICIO||'logo');return;}
       if(view==='desktop'){
         if(persona)mac?.showRemote(persona);
         else{message.textContent='Elige un consejero con Examinar para ver su escritorio.';status.hidden=false;}

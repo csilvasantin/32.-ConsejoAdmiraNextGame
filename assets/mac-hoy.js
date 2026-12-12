@@ -1,3 +1,4 @@
+import { crearReproductorIdeas } from './mac-idea.js?v=20261212-idea';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -47,7 +48,13 @@ export function chairAlias(persona) {
 /* La pantalla tiene tres modos, y los periféricos del dibujo son los mandos:
    el TECLADO enciende el logo de Admira y el RATÓN saca la última misión con
    detalle. Volver a pulsar devuelve a HOY. */
-export const MODOS = ['hoy', 'detalle', 'logo', 'pong', 'remote'];
+export const MODOS = ['hoy', 'detalle', 'logo', 'pong', 'remote', 'idea'];
+
+/* PANTALLA DE INICIO (Carlos, 12-dic-2026): el Mac1984 del Consejo enseña SIEMPRE la playlist del hashtag #idea —
+   arranca por el vídeo de la última idea y recorre las anteriores— para que se sepa en qué se trabajó lo último.
+   Es otro player virtual (assets/mac-idea.js). El logo con el mosaico de las 6 pantallas sigue a un paso:
+   teclado/ratón recorren idea → fichas de misión → mosaico → idea. */
+export const MODO_INICIO = 'idea';
 
 export function envolver(txt, ancho, maxLineas) {
   const palabras = String(txt == null ? '' : txt).trim().split(/\s+/).filter(Boolean);
@@ -260,13 +267,14 @@ let focused = false;
 // Desde ahí, el ratón avanza y el teclado retrocede por las 3 últimas misiones;
 // al pasarse por cualquiera de los dos extremos se vuelve al logo, así que la
 // marca siempre está a un clic y nadie se queda encerrado en las fichas.
-let modo = 'logo';
+let modo = MODO_INICIO;
 let detalleIdx = 0;
 let misionesCache = [];
 let beatTimer = null;
 let lastRoot = null;
 let lastFetch = fetch;
 let lastText = IDLE_COPY;
+let reproductorIdeas = null;
 
 /* Ancho natural de mac-1984-mesa.png. El plano del CRT se compone en 512x342
    —los píxeles reales del Macintosh 128K— y la matriz --mac-scr lo proyecta
@@ -334,6 +342,7 @@ function aplicarModo(root) {
     if (img.style) img.style.display = modo === 'remote' ? 'block' : 'none';
   });
   emitScreen(root,'mac-screen-mode',{mode:modo,persona:remotePersona});
+  if (reproductorIdeas) reproductorIdeas.aplicar();
 }
 
 export function modoActual() { return modo; }
@@ -344,7 +353,7 @@ export function setModo(nuevo, root = lastRoot || (typeof document !== 'undefine
   if (!root) return modo;
   lastRoot = root;
   aplicarModo(root);
-  if (modo !== 'logo' && modo !== 'remote' && modo !== 'pong') draw(root, fetchImpl);
+  if (modo !== 'logo' && modo !== 'remote' && modo !== 'pong' && modo !== 'idea') draw(root, fetchImpl);
   return modo;
 }
 
@@ -453,7 +462,7 @@ function arrancaPong(root) {
 export function alternaPong(root = lastRoot || (typeof document !== 'undefined' ? document : null), fetchImpl = lastFetch) {
   if (!root || !visible) return modo;
   lastRoot = root;
-  if (modo === 'pong') { modo = 'logo'; detalleIdx = 0; paraPong(); aplicarModo(root); if (focused) pintarDetalle(root); return modo; }
+  if (modo === 'pong') { modo = MODO_INICIO; detalleIdx = 0; paraPong(); aplicarModo(root); if (focused) pintarDetalle(root); return modo; }
   modo = 'pong';
   paraPaseo(root);
   aplicarModo(root);
@@ -482,9 +491,13 @@ export function avanzaPantalla(delta, root = lastRoot || (typeof document !== 'u
   lastRoot = root;
   const n = misionesCache.length;
   if (modo === 'pong') paraPong();
-  if (modo === 'logo' || modo === 'pong') {
+  if (modo === 'idea' || modo === 'pong') {
     modo = 'detalle';
     detalleIdx = (n && delta < 0) ? n - 1 : 0;
+  } else if (modo === 'logo') {
+    // el mosaico es el último paso del anillo: el siguiente es la pantalla de inicio (#idea)
+    modo = MODO_INICIO;
+    detalleIdx = 0;
   } else if (!n) {
     // Todavía se están pidiendo: navegar a ciegas con n=1 hacía que el segundo
     // clic se desbordara y volviera al logo. Mejor no moverse hasta que lleguen.
@@ -494,7 +507,7 @@ export function avanzaPantalla(delta, root = lastRoot || (typeof document !== 'u
     if (detalleIdx >= n || detalleIdx < 0) { modo = 'logo'; detalleIdx = 0; }
   }
   aplicarModo(root);
-  if (modo !== 'logo') {
+  if (modo !== 'logo' && modo !== 'idea') {
     if (!misionesCache.length) draw(root, fetchImpl);   // primera vez: hay que pedirlas
     else repinta(root);
   }
@@ -506,7 +519,7 @@ async function draw(root, fetchImpl) {
   const prop = root.querySelector('#mac-hoy-prop');
   if (!ts.length || !prop || !visible) return;
   aplicarModo(root);
-  if (modo === 'logo' || modo === 'pong' || modo === 'remote') return;
+  if (modo === 'logo' || modo === 'pong' || modo === 'remote' || modo === 'idea') return;
   paraPaseo(root);
   prop.classList.add('refreshing');
   // El comodín de carga dice en qué pantalla estás: poner «HOY …» mientras se
@@ -855,7 +868,7 @@ export function pintarPantallaCrt(host, opts = {}) {
 function pintarDetalle(root) {
   const front = root && root.querySelector ? root.querySelector('#mac-hoy-front') : null;
   const host = detalleHost(root);
-  if (!front || !host || !front.classList || !front.classList.contains('on') || modo === 'pong') {
+  if (!front || !host || !front.classList || !front.classList.contains('on') || modo === 'pong' || modo === 'idea') {
     pararDetalle();
     return;
   }
@@ -1092,7 +1105,7 @@ export function clearRemote(root = lastRoot || (typeof document !== 'undefined' 
   lastRoot = root;
   lastFetch = fetchImpl;
   if (modo === 'remote') {
-    modo = 'hoy';
+    modo = MODO_INICIO;
     aplicarModo(root);
     if (visible) draw(root, fetchImpl);
   }
@@ -1124,7 +1137,7 @@ export function openFront(root = lastRoot || (typeof document !== 'undefined' ? 
   const el = root.querySelector('#mac-hoy-front');
   if (el) el.classList.add('on');
   fitScreen(root);                // el escenario frontal medía 0 mientras estaba oculto
-  if (modo === 'pong') pararDetalle();
+  if (modo === 'pong' || modo === 'idea') pararDetalle();
   if (modo === 'pong') { arrancaPong(root); return true; }   // el lienzo frontal acaba de aparecer
   const front = root.querySelector('#mac-hoy-crt-front');
   if (front) paintCrt(front, lastText).then(() => paseaTexto(front));
@@ -1143,7 +1156,7 @@ export function setVisible(on, root = lastRoot || (typeof document !== 'undefine
   const enMesa = mesaGeneration(root) !== 'coetaneos';
   if (prop) prop.classList.toggle('on', visible && enMesa);
   if (btn) btn.classList.toggle('active', visible && enMesa);
-  if (!visible) { stopRemotePoll(); remotePersona = null; modo = 'logo'; detalleIdx = 0; paraPong(); paraPaseo(root); aplicarModo(root); closeFront(root); }
+  if (!visible) { stopRemotePoll(); remotePersona = null; modo = MODO_INICIO; detalleIdx = 0; paraPong(); paraPaseo(root); aplicarModo(root); closeFront(root); }
   if (visible) {
     fitScreen(root);              // oculto medía 0: el encaje se rehace al mostrarlo
     if (modo !== 'remote') draw(root, fetchImpl);
@@ -1175,6 +1188,17 @@ export function boot(root = document, fetchImpl = fetch) {
   fitScreen(root);
   watchScreen(root);
   startMosaic(root, fetchImpl);   // #5109 mosaico del Consejo en la mesa
+  // Pantalla de inicio: el player virtual de #idea corre aunque el Mac de la mesa esté apagado, porque el de la barra
+  // SCUMM siempre está a la vista. Solo mueve las pantallas que se ven.
+  if (root.querySelector('.mac-hoy-idea-plano')) {
+    const doc = root.ownerDocument || root;
+    reproductorIdeas = crearReproductorIdeas({
+      document: doc,
+      fetchImpl,
+      modoIdea: (pl) => { const st = pl.closest && pl.closest('#mac-hoy-prop, .mac-hoy-front-stage'); return !st || st.classList.contains('modo-idea'); },
+    }).arrancar();
+    aplicarModo(root);
+  }
   root.addEventListener && root.addEventListener('mac-screen-mode', () => { if (focused) pintarDetalle(root); });
   // El Mac de la barra SCUMM está SIEMPRE a la vista, así que sus mandos tienen
   // que valer también con el Mac de la mesa apagado: lo encienden y siguen. Los
@@ -1287,7 +1311,7 @@ export function boot(root = document, fetchImpl = fetch) {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS };
+  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, ideas: () => reproductorIdeas };
   const bootAndMaybeRemote = () => {
     boot();
     try {

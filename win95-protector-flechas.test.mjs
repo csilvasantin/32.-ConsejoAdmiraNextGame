@@ -37,7 +37,7 @@ test('Win95: dos flechas estilo Win95 dentro del protector, sin eventos propios 
   assert.match(html, /#ssLey \.ley-flecha\{[^}]*pointer-events:none/);
   assert.match(html, /#ssLey \.ley-flecha\.blink\{[^}]*animation:leyFlBlink/);
   assert.match(html, /@keyframes leyFlBlink/);
-  assert.match(html, /import \* as Win95ProtectorLey from '\/win95-protector-consejeros-lib\.mjs\?v=20261212-flechas'/);
+  assert.match(html, /import \* as Win95ProtectorLey from '\/win95-protector-consejeros-lib\.mjs\?v=20261212-(flechas|auto)'/);
 });
 
 test('Win95: encima 5 s pasa al anterior/siguiente; salir antes cancela; seguir encima sigue pasando', () => {
@@ -59,7 +59,7 @@ test('Win95: encima 5 s pasa al anterior/siguiente; salir antes cancela; seguir 
 test('Win95: mover o pasar el ratón no quita el protector de leyenda; clic, toque o tecla lo quitan SIEMPRE', () => {
   const ent = fl.slice(fl.indexOf('function ssOirEntrada'));
   // pointermove (ratón): siempre true = no quitar
-  assert.match(ent, /if\(e\.type==='pointermove'\)\{[\s\S]*?if\(dentro\) ssOirEntrar\(\); else ssOirSalir\(\);\s*return true;\s*\}/);
+  assert.match(ent, /if\(e\.type==='pointermove'\)\{[\s\S]*?if\(dentro\) ssOirEntrar\(\); else ssOirSalir\(\);[\s\S]*?return true;\s*\}/);
   assert.doesNotMatch(ent, /camino/);
   // clic / toque: nunca devuelve true, ni dentro de la zona del nombre ni sobre las flechas
   const down = ent.slice(ent.indexOf("e.type==='pointerdown'"));

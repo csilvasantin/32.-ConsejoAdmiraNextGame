@@ -10,13 +10,15 @@
  *  de la boca en píxeles, al estilo de las cabezas parlantes de las aventuras gráficas. Lógica pura más una función de pintado. */
 
 /** Boca de cada retrato (coordenadas del PNG de 128×128 de assets/demo-ventiladores): centro y ancho. */
+/** Lado del retrato del protector desde t32u (assets/protector-leyendas, 256×256, reencuadrado). Las bocas van en ese sistema. */
+export const LADO = 256;
 export const BOCAS = Object.freeze({
-  jobs: Object.freeze({ cx: 72, cy: 70, w: 13 }),
-  wozniak: Object.freeze({ cx: 64, cy: 64, w: 11 }),
-  buffett: Object.freeze({ cx: 80, cy: 64, w: 11 }),
-  disney: Object.freeze({ cx: 52, cy: 62, w: 12 }),
-  rams: Object.freeze({ cx: 37, cy: 57, w: 11 }),
-  lucas: Object.freeze({ cx: 63, cy: 64, w: 11 }),
+  jobs: Object.freeze({ cx: 124, cy: 146, w: 22 }),
+  wozniak: Object.freeze({ cx: 126, cy: 146, w: 22 }),
+  buffett: Object.freeze({ cx: 128, cy: 139, w: 24 }),
+  disney: Object.freeze({ cx: 124, cy: 145, w: 24 }),
+  rams: Object.freeze({ cx: 116, cy: 141, w: 20 }),
+  lucas: Object.freeze({ cx: 130, cy: 150, w: 22 }),
 });
 
 /** Formas de boca: drop = píxeles que baja la mandíbula; ancho = fracción del ancho de la boca; dientes = fila clara arriba. */
@@ -140,9 +142,10 @@ export function visemaReloj(r, ahoraMs, finVoz) {
 /** Color del hueco de la boca: el píxel más oscuro de la línea de la boca original. */
 export function colorBoca(datos, boca) {
   let best = null, bl = 1e9;
+  const lado = Math.round(Math.sqrt(datos.length / 4)) || 128;
   for (let x = boca.cx - (boca.w >> 1); x <= boca.cx + (boca.w >> 1); x++) {
     for (let y = boca.cy - 1; y <= boca.cy + 1; y++) {
-      const i = (y * 128 + x) * 4, l = datos[i] + datos[i + 1] + datos[i + 2];
+      const i = (y * lado + x) * 4, l = datos[i] + datos[i + 1] + datos[i + 2];
       if (l < bl) { bl = l; best = [datos[i], datos[i + 1], datos[i + 2]]; }
     }
   }
@@ -150,12 +153,14 @@ export function colorBoca(datos, boca) {
   return 'rgb(' + Math.round(r * 0.7) + ',' + Math.round(g * 0.6) + ',' + Math.round(b * 0.6) + ')';
 }
 
-/** Pinta el retrato (img 128×128) con la boca en la forma v. colores = { hueco, labio } (de colorBoca). */
+/** Pinta el retrato (img LADO×LADO) con la boca en la forma v. colores = { hueco, labio } (de colorBoca). */
 export function pintarBoca(ctx, img, boca, v, colores) {
   const f = VISEMAS[v] || VISEMAS.X;
+  const N = (ctx.canvas && ctx.canvas.width) || 128, k = N / 128;   // desplazamientos de la boca escalados al lienzo
+  const px = (n) => Math.round(n * k);
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, 128, 128);
-  ctx.drawImage(img, 0, 0, 128, 128);
+  ctx.clearRect(0, 0, N, N);
+  ctx.drawImage(img, 0, 0, N, N);
   if (!boca || v === 'X') return;
   const { cx, cy, w } = boca;
   const hueco = (colores && colores.hueco) || '#2a0d0a';
@@ -163,20 +168,20 @@ export function pintarBoca(ctx, img, boca, v, colores) {
     // labios apretados: la raya de la boca se tapa con el tono del labio y queda una línea fina
     const hw = Math.round(w * f.ancho / 2);
     ctx.fillStyle = (colores && colores.labio) || '#7a3428';
-    ctx.fillRect(cx - hw, cy - 1, hw * 2 + 1, 2);
-    ctx.fillStyle = hueco; ctx.fillRect(cx - hw + 1, cy, hw * 2 - 1, 1);
+    ctx.fillRect(cx - hw, cy - px(1), hw * 2 + 1, px(2));
+    ctx.fillStyle = hueco; ctx.fillRect(cx - hw + 1, cy, hw * 2 - 1, px(1));
     return;
   }
-  const d = f.drop;
+  const d = px(f.drop);
   // mandíbula: lo que hay debajo de la boca baja d píxeles dentro de un óvalo
   ctx.save();
-  ctx.beginPath(); ctx.ellipse(cx + 0.5, cy + 7, w / 2 + 4, 10, 0, 0, Math.PI * 2); ctx.clip();
-  ctx.drawImage(img, 0, cy, 128, 128 - cy, 0, cy + d, 128, 128 - cy);
+  ctx.beginPath(); ctx.ellipse(cx + 0.5, cy + 7 * k, w / 2 + 4 * k, 10 * k, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(img, 0, cy, N, N - cy, 0, cy + d, N, N - cy);
   ctx.restore();
   // hueco de la boca, fila a fila, con las esquinas redondeadas
   const hwMax = Math.max(1, Math.round(w * f.ancho / 2));
   for (let r = 0; r <= d; r++) {
-    const borde = (r === 0 || r === d) && d > 0 ? (f.ancho < 0.7 ? 1 : 2) : 0;
+    const borde = (r === 0 || r === d) && d > 0 ? px(f.ancho < 0.7 ? 1 : 2) : 0;
     const hw = Math.max(1, hwMax - borde);
     ctx.fillStyle = hueco; ctx.fillRect(cx - hw, cy + r, hw * 2 + 1, 1);
     if (f.dientes && r === (v === 'FV' ? d : 0)) { ctx.fillStyle = '#e9dfcc'; ctx.fillRect(cx - hw + 1, cy + r, Math.max(1, hw * 2 - 1), 1); }

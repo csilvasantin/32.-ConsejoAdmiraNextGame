@@ -10,6 +10,13 @@ export const SAVERS = Object.freeze([
   Object.freeze({ id: 'mediaplayer', label: 'Admira Media Player' }),
   Object.freeze({ id: 'winamp', label: 'Winamp' }),
   Object.freeze({ id: 'admiratv', label: 'Player de admira.tv' }),
+  // Leyendas (Carlos 12-dic-2026, t1577u): cada uno cuenta lo último que ha hecho. Lista y guion en win95-protector-consejeros-lib.mjs.
+  Object.freeze({ id: 'leyenda-jobs', label: 'Leyenda · Steve Jobs' }),
+  Object.freeze({ id: 'leyenda-wozniak', label: 'Leyenda · Steve Wozniak' }),
+  Object.freeze({ id: 'leyenda-buffett', label: 'Leyenda · Warren Buffett' }),
+  Object.freeze({ id: 'leyenda-disney', label: 'Leyenda · Walt Disney' }),
+  Object.freeze({ id: 'leyenda-rams', label: 'Leyenda · Dieter Rams' }),
+  Object.freeze({ id: 'leyenda-lucas', label: 'Leyenda · George Lucas' }),
 ]);
 export const SS_KEY = 'admira-win95-screensaver';
 export const TB_KEY = 'admira-win95-taskbar';
@@ -188,6 +195,20 @@ export function pintarSaver(ctx, st, w, h, opts) {
     ctx.globalAlpha = 1;
   }
   if (st.id === 'bounce' && st.logo) dibujarLogo(ctx, st.logo);
+  if (String(st.id).indexOf('leyenda-') === 0) {
+    const s = SAVERS.find((x) => x.id === st.id);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffd34d';
+    ctx.font = `${Math.max(8, Math.round(h / 10))}px "MS Sans Serif", Tahoma, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(s ? s.label.replace('Leyenda · ', '') : 'Leyenda', w / 2, h / 2 - 2);
+    ctx.fillStyle = '#c0c0c0';
+    ctx.font = `${Math.max(7, Math.round(h / 14))}px Tahoma, sans-serif`;
+    ctx.fillText('Cuenta lo último que ha hecho', w / 2, h / 2 + Math.round(h / 7));
+    ctx.textAlign = 'start';
+    return;
+  }
   if (st.id === 'admiratv') {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h);

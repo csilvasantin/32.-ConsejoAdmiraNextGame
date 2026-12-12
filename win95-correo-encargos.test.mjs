@@ -53,3 +53,11 @@ test("Elementos enviados: el asunto no enseña la marca [win95-arquitecto]", asy
   assert.ok(a.startsWith("Encargo · #8209 "), a);
   assert.ok(!a.includes("[win95-arquitecto]"), a);
 });
+
+test("sanear: oculta la firma de una URL firmada pegada en la nota del agente", async () => {
+  const { sanear } = await import("./win95-misiones-lib.mjs");
+  const s = sanear("Captura: https://api.yokup.com/media/fleet/cfd6.png?yk_exp=1797145200&yk_firma=2nMHmWvlfRabc. Fin");
+  assert.ok(!s.includes("2nMHmWvlfR"), s);
+  assert.ok(s.includes("yk_firma=[oculto]"), s);
+  assert.equal(sanear("pong Win95 · 07:20:29 (Madrid)"), "pong Win95 · 07:20:29 (Madrid)");
+});

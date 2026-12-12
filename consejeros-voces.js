@@ -33,6 +33,14 @@
  *   localStorage: admira_voz_modo (global) y admira_voz_modo_<slug> (por consejero; vacío = el global).
  *   AdmiraVoces.modoGlobal() · setModoGlobal(m) · modoPropio(p) · setModoDe(p, m|null) · modoDe(p) · motorDe(p)
  *   opts.modo en speak() fuerza el modo en esa locución. onstart(perfil, info): info = { motor:"grok"|"navegador", audio, duracionMs }.
+ *
+ * IDIOMA DE LOS CONSEJEROS «es / en» (12-dic-2026, Carlos t42u; el selector lo construye Jobs, aquí solo la voz):
+ *   localStorage admira_idioma_consejeros = 'es' | 'en' (por defecto 'es'); al cambiar, window dispara
+ *   CustomEvent('admira:idioma', { detail: { idioma } }). Para pruebas, ?lang=en|es en la URL manda sobre el ajuste.
+ *   · Real  → se manda lang «en-US» / «es-ES» a /api/consejo/tts (Grok, o el clon de Carlos en el Mac Studio, en ambos idiomas).
+ *   · Robot → voz del navegador en inglés (en-US antes que en-GB, del género del consejero) o en español (es-ES).
+ *   opts.lang en speak() manda sobre el ajuste (p. ej. escena 0, que lleva su propio idioma).
+ *   AdmiraVoces.idioma() · onIdioma(fn(idioma)) · IDIOMAS. El idioma se lee en cada locución: un cambio vale desde la siguiente.
  */
 (function (root) {
   "use strict";
@@ -40,6 +48,7 @@
   var LS_KEY = "admira_voces_v1";
   var LS_PORTADA = "admira_voces_portada";
   var LS_MODO = "admira_voz_modo";   // + "_<slug>" por consejero
+  var LS_IDIOMA = "admira_idioma_consejeros";   // 'es' | 'en' (por defecto 'es')
   var SHARED_URL = "https://api.yokup.com/prefs/customize";
 
   function slug(s) {
@@ -121,6 +130,23 @@
       timbre: "Ágil e irónico; remata cada frase con un guiño.",
       frase: "Soy Ryan Reynolds. Si no es memorable, no existe. ¿Cómo lo hacemos viral?" },
   ];
+  // Frases de prueba en inglés (preview con idioma «en»).
+  var FRASES_EN = {
+    "steve-jobs": "Hi, I'm Steve Jobs. Less noise, more focus: what shall we create today?",
+    "steve-wozniak": "Hi! I'm Woz. If it's elegant on the inside, the rest follows. What shall we build?",
+    "warren-buffett": "I'm Warren Buffett. Time is the friend of a good business. Where do we put the capital?",
+    "walt-disney": "Hello, I'm Walt Disney. If you can dream it, you can do it. Which story do we tell?",
+    "dieter-rams": "I'm Dieter Rams. Less, but better.",
+    "howard-schultz": "I'm Howard Schultz. We don't sell coffee: we create a third place. What experience do we give?",
+    "george-lucas": "I'm George Lucas. A good story outlives everything. Which myth do we tell?",
+    "elon-musk": "I'm Elon. Let's think from first principles. Which limit do we break?",
+    "jensen-huang": "I'm Jensen! The more compute, the further we go. What do we scale?",
+    "mira-murati": "I'm Mira Murati. Intelligence is built with rigor. What do we train, and how far do we go?",
+    "john-lasseter": "Hi! I'm John Lasseter. Art humanizes technology. What shall we move people with?",
+    "jony-ive": "I'm Jony Ive. Care shows in what you can't see.",
+    "carlos-silva": "I'm Carlos Silva, chairman of the Silicon Council. What experience do we build?",
+    "ryan-reynolds": "I'm Ryan Reynolds. If it isn't memorable, it doesn't exist. How do we make it go viral?"
+  };
   var BY_SLUG = {};
   CASTING.forEach(function (c) { c.slug = slug(c.persona); BY_SLUG[c.slug] = c; });
   // Carlos 24-11-2026: Mira es la única mujer; Trinity y el nombre de pila apuntan a ella.
@@ -132,10 +158,14 @@
   // para no mezclar Jobs/Murati con una voz masculina de su propia lista).
   var FEMENINAS = ["monica", "paulina", "elvira", "laura", "helena", "ximena", "dalia", "elena", "salome",
     "paloma", "catalina", "sabina", "shelley", "sandy", "flo", "grandma", "marisol",
-    "lucia", "conchita", "penelope", "mia", "lupe", "abril", "irene", "estrella", "triz", "vera"];
+    "lucia", "conchita", "penelope", "mia", "lupe", "abril", "irene", "estrella", "triz", "vera",
+    // inglés (voz del navegador en el idioma «en»)
+    "samantha", "victoria", "karen", "moira", "tessa", "fiona", "zira", "hazel", "susan", "allison", "ava", "serena",
+    "kate", "libby", "sonia", "jenny", "aria", "female"];
   var MASCULINAS = ["jorge", "juan", "diego", "carlos", "alvaro", "pablo", "eddy", "reed", "rocko",
     "grandpa", "gonzalo", "tomas", "alonso", "lorenzo", "sebastian", "alex", "mateo", "manuel",
-    "enrique", "miguel", "andres", "raul", "dario", "arnau", "jordi", "sergio"];
+    "enrique", "miguel", "andres", "raul", "dario", "arnau", "jordi", "sergio",
+    "daniel", "fred", "david", "mark", "george", "arthur", "oliver", "rishi", "james", "aaron", "guy", "ryan", "thomas", "male"];
   function generoDe(v) {
     var n = plain(v && v.name);
     for (var i = 0; i < FEMENINAS.length; i++) if (n.indexOf(FEMENINAS[i]) >= 0) return "f";
@@ -406,6 +436,67 @@
     return out;
   }
 
+  // ── Idioma de los consejeros (es / en) ─────────────────────────────────────
+  var IDIOMAS = ["es", "en"];
+  var idiomaMem = "";            // último idioma anunciado por el evento admira:idioma (por si localStorage no está disponible)
+  var idiomaListeners = [];
+  function idiomaValido(v) {
+    v = String(v == null ? "" : v).toLowerCase().trim();
+    return /^en([-_]|$)/.test(v) ? "en" : /^es([-_]|$)/.test(v) ? "es" : "";
+  }
+  function idiomaUrl() {
+    try {
+      var s = root.location && root.location.search;
+      return s ? idiomaValido(new URLSearchParams(s).get("lang")) : "";
+    } catch (e) { return ""; }
+  }
+  function idioma() { return idiomaUrl() || idiomaValido(lsGet(LS_IDIOMA)) || idiomaMem || "es"; }
+  /** Código BCP-47 de la locución: opts.lang explícito manda; si no, el ajuste → «en-US» / «es-ES». */
+  function langDe(opts) {
+    var ex = opts && opts.lang, v = idiomaValido(ex);
+    if (ex && v) return String(ex);
+    return idioma() === "en" ? "en-US" : "es-ES";
+  }
+  function alCambiarIdioma(ev) {
+    var d = ev && ev.detail, v = idiomaValido(d && d.idioma);
+    if (v) idiomaMem = v;
+    resolved = null;
+    var ahora = idioma();
+    idiomaListeners.slice().forEach(function (f) { try { f(ahora); } catch (e) {} });
+  }
+  function onIdioma(f) { if (typeof f === "function") idiomaListeners.push(f); }
+  try {
+    if (typeof root.addEventListener === "function") {
+      root.addEventListener("admira:idioma", alCambiarIdioma);
+      root.addEventListener("storage", function (ev) { if (ev && ev.key === LS_IDIOMA) alCambiarIdioma(null); });
+    }
+  } catch (e) {}
+  // Voz del navegador en inglés para un consejero: en-US antes que en-GB, mejor calidad primero, del género del
+  // consejero (si se conoce) y repartida por orden de mesa para que dos consejeros no suenen igual mientras haya voces.
+  function vozInglesa(p) {
+    var en = [];
+    en = (voices || []).filter(function (v) { return /^en([-_]|$)/i.test(v.lang || ""); });
+    if (!en.length) return null;
+    var g = p && p.genero ? p.genero : "";
+    var mismo = g ? en.filter(function (v) { return generoDe(v) === g; }) : [];
+    var pool = mismo;
+    if (!pool.length) pool = en.filter(function (v) { return !generoDe(v); });
+    if (!pool.length) pool = en;
+    function score(v) {
+      var l = String(v.lang || "").toLowerCase().replace("_", "-"), n = plain(v.name);
+      return (l === "en-us" ? 0 : l === "en-gb" ? 1 : 2) * 2 + (/natural|enhanced|premium|neural/.test(n) ? 0 : 1);
+    }
+    pool = pool.slice().sort(function (a, b) { return score(a) - score(b) || (a.name < b.name ? -1 : 1); });
+    var mejores = pool.filter(function (v) { return score(v) <= 3; });   // en-US y en-GB
+    if (!mejores.length) mejores = pool;
+    var orden = 0;
+    for (var i = 0; i < CASTING.length; i++) {
+      if (CASTING[i].slug === (p && p.slug)) break;
+      if (CASTING[i].genero === g) orden++;
+    }
+    return mejores[orden % mejores.length];
+  }
+
   // ── Modo de voz Real / Robot ───────────────────────────────────────────────
   var MODOS = ["real", "robot"];
   var modoListeners = [];
@@ -474,7 +565,7 @@
     var espera = (c && TTS_ESPERA_LENTA[c.slug]) || 8000;
     var to = root.setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, espera);
     currentAbort = ac;
-    var cuerpo = { persona: persona, text: texto, lang: (opts && opts.lang) || "es-ES", modo: "real" };  // Escena 0 (Carlos 19-11): opts.lang "en-US" para voces en inglés
+    var cuerpo = { persona: persona, text: texto, lang: langDe(opts), modo: "real" };  // Escena 0 (Carlos 19-11): opts.lang "en-US" para voces en inglés
     return root.fetch(ttsUrl(), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -526,7 +617,10 @@
     var p = profile(persona);
     if (!synth || !root.SpeechSynthesisUtterance) { if (opts.onerror) opts.onerror(new Error("sin síntesis de voz")); return false; }
     var trozos = chunks(text, opts.max);
-    if (!p || !p.voice || !trozos.length) {
+    var lang = langDe(opts), enIngles = /^en/i.test(lang);
+    var vozEn = enIngles ? vozInglesa(p) : null;
+    // En inglés basta con el idioma: si no hay voz inglesa concreta, u.voice queda vacía y el navegador elige por u.lang.
+    if (!p || (!enIngles && !p.voice) || !trozos.length) {
       if (opts.onerror) opts.onerror(new Error("sin voz del consejero"));
       return false;
     }
@@ -546,11 +640,8 @@
       for (k = 0; k < i; k++) offset += trozos[k].length + 1;
       i++;
       var u = new root.SpeechSynthesisUtterance(trozo);
-      var enIngles = /^en/i.test(String(opts.lang || ""));
-      var vozEn = null;
-      if (enIngles) { try { vozEn = (synth.getVoices() || []).filter(function (v) { return /^en([-_]|$)/i.test(v.lang || ""); })[0] || null; } catch (e) {} }
       u.voice = enIngles ? vozEn : p.voice;
-      u.lang = enIngles ? String(opts.lang) : (p.lang || "es-ES");
+      u.lang = enIngles ? (vozEn && vozEn.lang) || lang : (p.lang || "es-ES");
       u.rate = p.rate; u.pitch = p.pitch;
       if (opts.volume != null) u.volume = opts.volume;
       u.onstart = function () { if (!started) { started = true; if (opts.onstart) opts.onstart(p, { motor: "navegador" }); } };
@@ -580,7 +671,9 @@
     return true;
   }
   function speak(persona, text, opts) {
-    opts = opts || {};
+    var o0 = opts || {}; opts = {};
+    for (var k0 in o0) if (Object.prototype.hasOwnProperty.call(o0, k0)) opts[k0] = o0[k0];
+    opts.lang = langDe(o0);   // el idioma se fija una vez por locución (opts.lang explícito o el ajuste del consejo)
     var c0 = casting(persona);
     var modo = modoValido(opts.modo) || modoDe(c0 ? c0.persona : persona);
     var usaGrok = modo !== "robot" && puedeGrok();
@@ -609,7 +702,8 @@
   }
   function preview(persona, opts) {
     var c = casting(persona); if (!c) return false;
-    return speak(c.persona, c.frase, opts);
+    var en = /^en/i.test(langDe(opts)) && FRASES_EN[c.slug];
+    return speak(c.persona, en || c.frase, opts);
   }
   function speaking() { return !!current; }
   function supported() { return puedeGrok() || !!(synth && root.SpeechSynthesisUtterance); }
@@ -645,15 +739,18 @@
     puedeHablar: function (persona) {
       if (!casting(persona)) return false;
       var grok = modoDe(persona) !== "robot" && puedeGrok();   // en modo Robot solo cuenta la voz del navegador
-      if (casting(persona).slug === "mira-murati") {
+      if (casting(persona).slug === "mira-murati" && !(idioma() === "en" && !grok)) {
         if (grok) return true;
         var pm = profile(persona);
         return vozFemeninaEs(pm && pm.voice);
       }
       if (grok) return true;
-      var p = profile(persona); return !!(p && p.voice);
+      var p = profile(persona);
+      if (idioma() === "en") return !!(p && vozInglesa(p));   // Robot en inglés: basta una voz inglesa del navegador
+      return !!(p && p.voice);
     },
     motor: function (persona) { return persona ? motorDe(persona) : (modoGlobal() === "robot" ? "navegador" : (puedeGrok() ? "grok" : "navegador")); },
+    IDIOMAS: IDIOMAS, idioma: idioma, onIdioma: onIdioma, _vozInglesa: vozInglesa,
     MODOS: MODOS, modoGlobal: modoGlobal, setModoGlobal: setModoGlobal, modoPropio: modoPropio, setModoDe: setModoDe,
     modoDe: modoDe, motorDe: motorDe, onModo: onModo,
     _instalarParadaAlSalir: instalarParadaAlSalir, _pararAlSalir: pararAlSalir,

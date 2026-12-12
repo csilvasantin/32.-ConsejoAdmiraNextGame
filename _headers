@@ -11,6 +11,10 @@
 /admira-idioma.js
   Cache-Control: public, max-age=300, must-revalidate
 
+# Voces de los consejeros (12-dic-2026): el idioma es/en llega en minutos, sin tocar el ?v= de las 17 páginas que lo cargan.
+/consejeros-voces.js
+  Cache-Control: public, max-age=300, must-revalidate
+
 /control/*
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 

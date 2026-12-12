@@ -230,8 +230,8 @@ test('Mac 1984: el modo de inicio es #idea y hay un plano de vídeo en la mesa, 
   assert.equal((html.match(/class="mac-hoy-idea-video" muted playsinline/g) || []).length, 3, 'sin sonido');
   assert.match(html, /\.modo-idea \.mac-hoy-idea-plano \{ display: block; \}/);
   assert.match(html, /\.mac-hoy-lista-crt,\s*\n\s*\.mac-hoy-idea-plano-front,/, 'el plano frontal se proyecta con la matriz del tubo frontal');
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261212-idea/);
-  assert.match(src, /import \{ crearReproductorIdeas \} from '\.\/mac-idea\.js/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-controles/);
+  assert.match(src, /import \{ crearReproductorIdeas[,}][^\n]* from '\.\/mac-idea\.js/);
   assert.match(src, /let modo = MODO_INICIO/);
   assert.match(src, /startMosaic\(root, fetchImpl\);[\s\S]*crearReproductorIdeas\(/);
 });

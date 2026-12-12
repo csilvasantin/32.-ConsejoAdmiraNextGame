@@ -15,6 +15,20 @@ export const IDEA_LATIDO_MS = 2000;               // reajusta qué pantallas est
 export const IDEA_FALLO_MS = 1500;                // un vídeo que no abre salta al siguiente
 export const IDEA_VACIO = 'SIN IDEAS\n#idea';
 export const IDEA_SIN_SESION = 'INICIA SESION\npara ver #idea';
+export const IDEA_PAUSA = 'PAUSA';
+export const IDEA_MUDO = '🔇';
+export const IDEA_SONIDO = '🔊';
+
+/** «Anterior» da la vuelta: desde la última idea (la más nueva) se vuelve a la más antigua. */
+export function anteriorIdea(i, n) {
+  if (!(n > 0)) return 0;
+  return (((Math.trunc(i) || 0) - 1) % n + n) % n;
+}
+
+/** Indicador breve de estado para el rótulo: «PAUSA» si está parado y «🔇»/«🔊» según el mute. */
+export function indicadorIdea(pausado, mudo) {
+  return (pausado ? IDEA_PAUSA + ' · ' : '') + (mudo ? IDEA_MUDO : IDEA_SONIDO);
+}
 
 /** Número de Stock (o, si falta, la marca de tiempo del id «1797103739981-u4t2gi»): cuanto mayor, más reciente. */
 export function ordenIdea(p) {
@@ -78,7 +92,9 @@ export function crearReproductorIdeas(opts = {}) {
   const fetchImpl = opts.fetchImpl || (typeof fetch === 'function' ? fetch : null);
   const doc = opts.document || (typeof document !== 'undefined' ? document : null);
   const hayModoIdea = opts.modoIdea || (() => true);
-  const est = { lista: [], idx: 0, estado: 'cargando', timer: null, latido: null, cargando: null, fallos: 0, videos: [] };
+  // Controles del Mac pequeño del PREVIEW (Carlos, 13-dic-2026): pausa (ratón dibujado), mute (teclado dibujado, arranca muteado)
+  // y saltos adelante/atrás (flechas). Un solo reproductor para las 3 pantallas, así que el estado es compartido.
+  const est = { lista: [], idx: 0, estado: 'cargando', timer: null, latido: null, cargando: null, fallos: 0, videos: [], pausado: false, mudo: true };
 
   const planos = () => (doc && doc.querySelectorAll ? Array.from(doc.querySelectorAll('.mac-hoy-idea-plano')) : []);
   const actual = () => est.lista[est.idx] || null;
@@ -86,7 +102,8 @@ export function crearReproductorIdeas(opts = {}) {
   function texto() {
     if (est.estado === 'sin-sesion') return IDEA_SIN_SESION;
     const p = actual();
-    return p ? leyendaIdea(p, est.idx, est.lista.length) : IDEA_VACIO;
+    const base = p ? leyendaIdea(p, est.idx, est.lista.length) : IDEA_VACIO;
+    return p ? base + ' · ' + indicadorIdea(est.pausado, est.mudo) : base;
   }
 
   function pintarLeyenda() {
@@ -106,15 +123,19 @@ export function crearReproductorIdeas(opts = {}) {
     return true;
   }
 
-  /** Pone y arranca el vídeo en cada pantalla que está a la vista; el resto se para (y no descarga nada). */
+  /** Pone y arranca el vídeo en cada pantalla que está a la vista; el resto se para (y no descarga nada).
+   *  Con sonido, solo suena UNA pantalla (la primera a la vista) para que no haya eco; en pausa no arranca ninguna. */
   function aplicar() {
     const p = actual();
+    let conSonido = false;
     planos().forEach((pl) => {
       const v = pl.querySelector('video');
       if (!v) return;
-      v.muted = true;
-      v.defaultMuted = true;
       const activo = !!p && hayModoIdea(pl) && aVista(v) && !(doc && doc.hidden);
+      const suena = activo && !est.mudo && !conSonido;
+      if (suena) conSonido = true;
+      v.muted = !suena;
+      v.defaultMuted = est.mudo;
       if (!activo) { if (!v.paused && v.pause) v.pause(); return; }
       if (v.getAttribute('data-idea-id') !== String(p.id)) {
         v.setAttribute('data-idea-id', String(p.id));
@@ -122,8 +143,49 @@ export function crearReproductorIdeas(opts = {}) {
         v.src = p.url;
         if (v.load) v.load();
       }
-      if (v.paused && v.play) { const r = v.play(); if (r && r.catch) r.catch(() => {}); }
+      if (est.pausado) { if (!v.paused && v.pause) v.pause(); return; }
+      if (v.paused && v.play) { const r = v.play(); if (r && r.catch) { r.catch(() => { if (!v.muted) { v.muted = true; const r2 = v.play(); if (r2 && r2.catch) r2.catch(() => {}); } }); } }
     });
+  }
+
+  function irA(i) {
+    if (!est.lista.length) return;
+    est.idx = i;
+    est.fallos = 0;
+    pintarLeyenda();
+    aplicar();
+  }
+
+  /** Flecha derecha: la idea siguiente (más antigua); tras la última vuelve a la más nueva. */
+  function siguiente() {
+    const n = est.lista.length;
+    if (!n) return est.idx;
+    const sigue = siguienteIdea(est.idx, n);
+    irA(sigue);
+    if (sigue === 0) cargar().catch(() => {});
+    return est.idx;
+  }
+
+  /** Flecha izquierda: la idea anterior (más nueva); desde la primera vuelve a la última. */
+  function anterior() {
+    const n = est.lista.length;
+    if (!n) return est.idx;
+    irA(anteriorIdea(est.idx, n));
+    return est.idx;
+  }
+
+  function alternarPausa() {
+    est.pausado = !est.pausado;
+    pintarLeyenda();
+    aplicar();
+    return est.pausado;
+  }
+
+  function alternarMute() {
+    est.mudo = !est.mudo;
+    pintarLeyenda();
+    aplicar();
+    return est.mudo;
   }
 
   function avanzar() {
@@ -160,7 +222,7 @@ export function crearReproductorIdeas(opts = {}) {
       const v = pl.querySelector('video');
       if (!v || v.__ideaOk) return;
       v.__ideaOk = true;
-      v.muted = true;
+      v.muted = est.mudo;
       v.playsInline = true;
       v.loop = false;
       v.addEventListener('ended', alAcabar);
@@ -207,7 +269,9 @@ export function crearReproductorIdeas(opts = {}) {
   }
 
   const api = {
-    detener, arrancar, cargar, aplicar, avanzar, pintarLeyenda,
+    detener, arrancar, cargar, aplicar, avanzar, pintarLeyenda, siguiente, anterior, alternarPausa, alternarMute,
+    get pausado() { return est.pausado; },
+    get mudo() { return est.mudo; },
     get lista() { return est.lista; },
     get indice() { return est.idx; },
     get estado() { return est.estado; },

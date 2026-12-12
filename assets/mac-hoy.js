@@ -1,4 +1,4 @@
-import { crearReproductorIdeas } from './mac-idea.js?v=20261212-idea';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-controles';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1321,6 +1321,7 @@ export function boot(root = document, fetchImpl = fetch) {
       alternaPong(root, fetchImpl);
     });
   });
+  montarControlesIdea(root, enciende);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1331,6 +1332,89 @@ export function boot(root = document, fetchImpl = fetch) {
     video.addEventListener('pause', () => { if (prop) prop.style.visibility = ''; });
     video.addEventListener('ended', () => { if (prop) prop.style.visibility = ''; });
   }
+}
+
+/* ── Controles del Mac pequeño del PREVIEW para la playlist #idea (Carlos, 13-dic-2026) ─────────
+   «en el mac pequeño hay que poner una flecha a cada lado para pasar al siguiente contenido o al previo y al pulsar el
+   ratón hacemos pausa y al pulsar el teclado hacemos Mute».
+   · Flechas ◀ ▶ a los lados del Mac: idea anterior / siguiente. El rótulo IDEA k/n se actualiza en las 3 pantallas
+     (un solo reproductor: mesa, vista de cerca y PREVIEW comparten posición, pausa y mute).
+   · Ratón dibujado del Mac pequeño: pausa / reanuda. Teclado dibujado: quita / pone el mute (arranca muteado).
+   Solo mandan cuando el Mac pequeño enseña #idea (modo idea o escritorio remoto sin imagen); en otro caso el ratón y el
+   teclado siguen haciendo lo de siempre. La pantalla no se toca: su clic / doble clic sigue abriendo en grande. */
+export function ideaEnPantallaBarra(root = lastRoot || (typeof document !== 'undefined' ? document : null)) {
+  const st = root && root.querySelector && root.querySelector('.mac-scumm-stage');
+  return !!(st && st.classList && st.classList.contains('modo-idea'));
+}
+
+function montarControlesIdea(root, enciende) {
+  const barra = root.querySelector && root.querySelector('#mac-scumm');
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!barra || !doc || barra.__ideaControles) return;
+  barra.__ideaControles = true;
+  const flecha = (delta, simbolo, texto) => {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = 'mac-idea-flecha ' + (delta < 0 ? 'mac-idea-flecha-ant' : 'mac-idea-flecha-sig');
+    b.textContent = simbolo;
+    b.title = texto;
+    b.setAttribute('aria-label', texto);
+    b.hidden = true;
+    b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const rep = reproductorIdeas;
+      if (!rep) return;
+      if (delta < 0) rep.anterior(); else rep.siguiente();
+      try { b.blur(); } catch (_) {}
+    });
+    stage.appendChild(b);   // dentro del dibujo del Mac: las flechas quedan pegadas a sus lados a cualquier tamaño
+    return b;
+  };
+  const stage = barra.querySelector('.mac-scumm-stage') || barra;
+  // Indicador breve de estado, legible, sobre la esquina superior de la pantalla del Mac pequeño.
+  const estado = doc.createElement('span');
+  estado.className = 'mac-idea-estado';
+  estado.setAttribute('aria-hidden', 'true');
+  estado.hidden = true;
+  stage.appendChild(estado);
+  const ant = flecha(-1, '◀', '#idea anterior');
+  const sig = flecha(1, '▶', '#idea siguiente');
+  const raton = barra.querySelector('.mac-hoy-front-mouse');
+  const teclado = barra.querySelector('.mac-hoy-front-keys');
+  const tituloRaton = raton ? raton.getAttribute('title') : null;
+  const tituloTeclado = teclado ? teclado.getAttribute('title') : null;
+  // En captura, antes que los mandos de siempre (que escuchan en burbuja): así no cambian de misión ni de proyecto.
+  const mando = (el, accion) => {
+    if (!el) return;
+    el.addEventListener('click', (e) => {
+      if (!ideaEnPantallaBarra(root) || !reproductorIdeas) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (!enciende(el)) return;
+      accion(reproductorIdeas);
+      try { el.blur(); } catch (_) {}
+    }, true);
+  };
+  mando(raton, (rep) => rep.alternarPausa());
+  mando(teclado, (rep) => rep.alternarMute());
+  const refrescar = () => {
+    const on = ideaEnPantallaBarra(root) && !!reproductorIdeas;
+    ant.hidden = !on; sig.hidden = !on;
+    const rep = reproductorIdeas;
+    barra.classList.toggle('con-controles-idea', on);
+    estado.hidden = !on;
+    if (on && rep) {
+      const txt = indicadorIdea(rep.pausado, rep.mudo);
+      if (estado.textContent !== txt) estado.textContent = txt;
+      estado.classList.toggle('en-pausa', !!rep.pausado);
+    }
+    if (raton) { const t = on && rep ? (rep.pausado ? 'Ratón · reanudar el vídeo #idea' : 'Ratón · pausar el vídeo #idea') : tituloRaton; if (t) raton.setAttribute('title', t); }
+    if (teclado) { const t = on && rep ? (rep.mudo ? 'Teclado · quitar el mute' : 'Teclado · poner el mute') : tituloTeclado; if (t) teclado.setAttribute('title', t); }
+  };
+  root.addEventListener && root.addEventListener('mac-screen-mode', refrescar);
+  barra.addEventListener('click', () => setTimeout(refrescar, 0));
+  const tRefresco = setInterval(refrescar, 1000);
+  if (tRefresco && typeof tRefresco.unref === 'function') tRefresco.unref();
+  refrescar();
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

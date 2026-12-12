@@ -1974,6 +1974,34 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
             background: linear-gradient(0deg, rgba(3,8,6,.92) 0%, rgba(3,8,6,.78) 70%, rgba(3,8,6,0) 100%);
             text-shadow: 0 0 6px rgba(126,255,166,.9), 0 0 16px rgba(70,240,132,.45);
         }
+        /* Controles del Mac pequeño del PREVIEW para #idea (Carlos, 13-dic-2026): flechas ◀ ▶ a los lados del Mac. */
+        #mac-scumm .mac-idea-flecha {
+            position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+            width: 46px; height: 64px; padding: 0; cursor: pointer;
+            font: 22px/1 'Press Start 2P', ui-monospace, monospace; color: #ffe28c;
+            background: linear-gradient(180deg, #3a2c19 0%, #2a1f11 100%);
+            border: 2px solid #8a6735; border-radius: 4px;
+            box-shadow: inset 1px 1px 0 #6b5228, inset -2px -2px 0 #1a120a, 0 3px 0 #0b0805;
+            text-shadow: 0 0 6px rgba(255, 214, 120, .55);
+        }
+        #mac-scumm .mac-idea-flecha:hover { color: #fff4bb; border-color: #ffe28c; background: #4a3720; }
+        #mac-scumm .mac-idea-flecha:active { transform: translateY(calc(-50% + 2px)); box-shadow: inset 1px 1px 0 #1a120a; }
+        #mac-scumm .mac-idea-flecha:focus-visible { outline: 2px solid #ffe28c; outline-offset: 2px; }
+        #mac-scumm .mac-idea-flecha[hidden] { display: none !important; }
+        #mac-scumm .mac-idea-flecha { top: 30%; }
+        #mac-scumm .mac-idea-flecha-ant { left: -30%; }
+        #mac-scumm .mac-idea-flecha-sig { left: auto; right: -30%; }
+        /* Indicador de estado (PAUSA · 🔇/🔊) sobre la pantalla del Mac pequeño: el plano del tubo va de 28.6%..72.2% x 10.1%..47.5%. */
+        #mac-scumm .mac-idea-estado {
+            position: absolute; z-index: 6; left: 28.6%; top: 10.1%; max-width: 43.6%;
+            padding: 2px 5px; pointer-events: none; white-space: nowrap;
+            font: 10px/1.3 'Press Start 2P', ui-monospace, monospace; color: #b9ffc9;
+            background: rgba(3, 8, 6, .82); border: 1px solid rgba(126, 255, 166, .45); border-radius: 2px;
+            text-shadow: 0 0 5px rgba(126, 255, 166, .8);
+        }
+        #mac-scumm .mac-idea-estado.en-pausa { color: #ffe28c; border-color: rgba(255, 226, 140, .6); }
+        #mac-scumm .mac-idea-estado[hidden] { display: none !important; }
+        @media (max-width: 760px) { #mac-scumm .mac-idea-flecha { width: 36px; height: 52px; font-size: 17px; } #mac-scumm .mac-idea-flecha-ant { left: 4px; } #mac-scumm .mac-idea-flecha-sig { left: auto; right: 4px; } }
         .mac-hoy-idea-plano.vacia .mac-hoy-idea-cap { text-align: center; bottom: 70px; background: none; font-size: 16px; }
         .modo-idea .mac-hoy-crt,
         .modo-idea .mac-hoy-crt-front { visibility: hidden; }
@@ -4688,7 +4716,7 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261212-idea-reposo"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-controles"></script>
 <script src="assets/mac-proyecto.js?v=20261212-idea-reposo"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>

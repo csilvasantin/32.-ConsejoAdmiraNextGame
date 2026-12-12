@@ -167,7 +167,7 @@ test("Convertir en misión, tras el POST, abre Desktop App o CLI por el mismo re
   assert.match(cliTxt, /tmux new \(MacBookPro16\)/);
   assert.match(html, /abrirEntrega:function\(dec,agId,eqId\)\{ return arqAbrirApp\(dec,agId,eqId\); \}/);
   assert.match(html, /equiposDatos:function\(\)\{ return \(typeof EQ!=='undefined'&&EQ\)\?EQ\.datos:null; \}/);
-  assert.match(html, /win95-ideas-ui\.mjs\?v=20261202-ideas-trabajar/);
+  assert.match(html, /win95-ideas-ui\.mjs\?v=20261213-ideas-adjuntos/);
   assert.match(uiSrc, /seguirAperturaTrasMision|planAperturaIdea/);
   assert.match(uiSrc, /env\.abrirEntrega \|\| /);
   assert.match(uiSrc, /data-cmd="mision"/);

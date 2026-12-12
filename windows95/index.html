@@ -4259,16 +4259,23 @@ function abrirNuevasIdeas(){
     makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
     onMision:function(){ if(typeof loadArq==='function') try{ loadArq(true); }catch(_){} },
     equiposDatos:function(){ return (typeof EQ!=='undefined'&&EQ)?EQ.datos:null; },
-    abrirEntrega:function(dec,agId,eqId){ return arqAbrirApp(dec,agId,eqId); }
+    abrirEntrega:function(dec,agId,eqId){ return arqAbrirApp(dec,agId,eqId); },
+    abrirAdjuntos:function(stockId){ return abrirAdjuntosIdea(stockId); }
   });
   return window.__win95Ideas.abrir();
+}
+/* 📎 de las ideas del Consejo (Carlos pt1585u): abre «Ideas del Consejo» en los 3 ficheros adjuntos de esa pieza del Stock. */
+function abrirAdjuntosIdea(stockId){
+  abrirIdeasConsejo();
+  if(window.__win95IdeasTag&&typeof window.__win95IdeasTag.abrirAdjuntos==='function') return window.__win95IdeasTag.abrirAdjuntos(stockId);
 }
 function abrirIdeasConsejo(){
   var U=window.Win95IdeasTagUI; if(!U||typeof U.crearIdeasTag!=='function') return;
   if(!window.__win95IdeasTag) window.__win95IdeasTag=U.crearIdeasTag({
     desk:function(){ return desk||qs('#desk'); }, icons:(typeof ICONS!=='undefined'?ICONS:null),
     makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
-    abrirNuevasIdeas:abrirNuevasIdeas
+    abrirNuevasIdeas:abrirNuevasIdeas,
+    onMision:function(){ if(typeof loadArq==='function') try{ loadArq(true); }catch(_){} }
   });
   return window.__win95IdeasTag.abrir();
 }
@@ -16733,12 +16740,12 @@ window.__win95WM={
   if (typeof wireTaskbarProps === 'function') { try { wireTaskbarProps(); } catch (e) {} }
 </script>
 <script type="module">
-  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261202-ideas-trabajar';
+  import * as Win95IdeasUI from '/win95-ideas-ui.mjs?v=20261213-ideas-adjuntos';
   window.Win95IdeasUI = Win95IdeasUI;
 </script>
 <script type="module">
   /* Ideas del Consejo (t1584u): planes para los contenidos del Stock con #idea. */
-  import * as Win95IdeasTagUI from '/win95-idea-tag-ui.mjs?v=20261212-ideas-tag';
+  import * as Win95IdeasTagUI from '/win95-idea-tag-ui.mjs?v=20261213-ideas-adjuntos';
   window.Win95IdeasTagUI = Win95IdeasTagUI;
 </script>
 <script type="module">

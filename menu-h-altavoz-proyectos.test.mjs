@@ -26,7 +26,7 @@ globalThis.Audio = class { constructor() { this.paused = true; this.ended = fals
 globalThis.URL.createObjectURL = () => 'blob:fake'; globalThis.URL.revokeObjectURL = () => {};
 const habladas = []; let cancelaciones = 0;
 globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-globalThis.speechSynthesis = { getVoices: () => [], cancel() { cancelaciones++; }, speak(u) { habladas.push(u); } };   // no termina sola: así se puede pulsar «parar»
+globalThis.speechSynthesis = { getVoices: () => [], cancel() { cancelaciones++; }, speak(u) { if (u.text) habladas.push(u); } }; /* el altavoz prepara el audio con una locución muda */   // no termina sola: así se puede pulsar «parar»
 const oyentes = {};
 globalThis.addEventListener = (t, f) => { (oyentes[t] = oyentes[t] || []).push(f); };
 globalThis.dispatchEvent = e => { (oyentes[e.type] || []).forEach(f => f(e)); return true; };
@@ -98,60 +98,71 @@ test('el proyecto elegido se recuerda (localStorage) y se antepone a la pregunta
   store = {};
 });
 
-test('el 🔊 está desactivado hasta que ese consejero responde y se activa solo en el suyo', async () => {
-  M.cerrar(); M.abrir();
-  assert.match(botonOirHtml('Steve Jobs'), /disabled/);
+const encender = persona => clic(boton('oir', persona));
+
+test('el 🔊 es un interruptor siempre activo: apagado (🔇) por defecto, encendido (🔊) al pulsarlo, y se recuerda en localStorage', async () => {
+  store = {}; M.cerrar(); M.abrir();
+  assert.doesNotMatch(botonOirHtml('Steve Jobs'), /disabled/, 'ya no nace desactivado');
+  assert.match(botonOirHtml('Steve Jobs'), /🔇/);
+  assert.match(botonOirHtml('Steve Jobs'), /aria-pressed="false"/);
+  encender('Steve Jobs');
+  assert.match(botonOirHtml('Steve Jobs'), /aria-pressed="true"/);
   assert.match(botonOirHtml('Steve Jobs'), /🔊/);
-  assert.match(botonOirHtml('Steve Jobs'), /Aún no hay respuesta/);
-  respuesta('Steve Jobs', 'Esto sobra. **Quita** el botón y deja el gesto simple.');
-  assert.doesNotMatch(botonOirHtml('Steve Jobs'), /disabled/);
-  assert.match(botonOirHtml('Steve Wozniak'), /disabled/);
+  assert.match(botonOirHtml('Steve Wozniak'), /aria-pressed="false"/, 'solo el de ese consejero');
+  assert.deepEqual(JSON.parse(store.admira_menu_h_altavoz_v1), { 'steve-jobs': true });
+  M.cerrar(); M.abrir();
+  assert.match(botonOirHtml('Steve Jobs'), /aria-pressed="true"/, 'sobrevive a cerrar y abrir');
+  encender('Steve Jobs');
+  assert.match(botonOirHtml('Steve Jobs'), /aria-pressed="false"/);
+  assert.deepEqual(JSON.parse(store.admira_menu_h_altavoz_v1), {});
   // el botón va detrás de la casilla de la pregunta, en la misma fila
   const filaJobs = html().slice(html().indexOf('data-mh="ficha" data-v="Steve Jobs"'));
   assert.ok(filaJobs.indexOf('class="mh-preg"') < filaJobs.indexOf('data-mh="oir" data-v="Steve Jobs"'));
 });
 
-test('Robot: el 🔊 habla con speechSynthesis y la voz del consejero (Jobs → Mónica/Paulina), sin llamar al servidor; pulsar otra vez para', async () => {
+test('Robot: con el 🔊 encendido, la respuesta que llega se dice sola con speechSynthesis y la voz del consejero; apagarlo la para', async () => {
   store = { admira_voz_modo: 'robot' }; habladas.length = 0; fetchLog.length = 0; cancelaciones = 0; V.stop(); cancelaciones = 0;
-  M.cerrar(); M.abrir(); respuesta('Steve Jobs', 'Esto sobra. **Quita** el botón y deja el gesto simple.');
-  assert.match(botonOirHtml('Steve Jobs'), /voz de robot/);
-  clic(boton('oir', 'Steve Jobs')); await espera();
-  assert.equal(habladas.length, 1, 'speechSynthesis.speak llamado');
+  M.cerrar(); M.abrir();
+  respuesta('Steve Wozniak', 'Respuesta de otro consejero.');
+  assert.equal(habladas.length, 0, 'apagado: no habla');
+  encender('Steve Jobs');
+  assert.equal(habladas.length, 0, 'encenderlo no repite nada: espera la siguiente respuesta');
+  respuesta('Steve Wozniak', 'Otra de Woz.');
+  assert.equal(habladas.length, 0, 'la respuesta de otro consejero no suena en el altavoz de Jobs');
+  respuesta('Jobs', 'Esto sobra. **Quita** el botón y deja el gesto simple.');   // alias corto del hilo
+  await espera();
+  assert.equal(habladas.length, 1, 'speechSynthesis.speak llamado al llegar la respuesta');
   assert.match(habladas[0].voice.name, /Mónica|Paulina/);
   assert.equal(habladas[0].text, 'Esto sobra. Quita el botón y deja el gesto simple.', 'sin marcas de markdown');
   assert.equal(fetchLog.filter(f => /consejo\/tts/.test(f.url)).length, 0, 'en Robot no se llama al servidor de voz');
-  assert.match(botonOirHtml('Steve Jobs'), /⏹/);
-  assert.match(botonOirHtml('Steve Jobs'), /aria-pressed="true"/);
-  clic(boton('oir', 'Steve Jobs'));
-  assert.ok(cancelaciones >= 1, 'pulsar de nuevo corta la voz');
+  encender('Steve Jobs');   // apagar mientras suena
+  assert.ok(cancelaciones >= 1, 'apagar el altavoz corta la voz');
   assert.equal(V.speaking(), false);
-  assert.match(botonOirHtml('Steve Jobs'), /🔊/);
 });
 
-test('idioma de la voz: admira_idioma_consejeros (es por defecto, en → inglés) llega a la voz del 🔊', async () => {
+test('idioma de la voz: admira_idioma_consejeros (es por defecto, en → inglés) llega a la voz del 🔊; cambiar de idioma para lo que suena', async () => {
   store = { admira_voz_modo: 'robot' }; habladas.length = 0; V.stop();
-  M.cerrar(); M.abrir(); respuesta('Steve Jobs', 'Remove what is not essential.');
-  clic(boton('oir', 'Steve Jobs')); await espera();
+  M.cerrar(); M.abrir(); encender('Steve Jobs');
+  respuesta('Steve Jobs', 'Remove what is not essential.'); await espera();
   assert.match(habladas[0].lang, /^es/, 'por defecto español');
-  clic(boton('oir', 'Steve Jobs')); V.stop(); habladas.length = 0;
+  habladas.length = 0;
   store.admira_idioma_consejeros = 'en';
-  clic(boton('oir', 'Steve Jobs')); await espera();
+  respuesta('Steve Jobs', 'Simplicity is the ultimate sophistication.'); await espera();
   assert.equal(habladas[0].lang, 'en-US');
   V.stop(); store = {};
 });
 
-test('Real: el 🔊 usa el camino de voz real que ya existe (/api/consejo/tts con modo real, tope de 1200 caracteres), no el navegador', async () => {
+test('Real: con el 🔊 encendido, la respuesta se pide por el camino de voz real que ya existe (/api/consejo/tts con modo real, tope de 1200 caracteres)', async () => {
   store = {}; habladas.length = 0; fetchLog.length = 0; V.stop();
-  M.cerrar(); M.abrir(); respuesta('Steve Wozniak', 'Frase larga. '.repeat(200));
-  assert.match(botonOirHtml('Steve Wozniak'), /voz real/);
-  clic(boton('oir', 'Steve Wozniak')); await espera();
+  M.cerrar(); M.abrir(); encender('Steve Wozniak');
+  respuesta('Steve Wozniak', 'Frase larga. '.repeat(200)); await espera();
   const tts = fetchLog.filter(f => /api\/consejo\/tts$/.test(f.url));
   assert.equal(tts.length, 1);
   assert.equal(tts[0].body.modo, 'real');
   assert.equal(tts[0].body.persona, 'Steve Wozniak');
   assert.ok(tts[0].body.text.length <= 1201, 'tope de caracteres en voz real: ' + tts[0].body.text.length);
   assert.equal(habladas.length, 0, 'en Real no suena el navegador (si el servidor falla, cae solo al navegador)');
-  V.stop();
+  V.stop(); store = {};
 });
 
 test('las respuestas llegan al menú por el aviso consejo:respuesta, desde el hilo compartido y desde ask-one', () => {
@@ -168,7 +179,7 @@ test('las respuestas llegan al menú por el aviso consejo:respuesta, desde el hi
 
 test('la home carga las versiones nuevas (menú H, app e integración)', () => {
   const idx = leer('./index.html');
-  assert.match(idx, /consejo-menu-h\.js\?v=20261212-idioma/);
+  assert.match(idx, /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
   assert.match(idx, /app\.flt-100529\.js\?v=20261212-menu-h-altavoz/);
   assert.match(idx, /council-integration\.js\?v=20261212-altavoz/);
 });

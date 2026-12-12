@@ -12,6 +12,12 @@
  * de ese consejero (con el modo de «Voz: Real / Robot» elegido; vuelve a pulsar para parar), y junto a «Mesa» un desplegable
  * «Proyectos» (proyectos AdmiraNeXT reales + el proyecto principal en vivo de cada consejero): el elegido se recuerda y
  * se antepone a la pregunta («Sobre el proyecto X: …»).
+ * Gadgets plegados y altavoz que habla solo (12-dic-2026, Carlos 18:42): «vamos a compactar el tema de Gadgets y que
+ * aparezcan todos compactados por defecto y el sistema de respuestas que hay al lado de preguntar no funciona, lo que quiero es que
+ * si lo selecciono al lado de Preguntar, se oiga la respuesta del consejero». Gadgets: cabecera con «Todos» y un ▸/▾; dentro, Leyendas
+ * y Coetáneos también plegados (casilla del grupo + recuento). Siempre plegado al abrir. El 🔊 de cada fila es un interruptor
+ * (apagado 🔇 / encendido 🔊, se recuerda en localStorage admira_menu_h_altavoz_v1): encendido, la respuesta de ESE consejero se dice
+ * sola en cuanto llega (AdmiraVoces: Real/Robot e idioma admira_idioma_consejeros).
  * Voz (12-dic-2026, Carlos): «Voz: Real / Robot» global, el mismo estado que /voces y el Win95 (localStorage admira_voz_modo,
  * vía AdmiraVoces.setModoGlobal). Real = voz Grok del servidor; Robot = la voz del navegador. */
 (function (root) {
@@ -62,6 +68,13 @@
       '#' + ID + ' label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}' +
       '#' + ID + ' .mh-nota{color:#505050;font-size:11px}' +
       '#' + ID + ' .mh-grupo{margin:4px 0 2px;font-weight:700}' +
+      '#' + ID + ' .mh-pleg{padding:0 5px;min-width:22px;font:12px/1.3 Tahoma,sans-serif}' +
+      '#' + ID + ' .mh-g-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap}' +
+      '#' + ID + ' .mh-g-cab h4{margin:0}' +
+      '#' + ID + ' .mh-g-cab label{margin:0}' +
+      '#' + ID + ' .mh-g-grupo{display:flex;align-items:center;gap:6px;margin:3px 0 1px 14px}' +
+      '#' + ID + ' .mh-g-grupo label{margin:0;font-weight:700}' +
+      '#' + ID + ' button.mh-voz[aria-pressed="true"]{background:#b8e0b8}' +
       '#' + ID + ' kbd{background:#fff;border:1px solid #808080;padding:0 4px;font:11px monospace}';
     document.head.appendChild(st);
   }
@@ -84,7 +97,8 @@
       if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
       if (acc === 'preguntar' && a) { enviarPregunta(b, v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
-      if (acc === 'oir') { oirRespuesta(v); return; }
+      if (acc === 'oir') { alternarAltavoz(v); return; }
+      if (acc === 'plegar') { plegados[v] = !plegados[v]; pintar(); return; }
     });
     el.addEventListener('keydown', function (e) {
       var inp = e.target;
@@ -114,6 +128,9 @@
     if (!texto) { a.preguntar(persona); if (inp) inp.focus(); return; }
     var ok = a.preguntarTexto ? a.preguntarTexto(persona, conIdioma(conProyecto(texto))) : (a.preguntar(persona), false);
     if (ok !== false && inp) inp.value = '';
+    // Altavoz encendido: el clic en «Preguntar» es el gesto del usuario; se prepara el audio para que luego, cuando llegue
+    // la respuesta (segundos después, sin gesto), el navegador deje sonar la voz.
+    if (altavozOn(persona)) prepararAudio();
   }
 
   // ── Proyectos (Carlos, 12-dic-2026 18:13) ─────────────────────────────────────────────────────────────────────────
@@ -208,6 +225,51 @@
     pintar();
   }
   function hayRespuesta(persona) { return !!respuestas[clavePersona(persona)]; }
+  // ── Altavoz como interruptor (Carlos, 12-dic-2026 18:42) ────────────────────────────────────────────────────────────
+  // Antes el 🔊 nacía «disabled» hasta que hubiera una respuesta guardada y solo la repetía al pulsarlo; y las respuestas del hilo
+  // compartido (Jobs, Woz, Disney, Lucas, Elon, Jensen) no llegaban nunca al menú. Ahora es un interruptor por consejero: encendido,
+  // la siguiente respuesta de ese consejero se dice sola. Se recuerda en localStorage.
+  var LS_ALTAVOZ = 'admira_menu_h_altavoz_v1';
+  var ALIAS = { jobs: 'steve-jobs', wozniak: 'steve-wozniak', woz: 'steve-wozniak', disney: 'walt-disney', lucas: 'george-lucas',
+    musk: 'elon-musk', huang: 'jensen-huang', murati: 'mira-murati', lasseter: 'john-lasseter', ive: 'jony-ive', rams: 'dieter-rams',
+    buffett: 'warren-buffett', schultz: 'howard-schultz', reynolds: 'ryan-reynolds', carlos: 'carlos-silva' };
+  function claveAltavoz(p) { var k = clavePersona(p); return ALIAS[k] || k; }
+  function leerAltavoces() { try { var o = JSON.parse(root.localStorage.getItem(LS_ALTAVOZ) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function altavozOn(persona) { return leerAltavoces()[claveAltavoz(persona)] === true; }
+  function guardarAltavoz(persona, on) {
+    var o = leerAltavoces(), k = claveAltavoz(persona);
+    if (on) o[k] = true; else delete o[k];
+    try { root.localStorage.setItem(LS_ALTAVOZ, JSON.stringify(o)); } catch (e) {}
+  }
+  var NOMBRES = {};   // clave → nombre tal como lo pinta la fila
+  // Preparar el audio dentro de un gesto del usuario (política de reproducción automática): un WAV mudo y speechSynthesis.
+  var audioMudo = null, MUDO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACAgA==';
+  function prepararAudio() {
+    try {
+      if (typeof root.Audio === 'function') {
+        if (!audioMudo) { audioMudo = new root.Audio(MUDO); audioMudo.volume = 0; }
+        var pr = audioMudo.play(); if (pr && pr.catch) pr.catch(function () {});
+      }
+    } catch (e) {}
+    try { if (root.speechSynthesis && root.SpeechSynthesisUtterance) { var u = new root.SpeechSynthesisUtterance(''); u.volume = 0; root.speechSynthesis.speak(u); } } catch (e) {}
+  }
+  function alternarAltavoz(persona) {
+    var on = !altavozOn(persona);
+    guardarAltavoz(persona, on);
+    if (on) prepararAudio();
+    else if (hablando && claveAltavoz(hablando) === claveAltavoz(persona)) { try { var V = root.AdmiraVoces; if (V && V.stop) V.stop(); } catch (e) {} hablando = null; }
+    pintar();
+  }
+  function hablarRespuesta(persona) {
+    var V = root.AdmiraVoces, r = respuestas[claveAltavoz(persona)] || respuestas[clavePersona(persona)];
+    if (!V || typeof V.speak !== 'function' || !r) return;
+    var modo = modoVoz();
+    var fin = function () { if (hablando === persona) { hablando = null; pintar(); } };
+    hablando = persona;
+    var ok = false;
+    try { ok = V.speak(persona, textoParaVoz(r.texto, modo), { modo: modo, onend: fin, onerror: fin }); } catch (e) { ok = false; }
+    if (!ok) hablando = null;
+  }
   function oirRespuesta(persona) {
     var V = root.AdmiraVoces, r = respuestas[clavePersona(persona)];
     if (!V || typeof V.speak !== 'function' || !r) return;
@@ -224,7 +286,9 @@
   root.addEventListener('storage', function (e) { if (e && e.key === LS_IDIOMA) alCambiarIdioma(); });
   root.addEventListener('consejo:respuesta', function (e) {
     var d = e && e.detail; if (!d || !d.persona || !String(d.text || '').trim()) return;
-    respuestas[clavePersona(d.persona)] = { texto: String(d.text) };
+    var k = claveAltavoz(d.persona);
+    respuestas[k] = { texto: String(d.text) };
+    if (leerAltavoces()[k] === true) hablarRespuesta(NOMBRES[k] || String(d.persona));
     pintar();
   });
 
@@ -254,10 +318,13 @@
     }).join('') + seccionProyectos() + '</div></section>';
   }
   function botonOir(persona) {
-    var hay = hayRespuesta(persona), suena = hablando === persona;
+    NOMBRES[claveAltavoz(persona)] = persona;
+    var on = altavozOn(persona), suena = !!hablando && claveAltavoz(hablando) === claveAltavoz(persona);
     var modo = modoVoz() === 'robot' ? 'voz de robot' : 'voz real';
-    var titulo = !hay ? 'Aún no hay respuesta de ' + persona + ' que oír' : suena ? 'Parar la voz' : 'Oír la respuesta de ' + persona + ' (' + modo + ')';
-    return '<button type="button" class="mh-voz" data-mh="oir" data-v="' + esc(persona) + '"' + (hay ? '' : ' disabled') + ' aria-pressed="' + suena + '" title="' + esc(titulo) + '" aria-label="' + esc(titulo) + '">' + (suena ? '⏹' : '🔊') + '</button>';
+    var titulo = on ? 'Altavoz encendido: la respuesta de ' + persona + ' se oirá sola (' + modo + '). Pulsa para apagarlo'
+      : 'Altavoz apagado: pulsa para oír la respuesta de ' + persona + ' cuando conteste (' + modo + ')';
+    return '<button type="button" class="mh-voz" data-mh="oir" data-v="' + esc(persona) + '" aria-pressed="' + on + '"' + (suena ? ' data-suena="1"' : '') +
+      ' title="' + esc(titulo) + '" aria-label="' + esc(titulo) + '">' + (suena ? '🔊' : on ? '🔊' : '🔇') + '</button>';
   }
   function seccionConsejeros(gen) {
     var a = api();
@@ -275,20 +342,37 @@
     });
     return h + '</section>';
   }
+  // Gadgets plegados (Carlos, 12-dic-2026 18:42): por defecto todo compactado; el estado plegado/desplegado vive solo en memoria
+  // y vuelve a plegado cada vez que se abre el menú. Las casillas y su persistencia (ConsejoGadgets) no cambian.
+  var plegados = { gadgets: true, 'g:leyendas': true, 'g:coetaneos': true };
+  function botonPlegar(k, que) {
+    var plegado = plegados[k] !== false;
+    return '<button type="button" class="mh-pleg" data-mh="plegar" data-v="' + k + '" aria-expanded="' + (!plegado) + '" title="' +
+      (plegado ? 'Desplegar ' : 'Plegar ') + esc(que) + '" aria-label="' + (plegado ? 'Desplegar ' : 'Plegar ') + esc(que) + '">' + (plegado ? '▸' : '▾') + '</button>';
+  }
   function seccionGadgets(gen) {
     var conPlacas = placas();
     var todos = G.estado.todosDe(), alguno = G.estado.algunoDe();
-    var h = '<section><h4>Gadgets</h4><label><input type="checkbox" data-gadget="*"' + (todos ? ' checked' : '') + (alguno && !todos ? ' data-mixto="1"' : '') + '> <b>Todos</b> <span class="mh-nota">(por defecto, todos apagados)</span></label>';
+    var h = '<section class="mh-gadgets"><div class="mh-g-cab">' + botonPlegar('gadgets', 'los gadgets') + '<h4>Gadgets</h4>' +
+      '<label><input type="checkbox" data-gadget="*"' + (todos ? ' checked' : '') + (alguno && !todos ? ' data-mixto="1"' : '') + '> <b>Todos</b> <span class="mh-nota">(por defecto, todos apagados)</span></label></div>';
+    if (plegados.gadgets !== false) return h + '</section>';
+    h += '<div class="mh-g-cuerpo">';
     // Primero los de la mesa que se ve; luego los de la otra.
     [gen, gen === 'leyendas' ? 'coetaneos' : 'leyendas'].forEach(function (g) {
-      h += '<label class="mh-grupo"><input type="checkbox" data-gadget="*:' + g + '"' + (G.estado.todosDe(g) ? ' checked' : '') + '> ' + esc(MESAS[g]) + '</label>';
-      G.deMesa(g).forEach(function (x) {
+      var lista = G.deMesa(g), activos = lista.filter(function (x) { return G.estado.activo(x.id); }).length;
+      var abierto = plegados['g:' + g] === false;
+      h += '<div class="mh-g-grupo">' + botonPlegar('g:' + g, MESAS[g]) + '<label><input type="checkbox" data-gadget="*:' + g + '"' + (G.estado.todosDe(g) ? ' checked' : '') +
+        (activos && activos < lista.length ? ' data-mixto="1"' : '') + '> ' + esc(MESAS[g]) + '</label><span class="mh-nota">(' + activos + '/' + lista.length + ')</span></div>';
+      if (!abierto) return;
+      h += '<div class="mh-g-lista" data-grupo="' + g + '">';
+      lista.forEach(function (x) {
         var nota = (g === 'coetaneos' && conPlacas && x.sinPlacas) ? ' <span class="mh-nota">(con placas no se ve)</span>' : '';
         if (x.tipo === 'cabecera') nota += ' <span class="mh-nota">(cuando preside él)</span>';
-        h += '<label style="padding-left:18px"><input type="checkbox" data-gadget="' + x.id + '"' + (G.estado.activo(x.id) ? ' checked' : '') + '> ' + esc(x.persona) + ' — ' + esc(x.nombre) + nota + '</label>';
+        h += '<label style="padding-left:42px"><input type="checkbox" data-gadget="' + x.id + '"' + (G.estado.activo(x.id) ? ' checked' : '') + '> ' + esc(x.persona) + ' — ' + esc(x.nombre) + nota + '</label>';
       });
+      h += '</div>';
     });
-    return h + '</section>';
+    return h + '</div></section>';
   }
   function seccionAtajos() {
     return '<section><h4>Atajos</h4><div class="mh-nota"><kbd>H</kbd> abre y cierra este menú · <kbd>Esc</kbd> lo cierra · <kbd>1</kbd>–<kbd>9</kbd> verbos · <kbd>S</kbd> sonido · ' +
@@ -299,7 +383,7 @@
     var gen = mesa(), prev = leerPreguntas(el);
     el.innerHTML = '<div class="mh-tit"><span>Menú H · Consejo</span><button type="button" data-mh="cerrar" aria-label="Cerrar">×</button></div>' +
       seccionMesa(gen) + seccionVoz() + seccionConsejeros(gen) + seccionGadgets(gen) + seccionAtajos();
-    var mix = el.querySelector('input[data-mixto]'); if (mix) mix.indeterminate = true;
+    el.querySelectorAll('input[data-mixto]').forEach(function (m) { m.indeterminate = true; });
     restaurarPreguntas(el, prev);
   }
   // Lo escrito en cada casilla (y el foco) sobrevive a los repintados del menú (gadgets, cambio de voz, de mesa…).
@@ -320,6 +404,7 @@
   }
   var vozEscucha = false;
   function abrir() {
+    plegados = { gadgets: true, 'g:leyendas': true, 'g:coetaneos': true };   // Gadgets siempre compactados al abrir
     var el = panel(); el.hidden = false; pintar(); leerProyectosVivos();
     if (!vozEscucha && root.AdmiraVoces && root.AdmiraVoces.onModo) { vozEscucha = true; root.AdmiraVoces.onModo(pintar); }   // se repinta si cambia desde otro sitio
     document.documentElement.setAttribute('data-menu-h', '');

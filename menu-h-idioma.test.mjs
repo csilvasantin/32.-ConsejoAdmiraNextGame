@@ -19,7 +19,7 @@ globalThis.Audio = class { constructor() { this.paused = true; this.ended = fals
 globalThis.URL.createObjectURL = () => 'blob:fake'; globalThis.URL.revokeObjectURL = () => {};
 const habladas = []; let cancelaciones = 0;
 globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-globalThis.speechSynthesis = { getVoices: () => [], cancel() { cancelaciones++; }, speak(u) { habladas.push(u); } };
+globalThis.speechSynthesis = { getVoices: () => [], cancel() { cancelaciones++; }, speak(u) { if (u.text) habladas.push(u); } }; /* el altavoz prepara el audio con una locución muda */
 const oyentes = {};
 const eventos = [];
 globalThis.addEventListener = (t, f) => { (oyentes[t] = oyentes[t] || []).push(f); };
@@ -76,10 +76,11 @@ test('pulsar English guarda «en» en admira_idioma_consejeros y avisa con admir
   store = {};
 });
 
-test('el 🔊 escucha admira:idioma: al cambiar de idioma se para lo que sonaba y la siguiente pulsación suena en inglés', async () => {
+test('el 🔊 escucha admira:idioma: al cambiar de idioma se para lo que sonaba y la siguiente respuesta suena en inglés', async () => {
   store = { admira_voz_modo: 'robot' }; habladas.length = 0; cancelaciones = 0; V.stop();
   M.cerrar(); M.abrir(); respuesta('Steve Jobs', 'Quita lo que sobra.');
-  clic(boton('oir', 'Steve Jobs')); await espera();
+  clic(boton('oir', 'Steve Jobs'));   // enciende el altavoz de Jobs
+  respuesta('Steve Jobs', 'Quita lo que sobra.'); await espera();
   assert.equal(habladas.length, 1);
   assert.match(habladas[0].lang, /^es/);
   assert.equal(V.speaking(), true);
@@ -87,7 +88,7 @@ test('el 🔊 escucha admira:idioma: al cambiar de idioma se para lo que sonaba 
   assert.equal(V.speaking(), false, 'se para la reproducción en curso');
   assert.ok(cancelaciones >= 1);
   habladas.length = 0;
-  clic(boton('oir', 'Steve Jobs')); await espera();
+  respuesta('Steve Jobs', 'Remove what is not essential.'); await espera();
   assert.equal(habladas.length, 1);
   assert.match(String(habladas[0].lang), /^en/, 'la voz suena en inglés: ' + habladas[0].lang);
   V.stop(); store = {};
@@ -126,5 +127,5 @@ test('no se toca la capa de voz: el menú solo lee y escribe la clave y dispara 
   const m = leer('./assets/consejo-menu-h.js');
   assert.match(m, /var LS_IDIOMA = 'admira_idioma_consejeros'/);
   assert.match(m, /root\.addEventListener\('admira:idioma', alCambiarIdioma\)/);
-  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-idioma/);
+  assert.match(leer('./index.html'), /consejo-menu-h\.js\?v=20261212-gadgets-altavoz/);
 });

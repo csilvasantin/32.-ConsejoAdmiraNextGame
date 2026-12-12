@@ -17,6 +17,7 @@ import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import * as EM from "../../../win95-emision-lib.mjs";
 import { etiquetasImport } from "../../../win95-entrenar-lib.mjs";
 import { leerStock } from "./entrenar.js";
+import { escanear as escanearIdeas } from "./ideas-tag.js";
 
 export const NODOS = Object.freeze(["https://macstudio.tail48b61c.ts.net/admira/tube"]);
 const CABECERAS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow" };
@@ -89,7 +90,7 @@ export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   return json({ ok: false, error: ultimo || "sin nodos" }, 502);
 }
 
-export async function onRequestGet({ request, env, fetch: fetchImpl }) {
+export async function onRequestGet({ request, env, fetch: fetchImpl, waitUntil }) {
   if (!(await autorizado(request, env))) return json({ ok: false, error: "sesion" }, 401);
   const f = fetchImpl || fetch;
   const qp = new URL(request.url).searchParams;
@@ -98,6 +99,8 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   try {
     const r = await f(lista[n] + "/status?id=" + encodeURIComponent(job), { headers: cabecerasNodo(env), signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
+    // Ideas desde etiquetas (t1584u): al publicarse una pieza en el Stock, se mira si trae #idea y se le hace su plan (en segundo plano).
+    if (typeof waitUntil === "function" && /^(published|done)$/.test(String(d.state || ""))) { try { waitUntil(escanearIdeas(env, f).catch(() => null)); } catch (_) {} }
     return json({ ok: d.ok !== false, state: String(d.state || (r.status === 404 ? "notfound" : "error")), size: Number(d.size) || 0, total: Number(d.total || d.totalSize || d.filesize) || 0, title: String(d.title || "").slice(0, 200),
       error: d.error ? String(d.error).slice(0, 200) : null, detail: String(d.detail || "").slice(0, 240), assetId: String(d.assetId || ""), nodo: n });
   } catch (e) { return json({ ok: false, state: "error", error: "nodo sin respuesta (" + ((e && e.message) || "error") + ")" }, 502); }

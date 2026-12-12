@@ -1945,6 +1945,40 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .modo-remote .mac-hoy-crt-front { visibility: hidden; }
         .modo-remote .mac-hoy-logo { display: none; }
         .modo-remote .mac-hoy-pong { display: none; }
+        /* MAC 1984 · PLAYER VIRTUAL DE #idea (Carlos, 12-dic-2026). Pantalla de inicio: el vídeo de la última idea y,
+           al acabar, las anteriores (assets/mac-idea.js). El plano es de 512×342 como el resto de modos y la misma
+           matriz lo tumba sobre el tubo; el vídeo va sin sonido y con el tono del tubo (verde fósforo suave). */
+        .mac-hoy-idea-plano {
+            position: absolute; left: 0; top: 0; width: 512px; height: 342px;
+            display: none; overflow: hidden; background: #030806; pointer-events: none;
+        }
+        .mac-hoy-idea-plano-front { margin: 0; border: 0; }
+        .modo-idea .mac-hoy-idea-plano { display: block; }
+        .mac-hoy-idea-video {
+            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #030806;
+            filter: contrast(1.12) saturate(.7) brightness(.95) sepia(.18) hue-rotate(60deg);
+        }
+        .mac-hoy-idea-plano.vacia .mac-hoy-idea-video { display: none; }
+        .mac-hoy-idea-plano.vacia::before {      /* sin ideas: el logo de Admira como cartel */
+            content: ''; position: absolute; inset: 0 0 34px 0; background: #b9ffc9;
+            -webkit-mask: url(/admira-logo-retro.svg) no-repeat center / 60% auto;
+            mask: url(/admira-logo-retro.svg) no-repeat center / 60% auto;
+            filter: drop-shadow(0 0 7px rgba(120,255,160,.85)); opacity: .9;
+        }
+        .mac-hoy-idea-cap {
+            position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 30px 26px 36px; box-sizing: border-box;
+            font: 13px/1.4 'Press Start 2P', ui-monospace, monospace; color: #b9ffc9; white-space: pre;
+            overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;
+            background: linear-gradient(0deg, rgba(3,8,6,.92) 0%, rgba(3,8,6,.78) 70%, rgba(3,8,6,0) 100%);
+            text-shadow: 0 0 6px rgba(126,255,166,.9), 0 0 16px rgba(70,240,132,.45);
+        }
+        .mac-hoy-idea-plano.vacia .mac-hoy-idea-cap { text-align: center; bottom: 70px; background: none; font-size: 16px; }
+        .modo-idea .mac-hoy-crt,
+        .modo-idea .mac-hoy-crt-front { visibility: hidden; }
+        .modo-idea .mac-hoy-logo { display: none; }
+        .modo-idea .mac-hoy-remote { display: none; }
+        .mac-hoy-prop.modo-idea .mac-hoy-glass { mix-blend-mode: normal; }
+        .mac-hoy-front.on .mac-hoy-front-stage.modo-idea .mac-hoy-pantalla { display: none !important; }
         /* En detalle cabe más texto: letra menor y el bloque sube un poco. */
         /* Un 20% menos que antes (26 → 21): ahora la ficha son ocho líneas —
            cabecera, referencia, quién, regla y cuatro de asunto— y a 26 px se
@@ -2070,6 +2104,7 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .mac-hoy-logo-front,
         .mac-hoy-pantalla,
         .mac-hoy-lista-crt,
+        .mac-hoy-idea-plano-front,
         .mac-hoy-pong-front,
         .mac-hoy-remote-front,
         .mac-hoy-front-shade {
@@ -3815,6 +3850,7 @@ body.rail-open{overflow:hidden}
                     <pre class="mac-hoy-crt" id="mac-hoy-crt">HOY</pre>
                     <img class="mac-hoy-remote" alt="" aria-hidden="true">
                     <i class="mac-hoy-logo" aria-hidden="true"></i>
+                    <div class="mac-hoy-idea-plano" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                     <canvas class="mac-hoy-pong" id="mac-hoy-pong" width="512" height="342" aria-hidden="true"></canvas>
                 </button>
                 <div class="mac-hoy-shade" id="mac-hoy-shade" aria-hidden="true"></div>
@@ -3830,6 +3866,7 @@ body.rail-open{overflow:hidden}
                     <img class="mac-hoy-remote mac-hoy-remote-front" alt="" aria-hidden="true">
                     <button type="button" class="mac-hoy-ultra-trigger" aria-label="Abrir escritorio en ultradetalle" title="Escritorio a pantalla completa · interactuar"></button>
                     <i class="mac-hoy-logo mac-hoy-logo-front" aria-hidden="true"></i>
+                    <div class="mac-hoy-idea-plano mac-hoy-idea-plano-front" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                     <div class="mac-hoy-pantalla" id="mac-hoy-pantalla"></div>
                     <div class="mac-hoy-lista-crt" id="mac-hoy-lista-crt"></div>
                     <div class="mac-hoy-front-shade" aria-hidden="true"></div>
@@ -4183,6 +4220,7 @@ body.rail-open{overflow:hidden}
                         <pre class="mac-hoy-crt-front" id="mac-hoy-crt-bar">HOY</pre>
                         <img class="mac-hoy-remote mac-hoy-remote-front" alt="" aria-hidden="true">
                         <i class="mac-hoy-logo mac-hoy-logo-front" aria-hidden="true"></i>
+                        <div class="mac-hoy-idea-plano mac-hoy-idea-plano-front" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                         <div class="mac-hoy-front-shade" aria-hidden="true"></div>
                         <canvas class="mac-hoy-pong mac-hoy-pong-front" width="512" height="342" aria-hidden="true"></canvas>
                         <!-- Los mismos cuatro mandos que sobre la mesa. Llevan las
@@ -4638,7 +4676,7 @@ body.rail-open{overflow:hidden}
 <script type="module" src="assets/idea-mesa.js?v=20261206-pa"></script>
 <script defer src="app.flt-100529.js?v=20261212-menu-h-altavoz"></script>
 <script defer src="assets/consejero-mesa.js?v=20261114-consejero-mesa"></script>
-<script defer src="council-preview.js?v=20261114-r180-misiones-off"></script>
+<script defer src="council-preview.js?v=20261212-idea"></script>
 <script defer src="council-composer.js?v=20261114-r181-conversacion"></script>
 <script defer src="council-working.js?v=20260930-flt101302"></script>
 <script defer src="/consejeros-voces.js?v=20261212-voz-modo"></script>
@@ -4648,7 +4686,7 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261112-holgado-coetaneos"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261212-idea"></script>
 <script src="assets/mac-proyecto.js?v=20261024-previos2"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>

@@ -3,7 +3,9 @@
  * desactivamos con la H». Mismo gesto que el menú de Demo Ventiladores (Windows 95): H abre y cierra, Esc cierra,
  * nunca mientras se escribe ni con Ctrl/⌘/Alt (ConsejoGadgets.esTeclaH).
  * Secciones: Mesa (Leyendas ↔ Coetáneos) · Consejeros de la mesa (Preguntar / Ficha; sillas vacías sin botón) ·
- * Gadgets (Todos + uno a uno, de las dos mesas; por defecto todos OFF) · Atajos. */
+ * Gadgets (Todos + uno a uno, de las dos mesas; por defecto todos OFF) · Atajos.
+ * Voz (12-dic-2026, Carlos): «Voz: Real / Robot» global, el mismo estado que /voces y el Win95 (localStorage admira_voz_modo,
+ * vía AdmiraVoces.setModoGlobal). Real = voz Grok del servidor; Robot = la voz del navegador. */
 (function (root) {
   'use strict';
   if (typeof document === 'undefined') return;
@@ -59,6 +61,7 @@
       var acc = b.getAttribute('data-mh'), v = b.getAttribute('data-v');
       var a = api();
       if (acc === 'cerrar') { cerrar(); return; }
+      if (acc === 'voz') { ponerModoVoz(v); pintar(); return; }
       if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
       if (acc === 'preguntar' && a) { a.preguntar(v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
@@ -74,6 +77,25 @@
     return el;
   }
 
+  // Modo de voz: lee y escribe con AdmiraVoces (consejeros-voces.js); sin el módulo, directo en localStorage (misma clave).
+  function modoVoz() {
+    var V = root.AdmiraVoces;
+    if (V && V.modoGlobal) return V.modoGlobal();
+    try { return root.localStorage.getItem('admira_voz_modo') === 'robot' ? 'robot' : 'real'; } catch (e) { return 'real'; }
+  }
+  function ponerModoVoz(m) {
+    m = m === 'robot' ? 'robot' : 'real';
+    var V = root.AdmiraVoces;
+    if (V && V.setModoGlobal) { V.setModoGlobal(m); try { V.stop(); } catch (e) {} return; }
+    try { if (m === 'robot') root.localStorage.setItem('admira_voz_modo', 'robot'); else root.localStorage.removeItem('admira_voz_modo'); } catch (e) {}
+  }
+  function seccionVoz() {
+    var m = modoVoz();
+    return '<section><h4>Voz</h4><div class="mh-fila"><span class="mh-nom"><b>Voz:</b></span>' +
+      '<button type="button" data-mh="voz" data-v="real" aria-pressed="' + (m === 'real') + '" title="Voz Grok del servidor (con su clon cuando lo tenga)">Real</button>' +
+      '<button type="button" data-mh="voz" data-v="robot" aria-pressed="' + (m === 'robot') + '" title="La voz del navegador, el robot de siempre">Robot</button></div>' +
+      '<div class="mh-nota">Vale para todos los consejeros (también en Win95 y en /voces). Por consejero: <a href="/voces/">/voces</a>.</div></section>';
+  }
   function seccionMesa(gen) {
     return '<section><h4>Mesa</h4><div class="mh-fila">' + Object.keys(MESAS).map(function (k) {
       return '<button type="button" data-mh="mesa" data-v="' + k + '" aria-pressed="' + (k === gen) + '">' + MESAS[k] + '</button>';
@@ -118,10 +140,15 @@
     var el = document.getElementById(ID); if (!el || el.hidden) return;
     var gen = mesa();
     el.innerHTML = '<div class="mh-tit"><span>Menú H · Consejo</span><button type="button" data-mh="cerrar" aria-label="Cerrar">×</button></div>' +
-      seccionMesa(gen) + seccionConsejeros(gen) + seccionGadgets(gen) + seccionAtajos();
+      seccionMesa(gen) + seccionVoz() + seccionConsejeros(gen) + seccionGadgets(gen) + seccionAtajos();
     var mix = el.querySelector('input[data-mixto]'); if (mix) mix.indeterminate = true;
   }
-  function abrir() { var el = panel(); el.hidden = false; pintar(); document.documentElement.setAttribute('data-menu-h', ''); }
+  var vozEscucha = false;
+  function abrir() {
+    var el = panel(); el.hidden = false; pintar();
+    if (!vozEscucha && root.AdmiraVoces && root.AdmiraVoces.onModo) { vozEscucha = true; root.AdmiraVoces.onModo(pintar); }   // se repinta si cambia desde otro sitio
+    document.documentElement.setAttribute('data-menu-h', '');
+  }
   function cerrar() { var el = document.getElementById(ID); if (el) el.hidden = true; document.documentElement.removeAttribute('data-menu-h'); }
   function abierto() { var el = document.getElementById(ID); return !!(el && !el.hidden); }
   function alternar() { if (abierto()) cerrar(); else abrir(); }

@@ -49,7 +49,8 @@ test('Win95: encima 5 s pasa al anterior/siguiente; salir antes cancela; seguir 
   assert.match(fl, /ssStartLey\(SS\.kind\);/);
   assert.match(fl, /if\(lado\) ssFlEntrar\(lado\);\s*\/\/ el ratón sigue encima/);
   // la voz de la leyenda anterior se corta y no toca la boca de la nueva
-  assert.match(fl, /speechSynthesis\.cancel\(\)/);
+  assert.match(fl, /ssVozParar\(\);\s*clearTimeout\(SS_LEY\.timer\)/);
+  assert.match(html, /function ssVozParar\(\)\{\s*try\{ if\(window\.AdmiraVoces&&window\.AdmiraVoces\.stop\) window\.AdmiraVoces\.stop\(\); \}catch\(_\)\{\}\s*try\{ if\(window\.speechSynthesis\) window\.speechSynthesis\.cancel\(\); \}catch\(_\)\{\}/);
   assert.match(fl, /F0\.voz=false; if\(F0\.pararReloj\) F0\.pararReloj\(\)/);
   // el protector que se apaga cancela la cuenta atrás
   assert.match(html, /function ssStopLey\(\)\{\s*ssFlCancelar\(\);/);

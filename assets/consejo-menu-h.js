@@ -4,6 +4,10 @@
  * nunca mientras se escribe ni con Ctrl/⌘/Alt (ConsejoGadgets.esTeclaH).
  * Secciones: Mesa (Leyendas ↔ Coetáneos) · Consejeros de la mesa (Preguntar / Ficha; sillas vacías sin botón) ·
  * Gadgets (Todos + uno a uno, de las dos mesas; por defecto todos OFF) · Atajos.
+ * Ficha en el nombre (12-dic-2026, Carlos 14:15): pulsar el nombre del consejero abre su Ficha; donde estaba el botón Ficha
+ * va la casilla para escribir la pregunta, y «Preguntar» (o Intro) se la envía a ese consejero por el mismo camino que la
+ * caja de abajo (CouncilMenuH.preguntarTexto → sendMessage). Con la casilla vacía, «Preguntar» hace lo de siempre: elige
+ * al consejero y deja el foco en la casilla.
  * Voz (12-dic-2026, Carlos): «Voz: Real / Robot» global, el mismo estado que /voces y el Win95 (localStorage admira_voz_modo,
  * vía AdmiraVoces.setModoGlobal). Real = voz Grok del servidor; Robot = la voz del navegador. */
 (function (root) {
@@ -41,6 +45,11 @@
       '#' + ID + ' .mh-fila{display:flex;align-items:center;gap:6px;margin:2px 0}' +
       '#' + ID + ' .mh-fila .mh-nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '#' + ID + ' .mh-vac{color:#606060;font-style:italic}' +
+      '#' + ID + ' button.mh-nom{flex:1 1 auto;background:transparent;border:0;padding:0 2px;text-align:left;font:inherit;color:inherit;cursor:pointer}' +
+      '#' + ID + ' button.mh-nom:hover,#' + ID + ' button.mh-nom:focus-visible{text-decoration:underline;color:#000080}' +
+      '#' + ID + ' button.mh-nom:focus-visible{outline:1px dotted #000;outline-offset:1px}' +
+      '#' + ID + ' .mh-fila > button[data-mh="preguntar"]{flex:0 0 auto;padding:2px 6px}' +
+      '#' + ID + ' input.mh-preg{flex:0 1 118px;width:118px;min-width:64px;box-sizing:border-box;font:12px Tahoma,sans-serif;padding:2px 4px;background:#fff;color:#000;border:2px solid;border-color:#808080 #fff #fff #808080}' +
       '#' + ID + ' label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}' +
       '#' + ID + ' .mh-nota{color:#505050;font-size:11px}' +
       '#' + ID + ' .mh-grupo{margin:4px 0 2px;font-weight:700}' +
@@ -63,8 +72,15 @@
       if (acc === 'cerrar') { cerrar(); return; }
       if (acc === 'voz') { ponerModoVoz(v); pintar(); return; }
       if (acc === 'mesa' && a) { a.cambiarMesa(v); setTimeout(pintar, 60); return; }
-      if (acc === 'preguntar' && a) { a.preguntar(v); return; }
+      if (acc === 'preguntar' && a) { enviarPregunta(b, v); return; }
       if (acc === 'ficha' && a) { a.ficha(v); return; }
+    });
+    el.addEventListener('keydown', function (e) {
+      var inp = e.target;
+      if (e.key !== 'Enter' || !inp || !inp.classList || !inp.classList.contains('mh-preg')) return;
+      e.preventDefault(); e.stopPropagation();
+      var b = inp.parentNode.querySelector('[data-mh="preguntar"]');
+      if (b) enviarPregunta(b, inp.getAttribute('data-preg'));
     });
     el.addEventListener('change', function (e) {
       var cb = e.target; if (!cb || cb.type !== 'checkbox') return;
@@ -75,6 +91,16 @@
       avisar({ id: id, on: cb.checked });
     });
     return el;
+  }
+
+  // Preguntar desde la fila: con texto, se envía a ESE consejero por el mismo camino que la caja de abajo; vacía, lo de siempre.
+  function enviarPregunta(b, persona) {
+    var a = api(); if (!a) return;
+    var fila = b.closest('.mh-fila'), inp = fila && fila.querySelector('input.mh-preg');
+    var texto = inp ? String(inp.value || '').trim() : '';
+    if (!texto) { a.preguntar(persona); if (inp) inp.focus(); return; }
+    var ok = a.preguntarTexto ? a.preguntarTexto(persona, texto) : (a.preguntar(persona), false);
+    if (ok !== false && inp) inp.value = '';
   }
 
   // Modo de voz: lee y escribe con AdmiraVoces (consejeros-voces.js); sin el módulo, directo en localStorage (misma clave).
@@ -108,9 +134,9 @@
     var h = '<section><h4>Consejeros · ' + esc(MESAS[gen] || gen) + '</h4>';
     if (!miembros.length && !vac.length) h += '<div class="mh-nota">La mesa aún no está lista.</div>';
     miembros.forEach(function (m) {
-      h += '<div class="mh-fila"><span class="mh-nom" title="' + esc(m.rol) + '"><b>' + esc(m.cargo) + '</b> · ' + esc(m.persona) + '</span>' +
-        '<button type="button" data-mh="preguntar" data-v="' + esc(m.persona) + '">Preguntar</button>' +
-        '<button type="button" data-mh="ficha" data-v="' + esc(m.persona) + '">Ficha</button></div>';
+      h += '<div class="mh-fila"><button type="button" class="mh-nom" data-mh="ficha" data-v="' + esc(m.persona) + '" title="Ver ficha" aria-label="Ver ficha de ' + esc(m.persona) + '"><b>' + esc(m.cargo) + '</b> · ' + esc(m.persona) + '</button>' +
+        '<button type="button" data-mh="preguntar" data-v="' + esc(m.persona) + '" title="Enviar la pregunta a ' + esc(m.persona) + '">Preguntar</button>' +
+        '<input type="text" class="mh-preg" data-preg="' + esc(m.persona) + '" placeholder="Escribe tu pregunta…" maxlength="500" autocomplete="off" aria-label="Pregunta para ' + esc(m.persona) + '"></div>';
     });
     vac.forEach(function (v) {
       h += '<div class="mh-fila mh-vac"><span class="mh-nom">🪑 <b>' + esc(v.cargo) + '</b> · Silla vacía</span><button type="button" disabled>Vacante</button></div>';
@@ -138,10 +164,27 @@
   }
   function pintar() {
     var el = document.getElementById(ID); if (!el || el.hidden) return;
-    var gen = mesa();
+    var gen = mesa(), prev = leerPreguntas(el);
     el.innerHTML = '<div class="mh-tit"><span>Menú H · Consejo</span><button type="button" data-mh="cerrar" aria-label="Cerrar">×</button></div>' +
       seccionMesa(gen) + seccionVoz() + seccionConsejeros(gen) + seccionGadgets(gen) + seccionAtajos();
     var mix = el.querySelector('input[data-mixto]'); if (mix) mix.indeterminate = true;
+    restaurarPreguntas(el, prev);
+  }
+  // Lo escrito en cada casilla (y el foco) sobrevive a los repintados del menú (gadgets, cambio de voz, de mesa…).
+  function leerPreguntas(el) {
+    var r = { v: {}, foco: null, ini: 0, fin: 0 };
+    el.querySelectorAll('input.mh-preg').forEach(function (i) {
+      r.v[i.getAttribute('data-preg')] = i.value;
+      if (document.activeElement === i) { r.foco = i.getAttribute('data-preg'); r.ini = i.selectionStart; r.fin = i.selectionEnd; }
+    });
+    return r;
+  }
+  function restaurarPreguntas(el, r) {
+    el.querySelectorAll('input.mh-preg').forEach(function (i) {
+      var k = i.getAttribute('data-preg');
+      if (r.v[k]) i.value = r.v[k];
+      if (r.foco === k) { try { i.focus({ preventScroll: true }); i.setSelectionRange(r.ini, r.fin); } catch (e) {} }
+    });
   }
   var vozEscucha = false;
   function abrir() {

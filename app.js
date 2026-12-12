@@ -5053,6 +5053,24 @@
             if (btn && currentVerb !== 'preguntar') selectVerb(btn);
             selectAgentByPersona(persona);
         },
+        /* Menú H (Carlos, 12-dic-2026 14:15): la pregunta escrita en la fila del consejero sale por el mismo camino
+           que la caja de abajo: se elige Preguntar + el consejero y se envía con sendMessage(). */
+        preguntarTexto: (persona, texto) => {
+            const t = String(texto || "").trim();
+            if (!t) return false;
+            const agent = COUNCIL.find(m => m.gen === currentGen && m.persona === persona);
+            if (!agent) return false;
+            const btn = document.querySelector('.verb-btn[data-verb="preguntar"]');
+            if (btn && currentVerb !== 'preguntar') selectVerb(btn);
+            selectAgentByPersona(persona);
+            const input = document.getElementById("action-input");
+            if (!input) return false;
+            const antes = input.value;
+            input.value = t;
+            sendMessage();
+            if (!input.value) input.value = antes;   // no se pierde lo que hubiera escrito abajo
+            return true;
+        },
         ficha: (persona) => openFichaConsejero(persona),
     };
     /* Puerta para el mapa: fija el tema y lanza el debate. Va por aquí y no desde

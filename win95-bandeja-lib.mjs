@@ -136,6 +136,8 @@ function recorta(s, max) {
 
 /** Título corto del asunto: frases reales del encargo, sin inventar. */
 export function titularBandeja(texto) {
+  // Las misiones del «Nuevo mensaje» llevan la marca técnica delante: no se enseña en el asunto (12-dic-2026).
+  texto = String(texto || "").replace(/^\s*\[win95-arquitecto\]\s*/, "");
   const t = sanear(texto);
   if (/uni[oó]n de los dos mundos/i.test(t)) return "Unión de los dos mundos";
   if (/gemelo digital taza/i.test(t)) return "Gemelo Digital Taza";
@@ -506,8 +508,27 @@ export function aplicarLeidos(emails, leidos) {
   return (emails || []).map((e) => ({ ...e, unread: !set.has(e.id) }));
 }
 
+/* 12-dic-2026: «10\.\d+\.» casaba con la etiqueta de cualquier encargo terminado en 10 («#8210.12.12») y retenía
+ * la bandeja ENTERA (Salida, Enviados y Eliminados vacíos en producción). Ahora solo direcciones con forma de IP. */
+const IP_PRIVADA = /(?<![\d.#])(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(?![\d.]*\d)/;
 export function contieneSecreto(s) {
-  return /192\.168\.|10\.\d+\.|100\.\d+\.\d+\.\d+|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(String(s || ""));
+  const t = String(s || "");
+  return IP_PRIVADA.test(t) || /192\.168\.\d|ssh-ed25519|BEGIN [A-Z ]*PRIVATE|ghp_|Bearer [A-Za-z0-9._-]{8,}/.test(t);
+}
+
+/** Retiene SOLO los correos con un posible secreto (antes se retenía la respuesta entera). */
+export function retenerSecretos(cuerpo) {
+  if (!cuerpo || typeof cuerpo !== "object" || !cuerpo.carpetas) return { cuerpo, retenidos: 0 };
+  let retenidos = 0;
+  const limpia = (arr) => (Array.isArray(arr) ? arr.filter((m) => { const malo = contieneSecreto(JSON.stringify(m)); if (malo) retenidos += 1; return !malo; }) : arr);
+  const c = cuerpo.carpetas;
+  const carpetas = { ...c };
+  for (const k of ["entrada", "salida", "enviados", "eliminados", "sin_publicar"]) carpetas[k] = limpia(c[k]);
+  if (Array.isArray(c.enviadosAgentes)) carpetas.enviadosAgentes = c.enviadosAgentes.map((a) => ({ ...a, items: Array.isArray(a.items) ? a.items.filter((m) => !contieneSecreto(JSON.stringify(m))) : a.items }));
+  if (!retenidos) return { cuerpo, retenidos: 0 };
+  if (c.conteo) carpetas.conteo = { ...c.conteo, entrada: carpetas.entrada.length, salida: carpetas.salida.length, enviados: carpetas.enviados.length, eliminados: carpetas.eliminados.length, sin_publicar: (carpetas.sin_publicar || []).length };
+  const aviso = [cuerpo.aviso, (retenidos === 1 ? "1 correo retenido" : retenidos + " correos retenidos") + " por precaución (posible secreto)."].filter(Boolean).join(" ");
+  return { cuerpo: { ...cuerpo, aviso, emails: carpetas.entrada, carpetas }, retenidos };
 }
 
 /** Instantánea real leída el 26-11-2026 vía MCP Jobs (encargo_estado / encargos_listar). Sin secretos. */

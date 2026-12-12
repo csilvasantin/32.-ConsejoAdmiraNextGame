@@ -297,6 +297,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #arq .arqpista .arqabrir{flex:none;display:flex;align-items:center;gap:3px;white-space:nowrap;color:#000}
 #arq .arqpista input{margin:0;width:12px;height:12px}
 #arq select{font:11px Tahoma,Arial,sans-serif;height:21px;border:0;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#arq input.arqasunto{background:#fff;color:#000;font:inherit;border:0;outline:0;box-sizing:border-box;width:100%}
 #arq .arqsub{height:19px;padding:2px 4px;background:#d4d0c8;color:#404040;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #arq textarea{position:absolute;left:6px;right:6px;top:206px;bottom:58px;resize:none;font:11px/14px Tahoma,Arial,sans-serif;padding:3px 5px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #arq .arqsg{position:absolute;left:6px;right:6px;top:96px;height:84px}
@@ -2848,7 +2849,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <!-- Nuevo mensaje del Arquitecto a un DeepAgent (Carlos t1463u, 28-11-2026) -->
     <div id="arq" class="win" style="left:110px;top:50px;width:460px;height:432px;display:none" aria-label="Nuevo mensaje a un DeepAgent">
       <div class="tb"><span data-ico="inbox"></span><span class="t">Nuevo mensaje - Misión para un DeepAgent</span><span class="x" data-min="arq">_</span><span class="x" data-max="arq" title="Maximizar">□</span><span class="x gap" data-close="arq">×</span></div>
-      <div class="arqf"><label for="arqAg">Para:</label><div class="arqsel"><select id="arqAg" aria-label="DeepAgent"><option value="trinity">Trinity</option><option value="neo">Neo</option><option value="morfeo">Morfeo</option><option value="oraculo">Oráculo</option></select><select id="arqEq" aria-label="Equipo donde se ejecuta"><option value="macstudio">MacStudio</option><option value="macmini">MacMini</option></select><select id="arqModo" aria-label="Modo: CLI o Desktop App"><option value="cli">CLI</option><option value="desktop">Desktop App</option></select></div><label>Asunto:</label><div class="arqsub" id="arqSub">Misión de Carlos Silva</div></div>
+      <div class="arqf"><label for="arqAg">Para:</label><div class="arqsel"><select id="arqAg" aria-label="DeepAgent"><option value="trinity">Trinity</option><option value="neo">Neo</option><option value="morfeo">Morfeo</option><option value="oraculo">Oráculo</option></select><select id="arqEq" aria-label="Equipo donde se ejecuta"><option value="macstudio">MacStudio</option><option value="macmini">MacMini</option></select><select id="arqModo" aria-label="Modo: CLI o Desktop App"><option value="cli">CLI</option><option value="desktop">Desktop App</option></select></div><label for="arqAsunto">Asunto:</label><input class="arqsub arqasunto" id="arqAsunto" type="text" maxlength="120" spellcheck="true" autocomplete="off" placeholder="Misión de Carlos Silva" title="Asunto del correo (opcional). Si lo dejas vacío se usa el automático, que sale del cuerpo o de la sugerencia."><div class="arqsub" id="arqSub" hidden>Misión de Carlos Silva</div></div>
       <select id="arqPara" aria-label="DeepAgent destinatario (clave de sugerencias)" style="display:none"><option value="trinity-macstudio">Trinity · MacStudio</option><option value="neo-macstudio">Neo · MacStudio</option><option value="morfeo-macmini">Morfeo · MacMini</option><option value="oraculo-macmini">Oráculo · MacMini</option></select>
       <div class="arqpista"><span id="arqPista" aria-live="polite">Elige DeepAgent, equipo y modo.</span><label class="arqabrir" title="Si la app de escritorio o la CLI está cerrada en ese equipo, abrirla al enviar"><input type="checkbox" id="arqAbrir" checked> Abrir si está cerrada</label></div>
       <div class="arqsg"><div class="arqsgh" id="arqSgH">Sugerencias del proyecto del DeepAgent…</div><div class="arqsgl" id="arqSgL" role="listbox" tabindex="0" aria-label="Misiones sugeridas para el DeepAgent"></div></div>
@@ -9776,7 +9777,7 @@ function wireMedia(){ return __mp.wireMedia.apply(this,arguments); }
    Entrada = done; Salida = en curso/pending; Enviados = encargos de consejeros;
    Eliminados = no acabadas (blocked/cancelled/failed…). Instantánea en
    #bandeja-fallback-seed; en vivo, GET /api/win95/bandeja cada 45 s. */
-var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[],sinPublicar:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0}, BANDEJA_ENTRADA=[], BANDEJA_SALIDA=[], ENVIADOS_AGENTES=[], SENT_AGENTE=null, SENT_HOY=true, SENT_OPEN=false, ARQ_OPEN=true, ARQ_ACTUALES_OPEN=true, ARQ_LEYENDAS_OPEN=false, ARQ_SEL=null;
+var MAILS=[], MAILBOX={entrada:[],salida:[],enviados:[],eliminados:[],sinPublicar:[]}, MSEL=0, mailLast=0, BANDEJA={at:0,loading:false,timer:0}, BANDEJA_ENTRADA=[], BANDEJA_SALIDA=[], BANDEJA_ELIMINADOS=[], ENVIADOS_AGENTES=[], SENT_AGENTE=null, SENT_HOY=true, SENT_OPEN=false, ARQ_OPEN=true, ARQ_ACTUALES_OPEN=true, ARQ_LEYENDAS_OPEN=false, ARQ_SEL=null;
 function bandejaFallback(){
   try{ var el=qs('#bandeja-fallback-seed'); return el?JSON.parse(el.textContent):null; }catch(e){ return null; }
 }
@@ -9899,8 +9900,8 @@ function updateTrayMail(){
 function aplicarBandeja(data){
   var cap=(data&&data.carpetas)||{};
   var entrada=cap.entrada||(data&&data.emails)||[];
-  BANDEJA_ENTRADA=entrada; BANDEJA_SALIDA=cap.salida||[];
-  var next=arqMailsEntrada().concat(emailsToMails(entrada,true));
+  BANDEJA_ENTRADA=entrada; BANDEJA_SALIDA=cap.salida||[]; BANDEJA_ELIMINADOS=cap.eliminados||[];
+  var next=arqMailsEntrada().concat(sinArq(emailsToMails(entrada,true)));
   var prev={}; MAILS.forEach(function(m){ if(m&&m.id) prev[m.id]=m; });
   var nuevos=0;
   next.forEach(function(m){
@@ -9911,12 +9912,12 @@ function aplicarBandeja(data){
   var selId=listaAhora[MSEL]&&listaAhora[MSEL].id;
   MAILS=next;
   MAILBOX.entrada=MAILS;
-  MAILBOX.salida=arqMailsSalida().concat(emailsToMails(cap.salida||[],false));
+  MAILBOX.salida=arqMailsSalida().concat(sinArq(emailsToMails(cap.salida||[],false)));
   MAILBOX.enviados=emailsToMails(cap.enviados||[],false);
   ENVIADOS_AGENTES=cap.enviadosAgentes&&cap.enviadosAgentes.length?cap.enviadosAgentes.map(function(a){ return {id:a.id,nombre:a.nombre,hoy:a.hoy||0,total:a.total||0}; }):agruparEnviadosCliente(MAILBOX.enviados);
   if(typeof renderSentTree==='function') renderSentTree();
   if(typeof renderArqTree==='function') renderArqTree();
-  MAILBOX.eliminados=emailsToMails(cap.eliminados||[],false);
+  MAILBOX.eliminados=arqMailsEliminados().concat(sinArq(emailsToMails(cap.eliminados||[],false)));
   MAILBOX.sinPublicar=emailsToMails(cap.sin_publicar||[],false);
   MSEL=0;
   var cur=mailList();
@@ -12100,10 +12101,15 @@ function arqMail(x,unread){
   var leidos=leidosBandeja();
   var Lc=window.Win95MisionesConsejeros;
   var cons=x.consejeroId?{id:x.consejeroId,nombre:x.consejero||'',cuenta:x.consejeroCuenta||null}:(Lc&&typeof Lc.resolverConsejeroMision==='function'?Lc.resolverConsejeroMision(x):{id:'',nombre:'',cuenta:null});
-  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||x.enviado||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.trabaja||((x.nombre||'')+' · '+(x.equipo||'')+(x.interfaz?' · '+x.interfaz:'')),entrega:x.entrega||'',interfaz:x.interfaz||'',trabaja:x.trabaja||'',accion:x.accion||'',enviado:x.enviado||'',auto:!!x.auto,directa:!!x.directa,tipoEs:x.tipoEs||'',origen:x.origen||'',agenteId:x.agenteId||agenteIdDe(x.nombre||x.para||''),nombre:x.nombre||'',equipo:x.equipo||'',consejero:cons.nombre||x.consejero||'',consejeroId:cons.id||x.consejeroId||'',consejeroCuenta:cons.cuenta!=null?cons.cuenta:x.consejeroCuenta,enviadoMs:x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,cuandoMs:x.cuandoMs||x.enviadoMs||0,hoy:mailEsHoy({hoy:x.hoy,cuandoMs:x.cuandoMs||x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,fecha:x.fecha||x.enviado||'',when:x.when||'',enviado:x.enviado||''})};
+  return {id:x.id,from:x.de||'',to:x.para||'',cc:'Carlos Silva',subj:x.asunto||'',when:x.when||'',fecha:x.fecha||x.enviado||'',body:x.cuerpo||'',unread:!!unread&&leidos.indexOf(x.id)<0,encargo:x.encargo||0,estado:x.estado||'',estadoEs:x.estadoEs||'',carpeta:'arq',capturas:x.capturas||[],arq:true,paraAg:x.trabaja||((x.nombre||'')+' · '+(x.equipo||'')+(x.interfaz?' · '+x.interfaz:'')),entrega:x.entrega||'',interfaz:x.interfaz||'',trabaja:x.trabaja||'',accion:x.accion||'',enviado:x.enviado||'',auto:!!x.auto,directa:!!x.directa,tipoEs:x.tipoEs||'',origen:x.origen||'',agenteId:x.agenteId||agenteIdDe(x.nombre||x.para||''),nombre:x.nombre||'',equipo:x.equipo||'',consejero:cons.nombre||x.consejero||'',consejeroId:cons.id||x.consejeroId||'',consejeroCuenta:cons.cuenta!=null?cons.cuenta:x.consejeroCuenta,enviadoMs:x.enviadoMs||0,inicio:x.inicio||'',fin:x.fin||'',inicioMs:x.inicioMs||0,finMs:x.finMs||0,cuandoMs:x.cuandoMs||x.enviadoMs||0,hoy:mailEsHoy({hoy:x.hoy,cuandoMs:x.cuandoMs||x.enviadoMs||0,inicioMs:x.inicioMs||0,finMs:x.finMs||0,fecha:x.fecha||x.enviado||'',when:x.when||'',enviado:x.enviado||''})};
 }
 function arqItems(){ return (ARQ.datos&&ARQ.datos.items)||[]; }
-function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='blocked'; }).map(function(x){ return arqMail(x,true); }); }
+/* Correo Admira (12-dic-2026): Entrada = hechas; las no acabadas (bloqueadas, anuladas…) van a Eliminados.
+   El mismo encargo también llega por /api/win95/bandeja: esa copia se quita (sinArq) para no duplicar. */
+var ARQ_ELIM_ESTADOS={blocked:1,cancelled:1,canceled:1,failed:1,error:1,expired:1,discarded:1};
+function arqMailsEntrada(){ return arqItems().filter(function(x){ return x.estado==='done'||x.estado==='terminado_sin_publicar'; }).map(function(x){ return arqMail(x,true); }); }
+function arqMailsEliminados(){ return arqItems().filter(function(x){ return !!ARQ_ELIM_ESTADOS[x.estado]; }).map(function(x){ return arqMail(x,false); }); }
+function sinArq(mails){ var ids={}; arqItems().forEach(function(x){ if(x&&x.encargo) ids[x.encargo]=1; }); return (mails||[]).filter(function(m){ return !(m&&m.encargo&&ids[m.encargo]); }); }
 function arqMailsSalida(){ return arqItems().filter(function(x){ return x.estado==='pending'||x.estado==='ack'||x.estado==='in_progress'; }).map(function(x){ return arqMail(x,false); }); }
 /* Capturas por la puerta (Carlos t145u, 30-11-2026): /api/win95/captura las sirve desde el mismo
    origen y con sesión. Nunca se cae a la URL externa directa (revisión de Morfeo #7979). */
@@ -12132,10 +12138,11 @@ function aplicarArq(d){
   // Rehace Entrada y Salida conservando lo leído y la selección.
   var listaAhora=mailList(), selId=listaAhora[MSEL]&&listaAhora[MSEL].id;
   var leidoAntes={}; MAILS.forEach(function(m){ if(m&&m.unread===false) leidoAntes[m.id]=1; });
-  MAILS=arqMailsEntrada().concat(emailsToMails(BANDEJA_ENTRADA,true));
+  MAILS=arqMailsEntrada().concat(sinArq(emailsToMails(BANDEJA_ENTRADA,true)));
   MAILS.forEach(function(m){ if(leidoAntes[m.id]) m.unread=false; });
   MAILBOX.entrada=MAILS;
-  MAILBOX.salida=arqMailsSalida().concat(emailsToMails(BANDEJA_SALIDA,false));
+  MAILBOX.salida=arqMailsSalida().concat(sinArq(emailsToMails(BANDEJA_SALIDA,false)));
+  MAILBOX.eliminados=arqMailsEliminados().concat(sinArq(emailsToMails(BANDEJA_ELIMINADOS,false)));
   var cur=mailList(); MSEL=0; if(selId){ for(var i=0;i<cur.length;i++){ if(cur[i].id===selId){ MSEL=i; break; } } }
   updateTrayMail();
   if(qs('#mail').style.display==='block') renderMail();
@@ -12219,6 +12226,7 @@ function arqSubject(){
   var ret=ms.length&&raw.trim()!==SUG.auto.trim()?' (retocada)':'';
   var sub=ms.length===1?ms[0].asunto+ret:ms.length>1?(ms.length+' misiones para '+(SUG.datos&&SUG.datos.agente||'el DeepAgent')+' · '+ms.map(function(x){ return x.titulo; }).join(' + ')+ret):(t?(t.length>60?t.slice(0,59)+'…':t):base);
   qs('#arqSub').textContent=sub.length>90?sub.slice(0,89)+'…':sub;
+  var ai=qs('#arqAsunto'); if(ai) ai.placeholder=sub.length>90?sub.slice(0,89)+'…':sub;
 }
 /* Sugerencias del «Nuevo mensaje» (Carlos t1213u y t1218u, 29-11-2026): 3 misiones del proyecto del DeepAgent elegido
    en «Para» (sus encargos abiertos, el roadmap a/b/c del proyecto o propuestas marcadas). Se marcan 1, 2 o las 3 como
@@ -12561,11 +12569,12 @@ function enviarArq(){
     if(envL&&envEq){ cuerpo.agente=envAg; cuerpo.equipo=envEq; cuerpo.entrega=envModo; cuerpo.abrir_si_cerrada=envAbrir; }
     if(CNT.cambio&&CNT.cambio.para===para&&CNT.cambio.tanda) cuerpo.cambiar=CNT.cambio.tanda;
     if(imagenes.length) cuerpo.imagenes=imagenes;
+    var asuIn=qs('#arqAsunto'), asu=asuIn?String(asuIn.value||'').replace(/\s+/g,' ').trim():''; if(asu) cuerpo.asunto=asu.slice(0,120);
     return fetch(ARQ_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify(cuerpo)})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
     .then(function(j){
       ARQ.enviando=false; btn.disabled=false;
-      if(j&&j.ok){ inp.value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; if(CNT.cambio){ if(CNT.aviso&&CNT.cambio.tanda===CNT.aviso.tanda) CNT.aviso=null; CNT.cambio=null; cntAvisoPintar(); cntAvisoCargar(); } sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+(j.modo?' · '+j.modo:'')+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); if(decision&&(decision.accion==='abrir-app'||decision.accion==='abrir-cli')) arqAbrirApp(decision,envAg,envEq); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
+      if(j&&j.ok){ inp.value=''; if(qs('#arqAsunto')) qs('#arqAsunto').value=''; SUG.marcadas=[]; SUG.auto=''; SUG.cache={}; if(CNT.cambio){ if(CNT.aviso&&CNT.cambio.tanda===CNT.aviso.tanda) CNT.aviso=null; CNT.cambio=null; cntAvisoPintar(); cntAvisoCargar(); } sugRender(); arqSubject(); st.textContent='Enviada a '+j.para+(j.modo?' · '+j.modo:'')+' · encargo '+j.etiqueta+' · pendiente de acuse'+(j.tanda&&j.tanda.aviso?' · '+j.tanda.aviso:(j.tanda?' · tanda elegida: empieza otra hora':'')); sfxDing(); loadArq(true); if(decision&&(decision.accion==='abrir-app'||decision.accion==='abrir-cli')) arqAbrirApp(decision,envAg,envEq); setTimeout(function(){ closeArq(); openMail(false); setMailView('arq'); },1200); }
       else st.textContent='No enviada: '+((j&&j.error)||'error');
     })
     .catch(function(e){ ARQ.enviando=false; btn.disabled=false; st.textContent='No enviada: '+(e&&e.message?e.message:'sin conexión (no se sabe si llegó; mira «Misiones a DeepAgents» antes de repetir).'); });
@@ -12579,6 +12588,7 @@ function wireArq(){
   qs('#arqSend').addEventListener('click',enviarArq);
   verAgWirePegar('arq','#arqClip','#arqFile');
   qs('#arqIn').addEventListener('input',arqSubject);
+  if(qs('#arqAsunto')) qs('#arqAsunto').addEventListener('keydown',function(e){ e.stopPropagation(); if(e.key==='Enter'){ e.preventDefault(); if(e.ctrlKey||e.metaKey) enviarArq(); else qs('#arqIn').focus(); } });
   qs('#arqIn').addEventListener('keydown',function(e){
     e.stopPropagation();
     var vacio=!String(this.value||'').trim(), hay=sugLista().length>0;

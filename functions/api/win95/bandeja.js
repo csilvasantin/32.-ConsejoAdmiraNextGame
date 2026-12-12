@@ -10,7 +10,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
-import { DEEPAGENTS_BANDEJA, CONSEJEROS_BANDEJA, construirBandeja, BANDEJA_FALLBACK, contieneSecreto } from "../../../win95-bandeja-lib.mjs";
+import { DEEPAGENTS_BANDEJA, CONSEJEROS_BANDEJA, construirBandeja, BANDEJA_FALLBACK, contieneSecreto, retenerSecretos } from "../../../win95-bandeja-lib.mjs";
 
 const CABECERAS = {
   "content-type": "application/json; charset=utf-8",
@@ -101,7 +101,7 @@ export async function construir({ env, fetchImpl, ahora } = {}) {
 export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   if (!(await autorizado(request, env, f))) return json({ ok: false, error: "sesion" }, 401);
-  const cuerpo = await construir({ env, fetchImpl: f });
+  const { cuerpo } = retenerSecretos(await construir({ env, fetchImpl: f }));
   const s = JSON.stringify(cuerpo);
   if (contieneSecreto(s)) {
     return json({ ok: true, generado: Date.now(), aviso: "La respuesta se ha retenido por precaución (posible secreto).", fuente: "admira.live", emails: BANDEJA_FALLBACK.emails });

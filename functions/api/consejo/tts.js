@@ -4,8 +4,16 @@
  * Devuelve audio/mpeg. Cacha por voz+texto. La clave XAI_API_KEY es un secreto
  * de Pages; nunca se envía al cliente. Si falta o falla, 503 y el cliente
  * cae a la síntesis del navegador sin bloquear la escena.
+ *
+ * Modo de voz (12-dic-2026, «Voz: Real / Robot»): el cliente manda modo:"real" (por defecto) o "robot".
+ *   · real  → si el consejero tiene un clon ACTIVO con consentimiento en consejeros-voces-reales.mjs, se usa;
+ *             si no hay clon, o xAI lo rechaza, se reintenta con su voz de serie de Grok (VOCES_GROK).
+ *   · robot → la voz es la del navegador y no se llama a xAI (409).
+ * Cabecera x-admira-voz: real-clon | real-serie | real-serie-fallback (el clon falló y habló la de serie).
+ * La caché se firma con el voice_id realmente usado, así que clon y serie nunca se mezclan.
  */
 import { resolver, limpiarTexto, TTS_URL, TTS_LANG } from "../../../consejeros-voces-grok.mjs";
+import { resolverReal } from "../../../consejeros-voces-reales.mjs";
 
 const METODOS = "GET, POST, OPTIONS";
 
@@ -38,6 +46,7 @@ async function leerPedido(request) {
       persona: url.searchParams.get("persona") || url.searchParams.get("quien") || "",
       text: url.searchParams.get("text") || url.searchParams.get("texto") || "",
       lang: url.searchParams.get("lang") || TTS_LANG,
+      modo: url.searchParams.get("modo") || "real",
     };
   }
   const body = await request.json();
@@ -45,6 +54,7 @@ async function leerPedido(request) {
     persona: (body && (body.persona || body.quien)) || "",
     text: (body && (body.text || body.texto)) || "",
     lang: (body && body.lang) || TTS_LANG,
+    modo: (body && body.modo) || "real",
   };
 }
 
@@ -60,7 +70,7 @@ export async function onRequestPost(ctx) {
   return sintetizar(ctx);
 }
 
-export async function sintetizar({ request, env, waitUntil }) {
+export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   const origin = request.headers.get("Origin") || "*";
   let pedido;
   try {
@@ -72,66 +82,79 @@ export async function sintetizar({ request, env, waitUntil }) {
   const texto = limpiarTexto(pedido.text);
   if (!voz) return json({ ok: false, error: "persona desconocida" }, 400, origin);
   if (!texto) return json({ ok: false, error: "texto vacío" }, 400, origin);
+  const modo = String(pedido.modo || "real").toLowerCase() === "robot" ? "robot" : "real";
+  if (modo === "robot") return json({ ok: false, error: "modo robot: la voz es la del navegador" }, 409, origin);
   const key = env && env.XAI_API_KEY;
   if (!key) return json({ ok: false, error: "tts no configurado" }, 503, origin);
 
   // xAI TTS acepta «en» (no «en-US»): normalizamos para que la voz salga en inglés de verdad (Carlos 19-11, t112u).
   let lang = String(pedido.lang || TTS_LANG).trim() || TTS_LANG;
   if (/^en([-_]|$)/i.test(lang)) lang = "en";
-  const firma = await hashKey([voz.voice_id, voz.speed, lang, texto].join("|"));
-  const cacheUrl = new Request("https://tts.admira.live/grok/v1/" + firma);
-  try {
-    const cache = typeof caches !== "undefined" ? caches.default : null;
-    if (cache) {
-      const hit = await cache.match(cacheUrl);
-      if (hit) return withCors(hit, origin, true);
+
+  // Candidatas por orden: clon activo (si lo hay) y la voz de serie. Los clones van a velocidad 1 (la velocidad de
+  // serie está afinada para las voces de serie).
+  const real = resolverReal(voz.slug, mapaReales);
+  const candidatas = [];
+  if (real) candidatas.push({ voice_id: real.voice_id, speed: 1, origen: "clon" });
+  candidatas.push({ voice_id: voz.voice_id, speed: voz.speed, origen: "serie" });
+
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  let fallo = 0;
+  for (let n = 0; n < candidatas.length; n++) {
+    const c = candidatas[n];
+    const firma = await hashKey([c.voice_id, c.speed, lang, texto].join("|"));
+    const cacheUrl = new Request("https://tts.admira.live/grok/v1/" + firma);
+    try {
+      if (cache) {
+        const hit = await cache.match(cacheUrl);
+        if (hit) return withCors(hit, origin, true);
+      }
+    } catch (e) {}
+
+    const r = await fetch(TTS_URL, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + key,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        text: texto,
+        voice_id: c.voice_id,
+        language: lang,
+        speed: c.speed,
+        text_normalization: true,
+      }),
+      signal: AbortSignal.timeout(20000),
+    }).catch((e) => e);
+
+    if (!r || r instanceof Error || !r.ok) {
+      fallo = r && !(r instanceof Error) ? r.status : 502;
+      continue;   // el clon falló: se prueba con la voz de serie
     }
-  } catch (e) {}
-
-  const r = await fetch(TTS_URL, {
-    method: "POST",
-    headers: {
-      authorization: "Bearer " + key,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      text: texto,
-      voice_id: voz.voice_id,
-      language: lang,
-      speed: voz.speed,
-      text_normalization: true,
-    }),
-    signal: AbortSignal.timeout(20000),
-  }).catch((e) => e);
-
-  if (!r || r instanceof Error || !r.ok) {
-    const status = r && !(r instanceof Error) ? r.status : 502;
-    return json({ ok: false, error: "tts no disponible" }, status >= 400 && status < 600 ? status : 502, origin);
+    const buf = await r.arrayBuffer();
+    if (!buf || buf.byteLength < 200) { fallo = 502; continue; }
+    const ctype = (r.headers.get("content-type") || "").includes("audio")
+      ? r.headers.get("content-type")
+      : "audio/mpeg";
+    const etiqueta = c.origen === "clon" ? "real-clon" : (real ? "real-serie-fallback" : "real-serie");
+    const resp = new Response(buf, {
+      status: 200,
+      headers: {
+        "content-type": ctype,
+        "cache-control": "public, max-age=86400",
+        "x-admira-voice": c.voice_id,
+        "x-admira-voz": etiqueta,
+        "x-admira-persona": voz.slug,
+        ...cors(origin),
+      },
+    });
+    try {
+      if (cache && waitUntil) waitUntil(cache.put(cacheUrl, resp.clone()));
+      else if (cache) await cache.put(cacheUrl, resp.clone());
+    } catch (e) {}
+    return resp;
   }
-
-  const buf = await r.arrayBuffer();
-  if (!buf || buf.byteLength < 200) {
-    return json({ ok: false, error: "audio vacío" }, 502, origin);
-  }
-  const ctype = (r.headers.get("content-type") || "").includes("audio")
-    ? r.headers.get("content-type")
-    : "audio/mpeg";
-  const resp = new Response(buf, {
-    status: 200,
-    headers: {
-      "content-type": ctype,
-      "cache-control": "public, max-age=86400",
-      "x-admira-voice": voz.voice_id,
-      "x-admira-persona": voz.slug,
-      ...cors(origin),
-    },
-  });
-  try {
-    const cache = typeof caches !== "undefined" ? caches.default : null;
-    if (cache && waitUntil) waitUntil(cache.put(cacheUrl, resp.clone()));
-    else if (cache) await cache.put(cacheUrl, resp.clone());
-  } catch (e) {}
-  return resp;
+  return json({ ok: false, error: "tts no disponible" }, fallo >= 400 && fallo < 600 ? fallo : 502, origin);
 }
 
 function withCors(resp, origin, cached) {

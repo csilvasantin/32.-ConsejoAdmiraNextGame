@@ -9,8 +9,9 @@ const hablar = html.slice(html.indexOf('function ssLeyHablar('), html.indexOf('f
 test('leyendas mudas por defecto: la frase arranca en modo texto y solo habla si el ratón está encima', () => {
   assert.match(hablar, /if\(lt\) ssBocaEmpezar\(lt,B\.MS_UNIDAD,'texto'\);/);
   assert.match(hablar, /if\(SS_OIR\.encima\) ssOirDecir\(F\);/);
-  assert.doesNotMatch(hablar, /synth\.speak/);
-  assert.match(bloque, /synth\.speak\(u\);/);
+  assert.doesNotMatch(hablar, /V\.speak|synth\.speak/);
+  assert.match(bloque, /V\.speak\(F\.ley\.voz,F\.frase,opts\)/);   // 12-dic: por AdmiraVoces (Real/Robot), no speechSynthesis directo
+  assert.doesNotMatch(bloque, /new SpeechSynthesisUtterance|synth\.speak/);
 });
 
 test('aviso para oír y zona amplia sobre retrato y nombre', () => {
@@ -32,5 +33,6 @@ test('clic en el nombre desbloquea el sonido (y quita el protector) y se recuerd
   assert.match(bloque, /ssOirMarcarDesbloqueado\(\);/);
   assert.match(bloque, /function ssOirSalir\(\)\{[\s\S]*ssOirCallar\(\)/);
   assert.match(bloque, /F\.seguirMudo/);
-  assert.doesNotMatch(bloque, /api\/consejo\/tts|AdmiraVoces\.speak/);
+  assert.match(bloque, /modo=V&&V\.modoDe\?V\.modoDe\(F\.ley\.voz\):'real'/);   // por defecto Real
+  assert.match(bloque, /opts=\{\s*modo:modo,/);
 });

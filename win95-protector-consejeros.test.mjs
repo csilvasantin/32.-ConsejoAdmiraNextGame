@@ -77,8 +77,8 @@ test('Win95: el protector de leyenda se arranca, se para, habla con la voz del n
   assert.match(html, /id="ssLeySub" aria-live="polite"/);
   assert.match(html, /else if\(String\(kind\)\.indexOf\('leyenda-'\)===0\) ssStartLey\(kind\);/);
   assert.match(html, /if\(SS\.ley\) ssStopLey\(\);/);
-  assert.match(html, /new SpeechSynthesisUtterance\(F\.frase\)/);   // t1579u: la voz solo suena al pasar el ratón o hacer clic en el nombre
-  assert.doesNotMatch(html.slice(html.indexOf('var SS_LEY='), html.indexOf('function ssStart(){')), /api\/consejo\/tts|AdmiraVoces\.speak/);
+  assert.match(html, /V\.speak\(F\.ley\.voz,F\.frase,opts\)/);   // t1579u: la voz solo suena al pasar el ratón o hacer clic en el nombre; 12-dic: vía AdmiraVoces (Real/Robot)
+  assert.doesNotMatch(html.slice(html.indexOf('var SS_LEY='), html.indexOf('function ssStart(){')), /new SpeechSynthesisUtterance|synth\.speak/);
   assert.match(html, /import \* as Win95ProtectorLey from '\/win95-protector-consejeros-lib\.mjs/);
   assert.match(html, /#ssLey \.ss-tv-tapa,#ssTv \.ss-tv-tapa\{/);
 });

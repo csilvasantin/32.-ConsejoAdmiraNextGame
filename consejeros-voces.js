@@ -25,12 +25,21 @@
  *   AdmiraVoces.stop()
  *   AdmiraVoces.profile("Walt Disney")      → { voice, rate, pitch, lang, … }
  *   AdmiraVoces.portadaOn()                  → ¿locutar las respuestas en la portada?
+ *
+ * MODO DE VOZ «Real / Robot» (12-dic-2026, Carlos t35u/t36u), global y por consejero, recordado en este navegador:
+ *   · Real  (por defecto) → voz Grok vía /api/consejo/tts con modo:"real" (el servidor usa el clon del consejero si
+ *     tiene uno activo con consentimiento; si no, su voz de serie de Grok; si xAI falla, cae a la voz del navegador).
+ *   · Robot → la voz del navegador (speechSynthesis), el robot de siempre, sin llamar al servidor.
+ *   localStorage: admira_voz_modo (global) y admira_voz_modo_<slug> (por consejero; vacío = el global).
+ *   AdmiraVoces.modoGlobal() · setModoGlobal(m) · modoPropio(p) · setModoDe(p, m|null) · modoDe(p) · motorDe(p)
+ *   opts.modo en speak() fuerza el modo en esa locución. onstart(perfil, info): info = { motor:"grok"|"navegador", audio, duracionMs }.
  */
 (function (root) {
   "use strict";
 
   var LS_KEY = "admira_voces_v1";
   var LS_PORTADA = "admira_voces_portada";
+  var LS_MODO = "admira_voz_modo";   // + "_<slug>" por consejero
   var SHARED_URL = "https://api.yokup.com/prefs/customize";
 
   function slug(s) {
@@ -397,8 +406,34 @@
     return out;
   }
 
+  // ── Modo de voz Real / Robot ───────────────────────────────────────────────
+  var MODOS = ["real", "robot"];
+  var modoListeners = [];
+  function modoValido(m) { m = String(m == null ? "" : m).toLowerCase(); return MODOS.indexOf(m) >= 0 ? m : ""; }
+  function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
+  function modoGlobal() { return modoValido(lsGet(LS_MODO)) || "real"; }
+  function claveModo(persona) { var c = BY_SLUG[slug(persona)]; return LS_MODO + "_" + (c ? c.slug : slug(persona)); }
+  function modoPropio(persona) { return modoValido(lsGet(claveModo(persona))); }   // "" = el global
+  function modoDe(persona) { return modoPropio(persona) || modoGlobal(); }
+  function avisarModo() { modoListeners.slice().forEach(function (f) { try { f(); } catch (e) {} }); }
+  function setModoGlobal(m) {
+    var v = modoValido(m);
+    try { if (v && v !== "real") root.localStorage.setItem(LS_MODO, v); else root.localStorage.removeItem(LS_MODO); } catch (e) {}
+    avisarModo();
+    return modoGlobal();
+  }
+  function setModoDe(persona, m) {
+    var v = modoValido(m), k = claveModo(persona);
+    try { if (v) root.localStorage.setItem(k, v); else root.localStorage.removeItem(k); } catch (e) {}
+    avisarModo();
+    return modoDe(persona);
+  }
+  function onModo(f) { if (typeof f === "function") modoListeners.push(f); }
+  function motorDe(persona) { return modoDe(persona) === "robot" ? "navegador" : (puedeGrok() ? "grok" : "navegador"); }
+
   var current = null;
   var currentAudio = null;
+  var currentAbort = null;
   function hayLocucion() {
     try {
       if (currentAudio && !currentAudio.paused && !currentAudio.ended) return true;
@@ -414,6 +449,8 @@
   function stop() {
     current = null;
     pararAudio();
+    try { if (currentAbort) currentAbort.abort(); } catch (e) {}
+    currentAbort = null;
     try { if (synth) synth.cancel(); } catch (e) {}
   }
   function puedeGrok() {
@@ -431,7 +468,8 @@
   function hablarGrok(persona, texto, opts, token) {
     var ac = typeof root.AbortController === "function" ? new root.AbortController() : null;
     var to = root.setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} }, 8000);
-    var cuerpo = { persona: persona, text: texto, lang: (opts && opts.lang) || "es-ES" };  // Escena 0 (Carlos 19-11): opts.lang "en-US" para voces en inglés
+    currentAbort = ac;
+    var cuerpo = { persona: persona, text: texto, lang: (opts && opts.lang) || "es-ES", modo: "real" };  // Escena 0 (Carlos 19-11): opts.lang "en-US" para voces en inglés
     return root.fetch(ttsUrl(), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -450,7 +488,12 @@
         currentAudio = a;
         var url = URL.createObjectURL(blob);
         a.src = url;
-        a.onplay = function () { if (current === token && opts.onstart) opts.onstart(profile(persona)); };
+        a.onplay = function () {
+          if (current === token && opts.onstart) {
+            var dur = isFinite(a.duration) && a.duration > 0 ? Math.round(a.duration * 1000) : 0;
+            opts.onstart(profile(persona), { motor: "grok", audio: a, duracionMs: dur });
+          }
+        };
         a.onended = function () {
           if (currentAudio === a) currentAudio = null;
           try { URL.revokeObjectURL(url); } catch (e) {}
@@ -505,7 +548,7 @@
       u.lang = enIngles ? String(opts.lang) : (p.lang || "es-ES");
       u.rate = p.rate; u.pitch = p.pitch;
       if (opts.volume != null) u.volume = opts.volume;
-      u.onstart = function () { if (!started) { started = true; if (opts.onstart) opts.onstart(p); } };
+      u.onstart = function () { if (!started) { started = true; if (opts.onstart) opts.onstart(p, { motor: "navegador" }); } };
       u.onboundary = function (e) {
         if (current !== token) return;
         if (typeof opts.onboundary !== "function") return;
@@ -533,7 +576,10 @@
   }
   function speak(persona, text, opts) {
     opts = opts || {};
-    var trozos = chunks(text, opts.max || (puedeGrok() ? 1200 : 220));
+    var c0 = casting(persona);
+    var modo = modoValido(opts.modo) || modoDe(c0 ? c0.persona : persona);
+    var usaGrok = modo !== "robot" && puedeGrok();
+    var trozos = chunks(text, opts.max || (usaGrok ? 1200 : 220));
     if (!trozos.length) {
       if (opts.onerror) opts.onerror(new Error("texto vacío"));
       return false;
@@ -542,7 +588,7 @@
     var quien = c ? c.persona : persona;
     // Carlo Bonomi (invitado de Escena 0) no está en el CASTING de los 16,
     // pero sí tiene voz Grok en el servidor.
-    if (!c && !puedeGrok()) {
+    if (!c && !usaGrok) {
       if (opts.onerror) opts.onerror(new Error("persona desconocida"));
       return false;
     }
@@ -550,7 +596,7 @@
     else current = null;
     var token = {}; current = token;
     var texto = trozos.join(" ");
-    if (puedeGrok()) {
+    if (usaGrok) {
       hablarGrok(quien, texto, opts, token);
       return true;
     }
@@ -593,15 +639,18 @@
     esMira: esMira, esVozFemenina: vozFemeninaEs,
     puedeHablar: function (persona) {
       if (!casting(persona)) return false;
+      var grok = modoDe(persona) !== "robot" && puedeGrok();   // en modo Robot solo cuenta la voz del navegador
       if (casting(persona).slug === "mira-murati") {
-        if (puedeGrok()) return true;
+        if (grok) return true;
         var pm = profile(persona);
         return vozFemeninaEs(pm && pm.voice);
       }
-      if (puedeGrok()) return true;
+      if (grok) return true;
       var p = profile(persona); return !!(p && p.voice);
     },
-    motor: function () { return puedeGrok() ? "grok" : "navegador"; },
+    motor: function (persona) { return persona ? motorDe(persona) : (modoGlobal() === "robot" ? "navegador" : (puedeGrok() ? "grok" : "navegador")); },
+    MODOS: MODOS, modoGlobal: modoGlobal, setModoGlobal: setModoGlobal, modoPropio: modoPropio, setModoDe: setModoDe,
+    modoDe: modoDe, motorDe: motorDe, onModo: onModo,
     _instalarParadaAlSalir: instalarParadaAlSalir, _pararAlSalir: pararAlSalir,
     _setVoicesForTest: setVoicesForTest, JOBS_SELLO: JOBS_SELLO,
   };

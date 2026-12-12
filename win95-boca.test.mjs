@@ -91,7 +91,8 @@ test('pintado: reposo deja el retrato tal cual; abrir baja la mandíbula y pinta
 test('Win95: el retrato se pinta en un lienzo con boca, modos texto, voz por palabras y audio', () => {
   assert.match(html, /<canvas id="ssLeyCv" width="256" height="256"/);
   assert.match(html, /import \* as Win95Boca from '\/win95-boca-lib\.mjs/);
-  assert.match(html, /u\.onboundary=function\(e\)\{/);
+  assert.match(html, /onboundary:function\(e\)\{/);   // modo Robot: la voz del navegador anuncia cada palabra
+  assert.match(html, /'voz\+duracion'/);   // modo Real: la boca sigue la duración del audio de Grok
   assert.match(html, /B\.alinear\(SS_BOCA\.reloj,e\.charIndex,performance\.now\(\)\)/);
   assert.match(html, /ssBocaEmpezar\(lt,B\.MS_UNIDAD,'texto'\)/);
   assert.match(html, /createAnalyser\(\)/);

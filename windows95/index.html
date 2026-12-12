@@ -623,7 +623,9 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #traySpk .mute{position:absolute;left:3px;top:3px;width:12px;height:12px;border:2px solid #e00000;border-radius:50%;display:none}
 #traySpk .mute::after{content:'';position:absolute;left:3px;top:-1px;width:2px;height:10px;background:#e00000;transform:rotate(45deg)}
 #traySpk.muted .mute{display:block}
-#volpop{right:2px;bottom:28px;width:74px;height:150px;display:none;z-index:6500;text-align:center}
+#volpop{right:2px;bottom:28px;width:74px;height:174px;display:none;z-index:6500;text-align:center}
+#volpop .vv{position:absolute;left:0;right:0;bottom:32px;white-space:nowrap;cursor:default;font-size:11px}
+#volpop .vv b{font-weight:normal;text-decoration:underline}
 #volpop.open{display:block}
 #volpop .vt{padding-top:6px}
 .vtrk{position:absolute;left:28px;top:28px;width:24px;height:86px}
@@ -3097,6 +3099,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <button class="btn" type="button" id="dispSsPrev">Vista previa</button>
           </div>
           <div class="disp-wait"><span>Esperar:</span><input id="dispSsWait" type="number" min="1" max="99" value="5" aria-label="Minutos de espera"><span>minutos</span></div>
+          <div class="disp-row" id="dispSsVozRow">
+            <label for="dispVoz">Voz de los consejeros:</label>
+            <select id="dispVoz" aria-label="Voz de los consejeros: Real o Robot">
+              <option value="real">Real (voz Grok)</option>
+              <option value="robot">Robot (voz del navegador)</option>
+            </select>
+          </div>
+          <p class="hint" id="dispVozHint">Real: voz Grok del servidor (con su clon cuando lo tenga). Robot: la voz del navegador. Cada consejero puede tener la suya en /voces.</p>
           <div class="disp-row" id="dispSsPcRow">
             <label for="dispSsPc">Pantalla de este ordenador:</label>
             <select id="dispSsPc" aria-label="Pantalla de este ordenador para el Player de admira.tv">
@@ -3466,7 +3476,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi2" id="tm-props">Propiedades</div>
   </div>
   <div id="trayAviso" role="status" aria-live="polite" hidden></div>
-  <div id="volpop" class="win"><div class="vt">Volumen</div><div class="vtrk" id="vtrk"><div class="groove"></div><div class="knob"></div></div><div class="vm" id="vmuteL"><span class="chk" id="vmute"></span>Silencio</div></div>
+  <div id="volpop" class="win"><div class="vt">Volumen</div><div class="vtrk" id="vtrk"><div class="groove"></div><div class="knob"></div></div><div class="vv" id="vvozL" title="Voz de los consejeros: Real (voz Grok) o Robot (voz del navegador)">Voz: <b id="vvoz">Real</b></div><div class="vm" id="vmuteL"><span class="chk" id="vmute"></span>Silencio</div></div>
 
   <div id="cta" class="tip">Toca la pantalla: ¡pruébalo tú!</div>
   <div id="hint" class="tip"></div>
@@ -12828,6 +12838,9 @@ function buildVolPop(){
   function end(){ if(drag){ drag=false; sfxDing(); } }   // el «ding» de comprobación al soltar, como en el 95
   trk.addEventListener('pointerup',end); trk.addEventListener('pointercancel',end);
   qs('#vmuteL').addEventListener('click',function(){ SYSVOL.muted=!SYSVOL.muted; applySysVol(); });
+  qs('#vvozL').addEventListener('click',function(){ vozModoPoner(vozModoGlobal()==='robot'?'real':'robot'); });
+  var selV=qs('#dispVoz'); if(selV) selV.addEventListener('change',function(){ vozModoPoner(selV.value); });
+  vozModoUi();
   qs('#traySpk').addEventListener('click',function(){ place(); qs('#volpop').classList.toggle('open'); });
   stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#volpop,#traySpk')) qs('#volpop').classList.remove('open'); },true);
   place(); applySysVol();
@@ -12912,17 +12925,32 @@ function ssStopTv(){
 }
 /* Protectores de los consejeros LEYENDA (Carlos 12-dic-2026, t1577u): retrato del consejero y, en primera persona y
    con subtítulos, lo último que ha hecho. Solo datos reales: su bandeja pública de encargos y su latido, leídos al activarse
-   y de nuevo en cada vuelta. Voz: la del NAVEGADOR (gratis) con el casting de consejeros-voces.js; no se pide la voz Grok de
-   pago del servidor. Sin voz del consejero en este ordenador, solo subtítulos. */
+   y de nuevo en cada vuelta. Voz (12-dic-2026, t35u/t36u): AdmiraVoces.speak con el modo «Voz: Real / Robot» (por defecto Real =
+   voz Grok del servidor, con su clon si lo tiene; Robot = la voz del NAVEGADOR). Sin voz del consejero, solo subtítulos. */
 var SS_LEY={tok:0,timer:0,voz:''};
 function ssLeyLib(){ return window.Win95ProtectorLey||null; }
 function ssLeyVoces(){
   return new Promise(function(res){
     if(window.AdmiraVoces) return res(window.AdmiraVoces);
-    var s=document.createElement('script'); s.src='/consejeros-voces.js?v=20261212-protector';
+    var s=document.createElement('script'); s.src='/consejeros-voces.js?v=20261212-voz-modo';
     s.onload=function(){ res(window.AdmiraVoces||null); }; s.onerror=function(){ res(null); };
     document.head.appendChild(s);
   });
+}
+/* Modo de voz «Real / Robot» (12-dic-2026): se lee y se guarda en localStorage con las MISMAS claves que consejeros-voces.js
+   (admira_voz_modo global; admira_voz_modo_<slug> por consejero), sin necesidad de cargar el módulo. */
+function vozModoGlobal(){ try{ return localStorage.getItem('admira_voz_modo')==='robot'?'robot':'real'; }catch(_){ return 'real'; } }
+function vozModoPoner(m){
+  m=m==='robot'?'robot':'real';
+  try{ if(m==='robot') localStorage.setItem('admira_voz_modo','robot'); else localStorage.removeItem('admira_voz_modo'); }catch(_){}
+  try{ ssVozParar(); }catch(_){}
+  vozModoUi();
+  return m;
+}
+function vozModoUi(){
+  var m=vozModoGlobal(), a=qs('#vvoz'), b=qs('#dispVoz');
+  if(a) a.textContent=m==='robot'?'Robot':'Real';
+  if(b&&b.value!==m) b.value=m;
 }
 /* Boca que habla (Carlos 12-dic-2026, t1578u: «un Monkey Island del 2027»). La forma de la boca sale de la línea de
    tiempo de visemas de cada frase (win95-boca-lib.mjs). Modo «texto»: reloj estimado, al ritmo del subtítulo. Modo «voz»:
@@ -12995,7 +13023,7 @@ function ssLeyHablar(ley,frase,tok,done){
   var ms=Math.max(2600, estim+700);   /* el subtítulo dura lo que dura la boca, más una pausa */
   var F={ley:ley,frase:frase,tok:tok,lt:lt,ms:ms,t0:performance.now(),voz:false,finRef:function(){ return fin; }};
   SS_OIR.frase=F;
-  function ok(){ if(fin) return; fin=true; clearTimeout(t); F.parado=true; clearTimeout(SS_OIR.vozT); if(SS_OIR.frase===F){ SS_OIR.frase=null; if(F.voz){ try{ window.speechSynthesis.cancel(); }catch(_){} } } ssBocaParar(); if(tok===SS_LEY.tok) setTimeout(function(){ if(tok===SS_LEY.tok) done(); },450); }
+  function ok(){ if(fin) return; fin=true; clearTimeout(t); F.parado=true; clearTimeout(SS_OIR.vozT); if(SS_OIR.frase===F){ SS_OIR.frase=null; if(F.voz){ ssVozParar(); } } ssBocaParar(); if(tok===SS_LEY.tok) setTimeout(function(){ if(tok===SS_LEY.tok) done(); },450); }
   F.ok=ok; F.pararReloj=function(){ clearTimeout(t); };
   F.seguirMudo=function(desde){
     /* vuelve al ritmo del texto desde donde iba la frase */
@@ -13009,43 +13037,63 @@ function ssLeyHablar(ley,frase,tok,done){
   t=setTimeout(ok,ms);
   if(SS_OIR.encima) ssOirDecir(F);
 }
+/* Corta ya la voz del protector (Real: el audio de Grok y su petición; Robot: speechSynthesis). */
+function ssVozParar(){
+  try{ if(window.AdmiraVoces&&window.AdmiraVoces.stop) window.AdmiraVoces.stop(); }catch(_){}
+  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
+}
 function ssOirDecir(F){
-  var V=window.AdmiraVoces, synth=window.speechSynthesis, p=null, B=ssBocaLib();
+  var V=window.AdmiraVoces, B=ssBocaLib(), box=qs('#ssLey'), lt=F&&F.lt, arranco=false, modo='real', p=null;
   if(!F||F.finRef()||F.voz||F.tok!==SS_LEY.tok) return;
-  try{ p=V&&V.profile?V.profile(F.ley.voz):null; }catch(_){}
-  var box=qs('#ssLey');
-  if(!p||!p.voice||!synth||!window.SpeechSynthesisUtterance){ if(box) box.setAttribute('data-voz','sin voz'); SS_OIR.habla=false; ssOirEstado(); return; }
-  var rate=p.rate||1, lt=F.lt, arranco=false;
-  try{
-    var u=new SpeechSynthesisUtterance(F.frase);
-    u.voice=p.voice; u.lang=p.lang||'es-ES'; u.rate=rate; u.pitch=p.pitch||1;
-    u.onstart=function(){ arranco=true; SS_OIR.habla=true; clearTimeout(SS_OIR.vozT); F.pararReloj(); ssOirEstado(); if(lt&&F.voz){ ssBocaEmpezar(lt,B.MS_UNIDAD/rate,'voz'); SS_BOCA.reloj.t0=performance.now(); } };
-    u.onboundary=function(e){
-      if(!F.voz||!lt||!SS_BOCA.reloj||(e&&e.name&&e.name!=='word')) return;
+  try{ modo=V&&V.modoDe?V.modoDe(F.ley.voz):'real'; p=V&&V.profile?V.profile(F.ley.voz):null; }catch(_){}
+  var puede=false; try{ puede=!!(V&&V.speak&&V.puedeHablar&&V.puedeHablar(F.ley.voz)); }catch(_){}
+  if(!puede){ if(box) box.setAttribute('data-voz','sin voz'); SS_OIR.habla=false; ssOirEstado(); return; }
+  var rate=(p&&p.rate)||1, tokV={};
+  F.vozTok=tokV; F.voz=true;
+  function vigente(){ return F.vozTok===tokV&&F.voz&&!F.finRef(); }
+  var opts={
+    modo:modo, lang:'es-ES',
+    onstart:function(perfil,info){
+      if(!vigente()) return;
+      arranco=true; SS_OIR.habla=true; clearTimeout(SS_OIR.vozT); F.pararReloj(); ssOirEstado();
+      var grok=!!(info&&info.motor==='grok');
+      if(lt){
+        /* Real: la boca sigue la DURACIÓN real del audio (reloj de visemas escalado a lo que dura el mp3).
+           Robot: ritmo del navegador y, palabra a palabra, onboundary realinea el reloj. */
+        var msU=B.MS_UNIDAD/rate, dur=grok&&info.duracionMs>0?info.duracionMs:0;
+        if(dur>0&&lt.total>0) msU=dur/lt.total;
+        ssBocaEmpezar(lt,msU,'voz'); SS_BOCA.reloj.t0=performance.now();
+        var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo',grok?'voz+duracion':'voz');
+      }
+      if(box){ box.setAttribute('data-voz',grok?'grok':((perfil&&perfil.voiceName)||'navegador')); box.setAttribute('data-voz-modo',modo); }
+    },
+    onboundary:function(e){
+      if(!vigente()||!lt||!SS_BOCA.reloj||(e&&e.name&&e.name!=='word')) return;
       B.alinear(SS_BOCA.reloj,e.charIndex,performance.now());
       var cv=qs('#ssLeyCv'); if(cv) cv.setAttribute('data-boca-modo','voz+palabras');
-    };
-    u.onend=function(){ if(F.voz) F.ok(); };
-    u.onerror=function(){ if(!F.voz) return; F.voz=false; SS_OIR.habla=false; ssOirEstado(); F.seguirMudo(); };
-    F.voz=true; F.u=u;
-    synth.speak(u);
-    if(box) box.setAttribute('data-voz',p.voice.name||'');
-    /* si en 1,2 s la voz no ha empezado, el navegador no deja sonar sin un clic */
-    clearTimeout(SS_OIR.vozT);
-    SS_OIR.vozT=setTimeout(function(){
-      if(arranco||!F.voz||F.finRef()) return;
-      var sonando=false; try{ sonando=!!synth.speaking; }catch(_){}
-      if(sonando){ arranco=true; SS_OIR.habla=true; ssOirEstado(); return; }
-      F.voz=false; SS_OIR.habla=false; try{ synth.cancel(); }catch(_){}
-      ssOirEstado();
-    },1200);
-  }catch(_){ F.voz=false; }
+    },
+    onend:function(){ if(vigente()) F.ok(); },
+    onerror:function(){ if(!vigente()) return; F.voz=false; SS_OIR.habla=false; ssOirEstado(); F.seguirMudo(); }
+  };
+  var lanzo=false;
+  try{ lanzo=V.speak(F.ley.voz,F.frase,opts); }catch(_){ lanzo=false; }
+  if(!lanzo){ if(F.vozTok===tokV){ F.voz=false; SS_OIR.habla=false; ssOirEstado(); } return; }
+  if(box) box.setAttribute('data-voz-modo',modo);
+  /* si no ha empezado a sonar a tiempo, el navegador no deja sonar sin un clic (Real espera a la petición al servidor) */
+  clearTimeout(SS_OIR.vozT);
+  SS_OIR.vozT=setTimeout(function(){
+    if(arranco||!F.voz||F.finRef()) return;
+    var sonando=false; try{ sonando=!!(window.speechSynthesis&&window.speechSynthesis.speaking); }catch(_){}
+    if(sonando){ arranco=true; SS_OIR.habla=true; ssOirEstado(); return; }
+    F.voz=false; SS_OIR.habla=false; ssVozParar();
+    ssOirEstado();
+  },modo==='robot'?1200:9000);
 }
 function ssOirCallar(){
   var F=SS_OIR.frase;
   clearTimeout(SS_OIR.vozT);
   SS_OIR.habla=false;
-  if(F&&F.voz){ F.voz=false; try{ window.speechSynthesis.cancel(); }catch(_){} F.seguirMudo(); }
+  if(F&&F.voz){ F.voz=false; ssVozParar(); F.seguirMudo(); }
   var box=qs('#ssLey'); if(box&&F) box.setAttribute('data-voz','mudo');
 }
 /* Zona para oír: retrato, nombre y aviso, con margen amplio. */
@@ -13096,7 +13144,7 @@ function ssLeyIr(delta){
   var lado=SS_FL.lado, vec=L.leyendaVecina(SS_OIR.ley.id,delta); if(!vec) return;
   ssFlCancelar();
   var F0=SS_OIR.frase; if(F0){ F0.voz=false; if(F0.pararReloj) F0.pararReloj(); }   // la frase vieja no toca la boca de la nueva
-  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
+  ssVozParar();
   clearTimeout(SS_LEY.timer); clearTimeout(SS_OIR.vozT);
   SS_OIR.frase=null; SS_OIR.habla=false; SS_OIR.encima=false; ssBocaParar();
   SS.kind=L.PREFIJO+vec.id;
@@ -13188,7 +13236,7 @@ function ssStopLey(){
   SS_LEY.tok++; clearTimeout(SS_LEY.timer); clearTimeout(SS_OIR.vozT);
   SS_OIR.encima=false; SS_OIR.habla=false; SS_OIR.frase=null; SS_OIR.prev=null; SS_OIR.camino=0;
   var bl=qs('#ssLey'); if(bl){ bl.classList.remove('oir-encima'); bl.classList.remove('oir-zona-cursor'); }
-  try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(_){}
+  ssVozParar();
   SS_BOCA.fin=true; SS_BOCA.reloj=null; SS_BOCA.nivel=null;
   var b=qs('#ssLey'); if(b) b.style.display='none';
   SS.ley=false;
@@ -15627,6 +15675,7 @@ function dispSyncUi(){
   dispPcHint();
   qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
   var fd0=qs('#dispFondo'); if(fd0) fd0.value=fondoLeer();
+  vozModoUi();
   DISP.dirty=false;
   if(typeof dispPreviewStart==='function') dispPreviewStart();
 }

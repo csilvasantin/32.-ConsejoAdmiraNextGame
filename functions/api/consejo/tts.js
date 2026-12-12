@@ -14,7 +14,7 @@
  *
  * Clones «mac» (12-dic-2026): la voz se genera en el Mac Studio (servidor AdmiraVoces, Chatterbox) a través de
  * Cloudflare Tunnel. Secretos de Pages: ADMIRA_VOZ_MAC_URL (https://voz.admira.live) y ADMIRA_VOZ_MAC_SECRET (cabecera
- * X-Admira-Voz-Secret). Solo español y hasta MAC_MAX_CHARS. Si el Mac no responde en MAC_TIMEOUT_MS, habla la voz de
+ * X-Admira-Voz-Secret). Español e inglés, hasta MAC_MAX_CHARS. Si el Mac no responde en MAC_TIMEOUT_MS, habla la voz de
  * serie (real-serie-fallback); el Mac termina igualmente y guarda el audio en su caché, así que la siguiente vez ya
  * sale el clon. Cabecera x-admira-voz: real-clon-mac.
  *
@@ -28,12 +28,12 @@ import { resolver, limpiarTexto, TTS_URL, TTS_LANG } from "../../../consejeros-v
 import { resolverReal } from "../../../consejeros-voces-reales.mjs";
 
 const METODOS = "GET, POST, OPTIONS";
-export const MAC_TIMEOUT_MS = 12000;      // referencia (~40 caracteres); el real crece con el texto
-export const MAC_TIMEOUT_MAX_MS = 20000;  // tope: el cliente espera hasta 24 s a Carlos (consejeros-voces.js)
+export const MAC_TIMEOUT_MS = 14000;      // referencia (~40 caracteres); el real crece con el texto
+export const MAC_TIMEOUT_MAX_MS = 22000;  // tope: el cliente espera hasta 26 s a Carlos (consejeros-voces.js)
 export const MAC_MAX_CHARS = 400;
-/** El Mac genera a ~2,5× tiempo real: ~6 s fijos + ~170 ms por carácter, con tope. */
+/** El Mac genera a ~2,5× tiempo real: ~7 s fijos + ~200 ms por carácter (con el Mac cargado, 63 caracteres llegaron a tardar 17 s), con tope. */
 export function macTimeoutMs(texto) {
-  return Math.min(MAC_TIMEOUT_MAX_MS, 6000 + 170 * String(texto || "").length);
+  return Math.min(MAC_TIMEOUT_MAX_MS, 7000 + 200 * String(texto || "").length);
 }
 
 function cors(origin) {

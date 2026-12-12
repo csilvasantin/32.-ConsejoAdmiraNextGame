@@ -76,10 +76,10 @@ for (const caso of ['caido', 'lento', '401']) {
   });
 }
 
-test('sin secretos del Mac, en inglés o con texto largo no se llama al Mac: voz de serie', async () => {
+test('sin secretos del Mac o con texto largo no se llama al Mac: voz de serie', async () => {
   for (const [cuerpo, env] of [
     [{ persona: 'carlos', text: 'Hola' }, { XAI_API_KEY: 'k' }],
-    [{ persona: 'carlos', text: 'Hello', lang: 'en' }, ENV],
+    [{ persona: 'carlos', text: 'Hello', lang: 'en' }, { XAI_API_KEY: 'k' }],
     [{ persona: 'carlos', text: 'a'.repeat(MAC_MAX_CHARS + 1) }, ENV],
   ]) {
     const { llamadas } = entorno();

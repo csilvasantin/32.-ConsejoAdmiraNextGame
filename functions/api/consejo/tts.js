@@ -17,6 +17,12 @@
  * X-Admira-Voz-Secret). Solo español y hasta MAC_MAX_CHARS. Si el Mac no responde en MAC_TIMEOUT_MS, habla la voz de
  * serie (real-serie-fallback); el Mac termina igualmente y guarda el audio en su caché, así que la siguiente vez ya
  * sale el clon. Cabecera x-admira-voz: real-clon-mac.
+ *
+ * Idioma (12-dic-2026, ajuste admira_idioma_consejeros 'es'|'en' del cliente): el cliente manda lang «es-ES» o «en-US».
+ *   · xAI: language «en» para inglés y «es-ES» para castellano (códigos BCP-47 de docs.x.ai; «es» a secas no existe).
+ *   · Mac: lang «en» | «es» a Chatterbox Multilingual con la MISMA referencia de Carlos (el acento en inglés puede
+ *     arrastrar algo del español). El inglés también va por el Mac; si falla, voz de serie de Grok en inglés.
+ *   · La caché (Pages y Mac) lleva el idioma en la firma: es/en nunca se mezclan. Cabecera x-admira-lang: es | en.
  */
 import { resolver, limpiarTexto, TTS_URL, TTS_LANG } from "../../../consejeros-voces-grok.mjs";
 import { resolverReal } from "../../../consejeros-voces-reales.mjs";
@@ -102,15 +108,19 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   const macSecret = env && env.ADMIRA_VOZ_MAC_SECRET ? String(env.ADMIRA_VOZ_MAC_SECRET) : "";
 
   // xAI TTS acepta «en» (no «en-US»): normalizamos para que la voz salga en inglés de verdad (Carlos 19-11, t112u).
-  let lang = String(pedido.lang || TTS_LANG).trim() || TTS_LANG;
-  if (/^en([-_]|$)/i.test(lang)) lang = "en";
+  // Castellano: «es-ES» (o «es-MX» si lo piden); «es» a secas no está en la lista de xAI.
+  let lang = String(pedido.lang || TTS_LANG).trim().replace("_", "-") || TTS_LANG;
+  if (/^en(-|$)/i.test(lang)) lang = "en";
+  else if (/^es-mx$/i.test(lang)) lang = "es-MX";
+  else if (/^es(-|$)/i.test(lang)) lang = "es-ES";
+  const idioma = lang === "en" ? "en" : "es";   // lo que entiende el Mac
 
   // Candidatas por orden: clon activo (si lo hay) y la voz de serie. Los clones van a velocidad 1 (la velocidad de
   // serie está afinada para las voces de serie).
   const real = resolverReal(voz.slug, mapaReales);
   const candidatas = [];
   if (real && real.tipo === "mac") {
-    if (macUrl && macSecret && /^es([-_]|$)/i.test(lang) && texto.length <= MAC_MAX_CHARS) {
+    if (macUrl && macSecret && (idioma === "en" || /^es(-|$)/i.test(lang)) && texto.length <= MAC_MAX_CHARS) {
       candidatas.push({ voice_id: "mac:" + real.voz, voz: real.voz, origen: "clon-mac" });
     }
   } else if (real && key) candidatas.push({ voice_id: real.voice_id, speed: 1, origen: "clon" });
@@ -122,6 +132,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   for (let n = 0; n < candidatas.length; n++) {
     const c = candidatas[n];
     const esMac = c.origen === "clon-mac";
+    // El idioma va en la firma (lang: «en» | «es-ES» | «es-MX»): es/en nunca comparten caché; las firmas en castellano no cambian.
     const firma = await hashKey((esMac ? [c.voice_id, lang, texto] : [c.voice_id, c.speed, lang, texto]).join("|"));
     const cacheUrl = new Request("https://tts.admira.live/" + (esMac ? "mac/v1/" : "grok/v1/") + firma);
     try {
@@ -130,6 +141,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
         if (hit) {
           const h = withCors(hit, origin, true);
           // La misma voz de serie puede venir cacheada de antes: la etiqueta dice lo que pasa AHORA.
+          h.headers.set("x-admira-lang", idioma);
           if (c.origen === "serie") h.headers.set("x-admira-voz", real ? "real-serie-fallback" : "real-serie");
           return h;
         }
@@ -140,7 +152,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
       ? await fetch(macUrl + "/tts", {
         method: "POST",
         headers: { "content-type": "application/json", "x-admira-voz-secret": macSecret },
-        body: JSON.stringify({ text: texto, voz: c.voz, lang: "es" }),
+        body: JSON.stringify({ text: texto, voz: c.voz, lang: idioma }),
         signal: AbortSignal.timeout(macTimeoutMs(texto)),
       }).catch((e) => e)
       : await fetch(TTS_URL, {
@@ -177,6 +189,7 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
         "x-admira-voice": c.voice_id,
         "x-admira-voz": etiqueta,
         "x-admira-persona": voz.slug,
+        "x-admira-lang": idioma,
         ...cors(origin),
       },
     });

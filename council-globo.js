@@ -45,6 +45,8 @@
   const LATIDO_URL = (root && root.ADMIRA_LATIDO_URL) || 'https://mcp.admira.live/consejeros/latido';
   const LATIDO_MS = 2000;
   const COLORES = { trabajando: '#e23d3d', libre: '#3ddc84', desconocido: '#ffd60a' };
+  /* Estado de la última misión (Carlos, 13-dic-2026 12:23): verde acabada, rojo sin acabar, amarillo en ello; sin dato, caja neutra. */
+  const CIERRES = { 'en-curso': { color: '#ffd60a', texto: 'EN CURSO' }, hecha: { color: '#3ddc84', texto: 'ACABADA' }, abierta: { color: '#e23d3d', texto: 'SIN ACABAR' } };
   const PAPEL = {
     leyendas: {
       'Steve Jobs': { activo: true, sobre: 'papel', puntos: [[18.162, 75.391], [21.397, 76.432], [25.588, 76.302], [27.5, 72.396], [29.559, 72.005], [30.147, 69.141], [25.662, 68.49], [25.588, 67.708], [24.338, 67.708], [23.971, 68.49], [21.324, 72.005], [20.074, 71.615]], flecha: { x: 10.368, y: 39.583 }, x: 24.154, y: 72.07, w: 11.985, h: 8.724 },
@@ -80,6 +82,11 @@
 #papel-halos .consejero-ranking .ranking-ahora{font-weight:600;font-size:10px;line-height:1.25;letter-spacing:.01em;max-width:100%;width:100%;margin-top:2px;overflow:hidden;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;opacity:.9}
 #papel-halos .consejero-ranking .ranking-ahora.is-ultimo{opacity:.55}
 #papel-halos .consejero-ranking .ranking-mision{font-weight:600;font-size:9px;line-height:1.3;letter-spacing:.01em;max-width:100%;width:100%;margin-top:2px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;opacity:.95}
+#papel-halos .consejero-ranking[data-cierre=en-curso]{color:#ffd60a;border-color:#ffd60a}
+#papel-halos .consejero-ranking[data-cierre=hecha]{color:#3ddc84;border-color:#3ddc84}
+#papel-halos .consejero-ranking[data-cierre=abierta]{color:#e23d3d;border-color:#e23d3d}
+#papel-halos .consejero-ranking .ranking-estado{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font:800 8px/1.2 "Press Start 2P",ui-monospace,monospace;letter-spacing:.04em;flex:0 0 auto}
+#papel-halos .consejero-ranking .ranking-estado::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 4px currentColor;flex:0 0 auto}
 #papel-halos .consejero-ranking{cursor:default}
 #papel-halos .consejero-ranking.is-detalle{border-width:2px;box-shadow:3px 3px 0 #000,0 0 0 1px #ffd75e}
 #papel-halos .consejero-ranking .ranking-mac{width:auto;padding:0 5px;font:700 9px/18px "Press Start 2P",ui-monospace,monospace;margin-left:4px}
@@ -394,6 +401,10 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const vivo = latidoVigenteDe(entrada, ahoraS);
         s.proyecto = nombre ? { nombre: nombre.length > 60 ? (nombre.slice(0, 59).replace(/[\s·,;:.\-–—]+$/u, '') + '…') : nombre, vigente: vivo } : { nombre: null, vigente: false };
         s.estado = vivo ? 'trabajando' : 'libre';
+        const textoLatido = entrada ? String(entrada.mision || '').replace(/\s+/g, ' ').trim() : '';
+        const tieneMision = !!(textoLatido || (entrada && entrada.encargo));
+        s.cierre = vivo ? 'en-curso' : (tieneMision ? (entrada.modo === 'trabajando' ? 'abierta' : 'hecha') : ((s.ultimo && Number(s.ultimo.fin) > 0) ? 'hecha' : ''));
+        s.ultimaMision = !vivo && textoLatido ? textoLatido : '';
         const frase = vivo ? String((entrada && entrada.mision) || '').replace(/\s+/g, ' ').trim() : '';
         s.frase = frase || null;
         if (vivo) {
@@ -476,6 +487,13 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
     const ref = String((m && m.ref) || '').trim();
     const corto = ref && /#\d+/.test(ref) ? ref.match(/#\d+/)[0] : ref;
     return (corto && t) ? (corto + ' · ' + t) : (t || corto);
+  }
+  /* Estado de la última misión: lo calcula el servidor (cierreMision) y el latido en vivo lo renueva en aplicarLatido. */
+  function cierreDe(silla) {
+    if (!silla) return '';
+    if (silla.cierre === 'en-curso' || silla.cierre === 'hecha' || silla.cierre === 'abierta') return silla.cierre;
+    if (silla.estado === 'trabajando') return 'en-curso';
+    return silla.ultimo && Number(silla.ultimo.fin) > 0 ? 'hecha' : '';
   }
   function llevaHalo() { return false; }
   function flechaSvg(puesto) {
@@ -659,7 +677,17 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const elegida = pos > 0 ? misiones[pos - 1] : null;
         const det = enDetalle(persona);
         if (det) lab.classList.add('is-detalle');
-        const frase = elegida ? textoMision(elegida) : (det ? 'Sin misiones hoy' : fraseMisionDe(silla));
+        let frase = elegida ? textoMision(elegida) : (det ? 'Sin misiones hoy' : fraseMisionDe(silla));
+        /* Última misión a la vista aunque no esté en curso: «Última: …» (si la línea de arriba ya la dice, no se repite). */
+        const cierre = sinAgente ? '' : cierreDe(silla);
+        if (!frase && !det && !sinAgente && !/^Última:/.test(actual.texto)) {
+          const u = String((silla && (silla.ultimaMision || (silla.ultimo && silla.ultimo.titulo))) || '').replace(/\s+/g, ' ').trim();
+          if (u) frase = 'Última: ' + u;
+        }
+        if (cierre && CIERRES[cierre]) {
+          lab.setAttribute('data-cierre', cierre);
+          lab.classList.add('cierre-' + cierre);
+        } else { lab.setAttribute('data-cierre', 'neutro'); }
         if (elegida) {
           lab.classList.add('is-mision-elegida');
           lab.setAttribute('data-mision-pos', String(pos));
@@ -674,6 +702,12 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
           mis.textContent = frase;
           mis.title = frase;
           lab.appendChild(mis);
+        }
+        if (cierre && CIERRES[cierre]) {
+          const est = d.createElement('span');
+          est.className = 'ranking-estado';
+          est.textContent = CIERRES[cierre].texto;
+          lab.appendChild(est);
         }
         const fila = d.createElement('span');
         fila.className = 'ranking-fila';
@@ -726,7 +760,7 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const ahoraTit = (elegida ? ('Misión ' + pos + ' de ' + nMis) : actual.texto) + ' · ';
         const fraseTit = frase ? (frase + ' · ') : '';
         lab.title = det ? (nomTit + ahoraTit + fraseTit + 'Clic en ' + persona + ' o × para volver al resumen') : (nomTit + ahoraTit + fraseTit + 'Clic en ' + persona + ' para ver el detalle de sus misiones');
-        lab.setAttribute('aria-label', nomTit + ahoraTit + fraseTit + (cifra.textContent) + ' misiones de hoy de ' + persona);
+        lab.setAttribute('aria-label', nomTit + ahoraTit + fraseTit + (cierre && CIERRES[cierre] ? 'Estado: ' + CIERRES[cierre].texto.toLowerCase() + ' · ' : '') + (cifra.textContent) + ' misiones de hoy de ' + persona);
         /* t1294u: la caja no reacciona al clic (ni abre el Mac): solo sus botones. */
         lab.addEventListener('click', (e) => { e.stopPropagation(); });
         cromarCaja(lab, persona);
@@ -1599,5 +1633,5 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
   if (doc() && doc().readyState === 'loading') doc().addEventListener('DOMContentLoaded', arrancar);
   else arrancar();
 
-  root.CouncilGlobo = { cargar, pintarHalos, mostrar, ocultar, sillaDe, mapaEstados, estadoDe, proyectosDe, proyectoDe, proyectoActualDe, fraseMisionDe, cargarLatido, aplicarLatido, pasoProyecto, pasoMision, alternarDetalle, misionesDe, ponerMisiones, alternarMisiones, abrirCaja, cerrarCaja, repartirCajas, mostrarCarlosPersistente };
+  root.CouncilGlobo = { cierreDe, CIERRES, cargar, pintarHalos, mostrar, ocultar, sillaDe, mapaEstados, estadoDe, proyectosDe, proyectoDe, proyectoActualDe, fraseMisionDe, cargarLatido, aplicarLatido, pasoProyecto, pasoMision, alternarDetalle, misionesDe, ponerMisiones, alternarMisiones, abrirCaja, cerrarCaja, repartirCajas, mostrarCarlosPersistente };
 })(typeof window !== 'undefined' ? window : globalThis);

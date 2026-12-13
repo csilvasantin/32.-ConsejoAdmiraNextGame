@@ -23,7 +23,7 @@ test('cruz: en las cajas del PREVIEW, en la de pantalla completa y en la misión
   assert.match(mac, /mac-idea-caja-cruz mac-idea-max-cerrar/);
   assert.match(mac, /closest\('\.mac-idea-max-cerrar'\)/);
   assert.match(mac, /'admira:mac-idea:caja-oculta:'/);
-  assert.match(mac, /mac-idea-caja-restaurar/);   // botoncito retro para volver a mostrarlas
+  assert.doesNotMatch(mac, /mac-idea-caja-restaurar/);   // desde el 13-dic 09:48 se reabren desde la barra (Responsable / Misiones)
   assert.match(html, /\.mac-idea-caja-cruz \{/);
   assert.match(html, /\.mac-idea-pc-equipo\.oculta-usuario \{ display: none !important; \}/);
 });
@@ -54,6 +54,6 @@ test('barra de tiempo: botón reproducir/pausar a la izquierda del tiempo, pixel
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-cruz/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-cruz/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-frase/);
 });

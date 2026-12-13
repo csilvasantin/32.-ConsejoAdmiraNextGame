@@ -157,6 +157,9 @@ if [ "$NOVEDADES_JSON" != "[]" ]; then echo "  ✓ novedades: $NOVEDADES_JSON"; 
 # y una copia en /windows95/releases.json. Cada deploy añade el sello nuevo al historial ya publicado.
 node tools/win95-releases-append.mjs   --tmp "$TMP"   --version "$TMP/version.json"   --seed windows95/releases.json   --live-url "https://www.admira.live/releases.json"   --live-version-json "${VERSION_PUBLICADA:-}"
 
+# Historial de cambios del repositorio para los resúmenes del Calendario de Win95 (Carlos pt1588u, 13-dic-2026).
+node tools/calendario-historial.mjs "$TMP/calendario-historial.json" . || echo "  (sin historial de cambios para el Calendario)"
+
 # UN SITIO PUBLICADO, UN SOLO SELLO (MorfeoMacMini, 11-08-2026 · normas 07/09).
 # El sello de /version.json se leia de control/index.html, pero quien entra en / ve el
 # <meta> de index.html: dos ficheros distintos, y acabaron divergiendo. El 11-ago

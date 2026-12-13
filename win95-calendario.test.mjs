@@ -209,3 +209,44 @@ test("misiones del día: campo opcional guardado y deducción desde partes antig
   assert.match(misionesHtml(sinCampo, -1), /data-cal-mision="0"/);
   assert.match(misionesHtml({ fecha: "2026-12-10", resumen: "nada" }, -1), /Sin misiones registradas ese día/);
 });
+
+test("resúmenes por semana, mes y trimestre: periodos y suma de partes (pt1588u)", async () => {
+  const L = await import("./win95-calendario-lib.mjs");
+  assert.deepEqual(L.semanaIso("2026-12-13"), { anio: 2026, semana: 50, lunes: "2026-12-07", domingo: "2026-12-13" });
+  assert.equal(L.semanaIso("2027-01-01").semana, 53);
+  assert.equal(L.semanaIso("2026-01-01").anio, 2026);
+  const s = L.rangoResumen({ tipo: "semana", semana: "2026-W50" });
+  assert.equal(s.desde, "2026-12-07"); assert.equal(s.hasta, "2026-12-13");
+  const q1 = L.rangoResumen({ tipo: "trimestre", anio: "2026", q: "1" });
+  assert.equal(q1.desde, "2026-01-01"); assert.equal(q1.hasta, "2026-03-31"); assert.match(q1.titulo, /^Trimestre Q1 de 2026/);
+  const q4 = L.rangoResumen({ tipo: "trimestre", anio: "2026", q: "Q4" });
+  assert.equal(q4.desde, "2026-10-01"); assert.equal(q4.hasta, "2026-12-31");
+  assert.equal(L.rangoResumen({ tipo: "mes", mes: "2026-02" }).hasta, "2026-02-28");
+  assert.equal(L.rangoResumen({ tipo: "otro" }).ok, false);
+  const p11 = normalizarParte({ fecha: "2026-12-11", resumen: "a", kpis: [{ valor: "9", etiqueta: "encargos nuevos" }, { valor: "8", etiqueta: "encargos cerrados" }],
+    agentes: [{ agente: "Walt", texto: "Cerró #8192 y #8205, mejoras de PortAventuraNeXT." }], webs: [{ web: "admira.tv", visitas: 10 }, { web: "yokup.com", visitas: null }],
+    parado: [{ ref: "#8196", titulo: "Mando físico" }], mejoras: { a: { titulo: "A" }, b: { titulo: "B" }, c: { titulo: "C" } } }).parte;
+  const p12 = normalizarParte({ fecha: "2026-12-12", resumen: "b", kpis: [{ valor: "18", etiqueta: "encargos nuevos" }, { valor: "17", etiqueta: "encargos cerrados" }],
+    misiones: [{ numero: "#8208", titulo: "Mejoras de AdmiraNeXT", quien: "Lucas" }], webs: [{ web: "admira.tv", visitas: 20 }],
+    parado: [{ ref: "#8187", titulo: "Canal de Cypher" }], mejoras: { a: { titulo: "A2" } } }).parte;
+  p12.eleccion = { letra: "a", titulo: "A2", por: "Carlos" };
+  const r = L.agregarResumen(L.rangoResumen({ tipo: "semana", dia: "2026-12-09" }), [p12, p11], { cambios: [{ fecha: "2026-12-08", texto: "x" }, { fecha: "2026-11-01", texto: "fuera" }], publicaciones: [] });
+  assert.equal(r.diasPeriodo, 7); assert.equal(r.diasConParte, 2);
+  assert.equal(r.encargos.nuevos, 27); assert.equal(r.encargos.cerrados, 25);
+  assert.equal(r.misiones.length, 3);
+  assert.deepEqual(r.agentes.map((a) => [a.quien, a.total]), [["Walt", 2], ["Lucas", 1]]);
+  assert.equal(r.tramos.length, 7);
+  assert.equal(r.webs.find((w) => w.web === "admira.tv").suma, 30);
+  assert.equal(r.webs.find((w) => w.web === "admira.tv").media, 15);
+  assert.equal(r.webs.find((w) => w.web === "yokup.com").suma, null);
+  assert.equal(r.parado[0].ref, "#8187");
+  assert.equal(r.mejoras.find((m) => m.fecha === "2026-12-12").elegida.letra, "a");
+  assert.equal(r.historial.cambios, 1);
+  const marzo = L.agregarResumen(L.rangoResumen({ tipo: "mes", mes: "2026-03" }), [p11, p12], {});
+  assert.equal(marzo.diasConParte, 0); assert.equal(marzo.encargos.nuevos, null);
+  const { resumenHtml } = await import("./win95-calendario-ui.mjs");
+  assert.match(resumenHtml({ ok: true, ...marzo, primerParte: "2026-12-11" }), /Sin partes guardados en este periodo/);
+  const h = resumenHtml({ ok: true, ...r });
+  assert.match(h, /Todas las misiones del periodo/);
+  assert.doesNotMatch(h.replace(/style="[^"]*"/g, ""), /%|tokens/i);
+});

@@ -108,3 +108,48 @@ vale una lista de textos. Si el parte no trae «misiones» (partes antiguos), el
 propio parte: de lo que dice cada agente («Cerró #8207, …», «Niobe, que cerró #8203 y #8204 (…)»,
 «contestados (#8213 a #8221, de 14:44 a 21:06)») y de «entregado». No se inventa nada: si el texto no da
 título, pone «Encargo cerrado».
+
+## Resúmenes por semana, mes y trimestre (Carlos pt1588u, 13-dic-2026)
+
+Carlos pidió resúmenes «semanales, mensuales y cuatrimestrales» y nombró Q1, Q2 y Q3: son trimestres
+naturales, y en la ventana se rotulan «Trimestre Q1» … «Trimestre Q4» (Q1 enero–marzo, Q2 abril–junio,
+Q3 julio–septiembre, Q4 octubre–diciembre).
+
+Arriba de la ventana hay cuatro pestañas: **Día**, **Semana**, **Mes** y **Trimestre**.
+- **Semana:** la rejilla añade a la izquierda el número de semana (semanas ISO, de lunes a domingo). Se
+  pulsa el número o cualquier día de esa semana. Las flechas ◀ ▶ pasan a la semana anterior o siguiente.
+- **Mes:** se pulsa el título del mes (subrayado de puntos). Las flechas cambian de mes, así que se puede
+  ver marzo, junio o cualquier otro.
+- **Trimestre:** la columna izquierda muestra el año con ◀ ▶ y los botones Trimestre Q1, Q2, Q3 y Q4.
+- En la columna izquierda, «Misiones de la semana / del mes / del trimestre» lista las misiones del periodo;
+  al pulsar una, el resumen de la derecha baja hasta ella.
+
+### Qué muestra el resumen
+Se calcula con reglas fijas sumando los partes diarios guardados del periodo. Sin IA y sin coste.
+- Días con parte sobre días del periodo; encargos nuevos y cerrados (suma de los contadores de cada parte;
+  «sin dato» si ningún parte los trae); número de misiones.
+- Barras de misiones por día (semana), por semana (mes) o por mes (trimestre).
+- Qué hizo cada agente: número de misiones y la lista, por autor.
+- Todas las misiones del periodo, agrupadas por día (semana) o por semana (mes y trimestre), con el campo
+  «misiones» o deducidas del parte si es antiguo.
+- Mejoras propuestas en cada parte y cuál eligió Carlos.
+- Webs: visitas sumadas y media por día con dato, solo con datos leídos; «sin dato» donde no los hay.
+- Lo que seguía parado al final del periodo: la lista «parado» del último parte del periodo.
+- **Historial de versiones y encargos del periodo**: publicaciones de admira.live (/releases.json, desde el
+  21-nov-2026) y cambios guardados en el repositorio (/calendario-historial.json, desde el 21-mar-2026).
+  Sirve para marzo, junio o los trimestres Q1 a Q3, que no tienen partes. Si no hay ni partes ni historial:
+  «Sin partes guardados en este periodo».
+- Sin cifras de consumo.
+
+### De dónde salen los datos
+Se usa un endpoint de lectura agregado, **GET /api/win95/calendario/resumen**, en vez de que el navegador
+lea el índice y cada parte: un trimestre son hasta 92 días, y así el navegador hace una sola petición y el
+servidor lee solo los partes del periodo (los días del índice que caen dentro). Misma protección que
+/api/win95/calendario: sesión de admira.live o token del Consejo. Solo lectura.
+- tipo=semana con dia=AAAA-MM-DD, o con semana=AAAA-Wss
+- tipo=mes con mes=AAAA-MM
+- tipo=trimestre con anio=AAAA y q=1, 2, 3 o 4
+
+/calendario-historial.json lo genera deploy.sh en cada publicación con tools/calendario-historial.mjs a
+partir del historial de git (sin fusiones). Quita correos, direcciones de red y cadenas que parezcan claves,
+y las frases con cifras de consumo. No se guarda en el repositorio.

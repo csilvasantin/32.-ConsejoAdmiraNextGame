@@ -344,3 +344,196 @@ export function misionesDelParte(parte) {
   }
   return out;
 }
+
+/* ---------- Resúmenes por semana, mes y trimestre (Carlos pt1588u, 13-dic-2026) ----------
+ * Carlos pidió resúmenes «semanales, mensuales y cuatrimestrales» y nombró Q1, Q2 y Q3: son trimestres
+ * naturales (Q1 enero–marzo, Q2 abril–junio, Q3 julio–septiembre, Q4 octubre–diciembre).
+ * Todo se calcula con reglas fijas a partir de los partes diarios guardados. Sin IA y sin coste.
+ */
+const utc = (f) => new Date(f + 'T12:00:00Z');
+const iso = (d) => d.toISOString().slice(0, 10);
+export function sumarDias(fecha, n) {
+  const d = utc(fecha); d.setUTCDate(d.getUTCDate() + n); return iso(d);
+}
+/** Semana ISO (lunes a domingo) de una fecha: { anio, semana, lunes, domingo }. */
+export function semanaIso(fecha) {
+  const f = fechaValida(fecha); if (!f) return null;
+  const d = utc(f);
+  const dow = (d.getUTCDay() + 6) % 7;
+  const lunes = sumarDias(f, -dow);
+  const jueves = utc(sumarDias(lunes, 3));
+  const anio = jueves.getUTCFullYear();
+  const cuatroEnero = new Date(Date.UTC(anio, 0, 4));
+  const lunesSemana1 = sumarDias(iso(cuatroEnero), -((cuatroEnero.getUTCDay() + 6) % 7));
+  const semana = 1 + Math.round((utc(lunes) - utc(lunesSemana1)) / (7 * 86400000));
+  return { anio, semana, lunes, domingo: sumarDias(lunes, 6) };
+}
+const dm = (f) => (+f.slice(8, 10)) + '-' + MESES_CORTOS[+f.slice(5, 7) - 1];
+
+/** Periodo pedido: { ok, tipo, desde, hasta, titulo, clave } o { ok:false, error }. */
+export function rangoResumen(q) {
+  const tipo = String((q && q.tipo) || '').toLowerCase();
+  if (tipo === 'semana') {
+    let f = fechaValida(q.dia);
+    if (!f && /^\d{4}-W\d{1,2}$/i.test(String(q.semana || ''))) {
+      const [a, s] = String(q.semana).toUpperCase().split('-W').map(Number);
+      if (s < 1 || s > 53) return { ok: false, error: 'semana no válida' };
+      const s1 = semanaIso(a + '-01-04');
+      f = sumarDias(s1.lunes, (s - 1) * 7);
+      if (semanaIso(f).anio !== a) return { ok: false, error: 'semana no válida' };
+    }
+    if (!f) return { ok: false, error: 'falta el día (dia=AAAA-MM-DD) o la semana (semana=AAAA-Wss)' };
+    const s = semanaIso(f);
+    return { ok: true, tipo, desde: s.lunes, hasta: s.domingo, anio: s.anio, semana: s.semana,
+      clave: s.anio + '-W' + String(s.semana).padStart(2, '0'),
+      titulo: 'Semana ' + s.semana + ' · del ' + dm(s.lunes) + ' al ' + dm(s.domingo) + ' de ' + s.domingo.slice(0, 4) };
+  }
+  if (tipo === 'mes') {
+    const m = mesValido(q.mes); if (!m) return { ok: false, error: 'falta el mes (mes=AAAA-MM)' };
+    const ultimo = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+    return { ok: true, tipo, desde: m + '-01', hasta: m + '-' + String(ultimo).padStart(2, '0'), mes: m, clave: m, titulo: tituloMes(m) };
+  }
+  if (tipo === 'trimestre') {
+    const anio = +q.anio; const t = /^Q?([1-4])$/i.exec(String(q.q || q.trimestre || ''));
+    if (!(anio >= 2020 && anio <= 2100) || !t) return { ok: false, error: 'faltan el año (anio=AAAA) y el trimestre (q=1..4)' };
+    const n = +t[1]; const m1 = (n - 1) * 3 + 1;
+    const desde = anio + '-' + String(m1).padStart(2, '0') + '-01';
+    const hasta = iso(new Date(Date.UTC(anio, m1 + 2, 0)));
+    return { ok: true, tipo, desde, hasta, anio, q: n, clave: anio + '-Q' + n,
+      titulo: 'Trimestre Q' + n + ' de ' + anio + ' · ' + MESES[m1 - 1] + ' a ' + MESES[m1 + 1] };
+  }
+  return { ok: false, error: 'tipo no válido (semana, mes o trimestre)' };
+}
+
+export function diasEntre(desde, hasta) {
+  const out = []; let f = desde;
+  while (f && f <= hasta && out.length < 400) { out.push(f); f = sumarDias(f, 1); }
+  return out;
+}
+
+const cifra = (v) => {
+  const m = /\d+(?:[.,]\d+)?/.exec(String(v == null ? '' : v));
+  return m ? Number(m[0].replace(',', '.')) : null;
+};
+function kpiDe(parte, re) {
+  const k = (Array.isArray(parte && parte.kpis) ? parte.kpis : []).find((x) => re.test(String((x && x.etiqueta) || '')));
+  return k ? cifra(k.valor) : null;
+}
+
+/**
+ * Agrega los partes diarios de un periodo.
+ * partes: lista de partes guardados (cualquier orden). historial: { publicaciones, cambios } ya filtrado o no.
+ */
+export function agregarResumen(rango, partes, historial = {}) {
+  const dias = diasEntre(rango.desde, rango.hasta);
+  const dentro = (f) => f >= rango.desde && f <= rango.hasta;
+  const ps = (Array.isArray(partes) ? partes : []).filter((p) => p && fechaValida(p.fecha) && dentro(p.fecha)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const conParte = new Set(ps.map((p) => p.fecha));
+
+  // Encargos nuevos y cerrados: suma de los contadores de cada parte; null si ningún parte los trae.
+  let nuevos = null, cerrados = null, partesConNuevos = 0, partesConCerrados = 0;
+  for (const p of ps) {
+    const n = kpiDe(p, /encargos?\s+nuevos?/i), c = kpiDe(p, /encargos?\s+cerrad[oa]s?/i);
+    if (n != null) { nuevos = (nuevos || 0) + n; partesConNuevos++; }
+    if (c != null) { cerrados = (cerrados || 0) + c; partesConCerrados++; }
+  }
+
+  // Misiones, con el campo «misiones» o deducidas del parte (partes antiguos).
+  const misiones = [];
+  for (const p of ps) for (const m of misionesDelParte(p)) misiones.push({ fecha: p.fecha, numero: m.numero || '', titulo: m.titulo || '', quien: m.quien || '', hora: m.hora || '' });
+
+  // Tramos para las barras: días en la semana, semanas en el mes, meses en el trimestre.
+  const tramos = [];
+  if (rango.tipo === 'semana') {
+    for (const f of dias) tramos.push({ clave: f, etiqueta: DIAS_SEMANA[(utc(f).getUTCDay() + 6) % 7] + ' ' + (+f.slice(8, 10)), desde: f, hasta: f });
+  } else if (rango.tipo === 'mes') {
+    for (const f of dias) {
+      const s = semanaIso(f);
+      let t = tramos.find((x) => x.clave === s.anio + '-W' + s.semana);
+      if (!t) { t = { clave: s.anio + '-W' + s.semana, etiqueta: 'Semana ' + s.semana, desde: f, hasta: f }; tramos.push(t); }
+      t.hasta = f;
+    }
+  } else {
+    for (const f of dias) {
+      const k = f.slice(0, 7);
+      let t = tramos.find((x) => x.clave === k);
+      if (!t) { t = { clave: k, etiqueta: MESES[+k.slice(5, 7) - 1], desde: f, hasta: f, mes: k }; tramos.push(t); }
+      t.hasta = f;
+    }
+  }
+  for (const t of tramos) {
+    const ds = dias.filter((f) => f >= t.desde && f <= t.hasta);
+    t.dias = ds.length;
+    t.conParte = ds.filter((f) => conParte.has(f)).length;
+    t.misiones = misiones.filter((m) => m.fecha >= t.desde && m.fecha <= t.hasta).length;
+  }
+
+  // Por agente
+  const porAgente = new Map();
+  for (const m of misiones) {
+    const q = m.quien || 'Sin autor';
+    if (!porAgente.has(q)) porAgente.set(q, { quien: q, total: 0, misiones: [] });
+    const a = porAgente.get(q); a.total++; a.misiones.push(m);
+  }
+  const agentes = [...porAgente.values()].sort((a, b) => b.total - a.total || a.quien.localeCompare(b.quien));
+
+  // Mejoras propuestas y elegidas
+  const mejoras = ps.filter((p) => p.mejoras && LETRAS.some((l) => p.mejoras[l])).map((p) => ({
+    fecha: p.fecha, para: p.mejoras.para || '',
+    opciones: LETRAS.filter((l) => p.mejoras[l]).map((l) => ({ letra: l, titulo: p.mejoras[l].titulo || '', quien: p.mejoras[l].quien || '' })),
+    elegida: p.eleccion && p.eleccion.letra ? { letra: p.eleccion.letra, titulo: p.eleccion.titulo || '', por: p.eleccion.por || 'Carlos' } : null,
+  }));
+
+  // Webs: suma y media de visitas solo con los días que dieron dato.
+  const websMap = new Map();
+  for (const p of ps) for (const wb of Array.isArray(p.webs) ? p.webs : []) {
+    if (!wb || !wb.web) continue;
+    if (!websMap.has(wb.web)) websMap.set(wb.web, { web: wb.web, suma: null, diasConDato: 0, diasSinDato: 0 });
+    const w = websMap.get(wb.web);
+    if (typeof wb.visitas === 'number' && Number.isFinite(wb.visitas)) { w.suma = (w.suma || 0) + wb.visitas; w.diasConDato++; } else w.diasSinDato++;
+  }
+  const webs = [...websMap.values()].map((w) => ({ ...w, media: w.diasConDato ? Math.round((w.suma / w.diasConDato) * 10) / 10 : null }))
+    .sort((a, b) => (b.suma || 0) - (a.suma || 0) || a.web.localeCompare(b.web));
+
+  // Lo que seguía parado al final: la lista «parado» del último parte del periodo.
+  const ultimo = ps.length ? ps[ps.length - 1] : null;
+  const parado = ultimo && Array.isArray(ultimo.parado) ? ultimo.parado.map((x) => ({ ref: x.ref || '', titulo: x.titulo || '', estado: x.estado || '', tono: x.tono || 'normal' })) : [];
+
+  // Historial real del periodo
+  const pubs = (Array.isArray(historial.publicaciones) ? historial.publicaciones : []).filter((x) => x && dentro(x.fecha));
+  const cambios = (Array.isArray(historial.cambios) ? historial.cambios : []).filter((x) => x && dentro(x.fecha));
+
+  return {
+    tipo: rango.tipo, clave: rango.clave, titulo: rango.titulo, desde: rango.desde, hasta: rango.hasta,
+    diasPeriodo: dias.length, diasConParte: conParte.size, dias: ps.map((p) => p.fecha),
+    encargos: { nuevos, cerrados, partesConNuevos, partesConCerrados },
+    misiones, tramos, agentes, mejoras, webs,
+    parado, paradoFecha: ultimo ? ultimo.fecha : null,
+    historial: {
+      publicaciones: pubs.length, cambios: cambios.length,
+      porDia: dias.map((f) => ({ fecha: f, publicaciones: pubs.filter((x) => x.fecha === f).length, cambios: cambios.filter((x) => x.fecha === f).length })).filter((x) => x.publicaciones || x.cambios),
+      listaPublicaciones: pubs.slice().sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora)).slice(0, 60),
+      listaCambios: cambios.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 80),
+      fuentes: historial.fuentes || [],
+    },
+  };
+}
+
+/** Publicación de /releases.json → { fecha, hora, version, texto, quien } con día de Madrid. */
+export function publicacionHistorial(r) {
+  if (!r || typeof r !== 'object') return null;
+  let fecha = '', hora = '';
+  const fm = /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}:\d{2}))?/.exec(String(r.fechaMadrid || ''));
+  if (fm) { fecha = fm[3] + '-' + fm[2] + '-' + fm[1]; hora = fm[4] || ''; }
+  else if (r.deployedAt && !Number.isNaN(Date.parse(r.deployedAt))) {
+    const d = new Date(r.deployedAt);
+    fecha = hoyMadrid(d.getTime());
+    try { hora = d.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' }); } catch (e) { hora = ''; }
+  } else {
+    const v = /^v\.(\d\d)\.(\d\d)\.(\d{4})\.r\d+(?:\.(\d\d:\d\d))?/.exec(String(r.version || ''));
+    if (v) { fecha = v[3] + '-' + v[2] + '-' + v[1]; hora = v[4] || ''; }
+  }
+  if (!fechaValida(fecha)) return null;
+  const texto = limpiarConsumo((Array.isArray(r.novedades) ? r.novedades : []).join('; ')).slice(0, 240);
+  return { fecha, hora, version: String(r.version || '').slice(0, 40), texto, quien: limpiarConsumo(r.quien || r.signature || '').slice(0, 60) };
+}

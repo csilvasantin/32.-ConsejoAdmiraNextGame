@@ -163,3 +163,36 @@ servidor lee solo los partes del periodo (los días del índice que caen dentro)
 /calendario-historial.json lo genera deploy.sh en cada publicación con tools/calendario-historial.mjs a
 partir del historial de git (sin fusiones). Quita correos, direcciones de red y cadenas que parezcan claves,
 y las frases con cifras de consumo. No se guarda en el repositorio.
+
+
+## Diario por horas (Carlos pt1592u, 13-dic-2026)
+
+Cualquier día se puede abrir como un diario, hora a hora (00:00–23:59, hora de Madrid). Hoy y los días sin parte
+solo muestran el diario; los días con parte llevan además una pestaña «Diario por horas» junto a «Parte del día».
+
+- **Pantalla**: arriba los contadores del día (entradas, versiones, cambios, encargos abiertos·cerrados,
+  decisiones de Carlos, primera y última hora), una barra por cada hora (en rojo la hora actual) que se pulsa para
+  saltar a ella, y debajo la línea de tiempo con la hora exacta, qué pasó en español claro, quién y el enlace (PR).
+  Hoy lleva «● en vivo» y se refresca sola cada 3 minutos. En la columna izquierda, «Diario del día» lista las entradas
+  (si el parte tiene misiones, se siguen viendo las del parte). En la rejilla, los días con diario y sin parte llevan una
+  marca de puntos verdes; los días con parte, la barra azul de siempre.
+- **GET /api/win95/calendario/diario?dia=AAAA-MM-DD** (solo lectura; sesión de admira.live o token del Consejo;
+  cabecera cache-control: private, max-age=60). Devuelve entradas { ts, hora, tipo, titulo, quien, ref, url, detalle,
+  version }, horas[24], contadores, primera/ultima, fuentes y avisos. **GET /api/win95/calendario?mes=** añade
+  actividad { fecha: nº de entradas } para marcar la rejilla.
+- **Fuentes (todas reales y con hora; sin hora, no hay entrada)**:
+  1. Versiones publicadas: /releases.json (hora de publicación y quién).
+  2. Cambios de GitHub con hora de fusión: /calendario-cambios.json (lo genera deploy.sh con
+     tools/calendario-cambios.mjs a partir de git, primer padre de main) + los PR recientes de la lib de PRs
+     (consejo-prs-lib.mjs, 8 minutos de caché) para lo fusionado después de la última publicación.
+  3. Encargos abiertos y cerrados de la bandeja pública de encargos (misma lectura que /api/consejo/comunicaciones,
+     memoria de 60 s). Las conversaciones solo salen como «Conversación con X», sin contenido. La bandeja solo guarda
+     los encargos más recientes de cada persona: de días muy antiguos no hay encargos.
+  4. Mejoras que Carlos eligió en el Calendario (hora de la elección guardada).
+  5. Misiones con hora del parte de ese día (si no repiten un encargo ya listado).
+  **No entran**: el diario horario de los agentes (/diario, es solo vista previa), consumos y cifras de uso, y el
+  contenido de las conversaciones.
+- **Reglas fijas, sin IA de pago**: una publicación y su PR son UNA entrada (misma versión de git o mismo título); el
+  mismo PR en git y en GitHub también; las conversaciones repetidas de una hora se agrupan; los títulos se pasan a una frase
+  clara (se quitan «(Carlos pt…)» y «(#123)», «feat:» → «Novedad:», verbos ingleses de arranque → español, y un título que
+  sigue en inglés se marca «Cambio técnico: …»). Todo pasa por el filtro de limpieza (sin correos, direcciones de red ni claves).

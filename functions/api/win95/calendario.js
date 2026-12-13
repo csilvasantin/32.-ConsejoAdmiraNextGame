@@ -12,6 +12,8 @@
  * La rutina nocturna guarda cada parte con POST /api/win95/calendario/parte (ver docs/calendario-partes.md).
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
+import { estatico, encargosMemo } from "../../_estatico.js";
+import { actividadDelMes } from "../../../win95-calendario-diario-lib.mjs";
 import { autorizado } from "../consumos/lecturas.js";
 import { kv as kvAbc, leerDocumento } from "../consejo/objetivos-abc.js";
 import { KEY_OBJETIVOS_ABC } from "../../../consejo-objetivos-abc-lib.mjs";
@@ -42,7 +44,8 @@ async function esUltimo(store, fecha) {
   return !idx.length || idx[idx.length - 1] === fecha;
 }
 
-export async function onRequestGet({ request, env, fetchImpl, ahora }) {
+export async function onRequestGet(context) {
+  const { request, env, fetchImpl, ahora } = context;
   const f = fetchImpl || fetch;
   const s = await quien(request, env, f, false);
   if (!s.ok) return json({ ok: false, error: s.error === "sesion" ? "inicia sesión en admira.live" : s.error }, s.status || 401);
@@ -67,7 +70,10 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const delMes = indice.filter((d) => d.startsWith(mes + "-"));
   const partes = await Promise.all(delMes.map((d) => leerParte(store, d)));
   const dias = partes.map(resumenDia).filter(Boolean);
-  return json({ ok: true, mes, dias, ultimo: indice[indice.length - 1] || null, total: indice.length });
+  // Días con actividad registrada (versiones y cambios con hora): el Calendario los marca aunque no haya parte (pt1592u).
+  const [rel, cam, enc] = await Promise.all([estatico(context, "/releases.json"), estatico(context, "/calendario-cambios.json"), encargosMemo(fetchImpl || fetch, ahora || Date.now(), { probar: !!fetchImpl, esperaMs: 3500 })]);
+  const actividad = actividadDelMes(Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []), cam, mes, enc && enc.items);
+  return json({ ok: true, mes, dias, actividad, ultimo: indice[indice.length - 1] || null, total: indice.length });
 }
 
 export async function onRequestPost({ request, env, fetchImpl, ahora }) {

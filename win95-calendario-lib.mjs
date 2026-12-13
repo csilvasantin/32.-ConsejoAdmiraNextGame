@@ -165,6 +165,14 @@ export function normalizarParte(raw, fechaUrl) {
     nombre: txt(m && (m.nombre || m.maquina), 60), estado: txt(m && m.estado, 40), tono: tonoValido(m && m.tono), nota: txt(m && m.nota, 160),
   })).filter((m) => m.nombre);
   const entregado = lista(src.entregado, 20).map((e) => txt(e, 300)).filter(Boolean);
+  // Misiones del día (Carlos pt1587u): lista opcional { numero, titulo, quien, hora }.
+  const misiones = lista(src.misiones, 60).map((m) => {
+    if (typeof m === 'string') return { numero: '', titulo: txt(m, 160), quien: '', hora: '' };
+    return {
+      numero: txt(m && (m.numero ?? m.ref ?? m.id), 24), titulo: txt(m && (m.titulo || m.title || m.texto), 160),
+      quien: txt(m && (m.quien || m.agente || m.responsable), 60), hora: txt(m && m.hora, 24),
+    };
+  }).filter((m) => m.titulo || m.numero);
   const mj = src.mejoras && typeof src.mejoras === 'object' ? src.mejoras : {};
   const mejoras = { para: fechaValida(mj.para) || diaSiguiente(fecha) };
   for (const l of LETRAS) mejoras[l] = mejoraLimpia(mj[l]);
@@ -174,6 +182,7 @@ export function normalizarParte(raw, fechaUrl) {
     titulo: txt(src.titulo, 120) || ('Parte del ' + fechaCorta(fecha)),
     resumen: txt(src.resumen, 1200),
     kpis, encargos, agentes, parado, webs, maquinas, entregado, mejoras, enlace,
+    ...(misiones.length ? { misiones } : {}),
     autor: txt(src.autor, 40) || 'Jobs',
   };
   if (JSON.stringify(parte).length > MAX_BYTES_PARTE) return { ok: false, error: 'parte demasiado grande' };
@@ -245,4 +254,93 @@ export function resumenDia(parte) {
     eleccion: parte.eleccion && parte.eleccion.letra ? parte.eleccion.letra : null,
     kpi: parte.kpis && parte.kpis[0] ? parte.kpis[0].valor + ' ' + parte.kpis[0].etiqueta : '',
   };
+}
+
+/* ---------- Misiones del día (Carlos pt1587u, 13-dic-2026) ---------- */
+const limpiarTitulo = (t) => String(t || '')
+  .replace(/^[\s,;:.\-–—(]+/, '')
+  .replace(/[\s,;:.()]+$/, '')
+  .replace(/^(?:el|la|los|las)\s+/i, '')
+  .trim();
+const capital = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+const horaDe = (frase) => {
+  const rango = frase.match(/\bde\s+(\d{1,2}:\d{2})\s+a\s+(\d{1,2}:\d{2})/);
+  if (rango) return rango[1] + '–' + rango[2];
+  const una = frase.match(/\ba\s+las\s+(\d{1,2}:\d{2})/);
+  return una ? una[1] : '';
+};
+const VERBO_CIERRE = /(?<![\p{L}])(?:cerr[oó]|cerraron|entreg[oó]|entregaron)(?![\p{L}])/iu;
+const VERBO_HECHO = /(?<![\p{L}])(?:contestad[oa]s?|resuelt[oa]s?|terminad[oa]s?)(?![\p{L}])/iu;
+
+function normalizarMision(m) {
+  if (typeof m === 'string') return { numero: '', titulo: m, quien: '', hora: '' };
+  return { numero: String((m && (m.numero || m.ref)) || ''), titulo: String((m && m.titulo) || ''), quien: String((m && m.quien) || ''), hora: String((m && m.hora) || '') };
+}
+
+/**
+ * Misiones o encargos cerrados o entregados ese día, sacados del propio parte.
+ * Si el parte trae «misiones», se usan tal cual. Si no (partes antiguos), se deducen de lo que dice cada
+ * agente («Cerró #8207, …», «… cerró #8203 y #8204 (…)», «contestados (#8213 a #8221, de 14:44 a 21:06)»)
+ * y de «entregado». No inventa nada: número, título, quién y hora salen del texto del parte.
+ */
+export function misionesDelParte(parte) {
+  if (!parte || typeof parte !== 'object') return [];
+  if (Array.isArray(parte.misiones) && parte.misiones.length) return parte.misiones.map(normalizarMision).filter((m) => m.titulo || m.numero);
+  const out = [];
+  const vistos = new Set();
+  const meter = (m) => { if (m.numero) { if (vistos.has(m.numero)) return; vistos.add(m.numero); } out.push(m); };
+  for (const a of Array.isArray(parte.agentes) ? parte.agentes : []) {
+    const frases = String((a && a.texto) || '').split(/(?<=[.;])\s+/);
+    for (const frase of frases) {
+      const cierre = frase.match(VERBO_CIERRE);
+      const hecho = cierre ? null : frase.match(VERBO_HECHO);
+      if (!cierre && !hecho) continue;
+      let quien = String((a && a.agente) || '');
+      const inicio = cierre ? cierre.index : 0;
+      const otro = frase.slice(0, inicio).match(/([\p{Lu}][\p{L}]+),\s+que\s*$/u);
+      if (otro) quien = otro[1];
+      const resto = frase.slice(inicio);
+      const refs = [...resto.matchAll(/#(\d{3,5})(?:\s+(?:a|y)\s+#?(\d{3,5}))?/g)];
+      if (!refs.length) continue;
+      // Lo que va antes del primer número (sin el verbo) o, si no hay nada, lo que va detrás del último.
+      let antes = resto.slice(0, refs[0].index);
+      if (cierre) antes = antes.replace(VERBO_CIERRE, '');
+      else antes = antes.replace(/^.*?(?<![\p{L}])(?:contestad[oa]s?|resuelt[oa]s?|terminad[oa]s?)\s*/iu, '').replace(/\ben\s*$/i, '').replace(/\d+\s*$/, '');
+      antes = antes.replace(/\ben\s*$/i, '');
+      const ult = refs[refs.length - 1];
+      let despues = resto.slice(ult.index + ult[0].length).replace(/^\s*(?:y|e)\s+/, '');
+      despues = despues.replace(/\(?\s*\bde\s+\d{1,2}:\d{2}\s+a\s+\d{1,2}:\d{2}\b\s*\)?/, '').replace(/[,(\s]+$/, '');
+      let comun = limpiarTitulo(antes) || limpiarTitulo(despues.replace(/^\s*,\s*/, ''));
+      if (hecho && !comun) comun = 'Chat contestado';
+      const hora = horaDe(frase);
+      for (const r of refs) {
+        const desde = +r[1], hasta = r[2] && /\sa\s/.test(r[0]) ? +r[2] : desde;
+        const rango = hasta > desde && hasta - desde < 30;
+        const numeros = rango ? Array.from({ length: hasta - desde + 1 }, (_, i) => desde + i) : [desde, ...(r[2] ? [+r[2]] : [])];
+        for (const n of numeros) meter({ numero: '#' + n, titulo: capital(comun) || 'Encargo cerrado', quien, hora });
+      }
+    }
+  }
+  // Encargos seguidos con el mismo título, autor y hora (p. ej. 9 chats contestados) van en una sola línea.
+  const agrup = [];
+  for (const m of out) {
+    const u = agrup[agrup.length - 1];
+    const n = /^#(\d+)$/.exec(m.numero), un = u && /^#(\d+)(?: a #(\d+))?$/.exec(u.numero);
+    if (u && n && un && m.titulo === u.titulo && m.quien === u.quien && m.hora === u.hora && +n[1] === +(un[2] || un[1]) + 1) {
+      u.numero = '#' + un[1] + ' a #' + n[1];
+      continue;
+    }
+    agrup.push({ ...m });
+  }
+  out.length = 0; out.push(...agrup);
+  for (const e of Array.isArray(parte.entregado) ? parte.entregado : []) {
+    const t = String(e || '').trim();
+    if (!t) continue;
+    const ver = t.match(/\b(?:versi[oó]n|versiones)\s+(r\d+(?:\s+y\s+r\d+)?)/i);
+    const numero = ver ? ver[1].replace(/\s+/g, ' ') : '';
+    let titulo = t.replace(/,?\s*\(?(?:versi[oó]n|versiones)\s+r\d+(?:\s+y\s+r\d+)?\)?/i, '').split(/:\s/)[0];
+    titulo = capital(limpiarTitulo(titulo.replace(/\.$/, '')));
+    meter({ numero, titulo: titulo || t, quien: String(parte.autor || 'Jobs'), hora: '' });
+  }
+  return out;
 }

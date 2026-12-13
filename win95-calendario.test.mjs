@@ -250,3 +250,116 @@ test("resúmenes por semana, mes y trimestre: periodos y suma de partes (pt1588u
   assert.match(h, /Todas las misiones del periodo/);
   assert.doesNotMatch(h.replace(/style="[^"]*"/g, ""), /%|tokens/i);
 });
+
+
+// ---------- Diario por horas (pt1592u) ----------
+test("diario: frase clara con reglas fijas, limpieza y fechas de Madrid (pt1592u)", async () => {
+  const D = await import("./win95-calendario-diario-lib.mjs");
+  assert.equal(D.fraseClara("Calendario de Win95: diario (Carlos pt1592u 10:47)").texto, "Calendario de Win95: diario");
+  assert.equal(D.fraseClara("feat(ui): Calendario con diario (#850)").texto, "Novedad (ui): Calendario con diario");
+  assert.equal(D.fraseClara("Add button to calendar").texto, "Añade button to calendar");
+  assert.equal(D.fraseClara("Mac 1984 #idea: la misión la escribe Grok").texto, "Mac 1984 · la misión la escribe Grok");
+  const t = D.fraseClara("fix: retry when the network is down and the page is not ready");
+  assert.equal(t.tecnico, true); assert.match(t.texto, /^Cambio técnico \(arreglo\): /);
+  const sucio = D.limpiarDiario("Escribe a carlos@admira.com desde 192.168.1.20 con ABCDEF0123456789ABCDEF0123456789ABCD, gastó 85 % de tokens. Fin.");
+  assert.doesNotMatch(sucio, /@|192\.168|ABCDEF0123456789|85 ?%|tokens/i);
+  assert.equal(D.fechaDeTs(Date.parse("2026-12-12T23:30:00Z")), "2026-12-13");
+  assert.equal(D.horaDeTs(Date.parse("2026-12-12T23:30:00Z")), "00:30");
+  assert.equal(D.fechaDeTs(Date.parse("2026-07-01T22:30:00Z")), "2026-07-02");
+  for (const [f, h] of [["2026-12-13", "10:47"], ["2026-07-01", "00:05"], ["2026-03-29", "03:30"]]) assert.equal(D.horaDeTs(D.tsDeMadrid(f, h)), h);
+});
+
+test("diario: una publicación y su PR son una sola entrada; el mismo PR de git y de GitHub, también; sin duplicar conversaciones (pt1592u)", async () => {
+  const D = await import("./win95-calendario-diario-lib.mjs");
+  const sha = "a".repeat(40);
+  const ts = (h) => Date.parse("2026-12-13T" + h + ":00+01:00");
+  const rel = [
+    { version: "v.13.12.2026.r577.10:03", deployedAt: new Date(ts("10:03")).toISOString(), quien: "Carlos Silva (Grok Bot)", gitFull: sha, novedades: ["Admirito en la bandeja"] },
+    { version: "v.13.12.2026.r578.10:20", deployedAt: new Date(ts("10:20")).toISOString(), quien: "Carlos Silva (Grok Bot)", gitFull: "b".repeat(40), novedades: ["Otra cosa sin PR"] },
+    { version: "v.12.12.2026.r500.09:00", deployedAt: new Date(ts("09:00") - 86400000).toISOString(), novedades: ["Ayer"] },
+  ];
+  const cam = { repo: "csilvasantin/32.-ConsejoAdmiraNextGame", cambios: [{ ts: ts("10:01"), sha, tipo: "pr", pr: 845, titulo: "XpaceOS: Admirito en la bandeja", quien: "Carlos Silva (Grok Bot)" }] };
+  const prs = [{ repo: cam.repo, numero: 845, titulo: "XpaceOS: Admirito en la bandeja entre la bandeja de entrada e ICQGram", mergedAt: new Date(ts("10:01")).toISOString() }, { repo: cam.repo, numero: 846, titulo: "Nuevo PR solo en GitHub", mergedAt: new Date(ts("10:30")).toISOString() }];
+  const inbox = [1, 2, 3].map((i) => ({ id: 900 + i, ts: ts("10:05") / 1000 + i * 30, target_persona: "Jobs", from_name: "status-web · Admira.live · chat/jobs", text: "[chat-coetaneos] Carlos Silva → Steve Jobs · algo privado con carlos@admira.com", status: "done", done_at: ts("10:06") / 1000 }));
+  inbox.push({ id: 950, ts: ts("09:00") / 1000, done_at: ts("09:40") / 1000, target_persona: "Neo", from_name: "x", text: "Equipo=macstudio agente=neo modo=cli", status: "done" });
+  const e = D.unirEntradas([...D.entradasPublicaciones(rel, "2026-12-13"), ...D.entradasCambios(cam, "2026-12-13"), ...D.entradasPrs(prs, "2026-12-13"), ...D.entradasEncargos(inbox, "2026-12-13")]);
+  const prs845 = e.filter((x) => x.ref.includes("PR #845"));
+  assert.equal(prs845.length, 1);
+  assert.equal(prs845[0].version, "r577");
+  assert.match(prs845[0].titulo, /ICQGram/, "el título real del PR gana");
+  assert.equal(e.filter((x) => x.tipo === "version").length, 1, "solo queda la versión sin PR");
+  assert.equal(e.filter((x) => /PR #846/.test(x.ref)).length, 1);
+  const conv = e.filter((x) => /^Conversación con Jobs/.test(x.titulo));
+  assert.equal(conv.length, 1); assert.match(conv[0].titulo, /3 mensajes/);
+  assert.doesNotMatch(JSON.stringify(e), /privado|@/);
+  assert.deepEqual(e.map((x) => x.ts), [...e.map((x) => x.ts)].sort((a, b) => a - b));
+  assert.ok(e.some((x) => x.titulo === "Encargo abierto: Arrancar a Neo en macstudio") && e.some((x) => /^Encargo cerrado: Arrancar a Neo/.test(x.titulo)));
+  assert.ok(!e.some((x) => /Ayer/.test(x.titulo)), "otro día no entra");
+  const r = D.resumirDiario(e, "2026-12-13", ts("10:40"));
+  assert.equal(r.horas.length, 24); assert.equal(r.horas[10] > 0, true); assert.equal(r.hoy, true); assert.equal(r.horaActual, "10:40");
+  assert.equal(D.actividadDelMes(rel, cam, "2026-12", inbox)["2026-12-13"], e.length - 1, "el mes cuenta lo mismo salvo los PR que solo están en GitHub");
+});
+
+test("diario: endpoint de solo lectura con sesión, caché corta, fuentes reales y sin consumo (pt1592u)", async () => {
+  const { onRequestGet: diarioGet } = await import("./functions/api/win95/calendario/diario.js");
+  const KV = kvMem(), env = { CONSUMOS_KV: KV, CONSUMOS_LECTURAS_TOKEN: TOKEN, PUERTA_FIRMA: FIRMA };
+  const hoy = "2026-12-13", ahora = Date.parse("2026-12-13T10:40:00+01:00");
+  const rel = [{ version: "v.13.12.2026.r579.10:30", deployedAt: "2026-12-13T09:30:00Z", quien: "Carlos Silva (Grok Bot)", gitFull: "c".repeat(40), novedades: ["Admirito vectorial, gasta 90 % de la cuota"] }];
+  const cam = { repo: "csilvasantin/32.-ConsejoAdmiraNextGame", cambios: [{ ts: Date.parse("2026-12-13T09:27:00Z"), sha: "c".repeat(40), tipo: "pr", pr: 847, titulo: "XpaceOS: Admirito vectorial", quien: "Carlos Silva (Grok Bot)" }] };
+  const llamadas = [];
+  const fetchImpl = async (u) => {
+    const s = String(u && u.url ? u.url : u); llamadas.push(s);
+    if (s.endsWith("/releases.json")) return new Response(JSON.stringify(rel), { status: 200 });
+    if (s.endsWith("/calendario-cambios.json")) return new Response(JSON.stringify(cam), { status: 200 });
+    if (/bot\.yokup\.com/.test(s)) return new Response(JSON.stringify({ ok: true, items: [{ id: 7, ts: Date.parse("2026-12-13T00:10:00+01:00") / 1000, target_persona: "Jobs", text: "Parte del día y 3 mejoras", status: "open" }] }), { status: 200 });
+    return new Response("{}", { status: 500 });
+  };
+  const url = "https://www.admira.live/api/win95/calendario/diario";
+  let r = await diarioGet({ request: new Request(url + "?dia=" + hoy), env, fetchImpl, ahora });
+  assert.equal(r.status, 401);
+  const c = await cookie();
+  r = await diarioGet({ request: new Request(url + "?dia=malo", { headers: { Cookie: c } }), env, fetchImpl, ahora });
+  assert.equal(r.status, 400);
+  r = await diarioGet({ request: new Request(url + "?dia=" + hoy, { headers: { Cookie: c } }), env, fetchImpl, ahora });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("cache-control"), /private, max-age=60/);
+  const j = await r.json();
+  assert.equal(j.ok, true); assert.equal(j.hoy, true); assert.equal(j.fecha, hoy);
+  assert.equal(j.generadoHora, "10:40");
+  assert.equal(j.entradas.length, 2, "PR + versión = una; más el encargo de las 00:10");
+  assert.deepEqual(j.entradas.map((x) => x.hora), ["00:10", "10:27"]);
+  assert.equal(j.entradas[0].tipo, "encargo");
+  assert.equal(j.entradas[1].version, "r579");
+  assert.equal(j.horas.length, 24);
+  assert.doesNotMatch(JSON.stringify(j), /%|cuota|tokens/i);
+  assert.equal(llamadas.filter((u) => /arquitecto|mision|lanzadera/.test(u)).length, 0);
+  assert.ok(j.avisos.some((a) => /GitHub/.test(a)), "avisa si GitHub no responde");
+  // El mes marca los días con diario aunque no tengan parte.
+  const { onRequestGet: mesGet } = await import("./functions/api/win95/calendario.js");
+  r = await mesGet({ request: new Request("https://www.admira.live/api/win95/calendario?mes=2026-12", { headers: { Cookie: c } }), env, fetchImpl, ahora });
+  const m = await r.json();
+  assert.equal(m.dias.length, 0); assert.ok(m.actividad[hoy] >= 2);
+});
+
+test("diario: la vista pinta contadores, 24 barras, línea de tiempo por horas y marca los días solo con diario (pt1592u)", async () => {
+  const { diarioHtml, diarioIzqHtml, mesHtml } = await import("./win95-calendario-ui.mjs");
+  const d = { ok: true, fecha: "2026-12-13", hoy: true, generadoHora: "10:40", hayParte: false, primera: "00:10", ultima: "10:27", horas: Array.from({ length: 24 }, (_, i) => (i === 0 ? 1 : i === 10 ? 1 : 0)),
+    contadores: { entradas: 2, versiones: 1, cambios: 1, encargosAbiertos: 1, encargosCerrados: 0, decisiones: 0, misiones: 0 },
+    entradas: [{ ts: 1, hora: "00:10", tipo: "encargo", titulo: "Encargo abierto: Parte", quien: "Jobs", ref: "encargo #7", url: "", detalle: "" },
+      { ts: 2, hora: "10:27", tipo: "cambio", titulo: "XpaceOS: Admirito vectorial", quien: "Carlos Silva (Grok Bot)", ref: "PR #847", url: "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/847", version: "r579", detalle: "Publicada como r579 a las 10:30." }],
+    fuentes: [{ id: "versiones", nombre: "versiones publicadas", ok: true, n: 1 }, { id: "encargos", nombre: "encargos", ok: false, n: 0 }], avisos: ["GitHub no ha respondido"] };
+  const h = diarioHtml(d, { sinParte: true });
+  assert.match(h, /en vivo/); assert.match(h, /Diario por horas/);
+  assert.equal((h.match(/data-cal-hora="/g) || []).length, 24);
+  assert.match(h, /<h4 class="cal-hh" data-hora="00">00:00/); assert.match(h, /data-hora="10">10:00/);
+  assert.match(h, /href="https:\/\/github\.com\/csilvasantin\/[^"]+\/pull\/847"/);
+  assert.match(h, /Sin datos ese día: encargos/); assert.match(h, /GitHub no ha respondido/);
+  assert.doesNotMatch(h.replace(/style="[^"]*"/g, ""), /%|tokens/i);
+  assert.match(diarioHtml({ ...d, entradas: [{ ...d.entradas[1], url: "javascript:alert(1)" }] }), /<td>PR #847 · r579<\/td>/);
+  assert.match(diarioIzqHtml(d, -1), /data-cal-entrada="1"/);
+  assert.match(diarioIzqHtml({ entradas: [] }, -1), /Sin actividad registrada ese día/);
+  const mes = mesHtml("2026-12", [{ fecha: "2026-12-12", titulo: "Parte del 12-dic" }], { hoy: "2026-12-13", actividad: { "2026-12-13": 3, "2026-12-12": 9 } });
+  assert.match(mes, /<td class="dd hoy" data-dia="2026-12-13" title="Diario por horas"/);
+  assert.match(mes, /<td class="con" data-dia="2026-12-12" title="Parte del 12-dic"/);
+  assert.match(mes, /data-dia="2026-12-09" title="Sin parte ese día"/);
+});

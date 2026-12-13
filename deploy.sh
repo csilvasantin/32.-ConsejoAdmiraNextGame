@@ -160,6 +160,9 @@ node tools/win95-releases-append.mjs   --tmp "$TMP"   --version "$TMP/version.js
 # Historial de cambios del repositorio para los resúmenes del Calendario de Win95 (Carlos pt1588u, 13-dic-2026).
 node tools/calendario-historial.mjs "$TMP/calendario-historial.json" . || echo "  (sin historial de cambios para el Calendario)"
 
+# Cambios con HORA para el «Diario por horas» del Calendario (Carlos pt1592u, 13-dic-2026): fusiones de PR y commits de main.
+node tools/calendario-cambios.mjs "$TMP/calendario-cambios.json" . || echo "  (sin cambios con hora para el Diario del Calendario)"
+
 # UN SITIO PUBLICADO, UN SOLO SELLO (MorfeoMacMini, 11-08-2026 · normas 07/09).
 # El sello de /version.json se leia de control/index.html, pero quien entra en / ve el
 # <meta> de index.html: dos ficheros distintos, y acabaron divergiendo. El 11-ago

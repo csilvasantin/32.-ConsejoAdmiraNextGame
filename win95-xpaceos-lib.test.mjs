@@ -36,13 +36,14 @@ test("los gemelos llevan la resolución del catálogo tal cual; sin ella, null (
   assert.deepEqual(g("apple-watch-ultra").resolucion, { ancho: 410, alto: 502 });
   assert.equal(g("apple-watch-ultra").tipo, "reloj");
   assert.deepEqual(g("galleon-100").resolucion, { ancho: 720, alto: 384 }, "la LCD del Galleon");
-  for (const id of ["taza", "stream-deck", "admiranext01", "admiranext05"]) assert.equal(g(id).resolucion, null, id);
+  for (const id of ["stream-deck", "admiranext01", "admiranext05"]) assert.equal(g(id).resolucion, null, id);
   assert.equal(g("taza").tipo, "taza");
   assert.equal(g("trio").tipo, "grupo");
   assert.deepEqual(g("trio").dispositivos, ["apple-watch-ultra", "iphone-pro-max", "samsung-fold"]);
   // cada resolución sale del objeto original
   for (const o of copia.catalogo.objects) {
     const x = g(o.id); if (!x.resolucion) continue;
+    if (o.id==="taza" && !o.screen) { assert.deepEqual(x.resolucion,{ancho:32,alto:16},"GIF del player"); continue; }
     const s = o.screen; const w = s.width || s.lcd[0], h = s.height || s.lcd[1];
     assert.deepEqual(x.resolucion, { ancho: w, alto: h }, o.id);
   }
@@ -97,7 +98,7 @@ test("girar, principal, quitar, resolución a mano y numeración", () => {
   assert.equal(d.elementos.filter((e) => e.principal).length, 1);
   d = D.anadirGemelo(d, g("taza"), cat.gemelos);
   const taza = d.elementos.find((e) => e.gemelo === "taza");
-  assert.equal(taza.resolucion, null); assert.equal(D.tamano(taza).desconocido, true);
+  assert.deepEqual(taza.resolucion, {ancho:32,alto:16}); assert.equal(D.tamano(taza).desconocido, false);
   d = D.fijarResolucion(d, taza.id, 240, 240);
   assert.deepEqual(d.elementos.find((e) => e.id === taza.id).resolucion, { ancho: 240, alto: 240 });
   d = D.anadirGemelo(d, g("trio"), cat.gemelos);

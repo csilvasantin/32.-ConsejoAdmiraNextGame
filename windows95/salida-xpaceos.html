@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>XpaceOS · Salida</title>
+<style>
+html,body,#panel{margin:0;width:100%;height:100%;overflow:hidden;background:black;color:#eee;font:16px system-ui}
+#panel,.xo-retransmision{position:absolute;inset:0;display:grid;place-items:center}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.xo-origen,.xo-etiqueta{display:none}
+button{position:absolute;right:10px;bottom:10px;opacity:.35;background:black;color:white;border:1px solid #fff9;border-radius:4px;padding:.6em}
+button:hover,button:focus{opacity:1} :fullscreen button{display:none}
+</style>
+<body><main id="panel" aria-label="Salida de XpaceOS"></main><button type="button" aria-label="Pantalla completa">⛶</button>
+<script type="module">
+import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261213-iot2";
+import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261213-iot2";
+const cfg=leerSalida(location.search), host=document.querySelector("#panel");
+const v={...cfg,cuerpo:document.body,previos:new Map(),datos:{}};
+const btn=document.querySelector("button");
+btn.onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{btn.hidden=true});
+let timer,control;
+function pintar() {
+  if(cfg&&!document.hidden) salida(v,[{host,rect:cfg.rect,nombre:"",id:"salida"}],cfg.plano);
+}
+async function actualizar() {
+  clearTimeout(timer);
+  if(!cfg){host.textContent="Enlace de XpaceOS no válido";return}
+  if(document.hidden||control)return;
+  const moviles=["samsung-fold","iphone-duo-fisico"].includes(cfg.fuente);
+  const c=control=new AbortController();
+  const t=setTimeout(()=>c.abort(),8000);
+  try {
+    const r=await fetch(moviles?"/api/win95/monitores":"/api/win95/iot",{credentials:"same-origin",cache:"no-store",signal:c.signal});
+    if(!r.ok)throw Error();
+    v.datos=(await r.json()).monitores||{};
+    v.muestra=performance.now();
+  } catch {v.datos={};}
+  finally {clearTimeout(t);control=null}
+  if(!document.hidden){pintar();timer=setTimeout(actualizar,moviles?2500:6000)}
+}
+function detener(){clearTimeout(timer);control?.abort();limpiarPrevios(v)}
+document.addEventListener("visibilitychange",()=>document.hidden?detener():actualizar());
+window.addEventListener("resize",()=>{limpiarPrevios(v);pintar()});
+window.addEventListener("pagehide",detener);
+window.addEventListener("pageshow",actualizar);
+actualizar();
+</script>
+</body></html>

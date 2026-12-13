@@ -30,6 +30,15 @@ export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
 /** Los tres de la «Configuración básica» de Carlos: este navegador (monitor) + iPhone Duo + Samsung Galaxy Z Fold 8. */
 export const BASICA_GEMELOS = ["iphone-duo-fisico", "samsung-fold"];
 
+export const PEQUENOS = ["eink-sy11-ab", "taza"];
+export const EQUIPOS = [...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-fold5", "iphone-pro-max",
+  "apple-watch-ultra", "galleon-100", "stream-deck", "admiranext01", "admiranext05"];
+// Las dos presentaciones del Duo y las fichas del Fold comparten su canal, no cuentan dos veces.
+export const canal = id => id === "iphone-duo" ? "iphone-duo-fisico" : id === "galaxy-z-fold5" ? "samsung-fold" : id;
+export const etiquetas = {"iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
+  "galaxy-z-fold5":"Fold · canal", "eink-sy11-ab":"SY11-ab", taza:"Taza", "apple-watch-ultra":"Watch",
+  "iphone-pro-max":"Pro Max", "galleon-100":"Galleon", "stream-deck":"Stream Deck", admiranext01:"LCD 01", admiranext05:"LCD 05"};
+
 const ID_OK = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const entero = (n) => (Number.isFinite(+n) && +n > 0 ? Math.round(+n) : 0);
 const texto = (s, max) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -75,7 +84,8 @@ export function normalizarCatalogo(json, fuente) {
     vistos.add(o.id);
     const grupo = Array.isArray(o.devices) ? o.devices.filter((d) => ID_OK.test(String(d))) : null;
     const pantallas = pantallasFold(o);
-    const r = pantallas?.abierto || resolucionDeGemelo(o.screen);
+    // El contrato del player (tools/playertaza-console y playertaza-bridge) fija el GIF en 32×16.
+    const r = pantallas?.abierto || resolucionDeGemelo(o.screen) || (o.id === "taza" ? {ancho:32,alto:16} : null);
     gemelos.push({
       id: o.id, nombre, tipo: grupo && grupo.length ? "grupo" : tipoDeGemelo(o.id),
       resolucion: o.id === "samsung-fold" && esVideoFold(r) ? null : r,
@@ -141,11 +151,40 @@ export function elementoDeGemelo(g, idsUsados) {
     resolucion: g.resolucion ? { ancho: g.resolucion.ancho, alto: g.resolucion.alto } : null, rot: 0, x: 0, y: 0, principal: false };
 }
 
+/** Tamaño del rectángulo en el plano. La taza se amplía 20×, sin cambiar sus 32×16 píxeles. */
+export function huella(e) {
+  const t = tamano(e);
+  if (e.gemelo==="taza" && e.resolucion?.ancho===32 && e.resolucion.alto===16)
+    return {...t,w:t.w*20,h:t.h*20};
+  return t;
+}
+
+/** Añadir también fichas sin señal, agrupando solo las distintas vistas de un mismo canal. */
+export function agregarEquipos(d,gemelos,ids,ocultos=[]) {
+  for (const id of ids) {
+    if (d.elementos.length>=24 || ocultos.some(x=>canal(x)===canal(id)) || d.elementos.some(e=>canal(e.gemelo)===canal(id))) continue;
+    const g=gemelos.find(x=>x.id===id);
+    if (g && g.tipo!=="grupo") d=anadirGemelo(d,g,gemelos);
+  }
+  return d;
+}
+
+export function actualizarTaza(d) {
+  for (const e of d.elementos.filter(e=>e.gemelo==="taza"&&!e.resolucion)) {
+    const otros=d.elementos.filter(x=>x!==e);
+    let nueva={...e,resolucion:{ancho:32,alto:16}};
+    nueva.y+=huella(e).h-huella(nueva).h;
+    if (otros.some(x=>solapan(nueva,x))) nueva=colocarALaDerecha(otros,nueva);
+    d={...d,elementos:d.elementos.map(x=>x===e?nueva:x)};
+  }
+  return d;
+}
+
 /** Caja que envuelve todos los elementos. */
 export function cajaTotal(els) {
   if (!els || !els.length) return { x: 0, y: 0, w: 0, h: 0 };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const e of els) { const t = tamano(e); x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x + t.w); y1 = Math.max(y1, e.y + t.h); }
+  for (const e of els) { const t = huella(e); x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x + t.w); y1 = Math.max(y1, e.y + t.h); }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
@@ -153,13 +192,13 @@ export function cajaTotal(els) {
 export function colocarALaDerecha(els, nuevo) {
   const caja = cajaTotal(els);
   const p = els.find((e) => e.principal) || els[0];
-  const t = tamano(nuevo);
-  const base = p ? p.y + tamano(p).h : 0;
+  const t = huella(nuevo);
+  const base = p ? p.y + huella(p).h : 0;
   return { ...nuevo, x: els.length ? caja.x + caja.w : 0, y: els.length ? base - t.h : 0 };
 }
 
 export function solapan(a, b) {
-  const ta = tamano(a), tb = tamano(b);
+  const ta = huella(a), tb = huella(b);
   return a.x < b.x + tb.w && b.x < a.x + ta.w && a.y < b.y + tb.h && b.y < a.y + ta.h;
 }
 
@@ -169,11 +208,11 @@ export function solapan(a, b) {
  */
 export function encajar(els, id, x, y, umbral) {
   const yo = els.find((e) => e.id === id); if (!yo) return { x, y };
-  const t = tamano(yo); const u = umbral > 0 ? umbral : 0;
+  const t = huella(yo); const u = umbral > 0 ? umbral : 0;
   let bx = { d: u + 1, v: x }, by = { d: u + 1, v: y };
   for (const o of els) {
     if (o.id === id) continue;
-    const to = tamano(o);
+    const to = huella(o);
     for (const c of [o.x, o.x + to.w, o.x - t.w, o.x + to.w - t.w]) { const d = Math.abs(c - x); if (d <= u && d < bx.d) bx = { d, v: c }; }
     for (const c of [o.y, o.y + to.h, o.y - t.h, o.y + to.h - t.h]) { const d = Math.abs(c - y); if (d <= u && d < by.d) by = { d, v: c }; }
   }
@@ -216,7 +255,7 @@ export function cambiarFold(disp, id, estado, gemelo) {
   if (e?.gemelo !== "samsung-fold" || gemelo?.id !== e.gemelo || !gemelo.pantallas ||
       (estado !== "abierto" && estado !== "cerrado")) return disp;
   const nuevo = { ...e, nombre: gemelo.nombre, estadoFold: estado, resolucion: { ...gemelo.pantallas[estado] } };
-  nuevo.y += tamano(e).h - tamano(nuevo).h;
+  nuevo.y += huella(e).h - huella(nuevo).h;
   const resto = disp.elementos.filter((x) => x.id !== id);
   const colocado = resto.some((x) => solapan(nuevo, x)) ? colocarALaDerecha(resto, nuevo) : nuevo;
   return { ...disp, elementos: disp.elementos.map((x) => x.id === id ? colocado : x) };
@@ -342,9 +381,9 @@ export function escalaPara(els, W, H, margen) {
 export function incorporarMonitores(disp, gemelos, monitores, ocultos = []) {
   if (disp.xpace !== "navegador") return disp;
   let d = disp;
-  for (const id of BASICA_GEMELOS) {
-    if (!["emitiendo", "pausa", "conectado"].includes(monitores?.[id]?.estado) || ocultos.includes(id)) continue;
-    if (d.elementos.length >= 24 || d.elementos.some((e) => e.gemelo === id)) continue;
+  for (const id of [...BASICA_GEMELOS, ...PEQUENOS]) {
+    if (!["emitiendo", "pausa", "conectado"].includes(monitores?.[id]?.estado) || ocultos.some(x=>canal(x)===id)) continue;
+    if (d.elementos.length >= 24 || d.elementos.some((e) => canal(e.gemelo) === id)) continue;
     const g = gemelos.find((gemelo) => gemelo.id === id);
     if (g) d = anadirGemelo(d, g, gemelos);
   }

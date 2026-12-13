@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { estadoTinta, estadoConsola, estadoTaza, estadoTV, onRequestGet } from "./functions/api/win95/iot.js";
+import { fuentesStock, fuenteDisponible } from "./win95-xpaceos-live.mjs";
+import { marco, dibujar, enlaceSalida, leerSalida } from "./win95-xpaceos-mural.mjs";
+import * as D from "./win95-xpaceos-lib.mjs";
+import { emitir, COOKIE } from "./functions/_puerta.js";
+const cat=D.normalizarCatalogo(JSON.parse(readFileSync("windows95/xpaceos-gemelos-copia.json"))).gemelos;
+const id="1792107501173-fncafo";
+const tinta={screen:"eink-sy11-ab",lastSeen:Date.now(),device:{eink:{status:"ok"}},item:{id,title:"Cartela",url:"privado"}};
+
+test("La tinta conserva el último póster y deja de contar como conectada al perder la señal",()=>{
+  const v=estadoTinta(tinta);
+  assert.equal(v.estado,"emitiendo"); assert.ok(fuentesStock(v.pieza)[0][1].endsWith("/poster.jpg"));
+  assert.equal(estadoTinta(tinta,Date.now()+241000).estado,"ultimo");
+  assert.equal(estadoTinta({...tinta,standby:true}).estado,"ultimo");
+  assert.equal(estadoTinta({...tinta,screen:"distinta"}).estado,"desconocido");
+  assert.equal(estadoTinta({...tinta,item:{id:"https://ajeno"}}).pieza,undefined);
+  assert.equal(estadoTinta({...tinta,device:{eink:{status:"error"}}}).estado,"ultimo");
+});
+test("La taza solo anuncia el GIF y no expone nombres ni confirma el panel",()=>{
+  const t=estadoTaza({ok:true,gif_at:1792000000000,status:{name:"privado"}});
+  assert.equal(t.estado,"gemelo"); assert.doesNotMatch(JSON.stringify(t),/privado/);
+  assert.equal(fuentesStock(t.pieza)[0][1],"/api/win95/iot?imagen=taza&v=1792000000000");
+  assert.equal(estadoTaza(null).estado,"desconocido");
+});
+test("Stream Deck y ventiladores solo muestran caras de un puente reciente",()=>{
+  const d={ok:true,enLinea:true,visto:Date.now(),hash:"abcd",miniaturas:["1",3,6,9,38,3]};
+  assert.equal(estadoConsola(d,"stream-deck").estado,"emitiendo");
+  assert.equal(estadoConsola(d,"stream-deck",Date.now()+32000).estado,"desconectado");
+  assert.equal(estadoConsola(d,"otro").estado,"desconocido");
+  assert.equal(fuentesStock(estadoConsola(d,"admiranext05").pieza).length,3);
+  assert.equal(estadoTV({screen:"otro",online:true,age_s:5},"apple-watch-ultra").pieza,undefined);
+});
+test("Todos los IoT respeta el plano, bajas, agrupación y 32 por 16 del GIF",()=>{
+  let d=D.configuracionBasica({ancho:1440,alto:1159},cat).disp;
+  d=D.agregarEquipos(d,cat,["eink-sy11-ab","stream-deck","taza"]);
+  const taza=d.elementos.at(-1);
+  assert.equal(D.tamano(taza).w,32);assert.equal(D.huella(taza).w,640);
+  const vieja={...d,elementos:d.elementos.map(e=>e===taza?{...e,resolucion:null}:e)};
+  const nueva=D.actualizarTaza(vieja);
+  assert.equal(nueva.elementos.at(-1).resolucion.alto,16);
+  const todo=D.agregarEquipos(d,cat,cat.map(x=>x.id));
+  assert.equal(todo.elementos.length,11);
+  for(const a of todo.elementos) for(const b of todo.elementos) if(a!==b) assert.equal(D.solapan(a,b),false);
+  assert.equal(D.agregarEquipos(todo,cat,cat.map(x=>x.id)),todo);
+  assert.equal(D.agregarEquipos(d,cat,["iphone-duo","galaxy-z-fold5","galleon-100"],["galleon-100"]),d);
+});
+test("Extendido conserva la continuidad con posiciones negativas. Sincro muestra la pieza completa",()=>{
+  const p={x:-400,y:-200,w:1000,h:400},a={...p,w:400},b={...p,x:0,w:600};
+  const aa=marco("extendido",p,a,1280,720),bb=marco("extendido",p,b,1280,720);
+  assert.equal(aa.x-a.w,bb.x); assert.equal(aa.w,bb.w);assert.equal(aa.y,bb.y);
+  assert.deepEqual(marco("sincro",p,a,1280,720),{x:0,y:87.5,w:400,h:225});
+  assert.equal(marco("extendido",p,a,0,720),null);
+  const medio={videoWidth:1280,videoHeight:720},llamadas=[];
+  const canvas={width:400,height:400,getContext:()=>({fillRect(){},drawImage:(...args)=>llamadas.push(args)})};
+  dibujar(canvas,medio,"extendido",p,a);dibujar(canvas,medio,"extendido",p,b);
+  assert.equal(llamadas.length,2);assert.equal(llamadas[0][0],llamadas[1][0]);
+  assert.equal(fuenteDisponible({"eink-sy11-ab":estadoTinta(tinta)}),"eink-sy11-ab");
+});
+test("El lector de IoT exige sesión, no reenvía credenciales y solo pide imágenes de destinos registrados",async()=>{
+  const env={PUERTA_FIRMA:crypto.randomUUID()};
+  const base="https://www.admira.live/api/win95/iot";
+  const {valor}=await emitir(env.PUERTA_FIRMA,"agente","Prueba");
+  const peticion=s=>new Request(base+s,{headers:{cookie:COOKIE+"="+valor}});
+  let n=0;
+  const fetchImpl=async(u,o)=>{
+    n++;assert.equal(o.redirect,"manual");assert.equal(o.credentials,"omit");assert.equal(new Headers(o.headers).get("cookie"),null);
+    if(u.includes("signage/now")) return Response.json(tinta);
+    if(u.endsWith("/gif.gif"))return new Response("<html>",{headers:{"content-type":"text/html"}});
+    if(u.includes("/api/mug-status"))return Response.json({ok:true,gif_at:Date.now()});
+    throw Error("offline");
+  };
+  const get=request=>onRequestGet({env,request,fetchImpl});
+  assert.equal((await get(new Request(base))).status,401);
+  assert.equal((await get(peticion("?imagen=constructor"))).status,404);
+  assert.equal((await get(peticion("?imagen=admiranext01&lcd=../"))).status,404);assert.equal(n,0);
+  assert.equal((await get(peticion("?imagen=taza"))).status,404);
+  const r=await get(peticion(""));
+  const j=await r.json();assert.equal(j.monitores.taza.estado,"gemelo");assert.equal(j.monitores["eink-sy11-ab"].estado,"emitiendo");
+  assert.doesNotMatch(JSON.stringify(j),/privado/);
+});
+
+test("Enlaces de pantalla normalizados y acotados al canal, sin rutas ni URLs arbitrarias",()=>{
+  const origen="https://www.admira.live";
+  const p={x:-400,y:-200,w:1000,h:400},r={x:0,y:-200,w:600,h:400};
+  const u=new URL(enlaceSalida(origen,"extendido","samsung-fold",p,r));
+  assert.deepEqual(leerSalida(u.search).rect,{x:400,y:0,w:600,h:400});
+  u.searchParams.set("zona","-9,0,9,10"); assert.equal(leerSalida(u.search),null);
+  u.searchParams.set("zona","0,0,9,10");u.searchParams.set("fuente","https://otro");assert.equal(leerSalida(u.search),null);
+});

@@ -6,8 +6,9 @@
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import { limpiarPrevios, pintarPrevios } from "./win95-xpaceos-live.mjs?v=20261213-live1";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261213-monitores-tv";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261213-iot2";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261213-iot2";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261213-iot2";
 
 const S = { disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -15,7 +16,7 @@ const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resoluc
 const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";
 const ETQ = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", reloj: "Reloj", teclado: "Teclado", ventilador: "Ventilador", grupo: "Grupo", otro: "Otro" };
 
-const ETIQUETAS = { emitiendo: "En emisión", pausa: "En pausa", conectado: "Conectado", desconectado: "Sin señal", desconocido: "Sin datos" };
+const ETIQUETAS = { emitiendo:"Online · En emisión", pausa:"Online · En pausa", conectado:"Online · Sin previo", desconectado:"Offline", desconocido:"Sin datos", gemelo:"GIF · Sin confirmar", ultimo:"Última imagen · Sin confirmar" };
 const ESCRITORIO = "admira-win95-monitores-macstudio";
 let vista = null;
 
@@ -26,13 +27,14 @@ function version() {
 }
 
 function guardarPreferencias(v) {
-  try { v.ctx.storage?.setItem(ESCRITORIO, JSON.stringify({ detectar: v.detectar, ocultos: v.ocultos })); } catch {}
+  try { v.ctx.storage?.setItem(ESCRITORIO, JSON.stringify({ detectar: v.detectar, ocultos: v.ocultos, live:v.live })); } catch {}
 }
 
 export function cerrarMonitores() {
   if (!vista) return;
   clearTimeout(vista.timer);
   vista.peticion?.abort();
+  for (const tarea of Object.values(vista.iot)) { clearTimeout(tarea.timer); tarea.abort?.abort(); }
   document.removeEventListener("visibilitychange", vista.visibilidad);
   limpiarPrevios(vista);
   vista = null;
@@ -45,42 +47,105 @@ function observar(cuerpo, ctx, d) {
   let prefs;
   try { prefs = JSON.parse(ctx.storage?.getItem(ESCRITORIO) || "null"); } catch {}
   const detectar = ctx.activo.id === "navegador" && (ctx.macStudio || prefs?.detectar === true);
-  if (!detectar && !d.elementos.some((e) => D.BASICA_GEMELOS.includes(e.gemelo))) return;
+  if (!detectar && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
   const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
-    previos: new Map(), live: !!ctx.live, muestra: 0 };
-  v.visibilidad = () => { if (document.hidden) limpiarPrevios(v); else consultar(v); };
+    previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
+  v.visibilidad = () => { if (document.hidden) limpiarPrevios(v); else { consultar(v); secundarios(v); } };
   document.addEventListener("visibilitychange", v.visibilidad);
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
   consultar(vista);
+  secundarios(v);
 }
+
+// El panel de teclas y la taza tienen tiempos de respuesta distintos a los del vídeo.
+function secundarios(v) {
+  for (const grupo of ["iot","paneles"]) {
+    const tarea=v.iot[grupo] ||= {};
+    if(tarea.abort) continue;
+    clearTimeout(tarea.timer);
+    const tick=async()=>{
+      if(vista!==v || !v.cuerpo.isConnected) return;
+      if(document.hidden || v.cuerpo.closest("#xpw")?.style.display==="none") {
+        tarea.timer=setTimeout(tick,4000); return;
+      }
+      const ctrl=tarea.abort=new AbortController();
+      const parar=setTimeout(()=>ctrl.abort(),8000);
+      try {
+        const f=v.ctx.fetch||fetch;
+        const r=await f("/api/win95/iot?grupo="+grupo,{cache:"no-store",credentials:"same-origin",signal:ctrl.signal});
+        const j=r.ok?await r.json():null;
+        const muestra=performance.now();
+        tarea.datos=Object.fromEntries(Object.entries(j?.ok&&j.monitores||{}).map(([k,s])=>[k,{...s,muestra}]));
+      } catch { tarea.datos={}; }
+      finally { clearTimeout(parar); tarea.abort=null; }
+      if(vista!==v) return;
+      combinar(v);
+      if(v.datos && S.gem && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx));
+      tarea.timer=setTimeout(tick,v.live?grupo==="paneles"?6200:5500:18000);
+    };
+    tick();
+  }
+}
+function combinar(v) {
+  if(v.moviles) v.datos={...v.iot.iot?.datos,...v.iot.paneles?.datos,...v.moviles};
+}
+function activar(v,modo) {
+  limpiarPrevios(v);
+  v.modo=modo; v.live=true; v.lupa=null;
+  v.fuente=modo?fuenteDisponible(v.datos,v.fuente):"";
+  guardarPreferencias(v);
+  pintar(v.cuerpo,v.ctx);
+  consultar(v);
+}
+function foco(cuerpo,d,v) {
+  const selector=cuerpo.querySelector('[data-xo="fuente"]');
+  if(!selector) return;
+  const ids=[...new Set(d.elementos.map(e=>D.canal(e.gemelo)))].filter(id=>id&&fuenteDisponible({[id]:v.datos?.[id]},id)===id&&
+    !["stream-deck","admiranext01","admiranext05"].includes(id));
+  if(!v.fuente) v.fuente=fuenteDisponible(v.datos);
+  if(v.fuente && !ids.includes(v.fuente)) ids.push(v.fuente);
+  const clave=ids.join();
+  if(selector.dataset.ids!==clave) {
+    selector.innerHTML=ids.map(id=>'<option value="'+esc(id)+'">'+esc(D.etiquetas[id]||id)+'</option>').join("");
+    selector.dataset.ids=clave;
+  }
+  selector.value=v.fuente||"";
+}
+
 
 function mostrarEstado(cuerpo, d) {
   const v = vista;
   if (!v || v.cuerpo !== cuerpo) return;
   const datos = v.datos;
-  const externos = d.elementos.filter((e) => D.BASICA_GEMELOS.includes(e.gemelo));
+  v.disp=d;
+  foco(cuerpo,d,v);
+  const externos = d.elementos.filter((e) => D.EQUIPOS.includes(e.gemelo));
   for (const etiqueta of cuerpo.querySelectorAll("[data-monitor]")) {
-    const s = datos?.[etiqueta.dataset.monitor];
+    const s = datos?.[D.canal(etiqueta.dataset.monitor)];
     etiqueta.dataset.estado = s?.estado || "desconocido";
     const texto = datos ? ETIQUETAS[s?.estado] || "Sin datos" : "Buscando…";
     etiqueta.textContent = texto;
     etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
     const rect = etiqueta.closest(".xo-el");
+    const fila=etiqueta.closest(".xo-fila");
+    if (fila) fila.title=etiqueta.title;
     if (rect) {
       rect.title = etiqueta.title;
       etiqueta.style.display = "";
       if (rect.clientHeight < 54 || etiqueta.scrollWidth > rect.clientWidth - 8) etiqueta.style.display = "none";
     }
   }
+  const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
+  if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
   const anuncio = cuerpo.querySelector('[data-xo="tv-resumen"]');
   if (!anuncio) return;
-  const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[e.gemelo]?.estado)).map(e => e.gemelo));
-  const elegido = datos?.[externos.find((e) => e.id === S.sel)?.gemelo];
+  const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[D.canal(e.gemelo)]?.estado)).map(e => D.canal(e.gemelo)));
+  const elegido = datos?.[v.modo?v.fuente:D.canal(externos.find((e) => e.id === S.sel)?.gemelo)];
   const resumen = !datos ? "Buscando monitores externos…" : v.error || (S.gem && !S.gem.gemelos.length ?
     "Catálogo no disponible. Pulsa Detectar monitores para reintentar." :
     activos.size + (activos.size === 1 ? " monitor externo conectado" : " monitores externos conectados"));
-  const texto = [resumen, elegido?.pantalla, elegido?.titulo].filter(Boolean).join(" · ");
+  const texto = [resumen, v.modo ? "Previo "+v.modo+" · "+(D.etiquetas[v.fuente]||"Sin fuente") : "", elegido?.titulo].filter(Boolean).join(" · ");
   if (anuncio.textContent !== texto) anuncio.textContent = texto;
 }
 
@@ -103,10 +168,12 @@ async function consultar(v) {
       gemelos(f),
     ]);
     if (vista !== v || !v.cuerpo.isConnected) return;
-    v.datos = json?.ok && json.monitores || {};
-    v.error = !json?.ok || D.BASICA_GEMELOS.every((id) => v.datos[id]?.estado === "desconocido") ? "Sin conexión con admira.tv" : "";
+    v.moviles = json?.ok && json.monitores || {}; combinar(v);
+    v.error = Object.values(v.datos).every(s=>s.estado==="desconocido") ? "Sin conexión con admira.tv" : "";
     const d = disposicion(v.ctx);
-    const nuevo = v.detectar ? D.incorporarMonitores(d, cat.gemelos, v.datos, v.ocultos) : d;
+    let nuevo = v.detectar ? D.incorporarMonitores(d, cat.gemelos, v.datos, v.ocultos) : d;
+    if(v.detectar) nuevo=D.agregarEquipos(nuevo,cat.gemelos,D.PEQUENOS,v.ocultos);
+    nuevo=D.actualizarTaza(nuevo);
     // Un latido ordinario nunca sustituye el DOM del editor ni interrumpe un arrastre.
     const cambioCatalogo = anterior?.fuente !== cat.fuente;
     if ((nuevo !== d || cambioCatalogo) && !S.pop && !v.arrastrando && !v.cuerpo.querySelector(".xo-edit :focus")) {
@@ -124,7 +191,7 @@ async function consultar(v) {
 }
 
 function indicador(e) {
-  return D.BASICA_GEMELOS.includes(e.gemelo) ? '<span class="xo-tv" data-monitor="' + e.gemelo + '"></span>' : "";
+  return D.EQUIPOS.includes(e.gemelo) ? '<span class="xo-tv" data-monitor="' + e.gemelo + '"></span>' : "";
 }
 
 /** Gemelos de ainimation.studio (una vez por sesión; la fuente viva o la copia). */
@@ -168,11 +235,13 @@ export function pintar(cuerpo, ctx) {
   if (!d.elementos.some((e) => e.id === S.sel)) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
   const num = D.numerar(d.elementos);
   const selEl = d.elementos.find((e) => e.id === S.sel);
+  const extra = vista && selEl?.gemelo && D.EQUIPOS.includes(selEl.gemelo);
+  const modo=vista?.modo;
   const g = S.gem;
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas = d.elementos.slice().sort((a, b) => num[a.id] - num[b.id]).map((e) =>
     '<li class="xo-fila' + (e.id === S.sel ? " sel" : "") + '" data-el="' + esc(e.id) + '"><span class="xo-n">' + num[e.id] + '</span><span class="xo-t">' + esc(e.nombre) + "</span>" +
-    '<span class="xo-m">' + esc(D.BASICA_GEMELOS.includes(e.gemelo) ? "Monitor externo" : ETQ[e.tipo] || e.tipo) + "</span><span class=\"xo-m\">" + esc(resTxt(e)) + "</span>" +
+    '<span class="xo-m">' + esc(D.EQUIPOS.includes(e.gemelo) ? "Monitor externo" : ETQ[e.tipo] || e.tipo) + "</span><span class=\"xo-m\">" + esc(resTxt(e)) + "</span>" +
     (D.orientacionD(e) ? '<span class="xo-m">' + D.orientacionD(e) + "</span>" : "") + (e.principal ? '<span class="xo-p">principal</span>' : "") + indicador(e) + "</li>").join("");
   let edit = "";
   if (fold?.pantallas && selEl?.gemelo === fold.id) {
@@ -198,11 +267,17 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
       (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
-      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Ver la emisión de los móviles sin sonido">LIVE</button>' : "") +
+      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Mostrar u ocultar los previos sin sonido">LIVE</button>' : "") +
+      (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
+        '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
+        (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
+        '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
     "</div>" +
     (vista ? '<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-bar">' +
+      (modo?'<button type="button" class="btn" data-xo="salida" title="Abrir el área seleccionada para un navegador con sesión">Abrir salida</button><button type="button" class="btn" data-xo="copiar" title="Abrir este enlace en la pantalla con sesión de admira.live">Copiar enlace de salida</button>':"") +
+      (extra?'<button type="button" class="btn" data-xo="ampliar">Ampliar previo</button>':"") +
       '<button type="button" class="btn" data-xo="principal"' + (!selEl || selEl.principal ? " disabled" : "") + ">Hacer principal</button>" +
       '<button type="button" class="btn" data-xo="girar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Girar 90°</button>" +
       '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Quitar</button>" +
@@ -213,20 +288,60 @@ export function pintar(cuerpo, ctx) {
   const area = cuerpo.querySelector('[data-xo="area"]');
   pintarArea(area, d, num, ctx, cuerpo);
   if (S.pop) pintarPop(area, ctx, cuerpo);
+  if (vista?.lupa) {
+    const e=vista.lupa;
+    const panel=document.createElement("section"); panel.className="xo-lupa";
+    panel.innerHTML='<header>'+esc(e.nombre)+indicador(e)+'<button type="button" class="btn" data-xo="cerrar-lupa">Cerrar ×</button></header>'+
+      '<div class="xo-grande" data-el="zoom-'+esc(e.id)+'">'+indicador(e)+'</div><div data-xo="detalle"></div>';
+    area.append(panel);
+    panel.querySelector('button').addEventListener("click",()=>{ vista.lupa=null; pintar(cuerpo,ctx); });
+  }
   mostrarEstado(cuerpo, d);
   cuerpo.querySelector('[data-xo="live"]')?.addEventListener("click", (ev) => {
     if (!vista) { pintar(cuerpo, { ...ctx, macStudio: true, live: true }); return; }
+    if(vista.modo) { activar(vista,""); return; }
     vista.live = !vista.live;
+    if (!vista.live) vista.lupa=null;
+    guardarPreferencias(vista);
     ev.currentTarget.setAttribute("aria-pressed", String(vista.live));
     if (vista.live) consultar(vista);
-    else limpiarPrevios(vista);
+    else { limpiarPrevios(vista); cuerpo.querySelector(".xo-lupa")?.remove(); }
   });
   cuerpo.querySelector('[data-xo="detectar"]')?.addEventListener("click", () => {
     const live = vista?.live ?? !!ctx.live;
     cerrarMonitores();
-    guardarPreferencias({ ctx, detectar: true, ocultos: [] });
+    guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
     pintar(cuerpo, { ...ctx, macStudio: true, live });
   });
+  for(const modo of ["sincro","extendido"]) cuerpo.querySelector('[data-xo="'+modo+'"]')?.addEventListener("click",()=>{
+    if(!vista.modo && selEl?.gemelo) vista.fuente=D.canal(selEl.gemelo);
+    activar(vista,modo===vista.modo?"":modo);
+  });
+  cuerpo.querySelector('[data-xo="fuente"]')?.addEventListener("change",ev=>{ vista.fuente=ev.target.value; activar(vista,vista.modo); });
+  cuerpo.querySelector('[data-xo="todos"]')?.addEventListener("click",async()=>{
+    const v=vista, catalogo=await gemelos(ctx.fetch);
+    if(v!==vista||!cuerpo.isConnected) return;
+    v.ocultos=[];
+    guardar(ctx,D.agregarEquipos(disposicion(ctx),catalogo.gemelos,[...D.BASICA_GEMELOS,...D.PEQUENOS,...catalogo.gemelos.map(g=>g.id)]));
+    activar(v,""); secundarios(v);
+  });
+  for (const op of ["salida","copiar"]) cuerpo.querySelector('[data-xo="'+op+'"]')?.addEventListener("click",async ev=>{
+    if(!selEl || !vista?.fuente) { ev.currentTarget.textContent="Elige una fuente"; return; }
+    const url=enlaceSalida(location.origin,vista.modo,vista.fuente,D.cajaTotal(d.elementos),{...selEl,...D.huella(selEl)});
+    const b=ev.currentTarget;
+    if(op==="salida") window.open(url,"_blank","noopener,noreferrer");
+    else {
+      try { await navigator.clipboard.writeText(url); b.textContent="Enlace copiado · "+selEl.nombre; }
+      catch { window.prompt("Enlace de salida de "+selEl.nombre,url); }
+    }
+  });
+  function ampliar(e) {
+    if(!vista || !D.EQUIPOS.includes(e?.gemelo)) return;
+    if(vista.modo) limpiarPrevios(vista);
+    vista.modo="";vista.lupa=e;vista.live=true; guardarPreferencias(vista); pintar(cuerpo,ctx);
+  }
+  cuerpo.querySelector('[data-xo="ampliar"]')?.addEventListener("click",()=>ampliar(selEl));
+  cuerpo.querySelectorAll(".xo-el,.xo-fila").forEach(el=>el.addEventListener("dblclick",()=>ampliar(d.elementos.find(e=>e.id===el.dataset.el))));
   // eventos
   cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
   cuerpo.querySelector('[data-xo="basica"]').addEventListener("click", async () => {
@@ -238,7 +353,7 @@ export function pintar(cuerpo, ctx) {
     if (r.faltan.length) { pintar(cuerpo, ctx); return; }
     if (ctx.activo.id === "navegador") {
       ctx = { ...ctx, live: vista?.live ?? !!ctx.live };
-      guardarPreferencias({ ctx, detectar: true, ocultos: [] });
+      guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
       cerrarMonitores();
     }
     const nuevo = { ...r.disp, xpace: ctx.activo.id };
@@ -254,7 +369,7 @@ export function pintar(cuerpo, ctx) {
   btn("principal", () => guardar(ctx, D.marcarPrincipal(disposicion(ctx), S.sel)));
   btn("girar", () => guardar(ctx, D.girar(disposicion(ctx), S.sel)));
   btn("quitar", () => {
-    if (vista?.detectar && D.BASICA_GEMELOS.includes(selEl?.gemelo)) {
+    if (vista?.detectar && D.EQUIPOS.includes(selEl?.gemelo)) {
       vista.ocultos = [...new Set([...vista.ocultos, selEl.gemelo])];
       guardarPreferencias(vista);
     }
@@ -272,7 +387,7 @@ function pintarArea(area, d, num, ctx, cuerpo) {
   const W = area.clientWidth || 300, H = area.clientHeight || 140;
   const esc0 = D.escalaPara(d.elementos, W, H, 14);
   for (const e of d.elementos) {
-    const t = D.tamano(e);
+    const t = D.huella(e);
     const r = document.createElement("div");
     r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (t.desconocido ? " desc" : "");
     r.setAttribute("data-el", e.id);

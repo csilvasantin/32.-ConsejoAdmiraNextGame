@@ -91,6 +91,8 @@
     });
     aplicaPausa();
     doc.body.classList.add('examinar-mac');
+    // 13-dic-2026: sin Mac en la mesa, Examinar/MAC 1984 (explícito) enseña el proyecto en la vista de cerca, que lo lleva dentro.
+    if (mac && opts.origen !== 'implicito' && mac.macEnMesa && !mac.macEnMesa() && mac.openFront) mac.openFront();
     if (mac && mac.fitScreen) { mac.fitScreen(); setTimeout(function () { mac.fitScreen(); }, 60); }
     return proyectoDe(a, opts.fetch).then(function (info) {
       if (my !== gen) return null;

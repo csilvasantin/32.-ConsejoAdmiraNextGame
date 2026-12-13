@@ -22,7 +22,7 @@ test('mac-hoy: el escritorio remoto sin imagen (placa «sin actividad»/«sin ca
   assert.match(mac, /img\.style\.display = meta\?\.reposo \? 'none' : 'block'/);
   // la captura real quita el reposo; el evento de modo lo anuncia
   assert.match(mac, /emitScreen\(root,'mac-screen-mode',\{mode:modo,persona:remotePersona,reposo\}\)/);
-  assert.match(mac, /remotoEnReposo, ideas:/);
+  assert.match(mac, /remotoEnReposo, MAC_EN_MESA, [^\n]*ideas:/);
 });
 
 test('mac-hoy: el player de #idea corre cuando la pantalla lleva modo-idea (también en reposo remoto)', async () => {
@@ -43,6 +43,6 @@ test('index.html: CSS de la capa en pausa y cache-bust de los dos scripts', () =
   assert.match(html, /\.mac-proyecto\.en-pausa, \.mac-proyecto\.on\.en-pausa \{ display: none; \}/);
   assert.match(html, /\.mac-hoy-prop\.on:has\(\.mac-proyecto\.on:not\(\.en-pausa\)\) \.mac-hoy-glass \{/);
   assert.doesNotMatch(html, /:has\(\.mac-proyecto\.on\) \.mac-hoy-glass/);
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-grok/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-media/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-media/);
 });

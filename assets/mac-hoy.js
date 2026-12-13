@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-rotulo';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-media';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -275,6 +275,12 @@ let lastRoot = null;
 let lastFetch = fetch;
 let lastText = IDLE_COPY;
 let reproductorIdeas = null;
+/* 13-dic-2026 (Carlos): «quitamos el segundo Mac, el que tienen en la mesa». Reversible: MAC_EN_MESA = true, o ?macmesa=1 en la
+   dirección, y vuelve el Mac de la mesa. Con false el Mac de la mesa sigue montado en el DOM (el reproductor, el Pong, el modo
+   remote y la vista de cerca dependen de sus elementos) pero NO se muestra: nunca recibe la clase «on» y body.sin-mac-mesa lo
+   oculta también por CSS. La vista de cerca y la barra SCUMM siguen igual (mismo comportamiento que ya tenía Coetáneos). */
+export const MAC_EN_MESA = (() => { try { return typeof location !== 'undefined' && /[?&]macmesa=1(?:&|$)/.test(location.search || ''); } catch (_) { return false; } })();
+function mesaSinMac(root) { return mesaGeneration(root) === 'coetaneos' || !MAC_EN_MESA; }
 /* Escritorio remoto SIN imagen (placa «sin actividad» / «sin captura»): Carlos, 12-dic-2026 «no veo la playlist #idea».
    Al elegir un consejero (Examinar, Preguntar, pestaña Escritorio) el Mac pasa a modo 'remote' y, si ese consejero no tiene
    captura viva, solo enseñaba una placa casi en blanco. Mientras no haya imagen de actividad, la pantalla vuelve a ser el
@@ -1148,8 +1154,8 @@ export function closeFront(root = lastRoot || (typeof document !== 'undefined' ?
 
 export function openFront(root = lastRoot || (typeof document !== 'undefined' ? document : null), fetchImpl = lastFetch) {
   /* En Coetáneos el Mac de la mesa está oculto, pero el frente (lista de hoy) puede abrirse. */
-  if (!root || (!visible && mesaGeneration(root) !== 'coetaneos')) return false;
-  if (mesaGeneration(root) === 'coetaneos' && !visible) {
+  if (!root || (!visible && !mesaSinMac(root))) return false;
+  if (mesaSinMac(root) && !visible) {
     visible = true;
     lastRoot = root;
     lastFetch = fetchImpl;
@@ -1176,7 +1182,7 @@ export function setVisible(on, root = lastRoot || (typeof document !== 'undefine
   const prop = root.querySelector('#mac-hoy-prop');
   const btn = root.querySelector('#btn-mostrar');
   visible = !!on;
-  const enMesa = mesaGeneration(root) !== 'coetaneos';
+  const enMesa = !mesaSinMac(root);
   if (prop) prop.classList.toggle('on', visible && enMesa);
   if (btn) btn.classList.toggle('active', visible && enMesa);
   if (!visible) { stopRemotePoll(); remotePersona = null; modo = MODO_INICIO; detalleIdx = 0; paraPong(); paraPaseo(root); aplicarModo(root); closeFront(root); }
@@ -1193,7 +1199,7 @@ export function setVisible(on, root = lastRoot || (typeof document !== 'undefine
 
 export function toggle(root, fetchImpl) {
   root = root || lastRoot || (typeof document !== 'undefined' ? document : null);
-  if (mesaGeneration(root) === 'coetaneos') {
+  if (mesaSinMac(root)) {
     lastRoot = root;
     if (fetchImpl) lastFetch = fetchImpl;
     if (focused) { closeFront(root); visible = false; return false; }
@@ -1207,6 +1213,7 @@ export function boot(root = document, fetchImpl = fetch) {
   if (!prop) return;
   lastRoot = root;
   lastFetch = fetchImpl;
+  try { const cuerpo = (root.ownerDocument || root).body; if (cuerpo && cuerpo.classList) cuerpo.classList.toggle('sin-mac-mesa', !MAC_EN_MESA); } catch (_) {}
   setVisible(false, root, fetchImpl);
   fitScreen(root);
   watchScreen(root);
@@ -1439,6 +1446,7 @@ function pantallaIdea(el) {
 }
 
 let pantallaCompleta = null;
+let mediaPantalla = null;   // media pantalla (mitad superior de la interfaz): { cerrar, capa, video, estado }
 
 // ── Equipo de cada idea (Carlos, 13-dic-2026 08:14): responsable a la izquierda del Mac pequeño, misión a la derecha ──
 // Datos de /api/win95/idea-equipo (win95-idea-equipo-lib.mjs): responsable por etiqueta #idea+consejero, por el plan de
@@ -1572,20 +1580,27 @@ function montarRotuloYPantallaCompleta(root) {
   refrescarRotulo();
 
   // 2) Pantalla completa
-  const abrir = () => {
+  // tipo 'completa' = monitor a pantalla completa · tipo 'media' = «media pantalla»: la mitad superior de la interfaz (la escena de los consejeros)
+  const abrir = (tipo = 'completa') => {
     const rep = reproductorIdeas;
-    if (!rep || pantallaCompleta) return;
+    const media = tipo === 'media';
+    if (!rep || (media ? mediaPantalla : pantallaCompleta)) return;
+    const escena = media ? (root.querySelector('#mac-hoy-front') || {}).parentNode : null;
+    if (media && !escena) return;
     const capa = doc.createElement('div');
-    capa.className = 'mac-idea-pantalla-completa';
+    capa.className = media ? 'mac-idea-media-pantalla' : 'mac-idea-pantalla-completa';
     capa.setAttribute('role', 'dialog');
-    capa.setAttribute('aria-label', 'Monitor del Mac 1984 · #idea a pantalla completa');
+    capa.setAttribute('aria-label', media ? 'Monitor del Mac 1984 · #idea a media pantalla' : 'Monitor del Mac 1984 · #idea a pantalla completa');
     capa.tabIndex = -1;
-    capa.innerHTML = '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
+    capa.innerHTML = media
+      ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
+      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
-    doc.body.appendChild(capa);
-    let cerrado = false, quitar = null, ultimoToque = 0;
+    (media ? escena : doc.body).appendChild(capa);
+    let cerrado = false, quitar = null, ultimoToque = 0, vigila = null, pendienteClic = null;
+    if (rep.externo) rep.externo(true);
 
     const fuente = () => {
       const p = rep.actual();
@@ -1610,7 +1625,7 @@ function montarRotuloYPantallaCompleta(root) {
       } else if (vivo && Math.abs((vivo.currentTime || 0) - (v.currentTime || 0)) > 1.5) {
         try { v.currentTime = vivo.currentTime; } catch (_) {}
       }
-      v.muted = !!rep.mudo;
+      v.muted = !!rep.mudo || (media && !!pantallaCompleta);   // con la pantalla completa encima suena solo esa
       if (rep.pausado) { if (!v.paused) v.pause(); }
       else if (v.paused) { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; const r2 = v.play(); if (r2 && r2.catch) r2.catch(() => {}); } }); }
     };
@@ -1618,17 +1633,21 @@ function montarRotuloYPantallaCompleta(root) {
       if (cerrado) return;
       cerrado = true;
       if (quitar) quitar();
+      if (rep.externo) rep.externo(false);
+      if (vigila) clearInterval(vigila);
+      if (pendienteClic) clearTimeout(pendienteClic);
       doc.removeEventListener('keydown', teclas, true);
       doc.removeEventListener('fullscreenchange', alCambiarPantalla);
       try { if (doc.fullscreenElement === capa && doc.exitFullscreen) { const r = doc.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
       try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
       capa.remove();
-      pantallaCompleta = null;
+      if (media) mediaPantalla = null; else pantallaCompleta = null;
       // el vídeo pequeño sigue donde iba: se le pasa el punto en el que estaba el grande
     };
     const alCambiarPantalla = () => { if (!cerrado && doc.fullscreenElement !== capa && capa.dataset.nativa === '1') cerrar(); };
     const teclas = (e) => {
       if (cerrado) return;
+      if (media && pantallaCompleta) return;   // con la pantalla completa encima, las teclas son suyas
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const k = e.key;
@@ -1638,14 +1657,27 @@ function montarRotuloYPantallaCompleta(root) {
       else if (k === ' ' || k === 'Spacebar') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarPausa(); }
       else if (k === 'm' || k === 'M') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarMute(); }
     };
-    v.addEventListener('ended', () => { if (!cerrado && rep.lista.length > 1) rep.siguiente(); else if (!cerrado) { v.currentTime = 0; if (!rep.pausado) v.play()?.catch?.(() => {}); } });
-    capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
+    v.addEventListener('ended', () => { const a = rep.actual(); if (a && v.getAttribute('data-idea-id') !== String(a.id)) return; if (!cerrado && rep.lista.length > 1) rep.siguiente(); else if (!cerrado) { v.currentTime = 0; if (!rep.pausado) v.play()?.catch?.(() => {}); } });
+    if (media) {
+      // Un clic en el vídeo cierra (con el retardo que distingue clic de doble clic); el doble clic abre la pantalla completa.
+      capa.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.mac-idea-media-cerrar')) { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+        if (e.detail >= 2) return;
+        if (pendienteClic) clearTimeout(pendienteClic);
+        pendienteClic = setTimeout(() => { pendienteClic = null; cerrar(); }, IDEA_DOBLE_CLIC_MS);
+      });
+      capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (pendienteClic) { clearTimeout(pendienteClic); pendienteClic = null; } abrir('completa'); });
+      // Si la barra deja de enseñar #idea (llega una captura real, Pong…), la media pantalla se retira sola.
+      vigila = setInterval(() => { if (!cerrado && !ideaEnPantallaBarra(root)) cerrar(); }, 500);
+      if (vigila && typeof vigila.unref === 'function') vigila.unref();
+    } else capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
     doc.addEventListener('keydown', teclas, true);
     doc.addEventListener('fullscreenchange', alCambiarPantalla);
     if (rep.alCambiar) quitar = rep.alCambiar(pintar);
-    pantallaCompleta = { cerrar, capa, video: v };
+    if (media) mediaPantalla = { cerrar, capa, video: v, estado: () => ({ abierta: !cerrado, paused: v.paused, muted: v.muted, id: v.getAttribute('data-idea-id') }) }; else pantallaCompleta = { cerrar, capa, video: v };
     pintar();
     try { capa.focus({ preventScroll: true }); } catch (_) {}
+    if (media) return;
     let pedido = null;
     try { pedido = capa.requestFullscreen ? capa.requestFullscreen({ navigationUI: 'hide' }) : null; } catch (_) { pedido = null; }
     if (pedido && pedido.then) {
@@ -1653,13 +1685,14 @@ function montarRotuloYPantallaCompleta(root) {
     } else capa.classList.add('sin-nativa');
   };
 
-  const alternar = () => { if (pantallaCompleta) pantallaCompleta.cerrar(); else abrir(); };
+  const alternar = () => { if (pantallaCompleta) pantallaCompleta.cerrar(); else abrir('completa'); };
+  const alternarMedia = () => { if (mediaPantalla) mediaPantalla.cerrar(); else abrir('media'); };
 
   // Doble clic en la pantalla: Mac pequeño del PREVIEW y Mac de la mesa.
   root.querySelectorAll('#mac-hoy-glass, .mac-scumm-glass').forEach((glass) => {
     let pendiente = null;
     const idea = () => pantallaIdea(glass) && !!reproductorIdeas;
-    if (glass.classList.contains('mac-scumm-glass')) glass.title = 'Pantalla · doble clic: monitor a pantalla completa';
+    if (glass.classList.contains('mac-scumm-glass')) glass.title = 'Pantalla · clic: media pantalla · doble clic: pantalla completa';
     glass.addEventListener('click', (e) => {
       if (!idea()) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
@@ -1667,8 +1700,8 @@ function montarRotuloYPantallaCompleta(root) {
       if (pendiente) clearTimeout(pendiente);
       pendiente = setTimeout(() => {
         pendiente = null;
-        // clic simple: lo de antes (vista de cerca)
-        if (glass.closest('.mac-scumm') && !visible) setVisible(true, root, lastFetch);
+        // clic simple en el Mac pequeño: «media pantalla» (la mitad superior). En el Mac de la mesa (si se vuelve a mostrar) sigue la vista de cerca.
+        if (glass.closest('.mac-scumm')) { alternarMedia(); return; }
         openFront(root, lastFetch);
       }, IDEA_DOBLE_CLIC_MS);
     }, true);
@@ -1690,7 +1723,7 @@ function montarRotuloYPantallaCompleta(root) {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, ideas: () => reproductorIdeas, equipoIdea: () => equipoIdea };
+  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, MAC_EN_MESA, macEnMesa: () => MAC_EN_MESA, mediaPantalla: () => (mediaPantalla && mediaPantalla.estado()) || null, ideas: () => reproductorIdeas, equipoIdea: () => equipoIdea };
   const bootAndMaybeRemote = () => {
     boot();
     try {

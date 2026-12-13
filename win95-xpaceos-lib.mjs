@@ -6,8 +6,7 @@
  *   Fuente viva: GEMELOS_URL = https://www.ainimation.studio/digital-twins/catalogue.json
  *   (pública, JSON, Access-Control-Allow-Origin: *; en el repo csilvasantin/ainimation es
  *   digital-twins/catalogue.json). Si no se puede leer, se usa la copia GEMELOS_COPIA_URL
- *   (/windows95/xpaceos-gemelos-copia.json), sacada del mismo catalogue.json (commit 8d8e04a del repo
- *   ainimation, catálogo «updated» 2026-11-27) y que dice su origen dentro.
+ *   (/windows95/xpaceos-gemelos-copia.json), con el commit de origen en el campo «origen» de la copia.
  *   Nunca se inventan especificaciones: si un gemelo no trae resolución en el catálogo, el elemento
  *   queda con resolucion:null («resolución desconocida») y se puede escribir a mano en XpaceOS.
  *
@@ -28,7 +27,7 @@ export const DISPOSICION_LS_PREFIJO = "admira-win95-xpaceos-disposicion:";
 export const ID_NAVEGADOR_EL = "navegador-0";
 /** Tamaño con el que se dibuja un elemento sin resolución conocida (solo para dibujar; no es un dato). */
 export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
-/** Los tres de la «Configuración básica» de Carlos: este navegador (monitor) + iPhone Duo + Samsung Fold. */
+/** Los tres de la «Configuración básica» de Carlos: este navegador (monitor) + iPhone Duo + Samsung Galaxy Z Fold 8. */
 export const BASICA_GEMELOS = ["iphone-duo-fisico", "samsung-fold"];
 
 const ID_OK = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -55,6 +54,15 @@ export function resolucionDeGemelo(screen) {
   return null;
 }
 
+// No deducir una pantalla de la otra. El antiguo 1080×960 es el formato del vídeo.
+const esVideoFold = (r) => r?.ancho === 1080 && r.alto === 960;
+function pantallasFold(o) {
+  if (o.id !== "samsung-fold") return null;
+  const abierto = resolucionDeGemelo(o.screens?.open);
+  const cerrado = resolucionDeGemelo(o.screens?.closed);
+  return abierto && cerrado && !esVideoFold(abierto) && !esVideoFold(cerrado) ? { abierto, cerrado } : null;
+}
+
 /** Lee el catalogue.json de ainimation.studio (o su copia) y devuelve los gemelos normalizados. */
 export function normalizarCatalogo(json, fuente) {
   const cat = json && json.catalogo ? json.catalogo : json;
@@ -66,9 +74,13 @@ export function normalizarCatalogo(json, fuente) {
     const nombre = texto(o.name, 80); if (!nombre) continue;
     vistos.add(o.id);
     const grupo = Array.isArray(o.devices) ? o.devices.filter((d) => ID_OK.test(String(d))) : null;
+    const pantallas = pantallasFold(o);
+    const r = pantallas?.abierto || resolucionDeGemelo(o.screen);
     gemelos.push({
       id: o.id, nombre, tipo: grupo && grupo.length ? "grupo" : tipoDeGemelo(o.id),
-      resolucion: resolucionDeGemelo(o.screen), url: typeof o.url === "string" && /^https:\/\//.test(o.url) ? o.url : "",
+      resolucion: o.id === "samsung-fold" && esVideoFold(r) ? null : r,
+      ...(pantallas && { pantallas }),
+      url: typeof o.url === "string" && /^https:\/\//.test(o.url) ? o.url : "",
       dispositivos: grupo && grupo.length ? grupo : null,
     });
   }
@@ -78,15 +90,24 @@ export function normalizarCatalogo(json, fuente) {
 /** Carga los gemelos: primero la fuente viva, luego la copia. fetcher = fetch inyectable. Nunca lanza. */
 export async function cargarGemelos(fetcher, opciones) {
   const urls = [[(opciones && opciones.url) || GEMELOS_URL, "vivo"], [(opciones && opciones.copia) || GEMELOS_COPIA_URL, "copia"]];
+  let vivo;
   for (const [url, fuente] of urls) {
     try {
       const r = await fetcher(url, { cache: "no-store", credentials: "omit", headers: { accept: "application/json" } });
       if (!r || !r.ok) continue;
       const n = normalizarCatalogo(await r.json(), fuente);
-      if (n.gemelos.length) return n;
+      if (!n.gemelos.length) continue;
+      const fold = n.gemelos.find((g) => g.id === "samsung-fold");
+      // Si la CDN conserva la ficha antigua, sustituir solo el Fold y conservar los demás gemelos vivos.
+      if (fuente === "vivo" && !fold?.pantallas) { vivo = n; continue; }
+      if (!vivo) return n;
+      if (fold?.pantallas) {
+        vivo.gemelos = vivo.gemelos.filter((g) => g.id !== fold.id).concat(fold);
+        vivo.fuente = "mixta";
+      }
     } catch (_) {}
   }
-  return { gemelos: [], actualizado: "", fuente: "ninguna" };
+  return vivo || { gemelos: [], actualizado: "", fuente: "ninguna" };
 }
 
 /** Ancho y alto efectivos (girado si rot=90). desconocido=true si no hay resolución. */
@@ -110,6 +131,7 @@ export function elementoDeGemelo(g, idsUsados) {
   let id = "g-" + g.id, n = 2;
   while (usados.has(id)) id = "g-" + g.id + "-" + n++;
   return { id, tipo: g.tipo === "grupo" ? "otro" : g.tipo, nombre: g.nombre, gemelo: g.id,
+    ...(g.pantallas && { estadoFold: "abierto" }),
     resolucion: g.resolucion ? { ancho: g.resolucion.ancho, alto: g.resolucion.alto } : null, rot: 0, x: 0, y: 0, principal: false };
 }
 
@@ -182,6 +204,38 @@ export function marcarPrincipal(disp, id) {
   return { ...disp, elementos: disp.elementos.map((e) => ({ ...e, principal: e.id === id })) };
 }
 
+/** Cambia el panel conservando rotación y borde inferior. Si no cabe, aplica la misma regla que al girar. */
+export function cambiarFold(disp, id, estado, gemelo) {
+  const e = disp.elementos.find((x) => x.id === id);
+  if (e?.gemelo !== "samsung-fold" || gemelo?.id !== e.gemelo || !gemelo.pantallas ||
+      (estado !== "abierto" && estado !== "cerrado")) return disp;
+  const nuevo = { ...e, nombre: gemelo.nombre, estadoFold: estado, resolucion: { ...gemelo.pantallas[estado] } };
+  nuevo.y += tamano(e).h - tamano(nuevo).h;
+  const resto = disp.elementos.filter((x) => x.id !== id);
+  const colocado = resto.some((x) => solapan(nuevo, x)) ? colocarALaDerecha(resto, nuevo) : nuevo;
+  return { ...disp, elementos: disp.elementos.map((x) => x.id === id ? colocado : x) };
+}
+
+/** Actualiza disposiciones anteriores al Fold 8 sin borrar medidas que el usuario escribió a mano. */
+export function sincronizarFold(disp, gemelo) {
+  if (!gemelo?.pantallas || gemelo.id !== "samsung-fold") return disp;
+  let d = disp;
+  for (const e of disp.elementos) {
+    if (e.gemelo !== gemelo.id) continue;
+    const r = e.resolucion;
+    const estado = e.estadoFold || (!r || esVideoFold(r) ? "abierto" :
+      Object.keys(gemelo.pantallas).find((k) => r.ancho === gemelo.pantallas[k].ancho && r.alto === gemelo.pantallas[k].alto));
+    if (estado) {
+      const t = gemelo.pantallas[estado];
+      if (estado !== e.estadoFold || e.nombre !== gemelo.nombre || r?.ancho !== t.ancho || r?.alto !== t.alto)
+        d = cambiarFold(d, e.id, estado, gemelo);
+    } else if (e.nombre !== gemelo.nombre) {
+      d = { ...d, elementos: d.elementos.map((x) => x.id === e.id ? { ...x, nombre: gemelo.nombre } : x) };
+    }
+  }
+  return d;
+}
+
 /** Gira 90° (intercambia ancho y alto). Si al girar pisa a otro, se corre a la derecha de todo. */
 export function girar(disp, id) {
   const els = disp.elementos.map((e) => (e.id === id ? { ...e, rot: e.rot === 90 ? 0 : 90 } : e));
@@ -196,7 +250,7 @@ export function girar(disp, id) {
 /** Escribe a mano la resolución de un elemento sin ella (o la corrige); null la deja desconocida. */
 export function fijarResolucion(disp, id, ancho, alto) {
   const a = entero(ancho), b = entero(alto);
-  return { ...disp, elementos: disp.elementos.map((e) => (e.id === id && e.id !== ID_NAVEGADOR_EL ? { ...e, resolucion: a && b ? { ancho: a, alto: b } : null } : e)) };
+  return { ...disp, elementos: disp.elementos.map((e) => (e.id === id && e.id !== ID_NAVEGADOR_EL ? { ...e, ...(e.estadoFold && { estadoFold: undefined }), resolucion: a && b ? { ancho: a, alto: b } : null } : e)) };
 }
 
 /** Disposición inicial de un Xpace: este navegador y, si es externo, sus elementos en fila. */
@@ -212,7 +266,7 @@ export function disposicionInicial(xpaceId, medida, elementosXpace) {
   return { v: 1, xpace: xpaceId, elementos: els };
 }
 
-/** «Configuración básica»: monitor (este navegador) + iPhone Duo + Samsung Fold, con datos del catálogo. */
+/** «Configuración básica»: monitor (este navegador) + iPhone Duo + Samsung Galaxy Z Fold 8, con datos del catálogo. */
 export function configuracionBasica(medida, gemelos) {
   let d = disposicionInicial("navegador", medida);
   const faltan = [];
@@ -239,6 +293,7 @@ function limpiarD(e) {
   if (!e || !ID_OK.test(String(e.id || ""))) return null;
   const r = e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto) ? { ancho: entero(e.resolucion.ancho), alto: entero(e.resolucion.alto) } : null;
   return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
+    ...(e.gemelo === "samsung-fold" && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
     x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
 }

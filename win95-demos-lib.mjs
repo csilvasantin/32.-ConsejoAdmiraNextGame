@@ -226,3 +226,37 @@ export function demoParecida(k, lista) {
   }
   return mejor;
 }
+
+/* ---------- Modo Teatro de Admirito (Carlos, 13-12-2026 14:58) ----------
+   Funciones puras: limpian el título de una canción y devuelven ENLACES a la letra oficial (búsqueda en Genius/Musixmatch/YouTube Music).
+   Nunca se guarda ni se copia una letra: solo se enlaza. Y la demo anterior/siguiente para las flechas del teclado. */
+export function limpiarTituloCancion(s) {
+  return String(s == null ? '' : s)
+    .replace(/#[\p{L}\p{N}_]+/gu, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+    .replace(/\(([^)]*)\)|\[([^\]]*)\]/g, (m, a, b) => (/official|video|audio|\bhd\b|\bhq\b|radio|edit|lyric|remaster|mix|clip|oficial/i.test(a || b || '') ? ' ' : m))
+    .replace(/\s+(HQ|HD)\s*$/i, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+export function enlacesLetra(artista, titulo) {
+  const art = /^admira studio$/i.test(String(artista || '').trim()) ? '' : limpiarTituloCancion(artista);
+  const tit = limpiarTituloCancion(titulo);
+  const q = encodeURIComponent((art + ' ' + tit).trim());
+  return {
+    artista: art,
+    titulo: tit,
+    consulta: (art + ' ' + tit).trim(),
+    genius: q ? 'https://genius.com/search?q=' + q : '',
+    musixmatch: q ? 'https://www.musixmatch.com/search/' + q : '',
+    youtubeMusic: q ? 'https://music.youtube.com/search?q=' + q : '',
+  };
+}
+/** Demo vecina en la lista (circular): dir=+1 siguiente, -1 anterior. Sin actual conocida: la primera (o la última). */
+export function demoVecina(lista, actualId, dir) {
+  const l = Array.isArray(lista) ? lista : [];
+  if (!l.length) return null;
+  const i = l.findIndex((d) => d && d.id === actualId);
+  if (i < 0) return dir < 0 ? l[l.length - 1] : l[0];
+  return l[(i + (dir < 0 ? -1 : 1) + l.length) % l.length];
+}

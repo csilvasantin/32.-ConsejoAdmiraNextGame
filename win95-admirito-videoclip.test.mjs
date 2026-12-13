@@ -41,11 +41,11 @@ test('el videoclip: youtube-nocookie, mudo, bucle, sin controles; sin canción o
   const u = bloque.slice(bloque.indexOf('function asClipUrl'), bloque.indexOf('function asClipEncajar'));
   for (const p of ['youtube-nocookie.com/embed/', 'autoplay=1', 'mute=1', 'controls=0', 'loop=1', 'playlist=', 'enablejsapi=1', '&start=']) assert.ok(u.includes(p), p);
   assert.match(bloque, /PL\.state==='play'/, 'solo con Winamp sonando');
-  assert.match(bloque, /if\(!v\)\{ if\(ASIST\.clip\) asClipQuitar\(\); return; \}/, 'sin vídeo verificado: cortinas');
+  assert.match(bloque, /if\(!v\)\{ if\(c\) asClipQuitar\(\); return; \}/, 'sin vídeo verificado: cortinas');
   assert.match(bloque, /w\.classList\.contains\('max'\)/, 'solo en el escenario maximizado');
-  assert.match(bloque, /Math\.abs\(est-e\)>3/, 'sincronía con la posición de Winamp');
+  assert.match(bloque, /Math\.abs\(calc-e\)>3/, 'sincronía con la posición de Winamp');
   assert.match(bloque, /referrerpolicy','strict-origin-when-cross-origin'/, 'YouTube exige referrer');
   assert.match(html, /var old=qs\('iframe:not\(\.asist-clip\)',cara\)/, 'cambiar de estilo no borra el videoclip');
   assert.match(css('#asistf.max.con-clip .asist-cara iframe.asist-clip{'), /pointer-events:none/);
-  assert.match(html, /asClipArrancar\(\);\n?  var f=qs\('#asistf'\)/);
+  assert.match(html, /asClipArrancar\(\);[\s\S]{0,260}var f=qs\('#asistf'\)/);
 });

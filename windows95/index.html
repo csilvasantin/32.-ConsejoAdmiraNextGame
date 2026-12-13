@@ -1286,6 +1286,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-panel[data-modo="escucha"] .asist-tr-i{color:#7a7a7a}
 #asistf .asist-panel[data-modo="consejo"] .asist-panel-t{font-size:2.9vw;font-weight:400;line-height:1.25;max-height:30vh}
 #asistf.teatro .asist-teatro-ayuda{display:flex;position:absolute;left:3vw;bottom:3vh;align-items:center;gap:1.2vw;color:#666;font:1.1vw "Segoe UI",Arial,sans-serif}
+#asistf .asist-sonido{display:none}
+#asistf.teatro .asist-sonido{position:absolute;right:4vw;bottom:calc(5vh + 1vh);z-index:6;background:rgba(0,0,0,.72);border:1px solid #d4a62a;color:#ffe58a;font:1.5vw "Segoe UI",Arial,sans-serif;padding:.8vh 1.2vw;border-radius:4px;cursor:pointer}
+#asistf.teatro .asist-sonido.on{display:block}
+#asistf .asist-letra{font-size:2vw;line-height:1.3}
+#asistf .asist-letra div{color:#8a8a8a}
+#asistf .asist-letra div.activa{color:#fff;font-weight:700}
 #asistf .asist-teatro-ayuda button{background:transparent;border:1px solid #444;color:#999;padding:.4vh .8vw;font:inherit;border-radius:3px;cursor:pointer}
 @keyframes asistBaileT{0%,100%{transform:translateY(0) rotate(-2deg)}25%{transform:translateY(-12px) rotate(2deg)}50%{transform:translateY(0) rotate(3deg) scale(1.02)}75%{transform:translateY(-8px) rotate(-3deg)}}
 @media (prefers-reduced-motion:reduce){#asistf.teatro.con-clip .asist-cara.transp iframe:not(.asist-clip){animation:none !important}}
@@ -3477,6 +3483,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
       <!-- Modo Teatro (Carlos, 13-12-2026 14:58): panel de texto a la derecha de Admirito (canción · escucha en vivo · consejo) -->
       <div class="asist-panel" id="asistPanel" data-modo="consejo" aria-live="polite"><div class="asist-panel-k" id="asistPanelK"></div><div class="asist-panel-t" id="asistPanelT"></div><div class="asist-panel-s" id="asistPanelS"></div><div class="asist-panel-l" id="asistPanelL"></div></div>
+      <button type="button" class="asist-sonido" id="asistSonido">🔊 Pulsa para activar el sonido</button>
       <div class="asist-teatro-ayuda" id="asistTeatroAyuda"><button type="button" id="asistTeatroSalir" title="Salir del Modo Teatro (Esc o F)">✕ Salir</button><span>← anterior · → siguiente · Espacio pausa/sigue · F teatro · Esc sale</span></div>
       <!-- Admirito IoT (Carlos, 13-12-2026 13:18): «Interactuar», pulsado por defecto, ocupa el sitio del botón de siguiente consejo (desde las 14:06 ese consejo es doble clic en el globo). -->
       <div class="asist-iot" id="asistIot"><button class="btn" id="asistInteractuar" type="button" aria-pressed="true" title="Responde al entorno: dice y baila lo que suena (con Escucha), comenta la app abierta y, si nadie toca nada, da un consejo cada 5 minutos. Apagado: consejo con doble clic en el globo">Interactuar</button><button class="btn" id="asistEscucha" type="button" aria-pressed="false" title="Modo escucha: Winamp, Admira Media Player y, por el MCP de admira.tv (now_playing), la pantalla elegida. Ejecutar → «admirito escucha &lt;pantalla&gt;» o «admirito musica». No es la escucha de voz «Hola Admira» (🎙)">🎧 Música</button><span class="asist-iot-t" id="asistIotEstado"></span></div>
@@ -15615,9 +15622,87 @@ var ASVIDEOS={
   '1795809700107-ffdy47':{yt:'N2ICtCO8TCw',t:'Take That - Back for Good'},
   '1795635853587-ci8r0t':{yt:'p47fEXGabaY',t:"Ricky Martin - Livin' La Vida Loca"}
 };
+/* ---------- TEATRO: UNA SOLA FUENTE DE AUDIO (Carlos, 13-12-2026 15:23) ----------
+   En Teatro el audio sale del videoclip de YouTube (con sonido, desde 0): audio e imagen son la misma pista, sin desfase.
+   Winamp se calla (se pausa su <audio>) pero su interfaz sigue reflejando el estado. Al salir del Teatro, el vídeo vuelve a ir
+   silenciado y Winamp recupera el audio: nunca suenan dos fuentes a la vez. */
+function asAmpSilenciar(on){
+  try{
+    if(on){
+      if(!ASIST.ampCallado){ ASIST.ampCallado=true; }
+      if(A&&A.el&&!A.el._teatroHook){ A.el._teatroHook=true; A.el.addEventListener('play',function(){ if(ASIST.ampCallado){ try{ A.el.pause(); }catch(e){} } }); }
+      if(A&&A.el&&!A.el.paused) A.el.pause();
+      if(typeof SEQ!=='undefined'&&SEQ&&SEQ.playing) SEQ.playing=false;
+    } else if(ASIST.ampCallado){
+      ASIST.ampCallado=false;
+      if(PL.state==='play'){ var t=CONFIG.tracks[PL.cur]; if(t&&t.src&&A.el){ var p=A.el.play(); if(p&&p.catch) p.catch(function(){}); } else if(typeof SEQ!=='undefined'&&SEQ){ SEQ.playing=true; SEQ.next=A.ctx?A.ctx.currentTime+0.05:0; } }
+    }
+  }catch(e){}
+}
+/* El gesto (F, 🎭 o un clic) permite arrancar con sonido; se recuerda unos segundos. */
+function asSonidoGesto(){ ASIST.gestoT=Date.now(); }
+function asSonidoTeatroPermitido(){ return !ASIST.sonidoBloqueado || (Date.now()-(ASIST.gestoT||0)<4000); }
+function asSonidoAviso(on){ var b=qs('#asistSonido'); if(b) b.classList.toggle('on',!!on&&!!ASIST.teatro); }
+function asSonidoProgramarAviso(){
+  if(ASIST.avisoT) clearTimeout(ASIST.avisoT);
+  ASIST.avisoT=setTimeout(function(){ var c=ASIST.clip; if(c&&c.sonido&&!c.sonoOk&&PL.state==='play'){ asSonidoAviso(true); } },3500);
+}
+function asClipEscuchar(){
+  var fr=qs('#asistClip'); if(!fr||!fr.contentWindow) return;
+  try{ fr.contentWindow.postMessage(JSON.stringify({event:'listening',id:'asistClip'}),'https://www.youtube-nocookie.com'); }catch(e){}
+}
+function asSonidoActivar(){
+  var c=ASIST.clip; asSonidoGesto(); ASIST.sonidoBloqueado=false;
+  if(!c) return;
+  if(!c.sonido){ c.sonido=true; }
+  asClipCmd('unMute'); asClipCmd('setVolume',[100]); asClipCmd('playVideo');
+  asAmpSilenciar(true); asSonidoAviso(false);
+  if(ASIST.avisoT) clearTimeout(ASIST.avisoT);
+  ASIST.avisoT=setTimeout(function(){ if(ASIST.clip&&!ASIST.clip.sonoOk) asSonidoAviso(true); },3000);
+}
+function asClipMensaje(ev){
+  if(!ev||ev.origin!=='https://www.youtube-nocookie.com') return;
+  var fr=qs('#asistClip'); if(!fr||ev.source!==fr.contentWindow) return;
+  var d=ev.data; if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){ return; } }
+  if(!d||typeof d!=='object') return;
+  var c=ASIST.clip; if(!c) return;
+  var info=d.info||{};
+  if(d.event==='onReady'||d.event==='initialDelivery'||d.event==='infoDelivery'){
+    if(typeof info.currentTime==='number'){ c.pos=info.currentTime; c.posT=Date.now(); }
+    if(c.sonido&&info.muted===false){ c.sonoOk=true; asSonidoAviso(false); }
+    if(c.sonido&&info.muted===true&&info.playerState===1&&Date.now()-c.cargado>2500){ ASIST.sonidoBloqueado=true; asSonidoAviso(true); }
+  }
+  var st=(d.event==='onStateChange')?d.info:(info.playerState);
+  if(st===0&&c.teatro&&c.sonido&&!c.fin){ c.fin=true; asVideoTerminado(); }
+}
+/* El vídeo acabó: siguiente pista con videoclip verificado (como ⏭ de Winamp), empezando desde 0. */
+function asVideoTerminado(){
+  var b=qs('#bNext'); if(!b) return;
+  b.dispatchEvent(new MouseEvent('click',{bubbles:true})); ASIST.winampT=Date.now(); setTimeout(asClipActualizar,250);
+}
+/* Letra sincronizada (tipo LRC) — PREPARADO, SIN CONTENIDO. Carlos decidirá la licencia de las letras (13-12-2026).
+   Uso futuro: AdmiritoDemos.letra(stockId, textoLRC) con una fuente licenciada; mientras no haya letra, no se pinta nada. */
+var ASLETRAS={};   /* stockId → [{t:segundos, texto:''}] — vacío a propósito: aquí no se guarda ninguna letra */
+function asLetraParseLRC(txt){
+  var out=[], re=/\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]/g, lineas=String(txt||'').split(/\r?\n/);
+  lineas.forEach(function(l){ var marcas=[], m; re.lastIndex=0; while((m=re.exec(l))) marcas.push(+m[1]*60+ +m[2]+(m[3]?+(m[3].length===3?m[3]/1000:m[3]/100):0));
+    var texto=l.replace(re,'').trim(); if(!texto) return; marcas.forEach(function(t){ out.push({t:t,texto:texto}); }); });
+  return out.sort(function(a,b){ return a.t-b.t; });
+}
+function asLetraCargar(stockId,lrc){ if(!stockId) return false; var l=Array.isArray(lrc)?lrc:asLetraParseLRC(lrc); if(!l.length) return false; ASLETRAS[String(stockId)]=l; return true; }
+function asLetraEn(stockId,seg){
+  var l=ASLETRAS[String(stockId)]; if(!l||!l.length) return null;
+  var i=-1; for(var k=0;k<l.length;k++){ if(l[k].t<=seg) i=k; else break; }
+  return {lineas:l,activa:i};
+}
+function asPosicionVideo(){
+  var c=ASIST.clip;
+  if(c&&c.teatro&&c.sonido){ if(c.pausado) return c.pos||0; return (c.pos||0)+(Date.now()-(c.posT||c.cargado))/1000; }
+  try{ return elapsed()||0; }catch(e){ return 0; }
+}
 function asClipDe(t){ var v=t&&t.stockId?ASVIDEOS[String(t.stockId)]:null; return v&&/^[\w-]{11}$/.test(v.yt)?v:null; }
-function asClipUrl(yt,start,cc){
-  var u='https://www.youtube-nocookie.com/embed/'+yt+'?autoplay=1&mute=1&controls=0&loop=1&playlist='+yt+'&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&fs=0&enablejsapi=1&start='+Math.max(0,Math.floor(start||0));
+function asClipUrl(yt,start,cc,sonido){
+  var u='https://www.youtube-nocookie.com/embed/'+yt+'?autoplay=1&'+(sonido?'mute=0&':'mute=1&')+(sonido?'':'loop=1&playlist='+yt+'&')+'controls=0&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&fs=0&enablejsapi=1&start='+Math.max(0,Math.floor(start||0));
   if(cc){ var l=asIdiomaPagina(); u+='&cc_load_policy=1&cc_lang_pref='+l+'&hl='+l; }   /* subtítulos oficiales de YouTube, si el vídeo los tiene */
   return u;
 }
@@ -15633,6 +15718,11 @@ function asClipQuitar(){
   if(fr&&fr.parentNode) fr.parentNode.removeChild(fr);
   if(w) w.classList.remove('con-clip');
   ASIST.clip=null;
+  if(ASIST.ampCallado&&!ASIST.cambiandoClip){
+    var w2=qs('#asistf'), sigue=false;
+    try{ var t2=CONFIG.tracks[PL.cur]; sigue=!!(w2&&w2.classList.contains('teatro')&&asClipDe(t2)&&(PL.state==='play'||PL.state==='pause')); }catch(e){}
+    if(!sigue) asAmpSilenciar(false);
+  }
 }
 function asClipCmd(func,args){
   var fr=qs('#asistClip'); if(!fr||!fr.contentWindow) return;
@@ -15648,7 +15738,15 @@ function asClipActualizar(){
   var t=null, v=null, e=0;
   try{ if(vivo&&PL&&(PL.state==='play'||PL.state==='pause')){ t=CONFIG.tracks[PL.cur]; v=asClipDe(t); e=elapsed()||0; } }catch(x){ v=null; }
   var c=ASIST.clip;
-  if(!v){ if(c) asClipQuitar(); return; }
+  if(teatro&&v) asAmpSilenciar(true);
+  if(!v){ if(c) asClipQuitar(); if(teatro) asAmpSilenciar(false); return; }
+  if(teatro&&c&&c.yt===v.yt&&c.stock===String(t.stockId)&&c.teatro){
+    /* Teatro: manda el vídeo (audio + imagen de la misma pista). Winamp solo refleja el estado. */
+    if(pl==='pause'){ if(!c.pausado){ asClipCmd('pauseVideo'); c.pausado=true; } }
+    else if(c.pausado){ c.pausado=false; asClipCmd('playVideo'); }
+    asAmpSilenciar(true);
+    return;
+  }
   if(c&&c.yt===v.yt&&c.stock===String(t.stockId)&&!!c.teatro===teatro){
     if(pl==='pause'){ if(!c.pausado){ asClipCmd('pauseVideo'); c.pausado=true; } return; }   /* Winamp en pausa → el vídeo también */
     if(c.pausado){ c.pausado=false; asClipCmd('playVideo'); asClipSeek(e); c.s0=e; c.t0=Date.now(); return; }
@@ -15657,30 +15755,39 @@ function asClipActualizar(){
     if(Math.abs(calc-e)>3){ asClipSeek(e); c.s0=e; c.t0=Date.now(); }
     return;
   }
-  asClipQuitar();
+  ASIST.cambiandoClip=true; asClipQuitar(); ASIST.cambiandoClip=false;
   if(pl!=='play') return;   /* no se abre un vídeo para una canción en pausa */
   var fr=document.createElement('iframe'); fr.id='asistClip'; fr.className='asist-clip';
   fr.title='Videoclip: '+v.t; fr.setAttribute('tabindex','-1'); fr.setAttribute('aria-hidden','true');
   fr.setAttribute('allow','autoplay; encrypted-media'); fr.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
   fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
-  fr.src=asClipUrl(v.yt,e>2?e:0,teatro);
+  var sonido=teatro&&asSonidoTeatroPermitido();
+  fr.src=asClipUrl(v.yt,(teatro||sonido)?0:(e>2?e:0),teatro,sonido)+(sonido?'&origin='+encodeURIComponent(location.origin):'');
+  fr.setAttribute('allow','autoplay; encrypted-media');
   cara.insertBefore(fr,cara.firstChild);
   w.classList.add('con-clip');
-  ASIST.clip={yt:v.yt,stock:String(t.stockId),s0:e>2?e:0,t0:Date.now(),teatro:teatro,pausado:false};
+  ASIST.clip={yt:v.yt,stock:String(t.stockId),s0:(teatro?0:(e>2?e:0)),t0:Date.now(),teatro:teatro,pausado:false,sonido:sonido,cargado:Date.now()};
+  if(teatro){ asAmpSilenciar(true); if(sonido) asSonidoProgramarAviso(); else asSonidoAviso(true); }
+  else asAmpSilenciar(false);
+  fr.addEventListener('load',function(){ asClipEscuchar(); });
   asClipEncajar();
 }
 function asClipArrancar(){
   if(ASIST.clipT) return;
-  ASIST.clipT=setInterval(asClipActualizar,1000);
+  ASIST.clipT=setInterval(asClipActualizar,300);
   ASIST.panelT=setInterval(asTeatroPintar,700);
   window.addEventListener('resize',asClipEncajar);
   window.addEventListener('keydown',asTeclaEscenario,true);
+  window.addEventListener('pointerdown',asSonidoGesto,true);
+  window.addEventListener('keydown',asSonidoGesto,true);
+  window.addEventListener('message',asClipMensaje);
+  var bso=qs('#asistSonido'); if(bso) bso.addEventListener('click',asSonidoActivar);
   window.addEventListener('keyup',asTeclaSuelta,true);
   document.addEventListener('fullscreenchange',asTeatroFs); document.addEventListener('webkitfullscreenchange',asTeatroFs);
 }
 /* ---------- MODO TEATRO (Carlos, 13-12-2026 14:58) ----------
    F (o 🎭) → pantalla completa de verdad (Fullscreen API sobre la ventana de Admirito); Esc sale. Fondo negro; el asistente en uso arriba a la
-   izquierda; a su derecha, un panel de texto: canción de Winamp (título, artista y enlace «Letra oficial»: NUNCA se guarda ni se copia una letra),
+   izquierda; a su derecha, un panel de texto: canción de Winamp (título, artista y letra sincronizada (pendiente de licencia): NUNCA se guarda ni se copia una letra),
    transcripción en vivo si se le habla (provisional en gris, final en blanco) o el consejo del bocadillo. El videoclip oficial, abajo a la derecha,
    con los subtítulos de YouTube. Si el navegador niega la pantalla completa, el teatro se queda como capa de la ventana y Esc/F/✕ lo cierran. */
 function asTeatroEntrar(){
@@ -15689,6 +15796,7 @@ function asTeatroEntrar(){
   var b=qs('#asistTeatro'); if(b) b.setAttribute('aria-pressed','true');
   var fn=w.requestFullscreen||w.webkitRequestFullscreen;
   if(fn){ try{ var p=fn.call(w); if(p&&p.catch) p.catch(function(){ ASIST.sinPantallaCompleta=true; }); }catch(e){ ASIST.sinPantallaCompleta=true; } } else ASIST.sinPantallaCompleta=true;
+  asSonidoGesto();
   try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){}
   asTeatroPintar(true); asClipActualizar(); asClipEncajar();
 }
@@ -15698,6 +15806,7 @@ function asTeatroSalir(){
   var b=qs('#asistTeatro'); if(b) b.setAttribute('aria-pressed','false');
   var fs=document.fullscreenElement||document.webkitFullscreenElement;
   if(fs===w){ try{ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }catch(e){} }
+  asAmpSilenciar(false); asSonidoAviso(false);
   asClipActualizar(); asClipEncajar();
 }
 function asTeatroAlternar(){ if(ASIST.teatro) asTeatroSalir(); else asTeatroEntrar(); }
@@ -15738,11 +15847,8 @@ function asTeatroPintar(forzar){
     K.textContent=(pl==='pause'?(en?'Paused':'En pausa'):(en?'Now playing':'Sonando'))+mic;
     T.textContent=en2.titulo||t.title||'';
     S.textContent=en2.artista||'';
-    if(en2.genius){
-      [[en?'Official lyrics':'Letra oficial',en2.genius],['Musixmatch',en2.musixmatch],['YouTube Music',en2.youtubeMusic]].forEach(function(p){
-        var a=document.createElement('a'); a.href=p[1]; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent=p[0]; Lw.appendChild(a);
-      });
-    }
+    var letra=asLetraEn(t.stockId,asPosicionVideo());
+    if(letra){ var caja=document.createElement('div'); caja.className='asist-letra'; letra.lineas.forEach(function(l,i){ var d=document.createElement('div'); d.textContent=l.texto; if(i===letra.activa) d.className='activa'; caja.appendChild(d); }); Lw.appendChild(caja); var act=caja.children[letra.activa]; if(act&&act.scrollIntoView) act.scrollIntoView({block:'center',behavior:'smooth'}); }
     if(asClipDe(t)){ var sm=document.createElement('small'); sm.textContent=en?'Official video with YouTube captions when available.':'Videoclip oficial con los subtítulos de YouTube, si el vídeo los tiene.'; Lw.appendChild(sm); }
   } else {
     K.textContent=(en?'Tip':'Consejo')+mic;
@@ -16075,7 +16181,7 @@ function asMicAlternar(){
   asMicArrancar(true); asMicPintar();
   asEscribirGlobo('Escucha continua encendida. Di «Hola Admira» o «Hi Admira».');
 }
-window.AdmiritoDemos={lanzar:asLanzarDemo,jugar:asJugarDemo,voz:asVozDemo,frase:asFraseVoz,mic:asMicAlternar,teatro:asTeatroAlternar,transcribir:asTranscribir};
+window.AdmiritoDemos={letra:asLetraCargar,lanzar:asLanzarDemo,jugar:asJugarDemo,voz:asVozDemo,frase:asFraseVoz,mic:asMicAlternar,teatro:asTeatroAlternar,transcribir:asTranscribir};
 /* Bandeja → Admirito (Carlos, 13-12-2026 09:56): un clic lo invoca; si está minimizado o detrás, lo trae al frente;
    si ya está al frente, lo minimiza. Usa el mismo Admirito de «Ejecutar → admirito»: sin voz ni IA nuevas. */
 function toggleTrayAdmirito(){

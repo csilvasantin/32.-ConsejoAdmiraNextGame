@@ -4,7 +4,7 @@
  *  Las mejoras a, b y c se pueden pulsar: con tu confirmación quedan elegidas en tu panel «Día a día».
  *  Elegir solo marca: no lanza agentes ni encargos. Se puede deshacer.
  */
-import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte } from "./win95-calendario-lib.mjs";
+import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte, semanaIso, rangoResumen, sumarDias, mesVecino as mesVecinoLib, MESES_CORTOS } from "./win95-calendario-lib.mjs";
 
 export const URL_API = "/api/win95/calendario";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -94,21 +94,155 @@ export const CSS = [
   "#calw .cal-conf .btns{margin-top:5px;display:flex;gap:6px}",
   "#calw .cal-ok{border:1px solid #008000;background:#e8ffe8;padding:5px 8px;margin:6px 0}",
   "#calw .cal-vacio{color:#555;padding:20px 6px;text-align:center}",
+  /* Vistas Día, Semana, Mes y Trimestre (Carlos pt1588u) */
+  "#calw .cal-vistas{display:flex;gap:0;padding:4px 4px 0;align-items:flex-end}",
+  "#calw .cal-vista{border:1px solid;border-color:#fff #404040 #404040 #fff;background:#c0c0c0;padding:3px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:2px;border-bottom:1px solid #808080}",
+  "#calw .cal-vista.activa{font-weight:bold;padding-bottom:5px;margin-top:-2px;border-bottom-color:#c0c0c0;position:relative;z-index:2}",
+  "#calw .cal-vistabar{border-top:1px solid #808080;box-shadow:0 -1px 0 #fff;margin:0 4px}",
+  "#calw .cal-mes[data-cal=mes-resumen]{cursor:pointer;text-decoration:underline dotted}",
+  "#calw .cal-grid td.cal-sem{color:#000080;font-weight:bold;font-size:10px;cursor:pointer;background:#e8e8e8;border-right:1px solid #808080}",
+  "#calw .cal-grid td.cal-sem:hover{text-decoration:underline}",
+  "#calw .cal-grid td.cal-sem.sel{background:#000080;color:#fff}",
+  "#calw .cal-grid.semana td[data-dia]{cursor:pointer}",
+  "#calw .cal-qs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:2px}",
+  "#calw .cal-q{border:2px outset #dfdfdf;background:#c0c0c0;padding:6px 2px;font:inherit;font-size:11px;cursor:pointer;text-align:center}",
+  "#calw .cal-q.sel{border-style:inset;background:#000080;color:#fff;font-weight:bold}",
+  "#calw .cal-q small{display:block;font-size:9px}",
+  "#calw .cal-per{display:flex;flex-direction:column;gap:4px}",
+  "#calw .cal-fuente{font-size:10px;color:#555;margin:2px 0 6px}",
+  "#calw .cal-grupo{font-weight:bold;margin:6px 0 2px;color:#000080}",
+  "#calw details.cal-ag summary{cursor:pointer;font-weight:bold}",
+  "#calw .cal-hist{font-size:11px}",
+  "#calw .cal-hist td.f{white-space:nowrap}",
+  "#calw .cal-kpi .v.corta{white-space:nowrap}",
   "#calw ul.cal-lista{margin:2px 0;padding-left:18px}",
 ].join("\n");
 
 /* ---------- HTML puro (se prueba en Node) ---------- */
-export function mesHtml(mes, dias, { sel = "", hoy = "" } = {}) {
+export function mesHtml(mes, dias, { sel = "", hoy = "", semanas = false, selSemana = "" } = {}) {
   const porDia = new Map((dias || []).map((d) => [d.fecha, d]));
-  const filas = rejillaMes(mes).map((sem) => "<tr>" + sem.map((f) => {
+  const filas = rejillaMes(mes).map((sem) => {
+    let cab = "";
+    if (semanas) {
+      const ref = sem.find(Boolean) || "";
+      const si = ref ? semanaIso(ref) : null;
+      cab = si ? '<td class="cal-sem' + (selSemana === si.anio + "-W" + String(si.semana).padStart(2, "0") ? " sel" : "") + '" data-cal-semana="' + ref + '" title="Resumen de la semana ' + si.semana + '">' + si.semana + "</td>" : "<td></td>";
+    }
+    return "<tr>" + cab + sem.map((f) => {
     if (!f) return "<td></td>";
     const d = porDia.get(f);
     const cls = [d ? "con" : "", f === hoy ? "hoy" : "", f === sel ? "sel" : ""].filter(Boolean).join(" ");
     const tit = d ? (d.titulo || "Parte") + (d.eleccion ? " · elegida la " + d.eleccion : "") : "Sin parte ese día";
     return '<td' + (cls ? ' class="' + cls + '"' : "") + ' data-dia="' + f + '" title="' + esc(tit) + '"' + (d ? ' role="button" tabindex="0"' : "") + ">" + (+f.slice(8, 10)) +
       (d && d.eleccion ? '<span class="cal-l">' + esc(d.eleccion) + "</span>" : "") + "</td>";
-  }).join("") + "</tr>").join("");
-  return '<table><thead><tr>' + DIAS_SEMANA.map((x) => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>" + filas + "</tbody></table>";
+  }).join("") + "</tr>";
+  }).join("");
+  return '<table><thead><tr>' + (semanas ? '<th title="Número de semana">s</th>' : "") + DIAS_SEMANA.map((x) => "<th>" + x + "</th>").join("") + "</tr></thead><tbody>" + filas + "</tbody></table>";
+}
+
+const nf2 = (n) => (n == null ? "sin dato" : Number(n).toLocaleString("es-ES"));
+const dmCorto = (f) => (+f.slice(8, 10)) + "-" + MESES_CORTOS[+f.slice(5, 7) - 1];
+const NOMBRE_VISTA = { dia: "día", semana: "semana", mes: "mes", trimestre: "trimestre" };
+
+/** Resumen de una semana, un mes o un trimestre (respuesta de /api/win95/calendario/resumen). */
+export function resumenHtml(r) {
+  if (!r || !r.ok) return '<p class="cal-vacio">No se pudo abrir el resumen' + (r && r.error ? ": " + esc(r.error) : "") + ".</p>";
+  const kpi = (v, e, d) => '<div class="cal-kpi"><span class="v">' + esc(v) + '</span><span class="e">' + esc(e) + "</span>" + (d ? '<span class="d">' + esc(d) + "</span>" : "") + "</div>";
+  let h = "<h2>" + esc(r.titulo) + "</h2>";
+  h += '<p class="cal-fecha">' + "Resumen " + (r.tipo === "semana" ? "de la semana" : r.tipo === "mes" ? "del mes" : "del trimestre") + ": lo que hizo el equipo de Silicio de AdmiraNeXT del " + esc(dmCorto(r.desde)) + " al " + esc(dmCorto(r.hasta)) + " de " + esc(r.hasta.slice(0, 4)) + ", sumando los partes diarios guardados.</p>";
+  const sinPartes = !r.diasConParte;
+  const kpiDias = '<div class="cal-kpi"><span class="v corta">' + r.diasConParte + " de " + r.diasPeriodo + '</span><span class="e">días con parte</span><span class="d">de los días del periodo</span></div>';
+  if (sinPartes) h += '<p class="cal-vacio" style="padding:8px 6px"><b>Sin partes guardados en este periodo.</b>' + (r.primerParte ? " Los partes diarios empiezan el " + esc(dmCorto(r.primerParte)) + "-" + esc(r.primerParte.slice(0, 4)) + "." : "") + "</p>";
+  const enc = r.encargos || {};
+  h += '<div class="cal-kpis">' +
+    kpiDias +
+    kpi(nf2(enc.nuevos), "encargos nuevos", enc.nuevos == null ? "" : "suma de " + enc.partesConNuevos + (enc.partesConNuevos === 1 ? " parte" : " partes")) +
+    kpi(nf2(enc.cerrados), "encargos cerrados", enc.cerrados == null ? "" : "suma de " + enc.partesConCerrados + (enc.partesConCerrados === 1 ? " parte" : " partes")) +
+    kpi(String((r.misiones || []).length), "misiones del periodo", "cerradas o entregadas") +
+    "</div>";
+  const tramos = r.tramos || [];
+  if (!sinPartes && tramos.length) {
+    const nombre = r.tipo === "semana" ? "día" : r.tipo === "mes" ? "semana" : "mes";
+    h += "<h3>Misiones por " + nombre + "</h3>";
+    h += barras(tramos.map((t) => ({ nombre: t.etiqueta, valor: t.misiones, texto: t.misiones + (t.misiones === 1 ? " misión" : " misiones") + " · " + t.conParte + "/" + t.dias + " días con parte" })));
+  }
+  if (!sinPartes && (r.agentes || []).length) {
+    h += "<h3>Qué hizo cada agente</h3>";
+    h += barras(r.agentes.map((a) => ({ nombre: a.quien, valor: a.total, texto: a.total + (a.total === 1 ? " misión" : " misiones"), cls: "cb-verde" })));
+    h += r.agentes.map((a) => '<details class="cal-ag"><summary>' + esc(a.quien) + " · " + a.total + (a.total === 1 ? " misión" : " misiones") + '</summary><ul class="cal-lista">' +
+      a.misiones.map((m) => "<li>" + esc(dmCorto(m.fecha)) + " · " + (m.numero ? "<b>" + esc(m.numero) + "</b> " : "") + esc(m.titulo) + (m.hora ? " · " + esc(m.hora) : "") + "</li>").join("") + "</ul></details>").join("");
+  }
+  if ((r.misiones || []).length) {
+    h += "<h3>Todas las misiones del periodo</h3>";
+    const porSemana = r.tipo !== "semana";
+    let grupo = "";
+    h += '<table class="cal-tabla cal-hist" data-cal-tabla="resumen-misiones"><tr><th>Día</th><th>Número</th><th>Misión</th><th>Quién</th></tr>';
+    for (const m of r.misiones) {
+      const s = semanaIso(m.fecha);
+      const g = porSemana ? (r.tipo === "trimestre" ? m.fecha.slice(0, 7) : s.anio + "-W" + s.semana) : m.fecha;
+      if (g !== grupo) {
+        grupo = g;
+        const txt = !porSemana ? "Día " + dmCorto(m.fecha) : r.tipo === "trimestre" ? "Semana " + s.semana : "Semana " + s.semana;
+        h += '<tr><td colspan="4" style="background:#e8e8e8"><b>' + esc(txt) + "</b></td></tr>";
+      }
+      h += '<tr><td class="f">' + esc(dmCorto(m.fecha)) + "</td><td><b>" + esc(m.numero) + "</b></td><td>" + esc(m.titulo) + (m.hora ? " · " + esc(m.hora) : "") + "</td><td>" + esc(m.quien) + "</td></tr>";
+    }
+    h += "</table>";
+  }
+  if ((r.mejoras || []).length) {
+    h += "<h3>Mejoras propuestas y cuáles elegiste</h3>";
+    h += '<table class="cal-tabla" data-cal-tabla="resumen-mejoras"><tr><th>Parte</th><th>Mejoras a, b y c</th><th>Elegida</th></tr>' + r.mejoras.map((m) =>
+      '<tr><td class="f">' + esc(dmCorto(m.fecha)) + "</td><td>" + m.opciones.map((o) => "<b>" + esc(o.letra) + ")</b> " + esc(o.titulo)).join("<br>") + "</td><td>" +
+      (m.elegida ? '<span class="cal-chip t-bien">✓ ' + esc(m.elegida.letra) + "</span> " + esc(m.elegida.titulo) : "Ninguna") + "</td></tr>").join("") + "</table>";
+  }
+  if ((r.webs || []).length) {
+    h += "<h3>Webs: visitas sumadas y media por día con dato</h3>";
+    h += barras(r.webs.filter((x) => x.suma != null).map((x) => ({ nombre: x.web, valor: x.suma, texto: nf2(x.suma) + " visitas" })));
+    h += '<table class="cal-tabla" data-cal-tabla="resumen-webs"><tr><th>Web</th><th>Visitas sumadas</th><th>Media por día</th><th>Días con dato</th></tr>' + r.webs.map((x) =>
+      "<tr><td>" + esc(x.web) + '</td><td class="r">' + nf2(x.suma) + '</td><td class="r">' + (x.media == null ? "sin dato" : Number(x.media).toLocaleString("es-ES")) + '</td><td class="r">' + x.diasConDato + (x.diasSinDato ? " (" + x.diasSinDato + " sin dato)" : "") + "</td></tr>").join("") + "</table>";
+  }
+  if (!sinPartes) {
+    h += "<h3>Lo que seguía parado al final del periodo" + (r.paradoFecha ? " (parte del " + esc(dmCorto(r.paradoFecha)) + ")" : "") + "</h3>";
+    h += (r.parado || []).length ? '<table class="cal-tabla" data-cal-tabla="resumen-parado">' + r.parado.map((x) => "<tr><td><b>" + esc(x.ref) + "</b></td><td>" + esc(x.titulo) + "</td><td>" + (x.estado ? '<span class="cal-chip t-' + esc(x.tono || "normal") + '">' + esc(x.estado) + "</span>" : "") + "</td></tr>").join("") + "</table>" : '<p class="cal-fecha">Nada apuntado como parado.</p>';
+  }
+  const hi = r.historial || {};
+  if (hi.publicaciones || hi.cambios) {
+    h += "<h3>Historial de versiones y encargos del periodo</h3>";
+    h += '<p class="cal-fuente">Datos reales sacados de: ' + esc((hi.fuentes || []).join("; ")) + "" + (sinPartes ? " No hay partes diarios de este periodo; esto es lo que quedó registrado." : "") + "</p>";
+    h += '<div class="cal-kpis">' + kpi(String(hi.publicaciones || 0), "versiones publicadas", "en admira.live") + kpi(String(hi.cambios || 0), (hi.cambios === 1 ? "cambio guardado" : "cambios guardados"), "en el repositorio") + "</div>";
+    const pd = hi.porDia || [];
+    if (pd.length) {
+      // Por semana si el periodo es largo
+      let items;
+      if (r.tipo === "semana") items = pd.map((x) => ({ nombre: dmCorto(x.fecha), valor: x.cambios + x.publicaciones, texto: x.publicaciones + " vers. · " + x.cambios + (x.cambios === 1 ? " cambio" : " cambios") }));
+      else {
+        const m = new Map();
+        for (const x of pd) {
+          const k = r.tipo === "mes" ? "Semana " + semanaIso(x.fecha).semana : MESES_CORTOS[+x.fecha.slice(5, 7) - 1];
+          const o = m.get(k) || { publicaciones: 0, cambios: 0 }; o.publicaciones += x.publicaciones; o.cambios += x.cambios; m.set(k, o);
+        }
+        items = [...m.entries()].map(([k, o]) => ({ nombre: k, valor: o.cambios + o.publicaciones, texto: o.publicaciones + " vers. · " + o.cambios + (o.cambios === 1 ? " cambio" : " cambios") }));
+      }
+      h += barras(items.map((x) => ({ ...x, cls: "cb-gris" })));
+    }
+    if ((hi.listaPublicaciones || []).length) {
+      h += '<p class="cal-grupo">Versiones publicadas' + (hi.publicaciones > hi.listaPublicaciones.length ? " (las " + hi.listaPublicaciones.length + " más recientes de " + hi.publicaciones + ")" : "") + "</p>";
+      h += '<table class="cal-tabla cal-hist" data-cal-tabla="resumen-versiones">' + hi.listaPublicaciones.map((x) => '<tr><td class="f">' + esc(dmCorto(x.fecha)) + (x.hora ? " " + esc(x.hora) : "") + "</td><td>" + esc(x.version) + "</td><td>" + esc(x.texto) + "</td></tr>").join("") + "</table>";
+    }
+    if ((hi.listaCambios || []).length) {
+      h += '<details class="cal-ag"><summary>Cambios guardados en el repositorio' + (hi.cambios > hi.listaCambios.length ? " (los " + hi.listaCambios.length + " más recientes de " + hi.cambios + ")" : "") + '</summary><table class="cal-tabla cal-hist" data-cal-tabla="resumen-cambios">' +
+        hi.listaCambios.map((x) => '<tr><td class="f">' + esc(dmCorto(x.fecha)) + "</td><td>" + esc(x.texto) + "</td><td>" + esc(x.quien) + "</td></tr>").join("") + "</table></details>";
+    }
+  } else if (sinPartes) {
+    h += '<p class="cal-fecha">Tampoco hay historial de versiones ni de cambios registrado en este periodo.</p>';
+  }
+  return h;
+}
+
+const MESES_Q = [["enero – marzo"], ["abril – junio"], ["julio – septiembre"], ["octubre – diciembre"]];
+export function trimestresHtml(anio, q) {
+  return '<div class="cal-per"><div class="cal-bar" style="padding:0"><button class="btn" data-cal="anio-prev" title="Año anterior">◀</button><span class="cal-mes">' + anio + '</span><button class="btn" data-cal="anio-next" title="Año siguiente">▶</button></div><div class="cal-qs">' +
+    [1, 2, 3, 4].map((n) => '<button type="button" class="cal-q' + (q === n ? " sel" : "") + '" data-cal-q="' + n + '">Trimestre Q' + n + "<small>" + MESES_Q[n - 1][0] + "</small></button>").join("") + "</div></div>";
 }
 
 function barras(items) {
@@ -225,7 +359,7 @@ export function crearCalendario(env) {
   const doc = env.document || document;
   const fetchImpl = env.fetch || ((...a) => fetch(...a));
   const ahora = env.ahora || (() => Date.now());
-  const st = { mes: hoyMadrid(ahora()).slice(0, 7), dias: [], sel: "", parte: null, confirmar: "", msg: "", enviando: false, ultimo: null, mision: -1 };
+  const st = { mes: hoyMadrid(ahora()).slice(0, 7), dias: [], sel: "", parte: null, confirmar: "", msg: "", enviando: false, ultimo: null, mision: -1, vista: "dia", resumen: null, periodo: null, anio: 0, q: 0, selSemana: "" };
   let w = null;
   const estado = (t) => { const s = w && w.querySelector(".cal-st"); if (s) s.textContent = t; };
   const getJson = (url) => fetchImpl(url, { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } })
@@ -234,7 +368,12 @@ export function crearCalendario(env) {
   function pintarMes() {
     if (!w) return;
     w.querySelector(".cal-mes").textContent = tituloMes(st.mes);
-    w.querySelector(".cal-grid").innerHTML = mesHtml(st.mes, st.dias, { sel: st.sel, hoy: hoyMadrid(ahora()) });
+    const grid = w.querySelector(".cal-grid");
+    if (st.vista === "trimestre") { grid.innerHTML = trimestresHtml(st.anio, st.q); grid.classList.remove("semana"); w.querySelector(".cal-mes").textContent = "Trimestres de " + st.anio; return; }
+    grid.classList.toggle("semana", st.vista === "semana");
+    grid.innerHTML = mesHtml(st.mes, st.dias, { sel: st.vista === "dia" ? st.sel : "", hoy: hoyMadrid(ahora()), semanas: st.vista === "semana", selSemana: st.vista === "semana" ? st.selSemana : "" });
+    const tit = w.querySelector(".cal-mes");
+    if (tit) { if (st.vista === "mes") { tit.setAttribute("data-cal", "mes-resumen"); tit.title = "Ver el resumen de " + tituloMes(st.mes); } else { tit.removeAttribute("data-cal"); tit.title = ""; } }
   }
   const almacen = (() => { try { return env.localStorage || localStorage; } catch (_) { return null; } })();
   const leerLS = (k) => { try { return almacen ? almacen.getItem(k) : null; } catch (_) { return null; } };
@@ -377,10 +516,71 @@ export function crearCalendario(env) {
   /* ---------- Misiones del día ---------- */
   function pintarMisiones() {
     const l = w && w.querySelector(".cal-mis-l"); if (!l) return;
-    l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     const c = w.querySelector(".cal-mis-t");
+    if (st.vista !== "dia") {
+      const ms = (st.resumen && st.resumen.misiones) || [];
+      if (c) c.textContent = "Misiones " + (st.vista === "semana" ? "de la semana" : st.vista === "mes" ? "del mes" : "del trimestre") + (ms.length ? " · " + ms.length : "");
+      l.innerHTML = !st.resumen ? '<p class="cal-mis-v">…</p>' : !ms.length ? '<p class="cal-mis-v">Sin misiones registradas en este periodo</p>' :
+        ms.map((m, i) => '<button type="button" class="cal-mi' + (st.mision === i ? " sel" : "") + '" data-cal-mision-per="' + i + '" title="Ver en el resumen de la derecha">' +
+          '<span class="q" style="display:inline;margin-right:3px">' + esc(dmCorto(m.fecha)) + "</span>" + (m.numero ? "<b>" + esc(m.numero) + "</b>" : "") + esc(m.titulo) +
+          (m.quien ? '<span class="q">' + esc(m.quien) + "</span>" : "") + "</button>").join("");
+      return;
+    }
+    l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     if (c) c.textContent = "Misiones del día" + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "");
   }
+  function irAMisionPeriodo(i) {
+    const ms = (st.resumen && st.resumen.misiones) || [];
+    const m = ms[i]; if (!m) return;
+    st.mision = i; pintarMisiones();
+    const det = w.querySelector(".cal-det");
+    det.querySelectorAll(".cal-resaltado").forEach((n) => n.classList.remove("cal-resaltado"));
+    const filas = [...det.querySelectorAll("table[data-cal-tabla=resumen-misiones] tr")];
+    const n = filas.find((tr) => tr.children.length === 4 && tr.children[0].textContent === dmCorto(m.fecha) && tr.children[1].textContent === (m.numero || "") && tr.children[2].textContent.startsWith(m.titulo || ""));
+    if (!n) { estado((m.numero || m.titulo) + " no aparece en el resumen de la derecha."); return; }
+    n.classList.add("cal-resaltado");
+    det.scrollTop = Math.max(0, (n.getBoundingClientRect().top - det.getBoundingClientRect().top) / escala() + det.scrollTop - 8);
+  }
+  function consultaPeriodo() {
+    const p = st.periodo || {};
+    if (st.vista === "semana") return "tipo=semana&dia=" + encodeURIComponent(p.dia || st.sel || hoyMadrid(ahora()));
+    if (st.vista === "mes") return "tipo=mes&mes=" + encodeURIComponent(st.mes);
+    return "tipo=trimestre&anio=" + st.anio + "&q=" + st.q;
+  }
+  async function verResumen() {
+    if (!w || st.vista === "dia") return;
+    const consulta = consultaPeriodo();
+    st.resumen = null; st.mision = -1;
+    pintarMes(); pintarMisiones();
+    const d = w.querySelector(".cal-det");
+    d.innerHTML = '<p class="cal-vacio">Preparando el resumen…</p>';
+    const j = await getJson(URL_API + "/resumen?" + consulta).catch(() => ({ ok: false, error: "sin conexión" }));
+    if (st.vista === "dia" || consultaPeriodo() !== consulta) return;
+    st.resumen = j && j.ok ? j : null;
+    if (st.resumen && st.vista === "semana") st.selSemana = st.resumen.clave;
+    d.innerHTML = resumenHtml(j);
+    d.scrollTop = 0;
+    prepararTablas(); pintarMes(); pintarMisiones();
+    estado(st.resumen ? st.resumen.titulo + ": " + st.resumen.diasConParte + " de " + st.resumen.diasPeriodo + " días con parte." : "No se pudo abrir el resumen: " + ((j && j.error) || "error"));
+  }
+  async function cambiarVista(v) {
+    if (!["dia", "semana", "mes", "trimestre"].includes(v)) return;
+    st.vista = v; st.mision = -1;
+    w.querySelectorAll(".cal-vista").forEach((b) => { const a = b.getAttribute("data-cal-vista") === v; b.classList.toggle("activa", a); b.setAttribute("aria-selected", a ? "true" : "false"); });
+    if (v === "dia") { pintarMes(); pintarParte(); estado(st.parte ? "Parte del " + fechaCorta(st.sel) + "." : "Elige un día marcado para ver su parte."); return; }
+    const base = st.sel || hoyMadrid(ahora());
+    if (v === "semana") st.periodo = { dia: base };
+    if (v === "trimestre") { st.anio = +st.mes.slice(0, 4); st.q = Math.floor((+st.mes.slice(5, 7) - 1) / 3) + 1; }
+    await verResumen();
+  }
+  async function moverPeriodo(paso) {
+    if (st.vista === "dia") return cargarMes(mesVecino(st.mes, paso));
+    if (st.vista === "semana") { const p = st.periodo || { dia: st.sel || hoyMadrid(ahora()) }; st.periodo = { dia: sumarDias(p.dia, 7 * paso) }; st.mes = st.periodo.dia.slice(0, 7) === st.mes ? st.mes : st.periodo.dia.slice(0, 7); await cargarMes(st.mes); return verResumen(); }
+    if (st.vista === "mes") { await cargarMes(mesVecino(st.mes, paso)); return verResumen(); }
+    st.q += paso; if (st.q < 1) { st.q = 4; st.anio--; } if (st.q > 4) { st.q = 1; st.anio++; }
+    return verResumen();
+  }
+
   function irAMision(i) {
     const ms = st.parte ? misionesDelParte(st.parte) : [];
     const m = ms[i]; if (!m) return;
@@ -450,10 +650,23 @@ export function crearCalendario(env) {
     finally { st.enviando = false; }
   }
   function onClick(e) {
+    const vb = e.target.closest("[data-cal-vista]");
+    if (vb) { cambiarVista(vb.getAttribute("data-cal-vista")); return; }
+    const qb = e.target.closest("[data-cal-q]");
+    if (qb) { st.q = +qb.getAttribute("data-cal-q"); verResumen(); return; }
+    const sw = e.target.closest("[data-cal-semana]");
+    if (sw) { st.periodo = { dia: sw.getAttribute("data-cal-semana") }; verResumen(); return; }
+    const mp = e.target.closest("[data-cal-mision-per]");
+    if (mp) { irAMisionPeriodo(+mp.getAttribute("data-cal-mision-per")); return; }
     const mi = e.target.closest("[data-cal-mision]");
     if (mi) { irAMision(+mi.getAttribute("data-cal-mision")); return; }
     const td = e.target.closest("td[data-dia]");
-    if (td) { if (td.classList.contains("con")) verDia(td.getAttribute("data-dia")); else estado("El " + fechaCorta(td.getAttribute("data-dia")) + " no tiene parte guardado."); return; }
+    if (td) {
+      const f = td.getAttribute("data-dia");
+      if (st.vista === "semana") { st.periodo = { dia: f }; if (f.slice(0, 7) !== st.mes) cargarMes(f.slice(0, 7)).then(() => verResumen()); else verResumen(); return; }
+      if (st.vista === "mes") { estado("Estás en la vista Mes: pulsa el título del mes para su resumen, o cambia a Día."); return; }
+      if (td.classList.contains("con")) verDia(f); else estado("El " + fechaCorta(f) + " no tiene parte guardado."); return;
+    }
     const mj = e.target.closest("[data-cal-mejora]");
     if (mj) {
       const l = mj.getAttribute("data-cal-mejora");
@@ -465,9 +678,17 @@ export function crearCalendario(env) {
     const act = b.getAttribute("data-cal");
     if (act === "close") return cerrar();
     if (act === "min") { try { env.minimize("calw"); } catch (_) {} return; }
-    if (act === "prev") return void cargarMes(mesVecino(st.mes, -1));
-    if (act === "next") return void cargarMes(mesVecino(st.mes, 1));
-    if (act === "hoy") return void cargarMes(hoyMadrid(ahora()).slice(0, 7));
+    if (act === "prev") return void moverPeriodo(-1);
+    if (act === "next") return void moverPeriodo(1);
+    if (act === "mes-resumen") return void verResumen();
+    if (act === "anio-prev") { st.anio--; return void verResumen(); }
+    if (act === "anio-next") { st.anio++; return void verResumen(); }
+    if (act === "hoy") {
+      const hoy = hoyMadrid(ahora());
+      if (st.vista === "dia") return void cargarMes(hoy.slice(0, 7));
+      st.periodo = { dia: hoy }; st.anio = +hoy.slice(0, 4); st.q = Math.floor((+hoy.slice(5, 7) - 1) / 3) + 1;
+      return void cargarMes(hoy.slice(0, 7)).then(() => verResumen());
+    }
     if (act === "ultimo") { if (st.ultimo) verDia(st.ultimo); else estado("Todavía no hay ningún parte guardado."); return; }
     if (act === "si") return void enviar("elegir", st.confirmar);
     if (act === "no") { st.confirmar = ""; pintarMejoras(); estado("No se ha elegido nada."); return; }
@@ -485,6 +706,7 @@ export function crearCalendario(env) {
     const ancho = Math.max(420, Math.min(760, dw - 16)), alto = Math.max(300, Math.min(600, dh - 40));
     Object.assign(w.style, { left: Math.max(4, Math.round((dw - ancho) / 2)) + "px", top: "4px", width: ancho + "px", height: alto + "px" });
     w.innerHTML = '<div class="tb"><span data-ico="calendario"></span><span class="t">Calendario · partes del equipo de Silicio</span><span class="x" data-cal="min">_</span><span class="x gap" data-cal="close">×</span></div>' +
+      '<div class="cal-vistas" role="tablist">' + [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["trimestre", "Trimestre"]].map(([v, t]) => '<button type="button" class="cal-vista' + (v === "dia" ? " activa" : "") + '" role="tab" data-cal-vista="' + v + '" aria-selected="' + (v === "dia" ? "true" : "false") + '">' + t + "</button>").join("") + '</div><div class="cal-vistabar"></div>' +
       '<div class="cal-bar"><button class="btn" data-cal="prev" title="Mes anterior">◀</button><span class="cal-mes"></span><button class="btn" data-cal="next" title="Mes siguiente">▶</button>' +
       '<button class="btn" data-cal="hoy" title="Volver al mes de hoy">Hoy</button><button class="btn" data-cal="ultimo" title="Abrir el último parte guardado">Último parte</button></div>' +
       '<div class="cal-main"><div class="cal-izq"><div class="cal-grid"></div><div class="cal-ley"><i></i>día con parte<br><b>b</b>mejora que elegiste<br><span style="border:1px solid #c00000;padding:0 3px">13</span> hoy</div><div class="cal-mis"><div class="cal-mis-t">Misiones del día</div><div class="cal-mis-l"></div></div></div><div class="cal-sep" role="separator" aria-orientation="vertical" tabindex="0" title="Arrastra para hacer más estrecha o más ancha la columna; doble clic para el ancho normal"></div><div class="cal-det"></div></div>' +

@@ -336,3 +336,17 @@ export function escalaPara(els, W, H, margen) {
   const k = Math.min((W - 2 * m) / c.w, (H - 2 * m) / c.h);
   return { k, ox: Math.round((W - c.w * k) / 2 - c.x * k), oy: Math.round((H - c.h * k) / 2 - c.y * k) };
 }
+
+/** Vincular por gemelo, nunca por nombre ni por el orden de los latidos.
+ * La ausencia de una señal solo cambia el indicador, no la geometría guardada. */
+export function incorporarMonitores(disp, gemelos, monitores, ocultos = []) {
+  if (disp.xpace !== "navegador") return disp;
+  let d = disp;
+  for (const id of BASICA_GEMELOS) {
+    if (!["emitiendo", "pausa", "conectado"].includes(monitores?.[id]?.estado) || ocultos.includes(id)) continue;
+    if (d.elementos.length >= 24 || d.elementos.some((e) => e.gemelo === id)) continue;
+    const g = gemelos.find((gemelo) => gemelo.id === id);
+    if (g) d = anadirGemelo(d, g, gemelos);
+  }
+  return d;
+}

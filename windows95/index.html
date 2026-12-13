@@ -1476,6 +1476,15 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-fila{display:flex;flex-wrap:wrap;column-gap:8px;padding:1px 4px;cursor:default}
 #xpw .xo-fila.sel{background:#000080;color:#fff}
 #xpw .xo-n{font-weight:bold;min-width:12px}
+#xpw .xo-tv{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#xpw .xo-el .xo-tv{font-size:10px;line-height:12px}
+#xpw .xo-tv::before{content:"";flex:none;width:7px;height:7px;border:1px solid #222;border-radius:50%;background:#c0c0c0;box-shadow:inset 1px 1px #fff8}
+#xpw .xo-tv[data-estado=emitiendo]::before,#xpw .xo-tv[data-estado=conectado]::before{background:#3cff3c}
+#xpw .xo-tv[data-estado=pausa]::before{background:#ffcf32}
+#xpw .xo-tv[data-estado=desconectado]::before{background:#f77}
+#xpw .xo-tv-resumen{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;padding:2px 5px;background:#dfdfdf;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpw .xo-tv-pieza{min-width:0;overflow-wrap:anywhere}
+#xpw .xo-version{margin-left:auto}
 #xpw .xo-p{font-weight:bold}
 #xpw .xo-edit{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 #xpw .xo-edit input{width:56px;font:inherit;height:19px;box-sizing:border-box}
@@ -13363,7 +13372,8 @@ function xpRecalcular(){
 function xpacioActivo(){ return xpRecalcular(); }
 function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function xpUi(){ return window.Win95XpaceOSUI||null; }
-function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,storage:(function(){ try{ return localStorage; }catch(e){ return null; } })(),onElegirXpace:xpElegir,onCambio:function(){ var ic=qs('#trayXpacio'); if(ic) ic.setAttribute('aria-label',xpTooltipTexto()); }}:null; }
+function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,
+  macStudio:new URLSearchParams(location.search).get('monitores')==='macstudio'||ssPcActual()==='macstudio',storage:(function(){ try{ return localStorage; }catch(e){ return null; } })(),onElegirXpace:xpElegir,onCambio:function(){ var ic=qs('#trayXpacio'); if(ic) ic.setAttribute('aria-label',xpTooltipTexto()); }}:null; }
 function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(), U=xpUi(); if(!L||!a) return 'XpaceOS: '+window.innerWidth+'×'+window.innerHeight; if(U){ try{ return U.tooltip(xpCtx()); }catch(e){} } return L.tooltipXpacio(a); }
 function xpTipMostrar(){
   var tip=qs('#xpTip'), ic=qs('#trayXpacio'); if(!tip||!ic) return;
@@ -13391,6 +13401,7 @@ function xpPintar(){
 }
 function closeXpacio(){
   var w=XP.win; if(!w) return;
+  if(xpUi()) xpUi().cerrarMonitores();
   removeTask('xpw'); if(w.parentNode) w.parentNode.removeChild(w); XP.win=null;
 }
 function openXpacio(){
@@ -13398,7 +13409,7 @@ function openXpacio(){
   if(!L||!xpUi()){ window.addEventListener('win95-xpacio-ready',function f(){ window.removeEventListener('win95-xpacio-ready',f); openXpacio(); }); return; }
   xpTipOcultar();
   if(XP.win&&XP.win.parentNode){ var t=TASKS.xpw; if(t&&t.min){ t.min=false; XP.win.style.display='block'; } addTask('xpw','XpaceOS','xpacio',[XP.win]); focusWin(XP.win); xpPintar(); return; }
-  var w=document.createElement('div'); w.className='win'; w.id='xpw'; var xh=Math.min(440,Math.max(260,DESK_H-8)), xw=Math.min(520,Math.max(320,DESK_W-8)); w.style.width=xw+'px'; w.style.height=xh+'px';
+  var w=document.createElement('div'); w.className='win'; w.id='xpw'; var xh=Math.min(498,Math.max(260,DESK_H-8)), xw=Math.min(660,Math.max(320,DESK_W-8)); w.style.width=xw+'px'; w.style.height=xh+'px';
   w.innerHTML='<div class="tb"><span class="t">XpaceOS</span><span class="x" data-min="xpw" title="Minimizar">_</span><span class="x" data-max="xpw" title="Maximizar">□</span><span class="x gap" title="Cerrar">×</span></div><div class="body"></div>';
   desk.appendChild(w); XP.win=w;
   w.style.left=Math.max(4,Math.round((DESK_W-xw)/2))+'px'; w.style.top=Math.max(4,Math.round((DESK_H-xh)/2))+'px';
@@ -17612,7 +17623,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -18098,7 +18109,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-fold8-reserva';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-monitores-tv';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

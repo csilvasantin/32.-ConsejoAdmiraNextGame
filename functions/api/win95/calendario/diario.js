@@ -8,16 +8,17 @@
  * Detrás del login de admira.live, igual que /api/win95/calendario; también vale el token del Consejo.
  * Solo fuentes reales y con hora: versiones publicadas (/releases.json), cambios fusionados en GitHub
  * (/calendario-cambios.json + PR recientes de la lib de PRs), encargos de la bandeja pública, elecciones de Carlos
- * en el Calendario y misiones con hora del parte. Sin IA, sin coste, sin cifras de consumo, sin correos ni claves.
+ * en el Calendario, misiones con hora del parte y la BITÁCORA (lo que anotan agentes y consejeros: resumen, estado, siguiente paso; ver bitacora.js). Sin IA, sin coste, sin cifras de consumo, sin correos ni claves.
  */
 import { sesion } from "../../../_lanzadera.js";
 import { estatico, encargosMemo } from "../../../_estatico.js";
 import { autorizado } from "../../consumos/lecturas.js";
 import { obtenerPrs } from "../../../../consejo-prs-lib.mjs";
 import { kvCal, leerIndice, leerParte } from "../calendario.js";
+import { leerBitacoraDia } from "./bitacora.js";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
 import {
-  entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte,
+  entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
   unirEntradas, resumirDiario, limpiarDiario,
 } from "../../../../win95-calendario-diario-lib.mjs";
 
@@ -37,13 +38,14 @@ export async function onRequestGet(context) {
   if (!store) return respuesta({ ok: false, error: "sin almacén" }, 503);
 
   const reciente = fecha >= sumarDias(hoyMadrid(ahora), -45);
-  const [rel, cam, prsR, inbox, indice, parte] = await Promise.all([
+  const [rel, cam, prsR, inbox, indice, parte, bitDia] = await Promise.all([
     estatico(context, "/releases.json"),
     estatico(context, "/calendario-cambios.json"),
     reciente ? obtenerPrs({ fetchImpl: f, env, ahoraMs: ahora, waitUntil: context.waitUntil ? (p) => context.waitUntil(p) : undefined }).catch(() => null) : Promise.resolve(null),
     reciente ? encargosMemo(f, ahora, { probar: !!context.fetchImpl }) : Promise.resolve(null),
     leerIndice(store),
     leerParte(store, fecha),
+    leerBitacoraDia(store, fecha),
   ]);
   const listaRel = Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []);
   // Elecciones de Carlos: las partes recientes (la mejora de un parte se elige uno o dos días después).
@@ -56,7 +58,8 @@ export async function onRequestGet(context) {
   const eEnc = entradasEncargos(inbox ? inbox.items : [], fecha);
   const eEle = entradasElecciones(partesEleg.filter(Boolean), fecha);
   const eMis = entradasMisionesParte(parte, fecha);
-  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis]);
+  const eBit = entradasBitacora(bitDia, fecha);
+  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit]);
   const resumen = resumirDiario(entradas, fecha, ahora);
 
   const fuentes = [
@@ -65,6 +68,7 @@ export async function onRequestGet(context) {
     { id: "encargos", nombre: "encargos abiertos y cerrados de la bandeja pública", ok: reciente ? !!(inbox && inbox.error !== "inbox") : false, n: eEnc.length },
     { id: "elecciones", nombre: "mejoras que Carlos eligió en el Calendario", ok: true, n: eEle.length },
     { id: "misiones", nombre: "misiones con hora del parte del día", ok: !!parte, n: eMis.length },
+    { id: "bitacora", nombre: "bitácora del Calendario (lo anotado por agentes y consejeros)", ok: true, n: eBit.length },
   ];
   const avisos = [];
   if (!listaRel.length) avisos.push("No se pudo leer el historial de versiones publicadas.");

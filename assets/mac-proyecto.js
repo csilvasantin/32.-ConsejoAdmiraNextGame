@@ -157,6 +157,9 @@
       if (!isOn()) return;
       var g = e.target && e.target.closest && e.target.closest('#mac-hoy-glass, .mac-scumm-glass');
       if (!g) return;
+      // 13-dic-2026: si esa pantalla enseña #idea, el clic/doble clic es de mac-hoy.js (doble clic = monitor a pantalla completa).
+      var sitio = g.closest('#mac-hoy-prop, .mac-hoy-front-stage');
+      if (sitio && sitio.classList.contains('modo-idea')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       var mac = root.MacHoy;
       ensureLayers(root.document);

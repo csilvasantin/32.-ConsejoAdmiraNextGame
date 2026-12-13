@@ -2002,6 +2002,34 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         #mac-scumm .mac-idea-estado.en-pausa { color: #ffe28c; border-color: rgba(255, 226, 140, .6); }
         #mac-scumm .mac-idea-estado[hidden] { display: none !important; }
         @media (max-width: 760px) { #mac-scumm .mac-idea-flecha { width: 36px; height: 52px; font-size: 17px; } #mac-scumm .mac-idea-flecha-ant { left: 4px; } #mac-scumm .mac-idea-flecha-sig { left: auto; right: 4px; } }
+        /* 13-dic-2026 (Carlos): el rótulo de #idea y la etiqueta de estado salen FUERA de la pantalla para no manchar la imagen. */
+        .mac-hoy-idea-cap { display: none !important; }
+        #mac-scumm .mac-idea-estado { display: none !important; }
+        #mac-scumm.idea-rotulo-fuera > .council-preview__screen-status:not(.mac-idea-rotulo-bajo) { display: none !important; }
+        #mac-scumm .mac-idea-rotulo-bajo {
+            justify-content: center; text-align: center; max-width: 100%;
+            font: 12px/1.4 'Press Start 2P', ui-monospace, monospace; color: #9dffb8;
+            text-shadow: 0 0 6px rgba(126, 255, 166, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        #mac-scumm .mac-idea-rotulo-bajo[hidden] { display: none !important; }
+        /* Monitor del Mac 1984 a pantalla completa (#idea) */
+        .mac-idea-pantalla-completa {
+            position: fixed; inset: 0; z-index: 2147483000; width: 100vw; height: 100vh;
+            background: #000; display: flex; align-items: center; justify-content: center; outline: none; cursor: pointer;
+        }
+        .mac-idea-pantalla-completa .mac-idea-pc-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        .mac-idea-pantalla-completa .mac-idea-pc-video[hidden] { display: none; }
+        .mac-idea-pantalla-completa .mac-idea-pc-vacia { font: 28px/1.5 'Press Start 2P', ui-monospace, monospace; color: #9dffb8; text-align: center; white-space: pre; }
+        .mac-idea-pantalla-completa .mac-idea-pc-rotulo {
+            position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 24px 18px; text-align: center; pointer-events: none;
+            font: 15px/1.4 'Press Start 2P', ui-monospace, monospace; color: rgba(185, 255, 201, .88);
+            background: linear-gradient(0deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,0) 100%); text-shadow: 0 0 6px rgba(0,0,0,.9);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .mac-idea-pantalla-completa .mac-idea-pc-ayuda {
+            position: absolute; top: 12px; right: 16px; pointer-events: none; opacity: .55;
+            font: 11px/1.4 system-ui, sans-serif; color: #ddd;
+        }
         .mac-hoy-idea-plano.vacia .mac-hoy-idea-cap { text-align: center; bottom: 70px; background: none; font-size: 16px; }
         .modo-idea .mac-hoy-crt,
         .modo-idea .mac-hoy-crt-front { visibility: hidden; }
@@ -4716,8 +4744,8 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261213-controles"></script>
-<script src="assets/mac-proyecto.js?v=20261212-idea-reposo"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-rotulo"></script>
+<script src="assets/mac-proyecto.js?v=20261213-rotulo"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

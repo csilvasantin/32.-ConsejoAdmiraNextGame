@@ -106,6 +106,9 @@ export function crearReproductorIdeas(opts = {}) {
     return p ? base + ' · ' + indicadorIdea(est.pausado, est.mudo) : base;
   }
 
+  const oyentes = new Set();
+  function avisar() { oyentes.forEach((f) => { try { f(api); } catch (_) {} }); }
+
   function pintarLeyenda() {
     const t = texto();
     const vacia = !actual();
@@ -115,6 +118,7 @@ export function crearReproductorIdeas(opts = {}) {
       const cap = pl.querySelector('.mac-hoy-idea-cap');
       if (cap) cap.textContent = t;
     });
+    avisar();
   }
 
   function aVista(v) {
@@ -270,6 +274,8 @@ export function crearReproductorIdeas(opts = {}) {
 
   const api = {
     detener, arrancar, cargar, aplicar, avanzar, pintarLeyenda, siguiente, anterior, alternarPausa, alternarMute,
+    /** Aviso cada vez que cambia el rótulo, la idea, la pausa o el mute. Devuelve la función para dejar de escuchar. */
+    alCambiar(f) { if (typeof f === 'function') oyentes.add(f); return () => oyentes.delete(f); },
     get pausado() { return est.pausado; },
     get mudo() { return est.mudo; },
     get lista() { return est.lista; },

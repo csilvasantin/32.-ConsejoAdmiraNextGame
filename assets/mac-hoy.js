@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-controles';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-rotulo';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1322,6 +1322,7 @@ export function boot(root = document, fetchImpl = fetch) {
     });
   });
   montarControlesIdea(root, enciende);
+  montarRotuloYPantallaCompleta(root);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1415,6 +1416,171 @@ function montarControlesIdea(root, enciende) {
   const tRefresco = setInterval(refrescar, 1000);
   if (tRefresco && typeof tRefresco.unref === 'function') tRefresco.unref();
   refrescar();
+}
+
+
+/* ── Rótulo de #idea FUERA de la pantalla y monitor a PANTALLA COMPLETA (Carlos, 13-dic-2026) ─────────
+   «la referencia que aparece en la pantalla la sacamos fuera para que no nos manche la imagen lo ponemos donde ahora esta
+   sin actividad - imagen recibida y al hacer doble click en la pantalla se abre el monitor del Mac1984 a pantalla completa
+   y con el boton esc o doble clic otra vez volvemos atrás».
+   · El rótulo «ULTIMA IDEA / IDEA k/n · título · 🔇/PAUSA» ya no se pinta dentro de ningún tubo (CSS) ni la etiqueta de la
+     esquina: sale debajo del Mac pequeño del PREVIEW, en el sitio del texto «sin actividad · Imagen recibida …», mientras
+     ese Mac enseñe #idea. Con una captura real vuelve el texto de siempre.
+   · Doble clic en la pantalla del Mac pequeño o del Mac de la mesa, cuando enseñan #idea: el monitor a pantalla completa
+     (Fullscreen API; si falla, overlay fijo al 100 % del viewport). Vídeo grande y nítido, misma pausa y mute (un solo
+     reproductor). Esc o doble clic vuelven. Dentro: ← → anterior/siguiente, espacio pausa, M mute, rótulo discreto abajo.
+   · El clic simple conserva lo de antes (vista de cerca), pero espera un instante por si llega el segundo clic. */
+export const IDEA_DOBLE_CLIC_MS = 280;
+
+function pantallaIdea(el) {
+  const st = el && el.closest && el.closest('#mac-hoy-prop, .mac-hoy-front-stage');
+  return !!(st && st.classList && st.classList.contains('modo-idea'));
+}
+
+let pantallaCompleta = null;
+
+function montarRotuloYPantallaCompleta(root) {
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const barra = root.querySelector && root.querySelector('#mac-scumm');
+  if (!doc || !barra || barra.__ideaRotulo || typeof window === 'undefined') return;
+  barra.__ideaRotulo = true;
+
+  // 1) Rótulo debajo del Mac pequeño
+  const rotulo = doc.createElement('div');
+  rotulo.className = 'council-preview__screen-status mac-idea-rotulo-bajo';
+  rotulo.setAttribute('role', 'status');
+  rotulo.hidden = true;
+  const estado = barra.querySelector('.council-preview__screen-status');
+  if (estado && estado.parentNode === barra) barra.insertBefore(rotulo, estado.nextSibling); else barra.appendChild(rotulo);
+  const refrescarRotulo = () => {
+    const rep = reproductorIdeas;
+    const on = !!rep && ideaEnPantallaBarra(root) && !!rep.actual();
+    rotulo.hidden = !on;
+    barra.classList.toggle('idea-rotulo-fuera', on);
+    if (on) { const t = rep.texto(); if (rotulo.textContent !== t) rotulo.textContent = t; }
+  };
+  if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(refrescarRotulo);
+  root.addEventListener && root.addEventListener('mac-screen-mode', refrescarRotulo);
+  root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(refrescarRotulo, 0));
+  const tRot = setInterval(refrescarRotulo, 1000);
+  if (tRot && typeof tRot.unref === 'function') tRot.unref();
+  refrescarRotulo();
+
+  // 2) Pantalla completa
+  const abrir = () => {
+    const rep = reproductorIdeas;
+    if (!rep || pantallaCompleta) return;
+    const capa = doc.createElement('div');
+    capa.className = 'mac-idea-pantalla-completa';
+    capa.setAttribute('role', 'dialog');
+    capa.setAttribute('aria-label', 'Monitor del Mac 1984 · #idea a pantalla completa');
+    capa.tabIndex = -1;
+    capa.innerHTML = '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
+    const v = capa.querySelector('video');
+    const vacia = capa.querySelector('.mac-idea-pc-vacia');
+    const rot = capa.querySelector('.mac-idea-pc-rotulo');
+    doc.body.appendChild(capa);
+    let cerrado = false, quitar = null, ultimoToque = 0;
+
+    const fuente = () => {
+      const p = rep.actual();
+      const planos = Array.from(doc.querySelectorAll('.mac-hoy-idea-plano'));
+      const vivo = planos.map((pl) => pl.querySelector('video')).find((x) => x && p && x.getAttribute('data-idea-id') === String(p.id) && x.getClientRects().length);
+      return { p, vivo };
+    };
+    const pintar = () => {
+      if (cerrado) return;
+      const { p, vivo } = fuente();
+      rot.textContent = rep.texto();
+      vacia.hidden = !!p;
+      v.hidden = !p;
+      if (!p) { vacia.textContent = rep.texto(); if (!v.paused) v.pause(); return; }
+      if (v.getAttribute('data-idea-id') !== String(p.id)) {
+        v.setAttribute('data-idea-id', String(p.id));
+        if (p.miniatura) v.poster = p.miniatura; else v.removeAttribute('poster');
+        v.src = p.url;
+        v.load();
+        if (vivo && vivo.currentTime > 0) { try { v.currentTime = vivo.currentTime; } catch (_) {} }
+      } else if (vivo && Math.abs((vivo.currentTime || 0) - (v.currentTime || 0)) > 1.5) {
+        try { v.currentTime = vivo.currentTime; } catch (_) {}
+      }
+      v.muted = !!rep.mudo;
+      if (rep.pausado) { if (!v.paused) v.pause(); }
+      else if (v.paused) { const r = v.play(); if (r && r.catch) r.catch(() => { if (!v.muted) { v.muted = true; const r2 = v.play(); if (r2 && r2.catch) r2.catch(() => {}); } }); }
+    };
+    const cerrar = () => {
+      if (cerrado) return;
+      cerrado = true;
+      if (quitar) quitar();
+      doc.removeEventListener('keydown', teclas, true);
+      doc.removeEventListener('fullscreenchange', alCambiarPantalla);
+      try { if (doc.fullscreenElement === capa && doc.exitFullscreen) { const r = doc.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
+      try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
+      capa.remove();
+      pantallaCompleta = null;
+      // el vídeo pequeño sigue donde iba: se le pasa el punto en el que estaba el grande
+    };
+    const alCambiarPantalla = () => { if (!cerrado && doc.fullscreenElement !== capa && capa.dataset.nativa === '1') cerrar(); };
+    const teclas = (e) => {
+      if (cerrado) return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const k = e.key;
+      if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); }
+      else if (k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); rep.siguiente(); }
+      else if (k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); rep.anterior(); }
+      else if (k === ' ' || k === 'Spacebar') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarPausa(); }
+      else if (k === 'm' || k === 'M') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarMute(); }
+    };
+    v.addEventListener('ended', () => { if (!cerrado && rep.lista.length > 1) rep.siguiente(); else if (!cerrado) { v.currentTime = 0; if (!rep.pausado) v.play()?.catch?.(() => {}); } });
+    capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
+    doc.addEventListener('keydown', teclas, true);
+    doc.addEventListener('fullscreenchange', alCambiarPantalla);
+    if (rep.alCambiar) quitar = rep.alCambiar(pintar);
+    pantallaCompleta = { cerrar, capa, video: v };
+    pintar();
+    try { capa.focus({ preventScroll: true }); } catch (_) {}
+    let pedido = null;
+    try { pedido = capa.requestFullscreen ? capa.requestFullscreen({ navigationUI: 'hide' }) : null; } catch (_) { pedido = null; }
+    if (pedido && pedido.then) {
+      pedido.then(() => { if (!cerrado) capa.dataset.nativa = '1'; }).catch(() => { capa.classList.add('sin-nativa'); });
+    } else capa.classList.add('sin-nativa');
+  };
+
+  const alternar = () => { if (pantallaCompleta) pantallaCompleta.cerrar(); else abrir(); };
+
+  // Doble clic en la pantalla: Mac pequeño del PREVIEW y Mac de la mesa.
+  root.querySelectorAll('#mac-hoy-glass, .mac-scumm-glass').forEach((glass) => {
+    let pendiente = null;
+    const idea = () => pantallaIdea(glass) && !!reproductorIdeas;
+    if (glass.classList.contains('mac-scumm-glass')) glass.title = 'Pantalla · doble clic: monitor a pantalla completa';
+    glass.addEventListener('click', (e) => {
+      if (!idea()) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (e.detail >= 2) return;           // el segundo clic lo resuelve el dblclick
+      if (pendiente) clearTimeout(pendiente);
+      pendiente = setTimeout(() => {
+        pendiente = null;
+        // clic simple: lo de antes (vista de cerca)
+        if (glass.closest('.mac-scumm') && !visible) setVisible(true, root, lastFetch);
+        openFront(root, lastFetch);
+      }, IDEA_DOBLE_CLIC_MS);
+    }, true);
+    glass.addEventListener('dblclick', (e) => {
+      if (!idea()) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      if (pendiente) { clearTimeout(pendiente); pendiente = null; }
+      alternar();
+    }, true);
+  });
+  // Doble clic en la pantalla de la vista de cerca (el frontal grande): entra o sale.
+  const frontal = root.querySelector('#mac-hoy-front .mac-hoy-front-stage');
+  if (frontal) frontal.addEventListener('dblclick', (e) => {
+    if (!pantallaIdea(frontal) || !reproductorIdeas) return;
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    e.preventDefault(); e.stopPropagation();
+    alternar();
+  });
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

@@ -67,6 +67,6 @@ test('rótulo: frase de la idea, título tras 5 s con el ratón encima, desplaza
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-tags/);
 });

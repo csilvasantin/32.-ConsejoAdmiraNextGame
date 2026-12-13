@@ -2116,6 +2116,36 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .mac-idea-tab-responsable { font: 12px/1.4 system-ui, sans-serif; color: #e8d9b1; background: #302416; border: 1px solid #8a6735; padding: 4px 7px; cursor: pointer; }
         .mac-idea-tab-responsable[hidden] { display: none !important; }
         .mac-idea-tab-responsable[aria-pressed="true"], [data-misiones-toggle][data-idea-mision][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
+        /* Pestaña «Tags» (Carlos, 13-dic-2026 12:34): caja retro con las etiquetas del contenido y un campo para añadir nuevas. */
+        [data-tags-toggle][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
+        #mac-scumm .mac-idea-tags-caja {
+            position: absolute; z-index: 14; left: 50%; top: 8px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); max-height: calc(100% - 16px); overflow: auto;
+            box-sizing: border-box; padding: 14px 14px 12px; color: #f4ebd0; font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, rgba(36, 27, 14, .98) 0%, rgba(22, 16, 8, .98) 100%); border: 2px solid #b08a45; border-radius: 3px;
+            box-shadow: 3px 3px 0 #000, inset 0 0 0 1px rgba(255, 226, 140, .18);
+        }
+        #mac-scumm .mac-idea-tags-caja[hidden] { display: none !important; }
+        #mac-scumm.is-expanded .mac-idea-tags-caja { top: 56px; max-height: calc(100% - 66px); }
+        .mac-idea-tags-cab { display: flex; flex-direction: column; gap: 4px; padding-right: 26px; margin-bottom: 8px; }
+        .mac-idea-tags-cab b { font: 10px/1.2 'Press Start 2P', ui-monospace, monospace; color: #ffe28c; letter-spacing: 1px; }
+        .mac-idea-tags-tit { color: #cebd97; font-size: 12px; overflow-wrap: anywhere; }
+        .mac-idea-tags-lista { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+        .mac-idea-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid #8a6735; border-radius: 2px; background: #302416; color: #e8d9b1; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+        .mac-idea-tag.consejero { border-color: #ffe28c; color: #fff4bb; }
+        .mac-idea-tag.anadida { border-color: #7ee08f; color: #b9ffc9; background: #1b2a1d; }
+        .mac-idea-tag-quitar { width: 18px; height: 18px; padding: 0; margin: 0 -3px 0 0; border: 1px solid #5da36b; border-radius: 2px; background: transparent; color: #b9ffc9; font: 14px/14px ui-monospace, monospace; cursor: pointer; }
+        .mac-idea-tag-quitar:hover, .mac-idea-tag-quitar:focus-visible { background: rgba(126, 224, 143, .2); outline: none; border-color: #b9ffc9; }
+        .mac-idea-tags-vacio { color: #cebd97; font-size: 12px; }
+        .mac-idea-tags-form { display: flex; gap: 6px; margin: 0 0 6px; }
+        .mac-idea-tags-form[hidden] { display: none !important; }
+        .mac-idea-tags-input { flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid #8a6735; border-radius: 2px; background: #140e06; color: #ffe28c; font: 13px/1.3 ui-monospace, Menlo, monospace; }
+        .mac-idea-tags-input:focus { outline: 2px solid rgba(255, 226, 140, .6); outline-offset: 1px; border-color: #ffe28c; }
+        .mac-idea-tags-add { flex: 0 0 auto; padding: 6px 12px; border: 1px solid #b08a45; border-radius: 2px; background: #3a2a12; color: #ffe28c; font: 9px/1.2 'Press Start 2P', ui-monospace, monospace; letter-spacing: .5px; cursor: pointer; }
+        .mac-idea-tags-add:hover, .mac-idea-tags-add:focus-visible { background: #654a20; border-color: #ffe28c; outline: none; }
+        .mac-idea-tags-add:disabled { opacity: .5; cursor: default; }
+        .mac-idea-tags-msg { min-height: 1.4em; color: #b9ffc9; font-size: 12px; }
+        .mac-idea-tags-msg.malo { color: #ff9a8a; }
+        .mac-idea-tags-ayuda { margin-top: 4px; color: #9a8b6a; font-size: 11px; line-height: 1.4; }
         /* Rótulo con la frase de la idea: si no cabe, se desplaza despacio (~40 px/s) tras una pausa. */
         #mac-scumm .mac-idea-rotulo-txt { display: block; }
         /* Nunca se corta con «…» (Carlos, 13-dic-2026 12:22): el texto ocupa el máximo sitio; si cabe entero se queda quieto y, si no, se desplaza
@@ -4913,7 +4943,7 @@ body.rail-open{overflow:hidden}
 <script type="module" src="assets/idea-mesa.js?v=20261206-pa"></script>
 <script defer src="app.flt-100529.js?v=20261212-menu-h-altavoz"></script>
 <script defer src="assets/consejero-mesa.js?v=20261114-consejero-mesa"></script>
-<script defer src="council-preview.js?v=20261212-idea"></script>
+<script defer src="council-preview.js?v=20261213-tags"></script>
 <script defer src="council-composer.js?v=20261114-r181-conversacion"></script>
 <script defer src="council-working.js?v=20260930-flt101302"></script>
 <script defer src="/consejeros-voces.js?v=20261212-voz-modo"></script>
@@ -4923,8 +4953,8 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261213-rotulo"></script>
-<script src="assets/mac-proyecto.js?v=20261213-rotulo"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-tags"></script>
+<script src="assets/mac-proyecto.js?v=20261213-tags"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

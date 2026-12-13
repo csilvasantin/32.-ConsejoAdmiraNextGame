@@ -54,6 +54,6 @@ test('barra de tiempo: botón reproducir/pausar a la izquierda del tiempo, pixel
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-tags/);
 });

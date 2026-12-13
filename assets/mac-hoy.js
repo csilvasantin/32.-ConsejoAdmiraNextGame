@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-rotulo';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-tags';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1332,6 +1332,7 @@ export function boot(root = document, fetchImpl = fetch) {
   montarRotuloYPantallaCompleta(root);
   montarEquipoIdea(root);
   montarBarraPestanas(root);
+  montarCajaTags(root);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1794,6 +1795,120 @@ function montarBarraPestanas(root) {
   const t = setInterval(asegurar, 1000);
   if (t && typeof t.unref === 'function') t.unref();
 }
+// ── Pestaña «Tags» (Carlos, 13-dic-2026 12:34): caja retro con todas las etiquetas del contenido a la vista (la idea del Stock) y un campo
+// para añadir nuevas. Lo añadido se guarda por /api/win95/idea-tags (KV de admira.live; las etiquetas del Stock solo se leen) y el reparto
+// de la idea (responsable, colaboradores, misión) se rehace solo con la regla de siempre. «Pong» sigue en el botón de al lado.
+export const TAGS_URL = '/api/win95/idea-tags';
+export function tagsCajaHtml() {
+  return '<div class="mac-idea-tags-cab"><b>TAGS</b><span class="mac-idea-tags-tit"></span></div>'
+    + '<div class="mac-idea-tags-lista" aria-live="polite"></div>'
+    + '<form class="mac-idea-tags-form" autocomplete="off"><input type="text" class="mac-idea-tags-input" maxlength="41" placeholder="Nueva etiqueta (p. ej. ideaWoz)" aria-label="Nueva etiqueta"><button type="submit" class="mac-idea-tags-add">Añadir</button></form>'
+    + '<div class="mac-idea-tags-msg" role="status"></div>'
+    + '<div class="mac-idea-tags-ayuda">Una etiqueta «#idea + consejero» (por ejemplo #ideaWoz) decide el responsable; si no, el plan de Ideas del Consejo y, si no, quien menos ideas lleva.</div>';
+}
+export function tagsRepartoTexto(rep) {
+  if (!rep || !rep.asignada) return 'Etiqueta guardada. La idea aún no tiene reparto: lo recibirá con ella.';
+  const d = rep.despues || {}, a = rep.antes || {};
+  const col = (d.ayudantes || []).join(' y ');
+  if (rep.cambio) return 'Reparto rehecho: responsable ' + (d.dueno || '—') + (a.dueno && a.dueno !== d.dueno ? ' (antes ' + a.dueno + ')' : '') + (col ? ' · colaboran ' + col : '') + '.';
+  return 'Etiqueta guardada. El responsable sigue siendo ' + (d.dueno || '—') + '.';
+}
+function montarCajaTags(root) {
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const barra = root.querySelector && root.querySelector('#mac-scumm');
+  if (!doc || !barra || typeof window === 'undefined' || barra.__tags) return;
+  const caja = doc.createElement('div');
+  caja.className = 'mac-idea-tags-caja';
+  caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Tags del contenido');
+  caja.hidden = true;
+  caja.innerHTML = tagsCajaHtml();
+  barra.appendChild(caja);
+  barra.__tags = caja;
+  const tit = caja.querySelector('.mac-idea-tags-tit'), lista = caja.querySelector('.mac-idea-tags-lista');
+  const form = caja.querySelector('.mac-idea-tags-form'), input = caja.querySelector('.mac-idea-tags-input');
+  const msg = caja.querySelector('.mac-idea-tags-msg'), add = caja.querySelector('.mac-idea-tags-add');
+  let abierta = false, idActual = '', turno = 0;
+  const actual = () => {
+    const rep = reproductorIdeas;
+    return rep && ideaEnPantallaBarra(root) ? rep.actual() : null;
+  };
+  const aviso = (t, malo) => { msg.textContent = t || ''; msg.classList.toggle('malo', !!malo); };
+  const pintarTags = (tags) => {
+    lista.replaceChildren();
+    if (!tags || !tags.length) { const v = doc.createElement('span'); v.className = 'mac-idea-tags-vacio'; v.textContent = 'Este contenido aún no tiene etiquetas.'; lista.appendChild(v); return; }
+    for (const t of tags) {
+      const chip = doc.createElement('span');
+      chip.className = 'mac-idea-tag' + (t.origen === 'añadida' ? ' anadida' : '') + (t.consejero ? ' consejero' : '');
+      chip.textContent = '#' + t.tag;
+      chip.title = (t.origen === 'añadida' ? 'Añadida desde aquí' : 'Etiqueta del Stock') + (t.consejero ? ' · asigna a ' + t.consejero : '');
+      if (t.origen === 'añadida') {
+        const q = doc.createElement('button');
+        q.type = 'button'; q.className = 'mac-idea-tag-quitar'; q.textContent = '×';
+        q.setAttribute('aria-label', 'Quitar la etiqueta ' + t.tag); q.title = 'Quitar (pide confirmación)';
+        q.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); quitarTag(t.tag); });
+        chip.appendChild(q);
+      }
+      lista.appendChild(chip);
+    }
+  };
+  const peticion = (metodo, url, cuerpo) => fetch(url, { method: metodo, credentials: 'same-origin', cache: 'no-store', headers: cuerpo ? { 'content-type': 'application/json', accept: 'application/json' } : { accept: 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+    .then((r) => r.json().catch(() => ({ ok: false, error: 'respuesta inválida' })).then((d) => ({ status: r.status, d })));
+  const cargar = () => {
+    const p = actual(); const mi = ++turno;
+    caja.classList.toggle('sin-idea', !p);
+    form.hidden = !p;
+    if (!p) { idActual = ''; tit.textContent = ''; pintarTags([]); lista.replaceChildren(); const v = doc.createElement('span'); v.className = 'mac-idea-tags-vacio'; v.textContent = 'No hay un contenido del Stock a la vista. Pon una idea en la pantalla del Mac.'; lista.appendChild(v); aviso(''); return Promise.resolve(); }
+    idActual = String(p.id);
+    tit.textContent = String(p.titulo || '').slice(0, 90);
+    aviso('Cargando etiquetas…');
+    return peticion('GET', TAGS_URL + '?id=' + encodeURIComponent(idActual)).then(({ status, d }) => {
+      if (mi !== turno) return;
+      if (status === 401) { pintarTags([]); aviso('Entra con tu sesión para ver y editar las etiquetas.', true); return; }
+      if (!d || !d.ok) { pintarTags([]); aviso((d && d.error) || 'No se pudieron leer las etiquetas.', true); return; }
+      if (d.titulo) tit.textContent = d.titulo.slice(0, 90);
+      pintarTags(d.tags); aviso(d.enStock ? '' : 'El Stock no contesta ahora: no se pueden añadir etiquetas todavía.', !d.enStock);
+    }).catch(() => { if (mi === turno) aviso('No se pudieron leer las etiquetas.', true); });
+  };
+  const tras = (d) => {
+    pintarTags(d.tags);
+    aviso(tagsRepartoTexto(d.reparto));
+    if (d.equipo && equipoIdea && equipoIdea.refrescar) equipoIdea.refrescar(idActual, d.equipo, !!(d.reparto && d.reparto.cambio));
+  };
+  const enviar = (op, tag) => {
+    const id = idActual; if (!id) return Promise.resolve();
+    add.disabled = true; aviso('Guardando y rehaciendo el reparto…');
+    return peticion('POST', TAGS_URL, { op, id, tag }).then(({ status, d }) => {
+      if (id !== idActual) return;
+      if (!d || !d.ok) { aviso((d && d.error) || ('Error ' + status), true); return; }
+      input.value = ''; tras(d);
+    }).catch(() => aviso('No se pudo guardar. Inténtalo de nuevo.', true)).finally(() => { add.disabled = false; });
+  };
+  const quitarTag = (tag) => {
+    const ok = typeof window.confirm === 'function' ? window.confirm('¿Quitar la etiqueta #' + tag + ' de esta idea? Solo se quita la que añadiste aquí y el reparto se rehará.') : false;
+    if (ok) enviar('quitar', tag);
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); const t = input.value.trim(); if (!t) { aviso('Escribe la etiqueta.', true); return; } enviar('anadir', t); });
+  for (const tipo of ['click', 'dblclick', 'pointerdown', 'mousedown']) caja.addEventListener(tipo, (e) => e.stopPropagation());
+  caja.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cerrar(); } });
+  const botones = () => Array.from(doc.querySelectorAll('[data-tags-toggle]'));
+  const sinc = () => { for (const b of botones()) { if (b.getAttribute('aria-pressed') !== String(abierta)) b.setAttribute('aria-pressed', String(abierta)); if (b.classList.contains('activo') !== abierta) b.classList.toggle('activo', abierta); } };
+  const abrir = () => { abierta = true; caja.hidden = false; sinc(); cargar().then(() => { try { if (!form.hidden) input.focus({ preventScroll: true }); } catch (_) {} }); };
+  const cerrar = () => { abierta = false; caja.hidden = true; turno++; sinc(); };
+  ponerCruz(caja, 'Cerrar los tags', cerrar);
+  const alternar = () => { if (abierta) cerrar(); else abrir(); };
+  doc.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-tags-toggle]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); alternar();
+  }, true);
+  // al cambiar de idea (flechas, siguiente automático…) la caja abierta enseña las etiquetas de la nueva
+  if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(() => { if (abierta && (actual() ? String(actual().id) : '') !== idActual) cargar(); });
+  root.addEventListener && root.addEventListener('mac-screen-mode', () => { if (abierta && (actual() ? String(actual().id) : '') !== idActual) cargar(); });
+  const t = setInterval(() => { sinc(); }, 1000);
+  if (t && typeof t.unref === 'function') t.unref();
+  tagsCaja = { alternar, abrir, cerrar, abierta: () => abierta, recargar: cargar };
+}
+let tagsCaja = null;
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const barra = root.querySelector && root.querySelector('#mac-scumm');
@@ -1906,7 +2021,13 @@ function montarEquipoIdea(root) {
     izq.dataset.stockId = der.dataset.stockId = String(p.id);
     pedir(false);   // pide lo que falte de la idea visible y la siguiente (Grok escribe la misión una sola vez)
   };
-  equipoIdea = { pintarEn, cache, pedir, pintar, alternar: (clave) => { ocultas[clave] = !ocultas[clave]; cajaOcultaGuardar(clave, ocultas[clave]); } };
+  // Tras añadir una etiqueta: el reparto nuevo entra en la caché y, si cambió el responsable, Grok vuelve a escribir su misión.
+  const refrescar = (id, vista, pedirGrok) => {
+    if (!id || !vista) return;
+    if (pedirGrok) { vista.reintentable = true; ultimoIntento.delete(id); }
+    cache.set(String(id), vista); pintar(); if (pedirGrok) pedir(true);
+  };
+  equipoIdea = { pintarEn, cache, pedir, pintar, refrescar, alternar: (clave) => { ocultas[clave] = !ocultas[clave]; cajaOcultaGuardar(clave, ocultas[clave]); } };
   if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(pintar);
   root.addEventListener && root.addEventListener('mac-screen-mode', pintar);
   root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(pintar, 0));

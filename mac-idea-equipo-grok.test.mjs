@@ -192,5 +192,5 @@ test("UI: pide solo visible + siguiente (?generar=) y mantiene «pensando» mien
   assert.match(mac, /'&generar=' \+ encodeURIComponent\(quiero\.join\(','\)\)/);
   assert.match(mac, /v\.motor === 'grok'/);
   assert.match(mac, /El consejero está pensando la misión…/);
-  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /assets\/mac-hoy\.js\?v=20261213-rotulo/);
+  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /assets\/mac-hoy\.js\?v=20261213-tags/);
 });

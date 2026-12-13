@@ -70,7 +70,7 @@ test('el clic simple espera por si llega el doble clic (ahora abre la media pant
 });
 
 test('cache-bust de los scripts cambiados', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-tags/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-tags/);
 });

@@ -58,6 +58,7 @@ test("La API solo da datos mínimos con sesión y aísla los fallos por player",
   let llamadas = 0;
   const fetchImpl = async (u, o) => {
     llamadas++;
+    assert.equal(o.redirect, "manual", "compatible con workerd sin fetch_redirect_error");
     assert.equal(o.credentials, "omit");
     assert.equal(new Headers(o.headers).get("cookie"), null);
     return Response.json(u.includes("twin-sync") ? duo : fold);

@@ -37,7 +37,8 @@ export function estadoFold(datos) {
 
 async function leer(f, url) {
   try {
-    const r = await f(url, { signal: AbortSignal.timeout(4500), redirect: "error", credentials: "omit",
+    // Pages admite manual sin flags adicionales. Un 3xx se descarta sin seguir el destino.
+    const r = await f(url, { signal: AbortSignal.timeout(4500), redirect: "manual", credentials: "omit",
       headers: { accept: "application/json" } });
     return r.ok ? await r.json() : null;
   } catch { return null; }

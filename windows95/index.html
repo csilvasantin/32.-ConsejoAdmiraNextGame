@@ -8700,7 +8700,7 @@ var DEEP_ICQ=[
 ];
 var DEEP={datos:null,enVuelo:false,at:0};
 var ICQ_FOLD_KEY='admira-win95-icq-fold', ICQ_OPEN_KEY='admira-win95-icq-open';
-var ICQ_FOLD={stock:false,leyendas:false,actuales:false,deepagents:true,offline:false,'en-linea':false,equipos:true};
+var ICQ_FOLD={leyendas:false,actuales:false,deepagents:true,offline:false,'en-linea':false,equipos:true};
 var ICQ_OPEN={};
 function loadIcqFold(){
   try{ var d=JSON.parse(localStorage.getItem(ICQ_FOLD_KEY)||'null'); if(d&&typeof d==='object'){ Object.keys(ICQ_FOLD).forEach(function(k){ if(k in d) ICQ_FOLD[k]=!!d[k]; }); } }catch(e){}
@@ -8897,10 +8897,11 @@ function renderContacts(){
   // Por cuenta: «Leyendas (15 % usado)» = % del plan Grok Bot semanal ya gastado (el mismo sentido que en la app), si hay lectura vigente (< 13 h y antes del reset); si la lectura tiene 2 h o más, se añade «hace X h»; si no hay dato vigente, «(sin dato)» o «(sin dato fresco)», nunca un número viejo presentado como actual. El tooltip trae usado, lo que queda, la hora de la lectura, la renovación y la fuente. Al lado de cada consejero, «(n)» = misiones hechas (encargos done de su bandeja) y «· misión» = la que está en curso (latido trabajando o encargo in_progress/ack; si no, la declarada en su carpeta de Miscelánea). Las dos salen de /api/win95/misiones, la misma fuente que la barra de título de su carpeta. «(0)» se muestra. «Fuera de línea» = cuentas caídas + los 3 de la demo. DeepAgents va justo antes, plegado por defecto.
   var grp=function(t,l,k){ var key=k||(t==='Fuera de línea'?'offline':t==='En línea'?'en-linea':'g'); var folded=icqGrupoPlegado(key,l); var cu=k==='deepagents'?deepCab():(k?cupoCab(k):{txt:'',title:''}); var label=k?(t+(cu.txt?' '+cu.txt:'')):(t+' ('+l.length+')'); if((k==='leyendas'||k==='actuales')&&l.length&&l.every(function(c){ return c.on===false&&!c.desconocido; })) label+=' · fuera de línea'; var h='<div class="csec'+(folded?' col':'')+'" data-grp="'+esc(key)+'">'; h+='<div class="cgrp" data-grp="'+esc(key)+'"'+(cu.title?' title="'+esc(cu.title)+'"':'')+'><span class="chv">'+(folded?'▸':'▾')+'</span> '+label+'</div>'; return h+'<div class="cbody">'+l.map(row).join('')+'</div></div>'; }, html;
   if(live){ var todos=CONSEJO.map(function(c){ return consejero(c.id); }), de=function(k){ return todos.filter(function(c){ return c.cuenta===k; }); };   // t1421u: los consejeros fuera de línea se quedan en su cuenta (en rojo); «Fuera de línea» pasa a ser de equipos
-    html=(stockOn()?stockGrp():'')+grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
+    html=grp('Leyendas',de('leyendas'),'leyendas')+grp('Actuales',de('actuales'),'actuales'); }
   else html=grp('En línea',CONFIG.contacts.filter(function(c){ return c.on; }));
   html+=grp('DeepAgents',deepLista().map(function(a){ return deepAgent(a.id); }),'deepagents');
   qs('#clist').innerHTML=html+(live?eqGrp():grp('Fuera de línea',off));
+  if(live&&stockOn()) qs('#clist').insertAdjacentHTML('afterbegin',stockGrp());   // contacto «Importador Stock» arriba del todo
   qs('#trayIcq').classList.toggle('blinking',Object.keys(ICQ.pending).length>0);
 }
 function dockIcq(){

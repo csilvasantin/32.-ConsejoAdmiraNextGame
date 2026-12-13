@@ -71,7 +71,7 @@ test('el rótulo de arriba (media pantalla) ya no existe; la barra de tiempo lo 
   const media = mac.match(/capa\.innerHTML = media\s*\? '([^']*)'/)[1];
   assert.doesNotMatch(media, /mac-idea-pc-rotulo/);
   assert.match(media, /mac-idea-slider/);
-  assert.match(mac, /<div class="mac-idea-pc-rotulo"><\/div>[^']*mac-idea-slider/);   // pantalla completa: rótulo + barra que lo cubre
+  assert.match(mac, /<div class="mac-idea-pc-rotulo"><span class="mac-idea-rotulo-txt"><span class="mac-idea-rotulo-mov"><\/span><\/span><\/div>[^']*mac-idea-slider/);   // pantalla completa: rótulo + barra que lo cubre
   assert.match(mac, /pointermove', mostrarBarra/);
   assert.match(mac, /setTimeout\(ocultarBarra, 2000\)/);
   assert.match(mac, /const buscable = \(\) => [^;]*Number\.isFinite\(v\.duration\)[^;]*v\.seekable/);
@@ -94,7 +94,7 @@ test('la caja del PREVIEW llena el hueco libre y ajusta la letra con búsqueda b
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-frase/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-frase/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
 });

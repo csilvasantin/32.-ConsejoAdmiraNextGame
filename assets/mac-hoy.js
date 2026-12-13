@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-frase';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-rotulo';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1691,6 +1691,29 @@ export function altavozSvg(mudo) {
   else d += px(9, 4, 1, 1, verde) + px(10, 5, 1, 3, verde) + px(9, 8, 1, 1, verde) + px(12, 2, 1, 1, verde) + px(13, 3, 1, 2, verde) + px(13, 9, 1, 2, verde) + px(12, 11, 1, 1, verde) + px(14, 5, 1, 4, verde);
   return '<svg viewBox="0 0 15 14" width="22" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + d + '</svg>';
 }
+// Rótulo de la frase: si cabe entera se queda quieta; si no, se desplaza entera a ~40 px/s con una pausa de 2 s al principio y al final.
+// Con prefers-reduced-motion no se anima: el CSS la parte en dos o más líneas (nunca se corta con «…»). Carlos, 13-dic-2026 12:22.
+export const ROTULO_VELOCIDAD = 40;   // px por segundo
+export function rotuloQuieto() { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }
+export function rotuloDesplazar(txt) {
+  const mov = txt && txt.querySelector ? txt.querySelector('.mac-idea-rotulo-mov') : null;
+  if (!mov) return false;
+  if (mov._anim) { try { mov._anim.cancel(); } catch (_) {} mov._anim = null; }
+  txt.classList.remove('desplaza');
+  if (rotuloQuieto()) return false;
+  const sobra = Math.ceil(mov.offsetWidth - txt.clientWidth);
+  if (sobra <= 2 || typeof mov.animate !== 'function') return false;
+  txt.classList.add('desplaza');
+  const mueve = sobra / ROTULO_VELOCIDAD * 1000, pausa = 2000, total = mueve + pausa * 2;
+  mov._anim = mov.animate([
+    { transform: 'translateX(0)', offset: 0 },
+    { transform: 'translateX(0)', offset: pausa / total },
+    { transform: 'translateX(' + (-sobra) + 'px)', offset: (pausa + mueve) / total },
+    { transform: 'translateX(' + (-sobra) + 'px)', offset: 1 },
+  ], { duration: total, iterations: Infinity });
+  return true;
+}
+
 let rotuloActualizar = null;
 function aplicarOcultaMonitor(pc) {
   if (!pc) return;
@@ -1903,8 +1926,9 @@ function montarRotuloYPantallaCompleta(root) {
   rotulo.className = 'council-preview__screen-status mac-idea-rotulo-bajo';
   rotulo.setAttribute('role', 'status');
   rotulo.hidden = true;
-  rotulo.innerHTML = '<span class="mac-idea-rotulo-txt"></span><span class="mac-idea-rotulo-pausa" hidden> · PAUSA</span><button type="button" class="mac-idea-altavoz"></button>';
+  rotulo.innerHTML = '<span class="mac-idea-rotulo-txt"><span class="mac-idea-rotulo-mov"></span></span><span class="mac-idea-rotulo-pausa" hidden> · PAUSA</span><button type="button" class="mac-idea-altavoz"></button>';
   const rotTxt = rotulo.querySelector('.mac-idea-rotulo-txt');
+  const rotMov = rotulo.querySelector('.mac-idea-rotulo-mov');
   const rotPausa = rotulo.querySelector('.mac-idea-rotulo-pausa');
   const altavoz = rotulo.querySelector('.mac-idea-altavoz');
   altavoz.addEventListener('click', (e) => {
@@ -1923,17 +1947,6 @@ function montarRotuloYPantallaCompleta(root) {
     const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
     return eq && eq.frase ? String(eq.frase) : '';
   };
-  const prefiereQuieto = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
-  const desplazar = () => {
-    rotTxt.classList.remove('desplaza'); rotTxt.style.removeProperty('--dx'); rotTxt.style.removeProperty('--dur');
-    if (prefiereQuieto()) return;
-    const sobra = rotTxt.scrollWidth - rotTxt.clientWidth;
-    if (sobra > 4) {
-      rotTxt.style.setProperty('--dx', -sobra + 'px');
-      rotTxt.style.setProperty('--dur', (2.5 + sobra / 40 + 2.5).toFixed(2) + 's');
-      rotTxt.classList.add('desplaza');
-    }
-  };
   rotulo.addEventListener('mouseenter', () => { if (hoverT) clearTimeout(hoverT); hoverT = setTimeout(() => { hoverT = null; mostrandoTitulo = true; refrescarRotulo(); }, 5000); });
   rotulo.addEventListener('mouseleave', () => { if (hoverT) { clearTimeout(hoverT); hoverT = null; } if (mostrandoTitulo) { mostrandoTitulo = false; refrescarRotulo(); } });
   const refrescarRotulo = () => {
@@ -1946,13 +1959,13 @@ function montarRotuloYPantallaCompleta(root) {
       const txt = leyendaSinIcono(t);
       const frase = mostrandoTitulo ? '' : fraseDe(rep.actual());
       const mostrar = frase ? (/^IDEA \d+\/\d+/.test(txt) || /^ULTIMA IDEA/.test(txt) ? (txt.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0] + ' · ' + frase : frase) : txt;
-      if (rotTxt.textContent !== mostrar) {
-        rotTxt.textContent = mostrar;
+      if (rotMov.textContent !== mostrar) {
+        rotMov.textContent = mostrar;
         rotTxt.title = frase ? 'Deja el ratón 5 segundos encima para ver el nombre del contenido' : '';
         claveRotulo = '';
       }
       const ck = mostrar + '|' + rotTxt.clientWidth;
-      if (ck !== claveRotulo) { claveRotulo = ck; desplazar(); }
+      if (ck !== claveRotulo) { claveRotulo = ck; rotuloDesplazar(rotTxt); }
       rotPausa.hidden = !pausaEnLeyenda(t);
       const mudo = !!rep.mudo;
       if (altavoz.dataset.mudo !== String(mudo)) {
@@ -1987,11 +2000,14 @@ function montarRotuloYPantallaCompleta(root) {
     capa.tabIndex = -1;
     capa.innerHTML = media
       ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
-      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
+      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"><span class="mac-idea-rotulo-txt"><span class="mac-idea-rotulo-mov"></span></span></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
-    let rotMostrarTitulo = false, rotHoverT = null;
+    let rotMostrarTitulo = false, rotHoverT = null, rotClave = '';
+    const rotTxtPc = rot ? rot.querySelector('.mac-idea-rotulo-txt') : null;
+    const rotMovPc = rot ? rot.querySelector('.mac-idea-rotulo-mov') : null;
+    const rotReajustar = () => { if (!rotTxtPc) return; const ck = rotMovPc.textContent + '|' + rotTxtPc.clientWidth; if (ck !== rotClave) { rotClave = ck; rotuloDesplazar(rotTxtPc); } };
     if (rot) {
       rot.style.pointerEvents = 'auto';
       rot.addEventListener('mouseenter', () => { if (rotHoverT) clearTimeout(rotHoverT); rotHoverT = setTimeout(() => { rotHoverT = null; rotMostrarTitulo = true; pintar(); }, 5000); });
@@ -2085,7 +2101,9 @@ function montarRotuloYPantallaCompleta(root) {
         const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
         const fr = !media && !rotMostrarTitulo && eq && eq.frase ? String(eq.frase) : '';
         const pre = (base.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0];
-        rot.textContent = (fr ? (pre ? pre + ' · ' : '') + fr : base) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+        const txtPc = (fr ? (pre ? pre + ' · ' : '') + fr : base) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+        if (rotMovPc.textContent !== txtPc) { rotMovPc.textContent = txtPc; rotClave = ''; }
+        rotReajustar();
       }
       if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
@@ -2155,7 +2173,7 @@ function montarRotuloYPantallaCompleta(root) {
       });
       capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (pendienteClic) { clearTimeout(pendienteClic); pendienteClic = null; } abrir('completa'); });
       // Si la barra deja de enseñar #idea (llega una captura real, Pong…), la media pantalla se retira sola.
-      vigila = setInterval(() => { if (!cerrado && !ideaEnPantallaBarra(root)) cerrar(); }, 500);
+      vigila = setInterval(() => { if (!cerrado && !ideaEnPantallaBarra(root)) cerrar(); else rotReajustar(); }, 500);
       if (vigila && typeof vigila.unref === 'function') vigila.unref();
     } else capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
     doc.addEventListener('keydown', teclas, true);

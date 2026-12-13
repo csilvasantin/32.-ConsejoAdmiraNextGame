@@ -131,7 +131,7 @@ test("UI: paneles a los lados del Mac pequeño, flechas pegadas, marcador «pens
   assert.match(mac, /El consejero está pensando la misión…/);
   assert.match(mac, /montarEquipoIdea\(root\);/);
   assert.match(mac, /mac-idea-pc-equipo/);
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
   assert.match(html, /#mac-scumm \.mac-idea-equipo \{ right: calc\(100% \+ 66px\)/);
   assert.match(html, /#mac-scumm \.mac-idea-mision \{ left: calc\(100% \+ 66px\)/);
   assert.match(html, /#mac-scumm\.idea-con-equipo \.mac-idea-flecha-ant \{ left: -56px; \}/);

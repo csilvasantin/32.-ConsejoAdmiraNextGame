@@ -25,7 +25,7 @@ test("la media pantalla cuelga de la escena de los consejeros (mismo padre que l
 test("se cierra con clic en el vídeo (con retardo), Esc, CERRAR, o al dejar de haber #idea; comparte pausa, mute e índice con el reproductor", () => {
   assert.match(mac, /pendienteClic = setTimeout\(\(\) => \{ pendienteClic = null; cerrar\(\); \}, IDEA_DOBLE_CLIC_MS\);/);
   assert.match(mac, /abrir\('completa'\); \}\);/);
-  assert.match(mac, /vigila = setInterval\(\(\) => \{ if \(!cerrado && !ideaEnPantallaBarra\(root\)\) cerrar\(\); \}, 500\);/);
+  assert.match(mac, /vigila = setInterval\(\(\) => \{ if \(!cerrado && !ideaEnPantallaBarra\(root\)\) cerrar\(\); else rotReajustar\(\); \}, 500\);/);
   assert.match(mac, /if \(media && pantallaCompleta\) return;/);
   assert.match(mac, /k === 'Escape'\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); cerrar\(\); \}/);
   assert.match(mac, /if \(rep\.alCambiar\) quitar = rep\.alCambiar\(pintar\);/);
@@ -68,7 +68,7 @@ test("puntos de entrada de la vista de cerca que siguen abriéndola sin el Mac d
 });
 
 test("caché nueva", () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-frase/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-frase/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
 });

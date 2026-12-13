@@ -380,3 +380,45 @@ test("diario: la vista pinta contadores, 24 barras, línea de tiempo por horas y
   assert.match(mes, /<td class="con" data-dia="2026-12-12" title="Parte del 12-dic"/);
   assert.match(mes, /data-dia="2026-12-09" title="Sin parte ese día"/);
 });
+
+test("ventanas: #desk no crea capa propia y el contador de primer plano renumera también las ventanas fuera de #desk (pt1594u)", () => {
+  assert.doesNotMatch(html, /#desk{[^}]*z-index:s*[1-9]/, "#desk sin z-index propio");
+  assert.doesNotMatch(html, /theme-matrix #desk{z-index:s*[1-9]/);
+  assert.ok(html.includes("#desk .win, #desk .skin, #stage > .win, #stage > .skin"));
+});
+
+test("diario: Silicio / Carbono, versión sin PR unida por hora y cambios = versiones (pt1594u)", async () => {
+  const D = await import("./win95-calendario-diario-lib.mjs");
+  const UI = await import("./win95-calendario-ui.mjs");
+  const ts = (h) => Date.parse("2026-12-13T" + h + ":00+01:00");
+  assert.deepEqual(D.clasificar({ tipo: "cambio", quien: "Carlos Silva (Grok Bot)" }), { clase: "silicio", etiqueta: "Grok Bot por Carlos" });
+  assert.equal(D.clasificar({ tipo: "cambio", quien: "Carlos Silva" }).clase, "carbono");
+  assert.equal(D.clasificar({ tipo: "cambio", quien: "Carlos Silva Santin" }).clase, "carbono");
+  assert.equal(D.clasificar({ tipo: "cambio", quien: "PortAventuraNeXT (Disney)" }).clase, "silicio");
+  assert.equal(D.clasificar({ tipo: "cambio", quien: "Trinity" }).clase, "silicio");
+  assert.equal(D.clasificar({ tipo: "eleccion", quien: "Carlos" }).clase, "carbono");
+  assert.equal(D.clasificar({ tipo: "encargo", titulo: "Conversación con Jobs", de: "status-web · Admira.live · chat/jobs" }).clase, "carbono");
+  assert.equal(D.clasificar({ tipo: "encargo", titulo: "Conversación con Cypher", de: "status-web · JobsGrokBot" }).clase, "silicio");
+  assert.equal(D.clasificar({ tipo: "encargo", titulo: "Encargo abierto: x", de: "status-web · Disney" }).clase, "silicio");
+  const rel = [{ version: "v.13.12.2026.r590.11:05", deployedAt: new Date(ts("11:05")).toISOString(), quien: "Carlos Silva (Grok Bot)", novedades: ["Algo publicado"] }];
+  const prs = [{ repo: "csilvasantin/32.-ConsejoAdmiraNextGame", numero: 860, titulo: "Título distinto del PR", mergedAt: new Date(ts("11:01")).toISOString(), quien: "Carlos Silva (Grok Bot)" }];
+  const e = D.unirEntradas([...D.entradasPublicaciones(rel, "2026-12-13"), ...D.entradasPrs(prs, "2026-12-13")]);
+  assert.equal(e.length, 1, "versión y PR unidos");
+  assert.equal(e[0].tipo, "cambio"); assert.equal(e[0].clase, "silicio"); assert.equal(e[0].quienEtiqueta, "Grok Bot por Carlos");
+  const solo = D.unirEntradas([...D.entradasPublicaciones(rel, "2026-12-13")]);
+  const r = D.resumirDiario(solo, "2026-12-13", ts("12:00"));
+  assert.equal(r.contadores.versiones, 1); assert.equal(r.contadores.cambios, 1);
+  const d = { ok: true, fecha: "2026-12-13", entradas: [
+    { ts: 1, hora: "11:01", tipo: "cambio", titulo: "a", quien: "Carlos Silva (Grok Bot)", clase: "silicio", quienEtiqueta: "Grok Bot por Carlos", version: "r590" },
+    { ts: 2, hora: "14:00", tipo: "cambio", titulo: "b", quien: "Carlos Silva", clase: "carbono", version: "r586" },
+  ] };
+  Object.assign(d, ((x) => ({ horas: x.horas, contadores: x.contadores, primera: x.primera, ultima: x.ultima }))(D.resumirDiario(d.entradas, d.fecha, ts("15:00"))));
+  assert.equal(UI.filtrarDiario(d, "ambos"), d);
+  const c = UI.filtrarDiario(d, "carbono");
+  assert.equal(c.entradas.length, 1); assert.equal(c.contadores.entradas, 1); assert.equal(c.primera, "14:00");
+  assert.equal(UI.filtrarDiario(d, "silicio").contadores.entradas, 1);
+  const izq = UI.diarioIzqHtml(d, null);
+  assert.match(izq, /cal-clase carbono/); assert.match(izq, /cal-clase silicio/); assert.match(izq, /cal-horario/);
+  const der = UI.diarioHtml(d, { sinParte: true, hora: "todo" });
+  assert.doesNotMatch(der, />Publicada</); assert.match(der, /Grok Bot por Carlos/);
+});

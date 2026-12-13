@@ -128,10 +128,11 @@ test("UI: paneles a los lados del Mac pequeño, flechas pegadas, marcador «pens
   const mac = readFileSync(new URL("./assets/mac-hoy.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(mac, /export const EQUIPO_URL = '\/api\/win95\/idea-equipo'/);
-  assert.match(mac, /El consejero está pensando la misión…/);
+  assert.match(mac, /export const MISION_WIP = 'Work in Progress'/);
+  assert.doesNotMatch(mac, /El consejero está pensando la misión…/, 'ya no hay texto genérico: Work in Progress');
   assert.match(mac, /montarEquipoIdea\(root\);/);
   assert.match(mac, /mac-idea-pc-equipo/);
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags-arrastra/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-idea-wip/);
   assert.match(html, /#mac-scumm \.mac-idea-equipo \{ right: calc\(100% \+ 66px\)/);
   assert.match(html, /#mac-scumm \.mac-idea-mision \{ left: calc\(100% \+ 66px\)/);
   assert.match(html, /#mac-scumm\.idea-con-equipo \.mac-idea-flecha-ant \{ left: -56px; \}/);

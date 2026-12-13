@@ -1454,7 +1454,7 @@ let mediaPantalla = null;   // media pantalla (mitad superior de la interfaz): {
 // Datos de /api/win95/idea-equipo (win95-idea-equipo-lib.mjs): responsable por etiqueta #idea+consejero, por el plan de
 // «Ideas del Consejo» o, si no, por carga (el que menos ideas lleva); dos ayudantes; misión en la voz del responsable.
 export const EQUIPO_URL = '/api/win95/idea-equipo';
-export const MISION_PENSANDO = 'El consejero está pensando la misión…';
+export const MISION_WIP = 'Work in Progress';   // idea nueva que los consejeros aún no han analizado (Carlos, 13-dic-2026 15:09)
 export const EQUIPO_SITIO_PX = 312;   // 66 px de hueco + 244 px de panel a cada lado del Mac
 let equipoIdea = null;
 const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1463,16 +1463,22 @@ export function retratoHtml(c, clase) {
   const cara = c.retrato ? '<img src="' + escHtml(c.retrato) + '" alt="" loading="lazy" decoding="async">' : '<span class="mac-idea-iniciales">' + escHtml(c.iniciales || '?') + '</span>';
   return '<span class="mac-idea-cara ' + clase + '" title="' + escHtml(c.persona) + '">' + cara + '</span>';
 }
+/** ¿El equipo de esta idea es todavía provisional? Sin asignación, o repartido solo «por carga» (el que menos ideas lleva) y sin misión escrita:
+ *  nadie ha analizado la idea, así que ese responsable no es un dato real y no se enseña (Work in Progress). Un responsable elegido por
+ *  etiqueta (#ideaWoz…) o por el plan de «Ideas del Consejo» sí es real aunque la misión aún no esté. */
+export function equipoProvisional(v) {
+  return !v || !v.dueno || (v.via === 'carga' && !v.mision);
+}
 export function equipoHtml(v) {
-  if (!v || !v.dueno) return '<div class="mac-idea-eq-titulo">RESPONSABLE</div><div class="mac-idea-eq-nombre">…</div>';
+  if (equipoProvisional(v)) return '<div class="mac-idea-eq-titulo">RESPONSABLE</div><div class="mac-idea-eq-nombre mac-idea-wip">' + MISION_WIP + '</div>';
   return '<div class="mac-idea-eq-titulo">RESPONSABLE</div>' + retratoHtml(v.dueno, 'mac-idea-cara-dueno') +
     '<div class="mac-idea-eq-nombre">' + escHtml(v.dueno.persona) + '</div>' +
     '<div class="mac-idea-eq-titulo mac-idea-eq-ayudan">COLABORADORES</div><div class="mac-idea-eq-ayudantes">' +
     (v.ayudantes || []).map((a) => '<span class="mac-idea-ayudante">' + retratoHtml(a, 'mac-idea-cara-ayuda') + '<span>' + escHtml(a.persona) + '</span></span>').join('') + '</div>';
 }
 export function misionHtml(v) {
-  const t = v && v.mision ? v.mision : MISION_PENSANDO;
-  return '<div class="mac-idea-eq-titulo">MISIÓN' + (v && v.motor === 'grok' ? ' <span class="mac-idea-eq-motor" title="Escrita por el consejero responsable (Grok)">·</span>' : '') + '</div><div class="mac-idea-mision-texto' + (v && v.mision ? (t.length > 230 ? ' larga' : '') : ' pensando') + '" title="' + escHtml(t) + '">' + escHtml(t) + '</div>';
+  const t = v && v.mision ? v.mision : MISION_WIP;
+  return '<div class="mac-idea-eq-titulo">MISIÓN' + (v && v.motor === 'grok' ? ' <span class="mac-idea-eq-motor" title="Escrita por el consejero responsable (Grok)">·</span>' : '') + '</div><div class="mac-idea-mision-texto' + (v && v.mision ? (t.length > 230 ? ' larga' : '') : ' pensando wip') + '" title="' + escHtml(t) + '">' + escHtml(t) + '</div>';
 }
 
 // ── Cajas redimensionables y misión maximizada (Carlos, 13-dic-2026 09:02) ──
@@ -1590,9 +1596,9 @@ export function hacerCajaRedimensionable(el, clave, esquina, opts) {
 
 let misionMax = null;   // misión maximizada: { cerrar, capa }
 export function maximizadaHtml(v) {
-  const d = v && v.dueno;
-  const resp = d ? retratoHtml(d, 'mac-idea-cara-max') + '<div class="mac-idea-max-nombre">' + escHtml(d.persona) + '</div>' : '<div class="mac-idea-max-nombre">…</div>';
-  const cola = ((v && v.ayudantes) || []).map((a) => '<span class="mac-idea-max-col">' + retratoHtml(a, 'mac-idea-cara-max-col') + '<span class="mac-idea-max-nombre">' + escHtml(a.persona) + '</span></span>').join('');
+  const d = equipoProvisional(v) ? null : v.dueno;
+  const resp = d ? retratoHtml(d, 'mac-idea-cara-max') + '<div class="mac-idea-max-nombre">' + escHtml(d.persona) + '</div>' : '<div class="mac-idea-max-nombre mac-idea-wip">' + MISION_WIP + '</div>';
+  const cola = d ? ((v && v.ayudantes) || []).map((a) => '<span class="mac-idea-max-col">' + retratoHtml(a, 'mac-idea-cara-max-col') + '<span class="mac-idea-max-nombre">' + escHtml(a.persona) + '</span></span>').join('') : '';
   return '<div class="mac-idea-max-cab"><section class="mac-idea-max-resp"><div class="mac-idea-eq-titulo">RESPONSABLE</div>' + resp + '</section>' +
     '<section class="mac-idea-max-cola"><div class="mac-idea-eq-titulo">COLABORADORES</div><div class="mac-idea-max-colas">' + cola + '</div></section></div>' +
     '<article class="mac-idea-max-mision">' + misionHtml(v) + '</article>';

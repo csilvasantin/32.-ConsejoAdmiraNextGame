@@ -191,6 +191,7 @@ test("UI: pide solo visible + siguiente (?generar=) y mantiene «pensando» mien
   assert.match(mac, /const visibleYSiguiente = \(\) =>/);
   assert.match(mac, /'&generar=' \+ encodeURIComponent\(quiero\.join\(','\)\)/);
   assert.match(mac, /v\.motor === 'grok'/);
-  assert.match(mac, /El consejero está pensando la misión…/);
-  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /assets\/mac-hoy\.js\?v=20261213-tags-arrastra/);
+  assert.match(mac, /export const MISION_WIP = 'Work in Progress'/);
+  assert.doesNotMatch(mac, /El consejero está pensando la misión…/, 'ya no hay texto genérico: Work in Progress');
+  assert.match(readFileSync(new URL("./index.html", import.meta.url), "utf8"), /assets\/mac-hoy\.js\?v=20261213-idea-wip/);
 });

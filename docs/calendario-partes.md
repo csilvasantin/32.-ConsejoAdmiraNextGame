@@ -202,3 +202,19 @@ La visión general por horas (contadores compactos, barra por hora y una fila po
 La derecha muestra el detalle: la tabla de la hora elegida (cabecera «Diario por horas · día · 08:00–08:59 · en vivo») o todas las horas seguidas con «Todo el día».
 Por defecto se enseña la hora actual si tiene actividad y, si no, la más reciente con actividad. En días con parte, pulsar una hora a la izquierda abre la pestaña del diario con esa hora.
 El refresco en vivo conserva la hora elegida y el scroll.
+
+### Ventanas, filtro Silicio / Carbono y fallos del diario (Carlos pt1594u, 13-dic-2026)
+
+**Ventanas.** El escritorio `#desk` tenía `z-index: 2`, y eso crea una capa propia. Las ventanas del escritorio (como el Calendario) quedaban dentro de esa capa y nunca podían pasar por delante de las ventanas colgadas directamente de `#stage` (Admirito, Conversaciones, demos…), aunque su número de orden fuera mayor. Ahora `#desk` no tiene z-index propio (`auto`), también en el tema Matrix, así que todas las ventanas comparten un único orden de primer plano (el contador `Z`, desde 100). Al renumerar cuando el contador pasa de 4000, también se renumeran las ventanas de fuera de `#desk`. La barra de tareas (5000) y el menú Inicio (6000) siguen por encima.
+
+**Filtro Silicio / Carbono.** A la derecha de «Diario del día · N» hay un selector con «Ambos» (por defecto), «Silicio» y «Carbono». Cada entrada lleva `clase` («silicio» o «carbono») y una marca pequeña S o C. El filtro recalcula los contadores, la barra por horas, la lista de horas y el detalle de la derecha con las mismas reglas. La elección se guarda en localStorage (`win95-calendario-filtro`) y se conserva al refrescar en vivo y al recargar.
+
+Reglas fijas de clasificación (sin IA):
+- Una mejora elegida en el Calendario la elige Carlos: **Carbono**.
+- Un encargo es **Carbono** si lo escribió Carlos en persona: quien lo pidió es «Carlos» a secas, o viene del chat de admira.live (`chat/…`). Si lo escribió un agente, aunque diga «por orden de Carlos», es **Silicio**. Una conversación entre agentes también es Silicio.
+- Versiones y cambios: si el autor lleva «bot» o «grok» («Carlos Silva (Grok Bot)»), lo hizo el asistente: **Silicio**, con la etiqueta «Grok Bot por Carlos» cuando el autor nombra a Carlos. Si el autor es «Carlos Silva» o «Carlos Silva Santin» a secas (por ejemplo, un PR que fusionó él), es **Carbono**. Cualquier otro autor (consejeros, bots, PortAventuraNeXT, DisneyGrokBot…) es **Silicio**.
+
+**Fallos corregidos.**
+- La caja «primera→última» salía cortada («00:04→14:0») porque cada celda ocupaba una columna estrecha con puntos suspensivos. Ahora ocupa dos columnas y se lee entera.
+- El contador de «cambios» saltaba entre 4 y 23: solo contaba las entradas de tipo «cambio», y una versión publicada que no se había unido a su PR quedaba como «version» y no contaba. Ahora una versión publicada que no casa por sha ni por título se une al cambio sin versión más cercano (entre 1 minuto antes y 25 minutos después), y además toda versión publicada cuenta como cambio. Así cambios y versiones no dependen de que se lea GitHub.
+- El tipo de las filas era «Publicada» o «Cambio» según si la versión se había unido. Ahora todo cambio o versión se muestra como «Cambio».

@@ -77,7 +77,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 [data-ico] svg{display:block}
 
 /* ---------- escritorio ---------- */
-#desk{position:absolute;left:0;top:0;width:640px;height:452px;z-index:2}
+/* pt1594u: #desk NO crea capa propia (antes z-index:2): así sus ventanas comparten el mismo orden de primer plano que las ventanas colgadas de #stage (Admirito, Conversaciones, demos…). Los iconos siguen encima del fondo (#crt-fx z-index 1). */
+#desk{position:absolute;left:0;top:0;width:640px;height:452px;z-index:auto}
 .icon{position:absolute;left:4px;width:72px;text-align:center;color:#fff;z-index:3}
 .icon svg,.icon img{display:block;width:32px;height:32px;margin:0 auto 3px;image-rendering:pixelated;image-rendering:-moz-crisp-edges;shape-rendering:crispEdges}
 .icon svg.smooth,.icon svg.smooth image,[data-ico="director"] svg,#ic-director svg{image-rendering:auto;image-rendering:-webkit-optimize-contrast;shape-rendering:auto}
@@ -644,7 +645,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 
 /* Propiedades de Pantalla (Inicio → Configuración) · look Win95 */
 #stage #crt-fx{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:0;overflow:hidden}
-#desk{z-index:2}
+#desk{z-index:auto} /* pt1594u: mismo orden de ventanas dentro y fuera de #desk */
 #dispw{z-index:5000;width:360px;text-shadow:none;-webkit-font-smoothing:none}
 #dispw .tab,#dispw label,#dispw legend,#dispw .hint,#dispw select,#dispw fieldset,#dispw .acts,#dispw input{text-shadow:none}
 #dispw .body{display:block;padding:8px 10px 2px}
@@ -1496,7 +1497,7 @@ html.theme-matrix,body.theme-matrix{background:#020604}
 #stage.theme-matrix,#desktop.theme-matrix{background:#020604;color:#c8ffd4}
 #matrix-rain{display:none;position:absolute;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;image-rendering:auto;image-rendering:crisp-edges}
 body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-matrix #matrix-rain{display:block}
-#stage.theme-matrix #desk,#desktop.theme-matrix #desk{z-index:1}
+#stage.theme-matrix #desk,#desktop.theme-matrix #desk{z-index:auto} /* pt1594u; la lluvia (#matrix-rain) va en z-index 0 */
 #stage.theme-matrix #wall,#desktop.theme-matrix #wall{opacity:0;visibility:hidden}
 #stage.theme-matrix-enter{animation:mxEnter .7s ease}
 @keyframes mxEnter{0%{filter:brightness(2.4) contrast(1.35) saturate(1.15)}100%{filter:none}}
@@ -4305,7 +4306,7 @@ function fit(){
 function centerOf(el){ var r=el.getBoundingClientRect(), s=stage.getBoundingClientRect(); return {x:(r.left+r.width/2-s.left)/SCALE, y:(r.top+r.height/2-s.top)/SCALE}; }
 function bumpZ(){
   Z++;
-  if(Z>4000){ var all=qsa('#desk > .win, #desk > .skin').sort(function(a,b){ return (+a.style.zIndex||0)-(+b.style.zIndex||0); }); Z=100; all.forEach(function(w){ w.style.zIndex=++Z; }); Z++; }
+  if(Z>4000){ var all=qsa('#desk .win, #desk .skin, #stage > .win, #stage > .skin').sort(function(a,b){ return (+a.style.zIndex||0)-(+b.style.zIndex||0); }); Z=100; all.forEach(function(w){ w.style.zIndex=++Z; }); Z++; }
   return Z;
 }
 function focusWin(el){

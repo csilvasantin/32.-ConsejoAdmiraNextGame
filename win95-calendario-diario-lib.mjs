@@ -153,7 +153,7 @@ export function entradasEncargos(items, filtro) {
     const conv = TAGS_CHAT.test(limpiarDiario(texto)) || /\bchat\//i.test(String(it.from_name || ""));
     const tit = conv ? "Conversación con " + persona : titularEncargo(texto, persona);
     const abre = Number(it.ts) * 1000, cierra = it.done_at ? Number(it.done_at) * 1000 : NaN;
-    const base = { quien: persona, ref: "encargo #" + id, extra: { encargo: id } };
+    const base = { quien: persona, ref: "encargo #" + id, extra: { encargo: id, de: limpiarDiario(it.from_name || it.from || "").slice(0, 80) } };
     if (Number.isFinite(abre) && Number.isFinite(cierra) && cierra - abre <= 120000 && coincide(cierra, filtro)) {
       out.push(E({ ...base, ts: abre, tipo: "encargo", titulo: conv ? tit : "Encargo resuelto en menos de 2 minutos: " + tit }));
       continue;
@@ -215,6 +215,21 @@ export function unirEntradas(lista) {
     }
     salida.push(e);
   }
+  // Versión publicada que no casó por sha ni por título (por ejemplo, un PR leído de GitHub sin su sha):
+  // se une al cambio sin versión más cercano en el tiempo, si se publicó entre 1 minuto antes y 25 minutos después de él.
+  for (const v of salida.filter((e) => e.tipo === "version")) {
+    let mejor = null, dist = Infinity;
+    for (const c of salida) {
+      if (c.tipo !== "cambio" || c.version || c._unida) continue;
+      const d = v.ts - c.ts;
+      if (d < -60000 || d > 25 * 60000) continue;
+      if (Math.abs(d) < dist) { dist = Math.abs(d); mejor = c; }
+    }
+    if (mejor) { mejor.version = v.version || v.ref; mejor.publicada = v.hora; mejor.detalle = ("Publicada como " + (v.version || "una versión") + " a las " + v.hora + ".").trim(); mejor.versionQuien = v.quien; mejor.quien = mejor.quien || v.quien; v._unida = true; }
+  }
+  for (let i = salida.length - 1; i >= 0; i--) if (salida[i]._unida) salida.splice(i, 1);
+  // Clasificación Silicio / Carbono (pt1594u)
+  for (const e of salida) { const c = clasificar(e); e.clase = c.clase; if (c.etiqueta) e.quienEtiqueta = c.etiqueta; }
   // Varias conversaciones con la misma persona en la misma hora son una sola entrada.
   const fin = [];
   for (const e of salida) {
@@ -233,7 +248,7 @@ export function resumirDiario(entradas, fecha, ahora = Date.now()) {
   for (const e of entradas) {
     const h = +String(e.hora).slice(0, 2); if (h >= 0 && h < 24) horas[h]++;
     if (e.version || e.tipo === "version") c.versiones++;
-    if (e.tipo === "cambio") c.cambios++;
+    if (e.tipo === "cambio" || e.tipo === "version") c.cambios++; // todo lo publicado es un cambio; así no depende de que se lea GitHub
     if (e.tipo === "encargo") { if (e.cierre) c.encargosCerrados++; else c.encargosAbiertos++; if (!e.cierre && /resuelto/i.test(e.titulo)) c.encargosCerrados++; }
     if (e.tipo === "eleccion") c.decisiones++;
     if (e.tipo === "mision") c.misiones++;
@@ -248,4 +263,30 @@ export function actividadDelMes(releases, cambiosDoc, mes, encargos = []) {
   const m = {};
   for (const e of unidas) { const f = fechaDeTs(e.ts); m[f] = (m[f] || 0) + 1; }
   return m;
+}
+
+/* ---------- Silicio / Carbono (Carlos pt1594u, 13-dic-2026) ----------
+ * Carbono = una persona (hoy Carlos) hizo la acción en persona. Silicio = la hizo un agente, bot o consejero.
+ * Reglas fijas:
+ *  - Una mejora elegida en el Calendario es de Carlos: Carbono.
+ *  - Un encargo es Carbono si lo escribió Carlos en persona: quien lo pidió es «Carlos» a secas, o es un mensaje suyo
+ *    por el chat de admira.live. Si lo pidió un agente, aunque sea «por orden de Carlos», es Silicio.
+ *  - Versiones y cambios: si el autor es «Carlos Silva (Grok Bot)» (o cualquier nombre con bot/grok), lo hizo el asistente:
+ *    Silicio, con la etiqueta «Grok Bot por Carlos». Si el autor es «Carlos Silva» a secas, Carbono. Cualquier otro autor
+ *    (consejeros, bots, PortAventuraNeXT, DisneyGrokBot…) es Silicio.
+ */
+const esCarlosSolo = (q) => /^carlos(\s+silva(\s+santin)?)?$/i.test(String(q || "").trim());
+const esBot = (q) => /\b(bot|grok|grokbot)\b/i.test(String(q || "")) || /grok\s*bot/i.test(String(q || ""));
+export function clasificar(e) {
+  const q = String((e && e.quien) || "").trim();
+  if (!e) return { clase: "silicio" };
+  if (e.tipo === "eleccion") return { clase: "carbono" };
+  if (e.tipo === "encargo") {
+    const de = String((e.extra && e.extra.de) || e.de || "").replace(/^status-web\s*·\s*/i, "").trim();
+    if (esCarlosSolo(de) || /chat\//i.test(de)) return { clase: "carbono" };
+    return { clase: "silicio" };
+  }
+  if (esBot(q)) return { clase: "silicio", etiqueta: /carlos/i.test(q) ? "Grok Bot por Carlos" : "" };
+  if (esCarlosSolo(q)) return { clase: "carbono" };
+  return { clase: "silicio" };
 }

@@ -43,6 +43,6 @@ test('index.html: CSS de la capa en pausa y cache-bust de los dos scripts', () =
   assert.match(html, /\.mac-proyecto\.en-pausa, \.mac-proyecto\.on\.en-pausa \{ display: none; \}/);
   assert.match(html, /\.mac-hoy-prop\.on:has\(\.mac-proyecto\.on:not\(\.en-pausa\)\) \.mac-hoy-glass \{/);
   assert.doesNotMatch(html, /:has\(\.mac-proyecto\.on\) \.mac-hoy-glass/);
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-frase/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-tags/);
 });

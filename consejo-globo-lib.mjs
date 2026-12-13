@@ -207,6 +207,19 @@ export function proyectoDeLatido(entrada, ahoraS) {
   return { nombre, vigente: latidoVigente(entrada, ahoraS) };
 }
 
+/**
+ * Estado de la última misión de un consejero para pintar su caja (Carlos, 13-dic-2026 12:23: «verde acabada, roja no finalizada y
+ * amarillo está en ello»). 'en-curso' = latido vigente (amarillo) · 'abierta' = el latido caducó sin que el consejero lo cerrara,
+ * misión sin acabar (rojo) · 'hecha' = el consejero salió de «trabajando» tras ella o hay un done en la bandeja (verde) ·
+ * '' = sin dato (la caja queda neutra; nunca se inventa un estado).
+ */
+export function cierreMision(entrada, ahoraS, ultimo = null) {
+  if (latidoVigente(entrada, ahoraS)) return 'en-curso';
+  const tiene = !!(entrada && (fraseMisionLatido(entrada) || entrada.encargo));
+  if (tiene) return entrada.modo === 'trabajando' ? 'abierta' : 'hecha';
+  return ultimo && Number(ultimo.fin) > 0 ? 'hecha' : '';
+}
+
 /** Frase de estado del latido (campo mision). Vacía o ausente → null; no se inventa. */
 export function fraseMisionLatido(entrada) {
   const t = String((entrada && entrada.mision) || '').replace(/\s+/g, ' ').trim();
@@ -240,6 +253,7 @@ export function aplicarLatidoEnMesa(mesa, consejeros, ahoraS) {
       } else {
         s.en_curso = null;
       }
+      s.cierre = cierreMision(entrada, ahora, s.ultimo);
       s.globo = lineasGlobo(s, ahora * 1000);
       s.texto = textoGlobo(s, ahora * 1000);
     }
@@ -539,6 +553,7 @@ export function asientoPublico(def, { latidos, latidoPayload, bandejas, inboxOtr
     ultimo,
     proyecto: proyectoDeLatido(entrada, ahoraS),
     frase: estado === 'trabajando' ? fraseMisionLatido(entrada) : null,
+    cierre: cierreMision(entrada, ahoraS, ultimo),
     hoy: hoyVacio(),
   };
   const inicio = Number.isFinite(desdeS) ? desdeS : inicioDiaMadridS(ahoraS * 1000);

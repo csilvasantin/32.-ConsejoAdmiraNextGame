@@ -23,6 +23,7 @@ import { KV_KEY, MAX_IDS, ID_RE, MODELO_GROK, LIMITE_DIARIO, CERROJO_MS, MAX_GEN
 import { KV_KEY as PLANES_KEY, normalizarEstado as normalizarPlanes } from "../../../win95-idea-tag-lib.mjs";
 import { preguntarConsejero, secretoDe, MODELOS } from "../../../consejo-ask-lib.mjs";
 import { leerIndice } from "./ideas-tag.js";
+import { KV_KEY as TAGS_KEY, normalizarEstado as normalizarTags, extrasDe, conExtras } from "../../../win95-idea-tags-lib.mjs";
 
 const CABECERAS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow" };
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: CABECERAS });
@@ -124,7 +125,12 @@ export async function onRequestGet({ request, env, fetchImpl, fetch: fetchCtx, g
   const cargarIndice = async () => {
     if (items) return;
     items = new Map();
-    try { items = new Map((await leerIndice(f)).filter((it) => it && it.id).map((it) => [String(it.id), it])); indiceOk = true; }
+    try {
+      // Las etiquetas añadidas desde la pestaña «Tags» (KV de admira.live) se suman a las del Stock antes de repartir.
+      const extras = normalizarTags(store ? await store.get(TAGS_KEY).catch(() => null) : null);
+      items = new Map((await leerIndice(f)).filter((it) => it && it.id).map((it) => [String(it.id), conExtras(it, extrasDe(extras, String(it.id)))]));
+      indiceOk = true;
+    }
     catch (e) { aviso = "El Stock no contesta ahora; la misión de alguna idea llegará en el siguiente intento."; }
   };
   const cargarPlanes = async () => { if (!planes) planes = normalizarPlanes(store ? await store.get(PLANES_KEY).catch(() => null) : null).planes; };

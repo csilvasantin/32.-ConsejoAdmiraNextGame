@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-frase';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-tags';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1332,6 +1332,7 @@ export function boot(root = document, fetchImpl = fetch) {
   montarRotuloYPantallaCompleta(root);
   montarEquipoIdea(root);
   montarBarraPestanas(root);
+  montarCajaTags(root);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1691,6 +1692,29 @@ export function altavozSvg(mudo) {
   else d += px(9, 4, 1, 1, verde) + px(10, 5, 1, 3, verde) + px(9, 8, 1, 1, verde) + px(12, 2, 1, 1, verde) + px(13, 3, 1, 2, verde) + px(13, 9, 1, 2, verde) + px(12, 11, 1, 1, verde) + px(14, 5, 1, 4, verde);
   return '<svg viewBox="0 0 15 14" width="22" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + d + '</svg>';
 }
+// Rótulo de la frase: si cabe entera se queda quieta; si no, se desplaza entera a ~40 px/s con una pausa de 2 s al principio y al final.
+// Con prefers-reduced-motion no se anima: el CSS la parte en dos o más líneas (nunca se corta con «…»). Carlos, 13-dic-2026 12:22.
+export const ROTULO_VELOCIDAD = 40;   // px por segundo
+export function rotuloQuieto() { try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }
+export function rotuloDesplazar(txt) {
+  const mov = txt && txt.querySelector ? txt.querySelector('.mac-idea-rotulo-mov') : null;
+  if (!mov) return false;
+  if (mov._anim) { try { mov._anim.cancel(); } catch (_) {} mov._anim = null; }
+  txt.classList.remove('desplaza');
+  if (rotuloQuieto()) return false;
+  const sobra = Math.ceil(mov.offsetWidth - txt.clientWidth);
+  if (sobra <= 2 || typeof mov.animate !== 'function') return false;
+  txt.classList.add('desplaza');
+  const mueve = sobra / ROTULO_VELOCIDAD * 1000, pausa = 2000, total = mueve + pausa * 2;
+  mov._anim = mov.animate([
+    { transform: 'translateX(0)', offset: 0 },
+    { transform: 'translateX(0)', offset: pausa / total },
+    { transform: 'translateX(' + (-sobra) + 'px)', offset: (pausa + mueve) / total },
+    { transform: 'translateX(' + (-sobra) + 'px)', offset: 1 },
+  ], { duration: total, iterations: Infinity });
+  return true;
+}
+
 let rotuloActualizar = null;
 function aplicarOcultaMonitor(pc) {
   if (!pc) return;
@@ -1771,6 +1795,120 @@ function montarBarraPestanas(root) {
   const t = setInterval(asegurar, 1000);
   if (t && typeof t.unref === 'function') t.unref();
 }
+// ── Pestaña «Tags» (Carlos, 13-dic-2026 12:34): caja retro con todas las etiquetas del contenido a la vista (la idea del Stock) y un campo
+// para añadir nuevas. Lo añadido se guarda por /api/win95/idea-tags (KV de admira.live; las etiquetas del Stock solo se leen) y el reparto
+// de la idea (responsable, colaboradores, misión) se rehace solo con la regla de siempre. «Pong» sigue en el botón de al lado.
+export const TAGS_URL = '/api/win95/idea-tags';
+export function tagsCajaHtml() {
+  return '<div class="mac-idea-tags-cab"><b>TAGS</b><span class="mac-idea-tags-tit"></span></div>'
+    + '<div class="mac-idea-tags-lista" aria-live="polite"></div>'
+    + '<form class="mac-idea-tags-form" autocomplete="off"><input type="text" class="mac-idea-tags-input" maxlength="41" placeholder="Nueva etiqueta (p. ej. ideaWoz)" aria-label="Nueva etiqueta"><button type="submit" class="mac-idea-tags-add">Añadir</button></form>'
+    + '<div class="mac-idea-tags-msg" role="status"></div>'
+    + '<div class="mac-idea-tags-ayuda">Una etiqueta «#idea + consejero» (por ejemplo #ideaWoz) decide el responsable; si no, el plan de Ideas del Consejo y, si no, quien menos ideas lleva.</div>';
+}
+export function tagsRepartoTexto(rep) {
+  if (!rep || !rep.asignada) return 'Etiqueta guardada. La idea aún no tiene reparto: lo recibirá con ella.';
+  const d = rep.despues || {}, a = rep.antes || {};
+  const col = (d.ayudantes || []).join(' y ');
+  if (rep.cambio) return 'Reparto rehecho: responsable ' + (d.dueno || '—') + (a.dueno && a.dueno !== d.dueno ? ' (antes ' + a.dueno + ')' : '') + (col ? ' · colaboran ' + col : '') + '.';
+  return 'Etiqueta guardada. El responsable sigue siendo ' + (d.dueno || '—') + '.';
+}
+function montarCajaTags(root) {
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const barra = root.querySelector && root.querySelector('#mac-scumm');
+  if (!doc || !barra || typeof window === 'undefined' || barra.__tags) return;
+  const caja = doc.createElement('div');
+  caja.className = 'mac-idea-tags-caja';
+  caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Tags del contenido');
+  caja.hidden = true;
+  caja.innerHTML = tagsCajaHtml();
+  barra.appendChild(caja);
+  barra.__tags = caja;
+  const tit = caja.querySelector('.mac-idea-tags-tit'), lista = caja.querySelector('.mac-idea-tags-lista');
+  const form = caja.querySelector('.mac-idea-tags-form'), input = caja.querySelector('.mac-idea-tags-input');
+  const msg = caja.querySelector('.mac-idea-tags-msg'), add = caja.querySelector('.mac-idea-tags-add');
+  let abierta = false, idActual = '', turno = 0;
+  const actual = () => {
+    const rep = reproductorIdeas;
+    return rep && ideaEnPantallaBarra(root) ? rep.actual() : null;
+  };
+  const aviso = (t, malo) => { msg.textContent = t || ''; msg.classList.toggle('malo', !!malo); };
+  const pintarTags = (tags) => {
+    lista.replaceChildren();
+    if (!tags || !tags.length) { const v = doc.createElement('span'); v.className = 'mac-idea-tags-vacio'; v.textContent = 'Este contenido aún no tiene etiquetas.'; lista.appendChild(v); return; }
+    for (const t of tags) {
+      const chip = doc.createElement('span');
+      chip.className = 'mac-idea-tag' + (t.origen === 'añadida' ? ' anadida' : '') + (t.consejero ? ' consejero' : '');
+      chip.textContent = '#' + t.tag;
+      chip.title = (t.origen === 'añadida' ? 'Añadida desde aquí' : 'Etiqueta del Stock') + (t.consejero ? ' · asigna a ' + t.consejero : '');
+      if (t.origen === 'añadida') {
+        const q = doc.createElement('button');
+        q.type = 'button'; q.className = 'mac-idea-tag-quitar'; q.textContent = '×';
+        q.setAttribute('aria-label', 'Quitar la etiqueta ' + t.tag); q.title = 'Quitar (pide confirmación)';
+        q.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); quitarTag(t.tag); });
+        chip.appendChild(q);
+      }
+      lista.appendChild(chip);
+    }
+  };
+  const peticion = (metodo, url, cuerpo) => fetch(url, { method: metodo, credentials: 'same-origin', cache: 'no-store', headers: cuerpo ? { 'content-type': 'application/json', accept: 'application/json' } : { accept: 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined })
+    .then((r) => r.json().catch(() => ({ ok: false, error: 'respuesta inválida' })).then((d) => ({ status: r.status, d })));
+  const cargar = () => {
+    const p = actual(); const mi = ++turno;
+    caja.classList.toggle('sin-idea', !p);
+    form.hidden = !p;
+    if (!p) { idActual = ''; tit.textContent = ''; pintarTags([]); lista.replaceChildren(); const v = doc.createElement('span'); v.className = 'mac-idea-tags-vacio'; v.textContent = 'No hay un contenido del Stock a la vista. Pon una idea en la pantalla del Mac.'; lista.appendChild(v); aviso(''); return Promise.resolve(); }
+    idActual = String(p.id);
+    tit.textContent = String(p.titulo || '').slice(0, 90);
+    aviso('Cargando etiquetas…');
+    return peticion('GET', TAGS_URL + '?id=' + encodeURIComponent(idActual)).then(({ status, d }) => {
+      if (mi !== turno) return;
+      if (status === 401) { pintarTags([]); aviso('Entra con tu sesión para ver y editar las etiquetas.', true); return; }
+      if (!d || !d.ok) { pintarTags([]); aviso((d && d.error) || 'No se pudieron leer las etiquetas.', true); return; }
+      if (d.titulo) tit.textContent = d.titulo.slice(0, 90);
+      pintarTags(d.tags); aviso(d.enStock ? '' : 'El Stock no contesta ahora: no se pueden añadir etiquetas todavía.', !d.enStock);
+    }).catch(() => { if (mi === turno) aviso('No se pudieron leer las etiquetas.', true); });
+  };
+  const tras = (d) => {
+    pintarTags(d.tags);
+    aviso(tagsRepartoTexto(d.reparto));
+    if (d.equipo && equipoIdea && equipoIdea.refrescar) equipoIdea.refrescar(idActual, d.equipo, !!(d.reparto && d.reparto.cambio));
+  };
+  const enviar = (op, tag) => {
+    const id = idActual; if (!id) return Promise.resolve();
+    add.disabled = true; aviso('Guardando y rehaciendo el reparto…');
+    return peticion('POST', TAGS_URL, { op, id, tag }).then(({ status, d }) => {
+      if (id !== idActual) return;
+      if (!d || !d.ok) { aviso((d && d.error) || ('Error ' + status), true); return; }
+      input.value = ''; tras(d);
+    }).catch(() => aviso('No se pudo guardar. Inténtalo de nuevo.', true)).finally(() => { add.disabled = false; });
+  };
+  const quitarTag = (tag) => {
+    const ok = typeof window.confirm === 'function' ? window.confirm('¿Quitar la etiqueta #' + tag + ' de esta idea? Solo se quita la que añadiste aquí y el reparto se rehará.') : false;
+    if (ok) enviar('quitar', tag);
+  };
+  form.addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); const t = input.value.trim(); if (!t) { aviso('Escribe la etiqueta.', true); return; } enviar('anadir', t); });
+  for (const tipo of ['click', 'dblclick', 'pointerdown', 'mousedown']) caja.addEventListener(tipo, (e) => e.stopPropagation());
+  caja.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cerrar(); } });
+  const botones = () => Array.from(doc.querySelectorAll('[data-tags-toggle]'));
+  const sinc = () => { for (const b of botones()) { if (b.getAttribute('aria-pressed') !== String(abierta)) b.setAttribute('aria-pressed', String(abierta)); if (b.classList.contains('activo') !== abierta) b.classList.toggle('activo', abierta); } };
+  const abrir = () => { abierta = true; caja.hidden = false; sinc(); cargar().then(() => { try { if (!form.hidden) input.focus({ preventScroll: true }); } catch (_) {} }); };
+  const cerrar = () => { abierta = false; caja.hidden = true; turno++; sinc(); };
+  ponerCruz(caja, 'Cerrar los tags', cerrar);
+  const alternar = () => { if (abierta) cerrar(); else abrir(); };
+  doc.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-tags-toggle]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); alternar();
+  }, true);
+  // al cambiar de idea (flechas, siguiente automático…) la caja abierta enseña las etiquetas de la nueva
+  if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(() => { if (abierta && (actual() ? String(actual().id) : '') !== idActual) cargar(); });
+  root.addEventListener && root.addEventListener('mac-screen-mode', () => { if (abierta && (actual() ? String(actual().id) : '') !== idActual) cargar(); });
+  const t = setInterval(() => { sinc(); }, 1000);
+  if (t && typeof t.unref === 'function') t.unref();
+  tagsCaja = { alternar, abrir, cerrar, abierta: () => abierta, recargar: cargar };
+}
+let tagsCaja = null;
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const barra = root.querySelector && root.querySelector('#mac-scumm');
@@ -1883,7 +2021,13 @@ function montarEquipoIdea(root) {
     izq.dataset.stockId = der.dataset.stockId = String(p.id);
     pedir(false);   // pide lo que falte de la idea visible y la siguiente (Grok escribe la misión una sola vez)
   };
-  equipoIdea = { pintarEn, cache, pedir, pintar, alternar: (clave) => { ocultas[clave] = !ocultas[clave]; cajaOcultaGuardar(clave, ocultas[clave]); } };
+  // Tras añadir una etiqueta: el reparto nuevo entra en la caché y, si cambió el responsable, Grok vuelve a escribir su misión.
+  const refrescar = (id, vista, pedirGrok) => {
+    if (!id || !vista) return;
+    if (pedirGrok) { vista.reintentable = true; ultimoIntento.delete(id); }
+    cache.set(String(id), vista); pintar(); if (pedirGrok) pedir(true);
+  };
+  equipoIdea = { pintarEn, cache, pedir, pintar, refrescar, alternar: (clave) => { ocultas[clave] = !ocultas[clave]; cajaOcultaGuardar(clave, ocultas[clave]); } };
   if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(pintar);
   root.addEventListener && root.addEventListener('mac-screen-mode', pintar);
   root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(pintar, 0));
@@ -1903,8 +2047,9 @@ function montarRotuloYPantallaCompleta(root) {
   rotulo.className = 'council-preview__screen-status mac-idea-rotulo-bajo';
   rotulo.setAttribute('role', 'status');
   rotulo.hidden = true;
-  rotulo.innerHTML = '<span class="mac-idea-rotulo-txt"></span><span class="mac-idea-rotulo-pausa" hidden> · PAUSA</span><button type="button" class="mac-idea-altavoz"></button>';
+  rotulo.innerHTML = '<span class="mac-idea-rotulo-txt"><span class="mac-idea-rotulo-mov"></span></span><span class="mac-idea-rotulo-pausa" hidden> · PAUSA</span><button type="button" class="mac-idea-altavoz"></button>';
   const rotTxt = rotulo.querySelector('.mac-idea-rotulo-txt');
+  const rotMov = rotulo.querySelector('.mac-idea-rotulo-mov');
   const rotPausa = rotulo.querySelector('.mac-idea-rotulo-pausa');
   const altavoz = rotulo.querySelector('.mac-idea-altavoz');
   altavoz.addEventListener('click', (e) => {
@@ -1923,17 +2068,6 @@ function montarRotuloYPantallaCompleta(root) {
     const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
     return eq && eq.frase ? String(eq.frase) : '';
   };
-  const prefiereQuieto = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
-  const desplazar = () => {
-    rotTxt.classList.remove('desplaza'); rotTxt.style.removeProperty('--dx'); rotTxt.style.removeProperty('--dur');
-    if (prefiereQuieto()) return;
-    const sobra = rotTxt.scrollWidth - rotTxt.clientWidth;
-    if (sobra > 4) {
-      rotTxt.style.setProperty('--dx', -sobra + 'px');
-      rotTxt.style.setProperty('--dur', (2.5 + sobra / 40 + 2.5).toFixed(2) + 's');
-      rotTxt.classList.add('desplaza');
-    }
-  };
   rotulo.addEventListener('mouseenter', () => { if (hoverT) clearTimeout(hoverT); hoverT = setTimeout(() => { hoverT = null; mostrandoTitulo = true; refrescarRotulo(); }, 5000); });
   rotulo.addEventListener('mouseleave', () => { if (hoverT) { clearTimeout(hoverT); hoverT = null; } if (mostrandoTitulo) { mostrandoTitulo = false; refrescarRotulo(); } });
   const refrescarRotulo = () => {
@@ -1946,13 +2080,13 @@ function montarRotuloYPantallaCompleta(root) {
       const txt = leyendaSinIcono(t);
       const frase = mostrandoTitulo ? '' : fraseDe(rep.actual());
       const mostrar = frase ? (/^IDEA \d+\/\d+/.test(txt) || /^ULTIMA IDEA/.test(txt) ? (txt.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0] + ' · ' + frase : frase) : txt;
-      if (rotTxt.textContent !== mostrar) {
-        rotTxt.textContent = mostrar;
+      if (rotMov.textContent !== mostrar) {
+        rotMov.textContent = mostrar;
         rotTxt.title = frase ? 'Deja el ratón 5 segundos encima para ver el nombre del contenido' : '';
         claveRotulo = '';
       }
       const ck = mostrar + '|' + rotTxt.clientWidth;
-      if (ck !== claveRotulo) { claveRotulo = ck; desplazar(); }
+      if (ck !== claveRotulo) { claveRotulo = ck; rotuloDesplazar(rotTxt); }
       rotPausa.hidden = !pausaEnLeyenda(t);
       const mudo = !!rep.mudo;
       if (altavoz.dataset.mudo !== String(mudo)) {
@@ -1987,11 +2121,14 @@ function montarRotuloYPantallaCompleta(root) {
     capa.tabIndex = -1;
     capa.innerHTML = media
       ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
-      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
+      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"><span class="mac-idea-rotulo-txt"><span class="mac-idea-rotulo-mov"></span></span></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
-    let rotMostrarTitulo = false, rotHoverT = null;
+    let rotMostrarTitulo = false, rotHoverT = null, rotClave = '';
+    const rotTxtPc = rot ? rot.querySelector('.mac-idea-rotulo-txt') : null;
+    const rotMovPc = rot ? rot.querySelector('.mac-idea-rotulo-mov') : null;
+    const rotReajustar = () => { if (!rotTxtPc) return; const ck = rotMovPc.textContent + '|' + rotTxtPc.clientWidth; if (ck !== rotClave) { rotClave = ck; rotuloDesplazar(rotTxtPc); } };
     if (rot) {
       rot.style.pointerEvents = 'auto';
       rot.addEventListener('mouseenter', () => { if (rotHoverT) clearTimeout(rotHoverT); rotHoverT = setTimeout(() => { rotHoverT = null; rotMostrarTitulo = true; pintar(); }, 5000); });
@@ -2085,7 +2222,9 @@ function montarRotuloYPantallaCompleta(root) {
         const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
         const fr = !media && !rotMostrarTitulo && eq && eq.frase ? String(eq.frase) : '';
         const pre = (base.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0];
-        rot.textContent = (fr ? (pre ? pre + ' · ' : '') + fr : base) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+        const txtPc = (fr ? (pre ? pre + ' · ' : '') + fr : base) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+        if (rotMovPc.textContent !== txtPc) { rotMovPc.textContent = txtPc; rotClave = ''; }
+        rotReajustar();
       }
       if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
@@ -2155,7 +2294,7 @@ function montarRotuloYPantallaCompleta(root) {
       });
       capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); if (pendienteClic) { clearTimeout(pendienteClic); pendienteClic = null; } abrir('completa'); });
       // Si la barra deja de enseñar #idea (llega una captura real, Pong…), la media pantalla se retira sola.
-      vigila = setInterval(() => { if (!cerrado && !ideaEnPantallaBarra(root)) cerrar(); }, 500);
+      vigila = setInterval(() => { if (!cerrado && !ideaEnPantallaBarra(root)) cerrar(); else rotReajustar(); }, 500);
       if (vigila && typeof vigila.unref === 'function') vigila.unref();
     } else capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
     doc.addEventListener('keydown', teclas, true);

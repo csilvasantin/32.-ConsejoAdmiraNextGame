@@ -72,7 +72,7 @@ export function tituloIdea(p, max = 38) {
 /** Rótulo de la pantalla: la primera es «ÚLTIMA IDEA»; las demás, «IDEA k/n». */
 export function leyendaIdea(p, i, n) {
   const cab = i === 0 ? 'ULTIMA IDEA' : 'IDEA ' + (i + 1) + '/' + n;
-  return cab + ' · ' + tituloIdea(p);
+  return cab + ' · ' + tituloIdea(p, Infinity);   // sin recortar con «…»: el rótulo ocupa el sitio que tenga y, si no cabe, se desplaza (Carlos, 13-dic-2026 12:22)
 }
 
 /** Tras refrescar la lista: si ha llegado una idea más nueva se salta a ella; si no, se sigue donde se estaba. */

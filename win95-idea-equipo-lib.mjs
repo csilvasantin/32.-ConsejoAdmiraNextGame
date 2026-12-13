@@ -59,6 +59,10 @@ export function normalizarEstado(raw) {
       mision, motor, reglas: motor === "grok" ? String(e.reglas || "").slice(0, 900) : mision,
       intentos: Math.max(0, Math.min(99, Number(e.intentos) || 0)), ultimo: Number(e.ultimo) || 0, creado: Number(e.creado) || 0 };
     if (motor === "grok" && e.grokAt) out.equipos[k].grokAt = Number(e.grokAt) || 0;
+    // La frase de la idea (rótulo de abajo) también se guarda: sin esto se perdía al releer el KV y se volvía a pedir a Grok.
+    if (e.frase && e.fraseMotor === "grok") { out.equipos[k].frase = String(e.frase).slice(0, 240); out.equipos[k].fraseMotor = "grok"; out.equipos[k].fraseAt = Number(e.fraseAt) || 0; }
+    if (e.fraseIntentos) out.equipos[k].fraseIntentos = Math.max(0, Math.min(99, Number(e.fraseIntentos) || 0));
+    if (e.fraseUltimo) out.equipos[k].fraseUltimo = Number(e.fraseUltimo) || 0;
   }
   out.orden = (Array.isArray(d.orden) ? d.orden : []).map(String).filter((k) => out.equipos[k]);
   for (const k of Object.keys(out.equipos)) if (!out.orden.includes(k)) out.orden.push(k);
@@ -131,6 +135,38 @@ export function asignar(estadoIn, ids, { items = new Map(), titulos = {}, planes
   while (st.orden.length > MAX_EQUIPOS) delete st.equipos[st.orden.shift()];
   if (nuevos.length) st.actualizado = ahora;
   return { estado: st, nuevos };
+}
+
+/**
+ * Rehace el reparto de UNA idea ya asignada (Carlos, 13-dic-2026 12:34: al añadir una etiqueta «se redistribuye automáticamente»).
+ * Misma regla de siempre: 1) la etiqueta #idea+consejero (las añadidas ya vienen sumadas a item.tags), 2) el plan de «Ideas del Consejo»,
+ * 3) el consejero con menos ideas a su cargo (sin contar esta idea, que es la que se reparte). Los ayudantes igual.
+ * Solo si cambia el responsable o los colaboradores se reescribe la misión: la de reglas al momento y la de Grok se vuelve a pedir
+ * (la que había la escribió el responsable anterior). → { estado, cambio, antes, despues }
+ */
+export function reasignar(estadoIn, id, { item = null, plan = null, ahora = 0 } = {}) {
+  const st = normalizarEstado(JSON.parse(JSON.stringify(estadoIn || estadoVacio())));
+  const e = st.equipos[id];
+  if (!e) return { estado: st, cambio: false, antes: null, despues: null };
+  const antes = { dueno: e.dueno, ayudantes: e.ayudantes.slice(), via: e.via };
+  const resto = normalizarEstado(JSON.parse(JSON.stringify(st)));
+  delete resto.equipos[id];
+  const { dueno: cd, ayuda: ca } = carga(resto);
+  const { dueno, via } = elegirDueno(item, plan, cd);
+  const ayudantes = elegirAyudantes(dueno, ca);
+  const igual = dueno === e.dueno && ayudantes.length === e.ayudantes.length && ayudantes.every((a, i) => a === e.ayudantes[i]);
+  if (igual) {
+    if (via !== e.via) { e.via = via; st.actualizado = ahora; }   // mismo equipo, otro motivo (p. ej. ahora lo manda la etiqueta)
+    return { estado: st, cambio: false, antes, despues: { dueno, ayudantes, via } };
+  }
+  const base = item || { id, title: "", tags: [] };
+  const fuente = plan && via === "plan" && Array.isArray(plan.aportes) ? plan : elaborarPlan(base, { ahora, forzado: dueno });
+  const mision = misionDe(fuente, dueno, ayudantes);
+  st.equipos[id] = { dueno, ayudantes, via, mision, motor: "reglas", reglas: mision, intentos: 0, ultimo: 0, creado: e.creado || ahora };
+  // la frase de la idea es de la idea, no del responsable: se conserva
+  if (e.frase && e.fraseMotor === "grok") { st.equipos[id].frase = e.frase; st.equipos[id].fraseMotor = "grok"; st.equipos[id].fraseAt = e.fraseAt || 0; }
+  st.actualizado = ahora;
+  return { estado: st, cambio: true, antes, despues: { dueno, ayudantes, via } };
 }
 
 /** Misión pendiente (pieza que no estaba en el índice al asignarla): se completa en cuanto aparece. → ids completados */

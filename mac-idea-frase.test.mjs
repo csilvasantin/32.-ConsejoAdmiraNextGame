@@ -60,13 +60,13 @@ test('barra: «Responsable» a la izquierda del desplegable y «Misiones» alter
 
 test('rótulo: frase de la idea, título tras 5 s con el ratón encima, desplazamiento ~40 px/s y prefers-reduced-motion', () => {
   assert.match(mac, /setTimeout\(\(\) => \{ hoverT = null; mostrandoTitulo = true; refrescarRotulo\(\); \}, 5000\)/);
-  assert.match(mac, /sobra \/ 40/);
+  assert.match(mac, /sobra \/ ROTULO_VELOCIDAD/);
   assert.match(mac, /prefers-reduced-motion: reduce/);
-  assert.match(html, /@keyframes mac-idea-marquesina/);
+  assert.match(html, /\.mac-idea-rotulo-mov \{ display: inline-block/);   // el desplazamiento lo anima rotuloDesplazar (WAAPI), ya no un @keyframes
   assert.match(html, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-frase/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-frase/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-tags/);
 });

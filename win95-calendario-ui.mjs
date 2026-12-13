@@ -159,6 +159,18 @@ export const CSS = [
   "#calw .cal-oh .cal-clase{margin-right:2px}",
   "#calw .cal-proy{display:inline-block;font:9px/11px 'MS Sans Serif',Tahoma,sans-serif;border:1px solid #808080;background:#fffff0;color:#000;padding:0 2px;margin:1px 2px 0 0;white-space:nowrap}",
   "#calw .cal-tabla .cal-proy{margin-left:3px}",
+  "#calw .cal-proy{cursor:pointer}",
+  "#calw .cal-proy:hover{border-color:#000080;background:#e8eeff}",
+  "#calw .cal-proy.activo{background:#000080;color:#fff;border-color:#000080;font-weight:bold}",
+  "#calw .cal-oh.sel .cal-proy.activo{outline:1px solid #fff}",
+  "#calw .cal-proy-nav .t{white-space:nowrap}",
+  "#calw .cal-ley{display:flex;flex-wrap:wrap;gap:1px 7px;font-size:10px;line-height:1.3;padding:1px 2px}",
+  "#calw .cal-ley span{white-space:nowrap}",
+  "#calw .cal-ov-k.denso{display:flex;flex-wrap:wrap;gap:1px 5px;align-items:center;font-size:9px}",
+  "#calw .cal-ov-k.denso b{font-size:10px;padding:0 2px;margin-right:1px}",
+  "#calw .cal-ov-k.denso .cal-horario{grid-column:auto}",
+  "#calw .cal-nav .t{white-space:nowrap;flex:none}",
+  "#calw .cal-nav{flex-wrap:wrap}",
   "#calw .cal-oh .cal-pq{display:block;white-space:normal}",
   "#calw .cal-vivo{display:inline-block;font:bold 11px/1.2 Arial,sans-serif;color:#c00000;border:1px solid #c00000;padding:0 4px;vertical-align:middle;margin-left:4px}",
   "#calw .cal-pest{display:flex;gap:2px;margin:0 0 8px;border-bottom:2px solid #808080}",
@@ -392,7 +404,8 @@ const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbon
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
 const proyectosDeLista = (lista) => contarProyectos(lista.map(([e]) => e));
-const etiquetasProy = (ps) => (ps || []).map((p) => '<span class="cal-proy" title="Proyecto: ' + esc(p) + '">' + esc(p) + "</span>").join("");
+let PROY_ACTIVO = null;
+const etiquetasProy = (ps) => (ps || []).map((p) => '<span class="cal-proy' + (PROY_ACTIVO === p ? " activo" : "") + '" role="button" tabindex="0" data-cal-proy="' + esc(p) + '" title="Ver todo lo hecho ese día en el proyecto ' + esc(p) + '">' + esc(p) + "</span>").join("");
 const textoProy = (n) => n + (n === 1 ? " proyecto" : " proyectos");
 const quienVisible = (e) => (e && e.quienEtiqueta) || (e && e.quien) || "";
 /** Vista del diario filtrada por Silicio / Carbono: recalcula contadores, barras y horas con las mismas reglas. */
@@ -440,7 +453,8 @@ function tablaEntradas(lista) {
  * Derecha: el detalle del «Diario por horas» (Carlos pt1593u): la tabla de la hora elegida, o todas las horas seguidas con «Todo el día».
  * Los contadores y la gráfica están en la columna izquierda. hora: "todo" o "HH".
  */
-export function diarioHtml(d, { sinParte = false, hora = null } = {}) {
+export function diarioHtml(d, { sinParte = false, hora = null, proyecto = null } = {}) {
+  PROY_ACTIVO = proyecto;
   if (!d) return '<p class="cal-vacio">Abriendo el diario…</p>';
   if (!d.ok) return '<p class="cal-vacio">No se pudo abrir el diario' + (d.error ? ": " + esc(d.error) : "") + ".</p>";
   const es = d.entradas || [], vivo = !!d.hoy;
@@ -451,6 +465,19 @@ export function diarioHtml(d, { sinParte = false, hora = null } = {}) {
     (es.length ? '<button type="button" class="cal-todo' + (h0 === "todo" ? " activa" : "") + '" data-cal-todo title="Ver todas las horas seguidas">Todo el día</button>' : "") + "</div>";
   h += '<p class="cal-fecha">' + (vivo ? "Hasta las " + esc(d.generadoHora || "") + " (hora de Madrid) · se actualiza sola cada 3 minutos." : "De 00:00 a 23:59 (hora de Madrid), hora a hora.") +
     (sinParte ? (vivo ? " El parte de hoy se guarda por la noche." : " Ese día no hay parte guardado: esto es lo que consta.") : "") + "</p>";
+  if (es.length && proyecto) {
+    const lista = es.map((e, i) => [e, i]).filter(([e]) => (e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]).includes(proyecto)).sort((a, b) => a[0].ts - b[0].ts);
+    const volver = h0 && h0 !== "todo" ? h0 : null;
+    h = '<div class="cal-dh" data-cal-vista-proyecto="' + esc(proyecto) + '"><h2>Proyecto ' + esc(proyecto) + ' · ' + esc(fechaLarga(d.fecha)) +
+      (vivo ? ' <span class="cal-vivo" title="Se actualiza solo cada pocos minutos">● en vivo</span>' : "") + '</h2></div>';
+    h += '<div class="cal-nav cal-proy-nav"><button type="button" data-cal-volver title="' + (volver ? "Volver al detalle de las " + volver + ":00" : "Volver al detalle del día") + '">◀ Volver' + (volver ? " a las " + volver + ":00" : "") + '</button>' +
+      '<span class="t">' + lista.length + (lista.length === 1 ? " entrada" : " entradas") + ' de todo el día</span>' +
+      '<button type="button" data-cal-todo title="Ver todas las horas seguidas">Todo el día</button></div>';
+    h += '<p class="cal-fecha">Todo lo que se hizo ese día en ' + esc(proyecto) + ', de todas las horas, en orden.' + (d.filtro && d.filtro !== "ambos" ? " Filtro: solo " + (d.filtro === "silicio" ? "Silicio (agentes)" : "Carbono (personas)") + "." : "") + "</p>";
+    h += lista.length ? tablaEntradas(lista) : '<p class="cal-vacio" style="padding:10px 6px">Con este filtro no hay entradas de ' + esc(proyecto) + ' ese día.</p>';
+    const okp = (d.fuentes || []).filter((f) => f.ok).map((f) => f.nombre + " (" + f.n + ")");
+    return h + (okp.length ? '<p class="cal-fuente" data-cal-diario="fuentes">Datos reales con su hora, sacados de: ' + esc(okp.join(", ")) + ".</p>" : "");
+  }
   if (!es.length) {
     h += '<p class="cal-vacio" style="padding:10px 6px"><b>No consta actividad con hora ese día.</b></p>';
   } else if (h0 === "todo") {
@@ -490,21 +517,24 @@ function resumenHora(lista) {
 }
 
 /** Izquierda, bajo el mes: la visión general por horas (contadores compactos, barras por hora y una fila por hora con actividad). */
-export function diarioIzqHtml(d, elegida) {
+export function diarioIzqHtml(d, elegida, proyecto = null) {
+  PROY_ACTIVO = proyecto;
   if (!d) return '<p class="cal-mis-v">…</p>';
   if (!d.ok) return '<p class="cal-mis-v">No se pudo abrir el diario.</p>';
   const es = d.entradas || [], c = d.contadores || {}, vivo = !!d.hoy;
   const sel = horaEfectiva(d, elegida);
   let h = '<div class="cal-ov" data-cal-vision>';
   const celda = (v, e, t) => '<span title="' + esc(t) + '"><b>' + esc(v) + "</b>" + esc(e) + "</span>";
-  h += '<div class="cal-ov-k" data-cal-kpis-izq>' +
-    celda(String(c.entradas || 0), "entradas", vivo ? "entradas hasta ahora" : "entradas del día") +
-    celda(String(c.versiones || 0), c.versiones === 1 ? "versión" : "versiones", "versiones publicadas en admira.live") +
-    celda(String(c.cambios || 0), c.cambios === 1 ? "cambio" : "cambios", "cambios fusionados en GitHub") +
-    celda((c.encargosAbiertos || 0) + "·" + (c.encargosCerrados || 0), "encargos", "encargos abiertos · cerrados") +
-    celda(String(c.decisiones || 0), c.decisiones === 1 ? "decisión" : "decisiones", "decisiones de Carlos: mejoras elegidas") +
-    celda(String(contarProyectos(es).length), "proyectos", "proyectos distintos trabajados ese día: " + (contarProyectos(es).map((p) => p.nombre).join(", ") || "ninguno")) +
-    celda(es.length ? d.primera + "→" + d.ultima : "—", "", "primera → última actividad con hora").replace("<span ", '<span class="cal-horario" ') + "</div>";
+  const kpi = (v, ab, t) => '<span title="' + esc(t) + '"><b>' + esc(v) + "</b>" + esc(ab) + "</span>";
+  const nProy = contarProyectos(es).length;
+  h += '<div class="cal-ov-k denso" data-cal-kpis-izq>' +
+    kpi(String(c.entradas || 0), "entr.", (vivo ? "entradas hasta ahora: " : "entradas del día: ") + (c.entradas || 0)) +
+    kpi(String(c.versiones || 0), "vers.", "versiones publicadas en admira.live: " + (c.versiones || 0)) +
+    kpi(String(c.cambios || 0), "camb.", "cambios fusionados en GitHub: " + (c.cambios || 0)) +
+    kpi((c.encargosAbiertos || 0) + "·" + (c.encargosCerrados || 0), "enc.", "encargos abiertos · cerrados: " + (c.encargosAbiertos || 0) + " abiertos y " + (c.encargosCerrados || 0) + " cerrados") +
+    kpi(String(c.decisiones || 0), "dec.", "decisiones de Carlos (mejoras elegidas): " + (c.decisiones || 0)) +
+    kpi(String(nProy), "proy.", "proyectos distintos trabajados ese día: " + nProy + (nProy ? " (" + contarProyectos(es).map((p) => p.nombre).join(", ") + ")" : "")) +
+    kpi(es.length ? d.primera + "→" + d.ultima : "—", "", "primera → última actividad con hora").replace("<span ", '<span class="cal-horario" ') + "</div>";
   if (!es.length) return h + '<p class="cal-mis-v">Sin actividad registrada ese día</p></div>';
   const max = Math.max(1, ...(d.horas || []));
   const ha = vivo ? +String(d.generadoHora || "00").slice(0, 2) : 99;
@@ -561,7 +591,7 @@ export function crearCalendario(env) {
   const doc = env.document || document;
   const fetchImpl = env.fetch || ((...a) => fetch(...a));
   const ahora = env.ahora || (() => Date.now());
-  const st = { mes: hoyMadrid(ahora()).slice(0, 7), dias: [], sel: "", parte: null, confirmar: "", msg: "", enviando: false, ultimo: null, mision: -1, vista: "dia", resumen: null, periodo: null, anio: 0, q: 0, selSemana: "", actividad: {}, diario: null, pest: "parte", horaSel: null, filtro: "ambos" };
+  const st = { mes: hoyMadrid(ahora()).slice(0, 7), dias: [], sel: "", parte: null, confirmar: "", msg: "", enviando: false, ultimo: null, mision: -1, vista: "dia", resumen: null, periodo: null, anio: 0, q: 0, selSemana: "", actividad: {}, diario: null, pest: "parte", horaSel: null, proySel: null, filtro: "ambos" };
   let w = null;
   let reloj = null;
   const estado = (t) => { const s = w && w.querySelector(".cal-st"); if (s) s.textContent = t; };
@@ -736,7 +766,7 @@ export function crearCalendario(env) {
     st.izq = hayDiario ? "diario" : "parte";
     const guardadoIzq = l.scrollTop;
     if (st.izq === "diario") {
-      l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
+      l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
     } else l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     l.scrollTop = guardadoIzq;
     if (c) {
@@ -824,13 +854,22 @@ export function crearCalendario(env) {
   function elegirHora(hh, { reiniciarScroll = true } = {}) {
     const d = diarioVista(); if (!d || !d.ok) return;
     if (hh !== "todo" && !horasConActividad(d).includes(hh)) { estado("A las " + hh + ":00 no consta nada."); return; }
-    st.horaSel = hh;
+    st.horaSel = hh; st.proySel = null;
     if (st.parte) st.pest = "diario";
     const det = w.querySelector(".cal-det");
     const antes = det.scrollTop;
     pintarParte();
     det.scrollTop = reiniciarScroll ? 0 : antes;
     estado(hh === "todo" ? "Diario · todo el día: " + d.entradas.length + " entradas." : "Diario · " + rango(hh) + ": " + entradasDe(d, hh).length + " entradas.");
+  }
+  function elegirProyecto(nombre) {
+    const d = diarioVista(); if (!d || !d.ok || !nombre) return;
+    st.proySel = nombre;
+    if (st.parte) st.pest = "diario";
+    pintarParte();
+    w.querySelector(".cal-det").scrollTop = 0;
+    const n = (d.entradas || []).filter((e) => (e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]).includes(nombre)).length;
+    estado("Proyecto " + nombre + ": " + n + (n === 1 ? " entrada" : " entradas") + " de todo el día.");
   }
   function moverHora(paso) {
     const d = diarioVista(); if (!d || !d.ok) return;
@@ -873,9 +912,9 @@ export function crearCalendario(env) {
     if (st.parte) {
       const nd = conDiario ? (diarioVista().entradas || []).length : 0;
       const pest = conDiario ? '<div class="cal-pest" role="tablist"><button type="button" class="' + (st.pest === "parte" ? "activa" : "") + '" role="tab" data-cal-pest="parte">Parte del día</button><button type="button" class="' + (st.pest === "diario" ? "activa" : "") + '" role="tab" data-cal-pest="diario">Diario por horas · ' + nd + "</button></div>" : "";
-      d.innerHTML = pest + (conDiario && st.pest === "diario" ? diarioHtml(diarioVista(), { sinParte: false, hora: st.horaSel }) : parteHtml(st.parte, { confirmar: st.confirmar, ultimoMsg: st.msg }));
+      d.innerHTML = pest + (conDiario && st.pest === "diario" ? diarioHtml(diarioVista(), { sinParte: false, hora: st.horaSel, proyecto: st.proySel }) : parteHtml(st.parte, { confirmar: st.confirmar, ultimoMsg: st.msg }));
     } else if (st.diario && st.diario.fecha === st.sel) {
-      d.innerHTML = diarioHtml(diarioVista(), { sinParte: true, hora: st.horaSel });
+      d.innerHTML = diarioHtml(diarioVista(), { sinParte: true, hora: st.horaSel, proyecto: st.proySel });
     } else d.innerHTML = parteHtml(null);
     prepararTablas();
     if (guardado) d.scrollTop = guardado;
@@ -901,7 +940,7 @@ export function crearCalendario(env) {
     st.sel = f; st.confirmar = ""; st.msg = "";
     if (f.slice(0, 7) !== st.mes) await cargarMes(f.slice(0, 7)); else pintarMes();
     w.querySelector(".cal-det").innerHTML = '<p class="cal-vacio">Abriendo el ' + esc(fechaCorta(f)) + "…</p>";
-    st.diario = null; st.pest = "parte"; st.horaSel = null; st.mision = -1;
+    st.diario = null; st.pest = "parte"; st.horaSel = null; st.proySel = null; st.mision = -1;
     const [j, dj] = await Promise.all([
       getJson(URL_API + "?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
       getJson(URL_API + "/diario?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
@@ -964,12 +1003,16 @@ export function crearCalendario(env) {
     if (mp) { irAMisionPeriodo(+mp.getAttribute("data-cal-mision-per")); return; }
     const pe = e.target.closest("[data-cal-pest]");
     if (pe) { st.pest = pe.getAttribute("data-cal-pest") === "diario" ? "diario" : "parte"; pintarParte(); return; }
+    const pc = e.target.closest("[data-cal-proy]");
+    if (pc) { e.preventDefault(); e.stopPropagation(); elegirProyecto(pc.getAttribute("data-cal-proy")); return; }
+    const volv = e.target.closest("[data-cal-volver]");
+    if (volv) { st.proySel = null; if (st.horaSel) elegirHora(st.horaSel); else { pintarParte(); w.querySelector(".cal-det").scrollTop = 0; } return; }
     const td0 = e.target.closest("[data-cal-todo]");
-    if (td0) { elegirHora("todo"); return; }
+    if (td0) { st.proySel = null; elegirHora("todo"); return; }
     const hn = e.target.closest("[data-cal-hora-nav]");
     if (hn) { if (!hn.disabled) moverHora(+hn.getAttribute("data-cal-hora-nav")); return; }
     const hb = e.target.closest("[data-cal-hora]");
-    if (hb) { elegirHora(hb.getAttribute("data-cal-hora")); return; }
+    if (hb) { st.proySel = null; elegirHora(hb.getAttribute("data-cal-hora")); return; }
     const mi = e.target.closest("[data-cal-mision]");
     if (mi) { irAMision(+mi.getAttribute("data-cal-mision")); return; }
     const td = e.target.closest("td[data-dia]");
@@ -1021,7 +1064,7 @@ export function crearCalendario(env) {
       '<div class="cal-bar"><button class="btn cal-flecha" data-cal="prev" title="Anterior">◀</button>' +
       '<span class="cal-modos" role="tablist">' + [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["trimestre", "Trimestre"]].map(([v, t]) => '<button type="button" class="cal-vista' + (v === "dia" ? " activa" : "") + '" role="tab" data-cal-vista="' + v + '" aria-selected="' + (v === "dia" ? "true" : "false") + '">' + t + "</button>").join("") + '</span>' +
       '<span class="cal-mes"></span><button class="btn cal-hoy" data-cal="hoy" title="Ir a hoy">Hoy</button><button class="btn cal-flecha" data-cal="next" title="Siguiente">▶</button></div>' +
-      '<div class="cal-main"><div class="cal-izq"><div class="cal-grid"></div><div class="cal-ley"><i></i>día con parte<br><i class="d"></i>día con diario, sin parte<br><b>b</b>mejora que elegiste<br><span style="border:1px solid #c00000;padding:0 3px">13</span> hoy</div><div class="cal-mis"><div class="cal-mis-t">Misiones del día</div><div class="cal-mis-l"></div></div></div><div class="cal-sep" role="separator" aria-orientation="vertical" tabindex="0" title="Arrastra para hacer más estrecha o más ancha la columna; doble clic para el ancho normal"></div><div class="cal-det"></div></div>' +
+      '<div class="cal-main"><div class="cal-izq"><div class="cal-grid"></div><div class="cal-ley"><span title="Día con parte guardado"><i></i>con parte</span><span title="Día con diario, sin parte"><i class="d"></i>con diario</span><span title="Mejora que elegiste"><b>b</b>elegiste</span><span title="Hoy"><span class="hoy" style="border:1px solid #c00000;padding:0 2px">13</span> hoy</span></div><div class="cal-mis"><div class="cal-mis-t">Misiones del día</div><div class="cal-mis-l"></div></div></div><div class="cal-sep" role="separator" aria-orientation="vertical" tabindex="0" title="Arrastra para hacer más estrecha o más ancha la columna; doble clic para el ancho normal"></div><div class="cal-det"></div></div>' +
       '<div class="cal-st">Calendario: elige un día marcado para ver su parte.</div>';
     env.desk().appendChild(w);
     w.querySelectorAll("[data-ico]").forEach((el) => { if (!el.firstChild) el.innerHTML = (env.icons && env.icons[el.getAttribute("data-ico")]) || ICONO; });

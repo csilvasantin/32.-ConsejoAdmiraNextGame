@@ -78,3 +78,12 @@ test("la ventana: Interactuar pulsado (en lugar de Otro consejo, que ya es doble
   assert.match(html, /win95-admirito-iot-lib\.mjs\?v=/);
   assert.doesNotMatch(html.slice(html.indexOf("var AIOT="), html.indexOf("function aiotAplicar")), /Authorization|Bearer|X-MCP-Key/, "sin claves");
 });
+
+test("alias «admirito musica» = escucha de música; el botón 🎧 se llama «🎧 Música» y no toca el 🎙", () => {
+  assert.deepEqual(parseRunIot("admirito musica"), { action: "admirito-iot", que: "escucha", on: true });
+  assert.deepEqual(parseRunIot("Admirito Música off"), { action: "admirito-iot", que: "escucha", on: false });
+  assert.deepEqual(parseRunIot("admirito musica iphone-duo"), { action: "admirito-iot", que: "escucha", on: true, pantalla: "iphone-duo" });
+  assert.deepEqual(parseRunIot("admirito escucha off"), { action: "admirito-iot", que: "escucha", on: false });
+  assert.match(html, /id="asistEscucha"[^>]*>🎧 Música<\/button>/);
+  assert.match(html, /id="asistMic"[^>]*>🎙<\/button>/);
+});

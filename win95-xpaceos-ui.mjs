@@ -7,7 +7,7 @@
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
 import { IOT,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible } from "./win95-xpaceos-hoja.mjs?v=20261213-iot3";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta } from "./win95-xpaceos-hoja.mjs?v=20261213-iot4";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261213-iot3";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261213-iot3";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261213-iot3";
@@ -72,6 +72,7 @@ function secundarios(v) {
       if(document.hidden || v.cuerpo.closest("#xpw")?.style.display==="none") {
         tarea.timer=setTimeout(tick,4000); return;
       }
+      const anterior=tarea.datos?.["eink-sy11-ab"];
       const ctrl=tarea.abort=new AbortController();
       const parar=setTimeout(()=>ctrl.abort(),8000);
       try {
@@ -83,6 +84,10 @@ function secundarios(v) {
       } catch { tarea.datos={}; }
       finally { clearTimeout(parar); tarea.abort=null; }
       if(vista!==v) return;
+      if(grupo==="iot" && anterior) {
+        const id="eink-sy11-ab";
+        tarea.datos[id]=conservarTinta(tarea.datos[id],anterior);
+      }
       combinar(v);
       if(v.datos && S.gem && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx));
       tarea.timer=setTimeout(tick,grupo==="listas"?45000:v.live?grupo==="paneles"?6200:5500:18000);
@@ -128,8 +133,9 @@ function mostrarEstado(cuerpo, d) {
   for (const etiqueta of cuerpo.querySelectorAll("[data-monitor]")) {
     const s = datos?.[D.canal(etiqueta.dataset.monitor)];
     etiqueta.dataset.estado = s?.estado || "desconocido";
-    const texto = datos ? ETIQUETAS[s?.estado] || "Sin datos" : "Buscando…";
-    etiqueta.textContent = estadoTintaVisible(s)||texto;
+    const texto = estadoTintaVisible(s)||(datos ? ETIQUETAS[s?.estado] || "Sin datos" : "Buscando…");
+    etiqueta.textContent = texto;
+    if(s?.puente && s.estado!=="emitiendo") etiqueta.dataset.estado="puente";
     etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
     const rect = etiqueta.closest(".xo-el");
     const fila=etiqueta.closest(".xo-fila");

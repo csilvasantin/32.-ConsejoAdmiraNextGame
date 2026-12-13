@@ -23,12 +23,26 @@ export function resumenFila(s,config) {
   return {playlist,total,descargados:total!==null&&descargados>total?null:descargados,
     programada:coincide&&(!s?.playlist||s.total==null)};
 }
+// En memoria y sólo durante esta vista. Un reintento fallido o un cambio de
+// puente no puede sustituir la última imagen correcta por la pieza que falló.
+export function conservarTinta(actual, anterior) {
+  if(anterior?.pantalla!=="eink-sy11-ab" || !anterior.envio || !anterior.pieza) return actual;
+  if(actual?.pantalla && actual.pantalla!==anterior.pantalla) return actual;
+  if(actual?.envio>=anterior.envio && actual.pieza) return actual;
+  const sinLectura=!actual?.pantalla;
+  return {...actual,pantalla:anterior.pantalla,estado:"ultimo",retenida:true,sinLectura,
+    puente:!!actual?.puente,visto:actual?.visto??anterior.visto,envio:anterior.envio,
+    pieza:anterior.pieza,titulo:anterior.titulo,playlist:anterior.playlist,total:anterior.total,descargados:null};
+}
 export function estadoTintaVisible(s) {
   if(s?.pantalla!=="eink-sy11-ab") return null;
+  if(s.sinLectura) return "Última imagen · sin lectura";
   if(!s.puente) return "Sin señal reciente";
+  if(s.falloAnterior) return "Puente activo · fallo anterior";
   if(s.incidencia) return "Puente activo · error de envío";
   if(s.pausado) return "Puente activo · pausa";
   if(s.estado==="emitiendo") return "Online · Imagen enviada";
+  if(s.pieza) return "Puente activo · última imagen";
   return "Puente activo · en espera";
 }
 export function cabecera(){

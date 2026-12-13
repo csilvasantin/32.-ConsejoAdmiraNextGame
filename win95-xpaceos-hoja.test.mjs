@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { comparar, estadoTintaVisible, resumenFila, cabecera } from "./win95-xpaceos-hoja.mjs";
+import { comparar, conservarTinta, estadoTintaVisible, resumenFila, cabecera } from "./win95-xpaceos-hoja.mjs";
 import { IOT, turno } from "./win95-xpaceos-lista.mjs";
 import { leerSalida } from "./win95-xpaceos-mural.mjs";
 import { configurada, estadoDirecto, estadoTinta, inventario } from "./functions/api/win95/iot.js";
@@ -81,4 +81,40 @@ test("Acuses de salida web con sesión, mismo origen, límite de 5, caducidad y 
   assert.equal((await onRequestGet({env,request:new Request(base+"?id=../../../",{headers})})).status,404);
   headers.origin="https://otro.invalid";
   assert.equal((await post({salida,n:5})).status,403);
+});
+
+test("SY11-ab toma sólo el reloj de presencia si /now no se ha reescrito",()=>{
+  const ahora=Date.now(),screen="eink-sy11-ab",last_seen=ahora-14000;
+  const d={screen,lastSeen:ahora-250000,item:{id:IOT[1].id,title:"Cartela"},device:{eink:{status:"ok",lastSendAt:new Date(ahora-310000).toISOString()}}};
+  const otro={screen:"otra",online:true,last_seen:ahora};
+  const registro={screen,online:true,last_seen,machine:"privado",device:{eink:{status:"error",lastError:"privado"}}};
+  const censo={screens:[otro,registro]};
+  const s=estadoTinta(d,ahora,censo);
+  assert.equal(s.visto,last_seen);assert.equal(s.envio,ahora-310000);
+  assert.equal(s.incidencia,false);assert.equal(s.estado,"ultimo");
+  assert.doesNotMatch(JSON.stringify(s),/privado/);
+  assert.match(estadoTintaVisible(s),/Puente activo/);
+  assert.equal(estadoTinta(null,ahora,censo).pieza,undefined);
+  assert.equal(estadoTinta(null,ahora,censo).estado,"conectado");
+  for(const r of [otro,{...registro,online:false},{...registro,last_seen:ahora-360000},{...registro,last_seen:ahora+9999}])
+    assert.equal(estadoTinta(d,ahora,{screens:[r]}).puente,false);
+});
+test("Una transferencia fallida o sin lectura no reemplaza la imagen válida del SY11-ab",()=>{
+  const ahora=Date.now(),screen="eink-sy11-ab";
+  function dato(i,status,seg){
+    return estadoTinta({screen,lastSeen:ahora,item:{id:IOT[i].id,title:"Foto "+i},
+      device:{eink:{status,lastSendAt:new Date(ahora-seg*1000).toISOString()}}},ahora);
+  }
+  const bien=dato(1,"ok",110),fallo=dato(2,"error",3);
+  assert.equal(fallo.pieza,undefined);assert.equal(fallo.envio,null);
+  const x=conservarTinta(fallo,bien);
+  assert.equal(x.pieza.id,bien.pieza.id);assert.equal(x.envio,bien.envio);assert.equal(x.titulo,bien.titulo);
+  assert.match(estadoTintaVisible(x),/error de envío/);
+  assert.match(estadoTintaVisible(conservarTinta(dato(2,"error",5000),bien)),/fallo anterior/);
+  const y=conservarTinta(undefined,x);
+  assert.match(estadoTintaVisible(y),/sin lectura/);
+  assert.equal(y.puente,false);assert.equal(y.envio,bien.envio);
+  const z=dato(3,"ok",0);
+  assert.equal(conservarTinta(z,y),z);
+  assert.equal(conservarTinta(bien,z).pieza.id,z.pieza.id);
 });

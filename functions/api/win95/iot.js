@@ -53,20 +53,39 @@ export function estadoDirecto(d,canal,ahora=Date.now()) {
   return {...estado,visto,...inventario(item?.playlist)};
 }
 
-export function estadoTinta(d, ahora=Date.now()) {
-  if (!d || d.screen !== tinta) return sin(null);
-  const a = d.device?.eink, it=d.item;
-  const pieza = stock(it?.id) ? {pieza:{id:it.id,tipo:"poster"}} : {};
-  const vivo = vigente(d.lastSeen,ahora,240000);
-  const bien = vivo && a?.status === "ok" && !a.lastError && !d.standby && !a.paused;
-  const estado = bien && pieza.pieza ? "emitiendo" : pieza.pieza ? "ultimo" : vivo ? "conectado" : "desconectado";
+// /now puede conservar la misma ficha 4 minutos. /screens actualiza el reloj con
+// cada latido, pero su contenido y la última incidencia pueden ser mucho más viejos.
+// De ese registro sólo se toma la presencia de este canal.
+export function estadoTinta(d, ahora=Date.now(), registro=null) {
+  const panel=Array.isArray(registro?.screens) && registro.screens.find(r=>r?.screen===tinta);
+  const presente=panel?.online===true && vigente(panel.last_seen,ahora,360000);
+  if (!d || d.screen!==tinta || d.ok===false) {
+    return presente ? {estado:"conectado",pantalla:tinta,puente:true,visto:panel.last_seen} : sin(null);
+  }
+  const a=d.device?.eink, it=d.item;
+  const visto=vigente(d.lastSeen,ahora,Number.MAX_SAFE_INTEGER)?d.lastSeen:null;
+  const vivo=vigente(visto,ahora,240000);
+  const puente=presente || (vivo && !!a);
+  const incidencia=!!(a?.lastError || a?.status==="error");
+  const pausado=!!(a?.paused||d.standby);
   const fecha=Date.parse(a?.lastSendAt);
-  const envio=Number.isFinite(fecha) && fecha>0 && fecha<=ahora+3000 && a?.status==="ok" ? fecha : null;
-  // El puente BLE manda una imagen por transferencia. El contador de envíos es acumulativo.
-  return {estado,pantalla:tinta,titulo:nombre(it?.title),...pieza,
-    visto:vigente(d.lastSeen,ahora,Number.MAX_SAFE_INTEGER)?d.lastSeen:null,envio,
-    puente:vivo && !!a, incidencia:!!(a?.lastError || a?.status==="error"), pausado:!!(a?.paused||d.standby),
-    playlist:a?.pin?"Imagen fija":"Imagen de tinta",total:pieza.pieza?1:null,descargados:null};
+  const envio=Number.isFinite(fecha) && fecha>0 && fecha<=ahora+3000 && a?.status==="ok" && !incidencia ? fecha : null;
+  const pieza=stock(it?.id) && !incidencia ? {pieza:{id:it.id,tipo:a?.pin && it.type==="image"?"image":"poster"}} : {};
+  // La presencia por sí sola nunca certifica un envío ni una descarga.
+  const bien=vivo && a?.status==="ok" && !incidencia && !pausado;
+  const estado=bien && pieza.pieza ? "emitiendo" : pieza.pieza || incidencia ? "ultimo" : puente ? "conectado" : "desconectado";
+  return {estado,pantalla:tinta,titulo:incidencia?"":nombre(it?.title),...pieza,
+    visto:presente?Math.max(visto||0,panel.last_seen):visto,envio,puente,incidencia,pausado,
+    falloAnterior:incidencia && Number.isFinite(fecha) && fecha>0 && ahora-fecha>=360000,
+    playlist:a?.pin?"Imagen fija":"Imagen de tinta",total:stock(it?.id)?1:null,descargados:null};
+}
+
+async function leerTinta(f) {
+  const actual=await leer(f,"https://api.admira.store/signage/now?screen="+tinta);
+  // Evitar leer el censo en cada refresco de un panel que acaba de informar.
+  const censo=actual?.screen===tinta && actual.device?.eink && vigente(actual.lastSeen,Date.now(),150000) ?
+    null : await leer(f,"https://api.admira.store/signage/screens");
+  return estadoTinta(actual,Date.now(),censo);
 }
 
 export function estadoTaza(d) {
@@ -143,11 +162,11 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
     }));
   } else {
     const [e,t,tv]=await Promise.all([
-      leer(fetchImpl,"https://api.admira.store/signage/now?screen="+tinta),
+      leerTinta(fetchImpl),
       taza(fetchImpl,"/api/mug-status"),
       Promise.all(Object.values(TV).map(canal=>leer(fetchImpl,"https://api.admira.store/signage/now?screen="+canal))),
     ]);
-    monitores[tinta]=estadoTinta(e);
+    monitores[tinta]=e;
     monitores.taza=estadoTaza(t);
     Object.entries(TV).forEach(([id,canal],i)=>{monitores[id]=estadoDirecto(tv[i],canal);});
   }

@@ -32,18 +32,12 @@ test('aplicarLatidoEnMesa renueva el estado de la misión con el latido en vivo'
 
 test('cliente: la caja lleva data-cierre, insignia con texto (no solo color) y colores verde/rojo/amarillo; el flujo vivo lo renueva', () => {
   const g = leer('./council-globo.js');
-  assert.match(g, /'en-curso': { color: '#ffd60a', texto: 'EN CURSO' }/);
-  assert.match(g, /hecha: { color: '#3ddc84', texto: 'ACABADA' }/);
-  assert.match(g, /abierta: { color: '#e23d3d', texto: 'SIN ACABAR' }/);
-  assert.match(g, /.consejero-ranking[data-cierre=hecha]{color:#3ddc84/);
-  assert.match(g, /.consejero-ranking[data-cierre=abierta]{color:#e23d3d/);
-  assert.match(g, /.consejero-ranking[data-cierre=en-curso]{color:#ffd60a/);
-  assert.match(g, /lab.setAttribute('data-cierre', cierre)/);
-  assert.match(g, /data-cierre', 'neutro'/);
-  assert.match(g, /est.className = 'ranking-estado'/);
-  assert.match(g, /s.cierre = vivo ? 'en-curso'/);
-  assert.match(g, /frase = 'Última: ' + u/);
-  // se mantienen la cruz, el tirador, las flechas y el «+»
-  for (const k of ["prev.textContent = '◀'", "next.textContent = '▶'", 'cromarCaja(lab, persona)', "btn.className = 'caja-reabrir'"]) assert.ok(g.includes(k), k);
-  assert.match(leer('./index.html'), /council-globo.js?v=20261213-estado/);
+  for (const k of [
+    "'en-curso': { color: '#ffd60a', texto: 'EN CURSO' }", "hecha: { color: '#3ddc84', texto: 'ACABADA' }", "abierta: { color: '#e23d3d', texto: 'SIN ACABAR' }",
+    '.consejero-ranking[data-cierre=hecha]{color:#3ddc84', '.consejero-ranking[data-cierre=abierta]{color:#e23d3d', '.consejero-ranking[data-cierre=en-curso]{color:#ffd60a',
+    "lab.setAttribute('data-cierre', cierre)", "data-cierre', 'neutro'", "est.className = 'ranking-estado'", "s.cierre = vivo ? 'en-curso'", "frase = 'Última: ' + u",
+    // se mantienen la cruz, el tirador, las flechas y el «+»
+    "prev.textContent = '◀'", "next.textContent = '▶'", 'cromarCaja(lab, persona)', "btn.className = 'caja-reabrir'",
+  ]) assert.ok(g.includes(k), k);
+  assert.ok(leer('./index.html').includes('council-globo.js?v=20261213-estado'));
 });

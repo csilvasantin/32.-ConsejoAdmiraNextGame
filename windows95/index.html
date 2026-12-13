@@ -1485,6 +1485,17 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-tv-resumen{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;padding:2px 5px;background:#dfdfdf;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #xpw .xo-tv-pieza{min-width:0;overflow-wrap:anywhere}
 #xpw .xo-version{margin-left:auto}
+#xpw .xo-bar .xo-directo{font-weight:bold;letter-spacing:1px;display:inline-flex;align-items:center;gap:5px;height:23px}
+#xpw .xo-directo::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 1px 1px #0008,inset -1px -1px #fff8;background:#790000}
+#xpw .xo-directo[aria-pressed=true]{color:white;background:#9c1014;box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #630507}
+#xpw .xo-directo[aria-pressed=true]::before{background:#ffdfda}
+#xpw .xo-retransmision{position:absolute;inset:0;background:#080808;overflow:hidden;pointer-events:none;display:grid;place-items:center}
+#xpw .xo-retransmision video,#xpw .xo-retransmision img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;background:black}
+#xpw .xo-retransmision .xo-etiqueta{position:absolute;left:2px;top:2px;display:flex;align-items:center;gap:4px;padding:1px 4px;background:#000b;color:#fff;font:bold 10px/13px Tahoma,Arial,sans-serif;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden}
+#xpw .xo-retransmision .xo-etiqueta::before{content:"";background:#999;width:6px;height:6px;border-radius:50%;flex:none}
+#xpw .xo-retransmision[data-fase=directo] .xo-etiqueta::before{background:#ff3838}
+#xpw .xo-retransmision[data-fase=pausa] .xo-etiqueta::before{background:#ffcf32}
+#xpw .xo-espera{padding:10px 4px 0;color:#ddd;font:11px/14px Tahoma,Arial,sans-serif;text-align:center}
 #xpw .xo-p{font-weight:bold}
 #xpw .xo-edit{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 #xpw .xo-edit input{width:56px;font:inherit;height:19px;box-sizing:border-box}
@@ -13373,6 +13384,7 @@ function xpacioActivo(){ return xpRecalcular(); }
 function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function xpUi(){ return window.Win95XpaceOSUI||null; }
 function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,
+  live:new URLSearchParams(location.search).get('live')==='1',
   macStudio:new URLSearchParams(location.search).get('monitores')==='macstudio'||ssPcActual()==='macstudio',storage:(function(){ try{ return localStorage; }catch(e){ return null; } })(),onElegirXpace:xpElegir,onCambio:function(){ var ic=qs('#trayXpacio'); if(ic) ic.setAttribute('aria-label',xpTooltipTexto()); }}:null; }
 function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(), U=xpUi(); if(!L||!a) return 'XpaceOS: '+window.innerWidth+'×'+window.innerHeight; if(U){ try{ return U.tooltip(xpCtx()); }catch(e){} } return L.tooltipXpacio(a); }
 function xpTipMostrar(){
@@ -18109,7 +18121,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-monitores-tv';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-monitores-live';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

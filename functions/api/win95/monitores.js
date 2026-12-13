@@ -13,6 +13,13 @@ const respuesta = (data, status = 200) => Response.json(data, { status, headers:
 const titulo = (v) => typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 120) : "";
 const pendiente = (datos) => ({ estado: datos ? "desconectado" : "desconocido" });
 
+// Enviar solo identificadores de Stock y segundos, nunca URLs aportadas por un dispositivo.
+function previo(id, tipo, segundos) {
+  const clave = typeof id === "string" && /^(?:[a-z0-9._-]+:)?(\d{12,14}-[a-z0-9_-]{2,64})$/i.exec(id);
+  if (!clave || !["video", "image", "auto"].includes(tipo)) return {};
+  return { pieza: { id: clave[1], tipo, segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
+}
+
 export function estadoDuo(datos) {
   const evento = datos?.state;
   const s = evento?.state;
@@ -22,7 +29,9 @@ export function estadoDuo(datos) {
   const edad = datos.now - evento.at;
   if (edad < -2000 || edad > 45000 || !s.on || s.stopped || s.source !== "tv") return pendiente(datos);
   return { estado: s.paused ? "pausa" : s.title || s.id ? "emitiendo" : "conectado",
-    pantalla: "iphone-duo", titulo: titulo(s.title) };
+    pantalla: "iphone-duo", titulo: titulo(s.title),
+    ...previo(s.id, Number.isFinite(s.time) ? "video" : "auto",
+      Number.isFinite(s.time) ? s.time + (s.paused ? 0 : Math.max(0, edad) / 1000) : null) };
 }
 
 export function estadoFold(datos) {
@@ -30,7 +39,8 @@ export function estadoFold(datos) {
   for (const id of ["fold-carlos-pruebas", "samsung-fold"]) {
     const s = datos.screens.find((x) => x?.screen === id);
     if (s?.online !== true || !Number.isFinite(s.age_s) || s.age_s < 0 || s.age_s > 170) continue;
-    return { estado: s.playing ? "emitiendo" : "conectado", pantalla: id, titulo: titulo(s.playing?.title) };
+    return { estado: s.playing ? "emitiendo" : "conectado", pantalla: id, titulo: titulo(s.playing?.title),
+      ...previo(s.playing?.id, s.playing?.kind, s.playing?.elapsed_s) };
   }
   return pendiente(datos);
 }

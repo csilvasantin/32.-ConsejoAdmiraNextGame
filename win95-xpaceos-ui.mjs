@@ -6,6 +6,7 @@
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
+import { limpiarPrevios, pintarPrevios } from "./win95-xpaceos-live.mjs?v=20261213-live1";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261213-monitores-tv";
 
 const S = { disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
@@ -32,6 +33,8 @@ export function cerrarMonitores() {
   if (!vista) return;
   clearTimeout(vista.timer);
   vista.peticion?.abort();
+  document.removeEventListener("visibilitychange", vista.visibilidad);
+  limpiarPrevios(vista);
   vista = null;
 }
 
@@ -43,7 +46,10 @@ function observar(cuerpo, ctx, d) {
   try { prefs = JSON.parse(ctx.storage?.getItem(ESCRITORIO) || "null"); } catch {}
   const detectar = ctx.activo.id === "navegador" && (ctx.macStudio || prefs?.detectar === true);
   if (!detectar && !d.elementos.some((e) => D.BASICA_GEMELOS.includes(e.gemelo))) return;
-  vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null };
+  const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
+    previos: new Map(), live: !!ctx.live, muestra: 0 };
+  v.visibilidad = () => { if (document.hidden) limpiarPrevios(v); else consultar(v); };
+  document.addEventListener("visibilitychange", v.visibilidad);
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
   consultar(vista);
 }
@@ -66,6 +72,7 @@ function mostrarEstado(cuerpo, d) {
       if (rect.clientHeight < 54 || etiqueta.scrollWidth > rect.clientWidth - 8) etiqueta.style.display = "none";
     }
   }
+  pintarPrevios(v);
   const anuncio = cuerpo.querySelector('[data-xo="tv-resumen"]');
   if (!anuncio) return;
   const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[e.gemelo]?.estado)).map(e => e.gemelo));
@@ -82,6 +89,7 @@ async function consultar(v) {
   clearTimeout(v.timer);
   if (!v.cuerpo.isConnected) { cerrarMonitores(); return; }
   if (document.hidden || v.cuerpo.closest("#xpw")?.style.display === "none") {
+    limpiarPrevios(v);
     v.timer = setTimeout(() => consultar(v), 3000); return;
   }
   const control = v.peticion = new AbortController();
@@ -91,7 +99,7 @@ async function consultar(v) {
   try {
     const [json, cat] = await Promise.all([
       f("/api/win95/monitores", { cache: "no-store", credentials: "same-origin", signal: control.signal })
-        .then((r) => r.ok ? r.json() : null).catch(() => null),
+        .then((r) => r.ok ? r.json() : null).then((datos) => { v.muestra = performance.now(); return datos; }).catch(() => null),
       gemelos(f),
     ]);
     if (vista !== v || !v.cuerpo.isConnected) return;
@@ -108,7 +116,10 @@ async function consultar(v) {
   } finally {
     clearTimeout(reloj);
     v.peticion = null;
-    if (vista === v && v.cuerpo.isConnected) v.timer = setTimeout(() => consultar(v), 15000);
+    if (vista === v) {
+      if (!v.cuerpo.isConnected) cerrarMonitores();
+      else v.timer = setTimeout(() => consultar(v), v.live ? 2500 : 15000);
+    }
   }
 }
 
@@ -187,6 +198,7 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
       (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
+      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Ver la emisión de los móviles sin sonido">LIVE</button>' : "") +
     "</div>" +
     (vista ? '<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
@@ -202,10 +214,18 @@ export function pintar(cuerpo, ctx) {
   pintarArea(area, d, num, ctx, cuerpo);
   if (S.pop) pintarPop(area, ctx, cuerpo);
   mostrarEstado(cuerpo, d);
+  cuerpo.querySelector('[data-xo="live"]')?.addEventListener("click", (ev) => {
+    if (!vista) { pintar(cuerpo, { ...ctx, macStudio: true, live: true }); return; }
+    vista.live = !vista.live;
+    ev.currentTarget.setAttribute("aria-pressed", String(vista.live));
+    if (vista.live) consultar(vista);
+    else limpiarPrevios(vista);
+  });
   cuerpo.querySelector('[data-xo="detectar"]')?.addEventListener("click", () => {
+    const live = vista?.live ?? !!ctx.live;
     cerrarMonitores();
     guardarPreferencias({ ctx, detectar: true, ocultos: [] });
-    pintar(cuerpo, { ...ctx, macStudio: true });
+    pintar(cuerpo, { ...ctx, macStudio: true, live });
   });
   // eventos
   cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
@@ -217,6 +237,7 @@ export function pintar(cuerpo, ctx) {
     S.aviso = r.faltan.length ? "No están en el catálogo de gemelos: " + r.faltan.join(", ") + "." : "";
     if (r.faltan.length) { pintar(cuerpo, ctx); return; }
     if (ctx.activo.id === "navegador") {
+      ctx = { ...ctx, live: vista?.live ?? !!ctx.live };
       guardarPreferencias({ ctx, detectar: true, ocultos: [] });
       cerrarMonitores();
     }

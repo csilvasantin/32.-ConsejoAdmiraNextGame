@@ -1445,6 +1445,29 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayCnt svg{width:16px;height:16px}
 #trayCnt .ico-prox,#trayCnt.prox .ico-aviso{display:none}
 #trayCnt.prox .ico-prox{display:block}
+/* Xpacio (Carlos, 13-12-2026): icono de la bandeja + tooltip + ventana «Xpacio». */
+#trayXpacio{cursor:pointer}
+#trayXpacio:focus-visible{outline:1px dotted #000;outline-offset:1px}
+#trayXpacio.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpTip{display:none;position:absolute;z-index:5200;max-width:260px;padding:3px 6px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:none;white-space:nowrap}
+#xpTip.on{display:block}
+#xpw .body{display:flex;flex-direction:column;gap:4px;padding:4px 6px;overflow:auto;position:absolute;left:3px;right:3px;top:24px;bottom:3px;box-sizing:border-box;font:11px/14px Tahoma,"MS Sans Serif",Arial,sans-serif}
+#xpw fieldset{margin:0;padding:4px 6px 6px;border:1px solid #808080;box-shadow:1px 1px 0 #fff,inset 1px 1px 0 #fff;min-width:0}
+#xpw legend{padding:0 3px;font-weight:bold}
+#xpw .xp-act{font-weight:bold}
+#xpw .xp-diag{margin-top:3px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px 6px;overflow:auto;text-align:center}
+#xpw .xp-diag svg{max-width:100%;height:auto;display:inline-block;shape-rendering:crispEdges}
+#xpw .xp-els{margin:4px 0 0;padding:0;list-style:none}
+#xpw .xp-els li{padding:1px 0}
+#xpw .xp-list{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px;margin:0;list-style:none}
+#xpw .xp-list button.xp-it{display:block;width:100%;box-sizing:border-box;text-align:left;border:0;background:none;font:inherit;color:#000;padding:2px 6px;cursor:default}
+#xpw .xp-list button.xp-it:focus-visible{outline:1px dotted #000;outline-offset:-2px}
+#xpw .xp-list button.xp-it.sel{background:#000080;color:#fff}
+#xpw .xp-list button.xp-it:disabled{color:#808080;font-style:italic;cursor:not-allowed}
+#xpw .xp-sub{margin:4px 0 2px;color:#404040}
+#xpw .xp-tag{display:inline-block;margin-left:6px;padding:0 4px;background:#ffffe1;color:#000;font-style:normal;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpw .xp-nota{background:#ffffe1;padding:5px 7px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpw .acts{text-align:right}
 #trayAviso{display:none;position:absolute;right:8px;bottom:32px;z-index:5100;max-width:300px;padding:6px 22px 6px 8px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}
 #trayAviso.on{display:block}
 #trayAviso .av-cam{padding:0;margin:0;border:0;background:none;color:#000080;font:11px/14px Tahoma,Arial,sans-serif;text-decoration:underline;cursor:pointer}
@@ -3597,7 +3620,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" data-ico="xpacio" aria-label="Xpacio"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -3925,6 +3948,7 @@ var ICONS={
   help:SV('0 0 24 24','<rect x="3.5" y="2.5" width="16" height="19" fill="#0050c0" stroke="#000"/><rect x="5" y="4" width="13" height="16" fill="#3a7ae0"/><text x="11.5" y="17" font-family="Arial" font-weight="bold" font-size="13" fill="#fff" text-anchor="middle">?</text>'),
   run:SV('0 0 24 24','<rect x="2.5" y="4.5" width="19" height="15" fill="#fff" stroke="#000"/><rect x="3" y="5" width="18" height="3" fill="#000080"/><path d="M7 15l4-3-4-3" stroke="#000" stroke-width="2" fill="none"/>'),
   power:SV('0 0 24 24','<rect x="3.5" y="3.5" width="17" height="13" fill="#c0c0c0" stroke="#000"/><rect x="5" y="5" width="14" height="10" fill="#000040"/><circle cx="12" cy="10" r="3" fill="#ffe680" shape-rendering="auto"/><circle cx="13.5" cy="9" r="2.6" fill="#000040" shape-rendering="auto"/><rect x="8.5" y="17.5" width="7" height="3" fill="#808080" stroke="#000"/>'),
+  xpacio:SV('0 0 32 32','<rect x="3" y="4" width="20" height="15" fill="#c0c0c0" stroke="#000"/><rect x="5" y="6" width="16" height="11" fill="#008080"/><rect x="10" y="20" width="6" height="2" fill="#808080"/><rect x="7" y="22" width="12" height="2" fill="#808080"/><rect x="22" y="13" width="8" height="15" rx="1" fill="#c0c0c0" stroke="#000"/><rect x="23.500" y="15" width="5" height="9" fill="#00c000"/><rect x="23" y="3" width="4" height="4" fill="#ffff00" stroke="#000"/><rect x="28" y="7" width="3" height="3" fill="#ff0000" stroke="#000"/>'),
   info:SV('0 0 32 32','<circle cx="16" cy="16" r="13" fill="#fff" stroke="#000080" stroke-width="2" shape-rendering="auto"/><rect x="14" y="13" width="4" height="11" fill="#000080"/><rect x="14" y="7" width="4" height="4" fill="#000080"/>'),
   warn:SV('0 0 32 32','<path d="M16 3L30 28H2z" fill="#ffd800" stroke="#000" stroke-width="1.5" shape-rendering="auto"/><rect x="14.5" y="11" width="3" height="10" fill="#000"/><rect x="14.5" y="23" width="3" height="3" fill="#000"/>'),
   speaker:SV('0 0 16 16','<path d="M2 6h3l4-3v10l-4-3H2z" fill="#ffd800" stroke="#000" stroke-width=".8" shape-rendering="auto"/><path d="M11 5.5c1.5 1.5 1.5 3.5 0 5" stroke="#000" fill="none" shape-rendering="auto"/>'),
@@ -4557,7 +4581,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}, xpw:{w:300,h:240}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -13066,6 +13090,96 @@ function wireNet(){
   },120);
 }
 
+/* ---------- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira ----------
+   Por defecto UN Xpacio: este navegador con la resolución que tenga (viva, se actualiza al redimensionar).
+   Los setups con más elementos IoT (3 pantallas, Pantalla + taza, Pantalla + móvil…) se definirán en
+   ainimation.studio → Digital Twins → Xpacios; el gancho es window.WIN95_XPACIOS_LOADER (ver win95-xpacio-lib.mjs).
+   El modelo y las funciones puras viven en /win95-xpacio-lib.mjs (window.Win95Xpacio). */
+var XP={ext:[],medida:null,sel:'navegador',win:null,lista:[]};
+function xpLib(){ return window.Win95Xpacio||null; }
+function xpMedir(){ var L=xpLib(); XP.medida=L?L.medirNavegador(window):{ancho:window.innerWidth,alto:window.innerHeight,dpr:window.devicePixelRatio||1,pantallaAncho:(screen&&screen.width)||0,pantallaAlto:(screen&&screen.height)||0}; return XP.medida; }
+function xpRecalcular(){
+  var L=xpLib(); if(!L) return null;
+  XP.lista=L.listaXpacios(xpMedir(),XP.ext);
+  return L.elegirActivo(XP.lista,XP.sel);   // XP.sel conserva el id guardado aunque el setup externo aún no haya cargado
+}
+function xpacioActivo(){ return xpRecalcular(); }
+function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(); if(!L||!a) return 'Xpacio: '+window.innerWidth+'×'+window.innerHeight; return L.tooltipXpacio(a); }
+function xpTipMostrar(){
+  var tip=qs('#xpTip'), ic=qs('#trayXpacio'); if(!tip||!ic) return;
+  tip.textContent=xpTooltipTexto(); tip.classList.add('on');
+  var s=stage.getBoundingClientRect(), r=ic.getBoundingClientRect(), k=SCALE||1;
+  var w=tip.offsetWidth, left=(r.left-s.left)/k+8-w/2;
+  left=Math.max(2,Math.min(left,(s.width/k)-w-4));
+  tip.style.left=Math.round(left)+'px'; tip.style.top='auto'; tip.style.bottom=Math.round((s.bottom-r.top)/k+4)+'px';
+}
+function xpTipOcultar(){ var tip=qs('#xpTip'); if(tip) tip.classList.remove('on'); }
+async function xpCargarExternos(){
+  var L=xpLib(); if(!L) return;
+  try{ XP.ext=await L.cargarXpaciosExternos({cargador:window.WIN95_XPACIOS_LOADER}); }catch(e){ XP.ext=[]; }
+  xpRecalcular(); if(XP.win&&XP.win.parentNode) xpPintar();
+}
+function xpElegir(id){
+  var L=xpLib(); if(!L) return;
+  var x=XP.lista.filter(function(y){ return y.id===id; })[0]; if(!x||!L.esSeleccionable(x)) return;
+  XP.sel=id; try{ L.guardarElegido(localStorage,id); }catch(e){}
+  xpRecalcular(); xpPintar();
+}
+function xpPintar(){
+  var w=XP.win; if(!w) return; var L=xpLib(); if(!L) return;
+  var act=xpRecalcular(), m=XP.medida;
+  var els=act.elementos.map(function(e){ return '<li>'+xpEsc(L.resumenElemento(e))+(e.nombre&&e.nombre!==L.ETIQUETA_TIPO[e.tipo]?' — '+xpEsc(e.nombre):'')+'</li>'; }).join('');
+  var live=act.id===L.XPACIO_ID_NAVEGADOR?'<div>Navegador '+m.ancho+'×'+m.alto+' px · '+m.dpr+'x'+(m.pantallaAncho?' · pantalla '+m.pantallaAncho+'×'+m.pantallaAlto:'')+'</div>':'';
+  var lista=XP.lista.map(function(x){
+    return '<li><button type="button" class="xp-it'+(x.id===act.id?' sel':'')+'" data-xp="'+xpEsc(x.id)+'" role="radio" aria-checked="'+(x.id===act.id)+'">'+(x.id===act.id?'● ':'○ ')+xpEsc(x.nombre)+' <span class="xp-n">('+x.elementos.length+(x.elementos.length===1?' elemento':' elementos')+')</span>'+(x.id===act.id?' — activo':'')+'</button></li>';
+  }).join('');
+  var ej=L.EJEMPLOS_PROXIMAMENTE.map(function(x){
+    return '<li><button type="button" class="xp-it" disabled aria-disabled="true" title="Ejemplo: todavía no se puede elegir">○ '+xpEsc(x.nombre)+' <span class="xp-tag">ejemplo / próximamente</span></button></li>';
+  }).join('');
+  qs('.body',w).innerHTML=
+    '<fieldset><legend>Xpacio activo</legend><div class="xp-act">'+xpEsc(act.nombre)+'</div>'+live+
+    '<div class="xp-diag">'+L.svgXpacio(act)+'</div><ul class="xp-els">'+els+'</ul></fieldset>'+
+    '<fieldset><legend>Xpacios disponibles</legend><ul class="xp-list" role="radiogroup" aria-label="Xpacios disponibles">'+lista+'</ul>'+
+    '<div class="xp-sub">Ejemplos de lo que vendrá (no se pueden elegir):</div><ul class="xp-list">'+ej+'</ul></fieldset>'+
+    '<div class="xp-nota">Más setups (3 pantallas, Pantalla + taza, Pantalla + móvil…) se definirán en <b>'+xpEsc(L.RUTA_DEFINICION)+'</b>. Por ahora solo existe el Xpacio por defecto: este navegador.</div>'+
+    '';
+  qsa('[data-xp]',w).forEach(function(b){ b.addEventListener('click',function(){ xpElegir(b.getAttribute('data-xp')); }); });
+}
+function closeXpacio(){
+  var w=XP.win; if(!w) return;
+  removeTask('xpw'); if(w.parentNode) w.parentNode.removeChild(w); XP.win=null;
+}
+function openXpacio(){
+  var L=xpLib();
+  if(!L){ window.addEventListener('win95-xpacio-ready',function f(){ window.removeEventListener('win95-xpacio-ready',f); openXpacio(); }); return; }
+  xpTipOcultar();
+  if(XP.win&&XP.win.parentNode){ var t=TASKS.xpw; if(t&&t.min){ t.min=false; XP.win.style.display='block'; } addTask('xpw','Xpacio','xpacio',[XP.win]); focusWin(XP.win); xpPintar(); return; }
+  var w=document.createElement('div'); w.className='win'; w.id='xpw'; var xh=Math.min(430,Math.max(240,DESK_H-8)), xw=Math.min(400,Math.max(300,DESK_W-8)); w.style.width=xw+'px'; w.style.height=xh+'px';
+  w.innerHTML='<div class="tb"><span class="t">Xpacio</span><span class="x" data-min="xpw" title="Minimizar">_</span><span class="x" data-max="xpw" title="Maximizar">□</span><span class="x gap" title="Cerrar">×</span></div><div class="body"></div>';
+  desk.appendChild(w); XP.win=w;
+  w.style.left=Math.max(4,Math.round((DESK_W-xw)/2))+'px'; w.style.top=Math.max(4,Math.round((DESK_H-xh)/2))+'px';
+  qs('.x.gap',w).addEventListener('click',closeXpacio);
+  qs('[data-min="xpw"]',w).addEventListener('click',function(){ minimize('xpw'); });
+  qs('[data-max="xpw"]',w).addEventListener('click',function(){ winToggleMax(w); });
+  addTask('xpw','Xpacio','xpacio',[w]);
+  makeDraggable(qs('.tb',w),w); attachResize(w); w.addEventListener('pointerdown',function(){ focusWin(w); });
+  xpPintar(); focusWin(w); clampWinHoriz(w);
+  xpCargarExternos();
+}
+function wireXpacio(){
+  var ic=qs('#trayXpacio'); if(!ic) return;
+  stage.insertAdjacentHTML('beforeend','<div id="xpTip" role="tooltip"></div>');
+  try{ XP.sel=(xpLib()&&xpLib().leerElegido(localStorage))||'navegador'; }catch(e){}
+  ic.addEventListener('pointerenter',xpTipMostrar); ic.addEventListener('pointerleave',xpTipOcultar);
+  ic.addEventListener('focus',xpTipMostrar); ic.addEventListener('blur',xpTipOcultar);
+  ic.addEventListener('click',function(){ openXpacio(); });
+  ic.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openXpacio(); } });
+  window.addEventListener('resize',function(){ xpRecalcular(); ic.setAttribute('aria-label',xpTooltipTexto()); if(XP.win&&XP.win.parentNode) xpPintar(); var t=qs('#xpTip'); if(t&&t.classList.contains('on')) xpTipMostrar(); });
+  function listo(){ try{ XP.sel=xpLib().leerElegido(localStorage); }catch(e){} xpRecalcular(); ic.setAttribute('aria-label',xpTooltipTexto()); xpCargarExternos().then(function(){ ic.setAttribute('aria-label',xpTooltipTexto()); }); }
+  if(xpLib()) listo(); else window.addEventListener('win95-xpacio-ready',listo);
+}
+
 /* ---------- volumen general (icono del altavoz de la bandeja) ---------- */
 var SYSVOL={v:0.8,muted:false};
 try{ var savedVol=JSON.parse(localStorage.getItem('vuelta95.vol')||'null'); if(savedVol){ SYSVOL.v=clamp(+savedVol.v||0,0,1); SYSVOL.muted=!!savedVol.muted; } }catch(e){}
@@ -17435,7 +17549,7 @@ function init(){
     __amp.AMP_LIST_FOCUS=!!(e.target&&e.target.closest&&e.target.closest('#plw'));   // Supr solo quita canciones si lo último que se pulsó fue la lista
     var m=qs('#ampSortMenu'); if(!m||m.hidden) return; if(e.target.closest&&(e.target.closest('#ampSortMenu')||e.target.closest('#ampMisc'))) return; m.classList.remove('on'); m.hidden=true;
   },true);
-  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); cntAvisoArrancar(); wireCodex(); wireNet(); icqgInit();
+  wireNap(); wireIcq(); wireBrowser(); wireMedia(); buildVolPop(); wireDeskMenu(); wireTrash(); wireMail(); wireDaCli(); wireArq(); cntAvisoArrancar(); wireCodex(); wireNet(); wireXpacio(); icqgInit();
 
 
   // reloj: solo muestra la hora (el protector se lanza desde Configuración)
@@ -17708,6 +17822,12 @@ window.__win95WM={
       if (w && w.style.display === 'block') cargarAyudaWin95();
     }
   }).catch(function(){});
+</script>
+<script type="module">
+  /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpacio';
+  window.Win95Xpacio = Win95Xpacio;
+  window.dispatchEvent(new Event('win95-xpacio-ready'));
 </script>
 <script type="module">
   import * as Win95Snap from '/win95-snap-lib.mjs?v=20261201-r429-snap';

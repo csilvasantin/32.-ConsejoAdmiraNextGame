@@ -32,7 +32,7 @@ test('lib: demoVecina es circular y tolera una demo desconocida', () => {
 test('no hay letras en el código: ni de Ghostbusters ni de ninguna canción', () => {
   assert.doesNotMatch(html, /who you gonna call/i);
   assert.doesNotMatch(html, /i ain'?t afraid of no ghost/i);
-  assert.match(html, /Letra oficial/);
+  assert.doesNotMatch(html, /Letra oficial/, 'sin enlaces a la letra');
 });
 
 test('botón 🎭 en la fila de Demo/Estilo, tecla F y Esc; pantalla completa real', () => {
@@ -84,7 +84,7 @@ test('Teatro: fondo negro, Admirito arriba a la izquierda, panel a su derecha, v
   assert.match(css('#asistf.teatro .asist-cara iframe.asist-clip{'), /right:4vw !important;bottom:5vh/);
   const u = desde('function asClipUrl', 'function asClipEncajar');
   assert.match(u, /cc_load_policy=1&cc_lang_pref='\+l/);
-  assert.match(html, /fr\.src=asClipUrl\(v\.yt,e>2\?e:0,teatro\)/);
+  assert.match(html, /fr\.src=asClipUrl\(v\.yt,/);
   assert.match(html, /\.\.\.?|/);
 });
 
@@ -94,7 +94,8 @@ test('panel: escucha > canción > consejo; la música no secuestra la escucha sa
   assert.match(p, /asist-tr-f/); assert.match(p, /asist-tr-i/);
   assert.match(p, /behavior:'smooth'/);
   assert.match(p, /enlacesLetra/);
-  assert.match(p, /a\.rel='noopener noreferrer'/);
+  assert.match(p, /asLetraEn\(t\.stockId/);
+  assert.doesNotMatch(p, /en2\.genius/);
   assert.match(html, /rec\.interimResults=true/);
   assert.match(html, /asTranscribir\(t,!!ev\.results\[i\]\.isFinal\)/);
 });

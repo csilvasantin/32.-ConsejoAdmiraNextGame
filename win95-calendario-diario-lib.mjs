@@ -110,7 +110,7 @@ export function entradasCambios(doc, filtro) {
     if (!coincide(ts, filtro)) continue;
     const repo = (doc.repo || "csilvasantin/32.-ConsejoAdmiraNextGame");
     const pr = c.pr ? "https://github.com/" + repo + "/pull/" + Number(c.pr) : "";
-    out.push(E({ ts, tipo: "cambio", titulo: fraseClara(c.titulo).texto, quien: c.quien, ref: c.pr ? "PR #" + Number(c.pr) : "cambio " + String(c.sha || "").slice(0, 7), url: pr || (c.sha ? "https://github.com/" + repo + "/commit/" + c.sha : ""), extra: { sha: String(c.sha || ""), clavePr: c.pr ? repo + "#" + Number(c.pr) : "" } }));
+    out.push(E({ ts, tipo: "cambio", titulo: fraseClara(c.titulo).texto, quien: c.quien, ref: c.pr ? "PR #" + Number(c.pr) : "cambio " + String(c.sha || "").slice(0, 7), url: pr || (c.sha ? "https://github.com/" + repo + "/commit/" + c.sha : ""), extra: { sha: String(c.sha || ""), ficheros: Array.isArray(c.ficheros) ? c.ficheros.map((x) => String(x).slice(0, 80)).slice(0, 40) : [], rama: limpiarDiario(c.rama || "").slice(0, 120), clavePr: c.pr ? repo + "#" + Number(c.pr) : "" } }));
   }
   return out;
 }
@@ -159,7 +159,7 @@ export function entradasEncargos(items, filtro) {
       continue;
     }
     if (coincide(abre, filtro)) out.push(E({ ...base, ts: abre, tipo: "encargo", titulo: conv ? tit : "Encargo abierto: " + tit }));
-    if (!conv && coincide(cierra, filtro)) out.push(E({ ...base, ts: cierra, tipo: "encargo", titulo: "Encargo cerrado: " + tit, detalle: "Cerrado por " + persona, extra: { encargo: id, cierre: true } }));
+    if (!conv && coincide(cierra, filtro)) out.push(E({ ...base, ts: cierra, tipo: "encargo", titulo: "Encargo cerrado: " + tit, detalle: "Cerrado por " + persona, extra: { encargo: id, cierre: true, de: limpiarDiario(it.from_name || it.from || "").slice(0, 80) } }));
   }
   return out;
 }
@@ -198,6 +198,7 @@ export function unirEntradas(lista) {
       if (previo) { // mismo PR en git y en GitHub: se queda con el título real del PR y el autor/sha de git
         if (e.vivo) previo.titulo = e.titulo; else { previo.sha = previo.sha || e.sha; previo.quien = previo.quien || e.quien; }
         previo.sha = previo.sha || e.sha; previo.quien = previo.quien || e.quien; previo.vivo = false;
+        if ((!previo.ficheros || !previo.ficheros.length) && e.ficheros) previo.ficheros = e.ficheros; previo.rama = previo.rama || e.rama;
         continue;
       }
       cambios.set(e.clavePr, e);
@@ -228,6 +229,8 @@ export function unirEntradas(lista) {
     if (mejor) { mejor.version = v.version || v.ref; mejor.publicada = v.hora; mejor.detalle = ("Publicada como " + (v.version || "una versión") + " a las " + v.hora + ".").trim(); mejor.versionQuien = v.quien; mejor.quien = mejor.quien || v.quien; v._unida = true; }
   }
   for (let i = salida.length - 1; i >= 0; i--) if (salida[i]._unida) salida.splice(i, 1);
+  // Proyectos trabajados (pt1595u) y clasificación Silicio / Carbono (pt1594u)
+  for (const e of salida) e.proyectos = proyectosDe(e);
   // Clasificación Silicio / Carbono (pt1594u)
   for (const e of salida) { const c = clasificar(e); e.clase = c.clase; if (c.etiqueta) e.quienEtiqueta = c.etiqueta; }
   // Varias conversaciones con la misma persona en la misma hora son una sola entrada.
@@ -289,4 +292,80 @@ export function clasificar(e) {
   if (esBot(q)) return { clase: "silicio", etiqueta: /carlos/i.test(q) ? "Grok Bot por Carlos" : "" };
   if (esCarlosSolo(q)) return { clase: "carbono" };
   return { clase: "silicio" };
+}
+
+/* ---------- Proyectos trabajados (Carlos pt1595u, 13-dic-2026) ----------
+ * Reglas fijas, sin IA. Una entrada puede tener varios proyectos; si no se reconoce ninguno, «Otros».
+ *  1. Título: prefijos y palabras clave con nombres que reconoce Carlos (Calendario, Admirito, Mac 1984, ICQGram, Stock…).
+ *     Si el título nombra algún proyecto, manda el título.
+ *  2. Si el título no dice nada: el nombre de la rama y los ficheros tocados (guardados en calendario-cambios.json).
+ *  3. Encargos: el proyecto que nombra el encargo; si no, el consejero que lo tiene (Walt → PortAventuraNeXT).
+ */
+export const PROYECTOS = [
+  ["Calendario", /calendario/i],
+  ["Admirito", /admirito|asistente de admira|hola admira/i],
+  ["Mac 1984", /mac ?1984|mac pequeño|mac-idea|ideas? del consejo/i],
+  ["ICQGram", /icq ?gram|\bicq\b/i],
+  ["Stock", /\bstock\b|importador/i],
+  ["PortAventuraNeXT", /portaventura|port aventura/i],
+  ["admira.tv", /admira\.tv/i],
+  ["admira.studio", /admira\.studio/i],
+  ["admira.store", /admira\.store|\bxtore\b/i],
+  ["admira.app", /admira\.app/i],
+  ["admira.biz", /admira\.biz/i],
+  ["admira.live", /admira\.live/i],
+  ["Winamp", /winamp|admiramp/i],
+  ["Alsea", /\balsea\b/i],
+  ["Napster", /napster/i],
+  ["Netscape", /netscape|navegador/i],
+  ["Win95", /win ?95|windows ?95|xpaceos|vuelta al 95/i],
+];
+const FICHEROS = [
+  ["Calendario", /calendario/i],
+  ["Admirito", /admirito|asistente|hola-intent|win95-demos/i],
+  ["Mac 1984", /mac-idea|win95-idea/i],
+  ["Stock", /pedido|stock/i],
+  ["ICQGram", /icq/i],
+  ["PortAventuraNeXT", /portaventura|walt/i],
+  ["admira.tv", /admiratv|admira-tv/i],
+  ["Winamp", /winamp/i],
+  ["Napster", /napster/i],
+  ["Netscape", /netscape|navegador/i],
+];
+const CONSEJERO_PROYECTO = { walt: "PortAventuraNeXT" };
+const buscar = (texto, tabla) => { const t = String(texto || ""); return tabla.filter(([, re]) => re.test(t)).map(([n]) => n); };
+export function proyectosDe(e) {
+  if (!e) return ["Otros"];
+  const tit = String(e.titulo || "");
+  // Si el título tiene prefijo («XpaceOS: …», «Mac 1984 · …»), mandan los proyectos del prefijo;
+  // del resto solo se suman los que no son una simple referencia de lugar («entre … e ICQGram»).
+  const pre = tit.match(/^(.{2,40}?)\s*(?::|·)\s+\S/);
+  let p;
+  if (pre && buscar(pre[1], PROYECTOS).length) {
+    p = buscar(pre[1], PROYECTOS);
+    const resto = tit.slice(pre[0].length - 1).replace(/\b(?:entre|junto a|al lado de|cerca de)\b[^,.;()]*/gi, " ");
+    for (const x of buscar(resto, PROYECTOS)) if (!p.includes(x)) p.push(x);
+  } else p = buscar(tit.replace(/\b(?:entre|junto a|al lado de|cerca de)\b[^,.;()]*/gi, " "), PROYECTOS);
+  // «Win95 Calendario» o «XpaceOS: … Calendario» es el Calendario; Win95 solo si no hay otro proyecto más concreto.
+  if (p.length > 1 && p.includes("Win95") && !(pre && /^\s*(?:xpaceos|win ?95|windows ?95)\b/i.test(pre[1]))) p = p.filter((x) => x !== "Win95");
+  if (e.tipo === "encargo" || e.tipo === "mision") {
+    if (!p.length) { const c = CONSEJERO_PROYECTO[norm(e.quien)]; if (c) p = [c]; }
+    return p.length ? p : ["Otros"];
+  }
+  if (!p.length) {
+    p = buscar(String(e.rama || "").replace(/^[^/]*\//, ""), PROYECTOS);
+    if (p.length > 1 && p.includes("Win95")) p = p.filter((x) => x !== "Win95");
+  }
+  if (!p.length && Array.isArray(e.ficheros)) {
+    const cuenta = new Map();
+    for (const f of e.ficheros) for (const n of buscar(f, FICHEROS)) cuenta.set(n, (cuenta.get(n) || 0) + 1);
+    if (cuenta.size) { const max = Math.max(...cuenta.values()); p = [...cuenta].filter(([, n]) => n === max || n >= 2).map(([n]) => n); }
+    if (!p.length && e.ficheros.some((f) => /^windows95\//.test(f))) p = ["Win95"];
+  }
+  return p.length ? p : ["Otros"];
+}
+export function contarProyectos(entradas) {
+  const c = new Map();
+  for (const e of entradas || []) for (const p of (e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"])) c.set(p, (c.get(p) || 0) + 1);
+  return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([nombre, n]) => ({ nombre, n }));
 }

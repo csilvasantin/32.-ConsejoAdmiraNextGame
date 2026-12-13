@@ -218,3 +218,15 @@ Reglas fijas de clasificación (sin IA):
 - La caja «primera→última» salía cortada («00:04→14:0») porque cada celda ocupaba una columna estrecha con puntos suspensivos. Ahora ocupa dos columnas y se lee entera.
 - El contador de «cambios» saltaba entre 4 y 23: solo contaba las entradas de tipo «cambio», y una versión publicada que no se había unido a su PR quedaba como «version» y no contaba. Ahora una versión publicada que no casa por sha ni por título se une al cambio sin versión más cercano (entre 1 minuto antes y 25 minutos después), y además toda versión publicada cuenta como cambio. Así cambios y versiones no dependen de que se lea GitHub.
 - El tipo de las filas era «Publicada» o «Cambio» según si la versión se había unido. Ahora todo cambio o versión se muestra como «Cambio».
+
+### Botón «Hoy» y proyectos trabajados (Carlos pt1595u, 13-dic-2026)
+
+**«Hoy»** (el botón de arriba a la derecha, cuyo texto de ayuda es «Ir a hoy»): pase lo que pase, cambia a la vista Día, marca la pestaña «Día», selecciona hoy y enseña el diario de hoy en vivo con la hora por defecto. Vale desde Semana, Mes o Trimestre y desde otro mes o año. Antes, si estabas en Semana, Mes o Trimestre, «Hoy» se quedaba en esa vista y solo movía el periodo a hoy.
+
+**Proyectos trabajados.** Cada entrada del diario lleva `proyectos` (uno o varios). En la izquierda, cada fila de hora dice «N entradas · M proyectos» y debajo van las etiquetas de los proyectos; «Todo el día · N entradas · M proyectos» y un contador «proyectos» en la cabecera dan el total del día. En la derecha, la cabecera de la hora lleva el número y las etiquetas, y cada entrada su etiqueta. El filtro Silicio / Carbono también recalcula los proyectos.
+
+Reglas fijas, sin IA, en este orden:
+1. **Título.** Si el título tiene prefijo («XpaceOS: …», «Mac 1984 · …», «Admirito: …») mandan los proyectos del prefijo, y del resto se suman los que nombra, salvo referencias de lugar («entre la bandeja de entrada e ICQGram» no cuenta ICQGram). Sin prefijo, se mira todo el título. Nombres: Calendario, Admirito, Mac 1984 (también «Mac pequeño» e «Ideas del Consejo»), ICQGram, Stock (también «Importador»), PortAventuraNeXT, admira.tv, admira.studio, admira.store, admira.app, admira.biz, admira.live, Winamp, Alsea, Napster, Netscape y Win95 (Win95, Windows 95, XpaceOS). «Win95» solo cuenta si es el proyecto: en «Win95 Calendario» o «Calendario de Win95» cuenta el Calendario; en «XpaceOS: … y Calendario» cuentan Win95 y Calendario.
+2. **Si el título no dice nada:** el nombre de la rama y después los ficheros tocados. Para eso, `tools/calendario-cambios.mjs` guarda en calendario-cambios.json la rama y los ficheros de cada cambio (como mucho 40). Los ficheros `mac-idea*` y `win95-idea*` son Mac 1984, `*admirito*` Admirito, `win95-calendario*` Calendario, `*pedido*` Stock, etc. Si solo se toca `windows95/`, es Win95.
+3. **Encargos y misiones:** el proyecto que nombra el encargo; si no, el consejero que lo tiene (Walt → PortAventuraNeXT). Si no hay nada, «Otros».
+Si un cambio toca dos proyectos, cuentan los dos. Los proyectos distintos se cuentan una vez por hora y por día.

@@ -422,3 +422,33 @@ test("diario: Silicio / Carbono, versión sin PR unida por hora y cambios = vers
   const der = UI.diarioHtml(d, { sinParte: true, hora: "todo" });
   assert.doesNotMatch(der, />Publicada</); assert.match(der, /Grok Bot por Carlos/);
 });
+
+test("diario: proyectos trabajados con reglas fijas, y «Hoy» vuelve siempre a la vista Día (pt1595u)", async () => {
+  const D = await import("./win95-calendario-diario-lib.mjs");
+  const UI = await import("./win95-calendario-ui.mjs");
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "Win95 Calendario: Diario por horas" }), ["Calendario", "Win95"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "Calendario de Win95: columnas ajustables" }), ["Calendario"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "XpaceOS: Admirito en la bandeja entre la bandeja de entrada e ICQGram" }), ["Win95", "Admirito"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "Mac1984 · pestaña Tags" }), ["Mac 1984"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "ICQGram: contacto «Importador Stock» que pide a Stock de admira.studio la descarga" }), ["ICQGram", "Stock", "admira.studio"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "Cambio sin nombre", ficheros: ["mac-idea.js", "mac-idea.test.mjs"] }), ["Mac 1984"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "cambio", titulo: "Cambio sin nombre", rama: "csilvasantin/feat/admirito-demos-20261213" }), ["Admirito"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "encargo", titulo: "Encargo abierto: Arrancar a Trinity en macstudio", quien: "Trinity" }), ["Otros"]);
+  assert.deepEqual(D.proyectosDe({ tipo: "encargo", titulo: "Encargo abierto: revisar demos", quien: "Walt" }), ["PortAventuraNeXT"]);
+  assert.deepEqual(D.contarProyectos([{ proyectos: ["Admirito"] }, { proyectos: ["Admirito", "Win95"] }]).map((p) => p.nombre + p.n), ["Admirito2", "Win951"]);
+  const d = { ok: true, fecha: "2026-12-13", hoy: true, generadoHora: "14:00", entradas: [
+    { ts: 1, hora: "14:00", tipo: "cambio", titulo: "Admirito: x", quien: "Woz", clase: "silicio", proyectos: ["Admirito"] },
+    { ts: 2, hora: "14:05", tipo: "cambio", titulo: "ICQGram: y", quien: "Carlos Silva", clase: "carbono", proyectos: ["ICQGram", "Stock"] },
+  ] };
+  Object.assign(d, ((x) => ({ horas: x.horas, contadores: x.contadores, primera: x.primera, ultima: x.ultima }))(D.resumirDiario(d.entradas, d.fecha, Date.parse("2026-12-13T14:30:00+01:00"))));
+  const izq = UI.diarioIzqHtml(d, null);
+  assert.match(izq, /14:00<\/b> · 2 entradas · 2 proyectos|14:00<\/b> · 2 entradas · 3 proyectos/);
+  assert.match(izq, /Todo el día · 2 entradas · 3 proyectos/);
+  assert.match(izq, /proyectos<\/span>|proyectos/);
+  assert.match(UI.diarioHtml(d, { sinParte: true, hora: "14" }), /cal-proy/);
+  const carb = UI.filtrarDiario(d, "carbono");
+  assert.match(UI.diarioIzqHtml(carb, null), /Todo el día · 1 entrada · 2 proyectos/);
+  const src = readFileSync(new URL("./win95-calendario-ui.mjs", import.meta.url), "utf8");
+  const hoy = src.slice(src.indexOf('if (act === "hoy")'), src.indexOf('if (act === "hoy")') + 900);
+  assert.match(hoy, /st\.vista = "dia"/); assert.doesNotMatch(hoy, /verResumen/);
+});

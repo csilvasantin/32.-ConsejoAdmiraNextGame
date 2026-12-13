@@ -4,7 +4,7 @@
  *  Las mejoras a, b y c se pueden pulsar: con tu confirmación quedan elegidas en tu panel «Día a día».
  *  Elegir solo marca: no lanza agentes ni encargos. Se puede deshacer.
  */
-import { resumirDiario } from "./win95-calendario-diario-lib.mjs";
+import { resumirDiario, contarProyectos } from "./win95-calendario-diario-lib.mjs";
 
 import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte, semanaIso, rangoResumen, sumarDias, mesVecino as mesVecinoLib, MESES_CORTOS } from "./win95-calendario-lib.mjs";
 
@@ -157,6 +157,9 @@ export const CSS = [
   "#calw .cal-clase.silicio{background:#d8e4ff;color:#000080}",
   "#calw .cal-clase.carbono{background:#ffe0b8;color:#7a3b00}",
   "#calw .cal-oh .cal-clase{margin-right:2px}",
+  "#calw .cal-proy{display:inline-block;font:9px/11px 'MS Sans Serif',Tahoma,sans-serif;border:1px solid #808080;background:#fffff0;color:#000;padding:0 2px;margin:1px 2px 0 0;white-space:nowrap}",
+  "#calw .cal-tabla .cal-proy{margin-left:3px}",
+  "#calw .cal-oh .cal-pq{display:block;white-space:normal}",
   "#calw .cal-vivo{display:inline-block;font:bold 11px/1.2 Arial,sans-serif;color:#c00000;border:1px solid #c00000;padding:0 4px;vertical-align:middle;margin-left:4px}",
   "#calw .cal-pest{display:flex;gap:2px;margin:0 0 8px;border-bottom:2px solid #808080}",
   "#calw .cal-pest button{font:inherit;font-size:11px;border:2px outset #dfdfdf;border-bottom:0;background:#c0c0c0;padding:2px 10px;cursor:pointer}",
@@ -388,6 +391,9 @@ const TIPOS_DIARIO = { version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-no
 const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"]];
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
+const proyectosDeLista = (lista) => contarProyectos(lista.map(([e]) => e));
+const etiquetasProy = (ps) => (ps || []).map((p) => '<span class="cal-proy" title="Proyecto: ' + esc(p) + '">' + esc(p) + "</span>").join("");
+const textoProy = (n) => n + (n === 1 ? " proyecto" : " proyectos");
 const quienVisible = (e) => (e && e.quienEtiqueta) || (e && e.quien) || "";
 /** Vista del diario filtrada por Silicio / Carbono: recalcula contadores, barras y horas con las mismas reglas. */
 export function filtrarDiario(d, filtro) {
@@ -426,7 +432,7 @@ function tablaEntradas(lista) {
     const t = TIPOS_DIARIO[e.tipo] || ["Cambio", "t-normal"];
     const url = enlaceSeguro(e.url);
     const ref = (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(e.ref || "ver") + "</a>" : esc(e.ref || "")) + (e.version ? (e.ref ? " · " : "") + esc(e.version) : "");
-    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + "</td><td>" + esc(quienVisible(e)) + "</td><td>" + ref + "</td></tr>";
+    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + "</td><td>" + esc(quienVisible(e)) + "</td><td>" + ref + "</td></tr>";
   }).join("") + "</table>";
 }
 
@@ -451,13 +457,13 @@ export function diarioHtml(d, { sinParte = false, hora = null } = {}) {
     const porHora = new Map();
     es.forEach((e, i) => { const k = String(e.hora).slice(0, 2); if (!porHora.has(k)) porHora.set(k, []); porHora.get(k).push([e, i]); });
     for (const [k, lista] of [...porHora.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-      h += '<h4 class="cal-hh" data-hora="' + k + '">' + k + ':00 <span class="n">· ' + lista.length + (lista.length === 1 ? " entrada" : " entradas") + "</span></h4>";
+      h += '<h4 class="cal-hh" data-hora="' + k + '">' + k + ':00 <span class="n">· ' + lista.length + (lista.length === 1 ? " entrada" : " entradas") + " · " + textoProy(proyectosDeLista(lista).length) + "</span> " + etiquetasProy(proyectosDeLista(lista).map((p) => p.nombre)) + "</h4>";
       h += tablaEntradas(lista);
     }
   } else {
     const lista = entradasDe(d, h0);
     const pos = hs.indexOf(h0);
-    h += '<div class="cal-nav"><button type="button" data-cal-hora-nav="-1"' + (pos <= 0 ? " disabled" : "") + ' title="Hora anterior con actividad">◀</button><span class="t">' + h0 + ":00 · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + '</span><button type="button" data-cal-hora-nav="1"' + (pos >= hs.length - 1 ? " disabled" : "") + ' title="Hora siguiente con actividad">▶</button></div>';
+    h += '<div class="cal-nav"><button type="button" data-cal-hora-nav="-1"' + (pos <= 0 ? " disabled" : "") + ' title="Hora anterior con actividad">◀</button><span class="t">' + h0 + ":00 · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + ' · ' + textoProy(proyectosDeLista(lista).length) + '</span> ' + etiquetasProy(proyectosDeLista(lista).map((p) => p.nombre)) + '<button type="button" data-cal-hora-nav="1"' + (pos >= hs.length - 1 ? " disabled" : "") + ' title="Hora siguiente con actividad">▶</button></div>';
     h += tablaEntradas(lista);
   }
   const ok = (d.fuentes || []).filter((f) => f.ok).map((f) => f.nombre + " (" + f.n + ")");
@@ -497,6 +503,7 @@ export function diarioIzqHtml(d, elegida) {
     celda(String(c.cambios || 0), c.cambios === 1 ? "cambio" : "cambios", "cambios fusionados en GitHub") +
     celda((c.encargosAbiertos || 0) + "·" + (c.encargosCerrados || 0), "encargos", "encargos abiertos · cerrados") +
     celda(String(c.decisiones || 0), c.decisiones === 1 ? "decisión" : "decisiones", "decisiones de Carlos: mejoras elegidas") +
+    celda(String(contarProyectos(es).length), "proyectos", "proyectos distintos trabajados ese día: " + (contarProyectos(es).map((p) => p.nombre).join(", ") || "ninguno")) +
     celda(es.length ? d.primera + "→" + d.ultima : "—", "", "primera → última actividad con hora").replace("<span ", '<span class="cal-horario" ') + "</div>";
   if (!es.length) return h + '<p class="cal-mis-v">Sin actividad registrada ese día</p></div>';
   const max = Math.max(1, ...(d.horas || []));
@@ -506,12 +513,12 @@ export function diarioIzqHtml(d, elegida) {
     const cls = ["cal-hb", n ? "" : "cero", vivo && i === ha ? "ahora" : "", vivo && i > ha ? "futuro" : "", sel === hh ? "sel" : ""].filter(Boolean).join(" ");
     return '<button type="button" class="' + cls + '" data-cal-hora="' + hh + '" title="' + hh + ":00 · " + n + (n === 1 ? " entrada" : " entradas") + '"><span class="b"><span style="height:' + (n ? Math.max(6, Math.round((n / max) * 100)) : 0) + '%"></span></span><i>' + (i % 6 === 0 ? hh : "") + "</i></button>";
   }).join("") + "</div>";
-  h += '<button type="button" class="cal-oh todo' + (sel === "todo" ? " sel" : "") + '" data-cal-todo title="Ver todas las horas seguidas en la derecha">Todo el día · ' + es.length + (es.length === 1 ? " entrada" : " entradas") + "</button>";
+  h += '<button type="button" class="cal-oh todo' + (sel === "todo" ? " sel" : "") + '" data-cal-todo title="Ver todas las horas seguidas en la derecha">Todo el día · ' + es.length + (es.length === 1 ? " entrada" : " entradas") + " · " + textoProy(contarProyectos(es).length) + "</button>";
   const hs = horasConActividad(d);
   for (const hh of hs) {
     const lista = entradasDe(d, hh);
-    h += '<button type="button" class="cal-oh' + (sel === hh ? " sel" : "") + '" data-cal-hora="' + hh + '" title="Ver las entradas de las ' + hh + ':00 en la derecha"><b>' + hh + ":00</b> · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") +
-      '<span class="q">' + marcasHora(lista) + esc(resumenHora(lista)) + "</span></button>";
+    h += '<button type="button" class="cal-oh' + (sel === hh ? " sel" : "") + '" data-cal-hora="' + hh + '" title="Ver las entradas de las ' + hh + ':00 en la derecha"><b>' + hh + ":00</b> · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + " · " + textoProy(proyectosDeLista(lista).length) +
+      '<span class="q">' + marcasHora(lista) + esc(resumenHora(lista)) + '</span><span class="q cal-pq" data-cal-proyectos="' + hh + '">' + etiquetasProy(proyectosDeLista(lista).map((p) => p.nombre)) + "</span></button>";
   }
   return h + "</div>";
 }
@@ -990,11 +997,10 @@ export function crearCalendario(env) {
     if (act === "anio-next") { st.anio++; return void verResumen(); }
     if (act === "hoy") {
       const hoy = hoyMadrid(ahora());
-      if (st.vista === "dia") {
-        return void cargarMes(hoy.slice(0, 7)).then(() => verDia(hoy));
-      }
-      st.periodo = { dia: hoy }; st.anio = +hoy.slice(0, 4); st.q = Math.floor((+hoy.slice(5, 7) - 1) / 3) + 1;
-      return void cargarMes(hoy.slice(0, 7)).then(() => verResumen());
+      // pt1595u: «Hoy» siempre lleva a la vista Día de hoy, vengas de Semana, Mes o Trimestre y de otro mes o año.
+      st.vista = "dia"; st.periodo = { dia: hoy }; st.selSemana = "";
+      w.querySelectorAll(".cal-vista").forEach((b) => { const a = b.getAttribute("data-cal-vista") === "dia"; b.classList.toggle("activa", a); b.setAttribute("aria-selected", a ? "true" : "false"); });
+      return void cargarMes(hoy.slice(0, 7)).then(() => verDia(hoy));
     }
     if (act === "si") return void enviar("elegir", st.confirmar);
     if (act === "no") { st.confirmar = ""; pintarMejoras(); estado("No se ha elegido nada."); return; }

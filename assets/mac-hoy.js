@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-media';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-cajas';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1459,18 +1459,195 @@ const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ 
 export function retratoHtml(c, clase) {
   if (!c) return '';
   const cara = c.retrato ? '<img src="' + escHtml(c.retrato) + '" alt="" loading="lazy" decoding="async">' : '<span class="mac-idea-iniciales">' + escHtml(c.iniciales || '?') + '</span>';
-  return '<span class="mac-idea-cara ' + clase + '" title="' + escHtml(c.persona + ' · ' + c.cargo) + '">' + cara + '</span>';
+  return '<span class="mac-idea-cara ' + clase + '" title="' + escHtml(c.persona) + '">' + cara + '</span>';
 }
 export function equipoHtml(v) {
   if (!v || !v.dueno) return '<div class="mac-idea-eq-titulo">RESPONSABLE</div><div class="mac-idea-eq-nombre">…</div>';
   return '<div class="mac-idea-eq-titulo">RESPONSABLE</div>' + retratoHtml(v.dueno, 'mac-idea-cara-dueno') +
-    '<div class="mac-idea-eq-nombre">' + escHtml(v.dueno.persona) + '</div><div class="mac-idea-eq-cargo">' + escHtml(v.dueno.cargo) + '</div>' +
-    '<div class="mac-idea-eq-titulo mac-idea-eq-ayudan">LE AYUDAN</div><div class="mac-idea-eq-ayudantes">' +
+    '<div class="mac-idea-eq-nombre">' + escHtml(v.dueno.persona) + '</div>' +
+    '<div class="mac-idea-eq-titulo mac-idea-eq-ayudan">COLABORADORES</div><div class="mac-idea-eq-ayudantes">' +
     (v.ayudantes || []).map((a) => '<span class="mac-idea-ayudante">' + retratoHtml(a, 'mac-idea-cara-ayuda') + '<span>' + escHtml(a.persona) + '</span></span>').join('') + '</div>';
 }
 export function misionHtml(v) {
   const t = v && v.mision ? v.mision : MISION_PENSANDO;
   return '<div class="mac-idea-eq-titulo">MISIÓN' + (v && v.motor === 'grok' ? ' <span class="mac-idea-eq-motor" title="Escrita por el consejero responsable (Grok)">·</span>' : '') + '</div><div class="mac-idea-mision-texto' + (v && v.mision ? (t.length > 230 ? ' larga' : '') : ' pensando') + '" title="' + escHtml(t) + '">' + escHtml(t) + '</div>';
+}
+
+// ── Cajas redimensionables y misión maximizada (Carlos, 13-dic-2026 09:02) ──
+// Todas las cajas del equipo (PREVIEW: RESPONSABLE a la izquierda y MISIÓN a la derecha; media pantalla; pantalla completa) se
+// redimensionan arrastrando un tirador visible, recuerdan el tamaño en localStorage y su letra crece con la caja.
+// Doble clic en el retrato del consejero (o en la caja): la explicación ocupa toda la pantalla; otro doble clic o Esc la devuelve.
+export const CAJA_LS = 'admira:mac-idea:caja:';
+export const CAJAS = {
+  'preview-equipo': { base: { w: 244, h: 236 }, min: { w: 170, h: 130 }, max: { w: 900, h: 900 } },
+  'preview-mision': { base: { w: 244, h: 236 }, min: { w: 170, h: 130 }, max: { w: 1100, h: 900 } },
+  media: { base: { w: 440, h: 220 }, min: { w: 280, h: 130 }, max: { w: 1000, h: 800 } },
+  completa: { base: { w: 500, h: 240 }, min: { w: 300, h: 140 }, max: { w: 1600, h: 1100 } },
+};
+const acotar = (x, a, b) => Math.max(a, Math.min(b, x));
+export function cajaLimitar(clave, w, h, vw, vh) {
+  const c = CAJAS[clave];
+  if (!c) return { w, h };
+  const mw = Math.max(c.min.w, Math.min(c.max.w, vw ? vw - 24 : c.max.w));
+  const mh = Math.max(c.min.h, Math.min(c.max.h, vh ? vh - 24 : c.max.h));
+  return { w: Math.round(acotar(Number(w) || c.base.w, c.min.w, mw)), h: Math.round(acotar(Number(h) || c.base.h, c.min.h, mh)) };
+}
+// La letra escala con la raíz del área de la caja respecto a su tamaño base (con suelo para que nunca quede ilegible).
+export function cajaEscala(clave, w, h) {
+  const c = CAJAS[clave];
+  if (!c) return 1;
+  return Math.round(acotar(Math.sqrt((w * h) / (c.base.w * c.base.h)), 0.9, 2.6) * 1000) / 1000;
+}
+function almacenCajas() { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } }
+export function cajaLeer(clave) {
+  try {
+    const ls = almacenCajas();
+    const j = ls ? JSON.parse(ls.getItem(CAJA_LS + clave) || 'null') : null;
+    return j && Number.isFinite(j.w) && Number.isFinite(j.h) ? j : null;
+  } catch (_) { return null; }
+}
+export function cajaGuardar(clave, tam) {
+  try { const ls = almacenCajas(); if (ls) { if (tam) ls.setItem(CAJA_LS + clave, JSON.stringify({ w: tam.w, h: tam.h })); else ls.removeItem(CAJA_LS + clave); } } catch (_) {}
+}
+// Ajusta la letra de la caja (var --esc) con una búsqueda binaria: la mayor que cabe sin scroll interno; si ni la mínima cabe, scroll.
+export const ESC_MIN = 0.85, ESC_MAX = 2.4;
+export function ajustarCaja(el) {
+  const cont = el && el.__cont;
+  if (!cont || el.hidden || !cont.clientHeight) return;
+  const cabe = (e) => { el.style.setProperty('--esc', String(e)); return cont.scrollHeight <= cont.clientHeight + 1 && cont.scrollWidth <= cont.clientWidth + 1; };
+  let lo = ESC_MIN, hi = ESC_MAX;
+  if (cabe(hi)) return;
+  if (!cabe(lo)) return;
+  for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (cabe(mid)) lo = mid; else hi = mid; }
+  el.style.setProperty('--esc', lo.toFixed(3));
+}
+// esquina del tirador: 'bi' abajo-izquierda (caja anclada a la derecha), 'bd' abajo-derecha, 'sd' arriba-derecha (caja anclada abajo-izquierda)
+// opts.porDefecto: 'llenar' (el que la pinta le da todo el hueco libre mientras no se haya redimensionado a mano) o 'base' (tamaño inicial fijo)
+// Tamaño a mano = se recuerda en localStorage; doble clic en el tirador vuelve al tamaño por defecto.
+export function hacerCajaRedimensionable(el, clave, esquina, opts) {
+  if (!el || el.__caja) return el && el.__caja;
+  const o = opts || {};
+  const doc = el.ownerDocument;
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : {});
+  el.classList.add('mac-idea-caja');
+  el.dataset.caja = clave;
+  const cont = doc.createElement('div'); cont.className = 'mac-idea-caja-cont';
+  const tir = doc.createElement('span'); tir.className = 'mac-idea-caja-tirador'; tir.dataset.esquina = esquina;
+  tir.title = 'Arrastra para cambiar el tamaño · doble clic: tamaño por defecto (todo el espacio libre)';
+  el.appendChild(cont); el.appendChild(tir);
+  el.__cont = cont;
+  const sx = esquina === 'bi' ? -1 : 1, sy = esquina === 'sd' ? -1 : 1;
+  const ajustar = () => ajustarCaja(el);
+  const limites = () => {
+    const pa = o.enContenedor ? el.offsetParent : null;
+    return { vw: pa && pa.clientWidth ? pa.clientWidth - 14 : win.innerWidth, vh: pa && pa.clientHeight ? pa.clientHeight - 60 : win.innerHeight };
+  };
+  const aplicar = (w, h) => {
+    const l = limites();
+    const t = cajaLimitar(clave, w, h, l.vw, l.vh);
+    el.style.width = t.w + 'px'; el.style.height = t.h + 'px'; el.style.maxHeight = 'none'; el.style.maxWidth = 'none';
+    el.dataset.redim = '1';
+    ajustar();
+    return t;
+  };
+  const fijar = (w, h, libre) => {
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    if (libre) { el.style.maxHeight = 'none'; el.style.maxWidth = 'none'; }
+    ajustar();
+  };
+  const restablecer = () => {
+    el.style.width = ''; el.style.height = ''; el.style.maxHeight = ''; el.style.maxWidth = ''; delete el.dataset.redim;
+    el.style.removeProperty('--esc');
+    cajaGuardar(clave, null);
+    if (o.porDefecto === 'llenar') { el.__lleno = null; if (o.alRestablecer) o.alRestablecer(); }
+    else { const c = CAJAS[clave]; if (c) fijar(c.base.w, c.base.h, false); }
+  };
+  const g = cajaLeer(clave);
+  if (g) aplicar(g.w, g.h);
+  else if (o.porDefecto !== 'llenar' && CAJAS[clave]) fijar(CAJAS[clave].base.w, CAJAS[clave].base.h, false);
+  tir.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    const k = el.offsetWidth && r.width ? r.width / el.offsetWidth : 1;
+    const w0 = el.offsetWidth, h0 = el.offsetHeight, x0 = e.clientX, y0 = e.clientY;
+    try { tir.setPointerCapture(e.pointerId); } catch (_) {}
+    const mover = (m) => { aplicar(w0 + sx * (m.clientX - x0) / k, h0 + sy * (m.clientY - y0) / k); };
+    const soltar = () => {
+      tir.removeEventListener('pointermove', mover); tir.removeEventListener('pointerup', soltar); tir.removeEventListener('pointercancel', soltar);
+      cajaGuardar(clave, { w: el.offsetWidth, h: el.offsetHeight });
+    };
+    tir.addEventListener('pointermove', mover); tir.addEventListener('pointerup', soltar); tir.addEventListener('pointercancel', soltar);
+  });
+  tir.addEventListener('click', (e) => { e.stopPropagation(); });
+  tir.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); restablecer(); });
+  el.__caja = { cont, tirador: tir, aplicar, fijar, ajustar, restablecer };
+  return el.__caja;
+}
+
+let misionMax = null;   // misión maximizada: { cerrar, capa }
+export function maximizadaHtml(v) {
+  const d = v && v.dueno;
+  const resp = d ? retratoHtml(d, 'mac-idea-cara-max') + '<div class="mac-idea-max-nombre">' + escHtml(d.persona) + '</div>' : '<div class="mac-idea-max-nombre">…</div>';
+  const cola = ((v && v.ayudantes) || []).map((a) => '<span class="mac-idea-max-col">' + retratoHtml(a, 'mac-idea-cara-max-col') + '<span class="mac-idea-max-nombre">' + escHtml(a.persona) + '</span></span>').join('');
+  return '<div class="mac-idea-max-cab"><section class="mac-idea-max-resp"><div class="mac-idea-eq-titulo">RESPONSABLE</div>' + resp + '</section>' +
+    '<section class="mac-idea-max-cola"><div class="mac-idea-eq-titulo">COLABORADORES</div><div class="mac-idea-max-colas">' + cola + '</div></section></div>' +
+    '<article class="mac-idea-max-mision">' + misionHtml(v) + '</article>';
+}
+export function alternarMisionMax(doc, root) {
+  if (misionMax) { misionMax.cerrar(); return; }
+  const rep = reproductorIdeas;
+  if (!rep || !doc || !rep.actual()) return;
+  const dentro = pantallaCompleta ? pantallaCompleta.capa : doc.body;
+  const capa = doc.createElement('div');
+  capa.className = 'mac-idea-max' + (pantallaCompleta ? ' dentro' : '');
+  capa.setAttribute('role', 'dialog');
+  capa.setAttribute('aria-label', 'Misión de la idea, a pantalla completa');
+  capa.tabIndex = -1;
+  capa.innerHTML = '<div class="mac-idea-max-cuerpo"></div><div class="mac-idea-max-pie"><span class="mac-idea-max-idea"></span><span class="mac-idea-max-ayuda">Doble clic o Esc para volver</span></div><button type="button" class="mac-idea-max-volver" data-en="Back">Volver</button>';
+  const cuerpo = capa.querySelector('.mac-idea-max-cuerpo');
+  const idea = capa.querySelector('.mac-idea-max-idea');
+  dentro.appendChild(capa);
+  let cerrado = false, quitar = null, reloj = null;
+  const pintar = () => {
+    if (cerrado) return;
+    const p = rep.actual();
+    if (!p) { cerrar(); return; }
+    const v = equipoIdea ? equipoIdea.cache.get(String(p.id)) : null;
+    const h = maximizadaHtml(v);
+    if (cuerpo.__html !== h) { cuerpo.innerHTML = h; cuerpo.__html = h; }
+    const t = rep.texto();
+    if (idea.textContent !== t) idea.textContent = t;
+    if (equipoIdea && equipoIdea.pedir) equipoIdea.pedir(false);
+  };
+  const teclas = (e) => {
+    if (cerrado) return;
+    const k = e.key;
+    if (k === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); return; }
+    if (pantallaCompleta || mediaPantalla) return;   // con el monitor abierto, sus flechas y teclas siguen siendo suyas
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); rep.siguiente(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); rep.anterior(); }
+  };
+  const cerrar = () => {
+    if (cerrado) return;
+    cerrado = true;
+    if (quitar) quitar();
+    if (reloj) clearInterval(reloj);
+    doc.removeEventListener('keydown', teclas, true);
+    capa.remove();
+    if (misionMax && misionMax.capa === capa) misionMax = null;
+  };
+  capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
+  capa.addEventListener('click', (e) => { e.stopPropagation(); if (e.target && e.target.closest && e.target.closest('.mac-idea-max-volver')) cerrar(); });
+  doc.addEventListener('keydown', teclas, true);
+  if (rep.alCambiar) quitar = rep.alCambiar(pintar);
+  reloj = setInterval(() => { if (!pantallaCompleta && !mediaPantalla && root && !ideaEnPantallaBarra(root)) { cerrar(); return; } pintar(); }, 700);
+  if (reloj && typeof reloj.unref === 'function') reloj.unref();
+  misionMax = { cerrar, capa };
+  pintar();
+  try { capa.focus({ preventScroll: true }); } catch (_) {}
 }
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -1481,6 +1658,33 @@ function montarEquipoIdea(root) {
   const izq = doc.createElement('div'); izq.className = 'mac-idea-equipo'; izq.hidden = true; izq.setAttribute('aria-live', 'polite');
   const der = doc.createElement('div'); der.className = 'mac-idea-mision'; der.hidden = true; der.setAttribute('aria-live', 'polite');
   stage.appendChild(izq); stage.appendChild(der);
+  hacerCajaRedimensionable(izq, 'preview-equipo', 'bi', { porDefecto: 'llenar', alRestablecer: () => llenarCajas(true) });
+  hacerCajaRedimensionable(der, 'preview-mision', 'bd', { porDefecto: 'llenar', alRestablecer: () => llenarCajas(true) });
+  // Por defecto cada caja ocupa todo el hueco libre a su lado (hasta el borde de la barra y el rótulo de abajo) y la letra se ajusta
+  // con una búsqueda binaria para llenarlo sin scroll. Si el usuario la redimensiona (se recuerda) deja de seguir el hueco.
+  const llenarCajas = (forzar) => {
+    if (!barra.getBoundingClientRect || !stage.getBoundingClientRect) return;
+    const m = barra.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    if (!m.width || !st.width) return;
+    const k = barra.offsetWidth ? m.width / barra.offsetWidth : 1;
+    const rot = barra.querySelector('.mac-idea-rotulo-bajo');
+    const rr = rot && !rot.hidden && rot.getBoundingClientRect ? rot.getBoundingClientRect() : null;
+    const fondo = (rr && rr.height ? rr.top : m.bottom) - 6;
+    for (const [caja, hueco] of [[izq, st.left - m.left], [der, m.right - st.right]]) {
+      if (caja.hidden || !caja.__caja) continue;
+      if (caja.dataset.redim === '1') { if (forzar) caja.__caja.ajustar(); continue; }
+      const c = CAJAS[caja.dataset.caja];
+      const w = Math.max(c.min.w, Math.floor((hueco - 66 - 8) / k));
+      const h = Math.max(c.min.h, Math.floor((fondo - (st.top - 8)) / k));
+      const clave = w + 'x' + h;
+      if (forzar || caja.__lleno !== clave) { caja.__lleno = clave; caja.__caja.fijar(w, h, true); }
+      else if (caja.__cont.scrollHeight > caja.__cont.clientHeight + 1) caja.__caja.ajustar();
+    }
+  };
+  for (const caja of [izq, der]) {
+    caja.addEventListener('click', (e) => { e.stopPropagation(); });
+    caja.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
+  }
   const cache = new Map();
   let pedido = null, ultimaPeticion = 0, clave = '';
   const ultimoIntento = new Map();   // por idea: cuándo se le pidió Grok por última vez desde aquí
@@ -1520,11 +1724,14 @@ function montarEquipoIdea(root) {
     if (!el) return;
     const v = p ? cache.get(String(p.id)) : null;
     if (!p) { el.hidden = true; return; }
-    const html = discreto
-      ? (v && v.dueno ? retratoHtml(v.dueno, 'mac-idea-cara-pc') + '<div><b>' + escHtml(v.dueno.persona) + '</b> · ' + escHtml((v.ayudantes || []).map((a) => a.persona).join(' y ')) + '<br>' + escHtml(v.mision || MISION_PENSANDO) + '</div>' : '<div>' + escHtml(MISION_PENSANDO) + '</div>')
-      : null;
-    if (html != null && el.__html !== html) { el.innerHTML = html; el.__html = html; }
+    // Caja del monitor (media y completa): RESPONSABLE y COLABORADORES a la izquierda, MISIÓN a la derecha. Solo nombres.
+    const html = discreto ? '<div class="mac-idea-pc-izq">' + equipoHtml(v) + '</div><div class="mac-idea-pc-der">' + misionHtml(v) + '</div>' : null;
+    const dest = el.__cont || el;
+    const nuevo = html != null && el.__html !== html;
+    if (nuevo) { dest.innerHTML = html; el.__html = html; }
+    const estabaOculta = el.hidden;
     el.hidden = false;
+    if (el.__caja && (nuevo || estabaOculta || dest.scrollHeight > dest.clientHeight + 1)) el.__caja.ajustar();
   };
   const pintar = () => {
     const rep = reproductorIdeas;
@@ -1538,8 +1745,10 @@ function montarEquipoIdea(root) {
     if (marco && caja && marco.width) barra.classList.toggle('equipo-estrecho', Math.min(caja.left - marco.left, marco.right - caja.right) < EQUIPO_SITIO_PX);
     const v = cache.get(String(p.id)) || null;
     const a = equipoHtml(v), b = misionHtml(v);
-    if (izq.__html !== a) { izq.innerHTML = a; izq.__html = a; }
-    if (der.__html !== b) { der.innerHTML = b; der.__html = b; }
+    let cambio = false;
+    if (izq.__html !== a) { (izq.__cont || izq).innerHTML = a; izq.__html = a; cambio = true; }
+    if (der.__html !== b) { (der.__cont || der).innerHTML = b; der.__html = b; cambio = true; }
+    llenarCajas(cambio);
     izq.dataset.stockId = der.dataset.stockId = String(p.id);
     pedir(false);   // pide lo que falte de la idea visible y la siguiente (Grok escribe la misión una sola vez)
   };
@@ -1593,13 +1802,68 @@ function montarRotuloYPantallaCompleta(root) {
     capa.setAttribute('aria-label', media ? 'Monitor del Mac 1984 · #idea a media pantalla' : 'Monitor del Mac 1984 · #idea a pantalla completa');
     capa.tabIndex = -1;
     capa.innerHTML = media
-      ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
-      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
+      ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-slider" hidden><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
+      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-slider" hidden><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
     (media ? escena : doc.body).appendChild(capa);
+    if (!media && misionMax) misionMax.cerrar();   // la misión maximizada del PREVIEW no se ve bajo el monitor: se vuelve a abrir desde él
+    const cajaEq = capa.querySelector('.mac-idea-pc-equipo');
+    if (cajaEq) {
+      hacerCajaRedimensionable(cajaEq, media ? 'media' : 'completa', 'sd', { porDefecto: 'base', enContenedor: true });
+      cajaEq.addEventListener('click', (e) => { e.stopPropagation(); });
+      cajaEq.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
+    }
     let cerrado = false, quitar = null, ultimoToque = 0, vigila = null, pendienteClic = null;
+    // ── Barra de tiempo (seek): solo con el ratón encima, se desvanece a los ~2 s sin moverlo; no sale si el vídeo no admite seek ──
+    const sl = capa.querySelector('.mac-idea-slider');
+    const rango = sl && sl.querySelector('input');
+    const tAct = sl && sl.querySelector('.mac-idea-slider-act'), tTot = sl && sl.querySelector('.mac-idea-slider-tot');
+    let arrastrando = false, sobreBarra = false, ocultaT = null, relojBarra = null;
+    const fmt = (x) => { const t = Math.max(0, Math.floor(x || 0)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sg = t % 60; const dd = (n) => (n < 10 ? '0' : '') + n; return h ? h + ':' + dd(m) + ':' + dd(sg) : m + ':' + dd(sg); };
+    const buscable = () => !!v && !v.hidden && Number.isFinite(v.duration) && v.duration > 0 && !!v.seekable && v.seekable.length > 0;
+    const refrescarBarra = () => {
+      if (!sl || cerrado) return;
+      const ok = buscable();
+      sl.hidden = !ok;
+      if (!ok) return;
+      const dur = v.duration;
+      if (!arrastrando) rango.value = String(Math.round(Math.min(1, (v.currentTime || 0) / dur) * 1000));
+      const actual = arrastrando ? (Number(rango.value) / 1000) * dur : v.currentTime;
+      tAct.textContent = fmt(actual); tTot.textContent = fmt(dur);
+      rango.style.setProperty('--p', (Number(rango.value) / 10) + '%');
+    };
+    const ocultarBarra = () => { if (arrastrando || sobreBarra) { ocultaT = setTimeout(ocultarBarra, 600); return; } ocultaT = null; capa.classList.remove('ver-barra'); if (relojBarra) { clearInterval(relojBarra); relojBarra = null; } };
+    const mostrarBarra = () => {
+      if (cerrado || !sl) return;
+      refrescarBarra();
+      if (sl.hidden) return;
+      capa.classList.add('ver-barra');
+      if (ocultaT) clearTimeout(ocultaT);
+      ocultaT = setTimeout(ocultarBarra, 2000);
+      if (!relojBarra) relojBarra = setInterval(refrescarBarra, 250);
+    };
+    if (sl) {
+      // el seek se aplica al vídeo grande y a los pequeños de la misma idea (estado compartido entre pantallas)
+      const buscar = () => {
+        if (!buscable()) return;
+        const t = (Number(rango.value) / 1000) * v.duration;
+        try { v.currentTime = t; } catch (_) {}
+        const p = rep.actual();
+        if (p) doc.querySelectorAll('.mac-hoy-idea-plano video').forEach((x) => { if (x.getAttribute('data-idea-id') === String(p.id)) { try { x.currentTime = t; } catch (_) {} } });
+        refrescarBarra();
+      };
+      const soltar = () => { if (!arrastrando) return; arrastrando = false; try { rango.blur(); } catch (_) {} try { capa.focus({ preventScroll: true }); } catch (_) {} mostrarBarra(); };
+      rango.addEventListener('input', buscar);
+      rango.addEventListener('pointerdown', () => { arrastrando = true; mostrarBarra(); });
+      rango.addEventListener('pointerup', soltar); rango.addEventListener('pointercancel', soltar); rango.addEventListener('change', soltar);
+      sl.addEventListener('pointerenter', () => { sobreBarra = true; });
+      sl.addEventListener('pointerleave', () => { sobreBarra = false; });
+      for (const ev of ['click', 'dblclick', 'pointerdown', 'mousedown']) sl.addEventListener(ev, (e) => { e.stopPropagation(); });
+      capa.addEventListener('pointermove', mostrarBarra);
+      capa.addEventListener('pointerleave', () => { if (!arrastrando && !sobreBarra) { if (ocultaT) clearTimeout(ocultaT); ocultaT = null; capa.classList.remove('ver-barra'); } });
+    }
     if (rep.externo) rep.externo(true);
 
     const fuente = () => {
@@ -1611,7 +1875,7 @@ function montarRotuloYPantallaCompleta(root) {
     const pintar = () => {
       if (cerrado) return;
       const { p, vivo } = fuente();
-      rot.textContent = rep.texto();
+      if (rot) rot.textContent = rep.texto();
       if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
       v.hidden = !p;
@@ -1632,10 +1896,14 @@ function montarRotuloYPantallaCompleta(root) {
     const cerrar = () => {
       if (cerrado) return;
       cerrado = true;
+      if (!media && misionMax) misionMax.cerrar();
       if (quitar) quitar();
       if (rep.externo) rep.externo(false);
+      try { if (!media && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (_) {}
       if (vigila) clearInterval(vigila);
       if (pendienteClic) clearTimeout(pendienteClic);
+      if (ocultaT) clearTimeout(ocultaT);
+      if (relojBarra) clearInterval(relojBarra);
       doc.removeEventListener('keydown', teclas, true);
       doc.removeEventListener('fullscreenchange', alCambiarPantalla);
       try { if (doc.fullscreenElement === capa && doc.exitFullscreen) { const r = doc.exitFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
@@ -1644,10 +1912,17 @@ function montarRotuloYPantallaCompleta(root) {
       if (media) mediaPantalla = null; else pantallaCompleta = null;
       // el vídeo pequeño sigue donde iba: se le pasa el punto en el que estaba el grande
     };
-    const alCambiarPantalla = () => { if (!cerrado && doc.fullscreenElement !== capa && capa.dataset.nativa === '1') cerrar(); };
+    const alCambiarPantalla = () => {
+      if (cerrado || doc.fullscreenElement === capa || capa.dataset.nativa !== '1') return;
+      // Firefox no deja interceptar Esc en pantalla completa nativa: si había una misión maximizada, Esc solo la cierra a ella
+      // y el monitor se queda cubriendo la ventana (otro Esc lo cierra).
+      if (!media && misionMax) { misionMax.cerrar(); capa.dataset.nativa = ''; capa.classList.add('sin-nativa'); try { capa.focus({ preventScroll: true }); } catch (_) {} return; }
+      cerrar();
+    };
     const teclas = (e) => {
       if (cerrado) return;
       if (media && pantallaCompleta) return;   // con la pantalla completa encima, las teclas son suyas
+      if (misionMax && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); misionMax.cerrar(); return; }   // Esc cierra primero la misión maximizada
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       const k = e.key;
@@ -1681,7 +1956,12 @@ function montarRotuloYPantallaCompleta(root) {
     let pedido = null;
     try { pedido = capa.requestFullscreen ? capa.requestFullscreen({ navigationUI: 'hide' }) : null; } catch (_) { pedido = null; }
     if (pedido && pedido.then) {
-      pedido.then(() => { if (!cerrado) capa.dataset.nativa = '1'; }).catch(() => { capa.classList.add('sin-nativa'); });
+      pedido.then(() => {
+        if (cerrado) return;
+        capa.dataset.nativa = '1';
+        // Chromium: con Esc capturado, el primer Esc cierra la misión maximizada y no saca de la pantalla completa
+        try { if (navigator.keyboard && navigator.keyboard.lock) { const k = navigator.keyboard.lock(['Escape']); if (k && k.catch) k.catch(() => {}); } } catch (_) {}
+      }).catch(() => { capa.classList.add('sin-nativa'); });
     } else capa.classList.add('sin-nativa');
   };
 
@@ -1723,7 +2003,7 @@ function montarRotuloYPantallaCompleta(root) {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, MAC_EN_MESA, macEnMesa: () => MAC_EN_MESA, mediaPantalla: () => (mediaPantalla && mediaPantalla.estado()) || null, ideas: () => reproductorIdeas, equipoIdea: () => equipoIdea };
+  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, MAC_EN_MESA, macEnMesa: () => MAC_EN_MESA, mediaPantalla: () => (mediaPantalla && mediaPantalla.estado()) || null, ideas: () => reproductorIdeas, equipoIdea: () => equipoIdea, misionMaximizada: () => !!misionMax, alternarMisionMax: () => alternarMisionMax(document, document), CAJAS, cajaLimitar, cajaEscala };
   const bootAndMaybeRemote = () => {
     boot();
     try {

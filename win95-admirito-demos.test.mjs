@@ -75,7 +75,7 @@ test('un solo lanzador: Admirito llama a openStartDemo, el mismo de Inicio → D
 test('voz: el resultado del reconocimiento pasa por parseOrdenDemo y Admirito confirma en el globo', () => {
   const b = html.slice(html.indexOf('function asVozDemo'), html.indexOf('function asMicPintar'));
   assert.match(b, /parseOrdenDemo\(texto\)/);
-  assert.match(html, /asEscribirGlobo\('Lanzando '\+d\.name\+'…'\)/);
+  assert.match(html, /asEscribirGlobo\('Lanzando '\+d\.name\+'…',true\)/);
   assert.match(html, /rec\.lang='es-ES'/);
   assert.match(html, /window\.AdmiritoDemos=\{/);
   // el micro solo con el botón, y se apaga al ocultar a Admirito
@@ -84,6 +84,6 @@ test('voz: el resultado del reconocimiento pasa por parseOrdenDemo y Admirito co
 });
 
 test('el html importa la librería de demos con la versión nueva', () => {
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261213-admirito-voz/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261213-hola-admira/);
   assert.ok(DEMOS.length >= 8);
 });

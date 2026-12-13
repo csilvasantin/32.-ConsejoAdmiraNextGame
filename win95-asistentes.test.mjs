@@ -144,7 +144,7 @@ test("seleccionar conserva la fila para doble clic y permite Invocar o Enter", a
     qsa() { return rows; },
     asMostrar(id) { invocations.push(id); }, closeAsistentes() { closed++; },
     asPintarLista() { throw new Error('seleccionar no debe reconstruir las filas'); },
-    asOcultar() {}, makeDraggable() {}, minimize() {}, focusWin() {}, asOtroConsejo() {}, openAsistentes() {}, asJugarDemo() {}, asMicAlternar() {},
+    asOcultar() {}, makeDraggable() {}, minimize() {}, focusWin() {}, asOtroConsejo() {}, openAsistentes() {}, asJugarDemo() {}, asMicAlternar() {}, asAltavozClic() {}, asEscenarioNotas() {},
   };
   runInNewContext(html.slice(html.indexOf('function asCablear(){'), html.indexOf('function openAsistentes(){')), context);
   context.asCablear();

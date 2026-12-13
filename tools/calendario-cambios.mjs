@@ -38,18 +38,31 @@ for (let i = 0; i < cabezas.length; i += 60) {
     const [h, an, ...s] = l.split('\t'); info.set(h, { an, s: s.join('\t') });
   }
 }
+// Ficheros tocados (pt1595u): para saber en qué proyecto se trabajó. Se guardan los nombres de fichero
+// (sin carpetas genéricas como functions/ o assets/) y la rama, como mucho 40 por cambio.
+const ficherosDe = (f) => {
+  const out = f.padres.length === 2 ? git('diff', '--name-only', f.padres[0], f.h) : git('show', '--name-only', '--format=', f.h);
+  const nombres = [];
+  for (const ruta of out.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const partes = ruta.split('/');
+    const n = partes[partes.length - 1];
+    const et = /^(functions|assets)$/.test(partes[0]) && partes.length > 2 ? partes[0] + '/' + partes[1] : partes.length > 1 && !/^(functions|assets|docs|tools)$/.test(partes[0]) ? partes[0] + '/' + n : n;
+    if (!nombres.includes(et)) nombres.push(et);
+  }
+  return nombres.slice(0, 40);
+};
 const cambios = [];
 for (const f of filas) {
   if (!Number.isFinite(f.ts)) continue;
   const m = f.s.match(/^Merge pull request #(\d+) from (\S+)/);
   if (m && f.padres.length === 2) {
     const i = info.get(f.padres[1]) || { an: f.an, s: m[2] };
-    cambios.push({ ts: f.ts, sha: f.h, tipo: 'pr', pr: Number(m[1]), titulo: publicable(i.s).slice(0, 240), quien: limpiar(i.an).slice(0, 40) });
+    cambios.push({ ts: f.ts, sha: f.h, tipo: 'pr', pr: Number(m[1]), titulo: publicable(i.s).slice(0, 240), quien: limpiar(i.an).slice(0, 40), rama: m[2].slice(0, 120), ficheros: ficherosDe(f) });
   } else if (/^Merge /.test(f.s) || f.padres.length > 1) {
     continue; // fusiones de ramas sin PR: ruido
   } else {
     const pr = f.s.match(/\(#(\d+)\)\s*$/);
-    cambios.push({ ts: f.ts, sha: f.h, tipo: pr ? 'pr' : 'commit', ...(pr ? { pr: Number(pr[1]) } : {}), titulo: publicable(f.s).slice(0, 240), quien: limpiar(f.an).slice(0, 40) });
+    cambios.push({ ts: f.ts, sha: f.h, tipo: pr ? 'pr' : 'commit', ...(pr ? { pr: Number(pr[1]) } : {}), titulo: publicable(f.s).slice(0, 240), quien: limpiar(f.an).slice(0, 40), ficheros: ficherosDe(f) });
   }
 }
 cambios.sort((a, b) => a.ts - b.ts);

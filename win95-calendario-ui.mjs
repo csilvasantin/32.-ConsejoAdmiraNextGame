@@ -14,8 +14,14 @@ const pct = (v, max) => (max > 0 && v > 0 ? Math.max(2, Math.round((v / max) * 1
 
 export const CSS = [
   "#calw{display:none;flex-direction:column;min-width:420px;min-height:300px}",
-  "#calw .cal-bar{display:flex;gap:4px;align-items:center;padding:3px 4px}",
-  "#calw .cal-bar .cal-mes{flex:1;text-align:center;font-weight:bold}",
+  /* Una sola fila de navegación (Carlos pt1589u): ◀ pegado a la izquierda, modos, título, Hoy, ▶ pegado a la derecha. */
+  "#calw .cal-bar{display:flex;gap:3px;align-items:center;padding:3px 2px}",
+  "#calw .cal-bar .cal-flecha{flex:none;min-width:0;width:22px;padding:2px 0;text-align:center}",
+  "#calw .cal-modos{display:flex;gap:2px;flex:none}",
+  "#calw .cal-vista{border:2px outset #dfdfdf;background:#c0c0c0;padding:2px 7px;font:inherit;font-size:11px;cursor:pointer}",
+  "#calw .cal-vista.activa{border-style:inset;background:#e0e0e0;font-weight:bold;box-shadow:inset 1px 1px 0 #808080}",
+  "#calw .cal-bar .btn.cal-hoy{flex:none}",
+  "#calw .cal-bar .cal-mes{flex:1;min-width:0;text-align:center;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}",
   "#calw .cal-main{flex:1;display:flex;gap:4px;padding:0 4px;min-height:0}",
   "#calw .cal-izq{width:176px;flex:none;display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden}",
   /* Separador entre las dos columnas (Carlos pt1587u): se arrastra con ratón o dedo; doble clic vuelve al ancho normal. */
@@ -95,10 +101,6 @@ export const CSS = [
   "#calw .cal-ok{border:1px solid #008000;background:#e8ffe8;padding:5px 8px;margin:6px 0}",
   "#calw .cal-vacio{color:#555;padding:20px 6px;text-align:center}",
   /* Vistas Día, Semana, Mes y Trimestre (Carlos pt1588u) */
-  "#calw .cal-vistas{display:flex;gap:0;padding:4px 4px 0;align-items:flex-end}",
-  "#calw .cal-vista{border:1px solid;border-color:#fff #404040 #404040 #fff;background:#c0c0c0;padding:3px 10px;font:inherit;font-size:11px;cursor:pointer;margin-right:2px;border-bottom:1px solid #808080}",
-  "#calw .cal-vista.activa{font-weight:bold;padding-bottom:5px;margin-top:-2px;border-bottom-color:#c0c0c0;position:relative;z-index:2}",
-  "#calw .cal-vistabar{border-top:1px solid #808080;box-shadow:0 -1px 0 #fff;margin:0 4px}",
   "#calw .cal-mes[data-cal=mes-resumen]{cursor:pointer;text-decoration:underline dotted}",
   "#calw .cal-grid td.cal-sem{color:#000080;font-weight:bold;font-size:10px;cursor:pointer;background:#e8e8e8;border-right:1px solid #808080}",
   "#calw .cal-grid td.cal-sem:hover{text-decoration:underline}",
@@ -369,11 +371,12 @@ export function crearCalendario(env) {
     if (!w) return;
     w.querySelector(".cal-mes").textContent = tituloMes(st.mes);
     const grid = w.querySelector(".cal-grid");
-    if (st.vista === "trimestre") { grid.innerHTML = trimestresHtml(st.anio, st.q); grid.classList.remove("semana"); w.querySelector(".cal-mes").textContent = "Trimestres de " + st.anio; return; }
+    if (st.vista === "trimestre") { grid.innerHTML = trimestresHtml(st.anio, st.q); grid.classList.remove("semana"); tituloBarra(); return; }
     grid.classList.toggle("semana", st.vista === "semana");
     grid.innerHTML = mesHtml(st.mes, st.dias, { sel: st.vista === "dia" ? st.sel : "", hoy: hoyMadrid(ahora()), semanas: st.vista === "semana", selSemana: st.vista === "semana" ? st.selSemana : "" });
     const tit = w.querySelector(".cal-mes");
     if (tit) { if (st.vista === "mes") { tit.setAttribute("data-cal", "mes-resumen"); tit.title = "Ver el resumen de " + tituloMes(st.mes); } else { tit.removeAttribute("data-cal"); tit.title = ""; } }
+    tituloBarra();
   }
   const almacen = (() => { try { return env.localStorage || localStorage; } catch (_) { return null; } })();
   const leerLS = (k) => { try { return almacen ? almacen.getItem(k) : null; } catch (_) { return null; } };
@@ -573,8 +576,33 @@ export function crearCalendario(env) {
     if (v === "trimestre") { st.anio = +st.mes.slice(0, 4); st.q = Math.floor((+st.mes.slice(5, 7) - 1) / 3) + 1; }
     await verResumen();
   }
+  function tituloBarra() {
+    const t = w && w.querySelector(".cal-bar .cal-mes"); if (!t) return;
+    let txt = tituloMes(st.mes), corto = txt;
+    if (st.vista === "dia" && st.sel) { txt = fechaLarga(st.sel); corto = (+st.sel.slice(8, 10)) + " " + txt.split(" ").slice(-4).join(" "); }
+    else if (st.vista === "semana" && st.resumen) { txt = st.resumen.titulo; corto = "Semana " + st.resumen.semana; }
+    else if (st.vista === "trimestre") { txt = st.resumen && st.resumen.titulo ? st.resumen.titulo : "Trimestre Q" + st.q + " de " + st.anio; corto = "Q" + st.q + " " + st.anio; }
+    t.dataset.largo = txt; t.dataset.corto = corto;
+    t.textContent = txt; t.title = txt;
+    if (t.scrollWidth > t.clientWidth + 1 && corto !== txt) t.textContent = corto;
+  }
+  function ajustarTitulo() {
+    const t = w && w.querySelector(".cal-bar .cal-mes"); if (!t || !t.dataset.largo) return;
+    t.textContent = t.dataset.largo;
+    if (t.scrollWidth > t.clientWidth + 1 && t.dataset.corto && t.dataset.corto !== t.dataset.largo) t.textContent = t.dataset.corto;
+  }
   async function moverPeriodo(paso) {
-    if (st.vista === "dia") return cargarMes(mesVecino(st.mes, paso));
+    if (st.vista === "dia") {
+      const base = st.sel || hoyMadrid(ahora());
+      const f = sumarDias(base, paso);
+      if (f.slice(0, 7) !== st.mes) await cargarMes(f.slice(0, 7));
+      st.sel = f;
+      if ((st.dias || []).some((d) => d.fecha === f)) return verDia(f);
+      st.parte = null; st.confirmar = ""; st.msg = "";
+      pintarMes(); pintarParte();
+      estado("El " + fechaCorta(f) + " no tiene parte guardado.");
+      return;
+    }
     if (st.vista === "semana") { const p = st.periodo || { dia: st.sel || hoyMadrid(ahora()) }; st.periodo = { dia: sumarDias(p.dia, 7 * paso) }; st.mes = st.periodo.dia.slice(0, 7) === st.mes ? st.mes : st.periodo.dia.slice(0, 7); await cargarMes(st.mes); return verResumen(); }
     if (st.vista === "mes") { await cargarMes(mesVecino(st.mes, paso)); return verResumen(); }
     st.q += paso; if (st.q < 1) { st.q = 4; st.anio--; } if (st.q > 4) { st.q = 1; st.anio++; }
@@ -685,11 +713,16 @@ export function crearCalendario(env) {
     if (act === "anio-next") { st.anio++; return void verResumen(); }
     if (act === "hoy") {
       const hoy = hoyMadrid(ahora());
-      if (st.vista === "dia") return void cargarMes(hoy.slice(0, 7));
+      if (st.vista === "dia") {
+        return void cargarMes(hoy.slice(0, 7)).then(() => {
+          if ((st.dias || []).some((d) => d.fecha === hoy)) return verDia(hoy);
+          st.sel = hoy; st.parte = null; pintarMes(); pintarParte();
+          estado("Hoy, " + fechaCorta(hoy) + ", no tiene parte guardado." + (st.ultimo ? " El último parte es del " + fechaCorta(st.ultimo) + "." : ""));
+        });
+      }
       st.periodo = { dia: hoy }; st.anio = +hoy.slice(0, 4); st.q = Math.floor((+hoy.slice(5, 7) - 1) / 3) + 1;
       return void cargarMes(hoy.slice(0, 7)).then(() => verResumen());
     }
-    if (act === "ultimo") { if (st.ultimo) verDia(st.ultimo); else estado("Todavía no hay ningún parte guardado."); return; }
     if (act === "si") return void enviar("elegir", st.confirmar);
     if (act === "no") { st.confirmar = ""; pintarMejoras(); estado("No se ha elegido nada."); return; }
     if (act === "deshacer") return void enviar("deshacer");
@@ -706,9 +739,9 @@ export function crearCalendario(env) {
     const ancho = Math.max(420, Math.min(760, dw - 16)), alto = Math.max(300, Math.min(600, dh - 40));
     Object.assign(w.style, { left: Math.max(4, Math.round((dw - ancho) / 2)) + "px", top: "4px", width: ancho + "px", height: alto + "px" });
     w.innerHTML = '<div class="tb"><span data-ico="calendario"></span><span class="t">Calendario · partes del equipo de Silicio</span><span class="x" data-cal="min">_</span><span class="x gap" data-cal="close">×</span></div>' +
-      '<div class="cal-vistas" role="tablist">' + [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["trimestre", "Trimestre"]].map(([v, t]) => '<button type="button" class="cal-vista' + (v === "dia" ? " activa" : "") + '" role="tab" data-cal-vista="' + v + '" aria-selected="' + (v === "dia" ? "true" : "false") + '">' + t + "</button>").join("") + '</div><div class="cal-vistabar"></div>' +
-      '<div class="cal-bar"><button class="btn" data-cal="prev" title="Mes anterior">◀</button><span class="cal-mes"></span><button class="btn" data-cal="next" title="Mes siguiente">▶</button>' +
-      '<button class="btn" data-cal="hoy" title="Volver al mes de hoy">Hoy</button><button class="btn" data-cal="ultimo" title="Abrir el último parte guardado">Último parte</button></div>' +
+      '<div class="cal-bar"><button class="btn cal-flecha" data-cal="prev" title="Anterior">◀</button>' +
+      '<span class="cal-modos" role="tablist">' + [["dia", "Día"], ["semana", "Semana"], ["mes", "Mes"], ["trimestre", "Trimestre"]].map(([v, t]) => '<button type="button" class="cal-vista' + (v === "dia" ? " activa" : "") + '" role="tab" data-cal-vista="' + v + '" aria-selected="' + (v === "dia" ? "true" : "false") + '">' + t + "</button>").join("") + '</span>' +
+      '<span class="cal-mes"></span><button class="btn cal-hoy" data-cal="hoy" title="Ir a hoy">Hoy</button><button class="btn cal-flecha" data-cal="next" title="Siguiente">▶</button></div>' +
       '<div class="cal-main"><div class="cal-izq"><div class="cal-grid"></div><div class="cal-ley"><i></i>día con parte<br><b>b</b>mejora que elegiste<br><span style="border:1px solid #c00000;padding:0 3px">13</span> hoy</div><div class="cal-mis"><div class="cal-mis-t">Misiones del día</div><div class="cal-mis-l"></div></div></div><div class="cal-sep" role="separator" aria-orientation="vertical" tabindex="0" title="Arrastra para hacer más estrecha o más ancha la columna; doble clic para el ancho normal"></div><div class="cal-det"></div></div>' +
       '<div class="cal-st">Calendario: elige un día marcado para ver su parte.</div>';
     env.desk().appendChild(w);
@@ -719,6 +752,8 @@ export function crearCalendario(env) {
     w.addEventListener("click", onClick);
     w.addEventListener("keydown", onKey);
     activarSeparador(); activarColumnas();
+    // Si la ventana cambia de ancho, el título se acorta o se recorta sin romper la fila.
+    try { if (typeof ResizeObserver === "function") new ResizeObserver(() => ajustarTitulo()).observe(w); } catch (_) {}
     return w;
   }
   async function abrir(opts = {}) {

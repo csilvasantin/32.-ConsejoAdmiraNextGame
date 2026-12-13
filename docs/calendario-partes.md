@@ -116,6 +116,16 @@ naturales, y en la ventana se rotulan «Trimestre Q1» … «Trimestre Q4» (Q1 
 Q3 julio–septiembre, Q4 octubre–diciembre).
 
 Arriba de la ventana hay cuatro pestañas: **Día**, **Semana**, **Mes** y **Trimestre**.
+
+### Una sola fila de navegación (Carlos pt1589u, 13-dic-2026)
+
+Para ganar espacio, la fila de pestañas de arriba y la fila de navegación se unen en una sola, de
+izquierda a derecha: **◀** estrecha pegada al borde izquierdo, los modos **Día**, **Semana**, **Mes** y
+**Trimestre** (Día es el de por defecto y el activo se ve pulsado), el título del periodo en el centro,
+**Hoy** y **▶** estrecha pegada al borde derecho. Se quita el botón «Último parte», porque Hoy ya lleva
+siempre al día de hoy. Las flechas avanzan o retroceden un día, una semana, un mes o un trimestre según
+el modo activo. Si la ventana es estrecha, el título se acorta (por ejemplo «Q4 2026») y, si aún no
+cabe, se recorta con puntos suspensivos.
 - **Semana:** la rejilla añade a la izquierda el número de semana (semanas ISO, de lunes a domingo). Se
   pulsa el número o cualquier día de esa semana. Las flechas ◀ ▶ pasan a la semana anterior o siguiente.
 - **Mes:** se pulsa el título del mes (subrayado de puntos). Las flechas cambian de mes, así que se puede

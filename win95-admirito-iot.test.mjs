@@ -66,7 +66,7 @@ test("Ejecutar: admirito escucha/interactuar", () => {
 });
 test("limpiarTitulo quita hashtags y emojis", () => { assert.equal(limpiarTitulo("THE 10 BEST SONGS 😳 #throwback #90s"), "THE 10 BEST SONGS"); });
 test("la ventana: Interactuar pulsado (en lugar de Otro consejo, que ya es doble clic), Escucha, notas de baile y MCP real", () => {
-  const w = html.slice(html.indexOf('id="asistf"'), html.indexOf('id="asistEstilos"'));
+  const w = html.slice(html.indexOf('id="asistf"'), html.indexOf('Energía de AdmiraNeXT01'));
   assert.match(w, /id="asistInteractuar"[^>]*aria-pressed="true"/);
   assert.doesNotMatch(w, /id="asistOtro"/, "sin botón Otro consejo: lo sustituye Interactuar");
   assert.ok(w.indexOf('id="asistInteractuar"') < w.indexOf('id="asistEscucha"'));

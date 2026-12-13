@@ -1188,9 +1188,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-cara iframe{position:absolute;left:2px;top:-36px;width:calc(100% - 4px);height:calc(100% + 32px);border:0;background:#05080f} /* recorta la barra de la página: solo la cara */
 #asistf .asist-cara .asist-carga{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#86a6bd;font:11px "MS Sans Serif",Tahoma,sans-serif;pointer-events:none}
 #asistf .asist-captura{position:absolute;inset:0;z-index:5;background:transparent;cursor:pointer}
-#asistf .asist-estilo-sel{height:21px;font:11px "MS Sans Serif",Tahoma,sans-serif;min-width:0}
+#asistf .asist-estilo-sel{height:21px;font:11px "MS Sans Serif",Tahoma,sans-serif;min-width:0;width:74px}
 #asistf .asist-acc .btn{min-width:0;padding:0 6px;font-size:11px}
-#asistf .asist-estilos{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-top:3px}
+#asistf .asist-estilos{display:flex;gap:2px;align-items:center;flex:none;margin-left:3px}
 #asistf .asist-estilos-t{font-size:11px;margin-right:2px}
 #asistf .asist-estilos .btn{min-width:0;padding:1px 4px;font-size:10px}
 #asistf .asist-estilos .btn[aria-checked="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;font-weight:bold}
@@ -1250,6 +1250,17 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 @keyframes asistNota{0%{opacity:0;transform:translateY(0) rotate(-10deg)}15%{opacity:1}100%{opacity:0;transform:translateY(-260px) rotate(15deg)}}
 @keyframes asistConfeti{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.2;transform:translateY(560px) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){#asistf.max .asist-cara iframe{animation:none}#asistf .asist-nota,#asistf .asist-confeti{display:none}}
+/* Escenario de Admirito, 13-12-2026 14:16 (Carlos): cara TRANSPARENTE (solo la nube baila, sin caja negra) y videoclip de fondo. */
+#asistf.max .body>*{flex:none}
+#asistf.max .body>.asist-cara{flex:1 1 0;min-height:60px}
+#asistf .asist-cara.transp iframe{background:transparent;color-scheme:normal}
+#asistf.max .asist-cara.transp iframe{box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#asistf.max .asist-cara:not(.transp) iframe{animation:none !important;transform:translateX(-50%)}
+#asistf .asist-clip{display:none}
+#asistf.max.con-clip .asist-cara iframe.asist-clip{display:block;position:absolute;left:50%;top:50%;border:0;z-index:0;pointer-events:none;transform:translate(-50%,-50%);background:#000;box-shadow:none;filter:none;animation:none !important;max-width:none}
+#asistf.max.con-clip .asist-cara{background:#000;box-shadow:inset 3px 3px #3a0710,inset -3px -3px #3a0710,inset 0 0 0 6px #d4a62a}
+#asistf.max.con-clip .asist-cara:before,#asistf.max.con-clip .asist-cara:after,#asistf.max.con-clip .asist-foco,#asistf.max.con-clip .asist-suelo{display:none}
+#asistf.max.con-clip .asist-cara.transp iframe{filter:drop-shadow(0 8px 14px rgba(0,0,0,.7))}
 
 #asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:420px;overflow:auto}
 #asigw .asigintro,#asigw .asigaviso{margin:0 0 8px;line-height:14px}
@@ -3415,7 +3426,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:376px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:340px;height:352px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x" data-max="asistf" title="Maximizar: escenario de Admirito">□</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
       <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite" title="Doble clic: otro consejo"><div class="asist-globo-txt" id="asistGloboTxt"></div><button class="asist-altavoz" id="asistAltavoz" type="button" title="Escuchar a Admirito" aria-label="Escuchar lo que dice Admirito" aria-pressed="false">🔊</button></div>
@@ -3426,20 +3437,17 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <select id="asistDemoSel" class="asist-demo-sel" aria-label="Demo que lanza Admirito"><option value="">Elige una demo…</option></select>
         <button class="btn" id="asistDemoPlay" type="button" title="Lanzar la demo elegida" aria-label="Lanzar la demo elegida">▶</button>
         <button class="btn" id="asistMic" type="button" aria-pressed="false" title="Escucha continua: di «Hola Admira» o «Hi Admira». Pulsa para apagarla" aria-label="Escucha continua de Admirito">🎙</button>
-      </div>
-      <!-- Admirito IoT (Carlos, 13-12-2026 13:18): «Interactuar», pulsado por defecto, ocupa el sitio del botón de siguiente consejo (desde las 14:06 ese consejo es doble clic en el globo). -->
-      <div class="asist-iot" id="asistIot"><button class="btn" id="asistInteractuar" type="button" aria-pressed="true" title="Responde al entorno: dice y baila lo que suena (con Escucha), comenta la app abierta y, si nadie toca nada, da un consejo cada 5 minutos. Apagado: consejo con doble clic en el globo">Interactuar</button><button class="btn" id="asistEscucha" type="button" aria-pressed="false" title="Modo escucha: Winamp, Admira Media Player y, por el MCP de admira.tv (now_playing), la pantalla elegida. Ejecutar → «admirito escucha &lt;pantalla&gt;»">🎧 Escucha</button><span class="asist-iot-t" id="asistIotEstado"></span></div>
-      <!-- Estilo de la cara (Carlos, 13-12-2026 10:20): se elige aquí abajo; el menú de encima de la cara se oculta. -->
-      <div class="asist-estilos" id="asistEstilos" role="group" aria-label="Estilo de la cara">
-        <label class="asist-estilos-t" for="asistEstiloSel">Estilo:</label>
-        <select id="asistEstiloSel" class="asist-estilo-sel" aria-label="Estilo de la cara de Admirito">
+        <!-- Estilo en la misma fila que Demo (Carlos, 13-12-2026 14:16): una sola línea, también visible al maximizar -->
+        <span class="asist-estilos" id="asistEstilos" role="group" aria-label="Estilo de la cara"><label class="asist-estilos-t" for="asistEstiloSel">Estilo:</label><select id="asistEstiloSel" class="asist-estilo-sel" aria-label="Estilo de la cara de Admirito">
           <option value="nube">Nube</option>
           <option value="2d">2D</option>
           <option value="3d">3D</option>
           <option value="realista">Realista</option>
           <option value="metahuman">Metahuman</option>
-        </select>
+        </select></span>
       </div>
+      <!-- Admirito IoT (Carlos, 13-12-2026 13:18): «Interactuar», pulsado por defecto, ocupa el sitio del botón de siguiente consejo (desde las 14:06 ese consejo es doble clic en el globo). -->
+      <div class="asist-iot" id="asistIot"><button class="btn" id="asistInteractuar" type="button" aria-pressed="true" title="Responde al entorno: dice y baila lo que suena (con Escucha), comenta la app abierta y, si nadie toca nada, da un consejo cada 5 minutos. Apagado: consejo con doble clic en el globo">Interactuar</button><button class="btn" id="asistEscucha" type="button" aria-pressed="false" title="Modo escucha: Winamp, Admira Media Player y, por el MCP de admira.tv (now_playing), la pantalla elegida. Ejecutar → «admirito escucha &lt;pantalla&gt;»">🎧 Escucha</button><span class="asist-iot-t" id="asistIotEstado"></span></div>
     </div>
   </div>
 
@@ -15561,6 +15569,69 @@ window.AdmiritoIoT={
 };
 /* Estilos de la cara de Admirito (los mismos del menú de digitalavatar.ai). kiosk=1 oculta el menú de encima
    de la cara en nube.html y best.html; en las demás páginas ese parámetro no hace nada (no controlamos el iframe). */
+/* ---------- Escenario = videoclip (Carlos, 13-12-2026 14:16) ----------
+   Con el escenario maximizado y una canción sonando en Winamp, el fondo pasa a ser su videoclip OFICIAL (incrustado de YouTube,
+   sin sonido —el audio es el de Winamp—, en bucle, sin controles) y Admirito baila encima. Sin canción, en pausa o sin vídeo verificado: cortinas.
+   Solo IDs verificados con oEmbed (canal oficial/VEVO); clave = stockId de la pieza #winamp. No se descarga ni se aloja nada. */
+var ASVIDEOS={
+  '1796560610898-6nkf07':{yt:'Fe93CLbHjxQ',t:'Ray Parker Jr. - Ghostbusters'},
+  '1796557610621-rjbi75':{yt:'QNJL6nfu__Q',t:"Michael Jackson - They Don't Care About Us"},
+  '1796115853714-pi2vyk':{yt:'bWXazVhlyxQ',t:'Rage Against The Machine - Killing In The Name'},
+  '1795903219997-5flbp7':{yt:'wTP2RUD_cL0',t:'Dire Straits - Money For Nothing'},
+  '1795898773591-7khqpo':{yt:'PZ8V-FktUNk',t:'Lenny Kravitz - Mr. Cab Driver'},
+  '1795821174939-q1n0eq':{yt:'TmENMZFUU_0',t:"Lenny Kravitz - It Ain't Over 'Til It's Over"},
+  '1795809700107-ffdy47':{yt:'N2ICtCO8TCw',t:'Take That - Back for Good'},
+  '1795635853587-ci8r0t':{yt:'p47fEXGabaY',t:"Ricky Martin - Livin' La Vida Loca"}
+};
+function asClipDe(t){ var v=t&&t.stockId?ASVIDEOS[String(t.stockId)]:null; return v&&/^[\w-]{11}$/.test(v.yt)?v:null; }
+function asClipUrl(yt,start){
+  return 'https://www.youtube-nocookie.com/embed/'+yt+'?autoplay=1&mute=1&controls=0&loop=1&playlist='+yt+'&playsinline=1&rel=0&modestbranding=1&disablekb=1&iv_load_policy=3&fs=0&enablejsapi=1&start='+Math.max(0,Math.floor(start||0));
+}
+function asClipEncajar(){
+  var c=qs('#asistCara'), fr=qs('#asistClip'); if(!c||!fr) return;
+  var W=c.clientWidth, H=c.clientHeight; if(!W||!H) return;
+  var w=Math.max(W,H*16/9), h=w*9/16;   /* «cover»: el vídeo llena el escenario sin franjas */
+  fr.style.width=Math.ceil(w)+'px'; fr.style.height=Math.ceil(h)+'px';
+}
+function asClipQuitar(){
+  var w=qs('#asistf'), fr=qs('#asistClip');
+  if(fr&&fr.parentNode) fr.parentNode.removeChild(fr);
+  if(w) w.classList.remove('con-clip');
+  ASIST.clip=null;
+}
+function asClipSeek(sec){
+  var fr=qs('#asistClip'); if(!fr||!fr.contentWindow) return;
+  try{ fr.contentWindow.postMessage(JSON.stringify({event:'command',func:'seekTo',args:[Math.max(0,sec),true]}),'https://www.youtube-nocookie.com'); }catch(e){}
+}
+function asClipActualizar(){
+  var w=qs('#asistf'), cara=qs('#asistCara'); if(!w||!cara) return;
+  var vivo=w.classList.contains('max')&&w.style.display!=='none'&&!(TASKS.asistf&&TASKS.asistf.min)&&!document.hidden;
+  var t=null, v=null, e=0;
+  try{ if(vivo&&PL&&PL.state==='play'){ t=CONFIG.tracks[PL.cur]; v=asClipDe(t); e=elapsed()||0; } }catch(x){ v=null; }
+  if(!v){ if(ASIST.clip) asClipQuitar(); return; }
+  var c=ASIST.clip;
+  if(!c||c.yt!==v.yt||c.stock!==String(t.stockId)){
+    asClipQuitar();
+    var fr=document.createElement('iframe'); fr.id='asistClip'; fr.className='asist-clip';
+    fr.title='Videoclip: '+v.t; fr.setAttribute('tabindex','-1'); fr.setAttribute('aria-hidden','true');
+    fr.setAttribute('allow','autoplay; encrypted-media'); fr.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+    fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+    fr.src=asClipUrl(v.yt,e>2?e:0);
+    cara.insertBefore(fr,cara.firstChild);
+    w.classList.add('con-clip');
+    ASIST.clip={yt:v.yt,stock:String(t.stockId),s0:e>2?e:0,t0:Date.now()};
+    asClipEncajar();
+    return;
+  }
+  /* sincronía aproximada con la posición de Winamp: si el vídeo (estimado) se aleja >3 s, se recoloca (bucle, salto, pausa y seguir) */
+  var est=c.s0+(Date.now()-c.t0)/1000;
+  if(Math.abs(est-e)>3){ asClipSeek(e); c.s0=e; c.t0=Date.now(); }
+}
+function asClipArrancar(){
+  if(ASIST.clipT) return;
+  ASIST.clipT=setInterval(asClipActualizar,1000);
+  window.addEventListener('resize',asClipEncajar);
+}
 var ASIST_ESTILOS={
   nube:{n:'Nube', url:'https://digitalavatar.ai/nube.html?embed=1&langui=host&contract=20261016-180&v=20261021-assistants-1&kiosk=1'},
   vectorial:{n:'Vectorial', url:'https://digitalavatar.ai/vectorial.html?embed=1&langui=host&kiosk=1'},
@@ -15576,7 +15647,7 @@ function asEstiloGuardado(){
 function asUrlEstilo(L,a){
   if(!ASIST.estilo) ASIST.estilo=asEstiloGuardado();
   var e=ASIST.estilo||'nube';
-  if(e==='nube'||e==='vectorial'||!ASIST_ESTILOS[e]){ var u=L.urlCara(a); return u.indexOf('kiosk=')<0 ? u+'&kiosk=1' : u.replace(/kiosk=[^&]*/,'kiosk=1'); }
+  if(e==='nube'||e==='vectorial'||!ASIST_ESTILOS[e]){ var u=L.urlCara(a); u=u.indexOf('kiosk=')<0 ? u+'&kiosk=1' : u.replace(/kiosk=[^&]*/,'kiosk=1'); return u+'&transparent=1'; }
   return ASIST_ESTILOS[e].url;
 }
 function asPintarEstilos(){
@@ -15597,7 +15668,7 @@ function asMostrar(id){
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');
-    var old=qs('iframe',cara); if(old) old.parentNode.removeChild(old);
+    var old=qs('iframe:not(.asist-clip)',cara); if(old) old.parentNode.removeChild(old);
     var fr=document.createElement('iframe');
     fr.title='Cara de '+a.nombre; fr.setAttribute('referrerpolicy','no-referrer'); fr.setAttribute('loading','lazy');
     fr.setAttribute('sandbox','allow-scripts allow-same-origin'); /* sin allow=: ni micro, ni cámara, ni pantalla */
@@ -15606,6 +15677,8 @@ function asMostrar(id){
     fr.addEventListener('load',function(){ carga.textContent=''; if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; } });
     ASIST.cargaTimer=setTimeout(function(){ if(carga.textContent) carga.textContent='La cara tarda en llegar; los consejos siguen funcionando.'; },9000);
     fr.src=asUrlEstilo(L,a); asPintarEstilos();
+    fr.setAttribute('allowtransparency','true'); fr.style.background='transparent';
+    cara.classList.toggle('transp',/[?&]transparent=1(?:&|$)/.test(fr.src));
     cara.insertBefore(fr,carga);
     var abierta=w.style.display!=='none';
     w.style.display='flex';
@@ -15936,7 +16009,7 @@ function asEscenarioFiesta(){
   setTimeout(function(){ qsa('.asist-confeti',fx).forEach(function(c){ if(c.parentNode) c.parentNode.removeChild(c); }); },3600);
 }
 function asCablear(){
-  if(ASIST.wired) return; ASIST.wired=true;
+  if(ASIST.wired) return; ASIST.wired=true; asClipArrancar();
   var f=qs('#asistf'), p=qs('#asistw');
   qs('[data-close="asistf"]',f).addEventListener('click',asOcultar);
   var mnf=qs('[data-min="asistf"]',f); if(mnf) mnf.addEventListener('click',function(){ minimize('asistf'); });

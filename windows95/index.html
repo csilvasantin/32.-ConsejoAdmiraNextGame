@@ -1496,8 +1496,34 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-retransmision[data-fase=directo] .xo-etiqueta::before{background:#ff3838}
 #xpw .xo-retransmision[data-fase=pausa] .xo-etiqueta::before{background:#ffcf32}
 #xpw .xo-espera{padding:10px 4px 0;color:#ddd;font:11px/14px Tahoma,Arial,sans-serif;text-align:center}
-#xpw .xo-lista{max-height:155px;overflow:auto}
-#xpw .xo-fila .xo-tv{margin-left:auto;font-weight:bold}
+#xpw .xo-lista{max-height:clamp(125px,30vh,294px);overflow:auto;resize:vertical;min-height:82px;position:relative;container-type:inline-size}
+#xpw .xo-hoja{font:12px/17px Tahoma,Arial,sans-serif;width:100%;border-spacing:0;border-collapse:separate;white-space:nowrap;color:#111;cursor:default}
+#xpw .xo-hoja th{position:sticky;top:0;z-index:2;background:#c0c0c0;padding:0;box-shadow:inset 1px 1px #fff,inset -1px -1px #707070}
+#xpw .xo-hoja th button{font:inherit;font-weight:bold;color:#111;text-align:left;background:none;border:0;cursor:pointer;width:100%;padding:4px 7px;white-space:nowrap}
+#xpw .xo-hoja th button:hover{background:#ffffff45}
+#xpw .xo-hoja th[aria-sort]:not([aria-sort="none"]) button{color:#000080;background:#dce1ec}
+#xpw .xo-hoja th button:after{content:"";display:inline-block;width:10px;font-size:9px;text-align:right}
+#xpw .xo-hoja th[aria-sort=ascending] button:after{content:"▲"}
+#xpw .xo-hoja th[aria-sort=descending] button:after{content:"▼"}
+#xpw .xo-hoja .xo-fila{display:table-row;padding:0}
+#xpw .xo-fila:nth-child(even):not(.sel){background:#f1f5fa}
+#xpw .xo-fila:not(.sel):hover{background:#daebff}
+#xpw .xo-hoja td{border-right:1px solid #cbd1d7;border-bottom:1px solid #dfe3e6;padding:2px 6px;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#xpw .xo-hoja td:first-child,#xpw .xo-hoja td:nth-child(5),#xpw .xo-hoja td:nth-child(6){font-variant-numeric:tabular-nums;text-align:right}
+#xpw .xo-hoja td:nth-child(2){font-weight:bold;max-width:190px}
+#xpw .xo-hoja td:nth-child(4){max-width:155px}
+#xpw .xo-hoja td:last-child{padding:1px 3px;text-align:center}
+#xpw .xo-hoja .xo-fila .xo-tv{font-weight:bold;font-size:11px}
+#xpw .xo-hoja .xo-fila:not(.sel) .xo-sin{color:#656565}
+#xpw .xo-hoja td:nth-child(2),#xpw .xo-hoja th:nth-child(2){position:sticky;left:0;background-color:inherit;box-shadow:1px 0 #9c9c9c}
+#xpw .xo-hoja th:nth-child(2){background:#c0c0c0;z-index:3}
+#xpw .xo-fila:nth-child(odd):not(.sel):not(:hover){background:white}
+#xpw .xo-quitar{display:inline-grid;place-items:center;cursor:pointer;color:black;background:silver;border:0;box-shadow:inset 1px 1px white,inset -1px -1px #222,inset -2px -2px #888;width:18px;height:17px;font:bold 14px/15px Arial;padding:0;touch-action:manipulation}
+#xpw .xo-quitar:hover,#xpw .xo-quitar:focus-visible{background:maroon;color:white}
+#xpw .xo-el .xo-quitar{position:absolute;z-index:2;right:1px;top:1px}
+#xpw .xo-el .xo-etiqueta{max-width:calc(100% - 23px);overflow:hidden;text-overflow:ellipsis}
+#xpw .xo-tv[data-estado=puente]::before{background:#ffbf00}
+@container (max-width:900px){#xpw .xo-hoja{font-size:11px}#xpw .xo-hoja td{padding:2px 4px}#xpw .xo-hoja td:nth-child(4){max-width:124px}}
 #xpw .xo-tv[data-estado=ultimo]::before,#xpw .xo-tv[data-estado=gemelo]::before{background:#ffcf32}
 #xpw .xo-retransmision[data-senal=gemelo] .xo-etiqueta::before,#xpw .xo-retransmision[data-senal=ultimo] .xo-etiqueta::before{background:#ffcf32}
 #xpw .xo-retransmision[data-fase=mural] .xo-etiqueta::before{background:#6af}
@@ -18142,7 +18168,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-iot2';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-iot3';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

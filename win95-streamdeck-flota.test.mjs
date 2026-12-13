@@ -89,7 +89,9 @@ test("ventana Windows: barra con doble clic (wireWinChrome), redimensionable, fr
   assert.match(html, /sdtwin:\{w:560,h:360\}, sdremota:\{w:280,h:200\}/);
   assert.equal((html.match(/class="sd-split sd-vs"/g) || []).length, 2);
   assert.equal((html.match(/class="sd-split sd-hs"/g) || []).length, 4);
-  assert.match(html, /tb\.addEventListener\('dblclick',function\(e\)\{[\s\S]{0,200}winToggleMax\(w\)/);
+  assert.ok(html.includes("document.addEventListener('dblclick',winDobleClicBarra,true)"));
+  const doble=html.slice(html.indexOf("function winDobleClicBarra(e)"), html.indexOf("function wireWinChrome()"));
+  assert.ok(doble.includes("winBarraDeEvento(e)") && doble.includes("winToggleMax(w)"));
   assert.match(html, /#sdtwin \.sd-vis\{flex:1 1 auto;/, "la vista crece con la ventana");
   assert.match(html, /import \* as Win95StreamDeckFlota from '\/win95-streamdeck-flota-lib\.mjs/);
   assert.match(html, /a==='streamdeck'\) openSdTwin\(\{limpio:true\}\)/);

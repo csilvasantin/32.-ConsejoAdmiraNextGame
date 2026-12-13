@@ -35,7 +35,7 @@ export const EQUIPOS = [...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-
   "apple-watch-ultra", "galleon-100", "stream-deck", "admiranext01", "admiranext05"];
 // Las dos presentaciones del Duo y las fichas del Fold comparten su canal, no cuentan dos veces.
 export const canal = id => id === "iphone-duo" ? "iphone-duo-fisico" : id === "galaxy-z-fold5" ? "samsung-fold" : id;
-export const etiquetas = {"iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
+export const etiquetas = {iot:"#IoT", "iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
   "galaxy-z-fold5":"Fold · canal", "eink-sy11-ab":"SY11-ab", taza:"Taza", "apple-watch-ultra":"Watch",
   "iphone-pro-max":"Pro Max", "galleon-100":"Galleon", "stream-deck":"Stream Deck", admiranext01:"LCD 01", admiranext05:"LCD 05"};
 
@@ -239,9 +239,22 @@ export function anadirGemelo(disp, g, catalogo) {
 
 export function quitar(disp, id) {
   if (id === ID_NAVEGADOR_EL) return disp;
+  if (!disp.elementos.some(e=>e.id===id)) return disp;
   let els = disp.elementos.filter((e) => e.id !== id);
   if (!els.some((e) => e.principal) && els.length) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
-  return { ...disp, elementos: els };
+  // Compactar en el orden del plano, anclado al principal. La tabla conserva sus números.
+  const plano=els.slice().sort((a,b)=>a.x-b.x || a.y-b.y);
+  const principal=els.find(e=>e.principal);
+  if(!principal) return {...disp,elementos:[]};
+  const base=principal.y+huella(principal).h;
+  let x=principal.x-plano.slice(0,plano.indexOf(principal)).reduce((n,e)=>n+huella(e).w,0);
+  const nuevas=new Map();
+  for(const e of plano) {
+    const {w,h}=huella(e);
+    nuevas.set(e.id,{...e,x,y:base-h});
+    x+=w;
+  }
+  return {...disp,elementos:els.map(e=>nuevas.get(e.id))};
 }
 
 export function marcarPrincipal(disp, id) {
@@ -381,7 +394,7 @@ export function escalaPara(els, W, H, margen) {
 export function incorporarMonitores(disp, gemelos, monitores, ocultos = []) {
   if (disp.xpace !== "navegador") return disp;
   let d = disp;
-  for (const id of [...BASICA_GEMELOS, ...PEQUENOS]) {
+  for (const id of [...BASICA_GEMELOS, ...PEQUENOS, "galleon-100"]) {
     if (!["emitiendo", "pausa", "conectado"].includes(monitores?.[id]?.estado) || ocultos.some(x=>canal(x)===id)) continue;
     if (d.elementos.length >= 24 || d.elementos.some((e) => canal(e.gemelo) === id)) continue;
     const g = gemelos.find((gemelo) => gemelo.id === id);

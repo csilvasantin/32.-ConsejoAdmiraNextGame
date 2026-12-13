@@ -18,6 +18,41 @@ const nombre = s => typeof s === "string" ? s.replace(/[\x00-\x1f]/g," ").trim()
 const sin = (d, titulo="") => ({estado:d?"desconectado":"desconocido",titulo});
 const vigente = (t, ahora, max) => Number.isFinite(t) && t<=ahora+3000 && ahora-t < max;
 
+const cuenta = x => Number.isSafeInteger(x) && x>=0 && x<=100000 ? x : null;
+
+// No confundir canales/posiciones, teclas preparadas ni bytes de caché con ficheros completos.
+export function inventario(p, totalAlternativo=null) {
+  const total=cuenta(p?.total) ?? cuenta(totalAlternativo);
+  const descargados=cuenta(p?.downloaded) ?? cuenta(p?.downloadedCount);
+  return {playlist:nombre(p?.name),total,
+    descargados:descargados!==null && (total===null || descargados<=total) ? descargados : null};
+}
+export function configurada(d,canal) {
+  const p=d?.draft;
+  if (!d?.ok || p?.screen!==canal || !Array.isArray(p.items)) return null;
+  const claves=new Set();
+  for(const item of [...p.items,...(Array.isArray(d.auto)?d.auto:[])]) {
+    const k=item?.stockId || item?.id;
+    if(typeof k==="string"&&k) claves.add(k);
+  }
+  if(!claves.size) return null; // Un player sin programación puede usar el Stock de reserva.
+  return {playlist:nombre(p.name)||"Por defecto",total:claves.size,canal};
+}
+export function estadoDirecto(d,canal,ahora=Date.now()) {
+  if(!d || d.screen!==canal || d.ok===false || !Number.isFinite(d.lastSeen) || d.lastSeen>ahora+3000) return sin(null);
+  const visto=d.lastSeen;
+  if(!vigente(visto,ahora,canal==="corsair-galleon-100"?45000:170000)) return {...sin(d),visto};
+  const item=d.standby?null:d.item;
+  const p=item?.playback;
+  const paused=p?.paused===true || d.health?.paused===true;
+  const seg=p?.seconds??item?.position;
+  const t=Number.isFinite(seg)&&seg>=0 ? seg+(paused?0:Math.max(0,ahora-visto)/1000) : null;
+  const id=typeof item?.id==="string"?item.id.replace(/^[a-z0-9._-]+:/i,""):"";
+  const estado=estadoTV({screen:canal,online:true,age_s:0,
+    playing:{id,kind:item?.type,paused,title:item?.title,elapsed_s:t}},canal);
+  return {...estado,visto,...inventario(item?.playlist)};
+}
+
 export function estadoTinta(d, ahora=Date.now()) {
   if (!d || d.screen !== tinta) return sin(null);
   const a = d.device?.eink, it=d.item;
@@ -25,13 +60,19 @@ export function estadoTinta(d, ahora=Date.now()) {
   const vivo = vigente(d.lastSeen,ahora,240000);
   const bien = vivo && a?.status === "ok" && !a.lastError && !d.standby && !a.paused;
   const estado = bien && pieza.pieza ? "emitiendo" : pieza.pieza ? "ultimo" : vivo ? "conectado" : "desconectado";
-  return {estado,pantalla:tinta,titulo:nombre(it?.title), ...pieza};
+  const fecha=Date.parse(a?.lastSendAt);
+  const envio=Number.isFinite(fecha) && fecha>0 && fecha<=ahora+3000 && a?.status==="ok" ? fecha : null;
+  // El puente BLE manda una imagen por transferencia. El contador de envíos es acumulativo.
+  return {estado,pantalla:tinta,titulo:nombre(it?.title),...pieza,
+    visto:vigente(d.lastSeen,ahora,Number.MAX_SAFE_INTEGER)?d.lastSeen:null,envio,
+    puente:vivo && !!a, incidencia:!!(a?.lastError || a?.status==="error"), pausado:!!(a?.paused||d.standby),
+    playlist:a?.pin?"Imagen fija":"Imagen de tinta",total:pieza.pieza?1:null,descargados:null};
 }
 
 export function estadoTaza(d) {
   // El GIF del gemelo y el acuse físico son cosas distintas. El Worker no certifica el panel.
   if (!d?.ok || !Number.isSafeInteger(d.gif_at) || d.gif_at < 1) return sin(null,"Sin GIF confirmado");
-  return {estado:"gemelo",pantalla:"playertaza",titulo:"Último GIF publicado · recepción física sin confirmar",
+  return {estado:"gemelo",pantalla:"playertaza",playlist:"GIF de la taza",total:1,titulo:"Último GIF publicado · recepción física sin confirmar",
     pieza:{tipo:"taza",id:"taza-"+d.gif_at,revision:d.gif_at}};
 }
 
@@ -50,7 +91,7 @@ export function estadoConsola(d,id,ahora=Date.now()) {
   const deck=id==="stream-deck";
   const caras=deck ? [0] : [...new Set((Array.isArray(d.miniaturas)?d.miniaturas:[]).map(Number).filter(x=>Number.isInteger(x)&&x>=1&&x<=7))];
   const revision=deck && /^[a-z0-9_-]{1,128}$/i.test(d.hash||"") ? d.hash : Math.floor(d.visto/12000);
-  return {estado:caras.length?"emitiendo":"conectado",pantalla:id,titulo:deck?"Teclas del Stream Deck":caras.length+" LCD",
+  return {estado:caras.length?"emitiendo":"conectado",pantalla:id,visto:d.visto,titulo:deck?"Teclas del Stream Deck":caras.length+" LCD",
     ...(caras.length?{pieza:{id:id+"-"+revision,tipo:id,revision,caras}}:{})};
 }
 
@@ -88,7 +129,15 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
     return r || json({ok:false},404);
   }
   const monitores={};
-  if (q.get("grupo")==="paneles") {
+  if(q.get("grupo")==="reloj") return json({ahora:Date.now()});
+  if(q.get("grupo")==="listas") {
+    const canales={"iphone-duo-fisico":"iphone-duo","samsung-fold":"fold-carlos-pruebas",...TV};
+    await Promise.all(Object.entries(canales).map(async ([id,canal])=>{
+      const d=await leer(fetchImpl,"https://admira.tv/api/playlist?screen="+canal+"&player=1&lang=es");
+      const lista=configurada(d,canal);
+      if(lista) monitores[id]=lista;
+    }));
+  } else if (q.get("grupo")==="paneles") {
     await Promise.all(Object.entries(CONSOLAS).map(async ([id,url])=>{
       monitores[id]=estadoConsola(await leer(fetchImpl,url+"/estado"),id);
     }));
@@ -96,11 +145,11 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
     const [e,t,tv]=await Promise.all([
       leer(fetchImpl,"https://api.admira.store/signage/now?screen="+tinta),
       taza(fetchImpl,"/api/mug-status"),
-      leer(fetchImpl,"https://mcp-tv.admira.store/now?screens="+Object.values(TV).join(",")),
+      Promise.all(Object.values(TV).map(canal=>leer(fetchImpl,"https://api.admira.store/signage/now?screen="+canal))),
     ]);
     monitores[tinta]=estadoTinta(e);
     monitores.taza=estadoTaza(t);
-    for(const [id,canal] of Object.entries(TV)) monitores[id]=estadoTV(tv?.ok&&Array.isArray(tv.screens)&&tv.screens.find(s=>s.screen===canal),canal);
+    Object.entries(TV).forEach(([id,canal],i)=>{monitores[id]=estadoDirecto(tv[i],canal);});
   }
-  return json({ok:true,monitores});
+  return json({ok:true,monitores,ahora:Date.now()});
 }

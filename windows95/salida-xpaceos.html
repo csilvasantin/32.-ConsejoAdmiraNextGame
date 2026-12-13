@@ -11,13 +11,20 @@ button:hover,button:focus{opacity:1} :fullscreen button{display:none}
 </style>
 <body><main id="panel" aria-label="Salida de XpaceOS"></main><button type="button" aria-label="Pantalla completa">⛶</button>
 <script type="module">
-import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261213-iot2";
-import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261213-iot2";
+import { usarLista,pararLista,descargar,acuses,leerCopias } from "/win95-xpaceos-lista.mjs?v=20261213-iot3";
+import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261213-iot3";
+import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261213-iot3";
 const cfg=leerSalida(location.search), host=document.querySelector("#panel");
 const v={...cfg,cuerpo:document.body,previos:new Map(),datos:{}};
 const btn=document.querySelector("button");
 btn.onclick=()=>document.documentElement.requestFullscreen?.().catch(()=>{btn.hidden=true});
-let timer,control;
+let timer,control,aviso,espera;
+const clave=new URLSearchParams(location.hash.slice(1)).get("salida");
+function informar(){
+  if(!/^[a-f0-9]{32}$/.test(clave||"")||!Number.isInteger(v.guardados)||document.hidden)return;
+  clearTimeout(espera);
+  espera=setTimeout(()=>{if(!document.hidden)acuses({salida:clave,n:v.guardados});},1200);
+}
 function pintar() {
   if(cfg&&!document.hidden) salida(v,[{host,rect:cfg.rect,nombre:"",id:"salida"}],cfg.plano);
 }
@@ -25,6 +32,38 @@ async function actualizar() {
   clearTimeout(timer);
   if(!cfg){host.textContent="Enlace de XpaceOS no válido";return}
   if(document.hidden||control)return;
+  if(cfg.fuente==="iot"){
+    if(!v.sesionIoT){
+      try{
+        const t=Date.now();
+        const r=await fetch("/api/win95/iot?grupo=reloj",{credentials:"same-origin",cache:"no-store"});
+        if(!r.ok)throw Error();
+        v.desfase=(await r.json()).ahora-(Date.now()+t)/2;
+      }catch{host.textContent="Abre sesión en admira.live para ver la salida";return}
+      if(document.hidden||v.sesionIoT)return;
+      host.textContent="Preparando #IoT…";
+      const save=document.createElement("button");
+      save.style.bottom="55px";
+      const actualizarBoton=()=>{
+        informar();
+        save.disabled=!!v.descargando||v.guardados===5;
+        save.textContent=(v.descargando?"Descargando":v.guardados===5?"Guardado":"Descargar")+" #IoT · "+(v.guardados??"–")+"/5";
+      };
+      save.onclick=()=>{descargar(v,actualizarBoton);actualizarBoton()};
+      document.querySelector("#copias")?.remove();save.id="copias";document.body.append(save);
+      actualizarBoton();
+      clearInterval(aviso);
+      aviso=setInterval(async()=>{if(!document.hidden){await leerCopias(v);actualizarBoton();}},30000);
+      let ultimo;
+      usarLista(v,()=>{
+        if(ultimo!==v.guardados){actualizarBoton();ultimo=v.guardados;}
+        if(!v.lista){host.textContent=v.errorLista;return}
+        if(!v.mural)host.textContent="";
+        pintar();
+      });
+    }
+    return;
+  }
   const moviles=["samsung-fold","iphone-duo-fisico"].includes(cfg.fuente);
   const c=control=new AbortController();
   const t=setTimeout(()=>c.abort(),8000);
@@ -37,7 +76,7 @@ async function actualizar() {
   finally {clearTimeout(t);control=null}
   if(!document.hidden){pintar();timer=setTimeout(actualizar,moviles?2500:6000)}
 }
-function detener(){clearTimeout(timer);control?.abort();limpiarPrevios(v)}
+function detener(){clearInterval(aviso);clearTimeout(espera);pararLista(v);clearTimeout(timer);control?.abort();limpiarPrevios(v)}
 document.addEventListener("visibilitychange",()=>document.hidden?detener():actualizar());
 window.addEventListener("resize",()=>{limpiarPrevios(v);pintar()});
 window.addEventListener("pagehide",detener);

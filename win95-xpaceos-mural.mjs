@@ -66,7 +66,7 @@ export function enlaceSalida(origen,modo,fuente,plano,pantalla) {
 export function leerSalida(busqueda) {
   const q=new URLSearchParams(busqueda);
   const modo=q.get("modo"),fuente=q.get("fuente");
-  if (!["sincro","extendido"].includes(modo)||!["samsung-fold","iphone-duo-fisico","iphone-pro-max","apple-watch-ultra","galleon-100","taza","eink-sy11-ab"].includes(fuente)) return null;
+  if (!["sincro","extendido"].includes(modo)||!["iot","samsung-fold","iphone-duo-fisico","iphone-pro-max","apple-watch-ultra","galleon-100","taza","eink-sy11-ab"].includes(fuente)) return null;
   const [w,h]=String(q.get("plano")).split(",").map(Number);
   const [x,y,a,b]=String(q.get("zona")).split(",").map(Number);
   if(![x,y,a,b,w,h].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=500000) || !a || !b || x+a>w || y+b>h) return null;

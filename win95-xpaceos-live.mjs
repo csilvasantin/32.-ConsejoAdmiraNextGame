@@ -1,5 +1,6 @@
-import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261213-iot2";
-import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261213-iot2";
+import { copia } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
+import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261213-iot3";
+import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261213-iot3";
 
 /** Previo de solo lectura. Nunca crea un player de señalización en el Mac. */
 export function fuentesStock(pieza) {
@@ -55,6 +56,7 @@ function soltar(p) {
   const m = p.media;
   if (!m) return;
   p.media = null;
+  if(p.blob){URL.revokeObjectURL(p.blob);p.blob=null;}
   m.onerror = m.onloadedmetadata = m.onplaying = m.onload = m.onwaiting = null;
   if (m.tagName === "VIDEO") m.pause();
   m.removeAttribute("src");
@@ -100,7 +102,12 @@ function cargar(p, indice) {
   }
   fase(p, "espera", "Cargando…");
   p.caja.prepend(m);
-  m.src = url;
+  if(p.s.playlist==="#IoT" && indice===0) {
+    copia(p.id).then(blob=>{
+      if(p.media!==m){if(blob)URL.revokeObjectURL(blob);return;}
+      p.blob=blob;m.src=blob||url;
+    });
+  } else m.src = url;
 }
 
 function crear(id) {

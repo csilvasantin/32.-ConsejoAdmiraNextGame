@@ -387,6 +387,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .im{margin-bottom:5px}
 .im .who.them{color:#c00000}
 .im .who.me{color:#0000c0}
+.who.sys{color:#008000}
 .im .ts{font-size:10px;color:#808080}
 .im .ticks{display:inline-block;margin-left:4px;vertical-align:-1px;width:16px;height:10px}
 .im .ticks svg{display:block;width:16px;height:10px}
@@ -3648,6 +3649,8 @@ var CONFIG = {
   // ICQGram en línea: en admira.live/windows95 habla de verdad con los consejeros (mismo hilo que GrokBot/Telegram).
   // El nombre lo pone el servidor a partir de la sesión de Google. Límite 300 caracteres y 1 mensaje cada 20 s (también en el servidor).
   icqgram: { enabled:true, maxLen:300, minGapSeconds:20,
+    // ICQGram → Stock (Carlos 13-12-2026 13:27): una URL en el mensaje pide su descarga a Stock de admira.studio (#noimportar la evita).
+    pedidoUrl:{ enabled:true, url:'/api/win95/pedido-url', sondeoSeg:10, maxMin:30 },
     prefixLegacy:/^\s*\[Visita[^\]]*\]\s*/i,
     quick:['¡Hola desde 1995!','¿Qué es AdmiraNeXT?','¿Qué haríais con mi tienda?'],
     // Presencia real (Carlos 25-11-2026 v2): en verde quien tiene el canal de despertar operativo (respondió o cerró un encargo en 24 h,
@@ -8554,6 +8557,50 @@ function pollReal(cg,id){
   ICQG.kick=function(){ if(id===ICQ.chatId){ clearTimeout(ICQG.pt); ICQG.pt=setTimeout(run,1000); } };
   tick();
 }
+/* ---------- ICQGram → Stock de admira.studio (Carlos, 13-12-2026 13:27) ----------
+   «escribiendo una url … empiece la descarga automáticamente pero desde dentro de ICQGram». Un mensaje con una URL
+   (sin #noimportar) además de llegar al consejero pide su descarga a Stock. Lo firma el servidor de admira.live
+   (/api/win95/pedido-url, secret que el navegador no ve); aquí solo se pinta el estado y se avisa al publicarse. */
+var PEDIDO_URL_RE=/https?:\/\/[^\s<>"']+/i, PEDIDO_NO_RE=/(^|\s)#no-?importar\b/i;
+function pedidoFinal(e){ return e==='publicado'||e==='ya-en-stock'||e==='fallido'; }
+function icqPedidoLinea(txt){
+  var d=document.createElement('div'); d.className='im pedido';
+  d.innerHTML='<b class="who sys"></b> <span class="ts"></span><div class="tx"></div>';
+  d.firstChild.textContent='Stock:'; qs('.ts',d).textContent='('+hhmm()+')'; qs('.tx',d).textContent=txt;
+  var h=qs('#icqHist'); h.appendChild(d); h.scrollTop=h.scrollHeight; return d;
+}
+function icqPedidoPintar(linea,d){
+  var tx=qs('.tx',linea); tx.textContent=d.texto||('Pedido '+(d.estado||'enviado'));
+  if(d.stock){ var a=document.createElement('a'); a.href=d.stock; a.target='_blank'; a.rel='noopener'; a.textContent=' Ver en Stock'; tx.appendChild(a); }
+}
+function icqPedido(text,msgId){
+  var cfg=CONFIG.icqgram.pedidoUrl, C=chc();
+  if(!cfg||!cfg.enabled||!C||!PEDIDO_URL_RE.test(text)||PEDIDO_NO_RE.test(text)) return;
+  var jwt=C.credencial&&C.credencial(); if(!jwt) return;
+  var auth='Bearer '+jwt, linea=icqPedidoLinea('📥 Pidiendo la descarga a Stock de admira.studio…');
+  fetch(cfg.url,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',Authorization:auth},body:JSON.stringify({texto:text,msg_id:msgId})})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ d.status=r.status; return d; }); })
+    .then(function(d){
+      if(!(d.status>=200&&d.status<300)){ qs('.tx',linea).textContent='⚠️ No se pudo pedir a Stock'+(d.error?': '+d.error:' ('+d.status+')'); return; }
+      icqPedidoPintar(linea,d);
+      if(d.id&&!pedidoFinal(d.estado)) icqPedidoSeguir(d.id,linea,auth,now());
+    })
+    .catch(function(){ qs('.tx',linea).textContent='⚠️ Sin conexión: el pedido a Stock no salió'; });
+}
+function icqPedidoSeguir(id,linea,auth,desde){
+  var cfg=CONFIG.icqgram.pedidoUrl;
+  setTimeout(function(){
+    if(!linea.isConnected) return;   // conversación cerrada: el pedido sigue en el servidor y se ve en Stock
+    if(now()-desde>cfg.maxMin*60000){ qs('.tx',linea).appendChild(document.createTextNode(' · Sigue en Stock › Enlaces.')); return; }
+    fetch(cfg.url+'?id='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin',headers:{Authorization:auth}})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){
+        if(d&&d.estado){ icqPedidoPintar(linea,d); if(pedidoFinal(d.estado)){ if(d.estado==='publicado') sfxBlip(); return; } }
+        icqPedidoSeguir(id,linea,auth,desde);
+      })
+      .catch(function(){ icqPedidoSeguir(id,linea,auth,desde); });
+  },cfg.sondeoSeg*1000);
+}
 function sendReal(text){
   var cg=consejero(ICQ.who), C=chc(), cfg=CONFIG.icqgram; if(!cg||!C) return;
   text=String(text||'').replace(/\s+/g,' ').trim();
@@ -8566,6 +8613,7 @@ function sendReal(text){
   ICQG.sent=now(); var id=ICQ.chatId, msgId=C.nuevoId(); ICQG.known[msgId]=1;
   if(blob){ ICQIMG.blob=null; ICQIMG.url=''; qs('#icqAdj').classList.remove('on'); }
   addTurn(cg,{rol:'carlos',texto:text||(blob?'🖼 Imagen adjunta':''),imagenLocal:local||'',hora:hhmm(),id:msgId,autor_nombre:ICQG.yo||'Carlos'}); qs('#icqReal').value=''; setStatus(blob?'Subiendo la imagen…':'Enviando…');
+  icqPedido(text,msgId);
   var sb=qs('#icqSend'); sb.classList.add('pressed'); setTimeout(function(){ sb.classList.remove('pressed'); },150);
   var subida=blob&&C.subirImagen?(ICQIMG.busy=true,C.subirImagen(blob).then(function(u){ ICQIMG.busy=false; return u; },function(e){ ICQIMG.busy=false; throw e; })):Promise.resolve(null);
   subida.then(function(u){

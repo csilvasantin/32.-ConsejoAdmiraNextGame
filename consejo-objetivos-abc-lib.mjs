@@ -167,7 +167,7 @@ export function normalizarProyecto(raw, indice = 0) {
     b: firmaLimpia(objs.b, firmasSrc.b),
     c: firmaLimpia(objs.c, firmasSrc.c),
   };
-  return {
+  const salida = {
     id,
     nombre,
     titular: src.titular ? (autorDe(src.titular) || String(src.titular)) : (titularDe(id, nombre) || ''),
@@ -175,6 +175,26 @@ export function normalizarProyecto(raw, indice = 0) {
     orden,
     objetivos,
     firmas,
+  };
+  const elegida = elegidaLimpia(src.elegida);
+  if (elegida) salida.elegida = elegida;
+  return salida;
+}
+
+/** Mejora que Carlos eligió desde el Calendario de Win95 (pt1586u). Solo marca; no lanza nada. */
+export function elegidaLimpia(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const letra = String(raw.letra || '').toLowerCase();
+  if (!['a', 'b', 'c'].includes(letra)) return null;
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.fecha || '')) ? String(raw.fecha) : '';
+  const para = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.para || '')) ? String(raw.para) : '';
+  return {
+    letra,
+    fecha,
+    para,
+    titulo: String(raw.titulo || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    por: autorDe(raw.por) || 'Carlos',
+    actualizado: Number(raw.actualizado) || 0,
   };
 }
 
@@ -277,7 +297,8 @@ export function aplicarCambio(doc, cambio, ahora = Date.now()) {
           firmas[k] = { ...antes.firmas[k] };
         }
       }
-      return { ...n, titular: n.titular || (antes && antes.titular) || titularDe(n.id, n.nombre) || '', firmas };
+      const conElegida = !n.elegida && antes && antes.elegida ? { elegida: antes.elegida } : {};
+      return { ...n, ...conElegida, titular: n.titular || (antes && antes.titular) || titularDe(n.id, n.nombre) || '', firmas };
     }));
   } else if (acc.borrar) {
     const id = slugProyecto('', acc.id || acc.borrar);

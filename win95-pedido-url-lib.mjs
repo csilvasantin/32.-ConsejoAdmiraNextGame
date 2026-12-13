@@ -49,6 +49,7 @@ export function textoEstado(r) {
   if (e === "descargando") return "⬇️ Descargando en el importador… te aviso aquí al publicarlo en Stock.";
   if (e === "publicado") return "✅ Publicado en Stock de admira.studio" + num + titulo + ". Ya puede reproducirse en admira.tv (y se guarda para verlo sin conexión).";
   if (e === "ya-en-stock") return "♻️ Ya estaba en Stock de admira.studio" + num + titulo + ": no lo vuelvo a descargar.";
+  if (e === "fallido" && r.mensaje) return "⚠️ " + String(r.mensaje).slice(0, 220);
   if (e === "fallido") return "⚠️ La descarga falló" + (r.detalle ? " (" + String(r.detalle).slice(0, 120) + ")" : "") + ". Queda en Enlaces de Stock para revisarlo.";
   return "📥 Pedido enviado a Stock.";
 }
@@ -56,3 +57,18 @@ export function textoEstado(r) {
 export const estadoFinal = (e) => e === "publicado" || e === "ya-en-stock" || e === "fallido";
 
 export const claveRatePedido = (quien, ahora = Date.now()) => "pedido-url:rate:v1:" + quien + ":" + Math.floor(ahora / 3600000);
+
+const ADMITIDAS = "YouTube, Vimeo, X, TikTok, Instagram, LinkedIn, Suno o Telegram";
+
+/** Aviso legible para un error de la petición (POST) o de la consulta, según el código HTTP y el error. */
+export function avisoError(status, error) {
+  const e = String(error || "");
+  if (/url-no-publica/.test(e)) return "⚠️ Esa dirección no es una web pública: no se puede descargar.";
+  if (/no trae una URL/.test(e)) return "⚠️ Necesito una URL (http o https) para pedirla a Stock.";
+  if (status === 429 || /demasiados-pedidos|máximo \d+ pedidos/.test(e)) return "⚠️ Se ha superado el cupo de pedidos por hora. Vuelve a probar más tarde.";
+  if (/no responde/.test(e)) return "⚠️ El importador de Stock no responde ahora mismo. Vuelve a pedirlo en unos minutos.";
+  if (status === 503 || /no-configurado|no activados|unauthorized/.test(e)) return "⚠️ Los pedidos a Stock aún no están activados o el servicio no está disponible.";
+  if (/origen-no-admitido|msgId|cuerpo|json/.test(e)) return "⚠️ No pude entender el pedido. Vuelve a enviar la URL.";
+  return "⚠️ No se pudo pedir a Stock" + (e ? ": " + e.slice(0, 120) : status ? " (" + status + ")" : "") + ".";
+}
+export { ADMITIDAS };

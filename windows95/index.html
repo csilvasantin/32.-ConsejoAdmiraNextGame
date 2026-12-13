@@ -1190,6 +1190,11 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-estilos-t{font-size:11px;margin-right:2px}
 #asistf .asist-estilos .btn{min-width:0;padding:1px 4px;font-size:10px}
 #asistf .asist-estilos .btn[aria-checked="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;font-weight:bold}
+#asistf .asist-demos{display:flex;gap:3px;align-items:center;margin:2px 0 2px}
+#asistf .asist-demos-t{font-size:11px;flex:none}
+#asistf .asist-demo-sel{flex:1 1 auto;min-width:0;height:21px;font:11px "MS Sans Serif",Tahoma,sans-serif}
+#asistf .asist-demos .btn{min-width:0;width:26px;padding:0;font-size:11px;flex:none}
+#asistf .asist-demos .btn[aria-pressed="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;color:#a00000}
 @media (prefers-reduced-motion:no-preference){#asistf .asist-globo.nuevo{animation:asistGlobo .18s ease-out}}
 @keyframes asistGlobo{from{transform:translateY(3px);opacity:.4}to{transform:none;opacity:1}}
 #asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:420px;overflow:auto}
@@ -3356,7 +3361,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:362px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:390px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
       <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite"></div>
@@ -3364,7 +3369,13 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="asist-acc">
         <button class="btn" id="asistOtro" type="button">Otro consejo</button>
         <button class="btn" id="asistElegir" type="button">Elegir otro…</button>
-        <button class="btn" id="asistFin" type="button">Ocultar</button>
+      </div>
+      <!-- Demos desde Admirito (Carlos, 13-12-2026, t681u): sustituye a «Ocultar». Ocultar sigue en la lista, en _ y en × -->
+      <div class="asist-demos" id="asistDemos">
+        <label class="asist-demos-t" for="asistDemoSel">Demo:</label>
+        <select id="asistDemoSel" class="asist-demo-sel" aria-label="Demo que lanza Admirito"><option value="">Elige una demo…</option></select>
+        <button class="btn" id="asistDemoPlay" type="button" title="Lanzar la demo elegida" aria-label="Lanzar la demo elegida">▶</button>
+        <button class="btn" id="asistMic" type="button" aria-pressed="false" title="Hablar con Admirito: «Admira Demo PortAventuraNeXT»" aria-label="Activar el micrófono para lanzar demos por voz">🎙</button>
       </div>
       <!-- Estilo de la cara (Carlos, 13-12-2026 10:20): se elige aquí abajo; el menú de encima de la cara se oculta. -->
       <div class="asist-estilos" id="asistEstilos" role="radiogroup" aria-label="Estilo de la cara">
@@ -15253,7 +15264,7 @@ async function runDemoMatrix(tk){
    Retroderno: marco y globo de Win95 con la cara animada de Admira (digitalavatar.ai) dentro.
    Por defecto no aparece ninguno. Son ventanas normales del escritorio (orden de ventanas como el resto):
    nunca fijas encima de los players, sin tocar el puntero ni pedir micro/cámara. */
-var ASIST={sel:'',activo:'',n:0,tipTimer:0,typeTimer:0,cargaTimer:0,wired:false};
+var ASIST={sel:'',activo:'',n:0,tipTimer:0,typeTimer:0,cargaTimer:0,wired:false,rec:null};
 function asLib(cb){
   if(window.Win95Asistentes){ cb(window.Win95Asistentes); return; }
   if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261202-asistentes').then(function(m){ window.Win95Asistentes=m; return m; });
@@ -15322,7 +15333,7 @@ function asMostrar(id){
   asLib(function(L){
     var a=L.buscarAsistente(id); if(!a) return;
     var w=qs('#asistf'); if(!w) return;
-    asCablear();
+    asCablear(); asPintarDemos();
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');
@@ -15352,6 +15363,79 @@ function asColocar(w){
   w.style.left=Math.max(4,(DESK_W||800)-ww-14)+'px';
   w.style.top=Math.max(4,(DESK_H||600)-hh-14)+'px';
 }
+/* Demos desde Admirito (Carlos, 13-12-2026, t681u): desplegable + ▶ y voz («Admira Demo PortAventuraNeXT»).
+   Lanza con openStartDemo(d), la MISMA función de Inicio → Documentos (no hay un segundo lanzador). Para PortAventuraNeXT
+   además pulsa el ▶ «Lanzar la intro» de su ventana, que es lo que hace quien elige la demo y le da al play.
+   Reconocimiento de voz del navegador: el micro solo se enciende con el botón 🎙 (gesto de quien usa el equipo). */
+function asDemosLista(){ return (typeof startDemoShortcuts==='function')?startDemoShortcuts():[]; }
+function asPintarDemos(){
+  var sel=qs('#asistDemoSel'); if(!sel) return;
+  var lista=asDemosLista();
+  if(sel._n===lista.length&&lista.length) return;
+  var prev=sel.value; sel.innerHTML='';
+  function op(v,t){ var o=document.createElement('option'); o.value=v; o.textContent=t; sel.appendChild(o); }
+  op('',lista.length?'Elige una demo…':'(cargando demos…)');
+  lista.forEach(function(d){ op(d.id,d.name); });
+  op('__ocultar','— Ocultar asistente —');
+  sel._n=lista.length;
+  if(prev) sel.value=prev;
+}
+function asLanzarDemo(d){
+  if(!d) return false;
+  asEscribirGlobo('Lanzando '+d.name+'…');
+  try{ openStartDemo(d); }catch(e){ asEscribirGlobo('No he podido lanzar '+d.name+'.'); return false; }
+  if(d.action==='demo-pan'){ var play=qs('#pdLanzar'); if(play) play.click(); }
+  return true;
+}
+function asJugarDemo(){
+  var sel=qs('#asistDemoSel'); if(!sel) return false;
+  var v=sel.value;
+  if(!v){ asEscribirGlobo('Elige primero una demo de la lista y pulsa ▶.'); return false; }
+  if(v==='__ocultar'){ asOcultar(); return true; }
+  var d=asDemosLista().filter(function(x){ return x.id===v; })[0];
+  return asLanzarDemo(d);
+}
+/* Resultado del reconocimiento de voz (o texto): devuelve true si era una orden de demo. */
+function asVozDemo(texto){
+  var L=window.Win95Demos; if(!L||typeof L.parseOrdenDemo!=='function') return false;
+  var r=L.parseOrdenDemo(texto); if(!r) return false;
+  var lista=asDemosLista();
+  if(!r.ok){
+    asEscribirGlobo('No reconozco esa demo. Prueba con: '+lista.map(function(x){ return x.name.replace(/^Demo /,''); }).join(', ')+'.');
+    return true;
+  }
+  var d=lista.filter(function(x){ return x.id===r.demo.id; })[0];
+  var sel=qs('#asistDemoSel'); if(sel&&d){ asPintarDemos(); sel.value=d.id; }
+  return asLanzarDemo(d);
+}
+function asMicPintar(on){
+  var b=qs('#asistMic'); if(!b) return;
+  b.setAttribute('aria-pressed',on?'true':'false');
+  b.title=on?'Micrófono encendido: di «Admira Demo PortAventuraNeXT». Pulsa para apagarlo':'Hablar con Admirito: «Admira Demo PortAventuraNeXT»';
+}
+function asMicParar(){
+  var rec=ASIST.rec; ASIST.rec=null;
+  if(rec){ rec.onend=null; try{ rec.stop(); }catch(e){} }
+  asMicPintar(false);
+}
+function asMicAlternar(){
+  if(ASIST.rec){ asMicParar(); asEscribirGlobo('Micrófono apagado.'); return; }
+  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!R){ asEscribirGlobo('Este navegador no tiene reconocimiento de voz. Usa la lista y el botón ▶.'); return; }
+  var rec=new R(); rec.lang='es-ES'; rec.continuous=true; rec.interimResults=false;
+  rec.onresult=function(ev){
+    var t=''; for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) t+=ev.results[i][0].transcript+' '; }
+    t=t.trim(); if(t) asVozDemo(t);
+  };
+  rec.onerror=function(e){
+    if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){ asMicParar(); asEscribirGlobo('No tengo permiso para el micrófono. Actívalo en el navegador y pulsa 🎙 otra vez.'); }
+  };
+  rec.onend=function(){ if(ASIST.rec===rec) setTimeout(function(){ if(ASIST.rec===rec){ try{ rec.start(); }catch(e){ asMicParar(); } } },400); };
+  ASIST.rec=rec;
+  try{ rec.start(); }catch(e){ ASIST.rec=null; return; }
+  asMicPintar(true); asEscribirGlobo('Te escucho. Di «Admira Demo PortAventuraNeXT».');
+}
+window.AdmiritoDemos={lanzar:asLanzarDemo,jugar:asJugarDemo,voz:asVozDemo,mic:asMicAlternar};
 /* Bandeja → Admirito (Carlos, 13-12-2026 09:56): un clic lo invoca; si está minimizado o detrás, lo trae al frente;
    si ya está al frente, lo minimiza. Usa el mismo Admirito de «Ejecutar → admirito»: sin voz ni IA nuevas. */
 function toggleTrayAdmirito(){
@@ -15380,7 +15464,7 @@ function wireTrayAdmirito(){
 }
 function asOcultar(){
   var w=qs('#asistf'); if(!w) return;
-  asSondeoConsejos(false);
+  asSondeoConsejos(false); asMicParar();
   if(ASIST.typeTimer){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; }
   if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; }
   var fr=qs('#asistCara iframe'); if(fr) fr.parentNode.removeChild(fr); /* descarga la cara: deja de gastar CPU */
@@ -15395,7 +15479,9 @@ function asCablear(){
   var mnf=qs('[data-min="asistf"]',f); if(mnf) mnf.addEventListener('click',function(){ minimize('asistf'); });
   makeDraggable(qs('.tb',f),f);
   f.addEventListener('pointerdown',function(){ focusWin(f); });
-  qs('#asistFin').addEventListener('click',asOcultar);
+  qs('#asistDemoPlay').addEventListener('click',asJugarDemo);
+  qs('#asistMic').addEventListener('click',asMicAlternar);
+  qs('#asistDemoSel').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); asJugarDemo(); } });
   qs('#asistOtro').addEventListener('click',function(){ asOtroConsejo(true); });
   qs('#asistElegir').addEventListener('click',function(){ openAsistentes(); });
   qsa('#asistEstilos [data-estilo]').forEach(function(b){ if(b&&b.addEventListener) b.addEventListener('click',function(){ asCambiarEstilo(b.getAttribute('data-estilo')); }); });
@@ -16699,7 +16785,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261210-unificada';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261213-admirito-voz';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

@@ -1186,6 +1186,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-cara .asist-carga{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#86a6bd;font:11px "MS Sans Serif",Tahoma,sans-serif;pointer-events:none}
 #asistf .asist-acc{display:flex;gap:4px;margin:6px 0 2px}
 #asistf .asist-acc .btn{min-width:0;padding:0 6px;font-size:11px}
+#asistf .asist-estilos{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-top:3px}
+#asistf .asist-estilos-t{font-size:11px;margin-right:2px}
+#asistf .asist-estilos .btn{min-width:0;padding:1px 4px;font-size:10px}
+#asistf .asist-estilos .btn[aria-checked="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;font-weight:bold}
 @media (prefers-reduced-motion:no-preference){#asistf .asist-globo.nuevo{animation:asistGlobo .18s ease-out}}
 @keyframes asistGlobo{from{transform:translateY(3px);opacity:.4}to{transform:none;opacity:1}}
 #asigw.dlg .body{display:block;padding:10px 12px 4px;max-height:420px;overflow:auto}
@@ -1328,7 +1332,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayMail.on{display:inline-flex}
 /* Admirito en la bandeja (Carlos, 13-12-2026): icono de 16×16 siempre visible, entre la bandeja de entrada e ICQGram. */
 #trayAdmirito{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;width:16px;height:16px;cursor:pointer}
-#trayAdmirito img{width:16px;height:16px;image-rendering:pixelated;display:block}
+#trayAdmirito img{width:16px;height:16px;display:block}
 #trayAdmirito.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #trayAdmirito:focus-visible{outline:1px dotted #000;outline-offset:-2px}
 /* Aviso bandeja: el cron eligió por ti (30-11-2026) */
@@ -3352,7 +3356,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:362px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
       <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite"></div>
@@ -3361,6 +3365,16 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="asistOtro" type="button">Otro consejo</button>
         <button class="btn" id="asistElegir" type="button">Elegir otro…</button>
         <button class="btn" id="asistFin" type="button">Ocultar</button>
+      </div>
+      <!-- Estilo de la cara (Carlos, 13-12-2026 10:20): se elige aquí abajo; el menú de encima de la cara se oculta. -->
+      <div class="asist-estilos" id="asistEstilos" role="radiogroup" aria-label="Estilo de la cara">
+        <span class="asist-estilos-t">Estilo:</span>
+        <button class="btn" type="button" role="radio" data-estilo="nube" aria-checked="true">Nube</button>
+        <button class="btn" type="button" role="radio" data-estilo="vectorial" aria-checked="false">Vectorial</button>
+        <button class="btn" type="button" role="radio" data-estilo="2d" aria-checked="false">2D</button>
+        <button class="btn" type="button" role="radio" data-estilo="3d" aria-checked="false">3D</button>
+        <button class="btn" type="button" role="radio" data-estilo="realista" aria-checked="false">Realista</button>
+        <button class="btn" type="button" role="radio" data-estilo="metahuman" aria-checked="false">Metahuman</button>
       </div>
     </div>
   </div>
@@ -3472,7 +3486,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admira-nube-16.png" width="16" height="16" alt="" draggable="false"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -15280,6 +15294,30 @@ function asSondeoConsejos(on){
   if(ASIST.tipTimer){ clearInterval(ASIST.tipTimer); ASIST.tipTimer=0; }
   if(on) ASIST.tipTimer=setInterval(function(){ var w=qs('#asistf'); if(!w||w.style.display==='none'||document.hidden) return; asOtroConsejo(true); },45000);
 }
+/* Estilos de la cara de Admirito (los mismos del menú de digitalavatar.ai). kiosk=1 oculta el menú de encima
+   de la cara en nube.html y best.html; en las demás páginas ese parámetro no hace nada (no controlamos el iframe). */
+var ASIST_ESTILOS={
+  nube:{n:'Nube', url:'https://digitalavatar.ai/nube.html?embed=1&langui=host&contract=20261016-180&v=20261021-assistants-1&kiosk=1'},
+  vectorial:{n:'Vectorial', url:'https://digitalavatar.ai/vectorial.html?embed=1&langui=host&kiosk=1'},
+  '2d':{n:'2D', url:'https://digitalavatar.ai/good.html?embed=1&langui=host&kiosk=1'},
+  '3d':{n:'3D', url:'https://digitalavatar.ai/better.html?embed=1&langui=host&kiosk=1'},
+  realista:{n:'Realista', url:'https://digitalavatar.ai/best.html?embed=1&langui=host&kiosk=1'},
+  metahuman:{n:'Metahuman', url:'https://digitalavatar.ai/metahuman.html?embed=1&langui=host&kiosk=1'}
+};
+function asUrlEstilo(L,a){
+  var e=ASIST.estilo||'nube';
+  if(e==='nube'||!ASIST_ESTILOS[e]){ var u=L.urlCara(a); return u.indexOf('kiosk=')<0 ? u+'&kiosk=1' : u.replace(/kiosk=[^&]*/,'kiosk=1'); }
+  return ASIST_ESTILOS[e].url;
+}
+function asPintarEstilos(){
+  var e=ASIST.estilo||'nube';
+  qsa('#asistEstilos [data-estilo]').forEach(function(b){ var on=b.getAttribute('data-estilo')===e; b.setAttribute('aria-checked',on?'true':'false'); });
+}
+function asCambiarEstilo(e){
+  if(!ASIST_ESTILOS[e]) return;
+  ASIST.estilo=e; asPintarEstilos();
+  if(ASIST.activo) asMostrar(ASIST.activo);
+}
 function asMostrar(id){
   asLib(function(L){
     var a=L.buscarAsistente(id); if(!a) return;
@@ -15296,7 +15334,7 @@ function asMostrar(id){
     if(ASIST.cargaTimer) clearTimeout(ASIST.cargaTimer);
     fr.addEventListener('load',function(){ carga.textContent=''; if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; } });
     ASIST.cargaTimer=setTimeout(function(){ if(carga.textContent) carga.textContent='La cara tarda en llegar; los consejos siguen funcionando.'; },9000);
-    fr.src=L.urlCara(a);
+    fr.src=asUrlEstilo(L,a); asPintarEstilos();
     cara.insertBefore(fr,carga);
     var abierta=w.style.display!=='none';
     w.style.display='flex';
@@ -15360,6 +15398,7 @@ function asCablear(){
   qs('#asistFin').addEventListener('click',asOcultar);
   qs('#asistOtro').addEventListener('click',function(){ asOtroConsejo(true); });
   qs('#asistElegir').addEventListener('click',function(){ openAsistentes(); });
+  qsa('#asistEstilos [data-estilo]').forEach(function(b){ if(b&&b.addEventListener) b.addEventListener('click',function(){ asCambiarEstilo(b.getAttribute('data-estilo')); }); });
   qs('[data-close="asistw"]',p).addEventListener('click',closeAsistentes);
   var mnp=qs('[data-min="asistw"]',p); if(mnp) mnp.addEventListener('click',function(){ minimize('asistw'); });
   makeDraggable(qs('.tb',p),p); if(typeof attachResize==='function') attachResize(p);

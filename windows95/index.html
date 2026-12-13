@@ -5091,6 +5091,9 @@ function endIconDrag(el){
   }
   // soltar en el escritorio: sale de la carpeta si venía de una
   var sp=escSnap(el,x,y); x=sp.left; y=sp.top;   // rejilla sin solapes (escritorio por usuario)
+  // Atajos Win95 (Carlos, 13-12-2026 16:32): un programa (o una demo) de una carpeta soltado en el escritorio crea un acceso directo;
+  // el original se queda en su carpeta. Los documentos y carpetas de usuario se siguen moviendo como antes.
+  if(cur&&el._def&&atajoEsPrograma(el._def)){ atajoCrear(atajoDestinoDeDef(el._def), x, y); return; }
   if(cur){
     if(el._def&&!canMoveDef(el._def)){ sfxDing(); if(el._def.remote) msgBox('Miscelánea','«'+el._def.label+'» es una comunicación del Consejo (solo lectura).\nCópiela (Copiar → Pegar) para tener una copia propia.','info'); else if(isMiscSysDoc(el._def)) msgBox('Miscelánea','«'+el._def.label+'» es un documento del Consejo (solo lectura).\nCópiela (Copiar → Pegar) para tener una copia propia.','info'); return; }
     moveItemTo(el, null, x, y);
@@ -5100,6 +5103,138 @@ function endIconDrag(el){
   markIconUserMoved(el);
   if(MODE==='interactive'){ saveIconLayout(); saveNoteDocs(); }
 }
+
+/* ---------- Atajos de escritorio al estilo Win95 (Carlos, 13-12-2026 16:32) ----------
+   Arrastrar un programa o una demo desde una carpeta (o desde Inicio → Programas / Documentos) y soltarlo en el escritorio
+   crea «Acceso directo a X» con la flechita de acceso directo. Doble clic lo lanza igual que el original. Se guarda en el
+   almacén del escritorio (localStorage, NOTE_STORE) junto con su posición. Se borra arrastrándolo a la Papelera o con botón
+   derecho → Eliminar (con confirmación); borrar el acceso directo nunca toca el original. */
+function atajoEsPrograma(d){
+  if(!d) return false;
+  if(d.kind==='app'||d.kind==='drive'||d.kind==='control') return true;
+  if(d.atajo||d.demo) return true;
+  if(d.kind==='shortcut') return false;
+  return !canMoveDef(d);
+}
+function atajoDestinoDeDef(d){
+  if(d.atajo&&typeof d.atajo==='object') return JSON.parse(JSON.stringify(d.atajo));
+  if(d.kind==='shortcut'&&d.target){ var t=JSON.parse(JSON.stringify(d.target)); t.name=t.name||d.label; t.ico=t.ico||d.ico; return t; }
+  if(d.kind==='app'||(d.app&&!d.kind)) return {type:'app',app:d.app||d.id,ico:d.ico||d.id,name:d.label||d.name};
+  return {type:'item',itemId:d.id||d.docId,ico:d.ico||(d.kind==='folder'?'folder':'txt'),name:d.label||d.name};
+}
+function atajoNombreLibre(base){
+  var name=base, n=1;
+  function usado(nm){ for(var k in FS){ if(FS[k]&&!FS[k].parent&&(FS[k].name===nm||FS[k].label===nm)) return true; } return false; }
+  while(usado(name)){ n++; name=base+' ('+n+')'; }
+  return name;
+}
+function atajoCrear(target, x, y){
+  if(!target) return null;
+  var nombre=target.name||'elemento';
+  var label=atajoNombreLibre('Acceso directo a '+nombre);
+  var it={mtime:Date.now(),id:nextItemId('lnk'),kind:'shortcut',label:label,name:label,ico:target.ico||'docs',parent:null,
+    left:Math.round(clamp(x,0,DESK_W-72)),top:Math.round(clamp(y,0,DESK_H-48)),target:target,atajoEscritorio:true};
+  registerItem(it);
+  var el=addIcon(it, desk);
+  saveNoteDocs();
+  if(el) selectIcon(el);
+  return el;
+}
+function atajoLanzarEspecial(t){
+  if(!t) return false;
+  if(t.type==='start'){
+    var p=startPrograms().filter(function(q){ return q.id===t.id; })[0];
+    if(p&&p.fn){ p.fn(); return true; }
+    return false;
+  }
+  if(t.type==='demo'){
+    var d=startDemoShortcuts().filter(function(q){ return q.id===t.id; })[0];
+    if(!d&&t.id) d={id:t.id,name:t.name,url:t.url,action:t.action};
+    if(d){ openStartDemo(d); return true; }
+    return false;
+  }
+  return false;
+}
+(function(){
+  var orig=openShortcut;
+  openShortcut=function(d){
+    var t=d&&d.target;
+    if(t&&(t.type==='start'||t.type==='demo')){ if(!atajoLanzarEspecial(t)){ sfxDing(); msgBox('Acceso directo','No se encuentra el destino de «'+d.label+'».','warn'); } return; }
+    return orig(d);
+  };
+})();
+/* Arrastre desde el menú Inicio (Programas y Documentos = demos) con eventos de puntero; funciona en Firefox. */
+var ATAJO_MENU=null, ATAJO_MENU_SUPRIMIR=false;
+function atajoMenuDestino(it){
+  var sub=qs('#sub'), kind=sub?sub.getAttribute('data-kind'):'';
+  var id=it.getAttribute('data-app'); if(!id||it.classList.contains('dis')) return null;
+  var lab=(it.lastChild&&it.lastChild.textContent)||id;
+  var sp=it.querySelector('[data-ico]'), ico=sp?sp.getAttribute('data-ico'):'txt';
+  if(kind==='programs'){
+    var p=startPrograms().filter(function(q){ return q.id===id; })[0]; if(!p) return null;
+    if(['readme','amp','browser','p2p','media','inbox','director','ssaver','chat'].indexOf(id)>=0) return {type:'app',app:id,ico:ico,name:lab};
+    return {type:'start',id:id,ico:ico,name:lab};
+  }
+  if(kind==='docs'){
+    var d=startDemoShortcuts().filter(function(q){ return q.id===id; })[0]; if(!d) return null;
+    return {type:'demo',id:d.id,ico:ico||d.ico,name:lab,url:d.url||'',action:d.action||null};
+  }
+  return null;
+}
+function atajoMenuSobreEscritorio(e){
+  var h=document.elementFromPoint(e.clientX,e.clientY); if(!h) return null;
+  if(h.closest('#smenu,#sub,#taskbar')) return null;
+  var ic=h.closest('.icon');
+  if(ic&&ic._def&&ic.id==='ic-trash') return 'trash';
+  if(h.closest('.win,.skin,.foldwin')) return null;
+  if(desk.contains(h)||h===stage) return 'desk';
+  return null;
+}
+function atajoMenuFantasma(m,e){
+  if(!m.ghost){
+    var g=document.createElement('div'); g.className='icon dragging atajo-fantasma';
+    g.innerHTML=m.it.querySelector('span[data-ico]')?m.it.querySelector('span[data-ico]').innerHTML:'';
+    var sp=document.createElement('span'); sp.textContent=m.target.name||''; g.appendChild(sp);
+    g.style.cssText+=';position:absolute;pointer-events:none;opacity:.75;z-index:99999';
+    desk.appendChild(g); m.ghost=g;
+  }
+  var r=desk.getBoundingClientRect();
+  m.ghost.style.left=Math.round((e.clientX-r.left)/SCALE-36)+'px';
+  m.ghost.style.top=Math.round((e.clientY-r.top)/SCALE-16)+'px';
+}
+function atajoMenuFin(quitar){
+  var m=ATAJO_MENU; ATAJO_MENU=null;
+  if(m&&m.ghost&&m.ghost.parentNode) m.ghost.parentNode.removeChild(m.ghost);
+  return m;
+}
+document.addEventListener('pointerdown',function(e){
+  if(e.button!==0) return;
+  var it=e.target&&e.target.closest?e.target.closest('#sub .mi'):null; if(!it) return;
+  var t=atajoMenuDestino(it); if(!t) return;
+  ATAJO_MENU={it:it,target:t,x:e.clientX,y:e.clientY,drag:false,id:e.pointerId};
+},true);
+document.addEventListener('pointermove',function(e){
+  var m=ATAJO_MENU; if(!m||m.id!==e.pointerId) return;
+  if(!m.drag&&Math.abs(e.clientX-m.x)+Math.abs(e.clientY-m.y)>6){ m.drag=true; try{ m.it.setPointerCapture(e.pointerId); }catch(_){} }
+  if(m.drag){ e.preventDefault(); atajoMenuFantasma(m,e); }
+},true);
+document.addEventListener('pointerup',function(e){
+  var m=ATAJO_MENU; if(!m||m.id!==e.pointerId) return;
+  atajoMenuFin();
+  if(!m.drag) return;
+  ATAJO_MENU_SUPRIMIR=true; setTimeout(function(){ ATAJO_MENU_SUPRIMIR=false; },80);
+  if(atajoMenuSobreEscritorio(e)!=='desk') return;
+  var r=desk.getBoundingClientRect();
+  var x=(e.clientX-r.left)/SCALE-36, y=(e.clientY-r.top)/SCALE-16;
+  var sp=escSnap(null,x,y);
+  closeStart();
+  atajoCrear(m.target, sp.left, sp.top);
+},true);
+document.addEventListener('pointercancel',function(){ atajoMenuFin(); },true);
+document.addEventListener('click',function(e){
+  if(ATAJO_MENU_SUPRIMIR&&e.target&&e.target.closest&&e.target.closest('#sub .mi')){ e.preventDefault(); e.stopPropagation(); ATAJO_MENU_SUPRIMIR=false; }
+},true);
+
 function markIconUserMoved(el){
   if(!el) return;
   if(el._def) el._def.userMoved=true;
@@ -16575,7 +16710,7 @@ function asDespachar(r){
 }
 function fillStartSub(kind){
   var sub=qs('#sub'); if(!sub) return;
-  sub.innerHTML='';
+  sub.innerHTML=''; sub.setAttribute('data-kind',kind||'');
   function item(ico,label,fn,dis,app,shortcut){
     var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
     if(app) it.setAttribute('data-app',app);

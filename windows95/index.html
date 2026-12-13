@@ -1066,6 +1066,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #sincroph .sp-estado b{display:inline-block;min-width:72px}
 #sincroph .sp-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #sincroph .sp-log{color:#404040;margin:2px 0 0;line-height:13px;min-height:26px}
+#demozap.dlg .body{display:block;padding:8px 10px 6px;overflow:auto;height:calc(100% - 22px);box-sizing:border-box}
+#demozap .dz-huecos{max-height:none;overflow:visible}
+#demozap .dz-cmd{display:block;white-space:pre-wrap}
 #demozap .dz-intro{margin:0 0 6px;line-height:14px}
 #demozap .dz-huecos{margin:0 0 8px;padding-left:18px;max-height:210px;overflow:auto}
 #demozap .dz-huecos li{margin:0 0 5px;line-height:14px}
@@ -4425,6 +4428,7 @@ function abrirIdeasConsejo(){
   return window.__win95IdeasTag.abrir();
 }
 function makeDraggable(handle,win){
+  if(!handle||handle._wmDrag) return; handle._wmDrag=true;
   var sx,sy,ox,oy,id=null;
   handle.addEventListener('pointerdown',function(e){ if(e.target.closest('.x,.sbx')) return; if(win.classList.contains('max')){ focusWin(win); return; } id=e.pointerId; try{ handle.setPointerCapture(id); }catch(_){} sx=e.clientX; sy=e.clientY; ox=win.offsetLeft; oy=win.offsetTop; focusWin(win); var sn=win95SnapCtl(); if(sn) sn.dragStart(win,e); });
   handle.addEventListener('pointermove',function(e){ if(id!==e.pointerId) return; var sn=win95SnapCtl(); if(sn&&sn.dragMove(win,e)){ sx=e.clientX; sy=e.clientY; ox=win.offsetLeft; oy=win.offsetTop; } win.style.left=Math.round(clampWinLeft(ox+(e.clientX-sx)/SCALE,win.offsetWidth))+'px'; win.style.top=Math.round(clamp(oy+(e.clientY-sy)/SCALE,0,DESK_TOP_MAX))+'px'; });
@@ -4626,6 +4630,105 @@ function attachResize(win){
   document.addEventListener('pointermove',move);
   document.addEventListener('pointerup',end);
   document.addEventListener('pointercancel',end);
+}
+/* ── Gestor común de ventanas (Carlos, 13-dic-2026 14:04): «la demo zapatillas no se deja cerrar la ventana ni redimensionarla,
+   tenemos que asegurarnos de que todas funcionan». Todas las ventanas Win95 (.win / .skin con barra de título), estén dentro o fuera
+   de #desk y se creen al arrancar o después (demos de Admirito, Calendario, Admirito, diálogos…), quedan con:
+   arrastre por la barra, redimensionado por bordes y asa, × (cerrar), _ (minimizar) y entrada en la barra de tareas.
+   No pisa lo que cada ventana ya hace: solo actúa si el botón no ha hecho nada (la ventana sigue visible / sin tarea). ── */
+var WM_NO_WIN={smenu:1,sub:1,dmenu:1,dmenu2:1,imenu:1,tbmenu:1,volpop:1};
+function wmEsVentana(w){
+  if(!w||!w.classList||!(w.classList.contains('win')||w.classList.contains('skin'))) return false;
+  if(w.classList.contains('cmenu')||WM_NO_WIN[w.id]) return false;
+  if(w.parentNode&&w.parentNode.closest&&w.parentNode.closest('.win.cmenu, .dynmenu')) return false;
+  return !!qs('.tb, .atb',w);
+}
+function wmVisible(w){ return !!w && w.isConnected!==false && getComputedStyle(w).display!=='none' && !w.hidden; }
+function wmClave(w,btn){
+  for(var k in TASKS){ var t=TASKS[k]; if(t&&t.wins&&t.wins.indexOf(w)>=0) return k; }
+  var a=btn&&(btn.getAttribute('data-close')||btn.getAttribute('data-min'));
+  return a||w.id||'';
+}
+function wmTitulo(w){ var t=qs('.tb .t, .atb b',w); return ((t&&t.textContent)||w.getAttribute('aria-label')||w.id||'Ventana').trim(); }
+function wmBotones(w){
+  var tb=qs('.tb, .atb',w); if(!tb) return {cerrar:null,min:null};
+  var cerrar=null,min=null;
+  qsa('.x, .sbx',tb).forEach(function(b){
+    var tx=(b.textContent||'').trim();
+    if(!cerrar&&(b.hasAttribute('data-close')||b.id==='ampClose'||tx==='×'||tx==='x'||tx==='X')) cerrar=b;
+    if(!min&&(b.hasAttribute('data-min')||b.id==='ampMin'||tx==='_')) min=b;
+  });
+  if(!cerrar){ var c=qs('[data-cal="close"]',tb); if(c) cerrar=c; }
+  if(!min){ var m=qs('[data-cal="min"]',tb); if(m) min=m; }
+  return {cerrar:cerrar,min:min};
+}
+function wmPreparar(w){
+  if(!wmEsVentana(w)) return;
+  var tb=qs('.tb, .atb',w);
+  if(tb&&!tb._wmDrag){
+    try{ if(typeof isAmpWin==='function'&&isAmpWin(w)&&typeof makeAmpDraggable==='function') makeAmpDraggable(tb,w); else makeDraggable(tb,w); }catch(e){}
+  }
+  if(!w._rz){ try{ attachResize(w); }catch(e){} }
+  if(!w._wmFocus){ w._wmFocus=true; w.addEventListener('pointerdown',function(){ try{ focusWin(w); }catch(e){} }); }
+  /* Botones que faltan en la barra de título: se añaden como en las demás ventanas. */
+  var b=wmBotones(w), cerrar=b.cerrar;
+  if(!b.min&&cerrar){
+    var m=document.createElement('span'); m.className=cerrar.classList.contains('sbx')?'sbx':'x'; m.textContent='_';
+    m.setAttribute('data-min',w.id||''); m.setAttribute('data-wm-min','1'); m.title='Minimizar';
+    cerrar.parentNode.insertBefore(m,cerrar);
+  }
+  if(!cerrar){
+    var x=document.createElement('span'); x.className='x gap'; x.textContent='×'; x.setAttribute('data-close',w.id||''); x.title='Cerrar';
+    tb.appendChild(x);
+  }
+  /* Visible y sin entrada en la barra de tareas: se le da una. */
+  if(wmVisible(w)){
+    var k=wmClave(w,null);
+    if(k&&!TASKS[k]&&w.id){ try{ addTask(w.id,wmTitulo(w),'info',[w]); }catch(e){} }
+  }
+}
+function wmRevisarTodo(){ qsa('.win, .skin').forEach(wmPreparar); }
+function wmCerrarGenerico(w,btn){
+  var k=wmClave(w,btn);
+  w.style.display='none';
+  if(w.classList.contains('max')&&typeof winRestore==='function'){ try{ winRestore(w); }catch(e){} }
+  if(k) removeTask(k);
+}
+function wmClickBoton(e){
+  var btn=e.target&&e.target.closest&&e.target.closest('.x, .sbx');
+  if(!btn) return;
+  var w=btn.closest('.win, .skin');
+  if(!wmEsVentana(w)) return;
+  var tb=btn.closest('.tb, .atb'); if(!tb||tb.parentNode!==w&&!w.contains(tb)) return;
+  if(btn.hasAttribute('data-max')||btn.id==='ampMax'||btn.id==='ampShade') return;
+  var b=wmBotones(w);
+  var esCerrar=btn===b.cerrar, esMin=btn===b.min;
+  if(!esCerrar&&!esMin) return;
+  setTimeout(function(){
+    if(esCerrar){
+      var k=wmClave(w,btn);
+      if(wmVisible(w)) wmCerrarGenerico(w,btn);
+      else if(k&&TASKS[k]&&TASKS[k].wins&&TASKS[k].wins.every(function(x){ return !wmVisible(x); })) removeTask(k);
+    } else if(esMin){
+      if(wmVisible(w)){
+        var k2=wmClave(w,btn);
+        if(!k2) return;
+        if(!TASKS[k2]) addTask(k2,wmTitulo(w),'info',[w]);
+        minimize(k2);
+      }
+    }
+  },0);
+}
+function wmArrancar(){
+  if(document._wmArrancado) return; document._wmArrancado=true;
+  wmRevisarTodo();
+  document.addEventListener('click',wmClickBoton,false);
+  if(typeof MutationObserver==='function'){
+    var pend=false;
+    new MutationObserver(function(){ if(pend) return; pend=true; setTimeout(function(){ pend=false; wmRevisarTodo(); },60); })
+      .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class','hidden']});
+  }
+  setInterval(wmRevisarTodo,1500);
 }
 function wireWinResize(){ qsa('#desk > .win, #desk > .skin').forEach(attachResize); qsa('.win').forEach(function(w){ if(!w.closest('#desk')&&w.id&&qs('.tb [data-max]',w)) attachResize(w); }); }
 
@@ -17313,7 +17416,7 @@ function init(){
 
   // ventanas
   qsa('#desk > .win, #desk > .skin').forEach(function(w){ w.addEventListener('pointerdown',function(){ focusWin(w); }); var h=qs('.tb,.atb',w); if(h){ if(isAmpWin(w)) makeAmpDraggable(h,w); else makeDraggable(h,w); } });
-  wireWinChrome(); wireWinResize(); wireShutdownDlg();
+  wireWinChrome(); wireWinResize(); wireShutdownDlg(); wmArrancar();
   window.addEventListener('pagehide',function(){ if(MODE==='interactive') saveIconLayout(); });
   window.addEventListener('beforeunload',function(){ if(MODE==='interactive') saveIconLayout(); });
   qs('[data-close="note"]').addEventListener('click',closeNote);

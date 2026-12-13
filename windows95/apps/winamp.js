@@ -843,6 +843,7 @@ function dockAmpOnOpen(){
   layoutAllAmp();
 }
 function makeAmpDraggable(handle,win){
+  if(!handle||handle._wmDrag) return; handle._wmDrag=true;
   var sx,sy,ox,oy,pid=null,start=null,movingKids=null;
   var undockArmed=false;
   handle.addEventListener('pointerdown',function(e){

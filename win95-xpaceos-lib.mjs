@@ -1,0 +1,277 @@
+/**
+ * win95-xpaceos-lib.mjs — XpaceOS: elementos IoT desde los gemelos digitales de ainimation.studio y su
+ * disposición «como pantallas de un sistema operativo» (Carlos, 13-12-2026 16:32).
+ *
+ * ── De dónde salen los gemelos ───────────────────────────────────────────────────────────────────
+ *   Fuente viva: GEMELOS_URL = https://www.ainimation.studio/digital-twins/catalogue.json
+ *   (pública, JSON, Access-Control-Allow-Origin: *; en el repo csilvasantin/ainimation es
+ *   digital-twins/catalogue.json). Si no se puede leer, se usa la copia GEMELOS_COPIA_URL
+ *   (/windows95/xpaceos-gemelos-copia.json), sacada del mismo catalogue.json (commit 8d8e04a del repo
+ *   ainimation, catálogo «updated» 2026-11-27) y que dice su origen dentro.
+ *   Nunca se inventan especificaciones: si un gemelo no trae resolución en el catálogo, el elemento
+ *   queda con resolucion:null («resolución desconocida») y se puede escribir a mano en XpaceOS.
+ *
+ * ── Disposición (por Xpace) ──────────────────────────────────────────────────────────────────────
+ *   Disposicion = { v:1, xpace, elementos: ElementoD[] }
+ *   ElementoD   = { id, tipo, nombre, gemelo|null, resolucion|null, rot:0|90, x, y, principal }
+ *     x, y       esquina superior izquierda en píxeles del «escritorio virtual» (como en Pantallas de macOS).
+ *     rot        90 gira el elemento (intercambia ancho y alto).
+ *     El elemento «navegador-0» (este navegador) siempre está, toma su resolución viva y no se quita.
+ *   Se guarda en localStorage con la clave DISPOSICION_LS_PREFIJO + id del Xpace.
+ *
+ * Funciones puras (sin DOM); la ventana vive en windows95/index.html + /win95-xpaceos-ui.mjs.
+ */
+export const GEMELOS_URL = "https://www.ainimation.studio/digital-twins/catalogue.json";
+export const GEMELOS_COPIA_URL = "/windows95/xpaceos-gemelos-copia.json";
+export const GEMELOS_FUENTE_TEXTO = "ainimation.studio → Digital Twins (catalogue.json)";
+export const DISPOSICION_LS_PREFIJO = "admira-win95-xpaceos-disposicion:";
+export const ID_NAVEGADOR_EL = "navegador-0";
+/** Tamaño con el que se dibuja un elemento sin resolución conocida (solo para dibujar; no es un dato). */
+export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
+/** Los tres de la «Configuración básica» de Carlos: este navegador (monitor) + iPhone Duo + Samsung Fold. */
+export const BASICA_GEMELOS = ["iphone-duo-fisico", "samsung-fold"];
+
+const ID_OK = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const entero = (n) => (Number.isFinite(+n) && +n > 0 ? Math.round(+n) : 0);
+const texto = (s, max) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Tipo de elemento a partir del id del gemelo (el catálogo no trae «tipo»). */
+export function tipoDeGemelo(id) {
+  const s = String(id || "");
+  if (/watch/.test(s)) return "reloj";
+  if (/iphone|fold|galaxy|phone/.test(s)) return "movil";
+  if (/eink/.test(s)) return "pantalla";
+  if (/stream-deck|galleon/.test(s)) return "teclado";
+  if (/^admiranext/.test(s)) return "ventilador";
+  if (/taza/.test(s)) return "taza";
+  return "otro";
+}
+
+/** Resolución tal como viene en el catálogo: {width,height} o lcd:[w,h]; si no, null (desconocida). */
+export function resolucionDeGemelo(screen) {
+  if (!screen || typeof screen !== "object") return null;
+  if (entero(screen.width) && entero(screen.height)) return { ancho: entero(screen.width), alto: entero(screen.height) };
+  if (Array.isArray(screen.lcd) && entero(screen.lcd[0]) && entero(screen.lcd[1])) return { ancho: entero(screen.lcd[0]), alto: entero(screen.lcd[1]) };
+  return null;
+}
+
+/** Lee el catalogue.json de ainimation.studio (o su copia) y devuelve los gemelos normalizados. */
+export function normalizarCatalogo(json, fuente) {
+  const cat = json && json.catalogo ? json.catalogo : json;
+  const objs = cat && Array.isArray(cat.objects) ? cat.objects : [];
+  const gemelos = [];
+  const vistos = new Set();
+  for (const o of objs) {
+    if (!o || !ID_OK.test(String(o.id || "")) || vistos.has(o.id)) continue;
+    const nombre = texto(o.name, 80); if (!nombre) continue;
+    vistos.add(o.id);
+    const grupo = Array.isArray(o.devices) ? o.devices.filter((d) => ID_OK.test(String(d))) : null;
+    gemelos.push({
+      id: o.id, nombre, tipo: grupo && grupo.length ? "grupo" : tipoDeGemelo(o.id),
+      resolucion: resolucionDeGemelo(o.screen), url: typeof o.url === "string" && /^https:\/\//.test(o.url) ? o.url : "",
+      dispositivos: grupo && grupo.length ? grupo : null,
+    });
+  }
+  return { gemelos, actualizado: cat && /^\d{4}-\d{2}-\d{2}$/.test(String(cat.updated || "")) ? cat.updated : "", fuente: fuente || "" };
+}
+
+/** Carga los gemelos: primero la fuente viva, luego la copia. fetcher = fetch inyectable. Nunca lanza. */
+export async function cargarGemelos(fetcher, opciones) {
+  const urls = [[(opciones && opciones.url) || GEMELOS_URL, "vivo"], [(opciones && opciones.copia) || GEMELOS_COPIA_URL, "copia"]];
+  for (const [url, fuente] of urls) {
+    try {
+      const r = await fetcher(url, { cache: "no-store", credentials: "omit", headers: { accept: "application/json" } });
+      if (!r || !r.ok) continue;
+      const n = normalizarCatalogo(await r.json(), fuente);
+      if (n.gemelos.length) return n;
+    } catch (_) {}
+  }
+  return { gemelos: [], actualizado: "", fuente: "ninguna" };
+}
+
+/** Ancho y alto efectivos (girado si rot=90). desconocido=true si no hay resolución. */
+export function tamano(el) {
+  const r = el && el.resolucion && entero(el.resolucion.ancho) && entero(el.resolucion.alto) ? el.resolucion : null;
+  const base = r || TAM_DESCONOCIDO;
+  const giro = el && el.rot === 90;
+  return { w: giro ? base.alto : base.ancho, h: giro ? base.ancho : base.alto, desconocido: !r };
+}
+export function orientacionD(el) { const t = tamano(el); return t.desconocido ? null : t.h > t.w ? "vertical" : "horizontal"; }
+
+function elNavegador(medida) {
+  const m = medida || {};
+  return { id: ID_NAVEGADOR_EL, tipo: "pantalla", nombre: "Este navegador", gemelo: null,
+    resolucion: entero(m.ancho) && entero(m.alto) ? { ancho: entero(m.ancho), alto: entero(m.alto) } : null, rot: 0, x: 0, y: 0, principal: true };
+}
+
+/** Elemento de disposición a partir de un gemelo (copia su resolución del catálogo, o null). */
+export function elementoDeGemelo(g, idsUsados) {
+  const usados = idsUsados || new Set();
+  let id = "g-" + g.id, n = 2;
+  while (usados.has(id)) id = "g-" + g.id + "-" + n++;
+  return { id, tipo: g.tipo === "grupo" ? "otro" : g.tipo, nombre: g.nombre, gemelo: g.id,
+    resolucion: g.resolucion ? { ancho: g.resolucion.ancho, alto: g.resolucion.alto } : null, rot: 0, x: 0, y: 0, principal: false };
+}
+
+/** Caja que envuelve todos los elementos. */
+export function cajaTotal(els) {
+  if (!els || !els.length) return { x: 0, y: 0, w: 0, h: 0 };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of els) { const t = tamano(e); x0 = Math.min(x0, e.x); y0 = Math.min(y0, e.y); x1 = Math.max(x1, e.x + t.w); y1 = Math.max(y1, e.y + t.h); }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Coloca un elemento nuevo a la derecha de todo, alineado abajo con el principal (como un móvil junto al monitor). */
+export function colocarALaDerecha(els, nuevo) {
+  const caja = cajaTotal(els);
+  const p = els.find((e) => e.principal) || els[0];
+  const t = tamano(nuevo);
+  const base = p ? p.y + tamano(p).h : 0;
+  return { ...nuevo, x: els.length ? caja.x + caja.w : 0, y: els.length ? base - t.h : 0 };
+}
+
+export function solapan(a, b) {
+  const ta = tamano(a), tb = tamano(b);
+  return a.x < b.x + tb.w && b.x < a.x + ta.w && a.y < b.y + tb.h && b.y < a.y + ta.h;
+}
+
+/**
+ * Imán de bordes: dado el elemento id movido a (x,y), alinea sus bordes con los de los vecinos
+ * (izq/der/arriba/abajo, pegados o enrasados) si quedan a menos de «umbral» píxeles virtuales.
+ */
+export function encajar(els, id, x, y, umbral) {
+  const yo = els.find((e) => e.id === id); if (!yo) return { x, y };
+  const t = tamano(yo); const u = umbral > 0 ? umbral : 0;
+  let bx = { d: u + 1, v: x }, by = { d: u + 1, v: y };
+  for (const o of els) {
+    if (o.id === id) continue;
+    const to = tamano(o);
+    for (const c of [o.x, o.x + to.w, o.x - t.w, o.x + to.w - t.w]) { const d = Math.abs(c - x); if (d <= u && d < bx.d) bx = { d, v: c }; }
+    for (const c of [o.y, o.y + to.h, o.y - t.h, o.y + to.h - t.h]) { const d = Math.abs(c - y); if (d <= u && d < by.d) by = { d, v: c }; }
+  }
+  return { x: Math.round(bx.v), y: Math.round(by.v) };
+}
+
+/** Mueve un elemento (con imán); si queda encima de otro, no se mueve (como en Pantallas del sistema). */
+export function mover(disp, id, x, y, umbral) {
+  const els = disp.elementos;
+  const p = encajar(els, id, x, y, umbral);
+  const prueba = els.map((e) => (e.id === id ? { ...e, x: p.x, y: p.y } : e));
+  const yo = prueba.find((e) => e.id === id);
+  if (!yo || prueba.some((o) => o.id !== id && solapan(yo, o))) return { ...disp, ok: false };
+  return { ...disp, elementos: prueba, ok: true };
+}
+
+export function anadirGemelo(disp, g, catalogo) {
+  const usados = new Set(disp.elementos.map((e) => e.id));
+  const lista = g.tipo === "grupo" && g.dispositivos ? g.dispositivos.map((id) => (catalogo || []).find((x) => x.id === id)).filter(Boolean) : [g];
+  let els = disp.elementos.slice();
+  for (const gg of lista) { const nuevo = colocarALaDerecha(els, elementoDeGemelo(gg, usados)); usados.add(nuevo.id); els.push(nuevo); }
+  return { ...disp, elementos: els };
+}
+
+export function quitar(disp, id) {
+  if (id === ID_NAVEGADOR_EL) return disp;
+  let els = disp.elementos.filter((e) => e.id !== id);
+  if (!els.some((e) => e.principal) && els.length) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
+  return { ...disp, elementos: els };
+}
+
+export function marcarPrincipal(disp, id) {
+  if (!disp.elementos.some((e) => e.id === id)) return disp;
+  return { ...disp, elementos: disp.elementos.map((e) => ({ ...e, principal: e.id === id })) };
+}
+
+/** Gira 90° (intercambia ancho y alto). Si al girar pisa a otro, se corre a la derecha de todo. */
+export function girar(disp, id) {
+  const els = disp.elementos.map((e) => (e.id === id ? { ...e, rot: e.rot === 90 ? 0 : 90 } : e));
+  const yo = els.find((e) => e.id === id);
+  if (yo && els.some((o) => o.id !== id && solapan(yo, o))) {
+    const resto = els.filter((e) => e.id !== id);
+    return { ...disp, elementos: resto.concat(colocarALaDerecha(resto, yo)) };
+  }
+  return { ...disp, elementos: els };
+}
+
+/** Escribe a mano la resolución de un elemento sin ella (o la corrige); null la deja desconocida. */
+export function fijarResolucion(disp, id, ancho, alto) {
+  const a = entero(ancho), b = entero(alto);
+  return { ...disp, elementos: disp.elementos.map((e) => (e.id === id && e.id !== ID_NAVEGADOR_EL ? { ...e, resolucion: a && b ? { ancho: a, alto: b } : null } : e)) };
+}
+
+/** Disposición inicial de un Xpace: este navegador y, si es externo, sus elementos en fila. */
+export function disposicionInicial(xpaceId, medida, elementosXpace) {
+  let els = [elNavegador(medida)];
+  if (xpaceId !== "navegador") {
+    els = [];
+    (elementosXpace || []).forEach((e, i) => {
+      const n = { id: "x-" + i, tipo: e.tipo, nombre: e.nombre, gemelo: null, resolucion: e.resolucion ? { ancho: e.resolucion.ancho, alto: e.resolucion.alto } : null, rot: e.orientacion === "vertical" && e.resolucion && e.resolucion.ancho > e.resolucion.alto ? 90 : 0, x: 0, y: 0, principal: i === 0 };
+      els.push(i ? colocarALaDerecha(els, n) : n);
+    });
+  }
+  return { v: 1, xpace: xpaceId, elementos: els };
+}
+
+/** «Configuración básica»: monitor (este navegador) + iPhone Duo + Samsung Fold, con datos del catálogo. */
+export function configuracionBasica(medida, gemelos) {
+  let d = disposicionInicial("navegador", medida);
+  const faltan = [];
+  for (const id of BASICA_GEMELOS) {
+    const g = (gemelos || []).find((x) => x.id === id);
+    if (g) d = anadirGemelo(d, g, gemelos); else faltan.push(id);
+  }
+  return { disp: d, faltan };
+}
+
+/** El navegador siempre está y con su resolución viva. */
+export function conNavegadorVivo(disp, medida) {
+  const nav = elNavegador(medida);
+  const hay = disp.elementos.find((e) => e.id === ID_NAVEGADOR_EL);
+  if (!hay) {
+    if (disp.xpace !== "navegador") return disp;
+    const els = disp.elementos.map((e) => ({ ...e, principal: false }));
+    return { ...disp, elementos: [{ ...nav, principal: true }].concat(els) };
+  }
+  return { ...disp, elementos: disp.elementos.map((e) => (e.id === ID_NAVEGADOR_EL ? { ...e, resolucion: nav.resolucion, nombre: nav.nombre, tipo: "pantalla", gemelo: null } : e)) };
+}
+
+function limpiarD(e) {
+  if (!e || !ID_OK.test(String(e.id || ""))) return null;
+  const r = e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto) ? { ancho: entero(e.resolucion.ancho), alto: entero(e.resolucion.alto) } : null;
+  return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
+    gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
+    x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
+}
+
+export function leerDisposicion(storage, xpaceId) {
+  try {
+    const j = JSON.parse((storage && storage.getItem(DISPOSICION_LS_PREFIJO + xpaceId)) || "null");
+    if (!j || !Array.isArray(j.elementos)) return null;
+    const els = j.elementos.map(limpiarD).filter(Boolean).slice(0, 24);
+    if (!els.length) return null;
+    if (!els.some((e) => e.principal)) els[0].principal = true;
+    return { v: 1, xpace: xpaceId, elementos: els };
+  } catch (_) { return null; }
+}
+export function guardarDisposicion(storage, disp) {
+  try {
+    if (!storage || !disp || !ID_OK.test(String(disp.xpace))) return false;
+    const els = disp.elementos.map((e) => (e.id === ID_NAVEGADOR_EL ? { ...e, resolucion: null } : e));   // la del navegador es viva: no se guarda
+    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: 1, xpace: disp.xpace, elementos: els }));
+    return true;
+  } catch (_) { return false; }
+}
+
+/** Numera como el sistema: el principal es el 1 y luego de izquierda a derecha. */
+export function numerar(els) {
+  const orden = els.slice().sort((a, b) => (b.principal - a.principal) || (a.x - b.x) || (a.y - b.y));
+  const m = {}; orden.forEach((e, i) => { m[e.id] = i + 1; }); return m;
+}
+
+/** Escala para que todo quepa en un área de W×H píxeles con margen. */
+export function escalaPara(els, W, H, margen) {
+  const c = cajaTotal(els); const m = margen == null ? 16 : margen;
+  if (!c.w || !c.h || W <= 2 * m || H <= 2 * m) return { k: 0.1, ox: m, oy: m };
+  const k = Math.min((W - 2 * m) / c.w, (H - 2 * m) / c.h);
+  return { k, ox: Math.round((W - c.w * k) / 2 - c.x * k), oy: Math.round((H - c.h * k) / 2 - c.y * k) };
+}

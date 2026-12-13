@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-cajas';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-cruz';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1604,7 +1604,7 @@ export function alternarMisionMax(doc, root) {
   capa.setAttribute('role', 'dialog');
   capa.setAttribute('aria-label', 'Misión de la idea, a pantalla completa');
   capa.tabIndex = -1;
-  capa.innerHTML = '<div class="mac-idea-max-cuerpo"></div><div class="mac-idea-max-pie"><span class="mac-idea-max-idea"></span><span class="mac-idea-max-ayuda">Doble clic o Esc para volver</span></div><button type="button" class="mac-idea-max-volver" data-en="Back">Volver</button>';
+  capa.innerHTML = '<div class="mac-idea-max-cuerpo"></div><div class="mac-idea-max-pie"><span class="mac-idea-max-idea"></span><span class="mac-idea-max-ayuda">Doble clic o Esc para volver</span></div><button type="button" class="mac-idea-caja-cruz mac-idea-max-cerrar" title="Cerrar (Volver)" aria-label="Cerrar (Volver)">×</button>';
   const cuerpo = capa.querySelector('.mac-idea-max-cuerpo');
   const idea = capa.querySelector('.mac-idea-max-idea');
   dentro.appendChild(capa);
@@ -1616,7 +1616,7 @@ export function alternarMisionMax(doc, root) {
     const v = equipoIdea ? equipoIdea.cache.get(String(p.id)) : null;
     const h = maximizadaHtml(v);
     if (cuerpo.__html !== h) { cuerpo.innerHTML = h; cuerpo.__html = h; }
-    const t = rep.texto();
+    const t = leyendaSinIcono(rep.texto());
     if (idea.textContent !== t) idea.textContent = t;
     if (equipoIdea && equipoIdea.pedir) equipoIdea.pedir(false);
   };
@@ -1640,7 +1640,7 @@ export function alternarMisionMax(doc, root) {
     if (misionMax && misionMax.capa === capa) misionMax = null;
   };
   capa.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); cerrar(); });
-  capa.addEventListener('click', (e) => { e.stopPropagation(); if (e.target && e.target.closest && e.target.closest('.mac-idea-max-volver')) cerrar(); });
+  capa.addEventListener('click', (e) => { e.stopPropagation(); if (e.target && e.target.closest && e.target.closest('.mac-idea-max-cerrar')) cerrar(); });
   doc.addEventListener('keydown', teclas, true);
   if (rep.alCambiar) quitar = rep.alCambiar(pintar);
   reloj = setInterval(() => { if (!pantallaCompleta && !mediaPantalla && root && !ideaEnPantallaBarra(root)) { cerrar(); return; } pintar(); }, 700);
@@ -1648,6 +1648,54 @@ export function alternarMisionMax(doc, root) {
   misionMax = { cerrar, capa };
   pintar();
   try { capa.focus({ preventScroll: true }); } catch (_) {}
+}
+
+// ── Cruz para cerrar las cajas del consejero (Carlos, 13-dic-2026 09:21) ──
+// Todas las cajas RESPONSABLE / MISIÓN llevan una × retro. En el PREVIEW y en la pantalla completa la × oculta esa caja y se recuerda
+// en localStorage; en su lugar queda un botoncito retro («RESPONSABLE» / «MISIÓN») para volver a mostrarla. En la misión maximizada la × = «Volver».
+export const CAJA_OCULTA_LS = 'admira:mac-idea:caja-oculta:';
+export function cajaOcultaLeer(k) { try { return typeof localStorage !== 'undefined' && localStorage.getItem(CAJA_OCULTA_LS + k) === '1'; } catch (_) { return false; } }
+export function cajaOcultaGuardar(k, on) { try { if (typeof localStorage !== 'undefined') { if (on) localStorage.setItem(CAJA_OCULTA_LS + k, '1'); else localStorage.removeItem(CAJA_OCULTA_LS + k); } } catch (_) {} }
+export function ponerCruz(el, etiqueta, alPulsar) {
+  if (!el || el.__cruz) return;
+  const doc = el.ownerDocument;
+  const b = doc.createElement('button');
+  b.type = 'button'; b.className = 'mac-idea-caja-cruz'; b.textContent = '\u00d7';
+  b.title = etiqueta; b.setAttribute('aria-label', etiqueta);
+  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  b.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
+  b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); alPulsar(); });
+  el.appendChild(b); el.__cruz = b;
+}
+
+// Quita el emoji de estado del final del texto (« · 🔇», «PAUSA · 🔊»…) para pintarlo con el altavoz retro o no pintarlo.
+export function leyendaSinIcono(t) {
+  return String(t == null ? '' : t).replace(/ \u00b7 (?:PAUSA(?: \u00b7 )?)?(?:\ud83d\udd07|\ud83d\udd0a|\ud83d\udd08)$/u, '');
+}
+export function pausaEnLeyenda(t) { return / \u00b7 PAUSA \u00b7 (?:\ud83d\udd07|\ud83d\udd0a)$/u.test(String(t || '')); }
+// ── Altavoz retro de pixel art (Carlos, 13-dic-2026 09:21): sustituye al emoji del rótulo de abajo; pulsable y alterna el mute compartido ──
+// Botón de la barra de tiempo (Carlos, 13-dic-2026 09:24): iconos pixel art dorados; reproduciéndose → pausa (dos barras), en pausa → ▶.
+export function playPausaSvg(pausado) {
+  const px = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#ffe28c"/>';
+  let d = '';
+  if (pausado) { for (let i = 0; i < 5; i++) d += px(3 + i, 2 + i, 1, 10 - 2 * i); }
+  else d = px(3, 2, 3, 10) + px(8, 2, 3, 10);
+  return '<svg viewBox="0 0 14 14" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + d + '</svg>';
+}
+export function altavozSvg(mudo) {
+  const px = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>';
+  const oro = '#ffe28c', verde = '#9dffb8', rojo = '#e0503a';
+  let d = px(1, 5, 3, 4, oro) + px(4, 3, 2, 8, oro) + px(6, 2, 2, 10, oro);
+  if (mudo) d += px(9, 4, 1, 1, rojo) + px(10, 5, 1, 1, rojo) + px(11, 6, 1, 1, rojo) + px(12, 7, 1, 1, rojo) + px(13, 8, 1, 1, rojo) + px(13, 4, 1, 1, rojo) + px(12, 5, 1, 1, rojo) + px(11, 6, 1, 1, rojo) + px(10, 7, 1, 1, rojo) + px(9, 8, 1, 1, rojo);
+  else d += px(9, 4, 1, 1, verde) + px(10, 5, 1, 3, verde) + px(9, 8, 1, 1, verde) + px(12, 2, 1, 1, verde) + px(13, 3, 1, 2, verde) + px(13, 9, 1, 2, verde) + px(12, 11, 1, 1, verde) + px(14, 5, 1, 4, verde);
+  return '<svg viewBox="0 0 15 14" width="22" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + d + '</svg>';
+}
+let rotuloActualizar = null;
+function aplicarOcultaMonitor(pc) {
+  if (!pc) return;
+  pc.classList.toggle('oculta-usuario', cajaOcultaLeer('completa'));
+  const r = pc.nextElementSibling;
+  if (r && r.classList.contains('mac-idea-pc-restaurar')) r.hidden = pc.hidden || !cajaOcultaLeer('completa');
 }
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -1684,6 +1732,18 @@ function montarEquipoIdea(root) {
   for (const caja of [izq, der]) {
     caja.addEventListener('click', (e) => { e.stopPropagation(); });
     caja.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
+  }
+  const ocultas = { 'preview-equipo': cajaOcultaLeer('preview-equipo'), 'preview-mision': cajaOcultaLeer('preview-mision') };
+  const restaurar = {};
+  for (const [caja, clave, texto] of [[izq, 'preview-equipo', 'RESPONSABLE'], [der, 'preview-mision', 'MISIÓN']]) {
+    const boton = doc.createElement('button');
+    boton.type = 'button'; boton.className = 'mac-idea-caja-restaurar' + (clave === 'preview-mision' ? ' der' : ' izq');
+    boton.textContent = texto; boton.hidden = true;
+    boton.title = 'Volver a mostrar ' + texto; boton.setAttribute('aria-label', boton.title);
+    boton.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); ocultas[clave] = false; cajaOcultaGuardar(clave, false); pintar(); });
+    caja.parentNode.appendChild(boton);
+    restaurar[clave] = boton;
+    ponerCruz(caja, 'Ocultar ' + texto, () => { ocultas[clave] = true; cajaOcultaGuardar(clave, true); pintar(); });
   }
   const cache = new Map();
   let pedido = null, ultimaPeticion = 0, clave = '';
@@ -1737,7 +1797,10 @@ function montarEquipoIdea(root) {
     const rep = reproductorIdeas;
     const p = rep && rep.actual();
     const on = !!p && ideaEnPantallaBarra(root);
-    izq.hidden = der.hidden = !on;
+    izq.hidden = !on || ocultas['preview-equipo']; der.hidden = !on || ocultas['preview-mision'];
+    restaurar['preview-equipo'].hidden = !on || !ocultas['preview-equipo']; restaurar['preview-mision'].hidden = !on || !ocultas['preview-mision'];
+    if (typeof rotuloActualizar === 'function') rotuloActualizar();
+    for (const pc of doc.querySelectorAll('.mac-idea-pc-equipo')) aplicarOcultaMonitor(pc);
     barra.classList.toggle('idea-con-equipo', on);
     if (!on) return;
     // Sin sitio a los lados (PREVIEW estrecho) no se pintan los paneles: nunca tapan el Mac ni salen del marco.
@@ -1772,6 +1835,16 @@ function montarRotuloYPantallaCompleta(root) {
   rotulo.className = 'council-preview__screen-status mac-idea-rotulo-bajo';
   rotulo.setAttribute('role', 'status');
   rotulo.hidden = true;
+  rotulo.innerHTML = '<span class="mac-idea-rotulo-txt"></span><span class="mac-idea-rotulo-pausa" hidden> · PAUSA</span><button type="button" class="mac-idea-altavoz"></button>';
+  const rotTxt = rotulo.querySelector('.mac-idea-rotulo-txt');
+  const rotPausa = rotulo.querySelector('.mac-idea-rotulo-pausa');
+  const altavoz = rotulo.querySelector('.mac-idea-altavoz');
+  altavoz.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (reproductorIdeas) reproductorIdeas.alternarMute();
+    try { altavoz.blur(); } catch (_) {}
+  });
+  altavoz.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
   const estado = barra.querySelector('.council-preview__screen-status');
   if (estado && estado.parentNode === barra) barra.insertBefore(rotulo, estado.nextSibling); else barra.appendChild(rotulo);
   const refrescarRotulo = () => {
@@ -1779,8 +1852,22 @@ function montarRotuloYPantallaCompleta(root) {
     const on = !!rep && ideaEnPantallaBarra(root) && !!rep.actual();
     rotulo.hidden = !on;
     barra.classList.toggle('idea-rotulo-fuera', on);
-    if (on) { const t = rep.texto(); if (rotulo.textContent !== t) rotulo.textContent = t; }
+    if (on) {
+      const t = rep.texto();
+      const txt = leyendaSinIcono(t);
+      if (rotTxt.textContent !== txt) rotTxt.textContent = txt;
+      rotPausa.hidden = !pausaEnLeyenda(t);
+      const mudo = !!rep.mudo;
+      if (altavoz.dataset.mudo !== String(mudo)) {
+        altavoz.dataset.mudo = String(mudo);
+        altavoz.innerHTML = altavozSvg(mudo);
+        altavoz.setAttribute('aria-pressed', String(mudo));
+        const et = mudo ? 'Altavoz · quitar el mute' : 'Altavoz · poner el mute';
+        altavoz.title = et; altavoz.setAttribute('aria-label', et);
+      }
+    }
   };
+  rotuloActualizar = refrescarRotulo;
   if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(refrescarRotulo);
   root.addEventListener && root.addEventListener('mac-screen-mode', refrescarRotulo);
   root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(refrescarRotulo, 0));
@@ -1802,8 +1889,8 @@ function montarRotuloYPantallaCompleta(root) {
     capa.setAttribute('aria-label', media ? 'Monitor del Mac 1984 · #idea a media pantalla' : 'Monitor del Mac 1984 · #idea a pantalla completa');
     capa.tabIndex = -1;
     capa.innerHTML = media
-      ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-slider" hidden><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
-      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-slider" hidden><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
+      ? '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><button type="button" class="mac-idea-media-cerrar" data-en="Close">Cerrar</button>'
+      : '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-slider" hidden><button type="button" class="mac-idea-slider-pp" aria-label="Pausar" title="Pausar"></button><span class="mac-idea-slider-t mac-idea-slider-act">0:00</span><input type="range" min="0" max="1000" step="1" value="0" aria-label="Tiempo del vídeo"><span class="mac-idea-slider-t mac-idea-slider-tot">0:00</span></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver<br>Doble clic en el consejero: la misión a pantalla completa · arrastra la esquina de la caja para cambiar su tamaño</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
@@ -1813,6 +1900,16 @@ function montarRotuloYPantallaCompleta(root) {
     if (cajaEq) {
       hacerCajaRedimensionable(cajaEq, media ? 'media' : 'completa', 'sd', { porDefecto: 'base', enContenedor: true });
       cajaEq.addEventListener('click', (e) => { e.stopPropagation(); });
+      if (!media) {
+        const rest = doc.createElement('button');
+        rest.type = 'button'; rest.className = 'mac-idea-caja-restaurar mac-idea-pc-restaurar'; rest.textContent = 'RESPONSABLE · MISIÓN'; rest.hidden = true;
+        rest.title = 'Volver a mostrar la caja del consejero'; rest.setAttribute('aria-label', rest.title);
+        cajaEq.parentNode.insertBefore(rest, cajaEq.nextSibling);
+        ponerCruz(cajaEq, 'Ocultar la caja del consejero', () => { cajaOcultaGuardar('completa', true); aplicarOcultaMonitor(cajaEq); });
+        rest.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cajaOcultaGuardar('completa', false); aplicarOcultaMonitor(cajaEq); });
+        rest.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
+        aplicarOcultaMonitor(cajaEq);
+      }
       cajaEq.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
     }
     let cerrado = false, quitar = null, ultimoToque = 0, vigila = null, pendienteClic = null;
@@ -1821,6 +1918,7 @@ function montarRotuloYPantallaCompleta(root) {
     const rango = sl && sl.querySelector('input');
     const tAct = sl && sl.querySelector('.mac-idea-slider-act'), tTot = sl && sl.querySelector('.mac-idea-slider-tot');
     let arrastrando = false, sobreBarra = false, ocultaT = null, relojBarra = null;
+    const pp = sl && sl.querySelector('.mac-idea-slider-pp');
     const fmt = (x) => { const t = Math.max(0, Math.floor(x || 0)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sg = t % 60; const dd = (n) => (n < 10 ? '0' : '') + n; return h ? h + ':' + dd(m) + ':' + dd(sg) : m + ':' + dd(sg); };
     const buscable = () => !!v && !v.hidden && Number.isFinite(v.duration) && v.duration > 0 && !!v.seekable && v.seekable.length > 0;
     const refrescarBarra = () => {
@@ -1833,8 +1931,17 @@ function montarRotuloYPantallaCompleta(root) {
       const actual = arrastrando ? (Number(rango.value) / 1000) * dur : v.currentTime;
       tAct.textContent = fmt(actual); tTot.textContent = fmt(dur);
       rango.style.setProperty('--p', (Number(rango.value) / 10) + '%');
+      if (pp) {
+        const pausado = !!rep.pausado;
+        if (pp.dataset.pausado !== String(pausado)) {
+          pp.dataset.pausado = String(pausado);
+          pp.innerHTML = playPausaSvg(pausado);
+          const et = pausado ? 'Reproducir' : 'Pausar';
+          pp.setAttribute('aria-label', et); pp.title = et; pp.setAttribute('aria-pressed', String(pausado));
+        }
+      }
     };
-    const ocultarBarra = () => { if (arrastrando || sobreBarra) { ocultaT = setTimeout(ocultarBarra, 600); return; } ocultaT = null; capa.classList.remove('ver-barra'); if (relojBarra) { clearInterval(relojBarra); relojBarra = null; } };
+    const ocultarBarra = () => { if (rep.pausado) { ocultaT = setTimeout(ocultarBarra, 600); return; } if (arrastrando || sobreBarra) { ocultaT = setTimeout(ocultarBarra, 600); return; } ocultaT = null; capa.classList.remove('ver-barra'); if (relojBarra) { clearInterval(relojBarra); relojBarra = null; } };
     const mostrarBarra = () => {
       if (cerrado || !sl) return;
       refrescarBarra();
@@ -1858,11 +1965,12 @@ function montarRotuloYPantallaCompleta(root) {
       rango.addEventListener('input', buscar);
       rango.addEventListener('pointerdown', () => { arrastrando = true; mostrarBarra(); });
       rango.addEventListener('pointerup', soltar); rango.addEventListener('pointercancel', soltar); rango.addEventListener('change', soltar);
+      if (pp) pp.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); rep.alternarPausa(); refrescarBarra(); mostrarBarra(); });
       sl.addEventListener('pointerenter', () => { sobreBarra = true; });
       sl.addEventListener('pointerleave', () => { sobreBarra = false; });
       for (const ev of ['click', 'dblclick', 'pointerdown', 'mousedown']) sl.addEventListener(ev, (e) => { e.stopPropagation(); });
       capa.addEventListener('pointermove', mostrarBarra);
-      capa.addEventListener('pointerleave', () => { if (!arrastrando && !sobreBarra) { if (ocultaT) clearTimeout(ocultaT); ocultaT = null; capa.classList.remove('ver-barra'); } });
+      capa.addEventListener('pointerleave', () => { if (!arrastrando && !sobreBarra && !rep.pausado) { if (ocultaT) clearTimeout(ocultaT); ocultaT = null; capa.classList.remove('ver-barra'); } });
     }
     if (rep.externo) rep.externo(true);
 
@@ -1875,11 +1983,11 @@ function montarRotuloYPantallaCompleta(root) {
     const pintar = () => {
       if (cerrado) return;
       const { p, vivo } = fuente();
-      if (rot) rot.textContent = rep.texto();
+      if (rot) rot.textContent = leyendaSinIcono(rep.texto()) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
       if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
       v.hidden = !p;
-      if (!p) { vacia.textContent = rep.texto(); if (!v.paused) v.pause(); return; }
+      if (!p) { vacia.textContent = leyendaSinIcono(rep.texto()); if (!v.paused) v.pause(); return; }
       if (v.getAttribute('data-idea-id') !== String(p.id)) {
         v.setAttribute('data-idea-id', String(p.id));
         if (p.miniatura) v.poster = p.miniatura; else v.removeAttribute('poster');

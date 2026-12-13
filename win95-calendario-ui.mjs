@@ -192,6 +192,8 @@ export const CSS = [
   "#calw .cal-hh .n{font-weight:normal;font-size:11px;color:#555}",
   "#calw .cal-diario td.h{white-space:nowrap;font:bold 11px 'Courier New',monospace;width:40px}",
   "#calw .cal-diario .d{display:block;font-size:10px;color:#444}",
+  "#calw .cal-diario .cal-sig{color:#7a3b00;font-weight:bold}#calw .cal-diario .cal-sig.hecho{color:#2a6a2a;font-weight:normal}#calw .cal-diario .cal-rb{color:#555;font-style:italic}#calw .cal-diario .cal-enl a{color:#000080}",
+  "#calw .cal-est{display:inline-block;font-size:9px;padding:0 4px;border:1px solid #808080;background:#e0e0e0}#calw .cal-est.e-en-curso{background:#fff0a0}#calw .cal-est.e-pendiente{background:#ffd9a0}#calw .cal-est.e-bloqueado{background:#ffc0c0}#calw .cal-est.e-hecho{background:#c8f0c8}",
   "#calw .t-azul{background:#c8d8ff}",
   "#calw .cal-diario a{color:#000080}",
   "#calw .cal-diario tr.cal-resaltado td{background:#fff6c0}",
@@ -402,7 +404,7 @@ export function parteHtml(parte, opciones = {}) {
   return h;
 }
 
-const TIPOS_DIARIO = { version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"] };
+const TIPOS_DIARIO = { version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"] };
 const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"]];
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
@@ -421,6 +423,20 @@ export function filtrarDiario(d, filtro) {
   return { ...d, entradas, horas: r.horas, contadores: r.contadores, primera: r.primera, ultima: r.ultima, filtro };
 }
 const enlaceSeguro = (u) => (/^https:\/\/github\.com\//.test(String(u || "")) ? u : "");
+/** Enlaces de la bitácora: https y solo dominios de Admira o GitHub (la API ya los filtra; aquí se repite por si acaso). */
+const enlaceBitacora = (u) => (/^https:\/\/(?:[a-z0-9-]+\.)*(?:github\.com|admira\.live|admiranext\.com|ainimation\.studio|admira\.studio|admira\.store|admira\.tv|admira\.app|admira\.biz|yokup\.com|pages\.dev|cursor\.com)(?:[/?#]|$)/i.test(String(u || "")) ? u : "");
+/** Lo que aporta la bitácora a una entrada: resumen, estado, máquina, siguiente paso, vuelta atrás y todos sus enlaces. */
+function bloqueBitacora(e) {
+  if (!e || !e.bitacoraId) return "";
+  let h = "";
+  if (e.resumen && e.resumen !== e.detalle) h += '<span class="d" data-cal-resumen>' + esc(e.resumen) + "</span>";
+  if (e.siguiente) h += '<span class="d cal-sig' + (e.pasoHecho ? " hecho" : "") + '" data-cal-siguiente>' + (e.pasoHecho ? "Siguiente paso (hecho): " : "Siguiente paso: ") + esc(e.siguiente) + "</span>";
+  if (e.rollback) h += '<span class="d cal-rb" data-cal-rollback>Vuelta atrás: ' + esc(e.rollback) + "</span>";
+  const en = (e.enlaces || []).map((x) => [enlaceBitacora(x.url), x.etiqueta]).filter((x) => x[0]);
+  if (en.length) h += '<span class="d cal-enl" data-cal-enlaces>' + en.map(([u, t]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t || u) + "</a>").join(" · ") + "</span>";
+  return h;
+}
+const estadoChip = (e) => (e && e.estado && e.bitacoraId ? ' <span class="cal-est e-' + esc(String(e.estado).replace(/\s+/g, "-")) + '" title="Estado anotado en la bitácora">' + esc(e.estado) + "</span>" : "");
 
 /** Horas (HH) con actividad, en orden. */
 export function horasConActividad(d) {
@@ -450,7 +466,7 @@ function tablaEntradas(lista) {
     const t = TIPOS_DIARIO[e.tipo] || ["Cambio", "t-normal"];
     const url = enlaceSeguro(e.url);
     const ref = (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(e.ref || "ver") + "</a>" : esc(e.ref || "")) + (e.version ? (e.ref ? " · " : "") + esc(e.version) : "");
-    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + "</td><td>" + esc(quienVisible(e)) + "</td><td>" + ref + "</td></tr>";
+    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + estadoChip(e) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + bloqueBitacora(e) + "</td><td>" + esc(quienVisible(e)) + (e.maquina ? '<span class="d">' + esc(e.maquina) + "</span>" : "") + "</td><td>" + ref + "</td></tr>";
   }).join("") + "</table>";
 }
 

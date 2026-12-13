@@ -230,8 +230,28 @@ else:
     print("  ⚠ no encontre referencias a la barra compartida — revisa el patron")
 PY2
 
+# BITÁCORA DEL CALENDARIO (Carlos pt69u, 13-dic-2026): cada publicación queda anotada en el Calendario de Win95 con quién,
+# qué PR, cómo volver atrás y qué comprobar. Antes de publicar se apunta el despliegue de producción vigente (el de vuelta
+# atrás). Nada de esto es fatal: si falla, se avisa y la publicación sigue (doc: docs/calendario-repositorio.md).
+BIT_PREV_ID=""; BIT_PREV_VER="${PUBLICADO:-}"; BIT_VJ="${TMPDIR:-/tmp}/bitacora-version-$$.json"
+if [ "${ADMIRA_SIN_BITACORA:-0}" != "1" ]; then
+  BIT_PREV_ID="$(npx --yes wrangler pages deployment list --project-name=admira-live --json 2>/dev/null | jq -r '[.[] | select(.Environment == "Production")][0].Id // empty' 2>/dev/null || true)"
+  [[ "$BIT_PREV_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || BIT_PREV_ID=""
+  cp "$TMP/version.json" "$BIT_VJ" 2>/dev/null || true
+  echo "  ✓ despliegue de producción anterior (vuelta atrás): ${BIT_PREV_ID:-no se pudo leer}"
+fi
 npx --yes wrangler pages deploy "$TMP" --project-name=admira-live --branch="${ADMIRA_DEPLOY_BRANCH:-main}" --commit-dirty=true
 rm -rf "$TMP"
+if [ "${ADMIRA_SIN_BITACORA:-0}" != "1" ] && [ -f "$BIT_VJ" ]; then
+  BIT_PRS=""
+  if [ -n "$GIT_PUBLICADO" ] && git cat-file -e "$GIT_PUBLICADO^{commit}" 2>/dev/null; then
+    BIT_PRS="$(git log --format=%s "$GIT_PUBLICADO..HEAD" 2>/dev/null | grep -oE 'Merge pull request #[0-9]+|\(#[0-9]+\)$' | grep -oE '[0-9]+' | sort -un | head -5 | paste -sd, - || true)"
+  fi
+  node tools/calendario-bitacora-anotar.mjs --desde-release "$BIT_VJ" --prs "$BIT_PRS" --despliegue-anterior "$BIT_PREV_ID" --version-anterior "$BIT_PREV_VER" \
+    && echo "  ✓ publicación anotada en la bitácora del Calendario de Win95" \
+    || echo "  ⚠ no se pudo anotar la publicación en la bitácora del Calendario (no es fatal; anótala con tools/calendario-bitacora-anotar.mjs)"
+  rm -f "$BIT_VJ"
+fi
 if [ "${ADMIRA_DEPLOY_OAUTH_ONLY:-0}" = "1" ]; then
   for intento in {1..15}; do
     GIT_VIVO="$(curl -fsS --max-time 10 "https://www.admira.live/version.json?verificar=$GIT-$intento" | jq -r '.gitFull // .git // empty' || true)"

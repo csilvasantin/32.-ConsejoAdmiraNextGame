@@ -185,18 +185,53 @@ export function entradasMisionesParte(parte, fecha) {
   return out;
 }
 
+/** Entradas de la bitácora del Calendario (win95-calendario-bitacora-lib.mjs): lo anotado por agentes y consejeros. */
+const TIPO_BIT = { release: "version", pr: "cambio", mision: "mision", encargo: "encargo", nota: "nota" };
+export function entradasBitacora(items, filtro) {
+  const out = [];
+  for (const b of Array.isArray(items) ? items : []) {
+    const ts = Number(b && b.ts);
+    if (!b || !b.id || !coincide(ts, filtro)) continue;
+    const tipo = TIPO_BIT[b.tipo] || "nota";
+    const repo = REPO_URL.replace("https://github.com/", "");
+    const enlaces = (Array.isArray(b.enlaces) ? b.enlaces : []).filter((x) => x && /^https:\/\//.test(String(x.url || ""))).slice(0, 8).map((x) => ({ etiqueta: String(x.etiqueta || "").slice(0, 40), url: String(x.url) }));
+    const pr = Number(b.pr) > 0 ? Number(b.pr) : 0;
+    const sha = /^[0-9a-f]{7,40}$/.test(String(b.commit || "")) ? String(b.commit) : "";
+    const extra = { bitacoraId: String(b.id), resumen: b.resumen || "", siguiente: b.siguientePaso || "", pasoHecho: !!b.pasoHecho, estado: b.estado || "", maquina: b.maquina || "", enlaces, despliegue: b.despliegue || "", rollback: b.rollback || "", sha };
+    if (tipo === "version") extra.version = b.ref || "";
+    if (tipo === "cambio" && pr) extra.clavePr = repo + "#" + pr;
+    if (tipo === "mision") extra.numeros = String(b.ref || "").match(/#?\d{4,5}/g) || [];
+    out.push(E({ ts, tipo, titulo: limpiarDiario(b.titulo), quien: b.autor, ref: b.ref || (pr ? "PR #" + pr : ""), url: pr ? "https://github.com/" + repo + "/pull/" + pr : (sha ? "https://github.com/" + repo + "/commit/" + sha : ""), detalle: b.resumen || "", extra }));
+  }
+  return out;
+}
+const EXTRAS_BIT = ["resumen", "siguiente", "pasoHecho", "estado", "maquina", "bitacoraId", "despliegue", "rollback"];
+/** Si src viene de la bitácora y dst no, dst hereda su resumen, estado, siguiente paso y enlaces (y el título, que es el curado). */
+function heredarBitacora(dst, src) {
+  if (!src || !src.bitacoraId || dst.bitacoraId === src.bitacoraId) return;
+  if (!dst.bitacoraId) { for (const k of EXTRAS_BIT) if (src[k] !== undefined && src[k] !== "") dst[k] = src[k]; dst.titulo = src.titulo || dst.titulo; dst.detalle = src.detalle || dst.detalle; if (src.quien) dst.quien = src.quien; }
+  const vistos = new Set((dst.enlaces || []).map((x) => x.url));
+  dst.enlaces = [...(dst.enlaces || []), ...(src.enlaces || []).filter((x) => !vistos.has(x.url))];
+}
+
 /**
  * Une todas las entradas: una publicación y su PR (misma versión de git o mismo título) son UNA sola entrada,
  * un PR que está en git y en GitHub también, y las misiones del parte que ya son un encargo se quitan.
  */
 export function unirEntradas(lista) {
   const todas = (lista || []).filter((e) => e && Number.isFinite(e.ts) && e.titulo).sort((a, b) => a.ts - b.ts);
-  const cambios = new Map(); const resto = [];
+  const cambios = new Map(); const resto = []; const versiones = new Map();
   for (const e of todas) {
+    if (e.tipo === "version" && e.version) { // la misma versión anotada en la bitácora y en releases.json es una sola entrada
+      const pv = versiones.get(e.version);
+      if (pv) { heredarBitacora(pv, e); heredarBitacora(e, pv); if (!pv.bitacoraId && e.bitacoraId) { pv.sha = pv.sha || e.sha; } continue; }
+      versiones.set(e.version, e);
+    }
     if (e.tipo === "cambio" && e.clavePr) {
       const previo = cambios.get(e.clavePr);
       if (previo) { // mismo PR en git y en GitHub: se queda con el título real del PR y el autor/sha de git
-        if (e.vivo) previo.titulo = e.titulo; else { previo.sha = previo.sha || e.sha; previo.quien = previo.quien || e.quien; }
+        heredarBitacora(previo, e); heredarBitacora(e, previo);
+        if (e.vivo && !previo.bitacoraId) previo.titulo = e.titulo; else { previo.sha = previo.sha || e.sha; previo.quien = previo.quien || e.quien; }
         previo.sha = previo.sha || e.sha; previo.quien = previo.quien || e.quien; previo.vivo = false;
         if ((!previo.ficheros || !previo.ficheros.length) && e.ficheros) previo.ficheros = e.ficheros; previo.rama = previo.rama || e.rama;
         continue;
@@ -212,7 +247,7 @@ export function unirEntradas(lista) {
     if (e.tipo === "mision" && (e.numeros || []).some((n) => numerosEncargo.has(String(n).replace("#", "")))) continue;
     if (e.tipo === "version") {
       const c = cambiosL.find((x) => !x.version && ((e.sha && x.sha && (e.sha === x.sha || e.sha.startsWith(x.sha) || x.sha.startsWith(e.sha))) || (norm(x.titulo) && norm(x.titulo) === norm(e.titulo))));
-      if (c) { c.version = e.version || e.ref; c.publicada = e.hora; c.detalle = ("Publicada como " + (e.version || "una versión") + " a las " + e.hora + ".").trim(); c.versionQuien = e.quien; c.quien = c.quien || e.quien; continue; }
+      if (c) { heredarBitacora(c, e); c.version = e.version || e.ref; c.publicada = e.hora; c.detalle = ("Publicada como " + (e.version || "una versión") + " a las " + e.hora + ".").trim(); c.versionQuien = e.quien; c.quien = c.quien || e.quien; continue; }
     }
     salida.push(e);
   }
@@ -226,7 +261,7 @@ export function unirEntradas(lista) {
       if (d < -60000 || d > 25 * 60000) continue;
       if (Math.abs(d) < dist) { dist = Math.abs(d); mejor = c; }
     }
-    if (mejor) { mejor.version = v.version || v.ref; mejor.publicada = v.hora; mejor.detalle = ("Publicada como " + (v.version || "una versión") + " a las " + v.hora + ".").trim(); mejor.versionQuien = v.quien; mejor.quien = mejor.quien || v.quien; v._unida = true; }
+    if (mejor) { heredarBitacora(mejor, v); mejor.version = v.version || v.ref; mejor.publicada = v.hora; mejor.detalle = ("Publicada como " + (v.version || "una versión") + " a las " + v.hora + ".").trim(); mejor.versionQuien = v.quien; mejor.quien = mejor.quien || v.quien; v._unida = true; }
   }
   for (let i = salida.length - 1; i >= 0; i--) if (salida[i]._unida) salida.splice(i, 1);
   // Proyectos trabajados (pt1595u) y clasificación Silicio / Carbono (pt1594u)
@@ -261,8 +296,8 @@ export function resumirDiario(entradas, fecha, ahora = Date.now()) {
 }
 
 /** Número de entradas por día de un mes (versiones, cambios y encargos con hora): para marcar el Calendario. */
-export function actividadDelMes(releases, cambiosDoc, mes, encargos = []) {
-  const unidas = unirEntradas([...entradasPublicaciones(releases, mes), ...entradasCambios(cambiosDoc, mes), ...entradasEncargos(encargos, mes)]);
+export function actividadDelMes(releases, cambiosDoc, mes, encargos = [], bitacora = []) {
+  const unidas = unirEntradas([...entradasPublicaciones(releases, mes), ...entradasCambios(cambiosDoc, mes), ...entradasEncargos(encargos, mes), ...entradasBitacora(bitacora, mes)]);
   const m = {};
   for (const e of unidas) { const f = fechaDeTs(e.ts); m[f] = (m[f] || 0) + 1; }
   return m;

@@ -14,6 +14,7 @@
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { estatico, encargosMemo } from "../../_estatico.js";
 import { actividadDelMes } from "../../../win95-calendario-diario-lib.mjs";
+import { KEY_BIT_INDICE, keyBitacora } from "../../../win95-calendario-bitacora-lib.mjs";
 import { autorizado } from "../consumos/lecturas.js";
 import { kv as kvAbc, leerDocumento } from "../consejo/objetivos-abc.js";
 import { KEY_OBJETIVOS_ABC } from "../../../consejo-objetivos-abc-lib.mjs";
@@ -72,7 +73,11 @@ export async function onRequestGet(context) {
   const dias = partes.map(resumenDia).filter(Boolean);
   // Días con actividad registrada (versiones y cambios con hora): el Calendario los marca aunque no haya parte (pt1592u).
   const [rel, cam, enc] = await Promise.all([estatico(context, "/releases.json"), estatico(context, "/calendario-cambios.json"), encargosMemo(fetchImpl || fetch, ahora || Date.now(), { probar: !!fetchImpl, esperaMs: 3500 })]);
-  const actividad = actividadDelMes(Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []), cam, mes, enc && enc.items);
+  // La bitácora (lo que anotan agentes y consejeros) también marca días: se leen solo los días del mes que figuran en su índice.
+  const idxBit = await leerJson(store, KEY_BIT_INDICE, []);
+  const diasBit = (Array.isArray(idxBit) ? idxBit : []).filter((d) => typeof d === "string" && d.startsWith(mes + "-"));
+  const bit = (await Promise.all(diasBit.map((d) => leerJson(store, keyBitacora(d), [])))).flatMap((a) => (Array.isArray(a) ? a : []));
+  const actividad = actividadDelMes(Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []), cam, mes, enc && enc.items, bit);
   return json({ ok: true, mes, dias, actividad, ultimo: indice[indice.length - 1] || null, total: indice.length });
 }
 

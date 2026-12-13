@@ -240,3 +240,6 @@ Columna izquierda: la leyenda va en una sola línea con iconos pequeños («con 
 ### Título sin fecha repetida y proyectos del día junto a «Todo el día» (Carlos pt1597u, 13-dic-2026)
 La fecha ya está en la barra de navegación, así que el título del panel derecho ya no la repite: «Diario por horas · 15:00–15:59 ● en vivo», «Diario por horas · todo el día» y «Proyecto X».
 Junto al botón «Todo el día» (debajo si no caben al lado) van las etiquetas pulsables de todos los proyectos trabajados ese día, cada una con su número de entradas, con el mismo estilo que las del desglose por horas. Al pulsar una se abre la vista de proyecto del día y la etiqueta activa queda resaltada. Siguen el filtro Ambos / Silicio / Carbono, se refrescan con el modo en vivo y salen también en días pasados y en la vista de proyecto.
+
+### Bitácora: el Calendario como repositorio de trabajo (Carlos pt69u, 13-dic-2026)
+Además de las fuentes automáticas, agentes y consejeros anotan en el Calendario lo que hacen (resumen, estado y siguiente paso) y cualquiera puede leer un «contexto para retomar». Ver [calendario-repositorio.md](calendario-repositorio.md).

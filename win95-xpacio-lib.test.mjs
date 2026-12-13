@@ -106,7 +106,15 @@ test("svgXpacio dibuja un elemento por pieza y escapa el nombre", () => {
 });
 
 test("windows95/index.html: icono de la bandeja, tooltip, ventana arrastrable y redimensionable, gancho y almacenamiento", () => {
-  assert.match(html, /id="trayXpacio"[^>]*data-ico="xpacio"/);
+  assert.match(html, /id="trayXpacio"[^>]*role="button"/);
+  // Carlos (15:23): el icono del Xpacio usa el mismo dibujo de red que #trayNet (dos pantallas), siempre visible y con parpadeo aleatorio.
+  const red = html.slice(html.indexOf('<span id="trayNet"'), html.indexOf('</svg>', html.indexOf('<span id="trayNet"')));
+  const xp = html.slice(html.indexOf('<span id="trayXpacio"'), html.indexOf('</svg>', html.indexOf('<span id="trayXpacio"')));
+  assert.ok(red.includes('class="s1"') && xp.includes(red.slice(red.indexOf('<svg'))), "el icono del Xpacio reutiliza el dibujo del icono de red");
+  assert.match(html, /#trayXpacio\.tx \.s1,#trayXpacio\.rx \.s2\{fill:#3cff3c\}/);
+  assert.match(html, /function xpParpadeoArrancar\(/);
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(html, /#trayXpacio\{display:none/);
   assert.match(html, /import \* as Win95Xpacio from '\/win95-xpacio-lib\.mjs/);
   assert.match(html, /window\.WIN95_XPACIOS_LOADER/);
   assert.match(html, /function openXpacio\(/);

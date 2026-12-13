@@ -1446,7 +1446,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayCnt .ico-prox,#trayCnt.prox .ico-aviso{display:none}
 #trayCnt.prox .ico-prox{display:block}
 /* Xpacio (Carlos, 13-12-2026): icono de la bandeja + tooltip + ventana «Xpacio». */
-#trayXpacio{cursor:pointer}
+#trayXpacio{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;width:16px;height:16px;cursor:pointer}
+#trayXpacio svg{width:16px;height:16px;display:block;image-rendering:pixelated}
+#trayXpacio .s1,#trayXpacio .s2{fill:#0d3b3b}
+#trayXpacio.tx .s1,#trayXpacio.rx .s2{fill:#3cff3c}
 #trayXpacio:focus-visible{outline:1px dotted #000;outline-offset:1px}
 #trayXpacio.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
 #xpTip{display:none;position:absolute;z-index:5200;max-width:260px;padding:3px 6px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:none;white-space:nowrap}
@@ -3620,7 +3623,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" data-ico="xpacio" aria-label="Xpacio"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" aria-label="Xpacio"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -3948,7 +3951,7 @@ var ICONS={
   help:SV('0 0 24 24','<rect x="3.5" y="2.5" width="16" height="19" fill="#0050c0" stroke="#000"/><rect x="5" y="4" width="13" height="16" fill="#3a7ae0"/><text x="11.5" y="17" font-family="Arial" font-weight="bold" font-size="13" fill="#fff" text-anchor="middle">?</text>'),
   run:SV('0 0 24 24','<rect x="2.5" y="4.5" width="19" height="15" fill="#fff" stroke="#000"/><rect x="3" y="5" width="18" height="3" fill="#000080"/><path d="M7 15l4-3-4-3" stroke="#000" stroke-width="2" fill="none"/>'),
   power:SV('0 0 24 24','<rect x="3.5" y="3.5" width="17" height="13" fill="#c0c0c0" stroke="#000"/><rect x="5" y="5" width="14" height="10" fill="#000040"/><circle cx="12" cy="10" r="3" fill="#ffe680" shape-rendering="auto"/><circle cx="13.5" cy="9" r="2.6" fill="#000040" shape-rendering="auto"/><rect x="8.5" y="17.5" width="7" height="3" fill="#808080" stroke="#000"/>'),
-  xpacio:SV('0 0 32 32','<rect x="3" y="4" width="20" height="15" fill="#c0c0c0" stroke="#000"/><rect x="5" y="6" width="16" height="11" fill="#008080"/><rect x="10" y="20" width="6" height="2" fill="#808080"/><rect x="7" y="22" width="12" height="2" fill="#808080"/><rect x="22" y="13" width="8" height="15" rx="1" fill="#c0c0c0" stroke="#000"/><rect x="23.500" y="15" width="5" height="9" fill="#00c000"/><rect x="23" y="3" width="4" height="4" fill="#ffff00" stroke="#000"/><rect x="28" y="7" width="3" height="3" fill="#ff0000" stroke="#000"/>'),
+  xpacio:SV('0 0 16 16','<rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/>'),
   info:SV('0 0 32 32','<circle cx="16" cy="16" r="13" fill="#fff" stroke="#000080" stroke-width="2" shape-rendering="auto"/><rect x="14" y="13" width="4" height="11" fill="#000080"/><rect x="14" y="7" width="4" height="4" fill="#000080"/>'),
   warn:SV('0 0 32 32','<path d="M16 3L30 28H2z" fill="#ffd800" stroke="#000" stroke-width="1.5" shape-rendering="auto"/><rect x="14.5" y="11" width="3" height="10" fill="#000"/><rect x="14.5" y="23" width="3" height="3" fill="#000"/>'),
   speaker:SV('0 0 16 16','<path d="M2 6h3l4-3v10l-4-3H2z" fill="#ffd800" stroke="#000" stroke-width=".8" shape-rendering="auto"/><path d="M11 5.5c1.5 1.5 1.5 3.5 0 5" stroke="#000" fill="none" shape-rendering="auto"/>'),
@@ -13167,10 +13170,37 @@ function openXpacio(){
   xpPintar(); focusWin(w); clampWinHoriz(w);
   xpCargarExternos();
 }
+/* Parpadeo aleatorio del icono de red del Xpacio (Carlos, 13-12-2026 15:23): «estará siempre presente en la barra de tareas y
+   aleatoriamente blinkea como si recibiera datos». Intervalos irregulares de unos segundos; cada ráfaga enciende las pantallas
+   del icono (verde, como #trayNet) durante 100–300 ms, a veces en ráfagas cortas de 2–4 destellos. Con prefers-reduced-motion no parpadea. */
+var XPBLINK={t:0};
+function xpMenosMovimiento(){ try{ return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return false; } }
+function xpParpadeoArrancar(ic){
+  if(!ic||XPBLINK.t) return;
+  function apagar(){ ic.classList.remove('tx','rx'); }
+  function destello(quedan){
+    if(xpMenosMovimiento()||document.hidden){ apagar(); programar(); return; }
+    var cual=Math.random();
+    ic.classList.toggle('tx',cual<0.75); ic.classList.toggle('rx',cual>0.25);   // envío, recepción o ambos
+    XPBLINK.t=setTimeout(function(){
+      apagar();
+      if(quedan>1) XPBLINK.t=setTimeout(function(){ destello(quedan-1); },60+Math.random()*120);
+      else programar();
+    },100+Math.random()*200);
+  }
+  function programar(){
+    clearTimeout(XPBLINK.t);
+    if(xpMenosMovimiento()){ apagar(); XPBLINK.t=0; return; }
+    XPBLINK.t=setTimeout(function(){ destello(Math.random()<0.35?2+Math.floor(Math.random()*3):1); },2500+Math.random()*6500);
+  }
+  try{ var mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)'); if(mq&&mq.addEventListener) mq.addEventListener('change',function(){ programar(); }); }catch(e){}
+  programar();
+}
 function wireXpacio(){
   var ic=qs('#trayXpacio'); if(!ic) return;
   stage.insertAdjacentHTML('beforeend','<div id="xpTip" role="tooltip"></div>');
   try{ XP.sel=(xpLib()&&xpLib().leerElegido(localStorage))||'navegador'; }catch(e){}
+  xpParpadeoArrancar(ic);
   ic.addEventListener('pointerenter',xpTipMostrar); ic.addEventListener('pointerleave',xpTipOcultar);
   ic.addEventListener('focus',xpTipMostrar); ic.addEventListener('blur',xpTipOcultar);
   ic.addEventListener('click',function(){ openXpacio(); });

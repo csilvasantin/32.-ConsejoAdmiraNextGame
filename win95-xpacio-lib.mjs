@@ -1,5 +1,6 @@
 /**
- * win95-xpacio-lib.mjs — «Xpacio» de Win95 Xperience (Carlos, 13-12-2026).
+ * win95-xpacio-lib.mjs — XpaceOS (antes «Xpacio») de Win95 Xperience (Carlos, 13-12-2026; renombrado a XpaceOS a las 16:32).
+ * Los nombres internos (Xpacio, xpacio…) se mantienen; todo lo que se ve dice «XpaceOS».
  *
  * Un Xpacio es el entorno físico/digital desde el que se ve Admira: un conjunto de elementos
  * (pantallas, una taza, un móvil…). El Xpacio por defecto es UNO solo, con un único elemento: este
@@ -28,12 +29,14 @@
  *
  * Todo son funciones puras (sin DOM): la ventana vive en windows95/index.html.
  */
-export const XPACIO_LS_KEY = "admira-win95-xpacio";
+export const XPACIO_LS_KEY = "admira-win95-xpaceos";
+/** Clave anterior (r599, «Xpacio»): se migra al leer a XPACIO_LS_KEY y se borra. */
+export const XPACIO_LS_KEY_ANTIGUA = "admira-win95-xpacio";
 export const XPACIO_ID_NAVEGADOR = "navegador";
-export const TIPOS_ELEMENTO = ["pantalla", "taza", "movil", "tablet", "altavoz", "camara", "sensor", "otro"];
-export const ETIQUETA_TIPO = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", altavoz: "Altavoz", camara: "Cámara", sensor: "Sensor", otro: "Otro" };
+export const TIPOS_ELEMENTO = ["pantalla", "taza", "movil", "tablet", "reloj", "teclado", "ventilador", "altavoz", "camara", "sensor", "otro"];
+export const ETIQUETA_TIPO = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", reloj: "Reloj", teclado: "Teclado", ventilador: "Ventilador", altavoz: "Altavoz", camara: "Cámara", sensor: "Sensor", otro: "Otro" };
 export const ORIGEN_AINIMATION = "ainimation.studio";
-export const RUTA_DEFINICION = "ainimation.studio → Digital Twins → Xpacios";
+export const RUTA_DEFINICION = "ainimation.studio → Digital Twins";
 
 const ID_OK = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const entero = (n) => (Number.isFinite(+n) && +n > 0 ? Math.round(+n) : 0);
@@ -162,7 +165,15 @@ export function elegirActivo(lista, id) {
 }
 
 export function leerElegido(storage) {
-  try { const v = storage && storage.getItem(XPACIO_LS_KEY); return v && ID_OK.test(v) ? v : XPACIO_ID_NAVEGADOR; } catch (_) { return XPACIO_ID_NAVEGADOR; }
+  try {
+    let v = storage && storage.getItem(XPACIO_LS_KEY);
+    if (!v && storage) {   // migración desde «Xpacio» (r599)
+      const viejo = storage.getItem(XPACIO_LS_KEY_ANTIGUA);
+      if (viejo && ID_OK.test(viejo)) { storage.setItem(XPACIO_LS_KEY, viejo); v = viejo; }
+      if (viejo != null && typeof storage.removeItem === "function") storage.removeItem(XPACIO_LS_KEY_ANTIGUA);
+    }
+    return v && ID_OK.test(v) ? v : XPACIO_ID_NAVEGADOR;
+  } catch (_) { return XPACIO_ID_NAVEGADOR; }
 }
 export function guardarElegido(storage, id) {
   try { if (storage && ID_OK.test(String(id))) { storage.setItem(XPACIO_LS_KEY, String(id)); return true; } } catch (_) {}
@@ -179,10 +190,10 @@ export function resumenElemento(e) {
 
 /** Texto del tooltip del icono de la bandeja: «Xpacio: Este navegador · 1280×720 @2x». */
 export function tooltipXpacio(x) {
-  if (!x) return "Xpacio";
+  if (!x) return "XpaceOS";
   const el = x.elementos || [];
-  if (el.length === 1) return "Xpacio: " + x.nombre + " · " + textoResolucion(el[0].resolucion);
-  return "Xpacio: " + x.nombre + " · " + el.length + " elementos";
+  if (el.length === 1) return "XpaceOS: " + x.nombre + " · " + textoResolucion(el[0].resolucion);
+  return "XpaceOS: " + x.nombre + " · " + el.length + " elementos";
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

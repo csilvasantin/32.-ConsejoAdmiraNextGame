@@ -1448,7 +1448,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayCnt svg{width:16px;height:16px}
 #trayCnt .ico-prox,#trayCnt.prox .ico-aviso{display:none}
 #trayCnt.prox .ico-prox{display:block}
-/* Xpacio (Carlos, 13-12-2026): icono de la bandeja + tooltip + ventana «Xpacio». */
+/* XpaceOS (antes «Xpacio»; Carlos, 13-12-2026): icono de la bandeja + tooltip + ventana «XpaceOS». */
 #trayXpacio{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;width:16px;height:16px;cursor:pointer}
 #trayXpacio svg{width:16px;height:16px;display:block;image-rendering:pixelated}
 #trayXpacio .s1,#trayXpacio .s2{fill:#0d3b3b}
@@ -1458,22 +1458,37 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpTip{display:none;position:absolute;z-index:5200;max-width:260px;padding:3px 6px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:none;white-space:nowrap}
 #xpTip.on{display:block}
 #xpw .body{display:flex;flex-direction:column;gap:4px;padding:4px 6px;overflow:auto;position:absolute;left:3px;right:3px;top:24px;bottom:3px;box-sizing:border-box;font:11px/14px Tahoma,"MS Sans Serif",Arial,sans-serif}
-#xpw fieldset{margin:0;padding:4px 6px 6px;border:1px solid #808080;box-shadow:1px 1px 0 #fff,inset 1px 1px 0 #fff;min-width:0}
-#xpw legend{padding:0 3px;font-weight:bold}
-#xpw .xp-act{font-weight:bold}
-#xpw .xp-diag{margin-top:3px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px 6px;overflow:auto;text-align:center}
-#xpw .xp-diag svg{max-width:100%;height:auto;display:inline-block;shape-rendering:crispEdges}
-#xpw .xp-els{margin:4px 0 0;padding:0;list-style:none}
-#xpw .xp-els li{padding:1px 0}
-#xpw .xp-list{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px;margin:0;list-style:none}
-#xpw .xp-list button.xp-it{display:block;width:100%;box-sizing:border-box;text-align:left;border:0;background:none;font:inherit;color:#000;padding:2px 6px;cursor:default}
-#xpw .xp-list button.xp-it:focus-visible{outline:1px dotted #000;outline-offset:-2px}
-#xpw .xp-list button.xp-it.sel{background:#000080;color:#fff}
-#xpw .xp-list button.xp-it:disabled{color:#808080;font-style:italic;cursor:not-allowed}
-#xpw .xp-sub{margin:4px 0 2px;color:#404040}
-#xpw .xp-tag{display:inline-block;margin-left:6px;padding:0 4px;background:#ffffe1;color:#000;font-style:normal;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#xpw .xp-nota{background:#ffffe1;padding:5px 7px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
-#xpw .acts{text-align:right}
+/* XpaceOS (Carlos 16:32): ningún rótulo se parte; las filas saltan entre piezas enteras, nunca dentro de una. */
+#xpw .xo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#xpw .xo-bar .btn{min-width:0;white-space:nowrap;padding:0 8px}
+#xpw .xo-bar .btn:disabled{color:#808080;text-shadow:1px 1px #fff}
+#xpw .xo-lab,#xpw .xo-t,#xpw .xo-m,#xpw .xo-p,#xpw .xo-n,#xpw .xo-nota span,#xpw .xo-in{white-space:nowrap}
+#xpw select{font:inherit;height:21px;max-width:100%}
+#xpw .xo-area{position:relative;flex:1 1 auto;min-height:130px;background:#008080;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;overflow:hidden}
+#xpw .xo-el{position:absolute;box-sizing:border-box;background:#3a6ea5;border:2px solid #c0c0c0;color:#fff;cursor:move;touch-action:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;user-select:none}
+#xpw .xo-el.pri{border-color:#fff;box-shadow:inset 0 3px 0 #fff}
+#xpw .xo-el.sel{outline:2px dashed #ffff00;outline-offset:1px}
+#xpw .xo-el.desc{background:repeating-linear-gradient(45deg,#3a6ea5 0 6px,#2f5c8a 6px 12px);border-style:dashed}
+#xpw .xo-el:focus-visible{outline:2px dotted #fff}
+#xpw .xo-num{font:bold 16px/18px Tahoma,Arial,sans-serif}
+#xpw .xo-nom{font:10px/12px Tahoma,Arial,sans-serif;white-space:nowrap;padding:0 3px}
+#xpw .xo-lista{margin:0;padding:2px;list-style:none;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;flex:none}
+#xpw .xo-fila{display:flex;flex-wrap:wrap;column-gap:8px;padding:1px 4px;cursor:default}
+#xpw .xo-fila.sel{background:#000080;color:#fff}
+#xpw .xo-n{font-weight:bold;min-width:12px}
+#xpw .xo-p{font-weight:bold}
+#xpw .xo-edit{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#xpw .xo-edit input{width:56px;font:inherit;height:19px;box-sizing:border-box}
+#xpw .xo-edit .btn{min-width:0;padding:0 8px}
+#xpw .xo-aviso{background:#ffffe1;padding:2px 6px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpw .xo-nota{color:#404040;display:flex;flex-wrap:wrap;column-gap:4px}
+#xpw .xo-pop{position:absolute;left:8px;top:8px;right:8px;max-height:calc(100% - 16px);overflow:auto;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;padding:3px;z-index:2;color:#000}
+#xpw .xo-pop-t{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#000080;color:#fff;font-weight:bold;padding:1px 2px 1px 4px;white-space:nowrap}
+#xpw .xo-pop ul{list-style:none;margin:3px 0 0;padding:2px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#xpw .xo-g{display:flex;flex-wrap:wrap;column-gap:10px;width:100%;text-align:left;border:0;background:none;font:inherit;color:#000;padding:2px 6px;cursor:default}
+#xpw .xo-g:hover,#xpw .xo-g:focus-visible{background:#000080;color:#fff;outline:none}
+#xpw .xo-g .xo-t{font-weight:bold}
+#xpw .xo-vacio{padding:6px}
 #trayAviso{display:none;position:absolute;right:8px;bottom:32px;z-index:5100;max-width:300px;padding:6px 22px 6px 8px;background:#ffffe1;color:#000;font:11px/14px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}
 #trayAviso.on{display:block}
 #trayAviso .av-cam{padding:0;margin:0;border:0;background:none;color:#000080;font:11px/14px Tahoma,Arial,sans-serif;text-decoration:underline;cursor:pointer}
@@ -3626,7 +3641,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" aria-label="Xpacio"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admirito-vectorial.svg" width="16" height="16" alt="" draggable="false"></span><!-- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira; por defecto, este navegador. --><span id="trayXpacio" role="button" tabindex="0" aria-label="XpaceOS"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -4588,7 +4603,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}, xpw:{w:300,h:240}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}, xpw:{w:320,h:300}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -13331,7 +13346,8 @@ function wireNet(){
   },120);
 }
 
-/* ---------- Xpacio (Carlos, 13-12-2026): el entorno desde el que se ve Admira ----------
+/* ---------- XpaceOS (antes «Xpacio»; Carlos, 13-12-2026): el entorno desde el que se ve Admira ----------
+   16:32: elementos IoT desde los gemelos de ainimation.studio y disposición como «Pantallas» (win95-xpaceos-ui.mjs).
    Por defecto UN Xpacio: este navegador con la resolución que tenga (viva, se actualiza al redimensionar).
    Los setups con más elementos IoT (3 pantallas, Pantalla + taza, Pantalla + móvil…) se definirán en
    ainimation.studio → Digital Twins → Xpacios; el gancho es window.WIN95_XPACIOS_LOADER (ver win95-xpacio-lib.mjs).
@@ -13346,7 +13362,9 @@ function xpRecalcular(){
 }
 function xpacioActivo(){ return xpRecalcular(); }
 function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(); if(!L||!a) return 'Xpacio: '+window.innerWidth+'×'+window.innerHeight; return L.tooltipXpacio(a); }
+function xpUi(){ return window.Win95XpaceOSUI||null; }
+function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,storage:(function(){ try{ return localStorage; }catch(e){ return null; } })(),onElegirXpace:xpElegir,onCambio:function(){ var ic=qs('#trayXpacio'); if(ic) ic.setAttribute('aria-label',xpTooltipTexto()); }}:null; }
+function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(), U=xpUi(); if(!L||!a) return 'XpaceOS: '+window.innerWidth+'×'+window.innerHeight; if(U){ try{ return U.tooltip(xpCtx()); }catch(e){} } return L.tooltipXpacio(a); }
 function xpTipMostrar(){
   var tip=qs('#xpTip'), ic=qs('#trayXpacio'); if(!tip||!ic) return;
   tip.textContent=xpTooltipTexto(); tip.classList.add('on');
@@ -13368,24 +13386,8 @@ function xpElegir(id){
   xpRecalcular(); xpPintar();
 }
 function xpPintar(){
-  var w=XP.win; if(!w) return; var L=xpLib(); if(!L) return;
-  var act=xpRecalcular(), m=XP.medida;
-  var els=act.elementos.map(function(e){ return '<li>'+xpEsc(L.resumenElemento(e))+(e.nombre&&e.nombre!==L.ETIQUETA_TIPO[e.tipo]?' — '+xpEsc(e.nombre):'')+'</li>'; }).join('');
-  var live=act.id===L.XPACIO_ID_NAVEGADOR?'<div>Navegador '+m.ancho+'×'+m.alto+' px · '+m.dpr+'x'+(m.pantallaAncho?' · pantalla '+m.pantallaAncho+'×'+m.pantallaAlto:'')+'</div>':'';
-  var lista=XP.lista.map(function(x){
-    return '<li><button type="button" class="xp-it'+(x.id===act.id?' sel':'')+'" data-xp="'+xpEsc(x.id)+'" role="radio" aria-checked="'+(x.id===act.id)+'">'+(x.id===act.id?'● ':'○ ')+xpEsc(x.nombre)+' <span class="xp-n">('+x.elementos.length+(x.elementos.length===1?' elemento':' elementos')+')</span>'+(x.id===act.id?' — activo':'')+'</button></li>';
-  }).join('');
-  var ej=L.EJEMPLOS_PROXIMAMENTE.map(function(x){
-    return '<li><button type="button" class="xp-it" disabled aria-disabled="true" title="Ejemplo: todavía no se puede elegir">○ '+xpEsc(x.nombre)+' <span class="xp-tag">ejemplo / próximamente</span></button></li>';
-  }).join('');
-  qs('.body',w).innerHTML=
-    '<fieldset><legend>Xpacio activo</legend><div class="xp-act">'+xpEsc(act.nombre)+'</div>'+live+
-    '<div class="xp-diag">'+L.svgXpacio(act)+'</div><ul class="xp-els">'+els+'</ul></fieldset>'+
-    '<fieldset><legend>Xpacios disponibles</legend><ul class="xp-list" role="radiogroup" aria-label="Xpacios disponibles">'+lista+'</ul>'+
-    '<div class="xp-sub">Ejemplos de lo que vendrá (no se pueden elegir):</div><ul class="xp-list">'+ej+'</ul></fieldset>'+
-    '<div class="xp-nota">Más setups (3 pantallas, Pantalla + taza, Pantalla + móvil…) se definirán en <b>'+xpEsc(L.RUTA_DEFINICION)+'</b>. Por ahora solo existe el Xpacio por defecto: este navegador.</div>'+
-    '';
-  qsa('[data-xp]',w).forEach(function(b){ b.addEventListener('click',function(){ xpElegir(b.getAttribute('data-xp')); }); });
+  var w=XP.win; if(!w) return; var U=xpUi(), c=xpCtx(); if(!U||!c) return;
+  U.pintar(qs('.body',w),c);   // XpaceOS: disposición de elementos (win95-xpaceos-ui.mjs)
 }
 function closeXpacio(){
   var w=XP.win; if(!w) return;
@@ -13393,18 +13395,19 @@ function closeXpacio(){
 }
 function openXpacio(){
   var L=xpLib();
-  if(!L){ window.addEventListener('win95-xpacio-ready',function f(){ window.removeEventListener('win95-xpacio-ready',f); openXpacio(); }); return; }
+  if(!L||!xpUi()){ window.addEventListener('win95-xpacio-ready',function f(){ window.removeEventListener('win95-xpacio-ready',f); openXpacio(); }); return; }
   xpTipOcultar();
-  if(XP.win&&XP.win.parentNode){ var t=TASKS.xpw; if(t&&t.min){ t.min=false; XP.win.style.display='block'; } addTask('xpw','Xpacio','xpacio',[XP.win]); focusWin(XP.win); xpPintar(); return; }
-  var w=document.createElement('div'); w.className='win'; w.id='xpw'; var xh=Math.min(430,Math.max(240,DESK_H-8)), xw=Math.min(400,Math.max(300,DESK_W-8)); w.style.width=xw+'px'; w.style.height=xh+'px';
-  w.innerHTML='<div class="tb"><span class="t">Xpacio</span><span class="x" data-min="xpw" title="Minimizar">_</span><span class="x" data-max="xpw" title="Maximizar">□</span><span class="x gap" title="Cerrar">×</span></div><div class="body"></div>';
+  if(XP.win&&XP.win.parentNode){ var t=TASKS.xpw; if(t&&t.min){ t.min=false; XP.win.style.display='block'; } addTask('xpw','XpaceOS','xpacio',[XP.win]); focusWin(XP.win); xpPintar(); return; }
+  var w=document.createElement('div'); w.className='win'; w.id='xpw'; var xh=Math.min(440,Math.max(260,DESK_H-8)), xw=Math.min(520,Math.max(320,DESK_W-8)); w.style.width=xw+'px'; w.style.height=xh+'px';
+  w.innerHTML='<div class="tb"><span class="t">XpaceOS</span><span class="x" data-min="xpw" title="Minimizar">_</span><span class="x" data-max="xpw" title="Maximizar">□</span><span class="x gap" title="Cerrar">×</span></div><div class="body"></div>';
   desk.appendChild(w); XP.win=w;
   w.style.left=Math.max(4,Math.round((DESK_W-xw)/2))+'px'; w.style.top=Math.max(4,Math.round((DESK_H-xh)/2))+'px';
   qs('.x.gap',w).addEventListener('click',closeXpacio);
   qs('[data-min="xpw"]',w).addEventListener('click',function(){ minimize('xpw'); });
   qs('[data-max="xpw"]',w).addEventListener('click',function(){ winToggleMax(w); });
-  addTask('xpw','Xpacio','xpacio',[w]);
+  addTask('xpw','XpaceOS','xpacio',[w]);
   makeDraggable(qs('.tb',w),w); attachResize(w); w.addEventListener('pointerdown',function(){ focusWin(w); });
+  if(window.ResizeObserver){ var xpRt=0; new ResizeObserver(function(){ clearTimeout(xpRt); xpRt=setTimeout(function(){ if(XP.win===w&&!document.querySelector('#xpw .xo-el:active')) xpPintar(); },80); }).observe(w); }
   xpPintar(); focusWin(w); clampWinHoriz(w);
   xpCargarExternos();
 }
@@ -13969,7 +13972,8 @@ function startPrograms(){
     {id:'dacli',ico:'startRun',label:'CLI DeepAgents',fn:function(){ openDaCli(true); }},
     {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }},
     {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }},
-    {id:'calendario',ico:'calendario',label:'Calendario',fn:function(){ abrirCalendario(); }}
+    {id:'calendario',ico:'calendario',label:'Calendario',fn:function(){ abrirCalendario(); }},
+    {id:'xpaceos',ico:'xpacio',label:'XpaceOS',fn:function(){ openXpacio(); }}   // Carlos 13-12-2026 16:32: XpaceOS como programa
   ];
 }
 /* Hackeo (Carlos t1296u/t1297u, 3-dic-2026), DENTRO de Win95 (columna central del 25/50/25), Esc vuelve al escritorio.
@@ -18093,8 +18097,10 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpacio';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-xpaceos';
   window.Win95Xpacio = Win95Xpacio;
+  window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));
 </script>
 <script type="module">

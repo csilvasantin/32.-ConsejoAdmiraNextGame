@@ -1323,6 +1323,7 @@ export function boot(root = document, fetchImpl = fetch) {
   });
   montarControlesIdea(root, enciende);
   montarRotuloYPantallaCompleta(root);
+  montarEquipoIdea(root);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1439,6 +1440,94 @@ function pantallaIdea(el) {
 
 let pantallaCompleta = null;
 
+// ── Equipo de cada idea (Carlos, 13-dic-2026 08:14): responsable a la izquierda del Mac pequeño, misión a la derecha ──
+// Datos de /api/win95/idea-equipo (win95-idea-equipo-lib.mjs): responsable por etiqueta #idea+consejero, por el plan de
+// «Ideas del Consejo» o, si no, por carga (el que menos ideas lleva); dos ayudantes; misión en la voz del responsable.
+export const EQUIPO_URL = '/api/win95/idea-equipo';
+export const MISION_PENSANDO = 'El consejero está pensando la misión…';
+export const EQUIPO_SITIO_PX = 312;   // 66 px de hueco + 244 px de panel a cada lado del Mac
+let equipoIdea = null;
+const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function retratoHtml(c, clase) {
+  if (!c) return '';
+  const cara = c.retrato ? '<img src="' + escHtml(c.retrato) + '" alt="" loading="lazy" decoding="async">' : '<span class="mac-idea-iniciales">' + escHtml(c.iniciales || '?') + '</span>';
+  return '<span class="mac-idea-cara ' + clase + '" title="' + escHtml(c.persona + ' · ' + c.cargo) + '">' + cara + '</span>';
+}
+export function equipoHtml(v) {
+  if (!v || !v.dueno) return '<div class="mac-idea-eq-titulo">RESPONSABLE</div><div class="mac-idea-eq-nombre">…</div>';
+  return '<div class="mac-idea-eq-titulo">RESPONSABLE</div>' + retratoHtml(v.dueno, 'mac-idea-cara-dueno') +
+    '<div class="mac-idea-eq-nombre">' + escHtml(v.dueno.persona) + '</div><div class="mac-idea-eq-cargo">' + escHtml(v.dueno.cargo) + '</div>' +
+    '<div class="mac-idea-eq-titulo mac-idea-eq-ayudan">LE AYUDAN</div><div class="mac-idea-eq-ayudantes">' +
+    (v.ayudantes || []).map((a) => '<span class="mac-idea-ayudante">' + retratoHtml(a, 'mac-idea-cara-ayuda') + '<span>' + escHtml(a.persona) + '</span></span>').join('') + '</div>';
+}
+export function misionHtml(v) {
+  const t = v && v.mision ? v.mision : MISION_PENSANDO;
+  return '<div class="mac-idea-eq-titulo">MISIÓN</div><div class="mac-idea-mision-texto' + (v && v.mision ? '' : ' pensando') + '">' + escHtml(t) + '</div>';
+}
+function montarEquipoIdea(root) {
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const barra = root.querySelector && root.querySelector('#mac-scumm');
+  const stage = barra && barra.querySelector('.mac-scumm-stage');
+  if (!doc || !stage || barra.__ideaEquipo || typeof window === 'undefined') return;
+  barra.__ideaEquipo = true;
+  const izq = doc.createElement('div'); izq.className = 'mac-idea-equipo'; izq.hidden = true; izq.setAttribute('aria-live', 'polite');
+  const der = doc.createElement('div'); der.className = 'mac-idea-mision'; der.hidden = true; der.setAttribute('aria-live', 'polite');
+  stage.appendChild(izq); stage.appendChild(der);
+  const cache = new Map();
+  let pedido = null, ultimaPeticion = 0, clave = '';
+  const pedir = (forzar) => {
+    const rep = reproductorIdeas;
+    if (!rep || pedido || typeof fetch !== 'function') return;
+    const ids = rep.lista.map((p) => String((p && p.id) || '')).filter((id) => /^[A-Za-z0-9_-]{4,80}$/.test(id)).slice(0, 300);
+    if (!ids.length) return;
+    const k = ids.join(',');
+    const faltan = ids.some((id) => !cache.has(id) || !cache.get(id).mision);
+    const ahora = Date.now();
+    if (!faltan && k === clave) return;
+    if (!forzar && k === clave && ahora - ultimaPeticion < 60000) return;
+    clave = k; ultimaPeticion = ahora;
+    pedido = fetch(EQUIPO_URL + '?ids=' + encodeURIComponent(k), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => { if (d && d.ok && d.equipos) for (const [id, v] of Object.entries(d.equipos)) cache.set(id, v); })
+      .catch(() => {})
+      .finally(() => { pedido = null; pintar(); });
+  };
+  const pintarEn = (el, p, discreto) => {
+    if (!el) return;
+    const v = p ? cache.get(String(p.id)) : null;
+    if (!p) { el.hidden = true; return; }
+    const html = discreto
+      ? (v && v.dueno ? retratoHtml(v.dueno, 'mac-idea-cara-pc') + '<div><b>' + escHtml(v.dueno.persona) + '</b> · ' + escHtml((v.ayudantes || []).map((a) => a.persona).join(' y ')) + '<br>' + escHtml(v.mision || MISION_PENSANDO) + '</div>' : '<div>' + escHtml(MISION_PENSANDO) + '</div>')
+      : null;
+    if (html != null && el.__html !== html) { el.innerHTML = html; el.__html = html; }
+    el.hidden = false;
+  };
+  const pintar = () => {
+    const rep = reproductorIdeas;
+    const p = rep && rep.actual();
+    const on = !!p && ideaEnPantallaBarra(root);
+    izq.hidden = der.hidden = !on;
+    barra.classList.toggle('idea-con-equipo', on);
+    if (!on) return;
+    // Sin sitio a los lados (PREVIEW estrecho) no se pintan los paneles: nunca tapan el Mac ni salen del marco.
+    const marco = barra.getBoundingClientRect ? barra.getBoundingClientRect() : null, caja = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+    if (marco && caja && marco.width) barra.classList.toggle('equipo-estrecho', Math.min(caja.left - marco.left, marco.right - caja.right) < EQUIPO_SITIO_PX);
+    const v = cache.get(String(p.id)) || null;
+    const a = equipoHtml(v), b = misionHtml(v);
+    if (izq.__html !== a) { izq.innerHTML = a; izq.__html = a; }
+    if (der.__html !== b) { der.innerHTML = b; der.__html = b; }
+    izq.dataset.stockId = der.dataset.stockId = String(p.id);
+    if (!v || !v.mision) pedir(false);
+  };
+  equipoIdea = { pintarEn, cache, pedir, pintar };
+  if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(pintar);
+  root.addEventListener && root.addEventListener('mac-screen-mode', pintar);
+  root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(pintar, 0));
+  const t = setInterval(pintar, 1000);
+  if (t && typeof t.unref === 'function') t.unref();
+  pintar();
+}
+
 function montarRotuloYPantallaCompleta(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const barra = root.querySelector && root.querySelector('#mac-scumm');
@@ -1475,7 +1564,7 @@ function montarRotuloYPantallaCompleta(root) {
     capa.setAttribute('role', 'dialog');
     capa.setAttribute('aria-label', 'Monitor del Mac 1984 · #idea a pantalla completa');
     capa.tabIndex = -1;
-    capa.innerHTML = '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
+    capa.innerHTML = '<video class="mac-idea-pc-video" muted playsinline preload="auto"></video><div class="mac-idea-pc-vacia" hidden></div><div class="mac-idea-pc-rotulo"></div><div class="mac-idea-pc-equipo" hidden></div><div class="mac-idea-pc-ayuda">← → idea · espacio pausa · M sonido · Esc o doble clic para volver</div>';
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
@@ -1492,6 +1581,7 @@ function montarRotuloYPantallaCompleta(root) {
       if (cerrado) return;
       const { p, vivo } = fuente();
       rot.textContent = rep.texto();
+      if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
       v.hidden = !p;
       if (!p) { vacia.textContent = rep.texto(); if (!v.paused) v.pause(); return; }
@@ -1584,7 +1674,7 @@ function montarRotuloYPantallaCompleta(root) {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, ideas: () => reproductorIdeas };
+  window.MacHoy = { todayMadrid, isHoy, seatOf, linesFor, IDLE_COPY, ERROR_COPY, paintCrt, fetchHoy, boot, setVisible, toggle, isVisible, isFocused, openFront, closeFront, fitScreen, MAC_ART_W, MODOS, setModo, modoActual, detalleLineas, ultimaMision, ultimasMisiones, envolver, avanzaPantalla, alternaPong, paraPong, mandoPong, estadoPong, DETALLE_ANCHO, chairAlias, CHAIR_ALIAS, SCREEN_JPEG, EVIDENCE_URL, EVIDENCE_POLL_MS, evidencePlacard, showRemote, clearRemote, remoteSeat, MOSAIC_SEATS, buildMosaic, refreshMosaic, pintarPantallaCrt, tituloCorto, matchesChair, ultimaCerrada, proyectoAnteriorLineas, missionCaptureUrl, mosaicHasWork, mostrarProyectoAnterior, fetchCerradas, CERRADAS_URL, CHAIR_AGENTS, MODO_INICIO, remotoEnReposo, ideas: () => reproductorIdeas, equipoIdea: () => equipoIdea };
   const bootAndMaybeRemote = () => {
     boot();
     try {

@@ -70,7 +70,7 @@ test('el clic simple espera por si llega el doble clic y conserva la vista de ce
 });
 
 test('cache-bust de los scripts cambiados', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-equipo/);
   assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
   assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
 });

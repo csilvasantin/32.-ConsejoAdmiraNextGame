@@ -462,7 +462,7 @@ test("diario: chips de proyecto pulsables y vista de proyecto del día; leyenda 
   ] };
   d.horas[10] = 1; d.horas[14] = 2;
   const der = UI.diarioHtml(d, { sinParte: true, hora: "14", proyecto: "Admirito" });
-  assert.match(der, /Proyecto Admirito · domingo 13 de diciembre de 2026/);
+  assert.match(der, /<h2>Proyecto Admirito <span/); assert.doesNotMatch(der, /diciembre de 2026/);
   assert.match(der, /2 entradas de todo el día/);
   assert.match(der, /data-cal-volver/);
   assert.ok(der.indexOf('<td class="h">10:01') < der.indexOf('<td class="h">14:00'), "orden cronológico");
@@ -476,3 +476,26 @@ test("diario: chips de proyecto pulsables y vista de proyecto del día; leyenda 
   const src = readFileSync(new URL("./win95-calendario-ui.mjs", import.meta.url), "utf8");
   assert.match(src, /data-cal-proy/); assert.match(src, /con diario<\/span>/);
 });
+
+test("diario: el título de la derecha sin fecha y proyectos del día junto a «Todo el día» (pt1597u)", async () => {
+  const UI = await import("./win95-calendario-ui.mjs");
+  const d = { ok: true, fecha: "2026-12-13", hoy: true, generadoHora: "15:00", primera: "10:01", ultima: "14:36", horas: Array(24).fill(0), contadores: { entradas: 3 }, entradas: [
+    { ts: 1, hora: "10:01", tipo: "cambio", titulo: "Admirito: x", quien: "Woz", clase: "silicio", proyectos: ["Admirito"] },
+    { ts: 2, hora: "14:00", tipo: "cambio", titulo: "Admirito: z", quien: "Woz", clase: "silicio", proyectos: ["Admirito"] },
+    { ts: 3, hora: "14:36", tipo: "cambio", titulo: "ICQGram: y", quien: "Carlos Silva", clase: "carbono", proyectos: ["ICQGram"] },
+  ] };
+  d.horas[10] = 1; d.horas[14] = 2;
+  const h = UI.diarioHtml(d, { sinParte: true, hora: "14" });
+  assert.match(h, /<h2>Diario por horas · 14:00–14:59/); assert.doesNotMatch(h, /diciembre/);
+  assert.ok(h.indexOf("data-cal-todo") < h.indexOf("data-cal-proyectos-dia"), "proyectos a la derecha de Todo el día");
+  const pd = h.slice(h.indexOf("data-cal-proyectos-dia"));
+  assert.match(pd, /data-cal-proy="Admirito"[^>]*>Admirito <small>2<\/small>/); assert.match(pd, /data-cal-proy="ICQGram"[^>]*>ICQGram <small>1<\/small>/);
+  const todo = UI.diarioHtml(d, { sinParte: true, hora: "todo" });
+  assert.match(todo, /<h2>Diario por horas · todo el día/); assert.doesNotMatch(todo, /diciembre/);
+  const carb = UI.diarioHtml({ ...d, filtro: "carbono", entradas: [d.entradas[2]] }, { sinParte: true, hora: "14" });
+  const pc = carb.slice(carb.indexOf("data-cal-proyectos-dia"));
+  assert.match(pc, /ICQGram/); assert.doesNotMatch(pc, /Admirito/);
+  const proy = UI.diarioHtml(d, { sinParte: true, hora: "14", proyecto: "Admirito" });
+  assert.match(proy, /data-cal-proyectos-dia/);
+});
+

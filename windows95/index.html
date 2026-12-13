@@ -388,6 +388,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .im{margin-bottom:5px}
 .im .who.them{color:#c00000}
 .im .who.me{color:#0000c0}
+.who.sys{color:#008000}
 .im .ts{font-size:10px;color:#808080}
 .im .ticks{display:inline-block;margin-left:4px;vertical-align:-1px;width:16px;height:10px}
 .im .ticks svg{display:block;width:16px;height:10px}
@@ -3685,6 +3686,8 @@ var CONFIG = {
   // ICQGram en línea: en admira.live/windows95 habla de verdad con los consejeros (mismo hilo que GrokBot/Telegram).
   // El nombre lo pone el servidor a partir de la sesión de Google. Límite 300 caracteres y 1 mensaje cada 20 s (también en el servidor).
   icqgram: { enabled:true, maxLen:300, minGapSeconds:20,
+    // Importador Stock (Carlos 13-12-2026 13:53): contacto propio; solo una URL enviada a él pide su descarga a Stock de admira.studio.
+    pedidoUrl:{ enabled:true, url:'/api/win95/pedido-url', sondeoSeg:10, maxMin:30, minGapSeconds:5 },
     prefixLegacy:/^\s*\[Visita[^\]]*\]\s*/i,
     quick:['¡Hola desde 1995!','¿Qué es AdmiraNeXT?','¿Qué haríais con mi tienda?'],
     // Presencia real (Carlos 25-11-2026 v2): en verde quien tiene el canal de despertar operativo (respondió o cerró un encargo en 24 h,
@@ -8334,7 +8337,7 @@ function wireNap(){
 var ICQ={open:false,who:null,chatId:0,busy:false,ended:false,pending:{},greeted:false,timer:null,sel:null};
 var ENV='<svg viewBox="0 0 14 10"><rect x=".5" y=".5" width="13" height="9" fill="#ffe14a" stroke="#000"/><path d="M.5.5l6.5 5 6.5-5" fill="none" stroke="#000"/></svg>';
 function bub(col){ return '<svg viewBox="0 0 14 14"><path d="M1.5 2.5h11v7h-6l-3 3v-3h-2z" fill="'+col+'" stroke="#000" shape-rendering="crispEdges"/></svg>'; }
-function contact(id){ var g=consejero(id); if(g) return g; var d=typeof deepAgent==='function'?deepAgent(id):null; if(d) return d; for(var i=0;i<CONFIG.contacts.length;i++) if(CONFIG.contacts[i].id===id) return CONFIG.contacts[i]; return null; }
+function contact(id){ if(id===STOCK_ID&&stockOn()) return stockContacto(); var g=consejero(id); if(g) return g; var d=typeof deepAgent==='function'?deepAgent(id):null; if(d) return d; for(var i=0;i<CONFIG.contacts.length;i++) if(CONFIG.contacts[i].id===id) return CONFIG.contacts[i]; return null; }
 
 /* ---------- ICQGram en línea: hilo real con los consejeros de admira.live ---------- */
 var ICQG={on:false,sent:0,known:{},waitingSince:0,yo:''};
@@ -8548,7 +8551,7 @@ function addTurn(cg,t){
 function loginPrompt(cg){
   setStatus('Inicia sesión en admira.live para hablar con '+cg.name);
   qs('#icqHist').innerHTML='<div class="im"><div class="tx">Para hablar con el Consejo hay que iniciar sesión con Google en admira.live.</div><div id="icqLogin" style="margin:8px 0 0 8px"></div></div>';
-  try{ chc().cargarGoogle(qs('#icqLogin'),function(){ if(ICQ.who===cg.id) openRealChat(cg); }); }catch(e){}
+  try{ chc().cargarGoogle(qs('#icqLogin'),function(){ if(ICQ.who===cg.id){ if(cg.stock) openStockChat(); else openRealChat(cg); } }); }catch(e){}
 }
 function quickOpts(){
   var box=qs('#icqOpts'); box.innerHTML='';
@@ -8591,7 +8594,84 @@ function pollReal(cg,id){
   ICQG.kick=function(){ if(id===ICQ.chatId){ clearTimeout(ICQG.pt); ICQG.pt=setTimeout(run,1000); } };
   tick();
 }
+/* ---------- Importador Stock (Carlos, 13-12-2026 13:53) ----------
+   Contacto propio de ICQGram, como el grupo de Telegram del importador: SOLO un mensaje con una URL enviado a
+   «Importador Stock» pide su descarga a Stock de admira.studio. Los mensajes a los consejeros no descargan nada.
+   Lo firma el servidor de admira.live (/api/win95/pedido-url, secret que el navegador no ve); aquí solo se pinta
+   la línea «Stock:» (en cola → descargando → publicado) y se retoma el seguimiento al reabrir el contacto. */
+var STOCK_ID='c-stock', STOCK_HIST_KEY='admira-win95-icq-stock-pedidos';
+var PEDIDO_URL_RE=/https?:\/\/[^\s<>"']+/i;
+function pedidoFinal(e){ return e==='publicado'||e==='ya-en-stock'||e==='fallido'; }
+function stockOn(){ var c=CONFIG.icqgram&&CONFIG.icqgram.pedidoUrl; return !!(c&&c.enabled&&icqgLive()); }
+function stockContacto(){ return {id:STOCK_ID,stock:true,name:'Importador Stock',status:'Pega una URL',on:true,real:false}; }
+function stockHistLeer(){ try{ var a=JSON.parse(localStorage.getItem(STOCK_HIST_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function stockHistGuardar(p){
+  try{ var a=stockHistLeer().filter(function(x){ return x.k!==p.k; }); a.push(p); localStorage.setItem(STOCK_HIST_KEY,JSON.stringify(a.slice(-20))); }catch(e){}
+}
+function stockLinea(txt){
+  var d=document.createElement('div'); d.className='im pedido';
+  d.innerHTML='<b class="who sys"></b> <span class="ts"></span><div class="tx"></div>';
+  d.firstChild.textContent='Stock:'; qs('.ts',d).textContent='('+hhmm()+')'; qs('.tx',d).textContent=txt;
+  var h=qs('#icqHist'); h.appendChild(d); h.scrollTop=h.scrollHeight; return d;
+}
+function stockPintar(linea,d){
+  var tx=qs('.tx',linea); tx.textContent=d.texto||('Pedido '+(d.estado||'enviado'));
+  if(d.stock){ var a=document.createElement('a'); a.href=d.stock; a.target='_blank'; a.rel='noopener'; a.textContent=' Ver en Stock'; tx.appendChild(a); }
+}
+function openStockChat(){
+  var w=qs('#icqc'), C=chc(), cg=stockContacto(); ICQ.chatId++; var id=ICQ.chatId;
+  ICQ.who=STOCK_ID; ICQ.busy=false; ICQ.ended=true; delete ICQ.pending[STOCK_ID]; renderContacts();
+  qs('#icqcT').textContent=cg.name+' - ICQGram';
+  qs('#icqcH').innerHTML=bub('#3cc83c')+'<b></b><span></span>'; qs('#icqcH b').textContent=cg.name; qs('#icqcH span').textContent=cg.status;
+  qs('#icqHist').innerHTML=''; qs('#icqOpts').innerHTML=''; realInput(true); qs('#icqClip').style.display='none'; qs('#icqc').classList.remove('conclip');
+  w.style.display='block'; addTask('icqc',cg.name+' - ICQGram','chat',[w]); focusWin(w);
+  if(!C||!C.credencial()){ loginPrompt(cg); return; }
+  stockLinea('Escribe o pega aquí una URL pública (vídeo, audio o imagen) y la descargo a Stock de admira.studio. Quedará a tu nombre y podrá verse en admira.tv.');
+  stockHistLeer().forEach(function(p){
+    var l=stockLinea(p.t||'Pedido anterior'); if(p.d) stockPintar(l,p.d);
+    if(p.id&&!pedidoFinal(p.e)) stockSeguir(p.id,l,p.k,now());
+  });
+  setStatus('Importador Stock · pega una URL y pulsa Enviar');
+  try{ qs('#icqReal').focus(); }catch(e){}
+}
+function sendStock(text){
+  var C=chc(), cfg=CONFIG.icqgram.pedidoUrl; text=String(text||'').replace(/\s+/g,' ').trim();
+  if(!text||!C) return;
+  if(ICQIMG&&ICQIMG.blob) quitarImagen();
+  var jwt=C.credencial&&C.credencial(); if(!jwt){ loginPrompt(stockContacto()); return; }
+  var wait=cfg.minGapSeconds*1000-(now()-(ICQG.sentStock||0));
+  if(ICQG.sentStock&&wait>0){ setStatus('Espera '+Math.ceil(wait/1000)+' s antes del siguiente pedido'); return; }
+  qs('#icqReal').value=''; addMsg(ICQG.yo||'Carlos',text,'me');
+  if(!PEDIDO_URL_RE.test(text)){ stockLinea('Necesito una URL (http o https) para pedirla a Stock.'); return; }
+  ICQG.sentStock=now();
+  var msgId=C.nuevoId(), auth='Bearer '+jwt, linea=stockLinea('📥 Pidiendo la descarga a Stock de admira.studio…');
+  fetch(cfg.url,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',Authorization:auth},body:JSON.stringify({texto:text,msg_id:msgId})})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ d.status=r.status; return d; }); })
+    .then(function(d){
+      if(d.status===401){ qs('.tx',linea).textContent='⚠️ Tu sesión de admira.live ha caducado: vuelve a abrir el contacto para entrar.'; return; }
+      if(!(d.status>=200&&d.status<300)){ qs('.tx',linea).textContent='⚠️ No se pudo pedir a Stock'+(d.error?': '+d.error:' ('+d.status+')'); return; }
+      stockPintar(linea,d); stockHistGuardar({k:msgId,id:d.id,e:d.estado,t:d.texto,d:{estado:d.estado,texto:d.texto,stock:d.stock}});
+      if(d.id&&!pedidoFinal(d.estado)) stockSeguir(d.id,linea,msgId,now());
+    })
+    .catch(function(){ qs('.tx',linea).textContent='⚠️ Sin conexión: el pedido a Stock no salió'; });
+}
+function stockSeguir(id,linea,k,desde){
+  var cfg=CONFIG.icqgram.pedidoUrl;
+  setTimeout(function(){
+    if(!linea.isConnected) return;   // otra conversación abierta: el pedido sigue en el servidor y se retoma al volver
+    var C=chc(), jwt=C&&C.credencial&&C.credencial(); if(!jwt) return;
+    if(now()-desde>cfg.maxMin*60000){ qs('.tx',linea).appendChild(document.createTextNode(' · Sigue en Stock › Enlaces.')); return; }
+    fetch(cfg.url+'?id='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+jwt}})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){
+        if(d&&d.estado){ stockPintar(linea,d); stockHistGuardar({k:k,id:id,e:d.estado,t:d.texto,d:{estado:d.estado,texto:d.texto,stock:d.stock}}); if(pedidoFinal(d.estado)){ if(d.estado==='publicado') sfxBlip(); return; } }
+        stockSeguir(id,linea,k,desde);
+      })
+      .catch(function(){ stockSeguir(id,linea,k,desde); });
+  },cfg.sondeoSeg*1000);
+}
 function sendReal(text){
+  if(ICQ.who===STOCK_ID){ sendStock(text); return; }
   var cg=consejero(ICQ.who), C=chc(), cfg=CONFIG.icqgram; if(!cg||!C) return;
   text=String(text||'').replace(/\s+/g,' ').trim();
   var blob=ICQIMG.blob, local=ICQIMG.url;
@@ -8842,6 +8922,10 @@ function deepCargar(){
     .catch(function(){ DEEP.datos={ok:false,sinFuente:true,motivo:'no ha llegado el censo de apps de escritorio',abiertos:0,distintos:0,agentes:[]}; })
     .then(function(){ DEEP.enVuelo=false; DEEP.at=now(); renderContacts(); });
 }
+function stockGrp(){
+  var folded=!!ICQ_FOLD.stock, h='<div class="csec'+(folded?' col':'')+'" data-grp="stock"><div class="cgrp" data-grp="stock" title="Pide a Stock de admira.studio el contenido de una URL"><span class="chv">'+(folded?'▸':'▾')+'</span> Stock</div>';
+  return h+'<div class="cbody"><div class="crow'+(ICQ.sel===STOCK_ID?' sel':'')+'" data-id="'+STOCK_ID+'" title="Pega una URL y se descarga a Stock de admira.studio · se ve en admira.tv"><i class="ctog" style="visibility:hidden"></i>'+bub('#3cc83c')+'<span>Importador Stock</span><i class="env">'+ENV+'</i></div></div></div>';
+}
 function renderContacts(){
 
   function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis'+(mis.sinPublicar?' unpub':'')+'">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=icqFilaAbierta(c); var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
@@ -8854,6 +8938,7 @@ function renderContacts(){
   else html=grp('En línea',CONFIG.contacts.filter(function(c){ return c.on; }));
   html+=grp('DeepAgents',deepLista().map(function(a){ return deepAgent(a.id); }),'deepagents');
   qs('#clist').innerHTML=html+(live?eqGrp():grp('Fuera de línea',off));
+  if(live&&stockOn()) qs('#clist').insertAdjacentHTML('afterbegin',stockGrp());   // contacto «Importador Stock» arriba del todo
   qs('#trayIcq').classList.toggle('blinking',Object.keys(ICQ.pending).length>0);
 }
 function dockIcq(){
@@ -8900,6 +8985,7 @@ function addMsg(name,text,cls,auto){
   var h=qs('#icqHist'); h.appendChild(d); h.scrollTop=h.scrollHeight;
 }
 function openChat(id){
+  if(id===STOCK_ID&&stockOn()){ openStockChat(); return; }
   var c=contact(id); if(!c) return;
   if(c.deep){ ICQ_OPEN[c.id]=true; saveIcqFold(); renderContacts(); return; }
   if(c.real&&c.sinChat){ sfxDing(); msgBox('ICQGram',c.name+' ('+(c.cuenta==='actuales'?'Actuales':'Leyendas')+') no tiene línea directa todavía.\nAún no existe su hilo en admira.live/chat/'+c.persona+'.','info'); return; }
@@ -8969,7 +9055,7 @@ function wireIcq(){
   });
   list.addEventListener('dblclick',function(e){ if(e.target.closest('.cgrp')||e.target.closest('.ctog')) return; var r=e.target.closest('.crow'); if(!r||r.classList.contains('eq')) return; var id=r.getAttribute('data-id'), c=contact(id); if(c&&c.deep){ ICQ_OPEN[id]=true; saveIcqFold(); renderContacts(); return; } openChat(id); });
   qs('#icqMain').addEventListener('click',function(){ sfxDing(); msgBox('ICQGram','Menú principal de ICQGram\n\nAñadir contactos, preferencias, cambiar estado…\n(Disponible en la versión 99b.)','info'); });
-  qs('#icqSend').addEventListener('click',function(){ if(consejero(ICQ.who)){ sendReal(qs('#icqReal').value); return; } var b=qs('#icqOpts .btn'); if(b) b.click(); });
+  qs('#icqSend').addEventListener('click',function(){ if(ICQ.who===STOCK_ID){ sendStock(qs('#icqReal').value); return; } if(consejero(ICQ.who)){ sendReal(qs('#icqReal').value); return; } var b=qs('#icqOpts .btn'); if(b) b.click(); });
   qs('#icqReal').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); sendReal(qs('#icqReal').value); } });
   // Pegar una imagen en la caja de texto (o en cualquier punto de la conversación) y clip para elegirla
   qs('#icqc').addEventListener('paste',function(e){ var f=imagenDePegado(e); if(f&&ponerImagen(f)) e.preventDefault(); });

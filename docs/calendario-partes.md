@@ -79,3 +79,32 @@ mandarlas.
 - GET /api/win95/calendario?dia=AAAA-MM-DD → { ok, fecha, parte, panel: { ultimo, elegida }, ultimo }
 - POST /api/win95/calendario { accion: "elegir", fecha, letra } o { accion: "deshacer", fecha } — solo
   sesión de persona y mismo origen; devuelve { ok, eleccion, anterior, panel: { reflejado }, lanzado: false }.
+
+## Columnas ajustables y «Misiones del día» (Carlos pt1587u, 13-dic-2026)
+
+- Entre la columna izquierda (mes, leyenda y misiones) y el parte de la derecha hay un separador vertical
+  de estilo Win95. Se arrastra con el ratón o con el dedo para hacer la columna izquierda más estrecha
+  (mínimo 130 px) o más ancha (máximo 520 px, dejando siempre al menos 220 px al parte). El ancho se guarda
+  en el navegador (localStorage, clave win95-calendario-ancho-izq). Doble clic en el separador vuelve al
+  ancho normal (176 px). Con el separador enfocado, las flechas izquierda y derecha también lo mueven.
+- En las tablas del parte («Qué hizo cada agente», «Lo que está parado», webs y máquinas) se puede arrastrar
+  el borde derecho de cada cabecera para cambiar el ancho de esa columna; la de al lado se ajusta y la tabla
+  sigue ocupando el ancho del parte, sin cortes. Se guarda en localStorage (win95-calendario-columnas).
+  Doble clic en el borde devuelve la tabla a su ancho automático.
+- Debajo de la leyenda («13 hoy») está «Misiones del día»: los encargos cerrados o entregados el día elegido.
+  Cada línea lleva número, título corto, quién y la hora si se conoce. Al pulsar una línea, el parte de la
+  derecha baja hasta ese encargo y lo marca. Si no hay ninguna: «Sin misiones registradas ese día».
+
+### Campo opcional «misiones»
+
+    "misiones": [
+      { "numero": "#8208", "titulo": "Mejoras de AdmiraNeXT", "quien": "Lucas", "hora": "" },
+      { "numero": "#8213 a #8221", "titulo": "Chat contestado", "quien": "Jobs", "hora": "14:44–21:06" },
+      { "numero": "r565", "titulo": "Los 3 ficheros del consejero en cada idea", "quien": "Jobs", "hora": "" }
+    ]
+
+Hasta 60 misiones; titulo hasta 160 caracteres, numero hasta 24, quien hasta 60, hora hasta 24. También
+vale una lista de textos. Si el parte no trae «misiones» (partes antiguos), el calendario las deduce del
+propio parte: de lo que dice cada agente («Cerró #8207, …», «Niobe, que cerró #8203 y #8204 (…)»,
+«contestados (#8213 a #8221, de 14:44 a 21:06)») y de «entregado». No se inventa nada: si el texto no da
+título, pone «Encargo cerrado».

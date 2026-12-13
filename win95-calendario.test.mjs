@@ -183,3 +183,29 @@ test("Win95: doble clic en la hora, Inicio → Programas → Calendario y ?abrir
   assert.match(html, /calendario:'<svg/);
   assert.match(html, /win95-calendario-ready'\)\);\s*<\/script>/);
 });
+
+test("misiones del día: campo opcional guardado y deducción desde partes antiguos (pt1587u)", async () => {
+  const { misionesDelParte } = await import("./win95-calendario-lib.mjs");
+  const { misionesHtml } = await import("./win95-calendario-ui.mjs");
+  const conCampo = normalizarParte({ fecha: "2026-12-12", resumen: "x", misiones: [{ numero: "#8208", titulo: "Mejoras de AdmiraNeXT", quien: "Lucas", hora: "" }] }).parte;
+  assert.deepEqual(conCampo.misiones, [{ numero: "#8208", titulo: "Mejoras de AdmiraNeXT", quien: "Lucas", hora: "" }]);
+  assert.equal(misionesDelParte(conCampo)[0].numero, "#8208");
+  const sinCampo = normalizarParte({
+    fecha: "2026-12-12", resumen: "x",
+    agentes: [
+      { agente: "Lucas", texto: "Cerró #8208, mejoras de AdmiraNeXT; #8020 sigue sin publicar." },
+      { agente: "Trinity", texto: "Contestó #8201 y bloqueó #8202; delegó en Niobe, que cerró #8203 y #8204 (vinculación de PlayerTazaAdmira)." },
+      { agente: "Jobs", texto: "9 chats de admira.live contestados (#8213 a #8221, de 14:44 a 21:06)." },
+    ],
+    entregado: ["Registro de cambios de Win95, versión r527."],
+  }).parte;
+  assert.equal("misiones" in sinCampo, false);
+  const ms = misionesDelParte(sinCampo);
+  assert.deepEqual(ms.map((m) => m.numero), ["#8208", "#8203 a #8204", "#8213 a #8221", "r527"]);
+  assert.equal(ms[1].quien, "Niobe");
+  assert.equal(ms[1].titulo, "Vinculación de PlayerTazaAdmira");
+  assert.equal(ms[2].hora, "14:44–21:06");
+  assert.ok(!ms.some((m) => m.numero === "#8202" || m.numero === "#8020"));
+  assert.match(misionesHtml(sinCampo, -1), /data-cal-mision="0"/);
+  assert.match(misionesHtml({ fecha: "2026-12-10", resumen: "nada" }, -1), /Sin misiones registradas ese día/);
+});

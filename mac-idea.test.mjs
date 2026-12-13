@@ -81,39 +81,63 @@ async function pide(qs, fetchImpl, conSesion = true) {
   return api.onRequestGet({ request: new Request('https://www.admira.live/api/win95/emision' + qs, { headers }), env: { PUERTA_FIRMA: FIRMA }, fetch: fetchImpl });
 }
 
-test('GET /api/win95/emision?lista=idea: pide SOLO tag=idea a admira.tv y entrega solo vídeos, de la última idea hacia atrás', async () => {
+test('GET /api/win95/emision?lista=idea: pide tag=idea a admira.tv, filtra a los #idea puestos a mano y entrega solo vídeos, de la última idea hacia atrás', async () => {
   const llamadas = [];
+  const indice = [
+    { id: 'img9', type: 'image', title: 'Foto', comment: '#idea', tags: ['good', 'idea'] },
+    { id: '1797000000001-old', type: 'video', title: 'Vieja', comment: 'Vieja\n#idea', tags: ['good', 'idea', 'prioridad2'] },
+    { id: '1797103739981-u4t2gi', type: 'video', title: 'Creator Riley… | Innovation Network', comment: 'Creator Riley…\n#analisisSentimiento #ideaSteve', tags: ['analisissentimiento', 'ideasteve', 'good', 'idea', 'prioridad2'] },
+    { id: '1797170860915-serie', type: 'video', title: 'And this is… | Rinor Restelica', comment: 'And this is…', tags: ['good', 'idea', 'prioridad2'] },   // «idea» de SERIE: no cuenta
+    { id: '1797170000000-extra', type: 'video', title: 'Con tag añadido', comment: '', tags: ['good', 'idea', 'prioridad2'] },
+  ];
+  for (let i = 0; i < 80; i++) indice.push({ id: '17960' + i + '-rel', type: 'video', title: 'Relleno ' + i, comment: 'Relleno', tags: ['good', 'idea', 'prioridad2'] });   // de serie
   const fake = async (url) => {
     llamadas.push(String(url));
+    if (/stock\.admira\.store\/stock\/index\.json/.test(String(url))) return new Response(JSON.stringify({ items: indice }), { status: 200 });
     // admira.tv entrega mezclado y con más de 50 piezas: el endpoint no debe quedarse en las 50 primeras
     const piezas = [
       { id: 'img9', num: 2399, titulo: 'Foto', tipo: 'image', url: 'https://api.admira.store/stock/asset/img9' },
       { id: '1797000000001-old', num: 2300, titulo: 'Vieja', tipo: 'video', url: 'https://api.admira.store/stock/asset/1797000000001-old', miniatura: 'https://stock.admira.store/stock/old/poster.jpg' },
       { id: 'aud9', num: 2398, titulo: 'Canción', tipo: 'audio', url: 'https://api.admira.store/stock/asset/aud9' },
       { id: '1797103739981-u4t2gi', num: 2382, titulo: 'Creator Riley… | Innovation Network', tipo: 'video', url: 'https://api.admira.store/stock/asset/1797103739981-u4t2gi?v=1' },
+      { id: '1797170860915-serie', num: 2400, titulo: 'And this is… | Rinor Restelica', tipo: 'video', url: 'https://api.admira.store/stock/asset/1797170860915-serie' },
+      { id: '1797170000000-extra', num: 2390, titulo: 'Con tag añadido', tipo: 'video', url: 'https://api.admira.store/stock/asset/1797170000000-extra' },
       { id: 'ext', num: 2500, titulo: 'Externa', tipo: 'video', url: 'https://example.com/x.mp4' },
     ];
     for (let i = 0; i < 80; i++) piezas.push({ id: '17960' + i + '-rel', num: 1000 + i, titulo: 'Relleno ' + i, tipo: 'video', url: 'https://api.admira.store/stock/asset/rel' + i });
     return new Response(JSON.stringify({ ok: true, piezas, avisos: [] }), { status: 200 });
   };
-  const r = await pide('?lista=idea', fake);
+  const kv = { get: async (k) => (k === 'win95:idea-tags:v1' ? JSON.stringify({ v: 1, piezas: { '1797170000000-extra': { tags: [{ tag: 'ideaWoz', en: 1, por: 'carlos' }] } }, orden: ['1797170000000-extra'], actualizado: 1 }) : null) };
+  const puerta = await emitirPuerta(FIRMA, 'agente', 'woz');
+  const r = await api.onRequestGet({ request: new Request('https://www.admira.live/api/win95/emision?lista=idea', { headers: { Cookie: COOKIE_PUERTA + '=' + puerta.valor } }), env: { PUERTA_FIRMA: FIRMA, CHAT_KV: kv }, fetch: fake });
   assert.equal(r.status, 200);
   const d = await r.json();
-  assert.equal(d.lista, 'idea'); assert.equal(d.tag, 'idea');
-  assert.equal(llamadas.length, 1);
+  assert.equal(d.lista, 'idea'); assert.equal(d.tag, 'idea'); assert.equal(d.criterio, 'idea-a-mano');
   const u = new URL(llamadas[0]);
   assert.equal(u.searchParams.get('tag'), 'idea');
   assert.equal(u.searchParams.get('screen'), 'virtual-win95');
+  assert.equal(llamadas.length, 2, 'admira.tv + índice del Stock');
   assert.ok(d.playlist.every((p) => p.tipo === 'video' && p.tag === 'idea'), 'solo vídeos con #idea');
   assert.ok(!d.playlist.some((p) => ['img9', 'aud9', 'ext'].includes(p.id)), 'ni imagen, ni audio, ni hosts ajenos');
-  assert.equal(d.playlist[0].id, '1797103739981-u4t2gi', 'la primera es la última idea (mayor número de Stock)');
-  assert.equal(d.playlist[0].alta, '2026-12-12T19:28:59.981Z');
+  assert.ok(!d.playlist.some((p) => p.id === '1797170860915-serie'), 'el vídeo nuevo con «idea» solo de serie NO aparece (ni como última idea)');
+  assert.ok(!d.playlist.some((p) => /-rel$/.test(p.id)), 'ningún relleno de serie');
+  assert.deepEqual(d.playlist.map((p) => p.id), ['1797170000000-extra', '1797103739981-u4t2gi', '1797000000001-old'], 'de la más nueva a la más antigua');
+  assert.equal(d.playlist[1].alta, '2026-12-12T19:28:59.981Z');
   const nums = d.playlist.map((p) => p.orden);
   assert.deepEqual(nums, [...nums].sort((a, b) => b - a), 'orden descendente: de la más nueva a la más antigua');
-  assert.equal(d.playlist.length, 82, 'no se corta en 50: 80 de relleno + 2 vídeos propios');
   assert.equal(d.playlist.find((p) => p.id === '1797000000001-old').miniatura, 'https://stock.admira.store/stock/old/poster.jpg');
-  assert.equal(d.total, d.playlist.length);
+  assert.equal(d.total, 3);
+  assert.equal(d.ideaDeSerie, 81, 'el nuevo de serie + 80 de relleno: se ocultan, no se borran');
   assert.equal(d.noVideo, 2, 'imagen y audio no cuentan como vídeo (el externo se descarta antes)');
+});
+
+test('GET /api/win95/emision?lista=idea: si el índice del Stock no contesta, 502 (nunca se cuelan las de serie) y sin piezas no hace falta índice', async () => {
+  const piezas = [{ id: '1797170860915-serie', num: 2400, titulo: 'x', tipo: 'video', url: 'https://api.admira.store/stock/asset/x' }];
+  const sinIndice = async (url) => (/index\.json/.test(String(url)) ? new Response('{}', { status: 503 }) : new Response(JSON.stringify({ ok: true, piezas, avisos: [] }), { status: 200 }));
+  assert.equal((await pide('?lista=idea', sinIndice)).status, 502);
+  const llamadas = [];
+  const vacio = await (await pide('?lista=idea', async (u) => { llamadas.push(String(u)); return new Response(JSON.stringify({ ok: true, piezas: [], avisos: [] }), { status: 200 }); })).json();
+  assert.equal(vacio.total, 0); assert.equal(llamadas.length, 1);
 });
 
 test('GET /api/win95/emision?lista=idea: sin sesión 401, admira.tv caído 502 y sin ideas total 0', async () => {
@@ -230,7 +254,7 @@ test('Mac 1984: el modo de inicio es #idea y hay un plano de vídeo en la mesa, 
   assert.equal((html.match(/class="mac-hoy-idea-video" muted playsinline/g) || []).length, 3, 'sin sonido');
   assert.match(html, /\.modo-idea \.mac-hoy-idea-plano \{ display: block; \}/);
   assert.match(html, /\.mac-hoy-lista-crt,\s*\n\s*\.mac-hoy-idea-plano-front,/, 'el plano frontal se proyecta con la matriz del tubo frontal');
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags-arrastra/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-idea-wip/);
   assert.match(src, /import \{ crearReproductorIdeas[,}][^\n]* from '\.\/mac-idea\.js/);
   assert.match(src, /let modo = MODO_INICIO/);
   assert.match(src, /startMosaic\(root, fetchImpl\);[\s\S]*crearReproductorIdeas\(/);

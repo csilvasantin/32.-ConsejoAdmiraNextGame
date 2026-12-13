@@ -40,5 +40,5 @@ test('código: asa en la barra de título, recuerdo en localStorage, tirador y c
   const html = leer('./index.html');
   assert.ok(!html.includes('transform: translateX(-50%); width: min(460px'));
   assert.ok(html.includes('.mac-idea-tags-asa { cursor: move;'));
-  assert.ok(html.includes('assets/mac-hoy.js?v=20261213-tags-arrastra'));
+  assert.ok(html.includes('assets/mac-hoy.js?v=20261213-idea-wip'));
 });

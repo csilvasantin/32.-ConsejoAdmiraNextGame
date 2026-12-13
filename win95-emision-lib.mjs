@@ -4,6 +4,9 @@
  * #win95, #genero95 (traducción ya existente), #WindowsMediaPlayer y #AdmiraMediaPlayer.
  * AdmirAmp (Winamp) — #winamp, por el mismo camino directo.
  */
+import { disparoPieza } from "./win95-idea-tag-lib.mjs";
+import { conExtras } from "./win95-idea-tags-lib.mjs";
+
 export const SCREEN = "virtual-win95";
 export const TAGS = ["win95", "genero95", "WindowsMediaPlayer", "AdmiraMediaPlayer"];
 
@@ -237,3 +240,26 @@ export function ideasEnOrden(piezas, max = MAX_IDEAS) {
   return out.slice(0, Math.max(1, Number(max) || MAX_IDEAS));
 }
 
+/**
+ * Solo las ideas con #idea puesto A MANO (Carlos, 13-dic-2026 15:09: «cuando llega un vídeo nuevo solo debe aparecer en Previos o en la
+ * Última idea si lleva el tag #idea»). El Stock pone la etiqueta «idea» DE SERIE a todo lo que se importa (229 de 2.305 piezas; solo 3 de
+ * sus 172 vídeos llevan un #idea escrito por Carlos), así que el tag a secas no distingue: se usa el mismo criterio que «Ideas del Consejo»
+ * y el reparto de equipos (win95-idea-tag-lib.mjs, disparoPieza): «#idea» escrito en el comentario o el título de la pieza, «#idea+consejero»
+ * (#ideaWoz, #ideaSteve…) o una etiqueta con «#» añadida desde la pestaña Tags (conExtras). No borra nada: solo decide qué se enseña.
+ * piezas: las de admira.tv (?tag=idea); indice: items del Stock (stock.admira.store/stock/index.json); extrasDeId(id) → etiquetas añadidas.
+ * Una pieza que no está en el índice no se puede demostrar #idea y no se enseña. → { piezas, deSerie, sinIndice }
+ */
+export function soloIdeasAMano(piezas, indice, extrasDeId = () => []) {
+  const porId = new Map();
+  for (const it of Array.isArray(indice) ? indice : []) if (it && it.id) porId.set(String(it.id), it);
+  const out = [];
+  let deSerie = 0, sinIndice = 0;
+  for (const p of Array.isArray(piezas) ? piezas : []) {
+    const id = String((p && (p.id || p.stockId)) || "");
+    const it = porId.get(id);
+    if (!it) { sinIndice++; continue; }
+    const item = conExtras(it, extrasDeId(id));
+    if (disparoPieza(item).idea) out.push(p); else deSerie++;
+  }
+  return { piezas: out, deSerie, sinIndice };
+}

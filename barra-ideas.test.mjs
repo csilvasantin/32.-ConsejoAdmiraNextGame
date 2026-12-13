@@ -12,5 +12,5 @@ test('la barra de Previos dice «Ideas» y ya no tiene «Pong» ni «Actualizar�
   assert.match(gb, /if\(\$\('\[data-chat-refresh\]'\)\)/, 'el manejador no rompe si falta el botón');
   assert.match(gb, /pollTimer=setTimeout\(\(\)=>\{pollTimer=null;return refresh\(\{restore:false\}\);\},3000\)/, 'el chat sigue refrescándose solo cada 3 s');
   assert.match(html, /council-grokbot\.js\?v=20261213-barra-ideas/);
-  assert.match(html, /council-preview\.js\?v=20261213-barra-ideas/);
+  assert.match(html, /council-preview\.js\?v=20261213-previos-ideas/);
 });

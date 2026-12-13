@@ -6,7 +6,7 @@
  *     el audio de esas etiquetas se omite (es de AdmirAmp) y se cuenta en audioOmitido;
  *   · ?lista=winamp → AdmirAmp (hashtag #winamp), encargo #7751: Winamp
  *     va directo a la emisión del player virtual, sin raspar el Stock.
- *   · ?lista=idea → Mac 1984 de la mesa (12-dic-2026): SOLO vídeos del Stock con #idea, de la más nueva a la más antigua
+ *   · ?lista=idea → Mac 1984 de la mesa (12-dic-2026): SOLO vídeos del Stock con #idea puesto a mano (13-dic-2026 15:09: la «idea» de serie del Stock no cuenta; ver soloIdeasAMano), de la más nueva a la más antigua
  *     (ordenados por número de Stock; el primero es «la última idea»). Misma emisión de admira.tv que el resto de players virtuales.
  *   · ?lista=entreno&tag=csilva → Demo Universidad Entreno (10-dic-2026): la playlist del hashtag de UN consejero
  *     (HASHTAGS_CONSEJEROS de win95-emision-lib.mjs, lista cerrada); vídeo e imagen, sin audio. Vacía = total 0.
@@ -18,7 +18,9 @@
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero, TAG_IDEA, MAX_IDEAS, ideasEnOrden, altaDePieza, ordenPieza } from "../../../win95-emision-lib.mjs";
+import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero, TAG_IDEA, MAX_IDEAS, ideasEnOrden, altaDePieza, ordenPieza, soloIdeasAMano } from "../../../win95-emision-lib.mjs";
+import { leerIndice } from "./ideas-tag.js";
+import { KV_KEY as TAGS_KEY, normalizarEstado as normalizarTags, extrasDe } from "../../../win95-idea-tags-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
 const CABECERAS = {
@@ -79,6 +81,8 @@ function piezaPublica(p) {
   return pieza;
 }
 
+const kvDe = (env) => (env && (env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV)) || null;
+
 async function autorizado(request, env) {
   const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
   if (d) return true;
@@ -113,10 +117,22 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   if (String(lista).toLowerCase() === "idea") {
     try {
       const t = await leerTag(TAG_IDEA, f, 1000);
-      const playlist = ideasEnOrden(t.piezas, MAX_IDEAS).map((p) => ({ ...p, tag: TAG_IDEA, alta: altaDePieza(p), orden: ordenPieza(p) }));
-      return json({ ok: true, screen: SCREEN, lista: "idea", tag: TAG_IDEA, playlist, total: playlist.length, piezasConTag: t.total, noVideo: t.total - playlist.length, aviso: t.aviso || "", at: new Date().toISOString() });
+      // Solo #idea puesto a mano (ver soloIdeasAMano): el Stock pone «idea» de serie a todo lo que importa. Sin tocar ni borrar nada del Stock.
+      // Si el índice del Stock no contesta no se puede comprobar: 502 y el player conserva la lista que ya tenía (nunca se cuelan las de serie).
+      let filtro = { piezas: [], deSerie: 0, sinIndice: 0 };
+      if (t.piezas.length) {
+        const store = kvDe(env);
+        const [indice, extras] = await Promise.all([
+          leerIndice(f),
+          store ? store.get(TAGS_KEY).catch(() => null) : null,
+        ]);
+        const est = normalizarTags(extras);
+        filtro = soloIdeasAMano(t.piezas, indice, (id) => extrasDe(est, id));
+      }
+      const playlist = ideasEnOrden(filtro.piezas, MAX_IDEAS).map((p) => ({ ...p, tag: TAG_IDEA, alta: altaDePieza(p), orden: ordenPieza(p) }));
+      return json({ ok: true, screen: SCREEN, lista: "idea", tag: TAG_IDEA, criterio: "idea-a-mano", playlist, total: playlist.length, piezasConTag: t.total, noVideo: t.total - ideasEnOrden(t.piezas, 100000).length, ideaDeSerie: filtro.deSerie, sinIndice: filtro.sinIndice, aviso: t.aviso || "", at: new Date().toISOString() });
     } catch (e) {
-      return json({ ok: false, error: "admira.tv no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
+      return json({ ok: false, error: "admira.tv o el Stock no contestan (" + (e && e.name ? e.name : "error") + ")" }, 502);
     }
   }
   if (String(lista).toLowerCase() === "entreno") {

@@ -4,7 +4,12 @@
   function mount(element){
     if(!element)return null;
     const doc=element.ownerDocument;
-    let persona=null, view='desktop', expanded=false;
+    // Vista por defecto = «Ideas» (data-view="desktop"), Carlos 13-dic-2026 15:09. Al cargar, la página elige sola a Steve Jobs (onSelect → select): eso
+    // no es una elección del usuario y antes cambiaba a «Conversación». Ahora elegir consejero solo abre su conversación si hubo un gesto real
+    // (clic, tecla o cambio del selector) en los 6 s anteriores; lo que el usuario haya elegido con los botones de vista se respeta siempre.
+    let persona=null, view='desktop', expanded=false, gestoAt=0;
+    const GESTO_MS=6000;
+    for(const t of ['pointerdown','keydown','change'])doc.addEventListener(t,event=>{if(event.isTrusted!==false)gestoAt=Date.now();},true);
     const art=element.querySelector('.mac-scumm-stage');
     element.classList.add('council-preview');
     const controls=doc.createElement('div');controls.className='council-preview__controls';
@@ -36,7 +41,7 @@
     }
     controls.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
-      if(button.dataset.view)setView(button.dataset.view);else if(button.hasAttribute('data-preview-expand'))expand(!expanded);
+      if(button.dataset.view){gestoAt=0;setView(button.dataset.view);}else if(button.hasAttribute('data-preview-expand'))expand(!expanded);
     });
     doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&expanded){expand(false);event.preventDefault();}});
     retry.addEventListener('click',()=>{if(persona)root.MacHoy?.showRemote(persona);});
@@ -51,7 +56,7 @@
       retry.hidden=!s.retry;status.hidden=view!=='desktop'||!message.textContent;
     });
     setView('desktop',{activate:false});
-    return {chatHost:chat,select(name){persona=name;empty.hidden=!!name;setView('conversation');},open(){setView('conversation');expand(true);},showDesktop(name){persona=name;setView('desktop');},get view(){return view;}};
+    return {chatHost:chat,select(name){persona=name;empty.hidden=!!name;if(Date.now()-gestoAt<GESTO_MS)setView('conversation');},open(){setView('conversation');expand(true);},showDesktop(name){persona=name;setView('desktop');},get view(){return view;}};
   }
   root.CouncilPreview={mount};
 })(typeof window!=='undefined'?window:globalThis);

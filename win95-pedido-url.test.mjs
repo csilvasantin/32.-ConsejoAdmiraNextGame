@@ -11,12 +11,10 @@ const raiz = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
 const YT = "https://youtu.be/dQw4w9WgXcQ";
 
-test("lib: detecta la URL, respeta #noimportar y nunca toma la identidad del cliente", () => {
+test("lib: detecta la URL y nunca toma la identidad del cliente", () => {
   assert.equal(extraerUrl("mira " + YT + ")."), YT);
   assert.equal(quiereImportar("hola"), false);
   assert.equal(quiereImportar("mira " + YT), true);
-  assert.equal(quiereImportar(YT + " #noimportar"), false);
-  assert.equal(quiereImportar(YT + " #no-importar"), false);
   const c = cuerpoPedido({ texto: "para el reel " + YT, msgId: "win95-live-abc", identidad: { email: "laura@admira.com", completo: "Laura Pérez", corto: "Laura" } });
   assert.deepEqual(c, { origen: "icqgram", msgId: "win95-live-abc", url: YT, texto: "para el reel " + YT, pedidoPor: { email: "laura@admira.com", nombre: "Laura Pérez" } });
 });
@@ -93,10 +91,18 @@ test("OPTIONS responde 204 sin cuerpo", async () => {
   assert.equal(onRequestOptions({ request: new Request("https://www.admira.live/api/win95/pedido-url", { method: "OPTIONS" }) }).status, 204);
 });
 
-test("Win95: ICQGram pide la descarga al enviar un mensaje con URL y sigue el estado en el hilo", () => {
-  assert.match(html, /pedidoUrl:\{ enabled:true, url:'\/api\/win95\/pedido-url', sondeoSeg:10, maxMin:30 \}/);
-  assert.match(html, /icqPedido\(text,msgId\);\n  var sb=qs\('#icqSend'\)/);
-  assert.match(html, /PEDIDO_NO_RE=\/\(\^\|\\s\)#no-\?importar\\b\/i/);
+test("Win95: «Importador Stock» es un contacto propio; solo él pide la descarga y los consejeros ya no", () => {
+  assert.match(html, /pedidoUrl:\{ enabled:true, url:'\/api\/win95\/pedido-url', sondeoSeg:10, maxMin:30, minGapSeconds:5 \}/);
+  assert.match(html, /var STOCK_ID='c-stock'/);
+  assert.match(html, /<span>Importador Stock<\/span>/);
+  assert.match(html, /function sendReal\(text\)\{\n  if\(ICQ\.who===STOCK_ID\)\{ sendStock\(text\); return; \}/);
+  assert.match(html, /function openChat\(id\)\{\n  if\(id===STOCK_ID&&stockOn\(\)\)\{ openStockChat\(\); return; \}/);
+  // sendReal (consejeros) ya no llama a icqPedido ni queda lógica #noimportar
+  const sendReal = html.slice(html.indexOf("function sendReal(text){"), html.indexOf("function sendReal(text){") + 3500);
+  assert.doesNotMatch(sendReal, /icqPedido|pedido-url|sendStock\(text\);\n/);
+  assert.doesNotMatch(html, /icqPedido|PEDIDO_NO_RE|#no-\?importar/);
   assert.match(html, /\.who\.sys\{color:#008000\}/);
-  assert.doesNotMatch(html.slice(html.indexOf("ICQGram → Stock"), html.indexOf("function sendReal(")), /X-Admira-Pedido|PEDIDO_URL_KEY|pixeria/i, "el navegador no lleva secretos ni otras marcas");
+  const bloque = html.slice(html.indexOf("Importador Stock (Carlos"), html.indexOf("function sendReal("));
+  assert.doesNotMatch(bloque, /X-Admira-Pedido|PEDIDO_URL_KEY|pixeria/i, "el navegador no lleva secretos ni otras marcas");
+  assert.match(bloque, /en cola|Pidiendo la descarga/);
 });

@@ -1,7 +1,8 @@
-// ICQGram → Stock de admira.studio (Carlos, 13-12-2026 13:27): «escribiendo una url … empiece la descarga
+// Importador Stock de ICQGram → Stock de admira.studio (Carlos, 13-12-2026 13:27 y 13:53): «escribiendo una url … empiece la descarga
 // automáticamente pero desde dentro de ICQGram … para que cualquiera que quiera hacer una petición de contenido
 // … se vea dentro de admira.studio en Stock y posteriormente se pueda reproducir en admira.tv».
 //
+// Solo dispara el contacto propio «Importador Stock»; los mensajes a consejeros no descargan nada.
 // Flujo: ICQGram (navegador, sesión de Google de admira.live) → POST /api/win95/pedido-url (esta casa: verifica
 // la sesión, pone quién lo pide y limita por persona) → POST {worker}/stock/pedido firmado con el secret
 // PEDIDO_URL_KEY (cabecera X-Admira-Pedido). El navegador nunca ve el secret ni la dirección de los importadores.
@@ -9,7 +10,6 @@
 
 export const PEDIDO_WORKER_DEFECTO = "https://api.admira.store";
 export const PEDIDO_MAX_HORA = 10;               // por persona
-export const PEDIDO_NO_IMPORTAR = /(^|\s)#no-?importar\b/i;
 
 /** Primera URL http(s) del texto (sin la puntuación final pegada) o null. */
 export function extraerUrl(texto) {
@@ -17,9 +17,9 @@ export function extraerUrl(texto) {
   return m ? m[0].replace(/[).,;:!?»]+$/, "") : null;
 }
 
-/** ¿Este mensaje de ICQGram dispara la descarga? Hay URL y no lleva #noimportar. */
+/** ¿Este mensaje trae una URL que pedir? (El endpoint solo lo llama el contacto «Importador Stock» de ICQGram.) */
 export function quiereImportar(texto) {
-  return !!extraerUrl(texto) && !PEDIDO_NO_IMPORTAR.test(String(texto || ""));
+  return !!extraerUrl(texto);
 }
 
 /** Cuerpo para el worker: la identidad sale SIEMPRE de la sesión del servidor, nunca del cliente. */
@@ -29,7 +29,7 @@ export function cuerpoPedido({ texto, msgId, identidad }) {
     origen: "icqgram",
     msgId: String(msgId || ""),
     url,
-    texto: String(texto || "").replace(PEDIDO_NO_IMPORTAR, " ").slice(0, 2000),
+    texto: String(texto || "").slice(0, 2000),
     pedidoPor: { email: (identidad && identidad.email) || null, nombre: (identidad && (identidad.completo || identidad.corto)) || "Carlos" },
   };
 }

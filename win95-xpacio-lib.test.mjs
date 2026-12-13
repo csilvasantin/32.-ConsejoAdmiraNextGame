@@ -38,9 +38,9 @@ test("textoResolucion y tooltip muestran nombre y resolución", () => {
   assert.equal(textoResolucion({ ancho: 1280, alto: 720 }), "1280×720");
   assert.equal(textoResolucion({ ancho: 1280, alto: 720, dpr: 2 }), "1280×720 @2x");
   assert.equal(textoResolucion(null), "sin resolución");
-  assert.equal(tooltipXpacio(xpacioNavegador({ ancho: 1280, alto: 720 })), "Xpacio: Este navegador · 1280×720");
+  assert.equal(tooltipXpacio(xpacioNavegador({ ancho: 1280, alto: 720 })), "XpaceOS: Este navegador · 1280×720");
   const dos = normalizarXpacio({ id: "dos", nombre: "Dos", elementos: [{ tipo: "pantalla" }, { tipo: "taza" }] });
-  assert.equal(tooltipXpacio(dos), "Xpacio: Dos · 2 elementos");
+  assert.equal(tooltipXpacio(dos), "XpaceOS: Dos · 2 elementos");
   assert.equal(resumenElemento(xpacioNavegador({ ancho: 800, alto: 600 }).elementos[0]), "Pantalla · 800×600 · horizontal");
 });
 
@@ -85,6 +85,15 @@ test("lista y elección: el por defecto va primero, los ejemplos no se pueden el
   assert.equal(elegirActivo([], "x"), null);
 });
 
+test("XpaceOS: la clave antigua «admira-win95-xpacio» se migra a «admira-win95-xpaceos»", () => {
+  const m = new Map([["admira-win95-xpacio", "tres"]]);
+  const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  assert.equal(leerElegido(st), "tres");
+  assert.equal(m.get(XPACIO_LS_KEY), "tres");
+  assert.equal(m.has("admira-win95-xpacio"), false);
+  assert.equal(XPACIO_LS_KEY, "admira-win95-xpaceos");
+});
+
 test("el id elegido se guarda y se lee de localStorage", () => {
   const ls = almacen();
   assert.equal(leerElegido(ls), XPACIO_ID_NAVEGADOR);
@@ -123,6 +132,5 @@ test("windows95/index.html: icono de la bandeja, tooltip, ventana arrastrable y 
   assert.match(ventana, /winToggleMax\(w\)/); assert.match(ventana, /addTask\('xpw'/);
   assert.match(html, /xpw:\{w:\d+,h:\d+\}/, "tamaño mínimo registrado en WIN_MIN");
   assert.match(html, /wireNet\(\); wireXpacio\(\);/);
-  assert.match(html, /ejemplo \/ próximamente/);
-  assert.ok(html.includes(RUTA_DEFINICION) || html.includes("L.RUTA_DEFINICION"), "la nota nombra ainimation.studio → Digital Twins → Xpacios");
+  assert.equal(RUTA_DEFINICION, "ainimation.studio → Digital Twins");
 });

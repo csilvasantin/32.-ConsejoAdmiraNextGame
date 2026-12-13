@@ -50,7 +50,7 @@
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[m][n];
   }
-  var SALUDOS = ["hola", "ola", "hello", "hey", "oye", "eh", "buenas", "holi", "hoya", "hora"];
+  var SALUDOS = ["hola", "ola", "hello", "hey", "hi", "hai", "oye", "eh", "buenas", "holi", "hoya", "hora"];
   function esAdmira(w) {
     if (!w) return false;
     if (/^(admira|almira|adnira|admiral|admire|admir|almirar|admirar|ad mira)$/.test(w)) return true;

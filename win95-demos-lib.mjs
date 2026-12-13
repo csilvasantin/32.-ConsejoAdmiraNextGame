@@ -162,7 +162,7 @@ export function parseOrdenDemo(texto, lista) {
   const demos = lista || DEMOS;
   let t = normalizarOrden(texto);
   if (!t) return null;
-  t = t.replace(/^(hola |oye |vale |ok )+/, '');
+  t = t.replace(/^(hola |oye |vale |ok |hi |hey |hello )+/, '');
   t = t.replace(/^(admirito|admira)( |$)/, '');
   t = t.replace(/^(por favor )?(lanza|lanzar|lanzame|abre|abrir|ejecuta|ejecutar|arranca|arrancar|inicia|iniciar|pon|poner|ponme|muestra|ensename|enseña)( me)?( la| el| una| un)? /, '');
   const m = /^demo(?:stracion)?(?: (?:de|del|de la))? ?(.*)$/.exec(t);
@@ -179,6 +179,50 @@ export function parseOrdenDemo(texto, lista) {
     }
   }
   if (mejor) return { ok: true, demo: mejor, pedido };
+  const parecida = demoParecida(k, demos);
+  if (parecida) return { ok: true, demo: parecida, pedido, difusa: true };
   return { ok: false, motivo: 'desconocida', pedido };
 }
 
+
+/* Coincidencia difusa (Carlos, 13-12-2026 13:51): el reconocimiento, sobre todo el modelo local de Firefox,
+   puede transcribir «PortAventura» como «puerta ventura», «porta bentura»… Se comparan las formas compactas
+   con distancia de edición, tras igualar sonidos parecidos (b/v, c/k/q, z/s, ll/y, h muda). */
+const FONETICA_DEMO = Object.freeze({
+  portaventuranext: ['puerta ventura next', 'puerta aventura next', 'porta bentura next', 'portaventura next', 'puerta ventura', 'porta ventura'],
+  admiranext: ['admira next', 'admira nest', 'admira necs'],
+});
+function fonetica(s) {
+  return String(s || '').replace(/h/g, '').replace(/v/g, 'b').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/ll/g, 'y').replace(/w/g, 'u').replace(/(.)\1+/g, '$1');
+}
+export function distanciaEdicion(a, b) {
+  a = String(a); b = String(b);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function clavesDifusas(d) {
+  return clavesDemo(d).concat((FONETICA_DEMO[d.id] || []).map(compacta));
+}
+/** Mejor demo parecida a un nombre ya normalizado y compacto, o null. */
+export function demoParecida(k, lista) {
+  const demos = lista || DEMOS;
+  if (!k || k.length < 4) return null;
+  const fk = fonetica(k);
+  let mejor = null, mejorRatio = 1;
+  for (const d of demos) {
+    for (const c of clavesDifusas(d)) {
+      if (c.length < 4) continue;
+      const fc = fonetica(c);
+      const dist = Math.min(distanciaEdicion(k, c), distanciaEdicion(fk, fc));
+      const ratio = dist / Math.max(fk.length, fc.length);
+      const tope = Math.max(fk.length, fc.length) <= 6 ? 0.2 : 0.3;
+      if (ratio <= tope && ratio < mejorRatio) { mejor = d; mejorRatio = ratio; }
+    }
+  }
+  return mejor;
+}

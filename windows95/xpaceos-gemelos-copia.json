@@ -2,14 +2,14 @@
  "origen": {
   "fuente": "https://www.ainimation.studio/digital-twins/catalogue.json",
   "repo": "csilvasantin/ainimation · digital-twins/catalogue.json",
-  "commit": "8d8e04a",
+  "commit": "aeca2a9f7d13",
   "copiado": "2026-12-13",
-  "nota": "Copia de respaldo para XpaceOS (Win95 de admira.live) por si no se puede leer la fuente viva. Solo id, nombre, url, pantalla y dispositivos; sin datos añadidos."
+  "nota": "Copia de respaldo para XpaceOS (Win95 de admira.live). Solo identificador, nombre, URL, modelo de dispositivo, pantallas y dispositivos del catálogo."
  },
  "catalogo": {
   "name": "AInimation Digital Twins",
   "index": "https://www.ainimation.studio/digital-twins/",
-  "updated": "2026-11-27",
+  "updated": "2026-12-13",
   "count": 13,
   "objects": [
    {
@@ -65,11 +65,28 @@
    },
    {
     "id": "samsung-fold",
-    "name": "Samsung Galaxy Fold",
+    "name": "Samsung Galaxy Z Fold 8",
     "url": "https://www.ainimation.studio/digital-twins/samsung-fold/",
+    "deviceModel": "SM-F976B",
     "screen": {
-     "width": 1080,
-     "height": 960
+     "width": 2256,
+     "height": 2504
+    },
+    "screens": {
+     "open": {
+      "panel": "inner",
+      "width": 2256,
+      "height": 2504,
+      "densityDpi": 480,
+      "maxRefreshRateHz": 120
+     },
+     "closed": {
+      "panel": "cover",
+      "width": 1080,
+      "height": 2520,
+      "densityDpi": 480,
+      "maxRefreshRateHz": 120
+     }
     }
    },
    {

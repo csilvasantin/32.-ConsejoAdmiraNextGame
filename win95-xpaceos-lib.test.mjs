@@ -25,7 +25,14 @@ test("la copia de los gemelos dice su origen y es el catálogo de ainimation.stu
 test("los gemelos llevan la resolución del catálogo tal cual; sin ella, null (nunca inventada)", () => {
   assert.deepEqual(g("iphone-duo-fisico").resolucion, { ancho: 1280, alto: 800 });
   assert.equal(g("iphone-duo-fisico").nombre, "iPhone Duo");
-  assert.deepEqual(g("samsung-fold").resolucion, { ancho: 1080, alto: 960 });
+  assert.equal(g("samsung-fold").nombre, "Samsung Galaxy Z Fold 8");
+  assert.deepEqual(g("samsung-fold").resolucion, { ancho: 2256, alto: 2504 });
+  assert.deepEqual(g("samsung-fold").pantallas, {
+    abierto: { ancho: 2256, alto: 2504 },
+    cerrado: { ancho: 1080, alto: 2520 },
+  });
+  assert.equal(copia.catalogo.objects.find((o) => o.id === "samsung-fold").deviceModel, "SM-F976B");
+  assert.equal(g("galaxy-z-fold5").pantallas, undefined);
   assert.deepEqual(g("apple-watch-ultra").resolucion, { ancho: 410, alto: 502 });
   assert.equal(g("apple-watch-ultra").tipo, "reloj");
   assert.deepEqual(g("galleon-100").resolucion, { ancho: 720, alto: 384 }, "la LCD del Galleon");
@@ -52,14 +59,14 @@ test("cargarGemelos: fuente viva primero, luego la copia, y nunca lanza", async 
   assert.deepEqual(nada, { gemelos: [], actualizado: "", fuente: "ninguna" });
 });
 
-test("configuración básica: este navegador + iPhone Duo + Samsung Fold, pegados y alineados abajo", () => {
+test("configuración básica: este navegador + iPhone Duo + Samsung Galaxy Z Fold 8, pegados y alineados abajo", () => {
   const { disp, faltan } = D.configuracionBasica({ ancho: 1280, alto: 800 }, cat.gemelos);
   assert.deepEqual(faltan, []);
   assert.deepEqual(disp.elementos.map((e) => e.id), ["navegador-0", "g-iphone-duo-fisico", "g-samsung-fold"]);
   const [m, duo, fold] = disp.elementos;
   assert.equal(m.principal, true);
   assert.equal(duo.x, 1280); assert.equal(duo.y + 800, 800);
-  assert.equal(fold.x, 2560); assert.equal(fold.y + 960, 800);
+  assert.equal(fold.x, 2560); assert.equal(fold.y + 2504, 800);
   assert.ok(!disp.elementos.some((a) => disp.elementos.some((b) => a !== b && D.solapan(a, b))));
   assert.deepEqual(D.configuracionBasica({ ancho: 1, alto: 1 }, []).faltan, D.BASICA_GEMELOS);
 });
@@ -67,10 +74,10 @@ test("configuración básica: este navegador + iPhone Duo + Samsung Fold, pegado
 test("imán de bordes y no solapar", () => {
   let d = D.configuracionBasica({ ancho: 1280, alto: 800 }, cat.gemelos).disp;
   // soltar el Fold a la izquierda del monitor, casi enrasado arriba
-  const r = D.mover(d, "g-samsung-fold", -1075, 7, 20);
+  const r = D.mover(d, "g-samsung-fold", -2251, 7, 20);
   assert.equal(r.ok, true);
   const f = r.elementos.find((e) => e.id === "g-samsung-fold");
-  assert.deepEqual([f.x, f.y], [-1080, 0]);
+  assert.deepEqual([f.x, f.y], [-2256, 0]);
   // encima del monitor: no se mueve
   assert.equal(D.mover(d, "g-samsung-fold", 100, 100, 5).ok, false);
 });
@@ -126,4 +133,94 @@ test("windows95/index.html: XpaceOS en Programas, títulos XpaceOS y el módulo 
   assert.match(html, /#xpw \.xo-bar \.btn\{[^}]*white-space:nowrap/);
   assert.match(ui, /Configuración básica/); assert.match(ui, /Añadir elemento…/);
   assert.doesNotMatch(ui, /text-overflow|…<\/span>/, "sin rótulos cortados con «…»");
+});
+
+test("Fold 8: cambia de panel sin girar, se recuerda por Xpace y respeta el principal", () => {
+  const modelo = g("samsung-fold"), id = "g-samsung-fold", ls = almacen();
+  const medida = { ancho: 1280, alto: 800 };
+  const inicial = D.configuracionBasica(medida, cat.gemelos).disp;
+  assert.equal(inicial.elementos[2].estadoFold, "abierto");
+  const d = D.cambiarFold(D.marcarPrincipal(inicial, id), id, "cerrado", modelo);
+  const f = d.elementos[2];
+  assert.equal(f.estadoFold, "cerrado");
+  assert.equal(f.principal, true);
+  assert.deepEqual(D.tamano(f), { w: 1080, h: 2520, desconocido: false });
+  assert.equal(f.y + 2520, 800);
+  assert.equal(D.cambiarFold(d, id, "medio", modelo), d);
+  assert.equal(D.cambiarFold(d, "g-iphone-duo-fisico", "cerrado", modelo), d);
+  D.guardarDisposicion(ls, d);
+  const leida = D.conNavegadorVivo(D.leerDisposicion(ls, "navegador"), medida);
+  assert.equal(D.sincronizarFold(leida, modelo), leida);
+  assert.deepEqual(leida.elementos[2], f);
+  assert.equal(D.leerDisposicion(ls, "otro"), null);
+  const abierto = D.cambiarFold(D.girar(leida, id), id, "abierto", modelo);
+  assert.deepEqual(D.tamano(abierto.elementos[2]), { w: 2504, h: 2256, desconocido: false });
+  assert.equal(abierto.elementos[2].rot, 90);
+});
+
+test("abrir un Fold junto a otro elemento no lo pisa ni cambia el estado del otro Fold", () => {
+  const modelo = g("samsung-fold"), id = "g-samsung-fold";
+  const inicial = D.configuracionBasica({ ancho: 1280, alto: 800 }, cat.gemelos).disp;
+  const d = D.anadirGemelo(D.cambiarFold(inicial, id, "cerrado", modelo), modelo);
+  const dos = D.cambiarFold(d, id + "-2", "cerrado", modelo);
+  const nuevo = D.cambiarFold(dos, id, "abierto", modelo);
+  assert.deepEqual(nuevo.elementos[3], dos.elementos[3]);
+  assert.equal(nuevo.elementos[3].estadoFold, "cerrado");
+  assert.ok(!nuevo.elementos.some((a) => nuevo.elementos.some((b) => a !== b && D.solapan(a, b))));
+});
+
+test("al recuperar un Fold antiguo se corrige la señal de vídeo sin perder tamaños personalizados", () => {
+  const modelo = g("samsung-fold");
+  const d = D.configuracionBasica({ ancho: 1280, alto: 800 }, cat.gemelos).disp;
+  const f = d.elementos[2];
+  delete f.estadoFold;
+  Object.assign(f, { nombre: "Samsung Galaxy Fold", resolucion: { ancho: 1080, alto: 960 }, y: -160 });
+  const corregido = D.sincronizarFold(d, modelo).elementos[2];
+  assert.equal(corregido.nombre, modelo.nombre);
+  assert.equal(corregido.estadoFold, "abierto");
+  assert.deepEqual(corregido.resolucion, modelo.pantallas.abierto);
+  assert.equal(corregido.y + 2504, 800);
+  const manual = D.fijarResolucion(d, f.id, 600, 900);
+  assert.deepEqual(D.sincronizarFold(manual, modelo).elementos[2].resolucion, { ancho: 600, alto: 900 });
+});
+
+test("la copia completa un catálogo vivo con el Fold antiguo sin sustituir el resto", async () => {
+  const viejo = { objects: [
+    { id: "samsung-fold", name: "Samsung Galaxy Fold", screen: { width: 1080, height: 960 } },
+    { id: "otro", name: "Solo en vivo" }
+  ] };
+  const parcial = D.normalizarCatalogo(viejo).gemelos[0];
+  assert.equal(parcial.resolucion, null);
+  assert.equal(parcial.pantallas, undefined);
+  const mixto = await D.cargarGemelos(async (url) => ({ ok: true, json: async () => url === D.GEMELOS_URL ? viejo : copia }));
+  assert.equal(mixto.fuente, "mixta");
+  assert.equal(mixto.gemelos.length, 2);
+  assert.ok(mixto.gemelos.some((x) => x.id === "otro"));
+  assert.deepEqual(mixto.gemelos.find((x) => x.id === "samsung-fold"), g("samsung-fold"));
+});
+
+test("la ventana selecciona el Fold al cargar la básica y guarda el panel elegido", async (t) => {
+  const U = await import("./win95-xpaceos-ui.mjs");
+  const ctx = { activo: { id: "navegador" }, lista: [], storage: almacen(), medida: { ancho: 1280, alto: 800 },
+    fetch: async () => ({ ok: true, json: async () => copia.catalogo }) };
+  // DOM mínimo para probar los eventos de la ventana sin navegador ni dependencias.
+  const acciones = new Map();
+  const control = (selector) => ({
+    style: {}, setAttribute() {}, appendChild() {}, remove() {}, focus() {},
+    querySelector: control, querySelectorAll: () => [],
+    addEventListener: (evento, fn) => acciones.set(selector + " " + evento, fn),
+  });
+  const doc = globalThis.document;
+  globalThis.document = { createElement: control };
+  t.after(() => { if (doc) globalThis.document = doc; else delete globalThis.document; });
+  const cuerpo = control("body");
+  U.pintar(cuerpo, ctx);
+  await acciones.get('[data-xo="basica"] click')();
+  assert.match(cuerpo.innerHTML, /value="abierto" selected>Abierto · interior · 2256×2504/);
+  assert.match(cuerpo.innerHTML, /value="cerrado">Cerrado · exterior · 1080×2520/);
+  acciones.get('[data-xo="panel"] change')({ target: { value: "cerrado" } });
+  assert.match(cuerpo.innerHTML, /value="cerrado" selected>Cerrado · exterior/);
+  assert.equal(D.leerDisposicion(ctx.storage, "navegador").elementos[2].estadoFold, "cerrado");
+  acciones.get('[data-xo="panel"] change')({ target: { value: "abierto" } });
+  assert.equal(D.leerDisposicion(ctx.storage, "navegador").elementos[2].estadoFold, "abierto");
 });

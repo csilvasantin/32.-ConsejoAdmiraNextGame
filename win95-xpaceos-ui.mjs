@@ -3,14 +3,15 @@
  * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
  * Rectángulos a escala de su resolución, con nombre y número; se arrastran con imán a los bordes de
  * los vecinos; uno es el principal; se giran y se quitan; «Añadir elemento…» lista los gemelos de
- * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Fold.
+ * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import * as D from "./win95-xpaceos-lib.mjs";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261213-fold8";
 
 const S = { disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
+const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";
 const ETQ = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", reloj: "Reloj", teclado: "Teclado", ventilador: "Ventilador", grupo: "Grupo", otro: "Otro" };
 
 /** Gemelos de ainimation.studio (una vez por sesión; la fuente viva o la copia). */
@@ -39,7 +40,17 @@ export function tooltip(ctx) {
 function guardar(ctx, d) { S.disp[ctx.activo.id] = d; D.guardarDisposicion(ctx.storage, d); if (ctx.onCambio) ctx.onCambio(); }
 
 export function pintar(cuerpo, ctx) {
-  const d = disposicion(ctx);
+  let d = disposicion(ctx);
+  const fold = S.gem?.gemelos.find((x) => x.id === "samsung-fold");
+  if (fold?.pantallas) {
+    const actual = D.sincronizarFold(d, fold);
+    if (actual !== d) { d = actual; guardar(ctx, d); }
+  } else if (!S.gem && d.elementos.some((e) => e.gemelo === "samsung-fold")) {
+    // Una disposición guardada también necesita los dos paneles al volver a abrir la ventana.
+    gemelos(ctx.fetch).then(() => {
+      if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) pintar(cuerpo, ctx);
+    });
+  }
   if (!d.elementos.some((e) => e.id === S.sel)) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
   const num = D.numerar(d.elementos);
   const selEl = d.elementos.find((e) => e.id === S.sel);
@@ -47,20 +58,30 @@ export function pintar(cuerpo, ctx) {
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas = d.elementos.slice().sort((a, b) => num[a.id] - num[b.id]).map((e) =>
     '<li class="xo-fila' + (e.id === S.sel ? " sel" : "") + '" data-el="' + esc(e.id) + '"><span class="xo-n">' + num[e.id] + '</span><span class="xo-t">' + esc(e.nombre) + "</span>" +
-    '<span class="xo-m">' + esc(ETQ[e.tipo] || e.tipo) + "</span><span class=\"xo-m\">" + esc(resTxt(e)) + "</span>" +
+    '<span class="xo-m">' + esc(panelTxt(e) || ETQ[e.tipo] || e.tipo) + "</span><span class=\"xo-m\">" + esc(resTxt(e)) + "</span>" +
     (D.orientacionD(e) ? '<span class="xo-m">' + D.orientacionD(e) + "</span>" : "") + (e.principal ? '<span class="xo-p">principal</span>' : "") + "</li>").join("");
   let edit = "";
-  if (selEl && selEl.id !== D.ID_NAVEGADOR_EL) {
+  if (fold?.pantallas && selEl?.gemelo === fold.id) {
+    const opcionesPanel = ["abierto", "cerrado"].map((estado) => {
+      const t = fold.pantallas[estado];
+      return '<option value="' + estado + '"' + (selEl.estadoFold === estado ? " selected" : "") + '>' +
+        panelTxt({ estadoFold: estado }) + " · " + t.ancho + "×" + t.alto + "</option>";
+    }).join("");
+    edit = '<label class="xo-edit"><span class="xo-lab">Pantalla del Fold 8</span>' +
+      '<select data-xo="panel" aria-label="Pantalla del Fold 8">' +
+      (selEl.estadoFold ? "" : '<option selected disabled>Personalizada · ' + esc(resTxt(selEl)) + '</option>') +
+      opcionesPanel + '</select></label>';
+  } else if (selEl && selEl.id !== D.ID_NAVEGADOR_EL) {
     const r = selEl.resolucion || {};
     edit = '<div class="xo-edit"><span class="xo-lab">Resolución de «' + esc(selEl.nombre) + '»' + (selEl.resolucion ? (selEl.rot === 90 ? " (sin girar)" : "") : " (el gemelo no la trae)") + ':</span>' +
       '<span class="xo-in"><input type="number" min="1" max="20000" step="1" data-xo="ancho" value="' + (r.ancho || "") + '" aria-label="Ancho"> × <input type="number" min="1" max="20000" step="1" data-xo="alto" value="' + (r.alto || "") + '" aria-label="Alto"> px</span>' +
       '<button type="button" class="btn" data-xo="res">Aplicar</button></div>';
   }
-  const fuente = g ? (g.fuente === "vivo" ? "en vivo" : g.fuente === "copia" ? "copia del " + (g.actualizado || "catálogo") : "no disponible") : "cargando…";
+  const fuente = g ? (g.fuente === "vivo" ? "en vivo" : g.fuente === "mixta" ? "en vivo, Fold 8 de la copia" : g.fuente === "copia" ? "copia del " + (g.actualizado || "catálogo") : "no disponible") : "cargando…";
   cuerpo.innerHTML =
     '<div class="xo-bar">' +
       '<span class="xo-lab">XpaceOS:</span><select data-xo="xpace" aria-label="XpaceOS activo">' + opciones + "</select>" +
-      '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Fold">Configuración básica</button>' +
+      '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
     "</div>" +
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
@@ -82,10 +103,15 @@ export function pintar(cuerpo, ctx) {
     const r = D.configuracionBasica(ctx.medida, gg.gemelos);
     S.aviso = r.faltan.length ? "No están en el catálogo de gemelos: " + r.faltan.join(", ") + "." : "";
     const nuevo = { ...r.disp, xpace: ctx.activo.id };
-    guardar(ctx, nuevo); S.sel = null; pintar(cuerpo, ctx);
+    guardar(ctx, nuevo); S.sel = nuevo.elementos.find((e) => e.estadoFold)?.id || null; S.pop = false; pintar(cuerpo, ctx);
   });
   cuerpo.querySelector('[data-xo="anadir"]').addEventListener("click", async () => { S.pop = !S.pop; pintar(cuerpo, ctx); if (S.pop && !S.gem) { await gemelos(ctx.fetch); pintar(cuerpo, ctx); } });
   const btn = (k, fn) => { const b = cuerpo.querySelector('[data-xo="' + k + '"]'); if (b) b.addEventListener("click", () => { fn(); pintar(cuerpo, ctx); }); };
+  cuerpo.querySelector('[data-xo="panel"]')?.addEventListener("change", (ev) => {
+    guardar(ctx, D.cambiarFold(disposicion(ctx), selEl.id, ev.target.value, fold));
+    S.aviso = ""; pintar(cuerpo, ctx);
+    cuerpo.querySelector('[data-xo="panel"]')?.focus();
+  });
   btn("principal", () => guardar(ctx, D.marcarPrincipal(disposicion(ctx), S.sel)));
   btn("girar", () => guardar(ctx, D.girar(disposicion(ctx), S.sel)));
   btn("quitar", () => { guardar(ctx, D.quitar(disposicion(ctx), S.sel)); S.sel = null; });
@@ -106,7 +132,7 @@ function pintarArea(area, d, num, ctx, cuerpo) {
     r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (t.desconocido ? " desc" : "");
     r.setAttribute("data-el", e.id);
     r.setAttribute("role", "button"); r.tabIndex = 0;
-    r.setAttribute("aria-label", num[e.id] + " · " + e.nombre + " · " + resTxt(e));
+    r.setAttribute("aria-label", num[e.id] + " · " + e.nombre + " · " + (e.estadoFold ? panelTxt(e) + " · " : "") + resTxt(e));
     r.style.left = Math.round(esc0.ox + e.x * esc0.k) + "px"; r.style.top = Math.round(esc0.oy + e.y * esc0.k) + "px";
     r.style.width = Math.max(10, Math.round(t.w * esc0.k)) + "px"; r.style.height = Math.max(10, Math.round(t.h * esc0.k)) + "px";
     r.innerHTML = '<b class="xo-num">' + num[e.id] + "</b>" + '<span class="xo-nom">' + esc(e.nombre) + "</span>";
@@ -148,6 +174,11 @@ function arrastre(r, e, esc0, ctx, cuerpo) {
   };
   r.addEventListener("pointerup", fin); r.addEventListener("pointercancel", fin);
   r.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault(); ev.stopPropagation(); S.sel = e.id; pintar(cuerpo, ctx);
+      (cuerpo.querySelector('[data-xo="panel"]') || cuerpo.querySelector('.xo-el[data-el="' + e.id + '"]'))?.focus();
+      return;
+    }
     const paso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
     if (!paso) return; ev.preventDefault(); ev.stopPropagation();
     const t = D.tamano(e); const k = ev.shiftKey ? 1 : 0.1;

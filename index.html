@@ -2111,6 +2111,15 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .mac-idea-slider-pp svg { display: block; image-rendering: pixelated; }
         .mac-idea-slider-pp:hover { border-color: #ffe28c; background: rgba(255, 226, 140, .16); }
         .mac-idea-slider-pp:focus-visible { outline: 2px solid #ffe28c; outline-offset: 1px; }
+        /* Barra de pestañas: «Responsable» y «Misiones» abren o cierran las cajas del PREVIEW (Carlos, 13-dic-2026 09:48). */
+        .mac-idea-tab-responsable { font: 12px/1.4 system-ui, sans-serif; color: #e8d9b1; background: #302416; border: 1px solid #8a6735; padding: 4px 7px; cursor: pointer; }
+        .mac-idea-tab-responsable[hidden] { display: none !important; }
+        .mac-idea-tab-responsable[aria-pressed="true"], [data-misiones-toggle][data-idea-mision][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
+        /* Rótulo con la frase de la idea: si no cabe, se desplaza despacio (~40 px/s) tras una pausa. */
+        #mac-scumm .mac-idea-rotulo-txt { display: block; }
+        #mac-scumm .mac-idea-rotulo-txt.desplaza { text-overflow: clip; animation: mac-idea-marquesina var(--dur, 12s) linear infinite; }
+        @keyframes mac-idea-marquesina { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--dx, 0px)); } }
+        @media (prefers-reduced-motion: reduce) { #mac-scumm .mac-idea-rotulo-txt.desplaza { animation: none; text-overflow: ellipsis; } }
         /* Cruz para cerrar las cajas del consejero y botón retro para volver a mostrarlas (Carlos, 13-dic-2026 09:21). */
         .mac-idea-caja-cruz {
             position: absolute; top: 3px; right: 3px; z-index: 4; width: 22px; height: 22px; padding: 0; margin: 0; line-height: 18px; text-align: center;
@@ -4907,8 +4916,8 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261213-cruz"></script>
-<script src="assets/mac-proyecto.js?v=20261213-cruz"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-frase"></script>
+<script src="assets/mac-proyecto.js?v=20261213-frase"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

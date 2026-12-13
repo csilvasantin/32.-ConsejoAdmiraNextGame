@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-cruz';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-frase';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1331,6 +1331,7 @@ export function boot(root = document, fetchImpl = fetch) {
   montarControlesIdea(root, enciende);
   montarRotuloYPantallaCompleta(root);
   montarEquipoIdea(root);
+  montarBarraPestanas(root);
   const front = root.querySelector('#mac-hoy-front');
   const close = root.querySelector('#mac-hoy-front-close');
   if (close) close.addEventListener('click', (e) => { e.stopPropagation(); closeFront(root); });
@@ -1694,8 +1695,81 @@ let rotuloActualizar = null;
 function aplicarOcultaMonitor(pc) {
   if (!pc) return;
   pc.classList.toggle('oculta-usuario', cajaOcultaLeer('completa'));
-  const r = pc.nextElementSibling;
-  if (r && r.classList.contains('mac-idea-pc-restaurar')) r.hidden = pc.hidden || !cajaOcultaLeer('completa');
+}
+
+// ── Barra de pestañas del PREVIEW: «Responsable» y «Misiones» abren o cierran las cajas (Carlos, 13-dic-2026 09:48) ──
+// · «Responsable» (a la izquierda del desplegable del consejero): alterna la caja RESPONSABLE; activo si está visible.
+// · «Misiones»: con el Mac1984 #idea a la vista alterna la caja MISIÓN (activo si está visible). En los demás modos conserva
+//   su función original (mostrar u ocultar las cajas de misiones de encima de las cabezas, council-globo.js).
+// · En pantalla completa, R alterna la caja del consejero. El estado es el mismo localStorage de las cruces.
+let barraPestanas = null;
+function alternarCajaIdea(clave) {
+  if (clave === 'completa') { cajaOcultaGuardar('completa', !cajaOcultaLeer('completa')); }
+  else if (equipoIdea && equipoIdea.alternar) equipoIdea.alternar(clave);
+  if (equipoIdea && equipoIdea.pintar) equipoIdea.pintar();
+  if (typeof document !== 'undefined') document.querySelectorAll('.mac-idea-pc-equipo').forEach((pc) => aplicarOcultaMonitor(pc));
+  if (barraPestanas) barraPestanas.sincronizar();
+}
+function cajaIdeaVisible(clave) { return !cajaOcultaLeer(clave); }
+
+function montarBarraPestanas(root) {
+  const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  if (!doc || typeof window === 'undefined' || doc.__ideaBarraPestanas) return;
+  doc.__ideaBarraPestanas = true;
+  const ideaALaVista = () => ideaEnPantallaBarra(root) && !!reproductorIdeas && !!reproductorIdeas.actual();
+  let botonResp = null;
+  const asegurar = () => {
+    const vistas = doc.querySelector('.council-preview__views');
+    const sel = doc.querySelector('.council-chat__destinatario');
+    if (!botonResp || !botonResp.isConnected) {
+      const b = doc.createElement('button');
+      b.type = 'button'; b.className = 'mac-idea-tab-responsable'; b.dataset.ideaResponsable = '';
+      b.textContent = 'Responsable';
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); alternarCajaIdea('preview-equipo'); });
+      botonResp = b;
+    }
+    if (sel && sel.parentNode) { if (botonResp.nextElementSibling !== sel || botonResp.parentNode !== sel.parentNode) sel.parentNode.insertBefore(botonResp, sel); }
+    else if (vistas && botonResp.parentNode !== vistas) vistas.appendChild(botonResp);
+    sincronizar();
+  };
+  const sincronizar = () => {
+    const on = ideaALaVista();
+    if (botonResp) {
+      if (botonResp.hidden !== !on) botonResp.hidden = !on;
+      const vis = cajaIdeaVisible('preview-equipo');
+      if (botonResp.getAttribute('aria-pressed') !== String(vis)) botonResp.setAttribute('aria-pressed', String(vis));
+      if (botonResp.classList.contains('activo') !== vis) botonResp.classList.toggle('activo', vis);
+      botonResp.title = vis ? 'Responsable: ocultar la caja del responsable' : 'Responsable: volver a mostrar la caja del responsable';
+    }
+    doc.querySelectorAll('[data-misiones-toggle]').forEach((b) => {
+      if (on) {
+        const vis = cajaIdeaVisible('preview-mision');
+        b.dataset.ideaMision = '1';
+        if (b.getAttribute('aria-pressed') !== String(vis)) b.setAttribute('aria-pressed', String(vis));
+        if (b.classList.contains('activo') !== vis) b.classList.toggle('activo', vis);
+        b.title = vis ? 'Misiones: ocultar la caja de la misión' : 'Misiones: volver a mostrar la caja de la misión';
+      } else if (b.dataset.ideaMision) {
+        delete b.dataset.ideaMision;
+        b.classList.remove('activo');
+        const off = doc.documentElement.classList.contains('misiones-off');
+        b.setAttribute('aria-pressed', String(!off));
+        b.title = off ? 'Misiones: mostrar las cajas de misiones encima de las cabezas' : 'Misiones: ocultar las cajas de misiones de encima de las cabezas';
+      }
+    });
+  };
+  // «Misiones» con #idea a la vista: alterna la caja MISIÓN y no toca las cajas de encima de las cabezas.
+  doc.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-misiones-toggle]');
+    if (!b || !ideaALaVista()) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    alternarCajaIdea('preview-mision');
+  }, true);
+  barraPestanas = { sincronizar };
+  asegurar();
+  // council-globo.js reescribe aria-pressed de «Misiones» cuando cambia el DOM: se vuelve a sincronizar después.
+  if (typeof MutationObserver === 'function' && doc.body) new MutationObserver(() => { if (!botonResp || !botonResp.isConnected) asegurar(); else sincronizar(); }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  const t = setInterval(asegurar, 1000);
+  if (t && typeof t.unref === 'function') t.unref();
 }
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -1734,15 +1808,9 @@ function montarEquipoIdea(root) {
     caja.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
   }
   const ocultas = { 'preview-equipo': cajaOcultaLeer('preview-equipo'), 'preview-mision': cajaOcultaLeer('preview-mision') };
-  const restaurar = {};
+  // Sin botoncitos de reabrir en el escenario (Carlos, 13-dic-2026 09:48): las cajas se reabren desde la barra de pestañas
+  // («Responsable» y «Misiones») o con las teclas R / I en pantalla completa.
   for (const [caja, clave, texto] of [[izq, 'preview-equipo', 'RESPONSABLE'], [der, 'preview-mision', 'MISIÓN']]) {
-    const boton = doc.createElement('button');
-    boton.type = 'button'; boton.className = 'mac-idea-caja-restaurar' + (clave === 'preview-mision' ? ' der' : ' izq');
-    boton.textContent = texto; boton.hidden = true;
-    boton.title = 'Volver a mostrar ' + texto; boton.setAttribute('aria-label', boton.title);
-    boton.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); ocultas[clave] = false; cajaOcultaGuardar(clave, false); pintar(); });
-    caja.parentNode.appendChild(boton);
-    restaurar[clave] = boton;
     ponerCruz(caja, 'Ocultar ' + texto, () => { ocultas[clave] = true; cajaOcultaGuardar(clave, true); pintar(); });
   }
   const cache = new Map();
@@ -1766,7 +1834,8 @@ function montarEquipoIdea(root) {
     const ahora = Date.now();
     const quiero = visibleYSiguiente().filter((id) => {
       const v = cache.get(id);
-      if (v && v.motor === 'grok') return false;
+      if (v && v.motor === 'grok' && (v.frase || v.frasePedida)) return false;   // misión de Grok y frase ya resueltas (o ya pedidas)
+      if (v && v.motor === 'grok') return ahora - (ultimoIntento.get(id) || 0) > 60000;
       if (v && !v.pendiente && !v.reintentable) return false;
       return ahora - (ultimoIntento.get(id) || 0) > (v && v.pendiente ? 6000 : 120000);
     });
@@ -1774,9 +1843,9 @@ function montarEquipoIdea(root) {
     if (!quiero.length && !nuevas) return;
     clave = k; ultimaPeticion = ahora;
     for (const id of quiero) ultimoIntento.set(id, ahora);
-    pedido = fetch(EQUIPO_URL + '?ids=' + encodeURIComponent(k) + (quiero.length ? '&generar=' + encodeURIComponent(quiero.join(',')) : ''), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+    pedido = fetch(EQUIPO_URL + '?ids=' + encodeURIComponent(k) + (quiero.length ? '&generar=' + encodeURIComponent(quiero.join(',')) + '&frases=1' : ''), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
       .then((r) => (r && r.ok ? r.json() : null))
-      .then((d) => { if (d && d.ok && d.equipos) for (const [id, v] of Object.entries(d.equipos)) cache.set(id, v); })
+      .then((d) => { if (d && d.ok && d.equipos) for (const [id, v] of Object.entries(d.equipos)) { if (quiero.includes(id)) v.frasePedida = true; cache.set(id, v); } })
       .catch(() => {})
       .finally(() => { pedido = null; pintar(); });
   };
@@ -1798,7 +1867,6 @@ function montarEquipoIdea(root) {
     const p = rep && rep.actual();
     const on = !!p && ideaEnPantallaBarra(root);
     izq.hidden = !on || ocultas['preview-equipo']; der.hidden = !on || ocultas['preview-mision'];
-    restaurar['preview-equipo'].hidden = !on || !ocultas['preview-equipo']; restaurar['preview-mision'].hidden = !on || !ocultas['preview-mision'];
     if (typeof rotuloActualizar === 'function') rotuloActualizar();
     for (const pc of doc.querySelectorAll('.mac-idea-pc-equipo')) aplicarOcultaMonitor(pc);
     barra.classList.toggle('idea-con-equipo', on);
@@ -1815,7 +1883,7 @@ function montarEquipoIdea(root) {
     izq.dataset.stockId = der.dataset.stockId = String(p.id);
     pedir(false);   // pide lo que falte de la idea visible y la siguiente (Grok escribe la misión una sola vez)
   };
-  equipoIdea = { pintarEn, cache, pedir, pintar };
+  equipoIdea = { pintarEn, cache, pedir, pintar, alternar: (clave) => { ocultas[clave] = !ocultas[clave]; cajaOcultaGuardar(clave, ocultas[clave]); } };
   if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(pintar);
   root.addEventListener && root.addEventListener('mac-screen-mode', pintar);
   root.addEventListener && root.addEventListener('mac-remote-status', () => setTimeout(pintar, 0));
@@ -1847,6 +1915,27 @@ function montarRotuloYPantallaCompleta(root) {
   altavoz.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
   const estado = barra.querySelector('.council-preview__screen-status');
   if (estado && estado.parentNode === barra) barra.insertBefore(rotulo, estado.nextSibling); else barra.appendChild(rotulo);
+  // Frase de la idea (Carlos, 13-dic-2026 09:48): en lugar del nombre de la cápsula, una frase con la idea de la que se trata
+  // (la da /api/win95/idea-equipo: plan de Ideas del Consejo o Grok). Mientras no exista, el título de siempre. Con el ratón encima 5 s,
+  // el nombre del contenido; al salir, otra vez la frase. Si no cabe, se desplaza a ~40 px/s tras una pausa (salvo prefers-reduced-motion).
+  let hoverT = null, mostrandoTitulo = false, claveRotulo = '';
+  const fraseDe = (p) => {
+    const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
+    return eq && eq.frase ? String(eq.frase) : '';
+  };
+  const prefiereQuieto = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+  const desplazar = () => {
+    rotTxt.classList.remove('desplaza'); rotTxt.style.removeProperty('--dx'); rotTxt.style.removeProperty('--dur');
+    if (prefiereQuieto()) return;
+    const sobra = rotTxt.scrollWidth - rotTxt.clientWidth;
+    if (sobra > 4) {
+      rotTxt.style.setProperty('--dx', -sobra + 'px');
+      rotTxt.style.setProperty('--dur', (2.5 + sobra / 40 + 2.5).toFixed(2) + 's');
+      rotTxt.classList.add('desplaza');
+    }
+  };
+  rotulo.addEventListener('mouseenter', () => { if (hoverT) clearTimeout(hoverT); hoverT = setTimeout(() => { hoverT = null; mostrandoTitulo = true; refrescarRotulo(); }, 5000); });
+  rotulo.addEventListener('mouseleave', () => { if (hoverT) { clearTimeout(hoverT); hoverT = null; } if (mostrandoTitulo) { mostrandoTitulo = false; refrescarRotulo(); } });
   const refrescarRotulo = () => {
     const rep = reproductorIdeas;
     const on = !!rep && ideaEnPantallaBarra(root) && !!rep.actual();
@@ -1855,7 +1944,15 @@ function montarRotuloYPantallaCompleta(root) {
     if (on) {
       const t = rep.texto();
       const txt = leyendaSinIcono(t);
-      if (rotTxt.textContent !== txt) rotTxt.textContent = txt;
+      const frase = mostrandoTitulo ? '' : fraseDe(rep.actual());
+      const mostrar = frase ? (/^IDEA \d+\/\d+/.test(txt) || /^ULTIMA IDEA/.test(txt) ? (txt.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0] + ' · ' + frase : frase) : txt;
+      if (rotTxt.textContent !== mostrar) {
+        rotTxt.textContent = mostrar;
+        rotTxt.title = frase ? 'Deja el ratón 5 segundos encima para ver el nombre del contenido' : '';
+        claveRotulo = '';
+      }
+      const ck = mostrar + '|' + rotTxt.clientWidth;
+      if (ck !== claveRotulo) { claveRotulo = ck; desplazar(); }
       rotPausa.hidden = !pausaEnLeyenda(t);
       const mudo = !!rep.mudo;
       if (altavoz.dataset.mudo !== String(mudo)) {
@@ -1894,6 +1991,12 @@ function montarRotuloYPantallaCompleta(root) {
     const v = capa.querySelector('video');
     const vacia = capa.querySelector('.mac-idea-pc-vacia');
     const rot = capa.querySelector('.mac-idea-pc-rotulo');
+    let rotMostrarTitulo = false, rotHoverT = null;
+    if (rot) {
+      rot.style.pointerEvents = 'auto';
+      rot.addEventListener('mouseenter', () => { if (rotHoverT) clearTimeout(rotHoverT); rotHoverT = setTimeout(() => { rotHoverT = null; rotMostrarTitulo = true; pintar(); }, 5000); });
+      rot.addEventListener('mouseleave', () => { if (rotHoverT) { clearTimeout(rotHoverT); rotHoverT = null; } if (rotMostrarTitulo) { rotMostrarTitulo = false; pintar(); } });
+    }
     (media ? escena : doc.body).appendChild(capa);
     if (!media && misionMax) misionMax.cerrar();   // la misión maximizada del PREVIEW no se ve bajo el monitor: se vuelve a abrir desde él
     const cajaEq = capa.querySelector('.mac-idea-pc-equipo');
@@ -1901,13 +2004,7 @@ function montarRotuloYPantallaCompleta(root) {
       hacerCajaRedimensionable(cajaEq, media ? 'media' : 'completa', 'sd', { porDefecto: 'base', enContenedor: true });
       cajaEq.addEventListener('click', (e) => { e.stopPropagation(); });
       if (!media) {
-        const rest = doc.createElement('button');
-        rest.type = 'button'; rest.className = 'mac-idea-caja-restaurar mac-idea-pc-restaurar'; rest.textContent = 'RESPONSABLE · MISIÓN'; rest.hidden = true;
-        rest.title = 'Volver a mostrar la caja del consejero'; rest.setAttribute('aria-label', rest.title);
-        cajaEq.parentNode.insertBefore(rest, cajaEq.nextSibling);
         ponerCruz(cajaEq, 'Ocultar la caja del consejero', () => { cajaOcultaGuardar('completa', true); aplicarOcultaMonitor(cajaEq); });
-        rest.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); cajaOcultaGuardar('completa', false); aplicarOcultaMonitor(cajaEq); });
-        rest.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); });
         aplicarOcultaMonitor(cajaEq);
       }
       cajaEq.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); alternarMisionMax(doc, root); });
@@ -1983,7 +2080,13 @@ function montarRotuloYPantallaCompleta(root) {
     const pintar = () => {
       if (cerrado) return;
       const { p, vivo } = fuente();
-      if (rot) rot.textContent = leyendaSinIcono(rep.texto()) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+      if (rot) {
+        const base = leyendaSinIcono(rep.texto());
+        const eq = equipoIdea && p ? equipoIdea.cache.get(String(p.id)) : null;
+        const fr = !media && !rotMostrarTitulo && eq && eq.frase ? String(eq.frase) : '';
+        const pre = (base.match(/^(IDEA \d+\/\d+|ULTIMA IDEA)/) || [''])[0];
+        rot.textContent = (fr ? (pre ? pre + ' · ' : '') + fr : base) + (pausaEnLeyenda(rep.texto()) ? ' · PAUSA' : '');
+      }
       if (equipoIdea) equipoIdea.pintarEn(capa.querySelector('.mac-idea-pc-equipo'), p, true);
       vacia.hidden = !!p;
       v.hidden = !p;
@@ -2039,6 +2142,7 @@ function montarRotuloYPantallaCompleta(root) {
       else if (k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); rep.anterior(); }
       else if (k === ' ' || k === 'Spacebar') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarPausa(); }
       else if (k === 'm' || k === 'M') { e.preventDefault(); e.stopImmediatePropagation(); rep.alternarMute(); }
+      else if (!media && (k === 'r' || k === 'R')) { e.preventDefault(); e.stopImmediatePropagation(); alternarCajaIdea('completa'); }   // pantalla completa: R muestra u oculta la caja del consejero
     };
     v.addEventListener('ended', () => { const a = rep.actual(); if (a && v.getAttribute('data-idea-id') !== String(a.id)) return; if (!cerrado && rep.lista.length > 1) rep.siguiente(); else if (!cerrado) { v.currentTime = 0; if (!rep.pausado) v.play()?.catch?.(() => {}); } });
     if (media) {

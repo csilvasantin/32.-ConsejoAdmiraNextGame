@@ -1200,6 +1200,20 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-demos .btn.asist-mic-espera{opacity:.6}
 #asistf .asist-demos .btn[aria-pressed="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;color:#a00000}
 @media (prefers-reduced-motion:no-preference){#asistf .asist-globo.nuevo{animation:asistGlobo .18s ease-out}}
+/* Admirito IoT (13-12-2026): Interactuar / Escucha y baile. El baile mueve el marco de la cara (vale para todos los estilos). */
+#asistf .asist-acc .btn[aria-pressed="true"],#asistf .asist-iot .btn[aria-pressed="true"]{box-shadow:inset -1px -1px #fff,inset 1px 1px #0a0a0a,inset -2px -2px #dfdfdf,inset 2px 2px #808080;background:#d8d8d8;font-weight:bold}
+#asistf .asist-acc .btn[hidden]{display:none}
+#asistf .asist-acc .btn{white-space:nowrap}
+#asistf .asist-iot{display:flex;align-items:center;gap:4px;margin:2px 0 0;min-height:17px}
+#asistf .asist-iot .btn{min-width:0;padding:0 5px;font-size:10px;flex:none}
+#asistf .asist-iot-t{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#404040;font-size:10px}
+#asistf .asist-notas{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;display:none}
+#asistf .asist-cara.baila .asist-notas{display:block}
+#asistf .asist-notas i{position:absolute;bottom:10px;font:bold 17px "MS Sans Serif",Tahoma,sans-serif;font-style:normal;color:#7cfc9a;text-shadow:1px 1px #000;opacity:.85}
+#asistf .asist-notas i:nth-child(1){left:10%}#asistf .asist-notas i:nth-child(2){left:30%;color:#ffe066}#asistf .asist-notas i:nth-child(3){left:66%;color:#8fd3ff}#asistf .asist-notas i:nth-child(4){left:86%;color:#ff9ad5}
+@keyframes asistBaila{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-7px,-4px) rotate(-5deg)}50%{transform:translate(0,0) rotate(0)}75%{transform:translate(7px,-4px) rotate(5deg)}}
+@keyframes asistNota{0%{opacity:0;transform:translateY(12px)}20%{opacity:1}100%{opacity:0;transform:translateY(-120px) rotate(20deg)}}
+@media (prefers-reduced-motion:no-preference){#asistf .asist-cara.baila iframe{animation:asistBaila .8s ease-in-out infinite;transform-origin:50% 85%}#asistf .asist-cara.baila .asist-notas i{opacity:0;animation:asistNota 2.4s linear infinite}#asistf .asist-cara.baila .asist-notas i:nth-child(2){animation-delay:.6s}#asistf .asist-cara.baila .asist-notas i:nth-child(3){animation-delay:1.2s}#asistf .asist-cara.baila .asist-notas i:nth-child(4){animation-delay:1.8s}}
 @keyframes asistGlobo{from{transform:translateY(3px);opacity:.4}to{transform:none;opacity:1}}
 /* Admirito 13-12-2026 13:51 (Carlos): el texto nunca sale del globo; altavoz; escenario al maximizar */
 #asistf .asist-globo{height:64px;box-sizing:border-box;overflow:hidden;padding-right:26px}
@@ -3400,11 +3414,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:352px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:376px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x" data-max="asistf" title="Maximizar: escenario de Admirito">□</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
       <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite" title="Doble clic: otro consejo"><div class="asist-globo-txt" id="asistGloboTxt"></div><button class="asist-altavoz" id="asistAltavoz" type="button" title="Escuchar a Admirito" aria-label="Escuchar lo que dice Admirito" aria-pressed="false">🔊</button></div>
-      <div class="asist-cara" id="asistCara" title="Doble clic: elegir otro asistente"><span class="asist-foco" aria-hidden="true"></span><span class="asist-suelo" aria-hidden="true"></span><span class="asist-fx" id="asistFx" aria-hidden="true"></span><span class="asist-captura" id="asistCaptura" title="Doble clic: elegir otro asistente" aria-hidden="true"></span><span class="asist-carga" id="asistCarga"></span></div>
+      <div class="asist-cara" id="asistCara" title="Doble clic: elegir otro asistente"><span class="asist-foco" aria-hidden="true"></span><span class="asist-suelo" aria-hidden="true"></span><span class="asist-fx" id="asistFx" aria-hidden="true"></span><span class="asist-captura" id="asistCaptura" title="Doble clic: elegir otro asistente" aria-hidden="true"></span><span class="asist-carga" id="asistCarga"></span><span class="asist-notas" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i><i>♬</i></span></div>
       <!-- Demos desde Admirito (Carlos, 13-12-2026, t681u): sustituye a «Ocultar». Ocultar sigue en la lista, en _ y en × -->
       <div class="asist-demos" id="asistDemos">
         <label class="asist-demos-t" for="asistDemoSel">Demo:</label>
@@ -3412,6 +3426,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="asistDemoPlay" type="button" title="Lanzar la demo elegida" aria-label="Lanzar la demo elegida">▶</button>
         <button class="btn" id="asistMic" type="button" aria-pressed="false" title="Escucha continua: di «Hola Admira» o «Hi Admira». Pulsa para apagarla" aria-label="Escucha continua de Admirito">🎙</button>
       </div>
+      <!-- Admirito IoT (Carlos, 13-12-2026 13:18): «Interactuar», pulsado por defecto, ocupa el sitio del botón de siguiente consejo (desde las 14:06 ese consejo es doble clic en el globo). -->
+      <div class="asist-iot" id="asistIot"><button class="btn" id="asistInteractuar" type="button" aria-pressed="true" title="Responde al entorno: dice y baila lo que suena (con Escucha), comenta la app abierta y, si nadie toca nada, da un consejo cada 5 minutos. Apagado: consejo con doble clic en el globo">Interactuar</button><button class="btn" id="asistEscucha" type="button" aria-pressed="false" title="Modo escucha: Winamp, Admira Media Player y, por el MCP de admira.tv (now_playing), la pantalla elegida. Ejecutar → «admirito escucha &lt;pantalla&gt;»">🎧 Escucha</button><span class="asist-iot-t" id="asistIotEstado"></span></div>
       <!-- Estilo de la cara (Carlos, 13-12-2026 10:20): se elige aquí abajo; el menú de encima de la cara se oculta. -->
       <div class="asist-estilos" id="asistEstilos" role="group" aria-label="Estilo de la cara">
         <label class="asist-estilos-t" for="asistEstiloSel">Estilo:</label>
@@ -15388,7 +15404,7 @@ async function runDemoMatrix(tk){
 var ASIST={sel:'',activo:'',n:0,tipTimer:0,typeTimer:0,cargaTimer:0,wired:false,rec:null};
 function asLib(cb){
   if(window.Win95Asistentes){ cb(window.Win95Asistentes); return; }
-  if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261202-asistentes').then(function(m){ window.Win95Asistentes=m; return m; });
+  if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261213-admirito-iot').then(function(m){ window.Win95Asistentes=m; return m; });
   window.__win95AsistImport.then(cb,function(){ window.__win95AsistImport=null; msgBox('Asistentes Admira','No se pudo cargar la lista de asistentes. Reintente en unos segundos.'); });
 }
 function asValor(f,key){
@@ -15427,8 +15443,121 @@ function asOtroConsejo(avanzar){
 }
 function asSondeoConsejos(on){
   if(ASIST.tipTimer){ clearInterval(ASIST.tipTimer); ASIST.tipTimer=0; }
-  if(on) ASIST.tipTimer=setInterval(function(){ var w=qs('#asistf'); if(!w||w.style.display==='none'||document.hidden) return; asOtroConsejo(true); },45000);
+  if(on) ASIST.tipTimer=setInterval(function(){ var w=qs('#asistf'); if(!w||w.style.display==='none'||document.hidden) return; if(AIOT.prefs&&AIOT.prefs.interactuar) return; asOtroConsejo(true); },45000);
+  aiotArrancar(!!on);
 }
+/* ---------- Admirito IoT (Carlos, 13-12-2026 13:18) ----------
+   «Interactuar» (pulsado por defecto, en el sitio de «Otro consejo»): responde al entorno. «Escucha»: Winamp, Admira Media
+   Player y, por el MCP de admira.tv (GET https://mcp-tv.admira.store/now/<pantalla>, tool now_playing), la pantalla elegida.
+   Suena algo → dice el título y baila. Nadie toca nada → un consejo cada 5 min. App con foco → la comenta.
+   Decisión pura en /win95-admirito-iot-lib.mjs (win95-admirito-iot.test.mjs). Solo lectura: sin claves, sin micro ni cámara.
+   Es el ejemplo de referencia del conector IoT: https://admira.tv/mcp/iot-connector.md */
+var AIOT={lib:null,prefs:null,timer:0,ultimaActividad:Date.now(),ultimoConsejo:Date.now(),clave:'',app:'',appN:0,tv:null,tvEtag:'',tvNext:0,tvBusy:false,tvError:'',sonando:null,actWired:false};
+function aiotLib(cb){
+  if(AIOT.lib){ cb(AIOT.lib); return; }
+  if(!window.__admiritoIotImport) window.__admiritoIotImport=import('/win95-admirito-iot-lib.mjs?v=20261213-admirito-iot').then(function(m){ AIOT.lib=m; window.Win95AdmiritoIot=m; return m; });
+  window.__admiritoIotImport.then(function(m){ if(!AIOT.prefs){ var t=''; try{ t=localStorage.getItem(m.CLAVE_PREFS)||''; }catch(e){} AIOT.prefs=m.leerPrefs(t); } cb(m); },function(){ window.__admiritoIotImport=null; });
+}
+function aiotGuardar(){ if(!AIOT.lib||!AIOT.prefs) return; try{ localStorage.setItem(AIOT.lib.CLAVE_PREFS,JSON.stringify(AIOT.prefs)); }catch(e){} }
+function aiotVisible(){ var w=qs('#asistf'); return !!w&&w.style.display!=='none'&&!!ASIST.activo&&!(TASKS.asistf&&TASKS.asistf.min); }
+function aiotWinamp(){ try{ var t=CONFIG.tracks&&CONFIG.tracks[PL.cur]; return {state:PL.open?PL.state:'stop',title:t?(t.title||''):''}; }catch(e){ return null; } }
+function aiotMedia(){
+  try{
+    if(!MP.open) return null;
+    var p=MP.localPlaying?MP.local:(MP.mode!=='none'&&MP.list[MP.piece]);
+    return {playing:!!(MP.localPlaying||(MP.playing&&!MP.paused)),title:p&&p.titulo?p.titulo:''};
+  }catch(e){ return null; }
+}
+function aiotAppFoco(){
+  var best=null,bz=-1;
+  qsa('#desk > .win, #desk > .skin').forEach(function(w){
+    if(w.id==='asistf'||w.id==='asistw'||w.hidden||w.style.display==='none'||getComputedStyle(w).display==='none') return;
+    if(!w.classList.contains('skin')&&!qs('.tb',w)) return;
+    var g=w.getAttribute('data-group')||w.id, t=TASKS[g]; if(t&&t.min) return;
+    var z=parseInt(w.style.zIndex||'0',10)||0; if(z>bz){ bz=z; best=w; }
+  });
+  if(!best) return '';
+  if(best.classList.contains('skin')) return 'Winamp';
+  var tt=qs('.tb .t',best); return tt?String(tt.textContent||'').trim():String(best.getAttribute('aria-label')||'');
+}
+function aiotSondearTv(){
+  var L=AIOT.lib; if(!L||!AIOT.prefs.escucha||AIOT.tvBusy||Date.now()<AIOT.tvNext) return;
+  AIOT.tvBusy=true;
+  var scr=AIOT.prefs.pantalla, url=L.MCP_NOW+encodeURIComponent(scr)+(AIOT.tvEtag?('?since='+encodeURIComponent(AIOT.tvEtag)):'');
+  fetch(url,{cache:'no-store',credentials:'omit'}).then(function(r){ return r.json(); }).then(function(d){
+    var s=d&&d.screens&&d.screens[0];
+    if(s&&s.screen===AIOT.prefs.pantalla){ AIOT.tv=s; AIOT.tvEtag=s.etag||''; AIOT.tvError=s.error?'sin datos':''; AIOT.tvNext=Date.now()+Math.max(5,+s.next_poll_s||10)*1000; }
+    else AIOT.tvNext=Date.now()+15000;
+  }).catch(function(){ AIOT.tvError='sin datos'; AIOT.tvNext=Date.now()+30000; }).then(function(){ AIOT.tvBusy=false; });
+}
+function aiotBailar(on){
+  var c=qs('#asistCara'), w=qs('#asistf'); if(!c||!w) return;
+  c.classList.toggle('baila',!!on); w.setAttribute('data-baila',on?'1':'0');
+}
+function aiotHora(ms){ try{ return new Date(ms).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}); }catch(e){ return ''; } }
+function aiotPintar(){
+  var P=AIOT.prefs; if(!P) return;
+  var bi=qs('#asistInteractuar'), bo=qs('#asistOtro'), be=qs('#asistEscucha'), est=qs('#asistIotEstado'), w=qs('#asistf');
+  if(bi) bi.setAttribute('aria-pressed',P.interactuar?'true':'false');
+  if(bo) bo.hidden=!!P.interactuar;
+  if(be) be.setAttribute('aria-pressed',P.escucha?'true':'false');
+  if(w){ w.setAttribute('data-interactuar',P.interactuar?'1':'0'); w.setAttribute('data-escucha',P.escucha?'1':'0'); }
+  if(!est) return;
+  var txt;
+  if(!P.escucha) txt=P.interactuar?'Responde al entorno · consejo cada 5 min':'Interactuar apagado';
+  else if(AIOT.sonando) txt='♪ '+AIOT.sonando.titulo+' · '+AIOT.sonando.nombre;
+  else if(AIOT.tvError||(AIOT.tv&&!AIOT.tv.online)) txt='Winamp · Media Player · '+P.pantalla+': sin datos'+(AIOT.tv&&AIOT.tv.age_s!=null?(' desde '+aiotHora(Date.now()-AIOT.tv.age_s*1000)):'');
+  else txt='Escuchando Winamp · Media Player · '+P.pantalla;
+  est.textContent=txt; est.title=txt;
+}
+function aiotTick(){
+  var L=AIOT.lib, P=AIOT.prefs; if(!L||!P) return;
+  if(!aiotVisible()||document.hidden){ aiotBailar(false); return; }
+  if(P.escucha) aiotSondearTv();
+  var son=P.escucha?L.fuenteSonando({winamp:aiotWinamp(),media:aiotMedia(),tv:AIOT.tv}):null;
+  var app=aiotAppFoco(), ahora=Date.now();
+  var d=L.decidir({interactuar:P.interactuar,escucha:P.escucha,ahora:ahora,ultimaActividad:AIOT.ultimaActividad,ultimoConsejo:AIOT.ultimoConsejo,sonando:son,claveAntes:AIOT.clave,app:app,appAntes:AIOT.app,n:AIOT.appN});
+  AIOT.clave=son?son.clave:''; AIOT.sonando=son; AIOT.app=app;
+  if(d.tipo==='cancion'||d.tipo==='silencio') asEscribirGlobo(d.texto);
+  else if(d.tipo==='app'){ AIOT.appN++; asEscribirGlobo(d.texto); }
+  else if(d.tipo==='consejo'){ AIOT.ultimoConsejo=ahora; asOtroConsejo(true); }
+  aiotBailar(d.bailar);
+  aiotPintar();
+}
+function aiotActividad(){ AIOT.ultimaActividad=Date.now(); }
+function aiotArrancar(on){
+  if(AIOT.timer){ clearInterval(AIOT.timer); AIOT.timer=0; }
+  if(!on){ aiotBailar(false); return; }
+  if(!AIOT.actWired){ AIOT.actWired=true; ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(function(ev){ document.addEventListener(ev,aiotActividad,{capture:true,passive:true}); }); }
+  aiotLib(function(L){
+    AIOT.app=aiotAppFoco(); AIOT.clave=''; AIOT.ultimoConsejo=Date.now(); aiotPintar();
+    if(AIOT.timer) clearInterval(AIOT.timer);
+    AIOT.timer=setInterval(aiotTick,L.TICK_MS); aiotTick();
+  });
+}
+function aiotAplicar(o){
+  aiotLib(function(L){
+    var P=AIOT.prefs;
+    if(o.error){ msgBox('Admirito',o.error); return; }
+    if(o.que==='interactuar') P.interactuar=!!o.on;
+    else { P.escucha=!!o.on; if(o.pantalla&&o.pantalla!==P.pantalla){ P.pantalla=o.pantalla; AIOT.tv=null; AIOT.tvEtag=''; AIOT.tvNext=0; } if(P.escucha){ AIOT.tvNext=0; } }
+    aiotGuardar(); aiotPintar();
+    if(o.que==='escucha'&&P.escucha) asEscribirGlobo('🎧 Modo escucha: Winamp, Admira Media Player y admira.tv · '+P.pantalla+' (MCP now_playing). Si suena algo, lo digo y bailo.');
+    else if(o.que==='escucha') { asEscribirGlobo('Escucha apagada. Sigo atento al resto.'); aiotBailar(false); }
+    else if(P.interactuar) asEscribirGlobo('Interactuar: respondo al entorno. Si nadie toca nada, un consejo cada 5 minutos.');
+    else { aiotBailar(false); asEscribirGlobo('Interactuar apagado: consejo cuando quieras con doble clic en el globo.'); }
+    aiotTick();
+  });
+}
+/* API del conector para demos, otros módulos y pruebas (Playwright): sin claves ni red nueva. */
+window.AdmiritoIoT={
+  mostrar:function(){ asMostrar('admirito'); },
+  aplicar:function(o){ aiotAplicar(o||{}); },
+  ejecutar:function(texto){ var L=window.Win95Asistentes, r=L&&L.parseRunAsistente?L.parseRunAsistente(texto):null; if(r&&r.action==='asistente') asDespachar(r); return !!r; },
+  abrirApp:function(id){ if(/^(readme|amp|browser|p2p|media|inbox|director)$/.test(String(id||''))) openApp(id); },
+  simularInactividad:function(ms){ ms=Math.max(0,+ms||0); AIOT.ultimaActividad-=ms; AIOT.ultimoConsejo-=ms; },
+  estado:function(){ return {prefs:AIOT.prefs?{interactuar:AIOT.prefs.interactuar,escucha:AIOT.prefs.escucha,pantalla:AIOT.prefs.pantalla}:null,sonando:AIOT.sonando,app:AIOT.app,tv:AIOT.tv?{screen:AIOT.tv.screen,online:AIOT.tv.online,title:AIOT.tv.playing&&AIOT.tv.playing.title}:null,winamp:aiotWinamp(),media:aiotMedia(),bailando:!!(qs('#asistCara')&&qs('#asistCara').classList.contains('baila'))}; }
+};
 /* Estilos de la cara de Admirito (los mismos del menú de digitalavatar.ai). kiosk=1 oculta el menú de encima
    de la cara en nube.html y best.html; en las demás páginas ese parámetro no hace nada (no controlamos el iframe). */
 var ASIST_ESTILOS={
@@ -15821,6 +15950,8 @@ function asCablear(){
   qs('#asistGlobo').addEventListener('dblclick',function(e){ if(e.target&&e.target.closest&&e.target.closest('#asistAltavoz')) return; asOtroConsejo(true); });
   var cap=qs('#asistCaptura'); if(cap) cap.addEventListener('dblclick',function(e){ e.preventDefault(); openAsistentes(); });
   var est=qs('#asistEstiloSel'); if(est) est.addEventListener('change',function(){ asCambiarEstilo(est.value); });
+  qs('#asistInteractuar').addEventListener('click',function(){ aiotLib(function(){ aiotAplicar({que:'interactuar',on:!AIOT.prefs.interactuar}); }); });
+  qs('#asistEscucha').addEventListener('click',function(){ aiotLib(function(){ aiotAplicar({que:'escucha',on:!AIOT.prefs.escucha}); }); });
   qsa('#asistEstilos [data-estilo]').forEach(function(b){ if(b&&b.addEventListener) b.addEventListener('click',function(){ asCambiarEstilo(b.getAttribute('data-estilo')); }); });
   qs('[data-close="asistw"]',p).addEventListener('click',closeAsistentes);
   var mnp=qs('[data-min="asistw"]',p); if(mnp) mnp.addEventListener('click',function(){ minimize('asistw'); });
@@ -15846,6 +15977,7 @@ function closeAsistentes(){ var w=qs('#asistw'); if(!w) return; w.style.display=
 /* Ejecutar → admirito · bugito · asistentes · asistente <nombre> · asistente cerrar */
 function asDespachar(r){
   if(r&&r.cerrar){ asOcultar(); return; }
+  if(r&&r.iot){ if(ASIST.activo!=='admirito') asMostrar('admirito'); aiotAplicar(r.iot); return; }
   if(r&&r.id) asMostrar(r.id); else openAsistentes();
 }
 function fillStartSub(kind){
@@ -17276,7 +17408,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */
-  import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261202-asistentes';
+  import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261213-admirito-iot';
   window.Win95Asistentes = Win95Asistentes;
 </script>
 <script type="module">

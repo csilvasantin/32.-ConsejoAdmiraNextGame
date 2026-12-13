@@ -1462,7 +1462,7 @@ export function equipoHtml(v) {
 }
 export function misionHtml(v) {
   const t = v && v.mision ? v.mision : MISION_PENSANDO;
-  return '<div class="mac-idea-eq-titulo">MISIÓN</div><div class="mac-idea-mision-texto' + (v && v.mision ? '' : ' pensando') + '">' + escHtml(t) + '</div>';
+  return '<div class="mac-idea-eq-titulo">MISIÓN' + (v && v.motor === 'grok' ? ' <span class="mac-idea-eq-motor" title="Escrita por el consejero responsable (Grok)">·</span>' : '') + '</div><div class="mac-idea-mision-texto' + (v && v.mision ? (t.length > 230 ? ' larga' : '') : ' pensando') + '" title="' + escHtml(t) + '">' + escHtml(t) + '</div>';
 }
 function montarEquipoIdea(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -1475,18 +1475,34 @@ function montarEquipoIdea(root) {
   stage.appendChild(izq); stage.appendChild(der);
   const cache = new Map();
   let pedido = null, ultimaPeticion = 0, clave = '';
+  const ultimoIntento = new Map();   // por idea: cuándo se le pidió Grok por última vez desde aquí
+  // Grok escribe la misión solo de la idea que se ve y de la siguiente (prefetch de 1); el servidor ya limita el resto.
+  const visibleYSiguiente = () => {
+    const rep = reproductorIdeas;
+    const l = (rep && rep.lista) || [];
+    if (!l.length) return [];
+    const i = Math.max(0, Math.min(l.length - 1, rep.indice || 0));
+    const a = l[i], b = l.length > 1 ? l[(i + 1) % l.length] : null;
+    return [a, b].filter(Boolean).map((p) => String(p.id || '')).filter((id) => /^[A-Za-z0-9_-]{4,80}$/.test(id));
+  };
   const pedir = (forzar) => {
     const rep = reproductorIdeas;
     if (!rep || pedido || typeof fetch !== 'function') return;
     const ids = rep.lista.map((p) => String((p && p.id) || '')).filter((id) => /^[A-Za-z0-9_-]{4,80}$/.test(id)).slice(0, 300);
     if (!ids.length) return;
     const k = ids.join(',');
-    const faltan = ids.some((id) => !cache.has(id) || !cache.get(id).mision);
     const ahora = Date.now();
-    if (!faltan && k === clave) return;
-    if (!forzar && k === clave && ahora - ultimaPeticion < 60000) return;
+    const quiero = visibleYSiguiente().filter((id) => {
+      const v = cache.get(id);
+      if (v && v.motor === 'grok') return false;
+      if (v && !v.pendiente && !v.reintentable) return false;
+      return ahora - (ultimoIntento.get(id) || 0) > (v && v.pendiente ? 6000 : 120000);
+    });
+    const nuevas = k !== clave && ids.some((id) => !cache.has(id));
+    if (!quiero.length && !nuevas) return;
     clave = k; ultimaPeticion = ahora;
-    pedido = fetch(EQUIPO_URL + '?ids=' + encodeURIComponent(k), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+    for (const id of quiero) ultimoIntento.set(id, ahora);
+    pedido = fetch(EQUIPO_URL + '?ids=' + encodeURIComponent(k) + (quiero.length ? '&generar=' + encodeURIComponent(quiero.join(',')) : ''), { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
       .then((r) => (r && r.ok ? r.json() : null))
       .then((d) => { if (d && d.ok && d.equipos) for (const [id, v] of Object.entries(d.equipos)) cache.set(id, v); })
       .catch(() => {})
@@ -1517,7 +1533,7 @@ function montarEquipoIdea(root) {
     if (izq.__html !== a) { izq.innerHTML = a; izq.__html = a; }
     if (der.__html !== b) { der.innerHTML = b; der.__html = b; }
     izq.dataset.stockId = der.dataset.stockId = String(p.id);
-    if (!v || !v.mision) pedir(false);
+    pedir(false);   // pide lo que falte de la idea visible y la siguiente (Grok escribe la misión una sola vez)
   };
   equipoIdea = { pintarEn, cache, pedir, pintar };
   if (reproductorIdeas && reproductorIdeas.alCambiar) reproductorIdeas.alCambiar(pintar);

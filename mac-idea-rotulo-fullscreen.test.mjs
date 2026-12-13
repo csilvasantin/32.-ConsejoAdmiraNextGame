@@ -56,21 +56,21 @@ test('en pantalla completa: ← → anterior/siguiente, espacio pausa, M mute y 
   assert.match(mac, /else if \(k === 'ArrowLeft'\)[^\n]*rep\.anterior\(\);/);
   assert.match(mac, /k === ' ' \|\| k === 'Spacebar'\)[^\n]*rep\.alternarPausa\(\);/);
   assert.match(mac, /k === 'm' \|\| k === 'M'\)[^\n]*rep\.alternarMute\(\);/);
-  assert.match(mac, /v\.muted = !!rep\.mudo;/);
+  assert.match(mac, /v\.muted = !!rep\.mudo \|\| \(media && !!pantallaCompleta\);/);
   assert.match(mac, /if \(rep\.pausado\) \{ if \(!v\.paused\) v\.pause\(\); \}/);
   assert.match(html, /\.mac-idea-pantalla-completa \.mac-idea-pc-rotulo \{/);
 });
 
-test('el clic simple espera por si llega el doble clic y conserva la vista de cerca; la capa de proyecto no lo intercepta con #idea', () => {
+test('el clic simple espera por si llega el doble clic (ahora abre la media pantalla en el Mac pequeño); la capa de proyecto no lo intercepta con #idea', () => {
   assert.match(mac, /export const IDEA_DOBLE_CLIC_MS = 280;/);
   assert.match(mac, /if \(e\.detail >= 2\) return;/);
-  assert.match(mac, /pendiente = setTimeout\(\(\) => \{[\s\S]*?openFront\(root, lastFetch\);\s*\}, IDEA_DOBLE_CLIC_MS\);/);
+  assert.match(mac, /pendiente = setTimeout\(\(\) => \{[\s\S]*?alternarMedia\(\); return; \}[\s\S]*?openFront\(root, lastFetch\);\s*\}, IDEA_DOBLE_CLIC_MS\);/);
   const proy = rd('assets/mac-proyecto.js');
   assert.match(proy, /if \(sitio && sitio\.classList\.contains\('modo-idea'\)\) return;/);
 });
 
 test('cache-bust de los scripts cambiados', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-grok/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-rotulo/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-rotulo/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-media/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-media/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-media/);
 });

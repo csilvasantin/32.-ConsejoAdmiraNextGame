@@ -94,7 +94,7 @@ export function crearReproductorIdeas(opts = {}) {
   const hayModoIdea = opts.modoIdea || (() => true);
   // Controles del Mac pequeño del PREVIEW (Carlos, 13-dic-2026): pausa (ratón dibujado), mute (teclado dibujado, arranca muteado)
   // y saltos adelante/atrás (flechas). Un solo reproductor para las 3 pantallas, así que el estado es compartido.
-  const est = { lista: [], idx: 0, estado: 'cargando', timer: null, latido: null, cargando: null, fallos: 0, videos: [], pausado: false, mudo: true };
+  const est = { lista: [], idx: 0, estado: 'cargando', timer: null, latido: null, cargando: null, fallos: 0, videos: [], pausado: false, mudo: true, externos: 0 };
 
   const planos = () => (doc && doc.querySelectorAll ? Array.from(doc.querySelectorAll('.mac-hoy-idea-plano')) : []);
   const actual = () => est.lista[est.idx] || null;
@@ -136,7 +136,7 @@ export function crearReproductorIdeas(opts = {}) {
       const v = pl.querySelector('video');
       if (!v) return;
       const activo = !!p && hayModoIdea(pl) && aVista(v) && !(doc && doc.hidden);
-      const suena = activo && !est.mudo && !conSonido;
+      const suena = activo && !est.mudo && !conSonido && !est.externos;   // con pantalla completa o media pantalla abiertas suena la de ellas
       if (suena) conSonido = true;
       v.muted = !suena;
       v.defaultMuted = est.mudo;
@@ -185,6 +185,12 @@ export function crearReproductorIdeas(opts = {}) {
     return est.pausado;
   }
 
+  /** Una pantalla grande (media pantalla / pantalla completa) toma el sonido: las pequeñas se callan mientras esté abierta. */
+  function externo(on) {
+    est.externos = Math.max(0, est.externos + (on ? 1 : -1));
+    aplicar();
+    return est.externos;
+  }
   function alternarMute() {
     est.mudo = !est.mudo;
     pintarLeyenda();
@@ -273,7 +279,7 @@ export function crearReproductorIdeas(opts = {}) {
   }
 
   const api = {
-    detener, arrancar, cargar, aplicar, avanzar, pintarLeyenda, siguiente, anterior, alternarPausa, alternarMute,
+    detener, arrancar, cargar, aplicar, avanzar, pintarLeyenda, siguiente, anterior, alternarPausa, alternarMute, externo,
     /** Aviso cada vez que cambia el rótulo, la idea, la pausa o el mute. Devuelve la función para dejar de escuchar. */
     alCambiar(f) { if (typeof f === 'function') oyentes.add(f); return () => oyentes.delete(f); },
     get pausado() { return est.pausado; },

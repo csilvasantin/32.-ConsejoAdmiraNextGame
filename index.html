@@ -2119,13 +2119,17 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         /* Pestaña «Tags» (Carlos, 13-dic-2026 12:34): caja retro con las etiquetas del contenido y un campo para añadir nuevas. */
         [data-tags-toggle][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
         #mac-scumm .mac-idea-tags-caja {
-            position: absolute; z-index: 14; left: 50%; top: 8px; transform: translateX(-50%); width: min(460px, calc(100% - 24px)); max-height: calc(100% - 16px); overflow: auto;
+            position: absolute; z-index: 14; left: 6px; top: 40px; width: min(320px, calc(100% - 12px)); height: auto; max-height: calc(100% - 48px); overflow: hidden;
             box-sizing: border-box; padding: 14px 14px 12px; color: #f4ebd0; font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             background: linear-gradient(180deg, rgba(36, 27, 14, .98) 0%, rgba(22, 16, 8, .98) 100%); border: 2px solid #b08a45; border-radius: 3px;
             box-shadow: 3px 3px 0 #000, inset 0 0 0 1px rgba(255, 226, 140, .18);
         }
         #mac-scumm .mac-idea-tags-caja[hidden] { display: none !important; }
-        #mac-scumm.is-expanded .mac-idea-tags-caja { top: 56px; max-height: calc(100% - 66px); }
+        #mac-scumm .mac-idea-tags-caja:not(.colocada) { visibility: hidden; }
+        #mac-scumm .mac-idea-tags-caja.mac-idea-caja { display: flex; }
+        #mac-scumm .mac-idea-tags-caja .mac-idea-caja-cont { padding: 0; overflow: hidden auto; }
+        #mac-scumm .mac-idea-tags-caja .mac-idea-tags-asa { cursor: move; touch-action: none; user-select: none; }
+        #mac-scumm .mac-idea-tags-caja.arrastrando { opacity: .92; }
         .mac-idea-tags-cab { display: flex; flex-direction: column; gap: 4px; padding-right: 26px; margin-bottom: 8px; }
         .mac-idea-tags-cab b { font: 10px/1.2 'Press Start 2P', ui-monospace, monospace; color: #ffe28c; letter-spacing: 1px; }
         .mac-idea-tags-tit { color: #cebd97; font-size: 12px; overflow-wrap: anywhere; }
@@ -4943,7 +4947,7 @@ body.rail-open{overflow:hidden}
 <script type="module" src="assets/idea-mesa.js?v=20261206-pa"></script>
 <script defer src="app.flt-100529.js?v=20261212-menu-h-altavoz"></script>
 <script defer src="assets/consejero-mesa.js?v=20261114-consejero-mesa"></script>
-<script defer src="council-preview.js?v=20261213-tags"></script>
+<script defer src="council-preview.js?v=20261213-tags-arrastra"></script>
 <script defer src="council-composer.js?v=20261114-r181-conversacion"></script>
 <script defer src="council-working.js?v=20260930-flt101302"></script>
 <script defer src="/consejeros-voces.js?v=20261212-voz-modo"></script>
@@ -4953,8 +4957,8 @@ body.rail-open{overflow:hidden}
 <script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-guion"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261213-tags"></script>
-<script src="assets/mac-proyecto.js?v=20261213-tags"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-tags-arrastra"></script>
+<script src="assets/mac-proyecto.js?v=20261213-tags-arrastra"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

@@ -1,4 +1,4 @@
-import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-tags';
+import { crearReproductorIdeas, indicadorIdea } from './mac-idea.js?v=20261213-tags-arrastra';
 /*
  * Macintosh 1984 en la mesa del Consejo — SmithMacMini.
  * HOY <fecha> + las 3 últimas misiones completadas (#FLT + persona).
@@ -1485,6 +1485,7 @@ export const CAJAS = {
   'preview-mision': { base: { w: 244, h: 236 }, min: { w: 170, h: 130 }, max: { w: 1100, h: 900 } },
   media: { base: { w: 440, h: 220 }, min: { w: 280, h: 130 }, max: { w: 1000, h: 800 } },
   completa: { base: { w: 500, h: 240 }, min: { w: 300, h: 140 }, max: { w: 1600, h: 1100 } },
+  tags: { base: { w: 300, h: 220 }, min: { w: 220, h: 120 }, max: { w: 900, h: 900 } },
 };
 const acotar = (x, a, b) => Math.max(a, Math.min(b, x));
 export function cajaLimitar(clave, w, h, vw, vh) {
@@ -1813,6 +1814,41 @@ export function tagsRepartoTexto(rep) {
   if (rep.cambio) return 'Reparto rehecho: responsable ' + (d.dueno || '—') + (a.dueno && a.dueno !== d.dueno ? ' (antes ' + a.dueno + ')' : '') + (col ? ' · colaboran ' + col : '') + '.';
   return 'Etiqueta guardada. El responsable sigue siendo ' + (d.dueno || '—') + '.';
 }
+// ── Caja Tags arrastrable (Carlos, 13-dic-2026 13:22): «tags como todas las ventanas tienen que ser arrastrable y por defecto
+// aparecer en la mitad inferior izquierda donde aparece la caja de responsables para tener siempre la previa del Mac1984».
+// Se arrastra por su barra de título (puntero capturado, como las ventanas de Win95 y los tiradores de las cajas), la posición se
+// recuerda en localStorage con la misma familia de claves que el tamaño y el cierre de las cajas, y doble clic en el título vuelve
+// a la posición por defecto. La posición se guarda en fracción del hueco libre para que encaje igual en normal, media pantalla y ampliado.
+export const TAGS_POS_LS = CAJA_LS + 'tags-pos';
+export function tagsPosLeer() {
+  try {
+    const ls = almacenCajas(); const j = ls ? JSON.parse(ls.getItem(TAGS_POS_LS) || 'null') : null;
+    return j && Number.isFinite(j.fx) && Number.isFinite(j.fy) ? { fx: acotar(j.fx, 0, 1), fy: acotar(j.fy, 0, 1) } : null;
+  } catch (_) { return null; }
+}
+export function tagsPosGuardar(pos) {
+  try { const ls = almacenCajas(); if (ls) { if (pos) ls.setItem(TAGS_POS_LS, JSON.stringify({ fx: pos.fx, fy: pos.fy })); else ls.removeItem(TAGS_POS_LS); } } catch (_) {}
+}
+// Posición por defecto (coordenadas dentro de #mac-scumm): sobre la caja del RESPONSABLE, abajo a la izquierda,
+// sin pisar nunca la pantalla del Mac. Si la caja del responsable no se ve (oculta, vista estrecha), la mitad izquierda abajo.
+export function tagsPosDefecto(g) {
+  const margen = 6;
+  const alto = Math.min(g.cajaH, Math.max(0, g.H - 2 * margen));
+  let x, w = g.resp && g.resp.w > 0 ? g.resp.w : 0;
+  if (g.resp && g.resp.w > 0) { x = g.resp.x; }
+  else { x = margen; w = Math.max(220, Math.floor((g.macX > 0 ? g.macX : g.W / 2) - 2 * margen)); }
+  if (g.macX > 0 && x + w > g.macX - margen && g.macX - margen - x >= 220) w = g.macX - margen - x;
+  const abajo = g.resp && g.resp.h > 0 ? g.resp.y + g.resp.h : g.H - margen;
+  const y = Math.max(g.top0, Math.min(abajo, g.H - margen) - alto);
+  return { x, y, w };
+}
+export function tagsPosLimitar(x, y, g) {
+  const margen = 4;
+  return {
+    x: Math.round(acotar(x, margen, Math.max(margen, g.W - g.cajaW - margen))),
+    y: Math.round(acotar(y, g.top0, Math.max(g.top0, g.H - g.cajaH - margen))),
+  };
+}
 function montarCajaTags(root) {
   const doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const barra = root.querySelector && root.querySelector('#mac-scumm');
@@ -1892,9 +1928,78 @@ function montarCajaTags(root) {
   caja.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cerrar(); } });
   const botones = () => Array.from(doc.querySelectorAll('[data-tags-toggle]'));
   const sinc = () => { for (const b of botones()) { if (b.getAttribute('aria-pressed') !== String(abierta)) b.setAttribute('aria-pressed', String(abierta)); if (b.classList.contains('activo') !== abierta) b.classList.toggle('activo', abierta); } };
-  const abrir = () => { abierta = true; caja.hidden = false; sinc(); cargar().then(() => { try { if (!form.hidden) input.focus({ preventScroll: true }); } catch (_) {} }); };
+  const abrir = () => { abierta = true; caja.hidden = false; colocar(); sinc(); cargar().then(() => { colocar(); try { if (!form.hidden) input.focus({ preventScroll: true }); } catch (_) {} }); };
   const cerrar = () => { abierta = false; caja.hidden = true; turno++; sinc(); };
   ponerCruz(caja, 'Cerrar los tags', cerrar);
+
+  // Redimensionable como las cajas RESPONSABLE / MISIÓN: mismo tirador y mismo recuerdo de tamaño en localStorage.
+  const hijos = Array.from(caja.childNodes);
+  const cajaTags = hacerCajaRedimensionable(caja, 'tags', 'bd', { porDefecto: 'base' });
+  if (cajaTags && cajaTags.cont) for (const h of hijos) cajaTags.cont.appendChild(h);
+  const cab = caja.querySelector('.mac-idea-tags-cab');
+  const medidas = () => {
+    const k = barra.offsetWidth && barra.getBoundingClientRect ? (barra.getBoundingClientRect().width / barra.offsetWidth) || 1 : 1;
+    const br = barra.getBoundingClientRect();
+    const rel = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left - br.left) / k - barra.clientLeft, y: (r.top - br.top) / k - barra.clientTop, w: r.width / k, h: r.height / k }; };
+    const respEl = barra.querySelector('.mac-idea-equipo');
+    const resp = respEl && !respEl.hidden && respEl.getBoundingClientRect && respEl.getBoundingClientRect().width > 0 ? rel(respEl) : null;
+    const stage = barra.querySelector('.mac-scumm-stage');
+    const macX = stage && stage.getBoundingClientRect && !stage.hidden ? rel(stage).x : 0;
+    const ctl = barra.querySelector('.council-preview__controls');
+    const top0 = ctl && ctl.getBoundingClientRect ? Math.max(4, rel(ctl).y + rel(ctl).h + 4) : 4;
+    return { W: barra.clientWidth, H: barra.clientHeight, resp, macX, top0, cajaW: caja.offsetWidth, cajaH: caja.offsetHeight };
+  };
+  const colocar = () => {
+    if (caja.hidden || !barra.clientWidth) return;
+    const pos = tagsPosLeer();
+    let g = medidas();
+    const d = tagsPosDefecto(g);
+    if (caja.dataset.redim !== '1' && d.w && Math.abs(d.w - caja.offsetWidth) > 1) { caja.style.width = Math.round(d.w) + 'px'; }
+    g = medidas();
+    if (!pos) {
+      const p = tagsPosLimitar(d.x, d.y, g);
+      caja.style.left = p.x + 'px'; caja.style.top = p.y + 'px';
+    } else {
+      const libreX = Math.max(0, g.W - g.cajaW - 8), libreY = Math.max(0, g.H - g.cajaH - 4 - g.top0);
+      const p = tagsPosLimitar(4 + pos.fx * libreX, g.top0 + pos.fy * libreY, g);
+      caja.style.left = p.x + 'px'; caja.style.top = p.y + 'px';
+    }
+    caja.classList.add('colocada');
+  };
+  const guardarPos = () => {
+    const g = medidas();
+    const libreX = Math.max(0, g.W - g.cajaW - 8), libreY = Math.max(0, g.H - g.cajaH - 4 - g.top0);
+    tagsPosGuardar({ fx: libreX ? acotar((caja.offsetLeft - 4) / libreX, 0, 1) : 0, fy: libreY ? acotar((caja.offsetTop - g.top0) / libreY, 0, 1) : 0 });
+  };
+  if (cab) {
+    cab.classList.add('mac-idea-tags-asa');
+    cab.title = 'Arrastra para mover la caja · doble clic: posición por defecto (sobre el responsable)';
+    cab.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      e.preventDefault(); e.stopPropagation();
+      const k = barra.offsetWidth && barra.getBoundingClientRect ? (barra.getBoundingClientRect().width / barra.offsetWidth) || 1 : 1;
+      const x0 = e.clientX, y0 = e.clientY, l0 = caja.offsetLeft, t0 = caja.offsetTop;
+      let movida = false;
+      try { cab.setPointerCapture(e.pointerId); } catch (_) {}
+      caja.classList.add('arrastrando');
+      const mover = (m) => {
+        const dx = (m.clientX - x0) / k, dy = (m.clientY - y0) / k;
+        if (!movida && Math.abs(dx) + Math.abs(dy) < 3) return;
+        movida = true;
+        const p = tagsPosLimitar(l0 + dx, t0 + dy, medidas());
+        caja.style.left = p.x + 'px'; caja.style.top = p.y + 'px';
+      };
+      const soltar = () => {
+        cab.removeEventListener('pointermove', mover); cab.removeEventListener('pointerup', soltar); cab.removeEventListener('pointercancel', soltar);
+        caja.classList.remove('arrastrando');
+        if (movida) guardarPos();
+      };
+      cab.addEventListener('pointermove', mover); cab.addEventListener('pointerup', soltar); cab.addEventListener('pointercancel', soltar);
+    });
+    cab.addEventListener('dblclick', (e) => { e.preventDefault(); e.stopPropagation(); tagsPosGuardar(null); colocar(); });
+  }
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => { if (!caja.hidden) colocar(); }); ro.observe(barra); ro.observe(caja); }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => { if (!caja.hidden) colocar(); });
   const alternar = () => { if (abierta) cerrar(); else abrir(); };
   doc.addEventListener('click', (e) => {
     const b = e.target && e.target.closest && e.target.closest('[data-tags-toggle]');

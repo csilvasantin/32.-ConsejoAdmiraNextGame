@@ -136,7 +136,7 @@ test('barra de pestañas: «Pong» pasa a «Tags» y Pong sigue en el botón de 
   assert.match(cp, /data-view="pong"[^>]*>Pong<\/button>/);
   assert.match(cp, /else\{mac\?\.setVisible\(true\);if\(mac\?\.modoActual\(\)!=='pong'\)mac\?\.alternaPong\(\);\}/, 'Pong abre lo mismo que antes');
   assert.match(cp, /'Volver a Previos'/);
-  assert.match(leer('./index.html'), /council-preview\.js\?v=20261213-tags/);
+  assert.match(leer('./index.html'), /council-preview\.js\?v=20261213-tags-arrastra/);
 });
 
 test('caja Tags del Mac: retro con ×, campo para añadir, confirmación al quitar y refresco del reparto', async () => {

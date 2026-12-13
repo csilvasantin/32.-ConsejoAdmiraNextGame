@@ -222,6 +222,7 @@ html.skin-nextstep.skin-linux #nxCal{order:-1;flex:0 0 100%;flex-direction:colum
 #nxCal u{font:bold 6px/7px Helvetica,Arial,sans-serif;text-decoration:none;color:#000;text-transform:uppercase}
 html.skin-nextstep.skin-linux #tray > span:not(#clock){width:10px;height:10px;flex:0 0 10px;margin:0}
 html.skin-nextstep.skin-linux #tray > span svg{width:10px;height:10px}
+html.skin-nextstep.skin-linux #tray > span img{width:10px;height:10px;image-rendering:pixelated}
 html.skin-nextstep.skin-linux #trayCnt{display:none}
 /* ---- menú vertical flotante (y submenús arrancables) ---- */
 html.skin-nextstep.skin-linux #nxMenu,html.skin-nextstep.skin-linux .nx-sub{display:block;position:absolute;z-index:5500;width:100px;background:var(--nx-face);box-shadow:0 0 0 1px #000;

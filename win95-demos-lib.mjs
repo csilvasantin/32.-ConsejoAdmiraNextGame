@@ -109,3 +109,76 @@ export function demoById(id) {
   }
   return null;
 }
+
+/* ---------- Orden de demo por voz o texto (Carlos, 13-dic-2026, t681u) ----------
+ * «Admira Demo PortAventuraNeXT», «Admirito, lanza la demo portaventura next», «demo matrix»…
+ * Tolerante a mayúsculas, acentos, signos y espacios («PortAventura NeXT» = «portaventuranext»).
+ * Módulo puro: la ventana de Admirito (windows95/index.html) solo lanza lo que devuelve.
+ */
+const ALIAS_DEMO = Object.freeze({
+  admiranext: ['admira next', 'admira'],
+  portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],
+  'tienda-stranger-things': ['tienda virtual stranger things', 'tienda stranger things', 'stranger things', 'tienda virtual'],
+  'xtore-segmentado': ['zapatillas', 'xtore'],
+  matrix: ['matrix'],
+  hackeo: ['hackeo', 'hacker'],
+  ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],
+  'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
+  'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
+  streamdeck: ['stream deck', 'streamdeck'],
+});
+
+/** Minúsculas, sin acentos ni signos, espacios simples. */
+export function normalizarOrden(s) {
+  return String(s == null ? '' : s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9ñ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function compacta(s) {
+  return normalizarOrden(s).replace(/ /g, '');
+}
+
+/** Nombres con los que se puede pedir una demo: su etiqueta sin «Demo », su id y sus alias. */
+export function clavesDemo(d) {
+  const claves = new Set();
+  const sinDemo = String(d.label || '').replace(/^\s*demo\s+/i, '');
+  [sinDemo, d.label, d.id].concat(ALIAS_DEMO[d.id] || []).forEach((c) => {
+    const k = compacta(c);
+    if (k) claves.add(k);
+  });
+  return Array.from(claves);
+}
+
+/**
+ * Devuelve null si el texto no pide una demo; {ok:true, demo} si la reconoce;
+ * {ok:false, motivo:'desconocida', pedido} si pide «demo …» y no existe.
+ */
+export function parseOrdenDemo(texto, lista) {
+  const demos = lista || DEMOS;
+  let t = normalizarOrden(texto);
+  if (!t) return null;
+  t = t.replace(/^(hola |oye |vale |ok )+/, '');
+  t = t.replace(/^(admirito|admira)( |$)/, '');
+  t = t.replace(/^(por favor )?(lanza|lanzar|lanzame|abre|abrir|ejecuta|ejecutar|arranca|arrancar|inicia|iniciar|pon|poner|ponme|muestra|ensename|enseña)( me)?( la| el| una| un)? /, '');
+  const m = /^demo(?:stracion)?(?: (?:de|del|de la))? ?(.*)$/.exec(t);
+  if (!m) return null;
+  const pedido = m[1].replace(/ (por favor|ahora|gracias)$/, '').trim();
+  const k = pedido.replace(/ /g, '');
+  if (!k) return { ok: false, motivo: 'desconocida', pedido: '' };
+  let mejor = null;
+  let largo = 0;
+  for (const d of demos) {
+    for (const c of clavesDemo(d)) {
+      if (k === c) return { ok: true, demo: d, pedido };
+      if (c.length >= 4 && k.startsWith(c) && c.length > largo) { mejor = d; largo = c.length; }
+    }
+  }
+  if (mejor) return { ok: true, demo: mejor, pedido };
+  return { ok: false, motivo: 'desconocida', pedido };
+}
+

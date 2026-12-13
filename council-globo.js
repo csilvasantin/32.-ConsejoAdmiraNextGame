@@ -136,6 +136,8 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
 .consejo-globo ol.gp-abc .txt{color:#f3e6c4;word-break:break-word}
 .consejo-globo ol.gp-abc .txt.vacio{color:#9a8b6a;font-style:italic}
 .consejo-globo.globo-proyectos .gp-firma{display:block;margin-top:2px;font:600 9px/1.2 system-ui,-apple-system,sans-serif;color:#9a8b6a;letter-spacing:.02em}
+.consejo-globo.globo-proyectos .gp-elegida-marca{display:block;margin-top:2px;font:700 9px/1.2 system-ui,-apple-system,sans-serif;color:#2f7d32;letter-spacing:.02em}
+.consejo-globo.globo-proyectos li.gp-elegida .letra{color:#2f7d32}
 .consejo-globo .gp-vacio{margin:0;color:#9a8b6a}
 .consejo-globo .consejero-ranking-globo{display:block;margin-top:4px;font:700 10px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;color:inherit;opacity:.95}
 .consejo-globo .consejero-desglose-globo{display:block;margin-top:3px;font:600 9px/1.25 system-ui,-apple-system,sans-serif;color:#f3e6c4;opacity:.92}
@@ -1219,6 +1221,15 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         f.className = 'gp-firma';
         f.textContent = firma;
         txt.appendChild(f);
+      }
+      /* Calendario de Win95 (pt1586u): la mejora que Carlos eligió lleva su marca, hasta que el titular reescriba ese hueco. */
+      const eleg = proy.elegida;
+      if (eleg && eleg.letra === letra && Number(eleg.actualizado) >= Number((proy.firmas && proy.firmas[letra] && proy.firmas[letra].actualizado) || 0)) {
+        li.classList.add('gp-elegida');
+        const m = d.createElement('span');
+        m.className = 'gp-elegida-marca';
+        m.textContent = '✓ elegida por Carlos' + (eleg.actualizado ? ' · ' + horaFirma(eleg.actualizado) : '');
+        txt.appendChild(m);
       }
       li.append(lab, txt);
       ol.appendChild(li);

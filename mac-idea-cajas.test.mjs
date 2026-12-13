@@ -94,7 +94,7 @@ test('la caja del PREVIEW llena el hueco libre y ajusta la letra con búsqueda b
 });
 
 test('caché nueva', () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-cajas/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-cajas/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-cajas/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-cruz/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-cruz/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-cruz/);
 });

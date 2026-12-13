@@ -68,7 +68,7 @@ test("puntos de entrada de la vista de cerca que siguen abriéndola sin el Mac d
 });
 
 test("caché nueva", () => {
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-cajas/);
-  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-cajas/);
-  assert.match(mac, /mac-idea\.js\?v=20261213-cajas/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-cruz/);
+  assert.match(html, /assets\/mac-proyecto\.js\?v=20261213-cruz/);
+  assert.match(mac, /mac-idea\.js\?v=20261213-cruz/);
 });

@@ -92,12 +92,12 @@ export function decidir(e) {
   return { tipo: "nada", bailar };
 }
 
-/** Ejecutar → «admirito escucha [on|off|<pantalla>]» · «admirito interactuar [on|off]». null si no es suyo. */
+/** Ejecutar → «admirito escucha [on|off|<pantalla>]» · «admirito musica» (alias, Carlos 14:27: el botón se llama «🎧 Música») · «admirito interactuar [on|off]». null si no es suyo. */
 export function parseRunIot(raw) {
   const s = String(raw || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const m = s.match(/^admirito\s+(escucha|escuchar|listen|interactuar|interact)(?:\s+(\S+))?$/);
+  const m = s.match(/^admirito\s+(escucha|escuchar|listen|musica|music|interactuar|interact)(?:\s+(\S+))?$/);
   if (!m) return null;
-  const que = /^(escucha|escuchar|listen)$/.test(m[1]) ? "escucha" : "interactuar";
+  const que = /^(escucha|escuchar|listen|musica|music)$/.test(m[1]) ? "escucha" : "interactuar";
   const arg = m[2] || "";
   if (!arg || /^(on|si|1|activar|encender)$/.test(arg)) return { action: "admirito-iot", que, on: true };
   if (/^(off|no|0|desactivar|apagar)$/.test(arg)) return { action: "admirito-iot", que, on: false };

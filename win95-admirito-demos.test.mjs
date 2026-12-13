@@ -56,9 +56,9 @@ test('ventana de Admirito: desplegable de demos + ▶ sustituyen a «Ocultar»; 
   assert.match(win, /id="asistDemoSel"/);
   assert.match(win, /id="asistDemoPlay"/);
   assert.match(win, /id="asistMic"[^>]*aria-pressed="false"/);
-  assert.match(win, /Otro consejo/);
-  assert.match(win, /Elegir otro…/);
-  assert.match(win, /data-estilo="metahuman"/);
+  assert.doesNotMatch(win, /Otro consejo/);
+  assert.doesNotMatch(win, /Elegir otro…/);
+  assert.match(win, /<option value="metahuman">Metahuman<\/option>/);
   assert.match(win, /data-close="asistf"/); // × sigue ocultando
   assert.match(html, /op\('__ocultar','— Ocultar asistente —'\)/);
   assert.match(html, /if\(v==='__ocultar'\)\{ asOcultar\(\); return true; \}/);

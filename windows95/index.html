@@ -1186,7 +1186,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #asistf .asist-cara{position:relative;flex:none;width:100%;height:190px;background:#05080f;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;overflow:hidden}
 #asistf .asist-cara iframe{position:absolute;left:2px;top:-36px;width:calc(100% - 4px);height:calc(100% + 32px);border:0;background:#05080f} /* recorta la barra de la página: solo la cara */
 #asistf .asist-cara .asist-carga{position:absolute;left:0;right:0;bottom:4px;text-align:center;color:#86a6bd;font:11px "MS Sans Serif",Tahoma,sans-serif;pointer-events:none}
-#asistf .asist-acc{display:flex;gap:4px;margin:6px 0 2px}
+#asistf .asist-captura{position:absolute;inset:0;z-index:5;background:transparent;cursor:pointer}
+#asistf .asist-estilo-sel{height:21px;font:11px "MS Sans Serif",Tahoma,sans-serif;min-width:0}
 #asistf .asist-acc .btn{min-width:0;padding:0 6px;font-size:11px}
 #asistf .asist-estilos{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-top:3px}
 #asistf .asist-estilos-t{font-size:11px;margin-right:2px}
@@ -3399,15 +3400,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:424px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:276px;height:352px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x" data-max="asistf" title="Maximizar: escenario de Admirito">□</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
-      <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite"><div class="asist-globo-txt" id="asistGloboTxt"></div><button class="asist-altavoz" id="asistAltavoz" type="button" title="Escuchar a Admirito" aria-label="Escuchar lo que dice Admirito" aria-pressed="false">🔊</button></div>
-      <div class="asist-cara" id="asistCara"><span class="asist-foco" aria-hidden="true"></span><span class="asist-suelo" aria-hidden="true"></span><span class="asist-fx" id="asistFx" aria-hidden="true"></span><span class="asist-carga" id="asistCarga"></span></div>
-      <div class="asist-acc">
-        <button class="btn" id="asistOtro" type="button">Otro consejo</button>
-        <button class="btn" id="asistElegir" type="button">Elegir otro…</button>
-      </div>
+      <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite" title="Doble clic: otro consejo"><div class="asist-globo-txt" id="asistGloboTxt"></div><button class="asist-altavoz" id="asistAltavoz" type="button" title="Escuchar a Admirito" aria-label="Escuchar lo que dice Admirito" aria-pressed="false">🔊</button></div>
+      <div class="asist-cara" id="asistCara" title="Doble clic: elegir otro asistente"><span class="asist-foco" aria-hidden="true"></span><span class="asist-suelo" aria-hidden="true"></span><span class="asist-fx" id="asistFx" aria-hidden="true"></span><span class="asist-captura" id="asistCaptura" title="Doble clic: elegir otro asistente" aria-hidden="true"></span><span class="asist-carga" id="asistCarga"></span></div>
       <!-- Demos desde Admirito (Carlos, 13-12-2026, t681u): sustituye a «Ocultar». Ocultar sigue en la lista, en _ y en × -->
       <div class="asist-demos" id="asistDemos">
         <label class="asist-demos-t" for="asistDemoSel">Demo:</label>
@@ -3416,14 +3413,15 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="asistMic" type="button" aria-pressed="false" title="Escucha continua: di «Hola Admira» o «Hi Admira». Pulsa para apagarla" aria-label="Escucha continua de Admirito">🎙</button>
       </div>
       <!-- Estilo de la cara (Carlos, 13-12-2026 10:20): se elige aquí abajo; el menú de encima de la cara se oculta. -->
-      <div class="asist-estilos" id="asistEstilos" role="radiogroup" aria-label="Estilo de la cara">
-        <span class="asist-estilos-t">Estilo:</span>
-        <button class="btn" type="button" role="radio" data-estilo="nube" aria-checked="true">Nube</button>
-        <button class="btn" type="button" role="radio" data-estilo="vectorial" aria-checked="false">Vectorial</button>
-        <button class="btn" type="button" role="radio" data-estilo="2d" aria-checked="false">2D</button>
-        <button class="btn" type="button" role="radio" data-estilo="3d" aria-checked="false">3D</button>
-        <button class="btn" type="button" role="radio" data-estilo="realista" aria-checked="false">Realista</button>
-        <button class="btn" type="button" role="radio" data-estilo="metahuman" aria-checked="false">Metahuman</button>
+      <div class="asist-estilos" id="asistEstilos" role="group" aria-label="Estilo de la cara">
+        <label class="asist-estilos-t" for="asistEstiloSel">Estilo:</label>
+        <select id="asistEstiloSel" class="asist-estilo-sel" aria-label="Estilo de la cara de Admirito">
+          <option value="nube">Nube</option>
+          <option value="2d">2D</option>
+          <option value="3d">3D</option>
+          <option value="realista">Realista</option>
+          <option value="metahuman">Metahuman</option>
+        </select>
       </div>
     </div>
   </div>
@@ -15441,18 +15439,24 @@ var ASIST_ESTILOS={
   realista:{n:'Realista', url:'https://digitalavatar.ai/best.html?embed=1&langui=host&kiosk=1'},
   metahuman:{n:'Metahuman', url:'https://digitalavatar.ai/metahuman.html?embed=1&langui=host&kiosk=1'}
 };
+function asEstiloGuardado(){
+  try{ var e=localStorage.getItem('admira-admirito-estilo'); if(e&&e!=='vectorial'&&ASIST_ESTILOS[e]) return e; }catch(x){}
+  return 'nube';
+}
 function asUrlEstilo(L,a){
+  if(!ASIST.estilo) ASIST.estilo=asEstiloGuardado();
   var e=ASIST.estilo||'nube';
-  if(e==='nube'||!ASIST_ESTILOS[e]){ var u=L.urlCara(a); return u.indexOf('kiosk=')<0 ? u+'&kiosk=1' : u.replace(/kiosk=[^&]*/,'kiosk=1'); }
+  if(e==='nube'||e==='vectorial'||!ASIST_ESTILOS[e]){ var u=L.urlCara(a); return u.indexOf('kiosk=')<0 ? u+'&kiosk=1' : u.replace(/kiosk=[^&]*/,'kiosk=1'); }
   return ASIST_ESTILOS[e].url;
 }
 function asPintarEstilos(){
-  var e=ASIST.estilo||'nube';
-  qsa('#asistEstilos [data-estilo]').forEach(function(b){ var on=b.getAttribute('data-estilo')===e; b.setAttribute('aria-checked',on?'true':'false'); });
+  var e=ASIST.estilo||'nube', s=qs('#asistEstiloSel');
+  if(s) s.value=ASIST_ESTILOS[e]?e:'nube';
 }
 function asCambiarEstilo(e){
   if(!ASIST_ESTILOS[e]) return;
   ASIST.estilo=e; asPintarEstilos();
+  try{ localStorage.setItem('admira-admirito-estilo',e); }catch(x){}
   if(ASIST.activo) asMostrar(ASIST.activo);
 }
 function asMostrar(id){
@@ -15813,8 +15817,10 @@ function asCablear(){
   asEscenarioNotas();
   qs('#asistMic').addEventListener('click',asMicAlternar);
   qs('#asistDemoSel').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); asJugarDemo(); } });
-  qs('#asistOtro').addEventListener('click',function(){ asOtroConsejo(true); });
-  qs('#asistElegir').addEventListener('click',function(){ openAsistentes(); });
+  /* Carlos, 13-12-2026 14:06: doble clic en el consejo = «Otro consejo»; doble clic en la cara = «Elegir otro…». */
+  qs('#asistGlobo').addEventListener('dblclick',function(e){ if(e.target&&e.target.closest&&e.target.closest('#asistAltavoz')) return; asOtroConsejo(true); });
+  var cap=qs('#asistCaptura'); if(cap) cap.addEventListener('dblclick',function(e){ e.preventDefault(); openAsistentes(); });
+  var est=qs('#asistEstiloSel'); if(est) est.addEventListener('change',function(){ asCambiarEstilo(est.value); });
   qsa('#asistEstilos [data-estilo]').forEach(function(b){ if(b&&b.addEventListener) b.addEventListener('click',function(){ asCambiarEstilo(b.getAttribute('data-estilo')); }); });
   qs('[data-close="asistw"]',p).addEventListener('click',closeAsistentes);
   var mnp=qs('[data-min="asistw"]',p); if(mnp) mnp.addEventListener('click',function(){ minimize('asistw'); });

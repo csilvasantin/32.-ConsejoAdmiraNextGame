@@ -196,3 +196,9 @@ solo muestran el diario; los días con parte llevan además una pestaña «Diari
   mismo PR en git y en GitHub también; las conversaciones repetidas de una hora se agrupan; los títulos se pasan a una frase
   clara (se quitan «(Carlos pt…)» y «(#123)», «feat:» → «Novedad:», verbos ingleses de arranque → español, y un título que
   sigue en inglés se marca «Cambio técnico: …»). Todo pasa por el filtro de limpieza (sin correos, direcciones de red ni claves).
+
+### Disposición del diario (Carlos pt1593u, 13-dic-2026)
+La visión general por horas (contadores compactos, barra por hora y una fila por hora con actividad, más «Todo el día») va en la columna izquierda, bajo el mes, en «Diario del día».
+La derecha muestra el detalle: la tabla de la hora elegida (cabecera «Diario por horas · día · 08:00–08:59 · en vivo») o todas las horas seguidas con «Todo el día».
+Por defecto se enseña la hora actual si tiene actividad y, si no, la más reciente con actividad. En días con parte, pulsar una hora a la izquierda abre la pestaña del diario con esa hora.
+El refresco en vivo conserva la hora elegida y el scroll.

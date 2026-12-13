@@ -348,16 +348,33 @@ test("diario: la vista pinta contadores, 24 barras, línea de tiempo por horas y
     entradas: [{ ts: 1, hora: "00:10", tipo: "encargo", titulo: "Encargo abierto: Parte", quien: "Jobs", ref: "encargo #7", url: "", detalle: "" },
       { ts: 2, hora: "10:27", tipo: "cambio", titulo: "XpaceOS: Admirito vectorial", quien: "Carlos Silva (Grok Bot)", ref: "PR #847", url: "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/847", version: "r579", detalle: "Publicada como r579 a las 10:30." }],
     fuentes: [{ id: "versiones", nombre: "versiones publicadas", ok: true, n: 1 }, { id: "encargos", nombre: "encargos", ok: false, n: 0 }], avisos: ["GitHub no ha respondido"] };
+  // pt1593u: la derecha enseña el detalle de una hora; contadores y gráfica, a la izquierda.
   const h = diarioHtml(d, { sinParte: true });
   assert.match(h, /en vivo/); assert.match(h, /Diario por horas/);
-  assert.equal((h.match(/data-cal-hora="/g) || []).length, 24);
-  assert.match(h, /<h4 class="cal-hh" data-hora="00">00:00/); assert.match(h, /data-hora="10">10:00/);
+  assert.doesNotMatch(h, /data-cal-diario="kpis"|data-cal-diario="horas"/, "la derecha ya no repite contadores ni gráfica");
+  assert.match(h, /· 10:00–10:59/, "por defecto, la hora más reciente con actividad (la actual, 10, la tiene)");
   assert.match(h, /href="https:\/\/github\.com\/csilvasantin\/[^"]+\/pull\/847"/);
+  assert.doesNotMatch(h, /Encargo abierto: Parte/, "solo la hora elegida");
+  const h00 = diarioHtml(d, { sinParte: true, hora: "00" });
+  assert.match(h00, /· 00:00–00:59/); assert.match(h00, /Encargo abierto: Parte/); assert.doesNotMatch(h00, /Admirito vectorial/);
+  const ht = diarioHtml(d, { sinParte: true, hora: "todo" });
+  assert.match(ht, /· todo el día/); assert.match(ht, /<h4 class="cal-hh" data-hora="00">00:00/); assert.match(ht, /data-hora="10">10:00/);
+  assert.match(h, /data-cal-todo/);
   assert.match(h, /Sin datos ese día: encargos/); assert.match(h, /GitHub no ha respondido/);
   assert.doesNotMatch(h.replace(/style="[^"]*"/g, ""), /%|tokens/i);
   assert.match(diarioHtml({ ...d, entradas: [{ ...d.entradas[1], url: "javascript:alert(1)" }] }), /<td>PR #847 · r579<\/td>/);
-  assert.match(diarioIzqHtml(d, -1), /data-cal-entrada="1"/);
-  assert.match(diarioIzqHtml({ entradas: [] }, -1), /Sin actividad registrada ese día/);
+  const iz = diarioIzqHtml(d, null);
+  assert.equal((iz.match(/data-cal-hora="/g) || []).length, 24 + 2, "24 barras y una fila por hora con actividad");
+  assert.match(iz, /data-cal-vision/); assert.match(iz, /cal-ov-k/); assert.match(iz, /data-cal-todo/);
+  assert.match(iz, /<b>00:00<\/b> · 1 entrada/); assert.match(iz, /<b>10:00<\/b> · 1 entrada/);
+  assert.match(iz, /class="cal-oh sel" data-cal-hora="10"/, "la hora por defecto va resaltada");
+  assert.match(diarioIzqHtml(d, "00"), /class="cal-oh sel" data-cal-hora="00"/);
+  assert.match(diarioIzqHtml(d, "todo"), /class="cal-oh todo sel"/);
+  assert.match(diarioIzqHtml({ ok: true, entradas: [] }, null), /Sin actividad registrada ese día/);
+  const U = await import("./win95-calendario-ui.mjs");
+  assert.equal(U.horaPorDefecto({ ...d, generadoHora: "11:05" }), "10", "si la hora actual no tiene actividad, la más reciente que la tenga");
+  assert.equal(U.horaPorDefecto({ ...d, hoy: false }), "10");
+  assert.equal(U.horaEfectiva(d, "00"), "00"); assert.equal(U.horaEfectiva(d, "05"), "10", "una hora elegida sin actividad vuelve a la de por defecto");
   const mes = mesHtml("2026-12", [{ fecha: "2026-12-12", titulo: "Parte del 12-dic" }], { hoy: "2026-12-13", actividad: { "2026-12-13": 3, "2026-12-12": 9 } });
   assert.match(mes, /<td class="dd hoy" data-dia="2026-12-13" title="Diario por horas"/);
   assert.match(mes, /<td class="con" data-dia="2026-12-12" title="Parte del 12-dic"/);

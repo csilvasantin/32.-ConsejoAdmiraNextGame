@@ -224,3 +224,18 @@ test("la ventana selecciona el Fold al cargar la básica y guarda el panel elegi
   acciones.get('[data-xo="panel"] change')({ target: { value: "abierto" } });
   assert.equal(D.leerDisposicion(ctx.storage, "navegador").elementos[2].estadoFold, "abierto");
 });
+
+test("si la fuente viva no responde, se cancela y la copia de Win95 recibe la sesión del mismo origen", async () => {
+  const llamadas = [];
+  const cat = await D.cargarGemelos(async (url, opts) => {
+    llamadas.push([url, opts.credentials]);
+    if (url === D.GEMELOS_URL) {
+      return new Promise((_, reject) => opts.signal.addEventListener("abort", () => reject(new Error("timeout")), { once: true }));
+    }
+    return { ok: opts.credentials === "same-origin", json: async () => copia };
+  }, { timeoutMs: 20 });
+  assert.deepEqual(llamadas, [[D.GEMELOS_URL, "omit"], [D.GEMELOS_COPIA_URL, "same-origin"]]);
+  assert.equal(cat.fuente, "copia");
+  assert.deepEqual(D.configuracionBasica({ ancho: 1280, alto: 800 }, cat.gemelos).faltan, []);
+  assert.deepEqual(cat.gemelos.find((x) => x.id === "samsung-fold").pantallas, g("samsung-fold").pantallas);
+});

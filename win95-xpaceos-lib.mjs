@@ -92,8 +92,12 @@ export async function cargarGemelos(fetcher, opciones) {
   const urls = [[(opciones && opciones.url) || GEMELOS_URL, "vivo"], [(opciones && opciones.copia) || GEMELOS_COPIA_URL, "copia"]];
   let vivo;
   for (const [url, fuente] of urls) {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), opciones?.timeoutMs ?? 4000);
     try {
-      const r = await fetcher(url, { cache: "no-store", credentials: "omit", headers: { accept: "application/json" } });
+      // La copia de Win95 exige sesión. El catálogo externo nunca recibe credenciales.
+      const r = await fetcher(url, { cache: "no-store", credentials: fuente === "copia" ? "same-origin" : "omit",
+        signal: control.signal, headers: { accept: "application/json" } });
       if (!r || !r.ok) continue;
       const n = normalizarCatalogo(await r.json(), fuente);
       if (!n.gemelos.length) continue;
@@ -105,7 +109,9 @@ export async function cargarGemelos(fetcher, opciones) {
         vivo.gemelos = vivo.gemelos.filter((g) => g.id !== fold.id).concat(fold);
         vivo.fuente = "mixta";
       }
-    } catch (_) {}
+    } catch (_) {
+      // Fallo de red, espera agotada o respuesta no válida: continuar con la copia.
+    } finally { clearTimeout(reloj); }
   }
   return vivo || { gemelos: [], actualizado: "", fuente: "ninguna" };
 }

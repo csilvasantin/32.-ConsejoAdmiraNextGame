@@ -6,7 +6,7 @@
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import * as D from "./win95-xpaceos-lib.mjs?v=20261213-fold8";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261213-fold8-reserva";
 
 const S = { disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

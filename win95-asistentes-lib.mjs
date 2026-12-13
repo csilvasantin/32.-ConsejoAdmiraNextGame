@@ -12,6 +12,8 @@
  * - Sin permisos de micro, cámara ni nada: la cara va en un marco sin «allow».
  * - Módulo puro (sin DOM): lo prueba win95-asistentes.test.mjs.
  */
+import { parseRunIot } from "./win95-admirito-iot-lib.mjs";
+
 export const CARA_BASE = "https://digitalavatar.ai/nube.html?embed=1&langui=host&contract=20261016-180&v=20261021-assistants-1";
 
 /** Tipos: «Asistente» (Admirito y sus niveles) · «Personaje» (pieles de Admirito con oficio). */
@@ -143,6 +145,9 @@ export function filasAsistentes() {
 export function parseRunAsistente(raw) {
   const cmd = normalizarTexto(raw);
   if (!cmd) return null;
+  // Admirito IoT (13-12-2026): «admirito escucha [on|off|<pantalla>]» · «admirito interactuar [on|off]».
+  const iot = parseRunIot(raw);
+  if (iot) return { ok: true, action: "asistente", id: "admirito", iot, raw: String(raw || ""), canonical: "admirito " + iot.que };
   if (cmd === "asistentes" || cmd === "asistente" || cmd === "assistants" || cmd === "ayudante" || cmd === "ayudantes") {
     return { ok: true, action: "asistente", id: "", raw: String(raw || ""), canonical: "asistentes" };
   }

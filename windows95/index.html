@@ -8672,7 +8672,7 @@ function sendStock(text){
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ d.status=r.status; return d; }); })
     .then(function(d){
       if(d.status===401){ qs('.tx',linea).textContent='⚠️ Tu sesión de admira.live ha caducado: vuelve a abrir el contacto para entrar.'; return; }
-      if(!(d.status>=200&&d.status<300)){ qs('.tx',linea).textContent='⚠️ No se pudo pedir a Stock'+(d.error?': '+d.error:' ('+d.status+')'); return; }
+      if(!(d.status>=200&&d.status<300)){ qs('.tx',linea).textContent=d.texto||('⚠️ No se pudo pedir a Stock'+(d.error?': '+d.error:' ('+d.status+')')); return; }
       stockPintar(linea,d); stockHistGuardar({k:msgId,id:d.id,e:d.estado,t:d.texto,d:{estado:d.estado,texto:d.texto,stock:d.stock}});
       if(d.id&&!pedidoFinal(d.estado)) stockSeguir(d.id,linea,msgId,now());
     })

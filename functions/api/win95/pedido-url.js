@@ -7,7 +7,7 @@
  */
 import { tokenMaquina, emailGoogle, identidadDeEmail } from "../../../chat-hilo-lib.mjs";
 import { json, kv, cabeceras } from "../../../chat-hilo-http.mjs";
-import { cuerpoPedido, quiereImportar, enlaceStock, textoEstado, claveRatePedido, PEDIDO_WORKER_DEFECTO, PEDIDO_MAX_HORA } from "../../../win95-pedido-url-lib.mjs";
+import { cuerpoPedido, quiereImportar, enlaceStock, textoEstado, avisoError, claveRatePedido, PEDIDO_WORKER_DEFECTO, PEDIDO_MAX_HORA } from "../../../win95-pedido-url-lib.mjs";
 
 const M = "GET, POST, OPTIONS";
 const ID_PEDIDO = /^(link-\d{12,14}-[a-z0-9]{1,12}|\d{10,16}-[a-z0-9]{1,12})$/;
@@ -35,12 +35,13 @@ async function alWorker(env, doFetch, path, init) {
   return { status: r.status, d };
 }
 
-function salida(d) {
+function salida(d, status) {
   const out = { ok: !!d.ok, estado: d.estado || null, id: d.id || null };
-  for (const k of ["num", "titulo", "assetId", "intentos", "detalle", "repetido", "error"]) if (d[k] !== undefined && d[k] !== null) out[k] = d[k];
+  for (const k of ["num", "titulo", "assetId", "intentos", "detalle", "repetido", "error", "motivo", "mensaje"]) if (d[k] !== undefined && d[k] !== null) out[k] = d[k];
   const stock = enlaceStock(d);
   if (stock) out.stock = stock;
   if (d.estado) out.texto = textoEstado(d);
+  else if (d.error || (status && !(status >= 200 && status < 300))) out.texto = avisoError(status, d.error);
   return out;
 }
 
@@ -49,20 +50,20 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const doFetch = fetchImpl || fetch;
   const quien = await quienEs(request, env, doFetch);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
-  if (!env.PEDIDO_URL_KEY) return json({ ok: false, error: "pedidos a Stock aún no activados (falta PEDIDO_URL_KEY)" }, 503, origin, M);
+  if (!env.PEDIDO_URL_KEY) return json({ ok: false, error: "pedidos a Stock aún no activados (falta PEDIDO_URL_KEY)", texto: avisoError(503, "pedidos a Stock aún no activados") }, 503, origin, M);
   const crudo = await request.text();
   if (crudo.length > 5000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413, origin, M);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400, origin, M); }
   const texto = String(body.texto || "");
-  if (!quiereImportar(texto)) return json({ ok: false, error: "el mensaje no trae una URL para importar" }, 400, origin, M);
+  if (!quiereImportar(texto)) return json({ ok: false, error: "el mensaje no trae una URL para importar", texto: avisoError(400, "el mensaje no trae una URL para importar") }, 400, origin, M);
   if (!MSG_ID.test(String(body.msg_id || ""))) return json({ ok: false, error: "falta msg_id" }, 400, origin, M);
   const almacen = kv(env);
   const max = Number(env.PEDIDO_URL_MAX_HORA) || PEDIDO_MAX_HORA;
   const kRate = claveRatePedido(quien);
   if (almacen) {
     const n = Number(await almacen.get(kRate)) || 0;
-    if (n >= max) return json({ ok: false, error: "máximo " + max + " pedidos por hora" }, 429, origin, M);
+    if (n >= max) return json({ ok: false, error: "máximo " + max + " pedidos por hora", texto: avisoError(429, "máximo pedidos") }, 429, origin, M);
   }
   const { status, d } = await alWorker(env, doFetch, "/stock/pedido", {
     method: "POST", headers: { "content-type": "application/json" },
@@ -72,7 +73,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     const n = Number(await almacen.get(kRate)) || 0;
     await almacen.put(kRate, String(n + 1), { expirationTtl: 7200 });
   }
-  return json(salida(d), status >= 200 && status < 300 ? status : (status === 401 || status === 503 ? 503 : status), origin, M);
+  return json(salida(d, status), status >= 200 && status < 300 ? status : (status === 401 || status === 503 ? 503 : status), origin, M);
 }
 
 export async function onRequestGet({ request, env, fetchImpl }) {
@@ -80,9 +81,9 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   const doFetch = fetchImpl || fetch;
   const quien = await quienEs(request, env, doFetch);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
-  if (!env.PEDIDO_URL_KEY) return json({ ok: false, error: "pedidos a Stock aún no activados (falta PEDIDO_URL_KEY)" }, 503, origin, M);
+  if (!env.PEDIDO_URL_KEY) return json({ ok: false, error: "pedidos a Stock aún no activados (falta PEDIDO_URL_KEY)", texto: avisoError(503, "pedidos a Stock aún no activados") }, 503, origin, M);
   const id = String(new URL(request.url).searchParams.get("id") || "");
   if (!ID_PEDIDO.test(id)) return json({ ok: false, error: "id inválido" }, 400, origin, M);
   const { status, d } = await alWorker(env, doFetch, "/stock/pedido?id=" + encodeURIComponent(id), { method: "GET" });
-  return json(salida(d), status >= 200 && status < 300 ? 200 : (status === 401 || status === 503 ? 503 : status), origin, M);
+  return json(salida(d, status), status >= 200 && status < 300 ? 200 : (status === 401 || status === 503 ? 503 : status), origin, M);
 }

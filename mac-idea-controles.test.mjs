@@ -103,6 +103,6 @@ test('index.html: estilo retro de las flechas e indicador de estado, y cache-bus
   assert.match(html, /#mac-scumm \.mac-idea-flecha-ant \{ left: -30%; \}/);
   assert.match(html, /#mac-scumm \.mac-idea-flecha-sig \{ left: auto; right: -30%; \}/);
   assert.match(html, /#mac-scumm \.mac-idea-estado \{/);
-  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags/);
-  assert.match(rd('assets/mac-hoy.js'), /mac-idea\.js\?v=20261213-tags/);
+  assert.match(html, /assets\/mac-hoy\.js\?v=20261213-tags-arrastra/);
+  assert.match(rd('assets/mac-hoy.js'), /mac-idea\.js\?v=20261213-tags-arrastra/);
 });

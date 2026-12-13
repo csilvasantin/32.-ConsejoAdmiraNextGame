@@ -452,3 +452,27 @@ test("diario: proyectos trabajados con reglas fijas, y «Hoy» vuelve siempre a 
   const hoy = src.slice(src.indexOf('if (act === "hoy")'), src.indexOf('if (act === "hoy")') + 900);
   assert.match(hoy, /st\.vista = "dia"/); assert.doesNotMatch(hoy, /verResumen/);
 });
+
+test("diario: chips de proyecto pulsables y vista de proyecto del día; leyenda y contadores compactos (pt1596u)", async () => {
+  const UI = await import("./win95-calendario-ui.mjs");
+  const d = { ok: true, fecha: "2026-12-13", hoy: true, generadoHora: "15:00", primera: "10:01", ultima: "14:36", horas: Array(24).fill(0), contadores: { entradas: 3 }, entradas: [
+    { ts: 3, hora: "14:36", tipo: "cambio", titulo: "ICQGram: y", quien: "Carlos Silva", clase: "carbono", proyectos: ["ICQGram"] },
+    { ts: 1, hora: "10:01", tipo: "cambio", titulo: "Admirito: x", quien: "Woz", clase: "silicio", proyectos: ["Admirito", "Win95"] },
+    { ts: 2, hora: "14:00", tipo: "cambio", titulo: "Admirito: z", quien: "Woz", clase: "silicio", proyectos: ["Admirito"] },
+  ] };
+  d.horas[10] = 1; d.horas[14] = 2;
+  const der = UI.diarioHtml(d, { sinParte: true, hora: "14", proyecto: "Admirito" });
+  assert.match(der, /Proyecto Admirito · domingo 13 de diciembre de 2026/);
+  assert.match(der, /2 entradas de todo el día/);
+  assert.match(der, /data-cal-volver/);
+  assert.ok(der.indexOf('<td class="h">10:01') < der.indexOf('<td class="h">14:00'), "orden cronológico");
+  assert.doesNotMatch(der, /ICQGram: y/);
+  assert.match(der, /cal-proy activo/);
+  const izq = UI.diarioIzqHtml(d, "14", "Admirito");
+  assert.match(izq, /data-cal-proy="Admirito"/); assert.match(izq, /cal-proy activo/);
+  assert.match(izq, /cal-ov-k denso/); assert.match(izq, /entr\./);
+  const vacio = UI.diarioHtml({ ...d, filtro: "carbono", entradas: [d.entradas[0]] }, { sinParte: true, hora: "14", proyecto: "Admirito" });
+  assert.match(vacio, /Con este filtro no hay entradas de Admirito/);
+  const src = readFileSync(new URL("./win95-calendario-ui.mjs", import.meta.url), "utf8");
+  assert.match(src, /data-cal-proy/); assert.match(src, /con diario<\/span>/);
+});

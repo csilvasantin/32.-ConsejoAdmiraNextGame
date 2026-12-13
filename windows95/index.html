@@ -1326,6 +1326,11 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #trayNet.tx .s1,#trayNet.rx .s2{fill:#3cff3c}
 #trayMail{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer}
 #trayMail.on{display:inline-flex}
+/* Admirito en la bandeja (Carlos, 13-12-2026): icono de 16×16 siempre visible, entre la bandeja de entrada e ICQGram. */
+#trayAdmirito{display:inline-flex;align-items:center;justify-content:center;margin-right:5px;width:16px;height:16px;cursor:pointer}
+#trayAdmirito img{width:16px;height:16px;image-rendering:pixelated;display:block}
+#trayAdmirito.on{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#trayAdmirito:focus-visible{outline:1px dotted #000;outline-offset:-2px}
 /* Aviso bandeja: el cron eligió por ti (30-11-2026) */
 #trayCnt{display:none;margin-right:5px;width:16px;height:16px;cursor:pointer;position:relative}
 #trayCnt.on{display:inline-flex}
@@ -3347,7 +3352,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="sd-rem-vis"><img id="sdRemImg" alt="Pantalla del equipo elegido"></div>
     </div>
   </div>
-  <div id="asistf" class="win dlg" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
+  <div id="asistf" class="win dlg" data-display="flex" style="left:420px;top:60px;width:256px;height:338px;display:none" aria-label="Asistente de Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t" id="asistfT">Asistente de Admira</span><span class="x" data-min="asistf">_</span><span class="x gap" data-close="asistf">×</span></div>
     <div class="body">
       <div class="asist-globo" id="asistGlobo" role="status" aria-live="polite"></div>
@@ -3467,7 +3472,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="taskbar">
     <button id="start" class="btn"><span data-ico="logo"></span><b>Inicio</b></button>
     <div id="tasks"></div>
-    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
+    <div id="tray"><span id="trayNet" title="Conectado a AdmiraNeXT Online"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="0.5" y="0.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s1" x="2" y="2" width="6" height="4"/><rect x="3" y="8" width="4" height="1" fill="#808080"/><rect x="6.5" y="6.5" width="9" height="7" fill="#c0c0c0" stroke="#000"/><rect class="s2" x="8" y="8" width="6" height="4"/><rect x="9" y="14" width="4" height="1.5" fill="#808080"/></svg></span><span id="trayMail" data-ico="mailtray" title="Tiene correo nuevo" class="blinking"></span><!-- Admirito en la bandeja, entre la bandeja de entrada e ICQGram (Carlos, 13-12-2026 09:56). --><span id="trayAdmirito" role="button" tabindex="0" title="Admirito" aria-label="Admirito"><img src="icons/admira-nube-16.png" width="16" height="16" alt="" draggable="false"></span><span id="trayIcq" data-ico="chat" title="ICQGram"></span><span id="traySpk" data-ico="speaker" title="Volumen"></span><span id="trayCnt" title="El cron eligió una misión por ti"><svg class="ico-prox" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="2" fill="#000"/><rect x="3" y="13" width="10" height="2" fill="#000"/><path d="M4.5 3.5h7v2l-3 2.5 3 2.5v2h-7v-2l3-2.5-3-2.5z" fill="#fff" stroke="#000"/><rect x="6" y="10" width="4" height="2" fill="#c08000"/><rect x="7.5" y="7.5" width="1" height="2" fill="#c08000"/></svg><svg class="ico-aviso" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="1.5" y="1.5" width="13" height="13" fill="#ffffe1" stroke="#000"/><rect x="7" y="3" width="2" height="6" fill="#000"/><rect x="7" y="10" width="2" height="2" fill="#000"/></svg></span><span id="clock">--:--</span></div>
   </div>
   <div id="tbmenu" class="win cmenu" hidden>
     <div class="mi2" id="tm-always">Siempre visible</div>
@@ -8919,6 +8924,7 @@ function wireIcq(){
   qs('[data-close="icqc"]').addEventListener('click',closeChat);
   qs('[data-min="icqc"]').addEventListener('click',function(){ minimize('icqc'); });
   qs('#trayIcq').addEventListener('click',function(){ toggleIcqTray(); });
+  wireTrayAdmirito();
   renderContacts();
 }
 
@@ -15307,6 +15313,32 @@ function asColocar(w){
   var ww=w.offsetWidth||256, hh=w.offsetHeight||338;
   w.style.left=Math.max(4,(DESK_W||800)-ww-14)+'px';
   w.style.top=Math.max(4,(DESK_H||600)-hh-14)+'px';
+}
+/* Bandeja → Admirito (Carlos, 13-12-2026 09:56): un clic lo invoca; si está minimizado o detrás, lo trae al frente;
+   si ya está al frente, lo minimiza. Usa el mismo Admirito de «Ejecutar → admirito»: sin voz ni IA nuevas. */
+function toggleTrayAdmirito(){
+  var w=qs('#asistf'); if(!w) return;
+  var t=TASKS.asistf;
+  if(t&&t.min&&ASIST.activo==='admirito'){ toggleTask('asistf'); focusWin(w); return; } /* restaurar tal cual, sin recargar la cara */
+  var abierto=!!t&&w.style.display!=='none'&&!t.min&&ASIST.activo==='admirito';
+  if(!abierto){ asMostrar('admirito'); return; }
+  var z=parseInt(w.style.zIndex||'0',10)||0, tapada=false;
+  qsa('#desk > .win').forEach(function(o){ if(o!==w&&o.style.display!=='none'&&!o.classList.contains('cmenu')&&(parseInt(o.style.zIndex||'0',10)||0)>z) tapada=true; });
+  if(w.classList.contains('inactive')||tapada){ focusWin(w); return; }
+  minimize('asistf');
+}
+function pintarTrayAdmirito(){
+  var b=qs('#trayAdmirito'); if(!b) return;
+  var w=qs('#asistf'), t=TASKS.asistf;
+  var abierto=!!w&&!!t&&w.style.display!=='none'&&!t.min&&ASIST.activo==='admirito';
+  b.classList.toggle('on',abierto);
+  b.setAttribute('aria-pressed',abierto?'true':'false');
+}
+function wireTrayAdmirito(){
+  var b=qs('#trayAdmirito'); if(!b||b._wired) return; b._wired=true;
+  b.addEventListener('click',function(e){ e.stopPropagation(); toggleTrayAdmirito(); setTimeout(pintarTrayAdmirito,60); });
+  b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleTrayAdmirito(); setTimeout(pintarTrayAdmirito,60); } });
+  setInterval(pintarTrayAdmirito,1000);
 }
 function asOcultar(){
   var w=qs('#asistf'); if(!w) return;

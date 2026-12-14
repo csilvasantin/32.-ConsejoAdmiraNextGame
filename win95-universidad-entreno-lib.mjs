@@ -302,3 +302,86 @@ export function ordenarInferior(filas, key, dir = 1) {
     return (c * d) || a.n - b.n;
   });
 }
+
+/* ── Fichas de entreno (Carlos, 14-dic-2026): «en el ventilador 1 esté la imagen del consejero y en los otros 6 información
+   relativa a él para que entrene y mejore, vamos con Steve Jobs para probarlo».
+   Seis fichas 400×400 (fondo negro, alto contraste, texto corto) por consejero, ya en el Stock con los tags
+   entreno-consejero + fichas-entreno + su hashtag. Contenido = {'fichas'}: el ventilador del consejero (1 por defecto)
+   lleva su retrato de siempre y los otros 6 llevan, cada uno, la ficha de SU número (ventilador 2 → ficha 2 … ventilador 7 → ficha 7),
+   en el orden de categorías de abajo. Si el consejero va a otro ventilador, ese queda libre para su ficha y el del consejero no lleva ficha.
+   Consejero sin fichas todavía: sigue con su playlist por hashtag (vídeos), como hasta ahora. ── */
+export const CONTENIDOS_ENTRENO = Object.freeze(['fichas', 'videos']);
+export const CLAVE_CONTENIDO = 'admira:ventiladores:entreno-contenido';
+export const CATEGORIAS_FICHAS = Object.freeze({
+  2: 'Quién es', 3: 'Principios', 4: 'Cómo decide', 5: 'Su filtro', 6: 'En el Consejo', 7: 'Para mejorar',
+});
+const fc = (n, id, texto) => Object.freeze({ n, id, categoria: CATEGORIAS_FICHAS[n], texto, tipo: 'imagen' });
+export const FICHAS_ENTRENO = Object.freeze({
+  'Steve Jobs': Object.freeze([
+    fc(2, '1797242586719-aj22mg', 'CEO · Leyendas · Producto, criterio y foco extremo'),
+    fc(3, '1797242591704-ea03b5', '«Focusing is about saying no» · Steve Jobs, WWDC 1997'),
+    fc(4, '1797242596313-oxlabw', 'Primero marca el rumbo · el feedback solo valida'),
+    fc(5, '1797242601944-4n3obx', '¿Es lo bastante bueno para llevar nuestro nombre?'),
+    fc(6, '1797242607132-xunj09', 'Claridad radical: se entiende de un vistazo o no es producto'),
+    fc(7, '1797242615509-v32i54', 'Backlog de 3 esenciales · un «no» documentado · Lego, no megaproyecto'),
+  ]),
+});
+export function fichasDe(consejero) {
+  const p = typeof consejero === 'string' ? consejero : (consejero && consejero.persona);
+  return (p && FICHAS_ENTRENO[p]) ? FICHAS_ENTRENO[p] : [];
+}
+export function tieneFichas(consejero) { return fichasDe(consejero).length > 0; }
+/** Contenido efectivo: lo elegido si vale; si no, fichas cuando el consejero las tiene y vídeos si no. */
+export function contenidoEntreno(consejero, elegido) {
+  if (elegido === 'videos') return 'videos';
+  if (elegido === 'fichas') return tieneFichas(consejero) ? 'fichas' : 'videos';
+  return tieneFichas(consejero) ? 'fichas' : 'videos';
+}
+/** Escena «independiente» con fichas: retrato en el ventilador del consejero; en cada otro, la ficha de su número
+ *  (o, si el consejero ocupa ese número, la ficha del número que ocupa el consejero, para no repetir). */
+export function escenaFichas(maquina, consejero, actual = null, ventilador = PRINCIPAL) {
+  const c = consejero || consejeroEntreno(CONSEJERO_DEFECTO);
+  const fichas = fichasDe(c);
+  if (!fichas.length) return null;
+  const vp = ventiladorValido(ventilador);
+  const porN = new Map(fichas.map((f) => [f.n, f]));
+  const ids = {};
+  if (c.retrato) ids[String(vp)] = [c.retrato];
+  const libres = VENTILADORES.filter((n) => !(c.retrato && n === vp));
+  const usadas = new Set();
+  for (const n of libres) {
+    let f = porN.get(n);
+    if (!f || usadas.has(f.n)) f = fichas.find((x) => !usadas.has(x.n) && x.n === vp) || fichas.find((x) => !usadas.has(x.n));
+    if (f) { usadas.add(f.n); ids[String(n)] = [f.id]; }
+    else if (c.retrato) ids[String(n)] = [c.retrato];
+  }
+  if (!Object.keys(ids).length) return null;
+  const out = { modo: 'independiente', ids };
+  if (actual && actual.audio) out.audio = actual.audio;
+  return out;
+}
+/** Ficha que va a cada ventilador (para la lista de la ventana): [{n, principal, ficha|null}]. */
+export function repartoFichas(consejero, ventilador = PRINCIPAL) {
+  const c = consejero || consejeroEntreno(CONSEJERO_DEFECTO);
+  const e = escenaFichas(null, c, null, ventilador);
+  const vp = ventiladorValido(ventilador);
+  const fichas = fichasDe(c);
+  return VENTILADORES.map((n) => {
+    if (c.retrato && n === vp) return { n, principal: true, ficha: null };
+    const id = e && e.ids[String(n)] ? e.ids[String(n)][0] : null;
+    return { n, principal: false, ficha: fichas.find((f) => f.id === id) || null };
+  });
+}
+/** ¿La escena es la de fichas de este consejero? */
+export function esFichas(escena, consejero, ventilador = PRINCIPAL) {
+  const e = escenaFichas(null, consejero, null, ventilador);
+  if (!e || !escena || escena.modo !== 'independiente' || !escena.ids) return false;
+  return VENTILADORES.every((n) => String((escena.ids[String(n)] || [])[0] || '') === String((e.ids[String(n)] || [])[0] || ''));
+}
+export function textoFichas(consejero, ventilador = PRINCIPAL) {
+  const c = consejero || {};
+  const k = fichasDe(c).length;
+  if (!k) return c.persona + ' aún no tiene fichas de entreno: los otros 6 ventiladores reproducen su playlist #' + c.hashtag + '.';
+  return 'Entreno de ' + c.persona + ': su retrato en el ventilador ' + ventiladorValido(ventilador) + ' y ' + k + ' fichas (' +
+    fichasDe(c).map((f) => f.categoria).join(' · ') + ') en los otros 6.';
+}

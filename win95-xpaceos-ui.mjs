@@ -6,6 +6,7 @@
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
+import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot6";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot5";
 import { IOT,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta } from "./win95-xpaceos-hoja.mjs?v=20261213-iot4";
@@ -35,6 +36,7 @@ function guardarPreferencias(v) {
 
 export function cerrarMonitores() {
   if (!vista) return;
+  vista.gemeloAbierto?.close();
   for (const pedido of vista.arranques.values()) pedido.control.abort();
   pararLista(vista);
   clearTimeout(vista.timerWeb);
@@ -166,7 +168,8 @@ function mostrarEstado(cuerpo, d) {
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
-  for(const img of cuerpo.querySelectorAll(".xo-el img")) {
+  v.espejo?.();
+  for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
     const alt=img.closest(".xo-el").getAttribute("aria-label");
     if(alt && alt!==img.alt) img.alt=alt;
   }
@@ -331,6 +334,7 @@ export function pintar(cuerpo, ctx) {
     (S.aviso ? '<div class="xo-aviso" role="status">' + esc(S.aviso) + "</div>" : "") +
     '<div class="xo-nota"><span>Gemelos: <b>' + esc(D.GEMELOS_FUENTE_TEXTO) + "</b></span> <span>(" + esc(fuente) + ')</span> <span>'+(modo&&vista.fuente==='iot'?'Estado físico · Descargas de la salida web · Madrid':'* Programada · — Sin dato · Horario de Madrid')+'</span><span class="xo-version">' + esc(version()) + '</span></div>';
   const area = cuerpo.querySelector('[data-xo="area"]');
+  if(vista) vista.espejo=null;
   pintarArea(area, d, num, ctx, cuerpo, seleccionar);
   if (S.pop) pintarPop(area, ctx, cuerpo);
   if (vista?.lupa) {
@@ -413,25 +417,58 @@ export function pintar(cuerpo, ctx) {
     if(vista.modo) limpiarPrevios(vista);
     vista.modo="";vista.lupa=e;vista.live=true; guardarPreferencias(vista); pintar(cuerpo,ctx);
   }
+  function abrirGemelo(e,origen) {
+    const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
+    if(!url)return;
+    const dialogo=document.createElement("dialog");
+    dialogo.className="xo-gemelo";
+    dialogo.setAttribute("aria-label","Gemelo digital de "+e.nombre);
+    const cabecera=document.createElement("header");
+    const titulo=document.createElement("span");
+    titulo.textContent=e.nombre+" · Gemelo digital";
+    const enlace=document.createElement("a");
+    enlace.href=url;
+    enlace.textContent="Abrir en ainimation.studio";
+    enlace.referrerPolicy="no-referrer";
+    const cerrar=document.createElement("button");
+    cerrar.type="button";cerrar.textContent="Cerrar ×";
+    cabecera.append(titulo,enlace,cerrar);
+    const escena=document.createElement("iframe");
+    escena.title="AInimation Studio · "+e.nombre;
+    escena.referrerPolicy="no-referrer";
+    escena.src=url;
+    dialogo.append(cabecera,escena);
+    const v=vista;
+    if(v) v.gemeloAbierto=dialogo;
+    document.body.append(dialogo);
+    dialogo.addEventListener("keydown",ev=>ev.stopPropagation());
+    dialogo.addEventListener("close",()=>{
+      dialogo.remove();
+      if(v?.gemeloAbierto===dialogo) v.gemeloAbierto=null;
+      if(origen.isConnected) origen.focus({preventScroll:true});
+    },{once:true});
+    cerrar.onclick=()=>dialogo.close();
+    dialogo.showModal();
+    cerrar.focus();
+  }
   function ejecutar(el,ev) {
     const e=d.elementos.find(e=>e.id===el.dataset.el);
     if(!e)return;
-    if(ev.target.closest(".xo-nom")) {
-      const enlace=enlaceGemelo(S.gem?.gemelos,e.gemelo);
-      if(enlace) { window.open(enlace,"_blank","noopener,noreferrer"); return; }
-    }
+    if(ev.target.closest(".xo-nom") && e.gemelo) return abrirGemelo(e,el);
     const celda=ev.target.closest("td");
     if(celda && (celda.cellIndex===1 || celda.cellIndex===2)) {
       if(celda.dataset.accion==="gemelo") {
-        const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
-        if(url)window.open(url,"_blank","noopener,noreferrer");
+        abrirGemelo(e,celda);
       } else if(celda.dataset.accion==="arrancar") arrancar(vista,e);
       return;
     }
     ampliar(e);
   }
   cuerpo.querySelectorAll(".xo-el,.xo-fila").forEach(el=>el.addEventListener("dblclick",ev=>{
-    ev.stopPropagation(); ejecutar(el,ev);
+    ev.stopPropagation();
+    clearTimeout(esperaSeleccion);
+    if(el.matches(".xo-fila")) seleccionar(el.dataset.el);
+    ejecutar(el,ev);
   }));
   // eventos
   cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
@@ -526,7 +563,16 @@ export function pintar(cuerpo, ctx) {
     if(vista) mostrarEstado(cuerpo,d);
   }
   enlazarControles();
-  cuerpo.querySelectorAll(".xo-fila").forEach(tr=>tr.onclick=()=>seleccionar(tr.dataset.el));
+  // El editor de resolución añade una línea al seleccionar el primer móvil.
+  // Evitar que mueva la segunda pulsación a la fila vecina en ventanas pequeñas.
+  let esperaSeleccion;
+  cuerpo.querySelectorAll(".xo-fila").forEach(tr=>tr.onclick=ev=>{
+    clearTimeout(esperaSeleccion);
+    if(ev.detail===0) seleccionar(tr.dataset.el);
+    else if(ev.detail===1) esperaSeleccion=setTimeout(()=>{
+      if(tr.isConnected) seleccionar(tr.dataset.el);
+    },520);
+  });
 
 }
 
@@ -550,7 +596,7 @@ function accionCelda(td,accion,nombre,destino) {
   td.tabIndex=0;
   td.setAttribute("role",accion==="gemelo"?"link":"button");
   td.title+=" · Doble clic o Intro para "+destino;
-  td.setAttribute("aria-label",nombre+" · "+td.title);
+  td.setAttribute("aria-label",accion==="gemelo"?td.title:nombre+" · "+td.title);
 }
 
 async function arrancar(v,e) {
@@ -673,7 +719,15 @@ function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
     const nom = r.querySelector(".xo-nom");
     if (nom.scrollWidth > r.clientWidth - 6 || r.clientHeight < 34) nom.remove();
     identificar(r,e);
-    if (e.gemelo) enlazarAyuda(r,area);
+    if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && r.isConnected) {
+      const actualizar=montarEspejo(r,num[e.id]);
+      if(vista) vista.espejo=actualizar;
+      actualizar?.();
+      identificar(r,e,"Escritorio de Win95");
+    }
+    if(e.gemelo || e.id===D.ID_NAVEGADOR_EL) enlazarAyuda(r,area);
+    // El cierre de un IoT diminuto sigue disponible en su fila y en Quitar.
+    if(r.clientHeight<26 || r.clientWidth<34) r.classList?.add("xo-mini");
     arrastre(r, e, esc0, ctx, cuerpo, seleccionar);
   }
 }

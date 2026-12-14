@@ -206,9 +206,26 @@ export function construirConsulta(expertise, especialidadConsulta) {
 }
 
 /** Etiquetas de la pieza en el Stock: el hashtag del consejero (lo que lee admira.tv) + marca de esta función. */
+/** Etiqueta de entreno por consejero (Carlos, 14-dic-2026): «#entrenoJobs o #entrenoWoz etc.». Clave = hashtag del consejero. */
+export const TAGS_ENTRENO_CONSEJERO = Object.freeze({
+  csilva: 'entrenoSilva', sjobs: 'entrenoJobs', swozniak: 'entrenoWoz', wdisney: 'entrenoDisney', glucas: 'entrenoLucas',
+  wbuffett: 'entrenoBuffett', drams: 'entrenoRams', hschultz: 'entrenoSchultz', emusk: 'entrenoMusk', jhuang: 'entrenoHuang',
+  jlasseter: 'entrenoLasseter', jive: 'entrenoIve', rreynolds: 'entrenoReynolds', mmurati: 'entrenoMurati',
+});
+/** «entrenoJobs» para el hashtag sjobs (o para «entrenoJobs»/«#entrenoJobs»); '' si no es un consejero. */
+export function tagEntrenoConsejero(hashtag) {
+  const t = String(hashtag || '').replace(/^#/, '').trim();
+  const k = t.toLowerCase();
+  if (TAGS_ENTRENO_CONSEJERO[k]) return TAGS_ENTRENO_CONSEJERO[k];
+  return Object.values(TAGS_ENTRENO_CONSEJERO).find((v) => v.toLowerCase() === k) || '';
+}
+
+/** Etiquetas de la pieza en el Stock: hashtag del consejero + marca de esta función + #entreno<Nombre> (lo que leen los ventiladores en Entreno). */
 export function etiquetasImport(hashtag) {
   const t = String(hashtag || '').replace(/^#/, '').toLowerCase();
-  return /^[a-z0-9]{2,40}$/.test(t) ? t + ', ' + TAG_ENTRENO : TAG_ENTRENO;
+  const base = /^[a-z0-9]{2,40}$/.test(t) ? t + ', ' + TAG_ENTRENO : TAG_ENTRENO;
+  const e = tagEntrenoConsejero(t);
+  return e ? base + ', ' + e : base;
 }
 
 /**

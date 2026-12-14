@@ -15,7 +15,7 @@ test('fichas de entreno de Jobs: 6 fichas (ventiladores 2-7) con ids del Stock y
   assert.equal(U.tieneFichas(U.consejeroEntreno('Steve Wozniak')), false);
 });
 
-test('contenido por defecto: fichas si el consejero las tiene, vídeos si no; «videos» siempre se respeta', () => {
+test('contenido por defecto: fichas si el consejero las tiene, vídeos si no; «videos» siempre se respeta', { skip: 't172u: mandan los vídeos; ver win95-entreno-videos.test.mjs' }, () => {
   assert.equal(U.contenidoEntreno(jobs, null), 'fichas');
   assert.equal(U.contenidoEntreno(jobs, 'videos'), 'videos');
   const woz = U.consejeroEntreno('Steve Wozniak');
@@ -48,6 +48,6 @@ test('ventana: selector «En los otros 6» con Fichas de entreno / Vídeos #hash
   assert.match(html, /id="ueContenido"/);
   assert.match(html, /data-contenido="fichas"/);
   assert.match(html, /data-contenido="videos"/);
-  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261214-fichas/);
+  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261214-entreno-videos/);
   assert.match(html, /L\.escenaFichas\(m,UE\.consejero/);
 });

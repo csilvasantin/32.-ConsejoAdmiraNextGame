@@ -16,6 +16,7 @@ import { MAQUINAS, STORE, CLAVE_PREVIO, CONSEJEROS_VENTILADOR, consejeroPorNombr
 import { HASHTAGS_CONSEJEROS, tagConsejero, expertiseDe } from './win95-emision-lib.mjs?v=20261210-entreno';
 
 export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado, HASHTAGS_CONSEJEROS, tagConsejero };
+export { TAGS_ENTRENO_CONSEJERO, tagEntrenoConsejero } from './win95-entrenar-lib.mjs';
 export { EXPERTISE_CONSEJEROS, expertiseDe, guardarExpertise, CLAVE_EXPERTISE, EXPERTISE_MAX } from './win95-emision-lib.mjs?v=20261210-entreno';
 export const DEMO_ENTRENO_LABEL = 'Demo Ventiladores · Entreno';
 export const CLAVE_CONSEJERO = 'admira.universidadEntreno.consejero';
@@ -79,6 +80,20 @@ export function repartir(piezas, huecos, ronda = 0) {
 }
 
 /**
+ * Más vídeos que ventiladores (Carlos, 14-dic-2026: «si hay más los alternamos a medida que se acaben de reproducir»):
+ * cada ventilador recibe SU lista (reparto en cartas: ventilador 2 → 1, 7, 13…; 3 → 2, 8, 14…) y el canal de admira.tv
+ * pasa a la siguiente al acabar cada vídeo, sin temporizador y aunque la ventana esté cerrada. Las listas no se pisan,
+ * así que un ventilador pasa siempre a un vídeo que no está en otro. El canal admite 12 piezas por ventilador.
+ */
+export const MAX_LISTA_VENTILADOR = 12;
+export function listasPorVentilador(piezas, huecos = 6, tope = MAX_LISTA_VENTILADOR) {
+  const lista = (Array.isArray(piezas) ? piezas : []).filter((p) => p && /^[A-Za-z0-9-]{1,80}$/.test(String(p.id || '')));
+  const out = Array.from({ length: huecos }, () => []);
+  lista.forEach((p, i) => { const k = i % huecos; if (out[k].length < tope && !out[k].includes(String(p.id))) out[k].push(String(p.id)); });
+  return out;
+}
+
+/**
  * Escena «independiente» del entrenamiento. Sin piezas, los ventiladores secundarios repiten el retrato del consejero
  * (estado vacío claro: lo avisa la ventana) y, si no tiene retrato, no hay escena (null).
  */
@@ -89,9 +104,12 @@ export function escenaEntreno(maquina, consejero, piezas, ronda = 0, actual = nu
   const rep = repartir(piezas, fans.length, ronda);
   const ids = {};
   if (c.retrato) ids[String(vp)] = [c.retrato];
+  const validas = (Array.isArray(piezas) ? piezas : []).filter((p) => p && /^[A-Za-z0-9-]{1,80}$/.test(String(p.id || '')));
+  const listas = validas.length > fans.length ? listasPorVentilador(validas, fans.length) : null;
   fans.forEach((n, i) => {
     const p = rep[i];
-    if (p) ids[String(n)] = [String(p.id)];
+    if (listas) ids[String(n)] = listas[i];
+    else if (p) ids[String(n)] = [String(p.id)];
     else if (c.retrato) ids[String(n)] = [c.retrato];
   });
   if (!Object.keys(ids).length) return null;
@@ -117,7 +135,7 @@ export function textoContenidos(consejero, resultado) {
   }
   const n = Number(resultado.total) || 0;
   if (!n) return 'Sin contenidos con ' + tag + ' todavía: etiqueta vídeos con ' + tag + ' en admira.tv. Mientras tanto los ventiladores repiten el retrato de ' + consejero.persona + '.';
-  if (n > 6) return n + ' contenidos con ' + tag + ': se alternan de 6 en 6 cada ' + ROTACION_SEG + ' s (' + rondas(n) + ' rondas).';
+  if (n > 6) return n + ' contenidos con ' + tag + ': cada ventilador pasa al siguiente de su lista cuando acaba su vídeo.';
   return n + (n === 1 ? ' contenido' : ' contenidos') + ' con ' + tag + (n < 6 ? ': se repiten en círculo para llenar los ventiladores.' : '.');
 }
 export function textoHashtags() {
@@ -332,10 +350,12 @@ export function fichasDe(consejero) {
 }
 export function tieneFichas(consejero) { return fichasDe(consejero).length > 0; }
 /** Contenido efectivo: lo elegido si vale; si no, fichas cuando el consejero las tiene y vídeos si no. */
-export function contenidoEntreno(consejero, elegido) {
-  if (elegido === 'videos') return 'videos';
-  if (elegido === 'fichas') return tieneFichas(consejero) ? 'fichas' : 'videos';
-  return tieneFichas(consejero) ? 'fichas' : 'videos';
+/** Contenido efectivo (Carlos, 14-dic-2026, t172u): mandan los vídeos #entreno<Nombre>. Las fichas solo entran si el
+ *  consejero no tiene ningún vídeo (reserva), o si se eligen a mano y las tiene. nVideos = vídeos leídos (null = aún sin leer → vídeos). */
+export function contenidoEntreno(consejero, elegido, nVideos = null) {
+  if (elegido === 'fichas' && tieneFichas(consejero)) return 'fichas';
+  if (nVideos === 0 && tieneFichas(consejero)) return 'fichas';
+  return 'videos';
 }
 /** Escena «independiente» con fichas: retrato en el ventilador del consejero; en cada otro, la ficha de su número
  *  (o, si el consejero ocupa ese número, la ficha del número que ocupa el consejero, para no repetir). */

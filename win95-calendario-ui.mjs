@@ -194,6 +194,7 @@ export const CSS = [
   "#calw .cal-diario .d{display:block;font-size:10px;color:#444}",
   "#calw .cal-diario .cal-sig{color:#7a3b00;font-weight:bold}#calw .cal-diario .cal-sig.hecho{color:#2a6a2a;font-weight:normal}#calw .cal-diario .cal-rb{color:#555;font-style:italic}#calw .cal-diario .cal-enl a{color:#000080}",
   "#calw .cal-est{display:inline-block;font-size:9px;padding:0 4px;border:1px solid #808080;background:#e0e0e0}#calw .cal-est.e-en-curso{background:#fff0a0}#calw .cal-est.e-pendiente{background:#ffd9a0}#calw .cal-est.e-bloqueado{background:#ffc0c0}#calw .cal-est.e-hecho{background:#c8f0c8}",
+  "#calw .cal-est.e-sin-senal{background:#d8d8d8;color:#404040}#calw .cal-curso{margin-top:8px;border-top:1px solid #808080;padding-top:4px}#calw .cal-curso th{text-align:left;font-size:10px}#calw tr.cal-curso-sin td{color:#505050}",
   "#calw .t-azul{background:#c8d8ff}",
   "#calw .cal-diario a{color:#000080}",
   "#calw .cal-diario tr.cal-resaltado td{background:#fff6c0}",
@@ -404,7 +405,7 @@ export function parteHtml(parte, opciones = {}) {
   return h;
 }
 
-const TIPOS_DIARIO = { version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"] };
+const TIPOS_DIARIO = { curso: ["En curso", "t-azul"], version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"] };
 const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"]];
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
@@ -436,7 +437,7 @@ function bloqueBitacora(e) {
   if (en.length) h += '<span class="d cal-enl" data-cal-enlaces>' + en.map(([u, t]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t || u) + "</a>").join(" · ") + "</span>";
   return h;
 }
-const estadoChip = (e) => (e && e.estado && e.bitacoraId ? ' <span class="cal-est e-' + esc(String(e.estado).replace(/\s+/g, "-")) + '" title="Estado anotado en la bitácora">' + esc(e.estado) + "</span>" : "");
+const estadoChip = (e) => (e && e.estado && (e.bitacoraId || e.curso) ? ' <span class="cal-est e-' + esc(String(e.estado).replace(/\s+/g, "-")) + '" title="Estado anotado en la bitácora">' + esc(e.estado) + "</span>" : "");
 
 /** Horas (HH) con actividad, en orden. */
 export function horasConActividad(d) {
@@ -471,6 +472,24 @@ function tablaEntradas(lista) {
 }
 
 /**
+ * «Trabajo en curso» (Carlos t517u, 14-dic-2026): qué está haciendo ahora cada consejero, en qué equipo y con qué interfaz,
+ * desde qué hora, o «sin señal» si no ha declarado nada. Solo datos reales.
+ */
+export function cursoHtml(curso) {
+  if (!curso || !curso.hoy || !Array.isArray(curso.filas)) return "";
+  const filas = curso.filas.map((f) => {
+    if (f.estado === "en curso") {
+      const donde = [f.maquina, f.interfaz].filter(Boolean).join(" · ") || "equipo no declarado";
+      return '<tr data-cal-curso="' + esc(f.consejero) + '"><td><b>' + esc(f.nombre) + '</b></td><td>' + esc(f.tema || "(sin tema declarado)") + '</td><td>' + esc(donde) + '</td><td class="h">' + esc(f.inicioHora ? "desde las " + f.inicioHora + (f.inicioFecha && f.inicioFecha !== curso.fecha ? " del " + f.inicioFecha.slice(8, 10) + "-" + f.inicioFecha.slice(5, 7) : "") : "inicio no declarado") + '</td><td><span class="cal-est e-en-curso">en curso</span><span class="d">' + esc(f.fuente) + "</span></td></tr>";
+    }
+    return '<tr data-cal-curso="' + esc(f.consejero) + '" class="cal-curso-sin"><td><b>' + esc(f.nombre) + '</b></td><td colspan="3"><span class="d" style="display:inline">' + esc(f.ultima || "") + '</span></td><td><span class="cal-est e-sin-senal">sin señal</span></td></tr>';
+  }).join("");
+  return '<div class="cal-curso" data-cal-diario="curso"><h3 class="cal-hh">Trabajo en curso ahora <span class="n">· ' + curso.enCurso + (curso.enCurso === 1 ? " consejero en curso" : " consejeros en curso") + " · " + curso.sinSenal + ' sin señal</span></h3>' +
+    '<table class="cal-tabla cal-diario"><tr><th>Consejero</th><th>Tema</th><th>Equipo · interfaz</th><th>Inicio</th><th>Estado</th></tr>' + filas + "</table>" +
+    '<p class="cal-fuente">Sale de lo que declara cada consejero: su «parte en curso» (/api/win95/calendario/curso), su latido de consejero (consejero_latido) o una entrada de la bitácora «en curso». Si no declara nada, sale «sin señal».</p></div>';
+}
+
+/**
  * Derecha: el detalle del «Diario por horas» (Carlos pt1593u): la tabla de la hora elegida, o todas las horas seguidas con «Todo el día».
  * Los contadores y la gráfica están en la columna izquierda. hora: "todo" o "HH".
  */
@@ -484,6 +503,7 @@ export function diarioHtml(d, { sinParte = false, hora = null, proyecto = null }
   let h = '<div class="cal-dh"><h2>Diario por horas' + (es.length && h0 && h0 !== "todo" ? " · " + rango(h0) : "") + (es.length && h0 === "todo" ? " · todo el día" : "") +
     (vivo ? ' <span class="cal-vivo" title="Se actualiza solo cada pocos minutos">● en vivo</span>' : "") + '</h2>' +
     (es.length ? '<button type="button" class="cal-todo' + (h0 === "todo" ? " activa" : "") + '" data-cal-todo title="Ver todas las horas seguidas">Todo el día</button>' : "") + proyectosDiaHtml(es) + "</div>";
+  const bloqueCurso = cursoHtml(d.curso);
   h += '<p class="cal-fecha">' + (vivo ? "Hasta las " + esc(d.generadoHora || "") + " (hora de Madrid) · se actualiza sola cada 3 minutos." : "De 00:00 a 23:59 (hora de Madrid), hora a hora.") +
     (sinParte ? (vivo ? " El parte de hoy se guarda por la noche." : " Ese día no hay parte guardado: esto es lo que consta.") : "") + "</p>";
   if (es.length && proyecto) {
@@ -514,6 +534,7 @@ export function diarioHtml(d, { sinParte = false, hora = null, proyecto = null }
     h += '<div class="cal-nav"><button type="button" data-cal-hora-nav="-1"' + (pos <= 0 ? " disabled" : "") + ' title="Hora anterior con actividad">◀</button><span class="t">' + h0 + ":00 · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + ' · ' + textoProy(proyectosDeLista(lista).length) + '</span> ' + etiquetasProy(proyectosDeLista(lista).map((p) => p.nombre)) + '<button type="button" data-cal-hora-nav="1"' + (pos >= hs.length - 1 ? " disabled" : "") + ' title="Hora siguiente con actividad">▶</button></div>';
     h += tablaEntradas(lista);
   }
+  h += bloqueCurso;
   const ok = (d.fuentes || []).filter((f) => f.ok).map((f) => f.nombre + " (" + f.n + ")");
   const no = (d.fuentes || []).filter((f) => !f.ok).map((f) => f.nombre);
   h += '<p class="cal-fuente" data-cal-diario="fuentes">Datos reales con su hora, sacados de: ' + esc(ok.join("; ") || "ninguna fuente") + "." + (no.length ? " Sin datos ese día: " + esc(no.join("; ")) + "." : "") + " No incluye cifras de consumo ni el contenido de las conversaciones.</p>";

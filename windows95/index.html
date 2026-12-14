@@ -1511,6 +1511,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-hoja td{border-right:1px solid #cbd1d7;border-bottom:1px solid #dfe3e6;padding:2px 6px;max-width:210px;overflow:hidden;text-overflow:ellipsis}
 #xpw .xo-hoja td:first-child,#xpw .xo-hoja td:nth-child(5),#xpw .xo-hoja td:nth-child(6){font-variant-numeric:tabular-nums;text-align:right}
 #xpw .xo-hoja td:nth-child(2){font-weight:bold;max-width:190px}
+#xpw .xo-hoja td[data-accion]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+#xpw .xo-hoja td[data-accion]:is(:focus-visible,:hover){text-decoration-style:solid;outline:1px dotted currentColor;outline-offset:-3px}
+#xpw .xo-tv[data-estado=solicitado]::before{background:#ffbf00}
+#xpw .xo-ayuda{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:min(330px,90%);overflow-wrap:anywhere;box-sizing:border-box;padding:4px 7px;background:#ffffe1;color:#111;border:1px solid #222;box-shadow:2px 2px #0005;font:12px/16px Tahoma,Arial,sans-serif;white-space:pre-line}
+#xpw .xo-aviso-orden{padding:3px 6px;background:#ffffe1;color:#111;border:1px solid #808080;overflow-wrap:anywhere}
+#xpw .xo-seleccion{display:contents}
 #xpw .xo-hoja td:nth-child(4){max-width:155px}
 #xpw .xo-hoja td:last-child{padding:1px 3px;text-align:center}
 #xpw .xo-hoja .xo-fila .xo-tv{font-weight:bold;font-size:11px}
@@ -13461,6 +13467,14 @@ function xpacioActivo(){ return xpRecalcular(); }
 function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function xpUi(){ return window.Win95XpaceOSUI||null; }
 function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,
+  pedirEncendido:function(pc){
+    if(ENERGIA.pedido||(pc!=='admiranext01'&&pc!=='admiranext05')) return false;
+    openEnergia();
+    ENERGIA.open.admiranext=true;
+    energiaPrevElegir(pc);
+    energiaPedir('encender',[pc]);
+    return true;
+  },
   live:new URLSearchParams(location.search).has('live')?new URLSearchParams(location.search).get('live')==='1':undefined,
   macStudio:new URLSearchParams(location.search).get('monitores')==='macstudio'||ssPcActual()==='macstudio',storage:(function(){ try{ return localStorage; }catch(e){ return null; } })(),onElegirXpace:xpElegir,onCambio:function(){ var ic=qs('#trayXpacio'); if(ic) ic.setAttribute('aria-label',xpTooltipTexto()); }}:null; }
 function xpTooltipTexto(){ var L=xpLib(), a=xpRecalcular(), U=xpUi(); if(!L||!a) return 'XpaceOS: '+window.innerWidth+'×'+window.innerHeight; if(U){ try{ return U.tooltip(xpCtx()); }catch(e){} } return L.tooltipXpacio(a); }
@@ -18231,7 +18245,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261213-iot4';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261214-iot5';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

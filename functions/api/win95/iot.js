@@ -1,6 +1,8 @@
 /** Señales lentas del catálogo. Separadas de los móviles para no bloquear su reloj.
  * Solo destinos conocidos, sin reenviar la sesión ni exponer datos del puente. */
 import { sesionConsejero } from "./ojos-remotos.js";
+import { IOT } from "../../../win95-xpaceos-lista.mjs";
+import { textoTaza } from "../../../win95-xpaceos-taza.mjs";
 const TAZA = "https://playertaza.csilvasantin.workers.dev";
 const TAZA_ALT = "https://www.ainimation.studio/taza";
 const STORE = "https://www.admira.store";
@@ -132,11 +134,48 @@ async function leerTinta(f,cargarCenso) {
   return estadoTinta(actual,Date.now(),censo);
 }
 
-export function estadoTaza(d) {
+// El registro público aporta diagnósticos, nunca prueba de reproducción.
+// No devolver entradas, nombres de cuentas ni texto libre del registro.
+const rotulos=IOT.map((p,i)=>i===2?"Lenny Kravitz · Mr. Cab Driver":p.titulo);
+const cuadros=rotulos.map((_,i)=>textoTaza(i).length);
+function gifIoT(d,ahora) {
+  const x=d?.status;
+  if(!d?.ok || !Number.isSafeInteger(d.gif_at) || x?.ts!==d.gif_at || x.via!=="gemelo" ||
+     !vigente(x.ts,ahora,300000))return null;
+  if(typeof x.text!=="string")return null;
+  const mural=x.text.startsWith("Mural · ");
+  const i=rotulos.findIndex(t=>((mural?"Mural · ":"")+t).slice(0,60)===x.text);
+  return i<0?null:{titulo:x.text,cuadros:mural?6:cuadros[i]};
+}
+
+function falloEnRegistro(registro,gif,ts,ahora) {
+  if(!registro?.ok || !Array.isArray(registro.messages))return false;
+  const eventos=registro.messages.filter(m=>Number.isSafeInteger(m?.ts) && m.ts>=ts &&
+    m.ts<=Math.min(ts+25000,ahora+3000) && (m.via==="gemelo" ||
+    (m.author==="PlayerTaza" && m.via==="editor" && typeof m.text==="string" && /^GIF [0-9]+ fotograma/.test(m.text))));
+  // Sin ID compartido, exigir un único par publicación-respuesta contiguo.
+  const [publicacion,resultado]=eventos;
+  return eventos.length===2 && publicacion.author==="Gemelo" && publicacion.via==="gemelo" &&
+    publicacion.ts-ts<=5000 && publicacion.text===gif.titulo+" · enviado desde el gemelo" &&
+    resultado.ts>=publicacion.ts && resultado.via==="editor" &&
+    resultado.text.startsWith("GIF "+gif.cuadros+" fotograma(s) · CarlosGdG: RPC 11303 ·");
+}
+
+export function estadoTaza(d,registro,ahora=Date.now()) {
   // El GIF del gemelo y el acuse físico son cosas distintas. El Worker no certifica el panel.
   if (!d?.ok || !Number.isSafeInteger(d.gif_at) || d.gif_at < 1) return sin(null,"Sin GIF confirmado");
-  return {estado:"gemelo",pantalla:"playertaza",playlist:"GIF de la taza",total:1,titulo:"Último GIF publicado · recepción física sin confirmar",
+  const gif=gifIoT(d,ahora);
+  const fallo=gif && falloEnRegistro(registro,gif,d.gif_at,ahora);
+  return {estado:"gemelo",pantalla:"playertaza",playlist:"GIF de la taza",total:1,
+    ...(fallo?{falloTaza:11303}:{}),
+    titulo:gif?gif.titulo+(fallo?" · Envío rechazado (11303)":" · Sin confirmar"):"Último GIF publicado · recepción física sin confirmar",
     pieza:{tipo:"taza",id:"taza-"+d.gif_at,revision:d.gif_at}};
+}
+
+async function leerTaza(f) {
+  const d=await taza(f,"/api/mug-status");
+  const registro=gifIoT(d,Date.now())?await leer(f,TAZA+"/api/log"):null;
+  return estadoTaza(d,registro);
 }
 
 export function estadoTV(s, canal) {
@@ -209,11 +248,11 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
     const censo=()=>registro??=leer(fetchImpl,"https://api.admira.store/signage/screens");
     const [e,t,tv]=await Promise.all([
       leerTinta(fetchImpl,censo),
-      taza(fetchImpl,"/api/mug-status"),
+      leerTaza(fetchImpl),
       Promise.all(Object.values(TV).map(canal=>leerTV(fetchImpl,canal,censo))),
     ]);
     monitores[tinta]=e;
-    monitores.taza=estadoTaza(t);
+    monitores.taza=t;
     Object.keys(TV).forEach((id,i)=>{monitores[id]=tv[i];});
   }
   return json({ok:true,monitores,ahora:Date.now()});

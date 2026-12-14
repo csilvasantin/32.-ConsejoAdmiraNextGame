@@ -152,3 +152,34 @@ test("XpaceOS consulta el USB solo con sesión y comparte el censo con la tinta 
     assert.equal(consultas,n);assert.equal(registros,n-1);
   }
 });
+
+test("Taza · último rechazo de Bubble, sin marcar en línea ni filtrar el registro",()=>{
+  const ts=1797281807692, text="Lenny Kravitz · Mr. Cab Driver";
+  const d={ok:true,gif_at:ts,status:{ts,text,via:"gemelo",name:"privado"}};
+  const pub={ts:ts+320,author:"Gemelo",via:"gemelo",text:text+" · enviado desde el gemelo"};
+  const err={ts:ts+2007,author:"PlayerTaza",via:"editor",text:"GIF 36 fotograma(s) · CarlosGdG: RPC 11303 · 设备不在线"};
+  const evaluar=(messages,ahora=ts+2500)=>estadoTaza(d,{ok:true,messages},ahora);
+  const taza=evaluar([pub,err]);
+  assert.equal(taza.falloTaza,11303);
+  assert.equal(taza.estado,"gemelo");
+  assert.equal(taza.pieza.revision,ts);
+  assert.match(taza.titulo,/Lenny Kravitz.*11303/);
+  assert.doesNotMatch(JSON.stringify(taza),/privado|CarlosGdG|设备/);
+  for(const mensajes of [[pub],[err],[pub,err,err],[pub,{...err,ts:ts-1}],
+    [pub,{...err,text:err.text.replace("36","28")}],[{...pub,text:"Otro GIF"},err],
+    [pub,{...err,via:"web"}],[pub,{...err,text:"GIF 36 fotograma(s) · La taza ha aceptado el GIF."}]]){
+    assert.equal(evaluar(mensajes).falloTaza,undefined);
+    assert.equal(evaluar(mensajes).estado,"gemelo");
+  }
+  assert.equal(evaluar([pub,err],ts+300001).falloTaza,undefined);
+  assert.equal(estadoTaza({...d,gif_at:ts+5},{ok:true,messages:[pub,err]},ts+4500).falloTaza,undefined);
+});
+
+test("El rechazo de un mural exige las seis imágenes del recorte de la taza",()=>{
+  const ts=Date.now()-4000,text="Mural · BEST SONGS OF 1993";
+  const d={ok:true,gif_at:ts,status:{ts,text,via:"gemelo"}};
+  const messages=[{ts:ts+200,author:"Gemelo",via:"gemelo",text:text+" · enviado desde el gemelo"},
+    {ts:ts+2933,author:"PlayerTaza",via:"editor",text:"GIF 6 fotograma(s) · CarlosGdG: RPC 11303 · 设备不在线"}];
+  assert.equal(estadoTaza(d,{ok:true,messages}).falloTaza,11303);
+  assert.equal(estadoTaza(d,{ok:false,messages}).falloTaza,undefined);
+});

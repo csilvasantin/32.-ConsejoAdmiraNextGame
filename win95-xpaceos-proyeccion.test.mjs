@@ -132,3 +132,37 @@ test("Chrome apaisado en el Fold no deforma el vídeo ni enseña píxeles de los
   assert.ok(Math.abs(proporcion()-16/9)<1e-6);
   assert.ok(valor("top")>0);
 });
+
+test("Reintento del Fold conserva modo, pieza, geometría y salida, sin arrancar la lista nativa",async()=>{
+  const {reabrirFold}=await import("./win95-xpaceos-proyeccion.mjs");
+  const {post,get}=crear();
+  const v={modo:"sincro",fuente:"iot",avance:121212,proyeccion:{salida,lista:true},
+    lista:IOT.map(p=>({...p,ms:60000})),disp:{elementos:[
+      {id:"mac",x:0,y:0,resolucion:{ancho:1280,alto:720}},
+      {id:"fold",gemelo:"samsung-fold",x:1280,y:0,resolucion:{ancho:2256,alto:2504}}]},
+    ctx:{fetch:(u,op)=>{
+      assert.equal(u,"/api/win95/proyeccion-iot");
+      const b=JSON.parse(op.body);
+      assert.equal(b.salida,salida);assert.equal(b.reabrir,true);assert.equal(b.avance,v.avance);
+      assert.equal(b.modo,v.modo);assert.deepEqual(b.zona,[1280,0,2256,2504]);
+      return post(b);
+    }}};
+  for(const m of ["sincro","extendido"]){
+    v.modo=m;assert.equal((await reabrirFold(v)).usb,true);
+  }
+  const ops=(await (await get(true)).json()).ordenes;
+  assert.deepEqual(ops.map(o=>[o.accion,o.equipo]),Array(2).fill(["proyectar","samsung-fold"]));
+  assert.equal(v.proyeccion.senal,undefined);
+  await assert.rejects(reabrirFold({...v,fuente:"otra"}));
+  await assert.rejects(reabrirFold({...v,ctx:{fetch:async()=>Response.json({ok:false})}}));
+});
+
+test("Solo el aviso de la revisión encolada se sustituye por el rechazo de Bubble",async()=>{
+  const {avisoTaza}=await import("./win95-xpaceos-proyeccion.mjs");
+  const p={taza:"Taza · en cola, sin acuse",gifEnCola:123};
+  const taza={pieza:{revision:123},falloTaza:11303};
+  assert.match(avisoTaza(p,taza),/rechazado.*11303/);
+  assert.equal(avisoTaza({...p,gifEnCola:124},taza),p.taza);
+  assert.equal(avisoTaza({...p,enviando:true},taza),p.taza);
+  assert.equal(avisoTaza(p,null),p.taza);
+});

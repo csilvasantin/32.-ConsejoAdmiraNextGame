@@ -1,4 +1,4 @@
-import { distribuir, finalizar, enlaceFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot9";
+import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot10";
 /**
  * win95-xpaceos-ui.mjs — Ventana XpaceOS de Win95: disposición de los elementos como en
  * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
@@ -115,7 +115,7 @@ function activar(v,modo) {
   limpiarPrevios(v);
   if(!modo||v.fuente!=="iot"){finalizar(v);v.avance=0;v.senalIoT=null;}
   else if(v.proyeccion && v.modo!==modo){
-    Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null});
+    Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
   }
   if(modo&&v.fuente==="iot"&&v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
   v.modo=modo; v.live=true; v.lupa=null;
@@ -148,6 +148,14 @@ function entregaFold(v) {
   return IOT.find(x=>x.id===senal.pieza);
 }
 
+function estadoVisible(s){
+  return s?.falloTaza===11303?"Fallo · Sin conexión":estadoTintaVisible(s)||ETIQUETAS[s?.estado];
+}
+
+function usaSalida(v,id){
+  return id==="samsung-fold" && !!v?.proyeccion && v.fuente==="iot" && !!v.modo;
+}
+
 function mostrarEstado(cuerpo, d) {
   const v = vista;
   if (!v || v.cuerpo !== cuerpo) return;
@@ -156,7 +164,9 @@ function mostrarEstado(cuerpo, d) {
   v.disp=d;
   foco(cuerpo,d,v);
   for(const [id,p] of v.arranques) {
-    const resultado=resultadoArranque(p,datos?.[id],performance.now());
+    if(p.salida && p.salida!==v.proyeccion){v.arranques.delete(id);v.avisoOrden="";continue;}
+    const resultado=p.salida && pieza ? "activo" :
+      resultadoArranque(p,p.salida?null:datos?.[id],performance.now());
     if(resultado==="esperando")continue;
     v.arranques.delete(id);
     v.avisoOrden=p.nombre+(resultado==="activo" ? " · Señal recibida." :
@@ -171,7 +181,8 @@ function mostrarEstado(cuerpo, d) {
   for (const etiqueta of cuerpo.querySelectorAll("[data-monitor]")) {
     const s = datos?.[D.canal(etiqueta.dataset.monitor)];
     etiqueta.dataset.estado = s?.estado || "desconocido";
-    const texto = estadoTintaVisible(s)||(datos ? ETIQUETAS[s?.estado] || "Sin datos" : "Buscando…");
+    if(s?.falloTaza===11303)etiqueta.dataset.estado="desconectado";
+    const texto = estadoVisible(s)||(datos?"Sin datos":"Buscando…");
     if (etiqueta.textContent !== texto && !etiqueta.closest(".xo-fila")) etiqueta.textContent = texto;
     if(s?.puente && s.estado!=="emitiendo") etiqueta.dataset.estado="puente";
     etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
@@ -378,7 +389,7 @@ export function pintar(cuerpo, ctx) {
       if(!ir.value||!v.lista||vista!==v)return;
       v.avance=ir.value==="reloj"?0:avancePieza(v.lista,Number(ir.value),Date.now()+(v.desfase||0));
       ir.value="";
-      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null});
+      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
       v.marca=null;
     };
     const refrescar=()=>{
@@ -639,7 +650,8 @@ function accionCelda(td,accion,nombre,destino) {
 
 async function arrancar(v,e) {
   if(!v || v!==vista) return;
-  const id=D.canal(e.gemelo), tipo=tipoArranque(id,v.datos?.[id]);
+  const id=D.canal(e.gemelo), salida=usaSalida(v,id)?v.proyeccion:null;
+  const tipo=salida?"player":tipoArranque(id,v.datos?.[id]);
   if(!tipo || v.arranques.has(id))return;
   const repintar=()=>{ if(v===vista && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx)); };
   if(tipo!=="player") {
@@ -650,13 +662,13 @@ async function arrancar(v,e) {
     }
     repintar(); return;
   }
-  const pedido={nombre:e.nombre,inicio:performance.now(),control:new AbortController(),tinta:id==="eink-sy11-ab"};
+  const pedido={nombre:e.nombre,salida,inicio:performance.now(),control:new AbortController(),tinta:id==="eink-sy11-ab"};
   v.arranques.set(id,pedido);
   v.avisoOrden="";
   repintar();
   const limite=setTimeout(()=>pedido.control.abort(),9000);
   try {
-    const res=await solicitarArranque(v.ctx.fetch||fetch,id,pedido.control.signal);
+    const res=salida?await reabrirFold(v):await solicitarArranque(v.ctx.fetch||fetch,id,pedido.control.signal);
     if(v!==vista || v.arranques.get(id)!==pedido)return;
     pedido.aceptado=true;
     v.avisoOrden=e.nombre+(res.usb?" · En cola para el Mac Studio. Esperando señal…":" · Reanudación solicitada. Esperando señal…");
@@ -687,14 +699,14 @@ function actualizarHoja(cuerpo,d,v) {
     const acuse=comun && id==="samsung-fold" && v.proyeccion?.senal;
     const entregada=acuse && entregaFold(v);
     const pedido=v?.arranques.get(id);
-    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoTintaVisible(s)||ETIQUETAS[s?.estado]||(v&&!v.datos?"Buscando…":"Sin datos");
-    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.estado,puente:s?.puente,
+    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
+    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
       ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
       tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
-    const tipo=entregada?"":tipoArranque(id,s);
-    const destino=tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
+    const tipo=entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
+    const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
       "solicitar el encendido de AdmiraNeXT"+tipo.slice(-2)+" con PIN";
     accionCelda(tr.cells[1],url?"gemelo":"",e.nombre,"abrir el gemelo en ainimation.studio");
     accionCelda(tr.cells[2],tipo&&!pedido?"arrancar":"",e.nombre,destino);

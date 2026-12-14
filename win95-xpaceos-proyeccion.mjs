@@ -31,6 +31,20 @@ export function enlaceFold(v) {
     location.origin+api+"#"+v.proyeccion.salida : "";
 }
 
+// Reintento explícito desde la fila. El botón conserva el recorte, el reloj
+// y la pieza actuales, incluso si la sesión del servidor ha caducado.
+export async function reabrirFold(v) {
+  const p=v.proyeccion;
+  if(!p?.salida || !p.lista || !v.lista?.length || !v.modo || v.fuente!=="iot")
+    throw Error("Espera a que se prepare la salida #IoT.");
+  const cfg=escena(v);
+  if(!cfg)throw Error("El Fold ya no está en el plano.");
+  const r=await enviar(v,{...cfg,salida:p.salida,iniciar:true,reabrir:true});
+  if(!r?.ok)throw Error("No se pudo reabrir la salida #IoT.");
+  if(v.proyeccion===p)p.proxima=0;
+  return {usb:true};
+}
+
 async function proyectar(v,p,cfg,t){
   p.peticion=true;
   const firma=JSON.stringify(cfg);
@@ -73,6 +87,7 @@ async function enviarTaza(v,p,pieza,clave) {
   p.enviando=false;
   if(v.proyeccion!==p||modo!==v.modo)return;
   if(r?.publicado)p.enviado=clave;
+  p.gifEnCola=r?.encolado?r.ts:null;
   p.taza=r?.encolado?"Taza · en cola, sin acuse":r?.publicado?"Taza · GIF publicado, sin puente":
     r?.protegida?"Taza · otro proyecto":"Taza · envío no confirmado";
 }
@@ -100,6 +115,12 @@ export function distribuir(v) {
     }
   }else {p.taza="";p.enviado=null;}
   const aviso=v.cuerpo.querySelector(".xo-emision-fisica");
-  const texto=[p.fold,p.taza].filter(Boolean).join("   ·   ");
+  const texto=[p.fold,avisoTaza(p,v.datos?.taza)].filter(Boolean).join("   ·   ");
   if(aviso && aviso.textContent!==texto)aviso.textContent=texto;
+}
+
+export function avisoTaza(p,taza) {
+  if(p.taza && !p.enviando && p.gifEnCola && p.gifEnCola===taza?.pieza?.revision && taza.falloTaza===11303)
+    return "Taza · envío rechazado, sin conexión (11303)";
+  return p.taza;
 }

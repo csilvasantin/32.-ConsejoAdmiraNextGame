@@ -90,3 +90,45 @@ test("El Fold avanza por reloj común. Sincro contiene la pieza y Extendido reco
   escena={...modo,modo:"extendido"};tiempo+=1000;await carga();tick();
   assert.ok(parseFloat(video.style.width)>100);assert.ok(parseFloat(video.style.left)<0);
 });
+test("Saltar a Lenny mantiene los cinco títulos y descarta el acuse anterior",async()=>{
+  const {avancePieza,turno}=await import("./win95-xpaceos-lista.mjs");
+  const lista=IOT.map((p,i)=>({...p,ms:modo.tiempos[i]}));
+  const instante=251432;
+  const avance=avancePieza(lista,2,instante);
+  assert.match(turno(lista,instante+avance).titulo,/3\/5 · Lenny Kravitz/);
+  assert.equal(turno(lista,instante+avance+60000).pieza.id,IOT[3].id);
+  const {post}=crear();
+  await post(modo);
+  await post({ver:salida,modo:"sincro",pieza:IOT[4].id,segundos:12},null);
+  assert.equal((await post({...modo,avance})).status,202);
+  assert.equal((await post({...modo,avance:300000})).status,400);
+  const acuse=async()=> (await (await post({consulta:true,salida})).json()).senal;
+  assert.equal(await acuse(),null);
+  const r=await post({ver:salida,modo:"sincro",pieza:IOT[4].id,segundos:13},null);
+  assert.equal((await r.json()).avance,avance);
+  assert.equal(await acuse(),null);
+  await post({ver:salida,modo:"sincro",pieza:IOT[2].id,segundos:1,avance},null);
+  assert.equal((await acuse()).pieza,IOT[2].id);
+});
+test("Chrome apaisado en el Fold no deforma el vídeo ni enseña píxeles de los vecinos",async()=>{
+  const zona={style:{}},video={parentElement:zona,style:{},currentTime:0,readyState:2,videoWidth:1920,videoHeight:1080,paused:false,play:async()=>{}};
+  let leer,tick,escena={...modo,avance:120000};
+  const ctx={location:{hash:"#"+salida},document:{querySelector:s=>s==="video"?video:{},addEventListener(){}},
+    Date:{now:()=>2000},AbortSignal,setTimeout:f=>leer=f,setInterval:f=>tick=f,innerWidth:1000,innerHeight:740,
+    fetch:async()=>Response.json({...escena,lista:IOT.map(x=>x.id),ahora:2000})};
+  vm.runInNewContext("("+receptor+")()",ctx);
+  await new Promise(r=>setImmediate(r));
+  const valor=k=>parseFloat(zona.style[k]);
+  const proporcion=()=>valor("width")*parseFloat(video.style.width)/(valor("height")*parseFloat(video.style.height));
+  assert.ok(video.src.includes(IOT[2].id));
+  assert.ok(Math.abs(proporcion()-16/9)<1e-6);
+  assert.equal(valor("width"),1000);
+  assert.ok(Math.abs(parseFloat(video.style.width)-100)<1e-6);
+  escena={...escena,modo:"extendido"};await leer();
+  assert.ok(Math.abs(proporcion()-16/9)<1e-6);
+  assert.ok(Math.abs(valor("width")/valor("height")-2256/2504)<1e-6);
+  assert.ok(valor("left")>0);
+  ctx.innerWidth=500;ctx.innerHeight=840;tick();
+  assert.ok(Math.abs(proporcion()-16/9)<1e-6);
+  assert.ok(valor("top")>0);
+});

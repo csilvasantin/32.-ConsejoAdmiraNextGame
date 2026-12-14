@@ -18,7 +18,7 @@ const css = `
 const iconos=new Map();
 let revision=0;
 function recurso(n,url) {
-  if(!/^(?:\.\/)?icons\/[a-z0-9._-]+\.png$/i.test(url)||!n.ownerDocument?.defaultView?.Image)return "";
+  if(!/^(?:\.\/)?(?:icons\/[a-z0-9._-]+|icono_(?:netscape|napster))\.png(?:\?v=[a-z0-9-]+)?$/i.test(url)||!n.ownerDocument?.defaultView?.Image)return "";
   if(!iconos.has(url) && iconos.size<100) {
     iconos.set(url,"");
     const im=new n.ownerDocument.defaultView.Image();

@@ -12,7 +12,7 @@ export const IOT=[
   },
   {
     "id": "1795901191307-j6fzp0",
-    "titulo": "Mr. Cab Driver (Remastered)",
+    "titulo": "Lenny Kravitz · Mr. Cab Driver (Remastered)",
     "bytes": 2583842
   },
   {
@@ -29,6 +29,13 @@ export const IOT=[
 const cacheId="xpaceos-iot-musica-20261213";
 const recurso=x=>"https://stock.admira.store/stock/"+x.id+"/asset.mp4";
 const clave=x=>recurso(x)+"?v="+x.bytes;
+// Cambio de pieza para esta sesión. El reloj original y el orden del catálogo se conservan.
+export function avancePieza(lista,indice,ahora) {
+  if(!Number.isInteger(indice)||indice<0||indice>=lista?.length||!turno(lista,ahora))return 0;
+  const ciclo=lista.reduce((s,x)=>s+x.ms,0);
+  const comienzo=lista.slice(0,indice).reduce((s,x)=>s+x.ms,0);
+  return (comienzo+ciclo-Math.floor(ahora)%ciclo)%ciclo;
+}
 export function turno(lista,ahora) {
   if(!lista?.length || lista.some(x=>!Number.isFinite(x.ms)||x.ms<=0))return null;
   let posicion=ahora%lista.reduce((s,x)=>s+x.ms,0);
@@ -103,7 +110,7 @@ export async function usarLista(v,actualizar) {
   const sesion=v.sesionIoT={};
   const tick=()=>{
     if(v.sesionIoT!==sesion||!v.cuerpo.isConnected)return;
-    const dato=turno(v.lista,Date.now()+(v.desfase||0));
+    const dato=turno(v.lista,Date.now()+(v.desfase||0)+(v.avance||0));
     if(dato && !document.hidden){
       v.senalIoT={...dato,muestra:performance.now()};
       v.datos={...v.datos,iot:v.senalIoT};

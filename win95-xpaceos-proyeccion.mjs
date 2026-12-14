@@ -16,7 +16,7 @@ export function escena(v) {
   const fold=els.find(e=>canal(e.gemelo)==="samsung-fold");
   if(!fold)return null;
   const plano=cajaTotal(els),{w,h}=huella(fold);
-  return {modo:v.modo,plano:[plano.w,plano.h],zona:[fold.x-plano.x,fold.y-plano.y,w,h],tiempos:v.lista.map(x=>x.ms)};
+  return {modo:v.modo,avance:v.avance||0,plano:[plano.w,plano.h],zona:[fold.x-plano.x,fold.y-plano.y,w,h],tiempos:v.lista.map(x=>x.ms)};
 }
 
 export function finalizar(v){
@@ -39,14 +39,15 @@ async function proyectar(v,p,cfg,t){
   const r=await enviar(v,cambio?{...cfg,salida:p.salida,iniciar:!p.lista}:{consulta:true,salida:p.salida});
   p.peticion=false;
   if(v.proyeccion!==p)return;
+  if((v.avance||0)!==cfg.avance||v.modo!==cfg.modo){p.proxima=0;return;}
   if(!r?.ok){ p.fold="Fold · sin respuesta";p.senal=null;return; }
   if(cambio){
     p.lista=true;p.firma=firma;p.renovada=t;
-    if(!p.senal||p.senal.modo!==cfg.modo){p.senal=null;p.fold="Fold · esperando salida";}
+    if(!p.senal||p.senal.modo!==cfg.modo||(p.senal.avance||0)!==cfg.avance){p.senal=null;p.fold="Fold · esperando salida";}
     return;
   }
-  p.senal=r.senal;
-  p.fold=p.senal?.pieza===v.senalIoT.pieza.id?"Fold · pieza confirmada":
+  p.senal=r.senal && r.senal.modo===cfg.modo && (r.senal.avance||0)===cfg.avance ? r.senal:null;
+  p.fold=p.senal?.pieza===v.senalIoT?.pieza?.id && p.senal?"Fold · pieza confirmada":
     p.senal?"Fold · otra pieza":"Fold · sin confirmar";
 }
 
@@ -83,6 +84,8 @@ export function distribuir(v) {
   const pieza=v.senalIoT?.pieza?.id;
   if(!p||!pieza||!v.lista||!v.modo||v.fuente!=="iot")return;
   const t=Date.now();
+  if(p.senal && t+(v.desfase||0)-p.senal.ts>15000){p.senal=null;p.fold="Fold · sin confirmar";}
+  if(p.senal)p.fold=p.senal.pieza===pieza?"Fold · pieza confirmada":"Fold · cambiando pieza";
   const cfg=escena(v);
   if(cfg&&!p.peticion&&(!p.proxima||t>=p.proxima)){
     p.proxima=t+4000;proyectar(v,p,cfg,t);

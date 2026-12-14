@@ -16,6 +16,8 @@ export function geometria(p) {
   if(!p||!["sincro","extendido"].includes(p.modo)||!enteros(p.plano,2)||!enteros(p.zona,4)||
     !enteros(p.tiempos,lista.length,3600000)||p.tiempos.some(t=>t<1000))return false;
   const [w,h]=p.plano,[x,y,a,b]=p.zona;
+  const avance=p.avance??0;
+  if(!Number.isSafeInteger(avance)||avance<0||avance>=p.tiempos.reduce((a,b)=>a+b,0))return false;
   return a>0&&b>0&&x+a<=w&&y+b<=h;
 }
 
@@ -30,7 +32,7 @@ export async function encolar(env,equipo,accion="abrir",salida=null) {
 export async function onRequestGet({request,env}) {
   if(!new URL(request.url).searchParams.has("puente")) {
     // Solo el reproductor vacío. Los contenidos requieren una salida temporal.
-    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XpaceOS · #IoT</title><style>body{margin:0;background:#000;color:white;overflow:hidden}video{position:fixed;object-fit:fill}p{position:fixed;top:44%;width:100%;text-align:center;font:20px system-ui}</style><video muted playsinline></video><p>XpaceOS</p><script>('+receptor+')()</script>',{headers:{
+    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XpaceOS · #IoT</title><style>body{margin:0;background:#000;color:white;overflow:hidden}main{position:fixed;overflow:hidden;inset:0}video{position:absolute;object-fit:fill}p{position:fixed;top:44%;width:100%;text-align:center;font:20px system-ui}</style><main><video muted playsinline></video></main><p>XpaceOS</p><script>('+receptor+')()</script>',{headers:{
       "Content-Type":"text/html;charset=UTF-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer",
       "Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src https://stock.admira.store; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
       "X-Robots-Tag":"noindex, nofollow"}});
@@ -76,10 +78,10 @@ export async function onRequestPost({request,env,fetchImpl=fetch}){
   if(clave(b?.ver)){
     const p=await store.get(prefijo+"actual","json");
     if(!p||!igualConstante(b.ver,p.salida)||Date.now()-p.ts>150000)return json({ok:false},410);
-    if(b.modo===p.modo&&lista.includes(b.pieza)&&Number.isFinite(b.segundos)&&b.segundos>=0&&b.segundos<3600) {
-      await store.put(prefijo+"visto:"+p.salida,JSON.stringify({ts:Date.now(),modo:p.modo,pieza:b.pieza,segundos:b.segundos}),{expirationTtl:90});
+    if((b.avance??0)===(p.avance??0)&&b.modo===p.modo&&lista.includes(b.pieza)&&Number.isFinite(b.segundos)&&b.segundos>=0&&b.segundos<3600) {
+      await store.put(prefijo+"visto:"+p.salida,JSON.stringify({ts:Date.now(),modo:p.modo,avance:p.avance||0,pieza:b.pieza,segundos:b.segundos}),{expirationTtl:90});
     }
-    return json({lista,ahora:Date.now(),modo:p.modo,tiempos:p.tiempos,plano:p.plano,zona:p.zona});
+    return json({lista,ahora:Date.now(),modo:p.modo,avance:p.avance||0,tiempos:p.tiempos,plano:p.plano,zona:p.zona});
   }
   const user=await sesion(request,env,fetchImpl,{escritura:true});
   if(!user.ok)return json({ok:false},user.status);
@@ -91,7 +93,7 @@ export async function onRequestPost({request,env,fetchImpl=fetch}){
   const misma=actual?.salida===b.salida;
   if(b.consulta===true){
     const senal=misma?await store.get(prefijo+"visto:"+b.salida,"json"):null;
-    return json({ok:true,senal:senal&&senal.ts> Date.now()-15000 && senal.modo===actual.modo?senal:null});
+    return json({ok:true,senal:senal&&senal.ts> Date.now()-15000 && senal.modo===actual.modo&&(senal.avance??0)===(actual.avance??0)?senal:null});
   }
   if(b.fin===true){
     if(misma){
@@ -102,7 +104,7 @@ export async function onRequestPost({request,env,fetchImpl=fetch}){
   }
   if(!geometria(b))return json({ok:false},400);
   if(!misma && !b.iniciar)return json({ok:false},409);
-  const p={salida:b.salida,modo:b.modo,tiempos:b.tiempos,plano:b.plano,zona:b.zona,ts:Date.now()};
+  const p={salida:b.salida,modo:b.modo,avance:b.avance||0,tiempos:b.tiempos,plano:b.plano,zona:b.zona,ts:Date.now()};
   await store.put(prefijo+"actual",JSON.stringify(p),{expirationTtl:180});
   if(!misma||b.reabrir===true)await encolar(env,"samsung-fold","proyectar",p.salida);
   return json({ok:true},202);

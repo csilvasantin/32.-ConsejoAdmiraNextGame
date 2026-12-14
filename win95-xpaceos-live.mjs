@@ -1,4 +1,4 @@
-import { copia } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
+import { copia } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
 import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261214-iot8";
 

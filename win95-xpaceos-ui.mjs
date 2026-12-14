@@ -1,4 +1,4 @@
-import { distribuir, finalizar, enlaceFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot8";
+import { distribuir, finalizar, enlaceFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot9";
 /**
  * win95-xpaceos-ui.mjs — Ventana XpaceOS de Win95: disposición de los elementos como en
  * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
@@ -7,13 +7,13 @@ import { distribuir, finalizar, enlaceFold } from "./win95-xpaceos-proyeccion.mj
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot8";
-import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot8";
-import { IOT,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
+import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
+import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
+import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta } from "./win95-xpaceos-hoja.mjs?v=20261213-iot4";
-import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261213-iot3";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261214-iot8";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261214-iot9";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot9";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -113,8 +113,11 @@ function combinar(v) {
 }
 function activar(v,modo) {
   limpiarPrevios(v);
-  if(!modo||v.fuente!=="iot")finalizar(v);
-  else if(v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
+  if(!modo||v.fuente!=="iot"){finalizar(v);v.avance=0;v.senalIoT=null;}
+  else if(v.proyeccion && v.modo!==modo){
+    Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null});
+  }
+  if(modo&&v.fuente==="iot"&&v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
   v.modo=modo; v.live=true; v.lupa=null;
   v.fuente=modo?(v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
   guardarPreferencias(v);
@@ -138,10 +141,18 @@ function foco(cuerpo,d,v) {
 }
 
 
+function entregaFold(v) {
+  const senal=v?.proyeccion?.senal;
+  if(!senal||v.fuente!=="iot"||senal.modo!==v.modo||
+    (senal.avance||0)!==(v.avance||0)||Math.abs(Date.now()+(v.desfase||0)-senal.ts)>=15000)return null;
+  return IOT.find(x=>x.id===senal.pieza);
+}
+
 function mostrarEstado(cuerpo, d) {
   const v = vista;
   if (!v || v.cuerpo !== cuerpo) return;
-  const datos = v.datos;
+  const pieza=entregaFold(v);
+  const datos=pieza ? {...v.datos,"samsung-fold":{estado:"emitiendo",titulo:pieza.titulo,pantalla:"Salida #IoT"}} : v.datos;
   v.disp=d;
   foco(cuerpo,d,v);
   for(const [id,p] of v.arranques) {
@@ -336,6 +347,7 @@ export function pintar(cuerpo, ctx) {
       (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
         '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
         (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
+        (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
     "</div>" +
     (vista ? '<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
@@ -361,6 +373,14 @@ export function pintar(cuerpo, ctx) {
   if(vista) mostrarEstado(cuerpo,d); else actualizarHoja(cuerpo,d,null);
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
+    const ir=cuerpo.querySelector('[data-xo="pieza"]');
+    ir.onchange=()=>{
+      if(!ir.value||!v.lista||vista!==v)return;
+      v.avance=ir.value==="reloj"?0:avancePieza(v.lista,Number(ir.value),Date.now()+(v.desfase||0));
+      ir.value="";
+      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null});
+      v.marca=null;
+    };
     const refrescar=()=>{
       if(vista!==v||v.fuente!=="iot"||!v.modo||!cuerpo.isConnected)return;
       const b=cuerpo.querySelector('[data-xo="descargar"]');
@@ -368,7 +388,9 @@ export function pintar(cuerpo, ctx) {
         b.disabled=!!v.descargando||v.guardados===IOT.length;
         b.textContent=(v.descargando?"Descargando":v.guardados===IOT.length?"Guardado":v.intento?"Reintentar":"Descargar")+" #IoT"+(v.guardados==null?"":" · "+v.guardados+"/"+IOT.length);
       }
-      const marca=[v.senalIoT?.pieza?.id,v.guardados,v.errorLista].join();
+      const salto=cuerpo.querySelector('[data-xo="pieza"]');
+      if(salto)salto.disabled=!v.lista;
+      const marca=[v.senalIoT?.pieza?.id,v.guardados,v.errorLista,entregaFold(v)?.id].join();
       if(v.marca!==marca){v.marca=marca;mostrarEstado(cuerpo,disposicion(v.ctx));}
       else pintarPrevios(v);
       distribuir(v);
@@ -532,6 +554,7 @@ export function pintar(cuerpo, ctx) {
     for (const op of ["salida","copiar"]) cuerpo.querySelector('[data-xo="'+op+'"]')?.addEventListener("click",async ev=>{
       if(!selEl || !vista?.fuente) { ev.currentTarget.textContent="Elige una fuente"; return; }
       let url=enlaceSalida(location.origin,vista.modo,vista.fuente,D.cajaTotal(d.elementos),{...selEl,...D.huella(selEl)});
+      if(vista.fuente==="iot"&&vista.avance)url+="&avance="+vista.avance;
       if(D.canal(selEl.gemelo)==="samsung-fold" && enlaceFold(vista))url=enlaceFold(vista);
       else if(vista.fuente==="iot" && selEl.gemelo){
         const clave=claveSalida(ctx.storage,selEl.id);
@@ -662,7 +685,7 @@ function actualizarHoja(cuerpo,d,v) {
     const comun=v?.modo && v.fuente==="iot";
     const web=comun&&v.web?.[e.id];
     const acuse=comun && id==="samsung-fold" && v.proyeccion?.senal;
-    const entregada=acuse && acuse.modo===v.modo && Math.abs(Date.now()+(v.desfase||0)-acuse.ts)<15000 && IOT.find(x=>x.id===acuse.pieza);
+    const entregada=acuse && entregaFold(v);
     const pedido=v?.arranques.get(id);
     const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoTintaVisible(s)||ETIQUETAS[s?.estado]||(v&&!v.datos?"Buscando…":"Sin datos");
     escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.estado,puente:s?.puente,

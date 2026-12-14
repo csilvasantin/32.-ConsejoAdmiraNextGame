@@ -16,6 +16,8 @@ import { autorizado } from "../../consumos/lecturas.js";
 import { obtenerPrs } from "../../../../consejo-prs-lib.mjs";
 import { kvCal, leerIndice, leerParte } from "../calendario.js";
 import { leerBitacoraDia } from "./bitacora.js";
+import { leerCurso, leerLatido } from "./curso.js";
+import { cursoDeConsejeros, entradasCurso } from "../../../../win95-calendario-curso-lib.mjs";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
 import {
   entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
@@ -38,7 +40,8 @@ export async function onRequestGet(context) {
   if (!store) return respuesta({ ok: false, error: "sin almacén" }, 503);
 
   const reciente = fecha >= sumarDias(hoyMadrid(ahora), -45);
-  const [rel, cam, prsR, inbox, indice, parte, bitDia] = await Promise.all([
+  const esHoy = fecha === hoyMadrid(ahora);
+  const [rel, cam, prsR, inbox, indice, parte, bitDia, cursoPartes, latido] = await Promise.all([
     estatico(context, "/releases.json"),
     estatico(context, "/calendario-cambios.json"),
     reciente ? obtenerPrs({ fetchImpl: f, env, ahoraMs: ahora, waitUntil: context.waitUntil ? (p) => context.waitUntil(p) : undefined }).catch(() => null) : Promise.resolve(null),
@@ -46,6 +49,8 @@ export async function onRequestGet(context) {
     leerIndice(store),
     leerParte(store, fecha),
     leerBitacoraDia(store, fecha),
+    esHoy ? leerCurso(store) : Promise.resolve({}),
+    esHoy ? leerLatido(f) : Promise.resolve(null),
   ]);
   const listaRel = Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []);
   // Elecciones de Carlos: las partes recientes (la mejora de un parte se elige uno o dos días después).
@@ -58,8 +63,12 @@ export async function onRequestGet(context) {
   const eEnc = entradasEncargos(inbox ? inbox.items : [], fecha);
   const eEle = entradasElecciones(partesEleg.filter(Boolean), fecha);
   const eMis = entradasMisionesParte(parte, fecha);
-  const eBit = entradasBitacora(bitDia, fecha);
-  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit]);
+  // Trabajo en curso (Carlos t517u): lo que cada consejero está haciendo ahora, según su parte en curso, su latido o la bitácora.
+  const curso = esHoy ? cursoDeConsejeros({ partes: cursoPartes, latido, bitacora: bitDia, fecha, ahora }) : null;
+  const idsCurso = new Set(((curso && curso.filas) || []).filter((x) => x.estado === "en curso").map((x) => x.bitacoraId).filter(Boolean));
+  const eBit = entradasBitacora((bitDia || []).filter((b) => !(b && b.estado === "en curso" && (String(b.id || "").startsWith("curso:") || idsCurso.has(String(b.id || ""))))), fecha);
+  const eCurso = curso ? entradasCurso(curso, fecha) : [];
+  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso]).sort((a, b) => a.ts - b.ts);
   const resumen = resumirDiario(entradas, fecha, ahora);
 
   const fuentes = [
@@ -70,6 +79,7 @@ export async function onRequestGet(context) {
     { id: "misiones", nombre: "misiones con hora del parte del día", ok: !!parte, n: eMis.length },
     { id: "bitacora", nombre: "bitácora del Calendario (lo anotado por agentes y consejeros)", ok: true, n: eBit.length },
   ];
+  if (esHoy) fuentes.push({ id: "curso", nombre: "trabajo en curso de cada consejero (parte en curso, latido de consejero y bitácora «en curso»)", ok: true, n: eCurso.length });
   const avisos = [];
   if (!listaRel.length) avisos.push("No se pudo leer el historial de versiones publicadas.");
   if (reciente && inbox && inbox.error === "inbox") avisos.push("La bandeja pública de encargos no ha respondido: faltan los encargos de este día.");
@@ -78,6 +88,6 @@ export async function onRequestGet(context) {
   if (!reciente) avisos.push("De un día tan antiguo la bandeja pública de encargos ya no guarda datos: solo constan versiones, cambios y decisiones.");
   return respuesta({
     ok: true, fecha, hoy: resumen.hoy, generado: ahora, generadoHora: limpiarDiario(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ahora))),
-    hayParte: !!parte, entradas, horas: resumen.horas, contadores: resumen.contadores, primera: resumen.primera, ultima: resumen.ultima, fuentes, avisos,
+    hayParte: !!parte, curso, entradas, horas: resumen.horas, contadores: resumen.contadores, primera: resumen.primera, ultima: resumen.ultima, fuentes, avisos,
   });
 }

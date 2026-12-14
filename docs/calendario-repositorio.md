@@ -70,3 +70,26 @@ La vuelta atrás de una publicación está en su entrada (campo «Vuelta atrás�
 ## Código
 
 `win95-calendario-bitacora-lib.mjs` (normalización, fusión, Markdown), `functions/api/win95/calendario/bitacora.js` y `contexto.js`, integración en `diario.js` y `calendario.js` (días marcados), `win95-calendario-ui.mjs` (vista), `tools/calendario-bitacora-anotar.mjs`, pruebas en `win95-calendario-bitacora.test.mjs`.
+
+## Trabajo en curso (Carlos t517u, 14-dic-2026)
+
+El «Diario por horas» tiene al final el bloque **Trabajo en curso ahora**: una fila por consejero con quién, tema, equipo · interfaz, hora de inicio y estado «en curso», o «sin señal» si no ha declarado nada. Solo hoy.
+
+Fuentes, por orden: el **parte en curso** del consejero (`/api/win95/calendario/curso`), su **latido de consejero** (`consejero_latido` con modo trabajando y sin caducar) y una entrada de la **bitácora** con estado «en curso».
+
+Cómo declararlo (solo con el token del Consejo, que se lee de `~/.config/admira/consumos-lecturas.token` y nunca se imprime):
+
+```bash
+TOK=$(cat "$HOME/.config/admira/consumos-lecturas.token")
+# Al empezar (inicio obligatorio: ISO, epoch o HH:MM de hoy, hora de Madrid). Vale 90 min; renovar mientras sigas.
+curl -sS -X POST https://www.admira.live/api/win95/calendario/curso -H "content-type: application/json" -H "X-Council-Token: $TOK" \
+  -d '{"accion":"empezar","consejero":"Jobs","tema":"StreamDeck","maquina":"AdmiraNeXT01","interfaz":"Grok Bot","inicio":"10:05"}'
+# Mientras sigues (antes de 90 min):
+curl -sS -X POST https://www.admira.live/api/win95/calendario/curso -H "content-type: application/json" -H "X-Council-Token: $TOK" \
+  -d '{"accion":"renovar","consejero":"Jobs"}'
+# Al terminar: sale del bloque y su entrada de la bitácora pasa a «hecho».
+curl -sS -X POST https://www.admira.live/api/win95/calendario/curso -H "content-type: application/json" -H "X-Council-Token: $TOK" \
+  -d '{"accion":"terminar","consejero":"Jobs","resultado":"qué quedó hecho"}'
+```
+
+Nombres: Huang = Jensen, Trinity / TrinityAdmiraNeXT03 = Mira, Ive = Jony. Código: `win95-calendario-curso-lib.mjs`, `functions/api/win95/calendario/curso.js`, prueba `win95-calendario-curso.test.mjs`.

@@ -1,3 +1,4 @@
+import { distribuir, finalizar, enlaceFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot8";
 /**
  * win95-xpaceos-ui.mjs — Ventana XpaceOS de Win95: disposición de los elementos como en
  * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
@@ -6,13 +7,13 @@
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot6";
-import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot5";
+import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot8";
+import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot8";
 import { IOT,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta } from "./win95-xpaceos-hoja.mjs?v=20261213-iot4";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261213-iot3";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261213-iot3";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261213-iot3";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261214-iot8";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,9 +37,11 @@ function guardarPreferencias(v) {
 
 export function cerrarMonitores() {
   if (!vista) return;
+  finalizar(vista);
   vista.gemeloAbierto?.close();
   for (const pedido of vista.arranques.values()) pedido.control.abort();
   pararLista(vista);
+  clearInterval(vista.relojEspejo);
   clearTimeout(vista.timerWeb);
   clearTimeout(vista.timer);
   vista.peticion?.abort();
@@ -60,6 +63,12 @@ function observar(cuerpo, ctx, d) {
     arranques:new Map(), avisoOrden:"", previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
   v.visibilidad = () => { if (document.hidden) limpiarPrevios(v); else { consultar(v); secundarios(v); } };
   document.addEventListener("visibilitychange", v.visibilidad);
+  // El escritorio cambia aunque no haya red o LIVE esté desactivado.
+  v.relojEspejo=setInterval(()=>{
+    if(v!==vista || !cuerpo.isConnected){clearInterval(v.relojEspejo);return;}
+    if(!document.hidden && !v.arrastrando && !v.lupa && cuerpo.offsetWidth) v.espejo?.();
+  },1000);
+  v.relojEspejo.unref?.();
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
   consultar(vista);
   secundarios(v);
@@ -104,6 +113,8 @@ function combinar(v) {
 }
 function activar(v,modo) {
   limpiarPrevios(v);
+  if(!modo||v.fuente!=="iot")finalizar(v);
+  else if(v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
   v.modo=modo; v.live=true; v.lupa=null;
   v.fuente=modo?(v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
   guardarPreferencias(v);
@@ -138,7 +149,7 @@ function mostrarEstado(cuerpo, d) {
     if(resultado==="esperando")continue;
     v.arranques.delete(id);
     v.avisoOrden=p.nombre+(resultado==="activo" ? " · Señal recibida." :
-      " · Sin confirmación tras 45 s. Comprueba que la aplicación esté abierta y tenga conexión.");
+      " · Sin señal tras 45 s. Comprueba el puente del Mac, el cable y el desbloqueo del móvil.");
   }
   const aviso=cuerpo.querySelector(".xo-aviso-orden");
   if(aviso) {
@@ -168,7 +179,7 @@ function mostrarEstado(cuerpo, d) {
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
-  v.espejo?.();
+  if(!v.relojEspejo) v.espejo?.();
   for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
     const alt=img.closest(".xo-el").getAttribute("aria-label");
     if(alt && alt!==img.alt) img.alt=alt;
@@ -213,8 +224,9 @@ async function consultar(v) {
     combinar(v);
     v.error = Object.values(v.datos).filter(Boolean).every(s=>s.estado==="desconocido") ? "Sin conexión con admira.tv" : "";
     const d = disposicion(v.ctx);
+    if(v.ctx.macStudio && cat.gemelos.length) cat.gemelos=D.catalogoMacStudio(cat.gemelos);
     let nuevo = v.detectar ? D.incorporarMonitores(d, cat.gemelos, v.datos, v.ocultos) : d;
-    if(v.detectar) nuevo=D.agregarEquipos(nuevo,cat.gemelos,D.PEQUENOS,v.ocultos);
+    if(v.detectar) nuevo=D.agregarEquipos(nuevo,cat.gemelos,v.ctx.macStudio?[...D.PEQUENOS,D.IPHONE14]:D.PEQUENOS,v.ocultos);
     nuevo=D.actualizarTaza(nuevo);
     // Un latido ordinario nunca sustituye el DOM del editor ni interrumpe un arrastre.
     const cambioCatalogo = anterior?.fuente !== cat.fuente;
@@ -327,6 +339,7 @@ export function pintar(cuerpo, ctx) {
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
     "</div>" +
     (vista ? '<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
+    (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-seleccion">'+controlesSeleccion()+'</div>' +
     '<div class="xo-aviso-orden" role="status" hidden></div>' +
@@ -358,6 +371,7 @@ export function pintar(cuerpo, ctx) {
       const marca=[v.senalIoT?.pieza?.id,v.guardados,v.errorLista].join();
       if(v.marca!==marca){v.marca=marca;mostrarEstado(cuerpo,disposicion(v.ctx));}
       else pintarPrevios(v);
+      distribuir(v);
     };
     const b=cuerpo.querySelector('[data-xo="descargar"]');
     b.onclick=()=>{v.intento=true;descargar(v,refrescar);refrescar();};
@@ -518,7 +532,8 @@ export function pintar(cuerpo, ctx) {
     for (const op of ["salida","copiar"]) cuerpo.querySelector('[data-xo="'+op+'"]')?.addEventListener("click",async ev=>{
       if(!selEl || !vista?.fuente) { ev.currentTarget.textContent="Elige una fuente"; return; }
       let url=enlaceSalida(location.origin,vista.modo,vista.fuente,D.cajaTotal(d.elementos),{...selEl,...D.huella(selEl)});
-      if(vista.fuente==="iot" && selEl.gemelo){
+      if(D.canal(selEl.gemelo)==="samsung-fold" && enlaceFold(vista))url=enlaceFold(vista);
+      else if(vista.fuente==="iot" && selEl.gemelo){
         const clave=claveSalida(ctx.storage,selEl.id);
         if(clave)url+="#salida="+clave;
       }
@@ -618,10 +633,10 @@ async function arrancar(v,e) {
   repintar();
   const limite=setTimeout(()=>pedido.control.abort(),9000);
   try {
-    await solicitarArranque(v.ctx.fetch||fetch,id,pedido.control.signal);
+    const res=await solicitarArranque(v.ctx.fetch||fetch,id,pedido.control.signal);
     if(v!==vista || v.arranques.get(id)!==pedido)return;
     pedido.aceptado=true;
-    v.avisoOrden=e.nombre+" · Orden enviada. Esperando señal del equipo…";
+    v.avisoOrden=e.nombre+(res.usb?" · En cola para el Mac Studio. Esperando señal…":" · Reanudación solicitada. Esperando señal…");
     if(pedido.tinta) secundarios(v); else consultar(v);
   } catch(err) {
     if(v!==vista || v.arranques.get(id)!==pedido)return;
@@ -646,14 +661,16 @@ function actualizarHoja(cuerpo,d,v) {
     const resumen=resumenFila(s,v?.iot.listas?.datos?.[id]);
     const comun=v?.modo && v.fuente==="iot";
     const web=comun&&v.web?.[e.id];
+    const acuse=comun && id==="samsung-fold" && v.proyeccion?.senal;
+    const entregada=acuse && acuse.modo===v.modo && Math.abs(Date.now()+(v.desfase||0)-acuse.ts)<15000 && IOT.find(x=>x.id===acuse.pieza);
     const pedido=v?.arranques.get(id);
-    const estado=pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoTintaVisible(s)||ETIQUETAS[s?.estado]||(v&&!v.datos?"Buscando…":"Sin datos");
-    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:s?.estado,puente:s?.puente,
-      ...resumen,...(comun?{playlist:local?"#IoT · previo":web?"#IoT · salida web":"#IoT · plano",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false}:{}),
-      hora:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
-      tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:comun?v.datos?.iot?.titulo:s?.titulo});
+    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoTintaVisible(s)||ETIQUETAS[s?.estado]||(v&&!v.datos?"Buscando…":"Sin datos");
+    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.estado,puente:s?.puente,
+      ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false}:{}),
+      hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
+      tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
-    const tipo=tipoArranque(id,s);
+    const tipo=entregada?"":tipoArranque(id,s);
     const destino=tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
       "solicitar el encendido de AdmiraNeXT"+tipo.slice(-2)+" con PIN";
     accionCelda(tr.cells[1],url?"gemelo":"",e.nombre,"abrir el gemelo en ainimation.studio");

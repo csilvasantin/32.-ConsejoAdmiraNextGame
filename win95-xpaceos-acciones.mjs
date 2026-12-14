@@ -1,5 +1,6 @@
 /** Acciones de un equipo físico. La fuente del mural no cambia el destino. */
 const descripciones = {
+  "iphone-14-pro-max-macstudio": "Player iOS del iPhone 14 Pro Max del Mac Studio",
   "iphone-duo-fisico": "Pantalla integrada del iPhone Duo",
   "samsung-fold": "Pantalla plegable del Samsung",
   "galleon-100": "Pantalla LCD del teclado Corsair",
@@ -30,6 +31,7 @@ export function enlaceGemelo(gemelos, id) {
 
 export function tipoArranque(id, s) {
   if (id === "eink-sy11-ab" && (s?.pausado || s?.puente === false && !s.sinLectura)) return "player";
+  if (id==="iphone-14-pro-max-macstudio" && (!s||s.estado==="desconocido"||s.estado==="desconectado"))return "player";
   if (s?.estado !== "desconectado") return "";
   if (["iphone-duo-fisico","samsung-fold","eink-sy11-ab"].includes(id)) return "player";
   if (id === "stream-deck" || id === "admiranext01") return "admiranext01";
@@ -48,7 +50,9 @@ export async function solicitarArranque(f, equipo, signal) {
     headers:{"Content-Type":"application/json"}, body:JSON.stringify({equipo})});
   if (r.status === 401 || r.status === 403) throw Error("Necesitas una sesión con permiso de control.");
   if (r.status === 429) throw Error("Espera unos segundos antes de volver a intentarlo.");
-  if (r.status !== 202 || !(await r.json()).ok) throw Error("El servicio de arranque no ha confirmado la solicitud.");
+  const respuesta=r.status===202 ? await r.json() : null;
+  if (!respuesta?.ok) throw Error("El servicio de arranque no ha confirmado la solicitud.");
+  return respuesta;
 }
 
 // Solo una señal posterior puede terminar la espera con éxito. Ni un 202 ni una

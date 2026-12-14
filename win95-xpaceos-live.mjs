@@ -1,6 +1,6 @@
 import { copia } from "./win95-xpaceos-lista.mjs?v=20261213-iot3";
-import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261213-iot3";
-import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261213-iot3";
+import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
+import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261214-iot8";
 
 /** Previo de solo lectura. Nunca crea un player de señalización en el Mac. */
 export function fuentesStock(pieza) {
@@ -138,7 +138,7 @@ export function recibir(p,s,muestra) {
 }
 
 export function fuenteDisponible(datos,preferida) {
-  return [preferida,"samsung-fold","iphone-duo-fisico","iphone-pro-max","galleon-100","apple-watch-ultra","eink-sy11-ab","taza"]
+  return [preferida,"samsung-fold","iphone-duo-fisico","iphone-pro-max","iphone-14-pro-max-macstudio","galleon-100","apple-watch-ultra","eink-sy11-ab","taza"]
     .find(id=>id && datos?.[id]?.pieza && !["stream-deck","admiranext01","admiranext05"].includes(id) && ["emitiendo","pausa","gemelo"].includes(datos[id].estado));
 }
 
@@ -171,7 +171,7 @@ export function salida(v,rects,plano) {
       canvas.style.imageRendering="pixelated";
     }
     canvas.hidden=true; f.caja.prepend(canvas); host.append(f.caja);
-    return {...f,canvas,rect};
+    return {...f,id,canvas,rect};
   });
   pintarMural(v,p,salas,plano);
   if(v.mural) v.mural.fuente=p;

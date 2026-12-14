@@ -9,7 +9,7 @@ const CONSOLAS = {
   admiranext01: STORE + "/supercomputer/api",
   admiranext05: STORE + "/supercomputer/pc-cocina/api",
 };
-const TV = {"apple-watch-ultra":"apple-watch-ultra","iphone-pro-max":"iphone-pro-max","galleon-100":"corsair-galleon-100"};
+const TV = {"iphone-14-pro-max-macstudio":"iphone-14-pro-max-macstudio","apple-watch-ultra":"apple-watch-ultra","iphone-pro-max":"iphone-pro-max","galleon-100":"corsair-galleon-100"};
 const tinta = "eink-sy11-ab";
 const hdr = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer"};
 const json = (v, status=200) => Response.json(v, {status,headers:hdr});

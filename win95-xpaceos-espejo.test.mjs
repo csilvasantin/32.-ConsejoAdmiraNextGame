@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { montarEspejo, capturarEscritorio } from "./win95-xpaceos-espejo.mjs";
+import { montarEspejo, capturarEscritorio, ventanasVisibles } from "./win95-xpaceos-espejo.mjs";
 
 // DOM reducido a las capas autorizadas. Cualquier otro selector detecta
 // enseguida si la captura intenta recorrer una aplicación o la propia ventana.
@@ -63,4 +63,24 @@ test("El espejo se renueva con el reloj, se detiene al ocultarlo y no se monta f
   refrescar();
   assert.match(decodeURIComponent(img.src),/20:31/);
   assert.equal(montarEspejo({closest:()=>null},1),undefined);
+});
+
+test("Las ventanas siguen el orden de Win95 y desaparecen al minimizar o cerrar. XpaceOS nunca se refleja",()=>{
+  const {escena,doc}=maqueta();
+  const ventana=(id,zIndex)=>({id,style:{zIndex},offsetWidth:300,offsetHeight:200,
+    matches:q=>q===".win,.skin",hidden:false});
+  const app=ventana("amp",17), nueva=ventana("calc",20), panel=ventana("xpw",25);
+  const fondo=escena.querySelector("#desk");
+  fondo.children=[panel,app];
+  escena.children=[nueva];
+  doc.defaultView.getComputedStyle=n=>({visibility:n.id==="cerrada"?"hidden":"visible"});
+  assert.deepEqual(ventanasVisibles(escena),[app,nueva]);
+  app.style.zIndex=24;
+  assert.deepEqual(ventanasVisibles(escena),[nueva,app]);
+  app.offsetWidth=0;
+  assert.deepEqual(ventanasVisibles(escena),[nueva]);
+  nueva.id="cerrada";
+  assert.deepEqual(ventanasVisibles(escena),[]);
+  escena.children=[];
+  assert.deepEqual(ventanasVisibles(escena),[]);
 });

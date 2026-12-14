@@ -31,11 +31,19 @@ export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
 export const BASICA_GEMELOS = ["iphone-duo-fisico", "samsung-fold"];
 
 export const PEQUENOS = ["eink-sy11-ab", "taza"];
-export const EQUIPOS = [...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-fold5", "iphone-pro-max",
+// Alta física independiente del Pro Max del catálogo. No hereda su
+// programación ni sus credenciales. Tamaño lógico en vertical, editable.
+export const IPHONE14="iphone-14-pro-max-macstudio";
+export function catalogoMacStudio(gemelos) {
+  if(gemelos.some(g=>g.id===IPHONE14))return gemelos;
+  return [...gemelos,{id:IPHONE14,nombre:"iPhone 14 Pro Max · USB",tipo:"movil",
+    resolucion:{ancho:430,alto:932},dispositivos:null,url:""}];
+}
+export const EQUIPOS = [IPHONE14,...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-fold5", "iphone-pro-max",
   "apple-watch-ultra", "galleon-100", "stream-deck", "admiranext01", "admiranext05"];
 // Las dos presentaciones del Duo y las fichas del Fold comparten su canal, no cuentan dos veces.
 export const canal = id => id === "iphone-duo" ? "iphone-duo-fisico" : id === "galaxy-z-fold5" ? "samsung-fold" : id;
-export const etiquetas = {iot:"#IoT", "iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
+export const etiquetas = {[IPHONE14]:"iPhone 14 Pro Max",iot:"#IoT", "iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
   "galaxy-z-fold5":"Fold · canal", "eink-sy11-ab":"SY11-ab", taza:"Taza", "apple-watch-ultra":"Watch",
   "iphone-pro-max":"Pro Max", "galleon-100":"Galleon", "stream-deck":"Stream Deck", admiranext01:"LCD 01", admiranext05:"LCD 05"};
 

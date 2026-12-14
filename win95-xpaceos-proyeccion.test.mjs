@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { emitir, COOKIE } from "./functions/_puerta.js";
+import { geometria,enviarTaza,onRequestGet,onRequestPost } from "./functions/api/win95/proyeccion-iot.js";
+import { onRequestPost as arrancar } from "./functions/api/win95/arrancar-iot.js";
+import { catalogoMacStudio, IPHONE14 } from "./win95-xpaceos-lib.mjs";
+import { gifTaza,textoTaza } from "./win95-xpaceos-taza.mjs";
+import { IOT } from "./win95-xpaceos-lista.mjs";
+import { receptor } from "./functions/_xpaceos-receptor.js";
+import vm from "node:vm";
+
+function crear(){
+  const origen="https://www.admira.live", api=origen+"/api/win95/proyeccion-iot";
+  const datos=new Map(),env={PUERTA_FIRMA:crypto.randomUUID(),WIN95_CONTROL_SECRET:crypto.randomUUID(),RECORTE_KV:{
+    async get(k){return datos.get(k)?.valor||null},
+    async put(k,v,o){datos.set(k,{valor:v==="1"?1:JSON.parse(v),metadata:o.metadata})},
+    async delete(k){datos.delete(k)},
+    async list({prefix}){return {keys:[...datos.entries()].filter(([k])=>k.startsWith(prefix)).map(([,v])=>v)}}
+  }};
+  async function post(b,t="persona",ruta=onRequestPost){
+    const headers={Origin:origen,"Content-Type":"application/json"};
+    if(t)headers.Cookie=COOKIE+"="+(await emitir(env.PUERTA_FIRMA,t,"Prueba")).valor;
+    return ruta({request:new Request(api,{method:"POST",headers,body:JSON.stringify(b)}),env,
+      fetchImpl:async()=>Response.json({ok:true})});
+  }
+  const get=token=>onRequestGet({env,request:new Request(api+"?puente=1",{headers:token?{"X-Win95-Control":env.WIN95_CONTROL_SECRET}:{}})});
+  return {post,get};
+}
+const salida="d".repeat(32);
+const modo={salida,modo:"sincro",plano:[4000,2504],zona:[100,0,2256,2504],tiempos:IOT.map(()=>60000),iniciar:true};
+test("La salida respeta los límites de la tesela y la duración de cada pieza",()=>{
+  assert.equal(geometria(modo),true);
+  for(const cambio of [{modo:"otro"},{zona:[3000,0,2256,2504]},{zona:[-1,2,1,1]},{tiempos:[1,2]},{plano:[0,0]}])
+    assert.equal(geometria({...modo,...cambio}),false);
+});
+test("Solo una sesión con escritura inicia. La salida caduca al cerrar, sin acceso a las órdenes",async()=>{
+  const {post,get}=crear();
+  assert.equal((await post(modo,null)).status,401);
+  assert.equal((await post(modo,"agente")).status,403);
+  assert.equal((await post(modo)).status,202);
+  assert.equal((await post({ver:"e".repeat(32)},null)).status,410);
+  const datos=await (await post({ver:salida},null)).json();
+  assert.deepEqual(datos.lista,IOT.map(x=>x.id));assert.equal(datos.salida,undefined);
+  assert.equal((await get(false)).status,401);
+  assert.equal((await (await get(true)).json()).ordenes[0].accion,"proyectar");
+  const check=async()=> (await (await post({consulta:true,salida})).json()).senal;
+  assert.equal(await check(),null);
+  await post({ver:salida,modo:"sincro",pieza:IOT[2].id,segundos:12},null);
+  assert.equal((await check()).pieza,IOT[2].id);
+  await post({...modo,modo:"extendido"});
+  assert.equal(await check(),null);
+  assert.equal((await (await get(true)).json()).ordenes.length,1);
+  await post({fin:true,salida});
+  assert.equal((await post({ver:salida},null)).status,410);
+});
+test("Dos iPhone independientes, sin reutilizar el gemelo previo ni duplicar el alta",async()=>{
+  const cat=catalogoMacStudio([{id:"iphone-pro-max"}]);
+  assert.equal(catalogoMacStudio(cat).length,2);
+  assert.equal(cat[1].id,IPHONE14);
+  const {post,get}=crear();
+  assert.equal((await post({equipo:IPHONE14},"agente",arrancar)).status,403);
+  assert.equal((await post({equipo:IPHONE14},"persona",arrancar)).status,202);
+  const ops=(await (await get(true)).json()).ordenes;
+  assert.equal(ops.length,1);assert.equal(ops[0].equipo,IPHONE14);
+});
+test("Taza de 32 × 16, Lenny Kravitz, GIF de cada canción bajo 40 KiB y acuse independiente",async()=>{
+  for(let i=0;i<5;i++){
+    const gif=gifTaza(textoTaza(i));
+    assert.deepEqual([...gif.slice(6,10)],[32,0,16,0]);assert.ok(gif.length<40960);
+  }
+  const envio={pieza:IOT[2].id,modo:"sincro"};
+  const r=await enviarTaza(async(url,op)=>{
+    if(url.endsWith("store-binding"))return Response.json({ok:true,binding:{enabled:true,screen:"iphone-duo"}});
+    assert.match(decodeURIComponent(url),/Lenny Kravitz/);assert.equal(op.credentials,"omit");
+    return Response.json({ok:true,bubble:{queued:false}});
+  },envio);
+  const j=await r.json();assert.equal(j.publicado,true);assert.equal(j.encolado,false);
+  assert.equal((await enviarTaza(async()=>Response.json({ok:true,binding:{enabled:true,screen:"ajeno"}}),envio)).status,409);
+  assert.equal((await enviarTaza(null,{...envio,modo:"extendido",cuadros:[[1]]})).status,400);
+});
+test("El Fold avanza por reloj común. Sincro contiene la pieza y Extendido recorta el lienzo",async()=>{
+  let carga, tick,tiempo=123000,escena=modo;
+  const video={currentTime:0,style:{},videoWidth:100,videoHeight:100,readyState:2,play:async()=>{},paused:false};
+  const contexto={location:{hash:"#"+salida},document:{querySelector:s=>s==="video"?video:{},addEventListener(){}},
+    Date:{now:()=>tiempo},AbortSignal,setTimeout:f=>carga=f,setInterval:f=>tick=f,
+    fetch:async()=>Response.json({...escena,lista:IOT.map(x=>x.id),ahora:tiempo})};
+  vm.runInNewContext("("+receptor+")()",contexto);
+  await new Promise(r=>setImmediate(r));tick();
+  assert.ok(video.src.includes(IOT[2].id));assert.equal(video.currentTime,3);assert.equal(video.style.width,"100%");
+  escena={...modo,modo:"extendido"};tiempo+=1000;await carga();tick();
+  assert.ok(parseFloat(video.style.width)>100);assert.ok(parseFloat(video.style.left)<0);
+});

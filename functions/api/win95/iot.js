@@ -53,6 +53,50 @@ export function estadoDirecto(d,canal,ahora=Date.now()) {
   return {...estado,visto,...inventario(item?.playlist)};
 }
 
+// El adaptador publica cada 10 s. En pausa, /now puede mantener el mismo
+// documento 240 s. La fecha de escritura de la pieza no mide la presencia USB.
+const galleon=TV["galleon-100"];
+const usbVigente=(u,ahora)=>vigente(u?.received,ahora,30000) && stock(u.id) &&
+  typeof u.paused==="boolean" && Number.isFinite(u.seconds) && u.seconds>=0;
+
+export function estadoGalleon(d,usb,registro,ahora=Date.now()) {
+  const ficha=d?.screen===galleon && d.ok!==false && vigente(d.lastSeen,ahora,Number.MAX_SAFE_INTEGER)
+    && (!d.producer || d.producer==="galleon-usb-"+galleon) ? d : null;
+  const u=usb?.state;
+  if(usbVigente(u,ahora) && (!ficha || u.received>=ficha.lastSeen ||
+      (!ficha.standby && ficha.item?.id===u.id && ficha.lastSeen-u.received<1000))) {
+    // Solo asociar título, formato y lista cuando coincida la pieza. Durante
+    // un cambio puede llegar el nuevo fotograma antes que los metadatos.
+    const item=ficha?.item?.id===u.id ? ficha.item : null;
+    const segundos=u.seconds+(u.paused?0:Math.max(0,ahora-u.received)/1000);
+    const tipo=item?.type==="audio"?"poster":["video","image"].includes(item?.type)?item.type:"auto";
+    return {estado:u.paused?"pausa":"emitiendo",pantalla:galleon,visto:u.received,
+      pieza:{id:u.id,tipo,segundos},titulo:nombre(item?.title),...inventario(item?.playlist)};
+  }
+  const directo=estadoDirecto(ficha,galleon,ahora);
+  if(vigente(ficha?.lastSeen,ahora,45000)) return directo;
+  // El censo es el respaldo si se pierde la consulta USB. El indicador general
+  // de 6 min no basta para este teclado. No animar una imagen antigua.
+  const r=Array.isArray(registro?.screens) && registro.screens.find(x=>x?.screen===galleon);
+  if(r?.role!=="galleon" || r.online!==true || !vigente(r.last_seen,ahora,45000)) return directo;
+  if(ficha && vigente(ficha.lastSeen,ahora,270000) && ficha.item?.playback?.paused===true &&
+     r.showing_id===ficha.item.id && stock(r.showing_id)) {
+    return estadoDirecto({...ficha,lastSeen:r.last_seen},galleon,ahora);
+  }
+  return {estado:"conectado",pantalla:galleon,visto:r.last_seen,titulo:""};
+}
+
+async function leerTV(f,canal,censo) {
+  const [d,usb]=await Promise.all([
+    leer(f,"https://api.admira.store/signage/now?screen="+canal),
+    canal===galleon ? leer(f,"https://admira.tv/api/galleon-usb-state") : null,
+  ]);
+  if(canal!==galleon) return estadoDirecto(d,canal);
+  const s=estadoGalleon(d,usb,null);
+  if(s.estado!=="desconocido" && s.estado!=="desconectado") return s;
+  return estadoGalleon(d,usb,await censo());
+}
+
 // /now puede conservar la misma ficha 4 minutos. /screens actualiza el reloj con
 // cada latido, pero su contenido y la última incidencia pueden ser mucho más viejos.
 // De ese registro sólo se toma la presencia de este canal.
@@ -80,11 +124,11 @@ export function estadoTinta(d, ahora=Date.now(), registro=null) {
     playlist:a?.pin?"Imagen fija":"Imagen de tinta",total:stock(it?.id)?1:null,descargados:null};
 }
 
-async function leerTinta(f) {
+async function leerTinta(f,cargarCenso) {
   const actual=await leer(f,"https://api.admira.store/signage/now?screen="+tinta);
   // Evitar leer el censo en cada refresco de un panel que acaba de informar.
   const censo=actual?.screen===tinta && actual.device?.eink && vigente(actual.lastSeen,Date.now(),150000) ?
-    null : await leer(f,"https://api.admira.store/signage/screens");
+    null : await cargarCenso();
   return estadoTinta(actual,Date.now(),censo);
 }
 
@@ -161,14 +205,16 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
       monitores[id]=estadoConsola(await leer(fetchImpl,url+"/estado"),id);
     }));
   } else {
+    let registro;
+    const censo=()=>registro??=leer(fetchImpl,"https://api.admira.store/signage/screens");
     const [e,t,tv]=await Promise.all([
-      leerTinta(fetchImpl),
+      leerTinta(fetchImpl,censo),
       taza(fetchImpl,"/api/mug-status"),
-      Promise.all(Object.values(TV).map(canal=>leer(fetchImpl,"https://api.admira.store/signage/now?screen="+canal))),
+      Promise.all(Object.values(TV).map(canal=>leerTV(fetchImpl,canal,censo))),
     ]);
     monitores[tinta]=e;
     monitores.taza=estadoTaza(t);
-    Object.entries(TV).forEach(([id,canal],i)=>{monitores[id]=estadoDirecto(tv[i],canal);});
+    Object.keys(TV).forEach((id,i)=>{monitores[id]=tv[i];});
   }
   return json({ok:true,monitores,ahora:Date.now()});
 }

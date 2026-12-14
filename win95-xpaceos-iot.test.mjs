@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { estadoTinta, estadoConsola, estadoTaza, estadoTV, onRequestGet } from "./functions/api/win95/iot.js";
+import { estadoGalleon, estadoTinta, estadoConsola, estadoTaza, estadoTV, onRequestGet } from "./functions/api/win95/iot.js";
 import { fuentesStock, fuenteDisponible } from "./win95-xpaceos-live.mjs";
 import { marco, dibujar, enlaceSalida, leerSalida } from "./win95-xpaceos-mural.mjs";
 import * as D from "./win95-xpaceos-lib.mjs";
@@ -89,4 +89,66 @@ test("Enlaces de pantalla normalizados y acotados al canal, sin rutas ni URLs ar
   assert.deepEqual(leerSalida(u.search).rect,{x:400,y:0,w:600,h:400});
   u.searchParams.set("zona","-9,0,9,10"); assert.equal(leerSalida(u.search),null);
   u.searchParams.set("zona","0,0,9,10");u.searchParams.set("fuente","https://otro");assert.equal(leerSalida(u.search),null);
+});
+
+const corsair="corsair-galleon-100";
+function ejemploGalleon(ahora) {
+  const d={screen:corsair,lastSeen:ahora-146000,producer:"galleon-usb-"+corsair,
+    item:{id,type:"video",title:"Pieza",playlist:{name:"Música",total:6},
+      playback:{paused:true,seconds:169.72386}}};
+  const usb={state:{received:ahora-5000,paused:true,id,seconds:169.72386,selection:"privado"}};
+  const fila={screen:corsair,role:"galleon",showing_id:id,last_seen:ahora-5000,online:true};
+  return {d,usb,fila};
+}
+test("Galleon en pausa, ficha de 146 s y señal de 5 s. Se conserva el fotograma y caduca sin latidos",()=>{
+  const ahora=Date.now(),{d,usb,fila}=ejemploGalleon(ahora);
+  const actual=estadoGalleon(d,usb,null,ahora);
+  assert.equal(actual.estado,"pausa");assert.equal(actual.visto,usb.state.received);
+  assert.equal(actual.pieza.segundos,169.72386);assert.equal(actual.total,6);
+  assert.equal(actual.playlist,"Música");assert.equal(actual.descargados,null);
+  assert.doesNotMatch(JSON.stringify(actual),/privado/);
+  const censo={screens:[fila]};
+  assert.equal(estadoGalleon(d,null,censo,ahora).estado,"pausa");
+  assert.equal(estadoGalleon(d,usb,censo,ahora+45000).estado,"desconectado");
+  assert.equal(estadoGalleon(d,null,{screens:[{...fila,screen:"otro"}]},ahora).estado,"desconectado");
+  assert.equal(estadoGalleon(d,null,{screens:[{...fila,showing_id:"otra"}]},ahora).estado,"conectado");
+});
+test("Galleon, reanudar, cambiar de pieza o ceder USB no arrastra el reloj de la ficha anterior",()=>{
+  const ahora=Date.now(),{d,usb}=ejemploGalleon(ahora);
+  usb.state.paused=false;
+  const vivo=estadoGalleon(d,usb,null,ahora);
+  assert.equal(vivo.estado,"emitiendo");assert.equal(vivo.pieza.segundos,174.72386);
+  usb.state.id="1794501557972-nueva";
+  const cambio=estadoGalleon(d,usb,null,ahora);
+  assert.equal(cambio.pieza.tipo,"auto");assert.equal(cambio.pieza.id,usb.state.id);
+  assert.equal(cambio.titulo,"");assert.equal(cambio.total,null);
+  const reposo=estadoGalleon({...d,lastSeen:ahora,standby:true},usb,null,ahora);
+  assert.equal(reposo.estado,"conectado");assert.equal(reposo.pieza,undefined);
+  assert.equal(estadoGalleon(null,usb,null,ahora).estado,"emitiendo");
+  assert.equal(estadoGalleon(d,{state:{...usb.state,received:ahora+5000}},null,ahora).estado,"desconectado");
+  assert.equal(estadoGalleon(d,{state:{...usb.state,id:"https://ajeno"}},null,ahora).estado,"desconectado");
+});
+test("XpaceOS consulta el USB solo con sesión y comparte el censo con la tinta si falla el adaptador",async()=>{
+  const env={PUERTA_FIRMA:crypto.randomUUID()};
+  const {valor}=await emitir(env.PUERTA_FIRMA,"agente","Prueba");
+  const url="https://www.admira.live/api/win95/iot?grupo=iot";
+  const request=new Request(url,{headers:{cookie:COOKIE+"="+valor}});
+  const {d,usb,fila}=ejemploGalleon(Date.now());
+  let consultas=0,registros=0,fallo=false;
+  const fetchImpl=async(u,o)=>{
+    if(o.credentials!=="omit"||o.redirect!=="manual"||new Headers(o.headers).has("cookie"))throw Error("sesión");
+    if(u==="https://admira.tv/api/galleon-usb-state"){consultas++;return fallo?new Response("",{status:503}):Response.json(usb);}
+    if(u.endsWith("/signage/screens")){registros++;return Response.json({screens:[fila]});}
+    if(u.endsWith("?screen="+corsair))return Response.json(d);
+    if(u.endsWith("?screen=eink-sy11-ab") && !fallo)return Response.json(tinta);
+    return new Response("",{status:404});
+  };
+  assert.equal((await onRequestGet({env,request:new Request(url),fetchImpl})).status,401);
+  assert.equal(consultas,0);
+  for(const n of [1,2]){
+    fallo=n===2;
+    const j=await (await onRequestGet({env,request,fetchImpl})).json();
+    assert.equal(j.monitores["galleon-100"].estado,"pausa");
+    assert.equal(consultas,n);assert.equal(registros,n-1);
+  }
 });

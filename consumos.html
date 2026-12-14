@@ -337,7 +337,9 @@ h1{font-size:clamp(28px,7vw,40px);letter-spacing:-.03em;line-height:1.1;margin:0
 .vel-da-txt{display:none;position:absolute;bottom:calc(100% + 4px);left:var(--x,50%);transform:translateX(-50%);white-space:nowrap;background:#0b0f11;color:#e6f2ec;border:1px solid #3a4a52;border-radius:6px;padding:4px 8px;font-size:11px;letter-spacing:.02em;box-shadow:0 4px 12px rgba(0,0,0,.6);pointer-events:none}
 .vel-da.ver .vel-da-txt{display:block}
 @media (max-width:560px){.vel-da{gap:18px}.vel-da-p{width:14px;height:14px}.vel-da-txt{white-space:normal;width:max-content;max-width:78vw;text-align:center}}
-#vel-g-total .vel-da+.odo,#vel-g-proy .vel-da+.odo{margin-top:2px}
+/* #8239: lo de ayer va en su propio recuadro, debajo de lo de hoy */
+.vel-ayer{width:max-content;max-width:100%;margin:14px auto 0;padding:8px 16px 12px;border:1px dashed rgba(143,191,159,.4);border-radius:10px}.vel-ayer .odo{margin-top:4px;opacity:.85}.vel-ayer .odo-rotulo{margin:0;color:#ffd27a}
+.vel-g>.vel-lectura{margin-top:12px}.vel-parcial{display:block;color:#ffb627;margin-top:3px}
 .vel-gb .vel-da-p.def-on{box-shadow:0 0 0 2px #0b0f11,0 0 0 3.5px #3dff8c}
 .vel-gb .vel-da-p.def-on.on{box-shadow:0 0 0 2px #0b0f11,0 0 0 3.5px #3dff8c,0 0 7px #3dff8c}
 .vel-gb .vel-da-p.def-off.on{box-shadow:0 0 0 2px #0b0f11,0 0 0 3.5px #6b7a80,0 0 6px #3dff8c}
@@ -394,13 +396,15 @@ h1{font-size:clamp(28px,7vw,40px);letter-spacing:-.03em;line-height:1.1;margin:0
     <div class="vel-par">
       <div class="vel-g" id="vel-g-total">
         <h3><span id="vel-ag-titulo">Agentes (0/0)</span><span class="vel-sep" aria-hidden="true"> · </span><span class="vel-sel" id="vel-ag-dd"></span><span class="vel-sep" aria-hidden="true"> · </span><a class="vel-hist" href="/historico?tipo=agente" title="Qué hizo cada agente: hoy, ayer, semana y mes">Histórico</a></h3>
-        <div class="vel-dial"><div class="vel-dial-svg"></div><div class="vel-da" id="vel-da" role="group" aria-label="DeepAgents"></div><div class="odo" title="Media de tokens por hora de ayer (Madrid)"></div><p class="odo-rotulo" id="vel-ag-rotulo" data-en="Yesterday · avg tokens/hour">Ayer · media tokens/hora</p></div>
+        <div class="vel-dial"><div class="vel-dial-svg"></div><div class="vel-da" id="vel-da" role="group" aria-label="DeepAgents"></div></div>
         <div class="vel-lectura"><span class="vel-cifra" id="vel-cifra">…</span><span class="vel-unidad" id="vel-unidad">tokens/hora</span><p class="vel-que"></p><p class="vel-extra" id="vel-ag-metodo"></p><p class="vel-extra vel-ag-lineas" id="vel-ag-lineas"></p></div>
+        <div class="vel-ayer"><p class="odo-rotulo" id="vel-ag-rotulo" data-en="Yesterday · avg tokens/hour">Ayer · media tokens/hora</p><div class="odo" title="Media de tokens por hora de ayer (Madrid)"></div></div>
       </div>
       <div class="vel-g" id="vel-g-proy">
         <h3><span id="vel-proy-titulo">Proyectos (0/0)</span><span class="vel-sep" aria-hidden="true"> · </span><span class="vel-sel" id="vel-proy-dd"></span><span class="vel-sep" aria-hidden="true"> · </span><a class="vel-hist" href="/historico?tipo=proyecto" title="Qué se hizo en cada proyecto: hoy, ayer, semana y mes">Histórico</a></h3>
-        <div class="vel-dial"><div class="vel-dial-svg"></div><div class="vel-da vel-gb" id="vel-gb" role="group" aria-label="Grok Bot por pilar"></div><div class="odo" title="Total de tokens de ayer, todos los proyectos (Madrid)"></div><p class="odo-rotulo" id="vel-proy-rotulo" data-en="Yesterday · total tokens">Ayer · total tokens</p></div>
+        <div class="vel-dial"><div class="vel-dial-svg"></div><div class="vel-da vel-gb" id="vel-gb" role="group" aria-label="Grok Bot por pilar"></div></div>
         <div class="vel-lectura"><span class="vel-cifra">…</span><span class="vel-unidad">tokens hoy</span><p class="vel-que"></p><p class="vel-extra" id="vel-proy-metodo"></p></div>
+        <div class="vel-ayer"><p class="odo-rotulo" id="vel-proy-rotulo" data-en="Yesterday · total tokens">Ayer · total tokens</p><div class="odo" title="Total de tokens de ayer, todos los proyectos (Madrid)"></div></div>
       </div>
     </div>
     <div class="plg plg-vel" data-plegable="velocidad">
@@ -576,13 +580,13 @@ fetch("/consumos-plataformas.json", { cache: "no-store" })
   });
 </script>
 <script src="/assets/consumos-plegable.js?v=r31"></script>
-<script src="/assets/consumos-velocimetro-elegir.js?v=20261121-r229-suelo-250k"></script>
+<script src="/assets/consumos-velocimetro-elegir.js?v=20261214-8239-medido"></script>
 <script src="/assets/consumos-matriz.js?v=20261021-r46-jensen"></script>
 <script src="/assets/trabajos-hoy.js?v=20261122-r252-paginas"></script>
-<script src="/assets/consumos-trabajando.js?v=20261122-r252-auditable"></script>
+<script src="/assets/consumos-trabajando.js?v=20261214-8239-medido"></script>
 <script src="/assets/consumos-desplegable.js?v=r23"></script>
 <script src="/assets/deepagents-estado.js?v=20261122-r246-actividad"></script>
-<script src="/assets/consumos-velocimetro.js?v=20261126-r255-hoy-mono"></script>
+<script src="/assets/consumos-velocimetro.js?v=20261214-8239-medido"></script>
 <script src="/assets/consumos-marchas-deepagents.js?v=20261122-r249"></script>
 <script src="/assets/consumos-marchas-grokbot.js?v=20261122-r251-pilares"></script>
 <script src="/assets/live-velocidad.js?v=r18-tiempo-real"></script>

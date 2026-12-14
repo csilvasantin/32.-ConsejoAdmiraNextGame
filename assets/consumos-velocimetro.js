@@ -21,11 +21,12 @@
   function en() { return (document.documentElement.lang || 'es').slice(0, 2) === 'en'; }
   function T(es, ing) { return en() ? ing : es; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /** r230: tokens de hoy en millones con 2 decimales («3,94 M»), para que la cifra se vea crecer. */
+  /** Cifra medida: entera por debajo del millón («3.756», #8239: que coincida con lo medido) y en millones con 2 decimales. */
   function fmtM(n) {
     if (n == null || !isFinite(n)) return '—';
-    if (n < 1e6) return fmt(n);
-    return (n / 1e6).toLocaleString(en() ? 'en-US' : 'es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
+    var loc = en() ? 'en-US' : 'es-ES';
+    if (n < 1e6) return Math.round(n).toLocaleString(loc, { useGrouping: 'always' });
+    return (n / 1e6).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' M';
   }
   function fmt(n) {
     if (n == null || !isFinite(n)) return '—';
@@ -160,27 +161,26 @@
    * r254 dejó la cifra sincronizada entre equipos, pero sumaba un estimado especulativo
    * (ritmo × segundos desde «generado»). Cada 10 s llega un «generado» nuevo, el estimado vuelve a 0
    * y, si el medido no ha subido tanto, la cifra CAE (diente de sierra). Inadmisible: es la suma del día.
-   * Valor = base del día + medido de la API. Sin sobrepaso. Nunca baja dentro del mismo día.
+   * Valor = medido de la API, sin sobrepaso. Nunca baja dentro del mismo día.
    * Red de seguridad de la sesión (en memoria, SIN localStorage): si una respuesta vieja de caché trae
    * un medido menor, se ignora la regresión. Dos navegadores con los mismos datos del servidor clavan
-   * la misma cifra. «Todos los proyectos» arranca el día (00:00 Madrid) en BASE_DIA_TOKENS (1 M).
+   * la misma cifra. #8239 (14-12): el día arranca en 0; fuera la base fija de 1 M.
    * odoSiguiente se queda para el odómetro digital (periodos cerrados, ritmo 0). */
   var LS_ODO = 'consumos.odo.v1';
-  var BASE_DIA_TOKENS = 1000000;
   /** Marca de tiempo del servidor (generado); si falta, el instante en que llegó la respuesta. */
   function tsDatos(d, recibido) {
     var g = d && d.generado ? Date.parse(d.generado) : NaN;
     if (Number.isFinite(g)) return g;
     return recibido || Date.now();
   }
-  /** Cifra de tokens hoy, pura y monótona: base + medido (sin estimado). techoSesion evita regresiones de caché. */
-  function tokensHoyVivo(real, _ritmoIgnorado, tsRef, ahora, base, diaRef, techoSesion) {
+  /** Cifra de tokens hoy, pura y monótona: solo lo medido hoy. techoSesion evita regresiones de caché. */
+  function tokensHoyVivo(real, tsRef, ahora, diaRef, techoSesion) {
     if (real == null || !isFinite(Number(real))) return null;
     var t = Number(ahora) || Date.now();
     var diaAhora = relojMadrid(t).dia;
     var dia = diaRef || (Number.isFinite(Number(tsRef)) && tsRef ? relojMadrid(Number(tsRef)).dia : diaAhora);
-    if (dia && diaAhora !== dia) return Math.max(0, Number(base) || 0);
-    var v = Math.max(0, Number(base) || 0) + Number(real);
+    if (dia && diaAhora !== dia) return 0;
+    var v = Number(real);
     var techo = Number(techoSesion);
     if (Number.isFinite(techo) && techo > v) return techo;
     return v;
@@ -293,23 +293,19 @@
     return new Date(t).toLocaleTimeString(en() ? 'en-GB' : 'es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
   }
   /** 21-11 (Carlos): qué es la cifra grande, según de dónde sale. Nunca «0» si no se ha medido. */
-  /** r229: «4 agentes abiertos × 250 k + 3 GrokBot abiertos × 250 k + medido 268 k (consejeros 0)». */
-  function txtSuelo(su) {
-    var t = su.nAgentes + ' ' + T(su.nAgentes === 1 ? 'agente abierto' : 'agentes abiertos', su.nAgentes === 1 ? 'open agent' : 'open agents') + ' × 250 k';
-    if (su.conConsejeros) t += ' + ' + su.nGrokBot + ' GrokBot ' + T(su.nGrokBot === 1 ? 'abierto' : 'abiertos', 'open') + ' × 250 k' + (su.grokbots && su.grokbots.length ? ' (' + su.grokbots.map(function (g) { return g.maquina; }).join(', ') + ')' : '');
-    t += ' + ' + T('medido ', 'measured ') + fmt(su.medidoAgentes + su.medidoConsejeros) + ' ' + T('tokens/hora', 'tokens/hour');
-    if (su.conConsejeros) t += ' (' + T('consejeros ', 'councillors ') + fmt(su.medidoConsejeros) + ')';
-    return t;
+  /** #8239: aviso de medición parcial: agentes abiertos de los que no llega ningún dato (no cuentan como 0). */
+  function txtParcial(co) {
+    if (!co || !co.sinDato.length) return '';
+    return '<span class="vel-parcial">' + esc(T('Medición parcial · sin dato de ', 'Partial measurement · no data from ') + co.sinDato.join(', ')) + '</span>';
   }
-  function txtRitmo(fuente, iso, su) {
+  function txtRitmo(fuente, iso) {
     var h = horaMadrid(iso);
     if (fuente === 'hora') return T('ritmo de la última hora con datos', 'rate of the last hour with data') + (h ? ' · ' + T('último uso ', 'last use ') + h : '');
-    if (fuente === 'suelo' && su) return txtSuelo(su);
     if (fuente === '15+cursor') return T('suma de la flota: últimos 15 min + última ventana de Cursor (con retraso)', 'fleet sum: last 15 min + last Cursor window (delayed)');
     if (fuente === 'hora+cursor') return T('suma de la flota: última hora con datos', 'fleet sum: last hour with data') + (h ? ' (' + T('último uso ', 'last use ') + h + ')' : '') + T(' + última ventana de Cursor (con retraso)', ' + last Cursor window (delayed)');
     if (fuente === 'cursor') return T('ritmo de la última ventana publicada (Cursor, con retraso)', 'rate of the last published window (Cursor, delayed)');
     if (fuente === 'sinvivo') return T('sin dato en vivo: hay trabajo pero ningún token medido en la última hora', 'no live data: there is work but no tokens measured in the last hour') + (h ? ' · ' + T('último uso ', 'last use ') + h : '');
-    return T('tokens/hora ahora (últimos 15 min)', 'tokens/hour now (last 15 min)');
+    return T('tokens/hora medidos ahora (últimos 15 min)', 'tokens/hour measured now (last 15 min)');
   }
   /** r226: ritmo de la última ventana publicada de Cursor de toda la flota (solo agentes con retraso y datos ≤ 60 min). */
   function cursorFlota(d) {
@@ -323,12 +319,6 @@
    *  llegan con retraso (Grok Bot (Consejo)), que la velocidad en vivo no incluye (r39) → no se cuenta dos veces.
    *  Sin nada medido: «sin dato en vivo» si hay trabajo, 0 si no. */
   var TRAB = null;
-  /** r227: «12 apps: MacStudio 4 · MacMini 5 · MacBookPro16 3». */
-  function txtApps(su) {
-    if (!su) return '';
-    var det = Object.keys(su.porMaquina || {}).map(function (m) { return m + ' ' + su.porMaquina[m]; }).join(' · ');
-    return su.n + ' ' + T(su.n === 1 ? 'app' : 'apps', su.n === 1 ? 'app' : 'apps') + (det ? ': ' + det : '');
-  }
   /** Medido honesto (reglas r226) de un grupo de filas: en vivo (15 min; si 0, última hora con datos) + ventana de Cursor. */
   function medidoDe(filas) {
     var vivos = filas.filter(function (a) { return a && !a.conRetraso; });
@@ -339,26 +329,18 @@
     var fuente = total > 0 ? (v15 > 0 ? (cur ? '15+cursor' : null) : vH > 0 ? (cur ? 'hora+cursor' : 'hora') : 'cursor') : null;
     return { total: total, fuente: fuente, vivos: vivos };
   }
-  /** r229 (Carlos, 21-11 20:50): los dos relojes ya no marcan lo mismo.
-   *  · Reloj 1 «Toda la flota» (agentes): 250 k/h por agente abierto + consumo medido de los agentes.
-   *  · Reloj 2 «Todos los proyectos»: lo del reloj 1 + 250 k/h por GrokBot abierto + consumo medido de los consejeros
-   *    (motor Cloudflare). La diferencia viva entre los dos = consejeros (sus apps GrokBot y si se están ejecutando).
-   *  Suelos con señal real (E.suelos); sin datos de flota aún, solo lo medido. El odómetro de hoy parte del real. */
+  /** #8239 (Carlos, 14-12-2026): ritmo del total = SOLO lo medido. Reloj 1 «Toda la flota» = agentes; con consejeros se
+   *  suma también su consumo medido (motor Cloudflare). Nada por tener una app abierta. `cobertura` dice de qué agentes
+   *  abiertos falta el dato, para avisar de que la suma es parcial. */
   function ritmoTotal(d, sin, conConsejeros) {
-    if (sin || !d) return { tokHora: null, tokHoy: null, fuente: 'sinvivo', ultimoEvento: null, estimado: false };
+    if (sin || !d) return { tokHora: null, tokHoy: null, fuente: 'sinvivo', ultimoEvento: null, estimado: false, cobertura: null };
     var filas = d.porAgente || [];
     var mA = medidoDe(filas.filter(function (a) { return !E.esFilaConsejeros(a); }));
     var mC = conConsejeros ? medidoDe(filas.filter(E.esFilaConsejeros)) : { total: 0, fuente: null, vivos: [] };
-    var su = TRAB ? E.suelos(TRAB, DAE) : null;
-    var sA = su ? su.sueloAgentes : 0, sG = su && conConsejeros ? su.sueloGrokBot : 0;
-    var medido = mA.total + mC.total, total = sA + sG + medido, fuente;
-    if (sA + sG > 0) fuente = 'suelo';
-    else if (medido > 0) fuente = mA.fuente || mC.fuente;
-    else { total = hayVerdes() ? null : 0; fuente = total == null ? 'sinvivo' : null; }
-    var desg = su ? { conConsejeros: !!conConsejeros, nAgentes: su.nAgentes, agentes: su.agentes, sueloAgentes: sA, nGrokBot: conConsejeros ? su.nGrokBot : 0,
-      grokbots: conConsejeros ? su.grokbots : [], sueloGrokBot: sG, medidoAgentes: mA.total, medidoConsejeros: mC.total } : null;
+    var total = mA.total + mC.total, fuente = total > 0 ? mA.fuente || mC.fuente : null;
+    if (!(total > 0) && hayVerdes()) { total = null; fuente = 'sinvivo'; }
     return { tokHora: total == null ? null : Math.round(total), tokHoy: d.tokHoy != null ? Math.round(Number(d.tokHoy)) : null, fuente: fuente,
-      ultimoEvento: ultimoUso(mA.vivos.concat(mC.vivos)), estimado: false, medido: medido, suelo: desg };
+      ultimoEvento: ultimoUso(mA.vivos.concat(mC.vivos)), estimado: false, cobertura: TRAB ? E.cobertura(TRAB, DAE, filas) : null };
   }
   /** Ritmo honesto de una fila (agente o proyecto) para listas y desplegables: el mismo criterio que los diales. */
   function ritmoFila(o) {
@@ -485,7 +467,7 @@
     if (ag) ag.style.transform = 'rotate(' + (-90 + 180 * f + this.ruido).toFixed(2) + 'deg)';
     if (val) val.style.strokeDashoffset = String(1 - Math.max(0, Math.min(1, f)));
     b.classList.toggle('en-roja', !this.sin && f >= 0.8);
-    if (cifra && !this.sin) cifra.textContent = this.vivoFn || this.cerrado ? fmtM(this.v) : fmt(Math.abs(this.valor - this.v) < 1 ? this.v : this.valor);
+    if (cifra && !this.sin) cifra.textContent = this.vivoFn || this.cerrado ? fmtM(this.v) : fmtM(Math.abs(this.valor - this.v) < 1 ? this.v : this.valor);
     var asentado = Math.abs(this.destino - this.frac) < 0.0005 && Math.abs(this.vel) < 0.001;
     var vibra = !quieto && !this.cerrado && (this.vivoFn ? this.ritmoVivo > 0 && !this.sin : amplitud(this.destino, this.sin) > 0); // r228: temblor mientras el ritmo > 0
     if (!asentado || vibra || this.marcha || Math.abs(this.ruido) > 0.01) requestAnimationFrame(function (tt) { self.cuadro(tt); });
@@ -525,29 +507,27 @@
     // r231: el odómetro del reloj 1 ya no es «tokens hoy»: lo pinta pintaOdosAyer (media por hora de ayer, quieto).
     // r36: qué es la cifra grande, explícito.
     var que = b.querySelector('.vel-que');
-    if (que) que.innerHTML = esc(txtRitmo(sin ? 'sinvivo' : est, this.ultimoEvento, this.suelo)) + (tokHoy > 0 ? ' · ' + T('media del día ', 'day average ') + '<b>' + fmt(rm * 3600) + '</b> ' + T('tokens/hora', 'tokens/hour') : '') +
-      ' · ' + T('refresco cada ', 'refresh every ') + Math.round(POLL / 1000) + ' s';
+    if (que) que.innerHTML = esc(txtRitmo(sin ? 'sinvivo' : est, this.ultimoEvento)) + (tokHoy > 0 ? ' · ' + T('media de hoy ', 'today\'s average ') + '<b>' + fmtM(rm * 3600) + '</b> ' + T('tokens/hora', 'tokens/hour') : '') +
+      ' · ' + T('refresco cada ', 'refresh every ') + Math.round(POLL / 1000) + ' s' + txtParcial(this.cobertura);
   };
-  /* r230 / r255: Reloj 2 = TOKENS HOY. Aguja y cifra = base del día (1 M si es «Todos los proyectos») + medido
-   * de la API. Sin estimado especulativo (no puede bajar al refrescar). Sin techo en localStorage. Un proyecto
-   * concreto no suma la base de 1 M. El odómetro del reloj 2 enseña SIEMPRE el total de ayer (todos). */
-  function Acumulado() { this.real = null; this.techo = null; this.tsRef = 0; this.base = 0; this.clave = ''; this.diaRef = ''; }
-  Acumulado.prototype.pon = function (n, _ritmoTokH, clave, tsRef, base) {
+  /* r230 / r255 / #8239: Reloj 2 = TOKENS HOY. Aguja y cifra = medido de la API, sin base ni estimado (no puede
+   * bajar al refrescar). Sin techo en localStorage. El odómetro del reloj 2 enseña SIEMPRE el total de ayer (todos). */
+  function Acumulado() { this.real = null; this.techo = null; this.tsRef = 0; this.clave = ''; this.diaRef = ''; }
+  Acumulado.prototype.pon = function (n, clave, tsRef) {
     if (n == null || !isFinite(n)) { this.real = null; return; }
     this.real = Number(n);
     this.clave = clave || '';
     this.tsRef = Number(tsRef) || 0;
-    this.base = Math.max(0, Number(base) || 0);
     var dia = this.tsRef ? relojMadrid(this.tsRef).dia : relojMadrid(Date.now()).dia;
     if (dia !== this.diaRef) { this.diaRef = dia; this.techo = null; }
-    var v = tokensHoyVivo(this.real, 0, this.tsRef, this.tsRef || Date.now(), this.base, this.diaRef);
+    var v = tokensHoyVivo(this.real, this.tsRef, this.tsRef || Date.now(), this.diaRef);
     if (v != null && (this.techo == null || v > this.techo)) this.techo = v;
   };
   Acumulado.prototype.valor = function (ahora) {
     if (this.real == null) return null;
-    return tokensHoyVivo(this.real, 0, this.tsRef, ahora || Date.now(), this.base, this.diaRef, this.techo);
+    return tokensHoyVivo(this.real, this.tsRef, ahora || Date.now(), this.diaRef, this.techo);
   };
-  if (root.ConsumosOdometro) { root.ConsumosOdometro.Acumulado = Acumulado; root.ConsumosOdometro.tokensHoyVivo = tokensHoyVivo; root.ConsumosOdometro.tsDatos = tsDatos; root.ConsumosOdometro.BASE_DIA_TOKENS = BASE_DIA_TOKENS; }
+  if (root.ConsumosOdometro) { root.ConsumosOdometro.Acumulado = Acumulado; root.ConsumosOdometro.tokensHoyVivo = tokensHoyVivo; root.ConsumosOdometro.tsDatos = tsDatos; }
   /** Escala del reloj de tokens hoy: 1,25 × el acumulado, mínimo 1 M (millones). */
   function escalaHoy(v) { return escala((Number(v) || 0) * 1.25 / 1.5, 1e6); }
   /* r231 (Carlos, 21-11 21:25: «en los relojes digitales pondremos el total de tokens del dia de ayer en el de la
@@ -555,8 +535,7 @@
    * el DÍA DE AYER CERRADO (día natural de Madrid) y no suben en vivo: izquierda = total de ayer / horas del día (24; 23 o
    * 25 en los cambios de hora), derecha = total de ayer. Fuente: /api/consumos/velocidad → periodos.ayer = libro diario KV
    * consumos:vel:dias:v1 (máximo tokHoy MEDIDO de la flota visto ese día: pulso + Cursor + Yokup, consejeros incluidos) o,
-   * si falta, partes de Yokup sin caché. Los mínimos de 250 k por app abierta son solo de la aguja en el navegador y nunca
-   * se escriben en ese libro: aquí no hay suelos. Sin histórico de ayer: «—» y rótulo honesto, nunca un 0 falso. */
+   * si falta, partes de Yokup sin caché. Sin histórico de ayer: «—» y rótulo honesto, nunca un 0 falso. */
   function horasDeDia(dia) {
     // desfase de Madrid sobre UTC (1 o 2 h) a mediodía del día anterior y del propio: el cambio de hora es de madrugada,
     // así que si difieren ese día tuvo 23 h (marzo) o 25 h (octubre).
@@ -610,15 +589,15 @@
     else if (rotEl && rotEl.textContent !== rotulo) rotEl.textContent = rotulo;
   }
   function pintaOdosAyer(d, sin) {
-    var A = ayerDe(d, sin), fecha = A.dia ? fechaCorta(A.dia) : '';
+    var A = ayerDe(d, sin), fecha = A.dia ? fechaCorta(A.dia).replace(/,/g, '') : '';
     var fu = A.fuente ? ' · ' + A.fuente : '';
     var sinH = T(' · sin histórico', ' · no history');
     if (estado.d1) odoAyer(estado.d1, A.media == null ? null : Math.round(A.media), document.getElementById('vel-ag-rotulo'),
-      T('Ayer · media tokens/hora', 'Yesterday · avg tokens/hour') + (A.media == null ? sinH : ''),
-      A.media == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid): ' + Math.round(A.tok).toLocaleString('es-ES') + ' tokens / ' + A.horas + ' h' + fu + T(' · medido, sin mínimos por app', ' · measured, no per-app minimums'));
+      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · media tokens/hora', ' · avg tokens/hour') + (A.media == null ? sinH : ''),
+      A.media == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid): ' + Math.round(A.tok).toLocaleString('es-ES') + ' tokens / ' + A.horas + ' h' + fu + T(' · medido', ' · measured'));
     if (estado.d2) odoAyer(estado.d2, A.tok, document.getElementById('vel-proy-rotulo'),
-      T('Ayer · total tokens', 'Yesterday · total tokens') + (A.tok == null ? sinH : ''),
-      A.tok == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid), ' + T('todos los proyectos', 'all projects') + fu + T(' · medido, sin mínimos por app', ' · measured, no per-app minimums'));
+      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · total tokens', ' · total tokens') + (A.tok == null ? sinH : ''),
+      A.tok == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid), ' + T('todos los proyectos', 'all projects') + fu + T(' · medido', ' · measured'));
     // r253: con un periodo elegido, el odómetro y su rótulo son de ESE periodo (Agentes: media/hora; Proyectos: total).
     [[estado.d1, estado.perAg, 'vel-ag-rotulo', true], [estado.d2, estado.perPr, 'vel-proy-rotulo', false]].forEach(function (x) {
       var dial = x[0], per = x[1]; if (!dial || !per || per === 'hoy') return;
@@ -659,7 +638,7 @@
     b.classList.toggle('estimado', false);
     b.classList.toggle('sin-datos', sin);
     var v0 = sin ? 0 : (o.valor() || 0);
-    var max = escalaHoy(Math.max(v0, Number(o.base) || 0));
+    var max = escalaHoy(v0);
     if (max !== this.max || !b.querySelector('.vel-svg') || this.rotuloPintado !== this.rotuloEscala) {
       var fracVieja = this.max ? (this.frac * this.max) / max : 0;
       b.querySelector('.vel-dial-svg').innerHTML = svg(max, this.pfx, this.etiqueta, this.rotuloEscala); this.max = max; this.frac = Math.max(0, Math.min(1, fracVieja)); this.rotuloPintado = this.rotuloEscala;
@@ -674,7 +653,7 @@
     if (que) que.innerHTML = o.texto || '';
     this.arranca();
   };
-  root.ConsumosVelocimetroAguja = { amplitud: amplitud, temblor: temblor, odoSiguiente: odoSiguiente, tokensHoyVivo: tokensHoyVivo, tsDatos: tsDatos, BASE_DIA_TOKENS: BASE_DIA_TOKENS, POLL_MS: POLL };
+  root.ConsumosVelocimetroAguja = { amplitud: amplitud, temblor: temblor, odoSiguiente: odoSiguiente, tokensHoyVivo: tokensHoyVivo, tsDatos: tsDatos, POLL_MS: POLL };
 
   var LS_PROY = 'consumos.vel.proyecto', LS_AG = 'consumos.vel.agente', AUTO = '__auto__', TODOS = '__todos__';
   function lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) || '' : ''; } catch (e) { return ''; } }
@@ -761,12 +740,9 @@
       if (!a && f) a = (d.hoy.porAgente || []).find(function (x) { return canonAg(x.agente) === canonAg(vis(f.agente)); });
       lin = a ? a.lineas : 0; tok = f ? f.tokHoy : (estado.estAg && estado.estAg.agente === agV ? estado.estAg.tokHoy : null);
     } else { lin = d.hoy.total; tok = v.tokHoy; }
-    // 19-11 (Carlos): con tokens y 0 líneas, líneas estimadas (tok/línea de la flota, el último conocido o 5000), etiquetadas.
-    var ratioFlota = d.hoy.total > 0 && v.tokHoy > 0 ? v.tokHoy / d.hoy.total : null;
-    if (ratioFlota) guardaUltimo('ratio-lineas', ratioFlota, 0);
-    var L = E.lineasRespaldo(lin, tok, ratioFlota, ultimoDe('ratio-lineas').tokHora);
-    var ratio = tok > 0 && L.lineas > 0 ? Math.round(tok / L.lineas) : null;
-    el.innerHTML = T('Hoy', 'Today') + ': <b>' + fmt(L.lineas) + '</b> ' + T('líneas de código', 'lines of code') + (L.estimado ? ' <small class="vel-est">' + T('estimado', 'estimated') + '</small>' : '') + (ratio ? ' · <b>' + fmt(ratio) + '</b> tok/' + T('línea', 'line') : '');
+    // #8239: solo líneas medidas (commits); fuera la estimación por tokens/línea.
+    var ratio = tok > 0 && lin > 0 ? Math.round(tok / lin) : null;
+    el.innerHTML = T('Hoy', 'Today') + ': <b>' + fmt(lin) + '</b> ' + T('líneas de código', 'lines of code') + (ratio ? ' · <b>' + fmt(ratio) + '</b> tok/' + T('línea', 'line') : '');
   }
   /* r31: resumen de una línea de la zona plegada «Velocidad por agente · gráficas». */
   function pintaResumen() {
@@ -777,7 +753,7 @@
     var p = [];
     if (ags.length) p.push('★ <b>' + esc(vis(ags[0].agente)) + '</b> ' + fmt(ags[0].tokHora) + ' ' + T('tokens/hora', 'tokens/hour'));
     else p.push(T('nadie quemando ahora', 'nobody burning now'));
-    p.push(T('hoy ', 'today ') + '<b>' + fmt(d.tokHoy) + '</b> tok');
+    p.push(T('hoy ', 'today ') + '<b>' + fmtM(d.tokHoy) + '</b> tok');
     if (LIN.d && LIN.d.fuente === 'commits') {
       var r = LIN.d.hoy.total > 0 && d.tokHoy > 0 ? Math.round(d.tokHoy / LIN.d.hoy.total) : null;
       p.push('<b>' + fmt(LIN.d.hoy.total) + '</b> ' + T('líneas hoy', 'lines today') + (r ? ' · ' + fmt(r) + ' tok/' + T('línea', 'line') : ''));
@@ -860,7 +836,7 @@
     var cifT = (rT.tokHora != null ? fmt(rT.tokHora) + ' ' + T('tokens/hora', 'tokens/hour') : T('sin dato en vivo', 'no live data')) + '</b>' + desglose(rT) + '<b>';
     // r226: «Todos los proyectos» (la suma) es la 1.ª opción y la de partida; «Automático» queda 2.ª.
     var items = [{ valor: TODOS, estado: estT,
-      html: '<span class="dd-fila"><span class="dd-tit">' + punto(estT) + T('Todos los proyectos', 'All projects') + '</span><small><b>' + cifT + '</b>' + (d && d.tokHoy != null ? ' · ' + fmt(d.tokHoy) + T(' hoy', ' today') : '') + ' · ' + nConHoy + T(' proyectos con tokens hoy', ' projects with tokens today') + '</small></span>',
+      html: '<span class="dd-fila"><span class="dd-tit">' + punto(estT) + T('Todos los proyectos', 'All projects') + '</span><small><b>' + cifT + '</b>' + (d && d.tokHoy != null ? ' · ' + fmtM(d.tokHoy) + T(' hoy', ' today') : '') + ' · ' + nConHoy + T(' proyectos con tokens hoy', ' projects with tokens today') + '</small></span>',
       boton: punto(estT) + '<span class="dd-bt">' + T('Todos los proyectos', 'All projects') + '</span>' }, // r230: sin cifra en el botón → mismo alto de cabecera que «Agentes»
       { valor: AUTO, estado: elegido ? E.estadoFila(elegido.tokHora, elegido.tokHoy) : '',
       html: '<span class="dd-fila"><span class="dd-tit"><i class="dd-punto dd-auto" aria-hidden="true"></i>' + T('Automático: el que más gasta ahora', 'Automatic: top spender right now') + '</span>' +
@@ -868,7 +844,7 @@
     opts.forEach(function (o) {
       var est = o.tokHoy == null ? 'rojo' : E.estadoFila(o.tokHora, o.tokHoy);
       var rf = ritmoFila(o);
-      var cifras = o.tokHoy == null ? T('sin datos hoy', 'no data today') : '<b>' + (rf != null ? fmt(rf) : '—') + ' ' + T('tokens/hora', 'tokens/hour') + '</b> · ' + fmt(o.tokHoy) + T(' hoy', ' today') + (o.maquinas && o.maquinas.length ? ' · ' + esc(o.maquinas.join(', ')) : '');
+      var cifras = o.tokHoy == null ? T('sin datos hoy', 'no data today') : '<b>' + (rf != null ? fmt(rf) : '—') + ' ' + T('tokens/hora', 'tokens/hour') + '</b> · ' + fmtM(o.tokHoy) + T(' hoy', ' today') + (o.maquinas && o.maquinas.length ? ' · ' + esc(o.maquinas.join(', ')) : '');
       var dp = daProy[o.proyecto], nom = dp ? dp.nombre : nomP(o.proyecto);
       if (dp) est = dp.activo ? 'verde' : 'rojo';
       var linDP = dp ? '<small class="dd-sub dd-da">DeepAgents: ' + esc(dp.agentes.join(', ')) + ' · ' + (dp.activo ? T('activo', 'active') : T('abierto sin actividad', 'open, idle')) + '</small>' : '';
@@ -903,7 +879,7 @@
     var cuenta = (a.motor === 'cursor' || a.motor === 'grok') && a.cuenta ? a.cuenta : pf ? (pf.email || pf.plan || '') : '';
     var m = ORQ.margen[a.agente];
     var lin1 = a.sinDatos ? T('sin datos hoy', 'no data today') :
-      '<b>' + (tv != null ? fmt(tv) + ' ' + T('tokens/hora', 'tokens/hour') : a.conRetraso ? T('sin cifra en vivo', 'no live figure') : a.tokHora == null ? T('parado', 'stopped') : fmt(a.tokHora) + ' ' + T('tokens/hora', 'tokens/hour')) + '</b> · ' + fmt(a.tokHoy) + T(' hoy', ' today') +
+      '<b>' + (tv != null ? fmt(tv) + ' ' + T('tokens/hora', 'tokens/hour') : a.conRetraso ? T('sin cifra en vivo', 'no live figure') : E.sinDato(a) ? T('sin dato', 'no data') : a.tokHora == null ? T('parado', 'stopped') : fmt(a.tokHora) + ' ' + T('tokens/hora', 'tokens/hour')) + '</b> · ' + fmtM(a.tokHoy) + T(' hoy', ' today') +
       (maqDe(a, pf) ? ' · ' + esc(maqDe(a, pf)) : '') + (a.proyectoAhora ? ' · ' + esc(nomP(a.proyectoAhora)) : '') +
       (a.conRetraso ? ' · <span class="dd-retraso' + (tv != null ? ' dd-retraso-ok' : '') + '">' + esc(txtRetraso(a)) + '</span>' : '');
     if (a.sinDatos && pf && pf.nota) lin1 += ' · ' + esc(pf.nota);
@@ -918,7 +894,7 @@
     var rT = d ? ritmoTotal(d, !!d.sinDatos, false) : { tokHora: null };
     var estF = d && d.tokHoy != null ? E.estadoFila(rT.tokHora, d.tokHoy) : 'rojo';
     var items = [{ valor: '', estado: estF,
-      html: '<span class="dd-fila"><span class="dd-tit">' + punto(estF) + T('Toda la flota', 'Whole fleet') + '</span><small><b>' + (rT.tokHora != null ? fmt(rT.tokHora) + ' ' + T('tokens/hora', 'tokens/hour') : T('sin dato en vivo', 'no live data')) + '</b>' + desglose(rT) + (d && d.tokHoy != null ? ' · ' + fmt(d.tokHoy) + T(' hoy', ' today') : '') + ' · ' + (daCuenta() ? (function (c) { return c.agentesTrabajando + ' ' + T('trabajando', 'working') + ' · ' + c.agentesAbiertos + ' ' + T('abiertos de ', 'open of ') + c.total + ' DeepAgents'; })(daCuenta()) : textoCuenta(nAgTrab(), nAgCon(), ACT && ACT.total != null ? ACT.total : ags.length)) + (!ACT && conDatos > activos ? ' (' + (conDatos - activos) + T(' parados con tokens hoy', ' idle with tokens today') + ')' : '') + '</small></span>',
+      html: '<span class="dd-fila"><span class="dd-tit">' + punto(estF) + T('Toda la flota', 'Whole fleet') + '</span><small><b>' + (rT.tokHora != null ? fmt(rT.tokHora) + ' ' + T('tokens/hora', 'tokens/hour') : T('sin dato en vivo', 'no live data')) + '</b>' + desglose(rT) + (d && d.tokHoy != null ? ' · ' + fmtM(d.tokHoy) + T(' hoy', ' today') : '') + ' · ' + (daCuenta() ? (function (c) { return c.agentesTrabajando + ' ' + T('trabajando', 'working') + ' · ' + c.agentesAbiertos + ' ' + T('abiertos de ', 'open of ') + c.total + ' DeepAgents'; })(daCuenta()) : textoCuenta(nAgTrab(), nAgCon(), ACT && ACT.total != null ? ACT.total : ags.length)) + (!ACT && conDatos > activos ? ' (' + (conDatos - activos) + T(' parados con tokens hoy', ' idle with tokens today') + ')' : '') + '</small></span>',
       boton: punto(estF) + '<span class="dd-bt">' + T('Toda la flota', 'Whole fleet') + '</span>' }];
     var unico = agUnico(d);
     // r226: «Automático» (el único activo o el que más gasta) es la 2.ª opción, nunca la de partida.
@@ -992,7 +968,7 @@
     if (!r.agente) {
       // r226: total de toda la flota (agentes + consejeros: Grok Bot (Consejo), Consejeros (Cloudflare)…), escala que lo abarca.
       var rF = ritmoTotal(d, sin, false);
-      estado.d1.suelo = rF.suelo;
+      estado.d1.cobertura = rF.cobertura;
       estado.d1.clave = 'flota';
       // r229: la misma escala en los dos relojes del total (la del mayor, el de proyectos) para que se vea la diferencia.
       max = sin ? (estado.d1.max || 2e6) : escalaTotal(d, rF.tokHora); // r230: el reloj 2 ya es de tokens hoy: escala propia de nuevo
@@ -1019,18 +995,18 @@
     // 19-11 (Carlos: «nunca sin datos»): pulso en vivo → Cursor con retraso → media del día → último → aproximado.
     // 21-11 (Carlos): ritmo REAL — 15 min → última hora con datos → ventana publicada de Cursor → «sin dato en vivo».
     var rA = resp('ag:' + r.agente, {
-      tokHora: f && !f.conRetraso ? (f.stale ? 0 : f.tokHora) : null,
+      tokHora: f && !f.conRetraso ? (E.sinDato(f) ? null : Number(f.tokHora) || 0) : null, // #8239: sin pulso = «sin dato», no 0
       ultimaHora: f && !f.conRetraso && !f.stale ? f.tokUltimaHora : null,
       cursor: f && f.conRetraso ? (tasaVista(f) != null ? tasaVista(f) : f.tokHoraRetraso) : null,
       tokHoy: f ? f.tokHoy : null, trabajando: hayVerdes(), ultimoEvento: f ? ultimoUso([f]) : null });
     estado.estAg = { agente: r.agente, tokHoy: rA.tokHoy, estimado: rA.estimado };
-    estado.d1.ultimoEvento = rA.ultimoEvento; estado.d1.clave = 'ag:' + r.agente;
+    estado.d1.cobertura = null; estado.d1.ultimoEvento = rA.ultimoEvento; estado.d1.clave = 'ag:' + r.agente;
     estado.d1.pinta(rA.tokHora, max, rA.tokHoy, false, f && !f.conRetraso ? f.tokHoy : 0, rA.fuente);
     if (tit) tit.textContent = rotAg();
-    if (met) met.innerHTML = !f ? T('No aparece ahora en el pulso ni en Yokup: cifra estimada.', 'Not in the pulse or Yokup right now: estimated figure.') :
+    if (met) met.innerHTML = !f ? T('Sin dato: no aparece ahora en el pulso ni en Yokup.', 'No data: not in the pulse or Yokup right now.') :
       (f.conRetraso && tasaVista(f) != null ? '<b>' + esc(txtRetraso(f)) + '</b> · ' + T(f.tokHoraCursorFuente === 'media_hoy' ? 'media de hoy' : 'última ventana publicada', f.tokHoraCursorFuente === 'media_hoy' ? 'today average' : 'last published window') + ' <b>' + fmt(tasaVista(f)) + '</b> ' + T('tokens/hora', 'tokens/hour') :
-       f.conRetraso ? (f.motor ? esc(nombreMotor(f.motor)) + ' · ' : '') + '<b>' + esc(txtRetraso(f)) + '</b> · ' + T('sin cifra en vivo: aguja estimada', 'no live figure: estimated needle') + (f.tokHoraRetraso != null ? ' · ' + T('última hora con datos ', 'last hour with data ') + fmt(f.tokHoraRetraso) : '') :
-       f.tokHora == null ? T('parado (sin pulso reciente)', 'stopped (no recent pulse)') : (f.motor ? esc(nombreMotor(f.motor)) + ' · ' : '') + (f.maquina ? esc(f.maquina) + ' · ' : '') +
+       f.conRetraso ? (f.motor ? esc(nombreMotor(f.motor)) + ' · ' : '') + '<b>' + esc(txtRetraso(f)) + '</b> · ' + T('sin cifra en vivo', 'no live figure') + (f.tokHoraRetraso != null ? ' · ' + T('última hora con datos ', 'last hour with data ') + fmt(f.tokHoraRetraso) : '') :
+       E.sinDato(f) ? T('sin dato (sin pulso reciente)', 'no data (no recent pulse)') : f.tokHora == null ? T('parado', 'stopped') : (f.motor ? esc(nombreMotor(f.motor)) + ' · ' : '') + (f.maquina ? esc(f.maquina) + ' · ' : '') +
         (f.conRetraso ? '<b>' + esc(txtRetraso(f)) + '</b> · ' + T('tokens/hora de la última hora con datos', 'tokens/hour of the last hour with data') : f.tokUltimos5min != null ? '5 min: <b>' + fmt(f.tokUltimos5min) + '</b> tok' : esc(f.metodo || '')));
     return d && d.escalaMax || max;
   }
@@ -1052,9 +1028,9 @@
       if (metP) metP.textContent = T('Pulsa la mitad izquierda o derecha del reloj para cambiar de periodo', 'Click the left or right half to change period');
       return;
     }
-    // Total de hoy de todos los proyectos (base 1 M + medido, sin estimado): aguja con «Todos».
+    // Total medido hoy de todos los proyectos: aguja con «Todos».
     var rT = ritmoTotal(d || {}, sin, true);
-    estado.d2.suelo = rT.suelo; estado.d2.ultimoEvento = rT.ultimoEvento;
+    estado.d2.ultimoEvento = rT.ultimoEvento;
     var odoN = sin ? null : rT.tokHoy, odoRitmo = rT.tokHora || 0;
     var met = document.getElementById('vel-proy-metodo');
     var nHoy = lista.filter(function (x) { return x.tokHoy > 0; }).length;
@@ -1063,11 +1039,11 @@
     if (nombre === TODOS || !nombre) {
       estado.d2.clave = 'todos';
       if (!estado.acT) estado.acT = new Acumulado();
-      estado.acT.pon(odoN, 0, 'vg2:todos', tsRef, BASE_DIA_TOKENS); // r255: base 1 M + medido; sin estimado especulativo
+      estado.acT.pon(odoN, 'vg2:todos', tsRef); // #8239: solo medido
       estado.d2.pintaHoy({
-        sin: sin || odoN == null, base: (odoN == null ? null : BASE_DIA_TOKENS + odoN), ritmo: 0,
+        sin: sin || odoN == null, ritmo: 0,
         valor: function () { return estado.acT.valor(); },
-        texto: esc(T('tokens consumidos hoy por todos los proyectos (Madrid)', 'tokens used today by all projects (Madrid)')) + ' · ' + T('arranca el día en ', 'day starts at ') + '<b>' + fmtM(BASE_DIA_TOKENS) + '</b> + ' + T('medido ', 'measured ') + '<b>' + fmtM(odoN) + '</b> · ' + T('misma cifra en todos los equipos', 'same figure on every device') + refresco
+        texto: esc(T('tokens consumidos hoy por todos los proyectos (Madrid)', 'tokens used today by all projects (Madrid)')) + ' · ' + T('solo lo medido desde las 00:00', 'measured only, since 00:00') + ' · ' + T('misma cifra en todos los equipos', 'same figure on every device') + refresco + txtParcial(rT.cobertura)
       });
       if (met) met.innerHTML = sin ? T('Sin dato en vivo', 'No live data') : nHoy + T(' proyectos con tokens hoy', ' projects with tokens today');
       return;
@@ -1078,10 +1054,10 @@
     var rPr = resp('p:' + nombre, { tokHora: sin || !p ? null : p.tokHora, ultimaHora: sin || !p ? null : p.tokUltimaHora, tokHoy: sin || !p ? null : p.tokHoy, trabajando: false, ultimoEvento: ultimoUso(agsP) });
     var ritmoP = rPr.tokHora || 0, hoyP = sin ? null : (p ? p.tokHoy : (lista.length ? 0 : null));
     if (!estado.acP) estado.acP = new Acumulado();
-    estado.acP.pon(hoyP, 0, 'vg2v:p:' + nombre, tsRef, 0); // r255: sin base de 1 M; solo medido, monótono
+    estado.acP.pon(hoyP, 'vg2v:p:' + nombre, tsRef);
     estado.d2.clave = 'p:' + nombre;
     estado.d2.pintaHoy({
-      sin: sin || hoyP == null, base: hoyP, ritmo: 0,
+      sin: sin || hoyP == null, ritmo: 0,
       valor: function () { return estado.acP.valor(); },
       texto: esc(T('tokens consumidos hoy por ', 'tokens used today by ') + nomP(nombre) + T(' (Madrid)', ' (Madrid)')) + ' · ' + T('medido ', 'measured ') + '<b>' + fmtM(hoyP) + '</b> · ' + T('misma cifra en todos los equipos', 'same figure on every device') +
         (ritmoP > 0 ? ' · ' + T('ritmo medido ', 'measured rate ') + fmt(ritmoP) + ' ' + T('tokens/hora', 'tokens/hour') : ' · ' + T('sin consumo en la última hora', 'no usage in the last hour')) +
@@ -1089,11 +1065,10 @@
     });
     if (met) met.innerHTML = p && p.maquinas && p.maquinas.length ? esc(p.maquinas.join(', ')) + (eleccion(d).auto ? ' · ' + T('auto: el que más gasta ahora', 'auto: top spender right now') : '') : (eleccion(d).auto ? T('auto: el que más gasta ahora', 'auto: top spender right now') : '');
   }
-  /** r227: desglose medido del total para los desplegables: « (mínimo 12 apps × 100 k · medido 0)». */
+  /** Nota de medición parcial para los desplegables: « (sin dato: Trinity, Neo)». */
   function desglose(rT) {
-    var su = rT && rT.suelo;
-    if (!su || rT.fuente !== 'suelo') return '';
-    return ' (' + su.nAgentes + ' ' + T('agentes', 'agents') + ' × 250 k' + (su.conConsejeros ? ' + ' + su.nGrokBot + ' GrokBot × 250 k' : '') + ' + ' + T('medido ', 'measured ') + fmt(su.medidoAgentes + su.medidoConsejeros) + ')';
+    var co = rT && rT.cobertura;
+    return co && co.sinDato.length ? ' (' + T('sin dato: ', 'no data: ') + esc(co.sinDato.join(', ')) + ')' : '';
   }
   /* r22 (Carlos: «falta la velocidad por hora por agente para ver qué agente trabaja más»): ranking en vivo por tok/h,
    * barra relativa al líder, tokens de hoy, máquina, proyecto actual y «con Carlos»; clic = elegir el agente en el dial. */
@@ -1118,8 +1093,8 @@
       return '<li' + (cls ? ' class="' + cls + '"' : '') + ' role="button" tabindex="0" data-agente="' + esc(a.agente) + '" title="' + esc(T('Ver ', 'Show ') + vis(a.agente) + T(' en el velocímetro', ' on the gauge')) + '">' +
         '<span class="vel-ag"><span class="vel-pos">' + (i + 1) + '</span>' + (a === lider ? '<span class="vel-corona" aria-label="' + T('el que más trabaja ahora', 'top worker now') + '">★</span> ' : '') + esc(gb(vis(a.agente))) + (a.motor ? ' · ' + esc(nombreMotor(a.motor)) : '') +
         (a.conCarlos ? ' <em class="con-carlos" title="' + esc(T('Carlos está trabajando con este agente: no se le inyectan encargos', 'Carlos is working with this agent: no tasks are injected') + (a.conCarlosMotivo ? ' · ' + a.conCarlosMotivo : '')) + '">' + T('con Carlos', 'with Carlos') + '</em>' : '') + '</span>' +
-        '<span class="vel-bar"><i style="width:' + w + '%"></i></span><b>' + (tasaVista(a) != null ? fmt(tasaVista(a)) + ' ' + T('tokens/hora', 'tokens/hour') : a.conRetraso ? '<span class="dd-retraso">' + esc(txtRetraso(a)) + '</span>' : parado ? T('parado', 'stopped') : fmt(a.tokHora) + ' ' + T('tokens/hora', 'tokens/hour')) + '</b>' +
-        '<small>' + T('hoy ', 'today ') + '<b>' + fmt(a.tokHoy) + '</b>' + (a.maquina ? ' · ' + esc(a.maquina) : '') + (a.proyectoAhora ? ' · ' + T('proyecto ', 'project ') + '<b>' + esc(nomP(a.proyectoAhora)) + '</b>' : '') +
+        '<span class="vel-bar"><i style="width:' + w + '%"></i></span><b>' + (tasaVista(a) != null ? fmt(tasaVista(a)) + ' ' + T('tokens/hora', 'tokens/hour') : a.conRetraso ? '<span class="dd-retraso">' + esc(txtRetraso(a)) + '</span>' : E.sinDato(a) ? T('sin dato', 'no data') : parado ? T('parado', 'stopped') : fmt(a.tokHora) + ' ' + T('tokens/hora', 'tokens/hour')) + '</b>' +
+        '<small>' + T('hoy ', 'today ') + '<b>' + fmtM(a.tokHoy) + '</b>' + (a.maquina ? ' · ' + esc(a.maquina) : '') + (a.proyectoAhora ? ' · ' + T('proyecto ', 'project ') + '<b>' + esc(nomP(a.proyectoAhora)) + '</b>' : '') +
         (a.tokUltimos5min != null ? ' · 5 min ' + fmt(a.tokUltimos5min) : '') + ' · ' + origen + '</small></li>';
     }).join('');
   }
@@ -1148,13 +1123,13 @@
     var tpr = document.getElementById('vel-proy-titulo'); if (tpr) tpr.textContent = rotProy();
     var tag = document.getElementById('vel-ag-titulo'); if (tag) tag.textContent = rotAg();
     var met = document.getElementById('vel-metodo');
-    if (sin) met.textContent = T('Sin pulso en tiempo real y sin partes de Yokup: cifras estimadas (último valor conocido o aproximado).', 'No real-time pulse and no Yokup reports: estimated figures (last known or approximate).');
+    if (sin) met.textContent = T('Sin dato: ni pulso en tiempo real ni partes de Yokup.', 'No data: neither real-time pulse nor Yokup reports.');
     else if (d.metodo === 'tiempo real') met.innerHTML = textoMetodo();
     else if (d.metodo === 'ultima-hora') met.innerHTML = '<b>' + T('Última hora', 'Last hour') + '</b> · ' + T('medido en ', 'measured over ') + esc(d.ventanaMin) + ' min';
     else met.innerHTML = '<b>' + T('Media de hoy', 'Today\'s average') + '</b> · ' + T('estimado: total de hoy / horas desde las 00:00 (Madrid)', 'estimated: today\'s total / hours since 00:00 (Madrid)');
     var extra = document.getElementById('vel-extra');
     extra.innerHTML = sin ? '' :
-      T('Hoy', 'Today') + ': <b>' + fmt(d.tokHoy) + '</b> tok' +
+      T('Hoy', 'Today') + ': <b>' + fmtM(d.tokHoy) + '</b> tok' +
       (d.tokUltimos5min != null ? ' · ' + T('últimos 5 min', 'last 5 min') + ': <b>' + fmt(d.tokUltimos5min) + '</b> · ' + T('última hora', 'last hour') + ': <b>' + fmt(d.tokUltimaHora) + '</b>' : '') +
       ' · ' + T('Pico 24 h', '24 h peak') + ': <b>' + (d.pico24h == null ? '—' : fmt(d.pico24h) + ' ' + T('tokens/hora', 'tokens/hour')) + '</b> · ' + T('Escala', 'Scale') + ' 0 → ' + fmt(max);
     var sp = document.getElementById('vel-spark');

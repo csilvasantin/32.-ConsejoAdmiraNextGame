@@ -35,14 +35,14 @@ test("deepagents primero (Trinity, Neo, Oráculo, Morfeo); r246: abierto ya NO c
   assert.deepEqual({ ...g[0].n }, { conectados: 4, trabajando: 1, parados: 4, sinDato: 1, conCarlos: 1, total: 6 });
 });
 
-test("chips r246: borde = conectado («conectado · 250k/h»), punto = actividad; deepagents primero", () => {
+test("chips r246: borde = conectado («conectado»), punto = actividad; deepagents primero", () => {
   const ctx = carga();
   const html = ctx.ConsumosTrabajando.chipsDe(ctx.ConsumosTrabajando.conDeepAgents(TS).filter((t) => t.grupo === "agentes"));
   const orden = [...html.matchAll(/<\/i>([^<]+)/g)].map((m) => m[1].trim());
   assert.deepEqual(orden, ["Trinity", "Neo", "Oráculo", "Morfeo", "Merovingio", "Niobe"]);
   const morfeo = html.slice(html.lastIndexOf("<span class=\"tr-chipa", html.indexOf("</i>Morfeo")), html.indexOf("</i>Merovingio"));
   assert.match(morfeo, /tr-chipa tr-con tr-luz-rojo/);
-  assert.match(morfeo, /conectado · 250k\/h · parado/);
+  assert.match(morfeo, /conectado · parado/);
   assert.doesNotMatch(morfeo, /hace|en espera|abierto/);
 });
 

@@ -46,11 +46,10 @@ test("aguja = cifra: sin ralentí ni marchas; r228: temblor centrado en la cifra
   assert.ok(!/T\('sin datos', 'no data'\)/.test(js));
 });
 
-test("líneas de código: con tokens y 0 líneas → estimadas; con líneas reales, reales", () => {
-  assert.deepEqual({ ...E.lineasRespaldo(0, 1e6, 2000, null) }, { lineas: 500, estimado: true });
-  assert.deepEqual({ ...E.lineasRespaldo(0, 1e6, null, null) }, { lineas: 200, estimado: true });
-  assert.deepEqual({ ...E.lineasRespaldo(42, 1e6, 2000, null) }, { lineas: 42, estimado: false });
-  assert.deepEqual({ ...E.lineasRespaldo(0, 0, 2000, null) }, { lineas: 0, estimado: false });
+test("líneas de código (#8239): solo las medidas, sin estimarlas a partir de los tokens", () => {
+  const js = readFileSync(new URL("./assets/consumos-velocimetro.js", import.meta.url), "utf8");
+  assert.equal(E.lineasRespaldo, undefined);
+  assert.ok(!/ratio-lineas|L\.estimado/.test(js));
 });
 
 test("el velocímetro ya no escribe «Este agente no aparece…: sin cifra» ni «no se enseña ninguna cifra»", () => {

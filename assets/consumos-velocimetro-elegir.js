@@ -97,12 +97,6 @@
     return { tokHora: tokHora == null ? null : Math.round(tokHora), tokHoy: fin(o.tokHoy) ? Math.round(Number(o.tokHoy)) : null,
       estimado: false, fuente: fuente, ultimoEvento: o.ultimoEvento || null };
   }
-  /** Líneas de código: reales si las hay; si 0 y hay tokens, tokens / (tok por línea de la flota o el último conocido o 5000). */
-  function lineasRespaldo(lineas, tok, ratioFlota, ratioUltimo) {
-    if (num(lineas) > 0 || !(num(tok) > 0)) return { lineas: Math.round(num(lineas)), estimado: false };
-    var r = num(ratioFlota) || num(ratioUltimo) || 5000;
-    return { lineas: Math.max(1, Math.round(num(tok) / r)), estimado: true };
-  }
   /** r23: estado de una fila (proyecto o agente): verde = tok/h > 0 ahora · amarillo = tokens hoy pero 0 tok/h · rojo = sin datos hoy. */
   function estadoFila(tokHora, tokHoy) {
     if (Number(tokHora) > 0) return 'verde';
@@ -131,82 +125,40 @@
     if (s in orden && c in orden && orden[s] > orden[c]) return { semaforo: o.semaforo, texto: 'el orquestador la marca en ' + (s === 'rojo' ? 'rojo' : 'ámbar') };
     return null;
   }
-  /** r227 (Carlos, 21-11: «minimo 100k por cada aplicación abierta de agentes y de consejeros y siempre va a haber minimo
-   *  6 … los consejeros actuales y los leyendas en MacStudio y MacMini y los 2 DeepAgents en el MacStudio y los 2
-   *  DeepAgents en MacMini»). Regla del dueño: ritmo mínimo = 100.000 tokens/hora × apps abiertas de agentes y consejeros.
-   *  Apps abiertas = señal REAL de /api/flota/trabajando: superficies frescas de cada ficha (app de escritorio o sesión
-   *  CLI por pulso < 3 min o latido < 15 min; la sesión «siempre viva» de Merovingio sin latido propio no cuenta) + la app
-   *  GrokBot detectada en cada Mac (appsGrokBot, fuente «app»). Una por Mac y app (o sesión CLI).
-   *  Pilares MacStudio y MacMini: si el pilar está en línea (alguna señal fresca), cuentan al menos sus 4 apps de base
-   *  (consejeros actuales + leyendas + 2 DeepAgents); si no hay ninguna señal, el pilar está apagado y no cuenta.
-   *  → { n, suelo, porMaquina: {MacStudio: 4, …}, detectadas, base: {MacStudio: true|false, …} } */
-  var SUELO_POR_APP = 100000, PILARES = { macstudio: 'MacStudio', macmini: 'MacMini' }, BASE_PILAR = 4;
-  function claveMaq(m) { var k = String(m || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return k === 'mini' ? 'macmini' : k === 'studio' ? 'macstudio' : k === 'mbp16' ? 'macbookpro16' : k; }
-  function nombreMaq(k, m) { return PILARES[k] || (k === 'macbookpro16' ? 'MacBookPro16' : k === 'grokbotbox' || k === 'box' ? 'GrokBotBox' : m || k); }
+  /** #8239 (Carlos, 14-12-2026): fuera los suelos de r227 (100 k por app) y r229 (250 k por agente y GrokBot abierto).
+   *  Los relojes enseñan SOLO tokens medidos: una app abierta y parada aporta 0, y un agente sin medición es «sin dato». */
   function superficieViva(x) {
     if (!x || !x.maquina || (x.fuente !== 'pulso' && x.fuente !== 'latido')) return false;
     if (x.tipo === 'app') return true;
     return x.tipo === 'cli' && Object.prototype.hasOwnProperty.call(x, 'sesion');
   }
-  function appsAbiertas(trab) {
-    var vistas = {}, porMaq = {}, nombres = {};
-    var apunta = function (maq, clave) {
-      var k = claveMaq(maq); if (!k) return;
-      nombres[k] = nombreMaq(k, maq);
-      var id = k + '|' + clave;
-      if (vistas[id]) return; vistas[id] = 1; porMaq[k] = (porMaq[k] || 0) + 1;
-    };
-    ((trab && trab.tarjetas) || []).forEach(function (t) {
-      (t.superficies || []).forEach(function (x) {
-        if (!superficieViva(x)) return;
-        apunta(x.maquina, x.tipo === 'app' ? 'app:' + String(x.app || '').toLowerCase() : 'cli:' + String(x.sesion || t.agente || '').toLowerCase());
-      });
-    });
-    ((trab && trab.appsGrokBot) || []).forEach(function (a) { if (a && a.maquina && a.fuente === 'app') apunta(a.maquina, 'app:grokbot'); });
-    var detectadas = 0, n = 0, out = {}, base = {};
-    Object.keys(porMaq).forEach(function (k) { detectadas += porMaq[k]; });
-    Object.keys(PILARES).forEach(function (k) { if (!porMaq[k]) return; base[PILARES[k]] = porMaq[k] < BASE_PILAR; out[PILARES[k]] = Math.max(BASE_PILAR, porMaq[k]); });
-    Object.keys(porMaq).forEach(function (k) { if (!PILARES[k]) out[nombres[k]] = (out[nombres[k]] || 0) + porMaq[k]; });
-    Object.keys(out).forEach(function (m) { n += out[m]; });
-    return { n: n, suelo: n * SUELO_POR_APP, porMaquina: out, detectadas: detectadas, base: base };
+  /** ¿Falta la medición de esta fila? (sin fila, sin datos hoy o sin pulso fresco). Los consejeros de Cloudflare solo
+   *  pulsan cuando gastan: su silencio es 0 medido, no «sin dato». */
+  function sinDato(a) {
+    if (!a || a.sinDatos) return true;
+    if (esFilaConsejeros(a)) return false;
+    if (a.conRetraso) return !!a.stale;
+    return !!a.stale || a.tokHora == null;
   }
-  /** r229 (Carlos, 21-11 20:50: «le vamos a sumar 250.000 tokens por cada GrokBot Abierto … y en los agentes del primer
-   *  reloj cada agente también vale 250.000 tokens … la diferencia será si hay consejeros o no ejecutandose»).
-   *  Agentes abiertos: los DeepAgents con su app abierta en su Mac según assets/deepagents-estado.js (la MISMA fuente que
-   *  «Agentes (trabajando/abiertos)»: pulso fresco del Mac o latido vivo de la app), si está cargado; si no, cada ficha de
-   *  agente con una app Claude o Codex abierta con señal fresca. GrokBot abiertos: appsGrokBot de /api/flota/trabajando con
-   *  fuente «app» (proceso de la app GrokBot visto por el pulso del Mac), uno por Mac y cuenta; sin esa lista, la app
-   *  GrokBot de las fichas de consejero. Nada sin señal real.
-   *  → { agentes: [nombres], nAgentes, sueloAgentes, grokbots: [{maquina, cuenta}], nGrokBot, sueloGrokBot } */
-  var SUELO_AGENTE = 250000, SUELO_GROKBOT = 250000;
-  function suelos(trab, dae) {
-    var ag = [], gb = [], vistos = {};
-    var ts = (trab && trab.tarjetas) || [];
-    if (dae && dae.resumen && dae.contadores && ts.length) {
-      dae.resumen(ts, null).forEach(function (a) { if (a && a.abierto && a.abierto.estado === 'verde') ag.push(a.visible || a.agente); });
+  /** Agentes abiertos ahora (los DeepAgents de assets/deepagents-estado.js o, sin él, las fichas con app Claude o Codex
+   *  viva) y cuáles de ellos no tienen medición → { abiertos: [nombres], sinDato: [nombres] }. Solo informa: no suma nada. */
+  function cobertura(trab, dae, porAgente) {
+    var ab = [], ts = (trab && trab.tarjetas) || [];
+    if (dae && dae.resumen && ts.length) {
+      dae.resumen(ts, null).forEach(function (a) { if (a && a.abierto && a.abierto.estado === 'verde') ab.push(a.visible || a.agente); });
     } else {
       ts.forEach(function (t) {
         if (!t || t.grupo === 'consejeros' || t.consejero) return;
-        var ok = (t.superficies || []).some(function (x) { return superficieViva(x) && x.tipo === 'app' && /^(claude|codex)$/i.test(String(x.app || '')); });
-        if (ok) ag.push(t.agente);
+        if ((t.superficies || []).some(function (x) { return superficieViva(x) && x.tipo === 'app' && /^(claude|codex)$/i.test(String(x.app || '')); })) ab.push(t.agente);
       });
     }
-    var apuntaGB = function (maq, cuenta) { var k = claveMaq(maq) + '|' + String(cuenta || ''); if (!claveMaq(maq) || vistos[k]) return; vistos[k] = 1; gb.push({ maquina: nombreMaq(claveMaq(maq), maq), cuenta: cuenta || null }); };
-    var lista = trab && trab.appsGrokBot;
-    if (Array.isArray(lista) && lista.length) lista.forEach(function (a) { if (a && a.maquina && a.fuente === 'app') apuntaGB(a.maquina, a.cuenta); });
-    else ts.forEach(function (t) {
-      if (!t || !(t.grupo === 'consejeros' || t.consejero)) return;
-      (t.superficies || []).forEach(function (x) { if (superficieViva(x) && x.tipo === 'app' && /^grokbot$/i.test(String(x.app || ''))) apuntaGB(x.maquina, null); });
-    });
-    var vistosMaq = {};
-    gb = gb.filter(function (g) { if (g.cuenta) return true; if (vistosMaq[g.maquina]) return false; vistosMaq[g.maquina] = 1; return true; });
-    return { agentes: ag, nAgentes: ag.length, sueloAgentes: ag.length * SUELO_AGENTE, grokbots: gb, nGrokBot: gb.length, sueloGrokBot: gb.length * SUELO_GROKBOT };
+    return { abiertos: ab, sinDato: ab.filter(function (n) { return sinDato(filaDe(porAgente, n)); }) };
   }
   /** r229: fila de consumo de los consejeros (motor Cloudflare) frente a la de un agente. */
   function esFilaConsejeros(a) { return !!a && /^consejeros\b/i.test(String(a.agente || '')); }
   /** r227: ¿la ficha tiene una app o sesión abierta (señal fresca) aunque esté parada? (para «abierta», distinto de parado) */
   function conAppAbierta(t) { return ((t && t.superficies) || []).some(superficieViva); }
   function nombreProyecto(p) { return p === OTROS ? 'otros (sin proyecto)' : p; }
-  var api = { agenteUnicoActivo: agenteUnicoActivo, proyectoUnicoActivo: proyectoUnicoActivo, proyectosActivos: proyectosActivos, proyectoRotando: proyectoRotando, ordenarProyectos: ordenarProyectos, proyectoPorDefecto: proyectoPorDefecto, elegirProyecto: elegirProyecto, elegirAgente: elegirAgente, nombreProyecto: nombreProyecto, estadoFila: estadoFila, colorMargen: colorMargen, notaOrquestador: notaOrquestador, agentesConConocidos: agentesConConocidos, filaDe: filaDe, actividad: actividad, respaldo: respaldo, lineasRespaldo: lineasRespaldo, appsAbiertas: appsAbiertas, conAppAbierta: conAppAbierta, suelos: suelos, esFilaConsejeros: esFilaConsejeros, SUELO_AGENTE: SUELO_AGENTE, SUELO_GROKBOT: SUELO_GROKBOT, SUELO_POR_APP: SUELO_POR_APP };
+  var api = { agenteUnicoActivo: agenteUnicoActivo, proyectoUnicoActivo: proyectoUnicoActivo, proyectosActivos: proyectosActivos, proyectoRotando: proyectoRotando, ordenarProyectos: ordenarProyectos, proyectoPorDefecto: proyectoPorDefecto, elegirProyecto: elegirProyecto, elegirAgente: elegirAgente, nombreProyecto: nombreProyecto, estadoFila: estadoFila, colorMargen: colorMargen, notaOrquestador: notaOrquestador, agentesConConocidos: agentesConConocidos, filaDe: filaDe, actividad: actividad, respaldo: respaldo, conAppAbierta: conAppAbierta, cobertura: cobertura, sinDato: sinDato, esFilaConsejeros: esFilaConsejeros };
   root.ConsumosElegir = api;
 })(typeof window !== 'undefined' ? window : globalThis);

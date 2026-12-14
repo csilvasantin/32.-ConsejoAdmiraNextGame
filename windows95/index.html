@@ -1711,6 +1711,10 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 #stage.theme-matrix .rundlg .run-fb{color:#ff8080}
 #stage.theme-matrix .mi:hover,#desktop.theme-matrix .mi:hover,
 #stage.theme-matrix .mi.hl,#desktop.theme-matrix .mi.hl{background:#005a22;color:#d8ffe6}
+#rundlg{display:flex!important;flex-direction:column;box-sizing:border-box;overflow:hidden}
+#rundlg[style*="display: none"],#rundlg[style*="display:none"]{display:none!important}
+#rundlg > .body{flex:1 1 auto;min-height:0;overflow:auto}
+#rundlg > .acts{flex:none}
 .rundlg .run-input{flex:1;height:22px;border:0;padding:2px 5px;font:13px/16px "Lucida Console","Courier New",monospace;background:#fff;color:#000;caret-color:#000;-webkit-user-select:text;user-select:text;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 #stage.theme-matrix .rundlg .run-input,#desktop.theme-matrix .rundlg .run-input,
 #stage.theme-matrix input[type="text"],#desktop.theme-matrix input[type="text"]{background:#000;color:#33ff66;caret-color:#33ff66;-webkit-text-fill-color:#33ff66;font:13px/16px "Lucida Console","Courier New",monospace;box-shadow:inset 0 0 0 1px #145c28,0 0 0 1px #003814}
@@ -6791,8 +6795,31 @@ function crtRuntime(){
   }
   return {isOn:isOn,set:set};
 }
+/* Ejecutar (14-dic-2026, Carlos desde AdmiraNeXT03): el gestor común de ventanas (13-dic) añadió «_» Minimizar a Ejecutar.
+   Minimizado (o escondido por «mostrar escritorio» / «Ocultar» de NeXTSTEP) el diálogo seguía en el DOM con display:none y
+   RUNDLG apuntando a él: Inicio → Ejecutar… solo le daba el foco y no pasaba nada. Ahora se restaura, en todas las skins. */
+function runDlgRestaurar(w){
+  if(!w) return;
+  var t=TASKS.rundlg;
+  if(t&&t.min) toggleTask('rundlg');
+  if(w.style.display==='none'||getComputedStyle(w).display==='none') w.style.display=w.getAttribute('data-display')||'block';
+  if(t) t.min=false;
+}
+/* El diálogo creció (lista de asistentes + skins) y Aceptar/Cancelar quedaban bajo la barra de tareas o fuera del escritorio.
+   Se limita su alto al del escritorio: el cuerpo hace scroll y los botones siguen a la vista. */
+function runDlgEncajar(w){
+  if(!w||!w.isConnected) return;
+  var deskH=(desk&&desk.clientHeight)||DESK_H;
+  w.style.maxHeight=Math.max(160,deskH-12)+'px';
+  var top=parseInt(w.style.top,10)||0;
+  var h=w.offsetHeight;
+  if(top+h>deskH-4) top=deskH-h-4;
+  if(top<4) top=4;
+  w.style.top=Math.round(top)+'px';
+}
 function openRunDlg(){
-  if(RUNDLG){ focusWin(RUNDLG); try{ qs('input',RUNDLG).select(); }catch(e){} return; }
+  if(RUNDLG&&!RUNDLG.isConnected) RUNDLG=null;
+  if(RUNDLG){ runDlgRestaurar(RUNDLG); runDlgEncajar(RUNDLG); focusWin(RUNDLG); try{ qs('input',RUNDLG).select(); }catch(e){} return; }
   var w=document.createElement('div'), key='rundlg'; w.className='win dlg rundlg'; w.id=key; w.style.width='500px';
   w.innerHTML='<div class="tb"><span class="t">Ejecutar</span><span class="x gap">×</span></div>'
     +'<div class="body" style="display:block;padding:10px 10px 4px"><div class="msg run-asist">'
@@ -6870,7 +6897,9 @@ function openRunDlg(){
   inp.addEventListener('input',function(){ var fb=qs('[data-run-fb]',w); if(fb){ fb.hidden=true; fb.classList.remove('run-ok'); } });
   if(window.XpaceOSOS&&typeof window.XpaceOSOS.run==='function'){ try{ window.XpaceOSOS.run(w,inp,ok); }catch(e){} }   /* XpaceOS ronda 2: autocompletado y skins */
   addTask(key,'Ejecutar','info',[w]); makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); });
-  focusWin(w); setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },30);
+  runDlgEncajar(w);
+  focusWin(w); setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} runDlgEncajar(w); },30);
+  setTimeout(function(){ runDlgEncajar(w); },160);   /* tras el autocompletado de XpaceOS, que recoloca el diálogo */
 }
 function closeDialogs(){ Object.keys(DLGS).forEach(function(k){ var w=DLGS[k]; if(w&&w.id) removeTask(w.id); if(w&&w.parentNode) w.parentNode.removeChild(w); delete DLGS[k]; }); closeShutdownDlg(); if(typeof napProgressHide==='function') napProgressHide(); }
 

@@ -20,6 +20,7 @@ import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero, TAG_IDEA, MAX_IDEAS, ideasEnOrden, altaDePieza, ordenPieza, soloIdeasAMano } from "../../../win95-emision-lib.mjs";
 import { leerIndice } from "./ideas-tag.js";
+import { tagEntrenoConsejero } from "../../../win95-entrenar-lib.mjs";
 import { KV_KEY as TAGS_KEY, normalizarEstado as normalizarTags, extrasDe } from "../../../win95-idea-tags-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
@@ -140,10 +141,18 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     try { tag = tagConsejero(new URL(request.url).searchParams.get("tag")); } catch { tag = null; }
     if (!tag) return json({ ok: false, error: "tag" }, 400);
     try {
+      // Carlos, 14-dic-2026: los otros 6 ventiladores ponen los vídeos del Stock con #entreno<Nombre> (#entrenoJobs, #entrenoWoz…).
+      const entreno = tagEntrenoConsejero(tag);
+      let piezasEntreno = [];
+      try { piezasEntreno = videosEntreno(await leerIndice(f), entreno); } catch { piezasEntreno = []; }
+      if (piezasEntreno.length) {
+        return json({ ok: true, screen: SCREEN, lista: "entreno", tag, tagEntreno: entreno, fuente: "stock-entreno", playlist: piezasEntreno, total: piezasEntreno.length, at: new Date().toISOString() });
+      }
+      // Sin vídeos #entreno<Nombre>: la playlist por hashtag de siempre (compatibilidad).
       const t = await leerTag(tag, f);
       const sv = soloVideoImagen([t]);
       const playlist = playlistUnica(sv.tags);
-      return json({ ok: true, screen: SCREEN, lista: "entreno", tag, tags: sv.tags, playlist, total: playlist.length, audioOmitido: sv.omitidas, at: new Date().toISOString() });
+      return json({ ok: true, screen: SCREEN, lista: "entreno", tag, tagEntreno: entreno, fuente: "hashtag", tags: sv.tags, playlist, total: playlist.length, audioOmitido: sv.omitidas, at: new Date().toISOString() });
     } catch (e) {
       return json({ ok: false, error: "admira.tv no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
     }
@@ -177,4 +186,20 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     const name = e && e.name ? e.name : "error";
     return json({ ok: false, error: "admira.tv no contesta (" + name + ")" }, 502);
   }
+}
+
+/** Vídeos del Stock con la etiqueta #entreno<Nombre>, del más nuevo al más antiguo. */
+function videosEntreno(items, entreno) {
+  if (!entreno) return [];
+  const k = entreno.toLowerCase();
+  const lista = (Array.isArray(items) ? items : []).filter((it) => it && !it.oculto && Array.isArray(it.tags)
+    && it.tags.some((t) => String(t).replace(/^#/, "").toLowerCase() === k)
+    && /^(video|capsula)$/i.test(String(it.type || "")) && /\.(mp4|webm|mov)(\?|$)/i.test(String(it.url || "")));
+  lista.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const out = [], vistos = new Set();
+  for (const it of lista) {
+    const pz = piezaPublica({ id: it.id, titulo: it.title || it.prompt || "", tipo: "video", url: it.url, num: it.num, miniatura: it.thumbnail });
+    if (pz && pz.id && !vistos.has(pz.id)) { vistos.add(pz.id); out.push(pz); }
+  }
+  return out.slice(0, 72);
 }

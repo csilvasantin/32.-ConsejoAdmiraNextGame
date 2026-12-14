@@ -62,8 +62,9 @@ test('GET /api/win95/emision?lista=entreno&tag=csilva: solo hashtags de consejer
   assert.equal(d.lista, 'entreno'); assert.equal(d.tag, 'csilva'); assert.equal(d.total, 2);
   assert.deepEqual(d.playlist.map((p) => p.id), ['1796900444446-lujij3', 'img1']);
   assert.equal(d.audioOmitido, 1);
-  assert.deepEqual(calls.map((u) => new URL(u).searchParams.get('tag')), ['csilva']);
-  assert.equal(new URL(calls[0]).searchParams.get('screen'), 'virtual-win95');
+  assert.deepEqual(calls.filter((u) => !u.includes('stock/index.json')).map((u) => new URL(u).searchParams.get('tag')), ['csilva']);
+  assert.equal(d.fuente, 'hashtag'); assert.equal(d.tagEntreno, 'entrenoSilva');
+  assert.equal(new URL(calls.find((u) => !u.includes('stock/index.json'))).searchParams.get('screen'), 'virtual-win95');
   r = await api.onRequestGet({ request: req('?lista=entreno&tag=sjobs'), env: e, fetch: fake });
   d = await r.json(); assert.equal(d.ok, true); assert.equal(d.total, 0); assert.deepEqual(d.playlist, []);
   r = await api.onRequestGet({ request: req('?lista=entreno&tag=sjobs'), env: e, fetch: async () => { throw new Error('caído'); } });
@@ -90,14 +91,16 @@ test('escena de entreno: principal = retrato, 6 ventiladores con una pieza cada 
   assert.equal(U.rondas(13), 3); assert.equal(U.rondas(6), 1); assert.equal(U.rondas(0), 1);
   const ronda = (r) => [2, 3, 4, 5, 6, 7].map((n) => U.escenaEntreno(m, c, piezas(13), r).ids[String(n)][0]);
   assert.deepEqual(ronda(0), ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
-  assert.deepEqual(ronda(1), ['p6', 'p7', 'p8', 'p9', 'p10', 'p11']);
-  assert.deepEqual(ronda(2), ['p12', 'p0', 'p1', 'p2', 'p3', 'p4']);
+  // t172u (14-dic-2026): con más de 6 cada ventilador lleva su lista y avanza al acabar su vídeo; la ronda ya no manda.
+  assert.deepEqual(ronda(1), ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+  assert.deepEqual(ronda(2), ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+  assert.deepEqual(U.escenaEntreno(m, c, piezas(13)).ids['2'], ['p0', 'p6', 'p12']);
   // vacío: estado vacío claro, los ventiladores repiten el retrato, nada se rompe
   e = U.escenaEntreno(m, c, []);
   for (let n = 1; n <= 7; n++) assert.deepEqual(e.ids[String(n)], [c.retrato]);
   assert.match(U.textoContenidos(c, { ok: true, total: 0 }), /Sin contenidos con #csilva todavía/);
   assert.match(U.textoContenidos(c, { ok: false, error: 'sesion' }), /No se pudo leer la playlist #csilva/);
-  assert.match(U.textoContenidos(c, { ok: true, total: 13 }), /13 contenidos con #csilva.*6 en 6/);
+  assert.match(U.textoContenidos(c, { ok: true, total: 13 }), /13 contenidos con #csilva.*cuando acaba su vídeo/);
   // sin retrato en el Stock: los 7 ventiladores en contenido; sin contenido tampoco hay escena
   const cook = U.consejeroEntreno('Howard Schultz');
   assert.equal(cook.retrato, null);
@@ -128,7 +131,7 @@ test('Entreno: el consejero puede ir a CUALQUIERA de los 7 ventiladores y los ot
   // por defecto, el principal (1); con rotación el consejero no se mueve
   assert.deepEqual(U.escenaEntreno(m, c, piezas(2)).ids['1'], [c.retrato]);
   assert.deepEqual(U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids['4'], [c.retrato]);
-  assert.deepEqual([1, 2, 3, 5, 6, 7].map((n) => U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids[String(n)][0]), ['p6', 'p7', 'p8', 'p9', 'p10', 'p11']);
+  assert.deepEqual([1, 2, 3, 5, 6, 7].map((n) => U.escenaEntreno(m, c, piezas(13), 1, null, 4).ids[String(n)][0]), ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
   // sin retrato: los 7 en contenido, da igual el ventilador
   assert.equal(U.ventiladoresContenido(U.consejeroEntreno('Howard Schultz'), 4).length, 7);
 });

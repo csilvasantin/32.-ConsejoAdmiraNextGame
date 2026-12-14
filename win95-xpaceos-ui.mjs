@@ -690,11 +690,32 @@ function enlazarAyuda(r,area) {
     r.removeAttribute("title");
     r.setAttribute("aria-describedby",ayuda.id);
     if(ayuda.textContent!==r.dataset.info) ayuda.textContent=r.dataset.info;
+    // La ayuda se comparte entre equipos. Solo el navegador aporta una
+    // copia ampliada del escritorio, con la proporción real de Win95.
+    const escritorio=r.querySelector(".xo-espejo img");
+    const copia=ayuda.querySelector("img");
+    if(escritorio && !copia) {
+      const escenario=r.closest("#stage");
+      const w=escenario.clientWidth, h=escenario.clientHeight;
+      const escala=Math.min(1,256/w,area.clientWidth*0.49/w,(area.clientHeight-24)/h);
+      if(escala>0 && Number.isFinite(escala)) {
+        const imagen=escritorio.cloneNode(false);
+        imagen.alt="";
+        imagen.width=Math.round(w*escala);
+        imagen.height=Math.round(h*escala);
+        ayuda.prepend(imagen);
+      }
+    } else if(!escritorio) copia?.remove();
     const a=area.getBoundingClientRect(), k=a.width/area.clientWidth||1;
     const x=ev.clientX==null?r.offsetLeft:(ev.clientX-a.left)/k;
     const y=ev.clientY==null?r.offsetTop:(ev.clientY-a.top)/k;
-    ayuda.style.left=Math.max(3,Math.min(x+12,area.clientWidth-ayuda.offsetWidth-5))+"px";
-    ayuda.style.top=Math.max(3,y+22+ayuda.offsetHeight>area.clientHeight-5?y-ayuda.offsetHeight-9:y+22)+"px";
+    const derecha=area.clientWidth-ayuda.offsetWidth-5;
+    const abajo=area.clientHeight-ayuda.offsetHeight-5;
+    const izquierda=x-ayuda.offsetWidth-12;
+    const lado=x+12>derecha && izquierda>=3 ? izquierda : Math.min(x+12,derecha);
+    const arriba=escritorio ? y-ayuda.offsetHeight/2 : y+22>abajo ? y-ayuda.offsetHeight-9 : y+22;
+    ayuda.style.left=Math.max(3,lado)+"px";
+    ayuda.style.top=Math.max(3,Math.min(arriba,abajo))+"px";
   }
   for(const t of ["pointerenter","pointermove","focus"])r.addEventListener(t,mostrar);
   for(const t of ["pointerleave","pointerdown","blur"])r.addEventListener(t,ocultar);
@@ -721,7 +742,15 @@ function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
     identificar(r,e);
     if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && r.isConnected) {
       const actualizar=montarEspejo(r,num[e.id]);
-      if(vista) vista.espejo=actualizar;
+      if(vista) vista.espejo=()=>{
+        actualizar?.();
+        if(!r.hasAttribute("aria-describedby"))return;
+        const copia=area.querySelector(".xo-ayuda img");
+        if(copia) {
+          const img=r.querySelector(".xo-espejo img");
+          if(img && img.src!==copia.src) copia.src=img.src;
+        }
+      };
       actualizar?.();
       identificar(r,e,"Escritorio de Win95");
     }

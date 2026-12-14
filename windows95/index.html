@@ -1516,9 +1516,13 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-tv[data-estado=solicitado]::before{background:#ffbf00}
 #xpw .xo-ayuda{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:min(330px,90%);overflow-wrap:anywhere;box-sizing:border-box;padding:4px 7px;background:#ffffe1;color:#111;border:1px solid #222;box-shadow:2px 2px #0005;font:12px/16px Tahoma,Arial,sans-serif;white-space:pre-line}
 #xpw .xo-aviso-orden{padding:3px 6px;background:#ffffe1;color:#111;border:1px solid #808080;overflow-wrap:anywhere}
-#xpw .xo-espejo{position:absolute;inset:0;pointer-events:none;background:#008080;overflow:hidden}
+#xpw .xo-ayuda:has(>img){display:flex;align-items:center;gap:9px;max-width:min(460px,94%)}
+#xpw .xo-ayuda>img{display:block;flex:none;box-shadow:0 0 0 1px #555}
+#xpw .xo-espejo{container-type:size;position:absolute;inset:0;pointer-events:none;background:#008080;overflow:hidden}
 #xpw .xo-espejo img{display:block;width:100%;height:100%;object-fit:fill}
-#xpw .xo-espejo span{position:absolute;left:2px;top:2px;display:flex;align-items:center;gap:4px;padding:1px 4px;background:#000b;color:#fff;font:bold 10px/13px Tahoma,Arial,sans-serif;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden}
+#xpw .xo-espejo span{position:absolute;left:50%;transform:translateX(-50%);top:2px;display:none;align-items:center;gap:4px;padding:1px 4px;background:#000b;color:#fff;font:bold 10px/13px Tahoma,Arial,sans-serif;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden}
+@container (min-width:96px) and (min-height:44px){#xpw .xo-espejo span{display:flex}}
+#xpw .xo-el.xo-mini .xo-num{font-size:10px;line-height:1}
 #xpw .xo-espejo span svg{width:12px;height:12px;flex:none}
 #xpw .xo-el.xo-mini .xo-quitar{display:none}
 .xo-gemelo{width:min(1120px,96vw);height:min(820px,94vh);max-width:96vw;max-height:94vh;box-sizing:border-box;padding:4px;margin:auto;background:#c0c0c0;color:black;border:0;box-shadow:inset 1px 1px #fff,inset -2px -2px #111,4px 5px 15px #0006;font:12px Tahoma,Arial,sans-serif}
@@ -18258,7 +18262,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261214-iot6';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261214-iot7';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

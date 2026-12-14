@@ -1,85 +1,64 @@
-// r227 (Carlos, 21-11-2026): «minimo 100k por cada aplicación abierta de agentes y de consejeros y siempre va a haber
-// minimo 6 … los consejeros actuales y los leyendas en MacStudio y MacMini y los 2 DeepAgents en el MacStudio y los 2
-// DeepAgents en MacMini».
+// #8239 (Carlos, 14-12-2026): el cuadro daba 1,0 M tokens/hora con todos parados (250 k por agente abierto, r229) y sumaba
+// 1 M fijo a «tokens hoy» (r254). Sustituye a r227/r229: solo tokens medidos; parado = 0; sin medición = «sin dato».
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { proyectosDePulso, agentesDePulso } from "./consumos-pulso-lib.mjs";
 
-const ctx = {}; vm.createContext(ctx);
-vm.runInContext(readFileSync(new URL("./assets/consumos-velocimetro-elegir.js", import.meta.url), "utf8"), ctx);
-const E = ctx.ConsumosElegir;
-const sup = (maquina, tipo, extra) => ({ tipo, maquina, fuente: "pulso", ...extra });
+const lee = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+const c = {}; vm.createContext(c);
+vm.runInContext(lee("./assets/consumos-velocimetro-elegir.js"), c);
+vm.runInContext(lee("./assets/deepagents-estado.js"), c);
+const E = c.ConsumosElegir;
+const app = (maquina, a) => ({ tipo: "app", maquina, app: a, fuente: "pulso" });
+const trab = { tarjetas: [
+  { agente: "Trinity", grupo: "agentes", superficies: [app("MacStudio", "Codex")] },
+  { agente: "Neo", grupo: "agentes", superficies: [app("MacStudio", "Claude")] },
+  { agente: "Oráculo", grupo: "agentes", superficies: [app("MacMini", "Codex")] },
+  { agente: "Morfeo", grupo: "agentes", superficies: [app("MacMini", "Claude")] },
+  { agente: "Jobs", grupo: "consejeros", superficies: [app("MacStudio", "GrokBot")] },
+] };
 
-test("apps abiertas: una por Mac y app (o sesión CLI); pilares con sus 4 de base mientras estén en línea", () => {
-  const trab = {
-    tarjetas: [
-      { agente: "Trinity", superficies: [sup("MacStudio", "app", { app: "Codex" }), sup("MacBookPro16", "cli", { sesion: "trinity" })] },
-      { agente: "Neo", superficies: [sup("MacStudio", "app", { app: "Claude" }), { tipo: "app", maquina: "MacBook Pro 16", app: "Claude", fuente: "latido" }] },
-      { agente: "Jobs", superficies: [{ tipo: "asistente", maquina: null, fuente: "mapa" }, sup("MacStudio", "app", { app: "GrokBot" })] },
-      { agente: "Wozniak", superficies: [sup("MacStudio", "app", { app: "GrokBot" })] },
-      { agente: "Morfeo", superficies: [sup("MacMini", "app", { app: "Claude" })] },
-      { agente: "Smith", superficies: [sup("MacMini", "cli", { sesion: "smith" })] },
-      // la sesión «siempre viva» de Merovingio sin latido propio (sin sesión) no cuenta
-      { agente: "Merovingio", superficies: [{ tipo: "cli", maquina: "GrokBotBox", runtime: "GrokBot CLI", fuente: "latido" }] },
-    ],
-    appsGrokBot: [{ maquina: "MacStudio", fuente: "app" }, { maquina: "MacMini", fuente: "desconocida" }],
-  };
-  const a = E.appsAbiertas(trab);
-  assert.equal(a.porMaquina.MacStudio, 4, "3 detectadas (Codex, Claude, GrokBot) → base 4");
-  assert.equal(a.porMaquina.MacMini, 4, "2 detectadas → base 4");
-  assert.equal(a.porMaquina.MacBookPro16, 2);
-  assert.equal(a.porMaquina.GrokBotBox, undefined);
-  assert.equal(a.n, 10);
-  assert.equal(a.suelo, 1000000);
-});
-
-test("pilares apagados (sin ninguna señal) no cuentan: 0 de verdad", () => {
-  const a = E.appsAbiertas({ tarjetas: [{ agente: "Neo", superficies: [{ tipo: "app", maquina: "MacStudio", app: "Claude", fuente: "mapa" }] }], appsGrokBot: [] });
-  assert.equal(a.n, 0); assert.equal(a.suelo, 0);
-  assert.equal(E.appsAbiertas(null).n, 0);
-});
-
-// r229 (Carlos, 21-11 20:50): 250 k por agente abierto (reloj 1) y además 250 k por GrokBot abierto (reloj 2), + medido.
-test("relojes del total: reloj 1 = agentes × 250 k + medido de agentes; reloj 2 = + GrokBot × 250 k + medido de consejeros", () => {
-  const js = readFileSync(new URL("./assets/consumos-velocimetro.js", import.meta.url), "utf8");
-  assert.match(js, /var medido = mA\.total \+ mC\.total, total = sA \+ sG \+ medido, fuente;/);
-  assert.match(js, /var sA = su \? su\.sueloAgentes : 0, sG = su && conConsejeros \? su\.sueloGrokBot : 0;/);
-  assert.match(js, /var rF = ritmoTotal\(d, sin, false\);/);
-  assert.match(js, /var rT = ritmoTotal\(d \|\| \{\}, sin, true\);/);
-  assert.match(js, /tokHoy: d\.tokHoy != null \? Math\.round\(Number\(d\.tokHoy\)\) : null, fuente: fuente/);
-  assert.match(js, /if \(ev && ev\.detail && ev\.detail\.tarjetas\) TRAB = ev\.detail;/);
-});
-
-test("suelos: 4 DeepAgents abiertos (deepagents-estado) y GrokBot por Mac y cuenta con fuente «app»; sin señal no cuenta", () => {
-  const c = {}; vm.createContext(c);
-  vm.runInContext(readFileSync(new URL("./assets/consumos-velocimetro-elegir.js", import.meta.url), "utf8"), c);
-  vm.runInContext(readFileSync(new URL("./assets/deepagents-estado.js", import.meta.url), "utf8"), c);
-  const app = (maquina, a) => ({ tipo: "app", maquina, app: a, fuente: "pulso" });
-  const trab = {
-    tarjetas: [
-      { agente: "Trinity", grupo: "agentes", superficies: [app("MacStudio", "Codex")] },
-      { agente: "Neo", grupo: "agentes", superficies: [app("MacStudio", "Claude")] },
-      { agente: "Oráculo", grupo: "agentes", superficies: [app("MacMini", "Codex")] },
-      { agente: "Morfeo", grupo: "agentes", superficies: [app("MacMini", "Claude")] },
-      { agente: "Smith", grupo: "agentes", superficies: [{ tipo: "cli", maquina: "MacMini", sesion: "smith", fuente: "pulso" }] },
-      { agente: "Jobs", grupo: "consejeros", superficies: [app("MacStudio", "GrokBot")] },
-    ],
-    appsGrokBot: [{ maquina: "MacStudio", cuenta: "a@b.com", fuente: "app" }, { maquina: "MacMini", cuenta: "a@b.com", fuente: "app" }, { maquina: "MacBookPro16", cuenta: null, fuente: "desconocida" }],
-  };
-  for (const dae of [c.DeepAgentsEstado, null]) {
-    const s = c.ConsumosElegir.suelos(trab, dae);
-    assert.equal(s.nAgentes, 4); assert.equal(s.sueloAgentes, 1e6);
-    assert.equal(s.nGrokBot, 2); assert.equal(s.sueloGrokBot, 5e5);
+test("una app abierta no suma tokens: no queda ningún suelo por agente ni por GrokBot", () => {
+  for (const f of ["./assets/consumos-velocimetro.js", "./assets/consumos-velocimetro-elegir.js", "./assets/consumos-trabajando.js"]) {
+    assert.doesNotMatch(lee(f), /SUELO_|sueloAgentes|sueloGrokBot|250000|100000|× 250 k|250k\/h/, f);
   }
-  const nada = c.ConsumosElegir.suelos({ tarjetas: [], appsGrokBot: [] }, null);
-  assert.equal(nada.sueloAgentes + nada.sueloGrokBot, 0);
-  assert.equal(c.ConsumosElegir.esFilaConsejeros({ agente: "Consejeros (Cloudflare)" }), true);
-  assert.equal(c.ConsumosElegir.esFilaConsejeros({ agente: "Grok Bot (Consejo)" }), false);
+  assert.equal(E.suelos, undefined); assert.equal(E.appsAbiertas, undefined);
+  assert.match(lee("./assets/consumos-velocimetro.js"), /var total = mA\.total \+ mC\.total, fuente/);
 });
 
-test("Trabajando ahora (r246): app abierta = «conectado · 250k/h» (borde), sin contar como trabajando (punto)", () => {
-  const js = readFileSync(new URL("./assets/consumos-trabajando.js", import.meta.url), "utf8");
-  assert.match(js, /cifras\(g\.n, g\.tarjetas\)/);
-  assert.match(js, /T\('conectado', 'connected'\) \+ \(cuenta250 \? ' · 250k\/h' : ''\)/);
+test("parado con pulso = 0 medido; sin fila o sin pulso fresco = sin dato", () => {
+  assert.equal(E.sinDato({ agente: "Morfeo", tokHora: 0, tokHoy: 0, stale: false }), false);
+  assert.equal(E.sinDato({ agente: "Neo", tokHora: null, tokHoy: 900, stale: true }), true);
+  assert.equal(E.sinDato(null), true);
+  assert.equal(E.sinDato({ agente: "Consejeros (Cloudflare)", tokHora: null, stale: true }), false, "solo pulsan al gastar: silencio = 0");
+});
+
+test("cobertura: dice qué agentes abiertos no tienen medición, sin sumar nada", () => {
+  const filas = [{ agente: "Morfeo", tokHora: 0, stale: false }, { agente: "Oráculo", tokHora: 0, stale: false }, { agente: "Neo", tokHora: null, stale: true }];
+  for (const dae of [c.DeepAgentsEstado, null]) {
+    const co = E.cobertura(trab, dae, filas);
+    assert.equal(co.abiertos.length, 4);
+    assert.deepEqual([...co.sinDato].sort(), ["Neo", "Trinity"]);
+  }
+  assert.equal(E.cobertura(null, null, []).sinDato.length, 0);
+});
+
+test("proyectos: un Mac sin pulso hoy no mete en «hoy» sus tokens de otro día", () => {
+  const ahora = Date.parse("2026-12-14T10:40:00+01:00"), ayer = Date.parse("2026-12-13T00:11:42+01:00");
+  const docs = [
+    { maquina: "MacStudio", agentes: { Trinity: { motor: "codex", tokHoy: 83554, porProyecto: { otros: 83554 }, ultimoPulso: ayer, ultimoEvento: new Date(ayer).toISOString(), serie: [] } } },
+    { maquina: "MacMini", agentes: { Morfeo: { motor: "claude", tokHoy: 3756, porProyecto: { "admira.live": 3756 }, ultimoPulso: ahora - 20000, serie: [] } } },
+  ];
+  const p = proyectosDePulso(docs, ahora);
+  assert.deepEqual(p.map((x) => [x.proyecto, x.tokHoy]), [["admira.live", 3756]]);
+  assert.equal(p.reduce((s, x) => s + x.tokHoy, 0), agentesDePulso(docs, ahora).reduce((s, a) => s + a.tokHoy, 0), "Σ proyectos = Σ agentes");
+});
+
+test("ayer va en su propio recuadro, debajo de la lectura de hoy, en los dos relojes", () => {
+  const html = lee("./consumos.html");
+  const r = [...html.matchAll(/<div class="vel-lectura"><span class="vel-cifra"[\s\S]*?<div class="vel-ayer"><p class="odo-rotulo" id="(vel-(?:ag|proy)-rotulo)"[^>]*>Ayer · /g)].map((m) => m[1]);
+  assert.deepEqual(r, ["vel-ag-rotulo", "vel-proy-rotulo"]);
+  assert.equal((html.match(/class="odo"/g) || []).length, 2);
 });

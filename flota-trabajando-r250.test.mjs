@@ -66,7 +66,7 @@ test("grokbotPulso: cada Mac que informa de su Grok Bot (abierta o cerrada) y si
 
 test("HTML y velocímetro: #vel-gb entre reloj de Proyectos y su odómetro; rótulo «Ayer · total tokens» se conserva", () => {
   const html = readFileSync(new URL("./consumos.html", import.meta.url), "utf8");
-  assert.match(html, /<div class="vel-dial-svg"><\/div><div class="vel-da vel-gb" id="vel-gb"[^>]*><\/div><div class="odo" title="Total de tokens de ayer/);
+  assert.match(html, /<div class="vel-dial-svg"><\/div><div class="vel-da vel-gb" id="vel-gb"[^>]*><\/div><\/div>[\s\S]*?<div class="vel-ayer">[\s\S]*?<div class="odo" title="Total de tokens de ayer/);
   assert.match(html, /id="vel-proy-rotulo"[^>]*>Ayer · total tokens</);
   const js = readFileSync(new URL("./assets/consumos-velocimetro.js", import.meta.url), "utf8");
   assert.match(js, /pfx === 'vg1' \|\| pfx === 'vg2' \? '' :/);

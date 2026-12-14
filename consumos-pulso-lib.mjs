@@ -368,6 +368,7 @@ export function proyectosDePulso(docs, ahora) {
   const acc = {};
   const de = (proy) => acc[proy] || (acc[proy] = { proyecto: proy, tokHoy: 0, tokHora: null, tokUltimos15min: 0, tokUltimaHora: null, agentes: [] });
   for (const doc of docs || []) for (const a of Object.values((doc && doc.agentes) || {})) {
+    if (!deHoy(a, ahora)) continue; // #8239: mismo filtro que agentesDePulso; un Mac sin pulso hoy metía los tokens de ayer en «hoy»
     const serie = (a.serie || []).slice().sort((x, y) => x[0] - y[0]);
     const m = medirAgente(a, ahora);
     const hoy = a.porProyecto && typeof a.porProyecto === "object" ? a.porProyecto : { otros: Number(a.tokHoy) || 0 };

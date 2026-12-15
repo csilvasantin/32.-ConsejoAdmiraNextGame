@@ -4432,6 +4432,7 @@ function applyDeskMetrics(){
 }
 function clampAllWindows(){
   if(typeof desk==='undefined'||!desk) return;
+  if(callaoPendiente) openCallaoCityLights();
   qsa('#desk > .win, #desk > .skin').forEach(function(el){
     if(!el||el.style.display==='none') return;
     if(el.classList.contains('max')){
@@ -4446,6 +4447,14 @@ function clampAllWindows(){
     }
     var w=el.offsetWidth||parseInt(el.style.width,10)||0;
     var h=el.offsetHeight||parseInt(el.style.height,10)||0;
+    if(el.id==='callaocitylights'){
+      if(DESK_W<240||DESK_H<180) return;
+      if(w<160||h<100){
+        w=Math.min(DESK_W-8,804); h=Math.min(DESK_H-8,604);
+        el.style.width=w+'px'; el.style.height=h+'px';
+        el.style.left=Math.floor((DESK_W-w)/2)+'px'; el.style.top=Math.floor((DESK_H-h)/2)+'px';
+      }
+    }
     if(w>DESK_W){ el.style.width=DESK_W+'px'; w=DESK_W; }
     if(h>DESK_H){ el.style.height=DESK_H+'px'; h=DESK_H; }
     el.style.left=Math.round(clampWinLeft(el.offsetLeft,w))+'px';
@@ -14427,8 +14436,11 @@ function startDemoShortcuts(){
     return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
   });
 }
+var callaoPendiente=false;
 function openCallaoCityLights(){
-  window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H);
+  // Al abrir el enlace en una pestaña aún oculta, Chrome puede informar de un escritorio de 1 × 0.
+  callaoPendiente=DESK_W<240||DESK_H<180;
+  if(!callaoPendiente) window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H);
 }
 function openStartDemo(d){
   if(!d) return;

@@ -22,6 +22,7 @@
 import { calcularVelocidad, partesDeHoy, serieAInstantaneas, unir, podar, tocaGuardar, escala, proyectoAhora, madrid, KEY_DIAS, anotarDia, cambiaLibro, corregirLibro, yokupPorDia, periodosTokens, diasPeriodo, tokHoyMonotono } from "../../../consumos-velocidad-lib.mjs";
 import { mezclar, appsGrokBot, grokbotPulso, superficiesDePulso, limitesDePulso, sinDatoDePulso, sinCorreos } from "../../../consumos-pulso-lib.mjs";
 import { sesionConsejero } from "../win95/ojos-remotos.js";
+import { KEY_HORAS, ESCRITURA_HORAS_MS, horasDelDia, anotarHoras } from "../../../consumos-horas-lib.mjs";
 import { leerPulsos } from "./pulso.js";
 import { volcarSiPendiente } from "../../../consejo-consumo-lib.mjs";
 import { KEY_HIST, anotarHistorico } from "../../../historico-lib.mjs";
@@ -84,9 +85,10 @@ export async function calcular({ env, fetchImpl }) {
   await volcarSiPendiente(env, ahora);
   const [d, docs, dMes, libroRaw, histRaw] = await Promise.all([leerYokup(fetchImpl || fetch), leerPulsos(store).catch(() => []), leerYokup(fetchImpl || fetch, FUENTE_MES, 600),
     store ? store.get(KEY_DIAS).catch(() => null) : null, store ? store.get(KEY_HIST).catch(() => null) : null]);
-  let yk = null, propias = [], deYokup = [];
+  let yk = null, propias = [], deYokup = [], nombresYk = {};
   if (d) {
     const { hoy, nombres } = partesDeHoy(d, ahora);
+    nombresYk = nombres;
     deYokup = serieAInstantaneas(d.serie, (k) => nombres[k] || k.split("|")[0]);
     if (store) {
       try { const raw = await store.get(KEY); const p = raw ? JSON.parse(raw) : null; if (Array.isArray(p)) propias = p; } catch (e) {}
@@ -127,7 +129,19 @@ export async function calcular({ env, fetchImpl }) {
   const periodos = { ...periodosTokens({ tokHoy: Number.isFinite(tokHoyFlota) ? tokHoyFlota : null, libro, sinDatoHoy, yokup: dMes ? yokupPorDia(dMes) : null,
     yokupDesde: dMes ? (() => { const x = new Date(diasPeriodo(ahora).hoy + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 61); return x.toISOString().slice(0, 10); })() : null, ahora }),
     fuentes: { hoy: "máximo monótono del día (tokHoy en vivo pulso + Cursor + Yokup, no inferior al libro KV " + KEY_DIAS + ")", pasado: "libro diario KV " + KEY_DIAS + " (máximo tokHoy de cada día); si falta, " + FUENTE_MES + " sin caché" }, yokupMes: dMes ? "ok" : "sin respuesta" };
-  const base = { grokbotApps: appsGrokBot(docs, ahora), grokbotPulso: grokbotPulso(docs, ahora), superficies: superficiesDePulso(docs, ahora), limites: limitesDePulso(docs, ahora), fuente: FUENTE, fuentePulso: "/api/consumos/pulso", sinDatoHoy, yokup: d ? "ok" : "sin respuesta", instantaneasKV: propias.length, instantaneasYokup: deYokup.length, almacen: store ? "kv" : "ninguno", generado: new Date(ahora).toISOString() };
+  // #8270: tokens por hora de hoy (misma fuente) para el Calendario de Win95; se guarda cada ≥ 5 min (KV consumos:horas:v1).
+  const incluidos = new Set((m.porAgente || []).filter((a) => /^partes Yokup/.test(a.metodo || "")).map((a) => a.agente));
+  const horasHoy = horasDelDia(docs, dia, ahora, d ? { serie: d.serie, nombres: nombresYk, incluidos } : null);
+  if (store && !m.sinDatos) {
+    let lh = null; try { const raw = await store.get(KEY_HORAS); lh = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (!lh || !lh[dia] || ahora - (lh[dia].ts || 0) >= ESCRITURA_HORAS_MS) {
+      let nuevo = anotarHoras(lh, dia, horasHoy, ahora);
+      const ayer = periodosTokens({ tokHoy: null, libro: null, ahora }).ayer.desde;
+      nuevo = anotarHoras(nuevo, ayer, horasDelDia(docs, ayer, ahora, null), ahora);
+      try { await store.put(KEY_HORAS, JSON.stringify(nuevo)); } catch (e) {}
+    }
+  }
+  const base = { horasHoy, grokbotApps: appsGrokBot(docs, ahora), grokbotPulso: grokbotPulso(docs, ahora), superficies: superficiesDePulso(docs, ahora), limites: limitesDePulso(docs, ahora), fuente: FUENTE, fuentePulso: "/api/consumos/pulso", sinDatoHoy, yokup: d ? "ok" : "sin respuesta", instantaneasKV: propias.length, instantaneasYokup: deYokup.length, almacen: store ? "kv" : "ninguno", generado: new Date(ahora).toISOString() };
   if (m.sinDatos) return { ok: false, sinDatos: true, conocidos: perfilesFlota(), tokHora: null, metodo: null, porAgente: [], pico24h: null, error: "ni pulso en tiempo real ni partes de Yokup", periodos, ...base };
   return { ok: true, ...m, tokHoy: tokHoyFlota, conocidos: perfilesFlota(), proyectoAhora: proyectoAhora(m.porProyecto), escalaMax: escala(Math.max(m.pico24h || 0, m.tokHora || 0)), periodos, ...base };
 }

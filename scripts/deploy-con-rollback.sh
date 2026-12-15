@@ -36,7 +36,7 @@ publicado_git() { curl -s --max-time 15 "$SITIO/version.json?nc=$RANDOM" | jq -r
 sano() {  # $1 = commit corto esperado
   local g a b
   g="$(publicado_git)"
-  a="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITIO/api/consumos/velocidad")"
+  a="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITIO/api/consumos/velocidad-publica")"
   b="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITIO/api/flota/trabajando")"
   echo "  verificación: version.json=$g (esperado ${1:0:7}) · velocidad=$a · trabajando=$b"
   [ "${FORZAR_FALLO:-0}" = 1 ] && { echo "  (FORZAR_FALLO=1: se da por fallida)"; return 1; }

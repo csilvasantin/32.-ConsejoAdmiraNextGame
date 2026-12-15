@@ -620,3 +620,34 @@ export function mezclar(yk, docs, ahora) {
     agentesConRetraso: conRet.map((a) => ({ agente: a.agente, retrasoS: a.retrasoS, datosHasta: a.datosHasta })), excluidosYokup,
   };
 }
+
+/** #8269: equipos que suelen medir y HOY no han mandado ningún pulso: su último pulso es de los 3 días anteriores
+ * (Madrid). Un equipo retirado (sin pulso desde hace más) no cuenta. → ["Neo, Trinity (MacStudio)", …] para la
+ * «medición parcial» del día y del libro diario. Sin contenido: solo nombres de agente y de equipo. */
+export const ESPERA_PULSO_MS = 3 * 24 * 3600 * 1000;
+export function sinDatoDePulso(docs, ahora) {
+  const out = [];
+  for (const doc of docs || []) {
+    if (!doc || !doc.maquina || !Number.isFinite(doc.ultimoPulso)) continue;
+    if (ahora - doc.ultimoPulso > ESPERA_PULSO_MS) continue;
+    const agentes = Object.entries(doc.agentes || {});
+    if (agentes.some(([, a]) => deHoy(a, ahora))) continue;
+    const nombres = [...new Set(agentes.map(([n]) => agenteVisible(n)))].sort();
+    out.push((nombres.length ? nombres.join(", ") + " " : "") + "(" + doc.maquina + ")");
+  }
+  return out.sort();
+}
+
+/** #8269: copia sin correos. Los campos email/correo salen a null y cualquier correo dentro de un texto se cambia por
+ * «cuenta de <dominio>». Para las respuestas HTTP de /api/consumos (regla: nunca correos de cuentas en una API). */
+const CORREO = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+export function sinCorreos(x) {
+  if (typeof x === "string") return x.replace(CORREO, (_, dom) => "cuenta de " + dom.toLowerCase());
+  if (Array.isArray(x)) return x.map(sinCorreos);
+  if (x && typeof x === "object") {
+    const o = {};
+    for (const [k, v] of Object.entries(x)) o[k] = /^(email|correo|mail)$/i.test(k) ? null : sinCorreos(v);
+    return o;
+  }
+  return x;
+}

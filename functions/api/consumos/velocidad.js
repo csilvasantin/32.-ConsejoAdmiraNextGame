@@ -15,9 +15,13 @@
  * r19: porProyecto:[{proyecto, tokHoy, tokHora, tokUltimos15min, maquinas}] (orden tokHoy) + proyectoTop, del desglose del pulso.
  * r23: conocidos:[{agente, maquina, modelo, cuentaId, plan, email}] (consumos-perfiles.mjs) para los desplegables.
  * r20: proyectoAhora = el que más quema AHORA (max tokHora; si todos a 0, max tokHoy) — el dial de proyecto lo sigue en auto.
+ * #8269 (15-dic-2026): SOLO con sesión de admira.live (cookie de la puerta o Google), 401 sin ella, y la respuesta SIN
+ * correos (sinCorreos). Para terceros sin sesión: /api/consumos/velocidad-publica (agregados saneados). sinDatoHoy =
+ * equipos que suelen medir y hoy no mandan pulso; se guarda en el libro diario para que AYER diga si fue parcial.
  */
-import { calcularVelocidad, partesDeHoy, serieAInstantaneas, unir, podar, tocaGuardar, escala, proyectoAhora, madrid, KEY_DIAS, anotarDia, yokupPorDia, periodosTokens, diasPeriodo, tokHoyMonotono } from "../../../consumos-velocidad-lib.mjs";
-import { mezclar, appsGrokBot, grokbotPulso, superficiesDePulso, limitesDePulso } from "../../../consumos-pulso-lib.mjs";
+import { calcularVelocidad, partesDeHoy, serieAInstantaneas, unir, podar, tocaGuardar, escala, proyectoAhora, madrid, KEY_DIAS, anotarDia, cambiaLibro, yokupPorDia, periodosTokens, diasPeriodo, tokHoyMonotono } from "../../../consumos-velocidad-lib.mjs";
+import { mezclar, appsGrokBot, grokbotPulso, superficiesDePulso, limitesDePulso, sinDatoDePulso, sinCorreos } from "../../../consumos-pulso-lib.mjs";
+import { sesionConsejero } from "../win95/ojos-remotos.js";
 import { leerPulsos } from "./pulso.js";
 import { volcarSiPendiente } from "../../../consejo-consumo-lib.mjs";
 import { KEY_HIST, anotarHistorico } from "../../../historico-lib.mjs";
@@ -49,13 +53,18 @@ async function leerYokup(fetchImpl, url = FUENTE, ttl = 60) {
 export async function onRequestGet(ctx) {
   const { request } = ctx;
   const origin = request.headers.get("Origin") || "";
+  // #8269: antes de la caché de borde (la caché es compartida: no puede saltarse la sesión).
+  const sesion = ctx.sesionImpl || sesionConsejero;
+  if (!(await sesion(request, ctx.env, ctx.fetchImpl).catch(() => false))) {
+    return json({ ok: false, error: "Inicia sesión en admira.live. Datos públicos sin cuentas: /api/consumos/velocidad-publica" }, 401, origin);
+  }
   let cache = null;
   const ck = new Request(new URL(request.url).origin + "/api/consumos/velocidad?_c=1");
   try { cache = typeof caches !== "undefined" && caches.default ? caches.default : null; } catch (e) {}
   if (cache && !ctx.fetchImpl) {
     try {
       const hit = await cache.match(ck);
-      if (hit) return json(await hit.json(), 200, origin);
+      if (hit) return json(sinCorreos(await hit.json()), 200, origin);
     } catch (e) {}
   }
   const cuerpo = await calcular(ctx);
@@ -65,7 +74,7 @@ export async function onRequestGet(ctx) {
       if (ctx.waitUntil) ctx.waitUntil(p); else await p;
     } catch (e) {}
   }
-  return json(cuerpo, 200, origin);
+  return json(sinCorreos(cuerpo), 200, origin);
 }
 
 export async function calcular({ env, fetchImpl }) {
@@ -96,10 +105,12 @@ export async function calcular({ env, fetchImpl }) {
   const dia = madrid(ahora).dia;
   const maxKv = libro && libro[dia] && Number.isFinite(Number(libro[dia].tok)) ? Number(libro[dia].tok) : null;
   const tokHoyFlota = m.sinDatos && maxKv == null ? null : tokHoyMonotono(m.sinDatos ? null : m.tokHoy, maxKv);
+  const sinDatoHoy = sinDatoDePulso(docs, ahora);
   if (store && Number.isFinite(tokHoyFlota)) {
     const prev = libro && libro[dia];
-    if (!prev || tokHoyFlota > prev.tok) {
-      libro = anotarDia(libro, dia, tokHoyFlota, ahora);
+    const nuevo = anotarDia(libro, dia, tokHoyFlota, ahora, sinDatoHoy);
+    if (cambiaLibro(prev, nuevo[dia])) {
+      libro = nuevo;
       try { await store.put(KEY_DIAS, JSON.stringify(libro)); } catch (e) {}
     }
   }
@@ -111,10 +122,10 @@ export async function calcular({ env, fetchImpl }) {
       try { await store.put(KEY_HIST, JSON.stringify(anotarHistorico(h, dia, m.porAgente, m.porProyecto, ahora))); } catch (e) {}
     }
   }
-  const periodos = { ...periodosTokens({ tokHoy: Number.isFinite(tokHoyFlota) ? tokHoyFlota : null, libro, yokup: dMes ? yokupPorDia(dMes) : null,
+  const periodos = { ...periodosTokens({ tokHoy: Number.isFinite(tokHoyFlota) ? tokHoyFlota : null, libro, sinDatoHoy, yokup: dMes ? yokupPorDia(dMes) : null,
     yokupDesde: dMes ? (() => { const x = new Date(diasPeriodo(ahora).hoy + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 61); return x.toISOString().slice(0, 10); })() : null, ahora }),
     fuentes: { hoy: "máximo monótono del día (tokHoy en vivo pulso + Cursor + Yokup, no inferior al libro KV " + KEY_DIAS + ")", pasado: "libro diario KV " + KEY_DIAS + " (máximo tokHoy de cada día); si falta, " + FUENTE_MES + " sin caché" }, yokupMes: dMes ? "ok" : "sin respuesta" };
-  const base = { grokbotApps: appsGrokBot(docs, ahora), grokbotPulso: grokbotPulso(docs, ahora), superficies: superficiesDePulso(docs, ahora), limites: limitesDePulso(docs, ahora), fuente: FUENTE, fuentePulso: "/api/consumos/pulso", yokup: d ? "ok" : "sin respuesta", instantaneasKV: propias.length, instantaneasYokup: deYokup.length, almacen: store ? "kv" : "ninguno", generado: new Date(ahora).toISOString() };
+  const base = { grokbotApps: appsGrokBot(docs, ahora), grokbotPulso: grokbotPulso(docs, ahora), superficies: superficiesDePulso(docs, ahora), limites: limitesDePulso(docs, ahora), fuente: FUENTE, fuentePulso: "/api/consumos/pulso", sinDatoHoy, yokup: d ? "ok" : "sin respuesta", instantaneasKV: propias.length, instantaneasYokup: deYokup.length, almacen: store ? "kv" : "ninguno", generado: new Date(ahora).toISOString() };
   if (m.sinDatos) return { ok: false, sinDatos: true, conocidos: perfilesFlota(), tokHora: null, metodo: null, porAgente: [], pico24h: null, error: "ni pulso en tiempo real ni partes de Yokup", periodos, ...base };
   return { ok: true, ...m, tokHoy: tokHoyFlota, conocidos: perfilesFlota(), proyectoAhora: proyectoAhora(m.porProyecto), escalaMax: escala(Math.max(m.pico24h || 0, m.tokHora || 0)), periodos, ...base };
 }

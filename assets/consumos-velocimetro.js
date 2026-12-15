@@ -548,7 +548,9 @@
     var fuente = x ? x.fuente : '', tok = a && a.tok != null && isFinite(Number(a.tok)) ? Number(a.tok) : null;
     if (/ninguno/.test(fuente)) tok = null; // «ningún parte ese día» no es un 0 medido
     var h = a && a.desde ? horasDeDia(a.desde) : 24;
-    return { tok: tok, media: tok == null ? null : tok / h, horas: h, dia: a ? a.desde : null, fuente: fuente };
+    // #8269: equipos sin dato ese día (libro diario) → el recuadro de AYER también dice «medición parcial».
+    var sinDato = x && Array.isArray(x.sinDato) ? x.sinDato : [];
+    return { tok: tok, media: tok == null ? null : tok / h, horas: h, dia: a ? a.desde : null, fuente: fuente, sinDato: sinDato };
   }
   root.ConsumosAyer = { ayerDe: ayerDe, horasDeDia: horasDeDia };
   /* r253 (Carlos, 22-11 23:05): relojes interactivos partidos por la mitad. Ciclo de periodos (día de Madrid):
@@ -591,12 +593,14 @@
   function pintaOdosAyer(d, sin) {
     var A = ayerDe(d, sin), fecha = A.dia ? fechaCorta(A.dia).replace(/,/g, '') : '';
     var fu = A.fuente ? ' · ' + A.fuente : '';
+    var parc = A.tok != null && A.sinDato.length ? T(' · medición parcial', ' · partial measurement') : '';
+    if (parc) fu += T(' · medición parcial · sin dato de ', ' · partial measurement · no data from ') + A.sinDato.join(', ');
     var sinH = T(' · sin histórico', ' · no history');
     if (estado.d1) odoAyer(estado.d1, A.media == null ? null : Math.round(A.media), document.getElementById('vel-ag-rotulo'),
-      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · media tokens/hora', ' · avg tokens/hour') + (A.media == null ? sinH : ''),
+      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · media tokens/hora', ' · avg tokens/hour') + (A.media == null ? sinH : parc),
       A.media == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid): ' + Math.round(A.tok).toLocaleString('es-ES') + ' tokens / ' + A.horas + ' h' + fu + T(' · medido', ' · measured'));
     if (estado.d2) odoAyer(estado.d2, A.tok, document.getElementById('vel-proy-rotulo'),
-      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · total tokens', ' · total tokens') + (A.tok == null ? sinH : ''),
+      T('Ayer', 'Yesterday') + (fecha ? ', ' + fecha : '') + T(' · total tokens', ' · total tokens') + (A.tok == null ? sinH : parc),
       A.tok == null ? T('Sin histórico de ayer', 'No history for yesterday') : T('Ayer ', 'Yesterday ') + fecha + ' (Madrid), ' + T('todos los proyectos', 'all projects') + fu + T(' · medido', ' · measured'));
     // r253: con un periodo elegido, el odómetro y su rótulo son de ESE periodo (Agentes: media/hora; Proyectos: total).
     [[estado.d1, estado.perAg, 'vel-ag-rotulo', true], [estado.d2, estado.perPr, 'vel-proy-rotulo', false]].forEach(function (x) {

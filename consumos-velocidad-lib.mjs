@@ -50,10 +50,11 @@ export function serieAInstantaneas(serie, nombreDe = (k) => k) {
     const ag = nombreDe(clave);
     for (const p of puntos || []) {
       if (!p || !Number.isFinite(p.ts) || !Number.isFinite(p.total)) continue;
+      const total = sinCache(p.total, p.cache);
       const c = Math.floor(p.ts / INTERVALO_SNAP_MS) * INTERVALO_SNAP_MS;
       if (!cubos.has(c)) cubos.set(c, { ts: 0, t: {} });
       const cubo = cubos.get(c);
-      cubo.t[ag] = p.total;
+      cubo.t[ag] = total;
       cubo.ts = Math.max(cubo.ts, p.ts);
     }
   }
@@ -168,7 +169,15 @@ export function formatoTok(n, en = false) {
   return f(n, 0);
 }
 
-/** Partes de Yokup (fleet/consumo) → { hoy:{agente:total}, nombres:{ "owner|machine": agente } } del día de Madrid. */
+/** #8269: tokens SIN caché (total − cache), la misma base que el pulso (que manda la caché aparte) y que yokupPorDia.
+ * Con la caché dentro, el 14-dic los partes de los consejeros Grok sumaron 54,6 M de caché a «hoy» y al libro diario. */
+export function sinCache(total, cache) {
+  const t = Number(total), c = Number(cache);
+  if (!Number.isFinite(t)) return NaN;
+  return Math.max(0, t - (Number.isFinite(c) && c > 0 ? Math.min(c, t) : 0));
+}
+
+/** Partes de Yokup (fleet/consumo) → { hoy:{agente:tokens sin caché}, nombres:{ "owner|machine": agente } } del día de Madrid. */
 export function partesDeHoy(d, ahora) {
   const dia = madrid(ahora).dia;
   const hoy = {};
@@ -177,7 +186,7 @@ export function partesDeHoy(d, ahora) {
     const datos = p && p.datos || {};
     const ag = nombreAgente(p.owner, datos);
     nombres[p.owner + "|" + p.machine] = ag;
-    if (p.dia === dia && Number.isFinite(datos.total)) hoy[ag] = Math.max(hoy[ag] || 0, datos.total);
+    if (p.dia === dia && Number.isFinite(datos.total)) hoy[ag] = Math.max(hoy[ag] || 0, sinCache(datos.total, datos.cache));
   }
   return { hoy, nombres };
 }
@@ -220,13 +229,25 @@ export function diasPeriodo(ahora) {
   return { hoy, ayer: sumaDias(hoy, -1), lunes, dia1, lunesAnt: sumaDias(lunes, -7), domingoAnt: sumaDias(lunes, -1), dia1Ant: finMesAnt.slice(0, 8) + "01", finMesAnt };
 }
 
-/** Anota en el libro diario el tokHoy de la flota (se queda el máximo del día) y poda lo anterior a 40 días. */
-export function anotarDia(libro, dia, tok, ahora) {
+/** Anota en el libro diario el tokHoy de la flota (se queda el máximo del día) y poda lo anterior a 40 días.
+ * #8269: sinDato = equipos que suelen medir y hoy no mandan nada (lista vigente; [] la borra). Así el día cerrado
+ * conserva su «medición parcial» y el recuadro de AYER la enseña igual que el de hoy. */
+export function anotarDia(libro, dia, tok, ahora, sinDato) {
   const out = {};
   const corte = sumaDias(dia, -RETENCION_DIAS);
   for (const [k, v] of Object.entries(libro && typeof libro === "object" ? libro : {})) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= corte && v && Number.isFinite(v.tok)) out[k] = v;
-  if (Number.isFinite(tok) && tok >= 0 && (!out[dia] || tok > out[dia].tok)) out[dia] = { tok: Math.round(tok), ts: ahora };
+  if (Number.isFinite(tok) && tok >= 0 && (!out[dia] || tok > out[dia].tok)) out[dia] = { ...(out[dia] || {}), tok: Math.round(tok), ts: ahora };
+  if (out[dia] && Array.isArray(sinDato)) {
+    const lista = [...new Set(sinDato.map(String))].sort();
+    if (lista.length) out[dia] = { ...out[dia], sinDato: lista }; else { const { sinDato: _, ...resto } = out[dia]; out[dia] = resto; }
+  }
   return out;
+}
+
+/** #8269: ¿cambia el libro? (tokens o lista de equipos sin dato), para no escribir KV en cada consulta. */
+export function cambiaLibro(antes, despues) {
+  const a = antes || {}, b = despues || {};
+  return a.tok !== b.tok || JSON.stringify(a.sinDato || []) !== JSON.stringify(b.sinDato || []);
 }
 
 /** r255: tokHoy publicado = max(calculado ahora, máximo del día ya guardado en el libro). Nunca baja. */
@@ -245,7 +266,7 @@ export function yokupPorDia(d) {
   for (const p of (d && d.partes) || []) {
     const x = (p && p.datos) || {};
     if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.dia) || !Number.isFinite(x.total)) continue;
-    const sin = Math.max(0, x.total - (Number(x.cache) || 0));
+    const sin = sinCache(x.total, x.cache);
     const k = p.owner + "|" + p.machine;
     por[p.dia] = por[p.dia] || {};
     por[p.dia][k] = Math.max(por[p.dia][k] || 0, sin);
@@ -260,11 +281,11 @@ export function yokupPorDia(d) {
  * consulta (los días sin parte dentro de ese rango cuentan 0: nadie declaró consumo).
  * → { zona, hoy, ayer, semana, mes } con { tok|null, desde, hasta, dias:[{dia,tok|null,fuente}], cobertura:{conDatos,total} }.
  */
-export function periodosTokens({ tokHoy, libro, yokup, yokupDesde, ahora }) {
+export function periodosTokens({ tokHoy, libro, yokup, yokupDesde, ahora, sinDatoHoy = null }) {
   const p = diasPeriodo(ahora);
   const dia = (d) => {
-    if (d === p.hoy) return Number.isFinite(tokHoy) ? { dia: d, tok: tokHoy, fuente: "en vivo" } : { dia: d, tok: null, fuente: "sin datos" };
-    if (libro && libro[d] && Number.isFinite(libro[d].tok)) return { dia: d, tok: libro[d].tok, fuente: "libro diario" };
+    if (d === p.hoy) return Number.isFinite(tokHoy) ? { dia: d, tok: tokHoy, fuente: "en vivo", ...(sinDatoHoy && sinDatoHoy.length ? { sinDato: sinDatoHoy } : {}) } : { dia: d, tok: null, fuente: "sin datos" };
+    if (libro && libro[d] && Number.isFinite(libro[d].tok)) return { dia: d, tok: libro[d].tok, fuente: "libro diario", ...(Array.isArray(libro[d].sinDato) && libro[d].sinDato.length ? { sinDato: libro[d].sinDato } : {}) };
     if (yokup && Number.isFinite(yokup[d])) return { dia: d, tok: yokup[d], fuente: "partes Yokup (sin caché)" };
     if (yokup && yokupDesde && d >= yokupDesde) return { dia: d, tok: 0, fuente: "partes Yokup (ninguno ese día)" };
     return { dia: d, tok: null, fuente: "sin datos" };
@@ -273,7 +294,8 @@ export function periodosTokens({ tokHoy, libro, yokup, yokupDesde, ahora }) {
     const dias = [];
     for (let d = desde; d <= hasta; d = sumaDias(d, 1)) dias.push(dia(d));
     const con = dias.filter((x) => x.tok != null);
-    return { tok: con.length ? con.reduce((s, x) => s + x.tok, 0) : null, desde, hasta, dias, cobertura: { conDatos: con.length, total: dias.length } };
+    const parcial = [...new Set(dias.flatMap((x) => x.sinDato || []))].sort();
+    return { tok: con.length ? con.reduce((s, x) => s + x.tok, 0) : null, desde, hasta, dias, cobertura: { conDatos: con.length, total: dias.length, ...(parcial.length ? { sinDato: parcial } : {}) } };
   };
   return { zona: "Europe/Madrid", hoy: rango(p.hoy, p.hoy), ayer: rango(p.ayer, p.ayer), semana: rango(p.lunes, p.hoy), mes: rango(p.dia1, p.hoy),
     // r253 (Carlos, 22-11 23:05): periodos CERRADOS para los relojes interactivos.

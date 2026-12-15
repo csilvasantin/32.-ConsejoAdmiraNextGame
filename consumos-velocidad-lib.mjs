@@ -244,6 +244,27 @@ export function anotarDia(libro, dia, tok, ahora, sinDato) {
   return out;
 }
 
+/** #8269: días del libro inflados por partes de Grok CON caché (sin el pulso que los tapa) cuya cifra se puede rehacer
+ * exactamente: libro = pulso del día + totales de esos partes, al token. Valor corregido = pulso + partes SIN caché. Solo
+ * se aplica si la entrada conserva el valor erróneo (idempotente; la próxima escritura del libro lo deja guardado).
+ * Los demás días anteriores también pudieron incluir caché, pero no cuadran al token y no se tocan. */
+export const CORRECCIONES_LIBRO = {
+  "2026-11-24": { antes: 16739468, tok: 9539468 },
+  "2026-12-11": { antes: 86980504, tok: 16820504 },
+  "2026-12-13": { antes: 101801294, tok: 10201294, sinDato: ["Neo, Trinity (MacStudio)"] },
+  "2026-12-14": { antes: 60565356, tok: 6005356, sinDato: ["Neo, Trinity (MacStudio)"] },
+};
+export function corregirLibro(libro) {
+  if (!libro || typeof libro !== "object") return libro;
+  const out = { ...libro };
+  for (const [dia, c] of Object.entries(CORRECCIONES_LIBRO)) {
+    const e = out[dia];
+    if (!e || e.tok !== c.antes) continue;
+    out[dia] = { ...e, tok: c.tok, antes: c.antes, corregido: "#8269: partes de Grok sin caché", ...(c.sinDato ? { sinDato: c.sinDato } : {}) };
+  }
+  return out;
+}
+
 /** #8269: ¿cambia el libro? (tokens o lista de equipos sin dato), para no escribir KV en cada consulta. */
 export function cambiaLibro(antes, despues) {
   const a = antes || {}, b = despues || {};

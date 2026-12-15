@@ -1660,7 +1660,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #boot .wname{font:italic 900 42px/.9 "Arial Black",Arial,sans-serif;color:#111;letter-spacing:-1px}
 #boot .n95{font:italic 900 74px/.8 "Arial Black",Arial,sans-serif;color:#fff;letter-spacing:-2px}
 #boot img,#wall img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
-#wall{position:absolute;left:0;top:0;width:640px;height:452px;z-index:-1;pointer-events:none;overflow:hidden}
+/* 15-dic-2026: z-index 0 y no -1. Desde pt1594u #desk ya no crea capa propia (z-index:auto), así que con -1 el fondo
+   quedaba DETRÁS del color de #stage y el logotipo no se veía ni centrado ni en mosaico. Con 0 queda sobre #stage y bajo los iconos (z-index 3). */
+#wall{position:absolute;left:0;top:0;width:640px;height:452px;z-index:0;pointer-events:none;overflow:hidden}
 #wall .art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:200px;height:140px}
 #boot .bar{position:absolute;left:0;bottom:0;width:640px;height:8px;background:linear-gradient(90deg,#000 0,#ff6a00 20%,#ffd000 35%,#00c8ff 55%,#7a3cff 75%,#000 100%);background-size:640px 8px;animation:bar 1.4s linear infinite}
 @keyframes bar{from{background-position:0 0}to{background-position:640px 0}}
@@ -4992,7 +4994,38 @@ var lastPointerType='mouse';
 function paintIconSelection(selected){
   qsa('.icon').forEach(function(el){ el.classList.toggle('sel',selected.has(el)); });
 }
+/* Selección múltiple (Carlos, 15-dic-2026, desde AdmiraNeXT03): recuadro, Ctrl o Mayús marcan varios iconos,
+   y cualquier acción (arrastrar, Supr, menú contextual, Cortar/Copiar/Pegar) se aplica a TODOS los seleccionados. */
+var SEL_ANCLA=null;
+function iconosSeleccionados(){ return qsa('.icon.sel').filter(function(i){ return i.isConnected; }); }
+function seleccionDe(el){
+  // el grupo sobre el que actúa una acción lanzada desde el icono el (solo si el está seleccionado y hay más de uno en su mismo contenedor)
+  if(el&&el.classList.contains('sel')){
+    var g=iconosSeleccionados().filter(function(i){ return i.parentNode===el.parentNode; });
+    if(g.length>1) return g;
+  }
+  return el?[el]:[];
+}
+function mantenerSeleccion(el){
+  // clic derecho o inicio de arrastre sobre un icono ya seleccionado: se conserva el grupo
+  if(el&&el.classList.contains('sel')&&iconosSeleccionados().length>1) return;
+  selectIcon(el);
+}
+function seleccionRango(el){
+  var root=el.parentNode, lista=qsa(':scope > .icon',root).filter(function(i){ return i.getClientRects().length; });
+  var ancla=SEL_ANCLA&&SEL_ANCLA.parentNode===root&&SEL_ANCLA.isConnected?SEL_ANCLA:null;
+  if(!ancla){ var prev=lista.filter(function(i){ return i.classList.contains('sel'); }); ancla=prev[0]||el; }
+  var detalles=root.classList&&root.classList.contains('v-details');
+  if(detalles){ var a=lista.indexOf(ancla), b=lista.indexOf(el); if(a<0) a=b; paintIconSelection(new Set(lista.slice(Math.min(a,b),Math.max(a,b)+1))); }
+  else {
+    var ax=ancla.offsetLeft, ay=ancla.offsetTop, bx=el.offsetLeft, by=el.offsetTop;
+    var x0=Math.min(ax,bx), y0=Math.min(ay,by), x1=Math.max(ax,bx)+72, y1=Math.max(ay,by)+40;
+    paintIconSelection(new Set(lista.filter(function(i){ return i.offsetLeft+72>=x0&&i.offsetLeft<=x1&&i.offsetTop+40>=y0&&i.offsetTop<=y1; }).concat([ancla,el])));
+  }
+  SEL_ANCLA=ancla;
+}
 function selectIcon(el, additive){
+  if(!additive) SEL_ANCLA=el||null;
   var lib=window.Win95Marquee, initial=additive?qsa('.icon.sel'):[];
   paintIconSelection(lib?lib.clickSelection(initial,el,additive):new Set(el?[el]:[]));
 }
@@ -5116,7 +5149,7 @@ function wireIcon(el){
   var st=null;
   el.addEventListener('pointerdown',function(e){
     if(el.lastChild.classList.contains('ren')) return;
-    if(e.button===2){ selectIcon(el); return; }
+    if(e.button===2){ mantenerSeleccion(el); return; }   // sobre un grupo seleccionado no se reduce a uno
     if(e.button!==0||!e.isPrimary) return;
     st={id:e.pointerId,x:e.clientX,y:e.clientY,ox:el.offsetLeft,oy:el.offsetTop,drag:false};
     try{ el.setPointerCapture(e.pointerId); }catch(_){}
@@ -5141,6 +5174,11 @@ function wireIcon(el){
       selectIcon(el,true);
       return;
     }
+    if(e.shiftKey){
+      qsa('.icon.sel').forEach(function(i){ clearTimeout(i._renT); });
+      seleccionRango(el);
+      return;
+    }
     var already=el.classList.contains('sel')&&qsa('.icon.sel').length===1;
     selectIcon(el);
     if(e.isTrusted&&lastPointerType==='touch'&&!el.lastChild.classList.contains('ren')) openIcon(el);
@@ -5152,23 +5190,36 @@ function wireIcon(el){
   el.addEventListener('dblclick',function(e){ clearTimeout(el._renT); if(e.ctrlKey||e.metaKey||el._justDragged||el.lastChild.classList.contains('ren')) return; openIcon(el); });
   el.addEventListener('contextmenu',function(e){
     e.preventDefault(); e.stopPropagation();
-    selectIcon(el);
+    mantenerSeleccion(el);
     var p=toStage(e);
     openIconMenu(el, p.x, p.y);
   });
 }
 function startIconDrag(el){
+  mantenerSeleccion(el);
   var c=el.cloneNode(true); c.removeAttribute('id'); c.classList.add('dragging');
   var p=iconDeskPos(el);
   c.style.left=Math.round(p.x)+'px'; c.style.top=Math.round(p.y)+'px';
   desk.appendChild(c);
-  DRAG={el:el,clone:c,x:p.x,y:p.y,over:null};
-  selectIcon(el); closeDeskMenu();
+  DRAG={el:el,clone:c,x:p.x,y:p.y,over:null,grupo:[]};
+  // grupo: el resto de iconos seleccionados del mismo contenedor se arrastran con él, conservando sus posiciones relativas
+  var grupo=seleccionDe(el);
+  if(grupo.length>1){
+    grupo.forEach(function(o){
+      if(o===el) return;
+      var q=iconDeskPos(o), g=o.cloneNode(true); g.removeAttribute('id'); g.classList.add('dragging','drag-grupo');
+      g.style.left=Math.round(q.x)+'px'; g.style.top=Math.round(q.y)+'px';
+      desk.appendChild(g);
+      DRAG.grupo.push({el:o,clone:g,dx:q.x-p.x,dy:q.y-p.y,ox:o.offsetLeft,oy:o.offsetTop});
+    });
+  }
+  closeDeskMenu();
 }
 function clearDropMarks(){ qsa('.icon.drop, .foldwin.drop, .foldbody.drop, .skin.drop').forEach(function(n){ n.classList.remove('drop'); }); }
 function moveIconDrag(el,x,y){
   if(!DRAG) return;
   x=clamp(x,0,DESK_W-72); y=clamp(y,0,DESK_H-48); DRAG.x=x; DRAG.y=y; DRAG.clone.style.left=Math.round(x)+'px'; DRAG.clone.style.top=Math.round(y)+'px';
+  (DRAG.grupo||[]).forEach(function(g){ g.clone.style.left=Math.round(x+g.dx)+'px'; g.clone.style.top=Math.round(y+g.dy)+'px'; });
   var tgt=dropTargetAt(x+36,y+20,el);
   if(tgt!==DRAG.over && !(tgt&&DRAG.over&&tgt.kind===DRAG.over.kind&&tgt.id===DRAG.over.id&&tgt.el===DRAG.over.el)){
     clearDropMarks();
@@ -5177,10 +5228,79 @@ function moveIconDrag(el,x,y){
     if(tgt&&tgt.body) tgt.body.classList.add('drop');
   }
 }
-function cancelIconDrag(){ if(!DRAG) return; if(DRAG.clone.parentNode) DRAG.clone.parentNode.removeChild(DRAG.clone); clearDropMarks(); DRAG=null; }
+function cancelIconDrag(){ if(!DRAG) return; if(DRAG.clone.parentNode) DRAG.clone.parentNode.removeChild(DRAG.clone); (DRAG.grupo||[]).forEach(function(g){ if(g.clone.parentNode) g.clone.parentNode.removeChild(g.clone); }); clearDropMarks(); DRAG=null; }
+function grupoConservarSeleccion(grupo){
+  var vivos=grupo.filter(function(g){ return g&&g.isConnected; });
+  if(vivos.length) paintIconSelection(new Set(vivos));
+}
+function endIconDragGrupo(el, d, tgt, x, y){
+  var grupo=d.grupo, todos=[el].concat(grupo.map(function(g){ return g.el; }));
+  var bx=iconDeskPos(el).x, by=iconDeskPos(el).y;   // posición de partida del icono agarrado (en coordenadas del escritorio)
+  cancelIconDrag();
+  var cur=(el._def&&el._def.parent)||null;
+  if(tgt&&tgt.kind==='trash'){
+    var pap=todos.filter(function(o){ return o._def&&canTrashDef(o._def); });
+    if(!pap.length){ sfxDing(); msgBox('Papelera de reciclaje','No se pueden eliminar estos elementos:\nson elementos del sistema Admira 95.','warn'); return; }
+    toTrashVarios(pap); if(MODE==='interactive') saveIconLayout(); return;
+  }
+  if(tgt&&tgt.kind==='amp'){ var d0=el._def||{}; ampAddDropped({id:d0.stockId,url:d0.url,tag:d0.tag,tipo:d0.tipo,titulo:d0.titulo||d0.name,artista:d0.artist,duracion:d0.duration,name:d0.name}); return; }
+  if(tgt&&tgt.kind==='folder'){
+    var lx=tgt.lx!=null?tgt.lx-36:8, ly=tgt.ly!=null?tgt.ly-16:8;
+    if(tgt.id===cur&&tgt.body){
+      // reposicionar el grupo dentro de la misma carpeta (vista Iconos grandes)
+      var fl=Math.round(clamp(lx,0,Math.max(0,tgt.body.clientWidth-36))), ft=Math.round(clamp(ly,0,Math.max(0,tgt.body.scrollHeight-20)));
+      var fdx=fl-el.offsetLeft, fdy=ft-el.offsetTop;
+      todos.forEach(function(o,i){
+        var ox=i?grupo[i-1].ox:el.offsetLeft, oy=i?grupo[i-1].oy:el.offsetTop;
+        o.style.left=Math.round(clamp(ox+fdx,0,Math.max(0,tgt.body.clientWidth-36)))+'px';
+        o.style.top=Math.round(clamp(oy+fdy,0,Math.max(0,tgt.body.scrollHeight-20)))+'px';
+        if(o._def){ o._def.left=o.offsetLeft; o._def.top=o.offsetTop; }
+      });
+      grupoConservarSeleccion(todos);
+      if(MODE==='interactive'){ saveIconLayout(); saveNoteDocs(); }
+      return;
+    }
+    var movidos=[], k=0;
+    todos.forEach(function(o){
+      if(!o._def||!canMoveDef(o._def)||(o._def.kind==='folder'&&(o._def.id===tgt.id||isDescendant(tgt.id,o._def.id)))) return;
+      if(moveItemTo(o, tgt.id, clamp(lx,0,280)+(k%4)*78, clamp(ly,0,180)+Math.floor(k/4)*62)!==false){ movidos.push(o); k++; }
+    });
+    if(!movidos.length) sfxDing();
+    return;
+  }
+  // soltar en el escritorio
+  if(cur){
+    // desde una carpeta: cada programa crea su acceso directo; documentos y carpetas de usuario se mueven
+    var j=0;
+    todos.forEach(function(o){
+      if(!o._def) return;
+      var px=x+(j%4)*78, py=y+Math.floor(j/4)*62;
+      if(atajoEsPrograma(o._def)){ atajoCrear(atajoDestinoDeDef(o._def), px, py); j++; return; }
+      if(!canMoveDef(o._def)) return;
+      moveItemTo(o, null, px, py); j++;
+    });
+    if(MODE==='interactive'){ saveIconLayout(); saveNoteDocs(); }
+    return;
+  }
+  // dentro del escritorio: mismo desplazamiento para todos, conservando posiciones relativas
+  var dx=Math.round(x-bx), dy=Math.round(y-by);
+  if(escGridOn()){ var sp=escSnap(el,el.offsetLeft+dx,el.offsetTop+dy); dx=sp.left-el.offsetLeft; dy=sp.top-el.offsetTop; }
+  var minx=Infinity, miny=Infinity, maxx=-Infinity, maxy=-Infinity;
+  todos.forEach(function(o,i){ var ox=i?grupo[i-1].ox:el.offsetLeft, oy=i?grupo[i-1].oy:el.offsetTop; minx=Math.min(minx,ox); miny=Math.min(miny,oy); maxx=Math.max(maxx,ox); maxy=Math.max(maxy,oy); });
+  dx=clamp(dx,-minx,Math.max(-minx,DESK_W-72-maxx)); dy=clamp(dy,-miny,Math.max(-miny,DESK_H-48-maxy));
+  todos.forEach(function(o,i){
+    var ox=i?grupo[i-1].ox:el.offsetLeft, oy=i?grupo[i-1].oy:el.offsetTop;
+    o.style.left=Math.round(ox+dx)+'px'; o.style.top=Math.round(oy+dy)+'px';
+    if(o._def){ o._def.left=Math.round(ox+dx); o._def.top=Math.round(oy+dy); }
+    markIconUserMoved(o);
+  });
+  grupoConservarSeleccion(todos);
+  if(MODE==='interactive'){ saveIconLayout(); saveNoteDocs(); }
+}
 function endIconDrag(el){
   var d=DRAG; if(!d) return;
   var tgt=d.over; var x=d.x, y=d.y;
+  if(d.grupo&&d.grupo.length){ endIconDragGrupo(el,d,tgt,x,y); return; }
   cancelIconDrag();
   if(tgt&&tgt.kind==='trash'){ toTrash(el); if(MODE==='interactive') saveIconLayout(); return; }
   if(tgt&&tgt.kind==='amp'){ var d0=el._def||{}; ampAddDropped({id:d0.stockId,url:d0.url,tag:d0.tag,tipo:d0.tipo,titulo:d0.titulo||d0.name,artista:d0.artist,duracion:d0.duration,name:d0.name}); return; }
@@ -5825,10 +5945,17 @@ function dropTargetAt(cx, cy, el){
   return null;
 }
 function copyIcon(op){
-  var el=selectedIcon(); if(!el||!el._def||isFixedDef(el._def)||(op==='cut'&&!canMoveDef(el._def))){ if(op) sfxDing(); return; }
-  CLIP={op:op||'copy', id:el._def.id};
+  var el=selectedIcon(); if(!el){ if(op) sfxDing(); return; }
+  copyIconGrupo(seleccionDe(el), op);
+}
+function clipPuede(el, op){ return !!el&&!!el._def&&!isFixedDef(el._def)&&!(op==='cut'&&!canMoveDef(el._def)); }
+function copyIconGrupo(grupo, op){
+  var ok=(grupo||[]).filter(function(g){ return clipPuede(g, op); });
+  if(!ok.length){ if(op) sfxDing(); return; }
+  CLIP={op:op||'copy', id:ok[0]._def.id, ids:ok.map(function(g){ return g._def.id; })};
   updatePasteMenus();
 }
+function clipIds(){ if(!CLIP) return []; return (CLIP.ids&&CLIP.ids.length)?CLIP.ids.slice():[CLIP.id]; }
 function updatePasteMenus(){
   var on=!!CLIP, lnkOn=!!CLIP;
   function set(id, en){ var n=qs('#'+id); if(!n) return; n.classList.toggle('dis', !en); }
@@ -5845,6 +5972,25 @@ function duplicateItem(src, parent, x, y, name){
   return it;
 }
 function pasteItems(asLnk){
+  if(!CLIP) return;
+  var ids=clipIds();
+  if(ids.length>1){ pasteVarios(ids, asLnk); return; }
+  pasteUno(asLnk);
+}
+function pasteVarios(ids, asLnk){
+  var base=CLIP, parent=DM.parent||null, x0=DM.x, y0=DM.y, k=0, corte=base.op==='cut'&&!asLnk;
+  ids.forEach(function(id){
+    CLIP={op:base.op, id:id};
+    DM.parent=parent; DM.x=x0+(k%5)*78; DM.y=y0+Math.floor(k/5)*62;
+    try{ pasteUno(false, asLnk); }catch(e){ try{ console.error('[pegar]',e); }catch(_){} }
+    k++;
+  });
+  CLIP=corte?null:base;
+  DM.parent=parent; DM.x=x0; DM.y=y0;
+  updatePasteMenus(); closeDeskMenu();
+}
+function pasteUno(asLnk, asLnk2){
+  if(asLnk2) asLnk=true;
   if(!CLIP) return;
   var src=FS[CLIP.id]||REMOTE[CLIP.id]||appDef(CLIP.id), parent=DM.parent||null, x=DM.x, y=DM.y;
   if(!src) return;
@@ -5889,7 +6035,20 @@ function createShortcutTo(d, fromEl){
   }
   makeShortcut(tgt, x+36, y+16, parent, null, MODE==='interactive');
 }
+function toTrashVarios(lista){
+  lista=(lista||[]).filter(function(o){ return o&&o._def&&o.isConnected; });
+  if(lista.length===1){ toTrash(lista[0]); return; }
+  if(!lista.length) return;
+  askBox('Confirmar eliminación de varios archivos','¿Está seguro de que desea enviar estos '+lista.length+' elementos a la Papelera de reciclaje?',function(){
+    // al borrar el primero la carpeta se vuelve a pintar y los demás nodos se sustituyen: se busca cada uno por su id
+    var ids=lista.map(function(o){ return o._def.id; });
+    ids.forEach(function(id){ var o=qs('#ic-'+id); if(o&&o.isConnected) doTrash(o); });
+    if(MODE==='interactive') saveIconLayout();
+  });
+}
 function deleteItem(el){
+  var grupo=seleccionDe(el).filter(function(o){ return o._def&&canTrashDef(o._def); });
+  if(el&&el.classList.contains('sel')&&grupo.length>1){ toTrashVarios(grupo); return; }
   if(!el||!el._def) return;
   if(!canTrashDef(el._def)){ sfxDing(); msgBox('Papelera de reciclaje','No se puede eliminar «'+el._def.label+'»:\nes un elemento del sistema Admira 95.','warn'); return; }
   toTrash(el);
@@ -5911,9 +6070,19 @@ function openIconMenu(el, x, y){
   closeDeskMenu(); closeStart();
   IMENU=el;
   var d=el._def, sys=isSystemDef(d), m=qs('#imenu');
+  var grupoMenu=seleccionDe(el);
+  if(grupoMenu.length>1){
+    // menú sobre un grupo: Cortar/Copiar/Eliminar se habilitan si algún elemento del grupo lo permite
+    sys=false;
+  }
   if(d&&d.id==='trash'&&d.kind==='app'){ IMENU=null; openTrashIconMenu(x,y); return; }
   function en(id, on){ var n=qs('#'+id,m); if(n) n.classList.toggle('dis', !on); }
-  en('im-cut', canMoveDef(d)); en('im-copy', !isFixedDef(d)); en('im-del', canTrashDef(d)); en('im-ren', !sys&&!d.remote&&!isMiscSysDoc(d));
+  if(grupoMenu.length>1){
+    en('im-cut', grupoMenu.some(function(g){ return clipPuede(g,'cut'); })); en('im-copy', grupoMenu.some(function(g){ return clipPuede(g,'copy'); }));
+    en('im-del', grupoMenu.some(function(g){ return g._def&&canTrashDef(g._def); })); en('im-ren', false);
+  } else {
+    en('im-cut', canMoveDef(d)); en('im-copy', !isFixedDef(d)); en('im-del', canTrashDef(d)); en('im-ren', !sys&&!d.remote&&!isMiscSysDoc(d));
+  }
   m.style.display='block';
   m.style.left=Math.round(Math.min(x,DESK_W-m.offsetWidth-2))+'px';
   m.style.top=Math.round(Math.min(y,DESK_H-m.offsetHeight-2))+'px';
@@ -5922,8 +6091,8 @@ function wireIconMenus(){
   var m=qs('#imenu'); if(!m||m._wired) return; m._wired=true;
   function go(fn){ return function(){ var el=IMENU; closeDeskMenu(); if(el) fn(el); }; }
   qs('#im-open').addEventListener('click', go(openIcon));
-  qs('#im-cut').addEventListener('click', function(){ selectIcon(IMENU); closeDeskMenu(); copyIcon('cut'); });
-  qs('#im-copy').addEventListener('click', function(){ selectIcon(IMENU); closeDeskMenu(); copyIcon('copy'); });
+  qs('#im-cut').addEventListener('click', function(){ var g=seleccionDe(IMENU); mantenerSeleccion(IMENU); closeDeskMenu(); copyIconGrupo(g,'cut'); });
+  qs('#im-copy').addEventListener('click', function(){ var g=seleccionDe(IMENU); mantenerSeleccion(IMENU); closeDeskMenu(); copyIconGrupo(g,'copy'); });
   qs('#im-lnk').addEventListener('click', go(function(el){ createShortcutTo(el._def, el); }));
   qs('#im-del').addEventListener('click', go(deleteItem));
   qs('#im-ren').addEventListener('click', go(function(el){ startRename(el); }));
@@ -5987,7 +6156,7 @@ function wireFsKeys(){
     var el=selectedIcon();
     if(e.key==='Enter'&&el&&el._def){ e.preventDefault(); openIcon(el); return; }
     if(e.key==='F2'&&el&&!isSystemDef(el._def)&&!el._def.remote&&!isMiscSysDoc(el._def)&&!isDeepSys(el._def)&&!isMyPcSys(el._def)){ e.preventDefault(); startRename(el); return; }
-    if(e.key==='Delete'&&el&&canTrashDef(el._def)){ e.preventDefault(); deleteItem(el); return; }
+    if(e.key==='Delete'&&el&&(canTrashDef(el._def)||seleccionDe(el).some(function(o){ return o._def&&canTrashDef(o._def); }))){ e.preventDefault(); deleteItem(el); return; }
     if(e.key==='Delete'&&!el&&qs('#trw').style.display==='block'&&TRSEL>=0){ e.preventDefault(); trashPurgeAsk(TRSEL); return; }
     var ctrl=e.ctrlKey||e.metaKey;
     if(!ctrl) return;
@@ -6444,21 +6613,21 @@ function wireFolderMenubar(w, id){
   qsa('.menubar span[data-fmenu]',w).forEach(function(sp){
     sp.addEventListener('click',function(e){
       e.stopPropagation(); closeDeskMenu(); focusWin(w);
-      var p=menuAnchor(sp), k=sp.getAttribute('data-fmenu'), sel=selectedIcon(), mine=sel&&sel.parentNode===qs('.foldbody',w)?sel:null, d=mine&&mine._def, items;
+      var p=menuAnchor(sp), k=sp.getAttribute('data-fmenu'), sel=selectedIcon(), mine=sel&&sel.parentNode===qs('.foldbody',w)?sel:null, d=mine&&mine._def, items, grupoM=mine?seleccionDe(mine):[];
       DM.parent=id; DM.x=40; DM.y=40;
       if(k==='archivo') items=[
         {l:'Nueva carpeta',fn:function(){ newFolder(40,40,MODE==='interactive',id); }},
         {l:'Nuevo',sub:function(){ return [{l:'Carpeta',fn:function(){ newFolder(40,40,MODE==='interactive',id); }},{l:'Documento de texto',fn:function(){ newTextDoc(40,40,MODE==='interactive',id); }}]; }},
         {sep:1},
         {l:'Abrir',dis:!d,fn:function(){ openIcon(mine); }},
-        {l:'Eliminar',dis:!d||!canTrashDef(d),fn:function(){ deleteItem(mine); }},
+        {l:'Eliminar',dis:!d||!(canTrashDef(d)||grupoM.some(function(o){ return o._def&&canTrashDef(o._def); })),fn:function(){ deleteItem(mine); }},
         {l:'Cambiar nombre',dis:!d||isSystemDef(d)||!!d.remote||isMiscSysDoc(d)||isDeepSys(d)||isMyPcSys(d),fn:function(){ startRename(mine); }},
         {l:'Propiedades',fn:function(){ itemProps(d||FS[id]); }},
         {sep:1},
         {l:'Cerrar',fn:function(){ var x=qs('[data-close="fw-'+id+'"]',w); if(x) x.click(); }}];
       else if(k==='edicion') items=[
-        {l:'Cortar',dis:!d||!canMoveDef(d),fn:function(){ selectIcon(mine); copyIcon('cut'); }},
-        {l:'Copiar',dis:!d||isFixedDef(d),fn:function(){ selectIcon(mine); copyIcon('copy'); }},
+        {l:'Cortar',dis:!d||!(canMoveDef(d)||grupoM.some(function(o){ return clipPuede(o,'cut'); })),fn:function(){ copyIconGrupo(grupoM.length?grupoM:[mine],'cut'); }},
+        {l:'Copiar',dis:!d||!(clipPuede(mine,'copy')||grupoM.some(function(o){ return clipPuede(o,'copy'); })),fn:function(){ copyIconGrupo(grupoM.length?grupoM:[mine],'copy'); }},
         {l:'Pegar',dis:!CLIP,fn:function(){ DM.parent=id; DM.x=60; DM.y=60; pasteItems(false); }},
         {l:'Pegar acceso directo',dis:!CLIP,fn:function(){ DM.parent=id; DM.x=60; DM.y=60; pasteItems(true); }}];
       else if(k==='ver') items=viewMenuItems(id);
@@ -17244,18 +17413,44 @@ function fondoLeer(){
   return 'centrado';
 }
 function fondoGuardar(m){ try{ window.localStorage.setItem(FONDO_KEY,FONDO_MODOS.indexOf(m)>=0?m:'centrado'); }catch(_){} }
+/* Un SVG usado como imagen CSS no puede cargar recursos externos: la nube del logotipo (icons/admira-nube.png)
+   se incrusta como data: para que el mosaico la repita igual que en Centrado (15-dic-2026). */
+var FONDO_IMG_DATOS={};
+function fondoImagenDatos(href, luego){
+  if(!href||/^data:/i.test(href)) return href||'';
+  if(FONDO_IMG_DATOS[href]) return FONDO_IMG_DATOS[href];
+  try{
+    fetch(new URL(href, location.href).href).then(function(r){ return r.ok?r.blob():Promise.reject(new Error('fondo')); }).then(function(b){
+      var fr=new FileReader(); fr.onload=function(){ FONDO_IMG_DATOS[href]=String(fr.result); if(luego) luego(); }; fr.readAsDataURL(b);
+    }).catch(function(){});
+  }catch(e){}
+  return '';
+}
 function fondoMosaicoUrl(wall){
   var img=qs('img',wall);
   if(img&&img.src) return 'url("'+img.src.replace(/"/g,'%22')+'")';
   var svg=qs('.art svg',wall);
-  if(svg) return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))+'")';
+  if(svg){
+    var copia=svg.cloneNode(true), imgs=copia.querySelectorAll('image'), pendiente=false;
+    for(var i=0;i<imgs.length;i++){
+      var h=imgs[i].getAttribute('href')||imgs[i].getAttribute('xlink:href')||'';
+      if(!h||/^data:/i.test(h)) continue;
+      var dato=fondoImagenDatos(h, function(){ if(qs('#wall')&&qs('#wall').classList.contains('fondo-mosaico')) aplicarFondo('mosaico'); });
+      if(dato){ imgs[i].setAttribute('href',dato); imgs[i].removeAttribute('xlink:href'); }
+      else pendiente=true;
+    }
+    return 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copia))+'")';
+  }
   return '';
 }
 function aplicarFondo(modo){
   var wall=qs('#wall'); if(!wall) return;
   var m=FONDO_MODOS.indexOf(modo)>=0?modo:'centrado';
   FONDO_MODOS.forEach(function(x){ wall.classList.toggle('fondo-'+x,x===m); });
-  if(m==='mosaico'){
+  if(m==='mosaico'&&fondoLogoOcultoPorSkin(wall)){
+    // skins que esconden el logotipo de serie (XpaceOS, Genérico, PA, Zorin, Xero, NeXTSTEP) siguen con su propio fondo
+    wall.style.backgroundImage=''; wall.style.backgroundRepeat=''; wall.style.backgroundPosition=''; wall.style.backgroundSize='';
+  } else if(m==='mosaico'){
     var u=fondoMosaicoUrl(wall);
     wall.style.backgroundImage=u||'';
     wall.style.backgroundRepeat='repeat';
@@ -17265,6 +17460,12 @@ function aplicarFondo(modo){
     wall.style.backgroundImage=''; wall.style.backgroundRepeat=''; wall.style.backgroundPosition=''; wall.style.backgroundSize='';
   }
   if(typeof syncDispWallpaper==='function' && qs('#dispw') && qs('#dispw').style.display==='block') syncDispWallpaper();
+}
+function fondoLogoOcultoPorSkin(wall){
+  if(qs('img',wall)) return false;   // imagen propia: siempre se coloca
+  var art=qs('.art',wall); if(!art) return false;
+  var cs=getComputedStyle(art);
+  return parseFloat(cs.opacity)===0||cs.display==='none';   // la visibilidad no: el propio modo Mosaico oculta .art
 }
 function fondoSeleccionado(){ var f=qs('#dispFondo'); return f&&FONDO_MODOS.indexOf(f.value)>=0?f.value:'centrado'; }
 function syncDispWallpaper(){
@@ -17284,7 +17485,7 @@ function syncDispWallpaper(){
   // La vista previa refleja Centrado, Mosaico o Expandido (11-dic-2026).
   FONDO_MODOS.forEach(function(x){ dst.classList.toggle('fondo-'+x, wall.classList.contains('fondo-'+x)); });
   dst.style.backgroundColor=getComputedStyle(wall).backgroundColor;
-  if(wall.classList.contains('fondo-mosaico')){
+  if(wall.classList.contains('fondo-mosaico')&&wall.style.backgroundImage){
     dst.style.backgroundImage=wall.style.backgroundImage; dst.style.backgroundRepeat='repeat';
     dst.style.backgroundPosition='0 0'; dst.style.backgroundSize=wall.style.backgroundSize;
   } else { dst.style.backgroundImage=''; }

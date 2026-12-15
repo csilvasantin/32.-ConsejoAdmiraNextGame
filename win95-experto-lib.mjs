@@ -324,6 +324,9 @@ export function parseRunCommand(raw) {
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };
   }
+  if (/^(?:demo )?callao(?: ?city ?lights)?$/.test(cmd)) {
+    return { ok: true, action: 'demo-callao', raw: original, canonical: 'callaocitylights' };
+  }
   if (cmd === 'zapatillas' || cmd === 'segmentado' || cmd === 'playersegmentado' || cmd === 'demo zapatillas') {
     return { ok: true, action: 'demo-zapatillas', raw: original, canonical: 'zapatillas' };
   }

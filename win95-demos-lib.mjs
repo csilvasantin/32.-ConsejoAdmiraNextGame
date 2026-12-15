@@ -94,6 +94,13 @@ export const DEMOS = Object.freeze([
     action: 'demo-streamdeck',
     ico: 'demoSD',
   }),
+  Object.freeze({
+    id: 'callaocitylights',
+    label: 'CallaoCityLights',
+    url: null,
+    action: 'demo-callao',
+    ico: 'callaocitylights',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
@@ -120,6 +127,7 @@ const ALIAS_DEMO = Object.freeze({
   portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],
   'tienda-stranger-things': ['tienda virtual stranger things', 'tienda stranger things', 'stranger things', 'tienda virtual'],
   'xtore-segmentado': ['zapatillas', 'xtore'],
+  callaocitylights: ['callao', 'callao city lights', 'plaza del callao'],
   matrix: ['matrix'],
   hackeo: ['hackeo', 'hacker'],
   ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],

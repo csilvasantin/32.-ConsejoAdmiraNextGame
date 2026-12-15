@@ -1075,6 +1075,18 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #demozap .dz-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #demozap .dz-cmd{margin:6px 0 0;padding:4px 6px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;font:11px "Courier New",monospace;line-height:14px;word-break:break-all}
 #demozap .dz-nota{color:#404040;margin:6px 0 0;line-height:13px}
+#demozap .dz-marcha{margin:0 0 8px;padding:8px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#demozap .dz-marcha .btn{font-weight:bold;padding:4px 14px}
+#demozap .dz-pasos{list-style:none;margin:6px 0 0;padding:0}
+#demozap .dz-pasos li{margin:0 0 3px;line-height:15px}
+#demozap .dz-pasos li b{display:inline-block;width:16px}
+#demozap .dz-pasos li.ok b{color:#008000}
+#demozap .dz-pasos li.mal b{color:#c00000}
+#demozap .dz-feedback{margin:6px 0 0;padding:4px 6px;background:#000080;color:#fff;font-weight:bold;min-height:16px}
+#demozap .dz-feedback.recibido{background:#006400}
+#demozap .dz-feedback.aviso{background:#800000}
+#demozap details.dz-mas{margin:4px 0}
+#demozap details.dz-mas summary{cursor:pointer}
 /* /entrenar <nombre> (Carlos, 11-dic-2026): búsqueda en YouTube → AdmiraStudio Importer → Stock, a la vista en tres ventanas. */
 #entrenaryt.dlg .body,#entrenarwin.dlg .body,#entrenarstock.dlg .body{display:block;padding:4px 6px;max-height:none;overflow:auto;height:calc(100% - 26px);box-sizing:border-box}
 #entrenarwin .vd-imp{display:flex;min-height:100%}
@@ -3520,6 +3532,17 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <div id="demozap" class="win dlg" style="left:100px;top:48px;width:640px;height:480px;display:none" aria-label="Demo Zapatillas">
     <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Demo Zapatillas</span><span class="x" data-min="demozap">_</span><span class="x gap" data-close="demozap">×</span></div>
     <div class="body">
+      <div class="dz-marcha">
+        <button class="btn" id="dzMarcha" type="button">▶ Poner todo en marcha</button>
+        <ol class="dz-pasos" id="dzPasos">
+          <li data-paso="philips"><b>·</b> Philips07 en el canal segmentado</li>
+          <li data-paso="analisis"><b>·</b> Analizador 24/7 de Puerta Cam</li>
+          <li data-paso="ventanas"><b>·</b> Horas y mapa 3D de PortAventuraNeXT</li>
+          <li data-paso="volcado"><b>·</b> Volcado a Xperiencia</li>
+        </ol>
+        <p class="dz-feedback" id="dzFeedback" role="status">Pulsa «Poner todo en marcha»: la Philips07 pasa al canal segmentado, se comprueba el analizador, se abren las horas y el mapa 3D, y se vuelca a PortAventuraNeXT.</p>
+      </div>
+      <details class="dz-mas"><summary>Más opciones de la demo</summary>
       <p class="dz-intro">Un clic aquí abre el panel Sincro Philips07 y Xtore. Para quitar el selector de pestaña de Puerta Cam, arranca el kiosko dedicado en un AdmiraNeXT (no uses el monitor 1 del 02 o del 04).</p>
       <ol class="dz-huecos" id="dzHuecos"></ol>
       <div class="dz-acc">
@@ -3529,6 +3552,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
       <p class="dz-cmd" id="dzCmd"></p>
       <p class="dz-nota" id="dzNota">El primer login de IEU y de admira.tv en el perfil del kiosko es tuyo. El token de los ojos remotos no se crea ni se lee desde aquí.</p>
+      </details>
     </div>
   </div>
   <div id="sincroph" class="win dlg" style="left:120px;top:40px;width:640px;height:480px;display:none" aria-label="Sincro Philips07">
@@ -15437,6 +15461,81 @@ async function spProbar(boton){
     setTimeout(spRefrescar, 800);
   }catch(e){ if(qs('#spCambio')) qs('#spCambio').textContent='no se pudo enviar'; SP.enviando=false; }
 }
+/* Demo Zapatillas · «Poner todo en marcha» (Carlos, 15-dic-2026): Philips07 al canal segmentado,
+   comprobación del analizador 24/7, horas + mapa 3D en otra ventana, volcado y aviso «Recibido». */
+var DZ_API='/api/win95/zapatillas-marcha';
+var DZ_HORAS='https://admira.tv/videoanalytics/horas/?volcar=1';
+var DZ_MAPA='https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo';
+var DZ={timer:null, desde:0, previoId:undefined, enviado:false};
+function dzMarca(estado){ return estado==='ok'?'✓':estado==='mal'?'✖':estado==='curso'?'…':'·'; }
+function dzPaso(p, estado, texto){
+  var li=qs('#dzPasos li[data-paso="'+p+'"]'); if(!li) return;
+  li.className=estado||'';
+  if(!li.getAttribute('data-base')) li.setAttribute('data-base', li.textContent.replace(/^\S+\s*/,''));
+  li.textContent='';
+  var b=document.createElement('b'); b.textContent=dzMarca(estado); li.appendChild(b);
+  li.appendChild(document.createTextNode(' '+(texto||li.getAttribute('data-base'))));
+}
+function dzFeedback(texto, clase){ var f=qs('#dzFeedback'); if(!f) return; f.textContent=texto; f.className='dz-feedback'+(clase?' '+clase:''); }
+function dzHora(iso){ try{ return new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)); }catch(e){ return ''; } }
+function dzDesglose(v){ return v.persona+' personas, '+v.coche+' coches, '+v.moto+' motos, '+v.bici+' bicis'; }
+function dzLeer(){ return fetch(DZ_API,{credentials:'same-origin',cache:'no-store'}).then(function(r){ return r.json().then(function(d){ d._status=r.status; return d; }); }); }
+function dzMarchaPreparar(){
+  var b=qs('#dzMarcha'); if(!b || b._dz) return; b._dz=true;
+  b.addEventListener('click', dzPonerEnMarcha);
+}
+function dzParar(){ if(DZ.timer){ clearInterval(DZ.timer); DZ.timer=null; } var b=qs('#dzMarcha'); if(b) b.disabled=false; }
+function dzPonerEnMarcha(){
+  var b=qs('#dzMarcha'); b.disabled=true;
+  if(DZ.timer){ clearInterval(DZ.timer); DZ.timer=null; }
+  ['philips','analisis','ventanas','volcado'].forEach(function(p){ dzPaso(p,''); });
+  dzFeedback('Poniendo todo en marcha…');
+  /* Ventanas abiertas en el mismo gesto del clic, para que el navegador no las bloquee. */
+  var wH=null, wM=null;
+  try{ wH=window.open(DZ_HORAS,'sneakerHoras'); }catch(e){}
+  try{ wM=window.open(DZ_MAPA,'sneakerMapa'); }catch(e){}
+  dzPaso('ventanas', (wH&&wM)?'ok':'mal', (wH&&wM)?'Horas (con volcado automático) y mapa 3D abiertos en otra ventana':'El navegador ha bloqueado alguna ventana: permite las ventanas emergentes de admira.live');
+  dzPaso('philips','curso','Philips07: pidiendo el canal segmentado al puente del AdmiraNeXT04…');
+  dzPaso('analisis','curso','Analizador 24/7: comprobando…');
+  dzPaso('volcado','curso','Volcado a Xperiencia: esperando a la página de horas…');
+  DZ.desde=Date.now(); DZ.enviado=false; DZ.previoId=undefined;
+  dzLeer().then(function(d){ DZ.previoId=d&&d.volcado?d.volcado.id:null; }).catch(function(){ DZ.previoId=null; }).then(function(){
+    return fetch(DZ_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'philips'})}).then(function(r){ return r.json(); });
+  }).then(function(d){
+    if(!d||d.ok!==true) dzPaso('philips','mal','Philips07: no se pudo enviar la orden ('+((d&&d.error)||'error')+')');
+  }).catch(function(){ dzPaso('philips','mal','Philips07: no se pudo enviar la orden'); });
+  DZ.timer=setInterval(dzSeguir, 3000);
+}
+function dzSeguir(){
+  dzLeer().then(function(d){
+    if(!d||d.ok!==true){ if(d&&d._status===401){ dzFeedback('Inicia sesión en admira.live para usar el botón.','aviso'); dzParar(); } return; }
+    var ph=d.philips||{};
+    if(ph.estado==='segmentado') dzPaso('philips','ok','Philips07 en el canal segmentado'+(ph.resultado?' · '+dzHora(new Date(ph.resultado).toISOString()):''));
+    else if(ph.estado==='error') dzPaso('philips','mal','Philips07: el puente del 04 no pudo confirmar el canal segmentado');
+    else if(ph.estado==='sin_respuesta') dzPaso('philips','mal','Philips07: el puente del 04 no responde');
+    var an=d.analizador||{};
+    if(an.estado==='analizando') dzPaso('analisis','ok','Analizador 24/7 analizando'+(d.hoy?' · hoy '+dzDesglose(d.hoy):''));
+    else if(an.estado==='parado') dzPaso('analisis','mal','Analizador 24/7 parado'+(an.ultimoLatido?' desde '+dzHora(an.ultimoLatido):'')+' · el vigilante del 04 lo relanza solo');
+    else dzPaso('analisis','curso','Analizador 24/7: estado desconocido');
+    var v=d.volcado;
+    if(DZ.previoId===undefined) return;
+    var nuevo=v && v.id!==DZ.previoId && Date.parse(v.ts)>=DZ.desde-60000;
+    if(!nuevo){
+      if(Date.now()-DZ.desde>90000){ dzPaso('volcado','mal','Volcado a Xperiencia: la página de horas no lo ha enviado. Si pide sesión, entra como administrador de Admira.tv y pulsa «Volcar a Xperiencia».'); dzFeedback('⚠ Volcado no enviado.','aviso'); dzParar(); }
+      return;
+    }
+    if(!DZ.enviado){ DZ.enviado=true; dzPaso('volcado','curso','Volcado enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)); dzFeedback('Enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+'. Esperando confirmación de PortAventuraNeXT…'); }
+    if(v.recibido){
+      dzPaso('volcado','ok','Volcado recibido por PortAventuraNeXT · '+dzHora(v.recibido));
+      dzFeedback('✓ Recibido por PortAventuraNeXT · '+dzHora(v.recibido)+' · '+dzDesglose(v)+(d.hoy?' · hoy en la cartela: '+dzDesglose(d.hoy):''),'recibido');
+      dzParar();
+    } else if(Date.now()-Date.parse(v.ts)>150000){
+      dzPaso('volcado','mal','PortAventuraNeXT no ha confirmado el volcado en 150 s');
+      dzFeedback('⚠ Enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+'. PortAventuraNeXT no ha confirmado: comprueba que el mapa 3D esté abierto.','aviso');
+      dzParar();
+    }
+  }).catch(function(){});
+}
 function openDemoZapatillas(){
   var L=window.Win95DemoZapatillas; var w=qs('#demozap'); if(!w||!L) return;
   var ol=qs('#dzHuecos');
@@ -15465,8 +15564,7 @@ function openDemoZapatillas(){
   w.style.display='block';
   if(TASKS.demozap&&TASKS.demozap.min) toggleTask('demozap');
   addTask('demozap','Demo Zapatillas','demoAdmira',[w]); focusWin(w);
-  openSincroPhilips();
-  try{ window.open(L.XTORE_URL,'_blank','noopener'); }catch(e){}
+  dzMarchaPreparar();
 }
 /* Modo presentaciones (10-dic-2026, t1567u): Inicio → Configuración. Encola la orden; el MacBookAirRosa de la sala
    Terminator abre el Consejo en la Philips y digitalsignage.ai en la Pizarra, en kiosco, y confirma. */
@@ -17977,7 +18075,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}

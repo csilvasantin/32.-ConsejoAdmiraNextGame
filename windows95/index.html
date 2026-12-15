@@ -1478,6 +1478,33 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 #xpw .xo-bar .btn{min-width:0;white-space:nowrap;padding:0 8px}
 #xpw .xo-bar .btn:disabled{color:#808080;text-shadow:1px 1px #fff}
+#xpw .xo-mando{padding:3px 0 0;border-top:1px solid #808080;box-shadow:inset 0 1px white;flex:none}
+#xpw .xo-mando select{max-width:min(205px,65%)}
+#xpw .xo-mando b{padding:0 3px}
+#xpw .xo-mando .xo-respuesta{min-width:0;flex:1 1 185px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xpw .xo-mando .btn[aria-pressed=true],.xo-playlist button[aria-pressed=true]{background:navy;color:white;border:2px inset silver}
+.xo-playlist{width:min(496px,94vw);max-width:96vw;max-height:85vh;box-sizing:border-box;padding:4px;margin:auto;background:silver;color:black;border:2px outset white;box-shadow:3px 4px #0006;font:12px Tahoma,Arial,sans-serif}
+.xo-playlist[open]{display:flex;flex-direction:column;gap:5px}
+.xo-playlist::backdrop{background:#0005}
+.xo-playlist header{display:flex;align-items:center;justify-content:space-between;padding:2px 3px 2px 6px;background:navy;color:white}
+.xo-playlist .xo-acciones{display:flex;flex-wrap:wrap;gap:3px}
+.xo-playlist button.btn{min-width:0;padding:2px 6px;font:inherit;border:2px outset #ddd;color:black;background:silver;cursor:pointer}
+.xo-playlist button.btn:active{border-style:inset}
+.xo-playlist .xo-acciones button:disabled,.xo-playlist footer button:disabled{color:#777;text-shadow:1px 1px white;cursor:default}
+.xo-playlist .xo-asignada{font-weight:bold;padding:4px 5px;background:#ddd;border:1px inset white}
+.xo-playlist .xo-respuesta:not(:empty){padding:3px 5px;background:#ffffe1}
+.xo-playlist .xo-canciones{overflow:auto;overscroll-behavior:contain;max-height:48vh;min-height:44px;background:white;border:2px inset #eee}
+.xo-playlist .xo-canciones button{cursor:pointer;display:block;width:100%;padding:6px 6px 6px 24px;font:inherit;position:relative;text-align:left;border:none;border-bottom:1px solid #ddd;background:white;color:black;overflow-wrap:anywhere}
+.xo-playlist .xo-canciones button:nth-child(even){background:#f1f5fb}
+.xo-playlist .xo-canciones button:disabled{cursor:default;color:#555}
+.xo-playlist .xo-canciones .actual{font-weight:bold}
+.xo-playlist .xo-canciones .actual:before{content:"▶";position:absolute;left:6px;color:green}
+.xo-playlist .xo-canciones button:is(:hover,:focus-visible):enabled{background:navy;color:white}
+.xo-playlist footer:empty,.xo-playlist .xo-respuesta:empty{display:none}
+.xo-playlist footer{padding:2px}
+.xo-playlist:has(iframe){width:min(980px,94vw)}
+.xo-playlist:has(iframe) .xo-canciones{max-height:13vh}
+.xo-playlist iframe{background:white;border:2px inset silver;width:100%;height:46vh;box-sizing:border-box}
 #xpw .xo-lab,#xpw .xo-t,#xpw .xo-m,#xpw .xo-p,#xpw .xo-n,#xpw .xo-nota span,#xpw .xo-in{white-space:nowrap}
 #xpw select{font:inherit;height:21px;max-width:100%}
 #xpw .xo-area{position:relative;flex:1 1 auto;min-height:130px;background:#008080;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;overflow:hidden}
@@ -18592,7 +18619,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261215-iot11';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261215-iot12';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

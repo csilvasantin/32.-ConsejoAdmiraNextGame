@@ -17,8 +17,8 @@ const pendiente = (datos) => ({ estado: datos ? "desconectado" : "desconocido" }
 // Enviar solo identificadores de Stock y segundos, nunca URLs aportadas por un dispositivo.
 function previo(id, tipo, segundos) {
   const clave = typeof id === "string" && /^(?:[a-z0-9._-]+:)?(\d{12,14}-[a-z0-9_-]{2,64})$/i.exec(id);
-  if (!clave || !["video", "image", "auto"].includes(tipo)) return {};
-  return { pieza: { id: clave[1], tipo, segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
+  if (!clave || !["video", "image", "auto","audio"].includes(tipo)) return {};
+  return { pieza: { id: clave[1], ...(tipo==="audio"?{tipo:"poster",audio:true}:{tipo}), segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
 }
 
 export function estadoDuo(datos) {

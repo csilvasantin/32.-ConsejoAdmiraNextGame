@@ -90,7 +90,7 @@ export function estadoGalleon(d,usb,registro,ahora=Date.now()) {
     const segundos=u.seconds+(u.paused?0:Math.max(0,ahora-u.received)/1000);
     const tipo=item?.type==="audio"?"poster":["video","image"].includes(item?.type)?item.type:"auto";
     return {estado:u.paused?"pausa":"emitiendo",pantalla:galleon,visto:u.received,
-      pieza:{id:u.id,tipo,segundos},titulo:nombre(item?.title),...inventario(item?.playlist)};
+      pieza:{id:u.id,tipo,segundos,...(item?.type==="audio"?{audio:true}:{})},titulo:nombre(item?.title),...inventario(item?.playlist)};
   }
   const directo=estadoDirecto(ficha,galleon,ahora);
   if(vigente(ficha?.lastSeen,ahora,45000)) return directo;
@@ -200,7 +200,7 @@ export function estadoTV(s, canal) {
   if (!s.online || s.age_s>170) return sin(s);
   const p=s.playing;
   const pieza = stock(p?.id) && ["video","image","audio"].includes(p.kind) ?
-    {pieza:{id:p.id,tipo:p.kind==="audio"?"poster":p.kind,segundos:Number.isFinite(p.elapsed_s)?p.elapsed_s:null}} : {};
+    {pieza:{id:p.id,tipo:p.kind==="audio"?"poster":p.kind,...(p.kind==="audio"?{audio:true}:{}),segundos:Number.isFinite(p.elapsed_s)?p.elapsed_s:null}} : {};
   return {estado:!pieza.pieza?"conectado":p.paused===true?"pausa":"emitiendo",pantalla:canal,titulo:nombre(p?.title),...pieza};
 }
 

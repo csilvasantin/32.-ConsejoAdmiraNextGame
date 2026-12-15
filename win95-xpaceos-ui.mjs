@@ -12,7 +12,8 @@ import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArr
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot11";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot11";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot12";
+import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot9";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
@@ -37,6 +38,7 @@ function guardarPreferencias(v) {
 
 export function cerrarMonitores() {
   if (!vista) return;
+  cerrarMando(vista);
   finalizar(vista);
   vista.gemeloAbierto?.close();
   for (const pedido of vista.arranques.values()) pedido.control.abort();
@@ -61,11 +63,12 @@ function observar(cuerpo, ctx, d) {
   if (!detectar && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
   const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
     arranques:new Map(), avisoOrden:"", previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
-  v.visibilidad = () => { if (document.hidden) limpiarPrevios(v); else { consultar(v); secundarios(v); } };
+  v.visibilidad = () => { if (document.hidden) {callar(v);limpiarPrevios(v);} else { consultar(v); secundarios(v); } };
   document.addEventListener("visibilitychange", v.visibilidad);
   // El escritorio cambia aunque no haya red o LIVE esté desactivado.
   v.relojEspejo=setInterval(()=>{
-    if(v!==vista || !cuerpo.isConnected){clearInterval(v.relojEspejo);return;}
+    if(v!==vista || !cuerpo.isConnected){callar(v);clearInterval(v.relojEspejo);return;}
+    if(v.escucha&&(document.hidden||cuerpo.closest("#xpw")?.style.display==="none"))callar(v);
     if(!document.hidden && !v.arrastrando && cuerpo.offsetWidth) {
       if(!v.lupa) v.espejo?.();
       actualizarMiniaturas(v);
@@ -115,6 +118,7 @@ function combinar(v) {
   if(v.moviles) v.datos={...v.iot.iot?.datos,...v.iot.paneles?.datos,...v.moviles,iot:v.senalIoT};
 }
 function activar(v,modo) {
+  callar(v);
   limpiarPrevios(v);
   if(!modo||v.fuente!=="iot"){finalizar(v);v.avance=0;v.senalIoT=null;}
   else if(v.proyeccion && v.modo!==modo){
@@ -204,6 +208,7 @@ function mostrarEstado(cuerpo, d) {
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
+  actualizarMando(v,S.sel);
   if(!v.relojEspejo) v.espejo?.();
   actualizarMiniaturas(v);
   for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
@@ -226,6 +231,7 @@ async function consultar(v) {
   clearTimeout(v.timer);
   if (!v.cuerpo.isConnected) { cerrarMonitores(); return; }
   if (document.hidden || v.cuerpo.closest("#xpw")?.style.display === "none") {
+    callar(v);
     limpiarPrevios(v);
     v.timer = setTimeout(() => consultar(v), 3000); return;
   }
@@ -365,7 +371,7 @@ export function pintar(cuerpo, ctx) {
         (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
     "</div>" +
-    (vista ? '<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
+    (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-seleccion">'+controlesSeleccion()+'</div>' +
@@ -385,7 +391,14 @@ export function pintar(cuerpo, ctx) {
     area.append(panel);
     panel.querySelector('button').addEventListener("click",()=>{ vista.lupa=null; pintar(cuerpo,ctx); });
   }
-  if(vista) mostrarEstado(cuerpo,d); else actualizarHoja(cuerpo,d,null);
+  if(vista) {
+    montarMando(vista,d,num,id=>{
+      clearTimeout(esperaSeleccion);
+      seleccionar(id);
+      if(vista?.lupa&&vista.lupa.id!==id){vista.lupa=null;pintar(cuerpo,ctx);}
+    });
+    mostrarEstado(cuerpo,d);
+  } else actualizarHoja(cuerpo,d,null);
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
     const ir=cuerpo.querySelector('[data-xo="pieza"]');

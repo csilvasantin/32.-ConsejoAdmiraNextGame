@@ -29,16 +29,33 @@ export function inventario(p, totalAlternativo=null) {
   return {playlist:nombre(p?.name),total,
     descargados:descargados!==null && (total===null || descargados<=total) ? descargados : null};
 }
-export function configurada(d,canal) {
+// /screen/cache conserva hasta 10 minutos el inventario de la cola del player.
+// No es un latido. Solo salen recuentos, nunca la lista de archivos del equipo.
+function disco(datos,canal,claves,ahora) {
+  const c=datos?.cache;
+  if(!datos?.ok || datos.screen!==canal || !vigente(c?.at,ahora,600000) ||
+     cuenta(c.total)===null || !Array.isArray(c.ready) || c.ready.length>300) return null;
+  const ids=new Set();
+  for(const id of c.ready) {
+    if(typeof id!=="string" || !id.trim() || id.length>80) return null;
+    ids.add(id.replace(/^default:/,""));
+  }
+  if(ids.size>c.total || (c.ready.length===300 && c.total>300))return null;
+  // Con lista explícita, los archivos tienen que pertenecer a esa programación.
+  if(claves.size && (c.total!==claves.size || [...ids].some(id=>!claves.has(id)))) return null;
+  return {total:c.total,descargados:ids.size,at:c.at};
+}
+export function configurada(d,canal,datosDisco=null,ahora=Date.now()) {
   const p=d?.draft;
   if (!d?.ok || p?.screen!==canal || !Array.isArray(p.items)) return null;
   const claves=new Set();
   for(const item of [...p.items,...(Array.isArray(d.auto)?d.auto:[])]) {
     const k=item?.stockId || item?.id;
-    if(typeof k==="string"&&k) claves.add(k);
+    if(typeof k!=="string"||!k.trim())return null;
+    claves.add(k.replace(/^default:/,""));
   }
-  if(!claves.size) return null; // Un player sin programación puede usar el Stock de reserva.
-  return {playlist:nombre(p.name)||"Por defecto",total:claves.size,canal};
+  const copia=disco(datosDisco,canal,claves,ahora);
+  return {playlist:nombre(p.name)||"Por defecto",total:claves.size,canal,...(copia?{copia}:{})};
 }
 export function estadoDirecto(d,canal,ahora=Date.now()) {
   if(!d || d.screen!==canal || d.ok===false || !Number.isFinite(d.lastSeen) || d.lastSeen>ahora+3000) return sin(null);
@@ -235,8 +252,11 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
   if(q.get("grupo")==="listas") {
     const canales={"iphone-duo-fisico":"iphone-duo","samsung-fold":"fold-carlos-pruebas",...TV};
     await Promise.all(Object.entries(canales).map(async ([id,canal])=>{
-      const d=await leer(fetchImpl,"https://admira.tv/api/playlist?screen="+canal+"&player=1&lang=es");
-      const lista=configurada(d,canal);
+      const [d,cache]=await Promise.all([
+        leer(fetchImpl,"https://admira.tv/api/playlist?screen="+canal+"&player=1&lang=es"),
+        leer(fetchImpl,"https://api.admira.store/screen/cache?screen="+canal),
+      ]);
+      const lista=configurada(d,canal,cache);
       if(lista) monitores[id]=lista;
     }));
   } else if (q.get("grupo")==="paneles") {

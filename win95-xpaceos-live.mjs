@@ -126,13 +126,20 @@ export function limpiarPrevios(v) {
   v.previos.clear();
 }
 
-export function recibir(p,s,muestra) {
+// Sin LIVE se conserva la imagen o el GIF publicado y se usa un póster
+// para vídeos. Nunca se inicia un segundo player para la hoja.
+export function piezaPrevia(pieza,live) {
+  if(!live && ["video","auto"].includes(pieza?.tipo))return {...pieza,tipo:"poster"};
+  return pieza;
+}
+
+export function recibir(p,s,muestra,live=true) {
   p.s=s; p.muestra=muestra;
-  const pieza=s.pieza?.id || "";
-  if (p.id!==pieza || p.tipo!==s.pieza?.tipo) {
-    p.id=pieza;
-    p.tipo=s.pieza?.tipo;
-    p.fuentes=fuentesStock(s.pieza);
+  const pieza=piezaPrevia(s.pieza,live);
+  if (p.id!==(pieza?.id||"") || p.tipo!==pieza?.tipo) {
+    p.id=pieza?.id||"";
+    p.tipo=pieza?.tipo;
+    p.fuentes=fuentesStock(pieza);
     cargar(p,0);
   } else ajustar(p);
 }
@@ -178,7 +185,7 @@ export function salida(v,rects,plano) {
 }
 
 export function pintarPrevios(v) {
-  if (!v.live || document.hidden || !v.cuerpo.isConnected || v.cuerpo.closest("#xpw")?.style.display === "none") {
+  if (document.hidden || !v.cuerpo.isConnected || v.cuerpo.closest("#xpw")?.style.display === "none") {
     limpiarPrevios(v); return;
   }
   if (v.modo) {
@@ -195,15 +202,16 @@ export function pintarPrevios(v) {
   for (const marca of v.cuerpo.querySelectorAll(".xo-el [data-monitor],.xo-grande [data-monitor]")) {
     const rect = marca.closest(".xo-el,.xo-grande"), id = marca.dataset.monitor;
     const s = v.datos?.[canal(id)], clave = rect.dataset.el;
-    if (!s || !["emitiendo", "pausa","gemelo","ultimo"].includes(s.estado) || (v.lupa && !rect.classList.contains("xo-grande"))) continue;
+    if (!s?.pieza || !["emitiendo", "pausa","gemelo","ultimo"].includes(s.estado) || (v.lupa && !rect.classList.contains("xo-grande"))) continue;
     vistos.add(clave);
     const p = v.previos.get(clave) || crear(id);
     v.previos.set(clave, p);
     if (p.caja.parentNode !== rect) rect.appendChild(p.caja);
     p.caja.dataset.senal=s.estado;
-    p.nombre=(etiquetas[id]||id)+(s.estado==="gemelo"?" · GIF":s.estado==="ultimo"?" · Último":"");
+    p.caja.dataset.live=String(v.live);
+    p.nombre=(etiquetas[id]||id)+(s.estado==="gemelo"?" · GIF":s.estado==="ultimo"?" · Último":!v.live?" · Previo":"");
     p.etiqueta.textContent=p.nombre+(s.estado==="pausa"?" · Pausa":"");
-    recibir(p,s,s.muestra??v.muestra);
+    recibir(p,s,s.muestra??v.muestra,v.live);
   }
   for (const [clave, p] of v.previos) {
     if (!vistos.has(clave)) { soltar(p); p.caja.remove(); v.previos.delete(clave); }

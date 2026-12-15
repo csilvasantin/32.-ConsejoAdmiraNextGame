@@ -10,9 +10,9 @@ import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta } from "./win95-xpaceos-hoja.mjs?v=20261213-iot4";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot11";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261214-iot9";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot11";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot9";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
@@ -66,7 +66,10 @@ function observar(cuerpo, ctx, d) {
   // El escritorio cambia aunque no haya red o LIVE esté desactivado.
   v.relojEspejo=setInterval(()=>{
     if(v!==vista || !cuerpo.isConnected){clearInterval(v.relojEspejo);return;}
-    if(!document.hidden && !v.arrastrando && !v.lupa && cuerpo.offsetWidth) v.espejo?.();
+    if(!document.hidden && !v.arrastrando && cuerpo.offsetWidth) {
+      if(!v.lupa) v.espejo?.();
+      actualizarMiniaturas(v);
+    }
   },1000);
   v.relojEspejo.unref?.();
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
@@ -103,7 +106,7 @@ function secundarios(v) {
       }
       combinar(v);
       if(v.datos && S.gem && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx));
-      tarea.timer=setTimeout(tick,grupo==="listas"?45000:v.live?grupo==="paneles"?6200:5500:18000);
+      tarea.timer=setTimeout(tick,grupo==="listas"?45000:grupo==="paneles"?(v.live?6200:18000):5500);
     };
     tick();
   }
@@ -202,6 +205,7 @@ function mostrarEstado(cuerpo, d) {
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
   if(!v.relojEspejo) v.espejo?.();
+  actualizarMiniaturas(v);
   for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
     const alt=img.closest(".xo-el").getAttribute("aria-label");
     if(alt && alt!==img.alt) img.alt=alt;
@@ -315,7 +319,7 @@ export function pintar(cuerpo, ctx) {
   const g = S.gem;
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas=d.elementos.map(e=>'<tr class="xo-fila'+(e.id===S.sel?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+(e.id===S.sel)+'">'+
-    columnas.map(([k])=>'<td>'+(k==="estado"?indicador(e):"")+'</td>').join("")+
+    columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
     '<td>'+botonCerrar(e)+'</td></tr>').join("");
   const vieja=cuerpo.querySelector(".xo-lista");
   const scroll={x:vieja?.scrollLeft||0,y:vieja?.scrollTop||0,h:vieja?.style.height||""};
@@ -354,7 +358,7 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
       (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
-      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Mostrar u ocultar los previos sin sonido">LIVE</button>' : "") +
+      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Alternar entre miniaturas y vídeo en directo sin sonido">LIVE</button>' : "") +
       (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
         '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
         (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
@@ -438,8 +442,9 @@ export function pintar(cuerpo, ctx) {
     if (!vista.live) vista.lupa=null;
     guardarPreferencias(vista);
     ev.currentTarget.setAttribute("aria-pressed", String(vista.live));
-    if (vista.live) consultar(vista);
-    else { limpiarPrevios(vista); cuerpo.querySelector(".xo-lupa")?.remove(); }
+    if (!vista.live) cuerpo.querySelector(".xo-lupa")?.remove();
+    mostrarEstado(cuerpo,disposicion(vista.ctx));
+    consultar(vista);
   });
   cuerpo.querySelector('[data-xo="detectar"]')?.addEventListener("click", () => {
     const live = vista?.live ?? !!ctx.live;
@@ -701,7 +706,7 @@ function actualizarHoja(cuerpo,d,v) {
     const pedido=v?.arranques.get(id);
     const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
     escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
-      ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false}:{}),
+      ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
       tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);

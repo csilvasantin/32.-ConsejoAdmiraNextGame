@@ -1,14 +1,80 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { comparar, conservarTinta, estadoTintaVisible, resumenFila, cabecera } from "./win95-xpaceos-hoja.mjs";
+import { comparar, conservarTinta, estadoTintaVisible, resumenFila, cabecera, fotograma, celdaPrevio } from "./win95-xpaceos-hoja.mjs";
+import { piezaPrevia, fuentesStock } from "./win95-xpaceos-live.mjs";
 import { IOT, turno } from "./win95-xpaceos-lista.mjs";
 import { leerSalida } from "./win95-xpaceos-mural.mjs";
-import { configurada, estadoDirecto, estadoTinta, inventario } from "./functions/api/win95/iot.js";
+import { configurada, estadoDirecto, estadoTinta, inventario, onRequestGet as leerIoT } from "./functions/api/win95/iot.js";
 import { onRequestGet, onRequestPost } from "./functions/api/win95/salidas-iot.js";
 import { emitir, COOKIE } from "./functions/_puerta.js";
 import * as D from "./win95-xpaceos-lib.mjs";
 const cat=D.normalizarCatalogo(JSON.parse(readFileSync("windows95/xpaceos-gemelos-copia.json"))).gemelos;
+
+test("iPhone 14 · una lista vacía y 50 de 50 en la cola del player son datos distintos",()=>{
+  const screen=D.IPHONE14,at=Date.now();
+  const lista={ok:true,draft:{screen,name:"Por defecto",items:[]},auto:[]};
+  const cache={at:at-410000,total:50,ready:Array.from({length:50},(_,i)=>"pieza-"+i),contents:["privado"]};
+  const config=configurada(lista,screen,{ok:true,screen,cache},at);
+  assert.equal(config.total,0);
+  assert.doesNotMatch(JSON.stringify(config),/privado|pieza-/);
+  const vivo={estado:"emitiendo",pantalla:screen};
+  const fila=resumenFila(vivo,config,at);
+  assert.deepEqual([fila.playlist,fila.programados,fila.cola,fila.total,fila.descargados],["Por defecto",0,true,50,50]);
+  assert.equal(resumenFila({...vivo,estado:"desconectado"},config).descargados,null);
+  assert.equal(resumenFila(vivo,config,at+200000).descargados,null);
+  assert.equal(resumenFila({...vivo,pantalla:"iphone-pro-max"},config).playlist,null);
+  assert.equal(resumenFila({...vivo,playlist:"Otra"},config).descargados,null);
+  assert.equal(resumenFila({...vivo,total:50,descargados:41},config).descargados,41);
+});
+test("Solo cuentan archivos completos de la lista y el canal correctos, incluso con cero descargas",()=>{
+  const screen="duo",at=Date.now(),lista={ok:true,draft:{screen,name:"La lista",items:[{stockId:"a"},{stockId:"b"}]}};
+  const datos=(ready,cambios={},canal=screen)=>configurada(lista,screen,{ok:true,screen:canal,cache:{at,ready,total:2,downloading:[{id:"b",pct:90}],...cambios}},at);
+  assert.equal(datos([]).copia.descargados,0);
+  assert.equal(datos(["a","default:a"]).copia.descargados,1);
+  assert.equal(datos(["c"]).copia,undefined);
+  assert.equal(datos(["a"],{},"otro").copia,undefined);
+  for(const cambios of [{total:3},{at:at+9999},{at:at-600000},{ready:null},{ready:[{}]}])assert.equal(datos(["a"],cambios).copia,undefined);
+});
+test("Listas con sesión · un fallo de disco no borra el nombre ni mezcla equipos",async()=>{
+  const env={PUERTA_FIRMA:crypto.randomUUID()};
+  const {valor}=await emitir(env.PUERTA_FIRMA,"agente","Prueba");
+  const request=new Request("https://www.admira.live/api/win95/iot?grupo=listas",{headers:{cookie:COOKIE+"="+valor}});
+  const fetchImpl=async(url,op)=>{
+    assert.equal(op.credentials,"omit");
+    const screen=new URL(url).searchParams.get("screen");
+    if(url.includes("/screen/cache")){
+      if(screen!==D.IPHONE14)throw Error("sin caché");
+      return Response.json({ok:true,screen,cache:{at:Date.now(),total:2,ready:["privado"]}});
+    }
+    return Response.json({ok:true,draft:{name:"Por defecto",screen,items:[]}});
+  };
+  const j=await (await leerIoT({request,env,fetchImpl})).json();
+  assert.equal(j.monitores[D.IPHONE14].copia.descargados,1);
+  assert.equal(j.monitores["iphone-pro-max"].copia,undefined);
+  assert.equal(j.monitores["iphone-pro-max"].playlist,"Por defecto");
+  assert.doesNotMatch(JSON.stringify(j),/privado/);
+});
+test("Previo ocupa la primera columna y conserva el orden del plano",()=>{
+  assert.match(cabecera(),/data-orden="numero"[^>]*>Previo<.*>Equipo</);
+  assert.match(celdaPrevio(),/<canvas/);
+  const trazos=[],canvas={width:112,height:64,getContext:()=>({fillRect(){},drawImage:(...a)=>trazos.push(a)})};
+  const m={tagName:"VIDEO",readyState:2,videoWidth:100,videoHeight:200};
+  assert.ok(fotograma(canvas,[m]));
+  assert.deepEqual(trazos[0],[m,40,0,32,64]);
+  assert.equal(fotograma(canvas,[{...m,readyState:0}]),false);
+  assert.equal(fotograma(canvas,[{tagName:"CANVAS",width:1,height:1,hidden:true}]),false);
+  assert.ok(fotograma(canvas,[{tagName:"CANVAS",width:1,height:1}]));
+  assert.equal(fotograma(canvas,[]),false);
+});
+test("Con LIVE apagado hay previa de SY11, taza y iPhone, sin cargar un vídeo",()=>{
+  for(const tipo of ["poster","taza","image","auto","video"]){
+    const p={id:IOT[0].id,tipo,revision:22};
+    const fuentes=fuentesStock(piezaPrevia(p,false));
+    assert.ok(fuentes.length && fuentes.every(([t])=>t==="img"));
+    assert.equal(piezaPrevia(p,true),p);
+  }
+});
 
 test("Hoja ordenable, orden numérico, sin recuento al final en los dos sentidos",()=>{
   assert.match(cabecera(),/Playlist.*Total.*Descargados.*Última señal.*Último envío/);

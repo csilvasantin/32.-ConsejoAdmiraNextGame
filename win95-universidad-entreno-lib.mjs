@@ -343,6 +343,89 @@ export const FICHAS_ENTRENO = Object.freeze({
     fc(6, '1797242607132-xunj09', 'Claridad radical: se entiende de un vistazo o no es producto'),
     fc(7, '1797242615509-v32i54', 'Backlog de 3 esenciales · un «no» documentado · Lego, no megaproyecto'),
   ]),
+  /* 15-dic-2026 (Carlos, 11:14): fichas de texto para los consejeros SIN vídeos #entreno<Nombre>. Mismo formato que las de Jobs
+     (6 fichas 400×400 en el Stock, tags entreno-consejero + fichas-entreno + su hashtag). Contenido factual, sin citas inventadas;
+     en los Coetáneos, su biografía pública y su cargo en AdmiraNeXT. Solo entran como reserva cuando el consejero no tiene vídeos. */
+  'Walt Disney': Object.freeze([
+    fc(2, '1797333271441-i5hufy', 'CCO · Leyendas · Animación, parques y narración'),
+    fc(3, '1797333276931-m57x5d', 'Primero la historia · luego la técnica y el dibujo'),
+    fc(4, '1797333282388-kmjdd3', 'Storyboard antes que producción · cada escena se prueba contada en imágenes'),
+    fc(5, '1797333287159-alw2cw', '¿Emociona y se entiende para todos los públicos?'),
+    fc(6, '1797333292601-ufba8o', 'Experiencias que se recuerdan · personajes con alma'),
+    fc(7, '1797333297565-hp2ex0', 'Storyboard de la demo · un personaje guía · un final memorable'),
+  ]),
+  'George Lucas': Object.freeze([
+    fc(2, '1797333303229-yi57uc', 'CSO · Leyendas · Mundos, saga y efectos visuales · creador de Star Wars'),
+    fc(3, '1797333309087-3i61eg', 'Un mito moderno · héroes, viaje y transformación'),
+    fc(4, '1797333314349-6yyhyb', 'Piensa en la saga completa y en la tecnología que hará falta'),
+    fc(5, '1797333326098-dim0wv', '¿El mundo tiene reglas propias y coherentes?'),
+    fc(6, '1797333331003-rn688s', 'Estrategia a largo plazo · construir el universo pieza a pieza'),
+    fc(7, '1797333335786-czhjfg', 'Mapa del universo · arco en tres actos · biblia visual del proyecto'),
+  ]),
+  'Warren Buffett': Object.freeze([
+    fc(2, '1797333340725-ma7zkq', 'CFO · Leyendas · Inversión a largo plazo y valor · Berkshire Hathaway'),
+    fc(3, '1797333345262-xpag3n', 'Entender el negocio antes de invertir · círculo de competencia'),
+    fc(4, '1797333350203-30sec5', 'Ventaja competitiva duradera · buen negocio, buen equipo y precio razonable'),
+    fc(5, '1797333355647-ikqq75', '¿Lo entendemos y crea valor dentro de 10 años?'),
+    fc(6, '1797333361048-hpts97', 'Números claros · coste, margen y retorno'),
+    fc(7, '1797333366430-zyujen', 'Una página por proyecto · coste y retorno esperados · riesgo principal anotado'),
+  ]),
+  'Dieter Rams': Object.freeze([
+    fc(2, '1797333371372-ntezzd', 'CDO · Leyendas · Diseño industrial y menos, pero mejor · Braun y Vitsœ'),
+    fc(3, '1797333377018-vr62nm', 'Diez principios del buen diseño · menos, pero mejor'),
+    fc(4, '1797333382081-b9uri9', 'Quita lo que sobra hasta que nada falta'),
+    fc(5, '1797333387523-ub5mbu', '¿Es buen diseño? Útil, comprensible, honesto y duradero'),
+    fc(6, '1797333392920-cxodij', 'Claridad visual · una interfaz que no estorba'),
+    fc(7, '1797333397810-h5b48h', 'Quitar un elemento · revisar cada detalle · coherencia en todo el sistema'),
+  ]),
+  'Howard Schultz': Object.freeze([
+    fc(2, '1797333402971-m1o20n', 'CXO · Leyendas · Experiencia de cliente y cultura de equipo · Starbucks'),
+    fc(3, '1797333408047-7qxy2e', 'El tercer lugar, entre casa y trabajo · las personas primero'),
+    fc(4, '1797333412998-l0ut63', 'La experiencia completa del cliente · espacio, trato, producto y marca'),
+    fc(5, '1797333417851-gzq8b0', '¿Volvería el cliente y lo recomendaría?'),
+    fc(6, '1797333422915-7n78r7', 'Experiencia en tienda y en pantalla · cada punto de contacto cuenta'),
+    fc(7, '1797333428807-b3r8zs', 'Recorrido del cliente · un momento memorable · escuchar al equipo'),
+  ]),
+  'Jensen Huang': Object.freeze([
+    fc(2, '1797333433688-n9054l', 'CTO · Coetáneos · Computación acelerada e IA · cofundador y CEO de NVIDIA'),
+    fc(3, '1797333438524-dcczkz', 'Apostar por la plataforma antes de que exista el mercado · CUDA desde 2006'),
+    fc(4, '1797333444046-hcd190', 'Primeros principios y ciclos largos · hardware, software y ecosistema juntos'),
+    fc(5, '1797333449298-0e3z1y', '¿Acelera de verdad lo que importa?'),
+    fc(6, '1797333454315-ouhwic', 'IA aplicada al contenido y a las pantallas · probar pronto, medir, escalar'),
+    fc(7, '1797333459668-qksyt3', 'Un piloto con IA medido · métrica antes y después · documentar lo aprendido'),
+  ]),
+  'John Lasseter': Object.freeze([
+    fc(2, '1797333464481-g823bw', 'CCO · Coetáneos · Animación, storytelling y creatividad · cofundador de Pixar'),
+    fc(3, '1797333469771-3fb029', 'La historia es lo primero · la tecnología al servicio de los personajes'),
+    fc(4, '1797333475315-kv8p2g', 'Reels de historia y pases con el equipo · iterar hasta que la emoción funciona'),
+    fc(5, '1797333480655-sq0jtn', '¿Nos hace sentir algo? Personajes creíbles, ritmo y emoción'),
+    fc(6, '1797333485701-3cho9y', 'Animación con intención · cada movimiento cuenta'),
+    fc(7, '1797333491261-lqacw3', 'Animatic de la pieza · prueba con público · pulir el ritmo'),
+  ]),
+  'Jony Ive': Object.freeze([
+    fc(2, '1797333496614-pzhylo', 'CDO · Coetáneos · Diseño de producto y hardware · Apple y LoveFrom'),
+    fc(3, '1797333502157-qfb74l', 'Cuidar lo que no se ve · materiales, acabados y procesos'),
+    fc(4, '1797333506877-s85ihs', 'Prototipos físicos una y otra vez · diseño e ingeniería desde el principio'),
+    fc(5, '1797333512031-cwndo1', '¿Parece inevitable? Sencillo por fuera, cuidado por dentro'),
+    fc(6, '1797333516999-c9vbrh', 'Objetos y pantallas con acabado impecable · menos piezas, mejor resueltas'),
+    fc(7, '1797333521938-5e983x', 'Prototipo antes de producir · revisar materiales · eliminar lo innecesario'),
+  ]),
+  'Ryan Reynolds': Object.freeze([
+    fc(2, '1797333527071-hucyw0', 'CSO · Coetáneos · Marca, humor y redes sociales · actor y fundador de Maximum Effort'),
+    fc(3, '1797333532020-a5b4t6', 'Humor rápido y cercano · responder al momento'),
+    fc(4, '1797333536717-9fkt65', 'Ideas que la gente quiere compartir · producción ágil y tono reconocible'),
+    fc(5, '1797333541509-g0pn39', '¿Da ganas de compartirlo? Entretenido antes que publicitario'),
+    fc(6, '1797333546230-hjl1ld', 'Campañas con chispa · historias breves'),
+    fc(7, '1797333551027-r5ituc', 'Versión corta y divertida · reaccionar a la actualidad · medir lo compartido'),
+  ]),
+  'Mira Murati': Object.freeze([
+    fc(2, '1797333556337-b1hlcg', 'COO · Coetáneos · IA, producto y operación · fue CTO de OpenAI · Thinking Machines Lab'),
+    fc(3, '1797333561291-4tisj4', 'IA útil y fiable · que la gente entienda cómo funciona'),
+    fc(4, '1797333566651-7vmobw', 'Del laboratorio al producto real · equipos técnicos y de producto juntos'),
+    fc(5, '1797333571757-i7nz2n', '¿Es segura y útil para quien la usa?'),
+    fc(6, '1797333576739-jxabj2', 'Operación ordenada · IA con propósito · procesos claros y repetibles'),
+    fc(7, '1797333583100-q67qeh', 'Definir el proceso · probar con usuarios reales · anotar límites y riesgos'),
+  ]),
 });
 export function fichasDe(consejero) {
   const p = typeof consejero === 'string' ? consejero : (consejero && consejero.persona);
@@ -357,6 +440,14 @@ export function contenidoEntreno(consejero, elegido, nVideos = null) {
   if (nVideos === 0 && tieneFichas(consejero)) return 'fichas';
   return 'videos';
 }
+/** Retrato provisional (15-dic-2026): Howard Schultz no tiene retrato en el Stock; en la escena de FICHAS su ventilador lleva esta
+ *  tarjeta provisional (silueta + nombre + cargo). En modo Consejo sigue sin retrato (no asignable), y con vídeos sigue con los 7 en contenido. */
+export const RETRATO_PROVISIONAL = Object.freeze({ 'Howard Schultz': '1797333588482-043nxo' });
+export function retratoFichas(consejero) {
+  const c = typeof consejero === 'string' ? consejeroEntreno(consejero) : consejero;
+  if (!c) return null;
+  return c.retrato || RETRATO_PROVISIONAL[c.persona] || null;
+}
 /** Escena «independiente» con fichas: retrato en el ventilador del consejero; en cada otro, la ficha de su número
  *  (o, si el consejero ocupa ese número, la ficha del número que ocupa el consejero, para no repetir). */
 export function escenaFichas(maquina, consejero, actual = null, ventilador = PRINCIPAL) {
@@ -366,8 +457,9 @@ export function escenaFichas(maquina, consejero, actual = null, ventilador = PRI
   const vp = ventiladorValido(ventilador);
   const porN = new Map(fichas.map((f) => [f.n, f]));
   const ids = {};
-  if (c.retrato) ids[String(vp)] = [c.retrato];
-  const libres = VENTILADORES.filter((n) => !(c.retrato && n === vp));
+  const retrato = retratoFichas(c);
+  if (retrato) ids[String(vp)] = [retrato];
+  const libres = VENTILADORES.filter((n) => !(retrato && n === vp));
   const usadas = new Set();
   for (const n of libres) {
     let f = porN.get(n);
@@ -387,7 +479,7 @@ export function repartoFichas(consejero, ventilador = PRINCIPAL) {
   const vp = ventiladorValido(ventilador);
   const fichas = fichasDe(c);
   return VENTILADORES.map((n) => {
-    if (c.retrato && n === vp) return { n, principal: true, ficha: null };
+    if (retratoFichas(c) && n === vp) return { n, principal: true, ficha: null };
     const id = e && e.ids[String(n)] ? e.ids[String(n)][0] : null;
     return { n, principal: false, ficha: fichas.find((f) => f.id === id) || null };
   });

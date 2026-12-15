@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { partesDeHoy, yokupPorDia, sinCache, anotarDia, cambiaLibro, periodosTokens, serieAInstantaneas, madrid, KEY_DIAS } from "./consumos-velocidad-lib.mjs";
+import { partesDeHoy, yokupPorDia, sinCache, anotarDia, cambiaLibro, corregirLibro, CORRECCIONES_LIBRO, periodosTokens, serieAInstantaneas, madrid, KEY_DIAS } from "./consumos-velocidad-lib.mjs";
 import { sinDatoDePulso, sinCorreos } from "./consumos-pulso-lib.mjs";
 import { onRequestGet } from "./functions/api/consumos/velocidad.js";
 import { onRequestGet as getPulso } from "./functions/api/consumos/pulso.js";
@@ -83,4 +83,22 @@ test("UI: el recuadro de AYER marca la medición parcial", () => {
 test("MCP y verificación del despliegue leen la versión pública", () => {
   assert.match(readFileSync(new URL("./mcp/server/src/velocidad.js", import.meta.url), "utf8"), /velocidad-publica'/);
   assert.match(readFileSync(new URL("./scripts/deploy-con-rollback.sh", import.meta.url), "utf8"), /api\/consumos\/velocidad-publica/);
+});
+
+test("corrección del libro: solo días que cuadran al token, idempotente y guardada en KV", async () => {
+  const l = { "2026-12-14": { tok: 60565356, ts: 1 }, "2026-12-12": { tok: 127393244, ts: 2 }, "2026-12-11": { tok: 5, ts: 3 } };
+  const c = corregirLibro(l);
+  assert.equal(c["2026-12-14"].tok, 6005356);
+  assert.equal(c["2026-12-14"].antes, 60565356);
+  assert.deepEqual(c["2026-12-14"].sinDato, ["Neo, Trinity (MacStudio)"]);
+  assert.equal(c["2026-12-12"].tok, 127393244);
+  assert.equal(c["2026-12-11"].tok, 5);
+  assert.deepEqual(corregirLibro(c), c);
+  assert.equal(l["2026-12-14"].tok, 60565356);
+  for (const x of Object.values(CORRECCIONES_LIBRO)) assert.ok(x.tok < x.antes);
+  const kv = kvMem();
+  kv.m.set(KEY_DIAS, JSON.stringify(l));
+  const d = await (await onRequestGet({ request: req(), env: { RECORTE_KV: kv }, fetchImpl: async () => new Response(JSON.stringify({ ok: true, partes: [], serie: {} })), sesionImpl: async () => true })).json();
+  assert.equal(JSON.parse(kv.m.get(KEY_DIAS))["2026-12-14"].tok, 6005356);
+  if (madrid(Date.now()).dia === "2026-12-15") assert.equal(d.periodos.ayer.tok, 6005356);
 });

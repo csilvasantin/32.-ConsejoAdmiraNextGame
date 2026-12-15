@@ -19,7 +19,7 @@
  * correos (sinCorreos). Para terceros sin sesión: /api/consumos/velocidad-publica (agregados saneados). sinDatoHoy =
  * equipos que suelen medir y hoy no mandan pulso; se guarda en el libro diario para que AYER diga si fue parcial.
  */
-import { calcularVelocidad, partesDeHoy, serieAInstantaneas, unir, podar, tocaGuardar, escala, proyectoAhora, madrid, KEY_DIAS, anotarDia, cambiaLibro, yokupPorDia, periodosTokens, diasPeriodo, tokHoyMonotono } from "../../../consumos-velocidad-lib.mjs";
+import { calcularVelocidad, partesDeHoy, serieAInstantaneas, unir, podar, tocaGuardar, escala, proyectoAhora, madrid, KEY_DIAS, anotarDia, cambiaLibro, corregirLibro, yokupPorDia, periodosTokens, diasPeriodo, tokHoyMonotono } from "../../../consumos-velocidad-lib.mjs";
 import { mezclar, appsGrokBot, grokbotPulso, superficiesDePulso, limitesDePulso, sinDatoDePulso, sinCorreos } from "../../../consumos-pulso-lib.mjs";
 import { sesionConsejero } from "../win95/ojos-remotos.js";
 import { leerPulsos } from "./pulso.js";
@@ -102,6 +102,8 @@ export async function calcular({ env, fetchImpl }) {
   // a la respuesta, para que /api/consumos/velocidad nunca devuelva un total inferior al ya visto hoy).
   let libro = null;
   try { libro = libroRaw ? JSON.parse(libroRaw) : null; } catch (e) {}
+  const libroLeido = libro;
+  libro = corregirLibro(libro);
   const dia = madrid(ahora).dia;
   const maxKv = libro && libro[dia] && Number.isFinite(Number(libro[dia].tok)) ? Number(libro[dia].tok) : null;
   const tokHoyFlota = m.sinDatos && maxKv == null ? null : tokHoyMonotono(m.sinDatos ? null : m.tokHoy, maxKv);
@@ -109,7 +111,7 @@ export async function calcular({ env, fetchImpl }) {
   if (store && Number.isFinite(tokHoyFlota)) {
     const prev = libro && libro[dia];
     const nuevo = anotarDia(libro, dia, tokHoyFlota, ahora, sinDatoHoy);
-    if (cambiaLibro(prev, nuevo[dia])) {
+    if (cambiaLibro(prev, nuevo[dia]) || libro !== libroLeido && JSON.stringify(libro) !== JSON.stringify(libroLeido)) {
       libro = nuevo;
       try { await store.put(KEY_DIAS, JSON.stringify(libro)); } catch (e) {}
     }

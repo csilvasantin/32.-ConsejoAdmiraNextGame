@@ -74,21 +74,9 @@ test('las 4 cajas cuadradas Monitor/Computer/Extended/Entrelazado ya no se muest
   assert.match(js, /win95ComputerSet/);
 });
 
-test('Ejecutar explica los 9 asistentes y mantiene la etiqueta Ejecutar: en lugar de Abrir:', () => {
-  assert.match(html, /asistente de Admira/);
-  assert.match(html, /Por defecto no sale ninguno/);
-  assert.match(html, /<b>admirito<\/b> — Admirito, anfitrión de las demos/);
-  assert.match(html, /<b>luna<\/b> — Luna, anfitriona web más humana/);
-  assert.match(html, /<b>asistente neo<\/b> — Neo, MetaHuman/);
-  assert.match(html, /<b>bugito<\/b> — Bugito, rompe un player virtual/);
-  assert.match(html, /<b>arquitecto<\/b> — El Arquitecto, crea y reforma Xpacios/);
-  assert.match(html, /<b>creativo<\/b> — El Creativo, ideas y piezas/);
-  assert.match(html, /<b>comercial<\/b> — El Comercial, cierra la conversación/);
-  assert.match(html, /<b>angelito<\/b> — Angelito, el contrapunto bueno de Bugito/);
-  assert.match(html, /<b>supervisor<\/b> — El Supervisor, vigila y abre incidencias/);
-  assert.match(html, /<b>asistentes<\/b> — abre la lista para elegir/);
-  assert.match(html, /<b>asistente cerrar<\/b> — oculta el asistente/);
-  assert.match(html, /Otros: <b>demo<\/b>, <b>matrix<\/b>, <b>deus<\/b>, <b>win95<\/b>, <b>ayuda<\/b>/);
+test('Ejecutar: sin texto de ayuda encima del campo (Carlos, 15-dic-2026) y con la etiqueta Ejecutar: en lugar de Abrir:', () => {
+  assert.doesNotMatch(html, /<b>admirito<\/b> — Admirito, anfitrión de las demos/);
+  assert.doesNotMatch(html, /Otros: <b>demo<\/b>, <b>matrix<\/b>/);
   assert.doesNotMatch(html, /Ejecuta <b>Computer<\/b> o <b>Entrelazado<\/b>\./);
   assert.doesNotMatch(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>\./);
   assert.match(html, /<span class="run-open-lbl"><u>E<\/u>jecutar:<\/span>/);

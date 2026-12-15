@@ -182,7 +182,10 @@ export async function onRequest(context) {
     }
     return new Response('Acceso restringido\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   }
-  const res = privada(await context.next());
+  const base = await context.next();
+  // WebSocket ya aceptado (101, p. ej. /api/win95/omarchy): se devuelve tal cual; reenvolverlo podría perder el socket.
+  if (base.status === 101) return base;
+  const res = privada(base);
   // Renovación deslizante: a mitad de vida se reemite (sin pasar nunca del tope desde el login).
   const vida = VIDA[d.t];
   if (d.t !== 'invitado' && d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {   // el invitado no se renueva: nunca vive más que su pase

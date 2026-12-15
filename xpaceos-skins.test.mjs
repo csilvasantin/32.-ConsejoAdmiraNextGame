@@ -141,8 +141,10 @@ test("xpaceos-os: autocompletado de Ejecutar (skins primero, sin acentos, sin ba
   assert.equal(os.sugerencias("MA")[0].c, "/matrix");
   assert.equal(os.sugerencias("").length, 0);
   assert.ok(os.COMANDOS.some((x) => x.c === "/next" && x.skin === "nextstep"));
-  assert.ok(os.COMANDOS.some((x) => x.c === "/nextos" && x.skin === "nextos"));
-  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 12); // + 4 skins de cliente PortAventuraNeXT + zorin, xero y nextstep (+ /nextos)
+  assert.ok(os.COMANDOS.some((x) => x.c === "/omarchy" && x.skin === "omarchy"));
+  assert.ok(!os.COMANDOS.some((x) => x.c === "/nextos")); // 15-dic: su sitio en Ejecutar es de /omarchy (el alias sigue vivo escrito a mano)
+  assert.equal(os.sugerencias("oma")[0].c, "/omarchy");
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 12); // + 4 skins de cliente PortAventuraNeXT + zorin, xero, nextstep y omarchy
   assert.equal(os.sugerencias("/pa-n")[0].c, "/pa-netflix");
 });
 
@@ -234,4 +236,20 @@ test("skins Linux zorin/xero: /skin <x>, selector sin argumento, clases y persis
   assert.equal(entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "xero" }).win.XpaceOS.current(), "xero");
   assert.equal(entorno("https://www.admira.live/windows95/?skin=zorin").win.XpaceOS.current(), "zorin");
   assert.equal(entorno("https://www.admira.live/windows95/?skin=skin").win.XpaceOS.current(), "win95");
+});
+
+test("omarchy (15-dic): /omarchy, /skin omarchy → skin de escritorio Omarchy; /nextos sigue siendo el HUD NeXT", () => {
+  const { win, clases, store } = entorno();
+  const X = win.XpaceOS, p = X.parseCommand;
+  for (const c of ["/omarchy", "OMARCHY", "/Omarchy", "skin omarchy", "/skin omarchy", "tema Omarchy", "omarchy linux"]) assert.equal(p(c), "omarchy", c);
+  assert.ok(X.SKINS.includes("omarchy")); assert.equal(X.esLinux("omarchy"), true);
+  const r = X.set("omarchy");
+  assert.equal(r.message, "Skin: Omarchy"); assert.equal(X.nombre(), "Omarchy");
+  assert.equal(store["admira-xpaceos-skin"], "omarchy");
+  assert.ok(clases.has("skin-omarchy") && clases.has("skin-linux") && clases.has("skin-core") && clases.has("crt-frame-off"));
+  X.set("win95");
+  assert.ok(!clases.has("skin-omarchy") && !clases.has("skin-linux") && !clases.has("skin-core"));
+  assert.equal(entorno("https://www.admira.live/windows95/?skin=omarchy").win.XpaceOS.current(), "omarchy");
+  assert.equal(entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "omarchy" }).win.XpaceOS.current(), "omarchy");
+  assert.equal(p("/nextos"), "xpaceos"); assert.equal(X.parseFull("/nextos").next, true);
 });

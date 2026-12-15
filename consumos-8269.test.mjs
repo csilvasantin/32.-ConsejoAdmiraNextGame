@@ -31,6 +31,7 @@ test("medición parcial: equipos con pulso en los 3 días anteriores y ninguno h
     { maquina: "MacStudio", ultimoPulso: Date.parse("2026-12-12T23:11:00Z"), agentes: { Neo: a(Date.parse("2026-12-12T23:11:00Z")), Trinity: a(Date.parse("2026-12-12T23:11:00Z")) } },
     { maquina: "Cloudflare", ultimoPulso: ahora - 6e4, agentes: { "Consejeros (Cloudflare)": a(ahora - 6e4) } },
     { maquina: "MacBookAir16plata", ultimoPulso: Date.parse("2026-10-12T10:00:00Z"), agentes: {} },
+    { maquina: "MacBookPro16", ultimoPulso: ahora - 6e4, agentes: {} },
   ];
   assert.deepEqual(sinDatoDePulso(docs, ahora), ["Neo, Trinity (MacStudio)"]);
 });

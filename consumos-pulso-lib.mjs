@@ -622,7 +622,7 @@ export function mezclar(yk, docs, ahora) {
 }
 
 /** #8269: equipos que suelen medir y HOY no han mandado ningún pulso: su último pulso es de los 3 días anteriores
- * (Madrid). Un equipo retirado (sin pulso desde hace más) no cuenta. → ["Neo, Trinity (MacStudio)", …] para la
+ * (Madrid). Un equipo retirado (sin pulso desde hace más) no cuenta, ni uno que pulsa hoy sin agentes que medir. → ["Neo, Trinity (MacStudio)", …] para la
  * «medición parcial» del día y del libro diario. Sin contenido: solo nombres de agente y de equipo. */
 export const ESPERA_PULSO_MS = 3 * 24 * 3600 * 1000;
 export function sinDatoDePulso(docs, ahora) {
@@ -630,8 +630,8 @@ export function sinDatoDePulso(docs, ahora) {
   for (const doc of docs || []) {
     if (!doc || !doc.maquina || !Number.isFinite(doc.ultimoPulso)) continue;
     if (ahora - doc.ultimoPulso > ESPERA_PULSO_MS) continue;
+    if (madrid(doc.ultimoPulso).dia === madrid(ahora).dia) continue;
     const agentes = Object.entries(doc.agentes || {});
-    if (agentes.some(([, a]) => deHoy(a, ahora))) continue;
     const nombres = [...new Set(agentes.map(([n]) => agenteVisible(n)))].sort();
     out.push((nombres.length ? nombres.join(", ") + " " : "") + "(" + doc.maquina + ")");
   }

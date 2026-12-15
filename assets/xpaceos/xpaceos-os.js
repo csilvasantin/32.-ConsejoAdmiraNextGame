@@ -42,6 +42,7 @@
     { c: "/skin xero", d: "Skin Xero" },
     { c: "/skin next", d: "Skin NeXTSTEP" },
     { c: "/skin win95", d: "Volver al Win95 de siempre" },
+    { c: "omarchy real", d: "Omarchy de verdad, en vivo (VM del AdmiraNeXT03, sesión compartida)" },
     { c: "skins", d: "Lista de skins y de skins de cliente" },
     { c: "acerca", d: "Acerca de esta skin (marca y partner)" },
     { c: "mapa", d: "Plano de PortAventuraNeXT con el partner de la skin" },
@@ -96,6 +97,7 @@
     if (c === "skins" || c === "skin" || c === "pa" || c === "portaventura" || c === "portaventuranext" || c === "clientes")
       return { ok: true, action: "help", text: "Skins: /win95 · /generico · /next (NeXTSTEP) · /omarchy · /xpaceos · /matrix · /zorin · /xero (también /skin zorin…)\nSkins de cliente (PortAventuraNeXT · powered by…): /pa-netflix · /pa-sony · /pa-universal · /pa-skydance\nActual: " + (root.XpaceOS ? root.XpaceOS.nombre() : "Win95"), raw: String(raw || "") };
     if ((c === "acerca" || c === "about" || c === "acerca de") && root.XpaceOS && root.XpaceOS.acerca) return { ok: true, action: "help", text: root.XpaceOS.acerca(), raw: String(raw || "") };
+    if (c === "omarchy real" || c === "omarchy vivo" || c === "omarchy en vivo" || c === "omarchy live" || c === "linux") return { ok: true, action: "omarchy-vivo", raw: String(raw || "") };
     if (c === "mapa" || c === "map" || c === "mapa3d" || c === "mapa 3d" || c === "map3d") return { ok: true, action: "xpa", xpa: /3d/.test(c) ? "mapa3d" : "mapa", raw: String(raw || "") };
     return null;
   }

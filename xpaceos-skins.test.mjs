@@ -253,3 +253,11 @@ test("omarchy (15-dic): /omarchy, /skin omarchy → skin de escritorio Omarchy; 
   assert.equal(entorno("https://www.admira.live/windows95/", { "admira-xpaceos-skin": "omarchy" }).win.XpaceOS.current(), "omarchy");
   assert.equal(p("/nextos"), "xpaceos"); assert.equal(X.parseFull("/nextos").next, true);
 });
+
+test("omarchy real (15-dic): «omarchy real/vivo/live» y «linux» abren el Omarchy en vivo; /omarchy sigue siendo la skin", () => {
+  const os = entornoOs();
+  for (const c of ["omarchy real", "Omarchy Vivo", "/omarchy live", "omarchy en vivo", "linux"]) assert.equal(os.parseRun(c).action, "omarchy-vivo", c);
+  assert.equal(os.parseRun("/omarchy"), null); assert.equal(os.parseRun("omarchy"), null);
+  assert.ok(os.COMANDOS.some((x) => x.c === "omarchy real" && !x.skin));
+  assert.ok(os.COMANDOS.filter((x) => x.skin).length === 12);
+});

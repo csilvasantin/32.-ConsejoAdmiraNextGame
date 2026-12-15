@@ -1888,7 +1888,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
 <script src="/assets/xpaceos/xpaceos-skins.js?v=20261215-omarchy"></script>
-<script src="/assets/xpaceos/xpaceos-os.js?v=20261215-omarchy" defer></script>
+<script src="/assets/xpaceos/xpaceos-os.js?v=20261215-omv" defer></script>
 <script src="/assets/xpaceos/linux-skins.js?v=20261215-omarchy" defer></script><!-- 11-dic: skins Zorin y Xero (lanzador, barra superior, Apariencia con tema/escritorio/fuentes, cubo) -->
 <script src="/assets/xpaceos/nextstep-skin.js?v=20261211-f3" defer></script><!-- 11-dic 23:35: skin NeXTSTEP (Dock vertical, menú flotante, miniventanas, iconos propios, File Viewer) -->
 <script src="/assets/xpaceos/escritorio-usuario.js?v=20261205-escritorio"></script>
@@ -7068,6 +7068,7 @@ function dispatchRun(r){
   if(r.action==='demo-callao'){ openCallaoCityLights(); return; }
   if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
+  if(r.action==='omarchy-vivo'){ return window.Win95OmarchyVivo?window.Win95OmarchyVivo.abrir():{ok:false,message:'Omarchy en vivo no está disponible.'}; }
   if(r.action==='hackeo'){ openHackeo(r.modo); return; }
   if(r.action==='equipo'){ hackeoGuardaPc(r.pc); hackeoVigila(); return; }
   if(r.action==='asistente'){ asDespachar(r); return; }
@@ -7149,7 +7150,7 @@ function openRunDlg(){
     +'</div>'
     +'<p class="run-asist-mas"><b>streamdeck</b> (o <b>demo streamdeck</b>) — gemelo digital del Stream Deck y telemetría en vivo del físico y del digital.</p>'
     +'<p class="run-asist-mas">También en Inicio → Programas (o Configuración) → Asistentes Admira… · Otros: <b>demo</b>, <b>matrix</b>, <b>deus</b>, <b>win95</b>, <b>ayuda</b>.</p>'
-    +'<p class="run-asist-mas">Skin (se recuerda): <b>/win95</b>, <b>/generico</b>, <b>/next</b> (NeXTSTEP), <b>/omarchy</b>, <b>/xpaceos</b>, <b>/matrix</b>, <b>/skin zorin</b>, <b>/skin xero</b> · <b>/skin</b> abre Apariencia · <b>atajos</b> muestra el teclado de ventanas.</p>'
+    +'<p class="run-asist-mas">Skin (se recuerda): <b>/win95</b>, <b>/generico</b>, <b>/next</b> (NeXTSTEP), <b>/omarchy</b> (skin; el de verdad: <b>omarchy real</b>), <b>/xpaceos</b>, <b>/matrix</b>, <b>/skin zorin</b>, <b>/skin xero</b> · <b>/skin</b> abre Apariencia · <b>atajos</b> muestra el teclado de ventanas.</p>'
     +'</div>'
     +'<label class="run-open" style="display:flex;align-items:center;gap:6px"><span class="run-open-lbl"><u>E</u>jecutar:</span> <input class="run-input" type="text" value="demo" spellcheck="false" autocapitalize="off" list="runHistList" title="↑/↓: comandos recientes"></label><datalist id="runHistList"></datalist>'
     +'<div class="run-fb" data-run-fb hidden></div>'
@@ -14388,7 +14389,8 @@ function startPrograms(){
     {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }},
     {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }},
     {id:'calendario',ico:'calendario',label:'Calendario',fn:function(){ abrirCalendario(); }},
-    {id:'xpaceos',ico:'xpacio',label:'XpaceOS',fn:function(){ openXpacio(); }}   // Carlos 13-12-2026 16:32: XpaceOS como programa
+    {id:'xpaceos',ico:'xpacio',label:'XpaceOS',fn:function(){ openXpacio(); }},   // Carlos 13-12-2026 16:32: XpaceOS como programa
+    {id:'omvivo',ico:'startRun',label:'Omarchy (en vivo)',fn:function(){ if(window.Win95OmarchyVivo) window.Win95OmarchyVivo.abrir(); }}   // Carlos 15-12-2026: Omarchy real por streaming (VM del AdmiraNeXT03)
   ];
 }
 /* Hackeo (Carlos t1296u/t1297u, 3-dic-2026), DENTRO de Win95 (columna central del 25/50/25), Esc vuelve al escritorio.
@@ -18450,7 +18452,7 @@ function boot(){
 setTimeout(function(){ if(!bootLanzo) boot(); }, 3500);
 /* XpaceOS ronda 2 (assets/xpaceos/xpaceos-os.js): ventanas, tareas y Ejecutar a mano del teclado; solo expone, no cambia nada. */
 window.__win95WM={
-  tasks:function(){ return TASKS; }, minimize:minimize, toggleTask:toggleTask, focusWin:focusWin, winToggleMax:winToggleMax, winRestore:winRestore,
+  tasks:function(){ return TASKS; }, minimize:minimize, toggleTask:toggleTask, focusWin:focusWin, addTask:addTask, removeTask:removeTask, makeDraggable:makeDraggable, winToggleMax:winToggleMax, winRestore:winRestore,
   snap:win95SnapCtl, openRun:openRunDlg, interactive:function(){ return MODE==='interactive'; }, deskH:function(){ return DESK_H; },
   saveLayout:function(){ if(typeof saveDeskLayout==='function') saveDeskLayout(); },
   reflow:function(w){ if(w.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); } if(w.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar(); }
@@ -18459,6 +18461,7 @@ window.__win95WM={
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
+<script src="/assets/win95-omarchy-vivo.js?v=20261215-omv" defer></script><!-- 15-dic: Omarchy real por streaming (noVNC → /api/win95/omarchy) -->
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261215-callao';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261215-demo-pan-desktop';

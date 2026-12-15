@@ -12,6 +12,40 @@ export const URL_API = "/api/win95/calendario";
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = (n) => (n == null ? "sin dato" : Number(n).toLocaleString("es-ES"));
 const sf = (n) => (n == null ? "sin dato" : Number(n).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " s");
+/* #8270 (Carlos, 15-dic-2026): consumo de tokens en el «Diario del día» (misma fuente que admira.live/consumos, solo con
+ * sesión: /api/consumos/dia). Idioma de la página de Win95 (asIdiomaPagina), como el resto de textos traducibles. */
+export const URL_CONSUMO = "/api/consumos/dia";
+export function idiomaCal() {
+  try { if (typeof globalThis.asIdiomaPagina === "function") return globalThis.asIdiomaPagina() === "en" ? "en" : "es"; } catch (_) {}
+  try { return /^en/i.test(globalThis.document.documentElement.getAttribute("lang") || "") ? "en" : "es"; } catch (_) { return "es"; }
+}
+const tx = (es, en) => (idiomaCal() === "en" ? en : es);
+/** 1917 → «1.917» (es) / «1,917» (en): siempre con separador de miles (es-ES no agrupa los de 4 cifras). */
+export function tokTxt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, idiomaCal() === "en" ? "," : "."); }
+const parcialTxt = (lista) => "⚠ " + tx("parcial: sin dato de ", "partial: no data from ") + lista.join("; ");
+/** Cabecera: « · Consumo 1.917 tok» (+ aviso de medición parcial). Sin dato: lo dice, nunca un número inventado. */
+export function consumoCabecera(c) {
+  if (!c || !c.ok) return "";
+  const base = " · " + tx("Consumo ", "Usage ") + (c.tok == null ? tx("sin dato", "no data") : tokTxt(c.tok) + " tok");
+  return base + (c.sinDato && c.sinDato.length ? " " + parcialTxt(c.sinDato) : "");
+}
+/** Fila de una hora: « · 12.345 tokens» (+ ⚠ si algún equipo no mandó pulso en esa hora). Sin desglose guardado: "". */
+export function consumoHora(c, h) {
+  if (!c || !c.ok || !Array.isArray(c.horas)) return "";
+  const n = c.horas[+h], sd = (c.sinDatoHoras && c.sinDatoHoras[h]) || [];
+  if (n == null) return " · " + tx("tokens sin dato", "tokens: no data");
+  return " · " + tokTxt(n) + " " + tx("tokens", "tokens") + (sd.length ? ' <span class="cal-parcial" title="' + esc(parcialTxt(sd)) + '">⚠</span>' : "");
+}
+/** «Todo el día»: « · 1.917 tokens» (+ ⚠). */
+export function consumoDia(c) {
+  if (!c || !c.ok) return "";
+  if (c.tok == null) return " · " + tx("tokens sin dato", "tokens: no data");
+  return " · " + tokTxt(c.tok) + " tokens" + (c.sinDato && c.sinDato.length ? ' <span class="cal-parcial" title="' + esc(parcialTxt(c.sinDato)) + '">⚠</span>' : "");
+}
+/** Horas con consumo (aunque no tengan entradas). */
+export function horasConConsumo(c) {
+  return c && c.ok && Array.isArray(c.horas) ? c.horas.map((n, i) => (n > 0 ? String(i).padStart(2, "0") : "")).filter(Boolean) : [];
+}
 const pct = (v, max) => (max > 0 && v > 0 ? Math.max(2, Math.round((v / max) * 100)) : 0);
 
 export const CSS = [
@@ -131,6 +165,8 @@ export const CSS = [
   "#calw .cal-kpis-d .cal-kpi .d{font-size:9px}",
   "#calw .cal-ov{font-size:11px;line-height:1.3}",
   "#calw .cal-ov-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(74px,100%),1fr));gap:1px 6px;margin:3px;border:2px outset #dfdfdf;background:#c0c0c0;padding:2px 4px;font-size:10px;line-height:1.35}",
+  "#calw .cal-parcial{color:#800000;font-weight:bold}",
+  "#calw .cal-parcial-dia{margin:2px 3px;padding:2px 4px;border:1px solid #800000;background:#ffffe1;font-size:11px;line-height:1.3}",
   "#calw .cal-ov-k span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}",
   "#calw .cal-ov-k .cal-horario{grid-column:span 2;overflow:visible}",
   "#calw .cal-ov-k b{font:bold 11px 'Courier New',monospace;background:#000;color:#0f0;padding:0 3px;margin-right:2px}",
@@ -559,7 +595,7 @@ function resumenHora(lista) {
 }
 
 /** Izquierda, bajo el mes: la visión general por horas (contadores compactos, barras por hora y una fila por hora con actividad). */
-export function diarioIzqHtml(d, elegida, proyecto = null) {
+export function diarioIzqHtml(d, elegida, proyecto = null, consumo = null) {
   PROY_ACTIVO = proyecto;
   if (!d) return '<p class="cal-mis-v">…</p>';
   if (!d.ok) return '<p class="cal-mis-v">No se pudo abrir el diario.</p>';
@@ -577,7 +613,9 @@ export function diarioIzqHtml(d, elegida, proyecto = null) {
     kpi(String(c.decisiones || 0), "dec.", "decisiones de Carlos (mejoras elegidas): " + (c.decisiones || 0)) +
     kpi(String(nProy), "proy.", "proyectos distintos trabajados ese día: " + nProy + (nProy ? " (" + contarProyectos(es).map((p) => p.nombre).join(", ") + ")" : "")) +
     kpi(es.length ? d.primera + "→" + d.ultima : "—", "", "primera → última actividad con hora").replace("<span ", '<span class="cal-horario" ') + "</div>";
-  if (!es.length) return h + '<p class="cal-mis-v">Sin actividad registrada ese día</p></div>';
+  const conTok = horasConConsumo(consumo);
+  if (consumo && consumo.ok && consumo.sinDato && consumo.sinDato.length) h += '<p class="cal-parcial cal-parcial-dia">' + esc(parcialTxt(consumo.sinDato)) + "</p>";
+  if (!es.length && !conTok.length) return h + '<p class="cal-mis-v">Sin actividad registrada ese día</p></div>';
   const max = Math.max(1, ...(d.horas || []));
   const ha = vivo ? +String(d.generadoHora || "00").slice(0, 2) : 99;
   h += '<div class="cal-horas" role="img" aria-label="Actividad por hora" data-cal-diario="horas">' + (d.horas || []).map((n, i) => {
@@ -585,11 +623,11 @@ export function diarioIzqHtml(d, elegida, proyecto = null) {
     const cls = ["cal-hb", n ? "" : "cero", vivo && i === ha ? "ahora" : "", vivo && i > ha ? "futuro" : "", sel === hh ? "sel" : ""].filter(Boolean).join(" ");
     return '<button type="button" class="' + cls + '" data-cal-hora="' + hh + '" title="' + hh + ":00 · " + n + (n === 1 ? " entrada" : " entradas") + '"><span class="b"><span style="height:' + (n ? Math.max(6, Math.round((n / max) * 100)) : 0) + '%"></span></span><i>' + (i % 6 === 0 ? hh : "") + "</i></button>";
   }).join("") + "</div>";
-  h += '<button type="button" class="cal-oh todo' + (sel === "todo" ? " sel" : "") + '" data-cal-todo title="Ver todas las horas seguidas en la derecha">Todo el día · ' + es.length + (es.length === 1 ? " entrada" : " entradas") + " · " + textoProy(contarProyectos(es).length) + "</button>";
-  const hs = horasConActividad(d);
+  h += '<button type="button" class="cal-oh todo' + (sel === "todo" ? " sel" : "") + '" data-cal-todo title="Ver todas las horas seguidas en la derecha">Todo el día · ' + es.length + (es.length === 1 ? " entrada" : " entradas") + " · " + textoProy(contarProyectos(es).length) + consumoDia(consumo) + "</button>";
+  const hs = [...new Set([...horasConActividad(d), ...conTok])].sort();
   for (const hh of hs) {
     const lista = entradasDe(d, hh);
-    h += '<button type="button" class="cal-oh' + (sel === hh ? " sel" : "") + '" data-cal-hora="' + hh + '" title="Ver las entradas de las ' + hh + ':00 en la derecha"><b>' + hh + ":00</b> · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + " · " + textoProy(proyectosDeLista(lista).length) +
+    h += '<button type="button" class="cal-oh' + (sel === hh ? " sel" : "") + '" data-cal-hora="' + hh + '" title="Ver las entradas de las ' + hh + ':00 en la derecha"><b>' + hh + ":00</b> · " + lista.length + (lista.length === 1 ? " entrada" : " entradas") + " · " + textoProy(proyectosDeLista(lista).length) + consumoHora(consumo, hh) +
       '<span class="q">' + marcasHora(lista) + esc(resumenHora(lista)) + '</span><span class="q cal-pq" data-cal-proyectos="' + hh + '">' + etiquetasProy(proyectosDeLista(lista).map((p) => p.nombre)) + "</span></button>";
   }
   return h + "</div>";
@@ -808,11 +846,11 @@ export function crearCalendario(env) {
     st.izq = hayDiario ? "diario" : "parte";
     const guardadoIzq = l.scrollTop;
     if (st.izq === "diario") {
-      l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
+      l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel, consumoDe(st.sel)) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
     } else l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     l.scrollTop = guardadoIzq;
     if (c) {
-      const txt = (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "");
+      const txt = (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "") + (st.izq === "diario" ? consumoCabecera(consumoDe(st.sel)) : "");
       if (st.izq === "diario" && st.vista === "dia") {
         c.innerHTML = '<span>' + esc(txt) + '</span><select class="cal-filtro" data-cal-filtro title="Ver interacciones con Silicio (agentes) o con Carbono (personas)" aria-label="Silicio o Carbono">' +
           FILTROS.map(([v, t]) => '<option value="' + v + '"' + (st.filtro === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select>";
@@ -820,6 +858,14 @@ export function crearCalendario(env) {
     }
   }
   function diarioVista() { return filtrarDiario(st.diario, st.filtro); }
+  function consumoDe(f) { return st.consumo && st.consumo.dia === f ? st.consumo : null; }
+  /* #8270: consumo del día (solo con sesión). No bloquea el diario: llega aparte y repinta la columna izquierda. */
+  async function cargarConsumo(f) {
+    const c = await getJson(URL_CONSUMO + "?dia=" + f).catch(() => null);
+    if (st.sel !== f) return;
+    st.consumo = c && c.ok ? c : null;
+    if (st.vista === "dia") pintarMisiones();
+  }
   function irAMisionPeriodo(i) {
     const ms = (st.resumen && st.resumen.misiones) || [];
     const m = ms[i]; if (!m) return;
@@ -982,7 +1028,8 @@ export function crearCalendario(env) {
     st.sel = f; st.confirmar = ""; st.msg = "";
     if (f.slice(0, 7) !== st.mes) await cargarMes(f.slice(0, 7)); else pintarMes();
     w.querySelector(".cal-det").innerHTML = '<p class="cal-vacio">Abriendo el ' + esc(fechaCorta(f)) + "…</p>";
-    st.diario = null; st.pest = "parte"; st.horaSel = null; st.proySel = null; st.mision = -1;
+    st.diario = null; st.pest = "parte"; st.horaSel = null; st.proySel = null; st.mision = -1; st.consumo = null;
+    cargarConsumo(f);
     const [j, dj] = await Promise.all([
       getJson(URL_API + "?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
       getJson(URL_API + "/diario?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
@@ -1009,6 +1056,7 @@ export function crearCalendario(env) {
     if (!w || w.style.display === "none" || st.vista !== "dia" || !st.sel || st.sel !== hoyMadrid(ahora())) return;
     const f = st.sel;
     const dj = await getJson(URL_API + "/diario?dia=" + f).catch(() => null);
+    cargarConsumo(f);
     if (!dj || !dj.ok || st.sel !== f || st.vista !== "dia") return;
     st.diario = dj;
     const mas = (st.dias || []).some((d) => d.fecha === f);

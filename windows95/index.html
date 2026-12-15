@@ -4114,7 +4114,7 @@ function qsa(s,r){ return Array.prototype.slice.call((r||document).querySelector
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 var DESK_W=640, DESK_H=452, DESK_TOP_MAX=430;
 var DESK_LAYOUT_VER=4, DESK_RIGHT_COL=564;
-var DESK_POS={callaocitylights:{left:82,top:130},mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
+var DESK_POS={'lnk-demo-portaventuranext':{left:160,top:68},callaocitylights:{left:82,top:130},mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
 function deskWinMaxLeft(w){ return Math.max(0, DESK_W-Math.max(0,w||0)); }
 function clampWinLeft(left,w){ return clamp(left,0,deskWinMaxLeft(w)); }
 function clampWinHoriz(el){
@@ -6328,6 +6328,16 @@ var DEEP_DOC_IDS=['doc-mision-neo','doc-encargos-neo','doc-mision-trinity','doc-
 function isDaComId(id){ id=String(id||''); return id.indexOf('fld-dacom-')===0||id.indexOf('doc-dacom-')===0||(id.indexOf('fld-deep-')===0&&DEEP_FOLDER_IDS.indexOf(id)<0); }
 function isDeepSysId(id){ return !!id&&(DEEP_FOLDER_IDS.indexOf(id)>=0||DEEP_DOC_IDS.indexOf(id)>=0||isDaComId(id)); }
 function isDeepSys(d){ return !!(d&&(isDeepSysId(d.id)||isDeepSysId(d.docId))); }
+// Acceso directo de serie; conserva carpetas, papelera y borrados del usuario.
+function ensureDemoPortAventuraShortcut(){
+  var id='lnk-demo-portaventuranext';
+  if(FS[id]||inTrash(id)||HIDDEN[id]) return;
+  var p=DESK_POS[id], name='Demo PortAventuraNeXT';
+  var def=registerItem({id:id,kind:'shortcut',name:name,label:name,ico:'demoPan',parent:null,
+    left:p.left,top:p.top,mtime:Date.now(),target:{type:'app',app:'demo-pan'}});
+  addIcon(def,desk);
+  saveNoteDocs();
+}
 function ensureMiscTree(){
   ensureLeyendasDoc();
   ensureMiscFolder();
@@ -6336,6 +6346,7 @@ function ensureMiscTree(){
   ensureEstiloDoc();
   ensureDeepAgents();
   ensureSteveJobs();
+  ensureDemoPortAventuraShortcut();
   applyDefaultDeskIfNeeded();
 }
 function misionesFallback(){
@@ -6842,7 +6853,7 @@ function purgeDef(def){
       if(ch.kind==='app'||ch.remote){ HIDDEN[ch.id]=1; if(ch.kind==='app') APPST[ch.id]={parent:null}; return; }
       delTree(ch.id);
     });
-    if(id===LEYENDAS_SEED_ID||isMiscSysId(id)||id==='fld-misc'||id==='fld-misiones') HIDDEN[id]=1;
+    if(id===LEYENDAS_SEED_ID||isMiscSysId(id)||id==='fld-misc'||id==='fld-misiones'||id==='lnk-demo-portaventuranext') HIDDEN[id]=1;
     delete DOCS[id]; delete FS[id];
   })(def.docId||def.id);
   if(def.id===MISC_ID){ MISC_ID=null; }
@@ -6976,6 +6987,7 @@ function openApp(id){
     case 'inbox': openMail(true); break;
     case 'director': openAdmiraDirector(); break;
     case 'callaocitylights': openCallaoCityLights(); break;
+    case 'demo-pan': openDemoPan(); break;
   }
 }
 var DLGS={};
@@ -18449,7 +18461,7 @@ window.__win95WM={
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261215-callao';
-  import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
+  import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261215-demo-pan-desktop';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
   import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r344';

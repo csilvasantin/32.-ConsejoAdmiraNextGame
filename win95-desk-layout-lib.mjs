@@ -21,6 +21,7 @@ export const DEFAULT_ICON_POS = {
   media: { left: 4, top: 378 },
   readme: { left: 82, top: 6 },
   'doc-leyendas': { left: 160, top: 6 },
+  'lnk-demo-portaventuranext': { left: 160, top: 68 },
   inbox: { left: 564, top: 6 },
   ssaver: { left: 564, top: 192 },
   trash: { left: 564, top: 378 },
@@ -29,7 +30,7 @@ export const DEFAULT_ICON_POS = {
 export const RIGHT_EDGE_ICONS = { inbox: 'top', ssaver: 'mid', trash: 'bottom' };
 export const FLOW_ORDER = [
   'mypc', 'browser', 'fld-descargas', 'fld-misc', 'p2p', 'amp', 'media',
-  'readme', 'fld-misiones', 'doc-leyendas',
+  'readme', 'fld-misiones', 'doc-leyendas', 'lnk-demo-portaventuranext',
 ];
 
 export function clamp(n, a, b) {

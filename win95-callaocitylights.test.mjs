@@ -51,3 +51,25 @@ test('Vista previa local, pase circular, pausa y apertura manual en Unreal', () 
   tick();
   assert.equal(tick,null);
 });
+
+test('El enlace espera a que Win95 tenga espacio y conserva el tamaño al ocultarse', () => {
+  const page = read('index.html').replaceAll('\r\n','\n');
+  const src = page.slice(page.indexOf('var callaoPendiente='),page.indexOf('function openStartDemo('))
+    +page.slice(page.indexOf('function clampAllWindows(){'),page.indexOf('var _deskExt='));
+  let shows=0;
+  const w={id:'callaocitylights',style:{display:'block',width:'804px',height:'604px'},classList:{contains:()=>false}};
+  const ctx=vm.createContext({ DESK_W:1,DESK_H:0,DESK_TOP_MAX:900,desk:{},enVentana(){},
+    window:{Win95Apps:{callaoCityLights(){shows++}}},qsa:sel=>sel.includes('.win')?[w]:[],
+    clampWinLeft:()=>0,clamp:()=>0 });
+  vm.runInContext(src,ctx);
+  ctx.openCallaoCityLights();
+  ctx.clampAllWindows();
+  assert.equal(shows,0);
+  assert.equal(w.style.width,'804px');
+  ctx.DESK_W=1918;ctx.DESK_H=916;
+  w.style.width='1px';w.style.height='0px';
+  ctx.clampAllWindows();ctx.clampAllWindows();
+  assert.equal(shows,1);
+  assert.equal(w.style.width,'804px');
+  assert.equal(w.style.height,'604px');
+});

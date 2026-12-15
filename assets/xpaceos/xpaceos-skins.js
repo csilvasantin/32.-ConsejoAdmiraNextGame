@@ -13,6 +13,10 @@
  * Skins de escritorio Linux (11-dic-2026, Carlos): zorin (barra blanca, lanzador centrado, ventanas claras redondeadas) y
  *   xero (barra superior + dock flotante, ventanas translúcidas con semáforo). «/skin zorin» · «/skin xero» · «/skin win95»;
  *   «/skin» o «apariencia» sin más abre el selector «Apariencia» (lo pinta assets/xpaceos/linux-skins.js). CSS: zorin.css / xero.css.
+ * Skin Omarchy (15-dic-2026, Carlos): «/omarchy», «/skin omarchy» → escritorio oscuro tipo tiling (barra superior plana en
+ *   monoespaciada con las ventanas como espacios numerados, ventanas rectas con borde de acento, lanzador centrado). Ocupa en
+ *   Ejecutar el sitio de «/nextos», que sigue funcionando escrito a mano y por ?skin=next. CSS omarchy.css + linux-apps.css;
+ *   fondo y emblema propios (fondos/omarchy.svg), sin logotipos oficiales.
  * Persistencia: localStorage «admira-xpaceos-skin». Parámetros: ?skin=… (también ?tema=… / ?theme=…).
  *   · La URL manda sobre lo guardado y NO lo sobrescribe; el cambio por Ejecutar sí lo guarda.
  *   · matrix reutiliza el código existente (?tema=matrix, Win95DeusBoot.openMatrix / leaveAll): aquí solo se orquesta.
@@ -23,14 +27,14 @@
   "use strict";
   var KEY = "admira-xpaceos-skin";
   var KEY_ALIAS = "admira-xpaceos-alias";
-  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero", "nextstep"];
-  var LINUX = { zorin: 1, xero: 1, nextstep: 1 };   // skins de escritorio (Linux y NeXTSTEP): núcleo + su hoja + linux-apps.css + extras de linux-skins.js
+  var SKINS = ["win95", "generico", "xpaceos", "matrix", "pa-netflix", "pa-sony", "pa-universal", "pa-skydance", "zorin", "xero", "nextstep", "omarchy"];
+  var LINUX = { zorin: 1, xero: 1, nextstep: 1, omarchy: 1 };   // skins de escritorio (Linux y NeXTSTEP): núcleo + su hoja + linux-apps.css + extras de linux-skins.js
   function esLinux(skin) { return LINUX.hasOwnProperty(skin); }
-  var CSS_LINUX = { zorin: 1, xero: 1, nextstep: 1, "linux-apps": 1 };
-  var CSS_V_LINUX = "?v=20261211-f3";
+  var CSS_LINUX = { zorin: 1, xero: 1, nextstep: 1, omarchy: 1, "linux-apps": 1 };
+  var CSS_V_LINUX = "?v=20261215-omarchy";
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
     "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance",
-    zorin: "Zorin", xero: "Xero", nextstep: "NeXTSTEP" };
+    zorin: "Zorin", xero: "Xero", nextstep: "NeXTSTEP", omarchy: "Omarchy" };
   /* Partners de PortAventuraNeXT: mismos ids que los temas IP del mapa (portaventura-next · dmz/control/ip-themes.js). */
   var PA = {
     netflix:   { skin: "pa-netflix",   nombre: "Netflix",   mark: "NETFLIX",   ip: "Stranger Things · Hawkins",
@@ -65,6 +69,7 @@
     matrix: "matrix", matriz: "matrix", "matrix on": "matrix",
     zorin: "zorin", "zorin os": "zorin", zorinos: "zorin",
     xero: "xero", xerolinux: "xero", "xero linux": "xero",
+    omarchy: "omarchy", "omarchy linux": "omarchy", "omarchy os": "omarchy", omarchi: "omarchy",
     /* «/skin» sin argumento y «apariencia»: no es una skin, abre el selector (set("selector") no cambia ni guarda nada) */
     skin: "selector", tema: "selector", theme: "selector", apariencia: "selector", appearance: "selector"
   };
@@ -285,7 +290,7 @@
   }
 
   function clases(skin) {
-    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "skin-zorin", "skin-xero", "skin-nextstep", "skin-linux", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
+    ["skin-xpaceos", "skin-generico", "skin-pa", "skin-core", "skin-zorin", "skin-xero", "skin-nextstep", "skin-omarchy", "skin-linux", "xp-movil", "xp-hoja"].forEach(function (c) { html.classList.remove(c); });
     if (skin === "xpaceos" || skin === "generico") html.classList.add("skin-core", "skin-" + skin);
     if (esPa(skin)) html.classList.add("skin-core", "skin-pa");
     if (esLinux(skin)) html.classList.add("skin-core", "skin-linux", "skin-" + skin);
@@ -299,7 +304,7 @@
     if (skin === "selector") {   // «/skin» sin argumento: abre «Apariencia» sin cambiar ni guardar la skin
       var L = root.Win95LinuxSkins;
       if (L && L.abrirApariencia) { try { L.abrirApariencia(); } catch (e) {} }
-      return { ok: true, skin: current, selector: true, message: "Apariencia: /skin win95 · /skin zorin · /skin xero · /skin next (actual: " + nombre(current) + ")" };
+      return { ok: true, skin: current, selector: true, message: "Apariencia: /skin win95 · /skin zorin · /skin xero · /skin next · /skin omarchy (actual: " + nombre(current) + ")" };
     }
     if (SKINS.indexOf(skin) < 0) return { ok: false, message: "Skin desconocida: «" + skin + "»." };
     var prev = current;

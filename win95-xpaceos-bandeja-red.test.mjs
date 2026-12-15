@@ -47,7 +47,7 @@ test('Chrome: exactamente un icono de red tras arrancar y tras cambiar de skin u
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
-  const skins = ['win95', 'generico', 'xpaceos', 'matrix', 'pa-netflix', 'pa-sony', 'pa-universal', 'pa-skydance', 'zorin', 'xero', 'nextstep'];
+  const skins = ['win95', 'generico', 'xpaceos', 'matrix', 'pa-netflix', 'pa-sony', 'pa-universal', 'pa-skydance', 'zorin', 'xero', 'nextstep', 'omarchy'];
   const contar = () => {
     const vis = el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
     return [...document.querySelectorAll('#tray *')].filter(el => el.querySelector(':scope > svg > rect.s1') && el.querySelector(':scope > svg > rect.s2') && vis(el)).map(e => e.id);

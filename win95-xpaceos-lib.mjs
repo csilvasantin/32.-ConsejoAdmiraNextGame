@@ -250,10 +250,16 @@ export function quitar(disp, id) {
   if (!disp.elementos.some(e=>e.id===id)) return disp;
   let els = disp.elementos.filter((e) => e.id !== id);
   if (!els.some((e) => e.principal) && els.length) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
-  // Compactar en el orden del plano, anclado al principal. La tabla conserva sus números.
-  const plano=els.slice().sort((a,b)=>a.x-b.x || a.y-b.y);
+  return compactar({...disp,elementos:els});
+}
+
+export const ordenPlano=els=>els.slice().sort((a,b)=>a.x-b.x || a.y-b.y);
+
+/** Recolocar sin cambiar el principal, la identidad de las salidas ni su altura real. */
+export function compactar(disp,plano=ordenPlano(disp.elementos)) {
+  const els=disp.elementos;
   const principal=els.find(e=>e.principal);
-  if(!principal) return {...disp,elementos:[]};
+  if(!principal) return disp;
   const base=principal.y+huella(principal).h;
   let x=principal.x-plano.slice(0,plano.indexOf(principal)).reduce((n,e)=>n+huella(e).w,0);
   const nuevas=new Map();
@@ -263,6 +269,20 @@ export function quitar(disp, id) {
     x+=w;
   }
   return {...disp,elementos:els.map(e=>nuevas.get(e.id))};
+}
+
+// El puntero decide la ranura respecto al plano de inicio, no a las cajas
+// que ya se están desplazando para hacer hueco durante el gesto.
+export function ranura(els,id,x) {
+  return els.filter(e=>e.id!==id && x>e.x+huella(e).w/2).length;
+}
+export function insertar(disp,id,indice) {
+  const plano=ordenPlano(disp.elementos);
+  const origen=plano.findIndex(e=>e.id===id);
+  if(origen<0 || !Number.isInteger(indice))return disp;
+  const [e]=plano.splice(origen,1);
+  plano.splice(Math.max(0,Math.min(plano.length,indice)),0,e);
+  return compactar(disp,plano);
 }
 
 export function marcarPrincipal(disp, id) {
@@ -278,7 +298,7 @@ export function cambiarFold(disp, id, estado, gemelo) {
   const nuevo = { ...e, nombre: gemelo.nombre, estadoFold: estado, resolucion: { ...gemelo.pantallas[estado] } };
   nuevo.y += huella(e).h - huella(nuevo).h;
   const resto = disp.elementos.filter((x) => x.id !== id);
-  const colocado = resto.some((x) => solapan(nuevo, x)) ? colocarALaDerecha(resto, nuevo) : nuevo;
+  const colocado = !disp.automatico && resto.some((x) => solapan(nuevo, x)) ? colocarALaDerecha(resto, nuevo) : nuevo;
   return { ...disp, elementos: disp.elementos.map((x) => x.id === id ? colocado : x) };
 }
 
@@ -306,7 +326,7 @@ export function sincronizarFold(disp, gemelo) {
 export function girar(disp, id) {
   const els = disp.elementos.map((e) => (e.id === id ? { ...e, rot: e.rot === 90 ? 0 : 90 } : e));
   const yo = els.find((e) => e.id === id);
-  if (yo && els.some((o) => o.id !== id && solapan(yo, o))) {
+  if (!disp.automatico && yo && els.some((o) => o.id !== id && solapan(yo, o))) {
     const resto = els.filter((e) => e.id !== id);
     return { ...disp, elementos: resto.concat(colocarALaDerecha(resto, yo)) };
   }
@@ -371,21 +391,21 @@ export function leerDisposicion(storage, xpaceId) {
     const els = j.elementos.map(limpiarD).filter(Boolean).slice(0, 24);
     if (!els.length) return null;
     if (!els.some((e) => e.principal)) els[0].principal = true;
-    return { v: 1, xpace: xpaceId, elementos: els };
+    return { v: 1, xpace: xpaceId, elementos: els, ...(j.automatico===true && {automatico:true}) };
   } catch (_) { return null; }
 }
 export function guardarDisposicion(storage, disp) {
   try {
     if (!storage || !disp || !ID_OK.test(String(disp.xpace))) return false;
     const els = disp.elementos.map((e) => (e.id === ID_NAVEGADOR_EL ? { ...e, resolucion: null } : e));   // la del navegador es viva: no se guarda
-    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: 1, xpace: disp.xpace, elementos: els }));
+    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: 1, xpace: disp.xpace, elementos: els, ...(disp.automatico===true && {automatico:true}) }));
     return true;
   } catch (_) { return false; }
 }
 
-/** Numera como el sistema: el principal es el 1 y luego de izquierda a derecha. */
-export function numerar(els) {
-  const orden = els.slice().sort((a, b) => (b.principal - a.principal) || (a.x - b.x) || (a.y - b.y));
+/** Con reajuste la numeración sigue el orden visible sin cambiar la pantalla principal. */
+export function numerar(els,automatico=false) {
+  const orden = automatico ? ordenPlano(els) : els.slice().sort((a, b) => (b.principal - a.principal) || (a.x - b.x) || (a.y - b.y));
   const m = {}; orden.forEach((e, i) => { m[e.id] = i + 1; }); return m;
 }
 

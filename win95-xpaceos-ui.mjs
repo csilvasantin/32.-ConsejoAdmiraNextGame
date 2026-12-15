@@ -10,11 +10,12 @@ import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot11";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot13";
+import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot13";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot12";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261214-iot9";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,7 +37,9 @@ function guardarPreferencias(v) {
   try { v.ctx.storage?.setItem(ESCRITORIO, JSON.stringify({ detectar: v.detectar, ocultos: v.ocultos, live:v.live })); } catch {}
 }
 
+let dejarMedidas;
 export function cerrarMonitores() {
+  dejarMedidas?.();dejarMedidas=null;
   if (!vista) return;
   cerrarMando(vista);
   finalizar(vista);
@@ -262,7 +265,7 @@ async function consultar(v) {
     nuevo=D.actualizarTaza(nuevo);
     // Un latido ordinario nunca sustituye el DOM del editor ni interrumpe un arrastre.
     const cambioCatalogo = anterior?.fuente !== cat.fuente;
-    if ((nuevo !== d || cambioCatalogo) && !S.pop && !v.arrastrando && !v.cuerpo.querySelector(".xo-edit :focus")) {
+    if ((nuevo !== d || cambioCatalogo) && !S.pop && !v.arrastrando && !v.cuerpo.classList.contains("xo-midiendo") && !v.cuerpo.querySelector(".xo-edit :focus")) {
       if (nuevo !== d) guardar(v.ctx, nuevo);
       pintar(v.cuerpo, v.ctx);
     } else mostrarEstado(v.cuerpo, d);
@@ -292,6 +295,7 @@ export function disposicion(ctx) {
   const id = ctx.activo.id;
   if (!S.disp[id]) S.disp[id] = D.leerDisposicion(ctx.storage, id) || D.disposicionInicial(id, ctx.medida, ctx.activo.elementos);
   S.disp[id] = D.conNavegadorVivo(S.disp[id], ctx.medida);
+  if(S.disp[id].automatico)S.disp[id]=D.compactar(S.disp[id]);
   return S.disp[id];
 }
 
@@ -303,15 +307,22 @@ export function tooltip(ctx) {
   return "XpaceOS: " + ctx.activo.nombre + " · " + n + " elementos";
 }
 
-function guardar(ctx, d) { S.disp[ctx.activo.id] = d; D.guardarDisposicion(ctx.storage, d); if (ctx.onCambio) ctx.onCambio(); }
+function guardar(ctx, d) {
+  if(d.automatico)d=D.compactar(d);
+  S.disp[ctx.activo.id]=d;
+  D.guardarDisposicion(ctx.storage,d);
+  ctx.onCambio?.();
+}
 
 export function pintar(cuerpo, ctx) {
+  dejarMedidas?.();dejarMedidas=null;
+  cuerpo.classList?.remove("xo-midiendo");
   let d = disposicion(ctx);
   observar(cuerpo, ctx, d);
   const fold = S.gem?.gemelos.find((x) => x.id === "samsung-fold");
   if (fold?.pantallas) {
     const actual = D.sincronizarFold(d, fold);
-    if (actual !== d) { d = actual; guardar(ctx, d); }
+    if (actual !== d) { guardar(ctx,actual);d=disposicion(ctx); }
   } else if (!vista && !S.gem && d.elementos.some((e) => e.gemelo === "samsung-fold")) {
     // Una disposición guardada también necesita los dos paneles al volver a abrir la ventana.
     gemelos(ctx.fetch).then(() => {
@@ -319,7 +330,7 @@ export function pintar(cuerpo, ctx) {
     });
   }
   if (!d.elementos.some((e) => e.id === S.sel)) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
-  const num = D.numerar(d.elementos);
+  const num = D.numerar(d.elementos,d.automatico);
   let selEl = d.elementos.find((e) => e.id === S.sel);
   const modo=vista?.modo;
   const g = S.gem;
@@ -328,7 +339,7 @@ export function pintar(cuerpo, ctx) {
     columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
     '<td>'+botonCerrar(e)+'</td></tr>').join("");
   const vieja=cuerpo.querySelector(".xo-lista");
-  const scroll={x:vieja?.scrollLeft||0,y:vieja?.scrollTop||0,h:vieja?.style.height||""};
+  const scroll={x:vieja?.scrollLeft||0,y:vieja?.scrollTop||0};
   function controlesSeleccion() {
     const extra = vista && selEl?.gemelo && D.EQUIPOS.includes(selEl.gemelo);
     let edit = "";
@@ -370,10 +381,12 @@ export function pintar(cuerpo, ctx) {
         (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
         (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
+      '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
     "</div>" +
     (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
+    '<div class="xo-separador" tabindex="0" role="separator" aria-label="Altura de la tabla" aria-orientation="horizontal" title="Arrastra para repartir el espacio. Doble clic para restablecer."></div>'+
     '<div class="xo-seleccion">'+controlesSeleccion()+'</div>' +
     '<div class="xo-aviso-orden" role="status" hidden></div>' +
     '<div class="xo-lista"><table class="xo-hoja" aria-label="Equipos y descargas">'+cabecera()+'<tbody>'+filas+'</tbody></table></div>' +
@@ -381,7 +394,9 @@ export function pintar(cuerpo, ctx) {
     '<div class="xo-nota"><span>Gemelos: <b>' + esc(D.GEMELOS_FUENTE_TEXTO) + "</b></span> <span>(" + esc(fuente) + ')</span> <span>'+(modo&&vista.fuente==='iot'?'Estado físico · Descargas de la salida web · Madrid':'* Programada · — Sin dato · Horario de Madrid')+'</span><span class="xo-version">' + esc(version()) + '</span></div>';
   const area = cuerpo.querySelector('[data-xo="area"]');
   if(vista) vista.espejo=null;
-  pintarArea(area, d, num, ctx, cuerpo, seleccionar);
+  const redibujar=pintarArea(area,d,num,ctx,cuerpo,seleccionar);
+  dejarMedidas=montarMedidas(cuerpo,ctx,columnas,redibujar);
+  redibujar();
   if (S.pop) pintarPop(area, ctx, cuerpo);
   if (vista?.lupa) {
     const e=vista.lupa;
@@ -441,7 +456,6 @@ export function pintar(cuerpo, ctx) {
     v.leerWeb=leerWeb;v.timerWeb=setTimeout(leerWeb,1200);
   } else if(vista){pararLista(vista);clearTimeout(vista.timerWeb);vista.web=null;}
   const zona=cuerpo.querySelector(".xo-lista");
-  if(scroll.h) zona.style.height=scroll.h;
   zona.scrollTop=scroll.y; zona.scrollLeft=scroll.x;
   zona.querySelectorAll("[data-orden]").forEach(b=>b.onclick=()=>{
     S.dir=S.orden===b.dataset.orden?-S.dir:1;
@@ -470,6 +484,13 @@ export function pintar(cuerpo, ctx) {
     activar(vista,modo===vista.modo?"":modo);
   });
   cuerpo.querySelector('[data-xo="fuente"]')?.addEventListener("change",ev=>{ vista.fuente=ev.target.value; activar(vista,vista.modo); });
+  cuerpo.querySelector('[data-xo="reajuste"]').addEventListener("click",()=>{
+    const actual=disposicion(ctx);
+    S.aviso="";
+    guardar(ctx,{...actual,automatico:!actual.automatico});
+    pintar(cuerpo,ctx);
+    cuerpo.querySelector('[data-xo="reajuste"]').focus({preventScroll:true});
+  });
   cuerpo.querySelector('[data-xo="todos"]')?.addEventListener("click",async()=>{
     const v=vista, catalogo=await gemelos(ctx.fetch);
     if(v!==vista||!cuerpo.isConnected) return;
@@ -549,7 +570,7 @@ export function pintar(cuerpo, ctx) {
       guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
       cerrarMonitores();
     }
-    const nuevo = { ...r.disp, xpace: ctx.activo.id };
+    const nuevo = { ...r.disp, xpace: ctx.activo.id,automatico:d.automatico };
     guardar(ctx, nuevo); S.sel = nuevo.elementos.find((e) => e.estadoFold)?.id || null; S.pop = false; pintar(cuerpo, ctx);
   });
   cuerpo.querySelector('[data-xo="anadir"]').addEventListener("click", async () => { S.pop = !S.pop; pintar(cuerpo, ctx); if (S.pop && !S.gem) { await gemelos(ctx.fetch); pintar(cuerpo, ctx); } });
@@ -705,7 +726,7 @@ function botonCerrar(e){
 function actualizarHoja(cuerpo,d,v) {
   const tabla=cuerpo.querySelector(".xo-hoja");
   if(!tabla)return;
-  const num=D.numerar(d.elementos);
+  const num=D.numerar(d.elementos,d.automatico);
   for(const tr of tabla.querySelectorAll(".xo-fila")) {
     const e=d.elementos.find(x=>x.id===tr.dataset.el);
     if(!e)continue;
@@ -766,7 +787,7 @@ function enlazarAyuda(r,area) {
     const copia=ayuda.querySelector("img");
     if(escritorio && !copia) {
       const escenario=r.closest("#stage");
-      const w=escenario.clientWidth, h=escenario.clientHeight;
+      const w=escenario?.clientWidth||area.clientWidth,h=escenario?.clientHeight||area.clientHeight;
       const escala=Math.min(1,256/w,area.clientWidth*0.49/w,(area.clientHeight-24)/h);
       if(escala>0 && Number.isFinite(escala)) {
         const imagen=escritorio.cloneNode(false);
@@ -796,19 +817,17 @@ function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
   const W = area.clientWidth || 300, H = area.clientHeight || 140;
   const esc0 = D.escalaPara(d.elementos, W, H, 14);
   for (const e of d.elementos) {
-    const t = D.huella(e);
     const r = document.createElement("div");
-    r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (t.desconocido ? " desc" : "");
+    r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (D.huella(e).desconocido ? " desc" : "");
     r.setAttribute("data-el", e.id);
     r.setAttribute("role", "button"); r.tabIndex = 0;
     r.setAttribute("aria-label", num[e.id] + " · " + e.nombre + " · " + (e.estadoFold ? panelTxt(e) + " · " : "") + resTxt(e));
-    r.style.left = Math.round(esc0.ox + e.x * esc0.k) + "px"; r.style.top = Math.round(esc0.oy + e.y * esc0.k) + "px";
-    r.style.width = Math.max(10, Math.round(t.w * esc0.k)) + "px"; r.style.height = Math.max(10, Math.round(t.h * esc0.k)) + "px";
+    colocar(r,e,esc0);
     r.innerHTML = '<b class="xo-num">' + num[e.id] + "</b>" + '<span class="xo-nom">' + esc(e.nombre) + "</span>" + indicador(e)+botonCerrar(e);
     area.appendChild(r);
     // el nombre solo se enseña si cabe entero (nada de «…» ni palabras partidas); si no, solo el número
     const nom = r.querySelector(".xo-nom");
-    if (nom.scrollWidth > r.clientWidth - 6 || r.clientHeight < 34) nom.remove();
+    nom.hidden=nom.scrollWidth>r.clientWidth-6||r.clientHeight<34;
     identificar(r,e);
     if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && r.isConnected) {
       const actualizar=montarEspejo(r,num[e.id]);
@@ -827,55 +846,136 @@ function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
     if(e.gemelo || e.id===D.ID_NAVEGADOR_EL) enlazarAyuda(r,area);
     // El cierre de un IoT diminuto sigue disponible en su fila y en Quitar.
     if(r.clientHeight<26 || r.clientWidth<34) r.classList?.add("xo-mini");
-    arrastre(r, e, esc0, ctx, cuerpo, seleccionar);
+    arrastre(r,e,esc0,ctx,cuerpo,seleccionar,area,d);
+  }
+  return ()=>{
+    if(area.classList?.contains("xo-arrastrando"))return;
+    const W=area.clientWidth,H=area.clientHeight;
+    if(!W||!H)return;
+    Object.assign(esc0,D.escalaPara(d.elementos,W,H,14));
+    for(const r of area.querySelectorAll(".xo-el")){
+      const e=d.elementos.find(x=>x.id===r.dataset.el);
+      if(!e)continue;
+      colocar(r,e,esc0);
+      const nom=r.querySelector(".xo-nom");
+      if(nom){
+        nom.hidden=false;
+        nom.hidden=nom.scrollWidth>r.clientWidth-6||r.clientHeight<34;
+      }
+      r.classList.toggle("xo-mini",r.clientHeight<26||r.clientWidth<34);
+    }
+  };
+}
+
+function colocar(r,e,esc){
+  const t=D.huella(e);
+  const x=esc.ox+e.x*esc.k,y=esc.oy+e.y*esc.k;
+  // Redondear los bordes comunes una sola vez evita huecos de un píxel.
+  r.style.left=Math.round(x)+"px";r.style.top=Math.round(y)+"px";
+  r.style.width=Math.max(10,Math.round(x+t.w*esc.k)-Math.round(x))+"px";
+  r.style.height=Math.max(10,Math.round(y+t.h*esc.k)-Math.round(y))+"px";
+}
+function indicarHueco(area,disp,id) {
+  const esc=D.escalaPara(disp.elementos,area.clientWidth,area.clientHeight,14);
+  let hueco=area.querySelector(".xo-hueco");
+  if(!hueco){
+    hueco=document.createElement("div");hueco.className="xo-hueco";
+    hueco.setAttribute("aria-hidden","true");area.appendChild(hueco);
+  }
+  for(const caja of area.querySelectorAll(".xo-el")){
+    const el=disp.elementos.find(x=>x.id===caja.dataset.el);
+    colocar(el.id===id?hueco:caja,el,esc);
   }
 }
 
-function arrastre(r, e, esc0, ctx, cuerpo, seleccionar) {
-  let ini = null;
-  r.addEventListener("pointerdown", (ev) => {
-    if (ev.button) return;
-    ev.preventDefault(); ev.stopPropagation();
-    const k = r.getBoundingClientRect().width / (r.offsetWidth || 1) || 1;   // escala del escritorio Win95
-    if (vista) vista.arrastrando = true;
-    ini = { px: ev.clientX, py: ev.clientY, x: e.x, y: e.y, k, mov: false, id: ev.pointerId };
-    // Mantener el destino del clic si se pulsa el nombre del propio rectángulo.
-    try { (ev.target.closest(".xo-nom")||r).setPointerCapture(ev.pointerId); } catch (_) {}
-    if (S.sel !== e.id) { S.sel = e.id; cuerpo.querySelectorAll(".xo-el").forEach((x) => x.classList.toggle("sel", x === r)); }
-  });
-  r.addEventListener("pointermove", (ev) => {
-    if (!ini) return;
-    const dx = (ev.clientX - ini.px) / ini.k / esc0.k, dy = (ev.clientY - ini.py) / ini.k / esc0.k;
-    if (!ini.mov && Math.abs(dx * esc0.k) + Math.abs(dy * esc0.k) < 3) return;
-    ini.mov = true;
-    const p = D.encajar(disposicion(ctx).elementos, e.id, ini.x + dx, ini.y + dy, 10 / esc0.k);
-    r.style.left = Math.round(esc0.ox + p.x * esc0.k) + "px"; r.style.top = Math.round(esc0.oy + p.y * esc0.k) + "px";
-    ini.dest = p;
-  });
-  const fin = () => {
-    if (!ini) return; const i = ini; ini = null;
-    if (vista) vista.arrastrando = false;
-    if (!i.mov) { seleccionar(e.id); return; }
-    if (i.dest) {
-      const res = D.mover(disposicion(ctx), e.id, i.dest.x, i.dest.y, 10 / esc0.k);
-      S.aviso = res.ok ? "" : "Ahí pisaría a otro elemento: vuelve a su sitio.";
-      if (res.ok) { delete res.ok; guardar(ctx, res); }
-    }
-    pintar(cuerpo, ctx);
+function arrastre(r,e,esc0,ctx,cuerpo,seleccionar,area,d) {
+  let ini=null;
+  const mini=cuerpo.querySelector('.xo-fila[data-el="'+e.id+'"] .xo-miniatura');
+  const esDentro=ev=>{
+    const a=area.getBoundingClientRect();
+    return ev.clientX>=a.left&&ev.clientX<=a.right&&ev.clientY>=a.top&&ev.clientY<=a.bottom;
   };
-  r.addEventListener("lostpointercapture", fin); r.addEventListener("pointerup", fin); r.addEventListener("pointercancel", fin);
-  r.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" || ev.key === " ") {
-      ev.preventDefault(); ev.stopPropagation(); S.sel = e.id; pintar(cuerpo, ctx);
-      (cuerpo.querySelector('[data-xo="panel"]') || cuerpo.querySelector('.xo-el[data-el="' + e.id + '"]'))?.focus();
+  function inicio(ev){
+    if(ev.button!==0||ini||area.classList?.contains("xo-arrastrando"))return;
+    const ficha=ev.currentTarget===mini;
+    if(ficha&&vista?.lupa)return;
+    ev.preventDefault();ev.stopPropagation();
+    const a=area.getBoundingClientRect(), k=a.width/area.offsetWidth||1;
+    const captura=ficha?mini:ev.target.closest(".xo-nom")||r;
+    ini={px:ev.clientX,py:ev.clientY,k,mov:false,id:ev.pointerId,captura,ficha,slot:-1};
+    if(vista)vista.arrastrando=true;
+    area.classList.add("xo-arrastrando");
+    try{captura.setPointerCapture(ev.pointerId);}catch{}
+  }
+  function mover(ev){
+    if(!ini||ini.id!==ev.pointerId)return;
+    const dx=(ev.clientX-ini.px)/ini.k,dy=(ev.clientY-ini.py)/ini.k;
+    if(!ini.mov&&Math.abs(dx)+Math.abs(dy)<4)return;
+    if(ini.ficha&&!ini.mov&&!esDentro(ev))return;
+    ini.mov=true;
+    const a=area.getBoundingClientRect(),t=D.huella(e);
+    const px=((ev.clientX-a.left)/ini.k-esc0.ox)/esc0.k;
+    const py=((ev.clientY-a.top)/ini.k-esc0.oy)/esc0.k;
+    const x=ini.ficha?px-t.w/2:e.x+dx/esc0.k,y=ini.ficha?py-t.h/2:e.y+dy/esc0.k;
+    r.classList.add("xo-en-mano");
+    if(d.automatico){
+      const slot=D.ranura(d.elementos,e.id,px);
+      if(ini.slot!==slot){
+        ini.slot=slot;
+        ini.dest=D.insertar(d,e.id,slot);
+        indicarHueco(area,ini.dest,e.id);
+      }
+      colocar(r,{...e,x,y},esc0);
+    }else{
+      ini.dest=D.encajar(d.elementos,e.id,x,y,10/esc0.k);
+      colocar(r,{...e,...ini.dest},esc0);
+    }
+  }
+  function fin(ev){
+    if(!ini||ini.id!==ev.pointerId)return;
+    const i=ini;ini=null;
+    area.classList.remove("xo-arrastrando");
+    if(vista)vista.arrastrando=false;
+    const soltar=ev.type==="pointerup";
+    if(!i.mov){
+      if(soltar&&!i.ficha)seleccionar(e.id);
       return;
     }
-    const paso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-    if (!paso) return; ev.preventDefault(); ev.stopPropagation();
-    const t = D.tamano(e); const k = ev.shiftKey ? 1 : 0.1;
-    const res = D.mover(disposicion(ctx), e.id, e.x + paso[0] * t.w * k, e.y + paso[1] * t.h * k, 0);
-    if (res.ok) { delete res.ok; guardar(ctx, res); }
-    S.sel = e.id; pintar(cuerpo, ctx); const n = cuerpo.querySelector('.xo-el[data-el="' + e.id + '"]'); if (n) n.focus();
+    if(soltar&&i.dest&&(!i.ficha||esDentro(ev))){
+      S.sel=e.id;
+      if(d.automatico){
+        S.aviso="";guardar(ctx,i.dest);
+      }else{
+        const res=D.mover(disposicion(ctx),e.id,i.dest.x,i.dest.y,10/esc0.k);
+        S.aviso=res.ok?"":"Ahí pisaría a otro elemento. Activa Reajuste automático para abrir hueco.";
+        if(res.ok){delete res.ok;guardar(ctx,res);}
+      }
+    }
+    pintar(cuerpo,ctx);
+  }
+  for(const host of [r,mini].filter(Boolean)){
+    host.addEventListener("pointerdown",inicio);
+    host.addEventListener("pointermove",mover);
+    for(const tipo of ["lostpointercapture","pointerup","pointercancel"])host.addEventListener(tipo,fin);
+  }
+  r.addEventListener("keydown",ev=>{
+    if(ev.key==="Enter"||ev.key===" "){
+      ev.preventDefault();ev.stopPropagation();S.sel=e.id;pintar(cuerpo,ctx);
+      (cuerpo.querySelector('[data-xo="panel"]')||cuerpo.querySelector('.xo-el[data-el="'+e.id+'"]'))?.focus();
+      return;
+    }
+    const paso={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+    if(!paso)return;
+    ev.preventDefault();ev.stopPropagation();
+    if(d.automatico){
+      const indice=D.ordenPlano(d.elementos).findIndex(x=>x.id===e.id);
+      guardar(ctx,D.insertar(d,e.id,indice+paso[0]+paso[1]));
+    }else{
+      const t=D.tamano(e),k=ev.shiftKey?1:0.1;
+      const res=D.mover(disposicion(ctx),e.id,e.x+paso[0]*t.w*k,e.y+paso[1]*t.h*k,0);
+      if(res.ok){delete res.ok;guardar(ctx,res);}
+    }
+    S.sel=e.id;pintar(cuerpo,ctx);cuerpo.querySelector('.xo-el[data-el="'+e.id+'"]')?.focus();
   });
 }
 

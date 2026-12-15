@@ -53,7 +53,8 @@ export function estadoTintaVisible(s) {
   return "Puente activo · en espera";
 }
 export function cabecera(){
-  return '<thead><tr>'+columnas.map(([k,t])=>'<th scope="col" aria-sort="none"><button type="button" data-orden="'+k+'" title="Ordenar por '+(k==="numero"?"número del plano":t)+'">'+t+'</button></th>').join("")+'<th scope="col" aria-label="Cerrar"></th></tr></thead>';
+  return '<thead><tr>'+columnas.map(([k,t])=>'<th scope="col" aria-sort="none"><button type="button" data-orden="'+k+'" title="Ordenar por '+(k==="numero"?"número del plano":t)+'">'+t+'</button>'+
+    '<span class="xo-borde" role="separator" aria-orientation="vertical" aria-label="Ancho de '+t+'" tabindex="0" title="Arrastra para cambiar el ancho. Doble clic para ajustar al contenido."></span></th>').join("")+'<th scope="col" aria-label="Cerrar"></th></tr></thead>';
 }
 export function celdaPrevio(){
   return '<div class="xo-miniatura"><canvas width="112" height="64" hidden aria-hidden="true"></canvas><span>—</span></div>';

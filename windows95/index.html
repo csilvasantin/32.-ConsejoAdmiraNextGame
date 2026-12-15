@@ -639,6 +639,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk{position:relative;display:inline-block;width:13px;height:13px;margin-right:4px;vertical-align:-2px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 </style>
+<link rel="stylesheet" href="/windows95/apps/callaocitylights.css?v=20261215-a">
 <link rel="stylesheet" href="/windows95/apps/mediaplayer.css?v=8052"><!-- #8052: estilos del Media Player en su módulo -->
 <style>
 #clock{cursor:default}
@@ -3827,6 +3828,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
+<script src="/windows95/apps/callaocitylights.js?v=20261215-a"></script>
 <script src="/windows95/apps/mediaplayer.js?v=20261212-playlist"></script>
 <script>
 (function(){
@@ -4047,7 +4049,7 @@ function qsa(s,r){ return Array.prototype.slice.call((r||document).querySelector
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 var DESK_W=640, DESK_H=452, DESK_TOP_MAX=430;
 var DESK_LAYOUT_VER=4, DESK_RIGHT_COL=564;
-var DESK_POS={mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
+var DESK_POS={callaocitylights:{left:82,top:130},mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
 function deskWinMaxLeft(w){ return Math.max(0, DESK_W-Math.max(0,w||0)); }
 function clampWinLeft(left,w){ return clamp(left,0,deskWinMaxLeft(w)); }
 function clampWinHoriz(el){
@@ -4098,6 +4100,7 @@ var ICONS={
   floppy:SV('0 0 32 32','<rect x="7" y="2" width="18" height="26" fill="#000080" stroke="#000"/><rect x="9" y="3" width="14" height="7" fill="#c0c0c0"/><rect x="9" y="12" width="13" height="10" fill="#fff"/><path d="M14 24h4l-2 2z" fill="#fff"/>'),
   printers:SV('0 0 32 32','<rect x="9" y="2" width="14" height="12" fill="#fff" stroke="#000"/><rect x="5" y="14" width="22" height="12" fill="#dfdfbf" stroke="#000"/><rect x="8" y="16" width="16" height="2" fill="#808080"/><rect x="9" y="20" width="2" height="1" fill="#f00"/><rect x="12" y="20" width="2" height="1" fill="#080"/>'),
   control:SV('0 0 32 32','<rect x="2" y="2" width="24" height="24" fill="#c0c0c0" stroke="#000"/><rect x="7" y="7" width="8" height="6" fill="#000080"/><rect x="8" y="8" width="6" height="3" fill="#008080"/><rect x="17" y="7" width="5" height="7" fill="#c0c0ff" stroke="#000"/><rect x="7" y="17" width="4" height="5" fill="#ff0" stroke="#000"/><rect x="16" y="18" width="7" height="4" fill="#c0c0c0" stroke="#000"/>'),
+  callaocitylights:SV('0 0 32 32','<path fill="#000" d="M1 30V12H8V8H14V2H23V12H29V17H31V30Z"/><path fill="#008080" d="M2 13H9V29H2Z"/><path fill="#0080ff" d="M15 3H22V28H15Z"/><path fill="#c0c0c0" d="M23 13H28V17H30V29H23Z"/><path stroke="white" d="M3 16H7M3 19H7M3 22H7M16 5H20M16 8H20M24 19H28M24 22H28M24 25H28"/><path fill="#000" d="M7 10H23V28H7Z"/><path fill="#ff0" d="M8 11H22V27H8Z"/><path fill="#000080" d="M10 13H20V25H10Z"/><path fill="#0ff" d="M12 15H18V17H14V21H18V23H12Z"/><path fill="#fff" d="M6 3H8V9H6ZM4 5H10V7H4Z"/>'),
   demoAdmira:SV('0 0 16 16','<rect x="3" y="7" width="10" height="5" fill="#679243"/><rect x="5" y="5" width="6" height="4" fill="#7aa84e"/><rect x="4" y="8" width="8" height="1" fill="#8fbf5a"/>'),
   demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>'),
   demoHack:SV('0 0 16 16','<rect x="1" y="2" width="14" height="12" fill="#020a04" stroke="#00ff41"/><path d="M3 6h6M3 8h8M3 10h4" stroke="#00ff41"/>'),
@@ -5118,7 +5121,7 @@ function wireMarquee(root, longPress){
   });
 }
 function buildDesktop(){
-  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
+  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['callaocitylights','CallaoCityLights'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
   list.forEach(function(d){
     var p=DESK_POS[d[0]]||{left:4,top:6};
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
@@ -6898,6 +6901,7 @@ function openApp(id){
     case 'media': openMedia(); break;
     case 'inbox': openMail(true); break;
     case 'director': openAdmiraDirector(); break;
+    case 'callaocitylights': openCallaoCityLights(); break;
   }
 }
 var DLGS={};
@@ -6975,6 +6979,7 @@ function dispatchRun(r){
   if(r.action==='classic'){ if(window.Win95DeusBoot&&window.Win95DeusBoot.leaveAll) window.Win95DeusBoot.leaveAll(); else if(window.Win95Experto) window.Win95Experto.setMatrixTheme(false); return; }
   if(r.action==='demo'){ launchDemo(); return; }
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
+  if(r.action==='demo-callao'){ openCallaoCityLights(); return; }
   if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
   if(r.action==='hackeo'){ openHackeo(r.modo); return; }
@@ -14419,6 +14424,9 @@ function startDemoShortcuts(){
     return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
   });
 }
+function openCallaoCityLights(){
+  window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H);
+}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
@@ -14428,6 +14436,7 @@ function openStartDemo(d){
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
+  if(d.action==='demo-callao'){ openCallaoCityLights(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
@@ -18075,7 +18084,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -18362,7 +18371,7 @@ window.__win95WM={
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261211-entrenar';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261215-callao';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261127-r331';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
@@ -18449,7 +18458,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261213-teatro';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261215-callao';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

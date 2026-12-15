@@ -96,7 +96,7 @@ function kvMem() { const m = new Map(); return { m, get: async (k) => m.get(k) ?
 const req = () => new Request("https://www.admira.live/api/consumos/velocidad");
 
 test("endpoint: fuente caída → ok:false, sinDatos, sin números", async () => {
-  const r = await onRequestGet({ request: req(), env: { RECORTE_KV: kvMem() }, fetchImpl: async () => { throw new Error("caída"); } });
+  const r = await onRequestGet({ sesionImpl: async () => true, request: req(), env: { RECORTE_KV: kvMem() }, fetchImpl: async () => { throw new Error("caída"); } });
   const d = await r.json();
   assert.equal(d.ok, false);
   assert.equal(d.sinDatos, true);
@@ -108,8 +108,8 @@ test("endpoint: guarda instantánea en KV (como mucho cada 5 min) y responde la 
   const hoyDia = madrid(Date.now()).dia;
   const fuente = { ok: true, partes: [{ owner: "OraculoMacMini", machine: "MacMini", dia: hoyDia, datos: { persona: "Oraculo", runtime: "Codex", total: 26.1e6 } }], serie: {} };
   const fetchImpl = async () => new Response(JSON.stringify(fuente), { status: 200 });
-  const d1 = await (await onRequestGet({ request: req(), env: { RECORTE_KV: kv }, fetchImpl })).json();
-  await onRequestGet({ request: req(), env: { RECORTE_KV: kv }, fetchImpl });
+  const d1 = await (await onRequestGet({ sesionImpl: async () => true, request: req(), env: { RECORTE_KV: kv }, fetchImpl })).json();
+  await onRequestGet({ sesionImpl: async () => true, request: req(), env: { RECORTE_KV: kv }, fetchImpl });
   assert.equal(JSON.parse(kv.m.get(KEY)).length, 1);
   assert.equal(d1.ok, true);
   assert.equal(d1.metodo, "media-hoy");
@@ -134,7 +134,7 @@ test("endpoint: tokHoy no baja si el libro diario ya tiene un máximo mayor", as
   kv.m.set(KEY_DIAS, JSON.stringify({ [hoyDia]: { tok: 30e6, ts: Date.now() - 1000 } }));
   const fuente = { ok: true, partes: [{ owner: "OraculoMacMini", machine: "MacMini", dia: hoyDia, datos: { persona: "Oraculo", runtime: "Codex", total: 26.1e6 } }], serie: {} };
   const fetchImpl = async () => new Response(JSON.stringify(fuente), { status: 200 });
-  const d = await (await onRequestGet({ request: req(), env: { RECORTE_KV: kv }, fetchImpl })).json();
+  const d = await (await onRequestGet({ sesionImpl: async () => true, request: req(), env: { RECORTE_KV: kv }, fetchImpl })).json();
   assert.equal(d.ok, true);
   assert.equal(d.tokHoy, 30e6);
   assert.equal(JSON.parse(kv.m.get(KEY_DIAS))[hoyDia].tok, 30e6);

@@ -131,13 +131,14 @@ export async function calcular({ env, fetchImpl }) {
     fuentes: { hoy: "máximo monótono del día (tokHoy en vivo pulso + Cursor + Yokup, no inferior al libro KV " + KEY_DIAS + ")", pasado: "libro diario KV " + KEY_DIAS + " (máximo tokHoy de cada día); si falta, " + FUENTE_MES + " sin caché" }, yokupMes: dMes ? "ok" : "sin respuesta" };
   // #8270: tokens por hora de hoy (misma fuente) para el Calendario de Win95; se guarda cada ≥ 5 min (KV consumos:horas:v1).
   const incluidos = new Set((m.porAgente || []).filter((a) => /^partes Yokup/.test(a.metodo || "")).map((a) => a.agente));
-  const horasHoy = horasDelDia(docs, dia, ahora, d ? { serie: d.serie, nombres: nombresYk, incluidos } : null);
+  const yokHoras = d ? { serie: d.serie, nombres: nombresYk, incluidos } : null;
+  const horasHoy = horasDelDia(docs, dia, ahora, yokHoras);
   if (store && !m.sinDatos) {
     let lh = null; try { const raw = await store.get(KEY_HORAS); lh = raw ? JSON.parse(raw) : null; } catch (e) {}
     if (!lh || !lh[dia] || ahora - (lh[dia].ts || 0) >= ESCRITURA_HORAS_MS) {
       let nuevo = anotarHoras(lh, dia, horasHoy, ahora);
       const ayer = periodosTokens({ tokHoy: null, libro: null, ahora }).ayer.desde;
-      nuevo = anotarHoras(nuevo, ayer, horasDelDia(docs, ayer, ahora, null), ahora);
+      nuevo = anotarHoras(nuevo, ayer, horasDelDia(docs, ayer, ahora, yokHoras), ahora, true);
       try { await store.put(KEY_HORAS, JSON.stringify(nuevo)); } catch (e) {}
     }
   }

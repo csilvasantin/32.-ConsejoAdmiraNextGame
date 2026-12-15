@@ -615,6 +615,8 @@ export function diarioIzqHtml(d, elegida, proyecto = null, consumo = null) {
     kpi(es.length ? d.primera + "→" + d.ultima : "—", "", "primera → última actividad con hora").replace("<span ", '<span class="cal-horario" ') + "</div>";
   const conTok = horasConConsumo(consumo);
   if (consumo && consumo.ok && consumo.sinDato && consumo.sinDato.length) h += '<p class="cal-parcial cal-parcial-dia">' + esc(parcialTxt(consumo.sinDato)) + "</p>";
+  if (consumo && consumo.ok && Array.isArray(consumo.horas) && consumo.sinHora > Math.max(1000, (consumo.tok || 0) * 0.01))
+    h += '<p class="cal-parcial cal-parcial-dia">' + esc("⚠ " + tokTxt(consumo.sinHora) + tx(" tokens sin hora asignada", " tokens without an hour")) + "</p>";
   if (!es.length && !conTok.length) return h + '<p class="cal-mis-v">Sin actividad registrada ese día</p></div>';
   const max = Math.max(1, ...(d.horas || []));
   const ha = vivo ? +String(d.generadoHora || "00").slice(0, 2) : 99;

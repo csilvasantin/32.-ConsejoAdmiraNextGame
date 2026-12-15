@@ -118,7 +118,12 @@ export function montarMedidas(cuerpo,ctx,columnas,redibujar){
       return {px:b.parentElement.offsetWidth,previo:prefs.anchos[k]};
     },n=>restaurar(k,limites(n??ajustarTexto(tabla,i,k),minimo(k),maximo)),guardar,n=>restaurar(k,n));
   });
-  const altoMax=()=>Math.max(minAlto,zona.offsetHeight+area.clientHeight-130);
+  // El mínimo del lienzo cambia con el tamaño de la ventana virtual, no con
+  // la resolución ni con el zoom de la pantalla física.
+  const altoMax=()=>{
+    const minimoLienzo=parseFloat(area.ownerDocument.defaultView.getComputedStyle(area).minHeight)||130;
+    return Math.max(minAlto,zona.offsetHeight+area.clientHeight-minimoLienzo);
+  };
   function actualizarBarra(){
     barra.setAttribute("aria-valuemin",minAlto);
     barra.setAttribute("aria-valuemax",altoMax());

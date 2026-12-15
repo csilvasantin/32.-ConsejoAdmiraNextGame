@@ -34,6 +34,9 @@ test("libro de horas: recalcula solo lo cubierto por las series (25 h) y conserv
   const nuevo = anotarHoras(null, "2026-12-14", { horas: Array(24).fill(1), sinDato: {} }, ahora);
   assert.equal(nuevo["2026-12-14"].horas[3], null, "hora fuera de las series: sin dato, no 0");
   assert.equal(nuevo["2026-12-14"].horas[20], 1);
+  const ayer = anotarHoras({ "2026-12-14": { horas: Array(24).fill(null).map((_, i) => (i === 20 ? 900 : null)), sinDato: {} } }, "2026-12-14", { horas: Array(24).fill(5), sinDato: {} }, ahora, true);
+  assert.equal(ayer["2026-12-14"].horas[20], 900, "ayer: no pisa lo calculado cuando era hoy");
+  assert.equal(ayer["2026-12-14"].horas[21], 5, "ayer: rellena lo vacío");
   l = anotarHoras(l, DIA, { horas: Array(24).fill(2), sinDato: { "08": ["Neo (MacStudio)"] } }, ahora);
   assert.equal(l[DIA].horas[8], 2); assert.equal(l[DIA].horas[11], null, "hora futura: sin dato");
   assert.deepEqual(l[DIA].sinDato, { "08": ["Neo (MacStudio)"] });
@@ -50,6 +53,7 @@ test("/api/consumos/dia: 401 sin sesión; día pasado = libro diario (mismo tota
   assert.deepEqual(d.sinDato, ["Neo, Trinity (MacStudio)"]);
   assert.equal(d.horas[9], 3756);
   assert.equal(d.sumaHoras, 3756);
+  assert.equal(d.sinHora, 6005356 - 3756);
   const sin = await (await onRequestGet({ request: req("2026-11-01"), env: { RECORTE_KV: kv }, sesionImpl: async () => true, ahora: T(12) })).json();
   assert.equal(sin.tok, null); assert.equal(sin.horas, null);
   assert.equal((await onRequestGet({ request: req("2026-13-40"), env: {}, sesionImpl: async () => true })).status, 400);
@@ -71,6 +75,8 @@ test("UI: cabecera, «Todo el día», horas con consumo sin entradas y aviso par
   assert.equal(consumoHora({ ok: true, horas: null }, "03"), "");
   assert.equal(consumoHora({ ok: true, horas: [null] }, "00"), " · tokens sin dato");
   assert.doesNotMatch(diarioIzqHtml(d, null, null, null), /tokens/);
+  assert.match(diarioIzqHtml(d, null, null, { ...c, tok: 6005356, sinHora: 6001600 }), /⚠ 6\.001\.600 tokens sin hora asignada/);
+  assert.doesNotMatch(h, /sin hora asignada/);
 });
 
 test("Win95 carga la versión nueva del calendario", () => {

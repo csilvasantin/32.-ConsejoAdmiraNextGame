@@ -7,14 +7,14 @@
  * (tokHoy baja: día nuevo) cuenta el valor nuevo. Nada se estima: una hora sin puntos suma 0 y, si un equipo que mide
  * no mandó nada en ella, se marca «sin dato» con su nombre (medición parcial).
  *
- * KV consumos:horas:v1 = { "AAAA-MM-DD": { horas:[24], sinDato:{ "07":["Neo, Trinity (MacStudio)"] }, ts } }, 40 días.
+ * KV consumos:horas:v2 = { "AAAA-MM-DD": { horas:[24], sinDato:{ "07":["Neo, Trinity (MacStudio)"] }, ts } }, 40 días.
  * Las series del pulso se guardan 26 h: solo se recalculan las horas que empiezan hace menos de 25 h; las anteriores
  * se quedan como se guardaron (así el día cerrado conserva su desglose para comparar días).
  */
 import { madrid, sinCache } from "./consumos-velocidad-lib.mjs";
 import { agenteVisible } from "./consumos-perfiles.mjs";
 
-export const KEY_HORAS = "consumos:horas:v1";
+export const KEY_HORAS = "consumos:horas:v2"; // v1 (r627) guardó horas de ayer sin los partes de Yokup: se descarta
 export const RETENCION_DIAS_HORAS = 40;
 export const VENTANA_RECALCULO_MS = 25 * 3600 * 1000;
 export const ESCRITURA_HORAS_MS = 5 * 60 * 1000;
@@ -89,7 +89,7 @@ export function horasDelDia(docs, dia, ahora, yokup = null) {
 }
 
 /** Guarda el día calculado en el libro de horas: recalcula solo las horas aún cubiertas por las series (< 25 h). */
-export function anotarHoras(libro, dia, calc, ahora) {
+export function anotarHoras(libro, dia, calc, ahora, soloVacias = false) {
   const out = {};
   const corte = new Date(Date.parse(dia + "T12:00:00Z") - RETENCION_DIAS_HORAS * 86400000).toISOString().slice(0, 10);
   for (const [k, v] of Object.entries(libro && typeof libro === "object" ? libro : {})) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= corte && v && Array.isArray(v.horas)) out[k] = v;
@@ -100,6 +100,7 @@ export function anotarHoras(libro, dia, calc, ahora) {
   for (let h = 0; h < 24; h++) {
     const ini = inicioHora(dia, h);
     if (!Number.isFinite(ini) || ini < ahora - VENTANA_RECALCULO_MS || ini > ahora) continue;
+    if (soloVacias && horas[h] != null) continue; // ayer: lo calculado mientras era «hoy» manda
     horas[h] = calc.horas[h] || 0;
     if (calc.sinDato[hh(h)]) sinDato[hh(h)] = calc.sinDato[hh(h)]; else delete sinDato[hh(h)];
   }
@@ -112,5 +113,7 @@ export function respuestaDia(fecha, diaPeriodo, entradaHoras) {
   const tok = diaPeriodo && Number.isFinite(diaPeriodo.tok) && !/ninguno|sin datos/.test(diaPeriodo.fuente || "") ? diaPeriodo.tok : null;
   const horas = entradaHoras && Array.isArray(entradaHoras.horas) ? entradaHoras.horas : null;
   return { ok: true, dia: fecha, tok, fuente: tok == null ? "sin datos" : diaPeriodo.fuente, sinDato: (diaPeriodo && diaPeriodo.sinDato) || [],
-    horas, sinDatoHoras: horas ? entradaHoras.sinDato || {} : {}, sumaHoras: horas ? horas.reduce((s, n) => s + (n || 0), 0) : null, horasSinDato: horas ? horas.map((n, i) => (n == null ? String(i).padStart(2, "0") : "")).filter(Boolean) : [] };
+    horas, sinDatoHoras: horas ? entradaHoras.sinDato || {} : {}, sumaHoras: horas ? horas.reduce((s, n) => s + (n || 0), 0) : null,
+    // Tokens del total que no caen en ninguna hora (horas sin desglose, o partes sin serie): se avisan, no se reparten.
+    sinHora: horas && tok != null ? Math.max(0, tok - horas.reduce((s, n) => s + (n || 0), 0)) : null, horasSinDato: horas ? horas.map((n, i) => (n == null ? String(i).padStart(2, "0") : "")).filter(Boolean) : [] };
 }

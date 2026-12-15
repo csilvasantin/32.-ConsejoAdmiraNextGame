@@ -1444,7 +1444,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 
 
 #trayNet{display:none;margin-right:5px}
-#trayNet.on{display:inline-flex}
+/* Icono de red único (Carlos, 15-12-2026 12:42): el icono de red de la bandeja es #trayXpacio (XpaceOS, mismo dibujo de dos pantallas),
+   siempre visible. El antiguo #trayNet se queda en el DOM (guarda el título y el estado del enlace que pone xpaceos-os.js) pero no se
+   pinta nunca: cuando había conexión, .on lo mostraba y la red salía dos veces. */
+#tray #trayNet,#tray #trayNet.on{display:none!important}
 #trayNet svg{width:16px;height:16px}
 #trayNet .s1,#trayNet .s2{fill:#0d3b3b}
 #trayNet.tx .s1,#trayNet.rx .s2{fill:#3cff3c}

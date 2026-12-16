@@ -15858,11 +15858,16 @@ async function spProbar(boton){
   }catch(e){ if(qs('#spCambio')) qs('#spCambio').textContent='no se pudo enviar'; SP.enviando=false; }
 }
 /* Demo Zapatillas · «Poner todo en marcha» (Carlos, 15-dic-2026): Philips07 al canal segmentado,
-   comprobación del analizador 24/7, horas + mapa 3D en otra ventana, volcado y aviso «Recibido». */
+   comprobación del analizador 24/7, horas + mapa 3D, volcado y aviso «Recibido».
+   16-dic-2026 (Carlos: «no me puedes decir que inicie sesión en admira.live cuando ya estoy en admira.live»):
+   · vale la sesión con la que ya se entró en Win95, también la de dispositivo de los AdmiraNeXT01–05;
+   · sin ventanas emergentes: horas y mapa 3D se abren en ventanas Win95 dentro de la página;
+   · el volcado lo hace el servidor de admira.live (servidor a servidor con admira.tv);
+   · cada fila termina en ✓ o en un error concreto en pocos segundos; nunca se pide iniciar sesión a quien ya está dentro. */
 var DZ_API='/api/win95/zapatillas-marcha';
-var DZ_HORAS='https://admira.tv/videoanalytics/horas/?volcar=1';
+var DZ_HORAS='https://admira.tv/videoanalytics/horas/';
 var DZ_MAPA='https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo';
-var DZ={timer:null, desde:0, previoId:undefined, enviado:false};
+var DZ={timer:null, desde:0, previoId:undefined, enviado:false, volcadoPedido:false, philipsFallo:false, lecturasMal:0, philipsDesde:0};
 function dzMarca(estado){ return estado==='ok'?'✓':estado==='mal'?'✖':estado==='curso'?'…':'·'; }
 function dzPaso(p, estado, texto){
   var li=qs('#dzPasos li[data-paso="'+p+'"]'); if(!li) return;
@@ -15872,65 +15877,133 @@ function dzPaso(p, estado, texto){
   var b=document.createElement('b'); b.textContent=dzMarca(estado); li.appendChild(b);
   li.appendChild(document.createTextNode(' '+(texto||li.getAttribute('data-base'))));
 }
+function dzEstadoPaso(p){ var li=qs('#dzPasos li[data-paso="'+p+'"]'); return li?li.className:''; }
 function dzFeedback(texto, clase){ var f=qs('#dzFeedback'); if(!f) return; f.textContent=texto; f.className='dz-feedback'+(clase?' '+clase:''); }
 function dzHora(iso){ try{ return new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)); }catch(e){ return ''; } }
 function dzDesglose(v){ return v.persona+' personas, '+v.coche+' coches, '+v.moto+' motos, '+v.bici+' bicis'; }
-function dzLeer(){ return fetch(DZ_API,{credentials:'same-origin',cache:'no-store'}).then(function(r){ return r.json().then(function(d){ d._status=r.status; return d; }); }); }
+function dzJson(r){ return r.text().then(function(t){ var d=null; try{ d=JSON.parse(t); }catch(e){} if(!d||typeof d!=='object') d={ok:false,error:'respuesta_no_valida'}; d._status=r.status; return d; }); }
+function dzLeer(){ return fetch(DZ_API,{credentials:'same-origin',cache:'no-store'}).then(dzJson); }
+function dzEnviar(accion){ return fetch(DZ_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:accion})}).then(dzJson); }
 function dzMarchaPreparar(){
   var b=qs('#dzMarcha'); if(!b || b._dz) return; b._dz=true;
   b.addEventListener('click', dzPonerEnMarcha);
 }
 function dzParar(){ if(DZ.timer){ clearInterval(DZ.timer); DZ.timer=null; } var b=qs('#dzMarcha'); if(b) b.disabled=false; }
+/* Ventanas Win95 dentro de la página (sin popups). */
+function dzVentana(id, titulo, url, enlaceTexto, estilo){
+  var w=qs('#'+id);
+  if(!w){
+    w=document.createElement('div'); w.id=id; w.className='win dlg'; w.setAttribute('aria-label',titulo);
+    w.setAttribute('style',estilo+';display:none');
+    w.innerHTML='<div class="tb"><span data-ico="demoAdmira"></span><span class="t"></span><span class="x" data-min="'+id+'">_</span><span class="x gap" data-close="'+id+'">×</span></div>'+
+      '<div class="body" style="display:flex;flex-direction:column;height:calc(100% - 22px);padding:2px">'+
+      '<p class="dz-vw-nota" style="margin:2px 4px;font-size:11px"></p>'+
+      '<iframe title="'+titulo.replace(/"/g,'')+'" style="flex:1;width:100%;border:0;background:#fff" referrerpolicy="origin-when-cross-origin" allow="fullscreen"></iframe></div>';
+    qs('.tb .t',w).textContent=titulo;
+    var nota=qs('.dz-vw-nota',w); nota.textContent='Si aquí no se ve nada, ';
+    var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent=enlaceTexto; nota.appendChild(a); nota.appendChild(document.createTextNode('.'));
+    (qs('#demozap').parentNode||document.body).appendChild(w);
+    qs('[data-close="'+id+'"]',w).addEventListener('click',function(){ w.style.display='none'; removeTask(id); });
+    qs('[data-min="'+id+'"]',w).addEventListener('click',function(){ minimize(id); });
+    makeDraggable(qs('.tb',w),w);
+    w.addEventListener('pointerdown',function(){ focusWin(w); });
+  }
+  var fr=qs('iframe',w); fr.src=url+(url.indexOf('?')>=0?'&':'?')+'dz='+Date.now();
+  w.style.display='block';
+  if(TASKS[id]&&TASKS[id].min) toggleTask(id);
+  addTask(id,titulo,'demoAdmira',[w]);
+  return w;
+}
+function dzMotivoSesion(d){
+  if(d&&d._status===401) return 'el servidor de admira.live no reconoce este acceso de Win95 para la demo (no hace falta volver a entrar: avisa a Jony)';
+  if(d&&d._status===403) return (d.error==='origen')?'la petición no salió desde admira.live':'este acceso de Win95 es de solo lectura y no puede dar órdenes';
+  return null;
+}
 function dzPonerEnMarcha(){
   var b=qs('#dzMarcha'); b.disabled=true;
   if(DZ.timer){ clearInterval(DZ.timer); DZ.timer=null; }
   ['philips','analisis','ventanas','volcado'].forEach(function(p){ dzPaso(p,''); });
   dzFeedback('Poniendo todo en marcha…');
-  /* Ventanas abiertas en el mismo gesto del clic, para que el navegador no las bloquee. */
-  var wH=null, wM=null;
-  try{ wH=window.open(DZ_HORAS,'sneakerHoras'); }catch(e){}
-  try{ wM=window.open(DZ_MAPA,'sneakerMapa'); }catch(e){}
-  dzPaso('ventanas', (wH&&wM)?'ok':'mal', (wH&&wM)?'Horas (con volcado automático) y mapa 3D abiertos en otra ventana':'El navegador ha bloqueado alguna ventana: permite las ventanas emergentes de admira.live');
+  var abiertas=0;
+  try{ dzVentana('dzHorasWin','Pasos por horas · Puerta Cam',DZ_HORAS,'abre las horas en una pestaña','left:60px;top:70px;width:620px;height:440px'); abiertas++; }catch(e){}
+  try{ dzVentana('dzMapaWin','Mapa 3D · PortAventuraNeXT',DZ_MAPA,'abre el mapa 3D en una pestaña','left:700px;top:70px;width:640px;height:440px'); abiertas++; }catch(e){}
+  dzPaso('ventanas', abiertas===2?'ok':'mal', abiertas===2?'Horas y mapa 3D abiertos en ventanas dentro de Win95':'No se pudieron abrir las ventanas de horas y mapa 3D dentro de Win95');
   dzPaso('philips','curso','Philips07: pidiendo el canal segmentado al puente del AdmiraNeXT04…');
   dzPaso('analisis','curso','Analizador 24/7: comprobando…');
-  dzPaso('volcado','curso','Volcado a Xperiencia: esperando a la página de horas…');
-  DZ.desde=Date.now(); DZ.enviado=false; DZ.previoId=undefined;
-  dzLeer().then(function(d){ DZ.previoId=d&&d.volcado?d.volcado.id:null; }).catch(function(){ DZ.previoId=null; }).then(function(){
-    return fetch(DZ_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'philips'})}).then(function(r){ return r.json(); });
+  dzPaso('volcado','curso','Volcado a Xperiencia: enviando desde el servidor de admira.live…');
+  DZ.desde=Date.now(); DZ.enviado=false; DZ.previoId=undefined; DZ.volcadoPedido=false; DZ.enviadoTexto=false; DZ.philipsFallo=false; DZ.lecturasMal=0; DZ.philipsDesde=Date.now();
+  dzLeer().then(function(d){ DZ.previoId=(d&&d.ok===true)?(d.volcado?d.volcado.id:null):undefined; if(d&&d.ok===true) dzPintarEstado(d); else dzFalloLectura(d); }).catch(function(){ dzFalloLectura(null); }).then(function(){
+    return dzEnviar('philips');
   }).then(function(d){
-    if(!d||d.ok!==true) dzPaso('philips','mal','Philips07: no se pudo enviar la orden ('+((d&&d.error)||'error')+')');
-  }).catch(function(){ dzPaso('philips','mal','Philips07: no se pudo enviar la orden'); });
-  DZ.timer=setInterval(dzSeguir, 3000);
+    if(!d||d.ok!==true){
+      DZ.philipsFallo=true;
+      var m=dzMotivoSesion(d);
+      if(!m) m=(d&&d.error==='cola_no_disponible')?'la cola de órdenes de la Philips07 no responde':('el servidor respondió '+(d&&d._status||'sin respuesta')+(d&&d.error?' · '+d.error:''));
+      dzPaso('philips','mal','Philips07: no se pudo enviar la orden porque '+m);
+    }
+  }).catch(function(){ DZ.philipsFallo=true; dzPaso('philips','mal','Philips07: no se pudo enviar la orden porque admira.live no responde'); }).then(function(){
+    DZ.volcadoPedido=true;
+    return dzEnviar('volcar');
+  }).then(function(d){
+    if(d&&d.ok===true){ DZ.enviado=true; dzPaso('volcado','curso','Volcado enviado desde el servidor · '+dzHora(d.volcado&&d.volcado.ts)+' · esperando confirmación de PortAventuraNeXT…'); DZ.volcadoTs=Date.now(); }
+    else {
+      var m=dzMotivoSesion(d);
+      if(!m){
+        if(d&&d.error==='volcado_no_configurado') m='falta en el servidor de admira.live la credencial para volcar en admira.tv';
+        else if(d&&/^admira_tv_/.test(d.error||'')) m='admira.tv no aceptó el volcado ('+String(d.error).replace('admira_tv_','').replace('_',' ')+')';
+        else m='el servidor respondió '+(d&&d._status||'sin respuesta');
+      }
+      dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo enviar porque '+m);
+    }
+  }).catch(function(){ dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo enviar porque admira.live no responde'); }).then(function(){
+    DZ.timer=setInterval(dzSeguir, 3000); dzSeguir();
+  });
 }
-function dzSeguir(){
-  dzLeer().then(function(d){
-    if(!d||d.ok!==true){ if(d&&d._status===401){ dzFeedback('Inicia sesión en admira.live para usar el botón.','aviso'); dzParar(); } return; }
-    var ph=d.philips||{};
+function dzFalloLectura(d){
+  DZ.lecturasMal++;
+  if(DZ.lecturasMal<2 && Date.now()-DZ.desde<8000) return;
+  var m=dzMotivoSesion(d) || (d&&d.error==='respuesta_no_valida'?'admira.live devolvió una respuesta que no se entiende':'admira.live no responde');
+  if(dzEstadoPaso('analisis')!=='ok') dzPaso('analisis','mal','Analizador 24/7: no se pudo comprobar porque '+m);
+  if(!DZ.enviado && dzEstadoPaso('volcado')==='curso') dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo seguir porque '+m);
+  dzFeedback('⚠ No se pudo leer el estado de la demo porque '+m+'.','aviso');
+  dzParar();
+}
+function dzPintarEstado(d){
+  var ph=d.philips||{};
+  if(!DZ.philipsFallo){
     if(ph.estado==='segmentado') dzPaso('philips','ok','Philips07 en el canal segmentado'+(ph.resultado?' · '+dzHora(new Date(ph.resultado).toISOString()):''));
     else if(ph.estado==='error') dzPaso('philips','mal','Philips07: el puente del 04 no pudo confirmar el canal segmentado');
     else if(ph.estado==='sin_respuesta') dzPaso('philips','mal','Philips07: el puente del 04 no responde');
-    var an=d.analizador||{};
-    if(an.estado==='analizando') dzPaso('analisis','ok','Analizador 24/7 analizando'+(d.hoy?' · hoy '+dzDesglose(d.hoy):''));
-    else if(an.estado==='parado') dzPaso('analisis','mal','Analizador 24/7 parado'+(an.ultimoLatido?' desde '+dzHora(an.ultimoLatido):'')+' · el vigilante del 04 lo relanza solo');
-    else dzPaso('analisis','curso','Analizador 24/7: estado desconocido');
-    var v=d.volcado;
-    if(DZ.previoId===undefined) return;
-    var nuevo=v && v.id!==DZ.previoId && Date.parse(v.ts)>=DZ.desde-60000;
-    if(!nuevo){
-      if(Date.now()-DZ.desde>90000){ dzPaso('volcado','mal','Volcado a Xperiencia: la página de horas no lo ha enviado. Si pide sesión, entra como administrador de Admira.tv y pulsa «Volcar a Xperiencia».'); dzFeedback('⚠ Volcado no enviado.','aviso'); dzParar(); }
+    else if(ph.estado==='pendiente' && Date.now()-DZ.philipsDesde>20000) dzPaso('philips','curso','Philips07: orden enviada; el puente del 04 aún no ha confirmado');
+  }
+  var an=d.analizador||{};
+  if(an.estado==='analizando') dzPaso('analisis','ok','Analizador 24/7 analizando'+(d.hoy?' · hoy '+dzDesglose(d.hoy):''));
+  else if(an.estado==='parado') dzPaso('analisis','mal','Analizador 24/7 parado'+(an.ultimoLatido?' desde '+dzHora(an.ultimoLatido):'')+' · el vigilante del 04 lo relanza solo');
+  else if(Date.now()-DZ.desde>8000) dzPaso('analisis','mal','Analizador 24/7: admira.tv no da su estado ahora mismo (pasos-hoy sin datos del análisis)');
+  else dzPaso('analisis','curso','Analizador 24/7: estado desconocido');
+}
+function dzSeguir(){
+  dzLeer().then(function(d){
+    if(!d||d.ok!==true){ dzFalloLectura(d); return; }
+    DZ.lecturasMal=0;
+    dzPintarEstado(d);
+    if(!DZ.enviado){
+      if(dzEstadoPaso('volcado')==='mal' && dzEstadoPaso('philips')!=='curso' && dzEstadoPaso('analisis')!=='curso') dzParar();
       return;
     }
-    if(!DZ.enviado){ DZ.enviado=true; dzPaso('volcado','curso','Volcado enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)); dzFeedback('Enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+'. Esperando confirmación de PortAventuraNeXT…'); }
-    if(v.recibido){
+    var v=d.volcado;
+    var nuevo=v && Date.parse(v.ts)>=DZ.desde-60000 && (DZ.previoId===undefined || DZ.previoId===null || v.id!==DZ.previoId);
+    if(nuevo && !DZ.enviadoTexto){ DZ.enviadoTexto=true; dzPaso('volcado','curso','Volcado enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+' · esperando confirmación de PortAventuraNeXT…'); dzFeedback('Enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+'. Esperando confirmación de PortAventuraNeXT…'); }
+    if(nuevo && v.recibido){
       dzPaso('volcado','ok','Volcado recibido por PortAventuraNeXT · '+dzHora(v.recibido));
       dzFeedback('✓ Recibido por PortAventuraNeXT · '+dzHora(v.recibido)+' · '+dzDesglose(v)+(d.hoy?' · hoy en la cartela: '+dzDesglose(d.hoy):''),'recibido');
       dzParar();
-    } else if(Date.now()-Date.parse(v.ts)>150000){
-      dzPaso('volcado','mal','PortAventuraNeXT no ha confirmado el volcado en 150 s');
-      dzFeedback('⚠ Enviado · '+dzHora(v.ts)+' · '+dzDesglose(v)+'. PortAventuraNeXT no ha confirmado: comprueba que el mapa 3D esté abierto.','aviso');
+    } else if(DZ.volcadoTs && Date.now()-DZ.volcadoTs>150000){
+      dzPaso('volcado','mal','Volcado enviado, pero PortAventuraNeXT no ha confirmado la lectura en 150 s (la confirma el mapa 3D al leerlo)');
+      dzFeedback('⚠ Enviado'+(nuevo?' · '+dzHora(v.ts)+' · '+dzDesglose(v):'')+'. PortAventuraNeXT no ha confirmado: el mapa 3D tiene que estar abierto para leer el volcado.','aviso');
       dzParar();
     }
-  }).catch(function(){});
+  }).catch(function(){ dzFalloLectura(null); });
 }
 function openDemoZapatillas(){
   var L=window.Win95DemoZapatillas; var w=qs('#demozap'); if(!w||!L) return;

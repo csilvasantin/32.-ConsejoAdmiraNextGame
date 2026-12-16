@@ -45,8 +45,10 @@ export async function checkLogin(env, fetchImpl = fetch) {
   // 1) La web sirve la verja de login (Pages).
   await paso('web', async () => {
     const r = await timed(fetchImpl, PUBLIC + '/', { headers: { 'Cache-Control': 'no-cache' } }, t);
-    const html = r.status === 200 ? await r.text() : '';
-    return { ok: r.status === 200 && html.includes('auth-gate.js'), detalle: 'http ' + r.status };
+    // Sin sesión la puerta de servidor responde 401 con la verja (window.ADMIRA_PUERTA + auth-gate.js): es lo correcto.
+    const html = r.status === 200 || r.status === 401 ? await r.text() : '';
+    const okVerja = html.includes('auth-gate.js') && (r.status === 200 || html.includes('ADMIRA_PUERTA'));
+    return { ok: okVerja, detalle: 'http ' + r.status };
   });
   // 2) El Worker emite el reto de Google (Durable Object AuthStore vivo).
   await paso('reto', async () => {

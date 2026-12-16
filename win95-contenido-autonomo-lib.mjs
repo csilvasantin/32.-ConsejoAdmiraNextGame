@@ -68,9 +68,14 @@ export function emisionDe(raw) {
   const it = raw && raw.item;
   if (!it) return null;
   const bucle = it.sinc && it.sinc.bucle;
+  // playat/muralat (modos Sincro y Extendido) dejan la pieza en sinc.playat; el bucle del Stream Deck anterior se queda viejo.
+  const pa = it.sinc && it.sinc.playat;
+  // Vale el playat si arrancó y la pieza en emisión empezó con él (startedAt cerca de su hora); un loop posterior la cambia después.
+  const inicio = Number(it.startedAt) || 0;
+  const usaPlayat = pa && Number.isInteger(Number(pa.num)) && pa.result === 'started' && (!bucle || !inicio || inicio <= Number(pa.at || 0) + 20000);
   return {
     id: String(it.id || ''),
-    num: bucle && Number.isInteger(Number(bucle.num)) ? Number(bucle.num) : null,
+    num: usaPlayat ? Number(pa.num) : (bucle && Number.isInteger(Number(bucle.num)) ? Number(bucle.num) : null),
     titulo: String(it.title || '').slice(0, 120),
     desde: Number(it.startedAt) || null,
     latido: Number(it.ts) || null,

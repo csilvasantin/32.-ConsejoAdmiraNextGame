@@ -64,3 +64,20 @@ test('página: un solo idioma, cabeceras ordenables y sin direcciones ni claves'
   assert.match(ps, /-WindowStyle Hidden/);
   assert.doesNotMatch(ps, /admira\.exe"|Stop-Process.*admira|player\.html|8765|4749/);
 });
+
+// Modos Sincro y Extendido + fotos en R2 (Carlos 16-dic-2026 10:27 y 10:46)
+const apiSrc = readFileSync(new URL('./functions/api/win95/contenido-autonomo.js', import.meta.url), 'utf8');
+const pagSrc = readFileSync(new URL('./windows95/demo-contenido-autonomo.html', import.meta.url), 'utf8');
+test('modos: sincro manda el mismo playat a las dos verticales y extendido muralat 0-2 al 05 y 1-2 al 01', () => {
+  assert.ok(apiSrc.includes("'playat-' + pieza.num + '-' + at], ['admiranext01-b', 'playat-' + pieza.num"));
+  assert.ok(apiSrc.includes("'muralat-' + pieza.num + '-' + at + '-0-2'], ['admiranext01-b', 'muralat-' + pieza.num + '-' + at + '-1-2'"));
+});
+test('modos: la página tiene el selector Independiente/Sincro/Extendido y columna Modo ordenable', () => {
+  for (const m of ['independiente', 'sincro', 'extendido']) assert.ok(pagSrc.includes('name="modo" value="' + m + '"'));
+  assert.ok(pagSrc.includes('data-c="modo"'));
+  assert.ok(pagSrc.includes('todos = acuses.length === 2'));
+});
+test('cámara: las fotos se guardan y leen primero en R2', () => {
+  assert.ok(apiSrc.includes('env.OJOS_R2.put(R2_FOTO'));
+  assert.ok(apiSrc.includes('const r2 = await leerFotoR2(env);'));
+});

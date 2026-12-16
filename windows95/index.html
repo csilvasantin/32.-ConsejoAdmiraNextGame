@@ -157,7 +157,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .mi .arr{margin-left:auto;font-size:8px;font-style:normal}
 .mi.hl{background:#000080;color:#fff}
 .msep{height:2px;margin:3px 2px;box-shadow:inset 0 1px #808080,inset 0 -1px #fff}
-#smenu,.mi,#sub{pointer-events:auto}
+#smenu,.mi,#sub,#sub2{pointer-events:auto}
 .mi:hover,.mi.hl{background:#000080;color:#fff}
 .mi.dis,.mi.dis:hover{background:transparent;color:#808080;cursor:default}
 #sub{display:none;width:auto;min-width:248px;z-index:6001;pointer-events:auto;overflow:visible}
@@ -166,6 +166,47 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #sub .mi [data-ico] svg{width:16px;height:16px}
 #sub .mi .lnk-arr{position:absolute;left:0;bottom:-1px;width:10px;height:10px;pointer-events:none;display:block;z-index:1}
 #sub .mi .lnk-arr svg,#sub .mi .lnk-arr img{width:10px;height:10px;margin:0;display:block;image-rendering:pixelated;shape-rendering:crispEdges}
+/* Inicio → Documentos → Presentaciones (16-dic-2026, t523u): subcarpeta (2.º nivel) y ventana de la presentación */
+#sub2{display:none;width:auto;min-width:180px;z-index:6002;pointer-events:auto;overflow:visible}
+#sub2 .mi{height:22px;padding-right:18px}
+#sub2 .mi [data-ico]{position:relative;margin-right:6px;display:inline-flex;width:16px;height:16px;flex:none}
+#sub2 .mi [data-ico] svg{width:16px;height:16px}
+#sub .mi[data-carpeta] .arr{margin-left:auto;padding-left:14px}
+#presw{display:none}
+#presw .pr-body{position:absolute;left:4px;right:4px;top:26px;bottom:4px;display:flex;flex-direction:column;gap:4px;font:11px/1.35 "MS Sans Serif",Tahoma,sans-serif;min-height:0}
+#presw .pr-main{flex:1;display:flex;gap:6px;min-height:0}
+#presw .pr-side{width:33%;min-width:150px;max-width:420px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;padding:4px}
+#presw .pr-quien{display:flex;gap:7px;align-items:center}
+#presw .pr-foto{width:46px;height:46px;object-fit:cover;flex:none;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;border:2px solid #808080;background:#000}
+#presw .pr-quien b{display:block;font-size:13px}
+#presw .pr-rol{display:block;opacity:.8}
+#presw .pr-bloque{font-size:12px}
+#presw .pr-hora{font-family:"Courier New",monospace;margin-right:4px}
+#presw .pr-texto{margin:0;font-size:11px;line-height:1.4;white-space:pre-wrap}
+#presw .pr-n,#presw .pr-vista{opacity:.75}
+#presw .pr-visor{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0}
+#presw .pr-marco{position:relative;flex:1;min-height:60px;overflow:hidden;background:#000;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080}
+#presw .pr-marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#presw .pr-marco iframe{position:absolute;left:0;top:0;border:0;background:#000;opacity:0;transition:opacity .4s}
+#presw .pr-marco iframe.listo{opacity:1}
+#presw .pr-url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:underline}
+#presw .pr-pasos{display:flex;gap:2px;flex-wrap:wrap}
+#presw .pr-paso{min-width:0;height:20px;padding:0 5px;font-size:10px}
+#presw .pr-paso.on{font-weight:bold;box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080}
+#presw .pr-paso.hecho{opacity:.7}
+#presw .pr-barra{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;min-width:0}
+#presw .pr-barra .btn{min-width:0;flex:none;padding:0 6px}
+#presw .pr-inicio{white-space:nowrap}
+#presw .pr-inicio{font-weight:bold}
+#presw .pr-estado{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#presw.pr-grande .pr-body{font-size:14px}
+#presw.pr-grande .pr-foto{width:110px;height:110px}
+#presw.pr-grande .pr-quien b{font-size:22px}
+#presw.pr-grande .pr-bloque{font-size:17px}
+#presw.pr-grande .pr-texto{font-size:19px}
+#presw.pr-grande .pr-paso{height:26px;font-size:13px}
+#presw.pr-grande .pr-barra .btn{height:28px;font-size:14px;padding:0 10px}
+#presw.pr-grande .pr-url,#presw.pr-grande .pr-vista{font-size:13px}
 #findw,#deskfindw{z-index:5000}
 #findw .body,#deskfindw .body{padding:12px 14px 10px;font:12px/1.4 "MS Sans Serif",Tahoma,sans-serif}
 #findw .body p,#deskfindw .body p{margin:0 0 8px}
@@ -1783,7 +1824,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 #stage.theme-matrix .task,#desktop.theme-matrix .task{color:#c8ffd4;background:rgba(3,14,8,.7);box-shadow:inset 0 0 0 1px #145c28}
 #stage.theme-matrix .task.on,#desktop.theme-matrix .task.on{background:rgba(0,40,16,.9);box-shadow:inset 0 0 0 1px #00ff41;font-weight:bold}
 #stage.theme-matrix #tray,#desktop.theme-matrix #tray{color:#d8ffe6;box-shadow:inset 0 0 0 1px #145c28}
-#stage.theme-matrix #smenu,#stage.theme-matrix #sub,#desktop.theme-matrix #smenu,#desktop.theme-matrix #sub{
+#stage.theme-matrix #smenu,#stage.theme-matrix #sub,#stage.theme-matrix #sub2,#desktop.theme-matrix #smenu,#desktop.theme-matrix #sub,#desktop.theme-matrix #sub2{
   background:rgba(3,14,8,.94);color:#d8ffe6;
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   box-shadow:inset 0 0 0 1px #00ff41,0 0 16px rgba(0,255,65,.28)
@@ -3489,6 +3530,32 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 
   <!-- Asistentes de Admira (Inicio → Programas / Configuración · Ejecutar «admirito»): Carlos, 02-12-2026.
        Por defecto no sale ninguno; solo aparece el que se invoca y se cierra con la ×. -->
+  <div id="presw" class="win" style="left:0;top:0;width:634px;height:446px;display:none" aria-label="Presentación">
+    <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Presentación</span><span class="x" data-min="presw">_</span><span class="x gap" data-close="presw">×</span></div>
+    <div class="pr-body">
+      <div class="pr-main">
+        <div class="pr-side">
+          <div class="pr-quien"><img class="pr-foto" id="prFoto" alt=""><div><b id="prNombre"></b><span class="pr-rol" id="prRol"></span></div></div>
+          <div class="pr-bloque"><span class="pr-hora" id="prHora"></span><b id="prTitulo"></b></div>
+          <span class="pr-n" id="prN"></span>
+          <p class="pr-texto" id="prTexto" aria-live="polite"></p>
+        </div>
+        <div class="pr-visor">
+          <div class="pr-marco" id="prMarco"><img id="prCaptura" alt=""><iframe id="prIframe" title="Web del bloque" src="about:blank" allow="autoplay; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+          <div><a class="pr-url" id="prUrl" href="#" target="_blank" rel="noopener"></a> <span class="pr-vista" id="prVista"></span></div>
+        </div>
+      </div>
+      <div class="pr-pasos" id="prPasos"></div>
+      <div class="pr-barra">
+        <button class="btn" id="prAnt" type="button" title="Bloque anterior">◀ Anterior</button>
+        <button class="btn" id="prPausa" type="button" title="Pausa / Seguir">❚❚ Pausa</button>
+        <button class="btn" id="prSig" type="button" title="Bloque siguiente">Siguiente ▶</button>
+        <button class="btn" id="prSalir" type="button" title="Salir de la presentación">Salir</button>
+        <span class="pr-inicio" id="prInicio"></span>
+        <span class="pr-estado" id="prEstado" role="status"></span>
+      </div>
+    </div>
+  </div>
   <div id="asistw" class="win dlg" style="left:110px;top:36px;width:520px;display:none" aria-label="Asistentes Admira">
     <div class="tb"><span data-ico="startProg"></span><span class="t">Asistentes Admira</span><span class="x" data-min="asistw">_</span><span class="x gap" data-close="asistw">×</span></div>
     <div class="body">
@@ -3792,6 +3859,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-shutdown"><span data-ico="startShutdown"></span><span>Apagar el sistema...</span></div>
   </div>
   <div id="sub" class="win"></div>
+  <div id="sub2" class="win"></div>
   <div id="dmenu" class="win cmenu">
     <div class="mi2" id="dm-view">Ver<i class="arr">▶</i></div>
     <div class="msep"></div>
@@ -14372,7 +14440,7 @@ function hideStartSub(now){
   function go(){
     var sub=qs('#sub'); if(!sub) return;
     sub.style.display='none'; sub.innerHTML='';
-    START_SUB=null;
+    START_SUB=null; hidePresSub();
     qsa('#smenu .mi').forEach(function(m){ m.classList.remove('hl'); });
   }
   if(now) go(); else START_SUB_T=setTimeout(go,280);
@@ -15500,6 +15568,233 @@ function openDemoPan(){
   addTask('pandemo','Demo PortAventuraNeXT','demoPan',[w]); focusWin(w);
 }
 function closeDemoPan(){ var w=qs('#pandemo'); if(!w) return; w.style.display='none'; removeTask('pandemo'); }
+/* Inicio → Documentos → Presentaciones (Carlos 16-dic-2026 9:12 · t523u, desde AdmiraNeXT03): los consejeros dan la
+   presentación solos. Datos en /win95-presentaciones-lib.mjs (una presentación por objeto; la carpeta se pinta de ahí).
+   Cada bloque: retrato + nombre + texto del consejero, su voz (AdmiraVoces, modo Real/Robot del Consejo; Mira solo con
+   voz femenina es-ES y, si no la hay, solo texto) y la web del bloque en el visor (en vivo si se deja enmarcar; si pide
+   login, su captura). Pasa sola al terminar la voz. Pausa / Anterior / Siguiente / Salir y la hora de inicio de la misión. */
+var PR={p:null,i:0,tok:0,pausado:false,mudo:false,timer:0,vistaT:0,vigia:0,vista:0,inicioMs:0,cableado:false,fin:false};
+function prLib(){ return window.Win95Presentaciones||null; }
+function prEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function prEstado(t){ var s=qs('#prEstado'); if(s) s.textContent=t; }
+function presentacionesLista(){ var L=prLib(); return L&&typeof L.listPresentaciones==='function'?L.listPresentaciones():[]; }
+/* Subcarpeta del menú Inicio → Documentos → Presentaciones ▶ */
+function showPresSub(anchor){
+  var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  s2.innerHTML='';
+  var lista=presentacionesLista();
+  function fila(ico,label,fn,dis,id){
+    var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
+    if(id) it.setAttribute('data-pres',id);
+    it.innerHTML='<span data-ico="'+(ico||'txt')+'">'+(ICONS[ico]||ICONS.txt||'')+'</span><span></span>';
+    it.lastChild.textContent=label;
+    if(!dis&&fn) it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); closeStart(); fn(); });
+    s2.appendChild(it);
+  }
+  if(!lista.length) fila('txt',prLib()?'(Vacío)':'(Cargando…)',null,true);
+  else lista.forEach(function(p){ fila(p.ico||'demoAdmira',p.label,function(){ openPresentacion(p.id); },false,p.id); });
+  s2.style.display='block';
+  var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
+  var maxW=(desk&&desk.offsetWidth)||DESK_W;
+  if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);
+  s2.style.left=left+'px'; s2.style.top=top+'px';
+  qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
+}
+function hidePresSub(){ var s2=qs('#sub2'); if(s2){ s2.style.display='none'; s2.innerHTML=''; } }
+/* Ventana de la presentación: ocupa todo el escritorio (Monitor o Extended). */
+function prLayout(){
+  var w=qs('#presw'); if(!w||w.style.display==='none') return;
+  var W=(desk&&desk.offsetWidth)||DESK_W, H=(desk&&desk.offsetHeight)||DESK_H;
+  w.style.left='0px'; w.style.top='0px'; w.style.width=Math.max(320,W-6)+'px'; w.style.height=Math.max(240,H-6)+'px';
+  w.classList.toggle('pr-grande', W>=1000);
+  var tb=qs('.tb',w), body=qs('.pr-body',w);
+  if(tb&&body) body.style.top=(tb.offsetTop+tb.offsetHeight+3)+'px';
+  prEscalarIframe();
+}
+/* El iframe se pinta a 1280 px de ancho (la web en modo escritorio) y se encoge al tamaño del visor. */
+function prEscalarIframe(){
+  var m=qs('#prMarco'), f=qs('#prIframe'); if(!m||!f) return;
+  var W=m.clientWidth||1, H=m.clientHeight||1, VW=Math.max(W,1280), k=W/VW;
+  /* zoom (no transform): la caja del iframe mide lo mismo que el visor y no tapa los clics de los botones de debajo */
+  f.style.transform=''; f.style.zoom=String(k); f.style.width='100%'; f.style.height='100%';
+}
+function prCablear(){
+  if(PR.cableado) return; PR.cableado=true;
+  var w=qs('#presw');
+  qs('[data-close="presw"]',w).addEventListener('click',closePresentacion);
+  var mn=qs('[data-min="presw"]',w); if(mn) mn.addEventListener('click',function(){ minimize('presw'); });
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#prAnt').addEventListener('click',function(){ if(PR.p) prIr(prLib().anterior(PR.p,PR.i)); });
+  qs('#prSig').addEventListener('click',function(){ if(!PR.p) return; var n=prLib().siguiente(PR.p,PR.i); if(n==null) prTerminar(); else prIr(n); });
+  qs('#prPausa').addEventListener('click',prPausa);
+  qs('#prSalir').addEventListener('click',closePresentacion);
+  qs('#prPasos').addEventListener('click',function(e){ var b=e.target.closest('[data-paso]'); if(b) prIr(Number(b.getAttribute('data-paso'))); });
+  var f=qs('#prIframe');
+  f.addEventListener('load',function(){ if(f.getAttribute('data-src')&&f.src!=='about:blank'){ f.classList.add('listo'); } });
+  window.addEventListener('resize',function(){ setTimeout(prLayout,60); });
+}
+/* El texto largo se desplaza solo al ritmo de lectura (en Monitor la columna es estrecha). */
+function prDesplazarTexto(b){
+  clearInterval(PR.scrollT);
+  var side=qs('#presw .pr-side'), L=prLib(); if(!side) return;
+  side.scrollTop=0;
+  var t0=Date.now(), est=Math.max(4000,((L&&L.estimarSegundos(b.texto))||12)*1000);
+  PR.scrollT=setInterval(function(){
+    if(PR.pausado) return;
+    var max=side.scrollHeight-side.clientHeight; if(max<=0) return;
+    side.scrollTop=Math.round(Math.min(1,(Date.now()-t0)/est)*max);
+  },400);
+}
+function prParar(){
+  clearTimeout(PR.timer); clearTimeout(PR.vistaT); clearTimeout(PR.vigia); clearInterval(PR.scrollT); PR.timer=PR.vistaT=PR.vigia=PR.scrollT=0;
+  try{ ssVozParar(); }catch(_){}
+}
+function prPintarPasos(){
+  var box=qs('#prPasos'); if(!box||!PR.p) return;
+  box.innerHTML=PR.p.bloques.map(function(b,k){
+    return '<button type="button" class="btn pr-paso'+(k===PR.i?' on':'')+(k<PR.i?' hecho':'')+'" data-paso="'+k+'" title="'+prEsc(b.inicio+'–'+b.fin+' · '+b.titulo+' · '+b.consejero)+'">'+prEsc(b.inicio)+' · '+prEsc(b.consejero.split(' ').slice(-1)[0])+'</button>';
+  }).join('');
+}
+function prMostrarVista(k){
+  var b=PR.p&&PR.p.bloques[PR.i]; if(!b) return;
+  var vs=b.vistas||[], v=vs[k%vs.length]; if(!v) return;
+  PR.vista=k%vs.length;
+  var img=qs('#prCaptura'), f=qs('#prIframe'), a=qs('#prUrl');
+  if(img){ img.src=v.captura; img.alt='Captura de '+v.etiqueta; }
+  if(a){ a.href=v.url; a.textContent=v.etiqueta+' · '+v.url.replace(/^https:\/\//,'')+' ↗'; }
+  if(f){
+    f.classList.remove('listo');
+    if(v.vivo){ f.setAttribute('data-src',v.url); f.src=v.url; }
+    else { f.removeAttribute('data-src'); f.src='about:blank'; }
+  }
+  var info=qs('#prVista'); if(info) info.textContent=(vs.length>1?('Vista '+(PR.vista+1)+'/'+vs.length+' · '):'')+(v.vivo?'web en vivo':'captura (la web pide iniciar sesión)');
+  clearTimeout(PR.vistaT);
+  var L=prLib();
+  if(vs.length>1) PR.vistaT=setTimeout(function(){ if(!PR.pausado) prMostrarVista(PR.vista+1); },(L&&L.ROTACION_VISTAS_MS)||12000);
+}
+function prIr(i){
+  var L=prLib(); if(!PR.p||!L) return;
+  prParar();
+  PR.tok++; PR.i=Math.max(0,Math.min(PR.p.bloques.length-1,i)); PR.mudo=false; PR.fin=false;
+  var b=PR.p.bloques[PR.i], c=L.consejeroDe(b.consejero)||{persona:b.consejero,rol:'',mesa:'',retrato:''};
+  var foto=qs('#prFoto'); if(foto){ foto.src=c.retrato; foto.alt='Retrato de '+c.persona; }
+  qs('#prNombre').textContent=c.persona;
+  qs('#prRol').textContent=[c.rol,c.mesa?('mesa de '+c.mesa):''].filter(Boolean).join(' · ');
+  qs('#prHora').textContent=b.inicio+'–'+b.fin;
+  qs('#prTitulo').textContent=b.titulo;
+  qs('#prTexto').textContent=b.texto;
+  qs('#prN').textContent='Bloque '+(PR.i+1)+' de '+PR.p.bloques.length+' · escaleta '+PR.p.franja;
+  prDesplazarTexto(b);
+  var w=qs('#presw'); if(w){ w.setAttribute('data-bloque',b.id); w.setAttribute('data-consejero',c.persona); }
+  prPintarPasos();
+  prMostrarVista(0);
+  if(PR.pausado){ prEstado('En pausa · pulsa «Seguir» para que '+c.persona+' empiece'); return; }
+  prHablar(b,PR.tok);
+}
+/* Sin voz (o voz no permitida): solo el texto, al ritmo estimado de lectura. */
+function prMudo(b,tok,motivo){
+  if(tok!==PR.tok) return;
+  var L=prLib(); PR.mudo=true;
+  try{ ssVozParar(); }catch(_){}
+  clearTimeout(PR.vigia);
+  var w=qs('#presw'); if(w) w.setAttribute('data-voz','texto');
+  prEstado('📝 '+b.consejero+' · solo texto ('+motivo+')');
+  clearTimeout(PR.timer);
+  PR.timer=setTimeout(function(){ prFinBloque(tok); },Math.max(4000,((L&&L.estimarSegundos(b.texto))||12)*1000));
+}
+function prHablar(b,tok){
+  var L=prLib(), w=qs('#presw');
+  if(w) w.setAttribute('data-voz','esperando');
+  prEstado('🔊 '+b.consejero+' · preparando la voz…');
+  ssLeyVoces().then(function(V){
+    if(tok!==PR.tok||PR.pausado) return;
+    var persona=b.consejero, puede=false;
+    try{ puede=!!(V&&V.speak&&V.puedeHablar&&V.puedeHablar(persona)); }catch(_){}
+    if(!puede){ prMudo(b,tok,persona==='Mira Murati'?'no hay voz femenina en español de España':'no hay voz para '+persona); return; }
+    var arranco=false;
+    var lanzo=false;
+    try{ lanzo=V.speak(persona,b.texto,{lang:'es-ES',
+      onstart:function(perfil,info){
+        if(tok!==PR.tok) return;
+        var motor=(info&&info.motor)||'navegador', voz=perfil&&perfil.voice, g='';
+        try{ g=motor==='navegador'&&V.generoDe?V.generoDe(voz):''; }catch(_){}
+        if(!L.vozPermitida(persona,{motor:motor,genero:g,lang:(voz&&voz.lang)||''})){
+          prMudo(b,tok,persona==='Mira Murati'?'Mira solo habla con voz femenina en español de España':'la voz del navegador no es masculina');
+          return;
+        }
+        arranco=true; clearTimeout(PR.vigia);
+        if(w){ w.setAttribute('data-voz',motor); }
+        prEstado('🔊 '+persona+' · '+(motor==='grok'?'voz del Consejo (Grok)':('voz del navegador'+(voz&&voz.name?(' «'+voz.name+'»'):''))));
+      },
+      onend:function(){ if(tok===PR.tok&&!PR.mudo) prFinBloque(tok); },
+      onerror:function(){ if(tok===PR.tok&&!PR.mudo) prMudo(b,tok,'la voz no arrancó'); }
+    }); }catch(_){ lanzo=false; }
+    if(!lanzo){ prMudo(b,tok,'la voz no arrancó'); return; }
+    clearTimeout(PR.vigia);
+    PR.vigia=setTimeout(function(){
+      if(arranco||tok!==PR.tok||PR.mudo) return;
+      var sonando=false; try{ sonando=!!(window.speechSynthesis&&window.speechSynthesis.speaking); }catch(_){}
+      if(sonando){ arranco=true; return; }
+      prMudo(b,tok,'el navegador no dejó sonar la voz; haz clic en la ventana para permitir el sonido');
+    },12000);
+  });
+}
+function prFinBloque(tok){
+  if(tok!==PR.tok||PR.pausado) return;
+  var L=prLib(), n=L.siguiente(PR.p,PR.i);
+  PR.mudo=false; clearTimeout(PR.timer); clearTimeout(PR.vigia);
+  if(n==null){ prTerminar(); return; }
+  var seg=Math.round(((L.PAUSA_TRAS_VOZ_MS)||2500)/1000);
+  prEstado('Siguiente bloque en '+seg+' s: '+PR.p.bloques[n].consejero+' · '+PR.p.bloques[n].titulo);
+  PR.timer=setTimeout(function(){ if(tok===PR.tok&&!PR.pausado) prIr(n); },(L.PAUSA_TRAS_VOZ_MS)||2500);
+}
+function prTerminar(){
+  prParar(); PR.tok++; PR.fin=true;
+  var w=qs('#presw'); if(w) w.setAttribute('data-fin','1');
+  prPintarPasos();
+  qsa('#prPasos .pr-paso').forEach(function(x){ x.classList.add('hecho'); });
+  prEstado('Fin de la presentación · '+PR.p.bloques.length+' bloques · turno de preguntas. Empezó a las '+prLib().horaMadrid(PR.inicioMs)+' (hora de Madrid).');
+}
+function prPausa(){
+  if(!PR.p) return;
+  var bt=qs('#prPausa');
+  if(!PR.pausado){
+    PR.pausado=true; prParar(); PR.tok++;
+    if(bt) bt.textContent='▶ Seguir';
+    var w=qs('#presw'); if(w) w.setAttribute('data-pausa','1');
+    prEstado('En pausa · «Seguir» retoma el bloque '+(PR.i+1)+' desde el principio');
+  } else {
+    PR.pausado=false;
+    if(bt) bt.textContent='❚❚ Pausa';
+    var w2=qs('#presw'); if(w2) w2.removeAttribute('data-pausa');
+    prIr(PR.i);
+  }
+}
+function openPresentacion(id){
+  var L=prLib(), w=qs('#presw'); if(!w) return;
+  if(!L){ window.addEventListener('win95-presentaciones-ready',function(){ openPresentacion(id); },{once:true}); return; }
+  var p=L.presentacionById(id||'admiranext'); if(!p) return;
+  prCablear(); prParar();
+  PR.p=p; PR.i=0; PR.pausado=false; PR.fin=false; PR.inicioMs=Date.now();
+  w.removeAttribute('data-fin'); w.removeAttribute('data-pausa'); w.setAttribute('data-presentacion',p.id);
+  qs('#prPausa').textContent='❚❚ Pausa';
+  qs('.tb .t',w).textContent='Presentación · '+p.label;
+  qs('#prInicio').textContent='Inicio de la misión: '+L.horaMadrid(PR.inicioMs)+' (hora de Madrid)';
+  w.style.display='block';
+  if(TASKS.presw&&TASKS.presw.min) toggleTask('presw');
+  addTask('presw','Presentación · '+p.label,p.ico||'demoAdmira',[w]); focusWin(w);
+  prLayout();
+  /* el visor se mide cuando la ventana ya está pintada */
+  requestAnimationFrame(function(){ prLayout(); prIr(0); });
+}
+function closePresentacion(){
+  prParar(); PR.tok++; PR.p=null; PR.pausado=false;
+  var w=qs('#presw'); if(!w) return;
+  var f=qs('#prIframe'); if(f){ f.removeAttribute('data-src'); f.src='about:blank'; }
+  w.style.display='none'; removeTask('presw');
+}
+window.Win95PresentacionAbrir=openPresentacion;
 function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); }
 var SP={timer:null,antes:null,cableado:false};
 function spLib(){ return window.Win95SincroPhilips; }
@@ -17246,7 +17541,7 @@ function asDespachar(r){
 }
 function fillStartSub(kind){
   var sub=qs('#sub'); if(!sub) return;
-  sub.innerHTML=''; sub.setAttribute('data-kind',kind||'');
+  sub.innerHTML=''; sub.setAttribute('data-kind',kind||''); hidePresSub();
   function item(ico,label,fn,dis,app,shortcut){
     var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
     if(app) it.setAttribute('data-app',app);
@@ -17261,6 +17556,12 @@ function fillStartSub(kind){
   if(kind==='programs'){
     startPrograms().forEach(function(p){ item(p.ico,p.label,p.fn,false,p.id); });
   } else if(kind==='docs'){
+    /* Subcarpeta «Presentaciones» (16-dic-2026, t523u): ▶ abre el 2.º nivel con las presentaciones de los consejeros. */
+    var carp=item('folder','Presentaciones',null,false,'presentaciones');
+    carp.setAttribute('data-carpeta','presentaciones');
+    var flecha=document.createElement('i'); flecha.className='arr'; flecha.textContent='▶'; carp.appendChild(flecha);
+    carp.addEventListener('mouseenter',function(){ showPresSub(carp); });
+    carp.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showPresSub(carp); });
     var demos=startDemoShortcuts();
     if(!demos.length) item('txt','(Vacío)',null,true);
     else demos.forEach(function(d){
@@ -17319,12 +17620,18 @@ function buildStart(){
   });
   var sub=qs('#sub');
   sub.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
-  sub.addEventListener('mouseleave',function(){ hideStartSub(); });
+  sub.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub2')) return; hideStartSub(); });
+  sub.addEventListener('mouseover',function(e){ var it=e.target.closest&&e.target.closest('#sub .mi'); if(it&&!it.hasAttribute('data-carpeta')) hidePresSub(); });
+  var sub2=qs('#sub2');
+  if(sub2){
+    sub2.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
+    sub2.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub')) return; hideStartSub(); });
+  }
   qs('#smenu').addEventListener('mouseleave',function(e){
-    var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#smenu')))) return;
+    var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#sub2,#smenu')))) return;
     hideStartSub();
   });
-  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
+  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
   wireFindDialogs(); wireDisplayProps(); wireTaskbarProps();
   wireAdmiraDirector();
   wireControlRemoto();
@@ -18176,7 +18483,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -18558,6 +18865,12 @@ window.__win95WM={
   window.Win95DemoFullscreen = Win95DemoFullscreen;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));
+</script>
+<script type="module">
+  /* Inicio > Documentos > Presentaciones (16-dic-2026, t523u): presentaciones que dan los consejeros solos. */
+  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261216-presentaciones';
+  window.Win95Presentaciones = Win95Presentaciones;
+  window.dispatchEvent(new Event('win95-presentaciones-ready'));
 </script>
 <script type="module">
   /* Demo PortAventuraNeXT (3-dic-2026, t157u): guion editable de la intro de los consejeros. */

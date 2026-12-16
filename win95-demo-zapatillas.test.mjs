@@ -10,7 +10,7 @@ import { parseRunCommand } from './win95-experto-lib.mjs';
 
 test('Documentos: Demo Zapatillas orquesta Sincro y Xtore, ya no es solo un enlace', () => {
   const d = demoById(DEMO_ID);
-  assert.equal(d.label, 'Demo Zapatillas');
+  assert.equal(d.label, 'Zapatillas');
   assert.equal(d.action, ACTION);
   assert.equal(d.url, XTORE_URL);
   assert.equal(listDemos().filter((x) => x.action === ACTION).length, 1);

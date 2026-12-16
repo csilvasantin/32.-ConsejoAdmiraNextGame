@@ -15928,7 +15928,7 @@ function dzMarchaPreparar(){
 }
 function dzParar(){ if(DZ.timer){ clearInterval(DZ.timer); DZ.timer=null; } var b=qs('#dzMarcha'); if(b) b.disabled=false; }
 /* Ventanas Win95 dentro de la página (sin popups). */
-function dzVentana(id, titulo, url, enlaceTexto, estilo){
+function dzVentana(id, titulo, url, enlaceTexto, estilo, soloEnlace){
   var w=qs('#'+id);
   if(!w){
     w=document.createElement('div'); w.id=id; w.className='win dlg'; w.setAttribute('aria-label',titulo);
@@ -15938,18 +15938,30 @@ function dzVentana(id, titulo, url, enlaceTexto, estilo){
       '<p class="dz-vw-nota" style="margin:2px 4px;font-size:11px"></p>'+
       '<iframe title="'+titulo.replace(/"/g,'')+'" style="flex:1;width:100%;border:0;background:#fff" referrerpolicy="origin-when-cross-origin" allow="fullscreen"></iframe></div>';
     qs('.tb .t',w).textContent=titulo;
-    var nota=qs('.dz-vw-nota',w); nota.textContent='Si aquí no se ve nada, ';
+    var nota=qs('.dz-vw-nota',w);
+    if(soloEnlace){
+      /* El mapa 3D está tras Cloudflare Access, que no deja mostrarlo dentro de otra web: enlace directo (un clic, una pestaña). */
+      qs('iframe',w).remove();
+      nota.style.fontSize='12px'; nota.style.margin='10px';
+      nota.textContent='El mapa 3D de PortAventuraNeXT está protegido y no se puede mostrar dentro de Win95. Ábrelo con este enlace (una sola pestaña): ';
+      var am=document.createElement('a'); am.href=url; am.target='_blank'; am.rel='noopener'; am.className='btn'; am.style.cssText='display:inline-block;text-decoration:none;padding:3px 10px;margin-top:6px'; am.textContent='Abrir mapa 3D de PortAventuraNeXT';
+      nota.appendChild(document.createElement('br')); nota.appendChild(am);
+      nota.appendChild(document.createElement('br'));
+      var pm=document.createElement('span'); pm.textContent='El volcado lo envía el servidor; el mapa lo confirma («Recibido») cuando está abierto.'; nota.appendChild(pm);
+    } else {
+    nota.textContent='Si aquí no se ve nada, ';
     var a=document.createElement('a'); a.href=url; a.target='_blank'; a.rel='noopener'; a.textContent=enlaceTexto; nota.appendChild(a); nota.appendChild(document.createTextNode('.'));
+    }
     (qs('#demozap').parentNode||document.body).appendChild(w);
     qs('[data-close="'+id+'"]',w).addEventListener('click',function(){ w.style.display='none'; removeTask(id); });
     qs('[data-min="'+id+'"]',w).addEventListener('click',function(){ minimize(id); });
     makeDraggable(qs('.tb',w),w);
     w.addEventListener('pointerdown',function(){ focusWin(w); });
   }
-  var fr=qs('iframe',w); fr.src=url+(url.indexOf('?')>=0?'&':'?')+'dz='+Date.now();
+  var fr=qs('iframe',w); if(fr) fr.src=url+(url.indexOf('?')>=0?'&':'?')+'dz='+Date.now();
   w.style.display='block';
   if(TASKS[id]&&TASKS[id].min) toggleTask(id);
-  addTask(id,titulo,'demoAdmira',[w]);
+  addTask(id,titulo,'demoAdmira',[w]); focusWin(w);
   return w;
 }
 function dzMotivoSesion(d){
@@ -15963,9 +15975,10 @@ function dzPonerEnMarcha(){
   ['philips','analisis','ventanas','volcado'].forEach(function(p){ dzPaso(p,''); });
   dzFeedback('Poniendo todo en marcha…');
   var abiertas=0;
-  try{ dzVentana('dzHorasWin','Pasos por horas · Puerta Cam',DZ_HORAS,'abre las horas en una pestaña','left:60px;top:70px;width:620px;height:440px'); abiertas++; }catch(e){}
-  try{ dzVentana('dzMapaWin','Mapa 3D · PortAventuraNeXT',DZ_MAPA,'abre el mapa 3D en una pestaña','left:700px;top:70px;width:640px;height:440px'); abiertas++; }catch(e){}
-  dzPaso('ventanas', abiertas===2?'ok':'mal', abiertas===2?'Horas y mapa 3D abiertos en ventanas dentro de Win95':'No se pudieron abrir las ventanas de horas y mapa 3D dentro de Win95');
+  try{ dzVentana('dzHorasWin','Pasos por horas · Puerta Cam',DZ_HORAS,'abre las horas en una pestaña','left:690px;top:30px;width:640px;height:360px'); abiertas++; }catch(e){}
+  try{ dzVentana('dzMapaWin','Mapa 3D · PortAventuraNeXT',DZ_MAPA,'','left:690px;top:400px;width:560px;height:150px',true); abiertas++; }catch(e){}
+  try{ focusWin(qs('#demozap')); }catch(e){}
+  dzPaso('ventanas', abiertas===2?'ok':'mal', abiertas===2?'Horas abierta en una ventana dentro de Win95 · mapa 3D con enlace directo en su ventana':'No se pudieron abrir las ventanas de horas y mapa 3D dentro de Win95');
   dzPaso('philips','curso','Philips07: pidiendo el canal segmentado al puente del AdmiraNeXT04…');
   dzPaso('analisis','curso','Analizador 24/7: comprobando…');
   dzPaso('volcado','curso','Volcado a Xperiencia: enviando desde el servidor de admira.live…');
@@ -15988,12 +16001,14 @@ function dzPonerEnMarcha(){
       var m=dzMotivoSesion(d);
       if(!m){
         if(d&&d.error==='volcado_no_configurado') m='falta en el servidor de admira.live la credencial para volcar en admira.tv';
-        else if(d&&/^admira_tv_/.test(d.error||'')) m='admira.tv no aceptó el volcado ('+String(d.error).replace('admira_tv_','').replace('_',' ')+')';
+        else if(d&&d.error==='admira_tv_no_responde') m='admira.tv no responde';
+        else if(d&&/^admira_tv_/.test(d.error||'')) m='admira.tv no aceptó el volcado (respuesta '+String(d.error).replace('admira_tv_','')+')';
         else m='el servidor respondió '+(d&&d._status||'sin respuesta');
       }
       dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo enviar porque '+m);
+      dzFeedback('⚠ Volcado a Xperiencia no enviado porque '+m+'.','aviso');
     }
-  }).catch(function(){ dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo enviar porque admira.live no responde'); }).then(function(){
+  }).catch(function(){ dzPaso('volcado','mal','Volcado a Xperiencia: no se pudo enviar porque admira.live no responde'); dzFeedback('⚠ Volcado a Xperiencia no enviado porque admira.live no responde.','aviso'); }).then(function(){
     DZ.timer=setInterval(dzSeguir, 3000); dzSeguir();
   });
 }

@@ -84,6 +84,6 @@ test('voz: el resultado del reconocimiento pasa por parseOrdenDemo y Admirito co
 });
 
 test('el html importa la librería de demos con la versión nueva', () => {
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261216-autonomo/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261216-consejero/); // 16-dic-2026: «Consejero Jobs» y «Consejero Disney»
   assert.ok(DEMOS.length >= 8);
 });

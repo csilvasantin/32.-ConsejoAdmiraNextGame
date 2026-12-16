@@ -109,12 +109,36 @@ export const DEMOS = Object.freeze([
     url: '/windows95/demo-contenido-autonomo.html',
     ico: 'demoAuto',
   }),
+  // Carlos 16-dic-2026 (Morfeo): «Consejero <Nombre>»: al elegirla empieza a aprender. Abre la Demo Ventiladores en Entreno con
+  // ese consejero en el ventilador 1 y, en los otros 6, lo de #consejero<Nombre>/<Apellido>, lo ya suyo del Stock y, si falta,
+  // los últimos del Stock; cada pieza nueva con su hashtag sustituye a una que no lo lleva (win95-consejero-aprende-lib.mjs).
+  // Ventiladores del 05 (donde se entrena ahora). Para otro consejero, otra entrada igual con su persona.
+  Object.freeze({
+    id: 'consejero-jobs',
+    label: 'Consejero Jobs',
+    url: null,
+    action: 'consejero-aprende',
+    persona: 'Steve Jobs',
+    maquina: '05',
+    ico: 'demoVent',
+  }),
+  Object.freeze({
+    id: 'consejero-disney',
+    label: 'Consejero Disney',
+    url: null,
+    action: 'consejero-aprende',
+    persona: 'Walt Disney',
+    maquina: '05',
+    ico: 'demoVent',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
 export function listDemos() {
   return DEMOS.map(function (d) {
-    return { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
+    const o = { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
+    if (d.persona) { o.persona = d.persona; o.maquina = d.maquina || null; }
+    return o;
   });
 }
 
@@ -143,6 +167,8 @@ const ALIAS_DEMO = Object.freeze({
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
   'contenido-autonomo': ['contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
+  'consejero-jobs': ['consejero steve jobs', 'consejero steve', 'steve jobs', 'jobs'],
+  'consejero-disney': ['consejero walt disney', 'consejero walt', 'walt disney', 'disney'],
 });
 
 /** Minúsculas, sin acentos ni signos, espacios simples. */

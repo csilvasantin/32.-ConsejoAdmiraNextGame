@@ -10,6 +10,9 @@
  *     (ordenados por número de Stock; el primero es «la última idea»). Misma emisión de admira.tv que el resto de players virtuales.
  *   · ?lista=entreno&tag=csilva → Demo Universidad Entreno (10-dic-2026): la playlist del hashtag de UN consejero
  *     (HASHTAGS_CONSEJEROS de win95-emision-lib.mjs, lista cerrada); vídeo e imagen, sin audio. Vacía = total 0.
+ *   · ?lista=aprende&tag=sjobs[&conservar=id,id…] → Consejero que aprende (16-dic-2026): del índice del Stock, lo que lleva
+ *     #consejero<Nombre>/<Apellido>, lo ya identificado como suyo y los últimos vídeos; `conservar` = relleno ya congelado
+ *     (devuelve los que siguen vivos). Lógica en win95-consejero-aprende-lib.mjs.
  * No es un proxy abierto: pantalla y listas van fijas (otra lista → 400),
  * y solo se devuelven campos públicos (título, tipo, duración, URL https
  * de hosts Admira). Sin secretos.
@@ -21,6 +24,7 @@ import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { SCREEN, tagsDeLista, playlistUnica, unirVideosWinamp, soloVideoImagen, TAGS_WINAMP, tagConsejero, TAG_IDEA, MAX_IDEAS, ideasEnOrden, altaDePieza, ordenPieza, soloIdeasAMano } from "../../../win95-emision-lib.mjs";
 import { leerIndice } from "./ideas-tag.js";
 import { tagEntrenoConsejero } from "../../../win95-entrenar-lib.mjs";
+import { personaDeHashtag, hashtagsAprende, relacionados as relacionadosAprende, identificados as identificadosAprende, ultimos as ultimosAprende, vivos as vivosAprende, leerConservar } from "../../../win95-consejero-aprende-lib.mjs";
 import { KV_KEY as TAGS_KEY, normalizarEstado as normalizarTags, extrasDe } from "../../../win95-idea-tags-lib.mjs";
 
 const UPSTREAM = "https://admira.tv/api/emision";
@@ -155,6 +159,28 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
       return json({ ok: true, screen: SCREEN, lista: "entreno", tag, tagEntreno: entreno, fuente: "hashtag", tags: sv.tags, playlist, total: playlist.length, audioOmitido: sv.omitidas, at: new Date().toISOString() });
     } catch (e) {
       return json({ ok: false, error: "admira.tv no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
+    }
+  }
+  if (String(lista).toLowerCase() === "aprende") {
+    // Consejero que aprende (Carlos, 16-dic-2026): lo del Stock con #consejero<Nombre>/<Apellido>, lo ya identificado como suyo
+    // y los últimos vídeos (relleno). La ventana mezcla y reparte con win95-consejero-aprende-lib.mjs; aquí solo se lee el índice.
+    let tag = null, conservar = [];
+    try {
+      const sp = new URL(request.url).searchParams;
+      tag = tagConsejero(sp.get("tag"));
+      conservar = leerConservar(sp.get("conservar"));
+    } catch { tag = null; }
+    const persona = personaDeHashtag(tag);
+    if (!tag || !persona) return json({ ok: false, error: "tag" }, 400);
+    try {
+      const items = await leerIndice(f);
+      const pub = (lista) => lista.map((p) => { const url = urlPublica(p.url); return url ? { ...p, url } : null; }).filter(Boolean);
+      const relacionados = pub(relacionadosAprende(items, persona));
+      const identificados = pub(identificadosAprende(items, persona, { excluir: relacionados.map((p) => p.id) }));
+      const ultimos = pub(ultimosAprende(items, { excluir: relacionados.concat(identificados).map((p) => p.id) }));
+      return json({ ok: true, screen: SCREEN, lista: "aprende", tag, persona, hashtags: hashtagsAprende(persona).map((h) => "#" + h), relacionados, identificados, ultimos, conservar: pub(vivosAprende(items, conservar)), total: relacionados.length, at: new Date().toISOString() });
+    } catch (e) {
+      return json({ ok: false, error: "el Stock no contesta (" + (e && e.name ? e.name : "error") + ")" }, 502);
     }
   }
   const TAGS = tagsDeLista(lista);

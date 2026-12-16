@@ -39,6 +39,15 @@ function mismoOrigen(request, url) {
   return (request.headers.get('Origin') || '') === url.origin;
 }
 
+const CANJE_COOKIE = '__Host-admira_canje';
+function leerCookieNombre(request, nombre) {
+  for (const parte of String(request.headers.get('Cookie') || '').split(';')) {
+    const i = parte.indexOf('=');
+    if (i > 0 && parte.slice(0, i).trim() === nombre) return parte.slice(i + 1).trim();
+  }
+  return '';
+}
+
 async function puerta(context, url, secreto) {
   const { request, env } = context;
   const ruta = url.pathname;
@@ -62,6 +71,34 @@ async function puerta(context, url, secreto) {
     const headers = { 'Set-Cookie': cookieDe(c.valor, c.maxAge) };
     const chat = await emitirSesion(env, email);
     const res = json({ ok: true, tipo: 'persona' }, 200, headers);
+    if (chat) res.headers.append('Set-Cookie', cookieSesion(chat.valor, Math.floor((chat.exp - Date.now()) / 1000)));
+    return res;
+  }
+  if (ruta === '/puerta/canje') {
+    // Login sin relay (Carlos, 16-dic-2026: «no podemos depender de equipos, por eso lo tenemos todo en Cloudflare»).
+    // El Worker admira-auth-edge canjea el código de Google en /auth/handoff y deja un vale de un solo uso
+    // en la cookie HttpOnly __Host-admira_canje. Aquí se cambia ese vale, servidor a servidor, por la cookie
+    // de www __Host-admira_puerta (tipo persona). No interviene ningún equipo de la flota.
+    if (!/^(GET|HEAD)$/.test(request.method)) return json({ ok: false, error: 'method' }, 405, { Allow: 'GET, HEAD' });
+    const vale = leerCookieNombre(request, CANJE_COOKIE);
+    const fuera = CANJE_COOKIE + '=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+    const fallo = () => new Response(null, { status: 303, headers: { Location: '/?acceso=reintentar', 'Set-Cookie': fuera, ...SIN_CACHE } });
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(vale)) return fallo();
+    let d = null;
+    try {
+      const r = await fetch('https://www.admira.live/auth/handoff/canje', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: vale }),
+        redirect: 'manual', signal: AbortSignal.timeout(8000),
+      });
+      d = r.ok ? await r.json() : null;
+    } catch (_) { return fallo(); }
+    const email = d && typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) return fallo();
+    const c = await emitir(secreto, 'persona', email);
+    const destino = rutaSegura(typeof d.returnPath === 'string' ? d.returnPath : '/');
+    const res = new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
+    res.headers.append('Set-Cookie', fuera);
+    const chat = await emitirSesion(env, email);
     if (chat) res.headers.append('Set-Cookie', cookieSesion(chat.valor, Math.floor((chat.exp - Date.now()) / 1000)));
     return res;
   }

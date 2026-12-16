@@ -86,7 +86,7 @@ async function guardarFoto(env, bytes, tomada) {
 }
 
 async function traer(f, url) {
-  try { const r = await f(url, { headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(6000) }); return r.ok ? await r.json() : null; } catch { return null; }
+  try { const r = await f(url, { headers: { accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(6000) }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 
 export async function onRequestGet({ request, env, fetchImpl = fetch }) {
@@ -167,7 +167,7 @@ export async function onRequestPost({ request, env, fetchImpl = fetch }) {
   const cmd = 'loop' + pieza.num;
   let d = null;
   try {
-    const r = await fetchImpl(COLA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.screen, screen: p.screen, cmd }), redirect: 'error', signal: AbortSignal.timeout(6000) });
+    const r = await fetchImpl(COLA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p.screen, screen: p.screen, cmd }), redirect: 'manual', signal: AbortSignal.timeout(6000) });
     d = r.ok ? await r.json().catch(() => ({})) : null;
   } catch { d = null; }
   if (!d) return json({ ok: false, error: 'cola_no_disponible' }, 502);

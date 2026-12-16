@@ -101,6 +101,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-callao',
     ico: 'callaocitylights',
   }),
+  // Carlos 16-dic-2026 (t1334u): demo sin intervención humana: elige piezas, las manda a las verticales del 01 y del 05
+  // por la cola del Stream Deck y lo comprueba con los ojos remotos del AdmiraNeXT01 (win95-contenido-autonomo-lib.mjs).
+  Object.freeze({
+    id: 'contenido-autonomo',
+    label: 'Demo Contenido autónomo',
+    url: '/windows95/demo-contenido-autonomo.html',
+    ico: 'demoSD',
+  }),
 ]);
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
@@ -134,6 +142,7 @@ const ALIAS_DEMO = Object.freeze({
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
+  'contenido-autonomo': ['contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
 });
 
 /** Minúsculas, sin acentos ni signos, espacios simples. */

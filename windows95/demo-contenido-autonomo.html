@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Demo Contenido autónomo</title>
+<style>
+  :root { --gris:#c0c0c0; --osc:#808080; --azul:#000080; --ok:#0a7d24; --mal:#b00020; --esp:#8a6d00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 "MS Sans Serif", Tahoma, system-ui, sans-serif; background:#008080; color:#000; }
+  .barra { background:var(--azul); color:#fff; padding:6px 10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .barra h1 { font-size:15px; margin:0 12px 0 0; }
+  button { font:inherit; background:var(--gris); border:2px outset #fff; padding:4px 12px; cursor:pointer; }
+  button:active { border-style:inset; }
+  button:disabled { color:var(--osc); cursor:default; }
+  button.grande { font-weight:bold; padding:6px 18px; }
+  .barra label { display:flex; gap:4px; align-items:center; }
+  main { display:grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap:8px; padding:8px; }
+  .panel { background:var(--gris); border:2px outset #fff; padding:8px; min-width:0; }
+  .panel h2 { margin:0 0 6px; font-size:13px; background:var(--azul); color:#fff; padding:2px 6px; }
+  .cam { position:relative; background:#000; aspect-ratio:16/9; border:2px inset #fff; overflow:hidden; }
+  .cam img { width:100%; height:100%; object-fit:contain; display:block; }
+  .cam .lado { position:absolute; bottom:6px; padding:2px 8px; background:rgba(0,0,0,.65); color:#fff; font-weight:bold; border:1px solid #fff; }
+  .cam .izq { left:6px; } .cam .der { right:6px; }
+  .cam .lado.objetivo { background:#ffd400; color:#000; }
+  .cam .sin { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#ccc; text-align:center; padding:20px; }
+  .meta { font-size:12px; margin-top:4px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .pieza { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .pieza img { width:120px; aspect-ratio:16/9; object-fit:cover; background:#000; border:2px inset #fff; }
+  .pieza .t { font-weight:bold; }
+  ol.pasos { margin:0; padding-left:0; list-style:none; }
+  ol.pasos li { padding:4px 6px; margin:2px 0; background:#d4d0c8; border:1px solid var(--osc); display:flex; justify-content:space-between; gap:6px; }
+  ol.pasos li.activo { background:#fff8c4; border-color:#000; }
+  ol.pasos li.hecho .e { color:var(--ok); } ol.pasos li.fallo .e { color:var(--mal); }
+  .e { font-weight:bold; white-space:nowrap; }
+  .antesdespues { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .antesdespues figure { margin:0; } .antesdespues img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#000; border:2px inset #fff; }
+  .antesdespues figcaption { font-size:11px; }
+  .veredicto { margin-top:8px; padding:6px; font-weight:bold; border:2px inset #fff; background:#fff; }
+  .veredicto.ok { color:var(--ok); } .veredicto.mal { color:var(--mal); }
+  .registro { grid-column: 1 / -1; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { border:1px solid var(--osc); padding:3px 5px; text-align:left; font-size:12px; vertical-align:top; }
+  th { background:var(--gris); cursor:pointer; user-select:none; white-space:nowrap; }
+  th[aria-sort="ascending"]::after { content:" ▲"; } th[aria-sort="descending"]::after { content:" ▼"; }
+  td.ok { color:var(--ok); font-weight:bold; } td.mal { color:var(--mal); font-weight:bold; }
+  td img { width:72px; aspect-ratio:16/9; object-fit:contain; background:#000; }
+  .nota { font-size:11px; color:#222; margin:6px 0 0; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="barra">
+  <h1>Contenido autónomo · verticales del 01 y del 05</h1>
+  <button class="grande" id="empezar" type="button">▶ Empezar</button>
+  <button class="grande" id="parar" type="button" disabled>■ Parar</button>
+  <label><input type="checkbox" id="p01" checked> Vertical 01</label>
+  <label><input type="checkbox" id="p05" checked> Vertical 05</label>
+  <span id="estadoDemo">Parada</span>
+</div>
+<main>
+  <section class="panel">
+    <h2>Ojos remotos · cámara del AdmiraNeXT01</h2>
+    <div class="cam" id="cam">
+      <img id="camImg" alt="Cámara del AdmiraNeXT01 mirando las dos verticales">
+      <div class="sin" id="camSin">Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)</div>
+      <span class="lado izq" id="ladoIzq">IZQUIERDA · Vertical 05</span>
+      <span class="lado der" id="ladoDer">DERECHA · Vertical 01</span>
+    </div>
+    <div class="meta"><span id="camHora">Sin foto todavía</span><span id="emite">—</span></div>
+    <p class="nota">La cámara solo se enciende mientras esta página está abierta y deja de subir fotos 2 minutos después de cerrarla.</p>
+  </section>
+  <section class="panel">
+    <h2>Ciclo en curso</h2>
+    <div class="pieza"><img id="pzPoster" alt=""><div><div class="t" id="pzTitulo">Esperando a empezar</div><div id="pzDestino"></div></div></div>
+    <ol class="pasos" id="pasos">
+      <li data-p="elegir"><span>1 · Elegir pieza de la biblioteca</span><span class="e"></span></li>
+      <li data-p="antes"><span>2 · Foto de antes</span><span class="e"></span></li>
+      <li data-p="enviar"><span>3 · Enviar por la cola del Stream Deck</span><span class="e"></span></li>
+      <li data-p="acuse"><span>4 · Acuse del player</span><span class="e"></span></li>
+      <li data-p="emision"><span>5 · El player emite la pieza</span><span class="e"></span></li>
+      <li data-p="despues"><span>6 · Foto de después</span><span class="e"></span></li>
+    </ol>
+    <div class="antesdespues">
+      <figure><img id="fAntes" alt=""><figcaption id="cAntes">Antes</figcaption></figure>
+      <figure><img id="fDespues" alt=""><figcaption id="cDespues">Después</figcaption></figure>
+    </div>
+    <div class="veredicto" id="veredicto">Aún no hay ningún envío.</div>
+    <p class="nota">Paso 1: la pieza se elige de la biblioteca de Stock Admira (las teclas del Stream Deck). La generación automática de piezas nuevas aún no está conectada a esta demo. «Cambio confirmado» solo aparece con el acuse real del player, el player diciendo que emite la pieza y una foto nueva de la cámara.</p>
+  </section>
+  <section class="panel registro">
+    <h2>Registro</h2>
+    <table>
+      <thead><tr>
+        <th data-c="hora" data-t="num">Hora</th><th data-c="pantalla">Pantalla</th><th data-c="pieza">Pieza</th>
+        <th data-c="acuse">Acuse</th><th data-c="emision">Emisión</th><th data-c="dif" data-t="num">Cambio en la foto</th>
+        <th data-c="resultado">Resultado</th><th>Antes</th><th>Después</th>
+      </tr></thead>
+      <tbody id="filas"><tr><td colspan="9">Sin envíos todavía.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script type="module">
+import { PASO_MS, FOTO_VIEJA_MS, pantallaDe, piezaDe, siguientePantalla, siguientePieza, veredicto, diferenciaLado, ordenarFilas, posterDe } from '/win95-contenido-autonomo-lib.mjs?v=20261216-1';
+const API = '/api/win95/contenido-autonomo';
+const $ = (id) => document.getElementById(id);
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const hora = (t) => t ? new Date(t).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' }) : '—';
+let estado = null, fotoTomada = 0, corriendo = false, pantalla = null, ultimas = {}, filas = [], orden = { c: 'hora', asc: false };
+
+async function api(q = '', opciones) {
+  const r = await fetch(API + q, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opciones || {}));
+  if (r.status === 401) { $('estadoDemo').textContent = 'Necesitas iniciar sesión en admira.live'; throw new Error('sesion'); }
+  return r;
+}
+const postear = (cuerpo) => api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+async function activar() { try { await postear({ accion: 'activar' }); } catch {} }
+async function refrescar() {
+  try {
+    const r = await api();
+    estado = await r.json();
+    const f = estado.foto;
+    if (f && f.tomada !== fotoTomada) {
+      fotoTomada = f.tomada;
+      $('camImg').src = API + '?foto=1&t=' + f.tomada;
+    }
+    const edad = f ? Date.now() - f.tomada : null;
+    $('camSin').style.display = f && edad < FOTO_VIEJA_MS ? 'none' : 'flex';
+    if (f && edad >= FOTO_VIEJA_MS) $('camSin').textContent = 'Cámara sin foto nueva desde las ' + hora(f.tomada) + '. Esperando al AdmiraNeXT01…';
+    $('camHora').textContent = f ? 'Foto de las ' + hora(f.tomada) + ' (hace ' + Math.max(0, Math.round(edad / 1000)) + ' s)' : 'Sin foto todavía';
+    $('emite').textContent = (estado.pantallas || []).map((p) => {
+      const e = estado.emite[p.screen];
+      return p.etiqueta + ': ' + (e ? (piezaDe(e.num)?.titulo || e.titulo || 'pieza ' + (e.num || '')) : 'sin dato');
+    }).join(' · ');
+  } catch {}
+}
+function esperarFoto(despues, maxMs) {
+  return new Promise(async (ok) => {
+    const fin = Date.now() + maxMs;
+    while (Date.now() < fin) { await refrescar(); if (estado?.foto && estado.foto.tomada > despues) return ok(estado.foto.tomada); await dormir(1500); }
+    ok(null);
+  });
+}
+async function capturarFoto(tomada) {
+  const r = await api('?foto=1&t=' + tomada);
+  if (!r.ok) return null;
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const img = new Image(); img.src = url; await img.decode().catch(() => {});
+  const w = 320, h = Math.round(320 * (img.naturalHeight || 9) / (img.naturalWidth || 16));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+  return { url, tomada, px: cx.getImageData(0, 0, w, h).data, w, h };
+}
+function paso(p, texto, clase) {
+  for (const li of document.querySelectorAll('#pasos li')) {
+    if (li.dataset.p === p) { li.className = clase || 'activo'; li.querySelector('.e').textContent = texto || '…'; }
+  }
+}
+function limpiarPasos() { for (const li of document.querySelectorAll('#pasos li')) { li.className = ''; li.querySelector('.e').textContent = ''; } }
+
+async function ciclo() {
+  const habil = [$('p01').checked && 'admiranext01-b', $('p05').checked && 'admiranext05-b'].filter(Boolean);
+  pantalla = siguientePantalla(pantalla, habil);
+  if (!pantalla) { $('estadoDemo').textContent = 'Marca al menos una vertical'; return; }
+  const p = pantallaDe(pantalla);
+  limpiarPasos();
+  $('fAntes').removeAttribute('src'); $('fDespues').removeAttribute('src');
+  $('ladoIzq').classList.toggle('objetivo', p.lado === 'izquierda'); $('ladoDer').classList.toggle('objetivo', p.lado === 'derecha');
+  await refrescar();
+  const actual = estado?.emite?.[pantalla]?.num;
+  const pieza = siguientePieza(actual, ultimas[pantalla]);
+  ultimas[pantalla] = pieza.num;
+  $('pzPoster').src = posterDe(pieza.id); $('pzTitulo').textContent = pieza.titulo + ' (#' + pieza.num + ')';
+  $('pzDestino').textContent = '→ ' + p.etiqueta + ' (' + p.lado + ' en la cámara)';
+  paso('elegir', 'biblioteca', 'hecho');
+  const fila = { hora: Date.now(), pantalla: p.etiqueta, pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
+  filas.push(fila); pintar();
+
+  paso('antes', 'esperando foto');
+  const tAntes = await esperarFoto(Date.now() - 1, 15000);
+  const antes = tAntes ? await capturarFoto(tAntes) : null;
+  if (antes) { $('fAntes').src = antes.url; $('cAntes').textContent = 'Antes · ' + hora(tAntes); fila.antes = antes.url; paso('antes', hora(tAntes), 'hecho'); }
+  else paso('antes', 'sin foto', 'fallo');
+  if (!corriendo) return;
+
+  paso('enviar', 'enviando');
+  let envio = null;
+  try { envio = await (await postear({ accion: 'enviar', pantalla, num: pieza.num })).json(); } catch {}
+  if (!envio?.ok) { paso('enviar', envio?.error === 'pronto' ? 'demasiado pronto' : 'no se pudo', 'fallo'); fila.resultado = 'No se pudo enviar'; fila.ok = false; pintar(); return; }
+  paso('enviar', 'loop' + pieza.num + ' · ' + hora(envio.enviado), 'hecho');
+
+  paso('acuse', 'esperando');
+  let acuse = null, tAcuse = 0;
+  for (let i = 0; i < 20 && envio.accion; i++) {
+    await dormir(1500);
+    try { const a = await (await api('?acuse=' + encodeURIComponent(envio.accion) + '&pantalla=' + pantalla)).json(); acuse = a.acuse; if (acuse?.ejecutado) { tAcuse = a.consultado; break; } } catch {}
+  }
+  fila.acuse = acuse ? (acuse.ejecutado ? 'ejecutada' : acuse.visto ? 'vista' : 'pendiente') : 'sin acuse';
+  paso('acuse', fila.acuse + (tAcuse ? ' · ' + hora(tAcuse) : ''), acuse?.ejecutado ? 'hecho' : 'fallo');
+  pintar();
+
+  paso('emision', 'comprobando');
+  let emite = false;
+  for (let i = 0; i < 12 && acuse?.ejecutado; i++) {
+    await refrescar();
+    if (estado?.emite?.[pantalla]?.num === pieza.num) { emite = true; break; }
+    await dormir(2500);
+  }
+  fila.emision = emite ? 'emite #' + pieza.num : 'no informa';
+  paso('emision', emite ? 'sí' : 'no', emite ? 'hecho' : 'fallo');
+
+  paso('despues', 'esperando foto');
+  const base = Math.max(tAcuse || Date.now(), Date.now()) + 4000;
+  await dormir(Math.max(0, base - Date.now()));
+  const tDesp = acuse?.ejecutado ? await esperarFoto(base, 20000) : null;
+  const despues = tDesp ? await capturarFoto(tDesp) : null;
+  if (despues) { $('fDespues').src = despues.url; $('cDespues').textContent = 'Después · ' + hora(tDesp); fila.despues = despues.url; paso('despues', hora(tDesp), 'hecho'); }
+  else paso('despues', 'sin foto', 'fallo');
+  if (antes && despues && antes.w === despues.w && antes.h === despues.h) fila.dif = diferenciaLado(antes.px, despues.px, antes.w, antes.h, p.lado);
+
+  const v = veredicto({ acuse, emite, fotoNueva: !!despues });
+  fila.resultado = v.texto + (fila.dif != null ? ' · cambio del ' + fila.dif + ' % en la ' + p.lado : '');
+  fila.ok = v.ok;
+  $('veredicto').textContent = p.etiqueta + ' · ' + pieza.titulo + ': ' + fila.resultado;
+  $('veredicto').className = 'veredicto ' + (v.ok ? 'ok' : 'mal');
+  pintar();
+}
+
+function pintar() {
+  const tb = $('filas');
+  if (!filas.length) return;
+  tb.textContent = '';
+  for (const f of ordenarFilas(filas, orden.c, orden.asc)) {
+    const tr = document.createElement('tr');
+    const celdas = [hora(f.hora), f.pantalla, f.pieza, f.acuse, f.emision, f.dif == null ? '—' : f.dif + ' %', f.resultado];
+    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 6 && f.ok != null) td.className = f.ok ? 'ok' : 'mal'; tr.appendChild(td); });
+    for (const u of [f.antes, f.despues]) { const td = document.createElement('td'); if (u) { const im = document.createElement('img'); im.src = u; im.alt = ''; td.appendChild(im); } tr.appendChild(td); }
+    tb.appendChild(tr);
+  }
+  for (const th of document.querySelectorAll('th[data-c]')) th.setAttribute('aria-sort', th.dataset.c === orden.c ? (orden.asc ? 'ascending' : 'descending') : 'none');
+}
+for (const th of document.querySelectorAll('th[data-c]')) th.addEventListener('click', () => { orden = { c: th.dataset.c, asc: orden.c === th.dataset.c ? !orden.asc : true }; pintar(); });
+
+async function bucle() {
+  while (corriendo) {
+    const t0 = Date.now();
+    try { await ciclo(); } catch (e) { $('veredicto').textContent = 'Error en el ciclo: ' + (e && e.message || e); }
+    $('estadoDemo').textContent = corriendo ? 'En marcha · siguiente envío a las ' + hora(t0 + PASO_MS) : 'Parada';
+    while (corriendo && Date.now() - t0 < PASO_MS) await dormir(500);
+  }
+}
+$('empezar').onclick = () => { if (corriendo) return; corriendo = true; $('empezar').disabled = true; $('parar').disabled = false; $('estadoDemo').textContent = 'En marcha'; bucle(); };
+$('parar').onclick = () => { corriendo = false; $('empezar').disabled = false; $('parar').disabled = true; $('estadoDemo').textContent = 'Parando tras el paso actual'; };
+activar(); refrescar();
+setInterval(activar, 45000);
+setInterval(() => { if (!document.hidden) refrescar(); }, 2500);
+addEventListener('pagehide', () => { try { navigator.sendBeacon(API, new Blob([JSON.stringify({ accion: 'cerrar' })], { type: 'application/json' })); } catch {} });
+if (new URLSearchParams(location.search).get('auto') === '1') $('empezar').click();
+<\/script>
+</body>
+</html>

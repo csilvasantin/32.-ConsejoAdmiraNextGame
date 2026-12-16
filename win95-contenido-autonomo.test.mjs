@@ -57,6 +57,8 @@ test('página: un solo idioma, cabeceras ordenables y sin direcciones ni claves'
   const html = readFileSync(new URL('./windows95/demo-contenido-autonomo.html', import.meta.url), 'utf8');
   assert.match(html, /<html lang="es">/);
   assert.match(html, /th\[data-c\]/);
+  assert.equal((html.match(/<script\b/g) || []).length, (html.match(/<\/script>/g) || []).length, 'cada <script> se cierra con <\/script>');
+  assert.doesNotMatch(html, /<\\\/script>/);
   assert.doesNotMatch(html, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
   const ps = readFileSync(new URL('./fleet/windows/contenido-autonomo-ojos01.ps1', import.meta.url), 'utf8').split('\n').filter((l) => !l.trim().startsWith('#')).join('\n');
   assert.match(ps, /-WindowStyle Hidden/);

@@ -12,7 +12,7 @@ test('Inicio > Documentos tiene la subcarpeta «Demos» con carpeta y ▶ (t1335
 
 test('los submenús de Inicio no se salen de la pantalla', () => {
   assert.match(html, /function ajustarMenuInicio\(el, top\)/);
-  assert.equal((html.match(/ajustarMenuInicio\(/g) || []).length, 4); // definición + Documentos/Programas + Presentaciones + Demos
+  assert.equal((html.match(/ajustarMenuInicio\(/g) || []).length, 5); // definición + Documentos/Programas + Presentaciones + Demos + Universidad/Entrenos (colocarSubmenu)
   assert.match(html, /el\.style\.overflowY='auto'/);
 });
 

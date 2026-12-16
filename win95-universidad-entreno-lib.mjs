@@ -19,7 +19,7 @@ export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFall
 export { TAGS_ENTRENO_CONSEJERO, tagEntrenoConsejero } from './win95-entrenar-lib.mjs';
 export { EXPERTISE_CONSEJEROS, expertiseDe, guardarExpertise, CLAVE_EXPERTISE, EXPERTISE_MAX } from './win95-emision-lib.mjs?v=20261210-entreno';
 /* Consejero que aprende (Carlos, 16-dic-2026): tercer contenido del Entreno (#consejero<Nombre> → lo ya suyo → los últimos del Stock). */
-export * as Aprende from './win95-consejero-aprende-lib.mjs?v=20261216-aprende';
+export * as Aprende from './win95-consejero-aprende-lib.mjs?v=20261216-universidad';
 export const DEMO_ENTRENO_LABEL = 'Demo Ventiladores · Entreno';
 export const CLAVE_CONSEJERO = 'admira.universidadEntreno.consejero';
 /** Modo de la Demo Ventiladores unificada (Consejo | Entreno), recordado en localStorage. */

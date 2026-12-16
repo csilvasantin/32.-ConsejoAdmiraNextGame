@@ -10,7 +10,11 @@
  *     portaventuranext.com no se usan como principal.
  *
  * Para añadir un proyecto, append un objeto a DEMOS ({id, label, url, ico}).
+ * Los «Consejero <Nombre>» (el consejero aprende en los ventiladores) no van en Demos sino en Documentos › Universidad ›
+ * Entrenos (ENTRENOS, Carlos 16-dic-2026); por voz se piden igual («demo consejero Jobs»).
  */
+import { entrenos } from './win95-consejero-aprende-lib.mjs?v=20261216-universidad';
+
 export const URL_DEMO_ADMIRANEXT = 'https://www.admiranext.com/demo/';
 export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAventuraNeXT/';
 
@@ -109,29 +113,20 @@ export const DEMOS = Object.freeze([
     url: '/windows95/demo-contenido-autonomo.html',
     ico: 'demoAuto',
   }),
-  // Carlos 16-dic-2026 (Morfeo): «Consejero <Nombre>»: al elegirla empieza a aprender. Abre la Demo Ventiladores en Entreno con
-  // ese consejero en el ventilador 1 y, en los otros 6, lo de #consejero<Nombre>/<Apellido>, lo ya suyo del Stock y, si falta,
-  // los últimos del Stock; cada pieza nueva con su hashtag sustituye a una que no lo lleva (win95-consejero-aprende-lib.mjs).
-  // Ventiladores del 05 (donde se entrena ahora). Para otro consejero, otra entrada igual con su persona.
-  Object.freeze({
-    id: 'consejero-jobs',
-    label: 'Consejero Jobs',
-    url: null,
-    action: 'consejero-aprende',
-    persona: 'Steve Jobs',
-    maquina: '05',
-    ico: 'demoVent',
-  }),
-  Object.freeze({
-    id: 'consejero-disney',
-    label: 'Consejero Disney',
-    url: null,
-    action: 'consejero-aprende',
-    persona: 'Walt Disney',
-    maquina: '05',
-    ico: 'demoVent',
-  }),
 ]);
+
+/**
+ * Documentos › Universidad › Entrenos (Carlos, 16-dic-2026): un «Consejero <Nombre>» por consejero. Al elegirlo empieza a
+ * aprender: la Demo Ventiladores en Entreno con ese consejero en el ventilador 1 del 05 y, en los otros 6, lo de
+ * #consejero<Nombre>/<Apellido>, lo ya suyo del Stock y, si falta, los últimos; cada pieza nueva con su hashtag sustituye
+ * a una que no lo lleva (win95-consejero-aprende-lib.mjs, que hace la lista desde HASHTAGS_CONSEJEROS).
+ */
+export const ENTRENOS = Object.freeze(entrenos().map((e) => Object.freeze({ ...e, alias: Object.freeze(e.alias) })));
+
+/** Copia de los entrenos para el menú Universidad › Entrenos. */
+export function listEntrenos() {
+  return ENTRENOS.map((e) => ({ id: e.id, label: e.label, url: null, ico: e.ico, action: e.action, persona: e.persona, maquina: e.maquina }));
+}
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
 export function listDemos() {
@@ -145,6 +140,9 @@ export function listDemos() {
 export function demoById(id) {
   for (var i = 0; i < DEMOS.length; i++) {
     if (DEMOS[i].id === id) return DEMOS[i];
+  }
+  for (var j = 0; j < ENTRENOS.length; j++) {
+    if (ENTRENOS[j].id === id) return ENTRENOS[j];
   }
   return null;
 }
@@ -167,8 +165,6 @@ const ALIAS_DEMO = Object.freeze({
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
   'contenido-autonomo': ['contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
-  'consejero-jobs': ['consejero steve jobs', 'consejero steve', 'steve jobs', 'jobs'],
-  'consejero-disney': ['consejero walt disney', 'consejero walt', 'walt disney', 'disney'],
 });
 
 /** Minúsculas, sin acentos ni signos, espacios simples. */
@@ -190,7 +186,7 @@ function compacta(s) {
 export function clavesDemo(d) {
   const claves = new Set();
   const sinDemo = String(d.label || '').replace(/^\s*demo\s+/i, '');
-  [sinDemo, d.label, d.id].concat(ALIAS_DEMO[d.id] || []).forEach((c) => {
+  [sinDemo, d.label, d.id].concat(ALIAS_DEMO[d.id] || [], d.alias || []).forEach((c) => {
     const k = compacta(c);
     if (k) claves.add(k);
   });
@@ -202,7 +198,7 @@ export function clavesDemo(d) {
  * {ok:false, motivo:'desconocida', pedido} si pide «demo …» y no existe.
  */
 export function parseOrdenDemo(texto, lista) {
-  const demos = lista || DEMOS;
+  const demos = lista || DEMOS.concat(ENTRENOS);   // por voz también los Entrenos de Universidad
   let t = normalizarOrden(texto);
   if (!t) return null;
   t = t.replace(/^(hola |oye |vale |ok |hi |hey |hello )+/, '');

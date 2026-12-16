@@ -157,7 +157,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .mi .arr{margin-left:auto;font-size:8px;font-style:normal}
 .mi.hl{background:#000080;color:#fff}
 .msep{height:2px;margin:3px 2px;box-shadow:inset 0 1px #808080,inset 0 -1px #fff}
-#smenu,.mi,#sub,#sub2{pointer-events:auto}
+#smenu,.mi,#sub,#sub2,#sub3{pointer-events:auto}
 .mi:hover,.mi.hl{background:#000080;color:#fff}
 .mi.dis,.mi.dis:hover{background:transparent;color:#808080;cursor:default}
 #sub{display:none;width:auto;min-width:248px;z-index:6001;pointer-events:auto;overflow:visible}
@@ -176,6 +176,12 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #sub2 .mi .lnk-arr{position:absolute;left:0;bottom:-1px;width:10px;height:10px;pointer-events:none;display:block;z-index:1}
 #sub2 .mi .lnk-arr svg,#sub2 .mi .lnk-arr img{width:10px;height:10px;margin:0;display:block;image-rendering:pixelated;shape-rendering:crispEdges}
 #sub .mi[data-carpeta] .arr{margin-left:auto;padding-left:14px}
+/* Inicio → Documentos → Universidad → Entrenos (Carlos 16-dic-2026): 3.er nivel, igual que el 2.º */
+#sub3{display:none;width:auto;min-width:180px;z-index:6003;pointer-events:auto;overflow:visible}
+#sub3 .mi{height:22px;padding-right:18px}
+#sub3 .mi [data-ico]{position:relative;margin-right:6px;display:inline-flex;width:16px;height:16px;flex:none}
+#sub3 .mi [data-ico] svg{width:16px;height:16px}
+#sub2 .mi[data-carpeta2] .arr{margin-left:auto;padding-left:14px}
 #presw{display:none}
 #presw .pr-body{position:absolute;left:4px;right:4px;top:26px;bottom:4px;display:flex;flex-direction:column;gap:4px;font:11px/1.35 "MS Sans Serif",Tahoma,sans-serif;min-height:0}
 #presw .pr-main{flex:1;display:flex;gap:6px;min-height:0}
@@ -1828,7 +1834,7 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 #stage.theme-matrix .task,#desktop.theme-matrix .task{color:#c8ffd4;background:rgba(3,14,8,.7);box-shadow:inset 0 0 0 1px #145c28}
 #stage.theme-matrix .task.on,#desktop.theme-matrix .task.on{background:rgba(0,40,16,.9);box-shadow:inset 0 0 0 1px #00ff41;font-weight:bold}
 #stage.theme-matrix #tray,#desktop.theme-matrix #tray{color:#d8ffe6;box-shadow:inset 0 0 0 1px #145c28}
-#stage.theme-matrix #smenu,#stage.theme-matrix #sub,#stage.theme-matrix #sub2,#desktop.theme-matrix #smenu,#desktop.theme-matrix #sub,#desktop.theme-matrix #sub2{
+#stage.theme-matrix #smenu,#stage.theme-matrix #sub,#stage.theme-matrix #sub2,#stage.theme-matrix #sub3,#desktop.theme-matrix #smenu,#desktop.theme-matrix #sub,#desktop.theme-matrix #sub2,#desktop.theme-matrix #sub3{
   background:rgba(3,14,8,.94);color:#d8ffe6;
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   box-shadow:inset 0 0 0 1px #00ff41,0 0 16px rgba(0,255,65,.28)
@@ -3864,6 +3870,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   </div>
   <div id="sub" class="win"></div>
   <div id="sub2" class="win"></div>
+  <div id="sub3" class="win"></div>
   <div id="dmenu" class="win cmenu">
     <div class="mi2" id="dm-view">Ver<i class="arr">▶</i></div>
     <div class="msep"></div>
@@ -5591,7 +5598,7 @@ function atajoMenuDestino(it){
 }
 function atajoMenuSobreEscritorio(e){
   var h=document.elementFromPoint(e.clientX,e.clientY); if(!h) return null;
-  if(h.closest('#smenu,#sub,#sub2,#taskbar')) return null;
+  if(h.closest('#smenu,#sub,#sub2,#sub3,#taskbar')) return null;
   var ic=h.closest('.icon');
   if(ic&&ic._def&&ic.id==='ic-trash') return 'trash';
   if(h.closest('.win,.skin,.foldwin')) return null;
@@ -14616,7 +14623,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
-  if(d.action==='consejero-aprende'){ openConsejeroAprende(d); return; } /* demo «Consejero Jobs», «Consejero Disney»… (16-dic-2026) */
+  if(d.action==='consejero-aprende'){ openConsejeroAprende(d); return; } /* Universidad › Entrenos › «Consejero Jobs», «Consejero Disney»… (16-dic-2026) */
   if(d.action==='demo-universidad-entreno'){ openDemoVentiladores('entreno'); return; } /* acción antigua: abre la unificada en modo Entreno */
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
@@ -15186,7 +15193,7 @@ function vdRefrescar(){
 /* Modo de la ventana (Consejo | Entreno): se recuerda en localStorage; un solo Activar / Desactivar, un solo pase «consejo». */
 var VD_MODOS={
   consejo:{txt:'Un consejero en cada ventilador',intro:'Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.'},
-  entreno:{txt:'Un consejero + sus fichas de entreno',intro:'El <b>consejero</b> aparece en el <b>ventilador</b> que elijas (1 por defecto, el que está solo) y los otros <b>6</b> reproducen los vídeos del Stock con su etiqueta <b>#entreno</b> (#entrenoJobs, #entrenoWoz…). Si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo. Sin vídeos, fichas de entreno de reserva. Con <b>Aprende</b> (o la demo <b>Consejero Jobs</b> de Documentos) van primero los contenidos con <b>#consejero</b>&lt;Nombre&gt; (#consejeroJobs, #consejeroWalt…), luego lo que ya era suyo y, si falta, los últimos del Stock; cada minuto entra lo nuevo con su hashtag. Leyendas en AdmiraNeXT01, Coetáneos en AdmiraNeXT05. <b>Desactivar</b> devuelve la playlist anterior.'}
+  entreno:{txt:'Un consejero + sus fichas de entreno',intro:'El <b>consejero</b> aparece en el <b>ventilador</b> que elijas (1 por defecto, el que está solo) y los otros <b>6</b> reproducen los vídeos del Stock con su etiqueta <b>#entreno</b> (#entrenoJobs, #entrenoWoz…). Si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo. Sin vídeos, fichas de entreno de reserva. Con <b>Aprende</b> (o Documentos › <b>Universidad</b> › <b>Entrenos</b> › Consejero Jobs, Disney…) van primero los contenidos con <b>#consejero</b>&lt;Nombre&gt; (#consejeroJobs, #consejeroWalt…), luego lo que ya era suyo y, si falta, los últimos del Stock; cada minuto entra lo nuevo con su hashtag. Leyendas en AdmiraNeXT01, Coetáneos en AdmiraNeXT05. <b>Desactivar</b> devuelve la playlist anterior.'}
 };
 function vdModoGuardado(){ var L=ueLib(); try{ var v=localStorage.getItem(L?L.CLAVE_MODO:'admira:ventiladores:modo'); return L?L.leerModo(v):(v==='entreno'?'entreno':'consejo'); }catch(_){ return 'consejo'; } }
 function vdModoAplicar(){
@@ -15702,7 +15709,7 @@ function presentacionesLista(){ var L=prLib(); return L&&typeof L.listPresentaci
 function showPresSub(anchor){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
-  s2.innerHTML='';
+  hideSub3(); s2.innerHTML='';
   var lista=presentacionesLista();
   function fila(ico,label,fn,dis,id){
     var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
@@ -15726,7 +15733,7 @@ function showPresSub(anchor){
 function showDemosSub(anchor){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
-  s2.innerHTML=''; s2.setAttribute('data-kind','docs');
+  hideSub3(); s2.innerHTML=''; s2.setAttribute('data-kind','docs');
   function fila(ico,label,fn,dis,id){
     var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
     if(id){ it.setAttribute('data-app',id); it.setAttribute('data-shortcut','1'); }
@@ -15759,7 +15766,48 @@ function ajustarMenuInicio(el, top){
   if(t<margen) t=margen;
   el.style.top=t+'px';
 }
-function hidePresSub(){ var s2=qs('#sub2'); if(s2){ s2.style.display='none'; s2.innerHTML=''; } }
+function hidePresSub(){ hideSub3(); var s2=qs('#sub2'); if(s2){ s2.style.display='none'; s2.innerHTML=''; } }
+function hideSub3(){ var s3=qs('#sub3'); if(s3){ s3.style.display='none'; s3.innerHTML=''; } qsa('#sub2 .mi').forEach(function(x){ x.classList.remove('hl'); }); }
+/* Inicio → Documentos → Universidad (Carlos 16-dic-2026: «para organizar mejor la demo creamos otra carpeta que sea
+   Universidad y dentro Entrenos con los diferentes consejeros»). 2.º nivel: la carpeta «Entrenos» ▶; 3.er nivel (#sub3): un
+   «Consejero <Nombre>» por consejero (Win95Demos.listEntrenos, desde HASHTAGS_CONSEJEROS), que abre el consejero que aprende. */
+function colocarSubmenu(nivel, padre, anchor){
+  var left=padre.offsetLeft+padre.offsetWidth-3, top=padre.offsetTop+anchor.offsetTop-3;
+  var maxW=(desk&&desk.offsetWidth)||DESK_W;
+  if(left+nivel.offsetWidth>maxW+40) left=Math.max(0,padre.offsetLeft-nivel.offsetWidth+3);
+  nivel.style.left=left+'px'; ajustarMenuInicio(nivel, top);
+}
+function showUniversidadSub(anchor){
+  var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  hideSub3(); s2.innerHTML=''; s2.setAttribute('data-kind','universidad');
+  var it=document.createElement('div'); it.className='mi'; it.setAttribute('data-carpeta2','entrenos');
+  it.innerHTML='<span data-ico="folder">'+(ICONS.folder||ICONS.txt||'')+'</span><span>Entrenos</span><i class="arr">▶</i>';
+  it.addEventListener('mouseenter',function(){ showEntrenosSub(it); });
+  it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showEntrenosSub(it); });
+  s2.appendChild(it);
+  s2.style.display='block';
+  colocarSubmenu(s2, sub, anchor);
+  qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
+}
+function showEntrenosSub(anchor){
+  var s2=qs('#sub2'), s3=qs('#sub3'); if(!s2||!s3||!anchor) return;
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  s3.innerHTML='';
+  var D=window.Win95Demos, lista=(D&&typeof D.listEntrenos==='function')?D.listEntrenos():[];
+  function fila(e){
+    var it=document.createElement('div'); it.className='mi'+(e?'':' dis');
+    if(e) it.setAttribute('data-entreno',e.id);
+    it.innerHTML='<span data-ico="'+((e&&e.ico)||'txt')+'">'+(ICONS[(e&&e.ico)||'txt']||ICONS.txt||'')+'</span><span></span>';
+    it.lastChild.textContent=e?e.label:(D?'(Vacío)':'(Cargando…)');
+    if(e) it.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); closeStart(); openStartDemo(e); });
+    s3.appendChild(it);
+  }
+  if(!lista.length) fila(null); else lista.forEach(fila);
+  s3.style.display='block';
+  colocarSubmenu(s3, s2, anchor);
+  qsa('#sub2 .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
+}
 /* Ventana de la presentación: ocupa todo el escritorio (Monitor o Extended). */
 function prLayout(){
   var w=qs('#presw'); if(!w||w.style.display==='none') return;
@@ -17814,6 +17862,12 @@ function fillStartSub(kind){
     var flechaD=document.createElement('i'); flechaD.className='arr'; flechaD.textContent='▶'; carpD.appendChild(flechaD);
     carpD.addEventListener('mouseenter',function(){ showDemosSub(carpD); });
     carpD.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showDemosSub(carpD); });
+    /* Subcarpeta «Universidad» (Carlos 16-dic-2026): dentro «Entrenos» ▶ con un «Consejero <Nombre>» por consejero (#sub3). */
+    var carpU=item('folder','Universidad',null,false,'universidad');
+    carpU.setAttribute('data-carpeta','universidad');
+    var flechaU=document.createElement('i'); flechaU.className='arr'; flechaU.textContent='▶'; carpU.appendChild(flechaU);
+    carpU.addEventListener('mouseenter',function(){ showUniversidadSub(carpU); });
+    carpU.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showUniversidadSub(carpU); });
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
@@ -17867,18 +17921,24 @@ function buildStart(){
   });
   var sub=qs('#sub');
   sub.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
-  sub.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub2')) return; hideStartSub(); });
+  sub.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub2,#sub3')) return; hideStartSub(); });
   sub.addEventListener('mouseover',function(e){ var it=e.target.closest&&e.target.closest('#sub .mi'); if(it&&!it.hasAttribute('data-carpeta')) hidePresSub(); });
   var sub2=qs('#sub2');
   if(sub2){
     sub2.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
-    sub2.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub')) return; hideStartSub(); });
+    sub2.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub,#sub3')) return; hideStartSub(); });
+    sub2.addEventListener('mouseover',function(e){ var it=e.target.closest&&e.target.closest('#sub2 .mi'); if(it&&!it.hasAttribute('data-carpeta2')) hideSub3(); });
+  }
+  var sub3=qs('#sub3');
+  if(sub3){
+    sub3.addEventListener('mouseenter',function(){ if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; } });
+    sub3.addEventListener('mouseleave',function(e){ var to=e.relatedTarget; if(to&&to.closest&&to.closest('#sub,#sub2')) return; hideStartSub(); });
   }
   qs('#smenu').addEventListener('mouseleave',function(e){
-    var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#sub2,#smenu')))) return;
+    var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#sub2,#sub3,#smenu')))) return;
     hideStartSub();
   });
-  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
+  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#sub3,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
   wireFindDialogs(); wireDisplayProps(); wireTaskbarProps();
   wireAdmiraDirector();
   wireControlRemoto();
@@ -19105,7 +19165,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261216-consejero';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261216-universidad';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
@@ -19130,7 +19190,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-aprende';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-universidad';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

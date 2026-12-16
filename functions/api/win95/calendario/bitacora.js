@@ -13,6 +13,7 @@
  */
 import { json, sesion } from "../../../_lanzadera.js";
 import { autorizado } from "../../consumos/lecturas.js";
+import { verificaTokenFlota } from "../../../../win95-misiones-directas-auth.mjs";
 import { kvCal, leerJson } from "../calendario.js";
 import { fechaValida, mesValido, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
 import {
@@ -33,6 +34,10 @@ export async function leerBitacoraDias(store, fechas) {
 async function permiso(request, env, f, escritura) {
   const a = autorizado(request, env);
   if (a === true) return { ok: true, tipo: "maquina" };
+  // Token de flota (Carlos, 16-dic-2026: «para que puedas escribir siempre en el calendario»): los AdmiraNeXT solo tienen
+  // %LOCALAPPDATA%\AdmiraNeXT\fleet.token, el mismo que ya acepta /api/win95/misiones/directa; sin él, deploy.sh no podía
+  // anotar la publicación (401). Misma comprobación que allí: FLEET_TOKEN de Pages o fleet.yokup.com.
+  if (await verificaTokenFlota(request, env, f)) return { ok: true, tipo: "maquina" };
   if (escritura) {
     if (a === null) return { ok: false, res: json({ ok: false, error: "escrituras cerradas: falta el token del Consejo en el servidor" }, 503) };
     return { ok: false, res: json({ ok: false, error: "no autorizado: manda el token del Consejo en X-Council-Token" }, 401) };

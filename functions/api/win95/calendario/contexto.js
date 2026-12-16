@@ -11,6 +11,7 @@
 import { sesion } from "../../../_lanzadera.js";
 import { estatico, encargosMemo } from "../../../_estatico.js";
 import { autorizado } from "../../consumos/lecturas.js";
+import { verificaTokenFlota } from "../../../../win95-misiones-directas-auth.mjs";
 import { kvCal } from "../calendario.js";
 import { leerBitacoraDias } from "./bitacora.js";
 import { ultimosDias, contextoMarkdown, pasosAbiertos } from "../../../../win95-calendario-bitacora-lib.mjs";
@@ -21,7 +22,7 @@ const H = { "cache-control": "private, max-age=60", vary: "Cookie, Authorization
 export async function onRequestGet(context) {
   const { request, env } = context;
   const f = context.fetchImpl || fetch;
-  if (autorizado(request, env) !== true) {
+  if (autorizado(request, env) !== true && !(await verificaTokenFlota(request, env, f))) {   // token del Consejo o de flota (16-dic-2026)
     const s = await sesion(request, env, f, { escritura: false });
     if (!s.ok) return new Response(JSON.stringify({ ok: false, error: s.error === "sesion" ? "inicia sesión en admira.live o usa el token del Consejo" : s.error }), { status: s.status || 401, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   }

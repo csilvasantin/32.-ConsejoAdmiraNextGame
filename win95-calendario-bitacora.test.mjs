@@ -22,6 +22,9 @@ const UUID = "5311734b-452d-4cb4-a2b2-e4182640b4f5";
 const SHA = "674cbde2" + "a".repeat(32);
 const BASE = "https://www.admira.live/api/win95/calendario/bitacora";
 const post = (env, body, extra = {}) => bitPost({ request: new Request(BASE, { method: "POST", headers: { "X-Council-Token": TOKEN }, body: JSON.stringify(body) }), env, ahora: AHORA, ...extra });
+// fleet.yokup.com/machines/beat: 401 = token de flota inválido; 404 = válido (máquina de comprobación inexistente).
+const flota401 = async () => new Response("{}", { status: 401 });
+const flota404 = async () => new Response("{}", { status: 404 });
 const fetchVacio = async (u) => { const s = String(u && u.url ? u.url : u); return new Response(s.endsWith("/releases.json") ? "[]" : "{}", { status: s.endsWith("/releases.json") ? 200 : 500 }); };
 
 test("bitácora: normalizar valida, limpia y respeta ids de despliegue y commits (pt69u)", () => {
@@ -100,7 +103,7 @@ test("bitácora API: escribir exige el token, es idempotente y se lee por día, 
   const KV = kvMem(), env = { CONSUMOS_KV: KV, CONSUMOS_LECTURAS_TOKEN: TOKEN, PUERTA_FIRMA: FIRMA };
   let r = await bitPost({ request: new Request(BASE, { method: "POST", body: "{}" }), env });
   assert.equal(r.status, 401);
-  r = await bitPost({ request: new Request(BASE, { method: "POST", headers: { "X-Council-Token": TOKEN }, body: "{}" }), env: { CONSUMOS_KV: KV } });
+  r = await bitPost({ request: new Request(BASE, { method: "POST", headers: { "X-Council-Token": TOKEN }, body: "{}" }), env: { CONSUMOS_KV: KV }, fetchImpl: flota401 });
   assert.equal(r.status, 503, "sin secreto configurado las escrituras están cerradas");
   r = await bitPost({ request: new Request(BASE, { method: "POST", headers: { Cookie: await cookie() }, body: "{}" }), env });
   assert.equal(r.status, 401, "una sesión de lectura no escribe");
@@ -135,6 +138,33 @@ test("bitácora API: escribir exige el token, es idempotente y se lee por día, 
   // el límite del lote
   r = await post(env, { entradas: Array.from({ length: 61 }, (_, i) => ({ tipo: "nota", titulo: "n" + i, autor: "a" })) }); assert.equal(r.status, 400);
   assert.ok(KV.m.has(KEY_BIT_INDICE) && KV.m.has(keyBitacora("2026-12-13")));
+});
+
+test("bitácora API: el token de flota de los AdmiraNeXT (fleet.token) también escribe y lee el contexto (16-dic-2026)", async () => {
+  // Carlos: «para que puedas escribir siempre en el calendario». Antes, deploy.sh desde AdmiraNeXT05 daba 401.
+  const FLOTA = "token-de-flota-de-prueba-" + "f".repeat(24);
+  const KV = kvMem(), env = { CONSUMOS_KV: KV, CONSUMOS_LECTURAS_TOKEN: TOKEN, FLEET_TOKEN: FLOTA, PUERTA_FIRMA: FIRMA };
+  const conFlota = (e, cand, extra = {}) => bitPost({ request: new Request(BASE, { method: "POST", headers: { "X-Council-Token": cand },
+    body: JSON.stringify({ tipo: "nota", titulo: "Publicado desde el 05", autor: "Morfeo", maquina: "AdmiraNeXT05" }) }), env: e, ahora: AHORA, ...extra });
+  let r = await conFlota(env, FLOTA);
+  assert.equal(r.status, 200, "FLEET_TOKEN de Pages");
+  r = await conFlota({ CONSUMOS_KV: KV, CONSUMOS_LECTURAS_TOKEN: TOKEN }, FLOTA, { fetchImpl: flota404 });
+  assert.equal(r.status, 200, "sin FLEET_TOKEN en Pages se comprueba contra fleet.yokup.com, como misiones/directa");
+  r = await conFlota({ CONSUMOS_KV: KV, CONSUMOS_LECTURAS_TOKEN: TOKEN }, FLOTA.replace(/f/g, "g"), { fetchImpl: flota401 });
+  assert.equal(r.status, 401, "un token que no es de flota no escribe");
+  r = await bitPost({ request: new Request(BASE, { method: "POST", headers: { Bearer: "x" }, body: "{}" }), env, fetchImpl: () => { throw new Error("sin token no se pregunta a la flota"); } });
+  assert.equal(r.status, 401);
+  r = await bitPost({ request: new Request(BASE, { method: "POST", headers: { Authorization: "Bearer " + FLOTA }, body: JSON.stringify({ tipo: "nota", titulo: "Con Bearer", autor: "Morfeo" }) }), env, ahora: AHORA });
+  assert.equal(r.status, 200, "también como Authorization: Bearer");
+  const ctx = await ctxGet({ request: new Request("https://www.admira.live/api/win95/calendario/contexto?dias=1", { headers: { "X-Council-Token": FLOTA } }), env, ahora: AHORA, fetchImpl: fetchVacio });
+  assert.equal(ctx.status, 200, "el contexto para retomar también se lee con el token de flota");
+  assert.match(await ctx.text(), /Publicado desde el 05/);
+});
+
+test("deploy.sh: el Python de Windows escribe en UTF-8 (se paraba con «✓» en AdmiraNeXT05, 16-dic-2026)", () => {
+  const d = readFileSync(new URL("./deploy.sh", import.meta.url), "utf8");
+  assert.match(d, /export PYTHONUTF8=1 PYTHONIOENCODING=utf-8/);
+  assert.ok(d.indexOf("PYTHONUTF8=1") < d.indexOf("python3"), "antes del primer python3");
 });
 
 test("bitácora API: el diario del día, el mes y el contexto para retomar la incluyen (pt69u)", async () => {

@@ -171,6 +171,10 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #sub2 .mi{height:22px;padding-right:18px}
 #sub2 .mi [data-ico]{position:relative;margin-right:6px;display:inline-flex;width:16px;height:16px;flex:none}
 #sub2 .mi [data-ico] svg{width:16px;height:16px}
+/* Iconos del 2.º nivel (Carlos 16-dic-2026 10:24, t1336u): la flechita de acceso directo va pequeña encima del icono propio,
+   igual que en #sub; sin esto tapaba el icono de cada demo. */
+#sub2 .mi .lnk-arr{position:absolute;left:0;bottom:-1px;width:10px;height:10px;pointer-events:none;display:block;z-index:1}
+#sub2 .mi .lnk-arr svg,#sub2 .mi .lnk-arr img{width:10px;height:10px;margin:0;display:block;image-rendering:pixelated;shape-rendering:crispEdges}
 #sub .mi[data-carpeta] .arr{margin-left:auto;padding-left:14px}
 #presw{display:none}
 #presw .pr-body{position:absolute;left:4px;right:4px;top:26px;bottom:4px;display:flex;flex-direction:column;gap:4px;font:11px/1.35 "MS Sans Serif",Tahoma,sans-serif;min-height:0}
@@ -4239,6 +4243,8 @@ var ICONS={
   demoPan:SV('0 0 16 16','<rect x="1" y="1" width="14" height="14" fill="#000050"/><rect x="2" y="2" width="12" height="8" fill="#3050a0"/><rect x="9" y="3" width="4" height="4" fill="#ff8000"/><rect x="10" y="4" width="2" height="2" fill="#ffc840"/><rect x="5" y="7" width="6" height="3" fill="#006060"/><rect x="2" y="10" width="12" height="4" fill="#c08030"/>'),
   demoHack:SV('0 0 16 16','<rect x="1" y="2" width="14" height="12" fill="#020a04" stroke="#00ff41"/><path d="M3 6h6M3 8h8M3 10h4" stroke="#00ff41"/>'),
   demoVent:SV('0 0 16 16','<circle cx="8" cy="8" r="7" fill="#14141e" stroke="#ffc83c"/><path d="M8 8L8 2L11 4Z M8 8L14 8L12 11Z M8 8L8 14L5 12Z M8 8L2 8L4 5Z" fill="#50aaff"/><circle cx="8" cy="8" r="2" fill="#ffc83c"/>'),
+  /* Demo Contenido autónomo (t1336u): cámara de los ojos remotos ante una pantalla vertical */
+  demoAuto:SV('0 0 16 16','<rect x="10" y="1" width="5" height="14" fill="#000080" stroke="#000"/><rect x="11" y="2" width="3" height="12" fill="#00c0c0"/><rect x="11" y="5" width="3" height="3" fill="#ffff00"/><rect x="1" y="5" width="8" height="6" fill="#808080" stroke="#000"/><rect x="3" y="3" width="4" height="2" fill="#404040" stroke="#000"/><circle cx="5" cy="8" r="2.5" fill="#000"/><circle cx="5" cy="8" r="1.4" fill="#00ffff"/><rect x="7" y="5.5" width="1" height="1" fill="#ff0000"/>'),
   demoMatrix:SV('0 0 16 16','<rect x="0" y="0" width="16" height="16" fill="#000"/><rect x="3" y="1" width="1" height="8" fill="#33ff66"/><rect x="6" y="3" width="1" height="7" fill="#00b43c"/><rect x="9" y="2" width="1" height="8" fill="#33ff66"/><rect x="12" y="4" width="1" height="6" fill="#00b43c"/><rect x="2" y="12" width="5" height="3" fill="#2850dc"/><rect x="9" y="12" width="5" height="3" fill="#e02020"/>')
 
 

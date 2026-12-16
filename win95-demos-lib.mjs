@@ -107,7 +107,7 @@ export const DEMOS = Object.freeze([
     id: 'contenido-autonomo',
     label: 'Demo Contenido autónomo',
     url: '/windows95/demo-contenido-autonomo.html',
-    ico: 'demoSD',
+    ico: 'demoAuto',
   }),
 ]);
 

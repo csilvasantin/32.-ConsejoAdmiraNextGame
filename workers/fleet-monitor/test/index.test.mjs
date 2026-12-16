@@ -13,7 +13,7 @@ function fakeFetch({ roto = null, relays = [{ relay: 'macmini', ok: false, statu
     if (u.hostname === 'fleet.admira.live') return Response.json({ ok: true, relays });
     const ruta = u.pathname;
     if (roto === ruta) return new Response('{"error":"no encontrado"}', { status: 404 });
-    if (ruta === '/') return new Response('<script src="/auth-gate.js"></script>', { status: 200 });
+    if (ruta === '/') return new Response('<script>window.ADMIRA_PUERTA=1</script><script src="/auth-gate.js"></script>', { status: 401 });
     if (ruta === '/auth/challenge') return Response.json({ state: 's', nonce: 'n' });
     if (ruta === '/auth/health') return init.headers?.Authorization === 'Bearer k' ? Response.json({ ok: true, authorization: 'ready' }) : Response.json({ error: 'not_authorized' }, { status: 403 });
     if (ruta === '/auth/handoff') return Response.json({ error: 'handoff_invalid' }, { status: 409 });

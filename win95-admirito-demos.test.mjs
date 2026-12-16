@@ -68,7 +68,7 @@ test('un solo lanzador: Admirito llama a openStartDemo, el mismo de Inicio → D
   const b = html.slice(html.indexOf('function asLanzarDemo'), html.indexOf('function asJugarDemo'));
   assert.match(b, /openStartDemo\(d\)/);
   assert.doesNotMatch(b, /window\.open|openBrowser|brNavegar|location\.href/);
-  assert.match(html, /item\(d\.ico,d\.name,function\(\)\{ openStartDemo\(d\); \}/); // el menú de siempre
+  assert.match(html, /fila\(d\.ico,d\.name,function\(\)\{ openStartDemo\(d\); \}/); // el menú de siempre
   assert.match(html, /qs\('#asistDemoPlay'\)\.addEventListener\('click',asJugarDemo\)/);
 });
 

@@ -108,7 +108,7 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoMatrix\(/);
   assert.match(html, /action==='demo-matrix'/);
   assert.match(html, /action==='demo-hackeo'/);
-  assert.match(html, /kind==='docs'[\s\S]{0,400}startDemoShortcuts\(/);
+  assert.match(html, /function showDemosSub\(anchor\)\{[\s\S]{0,900}startDemoShortcuts\(/);
   assert.match(html, /data-shortcut/);
   assert.match(html, /lnk-arr/);
   assert.doesNotMatch(html, /function startRecentDocs\(/);
@@ -117,7 +117,9 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.ok(docsBranch, "rama docs de fillStartSub");
   assert.doesNotMatch(docsBranch[0], /startRecentDocs/);
   assert.doesNotMatch(docsBranch[0], /openDoc\(/);
-  assert.match(docsBranch[0], /openStartDemo/);
+  assert.match(docsBranch[0], /item\('folder','Demos'/);
+  assert.match(docsBranch[0], /showDemosSub\(carpD\)/);
+  assert.doesNotMatch(docsBranch[0], /demos\.forEach/); // las demos ya no van sueltas (t1335u)
   assert.doesNotMatch(docsBranch[0], /Léeme\.txt/);
   assert.doesNotMatch(docsBranch[0], /Para las Leyendas/);
 });

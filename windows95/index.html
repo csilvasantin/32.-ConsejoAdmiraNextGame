@@ -1077,6 +1077,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-grid .lvr{height:24px;line-height:24px;cursor:pointer}
 #ventdemo .vd-grid .lvr.vi-on{font-weight:bold}
 #ventdemo .vd-grid .lvr.sel{background:#000080;color:#fff}
+/* Previo en vivo (Carlos 16-dic-2026): lo que emite cada ventilador, redondo como en el gemelo digital; sin señal, hueco. */
+#ventdemo .vd-grid .vi-prev{display:inline-block;width:22px;height:22px;border-radius:50%;background:#000;vertical-align:middle;box-sizing:border-box;object-fit:cover;border:1px solid #808080}
+#ventdemo .vd-grid .vi-prev.vi-prev-off{visibility:hidden}
+#viPrevGrande{position:fixed;display:none;width:144px;height:144px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.6);background:#000;object-fit:cover;pointer-events:none;z-index:99999}
 #ventdemo .vd-grid .vi-img,#ventdemo .vd-grid .vi-ph{display:inline-block;width:20px;height:20px;border-radius:50%;background:#000;vertical-align:middle;box-sizing:border-box;object-fit:cover}
 #ventdemo .vd-grid .vi-ph{border:1px solid #ffc83c;color:#ffc83c;font:bold 8px/18px Tahoma,sans-serif;text-align:center}
 #ventdemo .vd-grid .vi-vacio{color:#800000}
@@ -14861,6 +14865,32 @@ function viRetrato(img,txt,ph){
   if(img) return '<img class="vi-img" src="'+pdEsc(img)+'" alt="" loading="lazy">';
   return '<span class="vi-ph">'+(ph||pdEsc((txt||'').split(' ').map(function(x){ return x[0]; }).join('')))+'</span>';
 }
+/* Previo en vivo (Carlos 16-dic-2026: «a la derecha del número de ventilador tiene que haber un previo de lo que emite cada
+   ventilador como en el gemelo digital»): la miniatura que el puente sube al gemelo; se refresca cada PREVIO_CADA_MS
+   mientras la ventana está a la vista. El gemelo exige el Origin de admira.live: de ahí el crossorigin. */
+function viPrevio(clave,n){
+  var L=ueLib(), u=(L&&L.previoVentilador&&clave)?L.previoVentilador(clave,n,Date.now()):null;
+  if(!u) return '';
+  return '<img class="vi-prev" crossorigin="anonymous" data-clave="'+pdEsc(clave)+'" data-n="'+Number(n)+'" src="'+pdEsc(u)+'" alt="" title="Lo que emite ahora el ventilador '+Number(n)+' de AdmiraNeXT'+pdEsc(clave)+' (gemelo digital)">';
+}
+function viPreviosRefrescar(){
+  var w=qs('#ventdemo'), L=ueLib(); if(!w||!L||!L.previoVentilador||document.hidden||w.style.display==='none') return;
+  var t=Date.now();
+  qsa('#ventdemo img.vi-prev').forEach(function(img){ var u=L.previoVentilador(img.getAttribute('data-clave'),img.getAttribute('data-n'),t); if(u) img.src=u; });
+  if(VI.grande&&VI.grande.style.display==='block'&&VI.sobre) VI.grande.src=VI.sobre.src;
+}
+/* Al pasar el ratón, el previo en grande (redondo, como en el gemelo): en la fila no cabe más de 22 px. */
+function viGrandeMover(e){ var g=VI.grande; if(!g) return; g.style.left=Math.min(innerWidth-152,e.clientX+18)+'px'; g.style.top=Math.max(4,Math.min(innerHeight-152,e.clientY-72))+'px'; }
+document.addEventListener('mouseover',function(e){
+  var t=e.target; if(!t||!t.classList||!t.classList.contains('vi-prev')||t.classList.contains('vi-prev-off')) return;
+  if(!VI.grande){ VI.grande=document.createElement('img'); VI.grande.id='viPrevGrande'; VI.grande.alt=''; VI.grande.setAttribute('crossorigin','anonymous'); document.body.appendChild(VI.grande); }
+  VI.sobre=t; VI.grande.src=t.src; VI.grande.style.display='block'; viGrandeMover(e);
+},true);
+document.addEventListener('mousemove',function(e){ if(VI.grande&&VI.grande.style.display==='block') viGrandeMover(e); },true);
+document.addEventListener('mouseout',function(e){ if(VI.grande&&e.target===VI.sobre){ VI.grande.style.display='none'; VI.sobre=null; } },true);
+setInterval(viPreviosRefrescar,3000);
+document.addEventListener('error',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('vi-prev')) t.classList.add('vi-prev-off'); },true);
+document.addEventListener('load',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('vi-prev')) t.classList.remove('vi-prev-off'); },true);
 function viCabecera(modo){
   var cols=viCols(modo);
   return '<div class="vi-lv" data-modo="'+modo+'">'+lvHeader(cols,{sort:viOrden(modo),resize:true});
@@ -14879,7 +14909,7 @@ function vdPintar(){
     var filas=U.ordenarInferior(U.filasInferiorConsejo(m,{destino:VT.destino,eleccion:el,expertise:vtExpertise()}),sort.key,sort.dir);
     hoja.innerHTML=viCabecera('consejo')+filas.map(function(f,i){
       return '<div class="lvr'+(f.marcado?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" data-clave="'+m.clave+'" title="Clic: marcar este ventilador como destino de la tabla de consejeros (H)">'+
-        [String(f.n),viRetrato(f.img,f.persona),pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),pdEsc(f.estado)].map(function(c,k){
+        [String(f.n),viPrevio(m.clave,f.n),viRetrato(f.img,f.persona),pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),pdEsc(f.estado)].map(function(c,k){
           return '<div style="width:'+cols[k][1]+'px">'+c+'</div>'; }).join('')+'</div>';
     }).join('')+'</div>';
     hoja.addEventListener('click',function(e){
@@ -15419,7 +15449,7 @@ function uePintar(){
     box.classList.add('vd-grid'); box.setAttribute('role','grid');
     box.innerHTML=viCabecera('entreno')+filas.map(function(f,i){
       var ret=f.img?viRetrato(f.img,c.persona):viRetrato(null,null,f.tipo==='imagen'?'IMG':'▶');
-      var celdas=[String(f.n),ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),
+      var celdas=[String(f.n),viPrevio(UE.maquinaClave,f.n),ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),
         '<span class="'+(f.vacio?'vi-vacio':'')+'" title="'+pdEsc(f.contenido)+'">'+pdEsc(f.contenido)+'</span>'];
       return '<div class="lvr'+(f.principal?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+'">'+
         celdas.map(function(x,k){ return '<div style="width:'+cols[k][1]+'px">'+x+'</div>'; }).join('')+'</div>';
@@ -19371,7 +19401,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-universidad';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-previos';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

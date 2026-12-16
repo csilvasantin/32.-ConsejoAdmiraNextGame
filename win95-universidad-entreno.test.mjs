@@ -269,8 +269,8 @@ test('Expertise: mapa EXPERTISE_CONSEJEROS por hashtag (Leyendas creatividad, ac
 });
 
 test('zona inferior como hoja de cálculo: mismas cabeceras, cuadrícula, columnas redimensionables y ordenables', () => {
-  assert.deepEqual(U.COLUMNAS_INFERIOR_CONSEJO.map((c) => c[0]), ['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Estado']);
-  assert.deepEqual(U.COLUMNAS_INFERIOR_ENTRENO.map((c) => c[0]), ['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Contenido']);
+  assert.deepEqual(U.COLUMNAS_INFERIOR_CONSEJO.map((c) => c[0]), ['Ventilador', 'Previo', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Estado']);
+  assert.deepEqual(U.COLUMNAS_INFERIOR_ENTRENO.map((c) => c[0]), ['Ventilador', 'Previo', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Contenido']);
   const f = U.filasInferiorConsejo(U.MAQUINAS[1], { destino: { clave: '05', n: 2 }, eleccion: { '05': { '3': 'Steve Jobs' } } });
   assert.equal(f.length, 7);
   assert.equal(f[1].estado, 'marcado'); assert.equal(f[2].estado, 'cambiado'); assert.equal(f[0].estado, 'de serie');
@@ -286,4 +286,28 @@ test('zona inferior como hoja de cálculo: mismas cabeceras, cuadrícula, column
   assert.match(html, /viCabecera\('consejo'\)/);
   assert.match(html, /viCabecera\('entreno'\)/);
   assert.match(html, /#ventdemo \.vd-grid \.lvr>div,#ventdemo \.vd-tabla \.lvr>div\{box-sizing:border-box;border-right:1px solid #d4d4d4/);
+});
+
+test('previo en vivo a la derecha del número de ventilador, como en el gemelo digital (Carlos, 16-dic-2026)', () => {
+  // URL de la miniatura que el puente sube al gemelo de cada máquina; t rompe la caché al refrescar.
+  assert.equal(U.previoVentilador('05', 1, 1797420000000), 'https://www.admira.store/supercomputer/pc-cocina/api/miniatura/1.jpg?t=1797420000000');
+  assert.equal(U.previoVentilador('01', 7), 'https://www.admira.store/supercomputer/api/miniatura/7.jpg');
+  assert.equal(U.previoVentilador('09', 1), null, 'máquina desconocida');
+  assert.equal(U.previoVentilador('01', 0), null); assert.equal(U.previoVentilador('01', 8), null); assert.equal(U.previoVentilador(null, 1), null);
+  assert.equal(U.PREVIO_CADA_MS, 3000);
+  // Los anchos guardados antes del Previo se recolocan por nombre; el Previo coge su ancho de serie.
+  assert.deepEqual(U.leerColumnasInferior([80, 60, 120, 70, 90, 100], 'consejo'), [80, 44, 60, 120, 70, 90, 100]);
+  assert.deepEqual(U.leerColumnasInferior([80, 60, 120, 70, 90, 300], 'entreno'), [80, 44, 60, 120, 70, 90, 300]);
+  assert.deepEqual(U.leerColumnasInferior(null, 'entreno'), U.COLUMNAS_INFERIOR_ENTRENO.map((c) => c[1]));
+  const f = U.filasInferiorConsejo(U.MAQUINAS[0]);
+  assert.deepEqual(U.ordenarInferior(f, 'Previo', -1).map((x) => x.n), [7, 6, 5, 4, 3, 2, 1], 'el Previo ordena como el ventilador');
+  // La página: segunda celda de las dos hojas (Consejo por máquina y Entreno), crossorigin y refresco cada 3 s a la vista.
+  assert.match(html, /\[String\(f\.n\),viPrevio\(m\.clave,f\.n\),viRetrato\(/);
+  assert.match(html, /var celdas=\[String\(f\.n\),viPrevio\(UE\.maquinaClave,f\.n\),ret,/);
+  assert.match(html, /<img class="vi-prev" crossorigin="anonymous"/);
+  assert.match(html, /setInterval\(viPreviosRefrescar,3000\)/);
+  assert.match(html, /document\.hidden\|\|w\.style\.display==='none'/);
+  assert.match(html, /\.vi-prev\.vi-prev-off\{visibility:hidden\}/);
+  assert.match(html, /#viPrevGrande\{position:fixed;display:none;width:144px;height:144px;border-radius:50%/, 'en grande al pasar el ratón');
+  assert.match(html, /VI\.grande\.src=t\.src/);
 });

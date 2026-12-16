@@ -258,19 +258,36 @@ export function ordenarTabla(filas, key, dir = 1) {
    fuera una hoja de cálculo, que sí está en la superior»). Mismo ListView «Detalles» con cabeceras, cuadrícula, columnas
    redimensionables y ordenables. Modo Consejo: una hoja por máquina (Leyendas · 01 y Coetáneos · 05). Modo Entreno: la
    lista de los 7 ventiladores. ── */
+// «Previo» (Carlos, 16-dic-2026: «a la derecha del número de ventilador tiene que haber un previo de lo que emite cada
+// ventilador como en el gemelo digital»): el último fotograma que el puente sube al gemelo, refrescado cada PREVIO_CADA_MS.
 export const COLUMNAS_INFERIOR_CONSEJO = Object.freeze([
-  ['Ventilador', 72], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Estado', 96],
+  ['Ventilador', 72], ['Previo', 44], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Estado', 96],
 ]);
 export const COLUMNAS_INFERIOR_ENTRENO = Object.freeze([
-  ['Ventilador', 72], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Contenido', 220],
+  ['Ventilador', 72], ['Previo', 44], ['Retrato', 52], ['Consejero', 118], ['Cargo', 78], ['Expertise', 86], ['Contenido', 220],
 ]);
+// Columnas de antes del «Previo»: los anchos guardados con ellas se recolocan por nombre (el Previo coge su ancho de serie).
+const COLUMNAS_INFERIOR_ANTES = Object.freeze({
+  consejo: Object.freeze(['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Estado']),
+  entreno: Object.freeze(['Ventilador', 'Retrato', 'Consejero', 'Cargo', 'Expertise', 'Contenido']),
+});
+export const PREVIO_CADA_MS = 3000;
+/** Previo en vivo del ventilador `n` de la máquina `clave` ('01' | '05'): la miniatura que el puente sube al gemelo
+ *  (`<api>/miniatura/<n>.jpg`). El gemelo exige el Origin de admira.live, así que la página la pide con
+ *  `<img crossorigin="anonymous">`; `t` evita la caché del navegador al refrescar. */
+export function previoVentilador(clave, n, t = 0) {
+  const m = MAQUINAS.find((x) => x.clave === String(clave));
+  const k = Number(n);
+  if (!m || !m.api || !Number.isInteger(k) || k < 1 || k > m.fans.length) return null;
+  return m.api + '/miniatura/' + k + '.jpg' + (t ? '?t=' + Math.round(Number(t)) : '');
+}
 export const CLAVE_COLUMNAS_INFERIOR = 'admira:ventiladores:columnas-inferior';
 export const GRID_INFERIOR_CONSEJO = 'demo-ventiladores-inferior-consejo';
 export const GRID_INFERIOR_ENTRENO = 'demo-ventiladores-inferior-entreno';
 export const ORDEN_INFERIOR = Object.freeze({ key: 'Ventilador', dir: 1 });
 export function leerColumnasInferior(raw, modo = 'consejo') {
   const cols = modo === 'entreno' ? COLUMNAS_INFERIOR_ENTRENO : COLUMNAS_INFERIOR_CONSEJO;
-  return anchosGuardados(cols, raw, null);
+  return anchosGuardados(cols, raw, COLUMNAS_INFERIOR_ANTES[modo === 'entreno' ? 'entreno' : 'consejo']);
 }
 const HASHTAG_DE = (persona) => HASHTAGS_CONSEJEROS[persona] || '';
 /** Filas de la hoja de una máquina en modo Consejo: un ventilador por fila; `destino` = {clave, n} marcado en la tabla. */
@@ -303,7 +320,7 @@ export function ordenarInferior(filas, key, dir = 1) {
   const d = dir < 0 ? -1 : 1;
   const val = (f) => {
     switch (key) {
-      case 'Ventilador': return Number(f.n);
+      case 'Ventilador': case 'Previo': return Number(f.n);
       case 'Retrato': case 'Consejero': return f.persona || '';
       case 'Cargo': return f.rol || '';
       case 'Expertise': return f.expertise || '';

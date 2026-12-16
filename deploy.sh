@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Windows (Git Bash en AdmiraNeXT05, 16-dic-2026): el Python de Windows escribe en cp1252 cuando la salida va a un fichero
+# o a una tubería y se paraba al imprimir «✓» (UnicodeEncodeError) antes de publicar. En UTF-8 siempre; en Mac no cambia nada.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
 # Auth de Cloudflare (compatible Mac y Windows):
 # wrangler pages deploy usa CLOUDFLARE_API_TOKEN solo si está definido y no vacío.
 # Un token vacío anula el OAuth y el deploy falla: se retira.

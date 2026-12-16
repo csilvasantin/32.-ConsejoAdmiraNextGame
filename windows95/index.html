@@ -3600,6 +3600,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="body">
       <div class="dz-marcha">
         <button class="btn" id="dzMarcha" type="button">▶ Poner todo en marcha</button>
+        <a class="btn" id="dzXtoreDirecto" href="https://admira.tv/videoanalytics/xtore/?auto=1" target="_blank" rel="noopener" style="margin-left:6px;text-decoration:none;display:inline-block" title="Abre Xtore en una pestaña nueva con Puerta Cam directa desde el hub: Cámara y Encuadre se ponen en verde solos. Necesita tu sesión de administrador de admira.tv.">◉ Xtore en directo (cámara y encuadre)</a>
         <ol class="dz-pasos" id="dzPasos">
           <li data-paso="philips"><b>·</b> Philips07 en el canal segmentado</li>
           <li data-paso="analisis"><b>·</b> Analizador 24/7 de Puerta Cam</li>
@@ -3613,7 +3614,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <ol class="dz-huecos" id="dzHuecos"></ol>
       <div class="dz-acc">
         <button class="btn" id="dzSincro" type="button">Abrir Sincro</button>
-        <button class="btn" id="dzXtore" type="button">Abrir Xtore</button>
+        <a class="btn" id="dzXtore" href="https://admira.tv/videoanalytics/xtore/?auto=1" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">Abrir Xtore</a>
         <button class="btn" id="dzCopiar" type="button">Copiar comando del kiosko</button>
       </div>
       <p class="dz-cmd" id="dzCmd"></p>
@@ -15654,7 +15655,7 @@ function openDemoZapatillas(){
     w._dz=true;
     var bS=qs('#dzSincro'), bX=qs('#dzXtore'), bC=qs('#dzCopiar');
     if(bS) bS.addEventListener('click', function(){ openSincroPhilips(); });
-    if(bX) bX.addEventListener('click', function(){ openExpertoView(L.XTORE_URL); });
+    /* «Abrir Xtore» es ahora un enlace directo a xtore/?auto=1 en pestaña nueva (16-dic-2026): dentro de Netscape admira.tv no se deja incrustar. */
     if(bC) bC.addEventListener('click', function(){
       var t=(L.comandoArranque&&L.comandoArranque())||'';
       if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function(){});

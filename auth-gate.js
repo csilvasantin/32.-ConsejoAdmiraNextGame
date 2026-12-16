@@ -346,6 +346,11 @@
       if (titulo.indexOf("solo lectura") < 0) b.setAttribute("title", (titulo ? titulo + " · " : "") + "solo lectura");
     }
   }
+  function entrarPersonaPuerta() {
+    gateCsrf = "";
+    gateUser = { email: "", agent: false, readOnly: false };
+    ready(unlock);
+  }
   function entrarAgente(d) {
     // Sin csrf: un agente no recibe credencial de escritura.
     gateCsrf = "";
@@ -480,6 +485,9 @@
       .then(function (e) {
         if (e && e.ok === true && e.tipo === "kiosco") { entrarAgente({ name: "kiosco" }); return; }
         if (e && e.ok === true && e.tipo === "dispositivo") { entrarAgente({ name: "dispositivo" }); return; }
+        // Login sin relay (Carlos, 16-dic-2026): si FleetControl no responde, una cookie de www
+        // de persona ya firmada por el servidor (/puerta/canje) basta para entrar.
+        if (e && e.ok === true && e.tipo === "persona") { entrarPersonaPuerta(); return; }
         if (e && e.ok === true && e.tipo === "invitado") { entrarAgente({ name: "invitado" }); return; }   // pase de los enlaces de admiranext.com: solo lectura de Win95   // AdmiraNeXT con su llave de dispositivo (t1306u)
         loadGoogle();
       })

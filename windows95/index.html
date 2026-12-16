@@ -5583,7 +5583,7 @@ function atajoMenuDestino(it){
 }
 function atajoMenuSobreEscritorio(e){
   var h=document.elementFromPoint(e.clientX,e.clientY); if(!h) return null;
-  if(h.closest('#smenu,#sub,#taskbar')) return null;
+  if(h.closest('#smenu,#sub,#sub2,#taskbar')) return null;
   var ic=h.closest('.icon');
   if(ic&&ic._def&&ic.id==='ic-trash') return 'trash';
   if(h.closest('.win,.skin,.foldwin')) return null;
@@ -5609,7 +5609,7 @@ function atajoMenuFin(quitar){
 }
 document.addEventListener('pointerdown',function(e){
   if(e.button!==0) return;
-  var it=e.target&&e.target.closest?e.target.closest('#sub .mi'):null; if(!it) return;
+  var it=e.target&&e.target.closest?e.target.closest('#sub .mi,#sub2 .mi'):null; if(!it) return;
   var t=atajoMenuDestino(it); if(!t) return;
   ATAJO_MENU={it:it,target:t,x:e.clientX,y:e.clientY,drag:false,id:e.pointerId};
 },true);
@@ -5632,7 +5632,7 @@ document.addEventListener('pointerup',function(e){
 },true);
 document.addEventListener('pointercancel',function(){ atajoMenuFin(); },true);
 document.addEventListener('click',function(e){
-  if(ATAJO_MENU_SUPRIMIR&&e.target&&e.target.closest&&e.target.closest('#sub .mi')){ e.preventDefault(); e.stopPropagation(); ATAJO_MENU_SUPRIMIR=false; }
+  if(ATAJO_MENU_SUPRIMIR&&e.target&&e.target.closest&&e.target.closest('#sub .mi,#sub2 .mi')){ e.preventDefault(); e.stopPropagation(); ATAJO_MENU_SUPRIMIR=false; }
 },true);
 
 function markIconUserMoved(el){
@@ -15598,8 +15598,46 @@ function showPresSub(anchor){
   var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
   var maxW=(desk&&desk.offsetWidth)||DESK_W;
   if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);
-  s2.style.left=left+'px'; s2.style.top=top+'px';
+  s2.style.left=left+'px'; ajustarMenuInicio(s2, top);
   qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
+}
+/* Subcarpeta «Demos» de Inicio → Documentos (Carlos 16-dic-2026 10:00, t1335u): lista de win95-demos-lib.mjs en #sub2,
+   el mismo 2.º nivel que Presentaciones. Cada demo conserva su data-app para poder arrastrarla al escritorio. */
+function showDemosSub(anchor){
+  var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
+  if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
+  s2.innerHTML=''; s2.setAttribute('data-kind','docs');
+  function fila(ico,label,fn,dis,id){
+    var it=document.createElement('div'); it.className='mi'+(dis?' dis':'');
+    if(id){ it.setAttribute('data-app',id); it.setAttribute('data-shortcut','1'); }
+    var arr=id?'<i class="lnk-arr" aria-hidden="true">'+(ICONS.lnkarr||'')+'</i>':'';
+    it.innerHTML='<span data-ico="'+(ico||'txt')+'">'+(ICONS[ico]||ICONS.txt||'')+arr+'</span><span></span>';
+    it.lastChild.textContent=label;
+    if(!dis&&fn) it.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); closeStart(); fn(); });
+    s2.appendChild(it);
+  }
+  var demos=startDemoShortcuts();
+  if(!demos.length) fila('txt',window.Win95Demos?'(Vacío)':'(Cargando…)',null,true);
+  else demos.forEach(function(d){ fila(d.ico,d.name,function(){ openStartDemo(d); },false,d.id); });
+  s2.style.display='block';
+  var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
+  var maxW=(desk&&desk.offsetWidth)||DESK_W;
+  if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);
+  s2.style.left=left+'px'; ajustarMenuInicio(s2, top);
+  qsa('#sub .mi').forEach(function(x){ x.classList.toggle('hl', x===anchor); });
+}
+/* Menús de Inicio dentro de la pantalla (Carlos 16-dic-2026 10:00, t1335u): si el submenú no cabe hacia abajo, se sube;
+   si es más alto que el escritorio, se limita su alto y se desplaza. */
+function ajustarMenuInicio(el, top){
+  if(!el) return;
+  var H=(desk&&desk.offsetHeight)||DESK_H||(window.innerHeight||600);
+  el.style.maxHeight=''; el.style.overflowY='';
+  var margen=2, alto=el.offsetHeight;
+  if(alto>H-2*margen){ alto=Math.max(44,H-2*margen); el.style.maxHeight=alto+'px'; el.style.overflowY='auto'; }
+  var t=top;
+  if(t+alto>H-margen) t=H-margen-alto;
+  if(t<margen) t=margen;
+  el.style.top=t+'px';
 }
 function hidePresSub(){ var s2=qs('#sub2'); if(s2){ s2.style.display='none'; s2.innerHTML=''; } }
 /* Ventana de la presentación: ocupa todo el escritorio (Monitor o Extended). */
@@ -17635,11 +17673,12 @@ function fillStartSub(kind){
     var flecha=document.createElement('i'); flecha.className='arr'; flecha.textContent='▶'; carp.appendChild(flecha);
     carp.addEventListener('mouseenter',function(){ showPresSub(carp); });
     carp.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showPresSub(carp); });
-    var demos=startDemoShortcuts();
-    if(!demos.length) item('txt','(Vacío)',null,true);
-    else demos.forEach(function(d){
-      item(d.ico,d.name,function(){ openStartDemo(d); },false,d.id,true);
-    });
+    /* Subcarpeta «Demos» (Carlos 16-dic-2026 10:00, t1335u): todas las demos dentro, ▶ abre el 2.º nivel (#sub2). */
+    var carpD=item('folder','Demos',null,false,'demos');
+    carpD.setAttribute('data-carpeta','demos');
+    var flechaD=document.createElement('i'); flechaD.className='arr'; flechaD.textContent='▶'; carpD.appendChild(flechaD);
+    carpD.addEventListener('mouseenter',function(){ showDemosSub(carpD); });
+    carpD.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showDemosSub(carpD); });
   } else if(kind==='settings'){
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
@@ -17660,7 +17699,7 @@ function placeStartSub(anchorId){
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
   sub.style.display='block';
   sub.style.left=(m.offsetLeft+m.offsetWidth-3)+'px';
-  sub.style.top=(m.offsetTop+it.offsetTop-3)+'px';
+  ajustarMenuInicio(sub, m.offsetTop+it.offsetTop-3);
   qsa('#smenu .mi').forEach(function(x){ x.classList.toggle('hl', x.id===anchorId); });
 }
 function showStartSub(kind, anchorId){

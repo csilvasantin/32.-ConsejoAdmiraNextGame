@@ -1,4 +1,6 @@
 import { sesion, mismoOrigen, kv } from '../../_lanzadera.js';
+import { verificar, leerCookie } from '../../_puerta.js';
+import { vigente as vigenteDispositivo } from '../../_dispositivos.js';
 
 // Demo Zapatillas · «Poner todo en marcha» (Carlos, 15-12-2026).
 // GET  (sesión Win95): estado del analizador 24/7, recuentos de hoy (pasos-hoy, los mismos de la cartela de la
@@ -27,9 +29,34 @@ async function traer(f, url) {
   try { const r = await f(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 const FUENTES = { '10': 'navegador interno', '16': 'fuente anterior (0x16)' };
+const VOLCADO_POST = 'https://admira.tv/videoanalytics/api/volcado';
+
+// Sesión de la demo (Carlos, 16-12-2026: «no me puedes decir que inicie sesión en admira.live cuando ya estoy en
+// admira.live»). Los AdmiraNeXT01–05 entran en Win95 con su cookie de DISPOSITIVO (/puerta/dispositivo), que la
+// puerta acepta para /windows95/ pero sesion() rechazaba: el botón recibía 401 «sesion» estando dentro.
+// Aquí vale esa cookie si el equipo sigue dado de alta, igual que la sesión de persona. El invitado sigue fuera.
+async function sesionDemo(request, env, f) {
+  const s = await sesion(request, env, f);
+  if (s.ok) return s;
+  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo: true });
+  if (d && d.t === 'dispositivo' && (await vigenteDispositivo(env, d))) return { ok: true, tipo: 'dispositivo' };
+  return s;
+}
+
+// Volcado a Xperiencia servidor a servidor con el secreto compartido VOLCADO_WIN95_TOKEN (nunca sale al navegador).
+async function volcarDesdeServidor(env, f) {
+  const token = env && env.VOLCADO_WIN95_TOKEN;
+  if (!token) return { ok: false, error: 'volcado_no_configurado' };
+  try {
+    const r = await f(VOLCADO_POST, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ destino: 'portaventuranext' }), redirect: 'error', signal: AbortSignal.timeout(8000) });
+    const d = await r.json().catch(() => null);
+    if (r.ok && d && d.ok === true && d.volcado) return { ok: true, volcado: { id: d.volcado.id, ts: d.volcado.ts } };
+    return { ok: false, error: 'admira_tv_' + r.status };
+  } catch { return { ok: false, error: 'admira_tv_no_responde' }; }
+}
 
 export async function onRequestGet({ request, env, fetchImpl = fetch }) {
-  const s = await sesion(request, env, fetchImpl);
+  const s = await sesionDemo(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: 'sesion' }, s.status);
   const [vivo, vol] = await Promise.all([
     traer(fetchImpl, 'https://admira.tv/videoanalytics/api/pasos-hoy'),
@@ -59,8 +86,14 @@ export async function onRequestPost({ request, env, fetchImpl = fetch }) {
     await guardar(env, { ...ph, vale: null, estado: body.ok === true ? 'segmentado' : 'error', fuente: fuente ? (FUENTES[fuente] || 'otra fuente') : null, energia, resultado: Date.now() });
     return json({ ok: true });
   }
-  const s = await sesion(request, env, fetchImpl, { escritura: true });
+  const s = await sesionDemo(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: s.status === 401 ? 'sesion' : 'solo_lectura' }, s.status);
+  if (s.tipo !== 'persona' && s.tipo !== 'google' && s.tipo !== 'dispositivo') return json({ ok: false, error: 'solo_lectura' }, 403);
+  // Volcado a Xperiencia pedido por el botón (16-12-2026): lo hace el servidor, sin abrir la página de horas.
+  if (body.accion === 'volcar') {
+    const v = await volcarDesdeServidor(env, fetchImpl);
+    return v.ok ? json({ ok: true, volcado: v.volcado }) : json({ ok: false, error: v.error }, v.error === 'volcado_no_configurado' ? 503 : 502);
+  }
   if (body.accion !== 'philips') return json({ ok: false, error: 'accion' }, 400);
   const vale = crypto.randomUUID().replace(/-/g, '');
   try {

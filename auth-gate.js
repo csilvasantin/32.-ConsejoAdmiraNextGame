@@ -454,7 +454,36 @@
       .catch(function () { loadGoogle(); avisoVerja("NO SE PUDO ABRIR LA PUERTA. VUELVE A ENTRAR."); });
   }
 
-  fetch(AUTH_API + "/auth/session", { credentials:"include", cache:"no-store" })
+  // ===== ENTRADA SIN DEPENDER DE NINGÚN EQUIPO (Carlos, 16-dic-2026 · #8277) =====
+  // Primero la puerta de Cloudflare (/puerta/estado, cookie de www firmada en Pages). Si reconoce a la
+  // persona, se entra YA; FleetControl (relays en los Mac) solo se consulta después, en segundo plano y
+  // con tiempo tope, para habilitar las acciones sobre equipos. Si Fleet no responde, solo fallan esas
+  // acciones, nunca la entrada. Antes se esperaba a Fleet sin tope y un relay colgado dejaba la verja.
+  function fetchTope(url, opts, ms) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, ms) : 0;
+    if (ctl) opts.signal = ctl.signal;
+    return fetch(url, opts).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function csrfFleetEnSegundoPlano() {
+    fetchTope(AUTH_API + "/auth/session", { credentials:"include", cache:"no-store" }, 6000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!sesionPersona(d)) return;
+        gateCsrf = String(d.csrf);
+        if (gateUser) gateUser.email = String(d.email || "").toLowerCase();
+      })
+      .catch(function () {});
+  }
+  fetchTope("/puerta/estado", { credentials:"same-origin", cache:"no-store" }, 6000)
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (e) {
+      if (e && e.ok === true && e.tipo === "persona") { entrarPersonaPuerta(); csrfFleetEnSegundoPlano(); return; }
+      entradaFleet();
+    }, function () { entradaFleet(); });
+
+  function entradaFleet() {
+  fetchTope(AUTH_API + "/auth/session", { credentials:"include", cache:"no-store" }, 6000)
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (window.ADMIRA_PUERTA) {
@@ -474,13 +503,14 @@
       kioscoOGoogle();
     })
     .catch(kioscoOGoogle);
+  }
 
   // Kiosco (Carlos, 25-nov-2026, t1383u: Win95 Xperience en la tapa del iPhone Duo): una pantalla que entró por
   // GET /puerta/kiosco ya tiene la cookie de www firmada por el servidor (HttpOnly, tipo «kiosco»), pero no sesión
   // de FleetControl. Si el servidor la reconoce (/puerta/estado), entra como kiosco de solo lectura (sin csrf, como
   // un agente de lectura). Sin cookie de kiosco, el login de Google de siempre.
   function kioscoOGoogle() {
-    fetch("/puerta/estado", { credentials:"same-origin", cache:"no-store" })
+    fetchTope("/puerta/estado", { credentials:"same-origin", cache:"no-store" }, 6000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (e) {
         if (e && e.ok === true && e.tipo === "kiosco") { entrarAgente({ name: "kiosco" }); return; }

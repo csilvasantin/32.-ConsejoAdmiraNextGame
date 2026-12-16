@@ -1,0 +1,17 @@
+name = "fleet-monitor"
+main = "src/index.js"
+compatibility_date = "2026-05-02"
+# Desplegar con --keep-vars: TELEGRAM_CHAT_ID (vars) y los secretos TELEGRAM_BOT_TOKEN y
+# AUTH_EDGE_SHARED_SECRET viven solo en Cloudflare, nunca en el repo.
+keep_vars = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "MON_KV"
+id = "ff8066eda9014484b9d072408b3d4f33"
+
+[vars]
+LOGIN_ALERT_MS = "300000"
+TIMEOUT_MS = "10000"

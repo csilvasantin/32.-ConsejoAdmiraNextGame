@@ -7,7 +7,7 @@ import * as api from './functions/api/win95/contenido-autonomo.js';
 
 test('la demo está en Win95 > Demos y abre la página protegida', () => {
   const d = demoById('contenido-autonomo');
-  assert.equal(d.label, 'Contenido Supervisado');
+  assert.equal(d.label, 'Modo Supervisión');
   assert.equal(d.url, '/windows95/demo-contenido-autonomo.html');
   assert.equal(parseOrdenDemo('demo contenido autónomo').demo.id, 'contenido-autonomo');
 });

@@ -3729,6 +3729,10 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </details>
     </div>
   </div>
+  <div id="modosup" class="win dlg" style="left:24px;top:12px;width:1180px;height:760px;display:none" aria-label="Modo Supervisión">
+    <div class="tb"><span data-ico="demoAuto"></span><span class="t">Modo Supervisión</span><span class="x" data-min="modosup">_</span><span class="x" data-max="modosup" title="Maximizar / restaurar">□</span><span class="x gap" data-close="modosup">×</span></div>
+    <div class="body" style="padding:2px;height:calc(100% - 22px);box-sizing:border-box"><iframe id="modosupFrame" title="Modo Supervisión" src="about:blank" style="width:100%;height:100%;border:0;display:block;background:#008080" allow="autoplay" referrerpolicy="no-referrer"></iframe></div>
+  </div>
   <div id="sincroph" class="win dlg" style="left:120px;top:40px;width:640px;height:480px;display:none" aria-label="Sincro Philips07">
     <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Sincro Philips07</span><span class="x" data-min="sincroph">_</span><span class="x gap" data-close="sincroph">×</span></div>
     <div class="body">
@@ -5344,7 +5348,7 @@ var ICON_DEFS=[], DRAG=null;
 function toStage(e){ var r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left)/SCALE, y:(e.clientY-r.top)/SCALE}; }
 /* Accesos directos a demos arrastrados desde Inicio > Documentos > Demos antes del 16-dic-2026 guardaron el nombre antiguo
    («Demo Zapatillas»…): se muestran con el nombre actual de la carpeta Demos, sin tocar lo guardado ni el id. */
-var DEMO_NOMBRES_ANTIGUOS={'Demo AdmiraNeXT':1,'Demo PortAventuraNeXT':1,'Demo Tienda Virtual Stranger Things':1,'Demo Zapatillas':1,'Demo Matrix':1,'Demo Ventiladores':1,'Demo DOOH Gràcia':1,'Demo StreamDeck':1,'Demo Contenido autónomo':1,'Demo Contenido Autónomo':1,'Demo Contenido autonomo':1};
+var DEMO_NOMBRES_ANTIGUOS={'Demo AdmiraNeXT':1,'Demo PortAventuraNeXT':1,'Demo Tienda Virtual Stranger Things':1,'Demo Zapatillas':1,'Demo Matrix':1,'Demo Ventiladores':1,'Demo DOOH Gràcia':1,'Demo StreamDeck':1,'Demo Contenido autónomo':1,'Demo Contenido Autónomo':1,'Demo Contenido autonomo':1,'Contenido Supervisado':1};
 function atajoDemoNombreVisible(def){
   var lab=(def&&(def.label||def.name))||'';
   try{
@@ -5352,7 +5356,7 @@ function atajoDemoNombreVisible(def){
     if(def&&def.kind==='shortcut'&&t&&t.type==='demo'&&t.id&&DEMO_NOMBRES_ANTIGUOS[lab]){
       var d=startDemoShortcuts().filter(function(q){ return q.id===t.id; })[0];
       if(d&&d.name) return d.name;
-      if(t.id==='contenido-autonomo') return 'Contenido Supervisado';
+      if(t.id==='contenido-autonomo') return 'Modo Supervisión';
       return lab.replace(/^Demo /,'');
     }
   }catch(e){}
@@ -14722,6 +14726,7 @@ function openStartDemo(d){
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-callao'){ openCallaoCityLights(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
+  if(d.id==='contenido-autonomo'){ openModoSupervision(); return; }   // Carlos 16-dic-2026 12:41: ventana propia con su marco, no Netscape a pantalla completa
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
   openBrowser();
@@ -16564,6 +16569,36 @@ function openSincroPhilips(){
   spRefrescar();
   if(SP.timer) clearInterval(SP.timer);
   SP.timer=setInterval(spRefrescar, 2000);
+}
+/* Modo Supervisión (Carlos 16-dic-2026 12:41): la demo de los ojos remotos en su propia ventana Win95, con marco y
+   barra de título con minimizar, maximizar y cerrar, en vez de Netscape a pantalla completa (que ocultaba el marco). */
+var MSUP={cableado:false};
+function msupCablear(){
+  if(MSUP.cableado) return;
+  var w=qs('#modosup'); if(!w) return;
+  MSUP.cableado=true;
+  qs('[data-close="modosup"]',w).addEventListener('click',closeModoSupervision);
+  var mn=qs('[data-min="modosup"]',w); if(mn) mn.addEventListener('click',function(){ minimize('modosup'); });
+  var mx=qs('[data-max="modosup"]',w); if(mx) mx.addEventListener('click',function(){ winToggleMax(w); });
+  makeDraggable(qs('.tb',w),w);
+  try{ attachResize(w); }catch(e){}
+}
+function openModoSupervision(){
+  var w=qs('#modosup'); if(!w) return;
+  msupCablear();
+  var f=qs('#modosupFrame',w);
+  if(!f.getAttribute('src')||f.getAttribute('src')==='about:blank') f.setAttribute('src','/windows95/demo-contenido-autonomo.html?marco=ventana');
+  var dw=Math.max(640, Math.min(1180, (typeof stageW==='function'?stageW():1280)-48));
+  var dh=Math.max(420, Math.min(760, (typeof stageH==='function'?stageH():800)-60));
+  if(!w._msupSized){ w.style.width=dw+'px'; w.style.height=dh+'px'; w._msupSized=true; }
+  w.style.display='block';
+  if(TASKS.modosup&&TASKS.modosup.min) toggleTask('modosup');
+  addTask('modosup','Modo Supervisión','demoAuto',[w]); focusWin(w);
+}
+function closeModoSupervision(){
+  var w=qs('#modosup'); if(!w) return;
+  w.style.display='none'; removeTask('modosup');
+  qs('#modosupFrame',w).setAttribute('src','about:blank');   // al cerrar se descarga la página: la cámara deja de pedir fotos
 }
 function closeSincroPhilips(){ var w=qs('#sincroph'); if(!w) return; w.style.display='none'; removeTask('sincroph'); if(SP.timer){ clearInterval(SP.timer); SP.timer=null; } }
 var SDT={timer:null,cableado:false,f:null,prev:null,v:null,reg:[],pulsos:0,ultimaPulsacion:null,ultimaAccion:'',caraHash:'',caraUrl:'',vista:'3d',limpio:true,pausa:false,busy:false,lastRtt:null,t3d:null,celdas:false};

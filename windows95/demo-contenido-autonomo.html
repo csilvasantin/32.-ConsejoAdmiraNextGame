@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Demo Contenido autónomo</title>
+<title>Modo Supervisión</title>
 <style>
   :root { --gris:#c0c0c0; --osc:#808080; --azul:#000080; --ok:#0a7d24; --mal:#b00020; --esp:#8a6d00; }
   * { box-sizing: border-box; }
@@ -71,11 +71,28 @@
   .modoactivo { font-weight:bold; background:#fff; color:#000; border:2px inset #fff; padding:2px 8px; }
   .nota { font-size:11px; color:#222; margin:6px 0 0; }
   @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+
+  /* Marco de aplicación cuando la página se abre sola (sin la ventana de Win95). Dentro de la ventana ya hay marco. */
+  .marcoapp { display:none; }
+  html.suelta body { padding:3px; background:#c0c0c0; box-shadow:inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff; min-height:100vh; }
+  html.suelta .marcoapp { display:flex; align-items:center; height:18px; background:#000080; color:#fff; font-weight:bold; padding:0 2px 0 4px; gap:4px; margin-bottom:2px; }
+  html.suelta .marcoapp .t { flex:1; }
+  html.suelta .marcoapp .x { width:16px; height:14px; background:#c0c0c0; color:#000; border:1px solid; border-color:#fff #000 #000 #fff; font:bold 10px/12px "MS Sans Serif",Tahoma,sans-serif; text-align:center; }
+  html.suelta .contenido { background:#008080; padding:0; }
+  /* Intraventanas: las 3 subventanas se arrastran por su barra de título dentro de Modo Supervisión. */
+  main.mesa { display:block; position:relative; padding:0; margin:8px; overflow:hidden; }
+  main.mesa > .panel { position:absolute; margin:0; box-shadow:1px 1px 0 #000; }
+  main.mesa > .panel > h2 { cursor:move; user-select:none; touch-action:none; display:flex; align-items:center; gap:4px; }
+  main.mesa > .panel > h2 .tt { flex:1; }
+  main.mesa > .panel.activa { z-index:5; }
+  main.mesa > .panel > h2 .rs { font-weight:normal; font-size:10px; opacity:.85; }
+  .recolocar { font:inherit; font-size:11px; padding:1px 6px; }
 </style>
 </head>
 <body>
+<div class="marcoapp" id="marcoapp"><span class="t">Modo Supervisión</span><span class="x">_</span><span class="x">□</span><span class="x">×</span></div>
 <div class="barra">
-  <h1>Contenido autónomo · verticales del 01 y del 05</h1>
+  <h1>Modo Supervisión · verticales del 01 y del 05</h1>
   <button class="grande" id="empezar" type="button">▶ Empezar</button>
   <button class="grande" id="parar" type="button" disabled>■ Parar</button>
   <label><input type="checkbox" id="p01" checked> Vertical 01</label>
@@ -87,10 +104,11 @@
   </fieldset>
   <span id="modoActivo" class="modoactivo">Modo activo: Independiente</span>
   <span id="estadoDemo">Parada</span>
+  <button type="button" class="recolocar" id="recolocar" title="Vuelve a colocar las 3 subventanas como al principio">Recolocar subventanas</button>
 </div>
-<main>
-  <section class="panel">
-    <h2>Ojos remotos · cámara del AdmiraNeXT01</h2>
+<main class="mesa" id="mesa">
+  <section class="panel" id="intraOjos" data-intra="ojos">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Ojos remotos · cámara del AdmiraNeXT01</span></h2>
     <div class="cam" id="cam">
       <img id="camImg" alt="Cámara del AdmiraNeXT01 mirando las dos verticales">
       <span class="lado izq" id="ladoIzq">IZQUIERDA · Vertical 05</span>
@@ -116,8 +134,8 @@
     </div>
     <p class="nota">La cámara solo se enciende mientras esta página está abierta y deja de subir fotos 2 minutos después de cerrarla.</p>
   </section>
-  <section class="panel">
-    <h2>Ciclo en curso</h2>
+  <section class="panel" id="intraCiclo" data-intra="ciclo">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Ciclo en curso</span></h2>
     <div class="pieza"><img id="pzPoster" alt=""><div><div class="t" id="pzTitulo">Esperando a empezar</div><div id="pzDestino"></div></div></div>
     <ol class="pasos" id="pasos">
       <li data-p="elegir"><span>1 · Elegir pieza de la biblioteca</span><span class="e"></span></li>
@@ -134,8 +152,8 @@
     <div class="veredicto" id="veredicto">Aún no hay ningún envío.</div>
     <p class="nota">Paso 1: la pieza se elige de la biblioteca de Stock Admira (las teclas del Stream Deck). La generación automática de piezas nuevas aún no está conectada a esta demo. «Cambio confirmado» solo aparece con el acuse real del player, el player diciendo que emite la pieza y una foto nueva de la cámara.</p>
   </section>
-  <section class="panel registro">
-    <h2>Registro</h2>
+  <section class="panel registro" id="intraRegistro" data-intra="registro">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Registro</span></h2>
     <table>
       <thead><tr>
         <th data-c="hora" data-t="num">Hora</th><th data-c="modo">Modo</th><th data-c="pantalla">Pantalla</th><th data-c="pieza">Pieza</th>
@@ -499,6 +517,91 @@ $('corregir').onclick = async () => {
   camDistintas = 0;
   setTimeout(() => { correccionEnCurso = false; refrescar(); }, 8000);
 };
+
+
+// ── Marco propio si la página se abre sola, y 3 intraventanas arrastrables (Carlos 16-dic-2026 12:41) ──
+try { if (window.self === window.top) document.documentElement.classList.add('suelta'); } catch { document.documentElement.classList.add('suelta'); }
+const INTRAS = ['intraOjos', 'intraCiclo', 'intraRegistro'];
+const CLAVE_INTRAS = 'win95:modo-supervision:intraventanas';
+let intraPos = {};
+try { intraPos = JSON.parse(localStorage.getItem(CLAVE_INTRAS) || '{}') || {}; } catch { intraPos = {}; }
+const mesa = $('mesa');
+let arrastrando = null;
+function anchoIntra(id, W) {
+  if (W < 520) return W;
+  if (id === 'intraRegistro') return W;
+  if (id === 'intraOjos') return Math.round(W * 0.6) - 4;
+  return W - (Math.round(W * 0.6) - 4) - 8;
+}
+function colocarIntras() {
+  if (arrastrando) return;
+  const W = mesa.clientWidth;
+  const estrecho = W < 520;
+  const ojos = $('intraOjos'), ciclo = $('intraCiclo'), reg = $('intraRegistro');
+  for (const id of INTRAS) $(id).style.width = anchoIntra(id, W) + 'px';
+  // Posición de partida: ojos a la izquierda, ciclo a la derecha, registro debajo de los dos.
+  const defecto = {};
+  if (estrecho) {
+    defecto.intraOjos = { x: 0, y: 0 };
+    defecto.intraCiclo = { x: 0, y: ojos.offsetHeight + 8 };
+    defecto.intraRegistro = { x: 0, y: ojos.offsetHeight + 8 + ciclo.offsetHeight + 8 };
+  } else {
+    defecto.intraOjos = { x: 0, y: 0 };
+    defecto.intraCiclo = { x: ojos.offsetWidth + 8, y: 0 };
+    defecto.intraRegistro = { x: 0, y: Math.max(ojos.offsetHeight, ciclo.offsetHeight) + 8 };
+  }
+  let abajo = 0;
+  for (const id of INTRAS) {
+    const el = $(id);
+    const p = intraPos[id] || defecto[id];
+    const x = Math.max(0, Math.min(p.x, W - el.offsetWidth));
+    const y = Math.max(0, p.y);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    abajo = Math.max(abajo, y + el.offsetHeight);
+  }
+  mesa.style.height = (abajo + 4) + 'px';
+}
+function guardarIntras() { try { localStorage.setItem(CLAVE_INTRAS, JSON.stringify(intraPos)); } catch {} }
+function limitarIntra(el, x, y) {
+  const W = mesa.clientWidth;
+  x = Math.max(0, Math.min(x, W - el.offsetWidth));
+  y = Math.max(0, y);
+  // Que no se salga por abajo: la mesa crece si hace falta, pero la subventana no sale de ella.
+  return { x, y };
+}
+for (const id of INTRAS) {
+  const el = $(id), barra = el.querySelector('h2');
+  let arr = null;
+  barra.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    for (const o of INTRAS) $(o).classList.toggle('activa', o === id);
+    arr = { dx: e.clientX - el.offsetLeft, dy: e.clientY - el.offsetTop };
+    arrastrando = id;
+    barra.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  barra.addEventListener('pointermove', (e) => {
+    if (!arr) return;
+    const p = limitarIntra(el, e.clientX - arr.dx, e.clientY - arr.dy);
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    const abajo = Math.max(...INTRAS.map((o) => $(o).offsetTop + $(o).offsetHeight));
+    if (abajo + 4 > mesa.clientHeight) mesa.style.height = (abajo + 4) + 'px';
+  });
+  const fin = () => {
+    if (!arr) return;
+    arr = null; arrastrando = null;
+    intraPos[id] = { x: el.offsetLeft, y: el.offsetTop };
+    guardarIntras();
+    colocarIntras();
+  };
+  barra.addEventListener('pointerup', fin);
+  barra.addEventListener('pointercancel', fin);
+  el.addEventListener('pointerdown', () => { for (const o of INTRAS) $(o).classList.toggle('activa', o === id); });
+}
+$('recolocar').onclick = () => { intraPos = {}; guardarIntras(); colocarIntras(); };
+addEventListener('resize', colocarIntras);
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => colocarIntras()); for (const id of INTRAS) ro.observe($(id)); }
+colocarIntras();
 
 async function bucle() {
   while (corriendo) {

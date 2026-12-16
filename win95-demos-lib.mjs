@@ -112,7 +112,7 @@ export const DEMOS = Object.freeze([
   // por la cola del Stream Deck y lo comprueba con los ojos remotos del AdmiraNeXT01 (win95-contenido-autonomo-lib.mjs).
   Object.freeze({
     id: 'contenido-autonomo',
-    label: 'Contenido Supervisado',
+    label: 'Modo Supervisión',   // Carlos 16-dic-2026 12:41: antes «Contenido autónomo», luego «Contenido Supervisado»
     url: '/windows95/demo-contenido-autonomo.html',
     ico: 'demoAuto',
   }),
@@ -167,7 +167,7 @@ const ALIAS_DEMO = Object.freeze({
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
-  'contenido-autonomo': ['contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
+  'contenido-autonomo': ['modo supervision', 'supervision', 'contenido supervisado', 'contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
 });
 
 /** Minúsculas, sin acentos ni signos, espacios simples. */

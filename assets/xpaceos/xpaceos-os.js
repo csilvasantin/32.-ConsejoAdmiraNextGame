@@ -112,7 +112,12 @@
       return '<button type="button" class="btn xp-chip" data-xp-skin="' + x.skin + '" data-c="' + esc(x.c) + '" title="' + esc(x.d) + '">' + esc(x.c) + '</button>';
     }).join(" ") + '</div><div class="xp-run-sug" role="listbox" aria-label="Sugerencias" hidden></div>' +
       '<div class="xp-run-keys">Tab completa · ↑/↓ historial · «atajos» muestra el teclado · ' + MOD + '+R abre Ejecutar</div>';
-    if (lab && lab.parentNode) lab.parentNode.insertBefore(box, lab.nextSibling);
+    /* Ejecutar (16-dic-2026, Carlos desde AdmiraNeXT03): desde el 14-dic (be8cbc9c, PR #875) el diálogo se limita al alto
+       del escritorio y el cuerpo hace scroll; los botones de skin, debajo del campo, quedaban fuera de la vista en modo
+       Monitor. Van ahora entre el cuerpo y Aceptar/Cancelar (fuera del scroll), siempre a la vista en todas las skins. */
+    var acts = w.querySelector(":scope > .acts"), cuerpo = w.querySelector(":scope > .body");
+    if (acts && cuerpo && w.querySelector("label.run-open")) { acts.parentNode.insertBefore(box, acts); box.className += " xp-run-fijo"; }
+    else if (lab && lab.parentNode) lab.parentNode.insertBefore(box, lab.nextSibling);
     var sug = box.querySelector(".xp-run-sug"), found = [], tabI = -1, lastTyped = "";
     function pintarSkin() {
       var cur = skinActual();
@@ -327,7 +332,8 @@
     "#trayNet[data-estado=off]{opacity:.45;filter:grayscale(1)}" +
     "#trayNet[data-estado=lento]{outline:1px dotted #c08000;outline-offset:1px}" +
     "html.xp-movil .xp-chip{min-height:36px;padding:6px 12px;font-size:13px;border-radius:18px}" +
-    "html.xp-movil .xp-run-keys{display:none}";
+    "html.xp-movil .xp-run-keys{display:none}" +
+    "#rundlg > .xp-run-fijo{flex:none;margin:2px 10px 4px}";
   (doc.head || html).appendChild(css);
 
   function arranque() { arrancarEstado(); }

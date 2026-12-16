@@ -9,6 +9,9 @@
  *     URL_DEMO_PAN de lanzadera-lib.mjs). Alternativas 200 en
  *     portaventuranext.com no se usan como principal.
  *
+ * Carlos 16-dic-2026 (desde AdmiraNeXT01): como la carpeta ya se llama «Demos», las etiquetas no empiezan por «Demo »;
+ * «Demo Contenido autónomo» pasa a «Contenido Supervisado». Los id y action no cambian.
+ *
  * Para añadir un proyecto, append un objeto a DEMOS ({id, label, url, ico}).
  * Los «Consejero <Nombre>» (el consejero aprende en los ventiladores) no van en Demos sino en Documentos › Universidad ›
  * Entrenos (ENTRENOS, Carlos 16-dic-2026); por voz se piden igual («demo consejero Jobs»).
@@ -21,7 +24,7 @@ export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAv
 export const DEMOS = Object.freeze([
   Object.freeze({
     id: 'admiranext',
-    label: 'Demo AdmiraNeXT',
+    label: 'AdmiraNeXT',
     url: URL_DEMO_ADMIRANEXT,
     ico: 'demoAdmira',
   }),
@@ -29,7 +32,7 @@ export const DEMOS = Object.freeze([
   // (guion-pan-lib.mjs) y, después, el control. La URL queda como respaldo.
   Object.freeze({
     id: 'portaventuranext',
-    label: 'Demo PortAventuraNeXT',
+    label: 'PortAventuraNeXT',
     url: URL_DEMO_PORTAVENTURANEXT,
     action: 'demo-pan',
     ico: 'demoPan',
@@ -37,20 +40,20 @@ export const DEMOS = Object.freeze([
   // Carlos 2-dic-2026 (t701u): tienda virtual Stranger Things de la demo PortAventuraNeXT.
   Object.freeze({
     id: 'tienda-stranger-things',
-    label: 'Demo Tienda Virtual Stranger Things',
+    label: 'Tienda Virtual Stranger Things',
     url: 'https://tienda-3d-demo.pages.dev/',
     ico: 'demoPan',
   }),
   Object.freeze({
     id: 'xtore-segmentado',
-    label: 'Demo Zapatillas',
+    label: 'Zapatillas',
     url: 'https://admira.tv/videoanalytics/xtore/',
     action: 'demo-zapatillas',
     ico: 'demoAdmira',
   }),
   Object.freeze({
     id: 'matrix',
-    label: 'Demo Matrix',
+    label: 'Matrix',
     url: null,
     action: 'demo-matrix',
     ico: 'demoMatrix',
@@ -69,7 +72,7 @@ export const DEMOS = Object.freeze([
   // win95-universidad-entreno-lib.mjs). La entrada «Demo Universidad Entreno» se fundió aquí; su action antigua abre este modo.
   Object.freeze({
     id: 'ventiladores',
-    label: 'Demo Ventiladores',
+    label: 'Ventiladores',
     url: null,
     action: 'demo-ventiladores',
     ico: 'demoVent',
@@ -79,7 +82,7 @@ export const DEMOS = Object.freeze([
   // El Acto 1 abre admira.biz/?circuit=kioskos_gracia (clearchannel-tv PR #169).
   Object.freeze({
     id: 'dooh-gracia',
-    label: 'Demo DOOH Gràcia',
+    label: 'DOOH Gràcia',
     url: '/windows95/demo-dooh-gracia.html',
     ico: 'demoAdmira',
   }),
@@ -93,7 +96,7 @@ export const DEMOS = Object.freeze([
   // Carlos 2-dic-2026 (t1288u): gemelo digital del Stream Deck + telemetría en vivo del objeto físico y del digital (win95-streamdeck-lib.mjs).
   Object.freeze({
     id: 'streamdeck',
-    label: 'Demo StreamDeck',
+    label: 'StreamDeck',
     url: null,
     action: 'demo-streamdeck',
     ico: 'demoSD',
@@ -109,7 +112,7 @@ export const DEMOS = Object.freeze([
   // por la cola del Stream Deck y lo comprueba con los ojos remotos del AdmiraNeXT01 (win95-contenido-autonomo-lib.mjs).
   Object.freeze({
     id: 'contenido-autonomo',
-    label: 'Demo Contenido autónomo',
+    label: 'Contenido Supervisado',
     url: '/windows95/demo-contenido-autonomo.html',
     ico: 'demoAuto',
   }),

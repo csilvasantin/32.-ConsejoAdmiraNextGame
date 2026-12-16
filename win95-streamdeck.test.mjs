@@ -124,7 +124,7 @@ test("tecla H: alterna lo limpio, salvo al escribir o con modificadores", () => 
 
 test("Documentos: «Demo StreamDeck» en la lista de demos con su icono", () => {
   const d = listDemos().find((x) => x.id === "streamdeck");
-  assert.equal(d.label, "Demo StreamDeck");
+  assert.equal(d.label, "StreamDeck");
   assert.equal(d.action, "demo-streamdeck");
   assert.equal(d.ico, "demoSD");
   assert.ok(existsSync(join(raiz, "windows95/icons/demo-streamdeck-32.png")));

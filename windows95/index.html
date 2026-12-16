@@ -827,6 +827,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .mi2 .arr{margin-left:auto;font-size:8px;font-style:normal}
 .mi2.hl{background:#000080;color:#fff}
 .mi2.dis{color:#808080;text-shadow:1px 1px #fff}
+#taskmenu{z-index:6800;width:130px}
+#taskmenu .mi2.dis.hl{background:transparent;color:#808080}
 .mi2 svg{position:absolute;left:2px;top:2px;width:16px;height:16px}
 #trw .trtools{height:28px;padding:3px 4px 0}
 #trw .trtools .btn{min-width:0;height:22px;margin-right:4px;padding:0 8px}
@@ -3940,6 +3942,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="msep"></div>
     <div class="mi2" id="tm-props">Propiedades</div>
   </div>
+  <!-- Botón derecho sobre un botón de programa de la barra de tareas (Carlos, 16-dic-2026, desde AdmiraNeXT01): Restaurar, Minimizar, Maximizar, Cerrar. -->
+  <div id="taskmenu" class="win cmenu" role="menu" aria-label="Ventana" hidden>
+    <div class="mi2" id="tkm-restore" role="menuitem">Restaurar</div>
+    <div class="mi2" id="tkm-min" role="menuitem">Minimizar</div>
+    <div class="mi2" id="tkm-max" role="menuitem">Maximizar</div>
+    <div class="msep"></div>
+    <div class="mi2" id="tkm-close" role="menuitem"><b>Cerrar</b></div>
+  </div>
   <div id="trayAviso" role="status" aria-live="polite" hidden></div>
   <div id="volpop" class="win"><div class="vt">Volumen</div><div class="vtrk" id="vtrk"><div class="groove"></div><div class="knob"></div></div><div class="vv" id="vvozL" title="Voz de los consejeros: Real (voz Grok) o Robot (voz del navegador)">Voz: <b id="vvoz">Real</b></div><div class="vm" id="vmuteL"><span class="chk" id="vmute"></span>Silencio</div></div>
 
@@ -5328,13 +5338,29 @@ function brEsCampoTexto(el){
 }
 var ICON_DEFS=[], DRAG=null;
 function toStage(e){ var r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left)/SCALE, y:(e.clientY-r.top)/SCALE}; }
+/* Accesos directos a demos arrastrados desde Inicio > Documentos > Demos antes del 16-dic-2026 guardaron el nombre antiguo
+   («Demo Zapatillas»…): se muestran con el nombre actual de la carpeta Demos, sin tocar lo guardado ni el id. */
+var DEMO_NOMBRES_ANTIGUOS={'Demo AdmiraNeXT':1,'Demo PortAventuraNeXT':1,'Demo Tienda Virtual Stranger Things':1,'Demo Zapatillas':1,'Demo Matrix':1,'Demo Ventiladores':1,'Demo DOOH Gràcia':1,'Demo StreamDeck':1,'Demo Contenido autónomo':1,'Demo Contenido Autónomo':1,'Demo Contenido autonomo':1};
+function atajoDemoNombreVisible(def){
+  var lab=(def&&(def.label||def.name))||'';
+  try{
+    var t=def&&def.target;
+    if(def&&def.kind==='shortcut'&&t&&t.type==='demo'&&t.id&&DEMO_NOMBRES_ANTIGUOS[lab]){
+      var d=startDemoShortcuts().filter(function(q){ return q.id===t.id; })[0];
+      if(d&&d.name) return d.name;
+      if(t.id==='contenido-autonomo') return 'Contenido Supervisado';
+      return lab.replace(/^Demo /,'');
+    }
+  }catch(e){}
+  return lab;
+}
 function addIcon(def, root){
   if(!root||root===desk){ var fp=escLibreCerca(def.left||0,def.top||0); def.left=fp.left; def.top=fp.top; }   // nunca encima de otro icono
   var el=document.createElement('div'); el.className='icon'; el.id='ic-'+def.id; el._def=def;
   el.style.left=(def.left||0)+'px'; el.style.top=(def.top||0)+'px';
   var ico=def.ico||(def.kind==='folder'?'folder':'txt');
   el.innerHTML=(ICONS[ico]||ICONS.txt)+(def.kind==='shortcut'?'<i class="lnk-arr" aria-hidden="true">'+(ICONS.lnkarr||'')+'</i>':'')+'<span></span>';
-  el.lastChild.textContent=def.label||def.name||'';
+  el.lastChild.textContent=atajoDemoNombreVisible(def);
   wireIcon(el);
   (root||desk).insertBefore(el,(root||desk).firstChild);
   return el;
@@ -18001,7 +18027,7 @@ function buildStart(){
     hideStartSub();
   });
   stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#sub3,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
-  wireFindDialogs(); wireDisplayProps(); wireTaskbarProps();
+  wireFindDialogs(); wireDisplayProps(); wireTaskbarProps(); wireTaskMenu();
   wireAdmiraDirector();
   wireControlRemoto();
 }
@@ -18530,6 +18556,99 @@ function wireDisplayProps(){
 }
 
 
+/* Botón derecho en los botones de programa de la barra de tareas (Carlos, 16-dic-2026, desde AdmiraNeXT01):
+   menú Win95 con Restaurar, Minimizar, Maximizar y Cerrar para cualquier ventana, en todas las skins y en Monitor y Extended. */
+var TASKMENU_KEY=null;
+function taskMenuClave(btn){ for(var k in TASKS){ if(TASKS[k]&&TASKS[k].btn===btn) return k; } return null; }
+function taskMenuVentana(t){ if(!t||!t.wins) return null; for(var i=0;i<t.wins.length;i++){ if(t.wins[i]&&wmEsVentana(t.wins[i])) return t.wins[i]; } return t.wins[0]||null; }
+function taskMenuCerrar(){ var m=qs('#taskmenu'); if(m){ m.hidden=true; m.style.display='none'; } TASKMENU_KEY=null; }
+function taskMenuEstado(k){
+  var t=TASKS[k], w=taskMenuVentana(t);
+  var min=!!(t&&t.min), max=!!(w&&w.classList.contains('max'));
+  return {t:t,w:w,min:min,max:max};
+}
+function taskMenuMostrar(k,x,y){
+  var m=qs('#taskmenu'); if(!m||!TASKS[k]) return;
+  closeTbMenu();
+  TASKMENU_KEY=k;
+  var st=taskMenuEstado(k);
+  function dis(id,off){ var e=qs('#'+id,m); if(e){ e.classList.toggle('dis',!!off); e.setAttribute('aria-disabled',off?'true':'false'); } }
+  dis('tkm-restore', !(st.min||st.max));
+  dis('tkm-min', st.min);
+  dis('tkm-max', st.max||!st.w);
+  dis('tkm-close', !st.w);
+  m.hidden=false; m.style.display='block';
+  var W=stage.offsetWidth||DESK_W, H=stage.offsetHeight||DESK_H;
+  var mw=m.offsetWidth||130, mh=m.offsetHeight||90;
+  m.style.left=Math.round(Math.max(0,Math.min(x, W-mw-2)))+'px';
+  m.style.top=Math.round(Math.max(0,Math.min(y-mh, H-mh-2)))+'px';
+}
+function taskMenuRestaurarVentana(k){
+  var t=TASKS[k]; if(!t) return;
+  if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display=w.getAttribute('data-display')||'block'; }); }
+}
+function taskMenuAccion(acc){
+  var k=TASKMENU_KEY; taskMenuCerrar();
+  var t=k&&TASKS[k]; if(!t) return;
+  var w=taskMenuVentana(t);
+  if(acc==='restore'){
+    taskMenuRestaurarVentana(k);
+    if(w&&w.classList.contains('max')) winRestore(w);
+    if(w) focusWin(w);
+  } else if(acc==='min'){
+    if(!t.min) minimize(k);
+  } else if(acc==='max'){
+    if(w){ taskMenuRestaurarVentana(k); if(!w.classList.contains('max')) winMaximize(w); focusWin(w); }
+  } else if(acc==='close'){
+    if(!w) return;
+    var b=wmBotones(w).cerrar;
+    if(b){ try{ b.click(); }catch(e){} }
+    setTimeout(function(){
+      var t2=TASKS[k];
+      if(t2&&t2.wins&&t2.wins.every(function(x){ return !wmVisible(x); })){ if(w.classList.contains('max')){ try{ winRestore(w); }catch(e){} } removeTask(k); }
+      else if(wmVisible(w)){ wmCerrarGenerico(w,b); }
+    },0);
+  }
+  if(MODE==='interactive'&&typeof saveDeskLayout==='function'){ try{ saveDeskLayout(); }catch(e){} }
+}
+function wireTaskMenu(){
+  var tasks=qs('#tasks'), m=qs('#taskmenu'); if(!tasks||!m||tasks._taskMenu) return; tasks._taskMenu=true;
+  function abrirDesdeBoton(e, btn){
+    e.preventDefault(); e.stopPropagation();
+    var k=taskMenuClave(btn); if(!k) return;
+    var p=toStage(e);
+    taskMenuMostrar(k,p.x,p.y);
+  }
+  tasks.addEventListener('contextmenu',function(e){
+    var btn=e.target.closest&&e.target.closest('.task'); if(!btn) return;
+    abrirDesdeBoton(e,btn);
+  });
+  /* NeXTSTEP (Carlos, 16-dic-2026): allí #tasks está oculto; los programas se ven en el Dock (#nxApps) y, miniaturizados,
+     en las miniventanas (#nxMinis). El botón derecho sobre ellos abre el mismo menú. */
+  var NX_DOCK_RE={visor:/^Mi PC$/, web:/Netscape|Navigator/, correo:/^Bandeja/, media:/Media Player/, chat:/ICQ/, nap:/Napster/, term:/Ejecutar|Terminal/};
+  document.addEventListener('contextmenu',function(e){
+    if(!e.target.closest) return;
+    var mini=e.target.closest('#nxMinis .nx-mini');
+    if(mini){
+      var l=(mini.getAttribute('title')||'').trim();
+      for(var k in TASKS){ if(TASKS[k]&&TASKS[k].btn&&(TASKS[k].btn.lastChild.textContent||'').trim()===l){ abrirDesdeBoton(e,TASKS[k].btn); return; } }
+      return;
+    }
+    var tile=e.target.closest('#nxApps .nx-tile[data-app]');
+    if(tile){
+      var re=NX_DOCK_RE[tile.getAttribute('data-app')]; if(!re) return;
+      for(var k2 in TASKS){ if(TASKS[k2]&&TASKS[k2].btn&&re.test((TASKS[k2].btn.lastChild.textContent||'').trim())){ abrirDesdeBoton(e,TASKS[k2].btn); return; } }
+    }
+  },true);
+  [['tkm-restore','restore'],['tkm-min','min'],['tkm-max','max'],['tkm-close','close']].forEach(function(par){
+    var e=qs('#'+par[0],m); if(!e) return;
+    e.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); if(e.classList.contains('dis')) return; taskMenuAccion(par[1]); });
+  });
+  m.addEventListener('contextmenu',function(e){ e.preventDefault(); e.stopPropagation(); });
+  document.addEventListener('pointerdown',function(e){ if(!m.hidden&&!m.contains(e.target)) taskMenuCerrar(); },true);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!m.hidden) taskMenuCerrar(); },true);
+  window.addEventListener('blur',taskMenuCerrar);
+}
 function closeTbMenu(){ var m=qs('#tbmenu'); if(m){ m.hidden=true; m.style.display='none'; } }
 function wireTaskbarProps(){
   var bar=qs('#taskbar'), hot=qs('#tb-hot'), menu=qs('#tbmenu'); if(!bar||bar._tbProps) return; bar._tbProps=true;

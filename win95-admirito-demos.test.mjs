@@ -29,7 +29,7 @@ test('cada demo de la lista se puede pedir por su nombre', () => {
     const r = parseOrdenDemo('Admira Demo ' + nombre);
     assert.ok(r && r.ok, d.label);
     assert.equal(r.demo.id, d.id, d.label);
-    assert.ok(clavesDemo(d).length >= 2, d.id);
+    assert.ok(clavesDemo(d).length >= 1, d.id); // desde el 16-dic-2026 las etiquetas ya no llevan «Demo », así que etiqueta e id pueden coincidir
   }
 });
 

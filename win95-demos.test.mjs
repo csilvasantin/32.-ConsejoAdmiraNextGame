@@ -29,29 +29,29 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
   assert.equal(list.length, 12); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
-  assert.equal(list[0].label, "Demo AdmiraNeXT");
+  assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
   assert.equal(list[0].url, URL_DEMO_ADMIRANEXT);
   assert.equal(list[0].ico, "demoAdmira");
   assert.equal(list[1].id, "portaventuranext");
-  assert.equal(list[1].label, "Demo PortAventuraNeXT");
+  assert.equal(list[1].label, "PortAventuraNeXT");
   assert.equal(list[1].url, "https://www.admiranext.com/demo/PortAventuraNeXT/");
   assert.equal(list[1].url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(list[1].url, URL_DEMO_PAN);
   assert.equal(list[1].ico, "demoPan");
   assert.equal(list[1].action, "demo-pan"); // t157u: ventana con la intro de los consejeros
   assert.equal(list[2].id, "tienda-stranger-things");
-  assert.equal(list[2].label, "Demo Tienda Virtual Stranger Things");
+  assert.equal(list[2].label, "Tienda Virtual Stranger Things");
   assert.equal(list[2].url, "https://tienda-3d-demo.pages.dev/");
   assert.equal(list[2].ico, "demoPan");
   assert.equal(list[2].action, null);
   assert.equal(list[3].id, "xtore-segmentado");
-  assert.equal(list[3].label, "Demo Zapatillas");
+  assert.equal(list[3].label, "Zapatillas");
   assert.equal(list[3].action, "demo-zapatillas");
   assert.equal(list[3].url, "https://admira.tv/videoanalytics/xtore/");
   assert.equal(existsSync(join(root, "windows95/demo-zapatillas.html")), true);
   assert.equal(list[4].id, "matrix");
-  assert.equal(list[4].label, "Demo Matrix");
+  assert.equal(list[4].label, "Matrix");
   assert.equal(list[4].url, null);
   assert.equal(list[4].action, "demo-matrix");
   assert.equal(list[4].ico, "demoMatrix");
@@ -61,13 +61,13 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[5].action, "demo-hackeo");
   assert.equal(demoById("hackeo").action, "demo-hackeo");
   assert.equal(list[6].id, "ventiladores");
-  assert.equal(list[6].label, "Demo Ventiladores");
+  assert.equal(list[6].label, "Ventiladores");
   assert.equal(list[6].url, null);
   assert.equal(list[6].action, "demo-ventiladores");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("tienda-stranger-things").url, "https://tienda-3d-demo.pages.dev/");
-  assert.equal(demoById("tienda-stranger-things").label, "Demo Tienda Virtual Stranger Things");
+  assert.equal(demoById("tienda-stranger-things").label, "Tienda Virtual Stranger Things");
   assert.equal(demoById("tienda-stranger-things").ico, "demoPan");
   assert.equal(demoById("matrix").action, "demo-matrix");
   // Demo Universidad Entreno se fundió en «Demo Ventiladores» (modo Entreno): ya no hay entrada propia.

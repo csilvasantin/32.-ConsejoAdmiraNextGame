@@ -458,12 +458,12 @@
    "note": "Alta #7469 (2026-11-09). LAN 192.168.1.201. Tailscale sin IP 100.x aún. sshd Running. Antes MetaHuman (#7488): Stream Deck XL movido aquí.",
    "ssh": {
     "enabled": true,
-    "user": "csilv",
+    "user": "csilva",
     "host": "192.168.1.201",
     "host_local": "AdmiraNeXT01",
     "ip_tailscale": "",
     "lan_ip": "192.168.1.201",
-    "connect_lan": "ssh csilv@192.168.1.201",
+    "connect_lan": "ssh csilva@192.168.1.201",
     "connect_tailscale": ""
    },
    "mac_address": "9c:6b:00:29:31:b3",

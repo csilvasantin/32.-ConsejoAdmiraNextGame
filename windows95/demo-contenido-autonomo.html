@@ -25,7 +25,26 @@
   .cam .lado { position:absolute; bottom:6px; padding:2px 8px; background:rgba(0,0,0,.65); color:#fff; font-weight:bold; border:1px solid #fff; }
   .cam .izq { left:6px; } .cam .der { right:6px; }
   .cam .lado.objetivo { background:#ffd400; color:#000; }
-  .cam .sin { position:absolute; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; color:#ccc; text-align:center; padding:20px; }
+  /* Franja inferior: previo de la Vertical 05 (izquierda) · cartela · previo de la Vertical 01 (derecha).
+     Carlos 16-dic-2026 11:41: la cartela no va en medio de la cámara. */
+  .franja { --alto:150px; display:flex; align-items:stretch; justify-content:center; gap:10px; margin-top:6px; }
+  .prev { margin:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .prev .pv { position:relative; height:var(--alto); aspect-ratio:9/16; background:#000; border:2px inset #fff; overflow:hidden; }
+  .prev .pv video, .prev .pv img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#000; }
+  .prev .pv.mitad video, .prev .pv.mitad img { width:200%; max-width:none; object-fit:fill; }
+  .prev .pv.mitad.col0 video, .prev .pv.mitad.col0 img { left:0; right:auto; }
+  .prev .pv.mitad.col1 video, .prev .pv.mitad.col1 img { left:-100%; right:auto; }
+  .prev figcaption { font-size:11px; text-align:center; max-width:220px; }
+  .prev .modo { font-weight:bold; }
+  .prev .modo.ext { color:#7a3e00; }
+  .cartela { flex:1 1 auto; min-width:0; min-height:var(--alto); border:2px inset #fff; background:#fff; padding:6px 10px; display:flex; flex-direction:column; justify-content:center; gap:4px; text-align:center; }
+  .cartela .sin { color:#444; }
+  .cartela.vieja { background:#fff4c4; }
+  .cartela .desajuste { display:none; background:#b00020; color:#fff; font-weight:bold; padding:6px; border:2px solid #600; }
+  .cartela.mal .desajuste { display:block; }
+  .cartela .ok2 { color:var(--ok); font-weight:bold; }
+  .cartela button { align-self:center; }
+  @media (max-width: 760px) { .franja { flex-wrap:wrap; } }
   .meta { font-size:12px; margin-top:4px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .pieza { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
   .pieza img { width:120px; aspect-ratio:16/9; object-fit:cover; background:#000; border:2px inset #fff; }
@@ -74,11 +93,27 @@
     <h2>Ojos remotos · cámara del AdmiraNeXT01</h2>
     <div class="cam" id="cam">
       <img id="camImg" alt="Cámara del AdmiraNeXT01 mirando las dos verticales">
-      <div class="sin" id="camSin">Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)</div>
       <span class="lado izq" id="ladoIzq">IZQUIERDA · Vertical 05</span>
       <span class="lado der" id="ladoDer">DERECHA · Vertical 01</span>
     </div>
-    <div class="meta"><span id="camHora">Sin foto todavía</span><span id="emite">—</span></div>
+    <div class="franja" id="franja">
+      <figure class="prev" id="prevIzq">
+        <div class="pv" id="pv05"><video id="v05" muted playsinline autoplay loop preload="auto"></video></div>
+        <figcaption>IZQUIERDA · Vertical 05<br><span class="modo" id="modo05">modo: —</span><br><span id="pz05">—</span></figcaption>
+      </figure>
+      <div class="cartela" id="cartela">
+        <div class="desajuste" id="desajuste"></div>
+        <button type="button" id="corregir" hidden>Corregir: las dos en la misma pieza, enteras</button>
+        <div class="sin" id="camSin">Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)</div>
+        <div id="coherencia" class="ok2"></div>
+        <div class="meta"><span id="camHora">Sin foto todavía</span></div>
+        <div id="emite">—</div>
+      </div>
+      <figure class="prev" id="prevDer">
+        <div class="pv" id="pv01"><video id="v01" muted playsinline autoplay loop preload="auto"></video></div>
+        <figcaption>DERECHA · Vertical 01<br><span class="modo" id="modo01">modo: —</span><br><span id="pz01">—</span></figcaption>
+      </figure>
+    </div>
     <p class="nota">La cámara solo se enciende mientras esta página está abierta y deja de subir fotos 2 minutos después de cerrarla.</p>
   </section>
   <section class="panel">
@@ -112,7 +147,7 @@
   </section>
 </main>
 <script type="module">
-import { PASO_MS, FOTO_VIEJA_MS, pantallaDe, piezaDe, siguientePantalla, siguientePieza, veredicto, diferenciaLado, ordenarFilas, posterDe } from '/win95-contenido-autonomo-lib.mjs?v=20261216-1';
+import { PASO_MS, FOTO_VIEJA_MS, pantallaDe, piezaDe, siguientePantalla, siguientePieza, veredicto, diferenciaLado, ordenarFilas, posterDe, desajusteDe } from '/win95-contenido-autonomo-lib.mjs?v=20261216-2';
 const API = '/api/win95/contenido-autonomo';
 const $ = (id) => document.getElementById(id);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -152,8 +187,13 @@ async function refrescar() {
       $('camImg').src = API + '?foto=1&t=' + f.tomada;
     }
     const edad = f ? Date.now() - f.tomada : null;
-    $('camSin').style.display = f && edad < FOTO_VIEJA_MS ? 'none' : 'flex';
+    const vieja = !(f && edad < FOTO_VIEJA_MS);
+    $('camSin').style.display = vieja ? 'block' : 'none';
+    $('cartela').classList.toggle('vieja', vieja && !!f);
     if (f && edad >= FOTO_VIEJA_MS) $('camSin').textContent = 'Cámara sin foto nueva desde las ' + hora(f.tomada) + '. Esperando al AdmiraNeXT01…';
+    if (!f) $('camSin').textContent = 'Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)';
+    pintarPrevios();
+    if (f && f.tomada !== camaraVista && !vieja) { camaraVista = f.tomada; compararCamara(f.tomada); } else pintarCoherencia();
     $('camHora').textContent = f ? 'Foto de las ' + hora(f.tomada) + ' (hace ' + Math.max(0, Math.round(edad / 1000)) + ' s)' : 'Sin foto todavía';
     $('emite').textContent = (estado.pantallas || []).map((p) => {
       const e = estado.emite[p.screen];
@@ -355,6 +395,111 @@ function pintar() {
 }
 for (const th of document.querySelectorAll('th[data-c]')) th.addEventListener('click', () => { orden = { c: th.dataset.c, asc: orden.c === th.dataset.c ? !orden.asc : true }; pintar(); });
 
+// ── Franja inferior: previos de lo que emite cada vertical, cartela y detección de desajuste ──
+const NOMBRE_M = { independiente: 'Independiente', sincro: 'Sincro', extendido: 'Extendido' };
+let camaraVista = 0, camDistintas = 0, ultimaCorr = null, correccionEnCurso = false;
+const previos = {
+  'admiranext05-b': { v: 'v05', pv: 'pv05', modo: 'modo05', pz: 'pz05', col: 0 },
+  'admiranext01-b': { v: 'v01', pv: 'pv01', modo: 'modo01', pz: 'pz01', col: 1 },
+};
+function pintarPrevios() {
+  if (!estado) return;
+  for (const [sc, q] of Object.entries(previos)) {
+    const e = estado.emite && estado.emite[sc];
+    const m = estado.modos && estado.modos[sc];
+    const v = $(q.v), pv = $(q.pv);
+    const ext = !!(m && m.modo === 'extendido');
+    pv.classList.toggle('mitad', ext);
+    pv.classList.toggle('col0', ext && (m.col == null ? q.col : m.col) === 0);
+    pv.classList.toggle('col1', ext && (m.col == null ? q.col : m.col) === 1);
+    const ar = e && e.ar ? e.ar : 9 / 16;
+    // La vertical es 9:16 y el recorte del muro conserva la forma de la pantalla.
+    pv.style.aspectRatio = String(ar);
+    $(q.modo).textContent = 'modo: ' + (m ? NOMBRE_M[m.modo] + (ext ? ' · mitad ' + (((m.col == null ? q.col : m.col) === 0) ? 'izquierda' : 'derecha') : '') : '—');
+    $(q.modo).className = 'modo' + (ext ? ' ext' : '');
+    $(q.pz).textContent = e ? (piezaDe(e.num)?.titulo || e.titulo || 'pieza ' + (e.num || '')) : 'sin dato';
+    if (!e || !e.url) continue;
+    if (v.dataset.url !== e.url) {
+      v.dataset.url = e.url; v.src = e.url; if (e.poster) v.poster = e.poster;
+      v.play().catch(() => {});
+    }
+    // Misma posición que la vertical: tiempo desde que empezó la pieza, en bucle.
+    if (e.desde && v.readyState >= 1) {
+      const dur = v.duration && isFinite(v.duration) ? v.duration : (e.dur || 0);
+      if (dur > 0) {
+        const pos = (((estado.ahora || Date.now()) - e.desde) / 1000) % dur;
+        if (Math.abs(v.currentTime - pos) > 0.7) { try { v.currentTime = pos; } catch {} }
+      }
+    }
+    if (v.paused) v.play().catch(() => {});
+  }
+}
+// Compara en la foto lo que se ve en cada vertical (recortes fijos de la cámara del 01, imagen de 960×540).
+const RECORTE = { izq: [170 / 960, 160 / 540, 337 / 960, 476 / 540], der: [399 / 960, 150 / 540, 577 / 960, 466 / 540] };
+function gris(cx, W, H, r, w, h) {
+  const x0 = Math.round(r[0] * W), y0 = Math.round(r[1] * H), x1 = Math.round(r[2] * W), y1 = Math.round(r[3] * H);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(cx.canvas, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, a = new Float32Array(w * h);
+  let m = 0;
+  for (let i = 0; i < a.length; i++) { a[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; m += a[i]; }
+  m /= a.length; let sd = 0;
+  for (let i = 0; i < a.length; i++) { a[i] -= m; sd += a[i] * a[i]; }
+  sd = Math.sqrt(sd / a.length) + 1e-6;
+  for (let i = 0; i < a.length; i++) a[i] /= sd;
+  return { a, contraste: sd };
+}
+function corr(x, y) { let s = 0; for (let i = 0; i < x.a.length; i++) s += x.a[i] * y.a[i]; return s / x.a.length; }
+async function compararCamara(tomada) {
+  try {
+    const r = await api('?foto=1&t=' + tomada);
+    if (!r.ok) return;
+    const bmp = await createImageBitmap(await r.blob());
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const cx = c.getContext('2d'); cx.drawImage(bmp, 0, 0);
+    const izq = gris(cx, c.width, c.height, RECORTE.izq, 32, 56), der = gris(cx, c.width, c.height, RECORTE.der, 32, 56);
+    const v = corr(izq, der);
+    ultimaCorr = Math.round(v * 100) / 100;
+    // Solo cuenta si las dos pantallas tienen imagen con contraste (si no, alguien delante o pantalla apagada).
+    const modos = estado?.modos || {};
+    const ambosExt = modos['admiranext05-b']?.modo === 'extendido' && modos['admiranext01-b']?.modo === 'extendido';
+    if (izq.contraste > 12 && der.contraste > 12 && !ambosExt) camDistintas = v < 0.2 ? camDistintas + 1 : 0;
+    else if (v >= 0.2) camDistintas = 0;
+  } catch {}
+  pintarCoherencia();
+}
+function pintarCoherencia() {
+  if (!estado) return;
+  const d = desajusteDe({ modos: estado.modos || {}, emite: estado.emite || {}, camaraDistintaSeguidas: camDistintas });
+  const cart = $('cartela');
+  cart.classList.toggle('mal', d.desajuste);
+  if (d.desajuste) {
+    $('desajuste').textContent = '⚠ Desajuste entre las verticales: ' + d.razones.join('; ') + '.';
+    $('coherencia').textContent = '';
+    const b = $('corregir');
+    b.hidden = false;
+    b.disabled = correccionEnCurso || !d.pieza;
+    b.dataset.num = d.pieza || '';
+  } else {
+    $('corregir').hidden = true;
+    const m5 = estado.modos?.['admiranext05-b']?.modo, m1 = estado.modos?.['admiranext01-b']?.modo;
+    $('coherencia').textContent = m5 && m1 ? 'Las dos verticales en ' + NOMBRE_M[m5] + (m5 === m1 ? '' : ' / ' + NOMBRE_M[m1]) : '';
+  }
+}
+$('corregir').onclick = async () => {
+  const num = Number($('corregir').dataset.num);
+  if (!num || correccionEnCurso) return;
+  correccionEnCurso = true; $('corregir').disabled = true;
+  try {
+    const r = await (await postear({ accion: 'corregir', num })).json();
+    $('desajuste').textContent = r.ok ? 'Corrección enviada: loop' + num + ' a las dos verticales (pieza entera en ambas). Comprobando…' : (r.error === 'pronto' ? 'Espera ' + Math.ceil((r.espera || 0) / 1000) + ' s para volver a corregir.' : 'No se pudo enviar la corrección.');
+    filas.push({ hora: Date.now(), modo: 'Corrección', pantalla: 'Vertical 05 + Vertical 01', pieza: piezaDe(num)?.titulo || ('#' + num), acuse: '—', emision: '—', dif: null, resultado: r.ok ? 'loop' + num + ' a las dos' : 'no se pudo', ok: !!r.ok, antes: null, despues: null });
+    pintar();
+  } catch {}
+  camDistintas = 0;
+  setTimeout(() => { correccionEnCurso = false; refrescar(); }, 8000);
+};
+
 async function bucle() {
   while (corriendo) {
     const t0 = Date.now();
@@ -368,7 +513,7 @@ $('parar').onclick = () => { corriendo = false; $('empezar').disabled = false; $
 pintarModo();
 activar(); refrescar();
 setInterval(activar, 45000);
-setInterval(() => { if (!document.hidden) refrescar(); }, 2500);
+setInterval(() => { if (!document.hidden) refrescar(); }, 900);   // ojos remotos a ~1 foto/s (Carlos 16-dic-2026 11:45)
 addEventListener('pagehide', () => { try { navigator.sendBeacon(API, new Blob([JSON.stringify({ accion: 'cerrar' })], { type: 'application/json' })); } catch {} });
 if (new URLSearchParams(location.search).get('auto') === '1') $('empezar').click();
 </script>

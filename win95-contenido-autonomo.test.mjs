@@ -81,3 +81,33 @@ test('cámara: las fotos se guardan y leen primero en R2', () => {
   assert.ok(apiSrc.includes('env.OJOS_R2.put(R2_FOTO'));
   assert.ok(apiSrc.includes('const r2 = await leerFotoR2(env);'));
 });
+
+// Franja inferior, foto más reciente y desajuste entre verticales (Carlos 16-dic-2026 11:41 y 11:45)
+import { modoDesdeOrdenes, desajusteDe } from './win95-contenido-autonomo-lib.mjs';
+test('leerFoto devuelve la foto más reciente de R2, caché o KV', () => {
+  const f = apiSrc.slice(apiSrc.indexOf('async function leerFoto(env)'), apiSrc.indexOf('async function guardarFoto'));
+  assert.ok(!/if \(r2\) return r2;/.test(f));
+  assert.ok(f.includes('f.tomada > m.tomada'));
+});
+test('modo por pantalla según sus órdenes: muralat extendido, playat sincro, loop independiente', () => {
+  const c = (cmd, ts) => ({ cmd, ts });
+  assert.equal(modoDesdeOrdenes([c('muralat-2203-1797417138052-0-2', 1)]).modo, 'extendido');
+  assert.equal(modoDesdeOrdenes([c('muralat-2203-1797417138052-0-2', 1), c('loop2330', 2)]).modo, 'independiente');
+  assert.equal(modoDesdeOrdenes([c('muralat-2203-1797417138052-0-2', 1), c('loop2330', 2), c('playat-2183-1797417825137', 3)]).modo, 'sincro');
+  assert.equal(modoDesdeOrdenes([]), null);
+});
+test('desajuste: una vertical en extendido y la otra en sincro', () => {
+  const d = desajusteDe({ modos: { 'admiranext05-b': { modo: 'extendido' }, 'admiranext01-b': { modo: 'sincro' } } });
+  assert.equal(d.desajuste, true);
+  assert.match(d.razones[0], /Vertical 05 sigue en Extendido/);
+  assert.equal(desajusteDe({ modos: { 'admiranext05-b': { modo: 'sincro' }, 'admiranext01-b': { modo: 'sincro' } } }).desajuste, false);
+  assert.equal(desajusteDe({ modos: { 'admiranext05-b': { modo: 'sincro' }, 'admiranext01-b': { modo: 'sincro' } }, camaraDistintaSeguidas: 3 }).desajuste, true);
+});
+test('página: cartela en la franja inferior entre los previos, sin cartel en medio de la cámara', () => {
+  assert.ok(!pagSrc.includes('<div class="sin" id="camSin">Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)</div>\n      <span class="lado izq"'));
+  assert.ok(!/<div class="cam" id="cam">[\s\S]*?id="camSin"[\s\S]*?<span class="lado izq"/.test(pagSrc));
+  const fr = pagSrc.indexOf('class="franja"');
+  assert.ok(fr > 0 && pagSrc.indexOf('id="pv05"') > fr && pagSrc.indexOf('id="camSin"') > pagSrc.indexOf('id="pv05"') && pagSrc.indexOf('id="pv01"') > pagSrc.indexOf('id="camSin"'));
+  assert.ok(pagSrc.includes('id="corregir"'));
+  assert.ok(apiSrc.includes("b.accion === 'corregir'"));
+});

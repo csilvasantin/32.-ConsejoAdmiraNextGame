@@ -79,6 +79,12 @@ export function emisionDe(raw) {
     titulo: String(it.title || '').slice(0, 120),
     desde: Number(it.startedAt) || null,
     latido: Number(it.ts) || null,
+    // Para el previo de la franja inferior: el mismo vídeo, su proporción y su duración.
+    url: typeof it.url === 'string' && /^https:\/\//.test(it.url) ? it.url : null,
+    tipo: String(it.type || ''),
+    ar: Number(it.ar) > 0 ? Number(it.ar) : null,
+    dur: Number(it.dur) > 0 ? Number(it.dur) : null,
+    poster: typeof it.poster === 'string' && /^https:\/\//.test(it.poster) ? it.poster : null,
   };
 }
 
@@ -121,4 +127,54 @@ export function ordenarFilas(filas, col, asc) {
     else r = String(a == null ? '' : a).localeCompare(String(b == null ? '' : b), 'es', { numeric: true });
     return asc ? r : -r;
   });
+}
+
+/**
+ * Modo de una vertical según las órdenes que recibió (api.admira.store/locations/cmd), en orden:
+ *   muralat-N-T-col-cols → extendido (enseña la columna col de cols)
+ *   playat-…             → sincro (pieza entera, arranque común). Desde admira-tv r13 playat también quita el muro.
+ *   loopN / playN        → independiente (pieza entera)
+ * Devuelve null si no hay ninguna orden de contenido en el historial.
+ */
+export function modoDesdeOrdenes(cmds) {
+  const lista = Array.isArray(cmds) ? cmds : (cmds && Array.isArray(cmds.commands) ? cmds.commands : []);
+  let modo = null;
+  for (const c of lista.slice().sort((a, b) => (Number(a && a.ts) || 0) - (Number(b && b.ts) || 0))) {
+    const cmd = String((c && c.cmd) || '').replace(/^\//, '').trim().toLowerCase();
+    const m = /^muralat-([1-9]\d{0,5})-(\d{13})-([0-7])-([1-8])$/.exec(cmd);
+    if (m) { modo = { modo: 'extendido', num: Number(m[1]), col: Number(m[3]), cols: Number(m[4]), desde: (Number(c.ts) || 0) * 1000, cmd }; continue; }
+    if (/^playat-[1-9]\d{0,5}-\d{13}/.test(cmd)) { modo = { modo: 'sincro', num: Number(cmd.split('-')[1]), col: null, cols: null, desde: (Number(c.ts) || 0) * 1000, cmd }; continue; }
+    if (/^(?:loop|play)\d+$/.test(cmd) || cmd === 'generico' || cmd === 'volver-generico') {
+      const n = /^(?:loop|play)(\d+)$/.exec(cmd);
+      modo = { modo: 'independiente', num: n ? Number(n[1]) : null, col: null, cols: null, desde: (Number(c.ts) || 0) * 1000, cmd };
+    }
+  }
+  return modo;
+}
+
+const NOMBRE = { independiente: 'Independiente', sincro: 'Sincro', extendido: 'Extendido' };
+
+/**
+ * Desajuste entre las dos verticales. modos: {screen: modoDesdeOrdenes(...)}; emite: {screen: emisionDe(...)};
+ * camara: { corr, izqMitad, derMitad } o null (parecido entre las dos pantallas en la foto, y de cada una con su mitad).
+ * Hay desajuste si una está en extendido y la otra no, si emiten piezas distintas, o si el modo dice lo mismo pero
+ * la cámara ve encuadres claramente distintos en varias fotos seguidas.
+ */
+export function desajusteDe({ modos = {}, emite = {}, camaraDistintaSeguidas = 0 } = {}) {
+  const a = modos['admiranext05-b'] || null, b = modos['admiranext01-b'] || null;
+  const ea = emite['admiranext05-b'] || null, eb = emite['admiranext01-b'] || null;
+  const razones = [];
+  if (a && b && (a.modo === 'extendido') !== (b.modo === 'extendido')) {
+    const ext = a.modo === 'extendido' ? 'Vertical 05' : 'Vertical 01';
+    const otra = a.modo === 'extendido' ? b : a;
+    razones.push(ext + ' sigue en Extendido (enseña solo su mitad) y la ' + (a.modo === 'extendido' ? 'Vertical 01' : 'Vertical 05') + ' está en ' + NOMBRE[otra.modo]);
+  } else if (a && b && a.modo !== b.modo) {
+    razones.push('Vertical 05 en ' + NOMBRE[a.modo] + ' y Vertical 01 en ' + NOMBRE[b.modo]);
+  }
+  if (ea && eb && ea.num && eb.num && ea.num !== eb.num && !(a && b && a.modo === 'independiente' && b.modo === 'independiente')) {
+    razones.push('emiten piezas distintas: Vertical 05 #' + ea.num + ', Vertical 01 #' + eb.num);
+  }
+  if (!razones.length && camaraDistintaSeguidas >= 3) razones.push('las órdenes dicen el mismo modo, pero la cámara ve encuadres distintos en las dos verticales');
+  const pieza = (eb && eb.num) || (ea && ea.num) || (b && b.num) || (a && a.num) || null;
+  return { desajuste: razones.length > 0, razones, pieza, modos: { 'admiranext05-b': a ? a.modo : null, 'admiranext01-b': b ? b.modo : null } };
 }

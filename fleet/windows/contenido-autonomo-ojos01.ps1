@@ -1,8 +1,8 @@
 # AdmiraNeXT01 · Ojos remotos de la demo «Contenido autónomo» de Win95 (Carlos 16-dic-2026, t1334u).
 #
 # Pregunta cada 5 s a www.admira.live (/api/win95/contenido-autonomo) si alguien tiene la demo abierta. Solo entonces
-# abre la cámara Creative Live! Cam Sync con ffmpeg OCULTO (sin ventana, sin foco), que deja una foto cada ~3 s en un
-# fichero local, y la sube. Al cerrarse la demo (o pasar 2 min sin renovar) cierra ffmpeg y suelta la cámara.
+# abre la cámara Creative Live! Cam Sync con ffmpeg OCULTO (sin ventana, sin foco), que deja una foto cada ~1 s en un
+# fichero local, y la sube en cuanto aparece. Al cerrarse la demo (o pasar 2 min sin renovar) cierra ffmpeg y suelta la cámara.
 # Entra con la llave de DISPOSITIVO de este PC (C:\ProgramData\AdmiraNeXT\dispositivo.key): se lee en local, solo viaja en
 # el cuerpo de un POST a /puerta/dispositivo y la cookie vive solo en memoria. No se registra nada secreto.
 # Nunca toca admira.exe, player.html, :8765, :4749, estado.json ni ADmira.lnk; no abre ventanas sobre los players.
@@ -67,8 +67,8 @@ $script:Proc = $null
 function CamaraOn {
   if ($script:Proc -and -not $script:Proc.HasExited) { return }
   Remove-Item $Foto -ErrorAction SilentlyContinue
-  # Una foto cada 3 s, 960 px, sin metadatos; sobrescribe siempre el mismo fichero.
-  $a = '-hide_banner -loglevel error -f dshow -i "' + $Cam + '" -vf "fps=1/3,scale=960:-2" -q:v 6 -map_metadata -1 -flags +bitexact -update 1 -y "' + $Foto + '"'
+  # Una foto cada 1 s (Carlos 16-dic-2026 11:45), 960 px, sin metadatos; sobrescribe siempre el mismo fichero.
+  $a = '-hide_banner -loglevel error -f dshow -i "' + $Cam + '" -vf "fps=1,scale=960:-2" -q:v 6 -map_metadata -1 -flags +bitexact -update 1 -y "' + $Foto + '"'
   $script:Proc = Start-Process -FilePath $Ff -ArgumentList $a -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $Tmp 'ffmpeg.log')
   L 'camara encendida (demo abierta)'
 }
@@ -99,5 +99,5 @@ while ($true) {
     } else { CamaraOff }
   } catch { L ("error: " + $_.Exception.Message) }
   if ($UnaVez) { break }
-  Start-Sleep -Milliseconds 1000
+  Start-Sleep -Milliseconds 250   # revisa el fichero 4 veces por segundo para subir cada foto nueva en cuanto aparece
 }

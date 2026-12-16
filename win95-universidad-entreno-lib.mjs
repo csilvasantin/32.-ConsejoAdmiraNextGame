@@ -18,6 +18,8 @@ import { HASHTAGS_CONSEJEROS, tagConsejero, expertiseDe } from './win95-emision-
 export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado, HASHTAGS_CONSEJEROS, tagConsejero };
 export { TAGS_ENTRENO_CONSEJERO, tagEntrenoConsejero } from './win95-entrenar-lib.mjs';
 export { EXPERTISE_CONSEJEROS, expertiseDe, guardarExpertise, CLAVE_EXPERTISE, EXPERTISE_MAX } from './win95-emision-lib.mjs?v=20261210-entreno';
+/* Consejero que aprende (Carlos, 16-dic-2026): tercer contenido del Entreno (#consejero<Nombre> → lo ya suyo → los últimos del Stock). */
+export * as Aprende from './win95-consejero-aprende-lib.mjs?v=20261216-aprende';
 export const DEMO_ENTRENO_LABEL = 'Demo Ventiladores · Entreno';
 export const CLAVE_CONSEJERO = 'admira.universidadEntreno.consejero';
 /** Modo de la Demo Ventiladores unificada (Consejo | Entreno), recordado en localStorage. */
@@ -328,7 +330,7 @@ export function ordenarInferior(filas, key, dir = 1) {
    lleva su retrato de siempre y los otros 6 llevan, cada uno, la ficha de SU número (ventilador 2 → ficha 2 … ventilador 7 → ficha 7),
    en el orden de categorías de abajo. Si el consejero va a otro ventilador, ese queda libre para su ficha y el del consejero no lleva ficha.
    Consejero sin fichas todavía: sigue con su playlist por hashtag (vídeos), como hasta ahora. ── */
-export const CONTENIDOS_ENTRENO = Object.freeze(['fichas', 'videos']);
+export const CONTENIDOS_ENTRENO = Object.freeze(['fichas', 'videos', 'aprende']);
 export const CLAVE_CONTENIDO = 'admira:ventiladores:entreno-contenido';
 export const CATEGORIAS_FICHAS = Object.freeze({
   2: 'Quién es', 3: 'Principios', 4: 'Cómo decide', 5: 'Su filtro', 6: 'En el Consejo', 7: 'Para mejorar',
@@ -436,6 +438,7 @@ export function tieneFichas(consejero) { return fichasDe(consejero).length > 0; 
 /** Contenido efectivo (Carlos, 14-dic-2026, t172u): mandan los vídeos #entreno<Nombre>. Las fichas solo entran si el
  *  consejero no tiene ningún vídeo (reserva), o si se eligen a mano y las tiene. nVideos = vídeos leídos (null = aún sin leer → vídeos). */
 export function contenidoEntreno(consejero, elegido, nVideos = null) {
+  if (elegido === 'aprende' && consejero && consejero.persona) return 'aprende'; /* 16-dic-2026: lo elegido a mano (o la demo «Consejero …») */
   if (elegido === 'fichas' && tieneFichas(consejero)) return 'fichas';
   if (nVideos === 0 && tieneFichas(consejero)) return 'fichas';
   return 'videos';

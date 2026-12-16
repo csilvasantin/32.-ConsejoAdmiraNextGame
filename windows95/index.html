@@ -3598,7 +3598,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <label for="ueMaquina">Ventiladores de</label><select id="ueMaquina"><option value="01">AdmiraNeXT01 · Leyendas</option><option value="05">AdmiraNeXT05 · Coetáneos</option></select>
           <span class="ue-tag" id="ueTag">#csilva</span>
         </div>
-        <div class="ue-fila" id="ueContenidoFila"><span>En los otros 6</span><span class="ue-nums" id="ueContenido" role="radiogroup" aria-label="Contenido de los otros 6 ventiladores"><button class="btn" type="button" data-contenido="fichas" role="radio" title="Fichas de entreno: información del consejero para entrenar y mejorar (quién es, principios, cómo decide, su filtro, en el Consejo, para mejorar)">Fichas (solo si no hay vídeos)</button><button class="btn" type="button" data-contenido="videos" role="radio" title="Vídeos del Stock con #entreno<Nombre> (#entrenoJobs, #entrenoWoz…): si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo">Vídeos #entreno</button></span><span class="vd-modo-txt" id="ueContenidoTxt"></span></div>
+        <div class="ue-fila" id="ueContenidoFila"><span>En los otros 6</span><span class="ue-nums" id="ueContenido" role="radiogroup" aria-label="Contenido de los otros 6 ventiladores"><button class="btn" type="button" data-contenido="fichas" role="radio" title="Fichas de entreno: información del consejero para entrenar y mejorar (quién es, principios, cómo decide, su filtro, en el Consejo, para mejorar)">Fichas (solo si no hay vídeos)</button><button class="btn" type="button" data-contenido="videos" role="radio" title="Vídeos del Stock con #entreno<Nombre> (#entrenoJobs, #entrenoWoz…): si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo">Vídeos #entreno</button><button class="btn" type="button" data-contenido="aprende" role="radio" title="El consejero aprende: primero lo del Stock con #consejero&lt;Nombre&gt; o #consejero&lt;Apellido&gt; (#consejeroJobs, #consejeroWalt…), después lo que ya era suyo y, si falta, los últimos vídeos del Stock. Cada minuto mira si hay nuevos con su hashtag y los pone en lugar de uno que no lo lleva">Aprende #consejero</button></span><span class="vd-modo-txt" id="ueContenidoTxt"></span></div>
         <div class="ue-fila">
           <span>Consejero en el ventilador</span><span class="ue-nums" id="ueFans" role="radiogroup" aria-label="Ventilador del consejero"></span>
           <span class="vd-modo-txt">o clic en la lista</span>
@@ -14598,6 +14598,7 @@ function openStartDemo(d){
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
+  if(d.action==='consejero-aprende'){ openConsejeroAprende(d); return; } /* demo «Consejero Jobs», «Consejero Disney»… (16-dic-2026) */
   if(d.action==='demo-universidad-entreno'){ openDemoVentiladores('entreno'); return; } /* acción antigua: abre la unificada en modo Entreno */
   if(d.action==='demo-pan'){ openDemoPan(); return; }
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
@@ -14961,7 +14962,7 @@ function vgEscena(clave){
   var m=vdMaquinas().filter(function(x){ return x.clave===clave; })[0];
   return m?V.escenaDemo(m,null):null;
 }
-function vgEtiqueta(){ return VD.modo==='entreno'?('Entreno'+(ueEsFichas()?' · fichas':'')+' · '+(UE.consejero?UE.consejero.persona+' · V'+UE.ventilador:'')):'Consejo'; }
+function vgEtiqueta(){ return VD.modo==='entreno'?('Entreno'+(ueEsFichas()?' · fichas':(ueEsAprende()?' · aprende':''))+' · '+(UE.consejero?UE.consejero.persona+' · V'+UE.ventilador:'')):'Consejo'; }
 function vgEstadoTxt(){
   var s=qs('#vgEstado'); if(!s) return;
   var e=VG.estado[VG.clave], nom=VG.clave==='05'?'AdmiraNeXT05':'AdmiraNeXT01';
@@ -15167,7 +15168,7 @@ function vdRefrescar(){
 /* Modo de la ventana (Consejo | Entreno): se recuerda en localStorage; un solo Activar / Desactivar, un solo pase «consejo». */
 var VD_MODOS={
   consejo:{txt:'Un consejero en cada ventilador',intro:'Un consejero en cada ventilador: las <b>Leyendas</b> en el superordenador de AdmiraNeXT01 y los <b>Coetáneos</b> en el de AdmiraNeXT05. «Desactivar» devuelve a los ventiladores lo que tenían antes de activarla.'},
-  entreno:{txt:'Un consejero + sus fichas de entreno',intro:'El <b>consejero</b> aparece en el <b>ventilador</b> que elijas (1 por defecto, el que está solo) y los otros <b>6</b> reproducen los vídeos del Stock con su etiqueta <b>#entreno</b> (#entrenoJobs, #entrenoWoz…). Si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo. Sin vídeos, fichas de entreno de reserva. Leyendas en AdmiraNeXT01, Coetáneos en AdmiraNeXT05. <b>Desactivar</b> devuelve la playlist anterior.'}
+  entreno:{txt:'Un consejero + sus fichas de entreno',intro:'El <b>consejero</b> aparece en el <b>ventilador</b> que elijas (1 por defecto, el que está solo) y los otros <b>6</b> reproducen los vídeos del Stock con su etiqueta <b>#entreno</b> (#entrenoJobs, #entrenoWoz…). Si hay menos de 6 se repiten; si hay más, cada ventilador pasa al siguiente al acabar su vídeo. Sin vídeos, fichas de entreno de reserva. Con <b>Aprende</b> (o la demo <b>Consejero Jobs</b> de Documentos) van primero los contenidos con <b>#consejero</b>&lt;Nombre&gt; (#consejeroJobs, #consejeroWalt…), luego lo que ya era suyo y, si falta, los últimos del Stock; cada minuto entra lo nuevo con su hashtag. Leyendas en AdmiraNeXT01, Coetáneos en AdmiraNeXT05. <b>Desactivar</b> devuelve la playlist anterior.'}
 };
 function vdModoGuardado(){ var L=ueLib(); try{ var v=localStorage.getItem(L?L.CLAVE_MODO:'admira:ventiladores:modo'); return L?L.leerModo(v):(v==='entreno'?'entreno':'consejo'); }catch(_){ return 'consejo'; } }
 function vdModoAplicar(){
@@ -15203,7 +15204,7 @@ function openDemoVentiladores(modo){
 /* Modo Entreno (Carlos 10-dic-2026), dentro de la misma ventana de la Demo Ventiladores: un consejero en cualquiera de los 7 ventiladores
    (el 1 por defecto) y los otros 6 reproducen su playlist de admira.tv por hashtag. Datos y escenas en win95-universidad-entreno-lib.mjs;
    comparte con el modo Consejo el pase «consejo» (vdPase), los POST /demo (vdMandar), el estado (vdStatus) y el botón Activar / Desactivar. */
-var UE={wired:false,piezas:[],resultado:null,ronda:0,activo:false,timer:null,consejero:null,maquinaClave:null,ventilador:1,rejilla:false,contenido:null,contenidoElegido:null};
+var UE={wired:false,piezas:[],resultado:null,ronda:0,activo:false,timer:null,consejero:null,maquinaClave:null,ventilador:1,rejilla:false,contenido:null,contenidoElegido:null,huecos:[],aprende:null,aprTimer:null,aprLeyendo:null,aprEnviados:null,aprPendiente:false};
 function ueLib(){ return window.Win95Entreno||null; }
 function ueStatus(t){ vdStatus(t); }
 function ueGuardado(){ try{ return JSON.parse(localStorage.getItem(ueLib().CLAVE_CONSEJERO)||'null')||{}; }catch(_){ return {}; } }
@@ -15216,8 +15217,9 @@ function ueContenido(){ var L=ueLib(); if(!L||!L.contenidoEntreno) return 'video
 function ueEsFichas(){ return ueContenido()==='fichas'; }
 function ueElegirContenido(v){
   var L=ueLib(); if(!L) return;
-  UE.contenidoElegido=(v==='videos'||v==='fichas')?v:null;
+  UE.contenidoElegido=(v==='videos'||v==='fichas'||v==='aprende')?v:null;
   try{ if(UE.contenidoElegido) localStorage.setItem(L.CLAVE_CONTENIDO,UE.contenidoElegido); }catch(_){}
+  if(UE.contenidoElegido!=='aprende') uaParar();
   uePintar(); vgSync();
   if(ueEsFichas()) ueStatus(L.textoFichas(UE.consejero,UE.ventilador)+' Se envía al pulsar Activar.');
   else ueLeer();
@@ -15225,7 +15227,8 @@ function ueElegirContenido(v){
 function uePintarContenido(){
   var L=ueLib(); if(!L||!UE.consejero) return;
   var c=ueContenido(), tiene=L.tieneFichas(UE.consejero);
-  qsa('#ueContenido .btn').forEach(function(b){ var v=b.getAttribute('data-contenido'), on=v===c; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); b.disabled=(v==='fichas'&&!tiene); });
+  qsa('#ueContenido .btn').forEach(function(b){ var v=b.getAttribute('data-contenido'), on=v===c; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); b.disabled=(v==='fichas'&&!tiene)||(v==='aprende'&&!L.Aprende); });
+  if(c==='aprende'){ var ta=qs('#ueContenidoTxt'), A=uaLib(); if(ta&&A) ta.textContent=A.textoHashtags(UE.consejero.persona)+' → lo ya suyo → los últimos del Stock · mira cada '+A.INTERVALO_SEG+' s'+(UE.aprTimer?' (aprendiendo)':''); return; }
   var t=qs('#ueContenidoTxt'); if(t) var te=L.tagEntrenoConsejero?L.tagEntrenoConsejero(UE.consejero.hashtag):'';
   t.textContent=c==='fichas'?(ueNVideos()===0?'sin vídeos #'+te+': fichas de reserva (quién es, principios, cómo decide, su filtro, en el Consejo, para mejorar)':'6 fichas: quién es, principios, cómo decide, su filtro, en el Consejo, para mejorar'):('vídeos del Stock con #'+te+(UE.piezas.length&&UE.resultado&&UE.resultado.fuente==='hashtag'?' (aún ninguno: playlist #'+UE.consejero.hashtag+')':''));
 }
@@ -15245,6 +15248,7 @@ function ueRellenarConsejeros(){
 }
 function ueElegir(persona,maquina,ventilador){
   var L=ueLib(); if(!L) return;
+  if(UE.consejero&&UE.consejero.persona!==persona) uaParar();
   UE.consejero=L.consejeroEntreno(persona);
   UE.maquinaClave=maquina||L.maquinaDe(UE.consejero).clave;
   if(ventilador!==undefined) UE.ventilador=L.ventiladorValido(ventilador);
@@ -15260,11 +15264,22 @@ function ueElegir(persona,maquina,ventilador){
 }
 function ueElegirVentilador(n){
   var L=ueLib(); if(!L||!UE.consejero) return;
+  if(UE.aprTimer&&L.ventiladorValido(n)!==UE.ventilador) uaParar();
   UE.ventilador=L.ventiladorValido(n); UE.ronda=0; ueGuardar(); uePintar(); vtPintar(); vgSync();
   ueStatus(UE.consejero.persona+' irá al ventilador '+UE.ventilador+' de '+ueMaquinaObj().nombre+'; los otros 6 reproducen #'+UE.consejero.hashtag+'. Se envía al pulsar Activar'+(UE.activo?' (pulsa Activar para moverlo)':'')+'.');
 }
 function ueFilas(){
   var L=ueLib(), c=UE.consejero, fans=L.ventiladoresContenido(c,UE.ventilador), rep=L.repartir(UE.piezas,fans.length,UE.ronda), filas=[];
+  if(ueEsAprende()&&uaLib()){
+    var A=uaLib(), repA=L.repartir(UE.huecos.filter(Boolean),fans.length,0);
+    L.VENTILADORES.forEach(function(n){
+      if(c.retrato&&n===UE.ventilador){ filas.push({n:n,principal:true,img:c.img,txt:c.persona+' ('+(c.rol||'consejero')+') · retrato'}); return; }
+      var p=repA[fans.indexOf(n)];
+      if(p) filas.push({n:n,txt:A.origenTxt(p)+' · '+(p.titulo||('pieza '+p.id)),tipo:p.tipo});
+      else filas.push({n:n,vacio:true,img:c.img,txt:UE.aprende?'sin contenidos · repite el retrato':'leyendo el Stock…'});
+    });
+    return filas;
+  }
   if(ueEsFichas()&&L.repartoFichas){
     L.repartoFichas(c,UE.ventilador).forEach(function(x){
       if(x.principal){ filas.push({n:x.n,principal:true,img:c.img,txt:c.persona+' ('+(c.rol||'consejero')+') · retrato'}); return; }
@@ -15320,6 +15335,7 @@ function uePintar(){
 }
 function ueLeer(silencio){
   var L=ueLib(); if(!L||!UE.consejero) return Promise.resolve();
+  if(ueEsAprende()) return uaLeer(silencio);
   var c=UE.consejero;
   if(silencio!==true) ueStatus('Leyendo la playlist #'+c.hashtag+' de admira.tv…');
   return fetch(L.URL_EMISION+encodeURIComponent(c.hashtag),{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
@@ -15335,6 +15351,7 @@ function ueLeer(silencio){
 function ueEscena(m,est){
   var L=ueLib(), actual=est&&est.deseado&&est.deseado.escena;
   if(ueEsFichas()&&L.escenaFichas) return L.escenaFichas(m,UE.consejero,actual,UE.ventilador);
+  if(ueEsAprende()) return L.escenaEntreno(m,UE.consejero,UE.huecos.filter(Boolean),0,actual,UE.ventilador);
   return L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,actual,UE.ventilador);
 }
 function ueActivar(){
@@ -15348,7 +15365,8 @@ function ueActivar(){
       var previo=vdPrevio(), yaDemo=!!(est&&est.demo&&est.demo.activa);
       var antes=est&&est.deseado&&est.deseado.escena;
       if(!yaDemo&&!L.esEntreno(m,antes,c)){ previo=L.guardarPrevio(previo,m,antes); previo.at=Date.now(); vdGuardar(previo); }
-      ueStatus('Enviando el entreno de '+c.persona+(ueEsFichas()?' con sus fichas':'')+' (ventilador '+UE.ventilador+') a '+m.nombre+'…');
+      ueStatus('Enviando el entreno de '+c.persona+(ueEsFichas()?' con sus fichas':(ueEsAprende()?' (aprende)':''))+' (ventilador '+UE.ventilador+') a '+m.nombre+'…');
+      if(ueEsAprende()&&uaLib()) UE.aprEnviando=uaLib().idsHuecos(UE.huecos).join(',');
       return vdMandar(m,{accion:'activar',escena:ueEscena(m,est)},pase);
     });
   }).then(function(r){
@@ -15356,6 +15374,10 @@ function ueActivar(){
     return vdEstadoDe(r.m).then(function(est){
       var cf=V.confirmaEstado('activar',est); fila.aplicada=cf.aplicada;
       UE.activo=!!r.ok;
+      if(ueEsAprende()&&uaLib()){
+        if(r.ok){ UE.aprEnviados=UE.aprEnviando; UE.aprPendiente=false; uaArrancar(); }
+        ueStatus(V.textoAplicada('activar',[fila])+' · '+uaLib().textoAprende(c.persona,UE.huecos)); uePintarContenido(); return;
+      }
       ueStatus(V.textoAplicada('activar',[fila])+(ueEsFichas()?' · '+L.textoFichas(c,UE.ventilador):((UE.piezas.length>6?' · rotando cada '+L.ROTACION_SEG+' s':'')+(UE.piezas.length?'':' · '+L.textoContenidos(c,UE.resultado)))));
         });
   },function(e){ ueStatus('No se pudo activar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
@@ -15375,7 +15397,81 @@ function ueArrancarRotacion(){
   var L=ueLib(); uePararRotacion();
   if(UE.activo&&UE.piezas.length>6) UE.timer=setInterval(ueRotar,L.ROTACION_SEG*1000);
 }
-function uePararRotacion(){ if(UE.timer){ clearInterval(UE.timer); UE.timer=null; } }
+function uePararRotacion(){ if(UE.timer){ clearInterval(UE.timer); UE.timer=null; } uaParar(); }
+/* ── Consejero que aprende (Carlos 16-dic-2026, Morfeo): «el consejero en el ventilador 1 y los otros 6 con contenidos relativos a él;
+   si no los tenemos identificados, los 6 últimos, y a medida que haya nuevos con #consejeroWalt, #consejeroDisney… los vamos sustituyendo».
+   Lógica pura en win95-consejero-aprende-lib.mjs (L.Aprende); el Stock se lee por /api/win95/emision?lista=aprende. Tras Activar, cada
+   INTERVALO_SEG se relee y, si cambia algún hueco, se manda la escena nueva (solo cambia el ventilador sustituido). Corre mientras la
+   ventana esté abierta (también minimizada) y el pase «consejo» de admira.store (1 h) sea válido; si caduca, avisa y espera a Activar. ── */
+function uaLib(){ var L=ueLib(); return (L&&L.Aprende)||null; }
+function ueEsAprende(){ return !!uaLib()&&ueContenido()==='aprende'; }
+function uaGuardado(persona){ var A=uaLib(); if(!A) return {relleno:[],huecos:[]}; var raw=null; try{ raw=JSON.parse(localStorage.getItem(A.CLAVE_APRENDE)||'null'); }catch(_){} return A.leerAprende(raw,persona); }
+function uaGuardar(persona,calc){ var A=uaLib(); if(!A) return; try{ localStorage.setItem(A.CLAVE_APRENDE,JSON.stringify(A.guardable(persona,calc))); }catch(_){} }
+function uaOlvidar(){ var A=uaLib(); if(!A) return; try{ localStorage.removeItem(A.CLAVE_APRENDE); }catch(_){} UE.huecos=[]; UE.aprende=null; UE.aprEnviados=null; }
+function uaLeer(silencio){
+  var A=uaLib(); if(!A||!UE.consejero) return Promise.resolve(null);
+  var c=UE.consejero, g=uaGuardado(c.persona);
+  if(silencio!==true) ueStatus('Leyendo en el Stock lo de '+A.textoHashtags(c.persona)+' y lo que ya es de '+c.persona+'…');
+  var url=A.URL_APRENDE+encodeURIComponent(c.hashtag)+(g.relleno.length?'&conservar='+encodeURIComponent(g.relleno.join(',')):'');
+  var p=fetch(url,{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'respuesta no válida'}; }).then(function(d){ if(!r.ok&&d&&d.ok!==false) d.ok=false; if(!r.ok&&d&&!d.error) d.error='error '+r.status; return d; }); },
+          function(){ return {ok:false,error:'sin red'}; })
+    .then(function(d){
+      if(c!==UE.consejero||!ueEsAprende()) return null;
+      if(!d||d.ok===false){
+        if(silencio!==true||!UE.huecos.length) ueStatus('No se pudo leer el Stock para '+c.persona+' ('+(d&&d.error==='sesion'?'hace falta sesión en admira.live':((d&&d.error)||'sin red'))+').');
+        return null;
+      }
+      var antes=UE.huecos.slice(), calc=A.calcular(d,g);
+      UE.aprende=d; UE.resultado={ok:true,total:calc.huecos.filter(Boolean).length,fuente:'aprende'};
+      UE.huecos=calc.huecos; UE.piezas=calc.huecos.filter(Boolean); UE.ronda=0;
+      uaGuardar(c.persona,calc);
+      uePintar(); vtPintar(); vgSync();
+      if(silencio!==true) ueStatus(A.textoAprende(c.persona,UE.huecos)+(UE.activo&&UE.aprTimer?'':' Se envía al pulsar Activar.'));
+      return {antes:antes,ahora:UE.huecos,cambios:A.sustituciones(antes,UE.huecos)};
+    });
+  UE.aprLeyendo=p; p.then(function(){ if(UE.aprLeyendo===p) UE.aprLeyendo=null; });
+  return p;
+}
+function uaTick(){
+  var L=ueLib(), A=uaLib();
+  if(!L||!A||!UE.activo||!UE.consejero||!ueEsAprende()||VD.modo!=='entreno'){ uaParar(); return; }
+  if(VD.busy) return;
+  var c=UE.consejero;
+  uaLeer(true).then(function(res){
+    if(!res||!UE.activo||c!==UE.consejero||!ueEsAprende()||!UE.aprTimer) return;
+    var ids=A.idsHuecos(UE.huecos).join(',');
+    if(ids===UE.aprEnviados) return;
+    var txt=A.textoSustitucion(res.cambios,L.ventiladoresContenido(c,UE.ventilador))||A.textoAprende(c.persona,UE.huecos);
+    if(!(VD.pase&&VD.exp*1000>Date.now()+30000)){
+      UE.aprPendiente=true;
+      ueStatus(c.persona+' ha aprendido algo nuevo ('+txt+'), pero el pase de admira.store ha caducado: pulsa Activar para mandarlo a los ventiladores.');
+      return;
+    }
+    var m=ueMaquinaObj();
+    vdMandar(m,{accion:'activar',escena:L.escenaEntreno(m,c,UE.huecos.filter(Boolean),0,null,UE.ventilador)},VD.pase).then(function(r){
+      if(r.ok){ UE.aprEnviados=ids; UE.aprPendiente=false; }
+      ueStatus(r.ok?(c.persona+' aprende ✓ '+txt):('No se pudo mandar lo nuevo de '+c.persona+' a '+m.nombre+' ('+L.motivoFallo(r)+')'));
+    });
+  });
+}
+function uaArrancar(){ var A=uaLib(); if(UE.aprTimer){ clearInterval(UE.aprTimer); UE.aprTimer=null; } if(A) UE.aprTimer=setInterval(uaTick,A.INTERVALO_SEG*1000); }
+function uaParar(){ if(UE.aprTimer){ clearInterval(UE.aprTimer); UE.aprTimer=null; if(UE.consejero) uePintarContenido(); } }
+/* Demo «Consejero <Nombre>» de Inicio > Documentos (win95-demos-lib.mjs, action consejero-aprende): al elegirla empieza a aprender sola. */
+function openConsejeroAprende(d){
+  var L=ueLib(), D=window.Win95Demos, spec=(D&&typeof D.demoById==='function'&&D.demoById(d&&d.id))||d||{}, persona=spec.persona||(d&&d.persona);
+  if(!persona) return;
+  if(!L||!L.Aprende){ window.addEventListener('win95-demo-entreno-ready',function una(){ window.removeEventListener('win95-demo-entreno-ready',una); openConsejeroAprende(d); }); return; }
+  /* El pase de admira.store se pide ya, dentro del clic: si se pidiera después de leer el Stock, el navegador bloquearía su ventana. */
+  var pase=vdPase();
+  uaParar(); uaOlvidar();
+  UE.contenidoElegido='aprende'; try{ localStorage.setItem(L.CLAVE_CONTENIDO,'aprende'); }catch(_){}
+  openDemoVentiladores('entreno');
+  ueElegir(persona,spec.maquina||null,1);
+  var lectura=UE.aprLeyendo||uaLeer(true);
+  ueStatus(persona+' empieza a aprender: pidiendo el pase de admira.store y leyendo el Stock…');
+  Promise.all([pase,lectura]).then(function(){ ueActivar(); },function(e){ ueStatus('No se pudo empezar a aprender: '+(e&&e.message||e)+'. Pulsa Activar para reintentarlo.'); });
+}
 function ueDesactivar(){
   var L=ueLib(), V=vdLib(); if(!L||!V||VD.busy) return;
   var m=ueMaquinaObj(), previo=vdPrevio();
@@ -15412,7 +15508,7 @@ document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.
 function ueIniciar(){
   var L=ueLib(); if(!L||UE.consejero) return;
   var g=L.leerEntreno(ueGuardado());
-  var ce=ueContenidoLeido(); UE.contenidoElegido=(ce==='videos'||ce==='fichas')?ce:null;
+  var ce=ueContenidoLeido(); UE.contenidoElegido=(ce==='videos'||ce==='fichas'||ce==='aprende')?ce:null;
   ueElegir(g.persona,g.maquina,g.ventilador);
 }
 /* Conversaciones (Carlos 3-dic-2026 · t158u): la carpeta que antes era «Sin publicar». Edita el guion de la
@@ -18991,7 +19087,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261216-autonomo';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261216-consejero';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
@@ -19016,7 +19112,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261215-fichas-entreno';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-aprende';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

@@ -74,6 +74,26 @@ export function hashtagsAprende(persona) {
   if (partes.length > 1) add(PREFIJO + partes.map(mayus).join(''));
   return out;
 }
+/**
+ * Universidad › Entrenos (Carlos, 16-dic-2026: «para organizar mejor la demo creamos otra carpeta que sea Universidad y
+ * dentro Entrenos con los diferentes consejeros»): un «Consejero <Nombre>» por consejero del Consejo, en el orden de
+ * HASHTAGS_CONSEJEROS (un consejero nuevo allí sale aquí solo). Nombre corto el de su #entreno (Jobs, Woz, Disney…).
+ * Todos en los ventiladores del AdmiraNeXT05, donde se entrena ahora (en la ventana se puede elegir otro equipo).
+ */
+export const MAQUINA_ENTRENO = '05';
+export function entrenos() {
+  return Object.keys(HASHTAGS_CONSEJEROS).map((persona) => {
+    const hashtag = HASHTAGS_CONSEJEROS[persona];
+    const corto = String(TAGS_ENTRENO_CONSEJERO[hashtag] || '').replace(/^entreno/i, '') || persona.split(/\s+/).pop();
+    const alias = ['consejero ' + persona, 'entreno ' + corto, 'entreno ' + persona, persona]
+      .concat(hashtagsAprende(persona))   // por voz, también como sus hashtags: «consejero Walt», «consejero Steve»…
+      .concat(corto.length >= 4 ? [corto] : []);
+    return {
+      id: 'consejero-' + corto.toLowerCase(), label: 'Consejero ' + corto, url: null, action: 'consejero-aprende',
+      persona, hashtag, maquina: MAQUINA_ENTRENO, ico: 'demoVent', alias,
+    };
+  });
+}
 /** Las mismas en minúsculas, como las guarda el Stock. */
 export function tagsAprende(persona) { return hashtagsAprende(persona).map((t) => t.toLowerCase()); }
 /** «#consejeroWalt o #consejeroDisney» (los dos primeros) para los textos de la ventana. */

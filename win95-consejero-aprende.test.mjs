@@ -8,7 +8,7 @@ import * as A from './win95-consejero-aprende-lib.mjs';
 import * as U from './win95-universidad-entreno-lib.mjs';
 import * as api from './functions/api/win95/emision.js';
 import { emitir as emitirPuerta, COOKIE as COOKIE_PUERTA } from './functions/_puerta.js';
-import { demoById, listDemos, parseOrdenDemo } from './win95-demos-lib.mjs';
+import { demoById, listDemos, listEntrenos, ENTRENOS, parseOrdenDemo } from './win95-demos-lib.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(root, 'windows95/index.html'), 'utf8').replace(/\r\n/g, '\n');
@@ -110,21 +110,31 @@ test('escena: retrato en el ventilador 1 y una pieza de cada hueco en el 2…7 (
   assert.equal(U.Aprende.CONTENIDO, 'aprende');
 });
 
-test('demos «Consejero Jobs» y «Consejero Disney» en Documentos, por voz y en la ventana', () => {
-  for (const [id, persona] of [['consejero-jobs', 'Steve Jobs'], ['consejero-disney', 'Walt Disney']]) {
+test('Universidad › Entrenos: un «Consejero <Nombre>» por consejero, fuera de Demos, por voz y en la ventana', () => {
+  // Carlos 16-dic-2026: «creamos otra carpeta que sea Universidad y dentro Entrenos con los diferentes consejeros».
+  assert.equal(ENTRENOS.length, 14);
+  assert.deepEqual(listEntrenos().map((e) => e.label).slice(0, 4), ['Consejero Silva', 'Consejero Jobs', 'Consejero Woz', 'Consejero Disney']);
+  assert.ok(listEntrenos().every((e) => e.action === 'consejero-aprende' && e.maquina === '05' && e.persona));
+  for (const [id, persona] of [['consejero-jobs', 'Steve Jobs'], ['consejero-disney', 'Walt Disney'], ['consejero-woz', 'Steve Wozniak'], ['consejero-murati', 'Mira Murati']]) {
     const d = demoById(id);
     assert.equal(d.action, 'consejero-aprende'); assert.equal(d.persona, persona); assert.equal(d.maquina, '05');
-    const l = listDemos().find((x) => x.id === id);
-    assert.equal(l.persona, persona); assert.equal(l.maquina, '05');
+    assert.equal(listDemos().find((x) => x.id === id), undefined, 'ya no está en Demos');
   }
   assert.equal(parseOrdenDemo('Admirito, lanza la demo consejero Jobs').demo.id, 'consejero-jobs');
   assert.equal(parseOrdenDemo('demo consejero walt').demo.id, 'consejero-disney');
+  assert.equal(parseOrdenDemo('demo consejero woz').demo.id, 'consejero-woz');
+  assert.equal(parseOrdenDemo('demo entreno murati').demo.id, 'consejero-murati');
+  assert.equal(parseOrdenDemo('demo entreno').demo.id, 'ventiladores', '«entreno» a secas sigue siendo la Demo Ventiladores');
   assert.equal(listDemos().find((x) => x.id === 'ventiladores').persona, undefined);
+  assert.match(html, /var carpU=item\('folder','Universidad',null,false,'universidad'\)/);
+  assert.match(html, /function showUniversidadSub\(anchor\)\{[\s\S]*?data-carpeta2','entrenos'[\s\S]*?<span>Entrenos<\/span>/);
+  assert.match(html, /function showEntrenosSub\(anchor\)\{[\s\S]*?D\.listEntrenos\(\)[\s\S]*?openStartDemo\(e\)/);
+  assert.match(html, /<div id="sub3" class="win"><\/div>/);
   assert.match(html, /if\(d\.action==='consejero-aprende'\)\{ openConsejeroAprende\(d\); return; \}/);
   assert.match(html, /data-contenido="aprende"/);
   assert.match(html, /function openConsejeroAprende\(d\)\{[\s\S]*?var pase=vdPase\(\);[\s\S]*?ueActivar\(\);/);
   assert.match(html, /function uePararRotacion\(\)\{[^\n]*uaParar\(\); \}/);
-  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261216-aprende/);
+  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261216-universidad/);
 });
 
 const FIRMA = 'z'.repeat(48);

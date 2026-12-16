@@ -1,5 +1,5 @@
 // Win95: botón derecho en los botones de programa de la barra de tareas (Restaurar, Minimizar, Maximizar, Cerrar)
-// y nombres de la carpeta Inicio > Documentos > Demos sin «Demo » delante; «Contenido Supervisado»
+// y nombres de la carpeta Inicio > Documentos > Demos sin «Demo » delante; «Modo Supervisión»
 // (Carlos, 16-dic-2026, desde AdmiraNeXT01).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ test('Demos: las etiquetas no empiezan por «Demo » y los id no cambian', () =>
   const esperado = {
     admiranext: 'AdmiraNeXT', portaventuranext: 'PortAventuraNeXT', 'tienda-stranger-things': 'Tienda Virtual Stranger Things',
     'xtore-segmentado': 'Zapatillas', matrix: 'Matrix', hackeo: 'Hackeo', ventiladores: 'Ventiladores', 'dooh-gracia': 'DOOH Gràcia',
-    'sincro-philips07': 'Sincro Philips07', streamdeck: 'StreamDeck', callaocitylights: 'CallaoCityLights', 'contenido-autonomo': 'Contenido Supervisado',
+    'sincro-philips07': 'Sincro Philips07', streamdeck: 'StreamDeck', callaocitylights: 'CallaoCityLights', 'contenido-autonomo': 'Modo Supervisión',
   };
   const lista = listDemos();
   assert.deepEqual(Object.fromEntries(lista.map(d => [d.id, d.label])), esperado);
@@ -160,7 +160,7 @@ test('Chrome: menú del botón derecho en la barra en las 11 skins, Monitor y Ex
       await p.locator('#smenu .mi', { hasText: 'Documentos' }).first().hover(); await p.waitForTimeout(500);
       await p.locator('#sub .mi[data-carpeta="demos"]').hover(); await p.waitForTimeout(600);
       const demos = await p.evaluate(() => [...document.querySelectorAll('#sub2 .mi')].map(i => i.getAttribute('data-app') + ':' + i.lastChild.textContent));
-      assert.deepEqual(demos, ['admiranext:AdmiraNeXT', 'portaventuranext:PortAventuraNeXT', 'tienda-stranger-things:Tienda Virtual Stranger Things', 'xtore-segmentado:Zapatillas', 'matrix:Matrix', 'hackeo:Hackeo', 'ventiladores:Ventiladores', 'dooh-gracia:DOOH Gràcia', 'sincro-philips07:Sincro Philips07', 'streamdeck:StreamDeck', 'callaocitylights:CallaoCityLights', 'contenido-autonomo:Contenido Supervisado'], modo + ': nombres de Demos');
+      assert.deepEqual(demos, ['admiranext:AdmiraNeXT', 'portaventuranext:PortAventuraNeXT', 'tienda-stranger-things:Tienda Virtual Stranger Things', 'xtore-segmentado:Zapatillas', 'matrix:Matrix', 'hackeo:Hackeo', 'ventiladores:Ventiladores', 'dooh-gracia:DOOH Gràcia', 'sincro-philips07:Sincro Philips07', 'streamdeck:StreamDeck', 'callaocitylights:CallaoCityLights', 'contenido-autonomo:Modo Supervisión'], modo + ': nombres de Demos');
       assert.deepEqual(errs, [], modo + ': errores de página');
       await p.close();
     }

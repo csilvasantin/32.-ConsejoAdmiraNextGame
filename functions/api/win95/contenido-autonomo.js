@@ -47,9 +47,12 @@ async function kvDel(env, k) {
 }
 
 async function leerActivo(env) {
+  // Igual que las fotos: la caché de un centro de datos puede tener un «activo» viejo; vale el «hasta» más alto.
+  let hasta = 0;
   const c = cache();
-  if (c) { try { const r = await c.match(C_ACTIVO); if (r) { const d = await r.json(); return Number(d.hasta) || 0; } } catch {} }
-  try { const raw = await kvGet(env, K_ACTIVO); return raw ? Number(JSON.parse(raw).hasta) || 0 : 0; } catch { return 0; }
+  if (c) { try { const r = await c.match(C_ACTIVO); if (r) { const d = await r.json(); hasta = Number(d.hasta) || 0; } } catch {} }
+  try { const raw = await kvGet(env, K_ACTIVO); const h = raw ? Number(JSON.parse(raw).hasta) || 0 : 0; if (h > hasta) hasta = h; } catch {}
+  return hasta;
 }
 async function ponerActivo(env, hasta) {
   const raw = JSON.stringify({ hasta });
@@ -67,10 +70,12 @@ async function leerFoto(env) {
       if (r) mejor = { bytes: new Uint8Array(await r.arrayBuffer()), tomada: Number(r.headers.get('x-tomada')) || 0 };
     } catch {}
   }
-  if (!mejor) {
+  // La caché es de cada centro de datos: si la subida entró por otro, aquí puede quedarse una foto vieja.
+  // Se lee también KV y se devuelve la más reciente (Carlos 16-dic-2026 10:26, t1337u: foto de hace 33 s).
+  {
     try {
       const raw = await kvGet(env, K_FOTO);
-      if (raw) { const d = JSON.parse(raw); mejor = { bytes: Uint8Array.from(atob(d.b64), (ch) => ch.charCodeAt(0)), tomada: Number(d.tomada) || 0 }; }
+      if (raw) { const d = JSON.parse(raw); const t = Number(d.tomada) || 0; if (!mejor || t > mejor.tomada) mejor = { bytes: Uint8Array.from(atob(d.b64), (ch) => ch.charCodeAt(0)), tomada: t }; }
     } catch {}
   }
   return mejor;

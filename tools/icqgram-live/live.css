@@ -1,0 +1,24 @@
+body{display:flex;flex-direction:column;height:100dvh;margin:0;font:12px Tahoma,Arial,sans-serif;background:white;color:black}
+button,input{font:inherit;color:black;border-radius:0}
+button{background:#c0c0c0;border:2px outset #ddd;cursor:pointer;padding:3px 6px}
+button:active{border-style:inset}
+input{width:90px;display:block;padding:3px}
+form,header:not([hidden]){display:flex;align-items:end;gap:6px;padding:4px}
+header:not([hidden]){align-items:center;background:silver;position:sticky;top:0}
+header b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:navy}
+main button{display:block;width:100%;text-align:left;border:none;background:white;padding:5px;overflow-wrap:anywhere}
+main button:hover,main button:focus{color:white;background:navy}
+article{white-space:pre-wrap;overflow-wrap:anywhere;padding:5px;border-bottom:1px solid silver}
+article b{display:block;font-size:11px;color:navy}
+article.out b{color:#087226}
+main{min-height:0;overflow:auto;flex:1}
+footer{border-top:1px solid grey;padding:3px;background:silver}
+textarea{width:100%;resize:none;box-sizing:border-box;font:inherit}
+#quote{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+article button{width:auto;font-size:11px;color:navy;padding:2px 0}
+#feedback{margin-left:4px;font-size:11px}
+dialog{max-width:80%;background:silver;border:2px outset white;padding:7px;overflow-wrap:anywhere}
+dialog::backdrop{background:#0005}
+#preview{max-height:90px;overflow:auto;white-space:pre-wrap}
+p{margin:4px}p:empty{display:none}
+[hidden]{display:none!important}

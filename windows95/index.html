@@ -395,6 +395,15 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .cgrp{padding:3px 4px 2px;font-weight:bold;color:#000080;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
 .cgrp .chv{display:inline-block;width:10px}
 .csec.col .cbody{display:none}
+#icqLive[hidden],#icqLive [hidden]{display:none!important}
+#icqLiveToggle{position:sticky;top:0;z-index:2;display:block;width:100%;border:0;background:#fff;text-align:left;font-family:inherit;font-size:inherit}
+#icqLiveToggle:focus-visible{outline:1px dotted #000;outline-offset:-2px}
+#icqLiveToggle[aria-expanded=true]{background:#000080;color:white}
+#icqLiveBody{padding:5px 6px;border-bottom:1px solid #aaa}
+#icqLiveIntro p{margin:4px 0 6px}
+#icqLiveIntro a{margin-left:6px;color:#000080}
+#icqLiveView iframe{display:block;width:100%;height:290px;border:0}
+#icqLiveBack{margin-top:4px}
 .crow{display:flex;align-items:center;height:18px;padding:0 4px 0 2px;white-space:nowrap;overflow:hidden}
 .crow > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .crow .mis{font-weight:normal}
@@ -3244,7 +3253,22 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div id="icq" class="win" style="left:236px;top:118px;width:320px;height:330px;display:none">
       <div class="tb"><span data-ico="chat"></span><span class="t">ICQGram</span><span class="x" data-min="icq">_</span><span class="x" data-max="icq" title="Maximizar">□</span><span class="x gap" data-close="icq">×</span></div>
       <div class="qhdr"><span data-ico="chat"></span><b>ICQ<span>Gram</span></b><i>Nº 25111997</i></div>
-      <div class="clist" id="clist"></div>
+      <div class="clist">
+        <section id="icqLive" hidden>
+          <button type="button" class="cgrp" id="icqLiveToggle" aria-expanded="false" aria-controls="icqLiveBody"><span class="chv" aria-hidden="true">▸</span> Live</button>
+          <div id="icqLiveBody" hidden>
+            <div id="icqLiveIntro">
+              <b>Telegram personal</b>
+              <p>Inicia el conector en este equipo para leer y responder desde aquí. <a href="/windows95/icqgram-live.zip" download>Descargar para Windows</a></p>
+              <button type="button" class="btn" id="icqLiveConnect">Conectar</button>
+              <a href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer">Telegram Web ↗</a>
+            </div>
+            <div id="icqLiveView"></div>
+            <button type="button" class="btn" id="icqLiveBack" hidden>Volver a conexión</button>
+          </div>
+        </section>
+        <div id="clist"></div>
+      </div>
       <div class="cbot"><button class="btn" id="icqMain">ICQGram ▴</button><div class="cstat"><span class="sdot"></span>En línea</div></div>
     </div>
     <!-- CLI DeepAgents: extensión de ICQGram, anclada justo debajo (Carlos t1457u). Solo eventos reales; sin stream inventado. -->
@@ -5163,7 +5187,7 @@ function addTask(key,label,ico,wins){
   qs('#tasks').appendChild(b); TASKS[key]={btn:b,wins:wins,min:false};
 }
 function removeTask(key){ var t=TASKS[key]; if(!t) return; t.btn.parentNode.removeChild(t.btn); delete TASKS[key]; }
-function minimize(key){ if(key==='brw'&&typeof brExitFs==='function') brExitFs(); var t=TASKS[key]; if(!t) return; t.min=true; t.wins.forEach(function(w){ w.style.display='none'; }); t.btn.classList.remove('on'); }
+function minimize(key){ if(key==='icq') icqLiveFold(); if(key==='brw'&&typeof brExitFs==='function') brExitFs(); var t=TASKS[key]; if(!t) return; t.min=true; t.wins.forEach(function(w){ w.style.display='none'; }); t.btn.classList.remove('on'); }
 function toggleTask(key){
   var t=TASKS[key]; if(!t) return;
   if(t.min){ t.min=false; t.wins.forEach(function(w){ if(w.getAttribute('data-hidden')!=='1') w.style.display=w.getAttribute('data-display')||'block'; }); focusWin(t.wins[0]); if(key==='icq'&&MODE==='interactive'&&typeof icqExpandirPorUsuario==='function') icqExpandirPorUsuario(); }
@@ -9776,6 +9800,8 @@ function stockGrp(){
 function renderContacts(){
 
   function row(c){ var mis=misionDeContacto(c); var hn=c.deep?null:hechasConsejero(c); var n=c.deep?((c.hoy>0)?' ('+c.hoy+')':''):(hn!==null?' ('+hn+')':''); var misH=mis?' <span class="mis'+(mis.sinPublicar?' unpub':'')+'">· '+esc(mis.corto)+'</span>':''; var bits=[]; if(c.real&&c.status) bits.push(c.status); if(mis) bits.push(mis.largo||mis.corto); var tt=bits.length?' title="'+esc(bits.join(' · '))+'"':''; var open=icqFilaAbierta(c); var tog='<i class="ctog" data-id="'+c.id+'" title="Ver misiones">'+(open?'▾':'▸')+'</i>'; return '<div class="crow'+(c.on?'':' off')+(c.desconocido?' unk':'')+(ICQ.pending[c.id]?' msg':'')+(ICQ.sel===c.id?' sel':'')+(c.deep?' deep':'')+'" data-id="'+c.id+'"'+tt+'>'+tog+bub(c.on?'#3cc83c':c.desconocido?'#a0a0a0':'#e03030')+'<span>'+esc(c.name)+n+misH+'</span><i class="env">'+ENV+'</i></div>'+(open?detalleMisiones(c,mis):''); }
+  qs('#icqLive').hidden=!icqgLive();
+  if(!icqgLive()) icqLiveFold();
   var live=icqgLive(), off=CONFIG.contacts.filter(function(c){ return !c.on; }), on;
   // DeepAgents: cabecera «(N abiertos · M distintos)» del censo de apps de escritorio (/api/win95/deepagents), nunca el % de cupo; «(sin dato)» solo si no hay pulso ni process_snapshot. Una línea por deepagent con app y las máquinas donde está abierto.
   // Por cuenta: «Leyendas (15 % usado)» = % del plan Grok Bot semanal ya gastado (el mismo sentido que en la app), si hay lectura vigente (< 13 h y antes del reset); si la lectura tiene 2 h o más, se añade «hace X h»; si no hay dato vigente, «(sin dato)» o «(sin dato fresco)», nunca un número viejo presentado como actual. El tooltip trae usado, lo que queda, la hora de la lectura, la renovación y la fuente. Al lado de cada consejero, «(n)» = misiones hechas (encargos done de su bandeja) y «· misión» = la que está en curso (latido trabajando o encargo in_progress/ack; si no, la declarada en su carpeta de Miscelánea). Las dos salen de /api/win95/misiones, la misma fuente que la barra de título de su carpeta. «(0)» se muestra. «Fuera de línea» = cuentas caídas + los 3 de la demo. DeepAgents va justo antes, plegado por defecto.
@@ -9850,6 +9876,7 @@ function openChat(id){
 }
 function closeChat(){ ICQ.chatId++; ICQ.busy=false; ICQ.who=null; qs('#icqc').style.display='none'; removeTask('icqc'); if(ICQ_UI&&ICQ.open) renderContacts(); }
 function closeIcq(){
+  icqLiveFold();
   closeChat(); clearTimeout(ICQ.timer);
   ICQ.pending={}; ICQ.greeted=false; ICQ.sel=null; ICQ.open=false; ICQ.ended=false; ICQ_UI.abierto=false; ICQ_UI.grupo={};
   qs('#icq').style.display='none'; removeTask('icq'); renderContacts();
@@ -9887,7 +9914,42 @@ async function choose(o){
   if(o[1].charAt(0)==='@'){ ICQ.ended=true; setStatus('Abriendo…'); await sleep(600); if(id!==ICQ.chatId) return; openApp(o[1].slice(1)); return; }
   runNode(o[1],false);
 }
+// Live no participa en ICQ_FOLD, la presencia ni el historial compartido.
+function icqLiveReset(){
+  qs('#icqLiveView').replaceChildren();
+  qs('#icqLiveIntro').hidden=false;
+  qs('#icqLiveBack').hidden=true;
+}
+function icqLiveFold(){
+  icqLiveReset();
+  qs('#icqLiveBody').hidden=true;
+  qs('#icqLiveToggle').setAttribute('aria-expanded','false');
+  qs('#icqLiveToggle .chv').textContent='▸';
+}
+function wireIcqLive(){
+  var toggle=qs('#icqLiveToggle'), body=qs('#icqLiveBody');
+  toggle.onclick=function(){
+    if(!body.hidden){ icqLiveFold(); return; }
+    body.hidden=false;
+    toggle.setAttribute('aria-expanded','true');
+    qs('#icqLiveToggle .chv').textContent='▾';
+  };
+  qs('#icqLiveConnect').onclick=function(){
+    if(body.hidden||!icqgLive()) return;
+    var frame=document.createElement('iframe');
+    frame.allow='loopback-network; local-network-access'; frame.title='Telegram personal · leer y responder';
+    frame.referrerPolicy='no-referrer';
+    frame.src='http://127.0.0.1:17895/';
+    qs('#icqLiveIntro').hidden=true;
+    qs('#icqLiveBack').hidden=false;
+    qs('#icqLiveView').replaceChildren(frame);
+  };
+  qs('#icqLiveBack').onclick=icqLiveReset;
+  window.addEventListener('pagehide',icqLiveFold);
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) icqLiveFold(); });
+}
 function wireIcq(){
+  wireIcqLive();
   var list=qs('#clist');
   loadIcqFold();
   list.addEventListener('click',function(e){

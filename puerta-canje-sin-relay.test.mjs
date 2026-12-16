@@ -58,3 +58,18 @@ test('/puerta/canje nunca redirige fuera del sitio ni a /puerta/', async () => {
     assert.equal(res.headers.get('Location'), '/');
   }
 });
+
+test('/puerta/canje usa el service binding AUTH_EDGE si existe (el fetch a la propia zona no llega al Worker)', async () => {
+  let viaBinding = null;
+  const env = { PUERTA_FIRMA: S, AUTH_EDGE: { fetch: async (url, init) => { viaBinding = { url: String(url), init }; return Response.json({ email: 'carlos@example.com', returnPath: '/consumos' }); } } };
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('no debe usar el fetch global'); };
+  try {
+    const res = await onRequest({ request: new Request('https://www.admira.live/puerta/canje', { headers: { Cookie: '__Host-admira_canje=' + VALE } }), env, next: async () => new Response('X') });
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('Location'), '/consumos');
+    assert.equal(viaBinding.url, 'https://www.admira.live/auth/handoff/canje');
+    assert.equal(viaBinding.init.headers.Origin, undefined);
+    assert.ok(cookieOf(res, COOKIE));
+  } finally { globalThis.fetch = original; }
+});

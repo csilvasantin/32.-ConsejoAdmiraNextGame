@@ -47,6 +47,9 @@
   th[aria-sort="ascending"]::after { content:" ▲"; } th[aria-sort="descending"]::after { content:" ▼"; }
   td.ok { color:var(--ok); font-weight:bold; } td.mal { color:var(--mal); font-weight:bold; }
   td img { width:72px; aspect-ratio:16/9; object-fit:contain; background:#000; }
+  fieldset.modos { border:2px groove #fff; padding:2px 8px 4px; margin:0; display:flex; gap:8px; }
+  fieldset.modos legend { font-size:11px; }
+  .modoactivo { font-weight:bold; background:#fff; border:2px inset #fff; padding:2px 8px; }
   .nota { font-size:11px; color:#222; margin:6px 0 0; }
   @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
 </style>
@@ -58,6 +61,12 @@
   <button class="grande" id="parar" type="button" disabled>■ Parar</button>
   <label><input type="checkbox" id="p01" checked> Vertical 01</label>
   <label><input type="checkbox" id="p05" checked> Vertical 05</label>
+  <fieldset class="modos" id="modos"><legend>Modo</legend>
+    <label><input type="radio" name="modo" value="independiente" checked> Independiente</label>
+    <label><input type="radio" name="modo" value="sincro"> Sincro</label>
+    <label><input type="radio" name="modo" value="extendido"> Extendido</label>
+  </fieldset>
+  <span id="modoActivo" class="modoactivo">Modo activo: Independiente</span>
   <span id="estadoDemo">Parada</span>
 </div>
 <main>
@@ -94,11 +103,11 @@
     <h2>Registro</h2>
     <table>
       <thead><tr>
-        <th data-c="hora" data-t="num">Hora</th><th data-c="pantalla">Pantalla</th><th data-c="pieza">Pieza</th>
+        <th data-c="hora" data-t="num">Hora</th><th data-c="modo">Modo</th><th data-c="pantalla">Pantalla</th><th data-c="pieza">Pieza</th>
         <th data-c="acuse">Acuse</th><th data-c="emision">Emisión</th><th data-c="dif" data-t="num">Cambio en la foto</th>
         <th data-c="resultado">Resultado</th><th>Antes</th><th>Después</th>
       </tr></thead>
-      <tbody id="filas"><tr><td colspan="9">Sin envíos todavía.</td></tr></tbody>
+      <tbody id="filas"><tr><td colspan="10">Sin envíos todavía.</td></tr></tbody>
     </table>
   </section>
 </main>
@@ -109,6 +118,21 @@ const $ = (id) => document.getElementById(id);
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const hora = (t) => t ? new Date(t).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' }) : '—';
 let estado = null, fotoTomada = 0, corriendo = false, pantalla = null, ultimas = {}, filas = [], orden = { c: 'hora', asc: false };
+const NOMBRE_MODO = { independiente: 'Independiente', sincro: 'Sincro', extendido: 'Extendido' };
+const modoElegido = () => (document.querySelector('input[name=modo]:checked') || {}).value || 'independiente';
+let modoCiclo = 'independiente';
+function pintarModo() {
+  const m = modoElegido();
+  $('modoActivo').textContent = 'Modo activo: ' + NOMBRE_MODO[m] + (corriendo && modoCiclo !== m ? ' (desde el siguiente envío)' : '');
+  $('p01').disabled = m !== 'independiente'; $('p05').disabled = m !== 'independiente';
+  const tx = {
+    independiente: ['3 · Enviar por la cola del Stream Deck', '4 · Acuse del player', '5 · El player emite la pieza'],
+    sincro: ['3 · Enviar playat (misma pieza y misma hora) a las dos verticales', '4 · Acuses de las dos verticales', '5 · Las dos verticales emiten la pieza'],
+    extendido: ['3 · Enviar muralat (mitad izquierda al 05, mitad derecha al 01)', '4 · Acuses de las dos verticales', '5 · Las dos verticales emiten la pieza'],
+  }[m];
+  for (const [k, t] of [['enviar', tx[0]], ['acuse', tx[1]], ['emision', tx[2]]]) document.querySelector('#pasos li[data-p="' + k + '"] span').textContent = t;
+}
+for (const r of document.querySelectorAll('input[name=modo]')) r.addEventListener('change', pintarModo);
 
 async function api(q = '', opciones) {
   const r = await fetch(API + q, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opciones || {}));
@@ -163,6 +187,8 @@ function paso(p, texto, clase) {
 function limpiarPasos() { for (const li of document.querySelectorAll('#pasos li')) { li.className = ''; li.querySelector('.e').textContent = ''; } }
 
 async function ciclo() {
+  modoCiclo = modoElegido(); pintarModo();
+  if (modoCiclo !== 'independiente') return cicloJuntas(modoCiclo);
   const habil = [$('p01').checked && 'admiranext01-b', $('p05').checked && 'admiranext05-b'].filter(Boolean);
   pantalla = siguientePantalla(pantalla, habil);
   if (!pantalla) { $('estadoDemo').textContent = 'Marca al menos una vertical'; return; }
@@ -177,7 +203,7 @@ async function ciclo() {
   $('pzPoster').src = posterDe(pieza.id); $('pzTitulo').textContent = pieza.titulo + ' (#' + pieza.num + ')';
   $('pzDestino').textContent = '→ ' + p.etiqueta + ' (' + p.lado + ' en la cámara)';
   paso('elegir', 'biblioteca', 'hecho');
-  const fila = { hora: Date.now(), pantalla: p.etiqueta, pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
+  const fila = { hora: Date.now(), modo: 'Independiente', pantalla: p.etiqueta, pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
   filas.push(fila); pintar();
 
   paso('antes', 'esperando foto');
@@ -230,14 +256,98 @@ async function ciclo() {
   pintar();
 }
 
+async function esperarAcuse(accion, screen, max = 20) {
+  let acuse = null, t = 0;
+  for (let i = 0; i < max && accion; i++) {
+    await dormir(1500);
+    try { const a = await (await api('?acuse=' + encodeURIComponent(accion) + '&pantalla=' + screen)).json(); acuse = a.acuse; if (acuse?.ejecutado) { t = a.consultado; break; } } catch {}
+  }
+  return { acuse, t };
+}
+const txtAcuse = (a) => a ? (a.ejecutado ? 'ejecutada' : a.visto ? 'vista' : 'pendiente') : 'sin acuse';
+
+// Sincro y Extendido: un envío a las DOS verticales; «Cambio confirmado» exige acuse ejecutado de cada una,
+// que cada una informe de la pieza y una foto nueva posterior a los dos acuses.
+async function cicloJuntas(modo) {
+  limpiarPasos();
+  $('fAntes').removeAttribute('src'); $('fDespues').removeAttribute('src');
+  $('ladoIzq').classList.add('objetivo'); $('ladoDer').classList.add('objetivo');
+  await refrescar();
+  const actual = estado?.emite?.['admiranext01-b']?.num;
+  const pieza = siguientePieza(actual, ultimas.juntas);
+  ultimas.juntas = pieza.num;
+  $('pzPoster').src = posterDe(pieza.id); $('pzTitulo').textContent = pieza.titulo + ' (#' + pieza.num + ')';
+  $('pzDestino').textContent = modo === 'sincro'
+    ? '→ las dos verticales a la vez, misma pieza desde el mismo instante'
+    : '→ una sola pieza repartida: mitad izquierda en la Vertical 05, mitad derecha en la Vertical 01';
+  paso('elegir', 'biblioteca', 'hecho');
+  const fila = { hora: Date.now(), modo: NOMBRE_MODO[modo], pantalla: 'Vertical 05 + Vertical 01', pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
+  filas.push(fila); pintar();
+
+  paso('antes', 'esperando foto');
+  const tAntes = await esperarFoto(Date.now() - 1, 15000);
+  const antes = tAntes ? await capturarFoto(tAntes) : null;
+  if (antes) { $('fAntes').src = antes.url; $('cAntes').textContent = 'Antes · ' + hora(tAntes); fila.antes = antes.url; paso('antes', hora(tAntes), 'hecho'); }
+  else paso('antes', 'sin foto', 'fallo');
+  if (!corriendo) return;
+
+  paso('enviar', 'enviando');
+  let envio = null;
+  try { envio = await (await postear({ accion: 'enviar', modo, num: pieza.num })).json(); } catch {}
+  if (!envio?.ok) { paso('enviar', envio?.error === 'pronto' ? 'demasiado pronto' : 'no se pudo', 'fallo'); fila.resultado = 'No se pudo enviar'; fila.ok = false; pintar(); return; }
+  paso('enviar', (envio.envios || []).map((e) => e.cmd).join(' · ') + ' · arranque ' + hora(envio.at), 'hecho');
+
+  paso('acuse', 'esperando');
+  const acuses = await Promise.all((envio.envios || []).map((e) => esperarAcuse(e.accion, e.pantalla)));
+  const etq = (sc) => sc === 'admiranext05-b' ? '05' : '01';
+  fila.acuse = (envio.envios || []).map((e, i) => etq(e.pantalla) + ': ' + txtAcuse(acuses[i]?.acuse)).join(' · ');
+  const todos = acuses.length === 2 && acuses.every((a) => a.acuse?.ejecutado);
+  const tAcuse = todos ? Math.max(...acuses.map((a) => a.t)) : 0;
+  paso('acuse', fila.acuse + (tAcuse ? ' · ' + hora(tAcuse) : ''), todos ? 'hecho' : 'fallo');
+  pintar();
+
+  paso('emision', 'comprobando');
+  const emiten = { 'admiranext05-b': false, 'admiranext01-b': false };
+  for (let i = 0; i < 12 && todos; i++) {
+    await refrescar();
+    for (const sc of Object.keys(emiten)) if (estado?.emite?.[sc]?.num === pieza.num) emiten[sc] = true;
+    if (emiten['admiranext05-b'] && emiten['admiranext01-b']) break;
+    await dormir(2500);
+  }
+  const emite = emiten['admiranext05-b'] && emiten['admiranext01-b'];
+  fila.emision = '05: ' + (emiten['admiranext05-b'] ? 'emite #' + pieza.num : 'no informa') + ' · 01: ' + (emiten['admiranext01-b'] ? 'emite #' + pieza.num : 'no informa');
+  paso('emision', emite ? 'sí, las dos' : fila.emision, emite ? 'hecho' : 'fallo');
+
+  paso('despues', 'esperando foto');
+  const base = Math.max(tAcuse || Date.now(), (envio.at || 0) + 3000, Date.now()) + 4000;
+  await dormir(Math.max(0, base - Date.now()));
+  const tDesp = todos ? await esperarFoto(base, 20000) : null;
+  const despues = tDesp ? await capturarFoto(tDesp) : null;
+  if (despues) { $('fDespues').src = despues.url; $('cDespues').textContent = 'Después · ' + hora(tDesp); fila.despues = despues.url; paso('despues', hora(tDesp), 'hecho'); }
+  else paso('despues', 'sin foto', 'fallo');
+  let difs = '';
+  if (antes && despues && antes.w === despues.w && antes.h === despues.h) {
+    const di = diferenciaLado(antes.px, despues.px, antes.w, antes.h, 'izquierda'), dd = diferenciaLado(antes.px, despues.px, antes.w, antes.h, 'derecha');
+    fila.dif = Math.round(((di || 0) + (dd || 0)) * 5) / 10;
+    difs = ' · cambio del ' + di + ' % en la izquierda (05) y del ' + dd + ' % en la derecha (01)';
+  }
+  const peor = acuses.map((a) => a.acuse).sort((a, b) => (a?.ejecutado ? 1 : 0) - (b?.ejecutado ? 1 : 0))[0] || null;
+  const v = veredicto({ acuse: todos ? peor : (peor && peor.ejecutado ? { visto: true, ejecutado: false } : peor), emite, fotoNueva: !!despues });
+  fila.resultado = NOMBRE_MODO[modo] + ': ' + v.texto + difs;
+  fila.ok = v.ok;
+  $('veredicto').textContent = NOMBRE_MODO[modo] + ' · ' + pieza.titulo + ' · ' + fila.resultado;
+  $('veredicto').className = 'veredicto ' + (v.ok ? 'ok' : 'mal');
+  pintar();
+}
+
 function pintar() {
   const tb = $('filas');
   if (!filas.length) return;
   tb.textContent = '';
   for (const f of ordenarFilas(filas, orden.c, orden.asc)) {
     const tr = document.createElement('tr');
-    const celdas = [hora(f.hora), f.pantalla, f.pieza, f.acuse, f.emision, f.dif == null ? '—' : f.dif + ' %', f.resultado];
-    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 6 && f.ok != null) td.className = f.ok ? 'ok' : 'mal'; tr.appendChild(td); });
+    const celdas = [hora(f.hora), f.modo || 'Independiente', f.pantalla, f.pieza, f.acuse, f.emision, f.dif == null ? '—' : f.dif + ' %', f.resultado];
+    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 7 && f.ok != null) td.className = f.ok ? 'ok' : 'mal'; tr.appendChild(td); });
     for (const u of [f.antes, f.despues]) { const td = document.createElement('td'); if (u) { const im = document.createElement('img'); im.src = u; im.alt = ''; td.appendChild(im); } tr.appendChild(td); }
     tb.appendChild(tr);
   }
@@ -255,6 +365,7 @@ async function bucle() {
 }
 $('empezar').onclick = () => { if (corriendo) return; corriendo = true; $('empezar').disabled = true; $('parar').disabled = false; $('estadoDemo').textContent = 'En marcha'; bucle(); };
 $('parar').onclick = () => { corriendo = false; $('empezar').disabled = false; $('parar').disabled = true; $('estadoDemo').textContent = 'Parando tras el paso actual'; };
+pintarModo();
 activar(); refrescar();
 setInterval(activar, 45000);
 setInterval(() => { if (!document.hidden) refrescar(); }, 2500);

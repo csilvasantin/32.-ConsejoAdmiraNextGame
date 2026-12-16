@@ -86,10 +86,17 @@ async function puerta(context, url, secreto) {
     if (!/^[A-Za-z0-9_-]{40,80}$/.test(vale)) return fallo();
     let d = null;
     try {
-      const r = await fetch('https://www.admira.live/auth/handoff/canje', {
+      // 16-dic-2026 (#8279): un fetch de Pages a su propia zona va directo al origen y se salta la
+      // ruta del Worker (comprobado con wrangler tail: nunca llegaba). Por eso se usa el service
+      // binding AUTH_EDGE (Pages → admira-auth-edge); el fetch público queda solo de reserva.
+      const init = {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: vale }),
         redirect: 'manual', signal: AbortSignal.timeout(8000),
-      });
+      };
+      const destinoCanje = 'https://www.admira.live/auth/handoff/canje';
+      const r = env.AUTH_EDGE && typeof env.AUTH_EDGE.fetch === 'function'
+        ? await env.AUTH_EDGE.fetch(destinoCanje, init)
+        : await fetch(destinoCanje, init);
       d = r.ok ? await r.json() : null;
     } catch (_) { return fallo(); }
     const email = d && typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';

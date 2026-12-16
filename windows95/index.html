@@ -5270,12 +5270,14 @@ function wireMarquee(root, longPress){
   });
 }
 function buildDesktop(){
-  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['callaocitylights','CallaoCityLights'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje'],['readme','Léeme.txt']];
+  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['callaocitylights','CallaoCityLights'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje']];   // Léeme.txt fuera del escritorio por defecto (Carlos 16-dic-2026, t524u): sigue en Inicio → Programas
   list.forEach(function(d){
     var p=DESK_POS[d[0]]||{left:4,top:6};
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
     ICON_DEFS.push(def); addIcon(def);
   });
+  // Léeme.txt sigue existiendo como programa (Inicio → Programas, accesos directos, demo) pero no se pinta en el escritorio
+  (function(){ var p=DESK_POS.readme||{left:82,top:6}; ICON_DEFS.push({id:'readme',label:'Léeme.txt',ico:'readme',kind:'app',app:'readme',left:p.left,top:p.top,sinEscritorio:true}); })();
   try{ if(window.Win95Escritorio){ window.Win95Escritorio.enlazar({recargar:escRecargar}); window.Win95Escritorio.arrancar({uid:deskUserId()}); } }catch(e){}   // escritorio por usuario: antes de leer iconos y papelera
   applyIconLayout();
   restoreNoteDocs();
@@ -6060,6 +6062,7 @@ function moveItemTo(el, parent, x, y){
   if(parent&&!FS[parent]) parent=null;
   if(d.kind==='folder'&&(d.id===parent||isDescendant(parent,d.id))){ sfxDing(); return false; }
   var prev=fsParent(d);
+  if(d.id===LEYENDAS_SEED_ID&&prev&&!parent) d.enEscritorio=true;
   d.parent=parent; if(FS[d.id]) FS[d.id].parent=parent;
   if(d.kind==='app') APPST[d.id]={parent:parent};
   d.left=Math.round(clamp(x,0,parent?568:Math.max(568,DESK_W-72))); d.top=Math.round(clamp(y,0,parent?404:Math.max(404,DESK_H-48)));
@@ -6361,7 +6364,7 @@ function applyAppState(){
     var st=APPST[d.id]||{}, el=qs('#ic-'+d.id), parent=st.parent&&FS[st.parent]?st.parent:null;
     if(st.parent&&!parent&&!st.trashed) APPST[d.id]={parent:null};
     d.parent=parent;
-    var gone=!!(st.trashed||HIDDEN[d.id]);
+    var gone=!!(st.trashed||HIDDEN[d.id]||(d.sinEscritorio&&!parent));
     if(gone||parent){ if(el&&el.parentNode&&el.parentNode===desk) el.parentNode.removeChild(el); }
     else if(!el||el.parentNode!==desk){ if(el&&el.parentNode) el.parentNode.removeChild(el); addIcon(d, desk); }
   });
@@ -6403,14 +6406,26 @@ var DEEP_DOC_IDS=['doc-mision-neo','doc-encargos-neo','doc-mision-trinity','doc-
 function isDaComId(id){ id=String(id||''); return id.indexOf('fld-dacom-')===0||id.indexOf('doc-dacom-')===0||(id.indexOf('fld-deep-')===0&&DEEP_FOLDER_IDS.indexOf(id)<0); }
 function isDeepSysId(id){ return !!id&&(DEEP_FOLDER_IDS.indexOf(id)>=0||DEEP_DOC_IDS.indexOf(id)>=0||isDaComId(id)); }
 function isDeepSys(d){ return !!(d&&(isDeepSysId(d.id)||isDeepSysId(d.docId))); }
-// Acceso directo de serie; conserva carpetas, papelera y borrados del usuario.
+// Escritorio por defecto sin atajos (Carlos 16-dic-2026 10:55, desde AdmiraNeXT05, t524u/t525u):
+// solo los iconos de las aplicaciones, Mi PC, la Papelera de reciclaje y las 3 carpetas (Descargas, Miscelánea, Misiones).
+// El acceso directo de serie «Demo PortAventuraNeXT» (15-dic) ya no se crea y, si quedó guardado en el escritorio, se retira.
+// Si el usuario lo había metido en una carpeta, se respeta. Los accesos directos que crea el usuario (id lnk…) no se tocan.
 function ensureDemoPortAventuraShortcut(){
-  var id='lnk-demo-portaventuranext';
-  if(FS[id]||inTrash(id)||HIDDEN[id]) return;
-  var p=DESK_POS[id], name='Demo PortAventuraNeXT';
-  var def=registerItem({id:id,kind:'shortcut',name:name,label:name,ico:'demoPan',parent:null,
-    left:p.left,top:p.top,mtime:Date.now(),target:{type:'app',app:'demo-pan'}});
-  addIcon(def,desk);
+  var id='lnk-demo-portaventuranext', it=FS[id];
+  if(!it||it.parent) return;
+  var el=qs('#ic-'+id); if(el&&el.parentNode) el.parentNode.removeChild(el);
+  delete FS[id]; delete DOCS[id];
+  saveNoteDocs();
+}
+// «Para las Leyendas.txt» ya no está en el escritorio por defecto: pasa a Miscelánea.
+// Si el usuario lo devuelve él mismo al escritorio (lo saca de una carpeta), se queda (enEscritorio).
+function retirarLeyendasDelEscritorio(){
+  var it=FS[LEYENDAS_SEED_ID]||DOCS[LEYENDAS_SEED_ID];
+  if(!it||it.parent||it.enEscritorio||leyendasInTrash()||HIDDEN[LEYENDAS_SEED_ID]) return;
+  if(!MISC_ID||!FS[MISC_ID]) return;
+  var el=qs('#ic-'+LEYENDAS_SEED_ID); if(el&&el.parentNode) el.parentNode.removeChild(el);
+  it.parent=MISC_ID; it.left=8; it.top=8;
+  if(FWIN[MISC_ID]) renderFolder(MISC_ID);
   saveNoteDocs();
 }
 function ensureMiscTree(){
@@ -6422,6 +6437,7 @@ function ensureMiscTree(){
   ensureDeepAgents();
   ensureSteveJobs();
   ensureDemoPortAventuraShortcut();
+  retirarLeyendasDelEscritorio();
   applyDefaultDeskIfNeeded();
 }
 function misionesFallback(){
@@ -7024,7 +7040,7 @@ function resetIcons(){
   closeAllFolders();
   qsa('#desk > .icon, .foldbody > .icon').forEach(function(el){ if(el._def&&el._def.kind!=='app') el.parentNode.removeChild(el); });
   DOCS={}; FS={}; TRASH=[]; TRSEL=-1; LASTDOC=null; CLIP=null; REMOTE={}; COMMS.at=0; cancelIconDrag(); setTrashIcon(); closeTrash(); closeDeskMenu();
-  ICON_DEFS.forEach(function(d){ d.parent=null; if(!qs('#ic-'+d.id)) addIcon(d, desk); });
+  ICON_DEFS.forEach(function(d){ d.parent=null; if(d.sinEscritorio){ var se=qs('#ic-'+d.id); if(se&&se.parentNode===desk) se.parentNode.removeChild(se); return; } if(!qs('#ic-'+d.id)) addIcon(d, desk); });
   ICON_DEFS.forEach(function(d){ var el=qs('#ic-'+d.id); if(el){ el.style.left=d.left+'px'; el.style.top=d.top+'px'; } });
   applyIconLayout();
   restoreNoteDocs();
@@ -7323,7 +7339,7 @@ function serializeItem(d){
   var el=qs('#ic-'+d.id);
   if(d.remote) return {id:d.id,kind:'doc',remote:true,name:d.name||d.label,parent:d.parent||null,ico:'txt'};
   if(d.kind==='app') return {id:d.id,kind:'app',app:d.app||d.id,name:d.label||d.name,parent:d.parent||null,ico:d.ico||d.id,left:(typeof d.left==='number'?d.left:undefined),top:(typeof d.top==='number'?d.top:undefined)};
-  var o={mtime:d.mtime||0,id:d.id,kind:d.kind||'doc',name:d.name||d.label,parent:d.parent||null,ico:d.ico,text:d.text||'',target:d.target||null,left:el?el.offsetLeft:(d.left||0),top:el?el.offsetTop:(d.top||0),leyendasLocal:!!d.leyendasLocal,leyendasRev:d.leyendasRev||null};
+  var o={mtime:d.mtime||0,id:d.id,kind:d.kind||'doc',name:d.name||d.label,parent:d.parent||null,ico:d.ico,text:d.text||'',target:d.target||null,left:el?el.offsetLeft:(d.left||0),top:el?el.offsetTop:(d.top||0),leyendasLocal:!!d.leyendasLocal,enEscritorio:!!d.enEscritorio,leyendasRev:d.leyendasRev||null};
   if(d.kind==='media'){ o.stockId=d.stockId||''; o.url=d.url||''; o.tag=d.tag||''; o.tipo=d.tipo||''; o.artist=d.artist||''; o.titulo=d.titulo||''; o.duration=+d.duration||0; o.size=+d.size||0; }
   return o;
 }
@@ -7351,7 +7367,7 @@ function restoreNoteDocs(){
     ensureSeqFromId(d.id);
     if(String(d.id).indexOf('doc')===0){ var num=parseInt(String(d.id).replace(/^doc/,''),10); if(isFinite(num)&&num>docSeq) docSeq=num; }
     if(d.remote||d.kind==='app') return;
-    var it={id:d.id,kind:d.kind||'doc',name:d.name||d.label||'Sin título',label:d.name||d.label||'Sin título',text:d.text||'',parent:d.parent||null,ico:d.ico||(d.kind==='folder'?'folder':'txt'),target:d.target||null,left:Math.round(clamp(+d.left||8,0,568)),top:Math.round(clamp(+d.top||8,0,404)),docId:d.id,leyendasLocal:!!d.leyendasLocal,leyendasRev:d.leyendasRev||null,mtime:+d.mtime||0};
+    var it={id:d.id,kind:d.kind||'doc',name:d.name||d.label||'Sin título',label:d.name||d.label||'Sin título',text:d.text||'',parent:d.parent||null,ico:d.ico||(d.kind==='folder'?'folder':'txt'),target:d.target||null,left:Math.round(clamp(+d.left||8,0,568)),top:Math.round(clamp(+d.top||8,0,404)),docId:d.id,leyendasLocal:!!d.leyendasLocal,enEscritorio:!!d.enEscritorio,leyendasRev:d.leyendasRev||null,mtime:+d.mtime||0};
     if(d.kind==='media'){ it.stockId=d.stockId||''; it.url=d.url||''; it.tag=d.tag||''; it.tipo=d.tipo||''; it.artist=d.artist||''; it.titulo=d.titulo||''; it.duration=+d.duration||0; it.size=+d.size||0; }
     registerItem(it);
     if(!it.parent&&!qs('#ic-'+it.id)) addIcon(it, desk);
@@ -7512,8 +7528,10 @@ function ensureLeyendasDoc(){
   var it=FS[LEYENDAS_SEED_ID]||DOCS[LEYENDAS_SEED_ID];
   if(!it&&leyendasInTrash()) return;
   if(!it){
-    it=registerItem({id:LEYENDAS_SEED_ID,kind:'doc',name:LEYENDAS_SEED_NAME,label:LEYENDAS_SEED_NAME,text:seed,parent:null,ico:'txt',left:160,top:6,docId:LEYENDAS_SEED_ID,leyendasLocal:false,leyendasRev:LEYENDAS_SEED_REV});
-    if(!qs('#ic-'+LEYENDAS_SEED_ID)) addIcon(it, desk);
+    var enMisc=!!(MISC_ID&&FS[MISC_ID]);
+    it=registerItem({id:LEYENDAS_SEED_ID,kind:'doc',name:LEYENDAS_SEED_NAME,label:LEYENDAS_SEED_NAME,text:seed,parent:enMisc?MISC_ID:null,ico:'txt',left:enMisc?8:160,top:enMisc?8:6,docId:LEYENDAS_SEED_ID,leyendasLocal:false,leyendasRev:LEYENDAS_SEED_REV});
+    if(enMisc&&FWIN[MISC_ID]) renderFolder(MISC_ID);
+    // sin Miscelánea (en la papelera): no se pone en el escritorio
     saveNoteDocs();
     return;
   }
@@ -7523,7 +7541,7 @@ function ensureLeyendasDoc(){
     if(!it.name) it.name=LEYENDAS_SEED_NAME;
     if(!it.label) it.label=LEYENDAS_SEED_NAME;
   }
-  if(!it.parent&&!qs('#ic-'+LEYENDAS_SEED_ID)&&!leyendasInTrash()) addIcon(it, desk);
+  if(!it.parent&&it.enEscritorio&&!qs('#ic-'+LEYENDAS_SEED_ID)&&!leyendasInTrash()) addIcon(it, desk);
 }
 function estiloSeedText(){ return miscSeedText('estilo-icqgram-seed'); }
 function isEstiloDoc(d){ return !!(d&&(d.id===ESTILO_SEED_ID||d.docId===ESTILO_SEED_ID)); }
@@ -18614,7 +18632,7 @@ async function attractLoop(tk,withBoot){
       await wait(1500,tk);
     }
     // 1 · Léeme.txt: el «usuario del 95» escribe la bienvenida
-    await ghostDbl(qs('#ic-readme'),tk); await wait(500,tk);
+    if(qs('#ic-readme')) await ghostDbl(qs('#ic-readme'),tk); else openApp('readme'); await wait(500,tk);
     await typeNote(welcomeText(),tk); await wait(2600,tk);
     await ghostClick(qs('#note .x[data-close]'),tk); await wait(400,tk);
     // 2 · Admister: conectar a admira.studio, buscar «admira», descargar el primer resultado

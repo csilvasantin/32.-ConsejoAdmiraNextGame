@@ -19307,10 +19307,15 @@ function init(){
     if(idle>CONFIG.idleSeconds*1000) backToDemo();
   },1000);
   setInterval(function(){
-    if(MODE!=='interactive'||SS.on) return;
+    if(MODE!=='interactive') return;
     var L=window.Win95Pantalla; if(!L||typeof L.leerSs!=='function') return;
+    // El WKWebView se conserva al desplegar el Duo. Consumir el aviso una sola vez,
+    // incluso si el protector ya estaba activo. El siguiente toque devuelve el escritorio.
+    var desplegado=window.__admiraDuoDesplegado===true && ssDuo();
+    if(desplegado) window.__admiraDuoDesplegado=false;
+    if(SS.on) return;
     var p=L.leerSs(window.localStorage,ssDuo()); if(!p.activo) return;
-    if(now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
+    if((desplegado && p.id==='admiratv' && ssKind()==='admiratv') || now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
   },1000);
 
   ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(function(t){ window.addEventListener(t,onInput,{capture:true,passive:true}); });

@@ -35,3 +35,16 @@ test('XpaceOS requiere dos señales recientes, sin reutilizar piezas antiguas o 
   for(const change of [{screen:'iphone14'},{standby:true},{lastSeen:10000},{item:null}])assert.equal(estadoDuo(d,{...p,...change}).pieza,undefined);
   assert.equal(estadoDuo({...d,now:249000},p).pieza,undefined);
 });
+
+test('desplegar abre una sola vez la TV del Duo sin reiniciar la pieza ni alterar otras preferencias',()=>{
+  const html=readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
+  const pos=html.indexOf('var desplegado=window.__admiraDuoDesplegado');
+  const src=html.slice(html.lastIndexOf('setInterval(function(){',pos)+'setInterval(function(){'.length, html.indexOf('},1000);',pos));
+  const tick=Function('window','MODE','SS','ssDuo','ssKind','now','lastInput','ssStart',src);
+  for (const [duo,id,on,want] of [[true,'admiratv',false,1],[true,'admiratv',true,0],[false,'admiratv',false,0],[true,'none',false,0],[true,'admira',false,0]]) {
+    const w={__admiraDuoDesplegado:true,Win95Pantalla:{leerSs:()=>({activo:id!=='none',id}),esperaMs:()=>60000}};
+    let starts=0;
+    for(const active of [on,false]) tick(w,'interactive',{on:active},()=>duo,()=>id,()=>400,0,()=>starts++);
+    assert.equal(starts,want);
+  }
+});

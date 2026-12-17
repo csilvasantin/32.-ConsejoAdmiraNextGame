@@ -53,6 +53,11 @@
     .mod{font-size:.38rem;color:#7CFFb0}
     textarea{width:100%;min-height:52px;background:#080a18;border:2px solid var(--wood-line);color:var(--ink);font:inherit;font-size:.44rem;line-height:1.7;padding:.5rem}
     .foot{text-align:center;color:var(--muted);font-size:.4rem;line-height:2;margin:22px 0 6px}
+    .mrow{display:flex;align-items:center;gap:6px;font-size:.4rem;color:var(--ink);margin:4px 0;line-height:1.6}
+    .mrow .msel{flex:1;width:auto;min-width:0}
+    #modoGlobal{width:auto;min-width:210px;font-size:.44rem}
+    #idiomaGlobal{width:auto;min-width:150px;font-size:.44rem}
+    #modoBar .hint{font-size:.38rem;color:var(--ink);opacity:.75;flex:1 1 260px;line-height:1.7;margin:0}
   </style>
 </head>
 <body>
@@ -65,10 +70,23 @@
     <span class="pill flat">🎙️ Personalización · Voces</span>
   </div>
   <h1>🎙️ Voces del Consejo</h1>
-  <p class="sub">Cada consejero tiene su voz propia y estable. Son voces de serie del sistema con su tono y su ritmo; no imitan ni clonan la voz real de nadie.
-    Pulsa <b>Escuchar</b> para oírlas. Si cambias una, se guarda en este navegador. Con <b>Guardar para todo el equipo</b>, ese reparto pasa a ser el de todos.
+  <p class="sub">Cada consejero tiene su voz propia y estable. En modo <b>Real</b> suena su voz Grok del servidor (con su clon cuando lo tenga, y solo con consentimiento);
+    en modo <b>Robot</b>, la voz del sistema del navegador con su tono y su ritmo. Pulsa <b>Escuchar</b> para oírlas. Si cambias una, se guarda en este navegador. Con <b>Guardar para todo el equipo</b>, ese reparto pasa a ser el de todos.
     Se usan en la Reunión, en la ficha de cada consejero y, si lo activas, en los bocadillos de la portada.</p>
   <div class="warn" id="warn"></div>
+  <div class="tools" id="modoBar">
+    <label for="modoGlobal"><b>🗣️ Voz:</b></label>
+    <select id="modoGlobal" aria-label="Voz global de los consejeros: Real o Robot">
+      <option value="real">Real (voz Grok)</option>
+      <option value="robot">Robot (voz del navegador)</option>
+    </select>
+    <label for="idiomaGlobal"><b>🌐 Idioma:</b></label>
+    <select id="idiomaGlobal" aria-label="Idioma de los consejeros: Castellano o English">
+      <option value="es">Castellano</option>
+      <option value="en">English</option>
+    </select>
+    <span class="hint" id="modoHint">Vale para todos los consejeros salvo los que elijas distinto abajo. Se recuerda en este navegador. Si la voz Real no está disponible, suena la del navegador.</span>
+  </div>
   <div class="tools">
     <label><input type="checkbox" id="portada"> Locutar en la portada las respuestas de los consejeros</label>
     <span class="sp"></span>
@@ -85,7 +103,7 @@
   <div id="mesa"></div>
   <div class="foot">AdmiraNeXT · Consejo de Silicio · admira.live · Personalización de voces</div>
 </div>
-<script src="/consejeros-voces.js?v=20261116-grok-tts"></script>
+<script src="/consejeros-voces.js?v=20261212-voz-modo"></script>
 <script>
 (function(){
   "use strict";
@@ -128,7 +146,9 @@
       '<div><div class="nm">'+esc(c.persona)+'</div><div class="rl">'+esc(c.role)+' · '+esc(ROLE[c.role])+'</div></div></div>' +
       '<div class="tb">'+esc(c.timbre)+'</div>' +
       '<div class="vz">Suena con: <b class="vn">'+esc(p.voiceName || "la voz por defecto")+'</b> <span class="via">· '+esc(viaTxt(p))+'</span></div>' +
-      '<select class="vsel" aria-label="Voz de '+esc(c.persona)+'">'+voiceOptions(own.voice || "")+'</select>' +
+      '<label class="mrow">Modo: <select class="msel" aria-label="Modo de voz de '+esc(c.persona)+'">' +
+        '<option value="">Como el global</option><option value="real">Real (Grok)</option><option value="robot">Robot (navegador)</option></select></label>' +
+      '<select class="vsel" aria-label="Voz del navegador de '+esc(c.persona)+' (modo Robot)">'+voiceOptions(own.voice || "")+'</select>' +
       '<div class="sl"><span>Ritmo</span><input type="range" class="rate" min="0.6" max="1.6" step="0.02" value="'+p.rate+'"><output class="ro">'+p.rate.toFixed(2)+'</output></div>' +
       '<div class="sl"><span>Tono</span><input type="range" class="pitch" min="0.4" max="1.8" step="0.02" value="'+p.pitch+'"><output class="po">'+p.pitch.toFixed(2)+'</output></div>' +
       '<div class="acts"><button class="btn go play" type="button">▶ Escuchar</button>' +
@@ -144,6 +164,9 @@
       V.setOverride(c.persona, o);
       refresh(d, c);
     }
+    var msel = d.querySelector(".msel");
+    msel.value = V.modoPropio(c.persona);
+    msel.addEventListener("change", function(){ V.setModoDe(c.persona, msel.value); msg(c.persona + ": voz " + (V.modoDe(c.persona) === "robot" ? "Robot (navegador)" : "Real (Grok)") + (msel.value ? "" : " (como el global)") + "."); play(); });
     sel.addEventListener("change", function(){ save(); play(); });
     rate.addEventListener("input", function(){ d.querySelector(".ro").textContent = (+rate.value).toFixed(2); });
     pitch.addEventListener("input", function(){ d.querySelector(".po").textContent = (+pitch.value).toFixed(2); });
@@ -179,6 +202,24 @@
     else if (!V.spanish().length) { w.style.display="block"; w.textContent="Este equipo no tiene voces en español instaladas; se usan las que hay, con su tono y ritmo."; }
     else w.style.display="none";
   }
+  // Idioma de los consejeros (12-dic-2026): mismo ajuste que el Menú H (localStorage admira_idioma_consejeros + evento admira:idioma).
+  (function () {
+    var sel = $("idiomaGlobal"); if (!sel) return;
+    var leer = function () { try { return V && typeof V.idioma === "function" ? V.idioma() : (localStorage.getItem("admira_idioma_consejeros") === "en" ? "en" : "es"); } catch (e) { return "es"; } };
+    sel.value = leer();
+    sel.addEventListener("change", function (e) {
+      var v = e.target.value === "en" ? "en" : "es";
+      try { localStorage.setItem("admira_idioma_consejeros", v); } catch (err) {}
+      window.dispatchEvent(new CustomEvent("admira:idioma", { detail: { idioma: v } }));
+    });
+    window.addEventListener("admira:idioma", function () { sel.value = leer(); });
+  })();
+  $("modoGlobal").value = V.modoGlobal();
+  $("modoGlobal").addEventListener("change", function(e){
+    V.setModoGlobal(e.target.value); V.stop();
+    document.querySelectorAll(".card .msel").forEach(function(x){ var c = x.closest(".card"); if (c) x.value = V.modoPropio(c.dataset.slug); });
+    msg("Voz global: " + (e.target.value === "robot" ? "Robot (voz del navegador)" : "Real (voz Grok)") + ". Guardado en este navegador.");
+  });
   $("portada").checked = V.portadaOn();
   $("portada").addEventListener("change", function(e){ V.setPortada(e.target.checked); msg(e.target.checked ? "La portada locutará las respuestas (en este navegador)." : "La portada vuelve a ser muda."); });
   $("parar").addEventListener("click", function(){ V.stop(); document.querySelectorAll(".card.talking").forEach(function(x){ x.classList.remove("talking"); }); });

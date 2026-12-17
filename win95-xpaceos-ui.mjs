@@ -1,0 +1,1012 @@
+import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot10";
+/**
+ * win95-xpaceos-ui.mjs — Ventana XpaceOS de Win95: disposición de los elementos como en
+ * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
+ * Rectángulos a escala de su resolución, con nombre y número; se arrastran con imán a los bordes de
+ * los vecinos; uno es el principal; se giran y se quitan; «Añadir elemento…» lista los gemelos de
+ * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
+ * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
+ */
+import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
+import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
+import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot13";
+import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot12";
+import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
+
+const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
+const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";
+const ETQ = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", reloj: "Reloj", teclado: "Teclado", ventilador: "Ventilador", grupo: "Grupo", otro: "Otro" };
+
+const ETIQUETAS = { emitiendo:"Online · En emisión", pausa:"Online · En pausa", conectado:"Online · Sin previo", desconectado:"Offline", desconocido:"Sin datos", gemelo:"GIF · Sin confirmar", ultimo:"Última imagen · Sin confirmar" };
+const ESCRITORIO = "admira-win95-monitores-macstudio";
+let vista = null;
+
+function version() {
+  const marca = document.querySelector?.('meta[name="admiranext-version"]')?.content || "";
+  const sello = marca.match(/v\.(\d{2})\.(\d{2})\.\d{2}(\d{2})\.(r\d+)/);
+  return sello ? "Admira v." + [sello[3], sello[2], sello[1], sello[4]].join(".") : "";
+}
+
+function guardarPreferencias(v) {
+  try { v.ctx.storage?.setItem(ESCRITORIO, JSON.stringify({ detectar: v.detectar, ocultos: v.ocultos, live:v.live })); } catch {}
+}
+
+let dejarMedidas;
+export function cerrarMonitores() {
+  dejarMedidas?.();dejarMedidas=null;
+  if (!vista) return;
+  cerrarMando(vista);
+  finalizar(vista);
+  vista.gemeloAbierto?.close();
+  for (const pedido of vista.arranques.values()) pedido.control.abort();
+  pararLista(vista);
+  clearInterval(vista.relojEspejo);
+  clearTimeout(vista.timerWeb);
+  clearTimeout(vista.timer);
+  vista.peticion?.abort();
+  for (const tarea of Object.values(vista.iot)) { clearTimeout(tarea.timer); tarea.abort?.abort(); }
+  document.removeEventListener("visibilitychange", vista.visibilidad);
+  limpiarPrevios(vista);
+  vista = null;
+}
+
+function observar(cuerpo, ctx, d) {
+  if (!cuerpo.isConnected) return;
+  if (vista && (vista.cuerpo !== cuerpo || vista.ctx.activo.id !== ctx.activo.id)) cerrarMonitores();
+  if (vista) { vista.ctx = ctx; return; }
+  let prefs;
+  try { prefs = JSON.parse(ctx.storage?.getItem(ESCRITORIO) || "null"); } catch {}
+  const detectar = ctx.activo.id === "navegador" && (ctx.macStudio || prefs?.detectar === true);
+  if (!detectar && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
+  const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
+    arranques:new Map(), avisoOrden:"", previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
+  v.visibilidad = () => { if (document.hidden) {callar(v);limpiarPrevios(v);} else { consultar(v); secundarios(v); } };
+  document.addEventListener("visibilitychange", v.visibilidad);
+  // El escritorio cambia aunque no haya red o LIVE esté desactivado.
+  v.relojEspejo=setInterval(()=>{
+    if(v!==vista || !cuerpo.isConnected){callar(v);clearInterval(v.relojEspejo);return;}
+    if(v.escucha&&(document.hidden||cuerpo.closest("#xpw")?.style.display==="none"))callar(v);
+    if(!document.hidden && !v.arrastrando && cuerpo.offsetWidth) {
+      if(!v.lupa) v.espejo?.();
+      actualizarMiniaturas(v);
+    }
+  },1000);
+  v.relojEspejo.unref?.();
+  if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
+  consultar(vista);
+  secundarios(v);
+}
+
+// El panel de teclas y la taza tienen tiempos de respuesta distintos a los del vídeo.
+function secundarios(v) {
+  for (const grupo of ["iot","paneles","listas"]) {
+    const tarea=v.iot[grupo] ||= {};
+    if(tarea.abort) continue;
+    clearTimeout(tarea.timer);
+    const tick=async()=>{
+      if(vista!==v || !v.cuerpo.isConnected) return;
+      if(document.hidden || v.cuerpo.closest("#xpw")?.style.display==="none") {
+        tarea.timer=setTimeout(tick,4000); return;
+      }
+      const anterior=tarea.datos?.["eink-sy11-ab"];
+      const ctrl=tarea.abort=new AbortController();
+      const parar=setTimeout(()=>ctrl.abort(),8000);
+      try {
+        const f=v.ctx.fetch||fetch;
+        const r=await f("/api/win95/iot?grupo="+grupo,{cache:"no-store",credentials:"same-origin",signal:ctrl.signal});
+        const j=r.ok?await r.json():null;
+        const muestra=performance.now();
+        tarea.datos=Object.fromEntries(Object.entries(j?.ok&&j.monitores||{}).map(([k,s])=>[k,{...s,muestra}]));
+      } catch { tarea.datos={}; }
+      finally { clearTimeout(parar); tarea.abort=null; }
+      if(vista!==v) return;
+      if(grupo==="iot" && anterior) {
+        const id="eink-sy11-ab";
+        tarea.datos[id]=conservarTinta(tarea.datos[id],anterior);
+      }
+      combinar(v);
+      if(v.datos && S.gem && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx));
+      tarea.timer=setTimeout(tick,grupo==="listas"?45000:grupo==="paneles"?(v.live?6200:18000):5500);
+    };
+    tick();
+  }
+}
+function combinar(v) {
+  if(v.moviles) v.datos={...v.iot.iot?.datos,...v.iot.paneles?.datos,...v.moviles,iot:v.senalIoT};
+}
+function activar(v,modo) {
+  callar(v);
+  limpiarPrevios(v);
+  if(!modo||v.fuente!=="iot"){finalizar(v);v.avance=0;v.senalIoT=null;}
+  else if(v.proyeccion && v.modo!==modo){
+    Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
+  }
+  if(modo&&v.fuente==="iot"&&v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
+  v.modo=modo; v.live=true; v.lupa=null;
+  v.fuente=modo?(v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
+  guardarPreferencias(v);
+  pintar(v.cuerpo,v.ctx);
+  consultar(v);
+}
+function foco(cuerpo,d,v) {
+  const selector=cuerpo.querySelector('[data-xo="fuente"]');
+  if(!selector) return;
+  const ids=[...new Set(d.elementos.map(e=>D.canal(e.gemelo)))].filter(id=>id&&fuenteDisponible({[id]:v.datos?.[id]},id)===id&&
+    !["stream-deck","admiranext01","admiranext05"].includes(id));
+  ids.unshift("iot");
+  if(!v.fuente) v.fuente="iot";
+  if(v.fuente && !ids.includes(v.fuente)) ids.push(v.fuente);
+  const clave=ids.join();
+  if(selector.dataset.ids!==clave) {
+    selector.innerHTML=ids.map(id=>'<option value="'+esc(id)+'">'+esc(id==="iot"?"#IoT · 5 vídeos":D.etiquetas[id]||id)+'</option>').join("");
+    selector.dataset.ids=clave;
+  }
+  selector.value=v.fuente||"";
+}
+
+
+function entregaFold(v) {
+  const senal=v?.proyeccion?.senal;
+  if(!senal||v.fuente!=="iot"||senal.modo!==v.modo||
+    (senal.avance||0)!==(v.avance||0)||Math.abs(Date.now()+(v.desfase||0)-senal.ts)>=15000)return null;
+  return IOT.find(x=>x.id===senal.pieza);
+}
+
+function estadoVisible(s){
+  return s?.falloTaza===11303?"Fallo · Sin conexión":estadoTintaVisible(s)||ETIQUETAS[s?.estado];
+}
+
+function usaSalida(v,id){
+  return id==="samsung-fold" && !!v?.proyeccion && v.fuente==="iot" && !!v.modo;
+}
+
+function mostrarEstado(cuerpo, d) {
+  const v = vista;
+  if (!v || v.cuerpo !== cuerpo) return;
+  const pieza=entregaFold(v);
+  const datos=pieza ? {...v.datos,"samsung-fold":{estado:"emitiendo",titulo:pieza.titulo,pantalla:"Salida #IoT"}} : v.datos;
+  v.disp=d;
+  foco(cuerpo,d,v);
+  for(const [id,p] of v.arranques) {
+    if(p.salida && p.salida!==v.proyeccion){v.arranques.delete(id);v.avisoOrden="";continue;}
+    const resultado=p.salida && pieza ? "activo" :
+      resultadoArranque(p,p.salida?null:datos?.[id],performance.now());
+    if(resultado==="esperando")continue;
+    v.arranques.delete(id);
+    v.avisoOrden=p.nombre+(resultado==="activo" ? " · Señal recibida." :
+      " · Sin señal tras 45 s. Comprueba el puente del Mac, el cable y el desbloqueo del móvil.");
+  }
+  const aviso=cuerpo.querySelector(".xo-aviso-orden");
+  if(aviso) {
+    aviso.hidden=!v.avisoOrden;
+    if(aviso.textContent!==v.avisoOrden)aviso.textContent=v.avisoOrden;
+  }
+  const externos = d.elementos.filter((e) => D.EQUIPOS.includes(e.gemelo));
+  for (const etiqueta of cuerpo.querySelectorAll("[data-monitor]")) {
+    const s = datos?.[D.canal(etiqueta.dataset.monitor)];
+    etiqueta.dataset.estado = s?.estado || "desconocido";
+    if(s?.falloTaza===11303)etiqueta.dataset.estado="desconectado";
+    const texto = estadoVisible(s)||(datos?"Sin datos":"Buscando…");
+    if (etiqueta.textContent !== texto && !etiqueta.closest(".xo-fila")) etiqueta.textContent = texto;
+    if(s?.puente && s.estado!=="emitiendo") etiqueta.dataset.estado="puente";
+    etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
+    const rect = etiqueta.closest(".xo-el");
+    const fila=etiqueta.closest(".xo-fila");
+    if (fila) { fila.title=etiqueta.title; etiqueta.removeAttribute("title"); }
+    if (rect) {
+      const e=d.elementos.find(x=>x.id===rect.dataset.el);
+      if(e) identificar(rect,e,texto,s?.titulo);
+      etiqueta.removeAttribute("title");
+      etiqueta.style.display = "";
+      if (rect.clientHeight < 54 || etiqueta.scrollWidth > rect.clientWidth - 8) etiqueta.style.display = "none";
+    }
+  }
+  actualizarHoja(cuerpo,d,v);
+  const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
+  if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
+  pintarPrevios(v);
+  actualizarMando(v,S.sel);
+  if(!v.relojEspejo) v.espejo?.();
+  actualizarMiniaturas(v);
+  for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
+    const alt=img.closest(".xo-el").getAttribute("aria-label");
+    if(alt && alt!==img.alt) img.alt=alt;
+  }
+  const anuncio = cuerpo.querySelector('[data-xo="tv-resumen"]');
+  if (!anuncio) return;
+  const activos = new Set(externos.filter((e) => ["emitiendo", "pausa", "conectado"].includes(datos?.[D.canal(e.gemelo)]?.estado)).map(e => D.canal(e.gemelo)));
+  const elegido = datos?.[v.modo?v.fuente:D.canal(externos.find((e) => e.id === S.sel)?.gemelo)];
+  const resumen = !datos ? "Buscando monitores externos…" : v.error || (S.gem && !S.gem.gemelos.length ?
+    "Catálogo no disponible. Pulsa Detectar monitores para reintentar." :
+    activos.size + (activos.size === 1 ? " monitor externo conectado" : " monitores externos conectados"));
+  const texto = [resumen, v.modo ? "Previo "+v.modo+" · "+(D.etiquetas[v.fuente]||"Sin fuente") : "", elegido?.titulo||(v.modo&&v.fuente==="iot"?(v.errorLista||"Preparando 5 vídeos…"):"")].filter(Boolean).join(" · ");
+  if (anuncio.textContent !== texto) anuncio.textContent = texto;
+}
+
+async function consultar(v) {
+  if (vista !== v || v.peticion) return;
+  clearTimeout(v.timer);
+  if (!v.cuerpo.isConnected) { cerrarMonitores(); return; }
+  if (document.hidden || v.cuerpo.closest("#xpw")?.style.display === "none") {
+    callar(v);
+    limpiarPrevios(v);
+    v.timer = setTimeout(() => consultar(v), 3000); return;
+  }
+  const control = v.peticion = new AbortController();
+  const reloj = setTimeout(() => control.abort(), 9000);
+  const f = v.ctx.fetch || fetch;
+  const anterior = S.gem;
+  const inicio=Date.now();
+  try {
+    const [json, cat] = await Promise.all([
+      f("/api/win95/monitores", { cache: "no-store", credentials: "same-origin", signal: control.signal })
+        .then((r) => r.ok ? r.json() : null).then((datos) => { v.muestra = performance.now(); if(Number.isFinite(datos?.ahora))v.desfase=datos.ahora-(inicio+Date.now())/2; return datos; }).catch(() => null),
+      gemelos(f),
+    ]);
+    if (vista !== v || !v.cuerpo.isConnected) return;
+    v.moviles = json?.ok && json.monitores || {};
+    for(const s of Object.values(v.moviles)) {
+      s.muestra=v.muestra;
+      if(Number.isFinite(s.edad)) s.visto=(json.ahora||Date.now())-Math.round(s.edad*1000);
+    }
+
+    combinar(v);
+    v.error = Object.values(v.datos).filter(Boolean).every(s=>s.estado==="desconocido") ? "Sin conexión con admira.tv" : "";
+    const d = disposicion(v.ctx);
+    if(v.ctx.macStudio && cat.gemelos.length) cat.gemelos=D.catalogoMacStudio(cat.gemelos);
+    let nuevo = v.detectar ? D.incorporarMonitores(d, cat.gemelos, v.datos, v.ocultos) : d;
+    if(v.detectar) nuevo=D.agregarEquipos(nuevo,cat.gemelos,v.ctx.macStudio?[...D.PEQUENOS,D.IPHONE14]:D.PEQUENOS,v.ocultos);
+    nuevo=D.actualizarTaza(nuevo);
+    // Un latido ordinario nunca sustituye el DOM del editor ni interrumpe un arrastre.
+    const cambioCatalogo = anterior?.fuente !== cat.fuente;
+    if ((nuevo !== d || cambioCatalogo) && !S.pop && !v.arrastrando && !v.cuerpo.classList.contains("xo-midiendo") && !v.cuerpo.querySelector(".xo-edit :focus")) {
+      if (nuevo !== d) guardar(v.ctx, nuevo);
+      pintar(v.cuerpo, v.ctx);
+    } else mostrarEstado(v.cuerpo, d);
+  } finally {
+    clearTimeout(reloj);
+    v.peticion = null;
+    if (vista === v) {
+      if (!v.cuerpo.isConnected) cerrarMonitores();
+      else v.timer = setTimeout(() => consultar(v), v.live ? 2500 : 15000);
+    }
+  }
+}
+
+function indicador(e) {
+  return D.EQUIPOS.includes(e.gemelo) ? '<span class="xo-tv" data-monitor="' + e.gemelo + '"></span>' : "";
+}
+
+/** Gemelos de ainimation.studio (una vez por sesión; la fuente viva o la copia). */
+export function gemelos(fetcher) {
+  if (S.gem?.gemelos.length) return Promise.resolve(S.gem);
+  if (!S.cargando) S.cargando = D.cargarGemelos(fetcher || ((u, o) => fetch(u, o))).then((g) => { S.gem = g; S.cargando = null; return g; });
+  return S.cargando;
+}
+
+/** Disposición del Xpace (de localStorage o inicial), con el navegador vivo. */
+export function disposicion(ctx) {
+  const id = ctx.activo.id;
+  if (!S.disp[id]) S.disp[id] = D.leerDisposicion(ctx.storage, id) || D.disposicionInicial(id, ctx.medida, ctx.activo.elementos);
+  S.disp[id] = D.conNavegadorVivo(S.disp[id], ctx.medida);
+  if(S.disp[id].automatico)S.disp[id]=D.compactar(S.disp[id]);
+  return S.disp[id];
+}
+
+/** Texto del icono de la bandeja. */
+export function tooltip(ctx) {
+  const d = disposicion(ctx); const n = d.elementos.length;
+  const p = d.elementos.find((e) => e.principal) || d.elementos[0];
+  if (n <= 1) return "XpaceOS: " + ctx.activo.nombre + " · " + (p ? resTxt(p) : "");
+  return "XpaceOS: " + ctx.activo.nombre + " · " + n + " elementos";
+}
+
+function guardar(ctx, d) {
+  if(d.automatico)d=D.compactar(d);
+  S.disp[ctx.activo.id]=d;
+  D.guardarDisposicion(ctx.storage,d);
+  ctx.onCambio?.();
+}
+
+export function pintar(cuerpo, ctx) {
+  dejarMedidas?.();dejarMedidas=null;
+  cuerpo.classList?.remove("xo-midiendo");
+  let d = disposicion(ctx);
+  observar(cuerpo, ctx, d);
+  const fold = S.gem?.gemelos.find((x) => x.id === "samsung-fold");
+  if (fold?.pantallas) {
+    const actual = D.sincronizarFold(d, fold);
+    if (actual !== d) { guardar(ctx,actual);d=disposicion(ctx); }
+  } else if (!vista && !S.gem && d.elementos.some((e) => e.gemelo === "samsung-fold")) {
+    // Una disposición guardada también necesita los dos paneles al volver a abrir la ventana.
+    gemelos(ctx.fetch).then(() => {
+      if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) pintar(cuerpo, ctx);
+    });
+  }
+  if (!d.elementos.some((e) => e.id === S.sel)) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
+  const num = D.numerar(d.elementos,d.automatico);
+  let selEl = d.elementos.find((e) => e.id === S.sel);
+  const modo=vista?.modo;
+  const g = S.gem;
+  const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
+  const filas=d.elementos.map(e=>'<tr class="xo-fila'+(e.id===S.sel?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+(e.id===S.sel)+'">'+
+    columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
+    '<td>'+botonCerrar(e)+'</td></tr>').join("");
+  const vieja=cuerpo.querySelector(".xo-lista");
+  const scroll={x:vieja?.scrollLeft||0,y:vieja?.scrollTop||0};
+  function controlesSeleccion() {
+    const extra = vista && selEl?.gemelo && D.EQUIPOS.includes(selEl.gemelo);
+    let edit = "";
+    if (fold?.pantallas && selEl?.gemelo === fold.id) {
+      const opcionesPanel = ["abierto", "cerrado"].map((estado) => {
+        const t = fold.pantallas[estado];
+        return '<option value="' + estado + '"' + (selEl.estadoFold === estado ? " selected" : "") + '>' +
+          panelTxt({ estadoFold: estado }) + " · " + t.ancho + "×" + t.alto + "</option>";
+      }).join("");
+      edit = '<label class="xo-edit"><span class="xo-lab">Pantalla del Fold 8</span>' +
+        '<select data-xo="panel" aria-label="Pantalla del Fold 8">' +
+        (selEl.estadoFold ? "" : '<option selected disabled>Personalizada · ' + esc(resTxt(selEl)) + '</option>') +
+        opcionesPanel + '</select></label>';
+    } else if (selEl && selEl.id !== D.ID_NAVEGADOR_EL) {
+      const r = selEl.resolucion || {};
+      edit = '<div class="xo-edit"><span class="xo-lab">Resolución de «' + esc(selEl.nombre) + '»' + (selEl.resolucion ? (selEl.rot === 90 ? " (sin girar)" : "") : " (el gemelo no la trae)") + ':</span>' +
+        '<span class="xo-in"><input type="number" min="1" max="20000" step="1" data-xo="ancho" value="' + (r.ancho || "") + '" aria-label="Ancho"> × <input type="number" min="1" max="20000" step="1" data-xo="alto" value="' + (r.alto || "") + '" aria-label="Alto"> px</span>' +
+        '<button type="button" class="btn" data-xo="res">Aplicar</button></div>';
+    }
+    return '<div class="xo-bar">' +
+      (modo&&vista.fuente==="iot"?'<button type="button" class="btn" data-xo="descargar" title="Guarda los cinco vídeos en este navegador (82 MB)">Descargar #IoT</button>':"")+
+      (modo?'<button type="button" class="btn" data-xo="salida" title="Abrir el área seleccionada para un navegador con sesión">Abrir salida</button><button type="button" class="btn" data-xo="copiar" title="Abrir este enlace en la pantalla con sesión de admira.live">Copiar enlace de salida</button>':"") +
+      (extra?'<button type="button" class="btn" data-xo="ampliar">Ampliar previo</button>':"") +
+      '<button type="button" class="btn" data-xo="principal"' + (!selEl || selEl.principal ? " disabled" : "") + ">Hacer principal</button>" +
+      '<button type="button" class="btn" data-xo="girar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Girar 90°</button>" +
+      '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Quitar</button>" +
+    "</div>" + edit;
+  }
+  const fuente = g ? (g.fuente === "vivo" ? "en vivo" : g.fuente === "mixta" ? "en vivo, Fold 8 de la copia" : g.fuente === "copia" ? "copia del " + (g.actualizado || "catálogo") : "no disponible") : "cargando…";
+  cuerpo.innerHTML =
+    '<div class="xo-bar">' +
+      '<span class="xo-lab">XpaceOS:</span><select data-xo="xpace" aria-label="XpaceOS activo">' + opciones + "</select>" +
+      '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
+      '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
+      (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
+      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Alternar entre miniaturas y vídeo en directo sin sonido">LIVE</button>' : "") +
+      (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
+        '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
+        (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
+        (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
+        '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
+      '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
+    "</div>" +
+    (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
+    (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
+    '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
+    '<div class="xo-separador" tabindex="0" role="separator" aria-label="Altura de la tabla" aria-orientation="horizontal" title="Arrastra para repartir el espacio. Doble clic para restablecer."></div>'+
+    '<div class="xo-seleccion">'+controlesSeleccion()+'</div>' +
+    '<div class="xo-aviso-orden" role="status" hidden></div>' +
+    '<div class="xo-lista"><table class="xo-hoja" aria-label="Equipos y descargas">'+cabecera()+'<tbody>'+filas+'</tbody></table></div>' +
+    (S.aviso ? '<div class="xo-aviso" role="status">' + esc(S.aviso) + "</div>" : "") +
+    '<div class="xo-nota"><span>Gemelos: <b>' + esc(D.GEMELOS_FUENTE_TEXTO) + "</b></span> <span>(" + esc(fuente) + ')</span> <span>'+(modo&&vista.fuente==='iot'?'Estado físico · Descargas de la salida web · Madrid':'* Programada · — Sin dato · Horario de Madrid')+'</span><span class="xo-version">' + esc(version()) + '</span></div>';
+  const area = cuerpo.querySelector('[data-xo="area"]');
+  if(vista) vista.espejo=null;
+  const redibujar=pintarArea(area,d,num,ctx,cuerpo,seleccionar);
+  dejarMedidas=montarMedidas(cuerpo,ctx,columnas,redibujar);
+  redibujar();
+  if (S.pop) pintarPop(area, ctx, cuerpo);
+  if (vista?.lupa) {
+    const e=vista.lupa;
+    const panel=document.createElement("section"); panel.className="xo-lupa";
+    panel.innerHTML='<header>'+esc(e.nombre)+indicador(e)+'<button type="button" class="btn" data-xo="cerrar-lupa">Cerrar ×</button></header>'+
+      '<div class="xo-grande" data-el="zoom-'+esc(e.id)+'">'+indicador(e)+'</div><div data-xo="detalle"></div>';
+    area.append(panel);
+    panel.querySelector('button').addEventListener("click",()=>{ vista.lupa=null; pintar(cuerpo,ctx); });
+  }
+  if(vista) {
+    montarMando(vista,d,num,id=>{
+      clearTimeout(esperaSeleccion);
+      seleccionar(id);
+      if(vista?.lupa&&vista.lupa.id!==id){vista.lupa=null;pintar(cuerpo,ctx);}
+    });
+    mostrarEstado(cuerpo,d);
+  } else actualizarHoja(cuerpo,d,null);
+  if(vista && modo && vista.fuente==="iot"){
+    const v=vista;
+    const ir=cuerpo.querySelector('[data-xo="pieza"]');
+    ir.onchange=()=>{
+      if(!ir.value||!v.lista||vista!==v)return;
+      v.avance=ir.value==="reloj"?0:avancePieza(v.lista,Number(ir.value),Date.now()+(v.desfase||0));
+      ir.value="";
+      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
+      v.marca=null;
+    };
+    const refrescar=()=>{
+      if(vista!==v||v.fuente!=="iot"||!v.modo||!cuerpo.isConnected)return;
+      const b=cuerpo.querySelector('[data-xo="descargar"]');
+      if(b){
+        b.disabled=!!v.descargando||v.guardados===IOT.length;
+        b.textContent=(v.descargando?"Descargando":v.guardados===IOT.length?"Guardado":v.intento?"Reintentar":"Descargar")+" #IoT"+(v.guardados==null?"":" · "+v.guardados+"/"+IOT.length);
+      }
+      const salto=cuerpo.querySelector('[data-xo="pieza"]');
+      if(salto)salto.disabled=!v.lista;
+      const marca=[v.senalIoT?.pieza?.id,v.guardados,v.errorLista,entregaFold(v)?.id].join();
+      if(v.marca!==marca){v.marca=marca;mostrarEstado(cuerpo,disposicion(v.ctx));}
+      else pintarPrevios(v);
+      distribuir(v);
+    };
+    const b=cuerpo.querySelector('[data-xo="descargar"]');
+    b.onclick=()=>{v.intento=true;descargar(v,refrescar);refrescar();};
+    usarLista(v,refrescar);refrescar();
+    clearTimeout(v.timerWeb);
+    const leerWeb=async()=>{
+      if(vista!==v||v.fuente!=="iot"||!v.cuerpo.isConnected)return;
+      if(!document.hidden){
+        const pares=disposicion(v.ctx).elementos.filter(x=>x.gemelo).map(x=>[x.id,claveSalida(v.ctx.storage,x.id)]).filter(x=>x[1]);
+        const datos=pares.length?await acuses({leer:pares.map(x=>x[1])}):null;
+        if(vista!==v||v.fuente!=="iot"||v.leerWeb!==leerWeb)return;
+        v.web=Object.fromEntries(pares.map(([id,k])=>[id,datos?.salidas?.[k]]));
+        actualizarHoja(cuerpo,disposicion(v.ctx),v);
+      }
+      v.timerWeb=setTimeout(leerWeb,15000);
+    };
+    v.leerWeb=leerWeb;v.timerWeb=setTimeout(leerWeb,1200);
+  } else if(vista){pararLista(vista);clearTimeout(vista.timerWeb);vista.web=null;}
+  const zona=cuerpo.querySelector(".xo-lista");
+  zona.scrollTop=scroll.y; zona.scrollLeft=scroll.x;
+  zona.querySelectorAll("[data-orden]").forEach(b=>b.onclick=()=>{
+    S.dir=S.orden===b.dataset.orden?-S.dir:1;
+    S.orden=b.dataset.orden;ordenar(zona.querySelector("table"),S.orden,S.dir);
+    zona.scrollTop=0;
+  });
+  cuerpo.querySelector('[data-xo="live"]')?.addEventListener("click", (ev) => {
+    if (!vista) { pintar(cuerpo, { ...ctx, macStudio: true, live: true }); return; }
+    if(vista.modo) { activar(vista,""); return; }
+    vista.live = !vista.live;
+    if (!vista.live) vista.lupa=null;
+    guardarPreferencias(vista);
+    ev.currentTarget.setAttribute("aria-pressed", String(vista.live));
+    if (!vista.live) cuerpo.querySelector(".xo-lupa")?.remove();
+    mostrarEstado(cuerpo,disposicion(vista.ctx));
+    consultar(vista);
+  });
+  cuerpo.querySelector('[data-xo="detectar"]')?.addEventListener("click", () => {
+    const live = vista?.live ?? !!ctx.live;
+    cerrarMonitores();
+    guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
+    pintar(cuerpo, { ...ctx, macStudio: true, live });
+  });
+  for(const modo of ["sincro","extendido"]) cuerpo.querySelector('[data-xo="'+modo+'"]')?.addEventListener("click",()=>{
+    if(!vista.modo) vista.fuente="iot";
+    activar(vista,modo===vista.modo?"":modo);
+  });
+  cuerpo.querySelector('[data-xo="fuente"]')?.addEventListener("change",ev=>{ vista.fuente=ev.target.value; activar(vista,vista.modo); });
+  cuerpo.querySelector('[data-xo="reajuste"]').addEventListener("click",()=>{
+    const actual=disposicion(ctx);
+    S.aviso="";
+    guardar(ctx,{...actual,automatico:!actual.automatico});
+    pintar(cuerpo,ctx);
+    cuerpo.querySelector('[data-xo="reajuste"]').focus({preventScroll:true});
+  });
+  cuerpo.querySelector('[data-xo="todos"]')?.addEventListener("click",async()=>{
+    const v=vista, catalogo=await gemelos(ctx.fetch);
+    if(v!==vista||!cuerpo.isConnected) return;
+    v.ocultos=[];
+    guardar(ctx,D.agregarEquipos(disposicion(ctx),catalogo.gemelos,[...D.BASICA_GEMELOS,...D.PEQUENOS,...catalogo.gemelos.map(g=>g.id)]));
+    activar(v,""); secundarios(v);
+  });
+  function ampliar(e) {
+    if(!vista || !D.EQUIPOS.includes(e?.gemelo)) return;
+    if(vista.modo) limpiarPrevios(vista);
+    vista.modo="";vista.lupa=e;vista.live=true; guardarPreferencias(vista); pintar(cuerpo,ctx);
+  }
+  function abrirGemelo(e,origen) {
+    const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
+    if(!url)return;
+    const dialogo=document.createElement("dialog");
+    dialogo.className="xo-gemelo";
+    dialogo.setAttribute("aria-label","Gemelo digital de "+e.nombre);
+    const cabecera=document.createElement("header");
+    const titulo=document.createElement("span");
+    titulo.textContent=e.nombre+" · Gemelo digital";
+    const enlace=document.createElement("a");
+    enlace.href=url;
+    enlace.textContent="Abrir en ainimation.studio";
+    enlace.referrerPolicy="no-referrer";
+    const cerrar=document.createElement("button");
+    cerrar.type="button";cerrar.textContent="Cerrar ×";
+    cabecera.append(titulo,enlace,cerrar);
+    const escena=document.createElement("iframe");
+    escena.title="AInimation Studio · "+e.nombre;
+    escena.referrerPolicy="no-referrer";
+    escena.src=url;
+    dialogo.append(cabecera,escena);
+    const v=vista;
+    if(v) v.gemeloAbierto=dialogo;
+    document.body.append(dialogo);
+    dialogo.addEventListener("keydown",ev=>ev.stopPropagation());
+    dialogo.addEventListener("close",()=>{
+      dialogo.remove();
+      if(v?.gemeloAbierto===dialogo) v.gemeloAbierto=null;
+      if(origen.isConnected) origen.focus({preventScroll:true});
+    },{once:true});
+    cerrar.onclick=()=>dialogo.close();
+    dialogo.showModal();
+    cerrar.focus();
+  }
+  function ejecutar(el,ev) {
+    const e=d.elementos.find(e=>e.id===el.dataset.el);
+    if(!e)return;
+    if(ev.target.closest(".xo-nom") && e.gemelo) return abrirGemelo(e,el);
+    const celda=ev.target.closest("td");
+    if(celda && (celda.cellIndex===1 || celda.cellIndex===2)) {
+      if(celda.dataset.accion==="gemelo") {
+        abrirGemelo(e,celda);
+      } else if(celda.dataset.accion==="arrancar") arrancar(vista,e);
+      return;
+    }
+    ampliar(e);
+  }
+  cuerpo.querySelectorAll(".xo-el,.xo-fila").forEach(el=>el.addEventListener("dblclick",ev=>{
+    ev.stopPropagation();
+    clearTimeout(esperaSeleccion);
+    if(el.matches(".xo-fila")) seleccionar(el.dataset.el);
+    ejecutar(el,ev);
+  }));
+  // eventos
+  cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
+  cuerpo.querySelector('[data-xo="basica"]').addEventListener("click", async () => {
+    if (!S.gem?.gemelos.length) S.gem = null;
+    const gg = await gemelos(ctx.fetch);
+    if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]').value !== ctx.activo.id) return;
+    const r = D.configuracionBasica(ctx.medida, gg.gemelos);
+    S.aviso = r.faltan.length ? "No están en el catálogo de gemelos: " + r.faltan.join(", ") + "." : "";
+    if (r.faltan.length) { pintar(cuerpo, ctx); return; }
+    if (ctx.activo.id === "navegador") {
+      ctx = { ...ctx, live: vista?.live ?? !!ctx.live };
+      guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
+      cerrarMonitores();
+    }
+    const nuevo = { ...r.disp, xpace: ctx.activo.id,automatico:d.automatico };
+    guardar(ctx, nuevo); S.sel = nuevo.elementos.find((e) => e.estadoFold)?.id || null; S.pop = false; pintar(cuerpo, ctx);
+  });
+  cuerpo.querySelector('[data-xo="anadir"]').addEventListener("click", async () => { S.pop = !S.pop; pintar(cuerpo, ctx); if (S.pop && !S.gem) { await gemelos(ctx.fetch); pintar(cuerpo, ctx); } });
+  function quitar(id){
+    const antes=disposicion(ctx);
+    const e=antes.elementos.find(x=>x.id===id);
+    if(!e||e.id===D.ID_NAVEGADOR_EL)return;
+    const nuevo=D.quitar(antes,id);
+    if(vista && e.gemelo && !nuevo.elementos.some(x=>D.canal(x.gemelo)===D.canal(e.gemelo))) {
+      vista.ocultos=[...new Set([...vista.ocultos,e.gemelo])];
+      if(vista.modo && vista.fuente===D.canal(e.gemelo)) vista.fuente="iot";
+      guardarPreferencias(vista);
+    }
+    if(vista?.lupa?.id===id)vista.lupa=null;
+    if(S.sel===id)S.sel=null;
+    guardar(ctx,nuevo);pintar(cuerpo,ctx);
+  }
+  cuerpo.querySelectorAll(".xo-quitar").forEach(b=>{
+    for(const tipo of ["pointerdown","keydown","dblclick"]) b.addEventListener(tipo,ev=>ev.stopPropagation());
+    b.onclick=ev=>{ev.stopPropagation();quitar(b.dataset.quitar)};
+  });
+  cuerpo.querySelectorAll(".xo-fila").forEach(tr=>tr.onkeydown=ev=>{
+    if(["Enter"," "].includes(ev.key)){
+      ev.preventDefault();ev.stopPropagation();
+      if(ev.repeat)return;
+      if(ev.target.closest("[data-accion]")) ejecutar(tr,ev);
+      else tr.click();
+    }
+  });
+  function enlazarControles() {
+    for (const op of ["salida","copiar"]) cuerpo.querySelector('[data-xo="'+op+'"]')?.addEventListener("click",async ev=>{
+      if(!selEl || !vista?.fuente) { ev.currentTarget.textContent="Elige una fuente"; return; }
+      let url=enlaceSalida(location.origin,vista.modo,vista.fuente,D.cajaTotal(d.elementos),{...selEl,...D.huella(selEl)});
+      if(vista.fuente==="iot"&&vista.avance)url+="&avance="+vista.avance;
+      if(D.canal(selEl.gemelo)==="samsung-fold" && enlaceFold(vista))url=enlaceFold(vista);
+      else if(vista.fuente==="iot" && selEl.gemelo){
+        const clave=claveSalida(ctx.storage,selEl.id);
+        if(clave)url+="#salida="+clave;
+      }
+      const b=ev.currentTarget;
+      if(op==="salida") window.open(url,"_blank","noopener,noreferrer");
+      else {
+        try { await navigator.clipboard.writeText(url); b.textContent="Enlace copiado · "+selEl.nombre; }
+        catch { window.prompt("Enlace de salida de "+selEl.nombre,url); }
+      }
+    });
+    cuerpo.querySelector('[data-xo="ampliar"]')?.addEventListener("click",()=>ampliar(selEl));
+    const btn = (k, fn) => { const b = cuerpo.querySelector('[data-xo="' + k + '"]'); if (b) b.addEventListener("click", () => { fn(); pintar(cuerpo, ctx); }); };
+    cuerpo.querySelector('[data-xo="panel"]')?.addEventListener("change", (ev) => {
+      guardar(ctx, D.cambiarFold(disposicion(ctx), selEl.id, ev.target.value, fold));
+      S.aviso = ""; pintar(cuerpo, ctx);
+      cuerpo.querySelector('[data-xo="panel"]')?.focus();
+    });
+    btn("principal", () => guardar(ctx, D.marcarPrincipal(disposicion(ctx), S.sel)));
+    btn("girar", () => guardar(ctx, D.girar(disposicion(ctx), S.sel)));
+    cuerpo.querySelector('[data-xo="quitar"]').onclick=()=>quitar(S.sel);
+    btn("res", () => {
+      const a = cuerpo.querySelector('[data-xo="ancho"]').value, b = cuerpo.querySelector('[data-xo="alto"]').value;
+      guardar(ctx, D.fijarResolucion(disposicion(ctx), S.sel, a, b));
+    });
+    cuerpo.querySelectorAll(".xo-edit input").forEach((i) => i.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") cuerpo.querySelector('[data-xo="res"]').click(); }));
+  }
+  // Conservar las celdas y las superficies LIVE entre el primer clic y el doble clic.
+  function seleccionar(id) {
+    if(selEl?.id===id) return;
+    selEl=d.elementos.find(x=>x.id===id);
+    S.sel=id;
+    for(const el of cuerpo.querySelectorAll(".xo-el,.xo-fila")) {
+      const activa=el.dataset.el===id;
+      el.classList.toggle("sel",activa);
+      if(el.matches(".xo-fila")) el.setAttribute("aria-selected",String(activa));
+    }
+    const bloque=cuerpo.querySelector(".xo-seleccion");
+    const descarga=bloque.querySelector('[data-xo="descargar"]');
+    bloque.innerHTML=controlesSeleccion();
+    if(descarga) bloque.querySelector('[data-xo="descargar"]')?.replaceWith(descarga);
+    enlazarControles();
+    if(vista) mostrarEstado(cuerpo,d);
+  }
+  enlazarControles();
+  // El editor de resolución añade una línea al seleccionar el primer móvil.
+  // Evitar que mueva la segunda pulsación a la fila vecina en ventanas pequeñas.
+  let esperaSeleccion;
+  cuerpo.querySelectorAll(".xo-fila").forEach(tr=>tr.onclick=ev=>{
+    clearTimeout(esperaSeleccion);
+    if(ev.detail===0) seleccionar(tr.dataset.el);
+    else if(ev.detail===1) esperaSeleccion=setTimeout(()=>{
+      if(tr.isConnected) seleccionar(tr.dataset.el);
+    },520);
+  });
+
+}
+
+function identificar(rect,e,estado,contenido) {
+  const info=descripcion(e,D.canal(e.gemelo),ETQ[e.tipo],panelTxt(e),resTxt(e),estado,contenido);
+  rect.setAttribute("data-info",info);
+  if (!rect.hasAttribute?.("aria-describedby")) rect.title=info;
+  else {
+    const ayuda=rect.closest(".xo-area").querySelector(".xo-ayuda");
+    if(ayuda && ayuda.textContent!==info) ayuda.textContent=info;
+  }
+  rect.setAttribute("aria-label",rect.querySelector(".xo-num").textContent+" · "+info.replaceAll("\n"," · "));
+}
+
+function accionCelda(td,accion,nombre,destino) {
+  if(!accion) {
+    for(const a of ["data-accion","tabindex","role","aria-label"]) td.removeAttribute(a);
+    return;
+  }
+  td.dataset.accion=accion;
+  td.tabIndex=0;
+  td.setAttribute("role",accion==="gemelo"?"link":"button");
+  td.title+=" · Doble clic o Intro para "+destino;
+  td.setAttribute("aria-label",accion==="gemelo"?td.title:nombre+" · "+td.title);
+}
+
+async function arrancar(v,e) {
+  if(!v || v!==vista) return;
+  const id=D.canal(e.gemelo), salida=usaSalida(v,id)?v.proyeccion:null;
+  const tipo=salida?"player":tipoArranque(id,v.datos?.[id]);
+  if(!tipo || v.arranques.has(id))return;
+  const repintar=()=>{ if(v===vista && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx)); };
+  if(tipo!=="player") {
+    if(tipo==="local") v.avisoOrden=e.nombre+" · "+instruccionLocal(id);
+    else {
+      v.avisoOrden=e.nombre+" · Depende de AdmiraNeXT"+tipo.slice(-2)+". Confirma el encendido del ordenador en Dispositivos.";
+      if(v.ctx.pedirEncendido?.(tipo)===false) v.avisoOrden="Ya hay una solicitud pendiente en Dispositivos. Revísala antes de iniciar otra.";
+    }
+    repintar(); return;
+  }
+  const pedido={nombre:e.nombre,salida,inicio:performance.now(),control:new AbortController(),tinta:id==="eink-sy11-ab"};
+  v.arranques.set(id,pedido);
+  v.avisoOrden="";
+  repintar();
+  const limite=setTimeout(()=>pedido.control.abort(),9000);
+  try {
+    const res=salida?await reabrirFold(v):await solicitarArranque(v.ctx.fetch||fetch,id,pedido.control.signal);
+    if(v!==vista || v.arranques.get(id)!==pedido)return;
+    pedido.aceptado=true;
+    v.avisoOrden=e.nombre+(res.usb?" · En cola para el Mac Studio. Esperando señal…":" · Reanudación solicitada. Esperando señal…");
+    if(pedido.tinta) secundarios(v); else consultar(v);
+  } catch(err) {
+    if(v!==vista || v.arranques.get(id)!==pedido)return;
+    v.arranques.delete(id);
+    v.avisoOrden=e.nombre+" · "+(err.name==="Error"?err.message:"No se ha podido confirmar el envío.");
+  } finally { clearTimeout(limite); repintar(); }
+}
+
+function botonCerrar(e){
+  if(e.id===D.ID_NAVEGADOR_EL)return "";
+  return '<button type="button" class="xo-quitar" data-quitar="'+esc(e.id)+'" aria-label="Cerrar '+esc(e.nombre)+'" title="Quitar del plano y reagrupar sin apagar el equipo">×</button>';
+}
+function actualizarHoja(cuerpo,d,v) {
+  const tabla=cuerpo.querySelector(".xo-hoja");
+  if(!tabla)return;
+  const num=D.numerar(d.elementos,d.automatico);
+  for(const tr of tabla.querySelectorAll(".xo-fila")) {
+    const e=d.elementos.find(x=>x.id===tr.dataset.el);
+    if(!e)continue;
+    const id=D.canal(e.gemelo),s=v?.datos?.[id],t=D.tamano(e);
+    const local=e.id===D.ID_NAVEGADOR_EL;
+    const resumen=resumenFila(s,v?.iot.listas?.datos?.[id]);
+    const comun=v?.modo && v.fuente==="iot";
+    const web=comun&&v.web?.[e.id];
+    const acuse=comun && id==="samsung-fold" && v.proyeccion?.senal;
+    const entregada=acuse && entregaFold(v);
+    const pedido=v?.arranques.get(id);
+    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
+    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
+      ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
+      hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
+      tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
+    const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
+    const tipo=entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
+    const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
+      "solicitar el encendido de AdmiraNeXT"+tipo.slice(-2)+" con PIN";
+    accionCelda(tr.cells[1],url?"gemelo":"",e.nombre,"abrir el gemelo en ainimation.studio");
+    accionCelda(tr.cells[2],tipo&&!pedido?"arrancar":"",e.nombre,destino);
+    if(pedido) tr.cells[2].querySelector("[data-monitor]").dataset.estado="solicitado";
+  }
+  ordenar(tabla,S.orden,S.dir);
+}
+
+// En el plano caben equipos de solo unos píxeles. La ayuda vive fuera de
+// cada rectángulo para evitar el recorte, incluido el escalado del escritorio.
+function enlazarAyuda(r,area) {
+  function ocultar() {
+    if(!r.hasAttribute("aria-describedby"))return;
+    area.querySelector(".xo-ayuda")?.remove();
+    r.removeAttribute("aria-describedby");
+    r.title=r.dataset.info;
+  }
+  function mostrar(ev) {
+    if(ev.buttons || ev.pointerType==="touch" || ev.target.closest(".xo-quitar")) { ocultar(); return; }
+    let ayuda=area.querySelector(".xo-ayuda");
+    if(!ayuda) {
+      ayuda=document.createElement("div");
+      ayuda.className="xo-ayuda";
+      ayuda.id="xo-ayuda";
+      ayuda.setAttribute("role","tooltip");
+      area.appendChild(ayuda);
+    }
+    const anterior=area.querySelector('[aria-describedby="xo-ayuda"]');
+    if(anterior && anterior!==r) {
+      anterior.title=anterior.dataset.info;
+      anterior.removeAttribute("aria-describedby");
+    }
+    r.removeAttribute("title");
+    r.setAttribute("aria-describedby",ayuda.id);
+    if(ayuda.textContent!==r.dataset.info) ayuda.textContent=r.dataset.info;
+    // La ayuda se comparte entre equipos. Solo el navegador aporta una
+    // copia ampliada del escritorio, con la proporción real de Win95.
+    const escritorio=r.querySelector(".xo-espejo img");
+    const copia=ayuda.querySelector("img");
+    if(escritorio && !copia) {
+      const escenario=r.closest("#stage");
+      const w=escenario?.clientWidth||area.clientWidth,h=escenario?.clientHeight||area.clientHeight;
+      const escala=Math.min(1,256/w,area.clientWidth*0.49/w,(area.clientHeight-24)/h);
+      if(escala>0 && Number.isFinite(escala)) {
+        const imagen=escritorio.cloneNode(false);
+        imagen.alt="";
+        imagen.width=Math.round(w*escala);
+        imagen.height=Math.round(h*escala);
+        ayuda.prepend(imagen);
+      }
+    } else if(!escritorio) copia?.remove();
+    const a=area.getBoundingClientRect(), k=a.width/area.clientWidth||1;
+    const x=ev.clientX==null?r.offsetLeft:(ev.clientX-a.left)/k;
+    const y=ev.clientY==null?r.offsetTop:(ev.clientY-a.top)/k;
+    const derecha=area.clientWidth-ayuda.offsetWidth-5;
+    const abajo=area.clientHeight-ayuda.offsetHeight-5;
+    const izquierda=x-ayuda.offsetWidth-12;
+    const lado=x+12>derecha && izquierda>=3 ? izquierda : Math.min(x+12,derecha);
+    const arriba=escritorio ? y-ayuda.offsetHeight/2 : y+22>abajo ? y-ayuda.offsetHeight-9 : y+22;
+    ayuda.style.left=Math.max(3,lado)+"px";
+    ayuda.style.top=Math.max(3,Math.min(arriba,abajo))+"px";
+  }
+  for(const t of ["pointerenter","pointermove","focus"])r.addEventListener(t,mostrar);
+  for(const t of ["pointerleave","pointerdown","blur"])r.addEventListener(t,ocultar);
+  r.addEventListener("keydown",ev=>{if(ev.key==="Escape") ocultar();});
+}
+
+function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
+  const W = area.clientWidth || 300, H = area.clientHeight || 140;
+  const esc0 = D.escalaPara(d.elementos, W, H, 14);
+  for (const e of d.elementos) {
+    const r = document.createElement("div");
+    r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (D.huella(e).desconocido ? " desc" : "");
+    r.setAttribute("data-el", e.id);
+    r.setAttribute("role", "button"); r.tabIndex = 0;
+    r.setAttribute("aria-label", num[e.id] + " · " + e.nombre + " · " + (e.estadoFold ? panelTxt(e) + " · " : "") + resTxt(e));
+    colocar(r,e,esc0);
+    r.innerHTML = '<b class="xo-num">' + num[e.id] + "</b>" + '<span class="xo-nom">' + esc(e.nombre) + "</span>" + indicador(e)+botonCerrar(e);
+    area.appendChild(r);
+    // el nombre solo se enseña si cabe entero (nada de «…» ni palabras partidas); si no, solo el número
+    const nom = r.querySelector(".xo-nom");
+    nom.hidden=nom.scrollWidth>r.clientWidth-6||r.clientHeight<34;
+    identificar(r,e);
+    if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && r.isConnected) {
+      const actualizar=montarEspejo(r,num[e.id]);
+      if(vista) vista.espejo=()=>{
+        actualizar?.();
+        if(!r.hasAttribute("aria-describedby"))return;
+        const copia=area.querySelector(".xo-ayuda img");
+        if(copia) {
+          const img=r.querySelector(".xo-espejo img");
+          if(img && img.src!==copia.src) copia.src=img.src;
+        }
+      };
+      actualizar?.();
+      identificar(r,e,"Escritorio de Win95");
+    }
+    if(e.gemelo || e.id===D.ID_NAVEGADOR_EL) enlazarAyuda(r,area);
+    // El cierre de un IoT diminuto sigue disponible en su fila y en Quitar.
+    if(r.clientHeight<26 || r.clientWidth<34) r.classList?.add("xo-mini");
+    arrastre(r,e,esc0,ctx,cuerpo,seleccionar,area,d);
+  }
+  return ()=>{
+    if(area.classList?.contains("xo-arrastrando"))return;
+    const W=area.clientWidth,H=area.clientHeight;
+    if(!W||!H)return;
+    Object.assign(esc0,D.escalaPara(d.elementos,W,H,14));
+    for(const r of area.querySelectorAll(".xo-el")){
+      const e=d.elementos.find(x=>x.id===r.dataset.el);
+      if(!e)continue;
+      colocar(r,e,esc0);
+      const nom=r.querySelector(".xo-nom");
+      if(nom){
+        nom.hidden=false;
+        nom.hidden=nom.scrollWidth>r.clientWidth-6||r.clientHeight<34;
+      }
+      r.classList.toggle("xo-mini",r.clientHeight<26||r.clientWidth<34);
+    }
+  };
+}
+
+function colocar(r,e,esc){
+  const t=D.huella(e);
+  const x=esc.ox+e.x*esc.k,y=esc.oy+e.y*esc.k;
+  // Redondear los bordes comunes una sola vez evita huecos de un píxel.
+  r.style.left=Math.round(x)+"px";r.style.top=Math.round(y)+"px";
+  r.style.width=Math.max(10,Math.round(x+t.w*esc.k)-Math.round(x))+"px";
+  r.style.height=Math.max(10,Math.round(y+t.h*esc.k)-Math.round(y))+"px";
+}
+function indicarHueco(area,disp,id) {
+  const esc=D.escalaPara(disp.elementos,area.clientWidth,area.clientHeight,14);
+  let hueco=area.querySelector(".xo-hueco");
+  if(!hueco){
+    hueco=document.createElement("div");hueco.className="xo-hueco";
+    hueco.setAttribute("aria-hidden","true");area.appendChild(hueco);
+  }
+  for(const caja of area.querySelectorAll(".xo-el")){
+    const el=disp.elementos.find(x=>x.id===caja.dataset.el);
+    colocar(el.id===id?hueco:caja,el,esc);
+  }
+}
+
+function arrastre(r,e,esc0,ctx,cuerpo,seleccionar,area,d) {
+  let ini=null;
+  const mini=cuerpo.querySelector('.xo-fila[data-el="'+e.id+'"] .xo-miniatura');
+  const esDentro=ev=>{
+    const a=area.getBoundingClientRect();
+    return ev.clientX>=a.left&&ev.clientX<=a.right&&ev.clientY>=a.top&&ev.clientY<=a.bottom;
+  };
+  function inicio(ev){
+    if(ev.button!==0||ini||area.classList?.contains("xo-arrastrando"))return;
+    const ficha=ev.currentTarget===mini;
+    if(ficha&&vista?.lupa)return;
+    ev.preventDefault();ev.stopPropagation();
+    const a=area.getBoundingClientRect(), k=a.width/area.offsetWidth||1;
+    const captura=ficha?mini:ev.target.closest(".xo-nom")||r;
+    ini={px:ev.clientX,py:ev.clientY,k,mov:false,id:ev.pointerId,captura,ficha,slot:-1};
+    if(vista)vista.arrastrando=true;
+    area.classList.add("xo-arrastrando");
+    try{captura.setPointerCapture(ev.pointerId);}catch{}
+  }
+  function mover(ev){
+    if(!ini||ini.id!==ev.pointerId)return;
+    const dx=(ev.clientX-ini.px)/ini.k,dy=(ev.clientY-ini.py)/ini.k;
+    if(!ini.mov&&Math.abs(dx)+Math.abs(dy)<4)return;
+    if(ini.ficha&&!ini.mov&&!esDentro(ev))return;
+    ini.mov=true;
+    const a=area.getBoundingClientRect(),t=D.huella(e);
+    const px=((ev.clientX-a.left)/ini.k-esc0.ox)/esc0.k;
+    const py=((ev.clientY-a.top)/ini.k-esc0.oy)/esc0.k;
+    const x=ini.ficha?px-t.w/2:e.x+dx/esc0.k,y=ini.ficha?py-t.h/2:e.y+dy/esc0.k;
+    r.classList.add("xo-en-mano");
+    if(d.automatico){
+      const slot=D.ranura(d.elementos,e.id,px);
+      if(ini.slot!==slot){
+        ini.slot=slot;
+        ini.dest=D.insertar(d,e.id,slot);
+        indicarHueco(area,ini.dest,e.id);
+      }
+      colocar(r,{...e,x,y},esc0);
+    }else{
+      ini.dest=D.encajar(d.elementos,e.id,x,y,10/esc0.k);
+      colocar(r,{...e,...ini.dest},esc0);
+    }
+  }
+  function fin(ev){
+    if(!ini||ini.id!==ev.pointerId)return;
+    const i=ini;ini=null;
+    area.classList.remove("xo-arrastrando");
+    if(vista)vista.arrastrando=false;
+    const soltar=ev.type==="pointerup";
+    if(!i.mov){
+      if(soltar&&!i.ficha)seleccionar(e.id);
+      return;
+    }
+    if(soltar&&i.dest&&(!i.ficha||esDentro(ev))){
+      S.sel=e.id;
+      if(d.automatico){
+        S.aviso="";guardar(ctx,i.dest);
+      }else{
+        const res=D.mover(disposicion(ctx),e.id,i.dest.x,i.dest.y,10/esc0.k);
+        S.aviso=res.ok?"":"Ahí pisaría a otro elemento. Activa Reajuste automático para abrir hueco.";
+        if(res.ok){delete res.ok;guardar(ctx,res);}
+      }
+    }
+    pintar(cuerpo,ctx);
+  }
+  for(const host of [r,mini].filter(Boolean)){
+    host.addEventListener("pointerdown",inicio);
+    host.addEventListener("pointermove",mover);
+    for(const tipo of ["lostpointercapture","pointerup","pointercancel"])host.addEventListener(tipo,fin);
+  }
+  r.addEventListener("keydown",ev=>{
+    if(ev.key==="Enter"||ev.key===" "){
+      ev.preventDefault();ev.stopPropagation();S.sel=e.id;pintar(cuerpo,ctx);
+      (cuerpo.querySelector('[data-xo="panel"]')||cuerpo.querySelector('.xo-el[data-el="'+e.id+'"]'))?.focus();
+      return;
+    }
+    const paso={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];
+    if(!paso)return;
+    ev.preventDefault();ev.stopPropagation();
+    if(d.automatico){
+      const indice=D.ordenPlano(d.elementos).findIndex(x=>x.id===e.id);
+      guardar(ctx,D.insertar(d,e.id,indice+paso[0]+paso[1]));
+    }else{
+      const t=D.tamano(e),k=ev.shiftKey?1:0.1;
+      const res=D.mover(disposicion(ctx),e.id,e.x+paso[0]*t.w*k,e.y+paso[1]*t.h*k,0);
+      if(res.ok){delete res.ok;guardar(ctx,res);}
+    }
+    S.sel=e.id;pintar(cuerpo,ctx);cuerpo.querySelector('.xo-el[data-el="'+e.id+'"]')?.focus();
+  });
+}
+
+function pintarPop(area, ctx, cuerpo) {
+  const pop = document.createElement("div"); pop.className = "xo-pop"; pop.setAttribute("role", "listbox"); pop.setAttribute("aria-label", "Gemelos de ainimation.studio");
+  const g = S.gem;
+  let html = '<div class="xo-pop-t"><span>Añadir elemento · gemelos de ainimation.studio</span><button type="button" class="x" data-xo="cerrarpop" title="Cerrar">×</button></div>';
+  if (!g) html += '<div class="xo-vacio">Cargando los gemelos…</div>';
+  else if (!g.gemelos.length) html += '<div class="xo-vacio">No se pudo leer el catálogo de gemelos.</div>';
+  else html += '<ul>' + g.gemelos.map((x) => {
+    const det = x.tipo === "grupo" ? "grupo: " + (x.dispositivos || []).map((id) => { const y = g.gemelos.find((z) => z.id === id); return y ? y.nombre : id; }).join(" + ") : (ETQ[x.tipo] || x.tipo) + " · " + (x.resolucion ? x.resolucion.ancho + "×" + x.resolucion.alto : "resolución desconocida");
+    return '<li><button type="button" class="xo-g" role="option" data-gem="' + esc(x.id) + '"><span class="xo-t">' + esc(x.nombre) + '</span><span class="xo-m">' + esc(det) + "</span></button></li>";
+  }).join("") + "</ul>";
+  pop.innerHTML = html;
+  area.appendChild(pop);
+  pop.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  pop.querySelector('[data-xo="cerrarpop"]').addEventListener("click", () => { S.pop = false; pintar(cuerpo, ctx); });
+  pop.querySelectorAll("[data-gem]").forEach((b) => b.addEventListener("click", () => {
+    const x = g.gemelos.find((z) => z.id === b.getAttribute("data-gem")); if (!x) return;
+    const antes = new Set(disposicion(ctx).elementos.map((e) => e.id));
+    const nd = D.anadirGemelo(disposicion(ctx), x, g.gemelos);
+    if(vista){
+      vista.ocultos=vista.ocultos.filter(id=>!nd.elementos.some(e=>D.canal(e.gemelo)===D.canal(id)));
+      guardarPreferencias(vista);
+    }
+    guardar(ctx, nd); S.pop = false; S.aviso = "";
+    const nuevo = nd.elementos.find((e) => !antes.has(e.id)); if (nuevo) S.sel = nuevo.id;
+    pintar(cuerpo, ctx);
+  }));
+  pop.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); S.pop = false; pintar(cuerpo, ctx); } });
+}
+
+/** Solo para tests: estado interno. */
+export function _estado() { return S; }

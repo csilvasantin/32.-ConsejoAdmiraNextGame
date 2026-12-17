@@ -70,6 +70,14 @@
     return layers;
   }
   function each(fn) { layers.forEach(function (el) { fn(el, el.querySelector('iframe'), el.querySelector('img'), el.querySelector('span')); }); }
+  // Origen de la capa: 'explicito' (verbo Examinar / MAC 1984: Carlos pidió ver el site) o 'implicito' (llega sola al poner la
+  // pantalla de un consejero, p. ej. la pestaña Escritorio de Previos). Una capa implícita se aparta mientras ese consejero no
+  // tenga imagen de actividad, para que se vea la playlist #idea del Mac (12-dic-2026: «no veo la playlist #idea»; el site
+  // cargaba en blanco y tapaba el player).
+  function aplicaPausa() {
+    var mac = root.MacHoy, reposo = !!(mac && mac.remotoEnReposo && mac.remotoEnReposo());
+    each(function (el) { el.classList.toggle('en-pausa', reposo && el.dataset.origen === 'implicito'); });
+  }
   function show(persona, opts) {
     opts = opts || {};
     var doc = root.document, a = alias(persona), my = ++gen;
@@ -78,9 +86,13 @@
     if (!ensureLayers(doc).length) return Promise.resolve(null);
     each(function (el, frame, shot, label) {
       el.classList.add('on'); el.dataset.persona = a; el.dataset.modo = 'cargando';
+      el.dataset.origen = opts.origen === 'implicito' ? 'implicito' : 'explicito';
       label.textContent = a + ' · buscando proyecto…';
     });
+    aplicaPausa();
     doc.body.classList.add('examinar-mac');
+    // 13-dic-2026: sin Mac en la mesa, Examinar/MAC 1984 (explícito) enseña el proyecto en la vista de cerca, que lo lleva dentro.
+    if (mac && opts.origen !== 'implicito' && mac.macEnMesa && !mac.macEnMesa() && mac.openFront) mac.openFront();
     if (mac && mac.fitScreen) { mac.fitScreen(); setTimeout(function () { mac.fitScreen(); }, 60); }
     return proyectoDe(a, opts.fetch).then(function (info) {
       if (my !== gen) return null;
@@ -147,6 +159,9 @@
       if (!isOn()) return;
       var g = e.target && e.target.closest && e.target.closest('#mac-hoy-glass, .mac-scumm-glass');
       if (!g) return;
+      // 13-dic-2026: si esa pantalla enseña #idea, el clic/doble clic es de mac-hoy.js (doble clic = monitor a pantalla completa).
+      var sitio = g.closest('#mac-hoy-prop, .mac-hoy-front-stage');
+      if (sitio && sitio.classList.contains('modo-idea')) return;
       e.preventDefault(); e.stopImmediatePropagation();
       var mac = root.MacHoy;
       ensureLayers(root.document);
@@ -157,7 +172,7 @@
       if (!isOn() || !(e.target && e.target.closest && e.target.closest('.np, .body-hotspot'))) return;
       setTimeout(function () {
         var p = seleccionado();
-        if (p && isOn() && layer && layer.dataset.persona !== alias(p)) show(p);
+        if (p && isOn() && layer && layer.dataset.persona !== alias(p)) show(p, { origen: layer.dataset.origen });
       }, 0);
     }, true);
     // Cualquier entrada que ponga en el Mac la pantalla de un consejero (Examinar, pestaña
@@ -166,8 +181,9 @@
     root.document.addEventListener('mac-screen-mode', function (e) {
       var d = e.detail || {};
       if (d.mode !== 'remote' || !d.persona) return;
+      aplicaPausa();
       if (isOn() && layer && layer.dataset.persona === alias(d.persona)) return;
-      show(d.persona);
+      show(d.persona, { origen: 'implicito' });
     });
     // Clic fuera: ni en el Mac, ni en un consejero, ni en un verbo/barra → se guarda el Mac.
     root.document.addEventListener('click', function (e) {
@@ -177,5 +193,5 @@
       hide();
     }, true);
   }
-  root.MacProyecto = { show: show, hide: hide, verboMac: verboMac, seleccionado: seleccionado, isOn: isOn, urlDe: urlDe, proyectoDe: proyectoDe, PROYECTO_URL: PROYECTO_URL, DEFECTO_SILLA: DEFECTO_SILLA, W: W, H: H };
+  root.MacProyecto = { show: show, hide: hide, verboMac: verboMac, seleccionado: seleccionado, isOn: isOn, urlDe: urlDe, proyectoDe: proyectoDe, PROYECTO_URL: PROYECTO_URL, DEFECTO_SILLA: DEFECTO_SILLA, W: W, H: H, aplicaPausa: aplicaPausa };
 })(typeof window !== 'undefined' ? window : globalThis);

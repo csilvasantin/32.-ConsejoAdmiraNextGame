@@ -24,7 +24,7 @@ URL = os.environ.get("ADMIRA_ENERGIA_URL", "https://www.admira.live/api/win95/en
 PANEL = os.environ.get("ADMIRA_PANEL_URL", "http://127.0.0.1:8787").rstrip("/")
 REAL = os.environ.get("ADMIRA_ENERGIA_REAL", "") == "1"
 PERMITIDOS = ("01", "02", "03", "04", "05")
-MODOS = ("kiosko", "trabajo", "hackeo")   # t491u: kiosko (Admira.tv) / trabajo (Grok Bot + reparto); t500u: hackeo (emulador de codigo; se para volviendo a trabajo)
+MODOS = ("kiosko", "trabajo", "hackeo", "desarrollo")   # t491u: kiosko (Admira.tv) / trabajo (Grok Bot + reparto); t500u: hackeo (emulador de codigo; se para volviendo a trabajo)
 ACCIONES = ("encender", "apagar") + MODOS + ("captura",)
 
 

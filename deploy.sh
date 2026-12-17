@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Windows (Git Bash en AdmiraNeXT05, 16-dic-2026): el Python de Windows escribe en cp1252 cuando la salida va a un fichero
+# o a una tubería y se paraba al imprimir «✓» (UnicodeEncodeError) antes de publicar. En UTF-8 siempre; en Mac no cambia nada.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
 # Auth de Cloudflare (compatible Mac y Windows):
 # wrangler pages deploy usa CLOUDFLARE_API_TOKEN solo si está definido y no vacío.
 # Un token vacío anula el OAuth y el deploy falla: se retira.
@@ -157,6 +161,12 @@ if [ "$NOVEDADES_JSON" != "[]" ]; then echo "  ✓ novedades: $NOVEDADES_JSON"; 
 # y una copia en /windows95/releases.json. Cada deploy añade el sello nuevo al historial ya publicado.
 node tools/win95-releases-append.mjs   --tmp "$TMP"   --version "$TMP/version.json"   --seed windows95/releases.json   --live-url "https://www.admira.live/releases.json"   --live-version-json "${VERSION_PUBLICADA:-}"
 
+# Historial de cambios del repositorio para los resúmenes del Calendario de Win95 (Carlos pt1588u, 13-dic-2026).
+node tools/calendario-historial.mjs "$TMP/calendario-historial.json" . || echo "  (sin historial de cambios para el Calendario)"
+
+# Cambios con HORA para el «Diario por horas» del Calendario (Carlos pt1592u, 13-dic-2026): fusiones de PR y commits de main.
+node tools/calendario-cambios.mjs "$TMP/calendario-cambios.json" . || echo "  (sin cambios con hora para el Diario del Calendario)"
+
 # UN SITIO PUBLICADO, UN SOLO SELLO (MorfeoMacMini, 11-08-2026 · normas 07/09).
 # El sello de /version.json se leia de control/index.html, pero quien entra en / ve el
 # <meta> de index.html: dos ficheros distintos, y acabaron divergiendo. El 11-ago
@@ -224,8 +234,28 @@ else:
     print("  ⚠ no encontre referencias a la barra compartida — revisa el patron")
 PY2
 
+# BITÁCORA DEL CALENDARIO (Carlos pt69u, 13-dic-2026): cada publicación queda anotada en el Calendario de Win95 con quién,
+# qué PR, cómo volver atrás y qué comprobar. Antes de publicar se apunta el despliegue de producción vigente (el de vuelta
+# atrás). Nada de esto es fatal: si falla, se avisa y la publicación sigue (doc: docs/calendario-repositorio.md).
+BIT_PREV_ID=""; BIT_PREV_VER="${PUBLICADO:-}"; BIT_VJ="${TMPDIR:-/tmp}/bitacora-version-$$.json"
+if [ "${ADMIRA_SIN_BITACORA:-0}" != "1" ]; then
+  BIT_PREV_ID="$(npx --yes wrangler pages deployment list --project-name=admira-live --json 2>/dev/null | jq -r '[.[] | select(.Environment == "Production")][0].Id // empty' 2>/dev/null || true)"
+  [[ "$BIT_PREV_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || BIT_PREV_ID=""
+  cp "$TMP/version.json" "$BIT_VJ" 2>/dev/null || true
+  echo "  ✓ despliegue de producción anterior (vuelta atrás): ${BIT_PREV_ID:-no se pudo leer}"
+fi
 npx --yes wrangler pages deploy "$TMP" --project-name=admira-live --branch="${ADMIRA_DEPLOY_BRANCH:-main}" --commit-dirty=true
 rm -rf "$TMP"
+if [ "${ADMIRA_SIN_BITACORA:-0}" != "1" ] && [ -f "$BIT_VJ" ]; then
+  BIT_PRS=""
+  if [ -n "$GIT_PUBLICADO" ] && git cat-file -e "$GIT_PUBLICADO^{commit}" 2>/dev/null; then
+    BIT_PRS="$(git log --format=%s "$GIT_PUBLICADO..HEAD" 2>/dev/null | grep -oE 'Merge pull request #[0-9]+|\(#[0-9]+\)$' | grep -oE '[0-9]+' | sort -un | head -5 | paste -sd, - || true)"
+  fi
+  node tools/calendario-bitacora-anotar.mjs --desde-release "$BIT_VJ" --prs "$BIT_PRS" --despliegue-anterior "$BIT_PREV_ID" --version-anterior "$BIT_PREV_VER" \
+    && echo "  ✓ publicación anotada en la bitácora del Calendario de Win95" \
+    || echo "  ⚠ no se pudo anotar la publicación en la bitácora del Calendario (no es fatal; anótala con tools/calendario-bitacora-anotar.mjs)"
+  rm -f "$BIT_VJ"
+fi
 if [ "${ADMIRA_DEPLOY_OAUTH_ONLY:-0}" = "1" ]; then
   for intento in {1..15}; do
     GIT_VIVO="$(curl -fsS --max-time 10 "https://www.admira.live/version.json?verificar=$GIT-$intento" | jq -r '.gitFull // .git // empty' || true)"

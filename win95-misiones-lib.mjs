@@ -45,6 +45,8 @@ export function sanear(texto) {
   let t = redactar(String(texto == null ? "" : texto));
   t = t.replace(/\bssh-(?:ed25519|rsa|dss|ecdsa)(?:-sk)?\s+\S+/gi, "[clave oculta]");
   t = t.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[correo oculto]");
+  // Firmas de URLs firmadas que un agente pega en su nota (12-dic-2026, #8211): la firma no se enseña.
+  t = t.replace(/([?&](?:yk_firma|sig|signature|token|access_token|X-Amz-Signature|X-Amz-Credential)=)[^&\s"'<>)]+/gi, "$1[oculto]");
   return t;
 }
 

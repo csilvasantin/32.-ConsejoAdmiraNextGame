@@ -19,7 +19,6 @@
   var ALIAS = {
     "Steve Jobs":      ["steve jobs", "jobs", "yobs", "jops", "chops", "yops", "steve yobs", "stiv jobs", "estiv jobs", "estif jobs", "steve"],
     "Steve Wozniak":   ["steve wozniak", "wozniak", "wozniac", "woz", "woss", "vozniak", "bosniak", "wosniak"],
-    "Tim Cook":        ["tim cook", "cook", "tim cuk", "tim kuk", "cuk"],
     "Warren Buffett":  ["warren buffett", "warren buffet", "buffett", "buffet", "bufet", "warren"],
     "Walt Disney":     ["walt disney", "disney", "disnei", "walt", "gualt disney", "walter disney"],
     "Dieter Rams":     ["dieter rams", "rams", "dieter", "diter rams", "ramps"],
@@ -27,11 +26,10 @@
     "George Lucas":    ["george lucas", "lucas", "yorch lucas", "jorge lucas", "george"],
     "Elon Musk":       ["elon musk", "elon", "ilon", "elon mask", "musk", "mask", "ilon mask", "elon mus", "helon", "eelon", "elo musk"],
     "Jensen Huang":    ["jensen huang", "jensen", "huang", "yensen", "jenson", "juang", "wang", "jensen juan"],
-    "Mira Murati": ["mira murati", "murati", "mira", "muratti", "mira muratti", "miramurati", "shotwell", "gwynne", "gwynne shotwell"],
-    "Ruth Porat":      ["ruth porat", "porat", "ruth", "rut porat", "rut"],
+    "Mira Murati": ["mira murati", "murati", "mira", "muratti", "mira muratti", "miramurati"],
     "John Lasseter":   ["john lasseter", "lasseter", "laseter", "lasetter", "yon lasseter", "jon lasseter", "john"],
     "Jony Ive":        ["jony ive", "jony", "johnny ive", "yoni ive", "jony aiv", "ive", "aiv", "yony"],
-    "Carlos Ratti":    ["carlos ratti", "carlo ratti", "ratti", "rati", "ratty"],
+    "Carlos Silva":    ["carlos silva", "carlossilva", "silva", "csilva"],
     "Ryan Reynolds":   ["ryan reynolds", "reynolds", "ryan", "rayan", "raian", "reinolds", "renolds"]
   };
   // índice: alias → persona, de más largo a más corto (para que «steve jobs» gane a «steve»)
@@ -52,7 +50,7 @@
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[m][n];
   }
-  var SALUDOS = ["hola", "ola", "hello", "hey", "oye", "eh", "buenas", "holi", "hoya", "hora"];
+  var SALUDOS = ["hola", "ola", "hello", "hey", "hi", "hai", "oye", "eh", "buenas", "holi", "hoya", "hora"];
   function esAdmira(w) {
     if (!w) return false;
     if (/^(admira|almira|adnira|admiral|admire|admir|almirar|admirar|ad mira)$/.test(w)) return true;

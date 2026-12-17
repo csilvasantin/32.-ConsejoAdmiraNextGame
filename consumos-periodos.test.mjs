@@ -47,7 +47,7 @@ test("endpoint: periodos en la respuesta y libro diario en KV", async () => {
   const m = new Map(), kv = { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); } };
   const hoy = madrid(Date.now()).dia;
   const fuente = { ok: true, partes: [{ owner: "OraculoMacMini", machine: "MacMini", dia: hoy, datos: { persona: "Oraculo", runtime: "Codex", total: 26e6, cache: 20e6 } }], serie: {} };
-  const d = await (await onRequestGet({ request: new Request("https://www.admira.live/api/consumos/velocidad"), env: { RECORTE_KV: kv }, fetchImpl: async () => new Response(JSON.stringify(fuente)) })).json();
+  const d = await (await onRequestGet({ sesionImpl: async () => true, request: new Request("https://www.admira.live/api/consumos/velocidad"), env: { RECORTE_KV: kv }, fetchImpl: async () => new Response(JSON.stringify(fuente)) })).json();
   assert.equal(d.periodos.zona, "Europe/Madrid");
   assert.equal(d.periodos.hoy.tok, d.tokHoy);
   assert.equal(JSON.parse(m.get(KEY_DIAS))[hoy].tok, d.tokHoy);

@@ -481,7 +481,7 @@ export function crearYokup(env = {}, identidad, deps = {}) {
       const imagen = hayImagen ? await subirImagen({ base64: imagen_base64, url: imagen_url }) : null;
       const transcripcionImagen = hayTexto ? await renderYSubir({ titulo: titulo || `${id.agent} · ${x.etiqueta || '#' + encargo} · evidencia`, texto }) : null;
       const registro = await llamar(`${telegram}/api/bot-inbox/${encargo}/evidence`, {
-        ...json({ persona: id.persona, machine: id.machine, owner: id.agent, momento: momento || 'proceso', titulo,
+        ...json({ persona: id.persona, machine: id.machine, owner: id.agent, adjuntado_por: x.adjuntado_por || id.agent, autorizado_por: x.evidencia_via || 'destinatario', momento: momento || 'proceso', titulo,
           imagen, transcripcion_imagen: transcripcionImagen, transcripcion: texto }),
         headers: { 'content-type': 'application/json', ...panel() },
       }, viaTelegram);

@@ -1,0 +1,131 @@
+/* ============================================================================
+   Skins Linux (Zorin y Xero) · FASE 2 (Carlos, 11-dic-2026 23:01): el interior de las apps.
+   Diálogos y cajas de mensaje, botones, campos, scrollbars, menús desplegables y contextuales, pestañas y barra de
+   herramientas del Netscape, Media Player, ICQGram, Ejecutar, Mi PC/carpetas… con los tokens --ls-* de cada skin
+   (zorin.css / xero.css) y los ajustes de «Apariencia» (tema, acento, fuente y tamaño, que pone linux-skins.js).
+   El WinAmp (.skin) conserva su propia piel. Solo se carga con zorin o xero: win95 no lo ve.
+   ============================================================================ */
+/* ---- temas alternativos (Apariencia → Tema): Zorin oscuro y Xero claro ---- */
+html.skin-zorin.ls-oscuro{
+  --ls-win:rgba(36,37,42,.97); --ls-win-in:rgba(44,45,50,.95); --ls-tb:rgba(30,31,36,.98);
+  --ls-text:#ececf1; --ls-dim:#a3a3ad; --ls-line:rgba(255,255,255,.1); --ls-line2:rgba(255,255,255,.18);
+  --ls-surface:#1d1e22; --ls-surface2:#2b2c31; --ls-surface-text:#ececf1;
+  --ls-raise:#34353b; --ls-raise-hover:#3e3f46; --ls-ctrl:rgba(255,255,255,.08); --ls-ctrl-hover:rgba(255,255,255,.16);
+  --ls-bar:rgba(30,31,36,.88); --ls-menu:rgba(36,37,42,.96); --ls-shadow:rgba(0,0,0,.5); --ls-scroll:rgba(255,255,255,.3);
+}
+html.skin-xero.ls-claro{
+  --ls-win:rgba(250,246,255,.72); --ls-win-in:rgba(245,240,252,.58); --ls-tb:rgba(255,255,255,.5);
+  --ls-text:#2a1d3d; --ls-dim:#6f5f8c; --ls-line:rgba(43,29,58,.12); --ls-line2:rgba(43,29,58,.2);
+  --ls-surface:rgba(255,255,255,.7); --ls-surface2:rgba(255,255,255,.4); --ls-surface-text:#2a1d3d;
+  --ls-raise:rgba(255,255,255,.6); --ls-raise-hover:rgba(255,255,255,.85); --ls-ctrl:rgba(43,29,58,.08); --ls-ctrl-hover:rgba(43,29,58,.15);
+  --ls-bar:rgba(255,255,255,.45); --ls-menu:rgba(250,246,255,.88); --ls-shadow:rgba(40,20,70,.35); --ls-scroll:rgba(43,29,58,.3);
+}
+html.skin-linux #stage{font-size:var(--ls-fs)}
+/* ---- barra de título: 3 px más alta (21 px) sin mover nada: la ventana pierde su relleno superior y el título ocupa
+        exactamente el mismo borde inferior (21 px) en el que empiezan los contenidos colocados por coordenadas ---- */
+html.skin-linux .win:not(.skin){padding-top:0}
+html.skin-linux .win:not(.skin) > .tb{height:21px;margin:0 -3px;padding:0 8px;border-radius:var(--ls-r-lg) var(--ls-r-lg) 0 0;background:var(--ls-tb);color:var(--ls-text);
+  font:600 var(--ls-fs)/1 var(--ls-font);letter-spacing:0;text-transform:none;border-bottom:0;box-shadow:inset 0 -1px 0 var(--ls-line)}
+html.skin-linux .win:not(.skin).inactive > .tb{background:transparent;color:var(--ls-dim)}
+html.skin-linux .win:not(.skin) > .tb .t{text-align:center;padding:0 6px}
+html.skin-zorin .win:not(.skin) > .tb .x{width:17px;height:17px;margin-left:5px;background:var(--ls-ctrl);color:var(--ls-text);box-shadow:none;font:700 9px/17px var(--ls-font)}
+html.skin-zorin .win:not(.skin) > .tb .x:hover{background:var(--ls-ctrl-hover)}
+/* ---- maximizada: ocupa el escritorio (que en Xero ya empieza bajo la barra superior) ---- */
+html.skin-linux #desk > .win.max{width:100%!important;height:100%!important}
+/* ---- texto general y diálogos / cajas de mensaje ---- */
+html.skin-linux .win:not(.skin){color:var(--ls-text);font-family:var(--ls-font)}
+html.skin-linux .win:not(.skin) .dlg .msg,html.skin-linux .win:not(.skin) .dlg .body,html.skin-linux .win:not(.skin) .menubar,html.skin-linux .win:not(.skin) .run-asist,html.skin-linux .win:not(.skin) .run-asist b,html.skin-linux .win:not(.skin) .run-help,html.skin-linux .win:not(.skin) .run-fb{color:var(--ls-text)}
+html.skin-linux .win:not(.skin).dlg .acts{padding:8px 12px 12px}
+html.skin-linux .win:not(.skin) .run-fb.run-ok{color:var(--ls-accent)}
+html.skin-linux .win:not(.skin) .run-help{background:var(--ls-surface);color:var(--ls-surface-text);border-radius:var(--ls-r);padding:6px 8px;box-shadow:inset 0 0 0 1px var(--ls-line)}
+/* ---- botones ---- */
+html.skin-linux .win:not(.skin) .btn,html.skin-linux .win:not(.skin) .tbtn{color:var(--ls-text);font-family:var(--ls-font)}
+html.skin-linux .win:not(.skin) .btn{background:var(--ls-raise);border-radius:var(--ls-r);box-shadow:inset 0 0 0 1px var(--ls-line2);min-height:22px}
+html.skin-linux .win:not(.skin) .btn:hover{background:var(--ls-raise-hover);box-shadow:inset 0 0 0 1px var(--ls-accent)}
+html.skin-linux .win:not(.skin) .btn:active,html.skin-linux .win:not(.skin) .btn.pressed,html.skin-linux .win:not(.skin) .btn.on{background:var(--ls-accent-b);box-shadow:inset 0 0 0 1px var(--ls-accent);padding:0 8px}
+html.skin-linux .win:not(.skin) .btn:focus-visible{outline:2px solid var(--ls-accent-c);outline-offset:1px}
+html.skin-linux .win:not(.skin) .btn[data-ok],html.skin-linux .win:not(.skin) .acts .btn:first-child{background:var(--ls-accent);color:var(--ls-accent-fg);box-shadow:none}
+html.skin-linux .win:not(.skin) .acts .btn:first-child:hover{filter:brightness(1.08)}
+/* ---- campos de texto, desplegables y casillas ---- */
+html.skin-linux .win:not(.skin) input[type="text"],html.skin-linux .win:not(.skin) input[type="search"],html.skin-linux .win:not(.skin) input[type="url"],html.skin-linux .win:not(.skin) input[type="password"],html.skin-linux .win:not(.skin) input[type="number"],html.skin-linux .win:not(.skin) input[type="email"],html.skin-linux .win:not(.skin) input:not([type]),html.skin-linux .win:not(.skin) textarea,html.skin-linux .win:not(.skin) select,html.skin-linux .win:not(.skin) .fin{background:var(--ls-surface)!important;color:var(--ls-surface-text)!important;border:0!important;border-radius:6px!important;
+  box-shadow:inset 0 0 0 1px var(--ls-line2)!important;font-family:var(--ls-font);caret-color:var(--ls-accent);outline:none}
+html.skin-linux .win:not(.skin) input[type="text"]:focus,html.skin-linux .win:not(.skin) input[type="search"]:focus,html.skin-linux .win:not(.skin) input[type="url"]:focus,html.skin-linux .win:not(.skin) input[type="password"]:focus,html.skin-linux .win:not(.skin) input[type="number"]:focus,html.skin-linux .win:not(.skin) input[type="email"]:focus,html.skin-linux .win:not(.skin) input:not([type]):focus,html.skin-linux .win:not(.skin) textarea:focus,html.skin-linux .win:not(.skin) select:focus{box-shadow:inset 0 0 0 1px var(--ls-accent),0 0 0 3px var(--ls-accent-a)!important}
+html.skin-linux .win:not(.skin) select{padding:0 6px}
+html.skin-linux .win:not(.skin) select option{background:var(--ls-surface2);color:var(--ls-text)}
+html.skin-linux .win:not(.skin) .chk{background:var(--ls-surface);border-radius:4px;box-shadow:inset 0 0 0 1px var(--ls-line2)}
+html.skin-linux .win:not(.skin) .chk.on{background:var(--ls-accent);box-shadow:none}
+html.skin-linux .win:not(.skin) .chk.on::after{border-color:var(--ls-accent-fg)}
+html.skin-linux .win:not(.skin) input[type="checkbox"],html.skin-linux .win:not(.skin) input[type="radio"],html.skin-linux .win:not(.skin) input[type="range"]{accent-color:var(--ls-accent)}
+/* ---- paneles hundidos: listas, notas, historiales, carpetas ---- */
+html.skin-linux .win:not(.skin) .notebody,html.skin-linux .win:not(.skin) .lv,html.skin-linux .win:not(.skin) .clist,html.skin-linux .win:not(.skin) .cstat,html.skin-linux .win.foldwin:not(.skin) .foldbody,html.skin-linux .win.foldwin:not(.skin) .foldbar .foldpath,html.skin-linux .win:not(.skin) #mpList,html.skin-linux .win:not(.skin) .home .box,html.skin-linux .win:not(.skin) #icq .qhdr,html.skin-linux .win:not(.skin) #icqc .hist,html.skin-linux .win:not(.skin) #icqc .cst,html.skin-linux .win:not(.skin) #icqReal,html.skin-linux .win:not(.skin) #mlPrev,html.skin-linux .win:not(.skin) #mail .mfold,html.skin-linux .win:not(.skin) #mail .mfpm,html.skin-linux .win:not(.skin) #helpw .help-hist,html.skin-linux .win:not(.skin) #unpubw .unpub-list,html.skin-linux .win:not(.skin) #deskfindR,html.skin-linux .win:not(.skin) #cdx .chist,html.skin-linux .win:not(.skin) #arq .arqsub,html.skin-linux .win:not(.skin) #arq .arqsgl,html.skin-linux .win:not(.skin) #arq .arqcnt,html.skin-linux .win.note-dlg:not(.skin) .list,html.skin-linux .win:not(.skin) #brImp .pb{background:var(--ls-surface)!important;color:var(--ls-surface-text)!important;border-radius:var(--ls-r);box-shadow:inset 0 0 0 1px var(--ls-line)!important}
+html.skin-linux .win:not(.skin) .notebody textarea,html.skin-linux .win:not(.skin) #note #nt{background:transparent!important;color:var(--ls-surface-text)!important;box-shadow:none!important;border-radius:var(--ls-r)!important}
+html.skin-linux .win:not(.skin) .lvh div{background:var(--ls-surface2);color:var(--ls-dim);box-shadow:inset 0 -1px 0 var(--ls-line),inset -1px 0 0 var(--ls-line)}
+html.skin-linux .win:not(.skin) .sel:not(.icon){background:var(--ls-accent-b)!important;color:var(--ls-text)!important}
+html.skin-linux .win:not(.skin) .icon.sel span{background:var(--ls-accent-c);color:#fff;border-color:transparent;border-radius:4px}
+html.skin-linux .win:not(.skin) .icon span{color:var(--ls-surface-text)}
+html.skin-linux .win:not(.skin) .pbar{background:var(--ls-surface2);border-radius:6px;box-shadow:inset 0 0 0 1px var(--ls-line)}
+html.skin-linux .win:not(.skin) .pbar i{background:var(--ls-accent);border-radius:4px}
+/* ---- barras de estado ---- */
+html.skin-linux .win:not(.skin) .sbar div,html.skin-linux .win:not(.skin) .sbar1,html.skin-linux .win:not(.skin) .brstat>div,html.skin-linux .win.foldwin:not(.skin) .foldst,html.skin-linux .win:not(.skin) #mpw .sbar1,html.skin-linux .win:not(.skin) #dacli .sbar1,html.skin-linux .win:not(.skin) #cdx .sbar1,html.skin-linux .win:not(.skin) #arq .sbar1,html.skin-linux .win:not(.skin) #trw .sbar1,html.skin-linux .win:not(.skin) #mail .sbar1{background:transparent!important;color:var(--ls-dim)!important;box-shadow:none!important;border-top:1px solid var(--ls-line)}
+/* ---- barras de menú, menús desplegables y contextuales ---- */
+html.skin-linux .win:not(.skin) .menubar span{border-radius:6px}
+html.skin-linux .win:not(.skin) .menubar span:hover,html.skin-linux .win:not(.skin) .menubar span.open,html.skin-linux .win:not(.skin) .menubar span.hl,html.skin-linux #mpw .menubar span.open,html.skin-linux #mpw .menubar span.hl{background:var(--ls-accent-a);color:var(--ls-text)}
+html.skin-linux .cmenu,html.skin-linux #sub,html.skin-linux .note-menu{background:var(--ls-menu)!important;color:var(--ls-text);border-radius:10px;padding:4px;
+  backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 0 0 1px var(--ls-line2),0 14px 36px var(--ls-shadow)!important}
+html.skin-linux .cmenu .mi2,html.skin-linux .note-menu .mi2,html.skin-linux #sub .mi{border-radius:6px;font-family:var(--ls-font)}
+html.skin-linux .mi2.hl,html.skin-linux .mi2:hover,html.skin-linux #sub .mi.hl,html.skin-linux #sub .mi:hover{background:var(--ls-accent-b);color:var(--ls-text);box-shadow:none}
+html.skin-linux .mi2.dis,html.skin-linux #mp-menu .mi2.disabled{color:var(--ls-dim);text-shadow:none;background:transparent}
+html.skin-linux .cmenu .msep,html.skin-linux .note-menu .msep,html.skin-linux #sub .msep{box-shadow:inset 0 1px var(--ls-line);margin:3px 4px}
+/* ---- scrollbars finas y redondeadas ---- */
+html.skin-linux #stage *{scrollbar-width:thin;scrollbar-color:var(--ls-scroll) transparent}
+html.skin-linux #stage ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+html.skin-linux #stage ::-webkit-scrollbar-track,html.skin-linux .brview::-webkit-scrollbar-track{background:transparent!important;background-image:none!important;box-shadow:none!important}
+html.skin-linux #stage ::-webkit-scrollbar-thumb,html.skin-linux .brview::-webkit-scrollbar-thumb{background:var(--ls-scroll)!important;border-radius:10px;border:2px solid transparent;background-clip:padding-box!important;box-shadow:none!important}
+html.skin-linux #stage ::-webkit-scrollbar-button{display:none;width:0;height:0}
+html.skin-linux #stage ::-webkit-scrollbar-corner{background:transparent}
+/* ---- Netscape: pestañas, barra de herramientas, dirección y estado ---- */
+html.skin-linux #brw .brtabs{box-shadow:none;background:transparent;padding:3px 6px 0;gap:3px}
+html.skin-linux #brw .brtab{background:var(--ls-surface2);color:var(--ls-dim);border-radius:8px 8px 0 0;box-shadow:none;font-family:var(--ls-font)}
+html.skin-linux #brw .brtab.on{background:var(--ls-surface);color:var(--ls-text);font-weight:600;box-shadow:inset 0 2px 0 var(--ls-accent)}
+html.skin-linux #brw .brtab .tx{border-radius:50%}
+html.skin-linux #brw .brtab .tx:hover{background:var(--ls-ctrl-hover);color:var(--ls-text)}
+html.skin-linux #brw .brtabs .btn,html.skin-linux #brw .brtabs > span,html.skin-linux #brw .brtabs > button{border-radius:8px;background:var(--ls-ctrl);color:var(--ls-text);box-shadow:none}
+html.skin-linux #brw .brtools{box-shadow:inset 0 -1px var(--ls-line);background:transparent}
+html.skin-linux #brw .tbtn{box-shadow:none;border-radius:8px;background:transparent;color:var(--ls-text)}
+html.skin-linux #brw .tbtn:hover{background:var(--ls-ctrl-hover)}
+html.skin-linux #brw .tbtn:active{background:var(--ls-accent-b)}
+html.skin-linux #brw .brview{border-radius:var(--ls-r);box-shadow:inset 0 0 0 1px var(--ls-line)!important}
+html.skin-linux .tbtn{box-shadow:none;border-radius:8px;background:transparent;color:var(--ls-text)}
+html.skin-linux .tbtn:hover{background:var(--ls-ctrl-hover)}
+/* ---- Admira Media Player por dentro ---- */
+html.skin-linux #mpw .mpv{border-radius:var(--ls-r);box-shadow:0 0 0 1px var(--ls-line2)!important;background:#000}
+html.skin-linux .mptrk .groove,html.skin-linux .vtrk .groove{background:var(--ls-surface2);border-radius:4px;box-shadow:inset 0 0 0 1px var(--ls-line)}
+html.skin-linux .mptrk .thumb,html.skin-linux .vtrk .knob{background:var(--ls-accent);border-radius:7px;box-shadow:0 1px 4px var(--ls-shadow)}
+html.skin-linux .mptrk .ticks,html.skin-linux .vtrk .tick{opacity:.35}
+html.skin-linux .mptrk .seek-time{background:var(--ls-menu);color:var(--ls-text);border:0;border-radius:6px;box-shadow:0 2px 8px var(--ls-shadow)}
+html.skin-linux #mpw .mpbtns .btn{min-width:26px;border-radius:50%}
+html.skin-linux .grip{opacity:.45;filter:grayscale(1)}
+/* ---- ICQGram, Ejecutar y paneles ---- */
+html.skin-linux #icq .qhdr,html.skin-linux #icqc .cst{font-family:var(--ls-font)}
+html.skin-linux .rundlg .run-asist-lista div{border-radius:6px}
+html.skin-linux .rundlg .run-asist-lista b,html.skin-linux .rundlg .run-asist-mas b{color:var(--ls-accent)}
+html.skin-linux .xp-chip[aria-pressed="true"]{background:var(--ls-accent)!important;color:var(--ls-accent-fg)!important}
+html.skin-linux .tip{background:var(--ls-menu);color:var(--ls-text);border:0;border-radius:12px;box-shadow:0 0 0 1px var(--ls-line),0 10px 28px var(--ls-shadow);font:var(--ls-fs)/1.4 var(--ls-font)}
+@media (prefers-reduced-motion:reduce){html.skin-linux .win,html.skin-linux #smenu{animation:none!important}}
+/* Ejecutar: textos secundarios con tokens y lista más corta (el diálogo no debe pasar del escritorio) */
+html.skin-linux .rundlg .run-asist-mas{color:var(--ls-dim)}
+html.skin-linux .rundlg .run-asist-util{border-top-color:var(--ls-line2)}
+html.skin-linux .rundlg .run-asist-lista{max-height:120px}
+html.skin-linux .rundlg .run-fb{color:#e5484d}
+html.skin-linux .rundlg .run-fb.run-ok{color:var(--ls-accent)}
+/* Mi PC / carpetas: cabecera de columnas, elementos y Netscape en Xero (escritorio más bajo) */
+html.skin-linux .foldbody.v-details .dethead{background:transparent}
+html.skin-linux .foldbody.v-details .dethead div{background:var(--ls-surface2);color:var(--ls-surface-text);box-shadow:inset -1px 0 var(--ls-line2),inset 0 -1px var(--ls-line2)}
+html.skin-linux .foldbody.v-details .dethead div:active{background:var(--ls-accent-a);box-shadow:inset -1px 0 var(--ls-line2)}
+html.skin-linux .foldbody .icon span,html.skin-linux .foldbody .icon .dc{color:var(--ls-surface-text);text-shadow:none}
+html.skin-linux .foldbody .icon.sel span{background:var(--ls-accent-c);color:#fff}
+html.skin-xero #desk > .win:not(.max):not(.cmenu){max-height:calc(100% - 10px)}
+html.skin-linux .foldwin .foldbar{background:transparent!important;box-shadow:none!important}
+html.skin-linux .brtab-new{border-radius:6px;background:var(--ls-raise);color:var(--ls-text);box-shadow:inset 0 0 0 1px var(--ls-line2);line-height:17px}
+html.skin-linux .brtab-new:hover{background:var(--ls-raise-hover)}
+html.skin-linux .brtab-new:active{box-shadow:inset 0 0 0 1px var(--ls-accent)}

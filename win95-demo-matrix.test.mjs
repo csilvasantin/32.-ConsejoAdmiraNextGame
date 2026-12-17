@@ -25,7 +25,7 @@ const html = readFileSync(join(root, "windows95/index.html"), "utf8");
 test("Demo Matrix está en la lista de Documentos", () => {
   const d = listDemos().find((x) => x.id === DEMO_MATRIX_ID);
   assert.ok(d);
-  assert.equal(d.label, DEMO_MATRIX_LABEL);
+  assert.equal(d.label, 'Matrix'); // 16-dic-2026: en la carpeta Demos ya no se repite «Demo»
   assert.equal(d.action, DEMO_MATRIX_ACTION);
   assert.equal(d.url, null);
 });

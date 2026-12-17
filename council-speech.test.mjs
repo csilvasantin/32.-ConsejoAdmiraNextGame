@@ -27,12 +27,13 @@ function harness(options = {}) {
     };
 }
 
-test('all eight legends have anatomically bounded anchors on the active 1360×768 scene', () => {
+test('all seven legends have anatomically bounded anchors on the active 1360×768 scene', () => {
     const { images } = globalThis.CouncilSpeech;
     assert.deepEqual(image, { width: 1360, height: 768 });
     assert.deepEqual(images.leyendas, image);
     assert.deepEqual(images.coetaneos, { width: 1280, height: 720 });
-    assert.equal(Object.keys(anchors.leyendas).length, 8);
+    assert.equal(Object.keys(anchors.leyendas).length, 7);
+    assert.ok(!('Tim Cook' in anchors.leyendas));
     assert.deepEqual(Object.keys(anchors.coetaneos), ['Elon Musk']);
     for (const anchor of Object.values(anchors.leyendas)) {
         assert.ok(anchor.x > 0 && anchor.x < image.width);
@@ -79,7 +80,7 @@ test('closing stops the mouth, rejects late updates, and leaves no future frame'
 
 test('hidden document pauses text and lips without catching up on return', () => {
     const h = harness(), c = h.controller;
-    const token = c.begin({ persona: 'Tim Cook' }); c.finish(token, 'Operación sin sorpresas'); h.step();
+    const token = c.begin({ persona: 'Warren Buffett' }); c.finish(token, 'Operación sin sorpresas'); h.step();
     const before = c.snapshot().text; c.setVisible(false); h.step(60000);
     assert.equal(c.snapshot().text, before); assert.equal(c.snapshot().state, 'paused'); assert.equal(h.frames.size, 0);
     c.setVisible(true); h.step();

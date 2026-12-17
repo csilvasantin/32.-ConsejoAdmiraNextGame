@@ -262,8 +262,8 @@ function aviso(t) {
   if (el) el.textContent = t || '';
 }
 
-const IMG_CON_CARLOS = 'assets/council-leyendas.jpg?v=20261114-mesa4';
-const IMG_SIN_CARLOS = '/assets/council-leyendas-sin-carlos.jpg?v=20261115-expertos';
+const IMG_CON_CARLOS = 'assets/council-leyendas.jpg?v=20261210-gadgets';
+const IMG_SIN_CARLOS = '/assets/council-leyendas-sin-carlos.jpg?v=20261210-gadgets';
 
 function aplicarFotoMesa() {
   const img = document.getElementById('council-img');

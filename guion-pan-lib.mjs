@@ -107,7 +107,7 @@ export const GUION_DEFECTO = Object.freeze({
     { persona: 'John Lasseter', texto: 'Y el visitante no se lleva una camiseta: se lleva el capítulo que acaba de vivir. La tienda es el último acto de la atracción, no el pasillo de salida.', pausa: 600, duracion: 0, accion: '' },
     { persona: 'Warren Buffett', texto: 'A mí me vale con un dato: cada escaparate sabe cuánta gente tiene delante y qué producto se cogió. Si se mide, se vende. Y el gemelo nos lo cuenta antes de poner un solo ladrillo.', pausa: 600, duracion: 0, accion: '' },
     { persona: 'Steve Jobs', texto: 'Tres tiempos, una sola historia: el sistema es nuestro, el equipo somos nosotros y la tienda es Hawkins. Carlos, cuando quieras.', pausa: 600, duracion: 0, accion: '' },
-    { persona: 'Carlos Silva', texto: 'Gracias, Consejo. Volvemos a Win95, Documentos, «Demo Tienda Virtual Stranger Things», y entramos en Hawkins Supply Co. El control de la demo queda abierto en esta pestaña.', pausa: 900, duracion: 0, accion: '' },
+    { persona: 'Carlos Silva', texto: 'Gracias, Consejo. Volvemos a Win95, Documentos, «Tienda Virtual Stranger Things», y entramos en Hawkins Supply Co. El control de la demo queda abierto en esta pestaña.', pausa: 900, duracion: 0, accion: '' },
   ].map(Object.freeze)),
   continuar: Object.freeze({ url: URL_CONTROL_PAN, auto: true, segundos: 8 }),
 });

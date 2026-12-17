@@ -368,6 +368,7 @@ export function proyectosDePulso(docs, ahora) {
   const acc = {};
   const de = (proy) => acc[proy] || (acc[proy] = { proyecto: proy, tokHoy: 0, tokHora: null, tokUltimos15min: 0, tokUltimaHora: null, agentes: [] });
   for (const doc of docs || []) for (const a of Object.values((doc && doc.agentes) || {})) {
+    if (!deHoy(a, ahora)) continue; // #8239: mismo filtro que agentesDePulso; un Mac sin pulso hoy metía los tokens de ayer en «hoy»
     const serie = (a.serie || []).slice().sort((x, y) => x[0] - y[0]);
     const m = medirAgente(a, ahora);
     const hoy = a.porProyecto && typeof a.porProyecto === "object" ? a.porProyecto : { otros: Number(a.tokHoy) || 0 };
@@ -618,4 +619,35 @@ export function mezclar(yk, docs, ahora) {
     agentesTiempoReal: vivos.length, agentesParados: pulso.filter((a) => a.stale).map((a) => a.agente),
     agentesConRetraso: conRet.map((a) => ({ agente: a.agente, retrasoS: a.retrasoS, datosHasta: a.datosHasta })), excluidosYokup,
   };
+}
+
+/** #8269: equipos que suelen medir y HOY no han mandado ningún pulso: su último pulso es de los 3 días anteriores
+ * (Madrid). Un equipo retirado (sin pulso desde hace más) no cuenta, ni uno que pulsa hoy sin agentes que medir. → ["Neo, Trinity (MacStudio)", …] para la
+ * «medición parcial» del día y del libro diario. Sin contenido: solo nombres de agente y de equipo. */
+export const ESPERA_PULSO_MS = 3 * 24 * 3600 * 1000;
+export function sinDatoDePulso(docs, ahora) {
+  const out = [];
+  for (const doc of docs || []) {
+    if (!doc || !doc.maquina || !Number.isFinite(doc.ultimoPulso)) continue;
+    if (ahora - doc.ultimoPulso > ESPERA_PULSO_MS) continue;
+    if (madrid(doc.ultimoPulso).dia === madrid(ahora).dia) continue;
+    const agentes = Object.entries(doc.agentes || {});
+    const nombres = [...new Set(agentes.map(([n]) => agenteVisible(n)))].sort();
+    out.push((nombres.length ? nombres.join(", ") + " " : "") + "(" + doc.maquina + ")");
+  }
+  return out.sort();
+}
+
+/** #8269: copia sin correos. Los campos email/correo salen a null y cualquier correo dentro de un texto se cambia por
+ * «cuenta de <dominio>». Para las respuestas HTTP de /api/consumos (regla: nunca correos de cuentas en una API). */
+const CORREO = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/g;
+export function sinCorreos(x) {
+  if (typeof x === "string") return x.replace(CORREO, (_, dom) => "cuenta de " + dom.toLowerCase());
+  if (Array.isArray(x)) return x.map(sinCorreos);
+  if (x && typeof x === "object") {
+    const o = {};
+    for (const [k, v] of Object.entries(x)) o[k] = /^(email|correo|mail)$/i.test(k) ? null : sinCorreos(v);
+    return o;
+  }
+  return x;
 }

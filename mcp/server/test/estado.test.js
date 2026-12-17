@@ -67,8 +67,11 @@ test('GET /consejo/estado: Elon lee a Merovingio en el Mac Mini; datos reales, s
   const ive = d.mesa.coetaneos.find((s) => s.persona === 'Jony Ive');
   assert.equal(ive.estado, 'idle', 'lo de ArquitectoCursorCloud no cuenta para Jony');
   assert.equal(ive.ultimo_latido, null);
-  const cook = d.mesa.leyendas.find((s) => s.persona === 'Tim Cook');
-  assert.equal(cook.enlazado, false); assert.equal(cook.estado, null);
+  // Bajas del 10-dic-2026: sus sillas quedan vacías y no salen en la mesa del estado.
+  assert.ok(!d.mesa.leyendas.some((s) => s.persona === 'Tim Cook'));
+  assert.ok(!d.mesa.coetaneos.some((s) => s.persona === 'Ruth Porat'));
+  const buffett = d.mesa.leyendas.find((s) => s.persona === 'Warren Buffett');
+  assert.equal(buffett.enlazado, false); assert.equal(buffett.estado, null);
   assert.equal(d.mesa.leyendas.length, MESA.leyendas.length);
 });
 

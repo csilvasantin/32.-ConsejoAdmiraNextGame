@@ -62,7 +62,7 @@ test("emulador: marca AdmiraNeXT, parar con Esc y botón, cursor visible, sin te
 
 test("modo hackeo en PC: zonas centro (ultrawide) y monitor derecho (02/04), parar = trabajo/kiosko, sin cursor oculto", () => {
   const m = leer("./fleet/windows/admiranext-modo.ps1");
-  assert.match(m, /ValidateSet\('kiosko','trabajo','hackeo','estado'\)/);
+  assert.match(m, /ValidateSet\('kiosko','trabajo','desarrollo','hackeo','win95','estado'\)/);
   assert.match(m, /\$Modo -eq 'hackeo'/);
   assert.match(m, /monitor derecho/); assert.match(m, /zona central de la ultrawide/);
   assert.match(m, /chrome-hackeo/);
@@ -70,9 +70,9 @@ test("modo hackeo en PC: zonas centro (ultrawide) y monitor derecho (02/04), par
   assert.match(m, /&proj=' \+ \$Proyecto \+ '&vel=' \+ \$Velocidad \+ '&guion=' \+ \$Guion/);
   assert.match(m, /\[void\]\(CerrarHackeo\)/, "trabajo y kiosko cierran el emulador");
   assert.doesNotMatch(m.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n"), /cursor\s*:\s*none|ShowCursor|SetCursorPos/i);
-  assert.match(leer("./fleet/panel-encendido/panel.py"), /MODOS = \("kiosko", "trabajo", "hackeo"\)/);
+  assert.match(leer("./fleet/panel-encendido/panel.py"), /MODOS = \("kiosko", "trabajo", "hackeo", "desarrollo"\)/);
   assert.match(leer("./fleet/panel-encendido/panel.py"), /hackeo_args\(k, aj\)/);
-  assert.match(leer("./fleet/energia-ejecutor.py"), /MODOS = \("kiosko", "trabajo", "hackeo"\)/);
+  assert.match(leer("./fleet/energia-ejecutor.py"), /MODOS = \("kiosko", "trabajo", "hackeo", "desarrollo"\)/);
 });
 
 test("03: Codex arriba y la CLI de Smith abajo en la misma columna derecha, sin solapes", () => {

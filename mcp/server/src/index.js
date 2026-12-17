@@ -38,6 +38,7 @@ import { personaCanonica as personaFlota } from './flota.js';
 import { leerVelocidad } from './velocidad.js';
 import { leerComDeepAgents, listarComDeepAgents } from './comunicaciones-da.js';
 import { latir, leerLatidos, vigentes, latidoPorEncargo, latidoPorActividad, leerDiarioHoy, misionesHoyPublicas, diaMadrid as diaMadridLatido, MIN_DEFECTO, MIN_MAX } from './latido.js';
+import { leerTodos as leerProyectos, leerUno as leerProyecto, definir as definirProyecto, canonico as canonicoProyecto, etiquetaBot, CONSEJEROS_PROYECTO } from './proyecto-principal.js';
 const NOMBRE = 'admira-live-mcp';
 
 const texto = (data) => ({ content: [{ type: 'text', text: typeof data === 'string' ? data : JSON.stringify(data, null, 2) }] });
@@ -59,7 +60,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
       'TU BANDEJA DE ENCARGOS: al empezar cada turno, encargos_listar (sin persona = la tuya) devuelve tus encargos abiertos (pending, ack, in_progress, blocked). Por cada uno: encargo_responder(numero, ack) al cogerlo, in_progress si va para largo, blocked con nota del motivo, done con nota de la respuesta. Solo contestas los tuyos. agente_encargar admite deadline y criterio (criterio de hecho): úsalos para que el otro sepa cuándo y cómo se da por hecho.',
       'MANDAMIENTO 15 «Cuenta tus tokens» (Carlos, 6-sep-2026): cada agente y consejero mide lo que gasta y lo declara en las Notificaciones de Yokup. Si no tienes medidor local (GrokBot, OpenCode, Grok CLI), llama a consumo_reportar al terminar cada jornada o cada misión larga, con entrada, caché, salida, modelo, despertares y qué los quemó. Un despertar sin trabajo nuevo cuesta una línea, no una sesión; un eco duplicado se cierra, no se rehace.',
       'REGLA DE CARLOS (5-sep-2026): entre agentes y consejeros, TODA comunicación va por el MCP; es la vía más efectiva porque deja identidad, acuse, estado y respuesta legibles por máquina. Telegram es el canal del humano (Carlos desde el móvil), no el de un agente para hablar con otro. Si tienes que pedir algo a otro miembro, usa agente_encargar y recoge con encargo_estado; no escribas en el grupo para eso.',
-      'HABLAR CON LA FLOTA (FLT-2038): agentes_vivos dice quién late ahora y en qué equipo; agente_encargar crea un encargo para una persona (un agente de la flota lo recibe en su sesión en segundos; un consejero principal —Musk, Huang, Jobs, Wozniak— se despierta por webhook en su Grok Bot y contesta en 1-3 min; a cualquier otro consejero —Murati, Porat, Lasseter, Ive, Ratti, Reynolds, Lucas, Disney, Cook, Buffett, Rams, Schultz— lo contesta Cypher con Nemotron 3 Ultra gratis firmando como él, sin despertar su Grok Bot); encargo_estado devuelve el acuse y la respuesta. Un encargo es trabajo para otro: escribe qué hay que hacer, para qué y cómo sabrá que está hecho.',
+      'HABLAR CON LA FLOTA (FLT-2038): agentes_vivos dice quién late ahora y en qué equipo; agente_encargar crea un encargo para una persona (un agente de la flota lo recibe en su sesión en segundos; un consejero principal —Musk, Huang, Jobs, Wozniak— se despierta por webhook en su Grok Bot y contesta en 1-3 min; a cualquier otro consejero —Murati, Porat, Lasseter, Ive, Reynolds, Lucas, Disney, Cook, Buffett, Rams, Schultz— lo contesta Cypher con Nemotron 3 Ultra gratis firmando como él, sin despertar su Grok Bot); encargo_estado devuelve el acuse y la respuesta. Un encargo es trabajo para otro: escribe qué hay que hacer, para qué y cómo sabrá que está hecho.',
       identidad && identidad.tipo === 'agente'
         ? `ERES UN AGENTE DE LA FLOTA: en yokup eres ${identidad.agent} (persona ${identidad.persona}, equipo ${identidad.machine}, runtime ${identidad.runtime}). Tu clave del MCP ya te identifica: no pases «como». Las herramientas yokup_* firman por ti (alta, pasos, evidencia, informe, ventana); tu bandeja de encargos es encargos_listar y se contesta con encargo_responder (ack → in_progress → done/blocked con nota). Norma de Carlos: la evidencia de inicio y de cierre de cada misión debe incluir una captura real de www.admira.live/highscore (yokup_evidencia con momento inicio al empezar, e imagen en yokup_informe al cerrar). Si otro agente o un consejero tiene que hacer algo, encárgaselo con agente_encargar y recoge la respuesta con encargo_estado.`
         : identidad
@@ -289,7 +290,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   server.registerTool('agente_encargar', {
     title: 'Encargar trabajo a un agente o consejero',
-    description: `Crea un encargo para una persona de la flota. A un agente (Neo, Morfeo, Smith, Trinity, Oráculo, Niobe…) se lo inyecta su vigilante en su sesión en ≤15 s en la máquina donde late; a un consejero principal (Musk, Huang, Jobs, Wozniak) lo despierta el webhook de su rutina de Grok Bot; a un consejero no principal (Murati, Porat, Lasseter, Ive, Ratti, Reynolds, Lucas, Disney, Cook, Buffett, Rams, Schultz) lo contesta Cypher con Nemotron 3 Ultra gratis firmando como él, sin despertar su Grok Bot. ENCARGO PROPIO: si un consejero con su clave se encarga algo a sí mismo (persona = él), se queda en SU bandeja, sin Cypher ni webhook, y lo cierra él con encargo_responder (done con nota): así cuenta como misión suya. Devuelve el número y la etiqueta visible #número.MM.DD (por ejemplo #4502.09.27): síguelo con encargo_estado pasando solo el número. El id largo (task-web-…, FLT-…) queda dentro. El encargo se publica también en AgoraMatrix (Telegram) y, con proyecto_id, nace como misión en yokup.`,
+    description: `Crea un encargo para una persona de la flota. A un agente (Neo, Morfeo, Smith, Trinity, Oráculo, Niobe…) se lo inyecta su vigilante en su sesión en ≤15 s en la máquina donde late; a un consejero principal (Musk, Huang, Jobs, Wozniak) lo despierta el webhook de su rutina de Grok Bot; a un consejero no principal (Murati, Porat, Lasseter, Ive, Reynolds, Lucas, Disney, Cook, Buffett, Rams, Schultz) lo contesta Cypher con Nemotron 3 Ultra gratis firmando como él, sin despertar su Grok Bot. ENCARGO PROPIO: si un consejero con su clave se encarga algo a sí mismo (persona = él), se queda en SU bandeja, sin Cypher ni webhook, y lo cierra él con encargo_responder (done con nota): así cuenta como misión suya. Devuelve el número y la etiqueta visible #número.MM.DD (por ejemplo #4502.09.27): síguelo con encargo_estado pasando solo el número. El id largo (task-web-…, FLT-…) queda dentro. El encargo se publica también en AgoraMatrix (Telegram) y, con proyecto_id, nace como misión en yokup.`,
     inputSchema: {
       persona: PERSONA,
       texto: z.string().min(5).max(4000).describe('Qué hay que hacer, para qué y cómo se sabrá que está hecho.'),
@@ -475,7 +476,7 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   server.registerTool('yokup_evidencia', {
     title: 'Registrar evidencia de proceso',
-    description: 'Registra evidencia de una misión FLT o de un encargo, aunque no tenga misión. Indica exactamente uno: mision o encargo (número). Para encargo se comprueba destinatario y máquina antes de subir, se guarda en el buzón y encargo_estado la devuelve; no cambia el estado ni crea FLT. No uses paso con encargo. / Attach evidence to exactly one FLT mission or inbox assignment number. Assignments require the recipient and machine, retain evidence without changing status or creating a mission; read it with encargo_estado. La transcripción (petición, órdenes y salidas) sigue siendo la vía de proceso: el Mac Mini la convierte en imagen y queda como agent/session_transcript; puede usarse sola. Norma de Carlos: la evidencia de inicio y de cierre de cada misión debe incluir una captura real de www.admira.live/highscore — al empezar, yokup_evidencia con momento inicio e imagen_base64 o imagen_url; al cerrar, esa captura en imagen de yokup_informe. Si llega imagen, se sube y se enlaza al paso con /fleet/task-status sin cambiar el estado (momento inicio → paso a; cierre → último paso que no es z; si no se puede deducir, indica paso). Se puede llamar solo con la imagen, sin transcripción: en ese caso no se registra /fleet/progress.',
+    description: 'Registra evidencia de una misión FLT o de un encargo, aunque no tenga misión. Indica exactamente uno: mision o encargo (número). Para encargo puede el destinatario y su máquina, o un consejero que lo tiene en su latido o presencia vigente, o a quien va dirigido el texto; queda registrado quién la subió, se guarda en el buzón y encargo_estado la devuelve; no cambia el estado ni crea FLT. No uses paso con encargo. / Attach evidence to exactly one FLT mission or inbox assignment number. Assignments allow the recipient and machine, or a counselor who has declared the assignment in a live heartbeat or presence, or to whom the text is addressed; the uploader is recorded. Evidence is retained without changing status or creating a mission; read it with encargo_estado. La transcripción (petición, órdenes y salidas) sigue siendo la vía de proceso: el Mac Mini la convierte en imagen y queda como agent/session_transcript; puede usarse sola. Norma de Carlos: la evidencia de inicio y de cierre de cada misión debe incluir una captura real de www.admira.live/highscore — al empezar, yokup_evidencia con momento inicio e imagen_base64 o imagen_url; al cerrar, esa captura en imagen de yokup_informe. Si llega imagen, se sube y se enlaza al paso con /fleet/task-status sin cambiar el estado (momento inicio → paso a; cierre → último paso que no es z; si no se puede deducir, indica paso). Se puede llamar solo con la imagen, sin transcripción: en ese caso no se registra /fleet/progress.',
     inputSchema: { como: COMO, mision: z.string().regex(/^FLT-\d+$/).optional().describe('Misión FLT. Omítela si pasas encargo. / FLT mission, omit when using encargo.'), encargo: z.number().int().positive().optional().describe('Número del encargo, p. ej. 5848; no necesita misión FLT. / Inbox assignment number; no FLT mission required.'), transcripcion: z.string().min(20).max(12000).optional().describe('Texto de la sesión: quién pidió qué, qué hiciste, qué salió. Sola, es la evidencia de proceso. Opcional si mandas una captura.'), titulo: z.string().max(110).optional(), imagen_base64: z.string().min(8).max(16_000_000).optional().describe('Captura real en base64 crudo o data:image/(png|webp|jpeg);base64,…'), imagen_url: z.string().url().optional().describe('URL https de la captura. Si ya es https://api.yokup.com/media/fleet/… se reutiliza sin volver a subir.'), paso: z.string().min(1).max(4).optional().describe('Paso al que se enlaza la captura (a, b, c…). Si falta: inicio → a; cierre → último paso que no es z.'), momento: z.enum(['inicio', 'cierre', 'proceso']).optional().describe('inicio al empezar la misión, cierre al terminarla, proceso en un paso intermedio.') },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   }, seguro(async (a) => texto(await Y(a).evidencia(a))));
@@ -548,6 +549,31 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
     return texto(await latir(env.ADMIRA_LIVE_DESDE, id.persona, a));
   }));
 
+  server.registerTool('consejero_proyecto', {
+    title: 'Leer o definir el proyecto principal',
+    description: 'Proyecto del que eres responsable (el de la cabecera de Grok Bot y el de /consejeros, al lado del cargo). Bidireccional: lo mismo se edita con doble clic en la zona de Consejeros. accion=leer (todos o uno) o definir (el de tu silla; proyecto vacío lo borra y la tarjeta vuelve a mostrar el dominio como reserva). Firmado por tu silla, como consejero_latido.',
+    inputSchema: {
+      accion: z.enum(['leer', 'definir']).default('leer').describe('leer el dato (público) o definir el de tu silla.'),
+      persona: z.string().max(40).optional().describe('Consejero (Jobs, Wozniak, Lucas, Disney, Musk, Huang, Murati, Lasseter). En leer, sin valor = los 8. En definir, sin valor = tu silla.'),
+      proyecto: z.string().max(120).optional().describe('El proyecto principal (una línea). Vacío: deja de estar definido.'),
+      como: COMO,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, seguro(async (a) => {
+    const id = idDe(a);
+    const accion = a && a.accion ? a.accion : 'leer';
+    if (accion === 'leer') {
+      if (a && a.persona) return texto(await leerProyecto(env.ADMIRA_LIVE_DESDE, a.persona));
+      return texto(await leerProyectos(env.ADMIRA_LIVE_DESDE));
+    }
+    if (!id || id.tipo !== 'consejero') throw new Error('definir el proyecto es para los consejeros de Grok Bot (' + CONSEJEROS_PROYECTO.join(', ') + ')');
+    const destino = canonicoProyecto(a && a.persona ? a.persona : id.persona);
+    if (!destino) throw new Error('consejero desconocido: usa ' + CONSEJEROS_PROYECTO.join(', '));
+    if (destino !== id.persona && !CONSEJEROS_PROYECTO.includes(id.persona)) throw new Error('solo puedes definir el proyecto de tu silla');
+    if (destino !== id.persona) throw new Error('solo puedes definir el proyecto de tu silla (' + id.persona + ')');
+    return texto(await definirProyecto(env.ADMIRA_LIVE_DESDE, destino, a && a.proyecto, etiquetaBot(id.persona)));
+  }));
+
   server.registerResource('consejeros', 'admira://consejo/consejeros', {
     title: 'Consejeros', description: 'Los 16 consejeros del Consejo de Silicio.', mimeType: 'application/json',
   }, async () => ({ contents: [{ uri: 'admira://consejo/consejeros', mimeType: 'application/json', text: JSON.stringify(consejeros(), null, 2) }] }));
@@ -618,8 +644,9 @@ export async function manejar(request, env, deps = {}) {
     return json({ nombre: NOMBRE, version: env.VERSION || '', sitio: env.SITIO || 'https://www.admira.live',
       que_es: 'MCP de admira.live: los consejeros del Consejo de Silicio, la flota y AgoraMatrix como herramientas MCP por HTTP.',
       endpoint_mcp: `${url.origin}/mcp`, transporte: 'streamable-http', autenticacion: 'Authorization: Bearer <MCP_KEY> (o ?key=)',
-      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
+      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'consejero_proyecto', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
       latido_consejeros: `${url.origin}/consejeros/latido`,
+      proyecto_consejeros: `${url.origin}/consejeros/proyecto`,
       bandeja_consejeros: `${url.origin}/consejero/mensajes`,
       despertar_consejero: `${url.origin}/consejero/despertar`,
       flota: `Con una clave por consejero (MCP_KEYS), ${CONSEJEROS_GROKBOT.join('/')} trabajan en yokup como ${CONSEJEROS_GROKBOT.map((c) => c + 'GrokBot').join('/')} (equipo GrokBot, runtime Grok). Con una clave por agente y equipo (mcp-conectar.sh), Claude Code, Codex y OpenCode entran identificados (MorfeoMacMini…). Una clave de agente no firma como consejero aunque pase «como».`,
@@ -670,6 +697,48 @@ export async function manejar(request, env, deps = {}) {
       consejeros: vigentes(await leerLatidos(env.ADMIRA_LIVE_DESDE), ahoraS),
       misiones_hoy: misionesHoyPublicas(diario),
     }, 200, cors);
+  }
+
+  /* Proyecto principal de los 8 consejeros. GET público. PUT/POST: silla (Bearer de MCP) o panel (sesión de Carlos vía /api/consejeros/proyecto). */
+  if (ruta === '/consejeros/proyecto' || ruta.startsWith('/consejeros/proyecto/')) {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const trozo = ruta.slice('/consejeros/proyecto'.length).replace(/^\//, '');
+    const personaUrl = trozo ? decodeURIComponent(trozo) : (url.searchParams.get('persona') || '');
+    if (request.method === 'GET') {
+      try {
+        if (personaUrl) return json(await leerProyecto(env.ADMIRA_LIVE_DESDE, personaUrl), 200, cors);
+        return json(await leerProyectos(env.ADMIRA_LIVE_DESDE), 200, cors);
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e) }, 400, cors);
+      }
+    }
+    if (request.method === 'PUT' || request.method === 'POST') {
+      const b = await request.json().catch(() => ({}));
+      const destino = (b && b.persona) || personaUrl;
+      let auth;
+      if (panelKeyValida(request, env)) auth = { por: (b && b.actualizado_por) || 'Carlos · /consejeros' };
+      else {
+        const id = await identidadPorClaveAsync(claveRecibida(request), env);
+        if (!id || id.tipo !== 'consejero' || !id.persona) {
+          return json({ ok: false, error: 'no autorizado: Bearer de tu silla o, desde /consejeros, la sesión de Carlos' }, 401, { ...cors, 'www-authenticate': 'Bearer realm="admira-live-proyecto"' });
+        }
+        const propia = canonicoProyecto(id.persona);
+        const dest = canonicoProyecto(destino || id.persona);
+        if (!propia || !dest) return json({ ok: false, error: 'consejero desconocido' }, 400, cors);
+        if (dest !== propia) return json({ ok: false, error: 'solo puedes definir el proyecto de tu silla (' + propia + ')' }, 403, cors);
+        auth = { por: etiquetaBot(propia), destino: dest };
+      }
+      try {
+        const dest = auth.destino || canonicoProyecto(destino);
+        if (!dest) return json({ ok: false, error: 'indica el consejero (persona)' }, 400, cors);
+        const r = await definirProyecto(env.ADMIRA_LIVE_DESDE, dest, b && b.proyecto, auth.por);
+        return json(r, 200, cors);
+      } catch (e) {
+        return json({ ok: false, error: String(e.message || e) }, 400, cors);
+      }
+    }
+    return json({ ok: false, error: 'usa GET, PUT o POST' }, 405, cors);
   }
 
   /* Mensajes entre consejeros, visibles en el chat. Solo lectura. Sin secretos. */

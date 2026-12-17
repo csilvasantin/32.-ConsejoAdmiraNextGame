@@ -159,21 +159,21 @@ test('a un consejero va al equipo grokbot y avisa de que se le despierta por web
 
 test('a un consejero NO principal no se le despierta el Grok Bot: va sin equipo, por su apellido, y la nota dice Nemotron (encargo 5674)', async () => {
   const { client, peticiones } = await cliente('clave-de-morfeo-macmini-xxxxxxxxxx');
-  for (const [dicho, apellido, nombre] of [['Shotwell', 'Murati', 'Mira Murati'], ['Murati', 'Murati', 'Mira Murati'], ['Ruth Porat', 'Porat', 'Ruth Porat'], ['Jony', 'Ive', 'Jony Ive'], ['Lucas', 'Lucas', 'George Lucas'], ['Walt Disney', 'Disney', 'Walt Disney']]) {
+  for (const [dicho, apellido, nombre] of [['Mira', 'Murati', 'Mira Murati'], ['Murati', 'Murati', 'Mira Murati'], ['Jony', 'Ive', 'Jony Ive'], ['Lucas', 'Lucas', 'George Lucas'], ['Walt Disney', 'Disney', 'Walt Disney']]) {
     const r = res(await client.callTool({ name: 'agente_encargar', arguments: { persona: dicho, texto: '¿Qué harías tú con la red de pantallas?' } }));
     assert.equal(r.persona, apellido, dicho); assert.equal(r.consejero, nombre); assert.equal(r.grokbot, false); assert.equal(r.maquina, null);
     assert.match(r.nota, /no se despierta su Grok Bot/); assert.match(r.nota, /Nemotron 3 Ultra \(gratis\)/); assert.doesNotMatch(r.nota, /webhook/);
   }
   const post = peticiones.filter((p) => p.method === 'POST' && String(p.url).endsWith('/api/bot-inbox'));
-  assert.deepEqual(post.map((p) => p.body.target_persona), ['Murati', 'Murati', 'Porat', 'Ive', 'Lucas', 'Disney']);
+  assert.deepEqual(post.map((p) => p.body.target_persona), ['Murati', 'Murati', 'Ive', 'Lucas', 'Disney']);
   assert.ok(post.every((p) => p.body.target_machine === '' && p.body.grokbot === undefined), 'sin equipo grokbot y sin pedir Grok Bot');
 });
 
-test('los doce no principales están definidos y ningún principal se cuela', async () => {
+test('los nueve no principales están definidos, ningún principal se cuela y Carlos (el humano) no se desvía a Cypher', async () => {
   const { CONSEJEROS_NEMOTRON, consejeroNemotron } = await import('../src/flota.js');
-  assert.equal(CONSEJEROS_NEMOTRON.length, 12);
-  for (const n of ['Musk', 'Elon', 'Huang', 'Jensen', 'Jobs', 'Steve', 'Wozniak', 'Woz', 'Neo', 'Cypher', 'Carlos', '']) assert.equal(consejeroNemotron(n), null, n);
-  for (const n of ['Cook', 'Buffett', 'Rams', 'Schultz', 'Lasseter', 'Ratti', 'Reynolds', 'carlo ratti']) assert.ok(consejeroNemotron(n), n);
+  assert.equal(CONSEJEROS_NEMOTRON.length, 9);
+  for (const n of ['Musk', 'Elon', 'Huang', 'Jensen', 'Jobs', 'Steve', 'Wozniak', 'Woz', 'Neo', 'Cypher', 'Carlos', 'Silva', 'Carlos Silva', 'Ratti', 'carlo ratti', 'Cook', 'Tim Cook', 'Porat', 'Ruth Porat', 'Shotwell', 'Gwynne', '']) assert.equal(consejeroNemotron(n), null, n);
+  for (const n of ['Buffett', 'Rams', 'Schultz', 'Lasseter', 'Reynolds']) assert.ok(consejeroNemotron(n), n);
 });
 
 test('encargo_estado devuelve el estado legible y la respuesta cuando está hecho', async () => {
@@ -320,4 +320,28 @@ test('#7796: el Mac Studio es equipo de la flota: la clave de Trinity|MacStudio 
   assert.deepEqual(await identidadPorClaveAsync(kt, env), { persona: 'Trinity', machine: 'MacStudio', runtime: 'Codex', model: '', agent: 'TrinityMacStudio', tipo: 'agente' });
   const kn = await claveFlota(env, 'Neo', 'MacStudio');
   assert.equal((await identidadPorClaveAsync(kn, env)).agent, 'NeoMacStudio');
+});
+
+test('encargo #8107/#8135: consejero → DeepAgent sale sellado como CLI; Morfeo → agente y consejero → consejero no', async () => {
+  const { client, peticiones } = await cliente('clave-de-jobs-xxxxxxxxxxxxxxxxxxxx');
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', maquina: 'MacStudio', texto: 'Jobs pide a Neo una prueba.' } }));
+  let post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.match(post.body.text, /^\[entrega\] equipo=macstudio agente=neo modo=cli abrir_si_cerrada=si\nJobs pide/);
+  // «de» explícito de un consejero (Jensen → Huang) también vale aunque la clave sea de otro.
+  const otro = await cliente('clave-que-no-existe');
+  res(await otro.client.callTool({ name: 'agente_encargar', arguments: { persona: 'Oráculo', de: 'Jensen', texto: 'Jensen pide a Oráculo una prueba.' } }));
+  post = otro.peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.match(post.body.text, /\[entrega\] equipo=macmini agente=oraculo modo=cli/);
+  // Un encargo que ya trae su [entrega] (p. ej. desktop) no se toca.
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', texto: 'Con app.\n[entrega] equipo=macstudio agente=neo modo=desktop abrir_si_cerrada=si' } }));
+  post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.equal((post.body.text.match(/\[entrega\]/g) || []).length, 1);
+  // Consejero → consejero y agente → agente: sin sello.
+  res(await client.callTool({ name: 'agente_encargar', arguments: { persona: 'Wozniak', texto: 'Woz, mira esto.' } }));
+  post = peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.doesNotMatch(post.body.text, /\[entrega\]/);
+  const morfeo = await cliente('clave-de-morfeo-macmini-xxxxxxxxxx');
+  res(await morfeo.client.callTool({ name: 'agente_encargar', arguments: { persona: 'Neo', texto: 'Morfeo pide a Neo algo.' } }));
+  post = morfeo.peticiones.filter((x) => x.url.endsWith('/api/bot-inbox') && x.method === 'POST').pop();
+  assert.doesNotMatch(post.body.text, /\[entrega\]/);
 });

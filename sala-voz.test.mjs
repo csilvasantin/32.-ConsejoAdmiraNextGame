@@ -29,25 +29,25 @@ test("parseConsejo entiende leyendas y coetáneos (y alias)", () => {
   assert.equal(Sala.parseConsejo("otra"), null);
 });
 
-test("pertenece: cada consejo locuta solo a los suyos (Shotwell/Murati en Coetáneos)", () => {
+test("pertenece: cada consejo locuta solo a los suyos (las bajas, en ninguno)", () => {
   assert.equal(Sala.pertenece("Jobs", "leyendas"), true);
   assert.equal(Sala.pertenece("Steve Wozniak", "leyendas"), true);
-  assert.equal(Sala.pertenece("Tim Cook", "leyendas"), true);
+  assert.equal(Sala.pertenece("Tim Cook", "leyendas"), false);
   assert.equal(Sala.pertenece("Schultz", "leyendas"), true);
   assert.equal(Sala.pertenece("Musk", "leyendas"), false);
   assert.equal(Sala.pertenece("Elon", "coetaneos"), true);
   assert.equal(Sala.pertenece("Jensen Huang", "coetaneos"), true);
-  assert.equal(Sala.pertenece("Shotwell", "coetaneos"), true);
+  assert.equal(Sala.pertenece("Shotwell", "coetaneos"), false);
+  assert.equal(Sala.pertenece("Ruth Porat", "coetaneos"), false);
   assert.equal(Sala.pertenece("Mira Murati", "coetaneos"), true);
   assert.equal(Sala.pertenece("Jobs", "coetaneos"), false);
 });
 
-test("vozDe: Shotwell se locuta con Mira Murati; el resto con su nombre", () => {
+test("vozDe: cada consejero con su nombre; las bajas no tienen voz", () => {
   assert.equal(Sala.vozDe("Jobs"), "Steve Jobs");
   assert.equal(Sala.vozDe("Musk"), "Elon Musk");
-  assert.equal(Sala.vozDe("Shotwell"), "Mira Murati");
   assert.equal(Sala.vozDe("Murati"), "Mira Murati");
-  assert.equal(Sala.nombreDe("Shotwell"), "Gwynne Shotwell");
+  assert.ok(Sala.nombreDe("Shotwell") !== "Gwynne Shotwell");
 });
 
 test("ambas pantallas ven los mismos últimos mensajes (todo el texto)", () => {

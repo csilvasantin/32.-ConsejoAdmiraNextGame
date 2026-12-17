@@ -1,0 +1,144 @@
+{
+ "entradas": [
+  {
+   "tipo": "release",
+   "autor": "Carlos Silva (Grok Bot)",
+   "estado": "hecho",
+   "enlaces": [
+    {
+     "etiqueta": "PR #846",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/846"
+    },
+    {
+     "etiqueta": "commit d7cbcb1",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/commit/d7cbcb1a1e5127cde7fcf38cfbf481fc7127037f"
+    }
+   ],
+   "id": "release-r578-2026-12-13",
+   "version": "v.13.12.2026.r578.10:16",
+   "ts": 1797153413000,
+   "pr": 846,
+   "commit": "d7cbcb1a1e5127cde7fcf38cfbf481fc7127037f",
+   "titulo": "r578 · Mac 1984 #idea: Responsable y Misiones en la barra abren o cierran las cajas",
+   "resumen": "Mac 1984 #idea: Responsable y Misiones en la barra abren o cierran las cajas, escenario limpio y rótulo con la frase de la idea (PR #846)."
+  },
+  {
+   "tipo": "release",
+   "autor": "Carlos Silva (Grok Bot)",
+   "estado": "hecho",
+   "enlaces": [
+    {
+     "etiqueta": "PR #849",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/849"
+    },
+    {
+     "etiqueta": "commit ba6cac4",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/commit/ba6cac4ef4a65467f654ade17c7d1c1a0bd38c7d"
+    }
+   ],
+   "id": "release-r581-2026-12-13",
+   "version": "v.13.12.2026.r581.13:14",
+   "ts": 1797164077000,
+   "pr": 849,
+   "commit": "ba6cac4ef4a65467f654ade17c7d1c1a0bd38c7d",
+   "titulo": "r581 · Cajas de estado sobre las cabezas y pestaña Tags en Mac1984 #idea",
+   "resumen": "Cajas encima de las cabezas con la última misión y el estado en color (verde acabada, rojo sin acabar, amarillo en curso, neutra sin dato). Mac1984 #idea: pestaña Tags (etiquetas del contenido y añadir) con redistribución automática, Pong en el botón de al lado, la frase de la idea se conserva en el KV y el rótulo de abajo muestra el título entero (PR #849)."
+  },
+  {
+   "tipo": "release",
+   "autor": "Carlos Silva (Grok Bot)",
+   "estado": "hecho",
+   "enlaces": [
+    {
+     "etiqueta": "PR #853",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/853"
+    },
+    {
+     "etiqueta": "commit 6c10bc3",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/commit/6c10bc37fc7542586f26857ab5cfbb3ba87f3e03"
+    }
+   ],
+   "id": "release-r584-2026-12-13",
+   "version": "v.13.12.2026.r584.13:58",
+   "ts": 1797166728000,
+   "pr": 853,
+   "commit": "6c10bc37fc7542586f26857ab5cfbb3ba87f3e03",
+   "titulo": "r584 · Mac1984 #idea: la caja Tags se arrastra, recuerda su sitio y se redimensiona",
+   "resumen": "La caja Tags se arrastra por su barra de título, recuerda su posición (localStorage), sale por defecto abajo a la izquierda sin tapar la previa del Mac1984 y se redimensiona con tirador (PR #853)."
+  },
+  {
+   "tipo": "release",
+   "autor": "Carlos Silva (Grok Bot)",
+   "estado": "hecho",
+   "enlaces": [
+    {
+     "etiqueta": "PR #868",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/868"
+    },
+    {
+     "etiqueta": "PR #869",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/869"
+    },
+    {
+     "etiqueta": "commit 9f93567",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/commit/9f93567810c5cc70251e4d323f0ce1a90f0ccd8a"
+    }
+   ],
+   "id": "release-r599-2026-12-13",
+   "version": "v.13.12.2026.r599.15:42",
+   "ts": 1797172978000,
+   "pr": 869,
+   "commit": "9f93567810c5cc70251e4d323f0ce1a90f0ccd8a",
+   "despliegue": "6982ef08-9153-41a0-a47a-1169a55aba37",
+   "maquina": "Box",
+   "titulo": "r599 · Gestor común de ventanas de Win95 y Xpacio en la bandeja",
+   "resumen": "Windows 95: gestor común de ventanas (todas se cierran, minimizan, redimensionan y arrastran) y Demo Zapatillas sin columnas solapadas (PR #869). Xpacio: icono de la bandeja con el dibujo de red existente, siempre visible y con parpadeo aleatorio (sin parpadeo con prefers-reduced-motion), tooltip, ventana arrastrable y modelo JSON con gancho para ainimation.studio (PR #868).",
+   "rollback": "Es el despliegue de Cloudflare Pages 6982ef08-9153-41a0-a47a-1169a55aba37 (commit 9f93567): volver a él deshace r600."
+  },
+  {
+   "tipo": "release",
+   "autor": "Carlos Silva (Grok Bot)",
+   "estado": "hecho",
+   "enlaces": [
+    {
+     "etiqueta": "PR #870",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/870"
+    },
+    {
+     "etiqueta": "commit 674cbde",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/commit/674cbde2d9c0b096daa54475feacd22d030fd499"
+    }
+   ],
+   "id": "release-r600-2026-12-13",
+   "version": "v.13.12.2026.r600.18:35",
+   "ts": 1797183337000,
+   "pr": 870,
+   "commit": "674cbde2d9c0b096daa54475feacd22d030fd499",
+   "despliegue": "5311734b-452d-4cb4-a2b2-e4182640b4f5",
+   "maquina": "Box",
+   "titulo": "r600 · XpaceOS y accesos directos al escritorio",
+   "resumen": "XpaceOS (antes Xpacio): elementos IoT desde los gemelos de ainimation.studio, disposición como Pantallas (imán, girar, principal, quitar), Configuración básica monitor + iPhone Duo + Samsung Fold, XpaceOS en Inicio → Programas y textos sin cortes. Windows 95: arrastrar programas y demos de las carpetas o del menú Inicio al escritorio crea accesos directos (PR #870).",
+   "rollback": "Volver a r599: despliegue de Cloudflare Pages 6982ef08-9153-41a0-a47a-1169a55aba37 (commit 9f93567).",
+   "siguientePaso": "Carlos revisa XpaceOS y los accesos directos con su sesión en www.admira.live/windows95/; el gemelo del Fold 8 está pendiente (ver el encargo a Trinity)."
+  },
+  {
+   "tipo": "encargo",
+   "id": "encargo-fold8-gemelo-trinity-2026-12-13",
+   "autor": "Carlos Silva (Grok Bot)",
+   "maquina": "Box",
+   "fecha": "2026-12-13",
+   "hora": "18:49",
+   "estado": "pendiente",
+   "titulo": "Trinity: corregir el gemelo del Samsung Fold 8 en XpaceOS",
+   "resumen": "Encargo a Trinity para que el gemelo del Fold 8 (SM-F976B) tenga las pantallas correctas: interior 2256×2504 y exterior 1080×2520. Pedido de Carlos el 13-dic a las 18:49 tras la versión r600 de XpaceOS.",
+   "siguientePaso": "Trinity corrige el gemelo del Fold 8 (SM-F976B: interior 2256×2504, exterior 1080×2520) en los gemelos de ainimation.studio, lo anota aquí y cierra el paso; después, comprobar en XpaceOS → Configuración básica.",
+   "enlaces": [
+    {
+     "etiqueta": "PR #870",
+     "url": "https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/870"
+    }
+   ],
+   "pr": 870
+  }
+ ]
+}

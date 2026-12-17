@@ -39,10 +39,8 @@ export const CONSEJERO_CARPETA = {
   murati: "Murati", mira: "Murati", miramurati: "Murati",
   lasseter: "Lasseter", johnlasseter: "Lasseter",
   ive: "Ive", jony: "Ive", jonyive: "Ive",
-  porat: "Porat", ruth: "Porat", ruthporat: "Porat",
-  ratti: "Ratti", carlo: "Ratti", carloratti: "Ratti", carlosratti: "Ratti",
+  silva: "Silva", carlossilva: "Silva", csilva: "Silva",
   reynolds: "Reynolds", ryan: "Reynolds", ryanreynolds: "Reynolds",
-  cook: "Cook", tim: "Cook", timcook: "Cook",
   buffett: "Buffett", warren: "Buffett", warrenbuffett: "Buffett",
   rams: "Rams", dieter: "Rams", dieterrams: "Rams",
   schultz: "Schultz", howard: "Schultz", howardschultz: "Schultz",
@@ -71,6 +69,8 @@ export const DEEPAGENTS_COM = [
 export const ESTADOS_ES = {
   pending: "pendiente", ack: "acusado", in_progress: "en curso", blocked: "bloqueado",
   done: "hecho", cancelled: "anulado", failed: "fallido",
+  // #8135: el bot-inbox deja así lo cerrado sin PR en el sello vivo; antes caía a «pendiente».
+  terminado_sin_publicar: "terminado sin publicar",
 };
 export const TRABAJANDO = new Set(["ack", "in_progress"]);
 
@@ -235,6 +235,13 @@ export function remitenteVisible(from, { email } = {}) {
 
 export function parejaIdDe(consejeroNombre, agenteId) {
   return plain(consejeroNombre) + "-" + String(agenteId || "");
+}
+
+/** Primera línea con contenido, saltando el sello «[entrega] …» (encargo #8135: el MCP lo pone delante
+ *  porque la bandeja pública recorta el texto a 140 caracteres y al final se perdía). */
+export function primeraLineaUtil(texto) {
+  const lineas = String(texto || "").split("\n").map((l) => l.trim());
+  return lineas.find((l) => l && !/^\[entrega\]/i.test(l)) || lineas[0] || "";
 }
 
 /** Pareja consejero/Arquitecto · DeepAgent a partir de De/Para, en ambos sentidos. */
@@ -820,7 +827,7 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
       parejaId: pareja ? pareja.id : "",
       parejaIds: lista.map((p) => p.id),
       parejaNombre: pareja ? pareja.nombre : "",
-      asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : (c.tipo === "directa" ? "Petición directa · " : "Mensaje · ")) + recorta(String(c.texto || "").split("\n")[0], 80),
+      asunto: (c.tipo === "encargo" ? `${c.etiqueta} · ${c.estadoEs} · ` : (c.tipo === "directa" ? "Petición directa · " : "Mensaje · ")) + recorta(primeraLineaUtil(c.texto), 80),
       when: c.cuandoMs ? (fechaMadrid(c.cuandoMs) === fechaMadrid(ahora) ? horaMadrid(c.cuandoMs) : fechaMadrid(c.cuandoMs).slice(0, 5)) : "",
     }, latidos);
     return { ...fila, nombreFichero: nombreFicheroCom(fila), textoFichero: textoFicheroCom(fila) };
@@ -845,7 +852,7 @@ export function construirComunicacionesDA({ bandejas = {}, mensajes = [], presen
       ultimoLatido: lat ? { maquina: lat.maquina, runtime: lat.runtime, haceS: lat.haceS, vivo: lat.vivo, texto: haceTexto(lat.haceS) } : null,
       streamEnVivo: false,
       notaStream: NOTA_STREAM,
-      titulo: recorta(c.texto.split("\n")[0], 140),
+      titulo: recorta(primeraLineaUtil(c.texto), 140),
       log: lineasCli(c, lat, ahora),
     });
     if (trabajo.length) activos.push(ficha(trabajo[0], true));

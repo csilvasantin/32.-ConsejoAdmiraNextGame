@@ -1,0 +1,155 @@
+{
+ "origen": {
+  "fuente": "https://www.ainimation.studio/digital-twins/catalogue.json",
+  "repo": "csilvasantin/ainimation · digital-twins/catalogue.json",
+  "commit": "aeca2a9f7d13",
+  "copiado": "2026-12-13",
+  "nota": "Copia de respaldo para XpaceOS (Win95 de admira.live). Solo identificador, nombre, URL, modelo de dispositivo, pantallas y dispositivos del catálogo."
+ },
+ "catalogo": {
+  "name": "AInimation Digital Twins",
+  "index": "https://www.ainimation.studio/digital-twins/",
+  "updated": "2026-12-13",
+  "count": 13,
+  "objects": [
+   {
+    "id": "galleon-100",
+    "name": "Corsair Galleon 100 SD",
+    "url": "https://www.ainimation.studio/digital-twins/galleon-100/",
+    "screen": {
+     "lcd": [
+      720,
+      384
+     ],
+     "keys": [
+      480,
+      640
+     ]
+    }
+   },
+   {
+    "id": "apple-watch-ultra",
+    "name": "Apple Watch Ultra",
+    "url": "https://www.ainimation.studio/digital-twins/apple-watch-ultra/",
+    "screen": {
+     "width": 410,
+     "height": 502
+    }
+   },
+   {
+    "id": "iphone-pro-max",
+    "name": "iPhone Pro Max",
+    "url": "https://www.ainimation.studio/digital-twins/iphone-pro-max/",
+    "screen": {
+     "width": 440,
+     "height": 956
+    }
+   },
+   {
+    "id": "eink-sy11-ab",
+    "name": "SY11-ab · tinta electrónica",
+    "url": "https://www.ainimation.studio/digital-twins/eink-sy11-ab/",
+    "screen": {
+     "width": 480,
+     "height": 800
+    }
+   },
+   {
+    "id": "galaxy-z-fold5",
+    "name": "Samsung Galaxy Z Fold5",
+    "url": "https://www.ainimation.studio/digital-twins/galaxy-z-fold5/",
+    "screen": {
+     "width": 1812,
+     "height": 2176
+    }
+   },
+   {
+    "id": "samsung-fold",
+    "name": "Samsung Galaxy Z Fold 8",
+    "url": "https://www.ainimation.studio/digital-twins/samsung-fold/",
+    "deviceModel": "SM-F976B",
+    "screen": {
+     "width": 2256,
+     "height": 2504
+    },
+    "screens": {
+     "open": {
+      "panel": "inner",
+      "width": 2256,
+      "height": 2504,
+      "densityDpi": 480,
+      "maxRefreshRateHz": 120
+     },
+     "closed": {
+      "panel": "cover",
+      "width": 1080,
+      "height": 2520,
+      "densityDpi": 480,
+      "maxRefreshRateHz": 120
+     }
+    }
+   },
+   {
+    "id": "iphone-duo",
+    "name": "iPhone Duo · ThinkPad X1",
+    "url": "https://www.ainimation.studio/digital-twins/iphone-duo/",
+    "screen": {
+     "width": 1280,
+     "height": 800
+    }
+   },
+   {
+    "id": "iphone-duo-fisico",
+    "name": "iPhone Duo",
+    "url": "https://www.ainimation.studio/digital-twins/iphone-duo-fisico/",
+    "screen": {
+     "width": 1280,
+     "height": 800
+    }
+   },
+   {
+    "id": "trio",
+    "name": "Trío · reloj + iPhone + Fold",
+    "url": "https://www.ainimation.studio/digital-twins/trio/",
+    "devices": [
+     "apple-watch-ultra",
+     "iphone-pro-max",
+     "samsung-fold"
+    ]
+   },
+   {
+    "id": "stream-deck",
+    "name": "Stream Deck XL",
+    "url": "https://www.ainimation.studio/digital-twins/stream-deck/",
+    "screen": {
+     "keys": 32,
+     "columns": 8,
+     "rows": 4
+    }
+   },
+   {
+    "id": "admiranext01",
+    "name": "AdmiraNeXT01",
+    "url": "https://www.ainimation.studio/digital-twins/admiranext01/",
+    "screen": {
+     "fans": 7,
+     "lcd": "circular"
+    }
+   },
+   {
+    "id": "admiranext05",
+    "name": "AdmiraNeXT05",
+    "url": "https://www.ainimation.studio/digital-twins/admiranext05/",
+    "screen": {
+     "fans": 7,
+     "lcd": "circular"
+    }
+   },
+   {
+    "id": "taza",
+    "name": "PlayerTaza",
+    "url": "https://www.ainimation.studio/taza/"
+   }
+  ]
+ }
+}

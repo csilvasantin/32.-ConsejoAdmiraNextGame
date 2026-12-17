@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo original AdmiraNeXT para la skin Xero: tubos y esferas 3D abstractos en morado y lila, emblema geométrico propio. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a5fb0"/><stop offset=".45" stop-color="#5a3f86"/><stop offset="1" stop-color="#2b1d3a"/>
+    </linearGradient>
+    <linearGradient id="tubo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c8cf0"/><stop offset=".45" stop-color="#6f63d8"/><stop offset="1" stop-color="#3a2f8a"/>
+    </linearGradient>
+    <radialGradient id="esfera" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#c9bfff"/><stop offset=".5" stop-color="#7a6be0"/><stop offset="1" stop-color="#2f2477"/>
+    </radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#d9b8ff" stop-opacity=".45"/><stop offset="1" stop-color="#d9b8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="emb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c6b3ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#bg)"/>
+  <g transform="translate(760 -40) rotate(28)" stroke-linecap="round" fill="none">
+    <g stroke="url(#tubo)" stroke-width="46">
+      <path d="M0 0 C 120 0 120 90 240 90 S 360 0 520 0"/><path d="M0 70 C 120 70 120 160 240 160 S 360 70 520 70"/>
+      <path d="M0 140 C 120 140 120 230 240 230 S 360 140 520 140"/><path d="M0 210 C 120 210 120 300 240 300 S 360 210 520 210"/>
+      <path d="M0 280 C 120 280 120 370 240 370 S 360 280 520 280"/><path d="M0 350 C 120 350 120 440 240 440 S 360 350 520 350"/>
+      <path d="M0 420 C 120 420 120 510 240 510 S 360 420 520 420"/><path d="M0 490 C 120 490 120 580 240 580 S 360 490 520 490"/>
+      <path d="M0 560 C 120 560 120 650 240 650 S 360 560 520 560"/><path d="M0 630 C 120 630 120 720 240 720 S 360 630 520 630"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity=".22" stroke-width="8">
+      <path d="M0 -12 C 120 -12 120 78 240 78 S 360 -12 520 -12"/><path d="M0 128 C 120 128 120 218 240 218 S 360 128 520 128"/>
+      <path d="M0 268 C 120 268 120 358 240 358 S 360 268 520 268"/><path d="M0 408 C 120 408 120 498 240 498 S 360 408 520 408"/>
+      <path d="M0 548 C 120 548 120 638 240 638 S 360 548 520 548"/>
+    </g>
+  </g>
+  <circle cx="1010" cy="610" r="48" fill="url(#esfera)"/><circle cx="1110" cy="540" r="30" fill="url(#esfera)"/>
+  <circle cx="900" cy="700" r="26" fill="url(#esfera)"/><circle cx="1190" cy="690" r="56" fill="url(#esfera)"/>
+  <circle cx="380" cy="400" r="210" fill="url(#halo)"/>
+  <g transform="translate(380 400)" opacity=".85">
+    <path d="M0 -150 L52 -20 L0 10 L-52 -20z" fill="url(#emb)"/>
+    <path d="M-52 -20 L0 10 L-30 130 L-120 70z" fill="#d8c8ff" opacity=".9"/>
+    <path d="M52 -20 L0 10 L30 130 L120 70z" fill="#b39bf2" opacity=".9"/>
+    <path d="M0 10 L30 130 L0 100 L-30 130z" fill="#ffffff" opacity=".7"/>
+    <circle cx="0" cy="-18" r="9" fill="#2b1d3a"/>
+  </g>
+</svg>

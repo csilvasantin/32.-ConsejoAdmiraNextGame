@@ -23,6 +23,12 @@ const IMG_MAX_LADO = 1600, IMG_MAX_BYTES = 1500000;
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/** 📎 de las copias de un plan del Consejo: abre sus 3 ficheros adjuntos en «Ideas del Consejo». */
+export function clipPlan(idea) {
+  const m = /Pieza del Stock: ([A-Za-z0-9_-]{4,64})/.exec(String((idea && idea.texto) || ""));
+  return m ? '<span class="id-clip" data-ideas="adjuntos" data-stock="' + esc(m[1]) + '" role="button" title="Abrir los 3 ficheros adjuntos de esta idea (lo que ha mirado y creado el consejero)">📎</span> ' : "";
+}
+
 export function opcionesAgentes() {
   return AGENTES_IDEAS.map((a) => `<option value="${esc(a.id)}"${a.id === AGENTE_DEFECTO ? " selected" : ""}>${esc(a.nombre)}</option>`).join("");
 }
@@ -149,7 +155,7 @@ const CSS = `
 #ideasw .id-list{width:30%;min-width:100px}
 #ideasw .id-ed{flex:1;display:flex;flex-direction:column;gap:3px;background:#c0c0c0;box-shadow:none;padding:0}
 #ideasw .id-it{padding:1px 3px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ideasw .id-it.on{background:#000080;color:#fff}
+#ideasw .id-it.on{background:#000080;color:#fff}#ideasw .id-clip{cursor:pointer}#ideasw .id-clip:hover{outline:1px solid #808080;background:#ffffe0}
 #ideasw .id-it small{opacity:.75}
 #ideasw .id-it[draggable="true"]{cursor:grab}
 #ideasw .id-it.id-over{outline:1px dotted #000080}
@@ -393,7 +399,7 @@ export function crearIdeas(env) {
     const list = w.querySelector(".id-list");
     if (!(list.querySelector("input.id-ren"))) {
       const ideas = st.ideas.filter((i) => i.carpeta === st.sel).sort((a, b) => (b.editada || 0) - (a.editada || 0));
-      list.innerHTML = ideas.length ? ideas.map((i) => `<div class="id-it${i.id === st.idea ? " on" : ""}" data-idea="${esc(i.id)}" draggable="true" title="${esc(i.titulo)} — arrastra a otra carpeta; doble clic para renombrar">💡 <span class="id-lab">${esc(i.titulo)}</span> <small>· ${esc(ESTADOS_IDEA[i.estado] || "")}</small></div>`).join("")
+      list.innerHTML = ideas.length ? ideas.map((i) => `<div class="id-it${i.id === st.idea ? " on" : ""}" data-idea="${esc(i.id)}" draggable="true" title="${esc(i.titulo)} — arrastra a otra carpeta; doble clic para renombrar">💡 ${clipPlan(i)}<span class="id-lab">${esc(i.titulo)}</span> <small>· ${esc(ESTADOS_IDEA[i.estado] || "")}</small></div>`).join("")
         : `<div class="id-empty">${st.cargado ? "Carpeta vacía. Pulsa «Nueva idea»." : "Inicia sesión en admira.live para ver tus ideas."}</div>`;
     }
     const i = ideaSel();
@@ -619,6 +625,7 @@ export function crearIdeas(env) {
   function onClick(e) {
     if (trabajando) return;
     const a = e.target.closest("[data-ideas]"), act = a && a.getAttribute("data-ideas");
+    if (act === "adjuntos") { try { env.abrirAdjuntos && env.abrirAdjuntos(a.getAttribute("data-stock")); } catch (_) {} return; }
     if (act === "quita-img") {
       const i = ideaSel(); if (!i) return;
       const imagenes = (i.imagenes || []).filter((_, n) => n !== Number(a.getAttribute("data-n")));

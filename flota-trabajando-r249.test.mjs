@@ -51,6 +51,6 @@ test("velocímetro: vg1 sin los 3 testigos, vg2 los conserva; HTML con #vel-da e
   const js = readFileSync(new URL("./assets/consumos-velocimetro.js", import.meta.url), "utf8");
   assert.match(js, /pfx === 'vg1'( \|\| pfx === 'vg2')? \? '' :/);
   const html = readFileSync(new URL("./consumos.html", import.meta.url), "utf8");
-  assert.match(html, /<div class="vel-dial-svg"><\/div><div class="vel-da" id="vel-da"[^>]*><\/div><div class="odo" title="Media de tokens por hora de ayer/);
+  assert.match(html, /<div class="vel-dial-svg"><\/div><div class="vel-da" id="vel-da"[^>]*><\/div><\/div>[\s\S]*?<div class="vel-ayer">[\s\S]*?<div class="odo" title="Media de tokens por hora de ayer/);
   assert.ok(html.indexOf("/assets/consumos-marchas-deepagents.js") > 0);
 });

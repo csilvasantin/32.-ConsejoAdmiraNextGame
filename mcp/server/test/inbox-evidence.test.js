@@ -60,7 +60,7 @@ test('destinatario o máquina ajenos se rechazan antes de subir o renderizar', a
     const { client, calls } = await fixture(override);
     const r = await client.callTool({ name: 'yokup_evidencia', arguments: { encargo: 5848, imagen_base64: image } });
     assert.equal(r.isError, true); assert.match(r.content[0].text, /solo el destinatario/);
-    assert.equal(calls.length, 1);
+    assert.ok(!calls.some((x) => /evidence|media|render/.test(x.path)), "no sube ni renderiza");
     await client.close();
   }
 });

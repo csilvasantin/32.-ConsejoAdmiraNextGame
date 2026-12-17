@@ -1,0 +1,135 @@
+/* ============================================================================
+   Skin OMARCHY (Carlos, 15-dic-2026) — escritorio Linux oscuro estilo «Omarchy» (Arch + compositor de mosaico): barra
+   superior plana en monoespaciada (menú a la izquierda, ventanas abiertas como espacios numerados, reloj en el centro,
+   indicadores a la derecha), sin barra de tareas ni dock, ventanas rectas con borde de acento de 2 px y sin adornos,
+   lanzador centrado. Paleta nocturna azul (familia Tokyo Night, de código abierto). Fondo y emblema ORIGINALES
+   (fondos/omarchy.svg): ningún logotipo oficial. Prefijo html.skin-omarchy.
+   La barra superior ES #taskbar recolocado arriba (mismos ids y manejadores); el escritorio empieza debajo (#desk top:22px,
+   alto ajustado por linux-skins.js). El interior de las apps lo pinta linux-apps.css con estos tokens --ls-*.
+   ============================================================================ */
+html.skin-omarchy{
+  --om-bg:#1a1b26; --om-bg2:#16161e; --om-hi:#292e42; --om-borde:#414868; --om-rojo:#f7768e; --om-verde:#9ece6a; --om-ambar:#e0af68; --om-cian:#7dcfff; --om-malva:#bb9af7;
+  --ls-win:#1a1b26; --ls-win-in:#1a1b26; --ls-tb:transparent;
+  --ls-text:#c0caf5; --ls-dim:#737aa2; --ls-line:rgba(192,202,245,.1); --ls-line2:rgba(192,202,245,.2);
+  --ls-surface:#16161e; --ls-surface2:#1f2335; --ls-surface-text:#c0caf5;
+  --ls-raise:#24283b; --ls-raise-hover:#2f3549; --ls-ctrl:rgba(192,202,245,.08); --ls-ctrl-hover:rgba(192,202,245,.16);
+  --ls-bar:#1a1b26; --ls-menu:#1a1b26; --ls-shadow:rgba(0,0,0,.55); --ls-scroll:rgba(192,202,245,.28);
+  --ls-accent:#7aa2f7; --ls-accent-a:rgba(122,162,247,.15); --ls-accent-b:rgba(122,162,247,.3); --ls-accent-c:rgba(122,162,247,.6); --ls-accent-fg:#16161e;
+  --ls-wall:#1a1b26 url("/assets/xpaceos/fondos/omarchy.svg?v=20261215-omarchy") center/cover no-repeat;
+  --ls-r:0px; --ls-r-lg:0px; --ls-fs:11px;
+  --ls-font:"JetBrainsMono Nerd Font","JetBrains Mono","CaskaydiaMono Nerd Font","Cascadia Mono","Fira Code","DejaVu Sans Mono",ui-monospace,Menlo,Consolas,monospace;
+  --xp-bg:#1a1b26; --xp-bg2:#24283b; --xp-panel:var(--ls-win); --xp-panel2:var(--ls-menu);
+  --xp-line:var(--ls-line); --xp-line-hi:var(--ls-accent); --xp-accent2:#bb9af7;
+  --xp-text:var(--ls-text); --xp-dim:var(--ls-dim); --xp-ok:#9ece6a; --xp-warn:#e0af68;
+  --xp-field:var(--ls-surface); --xp-field-text:var(--ls-surface-text);
+  --xp-glow:rgba(0,0,0,0); --xp-shadow:var(--ls-shadow); --xp-grid:rgba(0,0,0,0); --xp-scan:rgba(0,0,0,0);
+  --xp-radius:0px; --xp-radius-lg:0px; --xp-corner:transparent; --xp-corner-size:0px;
+  --xp-sans:var(--ls-font); --xp-mono:var(--ls-font);
+  --xp-title-font:var(--ls-font); --xp-title-case:none; --xp-title-track:0; --xp-title-size:var(--ls-fs);
+  --xp-blur:0px;
+  --xp-m-accent2-16:rgba(187,154,247,.16); --xp-m-accent2-20:rgba(187,154,247,.2); --xp-m-accent2-30:rgba(187,154,247,.3); --xp-m-accent2-55:rgba(187,154,247,.55);
+  --xp-m-dim-14:var(--ls-line); --xp-m-dim-28:var(--ls-line2); --xp-m-dim-35:var(--ls-line2); --xp-m-dim-60:var(--ls-dim);
+  --xp-m-line-hi-12:var(--ls-accent-a); --xp-m-line-hi-14:var(--ls-accent-a); --xp-m-line-hi-22:var(--ls-accent-b); --xp-m-line-hi-28:var(--ls-accent-b);
+  --xp-m-line-hi-32:var(--ls-accent-b); --xp-m-line-hi-34:var(--ls-accent-b); --xp-m-line-hi-35:var(--ls-accent-b); --xp-m-line-hi-45:var(--ls-accent-c);
+  --xp-m-line-hi-70:var(--ls-accent-c); --xp-m-line-hi-9:var(--ls-accent-a);
+  --xp-m-panel-90:var(--ls-win); --xp-m-panel2-90:var(--ls-win); --xp-m-panel2-96:var(--ls-menu);
+  --xp-m-text-4:var(--ls-line); --xp-m-text-5:var(--ls-line);
+}
+/* tema claro (Apariencia → Tema): papel cálido con tinta azul */
+html.skin-omarchy.ls-claro{
+  --om-bg:#e6e7ed; --om-bg2:#d6d8df; --om-hi:#c9cbd6; --om-borde:#9699a3;
+  --ls-win:#e6e7ed; --ls-win-in:#e6e7ed;
+  --ls-text:#343b58; --ls-dim:#6c6e75; --ls-line:rgba(52,59,88,.12); --ls-line2:rgba(52,59,88,.22);
+  --ls-surface:#f2f3f7; --ls-surface2:#d6d8df; --ls-surface-text:#343b58;
+  --ls-raise:#d6d8df; --ls-raise-hover:#c9cbd6; --ls-ctrl:rgba(52,59,88,.08); --ls-ctrl-hover:rgba(52,59,88,.16);
+  --ls-bar:#e6e7ed; --ls-menu:#e6e7ed; --ls-shadow:rgba(30,34,60,.3); --ls-scroll:rgba(52,59,88,.3);
+}
+html.skin-omarchy,html.skin-omarchy body{background:#0f101a!important}
+html.skin-omarchy #stage{background:var(--ls-wall);box-shadow:none;font-family:var(--ls-font);color:var(--ls-text)}
+html.skin-omarchy #stage::after,html.skin-omarchy #crt-fx{display:none}
+html.skin-omarchy #wall .art{opacity:0}
+html.skin-omarchy #wall::after{content:none}
+/* ---- el escritorio empieza bajo la barra superior ---- */
+html.skin-omarchy #desk{top:22px}
+/* ---- barra superior: #taskbar arriba, plano, sin bisel ---- */
+html.skin-omarchy.skin-linux #taskbar{top:0;bottom:auto!important;left:0;right:0;width:auto!important;height:22px;padding:0 6px;margin:0;gap:6px;border:0;border-radius:0;
+  background:var(--ls-bar);box-shadow:none;transform:none!important;color:var(--ls-text);font:500 10px/22px var(--ls-font);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+html.skin-omarchy #tb-hot{display:none!important}
+/* menú: emblema propio (mosaico de dos baldosas) */
+html.skin-omarchy #start{flex:0 0 20px;width:20px;min-width:20px;height:18px;padding:0;margin:0;justify-content:center;background:transparent;box-shadow:none;border:0;border-radius:0}
+html.skin-omarchy #start:hover,html.skin-omarchy #start.on{background:var(--om-hi)}
+html.skin-omarchy #start b{display:none}
+html.skin-omarchy #start [data-ico]{margin:0;width:11px;height:11px;box-sizing:border-box;border:1.5px solid var(--ls-text);
+  background:linear-gradient(90deg,transparent 4px,var(--ls-text) 4px,var(--ls-text) 5.5px,transparent 5.5px)}
+html.skin-omarchy #start [data-ico] svg,html.skin-omarchy #start [data-ico] img{display:none}
+/* ventanas abiertas = espacios numerados */
+html.skin-omarchy #tasks{flex:0 1 auto;gap:1px;margin:0;padding:0;border:0;counter-reset:om-ws;min-width:14px;overflow:hidden}
+html.skin-omarchy #tasks:empty::before{content:"1";display:block;width:16px;text-align:center;color:var(--ls-text);font:700 10px/22px var(--ls-font)}
+html.skin-omarchy .task{counter-increment:om-ws;width:16px;min-width:16px;flex:0 0 16px;height:18px;padding:0;margin:0;justify-content:center;background:transparent;box-shadow:none;border:0;border-radius:0;
+  color:var(--ls-dim);font:500 10px/18px var(--ls-font);position:relative}
+html.skin-omarchy .task span,html.skin-omarchy .task svg,html.skin-omarchy .task img{display:none}
+html.skin-omarchy .task::before{content:counter(om-ws)}
+html.skin-omarchy .task:hover{background:var(--om-hi);color:var(--ls-text)}
+html.skin-omarchy .task.on{background:transparent;color:var(--ls-accent);font-weight:700}
+html.skin-omarchy .task.on::after{content:"";position:absolute;left:3px;right:3px;bottom:1px;height:1.5px;background:var(--ls-accent)}
+/* indicadores a la derecha, reloj en el centro */
+html.skin-omarchy #tray{margin-left:auto;height:22px;background:transparent;box-shadow:none;padding:0;color:var(--ls-text);gap:1px}
+html.skin-omarchy #tray [data-ico]{margin-right:5px}
+html.skin-omarchy #tray svg,html.skin-omarchy #tray img{width:12px!important;height:12px!important;filter:grayscale(1) brightness(1.7) contrast(.9)}
+html.skin-omarchy.ls-claro #tray svg,html.skin-omarchy.ls-claro #tray img{filter:grayscale(1) brightness(.55)}
+html.skin-omarchy #clock{position:absolute;left:50%;top:0;transform:translateX(-50%);height:22px;padding:0 6px;background:transparent;box-shadow:none;color:var(--ls-text);
+  font:500 10px/22px var(--ls-font);font-variant-numeric:tabular-nums;white-space:nowrap}
+html.skin-omarchy #clock[data-om-dia]::before{content:attr(data-om-dia) " "}
+html.skin-omarchy #xpTel{font:500 9px/22px var(--ls-font);color:var(--ls-dim)}
+/* ---- iconos del escritorio: sin placa, rótulo monoespaciado ---- */
+html.skin-omarchy #desk > .icon svg,html.skin-omarchy #desk > .icon img{background:transparent;box-shadow:none;border-radius:0;padding:0;filter:saturate(.75)}
+html.skin-omarchy #desk > .icon span{font:500 calc(var(--ls-fs) - 2px)/1.2 var(--ls-font);color:var(--ls-text);text-shadow:0 1px 3px #000}
+html.skin-omarchy.ls-claro #desk > .icon span{color:#e6e7ed}
+html.skin-omarchy #desk > .icon.sel span{background:var(--ls-accent);color:var(--ls-accent-fg);border-color:transparent;border-radius:0;text-shadow:none}
+html.skin-omarchy #desk > .icon.sel svg,html.skin-omarchy #desk > .icon.sel img{box-shadow:0 0 0 1px var(--ls-accent)}
+/* ---- ventanas: rectas, borde de acento, sin adornos ---- */
+html.skin-omarchy .win:not(.skin){background:var(--ls-win);border-radius:0;color:var(--ls-text);backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 0 0 2px var(--ls-accent),0 8px 22px var(--ls-shadow);animation:omOpen .16s cubic-bezier(.2,.8,.2,1)}
+html.skin-omarchy .win.inactive:not(.skin){background:var(--ls-win-in);box-shadow:0 0 0 2px var(--om-borde),0 4px 12px var(--ls-shadow)}
+@keyframes omOpen{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+html.skin-omarchy .win:not(.skin) > .tb{background:transparent;box-shadow:inset 0 -1px 0 var(--ls-line);color:var(--ls-dim);font:500 calc(var(--ls-fs) - 1px)/1 var(--ls-font);border-radius:0}
+html.skin-omarchy .win:not(.skin):not(.inactive) > .tb{color:var(--ls-text)}
+html.skin-omarchy .win:not(.skin) > .tb .t{text-align:left;padding:0 6px 0 2px}
+html.skin-omarchy .tb [data-ico]{display:none}
+html.skin-omarchy .win:not(.skin) > .tb .x{width:15px;height:15px;margin-left:2px;border-radius:0;background:transparent;box-shadow:none;border:0;color:var(--ls-dim);font:500 11px/15px var(--ls-font);text-align:center}
+html.skin-omarchy .win:not(.skin) > .tb .x:hover{background:var(--om-hi);color:var(--ls-text)}
+html.skin-omarchy .win:not(.skin) > .tb .x[data-close]:hover,html.skin-omarchy .win:not(.skin) > .tb .x.gap:hover{background:var(--om-rojo);color:#16161e}
+/* todo recto: campos, botones y la ventana de Apariencia */
+html.skin-omarchy .win:not(.skin) input,html.skin-omarchy .win:not(.skin) select,html.skin-omarchy .win:not(.skin) textarea,html.skin-omarchy .win:not(.skin) button,
+html.skin-omarchy .win:not(.skin) .btn,html.skin-omarchy #lsApar *,html.skin-omarchy #lsLaunch input{border-radius:0!important}
+/* maximizada: deja el hueco de mosaico alrededor */
+html.skin-omarchy.skin-linux #desk > .win.max{left:5px!important;top:5px!important;width:calc(100% - 10px)!important;height:calc(100% - 10px)!important}
+/* ---- terminal y notas ---- */
+html.skin-omarchy #dacli .dterm{background:var(--om-bg2)!important;color:var(--ls-text);font:10px/1.4 var(--ls-font);border-radius:0;box-shadow:none!important}
+html.skin-omarchy #dacli .dhead{background:var(--om-bg2);color:var(--om-verde)}
+html.skin-omarchy #dacli .cur{background:var(--ls-accent)}
+html.skin-omarchy .notebody,html.skin-omarchy #note #nt{font-family:var(--ls-font)}
+/* ---- menú: lanzador con buscador y lista (a la izquierda del centro, para que el submenú quepa al lado) ---- */
+html.skin-omarchy #smenu{left:60px;top:34px;bottom:auto;margin-left:0;width:280px;padding:6px;border-radius:0;background:var(--ls-menu);color:var(--ls-text);
+  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 0 0 2px var(--ls-accent),0 18px 40px var(--ls-shadow);max-height:calc(100% - 50px);overflow:auto}
+html.skin-omarchy #smenu .side{display:none}
+html.skin-omarchy #smenu .mi{height:22px;border-radius:0;font:500 var(--ls-fs) var(--ls-font)}
+html.skin-omarchy #smenu .mi [data-ico] svg{width:14px;height:14px;filter:saturate(.7)}
+html.skin-omarchy .mi.hl,html.skin-omarchy .mi:hover{background:var(--om-hi);color:var(--ls-text);box-shadow:inset 2px 0 0 var(--ls-accent)}
+/* el submenú se abre al lado, pegado arriba y con desplazamiento propio: así cabe entero en 640×480 */
+html.skin-omarchy #sub{border-radius:0!important;top:34px!important;max-width:296px;max-height:calc(100% - 44px);overflow:auto;padding:4px}
+html.skin-omarchy #sub,html.skin-omarchy .cmenu{border-radius:0;background:var(--ls-menu);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 0 0 1px var(--om-borde),0 12px 28px var(--ls-shadow)}
+html.skin-omarchy .tip{border-radius:0;background:var(--om-bg2);color:var(--ls-text);box-shadow:0 0 0 1px var(--om-borde)}
+html.skin-omarchy #lsLaunch{display:block;width:100%}
+html.skin-omarchy #lsLaunch .ls-search{height:24px;margin:0 0 6px;padding:0 6px;border-radius:0;background:var(--om-bg2);box-shadow:inset 0 -1px 0 var(--om-borde);color:var(--ls-accent)}
+html.skin-omarchy #lsLaunch .ls-grid{grid-template-columns:1fr;gap:0;max-height:150px;overflow:auto;min-height:0}
+html.skin-omarchy #lsLaunch .ls-app{flex-direction:row;justify-content:flex-start;gap:8px;height:20px;padding:0 6px;border-radius:0;font:500 calc(var(--ls-fs) - 1px)/20px var(--ls-font);color:var(--ls-text)}
+html.skin-omarchy #lsLaunch .ls-app:hover,html.skin-omarchy #lsLaunch .ls-app:focus{background:var(--om-hi);box-shadow:inset 2px 0 0 var(--ls-accent)}
+html.skin-omarchy #lsLaunch .ls-app svg,html.skin-omarchy #lsLaunch .ls-app img{width:14px;height:14px;padding:0;border-radius:0;background:transparent;box-shadow:none;flex:none}
+html.skin-omarchy #lsLaunch .ls-sys{border-top:1px solid var(--om-borde);color:var(--ls-dim)}
+/* ---- arranque ---- */
+html.skin-omarchy #boot-frame,html.skin-omarchy #boot{background:#1a1b26}
+html.skin-omarchy #boot-frame .wname,html.skin-omarchy #boot .wname{color:#c0caf5;font:700 34px/1 var(--ls-font);letter-spacing:.02em;text-shadow:none}
+@media (prefers-reduced-motion:reduce){html.skin-omarchy .win:not(.skin){animation:none}}
+html.skin-omarchy.xp-fx0 .win:not(.skin){animation:none}

@@ -4,3 +4,6 @@
 /xpaceos/ /windows95/index.html  200
 /xpaceOS  /windows95/index.html  200
 /xpaceOS/ /windows95/index.html  200
+# Asignaciones pasó a llamarse Consejeros (Carlos, 5-dic-2026): la URL vieja sigue viva y redirige.
+/asignaciones  /consejeros/  301
+/asignaciones/ /consejeros/  301

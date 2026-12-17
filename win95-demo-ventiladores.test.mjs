@@ -9,22 +9,23 @@ import { CONSEJEROS } from './consejo-sillas-lib.mjs';
 const root = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(root, 'windows95/index.html'), 'utf8');
 
-test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno, con Carlo Ratti en el 05', () => {
+test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno, con Carlos Silva presidiendo (7.º) en los dos', () => {
   const [uno, cinco] = MAQUINAS;
   assert.equal(uno.nombre, 'AdmiraNeXT01');
   assert.equal(cinco.nombre, 'AdmiraNeXT05');
   assert.deepEqual(uno.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(cinco.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
-  assert.ok(cinco.fans.some((f) => f.persona === 'Carlo Ratti'));
+  assert.equal(uno.fans[6].persona, 'Carlos Silva'); assert.equal(cinco.fans[6].persona, 'Carlos Silva');
   const leyendas = new Set(CONSEJEROS.map((c) => c.leyendas));
   const coetaneos = new Set(CONSEJEROS.map((c) => c.coetaneos));
   for (const f of uno.fans) if (f.persona !== 'Carlos Silva') assert.ok(leyendas.has(f.persona), f.persona);
-  for (const f of cinco.fans) assert.ok(coetaneos.has(f.persona), f.persona);
+  for (const f of cinco.fans) if (f.persona !== 'Carlos Silva') assert.ok(coetaneos.has(f.persona), f.persona);
   for (const m of MAQUINAS) for (const f of m.fans) {
     assert.match(f.id, /^[A-Za-z0-9-]{1,80}$/);
     assert.ok(existsSync(join(root, f.img)), f.img);
   }
-  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 14);
+  // 13: Carlos usa la misma pieza del Stock en el 01 y en el 05
+  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 13);
 });
 
 test('la escena de la demo es independiente, una pieza por ventilador, y conserva el audio', () => {
@@ -57,7 +58,7 @@ test('el pase es el «consejo» de admira.store y el Win95 la abre desde Documen
 
 test('t155u: Activar y Desactivar van a /demo (la instantánea de lo de antes la guarda el servidor)', () => {
   assert.match(html, /fetch\(m\.api\+'\/demo',\{method:'POST'/);
-  assert.match(html, /\{accion:'activar',escena:L\.escenaDemo\(/);
+  assert.match(html, /\{accion:'activar',escena:L\.escenaDemo\(m,/);
   assert.match(html, /accion:'desactivar',previo:previo\[m\.clave\]\|\|undefined,demo:previo\[m\.clave\]\?L\.escenaDemo\(m,null\):undefined/);
   assert.doesNotMatch(html, /m\.api\+'\/escena'/, 'ya no se manda la escena suelta');
   // Desactivar ya no exige que el navegador recuerde nada: pide el pase y llama a las dos máquinas.
@@ -105,4 +106,34 @@ test('t156u: acuse por máquina y confirmación con demo.activa del /estado', ()
   assert.match(html, /function vdConfirmar\(/);
   assert.match(html, /classList\.toggle\('vd-busy'/);
   assert.match(html, /\['vdActivar','vdDesactivar'\]/);
+});
+
+test('menú de consejeros (H): Carlo Ratti ya no es consejero (10-dic-2026) y lo guardado con él vuelve a Carlos', async () => {
+  const L = await import('./win95-demo-ventiladores-lib.mjs');
+  const cinco = L.MAQUINAS[1];
+  assert.equal(cinco.fans[6].persona, 'Carlos Silva');
+  assert.equal(L.consejeroPorNombre('Carlo Ratti'), null);
+  assert.ok(!L.CONSEJEROS_VENTILADOR.some((c) => /Ratti/.test(c.persona)));
+  const e = L.elegirConsejero({}, '05', 7, 'Carlo Ratti');
+  assert.deepEqual(e, {});
+  // lo guardado antes con Ratti se descarta
+  assert.deepEqual(L.leerEleccion({ '05': { '7': 'Carlo Ratti' } }), {});
+  // elegir a otro consejero sigue funcionando y se recuerda
+  let e2 = L.elegirConsejero({}, '05', 7, 'Elon Musk');
+  assert.deepEqual(e2, { '05': { '7': 'Elon Musk' } });
+  assert.equal(L.maquinaConEleccion(cinco, e2).fans[6].persona, 'Elon Musk');
+  // volver a Carlos = de serie
+  e2 = L.elegirConsejero(e2, '05', 7, 'Carlos Silva');
+  assert.deepEqual(e2, {});
+  // lo guardado se sanea
+  assert.deepEqual(L.leerEleccion({ '05': { '7': 'Nadie', '9': 'Elon Musk' }, '99': { '1': 'Elon Musk' } }), {});
+  assert.deepEqual(L.leerEleccion(null), {});
+});
+
+test('menú de consejeros (H): la ventana Demo Ventiladores lo abre con la tecla H y lo recuerda', () => {
+  assert.match(html, /id="vdConsejeros"/);
+  assert.match(html, /id="vdSerie"/);
+  assert.match(html, /e\.key!=='h'&&e\.key!=='H'/);
+  assert.match(html, /vdMenuToggle\(\)/);
+  assert.match(html, /admira\.demoVentiladores\.eleccion|CLAVE_ELECCION/);
 });

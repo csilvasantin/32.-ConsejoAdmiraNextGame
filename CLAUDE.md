@@ -41,3 +41,6 @@ El `HANDOFF.md` es preferible al diario para continuidad operativa rápida. El d
 ## Peticiones directas del Arquitecto (Carlos)
 
 Cuando Carlos (el Arquitecto) o un consejero te pida algo en la app de escritorio (Codex o Claude), anótalo al empezar con `tools/anotar-peticion-directa.mjs` y `--consejero` (el consejero del equipo o el de la conversación abierta; no hay jerarquía fija) y actualízalo al terminar. Si le pides tú algo a un consejero, anótalo igual. Queda en Com. DeepAgents (Arquitecto · tú y consejero · tú), con Carlos en CC, y el consejero recibe una copia. El script lee el token de máquina y nunca lo imprime. Instrucción completa: `AGENTS.md` y `fleet/PETICIONES-DIRECTAS-ARQUITECTO.md`.
+
+## El Calendario de Win95 es el repositorio de trabajo (Carlos pt69u, 13-dic-2026)
+Para retomar el trabajo de otro agente que se quedó sin cupo, lee el **contexto del Calendario** antes de tocar nada: `node tools/calendario-bitacora-anotar.mjs --contexto --dias 3` (o GET /api/win95/calendario/contexto con el token de máquina). Al terminar o al parar, **anota** lo hecho, el estado y el siguiente paso con `node tools/calendario-bitacora-anotar.mjs --titulo … --autor … --siguiente …`. `deploy.sh` ya anota solo cada publicación. Detalle: [docs/calendario-repositorio.md](docs/calendario-repositorio.md).

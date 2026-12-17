@@ -44,14 +44,17 @@ async function cliente(env = ENV, peticiones = []) {
   return { client, server, peticiones };
 }
 
-test('los 16 consejeros se listan sin red, con persona y ficha', () => {
+test('los 14 consejeros (16 sillas, 2 vacantes) se listan sin red, con persona y ficha', () => {
   assert.equal(CONSEJEROS.length, 8);
   const todos = consejeros();
-  assert.equal(todos.length, 16);
+  assert.equal(todos.length, 14);
+  assert.ok(!todos.some((c) => /Cook|Porat|Shotwell/.test(c.persona)), 'bajas fuera');
+  assert.equal(CONSEJEROS.find((c) => c.rol === 'COO').leyendas, null);
+  assert.equal(CONSEJEROS.find((c) => c.rol === 'CFO').coetaneos, null);
   const woz = todos.find((c) => c.persona === 'Steve Wozniak');
   assert.deepEqual({ rol: woz.rol, lado: woz.lado, generacion: woz.generacion }, { rol: 'CTO', lado: 'racional', generacion: 'leyendas' });
   assert.equal(woz.ficha, 'https://www.admira.live/consejero.html?p=steve-wozniak');
-  assert.equal(consejeros('coetaneos').length, 8);
+  assert.equal(consejeros('coetaneos').length, 7);
   assert.ok(consejeros('coetaneos').every((c) => c.generacion === 'coetaneos'));
 });
 
@@ -59,7 +62,7 @@ test('el servidor publica las herramientas del Consejo, la flota y AgoraMatrix',
   const { client } = await cliente();
   const { tools } = await client.listTools();
   const nombres = tools.map((t) => t.name).filter((n) => !n.startsWith('yokup_') && !n.startsWith('telegram_')).sort();
-  assert.deepEqual(nombres, ['agente_encargar', 'agentes_vivos', 'agora_decir', 'consejero_bandeja', 'consejero_latido', 'consejero_mensaje', 'consejero_preguntar', 'consejero_responder', 'consejero_webhook_borrar', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejo_bots', 'consejo_consejeros', 'consejo_conversacion_autonoma', 'consejo_modelos', 'consejo_preguntar', 'consejo_salud', 'consejo_tareas', 'consumo_reportar', 'consumos_velocidad', 'encargo_anular', 'encargo_estado', 'encargo_responder', 'encargos_listar', 'equipo_ahorro', 'equipo_handoff', 'equipo_handon', 'flota_estado']);
+  assert.deepEqual(nombres, ['agente_encargar', 'agentes_vivos', 'agora_decir', 'com_deepagents', 'consejero_bandeja', 'consejero_latido', 'consejero_mensaje', 'consejero_preguntar', 'consejero_proyecto', 'consejero_responder', 'consejero_webhook_borrar', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejo_bots', 'consejo_consejeros', 'consejo_conversacion_autonoma', 'consejo_modelos', 'consejo_preguntar', 'consejo_salud', 'consejo_tareas', 'consumo_reportar', 'consumos_velocidad', 'encargo_anular', 'encargo_estado', 'encargo_responder', 'encargos_listar', 'equipo_ahorro', 'equipo_handoff', 'equipo_handon', 'flota_estado']);
   const preguntar = tools.find((t) => t.name === 'consejero_preguntar');
   assert.deepEqual(preguntar.inputSchema.properties.rol.enum, ['CEO', 'CTO', 'COO', 'CFO', 'CCO', 'CDO', 'CXO', 'CSO']);
   const { resources } = await client.listResources();
@@ -108,7 +111,10 @@ test('sin token de máquina el error es legible y no tumba el servidor', async (
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /falta COUNCIL_MACHINE_TOKEN/);
   const ok = await client.callTool({ name: 'consejo_consejeros', arguments: { generacion: 'leyendas' } });
-  assert.equal(JSON.parse(ok.content[0].text).length, 8);
+  assert.equal(JSON.parse(ok.content[0].text).length, 7);
+  const vac = await client.callTool({ name: 'consejero_preguntar', arguments: { rol: 'COO', generacion: 'leyendas', mensaje: 'hola mundo' } });
+  assert.equal(vac.isError, true);
+  assert.match(vac.content[0].text, /vac/);
 });
 
 test('flota, tareas, modelos y AgoraMatrix van a sus bases correctas', async () => {

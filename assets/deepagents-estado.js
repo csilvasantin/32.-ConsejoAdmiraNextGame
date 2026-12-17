@@ -182,6 +182,26 @@
     return null;
   }
 
+  /* r249 (Carlos, 5-dic-2026 12:11 · «Oráculo está hoy en el MBP16»): la máquina por defecto de la casilla sigue el
+   * trabajo real y no la fija. Vale la del encargo en curso o el más reciente de las últimas 24 h (ev.tarea.maquina,
+   * de /api/deepagents/evidencia; o, sin ella, t.queHace en curso de /api/flota/trabajando) SI el agente tiene
+   * latido en esa máquina; si no, la principal de siempre. El desplegable sigue ofreciendo todas. */
+  function maquinaPredeterminada(t, fijo, ev, ahoraS) {
+    var principal = (fijo && fijo.maquina) || (t && t.maquina) || "";
+    if (!t) return principal;
+    var m = "", tarea = ev && ev.tarea;
+    if (tarea && tarea.maquina && isFinite(tarea.ts) && (ahoraS || Date.now() / 1000) - tarea.ts <= 24 * 3600) m = tarea.maquina;
+    else if (!tarea && t.queHace && t.queHace.tipo === "en_curso" && t.queHace.maquina) m = t.queHace.maquina;
+    if (!m) return principal;
+    if (claveLista(m) === claveLista(principal)) return principal;
+    return conLatidoEn(t, m) ? (nombrePilar(m) || m) : principal;
+  }
+  var ESTADO_ENCARGO = { pending: "pendiente", ack: "aceptado", in_progress: "en curso", blocked: "bloqueado", done: "hecho", cancelled: "anulado", terminado_sin_publicar: "terminado sin publicar" };
+  /* Texto de la tarea cuando el agente no declara ninguna: «#8144 · dibuja la bandera de Chipre en ASCII · en curso». */
+  function tareaDeEncargo(tarea) {
+    if (!tarea || !tarea.encargo) return "";
+    return "#" + tarea.encargo + (tarea.titulo ? " · " + tarea.titulo : "") + " · " + (ESTADO_ENCARGO[tarea.estado] || tarea.estado || "sin estado");
+  }
   var AGENTES_RAMA = { trinity: "Trinity", neo: "Neo", oraculo: "Oráculo", "oráculo": "Oráculo", morfeo: "Morfeo" };
   function actividadDeEventos(eventos) {
     var out = {};
@@ -246,5 +266,5 @@
   }
   return { FIJOS: FIJOS, NOMBRE: NOMBRE, PILARES: PILARES, RECIENTE_S: RECIENTE_S, norm: norm, claveMaq: claveMaq, claveLista: claveLista, nombrePilar: nombrePilar, fijoDe: fijoDe, tarjetaDe: tarjetaDe,
     maquinasDe: maquinasDe, conLatidoEn: conLatidoEn, abiertoEn: abiertoEn, actividadEn: actividadEn, limpioProy: limpioProy, nombreProy: nombreProy,
-    proyectoActual: proyectoActual, actividadDeEventos: actividadDeEventos, leerActividad: leerActividad, resumen: resumen, contadores: contadores };
+    proyectoActual: proyectoActual, maquinaPredeterminada: maquinaPredeterminada, tareaDeEncargo: tareaDeEncargo, actividadDeEventos: actividadDeEventos, leerActividad: leerActividad, resumen: resumen, contadores: contadores };
 });

@@ -63,7 +63,7 @@ test('challenge durable sobrevive reinicio y callback navega sin JS ni formulari
   assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer');
   assert.match(response.headers.get('Content-Security-Policy'), /default-src 'none'/);
   const location = new URL(response.headers.get('Location'));
-  assert.equal(location.origin + location.pathname, 'https://fleet.admira.live/api/auth/handoff');
+  assert.equal(location.origin + location.pathname, 'https://www.admira.live/auth/handoff');
   assert.deepEqual([...location.searchParams.keys()], ['code']);
   const code = location.searchParams.get('code');
   assert.match(code, /^[A-Za-z0-9_-]{40,80}$/);
@@ -277,8 +277,71 @@ test('login por token anmcp_ emite handoff solo si admiranext lo valida y es aut
   const worker = createWorker({fetchImpl, now:() => 1500000});
   const call = (token, origin) => worker.fetch(new Request('https://www.admira.live/auth/token', {method:'POST', headers:{'Content-Type':'application/json', ...(origin ? {Origin:origin} : {})}, body:JSON.stringify({token})}), env);
   let r = await call('anmcp_' + 'a'.repeat(43));
-  assert.equal(r.status, 200); const d = await r.json(); assert.equal(d.email, 'carlos@example.com'); assert.match(d.handoff, /^https:\/\/fleet\.admira\.live\/api\/auth\/handoff\?code=/);
+  assert.equal(r.status, 200); const d = await r.json(); assert.equal(d.email, 'carlos@example.com'); assert.match(d.handoff, /^https:\/\/www\.admira\.live\/auth\/handoff\?code=/);
   assert.equal((await call('anmcp_' + 'b'.repeat(43))).status, 401);
   assert.equal((await call('nope')).status, 401);
   assert.equal((await call('anmcp_' + 'a'.repeat(43), 'https://evil.example')).status, 403);
+});
+
+// ===== 16-dic-2026: login sin relay (todo en Cloudflare) =====
+async function loginCode(worker, env, returnTo = '/control/') {
+  const issued = await challenge(worker, env, returnTo);
+  trustedFetch.nonce = issued.body.nonce;
+  const csrf = 'csrf-value';
+  const form = new URLSearchParams({credential:'credential', state:issued.body.state, g_csrf_token:csrf}).toString();
+  const response = await worker.fetch(new Request('https://www.admira.live/auth/callback', {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded', Cookie:`g_csrf_token=${csrf}; ${issued.cookie.split(';')[0]}`}, body:form
+  }), env);
+  assert.equal(response.status, 303);
+  return new URL(response.headers.get('Location')).searchParams.get('code');
+}
+
+test('handoff sin relay: /auth/handoff deja un vale HttpOnly y /puerta/canje lo canjea una sola vez', async () => {
+  const box = environment();
+  const worker = createWorker({fetchImpl:trustedFetch, now:() => 1_000_000});
+  const code = await loginCode(worker, box.env, '/windows95/?x=1');
+  const r = await worker.fetch(new Request('https://www.admira.live/auth/handoff?code=' + code), box.env);
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('Location'), '/puerta/canje');
+  const cookies = r.headers.getSetCookie();
+  const canje = cookies.find(c => c.startsWith('__Host-admira_canje='));
+  assert.ok(canje, 'vale en cookie');
+  assert.match(canje, /HttpOnly/); assert.match(canje, /Secure/);
+  assert.ok(!cookies.some(c => c.includes('carlos@example.com')), 'ningún email en cookies');
+  assert.equal(await r.text(), '');
+  const ticket = canje.split(';')[0].split('=')[1];
+  assert.match(ticket, /^[A-Za-z0-9_-]{40,80}$/);
+  const take = (headers = {}) => worker.fetch(new Request('https://www.admira.live/auth/handoff/canje', {
+    method:'POST', headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify({ticket})
+  }), box.env);
+  assert.equal((await take({Origin:'https://www.admira.live'})).status, 403, 'un navegador no puede canjear el vale');
+  const ok = await take();
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.email, 'carlos@example.com');
+  assert.equal(body.returnPath, '/windows95/?x=1');
+  assert.equal((await take()).status, 409, 'vale de un solo uso');
+});
+
+test('handoff sin relay: código inválido o caducado no abre la puerta', async () => {
+  const box = environment();
+  let now = 1_000_000;
+  const worker = createWorker({fetchImpl:trustedFetch, now:() => now});
+  assert.equal((await worker.fetch(new Request('https://www.admira.live/auth/handoff?code=corto'), box.env)).status, 403);
+  assert.equal((await worker.fetch(new Request('https://www.admira.live/auth/handoff?code=' + 'a'.repeat(43)), box.env)).status, 409);
+  const code = await loginCode(worker, box.env);
+  now = 1_000_000 + 60_001;
+  const expired = await worker.fetch(new Request('https://www.admira.live/auth/handoff?code=' + code), box.env);
+  assert.equal(expired.status, 409);
+  assert.ok(!expired.headers.getSetCookie().some(c => c.startsWith('__Host-admira_canje=') && !/Max-Age=0/.test(c)));
+});
+
+test('handoff sin relay: cuenta fuera de la lista privada es rechazada', async () => {
+  const box = environment();
+  const worker = createWorker({fetchImpl:trustedFetch, now:() => 1_000_000});
+  const code = await loginCode(worker, box.env);
+  const denied = (url, init) => String(url).includes('whitelist') ? Promise.resolve(Response.json({superusers:['otra@example.com']})) : trustedFetch(url, init);
+  const w2 = createWorker({fetchImpl:denied, now:() => 1_000_000});
+  const r = await w2.fetch(new Request('https://www.admira.live/auth/handoff?code=' + code), box.env);
+  assert.equal(r.status, 403);
 });

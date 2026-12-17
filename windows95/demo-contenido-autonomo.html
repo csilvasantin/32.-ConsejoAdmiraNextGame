@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Modo Supervisión</title>
+<style>
+  :root { --gris:#c0c0c0; --osc:#808080; --azul:#000080; --ok:#0a7d24; --mal:#b00020; --esp:#8a6d00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 "MS Sans Serif", Tahoma, system-ui, sans-serif; background:#008080; color:#000; }
+  .barra { background:var(--azul); color:#fff; padding:6px 10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .barra h1 { font-size:15px; margin:0 12px 0 0; }
+  button { font:inherit; background:var(--gris); border:2px outset #fff; padding:4px 12px; cursor:pointer; }
+  button:active { border-style:inset; }
+  button:disabled { color:var(--osc); cursor:default; }
+  button.grande { font-weight:bold; padding:6px 18px; }
+  .barra label { display:flex; gap:4px; align-items:center; }
+  main { display:grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap:8px; padding:8px; }
+  .panel { background:var(--gris); border:2px outset #fff; padding:8px; min-width:0; }
+  .panel h2 { margin:0 0 6px; font-size:13px; background:var(--azul); color:#fff; padding:2px 6px; }
+  .cam { position:relative; background:#000; aspect-ratio:16/9; border:2px inset #fff; overflow:hidden; }
+  .cam img { width:100%; height:100%; object-fit:contain; display:block; }
+  .cam .lado { position:absolute; bottom:6px; padding:2px 8px; background:rgba(0,0,0,.65); color:#fff; font-weight:bold; border:1px solid #fff; }
+  .cam .izq { left:6px; } .cam .der { right:6px; }
+  .cam .lado.objetivo { background:#ffd400; color:#000; }
+  /* Franja inferior: previo de la Vertical 05 (izquierda) · cartela · previo de la Vertical 01 (derecha).
+     Carlos 16-dic-2026 11:41: la cartela no va en medio de la cámara. */
+  .franja { --alto:150px; display:flex; align-items:stretch; justify-content:center; gap:10px; margin-top:6px; }
+  .prev { margin:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .prev .pv { position:relative; height:var(--alto); aspect-ratio:9/16; background:#000; border:2px inset #fff; overflow:hidden; }
+  .prev .pv video, .prev .pv img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#000; }
+  .prev .pv.mitad video, .prev .pv.mitad img { width:200%; max-width:none; object-fit:fill; }
+  .prev .pv.mitad.col0 video, .prev .pv.mitad.col0 img { left:0; right:auto; }
+  .prev .pv.mitad.col1 video, .prev .pv.mitad.col1 img { left:-100%; right:auto; }
+  .prev figcaption { font-size:11px; text-align:center; max-width:220px; }
+  .prev .modo { font-weight:bold; }
+  .prev .modo.ext { color:#7a3e00; }
+  .cartela { flex:1 1 auto; min-width:0; min-height:var(--alto); border:2px inset #fff; background:#fff; padding:6px 10px; display:flex; flex-direction:column; justify-content:center; gap:4px; text-align:center; }
+  .cartela .sin { color:#444; }
+  .cartela.vieja { background:#fff4c4; }
+  .cartela .desajuste { display:none; background:#b00020; color:#fff; font-weight:bold; padding:6px; border:2px solid #600; }
+  .cartela.mal .desajuste { display:block; }
+  .cartela .ok2 { color:var(--ok); font-weight:bold; }
+  .cartela button { align-self:center; }
+  @media (max-width: 760px) { .franja { flex-wrap:wrap; } }
+  .meta { font-size:12px; margin-top:4px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .pieza { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .pieza img { width:120px; aspect-ratio:16/9; object-fit:cover; background:#000; border:2px inset #fff; }
+  .pieza .t { font-weight:bold; }
+  ol.pasos { margin:0; padding-left:0; list-style:none; }
+  ol.pasos li { padding:4px 6px; margin:2px 0; background:#d4d0c8; border:1px solid var(--osc); display:flex; justify-content:space-between; gap:6px; }
+  ol.pasos li.activo { background:#fff8c4; border-color:#000; }
+  ol.pasos li.hecho .e { color:var(--ok); } ol.pasos li.fallo .e { color:var(--mal); }
+  .e { font-weight:bold; white-space:nowrap; }
+  .antesdespues { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+  .antesdespues figure { margin:0; } .antesdespues img { width:100%; aspect-ratio:16/9; object-fit:contain; background:#000; border:2px inset #fff; }
+  .antesdespues figcaption { font-size:11px; }
+  .veredicto { margin-top:8px; padding:6px; font-weight:bold; border:2px inset #fff; background:#fff; }
+  .veredicto.ok { color:var(--ok); } .veredicto.mal { color:var(--mal); }
+  .registro { grid-column: 1 / -1; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { border:1px solid var(--osc); padding:3px 5px; text-align:left; font-size:12px; vertical-align:top; }
+  th { background:var(--gris); cursor:pointer; user-select:none; white-space:nowrap; }
+  th[aria-sort="ascending"]::after { content:" ▲"; } th[aria-sort="descending"]::after { content:" ▼"; }
+  td.ok { color:var(--ok); font-weight:bold; } td.mal { color:var(--mal); font-weight:bold; }
+  td img { width:72px; aspect-ratio:16/9; object-fit:contain; background:#000; }
+  fieldset.modos { border:2px groove #fff; padding:2px 8px 4px; margin:0; display:flex; gap:8px; }
+  fieldset.modos legend { font-size:11px; }
+  .modoactivo { font-weight:bold; background:#fff; color:#000; border:2px inset #fff; padding:2px 8px; }
+  .nota { font-size:11px; color:#222; margin:6px 0 0; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+
+  /* Marco de aplicación cuando la página se abre sola (sin la ventana de Win95). Dentro de la ventana ya hay marco. */
+  .marcoapp { display:none; }
+  html.suelta body { padding:3px; background:#c0c0c0; box-shadow:inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff; min-height:100vh; }
+  html.suelta .marcoapp { display:flex; align-items:center; height:18px; background:#000080; color:#fff; font-weight:bold; padding:0 2px 0 4px; gap:4px; margin-bottom:2px; }
+  html.suelta .marcoapp .t { flex:1; }
+  html.suelta .marcoapp .x { width:16px; height:14px; background:#c0c0c0; color:#000; border:1px solid; border-color:#fff #000 #000 #fff; font:bold 10px/12px "MS Sans Serif",Tahoma,sans-serif; text-align:center; }
+  html.suelta .contenido { background:#008080; padding:0; }
+  /* Intraventanas: las 3 subventanas se arrastran por su barra de título dentro de Modo Supervisión. */
+  main.mesa { display:block; position:relative; padding:0; margin:8px; overflow:hidden; }
+  main.mesa > .panel { position:absolute; margin:0; box-shadow:1px 1px 0 #000; }
+  main.mesa > .panel > h2 { cursor:move; user-select:none; touch-action:none; display:flex; align-items:center; gap:4px; }
+  main.mesa > .panel > h2 .tt { flex:1; }
+  main.mesa > .panel.activa { z-index:5; }
+  main.mesa > .panel > h2 .rs { font-weight:normal; font-size:10px; opacity:.85; }
+  .recolocar { font:inherit; font-size:11px; padding:1px 6px; }
+</style>
+</head>
+<body>
+<div class="marcoapp" id="marcoapp"><span class="t">Modo Supervisión</span><span class="x">_</span><span class="x">□</span><span class="x">×</span></div>
+<div class="barra">
+  <h1>Modo Supervisión · verticales del 01 y del 05</h1>
+  <button class="grande" id="empezar" type="button">▶ Empezar</button>
+  <button class="grande" id="parar" type="button" disabled>■ Parar</button>
+  <label><input type="checkbox" id="p01" checked> Vertical 01</label>
+  <label><input type="checkbox" id="p05" checked> Vertical 05</label>
+  <fieldset class="modos" id="modos"><legend>Modo</legend>
+    <label><input type="radio" name="modo" value="independiente" checked> Independiente</label>
+    <label><input type="radio" name="modo" value="sincro"> Sincro</label>
+    <label><input type="radio" name="modo" value="extendido"> Extendido</label>
+  </fieldset>
+  <span id="modoActivo" class="modoactivo">Modo activo: Independiente</span>
+  <span id="estadoDemo">Parada</span>
+  <button type="button" class="recolocar" id="recolocar" title="Vuelve a colocar las 3 subventanas como al principio">Recolocar subventanas</button>
+</div>
+<main class="mesa" id="mesa">
+  <section class="panel" id="intraOjos" data-intra="ojos">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Ojos remotos · cámara del AdmiraNeXT01</span></h2>
+    <div class="cam" id="cam">
+      <img id="camImg" alt="Cámara del AdmiraNeXT01 mirando las dos verticales">
+      <span class="lado izq" id="ladoIzq">IZQUIERDA · Vertical 05</span>
+      <span class="lado der" id="ladoDer">DERECHA · Vertical 01</span>
+    </div>
+    <div class="franja" id="franja">
+      <figure class="prev" id="prevIzq">
+        <div class="pv" id="pv05"><video id="v05" muted playsinline autoplay loop preload="auto"></video></div>
+        <figcaption>IZQUIERDA · Vertical 05<br><span class="modo" id="modo05">modo: —</span><br><span id="pz05">—</span></figcaption>
+      </figure>
+      <div class="cartela" id="cartela">
+        <div class="desajuste" id="desajuste"></div>
+        <button type="button" id="corregir" hidden>Corregir: las dos en la misma pieza, enteras</button>
+        <div class="sin" id="camSin">Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)</div>
+        <div id="coherencia" class="ok2"></div>
+        <div class="meta"><span id="camHora">Sin foto todavía</span></div>
+        <div id="emite">—</div>
+      </div>
+      <figure class="prev" id="prevDer">
+        <div class="pv" id="pv01"><video id="v01" muted playsinline autoplay loop preload="auto"></video></div>
+        <figcaption>DERECHA · Vertical 01<br><span class="modo" id="modo01">modo: —</span><br><span id="pz01">—</span></figcaption>
+      </figure>
+    </div>
+    <p class="nota">La cámara solo se enciende mientras esta página está abierta y deja de subir fotos 2 minutos después de cerrarla.</p>
+  </section>
+  <section class="panel" id="intraCiclo" data-intra="ciclo">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Ciclo en curso</span></h2>
+    <div class="pieza"><img id="pzPoster" alt=""><div><div class="t" id="pzTitulo">Esperando a empezar</div><div id="pzDestino"></div></div></div>
+    <ol class="pasos" id="pasos">
+      <li data-p="elegir"><span>1 · Elegir pieza de la biblioteca</span><span class="e"></span></li>
+      <li data-p="antes"><span>2 · Foto de antes</span><span class="e"></span></li>
+      <li data-p="enviar"><span>3 · Enviar por la cola del Stream Deck</span><span class="e"></span></li>
+      <li data-p="acuse"><span>4 · Acuse del player</span><span class="e"></span></li>
+      <li data-p="emision"><span>5 · El player emite la pieza</span><span class="e"></span></li>
+      <li data-p="despues"><span>6 · Foto de después</span><span class="e"></span></li>
+    </ol>
+    <div class="antesdespues">
+      <figure><img id="fAntes" alt=""><figcaption id="cAntes">Antes</figcaption></figure>
+      <figure><img id="fDespues" alt=""><figcaption id="cDespues">Después</figcaption></figure>
+    </div>
+    <div class="veredicto" id="veredicto">Aún no hay ningún envío.</div>
+    <p class="nota">Paso 1: la pieza se elige de la biblioteca de Stock Admira (las teclas del Stream Deck). La generación automática de piezas nuevas aún no está conectada a esta demo. «Cambio confirmado» solo aparece con el acuse real del player, el player diciendo que emite la pieza y una foto nueva de la cámara.</p>
+  </section>
+  <section class="panel registro" id="intraRegistro" data-intra="registro">
+    <h2 title="Arrastra esta subventana por su barra de título"><span class="tt">Registro</span></h2>
+    <table>
+      <thead><tr>
+        <th data-c="hora" data-t="num">Hora</th><th data-c="modo">Modo</th><th data-c="pantalla">Pantalla</th><th data-c="pieza">Pieza</th>
+        <th data-c="acuse">Acuse</th><th data-c="emision">Emisión</th><th data-c="dif" data-t="num">Cambio en la foto</th>
+        <th data-c="resultado">Resultado</th><th>Antes</th><th>Después</th>
+      </tr></thead>
+      <tbody id="filas"><tr><td colspan="10">Sin envíos todavía.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<script type="module">
+import { PASO_MS, FOTO_VIEJA_MS, pantallaDe, piezaDe, siguientePantalla, siguientePieza, veredicto, diferenciaLado, ordenarFilas, posterDe, desajusteDe } from '/win95-contenido-autonomo-lib.mjs?v=20261216-2';
+const API = '/api/win95/contenido-autonomo';
+const $ = (id) => document.getElementById(id);
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const hora = (t) => t ? new Date(t).toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid' }) : '—';
+let estado = null, fotoTomada = 0, corriendo = false, pantalla = null, ultimas = {}, filas = [], orden = { c: 'hora', asc: false };
+const NOMBRE_MODO = { independiente: 'Independiente', sincro: 'Sincro', extendido: 'Extendido' };
+const modoElegido = () => (document.querySelector('input[name=modo]:checked') || {}).value || 'independiente';
+let modoCiclo = 'independiente';
+function pintarModo() {
+  const m = modoElegido();
+  $('modoActivo').textContent = 'Modo activo: ' + NOMBRE_MODO[m] + (corriendo && modoCiclo !== m ? ' (desde el siguiente envío)' : '');
+  $('p01').disabled = m !== 'independiente'; $('p05').disabled = m !== 'independiente';
+  const tx = {
+    independiente: ['3 · Enviar por la cola del Stream Deck', '4 · Acuse del player', '5 · El player emite la pieza'],
+    sincro: ['3 · Enviar playat (misma pieza y misma hora) a las dos verticales', '4 · Acuses de las dos verticales', '5 · Las dos verticales emiten la pieza'],
+    extendido: ['3 · Enviar muralat (mitad izquierda al 05, mitad derecha al 01)', '4 · Acuses de las dos verticales', '5 · Las dos verticales emiten la pieza'],
+  }[m];
+  for (const [k, t] of [['enviar', tx[0]], ['acuse', tx[1]], ['emision', tx[2]]]) document.querySelector('#pasos li[data-p="' + k + '"] span').textContent = t;
+}
+for (const r of document.querySelectorAll('input[name=modo]')) r.addEventListener('change', pintarModo);
+
+async function api(q = '', opciones) {
+  const r = await fetch(API + q, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opciones || {}));
+  if (r.status === 401) { $('estadoDemo').textContent = 'Necesitas iniciar sesión en admira.live'; throw new Error('sesion'); }
+  return r;
+}
+const postear = (cuerpo) => api('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+
+async function activar() { try { await postear({ accion: 'activar' }); } catch {} }
+async function refrescar() {
+  try {
+    const r = await api();
+    estado = await r.json();
+    const f = estado.foto;
+    if (f && f.tomada !== fotoTomada) {
+      fotoTomada = f.tomada;
+      $('camImg').src = API + '?foto=1&t=' + f.tomada;
+    }
+    const edad = f ? Date.now() - f.tomada : null;
+    const vieja = !(f && edad < FOTO_VIEJA_MS);
+    $('camSin').style.display = vieja ? 'block' : 'none';
+    $('cartela').classList.toggle('vieja', vieja && !!f);
+    if (f && edad >= FOTO_VIEJA_MS) $('camSin').textContent = 'Cámara sin foto nueva desde las ' + hora(f.tomada) + '. Esperando al AdmiraNeXT01…';
+    if (!f) $('camSin').textContent = 'Despertando la cámara del AdmiraNeXT01… (tarda unos segundos)';
+    pintarPrevios();
+    if (f && f.tomada !== camaraVista && !vieja) { camaraVista = f.tomada; compararCamara(f.tomada); } else pintarCoherencia();
+    $('camHora').textContent = f ? 'Foto de las ' + hora(f.tomada) + ' (hace ' + Math.max(0, Math.round(edad / 1000)) + ' s)' : 'Sin foto todavía';
+    $('emite').textContent = (estado.pantallas || []).map((p) => {
+      const e = estado.emite[p.screen];
+      return p.etiqueta + ': ' + (e ? (piezaDe(e.num)?.titulo || e.titulo || 'pieza ' + (e.num || '')) : 'sin dato');
+    }).join(' · ');
+  } catch {}
+}
+function esperarFoto(despues, maxMs) {
+  return new Promise(async (ok) => {
+    const fin = Date.now() + maxMs;
+    while (Date.now() < fin) { await refrescar(); if (estado?.foto && estado.foto.tomada > despues) return ok(estado.foto.tomada); await dormir(1500); }
+    ok(null);
+  });
+}
+async function capturarFoto(tomada) {
+  const r = await api('?foto=1&t=' + tomada);
+  if (!r.ok) return null;
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const img = new Image(); img.src = url; await img.decode().catch(() => {});
+  const w = 320, h = Math.round(320 * (img.naturalHeight || 9) / (img.naturalWidth || 16));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+  return { url, tomada, px: cx.getImageData(0, 0, w, h).data, w, h };
+}
+function paso(p, texto, clase) {
+  for (const li of document.querySelectorAll('#pasos li')) {
+    if (li.dataset.p === p) { li.className = clase || 'activo'; li.querySelector('.e').textContent = texto || '…'; }
+  }
+}
+function limpiarPasos() { for (const li of document.querySelectorAll('#pasos li')) { li.className = ''; li.querySelector('.e').textContent = ''; } }
+
+async function ciclo() {
+  modoCiclo = modoElegido(); pintarModo();
+  if (modoCiclo !== 'independiente') return cicloJuntas(modoCiclo);
+  const habil = [$('p01').checked && 'admiranext01-b', $('p05').checked && 'admiranext05-b'].filter(Boolean);
+  pantalla = siguientePantalla(pantalla, habil);
+  if (!pantalla) { $('estadoDemo').textContent = 'Marca al menos una vertical'; return; }
+  const p = pantallaDe(pantalla);
+  limpiarPasos();
+  $('fAntes').removeAttribute('src'); $('fDespues').removeAttribute('src');
+  $('ladoIzq').classList.toggle('objetivo', p.lado === 'izquierda'); $('ladoDer').classList.toggle('objetivo', p.lado === 'derecha');
+  await refrescar();
+  const actual = estado?.emite?.[pantalla]?.num;
+  const pieza = siguientePieza(actual, ultimas[pantalla]);
+  ultimas[pantalla] = pieza.num;
+  $('pzPoster').src = posterDe(pieza.id); $('pzTitulo').textContent = pieza.titulo + ' (#' + pieza.num + ')';
+  $('pzDestino').textContent = '→ ' + p.etiqueta + ' (' + p.lado + ' en la cámara)';
+  paso('elegir', 'biblioteca', 'hecho');
+  const fila = { hora: Date.now(), modo: 'Independiente', pantalla: p.etiqueta, pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
+  filas.push(fila); pintar();
+
+  paso('antes', 'esperando foto');
+  const tAntes = await esperarFoto(Date.now() - 1, 15000);
+  const antes = tAntes ? await capturarFoto(tAntes) : null;
+  if (antes) { $('fAntes').src = antes.url; $('cAntes').textContent = 'Antes · ' + hora(tAntes); fila.antes = antes.url; paso('antes', hora(tAntes), 'hecho'); }
+  else paso('antes', 'sin foto', 'fallo');
+  if (!corriendo) return;
+
+  paso('enviar', 'enviando');
+  let envio = null;
+  try { envio = await (await postear({ accion: 'enviar', pantalla, num: pieza.num })).json(); } catch {}
+  if (!envio?.ok) { paso('enviar', envio?.error === 'pronto' ? 'demasiado pronto' : 'no se pudo', 'fallo'); fila.resultado = 'No se pudo enviar'; fila.ok = false; pintar(); return; }
+  paso('enviar', 'loop' + pieza.num + ' · ' + hora(envio.enviado), 'hecho');
+
+  paso('acuse', 'esperando');
+  let acuse = null, tAcuse = 0;
+  for (let i = 0; i < 20 && envio.accion; i++) {
+    await dormir(1500);
+    try { const a = await (await api('?acuse=' + encodeURIComponent(envio.accion) + '&pantalla=' + pantalla)).json(); acuse = a.acuse; if (acuse?.ejecutado) { tAcuse = a.consultado; break; } } catch {}
+  }
+  fila.acuse = acuse ? (acuse.ejecutado ? 'ejecutada' : acuse.visto ? 'vista' : 'pendiente') : 'sin acuse';
+  paso('acuse', fila.acuse + (tAcuse ? ' · ' + hora(tAcuse) : ''), acuse?.ejecutado ? 'hecho' : 'fallo');
+  pintar();
+
+  paso('emision', 'comprobando');
+  let emite = false;
+  for (let i = 0; i < 12 && acuse?.ejecutado; i++) {
+    await refrescar();
+    if (estado?.emite?.[pantalla]?.num === pieza.num) { emite = true; break; }
+    await dormir(2500);
+  }
+  fila.emision = emite ? 'emite #' + pieza.num : 'no informa';
+  paso('emision', emite ? 'sí' : 'no', emite ? 'hecho' : 'fallo');
+
+  paso('despues', 'esperando foto');
+  const base = Math.max(tAcuse || Date.now(), Date.now()) + 4000;
+  await dormir(Math.max(0, base - Date.now()));
+  const tDesp = acuse?.ejecutado ? await esperarFoto(base, 20000) : null;
+  const despues = tDesp ? await capturarFoto(tDesp) : null;
+  if (despues) { $('fDespues').src = despues.url; $('cDespues').textContent = 'Después · ' + hora(tDesp); fila.despues = despues.url; paso('despues', hora(tDesp), 'hecho'); }
+  else paso('despues', 'sin foto', 'fallo');
+  if (antes && despues && antes.w === despues.w && antes.h === despues.h) fila.dif = diferenciaLado(antes.px, despues.px, antes.w, antes.h, p.lado);
+
+  const v = veredicto({ acuse, emite, fotoNueva: !!despues });
+  fila.resultado = v.texto + (fila.dif != null ? ' · cambio del ' + fila.dif + ' % en la ' + p.lado : '');
+  fila.ok = v.ok;
+  $('veredicto').textContent = p.etiqueta + ' · ' + pieza.titulo + ': ' + fila.resultado;
+  $('veredicto').className = 'veredicto ' + (v.ok ? 'ok' : 'mal');
+  pintar();
+}
+
+async function esperarAcuse(accion, screen, max = 20) {
+  let acuse = null, t = 0;
+  for (let i = 0; i < max && accion; i++) {
+    await dormir(1500);
+    try { const a = await (await api('?acuse=' + encodeURIComponent(accion) + '&pantalla=' + screen)).json(); acuse = a.acuse; if (acuse?.ejecutado) { t = a.consultado; break; } } catch {}
+  }
+  return { acuse, t };
+}
+const txtAcuse = (a) => a ? (a.ejecutado ? 'ejecutada' : a.visto ? 'vista' : 'pendiente') : 'sin acuse';
+
+// Sincro y Extendido: un envío a las DOS verticales; «Cambio confirmado» exige acuse ejecutado de cada una,
+// que cada una informe de la pieza y una foto nueva posterior a los dos acuses.
+async function cicloJuntas(modo) {
+  limpiarPasos();
+  $('fAntes').removeAttribute('src'); $('fDespues').removeAttribute('src');
+  $('ladoIzq').classList.add('objetivo'); $('ladoDer').classList.add('objetivo');
+  await refrescar();
+  const actual = estado?.emite?.['admiranext01-b']?.num;
+  const pieza = siguientePieza(actual, ultimas.juntas);
+  ultimas.juntas = pieza.num;
+  $('pzPoster').src = posterDe(pieza.id); $('pzTitulo').textContent = pieza.titulo + ' (#' + pieza.num + ')';
+  $('pzDestino').textContent = modo === 'sincro'
+    ? '→ las dos verticales a la vez, misma pieza desde el mismo instante'
+    : '→ una sola pieza repartida: mitad izquierda en la Vertical 05, mitad derecha en la Vertical 01';
+  paso('elegir', 'biblioteca', 'hecho');
+  const fila = { hora: Date.now(), modo: NOMBRE_MODO[modo], pantalla: 'Vertical 05 + Vertical 01', pieza: pieza.titulo, acuse: '—', emision: '—', dif: null, resultado: 'en curso', ok: null, antes: null, despues: null };
+  filas.push(fila); pintar();
+
+  paso('antes', 'esperando foto');
+  const tAntes = await esperarFoto(Date.now() - 1, 15000);
+  const antes = tAntes ? await capturarFoto(tAntes) : null;
+  if (antes) { $('fAntes').src = antes.url; $('cAntes').textContent = 'Antes · ' + hora(tAntes); fila.antes = antes.url; paso('antes', hora(tAntes), 'hecho'); }
+  else paso('antes', 'sin foto', 'fallo');
+  if (!corriendo) return;
+
+  paso('enviar', 'enviando');
+  let envio = null;
+  try { envio = await (await postear({ accion: 'enviar', modo, num: pieza.num })).json(); } catch {}
+  if (!envio?.ok) { paso('enviar', envio?.error === 'pronto' ? 'demasiado pronto' : 'no se pudo', 'fallo'); fila.resultado = 'No se pudo enviar'; fila.ok = false; pintar(); return; }
+  paso('enviar', (envio.envios || []).map((e) => e.cmd).join(' · ') + ' · arranque ' + hora(envio.at), 'hecho');
+
+  paso('acuse', 'esperando');
+  const acuses = await Promise.all((envio.envios || []).map((e) => esperarAcuse(e.accion, e.pantalla)));
+  const etq = (sc) => sc === 'admiranext05-b' ? '05' : '01';
+  fila.acuse = (envio.envios || []).map((e, i) => etq(e.pantalla) + ': ' + txtAcuse(acuses[i]?.acuse)).join(' · ');
+  const todos = acuses.length === 2 && acuses.every((a) => a.acuse?.ejecutado);
+  const tAcuse = todos ? Math.max(...acuses.map((a) => a.t)) : 0;
+  paso('acuse', fila.acuse + (tAcuse ? ' · ' + hora(tAcuse) : ''), todos ? 'hecho' : 'fallo');
+  pintar();
+
+  paso('emision', 'comprobando');
+  const emiten = { 'admiranext05-b': false, 'admiranext01-b': false };
+  for (let i = 0; i < 12 && todos; i++) {
+    await refrescar();
+    for (const sc of Object.keys(emiten)) if (estado?.emite?.[sc]?.num === pieza.num) emiten[sc] = true;
+    if (emiten['admiranext05-b'] && emiten['admiranext01-b']) break;
+    await dormir(2500);
+  }
+  const emite = emiten['admiranext05-b'] && emiten['admiranext01-b'];
+  fila.emision = '05: ' + (emiten['admiranext05-b'] ? 'emite #' + pieza.num : 'no informa') + ' · 01: ' + (emiten['admiranext01-b'] ? 'emite #' + pieza.num : 'no informa');
+  paso('emision', emite ? 'sí, las dos' : fila.emision, emite ? 'hecho' : 'fallo');
+
+  paso('despues', 'esperando foto');
+  const base = Math.max(tAcuse || Date.now(), (envio.at || 0) + 3000, Date.now()) + 4000;
+  await dormir(Math.max(0, base - Date.now()));
+  const tDesp = todos ? await esperarFoto(base, 20000) : null;
+  const despues = tDesp ? await capturarFoto(tDesp) : null;
+  if (despues) { $('fDespues').src = despues.url; $('cDespues').textContent = 'Después · ' + hora(tDesp); fila.despues = despues.url; paso('despues', hora(tDesp), 'hecho'); }
+  else paso('despues', 'sin foto', 'fallo');
+  let difs = '';
+  if (antes && despues && antes.w === despues.w && antes.h === despues.h) {
+    const di = diferenciaLado(antes.px, despues.px, antes.w, antes.h, 'izquierda'), dd = diferenciaLado(antes.px, despues.px, antes.w, antes.h, 'derecha');
+    fila.dif = Math.round(((di || 0) + (dd || 0)) * 5) / 10;
+    difs = ' · cambio del ' + di + ' % en la izquierda (05) y del ' + dd + ' % en la derecha (01)';
+  }
+  const peor = acuses.map((a) => a.acuse).sort((a, b) => (a?.ejecutado ? 1 : 0) - (b?.ejecutado ? 1 : 0))[0] || null;
+  const v = veredicto({ acuse: todos ? peor : (peor && peor.ejecutado ? { visto: true, ejecutado: false } : peor), emite, fotoNueva: !!despues });
+  fila.resultado = NOMBRE_MODO[modo] + ': ' + v.texto + difs;
+  fila.ok = v.ok;
+  $('veredicto').textContent = NOMBRE_MODO[modo] + ' · ' + pieza.titulo + ' · ' + fila.resultado;
+  $('veredicto').className = 'veredicto ' + (v.ok ? 'ok' : 'mal');
+  pintar();
+}
+
+function pintar() {
+  const tb = $('filas');
+  if (!filas.length) return;
+  tb.textContent = '';
+  for (const f of ordenarFilas(filas, orden.c, orden.asc)) {
+    const tr = document.createElement('tr');
+    const celdas = [hora(f.hora), f.modo || 'Independiente', f.pantalla, f.pieza, f.acuse, f.emision, f.dif == null ? '—' : f.dif + ' %', f.resultado];
+    celdas.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i === 7 && f.ok != null) td.className = f.ok ? 'ok' : 'mal'; tr.appendChild(td); });
+    for (const u of [f.antes, f.despues]) { const td = document.createElement('td'); if (u) { const im = document.createElement('img'); im.src = u; im.alt = ''; td.appendChild(im); } tr.appendChild(td); }
+    tb.appendChild(tr);
+  }
+  for (const th of document.querySelectorAll('th[data-c]')) th.setAttribute('aria-sort', th.dataset.c === orden.c ? (orden.asc ? 'ascending' : 'descending') : 'none');
+}
+for (const th of document.querySelectorAll('th[data-c]')) th.addEventListener('click', () => { orden = { c: th.dataset.c, asc: orden.c === th.dataset.c ? !orden.asc : true }; pintar(); });
+
+// ── Franja inferior: previos de lo que emite cada vertical, cartela y detección de desajuste ──
+const NOMBRE_M = { independiente: 'Independiente', sincro: 'Sincro', extendido: 'Extendido' };
+let camaraVista = 0, camDistintas = 0, ultimaCorr = null, correccionEnCurso = false;
+const previos = {
+  'admiranext05-b': { v: 'v05', pv: 'pv05', modo: 'modo05', pz: 'pz05', col: 0 },
+  'admiranext01-b': { v: 'v01', pv: 'pv01', modo: 'modo01', pz: 'pz01', col: 1 },
+};
+function pintarPrevios() {
+  if (!estado) return;
+  for (const [sc, q] of Object.entries(previos)) {
+    const e = estado.emite && estado.emite[sc];
+    const m = estado.modos && estado.modos[sc];
+    const v = $(q.v), pv = $(q.pv);
+    const ext = !!(m && m.modo === 'extendido');
+    pv.classList.toggle('mitad', ext);
+    pv.classList.toggle('col0', ext && (m.col == null ? q.col : m.col) === 0);
+    pv.classList.toggle('col1', ext && (m.col == null ? q.col : m.col) === 1);
+    const ar = e && e.ar ? e.ar : 9 / 16;
+    // La vertical es 9:16 y el recorte del muro conserva la forma de la pantalla.
+    pv.style.aspectRatio = String(ar);
+    $(q.modo).textContent = 'modo: ' + (m ? NOMBRE_M[m.modo] + (ext ? ' · mitad ' + (((m.col == null ? q.col : m.col) === 0) ? 'izquierda' : 'derecha') : '') : '—');
+    $(q.modo).className = 'modo' + (ext ? ' ext' : '');
+    $(q.pz).textContent = e ? (piezaDe(e.num)?.titulo || e.titulo || 'pieza ' + (e.num || '')) : 'sin dato';
+    if (!e || !e.url) continue;
+    if (v.dataset.url !== e.url) {
+      v.dataset.url = e.url; v.src = e.url; if (e.poster) v.poster = e.poster;
+      v.play().catch(() => {});
+    }
+    // Misma posición que la vertical: tiempo desde que empezó la pieza, en bucle.
+    if (e.desde && v.readyState >= 1) {
+      const dur = v.duration && isFinite(v.duration) ? v.duration : (e.dur || 0);
+      if (dur > 0) {
+        const pos = (((estado.ahora || Date.now()) - e.desde) / 1000) % dur;
+        if (Math.abs(v.currentTime - pos) > 0.7) { try { v.currentTime = pos; } catch {} }
+      }
+    }
+    if (v.paused) v.play().catch(() => {});
+  }
+}
+// Compara en la foto lo que se ve en cada vertical (recortes fijos de la cámara del 01, imagen de 960×540).
+const RECORTE = { izq: [170 / 960, 160 / 540, 337 / 960, 476 / 540], der: [399 / 960, 150 / 540, 577 / 960, 466 / 540] };
+function gris(cx, W, H, r, w, h) {
+  const x0 = Math.round(r[0] * W), y0 = Math.round(r[1] * H), x1 = Math.round(r[2] * W), y1 = Math.round(r[3] * H);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(cx.canvas, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, a = new Float32Array(w * h);
+  let m = 0;
+  for (let i = 0; i < a.length; i++) { a[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; m += a[i]; }
+  m /= a.length; let sd = 0;
+  for (let i = 0; i < a.length; i++) { a[i] -= m; sd += a[i] * a[i]; }
+  sd = Math.sqrt(sd / a.length) + 1e-6;
+  for (let i = 0; i < a.length; i++) a[i] /= sd;
+  return { a, contraste: sd };
+}
+function corr(x, y) { let s = 0; for (let i = 0; i < x.a.length; i++) s += x.a[i] * y.a[i]; return s / x.a.length; }
+async function compararCamara(tomada) {
+  try {
+    const r = await api('?foto=1&t=' + tomada);
+    if (!r.ok) return;
+    const bmp = await createImageBitmap(await r.blob());
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const cx = c.getContext('2d'); cx.drawImage(bmp, 0, 0);
+    const izq = gris(cx, c.width, c.height, RECORTE.izq, 32, 56), der = gris(cx, c.width, c.height, RECORTE.der, 32, 56);
+    const v = corr(izq, der);
+    ultimaCorr = Math.round(v * 100) / 100;
+    // Solo cuenta si las dos pantallas tienen imagen con contraste (si no, alguien delante o pantalla apagada).
+    const modos = estado?.modos || {};
+    const ambosExt = modos['admiranext05-b']?.modo === 'extendido' && modos['admiranext01-b']?.modo === 'extendido';
+    if (izq.contraste > 12 && der.contraste > 12 && !ambosExt) camDistintas = v < 0.2 ? camDistintas + 1 : 0;
+    else if (v >= 0.2) camDistintas = 0;
+  } catch {}
+  pintarCoherencia();
+}
+function pintarCoherencia() {
+  if (!estado) return;
+  const d = desajusteDe({ modos: estado.modos || {}, emite: estado.emite || {}, camaraDistintaSeguidas: camDistintas });
+  const cart = $('cartela');
+  cart.classList.toggle('mal', d.desajuste);
+  if (d.desajuste) {
+    $('desajuste').textContent = '⚠ Desajuste entre las verticales: ' + d.razones.join('; ') + '.';
+    $('coherencia').textContent = '';
+    const b = $('corregir');
+    b.hidden = false;
+    b.disabled = correccionEnCurso || !d.pieza;
+    b.dataset.num = d.pieza || '';
+  } else {
+    $('corregir').hidden = true;
+    const m5 = estado.modos?.['admiranext05-b']?.modo, m1 = estado.modos?.['admiranext01-b']?.modo;
+    $('coherencia').textContent = m5 && m1 ? 'Las dos verticales en ' + NOMBRE_M[m5] + (m5 === m1 ? '' : ' / ' + NOMBRE_M[m1]) : '';
+  }
+}
+$('corregir').onclick = async () => {
+  const num = Number($('corregir').dataset.num);
+  if (!num || correccionEnCurso) return;
+  correccionEnCurso = true; $('corregir').disabled = true;
+  try {
+    const r = await (await postear({ accion: 'corregir', num })).json();
+    $('desajuste').textContent = r.ok ? 'Corrección enviada: loop' + num + ' a las dos verticales (pieza entera en ambas). Comprobando…' : (r.error === 'pronto' ? 'Espera ' + Math.ceil((r.espera || 0) / 1000) + ' s para volver a corregir.' : 'No se pudo enviar la corrección.');
+    filas.push({ hora: Date.now(), modo: 'Corrección', pantalla: 'Vertical 05 + Vertical 01', pieza: piezaDe(num)?.titulo || ('#' + num), acuse: '—', emision: '—', dif: null, resultado: r.ok ? 'loop' + num + ' a las dos' : 'no se pudo', ok: !!r.ok, antes: null, despues: null });
+    pintar();
+  } catch {}
+  camDistintas = 0;
+  setTimeout(() => { correccionEnCurso = false; refrescar(); }, 8000);
+};
+
+
+// ── Marco propio si la página se abre sola, y 3 intraventanas arrastrables (Carlos 16-dic-2026 12:41) ──
+try { if (window.self === window.top) document.documentElement.classList.add('suelta'); } catch { document.documentElement.classList.add('suelta'); }
+const INTRAS = ['intraOjos', 'intraCiclo', 'intraRegistro'];
+const CLAVE_INTRAS = 'win95:modo-supervision:intraventanas';
+let intraPos = {};
+try { intraPos = JSON.parse(localStorage.getItem(CLAVE_INTRAS) || '{}') || {}; } catch { intraPos = {}; }
+const mesa = $('mesa');
+let arrastrando = null;
+function anchoIntra(id, W) {
+  if (W < 520) return W;
+  if (id === 'intraRegistro') return W;
+  if (id === 'intraOjos') return Math.round(W * 0.6) - 4;
+  return W - (Math.round(W * 0.6) - 4) - 8;
+}
+function colocarIntras() {
+  if (arrastrando) return;
+  const W = mesa.clientWidth;
+  const estrecho = W < 520;
+  const ojos = $('intraOjos'), ciclo = $('intraCiclo'), reg = $('intraRegistro');
+  for (const id of INTRAS) $(id).style.width = anchoIntra(id, W) + 'px';
+  // Posición de partida: ojos a la izquierda, ciclo a la derecha, registro debajo de los dos.
+  const defecto = {};
+  if (estrecho) {
+    defecto.intraOjos = { x: 0, y: 0 };
+    defecto.intraCiclo = { x: 0, y: ojos.offsetHeight + 8 };
+    defecto.intraRegistro = { x: 0, y: ojos.offsetHeight + 8 + ciclo.offsetHeight + 8 };
+  } else {
+    defecto.intraOjos = { x: 0, y: 0 };
+    defecto.intraCiclo = { x: ojos.offsetWidth + 8, y: 0 };
+    defecto.intraRegistro = { x: 0, y: Math.max(ojos.offsetHeight, ciclo.offsetHeight) + 8 };
+  }
+  let abajo = 0;
+  for (const id of INTRAS) {
+    const el = $(id);
+    const p = intraPos[id] || defecto[id];
+    const x = Math.max(0, Math.min(p.x, W - el.offsetWidth));
+    const y = Math.max(0, p.y);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    abajo = Math.max(abajo, y + el.offsetHeight);
+  }
+  mesa.style.height = (abajo + 4) + 'px';
+}
+function guardarIntras() { try { localStorage.setItem(CLAVE_INTRAS, JSON.stringify(intraPos)); } catch {} }
+function limitarIntra(el, x, y) {
+  const W = mesa.clientWidth;
+  x = Math.max(0, Math.min(x, W - el.offsetWidth));
+  y = Math.max(0, y);
+  // Que no se salga por abajo: la mesa crece si hace falta, pero la subventana no sale de ella.
+  return { x, y };
+}
+for (const id of INTRAS) {
+  const el = $(id), barra = el.querySelector('h2');
+  let arr = null;
+  barra.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    for (const o of INTRAS) $(o).classList.toggle('activa', o === id);
+    arr = { dx: e.clientX - el.offsetLeft, dy: e.clientY - el.offsetTop };
+    arrastrando = id;
+    barra.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  barra.addEventListener('pointermove', (e) => {
+    if (!arr) return;
+    const p = limitarIntra(el, e.clientX - arr.dx, e.clientY - arr.dy);
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    const abajo = Math.max(...INTRAS.map((o) => $(o).offsetTop + $(o).offsetHeight));
+    if (abajo + 4 > mesa.clientHeight) mesa.style.height = (abajo + 4) + 'px';
+  });
+  const fin = () => {
+    if (!arr) return;
+    arr = null; arrastrando = null;
+    intraPos[id] = { x: el.offsetLeft, y: el.offsetTop };
+    guardarIntras();
+    colocarIntras();
+  };
+  barra.addEventListener('pointerup', fin);
+  barra.addEventListener('pointercancel', fin);
+  el.addEventListener('pointerdown', () => { for (const o of INTRAS) $(o).classList.toggle('activa', o === id); });
+}
+$('recolocar').onclick = () => { intraPos = {}; guardarIntras(); colocarIntras(); };
+addEventListener('resize', colocarIntras);
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => colocarIntras()); for (const id of INTRAS) ro.observe($(id)); }
+colocarIntras();
+
+async function bucle() {
+  while (corriendo) {
+    const t0 = Date.now();
+    try { await ciclo(); } catch (e) { $('veredicto').textContent = 'Error en el ciclo: ' + (e && e.message || e); }
+    $('estadoDemo').textContent = corriendo ? 'En marcha · siguiente envío a las ' + hora(t0 + PASO_MS) : 'Parada';
+    while (corriendo && Date.now() - t0 < PASO_MS) await dormir(500);
+  }
+}
+$('empezar').onclick = () => { if (corriendo) return; corriendo = true; $('empezar').disabled = true; $('parar').disabled = false; $('estadoDemo').textContent = 'En marcha'; bucle(); };
+$('parar').onclick = () => { corriendo = false; $('empezar').disabled = false; $('parar').disabled = true; $('estadoDemo').textContent = 'Parando tras el paso actual'; };
+pintarModo();
+activar(); refrescar();
+setInterval(activar, 45000);
+setInterval(() => { if (!document.hidden) refrescar(); }, 900);   // ojos remotos a ~1 foto/s (Carlos 16-dic-2026 11:45)
+addEventListener('pagehide', () => { try { navigator.sendBeacon(API, new Blob([JSON.stringify({ accion: 'cerrar' })], { type: 'application/json' })); } catch {} });
+if (new URLSearchParams(location.search).get('auto') === '1') $('empezar').click();
+</script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 const PUBLIC_ORIGIN = 'https://www.admira.live';
-const API_HANDOFF = 'https://fleet.admira.live/api/auth/handoff';
+// 16-dic-2026 (Carlos): el login de admira.live no puede depender de equipos de la
+// flota. El canje del handoff ya no va a fleet.admira.live (relays Mac Mini /
+// Mac Studio / MBP16): lo completa este mismo Worker en Cloudflare.
+const API_HANDOFF = PUBLIC_ORIGIN + '/auth/handoff';
+const CANJE_COOKIE = '__Host-admira_canje';
+const CANJE_TTL_MS = 60 * 1000;
 const LOGIN_URI = PUBLIC_ORIGIN + '/auth/callback';
 const GOOGLE_CLIENT_ID = '861856772040-e1ri6kpu6maagtb6crdfbb923hsaalgb.apps.googleusercontent.com';
 // dominio propio: LaLiga bloquea workers.dev en horas de fútbol, FLT-1633
@@ -229,6 +234,23 @@ export class AuthStore {
       const row = await this.state.storage.get(key);
       return json(row && row.expiresAt >= now ? row : {error:'handoff_invalid'}, row && row.expiresAt >= now ? 200 : 409);
     }
+    if (path === '/canje/issue') {
+      // Vale de un solo uso para que la puerta de www (Pages, que tiene PUERTA_FIRMA)
+      // firme la cookie __Host-admira_puerta. Viaja solo en cookie HttpOnly.
+      const ticket = token(32);
+      await this.state.storage.put('canje:' + ticket, {email:String(data.email || '').trim().toLowerCase(), returnPath:safeReturnPath(data.returnPath), expiresAt:now + CANJE_TTL_MS});
+      await this.state.storage.setAlarm(now + CANJE_TTL_MS);
+      return json({ticket});
+    }
+    if (path === '/canje/take') {
+      const key = 'canje:' + String(data.ticket || '');
+      const result = await this.state.storage.transaction(async (txn) => {
+        const row = await txn.get(key);
+        if (row) await txn.delete(key);
+        return row && row.expiresAt >= now ? row : null;
+      });
+      return json(result || {error:'canje_invalid'}, result ? 200 : 409);
+    }
     if (path === '/session/register') {
       const session = sessionClaims(data.session);
       if (!session || session.exp < now) return json({error:'session_invalid'}, 400);
@@ -344,6 +366,44 @@ export function createWorker({fetchImpl = fetch, now = Date.now} = {}) {
         // a POST antes de tocar el hub privado. El canje es idempotente durante
         // su TTL para tolerar perdida de respuesta y failover entre relays.
         return handoffRedirect((await exchange.json()).code);
+      }
+      if (url.pathname === '/auth/handoff') {
+        // Canje del código de un solo uso SIN relay: lee la concesión del Durable
+        // Object, comprueba que la sesión sigue activa y que el email sigue en la
+        // lista privada, y deja un vale HttpOnly para /puerta/canje.
+        if (request.method !== 'GET') return callbackError(request, 'method_not_allowed', 405, {Allow:'GET'});
+        const entries = [...url.searchParams.keys()];
+        const code = String(url.searchParams.get('code') || '');
+        if (entries.length !== 1 || entries[0] !== 'code' || !/^[A-Za-z0-9_-]{40,80}$/.test(code)) return callbackError(request, 'handoff_invalid', 403);
+        const consumed = await storeCall(env, '/consume', {code, now:now()});
+        if (!consumed.ok) return callbackError(request, 'handoff_invalid', 409);
+        const handoff = await consumed.json();
+        const email = String(handoff.email || '').trim().toLowerCase();
+        const session = sessionClaims(handoff.session);
+        if (!email || !session || session.email !== email) return callbackError(request, 'handoff_invalid', 409);
+        const active = await storeCall(env, '/session/check', {session, now:now()});
+        if (!active.ok) return callbackError(request, 'handoff_invalid', 409);
+        const allow = await readAuthorization(env, fetchImpl);
+        if (allow.error) return callbackError(request, allow.error, allow.status);
+        if (!allow.superusers.includes(email)) return callbackError(request, 'account_not_authorized', 403);
+        const issued = await (await storeCall(env, '/canje/issue', {email, returnPath:handoff.returnPath, now:now()})).json();
+        const headers = new Headers({'Location':'/puerta/canje', 'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
+          'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"});
+        headers.append('Set-Cookie', CANJE_COOKIE + '=' + issued.ticket + '; Path=/; Max-Age=' + (CANJE_TTL_MS / 1000) + '; HttpOnly; Secure; SameSite=Lax');
+        return new Response(null, {status:303, headers});
+      }
+      if (url.pathname === '/auth/handoff/canje') {
+        // Solo servidor→servidor desde la función Pages /puerta/canje. Un navegador
+        // siempre manda Origin en un POST; si aparece, se rechaza,
+        // así el email nunca llega a JavaScript. El vale es de un solo uso.
+        if (request.method !== 'POST') return json({error:'method_not_allowed'}, 405, {Allow:'POST'});
+        if (request.headers.has('Origin')) return json({error:'origin_not_allowed'}, 403);
+        const raw = await readBody(request, 'application/json', 1024);
+        if (raw == null) return json({error:'invalid_form'}, 400);
+        let body; try { body = JSON.parse(raw); } catch (_) { return json({error:'invalid_form'}, 400); }
+        const ticket = String(body && body.ticket || '');
+        if (!/^[A-Za-z0-9_-]{40,80}$/.test(ticket)) return json({error:'invalid_ticket'}, 400);
+        return storeCall(env, '/canje/take', {ticket, now:now()});
       }
       if (url.pathname === '/auth/handoff/consume') {
         if (request.method !== 'POST' || request.headers.get('Origin') !== 'https://fleet.admira.live' || !internalAuthorized(request, env)) return json({error:'origin_not_allowed'}, 403);

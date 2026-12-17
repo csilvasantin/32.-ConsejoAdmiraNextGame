@@ -288,7 +288,7 @@ function pinta() {
     if (c.vivo) vivos++;
     if (document.activeElement !== P.selNivel) P.selNivel.value = S.niveles[pc] || "heredar";
     P.luz.classList.toggle("vivo", !!c.vivo); P.luz.textContent = c.vivo ? "●" : "○";
-    P.luz.title = c.vivo ? "Este AdmiraNeXT está escuchando al lanzador" : "Sin señal: recarga Win95 en ese AdmiraNeXT (Ctrl+F5) y elige su número en el aviso";
+    P.luz.title = c.vivo ? "Este AdmiraNeXT está escuchando al lanzador" : "Sin señal: ese AdmiraNeXT está apagado o sin sesión iniciada (su escucha del hackeo arranca sola al iniciar sesión)";
     P.caja.classList.toggle("corre", corre);
     P.uno.textContent = corre ? "■ Parar" : "▶ Lanzar"; P.uno.classList.toggle("off", !corre);
     P.uno.title = corre ? "Para solo AdmiraNeXT" + pc + " (los demás siguen en bucle)" : "Lanza solo AdmiraNeXT" + pc;
@@ -299,7 +299,7 @@ function pinta() {
     var T = tiles[k], a = asignados[k];
     T.caja.classList.toggle("pc-asig", !!a); T.asig.hidden = !a; T.asig.textContent = a ? "→ " + a.join(" · ") : "";
   });
-  $("aviso").textContent = vivos + "/" + PCS.length + " AdmiraNeXT escuchando" + (vivos < PCS.length ? " (los que no: Ctrl+F5 en Win95 y elegir su número)" : "");
+  $("aviso").textContent = vivos + "/" + PCS.length + " AdmiraNeXT escuchando" + (vivos < PCS.length ? " (los que no: apagados o sin sesión; la escucha arranca sola al iniciar sesión)" : "");
 }
 function aplicar(d) {
   if (!d || !d.ok) return;

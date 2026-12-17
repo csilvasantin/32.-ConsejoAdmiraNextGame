@@ -98,7 +98,7 @@ compara "/yk-tareas-columns.js"         "yk-tareas-columns.js"
 # Tramo 4 · 17-09-2026 · FLT-100551. status es (propia) y app no viaja: no se comparan como espejo.
 compara "/objetivos"                   "objetivos"
 compara "/normativa"                   "normativa"
-compara "/asignaciones/"               "asignaciones/"
+# /asignaciones/ ya no es espejo (5-dic-2026): ahora es /consejeros/, página propia.
 compara "/admira-live"                 "admira-live"
 compara "/incidencias"                 "incidencias"
 compara "/dashboard"                   "dashboard"

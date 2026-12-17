@@ -17,7 +17,7 @@ $cfg = 'C:\ProgramData\AdmiraNeXT\modo.json'
 try {
   if (Test-Path $cfg) {
     $j = Get-Content $cfg -Raw | ConvertFrom-Json
-    if ($j.ultimo -in 'kiosko','trabajo') { $modo = [string]$j.ultimo }
+    if ($j.ultimo -in 'kiosko','trabajo','desarrollo') { $modo = [string]$j.ultimo }
   }
 } catch {}
 $ps1 = 'C:\ProgramData\AdmiraNeXT\admiranext-modo.ps1'
@@ -25,7 +25,7 @@ if (-not (Test-Path $ps1)) { W 'falta admiranext-modo.ps1'; exit 1 }
 W ("aplica modo=$modo pc=$pc")
 & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $ps1 -Modo $modo -Pc $pc -EsperaArranque
 W ("fin exit=$LASTEXITCODE")
-if ($modo -eq 'trabajo') {
+if ($modo -eq 'trabajo') {   # desarrollo (t1318u) no lanza este vigilante: nunca toca admira.exe
   $vig = 'C:\ProgramData\AdmiraNeXT\modo-trabajo-vigilar-player.ps1'
   if (Test-Path $vig) {
     Start-Process -FilePath 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$vig) | Out-Null

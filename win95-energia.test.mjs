@@ -203,7 +203,8 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
 });
 
 test("modos kiosko/trabajo: lista cerrada, mismo PIN, sin confirmación; captura sin PIN y nunca simulada", () => {
-  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo", "hackeo"]);
+  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo", "hackeo", "desarrollo"]);
+  assert.equal(normalizarOrden({ accion: "desarrollo", pcs: ["02", "04"] }, { real: true }).ok, true);
   assert.ok(["encender", "apagar", "kiosko", "trabajo", "hackeo", "captura"].every((a) => ACCIONES_ENERGIA.includes(a)));
   const k = normalizarOrden({ accion: "kiosko", pcs: ["01", "02", "03", "04", "05"] }, { real: true });
   assert.equal(k.ok, true); assert.equal(k.pcs.length, 5); assert.equal(k.simulado, false);
@@ -319,4 +320,13 @@ test("endpoint: Quién guarda el nombre de la sesión y el equipo, no el email",
   assert.equal(o.quien, "Carlos · AdmiraNeXT03");
   assert.ok(!JSON.stringify(g).includes(email));
   assert.ok(!JSON.stringify(j).includes(email));
+});
+
+test("modo desarrollo (t1318u): botones en Energía (selección, los cinco y por equipo) con aviso propio", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="energiaSelDesarrollo"/);
+  assert.match(html, /id="energiaGrupoDesarrollo"/);
+  assert.match(html, /data-energia="desarrollo"/);
+  assert.match(html, /energiaPedir\('desarrollo',ENERGIA_PCS\.slice\(\)\)/);
+  assert.match(html, /p\.accion==='desarrollo'\) av\.textContent='Modo desarrollo/);
 });

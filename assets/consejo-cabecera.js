@@ -1,7 +1,7 @@
 /* Cabecera de la mesa de Coetáneos (Lucas, 14-nov-2026, pedido de Carlos).
  * Un invitado se sienta al fondo, al centro, de la mesa de Coetáneos como un consejero más (dibujo
  * con el look de la mesa, silla azul) y con su placa dorada delante, como las de los consejeros. Sin cargo: solo nombre y retrato.
- *   /cabecera bonomi · /cabecera Carlo Bonomi · /cabecera off · /cabecera (alterna)
+ *   /cabecera carlos · /cabecera bonomi · /cabecera Carlo Bonomi · /cabecera off · /cabecera (alterna; por defecto preside Carlos Silva)
  *   ?cabecera=bonomi en la URL (la deja puesta) · ?cabecera=off la quita.
  * Estado en localStorage (admira:consejo-cabecera). Misma ficha y posición que escena0-guion.mjs.
  * Cartelas (Carlos 23:39): por defecto la mesa va SIN placas y cada consejero tiene su objeto en el sitio de su
@@ -12,6 +12,9 @@
   'use strict';
   var KEY = 'admira:consejo-cabecera';
   var CABECERAS = {
+    // Carlos Silva (10-dic-2026, pedido de Carlos: «añadirme a la mesa del consejo en la cabeza como ya estoy en la de Leyendas»).
+    // Mismo hueco, misma silla azul y mismo tamaño que el invitado; dibujo del Consejo (gorra Y-3, sudadera admira). Sin objeto.
+    'carlos-silva': { id: 'carlos-silva', nombre: 'Carlos Silva', foto: '/assets/cabecera/carlos-silva-sentado.webp?v=20261210-carlos', alias: ['carlos', 'carlos silva', 'carlos-silva', 'carlossilva', 'silva', 'presidente', 'yo'] },
     'carlo-bonomi': { id: 'carlo-bonomi', nombre: 'Carlo Bonomi', foto: '/assets/cabecera/carlo-bonomi-sentado.webp?v=20261114-mesa4', alias: ['bonomi', 'carlo', 'carlo bonomi', 'carlo-bonomi', 'carlobonomi'],
       // Maqueta de Ferrari Land (PortAventura) en el sitio de su placa, cuando las placas están ocultas. % del arte 1280×720.
       objeto: { foto: '/assets/cabecera/carlo-bonomi-ferrariland.webp?v=20261115-ferrariland', alt: 'Maqueta de Ferrari Land', cx: 53.125, y: 51.61, h: 12.5 } }
@@ -24,6 +27,9 @@
   // Demo (?demo=pan, data-demo-pan en <html>): el neón de la mesa dice «PortAventuraNeXT». Igual que LOGO_DEMO de escena0-guion.mjs.
   var LOGO = { mesa: 'coetaneos', foto: '/assets/demo/logo-portaventuranext.webp?v=20261114-mesa4', x: 36.5625, y: 74.1667, w: 26.4062, h: 13.3333 };
   var DEFECTO = 'carlo-bonomi';
+  // Carlos preside la cabecera de Coetáneos mientras no se haya elegido otra cosa (/cabecera bonomi · /cabecera off la cambian y se recuerda).
+  var PREDETERMINADA = 'carlos-silva';
+  var VACIA = 'off';
 
   function plano(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' '); }
   function apagar(n) { return ['off', 'no', 'ninguno', 'nadie', 'vacia', 'vacio', '0', 'false', 'quitar'].indexOf(n) >= 0; }
@@ -42,7 +48,7 @@
     if (!m) return null;
     var arg = plano(m[2] || '');
     if (!arg) {
-      var nuevo = estado.get() ? null : DEFECTO;
+      var nuevo = estado.get() ? null : PREDETERMINADA;
       estado.set(nuevo);
       return { ok: true, gen: 'coetaneos', id: nuevo, msg: nuevo ? '🪑 ' + CABECERAS[nuevo].nombre + ' en la cabecera de los Coetáneos' : '🪑 Cabecera de los Coetáneos vacía' };
     }
@@ -64,7 +70,7 @@
     else return { ok: false, visibles: est.get(), msg: '⚠️ Uso: /consejeros placas (alterna) · /consejeros placas on · off' };
     est.set(v);
     return { ok: true, visibles: v, msg: v ? '🪧 Placas de los Coetáneos visibles (sin objetos) · /consejeros placas las oculta'
-                                         : '🚗 Placas ocultas: cada consejero con su objeto en la mesa · /consejeros placas las enseña' };
+                                         : '🚗 Placas ocultas · los gadgets de cada consejero se encienden con la H · /consejeros placas las enseña' };
   }
   function crearEstadoPlacas(storage) {
     var v = false;
@@ -77,15 +83,15 @@
   function arte(visibles, ver) { return (visibles ? ARTE.placas : ARTE.defecto) + (ver ? '?v=' + ver : ''); }
 
   function crearEstado(storage) {
-    var id = null;
-    try { var raw = storage && storage.getItem(KEY); if (raw && CABECERAS[raw]) id = raw; } catch (e) {}
+    var id = PREDETERMINADA;
+    try { var raw = storage && storage.getItem(KEY); if (raw === VACIA) id = null; else if (raw && CABECERAS[raw]) id = raw; } catch (e) {}
     return {
       get: function () { return id; },
-      set: function (v) { id = v && CABECERAS[v] ? v : null; try { if (storage) { if (id) storage.setItem(KEY, id); else storage.removeItem(KEY); } } catch (e) {} }
+      set: function (v) { id = v && CABECERAS[v] ? v : null; try { if (storage) storage.setItem(KEY, id || VACIA); } catch (e) {} }
     };
   }
 
-  var lib = { KEY: KEY, KEY_PLACAS: KEY_PLACAS, CABECERAS: CABECERAS, POS: POS, LOGO: LOGO, ARTE: ARTE, plano: plano, buscar: buscar, comando: comando, crearEstado: crearEstado,
+  var lib = { KEY: KEY, PREDETERMINADA: PREDETERMINADA, KEY_PLACAS: KEY_PLACAS, CABECERAS: CABECERAS, POS: POS, LOGO: LOGO, ARTE: ARTE, plano: plano, buscar: buscar, comando: comando, crearEstado: crearEstado,
     comandoPlacas: comandoPlacas, crearEstadoPlacas: crearEstadoPlacas, arte: arte };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   if (typeof document === 'undefined') { root.CouncilCabeceraLib = lib; return; }
@@ -102,6 +108,8 @@
     if (qp != null) placas.set(['on', '1', 'si', 'true'].indexOf(plano(qp)) >= 0);
   } catch (e) {}
   var genVista = null;
+  function gadgetOn(id) { var G = root.ConsejoGadgets; return !!(G && G.estado && G.estado.activo(id)); }
+  try { root.addEventListener('consejo-gadgets', function () { if (genVista) pintar(genVista); }); } catch (e) {}
 
   function capa() {
     var box = document.querySelector('.council-image'); if (!box) return null;
@@ -128,7 +136,7 @@
   // Carlos 21:50: al pasar de Leyendas a Coetáneos, Bonomi (y el neón de demo) salían antes que la mesa.
   // Las capas esperan a que #council-img tenga el arte de su mesa cargado y visible, y entran con el mismo fundido (.4s).
   var FUNDIDO = 'opacity .4s ease';
-  var ARTE_V = '20261114-mesa4'; // = COUNCIL_IMAGE_VERSION de app.flt-100529.js / app.js
+  var ARTE_V = '20261210-gadgets'; // = COUNCIL_IMAGE_VERSION de app.flt-100529.js / app.js
   function mesaLista(gen) {
     var img = document.getElementById('council-img');
     if (!img) return true;
@@ -177,7 +185,8 @@
     }
     var vis = placas.get();
     var pl = el.querySelector('.cabecera-placa'); if (pl) pl.style.display = vis ? '' : 'none';
-    var obj = el.querySelector('.cabecera-objeto'); if (obj) obj.style.display = vis ? 'none' : '';
+    // Carlos 10-dic-2026: el objeto del invitado (maqueta de Ferrari Land) es un gadget más: OFF hasta encenderlo en el menú H.
+    var obj = el.querySelector('.cabecera-objeto'); if (obj) obj.style.display = (vis || !gadgetOn('ferrariland')) ? 'none' : '';
     alMostrar(el, gen);
   }
   // Cambia el arte de la mesa en pantalla (si se ven los Coetáneos) sin parpadeo: precarga y cambia de golpe.
@@ -207,7 +216,10 @@
     arteCoetaneos: function () { return arte(placas.get(), ARTE_V); },
     comandoPlacas: function (texto) {
       var r = comandoPlacas(texto, placas); if (!r) return null;
-      if (r.ok) { aplicarArte(); pintar(genVista || 'coetaneos'); }
+      if (r.ok) {
+        aplicarArte(); pintar(genVista || 'coetaneos');
+        try { root.dispatchEvent(new CustomEvent('consejo-gadgets', { detail: { placas: r.visibles } })); } catch (e) {}
+      }
       return r;
     }
   };

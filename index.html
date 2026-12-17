@@ -1728,6 +1728,8 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
             backface-visibility: hidden;
         }
         .mac-proyecto.on { display: block; }
+        /* Capa de proyecto «implícita» sin imagen de actividad del consejero: se aparta y deja ver el player de #idea (mac-proyecto.js). */
+        .mac-proyecto.en-pausa, .mac-proyecto.on.en-pausa { display: none; }
         .mac-proyecto__frame, .mac-proyecto__shot {
             position: absolute; left: 0; top: 0; width: 1280px; height: 855px; border: 0;
             transform: scale(.4); transform-origin: 0 0; background: #fff; display: none;
@@ -1747,13 +1749,16 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         /* El cristal NO se oculta (visibility:hidden lo dejaba sin clic y el toque caía en
            #body-hotspots → «clic fuera» → se guardaba el proyecto y nunca abría la vista ampliada,
            24-10 17:05). Queda encima, transparente, solo como botón para ampliar. */
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass { z-index: 4; mix-blend-mode: normal; background: transparent; }
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass > *,
-        .mac-hoy-prop.on:has(.mac-proyecto.on) .mac-hoy-glass::before { visibility: hidden; animation: none; }
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass { z-index: 4; mix-blend-mode: normal; background: transparent; }
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass > *,
+        .mac-hoy-prop.on:has(.mac-proyecto.on:not(.en-pausa)) .mac-hoy-glass::before { visibility: hidden; animation: none; }
         /* El Mac del proyecto va al CENTRO de la mesa y algo mayor para que el site se lea. */
         body.examinar-mac .mac-hoy-prop { left: 38%; top: 50%; width: 25%; z-index: 6; }
         @media (max-width: 760px) { body.examinar-mac .mac-hoy-prop { left: 31%; top: 42%; width: 38%; } }
         .mac-hoy-prop.on { display: block; }
+        /* 13-dic-2026 (Carlos): el segundo Mac, el de la mesa, fuera. Sigue montado (el reproductor #idea, el Pong, el modo remote y la
+           vista de cerca cuelgan de sus elementos) pero oculto y sin nada clicable. Volver a mostrarlo: MAC_EN_MESA = true en mac-hoy.js o ?macmesa=1. */
+        body.sin-mac-mesa .mac-hoy-prop, body.sin-mac-mesa .mac-hoy-prop.on { display: none !important; }
         /* El Mac 1984 no se planta en la mesa de Coetáneos (Carlos, 11-nov-2026).
            Sigue en Leyendas y en la barra SCUMM; la lista de hoy abre el frente. */
         [data-generation="coetaneos"] #mac-hoy-prop,
@@ -1945,6 +1950,307 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .modo-remote .mac-hoy-crt-front { visibility: hidden; }
         .modo-remote .mac-hoy-logo { display: none; }
         .modo-remote .mac-hoy-pong { display: none; }
+        /* MAC 1984 · PLAYER VIRTUAL DE #idea (Carlos, 12-dic-2026). Pantalla de inicio: el vídeo de la última idea y,
+           al acabar, las anteriores (assets/mac-idea.js). El plano es de 512×342 como el resto de modos y la misma
+           matriz lo tumba sobre el tubo; el vídeo va sin sonido y con el tono del tubo (verde fósforo suave). */
+        .mac-hoy-idea-plano {
+            position: absolute; left: 0; top: 0; width: 512px; height: 342px;
+            display: none; overflow: hidden; background: #030806; pointer-events: none;
+        }
+        .mac-hoy-idea-plano-front { margin: 0; border: 0; }
+        .modo-idea .mac-hoy-idea-plano { display: block; }
+        .mac-hoy-idea-video {
+            position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #030806;
+            filter: contrast(1.12) saturate(.7) brightness(.95) sepia(.18) hue-rotate(60deg);
+        }
+        .mac-hoy-idea-plano.vacia .mac-hoy-idea-video { display: none; }
+        .mac-hoy-idea-plano.vacia::before {      /* sin ideas: el logo de Admira como cartel */
+            content: ''; position: absolute; inset: 0 0 34px 0; background: #b9ffc9;
+            -webkit-mask: url(/admira-logo-retro.svg) no-repeat center / 60% auto;
+            mask: url(/admira-logo-retro.svg) no-repeat center / 60% auto;
+            filter: drop-shadow(0 0 7px rgba(120,255,160,.85)); opacity: .9;
+        }
+        .mac-hoy-idea-cap {
+            position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 30px 26px 36px; box-sizing: border-box;
+            font: 13px/1.4 'Press Start 2P', ui-monospace, monospace; color: #b9ffc9; white-space: pre;
+            overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;
+            background: linear-gradient(0deg, rgba(3,8,6,.92) 0%, rgba(3,8,6,.78) 70%, rgba(3,8,6,0) 100%);
+            text-shadow: 0 0 6px rgba(126,255,166,.9), 0 0 16px rgba(70,240,132,.45);
+        }
+        /* Controles del Mac pequeño del PREVIEW para #idea (Carlos, 13-dic-2026): flechas ◀ ▶ a los lados del Mac. */
+        #mac-scumm .mac-idea-flecha {
+            position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+            width: 46px; height: 64px; padding: 0; cursor: pointer;
+            font: 22px/1 'Press Start 2P', ui-monospace, monospace; color: #ffe28c;
+            background: linear-gradient(180deg, #3a2c19 0%, #2a1f11 100%);
+            border: 2px solid #8a6735; border-radius: 4px;
+            box-shadow: inset 1px 1px 0 #6b5228, inset -2px -2px 0 #1a120a, 0 3px 0 #0b0805;
+            text-shadow: 0 0 6px rgba(255, 214, 120, .55);
+        }
+        #mac-scumm .mac-idea-flecha:hover { color: #fff4bb; border-color: #ffe28c; background: #4a3720; }
+        #mac-scumm .mac-idea-flecha:active { transform: translateY(calc(-50% + 2px)); box-shadow: inset 1px 1px 0 #1a120a; }
+        #mac-scumm .mac-idea-flecha:focus-visible { outline: 2px solid #ffe28c; outline-offset: 2px; }
+        #mac-scumm .mac-idea-flecha[hidden] { display: none !important; }
+        #mac-scumm .mac-idea-flecha { top: 30%; }
+        #mac-scumm .mac-idea-flecha-ant { left: -30%; }
+        #mac-scumm .mac-idea-flecha-sig { left: auto; right: -30%; }
+        /* Indicador de estado (PAUSA · 🔇/🔊) sobre la pantalla del Mac pequeño: el plano del tubo va de 28.6%..72.2% x 10.1%..47.5%. */
+        #mac-scumm .mac-idea-estado {
+            position: absolute; z-index: 6; left: 28.6%; top: 10.1%; max-width: 43.6%;
+            padding: 2px 5px; pointer-events: none; white-space: nowrap;
+            font: 10px/1.3 'Press Start 2P', ui-monospace, monospace; color: #b9ffc9;
+            background: rgba(3, 8, 6, .82); border: 1px solid rgba(126, 255, 166, .45); border-radius: 2px;
+            text-shadow: 0 0 5px rgba(126, 255, 166, .8);
+        }
+        #mac-scumm .mac-idea-estado.en-pausa { color: #ffe28c; border-color: rgba(255, 226, 140, .6); }
+        #mac-scumm .mac-idea-estado[hidden] { display: none !important; }
+        @media (max-width: 760px) { #mac-scumm .mac-idea-flecha { width: 36px; height: 52px; font-size: 17px; } #mac-scumm .mac-idea-flecha-ant { left: 4px; } #mac-scumm .mac-idea-flecha-sig { left: auto; right: 4px; } }
+        /* 13-dic-2026 (Carlos): el rótulo de #idea y la etiqueta de estado salen FUERA de la pantalla para no manchar la imagen. */
+        .mac-hoy-idea-cap { display: none !important; }
+        #mac-scumm .mac-idea-estado { display: none !important; }
+        #mac-scumm.idea-rotulo-fuera > .council-preview__screen-status:not(.mac-idea-rotulo-bajo) { display: none !important; }
+        #mac-scumm .mac-idea-rotulo-bajo {
+            justify-content: center; text-align: center; max-width: 100%;
+            font: 12px/1.4 'Press Start 2P', ui-monospace, monospace; color: #9dffb8;
+            text-shadow: 0 0 6px rgba(126, 255, 166, .55); white-space: nowrap; overflow: hidden; text-overflow: clip;
+        }
+        #mac-scumm .mac-idea-rotulo-bajo[hidden] { display: none !important; }
+        /* Equipo de la idea (Carlos, 13-dic-2026 08:14): responsable + 2 ayudantes a la izquierda del Mac pequeño, MISIÓN a la derecha.
+           Las flechas ◀ ▶ quedan pegadas al Mac y los paneles van por fuera. */
+        #mac-scumm.idea-con-equipo .mac-idea-flecha-ant { left: -56px; }
+        #mac-scumm.idea-con-equipo .mac-idea-flecha-sig { left: auto; right: -56px; }
+        #mac-scumm .mac-idea-equipo, #mac-scumm .mac-idea-mision { position: absolute; top: -8px; z-index: 5; width: 244px; max-height: 236px; box-sizing: border-box; }
+        #mac-scumm .mac-idea-equipo { right: calc(100% + 66px); text-align: center; }
+        #mac-scumm .mac-idea-mision { left: calc(100% + 66px); }
+        #mac-scumm .mac-idea-equipo[hidden], #mac-scumm .mac-idea-mision[hidden] { display: none !important; }
+        /* Cajas del equipo (Carlos, 13-dic-2026 09:02): redimensionables con tirador, letra legible que crece con la caja (--esc), solo nombres. */
+        .mac-idea-caja {
+            --esc: 1; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+            color: #f4ebd0; font: calc(12px * var(--esc, 1))/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, rgba(36, 27, 14, .97) 0%, rgba(22, 16, 8, .97) 100%);
+            border: 2px solid #b08a45; border-radius: 4px; box-shadow: inset 1px 1px 0 #6b5228, inset -2px -2px 0 #1a120a, 0 3px 0 #0b0805; cursor: default;
+        }
+        .mac-idea-caja[hidden] { display: none !important; }
+        .mac-idea-caja-cont { flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding: 8px 10px; scrollbar-width: thin; scrollbar-color: #b08a45 transparent; }
+        .mac-idea-caja-tirador {
+            position: absolute; width: 20px; height: 20px; z-index: 3; opacity: .9; touch-action: none; user-select: none;
+            background: linear-gradient(135deg, transparent 0 46%, #ffe28c 46% 56%, transparent 56% 70%, #ffe28c 70% 80%, transparent 80%);
+        }
+        .mac-idea-caja-tirador:hover { opacity: 1; filter: drop-shadow(0 0 3px #ffe28c); }
+        .mac-idea-caja-tirador[data-esquina="bd"] { right: 0; bottom: 0; cursor: nwse-resize; }
+        .mac-idea-caja-tirador[data-esquina="bi"] { left: 0; bottom: 0; cursor: nesw-resize; transform: scaleX(-1); }
+        .mac-idea-caja-tirador[data-esquina="sd"] { right: 0; top: 0; cursor: nesw-resize; transform: scaleY(-1); }
+        .mac-idea-caja .mac-idea-eq-titulo { color: #ffe28c; font: calc(9px * var(--esc, 1))/1.4 'Press Start 2P', ui-monospace, monospace; letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 6px rgba(255, 214, 120, .55); }
+        .mac-idea-caja .mac-idea-eq-ayudan { margin: 10px 0 5px; }
+        .mac-idea-cara { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; background: #120d07; border: 2px solid #b08a45; image-rendering: auto; }
+        .mac-idea-cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mac-idea-caja .mac-idea-cara-dueno { width: calc(64px * var(--esc, 1)); height: calc(64px * var(--esc, 1)); border-color: #ffe28c; box-shadow: 0 0 10px rgba(255, 214, 120, .35); }
+        .mac-idea-caja .mac-idea-cara-ayuda { width: calc(36px * var(--esc, 1)); height: calc(36px * var(--esc, 1)); }
+        .mac-idea-iniciales { font-size: 1.3em; color: #ffe28c; }
+        .mac-idea-caja .mac-idea-eq-nombre { margin-top: 4px; color: #fff4bb; font-size: 1.1em; font-weight: 600; }
+        .mac-idea-caja .mac-idea-eq-ayudantes { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+        .mac-idea-caja .mac-idea-ayudante { display: flex; flex-direction: column; align-items: center; gap: 3px; width: calc(84px * var(--esc, 1)); font-size: .95em; color: #eadfbd; }
+        .mac-idea-caja .mac-idea-mision-texto { color: #b6ffcb; text-shadow: 0 0 4px rgba(126, 255, 166, .25); font-size: 1em; line-height: 1.55; }
+        .mac-idea-caja .mac-idea-mision-texto.larga { font-size: .95em; line-height: 1.5; }
+        .mac-idea-eq-motor { color: #7effa6; }
+        .mac-idea-mision-texto.pensando { color: #d2bf93; font-style: italic; animation: mac-idea-pensando 1.6s steps(2) infinite; }
+        .mac-idea-eq-nombre.mac-idea-wip, .mac-idea-max-nombre.mac-idea-wip { color: #d2bf93; font-style: italic; font-weight: 400; }
+        @keyframes mac-idea-pensando { 50% { opacity: .45; } }
+        #mac-scumm.equipo-estrecho .mac-idea-equipo, #mac-scumm.equipo-estrecho .mac-idea-mision { display: none !important; }
+        #mac-scumm.equipo-estrecho .mac-idea-equipo, #mac-scumm.equipo-estrecho .mac-idea-mision { display: none !important; }
+        /* Caja del consejero en el monitor (media y completa): abajo a la izquierda, RESPONSABLE + COLABORADORES y MISIÓN; redimensionable por el tirador de arriba a la derecha. */
+        .mac-idea-pc-equipo { position: absolute; left: 14px; bottom: 54px; z-index: 6; width: 500px; max-width: calc(100% - 28px); max-height: min(240px, calc(100% - 70px)); }
+        .mac-idea-media-pantalla .mac-idea-pc-equipo { width: 440px; max-height: min(220px, calc(100% - 70px)); }
+        .mac-idea-pc-equipo .mac-idea-caja-cont { display: flex; gap: 14px; padding-right: 22px; }
+        .mac-idea-pc-equipo .mac-idea-pc-izq { flex: 0 0 38%; text-align: center; min-width: 0; }
+        .mac-idea-pc-equipo .mac-idea-pc-der { flex: 1 1 0; min-width: 0; }
+        .mac-idea-pc-equipo .mac-idea-ayudante { width: calc(74px * var(--esc, 1)); }
+        /* Monitor del Mac 1984 a pantalla completa (#idea) */
+        .mac-idea-pantalla-completa {
+            position: fixed; inset: 0; z-index: 2147483000; width: 100vw; height: 100vh;
+            background: #000; display: flex; align-items: center; justify-content: center; outline: none; cursor: pointer;
+        }
+        .mac-idea-pantalla-completa .mac-idea-pc-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        .mac-idea-pantalla-completa .mac-idea-pc-video[hidden] { display: none; }
+        .mac-idea-pantalla-completa .mac-idea-pc-vacia { font: 28px/1.5 'Press Start 2P', ui-monospace, monospace; color: #9dffb8; text-align: center; white-space: pre; }
+        .mac-idea-pantalla-completa .mac-idea-pc-rotulo {
+            position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 24px 18px; text-align: center; pointer-events: none;
+            font: 15px/1.4 'Press Start 2P', ui-monospace, monospace; color: rgba(185, 255, 201, .88);
+            background: linear-gradient(0deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,0) 100%); text-shadow: 0 0 6px rgba(0,0,0,.9);
+            white-space: nowrap; overflow: hidden; text-overflow: clip;
+        }
+        .mac-idea-pantalla-completa .mac-idea-pc-rotulo .mac-idea-rotulo-txt { display: block; overflow: hidden; }
+        .mac-idea-pantalla-completa .mac-idea-pc-ayuda {
+            position: absolute; top: 12px; right: 16px; max-width: min(520px, 46vw); text-align: right; pointer-events: none; opacity: .88;
+            font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #f2f2f2; text-shadow: 0 1px 4px #000, 0 0 10px rgba(0,0,0,.9);
+        }
+        /* Barra de tiempo del vídeo #idea (Carlos, 13-dic-2026 09:08): sustituye al rótulo de arriba; solo aparece con el ratón encima
+           (fundido de entrada y salida; se oculta a los ~2 s sin mover el ratón). Sin ella, nada se superpone al vídeo. */
+        .mac-idea-slider {
+            position: absolute; left: clamp(14px, 4vw, 60px); right: clamp(14px, 4vw, 60px); bottom: 14px; z-index: 8; display: flex; align-items: center; gap: 12px;
+            padding: 8px 14px; border-radius: 999px; background: rgba(8, 6, 3, .78); border: 1px solid rgba(255, 226, 140, .35);
+            opacity: 0; pointer-events: none; transition: opacity .28s ease; font: 600 13px/1 ui-monospace, 'SF Mono', Menlo, monospace; color: #f6efd8;
+        }
+        .mac-idea-slider[hidden] { display: none !important; }
+        .mac-idea-media-pantalla.ver-barra .mac-idea-slider, .mac-idea-pantalla-completa.ver-barra .mac-idea-slider { opacity: 1; pointer-events: auto; }
+        .mac-idea-pantalla-completa .mac-idea-pc-rotulo { transition: opacity .28s ease; }
+        .mac-idea-pantalla-completa.ver-barra .mac-idea-pc-rotulo { opacity: 0; }
+        .mac-idea-slider-t { flex: 0 0 auto; min-width: 4.2ch; text-align: center; font-variant-numeric: tabular-nums; }
+        .mac-idea-slider input[type="range"] {
+            --p: 0%; flex: 1 1 auto; min-width: 0; height: 22px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none;
+        }
+        .mac-idea-slider input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ffe28c var(--p), rgba(255,255,255,.28) var(--p)); }
+        .mac-idea-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #fff4bb; border: 2px solid #b08a45; }
+        .mac-idea-slider input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255,255,255,.28); }
+        .mac-idea-slider input[type="range"]::-moz-range-progress { height: 6px; border-radius: 3px; background: #ffe28c; }
+        .mac-idea-slider input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff4bb; border: 2px solid #b08a45; }
+        .mac-idea-slider input[type="range"]:focus { outline: none; }
+        /* Botón reproducir/pausar de la barra de tiempo (Carlos, 13-dic-2026 09:24): pixel art dorado, área ≥ 28 px. */
+        .mac-idea-slider-pp {
+            flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; min-height: 28px; padding: 0 4px; margin: 0;
+            border: 1px solid rgba(255, 226, 140, .45); border-radius: 3px; background: rgba(26, 19, 10, .7); cursor: pointer;
+        }
+        .mac-idea-slider-pp svg { display: block; image-rendering: pixelated; }
+        .mac-idea-slider-pp:hover { border-color: #ffe28c; background: rgba(255, 226, 140, .16); }
+        .mac-idea-slider-pp:focus-visible { outline: 2px solid #ffe28c; outline-offset: 1px; }
+        /* Barra de pestañas: «Responsable» y «Misiones» abren o cierran las cajas del PREVIEW (Carlos, 13-dic-2026 09:48). */
+        .mac-idea-tab-responsable { font: 12px/1.4 system-ui, sans-serif; color: #e8d9b1; background: #302416; border: 1px solid #8a6735; padding: 4px 7px; cursor: pointer; }
+        .mac-idea-tab-responsable[hidden] { display: none !important; }
+        .mac-idea-tab-responsable[aria-pressed="true"], [data-misiones-toggle][data-idea-mision][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
+        /* Pestaña «Tags» (Carlos, 13-dic-2026 12:34): caja retro con las etiquetas del contenido y un campo para añadir nuevas. */
+        [data-tags-toggle][aria-pressed="true"] { color: #ffe28c; border-color: #ffe28c; box-shadow: inset 0 -2px 0 #ffe28c; }
+        #mac-scumm .mac-idea-tags-caja {
+            position: absolute; z-index: 14; left: 6px; top: 40px; width: min(320px, calc(100% - 12px)); height: auto; max-height: calc(100% - 48px); overflow: hidden;
+            box-sizing: border-box; padding: 14px 14px 12px; color: #f4ebd0; font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(180deg, rgba(36, 27, 14, .98) 0%, rgba(22, 16, 8, .98) 100%); border: 2px solid #b08a45; border-radius: 3px;
+            box-shadow: 3px 3px 0 #000, inset 0 0 0 1px rgba(255, 226, 140, .18);
+        }
+        #mac-scumm .mac-idea-tags-caja[hidden] { display: none !important; }
+        #mac-scumm .mac-idea-tags-caja:not(.colocada) { visibility: hidden; }
+        #mac-scumm .mac-idea-tags-caja.mac-idea-caja { display: flex; }
+        #mac-scumm .mac-idea-tags-caja .mac-idea-caja-cont { padding: 0; overflow: hidden auto; }
+        #mac-scumm .mac-idea-tags-caja .mac-idea-tags-asa { cursor: move; touch-action: none; user-select: none; }
+        #mac-scumm .mac-idea-tags-caja.arrastrando { opacity: .92; }
+        .mac-idea-tags-cab { display: flex; flex-direction: column; gap: 4px; padding-right: 26px; margin-bottom: 8px; }
+        .mac-idea-tags-cab b { font: 10px/1.2 'Press Start 2P', ui-monospace, monospace; color: #ffe28c; letter-spacing: 1px; }
+        .mac-idea-tags-tit { color: #cebd97; font-size: 12px; overflow-wrap: anywhere; }
+        .mac-idea-tags-lista { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+        .mac-idea-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid #8a6735; border-radius: 2px; background: #302416; color: #e8d9b1; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+        .mac-idea-tag.consejero { border-color: #ffe28c; color: #fff4bb; }
+        .mac-idea-tag.anadida { border-color: #7ee08f; color: #b9ffc9; background: #1b2a1d; }
+        .mac-idea-tag-quitar { width: 18px; height: 18px; padding: 0; margin: 0 -3px 0 0; border: 1px solid #5da36b; border-radius: 2px; background: transparent; color: #b9ffc9; font: 14px/14px ui-monospace, monospace; cursor: pointer; }
+        .mac-idea-tag-quitar:hover, .mac-idea-tag-quitar:focus-visible { background: rgba(126, 224, 143, .2); outline: none; border-color: #b9ffc9; }
+        .mac-idea-tags-vacio { color: #cebd97; font-size: 12px; }
+        .mac-idea-tags-form { display: flex; gap: 6px; margin: 0 0 6px; }
+        .mac-idea-tags-form[hidden] { display: none !important; }
+        .mac-idea-tags-input { flex: 1 1 auto; min-width: 0; padding: 6px 8px; border: 1px solid #8a6735; border-radius: 2px; background: #140e06; color: #ffe28c; font: 13px/1.3 ui-monospace, Menlo, monospace; }
+        .mac-idea-tags-input:focus { outline: 2px solid rgba(255, 226, 140, .6); outline-offset: 1px; border-color: #ffe28c; }
+        .mac-idea-tags-add { flex: 0 0 auto; padding: 6px 12px; border: 1px solid #b08a45; border-radius: 2px; background: #3a2a12; color: #ffe28c; font: 9px/1.2 'Press Start 2P', ui-monospace, monospace; letter-spacing: .5px; cursor: pointer; }
+        .mac-idea-tags-add:hover, .mac-idea-tags-add:focus-visible { background: #654a20; border-color: #ffe28c; outline: none; }
+        .mac-idea-tags-add:disabled { opacity: .5; cursor: default; }
+        .mac-idea-tags-msg { min-height: 1.4em; color: #b9ffc9; font-size: 12px; }
+        .mac-idea-tags-msg.malo { color: #ff9a8a; }
+        .mac-idea-tags-ayuda { margin-top: 4px; color: #9a8b6a; font-size: 11px; line-height: 1.4; }
+        /* Rótulo con la frase de la idea: si no cabe, se desplaza despacio (~40 px/s) tras una pausa. */
+        #mac-scumm .mac-idea-rotulo-txt { display: block; }
+        /* Nunca se corta con «…» (Carlos, 13-dic-2026 12:22): el texto ocupa el máximo sitio; si cabe entero se queda quieto y, si no, se desplaza
+           entero (animación por JS, ~40 px/s con pausa al principio y al final). Con prefers-reduced-motion se parte en dos o más líneas. */
+        .mac-idea-rotulo-mov { display: inline-block; white-space: nowrap; will-change: transform; }
+        .mac-idea-rotulo-txt.desplaza { text-align: left; }
+        @media (prefers-reduced-motion: reduce) {
+            #mac-scumm .mac-idea-rotulo-bajo .mac-idea-rotulo-txt, .mac-idea-pantalla-completa .mac-idea-pc-rotulo { white-space: normal; overflow: visible; }
+            .mac-idea-rotulo-mov { display: inline; white-space: normal; will-change: auto; }
+            .mac-idea-pantalla-completa .mac-idea-pc-rotulo { overflow-wrap: anywhere; }
+        }
+        /* Cruz para cerrar las cajas del consejero y botón retro para volver a mostrarlas (Carlos, 13-dic-2026 09:21). */
+        .mac-idea-caja-cruz {
+            position: absolute; top: 3px; right: 3px; z-index: 4; width: 22px; height: 22px; padding: 0; margin: 0; line-height: 18px; text-align: center;
+            border: 1px solid #b08a45; border-radius: 2px; background: rgba(26, 19, 10, .9); color: #ffe28c; font: 16px/18px 'Courier New', ui-monospace, monospace; font-weight: bold;
+            cursor: pointer; opacity: .8;
+        }
+        .mac-idea-caja-cruz:hover, .mac-idea-caja-cruz:focus-visible { opacity: 1; color: #fff4bb; border-color: #ffe28c; background: rgba(70, 50, 16, .95); outline: 2px solid rgba(255, 226, 140, .55); outline-offset: 1px; }
+        .mac-idea-max-cerrar { top: clamp(12px, 2vw, 28px); right: clamp(14px, 2.4vw, 36px); width: 38px; height: 38px; font-size: 28px; line-height: 34px; border-width: 2px; opacity: .95; }
+        .mac-idea-pc-equipo.oculta-usuario { display: none !important; }
+        .mac-idea-caja-restaurar {
+            position: absolute; z-index: 6; border: 1px solid #b08a45; border-radius: 3px; background: rgba(26, 19, 10, .85); color: #ffe28c;
+            font: 9px/1 'Press Start 2P', ui-monospace, monospace; letter-spacing: 1px; padding: 8px 10px; cursor: pointer; opacity: .75;
+        }
+        .mac-idea-caja-restaurar:hover, .mac-idea-caja-restaurar:focus-visible { opacity: 1; border-color: #ffe28c; outline: none; }
+        .mac-idea-caja-restaurar[hidden] { display: none !important; }
+        #mac-scumm .mac-idea-caja-restaurar.izq { right: calc(100% + 66px); top: -8px; }
+        #mac-scumm .mac-idea-caja-restaurar.der { left: calc(100% + 66px); top: -8px; }
+        .mac-idea-pc-restaurar { left: 14px; bottom: 54px; }
+        .mac-idea-pc-equipo .mac-idea-caja-cruz { right: auto; left: 3px; }
+        .mac-idea-pc-equipo .mac-idea-caja-cont { padding-left: 24px; }
+        /* Altavoz retro de pixel art en el rótulo de abajo: pulsable (área ≥ 28 px), alterna el mute compartido. */
+        #mac-scumm .mac-idea-rotulo-bajo { display: flex; align-items: center; justify-content: center; gap: 2px; overflow: visible; }
+        #mac-scumm .mac-idea-rotulo-txt { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+        #mac-scumm .mac-idea-rotulo-pausa { flex: 0 0 auto; }
+        #mac-scumm .mac-idea-rotulo-pausa[hidden] { display: none; }
+        #mac-scumm .mac-idea-altavoz {
+            flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; min-height: 28px; padding: 1px 4px; margin-left: 4px;
+            border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; vertical-align: middle;
+        }
+        #mac-scumm .mac-idea-altavoz svg { display: block; image-rendering: pixelated; }
+        #mac-scumm .mac-idea-altavoz:hover { border-color: rgba(255, 226, 140, .7); background: rgba(255, 226, 140, .12); }
+        #mac-scumm .mac-idea-altavoz:focus-visible { outline: 2px solid #ffe28c; outline-offset: 1px; border-color: #ffe28c; }
+        /* Misión maximizada (Carlos, 13-dic-2026 09:02): doble clic en el consejero o en su caja; doble clic o Esc la devuelven.
+           A la izquierda RESPONSABLE y COLABORADORES (solo nombres); a la derecha la MISIÓN con letra grande. */
+        .mac-idea-max {
+            position: fixed; inset: 0; z-index: 2147482500; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px;
+            padding: clamp(18px, 3vw, 52px); background: rgba(6, 5, 3, .985); color: #f6efd8; cursor: default; outline: none;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        .mac-idea-pantalla-completa .mac-idea-max.dentro { position: absolute; z-index: 20; background: rgba(6, 5, 3, .985); }
+        .mac-idea-max-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(200px, 25%) 1fr; gap: clamp(20px, 4vw, 72px); align-items: start; }
+        .mac-idea-max-cab { display: flex; flex-direction: column; gap: clamp(20px, 4vh, 44px); align-items: center; text-align: center; }
+        .mac-idea-max .mac-idea-eq-titulo { color: #ffe28c; font: clamp(11px, 1.15vw, 17px)/1.4 'Press Start 2P', ui-monospace, monospace; letter-spacing: 1px; margin-bottom: 14px; }
+        .mac-idea-max .mac-idea-cara-max { width: clamp(110px, 15vw, 230px); height: clamp(110px, 15vw, 230px); border-color: #ffe28c; box-shadow: 0 0 18px rgba(255, 214, 120, .4); }
+        .mac-idea-max .mac-idea-cara-max-col { width: clamp(56px, 6vw, 96px); height: clamp(56px, 6vw, 96px); }
+        .mac-idea-max .mac-idea-iniciales { font-size: clamp(24px, 4vw, 64px); }
+        .mac-idea-max-colas { display: flex; gap: clamp(14px, 2vw, 30px); justify-content: center; flex-wrap: wrap; }
+        .mac-idea-max-col { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 160px; }
+        .mac-idea-max-nombre { margin-top: 8px; color: #fff4bb; font-size: clamp(16px, 1.9vw, 30px); font-weight: 600; line-height: 1.25; }
+        .mac-idea-max-col .mac-idea-max-nombre { margin-top: 0; font-size: clamp(14px, 1.4vw, 22px); }
+        .mac-idea-max-mision { min-width: 0; }
+        .mac-idea-max .mac-idea-mision-texto { color: #c4ffd5; font-size: clamp(20px, min(2.8vw, 5vh), 46px); line-height: 1.5; max-width: 34em; }
+        .mac-idea-max .mac-idea-mision-texto.larga { font-size: clamp(18px, min(2.4vw, 4.4vh), 40px); }
+        .mac-idea-max-pie { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 24px; align-items: baseline; color: #b9ffc9; font: clamp(11px, 1vw, 15px)/1.4 'Press Start 2P', ui-monospace, monospace; }
+        .mac-idea-max-idea { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+        .mac-idea-max-ayuda { flex: 0 0 auto; color: #e2dcc6; font-family: system-ui, sans-serif; font-size: clamp(13px, 1.1vw, 16px); }
+        .mac-idea-max-volver {
+            position: absolute; top: clamp(12px, 2vw, 28px); right: clamp(14px, 2.4vw, 36px); border: 1px solid rgba(218, 165, 32, .7); border-radius: 999px;
+            background: rgba(26, 16, 6, .85); color: #f6d77a; font: 600 15px system-ui, sans-serif; padding: 9px 18px; cursor: pointer;
+        }
+        .mac-idea-max-volver:hover { background: rgba(60, 40, 12, .95); }
+        @media (max-width: 760px) { .mac-idea-max-cuerpo { grid-template-columns: 1fr; } }
+        /* «Media pantalla» (#idea): el vídeo ocupa la mitad superior de la interfaz (la escena de los consejeros), sin dibujo del Mac. */
+        .mac-idea-media-pantalla {
+            position: absolute; inset: 0; z-index: 24; background: #000; display: flex; align-items: center; justify-content: center;
+            outline: none; cursor: pointer; overflow: hidden;
+        }
+        .mac-idea-media-pantalla .mac-idea-pc-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+        .mac-idea-media-pantalla .mac-idea-pc-video[hidden] { display: none; }
+        .mac-idea-media-pantalla .mac-idea-pc-vacia { font: 18px/1.5 'Press Start 2P', ui-monospace, monospace; color: #9dffb8; text-align: center; white-space: pre; }
+        .mac-idea-media-pantalla .mac-idea-pc-rotulo {
+            position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 16px 8px; text-align: center; pointer-events: none;
+            font: 10px/1.4 'Press Start 2P', ui-monospace, monospace; color: rgba(185, 255, 201, .85);
+            background: linear-gradient(0deg, rgba(0,0,0,.65) 0%, rgba(0,0,0,0) 100%); text-shadow: 0 0 6px rgba(0,0,0,.9);
+            white-space: nowrap; overflow: hidden; text-overflow: clip;
+        }
+        .mac-idea-media-cerrar {
+            position: absolute; top: 10px; right: 12px; z-index: 2; border: 1px solid rgba(218, 165, 32, .55); border-radius: 999px;
+            background: rgba(26, 16, 6, .72); color: #f0cf6a; font-family: 'Press Start 2P', monospace; font-size: 8px; padding: 7px 11px;
+            cursor: pointer; text-transform: uppercase; opacity: .7;
+        }
+        .mac-idea-media-cerrar:hover, .mac-idea-media-cerrar:focus-visible { opacity: 1; background: #daa520; color: #1a0e05; }
+        .mac-hoy-idea-plano.vacia .mac-hoy-idea-cap { text-align: center; bottom: 70px; background: none; font-size: 16px; }
+        .modo-idea .mac-hoy-crt,
+        .modo-idea .mac-hoy-crt-front { visibility: hidden; }
+        .modo-idea .mac-hoy-logo { display: none; }
+        .modo-idea .mac-hoy-remote { display: none; }
+        .mac-hoy-prop.modo-idea .mac-hoy-glass { mix-blend-mode: normal; }
+        .mac-hoy-front.on .mac-hoy-front-stage.modo-idea .mac-hoy-pantalla { display: none !important; }
         /* En detalle cabe más texto: letra menor y el bloque sube un poco. */
         /* Un 20% menos que antes (26 → 21): ahora la ficha son ocho líneas —
            cabecera, referencia, quién, regla y cuatro de asunto— y a 26 px se
@@ -2070,6 +2376,7 @@ html.misiones-off .consejo-globo.globo-proyectos *{visibility:hidden!important;p
         .mac-hoy-logo-front,
         .mac-hoy-pantalla,
         .mac-hoy-lista-crt,
+        .mac-hoy-idea-plano-front,
         .mac-hoy-pong-front,
         .mac-hoy-remote-front,
         .mac-hoy-front-shade {
@@ -3733,7 +4040,7 @@ body.rail-open{overflow:hidden}
                 <a href="/decisiones" class="version-badge" title="Decisiones · opciones y resultados" data-en-title="Decisions · options and outcomes" data-en="⚖️ Decisions">⚖️ Decisiones</a>
                 <a href="/misiones" class="version-badge" title="Misiones · ¿En qué estamos?" data-en-title="Missions · what are we on?" data-en="🚀 Missions">🚀 Misiones</a>
                 <a href="/tareas" class="version-badge" title="Tareas · pendiente y en curso" data-en-title="Tasks · pending and in progress" data-en="✅ Tasks">✅ Tareas</a>
-                <a href="/asignaciones/" class="version-badge" title="Asignaciones · reparto del trabajo" data-en-title="Assignments · who does what" data-en="🧩 Assignments">🧩 Asignaciones</a>
+                <a href="/consejeros/" class="version-badge" title="Consejeros · qué hace cada uno y su histórico" data-en-title="Counselors · what each one is doing and their history" data-en="🧩 Counselors">🧩 Consejeros</a>
                 <!-- Barra única (Carlos, 21-11-2026): DeepAgents va justo ANTES de Consumo, sin número. -->
                 <a href="/deepagents" class="version-badge" title="DeepAgents · qué hace cada agente y qué se dicen con los consejeros" data-en-title="DeepAgents · what each agent is doing and what they say to the board" data-en="🤖 DeepAgents">🤖 DeepAgents</a>
                 <a href="/consumos" class="version-badge" title="Consumo · cuánto gastan los agentes" data-en-title="Usage · what the agents spend" data-en="💸 Usage">💸 Consumo</a>
@@ -3775,7 +4082,7 @@ body.rail-open{overflow:hidden}
 
         <div class="stage-row">
         <div class="council-image" data-generation="leyendas">
-            <img id="council-img" src="assets/council-leyendas.jpg?v=20261106-carlos10" alt="Consejo AdmiraNext" onload="this.closest('.council-image')&&this.closest('.council-image').classList.add('loaded')">
+            <img id="council-img" src="assets/council-leyendas.jpg?v=20261210-gadgets" alt="Consejo AdmiraNext" onload="this.closest('.council-image')&&this.closest('.council-image').classList.add('loaded')">
             <nav class="council-generation" aria-label="Generación del Consejo">
                 <button type="button" data-council-generation="leyendas" aria-label="Cuadro: cambiar de consejo (Leyendas ↔ Coetáneos)" aria-pressed="true" title="Cambiar de consejo · Leyendas ↔ Coetáneos" data-en-aria-label="Frame: switch council (Legends ↔ Contemporaries)" data-en-title="Switch council · Legends ↔ Contemporaries"><span data-en="★ Legends">★ Leyendas</span></button>
                 <button type="button" data-council-generation="coetaneos" aria-label="Cuadro: cambiar de consejo (Leyendas ↔ Coetáneos)" aria-pressed="false" title="Cambiar de consejo · Leyendas ↔ Coetáneos" data-en-aria-label="Frame: switch council (Legends ↔ Contemporaries)" data-en-title="Switch council · Legends ↔ Contemporaries"><span data-en="🚀 Contemporaries">🚀 Coetáneos</span></button>
@@ -3815,6 +4122,7 @@ body.rail-open{overflow:hidden}
                     <pre class="mac-hoy-crt" id="mac-hoy-crt">HOY</pre>
                     <img class="mac-hoy-remote" alt="" aria-hidden="true">
                     <i class="mac-hoy-logo" aria-hidden="true"></i>
+                    <div class="mac-hoy-idea-plano" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                     <canvas class="mac-hoy-pong" id="mac-hoy-pong" width="512" height="342" aria-hidden="true"></canvas>
                 </button>
                 <div class="mac-hoy-shade" id="mac-hoy-shade" aria-hidden="true"></div>
@@ -3830,6 +4138,7 @@ body.rail-open{overflow:hidden}
                     <img class="mac-hoy-remote mac-hoy-remote-front" alt="" aria-hidden="true">
                     <button type="button" class="mac-hoy-ultra-trigger" aria-label="Abrir escritorio en ultradetalle" title="Escritorio a pantalla completa · interactuar"></button>
                     <i class="mac-hoy-logo mac-hoy-logo-front" aria-hidden="true"></i>
+                    <div class="mac-hoy-idea-plano mac-hoy-idea-plano-front" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                     <div class="mac-hoy-pantalla" id="mac-hoy-pantalla"></div>
                     <div class="mac-hoy-lista-crt" id="mac-hoy-lista-crt"></div>
                     <div class="mac-hoy-front-shade" aria-hidden="true"></div>
@@ -3957,7 +4266,7 @@ body.rail-open{overflow:hidden}
                 <a class="rail-btn" href="/tareas" title="Tareas · trabajo pendiente y en curso" data-en-title="Tasks · pending and in-progress work" data-en="🗂️ Tasks">🗂️ Tareas</a>
                 <a class="rail-btn" href="/objetivos" title="Objetivos · propuestas y progreso por proyecto" data-en-title="Goals · proposals and progress per project" data-en="💡 Goals">💡 Objetivos</a>
                 <a class="rail-btn" href="/decisiones" title="Decisiones · opciones y resultados" data-en-title="Decisions · options and outcomes" data-en="⚖️ Decisions">⚖️ Decisiones</a>
-                <a class="rail-btn" href="/asignaciones/" title="Asignaciones · reparto del trabajo" data-en-title="Assignments · who does what" data-en="🧩 Assignments">🧩 Asignaciones</a>
+                <a class="rail-btn" href="/consejeros/" title="Consejeros · qué hace cada uno y su histórico" data-en-title="Counselors · what each one is doing and their history" data-en="🧩 Counselors">🧩 Consejeros</a>
                 <a class="rail-btn" href="/incidencias" title="Incidencias · seguimiento de problemas" data-en-title="Incidents · issue tracking" data-en="⚠️ Incidents">⚠️ Incidencias</a>
                 <div class="rail-group" data-en="Fleet">Flota</div>
                 <a class="rail-btn" href="/marcador.html" title="Marcador del día y quién está trabajando (CLI: /marcador)" data-en-title="Today's scoreboard and who is working (CLI: /marcador)" data-en="🏁 Scoreboard">🏁 Marcador</a>
@@ -4183,6 +4492,7 @@ body.rail-open{overflow:hidden}
                         <pre class="mac-hoy-crt-front" id="mac-hoy-crt-bar">HOY</pre>
                         <img class="mac-hoy-remote mac-hoy-remote-front" alt="" aria-hidden="true">
                         <i class="mac-hoy-logo mac-hoy-logo-front" aria-hidden="true"></i>
+                        <div class="mac-hoy-idea-plano mac-hoy-idea-plano-front" aria-hidden="true"><video class="mac-hoy-idea-video" muted playsinline preload="none"></video><span class="mac-hoy-idea-cap">#idea</span></div>
                         <div class="mac-hoy-front-shade" aria-hidden="true"></div>
                         <canvas class="mac-hoy-pong mac-hoy-pong-front" width="512" height="342" aria-hidden="true"></canvas>
                         <!-- Los mismos cuatro mandos que sobre la mesa. Llevan las
@@ -4617,11 +4927,13 @@ body.rail-open{overflow:hidden}
 <script defer src="council-table.js?v=20260918-r5-desk-cors"></script>
 <script defer src="council-speech.js?v=20261114-mesa4"></script>
 <script defer src="assets/chat-hilo-client.js?v=20261024-r96-sesion"></script>
-<script defer src="council-grokbot.js?v=20261121-sesion-unica"></script>
+<script defer src="council-grokbot.js?v=20261213-barra-ideas"></script>
 <script defer src="council-todo.js?v=20260930-flt101302"></script>
 <script defer src="council-estado.js?v=20261111-mascaras"></script>
 <script type="module" src="consejo-caja-prefs.mjs?v=20261112-r176-cajas-anchas"></script>
-<script defer src="council-globo.js?v=20261115-ferrariland"></script>
+<script defer src="assets/consejo-gadgets.js?v=20261210-gadgets"></script>
+<script defer src="council-globo.js?v=20261213-estado"></script>
+<script defer src="assets/consejo-menu-h.js?v=20261212-demo"></script>
 <script defer src="assets/council-silhouettes.js?v=20261112-holgado"></script>
 <script defer src="assets/council-recorte.js?v=20261112-holgado"></script>
 <script defer src="/assets/cli-bilingue.js?v=20261006-r19-bilingue"></script>
@@ -4631,23 +4943,23 @@ body.rail-open{overflow:hidden}
 <link rel="stylesheet" href="/assets/webcam.css?v=20261014-5863">
 <script defer src="/assets/webcam.js?v=20261014-5863"></script>
 <script defer src="assets/council-presencia.js?v=20261114-mesa4"></script>
-<script defer src="assets/consejo-cabecera.js?v=20261115-ferrariland"></script>
+<script defer src="assets/consejo-cabecera.js?v=20261210-gadgets"></script>
 <script defer src="assets/consejo-demo.js?v=20261114-logo"></script>
-<script type="module" src="assets/idea-mesa.js?v=20261126-enrutado"></script>
-<script defer src="app.flt-100529.js?v=20261203-guion"></script>
+<script type="module" src="assets/idea-mesa.js?v=20261206-pa"></script>
+<script defer src="app.flt-100529.js?v=20261212-menu-h-altavoz"></script>
 <script defer src="assets/consejero-mesa.js?v=20261114-consejero-mesa"></script>
-<script defer src="council-preview.js?v=20261114-r180-misiones-off"></script>
+<script defer src="council-preview.js?v=20261213-previos-ideas"></script>
 <script defer src="council-composer.js?v=20261114-r181-conversacion"></script>
 <script defer src="council-working.js?v=20260930-flt101302"></script>
-<script defer src="/consejeros-voces.js?v=20261116-grok-tts"></script>
+<script defer src="/consejeros-voces.js?v=20261212-voz-modo"></script>
 <script defer src="/assets/voz-turno-cliente.js?v=20261112-voz-propia"></script>
 <script defer src="/assets/consejero-mensajes.js?v=20261112-sin-acople"></script>
 <script defer src="hablar-cmd.js?v=20261114-consejero-mesa"></script>
-<script defer src="council-integration.js?v=20261114-mesa4"></script>
+<script defer src="council-integration.js?v=20261212-altavoz-hilo"></script>
 <script type="module" src="assets/consejo-autonomo.js?v=20261126-enrutado"></script>
 <script type="module" src="assets/consejo-guion.js?v=20261203-tres-tiempos"></script>
-<script type="module" src="assets/mac-hoy.js?v=20261112-holgado-coetaneos"></script>
-<script src="assets/mac-proyecto.js?v=20261024-previos2"></script>
+<script type="module" src="assets/mac-hoy.js?v=20261213-idea-wip"></script>
+<script src="assets/mac-proyecto.js?v=20261213-tags-arrastra"></script>
 <script defer src="assets/aviso-version.js?v=20261130-win95"></script>
 <script defer src="assets/sello-novedades.js?v=20261006-r15-idioma"></script>
 <script type="module" src="assets/mapa-ideas.js?v=20260920-mapa1"></script>

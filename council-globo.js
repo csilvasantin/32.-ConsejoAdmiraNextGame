@@ -45,11 +45,12 @@
   const LATIDO_URL = (root && root.ADMIRA_LATIDO_URL) || 'https://mcp.admira.live/consejeros/latido';
   const LATIDO_MS = 2000;
   const COLORES = { trabajando: '#e23d3d', libre: '#3ddc84', desconocido: '#ffd60a' };
+  /* Estado de la última misión (Carlos, 13-dic-2026 12:23): verde acabada, rojo sin acabar, amarillo en ello; sin dato, caja neutra. */
+  const CIERRES = { 'en-curso': { color: '#ffd60a', texto: 'EN CURSO' }, hecha: { color: '#3ddc84', texto: 'ACABADA' }, abierta: { color: '#e23d3d', texto: 'SIN ACABAR' } };
   const PAPEL = {
     leyendas: {
       'Steve Jobs': { activo: true, sobre: 'papel', puntos: [[18.162, 75.391], [21.397, 76.432], [25.588, 76.302], [27.5, 72.396], [29.559, 72.005], [30.147, 69.141], [25.662, 68.49], [25.588, 67.708], [24.338, 67.708], [23.971, 68.49], [21.324, 72.005], [20.074, 71.615]], flecha: { x: 10.368, y: 39.583 }, x: 24.154, y: 72.07, w: 11.985, h: 8.724 },
       'Steve Wozniak': { activo: true, sobre: 'papel', puntos: [[26.912, 61.458], [28.309, 62.5], [31.25, 62.5], [32.941, 60.156], [33.824, 59.115], [32.868, 58.594], [31.176, 58.724], [29.412, 58.464], [28.309, 58.333]], flecha: { x: 21.471, y: 31.51 }, x: 30.368, y: 60.416, w: 6.912, h: 4.167 },
-      'Tim Cook': { activo: false, sobre: 'ninguno', puntos: [], flecha: null, x: 0, y: 0, w: 0, h: 0 },
       'Warren Buffett': { activo: false, sobre: 'papel', puntos: [[30, 51.823], [30.294, 52.734], [31.618, 52.344], [33.676, 52.344], [35.147, 53.125], [39.118, 54.427], [40.441, 53.125], [41.176, 51.823], [40.882, 50.651], [40.294, 50.391], [38.088, 50.391], [36.765, 51.042], [33.824, 50], [31.471, 50.521]], flecha: { x: 33.088, y: 24.479 }, x: 35.588, y: 52.213, w: 11.176, h: 4.427 },
       'Carlos Silva': { activo: true, nuncaFlecha: true, sobre: 'ninguno', puntos: [], flecha: { x: 50, y: 23.958 }, x: 0, y: 0, w: 0, h: 0 },
       'Walt Disney': { activo: true, sobre: 'papel', puntos: [[73.382, 63.932], [73.382, 64.714], [75.882, 64.714], [75.882, 65.234], [78.529, 65.234], [78.529, 64.062], [78.088, 63.021], [77.059, 62.24], [73.676, 63.411]], flecha: { x: 80, y: 32.292 }, x: 75.956, y: 63.737, w: 5.147, h: 2.994 },
@@ -69,6 +70,7 @@
   const CSS = `
 #mesa-atrezo{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible}
 #mesa-atrezo .atrezo{position:absolute;width:auto;transform:translate(-50%,-100%);image-rendering:pixelated;pointer-events:none;user-select:none;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.45))}
+#mesa-atrezo .atrezo.atrezo-parche{transform:none;filter:none;image-rendering:auto}
 #papel-halos{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:visible}
 #papel-halos svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;display:block}
 #papel-halos .consejero-marker{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;transform:translate(-50%,-100%);pointer-events:none;color:inherit}
@@ -80,6 +82,11 @@
 #papel-halos .consejero-ranking .ranking-ahora{font-weight:600;font-size:10px;line-height:1.25;letter-spacing:.01em;max-width:100%;width:100%;margin-top:2px;overflow:hidden;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;opacity:.9}
 #papel-halos .consejero-ranking .ranking-ahora.is-ultimo{opacity:.55}
 #papel-halos .consejero-ranking .ranking-mision{font-weight:600;font-size:9px;line-height:1.3;letter-spacing:.01em;max-width:100%;width:100%;margin-top:2px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;opacity:.95}
+#papel-halos .consejero-ranking[data-cierre=en-curso]{color:#ffd60a;border-color:#ffd60a}
+#papel-halos .consejero-ranking[data-cierre=hecha]{color:#3ddc84;border-color:#3ddc84}
+#papel-halos .consejero-ranking[data-cierre=abierta]{color:#e23d3d;border-color:#e23d3d}
+#papel-halos .consejero-ranking .ranking-estado{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font:800 8px/1.2 "Press Start 2P",ui-monospace,monospace;letter-spacing:.04em;flex:0 0 auto}
+#papel-halos .consejero-ranking .ranking-estado::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 4px currentColor;flex:0 0 auto}
 #papel-halos .consejero-ranking{cursor:default}
 #papel-halos .consejero-ranking.is-detalle{border-width:2px;box-shadow:3px 3px 0 #000,0 0 0 1px #ffd75e}
 #papel-halos .consejero-ranking .ranking-mac{width:auto;padding:0 5px;font:700 9px/18px "Press Start 2P",ui-monospace,monospace;margin-left:4px}
@@ -136,6 +143,8 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
 .consejo-globo ol.gp-abc .txt{color:#f3e6c4;word-break:break-word}
 .consejo-globo ol.gp-abc .txt.vacio{color:#9a8b6a;font-style:italic}
 .consejo-globo.globo-proyectos .gp-firma{display:block;margin-top:2px;font:600 9px/1.2 system-ui,-apple-system,sans-serif;color:#9a8b6a;letter-spacing:.02em}
+.consejo-globo.globo-proyectos .gp-elegida-marca{display:block;margin-top:2px;font:700 9px/1.2 system-ui,-apple-system,sans-serif;color:#2f7d32;letter-spacing:.02em}
+.consejo-globo.globo-proyectos li.gp-elegida .letra{color:#2f7d32}
 .consejo-globo .gp-vacio{margin:0;color:#9a8b6a}
 .consejo-globo .consejero-ranking-globo{display:block;margin-top:4px;font:700 10px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;color:inherit;opacity:.95}
 .consejo-globo .consejero-desglose-globo{display:block;margin-top:3px;font:600 9px/1.25 system-ui,-apple-system,sans-serif;color:#f3e6c4;opacity:.92}
@@ -392,6 +401,10 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const vivo = latidoVigenteDe(entrada, ahoraS);
         s.proyecto = nombre ? { nombre: nombre.length > 60 ? (nombre.slice(0, 59).replace(/[\s·,;:.\-–—]+$/u, '') + '…') : nombre, vigente: vivo } : { nombre: null, vigente: false };
         s.estado = vivo ? 'trabajando' : 'libre';
+        const textoLatido = entrada ? String(entrada.mision || '').replace(/\s+/g, ' ').trim() : '';
+        const tieneMision = !!(textoLatido || (entrada && entrada.encargo));
+        s.cierre = vivo ? 'en-curso' : (tieneMision ? (entrada.modo === 'trabajando' ? 'abierta' : 'hecha') : ((s.ultimo && Number(s.ultimo.fin) > 0) ? 'hecha' : ''));
+        s.ultimaMision = !vivo && textoLatido ? textoLatido : '';
         const frase = vivo ? String((entrada && entrada.mision) || '').replace(/\s+/g, ' ').trim() : '';
         s.frase = frase || null;
         if (vivo) {
@@ -475,6 +488,13 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
     const corto = ref && /#\d+/.test(ref) ? ref.match(/#\d+/)[0] : ref;
     return (corto && t) ? (corto + ' · ' + t) : (t || corto);
   }
+  /* Estado de la última misión: lo calcula el servidor (cierreMision) y el latido en vivo lo renueva en aplicarLatido. */
+  function cierreDe(silla) {
+    if (!silla) return '';
+    if (silla.cierre === 'en-curso' || silla.cierre === 'hecha' || silla.cierre === 'abierta') return silla.cierre;
+    if (silla.estado === 'trabajando') return 'en-curso';
+    return silla.ultimo && Number(silla.ultimo.fin) > 0 ? 'hecha' : '';
+  }
   function llevaHalo() { return false; }
   function flechaSvg(puesto) {
     const n = (puesto && Number(puesto) >= 1) ? String(puesto) : '';
@@ -548,14 +568,14 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
    * flechas), debajo de las cajas y sin capturar clics. t1296u: manzana y
    * Mickey suben hasta los apuntes de Woz y de Disney (antes parecían de
    * Jobs y de Lucas). */
-  const ATREZO = {
-    leyendas: [
-      { id: 'lampara', persona: 'Steve Jobs', src: 'assets/atrezo/lampara.png', cx: 19.5, base: 72, alto: 16, alt: 'Lámpara de Pixar (Luxo Jr.)' },
-      { id: 'manzana', persona: 'Steve Wozniak', src: 'assets/atrezo/manzana.png', cx: 29.5, base: 60.5, alto: 7, alt: 'Manzana de Apple de colores' },
-      { id: 'mickey', persona: 'Walt Disney', src: 'assets/atrezo/mickey.png', cx: 76.5, base: 66.5, alto: 12, alt: 'Mickey Mouse' },
-    ],
-  };
-  const ATREZO_V = '20261112-r179';
+  /* t1294u + Carlos 10-dic-2026: el atrezo de las mesas son los GADGETS de cada consejero (lámpara, manzana,
+   * Mickey, radio Braun, sable de luz; Tesla, DGX, portátil, iPod, Buzz Lightyear). El arte va sin ellos y
+   * cada uno sale SOLO si está encendido en el menú oculto de la H (assets/consejo-gadgets.js): por defecto OFF.
+   * Sprites por su base (como las flechas) y parches del arte original en % del arte; sin capturar clics. */
+  function gadgetsLib() { return root.ConsejoGadgets || null; }
+  function placasVisibles() {
+    try { return !!(root.CouncilCabecera && root.CouncilCabecera.placasVisibles && root.CouncilCabecera.placasVisibles()); } catch (e) { return false; }
+  }
   function pintarAtrezo() {
     const d = doc(); const stage = escena(); if (!d || !stage) return;
     let c = d.getElementById('mesa-atrezo');
@@ -566,22 +586,33 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
     }
     ajustarCapa(c);
     const gen = genActual();
-    if (c.getAttribute('data-gen') === gen && c.childElementCount === (ATREZO[gen] || []).length) return;
+    const G = gadgetsLib();
+    const lista = G ? G.visibles(gen, G.estado, { placas: gen === 'coetaneos' && placasVisibles() }) : [];
+    const firma = gen + ':' + lista.map((a) => a.id).join(',');
+    if (c.getAttribute('data-firma') === firma) return;
+    c.setAttribute('data-firma', firma);
     c.setAttribute('data-gen', gen);
     c.replaceChildren();
-    (ATREZO[gen] || []).forEach((a) => {
+    lista.forEach((a) => {
       const img = d.createElement('img');
-      img.className = 'atrezo atrezo-' + a.id;
-      img.src = a.src + '?v=' + ATREZO_V;
-      img.alt = a.alt;
+      img.className = 'atrezo atrezo-' + a.id + (a.tipo === 'parche' ? ' atrezo-parche' : '');
+      img.src = a.src + '?v=' + (G.V || '1');
+      img.alt = a.nombre;
       img.setAttribute('data-persona', a.persona);
+      img.setAttribute('data-gadget', a.id);
       img.draggable = false;
-      img.style.left = a.cx + '%';
-      img.style.top = a.base + '%';
-      img.style.height = a.alto + '%';
+      if (a.tipo === 'parche') {
+        img.style.left = a.x + '%'; img.style.top = a.y + '%';
+        img.style.width = a.w + '%'; img.style.height = a.h + '%';
+      } else {
+        img.style.left = a.cx + '%';
+        img.style.top = a.base + '%';
+        img.style.height = a.alto + '%';
+      }
       c.appendChild(img);
     });
   }
+  try { root.addEventListener && root.addEventListener('consejo-gadgets', () => { try { pintarAtrezo(); } catch (e) {} }); } catch (e) {}
   function puntosDe(p) {
     return (p && Array.isArray(p.puntos) && p.puntos.length >= 3) ? p.puntos : [];
   }
@@ -646,7 +677,17 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const elegida = pos > 0 ? misiones[pos - 1] : null;
         const det = enDetalle(persona);
         if (det) lab.classList.add('is-detalle');
-        const frase = elegida ? textoMision(elegida) : (det ? 'Sin misiones hoy' : fraseMisionDe(silla));
+        let frase = elegida ? textoMision(elegida) : (det ? 'Sin misiones hoy' : fraseMisionDe(silla));
+        /* Última misión a la vista aunque no esté en curso: «Última: …» (si la línea de arriba ya la dice, no se repite). */
+        const cierre = sinAgente ? '' : cierreDe(silla);
+        if (!frase && !det && !sinAgente && !/^Última:/.test(actual.texto)) {
+          const u = String((silla && (silla.ultimaMision || (silla.ultimo && silla.ultimo.titulo))) || '').replace(/\s+/g, ' ').trim();
+          if (u) frase = 'Última: ' + u;
+        }
+        if (cierre && CIERRES[cierre]) {
+          lab.setAttribute('data-cierre', cierre);
+          lab.classList.add('cierre-' + cierre);
+        } else { lab.setAttribute('data-cierre', 'neutro'); }
         if (elegida) {
           lab.classList.add('is-mision-elegida');
           lab.setAttribute('data-mision-pos', String(pos));
@@ -661,6 +702,12 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
           mis.textContent = frase;
           mis.title = frase;
           lab.appendChild(mis);
+        }
+        if (cierre && CIERRES[cierre]) {
+          const est = d.createElement('span');
+          est.className = 'ranking-estado';
+          est.textContent = CIERRES[cierre].texto;
+          lab.appendChild(est);
         }
         const fila = d.createElement('span');
         fila.className = 'ranking-fila';
@@ -713,7 +760,7 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         const ahoraTit = (elegida ? ('Misión ' + pos + ' de ' + nMis) : actual.texto) + ' · ';
         const fraseTit = frase ? (frase + ' · ') : '';
         lab.title = det ? (nomTit + ahoraTit + fraseTit + 'Clic en ' + persona + ' o × para volver al resumen') : (nomTit + ahoraTit + fraseTit + 'Clic en ' + persona + ' para ver el detalle de sus misiones');
-        lab.setAttribute('aria-label', nomTit + ahoraTit + fraseTit + (cifra.textContent) + ' misiones de hoy de ' + persona);
+        lab.setAttribute('aria-label', nomTit + ahoraTit + fraseTit + (cierre && CIERRES[cierre] ? 'Estado: ' + CIERRES[cierre].texto.toLowerCase() + ' · ' : '') + (cifra.textContent) + ' misiones de hoy de ' + persona);
         /* t1294u: la caja no reacciona al clic (ni abre el Mac): solo sus botones. */
         lab.addEventListener('click', (e) => { e.stopPropagation(); });
         cromarCaja(lab, persona);
@@ -1209,6 +1256,15 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
         f.textContent = firma;
         txt.appendChild(f);
       }
+      /* Calendario de Win95 (pt1586u): la mejora que Carlos eligió lleva su marca, hasta que el titular reescriba ese hueco. */
+      const eleg = proy.elegida;
+      if (eleg && eleg.letra === letra && Number(eleg.actualizado) >= Number((proy.firmas && proy.firmas[letra] && proy.firmas[letra].actualizado) || 0)) {
+        li.classList.add('gp-elegida');
+        const m = d.createElement('span');
+        m.className = 'gp-elegida-marca';
+        m.textContent = '✓ elegida por Carlos' + (eleg.actualizado ? ' · ' + horaFirma(eleg.actualizado) : '');
+        txt.appendChild(m);
+      }
       li.append(lab, txt);
       ol.appendChild(li);
     });
@@ -1577,5 +1633,5 @@ html.misiones-off #papel-halos .consejero-marker,html.misiones-off #papel-halos 
   if (doc() && doc().readyState === 'loading') doc().addEventListener('DOMContentLoaded', arrancar);
   else arrancar();
 
-  root.CouncilGlobo = { cargar, pintarHalos, mostrar, ocultar, sillaDe, mapaEstados, estadoDe, proyectosDe, proyectoDe, proyectoActualDe, fraseMisionDe, cargarLatido, aplicarLatido, pasoProyecto, pasoMision, alternarDetalle, misionesDe, ponerMisiones, alternarMisiones, abrirCaja, cerrarCaja, repartirCajas, mostrarCarlosPersistente };
+  root.CouncilGlobo = { cierreDe, CIERRES, cargar, pintarHalos, mostrar, ocultar, sillaDe, mapaEstados, estadoDe, proyectosDe, proyectoDe, proyectoActualDe, fraseMisionDe, cargarLatido, aplicarLatido, pasoProyecto, pasoMision, alternarDetalle, misionesDe, ponerMisiones, alternarMisiones, abrirCaja, cerrarCaja, repartirCajas, mostrarCarlosPersistente };
 })(typeof window !== 'undefined' ? window : globalThis);

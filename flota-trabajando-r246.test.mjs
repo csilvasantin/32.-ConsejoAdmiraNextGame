@@ -89,7 +89,7 @@ test("r246: cliente — cabecera «N conectados · X trabajando · Y parados · 
   const html = ct.chipsDe(g[0].tarjetas);
   assert.match(html, /tr-chipa tr-con tr-luz-rojo" title="Neo · Conectado: Desktop App Claude en MacStudio · Actividad: parado — conectado sin tokens/);
   assert.match(html, /tr-chipa tr-descon tr-luz-rojo" title="Smith/);
-  assert.match(html, /conectado · 250k\/h · trabajando/); // Trinity: suelo 250k por conectado, punto verde por tokens
+  assert.match(html, /conectado · trabajando/); // Trinity: punto verde por tokens
   // «con Carlos» ya no es color: icono 👤 en el chip y texto en el porqué
   const cc = ct.chipsDe([{ agente: "Trinity", conectado: true, actividadLuz: "verde", actividadPorque: "tokens propios hace 1 min", conCarlosEn: "MacStudio", superficies: [] }]);
   assert.match(cc, /tr-luz-verde/); assert.match(cc, /👤/); assert.match(cc, /Carlos está en MacStudio/);

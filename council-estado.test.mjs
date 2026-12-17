@@ -29,7 +29,7 @@ test('ficha: estado, desde, deepagent·máquina y último latido reales', () => 
 test('sin dato → «sin datos»; sin agente → lo dice', () => {
   const nada = E.ficha(null, NOW);
   assert.ok(nada.filas.every(([, v]) => v === 'sin datos'));
-  const cook = E.ficha({ persona: 'Tim Cook', enlazado: false, estado: null }, NOW);
+  const cook = E.ficha({ persona: 'Howard Schultz', enlazado: false, estado: null }, NOW);
   assert.match(cook.filas[0][1], /sin agente enlazado/);
   const sinLatido = E.ficha({ ...elon, ultimo_latido: null }, NOW);
   assert.equal(sinLatido.filas.find(x => x[0] === 'Último latido')[1], 'sin datos');
@@ -115,10 +115,10 @@ test('contornos: cada silueta recibe data-estado-color según su silla', async (
   const mesa = { leyendas: [
     { persona: 'Walt Disney', enlazado: true, estado: 'working' },
     { persona: 'Steve Wozniak', enlazado: true, estado: 'idle' },
-    { persona: 'Tim Cook', enlazado: false, estado: null }] };
+    { persona: 'Howard Schultz', enlazado: false, estado: null }] };
   await E.cargar(true, async () => ({ ok: true, json: async () => ({ ok: true, mesa }) }));
   const mk = p => { const a = { 'data-persona': p }; return { a, getAttribute: k => a[k] ?? null, setAttribute: (k, v) => { a[k] = String(v); } }; };
-  const els = ['Walt Disney', 'Steve Wozniak', 'Tim Cook', 'Nadie Nuevo'].map(mk);
+  const els = ['Walt Disney', 'Steve Wozniak', 'Howard Schultz', 'Nadie Nuevo'].map(mk);
   const doc = {
     getElementById: id => id === 'body-hotspots' ? { querySelectorAll: () => els } : (id === 'estado-css' ? {} : null),
     head: { appendChild() {} }

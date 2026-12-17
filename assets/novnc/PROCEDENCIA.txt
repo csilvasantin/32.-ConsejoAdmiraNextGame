@@ -1,0 +1,1 @@
+noVNC 1.7.0 (npm @novnc/novnc), sin cambios. Licencia MPL-2.0 (ver LICENSE.txt). Lo usa assets/win95-omarchy-vivo.js.

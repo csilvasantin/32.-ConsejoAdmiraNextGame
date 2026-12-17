@@ -4,8 +4,10 @@
  */
 import {
   FLEET, VIDA, esPublico, verificar, emitir, cookieDe, cookieFuera, leerCookie,
-  secretoValido, sha256hex, igual, rutaSegura,
+  secretoValido, sha256hex, igual, rutaSegura, dispositivoPuede,
 } from './_puerta.js';
+import { verificarPase, destinoDe, invitadoPuede } from './_invitado.js';
+import { leerDispositivos, sujetoDe, vigente, PCS_DISPOSITIVO } from './_dispositivos.js';
 import { emitirSesion, cookieSesion } from '../chat-hilo-lib.mjs';
 
 const SIN_CACHE = { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
@@ -37,6 +39,15 @@ function mismoOrigen(request, url) {
   return (request.headers.get('Origin') || '') === url.origin;
 }
 
+const CANJE_COOKIE = '__Host-admira_canje';
+function leerCookieNombre(request, nombre) {
+  for (const parte of String(request.headers.get('Cookie') || '').split(';')) {
+    const i = parte.indexOf('=');
+    if (i > 0 && parte.slice(0, i).trim() === nombre) return parte.slice(i + 1).trim();
+  }
+  return '';
+}
+
 async function puerta(context, url, secreto) {
   const { request, env } = context;
   const ruta = url.pathname;
@@ -60,6 +71,41 @@ async function puerta(context, url, secreto) {
     const headers = { 'Set-Cookie': cookieDe(c.valor, c.maxAge) };
     const chat = await emitirSesion(env, email);
     const res = json({ ok: true, tipo: 'persona' }, 200, headers);
+    if (chat) res.headers.append('Set-Cookie', cookieSesion(chat.valor, Math.floor((chat.exp - Date.now()) / 1000)));
+    return res;
+  }
+  if (ruta === '/puerta/canje') {
+    // Login sin relay (Carlos, 16-dic-2026: «no podemos depender de equipos, por eso lo tenemos todo en Cloudflare»).
+    // El Worker admira-auth-edge canjea el código de Google en /auth/handoff y deja un vale de un solo uso
+    // en la cookie HttpOnly __Host-admira_canje. Aquí se cambia ese vale, servidor a servidor, por la cookie
+    // de www __Host-admira_puerta (tipo persona). No interviene ningún equipo de la flota.
+    if (!/^(GET|HEAD)$/.test(request.method)) return json({ ok: false, error: 'method' }, 405, { Allow: 'GET, HEAD' });
+    const vale = leerCookieNombre(request, CANJE_COOKIE);
+    const fuera = CANJE_COOKIE + '=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+    const fallo = () => new Response(null, { status: 303, headers: { Location: '/?acceso=reintentar', 'Set-Cookie': fuera, ...SIN_CACHE } });
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(vale)) return fallo();
+    let d = null;
+    try {
+      // 16-dic-2026 (#8279): un fetch de Pages a su propia zona va directo al origen y se salta la
+      // ruta del Worker (comprobado con wrangler tail: nunca llegaba). Por eso se usa el service
+      // binding AUTH_EDGE (Pages → admira-auth-edge); el fetch público queda solo de reserva.
+      const init = {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: vale }),
+        redirect: 'manual', signal: AbortSignal.timeout(8000),
+      };
+      const destinoCanje = 'https://www.admira.live/auth/handoff/canje';
+      const r = env.AUTH_EDGE && typeof env.AUTH_EDGE.fetch === 'function'
+        ? await env.AUTH_EDGE.fetch(destinoCanje, init)
+        : await fetch(destinoCanje, init);
+      d = r.ok ? await r.json() : null;
+    } catch (_) { return fallo(); }
+    const email = d && typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+$/.test(email)) return fallo();
+    const c = await emitir(secreto, 'persona', email);
+    const destino = rutaSegura(typeof d.returnPath === 'string' ? d.returnPath : '/');
+    const res = new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
+    res.headers.append('Set-Cookie', fuera);
+    const chat = await emitirSesion(env, email);
     if (chat) res.headers.append('Set-Cookie', cookieSesion(chat.valor, Math.floor((chat.exp - Date.now()) / 1000)));
     return res;
   }
@@ -89,6 +135,35 @@ async function puerta(context, url, secreto) {
     const c = await emitir(secreto, 'kiosco', 'kiosco-' + (n + 1));
     return new Response(null, { status: 303, headers: { Location: rutaSegura(url.searchParams.get('a')), 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
   }
+  if (ruta === '/puerta/invitado') {
+    // Pase de invitado de los enlaces de admiranext.com (8-dic-2026): GET con el pase firmado en p=. El pase se canjea
+    // por una cookie de solo lectura de Win95 y la respuesta redirige a una ruta FIJA sin el pase en la URL.
+    if (!/^(GET|HEAD)$/.test(request.method)) return json({ ok: false, error: 'method' }, 405, { Allow: 'GET, HEAD' });
+    const p = url.searchParams.get('p') || '';
+    const d = await verificarPase(p, env);
+    if (!d) return new Response('Pase de invitado no válido o caducado\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
+    const c = await emitir(secreto, 'invitado', 'win95-' + d.skin);
+    // La cookie nunca vive más que el pase.
+    const maxAge = Math.max(0, Math.min(c.maxAge, d.exp - Math.floor(Date.now() / 1000)));
+    return new Response(null, { status: 303, headers: { Location: destinoDe(d.skin), 'Set-Cookie': cookieDe(c.valor, maxAge), ...SIN_CACHE } });
+  }
+  if (ruta === '/puerta/dispositivo') {
+    // Entrada de un AdmiraNeXT con su llave de dispositivo (t1306u). POST con la llave en el CUERPO (nunca en la URL).
+    if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405, { Allow: 'POST' });
+    const texto = await request.text();
+    if (texto.length > 2048) return json({ ok: false, error: 'cuerpo' }, 413);
+    let campos = {};
+    if (/json/i.test(request.headers.get('Content-Type') || '')) { try { campos = JSON.parse(texto) || {}; } catch (_) { campos = {}; } }
+    else campos = Object.fromEntries(new URLSearchParams(texto));
+    const pc = String(campos.pc || ''), k = String(campos.k || '');
+    const reg = PCS_DISPOSITIVO.includes(pc) ? (await leerDispositivos(env))[pc] : null;
+    const h = k.length >= 32 && k.length <= 256 ? await sha256hex(k) : '';
+    if (!reg || !h || !igual(reg.h, h)) return new Response('Llave de dispositivo no válida\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
+    const c = await emitir(secreto, 'dispositivo', sujetoDe(pc, reg.gen));
+    const a = String(campos.a || '/windows95/');
+    const destino = /^\/windows95(?:\/|\?|$)/.test(a) && rutaSegura(a) === a ? a : '/windows95/';
+    return new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
+  }
   if (ruta === '/puerta/salir') {
     const h = { Location: '/', 'Set-Cookie': cookieFuera(), ...SIN_CACHE };
     const res = new Response(null, { status: 303, headers: h });
@@ -96,7 +171,8 @@ async function puerta(context, url, secreto) {
     return res;
   }
   if (ruta === '/puerta/estado') {
-    const d = await verificar(secreto, leerCookie(request));
+    const d = await verificar(secreto, leerCookie(request), undefined, { dispositivo: true, invitado: true });
+    if (d && d.t === 'dispositivo' && !(await vigente(env, d))) return json({ ok: false });
     return json(d ? { ok: true, tipo: d.t, hasta: d.x } : { ok: false });
   }
   return json({ ok: false, error: 'no encontrado' }, 404);
@@ -134,7 +210,15 @@ export async function onRequest(context) {
   // Sin secreto la puerta no abre (falla cerrada): nunca se sirve el sitio sin comprobar.
   if (!secretoValido(secreto)) return new Response('admira.live · puerta sin configurar\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   const ahora = Math.floor(Date.now() / 1000);
-  const d = await verificar(secreto, leerCookie(request), ahora);
+  let d = await verificar(secreto, leerCookie(request), ahora, { dispositivo: true, invitado: true });
+  if (d && d.t === 'dispositivo') {
+    // Cookie de dispositivo: solo lo que necesita el hackeo de Win95, y solo si su equipo sigue dado de alta (revocable).
+    if (!dispositivoPuede(url.pathname, request.method) || !(await vigente(env, d))) d = null;
+  }
+  if (d && d.t === 'invitado') {
+    // Cookie de invitado (pase de admiranext.com): solo lectura de Win95 con sus cinco skins; nada más.
+    if (!invitadoPuede(url.pathname, request.method, url.search)) d = null;
+  }
   if (!d) {
     if (quierePagina(request, url.pathname)) {
       const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
@@ -142,10 +226,13 @@ export async function onRequest(context) {
     }
     return new Response('Acceso restringido\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   }
-  const res = privada(await context.next());
+  const base = await context.next();
+  // WebSocket ya aceptado (101, p. ej. /api/win95/omarchy): se devuelve tal cual; reenvolverlo podría perder el socket.
+  if (base.status === 101) return base;
+  const res = privada(base);
   // Renovación deslizante: a mitad de vida se reemite (sin pasar nunca del tope desde el login).
   const vida = VIDA[d.t];
-  if (d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {
+  if (d.t !== 'invitado' && d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {   // el invitado no se renueva: nunca vive más que su pase
     const c = await emitir(secreto, d.t, d.s, d.i, ahora);
     if (c.maxAge > 0) res.headers.append('Set-Cookie', cookieDe(c.valor, c.maxAge));
   }

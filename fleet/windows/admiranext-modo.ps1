@@ -2,7 +2,9 @@
 #
 #   admiranext-modo.ps1 -Modo kiosko   [-Pc 01..05] [-DryRun] [-EsperaArranque]
 #   admiranext-modo.ps1 -Modo trabajo  [-Pc 01..05] [-DryRun] [-EsperaArranque]
+#   admiranext-modo.ps1 -Modo desarrollo [-Pc 01..05] [-DryRun] [-EsperaArranque]   (Carlos t1318u, 11-12-2026; ver DESARROLLO abajo)
 #   admiranext-modo.ps1 -Modo hackeo   [-Pc 01..05] [-Velocidad 1|10|50|100|1000] [-Guion intrusion|codigo] [-Proyecto clave] [-DryRun]   (emulador de hackeo, Carlos t500u; se para con -Modo trabajo|kiosko)
+#   admiranext-modo.ps1 -Modo win95    [-Pc 01..05] (solo despierta monitores y abre Win95 con la llave de dispositivo; no coloca ni minimiza nada)
 #   admiranext-modo.ps1 -Modo estado   (solo informa: monitores y ventanas, no toca nada)
 #
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
@@ -15,6 +17,16 @@
 #   Dos monitores (02, 04)  -> Chrome en el monitor DERECHO (area de trabajo completa);
 #       monitor IZQUIERDO partido en dos: Grok Bot a la izquierda + app a la derecha
 #       02: Claude con Neo | 04: Codex (ChatGPT) con Oraculo.
+#
+# DESARROLLO (t1318u, 11-12-2026): «vuelve todo» al reparto de trabajo con el navegador fijo por equipo.
+#   Ultrawide (01, 03, 05) -> igual que TRABAJO: Grok Bot | Chrome (centro ancho, 25/50/25) | app LLM (Codex/Claude).
+#   Dos monitores (02, 04) -> monitor IZQUIERDO: Grok Bot (mitad izq.) + app LLM (mitad der.);
+#       monitor DERECHO: una ventana propia de Chrome (perfil normal, NO kiosko: pestañas y barra siguen ahi con F11)
+#       a pantalla completa con 02 = admira.live/consumos y 04 = Hackeo de Win95 (/windows95/?pc=04&abrir=hackeo: lanzador con los 01-05 y todos los proyectos,
+#       con la llave de dispositivo). Sobrescribible en modo.json: {"desarrollo":{"02":"/consumos","04":"/windows95/..."}}
+#       (solo rutas de www.admira.live). La ventana se recuerda (backup\desarrollo-ventana-PC.json) y se reutiliza.
+#   Se guarda como ultimo modo (el arranque lo repite). Se sale con -Modo trabajo / kiosko: la ventana de desarrollo
+#   NO se cierra (es un Chrome normal); trabajo vuelve a poner el Chrome de trabajo a la derecha.
 #
 # HACKEO (t500u): abre en Chrome (perfil propio chrome-hackeo; kiosko en el monitor derecho de 02/04, ventana --app en la zona central de las ultrawide) el emulador de hackeo de AdmiraNeXT
 #           (C:\ProgramData\AdmiraNeXT\hackeo\hackeo.html: codigo que se escribe solo, verde sobre negro, todo inventado).
@@ -36,16 +48,18 @@
 # Las ventanas de Ojos remotos (Chrome "Ojos ...") y los terminales de los agentes en trabajo no se tocan; en kiosko los terminales se minimizan.
 # Reglas: nunca toca el raton ni el cursor (jamas cursor:none), no cierra ni borra nada, no roba el foco
 # (SWP_NOACTIVATE / SW_SHOWMINNOACTIVE; solo los lanzamientos de apps que faltan pueden coger el foco).
+# Despertar monitores (t1312u): kiosko, trabajo y hackeo encienden las pantallas apagadas antes de colocar nada y dejan el apagado automatico de pantalla (corriente) en «nunca».
 # Se puede invocar por SSH o desde una tarea: si no corre en la sesion de consola, se relanza en ella.
 # Salida: una ultima linea JSON (y, con -Salida, el mismo JSON en ese fichero). Sin secretos.
 param(
-  [ValidateSet('kiosko','trabajo','hackeo','estado')][string]$Modo = 'estado',
+  [ValidateSet('kiosko','trabajo','desarrollo','hackeo','win95','estado')][string]$Modo = 'estado',
   [string]$Pc = '',
   [ValidateSet(1,10,50,100,1000)][int]$Velocidad = 1,            # hackeo: ritmo de tecleo (x1..x1000)
   [ValidateSet('intrusion','codigo')][string]$Guion = 'intrusion', # hackeo: intrusion (registro + volcado) o solo codigo
   [ValidatePattern('^([a-z][a-z0-9]{1,23})?$')][string]$Proyecto = '', # hackeo: codigo de ESTE proyecto (por defecto 01 studio, 02 store, 03 tv, 04 app, 05 biz: nunca el mismo)
   [switch]$DryRun,
   [switch]$EsperaArranque,
+  [switch]$Hackeo,                                                 # desarrollo + codigo del hackeo de ESTE PC (t1320u, lo usa hackeo-escucha.ps1)
   [string]$Salida = ''
 )
 $ErrorActionPreference = 'Continue'
@@ -117,6 +131,15 @@ public static class AM {
   public static void Arriba(IntPtr h) { SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
   public static bool Cerrar(IntPtr h) { return PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   public static bool Zoomed(IntPtr h) { return IsZoomed(h); }
+  [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+  public static bool Existe(IntPtr h) { return IsWindow(h); }
+  // Chrome a pantalla completa (F11) quita WS_CAPTION y WS_THICKFRAME de su ventana.
+  public static bool SinMarco(IntPtr h) { int st = GetWindowLong(h, -16); return (st & 0x00C00000) == 0 && (st & 0x00040000) == 0; }
+  // F11 a la ventana SIN activarla (cola de mensajes de Chrome: no roba el foco, no teclea en otra app).
+  public static void F11(IntPtr h) {
+    PostMessage(h, 0x0100, new IntPtr(0x7A), new IntPtr(0x00570001));
+    PostMessage(h, 0x0101, new IntPtr(0x7A), new IntPtr(unchecked((int)0xC0570001)));
+  }
   public static bool Iconic(IntPtr h) { return IsIconic(h); }
   // Rectangulo visible real (sin los bordes invisibles de Windows 10/11): l,t,r,b
   public static int[] Visible(IntPtr h) {
@@ -165,19 +188,87 @@ if ($mia -ne $consola -and -not $Salida) {
   $ex = Get-CimInstance Win32_Process -Filter "Name='explorer.exe'" | Where-Object { $_.SessionId -eq $consola } | Select-Object -First 1
   if (-not $ex) { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'nadie ha iniciado sesion en la pantalla' } }
   $u = (Invoke-CimMethod -InputObject $ex -MethodName GetOwner).User
+  if (-not $u) {
+    # Sin privilegios de administrador GetOwner no puede leer el explorer de OTRO usuario (devuelve vacio): se pregunta a la sesion (t1312u, AdmiraNeXT05).
+    try {
+      $w = Add-Type -Name WTSq -Namespace AdmiraNeXT -PassThru -MemberDefinition '[DllImport("wtsapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool WTSQuerySessionInformation(IntPtr h, int sid, int cls, out IntPtr buf, out int len); [DllImport("wtsapi32.dll")] public static extern void WTSFreeMemory(IntPtr p);'
+      $buf = [IntPtr]::Zero; $len = 0
+      if ($w::WTSQuerySessionInformation([IntPtr]::Zero, [int]$consola, 5, [ref]$buf, [ref]$len)) { $u = [Runtime.InteropServices.Marshal]::PtrToStringUni($buf); $w::WTSFreeMemory($buf) }
+    } catch { }
+  }
+  if (-not $u) { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'no se pudo saber quien esta en la pantalla' } }
   $tmp = 'C:\Users\Public\modo-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.json'
   $tn = 'AdmiraNeXT-Modo'
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
-  $args2 = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' })
+  $args2 = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' }) + $(if ($Hackeo) { ' -Hackeo' } else { '' })
   $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $args2
   $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$u" -LogonType Interactive -RunLevel Highest
-  Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force | Out-Null
+  try { Register-ScheduledTask -TaskName $tn -Action $a -Principal $p -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) -Force -ErrorAction Stop | Out-Null }
+  catch { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = ('no hay permisos de administrador para lanzar en la sesion de ' + $u + ' (esta orden corre en otra sesion): hay que lanzarlo desde esa sesion') } }
   Start-ScheduledTask -TaskName $tn
   for ($i = 0; $i -lt 800 -and -not (Test-Path $tmp); $i++) { Start-Sleep -Milliseconds 300 }
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
   if (Test-Path $tmp) { $t = Get-Content $tmp -Raw; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; Write-Output $t.Trim(); exit 0 }
   Write-Output (@{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'la tarea en la sesion de consola no respondio' } | ConvertTo-Json -Compress); exit 1
 }
+
+# ---- DESPERTAR MONITORES (Carlos t1312u): kiosko, trabajo y hackeo encienden las pantallas si estan apagadas o en reposo ----
+# Orden de encendido (SC_MONITORPOWER -1) + reinicio del temporizador de inactividad de la pantalla (ES_DISPLAY_REQUIRED, sin
+# ES_CONTINUOUS: no deja nada retenido) + un movimiento de raton de 0 px (despierta sin mover el puntero ni coger el foco).
+# Para toda la sesion: tiempo de apagado de pantalla en corriente = 0 (nunca) en el plan activo; el valor anterior se guarda una vez
+# en backup\ y no se vuelve a pisar. Sin ventanas (powercfg sin consola). No toca el player ni el kiosco.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class Despierta {
+  [DllImport("user32.dll", SetLastError = true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr res);
+  [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+  [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint f);
+  public static void Todo() {
+    IntPtr r;
+    SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)(-1), 2, 1500, out r);   // WM_SYSCOMMAND / SC_MONITORPOWER / encender
+    SetThreadExecutionState(0x00000003);                                                     // ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED (solo reinicia el temporizador)
+    mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero);                                              // MOUSEEVENTF_MOVE de 0 px
+  }
+  public static void Apagar() { IntPtr r; SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)2, 2, 1500, out r); }   // solo para pruebas
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [StructLayout(LayoutKind.Sequential)] struct LII { public uint cbSize; public uint dwTime; }
+  [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LII p);
+  public static uint IdleMs() { LII l = new LII(); l.cbSize = (uint)Marshal.SizeOf(typeof(LII)); GetLastInputInfo(ref l); return unchecked((uint)Environment.TickCount - l.dwTime); }
+  // Desarrollo (t1318u): una pulsacion de F24 (tecla que no existe en el teclado ni hace nada) cuenta como actividad para el
+  // salvapantallas del player (Vigilante: 60 min sin entrada -> player). Sin ella, en un equipo sin nadie delante el Vigilante
+  // devolveria el player encima a los pocos segundos de aplicar el modo pedido a distancia.
+  public static void Actividad() { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); }
+}
+'@
+function PowerCfgSinVentana($argumentos) {
+  $pi = New-Object System.Diagnostics.ProcessStartInfo
+  $pi.FileName = (Join-Path $env:SystemRoot 'System32\powercfg.exe')
+  $pi.Arguments = $argumentos
+  $pi.UseShellExecute = $false; $pi.CreateNoWindow = $true; $pi.RedirectStandardOutput = $true; $pi.RedirectStandardError = $true
+  $pr = [System.Diagnostics.Process]::Start($pi)
+  $so = $pr.StandardOutput.ReadToEnd(); [void]$pr.WaitForExit(8000)
+  return $so
+}
+function DespertarMonitores {
+  if ($DryRun -or $Modo -eq 'estado') { return }
+  try {
+    [Despierta]::Todo()
+    $txt = PowerCfgSinVentana '/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE'
+    # Salida de powercfg en cualquier idioma: los dos ultimos valores 0x........ son CA y CC (batería); el primero es CA.
+    $m = [regex]::Matches($txt, '0x([0-9a-fA-F]{8})\s*$', 'Multiline')
+    $ac = if ($m.Count -ge 2) { [Convert]::ToInt64($m[$m.Count - 2].Groups[1].Value, 16) } else { -1 }
+    if ($ac -ne 0) {
+      $bk = 'C:\ProgramData\AdmiraNeXT\backup\pantalla-timeout-' + $Pc + '.txt'
+      if (-not (Test-Path $bk)) { try { [void](New-Item -ItemType Directory -Force -Path (Split-Path $bk)); Set-Content -LiteralPath $bk -Value ("monitor-timeout-ac (segundos) antes de t1312u: " + $ac) -Encoding UTF8 } catch { } }
+      [void](PowerCfgSinVentana '/change monitor-timeout-ac 0')
+      LogLine "PC=$Pc modo=$Modo pantalla: apagado automatico en corriente antes=$ac -> 0 (nunca)"
+    }
+    LogLine "PC=$Pc modo=$Modo monitores despertados"
+    Start-Sleep -Milliseconds 1500   # los monitores dormidos tardan en volver a aparecer en la enumeracion
+  } catch { LogLine ("PC=$Pc despertar monitores: " + $_.Exception.Message) }
+}
+DespertarMonitores
 
 # ---- Monitores (ordenados de izquierda a derecha) ----
 function RecargarMonitores {
@@ -212,8 +303,9 @@ if ($Grupo -eq 'ultrawide' -and $cfg -and $cfg.agente -in 'codex', 'claude', 'ni
 $agenteNombre = @{ '02' = 'Neo'; '04' = 'Oraculo' }[$Pc]
 function GuardarUltimo($m) {
   try {
-    $o = @{ ultimo = $m; t = (Get-Date).ToString('s') }
-    if ($cfg -and $cfg.agente) { $o.agente = [string]$cfg.agente }
+    $o = [ordered]@{}
+    if ($cfg) { foreach ($pr in $cfg.PSObject.Properties) { if ($pr.Name -notin 'ultimo', 't') { $o[$pr.Name] = $pr.Value } } }
+    $o.ultimo = $m; $o.t = (Get-Date).ToString('s')
     $json = $o | ConvertTo-Json -Compress
     [System.IO.File]::WriteAllText($cfgPath, $json, (New-Object System.Text.UTF8Encoding $false))
   } catch { }
@@ -266,6 +358,37 @@ function VentanaLista($v) {
   $r = Rect $v
   return ($r.w -ge 200 -and $r.h -ge 200)
 }
+# WIN95 SIN LOGIN (Carlos t1306u): el Chrome de trabajo entra con la LLAVE DE DISPOSITIVO de este equipo, no con una cuenta.
+#   C:\ProgramData\AdmiraNeXT\dispositivo.key  = llave larga y aleatoria generada EN LOCAL (permisos: solo SYSTEM, Administradores y el
+#   usuario de la sesion; en la nube solo vive su SHA-256 y se revoca por equipo). Se manda UNA vez por POST (cuerpo, nunca la URL) con un
+#   formulario local de un solo uso (%LOCALAPPDATA%\AdmiraNeXT\entrada\, se borra a los segundos) y el servidor devuelve una cookie HttpOnly
+#   de solo lectura que solo abre Win95 + hackeo. Sin llave (o si falla) abre la URL de siempre, que pedira el acceso habitual. Nada se imprime.
+function AbrirWin95([string]$destino = '') {
+  $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+  if (-not $destino) { $destino = "/windows95/?pc=$Pc" }
+  $entrada = $null
+  try {
+    $llave = 'C:\ProgramData\AdmiraNeXT\dispositivo.key'
+    if (Test-Path -LiteralPath $llave) {
+      $k = ([IO.File]::ReadAllText($llave)).Trim()
+      if ($k -match '^[A-Za-z0-9_-]{32,200}$') {
+        $dir = Join-Path $env:LOCALAPPDATA 'AdmiraNeXT\entrada'
+        [void](New-Item -ItemType Directory -Force -Path $dir)
+        Get-ChildItem -LiteralPath $dir -Filter 'entrada-*.html' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        $entrada = Join-Path $dir "entrada-$Pc.html"
+        $html = '<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>AdmiraNeXT</title><body style="background:#008080" onload="document.forms[0].submit()"><form method="post" action="https://www.admira.live/puerta/dispositivo"><input type="hidden" name="pc" value="' + $Pc + '"><input type="hidden" name="k" value="' + $k + '"><input type="hidden" name="a" value="' + $destino.Replace('&', '&amp;') + '"></form></body>'
+        [IO.File]::WriteAllText($entrada, $html, (New-Object Text.UTF8Encoding($false)))
+      }
+    }
+  } catch { $entrada = $null }
+  if ($entrada) {
+    Start-Process -FilePath $chrome -ArgumentList '--new-window', ([Uri]$entrada).AbsoluteUri
+    Start-Sleep -Seconds 8
+    Remove-Item -LiteralPath $entrada -Force -ErrorAction SilentlyContinue
+  } else {
+    Start-Process -FilePath $chrome -ArgumentList '--new-window', ('https://admira.live' + $destino)
+  }
+}
 function LanzarApp($nombre, $patronId) {
   $a = Get-StartApps | Where-Object { $_.Name -eq $nombre -and $_.AppID -match $patronId } | Select-Object -First 1
   if ($a) { Start-Process explorer.exe ('shell:AppsFolder\' + $a.AppID) }
@@ -274,7 +397,7 @@ $lanzadores = @{
   grok   = { if (Test-Path 'C:\Program Files\Grok Bot\Grok Bot.exe') { Start-Process -FilePath 'C:\Program Files\Grok Bot\Grok Bot.exe' } elseif (Test-Path "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe") { Start-Process -FilePath "$env:LOCALAPPDATA\Programs\Grok Bot\Grok Bot.exe" } else { LanzarApp 'Grok Bot' '.' } }
   claude = { LanzarApp 'Claude' '.' }
   codex  = { LanzarApp 'ChatGPT' 'OpenAI\.Codex|com\.openai\.codex' }
-  chrome = { Start-Process -FilePath 'C:\Program Files\Google\Chrome\Application\chrome.exe' -ArgumentList '--new-window', "https://admira.live/windows95/?pc=$Pc" }
+  chrome = { AbrirWin95 }
 }
 function Primera($app) { @(Ventanas | Where-Object { $_.app -eq $app })[0] }
 function Asegurar($app) {
@@ -305,6 +428,8 @@ function Colocar($app, $v, $x, $y, $w, $h, $etq) {
   if (-not $v) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $false; detalle = 'no se encontro la ventana' }); return $false }
   $objetivo = @{ x = $x; y = $y; w = $w; h = $h }
   if ($DryRun) { [void]$informe.Add(@{ app = $app; etiqueta = $etq; ok = $true; simulado = $true; objetivo = $objetivo }); return $true }
+  # Un Chrome que se quedo a pantalla completa (modo desarrollo) sale de ella antes de colocarlo (F11 sin activar).
+  if ($app -eq 'chrome' -and [AM]::SinMarco($v.h)) { [AM]::F11($v.h); Start-Sleep -Milliseconds 900 }
   Restaurar $v
   for ($i = 0; $i -lt 3; $i++) { [void][AM]::Put($v.h, $x, $y, $w, $h); Start-Sleep -Milliseconds 220 }
   $r = Rect $v
@@ -343,6 +468,12 @@ function CerrarHackeo {
 if ($Modo -eq 'estado') {
   $ven = @(Ventanas | ForEach-Object { @{ app = $_.app; titulo = $_.titulo; minimizada = $_.min; rect = (Rect $_) } })
   Salir @{ ok = $true; pc = $Pc; modo = 'estado'; grupo = $Grupo; monitores = @($mons | ForEach-Object { @{ x = $_.x; y = $_.y; w = $_.w; h = $_.h; trabajo = @{ x = $_.wx; y = $_.wy; w = $_.ww; h = $_.wh } } }); ventanas = $ven }
+}
+
+# ---- WIN95 (t1312u): abre Win95 con la llave de dispositivo y nada mas (no coloca, no minimiza, no toca el player) ----
+if ($Modo -eq 'win95') {
+  if (-not $DryRun) { AbrirWin95 }
+  Salir @{ ok = $true; pc = $Pc; modo = 'win95'; simulado = [bool]$DryRun; detalle = 'Win95 abierto con la llave de dispositivo (si existe); sin tocar nada mas' }
 }
 
 # ---- KIOSKO ----
@@ -441,19 +572,135 @@ if ($Modo -eq 'hackeo') {
   Salir @{ ok = $ok; pc = $Pc; modo = 'hackeo'; grupo = $Grupo; simulado = $false; zona = $zonaTxt; proyecto = $Proyecto; velocidad = $Velocidad; guion = $Guion; ventanas = $informe }
 }
 
-# ---- TRABAJO ----
+# ---- TRABAJO / DESARROLLO ----
+$EsDesarrollo = ($Modo -eq 'desarrollo')
 [void](CerrarHackeo)
-Minimizar @('player')
+# DESARROLLO (t1318u): solo se minimizan los players que tapan los monitores del reparto (ultrawide principal, o los dos
+# monitores de 02/04). admira.exe (ventiladores, verticales) y los players de los monitores verticales NO se tocan.
+function MinimizarPlayersDesarrollo {
+  $zona = if ($GrupoEfectivo -eq 'doble') { @($mons) } else { @($mons | Where-Object primario | Select-Object -First 1) }
+  if (-not $zona.Count -or -not $zona[0]) { $zona = @($mons[0]) }
+  foreach ($v in @(Ventanas | Where-Object { $_.app -eq 'player' -and -not $_.min })) {
+    $pn = ''; try { $pn = (Get-Process -Id $v.pid -ErrorAction Stop).ProcessName } catch { }
+    if ($pn -ieq 'admira') { [void]$informe.Add(@{ app = 'player'; etiqueta = $v.titulo + ' (admira.exe: no se toca)'; ok = $true }); continue }
+    $r = Rect $v; $tapa = $false
+    foreach ($m in $zona) {
+      $ix = [math]::Max(0, [math]::Min($r.x + $r.w, $m.x + $m.w) - [math]::Max($r.x, $m.x))
+      $iy = [math]::Max(0, [math]::Min($r.y + $r.h, $m.y + $m.h) - [math]::Max($r.y, $m.y))
+      if ($ix * $iy -ge 0.25 * $m.w * $m.h) { $tapa = $true }
+    }
+    if (-not $tapa) { continue }
+    if (-not $DryRun) { [void][AM]::MinNoActivate($v.h) }
+    [void]$informe.Add(@{ app = 'player'; etiqueta = $v.titulo + ' · minimizado (sigue vivo)'; ok = $true; simulado = [bool]$DryRun })
+  }
+}
+function ActividadDesarrollo {
+  if ($DryRun -or -not $EsDesarrollo) { return }
+  try { if ([Despierta]::IdleMs() -gt 60000) { [Despierta]::Actividad(); LogLine "PC=$Pc modo=desarrollo F24 (actividad para el salvapantallas del player)" } } catch { }
+}
+ActividadDesarrollo
+if ($EsDesarrollo) { MinimizarPlayersDesarrollo } else { Minimizar @('player') }
 if (-not $DryRun -and [AM]::BarraOculta()) { [AM]::MostrarBarra(); $nota += 'la barra de tareas estaba oculta por el kiosko: se ha vuelto a mostrar' }
 # En el equipo de dos monitores, la otra app de agente (Claude en 04, Codex en 02) no debe tapar el reparto.
 $otra = if ($Pc -eq '02') { 'codex' } elseif ($Pc -eq '04') { 'claude' } else { $null }
 if ($otra) { Minimizar @($otra) }
 
+# DESARROLLO (t1318u): en 02 y 04 una ventana propia de Chrome a pantalla completa en el monitor derecho.
+$DestinoDev = ''
+if ($EsDesarrollo) {
+  $DestinoDev = @{ '02' = '/consumos'; '04' = '/windows95/?pc=04&abrir=hackeo' }[$Pc]
+  try {
+    if ($cfg -and $cfg.desarrollo -and $cfg.desarrollo.$Pc) {
+      $x = [string]$cfg.desarrollo.$Pc
+      if ($x -match '^/(?![/\\])[^\s<>"]*$') { $DestinoDev = $x } else { $nota += 'modo.json desarrollo: ruta no valida (solo rutas de www.admira.live); se usa la de siempre' }
+    }
+  } catch { }
+  # Hackeo lanzado desde Win95 (t1320u): el navegador del reparto ensena el codigo del proyecto de ESTE PC (vista «pc» de Win95,
+  # sincronizada con el lanzador; se cierra sola al «Parar los 5»). Ultrawide: columna central. 02/04: monitor derecho a pantalla completa.
+  if ($Hackeo) { $DestinoDev = "/windows95/?pc=$Pc&abrir=hackeo&modo=pc" }
+}
+$script:chDev = $null
+$script:f11Hecho = @{}
+$devFichero = if ($Hackeo) { "C:\ProgramData\AdmiraNeXT\backup\hackeo-ventana-$Pc.json" } else { "C:\ProgramData\AdmiraNeXT\backup\desarrollo-ventana-$Pc.json" }
+function VentanaDesarrollo {
+  try {
+    if (Test-Path $devFichero) {
+      $j = Get-Content $devFichero -Raw | ConvertFrom-Json
+      if ([string]$j.destino -eq $DestinoDev) {
+        $hv = [int64]$j.hwnd
+        $v = @(Ventanas | Where-Object { $_.app -eq 'chrome' -and $_.hn -eq $hv })[0]
+        if ($v) { return $v }
+      }
+    }
+  } catch { }
+  if ($DryRun) { return $null }
+  $antes = @(Ventanas | Where-Object { $_.app -in 'chrome', 'player', 'ojos' } | ForEach-Object { $_.hn })
+  if ($DestinoDev -like '/windows95*') { AbrirWin95 $DestinoDev }
+  else {
+    $chromeExe = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+    if (-not (Test-Path $chromeExe)) { $chromeExe = 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe' }
+    Start-Process -FilePath $chromeExe -ArgumentList '--new-window', ('https://www.admira.live' + $DestinoDev) | Out-Null
+  }
+  $v = $null
+  for ($i = 0; $i -lt 40 -and -not $v; $i++) {
+    Start-Sleep -Milliseconds 500
+    $v = @(Ventanas | Where-Object { $_.app -eq 'chrome' -and $_.hn -notin $antes })[0]
+  }
+  if ($v) {
+    try {
+      [void](New-Item -ItemType Directory -Force -Path (Split-Path $devFichero))
+      $json = @{ hwnd = $v.hn; destino = $DestinoDev; t = (Get-Date).ToString('s') } | ConvertTo-Json -Compress
+      [System.IO.File]::WriteAllText($devFichero, $json, (New-Object System.Text.UTF8Encoding $false))
+    } catch { }
+  }
+  $v
+}
+# Pone la ventana en el monitor `m` y la pasa a pantalla completa (F11 sin activar). Si Chrome no acepta la tecla sin foco,
+# la ventana ocupa el monitor entero (con pestanas y barra visibles) y se avisa en el informe.
+function PantallaCompleta($v, $m, $etq) {
+  $obj = @{ x = $m.x; y = $m.y; w = $m.w; h = $m.h }
+  if ($DryRun) { [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $true; simulado = $true; objetivo = $obj; destino = $DestinoDev; yaAbierta = [bool]$v }); return $true }
+  if (-not $v) { [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $false; detalle = 'no se pudo abrir la ventana de desarrollo' }); return $false }
+  $r = Rect $v
+  $cx = $r.x + [int]($r.w / 2)
+  $enM = ($cx -ge $m.x -and $cx -lt ($m.x + $m.w))
+  $lleno = ([math]::Abs($r.x - $m.x) -le 8 -and [math]::Abs($r.y - $m.y) -le 8 -and [math]::Abs($r.w - $m.w) -le 24 -and [math]::Abs($r.h - $m.h) -le 24)
+  if ([AM]::SinMarco($v.h) -and $enM -and $lleno) {
+    [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $true; objetivo = $obj; real = $r; pantallaCompleta = $true; destino = $DestinoDev }); return $true
+  }
+  if ([AM]::SinMarco($v.h)) { [AM]::F11($v.h); Start-Sleep -Milliseconds 900 }   # a pantalla completa en otro monitor: primero sale
+  Restaurar $v
+  for ($i = 0; $i -lt 3; $i++) { [void][AM]::Put($v.h, $m.wx, $m.wy, $m.ww, $m.wh); Start-Sleep -Milliseconds 220 }
+  $k = [string]$v.hn
+  if (-not $script:f11Hecho.ContainsKey($k)) {
+    $script:f11Hecho[$k] = $true
+    [AM]::F11($v.h)
+    for ($i = 0; $i -lt 15 -and -not [AM]::SinMarco($v.h); $i++) { Start-Sleep -Milliseconds 200 }
+    Start-Sleep -Milliseconds 400
+  }
+  $r = Rect $v
+  $fs = [AM]::SinMarco($v.h)
+  $lleno = ([math]::Abs($r.x - $m.x) -le 8 -and [math]::Abs($r.y - $m.y) -le 8 -and [math]::Abs($r.w - $m.w) -le 24 -and [math]::Abs($r.h - $m.h) -le 24)
+  if ($fs -and $lleno) { [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $true; objetivo = $obj; real = $r; pantallaCompleta = $true; destino = $DestinoDev }); return $true }
+  if (-not $fs) {
+    for ($i = 0; $i -lt 3; $i++) { [void][AM]::Put($v.h, $m.x, $m.y, $m.w, $m.h); Start-Sleep -Milliseconds 220 }
+    $r = Rect $v
+    $lleno = ([math]::Abs($r.x - $m.x) -le 8 -and [math]::Abs($r.y - $m.y) -le 8 -and [math]::Abs($r.w - $m.w) -le 24 -and [math]::Abs($r.h - $m.h) -le 24)
+    [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $lleno; objetivo = $obj; real = $r; pantallaCompleta = $false; destino = $DestinoDev; detalle = 'Chrome no acepto F11 sin foco: la ventana ocupa el monitor entero con pestanas visibles' })
+    return $lleno
+  }
+  [void]$informe.Add(@{ app = 'chrome'; etiqueta = $etq; ok = $false; objetivo = $obj; real = $r; pantallaCompleta = $true; destino = $DestinoDev; detalle = 'pantalla completa, pero no en el monitor derecho' })
+  return $false
+}
+
 function RepartoTrabajo {
   $script:informe = New-Object System.Collections.ArrayList
   $monsLocal = RecargarMonitores
   if ($monsLocal.Count) { $script:mons = $monsLocal }
-  $ch = Asegurar 'chrome'
+  $devDoble = ($EsDesarrollo -and $DestinoDev -and $GrupoEfectivo -eq 'doble' -and $script:mons.Count -ge 2)
+  $devCentro = ($EsDesarrollo -and $Hackeo -and -not $devDoble)
+  if ($devCentro -and (-not $script:chDev -or -not [AM]::Existe($script:chDev.h))) { $script:chDev = VentanaDesarrollo }
+  $ch = if ($devDoble) { $null } elseif ($devCentro -and $script:chDev) { @(Ventanas | Where-Object { $_.hn -eq $script:chDev.hn })[0] } else { Asegurar 'chrome' }
   $gk = Asegurar 'grok'
   $okTodo = $true
   if ($GrupoEfectivo -eq 'doble' -and $script:mons.Count -ge 2) {
@@ -461,7 +708,12 @@ function RepartoTrabajo {
     $app2 = if ($Pc -eq '02') { 'claude' } else { 'codex' }
     $ap = Asegurar $app2
     $mitad = [int]($izq.ww / 2)
-    if (-not (Colocar 'chrome' $ch $der.wx $der.wy $der.ww $der.wh 'navegador · monitor derecho')) { $okTodo = $false }
+    if ($devDoble) {
+      if (-not $script:chDev -or -not [AM]::Existe($script:chDev.h)) { $script:chDev = VentanaDesarrollo }
+      $etqDev = 'navegador a pantalla completa · monitor derecho · ' + $(if ($Pc -eq '02') { 'Consumos' } elseif ($Pc -eq '04') { 'Hackeo' } else { 'desarrollo' })
+      if (-not (PantallaCompleta $script:chDev $der $etqDev)) { $okTodo = $false }
+    }
+    elseif (-not (Colocar 'chrome' $ch $der.wx $der.wy $der.ww $der.wh 'navegador · monitor derecho')) { $okTodo = $false }
     if (-not (Colocar 'grok' $gk $izq.wx $izq.wy $mitad $izq.wh 'Grok Bot · monitor izquierdo, mitad izquierda')) { $okTodo = $false }
     $et = if ($app2 -eq 'claude') { 'Claude con ' + $agenteNombre } else { 'Codex (ChatGPT) con ' + $agenteNombre }
     if (-not (Colocar $app2 $ap ($izq.wx + $mitad) $izq.wy ($izq.ww - $mitad) $izq.wh ($et + ' · monitor izquierdo, mitad derecha'))) { $okTodo = $false }
@@ -507,12 +759,22 @@ for ($p = 0; $p -lt $pases; $p++) {
   if ($pausas[$p] -gt 0) { Start-Sleep -Seconds $pausas[$p] }
   $todoOk = RepartoTrabajo
   $ultimoInforme = @($informe)
-  LogLine "PC=$Pc pase=$($p+1)/$pases ok=$todoOk"
+  LogLine "PC=$Pc modo=$Modo pase=$($p+1)/$pases ok=$todoOk"
   if ($todoOk -and $p -ge 1) { break }
 }
 $informe = New-Object System.Collections.ArrayList
 foreach ($e in $ultimoInforme) { [void]$informe.Add($e) }
-if (-not $DryRun) { GuardarUltimo 'trabajo' }
-$r = @{ ok = $todoOk; pc = $Pc; modo = 'trabajo'; grupo = $GrupoEfectivo; simulado = [bool]$DryRun; ventanas = $informe }
+if ($EsDesarrollo -and -not $DryRun) {
+  # Si el Vigilante llego a reafirmar el player mientras se colocaba todo, se vuelve a minimizar (solo los del reparto).
+  $guardado = $informe
+  $script:informe = New-Object System.Collections.ArrayList
+  ActividadDesarrollo
+  MinimizarPlayersDesarrollo
+  foreach ($e in $script:informe) { [void]$guardado.Add($e) }
+  $informe = $guardado
+}
+if (-not $DryRun) { GuardarUltimo $Modo }
+$r = @{ ok = $todoOk; pc = $Pc; modo = $Modo; grupo = $GrupoEfectivo; simulado = [bool]$DryRun; ventanas = $informe }
+if ($EsDesarrollo -and $DestinoDev) { $r.destino = $DestinoDev }
 if ($nota.Count) { $r.nota = ($nota -join '; ') }
 Salir $r

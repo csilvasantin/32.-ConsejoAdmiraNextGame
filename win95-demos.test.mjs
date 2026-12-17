@@ -27,31 +27,31 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 10);
+  assert.equal(list.length, 12); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
-  assert.equal(list[0].label, "Demo AdmiraNeXT");
+  assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
   assert.equal(list[0].url, URL_DEMO_ADMIRANEXT);
   assert.equal(list[0].ico, "demoAdmira");
   assert.equal(list[1].id, "portaventuranext");
-  assert.equal(list[1].label, "Demo PortAventuraNeXT");
+  assert.equal(list[1].label, "PortAventuraNeXT");
   assert.equal(list[1].url, "https://www.admiranext.com/demo/PortAventuraNeXT/");
   assert.equal(list[1].url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(list[1].url, URL_DEMO_PAN);
   assert.equal(list[1].ico, "demoPan");
   assert.equal(list[1].action, "demo-pan"); // t157u: ventana con la intro de los consejeros
   assert.equal(list[2].id, "tienda-stranger-things");
-  assert.equal(list[2].label, "Demo Tienda Virtual Stranger Things");
+  assert.equal(list[2].label, "Tienda Virtual Stranger Things");
   assert.equal(list[2].url, "https://www.portaventuranext.com/dmz/netflixventura/store/");
   assert.equal(list[2].ico, "demoPan");
   assert.equal(list[2].action, null);
   assert.equal(list[3].id, "xtore-segmentado");
-  assert.equal(list[3].label, "Demo Zapatillas");
+  assert.equal(list[3].label, "Zapatillas");
   assert.equal(list[3].action, "demo-zapatillas");
   assert.equal(list[3].url, "https://admira.tv/videoanalytics/xtore/");
   assert.equal(existsSync(join(root, "windows95/demo-zapatillas.html")), true);
   assert.equal(list[4].id, "matrix");
-  assert.equal(list[4].label, "Demo Matrix");
+  assert.equal(list[4].label, "Matrix");
   assert.equal(list[4].url, null);
   assert.equal(list[4].action, "demo-matrix");
   assert.equal(list[4].ico, "demoMatrix");
@@ -61,15 +61,17 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   assert.equal(list[5].action, "demo-hackeo");
   assert.equal(demoById("hackeo").action, "demo-hackeo");
   assert.equal(list[6].id, "ventiladores");
-  assert.equal(list[6].label, "Demo Ventiladores");
+  assert.equal(list[6].label, "Ventiladores");
   assert.equal(list[6].url, null);
   assert.equal(list[6].action, "demo-ventiladores");
   assert.equal(demoById("admiranext").url, URL_DEMO_ADMIRANEXT);
   assert.equal(demoById("portaventuranext").url, URL_DEMO_PORTAVENTURANEXT);
   assert.equal(demoById("tienda-stranger-things").url, "https://www.portaventuranext.com/dmz/netflixventura/store/");
-  assert.equal(demoById("tienda-stranger-things").label, "Demo Tienda Virtual Stranger Things");
+  assert.equal(demoById("tienda-stranger-things").label, "Tienda Virtual Stranger Things");
   assert.equal(demoById("tienda-stranger-things").ico, "demoPan");
   assert.equal(demoById("matrix").action, "demo-matrix");
+  // Demo Universidad Entreno se fundió en «Demo Ventiladores» (modo Entreno): ya no hay entrada propia.
+  assert.equal(demoById("universidad-entreno"), null);
   assert.equal(list[7].id, "dooh-gracia");
   assert.equal(list[7].url, "/windows95/demo-dooh-gracia.html");
   assert.equal(existsSync(join(root, "windows95/demo-dooh-gracia.html")), true);
@@ -90,8 +92,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 10);
-  assert.equal(DEMOS.length, 10);
+  assert.equal(listDemos().length, 12);
+  assert.equal(DEMOS.length, 12);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -99,14 +101,14 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoShortcuts\(/);
   assert.match(html, /function openStartDemo\(/);
   assert.match(html, /Win95Demos/);
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261203-hackeo-control/);
+  assert.match(html, /win95-demos-lib\.mjs\?v=\d{8}-[\w-]+/);
   assert.match(html, /if\(d\.action==='open-tab'\)\{ window\.open\(d\.url,'_blank','noopener'\); return; \}/);
   assert.match(html, /openBrowser\(\)/);
   assert.match(html, /brNavegar\(new URL\(d\.url, location\.href\)\.href\)/);
   assert.match(html, /function startDemoMatrix\(/);
   assert.match(html, /action==='demo-matrix'/);
   assert.match(html, /action==='demo-hackeo'/);
-  assert.match(html, /kind==='docs'[\s\S]{0,400}startDemoShortcuts\(/);
+  assert.match(html, /function showDemosSub\(anchor\)\{[\s\S]{0,900}startDemoShortcuts\(/);
   assert.match(html, /data-shortcut/);
   assert.match(html, /lnk-arr/);
   assert.doesNotMatch(html, /function startRecentDocs\(/);
@@ -115,7 +117,9 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.ok(docsBranch, "rama docs de fillStartSub");
   assert.doesNotMatch(docsBranch[0], /startRecentDocs/);
   assert.doesNotMatch(docsBranch[0], /openDoc\(/);
-  assert.match(docsBranch[0], /openStartDemo/);
+  assert.match(docsBranch[0], /item\('folder','Demos'/);
+  assert.match(docsBranch[0], /showDemosSub\(carpD\)/);
+  assert.doesNotMatch(docsBranch[0], /demos\.forEach/); // las demos ya no van sueltas (t1335u)
   assert.doesNotMatch(docsBranch[0], /Léeme\.txt/);
   assert.doesNotMatch(docsBranch[0], /Para las Leyendas/);
 });

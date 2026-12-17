@@ -11,7 +11,6 @@ export const TTS_MAX_CHARS = 1200;
 export const VOCES_GROK = {
   "steve-jobs":     { voice_id: "atlas",  speed: 0.95, tono: "firme y autoritaria" },
   "steve-wozniak":  { voice_id: "kepler", speed: 1.06, tono: "inventiva y carismática" },
-  "tim-cook":       { voice_id: "lux",    speed: 0.95, tono: "calmada y ponderada" },
   "warren-buffett": { voice_id: "orion",  speed: 0.88, tono: "grave, narrativa, pausada" },
   "walt-disney":    { voice_id: "lumen",  speed: 0.94, tono: "cálida y envolvente" },
   "dieter-rams":    { voice_id: "rigel",  speed: 0.88, tono: "precisa y sobria" },
@@ -20,12 +19,10 @@ export const VOCES_GROK = {
   "elon-musk":      { voice_id: "helix",  speed: 1.15, tono: "enérgica y directa" },
   "jensen-huang":   { voice_id: "helios", speed: 1.10, tono: "entusiasta y vivida" },
   "mira-murati":    { voice_id: "celeste",speed: 1.04, tono: "firme y precisa" },
-  "ruth-porat":     { voice_id: "liora",  speed: 0.96, tono: "serena y analítica" },
   "john-lasseter":  { voice_id: "cosmo",  speed: 1.08, tono: "curiosa y entusiasta" },
   "jony-ive":       { voice_id: "sal",    speed: 0.86, tono: "suave y contenida" },
-  "carlos-ratti":   { voice_id: "castor", speed: 1.02, tono: "cercana y mediterránea" },
   "ryan-reynolds":  { voice_id: "sirius", speed: 1.12, tono: "ágil e irónica" },
-  // Invitados de Escena 0 (guion Carlos Silva ↔ Carlo Bonomi)
+  // Carlos Silva (preside; silla CXO de Coetáneos desde el 10-dic-2026) y el invitado de Escena 0 Carlo Bonomi (guion Carlos ↔ Carlo)
   "carlos-silva":   { voice_id: "rex",    speed: 1.00, tono: "clara y segura" },
   "carlo-bonomi":   { voice_id: "perseus",speed: 0.98, tono: "confiable y sobria" },
 };
@@ -34,7 +31,6 @@ export const ALIAS = {
   "jobs": "steve-jobs",
   "woz": "steve-wozniak",
   "wozniak": "steve-wozniak",
-  "cook": "tim-cook",
   "buffett": "warren-buffett",
   "disney": "walt-disney",
   "walt": "walt-disney",
@@ -48,12 +44,9 @@ export const ALIAS = {
   "mira": "mira-murati",
   "murati": "mira-murati",
   "trinity": "mira-murati",
-  "porat": "ruth-porat",
   "lasseter": "john-lasseter",
   "ive": "jony-ive",
   "jony": "jony-ive",
-  "ratti": "carlos-ratti",
-  "carlo-ratti": "carlos-ratti",
   "reynolds": "ryan-reynolds",
   "ryan": "ryan-reynolds",
   "carlos": "carlos-silva",

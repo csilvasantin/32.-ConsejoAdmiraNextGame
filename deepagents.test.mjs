@@ -302,7 +302,7 @@ test("r240: el desplegable de cada DeepAgent ofrece siempre los 4 pilares; sin l
   const js = readFileSync(new URL("./deepagents/deepagents.js", import.meta.url), "utf8");
   assert.ok(js.includes("sin latido") && js.includes("conLatidoEn"));
   const html = readFileSync(new URL("./deepagents/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("r246-actividad"));
+  assert.ok(html.includes("r249-prueba"));
 });
 
 test("r233: cerrar/arrancar app: lista cerrada en el relay y en admira.live, foto = botón, cerrar pide confirmación", async () => {

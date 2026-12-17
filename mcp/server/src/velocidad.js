@@ -4,7 +4,8 @@
  * se lee /api/consumos/velocidad (admira.live) y se publica un resumen saneado — sin emails, cuentas,
  * planes, límites, apps ni superficies. Funciones puras + un lector con deps.fetch para los tests.
  */
-export const FUENTE_VELOCIDAD = 'https://www.admira.live/api/consumos/velocidad';
+// #8269: /api/consumos/velocidad exige sesión; el MCP lee la versión pública, que ya viene resumida (mismo esquema).
+export const FUENTE_VELOCIDAD = 'https://www.admira.live/api/consumos/velocidad-publica';
 export const ESQUEMA = 'admira.consumos.velocidad/v1';
 export const CACHE_S = 10;
 const H = 3600 * 1000;
@@ -58,7 +59,10 @@ export async function leerVelocidad(env = {}, deps = {}) {
   try {
     const r = await f(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
     if (!r.ok) return resumirVelocidad(null, ahora, url);
-    return resumirVelocidad(await r.json(), ahora, url);
+    const d = await r.json();
+    // Ya resumida (velocidad-publica): se devuelve tal cual, con la fuente y la hora de esta consulta.
+    if (d && d.esquema === ESQUEMA) return { ...d, fuente: url, consultado: new Date(ahora).toISOString() };
+    return resumirVelocidad(d, ahora, url);
   } catch (e) { return resumirVelocidad(null, ahora, url); }
 }
 

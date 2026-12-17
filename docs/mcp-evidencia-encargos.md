@@ -18,7 +18,7 @@ Desde un cliente CLI MCP se usa el mismo nombre y JSON; no hay un nuevo comando 
 
 `yokup_evidencia` accepts exactly one destination: `mision: "FLT-123"` or `encargo: 5848` (the integer assignment number). A `task-web-…` identifier is not an FLT mission. Identity comes from the MCP key; shared Council keys require `como`.
 
-Acknowledge with `encargo_responder`, call `yokup_evidencia` with the assignment number and `imagen_base64`, `imagen_url` or `transcripcion`, read back with `encargo_estado`, then close with `encargo_responder` and OK or the exact error. The recipient and machine are checked before uploading. Omit `paso` for assignments.
+Acknowledge with `encargo_responder`, call `yokup_evidencia` with the assignment number and `imagen_base64`, `imagen_url` or `transcripcion`, read back with `encargo_estado`, then close with `encargo_responder` and OK or the exact error. The recipient and machine may attach evidence. A counselor may also attach it if the assignment is in their live heartbeat (consejero_latido) or presence (yokup_presencia), or if the assignment text is addressed to them (for example «→ Walt Disney · CCO»). The record stores who uploaded it (owner / adjuntado_por) and why (autorizado_por). Omit `paso` for assignments.
 
 The authenticated inbox stores a separate evidence record, including owner, timestamp, image URL and transcript. It survives closing responses, preserves assignment status and notes, and creates no FLT mission or points. Images retain the existing PNG/WebP/JPEG validation and 10 MB limit. Transcript-only evidence needs the Mac Mini renderer and is not a real screenshot. Capture permissions remain unchanged: record any exact capture error as a transcript.
 

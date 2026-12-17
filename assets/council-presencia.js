@@ -10,7 +10,6 @@
     leyendas: [
       ['Steve Jobs', 'CEO', 'racional', ['jobs', 'steve jobs', 'steve-jobs']],
       ['Steve Wozniak', 'CTO', 'racional', ['woz', 'wozniak', 'steve wozniak', 'steve-wozniak']],
-      ['Tim Cook', 'COO', 'racional', ['cook', 'tim', 'tim cook', 'tim-cook']],
       ['Warren Buffett', 'CFO', 'racional', ['buffett', 'buffet', 'warren', 'warren buffett', 'warren-buffett']],
       ['Walt Disney', 'CCO', 'creativo', ['disney', 'walt', 'walt disney', 'walt-disney']],
       ['Dieter Rams', 'CDO', 'creativo', ['rams', 'dieter', 'dieter rams', 'dieter-rams']],
@@ -20,11 +19,10 @@
     coetaneos: [
       ['Elon Musk', 'CEO', 'racional', ['musk', 'elon', 'elon musk', 'elon-musk']],
       ['Jensen Huang', 'CTO', 'racional', ['jensen', 'huang', 'jensen huang', 'jensen-huang']],
-      ['Mira Murati', 'COO', 'racional', ['murati', 'mira', 'mira murati', 'mira-murati', 'shotwell', 'gwynne', 'gwynne shotwell', 'gwynne-shotwell']],
-      ['Ruth Porat', 'CFO', 'racional', ['porat', 'ruth', 'ruth porat', 'ruth-porat']],
+      ['Mira Murati', 'COO', 'racional', ['murati', 'mira', 'mira murati', 'mira-murati']],
       ['John Lasseter', 'CCO', 'creativo', ['lasseter', 'john', 'john lasseter', 'john-lasseter']],
       ['Jony Ive', 'CDO', 'creativo', ['ive', 'jony', 'jony ive', 'jony-ive']],
-      ['Carlos Ratti', 'CXO', 'creativo', ['ratti', 'carlos ratti', 'carlos-ratti']],
+      ['Carlos Silva', 'CXO', 'creativo', ['silva', 'carlos silva', 'carlos-silva', 'csilva']],
       ['Ryan Reynolds', 'CSO', 'creativo', ['reynolds', 'ryan', 'ryan reynolds', 'ryan-reynolds']]
     ]
   };
@@ -133,7 +131,7 @@
     document.querySelectorAll('#nameplates .np[data-persona], #body-hotspots [data-persona]').forEach(function (n) {
       var p = n.getAttribute('data-persona'); var off = personas(gen).indexOf(p) >= 0 && !estado.visible(gen, p);
       // Carlos Silva (figura Y-3 de Leyendas) sale con su recorte: fuera su cartela y su hotspot.
-      if (p === 'Carlos Silva') off = gen === 'leyendas' && !estado.carlosVisible();
+      if (p === 'Carlos Silva' && gen === 'leyendas') off = !estado.carlosVisible();
       n.style.display = off ? 'none' : '';
     });
     document.querySelectorAll('.presente-cb[data-persona]').forEach(function (cb) { cb.checked = estado.visible(gen, cb.getAttribute('data-persona')); });

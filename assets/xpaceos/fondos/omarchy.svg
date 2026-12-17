@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo original AdmiraNeXT para la skin Omarchy: noche geométrica (cordillera de facetas, retícula de puntos y trazos de neón). Sin logotipos de terceros. -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f101a"/><stop offset=".55" stop-color="#1a1b26"/><stop offset="1" stop-color="#24283b"/>
+    </linearGradient>
+    <radialGradient id="luz" cx=".72" cy=".3" r=".55">
+      <stop offset="0" stop-color="#7aa2f7" stop-opacity=".28"/><stop offset=".5" stop-color="#bb9af7" stop-opacity=".1"/><stop offset="1" stop-color="#1a1b26" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="puntos" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#414868" opacity=".55"/></pattern>
+    <linearGradient id="traza" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7dcfff" stop-opacity="0"/><stop offset=".5" stop-color="#7dcfff"/><stop offset="1" stop-color="#bb9af7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#cielo)"/>
+  <rect width="1280" height="800" fill="url(#puntos)"/>
+  <rect width="1280" height="800" fill="url(#luz)"/>
+  <circle cx="920" cy="250" r="86" fill="none" stroke="#7aa2f7" stroke-width="2" opacity=".55"/>
+  <circle cx="920" cy="250" r="58" fill="#7aa2f7" opacity=".12"/>
+  <g stroke="url(#traza)" stroke-width="2" fill="none" opacity=".7">
+    <path d="M120 210 H620"/><path d="M40 262 H420"/><path d="M700 150 H1220"/>
+  </g>
+  <g>
+    <path d="M0 620 L180 470 L300 560 L470 380 L640 560 L760 480 L930 610 L1090 450 L1280 600 V800 H0Z" fill="#24283b"/>
+    <path d="M470 380 L640 560 L560 600 L430 520Z" fill="#2f3549"/><path d="M1090 450 L1280 600 L1180 640 L1040 560Z" fill="#2f3549"/><path d="M180 470 L300 560 L230 610 L110 560Z" fill="#2f3549"/>
+    <path d="M0 700 L220 590 L380 680 L560 600 L760 700 L960 610 L1140 690 L1280 640 V800 H0Z" fill="#1f2335"/>
+    <path d="M0 760 L260 690 L520 750 L800 700 L1040 760 L1280 720 V800 H0Z" fill="#16161e"/>
+    <path d="M0 620 L180 470 L300 560 L470 380 L640 560 L760 480 L930 610 L1090 450 L1280 600" fill="none" stroke="#7aa2f7" stroke-width="1.5" opacity=".45"/>
+  </g>
+  <g fill="#c0caf5"><circle cx="210" cy="120" r="1.6"/><circle cx="388" cy="78" r="1.2"/><circle cx="560" cy="140" r="1.4"/><circle cx="1110" cy="96" r="1.6"/><circle cx="1190" cy="330" r="1.2"/><circle cx="96" cy="350" r="1.2"/><circle cx="690" cy="60" r="1.2"/></g>
+</svg>

@@ -83,7 +83,7 @@ test('envolver parte por palabras y respeta el máximo', () => {
 });
 
 test('teclado y ratón son mandos, y existe el logo retro en pantalla', () => {
-  assert.deepEqual(MODOS, ['hoy', 'detalle', 'logo', 'pong', 'remote']);
+  assert.deepEqual(MODOS, ['hoy', 'detalle', 'logo', 'pong', 'remote', 'idea']);
   assert.match(html, /<button[^>]+class="mac-hoy-keys"/);
   assert.match(html, /<button[^>]+class="mac-hoy-mouse"/);
   assert.ok(!/class="mac-hoy-(keys|mouse)"[^>]*href=/.test(html), 'ya no son enlaces a yokup');
@@ -92,9 +92,10 @@ test('teclado y ratón son mandos, y existe el logo retro en pantalla', () => {
   assert.ok(fs.existsSync(new URL('./admira-logo-retro.svg', import.meta.url)));
 });
 
-test('el Mac arranca con el logo, y Mac 1984 es un botón como los demás', () => {
+test('el Mac arranca con la playlist #idea (antes el logo), y Mac 1984 es un botón como los demás', () => {
   const src = fs.readFileSync(new URL('./assets/mac-hoy.js', import.meta.url), 'utf8');
-  assert.match(src, /let modo = 'logo'/, "el modo inicial debe ser el logo de Admira");
+  assert.match(src, /let modo = MODO_INICIO/, "el modo inicial es la pantalla de inicio (#idea, 12-dic-2026)");
+  assert.match(src, /export const MODO_INICIO = 'idea'/);
   assert.ok(!/let modo = 'hoy'/.test(src));
   // El botón pierde la píldora dorada y se llama Mac 1984
   assert.match(html, /id="btn-mostrar"[^>]*>Mac 1984</);

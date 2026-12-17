@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 // r245 (Carlos, 21-11-2026 23:37): «sacar Highscore del menu superior que ya lo tenemos en el menu de opciones del
 // modo avanzado» → fuera de la fila en las tres superficies; sigue en AVANZADO.
 const ORDEN = ["/dashboard", "/objetivos", "/decisiones", "/misiones", "/tareas",
-  "/asignaciones", "/deepagents", "/consumos"];
+  "/consejeros", "/deepagents", "/consumos"];
 const norm = (h) => h.replace(/^https:\/\/www\.admira\.live/, "").replace(/\/$/, "");
 
 test("home: opciones primero y las pestañas en el orden canónico (DeepAgents antes de Consumo)", () => {

@@ -2,6 +2,8 @@
 // (Modo Experto) y lluvia Matrix fiel a admira.studio/matrix-rain.js.
 // También se carga desde windows95/index.html (window.Win95Experto).
 
+import { parseEntrenar } from './win95-entrenar-comando-lib.mjs';
+
 export const MATRIX_GLYPHS =
   'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEFｦﾞﾟ｡･ｰ';
 export const MATRIX_FONT_SIZE = 16;
@@ -35,6 +37,7 @@ export const HELP_TEXT = [
   '  ?tema=matrix&pildora=roja      — entra directo a la Ciudad de las Máquinas',
   '  win95 · clasico · normal       — vuelve al Win95 clásico',
   '  matrix off                     — apaga el entorno Matrix',
+  '  /win95 · /generico · /xpaceos · /matrix — cambia la skin (XpaceOS: núcleo + 4 skins; se recuerda)',
   '',
   'DEMO Y AYUDA',
   '  demo                           — demostración del ratón fantasma',
@@ -44,6 +47,7 @@ export const HELP_TEXT = [
   '  hackeo · demo hackeo          — lanzador del hackeo: parrilla de los 5 AdmiraNeXT, velocidad y proyecto (Esc vuelve a Win95)',
   '  hackeo pc                     — vista de hackeo de este equipo, a pantalla completa en el centro (Esc sale)',
   '  equipo 01 … equipo 05         — dice a Win95 qué AdmiraNeXT es para seguir al lanzador del hackeo',
+  '  /entrenar <nombre>             — entreno de 3 vídeos del consejero: búsqueda en YouTube → Importer → Stock (p. ej. /entrenar jobs)',
   '  ayuda · help · ?               — esta lista',
   '  ayuda pagina                   — abre /help/',
   '',
@@ -295,6 +299,8 @@ export function parseRunCommand(raw) {
   }
   const crt = parseCrtCommand(cmd, original, { fromRun: true });
   if (crt) return crt;
+  const entrenar = parseEntrenar(cmd, original);
+  if (entrenar) return entrenar;
   if (cmd === 'demo' || cmd === 'demostracion') {
     return { ok: true, action: 'demo', raw: original, canonical: 'demo' };
   }
@@ -317,6 +323,9 @@ export function parseRunCommand(raw) {
   }
   if (cmd === 'sincro' || cmd === 'sincro philips07' || cmd === 'philips07' || cmd === 'ojos remotos') {
     return { ok: true, action: 'sincro-philips07', raw: original, canonical: 'sincro' };
+  }
+  if (/^(?:demo )?callao(?: ?city ?lights)?$/.test(cmd)) {
+    return { ok: true, action: 'demo-callao', raw: original, canonical: 'callaocitylights' };
   }
   if (cmd === 'zapatillas' || cmd === 'segmentado' || cmd === 'playersegmentado' || cmd === 'demo zapatillas') {
     return { ok: true, action: 'demo-zapatillas', raw: original, canonical: 'zapatillas' };

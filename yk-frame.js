@@ -235,7 +235,7 @@
     ["DECISIONES",   "/decisiones",    "⚖️ Decisiones",   "⚖️ Decisions"],
     ["MISIONES",     "/misiones",      "🚀 Misiones",     "🚀 Missions"],
     ["TAREAS",       "/tareas",        "✅ Tareas",       "✅ Tasks"],
-    ["ASIGNACIONES", "/asignaciones",  "🧩 Asignaciones", "🧩 Assignments"],
+    ["CONSEJEROS",   "/consejeros",    "🧩 Consejeros",   "🧩 Counselors"],
     ["DEEPAGENTS",   "/deepagents",    "🤖 DeepAgents",   "🤖 DeepAgents"],
     ["CONSUMO",      "/consumos",      "💸 Consumo",      "💸 Usage"]
   ];
@@ -2220,12 +2220,12 @@
       if (on) a.setAttribute("aria-current", "page");
       foot.appendChild(a);
     });
-    // PANEL DE CONTROL → /asignaciones (Carlos, 2026-07-23): entrada del cajón
+    // PANEL DE CONTROL → /consejeros (antes /asignaciones; Carlos, 2026-07-23 y 5-dic-2026): entrada del cajón
     // OPCIONES, justo ENCIMA del sello de versión. La personalización de flota
     // (antes «Panel de control») vive ahora dentro de AJUSTES como «Personalización».
     var pc = el("a", "yk-set-btn",
       '<span aria-hidden="true">▣</span> Panel de control');
-    pc.href = "/asignaciones";
+    pc.href = "/consejeros";
     foot.appendChild(pc);
     var ver = el("div", "yk-ver",
       'yokup · perímetro de seguridad · <b>' + VERSION + '</b>');

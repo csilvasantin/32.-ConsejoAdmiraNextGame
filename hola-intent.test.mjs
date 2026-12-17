@@ -21,10 +21,11 @@ test('consejero: Jobs y Elon por nombre, apellido y como suenan', () => {
   assert.equal(H.consejero('quiero hablar con nadie'), null);
 });
 
-test('los 16 consejeros se pueden pedir por su nombre', () => {
+test('los 14 consejeros se pueden pedir por su nombre (2 sillas vacantes)', () => {
   const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const personas = [...app.matchAll(/persona: "([^"]+)",\s+side:/g)].map(m => m[1]);
-  assert.equal(personas.length, 16);
+  assert.equal(personas.length, 14);
+  for (const p of ['Tim Cook', 'Ruth Porat']) assert.notEqual(H.consejero('quiero hablar con ' + p), p, p);
   for (const p of personas) {
     assert.equal(H.consejero('quiero hablar con ' + p), p, p);
     assert.equal(H.consejero(p.split(' ').pop()), p, 'apellido de ' + p);

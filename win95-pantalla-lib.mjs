@@ -9,6 +9,14 @@ export const SAVERS = Object.freeze([
   Object.freeze({ id: 'bounce', label: 'Logotipo de Admira' }),
   Object.freeze({ id: 'mediaplayer', label: 'Admira Media Player' }),
   Object.freeze({ id: 'winamp', label: 'Winamp' }),
+  Object.freeze({ id: 'admiratv', label: 'Player de admira.tv' }),
+  // Leyendas (Carlos 12-dic-2026, t1577u): cada uno cuenta lo último que ha hecho. Lista y guion en win95-protector-consejeros-lib.mjs.
+  Object.freeze({ id: 'leyenda-jobs', label: 'Leyenda · Steve Jobs' }),
+  Object.freeze({ id: 'leyenda-wozniak', label: 'Leyenda · Steve Wozniak' }),
+  Object.freeze({ id: 'leyenda-buffett', label: 'Leyenda · Warren Buffett' }),
+  Object.freeze({ id: 'leyenda-disney', label: 'Leyenda · Walt Disney' }),
+  Object.freeze({ id: 'leyenda-rams', label: 'Leyenda · Dieter Rams' }),
+  Object.freeze({ id: 'leyenda-lucas', label: 'Leyenda · George Lucas' }),
 ]);
 export const SS_KEY = 'admira-win95-screensaver';
 export const TB_KEY = 'admira-win95-taskbar';
@@ -187,6 +195,29 @@ export function pintarSaver(ctx, st, w, h, opts) {
     ctx.globalAlpha = 1;
   }
   if (st.id === 'bounce' && st.logo) dibujarLogo(ctx, st.logo);
+  if (String(st.id).indexOf('leyenda-') === 0) {
+    const s = SAVERS.find((x) => x.id === st.id);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffd34d';
+    ctx.font = `${Math.max(8, Math.round(h / 10))}px "MS Sans Serif", Tahoma, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(s ? s.label.replace('Leyenda · ', '') : 'Leyenda', w / 2, h / 2 - 2);
+    ctx.fillStyle = '#c0c0c0';
+    ctx.font = `${Math.max(7, Math.round(h / 14))}px Tahoma, sans-serif`;
+    ctx.fillText('Cuenta lo último que ha hecho', w / 2, h / 2 + Math.round(h / 7));
+    ctx.textAlign = 'start';
+    return;
+  }
+  if (st.id === 'admiratv') {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#7fd4d4';
+    ctx.font = `${Math.max(8, Math.round(h / 9))}px "MS Sans Serif", Tahoma, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Player de admira.tv', w / 2, h / 2 + 3);
+    return;
+  }
   if (st.id === 'mediaplayer' || st.id === 'winamp') {
     ctx.fillStyle = '#00e000';
     ctx.font = 'bold 11px Tahoma,sans-serif';
@@ -204,3 +235,80 @@ export function pintarSaver(ctx, st, w, h, opts) {
 export function enZonaBarra(y, stageH, zona = 8) {
   return Number.isFinite(y) && Number.isFinite(stageH) && y >= stageH - zona;
 }
+
+/* ───────── Pantalla del player de admira.tv por ordenador (Carlos, 12-dic-2026) ─────────
+ * El protector «Player de admira.tv» pide a admira.tv una pantalla VIRTUAL. Antes era siempre la misma
+ * (virtual-win95) y todos los Win95 veían lo mismo. Ahora cada ordenador del lab tiene la suya:
+ *   MacStudio → virtual-win95-macstudio · MacMini → virtual-win95-macmini · MBP14 → virtual-win95-mbp14
+ * y «Compartida» (virtual-win95) queda de respaldo cuando el ordenador no se ha elegido.
+ * Un navegador no puede saber en qué ordenador está: se elige una vez (Propiedades de Pantalla, o abriendo
+ * /windows95/?pc=macstudio) y queda guardado en ese navegador. Solo pantallas virtuales con nombre fijo
+ * virtual-win95-<ordenador>: nunca se acepta un id de pantalla desde fuera, así que no hay forma de apuntar
+ * a un reproductor físico. El contenido sale de admira.tv: piezas fijas (ids) o, si no hay, el hashtag
+ * #win95-<ordenador> del Stock. Las piezas fijas se leen de /windows95/pantallas-ordenador.json. */
+export const PC_KEY = 'admira-win95-pantalla-pc';
+export const CANAL_URL = 'https://admira.tv/canal.html';
+export const CIRCUITO_WIN95 = 'itcrowd-win95';
+export const PANTALLA_COMPARTIDA = Object.freeze({ id: 'compartida', label: 'Compartida (todos los Win95)', screen: 'virtual-win95', tag: '', ids: Object.freeze([]), nota: '' });
+export const ORDENADORES = Object.freeze([
+  Object.freeze({ id: 'macstudio', label: 'MacStudio' }),
+  Object.freeze({ id: 'macmini', label: 'MacMini' }),
+  Object.freeze({ id: 'mbp14', label: 'MBP14' }),
+]);
+const RE_ID_PIEZA = /^[A-Za-z0-9-]{1,80}$/;
+const RE_TAG = /^[a-z0-9][a-z0-9-]{0,40}$/;
+
+export function normalizarPc(raw) {
+  const k = String(raw == null ? '' : raw).toLowerCase().replace(/^admira-?/, '').replace(/[^a-z0-9]/g, '');
+  const o = ORDENADORES.find((x) => x.id === k);
+  return o ? o.id : 'compartida';
+}
+export function leerPc(storage) {
+  try { return normalizarPc(storage && storage.getItem(PC_KEY)); } catch { return 'compartida'; }
+}
+export function guardarPc(storage, id) {
+  const v = normalizarPc(id);
+  try {
+    if (storage && v === 'compartida') storage.removeItem(PC_KEY);
+    else if (storage) storage.setItem(PC_KEY, v);
+  } catch (_) {}
+  return v;
+}
+/** ?pc=macstudio en la URL de Win95: se guarda en este navegador y vale desde entonces. */
+export function pcDesdeUrl(search, storage) {
+  let v = null;
+  try { v = new URLSearchParams(search || '').get('pc'); } catch (_) {}
+  if (v == null) return null;
+  const id = normalizarPc(v);
+  if (id === 'compartida') return null;
+  return guardarPc(storage, id);
+}
+/** Ordenador de este navegador: lo elegido; si no, el «este equipo» que ya conozca Win95; si no, Compartida. */
+export function pcActual(storage) {
+  const elegido = leerPc(storage);
+  if (elegido !== 'compartida') return elegido;
+  try { return normalizarPc(storage && storage.getItem('vuelta95.esteEquipo')); } catch { return 'compartida'; }
+}
+/** Pantalla que usa un ordenador. cfg = contenido de pantallas-ordenador.json (opcional); solo aporta etiqueta, nota y piezas fijas. */
+export function pantallaDe(pcId, cfg) {
+  const id = normalizarPc(pcId);
+  if (id === 'compartida') return PANTALLA_COMPARTIDA;
+  const o = ORDENADORES.find((x) => x.id === id);
+  const c = (cfg && cfg.pantallas && cfg.pantallas[id]) || {};
+  const ids = (Array.isArray(c.ids) ? c.ids : []).map(String).filter((s) => RE_ID_PIEZA.test(s)).slice(0, 12);
+  const tag = RE_TAG.test(String(c.tag || '')) ? String(c.tag) : 'win95-' + id;
+  return { id, label: o.label, screen: 'virtual-win95-' + id, tag, ids, nota: String(c.nota || '').slice(0, 160) };
+}
+export function urlProtectorTv(pcId, cfg) {
+  const p = pantallaDe(pcId, cfg);
+  let u = CANAL_URL + '?screen=' + p.screen + '&circuit=' + CIRCUITO_WIN95 + '&playerType=virtual&clean=1&mode=local&cam=0&shot=0&muted=1';
+  if (p.id !== 'compartida') u += p.ids.length ? '&ids=' + p.ids.join(',') : '&tag=' + p.tag;
+  return u;
+}
+export function resumenPantalla(pcId, cfg) {
+  const p = pantallaDe(pcId, cfg);
+  if (p.id === 'compartida') return 'Pantalla en uso: ' + p.screen + ' (compartida: todos los Win95 ven lo mismo).';
+  const que = p.ids.length ? p.ids.length + ' pieza(s) fija(s) del Stock' + (p.nota ? ' · ' + p.nota : '') : 'las piezas del Stock con el hashtag #' + p.tag;
+  return 'Pantalla en uso: ' + p.screen + ' · contenido: ' + que + '.';
+}
+

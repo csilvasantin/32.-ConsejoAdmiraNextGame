@@ -176,6 +176,8 @@
   function actividadEn(t, maq, principal, abierto, nombre) { return DA.actividadEn(t, maq, principal, abierto, nombre, actividadGit); }
   var maqElegida = {}; // agente → máquina elegida en el desplegable (por defecto, la principal)
   var flota = { tarjetas: null, error: "", generado: "", presencia: "" };
+  var EVIDENCIA = "/api/deepagents/evidencia";
+  var evid = {}; // agente → { tarea, evidencia } (GET /api/deepagents/evidencia: encargo en curso y última prueba)
 
   function hace(seg) {
     var s = Number(seg);
@@ -209,9 +211,13 @@
   function fichaAgente(nombre) {
     var t = tarjetaDe(nombre), visible = NOMBRE[nombre] || nombre, fijo = fijoDe(nombre);
     var principal = (fijo && fijo.maquina) || (t && t.maquina) || "";
-    var maqs = maquinasDe(t, principal);
-    var sel = maqElegida[nombre] && maqs.some(function (m) { return claveMaq(m) === claveMaq(maqElegida[nombre]); }) ? maqElegida[nombre] : principal;
+    var ev = evid[nombre] || null;
+    // r249: por defecto, la máquina donde está el trabajo real (hoy Oráculo en MBP16), no la fija.
+    var predet = DA.maquinaPredeterminada(t, fijo, ev);
+    var maqs = maquinasDe(t, predet || principal);
+    var sel = maqElegida[nombre] && maqs.some(function (m) { return claveMaq(m) === claveMaq(maqElegida[nombre]); }) ? maqElegida[nombre] : (predet || principal);
     var ab = abiertoEn(t, sel), l = actividadEn(t, sel, principal, ab, nombre);
+    if (ev && ev.tarea && /^(in_progress|ack)$/.test(ev.tarea.estado) && DA.claveLista(ev.tarea.maquina) === DA.claveLista(sel)) l = { luz: "verde", porque: "encargo #" + ev.tarea.encargo + " en curso en " + sel };
     var art = el("article", "ag ab-" + ab.estado + " act-" + l.luz);
     var cab = el("div", "ag-cab");
     var img = el("img");
@@ -273,8 +279,21 @@
     }
     if (!t) { art.appendChild(el("p", "ag-tarea nada", "La flota no informa de este agente ahora.")); return art; }
 
-    var tarea = String(t.tarea || "").trim();
+    var tarea = String(t.tarea || "").trim() || DA.tareaDeEncargo(ev && ev.tarea);
     art.appendChild(el("p", "ag-tarea" + (tarea ? "" : " nada"), tarea || "Sin tarea declarada"));
+    // r249: proof of play = miniatura clicable de la última captura del último encargo (se abre a tamaño completo).
+    var pr1 = ev && ev.evidencia;
+    if (pr1 && /^https:\/\/api\.yokup\.com\/media\//.test(pr1.image || "")) {
+      var a1 = el("a", "ag-prueba");
+      a1.href = pr1.image; a1.target = "_blank"; a1.rel = "noopener";
+      a1.title = (pr1.titulo || "Proof of play") + " · #" + pr1.encargo + (pr1.ts ? " · " + new Date(pr1.ts).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+      var im1 = el("img"); im1.src = pr1.image; im1.alt = "Proof of play del encargo #" + pr1.encargo; im1.loading = "lazy";
+      a1.appendChild(im1);
+      a1.appendChild(el("span", "", "Proof of play · #" + pr1.encargo));
+      art.appendChild(a1);
+    } else if (ev) {
+      art.appendChild(el("p", "ag-prueba-no", "Sin proof of play todavía"));
+    }
     art.appendChild(el("p", "ag-abierto", { verde: "Abierto", rojo: "Cerrado", amarillo: "¿Abierto?" }[ab.estado] + " · " + ab.porque));
     art.appendChild(el("p", "ag-motivo", mayus(l.porque)));
 
@@ -432,6 +451,13 @@
       .catch(function () { flota.error = "No se pudo leer el estado de la flota. Se reintentará."; pintarAhora(); });
   }
 
+  function cargarEvidencia() {
+    return fetch(EVIDENCIA, { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.ok && d.agentes) { evid = d.agentes; pintarAhora(); } })
+      .catch(function () {});
+  }
+
   function marcar(ok, texto) {
     $("led").className = "led " + (ok ? "ok" : "mal");
     $("estado-txt").textContent = texto;
@@ -467,10 +493,12 @@
   $("f-q").addEventListener("input", function (e) { estado.q = e.target.value; if (estado.datos) pintarFeed(); });
   $("f-pend").addEventListener("change", function (e) { estado.pend = e.target.checked; if (estado.datos) pintarFeed(); });
   window.addEventListener("hashchange", resaltar);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) { cargarFlota(); cargar(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { cargarFlota(); cargarEvidencia(); cargar(); } });
 
   cargarFlota();
+  cargarEvidencia();
   setInterval(function () { if (!document.hidden) cargarFlota(); }, FLOTA_MS);
+  setInterval(function () { if (!document.hidden) cargarEvidencia(); }, 60000);
   cargarActividad();
   cargarAcciones();
   setInterval(function () { if (!document.hidden) cargarActividad(); }, 60000);

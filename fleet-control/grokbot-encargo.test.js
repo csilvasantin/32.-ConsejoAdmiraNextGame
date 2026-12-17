@@ -27,7 +27,7 @@ test('Elon y Jensen van por encargo; Jobs sigue en su proveedor', () => {
   assert.equal(provider.handles('Jensen Huang'), true);
   assert.equal(provider.handles('Huang'), true);
   assert.equal(provider.handles('Mira Murati'), true);
-  assert.equal(provider.handles('Shotwell'), true);
+  assert.equal(provider.handles('Shotwell'), false);
   assert.equal(provider.handles('Walt Disney'), false);
   assert.equal(provider.handles('Ryan Reynolds'), false);
 });
@@ -96,7 +96,7 @@ test('el router manda Elon al encargo, Jobs al inbox y el resto al proveedor bas
   const seen = [];
   const base = {
     capabilities: () => ({ mode: 'desktop' }), list: (s, p) => { seen.push(['base-list', p]); return []; },
-    select: (s, p) => { seen.push(['base-select', p]); return { selectedPersona: 'Cook' }; },
+    select: (s, p) => { seen.push(['base-select', p]); return { selectedPersona: 'Buffett' }; },
     send: async (s, b) => { seen.push(['base-send', b.persona]); return { id: 'gb_base' }; }, get: async () => ({ id: 'base' }),
     controls: () => ({ ok: true }), start() { seen.push(['start']); },
   };
@@ -185,21 +185,21 @@ test('Jensen: encargo a Cypher con la marca común y el historial reciente como 
   assert.match(calls.filter(c => c.name === 'agente_encargar').at(-1).args.texto, /\(sin historial\)/);
 });
 
-test('Shotwell: encargo a Trinity, mismo hilo, sin heredar el chat de Jensen', async t => {
+test('Murati: encargo a Trinity, mismo hilo, sin heredar el chat de Jensen', async t => {
   const { provider, calls } = setup(t, async (name) => {
     if (name === 'agente_encargar') return { ok: true, encargo: 5218, etiqueta: '#5218.10.05' };
     if (name === 'encargo_estado') return { encargo: 5218, estado: 'done', respuesta: 'En órbita.', cierre: '2026-10-05 21:00 UTC' };
     throw new Error('unexpected');
   });
   assert.equal((await provider.capabilities(carlos, 'Mira Murati')).agente, 'Trinity');
-  const first = await provider.send(carlos, { message_id: 'msg-shotwell-0001', persona: 'Mira Murati', prompt: 'Hola Gwynne' });
+  const first = await provider.send(carlos, { message_id: 'msg-murati-0001', persona: 'Mira Murati', prompt: 'Hola Mira' });
   assert.equal((await provider.get(carlos, first.id)).text, 'En órbita.');
-  await provider.send(carlos, { message_id: 'msg-shotwell-0002', persona: 'Shotwell', prompt: '¿Seguimos?' });
+  await provider.send(carlos, { message_id: 'msg-murati-0002', persona: 'Murati', prompt: '¿Seguimos?' });
   const encs = calls.filter(c => c.name === 'agente_encargar').map(c => c.args);
   assert.equal(encs[0].persona, 'Trinity');
   assert.equal(encs[0].maquina, 'GrokBotBox');
   assert.match(encs[0].texto, /^\[chat-coetaneos\] Carlos Silva → Mira Murati\n/);
-  assert.match(encs[1].texto, /Carlos: Hola Gwynne\nMira Murati: En órbita\./);
+  assert.match(encs[1].texto, /Carlos: Hola Mira\nMira Murati: En órbita\./);
 });
 
 test('el texto del encargo nunca supera el límite del bot-inbox', () => {

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Telegram personal</title><link rel="stylesheet" href="/live.css">
+<form autocomplete="off"><label>Código local de ICQGram<input required type="password" maxlength="8" pattern="[0-9]{8}" inputmode="numeric" autocomplete="off"></label> <button>Entrar</button></form>
+<header hidden><button id="back">‹ Chats</button><b></b><button id="refresh" title="Actualizar">↻</button></header>
+<p role="status"></p><main></main>
+<footer hidden>
+<button id="quote" hidden title="Quitar cita"></button>
+<textarea aria-label="Respuesta" rows="2" placeholder="Escribe una respuesta…" maxlength="4096"></textarea>
+<div><button id="submit">Enviar</button><span id="feedback" role="status"></span></div>
+<dialog><b id="recipient"></b><p id="preview"></p><button id="cancel">Cancelar</button> <button id="confirm">Confirmar envío</button></dialog>
+</footer><script src="/live.js"></script></html>

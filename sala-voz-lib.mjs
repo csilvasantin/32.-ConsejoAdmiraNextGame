@@ -12,16 +12,15 @@ export const SONDEO_MS = 4000;
 export const CON_API = ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang"];
 
 export const LEYENDAS = Object.freeze([
-  "Jobs", "Wozniak", "Cook", "Buffett", "Disney", "Rams", "Schultz", "Lucas",
+  "Jobs", "Wozniak", "Buffett", "Disney", "Rams", "Schultz", "Lucas",
 ]);
 export const COETANEOS = Object.freeze([
-  "Musk", "Huang", "Ive", "Shotwell", "Murati", "Porat", "Lasseter", "Ratti", "Reynolds",
+  "Musk", "Huang", "Ive", "Murati", "Lasseter", "Silva", "Reynolds",
 ]);
 
 export const NOMBRE = Object.freeze({
   Jobs: "Steve Jobs",
   Wozniak: "Steve Wozniak",
-  Cook: "Tim Cook",
   Buffett: "Warren Buffett",
   Disney: "Walt Disney",
   Rams: "Dieter Rams",
@@ -30,19 +29,14 @@ export const NOMBRE = Object.freeze({
   Musk: "Elon Musk",
   Huang: "Jensen Huang",
   Ive: "Jony Ive",
-  Shotwell: "Gwynne Shotwell",
   Murati: "Mira Murati",
-  Porat: "Ruth Porat",
   Lasseter: "John Lasseter",
-  Ratti: "Carlos Ratti",
+  Silva: "Carlos Silva",
   Reynolds: "Ryan Reynolds",
 });
 
-// Shotwell ya no tiene voz propia: se locuta con Mira Murati (silla COO).
-export const VOZ = Object.freeze({
-  ...NOMBRE,
-  Shotwell: "Mira Murati",
-});
+// Bajas (10-dic-2026): Gwynne Shotwell, Tim Cook y Ruth Porat ya no están en la sala (sillas vacías).
+export const VOZ = Object.freeze({ ...NOMBRE });
 
 export const RETRATO = Object.freeze({
   Jobs: "/assets/consejo-vacio/leyendas-steve-jobs.webp",
@@ -54,18 +48,15 @@ export const RETRATO = Object.freeze({
   Musk: "/assets/consejo-vacio/coetaneos-elon-musk.webp",
   Huang: "/assets/consejo-vacio/coetaneos-jensen-huang.webp",
   Murati: "/assets/consejo-vacio/coetaneos-mira-murati.webp",
-  Shotwell: "/assets/consejo-vacio/coetaneos-gwynne-shotwell.webp",
-  Porat: "/assets/consejo-vacio/coetaneos-ruth-porat.webp",
   Lasseter: "/assets/consejo-vacio/coetaneos-john-lasseter.webp",
   Ive: "/assets/consejo-vacio/coetaneos-jony-ive.webp",
-  Ratti: "/assets/consejo-vacio/coetaneos-carlos-ratti.webp",
+  Silva: "/assets/cabecera/carlos-silva-sentado.webp",
   Reynolds: "/assets/consejo-vacio/coetaneos-ryan-reynolds.webp",
 });
 
 const ALIAS = Object.freeze({
   jobs: "Jobs", stevejobs: "Jobs", steve: "Jobs",
   wozniak: "Wozniak", woz: "Wozniak", stevewozniak: "Wozniak",
-  cook: "Cook", timcook: "Cook", tim: "Cook",
   buffett: "Buffett", buffet: "Buffett", warrenbuffett: "Buffett", warren: "Buffett",
   disney: "Disney", waltdisney: "Disney", walt: "Disney",
   rams: "Rams", dieterrams: "Rams", dieter: "Rams",
@@ -74,11 +65,9 @@ const ALIAS = Object.freeze({
   musk: "Musk", elonmusk: "Musk", elon: "Musk",
   huang: "Huang", jensenhuang: "Huang", jensen: "Huang",
   ive: "Ive", jonyive: "Ive", jony: "Ive",
-  shotwell: "Shotwell", gwynneshotwell: "Shotwell", gwynne: "Shotwell",
   murati: "Murati", miramurati: "Murati", mira: "Murati",
-  porat: "Porat", ruthporat: "Porat", ruth: "Porat",
   lasseter: "Lasseter", johnlasseter: "Lasseter", john: "Lasseter",
-  ratti: "Ratti", carlosratti: "Ratti", carloratti: "Ratti", carlo: "Ratti",
+  silva: "Silva", carlossilva: "Silva", csilva: "Silva",
   reynolds: "Reynolds", ryanreynolds: "Reynolds", ryan: "Reynolds",
 });
 

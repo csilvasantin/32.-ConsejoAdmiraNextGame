@@ -25,7 +25,6 @@ test('t1347u: Carlos Silva y Carlo Bonomi con sus alias, desaparecer y aparecer'
     assert.deepEqual({ ...H.parseLinea('/consejero ' + a + ' aparecer') }, { accion: 'consejero', persona: 'Carlo Bonomi', mesa: 'coetaneos', visible: true });
   for (const v of ['desaparecer', 'desaparece', 'ocultar']) assert.equal(H.parseLinea('/consejero jobs ' + v).visible, false);
   for (const v of ['aparecer', 'aparece', 'mostrar']) assert.equal(H.parseLinea('/consejero elon ' + v).visible, true);
-  assert.equal(H.parseLinea('/consejero carlos ratti desaparece').persona, 'Carlos Ratti');
   assert.equal(H.parseLinea('/Consejero MURATI ocultar').persona, 'Mira Murati');
 });
 
@@ -33,8 +32,8 @@ test('t1347u: uso incorrecto es error (no se envía al consejero)', () => {
   for (const t of ['/consejero', '/consejero carlos', '/consejero desaparecer', '/consejero carlos bailar'])
     assert.equal(H.parseLinea(t).mensaje, 'consejero-uso', t);
   assert.equal(H.parseLinea('/consejero pepe ocultar').mensaje, 'consejero-nombre');
-  assert.equal(H.parseLinea('/consejero shotwell ocultar').mensaje, 'consejero-fuera');
-  assert.match(M.mensajeError(H.parseLinea('/consejero shotwell ocultar')), /no está en la mesa/);
+  for (const n of ['shotwell', 'cook', 'porat']) assert.equal(H.parseLinea('/consejero ' + n + ' ocultar').mensaje, 'consejero-nombre', n);
+  assert.match(M.mensajeError(H.parseLinea('/consejero cook ocultar')), /no está en la mesa/);
   assert.match(M.mensajeError(H.parseLinea('/consejero')), /No se ha enviado nada/);
   // La integración trata estas líneas antes de mandar nada y sin voz.
   assert.match(integ, /linea\.accion==='consejero'\|\|\(linea\.accion==='error'&&\/\^consejero\//);

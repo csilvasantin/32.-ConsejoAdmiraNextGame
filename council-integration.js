@@ -9,12 +9,12 @@
   document.querySelector('.stage-row').insertAdjacentElement('afterend',dock);
   let activePersona=null,generation='leyendas',activeTurn=null,dismissed=false;
   const positions={
-    'Steve Jobs':'left','Steve Wozniak':'left','Tim Cook':'left','Warren Buffett':'center',
+    'Steve Jobs':'left','Steve Wozniak':'left','Warren Buffett':'center',
     'Walt Disney':'center','Dieter Rams':'right','Howard Schultz':'right','George Lucas':'right'
   };
   // Bocadillo grande (Carlos, 24-10-2026 14:48): ocupa toda la ventana del fondo (12%–88% de la escena),
   // así que la cola apunta al consejero dentro de ese ancho.
-  const tails={'Steve Jobs':'5%','Steve Wozniak':'14%','Tim Cook':'26%','Warren Buffett':'43%','Walt Disney':'60%','Dieter Rams':'76%','Howard Schultz':'90%','George Lucas':'95%'};
+  const tails={'Steve Jobs':'5%','Steve Wozniak':'14%','Warren Buffett':'43%','Walt Disney':'60%','Dieter Rams':'76%','Howard Schultz':'90%','George Lucas':'95%'};
   function layoutBubble(){
     const compact=image.getBoundingClientRect().width<1250||generation!=='leyendas';
     bubble.classList.toggle('grokbot-docked',compact);
@@ -63,6 +63,8 @@
   }
   // VOCES DEL CONSEJO (11-11-2026): si se activa en /voces («Locutar en la portada»), el bocadillo
   // final de una respuesta nueva se dice con la voz propia del consejero. Por defecto, muda.
+  // Menú H (Carlos, 12-dic-2026 18:13): cada respuesta final se avisa a la página (el 🔊 del menú H la lee en voz alta).
+  function respuestaLista(persona,text,fuente){try{if(persona&&String(text||'').trim())window.dispatchEvent(new CustomEvent('consejo:respuesta',{detail:{persona,text:String(text),fuente:fuente||'hilo'}}));}catch(_){}}
   function locutar(persona,dicho){try{const V=window.AdmiraVoces;if(V&&dicho&&V.portadaOn()&&V.casting(persona))V.speak(persona,dicho);}catch(_){}}
   function show(persona,role,text,{animate=false,messageId='message',status='done'}={}){
     prepare(persona,role);text=bocadillo(text);
@@ -260,9 +262,9 @@
     // Hilo compartido (Jobs): tras entrar con Google se envía el texto conservado en el compositor.
     onAuthReady(persona){const text=typeof drafts[persona]==='string'?drafts[persona]:'';if(persona===draftPersona&&text.trim())sendPreview(text);},
     onPending({persona}){if(activePersona!==persona)return;dismissed=false;activeTurn=null;prepare(persona,'GrokBot');speech.begin({persona,turnId:'pending'});bubble.querySelector('.speech-text').textContent='Enviando al bot…';},
-    onAnswer({persona,text,messageId,status}){if(activePersona===persona&&!dismissed)show(persona,'GrokBot',text,{animate:true,messageId,status});},
+    onAnswer({persona,text,messageId,status,source}){if(source==='hilo'&&(!status||status==='done'))respuestaLista(persona,text,'hilo');/* Menú H (12-dic-2026): el hilo compartido no pasa por onSettled */if(activePersona===persona&&!dismissed)show(persona,'GrokBot',text,{animate:true,messageId,status});},
     onRestore({persona,text,messageId,status='done'}){if(activePersona===persona){dismissed=false;show(persona,'GrokBot',text,{messageId,status});}},
-    onSettled({persona,status,text,messageId}){if(activePersona!==persona||dismissed)return;if(!text){activeTurn=null;speech.cancel();bubble.querySelector('.speech-text').textContent=CouncilGrokBot.LABELS[status]||'Sin respuesta';}else if(activeTurn?.messageId===messageId){const dicho=bocadillo(text);speech.update(activeTurn.token,dicho,{final:true,revision:++activeTurn.revision});locutar(persona,dicho);}},
+    onSettled({persona,status,text,messageId}){if(status==='done')respuestaLista(persona,text);if(activePersona!==persona||dismissed)return;if(!text){activeTurn=null;speech.cancel();bubble.querySelector('.speech-text').textContent=CouncilGrokBot.LABELS[status]||'Sin respuesta';}else if(activeTurn?.messageId===messageId){const dicho=bocadillo(text);speech.update(activeTurn.token,dicho,{final:true,revision:++activeTurn.revision});locutar(persona,dicho);}},
     onError({persona,message}){if(activePersona===persona){speech.cancel();bubble.querySelector('.speech-text').textContent=message;}},
     onStatus(message){if(typeof setActionLine==='function')setActionLine(message);},
     onDesktop({persona}){

@@ -1,0 +1,64 @@
+/**
+ * GET /api/win95/monitores — señales de solo lectura de los dos players del Mac Studio.
+ * El Duo publica en twin-sync incluso cuando /now no lo ve. El Fold usa el canal
+ * Android o, si se abre la web app, el de samsung-fold. No reenviar cookies ni URLs de medios.
+ */
+import { inventario } from "./iot.js";
+import { sesionConsejero } from "./ojos-remotos.js";
+
+const DUO = "https://admira.tv/api/twin-sync?screen=iphone-duo";
+const FOLD = "https://mcp-tv.admira.store/now?screens=fold-carlos-pruebas,samsung-fold";
+const respuesta = (data, status = 200) => Response.json(data, { status, headers: {
+  "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow",
+} });
+const titulo = (v) => typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 120) : "";
+const pendiente = (datos) => ({ estado: datos ? "desconectado" : "desconocido" });
+
+// Enviar solo identificadores de Stock y segundos, nunca URLs aportadas por un dispositivo.
+function previo(id, tipo, segundos) {
+  const clave = typeof id === "string" && /^(?:[a-z0-9._-]+:)?(\d{12,14}-[a-z0-9_-]{2,64})$/i.exec(id);
+  if (!clave || !["video", "image", "auto","audio"].includes(tipo)) return {};
+  return { pieza: { id: clave[1], ...(tipo==="audio"?{tipo:"poster",audio:true}:{tipo}), segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
+}
+
+export function estadoDuo(datos) {
+  const evento = datos?.state;
+  const s = evento?.state;
+  if (!s || evento.from !== "duo" || evento.kind !== "state" ||
+      !Number.isFinite(datos.now) || !Number.isFinite(evento.at)) return pendiente(datos);
+  // El teléfono informa cada 10 s incluso si no cambia de pieza. Usar el reloj de Admira TV.
+  const edad = datos.now - evento.at;
+  if (edad < -2000 || edad > 45000 || !s.on || s.stopped || s.source !== "tv") return pendiente(datos);
+  return { estado: s.paused ? "pausa" : s.title || s.id ? "emitiendo" : "conectado",
+    pantalla: "iphone-duo", titulo: titulo(s.title), visto:evento.at, ...inventario(s.playlist,s.total),
+    ...previo(s.id, Number.isFinite(s.time) ? "video" : "auto",
+      Number.isFinite(s.time) ? s.time + (s.paused ? 0 : Math.max(0, edad) / 1000) : null) };
+}
+
+export function estadoFold(datos) {
+  if (!datos?.ok || !Array.isArray(datos.screens)) return pendiente(null);
+  for (const id of ["fold-carlos-pruebas", "samsung-fold"]) {
+    const s = datos.screens.find((x) => x?.screen === id);
+    if (s?.online !== true || !Number.isFinite(s.age_s) || s.age_s < 0 || s.age_s > 170) continue;
+    return { estado: s.playing ? "emitiendo" : "conectado", pantalla: id, titulo: titulo(s.playing?.title), edad:s.age_s, ...inventario(s.playing?.playlist??s.playlist),
+      ...previo(s.playing?.id, s.playing?.kind, s.playing?.elapsed_s) };
+  }
+  return pendiente(datos);
+}
+
+async function leer(f, url) {
+  try {
+    // Pages admite manual sin flags adicionales. Un 3xx se descarta sin seguir el destino.
+    const r = await f(url, { signal: AbortSignal.timeout(4500), redirect: "manual", credentials: "omit",
+      headers: { accept: "application/json" } });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+export async function onRequestGet({ request, env, fetchImpl = fetch }) {
+  if (!await sesionConsejero(request, env, fetchImpl)) return respuesta({ ok: false }, 401);
+  const [duo, fold] = await Promise.all([leer(fetchImpl, DUO), leer(fetchImpl, FOLD)]);
+  return respuesta({ ok: true, ahora: Date.now(), monitores: {
+    "iphone-duo-fisico": estadoDuo(duo), "samsung-fold": estadoFold(fold),
+  } });
+}

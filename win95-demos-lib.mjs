@@ -9,8 +9,15 @@
  *     URL_DEMO_PAN de lanzadera-lib.mjs). Alternativas 200 en
  *     portaventuranext.com no se usan como principal.
  *
+ * Carlos 16-dic-2026 (desde AdmiraNeXT01): como la carpeta ya se llama «Demos», las etiquetas no empiezan por «Demo »;
+ * «Demo Contenido autónomo» pasa a «Contenido Supervisado». Los id y action no cambian.
+ *
  * Para añadir un proyecto, append un objeto a DEMOS ({id, label, url, ico}).
+ * Los «Consejero <Nombre>» (el consejero aprende en los ventiladores) no van en Demos sino en Documentos › Universidad ›
+ * Entrenos (ENTRENOS, Carlos 16-dic-2026); por voz se piden igual («demo consejero Jobs»).
  */
+import { entrenos } from './win95-consejero-aprende-lib.mjs?v=20261216-universidad';
+
 export const URL_DEMO_ADMIRANEXT = 'https://www.admiranext.com/demo/';
 export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAventuraNeXT/';
 /** Hawkins Supply Co.: gemelo digital de la tienda de NetflixVentura (ropa, coleccionables, arcade y el portal). */
@@ -20,7 +27,7 @@ export const URL_TIENDA_3D_RESERVA = 'https://tienda-3d-demo.pages.dev/';
 export const DEMOS = Object.freeze([
   Object.freeze({
     id: 'admiranext',
-    label: 'Demo AdmiraNeXT',
+    label: 'AdmiraNeXT',
     url: URL_DEMO_ADMIRANEXT,
     ico: 'demoAdmira',
   }),
@@ -28,7 +35,7 @@ export const DEMOS = Object.freeze([
   // (guion-pan-lib.mjs) y, después, el control. La URL queda como respaldo.
   Object.freeze({
     id: 'portaventuranext',
-    label: 'Demo PortAventuraNeXT',
+    label: 'PortAventuraNeXT',
     url: URL_DEMO_PORTAVENTURANEXT,
     action: 'demo-pan',
     ico: 'demoPan',
@@ -39,20 +46,20 @@ export const DEMOS = Object.freeze([
   // como admira.live; la tienda 3D genérica (tienda-3d-demo.pages.dev) queda como reserva.
   Object.freeze({
     id: 'tienda-stranger-things',
-    label: 'Demo Tienda Virtual Stranger Things',
+    label: 'Tienda Virtual Stranger Things',
     url: URL_TIENDA_HAWKINS,
     ico: 'demoPan',
   }),
   Object.freeze({
     id: 'xtore-segmentado',
-    label: 'Demo Zapatillas',
+    label: 'Zapatillas',
     url: 'https://admira.tv/videoanalytics/xtore/',
     action: 'demo-zapatillas',
     ico: 'demoAdmira',
   }),
   Object.freeze({
     id: 'matrix',
-    label: 'Demo Matrix',
+    label: 'Matrix',
     url: null,
     action: 'demo-matrix',
     ico: 'demoMatrix',
@@ -67,9 +74,11 @@ export const DEMOS = Object.freeze([
     ico: 'demoHack',
   }),
   // Carlos 2-dic-2026 (t154u): Leyendas en los ventiladores del 01 y Coetáneos en los del 05 (win95-demo-ventiladores-lib.mjs).
+  // Carlos 10-dic-2026: una sola ventana con dos modos, «Consejo» (lo de siempre) y «Entreno» (consejero + playlist por hashtag,
+  // win95-universidad-entreno-lib.mjs). La entrada «Demo Universidad Entreno» se fundió aquí; su action antigua abre este modo.
   Object.freeze({
     id: 'ventiladores',
-    label: 'Demo Ventiladores',
+    label: 'Ventiladores',
     url: null,
     action: 'demo-ventiladores',
     ico: 'demoVent',
@@ -79,7 +88,7 @@ export const DEMOS = Object.freeze([
   // El Acto 1 abre admira.biz/?circuit=kioskos_gracia (clearchannel-tv PR #169).
   Object.freeze({
     id: 'dooh-gracia',
-    label: 'Demo DOOH Gràcia',
+    label: 'DOOH Gràcia',
     url: '/windows95/demo-dooh-gracia.html',
     ico: 'demoAdmira',
   }),
@@ -93,17 +102,47 @@ export const DEMOS = Object.freeze([
   // Carlos 2-dic-2026 (t1288u): gemelo digital del Stream Deck + telemetría en vivo del objeto físico y del digital (win95-streamdeck-lib.mjs).
   Object.freeze({
     id: 'streamdeck',
-    label: 'Demo StreamDeck',
+    label: 'StreamDeck',
     url: null,
     action: 'demo-streamdeck',
     ico: 'demoSD',
   }),
+  Object.freeze({
+    id: 'callaocitylights',
+    label: 'CallaoCityLights',
+    url: null,
+    action: 'demo-callao',
+    ico: 'callaocitylights',
+  }),
+  // Carlos 16-dic-2026 (t1334u): demo sin intervención humana: elige piezas, las manda a las verticales del 01 y del 05
+  // por la cola del Stream Deck y lo comprueba con los ojos remotos del AdmiraNeXT01 (win95-contenido-autonomo-lib.mjs).
+  Object.freeze({
+    id: 'contenido-autonomo',
+    label: 'Modo Supervisión',   // Carlos 16-dic-2026 12:41: antes «Contenido autónomo», luego «Contenido Supervisado»
+    url: '/windows95/demo-contenido-autonomo.html',
+    ico: 'demoAuto',
+  }),
 ]);
+
+/**
+ * Documentos › Universidad › Entrenos (Carlos, 16-dic-2026): un «Consejero <Nombre>» por consejero. Al elegirlo empieza a
+ * aprender: la Demo Ventiladores en Entreno con ese consejero en el ventilador 1 del 05 y, en los otros 6, lo de
+ * #consejero<Nombre>/<Apellido>, lo ya suyo del Stock y, si falta, los últimos; cada pieza nueva con su hashtag sustituye
+ * a una que no lo lleva (win95-consejero-aprende-lib.mjs, que hace la lista desde HASHTAGS_CONSEJEROS).
+ */
+export const ENTRENOS = Object.freeze(entrenos().map((e) => Object.freeze({ ...e, alias: Object.freeze(e.alias) })));
+
+/** Copia de los entrenos para el menú Universidad › Entrenos. */
+export function listEntrenos() {
+  return ENTRENOS.map((e) => ({ id: e.id, label: e.label, url: null, ico: e.ico, action: e.action, persona: e.persona, maquina: e.maquina }));
+}
 
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
 export function listDemos() {
   return DEMOS.map(function (d) {
-    return { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
+    const o = { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
+    if (d.persona) { o.persona = d.persona; o.maquina = d.maquina || null; }
+    return o;
   });
 }
 
@@ -111,5 +150,161 @@ export function demoById(id) {
   for (var i = 0; i < DEMOS.length; i++) {
     if (DEMOS[i].id === id) return DEMOS[i];
   }
+  for (var j = 0; j < ENTRENOS.length; j++) {
+    if (ENTRENOS[j].id === id) return ENTRENOS[j];
+  }
   return null;
+}
+
+/* ---------- Orden de demo por voz o texto (Carlos, 13-dic-2026, t681u) ----------
+ * «Admira Demo PortAventuraNeXT», «Admirito, lanza la demo portaventura next», «demo matrix»…
+ * Tolerante a mayúsculas, acentos, signos y espacios («PortAventura NeXT» = «portaventuranext»).
+ * Módulo puro: la ventana de Admirito (windows95/index.html) solo lanza lo que devuelve.
+ */
+const ALIAS_DEMO = Object.freeze({
+  admiranext: ['admira next', 'admira'],
+  portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],
+  'tienda-stranger-things': ['tienda virtual stranger things', 'tienda stranger things', 'stranger things', 'tienda virtual'],
+  'xtore-segmentado': ['zapatillas', 'xtore'],
+  callaocitylights: ['callao', 'callao city lights', 'plaza del callao'],
+  matrix: ['matrix'],
+  hackeo: ['hackeo', 'hacker'],
+  ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],
+  'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
+  'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
+  streamdeck: ['stream deck', 'streamdeck'],
+  'contenido-autonomo': ['modo supervision', 'supervision', 'contenido supervisado', 'contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
+});
+
+/** Minúsculas, sin acentos ni signos, espacios simples. */
+export function normalizarOrden(s) {
+  return String(s == null ? '' : s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9ñ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function compacta(s) {
+  return normalizarOrden(s).replace(/ /g, '');
+}
+
+/** Nombres con los que se puede pedir una demo: su etiqueta sin «Demo », su id y sus alias. */
+export function clavesDemo(d) {
+  const claves = new Set();
+  const sinDemo = String(d.label || '').replace(/^\s*demo\s+/i, '');
+  [sinDemo, d.label, d.id].concat(ALIAS_DEMO[d.id] || [], d.alias || []).forEach((c) => {
+    const k = compacta(c);
+    if (k) claves.add(k);
+  });
+  return Array.from(claves);
+}
+
+/**
+ * Devuelve null si el texto no pide una demo; {ok:true, demo} si la reconoce;
+ * {ok:false, motivo:'desconocida', pedido} si pide «demo …» y no existe.
+ */
+export function parseOrdenDemo(texto, lista) {
+  const demos = lista || DEMOS.concat(ENTRENOS);   // por voz también los Entrenos de Universidad
+  let t = normalizarOrden(texto);
+  if (!t) return null;
+  t = t.replace(/^(hola |oye |vale |ok |hi |hey |hello )+/, '');
+  t = t.replace(/^(admirito|admira)( |$)/, '');
+  t = t.replace(/^(por favor )?(lanza|lanzar|lanzame|abre|abrir|ejecuta|ejecutar|arranca|arrancar|inicia|iniciar|pon|poner|ponme|muestra|ensename|enseña)( me)?( la| el| una| un)? /, '');
+  const m = /^demo(?:stracion)?(?: (?:de|del|de la))? ?(.*)$/.exec(t);
+  if (!m) return null;
+  const pedido = m[1].replace(/ (por favor|ahora|gracias)$/, '').trim();
+  const k = pedido.replace(/ /g, '');
+  if (!k) return { ok: false, motivo: 'desconocida', pedido: '' };
+  let mejor = null;
+  let largo = 0;
+  for (const d of demos) {
+    for (const c of clavesDemo(d)) {
+      if (k === c) return { ok: true, demo: d, pedido };
+      if (c.length >= 4 && k.startsWith(c) && c.length > largo) { mejor = d; largo = c.length; }
+    }
+  }
+  if (mejor) return { ok: true, demo: mejor, pedido };
+  const parecida = demoParecida(k, demos);
+  if (parecida) return { ok: true, demo: parecida, pedido, difusa: true };
+  return { ok: false, motivo: 'desconocida', pedido };
+}
+
+
+/* Coincidencia difusa (Carlos, 13-12-2026 13:51): el reconocimiento, sobre todo el modelo local de Firefox,
+   puede transcribir «PortAventura» como «puerta ventura», «porta bentura»… Se comparan las formas compactas
+   con distancia de edición, tras igualar sonidos parecidos (b/v, c/k/q, z/s, ll/y, h muda). */
+const FONETICA_DEMO = Object.freeze({
+  portaventuranext: ['puerta ventura next', 'puerta aventura next', 'porta bentura next', 'portaventura next', 'puerta ventura', 'porta ventura'],
+  admiranext: ['admira next', 'admira nest', 'admira necs'],
+});
+function fonetica(s) {
+  return String(s || '').replace(/h/g, '').replace(/v/g, 'b').replace(/[cq]/g, 'k').replace(/z/g, 's').replace(/ll/g, 'y').replace(/w/g, 'u').replace(/(.)\1+/g, '$1');
+}
+export function distanciaEdicion(a, b) {
+  a = String(a); b = String(b);
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function clavesDifusas(d) {
+  return clavesDemo(d).concat((FONETICA_DEMO[d.id] || []).map(compacta));
+}
+/** Mejor demo parecida a un nombre ya normalizado y compacto, o null. */
+export function demoParecida(k, lista) {
+  const demos = lista || DEMOS;
+  if (!k || k.length < 4) return null;
+  const fk = fonetica(k);
+  let mejor = null, mejorRatio = 1;
+  for (const d of demos) {
+    for (const c of clavesDifusas(d)) {
+      if (c.length < 4) continue;
+      const fc = fonetica(c);
+      const dist = Math.min(distanciaEdicion(k, c), distanciaEdicion(fk, fc));
+      const ratio = dist / Math.max(fk.length, fc.length);
+      const tope = Math.max(fk.length, fc.length) <= 6 ? 0.2 : 0.3;
+      if (ratio <= tope && ratio < mejorRatio) { mejor = d; mejorRatio = ratio; }
+    }
+  }
+  return mejor;
+}
+
+/* ---------- Modo Teatro de Admirito (Carlos, 13-12-2026 14:58) ----------
+   Funciones puras: limpian el título de una canción y devuelven ENLACES a la letra oficial (búsqueda en Genius/Musixmatch/YouTube Music).
+   Nunca se guarda ni se copia una letra: solo se enlaza. Y la demo anterior/siguiente para las flechas del teclado. */
+export function limpiarTituloCancion(s) {
+  return String(s == null ? '' : s)
+    .replace(/#[\p{L}\p{N}_]+/gu, ' ')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+    .replace(/\(([^)]*)\)|\[([^\]]*)\]/g, (m, a, b) => (/official|video|audio|\bhd\b|\bhq\b|radio|edit|lyric|remaster|mix|clip|oficial/i.test(a || b || '') ? ' ' : m))
+    .replace(/\s+(HQ|HD)\s*$/i, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+export function enlacesLetra(artista, titulo) {
+  const art = /^admira studio$/i.test(String(artista || '').trim()) ? '' : limpiarTituloCancion(artista);
+  const tit = limpiarTituloCancion(titulo);
+  const q = encodeURIComponent((art + ' ' + tit).trim());
+  return {
+    artista: art,
+    titulo: tit,
+    consulta: (art + ' ' + tit).trim(),
+    genius: q ? 'https://genius.com/search?q=' + q : '',
+    musixmatch: q ? 'https://www.musixmatch.com/search/' + q : '',
+    youtubeMusic: q ? 'https://music.youtube.com/search?q=' + q : '',
+  };
+}
+/** Demo vecina en la lista (circular): dir=+1 siguiente, -1 anterior. Sin actual conocida: la primera (o la última). */
+export function demoVecina(lista, actualId, dir) {
+  const l = Array.isArray(lista) ? lista : [];
+  if (!l.length) return null;
+  const i = l.findIndex((d) => d && d.id === actualId);
+  if (i < 0) return dir < 0 ? l[l.length - 1] : l[0];
+  return l[(i + (dir < 0 ? -1 : 1) + l.length) % l.length];
 }

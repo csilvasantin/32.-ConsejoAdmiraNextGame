@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo original AdmiraNeXT para la skin Zorin: paisaje vectorial de montañas al atardecer (sin imágenes de terceros). -->
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd59a"/><stop offset=".45" stop-color="#ffb347"/><stop offset="1" stop-color="#e67300"/>
+    </linearGradient>
+    <radialGradient id="sol" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6dc"/><stop offset=".55" stop-color="#ffe1a6" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1d6" stop-opacity="0"/><stop offset="1" stop-color="#fff1d6" stop-opacity=".55"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#cielo)"/>
+  <circle cx="820" cy="330" r="190" fill="url(#sol)"/>
+  <circle cx="820" cy="330" r="62" fill="#fff4d8"/>
+  <g fill="#fff" opacity=".35">
+    <path d="M140 170q40-26 86 0h60q30-18 64 0z"/><path d="M930 120q34-20 70 0h48q26-14 52 0z"/>
+  </g>
+  <path d="M0 470 L120 380 L210 430 L330 300 L430 400 L520 350 L640 440 L760 330 L880 420 L990 340 L1110 420 L1280 360 L1280 800 L0 800z" fill="#f29a3a"/>
+  <rect y="360" width="1280" height="140" fill="url(#bruma)"/>
+  <path d="M0 540 L90 470 L180 520 L300 410 L410 520 L540 450 L650 540 L790 430 L900 520 L1030 450 L1150 530 L1280 470 L1280 800 L0 800z" fill="#d9661f"/>
+  <path d="M300 410 L330 436 L312 432 L296 448 L282 430z M790 430 L816 452 L800 450 L786 466 L770 448z" fill="#ffd8a8" opacity=".7"/>
+  <path d="M0 610 L130 540 L260 600 L380 520 L520 610 L660 545 L800 620 L930 550 L1080 620 L1200 560 L1280 590 L1280 800 L0 800z" fill="#a8461c"/>
+  <path d="M0 680 L160 620 L320 690 L470 630 L640 700 L800 640 L980 705 L1120 650 L1280 690 L1280 800 L0 800z" fill="#6e2a14"/>
+  <g fill="#3d1a0e">
+    <path d="M0 800 L0 700 Q200 660 420 720 T860 720 T1280 700 L1280 800z"/>
+    <path d="M90 720 l14-46 14 46z M120 724 l18-62 18 62z M1080 716 l16-54 16 54z M1112 722 l12-38 12 38z M1150 718 l20-70 20 70z"/>
+  </g>
+  <g fill="#3d1a0e" opacity=".75"><path d="M700 260l10 6 10-6-10 3z M736 246l7 4 7-4-7 2z"/></g>
+</svg>

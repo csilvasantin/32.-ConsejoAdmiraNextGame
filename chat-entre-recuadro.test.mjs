@@ -35,7 +35,7 @@ test("colores: Elon azul #39f, Jobs dorado #f93, y el resto definido", () => {
   assert.equal(colorDe("Wozniak"), "#4ec3e0");
   assert.equal(colorDe("Disney"), "#e23d28");
   assert.equal(colorDe("Lucas"), "#f5c518");
-  assert.ok(colorDe("Cook") && colorDe("Cook").startsWith("#"));
+  assert.ok(colorDe("Buffett") && colorDe("Buffett").startsWith("#"));
   assert.ok(colorDe("Murati").startsWith("#"));
   assert.equal(cortoDe("Musk"), "Elon");
   assert.equal(cortoDe("Jobs"), "Jobs");

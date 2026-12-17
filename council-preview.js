@@ -4,11 +4,16 @@
   function mount(element){
     if(!element)return null;
     const doc=element.ownerDocument;
-    let persona=null, view='desktop', expanded=false;
+    // Vista por defecto = «Ideas» (data-view="desktop"), Carlos 13-dic-2026 15:09. Al cargar, la página elige sola a Steve Jobs (onSelect → select): eso
+    // no es una elección del usuario y antes cambiaba a «Conversación». Ahora elegir consejero solo abre su conversación si hubo un gesto real
+    // (clic, tecla o cambio del selector) en los 6 s anteriores; lo que el usuario haya elegido con los botones de vista se respeta siempre.
+    let persona=null, view='desktop', expanded=false, gestoAt=0;
+    const GESTO_MS=6000;
+    for(const t of ['pointerdown','keydown','change'])doc.addEventListener(t,event=>{if(event.isTrusted!==false)gestoAt=Date.now();},true);
     const art=element.querySelector('.mac-scumm-stage');
     element.classList.add('council-preview');
     const controls=doc.createElement('div');controls.className='council-preview__controls';
-    controls.innerHTML='<div class="council-preview__views" aria-label="Vista de Previos"><button type="button" data-misiones-toggle aria-pressed="false" title="Misiones: mostrar u ocultar las cajas de misiones de encima de las cabezas">Misiones</button><button type="button" data-view="conversation">Conversación</button><button type="button" data-view="desktop">Escritorio</button><button type="button" data-view="pong">Pong</button></div><button type="button" data-preview-expand aria-label="Ampliar Previos">↗</button>';
+    controls.innerHTML='<div class="council-preview__views" aria-label="Vista de Previos"><button type="button" data-misiones-toggle aria-pressed="false" title="Misiones: mostrar u ocultar las cajas de misiones de encima de las cabezas">Misiones</button><button type="button" data-view="conversation">Conversación</button><button type="button" data-view="desktop">Ideas</button><button type="button" data-tags-toggle aria-pressed="false" title="Tags: ver las etiquetas de este contenido y añadir nuevas">Tags</button></div><button type="button" data-preview-expand aria-label="Ampliar Previos">↗</button>';
     const chat=doc.createElement('div');chat.className='council-preview__chat';chat.hidden=true;
     const status=doc.createElement('div');status.className='council-preview__screen-status';status.hidden=true;
     const message=doc.createElement('span');message.setAttribute('role','status');
@@ -23,7 +28,7 @@
       if(!activate)return;
       const mac=root.MacHoy;
       mac?.closeFront();
-      if(view==='conversation'){mac?.setModo('logo');return;}
+      if(view==='conversation'){mac?.setModo(mac.MODO_INICIO||'logo');return;}
       if(view==='desktop'){
         if(persona)mac?.showRemote(persona);
         else{message.textContent='Elige un consejero con Examinar para ver su escritorio.';status.hidden=false;}
@@ -36,7 +41,7 @@
     }
     controls.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button)return;
-      if(button.dataset.view)setView(button.dataset.view);else if(button.hasAttribute('data-preview-expand'))expand(!expanded);
+      if(button.dataset.view){gestoAt=0;setView(button.dataset.view);}else if(button.hasAttribute('data-preview-expand'))expand(!expanded);
     });
     doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&expanded){expand(false);event.preventDefault();}});
     retry.addEventListener('click',()=>{if(persona)root.MacHoy?.showRemote(persona);});
@@ -51,7 +56,7 @@
       retry.hidden=!s.retry;status.hidden=view!=='desktop'||!message.textContent;
     });
     setView('desktop',{activate:false});
-    return {chatHost:chat,select(name){persona=name;empty.hidden=!!name;setView('conversation');},open(){setView('conversation');expand(true);},showDesktop(name){persona=name;setView('desktop');},get view(){return view;}};
+    return {chatHost:chat,select(name){persona=name;empty.hidden=!!name;if(Date.now()-gestoAt<GESTO_MS)setView('conversation');},open(){setView('conversation');expand(true);},showDesktop(name){persona=name;setView('desktop');},get view(){return view;}};
   }
   root.CouncilPreview={mount};
 })(typeof window!=='undefined'?window:globalThis);

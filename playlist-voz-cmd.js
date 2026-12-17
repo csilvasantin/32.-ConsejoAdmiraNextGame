@@ -94,7 +94,7 @@
     var t = normalizar(texto);
     if (!t) return false;
     if (/^hola\s+carlos\b/.test(t)) return true;
-    if (/\bsoy\s+(elon|jobs|steve|jensen|woz|wozniak|disney|walt|lucas|george|lasseter|murati|mira|jony|cook|buffett|huang)\b/.test(t)) return true;
+    if (/\bsoy\s+(elon|jobs|steve|jensen|woz|wozniak|disney|walt|lucas|george|lasseter|murati|mira|jony|buffett|huang)\b/.test(t)) return true;
     if (t.split(" ").filter(Boolean).length > 10) return true;
     return false;
   }

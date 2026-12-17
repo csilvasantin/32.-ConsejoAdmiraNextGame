@@ -14107,9 +14107,13 @@ function ssSprite(){
   im.onload=function(){ g.clearRect(0,0,80,64); g.drawImage(im,8,0,64,64); };
   im.src='icons/admira-nube-64.png';
 }
+function ssDuo(){
+  var L=window.Win95Pantalla;
+  return !!(L && L.esTapaDuo && L.esTapaDuo(window.webkit));
+}
 function ssKind(){
   var L=window.Win95Pantalla, id=(qs('#dispSs')&&qs('#dispw')&&qs('#dispw').style.display==='block')?(qs('#dispSs').value):'';
-  if(!id){ var p=L&&L.leerSs?L.leerSs(window.localStorage):null; id=p?p.id:'admira'; }
+  if(!id){ var p=L&&L.leerSs?L.leerSs(window.localStorage,ssDuo()):null; id=p?p.id:'admira'; }
   return (L&&L.saverPorId?L.saverPorId(id).id:id)||'admira';
 }
 function ssLift(sel){
@@ -14142,6 +14146,7 @@ var SS_TV_URL='https://admira.tv/canal.html?screen=virtual-win95&circuit=itcrowd
 function ssTvAjustar(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr||!SS.tv) return;
   var W=box.clientWidth||stageW(), H=box.clientHeight||stageH();
+  if(ssDuo()){ fr.style.width='100%'; fr.style.height='100%'; return; }
   var w=Math.max(W, H*16/9), h=w*9/16;
   fr.style.width=Math.ceil(w)+'px'; fr.style.height=Math.ceil(h)+'px';
 }
@@ -14159,6 +14164,7 @@ function ssPcActual(){
 }
 function ssTvUrl(){
   var L=window.Win95Pantalla;
+  if(ssDuo()) return L.urlTvDuo();
   return (L&&L.urlProtectorTv)?L.urlProtectorTv(ssPcActual(),SS_PC_CFG):SS_TV_URL;
 }
 function ssStartTv(){
@@ -14172,6 +14178,7 @@ function ssStopTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame');
   if(box) box.style.display='none';
   if(fr) fr.src='about:blank';
+  if(SS.tv && ssDuo()) window.Win95Pantalla.finTvDuo();
   SS.tv=false;
 }
 /* Protectores de los consejeros LEYENDA (Carlos 12-dic-2026, t1577u): retrato del consejero y, en primera persona y
@@ -18371,7 +18378,7 @@ function dispSelectedMode(){
 }
 function dispPrefsSs(){
   var L=window.Win95Pantalla;
-  return L&&L.leerSs?L.leerSs(window.localStorage):{id:'admira',waitMin:5,activo:true};
+  return L&&L.leerSs?L.leerSs(window.localStorage,ssDuo()):{id:'admira',waitMin:5,activo:true};
 }
 function dispPrefsTb(){
   var L=window.Win95Pantalla;
@@ -18379,6 +18386,11 @@ function dispPrefsTb(){
 }
 function dispPcHint(){
   var L=window.Win95Pantalla, sel=qs('#dispSsPc'), h=qs('#dispSsPcHint'); if(!L||!sel||!h) return;
+  if(ssDuo()){
+    sel.disabled=true;
+    h.textContent='iPhone Duo · #iphoneDuo · admira.tv en la pantalla superior';
+    return;
+  }
   h.textContent=L.resumenPantalla(sel.value,SS_PC_CFG);
 }
 function dispSyncUi(){
@@ -18610,7 +18622,7 @@ function dispApply(){
     var id=(qs('#dispSs')&&qs('#dispSs').value)||'admira';
     var wait=qs('#dispSsWait')?qs('#dispSsWait').value:5;
     L.guardarSs(window.localStorage,{id:id,waitMin:wait});
-    if(qs('#dispSsPc')&&L.guardarPc) L.guardarPc(window.localStorage,qs('#dispSsPc').value);
+    if(!ssDuo()&&qs('#dispSsPc')&&L.guardarPc) L.guardarPc(window.localStorage,qs('#dispSsPc').value);
     var auto=!!(qs('#dispw input[name="dispTb"]:checked')&&qs('#dispw input[name="dispTb"]:checked').value==='auto');
     L.guardarTb(window.localStorage,{auto:auto});
   }
@@ -19297,7 +19309,7 @@ function init(){
   setInterval(function(){
     if(MODE!=='interactive'||SS.on) return;
     var L=window.Win95Pantalla; if(!L||typeof L.leerSs!=='function') return;
-    var p=L.leerSs(window.localStorage); if(!p.activo) return;
+    var p=L.leerSs(window.localStorage,ssDuo()); if(!p.activo) return;
     if(now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
   },1000);
 
@@ -19572,7 +19584,7 @@ window.__win95WM={
   window.Win95ProtectorLey = Win95ProtectorLey;
 </script>
 <script type="module">
-  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261212-leyendas';
+  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261217-duo';
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

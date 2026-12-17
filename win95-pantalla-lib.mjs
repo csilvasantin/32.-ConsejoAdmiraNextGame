@@ -55,7 +55,31 @@ export function guardar(storage, key, val) {
   try { if (storage && typeof storage.setItem === 'function') storage.setItem(key, JSON.stringify(val)); } catch (_) {}
   return val;
 }
-export function leerSs(storage) { return leer(storage, SS_KEY, normalizarSs); }
+// El puente lo instala WindowsiOS. Navegadores normales e iPhones con Safari conservan su pantalla.
+export const esTapaDuo = webkit => typeof webkit?.messageHandlers?.duoTapa?.postMessage === 'function';
+export const DUO_TV = 'virtual-win95-iphone-duo';
+export function leerSs(storage, duo = false) {
+  if (duo) {
+    try {
+      if (!storage?.getItem(SS_KEY)) return normalizarSs({ id:'admiratv', waitMin:1 });
+    } catch {}
+  }
+  return leer(storage, SS_KEY, normalizarSs);
+}
+export function urlTvDuo() {
+  // El salvapantallas tiene una señal propia. No se hace pasar por el player nativo de la tecla X.
+  const u = new URL(CANAL_URL);
+  u.search = new URLSearchParams({screen:DUO_TV, circuit:CIRCUITO_WIN95, playerType:'virtual',
+    tag:'iphoneduo', fit:'contain', mode:'local', chrome:'0', freshbadge:'0', clean:'1', cam:'0', shot:'0', muted:'1'});
+  return u.href;
+}
+export function finTvDuo() {
+  // Solo al desmontar el iframe de la tapa. El gemelo puede volver al escritorio sin esperar al timeout.
+  return fetch('https://api.admira.store/signage/now', {
+    method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit', keepalive:true,
+    body:JSON.stringify({screen:DUO_TV, standby:true, role:'canal', ts:Date.now()})
+  }).catch(()=>{});
+}
 export function guardarSs(storage, val) { return guardar(storage, SS_KEY, normalizarSs(val)); }
 export function leerTb(storage) { return leer(storage, TB_KEY, normalizarTb); }
 export function guardarTb(storage, val) { return guardar(storage, TB_KEY, normalizarTb(val)); }

@@ -21,14 +21,23 @@ function previo(id, tipo, segundos) {
   return { pieza: { id: clave[1], ...(tipo==="audio"?{tipo:"poster",audio:true}:{tipo}), segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
 }
 
-export function estadoDuo(datos) {
+export function estadoDuo(datos, protector) {
   const evento = datos?.state;
   const s = evento?.state;
   if (!s || evento.from !== "duo" || evento.kind !== "state" ||
       !Number.isFinite(datos.now) || !Number.isFinite(evento.at)) return pendiente(datos);
   // El teléfono informa cada 10 s incluso si no cambia de pieza. Usar el reloj de Admira TV.
   const edad = datos.now - evento.at;
-  if (edad < -2000 || edad > 45000 || !s.on || s.stopped || s.source !== "tv") return pendiente(datos);
+  if (edad < -2000 || edad > 45000 || !s.on || s.stopped) return pendiente(datos);
+  if (s.source === "win95") {
+    const i = protector?.item, ms = datos.now - protector?.lastSeen;
+    if (protector?.screen !== "virtual-win95-iphone-duo" || !protector.ok || protector.standby ||
+        !i || i.visible === false || !Number.isFinite(ms) || ms < -2000 || ms > 78000) return pendiente(datos);
+    const segundos = i.ts >= i.startedAt && i.startedAt > 0 ? (i.ts - i.startedAt + Math.max(0,ms))/1000 : null;
+    return { estado:"emitiendo", pantalla:"virtual-win95-iphone-duo", titulo:titulo(i.title),
+      visto:protector.lastSeen, ...inventario(i.playlist), ...previo(String(i.id || "").replace(/^stock-/,""), i.type, segundos) };
+  }
+  if (s.source !== "tv") return pendiente(datos);
   return { estado: s.paused ? "pausa" : s.title || s.id ? "emitiendo" : "conectado",
     pantalla: "iphone-duo", titulo: titulo(s.title), visto:evento.at, ...inventario(s.playlist,s.total),
     ...previo(s.id, Number.isFinite(s.time) ? "video" : "auto",
@@ -58,7 +67,9 @@ async function leer(f, url) {
 export async function onRequestGet({ request, env, fetchImpl = fetch }) {
   if (!await sesionConsejero(request, env, fetchImpl)) return respuesta({ ok: false }, 401);
   const [duo, fold] = await Promise.all([leer(fetchImpl, DUO), leer(fetchImpl, FOLD)]);
+  const protector = duo?.state?.state?.source === "win95" ?
+    await leer(fetchImpl, "https://api.admira.store/signage/now?screen=virtual-win95-iphone-duo") : null;
   return respuesta({ ok: true, ahora: Date.now(), monitores: {
-    "iphone-duo-fisico": estadoDuo(duo), "samsung-fold": estadoFold(fold),
+    "iphone-duo-fisico": estadoDuo(duo, protector), "samsung-fold": estadoFold(fold),
   } });
 }

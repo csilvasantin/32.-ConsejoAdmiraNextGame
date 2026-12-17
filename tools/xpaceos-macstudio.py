@@ -48,7 +48,8 @@ def comando(orden, dispositivos):
             return inicio + ["com.admira.windowsios.duo", "-admira.fuente", "tv",
                              "-admira.lidPlayer", "YES", "-admira.pantalla", "iphone-duo"]
         if equipo == NUEVO:
-            return inicio + ["tv.admira.player.ipad", "-admira.pantalla", NUEVO]
+            # NUEVO es la clave USB. El canal de admira.tv es el de win95-xpaceos-canales.mjs.
+            return inicio + ["tv.admira.player.ipad", "-admira.pantalla", "iphone14"]
     raise ValueError("Destino o acción no admitidos")
 
 

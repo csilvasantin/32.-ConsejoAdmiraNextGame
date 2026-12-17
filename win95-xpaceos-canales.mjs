@@ -3,7 +3,8 @@ const destinos=Object.freeze({
   "iphone-duo-fisico":"iphone-duo",
   "samsung-fold":"fold-carlos-pruebas",
   "samsung-fold-web":"samsung-fold",
-  "iphone-14-pro-max-macstudio":"iphone-14-pro-max-macstudio",
+  // El id físico identifica el gemelo y el puerto USB. El player anuncia otro canal.
+  "iphone-14-pro-max-macstudio":"iphone14",
   "iphone-pro-max":"iphone-pro-max",
   "galleon-100":"corsair-galleon-100",
   "eink-sy11-ab":"eink-sy11-ab",

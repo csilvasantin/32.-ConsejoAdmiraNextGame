@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { estadoGalleon, estadoTinta, estadoConsola, estadoTaza, estadoTV, onRequestGet } from "./functions/api/win95/iot.js";
+import { estadoDirecto, estadoGalleon, estadoTinta, estadoConsola, estadoTaza, estadoTV, onRequestGet } from "./functions/api/win95/iot.js";
 import { fuentesStock, fuenteDisponible } from "./win95-xpaceos-live.mjs";
 import { marco, dibujar, enlaceSalida, leerSalida } from "./win95-xpaceos-mural.mjs";
 import * as D from "./win95-xpaceos-lib.mjs";
@@ -10,6 +10,64 @@ const cat=D.normalizarCatalogo(JSON.parse(readFileSync("windows95/xpaceos-gemelo
 const id="1792107501173-fncafo";
 const tinta={screen:"eink-sy11-ab",lastSeen:Date.now(),device:{eink:{status:"ok"}},item:{id,title:"Cartela",url:"privado"}};
 
+test("El gemelo USB del iPhone 14 recibe el vídeo de iphone14 sin duplicar la pantalla",async()=>{
+  const env={PUERTA_FIRMA:crypto.randomUUID()};
+  const {valor}=await emitir(env.PUERTA_FIRMA,"agente","Prueba");
+  const request=new Request("https://www.admira.live/api/win95/iot",{headers:{cookie:COOKIE+"="+valor}});
+  const t=Date.now(), consultas=[];
+  const fetchImpl=async url=>{
+    const u=new URL(url);
+    if(u.pathname!=="/signage/now")return new Response(null,{status:404});
+    const screen=u.searchParams.get("screen");
+    consultas.push(screen);
+    return Response.json({ok:true,screen,lastSeen:t,item:screen==="iphone14"?
+      {id:"default:"+id,type:"video",startedAt:t-13000,ts:t,visible:true}:null});
+  };
+  const {monitores}=await (await onRequestGet({env,request,fetchImpl})).json();
+  assert.equal(consultas.filter(s=>s==="iphone14").length,1);
+  assert.ok(!consultas.includes(D.IPHONE14));
+  assert.equal(monitores.iphone14,undefined);
+  assert.equal(monitores["iphone-pro-max"].pieza,undefined);
+  const s=monitores[D.IPHONE14];
+  assert.equal(s.pantalla,"iphone14");
+  assert.equal(s.estado,"emitiendo");
+  assert.equal(s.pieza.id,id);
+  assert.ok(s.pieza.segundos>=13 && s.pieza.segundos<=13+(Date.now()-t)/1000);
+  assert.equal(fuentesStock(s.pieza)[0][0],"video");
+});
+test("iPhone 14 · un fallo temporal permite un reintento y nunca inventa una emisión",async()=>{
+  const env={PUERTA_FIRMA:crypto.randomUUID()};
+  const {valor}=await emitir(env.PUERTA_FIRMA,"agente","Prueba");
+  const request=new Request("https://www.admira.live/api/win95/iot",{headers:{cookie:COOKIE+"="+valor}});
+  async function probar(fallo,recuperar) {
+    let n=0;
+    const fetchImpl=async url=>{
+      if(!url.endsWith("/signage/now?screen=iphone14"))return new Response(null,{status:404});
+      n++;
+      if(n===2 && recuperar)return Response.json({screen:"iphone14",lastSeen:Date.now(),item:{id,type:"video"}});
+      if(!fallo)throw new Error("Tiempo agotado");
+      return new Response(null,{status:fallo});
+    };
+    const {monitores}=await (await onRequestGet({env,request,fetchImpl})).json();
+    return [n,monitores[D.IPHONE14].estado];
+  }
+  assert.deepEqual(await probar(503,true),[2,"emitiendo"]);
+  assert.deepEqual(await probar(null,true),[2,"emitiendo"]);
+  assert.deepEqual(await probar(503,false),[2,"desconocido"]);
+  assert.deepEqual(await probar(403,true),[1,"desconocido"]);
+});
+test("El reloj del previo iOS respeta pausas, posición explícita, señal caducada y contenido oculto",()=>{
+  const t=Date.now(),screen="iphone14";
+  const leer=(item={},cambios={})=>estadoDirecto({screen,lastSeen:t-2000,
+    item:{id,type:"video",startedAt:t-13000,ts:t-2000,...item},...cambios},screen,t);
+  assert.equal(leer().pieza.segundos,13);
+  assert.equal(leer({playback:{paused:true}}).pieza.segundos,11);
+  assert.equal(leer({position:0}).pieza.segundos,2);
+  assert.equal(leer({startedAt:t+1000}).pieza.segundos,null);
+  assert.equal(leer({visible:false}).pieza,undefined);
+  assert.equal(leer({},{lastSeen:t-171000}).pieza,undefined);
+  assert.equal(leer({},{screen:"iphone-pro-max"}).pieza,undefined);
+});
 test("La tinta conserva el último póster y deja de contar como conectada al perder la señal",()=>{
   const v=estadoTinta(tinta);
   assert.equal(v.estado,"emitiendo"); assert.ok(fuentesStock(v.pieza)[0][1].endsWith("/poster.jpg"));

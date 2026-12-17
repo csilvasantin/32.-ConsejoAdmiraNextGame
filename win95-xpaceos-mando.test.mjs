@@ -32,7 +32,7 @@ function simular(items=[{id,title:"Cartel",url:"https://ajeno.example"}]){
     }
     if(url.endsWith("/api/store-binding"))return respuesta({ok:true,binding:{enabled:false}});
     if(url.endsWith("index.json"))return respuesta({items:[{id,num:2369,type:"video"}]});
-    if(url.includes("/control/playlist"))return respuesta({ok:true,items});
+    if(url.includes("/control/playlist"))return respuesta({ok:true,screen:s,items});
     return respuesta({ok:true,draft:{screen:s,name:"Lista",items},auto:[]});
   };
   return {f,enviados};
@@ -42,7 +42,7 @@ test("las tres acciones de transporte y activar sonido llevan un único destino"
     const {f,enviados}=simular();
     const d=await ejecutar({equipo:ios,accion},f);
     assert.deepEqual(d.comprobante,{acuse:key,cid:5,cmd});
-    assert.deepEqual(enviados,[["https://api.admira.store/locations/cmd",{screen:ios,id:ios,cmd}]]);
+    assert.deepEqual(enviados,[["https://api.admira.store/locations/cmd",{screen:"iphone14",id:"iphone14",cmd}]]);
   }
 });
 test("no se aceptan otras pantallas, una sesión lectora, una web externa ni un lote",async()=>{
@@ -63,7 +63,7 @@ test("lista efectiva conserva el orden, elimina URLs y solo permite saltar si co
   for(const b of [{...opt,indice:2},{...opt,id:IOT[1].id}])assert.equal((await ejecutar(b,f)).status,409);
   assert.equal(enviados.length,0);
   assert.equal((await ejecutar(opt,f)).status,202);
-  assert.deepEqual(enviados[0][1],{id:ios,screen:ios,cmd:"goto-0"});
+  assert.deepEqual(enviados[0][1],{id:"iphone14",screen:"iphone14",cmd:"goto-0"});
 });
 test("sin cola, la programación sola no autoriza a saltar de posición",async()=>{
   const {f,enviados}=simular();
@@ -97,8 +97,8 @@ test("la taza publica solo un GIF y respeta los enlaces protegidos",async()=>{
 });
 test("no confirmar acuses ajenos, antiguos o de otra orden",async()=>{
   const q={equipo:ios,acuse:key,cid:5,cmd:"next"};
-  const revisar=async cambios=>(await ejecutar(q,()=>respuesta({seen:true,ack:{cid:5,action:key,cmd:q.cmd,screen:ios,status:"executed",...cambios}}),false)).estado;
-  for(const c of [{screen:"iphone-pro-max"},{cid:6},{cmd:"prev"},{action:crypto.randomUUID()}])assert.equal(await revisar(c),"pendiente");
+  const revisar=async cambios=>(await ejecutar(q,()=>respuesta({seen:true,ack:{cid:5,action:key,cmd:q.cmd,screen:"iphone14",status:"executed",...cambios}}),false)).estado;
+  for(const c of [{screen:ios},{screen:"iphone-pro-max"},{cid:6},{cmd:"prev"},{action:crypto.randomUUID()}])assert.equal(await revisar(c),"pendiente");
   assert.equal(await revisar({}),"executed");assert.equal(await revisar({status:"failed"}),"failed");
 });
 test("no se repite una orden de resultado incierto",async()=>{

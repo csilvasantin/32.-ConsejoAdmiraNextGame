@@ -1,6 +1,7 @@
 /** Señales lentas del catálogo. Separadas de los móviles para no bloquear su reloj.
  * Solo destinos conocidos, sin reenviar la sesión ni exponer datos del puente. */
 import { sesionConsejero } from "./ojos-remotos.js";
+import { pantalla } from "../../../win95-xpaceos-canales.mjs";
 import { IOT } from "../../../win95-xpaceos-lista.mjs";
 import { textoTaza } from "../../../win95-xpaceos-taza.mjs";
 const TAZA = "https://playertaza.csilvasantin.workers.dev";
@@ -11,7 +12,10 @@ const CONSOLAS = {
   admiranext01: STORE + "/supercomputer/api",
   admiranext05: STORE + "/supercomputer/pc-cocina/api",
 };
-const TV = {"iphone-14-pro-max-macstudio":"iphone-14-pro-max-macstudio","apple-watch-ultra":"apple-watch-ultra","iphone-pro-max":"iphone-pro-max","galleon-100":"corsair-galleon-100"};
+// Se conserva la clave del plano. El previo, la lista y el mando consultan el mismo canal.
+const IPHONE14 = "iphone-14-pro-max-macstudio";
+const TV = Object.fromEntries([IPHONE14,"apple-watch-ultra","iphone-pro-max","galleon-100"]
+  .map(id => [id, pantalla(id)]));
 const tinta = "eink-sy11-ab";
 const hdr = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer"};
 const json = (v, status=200) => Response.json(v, {status,headers:hdr});
@@ -61,10 +65,15 @@ export function estadoDirecto(d,canal,ahora=Date.now()) {
   if(!d || d.screen!==canal || d.ok===false || !Number.isFinite(d.lastSeen) || d.lastSeen>ahora+3000) return sin(null);
   const visto=d.lastSeen;
   if(!vigente(visto,ahora,canal==="corsair-galleon-100"?45000:170000)) return {...sin(d),visto};
-  const item=d.standby?null:d.item;
+  const esIPhone14=canal===TV[IPHONE14];
+  const item=d.standby||(esIPhone14 && d.item?.visible===false)?null:d.item;
   const p=item?.playback;
   const paused=p?.paused===true || d.health?.paused===true;
-  const seg=p?.seconds??item?.position;
+  // El player nativo marca inicio y latido en ms según el mismo reloj del móvil.
+  // El tiempo desde la recepción se suma solo una vez, y nunca durante la pausa.
+  const relojIOS=esIPhone14 && Number.isFinite(item?.ts) &&
+    Number.isFinite(item.startedAt) && item.startedAt>0 && item.startedAt<=item.ts;
+  const seg=p?.seconds??item?.position??(relojIOS?(item.ts-item.startedAt)/1000:null);
   const t=Number.isFinite(seg)&&seg>=0 ? seg+(paused?0:Math.max(0,ahora-visto)/1000) : null;
   const id=typeof item?.id==="string"?item.id.replace(/^[a-z0-9._-]+:/i,""):"";
   const estado=estadoTV({screen:canal,online:true,age_s:0,
@@ -107,7 +116,9 @@ export function estadoGalleon(d,usb,registro,ahora=Date.now()) {
 
 async function leerTV(f,canal,censo) {
   const [d,usb]=await Promise.all([
-    leer(f,"https://api.admira.store/signage/now?screen="+canal),
+    // Un único reintento de lectura para el iPhone si falla el transporte.
+    // 2 × 3,4 s quedan dentro del límite de 8 s de la vista.
+    leer(f,"https://api.admira.store/signage/now?screen="+canal,false,canal===TV[IPHONE14]),
     canal===galleon ? leer(f,"https://admira.tv/api/galleon-usb-state") : null,
   ]);
   if(canal!==galleon) return estadoDirecto(d,canal);
@@ -214,10 +225,10 @@ export function estadoConsola(d,id,ahora=Date.now()) {
     ...(caras.length?{pieza:{id:id+"-"+revision,tipo:id,revision,caras}}:{})};
 }
 
-async function leer(f,url,imagen=false) {
+async function leer(f,url,imagen=false,reintentar=false) {
   try {
     const r=await f(url,{redirect:"manual",credentials:"omit",headers:{accept:imagen?"image/*":"application/json"},signal:AbortSignal.timeout(3400)});
-    if (!r.ok) return null;
+    if (!r.ok) return reintentar && r.status>=500 ? leer(f,url,imagen) : null;
     if (!imagen) return await r.json();
     const mime=r.headers.get("content-type")?.split(";")[0];
     const max=mime==="image/gif"?40960:2000000;
@@ -225,7 +236,7 @@ async function leer(f,url,imagen=false) {
     const b=await r.arrayBuffer();
     if (!b.byteLength||b.byteLength>max) return null;
     return new Response(b,{headers:{...hdr,"Content-Type":mime,"Cross-Origin-Resource-Policy":"same-origin"}});
-  } catch { return null; }
+  } catch { return reintentar ? leer(f,url,imagen) : null; }
 }
 
 async function taza(f,path,im=false) {

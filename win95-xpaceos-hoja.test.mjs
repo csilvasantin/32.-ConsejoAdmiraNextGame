@@ -12,7 +12,7 @@ import * as D from "./win95-xpaceos-lib.mjs";
 const cat=D.normalizarCatalogo(JSON.parse(readFileSync("windows95/xpaceos-gemelos-copia.json"))).gemelos;
 
 test("iPhone 14 · una lista vacía y 50 de 50 en la cola del player son datos distintos",()=>{
-  const screen=D.IPHONE14,at=Date.now();
+  const screen="iphone14",at=Date.now();
   const lista={ok:true,draft:{screen,name:"Por defecto",items:[]},auto:[]};
   const cache={at:at-410000,total:50,ready:Array.from({length:50},(_,i)=>"pieza-"+i),contents:["privado"]};
   const config=configurada(lista,screen,{ok:true,screen,cache},at);
@@ -44,12 +44,13 @@ test("Listas con sesión · un fallo de disco no borra el nombre ni mezcla equip
     assert.equal(op.credentials,"omit");
     const screen=new URL(url).searchParams.get("screen");
     if(url.includes("/screen/cache")){
-      if(screen!==D.IPHONE14)throw Error("sin caché");
+      if(screen!=="iphone14")throw Error("sin caché");
       return Response.json({ok:true,screen,cache:{at:Date.now(),total:2,ready:["privado"]}});
     }
     return Response.json({ok:true,draft:{name:"Por defecto",screen,items:[]}});
   };
   const j=await (await leerIoT({request,env,fetchImpl})).json();
+  assert.equal(j.monitores[D.IPHONE14].canal,"iphone14");
   assert.equal(j.monitores[D.IPHONE14].copia.descargados,1);
   assert.equal(j.monitores["iphone-pro-max"].copia,undefined);
   assert.equal(j.monitores["iphone-pro-max"].playlist,"Por defecto");

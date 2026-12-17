@@ -39,6 +39,12 @@ test('el motor calibra a mano los 12 consejeros con cara en las dos salas', () =
     }
   }
   assert.equal(A.persona('Jobs'), 'Steve Jobs'); assert.equal(A.persona('musk'), 'Elon Musk'); assert.equal(A.persona('Ive'), 'Jony Ive');
+  assert.equal(A.CEL_FPS, 12, 'animación clásica on twos a 12 fps');
+  for (const [, caras] of Object.entries(A.SCENE_FACES)) {
+    for (const p of Object.keys(caras)) {
+      assert.ok(A.CELS[p] && existsSync(raiz + 'assets/labios-cels/' + A.CELS[p][0] + '.webp'), p + ': tira WebP de 6 celdas');
+    }
+  }
   assert.equal(A.persona('Howard Schultz'), '');
   assert.deepEqual(A.sourceOf('/assets/consejo-vacio/coetaneos-mira-murati.webp', 'x'), { gen: 'coetaneos', persona: 'Mira Murati', ox: 384, oy: 266, w: 167, h: 211 });
   assert.equal(A.sourceOf('/assets/council-leyendas-sin-carlos.jpg?v=1', 'Steve Jobs').gen, 'leyendas');
@@ -60,7 +66,7 @@ test('mismo motor que PortAventuraNeXT: 6 visemas, sílabas ES/EN, mandíbula, p
 });
 
 test('la home, la Sala de voz, la ficha, la Reunión, la Escena 0 y Voces cargan el motor', () => {
-  const inc = /assets\/admira-labios\.js\?v=20261217-visemas/;
+  const inc = /assets\/admira-labios\.js\?v=20261217-cartoon/;
   const home = leer('index.html');
   assert.ok(home.indexOf('assets/admira-labios.js') > 0 && home.indexOf('assets/admira-labios.js') < home.indexOf('council-speech.js?v='), 'antes de council-speech');
   for (const f of ['sala-voz/index.html', 'consejero.html', 'reunion.html', 'escena0/index.html', 'voces/index.html']) assert.match(leer(f), inc, f);

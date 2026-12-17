@@ -56,6 +56,28 @@
       'Ryan Reynolds':  {m: [1132, 444], hw: 13, smile: 4, lip: 3, chin: 467, jw: 28, drop: 5.6, teeth: false, rot: -.08, skin: [1130, 390], eyes: [[1117, 403, 4.5, 2]]}
     }
   };
+  // Celdas de boca redibujadas (Carlos, 17-12-2026 · pt1351u «redibujarlos y repintarlos para cada sílaba», como en los
+  // dibujos animados: tabla de Preston Blair / Hanna-Barbera, formas A–F de Rhubarb, sprites de LucasArts). Por consejero,
+  // assets/labios-cels/<slug>.webp es una tira de 6 celdas de 160×160 con alfa (boca + mandíbula + mentón redibujados sobre
+  // su propio retrato, sin rastro de la boca original): M/B/P, F/V, S/T/L, E/I, A/AA, O/U. [slug, x, y, lado] = el cuadrado
+  // de la sala que cubre cada tira.
+  const CELS = {
+    'Steve Jobs': ['jobs', 80, 318, 157],
+    'Steve Wozniak': ['wozniak', 222, 252, 167],
+    'Warren Buffett': ['buffett', 396, 230, 119],
+    'Dieter Rams': ['rams', 890, 226, 113],
+    'Walt Disney': ['disney', 1001, 264, 148],
+    'George Lucas': ['lucas', 1153, 339, 146],
+    'Elon Musk': ['elon', 86, 350, 167],
+    'Jensen Huang': ['jensen', 280, 331, 130],
+    'Mira Murati': ['mira', 422, 278, 111],
+    'Jony Ive': ['jony', 814, 308, 108],
+    'John Lasseter': ['lasseter', 907, 334, 140],
+    'Ryan Reynolds': ['reynolds', 1046, 350, 173]
+  };
+  const CEL_PX = 160, CEL_IDX = {MBP: 0, FV: 1, S: 2, SH: 2, E: 3, I: 3, A: 4, O: 5, U: 5};
+  const CEL_FPS = 12, CEL_STEP = 1000 / CEL_FPS, CEL_HOLD_MBP = 125;
+  const CEL_BASE = (() => { try { const c = document.currentScript; if (c && c.src) return new URL('labios-cels/', c.src).href; } catch (e) {} return '/assets/labios-cels/'; })();
   // Cara de la sala → cuadrado de recorte [x, y, lado] (px de la sala) y landmarks en el espacio de 256 del motor.
   function tile(F) {
     const eyeY = Math.min(...F.eyes.map(e => e[1])), cy = (eyeY + F.chin) / 2 + 2, size = Math.round(Math.max(64, (F.chin - eyeY) * 2.7));
@@ -83,7 +105,13 @@
     if (m) { for (const [name, c] of Object.entries(CUTOUTS)) if (c.file === m[1].toLowerCase()) return {gen: c.gen, persona: name, ox: c.x, oy: c.y, w: c.w, h: c.h}; }
     return null;
   }
-  function specFor(gen, who) { const F = SCENE_FACES[gen] && SCENE_FACES[gen][persona(who)]; return F ? tile(F) : null; }
+  function specFor(gen, who) {
+    const p = persona(who), F = SCENE_FACES[gen] && SCENE_FACES[gen][p]; if (!F) return null;
+    const t = tile(F), c = CELS[p];
+    // la tira se pinta en el cuadrado de trabajo (256) en el mismo sitio de la sala que ocupaba al redibujarla
+    if (c) t.cel = {src: CEL_BASE + c[0] + '.webp', box: [(c[1] - t.crop[0]) * t.k, (c[2] - t.crop[1]) * t.k, c[3] * t.k]};
+    return t;
+  }
 
   // Visemas: o = apertura (mandíbula), w = anchura (+ estira comisuras, − redondea), t = dientes, g = lengua, f = labio
   // inferior metido (F/V), u = elevación del labio superior.
@@ -181,7 +209,7 @@
     const SW = opts.sway != null ? +opts.sway : 1, ZM = opts.zoom === false ? 0 : 1;
     const st = {who: null, F: null, ready: false, img: null, base: null, low: null, mouth: null, up: null, col: null,
       cur: {o: 0, w: 0, t: 0, g: 0, f: 0, u: 0}, tl: null, t0: 0, total: 0, talking: false, vis: 'rest',
-      blinkAt: 0, blink: 0, energy: 0, raf: 0, last: 0, dirty: true, posed: null, hold: null, crop: null, feather: null};
+      blinkAt: 0, blink: 0, energy: 0, raf: 0, last: 0, dirty: true, posed: null, hold: null, crop: null, feather: null, cel: null, fv: 'rest', fAt: 0, fSince: 0, posedName: null};
     function bake() {
       const F = st.F, [cx, sy] = F.m, img = st.img;
       const base = mk(), b = base.getContext('2d', {willReadFrequently: true});
@@ -236,6 +264,14 @@
       if (!spec || !spec.F) return;
       if (st.who === who && (st.ready || st.img)) return;
       st.who = who; st.F = spec.F; st.crop = spec.crop || null; st.artW = spec.artW || 0; st.ready = false;
+      st.cel = null;
+      if (spec.cel && opts.cels !== false && typeof Image !== 'undefined') {
+        // carga bajo demanda; mientras llega (o si falla) se usa el motor procedural de siempre
+        const ce = {img: new Image(), box: spec.cel.box, ok: false}; st.cel = ce;
+        ce.img.decoding = 'async'; ce.img.onload = () => { if (st.cel === ce) { ce.ok = true; st.dirty = true; loop(); } };
+        ce.img.onerror = () => { if (st.cel === ce) st.cel = null; };
+        ce.img.src = spec.cel.src;
+      }
       const use = img => { if (st.who !== who) return; st.img = img; try { bake(); } catch (e) { st.ready = false; } loop(); };
       if (spec.src && typeof spec.src === 'object') {
         const im = spec.src;
@@ -271,6 +307,27 @@
       for (const key of KEYS) r[key] = a[key] + (b[key] - a[key]) * m;
       return r;
     }
+    // Qué celda se ve: muestreo «on twos» (12 fps), hold breve en M/B/P y 1 fotograma de anticipación en vocales abiertas.
+    function visAt(t) {
+      const tl = st.tl; if (!tl || t >= st.total || t < 0) return 'rest';
+      let k = 0; while (k < tl.length - 1 && t > tl[k].d) { t -= tl[k].d; k++; }
+      return tl[k].v;
+    }
+    function celVis(now) {
+      if (st.posed) return st.posedName || 'rest';
+      if (st.hold) return st.hold;
+      if (!st.tl) return 'rest';
+      const t = now - st.t0; let v = visAt(t);
+      const ahead = visAt(t + CEL_STEP);
+      if ((ahead === 'A' || ahead === 'O' || ahead === 'U') && v !== 'MBP') v = ahead;
+      if (st.fv === 'MBP' && v !== 'MBP' && now - st.fSince < CEL_HOLD_MBP) v = 'MBP';
+      return v;
+    }
+    function stepCel(now, force) {
+      if (!force && now - st.fAt < CEL_STEP - 1) return;
+      st.fAt = now; const v = celVis(now);
+      if (v !== st.fv) { st.fv = v; st.fSince = now; st.dirty = true; }
+    }
     function frame(now) {
       st.raf = 0;
       if (!canvas.isConnected) return;
@@ -292,6 +349,7 @@
         if (bt >= 0) { st.blink = bt < 60 ? bt / 60 : bt < 130 ? 1 - (bt - 60) / 70 : 0; moving = true; if (bt >= 130) { st.blink = 0; st.blinkAt = now + 3000 + Math.random() * 2000; } }
       }
       if (st.posed && st.posed.blink != null) st.blink = st.posed.blink;
+      if (st.cel && st.cel.ok) stepCel(now, false);
       if (moving || st.dirty || st.talking) { draw(st.posed && st.posedAt ? st.posedAt : now); st.dirty = false; }
       if (document.hidden) return;
       st.raf = requestAnimationFrame(frame);
@@ -312,6 +370,11 @@
         ctx.translate(0, p.o * .7 * e * S);
       }
       ctx.drawImage(st.base, 0, 0);
+      if (st.cel && st.cel.ok) {
+        // celda redibujada (reemplazo de cel, como en Hanna-Barbera): sustituye boca, mandíbula y mentón; en reposo, el arte
+        const ci = CEL_IDX[st.fv];
+        if (ci != null) { const [bx, by, bs] = st.cel.box; ctx.drawImage(st.cel.img, ci * CEL_PX, 0, CEL_PX, CEL_PX, bx * S, by * S, bs * S, bs * S); }
+      } else {
       const wk = F.wk || 1, dy = p.o * F.drop * S, k = p.w >= 0 ? 1 + .1 * p.w * wk : 1 + .26 * p.w * wk, hw = F.hw * k * S;
       const lift = (p.u * .7 + p.f * .3) * S, corner = Y - F.smile * S;
       // comisuras: estira (E/I) o redondea (O/U) la boca real del retrato
@@ -372,6 +435,7 @@
         ctx.strokeStyle = rgba(F.teeth ? C.teeth : mix(C.teeth, [240, 232, 216], .5), .5 * p.f); ctx.lineWidth = 1.1 * S; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(X - hw * .55, Y + dy * .6 + .4 * S); ctx.quadraticCurveTo(X, Y + dy * .6 + 1.4 * S, X + hw * .55, Y + dy * .6 + .4 * S); ctx.stroke();
       }
+      }
       // parpadeo con el color de párpado de cada retrato y pestañas en el borde
       if (st.blink > .02) {
         F.eyes.forEach(([x, y, rx, ry], i) => {
@@ -395,7 +459,7 @@
     }
     // Para pruebas y la hoja de contacto: fija un visema (y parpadeo) y pinta ya.
     function pose(name, o = {}) {
-      const v = VIS[name] || VIS.rest; st.posed = {...v, blink: o.blink || 0}; st.posedAt = 0; st.tl = null; st.hold = null; st.talking = false;
+      const v = VIS[name] || VIS.rest; st.posedName = VIS[name] ? name : 'rest'; st.fv = st.posedName; st.posed = {...v, blink: o.blink || 0}; st.posedAt = 0; st.tl = null; st.hold = null; st.talking = false;
       for (const key of KEYS) st.cur[key] = v[key]; st.blink = o.blink || 0; st.energy = 0; st.dirty = true; draw(performance.now());
     }
     // QA: congela la frase en el instante ms (simula los fotogramas desde 0 con el mismo suavizado) y pinta; resume() sigue.
@@ -406,14 +470,15 @@
         for (const key of KEYS) { const tau = key === 'o' ? (tg.o > st.cur.o ? 42 : 58) : 60; st.cur[key] += (tg[key] - st.cur[key]) * (1 - Math.exp(-16 / tau)); }
         st.energy += ((st.talking ? 1 : 0) - st.energy) * (1 - Math.exp(-16 / (st.talking ? 260 : 520)));
       }
-      st.posed = {...st.cur, blink: 0}; st.posedAt = t0 + ms; st.blink = 0; draw(t0 + ms);
+      st.posed = null; st.fv = 'rest'; st.fSince = 0; st.fv = celVis(t0 + ms);
+      st.posed = {...st.cur, blink: 0}; st.posedName = st.fv; st.posedAt = t0 + ms; st.blink = 0; draw(t0 + ms);
       return {vis: st.vis, open: +st.cur.o.toFixed(3), talking: ms < st.total};
     }
     // say(visema): mantiene un visema mientras alguien externo marca el ritmo (p. ej. una palabra del bocadillo).
-    function say(name) { st.hold = VIS[name] ? name : null; st.tl = null; st.posed = null; st.talking = !!st.hold && name !== 'rest'; canvas.dataset.talking = st.talking ? '1' : '0'; st.dirty = true; loop(); }
-    const api = {face, talk, stop, say, pose, seek, resume: () => { st.posed = null; st.posedAt = 0; st.dirty = true; loop(); }, ready: () => st.ready,
+    function say(name) { st.hold = VIS[name] ? name : null; st.tl = null; st.posed = null; st.posedName = null; st.talking = !!st.hold && name !== 'rest'; canvas.dataset.talking = st.talking ? '1' : '0'; st.dirty = true; loop(); }
+    const api = {face, talk, stop, say, pose, seek, resume: () => { st.posed = null; st.posedName = null; st.posedAt = 0; st.dirty = true; loop(); }, ready: () => st.ready,
       talking: () => st.talking, energy: () => st.energy,
-      state: () => ({who: st.who, ready: st.ready, talking: st.talking, vis: st.vis, open: +st.cur.o.toFixed(3), wide: +st.cur.w.toFixed(3), blink: +st.blink.toFixed(2)})};
+      state: () => ({who: st.who, ready: st.ready, talking: st.talking, vis: st.vis, open: +st.cur.o.toFixed(3), wide: +st.cur.w.toFixed(3), blink: +st.blink.toFixed(2), cel: !!(st.cel && st.cel.ok), celVis: st.fv})};
     return api;
   }
   // ---------- encima de una imagen o de un recorte CSS de la sala ----------
@@ -472,7 +537,7 @@
       const t = specFor(art.gen, p); if (!t) return null;
       const key = art.gen + '/' + p + '@' + (typeof src === 'string' ? src : (el.currentSrc || el.src));
       cur = {art, t, key};
-      L.face(key, {src, crop: [t.crop[0] - art.ox, t.crop[1] - art.oy, t.crop[2]], artW: art.w, F: t.F});
+      L.face(key, {src, crop: [t.crop[0] - art.ox, t.crop[1] - art.oy, t.crop[2]], artW: art.w, F: t.F, cel: t.cel});
       return cur;
     }
     function place() {
@@ -557,5 +622,5 @@
   function emit(accion, persona0, extra) {
     try { window.dispatchEvent(new CustomEvent('admira:labios', {detail: Object.assign({accion, persona: persona0}, extra || {})})); } catch (e) {}
   }
-  window.ADMIRA_LABIOS = Object.freeze({version: '1.0.0', create, timeline, VIS, SCENES, SCENE_FACES, CUTOUTS, persona, sourceOf, specFor, tile, attach, scene, emit});
+  window.ADMIRA_LABIOS = Object.freeze({version: '2.0.0', CELS, CEL_FPS, create, timeline, VIS, SCENES, SCENE_FACES, CUTOUTS, persona, sourceOf, specFor, tile, attach, scene, emit});
 })();

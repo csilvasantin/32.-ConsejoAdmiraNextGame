@@ -833,6 +833,20 @@ async function askConsejero(persona, message) {
   throw lastErr || new Error('sin backend');
 }
 
+// Labios (Carlos 17-12-2026 pt1350u): la mesa de la escena usa la misma solución que la home y PortAventuraNeXT.
+// Con voz, el bus admira:labios de consejeros-voces.js marca el ritmo; sin voz, el texto del globo por su tiempo de lectura.
+let labiosSala = null;
+function labiosMesa() {
+  if (!labiosSala && window.ADMIRA_LABIOS && $('mesa-img')) labiosSala = window.ADMIRA_LABIOS.scene($('mesa-img'), { container: $('stage'), zIndex: 1 });
+  return labiosSala;
+}
+function labiosTexto(persona, texto, ms, lang) {
+  const s = labiosMesa();
+  if (!s || !s.has(persona)) return;
+  const a = s.get(persona);
+  if (a && !a.voiceActive()) a.talk(String(texto || ''), { duration: ms, lang: lang || 'es' });
+}
+
 function mesaDeSafe(persona) {
   return (MESAS.leyendas.includes(persona) ? 'leyendas' : 'coetaneos');
 }
@@ -1239,8 +1253,9 @@ function hablarFlujo(persona, texto, idioma) {
   return new Promise((resolve) => {
     let hecho = false;
     const fin = () => { if (!hecho) { hecho = true; if (vozFin === fin) vozFin = null; resolve(); } };
-    if (idioma === 'en' && !guion.sinVoz) { setTimeout(fin, msLectura(texto)); return; }
+    if (idioma === 'en' && !guion.sinVoz) { labiosTexto(persona, texto, msLectura(texto), 'en'); setTimeout(fin, msLectura(texto)); return; }
     if (silencio || !texto || guion.sinVoz || !(window.AdmiraVoces && typeof AdmiraVoces.speak === 'function')) {
+      if (texto) labiosTexto(persona, texto, msLectura(texto), idioma);
       setTimeout(fin, msLectura(texto)); return;
     }
     cortarVoz(); avisarVoz('hablo');
@@ -1344,6 +1359,7 @@ function montarFlujo() {
   });
   window.addEventListener('resize', () => { colocarCabecera(); colocarLogo(); pintarGloboFlujo(); });
   $('mesa-img').addEventListener('load', () => { colocarCabecera(); colocarLogo(); pintarGloboFlujo(); });
+  labiosMesa();
   // Precarga de las dos mesas y del retrato: el cambio Leyendas ↔ Coetáneos no espera a la red.
   Object.values(IMG).forEach((u) => { const i = new Image(); i.src = u; });
   if (cabecera && cabecera.foto) { const i = new Image(); i.src = cabecera.foto; if (cabecera.objeto) { const j = new Image(); j.src = cabecera.objeto.foto; } }

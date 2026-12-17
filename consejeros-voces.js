@@ -537,7 +537,17 @@
     try { a.onended = null; a.onerror = null; a.onplay = null; a.pause(); } catch (e) {}
     try { if (a.src && a.src.indexOf("blob:") === 0) URL.revokeObjectURL(a.src); } catch (e) {}
   }
+  var labiosQuien = null;
+  function labios(accion, persona, extra) {
+    try {
+      if (!root.dispatchEvent || typeof root.CustomEvent !== "function") return;
+      var d = { accion: accion, persona: persona };
+      for (var k in (extra || {})) if (Object.prototype.hasOwnProperty.call(extra, k)) d[k] = extra[k];
+      root.dispatchEvent(new root.CustomEvent("admira:labios", { detail: d }));
+    } catch (e) {}
+  }
   function stop() {
+    if (labiosQuien) { var lq = labiosQuien; labiosQuien = null; labios("calla", lq); }
     current = null;
     pararAudio();
     try { if (currentAbort) currentAbort.abort(); } catch (e) {}
@@ -694,6 +704,21 @@
     else current = null;
     var token = {}; current = token;
     var texto = trozos.join(" ");
+    // Labios (Carlos 17-12-2026 pt1350u): cada locución avisa a la cara del consejero que esté en pantalla
+    // (home, Sala de voz, ficha…) para que articule los visemas al ritmo real del audio.
+    labiosQuien = quien;
+    var ls0 = opts.onstart, le0 = opts.onend, lr0 = opts.onerror, lb0 = opts.onboundary, lLang = opts.lang;
+    opts.onstart = function (p, info) {
+      labios("habla", quien, { texto: texto, duracionMs: (info && info.duracionMs) || 0, lang: lLang, rate: (p && p.rate) || 1, motor: info && info.motor });
+      if (ls0) return ls0.apply(this, arguments);
+    };
+    opts.onend = function () { if (labiosQuien === quien) labios("calla", quien); if (le0) return le0.apply(this, arguments); };
+    // sin onerror propio se conserva el comportamiento de siempre (onend o nada); el «calla» llega por onend o stop()
+    if (lr0) opts.onerror = function () { if (labiosQuien === quien) labios("calla", quien); return lr0.apply(this, arguments); };
+    opts.onboundary = function (ev) {
+      if (ev && ev.name !== "sentence") labios("palabra", quien, { texto: texto, charIndex: ev.charIndex || 0, lang: lLang, rate: (ev.persona && ev.persona.rate) || 1 });
+      if (lb0) return lb0.apply(this, arguments);
+    };
     if (usaGrok) {
       hablarGrok(quien, texto, opts, token);
       return true;

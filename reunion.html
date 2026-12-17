@@ -7,7 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/failover.js"></script>
   <script src="/comic.js" defer></script>
-  <script src="/consejeros-voces.js?v=20261212-voz-modo"></script>
+  <script src="/assets/admira-labios.js?v=20261217-visemas"></script>
+  <script src="/consejeros-voces.js?v=20261217-labios"></script>
   <title>La Mesa del Consejo · AdmiraNext Council</title>
   <meta name="admiranext-version" content="v.26.06.21.r11">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -251,12 +252,23 @@
     }
     function stopSpeech(){ try{ if(window.AdmiraVoces) AdmiraVoces.stop(); if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
       document.querySelectorAll(".av.talking").forEach(a=>a.classList.remove("talking")); }
+    // LABIOS (Carlos 17-12-2026 pt1350u): la cara del turno que habla articula los visemas al ritmo de su voz
+    // (bus admira:labios). Una sola cara viva: la del último turno.
+    let labiosVivo=null;
+    function labiosTurno(c, avEl){
+      try{ if(labiosVivo){ labiosVivo.destroy(); labiosVivo=null; } }catch(_){}
+      const A=window.ADMIRA_LABIOS, k=c&&c.crop, S=A&&c&&A.SCENES[c.gen];
+      if(!A||!avEl||!k||!S) return;
+      labiosVivo=A.attach(avEl, c.persona, { container:avEl, gen:c.gen, src:IMG[c.gen], zIndex:1,
+        region:()=>[k.l*S.w/100, k.t*S.h/100, k.w*S.w/100, k.h*S.h/100] });
+    }
     function speakTurn(c, text, avEl){
       if(!VOICE_ON || !window.speechSynthesis || !text) return;
       // VOCES DEL CONSEJO (11-11-2026): voz propia de cada consejero (consejeros-voces.js,
       // personalizable en /voces). Si el módulo no carga, sigue el reparto anterior.
       if(window.AdmiraVoces && AdmiraVoces.casting(c.persona)){
         const off=()=>{ if(avEl) avEl.classList.remove("talking"); };
+        labiosTurno(c, avEl);
         // Solo la voz propia del consejero; si no está, no se habla (nunca la del sistema).
         AdmiraVoces.speak(c.persona, String(text).slice(0,600), {
           onstart:()=>{ if(avEl) avEl.classList.add("talking"); }, onend:off, onerror:off });

@@ -136,6 +136,41 @@
         };
     }
 
+    // Visemas ilustrados (assets/admira-labios.js, la misma solución que PortAventuraNeXT · Carlos 17-12-2026 pt1350u):
+    // cada consejero de la sala articula, sílaba a sílaba, la palabra del bocadillo que se está mostrando; con locución real
+    // (bus admira:labios) manda el audio. Sin AdmiraLabios (node:test, navegadores viejos) queda el renderer clásico.
+    function createVisemeRenderer({ scene, image, document: doc = root.document } = {}) {
+        const A = root.ADMIRA_LABIOS;
+        if (!A || !scene || !image || !doc) return null;
+        const room = A.scene(image, { container: scene, zIndex: 4 });
+        let active = null, destroyed = false;
+        const lang = () => String((doc.documentElement && doc.documentElement.lang) || 'es').slice(0, 2);
+        function layer(persona) {
+            const a = room.get(persona);
+            if (a && a.canvas && !a.canvas.classList.contains('council-speech-mouth')) a.canvas.classList.add('council-speech-mouth');
+            return a;
+        }
+        function draw(persona, level, info) {
+            if (destroyed || !room.has(persona)) { hide(); return; }
+            if (active && active !== persona) hide();
+            const a = layer(persona); if (!a) return;
+            active = persona;
+            if (a.voiceActive()) return;
+            if (info && typeof info.text === 'string' && info.index >= 0) { a.word(info.text, info.index, { lang: lang(), pace: info.pace }); return; }
+            // «trabajando» (sin texto): murmullo suave con los mismos visemas
+            if (!a.labios.talking()) a.talk(lang() === 'en' ? 'well, let me see' : 'a ver, mira esto', { lang: lang(), duration: 900 });
+        }
+        function hide() {
+            if (!active) return;
+            const a = room.get(active); active = null;
+            if (a && !a.voiceActive()) a.stop();
+        }
+        return {
+            draw, hide, has: (gen, persona) => !!(A.specFor(gen, persona)), visemes: true,
+            destroy() { destroyed = true; active = null; room.destroy(); }
+        };
+    }
+
     function create(options = {}) {
         const doc = options.document === undefined ? root.document : options.document;
         const clock = options.clock || {};
@@ -144,7 +179,7 @@
             ? root.requestAnimationFrame.bind(root) : fn => root.setTimeout(() => fn(now()), 16));
         const cancelFrame = clock.cancelFrame || (root.cancelAnimationFrame
             ? root.cancelAnimationFrame.bind(root) : root.clearTimeout.bind(root));
-        const mouth = options.mouthRenderer || createMouthRenderer(options);
+        const mouth = options.mouthRenderer || createVisemeRenderer(options) || createMouthRenderer(options);
         const media = typeof root.matchMedia === 'function' ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
         let reduced = options.reducedMotion === undefined ? !!(media && media.matches) : !!options.reducedMotion;
         let visible = !doc || doc.visibilityState !== 'hidden';
@@ -156,7 +191,7 @@
         let workingOn = false, workingPersona = null, workingFrame = null, workingEpoch = 0, workingOrigin = 0;
         const pace = clamp(Number(options.characterMs) || 32, 12, 120);
         const valid = value => !destroyed && value != null && value === token;
-        const hasAnchor = (gen, name) => !!(name && ANCHORS[gen] && ANCHORS[gen][name]);
+        const hasAnchor = (gen, name) => !!(name && ((ANCHORS[gen] && ANCHORS[gen][name]) || (typeof mouth.has === 'function' && mouth.has(gen, name))));
         const mouthsBlocked = () => {
             if (typeof options.mouthsOff === 'function') return !!options.mouthsOff();
             if (options.mouthsOff === true) return true;
@@ -242,7 +277,7 @@
                 // The cadence is bounded by text reveal; spaces/punctuation and
                 // pauses between upstream chunks close the mouth immediately.
                 const level = .18 + .82 * (.5 - .5 * Math.cos((at - wordAt + 32) / 170 * Math.PI * 2));
-                mouth.draw(persona, level);
+                mouth.draw(persona, level, { text: target, index: cursor - 1, pace });
             } else mouth.hide();
             if (changed) notify();
             schedule();
@@ -374,6 +409,6 @@
         });
     }
     root.CouncilSpeech = Object.freeze({
-        create, createMouthRenderer, anchors: ANCHORS, image: IMAGES.leyendas, images: IMAGES, version: '1.1.0'
+        create, createMouthRenderer, createVisemeRenderer, anchors: ANCHORS, image: IMAGES.leyendas, images: IMAGES, version: '1.1.0'
     });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

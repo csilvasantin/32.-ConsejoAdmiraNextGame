@@ -103,7 +103,8 @@
   <div id="mesa"></div>
   <div class="foot">AdmiraNeXT · Consejo de Silicio · admira.live · Personalización de voces</div>
 </div>
-<script src="/consejeros-voces.js?v=20261212-voz-modo"></script>
+<script src="/assets/admira-labios.js?v=20261217-visemas"></script>
+<script src="/consejeros-voces.js?v=20261217-labios"></script>
 <script>
 (function(){
   "use strict";
@@ -155,6 +156,10 @@
       '<button class="btn undo" type="button" title="vuelve a su voz, ritmo y tono del casting">↺ Casting</button>' +
       '<a class="btn" href="/consejero.html?p='+esc(c.slug)+'">Ficha</a></div>' +
       '<div class="mod">'+(p.custom?"✎ personalizada":"")+'</div>';
+    // LABIOS (Carlos 17-12-2026 pt1350u): al escuchar su voz, la cara articula los visemas (bus admira:labios).
+    var LA = window.ADMIRA_LABIOS, k0 = CROP[c.role], S0 = LA && LA.SCENES[c.gen], fc = d.querySelector(".face");
+    if (LA && k0 && S0 && fc) LA.attach(fc, c.persona, { container: fc, gen: c.gen, src: IMG[c.gen], zIndex: 1,
+      region: function(){ return [k0.l*S0.w/100, k0.t*S0.h/100, k0.w*S0.w/100, k0.h*S0.h/100]; } });
     var sel = d.querySelector(".vsel"), rate = d.querySelector(".rate"), pitch = d.querySelector(".pitch");
     function save(){
       var o = {};

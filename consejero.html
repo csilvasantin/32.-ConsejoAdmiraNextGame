@@ -6,7 +6,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/failover.js"></script>
-  <script src="/consejeros-voces.js?v=20261212-voz-modo"></script>
+  <script src="/assets/admira-labios.js?v=20261217-visemas"></script>
+  <script src="/consejeros-voces.js?v=20261217-labios"></script>
   <title>Consejero · AdmiraNext Council</title>
   <meta name="admiranext-version" content="v.26.06.21.r1">
   <link rel="icon" href="/council-icon.ico?v=20260522-r1" sizes="any">
@@ -379,7 +380,18 @@
         </div>`;
 
       setupVoz(c);
+      setupLabios(c);
       loadLive(c);
+    }
+
+    // LABIOS (Carlos 17-12-2026 pt1350u): la cara recortada de la sala articula los visemas cuando suena su voz
+    // (bus admira:labios de consejeros-voces.js). Misma solución que la home, la Sala de voz y PortAventuraNeXT.
+    function setupLabios(c){
+      const A=window.ADMIRA_LABIOS, el=document.querySelector(".portrait");
+      if(!A||!el||c.foto||!c.crop||!A.SCENES[c.gen]) return;
+      const W=A.SCENES[c.gen].w, H=A.SCENES[c.gen].h, k=c.crop;
+      A.attach(el, c.persona, { container:el, gen:c.gen, src:IMG[c.gen], zIndex:1,
+        region:()=>[k.l*W/100, k.t*H/100, k.w*W/100, k.h*H/100] });
     }
 
     // VOCES DEL CONSEJO (11-11-2026): su voz propia (consejeros-voces.js), personalizable en /voces.

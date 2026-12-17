@@ -28,7 +28,7 @@
 .speech-bubble.grokbot-bubble.grokbot-docked{position:relative;left:0!important;top:0!important;width:100%!important;max-height:230px;margin:0;font-size:12px}
 .speech-bubble.grokbot-bubble.grokbot-docked::after{display:none}
 .council-table__empty a{color:#ffe776;display:block;margin-top:8px}
-body.mouths-off .council-speech-mouth{display:none!important}
+body.mouths-off .council-speech-mouth,body.mouths-off .admira-labios{display:none!important}
 .speech-bubble.grokbot-bubble::after{left:var(--speech-tail,50%)}
 .council-table__empty{flex-direction:column;overflow:auto}
 /* Previos uses its full module for text; the Macintosh remains a separate view. */

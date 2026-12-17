@@ -22,6 +22,27 @@ let karaokeWatch = null;
 let karaokeEspera = null;
 let karaokeCtx = null;
 
+// Labios (Carlos 17-12-2026 pt1350u): el retrato articula los visemas al ritmo del karaoke (sin audio) y, si hay
+// locución, al de la voz real (bus admira:labios de consejeros-voces.js). Misma solución que la home y PortAventuraNeXT.
+const labios = { retrato: null, espera: null, quien: "" };
+function labiosEn(id, quien) {
+  const A = window.ADMIRA_LABIOS, el = $(id);
+  if (!A || !el) return null;
+  if (quien) labios.quien = quien;
+  const k = id === "retrato" ? "retrato" : "espera";
+  if (!labios[k]) labios[k] = A.attach(el, () => labios.quien, { container: el.parentElement, zIndex: 6 });
+  return labios[k];
+}
+function labiosHabla(id, quien, texto, duracionMs, offsetMs) {
+  if (reduceMotion()) return;
+  const a = labiosEn(id, quien);
+  if (!a || a.voiceActive()) return;
+  a.talk(String(texto || ""), { duration: duracionMs, offset: offsetMs || 0, lang: document.documentElement.lang || "es" });
+}
+function labiosCalla() {
+  for (const k of ["retrato", "espera"]) if (labios[k] && !labios[k].voiceActive()) labios[k].stop();
+}
+
 function estado(txt) { $("estado").textContent = txt || ""; }
 
 function credencial() {
@@ -114,6 +135,7 @@ function iniciarKaraokeVisual(x, elapsedMs, duracionMs) {
     pintarPalabras(tokens.length, true);
     return karaokeCtx;
   }
+  labiosHabla("retrato", Sala.nombreDe(x && (x.de || x.nombre)), texto, dur, Number(elapsedMs) || 0);
   const av = Sala.indicePorTiempo(tokens, Number(elapsedMs) || 0, dur);
   pintarPalabras(av.indice, av.hecho);
   return karaokeCtx;
@@ -135,6 +157,7 @@ function arrancarKaraokeTiempo(ctx) {
 }
 
 function terminarKaraoke() {
+  labiosCalla();
   if (karaokeCtx) pintarPalabras((karaokeCtx.tokens || []).length, true);
   pararKaraokeAnim();
 }
@@ -441,6 +464,7 @@ function mostrarHoraFrase(ts) {
 }
 
 function kdiceParar() {
+  labiosCalla();
   if (kDiceTimer) { clearInterval(kDiceTimer); kDiceTimer = null; }
   if (kDiceHide) { clearTimeout(kDiceHide); kDiceHide = null; }
 }
@@ -468,6 +492,7 @@ function kdice(texto, palabrasPorSegundo, retardoMs) {
   const spans = ov.querySelectorAll("span");
   const arrancarIntervalo = () => {
     mostrarHoraFrase(Date.now());
+    labiosHabla("espera-foto", protagonistaPantalla().nombre, words.join(" "), words.length * step, 0);
     kDiceTimer = setInterval(() => {
       if (i < spans.length) {
         spans[i].classList.add("d");

@@ -206,6 +206,11 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #presw .pr-paso.hecho{opacity:.7}
 #presw .pr-barra{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;min-width:0}
 #presw .pr-barra .btn{min-width:0;flex:none;padding:0 6px}
+/* Enlaces de la presentación (PortAventuraNeXT: la web oficial de 15 min y la demo Win95 con el guion hablado · Carlos 17-dic-2026) */
+#presw .pr-enlaces{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#presw .pr-enlaces .btn{min-width:0;flex:none;padding:0 6px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+#presw.pr-grande .pr-enlaces .btn{height:28px;font-size:14px;padding:0 10px}
+#presw .pr-enlaces[hidden]{display:none}
 #presw .pr-inicio{white-space:nowrap}
 #presw .pr-inicio{font-weight:bold}
 #presw .pr-estado{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3594,6 +3599,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <span class="pr-inicio" id="prInicio"></span>
         <span class="pr-estado" id="prEstado" role="status"></span>
       </div>
+      <div class="pr-enlaces" id="prEnlaces" hidden></div>
     </div>
   </div>
   <div id="asistw" class="win dlg" style="left:110px;top:36px;width:520px;display:none" aria-label="Asistentes Admira">
@@ -16109,6 +16115,8 @@ function openPresentacion(id){
   w.removeAttribute('data-fin'); w.removeAttribute('data-pausa'); w.setAttribute('data-presentacion',p.id);
   qs('#prPausa').textContent='❚❚ Pausa';
   qs('.tb .t',w).textContent='Presentación · '+p.label;
+  var tbIco=qs('.tb [data-ico]',w); if(tbIco){ var ic=p.ico||'demoAdmira'; tbIco.setAttribute('data-ico',ic); tbIco.innerHTML=ICONS[ic]||''; }
+  prPintarEnlaces(p);
   qs('#prInicio').textContent='Inicio de la misión: '+L.horaMadrid(PR.inicioMs)+' (hora de Madrid)';
   w.style.display='block';
   if(TASKS.presw&&TASKS.presw.min) toggleTask('presw');
@@ -16116,6 +16124,24 @@ function openPresentacion(id){
   prLayout();
   /* el visor se mide cuando la ventana ya está pintada */
   requestAnimationFrame(function(){ prLayout(); prIr(0); });
+}
+/* Enlaces de la presentación (p.enlaces): web oficial en pestaña nueva o demo de Inicio → Documentos → Demos (Carlos 17-dic-2026, t1346u). */
+function prPintarEnlaces(p){
+  var box=qs('#prEnlaces'); if(!box) return;
+  box.innerHTML=''; var lista=(p&&p.enlaces)||[];
+  box.hidden=!lista.length;
+  lista.forEach(function(e){
+    var b=document.createElement(e.url?'a':'button');
+    b.className='btn pr-enlace'; b.textContent=e.etiqueta+(e.url?' ↗':'');
+    if(e.url){ b.href=e.url; b.target='_blank'; b.rel='noopener'; b.setAttribute('data-enlace','web'); }
+    else { b.type='button'; b.setAttribute('data-enlace','demo'); b.setAttribute('data-demo',e.demo);
+      b.addEventListener('click',function(){
+        var d=(startDemoShortcuts()||[]).filter(function(x){ return x&&x.id===e.demo; })[0]; if(!d) return;
+        if(!PR.pausado) prPausa();
+        openStartDemo(d);
+      }); }
+    box.appendChild(b);
+  });
 }
 function closePresentacion(){
   prParar(); PR.tok++; PR.p=null; PR.pausado=false;
@@ -19421,7 +19447,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos > Presentaciones (16-dic-2026, t523u): presentaciones que dan los consejeros solos. */
-  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261216-presentaciones';
+  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261217-portaventuranext';
   window.Win95Presentaciones = Win95Presentaciones;
   window.dispatchEvent(new Event('win95-presentaciones-ready'));
 </script>

@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
   CARPETA, PRESENTACIONES, CONSEJEROS, RETRATOS, listPresentaciones, presentacionById, consejeroDe,
-  siguiente, anterior, estimarSegundos, vozPermitida, horaMadrid, validar,
+  siguiente, anterior, estimarSegundos, vozPermitida, horaMadrid, validar, URL_PRESENTACION_PAN,
 } from './win95-presentaciones-lib.mjs';
+import { demoById } from './win95-demos-lib.mjs';
 
 const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
 const enRepo = (ruta) => new URL('.' + ruta, import.meta.url);
@@ -27,7 +28,7 @@ test('la carpeta Presentaciones tiene AdmiraNeXT con los 9 bloques de la escalet
 test('todas las presentaciones cumplen las normas: marca AdmiraNeXT, retrato, captura en disco', () => {
   for (const p of PRESENTACIONES) {
     assert.deepEqual(validar(p), [], p.id);
-    assert.doesNotMatch(JSON.stringify(p), /portaventura/i);
+    if ((p.marca || 'admiranext') === 'admiranext') assert.doesNotMatch(JSON.stringify(p), /portaventura/i);
     for (const b of p.bloques) {
       assert.ok(existsSync(enRepo(RETRATOS[b.consejero])), 'retrato ' + b.consejero);
       for (const w of b.vistas) assert.ok(existsSync(enRepo(w.captura)), 'captura ' + w.captura);
@@ -83,4 +84,62 @@ test('controles Pausa / Anterior / Siguiente / Salir, hora de inicio y voz valid
   assert.match(html, /f\.style\.zoom=String\(k\); f\.style\.width='100%'; f\.style\.height='100%';/);
   // el cursor nunca se esconde en la presentación
   assert.doesNotMatch(html, /#presw[^{]*\{[^}]*cursor:\s*none/);
+});
+
+// Carlos 17-dic-2026 (t1346u): «siempre deja las presentaciones en su sitio dentro de win95 de admira.live».
+test('Presentaciones tiene AdmiraNeXT y PortAventuraNeXT, en ese orden', () => {
+  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT']);
+  const pan = listPresentaciones().find((p) => p.id === 'portaventuranext');
+  assert.equal(pan.ico, 'demoPan');
+  assert.equal(pan.bloques, 16);
+  assert.equal(pan.marca, 'portaventuranext');
+  assert.equal(presentacionById('PortAventuraNeXT').id, 'portaventuranext');
+});
+
+test('PortAventuraNeXT: apertura del Consejo (6 consejeros) + 10 capítulos, 15:00 en tres actos', () => {
+  const p = presentacionById('portaventuranext');
+  assert.deepEqual(validar(p), []);
+  assert.deepEqual(p.bloques.slice(0, 6).map((b) => b.consejero),
+    ['Steve Jobs', 'Steve Wozniak', 'George Lucas', 'Walt Disney', 'John Lasseter', 'Elon Musk']);
+  assert.deepEqual(p.bloques.slice(6).map((b) => b.id),
+    ['intro', 'mapa', 'pasaporte', 'ia', 'retail', 'ingresos', 'piloto', 'ruta', 'escenario', 'decisiones']);
+  assert.deepEqual(p.bloques.slice(6).map((b) => b.consejero),
+    ['Walt Disney', 'George Lucas', 'Steve Wozniak', 'Steve Wozniak', 'Steve Jobs', 'Steve Jobs', 'George Lucas', 'Walt Disney', 'Steve Jobs', 'Walt Disney']);
+  assert.deepEqual(p.bloques.slice(6).map((b) => b.inicio + '-' + b.fin),
+    ['0:45-3:00', '3:00-5:30', '5:30-6:00', '6:00-8:30', '8:30-9:30', '9:30-10:00', '10:00-10:40', '10:40-11:00', '11:00-13:30', '13:30-15:00']);
+  assert.equal(p.bloques[0].inicio, '0:00');
+  assert.equal(p.bloques[p.bloques.length - 1].fin, '15:00');
+  // los bloques encadenan sin huecos
+  for (let i = 1; i < p.bloques.length; i++) assert.equal(p.bloques[i].inicio, p.bloques[i - 1].fin, p.bloques[i].id);
+  const actos = (a) => p.bloques.filter((b) => b.acto === a).map((b) => b.id);
+  assert.deepEqual(actos('Desenlace'), ['escenario', 'decisiones']);
+  assert.equal(actos('Intro').length, 7);
+  assert.equal(actos('Nudo').length, 7);
+  // las cifras de «Tokenizada» son las de la presentación (hipótesis)
+  const esc = p.bloques.find((b) => b.id === 'escenario').texto;
+  for (const n of ['96,9', '107,5', '10,6', '3,2', '100,1', '22,4', '119,3']) assert.ok(esc.includes(n), n);
+  assert.match(esc, /hipótesis/);
+});
+
+test('PortAventuraNeXT: las webs están tras Access, se enseñan con captura y hay enlace a la web oficial y a la demo Win95', () => {
+  const p = presentacionById('portaventuranext');
+  for (const b of p.bloques) for (const w of b.vistas) {
+    assert.equal(w.vivo, false, b.id);
+    assert.match(w.url, /^https:\/\/www\.portaventuranext\.com\/dmz\/presentacion\/#/);
+    assert.ok(existsSync(enRepo(w.captura)), w.captura);
+  }
+  assert.equal(URL_PRESENTACION_PAN, 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo');
+  assert.deepEqual(p.enlaces.map((e) => e.url || e.demo), [URL_PRESENTACION_PAN, 'portaventuranext']);
+  assert.equal(demoById('portaventuranext').action, 'demo-pan');
+  assert.equal(consejeroDe('Steve Jobs').rol, 'CEO');
+  assert.ok(existsSync(enRepo(RETRATOS['Steve Jobs'])));
+});
+
+test('la ventana pinta los enlaces de la presentación y su icono', () => {
+  assert.match(html, /<div class="pr-enlaces" id="prEnlaces" hidden><\/div>/);
+  assert.match(html, /function prPintarEnlaces\(p\)\{/);
+  assert.match(html, /prPintarEnlaces\(p\);/);
+  assert.match(html, /openStartDemo\(d\);/);
+  assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261217-portaventuranext/);
 });

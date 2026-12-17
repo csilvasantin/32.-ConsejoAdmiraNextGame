@@ -33,6 +33,7 @@ export const RETRATOS = Object.freeze({
   'Walt Disney': '/assets/consejo-vacio/leyendas-walt-disney.webp',
   'George Lucas': '/assets/consejo-vacio/leyendas-george-lucas.webp',
   'Dieter Rams': '/assets/consejo-vacio/leyendas-dieter-rams.webp',
+  'Steve Jobs': '/assets/consejo-vacio/leyendas-steve-jobs.webp',
 });
 
 /** Cargo y mesa de cada consejero que puede presentar. genero: 'f' solo Mira (única mujer del Consejo). */
@@ -48,10 +49,16 @@ export const CONSEJEROS = Object.freeze({
   'Walt Disney': Object.freeze({ rol: 'CCO', mesa: 'Leyendas', genero: 'm' }),
   'George Lucas': Object.freeze({ rol: 'CSO', mesa: 'Leyendas', genero: 'm' }),
   'Dieter Rams': Object.freeze({ rol: 'CDO', mesa: 'Leyendas', genero: 'm' }),
+  'Steve Jobs': Object.freeze({ rol: 'CEO', mesa: 'Leyendas', genero: 'm' }),
 });
 
 const C = (id) => BASE_CAPTURAS + 'admiranext/' + id + '.jpg';
 const v = (url, captura, etiqueta, vivo) => Object.freeze({ url, captura, etiqueta, vivo: vivo !== false });
+
+/** Presentación a inversores de PortAventuraNeXT (viernes 18-dic-2026): reloj de 15 min desde la apertura del Consejo. */
+export const URL_PRESENTACION_PAN = 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo';
+/* Cada capítulo con su captura (dist/dmz/presentacion de portaventura-next a 1280×720); la web está tras Cloudflare Access. */
+const vp = (cap, etiqueta) => v('https://www.portaventuranext.com/dmz/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, false);
 
 export const PRESENTACIONES = Object.freeze([
   Object.freeze({
@@ -117,11 +124,110 @@ export const PRESENTACIONES = Object.freeze([
       }),
     ]),
   }),
+  // Carlos 17-dic-2026 (t1346u): «siempre deja las presentaciones en su sitio dentro de win95 de admira.live».
+  // Presentación a inversores del viernes 18-dic-2026 (portaventura-next, /dmz/presentacion/?demo=15): tres actos
+  // (Intro 0:00–3:00 · Nudo 3:00–11:00 · Desenlace 11:00–15:00), 11 capítulos y la apertura «El Consejo se presenta»
+  // (seis consejeros, 7,5 s cada uno). Textos SOLO de esa presentación (capítulos y líneas de consejero.js) y de su
+  // escaleta demo-15min-viernes.md. Las páginas están tras Cloudflare Access: se enseñan con su captura (vivo=false).
+  Object.freeze({
+    id: 'portaventuranext',
+    label: 'PortAventuraNeXT',
+    ico: 'demoPan',
+    marca: 'portaventuranext',
+    titulo: 'PortAventuraNeXT · NetflixVentura, presentación a inversores en tres actos',
+    franja: '0:00–15:00 · viernes 18-dic-2026',
+    enlaces: Object.freeze([
+      Object.freeze({ etiqueta: 'Presentación oficial · 15 min', url: URL_PRESENTACION_PAN }),
+      Object.freeze({ etiqueta: 'Demo Win95 · guion hablado del Consejo', demo: 'portaventuranext' }),
+    ]),
+    bloques: Object.freeze([
+      Object.freeze({
+        id: 'consejo-jobs', inicio: '0:00', fin: '0:07', acto: 'Intro', titulo: 'El Consejo se presenta · modelo de negocio', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'El Consejo se presenta: seis consejeros acompañan esta presentación. Soy Steve Jobs, modelo de negocio. Traigo el porqué y el modelo: un activo sano que se multiplica sin hormigón nuevo.',
+      }),
+      Object.freeze({
+        id: 'consejo-wozniak', inicio: '0:07', fin: '0:15', acto: 'Intro', titulo: 'El Consejo se presenta · plataforma', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'Soy Steve Wozniak, plataforma. Traigo cómo se opera: un gemelo con mando a distancia, no un dashboard.',
+      }),
+      Object.freeze({
+        id: 'consejo-lucas', inicio: '0:15', fin: '0:22', acto: 'Intro', titulo: 'El Consejo se presenta · storyworld Netflix', consejero: 'George Lucas',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'Soy George Lucas, storyworld Netflix. Traigo la historia: una temporada que se vive entre Xpacios con un solo pasaporte.',
+      }),
+      Object.freeze({
+        id: 'consejo-disney', inicio: '0:22', fin: '0:30', acto: 'Intro', titulo: 'El Consejo se presenta · Xperiencia', consejero: 'Walt Disney',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'Soy Walt Disney, Xperiencia. Traigo la experiencia: primero emocionar, después la máquina.',
+      }),
+      Object.freeze({
+        id: 'consejo-lasseter', inicio: '0:30', fin: '0:37', acto: 'Intro', titulo: 'El Consejo se presenta · historia y personajes', consejero: 'John Lasseter',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'Soy John Lasseter, historia y personajes. Traigo los personajes: asistentes con skin que conocen la misión de cada visitante.',
+      }),
+      Object.freeze({
+        id: 'consejo-elon', inicio: '0:37', fin: '0:45', acto: 'Intro', titulo: 'El Consejo se presenta · escala y operación', consejero: 'Elon Musk',
+        vistas: Object.freeze([vp('consejo', 'Consejo')]),
+        texto: 'Soy Elon Musk, escala y operación. Traigo la escala: lo que funciona en un Xpacio se replica en todo el resort. Son líneas de guion escritas para cada consejero, no citas reales de ninguna persona.',
+      }),
+      Object.freeze({
+        id: 'intro', inicio: '0:45', fin: '3:00', acto: 'Intro', titulo: 'Inicio · NetflixVentura', consejero: 'Walt Disney',
+        vistas: Object.freeze([vp('intro', 'Inicio')]),
+        texto: 'Soy Walt Disney y abro NetflixVentura. Una temporada, un solo pasaporte: cuatro Xpacios, un modelo tokenizado y una IA que hace cada visita personal, cada operación más eficiente y cada pantalla rentable. Tres focos: mejorar la Xperiencia del parque, ahorrar con gestión digitalizada y nuevos ingresos con Retail Media+. Primero la experiencia. Después la máquina.',
+      }),
+      Object.freeze({
+        id: 'mapa', inicio: '3:00', fin: '5:30', acto: 'Nudo', titulo: 'Mapa · Hawkins, conectado por un pasaporte', consejero: 'George Lucas',
+        vistas: Object.freeze([vp('mapa', 'Mapa')]),
+        texto: 'Soy George Lucas. El corazón del modelo es un circuito entre Xpacios: las líneas son derechos que viajan, y lo que consigues en uno se canjea en otro. Dos reglas: las recompensas de tiempo solo en franjas valle y cada canje lleva a otro Xpacio. Cuatro Xpacios, una sola historia. El gemelo 3D del parque se abre en otra pestaña.',
+      }),
+      Object.freeze({
+        id: 'pasaporte', inicio: '5:30', fin: '6:00', acto: 'Nudo', titulo: 'Pasaporte Hawkins · capa 1, el token', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vp('pasaporte', 'Pasaporte')]),
+        texto: 'Soy Steve Wozniak. Capa uno, el token: una credencial única, sea la app, una pulsera NFC, el QR de entrada o la tarjeta de la habitación del Hotel Creel. Cada token es un derecho concreto, nunca un valor abstracto: sin cripto, sin mercado secundario, sin rendimientos.',
+      }),
+      Object.freeze({
+        id: 'ia', inicio: '6:00', fin: '8:30', acto: 'Nudo', titulo: 'La IA que mueve Hawkins · capa 2', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vp('ia', 'IA')]),
+        texto: 'Capa dos, común a los cuatro Xpacios: la IA que mueve Hawkins. Asistentes con skin, Dustin en la Store, Robin en recepción y Steve en Benny\'s, que conocen el pasaporte, las misiones y el estado en directo. Propone el siguiente mejor paso para cada visitante según aforo y clima, y nunca toca el precio base de la entrada. Un gemelo operativo: un mando a distancia, no un dashboard.',
+      }),
+      Object.freeze({
+        id: 'retail', inicio: '8:30', fin: '9:30', acto: 'Nudo', titulo: 'Retail Media+ · foco 3 en detalle', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vp('retail', 'Retail Media+')]),
+        texto: 'Soy Steve Jobs. En Retail Media+ el anuncio se elige por lo que el visitante está haciendo, no por quién es: audiencias medidas con visión anónima y un circuito de atribución que el token cierra, de la impresión a la venta. F1, la palanca mayor. F2, la más controlable. F3, la que paga la plataforma.',
+      }),
+      Object.freeze({
+        id: 'ingresos', inicio: '9:30', fin: '10:00', acto: 'Nudo', titulo: 'Ingresos · quién gana qué', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vp('ingresos', 'Ingresos')]),
+        texto: 'Quién gana qué, con tres actores: Netflix como licenciante, PortAventura como operador y AdmiraNeXT como proveedor tecnológico del pasaporte, la IA, el gemelo y admira.tv. Son propuestas nuestras. Concepto, no acuerdos.',
+      }),
+      Object.freeze({
+        id: 'piloto', inicio: '10:00', fin: '10:40', acto: 'Nudo', titulo: 'Piloto · la señal de las cuatro campanadas', consejero: 'George Lucas',
+        vistas: Object.freeze([vp('piloto', 'Piloto')]),
+        texto: 'Soy George Lucas. El piloto, de ocho a doce semanas y en hipótesis: una misión en tres etapas, Atracción, Restaurante y Store, medida contra un grupo de control con el porcentaje que completa las tres etapas y el NPS.',
+      }),
+      Object.freeze({
+        id: 'ruta', inicio: '10:40', fin: '11:00', acto: 'Nudo', titulo: 'Hoja de ruta · Señal, Temporada, Plataforma', consejero: 'Walt Disney',
+        vistas: Object.freeze([vp('ruta', 'Hoja de ruta')]),
+        texto: 'Soy Walt Disney. La hoja de ruta, con plazos de hipótesis: Señal, de cero a tres meses; Temporada, de tres a nueve; y Plataforma, de nueve a dieciocho. Solo se escala lo que emociona y se mide.',
+      }),
+      Object.freeze({
+        id: 'escenario', inicio: '11:00', fin: '13:30', acto: 'Desenlace', titulo: 'Tokenizada · PortAventura hoy → PortAventura Tokenizada', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vp('escenario', 'Tokenizada')]),
+        texto: 'Soy Steve Jobs. El clímax: partimos de las cuentas de 2024 de Port Aventura Entertainment, con un EBITDA de 96,9 millones de euros. Escenario base: el EBITDA pasa a 107,5 millones, más 10,6. Conservador: más 3,2, hasta 100,1. Ambicioso: más 22,4, hasta 119,3. Son hipótesis para ordenar la conversación. El piloto es quien las mide.',
+      }),
+      Object.freeze({
+        id: 'decisiones', inicio: '13:30', fin: '15:00', acto: 'Desenlace', titulo: 'Decisiones · para decidir juntos', consejero: 'Walt Disney',
+        vistas: Object.freeze([vp('decisiones', 'Decisiones')]),
+        texto: 'Soy Walt Disney y cierro. Para decidir juntos, tres decisiones abren el piloto: el dueño del pasaporte, la entrada de marcas y el esquema. Gracias. Ahora, vuestras preguntas.',
+      }),
+    ]),
+  }),
 ]);
 
 /** Lista para la carpeta (copias: el menú no muta el módulo). */
 export function listPresentaciones() {
-  return PRESENTACIONES.map((p) => ({ id: p.id, label: p.label, ico: p.ico, titulo: p.titulo, franja: p.franja, bloques: p.bloques.length }));
+  return PRESENTACIONES.map((p) => ({ id: p.id, label: p.label, ico: p.ico, titulo: p.titulo, franja: p.franja, bloques: p.bloques.length, marca: p.marca || 'admiranext' }));
 }
 
 export function presentacionById(id) {
@@ -169,7 +275,9 @@ export function validar(p) {
   const errores = [];
   if (!p || !p.bloques || !p.bloques.length) return ['sin bloques'];
   const txt = JSON.stringify(p);
-  if (/portaventura/i.test(txt)) errores.push('marca: no puede salir PortAventuraNeXT');
+  // Marca: una presentación de AdmiraNeXT no nombra PortAventuraNeXT; la de PortAventuraNeXT (marca propia) sí.
+  if ((p.marca || 'admiranext') === 'admiranext' && /portaventura/i.test(txt)) errores.push('marca: no puede salir PortAventuraNeXT');
+  (p.enlaces || []).forEach((e, i) => { if (!e.demo && !/^https:\/\//.test(String(e.url || ''))) errores.push('enlace ' + (i + 1) + ': url no https'); });
   p.bloques.forEach((b, i) => {
     if (!CONSEJEROS[b.consejero]) errores.push('bloque ' + (i + 1) + ': consejero desconocido');
     if (!RETRATOS[b.consejero]) errores.push('bloque ' + (i + 1) + ': sin retrato');

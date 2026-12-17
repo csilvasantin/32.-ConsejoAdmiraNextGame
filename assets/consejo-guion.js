@@ -10,7 +10,7 @@
 import {
   URL_API, URL_EDITOR, guionEfectivo, consejero, mesaDe, esComandoDemoPan, urlContinuarSegura,
   tiemposGuion, duracionLinea, mmss, CLAVE_MEDIDO,
-} from '/guion-pan-lib.mjs?v=20261203-guion';
+} from '/guion-pan-lib.mjs?v=20261203-tres-tiempos';
 
 let guion = guionEfectivo(null);
 let fuente = 'serie';

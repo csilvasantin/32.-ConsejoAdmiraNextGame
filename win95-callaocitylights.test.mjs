@@ -73,3 +73,32 @@ test('El enlace espera a que Win95 tenga espacio y conserva el tamaño al oculta
   assert.equal(w.style.width,'804px');
   assert.equal(w.style.height,'604px');
 });
+
+test('El pase guiado usa un enlace directo y detiene solo la vista previa de fotos', () => {
+  const window = {}, nodes = {}, links = [];
+  let tick = null;
+  vm.runInNewContext(src, {window, document:{hidden:false}, setInterval(fn){tick=fn; return 1;},clearInterval(){tick=null;}});
+  window.Win95Apps.callaoCityLights((...args) => {
+    const body = args.at(-1);
+    assert.match(body, /▶ Fotos/);
+    for (const [,classes,href,label] of body.matchAll(/<a class="([^"]+)" href="([^"]+)">([^<]+)<\/a>/g)) {
+      links.push({href, label, classList:{contains: c=>classes.split(' ').includes(c)},
+        addEventListener(event,fn){assert.equal(event,'click');this.click=fn;}});
+    }
+    return {
+      querySelector(q) {return nodes[q] ||= {isConnected:true, setAttribute() {}};},
+      querySelectorAll(q) {return q==='.cc-launch a' ? links : [];}, style:{}
+    };
+  },960,720);
+  assert.deepEqual(links.map(l=>l.href), ['callaocitylights://guia/','callaocitylights://visita/','callaocitylights://fnac/']);
+  assert.equal(links[0].label,'Pase guiado de 90 segundos');
+  assert.equal(tick,null);
+  for (const link of links) {
+    nodes['.cc-play'].onclick();
+    assert.equal(typeof tick,'function');
+    assert.equal(link.click({preventDefault:()=>assert.fail('El enlace debe abrirse con el clic original')}),undefined);
+    assert.equal(tick,null);
+    assert.equal(nodes['.cc-play'].textContent,'▶ Fotos');
+    assert.equal(nodes['.cc-status'].textContent.includes('El pase empieza solo'),link===links[0]);
+  }
+});

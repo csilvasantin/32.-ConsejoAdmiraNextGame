@@ -17,6 +17,8 @@ export const CLAVE_PREVIO = 'admira.demoVentiladores.previo';
 
 /** Id en el Stock del retrato redondo de Carlo Bonomi (ventilador 7 del 05). */
 export const BONOMI_STOCK_ID = '1797591948642-71bklg';
+/** Id en el Stock del retrato redondo de Jensen Huang con pelo (18-dic-2026). */
+export const JENSEN_STOCK_ID = '1797596590882-ru7hz7';
 const f = (n, persona, rol, id, img) => Object.freeze({ n, persona, rol, id, img: '/assets/demo-ventiladores/' + img + '.png' });
 
 export const MAQUINAS = Object.freeze([
@@ -40,7 +42,7 @@ export const MAQUINAS = Object.freeze([
     gemelo: STORE + '/supercomputer/pc-cocina/',
     fans: Object.freeze([
       f(1, 'Elon Musk', 'CEO', '1796206195841-hv6xa8', 'coetaneos-elon-musk'),
-      f(2, 'Jensen Huang', 'CTO', '1796206200435-z9q6yt', 'coetaneos-jensen-huang'),
+      f(2, 'Jensen Huang', 'CTO', JENSEN_STOCK_ID, 'coetaneos-jensen-huang'),
       f(3, 'Mira Murati', 'COO', '1796206204804-n1wi9l', 'coetaneos-mira-murati'),
       f(4, 'Jony Ive', 'CDO', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
       f(5, 'John Lasseter', 'CCO', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
@@ -136,7 +138,7 @@ export const CONSEJEROS_VENTILADOR = Object.freeze([
   c('Walt Disney', 'CCO', 'leyendas', '1796206186825-uszlnl', 'leyendas-walt-disney'),
   c('George Lucas', 'CSO', 'leyendas', '1796206191762-dojve2', 'leyendas-george-lucas'),
   c('Elon Musk', 'CEO', 'coetaneos', '1796206195841-hv6xa8', 'coetaneos-elon-musk'),
-  c('Jensen Huang', 'CTO', 'coetaneos', '1796206200435-z9q6yt', 'coetaneos-jensen-huang'),
+  c('Jensen Huang', 'CTO', 'coetaneos', JENSEN_STOCK_ID, 'coetaneos-jensen-huang'),
   c('Mira Murati', 'COO', 'coetaneos', '1796206204804-n1wi9l', 'coetaneos-mira-murati'),
   c('Jony Ive', 'CDO', 'coetaneos', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
   c('John Lasseter', 'CCO', 'coetaneos', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),

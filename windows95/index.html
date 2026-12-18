@@ -15115,7 +15115,7 @@ function vtPintar(){
 function vtElegir(persona){
   var L=ueLib(), f=VT.vista.filter(function(x){ return x.persona===persona; })[0]; if(!L||!f) return;
   VT.sel=persona;
-  if(VD.modo==='entreno'){ ueElegir(persona,null); vtPintar(); return; }
+  if(VD.modo==='entreno'){ ueElegir(persona,null,1); vtPintar(); return; }
   if(!f.asignable){ vdStatus(persona+' no tiene retrato en el Stock: en modo Consejo no puede ir a un ventilador (en Entreno sí, con su playlist).'); vtPintar(); return; }
   vdElegir(VT.destino.clave,VT.destino.n,persona);
 }
@@ -15637,13 +15637,17 @@ function ueRellenarConsejeros(){
 }
 function ueElegir(persona,maquina,ventilador){
   var L=ueLib(); if(!L) return;
-  if(UE.consejero&&UE.consejero.persona!==persona) uaParar();
-  UE.consejero=L.consejeroEntreno(persona);
+  var nuevo=L.consejeroEntreno(persona);
+  var cambioConsejero=!UE.consejero||UE.consejero.persona!==nuevo.persona;
+  if(UE.consejero&&cambioConsejero) uaParar();
+  UE.consejero=nuevo;
   /* Con el gemelo digital abierto manda su máquina (Carlos 18-dic-2026); si no, la pedida o la del grupo del consejero. */
   var gem=ueGemeloDestino();
   var manual=(maquina==='01'||maquina==='05')&&(arguments.length>3&&arguments[3]===true);
   UE.maquinaClave=manual?maquina:(gem||maquina||L.maquinaDe(UE.consejero).clave);
+  /* 18-dic-2026 (Carlos): al elegir/cambiar de consejero entra siempre en el ventilador 1 por defecto (evita arrastrar otro ventilador). */
   if(ventilador!==undefined) UE.ventilador=L.ventiladorValido(ventilador);
+  else if(cambioConsejero) UE.ventilador=1;
   var s1=qs('#ueConsejero'); if(s1) s1.value=UE.consejero.persona;
   var s2=qs('#ueMaquina'); if(s2) s2.value=UE.maquinaClave;
   var t=qs('#ueTag'); if(t) t.textContent='#'+UE.consejero.hashtag;
@@ -15851,8 +15855,8 @@ function ueActivar(){
       if(!yaDemo&&!L.esEntreno(m,antes,c)){ previo=L.guardarPrevio(previo,m,antes); previo.at=Date.now(); vdGuardar(previo); }
       ueStatus('Enviando el entreno de '+c.persona+(ueEsFichas()?' con sus fichas':(ueEsAprende()?' (aprende)':''))+' (ventilador '+UE.ventilador+') a '+m.nombre+'…');
       if(ueEsAprende()&&uaLib()) UE.aprEnviando=uaLib().idsHuecos(UE.huecos).join(',');
-      /* 18-dic-2026 (Carlos): al cambiar de consejero, las luces de los ventiladores parpadean 5 veces (el puente lo hace en local y vuelve a su luz). */
-      return vdMandar(m,{accion:'activar',escena:ueEscena(m,est),parpadeo:5},pase);
+      /* 18-dic-2026 (Carlos): el ventilador 1 parpadea 5 veces y en paralelo los ventiladores 2→7 se iluminan en blanco con 1 s de delay. */
+      return vdMandar(m,{accion:'activar',escena:ueEscena(m,est),parpadeo:{veces:5,ventilador:1,olaBlanca:{desde:2,hasta:7,delayMs:1000}}},pase);
     });
   }).then(function(r){
     var fila=vdFila(r);
@@ -15978,7 +15982,7 @@ function ueDesactivar(){
 function ueCablear(){
   if(UE.wired) return; UE.wired=true;
   qs('#ueLeer').addEventListener('click',ueLeer);
-  qs('#ueConsejero').addEventListener('change',function(){ var c=ueLib().consejeroEntreno(this.value); ueElegir(c.persona,null); });
+  qs('#ueConsejero').addEventListener('change',function(){ var c=ueLib().consejeroEntreno(this.value); ueElegir(c.persona,null,1); });
   qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value,undefined,true); });
   qsa('#ueContenido .btn').forEach(function(b){ b.addEventListener('click',function(){ ueElegirContenido(b.getAttribute('data-contenido')); }); });
   window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
@@ -15998,7 +16002,7 @@ function ueIniciar(){
   var L=ueLib(); if(!L||UE.consejero) return;
   var g=L.leerEntreno(ueGuardado());
   var ce=ueContenidoLeido(); UE.contenidoElegido=(ce==='videos'||ce==='fichas'||ce==='aprende')?ce:null;
-  ueElegir(g.persona,g.maquina,g.ventilador);
+  ueElegir(g.persona,g.maquina,1);
 }
 /* Conversaciones (Carlos 3-dic-2026 · t158u): la carpeta que antes era «Sin publicar». Edita el guion de la
    reunión en la que los consejeros presentan PortAventuraNeXT: consejero, texto, duración de cada turno

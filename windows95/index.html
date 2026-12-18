@@ -16203,8 +16203,9 @@ function prCablear(){
   try{ qs('#presw').classList.toggle('pr-guion-compacto',prCompacto()); prCompactoTextos(); }catch(_){}
   var gi=qs('#prIdioma'); if(gi) gi.addEventListener('pointerdown',function(ev){ ev.stopPropagation(); });
   qs('#prPasos').addEventListener('click',function(e){ var b=e.target.closest('[data-paso]'); if(b) prIr(Number(b.getAttribute('data-paso'))); });
+  window.addEventListener('message',prMensajeIframe);
   var f=qs('#prIframe');
-  f.addEventListener('load',function(){ if(f.getAttribute('data-src')&&f.src!=='about:blank'){ f.classList.add('listo'); } });
+  f.addEventListener('load',function(){ if(f.getAttribute('data-src')&&f.src!=='about:blank'){ f.classList.add('listo'); prDetectarIdiomaIframe(); } });
   window.addEventListener('resize',function(){ setTimeout(prLayout,60); });
     /* Paneles adaptables (Carlos 18-dic-2026, pt546u): mismo motor para todas las presentaciones de #presw. */
     try{ if(window.Win95PanelesPresentacion) window.Win95PanelesPresentacion.montar(w,{escala:function(){ return (typeof SCALE==='number'&&SCALE)?SCALE:1; },alCambiar:function(){ requestAnimationFrame(prEscalarIframe); }}); }catch(eP){}
@@ -16277,15 +16278,43 @@ function prPintarIdioma(){
   try{ if(w.__paneles&&w.__paneles.idioma) w.__paneles.idioma(prIdiomaActual()); }catch(_){}
   try{ prCompactoTextos(); }catch(_){}
 }
-function prCambiarIdioma(id){
+function prCambiarIdioma(id,opts){
   id=(id==='en'||id==='ca')?id:'es'; if(id===prIdiomaActual()) return;
+  var desdeIframe=!!(opts&&opts.desdeIframe);
   PR.idioma=id; try{ localStorage.setItem('admira-win95-pres-idioma',id); }catch(_){}
   if(!PR.p){ prPintarIdioma(); return; }
   var estabaPausado=PR.pausado, fin=PR.fin;
   prPintarIdioma(); prPintarEnlaces(PR.p);
-  if(fin){ prIr(PR.i); prTerminar(); return; }
-  prIr(PR.i); /* mismo bloque; si estaba en pausa, prIr lo deja en pausa */
+  var irOpts=desdeIframe?{conservarIframe:true}:null;
+  if(fin){ prIr(PR.i,irOpts); prTerminar(); return; }
+  prIr(PR.i,irOpts); /* mismo bloque; si estaba en pausa, prIr lo deja en pausa */
   if(estabaPausado) PR.pausado=true;
+}
+/* Sincronización bidireccional (Carlos 18-dic-2026, pt558u): si cambia el idioma dentro de la presentación embebida, Win95 y los consejeros cambian al mismo idioma. */
+function prMensajeIframe(ev){
+  var f=qs('#prIframe');
+  if(!f||!f.contentWindow||ev.source!==f.contentWindow) return;
+  var d=ev.data; if(!d||typeof d!=='object') return;
+  if(d.type==='admira:pres-idioma'||d.type==='admira:idioma'||d.type==='win95:idioma'){
+    var id=String(d.idioma||d.lang||'').toLowerCase().slice(0,2);
+    if((id==='es'||id==='ca'||id==='en')&&id!==prIdiomaActual()) prCambiarIdioma(id,{desdeIframe:true});
+  }
+}
+function prDetectarIdiomaIframe(){
+  var f=qs('#prIframe'); if(!f||!PR.p) return;
+  var id='';
+  try{
+    var loc=f.contentWindow&&f.contentWindow.location, doc=f.contentDocument;
+    if(loc&&loc.href&&loc.href!=='about:blank'){
+      var E=prEN();
+      if(E&&E.idiomaDeUrl) id=E.idiomaDeUrl(loc.pathname+loc.search+loc.hash);
+      if(!id&&doc&&doc.documentElement){
+        var dl=String(doc.documentElement.lang||'').toLowerCase().slice(0,2);
+        if(dl==='es'||dl==='ca'||dl==='en') id=dl;
+      }
+    }
+  }catch(_){}
+  if(id&&id!==prIdiomaActual()) prCambiarIdioma(id,{desdeIframe:true});
 }
 /* Sincro avanzada de Elon (assets/admira-labios.js, Cartoon Cel): la boca del retrato y el karaoke del guion siguen la voz. */
 var PRS={A:null,quien:'',texto:'',palabras:[],t0:0,dur:0,raf:0,activo:false,tok:0,limites:false,voz:false,audio:null,silencio:false};
@@ -16373,7 +16402,7 @@ function prPintarPasos(){
     var bt2=(prEN()?prEN().bloqueEnIdioma(PR.p.id,b,prIdiomaActual()):b); return '<button type="button" class="btn pr-paso'+(k===PR.i?' on':'')+(k<PR.i?' hecho':'')+'" data-paso="'+k+'" title="'+prEsc(b.inicio+'–'+b.fin+' · '+bt2.titulo+' · '+b.consejero)+'">'+prEsc(b.inicio)+' · '+prEsc(b.consejero.split(' ').slice(-1)[0])+'</button>';
   }).join('');
 }
-function prMostrarVista(k){
+function prMostrarVista(k,opts){
   var b=PR.p&&PR.p.bloques[PR.i]; if(!b) return;
   b=prBloqueActual()||b; var vs=b.vistas||[], v=vs[k%vs.length]; if(!v) return;
   PR.vista=k%vs.length;
@@ -16381,16 +16410,38 @@ function prMostrarVista(k){
   var vurl=prUrlIdioma(v.url), vetq=prEtq(v.etiqueta); if(img){ img.src=v.captura; img.alt=prT().capturaDe+vetq; }
   if(a){ a.href=vurl; a.textContent=vetq+' · '+vurl.replace(/^https:\/\//,'')+' ↗'; }
   if(f){
-    f.classList.remove('listo');
-    if(v.vivo){ f.setAttribute('data-src',vurl); f.src=vurl; }
-    else { f.removeAttribute('data-src'); f.src='about:blank'; }
+    if(opts&&opts.conservarIframe){
+      if(v.vivo) f.setAttribute('data-src',vurl);
+    }else if(v.vivo){
+      var prev=f.getAttribute('data-src')||'', mismoDoc=false, soloHash=false;
+      if(prev&&f.classList.contains('listo')){
+        try{
+          var u1=new URL(prev,location.origin), u2=new URL(vurl,location.origin);
+          mismoDoc=(u1.href===u2.href);
+          soloHash=(!mismoDoc&&u1.origin===u2.origin&&u1.pathname===u2.pathname&&u1.search===u2.search);
+        }catch(_){}
+      }
+      if(mismoDoc){
+        /* ya está cargada la misma vista interactiva en vivo */
+      }else if(soloHash){
+        f.setAttribute('data-src',vurl);
+        try{ var uh=new URL(vurl,location.origin).hash; if(f.contentWindow) f.contentWindow.location.hash=uh; else f.src=vurl; }
+        catch(_){ f.src=vurl; }
+      }else{
+        f.classList.remove('listo');
+        f.setAttribute('data-src',vurl);
+        f.src=vurl;
+      }
+    }else{
+      f.classList.remove('listo'); f.removeAttribute('data-src'); f.src='about:blank';
+    }
   }
   var info=qs('#prVista'); if(info) info.textContent=(vs.length>1?(prT().vista+' '+(PR.vista+1)+'/'+vs.length+' · '):'')+(v.vivo?prT().vivo:prT().captura);
   clearTimeout(PR.vistaT);
   var L=prLib();
   if(vs.length>1) PR.vistaT=setTimeout(function(){ if(!PR.pausado) prMostrarVista(PR.vista+1); },(L&&L.ROTACION_VISTAS_MS)||12000);
 }
-function prIr(i){
+function prIr(i,opts){
   var L=prLib(); if(!PR.p||!L) return;
   prParar();
   PR.tok++; PR.i=Math.max(0,Math.min(PR.p.bloques.length-1,i)); PR.mudo=false; PR.fin=false;
@@ -16406,7 +16457,7 @@ function prIr(i){
   prDesplazarTexto(b);
   var w=qs('#presw'); if(w){ w.setAttribute('data-bloque',b.id); w.setAttribute('data-consejero',c.persona); }
   prPintarPasos();
-  prMostrarVista(0);
+  prMostrarVista(0,opts);
   if(PR.pausado){ prEstado(prT().enPausa+' · '+prT().pausadoInicio+c.persona+prT().empiece); return; }
   prHablar(b,PR.tok);
 }
@@ -16540,7 +16591,7 @@ function prPintarEnlaces(p){
   lista.forEach(function(e){
     var b=document.createElement(e.url?'a':'button');
     b.className='btn pr-enlace'; b.textContent=prEtq(e.etiqueta)+(e.url?' ↗':'');
-    if(e.url){ b.href=(prIdiomaActual()==='en'&&/sala/.test(e.url)&&PR.p&&PR.p.id==='portaventuranextsala')?(prLib().URL_PRESENTACION_PAN_SALA_EN||e.url):e.url; b.target='_blank'; b.rel='noopener'; b.setAttribute('data-enlace','web'); }
+    if(e.url){ b.href=prUrlIdioma(e.url); b.target='_blank'; b.rel='noopener'; b.setAttribute('data-enlace','web'); }
     else { b.type='button'; b.setAttribute('data-enlace','demo'); b.setAttribute('data-demo',e.demo);
       b.addEventListener('click',function(){
         var d=(startDemoShortcuts()||[]).filter(function(x){ return x&&x.id===e.demo; })[0]; if(!d) return;
@@ -19892,10 +19943,10 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos > Presentaciones (16-dic-2026, t523u): presentaciones que dan los consejeros solos. */
-  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261218-paneles-store';
+  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261218-sync-idioma';
   import * as Win95PanelesPresentacion from '/win95-presentacion-paneles-lib.mjs?v=20261218-teclas';
   window.Win95PanelesPresentacion = Win95PanelesPresentacion;
-  import * as Win95PresentacionesEN from '/win95-presentaciones-en.mjs?v=20261218-idioma';
+  import * as Win95PresentacionesEN from '/win95-presentaciones-en.mjs?v=20261218-sync-idioma';
   window.Win95PresentacionesEN = Win95PresentacionesEN;
   window.Win95Presentaciones = Win95Presentaciones;
   window.dispatchEvent(new Event('win95-presentaciones-ready'));

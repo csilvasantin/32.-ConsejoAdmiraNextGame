@@ -157,14 +157,61 @@ export function presentacionEnIdioma(p, idioma) {
   const tr = (idioma === 'ca' ? PRESENTACIONES_CA : PRESENTACIONES_EN)[p.id];
   return tr ? Object.assign({}, p, tr) : p;
 }
-/** URL de la vista en el idioma pedido: admira.tv con lang=en y la Sala del consejo en su versión inglesa. */
+/** Idioma detectado a partir de la URL de una presentación ('es' | 'ca' | 'en' | ''). */
+export function idiomaDeUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s, 'https://www.admira.live');
+    const q = String(u.searchParams.get('lang') || '').toLowerCase().slice(0, 2);
+    if (q === 'es' || q === 'ca' || q === 'en') return q;
+    if (/^\/(?:pan|dmz)\/presentation(?:\/|$)/i.test(u.pathname)) return 'en';
+    if (/^\/(?:pan|dmz)\/presentacion(?:\/|$)/i.test(u.pathname)) return 'es';
+  } catch (_) {}
+  return '';
+}
+
+/** URL de la vista en el idioma pedido (ES | CA | EN): /pan/* (clásica y Sala) y webs AdmiraNeXT con ?lang=. */
 export function urlEnIdioma(url, idioma) {
-  const u = String(url || '');
-  if (idioma !== 'en' && idioma !== 'ca') return u;
-  // admira.tv solo tiene versión inglesa: en catalán se deja en castellano.
-  if (idioma === 'en' && /^https:\/\/admira\.tv\/\?/.test(u) && /[?&]lang=es\b/.test(u)) return u.replace(/([?&])lang=es\b/, '$1lang=en');
-  if (idioma === 'en' && u.indexOf('/pan/presentacion/sala/') === 0) return u.replace('/pan/presentacion/sala/', '/pan/presentation/sala/');
-  return u;
+  const s = String(url || '');
+  const lang = (idioma === 'en' || idioma === 'ca') ? idioma : 'es';
+  if (!s) return s;
+
+  // Presentaciones PortAventuraNeXT vía proxy same-origin /pan/*
+  if (/^\/pan\/(?:presentacion|presentation)(?:\/|$)/.test(s)) {
+    try {
+      const u = new URL(s, 'https://www.admira.live');
+      const isSala = /^\/pan\/(?:presentacion|presentation)\/sala(?:\/|$)/.test(u.pathname);
+      if (lang === 'en') {
+        u.pathname = isSala ? '/pan/presentation/sala/' : '/pan/presentation/';
+        u.searchParams.delete('lang');
+      } else if (lang === 'ca') {
+        u.pathname = isSala ? '/pan/presentacion/sala/' : '/pan/presentacion/';
+        u.searchParams.set('lang', 'ca');
+      } else {
+        u.pathname = isSala ? '/pan/presentacion/sala/' : '/pan/presentacion/';
+        u.searchParams.delete('lang');
+      }
+      return u.pathname + u.search + u.hash;
+    } catch (_) {
+      return s;
+    }
+  }
+
+  // Webs externas de AdmiraNeXT (admira.tv, admira.studio, admira.app, admira.biz, ainimation.studio, digitalavatar.ai, admira.store)
+  if (/^https:\/\/(?:www\.)?(?:admira\.(?:tv|studio|store|app|biz)|ainimation\.studio|digitalavatar\.ai)(?:\/|$)/i.test(s)) {
+    try {
+      const u = new URL(s);
+      if (u.searchParams.has('lang') || lang !== 'es') {
+        u.searchParams.set('lang', lang);
+      }
+      return u.toString();
+    } catch (_) {
+      return s;
+    }
+  }
+
+  return s;
 }
 export function etiquetaEnIdioma(etiqueta, idioma) {
   if (idioma === 'ca') return ETIQUETAS_CA[etiqueta] || etiqueta;

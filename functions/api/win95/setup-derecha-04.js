@@ -59,10 +59,13 @@ export async function onRequestPost({ request, env, fetchImpl = fetch }) {
   const s = await sesionDemo(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: s.status === 401 ? 'sesion' : 'solo_lectura' }, s.status);
   if (s.tipo !== 'persona' && s.tipo !== 'google' && s.tipo !== 'dispositivo') return json({ ok: false, error: 'solo_lectura' }, 403);
-  if (body.accion !== 'setup') return json({ ok: false, error: 'accion' }, 400);
+  // accion 'demo-pan04' (Carlos 18-dic-2026, t249u): demo «PortAventuraNeXT (AdmiraNeXT04)» de Inicio > Documentos > Demos.
+  // Misma cola; el puente del 04 ejecuta demo-portaventuranext-04.ps1 (Chrome con vista dividida Xtore + mapa 3D en el segundo monitor).
+  if (body.accion !== 'setup' && body.accion !== 'demo-pan04') return json({ ok: false, error: 'accion' }, 400);
+  const prefijo = body.accion === 'demo-pan04' ? 'demo-pan04:' : 'setup-derecha:';
   const vale = crypto.randomUUID().replace(/-/g, '');
   try {
-    const r = await fetchImpl(COLA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: COLA_ID, screen: COLA_ID, cmd: 'setup-derecha:' + vale }), redirect: 'error', signal: AbortSignal.timeout(5000) });
+    const r = await fetchImpl(COLA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: COLA_ID, screen: COLA_ID, cmd: prefijo + vale }), redirect: 'error', signal: AbortSignal.timeout(5000) });
     if (!r.ok) return json({ ok: false, error: 'cola_no_disponible' }, 502);
   } catch { return json({ ok: false, error: 'cola_no_disponible' }, 502); }
   const pedido = Date.now();

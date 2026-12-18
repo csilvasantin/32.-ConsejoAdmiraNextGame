@@ -134,7 +134,7 @@ test('Universidad › Entrenos: un «Consejero <Nombre>» por consejero, fuera d
   assert.match(html, /data-contenido="aprende"/);
   assert.match(html, /function openConsejeroAprende\(d\)\{[\s\S]*?var pase=vdPase\(\);[\s\S]*?ueActivar\(\);/);
   assert.match(html, /function uePararRotacion\(\)\{[^\n]*uaParar\(\); \}/);
-  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261216-previos/);
+  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261218-gemelo-destino/);
 });
 
 const FIRMA = 'z'.repeat(48);

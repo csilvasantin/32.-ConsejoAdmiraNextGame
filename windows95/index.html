@@ -146,7 +146,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #tray [data-ico] svg{width:16px;height:16px}
 
 /* ---------- menú Inicio ---------- */
-#smenu{left:2px;bottom:26px;width:228px;padding:3px 3px 3px 28px;display:none;z-index:6000}
+#smenu{left:2px;bottom:26px;width:246px;max-width:calc(100% - 4px);padding:3px 3px 3px 28px;display:none;z-index:6000}
 #smenu.open{display:block}
 #smenu .side{position:absolute;left:3px;top:3px;bottom:3px;width:22px;background:#808080;overflow:hidden}
 #smenu .side span{position:absolute;left:1px;bottom:6px;writing-mode:vertical-rl;transform:rotate(180deg);font:16px/18px Arial,sans-serif;color:#c0c0c0;white-space:nowrap;letter-spacing:1px}
@@ -278,12 +278,22 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #presw .pr-pmenu-f{display:flex;align-items:center;gap:4px;height:18px;cursor:pointer}
 #presw .pr-pmenu-b{display:block;width:100%;min-width:0;height:20px;margin-top:3px;text-align:left;padding:0 6px;font-size:11px}
 #presw .pr-pmenu-ay{margin-top:4px;opacity:.75;font-size:10px}
-#findw,#deskfindw{z-index:5000}
-#findw .body,#deskfindw .body{padding:12px 14px 10px;font:12px/1.4 "MS Sans Serif",Tahoma,sans-serif}
-#findw .body p,#deskfindw .body p{margin:0 0 8px}
-#findw .findrow,#deskfindw .findrow{display:flex;gap:6px;align-items:center;margin:8px 0}
-#findw .findrow input,#deskfindw .findrow input{flex:1;min-width:0;height:22px;padding:2px 4px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #c0c0c0;font:12px "MS Sans Serif",Tahoma,sans-serif}
-#deskfindR{min-height:72px;max-height:140px;overflow:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;padding:2px;margin:6px 0}
+#mi-find{width:100%;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+#mi-find:hover,#mi-find:focus-visible,#mi-find.hl{background:#000080;color:white}
+#deskfindw{z-index:5000;max-width:calc(100% - 8px);box-sizing:border-box}
+#deskfindw .body{display:flex;flex-direction:column;gap:8px;padding:10px;font:12px/1.35 "MS Sans Serif",Tahoma,sans-serif}
+#deskfindw .findrow,#deskfindw .findfoot{display:flex;align-items:center;gap:6px}
+#deskfindQ{flex:1;min-width:0;height:23px;padding:2px 5px;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #c0c0c0;font:inherit}
+#deskfindR{overflow:auto;background:white;color:black;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000;padding:3px}
+#deskfindR button{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:6px;width:100%;padding:4px 6px;background:transparent;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+#deskfindR button:hover,#deskfindR button:focus-visible{background:#000080;color:white}
+#deskfindR button:focus-visible{outline:1px dotted white;outline-offset:-2px}
+#deskfindR b,#deskfindR small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deskfindR small{font-size:11px;opacity:.82}
+#deskfindR img,#deskfindR svg{display:block;width:16px;height:16px;margin:0;image-rendering:pixelated}
+#deskfindR p{color:#444;margin:8px}
+#deskfindStatus{flex:1}
+#deskfindCancel{min-width:72px}
 #dirw{z-index:40}
 #dirw .dirbar{position:absolute;left:2px;right:2px;top:21px;height:22px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#c0c0c0;box-shadow:inset 0 -1px #808080;font:11px "MS Sans Serif",Tahoma,sans-serif;z-index:2}
 #dirw .dirbar a{color:#0000ee;cursor:pointer;text-decoration:underline}
@@ -3418,28 +3428,13 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div id="rcStage"><iframe id="rcFrame" title="Control remoto" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen referrerpolicy="same-origin"></iframe></div>
       <div class="sbar1" id="rcSt">Control remoto · admira.live/control</div>
     </div>
-    <!-- Buscar en Internet (Win95) y Buscar en el escritorio -->
-    <div id="findw" class="win dlg" style="left:140px;top:110px;width:360px;display:none">
-      <div class="tb"><span data-ico="startFind"></span><span class="t">Buscar en Internet</span><span class="x" data-min="findw">_</span><span class="x gap" data-close="findw">×</span></div>
+    <!-- Búsqueda en el sistema de archivos virtual de la sesión de Win95. -->
+    <div id="deskfindw" class="win dlg" role="dialog" aria-labelledby="deskfindTitle" style="left:130px;top:90px;width:456px;display:none">
+      <div class="tb"><span data-ico="startFind"></span><span class="t" id="deskfindTitle">Buscar en este ordenador</span><span class="x" data-min="deskfindw">_</span><span class="x gap" data-close="deskfindw">×</span></div>
       <div class="body">
-        <p>Escriba las palabras que desea buscar en Google. Los resultados se abrirán en Netscape Navigator.</p>
-        <div class="findrow"><label for="findQ">Buscar:</label><input id="findQ" type="text" maxlength="400" autocomplete="off"></div>
-        <div style="text-align:right;margin-top:10px">
-          <button class="btn" type="button" id="findGo" style="min-width:80px">Buscar ahora</button>
-          <button class="btn" type="button" id="findCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
-        </div>
-      </div>
-    </div>
-    <div id="deskfindw" class="win dlg" style="left:130px;top:90px;width:380px;display:none">
-      <div class="tb"><span data-ico="startFind"></span><span class="t">Buscar: Todos los archivos</span><span class="x" data-min="deskfindw">_</span><span class="x gap" data-close="deskfindw">×</span></div>
-      <div class="body">
-        <p>Nombre o parte del nombre de un programa, documento o icono del escritorio.</p>
-        <div class="findrow"><label for="deskfindQ">Nombrado:</label><input id="deskfindQ" type="text" maxlength="200" autocomplete="off"></div>
-        <div id="deskfindR"></div>
-        <div style="text-align:right;margin-top:8px">
-          <button class="btn" type="button" id="deskfindGo" style="min-width:80px">Buscar ahora</button>
-          <button class="btn" type="button" id="deskfindCancel" style="min-width:80px;margin-left:6px">Cancelar</button>
-        </div>
+        <div class="findrow"><label for="deskfindQ">Nombre</label><input id="deskfindQ" type="text" placeholder="Aplicación, archivo o carpeta" maxlength="200" autocomplete="off" spellcheck="false" aria-controls="deskfindR"></div>
+        <div id="deskfindR" role="group" aria-label="Resultados"></div>
+        <div class="findfoot"><span id="deskfindStatus" role="status"></span><button class="btn" type="button" id="deskfindCancel">Cerrar</button></div>
       </div>
     </div>
     <div id="helpw" class="win dlg" style="left:90px;top:36px;width:540px;height:400px;display:none" aria-label="Registro de cambios">
@@ -4035,7 +4030,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-programs"><span data-ico="startProg"></span><span>Programas</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-docs"><span data-ico="startDocs"></span><span>Documentos</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-settings"><span data-ico="startSettings"></span><span>Configuración</span><i class="arr">▶</i></div>
-    <div class="mi" id="mi-find"><span data-ico="startFind"></span><span>Buscar</span><i class="arr">▶</i></div>
+    <button class="mi" type="button" id="mi-find"><span data-ico="startFind"></span><span>Buscar en este ordenador</span></button>
     <div class="mi" id="mi-ssaver"><span data-ico="ssaver"></span><span>Protector de pantalla</span></div>
     <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
@@ -5065,7 +5060,7 @@ var WIN_MIN={
   note:{w:200,h:140}, nap:{w:240,h:200}, brw:{w:280,h:180}, dun:{w:200,h:120},
   mail:{w:280,h:180}, trw:{w:200,h:140}, mpw:{w:280,h:200}, icq:{w:150,h:200},
   icqc:{w:260,h:200}, amp:{w:275,h:116}, eqw:{w:275,h:116}, plw:{w:275,h:140},
-  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, findw:{w:300,h:140}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}, xpw:{w:320,h:300}
+  shutdlg:{w:260,h:120}, dirw:{w:320,h:220}, deskfindw:{w:300,h:180}, dispw:{w:320,h:280}, energiaw:{w:400,h:280}, ventdemo:{w:420,h:260}, sdtwin:{w:560,h:360}, sdremota:{w:280,h:200}, xpw:{w:320,h:300}
 };
 var WIN_EDGE=6, WIN_GRIP=14;
 function winMin(el){ return WIN_MIN[el.id]||{w:160,h:100}; }
@@ -18937,9 +18932,6 @@ function fillStartSub(kind){
     item('demoAdmira','Modo presentaciones…',function(){ openModoPresentaciones(); });
     item('startSettings','Dispositivos AdmiraNeXT…',function(){ openEnergia(); });
     item('startProg','Asistentes Admira…',function(){ openAsistentes(); });
-  } else if(kind==='find'){
-    item('startFind','En Internet...',function(){ openFindDialog(); });
-    item('folder','En el escritorio...',function(){ openDeskFindDialog(); });
   }
   START_SUB=kind;
 }
@@ -18961,8 +18953,7 @@ function buildStart(){
   var fly={
     'mi-programs':function(){ showStartSub('programs','mi-programs'); },
     'mi-docs':function(){ showStartSub('docs','mi-docs'); },
-    'mi-settings':function(){ showStartSub('settings','mi-settings'); },
-    'mi-find':function(){ showStartSub('find','mi-find'); }
+    'mi-settings':function(){ showStartSub('settings','mi-settings'); }
   };
   Object.keys(fly).forEach(function(id){
     var el=qs('#'+id); if(!el) return;
@@ -18974,7 +18965,8 @@ function buildStart(){
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
   qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
   qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
-  ['mi-help','mi-run','mi-shutdown'].forEach(function(id){
+  qs('#mi-find').addEventListener('click',function(){ closeStart(); openDeskFindDialog(); });
+  ['mi-find','mi-help','mi-run','mi-shutdown'].forEach(function(id){
     var el=qs('#'+id); if(!el) return;
     el.addEventListener('mouseenter',function(){
       qsa('#smenu .mi').forEach(function(x){ x.classList.toggle('hl', x.id===id); });
@@ -19000,7 +18992,7 @@ function buildStart(){
     var to=e.relatedTarget; if(to&&(to===sub||(to.closest&&to.closest('#sub,#sub2,#sub3,#smenu')))) return;
     hideStartSub();
   });
-  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#sub3,#start,#findw,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
+  stage.addEventListener('pointerdown',function(e){ if(!e.target.closest('#smenu,#sub,#sub2,#sub3,#start,#deskfindw,#dispw,#tbmenu,#taskbar')) closeStart(); },true);
   wireFindDialogs(); wireDisplayProps(); wireTaskbarProps(); wireTaskMenu();
   wireAdmiraDirector();
   wireControlRemoto();
@@ -19170,60 +19162,93 @@ function cargarAyudaWin95(){
   return;
 }
 
-function openInternetSearch(q){
-  openBrowser();
-  brNavegar(brGoogleSearchUrl(q));
-}
-function openFindDialog(){
-  var w=qs('#findw'); if(!w) return;
-  w.style.display='block';
-  addTask('findw','Buscar en Internet','startFind',[w]);
-  focusWin(w);
-  var q=qs('#findQ'); if(q){ q.value=''; setTimeout(function(){ try{ q.focus(); }catch(e){} },50); }
-}
-function closeFindDialog(){ var w=qs('#findw'); if(w) w.style.display='none'; removeTask('findw'); }
-function openDeskFindDialog(){
-  var w=qs('#deskfindw'); if(!w) return;
-  w.style.display='block';
-  addTask('deskfindw','Buscar: Todos los archivos','startFind',[w]);
-  focusWin(w);
-  var r=qs('#deskfindR'); if(r) r.textContent='';
-  var q=qs('#deskfindQ'); if(q){ q.value=''; setTimeout(function(){ try{ q.focus(); }catch(e){} },50); }
-}
-function closeDeskFind(){ var w=qs('#deskfindw'); if(w) w.style.display='none'; removeTask('deskfindw'); }
-function runDeskFind(){
-  var q=(qs('#deskfindQ')&&qs('#deskfindQ').value||'').trim().toLowerCase();
-  var box=qs('#deskfindR'); if(!box) return;
-  box.innerHTML='';
-  if(!q){ box.textContent='Escribe un nombre de archivo o programa.'; return; }
-  var hits=[];
-  qsa('#desk > .icon').forEach(function(el){
-    var def=el._def; if(!def) return;
-    var name=String(def.label||def.name||def.id||'');
-    if(name.toLowerCase().indexOf(q)<0) return;
-    hits.push({name:name,ico:def.ico||def.id,fn:function(){
-      closeDeskFind();
-      if(typeof openMyPcSpecial==='function'&&openMyPcSpecial(def)) return;
-      if(def.app) openApp(def.app);
-      else if(def.kind==='doc'&&typeof openDoc==='function') openDoc(def.docId||def.id);
-      else if((def.kind==='folder'||def.kind==='drive')&&typeof openFolder==='function') openFolder(def.id);
-      else try{ el.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})); }catch(err){}
-    }});
-  });
+// La búsqueda comparte las acciones de Inicio y del explorador. Solo consulta nombres en memoria.
+function deskFindMatches(query){
+  var q=plainName(query), compact=q.replace(/\s+/g,'');
+  if(!q) return [];
+  var hits=[], seen=new Set(), excluded=new Set();
+  TRASH.forEach(function(t){ if(t.def){ excluded.add(t.def.id); if(t.def.docId) excluded.add(t.def.docId); } });
+  function hidden(id){ return excluded.has(id)||HIDDEN[id]||APPST[id]&&APPST[id].trashed; }
+  function add(key,label,ico,type,place,open,alias){
+    if(!label||seen.has(key)) return;
+    var n=plainName(label), a=plainName(alias), score=n===q||a===q ? 0 :
+      n.startsWith(q)||a.startsWith(q) ? 1 :
+      n.includes(q)||a.includes(q)||n.replace(/\s+/g,'').includes(compact)||a.replace(/\s+/g,'').includes(compact) ? 2 : -1;
+    if(score<0) return;
+    seen.add(key);
+    hits.push({name:label,ico:ico,type:type,place:place,open:open,score:score});
+  }
   startPrograms().forEach(function(p){
-    if(p.label.toLowerCase().indexOf(q)<0) return;
-    if(hits.some(function(h){ return h.name===p.label; })) return;
-    hits.push({name:p.label,ico:p.ico,fn:function(){ closeDeskFind(); p.fn(); }});
+    add('app:'+p.id,p.label,p.ico,p.id==='readme'?'Documento':'Aplicación','Inicio › Programas',p.fn,p.id);
   });
-  if(!hits.length){ box.textContent='No se encontró «'+q+'».'; return; }
-  hits.slice(0,12).forEach(function(h){
-    var it=document.createElement('div'); it.className='mi'; it.style.height='22px';
-    it.innerHTML='<span data-ico="'+h.ico+'">'+(ICONS[h.ico]||ICONS.txt||'')+'</span><span></span>';
-    it.lastChild.textContent=h.name;
-    it.addEventListener('dblclick',h.fn);
-    it.addEventListener('click',h.fn);
-    box.appendChild(it);
+  function entry(d){
+    if(!d||!d.id||d.id==='fld-mypc'||hidden(d.id)||d.docId&&hidden(d.docId)) return;
+    var parent=fsParent(d);
+    if(parent&&parent!=='__virtual__'&&(!FS[parent]||folderPathIds(parent).some(hidden))) return;
+    var type={app:'Aplicación',doc:'Documento',media:'Multimedia',shortcut:'Acceso directo',folder:'Carpeta',drive:'Unidad',control:'Configuración'}[d.kind];
+    if(!type) return;
+    var name=atajoDemoNombreVisible(d);
+    var place=parent&&parent!=='__virtual__'?folderPathLabel(parent):'Escritorio';
+    add(d.kind+':'+d.id,name,d.ico||'txt',type,place,function(){ openIcon({_def:d}); },d.name);
+  }
+  ICON_DEFS.forEach(entry);
+  Object.keys(FS).forEach(function(id){ entry(FS[id]); });
+  Object.keys(REMOTE).forEach(function(id){ entry(REMOTE[id]); });
+  presentacionesLista().forEach(function(p){
+    add('pres:'+p.id,p.label,p.ico||'demoAdmira','Presentación','Inicio › Documentos › Presentaciones',function(){ openPresentacion(p.id); });
   });
+  startDemoShortcuts().forEach(function(d){
+    add('demo:'+d.id,d.name,d.ico||'demoAdmira','Demo','Inicio › Documentos › Demos',function(){ openStartDemo(d); });
+  });
+  return hits.sort(function(a,b){
+    return a.score-b.score || (b.type==='Aplicación')-(a.type==='Aplicación') ||
+      a.name.localeCompare(b.name,'es',{numeric:true,sensitivity:'base'});
+  });
+}
+function openDeskFindDialog(){
+  var w=qs('#deskfindw'), input=qs('#deskfindQ');
+  w.style.display='block';
+  addTask('deskfindw','Buscar en este ordenador','startFind',[w]);
+  focusWin(w);
+  qs('#deskfindR').style.height=Math.max(68,Math.min(224,DESK_H-128))+'px';
+  w.style.left=Math.max(4,Math.round((DESK_W-w.offsetWidth)/2))+'px';
+  w.style.top=Math.max(4,Math.round((DESK_H-w.offsetHeight)/2))+'px';
+  input.value='';
+  runDeskFind();
+  input.focus();
+}
+function closeDeskFind(){
+  qs('#deskfindw').style.display='none';
+  qs('#deskfindR').replaceChildren();
+  removeTask('deskfindw');
+}
+function runDeskFind(){
+  var q=qs('#deskfindQ').value.trim(), box=qs('#deskfindR'), hits=deskFindMatches(q);
+  box.replaceChildren();
+  box.scrollTop=0;
+  qs('#deskfindStatus').textContent=!q?'Buscar por nombre':hits.length===1?'1 resultado':hits.length+' resultados';
+  if(!hits.length){
+    var msg=document.createElement('p');
+    msg.textContent=q?'No se encontró «'+q+'». Prueba con parte del nombre.':'Escribe un nombre, por ejemplo XpaceOS o Léeme.txt.';
+    box.appendChild(msg);
+    return;
+  }
+  var list=document.createDocumentFragment();
+  hits.forEach(function(h){
+    var it=document.createElement('button'), icon=document.createElement('span'), info=document.createElement('span');
+    var title=document.createElement('b'), detail=document.createElement('small');
+    it.type='button';
+    icon.setAttribute('aria-hidden','true');
+    icon.innerHTML=Object.hasOwn(ICONS,h.ico)?ICONS[h.ico]:ICONS.txt;
+    title.textContent=h.name;
+    detail.textContent=h.type+' · '+h.place;
+    it.title=h.name+' · '+detail.textContent;
+    info.append(title,detail);
+    it.append(icon,info);
+    it.addEventListener('click',function(){ closeDeskFind(); h.open(); });
+    list.appendChild(it);
+  });
+  box.appendChild(list);
 }
 
 /* Propiedades de Pantalla (Inicio → Configuración). Selector Monitor/Extended
@@ -19675,20 +19700,31 @@ function wireTaskbarProps(){
   document.addEventListener('pointerdown',function(e){ if(menu&&!menu.contains(e.target)&&e.target!==bar) closeTbMenu(); },true);
 }
 function wireFindDialogs(){
-  var go=qs('#findGo'), cancel=qs('#findCancel'), inp=qs('#findQ');
-  if(go&&!go._wired){ go._wired=true; go.addEventListener('click',function(){ var q=inp?inp.value:''; closeFindDialog(); openInternetSearch(q); }); }
-  if(cancel&&!cancel._wired){ cancel._wired=true; cancel.addEventListener('click',closeFindDialog); }
-  if(inp&&!inp._wired){ inp._wired=true; inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); var q=inp.value; closeFindDialog(); openInternetSearch(q); } }); }
-  var dgo=qs('#deskfindGo'), dca=qs('#deskfindCancel'), din=qs('#deskfindQ');
-  if(dgo&&!dgo._wired){ dgo._wired=true; dgo.addEventListener('click',runDeskFind); }
-  if(dca&&!dca._wired){ dca._wired=true; dca.addEventListener('click',closeDeskFind); }
-  if(din&&!din._wired){ din._wired=true; din.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); runDeskFind(); } }); }
-  var fc=qs('[data-close="findw"]'), fm=qs('[data-min="findw"]');
-  if(fc&&!fc._wired){ fc._wired=true; fc.addEventListener('click',closeFindDialog); }
-  if(fm&&!fm._wired){ fm._wired=true; fm.addEventListener('click',function(){ minimize('findw'); }); }
-  var dc=qs('[data-close="deskfindw"]'), dm=qs('[data-min="deskfindw"]');
-  if(dc&&!dc._wired){ dc._wired=true; dc.addEventListener('click',closeDeskFind); }
-  if(dm&&!dm._wired){ dm._wired=true; dm.addEventListener('click',function(){ minimize('deskfindw'); }); }
+  var win=qs('#deskfindw'), input=qs('#deskfindQ'), box=qs('#deskfindR');
+  if(win._wired) return;
+  win._wired=true;
+  input.addEventListener('input',runDeskFind);
+  win.addEventListener('keydown',function(e){
+    if(e.isComposing) return;
+    e.stopPropagation();
+    if(e.key==='Escape'){ e.preventDefault(); closeDeskFind(); return; }
+    var first=box.querySelector('button');
+    if(e.target===input&&e.key==='Enter'){
+      e.preventDefault();
+      if(first&&!e.repeat) first.click();
+      return;
+    }
+    if(!first||e.target!==input&&!box.contains(e.target)) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      var next=e.key==='ArrowDown'?(e.target===input?first:e.target.nextElementSibling):
+        (e.target===input?box.lastElementChild:e.target.previousElementSibling||input);
+      if(next) next.focus();
+    }
+  });
+  qs('#deskfindCancel').addEventListener('click',closeDeskFind);
+  qs('[data-close="deskfindw"]').addEventListener('click',closeDeskFind);
+  qs('[data-min="deskfindw"]').addEventListener('click',function(){ minimize('deskfindw'); });
 }
 function openAdmiraDirector(){
   var w=qs('#dirw'); if(!w) return;

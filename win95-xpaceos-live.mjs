@@ -1,6 +1,6 @@
 import { copia } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
-import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261218-protector";
+import { pintarMural, pararMural, pintarPagina } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 
 /** Previo de solo lectura. Nunca crea un player de señalización en el Mac. */
 export function fuentesStock(pieza) {
@@ -137,9 +137,12 @@ export function piezaPrevia(pieza,live) {
 export function recibir(p,s,muestra,live=true) {
   p.s=s; p.muestra=muestra;
   const pieza=piezaPrevia(s.pieza,live);
+  p.pagina=pieza?.tipo==="interactivo"?pieza.id:null;
+  if(!p.caja.classList.contains("xo-origen")) pintarPagina(p.caja,p.pagina);
   if (p.id!==(pieza?.id||"") || p.tipo!==pieza?.tipo) {
     p.id=pieza?.id||"";
     p.tipo=pieza?.tipo;
+    if(p.pagina) { soltar(p); fase(p,"directo"); return; }
     p.fuentes=fuentesStock(pieza);
     cargar(p,0);
   } else ajustar(p);

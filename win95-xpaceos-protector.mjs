@@ -1,6 +1,8 @@
-export { canalProtector } from "./win95-pantalla-lib.mjs?v=20261218-protector";
+export { canalProtector } from "./win95-pantalla-lib.mjs?v=20261218-protector2";
 import { ID_NAVEGADOR_EL, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
-import { dibujar } from "./win95-xpaceos-mural.mjs?v=20261218-protector";
+import { dibujar, pintarPagina } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
+
+export function quitarPaginaProtector(canvas) { pintarPagina(canvas?.parentElement,null); }
 
 export function usaCanalLocal(v) {
   return v.modo ? v.fuente === "win95" : !!v.protector;
@@ -19,6 +21,12 @@ export function salidaLocal(v) {
 export function pintarSalidaLocal(canvas, v) {
   const zona = salidaLocal(v);
   if (!zona) return false;
+  const pagina=v.mural?.fuente?.pagina;
+  if(pintarPagina(canvas.parentElement,pagina,zona,true)) {
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);
+    return true;
+  }
   const medio = v.mural?.fuente?.media;
   const listo = medio && (medio.tagName === "VIDEO" ? medio.readyState >= 2 : medio.complete && medio.naturalWidth);
   // En el modo clásico el escritorio es 640×480 aunque el navegador sea vertical.

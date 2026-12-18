@@ -1710,12 +1710,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-hoja td{border-right:1px solid #cbd1d7;border-bottom:1px solid #dfe3e6;padding:2px 6px;overflow:hidden;text-overflow:ellipsis}
 #xpw .xo-hoja td:nth-child(5),#xpw .xo-hoja td:nth-child(6){font-variant-numeric:tabular-nums;text-align:right}
 #xpw .xo-hoja td:first-child{width:64px;text-align:center;padding:2px 4px}
-#xpw .xo-miniatura{display:grid;place-items:center;width:56px;height:32px;margin:auto;cursor:grab;touch-action:none;user-select:none}
+#xpw .xo-miniatura{position:relative;overflow:hidden;display:grid;place-items:center;width:56px;height:32px;margin:auto;cursor:grab;touch-action:none;user-select:none}
 #xpw .xo-miniatura:active{cursor:grabbing}
 #xpw .xo-miniatura img{-webkit-user-drag:none}
 #xpw .xo-miniatura :is(canvas,img){width:56px;height:32px;outline:1px solid #808080}
 #xpw .xo-miniatura img{object-fit:contain;image-rendering:pixelated;background:#080808}
-#xpw .xo-miniatura canvas[hidden],#xpw .xo-miniatura canvas:not([hidden])+span,#xpw .xo-miniatura img~span{display:none}
+#xpw .xo-miniatura canvas[hidden],#xpw .xo-miniatura canvas:not([hidden])+span,#xpw .xo-miniatura img~span,#xpw .xo-miniatura .xo-pagina~span{display:none}
 #xpw .xo-hoja td small{display:block;font:10px/13px Tahoma,Arial,sans-serif;overflow:hidden;text-overflow:ellipsis}
 #xpw .xo-hoja td:nth-child(2){font-weight:bold}
 #xpw .xo-hoja td[data-accion]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
@@ -14672,6 +14672,7 @@ function ssStop(){
   if(SS.raf) try{ cancelAnimationFrame(SS.raf); }catch(_){}
   SS.raf=0;
   var canvas=qs('#ssaver'); if(canvas) canvas.style.display='none';
+  if(SS.kind==='xpaceos' && xpUi()) xpUi().quitarPaginaProtector(canvas);
   ssRestoreLifted();
   if(SS.tv) ssStopTv();
   if(SS.ley) ssStopLey();
@@ -20503,7 +20504,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261218-protector';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261218-protector2';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

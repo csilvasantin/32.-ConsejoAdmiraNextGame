@@ -95,7 +95,11 @@ export function estadoProtector(d, canal, ahora=Date.now()) {
   const base=i.playback?.seconds ?? i.position ?? desdeInicio;
   const segundos=Number.isFinite(base) && base>=0 ? base + (pausa ? 0 : Math.max(0,ahora-d.lastSeen)/1000) : null;
   const tipo=i.type==="animation" ? "video" : i.type==="digital-twin" ? "image" : i.type;
-  const media=previo(String(i.id || "").replace(/^stock-/,""),tipo,segundos);
+  // Una Xperiencia de Stock es HTML. Solo se transporta su identificador canónico.
+  const pagina=["interactive","xperiencia"].includes(tipo) && typeof i.id==="string" && /^xp-[a-f0-9]{16}$/.test(i.id) &&
+    i.url==="https://api.admira.store/stock/asset/"+i.id;
+  const media=pagina ? {pieza:{id:i.id,tipo:"interactivo",segundos:null}} :
+    previo(String(i.id || "").replace(/^stock-/,""),tipo,segundos);
   return {estado:!media.pieza?"conectado":pausa?"pausa":"emitiendo",pantalla:canal,
     titulo:titulo(i.title),visto:d.lastSeen,...inventario(i.playlist),...media};
 }

@@ -12,9 +12,9 @@ button:hover,button:focus{opacity:1} :fullscreen button{display:none}
 <body><main id="panel" aria-label="Salida de XpaceOS"></main><button type="button" aria-label="Pantalla completa">⛶</button>
 <script type="module">
 import { usarLista,pararLista,descargar,acuses,leerCopias } from "/win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { canalProtector } from "/win95-xpaceos-protector.mjs?v=20261218-protector";
-import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261218-protector";
-import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261218-protector";
+import { canalProtector } from "/win95-xpaceos-protector.mjs?v=20261218-protector2";
+import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261218-protector2";
+import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261218-protector2";
 const cfg=leerSalida(location.search), host=document.querySelector("#panel");
 const protector=canalProtector(new URLSearchParams(location.search).get("protector"));
 const v={...cfg,cuerpo:document.body,previos:new Map(),datos:{}};
@@ -80,7 +80,7 @@ async function actualizar() {
     v.muestra=performance.now();
   } catch {v.datos={};}
   finally {clearTimeout(t);control=null}
-  if(!document.hidden){pintar();timer=setTimeout(actualizar,moviles?2500:6000)}
+  if(!document.hidden){pintar();timer=setTimeout(actualizar,(moviles||cfg.fuente==="win95")?2500:6000)}
 }
 function detener(){clearInterval(aviso);clearTimeout(espera);pararLista(v);clearTimeout(timer);control?.abort();limpiarPrevios(v)}
 document.addEventListener("visibilitychange",()=>document.hidden?detener():actualizar());

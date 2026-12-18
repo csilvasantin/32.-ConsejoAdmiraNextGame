@@ -351,3 +351,58 @@ test('Win95 sincroniza idioma en ambos sentidos (postMessage + detección iframe
   assert.match(html, /b\.href=prUrlIdioma\(e\.url\)/);
   assert.ok(existsSync(enRepo('/assets/pan-idioma-bridge.js')));
 });
+
+
+test('Calidad de audio Good | Better | Best: valores, prioridad URL/storage y tooltips ES/CA/EN', () => {
+  assert.deepEqual(EN.CALIDADES_AUDIO, ['good', 'better', 'best']);
+  assert.equal(EN.CLAVE_CALIDAD_AUDIO, 'admira-win95-pres-calidad-audio');
+  assert.equal(EN.normalizaCalidadAudio('GOOD'), 'good');
+  assert.equal(EN.normalizaCalidadAudio('Better'), 'better');
+  assert.equal(EN.normalizaCalidadAudio('best'), 'best');
+  assert.equal(EN.normalizaCalidadAudio('otro'), '');
+  assert.equal(EN.calidadAudioElegida('', ''), 'best');
+  assert.equal(EN.calidadAudioElegida('', 'good'), 'good');
+  assert.equal(EN.calidadAudioElegida('?audio=better', 'good'), 'better');
+  assert.equal(EN.calidadAudioElegida('?calidad=good', 'best'), 'good');
+  for (const lang of ['es', 'ca', 'en']) {
+    const u = EN.ui(lang);
+    assert.ok(u.calidadAudioT, lang + ' calidadAudioT');
+    assert.ok(u.calidadGoodT && /Good/.test(u.calidadGoodT), lang + ' calidadGoodT');
+    assert.ok(u.calidadBetterT && /Better/.test(u.calidadBetterT), lang + ' calidadBetterT');
+    assert.ok(u.calidadBestT && /Best/.test(u.calidadBestT), lang + ' calidadBestT');
+    assert.ok(u.modoGood, lang + ' modoGood');
+  }
+});
+
+test('Win95 coloca Good | Better | Best ANTES de ES | CA | EN y sincroniza audio y labios con el iframe', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  const tbMatch = html.match(/<div id="presw"[^>]*>\s*<div class="tb">([\s\S]*?)<\/div>/);
+  assert.ok(tbMatch, 'existe barra superior de #presw');
+  const tb = tbMatch[1];
+  const idxCal = tb.indexOf('id="prCalidad"');
+  const idxIdi = tb.indexOf('id="prIdioma"');
+  assert.ok(idxCal !== -1 && idxIdi !== -1 && idxCal < idxIdi, '#prCalidad debe aparecer ANTES de #prIdioma');
+  assert.match(tb, /data-calidad="good"[^>]*>Good<\/button>/);
+  assert.match(tb, /data-calidad="better"[^>]*>Better<\/button>/);
+  assert.match(tb, /data-calidad="best"[^>]*>Best<\/button>/);
+
+  // Comportamiento Good / Better / Best en prHablar y cambio en caliente en prCambiarCalidad
+  assert.match(html, /if\(cal==='good'\)\{\s*prMudo\(b,tok,prT\(\)\.modoGood/);
+  assert.match(html, /var modoVoz=\(cal==='better'\)\?'robot':'real';/);
+  assert.match(html, /V\.puedeHablar\(persona,\{lang:prIdiomaActual\(\)==='ca'\?'ca-ES':prIdiomaActual\(\)==='en'\?'en-US':'es-ES',modo:modoVoz\}\)/);
+  assert.match(html, /V\.speak\(persona,b\.texto,\{lang:prIdiomaActual\(\)==='ca'\?'ca-ES':prIdiomaActual\(\)==='en'\?'en-US':'es-ES',modo:modoVoz,/);
+  assert.match(html, /function prCambiarCalidad\(c,opts\)/);
+  assert.match(html, /admira:pres-calidad-audio/);
+  assert.match(html, /function prEnviarLabiosIframe\(accion,datos\)/);
+  assert.match(html, /admira:pres-labios/);
+
+  // Puente interior: #pan-audio-pill ANTES de #pan-lang-pill + recepción de labios y calidad
+  const bridge = readFileSync(new URL('./assets/pan-idioma-bridge.js', import.meta.url), 'utf8');
+  const bAudio = bridge.indexOf("audioPill.id = 'pan-audio-pill'");
+  const bLang = bridge.indexOf("pill.id = 'pan-lang-pill'");
+  assert.ok(bAudio !== -1 && bLang !== -1 && bAudio < bLang, '#pan-audio-pill debe inyectarse ANTES de #pan-lang-pill');
+  assert.match(bridge, /admira:pres-calidad-audio/);
+  assert.match(bridge, /admira:pres-labios/);
+  assert.match(bridge, /window\.nvLabios/);
+  assert.match(bridge, /stopEmbeddedLips/);
+});

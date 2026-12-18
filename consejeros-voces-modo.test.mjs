@@ -148,3 +148,20 @@ test('onModo avisa de los cambios', () => {
   V.setModoGlobal('robot'); V.setModoDe('Elon Musk', 'real');
   assert.equal(n, 2);
 });
+
+
+test('puedeHablar respeta opts.modo (Better/robot frente a Best/real) y opts.lang', () => {
+  reset();
+  V._setVoicesForTest([]);   // sin voces del sistema
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'es-ES', modo: 'real' }), true);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'es-ES', modo: 'robot' }), false);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'ca-ES', modo: 'real' }), true);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'ca-ES', modo: 'robot' }), false);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'en-US', modo: 'real' }), true);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'en-US', modo: 'robot' }), false);
+  // Con solo una voz femenina en catalán, un hombre en modo robot (Better) NO puede hablar; Mira sí
+  V._setVoicesForTest([v('Microsoft Herena', 'ca-ES')]);
+  assert.equal(V.puedeHablar('Walt Disney', { lang: 'ca-ES', modo: 'robot' }), false);
+  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca-ES', modo: 'robot' }), true);
+  V._setVoicesForTest([v('Pablo', 'es-ES'), v('Mónica', 'es-ES'), v('Jorge', 'es-ES'), v('Reed (Español (España))', 'es-ES')]);
+});

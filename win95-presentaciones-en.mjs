@@ -7,6 +7,24 @@
  */
 export const IDIOMAS = Object.freeze(['es', 'ca', 'en']);
 export const CLAVE_IDIOMA = 'admira-win95-pres-idioma';
+export const CALIDADES_AUDIO = Object.freeze(['good', 'better', 'best']);
+export const CLAVE_CALIDAD_AUDIO = 'admira-win95-pres-calidad-audio';
+
+/** Normaliza «good», «better» o «best»; '' si no es ninguno. */
+export function normalizaCalidadAudio(v) {
+  const s = String(v == null ? '' : v).toLowerCase().trim();
+  return (s === 'good' || s === 'better' || s === 'best') ? s : '';
+}
+
+/** Calidad de audio elegida: ?audio= / ?calidad= en URL manda; si no, lo guardado; por defecto 'best' (Grok). */
+export function calidadAudioElegida(busqueda, guardado) {
+  let q = '';
+  try {
+    const sp = new URLSearchParams(String(busqueda || ''));
+    q = sp.get('audio') || sp.get('calidad') || '';
+  } catch (_) {}
+  return normalizaCalidadAudio(q) || normalizaCalidadAudio(guardado) || 'best';
+}
 
 /** Idioma de la presentación: ?lang=en|ca|es de la URL manda; si no, lo guardado; por defecto castellano. */
 /** Normaliza «ca», «ca-ES», «en-US»… a es | ca | en; '' si no es ninguno. */
@@ -128,6 +146,9 @@ export const UI = Object.freeze({
     pausadoInicio: 'pulsa «Seguir» para que ', empiece: ' empiece', enPausa: 'En pausa', retoma: '«Seguir» retoma el bloque ', desdeElPrincipio: ' desde el principio',
     siguienteEn: 'Siguiente bloque en ', s: ' s: ', fin: 'Fin de la presentación · ', bloques: ' bloques · turno de preguntas. Empezó a las ',
     idiomaT: 'Idioma de la presentación', compactarGuion: 'Compactar el guion', expandirGuion: 'Mostrar el guion',
+    calidadAudioT: 'Calidad de audio', calidadGoodT: 'Good · Solo texto (sin voz)',
+    calidadBetterT: 'Better · Texto + voz del sistema', calidadBestT: 'Best · Texto + voz de Grok',
+    modoGood: 'Good · solo texto',
   }),
   en: Object.freeze({
     presentacion: 'Presentation', anterior: '◀ Previous', anteriorT: 'Previous block (←)', pausa: '❚❚ Pause', seguir: '▶ Resume',
@@ -141,6 +162,9 @@ export const UI = Object.freeze({
     pausadoInicio: 'press “Resume” so that ', empiece: ' can start', enPausa: 'Paused', retoma: '“Resume” restarts block ', desdeElPrincipio: ' from the beginning',
     siguienteEn: 'Next block in ', s: ' s: ', fin: 'End of the presentation · ', bloques: ' blocks · questions welcome. It started at ',
     idiomaT: 'Presentation language', compactarGuion: 'Compact the script', expandirGuion: 'Show the script',
+    calidadAudioT: 'Audio quality', calidadGoodT: 'Good · Text only (no voice)',
+    calidadBetterT: 'Better · Text + system voice', calidadBestT: 'Best · Text + Grok voice',
+    modoGood: 'Good · text only',
   }),
 });
 export function ui(idioma) { return idioma === 'ca' ? UI_CA : UI[idioma === 'en' ? 'en' : 'es']; }
@@ -327,4 +351,7 @@ export const UI_CA = Object.freeze({
   pausadoInicio: 'premeu «Continuar» perquè ', empiece: ' comenci', enPausa: 'En pausa', retoma: '«Continuar» reprèn el bloc ', desdeElPrincipio: ' des del principi',
   siguienteEn: 'Bloc següent d’aquí a ', s: ' s: ', fin: 'Final de la presentació · ', bloques: ' blocs · torn de preguntes. Va començar a les ',
   idiomaT: 'Idioma de la presentació', compactarGuion: 'Compactar el guió', expandirGuion: 'Mostrar el guió',
+  calidadAudioT: 'Qualitat d’àudio', calidadGoodT: 'Good · Només text (sense veu)',
+  calidadBetterT: 'Better · Text + veu del sistema', calidadBestT: 'Best · Text + veu de Grok',
+  modoGood: 'Good · només text',
 });

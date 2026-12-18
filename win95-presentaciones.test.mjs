@@ -38,9 +38,10 @@ test('todas las presentaciones cumplen las normas: marca AdmiraNeXT, retrato, ca
   }
 });
 
-test('las webs con login (admira.store) solo se enseñan con captura, nunca en vivo', () => {
+test('las webs con login (admira.store) se enseñan con una vista pública sin login, nunca la puerta de Google', () => {
   const store = presentacionById('admiranext').bloques.find((b) => b.id === 'store');
-  assert.ok(store.vistas.every((w) => w.vivo === false));
+  assert.ok(store.vistas.every((w) => w.vivo === true && !/^https:\/\/(www\.)?admira\.store\/?$/.test(w.url)));
+  assert.ok(store.vistas.some((w) => w.url === 'https://www.admira.store/xpacios/'));
 });
 
 test('Mira es la única mujer y solo habla con voz femenina es-ES; los hombres, con voz masculina', () => {
@@ -143,7 +144,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-sso-pan/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-paneles-store/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {

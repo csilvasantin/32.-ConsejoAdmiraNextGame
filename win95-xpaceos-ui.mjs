@@ -189,17 +189,21 @@ function mostrarEstado(cuerpo, d) {
   }
   const externos = d.elementos.filter((e) => D.EQUIPOS.includes(e.gemelo));
   for (const etiqueta of cuerpo.querySelectorAll("[data-monitor]")) {
-    const s = datos?.[D.canal(etiqueta.dataset.monitor)];
-    etiqueta.dataset.estado = s?.estado || "desconocido";
-    if(s?.falloTaza===11303)etiqueta.dataset.estado="desconectado";
-    const texto = estadoVisible(s)||(datos?"Sin datos":"Buscando…");
+    const id = D.canal(etiqueta.dataset.monitor);
+    const s = datos?.[id], pedido = v.arranques.get(id);
+    const estado = pedido ? "solicitado" : s?.puente && s.estado !== "emitiendo" ? "puente" :
+      s?.falloTaza === 11303 ? "desconectado" : s?.estado || "desconocido";
+    etiqueta.dataset.estado = estado;
+    const texto = pedido ? (pedido.aceptado ? "Esperando señal" : "Solicitando…") :
+      estadoVisible(s)||(datos?"Sin datos":"Buscando…");
     if (etiqueta.textContent !== texto && !etiqueta.closest(".xo-fila")) etiqueta.textContent = texto;
-    if(s?.puente && s.estado!=="emitiendo") etiqueta.dataset.estado="puente";
     etiqueta.title = [s?.pantalla, texto, s?.titulo].filter(Boolean).join(" · ");
     const rect = etiqueta.closest(".xo-el");
     const fila=etiqueta.closest(".xo-fila");
     if (fila) { fila.title=etiqueta.title; etiqueta.removeAttribute("title"); }
     if (rect) {
+      // La etiqueta LIVE hereda el mismo indicador que la fila, incluso en Sincro y Extendido.
+      rect.dataset.estado = estado;
       const e=d.elementos.find(x=>x.id===rect.dataset.el);
       if(e) identificar(rect,e,texto,s?.titulo);
       etiqueta.removeAttribute("title");

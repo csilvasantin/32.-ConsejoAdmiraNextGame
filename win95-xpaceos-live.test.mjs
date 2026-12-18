@@ -36,3 +36,39 @@ test("LIVE solo consume el Stock de Admira. No acepta una URL ni una ruta extern
   const ui = readFileSync(new URL("./win95-xpaceos-ui.mjs", import.meta.url), "utf8");
   assert.match(ui, /data-xo="live" aria-pressed=/);
 });
+
+test("Plano y hoja usan el estado del mismo equipo aunque el previo esté en directo o en modo mural", async () => {
+  const {runInNewContext} = await import("node:vm");
+  const ui = readFileSync(new URL("./win95-xpaceos-ui.mjs", import.meta.url), "utf8");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const rect = {dataset:{el:"equipo"},clientHeight:100,clientWidth:130};
+  const crear = fila => ({
+    dataset:{monitor:"m"}, style:{}, removeAttribute(){},
+    closest(selector){return selector === ".xo-fila" ? fila : fila ? null : rect;}
+  });
+  const hoja = crear({}), plano = crear(null);
+  const cuerpo = {querySelector(){return null;},querySelectorAll(q){return q==="[data-monitor]"?[hoja,plano]:[];}};
+  const vista = {cuerpo,datos:{},arranques:new Map(),relojEspejo:true};
+  const noop = ()=>{};
+  const pintar = runInNewContext(ui.slice(ui.indexOf("function mostrarEstado("),ui.indexOf("async function consultar("))+"\nmostrarEstado", {
+    vista, D:{EQUIPOS:["m"],canal:()=>"canal"}, entregaFold:noop, foco:noop, identificar:noop,
+    estadoVisible:s=>s?.estado, actualizarHoja:noop,pintarPrevios:noop,actualizarMando:noop,
+    actualizarMiniaturas:noop, S:{}, resultadoArranque:()=>"esperando", performance
+  });
+  for (const [senal,estado] of [
+    [{estado:"emitiendo"},"emitiendo"], [{estado:"pausa"},"pausa"], [{estado:"conectado"},"conectado"],
+    [{estado:"ultimo"},"ultimo"], [{estado:"ultimo",puente:true},"puente"], [{estado:"gemelo"},"gemelo"],
+    [{estado:"gemelo",falloTaza:11303},"desconectado"], [null,"desconocido"], [{estado:"desconectado"},"solicitado"]
+  ]) {
+    vista.datos.canal=senal;
+    if(estado==="solicitado") vista.arranques.set("canal",{aceptado:true});
+    pintar(cuerpo,{elementos:[{id:"equipo",gemelo:"m"}]});
+    assert.equal(hoja.dataset.estado,estado);
+    assert.equal(rect.dataset.estado,hoja.dataset.estado);
+    assert.equal(plano.dataset.estado,hoja.dataset.estado);
+  }
+  assert.match(html,/\.xo-tv::before,.*\.xo-etiqueta::before\{[^}]*background:var\(--xo-punto,/);
+  assert.match(html,/data-estado=emitiendo.*--xo-punto:#3cff3c/);
+  assert.match(html,/data-estado=desconectado.*--xo-punto:#f77/);
+  assert.doesNotMatch(html,/\[data-(?:fase|live|senal)=[^\]]+\] \.xo-etiqueta::before/);
+});

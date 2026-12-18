@@ -48,6 +48,16 @@ export function reescribirTexto(texto) {
     .replace(/\/dmz\//g, '/pan/');
 }
 
+
+export function inyectarPuenteIdioma(html, dmzPath) {
+  const s = String(html || '');
+  if (!/^\/dmz\/(?:presentacion|presentation)(?:\/|$)/.test(String(dmzPath || ''))) return s;
+  if (s.includes('/assets/pan-idioma-bridge.js')) return s;
+  const tag = '<script src="/assets/pan-idioma-bridge.js"></script>';
+  if (/<\/body>/i.test(s)) return s.replace(/<\/body>/i, tag + '</body>');
+  return s + tag;
+}
+
 function esReescribible(ct) {
   return /^(?:text\/(?:html|javascript|css)|application\/(?:javascript|json|x-javascript))/i.test(String(ct || '').trim());
 }
@@ -147,7 +157,8 @@ export async function onRequest(context) {
   }
   const ct = outHeaders.get('Content-Type') || '';
   if (esReescribible(ct)) {
-    const body = reescribirTexto(await upstream.text());
+    let body = reescribirTexto(await upstream.text());
+    if (/^text\/html/i.test(ct.trim())) body = inyectarPuenteIdioma(body, dmzPath);
     return new Response(body, { status: upstream.status, headers: outHeaders });
   }
   return new Response(upstream.body, { status: upstream.status, headers: outHeaders });

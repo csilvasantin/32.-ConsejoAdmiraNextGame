@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequest, rutaPermitida, reescribirLocation, reescribirTexto } from './functions/pan/[[path]].js';
+import { onRequest, rutaPermitida, reescribirLocation, reescribirTexto, inyectarPuenteIdioma } from './functions/pan/[[path]].js';
 import { emitir, COOKIE } from './functions/_puerta.js';
 
 const PUERTA = 'p'.repeat(40);
@@ -69,4 +69,33 @@ test('persona autenticada recibe la presentación reescrita bajo /pan/ sin expon
   const html = await r.text();
   assert.match(html, /\/pan\/3d\/visor\/\?version=netflix/);
   assert.doesNotMatch(html, /\/dmz\//);
+});
+
+
+test('inyectarPuenteIdioma añade pan-idioma-bridge.js solo en HTML de /dmz/presentacion y /dmz/presentation', async () => {
+  assert.match(
+    inyectarPuenteIdioma('<html><body><h1>Hola</h1></body></html>', '/dmz/presentacion/'),
+    /<script src="\/assets\/pan-idioma-bridge\.js"><\/script><\/body>/
+  );
+  assert.match(
+    inyectarPuenteIdioma('<html><body><h1>Hi</h1></body></html>', '/dmz/presentation/sala/'),
+    /\/assets\/pan-idioma-bridge\.js/
+  );
+  assert.doesNotMatch(
+    inyectarPuenteIdioma('<html><body><h1>3D</h1></body></html>', '/dmz/3d/visor/'),
+    /pan-idioma-bridge\.js/
+  );
+  const c = await emitir(PUERTA, 'persona', 'csilva@admira.com');
+  const r = await onRequest({
+    request: new Request('https://www.admira.live/pan/presentation/', {
+      headers: { Cookie: COOKIE + '=' + c.valor },
+    }),
+    env: { PUERTA_FIRMA: PUERTA, PAN_BRIDGE_SECRET: BRIDGE },
+    fetchImpl: async () => new Response('<html><body><p>EN</p></body></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    }),
+  });
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /\/assets\/pan-idioma-bridge\.js/);
 });

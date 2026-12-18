@@ -124,10 +124,10 @@ test('PortAventuraNeXT: apertura del Consejo (6 consejeros) + 10 capítulos, 15:
   assert.match(esc, /hipótesis/);
 });
 
-test('PortAventuraNeXT: las webs están tras Access, se enseñan con captura y hay enlace a la web oficial y a la demo Win95', () => {
+test('PortAventuraNeXT: se enseña la web interactiva real vía /pan/* con captura de respaldo y enlaces', () => {
   const p = presentacionById('portaventuranext');
   for (const b of p.bloques) for (const w of b.vistas) {
-    assert.equal(w.vivo, false, b.id);
+    assert.equal(w.vivo, true, b.id);
     assert.match(w.url, /^\/pan\/presentacion\/#/);
     assert.ok(existsSync(enRepo(w.captura)), w.captura);
   }
@@ -144,7 +144,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-paneles-store/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-sync-idioma/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {
@@ -157,7 +157,7 @@ test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:
   assert.equal(p.bloques.at(-1).fin, '15:00');
   for (let i = 1; i < p.bloques.length; i++) assert.equal(p.bloques[i].inicio, p.bloques[i - 1].fin, p.bloques[i].id);
   for (const b of p.bloques) for (const w of b.vistas) {
-    assert.equal(w.vivo, false, b.id);
+    assert.equal(w.vivo, true, b.id);
     assert.match(w.url, /^\/pan\/presentacion\/sala\/\?demo=15/);
     assert.ok(existsSync(enRepo(w.captura)), w.captura);
   }
@@ -295,9 +295,9 @@ test('catalán: todos los bloques de las tres presentaciones tienen título y gu
   assert.equal(EN.ui('ca').salir, 'Sortir');
   assert.equal(EN.ui('ca').inicio, 'Inici de la missió: ');
   assert.equal(EN.ui('en').inicio, 'Mission start: ');
-  // sin versión catalana de admira.tv ni de la sala: se queda la castellana
-  assert.equal(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'ca'), 'https://admira.tv/?intro=0&lang=es');
-  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15', 'ca'), '/pan/presentacion/sala/?demo=15');
+  // sincronización de URLs en catalán (ES | CA | EN) para /pan/* y webs AdmiraNeXT
+  assert.equal(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'ca'), 'https://admira.tv/?intro=0&lang=ca');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15', 'ca'), '/pan/presentacion/sala/?demo=15&lang=ca');
   assert.equal(EN.MESAS_EN['Coetáneos'], 'Contemporaries table');
   assert.equal(EN.MESAS_CA['Leyendas'], 'Llegendes');
   const pan = readFileSync(new URL('./win95-presentacion-paneles-lib.mjs', import.meta.url), 'utf8');
@@ -309,4 +309,45 @@ test('catalán: Mira solo habla con voz femenina ca-*', () => {
   assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'ca-ES', idioma: 'ca' }), true);
   assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'm', lang: 'ca-ES', idioma: 'ca' }), false);
   assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'es-ES', idioma: 'ca' }), false);
+});
+
+
+// Sincronización bidireccional de idioma y web interactiva real (Carlos, 18-dic-2026, pt558u y pt559u).
+test('sincronización bidireccional: urlEnIdioma e idiomaDeUrl cubren ES, CA y EN en las 3 presentaciones', () => {
+  // PortAventuraNeXT clásica
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/#consejo', 'es'), '/pan/presentacion/#consejo');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/#consejo', 'en'), '/pan/presentation/#consejo');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/#consejo', 'ca'), '/pan/presentacion/?lang=ca#consejo');
+  assert.equal(EN.urlEnIdioma('/pan/presentation/#mapa', 'es'), '/pan/presentacion/#mapa');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/?lang=ca#mapa', 'en'), '/pan/presentation/#mapa');
+
+  // PortAventuraNeXT Sala del consejo
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15&t0=3:00', 'es'), '/pan/presentacion/sala/?demo=15&t0=3%3A00');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15&t0=3:00', 'en'), '/pan/presentation/sala/?demo=15&t0=3%3A00');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15&t0=3:00', 'ca'), '/pan/presentacion/sala/?demo=15&t0=3%3A00&lang=ca');
+
+  // Webs externas de AdmiraNeXT
+  assert.equal(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'en'), 'https://admira.tv/?intro=0&lang=en');
+  assert.equal(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'ca'), 'https://admira.tv/?intro=0&lang=ca');
+  assert.equal(EN.urlEnIdioma('https://admira.studio/', 'en'), 'https://admira.studio/?lang=en');
+  assert.equal(EN.urlEnIdioma('https://digitalavatar.ai/nube.html?personaje=bugito', 'ca'), 'https://digitalavatar.ai/nube.html?personaje=bugito&lang=ca');
+
+  // Detección de idioma desde URL (dirección Presentación -> Win95)
+  assert.equal(EN.idiomaDeUrl('/pan/presentation/#consejo'), 'en');
+  assert.equal(EN.idiomaDeUrl('/pan/presentacion/#consejo'), 'es');
+  assert.equal(EN.idiomaDeUrl('/pan/presentacion/?lang=ca#consejo'), 'ca');
+  assert.equal(EN.idiomaDeUrl('/pan/presentation/sala/?demo=15'), 'en');
+  assert.equal(EN.idiomaDeUrl('https://admira.tv/?intro=0&lang=en'), 'en');
+});
+
+test('Win95 sincroniza idioma en ambos sentidos (postMessage + detección iframe) y navega #hash sin ocultar el iframe', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /window\.addEventListener\('message',prMensajeIframe\)/);
+  assert.match(html, /function prMensajeIframe\(ev\)/);
+  assert.match(html, /function prDetectarIdiomaIframe\(\)/);
+  assert.match(html, /prCambiarIdioma\(id,\{desdeIframe:true\}\)/);
+  assert.match(html, /conservarIframe/);
+  assert.match(html, /soloHash/);
+  assert.match(html, /b\.href=prUrlIdioma\(e\.url\)/);
+  assert.ok(existsSync(enRepo('/assets/pan-idioma-bridge.js')));
 });

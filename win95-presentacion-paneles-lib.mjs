@@ -219,6 +219,7 @@ export function montar(w, opciones) {
     pbar.classList.toggle('pr-pbar-hay', n > 0);
     bRest.style.display = (n > 0 || E.anchoLado != null || E.altoAbajo != null || E.lado !== 'izq' || E.abajo !== 'inf') ? '' : 'none';
     w.setAttribute('data-paneles-ocultos', String(n));
+    if (typeof traducirPaneles === 'function') traducirPaneles();
     if (!menu.hidden) pintarMenu();
     alCambiar();
   }
@@ -290,8 +291,59 @@ export function montar(w, opciones) {
   if (enlaces && typeof win.MutationObserver === 'function') new win.MutationObserver(() => aplicar()).observe(enlaces, { attributes: true, attributeFilter: ['hidden'], childList: true });
   if (typeof win.ResizeObserver === 'function') new win.ResizeObserver(() => { if (w.style.display !== 'none') aplicar(); }).observe(w);
 
-  const api = { aplicar, restaurar, estado: () => JSON.parse(JSON.stringify(E)), mostrar, ocultar };
+  // Idioma de los rótulos de los paneles (Carlos 18-dic-2026, pt549u): ES | EN.
+  const TXT_EN = { 'Guion': 'Script', 'Pasos': 'Steps', 'Controles': 'Controls', 'Enlaces': 'Links', 'Pie del visor': 'Viewer footer',
+    'Paneles': 'Panels', 'Restaurar': 'Restore', 'Restaurar todo': 'Restore all',
+    'Paneles de la presentación': 'Presentation panels', 'Paneles de la presentación: mostrar, ocultar, mover y restaurar (Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar)': 'Presentation panels: show, hide, move and restore (Alt+1 script · Alt+2 bottom area · Alt+0 restore)',
+    'Restaurar todos los paneles y los tamaños por defecto (Alt+0)': 'Restore all panels and default sizes (Alt+0)',
+    'Ancho del panel del guion': 'Script panel width', 'Arrastra para cambiar el ancho del guion · doble clic: ancho por defecto · flechas ←→': 'Drag to change the script width · double click: default width · arrows ←→',
+    'Alto de la zona inferior': 'Bottom area height', 'Arrastra para cambiar el alto de la zona inferior · doble clic: alto por defecto · flechas ↑↓': 'Drag to change the bottom area height · double click: default height · arrows ↑↓',
+    'Mover el guion al otro lado': 'Move the script to the other side', 'Mover el guion a la derecha': 'Move the script to the right', 'Mover el guion a la izquierda': 'Move the script to the left',
+    'Mover la zona inferior arriba o abajo': 'Move the bottom area up or down', 'Mover la zona inferior arriba': 'Move the bottom area up', 'Mover la zona inferior abajo': 'Move the bottom area down',
+    '⇄ Guion a la derecha': '⇄ Script to the right', '⇄ Guion a la izquierda': '⇄ Script to the left', '⇅ Zona inferior arriba': '⇅ Bottom area up', '⇅ Zona inferior abajo': '⇅ Bottom area down',
+    'Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar': 'Alt+1 script · Alt+2 bottom area · Alt+0 restore' };
+  let IDI = 'es';
+  const NOMBRES = {}; Object.keys(PANELES).forEach((k) => { NOMBRES[PANELES[k].nombre] = k; });
+  function tr(s) {
+    if (IDI !== 'en' || s == null) return s;
+    if (TXT_EN[s]) return TXT_EN[s];
+    let m = /^Ocultar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Hide the “' + tr(m[1]) + '” panel (restore it from “Panels”)';
+    m = /^Cerrar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Close the “' + tr(m[1]) + '” panel (restore it from “Panels”)';
+    m = /^Mostrar el panel «(.+)» \((cerrado|oculto)\)$/.exec(s); if (m) return 'Show the “' + tr(m[1]) + '” panel (' + (m[2] === 'cerrado' ? 'closed' : 'hidden') + ')';
+    m = /^([×−] )(.+)$/.exec(s); if (m && NOMBRES[m[2]]) return m[1] + tr(m[2]);
+    m = /^ (.+)$/.exec(s); if (m && NOMBRES[m[1]]) return ' ' + tr(m[1]);
+    return s;
+  }
+  function traducirPaneles() {
+    [pbar, menu, cabSide, cabBottom, splitV, splitH, pie && q('.pr-pie-ctl', pie)].forEach((raiz) => {
+      if (!raiz) return;
+      const nodosT = [raiz, ...raiz.querySelectorAll('*')];
+      nodosT.forEach((n) => {
+        ['title', 'aria-label'].forEach((at) => { if (!n.hasAttribute || !n.hasAttribute(at)) return; if (n.__es == null) n.__es = {}; if (n.__es[at] == null || IDI !== 'en' && n.getAttribute(at) === n.__es[at]) n.__es[at] = n.getAttribute(at); const base = n.__es[at]; n.setAttribute(at, IDI === 'en' ? tr(base) : base); });
+        Array.from(n.childNodes).forEach((t) => { if (t.nodeType !== 3 || !t.nodeValue.trim()) return; if (t.__es == null || (IDI !== 'en' && t.nodeValue === t.__es)) t.__es = t.nodeValue; t.nodeValue = IDI === 'en' ? tr(t.__es) : t.__es; });
+      });
+    });
+  }
+  function idioma(id) { IDI = id === 'en' ? 'en' : 'es'; traducirPaneles(); }
+  const api = { aplicar, restaurar, estado: () => JSON.parse(JSON.stringify(E)), mostrar, ocultar, idioma };
   w.__paneles = api;
   aplicar();
   return api;
+}
+
+/** Teclas de la presentación (Carlos, 18-dic-2026 10:17, desde AdmiraNeXT03, pt548u): «pausar y relanzar la
+ * presentación con la barra de espacio y con las flechas pasar a la siguiente y a la anterior paso».
+ * Devuelve 'pausa', 'siguiente', 'anterior' o null. No actúa con Ctrl/Alt/Meta, dentro de campos editables,
+ * ni con las flechas cuando el foco está en un separador de paneles (ahí las flechas redimensionan). */
+export function accionTeclaPresentacion(e, foco) {
+  if (!e || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return null;
+  const t = foco || null;
+  const tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return null;
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') return 'pausa';
+  const sep = !!(t && ((t.getAttribute && t.getAttribute('role') === 'separator') || (t.closest && t.closest('[role="separator"]'))));
+  if (sep) return null;
+  if (e.key === 'ArrowRight') return 'siguiente';
+  if (e.key === 'ArrowLeft') return 'anterior';
+  return null;
 }

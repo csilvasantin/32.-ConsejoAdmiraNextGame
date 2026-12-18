@@ -163,3 +163,105 @@ test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:
   }
   assert.deepEqual(p.enlaces.map((e) => e.url), [URL_PRESENTACION_PAN_SALA, URL_PRESENTACION_PAN_SALA_EN, URL_PRESENTACION_PAN]);
 });
+
+import { accionTeclaPresentacion } from './win95-presentacion-paneles-lib.mjs';
+
+test('teclas de la presentación: Espacio pausa/sigue, flecha derecha siguiente, flecha izquierda anterior', () => {
+  assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ' }), 'pausa');
+  assert.equal(accionTeclaPresentacion({ key: 'Spacebar' }), 'pausa');
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowRight' }), 'siguiente');
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowLeft' }), 'anterior');
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowUp' }), null);
+  assert.equal(accionTeclaPresentacion({ key: 'a' }), null);
+});
+
+test('teclas de la presentación: no actúan con Ctrl/Alt/Meta ni dentro de campos editables', () => {
+  assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ', ctrlKey: true }), null);
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowRight', altKey: true }), null);
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowLeft', metaKey: true }), null);
+  for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ' }, { tagName }), null);
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowRight' }, { tagName: 'DIV', isContentEditable: true }), null);
+  assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ' }, { tagName: 'BUTTON' }), 'pausa');
+});
+
+test('teclas de la presentación: las flechas sobre un separador de paneles siguen redimensionando', () => {
+  const sep = { tagName: 'DIV', getAttribute: (a) => (a === 'role' ? 'separator' : null) };
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowRight' }, sep), null);
+  assert.equal(accionTeclaPresentacion({ key: 'ArrowLeft' }, sep), null);
+  assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ' }, sep), 'pausa');
+});
+
+test('la ventana de presentación escucha las teclas y los botones indican el atajo', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /window\.addEventListener\('keydown',prTeclaPresentacion,true\)/);
+  assert.ok(html.includes('title="Bloque anterior (←)"'));
+  assert.ok(html.includes('title="Pausa / Seguir (Espacio)"'));
+  assert.ok(html.includes('title="Bloque siguiente (→)"'));
+});
+
+
+// Idioma ES | EN y sincro de labios (Carlos, 18-dic-2026 10:19 y 10:21, pt549u y pt550u).
+import * as EN from './win95-presentaciones-en.mjs';
+
+test('idioma: ?lang manda, luego lo guardado, y por defecto castellano', () => {
+  assert.equal(EN.idiomaElegido('', ''), 'es');
+  assert.equal(EN.idiomaElegido('?lang=en', ''), 'en');
+  assert.equal(EN.idiomaElegido('', 'en'), 'en');
+  assert.equal(EN.idiomaElegido('?lang=es', 'en'), 'es');
+  assert.equal(EN.idiomaElegido('?lang=fr', 'xx'), 'es');
+  assert.equal(EN.CLAVE_IDIOMA, 'admira-win95-pres-idioma');
+});
+
+test('idioma: todos los bloques de las tres presentaciones tienen título y guion en inglés', () => {
+  for (const p of listPresentaciones()) {
+    const P = presentacionById(p.id);
+    for (const b of P.bloques) {
+      const e = EN.bloqueEnIdioma(p.id, b, 'en');
+      assert.notEqual(e.texto, b.texto, p.id + '/' + b.id + ' sin guion en inglés');
+      assert.ok(e.titulo, p.id + '/' + b.id);
+      assert.equal(EN.bloqueEnIdioma(p.id, b, 'es'), b);
+    }
+  }
+  assert.equal(EN.ui('en').pausa, '❚❚ Pause');
+  assert.equal(EN.ui('es').inicio, 'Inicio de la misión: ');
+  assert.match(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'en'), /lang=en/);
+});
+
+test('idioma: Mira solo habla con voz femenina, es-ES en castellano y en-* en inglés', () => {
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'es-ES' }), true);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'en-US' }), false);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'en-US', idioma: 'en' }), true);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'm', lang: 'en-US', idioma: 'en' }), false);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'es-ES', idioma: 'en' }), false);
+});
+
+test('la ventana de presentación tiene el selector ES | EN y lo aplica a texto, voz y paneles', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="prIdioma"/);
+  assert.match(html, /data-idioma="es"/);
+  assert.match(html, /data-idioma="en"/);
+  assert.match(html, /win95-presentaciones-en\.mjs/);
+  assert.match(html, /lang:prIdiomaActual\(\)==='en'\?'en-US':'es-ES'/);
+  assert.match(html, /idioma:prIdiomaActual\(\)/);
+  const pan = readFileSync(new URL('./win95-presentacion-paneles-lib.mjs', import.meta.url), 'utf8');
+  assert.match(pan, /idioma\(id\)/);
+  assert.match(pan, /'Guion': 'Script'/);
+});
+
+test('sincro de Elon: el retrato de la presentación monta admira-labios y el guion va en karaoke', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /assets\/admira-labios\.js/);
+  assert.match(html, /class="pr-foto-caja"><img class="pr-foto" id="prFoto"/);
+  assert.match(html, /A\.attach\(img,function\(\)\{ return PRS\.quien; \}/);
+  assert.match(html, /onboundary:function\(ev\)/);
+  assert.match(html, /prKaraokePintar\(b\.texto\)/);
+  // sin voz (solo texto) la boca se mueve con la duración estimada
+  assert.match(html, /prSincroEmpezar\(b\.texto,durM,false\)/);
+  // pausa, cambio de bloque y cierre paran la sincro y devuelven la boca a reposo
+  const parar = html.slice(html.indexOf('function prParar(){'), html.indexOf('function prParar(){') + 200);
+  assert.match(parar, /prSincroParar\(false\)/);
+  const cerrar = html.slice(html.indexOf('function closePresentacion(){'), html.indexOf('function closePresentacion(){') + 200);
+  assert.match(cerrar, /prSincroParar\(false\)/);
+  assert.match(html, /function prTerminar\(\)\{[\s\S]{0,400}prSincroParar\(true\)/);
+  for (const f of ['coetaneos-elon-musk', 'coetaneos-mira-murati', 'leyendas-steve-jobs']) assert.ok(existsSync(enRepo('/assets/consejo-vacio/' + f + '.webp')) || existsSync(enRepo('assets/consejo-vacio/' + f + '.webp')), f);
+});

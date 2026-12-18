@@ -15589,7 +15589,8 @@ function ueActivar(){
       if(!yaDemo&&!L.esEntreno(m,antes,c)){ previo=L.guardarPrevio(previo,m,antes); previo.at=Date.now(); vdGuardar(previo); }
       ueStatus('Enviando el entreno de '+c.persona+(ueEsFichas()?' con sus fichas':(ueEsAprende()?' (aprende)':''))+' (ventilador '+UE.ventilador+') a '+m.nombre+'…');
       if(ueEsAprende()&&uaLib()) UE.aprEnviando=uaLib().idsHuecos(UE.huecos).join(',');
-      return vdMandar(m,{accion:'activar',escena:ueEscena(m,est)},pase);
+      /* 18-dic-2026 (Carlos): al cambiar de consejero, las luces de los ventiladores parpadean 5 veces (el puente lo hace en local y vuelve a su luz). */
+      return vdMandar(m,{accion:'activar',escena:ueEscena(m,est),parpadeo:5},pase);
     });
   }).then(function(r){
     var fila=vdFila(r);

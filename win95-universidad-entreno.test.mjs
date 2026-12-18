@@ -160,7 +160,8 @@ test('Demo Ventiladores unificada: una sola entrada en Documentos con dos modos;
   assert.match(html, /function vdActivar\(\)\{\n  if\(VD\.modo==='entreno'\)\{ ueActivar\(\); return; \}/);
   assert.match(html, /function vdDesactivar\(\)\{\n  if\(VD\.modo==='entreno'\)\{ ueDesactivar\(\); return; \}/);
   assert.equal((html.match(/function vdPase\(/g) || []).length, 1);
-  assert.match(html, /vdMandar\(m,\{accion:'activar',escena:ueEscena\(m,est\)\},pase\)/);
+  assert.match(html, /vdMandar\(m,\{accion:'activar',escena:ueEscena\(m,est\),parpadeo:5\},pase\)/, 'al activar un consejero pide 5 parpadeos de las luces');
+  assert.doesNotMatch(html, /ueRotar[\s\S]{0,600}parpadeo:5/, 'la rotación no parpadea');
   assert.match(html, /setInterval\(ueRotar,L\.ROTACION_SEG\*1000\)/);
   assert.match(html, /function ueStatus\(t\)\{ vdStatus\(t\); \}/);
   // H: abre/cierra la tabla de consejeros en los dos modos (ya no hay rejilla de retratos)

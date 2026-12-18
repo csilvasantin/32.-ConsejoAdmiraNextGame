@@ -10,11 +10,11 @@
   let activePersona=null,generation='leyendas',activeTurn=null,dismissed=false;
   const positions={
     'Steve Jobs':'left','Steve Wozniak':'left','Warren Buffett':'center',
-    'Walt Disney':'center','Dieter Rams':'right','Howard Schultz':'right','George Lucas':'right'
+    'Walt Disney':'center','Dieter Rams':'right','George Lucas':'right'
   };
   // Bocadillo grande (Carlos, 24-10-2026 14:48): ocupa toda la ventana del fondo (12%–88% de la escena),
   // así que la cola apunta al consejero dentro de ese ancho.
-  const tails={'Steve Jobs':'5%','Steve Wozniak':'14%','Warren Buffett':'43%','Walt Disney':'60%','Dieter Rams':'76%','Howard Schultz':'90%','George Lucas':'95%'};
+  const tails={'Steve Jobs':'5%','Steve Wozniak':'14%','Warren Buffett':'43%','Walt Disney':'60%','Dieter Rams':'76%','George Lucas':'95%'};
   function layoutBubble(){
     const compact=image.getBoundingClientRect().width<1250||generation!=='leyendas';
     bubble.classList.toggle('grokbot-docked',compact);

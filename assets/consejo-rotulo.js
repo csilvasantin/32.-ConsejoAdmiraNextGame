@@ -13,7 +13,6 @@
     "Warren Buffett": "Chief Financial Officer",
     "Walt Disney": "Chief Creative Officer",
     "Dieter Rams": "Chief Design Officer",
-    "Howard Schultz": "Chief Experience Officer",
     "George Lucas": "Chief Storytelling Officer",
     "Elon Musk": "Chief Executive Officer",
     "Jensen Huang": "Chief Technology Officer",

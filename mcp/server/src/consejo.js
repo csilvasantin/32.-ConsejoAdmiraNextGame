@@ -19,7 +19,7 @@ export const CONSEJEROS = [
   { rol: 'CFO', cargo: 'Chief Financial Officer', lado: 'racional', leyendas: 'Warren Buffett', coetaneos: null }, // Ruth Porat: baja 10-dic-2026, silla vacía
   { rol: 'CCO', cargo: 'Chief Creative Officer', lado: 'creativo', leyendas: 'Walt Disney', coetaneos: 'John Lasseter' },
   { rol: 'CDO', cargo: 'Chief Design Officer', lado: 'creativo', leyendas: 'Dieter Rams', coetaneos: 'Jony Ive' },
-  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: 'Howard Schultz', coetaneos: 'Carlos Silva' },
+  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: null, coetaneos: 'Carlos Silva' }, // Howard Schultz: baja 18-dic-2026, silla vacía
   { rol: 'CSO', cargo: 'Chief Storytelling Officer', lado: 'creativo', leyendas: 'George Lucas', coetaneos: 'Ryan Reynolds' },
 ];
 

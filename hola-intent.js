@@ -22,7 +22,6 @@
     "Warren Buffett":  ["warren buffett", "warren buffet", "buffett", "buffet", "bufet", "warren"],
     "Walt Disney":     ["walt disney", "disney", "disnei", "walt", "gualt disney", "walter disney"],
     "Dieter Rams":     ["dieter rams", "rams", "dieter", "diter rams", "ramps"],
-    "Howard Schultz":  ["howard schultz", "schultz", "shultz", "howard", "jauard", "chultz"],
     "George Lucas":    ["george lucas", "lucas", "yorch lucas", "jorge lucas", "george"],
     "Elon Musk":       ["elon musk", "elon", "ilon", "elon mask", "musk", "mask", "ilon mask", "elon mus", "helon", "eelon", "elo musk"],
     "Jensen Huang":    ["jensen huang", "jensen", "huang", "yensen", "jenson", "juang", "wang", "jensen juan"],

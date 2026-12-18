@@ -31,15 +31,19 @@ export const PRINCIPAL = 1;
 export const ROTACION_SEG = 45;
 export const URL_EMISION = '/api/win95/emision?lista=entreno&tag=';
 
-/** Consejeros sin pieza de retrato en el Stock (Howard Schultz no tiene arte): entrena con los 7 ventiladores en contenido. Las sillas vacías (COO de Leyendas, CFO de Coetáneos) no entrenan. */
+/** Consejeros sin pieza de retrato en el Stock: entrenan con los 7 ventiladores en contenido. Las sillas vacías (COO y CXO de Leyendas, CFO de Coetáneos) no entrenan. */
 const SIN_RETRATO = [
-  ['Howard Schultz', 'CXO', 'leyendas'],
 ];
+/** Invitados (Carlos, 18-dic-2026: «los invitados siempre son coetáneos y ocupan la misma posición que yo en el consejo, la silla del fondo»):
+ *  no tienen silla en consejo-sillas-lib.mjs, pero son Coetáneos (AdmiraNeXT05) y su cargo visible es «Invitado». */
+export const INVITADOS = Object.freeze([
+  Object.freeze({ persona: 'Carlo Bonomi', rol: 'Invitado', generacion: 'coetaneos', hashtag: 'cbonomi' }),
+]);
 
 /** Lista de la demo: todos los consejeros con su hashtag, máquina (01 Leyendas · 05 Coetáneos) y retrato del Stock si lo hay. */
 export const CONSEJEROS = Object.freeze(Object.keys(HASHTAGS_CONSEJEROS).map((persona) => {
   const c = consejeroPorNombre(persona);
-  const sr = SIN_RETRATO.find((x) => x[0] === persona);
+  const sr = SIN_RETRATO.find((x) => x[0] === persona) || INVITADOS.map((i) => [i.persona, i.rol, i.generacion]).find((x) => x[0] === persona);
   const gen = persona === 'Carlos Silva' ? 'leyendas' : (c ? c.generacion : (sr ? sr[2] : 'leyendas'));
   return Object.freeze({
     persona,
@@ -409,14 +413,6 @@ export const FICHAS_ENTRENO = Object.freeze({
     fc(6, '1797333392920-cxodij', 'Claridad visual · una interfaz que no estorba'),
     fc(7, '1797333397810-h5b48h', 'Quitar un elemento · revisar cada detalle · coherencia en todo el sistema'),
   ]),
-  'Howard Schultz': Object.freeze([
-    fc(2, '1797333402971-m1o20n', 'CXO · Leyendas · Experiencia de cliente y cultura de equipo · Starbucks'),
-    fc(3, '1797333408047-7qxy2e', 'El tercer lugar, entre casa y trabajo · las personas primero'),
-    fc(4, '1797333412998-l0ut63', 'La experiencia completa del cliente · espacio, trato, producto y marca'),
-    fc(5, '1797333417851-gzq8b0', '¿Volvería el cliente y lo recomendaría?'),
-    fc(6, '1797333422915-7n78r7', 'Experiencia en tienda y en pantalla · cada punto de contacto cuenta'),
-    fc(7, '1797333428807-b3r8zs', 'Recorrido del cliente · un momento memorable · escuchar al equipo'),
-  ]),
   'Jensen Huang': Object.freeze([
     fc(2, '1797333433688-n9054l', 'CTO · Coetáneos · Computación acelerada e IA · cofundador y CEO de NVIDIA'),
     fc(3, '1797333438524-dcczkz', 'Apostar por la plataforma antes de que exista el mercado · CUDA desde 2006'),
@@ -472,9 +468,8 @@ export function contenidoEntreno(consejero, elegido, nVideos = null) {
   if (nVideos === 0 && tieneFichas(consejero)) return 'fichas';
   return 'videos';
 }
-/** Retrato provisional (15-dic-2026): Howard Schultz no tiene retrato en el Stock; en la escena de FICHAS su ventilador lleva esta
- *  tarjeta provisional (silueta + nombre + cargo). En modo Consejo sigue sin retrato (no asignable), y con vídeos sigue con los 7 en contenido. */
-export const RETRATO_PROVISIONAL = Object.freeze({ 'Howard Schultz': '1797333588482-043nxo' });
+/** Retrato provisional en la escena de FICHAS para un consejero sin retrato en el Stock (antes, Howard Schultz; baja 18-dic-2026). */
+export const RETRATO_PROVISIONAL = Object.freeze({});
 export function retratoFichas(consejero) {
   const c = typeof consejero === 'string' ? consejeroEntreno(consejero) : consejero;
   if (!c) return null;

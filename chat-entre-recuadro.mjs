@@ -19,7 +19,6 @@ export const COLOR = Object.freeze({
   Lucas: "#f5c518",
   Buffett: "#c5a000",
   Rams: "#c65d3a",
-  Schultz: "#00704a",
   Ive: "#8aa0b3",
   Murati: "#9b7dff",
   Lasseter: "#ff8ec6",

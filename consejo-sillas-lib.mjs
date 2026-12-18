@@ -17,7 +17,7 @@ export const CONSEJEROS = Object.freeze([
   { rol: 'CFO', cargo: 'Chief Financial Officer', lado: 'racional', leyendas: 'Warren Buffett', coetaneos: null },
   { rol: 'CCO', cargo: 'Chief Creative Officer', lado: 'creativo', leyendas: 'Walt Disney', coetaneos: 'John Lasseter' },
   { rol: 'CDO', cargo: 'Chief Design Officer', lado: 'creativo', leyendas: 'Dieter Rams', coetaneos: 'Jony Ive' },
-  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: 'Howard Schultz', coetaneos: 'Carlos Silva' },
+  { rol: 'CXO', cargo: 'Chief Experience Officer', lado: 'creativo', leyendas: null, coetaneos: 'Carlos Silva' }, // Howard Schultz: baja 18-dic-2026, silla vacía
   { rol: 'CSO', cargo: 'Chief Storytelling Officer', lado: 'creativo', leyendas: 'George Lucas', coetaneos: 'Ryan Reynolds' },
 ]);
 
@@ -28,7 +28,6 @@ export const SILLA_CLAVE = Object.freeze({
   'Warren Buffett': 'Buffett',
   'Walt Disney': 'Disney',
   'Dieter Rams': 'Rams',
-  'Howard Schultz': 'Schultz',
   'George Lucas': 'Lucas',
   'Elon Musk': 'Musk',
   'Jensen Huang': 'Huang',
@@ -45,7 +44,6 @@ const ALIAS = Object.freeze({
   buffett: 'Warren Buffett', warrenbuffett: 'Warren Buffett', warren: 'Warren Buffett',
   disney: 'Walt Disney', waltdisney: 'Walt Disney', walt: 'Walt Disney',
   rams: 'Dieter Rams', dieter: 'Dieter Rams', dierrams: 'Dieter Rams',
-  schultz: 'Howard Schultz', howard: 'Howard Schultz', howardschultz: 'Howard Schultz',
   lucas: 'George Lucas', georgelucas: 'George Lucas', george: 'George Lucas',
   musk: 'Elon Musk', elon: 'Elon Musk', elonmusk: 'Elon Musk',
   huang: 'Jensen Huang', jensen: 'Jensen Huang', jensenhuang: 'Jensen Huang',
@@ -155,7 +153,7 @@ export const ENTRE_CONSEJEROS = Object.freeze({
   lasseter: 'Lasseter', ive: 'Ive', jony: 'Ive',
   murati: 'Murati', mira: 'Murati',
   reynolds: 'Reynolds', ryan: 'Reynolds',
-  buffett: 'Buffett', rams: 'Rams', schultz: 'Schultz',
+  buffett: 'Buffett', rams: 'Rams',
   silva: 'Silva', carlossilva: 'Silva', csilva: 'Silva',
   y: 'Y',
 });

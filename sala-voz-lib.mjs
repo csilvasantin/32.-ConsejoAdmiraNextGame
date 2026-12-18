@@ -12,7 +12,7 @@ export const SONDEO_MS = 4000;
 export const CON_API = ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang"];
 
 export const LEYENDAS = Object.freeze([
-  "Jobs", "Wozniak", "Buffett", "Disney", "Rams", "Schultz", "Lucas",
+  "Jobs", "Wozniak", "Buffett", "Disney", "Rams", "Lucas",
 ]);
 export const COETANEOS = Object.freeze([
   "Musk", "Huang", "Ive", "Murati", "Lasseter", "Silva", "Reynolds",
@@ -24,7 +24,6 @@ export const NOMBRE = Object.freeze({
   Buffett: "Warren Buffett",
   Disney: "Walt Disney",
   Rams: "Dieter Rams",
-  Schultz: "Howard Schultz",
   Lucas: "George Lucas",
   Musk: "Elon Musk",
   Huang: "Jensen Huang",
@@ -60,7 +59,6 @@ const ALIAS = Object.freeze({
   buffett: "Buffett", buffet: "Buffett", warrenbuffett: "Buffett", warren: "Buffett",
   disney: "Disney", waltdisney: "Disney", walt: "Disney",
   rams: "Rams", dieterrams: "Rams", dieter: "Rams",
-  schultz: "Schultz", howardschultz: "Schultz", howard: "Schultz",
   lucas: "Lucas", georgelucas: "Lucas", george: "Lucas",
   musk: "Musk", elonmusk: "Musk", elon: "Musk",
   huang: "Huang", jensenhuang: "Huang", jensen: "Huang",

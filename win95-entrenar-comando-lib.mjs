@@ -16,7 +16,7 @@ export const N_COMANDO = 3;
 /** Nombre corto con el que se escribe el comando, por consejero (clave = hashtag sin #). */
 export const NOMBRES_CORTOS = Object.freeze({
   csilva: 'carlos', sjobs: 'jobs', swozniak: 'woz', wdisney: 'walt', glucas: 'lucas', wbuffett: 'buffett', drams: 'rams',
-  hschultz: 'schultz', emusk: 'musk', jhuang: 'huang', jlasseter: 'lasseter', jive: 'ive', rreynolds: 'reynolds', mmurati: 'murati',
+  emusk: 'musk', jhuang: 'huang', jlasseter: 'lasseter', jive: 'ive', rreynolds: 'reynolds', mmurati: 'murati', cbonomi: 'bonomi',
 });
 
 const sinAcentos = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');

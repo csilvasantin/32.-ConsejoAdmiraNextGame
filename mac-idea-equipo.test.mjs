@@ -46,9 +46,9 @@ test("la «idea» de serie del Stock no fija responsable: va por carga", () => {
 test("si «Ideas del Consejo» ya tiene plan (no de serie), su responsable es la fuente", () => {
   const [a] = ids(1);
   const item = { id: a, title: "Una tienda con pantallas", comment: "#idea", tags: [] };
-  const plan = elaborarPlan(item, { ahora: 1, forzado: "schultz" });
+  const plan = elaborarPlan(item, { ahora: 1, forzado: "rams" });
   const r = asignar(null, [a], { items: new Map([[a, item]]), planes: { [a]: plan }, ahora: 2 });
-  assert.equal(r.estado.equipos[a].dueno, "schultz");
+  assert.equal(r.estado.equipos[a].dueno, "rams");
   assert.equal(r.estado.equipos[a].via, "plan");
   assert.equal(elegirDueno(item, { ...plan, deSerie: true }, carga(null).dueno).via, "carga");
 });
@@ -93,11 +93,11 @@ test("pieza fuera del índice: misión pendiente y se completa cuando aparece", 
   assert.ok(r.estado.equipos[a].mision.length > 20);
 });
 
-test("retratos: 12 recortes del arte de la mesa; Schultz con iniciales", () => {
+test("retratos: 12 recortes del arte de la mesa; un consejero sin recorte, con iniciales", () => {
   for (const id of CON_RETRATO) assert.ok(existsSync(new URL("." + RETRATOS + id + ".png", import.meta.url)), id);
-  const v = vistaEquipo("1797000000002-bb", { dueno: "schultz", ayudantes: ["jobs", "disney"], via: "carga", mision: "x" });
+  const v = vistaEquipo("1797000000002-bb", { dueno: "silva", ayudantes: ["jobs", "disney"], via: "carga", mision: "x" });
   assert.equal(v.dueno.retrato, "");
-  assert.equal(v.dueno.iniciales, "HS");
+  assert.equal(v.dueno.iniciales, "CS");
 });
 
 test("endpoint: 401 sin sesión, guarda en KV y no recalcula", async () => {

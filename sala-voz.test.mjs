@@ -33,7 +33,7 @@ test("pertenece: cada consejo locuta solo a los suyos (las bajas, en ninguno)", 
   assert.equal(Sala.pertenece("Jobs", "leyendas"), true);
   assert.equal(Sala.pertenece("Steve Wozniak", "leyendas"), true);
   assert.equal(Sala.pertenece("Tim Cook", "leyendas"), false);
-  assert.equal(Sala.pertenece("Schultz", "leyendas"), true);
+  assert.equal(Sala.pertenece("Schultz", "leyendas"), false); // baja 18-dic-2026
   assert.equal(Sala.pertenece("Musk", "leyendas"), false);
   assert.equal(Sala.pertenece("Elon", "coetaneos"), true);
   assert.equal(Sala.pertenece("Jensen Huang", "coetaneos"), true);

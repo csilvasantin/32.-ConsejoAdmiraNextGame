@@ -277,7 +277,7 @@
   var LS_ALTAVOZ = 'admira_menu_h_altavoz_v1';
   var ALIAS = { jobs: 'steve-jobs', wozniak: 'steve-wozniak', woz: 'steve-wozniak', disney: 'walt-disney', lucas: 'george-lucas',
     musk: 'elon-musk', huang: 'jensen-huang', murati: 'mira-murati', lasseter: 'john-lasseter', ive: 'jony-ive', rams: 'dieter-rams',
-    buffett: 'warren-buffett', schultz: 'howard-schultz', reynolds: 'ryan-reynolds', carlos: 'carlos-silva' };
+    buffett: 'warren-buffett', reynolds: 'ryan-reynolds', carlos: 'carlos-silva' };
   function claveAltavoz(p) { var k = clavePersona(p); return ALIAS[k] || k; }
   function leerAltavoces() { try { var o = JSON.parse(root.localStorage.getItem(LS_ALTAVOZ) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function altavozOn(persona) { return leerAltavoces()[claveAltavoz(persona)] === true; }

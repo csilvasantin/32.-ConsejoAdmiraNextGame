@@ -36,7 +36,7 @@
   const AGENTS = Object.freeze({
     leyendas: Object.freeze({
       'Steve Jobs': 'Jobs', 'Steve Wozniak': 'Wozniak', 'Warren Buffett': null,
-      'Walt Disney': 'Disney', 'Dieter Rams': null, 'Howard Schultz': null, 'George Lucas': 'Lucas'
+      'Walt Disney': 'Disney', 'Dieter Rams': null, 'George Lucas': 'Lucas'
     }),
     coetaneos: Object.freeze({
       'Elon Musk': 'Merovingio', 'Jensen Huang': 'Cypher', 'Mira Murati': 'Trinity',

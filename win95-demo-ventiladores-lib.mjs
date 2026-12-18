@@ -15,6 +15,8 @@ export const DEMO_VENTILADORES_LABEL = 'Demo Ventiladores';
 export const STORE = 'https://www.admira.store';
 export const CLAVE_PREVIO = 'admira.demoVentiladores.previo';
 
+/** Id en el Stock del retrato redondo de Carlo Bonomi (ventilador 7 del 05). */
+export const BONOMI_STOCK_ID = '1797591948642-71bklg';
 const f = (n, persona, rol, id, img) => Object.freeze({ n, persona, rol, id, img: '/assets/demo-ventiladores/' + img + '.png' });
 
 export const MAQUINAS = Object.freeze([
@@ -43,10 +45,10 @@ export const MAQUINAS = Object.freeze([
       f(4, 'Jony Ive', 'CDO', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
       f(5, 'John Lasseter', 'CCO', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
       f(6, 'Ryan Reynolds', 'CSO', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
-      // 10-dic-2026 (Carlos: «añádeme al ventilador de los coetáneos»): Carlos Silva preside también el 7.º ventilador del 05,
-      // como en el 01. Pieza del Stock: la misma que el 7.º del 01 (1796206179013-2xy6hv); si el Stock del 05 no la tiene,
-      // subir assets/demo-ventiladores/coetaneos-carlos-silva.png con el tag demo-ventiladores y poner aquí el id nuevo.
-      f(7, 'Carlos Silva', 'Presidente', '1796206179013-2xy6hv', 'coetaneos-carlos-silva'),
+      // 18-dic-2026 (Carlos: «añadir a Carlo Bonomi en los coetáneos» · «Entra en el ventilador 7 del 05 (en lugar de Carlos)»):
+      // el invitado Carlo Bonomi ocupa el 7.º ventilador del 05, la silla del fondo (la misma posición que Carlos en el Consejo).
+      // Retrato redondo generado con tools/ventilador-retrato.py desde assets/cabecera/carlo-bonomi-sentado.webp.
+      f(7, 'Carlo Bonomi', 'Invitado', BONOMI_STOCK_ID, 'coetaneos-carlo-bonomi'),
     ]),
   }),
 ]);
@@ -139,6 +141,8 @@ export const CONSEJEROS_VENTILADOR = Object.freeze([
   c('Jony Ive', 'CDO', 'coetaneos', '1796206209127-ubc9xv', 'coetaneos-jony-ive'),
   c('John Lasseter', 'CCO', 'coetaneos', '1796206213376-nqzsg8', 'coetaneos-john-lasseter'),
   c('Ryan Reynolds', 'CSO', 'coetaneos', '1796206217528-mb8s87', 'coetaneos-ryan-reynolds'),
+  // 18-dic-2026: invitado coetáneo, 7.º ventilador del 05 (silla del fondo). Carlos sigue en el menú H para cualquier ventilador.
+  c('Carlo Bonomi', 'Invitado', 'coetaneos', BONOMI_STOCK_ID, 'coetaneos-carlo-bonomi'),
 ]);
 
 export function consejeroPorNombre(nombre) {

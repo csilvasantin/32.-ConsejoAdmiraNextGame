@@ -57,7 +57,7 @@ const LEY_VISIBLES = [
   'Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Carlos Silva',
   'Dieter Rams', 'Walt Disney', 'George Lucas',
 ];
-const LEY_AUSENTES = ['Howard Schultz'];
+const LEY_AUSENTES = []; // Howard Schultz (sin arte) fuera de Leyendas desde el 18-dic-2026
 const BAJAS = ['Tim Cook', 'Ruth Porat', 'Gwynne Shotwell']; // sillas vacías: ni máscara ni placa ni papel
 const COE_VISIBLES = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'Jony Ive', 'John Lasseter', 'Ryan Reynolds'];
 const COE_AUSENTES = BAJAS;
@@ -113,8 +113,7 @@ test('mapeo nombre-silla en Leyendas y Coetáneos: siluetas, placas, papeles y r
   assert.equal(llevaFlecha('Walt Disney'), true);
   assert.equal(nuncaFlecha('Carlos Silva'), true);
   assert.equal(llevaFlecha('Carlos Silva'), false);
-  assert.equal(llevaFlecha('Howard Schultz'), false);
-  assert.equal(PAPEL_POS.leyendas['Howard Schultz'].flecha, null);
+  assert.ok(!('Howard Schultz' in PAPEL_POS.leyendas), 'Schultz fuera de las Leyendas (18-dic-2026)');
 
   // Coetáneos: las 6 figuras de la foto, sin Porat/Shotwell.
   for (const n of COE_VISIBLES) {
@@ -163,11 +162,7 @@ test('el estado del globo de Disney sale del latido, nunca «desconocido» por u
   assert.doesNotMatch(trab.texto, /Libre|Ocupado|desconocido/);
 
   // Schultz no tiene bot: si se le atribuyera la silla, el cartel diría «desconocido».
-  const sch = asientoPublico(
-    MESA.leyendas.find((s) => s.persona === 'Howard Schultz'),
-    { latidos: { Disney: entrada }, bandejas: {}, ahoraS: S },
-  );
-  assert.equal(sch.estado, 'desconocido');
+  assert.ok(!MESA.leyendas.some((s) => s.persona === 'Howard Schultz'), 'Schultz fuera de las Leyendas (18-dic-2026)');
 });
 
 // Las dos copias de app.js deben llevar el mismo mapa de sillas (un desajuste ya hizo

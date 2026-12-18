@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import * as U from './win95-universidad-entreno-lib.mjs';
 
-const SIN_VIDEOS = ['Walt Disney', 'George Lucas', 'Warren Buffett', 'Dieter Rams', 'Howard Schultz', 'Jensen Huang', 'John Lasseter', 'Jony Ive', 'Ryan Reynolds', 'Mira Murati'];
+const SIN_VIDEOS = ['Walt Disney', 'George Lucas', 'Warren Buffett', 'Dieter Rams', 'Jensen Huang', 'John Lasseter', 'Jony Ive', 'Ryan Reynolds', 'Mira Murati'];
 
 test('fichas de entreno: 6 por consejero sin vídeos, ids del Stock únicos y categorías 2-7', () => {
   const todos = [];
@@ -28,7 +28,7 @@ test('miniaturas locales de las fichas para la lista de la ventana', () => {
 });
 
 test('escena de fichas: retrato en el 1 y ficha n en el ventilador n', () => {
-  for (const p of SIN_VIDEOS.filter((x) => x !== 'Howard Schultz')) {
+  for (const p of SIN_VIDEOS) {
     const c = U.consejeroEntreno(p);
     const e = U.escenaFichas(null, c, null, 1);
     assert.deepEqual(e.ids['1'], [c.retrato], p);
@@ -36,14 +36,3 @@ test('escena de fichas: retrato en el 1 y ficha n en el ventilador n', () => {
   }
 });
 
-test('Howard Schultz: retrato provisional solo en la escena de fichas; sigue sin retrato en Consejo', () => {
-  const s = U.consejeroEntreno('Howard Schultz');
-  assert.equal(s.retrato, null);
-  assert.equal(U.retratoFichas(s), U.RETRATO_PROVISIONAL['Howard Schultz']);
-  const e = U.escenaFichas(null, s, null, 1);
-  assert.deepEqual(e.ids['1'], [U.RETRATO_PROVISIONAL['Howard Schultz']]);
-  const resto = ['2', '3', '4', '5', '6', '7'].map((k) => e.ids[k][0]);
-  assert.deepEqual(resto, U.fichasDe(s).map((f) => f.id));
-  assert.equal(U.repartoFichas(s, 1)[0].principal, true);
-  assert.equal(U.ventiladoresContenido(s, 1).length, 7);
-});

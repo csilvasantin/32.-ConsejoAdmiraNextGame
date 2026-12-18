@@ -44,7 +44,7 @@
       { "name": "CFO", "role": "Chief Financial Officer", "persona": "Warren Buffett", "side": "racional", "machine": "Mac Mini", "territory": "Capital, paciencia y sostenibilidad", "greeting": "El tiempo es amigo del buen negocio. ¿Dónde ponemos el capital?" },
       { "name": "CCO", "role": "Chief Creative Officer", "persona": "Walt Disney", "side": "creativo", "machine": "MacBook Air Blanco", "territory": "Mundo de marca y experiencia memorable", "greeting": "Si lo puedes soñar, lo puedes hacer. ¿Qué historia contamos?" },
       { "name": "CDO", "role": "Chief Design Officer", "persona": "Dieter Rams", "side": "creativo", "machine": "MacBook Air Azul", "territory": "Orden, función y claridad radical", "greeting": "Menos, pero mejor. ¿Qué quitamos para que esto brille?" },
-      { "name": "CXO", "role": "Chief Experience Officer", "persona": "Howard Schultz", "side": "creativo", "machine": "AdmiraTwin (PC)", "territory": "Escenografía, inmersión y cohesión sensorial", "greeting": "No vendemos café, creamos un tercer lugar. ¿Qué experiencia damos?" },
+      { "name": "CXO", "role": "Chief Experience Officer", "persona": "Silla vacía", "side": "creativo", "machine": "AdmiraTwin (PC)", "territory": "Escenografía, inmersión y cohesión sensorial", "greeting": "No vendemos café, creamos un tercer lugar. ¿Qué experiencia damos?" },
       { "name": "CSO", "role": "Chief Storytelling Officer", "persona": "George Lucas", "side": "creativo", "machine": "MacBook Air Crema", "territory": "Storyworld, expansión y coherencia narrativa", "greeting": "Un buen relato sobrevive a todo. ¿Cuál es el mito que contamos?" }
     ],
     "coetaneos": [

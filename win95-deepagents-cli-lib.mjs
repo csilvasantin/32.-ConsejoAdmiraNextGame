@@ -43,7 +43,6 @@ export const CONSEJERO_CARPETA = {
   reynolds: "Reynolds", ryan: "Reynolds", ryanreynolds: "Reynolds",
   buffett: "Buffett", warren: "Buffett", warrenbuffett: "Buffett",
   rams: "Rams", dieter: "Rams", dieterrams: "Rams",
-  schultz: "Schultz", howard: "Schultz", howardschultz: "Schultz",
   y: "Y",
   arquitecto: "Arquitecto",
   carlos: "Carlos Silva", carlossilva: "Carlos Silva",

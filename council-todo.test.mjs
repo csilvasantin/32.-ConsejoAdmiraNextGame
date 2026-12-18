@@ -4,7 +4,7 @@ import './council-todo.js';
 
 const T = globalThis.CouncilTodo;
 const NOW = 1790513800;
-const leyendas = ['Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'Howard Schultz', 'George Lucas'];
+const leyendas = ['Steve Jobs', 'Steve Wozniak', 'Warren Buffett', 'Walt Disney', 'Dieter Rams', 'George Lucas'];
 const coetaneos = ['Elon Musk', 'Jensen Huang', 'Mira Murati', 'John Lasseter', 'Jony Ive', 'Carlos Silva', 'Ryan Reynolds'];
 const sources = {
   activeWork: { ok: true, participants: [
@@ -36,7 +36,7 @@ test('trunca a 60 caracteres con elipsis', () => {
 test('cada consejero de Leyendas y Coetáneos tiene texto', () => {
   for (const [gen, list] of [['leyendas', leyendas], ['coetaneos', coetaneos]]) {
     const st = T.statusesFor(gen, list, sources, NOW);
-    assert.equal(st.length, 7); // 8 sillas, una vacante por mesa
+    assert.equal(st.length, gen === 'leyendas' ? 6 : 7); // 8 sillas por mesa; Leyendas con COO y CXO vacantes desde el 18-dic-2026
     for (const s of st) { assert.ok(s.text && s.text.trim(), gen + ' ' + s.persona); assert.ok([...s.text].length <= 60); }
   }
 });
@@ -62,7 +62,7 @@ test('fuente caída → «sin datos ahora mismo», nunca vacío', () => {
   assert.ok(st.every(s => s.text === 'sin datos ahora mismo'));
   const part = T.statusesFor('leyendas', leyendas, { ...sources, presence: null }, NOW);
   assert.match(part[0].text, /^FLT-101116/);
-  assert.equal(part[6].text, 'sin datos ahora mismo');
+  assert.equal(part[part.length - 1].text, 'sin datos ahora mismo');
 });
 
 test('fetchSources tolera errores de red', async () => {

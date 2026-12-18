@@ -32,7 +32,7 @@ test('all seven legends have anatomically bounded anchors on the active 1360×76
     assert.deepEqual(image, { width: 1360, height: 768 });
     assert.deepEqual(images.leyendas, image);
     assert.deepEqual(images.coetaneos, { width: 1280, height: 720 });
-    assert.equal(Object.keys(anchors.leyendas).length, 7);
+    assert.equal(Object.keys(anchors.leyendas).length, 6);
     assert.ok(!('Tim Cook' in anchors.leyendas));
     assert.deepEqual(Object.keys(anchors.coetaneos), ['Elon Musk']);
     for (const anchor of Object.values(anchors.leyendas)) {
@@ -109,7 +109,7 @@ test('reduced motion reveals complete text with no mouth animation, including pr
 
 test('stream snapshots do not duplicate, wait with closed mouth, and preserve whole graphemes', () => {
     const h = harness(), c = h.controller;
-    const token = c.begin({ persona: 'Howard Schultz' });
+    const token = c.begin({ persona: 'Dieter Rams' });
     c.update(token, 'Café ☕️'); h.drain();
     assert.equal(c.snapshot().state, 'waiting'); assert.equal(c.snapshot().speaking, false);
     const count = h.updates.length;

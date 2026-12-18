@@ -53,7 +53,6 @@ const CONSEJEROS = [
   { id: 'lucas', aliases: ['lucas', 'george', 'georgelucas'] },
   { id: 'buffett', aliases: ['buffett', 'warren'] },
   { id: 'rams', aliases: ['rams', 'dieter'] },
-  { id: 'schultz', aliases: ['schultz', 'howard'] },
   { id: 'reynolds', aliases: ['reynolds'] },
   { id: 'arquitecto', aliases: ['arquitecto', 'carlos', 'carlossilva'] },
 ];
@@ -126,7 +125,7 @@ export function esDeVista(c, sel) {
 }
 
 const ACTUALES = new Set(['huang', 'musk', 'jobs', 'murati', 'ive', 'silva', 'lasseter']);
-const LEYENDAS = new Set(['wozniak', 'disney', 'lucas', 'buffett', 'rams', 'schultz', 'reynolds']);
+const LEYENDAS = new Set(['wozniak', 'disney', 'lucas', 'buffett', 'rams', 'reynolds']);
 
 export function resumenVistas(comunicaciones, ahora = Date.now()) {
   const list = Array.isArray(comunicaciones) ? comunicaciones : [];

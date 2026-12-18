@@ -20,10 +20,10 @@ const MAC = [v('Jorge', 'es-ES'), v('Mónica', 'es-ES'), v('Juan', 'es-MX'), v('
   v('Grandpa (Español (España))', 'es-ES'), v('Shelley (Español (España))', 'es-ES'), v('Sandy (Español (España))', 'es-ES'),
   v('Samantha', 'en-US')];
 
-test('casting: los 14 consejeros del Consejo (2 sillas vacantes), una entrada cada uno', () => {
+test('casting: los 13 consejeros del Consejo (3 sillas vacantes), una entrada cada uno', () => {
   const app = readFileSync(new URL('./app.js', import.meta.url), 'utf8');
   const personas = [...app.matchAll(/persona: "([^"]+)",\s+side:/g)].map(m => m[1]);
-  assert.equal(personas.length, 14);
+  assert.equal(personas.length, 13);
   assert.deepEqual(V.CASTING.map(c => c.persona).sort(), [...personas].sort());
   for (const c of V.CASTING) {
     assert.match(c.lang, /^es-ES$/);
@@ -38,7 +38,7 @@ test('casting: los 14 consejeros del Consejo (2 sillas vacantes), una entrada ca
 
 test('ritmo y tono: no hay dos consejeros con el mismo par', () => {
   const pares = new Set(V.CASTING.map(c => c.rate + '/' + c.pitch));
-  assert.equal(pares.size, 14);
+  assert.equal(pares.size, 13);
 });
 
 test('en un Mac con las voces de serie, cada consejero suena con una de sus voces preferidas, repartidas', () => {

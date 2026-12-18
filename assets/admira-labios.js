@@ -78,6 +78,12 @@
   const CEL_PX = 160, CEL_IDX = {MBP: 0, FV: 1, S: 2, SH: 2, E: 3, I: 3, A: 4, O: 5, U: 5};
   const CEL_FPS = 12, CEL_STEP = 1000 / CEL_FPS, CEL_HOLD_MBP = 125;
   const CEL_BASE = (() => { try { const c = document.currentScript; if (c && c.src) return new URL('labios-cels/', c.src).href; } catch (e) {} return '/assets/labios-cels/'; })();
+  // Retratos del salvapantallas de leyendas de Win95 (Carlos, 18-12-2026 · pt1354u): assets/protector-leyendas/*.png 256×256,
+  // con su propia tira de celdas assets/labios-cels/protector-<id>.webp alineada 1:1 al retrato entero (box = [0, 0, 256]).
+  const PROTECTORES = {
+    jobs: 'steve-jobs', wozniak: 'steve-wozniak', buffett: 'warren-buffett', disney: 'walt-disney', rams: 'dieter-rams', lucas: 'george-lucas'
+  };
+  const PROTEC_F = {m: [128, 145], hw: 12, smile: 1, lip: 3, chin: 196, jw: 24, drop: 5, teeth: true, rot: 0, skin: [128, 100], eyes: []};
   // Cara de la sala → cuadrado de recorte [x, y, lado] (px de la sala) y landmarks en el espacio de 256 del motor.
   function tile(F) {
     const eyeY = Math.min(...F.eyes.map(e => e[1])), cy = (eyeY + F.chin) / 2 + 2, size = Math.round(Math.max(64, (F.chin - eyeY) * 2.7));
@@ -618,9 +624,50 @@
     return {get, has: p => !!sourceOf(img.currentSrc || img.src, p), each: fn => map.forEach(fn),
       destroy() { window.removeEventListener('admira:labios', onBus); map.forEach(a => a && a.destroy()); map.clear(); }};
   }
+  // Salvapatallas/protector de Win95: el propio lienzo visible (#ssLeyCv) enseña el retrato y las celdas redibujadas.
+  function protector(canvas, o = {}) {
+    if (!canvas || typeof document === 'undefined') return null;
+    const L = create(canvas, {reduce: o.reduce, feather: false, sway: o.sway != null ? o.sway : 0, zoom: false});
+    let id = null, texto = '', lang = 'es', rate = 1, total = 0, t0 = 0, activo = false, voz = false;
+    const key = w => String(w || '').toLowerCase().replace(/^leyenda-/, '');
+    function set(who, src) {
+      const k = key(who); if (!PROTECTORES[k]) return false;
+      id = k; activo = false;
+      const img = qs();
+      L.face('protector/' + k + '@' + (src && src.src || src || ''), {src: src || ('/assets/protector-leyendas/' + PROTECTORES[k] + '.png'),
+        F: PROTEC_F, cel: {src: CEL_BASE + 'protector-' + k + '.webp', box: [0, 0, 256]}});
+      canvas.dataset.labios = 'cartoon-cel'; canvas.dataset.visema = 'rest';
+      return true;
+    }
+    function qs() { return null; }
+    function marca() { canvas.dataset.visema = L.state().celVis || 'rest'; canvas.dataset.talking = activo ? '1' : '0'; }
+    // texto (mudo) o voz: la frase entera con su duración; offset = ms ya transcurridos de la frase
+    function talk(t, opt = {}) {
+      texto = String(t || ''); lang = String(opt.lang || 'es').slice(0, 2); rate = opt.rate || 1;
+      total = L.talk(texto, {lang, rate, duration: opt.duration, offset: opt.offset || 0, tail: opt.tail !== false});
+      t0 = performance.now() - Math.max(0, +opt.offset || 0); activo = true; voz = !!opt.voz; marca();
+      canvas.dataset.bocaModo = opt.modo || (voz ? 'voz' : 'texto');
+      return total;
+    }
+    // palabra anunciada por la voz (boundary): se sigue desde esa palabra, al ritmo de la voz
+    function palabra(charIndex) {
+      if (!texto) return;
+      const i = Math.max(0, Math.min(texto.length, +charIndex || 0));
+      const hecho = total ? Math.min(1, (performance.now() - t0) / total) : 0;
+      const resto = texto.slice(i); if (!resto.trim()) return;
+      const queda = Math.max(300, total * (1 - hecho));
+      L.talk(resto, {lang, rate, duration: opt2(queda), tail: true});
+      canvas.dataset.bocaModo = 'voz+palabras';
+    }
+    function opt2(q) { return q > 400 ? q : undefined; }
+    function stop() { activo = false; voz = false; L.stop(); marca(); }
+    function estado() { const st = L.state(); marca(); return Object.assign({id, activo}, st); }
+    return {set, talk, palabra, stop, pose: (n, q) => { L.pose(n, q); marca(); }, seek: (t, ms, q) => { const r = L.seek(t, ms, q); marca(); return r; },
+      estado, labios: L, id: () => id};
+  }
   // Emite una locución en el bus (lo usan consejeros-voces.js y quien hable sin AdmiraVoces).
   function emit(accion, persona0, extra) {
     try { window.dispatchEvent(new CustomEvent('admira:labios', {detail: Object.assign({accion, persona: persona0}, extra || {})})); } catch (e) {}
   }
-  window.ADMIRA_LABIOS = Object.freeze({version: '2.0.0', CELS, CEL_FPS, create, timeline, VIS, SCENES, SCENE_FACES, CUTOUTS, persona, sourceOf, specFor, tile, attach, scene, emit});
+  window.ADMIRA_LABIOS = Object.freeze({version: '2.1.0', PROTECTORES, protector, CELS, CEL_FPS, create, timeline, VIS, SCENES, SCENE_FACES, CUTOUTS, persona, sourceOf, specFor, tile, attach, scene, emit});
 })();

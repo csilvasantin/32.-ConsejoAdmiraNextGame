@@ -28,7 +28,8 @@ test('Win95: selector en Propiedades de Pantalla y atajo en el volumen; mismas c
 });
 
 test('protector: onstart con la duración del audio (Real) y onboundary (Robot); cortar con ssVozParar en callar, flechas, auto y parada', () => {
-  assert.match(win, /msU=dur\/lt\.total/);
+  // 18-dic-2026: Real escala la frase a la duración real del audio con el motor compartido Cartoon Cel
+  assert.match(win, /ssBocaEmpezar\(F\.frase,dur\|\|Math\.max\(600, ssBocaDuracion\(F\.frase\)\/rate\),grok\?'voz\+duracion':'voz',0\);/);
   assert.match(win, /dur=grok&&info\.duracionMs>0\?info\.duracionMs:0/);
   const ley = win.slice(win.indexOf('function ssOirCallar'), win.indexOf('/* Zona para oír'));
   assert.match(ley, /ssVozParar\(\)/);

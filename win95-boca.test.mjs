@@ -90,11 +90,17 @@ test('pintado: reposo deja el retrato tal cual; abrir baja la mandíbula y pinta
 
 test('Win95: el retrato se pinta en un lienzo con boca, modos texto, voz por palabras y audio', () => {
   assert.match(html, /<canvas id="ssLeyCv" width="256" height="256"/);
-  assert.match(html, /import \* as Win95Boca from '\/win95-boca-lib\.mjs/);
+  // 18-dic-2026 (Carlos, pt1354u): el salvapantallas usa el lip-sync compartido Cartoon Cel (assets/admira-labios.js), no el sistema antiguo
+  assert.doesNotMatch(html, /import \* as Win95Boca/);
+  assert.doesNotMatch(html, /window\.Win95Boca\s*=/);
+  assert.match(html, /<script src="\/assets\/admira-labios\.js\?v=20261218-salvapantallas"><\/script>/);
+  assert.match(html, /window\.ADMIRA_LABIOS\.protector\(cv,\{sway:0\}\)/);
+  assert.match(html, /SS_BOCA\.P\.palabra\(e\.charIndex\)/);
   assert.match(html, /onboundary:function\(e\)\{/);   // modo Robot: la voz del navegador anuncia cada palabra
   assert.match(html, /'voz\+duracion'/);   // modo Real: la boca sigue la duración del audio de Grok
-  assert.match(html, /B\.alinear\(SS_BOCA\.reloj,e\.charIndex,performance\.now\(\)\)/);
-  assert.match(html, /ssBocaEmpezar\(lt,B\.MS_UNIDAD,'texto'\)/);
+  assert.doesNotMatch(html, /SS_BOCA\.reloj/);
+  assert.match(html, /ssBocaEmpezar\(frase,estim,'texto'/);
+  assert.match(html, /P\.talk\(frase,\{lang:'es'/);
   assert.match(html, /createAnalyser\(\)/);
   assert.match(html, /ssBocaPreparar\(ley\);/);
   const bloque = html.slice(html.indexOf('var SS_BOCA='), html.indexOf('function ssLeyHora'));

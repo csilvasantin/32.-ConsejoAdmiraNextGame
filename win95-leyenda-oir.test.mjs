@@ -7,7 +7,8 @@ const bloque = html.slice(html.indexOf('var SS_OIR='), html.indexOf('function ss
 const hablar = html.slice(html.indexOf('function ssLeyHablar('), html.indexOf('function ssOirDecir('));
 
 test('leyendas mudas por defecto: la frase arranca en modo texto y solo habla si el ratón está encima', () => {
-  assert.match(hablar, /if\(lt\) ssBocaEmpezar\(lt,B\.MS_UNIDAD,'texto'\);/);
+  // 18-dic-2026: lip-sync Cartoon Cel compartido (admira-labios.js) en vez de win95-boca-lib
+  assert.match(hablar, /ssBocaEmpezar\(frase,estim,'texto',0\);/);
   assert.match(hablar, /if\(SS_OIR\.encima\) ssOirDecir\(F\);/);
   assert.doesNotMatch(hablar, /V\.speak|synth\.speak/);
   assert.match(bloque, /V\.speak\(F\.ley\.voz,F\.frase,opts\)/);   // 12-dic: por AdmiraVoces (Real/Robot), no speechSynthesis directo

@@ -10,6 +10,8 @@ import { sesionConsejero } from "./ojos-remotos.js";
 const DUO = "https://admira.tv/api/twin-sync?screen=iphone-duo";
 const F8 = pantalla("samsung-fold"), F5 = pantalla("galaxy-z-fold5");
 const FOLD = `https://mcp-tv.admira.store/now?screens=${F8},samsung-fold,${F5}`;
+// /now deduplica 240 s la misma pieza. Cubrir otro latido Android y el sondeo.
+const MAX_EDAD_BUCLE_F8 = 240 + 60 + 15;
 const CENSO = "https://api.admira.store/signage/screens";
 const respuesta = (data, status = 200) => Response.json(data, { status, headers: {
   "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow",
@@ -57,10 +59,18 @@ export function estadoFold(datos, equipo = "samsung-fold", censo = null) {
     const f = flota?.find(x => x?.screen === id);
     if (f?.online === true && Number.isFinite(f.age_seconds) && f.age_seconds >= 0 &&
         f.age_seconds <= 120 && (!s?.online || !Number.isFinite(s.age_s) || f.age_seconds < s.age_s)) {
-      if (!f.showing_id || f.showing_id !== s?.playing?.id)
+      const p = s?.playing;
+      const coincide = !!f.showing_id && f.showing_id === p?.id;
+      // Un latido de arranque del Fold8 puede omitir la pieza aunque siga en bucle.
+      // Si indica otra, nunca reutilizar el previo anterior.
+      const sinId = id === F8 && (f.showing_id == null || f.showing_id === "") &&
+        Number.isFinite(s?.age_s) && s.age_s >= 0 && s.age_s <= MAX_EDAD_BUCLE_F8;
+      const segundos = id === F8 && Number.isFinite(p?.elapsed_s) && p.elapsed_s >= 0 ? p.elapsed_s : f.age_seconds;
+      const media = previo(p?.id, p?.kind, segundos);
+      if ((!coincide && !sinId) || !media.pieza || s.standby || p.visible === false)
         return {estado:"conectado", pantalla:id, edad:f.age_seconds};
-      return {estado:"emitiendo", pantalla:id, edad:f.age_seconds, titulo:titulo(s.playing.title),
-        ...inventario(s.playing.playlist ?? s.playlist), ...previo(s.playing.id, s.playing.kind, f.age_seconds)};
+      return {estado:"emitiendo", pantalla:id, edad:f.age_seconds, titulo:titulo(p.title),
+        ...inventario(p.playlist ?? s.playlist), ...media};
     }
     if (s?.online !== true || !Number.isFinite(s.age_s) || s.age_s < 0 || s.age_s > 170) continue;
     return { estado: s.playing ? "emitiendo" : "conectado", pantalla: id, titulo: titulo(s.playing?.title), edad:s.age_s, ...inventario(s.playing?.playlist??s.playlist),

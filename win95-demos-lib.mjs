@@ -122,6 +122,18 @@ export const DEMOS = Object.freeze([
     url: '/windows95/demo-contenido-autonomo.html',
     ico: 'demoAuto',
   }),
+  // Carlos 18-dic-2026 (t249u, desde AdmiraNeXT04): «guárdame la demo de PortAventuraNeXT de este AdmiraNeXT04 en Demo
+  // y que automáticamente abra el navegador partido en el segundo monitor con la segmentación de calle y el mapa 3D sincronizado».
+  // Entrada propia en Demos (no dentro de Demo Zapatillas): al lanzarla abre su ventana y pide al puente del AdmiraNeXT04
+  // (/api/win95/setup-derecha-04, cola admiranext04-win95-setup-derecha) dejar Firefox maximizado en el segundo monitor
+  // (el derecho, primario) con vista dividida: Xtore a la izquierda y el mapa 3D de PortAventuraNeXT a la derecha.
+  Object.freeze({
+    id: 'portaventuranext-04',
+    label: 'PortAventuraNeXT (AdmiraNeXT04)',
+    url: null,
+    action: 'demo-portaventuranext-04',
+    ico: 'demoPan',
+  }),
 ]);
 
 /**
@@ -164,6 +176,7 @@ export function demoById(id) {
 const ALIAS_DEMO = Object.freeze({
   admiranext: ['admira next', 'admira'],
   portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],
+  'portaventuranext-04': ['portaventura next admiranext04', 'portaventura next admiranext 04', 'portaventura next 04', 'portaventuranext admiranext04', 'portaventura next del admiranext04'],
   'tienda-stranger-things': ['tienda virtual stranger things', 'tienda stranger things', 'stranger things', 'tienda virtual'],
   'xtore-segmentado': ['zapatillas', 'xtore'],
   callaocitylights: ['callao', 'callao city lights', 'plaza del callao'],

@@ -3713,7 +3713,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <b>Gemelo digital</b>
         <button class="btn vg-maq on" id="vg01" data-clave="01" type="button">AdmiraNeXT01</button>
         <button class="btn vg-maq" id="vg05" data-clave="05" type="button">AdmiraNeXT05</button>
-        <button class="btn" id="vgReal" type="button" title="Quita la vista previa y enseña lo que tiene la máquina">Ver real</button>
+        <button class="btn" id="vgReal" type="button" aria-pressed="false" title="Abre o cierra la ventana «Ver real» (movible) con la cámara del equipo de la pestaña activa, y quita la vista previa para enseñar lo que tiene la máquina">Ver real</button>
         <a class="vg-abrir" id="vgAbrir" href="https://www.ainimation.studio/digital-twins/" target="_blank" rel="noopener">abrir ↗</a>
       </div>
       <iframe id="vgFrame" title="Gemelo digital AdmiraNeXT (ainimation.studio)" loading="lazy" allow="autoplay; fullscreen" referrerpolicy="origin"></iframe>
@@ -3722,6 +3722,29 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="vd-imp" id="imPanel" style="display:none" aria-label="AdmiraStudio Importer"></div></div>
     </div></div>
   </div>
+  <!-- Ver real (Carlos 18-dic-2026): ventana Win95 movible con la cámara (ojos remotos) del equipo de la pestaña activa del Gemelo digital. -->
+  <div id="verreal" class="win dlg" style="left:380px;top:70px;width:440px;height:360px;display:none" aria-label="Ver real">
+    <div class="tb"><span data-ico="demoVent"></span><span class="t" id="vrTitulo">Ver real · AdmiraNeXT05</span><span class="x" data-min="verreal">_</span><span class="x" data-max="verreal" title="Maximizar / restaurar">□</span><span class="x gap" data-close="verreal">×</span></div>
+    <div class="body vr-body">
+      <div class="vr-vista" id="vrCam"><img id="vrImg" alt="Ojos remotos: webcam del equipo mirando los ventiladores" hidden><div class="vr-aviso" id="vrAviso">Conectando con la cámara…</div></div>
+      <div class="vr-vista vr-minis" id="vrMinis" hidden></div>
+      <div class="vr-pie"><span id="vrEstado" role="status">Ver real</span><button class="btn" id="vrConectar" type="button" hidden>Conectar</button></div>
+    </div>
+  </div>
+  <style>
+  #verreal .vr-body{display:flex;flex-direction:column;height:calc(100% - 22px);box-sizing:border-box;padding:3px;background:#000;gap:3px}
+  #verreal .vr-vista{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#05070d;overflow:hidden}
+  #verreal .vr-vista[hidden]{display:none!important}
+  #verreal #vrImg{width:100%;height:100%;object-fit:contain;display:block}
+  #verreal #vrImg[hidden]{display:none!important}
+  #verreal .vr-aviso{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:#cfe3ff;font:12px/1.4 'MS Sans Serif',Tahoma,sans-serif}
+  #verreal .vr-aviso[hidden]{display:none!important}
+  #verreal .vr-minis{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;align-content:center}
+  #verreal .vr-minis figure{margin:0;display:flex;flex-direction:column;align-items:center;color:#cfe3ff;font:11px Tahoma,sans-serif}
+  #verreal .vr-minis img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#111}
+  #verreal .vr-pie{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:#c0c0c0;padding:2px 4px;font:11px 'MS Sans Serif',Tahoma,sans-serif;color:#000}
+  #verreal .vr-pie span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  </style>
   <div id="convw" class="win dlg" style="left:6px;top:6px;width:628px;height:440px;display:none" aria-label="Conversaciones">
     <div class="tb"><span data-ico="folder"></span><span class="t">Conversaciones · Presentación PortAventuraNeXT</span><span class="x" data-min="convw">_</span><span class="x gap" data-close="convw">×</span></div>
     <div class="body">
@@ -15202,7 +15225,121 @@ function vgSync(real){
   var L=ueLib(), f=qs('#vgFrame'); if(!VG.abierto||!L||!f||!f.contentWindow) return;
   try{ f.contentWindow.postMessage(L.mensajeGemelo(VG.clave,real?null:vgEscena(VG.clave),vgEtiqueta()),L.ORIGEN_GEMELO); }catch(_){}
 }
-function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); if(VG.abierto) ueAlinearGemelo(VG.clave); vgSync(); }
+/* ── Ver real (Carlos 18-dic-2026): «se ha perdido la funcionalidad de Ver real (que era una ventana popup movible con la cam
+   del equipo, en este caso del 05)». Ver real abre o cierra una ventana Win95 propia, movible por su barra, redimensionable y
+   con minimizar, maximizar y cerrar, que enseña en directo la cámara (ojos remotos) del equipo de la pestaña activa del Gemelo
+   digital (AdmiraNeXT05 o AdmiraNeXT01). El 05 tiene webcam mirando los ventiladores (GET ojos.jpg de su API en admira.store,
+   con el pase «consejo» que ya usa la demo); el 01 no tiene cámara en su Monitor en directo, así que se enseñan los previos de
+   sus 7 ventiladores, rotulados como lo que son. Sigue quitando la vista previa del gemelo (vgSync(true)). ── */
+var VR={abierto:false,wired:false,timer:null,clave:'05',url:null,seq:0};
+var VR_CADA_MS=3000;
+function vrApi(clave){ return 'https://www.admira.store/supercomputer/'+(clave==='05'?'pc-cocina/':'')+'api'; }
+function vrMaquina(){ return VG.clave==='05'?'05':'01'; }
+function vrPaseValido(){ return !!(VD.pase&&VD.exp*1000>Date.now()+5000); }
+function vrEstado(t){ var s=qs('#vrEstado'); if(s) s.textContent=t||''; }
+function vrHora(t){ return new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function vrPintarTitulo(){
+  var nom='AdmiraNeXT'+VR.clave, t=qs('#vrTitulo'); if(t) t.textContent='Ver real · '+nom;
+  var w=qs('#verreal'); if(w) w.setAttribute('aria-label','Ver real · '+nom);
+  var b=qs('#vgReal'); if(b) b.setAttribute('aria-pressed',VR.abierto?'true':'false');
+  var tk=TASKS.verreal; if(tk&&VR.abierto){ var lb=tk.el&&tk.el.querySelector?tk.el.querySelector('.tl, span'):null; if(lb) lb.textContent='Ver real · '+nom; }
+}
+function vrAviso(txt){ var a=qs('#vrAviso'); if(!a) return; a.hidden=!txt; a.textContent=txt||''; }
+function vrConectar(on){ var c=qs('#vrConectar'); if(c) c.hidden=!on; }
+function vrVista(minis){ var cam=qs('#vrCam'), m=qs('#vrMinis'); if(cam) cam.hidden=!!minis; if(m) m.hidden=!minis; }
+function vrPedirPase(){
+  vrEstado('Pidiendo el pase de admira.store…');
+  return vdPase().then(function(){ vrConectar(false); vrTick(); },function(e){
+    vrConectar(true); vrAviso('Sin la cámara del AdmiraNeXT05: '+((e&&e.message)||e)+'.'); vrEstado('Pulsa «Conectar» para ver la cámara.');
+  });
+}
+function vrCamara05(seq){
+  vrVista(false);
+  if(!vrPaseValido()){
+    var img0=qs('#vrImg'); if(img0) img0.hidden=true;
+    vrConectar(true); vrAviso('La cámara del AdmiraNeXT05 pide el pase de admira.store.'); vrEstado('Pulsa «Conectar» para ver la cámara.');
+    return Promise.resolve();
+  }
+  return fetch(vrApi('05')+'/ojos.jpg?t='+Date.now(),{cache:'no-store',headers:{Authorization:'Bearer '+VD.pase}}).then(function(r){
+    if(seq!==VR.seq||!VR.abierto) return;
+    if(r.status===401){ VD.pase=''; var i0=qs('#vrImg'); if(i0) i0.hidden=true; vrConectar(true); vrAviso('El pase de admira.store caducó.'); vrEstado('Pulsa «Conectar» para ver la cámara.'); return; }
+    if(!r.ok){ vrAviso('Sin señal de la webcam del AdmiraNeXT05 (HTTP '+r.status+').'); vrEstado('Sin señal de la cámara · '+vrHora(Date.now())); return; }
+    var at=Number(r.headers.get('x-ojos-at'))||0, edad=Number(r.headers.get('x-ojos-edad'));
+    return r.blob().then(function(b){
+      if(seq!==VR.seq||!VR.abierto) return;
+      var u=URL.createObjectURL(b), img=qs('#vrImg');
+      if(img){ img.src=u; img.hidden=false; }
+      if(VR.url) URL.revokeObjectURL(VR.url); VR.url=u;
+      vrAviso(''); vrConectar(false);
+      var cuando=at&&Number.isFinite(edad)?Date.now()-edad:(at||Date.now());
+      var viejo=Date.now()-cuando>20000;
+      vrEstado('Webcam del AdmiraNeXT05 mirando los ventiladores · fotograma de las '+vrHora(cuando)+(viejo?' · sin foto nueva desde entonces':''));
+    });
+  },function(){ if(seq===VR.seq) { vrAviso('No se pudo leer la cámara del AdmiraNeXT05.'); vrEstado('Sin conexión con la cámara'); } });
+}
+function vrMiniaturas(seq){
+  vrVista(true); vrConectar(false);
+  var box=qs('#vrMinis'); if(!box) return;
+  if(!box.childElementCount){
+    for(var n=1;n<=7;n++){ var f=document.createElement('figure'), im=document.createElement('img'), b=document.createElement('b'); im.alt='Ventilador '+n; im.setAttribute('data-n',String(n)); b.textContent=String(n); f.appendChild(im); f.appendChild(b); box.appendChild(f); }
+  }
+  var api=vrApi(VR.clave), clave=VR.clave, t=Date.now(), ok=0, pend=7;
+  qsa('img',box).forEach(function(im){
+    var probe=new Image(); probe.crossOrigin='anonymous';
+    probe.onload=function(){ im.src=probe.src; ok++; if(!--pend) fin(); };
+    probe.onerror=function(){ if(!--pend) fin(); };
+    probe.src=api+'/miniatura/'+im.getAttribute('data-n')+'.jpg?t='+t;
+  });
+  function fin(){
+    if(seq!==VR.seq||!VR.abierto) return;
+    vrEstado(ok>=4?('AdmiraNeXT'+clave+' · previos de los 7 ventiladores'+(clave==='01'?' (el Monitor en directo del 01 no tiene cámara)':'')+' · '+vrHora(Date.now())):('Sin señal de los ventiladores del AdmiraNeXT'+clave));
+  }
+}
+function vrTick(){
+  if(!VR.abierto) return;
+  var antes=VR.clave; VR.clave=vrMaquina();
+  if(antes!==VR.clave) VR.seq++;
+  vrPintarTitulo();
+  var seq=VR.seq;
+  if(VR.clave==='05') vrCamara05(seq); else vrMiniaturas(seq);
+}
+function vrCablear(){
+  if(VR.wired) return; var w=qs('#verreal'); if(!w) return; VR.wired=true;
+  qs('[data-close="verreal"]',w).addEventListener('click',vrCerrar);
+  var mn=qs('[data-min="verreal"]',w); if(mn) mn.addEventListener('click',function(){ minimize('verreal'); });
+  /* El maximizar (□) lo cablea wireWinChrome() al arrancar, como en Demo Ventiladores (#932): no se añade otro listener. */
+  makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#vrConectar',w).addEventListener('click',function(){ vrPedirPase(); });
+}
+function vrAbrir(){
+  var w=qs('#verreal'); if(!w) return;
+  vrCablear();
+  VR.abierto=true; VR.clave=vrMaquina(); VR.seq++;
+  w.style.display='block';
+  if(TASKS.verreal&&TASKS.verreal.min) toggleTask('verreal');
+  addTask('verreal','Ver real · AdmiraNeXT'+VR.clave,'demoVent',[w]); focusWin(w);
+  vrPintarTitulo();
+  /* El pase se pide dentro del clic de «Ver real» para que el navegador no bloquee la ventana de admira.store. */
+  if(VR.clave==='05'&&!vrPaseValido()){ vrVista(false); vrAviso('Conectando con la cámara del AdmiraNeXT05…'); vrPedirPase(); }
+  else vrTick();
+  if(VR.timer) clearInterval(VR.timer);
+  VR.timer=setInterval(vrTick,VR_CADA_MS);
+}
+function vrCerrar(){
+  var w=qs('#verreal'); if(!w) return;
+  VR.abierto=false; VR.seq++;
+  if(VR.timer){ clearInterval(VR.timer); VR.timer=null; }
+  w.style.display='none'; removeTask('verreal');
+  var img=qs('#vrImg'); if(img){ img.hidden=true; img.removeAttribute('src'); }
+  if(VR.url){ URL.revokeObjectURL(VR.url); VR.url=null; }
+  vrPintarTitulo();
+}
+function vrToggle(){
+  var w=qs('#verreal'); if(!w) return;
+  if(VR.abierto) vrCerrar(); else vrAbrir();
+}
+function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); if(VG.abierto) ueAlinearGemelo(VG.clave); vgSync(); if(VR.abierto) vrTick(); }
 function vgToggle(forzar){
   VG.abierto=(forzar===undefined)?!VG.abierto:!!forzar; vgGuardar();
   var p=qs('#vgPanel'), b=qs('#vgVer');
@@ -15368,7 +15505,8 @@ function vdCablear(){
   qs('#vgVer').addEventListener('click',function(){ vgToggle(); });
   qs('#imVer').addEventListener('click',function(){ imToggle(); });
   qsa('.vg-maq',w).forEach(function(b){ b.addEventListener('click',function(){ vgElegir(b.getAttribute('data-clave')); }); });
-  qs('#vgReal').addEventListener('click',function(){ vgSync(true); });
+  qs('#vgReal').addEventListener('click',function(){ vgSync(true); vrToggle(); });
+  vrCablear();
   window.addEventListener('message',vgMensaje);
   vtCablear(); viCablear(); ueCablear(); vsCablear();
   document.addEventListener('keydown',function(e){
@@ -16380,7 +16518,7 @@ function closePresentacion(){
   w.style.display='none'; removeTask('presw');
 }
 window.Win95PresentacionAbrir=openPresentacion;
-function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); }
+function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); if(typeof VR!=='undefined'&&VR.abierto) vrCerrar(); }
 var SP={timer:null,antes:null,cableado:false};
 function spLib(){ return window.Win95SincroPhilips; }
 function spCablear(){

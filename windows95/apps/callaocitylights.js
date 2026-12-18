@@ -12,7 +12,7 @@
   apps.callaoCityLights = function (openWindow, width, height) {
     if (stopPrevious) stopPrevious();
     var body = '<div class="cc-tools" role="group" aria-label="Vistas de Callao">' +
-      '<button class="btn cc-play" type="button" aria-pressed="false">▶ Pase</button>' +
+      '<button class="btn cc-play" type="button" aria-pressed="false">▶ Fotos</button>' +
       '<select aria-label="Fachada">' + views.map(function (v, i) {
         return '<option value="' + i + '">' + (i + 1) + '. ' + v[1] + '</option>';
       }).join('') + '</select>' +
@@ -21,9 +21,10 @@
       '<div class="cc-photo"><img draggable="false" alt=""><span>VISTA PREVIA</span></div>' +
       '<div class="cc-info"><b></b><span></span></div>' +
       '<div class="cc-launch"><strong>Unreal · AdmiraNeXT01</strong>' +
+      '<a class="btn cc-guide" href="callaocitylights://guia/">Pase guiado de 90 segundos</a>' +
       '<a class="btn" href="callaocitylights://visita/">Recorrido 3D</a>' +
       '<a class="btn" href="callaocitylights://fnac/">Fnac en directo</a></div>' +
-      '<div class="cc-status" role="status">En el equipo de la sala, pulsa T para el recorrido, 3 para Fnac e I para ver las etiquetas.</div>';
+      '<div class="cc-status" role="status">El pase guiado recorre las nueve pantallas y vuelve a la plaza. Pulsa G para interrumpirlo o Esc para salir.</div>';
     var win = openWindow('callaocitylights', 'CallaoCityLights', 'callaocitylights',
       Math.max(4, (width - 804) / 2), Math.max(4, (height - 604) / 2), 804, 604, body);
     var find = function (q) { return win.querySelector(q); };
@@ -42,7 +43,7 @@
       clearInterval(timer);
       timer = null;
       play.setAttribute('aria-pressed', 'false');
-      play.textContent = '▶ Pase';
+      play.textContent = '▶ Fotos';
     }
     stopPrevious = stop;
     play.onclick = function () {
@@ -61,7 +62,9 @@
     win.querySelectorAll('.cc-launch a').forEach(function (a) {
       a.addEventListener('click', function () {
         stop();
-        find('.cc-status').textContent = 'Si el navegador lo solicita, elige Abrir CallaoCityLights. En Unreal pulsa T para el recorrido o 3 para Fnac.';
+        find('.cc-status').textContent = 'Si el navegador lo solicita, elige Abrir CallaoCityLights. ' +
+          (a.classList.contains('cc-guide') ? 'El pase empieza solo. G vuelve a la plaza y Esc cierra la demo.'
+            : 'En Unreal pulsa T para el recorrido o 3 para Fnac.');
       });
     });
     draw(0);

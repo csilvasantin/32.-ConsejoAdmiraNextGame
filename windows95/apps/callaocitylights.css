@@ -20,3 +20,14 @@
 #callaocitylights .cc-launch strong{margin-right:auto}
 #callaocitylights .cc-launch a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px;height:27px;font-weight:bold}
 #callaocitylights .cc-status{border:1px inset #eee;padding:2px 6px;line-height:15px;font-size:11px}
+#callaocitylights .cc-launch .cc-guide{outline:1px solid #000;margin:0 2px;gap:7px;min-width:max-content}
+#callaocitylights .cc-guide::before{content:"";border-left:8px solid #000080;border-top:5px solid transparent;border-bottom:5px solid transparent}
+#callaocitylights .cc-launch .cc-guide:focus-visible{outline:2px solid #000080;outline-offset:1px}
+#callaocitylights .cc-launch{container-type:inline-size}
+@container (max-width:590px){
+  #callaocitylights .cc-launch strong{flex-basis:100%}
+  #callaocitylights .cc-launch a{flex-grow:1}
+}
+@container (max-width:450px){
+  #callaocitylights .cc-launch .cc-guide{flex-basis:100%;min-width:0;height:auto;min-height:28px;text-align:center}
+}

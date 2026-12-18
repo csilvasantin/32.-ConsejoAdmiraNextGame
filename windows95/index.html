@@ -15202,13 +15202,14 @@ function vgSync(real){
   var L=ueLib(), f=qs('#vgFrame'); if(!VG.abierto||!L||!f||!f.contentWindow) return;
   try{ f.contentWindow.postMessage(L.mensajeGemelo(VG.clave,real?null:vgEscena(VG.clave),vgEtiqueta()),L.ORIGEN_GEMELO); }catch(_){}
 }
-function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); vgSync(); }
+function vgElegir(clave){ VG.clave=clave==='05'?'05':'01'; vgGuardar(); vgCargar(); if(VG.abierto) ueAlinearGemelo(VG.clave); vgSync(); }
 function vgToggle(forzar){
   VG.abierto=(forzar===undefined)?!VG.abierto:!!forzar; vgGuardar();
   var p=qs('#vgPanel'), b=qs('#vgVer');
   if(p) p.style.display=VG.abierto?'flex':'none';
   if(b){ b.setAttribute('aria-pressed',VG.abierto?'true':'false'); b.textContent=VG.abierto?'Gemelo digital ◂':'Gemelo digital ▸'; }
-  if(VG.abierto&&VD.modo==='entreno'&&UE.maquinaClave) VG.clave=UE.maquinaClave;
+  /* Al abrir el gemelo se respeta la máquina que muestra y «Ventiladores de» se alinea con ella (Carlos 18-dic-2026). */
+  if(VG.abierto&&VD.modo==='entreno') ueAlinearGemelo(VG.clave);
   vdSideLayout();
   if(VG.abierto){ vgCargar(); vgSync(); }
 }
@@ -15401,7 +15402,7 @@ function vdModoAplicar(){
   var pc=qs('#vdPanelConsejo'), pe=qs('#vdPanelEntreno'); if(pc) pc.style.display=m==='consejo'?'':'none'; if(pe) pe.style.display=m==='entreno'?'':'none';
   var lr=qs('#ueLeer'); if(lr) lr.style.display=m==='entreno'?'':'none';
   var w=qs('#ventdemo'); if(w) w.classList.toggle('vd-entreno',m==='entreno');
-  if(m==='entreno'){ ueRellenarConsejeros(); ueIniciar(); uePintar(); if(VG.abierto&&UE.maquinaClave&&VG.clave!==UE.maquinaClave){ VG.clave=UE.maquinaClave; vgCargar(); } } else { uePararRotacion(); }
+  if(m==='entreno'){ ueRellenarConsejeros(); ueIniciar(); uePintar(); if(VG.abierto) ueAlinearGemelo(VG.clave); } else { uePararRotacion(); }
   vtPintar(); vgSync();
 }
 function vdSetModo(modo){
@@ -15432,6 +15433,15 @@ function ueStatus(t){ vdStatus(t); }
 function ueGuardado(){ try{ return JSON.parse(localStorage.getItem(ueLib().CLAVE_CONSEJERO)||'null')||{}; }catch(_){ return {}; } }
 function ueGuardar(){ try{ localStorage.setItem(ueLib().CLAVE_CONSEJERO,JSON.stringify({persona:UE.consejero&&UE.consejero.persona,maquina:UE.maquinaClave,ventilador:UE.ventilador})); }catch(_){} }
 function ueMaquinaObj(){ var L=ueLib(); return L.maquinaDe(UE.consejero,UE.maquinaClave); }
+/* Gemelo digital abierto (Carlos 18-dic-2026): su máquina es el destino por defecto de Entreno; elegir consejero no la cambia. */
+function ueGemeloDestino(){ var L=ueLib(); if(!L||typeof L.maquinaGemeloAbierto!=='function') return null; return L.maquinaGemeloAbierto({abierto:VG.abierto,clave:VG.clave}); }
+function ueAlinearGemelo(clave){
+  if(!UE.consejero||VD.modo!=='entreno') return;
+  clave=clave==='05'?'05':'01';
+  if(UE.maquinaClave===clave) return;
+  UE.maquinaClave=clave; var s2=qs('#ueMaquina'); if(s2) s2.value=clave; ueGuardar(); uePintar();
+  ueStatus('Destino: ventiladores de '+ueMaquinaObj().nombre+' (el gemelo digital abierto). Se envía al pulsar Activar.');
+}
 /* Fichas de entreno (Carlos 14-dic-2026): contenido de los otros 6 ventiladores. */
 function ueContenidoLeido(){ var L=ueLib(); try{ return localStorage.getItem(L.CLAVE_CONTENIDO); }catch(_){ return null; } }
 function ueNVideos(){ return UE.resultado&&UE.resultado.ok!==false?UE.piezas.length:null; }
@@ -15472,13 +15482,17 @@ function ueElegir(persona,maquina,ventilador){
   var L=ueLib(); if(!L) return;
   if(UE.consejero&&UE.consejero.persona!==persona) uaParar();
   UE.consejero=L.consejeroEntreno(persona);
-  UE.maquinaClave=maquina||L.maquinaDe(UE.consejero).clave;
+  /* Con el gemelo digital abierto manda su máquina (Carlos 18-dic-2026); si no, la pedida o la del grupo del consejero. */
+  var gem=ueGemeloDestino();
+  var manual=(maquina==='01'||maquina==='05')&&(arguments.length>3&&arguments[3]===true);
+  UE.maquinaClave=manual?maquina:(gem||maquina||L.maquinaDe(UE.consejero).clave);
   if(ventilador!==undefined) UE.ventilador=L.ventiladorValido(ventilador);
   var s1=qs('#ueConsejero'); if(s1) s1.value=UE.consejero.persona;
   var s2=qs('#ueMaquina'); if(s2) s2.value=UE.maquinaClave;
   var t=qs('#ueTag'); if(t) t.textContent='#'+UE.consejero.hashtag;
   UE.ronda=0; ueGuardar(); uePintar(); vtPintar();
-  if(VD.modo==='entreno'&&VG.abierto&&VG.clave!==UE.maquinaClave){ VG.clave=UE.maquinaClave; vgGuardar(); vgCargar(); }
+  /* El gemelo abierto no se cambia al elegir consejero (Carlos 18-dic-2026). Si se elige a mano otra máquina en «Ventiladores de», el gemelo la sigue. */
+  if(VD.modo==='entreno'&&manual&&VG.abierto&&VG.clave!==maquina){ VG.clave=maquina; vgGuardar(); vgCargar(); }
   vgSync();
   if(ueEsFichas()){ uePintarContenido(); ueStatus(ueLib().textoFichas(UE.consejero,UE.ventilador)+' Se envía al pulsar Activar.'); ueLeer(true); }
   else ueLeer();
@@ -15717,7 +15731,7 @@ function ueCablear(){
   if(UE.wired) return; UE.wired=true;
   qs('#ueLeer').addEventListener('click',ueLeer);
   qs('#ueConsejero').addEventListener('change',function(){ var c=ueLib().consejeroEntreno(this.value); ueElegir(c.persona,null); });
-  qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value); });
+  qs('#ueMaquina').addEventListener('change',function(){ ueElegir(UE.consejero.persona,this.value,undefined,true); });
   qsa('#ueContenido .btn').forEach(function(b){ b.addEventListener('click',function(){ ueElegirContenido(b.getAttribute('data-contenido')); }); });
   window.addEventListener('win95-demo-entreno-ready',function(){ ueRellenarConsejeros(); ueIniciar(); vdModoAplicar(); });
 }
@@ -19705,7 +19719,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261216-previos';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261218-gemelo-destino';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>

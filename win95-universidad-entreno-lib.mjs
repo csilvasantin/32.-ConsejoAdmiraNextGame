@@ -62,6 +62,18 @@ export function maquinaDe(consejero, clave) {
 }
 
 /** Ventiladores del consejero: 1 (principal) por defecto, o cualquiera de los 7 (Carlos 10-dic-2026). */
+/* Destino de «Ventiladores de» en Entreno (Carlos, 18-dic-2026): si el panel Gemelo digital está abierto en AdmiraNeXT01 o 05,
+   esa máquina es el destino por defecto y cambiar de consejero NO la mueve. Sin gemelo abierto (o sin máquina de gemelo válida)
+   se respeta la máquina pedida o, si no hay, la del grupo del consejero (Leyendas → 01, Coetáneos → 05). */
+export function maquinaGemeloAbierto(gemelo) {
+  return gemelo && gemelo.abierto && (gemelo.clave === '01' || gemelo.clave === '05') ? gemelo.clave : null;
+}
+export function maquinaDestinoEntreno(consejero, pedida, gemelo) {
+  const g = maquinaGemeloAbierto(gemelo);
+  if (g) return g;
+  return maquinaDe(consejero, pedida === '01' || pedida === '05' ? pedida : null).clave;
+}
+
 export const VENTILADORES = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
 export function ventiladorValido(n) { const v = Math.trunc(Number(n)); return v >= 1 && v <= 7 ? v : PRINCIPAL; }
 

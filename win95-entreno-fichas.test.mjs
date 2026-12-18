@@ -48,6 +48,6 @@ test('ventana: selector «En los otros 6» con Fichas de entreno / Vídeos #hash
   assert.match(html, /id="ueContenido"/);
   assert.match(html, /data-contenido="fichas"/);
   assert.match(html, /data-contenido="videos"/);
-  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261216-previos/); // 16-dic-2026: «Aprende» y Universidad › Entrenos (win95-consejero-aprende.test.mjs)
+  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261218-gemelo-destino/); // 16-dic-2026: «Aprende» y Universidad › Entrenos (win95-consejero-aprende.test.mjs)
   assert.match(html, /L\.escenaFichas\(m,UE\.consejero/);
 });

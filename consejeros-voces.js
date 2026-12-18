@@ -159,6 +159,8 @@
   var FEMENINAS = ["monica", "paulina", "elvira", "laura", "helena", "ximena", "dalia", "elena", "salome",
     "paloma", "catalina", "sabina", "shelley", "sandy", "flo", "grandma", "marisol",
     "lucia", "conchita", "penelope", "mia", "lupe", "abril", "irene", "estrella", "triz", "vera",
+    // catalán (voz del navegador en el idioma «ca»): Windows «Microsoft Herena», macOS/iOS «Montserrat»
+    "herena", "montserrat",
     // inglés (voz del navegador en el idioma «en»)
     "samantha", "victoria", "karen", "moira", "tessa", "fiona", "zira", "hazel", "susan", "allison", "ava", "serena",
     "kate", "libby", "sonia", "jenny", "aria", "female"];
@@ -436,13 +438,14 @@
     return out;
   }
 
-  // ── Idioma de los consejeros (es / en) ─────────────────────────────────────
-  var IDIOMAS = ["es", "en"];
+  // ── Idioma de los consejeros (es / ca / en) ────────────────────────────────
+  // Catalán (Carlos 18-dic-2026 10:43, pt551u): «podemos añadir el catalan en los consejeros».
+  var IDIOMAS = ["es", "ca", "en"];
   var idiomaMem = "";            // último idioma anunciado por el evento admira:idioma (por si localStorage no está disponible)
   var idiomaListeners = [];
   function idiomaValido(v) {
     v = String(v == null ? "" : v).toLowerCase().trim();
-    return /^en([-_]|$)/.test(v) ? "en" : /^es([-_]|$)/.test(v) ? "es" : "";
+    return /^en([-_]|$)/.test(v) ? "en" : /^ca([-_]|$)/.test(v) ? "ca" : /^es([-_]|$)/.test(v) ? "es" : "";
   }
   function idiomaUrl() {
     try {
@@ -455,7 +458,8 @@
   function langDe(opts) {
     var ex = opts && opts.lang, v = idiomaValido(ex);
     if (ex && v) return String(ex);
-    return idioma() === "en" ? "en-US" : "es-ES";
+    var i = idioma();
+    return i === "en" ? "en-US" : i === "ca" ? "ca-ES" : "es-ES";
   }
   function alCambiarIdioma(ev) {
     var d = ev && ev.detail, v = idiomaValido(d && d.idioma);
@@ -495,6 +499,26 @@
       if (CASTING[i].genero === g) orden++;
     }
     return mejores[orden % mejores.length];
+  }
+
+  // Voz del navegador en catalán: solo voces ca-* (Windows: «Microsoft Herena»; macOS/iOS: «Montserrat»).
+  // Grok TTS (xAI) no tiene catalán entre sus idiomas, así que en catalán se usa siempre la voz del navegador.
+  function vozCatalana(p) {
+    var ca = (voices || []).filter(function (v) { return /^ca([-_]|$)/i.test(v.lang || ""); });
+    if (!ca.length) return null;
+    var g = p && p.genero ? p.genero : "";
+    if (p && p.slug === "mira-murati") g = "f";
+    var mismo = g ? ca.filter(function (v) { return generoDe(v) === g; }) : [];
+    var pool = mismo.length ? mismo : (g === "f" && p && p.slug === "mira-murati" ? [] : ca.filter(function (v) { return !generoDe(v); }));
+    if (!pool.length && g !== "f") pool = ca;   // consejero: si solo hay una voz catalana femenina (p. ej. Herena), la usa antes que quedarse sin voz
+    if (!pool.length) return null;
+    pool = pool.slice().sort(function (a, b) { return (/natural|enhanced|premium|neural/.test(plain(a.name)) ? 0 : 1) - (/natural|enhanced|premium|neural/.test(plain(b.name)) ? 0 : 1) || (a.name < b.name ? -1 : 1); });
+    var orden = 0;
+    for (var i = 0; i < CASTING.length; i++) {
+      if (CASTING[i].slug === (p && p.slug)) break;
+      if (CASTING[i].genero === g) orden++;
+    }
+    return pool[orden % pool.length];
   }
 
   // ── Modo de voz Real / Robot ───────────────────────────────────────────────
@@ -627,10 +651,11 @@
     var p = profile(persona);
     if (!synth || !root.SpeechSynthesisUtterance) { if (opts.onerror) opts.onerror(new Error("sin síntesis de voz")); return false; }
     var trozos = chunks(text, opts.max);
-    var lang = langDe(opts), enIngles = /^en/i.test(lang);
+    var lang = langDe(opts), enIngles = /^en/i.test(lang), enCatalan = /^ca/i.test(lang);
     var vozEn = enIngles ? vozInglesa(p) : null;
+    var vozCa = enCatalan ? vozCatalana(p) : null;
     // En inglés basta con el idioma: si no hay voz inglesa concreta, u.voice queda vacía y el navegador elige por u.lang.
-    if (!p || (!enIngles && !p.voice) || !trozos.length) {
+    if (!p || (enCatalan ? !vozCa : (!enIngles && !p.voice)) || !trozos.length) {
       if (opts.onerror) opts.onerror(new Error("sin voz del consejero"));
       return false;
     }
@@ -650,8 +675,8 @@
       for (k = 0; k < i; k++) offset += trozos[k].length + 1;
       i++;
       var u = new root.SpeechSynthesisUtterance(trozo);
-      u.voice = enIngles ? vozEn : p.voice;
-      u.lang = enIngles ? (vozEn && vozEn.lang) || lang : (p.lang || "es-ES");
+      u.voice = enCatalan ? vozCa : enIngles ? vozEn : p.voice;
+      u.lang = enCatalan ? ((vozCa && vozCa.lang) || "ca-ES") : enIngles ? (vozEn && vozEn.lang) || lang : (p.lang || "es-ES");
       u.rate = p.rate; u.pitch = p.pitch;
       if (opts.volume != null) u.volume = opts.volume;
       u.onstart = function () { if (!started) { started = true; if (opts.onstart) opts.onstart(p, { motor: "navegador" }); } };
@@ -686,7 +711,8 @@
     opts.lang = langDe(o0);   // el idioma se fija una vez por locución (opts.lang explícito o el ajuste del consejo)
     var c0 = casting(persona);
     var modo = modoValido(opts.modo) || modoDe(c0 ? c0.persona : persona);
-    var usaGrok = modo !== "robot" && puedeGrok();
+    var enCatalan = /^ca/i.test(opts.lang || "");   // catalán: Grok TTS no lo soporta → voz del navegador
+    var usaGrok = modo !== "robot" && puedeGrok() && !enCatalan;
     var trozos = chunks(text, opts.max || (usaGrok ? 1200 : 220));
     if (!trozos.length) {
       if (opts.onerror) opts.onerror(new Error("texto vacío"));
@@ -761,7 +787,12 @@
     sharedOverrides: function () { return JSON.parse(JSON.stringify(shared)); },
     portadaOn: portadaOn, setPortada: setPortada, chunks: chunks, generoDe: generoDe,
     esMira: esMira, esVozFemenina: vozFemeninaEs,
-    puedeHablar: function (persona) {
+    puedeHablar: function (persona, opts) {
+      // Idioma pedido (opts.lang) o el ajuste del consejo. En catalán solo cuenta una voz catalana del navegador.
+      if (idiomaValido(opts && opts.lang ? opts.lang : "") === "ca" || (!(opts && opts.lang) && idioma() === "ca")) {
+        if (!casting(persona)) return false;
+        return !!vozCatalana(profile(persona) || casting(persona));
+      }
       if (!casting(persona)) return false;
       var grok = modoDe(persona) !== "robot" && puedeGrok();   // en modo Robot solo cuenta la voz del navegador
       if (casting(persona).slug === "mira-murati" && !(idioma() === "en" && !grok)) {
@@ -775,7 +806,7 @@
       return !!(p && p.voice);
     },
     motor: function (persona) { return persona ? motorDe(persona) : (modoGlobal() === "robot" ? "navegador" : (puedeGrok() ? "grok" : "navegador")); },
-    IDIOMAS: IDIOMAS, idioma: idioma, onIdioma: onIdioma, _vozInglesa: vozInglesa,
+    IDIOMAS: IDIOMAS, idioma: idioma, _vozCatalana: vozCatalana, onIdioma: onIdioma, _vozInglesa: vozInglesa,
     MODOS: MODOS, modoGlobal: modoGlobal, setModoGlobal: setModoGlobal, modoPropio: modoPropio, setModoDe: setModoDe,
     modoDe: modoDe, motorDe: motorDe, onModo: onModo,
     _instalarParadaAlSalir: instalarParadaAlSalir, _pararAlSalir: pararAlSalir,

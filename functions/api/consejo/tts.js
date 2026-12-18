@@ -113,6 +113,9 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   if (/^en(-|$)/i.test(lang)) lang = "en";
   else if (/^es-mx$/i.test(lang)) lang = "es-MX";
   else if (/^es(-|$)/i.test(lang)) lang = "es-ES";
+  // Catalán (Carlos 18-dic-2026, pt551u): xAI TTS no incluye el catalán entre sus idiomas; se responde 422 para que
+  // el cliente use la voz catalana del navegador (o solo texto) en vez de leer el catalán con pronunciación castellana.
+  if (/^ca(-|$)/i.test(lang)) return json({ ok: false, error: "catalán no disponible en Grok TTS", lang: "ca" }, 422, origin);
   const idioma = lang === "en" ? "en" : "es";   // lo que entiende el Mac
 
   // Candidatas por orden: clon activo (si lo hay) y la voz de serie. Los clones van a velocidad 1 (la velocidad de

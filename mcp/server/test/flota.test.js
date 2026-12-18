@@ -173,7 +173,7 @@ test('los nueve no principales están definidos, ningún principal se cuela y Ca
   const { CONSEJEROS_NEMOTRON, consejeroNemotron } = await import('../src/flota.js');
   assert.equal(CONSEJEROS_NEMOTRON.length, 9);
   for (const n of ['Musk', 'Elon', 'Huang', 'Jensen', 'Jobs', 'Steve', 'Wozniak', 'Woz', 'Neo', 'Cypher', 'Carlos', 'Silva', 'Carlos Silva', 'Ratti', 'carlo ratti', 'Cook', 'Tim Cook', 'Porat', 'Ruth Porat', 'Shotwell', 'Gwynne', '']) assert.equal(consejeroNemotron(n), null, n);
-  for (const n of ['Buffett', 'Rams', 'Schultz', 'Lasseter', 'Reynolds']) assert.ok(consejeroNemotron(n), n);
+  for (const n of ['Buffett', 'Rams', 'Lasseter', 'Reynolds']) assert.ok(consejeroNemotron(n), n);
 });
 
 test('encargo_estado devuelve el estado legible y la respuesta cuando está hecho', async () => {

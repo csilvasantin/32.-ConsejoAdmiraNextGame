@@ -44,10 +44,10 @@ async function cliente(env = ENV, peticiones = []) {
   return { client, server, peticiones };
 }
 
-test('los 14 consejeros (16 sillas, 2 vacantes) se listan sin red, con persona y ficha', () => {
+test('los 13 consejeros (16 sillas, 3 vacantes) se listan sin red, con persona y ficha', () => {
   assert.equal(CONSEJEROS.length, 8);
   const todos = consejeros();
-  assert.equal(todos.length, 14);
+  assert.equal(todos.length, 13);
   assert.ok(!todos.some((c) => /Cook|Porat|Shotwell/.test(c.persona)), 'bajas fuera');
   assert.equal(CONSEJEROS.find((c) => c.rol === 'COO').leyendas, null);
   assert.equal(CONSEJEROS.find((c) => c.rol === 'CFO').coetaneos, null);

@@ -7,13 +7,14 @@ import {
   referenciaCruzada, identidadCorrecta, pareceEspanol, transcriptPublico, SESION_TURNOS_MAX,
 } from './consejo-sesion-lib.mjs';
 
-test('16 sillas canónicas (2 vacantes): Murati COO, Carlos Silva CXO, sin Shotwell, Cook ni Porat', () => {
+test('16 sillas canónicas (3 vacantes): Murati COO, Carlos Silva CXO, sin Shotwell, Cook ni Porat', () => {
   const todos = listarConsejeros();
-  assert.equal(todos.length, 14);
+  assert.equal(todos.length, 13);
   assert.equal(listarConsejeros(null, { vacantes: true }).length, 16);
   assert.deepEqual(fichaDe('COO', 'leyendas'), { rol: 'COO', cargo: 'Chief Operations Officer', lado: 'racional', generacion: 'leyendas', persona: null, vacante: true, silla: null, ficha: null });
   assert.equal(fichaDe('CFO', 'coetaneos').vacante, true);
-  for (const n of ['Tim Cook', 'cook', 'Ruth Porat', 'porat', 'Gwynne Shotwell']) assert.equal(personaCanonica(n), null, n);
+  assert.equal(fichaDe('CXO', 'leyendas').vacante, true, 'CXO de Leyendas vacante (baja de Schultz, 18-dic-2026)');
+  for (const n of ['Tim Cook', 'cook', 'Ruth Porat', 'porat', 'Gwynne Shotwell', 'Howard Schultz', 'schultz']) assert.equal(personaCanonica(n), null, n);
   assert.ok(!todos.some((c) => /cook|porat/i.test(c.persona)));
   assert.equal(fichaDe('COO', 'coetaneos').persona, 'Mira Murati');
   assert.equal(fichaDe('CXO', 'coetaneos').persona, 'Carlos Silva');

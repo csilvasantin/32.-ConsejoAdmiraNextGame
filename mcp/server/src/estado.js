@@ -39,7 +39,6 @@ export const MESA = {
     { persona: 'Warren Buffett', rol: 'CFO', fuentes: [] },
     { persona: 'Walt Disney', rol: 'CCO', fuentes: [silla('Disney')], maquina_silla: SILLAS.Disney.maquina },
     { persona: 'Dieter Rams', rol: 'CDO', fuentes: [] },
-    { persona: 'Howard Schultz', rol: 'CXO', fuentes: [] },
     { persona: 'George Lucas', rol: 'CSO', fuentes: [silla('Lucas')], maquina_silla: SILLAS.Lucas.maquina },
   ],
   coetaneos: [

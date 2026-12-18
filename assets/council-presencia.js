@@ -13,7 +13,6 @@
       ['Warren Buffett', 'CFO', 'racional', ['buffett', 'buffet', 'warren', 'warren buffett', 'warren-buffett']],
       ['Walt Disney', 'CCO', 'creativo', ['disney', 'walt', 'walt disney', 'walt-disney']],
       ['Dieter Rams', 'CDO', 'creativo', ['rams', 'dieter', 'dieter rams', 'dieter-rams']],
-      ['Howard Schultz', 'CXO', 'creativo', ['schultz', 'howard', 'howard schultz', 'howard-schultz']],
       ['George Lucas', 'CSO', 'creativo', ['lucas', 'george', 'george lucas', 'george-lucas']]
     ],
     coetaneos: [

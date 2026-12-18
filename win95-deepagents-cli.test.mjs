@@ -357,7 +357,7 @@ test("equipoCarpetaDe normaliza las máquinas del censo sin IPs", () => {
 
 test("Por consejero usa las 14 sillas ocupadas: actuales y leyendas, más el Arquitecto", () => {
   assert.equal(CONSEJEROS_DACOM_ACTUALES.length, 7);
-  assert.equal(CONSEJEROS_DACOM_LEYENDAS.length, 7);
+  assert.equal(CONSEJEROS_DACOM_LEYENDAS.length, 6);
   assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "huang"));
   assert.ok(!CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "porat"));
   assert.ok(CONSEJEROS_DACOM_ACTUALES.some((c) => c.id === "silva"));

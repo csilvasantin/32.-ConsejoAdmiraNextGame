@@ -25,7 +25,6 @@
     'Jony Ive': ['jony ive', 'jony', 'johnny ive', 'ive', 'yoni ive'],
     'Warren Buffett': ['warren buffett', 'warren buffet', 'buffett', 'buffet', 'warren'],
     'Dieter Rams': ['dieter rams', 'rams', 'dieter'],
-    'Howard Schultz': ['howard schultz', 'schultz', 'howard'],
     'Carlos Silva': ['carlos silva', 'carlossilva', 'silva', 'csilva'],
     'Ryan Reynolds': ['ryan reynolds', 'reynolds', 'ryan']
   };
@@ -168,7 +167,6 @@
       'Warren Buffett': ['warren buffett', 'warren buffet', 'buffett', 'buffet', 'warren'],
       'Walt Disney': ['walt disney', 'disney', 'walt'],
       'Dieter Rams': ['dieter rams', 'rams', 'dieter'],
-      'Howard Schultz': ['howard schultz', 'schultz', 'howard'],
       'George Lucas': ['george lucas', 'lucas', 'george'],
       'Carlos Silva': ['carlos silva', 'carlossilva', 'carlos', 'silva']
     },

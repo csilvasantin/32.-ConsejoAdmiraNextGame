@@ -9,23 +9,24 @@ import { CONSEJEROS } from './consejo-sillas-lib.mjs';
 const root = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(root, 'windows95/index.html'), 'utf8');
 
-test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno, con Carlos Silva presidiendo (7.º) en los dos', () => {
+test('01 = Leyendas y 05 = Coetáneos, 7 ventiladores cada uno; Carlos Silva en el 7.º del 01 y el invitado Carlo Bonomi en el 7.º del 05', () => {
   const [uno, cinco] = MAQUINAS;
   assert.equal(uno.nombre, 'AdmiraNeXT01');
   assert.equal(cinco.nombre, 'AdmiraNeXT05');
   assert.deepEqual(uno.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(cinco.fans.map((f) => f.n), [1, 2, 3, 4, 5, 6, 7]);
-  assert.equal(uno.fans[6].persona, 'Carlos Silva'); assert.equal(cinco.fans[6].persona, 'Carlos Silva');
+  assert.equal(uno.fans[6].persona, 'Carlos Silva'); assert.equal(cinco.fans[6].persona, 'Carlo Bonomi'); assert.equal(cinco.fans[6].rol, 'Invitado');
   const leyendas = new Set(CONSEJEROS.map((c) => c.leyendas));
   const coetaneos = new Set(CONSEJEROS.map((c) => c.coetaneos));
   for (const f of uno.fans) if (f.persona !== 'Carlos Silva') assert.ok(leyendas.has(f.persona), f.persona);
-  for (const f of cinco.fans) if (f.persona !== 'Carlos Silva') assert.ok(coetaneos.has(f.persona), f.persona);
+  for (const f of cinco.fans) if (f.persona !== 'Carlo Bonomi') assert.ok(coetaneos.has(f.persona) || f.persona === 'Carlos Silva', f.persona);
+  assert.ok(cinco.fans.some((f) => f.persona === 'Carlos Silva') === false, 'Carlos ya no está de serie en el 05');
   for (const m of MAQUINAS) for (const f of m.fans) {
     assert.match(f.id, /^[A-Za-z0-9-]{1,80}$/);
     assert.ok(existsSync(join(root, f.img)), f.img);
   }
-  // 13: Carlos usa la misma pieza del Stock en el 01 y en el 05
-  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 13);
+  // 14: desde el 18-dic-2026 Carlos solo está en el 7.º del 01 y el 7.º del 05 es del invitado Carlo Bonomi
+  assert.equal(new Set(MAQUINAS.flatMap((m) => m.fans.map((f) => f.id))).size, 14);
 });
 
 test('la escena de la demo es independiente, una pieza por ventilador, y conserva el audio', () => {
@@ -111,7 +112,7 @@ test('t156u: acuse por máquina y confirmación con demo.activa del /estado', ()
 test('menú de consejeros (H): Carlo Ratti ya no es consejero (10-dic-2026) y lo guardado con él vuelve a Carlos', async () => {
   const L = await import('./win95-demo-ventiladores-lib.mjs');
   const cinco = L.MAQUINAS[1];
-  assert.equal(cinco.fans[6].persona, 'Carlos Silva');
+  assert.equal(cinco.fans[6].persona, 'Carlo Bonomi');
   assert.equal(L.consejeroPorNombre('Carlo Ratti'), null);
   assert.ok(!L.CONSEJEROS_VENTILADOR.some((c) => /Ratti/.test(c.persona)));
   const e = L.elegirConsejero({}, '05', 7, 'Carlo Ratti');
@@ -122,9 +123,11 @@ test('menú de consejeros (H): Carlo Ratti ya no es consejero (10-dic-2026) y lo
   let e2 = L.elegirConsejero({}, '05', 7, 'Elon Musk');
   assert.deepEqual(e2, { '05': { '7': 'Elon Musk' } });
   assert.equal(L.maquinaConEleccion(cinco, e2).fans[6].persona, 'Elon Musk');
-  // volver a Carlos = de serie
-  e2 = L.elegirConsejero(e2, '05', 7, 'Carlos Silva');
+  // volver a Bonomi (de serie desde el 18-dic-2026) = de serie; Carlos sigue pudiendo elegirse en el menú H
+  e2 = L.elegirConsejero(e2, '05', 7, 'Carlo Bonomi');
   assert.deepEqual(e2, {});
+  e2 = L.elegirConsejero(e2, '05', 7, 'Carlos Silva');
+  assert.deepEqual(e2, { '05': { '7': 'Carlos Silva' } });
   // lo guardado se sanea
   assert.deepEqual(L.leerEleccion({ '05': { '7': 'Nadie', '9': 'Elon Musk' }, '99': { '1': 'Elon Musk' } }), {});
   assert.deepEqual(L.leerEleccion(null), {});

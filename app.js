@@ -144,6 +144,7 @@
     // Sillas vacías (bajas sin sustituto, 10-dic-2026): mismo mapa que consejo-sillas-lib.mjs.
     const VACANTES = [
         { name: "COO", role: "Chief Operations Officer", side: "racional", gen: "leyendas" },
+        { name: "CXO", role: "Chief Experience Officer", side: "creativo", gen: "leyendas" },
         { name: "CFO", role: "Chief Financial Officer",  side: "racional", gen: "coetaneos" },
     ];
     window.COUNCIL_VACANTES = VACANTES;
@@ -156,7 +157,7 @@
         // ── Creativo ── Leyendas ── (sillas azules, derecha)
         { name: "CCO", role: "Chief Creative Officer",    persona: "Walt Disney",     side: "creativo", gen: "leyendas", icon: "💡", machineId: "admira-macbookairluna",    machine: "MacBook Air Luna",   member: "Cesar",          pair: "CTO", pairPersona: "Steve Wozniak",    territory: "Mundo de marca y experiencia memorable" },
         { name: "CDO", role: "Chief Design Officer",      persona: "Dieter Rams",     side: "creativo", gen: "leyendas", icon: "🎨", machineId: "admira-macbookairazul",     machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Warren Buffett",   territory: "Orden, funcion y claridad radical" },
-        { name: "CXO", role: "Chief Experience Officer",  persona: "Howard Schultz",  side: "creativo", gen: "leyendas", icon: "🧭", machineId: "admira-pctwin",             machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Silla vacía",       territory: "Escenografia, inmersion y cohesion sensorial" },
+        // CXO de Leyendas: silla vacía desde el 18-dic-2026 (baja de Howard Schultz, sin sustituto). La pinta VACANTES.
         { name: "CSO", role: "Chief Storytelling Officer", persona: "George Lucas",    side: "creativo", gen: "leyendas", icon: "📖", machineId: "admira-macbookaircrema",    machine: "MacBook Air Crema",    member: "Carla Rosa",     pair: "CEO", pairPersona: "Steve Jobs",        territory: "Storyworld, expansion y coherencia narrativa" },
         // ── Racional ── Coetáneos ── (sillas rojas, izquierda)
         { name: "CEO", role: "Chief Executive Officer",   persona: "Elon Musk",       side: "racional", gen: "coetaneos", icon: "🏛️", machineId: "admira-macbookair16",      machine: "MacBook Air 16",       member: "Carlos",         pair: "CSO", pairPersona: "Ryan Reynolds",    territory: "Innovacion radical y vision de futuro" },
@@ -177,7 +178,6 @@
         "Warren Buffett":  "El tiempo es amigo del buen negocio. ¿Dónde ponemos el capital?",
         "Walt Disney":     "Si lo puedes soñar, lo puedes hacer. ¿Qué historia contamos?",
         "Dieter Rams":     "Menos, pero mejor. ¿Qué quitamos para que esto brille?",
-        "Howard Schultz":  "No vendemos café, creamos un tercer lugar. ¿Qué experiencia damos?",
         "George Lucas":    "Un buen relato sobrevive a todo. ¿Cuál es el mito que contamos?",
         "Elon Musk":       "Pensemos desde los primeros principios. ¿Qué límite rompemos?",
         "Jensen Huang":    "Cuanto más cómputo, más adelante vamos. ¿Qué escalamos?",
@@ -284,10 +284,6 @@
         "Dieter Rams": {
             short: "claridad radical",
             prompt: "Dieter Rams, reduce esto a lo esencial: qué eliminar, qué ordenar y qué regla visual debe gobernarlo."
-        },
-        "Howard Schultz": {
-            short: "comunidad y ritual",
-            prompt: "Howard Schultz, diseña la experiencia humana: hospitalidad, pertenencia, recorrido sensorial y hábito repetible."
         },
         "George Lucas": {
             short: "mundo narrativo",

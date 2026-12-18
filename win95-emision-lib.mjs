@@ -106,13 +106,14 @@ export const HASHTAGS_CONSEJEROS = Object.freeze({
   'George Lucas': 'glucas',
   'Warren Buffett': 'wbuffett',
   'Dieter Rams': 'drams',
-  'Howard Schultz': 'hschultz',
   'Elon Musk': 'emusk',
   'Jensen Huang': 'jhuang',
   'John Lasseter': 'jlasseter',
   'Jony Ive': 'jive',
   'Ryan Reynolds': 'rreynolds',
   'Mira Murati': 'mmurati',
+  // 18-dic-2026 (Carlos): invitado coetáneo, hashtag #cbonomi.
+  'Carlo Bonomi': 'cbonomi',
 });
 
 /**
@@ -129,7 +130,6 @@ export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
   'George Lucas': { especialidad: 'Cine y storyworld', consulta: 'filmmaking visual effects worldbuilding' },
   'Warren Buffett': { especialidad: 'Inversión en valor', consulta: 'value investing Berkshire Hathaway' },
   'Dieter Rams': { especialidad: 'Diseño industrial', consulta: 'industrial design Dieter Rams good design' },
-  'Howard Schultz': { especialidad: 'Retail y experiencia de café', consulta: 'Starbucks retail customer experience coffee' },
   'Elon Musk': { especialidad: 'Cohetes y coche eléctrico', consulta: 'SpaceX Starship Tesla' },
   'Jensen Huang': { especialidad: 'GPU e IA', consulta: 'NVIDIA GPU AI keynote' },
   'John Lasseter': { especialidad: 'Pixar y animación 3D', consulta: 'Pixar animation behind the scenes' },
@@ -154,13 +154,13 @@ export const EXPERTISE_CONSEJEROS = Object.freeze({
   '#glucas': 'creatividad',
   '#wbuffett': 'creatividad',
   '#drams': 'creatividad',
-  '#hschultz': 'creatividad',
   '#emusk': 'tecnología',
   '#jhuang': 'tecnología',
   '#jlasseter': 'tecnología',
   '#jive': 'tecnología',
   '#rreynolds': 'tecnología',
   '#mmurati': 'tecnología',
+  '#cbonomi': 'tecnología',
 });
 export const CLAVE_EXPERTISE = 'admira:ventiladores:expertise';
 export const EXPERTISE_MAX = 60;

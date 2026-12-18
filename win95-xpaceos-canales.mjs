@@ -1,7 +1,8 @@
 /** Un destino por orden. Las fichas duplicadas ya llegan agrupadas por canal(). */
 const destinos=Object.freeze({
   "iphone-duo-fisico":"iphone-duo",
-  "samsung-fold":"fold-carlos-pruebas",
+  "samsung-fold":"samsung-galaxy-fold-8-mupi",
+  "galaxy-z-fold5":"fold-carlos-pruebas",
   "samsung-fold-web":"samsung-fold",
   // El id físico identifica el gemelo y el puerto USB. El player anuncia otro canal.
   "iphone-14-pro-max-macstudio":"iphone14",

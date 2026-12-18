@@ -87,11 +87,11 @@ test("Cada cierre reagrupa por huella y mantiene principal y bajas sin duplicar 
   const todo=D.agregarEquipos(base,cat,cat.map(x=>x.id));
   for (const e of todo.elementos.slice(1)){
     const d=D.quitar(D.marcarPrincipal(todo,e.id),e.id);
-    assert.equal(d.elementos.length,10);
+    assert.equal(d.elementos.length,todo.elementos.length-1);
     assert.equal(d.elementos.filter(x=>x.principal).length,1);
     assert.equal(D.cajaTotal(d.elementos).w,d.elementos.reduce((sum,x)=>sum+D.huella(x).w,0));
     assert.equal(D.incorporarMonitores(d,cat,{[e.gemelo]:{estado:"pausa"}},[e.gemelo]),d);
-    assert.equal(D.agregarEquipos(d,cat,[e.gemelo]).elementos.length,11);
+    assert.equal(D.agregarEquipos(d,cat,[e.gemelo]).elementos.length,todo.elementos.length);
   }
 });
 test("El Corsair USB conserva pausa, segundos y total. Las doce teclas no prueban descargas",()=>{

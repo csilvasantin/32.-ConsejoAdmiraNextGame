@@ -107,7 +107,8 @@ test("no se repite una orden de resultado incierto",async()=>{
 });
 test("Fold nativo y web, avance circular en pantallas fijas y elementos de solo audio",()=>{
   assert.equal(pantalla(destino("samsung-fold",{pantalla:"samsung-fold"})),"samsung-fold");
-  assert.equal(pantalla(destino("samsung-fold",{pantalla:"fold-carlos-pruebas"})),"fold-carlos-pruebas");
+  assert.equal(pantalla(destino("samsung-fold",{pantalla:"fold-carlos-pruebas"})),"samsung-galaxy-fold-8-mupi");
+  assert.equal(pantalla(destino("galaxy-z-fold5",{})),"fold-carlos-pruebas");
   assert.equal(vecino(IOT,IOT[0].id,-1),4);assert.equal(vecino(IOT,IOT[4].id,1),0);
   assert.equal(vecino([],null,1),-1);
   const dato=estadoTV({screen:ios,age_s:1,online:true,playing:{kind:"audio",id}},ios);

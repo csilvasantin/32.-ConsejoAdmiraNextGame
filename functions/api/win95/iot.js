@@ -261,7 +261,7 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
   const monitores={};
   if(q.get("grupo")==="reloj") return json({ahora:Date.now()});
   if(q.get("grupo")==="listas") {
-    const canales={"iphone-duo-fisico":"iphone-duo","samsung-fold":"fold-carlos-pruebas",...TV};
+    const canales={"iphone-duo-fisico":"iphone-duo","samsung-fold":pantalla("samsung-fold"),"galaxy-z-fold5":pantalla("galaxy-z-fold5"),...TV};
     await Promise.all(Object.entries(canales).map(async ([id,canal])=>{
       const [d,cache]=await Promise.all([
         leer(fetchImpl,"https://admira.tv/api/playlist?screen="+canal+"&player=1&lang=es"),

@@ -103,12 +103,20 @@ test('Robot en inglés habla aunque no haya voces en español; sin voz inglesa, 
   assert.equal(V.puedeHablar('Steve Wozniak'), true);
   V.speak('Steve Wozniak', 'Hello'); await espera();
   assert.equal(spoken.at(-1).voice.name, 'Daniel');
-  // sin ninguna voz inglesa instalada: habla igualmente con u.lang en-US y el navegador elige (voz vacía)
+  // sin ninguna voz inglesa instalada: NO se deja elegir al navegador (podría ser una voz femenina) → solo texto
+  // (Carlos, 18-12-2026 11:55, t557u: los consejeros hombres nunca con voz femenina).
   V._setVoicesForTest([v('Pablo', 'es-ES')]);
   assert.equal(V.puedeHablar('Steve Wozniak'), false);
+  const antes = spoken.length;
   V.speak('Steve Wozniak', 'Hello'); await espera();
-  assert.equal(spoken.at(-1).lang, 'en-US');
-  assert.equal(spoken.at(-1).voice, null);
+  assert.equal(spoken.length, antes);
+  // solo voces inglesas femeninas: el consejero hombre no habla; Mira sí
+  V._setVoicesForTest([v('Samantha', 'en-US'), v('Microsoft Zira - English (United States)', 'en-US')]);
+  V.speak('Steve Wozniak', 'Hello'); await espera();
+  assert.equal(spoken.length, antes);
+  V.speak('Mira Murati', 'Hello'); await espera();
+  assert.equal(spoken.length, antes + 1);
+  assert.equal(V.generoDe(spoken.at(-1).voice), 'f');
   V._setVoicesForTest(vocesNavegador);
 });
 
@@ -117,6 +125,31 @@ test('el preview en inglés usa una frase en inglés', async () => {
   store.admira_voz_modo = 'robot'; store.admira_idioma_consejeros = 'en';
   V.preview('Steve Jobs'); await espera();
   assert.match(spoken.at(-1).text, /I'm Steve Jobs/);
+});
+
+test('catalán: la locución pide /api/consejo/tts con lang ca-ES (como ES y EN); en Robot usa la voz ca-* del navegador', async () => {
+  reset();
+  V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }]);
+  V.speak('Elon Musk', 'Hola, soc Elon Musk', { lang: 'ca-ES' });
+  await espera(40);
+  const p = post();
+  assert.equal(p.length, 1, 'el catalán llama a Grok TTS');
+  assert.equal(p[0].body.lang, 'ca-ES');
+  assert.equal(spoken.length, 0);
+  reset();
+  V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }]);
+  V.speak('Elon Musk', 'Hola, soc Elon Musk', { lang: 'ca-ES', modo: 'robot' });
+  await espera(40);
+  assert.equal(post().length, 0);
+  // En Robot, con solo Herena (femenina), Elon (hombre) NO habla con voz femenina: solo texto.
+  assert.equal(spoken.length, 0);
+  // Con una voz catalana masculina sí habla en Robot.
+  V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }, { name: 'Jordi Català', lang: 'ca-ES' }]);
+  V.speak('Elon Musk', 'Hola, soc Elon Musk', { lang: 'ca-ES', modo: 'robot' });
+  await espera(40);
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].voice.name, 'Jordi Català');
+  V.stop();
 });
 
 // ── servidor ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -201,14 +234,19 @@ test('catalán: IDIOMAS incluye ca; ?lang=ca y admira_idioma_consejeros=ca-ES da
   location.search = '';
 });
 
-test('catalán: solo voz catalana del navegador (ca-*); Mira solo con voz femenina catalana; sin voz catalana no habla', () => {
+test('catalán: respaldo del navegador solo con voz catalana (ca-*); Mira solo con voz femenina catalana', () => {
   reset();
   V._setVoicesForTest([
     { name: 'Microsoft Pablo - Spanish (Spain)', lang: 'es-ES' },
     { name: 'Microsoft Laura - Spanish (Spain)', lang: 'es-ES' },
   ]);
   assert.equal(V._vozCatalana({ slug: 'steve-jobs', genero: 'm' }), null);
+  // En modo Robot no hay Grok: sin voz catalana del navegador no habla (solo texto).
+  V.setModoGlobal('robot');
   assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), false);
+  V.setModoGlobal('real');
+  // Con Grok disponible (language «auto» en el servidor) el catalán sí puede sonar aunque no haya voz ca-* instalada.
+  assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), true);
   V._setVoicesForTest([
     { name: 'Microsoft Pablo - Spanish (Spain)', lang: 'es-ES' },
     { name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' },
@@ -220,19 +258,82 @@ test('catalán: solo voz catalana del navegador (ca-*); Mira solo con voz femeni
   assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca-ES' }), true);
   V._setVoicesForTest([{ name: 'Jordi Català', lang: 'ca-ES' }]);
   assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }), null);
-  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca' }), false);
+  V.setModoGlobal('robot');
+  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca' }), false);   // Robot: Mira nunca con voz masculina
+  V.setModoGlobal('real');
 });
 
-test('catalán: si solo hay Herena (femenina), los consejeros la usan y Mira también', () => {
+test('catalán: si solo hay Herena (femenina), los consejeros hombres NO la usan (null → solo texto) y Mira sí', () => {
   reset();
   V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }]);
-  assert.equal(V._vozCatalana({ slug: 'steve-jobs', genero: 'm' }).name, 'Microsoft Herena - Catalan (Spain)');
-  assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), true);
+  for (const c of V.CASTING) {
+    if (c.slug === 'mira-murati') continue;
+    assert.equal(V._vozCatalana({ slug: c.slug, genero: c.genero }), null, c.persona + ' nunca con Herena');
+  }
+  assert.equal(V._vozCatalana({ slug: 'steve-jobs', genero: 'm' }), null);
+  V.setModoGlobal('robot');
+  assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), false);
+  assert.equal(V.puedeHablar('Elon Musk', { lang: 'ca-ES' }), false);
+  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca-ES' }), true);
+  V.setModoGlobal('real');
+  // solo Montserrat (femenina): igual
+  V._setVoicesForTest([{ name: 'Montserrat', lang: 'ca-ES' }]);
+  assert.equal(V._vozCatalana({ slug: 'jensen-huang', genero: 'm' }), null);
+  assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Montserrat');
+  V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }]);
   assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Microsoft Herena - Catalan (Spain)');
   V._setVoicesForTest([{ name: 'Montserrat', lang: 'ca-ES' }, { name: 'Jordi Català', lang: 'ca-ES' }]);
   assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Montserrat');
 });
-test('catalán: /api/consejo/tts responde 422 porque Grok TTS no tiene catalán', () => {
-  const src = readFileSync(new URL('./functions/api/consejo/tts.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(\/\^ca\(-\|\$\)\/i\.test\(lang\)\) return json\(/);
+test('catalán: /api/consejo/tts pide a Grok language «auto», responde audio y x-admira-lang ca', async () => {
+  const { llamadas } = entorno();
+  const r = await pedir({ persona: 'Elon Musk', text: 'Hola, soc Elon Musk', lang: 'ca-ES' });
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /^audio\//);
+  assert.equal(r.headers.get('x-admira-lang'), 'ca');
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].body.language, 'auto');
+  const r2 = await pedir({ persona: 'Elon Musk', text: 'Bon dia', lang: 'ca' });
+  assert.equal(r2.status, 200);
+  assert.equal(llamadas[1].body.language, 'auto');
+});
+
+test('catalán: Carlos en catalán no pasa por el clon del Mac; caché separada para ca, es y en', async () => {
+  const { llamadas, almacen } = entorno();
+  const rc = await pedir({ persona: 'Carlos Silva', text: 'Hola', lang: 'ca-ES' });
+  assert.equal(rc.status, 200);
+  assert.ok(llamadas.every(l => !l.url.startsWith('https://voz.example')), 'sin Chatterbox del Mac en catalán');
+  assert.equal(llamadas.at(-1).body.language, 'auto');
+  await pedir({ persona: 'Steve Wozniak', text: 'Hola', lang: 'es-ES' });
+  await pedir({ persona: 'Steve Wozniak', text: 'Hola', lang: 'en' });
+  await pedir({ persona: 'Steve Wozniak', text: 'Hola', lang: 'ca-ES' });
+  const antes = llamadas.length;
+  const hit = await pedir({ persona: 'Steve Wozniak', text: 'Hola', lang: 'ca' });
+  assert.equal(llamadas.length, antes, 'el catalán se sirve de su propia caché');
+  assert.equal(hit.headers.get('x-admira-tts-cache'), 'hit');
+  assert.equal(hit.headers.get('x-admira-lang'), 'ca');
+  assert.equal(almacen.size >= 3, true);
+});
+
+test('género (Carlos 18-12-2026 11:55, t557u): solo Mira habla con voz femenina; Grok: hombres con voz masculina', async () => {
+  const G = await import('./consejeros-voces-grok.mjs');
+  for (const [sl, vv] of Object.entries(G.VOCES_GROK)) {
+    const r = G.resolver(sl);
+    assert.ok(r, sl);
+    if (sl === 'mira-murati') assert.equal(G.esVozFemeninaGrok(vv.voice_id), true, sl);
+    else assert.equal(G.esVozFemeninaGrok(vv.voice_id), false, sl + ' → ' + vv.voice_id + ' es femenina');
+  }
+  // navegador en castellano: ningún hombre con voz femenina, ni Jobs
+  reset();
+  V._setVoicesForTest(vocesNavegador);
+  for (const c of V.CASTING) {
+    const pr = V.profile(c.persona);
+    if (!pr.voice) continue;
+    if (c.slug === 'mira-murati') assert.equal(V.generoDe(pr.voice), 'f', c.persona);
+    else assert.notEqual(V.generoDe(pr.voice), 'f', c.persona + ' → ' + pr.voiceName);
+  }
+  // inglés: solo femeninas → hombres sin voz; Mira femenina
+  V._setVoicesForTest([v('Samantha', 'en-US'), v('Microsoft Zira - English (United States)', 'en-US')]);
+  assert.equal(V._vozInglesa({ slug: 'steve-wozniak', genero: 'm' }), null);
+  assert.equal(V.generoDe(V._vozInglesa({ slug: 'mira-murati', genero: 'f' })), 'f');
 });

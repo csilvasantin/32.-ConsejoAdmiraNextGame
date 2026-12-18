@@ -187,7 +187,17 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #presw .pr-main{flex:1;display:flex;gap:6px;min-height:0}
 #presw .pr-side{width:33%;min-width:150px;max-width:420px;display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;padding:4px}
 #presw .pr-quien{display:flex;gap:7px;align-items:center}
-#presw .pr-foto{width:46px;height:46px;object-fit:cover;flex:none;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;border:2px solid #808080;background:#000}
+#presw .pr-foto{width:46px;height:46px;object-fit:cover;object-position:center top;flex:none;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;border:2px solid #808080;background:#000}
+/* Encuadre por consejero (Carlos 18-dic-2026, t552u): la cabeza entera y primer plano parecido para todos. --fw/--fh = tamaño del
+   arte mostrado en % de la caja; --fl/--ft = desplazamiento. admira-labios.js lee el rectángulo real de la imagen, así que la boca sigue alineada. */
+#presw .pr-foto-caja{overflow:hidden;width:46px;height:46px;box-sizing:border-box;box-shadow:inset -1px -1px #fff,inset 1px 1px #808080;border:2px solid #808080;background:#000}
+#presw .pr-foto-caja .pr-foto{position:absolute;left:var(--fl,0%);top:var(--ft,0%);width:var(--fw,100%);height:var(--fh,100%);max-width:none;object-fit:fill;border:0;box-shadow:none;background:transparent}
+#presw.pr-grande .pr-foto-caja{width:110px;height:110px}
+/* Guion compacto (Carlos 18-dic-2026, t552u): oculta el texto del guion y deja retrato, nombre, rol y bloque. */
+#presw .pr-compactar{float:right;min-width:20px;height:16px;padding:0 4px;font:bold 10px/14px "MS Sans Serif",Tahoma,sans-serif;margin-left:4px}
+#presw.pr-grande .pr-compactar{height:22px;font-size:13px;min-width:26px}
+#presw.pr-guion-compacto .pr-texto{display:none}
+#presw.pr-guion-compacto .pr-side{overflow:visible}
 #presw .pr-quien b{display:block;font-size:13px}
 #presw .pr-rol{display:block;opacity:.8}
 #presw .pr-bloque{font-size:12px}
@@ -3628,7 +3638,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="pr-main">
         <div class="pr-side">
           <div class="pr-quien"><span class="pr-foto-caja"><img class="pr-foto" id="prFoto" alt=""></span><div><b id="prNombre"></b><span class="pr-rol" id="prRol"></span></div></div>
-          <div class="pr-bloque"><span class="pr-hora" id="prHora"></span><b id="prTitulo"></b></div>
+          <div class="pr-bloque"><button class="btn pr-compactar" id="prCompactar" type="button" aria-pressed="false" title="Compactar el guion">▴</button><span class="pr-hora" id="prHora"></span><b id="prTitulo"></b></div>
           <span class="pr-n" id="prN"></span>
           <p class="pr-texto" id="prTexto" aria-live="polite"></p>
         </div>
@@ -14263,7 +14273,7 @@ function ssLeyLib(){ return window.Win95ProtectorLey||null; }
 function ssLeyVoces(){
   return new Promise(function(res){
     if(window.AdmiraVoces) return res(window.AdmiraVoces);
-    var s=document.createElement('script'); s.src='/consejeros-voces.js?v=20261212-voz-modo';
+    var s=document.createElement('script'); s.src='/consejeros-voces.js?v=20261218-genero';
     s.onload=function(){ res(window.AdmiraVoces||null); }; s.onerror=function(){ res(null); };
     document.head.appendChild(s);
   });
@@ -16189,6 +16199,8 @@ function prCablear(){
   qs('#prIframe').addEventListener('load',prTeclaIframe);
   qs('#prSalir').addEventListener('click',closePresentacion);
   qsa('#prIdioma button').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); prCambiarIdioma(b.getAttribute('data-idioma')); }); });
+  var bc=qs('#prCompactar'); if(bc){ bc.addEventListener('pointerdown',function(ev){ ev.stopPropagation(); }); bc.addEventListener('click',function(ev){ ev.stopPropagation(); prCompactoAplicar(!qs('#presw').classList.contains('pr-guion-compacto')); }); }
+  try{ qs('#presw').classList.toggle('pr-guion-compacto',prCompacto()); prCompactoTextos(); }catch(_){}
   var gi=qs('#prIdioma'); if(gi) gi.addEventListener('pointerdown',function(ev){ ev.stopPropagation(); });
   qs('#prPasos').addEventListener('click',function(e){ var b=e.target.closest('[data-paso]'); if(b) prIr(Number(b.getAttribute('data-paso'))); });
   var f=qs('#prIframe');
@@ -16216,6 +16228,32 @@ function prParar(){
 }
 /* Idioma de la presentación (Carlos 18-dic-2026, pt549u): ES | EN en la barra de título, para todas las presentaciones. */
 function prEN(){ return window.Win95PresentacionesEN||null; }
+/* Encuadre de los retratos (Carlos 18-dic-2026, t552u): «no se le ve la cabeza» a Disney, Jensen, Woz y Warren con object-fit:cover centrado,
+   y el zoom de Jony Ive era lejano. Recorte cuadrado por consejero, en px del propio recorte de assets/consejo-vacio: [x, y, lado, ancho, alto]. */
+var PR_ENCUADRE={'coetaneos-elon-musk':[66.1,5.7,179.8,322,368],'coetaneos-jensen-huang':[31.8,0,139.2,171,261],'coetaneos-john-lasseter':[110.6,4.2,150.8,304,284],'coetaneos-jony-ive':[76,80,116,218,350],'coetaneos-mira-murati':[36,0,116,167,211],'coetaneos-ryan-reynolds':[0,0,185.6,196,358],'leyendas-dieter-rams':[0,12.7,121.8,155,295],'leyendas-george-lucas':[87.7,8.9,156.6,300,369],'leyendas-steve-jobs':[65.9,0,168.2,250,373],'leyendas-steve-wozniak':[0,0,168,168,320],'leyendas-walt-disney':[10.2,10.8,159.5,194,351],'leyendas-warren-buffett':[36.2,16.4,127.6,167,298]};
+function prEncuadrar(img,src){
+  var m=/consejo-vacio\/([a-z-]+)\.webp/i.exec(String(src||'')), e=m&&PR_ENCUADRE[m[1].toLowerCase()], st=img.style;
+  if(!e){ ['--fw','--fh','--fl','--ft'].forEach(function(k){ st.removeProperty(k); }); return; }
+  var x=e[0],y=e[1],s=e[2],w=e[3],h=e[4];
+  st.setProperty('--fw',(w/s*100).toFixed(3)+'%'); st.setProperty('--fh',(h/s*100).toFixed(3)+'%');
+  st.setProperty('--fl',(-x/s*100).toFixed(3)+'%'); st.setProperty('--ft',(-y/s*100).toFixed(3)+'%');
+}
+/* Guion compacto (Carlos 18-dic-2026, t552u): botón ▴/▾ junto al bloque; se recuerda en localStorage. */
+var PR_COMPACTO_KEY='admira-win95-pres-guion-compacto';
+function prCompacto(){ try{ return localStorage.getItem(PR_COMPACTO_KEY)==='1'; }catch(_){ return false; } }
+function prCompactoTextos(){
+  var w=qs('#presw'), b=qs('#prCompactar'); if(!w||!b) return;
+  var c=w.classList.contains('pr-guion-compacto'), T=prT();
+  var txt=c?(T.expandirGuion||'Mostrar el guion'):(T.compactarGuion||'Compactar el guion');
+  b.textContent=c?'▾':'▴'; b.title=txt; b.setAttribute('aria-label',txt); b.setAttribute('aria-pressed',c?'true':'false');
+}
+function prCompactoAplicar(c){
+  var w=qs('#presw'); if(!w) return;
+  w.classList.toggle('pr-guion-compacto',!!c);
+  try{ localStorage.setItem(PR_COMPACTO_KEY,c?'1':'0'); }catch(_){}
+  prCompactoTextos();
+  try{ requestAnimationFrame(prEscalarIframe); }catch(_){}
+}
 function prIdiomaActual(){
   if(PR.idioma) return PR.idioma;
   var E=prEN(), g=''; try{ g=localStorage.getItem('admira-win95-pres-idioma')||''; }catch(_){}
@@ -16237,6 +16275,7 @@ function prPintarIdioma(){
   set('#prPausa',PR.pausado?T.seguir:T.pausa,T.pausaT); set('#prSalir',T.salir,T.salirT);
   if(PR.p){ qs('.tb .t',w).textContent=T.presentacion+' · '+((en&&PR.p.id==='portaventuranextsala')?'PortAventuraNeXT · Council Room':(PR.idioma==='ca'&&PR.p.id==='portaventuranextsala')?'PortAventuraNeXT · Sala del consell':PR.p.label); if(PR.inicioMs) qs('#prInicio').textContent=T.inicio+prLib().horaMadrid(PR.inicioMs)+T.madrid; }
   try{ if(w.__paneles&&w.__paneles.idioma) w.__paneles.idioma(prIdiomaActual()); }catch(_){}
+  try{ prCompactoTextos(); }catch(_){}
 }
 function prCambiarIdioma(id){
   id=(id==='en'||id==='ca')?id:'es'; if(id===prIdiomaActual()) return;
@@ -16357,7 +16396,7 @@ function prIr(i){
   PR.tok++; PR.i=Math.max(0,Math.min(PR.p.bloques.length-1,i)); PR.mudo=false; PR.fin=false;
   var b=prBloqueActual()||PR.p.bloques[PR.i], c=L.consejeroDe(b.consejero)||{persona:b.consejero,rol:'',mesa:'',retrato:''};
   PRS.quien=c.persona; prSincroParar(false);
-  var foto=qs('#prFoto'); if(foto){ foto.src=c.retrato; foto.alt='Retrato de '+c.persona; }
+  var foto=qs('#prFoto'); if(foto){ foto.src=c.retrato; foto.alt='Retrato de '+c.persona; prEncuadrar(foto,c.retrato); }
   qs('#prNombre').textContent=c.persona;
   var ENx=prEN(), idiR=prIdiomaActual(), mesaTxt=c.mesa?((idiR==='en'&&ENx&&ENx.MESAS_EN[c.mesa])||(idiR==='ca'&&ENx&&ENx.MESAS_CA&&ENx.MESAS_CA[c.mesa])||c.mesa):''; qs('#prRol').textContent=[c.rol,mesaTxt?(idiR==='en'?mesaTxt:(idiR==='ca'?('taula de '+mesaTxt):('mesa de '+mesaTxt))):''].filter(Boolean).join(' · ');
   qs('#prHora').textContent=b.inicio+'–'+b.fin;

@@ -44,7 +44,7 @@ globalThis.CouncilMenuH = { mesa: () => 'leyendas', vacantes: () => [], miembros
 await import('./consejeros-voces.js');
 const V = globalThis.AdmiraVoces;
 const v = (name, lang) => ({ name, lang, voiceURI: name, localService: true });
-V._setVoicesForTest([v('Pablo', 'es-ES'), v('Mónica', 'es-ES'), v('Paulina', 'es-MX'), v('Jorge', 'es-ES'), v('Reed (Español (España))', 'es-ES'), v('Juan', 'es-ES')]);
+V._setVoicesForTest([v('Pablo', 'es-ES'), v('Mónica', 'es-ES'), v('Paulina', 'es-MX'), v('Jorge', 'es-ES'), v('Reed (Español (España))', 'es-ES'), v('Juan', 'es-ES'), v('Daniel', 'en-GB')]);
 await import('./assets/consejo-menu-h.js');
 const M = globalThis.ConsejoMenuH;
 const espera = (ms = 30) => new Promise(r => setTimeout(r, ms));
@@ -132,7 +132,7 @@ test('Robot: con el 🔊 encendido, la respuesta que llega se dice sola con spee
   respuesta('Jobs', 'Esto sobra. **Quita** el botón y deja el gesto simple.');   // alias corto del hilo
   await espera();
   assert.equal(habladas.length, 1, 'speechSynthesis.speak llamado al llegar la respuesta');
-  assert.match(habladas[0].voice.name, /Mónica|Paulina/);
+  assert.match(habladas[0].voice.name, /Jorge/);   // Jobs, hombre: voz masculina (Carlos 18-12-2026 11:55)
   assert.equal(habladas[0].text, 'Esto sobra. Quita el botón y deja el gesto simple.', 'sin marcas de markdown');
   assert.equal(fetchLog.filter(f => /consejo\/tts/.test(f.url)).length, 0, 'en Robot no se llama al servidor de voz');
   encender('Steve Jobs');   // apagar mientras suena
@@ -148,7 +148,7 @@ test('idioma de la voz: admira_idioma_consejeros (es por defecto, en → inglés
   habladas.length = 0;
   store.admira_idioma_consejeros = 'en';
   respuesta('Steve Jobs', 'Simplicity is the ultimate sophistication.'); await espera();
-  assert.equal(habladas[0].lang, 'en-US');
+  assert.match(habladas[0].lang, /^en/);
   V.stop(); store = {};
 });
 

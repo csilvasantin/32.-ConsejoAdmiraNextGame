@@ -38,7 +38,7 @@ globalThis.CouncilMenuH = { mesa: () => 'leyendas', vacantes: () => [], miembros
 await import('./consejeros-voces.js');
 const V = globalThis.AdmiraVoces;
 const v = (name, lang) => ({ name, lang, voiceURI: name, localService: true });
-V._setVoicesForTest([v('Mónica', 'es-ES'), v('Paulina', 'es-MX'), v('Daniel', 'en-GB'), v('Samantha', 'en-US')]);
+V._setVoicesForTest([v('Mónica', 'es-ES'), v('Paulina', 'es-MX'), v('Jorge', 'es-ES'), v('Daniel', 'en-GB'), v('Samantha', 'en-US')]);
 await import('./assets/consejo-menu-h.js');
 const M = globalThis.ConsejoMenuH;
 const espera = (ms = 30) => new Promise(r => setTimeout(r, ms));

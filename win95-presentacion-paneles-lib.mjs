@@ -183,6 +183,8 @@ export function montar(w, opciones) {
     const l3 = boton('pr-pmenu-b', 'Restaurar todo', 'Restaurar todos los paneles y los tamaños por defecto (Alt+0)', () => restaurar());
     menu.appendChild(l1); menu.appendChild(l2); menu.appendChild(l3);
     const ay = el('div', 'pr-pmenu-ay'); ay.textContent = 'Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar'; menu.appendChild(ay);
+    // El menú se repinta al abrirlo: traducirlo aquí (si no, con EN/CA salía en castellano).
+    if (typeof traducirPaneles === 'function') traducirPaneles();
   }
 
   function aplicar() {

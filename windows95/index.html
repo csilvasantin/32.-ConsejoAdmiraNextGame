@@ -3904,6 +3904,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-docs"><span data-ico="startDocs"></span><span>Documentos</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-settings"><span data-ico="startSettings"></span><span>Configuración</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-find"><span data-ico="startFind"></span><span>Buscar</span><i class="arr">▶</i></div>
+    <div class="mi" id="mi-ssaver"><span data-ico="ssaver"></span><span>Protector de pantalla</span></div>
     <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
     <div class="msep"></div>
@@ -14500,6 +14501,17 @@ function ssStopLey(){
   var b=qs('#ssLey'); if(b) b.style.display='none';
   SS.ley=false;
 }
+/* Lanzamiento directo del salvapantallas sin pasos extra ni segundo login (Carlos 18-dic-2026, pt1356u). */
+function ssLanzarDirecto(modo){
+  if(MODE!=='interactive'&&typeof takeOver==='function') takeOver();
+  if(modo&&typeof modo==='string'&&modo!=='1'&&modo!=='true'){
+    var sel=qs('#dispSs');
+    if(sel&&qs('option[value="'+modo.replace(/"/g,'')+'"]',sel)){ sel.value=modo; }
+    try{ localStorage.setItem('admira-win95-ss',modo); }catch(_){}
+  }
+  if(ssKind()==='none'){ openDisplayProps('ssaver'); return; }
+  ssStart();
+}
 function ssStart(){
   if(SS.on) return;
   var kind=ssKind();
@@ -16229,7 +16241,7 @@ async function spProbar(boton){
    · cada fila termina en ✓ o en un error concreto en pocos segundos; nunca se pide iniciar sesión a quien ya está dentro. */
 var DZ_API='/api/win95/zapatillas-marcha';
 var DZ_HORAS='https://admira.tv/videoanalytics/horas/';
-var DZ_MAPA='https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo';
+var DZ_MAPA='/pan/3d/visor/?modo=interactivo';
 var DZ={timer:null, desde:0, previoId:undefined, enviado:false, volcadoPedido:false, philipsFallo:false, lecturasMal:0, philipsDesde:0};
 function dzMarca(estado){ return estado==='ok'?'✓':estado==='mal'?'✖':estado==='curso'?'…':'·'; }
 function dzPaso(p, estado, texto){
@@ -18056,6 +18068,7 @@ function fillStartSub(kind){
     carpU.addEventListener('mouseenter',function(){ showUniversidadSub(carpU); });
     carpU.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); showUniversidadSub(carpU); });
   } else if(kind==='settings'){
+    item('ssaver','Lanzar salvapantallas',function(){ ssLanzarDirecto(); });
     item('ssaver','Pantalla...',function(){ openDisplayProps('settings'); });
     item('demoAdmira','Sincro Philips07…',function(){ openSincroPhilips(); });
     item('demoAdmira','Demo Zapatillas…',function(){ openDemoZapatillas(); });
@@ -18096,6 +18109,7 @@ function buildStart(){
     el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
   });
   wireHelp();
+  if(qs('#mi-ssaver')) qs('#mi-ssaver').addEventListener('click',function(){ closeStart(); ssLanzarDirecto(); });
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
   qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
   qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
@@ -19075,7 +19089,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -19465,7 +19479,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos > Presentaciones (16-dic-2026, t523u): presentaciones que dan los consejeros solos. */
-  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261218-pan-sala';
+  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261218-sso-pan';
   window.Win95Presentaciones = Win95Presentaciones;
   window.dispatchEvent(new Event('win95-presentaciones-ready'));
 </script>

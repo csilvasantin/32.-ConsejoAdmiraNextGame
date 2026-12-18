@@ -127,10 +127,10 @@ test('PortAventuraNeXT: las webs están tras Access, se enseñan con captura y h
   const p = presentacionById('portaventuranext');
   for (const b of p.bloques) for (const w of b.vistas) {
     assert.equal(w.vivo, false, b.id);
-    assert.match(w.url, /^https:\/\/www\.portaventuranext\.com\/dmz\/presentacion\/#/);
+    assert.match(w.url, /^\/pan\/presentacion\/#/);
     assert.ok(existsSync(enRepo(w.captura)), w.captura);
   }
-  assert.equal(URL_PRESENTACION_PAN, 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo');
+  assert.equal(URL_PRESENTACION_PAN, '/pan/presentacion/?demo=15#consejo');
   assert.deepEqual(p.enlaces.map((e) => e.url || e.demo), [URL_PRESENTACION_PAN, 'portaventuranext']);
   assert.equal(demoById('portaventuranext').action, 'demo-pan');
   assert.equal(consejeroDe('Steve Jobs').rol, 'CEO');
@@ -143,7 +143,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-pan-sala/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-sso-pan/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {
@@ -157,7 +157,7 @@ test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:
   for (let i = 1; i < p.bloques.length; i++) assert.equal(p.bloques[i].inicio, p.bloques[i - 1].fin, p.bloques[i].id);
   for (const b of p.bloques) for (const w of b.vistas) {
     assert.equal(w.vivo, false, b.id);
-    assert.match(w.url, /^https:\/\/www\.portaventuranext\.com\/dmz\/presentacion\/sala\/\?demo=15/);
+    assert.match(w.url, /^\/pan\/presentacion\/sala\/\?demo=15/);
     assert.ok(existsSync(enRepo(w.captura)), w.captura);
   }
   assert.deepEqual(p.enlaces.map((e) => e.url), [URL_PRESENTACION_PAN_SALA, URL_PRESENTACION_PAN_SALA_EN, URL_PRESENTACION_PAN]);

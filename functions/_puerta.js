@@ -55,7 +55,9 @@ const MEDIA = /^\/(?:assets|presentaciones)\/[^?#]+\.(?:mp4|webm|m4v|mov|mp3|m4a
 const DISPOSITIVO_RUTAS = [
   /^\/windows95(?:\/.*)?$/,
   /^\/win95-[\w.-]+\.mjs$/, /^\/guion-pan-lib\.mjs$/, /^\/consejo-(?:sillas|comunicaciones)-lib\.mjs$/,
-  /^\/assets\/(?:win95|aviso-version|chat-hilo)[\w.-]*\.(?:js|css)$/,
+  /^\/pan(?:\/.*)?$/,
+  /^\/consejeros-voces\.js$/,
+  /^\/assets\/(?:win95|aviso-version|chat-hilo|admira-labios)[\w.-]*\.(?:js|css)$/,
   /^\/control\/hackeo-corpus\/[\w.-]+\.json$/,
 ];
 export function dispositivoPuede(pathname, method = 'GET') {

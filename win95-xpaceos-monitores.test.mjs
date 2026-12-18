@@ -44,6 +44,12 @@ test("Fold8 en bucle: el latido sin ID mantiene el previo y el reloj de la pieza
   }
   assert.equal(consultar({online:true, age_s:45, playing:{...playing, elapsed_s:45}}).pieza.segundos, 45);
   assert.equal(consultar({age_s:300}).pieza.id, playing.id);
+  assert.equal(consultar({online:true, age_s:2, standby:true}).pieza, undefined);
+  assert.equal(consultar({online:true, age_s:2, playing:{...playing, visible:false}}).pieza, undefined);
+  const five = "fold-carlos-pruebas";
+  const senal5 = {ok:true, screens:[{screen:five, online:false, age_s:228, playing}]};
+  const censo5 = {screens:[{screen:five, online:true, age_seconds:36, showing_id:null}]};
+  assert.equal(estadoFold(senal5, "galaxy-z-fold5", censo5).pieza, undefined);
   for (const cambio of [{age_s:316}, {age_s:null}, {age_s:-1}, {playing:null}, {standby:true},
       {playing:{...playing, visible:false}}, {playing:{...playing, id:"no-es-stock"}}]) {
     assert.equal(consultar(cambio).pieza, undefined);

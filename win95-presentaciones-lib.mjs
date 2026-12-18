@@ -357,11 +357,12 @@ export function estimarSegundos(texto) {
  * es-ES; los consejeros hombres, con voz masculina. genero: 'f' | 'm' | '' (desconocido), lang: de la voz.
  * motor 'grok': el servidor ya garantiza la voz (Mira solo con voz Grok femenina); motor 'navegador': se comprueba.
  */
-export function vozPermitida(persona, { motor, genero, lang } = {}) {
+export function vozPermitida(persona, { motor, genero, lang, idioma } = {}) {
   const c = CONSEJEROS[persona];
   if (!c) return false;
   if (motor === 'grok') return true;
-  if (c.genero === 'f') return genero === 'f' && /^es([-_]|$)/i.test(String(lang || ''));
+  // Mira: solo voz femenina; en español, de España (es-*); en inglés, una voz femenina inglesa (en-*).
+  if (c.genero === 'f') return genero === 'f' && (idioma === 'en' ? /^en([-_]|$)/i : /^es([-_]|$)/i).test(String(lang || ''));
   return genero !== 'f';
 }
 

@@ -57,6 +57,10 @@ const v = (url, captura, etiqueta, vivo) => Object.freeze({ url, captura, etique
 
 /** Presentación a inversores de PortAventuraNeXT (viernes 18-dic-2026): reloj de 15 min desde la apertura del Consejo. */
 export const URL_PRESENTACION_PAN = 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo';
+/** Versión 2 «Sala del consejo» con Macintosh 1984 sobre la mesa (Carlos, 18-dic-2026): 15 min + interfaz 3D en el Mac. */
+export const URL_PRESENTACION_PAN_SALA = 'https://www.portaventuranext.com/dmz/presentacion/sala/?demo=15';
+export const URL_PRESENTACION_PAN_SALA_EN = 'https://www.portaventuranext.com/dmz/presentation/sala/?demo=15';
+const vps = (t0, img, etiqueta) => v('https://www.portaventuranext.com/dmz/presentacion/sala/?demo=15&t0=' + t0, BASE_CAPTURAS + 'portaventuranext-sala/' + img + '.jpg', etiqueta, false);
 /* Cada capítulo con su captura (dist/dmz/presentacion de portaventura-next a 1280×720); la web está tras Cloudflare Access. */
 const vp = (cap, etiqueta) => v('https://www.portaventuranext.com/dmz/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, false);
 
@@ -220,6 +224,103 @@ export const PRESENTACIONES = Object.freeze([
         id: 'decisiones', inicio: '13:30', fin: '15:00', acto: 'Desenlace', titulo: 'Decisiones · para decidir juntos', consejero: 'Walt Disney',
         vistas: Object.freeze([vp('decisiones', 'Decisiones')]),
         texto: 'Soy Walt Disney y cierro. Para decidir juntos, tres decisiones abren el piloto: el dueño del pasaporte, la entrada de marcas y el esquema. Gracias. Ahora, vuestras preguntas.',
+      }),
+    ]),
+  }),
+  // Carlos 18-dic-2026 (pt1353u): segunda versión de la presentación de PortAventuraNeXT en la Sala del consejo
+  // con los 6 consejeros hablando alrededor de la mesa y un Macintosh 1984 encima mostrando diapositivas e interfaz 3D.
+  Object.freeze({
+    id: 'portaventuranextsala',
+    label: 'PortAventuraNeXT · Sala del consejo',
+    ico: 'demoPan',
+    marca: 'portaventuranext',
+    titulo: 'PortAventuraNeXT · Sala del consejo (Macintosh 1984 · 15 min)',
+    franja: '0:00–15:00 · Sala del consejo + Mac 1984',
+    enlaces: Object.freeze([
+      Object.freeze({ etiqueta: 'Sala del consejo (ES) · Mac 1984', url: URL_PRESENTACION_PAN_SALA }),
+      Object.freeze({ etiqueta: 'Council Room (EN) · Mac 1984', url: URL_PRESENTACION_PAN_SALA_EN }),
+      Object.freeze({ etiqueta: 'Presentación clásica · 15 min', url: URL_PRESENTACION_PAN }),
+    ]),
+    bloques: Object.freeze([
+      Object.freeze({
+        id: 'consejo-jobs', inicio: '0:00', fin: '0:07', acto: 'Intro', titulo: 'Sala del consejo · Steve Jobs', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vps('0:00', 'inicio', 'Sala · Consejo')]),
+        texto: 'En la Sala del consejo, con el Macintosh 1984 sobre la mesa. Soy Steve Jobs, modelo de negocio: traigo el porqué y el modelo, un activo sano que se multiplica sin hormigón nuevo.',
+      }),
+      Object.freeze({
+        id: 'consejo-wozniak', inicio: '0:07', fin: '0:15', acto: 'Intro', titulo: 'Sala del consejo · Steve Wozniak', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vps('0:08', 'inicio', 'Sala · Consejo')]),
+        texto: 'Soy Steve Wozniak, plataforma. Traigo cómo se opera: un gemelo con mando a distancia, no un dashboard.',
+      }),
+      Object.freeze({
+        id: 'consejo-lucas', inicio: '0:15', fin: '0:22', acto: 'Intro', titulo: 'Sala del consejo · George Lucas', consejero: 'George Lucas',
+        vistas: Object.freeze([vps('0:16', 'inicio', 'Sala · Consejo')]),
+        texto: 'Soy George Lucas, storyworld Netflix. Traigo la historia: una temporada que se vive entre Xpacios con un solo pasaporte.',
+      }),
+      Object.freeze({
+        id: 'consejo-disney', inicio: '0:22', fin: '0:30', acto: 'Intro', titulo: 'Sala del consejo · Walt Disney', consejero: 'Walt Disney',
+        vistas: Object.freeze([vps('0:23', 'inicio', 'Sala · Consejo')]),
+        texto: 'Soy Walt Disney, Xperiencia. Traigo la experiencia: primero emocionar, después la máquina.',
+      }),
+      Object.freeze({
+        id: 'consejo-lasseter', inicio: '0:30', fin: '0:37', acto: 'Intro', titulo: 'Sala del consejo · John Lasseter', consejero: 'John Lasseter',
+        vistas: Object.freeze([vps('0:31', 'inicio', 'Sala · Consejo')]),
+        texto: 'Soy John Lasseter, historia y personajes. Traigo los personajes: asistentes con skin que conocen la misión de cada visitante.',
+      }),
+      Object.freeze({
+        id: 'consejo-elon', inicio: '0:37', fin: '0:45', acto: 'Intro', titulo: 'Sala del consejo · Elon Musk', consejero: 'Elon Musk',
+        vistas: Object.freeze([vps('0:38', 'inicio', 'Sala · Consejo')]),
+        texto: 'Soy Elon Musk, escala y operación. Traigo la escala: lo que funciona en un Xpacio se replica en todo el resort.',
+      }),
+      Object.freeze({
+        id: 'intro', inicio: '0:45', fin: '3:00', acto: 'Intro', titulo: 'Inicio en el Mac 1984 · NetflixVentura', consejero: 'Walt Disney',
+        vistas: Object.freeze([vps('0:45', 'intro', 'Mac 1984 · Inicio')]),
+        texto: 'Soy Walt Disney. En la pantalla del Macintosh 1984: NetflixVentura, una temporada y un solo pasaporte. Primero la experiencia; después la máquina.',
+      }),
+      Object.freeze({
+        id: 'mapa', inicio: '3:00', fin: '5:30', acto: 'Nudo', titulo: 'Mapa · Interfaz 3D en el Macintosh 1984', consejero: 'George Lucas',
+        vistas: Object.freeze([vps('3:00', 'mapa3d', 'Mac 1984 · Interfaz 3D')]),
+        texto: 'Soy George Lucas. El Macintosh 1984 cambia a la interfaz 3D en vivo de PortAventuraNeXT: cuatro Xpacios, una sola historia, donde lo que se gana en uno se canjea en otro.',
+      }),
+      Object.freeze({
+        id: 'pasaporte', inicio: '5:30', fin: '6:00', acto: 'Nudo', titulo: 'Pasaporte Hawkins · capa 1', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vps('5:30', 'intro', 'Mac 1984 · Pasaporte')]),
+        texto: 'Soy Steve Wozniak. Cada tienda, mesa, atracción y visitante tiene una identidad digital: derechos concretos sin cripto ni mercado secundario.',
+      }),
+      Object.freeze({
+        id: 'ia', inicio: '6:00', fin: '8:30', acto: 'Nudo', titulo: 'La IA que mueve Hawkins · capa 2', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vps('6:00', 'intro', 'Mac 1984 · IA')]),
+        texto: 'Capa dos: asistentes con skin que conocen el pasaporte y el estado en directo. Un gemelo operativo: un mando a distancia, no un dashboard.',
+      }),
+      Object.freeze({
+        id: 'retail', inicio: '8:30', fin: '9:30', acto: 'Nudo', titulo: 'Retail Media+ · foco 3', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vps('8:30', 'escenario', 'Mac 1984 · Retail Media+')]),
+        texto: 'Soy Steve Jobs. F1, la palanca mayor. F2, la más controlable. F3, Retail Media+, la que paga la plataforma con atribución cerrada por el token.',
+      }),
+      Object.freeze({
+        id: 'ingresos', inicio: '9:30', fin: '10:00', acto: 'Nudo', titulo: 'Ingresos · quién gana qué', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vps('9:30', 'escenario', 'Mac 1984 · Ingresos')]),
+        texto: 'Tres actores: Netflix como licenciante, PortAventura como operador y AdmiraNeXT como proveedor tecnológico. Son propuestas nuestras: concepto, no acuerdos.',
+      }),
+      Object.freeze({
+        id: 'piloto', inicio: '10:00', fin: '10:40', acto: 'Nudo', titulo: 'Piloto · Interfaz 3D Ferrari Land en el Mac 1984', consejero: 'George Lucas',
+        vistas: Object.freeze([vps('10:00', 'mapa3d', 'Mac 1984 · Piloto 3D')]),
+        texto: 'Soy George Lucas. Volvemos a la interfaz 3D en el Macintosh 1984 sobre Ferrari Land: una misión en tres etapas, Atracción, Restaurante y Store, medida contra grupo de control.',
+      }),
+      Object.freeze({
+        id: 'ruta', inicio: '10:40', fin: '11:00', acto: 'Nudo', titulo: 'Hoja de ruta · Señal, Temporada, Plataforma', consejero: 'Walt Disney',
+        vistas: Object.freeze([vps('10:40', 'intro', 'Mac 1984 · Hoja de ruta')]),
+        texto: 'Soy Walt Disney. Señal, Temporada, Plataforma: solo se escala lo que emociona y se mide.',
+      }),
+      Object.freeze({
+        id: 'escenario', inicio: '11:00', fin: '13:30', acto: 'Desenlace', titulo: 'Tokenizada · cifras en el Mac 1984', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vps('11:26', 'escenario', 'Mac 1984 · Tokenizada')]),
+        texto: 'Soy Steve Jobs. Desde las cuentas de 2024 (EBITDA de 96,9 millones de euros): escenario base 107,5 (+10,6), conservador 100,1 (+3,2) y ambicioso 119,3 (+22,4). Todo son hipótesis.',
+      }),
+      Object.freeze({
+        id: 'decisiones', inicio: '13:30', fin: '15:00', acto: 'Desenlace', titulo: 'Decisiones · para decidir juntos', consejero: 'Walt Disney',
+        vistas: Object.freeze([vps('13:30', 'escenario', 'Mac 1984 · Decisiones')]),
+        texto: 'Soy Walt Disney y cierro desde la Sala del consejo. Tres decisiones abren el piloto: el dueño del pasaporte, la entrada de marcas y el esquema. Gracias.',
       }),
     ]),
   }),

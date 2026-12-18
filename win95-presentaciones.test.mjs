@@ -6,6 +6,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import {
   CARPETA, PRESENTACIONES, CONSEJEROS, RETRATOS, listPresentaciones, presentacionById, consejeroDe,
   siguiente, anterior, estimarSegundos, vozPermitida, horaMadrid, validar, URL_PRESENTACION_PAN,
+  URL_PRESENTACION_PAN_SALA,
+  URL_PRESENTACION_PAN_SALA_EN,
 } from './win95-presentaciones-lib.mjs';
 import { demoById } from './win95-demos-lib.mjs';
 
@@ -88,7 +90,7 @@ test('controles Pausa / Anterior / Siguiente / Salir, hora de inicio y voz valid
 
 // Carlos 17-dic-2026 (t1346u): «siempre deja las presentaciones en su sitio dentro de win95 de admira.live».
 test('Presentaciones tiene AdmiraNeXT y PortAventuraNeXT, en ese orden', () => {
-  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT']);
+  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT', 'PortAventuraNeXT · Sala del consejo']);
   const pan = listPresentaciones().find((p) => p.id === 'portaventuranext');
   assert.equal(pan.ico, 'demoPan');
   assert.equal(pan.bloques, 16);
@@ -141,5 +143,22 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261217-portaventuranext/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261218-pan-sala/);
+});
+
+test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {
+  const p = presentacionById('portaventuranextsala');
+  assert.ok(p, 'existe portaventuranextsala');
+  assert.equal(p.label, 'PortAventuraNeXT · Sala del consejo');
+  assert.equal(p.marca, 'portaventuranext');
+  assert.deepEqual(validar(p), []);
+  assert.equal(p.bloques[0].inicio, '0:00');
+  assert.equal(p.bloques.at(-1).fin, '15:00');
+  for (let i = 1; i < p.bloques.length; i++) assert.equal(p.bloques[i].inicio, p.bloques[i - 1].fin, p.bloques[i].id);
+  for (const b of p.bloques) for (const w of b.vistas) {
+    assert.equal(w.vivo, false, b.id);
+    assert.match(w.url, /^https:\/\/www\.portaventuranext\.com\/dmz\/presentacion\/sala\/\?demo=15/);
+    assert.ok(existsSync(enRepo(w.captura)), w.captura);
+  }
+  assert.deepEqual(p.enlaces.map((e) => e.url), [URL_PRESENTACION_PAN_SALA, URL_PRESENTACION_PAN_SALA_EN, URL_PRESENTACION_PAN]);
 });

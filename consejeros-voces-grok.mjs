@@ -74,6 +74,8 @@ export function resolver(persona) {
   const v = VOCES_GROK[key];
   // Mira solo puede salir con una voz Grok femenina; si el id no lo es, no se resuelve.
   if (key === "mira-murati" && !esVozFemeninaGrok(v.voice_id)) return null;
+  // Y ningún consejero hombre puede salir con una voz Grok femenina (Carlos, 18-12-2026 11:55, t557u).
+  if (key !== "mira-murati" && esVozFemeninaGrok(v.voice_id)) return null;
   const speed = Math.max(0.7, Math.min(1.5, Number(v.speed) || 1));
   return { slug: key, voice_id: v.voice_id, speed, tono: v.tono, genero: esVozFemeninaGrok(v.voice_id) ? "f" : "m" };
 }

@@ -127,7 +127,7 @@ export const UI = Object.freeze({
     sinSonido: 'el navegador no dejó sonar la voz; haz clic en la ventana para permitir el sonido',
     pausadoInicio: 'pulsa «Seguir» para que ', empiece: ' empiece', enPausa: 'En pausa', retoma: '«Seguir» retoma el bloque ', desdeElPrincipio: ' desde el principio',
     siguienteEn: 'Siguiente bloque en ', s: ' s: ', fin: 'Fin de la presentación · ', bloques: ' bloques · turno de preguntas. Empezó a las ',
-    idiomaT: 'Idioma de la presentación',
+    idiomaT: 'Idioma de la presentación', compactarGuion: 'Compactar el guion', expandirGuion: 'Mostrar el guion',
   }),
   en: Object.freeze({
     presentacion: 'Presentation', anterior: '◀ Previous', anteriorT: 'Previous block (←)', pausa: '❚❚ Pause', seguir: '▶ Resume',
@@ -140,7 +140,7 @@ export const UI = Object.freeze({
     sinSonido: 'the browser did not allow the voice to play; click the window to allow sound',
     pausadoInicio: 'press “Resume” so that ', empiece: ' can start', enPausa: 'Paused', retoma: '“Resume” restarts block ', desdeElPrincipio: ' from the beginning',
     siguienteEn: 'Next block in ', s: ' s: ', fin: 'End of the presentation · ', bloques: ' blocks · questions welcome. It started at ',
-    idiomaT: 'Presentation language',
+    idiomaT: 'Presentation language', compactarGuion: 'Compact the script', expandirGuion: 'Show the script',
   }),
 });
 export function ui(idioma) { return idioma === 'ca' ? UI_CA : UI[idioma === 'en' ? 'en' : 'es']; }
@@ -279,5 +279,5 @@ export const UI_CA = Object.freeze({
   sinSonido: 'el navegador no ha deixat sonar la veu; feu clic a la finestra per permetre el so',
   pausadoInicio: 'premeu «Continuar» perquè ', empiece: ' comenci', enPausa: 'En pausa', retoma: '«Continuar» reprèn el bloc ', desdeElPrincipio: ' des del principi',
   siguienteEn: 'Bloc següent d’aquí a ', s: ' s: ', fin: 'Final de la presentació · ', bloques: ' blocs · torn de preguntes. Va començar a les ',
-  idiomaT: 'Idioma de la presentació',
+  idiomaT: 'Idioma de la presentació', compactarGuion: 'Compactar el guió', expandirGuion: 'Mostrar el guió',
 });

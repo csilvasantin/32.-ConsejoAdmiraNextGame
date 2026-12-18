@@ -66,12 +66,12 @@
   // y Chrome (Google español). La parte de idioma se comprueba con «lang».
   var CASTING = [
     // ── Leyendas ──
-    // PROVISIONAL (Carlos, 12-11-2026 11:28 Madrid): voz femenina para
-    // diferenciarlo rápido de Elon (Reed). Luego se pondrá su voz real. No usar Eddy.
-    { persona: "Steve Jobs", role: "CEO", gen: "leyendas", genero: "f", lang: "es-ES", rate: 0.95, pitch: 1.05,
-      prefer: ["Monica", "Paulina", "Marisol", "Shelley", "Sandy", "Flo", "Elvira", "Helena", "Laura", "Grandma"],
+    // Carlos, 18-12-2026 11:55 (t557u): la única mujer del Consejo es Mira; Jobs (hombre) habla SIEMPRE con voz masculina.
+    // Se retira la voz femenina provisional del 12-11-2026. Nunca Eddy.
+    { persona: "Steve Jobs", role: "CEO", gen: "leyendas", genero: "m", lang: "es-ES", rate: 0.95, pitch: 1.05,
+      prefer: ["Jorge", "Diego", "Alvaro", "Juan", "Pablo", "Gonzalo", "Tomas", "Rocko", "Grandpa", "Reed"],
       prioridad: 2,
-      timbre: "Provisional: voz femenina (Mónica) para distinguirlo al vuelo de Elon. Luego, su voz real.",
+      timbre: "Voz masculina (Jorge), como todos los consejeros salvo Mira.",
       frase: "Hola, soy Steve Jobs. Menos ruido y más foco: ¿qué vamos a crear hoy?" },
     { persona: "Steve Wozniak", role: "CTO", gen: "leyendas", genero: "m", lang: "es-ES", rate: 1.06, pitch: 1.14,
       prefer: ["Pablo", "Juan", "Reed", "Alonso", "Gonzalo"],
@@ -155,7 +155,7 @@
     "paloma", "catalina", "sabina", "shelley", "sandy", "flo", "grandma", "marisol",
     "lucia", "conchita", "penelope", "mia", "lupe", "abril", "irene", "estrella", "triz", "vera",
     // catalán (voz del navegador en el idioma «ca»): Windows «Microsoft Herena», macOS/iOS «Montserrat»
-    "herena", "montserrat",
+    "herena", "montserrat", "joana", "alba",
     // inglés (voz del navegador en el idioma «en»)
     "samantha", "victoria", "karen", "moira", "tessa", "fiona", "zira", "hazel", "susan", "allison", "ava", "serena",
     "kate", "libby", "sonia", "jenny", "aria", "female"];
@@ -398,6 +398,13 @@
     var v = null, via = auto.via;
     if (o.voice) { v = findByName(voices, o.voice); if (v) via = "personalizada"; }
     if (!v) v = auto.voice;
+    // Carlos, 18-12-2026 11:55 (t557u): un consejero hombre nunca sale con una voz femenina del navegador (ni por una
+    // personalización guardada): se busca otra voz española masculina o de género desconocido; si no hay, sin voz.
+    if (c.slug !== "mira-murati" && v && generoDe(v) === "f") {
+      var alt = spanish(voices).filter(function (x) { return generoDe(x) !== "f"; });
+      v = alt[0] || null;
+      via = v ? "casting" : "sin-voces";
+    }
     if (c.slug === "mira-murati" && !vozFemeninaEs(v)) {
       v = vozFemeninaEs(auto.voice) ? auto.voice : null;
       via = v ? auto.via : "sin-voces";
@@ -479,8 +486,13 @@
     var g = p && p.genero ? p.genero : "";
     var mismo = g ? en.filter(function (v) { return generoDe(v) === g; }) : [];
     var pool = mismo;
-    if (!pool.length) pool = en.filter(function (v) { return !generoDe(v); });
-    if (!pool.length) pool = en;
+    // Carlos, 18-12-2026 11:55 (t557u): un consejero hombre NUNCA habla con voz femenina; si no hay masculina ni de género
+    // desconocido, no hay voz (solo texto). Mira solo con voz femenina.
+    var mira = !!(p && p.slug === "mira-murati");
+    if (mira) g = "f";
+    if (mira) pool = en.filter(function (v) { return generoDe(v) === "f"; });
+    else if (!pool.length) pool = en.filter(function (v) { return generoDe(v) !== "f"; });
+    if (!pool.length) return null;
     function score(v) {
       var l = String(v.lang || "").toLowerCase().replace("_", "-"), n = plain(v.name);
       return (l === "en-us" ? 0 : l === "en-gb" ? 1 : 2) * 2 + (/natural|enhanced|premium|neural/.test(n) ? 0 : 1);
@@ -496,16 +508,17 @@
     return mejores[orden % mejores.length];
   }
 
-  // Voz del navegador en catalán: solo voces ca-* (Windows: «Microsoft Herena»; macOS/iOS: «Montserrat»).
-  // Grok TTS (xAI) no tiene catalán entre sus idiomas, así que en catalán se usa siempre la voz del navegador.
+  // Voz del navegador en catalán (respaldo si Grok TTS falla o en modo Robot): solo voces ca-*.
+  // Carlos, 18-12-2026 11:55 (t557u): «en catalan solo suena una voz femenina» → los consejeros hombres NUNCA usan una voz
+  // femenina (Microsoft Herena, Montserrat, Joana, Alba…): si solo hay femeninas, devuelve null y salen en solo texto.
+  // Mira (la única mujer) solo habla con voz femenina catalana.
   function vozCatalana(p) {
     var ca = (voices || []).filter(function (v) { return /^ca([-_]|$)/i.test(v.lang || ""); });
     if (!ca.length) return null;
-    var g = p && p.genero ? p.genero : "";
-    if (p && p.slug === "mira-murati") g = "f";
-    var mismo = g ? ca.filter(function (v) { return generoDe(v) === g; }) : [];
-    var pool = mismo.length ? mismo : (g === "f" && p && p.slug === "mira-murati" ? [] : ca.filter(function (v) { return !generoDe(v); }));
-    if (!pool.length && g !== "f") pool = ca;   // consejero: si solo hay una voz catalana femenina (p. ej. Herena), la usa antes que quedarse sin voz
+    var mira = !!(p && p.slug === "mira-murati");
+    var g = mira ? "f" : "m";
+    var mismo = ca.filter(function (v) { return generoDe(v) === g; });
+    var pool = mismo.length ? mismo : (mira ? [] : ca.filter(function (v) { return !generoDe(v); }));
     if (!pool.length) return null;
     pool = pool.slice().sort(function (a, b) { return (/natural|enhanced|premium|neural/.test(plain(a.name)) ? 0 : 1) - (/natural|enhanced|premium|neural/.test(plain(b.name)) ? 0 : 1) || (a.name < b.name ? -1 : 1); });
     var orden = 0;
@@ -649,8 +662,9 @@
     var lang = langDe(opts), enIngles = /^en/i.test(lang), enCatalan = /^ca/i.test(lang);
     var vozEn = enIngles ? vozInglesa(p) : null;
     var vozCa = enCatalan ? vozCatalana(p) : null;
-    // En inglés basta con el idioma: si no hay voz inglesa concreta, u.voice queda vacía y el navegador elige por u.lang.
-    if (!p || (enCatalan ? !vozCa : (!enIngles && !p.voice)) || !trozos.length) {
+    // En inglés, si no hay voz inglesa permitida (masculina para los hombres, femenina para Mira) no se deja elegir al
+    // navegador: podría sonar una voz femenina. Sin voz → solo texto.
+    if (!p || (enCatalan ? !vozCa : enIngles ? !vozEn : !p.voice) || !trozos.length) {
       if (opts.onerror) opts.onerror(new Error("sin voz del consejero"));
       return false;
     }
@@ -706,8 +720,10 @@
     opts.lang = langDe(o0);   // el idioma se fija una vez por locución (opts.lang explícito o el ajuste del consejo)
     var c0 = casting(persona);
     var modo = modoValido(opts.modo) || modoDe(c0 ? c0.persona : persona);
-    var enCatalan = /^ca/i.test(opts.lang || "");   // catalán: Grok TTS no lo soporta → voz del navegador
-    var usaGrok = modo !== "robot" && puedeGrok() && !enCatalan;
+    // Catalán (Carlos 18-dic-2026 11:20, t553u: «en catalan no suena»): Grok TTS lo lee con language «auto» en el servidor,
+    // así que el catalán pide /api/consejo/tts igual que ES y EN; si falla, hablarGrok cae a la voz ca-* del navegador
+    // (o solo texto si no hay; Mira solo con voz femenina).
+    var usaGrok = modo !== "robot" && puedeGrok();
     var trozos = chunks(text, opts.max || (usaGrok ? 1200 : 220));
     if (!trozos.length) {
       if (opts.onerror) opts.onerror(new Error("texto vacío"));
@@ -783,9 +799,11 @@
     portadaOn: portadaOn, setPortada: setPortada, chunks: chunks, generoDe: generoDe,
     esMira: esMira, esVozFemenina: vozFemeninaEs,
     puedeHablar: function (persona, opts) {
-      // Idioma pedido (opts.lang) o el ajuste del consejo. En catalán solo cuenta una voz catalana del navegador.
+      // Idioma pedido (opts.lang) o el ajuste del consejo. En catalán, con Grok disponible habla Grok TTS (language «auto»);
+      // en modo Robot o sin Grok solo cuenta una voz catalana del navegador.
       if (idiomaValido(opts && opts.lang ? opts.lang : "") === "ca" || (!(opts && opts.lang) && idioma() === "ca")) {
         if (!casting(persona)) return false;
+        if (modoDe(persona) !== "robot" && puedeGrok()) return true;
         return !!vozCatalana(profile(persona) || casting(persona));
       }
       if (!casting(persona)) return false;

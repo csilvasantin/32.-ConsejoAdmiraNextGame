@@ -37,5 +37,5 @@ test('protector: onstart con la duración del audio (Real) y onboundary (Robot);
   assert.match(ir, /ssVozParar\(\)/);
   const stop = win.slice(win.indexOf('function ssStopLey'), win.indexOf('function ssStart(){'));
   assert.match(stop, /ssVozParar\(\)/);
-  assert.match(win, /consejeros-voces\.js\?v=20261212-voz-modo/);
+  assert.match(win, /consejeros-voces\.js\?v=20261218-genero/);
 });

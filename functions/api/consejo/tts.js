@@ -113,17 +113,19 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
   if (/^en(-|$)/i.test(lang)) lang = "en";
   else if (/^es-mx$/i.test(lang)) lang = "es-MX";
   else if (/^es(-|$)/i.test(lang)) lang = "es-ES";
-  // Catalán (Carlos 18-dic-2026, pt551u): xAI TTS no incluye el catalán entre sus idiomas; se responde 422 para que
-  // el cliente use la voz catalana del navegador (o solo texto) en vez de leer el catalán con pronunciación castellana.
-  if (/^ca(-|$)/i.test(lang)) return json({ ok: false, error: "catalán no disponible en Grok TTS", lang: "ca" }, 422, origin);
-  const idioma = lang === "en" ? "en" : "es";   // lo que entiende el Mac
+  // Catalán (Carlos 18-dic-2026 11:20, t553u: «en catalan no suena»): xAI /v1/tts acepta language «auto» (detección
+  // automática, que cubre idiomas como el catalán). Se pide «auto» con la voz Grok del consejero; el clon Chatterbox del Mac
+  // no se usa en catalán. La caché y la cabecera siguen distinguiendo «ca» de es/en.
+  const catalan = /^ca(-|$)/i.test(lang);
+  if (catalan) lang = "auto";
+  const idioma = catalan ? "ca" : lang === "en" ? "en" : "es";   // lo que entiende el Mac (y la cabecera x-admira-lang)
 
   // Candidatas por orden: clon activo (si lo hay) y la voz de serie. Los clones van a velocidad 1 (la velocidad de
   // serie está afinada para las voces de serie).
   const real = resolverReal(voz.slug, mapaReales);
   const candidatas = [];
   if (real && real.tipo === "mac") {
-    if (macUrl && macSecret && (idioma === "en" || /^es(-|$)/i.test(lang)) && texto.length <= MAC_MAX_CHARS) {
+    if (!catalan && macUrl && macSecret && (idioma === "en" || /^es(-|$)/i.test(lang)) && texto.length <= MAC_MAX_CHARS) {
       candidatas.push({ voice_id: "mac:" + real.voz, voz: real.voz, origen: "clon-mac" });
     }
   } else if (real && key) candidatas.push({ voice_id: real.voice_id, speed: 1, origen: "clon" });
@@ -136,7 +138,8 @@ export async function sintetizar({ request, env, waitUntil }, mapaReales) {
     const c = candidatas[n];
     const esMac = c.origen === "clon-mac";
     // El idioma va en la firma (lang: «en» | «es-ES» | «es-MX»): es/en nunca comparten caché; las firmas en castellano no cambian.
-    const firma = await hashKey((esMac ? [c.voice_id, lang, texto] : [c.voice_id, c.speed, lang, texto]).join("|"));
+    const langFirma = catalan ? "ca" : lang;   // catalán: firma propia «ca» (nunca coincide con es/en)
+    const firma = await hashKey((esMac ? [c.voice_id, langFirma, texto] : [c.voice_id, c.speed, langFirma, texto]).join("|"));
     const cacheUrl = new Request("https://tts.admira.live/" + (esMac ? "mac/v1/" : "grok/v1/") + firma);
     try {
       if (cache) {

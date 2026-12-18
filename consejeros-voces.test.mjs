@@ -45,20 +45,22 @@ test('en un Mac con las voces de serie, cada consejero suena con una de sus voce
   V._setVoicesForTest(MAC);
   const perf = V.CASTING.map(c => V.profile(c.persona));
   for (const p of perf) assert.equal(p.via, 'casting', p.persona);
-  // se usan las voces españolas de un Mac de serie (Jobs femenina suma una más que cuando era Jorge)
+  // se usan las voces españolas de un Mac de serie (Jobs vuelve a voz masculina: Carlos 18-12-2026 11:55, t557u)
   const nVoces = new Set(perf.map(p => p.voiceName)).size;
-  assert.ok(nVoces >= 9 && nVoces <= 11, 'voces distintas: ' + nVoces);
+  assert.ok(nVoces >= 8 && nVoces <= 11, 'voces distintas: ' + nVoces);
   assert.equal(V.profile('Walt Disney').voiceName, 'Grandpa (Español (España))');
   assert.equal(V.profile('George Lucas').voiceName, 'Rocko (Español (España))');
   assert.equal(V.profile('Mira Murati').voiceName, 'Mónica');
   assert.equal(V.generoDe(V.profile('Mira Murati').voice), 'f');
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
-  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'f');
+  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'm');
   assert.notEqual(V.profile('Steve Jobs').voiceName, V.profile('Mira Murati').voiceName);
   const usos = {}; for (const p of perf) usos[p.voiceName] = (usos[p.voiceName] || 0) + 1;
   assert.ok(Math.max(...Object.values(usos)) <= 3, JSON.stringify(usos));
-  // las mujeres nunca caen en voz masculina conocida
-  for (const n of ['Steve Jobs', 'Mira Murati']) assert.equal(V.generoDe(V.profile(n).voice), 'f', n);
+  // solo Mira (la única mujer) habla con voz femenina; todos los demás, nunca con voz femenina
+  assert.equal(V.generoDe(V.profile('Mira Murati').voice), 'f');
+  for (const p of perf) {
+    if (p.persona !== 'Mira Murati' && p.voice) assert.notEqual(V.generoDe(p.voice), 'f', p.persona);
+  }
   // nunca una voz que no sea española si hay españolas
   for (const p of perf) assert.match(p.lang, /^es/);
 });
@@ -132,10 +134,10 @@ test('portada: muda por defecto; las páginas cargan el módulo', () => {
   assert.match(leer('reunion.html'), /AdmiraVoces\.speak\(c\.persona/);
 });
 
-test('Jobs y Elon: Jobs voz femenina provisional, Elon Reed, nunca la misma voz si hay otra en español', () => {
+test('Jobs y Elon: Jobs voz masculina (Carlos 18-12-2026 11:55), Elon Reed, nunca la misma voz si hay otra en español', () => {
   const J = V.casting('Steve Jobs'), E = V.casting('Elon Musk');
-  assert.equal(J.genero, 'f');
-  assert.equal(J.prefer[0], 'Monica');
+  assert.equal(J.genero, 'm');
+  assert.equal(J.prefer[0], 'Jorge');
   assert.ok(!J.prefer.some(x => /eddy/i.test(x)));
   assert.equal(J.rate, 0.95); assert.equal(J.pitch, 1.05);
   assert.ok(E.rate > J.rate && E.pitch > J.pitch);
@@ -160,11 +162,11 @@ test('Jobs y Elon: Jobs voz femenina provisional, Elon Reed, nunca la misma voz 
     if (!b.voice) assert.equal(V.speak('Elon Musk', 'hola'), false);
   }
   V._setVoicesForTest(MAC);
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
+  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'm');
   assert.equal(V.profile('Elon Musk').voiceName, 'Reed (Español (España))');
 });
 
-test('Chrome en Mac: Mira toma Mónica; Jobs voz femenina (Paulina) y nunca Eddy; Elon sigue en Reed', () => {
+test('Chrome en Mac: Mira toma Mónica; Jobs voz masculina y nunca Eddy; Elon sigue en Reed', () => {
   const nombres = ['Eddy', 'Flo', 'Grandma', 'Grandpa', 'Reed', 'Rocko', 'Sandy', 'Shelley'];
   const CHROME = [...nombres.map(n => v(n + ' (español (España))', 'es-ES')), ...nombres.map(n => v(n + ' (español (México))', 'es-MX')),
     v('Mónica', 'es-ES'), v('Paulina', 'es-MX'), v('Google español', 'es-ES'), v('Google español de Estados Unidos', 'es-US')];
@@ -172,36 +174,34 @@ test('Chrome en Mac: Mira toma Mónica; Jobs voz femenina (Paulina) y nunca Eddy
   const jobs = V.profile('Steve Jobs'), elon = V.profile('Elon Musk'), mira = V.profile('Mira Murati');
   assert.equal(mira.voiceName, 'Mónica');
   assert.equal(V.generoDe(mira.voice), 'f');
-  assert.equal(jobs.voiceName, 'Paulina');
-  assert.equal(V.generoDe(jobs.voice), 'f');
+  assert.ok(jobs.voice, 'Jobs tiene voz');
+  assert.notEqual(V.generoDe(jobs.voice), 'f');
   assert.doesNotMatch(jobs.voiceName, /Eddy/i);
   assert.notEqual(elon.voiceName, jobs.voiceName);
   assert.equal(elon.voiceName, 'Reed (español (España))');
   assert.equal(jobs.rate, 0.95); assert.equal(jobs.pitch, 1.05);
-  // con Jorge instalado, Jobs se queda en Paulina (Mira tiene Mónica), no vuelve a Jorge
+  // con Jorge instalado, Jobs toma Jorge (voz masculina)
   V._setVoicesForTest([v('Jorge', 'es-ES'), ...CHROME]);
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
+  assert.equal(V.profile('Steve Jobs').voiceName, 'Jorge');
 });
 
-test('Jobs provisional: un Jorge guardado en localStorage o en prefs compartidas no pisa la voz femenina', async () => {
+test('Jobs: una personalización con voz femenina (Paulina) nunca se aplica; Jorge sí', async () => {
   V._setVoicesForTest(MAC);
   store['admira_voces_v1'] = JSON.stringify({ 'steve-jobs': { voice: 'Jorge', rate: 0.88, pitch: 0.75 } });
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
-  assert.equal(V.profile('Steve Jobs').via, 'casting');
-  // una personalización NUEVA (con sello) sí se respeta
+  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'm');
+  // una personalización con voz femenina no se aplica: Jobs es hombre
   V.setOverride('Steve Jobs', { voice: 'Paulina' });
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
-  assert.equal(V.profile('Steve Jobs').via, 'personalizada');
+  assert.notEqual(V.generoDe(V.profile('Steve Jobs').voice), 'f');
   const local = JSON.parse(store['admira_voces_v1']);
   assert.equal(local['steve-jobs'].sello, V.JOBS_SELLO);
   V.resetOverride('Steve Jobs');
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
+  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'm');
   // prefs compartidas antiguas (sin sello) tampoco pisan; las de otro consejero siguen
   const fakeFetch = async (url, opts) => ({
     json: async () => ({ ok: true, customize: { voices: { 'steve-jobs': { voice: 'Jorge' }, 'walt-disney': { voice: 'Rocko (Español (España))' } } } })
   });
   await V.loadShared(fakeFetch);
-  assert.equal(V.profile('Steve Jobs').voiceName, 'Paulina');
+  assert.equal(V.generoDe(V.profile('Steve Jobs').voice), 'm');
   assert.equal(V.profile('Walt Disney').voiceName, 'Rocko (Español (España))');
 });
 

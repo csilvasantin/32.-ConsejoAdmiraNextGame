@@ -12,9 +12,11 @@ button:hover,button:focus{opacity:1} :fullscreen button{display:none}
 <body><main id="panel" aria-label="Salida de XpaceOS"></main><button type="button" aria-label="Pantalla completa">⛶</button>
 <script type="module">
 import { usarLista,pararLista,descargar,acuses,leerCopias } from "/win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261214-iot9";
-import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261214-iot9";
+import { canalProtector } from "/win95-xpaceos-protector.mjs?v=20261218-protector";
+import { leerSalida } from "/win95-xpaceos-mural.mjs?v=20261218-protector";
+import { salida, limpiarPrevios } from "/win95-xpaceos-live.mjs?v=20261218-protector";
 const cfg=leerSalida(location.search), host=document.querySelector("#panel");
+const protector=canalProtector(new URLSearchParams(location.search).get("protector"));
 const v={...cfg,cuerpo:document.body,previos:new Map(),datos:{}};
 const avance=Number(new URLSearchParams(location.search).get("avance"));
 if(cfg?.fuente==="iot" && Number.isSafeInteger(avance) && avance>=0 && avance<18000000)v.avance=avance;
@@ -32,7 +34,7 @@ function pintar() {
 }
 async function actualizar() {
   clearTimeout(timer);
-  if(!cfg){host.textContent="Enlace de XpaceOS no válido";return}
+  if(!cfg || (cfg.fuente==="win95" && !protector)){host.textContent="Enlace de XpaceOS no válido";return}
   if(document.hidden||control)return;
   if(cfg.fuente==="iot"){
     if(!v.sesionIoT){
@@ -67,10 +69,12 @@ async function actualizar() {
     return;
   }
   const moviles=["samsung-fold","iphone-duo-fisico"].includes(cfg.fuente);
+  const api=cfg.fuente==="win95"?"/api/win95/monitores?protector="+protector:
+    moviles?"/api/win95/monitores":"/api/win95/iot";
   const c=control=new AbortController();
   const t=setTimeout(()=>c.abort(),8000);
   try {
-    const r=await fetch(moviles?"/api/win95/monitores":"/api/win95/iot",{credentials:"same-origin",cache:"no-store",signal:c.signal});
+    const r=await fetch(api,{credentials:"same-origin",cache:"no-store",signal:c.signal});
     if(!r.ok)throw Error();
     v.datos=(await r.json()).monitores||{};
     v.muestra=performance.now();

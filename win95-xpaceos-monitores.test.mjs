@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { emitir, COOKIE } from "./functions/_puerta.js";
 import { estadoDuo, estadoFold, onRequestGet } from "./functions/api/win95/monitores.js";
+import { posicion } from "./win95-xpaceos-live.mjs";
 import * as D from "./win95-xpaceos-lib.mjs";
 
 const duo = { now: 1797189778927, state: { kind: "state", from: "duo", at: 1797189778358, client: "privado",
@@ -25,6 +26,37 @@ test("Cada Samsung conserva su señal y solo se reutiliza el previo de la misma 
   assert.equal(estadoFold(senal,"samsung-fold",{screens:[f]}).pieza.id,pieza);
   assert.equal(estadoFold(senal,"samsung-fold",{screens:[{...f,showing_id:"otra"}]}).pieza,undefined);
   assert.equal(estadoFold(senal,"galaxy-z-fold5",{screens:[f]}).estado,"desconectado");
+});
+
+test("Fold8 en bucle: el latido sin ID mantiene el previo y el reloj de la pieza", () => {
+  const screen = fold.screens[1].screen;
+  const playing = { id:"1797366321107-71zuvh", kind:"video", title:"Jensen Huang", elapsed_s:287.7 };
+  const consultar = (datos = {}, latido = {}) => estadoFold(
+    {ok:true, screens:[{screen, online:false, age_s:228, playing, ...datos}]}, "samsung-fold",
+    {screens:[{screen, online:true, age_seconds:36, showing_id:null, ...latido}]});
+  for (const showing_id of [null, undefined, "", playing.id]) {
+    const estado = consultar({}, {showing_id});
+    assert.equal(estado.estado, "emitiendo");
+    assert.equal(estado.edad, 36);
+    assert.equal(estado.titulo, playing.title);
+    assert.deepEqual(estado.pieza, {id:playing.id, tipo:"video", segundos:287.7});
+    assert.ok(Math.abs(posicion(estado, 0, 61.184) - 42.964) < 0.001);
+  }
+  assert.equal(consultar({online:true, age_s:45, playing:{...playing, elapsed_s:45}}).pieza.segundos, 45);
+  assert.equal(consultar({age_s:300}).pieza.id, playing.id);
+  assert.equal(consultar({online:true, age_s:2, standby:true}).pieza, undefined);
+  assert.equal(consultar({online:true, age_s:2, playing:{...playing, visible:false}}).pieza, undefined);
+  const five = "fold-carlos-pruebas";
+  const senal5 = {ok:true, screens:[{screen:five, online:false, age_s:228, playing}]};
+  const censo5 = {screens:[{screen:five, online:true, age_seconds:36, showing_id:null}]};
+  assert.equal(estadoFold(senal5, "galaxy-z-fold5", censo5).pieza, undefined);
+  for (const cambio of [{age_s:316}, {age_s:null}, {age_s:-1}, {playing:null}, {standby:true},
+      {playing:{...playing, visible:false}}, {playing:{...playing, id:"no-es-stock"}}]) {
+    assert.equal(consultar(cambio).pieza, undefined);
+  }
+  for (const latido of [{online:false}, {age_seconds:121}, {showing_id:"otra"}, {screen:"fold-carlos-pruebas"}]) {
+    assert.equal(consultar({}, latido).pieza, undefined);
+  }
 });
 
 test("El Duo físico emite aunque esté silenciado. Ignora gemelos, Win95 y señales antiguas", () => {

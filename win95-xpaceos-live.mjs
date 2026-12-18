@@ -1,6 +1,6 @@
 import { copia } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { canal, etiquetas, cajaTotal, huella } from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
-import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261214-iot8";
+import { pintarMural, pararMural } from "./win95-xpaceos-mural.mjs?v=20261218-protector";
 
 /** Previo de solo lectura. Nunca crea un player de señalización en el Mac. */
 export function fuentesStock(pieza) {
@@ -9,13 +9,14 @@ export function fuentesStock(pieza) {
     if (pieza.tipo.startsWith("admiranext")) return (pieza.caras||[]).map(n=>["img",img+"&lcd="+n]);
     return [["img",img]];
   }
-  if (!pieza || !/^\d{12,14}-[a-z0-9_-]{2,64}$/i.test(pieza.id || "")) return [];
+  if (!pieza || !/^(?:\d{12,14}-[a-z0-9_-]{2,64}|auto-[a-f0-9]{20})$/i.test(pieza.id || "")) return [];
   const original = "https://api.admira.store/stock/asset/" + pieza.id;
   const dir = "https://stock.admira.store/stock/" + pieza.id + "/";
   if (pieza.tipo === "poster") return [["img",dir+"poster.jpg"],["img",dir+"thumbnail.jpg"]];
   if (pieza.tipo === "image") return [["img", original],["img",dir+"poster.jpg"]];
   if (pieza.tipo !== "video" && pieza.tipo !== "auto") return [];
-  const lista = [["video", dir + "asset.mp4"], ["video", original], ["video", dir + "asset-h264.mp4"]];
+  const rutas = pieza.id.startsWith("auto-") ? [original, dir+"asset.mp4"] : [dir+"asset.mp4", original];
+  const lista = [...rutas,dir+"asset-h264.mp4"].map(url=>["video",url]);
   if (pieza.tipo === "auto") lista.push(["img", original]);
   return lista;
 }
@@ -209,7 +210,7 @@ export function pintarPrevios(v) {
     if (p.caja.parentNode !== rect) rect.appendChild(p.caja);
     p.caja.dataset.senal=s.estado;
     p.caja.dataset.live=String(v.live);
-    p.nombre=(etiquetas[id]||id)+(s.estado==="gemelo"?" · GIF":s.estado==="ultimo"?" · Último":!v.live?" · Previo":"");
+    p.nombre=(id==="win95"?"Win95 · Protector":etiquetas[id]||id)+(s.estado==="gemelo"?" · GIF":s.estado==="ultimo"?" · Último":!v.live?" · Previo":"");
     p.etiqueta.textContent=p.nombre+(s.estado==="pausa"?" · Pausa":"");
     recibir(p,s,s.muestra??v.muestra,v.live);
   }

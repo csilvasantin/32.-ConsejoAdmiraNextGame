@@ -3753,6 +3753,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="dz-marcha">
         <button class="btn" id="dzMarcha" type="button">▶ Poner todo en marcha</button>
         <a class="btn" id="dzXtoreDirecto" href="https://admira.tv/videoanalytics/xtore/?auto=1" target="_blank" rel="noopener" style="margin-left:6px;text-decoration:none;display:inline-block" title="Abre Xtore en una pestaña nueva con Puerta Cam directa desde el hub: Cámara y Encuadre se ponen en verde solos. Necesita tu sesión de administrador de admira.tv.">◉ Xtore en directo (cámara y encuadre)</a>
+        <button class="btn" id="dzSetupDer" type="button" style="margin-left:6px" title="AdmiraNeXT04 · monitor derecho: Firefox maximizado con vista dividida, Xtore a la izquierda y el mapa 3D de PortAventuraNeXT a la derecha. Si ya está así, no toca nada.">▣ Setup pantalla derecha (AdmiraNeXT04)</button>
+        <span class="dz-setup-estado" id="dzSetupDerEstado" role="status" style="margin-left:6px;font-size:11px"></span>
         <ol class="dz-pasos" id="dzPasos">
           <li data-paso="philips"><b>·</b> Philips07 en el canal segmentado</li>
           <li data-paso="analisis"><b>·</b> Analizador 24/7 de Puerta Cam</li>
@@ -16300,6 +16302,31 @@ function dzDesglose(v){ return v.persona+' personas, '+v.coche+' coches, '+v.mot
 function dzJson(r){ return r.text().then(function(t){ var d=null; try{ d=JSON.parse(t); }catch(e){} if(!d||typeof d!=='object') d={ok:false,error:'respuesta_no_valida'}; d._status=r.status; return d; }); }
 function dzLeer(){ return fetch(DZ_API,{credentials:'same-origin',cache:'no-store'}).then(dzJson); }
 function dzEnviar(accion){ return fetch(DZ_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:accion})}).then(dzJson); }
+/* Setup pantalla derecha del AdmiraNeXT04 (Carlos, 18-dic-2026): pide al puente del 04 dejar el monitor derecho
+   como en la demo: Firefox maximizado con vista dividida, Xtore a la izquierda y el mapa 3D de PortAventuraNeXT a la derecha. */
+var SDR_API='/api/win95/setup-derecha-04';
+var SDR={timer:null, desde:0};
+function sdrEstado(t){ var e=qs('#dzSetupDerEstado'); if(e) e.textContent=t||''; }
+function sdrSeguir(){
+  fetch(SDR_API,{credentials:'same-origin',cache:'no-store'}).then(dzJson).then(function(d){
+    var st=d&&d.setup&&d.setup.estado;
+    if(st==='perfecto'){ clearInterval(SDR.timer); SDR.timer=null; var b=qs('#dzSetupDer'); if(b) b.disabled=false;
+      sdrEstado(d.setup.cambios?('✓ Pantalla derecha del 04 corregida: setup perfecto'+(d.setup.acciones?' ('+d.setup.acciones+')':'')):'✓ Pantalla derecha del 04: setup perfecto (ya estaba así)'); return; }
+    if(st==='error'){ clearInterval(SDR.timer); SDR.timer=null; var b2=qs('#dzSetupDer'); if(b2) b2.disabled=false; sdrEstado('✖ El 04 ejecutó el setup pero la pantalla derecha no ha quedado perfecta'); return; }
+    if(st==='sin_respuesta' || Date.now()-SDR.desde>90000){ clearInterval(SDR.timer); SDR.timer=null; var b3=qs('#dzSetupDer'); if(b3) b3.disabled=false; sdrEstado('⚠ El puente del AdmiraNeXT04 no ha respondido en 90 s'); return; }
+  }).catch(function(){});
+}
+function sdrLanzar(){
+  var b=qs('#dzSetupDer'); if(b) b.disabled=true;
+  sdrEstado('… Pidiendo al AdmiraNeXT04 el setup de la pantalla derecha');
+  fetch(SDR_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'setup'})}).then(dzJson).then(function(d){
+    if(d&&d.ok===true){ SDR.desde=Date.now(); sdrEstado('… Orden enviada al AdmiraNeXT04, esperando confirmación'); if(SDR.timer) clearInterval(SDR.timer); SDR.timer=setInterval(sdrSeguir,3000); return; }
+    if(b) b.disabled=false;
+    var m=dzMotivoSesion(d) || ((d&&d.error==='cola_no_disponible')?'la cola de órdenes no responde':('el servidor respondió '+(d&&d._status||'sin respuesta')));
+    sdrEstado('✖ No se pudo enviar la orden porque '+m);
+  }).catch(function(){ if(b) b.disabled=false; sdrEstado('✖ No se pudo enviar la orden porque admira.live no responde'); });
+}
+function sdrPreparar(){ var b=qs('#dzSetupDer'); if(!b || b._sdr) return; b._sdr=true; b.addEventListener('click', sdrLanzar); }
 function dzMarchaPreparar(){
   var b=qs('#dzMarcha'); if(!b || b._dz) return; b._dz=true;
   b.addEventListener('click', dzPonerEnMarcha);
@@ -16465,6 +16492,7 @@ function openDemoZapatillas(){
   if(TASKS.demozap&&TASKS.demozap.min) toggleTask('demozap');
   addTask('demozap','Demo Zapatillas','demoAdmira',[w]); focusWin(w);
   dzMarchaPreparar();
+  sdrPreparar();
 }
 /* Modo presentaciones (10-dic-2026, t1567u): Inicio → Configuración. Encola la orden; el MacBookAirRosa de la sala
    Terminator abre el Consejo en la Philips y digitalsignage.ai en la Pizarra, en kiosco, y confirma. */

@@ -29,6 +29,61 @@ export function dibujar(lienzo, medio, modo, plano, pantalla, encajar=false) {
   return true;
 }
 
+// Un iframe no se puede copiar con drawImage. Encajar el documento de Stock
+// dentro del mismo recorte que el vídeo. Sin scripts, audio, entradas ni navegación superior.
+const paginas=new WeakMap();
+export function encuadrePagina(w,h,zona) {
+  const local={x:0,y:0,w,h};
+  const {modo,plano,rect}=zona||{modo:"sincro",plano:local,rect:local};
+  const r=marco(modo,plano,rect,1280,720);
+  if (!r || !(w>0 && h>0)) return null;
+  const k=Math.min(w/rect.w,h/rect.h);
+  return {x:(w-rect.w*k)/2,y:(h-rect.h*k)/2,w:rect.w*k,h:rect.h*k,
+    tx:r.x*k,ty:r.y*k,escala:r.w*k/1280};
+}
+export function pintarPagina(host,id,zona,grande=false) {
+  if(!host)return false;
+  let p=paginas.get(host);
+  if(p && (p.id!==id || !p.caja.isConnected)) {
+    p.caja.remove();
+    paginas.delete(host);
+    p=null;
+  }
+  if(!/^xp-[a-f0-9]{16}$/.test(id))return false;
+  const w=host.clientWidth,h=host.clientHeight;
+  const clave=[w,h,zona?.modo,zona?.plano?.w,zona?.plano?.h,zona?.rect?.w,zona?.rect?.h,
+    zona?.rect?.x-zona?.plano?.x,zona?.rect?.y-zona?.plano?.y].join(",");
+  if(p?.clave===clave)return true;
+  const r=encuadrePagina(w,h,zona);
+  if(!r)return false;
+  if(!p){
+    const caja=document.createElement("div"),fr=document.createElement("iframe");
+    caja.className="xo-pagina";
+    caja.style.cssText="position:absolute;overflow:hidden;background:black;pointer-events:none"+(grande?";z-index:8802":"");
+    fr.setAttribute("sandbox","");
+    fr.setAttribute("allow","autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'");
+    fr.setAttribute("aria-hidden","true");
+    fr.referrerPolicy="no-referrer";
+    fr.inert=true;
+    fr.tabIndex=-1;
+    fr.style.cssText="width:1280px;height:720px;border:0;position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none";
+    fr.src="https://api.admira.store/stock/asset/"+id;
+    caja.append(fr);
+    host.prepend(caja);
+    p={id,caja,fr};
+    paginas.set(host,p);
+  }
+  p.clave=clave;
+  p.zona=zona;
+  Object.assign(p.caja.style,{left:r.x+"px",top:r.y+"px",width:r.w+"px",height:r.h+"px"});
+  p.fr.style.transform="translate("+r.tx+"px,"+r.ty+"px) scale("+r.escala+")";
+  return true;
+}
+export function miniPagina(host,origen) {
+  const pagina=paginas.get(origen);
+  return pintarPagina(host,pagina?.id,pagina?.zona);
+}
+
 export function pararMural(v) {
   const m=v.mural;
   if (!m) return;
@@ -49,7 +104,10 @@ export function pintarMural(v,fuente,salas,plano) {
       const medio=fuente?.media;
       const listo=medio && (medio.tagName==="VIDEO"? medio.readyState>=2 : medio.complete && medio.naturalWidth);
       for (const s of salas) {
-        if (listo && dibujar(s.canvas,medio,v.modo,plano,s.rect)) {
+        if (pintarPagina(s.caja,fuente?.pagina,{modo:v.modo,plano,rect:s.rect})) {
+          s.aviso.textContent="";
+          s.canvas.hidden=true;
+        } else if (listo && dibujar(s.canvas,medio,v.modo,plano,s.rect)) {
           s.aviso.textContent="";
           s.canvas.hidden=false;
         } else {

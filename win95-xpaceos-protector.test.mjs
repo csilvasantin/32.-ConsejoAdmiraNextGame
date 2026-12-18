@@ -4,7 +4,7 @@ import { fuentesStock } from "./win95-xpaceos-live.mjs";
 import { emitir, COOKIE } from "./functions/_puerta.js";
 import { estadoProtector, onRequestGet } from "./functions/api/win95/monitores.js";
 import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from "./win95-xpaceos-protector.mjs";
-import { enlaceSalida, leerSalida } from "./win95-xpaceos-mural.mjs";
+import { enlaceSalida, leerSalida, encuadrePagina, pintarPagina } from "./win95-xpaceos-mural.mjs";
 
 const screen="virtual-win95", ahora=1797627163100, id="1797366321107-71zuvh";
 const item={id:"stock-"+id,type:"video",title:"  Vídeo de prueba  ",ts:ahora-2000,startedAt:ahora-12000,
@@ -113,4 +113,26 @@ test("Los vídeos automáticos de Stock también llegan al visor, sin aceptar ru
     assert.equal(estadoProtector({...datos,item:{...item,id}},screen,ahora).pieza,undefined);
     assert.deepEqual(fuentesStock({id,tipo:"video"}),[]);
   }
+});
+test("Win95 solo reconoce la página canónica de Stock, sin reenviar direcciones",()=>{
+  const id="xp-8614edd0fbe8a579", url="https://api.admira.store/stock/asset/"+id;
+  const pagina={id,url,type:"interactive"};
+  const leer=cambio=>estadoProtector({...datos,item:{...pagina,...cambio}},screen,ahora);
+  assert.deepEqual(leer({}).pieza,{id,tipo:"interactivo",segundos:null});
+  assert.doesNotMatch(JSON.stringify(leer({})),/https:/);
+  for(const cambio of [{id:[id]},{id:"xp-foo"},{url:url+"?extra=1"},{url:"https://externo.invalid/"+id},{type:"video"}])
+    assert.equal(leer(cambio).pieza,undefined);
+  assert.equal(pintarPagina({},"xp-8614edd0fbe8a579/extra"),false);
+});
+test("Cada porción HTML conserva el mismo origen y escala que el plano de Win95",()=>{
+  const {v}=escenario("extendido");
+  const zona=salidaLocal(v);
+  const der=encuadrePagina(800,450,zona);
+  const izq=encuadrePagina(800,450,{...zona,rect:{...zona.rect,x:-800}});
+  assert.equal(der.escala,izq.escala);
+  assert.equal(der.tx,izq.tx-800);
+  assert.equal(der.ty,izq.ty);
+  assert.equal(encuadrePagina(0,0,zona),null);
+  const sincro=encuadrePagina(640,480,{...zona,modo:"sincro"});
+  assert.deepEqual(sincro,{x:0,y:60,w:640,h:360,tx:0,ty:0,escala:0.5});
 });

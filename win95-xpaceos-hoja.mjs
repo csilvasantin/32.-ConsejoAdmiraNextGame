@@ -1,3 +1,4 @@
+import { miniPagina } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 /** La clasificación no reordena los elementos del plano. En cualquier dirección, los vacíos van al final. */
 export const columnas=[
   ["numero","Previo"],["nombre","Equipo"],["estado","Estado"],["playlist","Playlist"],
@@ -109,8 +110,9 @@ export function actualizarMiniaturas(v) {
       copia.alt="";
       canvas.before(copia);
     } else if(!gif) copia?.remove();
-    const visible=gif || (origen && fotograma(canvas,origen.querySelectorAll("img,video,canvas")));
-    canvas.hidden=!!gif||!visible;
+    const pagina=miniPagina(canvas.parentElement,origen);
+    const visible=pagina || gif || (origen && fotograma(canvas,origen.querySelectorAll("img,video,canvas")));
+    canvas.hidden=pagina||!!gif||!visible;
     const estado=local?"Escritorio de Win95":!visible?"Sin previo":v.modo?"Previo "+v.modo:f.estado;
     const texto=[f.numero+" · "+f.nombre,estado,v.modo?v.datos?.[v.fuente]?.titulo:f.titulo,
       visible&&!local&&!v.modo?"Doble clic para ampliar":""].filter(Boolean).join(" · ");

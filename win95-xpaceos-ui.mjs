@@ -7,14 +7,14 @@ import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
-import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from "./win95-xpaceos-protector.mjs?v=20261218-protector";
+import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from "./win95-xpaceos-protector.mjs?v=20261218-protector2";
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot13";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261218-protector2";
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
-import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
 
@@ -174,6 +174,7 @@ export function prepararProtector() {
   }
   return false;
 }
+export { quitarPaginaProtector } from "./win95-xpaceos-protector.mjs?v=20261218-protector2";
 export function pintarProtector(canvas) { return pintarSalidaLocal(canvas,vista); }
 
 function activar(v,modo) {

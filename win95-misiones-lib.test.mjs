@@ -152,7 +152,7 @@ test("Win95: arranque por defecto con la distribución de Carlos (columna izq., 
   assert.match(html, /readme:\{left:82,top:6\}/);
   assert.match(html, /'doc-leyendas':\{left:160,top:6\}/);
   assert.match(html, /inbox:\{left:564,top:6\}/);
-  assert.match(html, /ssaver:\{left:564,top:192\}/);
+  assert.doesNotMatch(html, /ssaver:\{left:564,top:192\}/);
   assert.match(html, /trash:\{left:564,top:378\}/);
   assert.match(html, /id="icq"[^>]*left:236px;top:118px;width:320px;height:330px/);
   assert.match(html, /DESK_RIGHT_COL-ww-8/);

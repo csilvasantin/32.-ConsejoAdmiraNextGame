@@ -23,11 +23,10 @@ export const DEFAULT_ICON_POS = {
   'doc-leyendas': { left: 160, top: 6 },
   'lnk-demo-portaventuranext': { left: 160, top: 68 },
   inbox: { left: 564, top: 6 },
-  ssaver: { left: 564, top: 192 },
   trash: { left: 564, top: 378 },
 };
 
-export const RIGHT_EDGE_ICONS = { inbox: 'top', ssaver: 'mid', trash: 'bottom' };
+export const RIGHT_EDGE_ICONS = { inbox: 'top', trash: 'bottom' };
 export const FLOW_ORDER = [
   'mypc', 'browser', 'fld-descargas', 'fld-misc', 'p2p', 'amp', 'media',
   'readme', 'fld-misiones', 'doc-leyendas', 'lnk-demo-portaventuranext',

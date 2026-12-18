@@ -799,23 +799,29 @@
     portadaOn: portadaOn, setPortada: setPortada, chunks: chunks, generoDe: generoDe,
     esMira: esMira, esVozFemenina: vozFemeninaEs,
     puedeHablar: function (persona, opts) {
-      // Idioma pedido (opts.lang) o el ajuste del consejo. En catalán, con Grok disponible habla Grok TTS (language «auto»);
-      // en modo Robot o sin Grok solo cuenta una voz catalana del navegador.
-      if (idiomaValido(opts && opts.lang ? opts.lang : "") === "ca" || (!(opts && opts.lang) && idioma() === "ca")) {
-        if (!casting(persona)) return false;
-        if (modoDe(persona) !== "robot" && puedeGrok()) return true;
+      // Idioma pedido (opts.lang) o el ajuste del consejo; modo pedido (opts.modo) o modoDe(persona).
+      // En catalán, con Grok disponible habla Grok TTS (language «auto»); en modo Robot (Better) o sin Grok
+      // solo cuenta una voz del navegador que respete la regla estricta de género.
+      if (!casting(persona)) return false;
+      var modoEff = modoValido(opts && opts.modo) || modoDe(persona);
+      var idiEff = idiomaValido(opts && opts.lang ? opts.lang : "") || idioma();
+      var grok = modoEff !== "robot" && puedeGrok();   // en modo Robot solo cuenta la voz del navegador
+      if (idiEff === "ca") {
+        if (grok) return true;
         return !!vozCatalana(profile(persona) || casting(persona));
       }
-      if (!casting(persona)) return false;
-      var grok = modoDe(persona) !== "robot" && puedeGrok();   // en modo Robot solo cuenta la voz del navegador
-      if (casting(persona).slug === "mira-murati" && !(idioma() === "en" && !grok)) {
+      if (idiEff === "en") {
+        if (grok) return true;
+        var pe = profile(persona);
+        return !!(pe && vozInglesa(pe));
+      }
+      if (casting(persona).slug === "mira-murati") {
         if (grok) return true;
         var pm = profile(persona);
         return vozFemeninaEs(pm && pm.voice);
       }
       if (grok) return true;
       var p = profile(persona);
-      if (idioma() === "en") return !!(p && vozInglesa(p));   // Robot en inglés: basta una voz inglesa del navegador
       return !!(p && p.voice);
     },
     motor: function (persona) { return persona ? motorDe(persona) : (modoGlobal() === "robot" ? "navegador" : (puedeGrok() ? "grok" : "navegador")); },

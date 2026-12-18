@@ -8,10 +8,28 @@
   'use strict';
 
   const VALID = { es: true, ca: true, en: true };
+  const AUDIO_VALID = { good: true, better: true, best: true };
+  const AUDIO_KEY = 'admira-win95-pres-calidad-audio';
   function normLang(x) {
     const k = String(x || '').toLowerCase().slice(0, 2);
     return VALID[k] ? k : '';
   }
+  function normAudio(x) {
+    const k = String(x || '').toLowerCase().trim();
+    return AUDIO_VALID[k] ? k : '';
+  }
+  function readAudioQuality() {
+    try {
+      const q = normAudio(new URLSearchParams(location.search).get('audio') || new URLSearchParams(location.search).get('calidad'));
+      if (q) return q;
+    } catch (_) {}
+    try {
+      const saved = normAudio(localStorage.getItem(AUDIO_KEY));
+      if (saved) return saved;
+    } catch (_) {}
+    return 'best';
+  }
+  let AUDIO_QUALITY = readAudioQuality();
 
   function detectLang() {
     try {
@@ -67,6 +85,138 @@
     }
   }
 
+  function notifyParentAudio(calidad) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'admira:pres-calidad-audio',
+          calidad,
+        }, location.origin);
+      }
+    } catch (_) {}
+  }
+
+  function paintAudioPill() {
+    const pill = document.getElementById('pan-audio-pill');
+    if (!pill) return;
+    pill.querySelectorAll('button[data-pan-audio]').forEach((b) => {
+      const on = b.getAttribute('data-pan-audio') === AUDIO_QUALITY;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function switchAudioQuality(target, opts) {
+    const q = normAudio(target) || 'best';
+    AUDIO_QUALITY = q;
+    try { localStorage.setItem(AUDIO_KEY, q); } catch (_) {}
+    paintAudioPill();
+    if (q === 'good') stopEmbeddedLips();
+    if (!opts || !opts.fromParent) notifyParentAudio(q);
+  }
+
+  // Sincronización de labios del consejero dentro de la presentación embebida (Carlos 18-dic-2026, pt560u).
+  const WHO_MAP = {
+    'steve jobs': 'jobs', 'jobs': 'jobs',
+    'steve wozniak': 'wozniak', 'wozniak': 'wozniak', 'woz': 'wozniak',
+    'george lucas': 'lucas', 'lucas': 'lucas',
+    'walt disney': 'disney', 'disney': 'disney', 'walt': 'disney',
+    'elon musk': 'elon', 'elon': 'elon', 'musk': 'elon',
+    'john lasseter': 'lasseter', 'lasseter': 'lasseter',
+  };
+  function mapPersonaToWho(persona) {
+    const k = String(persona || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    if (WHO_MAP[k]) return WHO_MAP[k];
+    for (const key in WHO_MAP) {
+      if (k.includes(key)) return WHO_MAP[key];
+    }
+    return '';
+  }
+
+  let activeSpeech = null;
+  let lipsWatchTimer = 0;
+
+  function stopEmbeddedLips() {
+    activeSpeech = null;
+    if (lipsWatchTimer) { clearInterval(lipsWatchTimer); lipsWatchTimer = 0; }
+    try {
+      if (window.nvLabios && typeof window.nvLabios.stop === 'function') window.nvLabios.stop();
+    } catch (_) {}
+    const ui = document.getElementById('consejero');
+    if (ui) ui.classList.remove('talking');
+    if (window.ADMIRA_LABIOS && !window.nvLabios) {
+      try {
+        window.dispatchEvent(new CustomEvent('admira:labios', { detail: { accion: 'calla', persona: '' } }));
+      } catch (_) {}
+    }
+  }
+
+  function syncEmbeddedLipsNow() {
+    if (!activeSpeech || AUDIO_QUALITY === 'good') return;
+    const rem = activeSpeech.duracionMs - (performance.now() - activeSpeech.startedAt);
+    if (rem <= 200) { stopEmbeddedLips(); return; }
+
+    const ui = document.getElementById('consejero');
+    const lips = window.nvLabios;
+    if (ui && lips && typeof lips.talk === 'function') {
+      const shownWho = String(ui.dataset.who || '').toLowerCase();
+      const targetWho = activeSpeech.who;
+      if (targetWho && shownWho === targetWho) {
+        const canvas = ui.querySelector('canvas.cs-lips');
+        const alreadyTalking = !!(canvas && canvas.dataset.talking === '1');
+        if (!alreadyTalking || activeSpeech.needsSync) {
+          activeSpeech.needsSync = false;
+          try {
+            if (typeof lips.face === 'function') lips.face(targetWho);
+            lips.talk(activeSpeech.texto || 'a e i o u', {
+              lang: activeSpeech.lang || LANG,
+              duration: Math.max(450, rem),
+            });
+            ui.classList.add('talking');
+          } catch (_) {}
+        }
+      }
+      return;
+    }
+
+    if (window.ADMIRA_LABIOS && !lips && activeSpeech.needsSync) {
+      activeSpeech.needsSync = false;
+      try {
+        window.dispatchEvent(new CustomEvent('admira:labios', {
+          detail: {
+            accion: 'habla',
+            persona: activeSpeech.persona,
+            texto: activeSpeech.texto,
+            duracionMs: Math.max(450, rem),
+            lang: activeSpeech.lang || LANG,
+          },
+        }));
+      } catch (_) {}
+    }
+  }
+
+  function startEmbeddedLips(d) {
+    if (AUDIO_QUALITY === 'good') { stopEmbeddedLips(); return; }
+    const who = mapPersonaToWho(d.persona);
+    const dur = Math.max(500, Number(d.duracionMs) || 8000);
+    activeSpeech = {
+      who,
+      persona: String(d.persona || ''),
+      texto: String(d.texto || ''),
+      duracionMs: dur,
+      lang: normLang(d.lang) || LANG,
+      startedAt: performance.now(),
+      needsSync: true,
+    };
+    syncEmbeddedLipsNow();
+    // Re-sincronizar tras la transición de capítulo (consejero.js puede disparar showCompanion ~150-350ms después del cambio de hash)
+    setTimeout(() => { if (activeSpeech) { activeSpeech.needsSync = true; syncEmbeddedLipsNow(); } }, 280);
+    setTimeout(() => { if (activeSpeech) { activeSpeech.needsSync = true; syncEmbeddedLipsNow(); } }, 700);
+    if (!lipsWatchTimer) {
+      lipsWatchTimer = setInterval(syncEmbeddedLipsNow, 400);
+    }
+  }
+
   window.addEventListener('message', (ev) => {
     if (ev.origin !== location.origin) return;
     const d = ev.data;
@@ -74,6 +224,12 @@
     if (d.type === 'admira:pres-idioma' || d.type === 'admira:idioma' || d.type === 'win95:idioma') {
       const target = normLang(d.idioma || d.lang);
       if (target && target !== LANG) switchLang(target, { fromParent: true });
+    } else if (d.type === 'admira:pres-calidad-audio') {
+      const q = normAudio(d.calidad);
+      if (q) switchAudioQuality(q, { fromParent: true });
+    } else if (d.type === 'admira:pres-labios') {
+      if (d.accion === 'habla' && d.activo !== false) startEmbeddedLips(d);
+      else stopEmbeddedLips();
     }
   });
 
@@ -204,7 +360,7 @@
     let n;
     while ((n = walker.nextNode())) {
       const p = n.parentElement;
-      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.closest('#pan-lang-pill')) continue;
+      if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.closest('#pan-controls-pill') || p.closest('#pan-lang-pill') || p.closest('#pan-audio-pill')) continue;
       nodes.push(n);
     }
     for (const tn of nodes) {
@@ -237,12 +393,49 @@
     if (document.getElementById('pan-lang-pill')) return;
     const style = document.createElement('style');
     style.textContent =
-      '#pan-lang-pill{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding:2px;border-radius:999px;background:rgba(15,18,28,.78);border:1px solid rgba(255,255,255,.18);font:600 11px/1 system-ui,-apple-system,sans-serif;z-index:50}' +
-      '#pan-lang-pill button{appearance:none;border:0;background:transparent;color:rgba(255,255,255,.78);padding:4px 7px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.03em}' +
-      '#pan-lang-pill button:hover{color:#fff;background:rgba(255,255,255,.12)}' +
-      '#pan-lang-pill button.on{background:#e50914;color:#fff}';
+      '#pan-controls-pill{display:inline-flex;align-items:center;gap:6px;margin-left:8px;z-index:50;flex-wrap:nowrap}' +
+      '#pan-audio-pill,#pan-lang-pill{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:rgba(15,18,28,.78);border:1px solid rgba(255,255,255,.18);font:600 11px/1 system-ui,-apple-system,sans-serif}' +
+      '#pan-audio-pill button,#pan-lang-pill button{appearance:none;border:0;background:transparent;color:rgba(255,255,255,.78);padding:4px 7px;border-radius:999px;cursor:pointer;font:inherit;letter-spacing:.03em;white-space:nowrap}' +
+      '#pan-audio-pill button:hover,#pan-lang-pill button:hover{color:#fff;background:rgba(255,255,255,.12)}' +
+      '#pan-audio-pill button.on,#pan-lang-pill button.on{background:#e50914;color:#fff}';
     document.head.appendChild(style);
 
+    const wrap = document.createElement('span');
+    wrap.id = 'pan-controls-pill';
+
+    // 1. Selector de calidad de audio (Good | Better | Best) ANTES del idioma (Carlos 18-dic-2026, pt560u)
+    const audioTips = LANG === 'en'
+      ? { label: 'Audio quality', good: 'Good · Text only (no voice)', better: 'Better · Text + system voice', best: 'Best · Text + Grok voice' }
+      : LANG === 'ca'
+        ? { label: 'Qualitat d’àudio', good: 'Good · Només text (sense veu)', better: 'Better · Text + veu del sistema', best: 'Best · Text + veu de Grok' }
+        : { label: 'Calidad de audio', good: 'Good · Solo texto (sin voz)', better: 'Better · Texto + voz del sistema', best: 'Best · Texto + voz de Grok' };
+
+    const audioPill = document.createElement('span');
+    audioPill.id = 'pan-audio-pill';
+    audioPill.setAttribute('role', 'group');
+    audioPill.setAttribute('aria-label', audioTips.label);
+    [
+      { code: 'good', label: 'Good', tip: audioTips.good },
+      { code: 'better', label: 'Better', tip: audioTips.better },
+      { code: 'best', label: 'Best', tip: audioTips.best },
+    ].forEach((item) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = item.label;
+      b.title = item.tip;
+      b.setAttribute('data-pan-audio', item.code);
+      b.setAttribute('aria-pressed', item.code === AUDIO_QUALITY ? 'true' : 'false');
+      if (item.code === AUDIO_QUALITY) b.className = 'on';
+      b.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        switchAudioQuality(item.code, { fromParent: false });
+      });
+      audioPill.appendChild(b);
+    });
+    wrap.appendChild(audioPill);
+
+    // 2. Selector de idioma (ES | CA | EN)
     const pill = document.createElement('span');
     pill.id = 'pan-lang-pill';
     pill.setAttribute('role', 'group');
@@ -262,32 +455,37 @@
       });
       pill.appendChild(b);
     });
+    wrap.appendChild(pill);
 
     const salaBar = document.getElementById('sala-bar');
     if (salaBar) {
-      // Sustituir el enlace simple EN/ES por el selector completo ES | CA | EN
+      // Sustituir el enlace simple EN/ES por el bloque completo Good | Better | Best + ES | CA | EN
       salaBar.querySelectorAll('a').forEach((a) => {
         const txt = (a.textContent || '').trim().toUpperCase();
         if (txt === 'EN' || txt === 'ES') a.remove();
       });
-      salaBar.appendChild(pill);
+      salaBar.appendChild(wrap);
       return;
     }
 
     const focus = document.querySelector('#top .focus') || document.getElementById('top');
     if (focus) {
-      focus.appendChild(pill);
+      focus.appendChild(wrap);
     } else {
-      pill.style.position = 'fixed';
-      pill.style.top = '10px';
-      pill.style.right = '12px';
-      document.body.appendChild(pill);
+      wrap.style.position = 'fixed';
+      wrap.style.top = '10px';
+      wrap.style.right = '12px';
+      document.body.appendChild(wrap);
     }
   }
 
   function init() {
     notifyParent(LANG);
     injectLangSwitcher();
+    // Si estamos dentro de Win95 en modo Good (solo texto), mantenemos la boca en reposo limpio
+    if (AUDIO_QUALITY === 'good' && window.parent && window.parent !== window) {
+      setTimeout(stopEmbeddedLips, 350);
+    }
     if (LANG === 'ca') {
       applyCaToNode(document.body);
       let pending = false;

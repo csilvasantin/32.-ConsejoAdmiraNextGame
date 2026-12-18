@@ -41,10 +41,10 @@ export function catalogoMacStudio(gemelos) {
 }
 export const EQUIPOS = [IPHONE14,...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-fold5", "iphone-pro-max",
   "apple-watch-ultra", "galleon-100", "stream-deck", "admiranext01", "admiranext05"];
-// Las dos presentaciones del Duo y las fichas del Fold comparten su canal, no cuentan dos veces.
-export const canal = id => id === "iphone-duo" ? "iphone-duo-fisico" : id === "galaxy-z-fold5" ? "samsung-fold" : id;
+// Solo las dos vistas del Duo comparten canal. Cada Fold tiene su propio player.
+export const canal = id => id === "iphone-duo" ? "iphone-duo-fisico" : id;
 export const etiquetas = {[IPHONE14]:"iPhone 14 Pro Max",iot:"#IoT", "iphone-duo-fisico":"iPhone Duo", "iphone-duo":"Duo", "samsung-fold":"Fold 8",
-  "galaxy-z-fold5":"Fold · canal", "eink-sy11-ab":"SY11-ab", taza:"Taza", "apple-watch-ultra":"Watch",
+  "galaxy-z-fold5":"Fold 5", "eink-sy11-ab":"SY11-ab", taza:"Taza", "apple-watch-ultra":"Watch",
   "iphone-pro-max":"Pro Max", "galleon-100":"Galleon", "stream-deck":"Stream Deck", admiranext01:"LCD 01", admiranext05:"LCD 05"};
 
 const ID_OK = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -422,7 +422,7 @@ export function escalaPara(els, W, H, margen) {
 export function incorporarMonitores(disp, gemelos, monitores, ocultos = []) {
   if (disp.xpace !== "navegador") return disp;
   let d = disp;
-  for (const id of [...BASICA_GEMELOS, ...PEQUENOS, "galleon-100"]) {
+  for (const id of [...BASICA_GEMELOS, "galaxy-z-fold5", ...PEQUENOS, "galleon-100"]) {
     if (!["emitiendo", "pausa", "conectado"].includes(monitores?.[id]?.estado) || ocultos.some(x=>canal(x)===id)) continue;
     if (d.elementos.length >= 24 || d.elementos.some((e) => canal(e.gemelo) === id)) continue;
     const g = gemelos.find((gemelo) => gemelo.id === id);

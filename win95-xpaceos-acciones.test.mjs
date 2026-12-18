@@ -37,9 +37,10 @@ test("El estado manda sobre el arranque y cada destino conserva sus límites",()
   for(const g of gemelos) for(const estado of ["emitiendo","conectado","pausa","desconocido","gemelo"]) {
     assert.equal(tipoArranque(canal(g.id),{estado}),"");
   }
-  for(const id of ["iphone-duo","iphone-duo-fisico","samsung-fold","galaxy-z-fold5","eink-sy11-ab"]) {
+  for(const id of ["iphone-duo","iphone-duo-fisico","samsung-fold","eink-sy11-ab"]) {
     assert.equal(tipoArranque(canal(id),off),"player");
   }
+  assert.equal(tipoArranque(canal("galaxy-z-fold5"),off),"local");
   assert.equal(tipoArranque("stream-deck",off),"admiranext01");
   assert.equal(tipoArranque("admiranext05",off),"admiranext05");
   assert.equal(tipoArranque("galleon-100",off),"local");
@@ -81,7 +82,7 @@ test("Un doble clic solo envía la orden del equipo elegido, sin arrastrar sesi�
         assert.equal(op.redirect,"manual");
         assert.equal(op.credentials,"omit");
         assert.equal(new Headers(op.headers).get("cookie"),null);
-        const duo=equipo==="iphone-duo-fisico",screen=equipo==="samsung-fold"?"fold-carlos-pruebas":equipo;
+        const duo=equipo==="iphone-duo-fisico",screen=equipo==="samsung-fold"?"samsung-galaxy-fold-8-mupi":equipo;
         assert.equal(u,duo?"https://admira.tv/api/twin-sync":"https://api.admira.store/locations/cmd");
         assert.deepEqual(JSON.parse(op.body),duo?{screen:"iphone-duo",kind:"cmd",from:"twin",action:"fuente-tv",client:"xpaceos-win95"}:{screen,id:screen,cmd:"resume"});
         return Response.json(duo?{accepted:true}:{ok:true});

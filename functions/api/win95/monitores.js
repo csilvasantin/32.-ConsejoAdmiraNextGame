@@ -1,13 +1,16 @@
 /**
- * GET /api/win95/monitores — señales de solo lectura de los dos players del Mac Studio.
+ * GET /api/win95/monitores — señales de solo lectura de los players del Mac Studio.
  * El Duo publica en twin-sync incluso cuando /now no lo ve. El Fold usa el canal
  * Android o, si se abre la web app, el de samsung-fold. No reenviar cookies ni URLs de medios.
  */
+import { pantalla } from "../../../win95-xpaceos-canales.mjs";
 import { inventario } from "./iot.js";
 import { sesionConsejero } from "./ojos-remotos.js";
 
 const DUO = "https://admira.tv/api/twin-sync?screen=iphone-duo";
-const FOLD = "https://mcp-tv.admira.store/now?screens=fold-carlos-pruebas,samsung-fold";
+const F8 = pantalla("samsung-fold"), F5 = pantalla("galaxy-z-fold5");
+const FOLD = `https://mcp-tv.admira.store/now?screens=${F8},samsung-fold,${F5}`;
+const CENSO = "https://api.admira.store/signage/screens";
 const respuesta = (data, status = 200) => Response.json(data, { status, headers: {
   "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow",
 } });
@@ -44,15 +47,26 @@ export function estadoDuo(datos, protector) {
       Number.isFinite(s.time) ? s.time + (s.paused ? 0 : Math.max(0, edad) / 1000) : null) };
 }
 
-export function estadoFold(datos) {
-  if (!datos?.ok || !Array.isArray(datos.screens)) return pendiente(null);
-  for (const id of ["fold-carlos-pruebas", "samsung-fold"]) {
-    const s = datos.screens.find((x) => x?.screen === id);
+export function estadoFold(datos, equipo = "samsung-fold", censo = null) {
+  const fuentes = equipo === "samsung-fold" ? [F8, "samsung-fold"] : equipo === "galaxy-z-fold5" ? [F5] : [];
+  const senales = datos?.ok && Array.isArray(datos.screens) ? datos.screens : null;
+  const flota = Array.isArray(censo?.screens) ? censo.screens : null;
+  for (const id of fuentes) {
+    const s = senales?.find(x => x?.screen === id);
+    // Android puede repetir la misma pieza sin renovar /now. El censo registra cada latido.
+    const f = flota?.find(x => x?.screen === id);
+    if (f?.online === true && Number.isFinite(f.age_seconds) && f.age_seconds >= 0 &&
+        f.age_seconds <= 120 && (!s?.online || !Number.isFinite(s.age_s) || f.age_seconds < s.age_s)) {
+      if (!f.showing_id || f.showing_id !== s?.playing?.id)
+        return {estado:"conectado", pantalla:id, edad:f.age_seconds};
+      return {estado:"emitiendo", pantalla:id, edad:f.age_seconds, titulo:titulo(s.playing.title),
+        ...inventario(s.playing.playlist ?? s.playlist), ...previo(s.playing.id, s.playing.kind, f.age_seconds)};
+    }
     if (s?.online !== true || !Number.isFinite(s.age_s) || s.age_s < 0 || s.age_s > 170) continue;
     return { estado: s.playing ? "emitiendo" : "conectado", pantalla: id, titulo: titulo(s.playing?.title), edad:s.age_s, ...inventario(s.playing?.playlist??s.playlist),
       ...previo(s.playing?.id, s.playing?.kind, s.playing?.elapsed_s) };
   }
-  return pendiente(datos);
+  return pendiente(senales || flota);
 }
 
 async function leer(f, url) {
@@ -66,10 +80,11 @@ async function leer(f, url) {
 
 export async function onRequestGet({ request, env, fetchImpl = fetch }) {
   if (!await sesionConsejero(request, env, fetchImpl)) return respuesta({ ok: false }, 401);
-  const [duo, fold] = await Promise.all([leer(fetchImpl, DUO), leer(fetchImpl, FOLD)]);
+  const [duo, fold, censo] = await Promise.all([leer(fetchImpl, DUO), leer(fetchImpl, FOLD), leer(fetchImpl, CENSO)]);
   const protector = duo?.state?.state?.source === "win95" ?
     await leer(fetchImpl, "https://api.admira.store/signage/now?screen=virtual-win95-iphone-duo") : null;
   return respuesta({ ok: true, ahora: Date.now(), monitores: {
-    "iphone-duo-fisico": estadoDuo(duo, protector), "samsung-fold": estadoFold(fold),
+    "iphone-duo-fisico": estadoDuo(duo, protector), "samsung-fold": estadoFold(fold, "samsung-fold", censo),
+    "galaxy-z-fold5": estadoFold(fold, "galaxy-z-fold5", censo),
   } });
 }

@@ -7,7 +7,7 @@ import { posicion, fuentesStock } from "./win95-xpaceos-live.mjs";
 const clave = "1795546027731-quqtz1";
 const duo = (p) => estadoDuo({ now: 145000, state: { kind: "state", from: "duo", at: 140000,
   state: { source: "tv", on: true, id: "default:" + clave, time: 23, ...p } } });
-const fold = (p) => estadoFold({ ok: true, screens: [{ screen: "fold-carlos-pruebas", online: true, age_s: 30,
+const fold = (p) => estadoFold({ ok: true, screens: [{ screen: "samsung-galaxy-fold-8-mupi", online: true, age_s: 30,
   playing: { id: clave, elapsed_s: 32, kind: "video", ...p } }] });
 
 test("LIVE del Duo descuenta la antigüedad de la muestra y congela la posición en pausa", () => {

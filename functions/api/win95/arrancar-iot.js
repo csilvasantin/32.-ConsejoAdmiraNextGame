@@ -1,6 +1,7 @@
 /** POST solo desde el panel, sin aceptar enlaces, órdenes ni pantallas arbitrarias. */
 import { sesion, json } from "../../_lanzadera.js";
 
+import { pantalla } from "../../../win95-xpaceos-canales.mjs";
 import { encolar } from "./proyeccion-iot.js";
 
 const MANDO = "https://api.admira.store/locations/cmd";
@@ -14,7 +15,7 @@ export async function onRequestPost({request, env, fetchImpl = fetch}) {
   const b = await request.json().catch(() => null);
   if (!b || typeof b.equipo !== "string" || Object.keys(b).length !== 1) return json({ok:false},400);
   const duo = b.equipo === "iphone-duo-fisico";
-  const screen = b.equipo === "samsung-fold" ? "fold-carlos-pruebas" :
+  const screen = b.equipo === "samsung-fold" ? pantalla(b.equipo) :
     b.equipo === "eink-sy11-ab" ? "eink-sy11-ab" : "";
   const iphone=b.equipo==="iphone-14-pro-max-macstudio";
   if (!duo && !screen && !iphone) return json({ok:false},400);

@@ -2,7 +2,8 @@
 const descripciones = {
   "iphone-14-pro-max-macstudio": "Player iOS del iPhone 14 Pro Max del Mac Studio",
   "iphone-duo-fisico": "Pantalla integrada del iPhone Duo",
-  "samsung-fold": "Pantalla plegable del Samsung",
+  "samsung-fold": "Samsung Galaxy Z Fold 8 · #fold8",
+  "galaxy-z-fold5": "Samsung Galaxy Z Fold 5",
   "galleon-100": "Pantalla LCD del teclado Corsair",
   "stream-deck": "Teclado de 32 teclas LCD de AdmiraNeXT01",
   "eink-sy11-ab": "Cargador de móvil con pantalla de tinta electrónica",

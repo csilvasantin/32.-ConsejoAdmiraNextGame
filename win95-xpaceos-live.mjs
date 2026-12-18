@@ -145,7 +145,7 @@ export function recibir(p,s,muestra,live=true) {
 }
 
 export function fuenteDisponible(datos,preferida) {
-  return [preferida,"samsung-fold","iphone-duo-fisico","iphone-pro-max","iphone-14-pro-max-macstudio","galleon-100","apple-watch-ultra","eink-sy11-ab","taza"]
+  return [preferida,"samsung-fold","galaxy-z-fold5","iphone-duo-fisico","iphone-pro-max","iphone-14-pro-max-macstudio","galleon-100","apple-watch-ultra","eink-sy11-ab","taza"]
     .find(id=>id && datos?.[id]?.pieza && !["stream-deck","admiranext01","admiranext05"].includes(id) && ["emitiendo","pausa","gemelo"].includes(datos[id].estado));
 }
 

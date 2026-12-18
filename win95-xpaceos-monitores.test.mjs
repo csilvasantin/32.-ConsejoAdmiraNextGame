@@ -9,10 +9,23 @@ const duo = { now: 1797189778927, state: { kind: "state", from: "duo", at: 17971
   state: { source: "tv", on: true, stopped: false, paused: false, muted: true, time: 19, title: "BEST SONGS OF 1993" } } };
 const fold = { ok: true, screens: [
   { screen: "samsung-fold", online: false, playing: null },
-  { screen: "fold-carlos-pruebas", online: true, age_s: 6, playing: { title: "Me at the zoo", url: "privado" } },
+  { screen: "samsung-galaxy-fold-8-mupi", online: true, age_s: 6, playing: { title: "Me at the zoo", url: "privado" } },
 ] };
 const cat = D.normalizarCatalogo(JSON.parse(readFileSync(new URL("./windows95/xpaceos-gemelos-copia.json", import.meta.url))));
-const estados = { "iphone-duo-fisico": estadoDuo(duo), "samsung-fold": estadoFold(fold) };
+const estados = { "iphone-duo-fisico": estadoDuo(duo), "samsung-fold": estadoFold(fold), "galaxy-z-fold5": estadoFold(fold,"galaxy-z-fold5") };
+test("Cada Samsung conserva su señal y solo se reutiliza el previo de la misma pieza",()=>{
+  const modelo5 = {...fold.screens[1],screen:"fold-carlos-pruebas"};
+  const ambos = {ok:true,screens:[modelo5,...fold.screens]};
+  assert.equal(estadoFold(ambos,"galaxy-z-fold5").pantalla,modelo5.screen);
+  assert.equal(estadoFold({ok:true,screens:[modelo5]}).estado,"desconectado");
+  assert.equal(estados["galaxy-z-fold5"].estado,"desconectado");
+  const pieza = "1797366321107-71zuvh";
+  const senal = {ok:true,screens:[{...fold.screens[1],online:false,age_s:200,playing:{id:pieza,kind:"video"}}]};
+  const f = {screen:fold.screens[1].screen,online:true,age_seconds:5,showing_id:pieza};
+  assert.equal(estadoFold(senal,"samsung-fold",{screens:[f]}).pieza.id,pieza);
+  assert.equal(estadoFold(senal,"samsung-fold",{screens:[{...f,showing_id:"otra"}]}).pieza,undefined);
+  assert.equal(estadoFold(senal,"galaxy-z-fold5",{screens:[f]}).estado,"desconectado");
+});
 
 test("El Duo físico emite aunque esté silenciado. Ignora gemelos, Win95 y señales antiguas", () => {
   assert.equal(estadoDuo(duo).estado, "emitiendo");
@@ -28,7 +41,7 @@ test("El Duo físico emite aunque esté silenciado. Ignora gemelos, Win95 y señ
 test("El Fold tiene una sola ficha para el player nativo y el web, con prioridad para el nativo", () => {
   const web = { screen: "samsung-fold", online: true, age_s: 10, playing: { title: "Web" } };
   const fisico = fold.screens[1];
-  assert.equal(estadoFold({ ok: true, screens: [web, fisico] }).pantalla, "fold-carlos-pruebas");
+  assert.equal(estadoFold({ ok: true, screens: [web, fisico] }).pantalla, "samsung-galaxy-fold-8-mupi");
   assert.equal(estadoFold({ ok: true, screens: [web, { ...fisico, age_s: 171 }] }).pantalla, "samsung-fold");
   assert.equal(estadoFold({ ok: true, screens: [{ ...fisico, age_s: null }] }).estado, "desconectado");
   assert.equal(estadoFold(null).estado, "desconocido");
@@ -71,7 +84,7 @@ test("La API solo da datos mínimos con sesión y aísla los fallos por player",
   assert.equal(r.status, 200);
   assert.match(r.headers.get("cache-control"), /no-store/);
   const json = await r.json();
-  assert.equal(llamadas, 2);
+  assert.equal(llamadas, 3);
   assert.deepEqual(json.monitores, estados);
   assert.doesNotMatch(JSON.stringify(json), /privado/);
   const parcial = await onRequestGet({ env, request, fetchImpl: async (u) => {

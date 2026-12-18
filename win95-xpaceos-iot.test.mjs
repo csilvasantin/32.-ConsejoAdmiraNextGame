@@ -100,10 +100,10 @@ test("Todos los IoT respeta el plano, bajas, agrupación y 32 por 16 del GIF",()
   const nueva=D.actualizarTaza(vieja);
   assert.equal(nueva.elementos.at(-1).resolucion.alto,16);
   const todo=D.agregarEquipos(d,cat,cat.map(x=>x.id));
-  assert.equal(todo.elementos.length,11);
+  assert.equal(todo.elementos.length,12);
   for(const a of todo.elementos) for(const b of todo.elementos) if(a!==b) assert.equal(D.solapan(a,b),false);
   assert.equal(D.agregarEquipos(todo,cat,cat.map(x=>x.id)),todo);
-  assert.equal(D.agregarEquipos(d,cat,["iphone-duo","galaxy-z-fold5","galleon-100"],["galleon-100"]),d);
+  assert.equal(D.agregarEquipos(d,cat,["iphone-duo","galaxy-z-fold5","galleon-100"],["galleon-100"]).elementos.at(-1).gemelo,"galaxy-z-fold5");
 });
 test("Extendido conserva la continuidad con posiciones negativas. Sincro muestra la pieza completa",()=>{
   const p={x:-400,y:-200,w:1000,h:400},a={...p,w:400},b={...p,x:0,w:600};

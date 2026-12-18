@@ -1,4 +1,5 @@
 import test from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,7 +33,7 @@ test("menú Inicio: Programas se rellenan al vuelo, se pueden seleccionar y abre
   assert.match(html, /it\.addEventListener\('click'/);
   assert.match(html, /mouseenter/);
   // cada entrada del menú hace algo real
-  assert.match(html, /openFindDialog\(\)/);
+  assert.doesNotMatch(html, /openFindDialog\(\)/);
   assert.match(html, /openDeskFindDialog\(\)/);
   assert.match(html, /openHelp\(\)/);
   assert.match(html, /openRunDlg\(\)/);
@@ -42,10 +43,12 @@ test("menú Inicio: Programas se rellenan al vuelo, se pueden seleccionar y abre
   assert.doesNotMatch(html, /Buscando «el futuro»/);
 });
 
-test("Buscar en Internet abre Google igu=1 en Netscape; la barra que no es URL también", () => {
-  assert.match(html, /id="findw"/);
-  assert.match(html, /Buscar en Internet/);
-  assert.match(html, /function openInternetSearch\(/);
+test("Inicio abre una única búsqueda local y conserva la barra independiente de Netscape", () => {
+  assert.match(html, /id="mi-find"><span data-ico="startFind"><\/span><span>Buscar en este ordenador<\/span><\/button>/);
+  assert.doesNotMatch(html, /id="findw"|En Internet\.\.\.|id="findQ"|openInternetSearch|showStartSub\('find'/);
+  assert.match(html, /qs\('#mi-find'\)\.addEventListener\('click',function\(\)\{ closeStart\(\); openDeskFindDialog\(\)/);
+  assert.match(html, /input\.addEventListener\('input',runDeskFind\)/);
+  assert.match(html, /if\(first&&!e\.repeat\) first\.click\(\)/);
   assert.match(html, /function brGoogleSearchUrl\(/);
   assert.match(html, /brPaginaBusqueda\(q\)\{\s*return brPaginaWeb\(brGoogleSearchUrl\(q\)\)/);
   assert.match(html, /googleSearchUrl/);
@@ -83,4 +86,67 @@ test("Admira Director: CD de Director 5, Programas, ventana con ainimation y pan
   for (const f of ["director-16.png", "director-32.png", "director-48.png", "director-64.png", "director-96.png", "director-32.webp", "director-96.webp"]) {
     assert.ok(existsSync(join(root, "windows95/icons", f)), f);
   }
+});
+
+function busqueda() {
+  const calls = [];
+  const ctx=vm.createContext({
+    CONFIG:{names:{player:'Winamp',media:'Admira Media Player',browser:'Netscape',p2p:'Napster'}},
+    HIDDEN:{oculto:true},TRASH:[{def:{id:'borrada'}}],APPST:{},
+    ICON_DEFS:[{id:'amp',label:'Winamp',kind:'app',app:'amp'}],
+    FS:{
+      f:{id:'f',kind:'folder',name:'Descargas'},
+      sub:{id:'sub',kind:'folder',name:'Música',parent:'f'},
+      a:{id:'a',kind:'media',name:'Concierto.mp4',parent:'sub'},
+      b:{id:'b',kind:'doc',name:'Concierto.txt',parent:'f'},
+      l:{id:'l',kind:'shortcut',name:'Atajo XpaceOS'},
+      oculto:{id:'oculto',kind:'doc',name:'Oculto.txt'},
+      borrada:{id:'borrada',kind:'folder',name:'Carpeta borrada'},
+      borrado:{id:'borrado',kind:'doc',name:'Borrado.txt',parent:'borrada'}
+    },
+    REMOTE:{r:{id:'r',kind:'doc',name:'Resumen de sesión.txt',parent:'f'}},
+    fsParent:d=>d.parent||null,openMyPcSpecial:()=>false,openXpacio:()=>calls.push('XpaceOS'),
+    openMediaFile:d=>calls.push(d.id),openDoc:id=>calls.push(id),openShortcut:d=>calls.push(d.id),
+    openFolder:id=>calls.push(id),openApp:id=>calls.push(id),
+    presentacionesLista:()=>[{id:'p',label:'Recap'}],openPresentacion:id=>calls.push(id),
+    startDemoShortcuts:()=>[],openStartDemo:()=>assert.fail('No debe abrir una demo'),
+  });
+  const extract=(start,end)=>{
+    const a=html.indexOf('function '+start+'('),b=html.indexOf(end,a);
+    assert.ok(a>=0&&b>a,start);
+    return html.slice(a,b);
+  };
+  vm.runInContext([
+    extract('plainName','\n'),extract('atajoDemoNombreVisible','function addIcon('),
+    extract('openIcon','function wireIcon('),extract('folderPathIds','function folderPathLabel('),
+    extract('folderPathLabel','\n}')+'\n}',
+    extract('startPrograms','/* Hackeo'),extract('deskFindMatches','function openDeskFindDialog')
+  ].join('\n'),ctx);
+  return {ctx,calls,find:q=>ctx.deskFindMatches(q)};
+}
+
+test('XpaceOS se abre desde Programas incluso sin icono. Ordena coincidencias, sin duplicar aplicaciones',()=>{
+  const {find,calls}=busqueda();
+  assert.equal(find('  xPACEos  ')[0].name,'XpaceOS');
+  find('Xpace OS')[0].open();
+  find('atajo')[0].open();
+  assert.equal(find('Winamp').length,1);
+  find('winamp')[0].open();
+  find('recap')[0].open();
+  assert.deepEqual(calls,['XpaceOS','l','amp','p']);
+  assert.equal(find('   ').length,0);
+});
+test('Nombres parciales y extensiones en carpetas cerradas. Respeta las bajas y se actualiza al renombrar',()=>{
+  const {find,calls,ctx}=busqueda();
+  const video=find('.mp4')[0];
+  assert.ok(video.place.endsWith('Descargas\\Música'));
+  video.open();find('musica')[0].open();find('sesion')[0].open();find('concierto.txt')[0].open();
+  assert.deepEqual(calls,['a','sub','r','b']);
+  assert.equal(find('borrad').length,0);
+  assert.equal(find('oculto').length,0);
+  ctx.FS.b.name='Nuevo.txt';
+  assert.equal(find('Concierto.txt').length,0);
+  assert.equal(find('nuevo')[0].name,'Nuevo.txt');
+  for(let i=0;i<20;i++)ctx.FS['file'+i]={id:'file'+i,kind:'doc',name:'Resumen '+i+'.txt'};
+  assert.equal(find('resumen').length,21);
 });

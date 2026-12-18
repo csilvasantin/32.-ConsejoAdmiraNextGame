@@ -3,6 +3,7 @@
  * El Duo publica en twin-sync incluso cuando /now no lo ve. El Fold usa el canal
  * Android o, si se abre la web app, el de samsung-fold. No reenviar cookies ni URLs de medios.
  */
+import { canalProtector } from "../../../win95-pantalla-lib.mjs";
 import { pantalla } from "../../../win95-xpaceos-canales.mjs";
 import { inventario } from "./iot.js";
 import { sesionConsejero } from "./ojos-remotos.js";
@@ -21,7 +22,7 @@ const pendiente = (datos) => ({ estado: datos ? "desconectado" : "desconocido" }
 
 // Enviar solo identificadores de Stock y segundos, nunca URLs aportadas por un dispositivo.
 function previo(id, tipo, segundos) {
-  const clave = typeof id === "string" && /^(?:[a-z0-9._-]+:)?(\d{12,14}-[a-z0-9_-]{2,64})$/i.exec(id);
+  const clave = typeof id === "string" && /^(?:[a-z0-9._-]+:)?(\d{12,14}-[a-z0-9_-]{2,64}|auto-[a-f0-9]{20})$/i.exec(id);
   if (!clave || !["video", "image", "auto","audio"].includes(tipo)) return {};
   return { pieza: { id: clave[1], ...(tipo==="audio"?{tipo:"poster",audio:true}:{tipo}), segundos: Number.isFinite(segundos) && segundos >= 0 ? segundos : null } };
 }
@@ -81,6 +82,24 @@ export function estadoFold(datos, equipo = "samsung-fold", censo = null) {
   return pendiente(senales || flota);
 }
 
+// Señal del protector de este ordenador. /now renueva ts sin cambiar startedAt.
+// No reenviar la ficha del equipo, sus URLs ni los datos del resto de la flota.
+export function estadoProtector(d, canal, ahora=Date.now()) {
+  if (!canalProtector(canal) || !d?.ok || d.screen !== canal || d.standby ||
+      !Number.isFinite(d.lastSeen) || d.lastSeen > ahora+3000 || ahora-d.lastSeen > 315000)
+    return pendiente(d);
+  const i=d.item;
+  if (!i || i.visible === false) return pendiente(d);
+  const pausa=i.playback?.paused === true || d.health?.paused === true;
+  const desdeInicio = Number.isFinite(i.ts) && i.startedAt>0 && i.ts>=i.startedAt ? (i.ts-i.startedAt)/1000 : null;
+  const base=i.playback?.seconds ?? i.position ?? desdeInicio;
+  const segundos=Number.isFinite(base) && base>=0 ? base + (pausa ? 0 : Math.max(0,ahora-d.lastSeen)/1000) : null;
+  const tipo=i.type==="animation" ? "video" : i.type==="digital-twin" ? "image" : i.type;
+  const media=previo(String(i.id || "").replace(/^stock-/,""),tipo,segundos);
+  return {estado:!media.pieza?"conectado":pausa?"pausa":"emitiendo",pantalla:canal,
+    titulo:titulo(i.title),visto:d.lastSeen,...inventario(i.playlist),...media};
+}
+
 async function leer(f, url) {
   try {
     // Pages admite manual sin flags adicionales. Un 3xx se descarta sin seguir el destino.
@@ -92,6 +111,13 @@ async function leer(f, url) {
 
 export async function onRequestGet({ request, env, fetchImpl = fetch }) {
   if (!await sesionConsejero(request, env, fetchImpl)) return respuesta({ ok: false }, 401);
+  const protectorId = new URL(request.url).searchParams.get("protector");
+  if (protectorId !== null) {
+    if (!canalProtector(protectorId)) return respuesta({ok:false},400);
+    const d = await leer(fetchImpl, "https://api.admira.store/signage/now?screen=" + protectorId);
+    const ahora = Date.now();
+    return respuesta({ok:true, ahora, monitores:{win95:estadoProtector(d,protectorId,ahora)}});
+  }
   const [duo, fold, censo] = await Promise.all([leer(fetchImpl, DUO), leer(fetchImpl, FOLD), leer(fetchImpl, CENSO)]);
   const protector = duo?.state?.state?.source === "win95" ?
     await leer(fetchImpl, "https://api.admira.store/signage/now?screen=virtual-win95-iphone-duo") : null;

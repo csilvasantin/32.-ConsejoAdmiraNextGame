@@ -1811,6 +1811,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssTv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
 /* El canal de admira.tv dibuja su contenido en 16:9 y deja franjas si su hueco no es 16:9. El iframe se pone
    en 16:9 y se agranda hasta cubrir toda la pantalla (como «rellenar»); lo que sobra a los lados se recorta. */
+#ssTv.xo-solo-previo{opacity:0;pointer-events:none;z-index:0}
 #ssTv iframe{position:absolute;left:50%;top:50%;width:100%;height:100%;border:0;pointer-events:none;background:#000;transform:translate(-50%,-50%)}
 #ssLey{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:radial-gradient(ellipse at 50% 35%,#1d2a44 0%,#05070c 70%);overflow:hidden;color:#fff;font-family:Tahoma,"MS Sans Serif",sans-serif}
 #ssLey .ley-marco{position:absolute;left:0;top:0;width:100%;height:100%;text-align:center}
@@ -14093,6 +14094,7 @@ function xpacioActivo(){ return xpRecalcular(); }
 function xpEsc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function xpUi(){ return window.Win95XpaceOSUI||null; }
 function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,
+  protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
   pedirEncendido:function(pc){
     if(ENERGIA.pedido||(pc!=='admiranext01'&&pc!=='admiranext05')) return false;
     openEnergia();
@@ -14289,16 +14291,29 @@ function ssTvUrl(){
   if(ssDuo()) return L.urlTvDuo();
   return (L&&L.urlProtectorTv)?L.urlProtectorTv(ssPcActual(),SS_PC_CFG):SS_TV_URL;
 }
+// XpaceOS usa la configuración vigente de este Win95 sin cambiar el protector guardado.
+function ssCanalXpacio(activo){
+  SS.xpTv=activo;
+  if(!activo){ if(SS.tv && (!SS.on || SS.kind!=='admiratv')) ssStopTv(); return; }
+  ssStartTv();
+  return new URL(qs('#ssTvFrame').src).searchParams.get('screen');
+}
+function ssMostrarXpacio(){
+  if(MODE!=='interactive' && typeof takeOver==='function') takeOver();
+  ssMostrar('admiratv');
+}
 function ssStartTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr) return;
-  SS.tv=true;
-  fr.src=ssTvUrl();
+  // El mismo player sigue corriendo al volver a XpaceOS. No reiniciar su pieza.
+  if(!SS.tv){ SS.tv=true; fr.src=ssTvUrl(); }
+  box.classList.toggle('xo-solo-previo', !SS.on || SS.kind!=='admiratv');
   box.style.display='block';
   ssTvAjustar();
 }
 function ssStopTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame');
-  if(box) box.style.display='none';
+  if(SS.xpTv && box){ box.classList.add('xo-solo-previo'); return; }
+  if(box){ box.style.display='none'; box.classList.remove('xo-solo-previo'); }
   if(fr) fr.src='about:blank';
   if(SS.tv && ssDuo()) window.Win95Pantalla.finTvDuo();
   SS.tv=false;
@@ -14632,9 +14647,10 @@ function ssLanzarDirecto(modo){
   if(ssKind()==='none'){ openDisplayProps('ssaver'); return; }
   ssStart();
 }
-function ssStart(){
+function ssStart(){ ssMostrar(ssKind()); }
+function ssMostrar(kind){
   if(SS.on) return;
-  var kind=ssKind();
+  if(kind==='admiratv' && !ssDuo() && xpUi() && xpUi().prepararProtector()) kind='xpaceos';
   if(kind==='none') return;
   if(!SS.sprite) ssSprite();
   SS.on=true; SS.kind=kind; SS.since=now(); SS.media=false; SS.amp=false;
@@ -14666,7 +14682,10 @@ function ssFrame(t){
   var L=window.Win95Pantalla, c=SS.ctx, canvas=c&&c.canvas, W=stageW(), H=stageH();
   if(canvas && (canvas.width!==W || canvas.height!==H)){ canvas.width=W; canvas.height=H; }
   var dt=Math.min(0.05,(t-SS.last)/1000); SS.last=t;
-  if(SS.kind==='mediaplayer'||SS.kind==='admiratv'||String(SS.kind).indexOf('leyenda-')===0){ /* el vídeo va encima; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
+  if(SS.kind==='xpaceos'){
+    if(!xpUi() || !xpUi().pintarProtector(canvas)){ ssStop(); return; }
+  }
+  else if(SS.kind==='mediaplayer'||SS.kind==='admiratv'||String(SS.kind).indexOf('leyenda-')===0){ /* el vídeo va encima; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
   else if(L&&SS.st){ L.tickSaver(SS.st,W,H,dt); L.pintarSaver(c,SS.st,W,H,{sprite:SS.sprite}); }
   else if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); }
   SS.raf=requestAnimationFrame(ssFrame);
@@ -20484,7 +20503,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261218-estado';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261218-protector';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

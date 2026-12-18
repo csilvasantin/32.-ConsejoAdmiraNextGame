@@ -7,13 +7,14 @@ import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-
  * ainimation.studio; «Configuración básica» = este navegador + iPhone Duo + Samsung Galaxy Z Fold 8.
  * La lógica pura está en /win95-xpaceos-lib.mjs. Aquí solo hay DOM.
  */
+import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from "./win95-xpaceos-protector.mjs?v=20261218-protector";
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261215-iot13";
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
-import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261214-iot9";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261215-iot12";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
 
@@ -41,6 +42,7 @@ let dejarMedidas;
 export function cerrarMonitores() {
   dejarMedidas?.();dejarMedidas=null;
   if (!vista) return;
+  detenerCanal(vista);
   cerrarMando(vista);
   finalizar(vista);
   vista.gemeloAbierto?.close();
@@ -63,7 +65,7 @@ function observar(cuerpo, ctx, d) {
   let prefs;
   try { prefs = JSON.parse(ctx.storage?.getItem(ESCRITORIO) || "null"); } catch {}
   const detectar = ctx.activo.id === "navegador" && (ctx.macStudio || prefs?.detectar === true);
-  if (!detectar && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
+  if (!detectar && !(ctx.protector && ctx.activo.id==="navegador") && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
   const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
     arranques:new Map(), avisoOrden:"", previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
   v.visibilidad = () => { if (document.hidden) {callar(v);limpiarPrevios(v);} else { consultar(v); secundarios(v); } };
@@ -118,8 +120,62 @@ function secundarios(v) {
   }
 }
 function combinar(v) {
-  if(v.moviles) v.datos={...v.iot.iot?.datos,...v.iot.paneles?.datos,...v.moviles,iot:v.senalIoT};
+  if(v.moviles || v.tv) v.datos={...v.iot.iot?.datos,...v.iot.paneles?.datos,...v.moviles,iot:v.senalIoT,win95:v.tv?.senal};
 }
+// Un solo iframe de Win95. El plano y la tabla leen su señal, sin crear otro player.
+function detenerCanal(v) {
+  const tv=v.tv;
+  if(!tv)return;
+  v.tv=null;
+  clearTimeout(tv.timer);
+  tv.control?.abort();
+  v.ctx.protector?.canal(false);
+  if(v.datos) delete v.datos.win95;
+}
+function seguirCanal(v) {
+  if(!v.ctx.protector || !usaCanalLocal(v)) { detenerCanal(v); return; }
+  if(v.tv)return;
+  const canal=canalProtector(v.ctx.protector.canal(true));
+  if(!canal){ v.ctx.protector.canal(false); return; }
+  const tv=v.tv={canal,senal:{estado:"buscando",pantalla:canal}};
+  combinar(v);
+  async function leer() {
+    if(v!==vista || v.tv!==tv)return;
+    if(document.hidden){tv.timer=setTimeout(leer,2000);return;}
+    const ctrl=tv.control=new AbortController();
+    const limite=setTimeout(()=>ctrl.abort(),6500);
+    try {
+      const r=await (v.ctx.fetch||fetch)("/api/win95/monitores?protector="+canal,
+        {cache:"no-store",credentials:"same-origin",signal:ctrl.signal});
+      const json=r.ok?await r.json():null;
+      const s=json?.monitores?.win95;
+      if(v!==vista || v.tv!==tv)return;
+      tv.senal=s?.pantalla===canal ? {...s,muestra:performance.now()} :
+        {estado:"buscando",pantalla:canal};
+    } catch { tv.senal={estado:"desconocido",pantalla:canal}; }
+    finally { clearTimeout(limite); }
+    if(v!==vista || v.tv!==tv)return;
+    combinar(v);
+    mostrarEstado(v.cuerpo,disposicion(v.ctx));
+    tv.timer=setTimeout(leer,2500);
+  }
+  leer();
+}
+
+// Tanto el botón de XpaceOS como el protector normal de Win95 pasan por aquí.
+export function prepararProtector() {
+  const v=vista;
+  if(!v?.ctx.protector || !v.cuerpo.isConnected || !v.disp?.elementos.some(e=>e.id===D.ID_NAVEGADOR_EL))return false;
+  if(v.modo) return !!salidaLocal(v);
+  if(!v.protector || v.lupa || !v.live) {
+    v.protector=true; v.live=true; v.lupa=null;
+    seguirCanal(v);
+    pintar(v.cuerpo,v.ctx);
+  }
+  return false;
+}
+export function pintarProtector(canvas) { return pintarSalidaLocal(canvas,vista); }
+
 function activar(v,modo) {
   callar(v);
   limpiarPrevios(v);
@@ -129,7 +185,8 @@ function activar(v,modo) {
   }
   if(modo&&v.fuente==="iot"&&v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
   v.modo=modo; v.live=true; v.lupa=null;
-  v.fuente=modo?(v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
+  v.fuente=modo?(v.fuente==="win95"?"win95":v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
+  seguirCanal(v);
   guardarPreferencias(v);
   pintar(v.cuerpo,v.ctx);
   consultar(v);
@@ -139,12 +196,13 @@ function foco(cuerpo,d,v) {
   if(!selector) return;
   const ids=[...new Set(d.elementos.map(e=>D.canal(e.gemelo)))].filter(id=>id&&fuenteDisponible({[id]:v.datos?.[id]},id)===id&&
     !["stream-deck","admiranext01","admiranext05"].includes(id));
+  if(v.ctx.protector && d.elementos.some(e=>e.id===D.ID_NAVEGADOR_EL)) ids.unshift("win95");
   ids.unshift("iot");
   if(!v.fuente) v.fuente="iot";
   if(v.fuente && !ids.includes(v.fuente)) ids.push(v.fuente);
   const clave=ids.join();
   if(selector.dataset.ids!==clave) {
-    selector.innerHTML=ids.map(id=>'<option value="'+esc(id)+'">'+esc(id==="iot"?"#IoT · 5 vídeos":D.etiquetas[id]||id)+'</option>').join("");
+    selector.innerHTML=ids.map(id=>'<option value="'+esc(id)+'">'+esc(id==="iot"?"#IoT · 5 vídeos":id==="win95"?"Protector Win95":D.etiquetas[id]||id)+'</option>').join("");
     selector.dataset.ids=clave;
   }
   selector.value=v.fuente||"";
@@ -159,6 +217,7 @@ function entregaFold(v) {
 }
 
 function estadoVisible(s){
+  if(s?.estado==="buscando") return "Esperando señal de Win95…";
   return s?.falloTaza===11303?"Fallo · Sin conexión":estadoTintaVisible(s)||ETIQUETAS[s?.estado];
 }
 
@@ -229,7 +288,7 @@ function mostrarEstado(cuerpo, d) {
   const resumen = !datos ? "Buscando monitores externos…" : v.error || (S.gem && !S.gem.gemelos.length ?
     "Catálogo no disponible. Pulsa Detectar monitores para reintentar." :
     activos.size + (activos.size === 1 ? " monitor externo conectado" : " monitores externos conectados"));
-  const texto = [resumen, v.modo ? "Previo "+v.modo+" · "+(D.etiquetas[v.fuente]||"Sin fuente") : "", elegido?.titulo||(v.modo&&v.fuente==="iot"?(v.errorLista||"Preparando 5 vídeos…"):"")].filter(Boolean).join(" · ");
+  const texto = [resumen, v.modo ? "Previo "+v.modo+" · "+(v.fuente==="win95"?"Protector Win95":D.etiquetas[v.fuente]||"Sin fuente") : v.protector?"Protector Win95 · "+(v.tv?.canal||""):"", elegido?.titulo||(!v.modo&&v.protector&&datos?.win95?.titulo)||(v.modo&&v.fuente==="iot"?(v.errorLista||"Preparando 5 vídeos…"):"")].filter(Boolean).join(" · ");
   if (anuncio.textContent !== texto) anuncio.textContent = texto;
 }
 
@@ -284,6 +343,8 @@ async function consultar(v) {
 }
 
 function indicador(e) {
+  if(e.id===D.ID_NAVEGADOR_EL && vista?.protector && !vista.modo)
+    return '<span class="xo-tv" data-monitor="win95"></span>';
   return D.EQUIPOS.includes(e.gemelo) ? '<span class="xo-tv" data-monitor="' + e.gemelo + '"></span>' : "";
 }
 
@@ -337,6 +398,7 @@ export function pintar(cuerpo, ctx) {
   const num = D.numerar(d.elementos,d.automatico);
   let selEl = d.elementos.find((e) => e.id === S.sel);
   const modo=vista?.modo;
+  const localTv=ctx.protector && d.elementos.some(e=>e.id===D.ID_NAVEGADOR_EL);
   const g = S.gem;
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas=d.elementos.map(e=>'<tr class="xo-fila'+(e.id===S.sel?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+(e.id===S.sel)+'">'+
@@ -380,6 +442,9 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
       (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
       (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Alternar entre miniaturas y vídeo en directo sin sonido">LIVE</button>' : "") +
+      (vista && localTv ? '<button type="button" class="btn" data-xo="protector" title="Mostrar el protector en Win95. Pulsa Esc o mueve el ratón para volver al panel.">Protector Win95</button>'+
+        (vista.protector && !modo?'<button type="button" class="btn" data-xo="escritorio" title="Detener el player local y volver al espejo de Win95">Volver al escritorio</button>':'')+
+        '<button type="button" class="btn xo-modo" data-xo="individual" aria-pressed="'+(!modo)+'" title="Cada pantalla reproduce su propia lista">Individual</button>':"")+
       (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
         '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
         (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
@@ -483,8 +548,15 @@ export function pintar(cuerpo, ctx) {
     guardarPreferencias({ ctx, detectar: true, ocultos: [], live:ctx.live });
     pintar(cuerpo, { ...ctx, macStudio: true, live });
   });
+  cuerpo.querySelector('[data-xo="protector"]')?.addEventListener("click",()=>ctx.protector.mostrar());
+  cuerpo.querySelector('[data-xo="escritorio"]')?.addEventListener("click",()=>{
+    vista.protector=false; detenerCanal(vista); pintar(cuerpo,ctx);
+  });
+  cuerpo.querySelector('[data-xo="individual"]')?.addEventListener("click",()=>{
+    if(vista.modo) activar(vista,"");
+  });
   for(const modo of ["sincro","extendido"]) cuerpo.querySelector('[data-xo="'+modo+'"]')?.addEventListener("click",()=>{
-    if(!vista.modo) vista.fuente="iot";
+    if(!vista.modo) vista.fuente=vista.protector?"win95":"iot";
     activar(vista,modo===vista.modo?"":modo);
   });
   cuerpo.querySelector('[data-xo="fuente"]')?.addEventListener("change",ev=>{ vista.fuente=ev.target.value; activar(vista,vista.modo); });
@@ -544,6 +616,7 @@ export function pintar(cuerpo, ctx) {
   function ejecutar(el,ev) {
     const e=d.elementos.find(e=>e.id===el.dataset.el);
     if(!e)return;
+    if(e.id===D.ID_NAVEGADOR_EL && localTv){ ctx.protector.mostrar(); return; }
     if(ev.target.closest(".xo-nom") && e.gemelo) return abrirGemelo(e,el);
     const celda=ev.target.closest("td");
     if(celda && (celda.cellIndex===1 || celda.cellIndex===2)) {
@@ -608,6 +681,7 @@ export function pintar(cuerpo, ctx) {
     for (const op of ["salida","copiar"]) cuerpo.querySelector('[data-xo="'+op+'"]')?.addEventListener("click",async ev=>{
       if(!selEl || !vista?.fuente) { ev.currentTarget.textContent="Elige una fuente"; return; }
       let url=enlaceSalida(location.origin,vista.modo,vista.fuente,D.cajaTotal(d.elementos),{...selEl,...D.huella(selEl)});
+      if(vista.fuente==="win95"&&vista.tv)url+="&protector="+vista.tv.canal;
       if(vista.fuente==="iot"&&vista.avance)url+="&avance="+vista.avance;
       if(D.canal(selEl.gemelo)==="samsung-fold" && enlaceFold(vista))url=enlaceFold(vista);
       else if(vista.fuente==="iot" && selEl.gemelo){
@@ -734,25 +808,26 @@ function actualizarHoja(cuerpo,d,v) {
   for(const tr of tabla.querySelectorAll(".xo-fila")) {
     const e=d.elementos.find(x=>x.id===tr.dataset.el);
     if(!e)continue;
-    const id=D.canal(e.gemelo),s=v?.datos?.[id],t=D.tamano(e);
     const local=e.id===D.ID_NAVEGADOR_EL;
+    const id=local?(v?.modo?v.fuente:"win95"):D.canal(e.gemelo),s=v?.datos?.[id],t=D.tamano(e);
     const resumen=resumenFila(s,v?.iot.listas?.datos?.[id]);
     const comun=v?.modo && v.fuente==="iot";
     const web=comun&&v.web?.[e.id];
-    const acuse=comun && id==="samsung-fold" && v.proyeccion?.senal;
+    const acuse=comun && !local && id==="samsung-fold" && v.proyeccion?.senal;
     const entregada=acuse && entregaFold(v);
-    const pedido=v?.arranques.get(id);
-    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?"Este navegador":estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
+    const pedido=!local && v?.arranques.get(id);
+    const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?(v?.modo?(v.modo==="sincro"?"Sincro":"Extendido")+(s?.pieza?" · "+(s.estado==="pausa"?"En pausa":"En emisión"):" · Esperando señal"):v?.protector?estadoVisible(s)||"Esperando señal":"Este navegador"):estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
     escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
       ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
       tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});
     const url=enlaceGemelo(S.gem?.gemelos,e.gemelo);
-    const tipo=entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
+    const tipo=local||entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
     const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
       "solicitar el encendido de AdmiraNeXT"+tipo.slice(-2)+" con PIN";
     accionCelda(tr.cells[1],url?"gemelo":"",e.nombre,"abrir el gemelo en ainimation.studio");
     accionCelda(tr.cells[2],tipo&&!pedido?"arrancar":"",e.nombre,destino);
+    if(local && v?.ctx.protector) accionCelda(tr.cells[2],"protector",e.nombre,"lanzar el protector de Win95");
     if(pedido) tr.cells[2].querySelector("[data-monitor]").dataset.estado="solicitado";
   }
   ordenar(tabla,S.orden,S.dir);
@@ -833,7 +908,7 @@ function pintarArea(area, d, num, ctx, cuerpo, seleccionar) {
     const nom = r.querySelector(".xo-nom");
     nom.hidden=nom.scrollWidth>r.clientWidth-6||r.clientHeight<34;
     identificar(r,e);
-    if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && r.isConnected) {
+    if(e.id===D.ID_NAVEGADOR_EL && !vista?.modo && !vista?.protector && r.isConnected) {
       const actualizar=montarEspejo(r,num[e.id]);
       if(vista) vista.espejo=()=>{
         actualizar?.();

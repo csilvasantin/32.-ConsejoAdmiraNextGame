@@ -279,6 +279,10 @@ export const ORDENADORES = Object.freeze([
   Object.freeze({ id: 'macmini', label: 'MacMini' }),
   Object.freeze({ id: 'mbp14', label: 'MBP14' }),
 ]);
+// La tapa del Duo tiene su propio player. El navegador solo puede pedir su canal de Win95.
+const canales = new Set([PANTALLA_COMPARTIDA.screen, ...ORDENADORES.map(pc => "virtual-win95-" + pc.id)]);
+export const canalProtector = id => canales.has(id) ? id : null;
+
 const RE_ID_PIEZA = /^[A-Za-z0-9-]{1,80}$/;
 const RE_TAG = /^[a-z0-9][a-z0-9-]{0,40}$/;
 

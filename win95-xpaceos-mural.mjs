@@ -6,7 +6,7 @@ export function marco(modo, plano, pantalla, ancho, alto) {
   return {x:zona.x-pantalla.x+(zona.w-ancho*k)/2,y:zona.y-pantalla.y+(zona.h-alto*k)/2,w:ancho*k,h:alto*k};
 }
 
-export function dibujar(lienzo, medio, modo, plano, pantalla) {
+export function dibujar(lienzo, medio, modo, plano, pantalla, encajar=false) {
   const w = medio.videoWidth || medio.naturalWidth, h = medio.videoHeight || medio.naturalHeight;
   const r = marco(modo,plano,pantalla,w,h);
   if (!r) return false;
@@ -15,7 +15,17 @@ export function dibujar(lienzo, medio, modo, plano, pantalla) {
   const sx=lienzo.width/pantalla.w, sy=lienzo.height/pantalla.h;
   ctx.fillStyle="#000";
   ctx.fillRect(0,0,lienzo.width,lienzo.height);
-  ctx.drawImage(medio,r.x*sx,r.y*sy,r.w*sx,r.h*sy);
+  if (encajar && sx!==sy) {
+    const k=Math.min(sx,sy), w=pantalla.w*k, h=pantalla.h*k;
+    const x=(lienzo.width-w)/2, y=(lienzo.height-h)/2;
+    ctx.save();
+    try {
+      ctx.beginPath();
+      ctx.rect(x,y,w,h);
+      ctx.clip();
+      ctx.drawImage(medio,x+r.x*k,y+r.y*k,r.w*k,r.h*k);
+    } finally { ctx.restore(); }
+  } else ctx.drawImage(medio,r.x*sx,r.y*sy,r.w*sx,r.h*sy);
   return true;
 }
 
@@ -66,7 +76,7 @@ export function enlaceSalida(origen,modo,fuente,plano,pantalla) {
 export function leerSalida(busqueda) {
   const q=new URLSearchParams(busqueda);
   const modo=q.get("modo"),fuente=q.get("fuente");
-  if (!["sincro","extendido"].includes(modo)||!["iot","samsung-fold","galaxy-z-fold5","iphone-duo-fisico","iphone-pro-max","iphone-14-pro-max-macstudio","apple-watch-ultra","galleon-100","taza","eink-sy11-ab"].includes(fuente)) return null;
+  if (!["sincro","extendido"].includes(modo)||!["win95","iot","samsung-fold","galaxy-z-fold5","iphone-duo-fisico","iphone-pro-max","iphone-14-pro-max-macstudio","apple-watch-ultra","galleon-100","taza","eink-sy11-ab"].includes(fuente)) return null;
   const [w,h]=String(q.get("plano")).split(",").map(Number);
   const [x,y,a,b]=String(q.get("zona")).split(",").map(Number);
   if(![x,y,a,b,w,h].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=500000) || !a || !b || x+a>w || y+b>h) return null;

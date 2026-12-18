@@ -7,7 +7,7 @@
  * Estados honestos (ver win95-importer-lib.mjs): lo que el navegador no puede saber desde otro origen se dice como tal.
  * Lógica pura en win95-importer-lib.mjs y win95-entrenar-lib.mjs; aquí solo DOM y red.
  */
-import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, expertiseDe, construirConsulta, STUDIO_STOCK } from './win95-entrenar-lib.mjs?v=20261210-shorts';
+import { PERIODOS, PERIODO_DEFECTO, MAX_IMPORTAR, ESPERA_IMPORT_MS, urlImportador, expertiseDe, construirConsulta, STUDIO_STOCK, N_CONTENIDO, limpiarBusquedaContenido, busquedaContenidoDe, guardarBusquedaContenido, CLAVE_BUSQUEDA_CONTENIDO } from './win95-entrenar-lib.mjs?v=20261218-contenido';
 import * as EM from './win95-emision-lib.mjs?v=20261210-shorts';
 import * as IL from './win95-importer-lib.mjs?v=20261210-columnas';
 import * as GS from './win95-grid-sort-lib.mjs?v=20261201-orden-cabezales';
@@ -107,7 +107,7 @@ export function crearImporter(env) {
   const doc = env.document || document, win = env.window || window;
   const f = env.fetch || ((...a) => win.fetch(...a));
   const ahora = env.now || (() => Date.now());
-  const st = { consejero: null, datos: null, candidatos: [], sel: new Set(), tanda: null, buscando: false, log: [], prevQ: '', abierta: false, sesionTimer: 0, poll: 0, pop: null, via: 'servidor', nodoTimer: 0, job: null };
+  const st = { consejero: null, datos: null, candidatos: [], sel: new Set(), tanda: null, buscando: false, log: [], prevQ: '', tema: '', abierta: false, sesionTimer: 0, poll: 0, pop: null, via: 'servidor', nodoTimer: 0, job: null };
   let root = null;
 
   const $ = (s) => root && root.querySelector('[data-im="' + s + '"]');
@@ -273,6 +273,7 @@ export function crearImporter(env) {
     root.addEventListener('change', (e) => { const cb = e.target.closest && e.target.closest('input[data-id]'); if (cb) { cb.checked ? st.sel.add(cb.dataset.id) : st.sel.delete(cb.dataset.id); pintarCandidatos(); } });
     cablearTabla();
     $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar(); });
+    $('q').addEventListener('input', () => { if (st.tema && ($('q').value || '').trim() !== st.tema) { guardarTema(''); st.tema = ''; } });
     $('frame').addEventListener('load', alCargarVisor);
     win.addEventListener('message', onMensaje);
     nota('info', 'AdmiraStudio Importer listo. Elige un consejero y pulsa Buscar.');
@@ -292,21 +293,41 @@ export function crearImporter(env) {
   /** La expertise se ha editado en la tabla: la consulta se rehace con ella. */
   function refrescar() { if (!root || !st.consejero) return; pintarFicha(); nota('info', 'Expertise de ' + st.consejero.persona + ': «' + expertiseActual() + '» → consulta «' + consultaPrevia() + '»'); }
 
-  function buscar() {
+  /** Búsqueda escrita en la columna Contenido del consejero (guardada por hashtag en localStorage) o ''. */
+  function temaGuardado() {
+    const c = st.consejero; if (!c) return '';
+    try { const s = storage(); return s ? busquedaContenidoDe(JSON.parse(s.getItem(CLAVE_BUSQUEDA_CONTENIDO) || 'null'), c.hashtag) : ''; } catch (_) { return ''; }
+  }
+  function guardarTema(tema) {
+    const c = st.consejero; if (!c) return;
+    try { const s = storage(); if (s) s.setItem(CLAVE_BUSQUEDA_CONTENIDO, JSON.stringify(guardarBusquedaContenido(JSON.parse(s.getItem(CLAVE_BUSQUEDA_CONTENIDO) || 'null'), c.hashtag, tema))); } catch (_) {}
+  }
+  /**
+   * Busca en YouTube. Sin opciones: si la columna Contenido del consejero tiene una búsqueda escrita, busca ese tema (6 vídeos);
+   * si no, la expertise + especialidad de siempre. opciones.tema fuerza un tema ('' vuelve a la expertise).
+   */
+  function buscar(opciones) {
     const c = st.consejero; if (!c || st.buscando || st.tanda) return Promise.resolve();
+    let tema;
+    if (opciones && typeof opciones === 'object' && 'tema' in opciones) { tema = limpiarBusquedaContenido(opciones.tema); guardarTema(tema); }
+    else tema = temaGuardado();
+    st.tema = tema;
     st.buscando = true; st.resultados = null; pill('buscando…', 'vivo'); pintarCandidatos();
+    if (tema) { const qi = $('q'); if (qi) qi.value = tema; }
     const q = ($('q').value || '').trim(), periodo = $('periodo').value, ex = expertiseActual();
     const e = EM.especialidadDeTag ? EM.especialidadDeTag(c.hashtag) : null;
     nota('busca', c.persona + ' · #' + c.hashtag + ' · expertise «' + ex + '»' + (e ? ' · especialidad ' + e.especialidad : ''));
-    nota('busca', 'Consulta en YouTube Shorts: «' + (q || consultaPrevia()) + '» · ' + (PERIODOS[periodo] || PERIODOS[PERIODO_DEFECTO]).txt);
-    const u = URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&periodo=' + encodeURIComponent(periodo) + '&expertise=' + encodeURIComponent(ex) + (q && q !== st.prevQ ? '&q=' + encodeURIComponent(q) : '');
+    if (tema) nota('busca', 'Contenido escrito para ' + c.persona + ': «' + tema + '» → búsqueda en internet de ' + N_CONTENIDO + ' Shorts (uno por cada uno de los otros 6 ventiladores).');
+    nota('busca', 'Consulta en YouTube Shorts: «' + (tema || q || consultaPrevia()) + '» · ' + (PERIODOS[periodo] || PERIODOS[PERIODO_DEFECTO]).txt);
+    const u = URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&periodo=' + encodeURIComponent(periodo) + '&expertise=' + encodeURIComponent(ex) +
+      (tema ? '&tema=' + encodeURIComponent(tema) + '&n=' + N_CONTENIDO : '&n=' + N_CONTENIDO + (q && q !== st.prevQ ? '&q=' + encodeURIComponent(q) : ''));
     return getJson(u).then((d) => {
       st.buscando = false;
       if (c !== st.consejero) return;
       if (!d || d.ok === false) { nota('error', 'No se pudo buscar: ' + ((d && d.error) || 'error')); pill('error', ''); pintarCandidatos(); return; }
       st.datos = d; st.candidatos = d.candidatos || [];
       st.sel = new Set(st.candidatos.filter((v) => v.recomendado).map((v) => v.id));
-      nota('ok', st.candidatos.length + ' Shorts encontrados (' + (d.buscador || 'YouTube') + '); ' + d.yaEnStock + ' ya estaban en el Stock y se omiten. Marcados los ' + st.sel.size + ' mejores.' + (d.aviso ? ' ' + d.aviso : ''));
+      nota('ok', st.candidatos.length + ' Shorts' + ' encontrados (' + (d.buscador || 'YouTube') + '); ' + d.yaEnStock + ' ya estaban en el Stock y se omiten. Marcados los ' + st.sel.size + ' mejores.' + (d.aviso ? ' ' + d.aviso : ''));
       pill(st.candidatos.length ? 'candidatos listos' : 'sin novedades', st.candidatos.length ? 'ok' : '');
       pintarCandidatos();
     });
@@ -541,5 +562,5 @@ export function crearImporter(env) {
     return Promise.resolve();
   }
   function cerrar() { st.abierta = false; if (root) root.style.display = 'none'; }
-  return { abrir, cerrar, setConsejero, refrescar, buscar, usarBusqueda, importar, sondear, estado: st, enviarSiguiente };
+  return { abrir, cerrar, setConsejero, refrescar, buscar, buscarTema: (tema) => buscar({ tema }), usarBusqueda, importar, sondear, estado: st, enviarSiguiente };
 }

@@ -3,6 +3,10 @@
  *   · ?tag=csilva[&periodo=todos|semana|mes|año][&expertise=…][&q=consulta] → SHORTS de YouTube para el consejero:
  *     consulta = expertise (EXPERTISE_CONSEJEROS o la editada que manda el Win95) + especialidad (ESPECIALIDADES_CONSEJEROS),
  *     sin los que ya están en el Stock.
+ *   · ?tag=cbonomi&tema=info de The Economist[&n=6] → búsqueda escrita en la columna Contenido del Entreno (Carlos, 18-dic-2026):
+ *     busca ese tema en internet (YouTube) tal cual (sin muletillas «info de»…) y SIEMPRE solo Shorts («hagamoslo siempre por
+ *     defecto con shorts», Carlos 18-dic-2026): recomienda 6 por defecto; si salen menos de 6 Shorts nuevos se repite la búsqueda
+ *     con «<tema> shorts» y se juntan, sin meter nunca vídeos largos.
  *   · ?tag=csilva&estado=ID1,ID2…  → qué ids de YouTube ya están en el Stock (para el progreso de la importación).
  * Buscador: YouTube Data API v3 si el proyecto Pages tiene el secreto YOUTUBE_API_KEY (search.list + videos.list);
  * si no, la página pública de resultados de YouTube (ytInitialData), sin clave. La importación NO pasa por aquí:
@@ -12,7 +16,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import * as EM from "../../../win95-emision-lib.mjs";
-import { PERIODOS, periodoValido, expertiseDe, construirConsulta, limpiarExpertise, SHORT_MAX, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS } from "../../../win95-entrenar-lib.mjs";
+import { PERIODOS, periodoValido, expertiseDe, construirConsulta, limpiarExpertise, SHORT_MAX, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS, N_CONTENIDO, limpiarBusquedaContenido, consultaContenido } from "../../../win95-entrenar-lib.mjs";
 
 export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
@@ -78,10 +82,12 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
 
   const periodo = periodoValido(qp.get("periodo"));
   const q = String(qp.get("q") || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 120);
+  // tema: lo que Carlos escribe en la columna Contenido de la fila del consejero (Entreno). Manda sobre q y sobre la expertise.
+  const tema = limpiarBusquedaContenido(qp.get("tema"));
   // Expertise: la que manda el Win95 (editada por el usuario en localStorage) > EXPERTISE_CONSEJEROS > defecto por generación.
   const editada = limpiarExpertise(qp.get("expertise"));
   const expertise = expertiseDe(esp.hashtag, EM.EXPERTISE_CONSEJEROS, editada ? { [esp.hashtag]: editada } : null);
-  const consulta = q || construirConsulta(expertise, esp.consulta);
+  const consulta = tema ? consultaContenido(tema) : (q || construirConsulta(expertise, esp.consulta));
   const key = String((env && env.YOUTUBE_API_KEY) || "").trim();
   const buscador = key ? "youtube-data-api" : "youtube-publico";
   let videos, stock, aviso = "";
@@ -96,6 +102,19 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   const yaEnStock = videos.filter((v) => stock.has(v.id)).length;
   // ?n=3 (comando /entrenar): cuántos se marcan como recomendados; sin él, los RECOMENDADOS de la Demo Ventiladores.
   const nPedido = parseInt(qp.get("n") || "", 10);
-  const lista = candidatos(videos, stock, nPedido >= 1 && nPedido <= 6 ? nPedido : RECOMENDADOS);
-  return json({ ok: true, persona: esp.persona, tag: esp.hashtag, especialidad: esp.especialidad, expertise, formato: "shorts", consulta, periodo, buscador, encontrados: videos.length, yaEnStock, candidatos: lista, aviso, at: new Date().toISOString() });
+  const nOk = nPedido >= 1 && nPedido <= 6;
+  const n = nOk ? nPedido : (tema ? N_CONTENIDO : RECOMENDADOS);
+  let lista = candidatos(videos, stock, n), shortsExtra = "";
+  if (tema && lista.filter((c) => c.recomendado).length < n && !/\bshorts?\b/i.test(consulta)) {
+    // Siempre Shorts: si el tema da menos de n Shorts nuevos, se busca también «<tema> shorts» y se juntan (nunca vídeos largos).
+    shortsExtra = (consulta + " shorts").slice(0, 130);
+    try {
+      const mas = key ? await buscarApi(shortsExtra, periodo, key, f) : await buscarPublico(shortsExtra, periodo, f);
+      const ids = new Set(videos.map((v) => v.id));
+      videos = videos.concat(mas.filter((v) => !ids.has(v.id)));
+      lista = candidatos(videos, stock, n);
+    } catch (e) { aviso = (aviso ? aviso + " " : "") + "No se pudo ampliar la búsqueda de Shorts (" + (e && e.message || "error") + ")."; }
+  }
+  const yaEnStockTema = videos.filter((v) => stock.has(v.id)).length;
+  return json({ ok: true, persona: esp.persona, tag: esp.hashtag, especialidad: esp.especialidad, expertise, formato: "shorts", consulta, ...(tema ? { tema, pedidos: n, recomendados: lista.filter((c) => c.recomendado).length, ...(shortsExtra ? { shortsExtra } : {}) } : {}), periodo, buscador, encontrados: videos.length, yaEnStock: tema ? yaEnStockTema : yaEnStock, candidatos: lista, aviso, at: new Date().toISOString() });
 }

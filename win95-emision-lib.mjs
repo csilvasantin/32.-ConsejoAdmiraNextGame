@@ -136,6 +136,7 @@ export const ESPECIALIDADES_CONSEJEROS = Object.freeze({
   'Jony Ive': { especialidad: 'Diseño de producto', consulta: 'Jony Ive product design' },
   'Ryan Reynolds': { especialidad: 'Marketing y cine', consulta: 'Ryan Reynolds marketing Maximum Effort ad' },
   'Mira Murati': { especialidad: 'Inteligencia artificial', consulta: 'artificial intelligence frontier models' },
+  'Carlo Bonomi': { especialidad: 'Economía, empresa y medios', consulta: 'Carlo Bonomi economía empresa' }, // invitado coetáneo (18-dic-2026): sin ella «Entrenar consejero» respondía tag 400
 });
 
 /**

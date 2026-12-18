@@ -261,3 +261,31 @@ export function textoProgreso(e, persona, hashtag) {
   if (e.completo) return '✓ ' + e.total + ' de ' + e.total + ' vídeos en el Stock con #' + hashtag + '. Releyendo la playlist de ' + persona + '…';
   return 'Importando con AdmiraStudioImporter: ' + e.hechos + ' de ' + e.total + ' en el Stock (#' + hashtag + ').';
 }
+
+/* ── Contenido editable del Entreno (Carlos, 18-dic-2026): «Contenido tenemos que poder poner lo que hay que buscar en internet
+   para entrenarlo, por ejemplo info de The Economist y a traves del plugin de admira.studio importer cargamos 6 videos».
+   Siempre Shorts por defecto («hagamoslo siempre por defecto con shorts»). ── */
+export const N_CONTENIDO = 6;                 // un Short por cada uno de los otros 6 ventiladores
+export const CLAVE_BUSQUEDA_CONTENIDO = 'admira:ventiladores:contenido-busqueda';
+export const BUSQUEDA_CONTENIDO_MAX = 120;
+export function limpiarBusquedaContenido(v) { return Array.from(String(v == null ? '' : v)).map((c) => (c.charCodeAt(0) < 32 || c === '<' || c === '>' ? ' ' : c)).join('').replace(/\s+/g, ' ').trim().slice(0, BUSQUEDA_CONTENIDO_MAX); }
+/** Consulta real en YouTube: se quitan muletillas («info de», «información sobre», «vídeos de»…) y queda el tema («The Economist»). */
+export function consultaContenido(v) {
+  const s = limpiarBusquedaContenido(v);
+  const t = s.replace(/^(?:(?:busca(?:r)?|info(?:rmaci[oó]n)?|v[ií]deos?|videos?|contenido|noticias)\s+)?(?:(?:de|del|sobre|acerca de|about)\s+)?/i, '').trim();
+  return t || s;
+}
+const claveTag = (h) => '#' + String(h == null ? '' : h).trim().replace(/^#/, '').toLowerCase();
+/** Mapa guardado {#hashtag: texto} limpio. */
+export function leerBusquedasContenido(raw) {
+  const out = {};
+  if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw)) { const t = limpiarBusquedaContenido(v); if (t && /^#[a-z0-9]{2,40}$/.test(claveTag(k))) out[claveTag(k)] = t; }
+  return out;
+}
+export function busquedaContenidoDe(guardado, hashtag) { const g = leerBusquedasContenido(guardado); return g[claveTag(hashtag)] || ''; }
+export function guardarBusquedaContenido(guardado, hashtag, valor) {
+  const out = leerBusquedasContenido(guardado), k = claveTag(hashtag), t = limpiarBusquedaContenido(valor);
+  if (!/^#[a-z0-9]{2,40}$/.test(k)) return out;
+  if (t) out[k] = t; else delete out[k];
+  return out;
+}

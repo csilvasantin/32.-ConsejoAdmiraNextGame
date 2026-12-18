@@ -17,6 +17,7 @@ import { HASHTAGS_CONSEJEROS, tagConsejero, expertiseDe } from './win95-emision-
 
 export { MAQUINAS, STORE, CLAVE_PREVIO, guardarPrevio, enlaceConsejo, motivoFallo, textoOrden, confirmaEstado, HASHTAGS_CONSEJEROS, tagConsejero };
 export { TAGS_ENTRENO_CONSEJERO, tagEntrenoConsejero } from './win95-entrenar-lib.mjs';
+export { N_CONTENIDO, CLAVE_BUSQUEDA_CONTENIDO, BUSQUEDA_CONTENIDO_MAX, limpiarBusquedaContenido, consultaContenido, leerBusquedasContenido, busquedaContenidoDe, guardarBusquedaContenido } from './win95-entrenar-lib.mjs';
 export { EXPERTISE_CONSEJEROS, expertiseDe, guardarExpertise, CLAVE_EXPERTISE, EXPERTISE_MAX } from './win95-emision-lib.mjs?v=20261210-entreno';
 /* Consejero que aprende (Carlos, 16-dic-2026): tercer contenido del Entreno (#consejero<Nombre> → lo ya suyo → los últimos del Stock). */
 export * as Aprende from './win95-consejero-aprende-lib.mjs?v=20261216-universidad';

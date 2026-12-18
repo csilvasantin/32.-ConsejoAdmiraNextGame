@@ -241,7 +241,7 @@ test('la ventana de presentación tiene el selector ES | EN y lo aplica a texto,
   assert.match(html, /data-idioma="es"/);
   assert.match(html, /data-idioma="en"/);
   assert.match(html, /win95-presentaciones-en\.mjs/);
-  assert.match(html, /lang:prIdiomaActual\(\)==='en'\?'en-US':'es-ES'/);
+  assert.match(html, /prIdiomaActual\(\)==='en'\?'en-US':'es-ES'/);
   assert.match(html, /idioma:prIdiomaActual\(\)/);
   const pan = readFileSync(new URL('./win95-presentacion-paneles-lib.mjs', import.meta.url), 'utf8');
   assert.match(pan, /idioma\(id\)/);
@@ -264,4 +264,49 @@ test('sincro de Elon: el retrato de la presentación monta admira-labios y el gu
   assert.match(cerrar, /prSincroParar\(false\)/);
   assert.match(html, /function prTerminar\(\)\{[\s\S]{0,400}prSincroParar\(true\)/);
   for (const f of ['coetaneos-elon-musk', 'coetaneos-mira-murati', 'leyendas-steve-jobs']) assert.ok(existsSync(enRepo('/assets/consejo-vacio/' + f + '.webp')) || existsSync(enRepo('assets/consejo-vacio/' + f + '.webp')), f);
+});
+
+
+// Catalán en las presentaciones (Carlos, 18-dic-2026 10:43, pt551u).
+test('catalán: ?lang=ca, guardado ca y selector ES | CA | EN', () => {
+  assert.equal(EN.idiomaElegido('?lang=ca', ''), 'ca');
+  assert.equal(EN.idiomaElegido('?lang=ca-ES', 'en'), 'ca');
+  assert.equal(EN.idiomaElegido('', 'ca'), 'ca');
+  assert.equal(EN.idiomaElegido('?lang=en', 'ca'), 'en');
+  assert.equal(EN.langVoz('ca'), 'ca-ES');
+  assert.deepEqual([...EN.IDIOMAS], ['es', 'ca', 'en']);
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /data-idioma="ca" title="Català">CA</);
+  assert.match(html, /lang:prIdiomaActual\(\)==='ca'\?'ca-ES'/);
+  assert.match(html, /V\.puedeHablar\(persona,\{lang:prIdiomaActual\(\)==='ca'/);
+});
+
+test('catalán: todos los bloques de las tres presentaciones tienen título y guion en catalán', () => {
+  for (const p of listPresentaciones()) {
+    const P = presentacionById(p.id);
+    for (const b of P.bloques) {
+      const c = EN.bloqueEnIdioma(p.id, b, 'ca');
+      assert.notEqual(c.texto, b.texto, p.id + '/' + b.id + ' sin guion en catalán');
+      assert.notEqual(c.texto, EN.bloqueEnIdioma(p.id, b, 'en').texto);
+    }
+    assert.ok(EN.presentacionEnIdioma(P, 'ca').titulo);
+  }
+  assert.equal(EN.ui('ca').siguiente, 'Següent ▶');
+  assert.equal(EN.ui('ca').salir, 'Sortir');
+  assert.equal(EN.ui('ca').inicio, 'Inici de la missió: ');
+  assert.equal(EN.ui('en').inicio, 'Mission start: ');
+  // sin versión catalana de admira.tv ni de la sala: se queda la castellana
+  assert.equal(EN.urlEnIdioma('https://admira.tv/?intro=0&lang=es', 'ca'), 'https://admira.tv/?intro=0&lang=es');
+  assert.equal(EN.urlEnIdioma('/pan/presentacion/sala/?demo=15', 'ca'), '/pan/presentacion/sala/?demo=15');
+  assert.equal(EN.MESAS_EN['Coetáneos'], 'Contemporaries table');
+  assert.equal(EN.MESAS_CA['Leyendas'], 'Llegendes');
+  const pan = readFileSync(new URL('./win95-presentacion-paneles-lib.mjs', import.meta.url), 'utf8');
+  assert.match(pan, /'Guion': 'Guió'/);
+  assert.match(pan, /'Paneles': 'Panells'/);
+});
+
+test('catalán: Mira solo habla con voz femenina ca-*', () => {
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'ca-ES', idioma: 'ca' }), true);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'm', lang: 'ca-ES', idioma: 'ca' }), false);
+  assert.equal(vozPermitida('Mira Murati', { motor: 'navegador', genero: 'f', lang: 'es-ES', idioma: 'ca' }), false);
 });

@@ -3623,7 +3623,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <!-- Asistentes de Admira (Inicio → Programas / Configuración · Ejecutar «admirito»): Carlos, 02-12-2026.
        Por defecto no sale ninguno; solo aparece el que se invoca y se cierra con la ×. -->
   <div id="presw" class="win" style="left:0;top:0;width:634px;height:446px;display:none" aria-label="Presentación">
-    <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Presentación</span><span class="pr-idioma" id="prIdioma" role="group" aria-label="Idioma de la presentación"><button class="btn" type="button" data-idioma="es" title="Castellano">ES</button><button class="btn" type="button" data-idioma="en" title="English">EN</button></span><span class="x" data-min="presw">_</span><span class="x gap" data-close="presw">×</span></div>
+    <div class="tb"><span data-ico="demoAdmira"></span><span class="t">Presentación</span><span class="pr-idioma" id="prIdioma" role="group" aria-label="Idioma de la presentación"><button class="btn" type="button" data-idioma="es" title="Castellano">ES</button><button class="btn" type="button" data-idioma="ca" title="Català">CA</button><button class="btn" type="button" data-idioma="en" title="English">EN</button></span><span class="x" data-min="presw">_</span><span class="x gap" data-close="presw">×</span></div>
     <div class="pr-body">
       <div class="pr-main">
         <div class="pr-side">
@@ -16080,7 +16080,7 @@ function prEN(){ return window.Win95PresentacionesEN||null; }
 function prIdiomaActual(){
   if(PR.idioma) return PR.idioma;
   var E=prEN(), g=''; try{ g=localStorage.getItem('admira-win95-pres-idioma')||''; }catch(_){}
-  PR.idioma=E?E.idiomaElegido(location.search,g):(g==='en'?'en':'es');
+  PR.idioma=E?E.idiomaElegido(location.search,g):((g==='en'||g==='ca')?g:'es');
   return PR.idioma;
 }
 function prT(){ var E=prEN(); if(E) return E.ui(prIdiomaActual()); return {presentacion:'Presentación',anterior:'◀ Anterior',anteriorT:'Bloque anterior (←)',pausa:'❚❚ Pausa',seguir:'▶ Seguir',pausaT:'Pausa / Seguir (Espacio)',siguiente:'Siguiente ▶',siguienteT:'Bloque siguiente (→)',salir:'Salir',salirT:'Salir de la presentación',inicio:'Inicio de la misión: ',madrid:' (hora de Madrid)',bloque:'Bloque',de:'de',escaleta:'escaleta',mesa:'mesa de',vista:'Vista',vivo:'web en vivo',captura:'captura (la web pide iniciar sesión)',capturaDe:'Captura de ',preparando:'preparando la voz…',vozGrok:'voz del Consejo (Grok)',vozNavegador:'voz del navegador',soloTexto:'solo texto',sinVozMira:'no hay voz femenina en español de España',sinVoz:'no hay voz para ',miraSolo:'Mira solo habla con voz femenina en español de España',noMasculina:'la voz del navegador no es masculina',noArranco:'la voz no arrancó',sinSonido:'el navegador no dejó sonar la voz; haz clic en la ventana para permitir el sonido',pausadoInicio:'pulsa «Seguir» para que ',empiece:' empiece',enPausa:'En pausa',retoma:'«Seguir» retoma el bloque ',desdeElPrincipio:' desde el principio',siguienteEn:'Siguiente bloque en ',s:' s: ',fin:'Fin de la presentación · ',bloques:' bloques · turno de preguntas. Empezó a las '}; }
@@ -16096,11 +16096,11 @@ function prPintarIdioma(){
   var set=function(sel,txt,tit){ var b=qs(sel); if(!b) return; if(txt!=null) b.textContent=txt; if(tit) b.title=tit; };
   set('#prAnt',T.anterior,T.anteriorT); set('#prSig',T.siguiente,T.siguienteT);
   set('#prPausa',PR.pausado?T.seguir:T.pausa,T.pausaT); set('#prSalir',T.salir,T.salirT);
-  if(PR.p){ qs('.tb .t',w).textContent=T.presentacion+' · '+((en&&PR.p.id==='portaventuranextsala')?'PortAventuraNeXT · Council Room':PR.p.label); if(PR.inicioMs) qs('#prInicio').textContent=T.inicio+prLib().horaMadrid(PR.inicioMs)+T.madrid; }
+  if(PR.p){ qs('.tb .t',w).textContent=T.presentacion+' · '+((en&&PR.p.id==='portaventuranextsala')?'PortAventuraNeXT · Council Room':(PR.idioma==='ca'&&PR.p.id==='portaventuranextsala')?'PortAventuraNeXT · Sala del consell':PR.p.label); if(PR.inicioMs) qs('#prInicio').textContent=T.inicio+prLib().horaMadrid(PR.inicioMs)+T.madrid; }
   try{ if(w.__paneles&&w.__paneles.idioma) w.__paneles.idioma(prIdiomaActual()); }catch(_){}
 }
 function prCambiarIdioma(id){
-  id=(id==='en')?'en':'es'; if(id===prIdiomaActual()) return;
+  id=(id==='en'||id==='ca')?id:'es'; if(id===prIdiomaActual()) return;
   PR.idioma=id; try{ localStorage.setItem('admira-win95-pres-idioma',id); }catch(_){}
   if(!PR.p){ prPintarIdioma(); return; }
   var estabaPausado=PR.pausado, fin=PR.fin;
@@ -16113,7 +16113,7 @@ function prCambiarIdioma(id){
 var PRS={A:null,quien:'',texto:'',palabras:[],t0:0,dur:0,raf:0,activo:false,tok:0,limites:false,voz:false,audio:null,silencio:false};
 function prLabios(){
   var A=window.ADMIRA_LABIOS, img=qs('#prFoto'); if(!A||!A.attach||!img) return null;
-  if(!PRS.A) PRS.A=A.attach(img,function(){ return PRS.quien; },{container:img.parentElement,zIndex:6});
+  if(!PRS.A) PRS.A=A.attach(img,function(){ return PRS.quien; },{container:img.parentElement,zIndex:6,bus:false});
   return PRS.A;
 }
 function prSincroBus(e){
@@ -16160,9 +16160,23 @@ function prSincroEmpezar(texto,dur,conVoz,audio){
   prKaraokeMarcar(-1);
   var a=prLabios();
   /* la voz ya avisa a la boca por el bus «admira:labios» (habla / palabra / calla); sin voz (solo texto) la movemos nosotros */
-  if(a&&!conVoz){ try{ a.talk(PRS.texto,{lang:prIdiomaActual(),duration:PRS.dur}); }catch(_){} }
+  /* bus:false: la boca de la presentación solo la mueve esta ventana; así un «calla» tardío de la locución anterior no la para al saltar de bloque */
+  if(a){ try{ a.talk(PRS.texto,{lang:prIdiomaActual(),duration:PRS.dur}); }catch(_){} }
+  prSincroReintentar(PRS.tok,0);
   var w=qs('#presw'); if(w) w.setAttribute('data-sincro',conVoz?'voz':'texto');
   PRS.raf=requestAnimationFrame(prSincroTick);
+}
+/* Al saltar de bloque el retrato nuevo puede no estar aún cargado: se reintenta mover la boca hasta que se pueda colocar. */
+function prSincroReintentar(tok,n){
+  setTimeout(function(){
+    if(tok!==PR.tok||!PRS.activo||PRS.tok!==PR.tok) return;
+    var a=PRS.A; if(!a) return;
+    var visible=false; try{ visible=a.canvas.style.display==='block'&&a.canvas.dataset.talking==='1'; }catch(_){}
+    if(visible) return;
+    var off=performance.now()-PRS.t0; if(off>=PRS.dur) return;
+    try{ a.talk(PRS.texto,{lang:prIdiomaActual(),duration:PRS.dur,offset:off}); }catch(_){}
+    if(n<12) prSincroReintentar(tok,n+1);
+  }, n<4?120:400);
 }
 function prSincroPalabra(charIndex){
   if(!PRS.activo||PRS.tok!==PR.tok) return;
@@ -16206,7 +16220,7 @@ function prIr(i){
   PRS.quien=c.persona; prSincroParar(false);
   var foto=qs('#prFoto'); if(foto){ foto.src=c.retrato; foto.alt='Retrato de '+c.persona; }
   qs('#prNombre').textContent=c.persona;
-  var ENx=prEN(), mesaTxt=c.mesa?((prIdiomaActual()==='en'&&ENx&&ENx.MESAS_EN[c.mesa])||c.mesa):''; qs('#prRol').textContent=[c.rol,mesaTxt?(prIdiomaActual()==='en'?('table: '+mesaTxt):('mesa de '+mesaTxt)):''].filter(Boolean).join(' · ');
+  var ENx=prEN(), idiR=prIdiomaActual(), mesaTxt=c.mesa?((idiR==='en'&&ENx&&ENx.MESAS_EN[c.mesa])||(idiR==='ca'&&ENx&&ENx.MESAS_CA&&ENx.MESAS_CA[c.mesa])||c.mesa):''; qs('#prRol').textContent=[c.rol,mesaTxt?(idiR==='en'?mesaTxt:(idiR==='ca'?('taula de '+mesaTxt):('mesa de '+mesaTxt))):''].filter(Boolean).join(' · ');
   qs('#prHora').textContent=b.inicio+'–'+b.fin;
   qs('#prTitulo').textContent=b.titulo;
   prKaraokePintar(b.texto);
@@ -16237,11 +16251,11 @@ function prHablar(b,tok){
   ssLeyVoces().then(function(V){
     if(tok!==PR.tok||PR.pausado) return;
     var persona=b.consejero, puede=false;
-    try{ puede=!!(V&&V.speak&&V.puedeHablar&&V.puedeHablar(persona)); }catch(_){}
+    try{ puede=!!(V&&V.speak&&V.puedeHablar&&V.puedeHablar(persona,{lang:prIdiomaActual()==='ca'?'ca-ES':prIdiomaActual()==='en'?'en-US':'es-ES'})); }catch(_){}
     if(!puede){ prMudo(b,tok,persona==='Mira Murati'?prT().sinVozMira:prT().sinVoz+persona); return; }
     var arranco=false;
     var lanzo=false;
-    try{ lanzo=V.speak(persona,b.texto,{lang:prIdiomaActual()==='en'?'en-US':'es-ES',
+    try{ lanzo=V.speak(persona,b.texto,{lang:prIdiomaActual()==='ca'?'ca-ES':prIdiomaActual()==='en'?'en-US':'es-ES',
       onstart:function(perfil,info){
         if(tok!==PR.tok) return;
         var motor=(info&&info.motor)||'navegador', voz=perfil&&perfil.voice, g='';
@@ -16329,7 +16343,7 @@ function openPresentacion(id){
   w.removeAttribute('data-fin'); w.removeAttribute('data-pausa'); w.setAttribute('data-presentacion',p.id);
   prPintarIdioma();
   qs('#prPausa').textContent=prT().pausa;
-  qs('.tb .t',w).textContent=prT().presentacion+' · '+((prIdiomaActual()==='en'&&p.id==='portaventuranextsala')?'PortAventuraNeXT · Council Room':p.label);
+  qs('.tb .t',w).textContent=prT().presentacion+' · '+((prIdiomaActual()==='en'&&p.id==='portaventuranextsala')?'PortAventuraNeXT · Council Room':(prIdiomaActual()==='ca'&&p.id==='portaventuranextsala')?'PortAventuraNeXT · Sala del consell':p.label);
   var tbIco=qs('.tb [data-ico]',w); if(tbIco){ var ic=p.ico||'demoAdmira'; tbIco.setAttribute('data-ico',ic); tbIco.innerHTML=ICONS[ic]||''; }
   prPintarEnlaces(p);
   qs('#prInicio').textContent=prT().inicio+L.horaMadrid(PR.inicioMs)+prT().madrid;

@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sintetizar } from './functions/api/consejo/tts.js';
+import { readFileSync } from 'node:fs';
 
 let store = {};
 const oyentes = {};
@@ -39,7 +40,7 @@ const post = () => fetchLog.filter(f => /\/api\/consejo\/tts/.test(f.url));
 test('por defecto el idioma es es; lee admira_idioma_consejeros; ?lang= para pruebas; valores raros → es', () => {
   reset();
   assert.equal(V.idioma(), 'es');
-  assert.deepEqual(V.IDIOMAS, ['es', 'en']);
+  assert.deepEqual(V.IDIOMAS, ['es', 'ca', 'en']);
   store.admira_idioma_consejeros = 'en';
   assert.equal(V.idioma(), 'en');
   store.admira_idioma_consejeros = 'fr';
@@ -183,4 +184,55 @@ test('servidor: si el Mac cae en inglés, habla la voz de serie de Grok en ingl�
   assert.equal(r.headers.get('x-admira-voz'), 'real-serie-fallback');
   assert.equal(llamadas[1].body.voice_id, 'rex');
   assert.equal(llamadas[1].body.language, 'en');
+});
+
+
+// Catalán en los consejeros (Carlos, 18-dic-2026 10:43, desde AdmiraNeXT03, pt551u): «podemos añadir el catalan en los consejeros».
+test('catalán: IDIOMAS incluye ca; ?lang=ca y admira_idioma_consejeros=ca-ES dan ca', () => {
+  reset();
+  assert.ok(V.IDIOMAS.includes('ca'));
+  store.admira_idioma_consejeros = 'ca';
+  assert.equal(V.idioma(), 'ca');
+  store.admira_idioma_consejeros = 'ca-ES';
+  assert.equal(V.idioma(), 'ca');
+  delete store.admira_idioma_consejeros;
+  location.search = '?lang=ca';
+  assert.equal(V.idioma(), 'ca');
+  location.search = '';
+});
+
+test('catalán: solo voz catalana del navegador (ca-*); Mira solo con voz femenina catalana; sin voz catalana no habla', () => {
+  reset();
+  V._setVoicesForTest([
+    { name: 'Microsoft Pablo - Spanish (Spain)', lang: 'es-ES' },
+    { name: 'Microsoft Laura - Spanish (Spain)', lang: 'es-ES' },
+  ]);
+  assert.equal(V._vozCatalana({ slug: 'steve-jobs', genero: 'm' }), null);
+  assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), false);
+  V._setVoicesForTest([
+    { name: 'Microsoft Pablo - Spanish (Spain)', lang: 'es-ES' },
+    { name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' },
+    { name: 'Jordi Català', lang: 'ca-ES' },
+  ]);
+  const jobs = V._vozCatalana({ slug: 'steve-jobs', genero: 'm' });
+  assert.ok(jobs && /^ca/i.test(jobs.lang));
+  assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Microsoft Herena - Catalan (Spain)');
+  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca-ES' }), true);
+  V._setVoicesForTest([{ name: 'Jordi Català', lang: 'ca-ES' }]);
+  assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }), null);
+  assert.equal(V.puedeHablar('Mira Murati', { lang: 'ca' }), false);
+});
+
+test('catalán: si solo hay Herena (femenina), los consejeros la usan y Mira también', () => {
+  reset();
+  V._setVoicesForTest([{ name: 'Microsoft Herena - Catalan (Spain)', lang: 'ca-ES' }]);
+  assert.equal(V._vozCatalana({ slug: 'steve-jobs', genero: 'm' }).name, 'Microsoft Herena - Catalan (Spain)');
+  assert.equal(V.puedeHablar('Steve Jobs', { lang: 'ca-ES' }), true);
+  assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Microsoft Herena - Catalan (Spain)');
+  V._setVoicesForTest([{ name: 'Montserrat', lang: 'ca-ES' }, { name: 'Jordi Català', lang: 'ca-ES' }]);
+  assert.equal(V._vozCatalana({ slug: 'mira-murati', genero: 'f' }).name, 'Montserrat');
+});
+test('catalán: /api/consejo/tts responde 422 porque Grok TTS no tiene catalán', () => {
+  const src = readFileSync(new URL('./functions/api/consejo/tts.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(\/\^ca\(-\|\$\)\/i\.test\(lang\)\) return json\(/);
 });

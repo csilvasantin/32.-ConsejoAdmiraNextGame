@@ -5,16 +5,24 @@
  * interfaz de la ventana «Presentación». El castellano sigue siendo el original de win95-presentaciones-lib.mjs.
  * Datos puros, sin DOM.
  */
-export const IDIOMAS = Object.freeze(['es', 'en']);
+export const IDIOMAS = Object.freeze(['es', 'ca', 'en']);
 export const CLAVE_IDIOMA = 'admira-win95-pres-idioma';
 
-/** Idioma de la presentación: ?lang=en|es de la URL manda; si no, lo guardado; por defecto castellano. */
+/** Idioma de la presentación: ?lang=en|ca|es de la URL manda; si no, lo guardado; por defecto castellano. */
+/** Normaliza «ca», «ca-ES», «en-US»… a es | ca | en; '' si no es ninguno. */
+export function normalizaIdioma(v) {
+  const s = String(v == null ? '' : v).toLowerCase().trim();
+  return /^ca([-_]|$)/.test(s) ? 'ca' : /^en([-_]|$)/.test(s) ? 'en' : /^es([-_]|$)/.test(s) ? 'es' : '';
+}
+
+/** Código BCP-47 para la voz: ca-ES, en-US o es-ES. */
+export function langVoz(idioma) { return idioma === 'ca' ? 'ca-ES' : idioma === 'en' ? 'en-US' : 'es-ES'; }
+
 export function idiomaElegido(busqueda, guardado) {
   let q = '';
   try { q = String(new URLSearchParams(String(busqueda || '')).get('lang') || '').toLowerCase(); } catch (_) {}
-  if (q === 'en' || q === 'es') return q;
-  const g = String(guardado || '').toLowerCase();
-  return g === 'en' ? 'en' : 'es';
+  const qn = normalizaIdioma(q);
+  return qn || normalizaIdioma(guardado) || 'es';
 }
 
 export const BLOQUES_EN = Object.freeze({
@@ -104,7 +112,7 @@ export const ETIQUETAS_EN = Object.freeze({
   'Presentación clásica · 15 min': 'Classic presentation · 15 min',
 });
 
-export const MESAS_EN = Object.freeze({ 'Coetáneos': 'Contemporaries', 'Leyendas': 'Legends' });
+export const MESAS_EN = Object.freeze({ 'Coetáneos': 'Contemporaries table', 'Leyendas': 'Legends table' });
 
 /** Textos de la interfaz de la ventana de presentación. */
 export const UI = Object.freeze({
@@ -135,28 +143,141 @@ export const UI = Object.freeze({
     idiomaT: 'Presentation language',
   }),
 });
-export function ui(idioma) { return UI[idioma === 'en' ? 'en' : 'es']; }
+export function ui(idioma) { return idioma === 'ca' ? UI_CA : UI[idioma === 'en' ? 'en' : 'es']; }
 
 /** Bloque con título y texto en el idioma pedido (en inglés, si hay traducción; si no, el original). */
 export function bloqueEnIdioma(pid, b, idioma) {
-  if (idioma !== 'en' || !b) return b;
-  const tr = BLOQUES_EN[pid] && BLOQUES_EN[pid][b.id];
+  if ((idioma !== 'en' && idioma !== 'ca') || !b) return b;
+  const tabla = idioma === 'ca' ? BLOQUES_CA : BLOQUES_EN;
+  const tr = tabla[pid] && tabla[pid][b.id];
   return tr ? Object.assign({}, b, { titulo: tr.titulo || b.titulo, texto: tr.texto || b.texto }) : b;
 }
 export function presentacionEnIdioma(p, idioma) {
-  if (idioma !== 'en' || !p) return p;
-  const tr = PRESENTACIONES_EN[p.id];
+  if ((idioma !== 'en' && idioma !== 'ca') || !p) return p;
+  const tr = (idioma === 'ca' ? PRESENTACIONES_CA : PRESENTACIONES_EN)[p.id];
   return tr ? Object.assign({}, p, tr) : p;
 }
 /** URL de la vista en el idioma pedido: admira.tv con lang=en y la Sala del consejo en su versión inglesa. */
 export function urlEnIdioma(url, idioma) {
   const u = String(url || '');
-  if (idioma !== 'en') return u;
-  if (/^https:\/\/admira\.tv\/\?/.test(u) && /[?&]lang=es\b/.test(u)) return u.replace(/([?&])lang=es\b/, '$1lang=en');
-  if (u.indexOf('/pan/presentacion/sala/') === 0) return u.replace('/pan/presentacion/sala/', '/pan/presentation/sala/');
+  if (idioma !== 'en' && idioma !== 'ca') return u;
+  // admira.tv solo tiene versión inglesa: en catalán se deja en castellano.
+  if (idioma === 'en' && /^https:\/\/admira\.tv\/\?/.test(u) && /[?&]lang=es\b/.test(u)) return u.replace(/([?&])lang=es\b/, '$1lang=en');
+  if (idioma === 'en' && u.indexOf('/pan/presentacion/sala/') === 0) return u.replace('/pan/presentacion/sala/', '/pan/presentation/sala/');
   return u;
 }
 export function etiquetaEnIdioma(etiqueta, idioma) {
+  if (idioma === 'ca') return ETIQUETAS_CA[etiqueta] || etiqueta;
   if (idioma !== 'en') return etiqueta;
   return ETIQUETAS_EN[etiqueta] || etiqueta;
 }
+
+
+/**
+ * Presentaciones interactivas de Win95 en catalán (Carlos, 18-dic-2026 10:43, desde AdmiraNeXT03, pt551u):
+ * «podemos añadir el catalan en los consejeros».
+ * Traducción al catalán de títulos y guiones de cada bloque, rótulos de las vistas y enlaces, y textos de la interfaz
+ * de la ventana «Presentació». Datos puros, sin DOM.
+ */
+export const BLOQUES_CA = Object.freeze({
+  admiranext: Object.freeze({
+    apertura: { titulo: 'Obertura · la visió AdmiraNeXT', texto: 'Bon dia. Soc l’Elon Musk i obro la presentació del Consell. AdmiraNeXT és una sola plataforma amb cinc potes: admira.studio per crear, admira.store per distribuir, admira.tv per reproduir, admira.app per coordinar i admira.biz per monetitzar. A admira.tv ho veieu d’un cop d’ull: vint solucions connectades perquè els espais responguin. Després vindran els bessons digitals i els avatar. Comencem.' },
+    studio: { titulo: 'admira.studio · crear', texto: 'Soc el Walt Disney. Tota història comença pel contingut, i aquí neix: admira.studio. La seva portada ho diu clar: crea continguts amb intel·ligència artificial, vídeos, imatges, àudio i campanyes per a les teves pantalles. A dins, amb el compte de Google d’Admira, es creen locucions, música, imatges i vídeos, i cada peça s’adapta al format de cada pantalla. El que es crea s’etiqueta, i amb aquestes etiquetes es cerca i s’envia a les pantalles.' },
+    store: { titulo: 'admira.store · distribuir', texto: 'Soc el Jony Ive. admira.store és on es guarda i es distribueix el que es crea. Aquí veieu els seus Xpacios: els vostres locals com a bessons isomètrics, gestionables en remot, sense passar per cap porta d’accés. L’interior continua protegit: s’hi entra amb el compte de Google d’Admira, la sessió es conserva trenta dies al navegador i els permisos es comproven a AdmiraNeXT.' },
+    tv: { titulo: 'admira.tv · reproductor i cartelleria', texto: 'Soc el Jensen Huang. Això és admira.tv, el canal en antena. El reproductor vertical reprodueix la llista de reproducció en directe i a l’esquerra teniu el menú: Apps, Playlists, Condicional, Canal i Mural. El que es programa a la plataforma arriba a les pantalles de la xarxa i es veu aquí a l’instant. Cartelleria digital que no s’apaga mai.' },
+    app: { titulo: 'admira.app · coordinar', texto: 'Soc el Steve Wozniak. Les pantalles també s’han d’instal·lar i cuidar, i per això hi ha admira.app: el teu talent local, una xarxa global d’instal·ladors. Cada tècnic crea el seu perfil, tria la seva zona i les seves especialitats, com pantalles, xarxes, reproductors, àudio o equips IoT, i accepta les intervencions que li encaixen. El registre ja és obert; els avisos automàtics encara no estan actius.' },
+    biz: { titulo: 'admira.biz · monetitzar', texto: 'Soc el Warren Buffett. El que es pot mesurar es pot vendre. admira.biz és el mapa d’espais comercials: un globus amb els punts de la xarxa, un cercador per trobar cada Xpacio i les seves pantalles, i circuits com Xtanco, Alcampo o Starbucks per planificar campanyes. És retail media al món real.' },
+    ainimation: { titulo: 'ainimation.studio · bessons digitals', texto: 'Soc el John Lasseter. A ainimation.studio, Admira Director amb intel·ligència artificial, cada objecte físic té el seu bessó digital. El teclat Corsair Galleon 100 mostra a la seva pantalla i a les seves dotze tecles el mateix senyal que el reproductor. I el Stream Deck XL de l’AdmiraNeXT01 reflecteix en viu les seves trenta-dues tecles des del perfil d’Elgato; quan descansa, ensenya la llista de reproducció. El real i el digital, alhora.' },
+    avatares: { titulo: 'digitalavatar.ai · els Admiritos', texto: 'Soc el George Lucas. Tot bon relat necessita personatges, i a digitalavatar.ai neixen els nostres. Aquest és l’Admirito, el núvol d’AdmiraNeXT: conversa per text o per veu i atén a cada Xpacio. D’ell surten els Admiritos: el Bugito, el dimoniet de les incidències, que provoca fallades per posar-nos a prova, i l’Angelito, que ens ajuda. Bots amb personalitat que treballen per als clients d’Admira.' },
+    cierre: { titulo: 'Tancament i preguntes', texto: 'Soc la Mira Murati, COO del Consell. Repassem: admira.studio crea, admira.store distribueix, admira.tv reprodueix, admira.app coordina i admira.biz monetitza; ainimation.studio dona un bessó digital als objectes i digitalavatar.ai posa cara i veu als Admiritos. La visió sense execució és al·lucinació, i tot el que heu vist està funcionant. Ara, les vostres preguntes.' },
+  }),
+  portaventuranext: Object.freeze({
+    'consejo-jobs': { titulo: 'El Consell es presenta · model de negoci', texto: 'El Consell es presenta: sis consellers acompanyen aquesta presentació. Soc el Steve Jobs, model de negoci. Porto el perquè i el model: un actiu sa que es multiplica sense formigó nou.' },
+    'consejo-wozniak': { titulo: 'El Consell es presenta · plataforma', texto: 'Soc el Steve Wozniak, plataforma. Porto com s’opera: un bessó amb comandament a distància, no un dashboard.' },
+    'consejo-lucas': { titulo: 'El Consell es presenta · storyworld Netflix', texto: 'Soc el George Lucas, storyworld Netflix. Porto la història: una temporada que es viu entre Xpacios amb un sol passaport.' },
+    'consejo-disney': { titulo: 'El Consell es presenta · Xperiència', texto: 'Soc el Walt Disney, Xperiència. Porto l’experiència: primer emocionar, després la màquina.' },
+    'consejo-lasseter': { titulo: 'El Consell es presenta · història i personatges', texto: 'Soc el John Lasseter, història i personatges. Porto els personatges: assistents amb skin que coneixen la missió de cada visitant.' },
+    'consejo-elon': { titulo: 'El Consell es presenta · escala i operació', texto: 'Soc l’Elon Musk, escala i operació. Porto l’escala: el que funciona en un Xpacio es replica a tot el resort. Són línies de guió escrites per a cada conseller, no cites reals de cap persona.' },
+    intro: { titulo: 'Inici · NetflixVentura', texto: 'Soc el Walt Disney i obro NetflixVentura. Una temporada, un sol passaport: quatre Xpacios, un model tokenitzat i una IA que fa cada visita personal, cada operació més eficient i cada pantalla rendible. Tres focus: millorar l’Xperiència del parc, estalviar amb gestió digitalitzada i nous ingressos amb Retail Media+. Primer l’experiència. Després la màquina.' },
+    mapa: { titulo: 'Mapa · Hawkins, connectat per un passaport', texto: 'Soc el George Lucas. El cor del model és un circuit entre Xpacios: les línies són drets que viatgen, i el que aconsegueixes en un es bescanvia en un altre. Dues regles: les recompenses de temps només en franges vall i cada bescanvi porta a un altre Xpacio. Quatre Xpacios, una sola història. El bessó 3D del parc s’obre en una altra pestanya.' },
+    pasaporte: { titulo: 'Passaport Hawkins · capa 1, el token', texto: 'Soc el Steve Wozniak. Capa u, el token: una credencial única, sigui l’app, una polsera NFC, el QR d’entrada o la targeta de l’habitació de l’Hotel Creel. Cada token és un dret concret, mai un valor abstracte: sense cripto, sense mercat secundari, sense rendiments.' },
+    ia: { titulo: 'La IA que mou Hawkins · capa 2', texto: 'Capa dos, comuna als quatre Xpacios: la IA que mou Hawkins. Assistents amb skin, el Dustin a la Store, la Robin a recepció i el Steve a Benny’s, que coneixen el passaport, les missions i l’estat en directe. Proposa el següent millor pas per a cada visitant segons l’aforament i el clima, i mai no toca el preu base de l’entrada. Un bessó operatiu: un comandament a distància, no un dashboard.' },
+    retail: { titulo: 'Retail Media+ · focus 3 en detall', texto: 'Soc el Steve Jobs. A Retail Media+ l’anunci es tria pel que el visitant està fent, no per qui és: audiències mesurades amb visió anònima i un circuit d’atribució que el token tanca, de la impressió a la venda. F1, la palanca més gran. F2, la més controlable. F3, la que paga la plataforma.' },
+    ingresos: { titulo: 'Ingressos · qui guanya què', texto: 'Qui guanya què, amb tres actors: Netflix com a llicenciador, PortAventura com a operador i AdmiraNeXT com a proveïdor tecnològic del passaport, la IA, el bessó i admira.tv. Són propostes nostres. Concepte, no acords.' },
+    piloto: { titulo: 'Pilot · el senyal de les quatre campanades', texto: 'Soc el George Lucas. El pilot, de vuit a dotze setmanes i en hipòtesi: una missió en tres etapes, Atracció, Restaurant i Store, mesurada contra un grup de control amb el percentatge que completa les tres etapes i l’NPS.' },
+    ruta: { titulo: 'Full de ruta · Senyal, Temporada, Plataforma', texto: 'Soc el Walt Disney. El full de ruta, amb terminis d’hipòtesi: Senyal, de zero a tres mesos; Temporada, de tres a nou; i Plataforma, de nou a divuit. Només s’escala el que emociona i es mesura.' },
+    escenario: { titulo: 'Tokenitzada · PortAventura avui → PortAventura Tokenitzada', texto: 'Soc el Steve Jobs. El clímax: partim dels comptes de 2024 de Port Aventura Entertainment, amb un EBITDA de 96,9 milions d’euros. Escenari base: l’EBITDA passa a 107,5 milions, més 10,6. Conservador: més 3,2, fins a 100,1. Ambiciós: més 22,4, fins a 119,3. Són hipòtesis per ordenar la conversa. El pilot és qui les mesura.' },
+    decisiones: { titulo: 'Decisions · per decidir junts', texto: 'Soc el Walt Disney i tanco. Per decidir junts, tres decisions obren el pilot: el propietari del passaport, l’entrada de marques i l’esquema. Gràcies. Ara, les vostres preguntes.' },
+  }),
+  portaventuranextsala: Object.freeze({
+    'consejo-jobs': { titulo: 'Sala del consell · Steve Jobs', texto: 'A la Sala del consell, amb el Macintosh 1984 sobre la taula. Soc el Steve Jobs, model de negoci: porto el perquè i el model, un actiu sa que es multiplica sense formigó nou.' },
+    'consejo-wozniak': { titulo: 'Sala del consell · Steve Wozniak', texto: 'Soc el Steve Wozniak, plataforma. Porto com s’opera: un bessó amb comandament a distància, no un dashboard.' },
+    'consejo-lucas': { titulo: 'Sala del consell · George Lucas', texto: 'Soc el George Lucas, storyworld Netflix. Porto la història: una temporada que es viu entre Xpacios amb un sol passaport.' },
+    'consejo-disney': { titulo: 'Sala del consell · Walt Disney', texto: 'Soc el Walt Disney, Xperiència. Porto l’experiència: primer emocionar, després la màquina.' },
+    'consejo-lasseter': { titulo: 'Sala del consell · John Lasseter', texto: 'Soc el John Lasseter, història i personatges. Porto els personatges: assistents amb skin que coneixen la missió de cada visitant.' },
+    'consejo-elon': { titulo: 'Sala del consell · Elon Musk', texto: 'Soc l’Elon Musk, escala i operació. Porto l’escala: el que funciona en un Xpacio es replica a tot el resort.' },
+    intro: { titulo: 'Inici al Mac 1984 · NetflixVentura', texto: 'Soc el Walt Disney. A la pantalla del Macintosh 1984: NetflixVentura, una temporada i un sol passaport. Primer l’experiència; després la màquina.' },
+    mapa: { titulo: 'Mapa · Interfície 3D al Macintosh 1984', texto: 'Soc el George Lucas. El Macintosh 1984 canvia a la interfície 3D en viu de PortAventuraNeXT: quatre Xpacios, una sola història, on el que es guanya en un es bescanvia en un altre.' },
+    pasaporte: { titulo: 'Passaport Hawkins · capa 1', texto: 'Soc el Steve Wozniak. Cada botiga, taula, atracció i visitant té una identitat digital: drets concrets sense cripto ni mercat secundari.' },
+    ia: { titulo: 'La IA que mou Hawkins · capa 2', texto: 'Capa dos: assistents amb skin que coneixen el passaport i l’estat en directe. Un bessó operatiu: un comandament a distància, no un dashboard.' },
+    retail: { titulo: 'Retail Media+ · focus 3', texto: 'Soc el Steve Jobs. F1, la palanca més gran. F2, la més controlable. F3, Retail Media+, la que paga la plataforma amb atribució tancada pel token.' },
+    ingresos: { titulo: 'Ingressos · qui guanya què', texto: 'Tres actors: Netflix com a llicenciador, PortAventura com a operador i AdmiraNeXT com a proveïdor tecnològic. Són propostes nostres: concepte, no acords.' },
+    piloto: { titulo: 'Pilot · Interfície 3D Ferrari Land al Mac 1984', texto: 'Soc el George Lucas. Tornem a la interfície 3D al Macintosh 1984 sobre Ferrari Land: una missió en tres etapes, Atracció, Restaurant i Store, mesurada contra un grup de control.' },
+    ruta: { titulo: 'Full de ruta · Senyal, Temporada, Plataforma', texto: 'Soc el Walt Disney. Senyal, Temporada, Plataforma: només s’escala el que emociona i es mesura.' },
+    escenario: { titulo: 'Tokenitzada · xifres al Mac 1984', texto: 'Soc el Steve Jobs. Des dels comptes de 2024 (EBITDA de 96,9 milions d’euros): escenari base 107,5 (+10,6), conservador 100,1 (+3,2) i ambiciós 119,3 (+22,4). Tot són hipòtesis.' },
+    decisiones: { titulo: 'Decisions · per decidir junts', texto: 'Soc el Walt Disney i tanco des de la Sala del consell. Tres decisions obren el pilot: el propietari del passaport, l’entrada de marques i l’esquema. Gràcies.' },
+  }),
+});
+
+export const PRESENTACIONES_CA = Object.freeze({
+  admiranext: Object.freeze({ titulo: 'AdmiraNeXT · les cinc potes, els bessons i els Admiritos', franja: '9:00–10:00' }),
+  portaventuranext: Object.freeze({ titulo: 'PortAventuraNeXT · NetflixVentura, presentació a inversors en tres actes', franja: '0:00–15:00 · divendres 18-des-2026' }),
+  portaventuranextsala: Object.freeze({ titulo: 'PortAventuraNeXT · Sala del consell (Macintosh 1984 · 15 min)', franja: '0:00–15:00 · Sala del consell + Mac 1984' }),
+});
+
+export const ETIQUETAS_CA = Object.freeze({
+  'Gemelo Corsair Galleon 100 SD': 'Bessó Corsair Galleon 100 SD',
+  'Gemelo Stream Deck XL': 'Bessó Stream Deck XL',
+  'Presentación · Consejo': 'Presentació · Consell',
+  'Presentación · Inicio': 'Presentació · Inici',
+  'Presentación · Mapa': 'Presentació · Mapa',
+  'Presentación · Pasaporte': 'Presentació · Passaport',
+  'Presentación · IA': 'Presentació · IA',
+  'Presentación · Retail Media+': 'Presentació · Retail Media+',
+  'Presentación · Ingresos': 'Presentació · Ingressos',
+  'Presentación · Piloto': 'Presentació · Pilot',
+  'Presentación · Hoja de ruta': 'Presentació · Full de ruta',
+  'Presentación · Tokenizada': 'Presentació · Tokenitzada',
+  'Presentación · Decisiones': 'Presentació · Decisions',
+  'Sala · Consejo': 'Sala · Consell',
+  'Mac 1984 · Inicio': 'Mac 1984 · Inici',
+  'Mac 1984 · Interfaz 3D': 'Mac 1984 · Interfície 3D',
+  'Mac 1984 · Pasaporte': 'Mac 1984 · Passaport',
+  'Mac 1984 · IA': 'Mac 1984 · IA',
+  'Mac 1984 · Retail Media+': 'Mac 1984 · Retail Media+',
+  'Mac 1984 · Ingresos': 'Mac 1984 · Ingressos',
+  'Mac 1984 · Piloto 3D': 'Mac 1984 · Pilot 3D',
+  'Mac 1984 · Hoja de ruta': 'Mac 1984 · Full de ruta',
+  'Mac 1984 · Tokenizada': 'Mac 1984 · Tokenitzada',
+  'Mac 1984 · Decisiones': 'Mac 1984 · Decisions',
+  'Presentación oficial · 15 min': 'Presentació oficial · 15 min',
+  'Demo Win95 · guion hablado del Consejo': 'Demo Win95 · guió parlat del Consell',
+  'Sala del consejo (ES) · Mac 1984': 'Sala del consell (ES) · Mac 1984',
+  'Presentación clásica · 15 min': 'Presentació clàssica · 15 min',
+});
+
+export const MESAS_CA = Object.freeze({ 'Coetáneos': 'Coetanis', 'Leyendas': 'Llegendes' });
+
+export const UI_CA = Object.freeze({
+  presentacion: 'Presentació', anterior: '◀ Anterior', anteriorT: 'Bloc anterior (←)', pausa: '❚❚ Pausa', seguir: '▶ Continuar',
+  pausaT: 'Pausa / Continuar (Espai)', siguiente: 'Següent ▶', siguienteT: 'Bloc següent (→)', salir: 'Sortir', salirT: 'Sortir de la presentació',
+  inicio: 'Inici de la missió: ', madrid: ' (hora de Madrid)', bloque: 'Bloc', de: 'de', escaleta: 'escaleta', mesa: 'taula de',
+  vista: 'Vista', vivo: 'web en viu', captura: 'captura (el web demana iniciar sessió)', capturaDe: 'Captura de ',
+  preparando: 'preparant la veu…', vozGrok: 'veu del Consell (Grok)', vozNavegador: 'veu del navegador', soloTexto: 'només text',
+  sinVozMira: 'no hi ha cap veu femenina en català', sinVoz: 'no hi ha veu en català per a ', miraSolo: 'la Mira només parla amb veu femenina en català',
+  noMasculina: 'la veu del navegador no és masculina', noArranco: 'la veu no ha arrencat',
+  sinSonido: 'el navegador no ha deixat sonar la veu; feu clic a la finestra per permetre el so',
+  pausadoInicio: 'premeu «Continuar» perquè ', empiece: ' comenci', enPausa: 'En pausa', retoma: '«Continuar» reprèn el bloc ', desdeElPrincipio: ' des del principi',
+  siguienteEn: 'Bloc següent d’aquí a ', s: ' s: ', fin: 'Final de la presentació · ', bloques: ' blocs · torn de preguntes. Va començar a les ',
+  idiomaT: 'Idioma de la presentació',
+});

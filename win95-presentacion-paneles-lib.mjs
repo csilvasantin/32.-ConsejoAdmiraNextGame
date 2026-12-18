@@ -302,10 +302,21 @@ export function montar(w, opciones) {
     'Mover la zona inferior arriba o abajo': 'Move the bottom area up or down', 'Mover la zona inferior arriba': 'Move the bottom area up', 'Mover la zona inferior abajo': 'Move the bottom area down',
     '⇄ Guion a la derecha': '⇄ Script to the right', '⇄ Guion a la izquierda': '⇄ Script to the left', '⇅ Zona inferior arriba': '⇅ Bottom area up', '⇅ Zona inferior abajo': '⇅ Bottom area down',
     'Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar': 'Alt+1 script · Alt+2 bottom area · Alt+0 restore' };
+  const TXT_CA = { 'Guion': 'Guió', 'Pasos': 'Passos', 'Controles': 'Controls', 'Enlaces': 'Enllaços', 'Pie del visor': 'Peu del visor',
+    'Paneles': 'Panells', 'Restaurar': 'Restaurar', 'Restaurar todo': 'Restaurar-ho tot',
+    'Paneles de la presentación': 'Panells de la presentació', 'Paneles de la presentación: mostrar, ocultar, mover y restaurar (Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar)': 'Panells de la presentació: mostrar, amagar, moure i restaurar (Alt+1 guió · Alt+2 zona inferior · Alt+0 restaurar)',
+    'Restaurar todos los paneles y los tamaños por defecto (Alt+0)': 'Restaurar tots els panells i les mides per defecte (Alt+0)',
+    'Ancho del panel del guion': 'Amplada del panell del guió', 'Arrastra para cambiar el ancho del guion · doble clic: ancho por defecto · flechas ←→': 'Arrossega per canviar l’amplada del guió · doble clic: amplada per defecte · fletxes ←→',
+    'Alto de la zona inferior': 'Alçada de la zona inferior', 'Arrastra para cambiar el alto de la zona inferior · doble clic: alto por defecto · flechas ↑↓': 'Arrossega per canviar l’alçada de la zona inferior · doble clic: alçada per defecte · fletxes ↑↓',
+    'Mover el guion al otro lado': 'Moure el guió a l’altre costat', 'Mover el guion a la derecha': 'Moure el guió a la dreta', 'Mover el guion a la izquierda': 'Moure el guió a l’esquerra',
+    'Mover la zona inferior arriba o abajo': 'Moure la zona inferior amunt o avall', 'Mover la zona inferior arriba': 'Moure la zona inferior amunt', 'Mover la zona inferior abajo': 'Moure la zona inferior avall',
+    '⇄ Guion a la derecha': '⇄ Guió a la dreta', '⇄ Guion a la izquierda': '⇄ Guió a l’esquerra', '⇅ Zona inferior arriba': '⇅ Zona inferior amunt', '⇅ Zona inferior abajo': '⇅ Zona inferior avall',
+    'Alt+1 guion · Alt+2 zona inferior · Alt+0 restaurar': 'Alt+1 guió · Alt+2 zona inferior · Alt+0 restaurar' };
   let IDI = 'es';
   const NOMBRES = {}; Object.keys(PANELES).forEach((k) => { NOMBRES[PANELES[k].nombre] = k; });
   function tr(s) {
-    if (IDI !== 'en' || s == null) return s;
+    if ((IDI !== 'en' && IDI !== 'ca') || s == null) return s;
+    if (IDI === 'ca') return trCa(s);
     if (TXT_EN[s]) return TXT_EN[s];
     let m = /^Ocultar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Hide the “' + tr(m[1]) + '” panel (restore it from “Panels”)';
     m = /^Cerrar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Close the “' + tr(m[1]) + '” panel (restore it from “Panels”)';
@@ -314,17 +325,26 @@ export function montar(w, opciones) {
     m = /^ (.+)$/.exec(s); if (m && NOMBRES[m[1]]) return ' ' + tr(m[1]);
     return s;
   }
+  function trCa(s) {
+    if (TXT_CA[s]) return TXT_CA[s];
+    let m = /^Ocultar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Amagar el panell «' + trCa(m[1]) + '» (es recupera des de «Panells»)';
+    m = /^Cerrar el panel «(.+)» \(se recupera desde «Paneles»\)$/.exec(s); if (m) return 'Tancar el panell «' + trCa(m[1]) + '» (es recupera des de «Panells»)';
+    m = /^Mostrar el panel «(.+)» \((cerrado|oculto)\)$/.exec(s); if (m) return 'Mostrar el panell «' + trCa(m[1]) + '» (' + (m[2] === 'cerrado' ? 'tancat' : 'amagat') + ')';
+    m = /^([×−] )(.+)$/.exec(s); if (m && NOMBRES[m[2]]) return m[1] + trCa(m[2]);
+    m = /^ (.+)$/.exec(s); if (m && NOMBRES[m[1]]) return ' ' + trCa(m[1]);
+    return s;
+  }
   function traducirPaneles() {
     [pbar, menu, cabSide, cabBottom, splitV, splitH, pie && q('.pr-pie-ctl', pie)].forEach((raiz) => {
       if (!raiz) return;
       const nodosT = [raiz, ...raiz.querySelectorAll('*')];
       nodosT.forEach((n) => {
-        ['title', 'aria-label'].forEach((at) => { if (!n.hasAttribute || !n.hasAttribute(at)) return; if (n.__es == null) n.__es = {}; if (n.__es[at] == null || IDI !== 'en' && n.getAttribute(at) === n.__es[at]) n.__es[at] = n.getAttribute(at); const base = n.__es[at]; n.setAttribute(at, IDI === 'en' ? tr(base) : base); });
-        Array.from(n.childNodes).forEach((t) => { if (t.nodeType !== 3 || !t.nodeValue.trim()) return; if (t.__es == null || (IDI !== 'en' && t.nodeValue === t.__es)) t.__es = t.nodeValue; t.nodeValue = IDI === 'en' ? tr(t.__es) : t.__es; });
+        ['title', 'aria-label'].forEach((at) => { if (!n.hasAttribute || !n.hasAttribute(at)) return; if (n.__es == null) n.__es = {}; if (n.__es[at] == null || (IDI !== 'en' && IDI !== 'ca') && n.getAttribute(at) === n.__es[at]) n.__es[at] = n.getAttribute(at); const base = n.__es[at]; n.setAttribute(at, IDI !== 'es' ? tr(base) : base); });
+        Array.from(n.childNodes).forEach((t) => { if (t.nodeType !== 3 || !t.nodeValue.trim()) return; if (t.__es == null || ((IDI !== 'en' && IDI !== 'ca') && t.nodeValue === t.__es)) t.__es = t.nodeValue; t.nodeValue = IDI !== 'es' ? tr(t.__es) : t.__es; });
       });
     });
   }
-  function idioma(id) { IDI = id === 'en' ? 'en' : 'es'; traducirPaneles(); }
+  function idioma(id) { IDI = (id === 'en' || id === 'ca') ? id : 'es'; traducirPaneles(); }
   const api = { aplicar, restaurar, estado: () => JSON.parse(JSON.stringify(E)), mostrar, ocultar, idioma };
   w.__paneles = api;
   aplicar();

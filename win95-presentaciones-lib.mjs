@@ -56,13 +56,13 @@ const C = (id) => BASE_CAPTURAS + 'admiranext/' + id + '.jpg';
 const v = (url, captura, etiqueta, vivo) => Object.freeze({ url, captura, etiqueta, vivo: vivo !== false });
 
 /** Presentación a inversores de PortAventuraNeXT (viernes 18-dic-2026): reloj de 15 min desde la apertura del Consejo. */
-export const URL_PRESENTACION_PAN = 'https://www.portaventuranext.com/dmz/presentacion/?demo=15#consejo';
+export const URL_PRESENTACION_PAN = '/pan/presentacion/?demo=15#consejo';
 /** Versión 2 «Sala del consejo» con Macintosh 1984 sobre la mesa (Carlos, 18-dic-2026): 15 min + interfaz 3D en el Mac. */
-export const URL_PRESENTACION_PAN_SALA = 'https://www.portaventuranext.com/dmz/presentacion/sala/?demo=15';
-export const URL_PRESENTACION_PAN_SALA_EN = 'https://www.portaventuranext.com/dmz/presentation/sala/?demo=15';
-const vps = (t0, img, etiqueta) => v('https://www.portaventuranext.com/dmz/presentacion/sala/?demo=15&t0=' + t0, BASE_CAPTURAS + 'portaventuranext-sala/' + img + '.jpg', etiqueta, false);
+export const URL_PRESENTACION_PAN_SALA = '/pan/presentacion/sala/?demo=15';
+export const URL_PRESENTACION_PAN_SALA_EN = '/pan/presentation/sala/?demo=15';
+const vps = (t0, img, etiqueta) => v('/pan/presentacion/sala/?demo=15&t0=' + t0, BASE_CAPTURAS + 'portaventuranext-sala/' + img + '.jpg', etiqueta, false);
 /* Cada capítulo con su captura (dist/dmz/presentacion de portaventura-next a 1280×720); la web está tras Cloudflare Access. */
-const vp = (cap, etiqueta) => v('https://www.portaventuranext.com/dmz/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, false);
+const vp = (cap, etiqueta) => v('/pan/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, false);
 
 export const PRESENTACIONES = Object.freeze([
   Object.freeze({
@@ -378,12 +378,12 @@ export function validar(p) {
   const txt = JSON.stringify(p);
   // Marca: una presentación de AdmiraNeXT no nombra PortAventuraNeXT; la de PortAventuraNeXT (marca propia) sí.
   if ((p.marca || 'admiranext') === 'admiranext' && /portaventura/i.test(txt)) errores.push('marca: no puede salir PortAventuraNeXT');
-  (p.enlaces || []).forEach((e, i) => { if (!e.demo && !/^https:\/\//.test(String(e.url || ''))) errores.push('enlace ' + (i + 1) + ': url no https'); });
+  (p.enlaces || []).forEach((e, i) => { if (!e.demo && !/^(?:https:\/\/|\/pan\/)/.test(String(e.url || ''))) errores.push('enlace ' + (i + 1) + ': url no https'); });
   p.bloques.forEach((b, i) => {
     if (!CONSEJEROS[b.consejero]) errores.push('bloque ' + (i + 1) + ': consejero desconocido');
     if (!RETRATOS[b.consejero]) errores.push('bloque ' + (i + 1) + ': sin retrato');
     if (!b.vistas || !b.vistas.length) errores.push('bloque ' + (i + 1) + ': sin web');
-    (b.vistas || []).forEach((w) => { if (!/^https:\/\//.test(w.url)) errores.push('bloque ' + (i + 1) + ': url no https'); if (!w.captura) errores.push('bloque ' + (i + 1) + ': sin captura'); });
+    (b.vistas || []).forEach((w) => { if (!/^(?:https:\/\/|\/pan\/)/.test(w.url)) errores.push('bloque ' + (i + 1) + ': url no https'); if (!w.captura) errores.push('bloque ' + (i + 1) + ': sin captura'); });
     if (!b.texto || b.texto.length < 40) errores.push('bloque ' + (i + 1) + ': texto corto');
   });
   return errores;

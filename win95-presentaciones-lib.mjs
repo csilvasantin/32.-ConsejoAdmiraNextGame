@@ -9,7 +9,7 @@
  * solo texto) y la web del bloque. Para añadir otra presentación, se añade un objeto a PRESENTACIONES.
  *
  * Los textos salen SOLO de lo que muestran las webs (pre-flight de Mira del 16-dic-2026 a las 9:00, hora de Madrid).
- * Las webs con puerta de Google (admira.store) se enseñan con su captura: la presentación nunca se queda en un login.
+ * Las webs con puerta de Google (admira.store) se enseñan con una vista pública que no pide sesión (Xpacios): la presentación nunca se queda en un login.
  */
 
 export const CARPETA = 'Presentaciones';
@@ -84,9 +84,10 @@ export const PRESENTACIONES = Object.freeze([
       }),
       Object.freeze({
         id: 'store', inicio: '9:12', fin: '9:18', titulo: 'admira.store · distribuir', consejero: 'Jony Ive',
-        // Puerta de Google: se enseña la captura, nunca el login en vivo.
-        vistas: Object.freeze([v('https://admira.store/', C('admira-store'), 'admira.store', false)]),
-        texto: 'Soy Jony Ive. admira.store es donde se guarda y se distribuye lo que se crea. Lo primero que veis es su perímetro de seguridad: se entra con la cuenta de Google de Admira, la sesión se conserva treinta días en el navegador y los permisos se comprueban en AdmiraNeXT. Por eso os enseño la puerta y no el interior: lo importante no siempre se ve, pero está protegido.',
+        // Carlos 18-dic-2026 (pt547u): «que no tengamos que loginarnos 7 veces». admira.store/ pide Google: se enseña en vivo
+        // la portada pública de Xpacios (admira.store/xpacios/), que no pide sesión.
+        vistas: Object.freeze([v('https://www.admira.store/xpacios/', C('admira-store'), 'admira.store · Xpacios')]),
+        texto: 'Soy Jony Ive. admira.store es donde se guarda y se distribuye lo que se crea. Aquí veis sus Xpacios: vuestros locales como gemelos isométricos, gestionables en remoto, sin pasar por ninguna puerta de acceso. El interior sigue protegido: se entra con la cuenta de Google de Admira, la sesión se conserva treinta días en el navegador y los permisos se comprueban en AdmiraNeXT.',
       }),
       Object.freeze({
         id: 'tv', inicio: '9:18', fin: '9:24', titulo: 'admira.tv · player y cartelería', consejero: 'Jensen Huang',

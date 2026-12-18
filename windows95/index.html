@@ -4025,7 +4025,6 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi" id="mi-docs"><span data-ico="startDocs"></span><span>Documentos</span><i class="arr">▶</i></div>
     <div class="mi" id="mi-settings"><span data-ico="startSettings"></span><span>Configuración</span><i class="arr">▶</i></div>
     <button class="mi" type="button" id="mi-find"><span data-ico="startFind"></span><span>Buscar en este ordenador</span></button>
-    <div class="mi" id="mi-ssaver"><span data-ico="ssaver"></span><span>Protector de pantalla</span></div>
     <div class="mi" id="mi-help"><span data-ico="startHelp"></span><span>Registro de cambios</span></div>
     <div class="mi" id="mi-run"><span data-ico="startRun"></span><span>Ejecutar...</span></div>
     <div class="msep"></div>
@@ -4365,7 +4364,7 @@ function qsa(s,r){ return Array.prototype.slice.call((r||document).querySelector
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 var DESK_W=640, DESK_H=452, DESK_TOP_MAX=430;
 var DESK_LAYOUT_VER=4, DESK_RIGHT_COL=564;
-var DESK_POS={'lnk-demo-portaventuranext':{left:160,top:68},callaocitylights:{left:82,top:130},mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},ssaver:{left:564,top:192},trash:{left:564,top:378}};
+var DESK_POS={'lnk-demo-portaventuranext':{left:160,top:68},callaocitylights:{left:82,top:130},mypc:{left:4,top:6},browser:{left:4,top:68},'fld-descargas':{left:4,top:130},'fld-misc':{left:4,top:192},'fld-misiones':{left:82,top:192},p2p:{left:4,top:254},amp:{left:4,top:316},media:{left:4,top:378},readme:{left:82,top:6},director:{left:82,top:68},'doc-leyendas':{left:160,top:6},inbox:{left:564,top:6},trash:{left:564,top:378}};
 function deskWinMaxLeft(w){ return Math.max(0, DESK_W-Math.max(0,w||0)); }
 function clampWinLeft(left,w){ return clamp(left,0,deskWinMaxLeft(w)); }
 function clampWinHoriz(el){
@@ -4795,7 +4794,7 @@ function reflowDesktopIcons(prevW, prevH){
     if(!id) return;
     current[id]={left:el.offsetLeft,top:el.offsetTop};
     if((el._def&&el._def.userMoved)||el.getAttribute('data-user-moved')==='1') userMoved[id]=true;
-    if(!(api&&api.DEFAULT_ICON_POS&&api.DEFAULT_ICON_POS[id]) && id!=='trash' && id!=='inbox' && id!=='ssaver') extra.push(id);
+    if(!(api&&api.DEFAULT_ICON_POS&&api.DEFAULT_ICON_POS[id]) && id!=='trash' && id!=='inbox') extra.push(id);
   });
   var pos;
   if(api&&typeof api.autoIconPositions==='function'){
@@ -5448,12 +5447,14 @@ function wireMarquee(root, longPress){
   });
 }
 function buildDesktop(){
-  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['ssaver','Protector de pantalla'],['media',CONFIG.names.media],['director','Admira Director'],['callaocitylights','CallaoCityLights'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje']];   // Léeme.txt fuera del escritorio por defecto (Carlos 16-dic-2026, t524u): sigue en Inicio → Programas
+  var list=[['mypc','Mi PC'],['browser',CONFIG.names.browser],['amp',CONFIG.names.player],['p2p',CONFIG.names.p2p],['media',CONFIG.names.media],['director','Admira Director'],['callaocitylights','CallaoCityLights'],['inbox','Bandeja de entrada'],['trash','Papelera de reciclaje']];   // Léeme.txt fuera del escritorio por defecto (Carlos 16-dic-2026, t524u): sigue en Inicio → Programas
   list.forEach(function(d){
     var p=DESK_POS[d[0]]||{left:4,top:6};
     var def={id:d[0],label:d[1],ico:d[0],kind:'app',app:d[0],left:p.left,top:p.top};
     ICON_DEFS.push(def); addIcon(def);
   });
+  // Mantener las referencias de carpetas y papelera de perfiles antiguos sin crear el icono en el escritorio.
+  ICON_DEFS.push({id:'ssaver',label:'Protector de pantalla',ico:'ssaver',kind:'app',app:'ssaver',sinEscritorio:true});
   // Léeme.txt sigue existiendo como programa (Inicio → Programas, accesos directos, demo) pero no se pinta en el escritorio
   (function(){ var p=DESK_POS.readme||{left:82,top:6}; ICON_DEFS.push({id:'readme',label:'Léeme.txt',ico:'readme',kind:'app',app:'readme',left:p.left,top:p.top,sinEscritorio:true}); })();
   try{ if(window.Win95Escritorio){ window.Win95Escritorio.enlazar({recargar:escRecargar}); window.Win95Escritorio.arrancar({uid:deskUserId()}); } }catch(e){}   // escritorio por usuario: antes de leer iconos y papelera
@@ -18974,7 +18975,6 @@ function buildStart(){
     el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(qs('#smenu').classList.contains('open')) fly[id](); });
   });
   wireHelp();
-  if(qs('#mi-ssaver')) qs('#mi-ssaver').addEventListener('click',function(){ closeStart(); ssLanzarDirecto(); });
   qs('#mi-help').addEventListener('click',function(){ closeStart(); openHelp(); });
   qs('#mi-run').addEventListener('click',function(){ closeStart(); openRunDlg(); });
   qs('#mi-shutdown').addEventListener('click',function(){ closeStart(); if(MODE==='interactive') openShutdownDlg(); });
@@ -19204,6 +19204,7 @@ function deskFindMatches(query){
     var place=parent&&parent!=='__virtual__'?folderPathLabel(parent):'Escritorio';
     add(d.kind+':'+d.id,name,d.ico||'txt',type,place,function(){ openIcon({_def:d}); },d.name);
   }
+  add('app:ssaver','Protector de pantalla','ssaver','Configuración','Inicio › Configuración › Pantalla',function(){ openDisplayProps('ssaver'); },'salvapantallas');
   ICON_DEFS.forEach(entry);
   Object.keys(FS).forEach(function(id){ entry(FS[id]); });
   Object.keys(REMOTE).forEach(function(id){ entry(REMOTE[id]); });
@@ -20293,7 +20294,7 @@ window.__win95WM={
 <script src="/assets/win95-omarchy-vivo.js?v=20261215-omv" defer></script><!-- 15-dic: Omarchy real por streaming (noVNC → /api/win95/omarchy) -->
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261215-callao';
-  import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261215-demo-pan-desktop';
+  import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261218-protector-config';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
   import * as Win95Deus from '/win95-deus-lib.mjs?v=20261128-r344';

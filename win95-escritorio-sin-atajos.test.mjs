@@ -2,6 +2,7 @@
 // la Papelera de reciclaje y las 3 carpetas (Descargas, Miscelánea, Misiones)
 // (Carlos, 16-dic-2026 10:55, desde AdmiraNeXT05, t524u/t525u).
 import test from 'node:test';
+import { DEFAULT_ICON_POS, RIGHT_EDGE_ICONS } from './win95-desk-layout-lib.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -49,7 +50,7 @@ test('Chrome: escritorio limpio en las 11 skins (Monitor y Extended), limpieza d
   const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
   const skins = ['win95', 'generico', 'xpaceos', 'matrix', 'pa-netflix', 'pa-sony', 'pa-universal', 'pa-skydance', 'zorin', 'xero', 'nextstep'];
-  const ESPERADO = ['amp', 'browser', 'callaocitylights', 'director', 'fld-descargas', 'fld-misc', 'fld-misiones', 'inbox', 'media', 'mypc', 'p2p', 'ssaver', 'trash'];
+  const ESPERADO = ['amp', 'browser', 'callaocitylights', 'director', 'fld-descargas', 'fld-misc', 'fld-misiones', 'inbox', 'media', 'mypc', 'p2p', 'trash'];
   const escritorio = () => [...document.querySelectorAll('#desk > .icon')].filter(e => { const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden'; }).map(e => e._def.id).sort();
   const flechas = () => [...document.querySelectorAll('#desk > .icon .lnk-arr')].length;
   const abrir = async (skin, modo) => {
@@ -89,4 +90,17 @@ test('Chrome: escritorio limpio en las 11 skins (Monitor y Extended), limpieza d
     assert.deepEqual(await p.evaluate(escritorio), [...ESPERADO, 'lnk7'].sort(), 'sigue igual tras otra recarga');
     await ctx.close();
   } finally { await b.close(); srv.close(); }
+});
+
+test('El protector queda en Configuración y no vuelve al escritorio al cargar o restaurar un perfil', () => {
+  const escritorio=html.slice(html.indexOf('function buildDesktop()'),html.indexOf('function brEsCampoTexto('));
+  assert.match(escritorio,/function buildDesktop/);
+  assert.doesNotMatch(escritorio,/\['ssaver',/);
+  assert.match(escritorio,/ICON_DEFS\.push\(\{id:'ssaver',.*sinEscritorio:true\}/);
+  assert.equal(Object.hasOwn(DEFAULT_ICON_POS,'ssaver'),false);
+  assert.equal(Object.hasOwn(RIGHT_EDGE_ICONS,'ssaver'),false);
+  assert.doesNotMatch(html,/mi-ssaver/);
+  assert.match(html,/kind==='settings'\)\{\s*item\('ssaver','Lanzar salvapantallas',function\(\)\{ ssLanzarDirecto\(\);/);
+  assert.match(html,/add\('app:ssaver',.*'Inicio › Configuración › Pantalla',function\(\)\{ openDisplayProps\('ssaver'\);/);
+  assert.match(html,/data-disptab="ssaver">Protector de pantalla/);
 });

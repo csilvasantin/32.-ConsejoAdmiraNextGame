@@ -29,7 +29,7 @@ test('vale para cualquier consejero: nombre corto, hashtag o nombre completo', (
   assert.equal(parseRunCommand('/entrenar Jony Ive').hashtag, 'jive');
   // todos los consejeros con hashtag se pueden entrenar por su nombre corto
   for (const c of C.consejerosEntrenables()) assert.equal(parseRunCommand('/entrenar ' + c.nombre).hashtag, c.hashtag, c.nombre);
-  assert.equal(C.consejerosEntrenables().length, Object.keys(HASHTAGS_CONSEJEROS).length - 1); // el invitado Carlo Bonomi (#cbonomi) aún no tiene especialidad definida por Carlos
+  assert.equal(C.consejerosEntrenables().length, Object.keys(HASHTAGS_CONSEJEROS).length); // 18-dic-2026: el invitado coetáneo Carlo Bonomi (#cbonomi) ya tiene especialidad para poder entrenarlo
 });
 
 test('nombre desconocido, vacío o ambiguo: aviso con los nombres válidos y sin lanzar nada', () => {

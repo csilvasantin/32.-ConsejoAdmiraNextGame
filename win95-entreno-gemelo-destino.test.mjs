@@ -27,7 +27,7 @@ test('ventana: el código alinea el destino con el gemelo abierto y no lo cambia
   assert.match(html, /function vgElegir\(clave\)\{[^\n]*ueAlinearGemelo\(VG\.clave\)/);
   assert.match(html, /if\(VG\.abierto&&VD\.modo==='entreno'\) ueAlinearGemelo\(VG\.clave\);/);
   assert.doesNotMatch(html, /if\(VG\.abierto&&VD\.modo==='entreno'&&UE\.maquinaClave\) VG\.clave=UE\.maquinaClave;/);
-  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261218-gemelo-destino/);
+  assert.match(html, /win95-universidad-entreno-lib\.mjs\?v=20261218-contenido/);
 });
 
 test('Chrome: elegir consejero con el gemelo abierto mantiene la máquina del gemelo', async t => {

@@ -1147,6 +1147,14 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ventdemo .vd-grid .vi-vacio{color:#800000}
 #ventdemo .vd-tabla .vt-exp{cursor:text}
 #ventdemo .vd-tabla .vt-exp input{width:100%;height:20px;box-sizing:border-box;border:1px solid #000080;font:11px 'MS Sans Serif',Tahoma,sans-serif;padding:0 2px}
+/* Expertise y Contenido editables en la fila del consejero del Entreno (Carlos, 18-dic-2026) */
+#ventdemo #ueLista .lvr.ue-edit>div{overflow:visible}
+#ventdemo #ueLista input.ue-exp,#ventdemo #ueLista input.ue-busca{height:20px;box-sizing:border-box;border:2px inset #fff;background:#fff;color:#000;font:11px 'MS Sans Serif',Tahoma,sans-serif;padding:0 3px;min-width:0}
+#ventdemo #ueLista input.ue-exp{width:100%}
+#ventdemo #ueLista input.ue-exp:hover,#ventdemo #ueLista input.ue-busca:hover{border-color:#000080}
+#ventdemo #ueLista .ue-cont{display:flex;align-items:center;gap:4px;width:100%;min-width:0}
+#ventdemo #ueLista input.ue-busca{flex:1 1 auto}
+#ventdemo #ueLista .ue-busca-btn{flex:none;min-width:0;width:auto;padding:0 6px;height:20px;line-height:16px;font-size:11px;white-space:nowrap}
 #ventdemo .ue-lista{border:2px inset #fff;background:#fff;padding:2px;margin:0 0 4px}
 #ventdemo .ue-fan{display:flex;align-items:center;gap:6px;margin:0;padding:0 2px;line-height:13px;cursor:pointer}
 #ventdemo .ue-fan.on{background:#dfe6ff;outline:1px solid #000080}
@@ -15681,6 +15689,85 @@ function ueFilas(){
   });
   return filas;
 }
+/* ── Expertise y Contenido editables en la fila del consejero (Carlos, 18-dic-2026): «el campo Expertise tiene que ser editable y
+   Contenido tenemos que poder poner lo que hay que buscar en internet para entrenarlo, por ejemplo info de The Economist y a traves
+   del plugin de admira.studio importer cargamos 6 videos» + «hagamoslo siempre por defecto con shorts». ── */
+var UEB={mapa:null};
+function ueBusquedas(){
+  var L=ueLib(); if(!L||!L.CLAVE_BUSQUEDA_CONTENIDO) return {};
+  if(!UEB.mapa){ var raw=null; try{ raw=JSON.parse(localStorage.getItem(L.CLAVE_BUSQUEDA_CONTENIDO)||'null'); }catch(_){} UEB.mapa=L.leerBusquedasContenido(raw); }
+  return UEB.mapa;
+}
+function ueTemaDe(hashtag){ var L=ueLib(); return (L&&L.busquedaContenidoDe)?L.busquedaContenidoDe(ueBusquedas(),hashtag):''; }
+function ueGuardarTema(hashtag,valor){
+  var L=ueLib(); if(!L||!L.guardarBusquedaContenido) return '';
+  UEB.mapa=L.guardarBusquedaContenido(ueBusquedas(),hashtag,valor);
+  try{ localStorage.setItem(L.CLAVE_BUSQUEDA_CONTENIDO,JSON.stringify(UEB.mapa)); }catch(_){}
+  return L.busquedaContenidoDe(UEB.mapa,hashtag);
+}
+function ueFocoGuardar(box){
+  var a=document.activeElement; if(!a||!box.contains(a)||!a.classList||!(a.classList.contains('ue-exp')||a.classList.contains('ue-busca'))) return null;
+  return {cls:a.classList.contains('ue-exp')?'ue-exp':'ue-busca',valor:a.value,ini:a.selectionStart,fin:a.selectionEnd};
+}
+function ueFocoRestaurar(box,f){
+  if(!f) return; var a=box.querySelector('input.'+f.cls); if(!a) return;
+  a.value=f.valor; try{ a.focus({preventScroll:true}); a.setSelectionRange(f.ini,f.fin); }catch(_){}
+}
+function ueGuardarExpertiseFila(inp){
+  var L=ueLib(), c=UE.consejero; if(!L||!c||!L.guardarExpertise) return;
+  var antes=L.expertiseDe(c.hashtag,vtExpertise());
+  var v=String(inp.value||'').trim();
+  VT.expertise=L.guardarExpertise(vtExpertise(),c.hashtag,v);
+  try{ localStorage.setItem(L.CLAVE_EXPERTISE,JSON.stringify(VT.expertise)); }catch(_){}
+  var ahora=L.expertiseDe(c.hashtag,vtExpertise());
+  inp.value=ahora;
+  if(ahora!==antes){ vdStatus('Expertise de '+c.persona+': '+ahora+' (guardada en este navegador; se usa para buscar sus Shorts).'); vtPintar(); if(IM.panel) IM.panel.refrescar(); }
+}
+/* Lanza la búsqueda del tema escrito en Contenido: abre el AdmiraStudio Importer y busca 6 Shorts nuevos. */
+function ueBuscarContenido(tema){
+  var L=ueLib(), c=UE.consejero; if(!L||!c) return;
+  var box=qs('#ueLista'), inp=box&&qs('input.ue-busca',box);
+  if(tema==null) tema=inp?inp.value:'';
+  tema=L.limpiarBusquedaContenido?L.limpiarBusquedaContenido(tema):String(tema||'').trim();
+  ueGuardarTema(c.hashtag,tema);
+  var exp=box&&qs('input.ue-exp',box); if(exp) ueGuardarExpertiseFila(exp);
+  if(!IM.abierto) imToggle(true,false); else if(IM.panel) IM.panel.setConsejero(imConsejero());
+  var P=IM.panel||imPanel(); if(!P){ vdStatus('El AdmiraStudio Importer no se ha cargado. Recarga la página.'); return; }
+  if(P.estado&&P.estado.tanda){ vdStatus('Hay una importación en curso en el Importer; espera a que termine.'); return; }
+  if(tema){
+    vdStatus('Buscando 6 Shorts de «'+(L.consultaContenido?L.consultaContenido(tema):tema)+'» para entrenar a '+c.persona+' con el AdmiraStudio Importer…');
+    Promise.resolve(P.buscarTema?P.buscarTema(tema):P.buscar()).then(function(){ ueEstadoImporter(c,tema); });
+  }else{
+    if(P.buscarTema) P.buscarTema(''); else P.buscar();
+    vdStatus('Contenido vacío: se buscan los Shorts de la expertise de '+c.persona+' ('+L.expertiseDe(c.hashtag,vtExpertise())+').');
+  }
+}
+function ueEstadoImporter(c,tema){
+  var P=IM.panel, st=P&&P.estado; if(!st) return;
+  var n=(st.sel&&st.sel.size)||0, tot=(st.candidatos&&st.candidatos.length)||0;
+  if(st.datos&&st.datos.ok===false) return;
+  vdStatus(n+' Shorts de «'+tema+'» marcados ('+tot+' encontrados) para '+c.persona+'. Pulsa «Importar seleccionados ('+n+')» en el AdmiraStudio Importer para cargarlos al Stock con #'+c.hashtag+'.');
+}
+function ueCablearEditable(box){
+  box.addEventListener('keydown',function(e){
+    var t=e.target; if(!t||!t.classList) return;
+    if(t.classList.contains('ue-exp')||t.classList.contains('ue-busca')){
+      e.stopPropagation();
+      if(e.key==='Enter'){ e.preventDefault(); if(t.classList.contains('ue-exp')){ ueGuardarExpertiseFila(t); uePintar(); } else ueBuscarContenido(t.value); }
+      else if(e.key==='Escape'){ e.preventDefault(); uePintar(); try{ box.focus({preventScroll:true}); }catch(_){} }
+    }
+  });
+  box.addEventListener('change',function(e){
+    var t=e.target; if(!t||!t.classList) return;
+    if(t.classList.contains('ue-busca')&&UE.consejero) ueGuardarTema(UE.consejero.hashtag,t.value);
+  });
+  box.addEventListener('focusout',function(e){
+    var t=e.target; if(t&&t.classList&&t.classList.contains('ue-exp')) ueGuardarExpertiseFila(t);
+  });
+  box.addEventListener('click',function(e){
+    if(e.target.closest('.ue-busca-btn')){ e.preventDefault(); e.stopPropagation(); ueBuscarContenido(null); }
+  });
+}
 function uePintar(){
   var L=ueLib(), box=qs('#ueLista'); if(!box||!L||!UE.consejero) return;
   uePintarContenido();
@@ -15689,19 +15776,31 @@ function uePintar(){
     var cols=viCols('entreno'), sort=viOrden('entreno'), c=UE.consejero;
     var filas=L.ordenarInferior(L.filasInferiorEntreno(ueFilas(),c,vtExpertise()),sort.key,sort.dir);
     box.classList.add('vd-grid'); box.setAttribute('role','grid');
+    var foco=ueFocoGuardar(box);
     box.innerHTML=viCabecera('entreno')+filas.map(function(f,i){
       var ret=f.img?viRetrato(f.img,c.persona):viRetrato(null,null,f.tipo==='imagen'?'IMG':'▶');
       var celdas=[String(f.n),viPrevio(UE.maquinaClave,f.n),ret,pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),
         '<span class="'+(f.vacio?'vi-vacio':'')+'" title="'+pdEsc(f.contenido)+'">'+pdEsc(f.contenido)+'</span>'];
-      return '<div class="lvr'+(f.principal?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+'">'+
+      if(f.principal){
+        /* Fila del consejero: Expertise editable y Contenido = lo que hay que buscar en internet (Carlos, 18-dic-2026). */
+        var temaG=ueTemaDe(c.hashtag);
+        celdas[5]='<input class="ue-exp" type="text" maxlength="'+(L.EXPERTISE_MAX||60)+'" value="'+pdEsc(f.expertise||'')+'" aria-label="Expertise de '+pdEsc(c.persona)+'" title="Expertise de '+pdEsc(c.persona)+' (editable): escribe y pulsa Intro o sal del campo para guardarla. Se usa para buscar sus Shorts.">';
+        celdas[6]='<span class="ue-cont">'+'<button class="btn ue-busca-btn" type="button" title="Busca 6 Shorts de lo escrito en Contenido con el AdmiraStudio Importer">Buscar 6 Shorts</button>'+'<input class="ue-busca" type="text" maxlength="'+(L.BUSQUEDA_CONTENIDO_MAX||120)+'" value="'+pdEsc(temaG)+'" placeholder="Buscar para entrenar (ej. The Economist)…" aria-label="Contenido: qué buscar en internet para entrenar a '+pdEsc(c.persona)+'" title="Escribe qué buscar en internet para entrenar a '+pdEsc(c.persona)+' (ej. The Economist) y pulsa Intro o «Buscar 6 Shorts»: el AdmiraStudio Importer busca 6 Shorts nuevos y los deja marcados para cargarlos al Stock con #'+pdEsc(c.hashtag)+' y #'+pdEsc((L.tagEntrenoConsejero&&L.tagEntrenoConsejero(c.hashtag))||'')+'.">'+
+          '</span>'+
+          '<span class="ue-cont-act" title="'+pdEsc(f.contenido)+'" style="display:none">'+pdEsc(f.contenido)+'</span>';
+      }
+      return '<div class="lvr'+(f.principal?' sel vi-on ue-edit':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+'">'+
         celdas.map(function(x,k){ return '<div style="width:'+cols[k][1]+'px">'+x+'</div>'; }).join('')+'</div>';
     }).join('')+'</div>';
+    ueFocoRestaurar(box,foco);
     if(box.getAttribute('data-ue')!=='1'){
       box.setAttribute('data-ue','1');
       box.addEventListener('click',function(e){
         if(e.target.closest('.lvh')) return;
+        if(e.target.closest('input,.ue-busca-btn')) return;
         var r=e.target.closest('.lvr'); if(r) ueElegirVentilador(Number(r.getAttribute('data-n')));
       });
+      ueCablearEditable(box);
     }
   } else {
     box.innerHTML='';
@@ -15888,6 +15987,10 @@ function ueCablear(){
    «Releer playlist». Se ve en el panel lateral AdmiraStudio Importer (/win95-importer-panel.mjs; lógica en /win95-importer-lib.mjs y /win95-entrenar-lib.mjs). */
 function abrirEntrenarConsejero(){
   if(!UE.consejero) return;
+  var box=qs('#ueLista'), inp=box&&qs('input.ue-busca',box), exp=box&&qs('input.ue-exp',box);
+  if(exp) ueGuardarExpertiseFila(exp);
+  if(inp&&UE.consejero) ueGuardarTema(UE.consejero.hashtag,inp.value);
+  if(ueTemaDe(UE.consejero.hashtag)){ ueBuscarContenido(ueTemaDe(UE.consejero.hashtag)); return; }
   if(!IM.abierto) imToggle(true,true); else if(IM.panel){ IM.panel.setConsejero(imConsejero()); IM.panel.buscar(); }
 }
 document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#ueEntrenar')) abrirEntrenarConsejero(); });
@@ -19962,7 +20065,7 @@ window.__win95WM={
   import * as Win95DemoVent from '/win95-demo-ventiladores-lib.mjs?v=20261210-cuadricula';
   window.Win95DemoVent = Win95DemoVent;
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
-  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261218-gemelo-destino';
+  import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261218-contenido';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
 </script>
@@ -20096,7 +20199,7 @@ window.__win95WM={
   /* Demo Ventiladores (10-dic-2026): separadores en T y panel lateral AdmiraStudio Importer (YouTube Shorts → Stock de admira.studio). */
   import * as Win95VdSplit from '/win95-vd-split-lib.mjs?v=20261210-split';
   import * as Win95ImporterLib from '/win95-importer-lib.mjs?v=20261210-columnas';
-  import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261211-entrenar';
+  import * as Win95ImporterPanel from '/win95-importer-panel.mjs?v=20261218-contenido';
   import * as Win95EntrenarCmd from '/win95-entrenar-comando-lib.mjs?v=20261211-nombre';
   window.Win95VdSplit = Win95VdSplit; window.Win95ImporterLib = Win95ImporterLib; window.Win95ImporterPanel = Win95ImporterPanel; window.Win95EntrenarCmd = Win95EntrenarCmd;
   window.dispatchEvent(new Event('win95-demo-importer-ready'));

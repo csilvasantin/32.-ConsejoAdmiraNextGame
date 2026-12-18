@@ -3741,6 +3741,34 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="vd-imp" id="imPanel" style="display:none" aria-label="AdmiraStudio Importer"></div></div>
     </div></div>
   </div>
+  <!-- Popup del contenido en emisión (Carlos 18-dic-2026): «al hacer doble click en el ventilador se tiene que abrir una ventana popup con el contenido que esta emitiendo en ese momento el ventilador (los cursos del consejero)». -->
+  <div id="ventpopup" class="win dlg" style="left:420px;top:24px;width:480px;height:420px;display:none" aria-label="Contenido en emisión">
+    <div class="tb"><span data-ico="demoVent"></span><span class="t" id="vpTitulo">Ventilador</span><span class="x" data-min="ventpopup">_</span><span class="x" data-max="ventpopup" title="Maximizar / restaurar">□</span><span class="x gap" data-close="ventpopup">×</span></div>
+    <div class="body vp-body">
+      <div class="vp-vista" id="vpVista">
+        <video id="vpVideo" controls autoplay muted loop playsinline preload="auto" hidden></video>
+        <img id="vpImg" alt="" hidden>
+        <div class="vp-aviso" id="vpAviso" hidden></div>
+      </div>
+      <div class="vp-info" id="vpInfo"></div>
+      <div class="vp-pie"><button class="btn" id="vpSonido" type="button" hidden>🔊 Activar sonido</button><a id="vpAbrir" href="#" target="_blank" rel="noopener" hidden>Abrir el contenido ↗</a><span id="vpNota" role="status"></span></div>
+    </div>
+  </div>
+  <style>
+  #ventpopup .vp-body{display:flex;flex-direction:column;height:calc(100% - 22px);box-sizing:border-box;padding:3px;gap:3px;background:#c0c0c0}
+  #ventpopup .vp-vista{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+  #ventpopup .vp-vista video,#ventpopup .vp-vista img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}
+  #ventpopup .vp-vista img{object-fit:contain}
+  #ventpopup [hidden]{display:none!important}
+  #ventpopup .vp-aviso{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#cfe3ff;font:12px/1.4 'MS Sans Serif',Tahoma,sans-serif}
+  #ventpopup .vp-info{flex:0 0 auto;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:1px 6px;background:#fff;border:2px inset #fff;padding:3px 5px;font:11px 'MS Sans Serif',Tahoma,sans-serif;color:#000}
+  #ventpopup .vp-info b{color:#000080;font-weight:normal}
+  #ventpopup .vp-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ventpopup .vp-info .vp-ancho{grid-column:2 / span 3}
+  #ventpopup .vp-pie{flex:0 0 auto;display:flex;align-items:center;gap:8px;font:11px 'MS Sans Serif',Tahoma,sans-serif;padding:1px 2px}
+  #ventpopup .vp-pie .btn{min-width:0;padding:0 6px;height:20px}
+  #ventpopup .vp-pie span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#333}
+  </style>
   <!-- Ver real (Carlos 18-dic-2026): ventana Win95 movible con la cámara (ojos remotos) del equipo de la pestaña activa del Gemelo digital. -->
   <div id="verreal" class="win dlg" style="left:380px;top:70px;width:440px;height:360px;display:none" aria-label="Ver real">
     <div class="tb"><span data-ico="demoVent"></span><span class="t" id="vrTitulo">Ver real · AdmiraNeXT05</span><span class="x" data-min="verreal">_</span><span class="x" data-max="verreal" title="Maximizar / restaurar">□</span><span class="x gap" data-close="verreal">×</span></div>
@@ -15044,7 +15072,7 @@ function vdPintar(){
     hoja.setAttribute('aria-label',m.titulo+' · '+m.nombre);
     var filas=U.ordenarInferior(U.filasInferiorConsejo(m,{destino:VT.destino,eleccion:el,expertise:vtExpertise()}),sort.key,sort.dir);
     hoja.innerHTML=viCabecera('consejo')+filas.map(function(f,i){
-      return '<div class="lvr'+(f.marcado?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" data-clave="'+m.clave+'" title="Clic: marcar este ventilador como destino de la tabla de consejeros (H)">'+
+      return '<div class="lvr'+(f.marcado?' sel vi-on':'')+'" data-i="'+i+'" data-n="'+f.n+'" data-clave="'+m.clave+'" title="Clic: marcar este ventilador como destino de la tabla de consejeros (H) · Doble clic: ver el contenido en emisión">'+
         [String(f.n),viPrevio(m.clave,f.n),viRetrato(f.img,f.persona),pdEsc(f.persona),pdEsc(f.rol),pdEsc(f.expertise),pdEsc(f.estado)].map(function(c,k){
           return '<div style="width:'+cols[k][1]+'px">'+c+'</div>'; }).join('')+'</div>';
     }).join('')+'</div>';
@@ -15258,6 +15286,154 @@ function vgCargar(){
 function vgSync(real){
   var L=ueLib(), f=qs('#vgFrame'); if(!VG.abierto||!L||!f||!f.contentWindow) return;
   try{ f.contentWindow.postMessage(L.mensajeGemelo(VG.clave,real?null:vgEscena(VG.clave),vgEtiqueta()),L.ORIGEN_GEMELO); }catch(_){}
+}
+
+/* ── Popup del contenido en emisión (Carlos 18-dic-2026): «al hacer doble click en el ventilador se tiene que abrir una ventana
+   popup con el contenido que esta emitiendo en ese momento el ventilador (los cursos del consejero)». Doble clic en una fila de
+   ventilador de Demo Ventiladores › Entreno o › Consejo, o doble clic en un ventilador del Gemelo digital (postMessage
+   admira-fan-dblclick desde ainimation.studio): abre la ventana Win95 #ventpopup con el vídeo (o el retrato / la ficha) que emite
+   ese ventilador. El clic simple sigue haciendo lo de siempre. ── */
+var VP={colocado:false,abierto:false,wired:false,info:null,fan:null,clave:null,ultimo:null};
+function vpLib(){ return window.Win95PopupVent||null; }
+function vpEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function vpLocal(modo,clave,n){
+  var P=vpLib(), L=ueLib(); if(!P) return null;
+  if(modo==='consejo'){
+    var m=vdMaquinas().filter(function(x){ return x.clave===clave; })[0];
+    return P.contenidoConsejo(n,m);
+  }
+  if(!L||!UE.consejero) return null;
+  var contenido=ueEsAprende()?'aprende':(ueEsFichas()?'fichas':'videos');
+  return P.contenidoEntreno(n,{consejero:UE.consejero,ventilador:UE.ventilador,piezas:UE.piezas,ronda:UE.ronda,contenido:contenido,huecos:UE.huecos,maquina:UE.maquinaClave},L);
+}
+function vpCablear(){
+  if(VP.wired) return; var w=qs('#ventpopup'); if(!w) return; VP.wired=true;
+  qs('[data-close="ventpopup"]',w).addEventListener('click',vpCerrar);
+  var mn=qs('[data-min="ventpopup"]',w); if(mn) mn.addEventListener('click',function(){ minimize('ventpopup'); });
+  /* El maximizar (□) lo cablea wireWinChrome() al arrancar (#932): no se añade otro listener. */
+  makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
+  w.addEventListener('pointerdown',function(){ focusWin(w); });
+  qs('#vpSonido',w).addEventListener('click',function(){
+    var v=qs('#vpVideo',w), b=qs('#vpSonido',w); if(!v) return;
+    v.muted=!v.muted; b.textContent=v.muted?'🔊 Activar sonido':'🔇 Silenciar'; if(!v.muted) v.play().catch(function(){});
+  });
+  var v=qs('#vpVideo',w);
+  v.addEventListener('error',function(){
+    if(!VP.info||v.hidden) return;
+    var alt=VP.info.poster||VP.info.previo;
+    if(alt&&alt!==v.getAttribute('src')){ vpMedio({src:alt,mediaType:'image'},'No se pudo reproducir el vídeo: se enseña su imagen.'); }
+    else vpAviso('No se pudo reproducir el contenido de este ventilador.');
+  });
+  /* Doble clic en las filas de ventilador (Entreno y Consejo). Delegado: las filas se repintan. */
+  [['#ueLista','entreno'],['#vdCols','consejo']].forEach(function(par){
+    var box=qs(par[0]); if(!box) return;
+    box.addEventListener('pointerdown',function(e){
+      var t=e.target, previo=VP.ultimo; VP.ultimo=null;
+      if(!t||!t.closest||t.closest('input,button,select,textarea,a,label,.lvh,.lv-resizer,.vd-split')) return;
+      var r=t.closest('.lvr,.ue-fan');
+      /* Segundo pointerdown del doble clic: la lista ya se repintó y puede caer en el contenedor; se conserva la fila del primero. */
+      if((!r||!box.contains(r))&&previo&&previo.box===box&&Date.now()-previo.t<900&&(t===box||!t.closest('.lvh,.lv-resizer,.vd-split,input,button,select,textarea,a'))){ VP.ultimo=previo; return; }
+      if(!r||!box.contains(r)) return;
+      var g=r.closest('.vd-grid');
+      VP.ultimo={box:box,n:Number(r.getAttribute('data-n')),clave:r.getAttribute('data-clave')||(g?g.getAttribute('data-clave'):null),t:Date.now(),info:null,rect:(function(){ var q=r.getBoundingClientRect(); return {l:q.left,t:q.top,r:q.right,b:q.bottom}; })()};
+      /* Foto de lo que emite el ventilador ANTES del clic simple (que puede mover ahí al consejero). */
+      if(previo&&previo.box===box&&previo.n===VP.ultimo.n&&Date.now()-previo.t<900) VP.ultimo.info=previo.info;
+      else { try{ VP.ultimo.info=vpLocal(par[1],par[1]==='consejo'?(VP.ultimo.clave||'01'):UE.maquinaClave,VP.ultimo.n); }catch(_){ VP.ultimo.info=null; } }
+    },true);
+    /* click con detail 2 = segundo clic del doble clic: el clic simple repinta la lista y el navegador ya no dispara «dblclick». */
+    box.addEventListener('click',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      if(!(e.detail>=2)) return;
+      if(t.closest('input,button,select,textarea,a,label,.lvh,.lv-resizer,.vd-split')) return;
+      var r=t.closest('.lvr,.ue-fan');
+      /* El clic simple repinta la lista, así que el doble clic puede llegar al contenedor y no a la fila: se usa la fila pulsada. */
+      var ult=VP.ultimo;
+      if((!r||!box.contains(r))&&ult&&ult.box===box&&Date.now()-ult.t<900&&!(t!==box&&t.closest&&t.closest('.lvh,.lv-resizer,.vd-split'))) r={getAttribute:function(k){ return k==='data-n'?String(ult.n):(k==='data-clave'?ult.clave:null); },closest:function(){ return null; }};
+      if(!r||(r.closest&&!box.contains(r))) return;
+      var n=Number(r.getAttribute('data-n')); if(!(n>=1&&n<=7)) return;
+      e.preventDefault();
+      var g=r.closest?r.closest('.vd-grid'):null;
+      var clave=par[1]==='consejo'?(r.getAttribute('data-clave')||(g?g.getAttribute('data-clave'):null)):UE.maquinaClave;
+      vpAbrir(n,clave,par[1],null,(VP.ultimo&&VP.ultimo.info&&VP.ultimo.n===n)?VP.ultimo.info:null);
+    });
+  });
+  /* En Consejo el repintado del clic simple puede dejar el segundo clic fuera de la lista (cae en un ancestro): si es el segundo
+     clic del doble clic y cae donde estaba la fila pulsada, se abre igual el popup de ese ventilador. */
+  document.addEventListener('click',function(e){
+    if(!(e.detail>=2)) return;
+    var u=VP.ultimo; if(!u||Date.now()-u.t>900||u.box.contains(e.target)) return;
+    var t=e.target; if(t&&t.closest&&t.closest('input,button,select,textarea,a,label,.lvh,.lv-resizer,.vd-split,#ventpopup')) return;
+    var rb=u.rect; if(!rb) return;
+    if(!(e.clientX>=rb.l-2&&e.clientX<=rb.r+2&&e.clientY>=rb.t-2&&e.clientY<=rb.b+2)) return;
+    if(!(u.n>=1&&u.n<=7)) return;
+    var modo=u.box.id==='vdCols'?'consejo':'entreno';
+    vpAbrir(u.n,modo==='consejo'?(u.clave||'01'):UE.maquinaClave,modo,null,u.info||null);
+  });
+}
+function vpAviso(txt){ var a=qs('#vpAviso'); if(!a) return; a.hidden=!txt; a.textContent=txt||''; }
+function vpMedio(m,nota){
+  var v=qs('#vpVideo'), im=qs('#vpImg'), b=qs('#vpSonido');
+  try{ v.pause(); }catch(_){}
+  v.hidden=true; im.hidden=true; v.removeAttribute('src'); try{ v.load(); }catch(_){}
+  im.removeAttribute('src');
+  if(m&&m.src&&m.mediaType==='video'){
+    v.muted=true; v.src=m.src; if(m.poster) v.poster=m.poster; else v.removeAttribute('poster');
+    v.hidden=false; b.hidden=false; b.textContent='🔊 Activar sonido';
+    var p=v.play(); if(p&&p.catch) p.catch(function(){});
+  } else if(m&&m.src){
+    im.src=m.src; im.hidden=false; b.hidden=true;
+  } else b.hidden=true;
+  if(nota!==undefined) qs('#vpNota').textContent=nota||'';
+}
+function vpPintar(info){
+  var P=vpLib(), w=qs('#ventpopup'); if(!P||!w||!info) return;
+  VP.info=info;
+  var tit=P.tituloVentanaPopup(info);
+  qs('#vpTitulo',w).textContent=tit; w.setAttribute('aria-label',tit);
+  var tk=TASKS.ventpopup; if(tk&&tk.btn&&tk.btn.lastChild) tk.btn.lastChild.textContent='Ventilador '+info.fan+' · AdmiraNeXT'+info.machine;
+  var d=P.datosPopup(info), box=qs('#vpInfo',w);
+  box.innerHTML='<b>'+vpEsc(d[0][0])+'</b><span>'+vpEsc(d[0][1])+'</span><b>'+vpEsc(d[1][0])+'</b><span>'+vpEsc(d[1][1])+'</span>'
+    +'<b>'+vpEsc(d[2][0])+'</b><span class="vp-ancho">'+vpEsc(d[2][1])+'</span>'
+    +'<b>'+vpEsc(d[3][0])+'</b><span class="vp-ancho" title="'+vpEsc(d[3][1])+'">'+vpEsc(d[3][1])+'</span>';
+  var a=qs('#vpAbrir',w), directo=info.src&&/^https?:/.test(info.src)?info.src:'';
+  if(directo){ a.href=directo; a.hidden=false; } else { a.hidden=true; a.removeAttribute('href'); }
+  vpAviso('');
+  if(info.src) vpMedio(info,info.nota||(info.desdeGemelo?'Lo que enseña ahora el Gemelo digital.':''));
+  else { vpMedio(null,''); vpAviso(info.nota||'Este ventilador no tiene contenido que enseñar.'); qs('#vpNota').textContent=''; }
+}
+function vpAbrir(n,clave,modo,gem){
+  var P=vpLib(), w=qs('#ventpopup'); if(!P||!w) return;
+  n=P.ventiladorValidoPopup(n); if(!n) return;
+  vpCablear();
+  clave=P.maquinaPopup(clave)||(modo==='entreno'?UE.maquinaClave:VG.clave)||'05';
+  var local=(arguments.length>4&&arguments[4])?arguments[4]:vpLocal(modo==='consejo'?'consejo':(modo==='gemelo'?VD.modo:'entreno'),clave,n);
+  if(local&&!local.machine) local.machine=clave;
+  if(local) local.machine=clave;
+  var info=gem?P.combinarConGemelo(local,gem):local;
+  if(!info) info={fan:n,machine:clave,title:'sin contenido',src:'',mediaType:''};
+  if(!info.src&&!info.poster){
+    var L=ueLib(), pv=L&&L.previoVentilador?L.previoVentilador(clave,n,Date.now()):null;
+    if(pv&&gem&&gem.previo){ info.src=gem.previo; info.mediaType='image'; }
+  }
+  VP.abierto=true; VP.fan=n; VP.clave=clave;
+  /* Que quepa entera en el escritorio (barra de datos incluida) por encima de la barra de tareas. */
+  if(!w.classList.contains('max')){
+    var altoMax=Math.max(240,DESK_H-28), anchoMax=Math.max(320,DESK_W-8);
+    if(w.offsetHeight>altoMax||!VP.colocado) w.style.height=Math.min(420,altoMax)+'px';
+    if(w.offsetWidth>anchoMax) w.style.width=anchoMax+'px';
+    if(!VP.colocado){ w.style.top=Math.max(4,Math.min(24,DESK_H-w.offsetHeight-4))+'px'; w.style.left=Math.max(4,Math.min(420,DESK_W-w.offsetWidth-4))+'px'; VP.colocado=true; }
+    if(w.offsetTop+w.offsetHeight>DESK_H-2) w.style.top=Math.max(0,DESK_H-2-w.offsetHeight)+'px';
+  }
+  w.style.display='block';
+  if(TASKS.ventpopup&&TASKS.ventpopup.min) toggleTask('ventpopup');
+  addTask('ventpopup','Ventilador '+n+' · AdmiraNeXT'+clave,'demoVent',[w]); focusWin(w);
+  vpPintar(info);
+}
+function vpCerrar(){
+  var w=qs('#ventpopup'); if(!w) return;
+  VP.abierto=false; VP.info=null;
+  vpMedio(null,'');
+  w.style.display='none'; removeTask('ventpopup');
 }
 /* ── Ver real (Carlos 18-dic-2026): «se ha perdido la funcionalidad de Ver real (que era una ventana popup movible con la cam
    del equipo, en este caso del 05)». Ver real abre o cierra una ventana Win95 propia, movible por su barra, redimensionable y
@@ -15505,6 +15681,15 @@ function vgMensaje(e){
   if(d.type==='admira:gemelo:listo'){ vgSync(); return; }
   if(d.type==='admira:gemelo:estado'&&(d.maquina==='01'||d.maquina==='05')){ VG.estado[d.maquina]={enLinea:!!d.enLinea,previa:!!d.previa}; vgEstadoTxt(); }
 }
+/* Doble clic en un ventilador del Gemelo digital (tira o 3D): el gemelo manda {type:'admira-fan-dblclick', fan, machine, src, mediaType, title}. */
+function vpMensajeGemelo(e){
+  var P=vpLib(), f=qs('#vgFrame'); if(!P||!e.data||typeof e.data!=='object'||e.data.type!==P.TIPO_MENSAJE_GEMELO) return;
+  if(!f||e.source!==f.contentWindow) return;
+  var g=P.leerMensajeGemelo(e.data,e.origin,location.origin); if(!g) return;
+  var clave=g.machine||VG.clave;
+  vpAbrir(g.fan,clave,'gemelo',g);
+}
+window.addEventListener('message',vpMensajeGemelo);
 /* Tamaño de la ventana (asa y bordes de los 95): se recuerda en localStorage. */
 function vdGuardarTam(){
   var w=qs('#ventdemo'), L=ueLib(); if(!w||!L||w.classList.contains('max')) return;
@@ -15540,7 +15725,7 @@ function vdCablear(){
   qs('#imVer').addEventListener('click',function(){ imToggle(); });
   qsa('.vg-maq',w).forEach(function(b){ b.addEventListener('click',function(){ vgElegir(b.getAttribute('data-clave')); }); });
   qs('#vgReal').addEventListener('click',function(){ vgSync(true); vrToggle(); });
-  vrCablear();
+  vrCablear(); vpCablear();
   window.addEventListener('message',vgMensaje);
   vtCablear(); viCablear(); ueCablear(); vsCablear();
   document.addEventListener('keydown',function(e){
@@ -15809,7 +15994,7 @@ function uePintar(){
           '</span>'+
           '<span class="ue-cont-act" title="'+pdEsc(f.contenido)+'" style="display:none">'+pdEsc(f.contenido)+'</span>';
       }
-      return '<div class="lvr'+(f.principal?' sel vi-on ue-edit':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+'">'+
+      return '<div class="lvr'+(f.principal?' sel vi-on ue-edit':'')+'" data-i="'+i+'" data-n="'+f.n+'" title="Clic: poner a '+pdEsc(c.persona)+' en el ventilador '+f.n+' · Doble clic: ver el contenido en emisión">'+
         celdas.map(function(x,k){ return '<div style="width:'+cols[k][1]+'px">'+x+'</div>'; }).join('')+'</div>';
     }).join('')+'</div>';
     ueFocoRestaurar(box,foco);
@@ -15826,7 +16011,7 @@ function uePintar(){
     box.innerHTML='';
     ueFilas().forEach(function(f){
       var row=document.createElement('div'); row.className='ue-fan'+(f.principal?' on':''); row.setAttribute('data-n',String(f.n));
-      row.title='Clic: poner a '+UE.consejero.persona+' en el ventilador '+f.n;
+      row.title='Clic: poner a '+UE.consejero.persona+' en el ventilador '+f.n+' · Doble clic: ver el contenido en emisión';
       if(f.img){ var im=document.createElement('img'); im.src=f.img; im.alt=''; row.appendChild(im); }
       else { var ph=document.createElement('span'); ph.className='ue-ph'; ph.textContent=f.tipo==='imagen'?'IMG':'▶'; row.appendChild(ph); }
       var n=document.createElement('span'); n.className='ue-n'; n.textContent='Ventilador '+f.n+(f.principal?' · consejero':''); row.appendChild(n);
@@ -16784,7 +16969,7 @@ function closePresentacion(){
   w.style.display='none'; removeTask('presw');
 }
 window.Win95PresentacionAbrir=openPresentacion;
-function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); if(typeof VR!=='undefined'&&VR.abierto) vrCerrar(); }
+function closeDemoVentiladores(){ var w=qs('#ventdemo'); if(!w) return; uePararRotacion(); w.style.display='none'; removeTask('ventdemo'); if(typeof VP!=='undefined'&&VP.abierto) vpCerrar(); if(typeof VR!=='undefined'&&VR.abierto) vrCerrar(); }
 var SP={timer:null,antes:null,cableado:false};
 function spLib(){ return window.Win95SincroPhilips; }
 function spCablear(){
@@ -20177,6 +20362,9 @@ window.__win95WM={
   import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261218-contenido';
   window.Win95Entreno = Win95Entreno;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
+  /* Popup del contenido en emisión al hacer doble clic en un ventilador (Carlos, 18-dic-2026). */
+  import * as Win95PopupVent from '/win95-popup-ventilador-lib.mjs?v=20261218-popup';
+  window.Win95PopupVent = Win95PopupVent;
 </script>
 <script type="module">
   /* Sincro Philips07 (2-dic-2026, t158u): ojos remotos + pruebas de audiencia. */

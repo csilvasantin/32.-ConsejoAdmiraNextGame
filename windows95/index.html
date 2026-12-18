@@ -15354,7 +15354,8 @@ function vdCablear(){
   qs('[data-close="ventdemo"]',w).addEventListener('click',closeDemoVentiladores);
   var mn=qs('[data-min="ventdemo"]',w); if(mn) mn.addEventListener('click',function(){ minimize('ventdemo'); });
   makeDraggable(qs('.tb',w),w); if(typeof attachResize==='function') attachResize(w);
-  var mx=qs('[data-max="ventdemo"]',w); if(mx) mx.addEventListener('click',function(e){ e.stopPropagation(); winToggleMax(w); });
+  /* 18-dic-2026 (Carlos): el boton de maximizar de Demo Ventiladores no hacia nada. wireWinChrome() ya cablea al arrancar todos los [data-max] estaticos (este incluido); este segundo listener volvia a llamar a winToggleMax y maximizaba y restauraba en el mismo clic. Solo se cablea aqui si el comun no lo hizo, y se marca para que el comun no lo repita. */
+  var mx=qs('[data-max="ventdemo"]',w); if(mx&&!mx._winMax){ mx._winMax=true; mx.addEventListener('click',function(e){ e.stopPropagation(); winToggleMax(w); }); }
   w.addEventListener('pointerdown',function(){ focusWin(w); });
   qs('#vdActivar').addEventListener('click',vdActivar);
   qs('#vdDesactivar').addEventListener('click',vdDesactivar);

@@ -191,6 +191,10 @@
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: private, no-cache, must-revalidate
 
+/win95-protector-hashtag-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
 
 # XpaceOS comparte el SO y la misma puerta de sesión que /win95.
 /xpaceos

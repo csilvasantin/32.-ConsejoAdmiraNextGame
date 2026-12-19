@@ -1840,9 +1840,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssPlaylist{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
 #ssPlaylist video,#ssPlaylist img,#ssPlaylist iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#000;display:none}
 #ssPlaylist video,#ssPlaylist img{object-fit:contain}
-#ssPlaylist iframe{pointer-events:none}
-#ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d}
-#ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 8px;background:rgba(0,0,128,.82);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3}
+#ssPlaylist iframe{pointer-events:none;z-index:1}
+#ssPlaylist .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default;z-index:2}
+#ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d;z-index:4}
+#ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 8px;background:rgba(0,0,128,.82);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:5}
+#ssPlaylist.hud-oculto #ssPlBadge,#ssPlaylist.hud-oculto .ss-tactil-salir,#ssTv.hud-oculto .ss-tactil-salir{display:none!important}
+#ssLey.hud-oculto .ley-sub,#ssLey.hud-oculto .ley-pie,#ssLey.hud-oculto .ley-oir,#ssLey.hud-oculto .ley-flecha{opacity:0;pointer-events:none}
 #ssPlLoader{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));padding:3px;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;display:none;z-index:4;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;color:#000}
 #ssPlLoader .pl-tb{height:18px;background:#000080;color:#fff;font-weight:bold;padding:0 6px;display:flex;align-items:center;justify-content:space-between}
 #ssPlLoader .pl-bd{padding:10px 10px 8px}
@@ -14305,6 +14308,14 @@ function ssTactilSalir(){
   lastInput=now();
   ssStop();
 }
+function ssToggleHud(ocultar){
+  var next=(typeof ocultar==='boolean')?ocultar:!SS.hudOculto;
+  SS.hudOculto=next;
+  ['#ssPlaylist','#ssTv','#ssLey'].forEach(function(id){
+    var el=qs(id); if(el&&el.classList) el.classList.toggle('hud-oculto',next);
+  });
+  return next;
+}
 /* Prueba explícita de Director. Temporal: no escribe preferencias, Stock ni playlist del player. */
 var SS_DEMO_DIRECTOR={label:'Toca y Elige · prueba Director',items:[{tipo:'interactive',titulo:'Toca y Elige',url:'https://www.ainimation.studio/xperiencias/toca-y-elige/',duracion:25}]};
 function ssStartDemoDirector(){
@@ -14561,7 +14572,8 @@ function ssPlMostrarItem(idx){
   ssTactil('#ssPlaylist','#ssPlFrame',it.tipo==='interactive');
   if(badge){
     var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
-    badge.textContent=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · ←/→';
+    var atajos=it.tipo==='interactive'?'Esc salir · H menú · ←/→':'H menú · ←/→';
+    badge.textContent=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · '+atajos;
   }
   function completarCarga(){
     SS_HT.loadDone=true;
@@ -14587,10 +14599,14 @@ function ssPlMostrarItem(idx){
     if(fr){
       var finInt=false;
       var listoInt=function(){ if(finInt) return; finInt=true; completarCarga(); };
-      fr.onload=listoInt;
+      fr.onload=null;
+      fr.style.display='block';
+      fr.style.visibility='visible';
+      fr.style.opacity='1';
+      try{ void fr.offsetWidth; }catch(_){}
+      fr.onload=function(){ if(fr.src==='about:blank') return; listoInt(); };
       fr.onerror=function(){ if(!finInt){ finInt=true; ssPlLoaderHide(); } if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
       fr.src=it.url;
-      fr.style.display='block';
       setTimeout(listoInt,6000);
     }
     var segInt=Math.max(10,Number(it.duracion)||25);
@@ -15065,6 +15081,7 @@ function ssStop(){
   if(SS.ley) ssStopLey();
   SS.demoDirector=false;
   SS.media=false; SS.amp=false;
+  if(typeof ssToggleHud==='function') ssToggleHud(false);
 }
 function ssFrame(t){
   if(!SS.on) return;
@@ -20502,6 +20519,10 @@ function onInput(e){
     lastMove=p;
   }
   lastInput=now();
+  if(SS.on&&e.type==='keydown'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key==='h'||e.key==='H')){
+    if(typeof ssToggleHud==='function') ssToggleHud();
+    return;
+  }
   if(SS.on&&SS.kind==='hashtag'&&e.type==='keydown'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ ssPlSaltar(e.key==='ArrowRight'?1:-1); return; }
   if(SS.on&&MODE==='interactive'&&ssTactilActivo()){
     if(e.type==='keydown'&&e.key==='Escape') ssTactilSalir();

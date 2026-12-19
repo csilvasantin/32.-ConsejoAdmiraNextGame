@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import {
   HASHTAG_TODOS,
   normalizarHashtag,
@@ -307,4 +308,111 @@ test('seleccionar #admiraDirector desde Player de admira.tv redirige al reproduc
   assert.ok(h.includes('id="ssPlLoader"'));
   assert.ok(h.includes('id="ssPlLoadFill"'));
   assert.ok(h.includes('id="ssPlLoadPct"'));
+});
+
+test('Win95: tecla H alterna la barra del protector sin cerrarlo, interactivo solo sale con Escape y el iframe se muestra antes de cargar src', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /#ssPlaylist\.hud-oculto #ssPlBadge/);
+  assert.match(html, /function ssToggleHud\(/);
+  assert.match(html, /Esc salir · H menú · ←\/→/);
+  const idxBlock = html.indexOf("fr.style.display='block';");
+  const idxSrc = html.indexOf("fr.src=it.url;");
+  assert.ok(idxBlock > 0 && idxSrc > idxBlock, 'el iframe debe hacerse visible antes de asignar src');
+  assert.match(html, /if\(fr\.src==='about:blank'\) return; listoInt\(\);/);
+
+  // Verificación conductual real en VM
+  const slice = (a, b) => {
+    const i = html.indexOf(a), j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, a);
+    return html.slice(i, j);
+  };
+  const code = [
+    slice('function ssTactil(boxId', 'function ssSprite()'),
+    slice('function ssPlLoaderShow(titulo', 'function ssHtEsc(s)'),
+    slice('function ssPlMostrarItem(idx)', '// XpaceOS usa la configuración vigente'),
+    slice('function ssMostrar(kind)', 'function ssFrame(t)'),
+    slice('function onInput(e)', '/* =========================================================\n   ARRANQUE'),
+  ].join('\n');
+
+  const els = new Map();
+  const el = (id) => {
+    if (!els.has(id)) {
+      const cls = new Set();
+      els.set(id, {
+        style: {}, src: '', tabIndex: -1, textContent: '', attributes: {},
+        classList: {
+          toggle: (k, on) => { const next = typeof on === 'boolean' ? on : !cls.has(k); if (next) cls.add(k); else cls.delete(k); return next; },
+          contains: (k) => cls.has(k),
+          add: (k) => cls.add(k),
+          remove: (k) => cls.delete(k),
+        },
+        setAttribute(k, v) { this.attributes[k] = v; },
+        removeAttribute(k) { delete this[k]; if (k === 'src') this.src = ''; },
+        pause() {}, load() {}, play() { return Promise.resolve(); }, getContext() { return {}; },
+      });
+    }
+    return els.get(id);
+  };
+  let clock = 5000;
+  const SS = { on: false, since: 0, sprite: {}, last: 0, kind: 'admira', raf: 0, hudOculto: false };
+  const SS_HT = {
+    hashtag: 'admiraDirector', idx: 0, timer: 0, loadTick: 0, loadPct: 0, loadDone: false,
+    playlist: {
+      label: '#admiraDirector',
+      items: [
+        { tipo: 'interactive', titulo: 'Quiosco de pedido', url: 'https://www.ainimation.studio/xperiencias/kiosko-pedido/', duracion: 25 },
+        { tipo: 'video', titulo: 'Spot', url: 'https://stock.admira.store/spot.mp4', duracion: 10 },
+      ],
+    },
+  };
+  const ctx = vm.createContext({
+    SS, SS_HT, qs: el, MODE: 'interactive', now: () => clock, lastInput: 0, lastMove: null, lastPointerType: '',
+    tryResume() {}, ssOirEntrada: () => false, ssDuo: () => false, xpUi: () => null, closeStart() {},
+    performance: { now: () => clock }, stageW: () => 1080, stageH: () => 1400,
+    window: { Win95Pantalla: { estadoSaver: () => ({}) } },
+    ssSprite() {}, ssRestoreLifted() {}, ssStartMedia() {}, ssStartAmp() {}, ssStartTv() {}, ssStopTv() {},
+    ssStartLey() {}, ssStopLey() {}, ssFrame() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    clearInterval() {}, setInterval: () => 1, clearTimeout() {}, setTimeout: () => 1,
+    ssHashtagActual: () => 'admiraDirector', ssHtCargarPlaylist: () => Promise.resolve(SS_HT.playlist),
+    takeOver() {}, started: true,
+  });
+  vm.runInContext(code, ctx);
+
+  // 1. Arranca en modo interactivo (#admiraDirector, pieza 0)
+  ctx.ssMostrar('hashtag');
+  assert.equal(SS.on, true);
+  assert.equal(el('#ssPlaylist').classList.contains('ss-tactil'), true);
+  assert.equal(el('#ssPlaylist').classList.contains('hud-oculto'), false);
+
+  // 2. Pulsar 'h' oculta el menú/barra sin cerrar el protector; volver a pulsar 'H' lo muestra
+  clock += 1200;
+  ctx.onInput({ type: 'keydown', key: 'h', isTrusted: true });
+  assert.equal(SS.on, true, 'tecla h no debe cerrar el protector');
+  assert.equal(el('#ssPlaylist').classList.contains('hud-oculto'), true);
+  clock += 1000;
+  ctx.onInput({ type: 'keydown', key: 'H', isTrusted: true });
+  assert.equal(SS.on, true, 'tecla H no debe cerrar el protector');
+  assert.equal(el('#ssPlaylist').classList.contains('hud-oculto'), false);
+
+  // 3. En interactivo: mover ratón, hacer clic o pulsar otra tecla NO cierra el protector; solo Escape cierra
+  clock += 1000;
+  ctx.onInput({ type: 'pointermove', pointerType: 'mouse', clientX: 10, clientY: 10, isTrusted: true });
+  ctx.onInput({ type: 'pointermove', pointerType: 'mouse', clientX: 250, clientY: 250, isTrusted: true });
+  ctx.onInput({ type: 'pointerdown', pointerType: 'mouse', isTrusted: true });
+  ctx.onInput({ type: 'keydown', key: 'a', isTrusted: true });
+  assert.equal(SS.on, true, 'en modo interactivo ratón, clic y otras teclas no salen');
+  ctx.onInput({ type: 'keydown', key: 'Escape', isTrusted: true });
+  assert.equal(SS.on, false, 'en modo interactivo Escape sí cierra el protector');
+
+  // 4. En vídeo (pieza 1): 'h' no cierra y mover ratón/clic SÍ cierra
+  ctx.ssMostrar('hashtag');
+  ctx.ssPlMostrarItem(1);
+  assert.equal(el('#ssPlaylist').classList.contains('ss-tactil'), false);
+  clock += 1200;
+  ctx.onInput({ type: 'keydown', key: 'h', isTrusted: true });
+  assert.equal(SS.on, true, 'tecla h tampoco cierra el protector en vídeo');
+  assert.equal(el('#ssPlaylist').classList.contains('hud-oculto'), true);
+  clock += 1200;
+  ctx.onInput({ type: 'pointerdown', pointerType: 'mouse', isTrusted: true });
+  assert.equal(SS.on, false, 'en vídeo el clic/ratón sigue cerrando el protector');
 });

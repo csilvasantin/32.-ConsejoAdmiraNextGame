@@ -100,7 +100,25 @@ test('El protector queda en Configuración y no vuelve al escritorio al cargar o
   assert.equal(Object.hasOwn(DEFAULT_ICON_POS,'ssaver'),false);
   assert.equal(Object.hasOwn(RIGHT_EDGE_ICONS,'ssaver'),false);
   assert.doesNotMatch(html,/mi-ssaver/);
-  assert.match(html,/kind==='settings'\)\{\s*item\('ssaver','Lanzar salvapantallas',function\(\)\{ ssLanzarDirecto\(\);/);
+  assert.doesNotMatch(html,/item\('ssaver','Lanzar salvapantallas'/);
+  assert.match(html,/kind==='settings'\)\{\s*item\('ssaver','Pantalla\.\.\.',function\(\)\{ openDisplayProps\('settings'\);/);
   assert.match(html,/add\('app:ssaver',.*'Inicio › Configuración › Pantalla',function\(\)\{ openDisplayProps\('ssaver'\);/);
   assert.match(html,/data-disptab="ssaver">Protector de pantalla/);
+});
+
+test('Winamp y Netscape conservan exactamente los PNG aprobados, sin sustitución por timeout o ajuste', async () => {
+  const { createHash } = await import('node:crypto');
+  const locks = [
+    ['amp','icons/amp.png','9c06449c15175b449086e752c62ff99ee1472173'],
+    ['browser','icono_netscape.png','8756c239de38f067fc004defca00dd2ed8841b6e']
+  ];
+  for (const [id,path,approved] of locks) {
+    const m=html.match(new RegExp("^  "+id+":'<svg[^\\n]*?href=\"data:image/png;base64,([A-Za-z0-9+/=]+)\"",'m'));
+    assert.ok(m,id+' usa el PNG fijado desde el primer render');
+    const png=Buffer.from(m[1],'base64');
+    const gitBlob=createHash('sha1').update('blob '+png.length).update(Buffer.from([0])).update(png).digest('hex');
+    assert.equal(gitBlob,approved,id+' solo cambia si Carlos lo solicita expresamente');
+    assert.deepEqual(png,readFileSync(new URL('./windows95/'+path,import.meta.url)));
+  }
+  assert.match(html,/Object\.keys\(f\)\.filter\(function\(k\)\{ return f\[k\]&&k!=='amp'&&k!=='browser'; \}\)/);
 });

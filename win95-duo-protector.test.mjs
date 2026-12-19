@@ -7,7 +7,7 @@ test('la tapa del Duo usa su protector si no hay preferencias, respeta la selecc
   const storage = {getItem:()=>null};
   assert.ok(esTapaDuo({messageHandlers:{duoTapa:{postMessage(){}}}}));
   assert.ok(!esTapaDuo(undefined));assert.ok(!esTapaDuo({messageHandlers:{}}));
-  assert.equal(leerSs(storage).id,'admira');
+  assert.equal(leerSs(storage).id,'hashtag');assert.equal(leerSs(storage).hashtag,'admiraDirector');
   assert.deepEqual(leerSs(storage,true),{id:'admiratv',waitMin:1,activo:true});
   assert.equal(leerSs({getItem:()=>'{"id":"none"}'},true).activo,false);
   assert.equal(leerSs({getItem:()=>'{"id":"admiratv","waitMin":3}'},true).waitMin,3);

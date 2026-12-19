@@ -30,10 +30,13 @@ export function saverPorId(id) {
   return SAVERS.find((s) => s.id === k) || SAVERS.find((s) => s.id === 'admira');
 }
 
+export const SS_DEFAULT_HASHTAG = 'admiraDirector';
+
 export function limpiarHashtagSs(raw) {
   const s = String(raw == null ? '' : raw).trim().replace(/^#+/, '').trim().replace(/[\r\n\t]+/g, ' ').slice(0, 64);
   if (!s) return '';
   if (s === '__todos__' || s.toLowerCase() === 'todos' || s === '*') return '__todos__';
+  if (s.toLowerCase() === 'admiradirector') return SS_DEFAULT_HASHTAG;
   return s.toLowerCase();
 }
 
@@ -70,12 +73,13 @@ export function guardar(storage, key, val) {
 export const esTapaDuo = webkit => typeof webkit?.messageHandlers?.duoTapa?.postMessage === 'function';
 export const DUO_TV = 'virtual-win95-iphone-duo';
 export function leerSs(storage, duo = false) {
-  if (duo) {
-    try {
-      if (!storage?.getItem(SS_KEY)) return normalizarSs({ id:'admiratv', waitMin:1 });
-    } catch {}
+  let guardado = null;
+  try { guardado = storage && typeof storage.getItem === 'function' ? storage.getItem(SS_KEY) : null; } catch {}
+  if (!guardado) {
+    if (duo) return normalizarSs({ id: 'admiratv', waitMin: 1 });
+    return normalizarSs({ id: 'hashtag', waitMin: WAIT_MIN_DEFAULT, hashtag: SS_DEFAULT_HASHTAG });
   }
-  return leer(storage, SS_KEY, normalizarSs);
+  return normalizarSs(guardado);
 }
 export function urlTvDuo() {
   // El salvapantallas tiene una señal propia. No se hace pasar por el player nativo de la tecla X.

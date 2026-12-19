@@ -2,20 +2,22 @@
  * GET /api/win95/protector-hashtags — Catálogo de hashtags y generación automática de playlist
  * para el protector de pantalla de Win95 en función del usuario autenticado (Carlos, 19-dic-2026).
  *
+ * Fuentes reales:
+ *   · Stock de admira.studio (stock.admira.store/stock/index.json)
+ *   · Xperiencias interactivas de ainimation.studio (www.ainimation.studio/xperiencias/index.json) → #admiraDirector
+ *
  *   · Sin ?tag=     → devuelve { ok, usuario, totalPiezas, totalHashtags, hashtags }
  *   · Con ?tag=<h>  → devuelve { ok, usuario, playlist } generada automáticamente para ese hashtag
- *
- * Control de acceso por usuario:
- *   · SuperUsuario (lista de superusers de whitelist / propietarios): acceso completo a todos los hashtags y contenidos.
- *   · Usuario normal o invitado: solo hashtags y piezas permitidos para su perfil/demostración.
- * Sin secretos ni emails en la respuesta. Exige sesión válida (401 si no la hay).
  */
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle, EMAILS_DEFECTO } from "../../../chat-hilo-lib.mjs";
 import {
   STOCK_INDEX,
+  AINIMATION_INDEX,
   MAX_PLAYLIST,
   MAX_HASHTAGS,
+  normalizarXperienciasAinimation,
+  combinarCatalogos,
   resolverAccesoUsuario,
   filtrarCatalogoPorUsuario,
   listarHashtags,
@@ -24,6 +26,7 @@ import {
 
 const WHITELIST_URL = "https://whitelist.admira.store/list";
 const CACHE_STOCK_MS = 60_000;
+const CACHE_AINIM_MS = 60_000;
 const CACHE_WL_MS = 60_000;
 
 const CABECERAS = {
@@ -34,6 +37,7 @@ const CABECERAS = {
 };
 
 let cacheStock = null;
+let cacheAinim = null;
 let cacheWhitelist = null;
 
 function json(datos, status = 200) {
@@ -42,6 +46,7 @@ function json(datos, status = 200) {
 
 export function vaciarCachesProtectorHashtags() {
   cacheStock = null;
+  cacheAinim = null;
   cacheWhitelist = null;
 }
 
@@ -94,6 +99,26 @@ async function leerStock(fetchImpl) {
   const items = Array.isArray(data) ? data : Array.isArray(data && data.items) ? data.items : [];
   cacheStock = { at: ahora, items };
   return items;
+}
+
+async function leerAinimation(fetchImpl) {
+  const ahora = Date.now();
+  if (cacheAinim && ahora - cacheAinim.at < CACHE_AINIM_MS) {
+    return cacheAinim.items;
+  }
+  try {
+    const r = await fetchImpl(AINIMATION_INDEX, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return cacheAinim ? cacheAinim.items : [];
+    const data = await r.json();
+    const items = normalizarXperienciasAinimation(data);
+    cacheAinim = { at: ahora, items };
+    return items;
+  } catch (_) {
+    return cacheAinim ? cacheAinim.items : [];
+  }
 }
 
 async function detectarSesion(request, env, fetchImpl) {
@@ -149,13 +174,21 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     etiqueta: perfil.etiqueta,
   };
 
-  let items;
+  let stockItems = [];
+  let ainimItems = [];
   try {
-    items = await leerStock(f);
+    const [stRes, aiRes] = await Promise.allSettled([leerStock(f), leerAinimation(f)]);
+    if (stRes.status === "fulfilled") stockItems = stRes.value;
+    if (aiRes.status === "fulfilled") ainimItems = aiRes.value;
+    if (stRes.status === "rejected" && !ainimItems.length) {
+      throw stRes.reason;
+    }
   } catch (e) {
     const msg = e && e.code === "upstream" ? e.message : "No se pudo leer el catálogo de admira.studio";
     return json({ ok: false, error: msg }, 502);
   }
+
+  const items = combinarCatalogos(stockItems, ainimItems);
 
   if (tag !== null) {
     const limite = Number.isFinite(limiteParam) && limiteParam > 0 ? limiteParam : MAX_PLAYLIST;

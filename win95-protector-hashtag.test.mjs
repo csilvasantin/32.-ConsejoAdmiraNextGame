@@ -299,3 +299,12 @@ test('la playlist devuelve todos los elementos sin recortar a 60 y Propiedades d
   assert.ok(h.includes('flex:1 1 auto;min-height:90px;max-height:none;overflow-y:auto'));
   assert.ok(!h.includes('pl.items.slice(0,30)'));
 });
+
+test('seleccionar #admiraDirector desde Player de admira.tv redirige al reproductor de playlist con barra de progreso', () => {
+  const h = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.ok(h.includes("if(kind==='admiratv' && !ssDuo() && ssHashtagActual()==='admiraDirector') kind='hashtag';"));
+  assert.ok(h.includes("limpio==='admiraDirector'"));
+  assert.ok(h.includes('id="ssPlLoader"'));
+  assert.ok(h.includes('id="ssPlLoadFill"'));
+  assert.ok(h.includes('id="ssPlLoadPct"'));
+});

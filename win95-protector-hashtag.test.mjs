@@ -576,3 +576,17 @@ test('Win95: doble clic pone cualquier contenido en el puesto 1, lo guarda por h
   ctx.ssMostrar('hashtag');
   assert.equal(el('#ssPlFrame').src, 'https://www.ainimation.studio/xperiencias/toca-y-elige/');
 });
+
+test("Win95: respaldo automático a ainimation.pages.dev si ainimation.studio no responde", async () => {
+  const M = await import("./win95-protector-hashtag-lib.mjs");
+  assert.equal(M.hostOk("ainimation.pages.dev"), true);
+  assert.equal(
+    M.urlEspejoAinimation("https://www.ainimation.studio/xperiencias/kiosko-pedido/"),
+    "https://ainimation.pages.dev/xperiencias/kiosko-pedido/"
+  );
+  assert.equal(M.urlEspejoAinimation("https://stock.admira.store/stock/1/asset.mp4"), "");
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /ainimation\.pages\.dev/);
+  assert.match(html, /SS_HT\.ainimMirror/);
+  assert.match(html, /SS_HT\.mirrorTimer/);
+});

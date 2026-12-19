@@ -62,6 +62,7 @@ export function hostOk(hostname) {
     h === "www.admira.studio" ||
     h === "ainimation.studio" ||
     h === "www.ainimation.studio" ||
+    h === "ainimation.pages.dev" ||
     /\.admira\.(store|tv|studio)$/.test(h) ||
     /\.ainimation\.studio$/.test(h)
   );
@@ -73,6 +74,21 @@ export function urlPublica(u) {
     const x = new URL(u);
     if (x.protocol !== "https:") return "";
     if (!hostOk(x.hostname)) return "";
+    return x.toString();
+  } catch {
+    return "";
+  }
+}
+
+/** Espejo oficial de Cloudflare Pages para ainimation.studio (respaldo si el dominio custom sufre bloqueo temporal de IP). */
+export function urlEspejoAinimation(u) {
+  if (typeof u !== "string" || !u) return "";
+  try {
+    const x = new URL(u);
+    if (x.protocol !== "https:") return "";
+    const h = x.hostname.toLowerCase();
+    if (h !== "ainimation.studio" && h !== "www.ainimation.studio") return "";
+    x.hostname = "ainimation.pages.dev";
     return x.toString();
   } catch {
     return "";

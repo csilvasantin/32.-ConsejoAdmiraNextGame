@@ -14608,6 +14608,7 @@ function ssPlMostrarItem(idx){
   var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge');
   if(!box||!SS.on||SS.kind!=='hashtag') return;
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0;
   clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
   SS_HT.itemTok=(SS_HT.itemTok||0)+1;
   var myTok=SS_HT.itemTok;
@@ -14669,16 +14670,27 @@ function ssPlMostrarItem(idx){
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
     if(fr){
       var finInt=false;
-      var listoInt=function(){ if(finInt||myTok!==SS_HT.itemTok) return; finInt=true; completarCarga(); lanzarPredescarga(); };
+      var espejoUrl=(function(u){ try{ var x=new URL(u); var h=x.hostname.toLowerCase(); if(x.protocol==='https:'&&(h==='ainimation.studio'||h==='www.ainimation.studio')){ x.hostname='ainimation.pages.dev'; return x.toString(); } }catch(_){} return ''; })(it.url);
+      var usadoEspejo=!!(SS_HT.ainimMirror&&espejoUrl);
+      var listoInt=function(){ if(finInt||myTok!==SS_HT.itemTok) return; finInt=true; clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0; completarCarga(); lanzarPredescarga(); };
       fr.onload=null;
       fr.style.display='block';
       fr.style.visibility='visible';
       fr.style.opacity='1';
       try{ void fr.offsetWidth; }catch(_){}
+      var cambiarAEspejo=function(){
+        if(finInt||usadoEspejo||!espejoUrl||myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag') return false;
+        usadoEspejo=true; SS_HT.ainimMirror=true;
+        clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0;
+        if(mostrarProgreso) ssPlLoaderShow(null,null,'Usando espejo ainimation.pages.dev…',Math.max(SS_HT.loadPct||45,60));
+        fr.src=espejoUrl;
+        return true;
+      };
       fr.onload=function(){ if(fr.src==='about:blank') return; listoInt(); };
-      fr.onerror=function(){ if(!finInt){ finInt=true; ssPlLoaderHide(); } if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
-      fr.src=it.url;
-      setTimeout(listoInt,6000);
+      fr.onerror=function(){ if(cambiarAEspejo()) return; if(!finInt){ finInt=true; ssPlLoaderHide(); } if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
+      if(usadoEspejo){ fr.src=espejoUrl; } else { fr.src=it.url; }
+      if(espejoUrl&&!usadoEspejo){ SS_HT.mirrorTimer=setTimeout(cambiarAEspejo,2500); }
+      setTimeout(listoInt,6500);
     }
     var segInt=Math.max(10,Number(it.duracion)||25);
     // La prueba tiene una sola pieza: Director decide su retorno por inactividad, sin recargar el iframe.
@@ -14802,6 +14814,7 @@ function ssStartHashtag(){
 function ssStopHashtag(){
   ssTactil('#ssPlaylist','#ssPlFrame',false);
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0;
   SS_HT.itemTok=(SS_HT.itemTok||0)+1;
   var mc=ssPlCache();
   if(mc&&typeof mc.cancelarPredescarga==='function') mc.cancelarPredescarga();

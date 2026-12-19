@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import {
   sanear, titularCorto, principalDe, normalizarEncargo, nombreCarpeta,
   construirMisiones, MISIONES_FALLBACK, BANDEJAS_26NOV, DEEPAGENTS, STEVEJOBS,
@@ -199,18 +200,60 @@ test("ICQGram: la misión se lee de la subcarpeta del consejero en Miscelánea; 
   assert.equal(woz.corto, "Win95 Xperience");
 });
 
-test("Win95 ICQGram: la fila muestra nombre (n) · misión leída de Miscelánea, con ellipsis y title", () => {
-  assert.match(html, /function misionConsejeroEnMiscelanea\(/);
-  assert.match(html, /function coincideCarpetaConsejero\(/);
-  assert.match(html, /function misionDeclaradaEnTexto\(/);
-  assert.match(html, /class="mis"/);
-  assert.match(html, /misionConsejeroEnMiscelanea\(c\)/);
-  assert.match(html, /function misionConsejero\(/);
-  assert.match(html, /function hechasConsejero\(/);
-  assert.match(html, /function datosConsejero\(/);
-  assert.match(html, /hn!==null\?' \('\+hn\+'\)':''/);
+// Ejecutar el mismo render que Win95. La clase de la misión depende del estado de publicación.
+function listaICQGram({ datos = {}, nota, agente } = {}) {
+  function bloque(desde, hasta) {
+    const inicio = html.indexOf("function " + desde + "(");
+    const fin = html.indexOf("function " + hasta + "(", inicio);
+    assert.ok(inicio >= 0 && fin > inicio, "No se encontró el bloque de " + desde);
+    return html.slice(inicio, fin);
+  }
+  const clist = {};
+  const woz = { id: "woz", persona: "wozniak", name: "Steve Wozniak", cuenta: "leyendas", on: true };
+  const codigo = [
+    bloque("esc", "fmtMB"),
+    bloque("plainKeyConsejero", "isMyPcSysId"),
+    bloque("datosConsejero", "detalleMisiones"),
+    bloque("renderContacts", "dockIcq"),
+    "renderContacts()",
+  ].join("\n");
+  runInNewContext(codigo, {
+    MISC_ID: "misc", FS: { woz: { id: "woz", kind: "folder", parent: "misc", name: "SteveWozniak" } },
+    folderChildren: id => id === "woz" && nota ? [{ kind: "doc", text: nota }] : [],
+    MISIONES: { datos: { consejeros: [{ persona: woz.persona, ...datos }] } },
+    CONSEJO: [woz], consejero: () => woz, CONFIG: { contacts: [] }, ICQ: { pending: {} },
+    deepLista: () => agente ? [agente] : [], deepAgent: () => agente,
+    icqgLive: () => true, icqGrupoPlegado: () => false, icqFilaAbierta: () => false,
+    cupoCab: () => ({}), deepCab: () => ({}), eqGrp: () => "", stockOn: () => false,
+    bub: () => "", ENV: "", qs: selector => selector === "#clist" ? clist : { classList: { toggle() {} } },
+  });
+  return clist.innerHTML;
+}
+
+test("Win95 ICQGram: la fila muestra nombre (n) · misión de Miscelánea, con ellipsis y título completo", () => {
+  const lista = listaICQGram({ datos: { hechas: 0 }, nota: "Misión principal: Win95 Xperience en admira.live." });
+  assert.match(lista, /Steve Wozniak \(0\) <span class="mis">· Win95 Xperience<\/span>/);
+  assert.match(lista, /title="Win95 Xperience en admira\.live \(Miscelánea\)"/);
   assert.match(html, /misionConsejero\(CONSEJO\[ci\]\)/);
   assert.match(html, /\.crow > span\{[^}]*text-overflow:ellipsis/);
+});
+
+test("Win95 ICQGram: la misión actual tiene prioridad y la fila destaca solo la misión marcada sin publicar", () => {
+  const lista = listaICQGram({
+    datos: { hechas: 3, actual: { titulo: "Audio & vídeo", encargo: 42 } },
+    nota: "Misión principal: Misión anterior.",
+    agente: { id: "d-neo", name: "Neo", deep: true, mis: { corto: "Pendiente", sinPublicar: true } },
+  });
+  assert.match(lista, /Steve Wozniak \(3\) <span class="mis">· Audio &amp; vídeo<\/span>/);
+  assert.match(lista, /title="Audio &amp; vídeo \(encargo #42\)"/);
+  assert.doesNotMatch(lista, /Misión anterior/);
+  assert.match(lista, /Neo <span class="mis unpub">· Pendiente<\/span>/);
+});
+
+test("Win95 ICQGram: sin datos no inventa un contador ni una misión", () => {
+  const lista = listaICQGram();
+  assert.match(lista, /<span>Steve Wozniak<\/span>/);
+  assert.doesNotMatch(lista, /class="mis\b/);
 });
 
 test("consejeroMisiones: hechas de la bandeja, actual del latido o del encargo en curso, y no se inventa", () => {

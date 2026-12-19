@@ -282,3 +282,20 @@ test('Win95 usa por defecto Playlist por #hashtag con #admiraDirector y respeta 
   assert.ok(html.includes('<option value="hashtag" selected>Playlist por #hashtag</option>'));
   assert.ok(html.includes('id="ssPlFrame"'));
 });
+
+test('la playlist devuelve todos los elementos sin recortar a 60 y Propiedades de Pantalla escala en flex-column', () => {
+  const muchos = Array.from({ length: 160 }, (_, i) => ({
+    id: 'vid-' + i, num: 1000 + i, type: 'video', mime: 'video/mp4',
+    title: 'Pieza ' + (i + 1), tags: ['starbucks'],
+    url: 'https://stock.admira.store/stock/vid-' + i + '/asset.mp4',
+    validacion: { ok: true, duracion: 10 },
+  }));
+  const perfil = resolverAccesoUsuario({ email: 'super@admira.com', superusers: ['super@admira.com'] });
+  const pl = construirPlaylist(muchos, 'starbucks', perfil);
+  assert.equal(pl.total, 160);
+  assert.equal(pl.items.length, 160);
+
+  const h = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.ok(h.includes('flex:1 1 auto;min-height:90px;max-height:none;overflow-y:auto'));
+  assert.ok(!h.includes('pl.items.slice(0,30)'));
+});

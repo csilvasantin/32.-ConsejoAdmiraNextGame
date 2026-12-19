@@ -15,7 +15,7 @@ export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
 export const AINIMATION_INDEX = "https://www.ainimation.studio/xperiencias/index.json";
 export const HASHTAG_DIRECTOR = "admiraDirector";
 export const HASHTAG_TODOS = "__todos__";
-export const MAX_PLAYLIST = 60;
+export const MAX_PLAYLIST = 2500;
 export const MAX_HASHTAGS = 400;
 export const DURACION_IMAGEN_S = 7;
 export const DURACION_INTERACTIVO_S = 25;
@@ -435,7 +435,7 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
 
   filtrados.sort(ordenPieza);
 
-  const tope = Math.max(1, Math.min(200, Number(limite) || MAX_PLAYLIST));
+  const tope = Math.max(1, Math.min(3000, Number(limite) || MAX_PLAYLIST));
   const vistos = new Set();
   const out = [];
   let videos = 0;
@@ -448,37 +448,3 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
     const id = String(it.id || url);
     const cUrl = canonUrl(url);
     if (!url || vistos.has(id) || vistos.has(cUrl)) continue;
-    vistos.add(id);
-    vistos.add(cUrl);
-    const tipo = tipoVisual(it);
-    const duracion = duracionPieza(it, tipo);
-    if (tipo === "video") videos += 1;
-    else if (tipo === "image") imagenes += 1;
-    else if (tipo === "interactive") interactivos += 1;
-    duracionTotal += duracion;
-    out.push({
-      id,
-      num: Number(it.num) || 0,
-      titulo: String(it.title || it.comment || "Pieza de admira.studio").trim().slice(0, 140),
-      tipo,
-      url,
-      poster: posterDe(it, tipo, url),
-      duracion,
-      hashtags: hashtagsEfectivos(it).slice(0, 12),
-    });
-    if (out.length >= tope) break;
-  }
-
-  return {
-    hashtag: esTodos ? HASHTAG_TODOS : hashtag,
-    label: esTodos ? "Todos los contenidos" : "#" + hashtag,
-    total: out.length,
-    totalDisponible: filtrados.length,
-    videos,
-    imagenes,
-    interactivos,
-    duracionTotal,
-    autorizado: true,
-    items: out,
-  };
-}

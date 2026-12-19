@@ -1830,7 +1830,9 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
    La tapa transparente deja que el ratón y las teclas salgan del protector como en los demás. */
 #ssTv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
 #ssPlaylist{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
-#ssPlaylist video,#ssPlaylist img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+#ssPlaylist video,#ssPlaylist img,#ssPlaylist iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#000;display:none}
+#ssPlaylist video,#ssPlaylist img{object-fit:contain}
+#ssPlaylist iframe{pointer-events:none}
 #ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d}
 #ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 8px;background:rgba(0,0,128,.82);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 /* El canal de admira.tv dibuja su contenido en 16:9 y deja franjas si su hueco no es 16:9. El iframe se pone
@@ -3578,14 +3580,14 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <div class="disp-row">
             <select id="dispSs" aria-label="Protector de pantalla">
               <option value="none">(Ninguno)</option>
-              <option value="admira" selected>Admira volando</option>
+              <option value="admira">Admira volando</option>
               <option value="stars">Volando por el espacio</option>
               <option value="mystify">Mystify</option>
               <option value="bounce">Logotipo de Admira</option>
               <option value="mediaplayer">Admira Media Player</option>
               <option value="winamp">Winamp</option>
               <option value="admiratv">Player de admira.tv</option>
-              <option value="hashtag">Playlist por #hashtag</option>
+              <option value="hashtag" selected>Playlist por #hashtag</option>
               <option value="leyenda-jobs">Leyenda · Steve Jobs</option>
               <option value="leyenda-wozniak">Leyenda · Steve Wozniak</option>
               <option value="leyenda-buffett">Leyenda · Warren Buffett</option>
@@ -4165,7 +4167,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
-  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><div id="ssPlEmpty"></div><div id="ssPlBadge"></div></div>
+  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlEmpty"></div><div id="ssPlBadge"></div><div class="ss-tv-tapa"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -14378,7 +14380,8 @@ function ssHtRenderChips(){
   var actual=SS_HT.hashtag||ssHashtagActual();
   box.innerHTML=top.map(function(h){
     var on=h.tag===actual?' on':'';
-    return '<button type="button" class="disp-ht-chip'+on+'" data-ht="'+ssHtEsc(h.tag)+'" title="'+h.total+' piezas ('+h.videos+' vídeos, '+h.imagenes+' imágenes)">'+ssHtEsc(h.label)+' ('+h.total+')</button>';
+    var det=[]; if(h.interactivos) det.push(h.interactivos+' interactivos'); if(h.videos) det.push(h.videos+' vídeos'); if(h.imagenes) det.push(h.imagenes+' imágenes');
+    return '<button type="button" class="disp-ht-chip'+on+'" data-ht="'+ssHtEsc(h.tag)+'" title="'+h.total+' piezas'+(det.length?' ('+det.join(', ')+')':'')+'">'+ssHtEsc(h.label)+' ('+h.total+')</button>';
   }).join('');
 }
 function ssHtRenderPlaylist(){
@@ -14406,9 +14409,13 @@ function ssHtRenderPlaylist(){
     return;
   }
   var extra=pl.totalDisponible>pl.total?' (de '+pl.totalDisponible+')':'';
-  meta.textContent='Playlist automática '+pl.label+' · '+pl.total+' piezas'+extra+' ('+pl.videos+' vídeos, '+pl.imagenes+' imágenes)';
+  var partes=[];
+  if(pl.interactivos) partes.push(pl.interactivos+' interactivos');
+  if(pl.videos) partes.push(pl.videos+' vídeos');
+  if(pl.imagenes) partes.push(pl.imagenes+' imágenes');
+  meta.textContent='Playlist automática '+pl.label+' · '+pl.total+' piezas'+extra+(partes.length?' ('+partes.join(', ')+')':'');
   list.innerHTML=pl.items.slice(0,30).map(function(it,idx){
-    var ico=it.tipo==='video'?'🎬':'🖼';
+    var ico=it.tipo==='interactive'?'✨':(it.tipo==='video'?'🎬':'🖼');
     var dur=it.duracion?(it.duracion+'s'):'';
     return '<div class="disp-pl-item"><span>'+ico+'</span><span class="pl-t">'+(idx+1)+'. '+ssHtEsc(it.titulo)+'</span><span class="pl-d">'+ssHtEsc(dur)+'</span></div>';
   }).join('');
@@ -14469,13 +14476,14 @@ function ssHtCargarPlaylist(tag){
   });
 }
 function ssPlMostrarItem(idx){
-  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge');
+  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge');
   if(!box||!SS.on||SS.kind!=='hashtag') return;
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
   var pl=SS_HT.playlist, items=(pl&&Array.isArray(pl.items))?pl.items:[];
   if(!items.length){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    if(fr){ fr.src='about:blank'; fr.style.display='none'; }
     if(emp){ emp.style.display='block'; emp.textContent=pl&&pl.label?('Sin contenidos reproducibles para '+pl.label):'Elige un hashtag en Propiedades de Pantalla → Protector de pantalla'; }
     if(badge){ badge.textContent=pl&&pl.label?(pl.label+' · 0 piezas'):'Playlist por #hashtag'; }
     return;
@@ -14487,8 +14495,18 @@ function ssPlMostrarItem(idx){
     var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
     badge.textContent=rol+(pl.label||('#'+SS_HT.hashtag))+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · ←/→';
   }
-  if(it.tipo==='image'){
+  if(it.tipo==='interactive'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
+    if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    if(fr){
+      fr.src=it.url;
+      fr.style.display='block';
+    }
+    var segInt=Math.max(10,Number(it.duracion)||25);
+    SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, segInt*1000);
+  } else if(it.tipo==='image'){
+    if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
+    if(fr){ fr.src='about:blank'; fr.style.display='none'; }
     if(img){
       img.onload=function(){};
       img.onerror=function(){ if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
@@ -14499,6 +14517,7 @@ function ssPlMostrarItem(idx){
     SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, seg*1000);
   } else {
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    if(fr){ fr.src='about:blank'; fr.style.display='none'; }
     if(vid){
       vid.onended=function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); };
       vid.onerror=function(){ if(SS.on&&SS.kind==='hashtag'&&items.length>1) SS_HT.timer=setTimeout(function(){ ssPlMostrarItem(SS_HT.idx+1); },600); };
@@ -14518,7 +14537,7 @@ function ssStartHashtag(){
   var box=qs('#ssPlaylist'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge'); if(!box) return;
   SS.playlist=true;
   box.style.display='block';
-  var tag=ssHashtagActual()||'__todos__';
+  var tag=ssHashtagActual()||'admiraDirector';
   if(SS_HT.playlist && SS_HT.hashtag===tag && Array.isArray(SS_HT.playlist.items)){
     ssPlMostrarItem(0);
     return;
@@ -14531,9 +14550,10 @@ function ssStartHashtag(){
 }
 function ssStopHashtag(){
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
-  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), emp=qs('#ssPlEmpty');
+  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty');
   if(vid){ vid.onended=null; vid.onerror=null; try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
   if(img){ img.onerror=null; img.removeAttribute('src'); img.style.display='none'; }
+  if(fr){ fr.src='about:blank'; fr.style.display='none'; }
   if(emp) emp.style.display='none';
   if(box) box.style.display='none';
   SS.playlist=false;
@@ -20809,8 +20829,8 @@ window.__win95WM={
   window.Win95ProtectorLey = Win95ProtectorLey;
 </script>
 <script type="module">
-  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-hashtag';
-  import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-hashtag';
+  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-admiradirector';
+  import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-admiradirector';
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */

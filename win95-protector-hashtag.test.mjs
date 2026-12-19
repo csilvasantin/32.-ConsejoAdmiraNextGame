@@ -11,8 +11,11 @@ import {
   filtrarCatalogoPorUsuario,
   listarHashtags,
   construirPlaylist,
+  HASHTAG_DIRECTOR,
+  normalizarXperienciasAinimation,
+  combinarCatalogos,
 } from './win95-protector-hashtag-lib.mjs';
-import { SAVERS, normalizarSs, urlProtectorTv } from './win95-pantalla-lib.mjs';
+import { SAVERS, SS_DEFAULT_HASHTAG, normalizarSs, leerSs, guardarSs, urlProtectorTv } from './win95-pantalla-lib.mjs';
 import { onRequestGet, vaciarCachesProtectorHashtags } from './functions/api/win95/protector-hashtags.js';
 import { emitir } from './functions/_puerta.js';
 
@@ -204,9 +207,78 @@ test('win95-pantalla-lib y windows95/index.html integran el protector por #hasht
   assert.match(urlProtectorTv('macstudio', null, '#starbucks'), /tag=starbucks/);
 
   const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('<option value="hashtag">Playlist por #hashtag</option>'));
+  assert.ok(html.includes('<option value="hashtag" selected>Playlist por #hashtag</option>'));
   assert.ok(html.includes('id="dispSsHashtag"'));
   assert.ok(html.includes('id="dispSsPlaylistList"'));
   assert.ok(html.includes('id="ssPlaylist"'));
   assert.ok(html.includes('/api/win95/protector-hashtags'));
+});
+
+test('#admiraDirector reúne los interactivos de ainimation.studio y del Stock y sale destacado', () => {
+  const ainim = normalizarXperienciasAinimation({
+    xperiencias: [
+      { slug: 'kiosko-pedido', title: 'Quiosco de pedido', url: 'https://www.ainimation.studio/xperiencias/kiosko-pedido/' },
+      { slug: 'admira-en-3-pasos', title: 'Admira en 3 pasos', url: 'https://www.ainimation.studio/xperiencias/admira-en-3-pasos/' },
+    ],
+  });
+  const stockConInter = [
+    ...STOCK_MUESTRA,
+    {
+      id: 'xp-dup', num: 623, type: 'interactive', source: 'ainimation',
+      title: 'Admira en 3 pasos', tags: ['interactivo'],
+      url: 'https://www.ainimation.studio/xperiencias/admira-en-3-pasos/',
+      mime: 'text/html', ext: 'html',
+    },
+    {
+      id: 'sbux-inter', num: 1512, type: 'interactive', motor: 'html',
+      title: 'Starbucks · Tu café está preparado', tags: ['starbucks', 'alsea', 'interactivo'],
+      url: 'https://stock.admira.store/stock/sbux-inter/asset.bin',
+      mime: 'text/html', ext: 'bin',
+    },
+  ];
+  const combinado = combinarCatalogos(stockConInter, ainim);
+
+  // SuperUsuario ve las 2 Xperiencias de ainimation.studio (deduplicadas) + el interactivo de Stock = 3
+  const perfilSuper = resolverAccesoUsuario({ email: 'super@admira.com', superusers: ['super@admira.com'] });
+  const tagsSuper = listarHashtags(combinado, perfilSuper);
+  assert.equal(tagsSuper[0].tag, HASHTAG_DIRECTOR);
+  assert.equal(tagsSuper[0].label, '#admiraDirector');
+  assert.equal(tagsSuper[0].interactivos, 3);
+
+  const plSuper = construirPlaylist(combinado, '#admiradirector', perfilSuper);
+  assert.equal(plSuper.hashtag, 'admiraDirector');
+  assert.equal(plSuper.label, '#admiraDirector');
+  assert.equal(plSuper.total, 3);
+  assert.equal(plSuper.interactivos, 3);
+  assert.equal(plSuper.items[0].tipo, 'interactive');
+
+  // Usuario estándar de PortAventura ve los interactivos públicos de ainimation.studio, pero NO el interactivo privado de Starbucks
+  const perfilPa = resolverAccesoUsuario({ email: 'visita@portaventura.es', superusers: ['super@admira.com'] });
+  const plPa = construirPlaylist(combinado, 'admiraDirector', perfilPa);
+  assert.equal(plPa.autorizado, true);
+  assert.equal(plPa.total, 2);
+  assert.ok(!plPa.items.some((x) => x.id === 'sbux-inter'));
+});
+
+test('Win95 usa por defecto Playlist por #hashtag con #admiraDirector y respeta elecciones guardadas y Duo', () => {
+  const mem = {};
+  const st = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+
+  // Sin preferencia guardada en Win95 normal → #admiraDirector por defecto
+  const def = leerSs(st, false);
+  assert.equal(def.id, 'hashtag');
+  assert.equal(def.hashtag, SS_DEFAULT_HASHTAG);
+  assert.equal(def.activo, true);
+
+  // Sin preferencia en iPhone Duo → mantiene su regla admiratv 1 min
+  const defDuo = leerSs(st, true);
+  assert.deepEqual(defDuo, { id: 'admiratv', waitMin: 1, activo: true });
+
+  // Si el usuario guarda otra elección, se respeta
+  guardarSs(st, { id: 'stars', waitMin: 7 });
+  assert.deepEqual(leerSs(st, false), { id: 'stars', waitMin: 7, activo: true });
+
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('<option value="hashtag" selected>Playlist por #hashtag</option>'));
+  assert.ok(html.includes('id="ssPlFrame"'));
 });

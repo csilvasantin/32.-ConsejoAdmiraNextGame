@@ -2,20 +2,27 @@
  * Protector de pantalla Win95 · Selector por #hashtag y playlist automática según usuario
  * (Carlos, 19-dic-2026).
  *
- * - Lee el catálogo real del Stock de admira.studio (stock.admira.store/stock/index.json).
+ * - Lee el catálogo real del Stock de admira.studio (stock.admira.store/stock/index.json)
+ *   y el índice oficial de Xperiencias interactivas de ainimation.studio (www.ainimation.studio/xperiencias/index.json).
+ * - Hashtag oficial #admiraDirector: playlist automática de los interactivos de ainimation.studio
+ *   (y piezas interactivas / #admiraDirector del Stock autorizadas para el usuario). Es el protector por defecto de Win95.
  * - Filtra hashtags y piezas según el perfil del usuario:
  *     · SuperUsuario: acceso completo a todos los hashtags y contenidos reproducibles.
- *     · Usuario estándar: solo los hashtags y contenidos correspondientes a su organización/usuario y demos públicas.
+ *     · Usuario estándar: solo los hashtags y contenidos correspondientes a su organización/usuario y demos públicas (incluyendo #admiraDirector).
  *     · Invitado (pase de demostración): solo los contenidos de su demostración/skin y demos públicas.
- * - Al elegir un hashtag construye automáticamente la playlist del protector (vídeos e imágenes válidos en bucle).
  */
 export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
+export const AINIMATION_INDEX = "https://www.ainimation.studio/xperiencias/index.json";
+export const HASHTAG_DIRECTOR = "admiraDirector";
 export const HASHTAG_TODOS = "__todos__";
 export const MAX_PLAYLIST = 60;
 export const MAX_HASHTAGS = 400;
 export const DURACION_IMAGEN_S = 7;
+export const DURACION_INTERACTIVO_S = 25;
 
 const TAGS_PUBLICOS_BASE = Object.freeze([
+  "admiradirector",
+  "ainimation",
   "win95",
   "admira",
   "admiranext",
@@ -25,7 +32,7 @@ const TAGS_PUBLICOS_BASE = Object.freeze([
 ]);
 
 const TAGS_POR_SKIN = Object.freeze({
-  next: ["admira", "admiranext", "win95", "xpaceos"],
+  next: ["admira", "admiranext", "win95", "xpaceos", "admiradirector", "ainimation"],
   "pa-netflix": ["portaventura", "portaventuranext", "netflix", "ferrari", "ferrariland"],
   "pa-sony": ["portaventura", "portaventuranext", "sony", "ferrari", "ferrariland"],
   "pa-universal": ["portaventura", "portaventuranext", "universal", "ferrari", "ferrariland"],
@@ -33,7 +40,7 @@ const TAGS_POR_SKIN = Object.freeze({
 });
 
 const TAGS_POR_DOMINIO = Object.freeze({
-  "admira.com": ["admira", "admiranext", "win95", "xpaceos", "demo-ventiladores"],
+  "admira.com": ["admira", "admiranext", "win95", "xpaceos", "demo-ventiladores", "admiradirector", "ainimation"],
   "portaventura.es": ["portaventura", "portaventuranext", "ferrari", "ferrariland"],
   "portaventuraworld.com": ["portaventura", "portaventuranext", "ferrari", "ferrariland"],
   "alsea.net": ["alsea", "starbucks", "vips", "fosters", "dominos"],
@@ -53,7 +60,10 @@ export function hostOk(hostname) {
     h === "www.admira.tv" ||
     h === "admira.studio" ||
     h === "www.admira.studio" ||
-    /\.admira\.(store|tv|studio)$/.test(h)
+    h === "ainimation.studio" ||
+    h === "www.ainimation.studio" ||
+    /\.admira\.(store|tv|studio)$/.test(h) ||
+    /\.ainimation\.studio$/.test(h)
   );
 }
 
@@ -82,17 +92,18 @@ export function claveHashtag(raw) {
     .toLowerCase();
 }
 
-/** Hashtag limpio para mostrar y guardar (sin # inicial, conservando tildes/guiones legibles). */
+/** Hashtag limpio para mostrar y guardar (sin # inicial; conserva #admiraDirector con su capitalización oficial). */
 export function normalizarHashtag(raw) {
   const s = String(raw == null ? "" : raw).trim();
   if (!s) return "";
   if (s === HASHTAG_TODOS || s.toLowerCase() === "todos" || s === "*") return HASHTAG_TODOS;
   const limpio = s.replace(/^#+/, "").trim().replace(/[\r\n\t]+/g, " ").slice(0, 64);
   if (!limpio) return "";
+  if (limpio.toLowerCase() === "admiradirector") return HASHTAG_DIRECTOR;
   return limpio.toLowerCase();
 }
 
-/** Tipo visual reproducible: "video" | "image" | "". */
+/** Tipo visual reproducible: "video" | "image" | "interactive" | "". */
 export function tipoVisual(item) {
   if (!item || typeof item !== "object") return "";
   const url = urlPublica(item.url);
@@ -102,8 +113,10 @@ export function tipoVisual(item) {
   const ext = String(item.ext || "").toLowerCase();
   if (t === "video" || mime.startsWith("video/") || /^(mp4|webm|mov|m4v)$/.test(ext)) return "video";
   if (t === "image" || mime.startsWith("image/") || /^(png|jpe?g|webp|gif)$/.test(ext)) return "image";
+  if (t === "interactive" || t === "interactivo" || mime === "text/html" || ext === "html" || ext === "htm") return "interactive";
   if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(url)) return "video";
   if (/\.(png|jpe?g|webp|gif)(\?|$)/i.test(url)) return "image";
+  if (/ainimation\.studio\/xperiencias\//i.test(url) || /\.(html|htm)(\?|$)/i.test(url)) return "interactive";
   return "";
 }
 
@@ -111,6 +124,83 @@ export function esPiezaReproducible(item) {
   if (!tipoVisual(item)) return false;
   if (item && item.validacion && item.validacion.ok === false) return false;
   return true;
+}
+
+/** ¿Esta pieza pertenece a la playlist oficial #admiraDirector (interactivos de ainimation.studio / Admira Director)? */
+export function esPiezaAdmiraDirector(item) {
+  if (!esPiezaReproducible(item)) return false;
+  const tipo = tipoVisual(item);
+  const src = String((item && item.source) || "").toLowerCase();
+  const motor = String((item && item.motor) || "").toLowerCase();
+  const url = String((item && item.url) || "").toLowerCase();
+  if (tipo === "interactive") return true;
+  if (src === "ainimation" || url.includes("ainimation.studio/xperiencias/") || motor.includes("ainimation")) return true;
+  return false;
+}
+
+/** Convierte el índice JSON de www.ainimation.studio/xperiencias/index.json en piezas reproducibles. */
+export function normalizarXperienciasAinimation(data) {
+  const arr = Array.isArray(data)
+    ? data
+    : Array.isArray(data && data.xperiencias)
+    ? data.xperiencias
+    : [];
+  const out = [];
+  for (let i = 0; i < arr.length; i++) {
+    const x = arr[i];
+    if (!x || typeof x !== "object") continue;
+    const slug = String(x.slug || "").trim();
+    const rawUrl = x.url || (slug ? `https://www.ainimation.studio/xperiencias/${slug}/` : "");
+    const url = urlPublica(rawUrl);
+    if (!url) continue;
+    const title = String(x.title || x.titulo || x.nombre || slug || "Xperiencia ainimation.studio").trim();
+    const blurb = String(x.blurb || x.descripcion || "").trim();
+    const dur = Number(x.duracion || x.duration);
+    out.push({
+      id: "ainimation-" + (slug || String(i + 1)),
+      num: 900000 - i,
+      type: "interactive",
+      source: "ainimation",
+      motor: "AInimation Studio",
+      title,
+      comment: blurb,
+      url,
+      mime: "text/html",
+      ext: "html",
+      duracion: Number.isFinite(dur) && dur >= 10 ? Math.round(dur) : DURACION_INTERACTIVO_S,
+      tags: [HASHTAG_DIRECTOR, "ainimation", "interactivo", "xperiencia"],
+    });
+  }
+  return out;
+}
+
+function canonUrl(u) {
+  return String(u || "").trim().replace(/\?.*$/, "").replace(/\/+$/, "").toLowerCase();
+}
+
+/**
+ * Combina las Xperiencias oficiales de ainimation.studio con el catálogo de Stock,
+ * deduplicando por URL para no repetir piezas publicadas en ambos sitios.
+ */
+export function combinarCatalogos(stockItems, ainimationItems) {
+  const out = [];
+  const vistos = new Set();
+  const push = (it) => {
+    if (!it || typeof it !== "object") return;
+    const u = urlPublica(it.url);
+    if (!u) return;
+    const k = canonUrl(u);
+    if (vistos.has(k)) return;
+    vistos.add(k);
+    out.push(it);
+  };
+  if (Array.isArray(ainimationItems)) {
+    for (const it of ainimationItems) push(it);
+  }
+  if (Array.isArray(stockItems)) {
+    for (const it of stockItems) push(it);
+  }
+  return out;
 }
 
 /** Lista de hashtags únicos de una pieza (de item.tags y #etiquetas en título/comentario). */
@@ -133,6 +223,15 @@ export function hashtagsDeItem(item) {
     add(m[1]);
   }
   return out;
+}
+
+/** Hashtags efectivos de una pieza ya autorizada (añade #admiraDirector a los interactivos). */
+function hashtagsEfectivos(item) {
+  const base = hashtagsDeItem(item);
+  if (esPiezaAdmiraDirector(item) && !base.some((t) => claveHashtag(t) === "admiradirector")) {
+    return [HASHTAG_DIRECTOR, ...base];
+  }
+  return base;
 }
 
 /**
@@ -175,7 +274,6 @@ export function resolverAccesoUsuario({
     };
   }
 
-  // Usuario estándar autenticado (no SuperUsuario)
   const permitidos = new Set(TAGS_PUBLICOS_BASE);
   let usuarioClave = "";
   if (e.includes("@")) {
@@ -210,6 +308,7 @@ export function itemPermitidoParaUsuario(item, perfil) {
   if (!perfil || perfil.esSuperUsuario) return true;
   const permitidos = new Set((perfil.tagsPermitidos || []).map(claveHashtag).filter(Boolean));
   if (!permitidos.size) return false;
+  // Usa los hashtags explícitos del ítem (no añade #admiraDirector antes de comprobar permisos de cliente).
   const tagsItem = hashtagsDeItem(item).map(claveHashtag);
   for (const t of tagsItem) {
     if (permitidos.has(t)) return true;
@@ -238,6 +337,7 @@ function ordenPieza(a, b) {
 function duracionPieza(item, tipo) {
   const d = Number(item && (item.duracion || (item.validacion && item.validacion.duracion)));
   if (Number.isFinite(d) && d > 0) return Math.round(d);
+  if (tipo === "interactive") return DURACION_INTERACTIVO_S;
   return tipo === "image" ? DURACION_IMAGEN_S : 0;
 }
 
@@ -248,7 +348,8 @@ function posterDe(item, tipo, url) {
 }
 
 /**
- * Lista los hashtags disponibles para el usuario ordenados por número de piezas reproducibles.
+ * Lista los hashtags disponibles para el usuario.
+ * #admiraDirector aparece siempre destacado en primer lugar cuando el usuario tiene interactivos visibles.
  */
 export function listarHashtags(items, perfil, { limite = MAX_HASHTAGS } = {}) {
   const visibles = filtrarCatalogoPorUsuario(items, perfil);
@@ -262,24 +363,38 @@ export function listarHashtags(items, perfil, { limite = MAX_HASHTAGS } = {}) {
     const tipo = tipoVisual(it);
     const url = urlPublica(it.url);
     const thumb = posterDe(it, tipo, url);
-    for (const tag of hashtagsDeItem(it)) {
+    for (const tag of hashtagsEfectivos(it)) {
       const clave = claveHashtag(tag);
       if (!clave) continue;
       if (permitidosSet && !permitidosSet.has(clave)) continue;
       let acc = mapa.get(clave);
       if (!acc) {
-        acc = { tag, clave, label: "#" + tag, total: 0, videos: 0, imagenes: 0, thumb: thumb || "" };
+        acc = {
+          tag,
+          clave,
+          label: "#" + tag,
+          total: 0,
+          videos: 0,
+          imagenes: 0,
+          interactivos: 0,
+          thumb: thumb || "",
+          destacado: clave === "admiradirector",
+        };
         mapa.set(clave, acc);
       }
       acc.total += 1;
       if (tipo === "video") acc.videos += 1;
       else if (tipo === "image") acc.imagenes += 1;
+      else if (tipo === "interactive") acc.interactivos += 1;
       if (!acc.thumb && thumb) acc.thumb = thumb;
     }
   }
 
   return [...mapa.values()]
-    .sort((a, b) => b.total - a.total || a.tag.localeCompare(b.tag, "es"))
+    .sort((a, b) => {
+      if (a.destacado !== b.destacado) return a.destacado ? -1 : 1;
+      return b.total - a.total || a.tag.localeCompare(b.tag, "es");
+    })
     .slice(0, Math.max(1, Number(limite) || MAX_HASHTAGS))
     .map(({ clave, ...rest }) => rest);
 }
@@ -298,7 +413,6 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
   if (esTodos) {
     filtrados = visibles.slice();
   } else {
-    // Si un usuario no-SuperUsuario pide un hashtag fuera de su alcance, devuelve playlist vacía.
     if (perfil && !perfil.esSuperUsuario && Array.isArray(perfil.tagsPermitidos)) {
       const permitidosSet = new Set(perfil.tagsPermitidos.map(claveHashtag).filter(Boolean));
       if (!permitidosSet.has(clave)) {
@@ -309,13 +423,14 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
           totalDisponible: 0,
           videos: 0,
           imagenes: 0,
+          interactivos: 0,
           duracionTotal: 0,
           autorizado: false,
           items: [],
         };
       }
     }
-    filtrados = visibles.filter((it) => hashtagsDeItem(it).some((t) => claveHashtag(t) === clave));
+    filtrados = visibles.filter((it) => hashtagsEfectivos(it).some((t) => claveHashtag(t) === clave));
   }
 
   filtrados.sort(ordenPieza);
@@ -325,18 +440,21 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
   const out = [];
   let videos = 0;
   let imagenes = 0;
+  let interactivos = 0;
   let duracionTotal = 0;
 
   for (const it of filtrados) {
     const url = urlPublica(it.url);
     const id = String(it.id || url);
-    if (!url || vistos.has(id) || vistos.has(url)) continue;
+    const cUrl = canonUrl(url);
+    if (!url || vistos.has(id) || vistos.has(cUrl)) continue;
     vistos.add(id);
-    vistos.add(url);
+    vistos.add(cUrl);
     const tipo = tipoVisual(it);
     const duracion = duracionPieza(it, tipo);
     if (tipo === "video") videos += 1;
     else if (tipo === "image") imagenes += 1;
+    else if (tipo === "interactive") interactivos += 1;
     duracionTotal += duracion;
     out.push({
       id,
@@ -346,7 +464,7 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
       url,
       poster: posterDe(it, tipo, url),
       duracion,
-      hashtags: hashtagsDeItem(it).slice(0, 12),
+      hashtags: hashtagsEfectivos(it).slice(0, 12),
     });
     if (out.length >= tope) break;
   }
@@ -358,6 +476,7 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
     totalDisponible: filtrados.length,
     videos,
     imagenes,
+    interactivos,
     duracionTotal,
     autorizado: true,
     items: out,

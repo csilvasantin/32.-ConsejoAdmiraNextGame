@@ -1,63 +1,29 @@
-name: XpaceOS 951 · publicación única y verificación
+name: XpaceOS 951 · comprobación de la URL pública
 on:
   push:
     branches: ['release/xpaceos-951-8ea366af']
     paths: ['.github/workflows/xpaceos-release-951.yml']
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  publicar:
-    if: github.repository == 'csilvasantin/32.-ConsejoAdmiraNextGame' && github.actor == 'csilvasantin' && github.event.before == '8ea366af1f05b1d2ab11e8b45904ca0faca9ee5c' && github.run_attempt == 1
+  comprobar:
+    if: github.repository == 'csilvasantin/32.-ConsejoAdmiraNextGame' && github.event.before == '72ebb621ad1f9fd77b5eda3419a5d265611f8a62'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    env:
-      RELEASE: '8ea366af1f05b1d2ab11e8b45904ca0faca9ee5c'
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ env.RELEASE }}
-          persist-credentials: false
-          fetch-depth: 50
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: '22'
-      - name: Comprobar la revisión de producción y la de main
-        id: estado
+      - name: Comprobar la versión y el acceso de XpaceOS sin sesión
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$RELEASE"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$RELEASE"
-          curl -fsS --retry 2 --max-time 15 -A "Mozilla/5.0" "https://www.admira.live/version.json?_v=$RELEASE" > "$RUNNER_TEMP/actual.json"
-          actual="$(jq -er '.gitFull // .git' "$RUNNER_TEMP/actual.json")"
-          [[ "$actual" =~ ^[0-9a-f]{40}$ ]]
-          echo "Revisión en www.admira.live: $actual"
-          git merge-base --is-ancestor "$actual" "$RELEASE"
-          if [[ "$actual" != "$RELEASE" ]]; then echo "publicar=si" >> "$GITHUB_OUTPUT"; fi
-      - name: Publicar el commit probado con deploy.sh
-        if: steps.estado.outputs.publicar == 'si'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIRA_RELEASE_AGENT: Trinity
-          ADMIRA_RELEASE_MACHINE: GitHubActions
-        run: |
-          set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::error::Cloudflare Pages no está configurado para publicar desde Actions en este repositorio."
-            exit 1
-          fi
-          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then unset CLOUDFLARE_ACCOUNT_ID; fi
-          bash ./deploy.sh > "$RUNNER_TEMP/pages.log" 2>&1 || {
-            echo "El script no completó la validación con sesión. Se comprobará la versión pública."
-          }
-      - name: Verificar el sello en admira.live
-        run: |
-          set -euo pipefail
-          for i in {1..18}; do
-            if curl -fsS --max-time 12 -A "Mozilla/5.0" "https://www.admira.live/version.json?_v=$RELEASE-$i" | jq -er --arg sha "$RELEASE" 'select((.gitFull // .git) == $sha) | .version | select(test("^v[.][0-9.:r]+$"))'; then
-              echo "Verificada la publicación de $RELEASE"
-              exit 0
-            fi
-            sleep 5
+          base=https://www.admira.live
+          curl -fsS --max-time 20 -A "Mozilla/5.0" "$base/version.json?_v=8ea366af" | jq -e '(.gitFull // .git) == "8ea366af1f05b1d2ab11e8b45904ca0faca9ee5c" and .dirty == false'
+          codigo=$(curl -sS --max-time 20 -A "Mozilla/5.0" -H 'Accept: text/html' -w '%{http_code}' -o acceso.html "$base/windows95/?_v=8ea366af&crt=0&abrir=xpaceos&monitores=macstudio&live=1")
+          echo "XpaceOS · HTTP $codigo"
+          test "$codigo" = 401
+          grep -q 'window.ADMIRA_PUERTA=1' acceso.html
+          recurso=$(grep -oE '/auth-gate[.]js[?]v=puerta-[A-Za-z0-9]+' acceso.html | head -1)
+          curl -fsS --max-time 20 -A "Mozilla/5.0" "$base$recurso" -o acceso.js
+          node --check acceso.js
+          for modulo in ui mando; do
+            codigo=$(curl -sS --max-time 20 -A "Mozilla/5.0" -w '%{http_code}' -o /dev/null "$base/win95-xpaceos-$modulo.mjs?v=20261219-rotar1")
+            echo "Módulo $modulo sin sesión · HTTP $codigo"
+            test "$codigo" = 401
           done
-          exit 1

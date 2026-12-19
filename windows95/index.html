@@ -14553,6 +14553,9 @@ function ssPlMostrarItem(idx){
   if(!box||!SS.on||SS.kind!=='hashtag') return;
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
   clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
+  SS_HT.itemTok=(SS_HT.itemTok||0)+1;
+  var myTok=SS_HT.itemTok;
+  ssPlRevocarBlob();
   var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
   if(!items.length){
     ssPlLoaderHide();
@@ -14569,13 +14572,11 @@ function ssPlMostrarItem(idx){
   var it=items[SS_HT.idx];
   var labelTag=pl.label||('#'+SS_HT.hashtag);
   var mostrarProgreso=!SS_HT.loadDone;
+  SS_HT.origenTxt='';
   ssTactil('#ssPlaylist','#ssPlFrame',it.tipo==='interactive');
-  if(badge){
-    var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
-    var atajos=it.tipo==='interactive'?'Esc salir · H menú · ←/→':'H menú · ←/→';
-    badge.textContent=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · '+atajos;
-  }
+  ssPlPintarBadge('');
   function completarCarga(){
+    if(myTok!==SS_HT.itemTok) return;
     SS_HT.loadDone=true;
     clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
     if(mostrarProgreso){
@@ -14585,20 +14586,34 @@ function ssPlMostrarItem(idx){
       ssPlLoaderHide();
     }
   }
+  function lanzarPredescarga(){
+    var mc=ssPlCache();
+    if(!mc||typeof mc.predescargarPlaylist!=='function'||SS.demoDirector) return;
+    mc.predescargarPlaylist(items, SS_HT.idx, {
+      onEstado:function(st){
+        if(!SS.on||SS.kind!=='hashtag') return;
+        SS_HT.discoEn=st.enDisco||0;
+        SS_HT.discoTotal=st.totalCacheables||0;
+        ssPlPintarBadge();
+      }
+    });
+  }
   if(mostrarProgreso){
     var tipoTxt=it.tipo==='interactive'?'interactivo':(it.tipo==='image'?'imagen':'vídeo');
     ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Cargando '+tipoTxt+'…',30);
-    SS_HT.loadTick=setInterval(function(){
-      if(!SS.on||SS.kind!=='hashtag'||SS_HT.loadDone){ clearInterval(SS_HT.loadTick); SS_HT.loadTick=0; return; }
-      if(SS_HT.loadPct<88) ssPlLoaderShow(null,null,null,SS_HT.loadPct+7);
-    },260);
+    if(it.tipo==='interactive'){
+      SS_HT.loadTick=setInterval(function(){
+        if(!SS.on||SS.kind!=='hashtag'||SS_HT.loadDone||myTok!==SS_HT.itemTok){ clearInterval(SS_HT.loadTick); SS_HT.loadTick=0; return; }
+        if(SS_HT.loadPct<88) ssPlLoaderShow(null,null,null,SS_HT.loadPct+7);
+      },260);
+    }
   }
   if(it.tipo==='interactive'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
     if(fr){
       var finInt=false;
-      var listoInt=function(){ if(finInt) return; finInt=true; completarCarga(); };
+      var listoInt=function(){ if(finInt||myTok!==SS_HT.itemTok) return; finInt=true; completarCarga(); lanzarPredescarga(); };
       fr.onload=null;
       fr.style.display='block';
       fr.style.visibility='visible';
@@ -14615,39 +14630,85 @@ function ssPlMostrarItem(idx){
   } else if(it.tipo==='image'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(fr){ fr.onload=null; fr.src='about:blank'; fr.style.display='none'; }
-    if(img){
-      img.onload=function(){ completarCarga(); };
-      img.onerror=function(){ ssPlLoaderHide(); if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
-      img.src=it.url;
-      img.style.display='block';
+    var mostrarImgUrl=function(srcUrl, origen){
+      if(myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag'){ if(origen==='disco'||origen==='descargado'){ var mc0=ssPlCache(); if(mc0) mc0.revocarBlob(srcUrl); } return; }
+      if(origen==='disco'||origen==='descargado') SS_HT.blobUrl=srcUrl;
+      SS_HT.origenTxt=(origen==='disco'||origen==='descargado')?'En disco':'En red';
+      ssPlPintarBadge();
+      if(img){
+        img.onload=function(){ completarCarga(); lanzarPredescarga(); };
+        img.onerror=function(){ ssPlLoaderHide(); if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
+        img.src=srcUrl;
+        img.style.display='block';
+      }
+      var seg=Math.max(4,Number(it.duracion)||7);
+      SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, seg*1000);
+    };
+    var mcImg=ssPlCache();
+    if(mcImg&&typeof mcImg.obtenerMedia==='function'){
+      var urlsActImg=items.filter(function(x){ return x&&(x.tipo==='video'||x.tipo==='image'); }).map(function(x){ return x.url; });
+      mcImg.obtenerMedia(it.url,{
+        tipo:'image',
+        urlsActivas:urlsActImg,
+        onProgress:function(p){
+          if(myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag') return;
+          var pct=p.pct>0?Math.max(10,p.pct):45;
+          var det='Descargando a disco · '+p.textoTamano;
+          if(mostrarProgreso) ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,det,pct);
+          ssPlPintarBadge('Descargando '+(p.pct>0?p.pct+'% ':'')+p.textoTamano);
+        }
+      }).then(function(r){ mostrarImgUrl(r.url, r.origen); });
+    } else {
+      mostrarImgUrl(it.url, 'red');
     }
-    var seg=Math.max(4,Number(it.duracion)||7);
-    SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, seg*1000);
   } else {
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
     if(fr){ fr.onload=null; fr.src='about:blank'; fr.style.display='none'; }
-    if(vid){
-      var finVid=false;
-      var listoVid=function(){ if(finVid) return; finVid=true; completarCarga(); };
-      vid.onloadedmetadata=function(){ if(mostrarProgreso&&!finVid) ssPlLoaderShow(null,null,'Preparando vídeo…',Math.max(SS_HT.loadPct,58)); };
-      vid.onprogress=function(){
-        if(!mostrarProgreso||finVid) return;
-        try{
-          if(vid.duration>0 && vid.buffered && vid.buffered.length){
-            var pct=Math.min(95,30+Math.round((vid.buffered.end(vid.buffered.length-1)/vid.duration)*65));
-            ssPlLoaderShow(null,null,'Descargando vídeo…',Math.max(SS_HT.loadPct,pct));
-          }
-        }catch(_){}
-      };
-      vid.oncanplay=listoVid;
-      vid.onplaying=listoVid;
-      vid.onended=function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); };
-      vid.onerror=function(){ ssPlLoaderHide(); if(SS.on&&SS.kind==='hashtag'&&items.length>1) SS_HT.timer=setTimeout(function(){ ssPlMostrarItem(SS_HT.idx+1); },600); };
-      vid.poster=it.poster||'';
-      vid.src=it.url;
-      vid.muted=true;
-      vid.style.display='block';
-      try{ var p=vid.play(); if(p&&typeof p.catch==='function') p.catch(function(){}); }catch(_){}
+    var mostrarVidUrl=function(srcUrl, origen){
+      if(myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag'){ if(origen==='disco'||origen==='descargado'){ var mc0=ssPlCache(); if(mc0) mc0.revocarBlob(srcUrl); } return; }
+      if(origen==='disco'||origen==='descargado') SS_HT.blobUrl=srcUrl;
+      SS_HT.origenTxt=(origen==='disco'||origen==='descargado')?'En disco':'En red';
+      ssPlPintarBadge();
+      if(vid){
+        var finVid=false;
+        var listoVid=function(){ if(finVid||myTok!==SS_HT.itemTok) return; finVid=true; completarCarga(); lanzarPredescarga(); };
+        vid.onloadedmetadata=function(){ if(mostrarProgreso&&!finVid) ssPlLoaderShow(null,null,'Preparando vídeo…',Math.max(SS_HT.loadPct,85)); };
+        vid.onprogress=function(){
+          if(!mostrarProgreso||finVid||origen==='disco'||origen==='descargado') return;
+          try{
+            if(vid.duration>0 && vid.buffered && vid.buffered.length){
+              var pct=Math.min(95,30+Math.round((vid.buffered.end(vid.buffered.length-1)/vid.duration)*65));
+              ssPlLoaderShow(null,null,'Descargando vídeo…',Math.max(SS_HT.loadPct,pct));
+            }
+          }catch(_){}
+        };
+        vid.oncanplay=listoVid;
+        vid.onplaying=listoVid;
+        vid.onended=function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); };
+        vid.onerror=function(){ ssPlLoaderHide(); if(SS.on&&SS.kind==='hashtag'&&items.length>1) SS_HT.timer=setTimeout(function(){ ssPlMostrarItem(SS_HT.idx+1); },600); };
+        vid.poster=it.poster||'';
+        vid.src=srcUrl;
+        vid.muted=true;
+        vid.style.display='block';
+        try{ var p=vid.play(); if(p&&typeof p.catch==='function') p.catch(function(){}); }catch(_){}
+      }
+    };
+    var mcVid=ssPlCache();
+    if(mcVid&&typeof mcVid.obtenerMedia==='function'){
+      var urlsActVid=items.filter(function(x){ return x&&(x.tipo==='video'||x.tipo==='image'); }).map(function(x){ return x.url; });
+      mcVid.obtenerMedia(it.url,{
+        tipo:'video',
+        urlsActivas:urlsActVid,
+        onProgress:function(p){
+          if(myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag') return;
+          var pct=p.pct>0?Math.max(10,p.pct):45;
+          var det='Descargando a disco · '+p.textoTamano;
+          if(mostrarProgreso) ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,det,pct);
+          ssPlPintarBadge('Descargando '+(p.pct>0?p.pct+'% ':'')+p.textoTamano);
+        }
+      }).then(function(r){ mostrarVidUrl(r.url, r.origen); });
+    } else {
+      mostrarVidUrl(it.url, 'red');
     }
   }
 }
@@ -14655,10 +14716,18 @@ function ssPlSaltar(delta){
   if(!SS.on||SS.kind!=='hashtag'||SS.demoDirector) return;
   ssPlMostrarItem((SS_HT.idx||0)+delta);
 }
+function ssPlIrA(pos){
+  if(!SS.on||SS.kind!=='hashtag'||SS.demoDirector) return;
+  var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
+  if(!items.length) return;
+  var destino=pos<0?(items.length-1):Math.max(0,Math.min(items.length-1,pos));
+  ssPlMostrarItem(destino);
+}
 function ssStartHashtag(){
   var box=qs('#ssPlaylist'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge'); if(!box) return;
   SS.playlist=true;
   SS_HT.loadDone=false;
+  SS_HT.discoEn=0; SS_HT.discoTotal=0; SS_HT.origenTxt='';
   box.style.display='block';
   if(emp) emp.style.display='none';
   if(SS.demoDirector){ ssPlMostrarItem(0); return; }
@@ -14677,6 +14746,10 @@ function ssStartHashtag(){
 function ssStopHashtag(){
   ssTactil('#ssPlaylist','#ssPlFrame',false);
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  SS_HT.itemTok=(SS_HT.itemTok||0)+1;
+  var mc=ssPlCache();
+  if(mc&&typeof mc.cancelarPredescarga==='function') mc.cancelarPredescarga();
+  ssPlRevocarBlob();
   ssPlLoaderHide();
   SS_HT.loadDone=false;
   var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty');
@@ -14686,6 +14759,26 @@ function ssStopHashtag(){
   if(emp) emp.style.display='none';
   if(box) box.style.display='none';
   SS.playlist=false;
+}
+function ssPlCache(){ return (typeof window!=='undefined'&&window.Win95MediaCache)?window.Win95MediaCache:null; }
+function ssPlRevocarBlob(){
+  if(SS_HT.blobUrl){
+    var mc=ssPlCache();
+    if(mc&&typeof mc.revocarBlob==='function') mc.revocarBlob(SS_HT.blobUrl);
+    else if(typeof URL!=='undefined'&&URL.revokeObjectURL){ try{ URL.revokeObjectURL(SS_HT.blobUrl); }catch(_){} }
+    SS_HT.blobUrl='';
+  }
+}
+function ssPlPintarBadge(estadoOrigen){
+  var badge=qs('#ssPlBadge'); if(!badge) return;
+  var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
+  var it=items[SS_HT.idx]; if(!it) return;
+  var labelTag=pl.label||('#'+SS_HT.hashtag);
+  var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
+  var atajos=it.tipo==='interactive'?'Esc salir · H menú · Ctrl+←/→/↑/↓':'H menú · Ctrl+←/→/↑/↓';
+  var origTxt=estadoOrigen||SS_HT.origenTxt||'';
+  var discoTxt=(SS_HT.discoTotal>0)?(' · disco '+SS_HT.discoEn+'/'+SS_HT.discoTotal):'';
+  badge.textContent=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+(origTxt?' · '+origTxt:'')+discoTxt+' · '+atajos;
 }
 // XpaceOS usa la configuración vigente de este Win95 sin cambiar el protector guardado.
 function ssCanalXpacio(activo){
@@ -20523,7 +20616,12 @@ function onInput(e){
     if(typeof ssToggleHud==='function') ssToggleHud();
     return;
   }
-  if(SS.on&&SS.kind==='hashtag'&&e.type==='keydown'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ ssPlSaltar(e.key==='ArrowRight'?1:-1); return; }
+  if(SS.on&&SS.kind==='hashtag'&&e.type==='keydown'&&e.ctrlKey&&!e.altKey&&!e.metaKey){
+    if(e.key==='ArrowRight'){ ssPlSaltar(1); return; }
+    if(e.key==='ArrowLeft'){ ssPlSaltar(-1); return; }
+    if(e.key==='ArrowUp'){ ssPlIrA(0); return; }
+    if(e.key==='ArrowDown'){ ssPlIrA(-1); return; }
+  }
   if(SS.on&&MODE==='interactive'&&ssTactilActivo()){
     if(e.type==='keydown'&&e.key==='Escape') ssTactilSalir();
     return; // un toque pertenece al interactivo, no despierta el escritorio
@@ -20990,7 +21088,10 @@ window.__win95WM={
 <script type="module">
   import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-admiradirector';
   import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-escala';
+  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20261219-cache';
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
+  window.Win95MediaCacheLib = Win95MediaCacheLib;
+  window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

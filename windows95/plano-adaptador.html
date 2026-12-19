@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>XpaceOS · Plano para el Adaptador</title>
+<style>
+html,body{margin:0;height:100%;background:#008080;font:13px/1.5 Tahoma,"MS Sans Serif",Geneva,sans-serif;color:#111}
+main{max-width:360px;margin:12vh auto 0;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff}
+h1{margin:0;padding:3px 8px;background:#000080;color:#fff;font-size:13px}
+p{margin:14px 12px}a,button{font:inherit;color:#000080}button{color:#111;padding:3px 14px}
+</style>
+<body><main><h1>XpaceOS · Adaptador</h1><p id="texto" role="status">Leyendo el plano de XpaceOS…</p><p id="acciones" hidden></p></main>
+<script type="module">
+// La abre el Adaptador de admira.studio («Traer de XpaceOS»). Lee el plano de este navegador y lo entrega SOLO a
+// admira.studio; no escribe nada ni llama a ningún servidor. Ver win95-xpaceos-adaptador.mjs.
+import { DESTINOS, planoGuardado, enlaceAdaptador } from "/win95-xpaceos-adaptador.mjs?v=20261219-custom1";
+import { leerElegido } from "/win95-xpacio-lib.mjs?v=20261213-xpaceos";
+const texto=document.querySelector("#texto"), acciones=document.querySelector("#acciones");
+const para=new URLSearchParams(location.search).get("para");
+let plano=null;
+try{ plano=planoGuardado(localStorage,leerElegido(localStorage)); }catch(e){}
+const accion=(etiqueta,href)=>{ const a=document.createElement("a"); a.textContent=etiqueta; a.href=href; acciones.append(a); acciones.hidden=false; };
+if(window.opener && DESTINOS.includes(para)){
+  window.opener.postMessage(plano?{tipo:"xpaceos-plano",plano}:{tipo:"xpaceos-plano",error:"vacio"},para);
+  texto.textContent=plano?"Plano enviado al Adaptador. Ya puedes cerrar esta ventana.":"XpaceOS no tiene todavía pantallas en este navegador. Ábrelo y colócalas en su plano.";
+  if(plano) setTimeout(()=>window.close(),400);
+}else if(plano){
+  texto.textContent="Plano listo: "+plano.pantallas.length+" elementos.";
+  accion("Abrir el Adaptador con este plano",enlaceAdaptador(plano));
+}else texto.textContent="XpaceOS no tiene todavía pantallas en este navegador.";
+if(!plano) accion("Abrir XpaceOS","/windows95/");
+</script></body></html>

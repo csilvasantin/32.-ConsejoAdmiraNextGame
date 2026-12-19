@@ -1863,6 +1863,13 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssLey .ley-pie{position:absolute;left:0;right:0;bottom:4%;font-size:12px;color:#9aa4b8;text-align:center}
 #ssLey .ss-tv-tapa,#ssTv .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default}
 #ssLey.oir-zona-cursor .ss-tv-tapa{cursor:pointer}
+/* Director: solo el protector interactivo recibe eventos; el resto conserva el despertar clásico. */
+#ssTv.ss-tactil iframe,#ssPlaylist.ss-tactil iframe{pointer-events:auto}
+#ssTv.ss-tactil .ss-tv-tapa,#ssPlaylist.ss-tactil .ss-tv-tapa{display:none;pointer-events:none}
+.ss-tactil-salir{display:none;position:absolute;top:12px;right:12px;z-index:5;min-height:44px;padding:8px 12px;color:#000;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;font:bold 12px Tahoma,sans-serif;cursor:pointer;touch-action:manipulation}
+.ss-tactil>.ss-tactil-salir{display:block}
+.ss-tactil-salir:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#ssTv.xo-solo-previo .ss-tactil-salir{display:none}
 /* Flechas ◀ ▶ (t31u): estilo Win95; con el ratón encima parpadean y a los 5 s pasan a la leyenda anterior/siguiente. Sin eventos propios: se detectan por geometría. */
 #ssLey .ley-flecha{position:absolute;top:29%;width:72px;height:96px;margin-top:-48px;box-sizing:border-box;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:inset -1px -1px 0 #808080,inset 1px 1px 0 #dfdfdf;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.78;overflow:hidden}
 #ssLey .ley-flecha.izq{left:10px}#ssLey .ley-flecha.der{right:10px}
@@ -4174,8 +4181,8 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
-  <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
-  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlEmpty"></div><div id="ssPlBadge"></div><div class="ss-tv-tapa"></div></div>
+  <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
+  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlEmpty"></div><div id="ssPlBadge"></div><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -14275,6 +14282,29 @@ function buildVolPop(){
 
 /* ---------- protectores de pantalla (Carlos t1478u): elegibles, con espera y vista previa ---------- */
 var SS={on:false,since:0,sprite:null,last:0,ctx:null,st:null,kind:'admira',media:false,amp:false,raf:0};
+/* No es un bloqueo de pantalla: el botón permite salir incluso si el foco está en un iframe externo. */
+function ssTactil(boxId, frameId, activo){
+  var box=qs(boxId), fr=qs(frameId);
+  if(box){ box.classList.toggle('ss-tactil',!!activo); box.setAttribute('aria-hidden',activo?'false':'true'); }
+  if(fr) fr.tabIndex=activo?0:-1;
+}
+function ssTactilActivo(){
+  if(!SS.on) return false;
+  var box=SS.kind==='admiratv'?qs('#ssTv'):SS.kind==='hashtag'?qs('#ssPlaylist'):null;
+  return !!(box&&box.classList.contains('ss-tactil'));
+}
+function ssTactilSalir(){
+  lastInput=now();
+  ssStop();
+}
+/* Prueba explícita de Director. Temporal: no escribe preferencias, Stock ni playlist del player. */
+var SS_DEMO_DIRECTOR={label:'Toca y Elige · prueba Director',items:[{tipo:'interactive',titulo:'Toca y Elige',url:'https://www.ainimation.studio/xperiencias/toca-y-elige/',duracion:25}]};
+function ssStartDemoDirector(){
+  if(SS.on) return;
+  SS.demoDirector=true;
+  ssMostrar('hashtag');
+}
+function ssPlaylistActual(){ return SS.demoDirector?SS_DEMO_DIRECTOR:SS_HT.playlist; }
 function ssSprite(){
   var c=document.createElement('canvas'); c.width=80; c.height=64; var g=c.getContext('2d');
   g.fillStyle='#679243'; g.fillRect(8,0,64,64);
@@ -14487,8 +14517,9 @@ function ssPlMostrarItem(idx){
   var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge');
   if(!box||!SS.on||SS.kind!=='hashtag') return;
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
-  var pl=SS_HT.playlist, items=(pl&&Array.isArray(pl.items))?pl.items:[];
+  var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
   if(!items.length){
+    ssTactil('#ssPlaylist','#ssPlFrame',false);
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
     if(fr){ fr.src='about:blank'; fr.style.display='none'; }
@@ -14499,6 +14530,7 @@ function ssPlMostrarItem(idx){
   if(emp) emp.style.display='none';
   SS_HT.idx=((idx%items.length)+items.length)%items.length;
   var it=items[SS_HT.idx];
+  ssTactil('#ssPlaylist','#ssPlFrame',it.tipo==='interactive');
   if(badge){
     var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
     badge.textContent=rol+(pl.label||('#'+SS_HT.hashtag))+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · ←/→';
@@ -14511,7 +14543,8 @@ function ssPlMostrarItem(idx){
       fr.style.display='block';
     }
     var segInt=Math.max(10,Number(it.duracion)||25);
-    SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, segInt*1000);
+    // La prueba tiene una sola pieza: Director decide su retorno por inactividad, sin recargar el iframe.
+    if(!SS.demoDirector) SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, segInt*1000);
   } else if(it.tipo==='image'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(fr){ fr.src='about:blank'; fr.style.display='none'; }
@@ -14538,13 +14571,14 @@ function ssPlMostrarItem(idx){
   }
 }
 function ssPlSaltar(delta){
-  if(!SS.on||SS.kind!=='hashtag') return;
+  if(!SS.on||SS.kind!=='hashtag'||SS.demoDirector) return;
   ssPlMostrarItem((SS_HT.idx||0)+delta);
 }
 function ssStartHashtag(){
   var box=qs('#ssPlaylist'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge'); if(!box) return;
   SS.playlist=true;
   box.style.display='block';
+  if(SS.demoDirector){ ssPlMostrarItem(0); return; }
   var tag=ssHashtagActual()||'admiraDirector';
   if(SS_HT.playlist && SS_HT.hashtag===tag && Array.isArray(SS_HT.playlist.items)){
     ssPlMostrarItem(0);
@@ -14553,10 +14587,11 @@ function ssStartHashtag(){
   if(emp){ emp.style.display='block'; emp.textContent='Cargando playlist '+(tag==='__todos__'?'de todos los contenidos':'#'+tag)+'…'; }
   if(badge){ badge.textContent=tag==='__todos__'?'Todos los contenidos':'#'+tag; }
   ssHtCargarPlaylist(tag).then(function(){
-    if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(0);
+    if(SS.on&&SS.kind==='hashtag'&&!SS.demoDirector) ssPlMostrarItem(0);
   });
 }
 function ssStopHashtag(){
+  ssTactil('#ssPlaylist','#ssPlFrame',false);
   clearTimeout(SS_HT.timer); SS_HT.timer=0;
   var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), fr=qs('#ssPlFrame'), emp=qs('#ssPlEmpty');
   if(vid){ vid.onended=null; vid.onerror=null; try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
@@ -14581,11 +14616,15 @@ function ssStartTv(){
   var box=qs('#ssTv'), fr=qs('#ssTvFrame'); if(!box||!fr) return;
   // El mismo player sigue corriendo al volver a XpaceOS. No reiniciar su pieza.
   if(!SS.tv){ SS.tv=true; fr.src=ssTvUrl(); }
-  box.classList.toggle('xo-solo-previo', !SS.on || SS.kind!=='admiratv');
+  var visible=SS.on&&SS.kind==='admiratv';
+  box.classList.toggle('xo-solo-previo', !visible);
+  // El Duo conserva su gesto de volver al escritorio; no es el equipo de prueba de Director.
+  ssTactil('#ssTv','#ssTvFrame',visible&&!ssDuo());
   box.style.display='block';
   ssTvAjustar();
 }
 function ssStopTv(){
+  ssTactil('#ssTv','#ssTvFrame',false);
   var box=qs('#ssTv'), fr=qs('#ssTvFrame');
   if(SS.xpTv && box){ box.classList.add('xo-solo-previo'); return; }
   if(box){ box.style.display='none'; box.classList.remove('xo-solo-previo'); }
@@ -14953,6 +14992,7 @@ function ssStop(){
   if(SS.tv) ssStopTv();
   if(SS.playlist) ssStopHashtag();
   if(SS.ley) ssStopLey();
+  SS.demoDirector=false;
   SS.media=false; SS.amp=false;
 }
 function ssFrame(t){
@@ -20330,7 +20370,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -20393,6 +20433,10 @@ function onInput(e){
   }
   lastInput=now();
   if(SS.on&&SS.kind==='hashtag'&&e.type==='keydown'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ ssPlSaltar(e.key==='ArrowRight'?1:-1); return; }
+  if(SS.on&&MODE==='interactive'&&ssTactilActivo()){
+    if(e.type==='keydown'&&e.key==='Escape') ssTactilSalir();
+    return; // un toque pertenece al interactivo, no despierta el escritorio
+  }
   if(SS.on&&MODE==='interactive'&&now()-SS.since>800&&!ssOirEntrada(e)) ssStop();   // el protector se quita al mover o tocar (salvo la zona para oír a la leyenda)
   if(MODE==='attract'&&started) takeOver();
 }
@@ -20575,6 +20619,7 @@ function init(){
     if((desplegado && p.id==='admiratv' && ssKind()==='admiratv') || now()-lastInput>=L.esperaMs(p.waitMin)) ssStart();
   },1000);
 
+  qsa('.ss-tactil-salir').forEach(function(b){ b.addEventListener('click',ssTactilSalir); });
   ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(function(t){ window.addEventListener(t,onInput,{capture:true,passive:true}); });
 }
 function start(){ if(started) return; started=true; audioInit(); tryResume(); if(DEMO_URL) startAttract(true); else startDesktop(); }

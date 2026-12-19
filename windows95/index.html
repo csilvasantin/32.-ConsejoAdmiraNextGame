@@ -1689,6 +1689,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-directo[aria-pressed=true]::before{background:#ffdfda}
 #xpw .xo-retransmision{position:absolute;inset:0;background:#080808;overflow:hidden;pointer-events:none;display:grid;place-items:center}
 #xpw .xo-retransmision video,#xpw .xo-retransmision img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;background:black}
+/* Intercambiar los ejes antes de girar para conservar el encuadre y los rótulos legibles. */
+#xpw [data-rot="90"] .xo-retransmision>:is(video,img,.xo-ventiladores){position:absolute;inset:50% auto auto 50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}
 #xpw .xo-retransmision .xo-etiqueta{position:absolute;left:2px;top:2px;display:flex;align-items:center;gap:4px;padding:1px 4px;background:#000b;color:#fff;font:bold 10px/13px Tahoma,Arial,sans-serif;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden}
 #xpw .xo-espera{padding:10px 4px 0;color:#ddd;font:11px/14px Tahoma,Arial,sans-serif;text-align:center}
 #xpw .xo-lista{max-height:clamp(125px,30vh,294px);flex:0 1 auto;box-sizing:border-box;overflow:auto;min-height:82px;position:relative;container-type:inline-size}
@@ -1714,6 +1716,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-miniatura:active{cursor:grabbing}
 #xpw .xo-miniatura img{-webkit-user-drag:none}
 #xpw .xo-miniatura :is(canvas,img){width:56px;height:32px;outline:1px solid #808080}
+#xpw .xo-fila[data-rot="90"] .xo-miniatura :is(canvas,img){position:absolute;left:50%;top:50%;width:32px;height:56px;transform:translate(-50%,-50%) rotate(90deg)}
 #xpw .xo-miniatura img{object-fit:contain;image-rendering:pixelated;background:#080808}
 #xpw .xo-miniatura canvas[hidden],#xpw .xo-miniatura canvas:not([hidden])+span,#xpw .xo-miniatura img~span,#xpw .xo-miniatura .xo-pagina~span{display:none}
 #xpw .xo-hoja td small{display:block;font:10px/13px Tahoma,Arial,sans-serif;overflow:hidden;text-overflow:ellipsis}
@@ -20505,7 +20508,7 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261219-custom1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261219-rotar1';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSUI = Win95XpaceOSUI;
   window.dispatchEvent(new Event('win95-xpacio-ready'));

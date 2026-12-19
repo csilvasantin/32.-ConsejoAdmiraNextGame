@@ -15,6 +15,7 @@ const controles=botones.map(([id,n,t])=>'<button type="button" class="btn" data-
 export const barraMando='<div class="xo-bar xo-mando" role="group" aria-label="Mando a distancia"><b>Mando</b>'+
   '<select aria-label="Pantalla del mando" data-xo="destino"><option value="">Elegir pantalla…</option></select>'+
   controles+'<button type="button" class="btn" data-mando="lista" aria-haspopup="dialog">Playlist…</button>'+
+  '<button type="button" class="btn" data-xo="rotar" aria-pressed="false" disabled>Rotar</button>'+
   '<span role="status" class="xo-respuesta"></span></div>';
 
 function actual(v) {

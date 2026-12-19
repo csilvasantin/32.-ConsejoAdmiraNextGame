@@ -815,7 +815,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dispw > .tb,#dispw > .tabs,#dispw > .acts{flex:none}
 #dispw > .acts{margin-top:auto}
 #dispw .disp-panel.on{flex:1 1 auto;min-height:0;overflow-y:auto}
-#dispw .disp-panel.on[data-panel="ssaver"]{display:flex;flex-direction:column;max-height:none;overflow-y:auto}
+#dispw .disp-panel.on[data-panel="ssaver"]{display:flex;flex-direction:column;max-height:none;overflow:hidden;padding:8px 10px 6px}
+#dispw [data-panel="ssaver"] .disp-monitor{margin:0 auto 6px}
 #dispw [data-panel="ssaver"] .disp-monitor{flex:none}
 #dispw [data-panel="ssaver"] fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;overflow:hidden}
 #dispw fieldset{min-width:0;overflow:hidden}
@@ -3578,7 +3579,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
     </div>
     <div id="dispw" class="win dlg" style="left:140px;top:8px;width:360px;display:none">
-      <div class="tb"><span data-ico="ssaver"></span><span class="t">Propiedades de Pantalla</span><span class="x" data-min="dispw">_</span><span class="x gap" data-close="dispw">×</span></div>
+      <div class="tb"><span data-ico="ssaver"></span><span class="t">Propiedades de Pantalla</span><span class="x" data-min="dispw">_</span><span class="x" data-max="dispw">□</span><span class="x gap" data-close="dispw">×</span></div>
       <div class="tabs"><div class="tab" data-disptab="ssaver">Protector de pantalla</div><div class="tab on" data-disptab="settings">Configuración</div><div class="tab" data-disptab="taskbar">Barra de tareas</div></div>
       <div class="disp-panel" data-panel="ssaver">
         <div class="disp-monitor" aria-hidden="true"><div class="disp-screen"><canvas id="dispSsCv" width="140" height="86"></canvas></div><div class="disp-base"></div></div>
@@ -19596,6 +19597,7 @@ function dispSyncUi(){
   ssHtRenderSelect('');
   ssHtRenderPlaylist();
   ssHtCargarCatalogo(false);
+  if(typeof window._dispSsSyncSecciones==='function') window._dispSsSyncSecciones();
   qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
   var fd0=qs('#dispFondo'); if(fd0) fd0.value=fondoLeer();
   vozModoUi();
@@ -19835,7 +19837,19 @@ function wireDisplayProps(){
   qsa('#dispw input[name="dispMode"]').forEach(function(r){
     r.addEventListener('change',function(){ DISP.dirty=dispSelectedMode()!==DISP.start; });
   });
-  var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispPreviewStart(); });
+  function dispSsSyncSecciones(){
+    var v=(qs('#dispSs')&&qs('#dispSs').value)||'hashtag';
+    var esLey=v.indexOf('leyenda-')===0, esTv=v==='admiratv', esHt=v==='hashtag'||esTv;
+    var rVoz=qs('#dispSsVozRow'), hVoz=qs('#dispVozHint'), rPc=qs('#dispSsPcRow'), hPc=qs('#dispSsPcHint'), bHt=qs('#dispSsHashtagBox'), hGen=qs('#dispSsHint');
+    if(rVoz) rVoz.style.display=esLey?'':'none';
+    if(hVoz) hVoz.style.display=esLey?'':'none';
+    if(rPc) rPc.style.display=esTv?'':'none';
+    if(hPc) hPc.style.display=esTv?'':'none';
+    if(bHt) bHt.style.display=esHt?'':'none';
+    if(hGen) hGen.style.display=esHt?'none':'';
+  }
+  window._dispSsSyncSecciones=dispSsSyncSecciones;
+  var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispSsSyncSecciones(); dispPreviewStart(); });
   var pcSel=qs('#dispSsPc'); if(pcSel) pcSel.addEventListener('change',function(){ DISP.dirty=true; dispPcHint(); });
   var htSel=qs('#dispSsHashtag');
   function aplicarEleccionHashtag(valor){
@@ -19884,6 +19898,7 @@ function wireDisplayProps(){
   var xc=qs('[data-close="dispw"]'), xm=qs('[data-min="dispw"]');
   if(xc) xc.addEventListener('click',function(){ displayModeWrite(DISP.start); aplicarFondo(fondoLeer()); closeDisplayProps(); });
   if(xm) xm.addEventListener('click',function(){ minimize('dispw'); });
+  var xM=qs('[data-max="dispw"]'); if(xM) xM.addEventListener('click',function(){ if(typeof toggleMax==='function') toggleMax(w); });
   makeDraggable(qs('.tb',w),w);
   w.addEventListener('pointerdown',function(){ focusWin(w); });
 }

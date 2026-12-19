@@ -17,3 +17,9 @@ jobs:
         run: node --test fleet-control/machine-id.test.js control/rc-machine.test.mjs control/fleet-mesh.test.mjs control/overlay-veraz.test.mjs control/previo-rc.test.mjs workers/admira-fleet-proxy/test/index.test.mjs sello-siguiente.test.mjs
       - name: Win95 Inbox proxy
         run: node --test win95-inbox-proxy.test.mjs
+      - name: XpaceOS · giro local y continuidad del vídeo
+        env:
+          XPACE_CHROME_REQUIRED: "1"
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test win95-xpaceos-{lib,live,mando,hoja,adaptador,rotar}.test.mjs

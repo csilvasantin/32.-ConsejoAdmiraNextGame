@@ -496,3 +496,83 @@ test('Win95: Ctrl+flechas navega la playlist (siguiente, anterior, primero, últ
   assert.equal(SS_HT.idx, 0);
   assert.equal(SS.on, true);
 });
+
+test('Win95: doble clic pone cualquier contenido en el puesto 1, lo guarda por hashtag y se reproduce el primero al lanzar el protector', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /title="Doble clic para poner primero en el protector"/);
+  assert.ok(html.includes("addEventListener('dblclick'"));
+
+  const slice = (a, b) => {
+    const i = html.indexOf(a), j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, a);
+    return html.slice(i, j);
+  };
+  const code = [
+    slice("var SS_HT_PRIMERO_KEY='admira-win95-ss-primero';", 'function ssHtCargarCatalogo('),
+    slice('function ssTactil(boxId', 'function ssSprite()'),
+    slice('function ssPlLoaderShow(titulo', 'function ssHtEsc(s)'),
+    slice('function ssPlMostrarItem(idx)', '// XpaceOS usa la configuración vigente'),
+    slice('function ssMostrar(kind)', 'function ssFrame(t)'),
+  ].join('\n');
+
+  const store = new Map();
+  const localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  const els = new Map();
+  const el = (id) => {
+    if (!els.has(id)) {
+      const cls = new Set();
+      els.set(id, {
+        style: {}, src: '', tabIndex: -1, textContent: '', innerHTML: '', scrollTop: 99, attributes: {},
+        classList: {
+          toggle: (k, on) => { const next = typeof on === 'boolean' ? on : !cls.has(k); if (next) cls.add(k); else cls.delete(k); return next; },
+          contains: (k) => cls.has(k), add: (k) => cls.add(k), remove: (k) => cls.delete(k),
+        },
+        addEventListener() {},
+        setAttribute(k, v) { this.attributes[k] = v; },
+        removeAttribute(k) { delete this[k]; if (k === 'src') this.src = ''; },
+        pause() {}, load() {}, play() { return Promise.resolve(); }, getContext() { return {}; },
+      });
+    }
+    return els.get(id);
+  };
+  const SS = { on: false, since: 0, sprite: {}, last: 0, kind: 'admira', raf: 0 };
+  const baseItems = () => [
+    { id: 'ainimation-kiosko', tipo: 'interactive', titulo: 'Quiosco de pedido', url: 'https://www.ainimation.studio/xperiencias/kiosko-pedido/', duracion: 25 },
+    { id: 'ainimation-toca', tipo: 'interactive', titulo: 'Toca y Elige', url: 'https://www.ainimation.studio/xperiencias/toca-y-elige/', duracion: 25 },
+    { id: 'stock-vid-1', tipo: 'video', titulo: 'Spot Café', url: 'https://stock.admira.store/stock/1/asset.mp4?v=1', duracion: 15 },
+  ];
+  const SS_HT = {
+    hashtag: 'admiraDirector', idx: 0, timer: 0, loadTick: 0, loadPct: 0, loadDone: false,
+    playlist: { label: '#admiraDirector', total: 3, items: baseItems() },
+  };
+  const ctx = vm.createContext({
+    SS, SS_HT, localStorage, qs: el, ssHtEsc: (s) => String(s || ''), ssHashtagActual: () => 'admiraDirector',
+    MODE: 'interactive', now: () => 5000, performance: { now: () => 5000 }, stageW: () => 1080, stageH: () => 1400,
+    window: { Win95Pantalla: { estadoSaver: () => ({}) } },
+    ssDuo: () => false, xpUi: () => null, closeStart() {}, ssSprite() {}, ssRestoreLifted() {},
+    ssStartMedia() {}, ssStartAmp() {}, ssStartTv() {}, ssStopTv() {}, ssStartLey() {}, ssStopLey() {},
+    ssFrame() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    clearInterval() {}, setInterval: () => 1, clearTimeout() {}, setTimeout: () => 1,
+    ssHtCargarPlaylist: () => Promise.resolve(SS_HT.playlist),
+  });
+  vm.runInContext(code, ctx);
+
+  // Doble clic en índice 1 ("Toca y Elige") -> pasa a índice 0, persiste y sube el scroll
+  ctx.ssHtPonerPrimero(1);
+  assert.equal(SS_HT.playlist.items[0].id, 'ainimation-toca');
+  assert.equal(el('#dispSsPlaylistList').scrollTop, 0);
+  assert.equal(ctx.ssHtPrimeroLeer('admiraDirector'), 'ainimation-toca');
+
+  // Simular recarga de playlist desde servidor -> ssHtAplicarPrimero vuelve a poner "Toca y Elige" primero
+  const fresca = baseItems();
+  ctx.ssHtAplicarPrimero('admiraDirector', fresca);
+  assert.equal(fresca[0].id, 'ainimation-toca');
+
+  // Al arrancar el protector, reproduce "Toca y Elige" como primera pieza
+  SS_HT.playlist.items = fresca;
+  ctx.ssMostrar('hashtag');
+  assert.equal(el('#ssPlFrame').src, 'https://www.ainimation.studio/xperiencias/toca-y-elige/');
+});

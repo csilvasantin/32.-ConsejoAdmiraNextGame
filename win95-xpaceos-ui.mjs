@@ -16,6 +16,7 @@ import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261215-iot12";
+import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
@@ -452,6 +453,7 @@ export function pintar(cuerpo, ctx) {
         (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
       '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
+      '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
     "</div>" +
     (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
@@ -567,6 +569,13 @@ export function pintar(cuerpo, ctx) {
     guardar(ctx,{...actual,automatico:!actual.automatico});
     pintar(cuerpo,ctx);
     cuerpo.querySelector('[data-xo="reajuste"]').focus({preventScroll:true});
+  });
+  // El plano es el formato «Custom» del Adaptador (admira.studio). Se abre aparte para no perder el escritorio.
+  cuerpo.querySelector('[data-xo="adaptador"]').addEventListener("click",()=>{
+    const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre);
+    if(plano){ window.open(enlaceAdaptador(plano),"_blank","noopener"); return; }
+    S.aviso="Añade alguna pantalla al plano para usarlo en el Adaptador.";
+    pintar(cuerpo,ctx);
   });
   cuerpo.querySelector('[data-xo="todos"]')?.addEventListener("click",async()=>{
     const v=vista, catalogo=await gemelos(ctx.fetch);

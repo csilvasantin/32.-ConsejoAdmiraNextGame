@@ -448,3 +448,37 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
     const id = String(it.id || url);
     const cUrl = canonUrl(url);
     if (!url || vistos.has(id) || vistos.has(cUrl)) continue;
+    vistos.add(id);
+    vistos.add(cUrl);
+    const tipo = tipoVisual(it);
+    const duracion = duracionPieza(it, tipo);
+    if (tipo === "video") videos += 1;
+    else if (tipo === "image") imagenes += 1;
+    else if (tipo === "interactive") interactivos += 1;
+    duracionTotal += duracion;
+    out.push({
+      id,
+      num: Number(it.num) || 0,
+      titulo: String(it.title || it.comment || "Pieza de admira.studio").trim().slice(0, 140),
+      tipo,
+      url,
+      poster: posterDe(it, tipo, url),
+      duracion,
+      hashtags: hashtagsEfectivos(it).slice(0, 12),
+    });
+    if (out.length >= tope) break;
+  }
+
+  return {
+    hashtag: esTodos ? HASHTAG_TODOS : hashtag,
+    label: esTodos ? "Todos los contenidos" : "#" + hashtag,
+    total: out.length,
+    totalDisponible: filtrados.length,
+    videos,
+    imagenes,
+    interactivos,
+    duracionTotal,
+    autorizado: true,
+    items: out,
+  };
+}

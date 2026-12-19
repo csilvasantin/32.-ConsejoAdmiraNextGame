@@ -10,6 +10,7 @@ export const SAVERS = Object.freeze([
   Object.freeze({ id: 'mediaplayer', label: 'Admira Media Player' }),
   Object.freeze({ id: 'winamp', label: 'Winamp' }),
   Object.freeze({ id: 'admiratv', label: 'Player de admira.tv' }),
+  Object.freeze({ id: 'hashtag', label: 'Playlist por #hashtag' }),
   // Leyendas (Carlos 12-dic-2026, t1577u): cada uno cuenta lo último que ha hecho. Lista y guion en win95-protector-consejeros-lib.mjs.
   Object.freeze({ id: 'leyenda-jobs', label: 'Leyenda · Steve Jobs' }),
   Object.freeze({ id: 'leyenda-wozniak', label: 'Leyenda · Steve Wozniak' }),
@@ -29,6 +30,13 @@ export function saverPorId(id) {
   return SAVERS.find((s) => s.id === k) || SAVERS.find((s) => s.id === 'admira');
 }
 
+export function limpiarHashtagSs(raw) {
+  const s = String(raw == null ? '' : raw).trim().replace(/^#+/, '').trim().replace(/[\r\n\t]+/g, ' ').slice(0, 64);
+  if (!s) return '';
+  if (s === '__todos__' || s.toLowerCase() === 'todos' || s === '*') return '__todos__';
+  return s.toLowerCase();
+}
+
 export function normalizarSs(raw) {
   let d = raw;
   if (typeof raw === 'string') { try { d = JSON.parse(raw); } catch { d = {}; } }
@@ -37,7 +45,10 @@ export function normalizarSs(raw) {
   let wait = Number(d.waitMin != null ? d.waitMin : d.wait);
   if (!Number.isFinite(wait)) wait = WAIT_MIN_DEFAULT;
   wait = Math.max(1, Math.min(WAIT_MIN_MAX, Math.round(wait)));
-  return { id, waitMin: wait, activo: id !== 'none' };
+  const hashtag = limpiarHashtagSs(d.hashtag);
+  const out = { id, waitMin: wait, activo: id !== 'none' };
+  if (hashtag) out.hashtag = hashtag;
+  return out;
 }
 
 export function normalizarTb(raw) {
@@ -242,6 +253,22 @@ export function pintarSaver(ctx, st, w, h, opts) {
     ctx.fillText('Player de admira.tv', w / 2, h / 2 + 3);
     return;
   }
+  if (st.id === 'hashtag') {
+    const hTag = opts && opts.hashtag ? String(opts.hashtag) : '';
+    const titulo = hTag === '__todos__' ? 'Todos los contenidos' : (hTag ? '#' + hTag.replace(/^#+/, '') : 'Playlist por #hashtag');
+    const sub = opts && opts.playlistTotal != null ? opts.playlistTotal + ' piezas en bucle' : 'Playlist automática';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffd34d';
+    ctx.font = `bold ${Math.max(8, Math.round(h / 9))}px "MS Sans Serif", Tahoma, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(titulo.slice(0, 22), w / 2, h / 2 - 4);
+    ctx.fillStyle = '#7fd4d4';
+    ctx.font = `${Math.max(7, Math.round(h / 13))}px Tahoma, sans-serif`;
+    ctx.fillText(sub, w / 2, h / 2 + Math.round(h / 6));
+    ctx.textAlign = 'start';
+    return;
+  }
   if (st.id === 'mediaplayer' || st.id === 'winamp') {
     ctx.fillStyle = '#00e000';
     ctx.font = 'bold 11px Tahoma,sans-serif';
@@ -327,9 +354,14 @@ export function pantallaDe(pcId, cfg) {
   const tag = RE_TAG.test(String(c.tag || '')) ? String(c.tag) : 'win95-' + id;
   return { id, label: o.label, screen: 'virtual-win95-' + id, tag, ids, nota: String(c.nota || '').slice(0, 160) };
 }
-export function urlProtectorTv(pcId, cfg) {
+export function urlProtectorTv(pcId, cfg, hashtag) {
   const p = pantallaDe(pcId, cfg);
+  const tagElegido = limpiarHashtagSs(hashtag);
   let u = CANAL_URL + '?screen=' + p.screen + '&circuit=' + CIRCUITO_WIN95 + '&playerType=virtual&clean=1&mode=local&cam=0&shot=0&muted=1';
+  if (tagElegido && tagElegido !== '__todos__') {
+    u += '&tag=' + encodeURIComponent(tagElegido);
+    return u;
+  }
   if (p.id !== 'compartida') u += p.ids.length ? '&ids=' + p.ids.join(',') : '&tag=' + p.tag;
   return u;
 }

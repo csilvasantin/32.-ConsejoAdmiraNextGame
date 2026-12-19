@@ -810,6 +810,21 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dispw label.opt input{margin:0 6px 0 0;vertical-align:middle}
 #dispw .acts{text-align:right;padding:8px 6px 8px}
 #dispw .acts .btn{min-width:75px;margin-left:6px}
+#dispw .disp-ht-box{margin:7px 0 4px;padding:6px;background:#d4d0c8;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff}
+#dispw .disp-ht-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:10px}
+#dispw .disp-ht-badge{display:inline-block;padding:1px 5px;background:#000080;color:#fff;font-weight:bold;white-space:nowrap}
+#dispw .disp-ht-badge.usr{background:#406080}
+#dispw .disp-ht-filtro{width:100%;height:20px;box-sizing:border-box;margin-bottom:4px;border:0;padding:1px 4px;background:#fff;font:11px "MS Sans Serif",Tahoma,sans-serif;box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080}
+#dispw .disp-ht-chips{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
+#dispw .disp-ht-chip{border:0;padding:1px 5px;background:#c0c0c0;color:#000;font:10px "MS Sans Serif",Tahoma,sans-serif;cursor:pointer;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080}
+#dispw .disp-ht-chip.on{background:#000080;color:#fff;box-shadow:inset 1px 1px #000,inset -1px -1px #fff}
+#dispw .disp-pl-meta{font-size:10px;color:#000;margin:4px 0 2px;font-weight:bold}
+#dispw .disp-pl-list{max-height:74px;overflow-y:auto;background:#fff;padding:2px 4px;font:10px/14px "MS Sans Serif",Tahoma,sans-serif;box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080}
+#dispw .disp-pl-item{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:1px 0;border-bottom:1px dotted #d8d8d8}
+#dispw .disp-pl-item:last-child{border-bottom:0}
+#dispw .disp-pl-item .pl-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#dispw .disp-pl-item .pl-d{color:#666;flex:none}
+#dispw [data-panel="ssaver"]{max-height:360px;overflow-y:auto}
 #admiradeskw{width:385px;max-width:100%;height:428px;max-height:428px;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
 #admiradeskw .tb{flex:none}
 #admiradeskw .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 6px;overflow:hidden}
@@ -1812,6 +1827,10 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 /* Protector «Player de admira.tv» (Carlos, 11-dic-2026, t1571u): el player web en un iframe a pantalla completa.
    La tapa transparente deja que el ratón y las teclas salgan del protector como en los demás. */
 #ssTv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
+#ssPlaylist{position:absolute;left:0;top:0;width:100%;height:100%;z-index:8802;display:none;background:#000;overflow:hidden}
+#ssPlaylist video,#ssPlaylist img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+#ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d}
+#ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 8px;background:rgba(0,0,128,.82);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 /* El canal de admira.tv dibuja su contenido en 16:9 y deja franjas si su hueco no es 16:9. El iframe se pone
    en 16:9 y se agranda hasta cubrir toda la pantalla (como «rellenar»); lo que sobra a los lados se recorta. */
 #ssTv.xo-solo-previo{opacity:0;pointer-events:none;z-index:0}
@@ -3564,6 +3583,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <option value="mediaplayer">Admira Media Player</option>
               <option value="winamp">Winamp</option>
               <option value="admiratv">Player de admira.tv</option>
+              <option value="hashtag">Playlist por #hashtag</option>
               <option value="leyenda-jobs">Leyenda · Steve Jobs</option>
               <option value="leyenda-wozniak">Leyenda · Steve Wozniak</option>
               <option value="leyenda-buffett">Leyenda · Warren Buffett</option>
@@ -3574,6 +3594,21 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <button class="btn" type="button" id="dispSsPrev">Vista previa</button>
           </div>
           <div class="disp-wait"><span>Esperar:</span><input id="dispSsWait" type="number" min="1" max="99" value="5" aria-label="Minutos de espera"><span>minutos</span></div>
+          <div class="disp-ht-box" id="dispSsHashtagBox">
+            <div class="disp-ht-top">
+              <label for="dispSsHashtag"><b>Hashtag de la playlist:</b></label>
+              <span class="disp-ht-badge" id="dispSsUserBadge">Comprobando usuario…</span>
+            </div>
+            <input id="dispSsHashtagFiltro" class="disp-ht-filtro" type="text" placeholder="Filtrar o escribir #hashtag…" aria-label="Filtrar o escribir hashtag para el protector">
+            <div class="disp-row" style="margin:0">
+              <select id="dispSsHashtag" aria-label="Elegir hashtag para la playlist del protector">
+                <option value="">(Sin hashtag · por defecto)</option>
+              </select>
+            </div>
+            <div class="disp-ht-chips" id="dispSsHashtagChips" aria-label="Hashtags destacados"></div>
+            <div class="disp-pl-meta" id="dispSsPlaylistMeta">Elige un hashtag para crear automáticamente la playlist del protector.</div>
+            <div class="disp-pl-list" id="dispSsPlaylistList" aria-label="Playlist automática del protector"></div>
+          </div>
           <div class="disp-row" id="dispSsVozRow">
             <label for="dispVoz">Voz de los consejeros:</label>
             <select id="dispVoz" aria-label="Voz de los consejeros: Real o Robot">
@@ -4128,6 +4163,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div></div>
+  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><div id="ssPlEmpty"></div><div id="ssPlBadge"></div></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -14290,10 +14326,215 @@ function ssPcActual(){
   if(L&&sel&&w&&w.style.display==='block') return L.normalizarPc(sel.value);   /* Vista previa con el cuadro abierto: lo que se ve en el desplegable */
   return L&&L.pcActual?L.pcActual(window.localStorage):'compartida';
 }
+function ssHashtagActual(){
+  var L=window.Win95Pantalla, sel=qs('#dispSsHashtag'), w=qs('#dispw');
+  if(sel&&w&&w.style.display==='block'){
+    return L&&L.limpiarHashtagSs?L.limpiarHashtagSs(sel.value):String(sel.value||'').trim().toLowerCase();
+  }
+  var p=L&&L.leerSs?L.leerSs(window.localStorage,ssDuo()):null;
+  return (p&&p.hashtag)||'';
+}
 function ssTvUrl(){
   var L=window.Win95Pantalla;
   if(ssDuo()) return L.urlTvDuo();
-  return (L&&L.urlProtectorTv)?L.urlProtectorTv(ssPcActual(),SS_PC_CFG):SS_TV_URL;
+  return (L&&L.urlProtectorTv)?L.urlProtectorTv(ssPcActual(),SS_PC_CFG,ssHashtagActual()):SS_TV_URL;
+}
+/* Protector de pantalla · Playlist automática por #hashtag según usuario (Carlos, 19-dic-2026). */
+var SS_HT={cargado:false,cargando:false,usuario:null,hashtags:[],totalPiezas:0,hashtag:'',playlist:null,idx:0,timer:0,tok:0};
+function ssHtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function ssHtSkinActual(){
+  try{ var s=new URLSearchParams(location.search).get('skin'); if(s) return s; }catch(_){}
+  try{ return localStorage.getItem('xpaceos.skin')||''; }catch(_){ return ''; }
+}
+function ssHtRenderSelect(filtro){
+  var sel=qs('#dispSsHashtag'); if(!sel) return;
+  var actual=SS_HT.hashtag||ssHashtagActual();
+  var q=String(filtro||'').trim().replace(/^#+/,'').toLowerCase();
+  var opts=['<option value="">(Sin hashtag · por defecto)</option>'];
+  if(SS_HT.totalPiezas>0 && (!q || 'todos'.indexOf(q)>=0)){
+    opts.push('<option value="__todos__">Todos los contenidos ('+SS_HT.totalPiezas+' piezas)</option>');
+  }
+  var lista=SS_HT.hashtags||[];
+  var coinc=q?lista.filter(function(h){ return h.tag.indexOf(q)>=0 || h.label.toLowerCase().indexOf(q)>=0; }):lista;
+  var vistoActual=false;
+  for(var i=0;i<coinc.length;i++){
+    var h=coinc[i];
+    if(h.tag===actual) vistoActual=true;
+    opts.push('<option value="'+ssHtEsc(h.tag)+'">'+ssHtEsc(h.label)+' ('+h.total+')</option>');
+  }
+  if(actual && actual!=='__todos__' && !vistoActual && (!q || actual.indexOf(q)>=0)){
+    opts.push('<option value="'+ssHtEsc(actual)+'">#'+ssHtEsc(actual)+'</option>');
+  }
+  sel.innerHTML=opts.join('');
+  sel.value=actual||'';
+  ssHtRenderChips();
+}
+function ssHtRenderChips(){
+  var box=qs('#dispSsHashtagChips'); if(!box) return;
+  var top=(SS_HT.hashtags||[]).slice(0,8);
+  if(!top.length){ box.innerHTML=''; return; }
+  var actual=SS_HT.hashtag||ssHashtagActual();
+  box.innerHTML=top.map(function(h){
+    var on=h.tag===actual?' on':'';
+    return '<button type="button" class="disp-ht-chip'+on+'" data-ht="'+ssHtEsc(h.tag)+'" title="'+h.total+' piezas ('+h.videos+' vídeos, '+h.imagenes+' imágenes)">'+ssHtEsc(h.label)+' ('+h.total+')</button>';
+  }).join('');
+}
+function ssHtRenderPlaylist(){
+  var meta=qs('#dispSsPlaylistMeta'), list=qs('#dispSsPlaylistList');
+  if(!meta||!list) return;
+  var pl=SS_HT.playlist;
+  if(!SS_HT.hashtag){
+    meta.textContent='Elige un hashtag para crear automáticamente la playlist del protector.';
+    list.innerHTML='';
+    return;
+  }
+  if(!pl){
+    meta.textContent='Creando playlist para '+(SS_HT.hashtag==='__todos__'?'Todos los contenidos':'#'+SS_HT.hashtag)+'…';
+    list.innerHTML='';
+    return;
+  }
+  if(pl.autorizado===false){
+    meta.textContent='Sin acceso a '+pl.label+' con este usuario.';
+    list.innerHTML='<div class="disp-pl-item"><span class="pl-t">Este hashtag no está incluido en los contenidos autorizados para tu usuario.</span></div>';
+    return;
+  }
+  if(!pl.items||!pl.items.length){
+    meta.textContent='No hay vídeos ni imágenes reproducibles para '+pl.label+'.';
+    list.innerHTML='<div class="disp-pl-item"><span class="pl-t">Prueba con otro hashtag de la lista.</span></div>';
+    return;
+  }
+  var extra=pl.totalDisponible>pl.total?' (de '+pl.totalDisponible+')':'';
+  meta.textContent='Playlist automática '+pl.label+' · '+pl.total+' piezas'+extra+' ('+pl.videos+' vídeos, '+pl.imagenes+' imágenes)';
+  list.innerHTML=pl.items.slice(0,30).map(function(it,idx){
+    var ico=it.tipo==='video'?'🎬':'🖼';
+    var dur=it.duracion?(it.duracion+'s'):'';
+    return '<div class="disp-pl-item"><span>'+ico+'</span><span class="pl-t">'+(idx+1)+'. '+ssHtEsc(it.titulo)+'</span><span class="pl-d">'+ssHtEsc(dur)+'</span></div>';
+  }).join('');
+}
+function ssHtCargarCatalogo(forzar){
+  if(SS_HT.cargando) return Promise.resolve();
+  if(SS_HT.cargado && !forzar){ ssHtRenderSelect(qs('#dispSsHashtagFiltro')?qs('#dispSsHashtagFiltro').value:''); return Promise.resolve(); }
+  SS_HT.cargando=true;
+  var badge=qs('#dispSsUserBadge'); if(badge) badge.textContent='Cargando hashtags…';
+  var skin=ssHtSkinActual();
+  var u='/api/win95/protector-hashtags'+(skin?'?skin='+encodeURIComponent(skin):'');
+  return fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    SS_HT.cargado=true;
+    SS_HT.usuario=d.usuario||null;
+    SS_HT.hashtags=Array.isArray(d.hashtags)?d.hashtags:[];
+    SS_HT.totalPiezas=Number(d.totalPiezas)||0;
+    if(badge&&SS_HT.usuario){
+      badge.classList.toggle('usr',!SS_HT.usuario.esSuperUsuario);
+      badge.textContent=(SS_HT.usuario.esSuperUsuario?'SuperUsuario':'Usuario')+' · '+SS_HT.hashtags.length+' hashtags';
+      badge.title=SS_HT.usuario.etiqueta||'';
+    }
+    ssHtRenderSelect(qs('#dispSsHashtagFiltro')?qs('#dispSsHashtagFiltro').value:'');
+    var actual=SS_HT.hashtag||ssHashtagActual();
+    if(actual) return ssHtCargarPlaylist(actual);
+  }).catch(function(){
+    if(badge){ badge.classList.add('usr'); badge.textContent='Catálogo sin conexión'; }
+  }).finally(function(){ SS_HT.cargando=false; });
+}
+function ssHtCargarPlaylist(tag){
+  var L=window.Win95Pantalla;
+  var limpio=L&&L.limpiarHashtagSs?L.limpiarHashtagSs(tag):String(tag||'').trim().replace(/^#+/,'').toLowerCase();
+  SS_HT.hashtag=limpio;
+  SS_HT.playlist=null;
+  ssHtRenderChips();
+  ssHtRenderPlaylist();
+  if(typeof dispPreviewStart==='function'&&qs('#dispw')&&qs('#dispw').style.display==='block') dispPreviewStart();
+  if(!limpio) return Promise.resolve(null);
+  var tok=++SS_HT.tok;
+  var skin=ssHtSkinActual();
+  var u='/api/win95/protector-hashtags?tag='+encodeURIComponent(limpio)+(skin?'&skin='+encodeURIComponent(skin):'');
+  return fetch(u,{credentials:'same-origin',cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    if(tok!==SS_HT.tok) return null;
+    if(d&&d.usuario){ SS_HT.usuario=d.usuario; }
+    SS_HT.playlist=d&&d.playlist?d.playlist:null;
+    ssHtRenderPlaylist();
+    if(typeof dispPreviewStart==='function'&&qs('#dispw')&&qs('#dispw').style.display==='block') dispPreviewStart();
+    return SS_HT.playlist;
+  }).catch(function(){
+    if(tok!==SS_HT.tok) return null;
+    var meta=qs('#dispSsPlaylistMeta'); if(meta) meta.textContent='No se pudo cargar la playlist de #'+limpio+'.';
+    return null;
+  });
+}
+function ssPlMostrarItem(idx){
+  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge');
+  if(!box||!SS.on||SS.kind!=='hashtag') return;
+  clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  var pl=SS_HT.playlist, items=(pl&&Array.isArray(pl.items))?pl.items:[];
+  if(!items.length){
+    if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
+    if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    if(emp){ emp.style.display='block'; emp.textContent=pl&&pl.label?('Sin contenidos reproducibles para '+pl.label):'Elige un hashtag en Propiedades de Pantalla → Protector de pantalla'; }
+    if(badge){ badge.textContent=pl&&pl.label?(pl.label+' · 0 piezas'):'Playlist por #hashtag'; }
+    return;
+  }
+  if(emp) emp.style.display='none';
+  SS_HT.idx=((idx%items.length)+items.length)%items.length;
+  var it=items[SS_HT.idx];
+  if(badge){
+    var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
+    badge.textContent=rol+(pl.label||('#'+SS_HT.hashtag))+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+' · ←/→';
+  }
+  if(it.tipo==='image'){
+    if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
+    if(img){
+      img.onload=function(){};
+      img.onerror=function(){ if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
+      img.src=it.url;
+      img.style.display='block';
+    }
+    var seg=Math.max(4,Number(it.duracion)||7);
+    SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, seg*1000);
+  } else {
+    if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    if(vid){
+      vid.onended=function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); };
+      vid.onerror=function(){ if(SS.on&&SS.kind==='hashtag'&&items.length>1) SS_HT.timer=setTimeout(function(){ ssPlMostrarItem(SS_HT.idx+1); },600); };
+      vid.poster=it.poster||'';
+      vid.src=it.url;
+      vid.muted=true;
+      vid.style.display='block';
+      try{ var p=vid.play(); if(p&&typeof p.catch==='function') p.catch(function(){}); }catch(_){}
+    }
+  }
+}
+function ssPlSaltar(delta){
+  if(!SS.on||SS.kind!=='hashtag') return;
+  ssPlMostrarItem((SS_HT.idx||0)+delta);
+}
+function ssStartHashtag(){
+  var box=qs('#ssPlaylist'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge'); if(!box) return;
+  SS.playlist=true;
+  box.style.display='block';
+  var tag=ssHashtagActual()||'__todos__';
+  if(SS_HT.playlist && SS_HT.hashtag===tag && Array.isArray(SS_HT.playlist.items)){
+    ssPlMostrarItem(0);
+    return;
+  }
+  if(emp){ emp.style.display='block'; emp.textContent='Cargando playlist '+(tag==='__todos__'?'de todos los contenidos':'#'+tag)+'…'; }
+  if(badge){ badge.textContent=tag==='__todos__'?'Todos los contenidos':'#'+tag; }
+  ssHtCargarPlaylist(tag).then(function(){
+    if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(0);
+  });
+}
+function ssStopHashtag(){
+  clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  var box=qs('#ssPlaylist'), vid=qs('#ssPlVideo'), img=qs('#ssPlImg'), emp=qs('#ssPlEmpty');
+  if(vid){ vid.onended=null; vid.onerror=null; try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
+  if(img){ img.onerror=null; img.removeAttribute('src'); img.style.display='none'; }
+  if(emp) emp.style.display='none';
+  if(box) box.style.display='none';
+  SS.playlist=false;
 }
 // XpaceOS usa la configuración vigente de este Win95 sin cambiar el protector guardado.
 function ssCanalXpacio(activo){
@@ -14667,6 +14908,7 @@ function ssMostrar(kind){
   if(kind==='mediaplayer') ssStartMedia();
   else if(kind==='winamp') ssStartAmp();
   else if(kind==='admiratv') ssStartTv();
+  else if(kind==='hashtag') ssStartHashtag();
   else if(String(kind).indexOf('leyenda-')===0) ssStartLey(kind);
   SS.raf=requestAnimationFrame(ssFrame);
 }
@@ -14679,6 +14921,7 @@ function ssStop(){
   if(SS.kind==='xpaceos' && xpUi()) xpUi().quitarPaginaProtector(canvas);
   ssRestoreLifted();
   if(SS.tv) ssStopTv();
+  if(SS.playlist) ssStopHashtag();
   if(SS.ley) ssStopLey();
   SS.media=false; SS.amp=false;
 }
@@ -14690,7 +14933,7 @@ function ssFrame(t){
   if(SS.kind==='xpaceos'){
     if(!xpUi() || !xpUi().pintarProtector(canvas)){ ssStop(); return; }
   }
-  else if(SS.kind==='mediaplayer'||SS.kind==='admiratv'||String(SS.kind).indexOf('leyenda-')===0){ /* el vídeo va encima; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
+  else if(SS.kind==='mediaplayer'||SS.kind==='admiratv'||SS.kind==='hashtag'||String(SS.kind).indexOf('leyenda-')===0){ /* el vídeo va encima; el lienzo queda detrás en negro */ if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); } }
   else if(L&&SS.st){ L.tickSaver(SS.st,W,H,dt); L.pintarSaver(c,SS.st,W,H,{sprite:SS.sprite}); }
   else if(c){ c.fillStyle='#000'; c.fillRect(0,0,W,H); }
   SS.raf=requestAnimationFrame(ssFrame);
@@ -14708,7 +14951,7 @@ function dispPreviewStart(){
     if(!SS_PREV.st) return;
     var dt=Math.min(0.05,(t-SS_PREV.last)/1000); SS_PREV.last=t;
     L.tickSaver(SS_PREV.st,w,h,dt);
-    L.pintarSaver(ctx,SS_PREV.st,w,h,{sprite:SS.sprite});
+    L.pintarSaver(ctx,SS_PREV.st,w,h,{sprite:SS.sprite,hashtag:ssHashtagActual(),playlistTotal:SS_HT.playlist?SS_HT.playlist.total:null});
     SS_PREV.raf=requestAnimationFrame(tick);
   }
   SS_PREV.raf=requestAnimationFrame(tick);
@@ -19319,6 +19562,11 @@ function dispSyncUi(){
   if(wait) wait.value=String(ss.waitMin);
   var pcSel=qs('#dispSsPc'); if(pcSel&&window.Win95Pantalla) pcSel.value=window.Win95Pantalla.pcActual(window.localStorage);
   dispPcHint();
+  SS_HT.hashtag=ss.hashtag||'';
+  var htFiltro=qs('#dispSsHashtagFiltro'); if(htFiltro) htFiltro.value='';
+  ssHtRenderSelect('');
+  ssHtRenderPlaylist();
+  ssHtCargarCatalogo(false);
   qsa('#dispw input[name="dispTb"]').forEach(function(r){ r.checked=(r.value==='auto')===!!tb.auto; });
   var fd0=qs('#dispFondo'); if(fd0) fd0.value=fondoLeer();
   vozModoUi();
@@ -19539,7 +19787,8 @@ function dispApply(){
   if(L){
     var id=(qs('#dispSs')&&qs('#dispSs').value)||'admira';
     var wait=qs('#dispSsWait')?qs('#dispSsWait').value:5;
-    L.guardarSs(window.localStorage,{id:id,waitMin:wait});
+    var ht=qs('#dispSsHashtag')?qs('#dispSsHashtag').value:'';
+    L.guardarSs(window.localStorage,{id:id,waitMin:wait,hashtag:ht});
     if(!ssDuo()&&qs('#dispSsPc')&&L.guardarPc) L.guardarPc(window.localStorage,qs('#dispSsPc').value);
     var auto=!!(qs('#dispw input[name="dispTb"]:checked')&&qs('#dispw input[name="dispTb"]:checked').value==='auto');
     L.guardarTb(window.localStorage,{auto:auto});
@@ -19559,6 +19808,40 @@ function wireDisplayProps(){
   });
   var sel=qs('#dispSs'); if(sel) sel.addEventListener('change',function(){ DISP.dirty=true; dispPreviewStart(); });
   var pcSel=qs('#dispSsPc'); if(pcSel) pcSel.addEventListener('change',function(){ DISP.dirty=true; dispPcHint(); });
+  var htSel=qs('#dispSsHashtag');
+  function aplicarEleccionHashtag(valor){
+    var L=window.Win95Pantalla;
+    var limpio=L&&L.limpiarHashtagSs?L.limpiarHashtagSs(valor):String(valor||'').trim().replace(/^#+/,'').toLowerCase();
+    DISP.dirty=true;
+    if(htSel){
+      if(limpio && !qs('option[value="'+limpio.replace(/"/g,'')+'"]',htSel)){
+        var op=document.createElement('option'); op.value=limpio; op.textContent='#'+limpio; htSel.appendChild(op);
+      }
+      htSel.value=limpio;
+    }
+    if(limpio && sel && sel.value!=='hashtag' && sel.value!=='admiratv'){ sel.value='hashtag'; }
+    ssHtCargarPlaylist(limpio);
+  }
+  if(htSel) htSel.addEventListener('change',function(){ aplicarEleccionHashtag(htSel.value); });
+  var htFiltro=qs('#dispSsHashtagFiltro');
+  if(htFiltro){
+    htFiltro.addEventListener('input',function(){ ssHtRenderSelect(htFiltro.value); });
+    htFiltro.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){
+        e.preventDefault();
+        var v=htFiltro.value.trim();
+        if(v) aplicarEleccionHashtag(v);
+      }
+    });
+  }
+  var htChips=qs('#dispSsHashtagChips');
+  if(htChips){
+    htChips.addEventListener('click',function(e){
+      var b=e.target&&e.target.closest?e.target.closest('[data-ht]'):null;
+      if(!b) return;
+      aplicarEleccionHashtag(b.getAttribute('data-ht'));
+    });
+  }
   var fsel=qs('#dispFondo'); if(fsel) fsel.addEventListener('change',function(){ DISP.dirty=true; aplicarFondo(fsel.value); });
   var prev=qs('#dispSsPrev');
   if(prev) prev.addEventListener('click',function(){
@@ -20065,6 +20348,7 @@ function onInput(e){
     lastMove=p;
   }
   lastInput=now();
+  if(SS.on&&SS.kind==='hashtag'&&e.type==='keydown'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ ssPlSaltar(e.key==='ArrowRight'?1:-1); return; }
   if(SS.on&&MODE==='interactive'&&now()-SS.since>800&&!ssOirEntrada(e)) ssStop();   // el protector se quita al mover o tocar (salvo la zona para oír a la leyenda)
   if(MODE==='attract'&&started) takeOver();
 }
@@ -20523,7 +20807,9 @@ window.__win95WM={
   window.Win95ProtectorLey = Win95ProtectorLey;
 </script>
 <script type="module">
-  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261217-duo';
+  import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-hashtag';
+  import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-hashtag';
+  window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95Pantalla = Win95Pantalla;
   /* /windows95/?pc=macstudio guarda en este navegador de qué ordenador es este Win95 (pantalla del player de admira.tv). */
   try { Win95Pantalla.pcDesdeUrl(location.search, window.localStorage); } catch (e) {}

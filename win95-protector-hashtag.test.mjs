@@ -314,7 +314,7 @@ test('Win95: tecla H alterna la barra del protector sin cerrarlo, interactivo so
   const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
   assert.match(html, /#ssPlaylist\.hud-oculto #ssPlBadge/);
   assert.match(html, /function ssToggleHud\(/);
-  assert.match(html, /Esc salir · H menú · ←\/→/);
+  assert.match(html, /Esc salir · H menú · Ctrl\+←\/→\/↑\/↓/);
   const idxBlock = html.indexOf("fr.style.display='block';");
   const idxSrc = html.indexOf("fr.src=it.url;");
   assert.ok(idxBlock > 0 && idxSrc > idxBlock, 'el iframe debe hacerse visible antes de asignar src');
@@ -415,4 +415,84 @@ test('Win95: tecla H alterna la barra del protector sin cerrarlo, interactivo so
   clock += 1200;
   ctx.onInput({ type: 'pointerdown', pointerType: 'mouse', isTrusted: true });
   assert.equal(SS.on, false, 'en vídeo el clic/ratón sigue cerrando el protector');
+});
+
+test('Win95: Ctrl+flechas navega la playlist (siguiente, anterior, primero, último) y flechas sueltas quedan libres para el interactivo', () => {
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  const slice = (a, b) => {
+    const i = html.indexOf(a), j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, a);
+    return html.slice(i, j);
+  };
+  const code = [
+    slice('function ssTactil(boxId', 'function ssSprite()'),
+    slice('function ssPlLoaderShow(titulo', 'function ssHtEsc(s)'),
+    slice('function ssPlMostrarItem(idx)', '// XpaceOS usa la configuración vigente'),
+    slice('function ssMostrar(kind)', 'function ssFrame(t)'),
+    slice('function onInput(e)', '/* =========================================================\n   ARRANQUE'),
+  ].join('\n');
+
+  const els = new Map();
+  const el = (id) => {
+    if (!els.has(id)) {
+      const cls = new Set();
+      els.set(id, {
+        style: {}, src: '', tabIndex: -1, textContent: '', attributes: {},
+        classList: {
+          toggle: (k, on) => { const next = typeof on === 'boolean' ? on : !cls.has(k); if (next) cls.add(k); else cls.delete(k); return next; },
+          contains: (k) => cls.has(k), add: (k) => cls.add(k), remove: (k) => cls.delete(k),
+        },
+        setAttribute(k, v) { this.attributes[k] = v; },
+        removeAttribute(k) { delete this[k]; if (k === 'src') this.src = ''; },
+        pause() {}, load() {}, play() { return Promise.resolve(); }, getContext() { return {}; },
+      });
+    }
+    return els.get(id);
+  };
+  let clock = 5000;
+  const SS = { on: false, since: 0, sprite: {}, last: 0, kind: 'admira', raf: 0, hudOculto: false };
+  const SS_HT = {
+    hashtag: 'admiraDirector', idx: 0, timer: 0, loadTick: 0, loadPct: 0, loadDone: false,
+    playlist: {
+      label: '#admiraDirector',
+      items: [
+        { tipo: 'interactive', titulo: 'P1', url: 'https://www.ainimation.studio/xperiencias/kiosko-pedido/', duracion: 25 },
+        { tipo: 'interactive', titulo: 'P2', url: 'https://www.ainimation.studio/xperiencias/toca-y-elige/', duracion: 25 },
+        { tipo: 'interactive', titulo: 'P3', url: 'https://www.ainimation.studio/xperiencias/admira-en-3-pasos/', duracion: 25 },
+        { tipo: 'interactive', titulo: 'P4', url: 'https://www.ainimation.studio/xperiencias/walkman/', duracion: 25 },
+      ],
+    },
+  };
+  const ctx = vm.createContext({
+    SS, SS_HT, qs: el, MODE: 'interactive', now: () => clock, lastInput: 0, lastMove: null, lastPointerType: '',
+    tryResume() {}, ssOirEntrada: () => false, ssDuo: () => false, xpUi: () => null, closeStart() {},
+    performance: { now: () => clock }, stageW: () => 1080, stageH: () => 1400,
+    window: { Win95Pantalla: { estadoSaver: () => ({}) } },
+    ssSprite() {}, ssRestoreLifted() {}, ssStartMedia() {}, ssStartAmp() {}, ssStartTv() {}, ssStopTv() {},
+    ssStartLey() {}, ssStopLey() {}, ssFrame() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    clearInterval() {}, setInterval: () => 1, clearTimeout() {}, setTimeout: () => 1,
+    ssHashtagActual: () => 'admiraDirector', ssHtCargarPlaylist: () => Promise.resolve(SS_HT.playlist),
+    takeOver() {}, started: true,
+  });
+  vm.runInContext(code, ctx);
+
+  ctx.ssMostrar('hashtag');
+  assert.equal(SS_HT.idx, 0);
+
+  clock += 1000;
+  for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) {
+    ctx.onInput({ type: 'keydown', key: k, ctrlKey: false, isTrusted: true });
+    assert.equal(SS.on, true, k + ' sin Ctrl no debe cerrar el interactivo');
+    assert.equal(SS_HT.idx, 0, k + ' sin Ctrl no debe cambiar de pieza');
+  }
+
+  ctx.onInput({ type: 'keydown', key: 'ArrowRight', ctrlKey: true, isTrusted: true });
+  assert.equal(SS_HT.idx, 1);
+  ctx.onInput({ type: 'keydown', key: 'ArrowDown', ctrlKey: true, isTrusted: true });
+  assert.equal(SS_HT.idx, 3);
+  ctx.onInput({ type: 'keydown', key: 'ArrowLeft', ctrlKey: true, isTrusted: true });
+  assert.equal(SS_HT.idx, 2);
+  ctx.onInput({ type: 'keydown', key: 'ArrowUp', ctrlKey: true, isTrusted: true });
+  assert.equal(SS_HT.idx, 0);
+  assert.equal(SS.on, true);
 });

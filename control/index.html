@@ -350,6 +350,8 @@
   .capwarn{display:none;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--warn);border:1px solid var(--warn);border-radius:9px;padding:7px 10px;background:rgba(255,180,84,.07)}
   .capwarn button{border-color:var(--warn);color:var(--warn);font-weight:700}
   .capwarn button:hover{background:var(--warn);color:#2a1a08}
+  .capstatus{font-size:11.5px;line-height:1.45;color:var(--warn)}
+  .capstatus[hidden]{display:none}
   .card.capfail{border-color:var(--warn)}
   .card.capfail .dot{box-shadow:none}
   /* salud de capturas (barra) */
@@ -927,17 +929,38 @@ function falloPermisoCaptura(payload){
   if(/ERR_CAPTURE_PAUSED|ERR_CAPTURE_TRANSIENT|ERR_STALE_FRAME|ERR_NO_SUCH_DISPLAY|SCREEN_CAPTURE_FAILED|capture_transient|capture_stale|no_such_display/.test(text)) return false;
   return /ERR_NO_CAPTURE|capture_failed_or_no_permission/.test(text);
 }
-// Un rc 0 con texto de error no es una imagen. El JPEG en base64 empieza por /9j/.
-function capturaEsImagen(d){
+// macOS devuelve OK + JPEG + metadatos; Linux puede devolver solo el JPEG.
+// Ni los errores ni una respuesta vieja se presentan como una captura nueva.
+function capturaInfo(d, nowSec){
   const s=String(d&&d.stdout||'').trim();
-  if(!(d&&d.rc===0)||!s) return false;
-  if(/^(OK|ERR_)/.test(s)||/SCREEN_CAPTURE_FAILED|capture_failed|capture_transient|capture_stale|no_such_display/.test(s)) return false;
-  const b64=(s.split(/\n/).find(l=>l.indexOf('/9j/')===0)||'');
-  return b64.length>32;
+  if(!(d&&d.rc===0)||!s) return {ok:false};
+  const lines=s.split(/\r?\n/).map(l=>l.trim());
+  if(/ERR_|SCREEN_CAPTURE_FAILED|capture_failed|capture_transient|capture_stale|no_such_display/.test(s)) return {ok:false};
+  if(lines[0]!=='OK'&&!lines[0].startsWith('/9j/')) return {ok:false};
+  const b64=lines.find(l=>/^\/9j\/[A-Za-z0-9+/=]+$/.test(l))||'';
+  if(b64.length<=32) return {ok:false};
+  let capturedAt=null;
+  if(lines[0]==='OK'){
+    const stamp=lines.find(l=>/^captured_at=\d+$/.test(l));
+    capturedAt=stamp?Number(stamp.slice(12)):null;
+    const now=nowSec==null?Date.now()/1000:nowSec;
+    if(!capturedAt||now-capturedAt>60||capturedAt-now>30) return {ok:false,error:'ERR_STALE_FRAME'};
+  }
+  return {ok:true,b64,capturedAt};
 }
-function capturaB64(d){
-  const lines=String(d&&d.stdout||'').trim().split(/\n/);
-  return lines.find(l=>l.indexOf('/9j/')===0)||lines[lines.length-1]||'';
+function capturaEsImagen(d){ return capturaInfo(d).ok; }
+function capturaB64(d){ return capturaInfo(d).b64||''; }
+function capturaDiagnostico(d){
+  const text=[d&&d.stdout,d&&d.stderr,d&&d.error,d&&d.msg,d&&d.message].filter(Boolean).join('\n');
+  const rc=d&&d.rc, code=d&&(d.code||d.status);
+  if(code===401||code===403) return {text:'La conexión de capturas necesita iniciar sesión.',permiso:false};
+  if(rc===75) return {text:'Hay una captura pendiente en el equipo. Espera antes de reintentar.',permiso:false};
+  if(rc===124||/timeout|timed out|AbortError|aborted|tiempo de espera|sin respuesta|agente no contestó/i.test(text)) return {text:'El agente de captura no responde a tiempo.',permiso:false};
+  if(/ERR_STALE_FRAME|capture_stale/.test(text)||capturaInfo(d).error==='ERR_STALE_FRAME') return {text:'La captura recibida es antigua. Esperando una imagen nueva.',permiso:false};
+  if(/ERR_NO_SUCH_DISPLAY|no_such_display/.test(text)) return {text:'La pantalla solicitada no existe en el equipo.',permiso:false};
+  if(/ERR_CAPTURE_PAUSED|ERR_CAPTURE_TRANSIENT|SCREEN_CAPTURE_FAILED|capture_transient/.test(text)) return {text:'El equipo no ha podido capturar la pantalla. Revisa su sesión y Grabación de pantalla.',permiso:false};
+  const permiso=/ERR_PERMISSION_DENIED|not authorized|permission denied|not permitted|TCC_DENIED/i.test(text);
+  return {text:permiso?'El sistema no permite capturar la pantalla. Revisa Grabación de pantalla en el equipo.':'La captura no ha llegado. Puedes volver a intentarlo.',permiso};
 }
 /* ── EQUIPOS DUPLICADOS Y ELIMINADOS (19-10-2026) ──────────────────────────
    El censo (hub o admira-fleet) pasa SIEMPRE por depurarEquipos() antes de pintarse:
@@ -1021,9 +1044,9 @@ document.addEventListener('click', ev=>{
   if(b.dataset.eliminar) eliminarEquipo(b.dataset.eliminar);
   else restaurarEquipo(b.dataset.restaurar, b.dataset.nombre||'');
 }, true);
-// Equipos cuya captura ha fallado (ERR_NO_CAPTURE / sin permiso). Persiste entre
-// re-renders para volver a pintar el aviso + botón de arreglo por SSH.
-let CAP_FAIL={}, CAP_TS={}, PREV_ONLINE={}, PREV_STALE={}, _baselineDone=false;
+// Los fallos de captura y los permisos confirmados se conservan al repintar.
+// Un timeout o un error de pantalla no activa el arreglo de permisos por SSH.
+let CAP_FAIL={}, CAP_ERROR={}, CAP_PENDING=new Set(), CAP_TS={}, PREV_ONLINE={}, PREV_STALE={}, _baselineDone=false;
 
 /* ───────── DOCUMENTAR LA ESPERA (FLT-1378) ─────────────────────────────────
  * Carlos, 11-ago-2026: «cuando arrancamos admira.live/control se queda todo en
@@ -1069,13 +1092,14 @@ function capProgreso(){
   if(CAP_PROG.hechas<CAP_PROG.total){
     el.textContent='📸 descargando capturas · '+CAP_PROG.hechas+' de '+CAP_PROG.total+'…';
   }else{
-    const fallos=failingIds().length;
+    const fallos=captureFailingIds().length;
     el.textContent='📸 capturas listas · '+CAP_PROG.total+' equipo(s)'+(fallos?(' · '+fallos+' sin captura'):'');
     CAP_PROG.activo=false;
   }
 }
 // Marca el hueco de la imagen como «descargando» mientras se pide la captura.
 function marcarDescargando(id, on){
+  if(on) CAP_PENDING.add(id); else CAP_PENDING.delete(id);
   const box=document.querySelector('.shot[data-m="'+id+'"]'); if(!box) return;
   box.classList.toggle('loading', !!on);
   if(on) box.style.display='block';
@@ -1091,8 +1115,25 @@ function setCapFail(id, failed){
   if(w) w.style.display=failed?'flex':'none';
   if(card) card.classList.toggle('capfail', !!failed);
   // toast solo cuando algo que iba bien empieza a fallar (evita ráfaga en la 1ª detección)
-  if(failed && prev===false) toast('warn','⚠️ '+machName(id),'la captura ha empezado a fallar (¿permiso?)');
+  if(failed && prev===false) toast('warn','⚠️ '+machName(id),'la captura ha empezado a fallar');
   updateCapHealth();
+}
+function setCaptureError(id, payload){
+  if(payload){
+    const diagnostic=capturaDiagnostico(payload);
+    CAP_ERROR[id]=diagnostic.text;
+    setCapFail(id,diagnostic.permiso);
+  }else{
+    delete CAP_ERROR[id];
+    setCapFail(id,false);
+  }
+  paintCaptureError(id);
+  paintAge(id);
+}
+function paintCaptureError(id){
+  const el=document.querySelector('[data-capstatus="'+id+'"]'); if(!el) return;
+  el.textContent=CAP_ERROR[id]||'';
+  el.hidden=!CAP_ERROR[id];
 }
 // ---- frescura de la miniatura ("hace Xs", se atenúa si está vieja) ----
 function fmtAge(ms){ const s=Math.max(0,Math.round(ms/1000)); if(s<60) return 'hace '+s+'s'; const m=Math.round(s/60); if(m<60) return 'hace '+m+'m'; return 'hace '+Math.round(m/60)+'h'; }
@@ -1104,7 +1145,7 @@ function paintAge(id){
   const age=Date.now()-ts;
   // EN VIVO solo mientras llegan fotogramas. Una captura quieta no se vende como directo.
   const ventana=(typeof AUTOCAP!=='undefined'&&AUTOCAP.on)?Math.max(12000,(AUTOCAP.sec||15)*1000+4000):12000;
-  const fresh=age<ventana;
+  const fresh=age<ventana&&!CAP_ERROR[id]&&!CAP_FAIL[id];
   lab.textContent=fresh?('🔴 EN VIVO · '+fmtAge(age)):('captura · '+fmtAge(age));
   lab.style.display='block';
   box.classList.toggle('live', fresh);
@@ -1113,7 +1154,12 @@ function paintAge(id){
   box.classList.toggle('stale', age>limit);
 }
 function paintAllAges(){ Object.keys(CAP_TS).forEach(paintAge); }
-function markCaptured(id){ CAP_TS[id]=Date.now(); paintAge(id); }
+function markCaptured(id, payload){
+  const info=payload&&capturaInfo(payload);
+  CAP_TS[id]=info&&info.capturedAt?info.capturedAt*1000:Date.now();
+  setCaptureError(id,null);
+  paintAge(id);
+}
 // ---- salud de capturas (barra) + arreglar todas ----
 // Semáforo de CONTROL (Neo·MBP14, 3-sep-2026, DEC-mtl6hbywm54t): online ≠ controlable.
 // Lee signals.control del backend (captura · input · pantalla bloqueada) y lo resume
@@ -1165,11 +1211,15 @@ document.addEventListener('click', async (ev)=>{
   b.disabled=false; b.textContent=l;
 });
 function failingIds(){ return MACHINES.filter(m=>m.online && CAP_FAIL[m.id]).map(m=>m.id); }
+function captureFailingIds(){ return MACHINES.filter(m=>m.online && (CAP_FAIL[m.id]||CAP_ERROR[m.id])).map(m=>m.id); }
 function updateCapHealth(){
   const el=$('#capHealth'), fa=$('#fixAll'); if(!el) return;
-  const online=MACHINES.filter(m=>m.online).length, bad=failingIds().length, okc=online-bad;
-  el.innerHTML=online? ('📸 <b class="ok">'+okc+'</b> capturando'+(bad?(' · <b class="bad">'+bad+'</b> sin captura'):'')) : '';
-  if(fa){ if(bad){ fa.style.display=''; fa.textContent='🛡️ arreglar todas ('+bad+')'; } else fa.style.display='none'; }
+  const online=MACHINES.filter(m=>m.online), bad=captureFailingIds().length;
+  const okc=online.filter(m=>CAP_TS[m.id]&&!CAP_ERROR[m.id]&&!CAP_FAIL[m.id]).length;
+  const pendientes=online.length-okc-bad;
+  el.innerHTML=online.length? ('📸 <b class="ok">'+okc+'</b> con captura'+(bad?(' · <b class="bad">'+bad+'</b> sin captura'):'')+(pendientes?(' · '+pendientes+' sin comprobar'):'')) : '';
+  const permisos=failingIds().length;
+  if(fa){ if(permisos){ fa.style.display=''; fa.textContent='🛡️ arreglar todas ('+permisos+')'; } else fa.style.display='none'; }
 }
 // ---- toasts (caída / vuelta / fallo de captura) + beep opcional ----
 let SOUND=(localStorage.getItem('fleet_sound')==='1');
@@ -2134,6 +2184,7 @@ function renderCards(ms){
       <div class="acts-admin"><button type="button" data-eliminar="${m.id}" title="Quitar este equipo de la lista para todos y darlo de baja en el relay y en admira-fleet. Se restaura desde «🗑 eliminados» al pie del tablero.">🗑 Eliminar equipo</button></div>
       <button type="button" class="card-opts" data-fold="${m.id}" title="Mostrar u ocultar los botones de acción y la señalización de este equipo">${optsLabel(isCollapsed(m.id), 0)}</button>
       ${dsPreflightHtml(m)}
+      <div class="capstatus" data-capstatus="${m.id}" role="status" hidden></div>
       <div class="capwarn" data-capwarn="${m.id}">⚠️ sin permiso de captura <button data-fix="${m.id}" title="Abrir el panel de Grabación de pantalla en ese Mac, avisar al usuario y reactivar el agente">🛡️ enviar arreglo por SSH</button></div>
     </div>`).join('');
   el.innerHTML+=pieFuera;
@@ -2147,6 +2198,8 @@ function renderCards(ms){
   ms.forEach(m=>{ if(!shots[m.id]){ setDefaultShot(m.id); } });
   // re-pinta los avisos de captura fallida que ya conocíamos
   ms.forEach(m=>{ if(CAP_FAIL[m.id]) setCapFail(m.id, true); });
+  ms.forEach(m=>paintCaptureError(m.id));
+  CAP_PENDING.forEach(id=>marcarDescargando(id,true));
   applySignageTitles();
   paintDsAll();
   paintAllAges(); updateCapHealth();
@@ -2295,14 +2348,14 @@ $('#cards').addEventListener('click', async e=>{
       pushResult(machine,'🧹 escritorio limpio',{rc:0,stdout:'apps ocultadas — fondo visible',ms:0});
       await new Promise(r=>setTimeout(r,700));   // deja que se oculten antes de capturar
       const d=await api('/action',{method:'POST',body:JSON.stringify({machine,action:'screenshot'})});
-      if(capturaEsImagen(d)){ showShot(machine,'data:image/jpeg;base64,'+capturaB64(d)); setCapFail(machine,false); markCaptured(machine); }
+      if(capturaEsImagen(d)){ showShot(machine,'data:image/jpeg;base64,'+capturaB64(d)); markCaptured(machine,d); }
       else {
         const sl=ranuraCaptura(machine);
         const img=sl?await capturaPorWatcher(machine,sl):null;
         if(img){ showShot(machine,'data:image/jpeg;base64,'+img); setCapFail(machine,false); markCaptured(machine); }
         else {
           const permiso=falloPermisoCaptura(d);
-          if(permiso) setCapFail(machine,true);
+          setCaptureError(machine,d);
           pushResult(machine,'📸 fondo',{rc:d.rc||1,stdout:'',stderr:d.stderr||(permiso?(sl?'ni por SSH ni por el watcher':'sin permiso de captura en esa máquina'):'la captura no llegó por la ruta de control')});
         }
       }
@@ -2448,7 +2501,7 @@ $('#cards').addEventListener('click', async e=>{
   try{
     const d=await api('/action',{method:'POST',body:JSON.stringify({machine,action,arg})});
     if(action==='screenshot'){
-      if(capturaEsImagen(d)){ showShot(machine,'data:image/jpeg;base64,'+capturaB64(d)); setCapFail(machine,false); markCaptured(machine); pushResult(machine,'📸 captura',{rc:0,stdout:'(imagen arriba)',ms:d.ms}); }
+      if(capturaEsImagen(d)){ showShot(machine,'data:image/jpeg;base64,'+capturaB64(d)); markCaptured(machine,d); pushResult(machine,'📸 captura',{rc:0,stdout:'(imagen arriba)',ms:d.ms}); }
       else {
         // Antes de acusar a nadie de no tener permiso, se prueba la ruta que SÍ lo tiene.
         const sl=ranuraCaptura(machine);
@@ -2457,7 +2510,7 @@ $('#cards').addEventListener('click', async e=>{
           pushResult(machine,'📸 captura',{rc:0,stdout:'(imagen arriba · vía watcher)',ms:d.ms}); }
         else {
           const permiso=falloPermisoCaptura(d);
-          if(permiso) setCapFail(machine,true);
+          setCaptureError(machine,d);
           const detalle=String(d.stderr||d.stdout||'').slice(0,300);
           pushResult(machine,'📸 captura',{rc:d.rc||1,stdout:'',stderr:detalle||(permiso?(sl?'ni por SSH ni por el watcher':'sin permiso de captura en esa máquina'):'la captura no llegó')});
         }
@@ -3110,9 +3163,10 @@ function captureMachine(id){
       CAP_PROG.pendientes.delete(id); CAP_PROG.hechas++; capProgreso();
     }
   };
+  marcarDescargando(id,true);
   return api('/action',{method:'POST',body:JSON.stringify({machine:id,action:'screenshot'})})
-    .then(d=>{ if(capturaEsImagen(d)){ showShot(id,'data:image/jpeg;base64,'+capturaB64(d)); setCapFail(id,false); markCaptured(id); } else if(falloPermisoCaptura(d)) setCapFail(id,true); })
-    .catch(()=>{})   // un fallo de ruta no es un permiso de captura
+    .then(d=>{ if(capturaEsImagen(d)){ showShot(id,'data:image/jpeg;base64,'+capturaB64(d)); markCaptured(id,d); } else setCaptureError(id,d||{}); })
+    .catch(err=>setCaptureError(id,err||{}))
     .finally(cerrar);
 }
 async function autoCapTick(){

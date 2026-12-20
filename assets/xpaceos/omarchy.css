@@ -133,3 +133,74 @@ html.skin-omarchy #boot-frame,html.skin-omarchy #boot{background:#1a1b26}
 html.skin-omarchy #boot-frame .wname,html.skin-omarchy #boot .wname{color:#c0caf5;font:700 34px/1 var(--ls-font);letter-spacing:.02em;text-shadow:none}
 @media (prefers-reduced-motion:reduce){html.skin-omarchy .win:not(.skin){animation:none}}
 html.skin-omarchy.xp-fx0 .win:not(.skin){animation:none}
+
+/* ---- Waybar: acciones rápidas de AdmiraNeXT (Protector + Cambio de SO en vivo) ---- */
+html.skin-omarchy #omWaybarActions{display:inline-flex;align-items:center;gap:4px;margin-right:6px;flex:none}
+html.skin-omarchy .om-wb-btn{height:16px;padding:0 6px;border:1px solid var(--om-borde);background:var(--om-bg2);color:var(--ls-text);
+  font:500 9px/14px var(--ls-font);cursor:pointer;white-space:nowrap;border-radius:0;display:inline-flex;align-items:center;gap:3px}
+html.skin-omarchy .om-wb-btn:hover,html.skin-omarchy .om-wb-btn:focus{background:var(--om-hi);border-color:var(--ls-accent);color:var(--ls-accent);outline:none}
+html.skin-omarchy .om-wb-btn.om-wb-play{border-color:var(--om-verde);color:var(--om-verde)}
+html.skin-omarchy .om-wb-btn.om-wb-play:hover{background:var(--om-verde);color:var(--ls-accent-fg)}
+/* ---- Walker launcher: accesos rápidos de AdmiraNeXT ---- */
+html.skin-omarchy #lsLaunch .ls-quick{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:0 0 6px;padding:0 0 6px;border-bottom:1px solid var(--om-borde)}
+html.skin-omarchy #lsLaunch .ls-quick-btn{height:20px;padding:0 6px;border:1px solid var(--om-borde);background:var(--om-bg2);color:var(--ls-text);
+  font:500 9.5px/18px var(--ls-font);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0}
+html.skin-omarchy #lsLaunch .ls-quick-btn:hover,html.skin-omarchy #lsLaunch .ls-quick-btn:focus{background:var(--om-hi);border-color:var(--ls-accent);color:var(--ls-accent);outline:none}
+/* ---- Propiedades de Pantalla (#dispw) + Protector #admiraDirector + Escenas + Menú contextual ---- */
+html.skin-omarchy #dispw{background:var(--ls-win);color:var(--ls-text);font-family:var(--ls-font)}
+html.skin-omarchy #dispw .tabs{background:var(--om-bg2);border-bottom:1px solid var(--om-borde);height:24px;padding:3px 6px 0;margin:0}
+html.skin-omarchy #dispw .tab{background:transparent;color:var(--ls-dim);border:1px solid transparent;border-bottom:0;box-shadow:none;font:500 10px/18px var(--ls-font);padding:0 8px}
+html.skin-omarchy #dispw .tab.on{background:var(--ls-win);color:var(--ls-accent);border-color:var(--om-borde);font-weight:700}
+html.skin-omarchy #dispw .disp-panel{background:var(--ls-win);color:var(--ls-text);box-shadow:none;margin:0}
+html.skin-omarchy #dispw .disp-monitor{background:var(--om-bg2);box-shadow:0 0 0 1px var(--om-borde)}
+html.skin-omarchy #dispw .disp-screen{background:#0b0c12;box-shadow:inset 0 0 0 1px var(--om-borde)}
+html.skin-omarchy #dispw .disp-screen:after,html.skin-omarchy #dispw .disp-base{background:var(--om-hi);box-shadow:none}
+html.skin-omarchy #dispw fieldset{border:1px solid var(--om-borde);box-shadow:none;background:transparent}
+html.skin-omarchy #dispw legend{background:var(--ls-win);color:var(--ls-accent);font:700 10px/1 var(--ls-font)}
+html.skin-omarchy #dispw select,html.skin-omarchy #dispw input[type="number"],html.skin-omarchy #dispw input[type="text"],html.skin-omarchy #dispw .disp-ht-filtro{
+  background:var(--om-bg2);color:var(--ls-text);border:1px solid var(--om-borde);box-shadow:none;font:10px var(--ls-font)}
+html.skin-omarchy #dispw select:focus,html.skin-omarchy #dispw input:focus{border-color:var(--ls-accent);outline:none}
+html.skin-omarchy #dispw .hint,html.skin-omarchy #dispw label,html.skin-omarchy #dispw .disp-pl-meta{color:var(--ls-text);font-family:var(--ls-font)}
+html.skin-omarchy #dispw .hint{color:var(--ls-dim)}
+html.skin-omarchy #dispw .disp-ht-box{background:var(--om-bg2);box-shadow:inset 0 0 0 1px var(--om-borde)}
+html.skin-omarchy #dispw .disp-ht-badge{background:var(--ls-accent);color:var(--ls-accent-fg);font-family:var(--ls-font)}
+html.skin-omarchy #dispw .disp-ht-badge.usr{background:var(--om-hi);color:var(--om-cian);border:1px solid var(--om-borde)}
+html.skin-omarchy #dispw .disp-ht-chip{background:var(--ls-raise);color:var(--ls-text);box-shadow:none;border:1px solid var(--om-borde);font:10px var(--ls-font)}
+html.skin-omarchy #dispw .disp-ht-chip:hover{background:var(--ls-raise-hover);border-color:var(--ls-accent)}
+html.skin-omarchy #dispw .disp-ht-chip.on{background:var(--ls-accent);color:var(--ls-accent-fg);border-color:var(--ls-accent);box-shadow:none;font-weight:700}
+html.skin-omarchy #dispw .disp-pl-list{background:var(--om-bg2);color:var(--ls-text);box-shadow:inset 0 0 0 1px var(--om-borde);font:10px/16px var(--ls-font)}
+html.skin-omarchy #dispw .disp-pl-item{color:var(--ls-text);border-bottom:1px solid var(--ls-line)}
+html.skin-omarchy #dispw .disp-pl-item:hover{background:var(--om-hi)}
+html.skin-omarchy #dispw .disp-pl-item.primero{background:var(--ls-accent);color:var(--ls-accent-fg);font-weight:700}
+html.skin-omarchy #dispw .disp-pl-item .pl-d{color:var(--ls-dim)}
+html.skin-omarchy #dispw .disp-pl-item.primero .pl-d{color:var(--ls-accent-fg);opacity:.85}
+html.skin-omarchy #dispw .disp-pl-toggle{background:var(--om-bg);color:var(--om-cian);border:1px solid var(--om-borde);font-family:var(--ls-font)}
+html.skin-omarchy #dispw .disp-pl-item.primero .disp-pl-toggle{background:var(--ls-accent-fg);color:var(--ls-accent);border-color:var(--ls-accent-fg)}
+html.skin-omarchy #dispw .disp-pl-cnt{background:var(--om-hi);color:var(--om-cian);border:1px solid var(--om-borde)}
+html.skin-omarchy #dispw .disp-pl-item.primero .disp-pl-cnt{background:rgba(22,22,30,.28);color:var(--ls-accent-fg);border-color:rgba(22,22,30,.45)}
+html.skin-omarchy #dispw .disp-pl-tree{background:#13141c;border-bottom:1px solid var(--om-borde)}
+html.skin-omarchy #dispw .disp-pl-scene{color:var(--ls-text);font:10px/16px var(--ls-font)}
+html.skin-omarchy #dispw .disp-pl-scene:hover{background:var(--om-hi);color:var(--om-cian)}
+html.skin-omarchy #dispw .disp-pl-scene.activa{background:var(--ls-accent);color:var(--ls-accent-fg);font-weight:700}
+html.skin-omarchy #dispw .disp-pl-scene .pl-br{color:var(--om-borde)}
+html.skin-omarchy #dispw .disp-pl-scene.activa .pl-br,html.skin-omarchy #dispw .disp-pl-scene.activa .pl-sd{color:var(--ls-accent-fg);opacity:.85}
+html.skin-omarchy #dispw .disp-pl-scene .pl-sd{color:var(--ls-dim)}
+html.skin-omarchy #dispw .ctx-sel{outline:1px solid var(--om-cian);background:var(--ls-accent)!important;color:var(--ls-accent-fg)!important}
+html.skin-omarchy #dispPlCtx{background:var(--ls-menu);color:var(--ls-text);font:10.5px/18px var(--ls-font);padding:3px;
+  box-shadow:0 0 0 1px var(--om-borde),0 12px 28px var(--ls-shadow)}
+html.skin-omarchy #dispPlCtx .it{padding:2px 14px;color:var(--ls-text)}
+html.skin-omarchy #dispPlCtx .it:hover{background:var(--ls-accent);color:var(--ls-accent-fg)}
+html.skin-omarchy #dispPlCtx .sep{border-top:1px solid var(--om-borde);border-bottom:0;margin:3px 4px}
+/* ---- Protector #admiraDirector (barra inferior de cuenta atrás, salir y cargador) en Omarchy ---- */
+html.skin-omarchy #ssPlBadge{background:rgba(26,27,38,.92);color:var(--ls-text);font:10.5px/16px var(--ls-font);
+  border:1px solid var(--om-borde);box-shadow:0 4px 16px rgba(0,0,0,.6);border-radius:0}
+html.skin-omarchy #ssPlBadge:hover{border-color:var(--ls-accent)}
+html.skin-omarchy #ssPlBadge .ss-pl-fill{background:linear-gradient(90deg,rgba(122,162,247,.72) 0%,rgba(125,207,255,.8) 55%,rgba(158,206,106,.86) 100%)}
+html.skin-omarchy #ssPlBadge .ss-pl-txt{text-shadow:0 1px 2px rgba(10,12,20,.9)}
+html.skin-omarchy .ss-tactil-salir{background:rgba(26,27,38,.92)!important;color:var(--ls-text)!important;border:1px solid var(--om-borde)!important;
+  font-family:var(--ls-font)!important;border-radius:0!important;box-shadow:0 4px 14px rgba(0,0,0,.55)!important}
+html.skin-omarchy .ss-tactil-salir:hover{border-color:var(--ls-accent)!important;color:var(--ls-accent)!important}
+html.skin-omarchy #ssPlLoader{background:var(--ls-win);color:var(--ls-text);box-shadow:0 0 0 2px var(--ls-accent),0 12px 28px rgba(0,0,0,.6);font-family:var(--ls-font)}
+html.skin-omarchy #ssPlLoader .pl-tb{background:var(--om-bg2);color:var(--ls-accent);border-bottom:1px solid var(--om-borde)}
+html.skin-omarchy #ssPlLoader .pl-bar{background:var(--om-bg2);box-shadow:inset 0 0 0 1px var(--om-borde)}
+html.skin-omarchy #ssPlLoader .pl-fill{background:linear-gradient(90deg,var(--ls-accent),var(--om-cian))}

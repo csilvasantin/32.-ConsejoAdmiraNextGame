@@ -2105,10 +2105,10 @@ body.theme-matrix #matrix-rain,#stage.theme-matrix #matrix-rain,#desktop.theme-m
 </style>
 <link rel="stylesheet" href="/assets/win95-crt.css?v=20261128-r357">
 <script>(function(){try{var q=new URL(location.href).searchParams.get("crt");var ext=false;var intl=true;try{ext=localStorage.getItem("admira-win95-extended")==="1";intl=localStorage.getItem("admira-win95-entrelazado")!=="0";}catch(e2){}var on=q==="0"?false:q==="1"?true:localStorage.getItem("admira-win95-crt")!=="0";if(ext){document.documentElement.classList.add("crt-extended");on=false;}document.documentElement.classList.toggle("crt-frame-off",!on);if(!intl)document.documentElement.classList.add("crt-interlace-off");}catch(e){}})();</script>
-<script src="/assets/xpaceos/xpaceos-skins.js?v=20261215-omarchy"></script>
+<script src="/assets/xpaceos/xpaceos-skins.js?v=20261220-omarchy"></script>
 <script src="/assets/xpaceos/xpaceos-os.js?v=20261216-runskins" defer></script>
 <script src="/assets/admira-labios.js?v=20261218-salvapantallas"></script>
-<script src="/assets/xpaceos/linux-skins.js?v=20261215-omarchy" defer></script><!-- 11-dic: skins Zorin y Xero (lanzador, barra superior, Apariencia con tema/escritorio/fuentes, cubo) -->
+<script src="/assets/xpaceos/linux-skins.js?v=20261220-omarchy" defer></script><!-- 11-dic: skins Zorin y Xero (lanzador, barra superior, Apariencia con tema/escritorio/fuentes, cubo) -->
 <script src="/assets/xpaceos/nextstep-skin.js?v=20261211-f3" defer></script><!-- 11-dic 23:35: skin NeXTSTEP (Dock vertical, menú flotante, miniventanas, iconos propios, File Viewer) -->
 <script src="/assets/xpaceos/escritorio-usuario.js?v=20261205-escritorio"></script>
 <script id="win95-theme-bootstrap">
@@ -3704,6 +3704,23 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <legend>Modo de pantalla</legend>
           <label class="opt"><input type="radio" name="dispMode" value="monitor"> <b>Monitor</b> — escritorio 4:3 con el marco CRT</label>
           <label class="opt"><input type="radio" name="dispMode" value="extended"> <b>Extended</b> — escritorio a todo el visor</label>
+        </fieldset>
+        <fieldset id="dispOsFieldset">
+          <legend>Emulador de SO (AdmiraNeXT ubicuo)</legend>
+          <div class="disp-row">
+            <label for="dispOsSelect">Entorno:</label>
+            <select id="dispOsSelect" aria-label="Elegir emulador de sistema operativo para AdmiraNeXT">
+              <option value="win95">Windows 95 (clásico)</option>
+              <option value="omarchy">Omarchy (Arch + Hyprland)</option>
+              <option value="zorin">Zorin OS</option>
+              <option value="xero">XeroLinux</option>
+              <option value="nextstep">NeXTSTEP</option>
+              <option value="xpaceos">XpaceOS HUD</option>
+              <option value="generico">Genérico</option>
+              <option value="matrix">Matrix</option>
+            </select>
+          </div>
+          <p class="hint" id="dispOsHint">Cambia en caliente sin perder ventanas ni el protector #admiraDirector. También directo en /omarchy/ o ?os=omarchy.</p>
         </fieldset>
       </div>
       <div class="disp-panel" data-panel="taskbar">
@@ -14446,9 +14463,27 @@ function ssPlLoaderHide(){
   var box=qs('#ssPlLoader'); if(box) box.style.display='none';
 }
 function ssHtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+(function(){
+  function syncDispOs(){
+    var sel=document.getElementById('dispOsSelect'); if(!sel || !window.XpaceOS) return;
+    var cur=window.XpaceOS.current();
+    if(cur && Array.prototype.some.call(sel.options, function(o){ return o.value===cur; })) sel.value=cur;
+  }
+  function bindDispOs(){
+    var sel=document.getElementById('dispOsSelect'); if(!sel || sel._xpBound) return;
+    sel._xpBound=true;
+    syncDispOs();
+    sel.addEventListener('change', function(){
+      if(window.XpaceOS && window.XpaceOS.set) window.XpaceOS.set(sel.value);
+    });
+    window.addEventListener('xpaceos-skin', syncDispOs);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindDispOs); else bindDispOs();
+})();
 function ssHtSkinActual(){
-  try{ var s=new URLSearchParams(location.search).get('skin'); if(s) return s; }catch(_){}
-  try{ return localStorage.getItem('xpaceos.skin')||''; }catch(_){ return ''; }
+  try{ if(window.XpaceOS && typeof window.XpaceOS.current==='function'){ var cur=window.XpaceOS.current(); if(cur) return cur; } }catch(_){}
+  try{ var q=new URLSearchParams(location.search); var s=q.get('os')||q.get('skin'); if(s) return s; }catch(_){}
+  try{ return localStorage.getItem('admira-xpaceos-skin')||localStorage.getItem('xpaceos.skin')||''; }catch(_){ return ''; }
 }
 function ssHtRenderSelect(filtro){
   var sel=qs('#dispSsHashtag'); if(!sel) return;

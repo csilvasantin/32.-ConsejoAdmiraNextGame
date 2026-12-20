@@ -102,7 +102,13 @@ async function puerta(context, url, secreto) {
     const email = d && typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
     if (!/^[^\s@]+@[^\s@]+$/.test(email)) return fallo();
     const c = await emitir(secreto, 'persona', email);
-    const destino = rutaSegura(typeof d.returnPath === 'string' ? d.returnPath : '/');
+    const regreso = rutaSegura(typeof d.returnPath === 'string' ? d.returnPath : '/');
+    // Solo el canje interno ya autenticado puede pedir este salto. Nunca se toma
+    // el destino ni el código de la URL del navegador. La web conserva su cookie
+    // incluso si el relay no responde; el relay aún debe validar sesión y superuser.
+    const control = /^\/(control|hackeo)(?:\/|[?#]|$)/.test(regreso);
+    const fleetCode = typeof d.fleetCode === 'string' && /^[A-Za-z0-9_-]{40,80}$/.test(d.fleetCode) ? d.fleetCode : '';
+    const destino = control && fleetCode ? 'https://fleet.admira.live/api/auth/handoff?code=' + encodeURIComponent(fleetCode) : regreso;
     const res = new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
     res.headers.append('Set-Cookie', fuera);
     const chat = await emitirSesion(env, email);

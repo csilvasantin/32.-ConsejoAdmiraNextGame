@@ -52,3 +52,18 @@ sesión ante fallos de red, configuración, formato o autorización.
 El fetch de Workers usa `redirect:manual` y rechaza cualquier 3xx: su runtime no
 admite `redirect:error`, aunque Node sí. El health posterior al despliegue
 comprueba esa diferencia real; las pruebas locales por sí solas no bastan.
+
+### Control: dos sesiones (20-dic-2026)
+
+La entrada general sigue acabando en Cloudflare, sin necesitar ningún Mac.
+Para destinos `/control` o `/hackeo`, el vale interno de `/puerta/canje` conserva
+además el código corto de la concesión ya validada. Pages emite primero la cookie
+de www y redirige únicamente al canje fijo de Fleet para establecer su cookie
+HttpOnly. El relay vuelve a comprobar concesión activa y pertenencia a superusers.
+No se cambia ninguna clave ni se usa la cookie de www como autorización de control.
+
+Desplegar Pages y Auth Edge juntos; los campos son opcionales para permitir el
+relevo sin romper la entrada general. Conservar versión anterior del Worker y
+el punto de retorno de Pages. Para una publicación sin sincronizar secretos:
+pruebas locales, `node deploy.mjs --check-only`, `wrangler deploy --keep-vars`,
+y el mismo health posterior. No ejecutar `secret put` para este arreglo.

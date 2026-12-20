@@ -401,12 +401,13 @@
       if (data && typeof data === 'object') data._mesh = response.__admiraMesh;
       return { response: response, data: data };
     }
-    async function ensureAnySession() {
+    async function ensureAnySession(options) {
+      options = options || {};
       schedulePrivateProbes();
       var candidates = ordered();
       for (var i = 0; i < candidates.length; i++) {
         try {
-          await mint(candidates[i], false);
+          await mint(candidates[i], false, options.timeoutMs);
           markOk(candidates[i]);
           return true;
         } catch (e) { markFail(candidates[i], e); }

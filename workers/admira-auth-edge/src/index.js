@@ -238,7 +238,7 @@ export class AuthStore {
       // Vale de un solo uso para que la puerta de www (Pages, que tiene PUERTA_FIRMA)
       // firme la cookie __Host-admira_puerta. Viaja solo en cookie HttpOnly.
       const ticket = token(32);
-      await this.state.storage.put('canje:' + ticket, {email:String(data.email || '').trim().toLowerCase(), returnPath:safeReturnPath(data.returnPath), expiresAt:now + CANJE_TTL_MS});
+      await this.state.storage.put('canje:' + ticket, {email:String(data.email || '').trim().toLowerCase(), returnPath:safeReturnPath(data.returnPath), fleetCode:/^[A-Za-z0-9_-]{40,80}$/.test(String(data.fleetCode || '')) ? data.fleetCode : '', expiresAt:now + CANJE_TTL_MS});
       await this.state.storage.setAlarm(now + CANJE_TTL_MS);
       return json({ticket});
     }
@@ -386,7 +386,11 @@ export function createWorker({fetchImpl = fetch, now = Date.now} = {}) {
         const allow = await readAuthorization(env, fetchImpl);
         if (allow.error) return callbackError(request, allow.error, allow.status);
         if (!allow.superusers.includes(email)) return callbackError(request, 'account_not_authorized', 403);
-        const issued = await (await storeCall(env, '/canje/issue', {email, returnPath:handoff.returnPath, now:now()})).json();
+        // La entrada general termina en Cloudflare. Control necesita además la cookie
+        // HttpOnly de Fleet: Pages abre primero www y solo entonces pasa el mismo
+        // código corto al canje existente del relay, que vuelve a validar la concesión.
+        const needsFleet = /^\/(control|hackeo)(?:\/|[?#]|$)/.test(handoff.returnPath || '');
+        const issued = await (await storeCall(env, '/canje/issue', {email, returnPath:handoff.returnPath, fleetCode:needsFleet ? code : '', now:now()})).json();
         const headers = new Headers({'Location':'/puerta/canje', 'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
           'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"});
         headers.append('Set-Cookie', CANJE_COOKIE + '=' + issued.ticket + '; Path=/; Max-Age=' + (CANJE_TTL_MS / 1000) + '; HttpOnly; Secure; SameSite=Lax');

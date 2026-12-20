@@ -316,7 +316,7 @@ test('Win95: tecla H alterna la barra del protector sin cerrarlo, interactivo so
   assert.match(html, /function ssToggleHud\(/);
   assert.match(html, /Esc salir · H menú · Ctrl\+←\/→\/↑\/↓/);
   const idxBlock = html.indexOf("fr.style.display='block';");
-  const idxSrc = html.indexOf("fr.src=it.url;");
+  const idxSrc = html.indexOf("fr.src=srcPrimario;");
   assert.ok(idxBlock > 0 && idxSrc > idxBlock, 'el iframe debe hacerse visible antes de asignar src');
   assert.match(html, /if\(fr\.src==='about:blank'\) return; listoInt\(\);/);
 
@@ -549,6 +549,7 @@ test('Win95: doble clic pone cualquier contenido en el puesto 1, lo guarda por h
     playlist: { label: '#admiraDirector', total: 3, items: baseItems() },
   };
   const ctx = vm.createContext({
+    URL,
     SS, SS_HT, localStorage, qs: el, ssHtEsc: (s) => String(s || ''), ssHashtagActual: () => 'admiraDirector',
     MODE: 'interactive', now: () => 5000, performance: { now: () => 5000 }, stageW: () => 1080, stageH: () => 1400,
     window: { Win95Pantalla: { estadoSaver: () => ({}) } },
@@ -574,7 +575,7 @@ test('Win95: doble clic pone cualquier contenido en el puesto 1, lo guarda por h
   // Al arrancar el protector, reproduce "Toca y Elige" como primera pieza
   SS_HT.playlist.items = fresca;
   ctx.ssMostrar('hashtag');
-  assert.equal(el('#ssPlFrame').src, 'https://www.ainimation.studio/xperiencias/toca-y-elige/');
+  assert.equal(el('#ssPlFrame').src, 'https://www.ainimation.studio/xperiencias/toca-y-elige/?screensaver=1&demo=auto');
 });
 
 test("Win95: respaldo automático a ainimation.pages.dev si ainimation.studio no responde", async () => {
@@ -589,4 +590,195 @@ test("Win95: respaldo automático a ainimation.pages.dev si ainimation.studio no
   assert.match(html, /ainimation\.pages\.dev/);
   assert.match(html, /SS_HT\.ainimMirror/);
   assert.match(html, /SS_HT\.mirrorTimer/);
+});
+
+test("Win95: escenas reales de Admira Director y parámetros de demo autónoma", async () => {
+  const M = await import("./win95-protector-hashtag-lib.mjs");
+  const xper = M.normalizarXperienciasAinimation({
+    xperiencias: [
+      { slug: "kiosko-pedido", title: "Quiosco de pedido", url: "https://www.ainimation.studio/xperiencias/kiosko-pedido/" },
+      { slug: "toca-y-elige", title: "Toca y Elige", url: "https://www.ainimation.studio/xperiencias/toca-y-elige/" },
+      { slug: "admira-en-3-pasos", title: "Admira en 3 pasos", url: "https://www.ainimation.studio/xperiencias/admira-en-3-pasos/" },
+      { slug: "walkman", title: "Admira Walkman", url: "https://www.ainimation.studio/xperiencias/walkman/" },
+    ],
+  });
+  const perfil = M.resolverAccesoUsuario({ tipoSesion: "dispositivo" });
+  const pl = M.construirPlaylist(xper, "admiraDirector", perfil);
+  const kiosko = pl.items.find((x) => x.id === "ainimation-kiosko-pedido");
+  assert.ok(kiosko);
+  assert.equal(kiosko.duracion, 45);
+  assert.equal(kiosko.escenas.length, 7);
+  assert.deepEqual(
+    kiosko.escenas.map((e) => e.id),
+    ["attract", "menu", "item", "cart", "name", "pay", "done"]
+  );
+  assert.equal(pl.items.find((x) => x.id === "ainimation-toca-y-elige").escenas.length, 4);
+  assert.equal(pl.items.find((x) => x.id === "ainimation-admira-en-3-pasos").escenas.length, 4);
+  assert.equal(pl.items.find((x) => x.id === "ainimation-walkman").escenas.length, 2);
+
+  assert.equal(
+    M.urlInteractivoProtector("https://www.ainimation.studio/xperiencias/kiosko-pedido/", { screensaver: true, demo: "auto", escena: "cart" }),
+    "https://www.ainimation.studio/xperiencias/kiosko-pedido/?screensaver=1&demo=auto&escena=cart"
+  );
+  assert.equal(
+    M.urlEspejoAinimation(M.urlInteractivoProtector("https://www.ainimation.studio/xperiencias/kiosko-pedido/", { screensaver: true, demo: "auto" })),
+    "https://ainimation.pages.dev/xperiencias/kiosko-pedido/?screensaver=1&demo=auto"
+  );
+});
+
+test("Win95: Propiedades de Pantalla compactado por defecto, descompacta escenas y doble clic en escena", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const start = html.indexOf("var SS_HT_PRIMERO_KEY=");
+  const end = html.indexOf("function ssHtCargarCatalogo(forzar){");
+  assert.ok(start > 0 && end > start);
+  const code = html.slice(start, end);
+
+  const store = new Map();
+  const listEl = { innerHTML: "", scrollTop: 0, addEventListener() {} };
+  const metaEl = { textContent: "" };
+  const SS_HT = {
+    hashtag: "admiraDirector",
+    playlist: {
+      label: "#admiraDirector",
+      total: 2,
+      totalDisponible: 2,
+      interactivos: 2,
+      videos: 0,
+      imagenes: 0,
+      items: [
+        { id: "ainimation-kiosko-pedido", titulo: "Quiosco de pedido", tipo: "interactive", url: "https://www.ainimation.studio/xperiencias/kiosko-pedido/", duracion: 45 },
+        { id: "ainimation-toca-y-elige", titulo: "Toca y Elige", tipo: "interactive", url: "https://www.ainimation.studio/xperiencias/toca-y-elige/", duracion: 25 },
+      ],
+    },
+    expandidos: {},
+  };
+  const ctx = vm.createContext({
+    SS_HT,
+    URL,
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+    qs: (s) => (s === "#dispSsPlaylistList" ? listEl : s === "#dispSsPlaylistMeta" ? metaEl : null),
+    ssHtEsc: (s) => String(s == null ? "" : s),
+    ssHashtagActual: () => "admiraDirector",
+  });
+  vm.runInContext(code, ctx);
+
+  // Por defecto: compactado ([+], 7 escenas, sin árbol desplegado)
+  ctx.ssHtRenderPlaylist();
+  assert.match(listEl.innerHTML, /7 escenas/);
+  assert.match(listEl.innerHTML, /aria-expanded="false"/);
+  assert.doesNotMatch(listEl.innerHTML, /disp-pl-tree/);
+
+  // Al pulsar: descompacta y muestra las 7 escenas reales
+  ctx.ssHtToggleExpandir("ainimation-kiosko-pedido");
+  assert.match(listEl.innerHTML, /disp-pl-tree/);
+  assert.match(listEl.innerHTML, /Atracción .* Bienvenida/);
+  assert.match(listEl.innerHTML, /Carrito/);
+  assert.match(listEl.innerHTML, /Agradecimiento .* Pedido listo/);
+
+  // Al volver a pulsar: compacta de nuevo
+  ctx.ssHtToggleExpandir("ainimation-kiosko-pedido");
+  assert.doesNotMatch(listEl.innerHTML, /disp-pl-tree/);
+
+  // Doble clic en escena "Carrito" -> guarda escena inicial "cart" y construye URL con ?escena=cart
+  ctx.ssHtPonerPrimero(0, "cart", "Carrito");
+  const esc = ctx.ssHtEscenaLeer("admiraDirector");
+  assert.equal(esc.escena, "cart");
+  assert.equal(
+    ctx.ssHtUrlInteractivo("https://www.ainimation.studio/xperiencias/kiosko-pedido/", esc.escena),
+    "https://www.ainimation.studio/xperiencias/kiosko-pedido/?screensaver=1&demo=auto&escena=cart"
+  );
+});
+
+test("Win95: barra inferior #ssPlBadge con cuenta atrás de color derecha→izquierda y clic=H", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="ssPlBadgeFill"/);
+  assert.match(html, /id="ssPlBadgeText"/);
+  assert.match(html, /#ssPlBadge{[^}]*cursor:pointer/);
+  assert.match(html, /#ssPlBadge .ss-pl-fill{[^}]*left:0;top:0;bottom:0/);
+  assert.match(html, /#ssPlBadge .ss-pl-txt{[^}]*z-index:2/);
+  assert.match(html, /function ssPlCuentaIniciar/);
+  assert.match(html, /function ssPlCuentaPausarPorHumano/);
+  assert.match(html, /function ssPlWireBadge/);
+  assert.match(html, /d.source!=='ainimation-xperiencia'/);
+});
+
+test("Win95: comportamiento real de cuenta atrás derecha→izquierda en #ssPlBadge, pausa humana y clic=H", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const slice = (a, b) => {
+    const i = html.indexOf(a), j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, a);
+    return html.slice(i, j);
+  };
+  const code = [
+    slice("function ssTactil(boxId", "function ssSprite()"),
+    slice("function ssPlCuentaPintar()", "// XpaceOS usa la configuración vigente"),
+  ].join("\n");
+
+  const listeners = new Map();
+  const makeEl = () => {
+    const cls = new Set();
+    const attrs = {};
+    return {
+      style: {}, textContent: "", _ssClickWired: false,
+      classList: {
+        toggle: (k, on) => { const next = typeof on === "boolean" ? on : !cls.has(k); if (next) cls.add(k); else cls.delete(k); return next; },
+        contains: (k) => cls.has(k), add: (k) => cls.add(k), remove: (k) => cls.delete(k),
+      },
+      setAttribute: (k, v) => { attrs[k] = v; },
+      getAttribute: (k) => attrs[k],
+      removeAttribute: (k) => { delete attrs[k]; },
+      addEventListener: (ev, fn) => { listeners.set(ev, fn); },
+    };
+  };
+  const els = { "#ssPlaylist": makeEl(), "#ssTv": makeEl(), "#ssLey": makeEl(), "#ssPlBadge": makeEl(), "#ssPlBadgeFill": makeEl(), "#ssPlBadgeText": makeEl() };
+  let nowMs = 10000;
+  const FakeDate = { now: () => nowMs };
+  const SS = { on: true, kind: "hashtag", hudOculto: false };
+  const SS_HT = {
+    hashtag: "admiraDirector", idx: 0, timer: 0, cuentaTick: 0, cuentaFin: 0, cuentaTotalMs: 0, cuentaRestanteMs: 0, cuentaPausada: false,
+    playlist: { label: "#admiraDirector", items: [{ tipo: "interactive", titulo: "Quiosco de pedido", duracion: 45 }] },
+  };
+  const ctx = vm.createContext({
+    SS, SS_HT, Date: FakeDate, qs: (id) => els[id] || null,
+    clearTimeout() {}, setTimeout: () => 1, clearInterval() {}, setInterval: () => 1,
+    ssPlaylistActual: () => SS_HT.playlist,
+    ssPlMostrarItem() {},
+    window: { addEventListener: (ev, fn) => listeners.set("win:" + ev, fn) },
+  });
+  vm.runInContext(code, ctx);
+
+  // 1. Cuenta atrás arranca al 100% y se vacía suavemente de derecha a izquierda (100% -> 50% -> 10%)
+  ctx.ssPlCuentaIniciar(40, () => {});
+  assert.equal(els["#ssPlBadge"].classList.contains("con-cuenta"), true);
+  assert.equal(els["#ssPlBadgeFill"].style.width, "100.00%");
+
+  nowMs += 20000;
+  ctx.ssPlCuentaPintar();
+  assert.equal(els["#ssPlBadgeFill"].style.width, "50.00%");
+  assert.equal(els["#ssPlBadge"].getAttribute("data-countdown-pct"), "50");
+
+  nowMs += 16000;
+  ctx.ssPlCuentaPintar();
+  assert.equal(els["#ssPlBadgeFill"].style.width, "10.00%");
+
+  // 2. Interacción humana pausa la cuenta atrás
+  ctx.ssPlCuentaPausarPorHumano();
+  assert.equal(els["#ssPlBadge"].classList.contains("en-pausa"), true);
+
+  // 3. Mensaje postMessage de escena actualiza el texto de la barra
+  const onMsg = listeners.get("win:message");
+  assert.ok(onMsg);
+  onMsg({ data: { source: "ainimation-xperiencia", type: "scene", label: "Carrito" } });
+  assert.match(els["#ssPlBadgeText"].textContent, /Quiosco de pedido · Carrito/);
+
+  // 4. Clic en #ssPlBadge oculta la barra y «Volver al escritorio» (igual que tecla H) y ssToggleHud() los devuelve
+  const onClick = listeners.get("click");
+  assert.ok(onClick);
+  onClick({ preventDefault() {}, stopPropagation() {} });
+  assert.equal(SS.hudOculto, true);
+  assert.equal(els["#ssPlaylist"].classList.contains("hud-oculto"), true);
+
+  ctx.ssToggleHud();
+  assert.equal(SS.hudOculto, false);
+  assert.equal(els["#ssPlaylist"].classList.contains("hud-oculto"), false);
 });

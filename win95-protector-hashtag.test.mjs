@@ -782,3 +782,46 @@ test("Win95: comportamiento real de cuenta atrás derecha→izquierda en #ssPlBa
   assert.equal(SS.hudOculto, false);
   assert.equal(els["#ssPlaylist"].classList.contains("hud-oculto"), false);
 });
+
+test("Win95: menú contextual (clic derecho) en unidad y escena desplegada lanza el protector", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /addEventListener\('contextmenu'/);
+  const start = html.indexOf("var SS_HT_PRIMERO_KEY=");
+  const end = html.indexOf("function ssHtCargarCatalogo(forzar){");
+  const code = html.slice(start, end);
+  const store = new Map();
+  const listEl = { innerHTML: "", scrollTop: 0, addEventListener() {}, querySelectorAll: () => [] };
+  const SS_HT = { hashtag: "admiraDirector", expandidos: {}, playlist: { label: "#admiraDirector", total: 2, totalDisponible: 2, items: [
+    { id: "ainimation-toca-y-elige", titulo: "Toca y Elige", tipo: "interactive", url: "https://www.ainimation.studio/xperiencias/toca-y-elige/", duracion: 25 },
+    { id: "ainimation-kiosko-pedido", titulo: "Quiosco de pedido", tipo: "interactive", url: "https://www.ainimation.studio/xperiencias/kiosko-pedido/", duracion: 45 },
+    { id: "v1", titulo: "Vídeo", tipo: "video", url: "https://stock.admira.store/stock/1/asset.mp4", duracion: 10 },
+  ] } };
+  const SS = { on: false };
+  const launched = [];
+  const mkRow = (attrs, cls) => ({ getAttribute: (k) => attrs[k], classList: { contains: (c) => c === cls, add() {}, remove() {} } });
+  const ctx = vm.createContext({ SS_HT, SS, URL,
+    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
+    qs: (s) => (s === "#dispSsPlaylistList" ? listEl : s === "#dispSsPlaylistMeta" ? { textContent: "" } : null),
+    ssHtEsc: (s) => String(s == null ? "" : s), ssHashtagActual: () => "admiraDirector",
+    ssMostrar: (k) => launched.push({ k, first: SS_HT.playlist.items[0].id, esc: ctx.ssHtEscenaLeer("admiraDirector") }),
+    document: { getElementById: () => null, removeEventListener() {} },
+  });
+  vm.runInContext(code, ctx);
+  const sc = mkRow({ "data-pl-idx": "1", "data-scene-id": "cart", "data-scene-title": "Carrito" }, "disp-pl-scene");
+  const opsSc = ctx.ssHtCtxOpciones(sc);
+  assert.equal(JSON.stringify(opsSc.map((o) => o.t || "-")), JSON.stringify(["▶ Reproducir esta escena", "Poner esta escena 1.ª en la playlist", "-", "Reproducir Xperiencia completa"]));
+  opsSc[0].fn();
+  assert.equal(launched[0].k, "hashtag");
+  assert.equal(launched[0].first, "ainimation-kiosko-pedido");
+  assert.equal(launched[0].esc.escena, "cart");
+  const unit = mkRow({ "data-pl-idx": "1" }, "disp-pl-item");
+  const opsU = ctx.ssHtCtxOpciones(unit);
+  assert.equal(opsU[0].t, "▶ Reproducir esta Xperiencia");
+  assert.ok(opsU.some((o) => o.t === "Desplegar escenas"));
+  const vid = mkRow({ "data-pl-idx": "2" }, "disp-pl-item");
+  const opsV = ctx.ssHtCtxOpciones(vid);
+  assert.equal(opsV[0].t, "▶ Reproducir ahora");
+  opsV[0].fn();
+  assert.equal(launched[1].first, "v1");
+  assert.equal(launched[1].esc, null);
+});

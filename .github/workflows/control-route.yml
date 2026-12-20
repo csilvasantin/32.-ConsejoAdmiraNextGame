@@ -17,6 +17,8 @@ jobs:
         run: node --test fleet-control/machine-id.test.js control/rc-machine.test.mjs control/fleet-mesh.test.mjs control/overlay-veraz.test.mjs control/previo-rc.test.mjs workers/admira-fleet-proxy/test/index.test.mjs sello-siguiente.test.mjs
       - name: Creativito · motor vectorial y conversación del Consejo
         run: node --test win95-creativito-motor.test.mjs win95-creativito-disney.test.mjs win95-asistente-diseno.test.mjs consejo-ask.test.mjs
+      - name: Creativito · proxy local sin credenciales en el navegador
+        run: python3 tools/creativito-preview.test.py
       - name: Win95 Inbox proxy
         run: node --test win95-inbox-proxy.test.mjs
       - name: XpaceOS · giro local y continuidad del vídeo

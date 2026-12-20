@@ -16,7 +16,7 @@ Se exige identidad de máquina existente o cookie humana válida de Admira 95. U
 
 ## Vista local
 
-`python3 tools/creativito-preview.py --port 8827` sirve las demos y la escena. El taller nuevo no llama al antiguo motor Codex local: los encargos a Disney requieren la sesión del taller publicado, https://www.admira.live/taller-preview. El servidor local responde con ese enlace en vez de simular un resultado de Disney. No cambies cuentas ni copies cookies para probarlo.
+`python3 tools/creativito-preview.py --port 8827` sirve las demos y la escena. El taller nuevo no llama al antiguo motor Codex local: el servidor reenvía exclusivamente POST/GET de `/api/council/diseno` al mismo canal publicado, usando el token de máquina existente solo en servidor. La URL remota es fija, sin redirecciones; Host/Origin locales, tamaños y UUID están acotados, y solo vuelve la lista permitida de campos públicos. Si el servicio rechaza ese acceso, abre https://www.admira.live/taller-preview con tu sesión humana. No cambies cuentas ni copies cookies para probarlo.
 
 ## Comprobación y publicación
 

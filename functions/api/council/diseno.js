@@ -61,6 +61,10 @@ function publico(job) {
 }
 async function atender({ request, env, fetchImpl = fetch }) {
   const origin = request.headers.get('Origin') || '';
+  // Hasta el único envío a la bandeja, cualquier fallo es un rechazo previo: se marca con
+  // code «sin_entrega» para que admira.studio sepa que puede olvidar el recibo. Un fallo sin
+  // ese código (o tras el envío) es ambiguo y nunca se reenvía (revisión Trinity #8322).
+  let enviado = false;
   try {
     const owner = await acceso(request, env, fetchImpl);
     const store = kv(env), key = String(env.ADMIRA_TELEGRAM_PANEL_KEY || '').trim();
@@ -93,6 +97,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
       // Reserva antes del único envío. Un fallo ambiguo nunca se reenvía automáticamente.
       job = { id: b.id, owner, prompt: encargo, estado: 'unknown', creado: Date.now() };
       await store.put(storageKey + ':reserva', JSON.stringify(job), { expirationTtl: TTL });
+      enviado = true;
       try {
         const r = await remoto(INBOX, key, fetchImpl, {
           target_persona: 'Disney', target_machine: 'grokbot', grokbot: true, from: owner.startsWith('studio:') ? 'Creativito · admira.studio' : 'Creativito · Admira 95', materialize_mission: false,
@@ -136,7 +141,10 @@ async function atender({ request, env, fetchImpl = fetch }) {
       // Consultar no escribe ni renueva el registro: no agota el límite de escrituras de KV.
     }
     return json(publico(job), 200, origin);
-  } catch (e) { return json({ ok: false, error: e.status ? e.message : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.' }, e.status || 502, origin); }
+  } catch (e) {
+    const sinEntrega = request.method === 'POST' && !enviado && !!e.status;
+    return json({ ok: false, error: e.status ? e.message : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.', ...(sinEntrega ? { code: 'sin_entrega' } : {}) }, e.status || 502, origin);
+  }
 }
 export const onRequestOptions = ({ request }) => options(request, 'GET, POST, OPTIONS');
 export const onRequestPost = atender;

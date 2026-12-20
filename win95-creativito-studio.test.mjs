@@ -55,3 +55,15 @@ test('cada persona de admira.studio solo consulta sus encargos',async()=>{
  assert.equal((await (await onRequestGet({request:req('GET'),env,fetchImpl:red(sujeto)})).json()).estado,'ack');
  assert.equal((await onRequestGet({request:req('GET'),env,fetchImpl:red(otro)})).status,404);
 });
+test('rechazo previo al envío lleva code «sin_entrega»; un fallo tras enviar no (revisión #8322)',async()=>{
+ const caido=await onRequestPost({request:req(),env:entorno().env,fetchImpl:async()=>{throw Error('caído');}});
+ assert.equal(caido.status,503);assert.equal((await caido.json()).code,'sin_entrega');
+ const sinKv=entorno().env;delete sinKv.CHAT_KV;
+ const r2=await onRequestPost({request:req(),env:sinKv,fetchImpl:red(sujeto)});assert.equal(r2.status,503);assert.equal((await r2.json()).code,'sin_entrega');
+ // La bandeja falla DESPUÉS del único envío: ambiguo, sin code, y no se reenvía.
+ const llamadas=[];const bandejaRota=async(url,op)=>{llamadas.push(url);if(url==='https://www.admira.studio/api/council/vale')return Response.json({ok:true,sujeto});return new Response('x',{status:503});};
+ const r3=await onRequestPost({request:req(),env:entorno().env,fetchImpl:bandejaRota});const d3=await r3.json();
+ assert.equal(d3.code,undefined);assert.equal(llamadas.filter(u=>u.endsWith('/bot-inbox')).length,1);
+ // GET nunca lleva el código.
+ const g=await onRequestGet({request:req('GET'),env:entorno().env,fetchImpl:async()=>{throw Error('caído');}});assert.equal((await g.json()).code,undefined);
+});

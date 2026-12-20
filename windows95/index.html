@@ -19077,6 +19077,7 @@ function asMostrar(id){
     var w=qs('#asistf'); if(!w) return;
     asCablear(); asPintarDemos();
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
+    import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');
     var old=qs('iframe:not(.asist-clip)',cara); if(old) old.parentNode.removeChild(old);

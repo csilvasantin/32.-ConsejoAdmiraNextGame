@@ -3,6 +3,8 @@ import { autorizado, json, options } from './_auth.mjs';
 import { tokenMaquina } from '../../../chat-hilo-lib.mjs';
 import { kv } from '../../../chat-hilo-http.mjs';
 import { leerDiseno } from '../../../win95-asistente-diseno.mjs';
+import { esMaquina, mismoOrigen } from '../../_lanzadera.js';
+import { esMaquinaOFlota } from '../../../win95-misiones-directas-auth.mjs';
 
 const INBOX = 'https://bot.yokup.com/api/bot-inbox';
 const WAKE = 'https://mcp.admira.live/consejero/despertar';
@@ -12,23 +14,27 @@ const prefijo = 'creativito:disney:v1:';
 const estados = new Set(['pending', 'ack', 'in_progress', 'done', 'blocked', 'failed']);
 const fallo = (status, message) => Object.assign(new Error(message), { status });
 
-async function acceso(request, env) {
+async function acceso(request, env, fetchImpl) {
+  if (!mismoOrigen(request)) throw fallo(403, 'Usa el taller desde su propia página.');
   const a = await autorizado(request, env);
   // Origin no es identidad. Ni invitados ni cookies de agente de solo lectura crean encargos.
   if (a.ok && (a.via === 'persona' || a.via === 'maquina')) return a.sujeto || 'maquina';
   if (tokenMaquina(request, env)) return 'maquina';
+  // El mismo acceso de flota que /api/win95/inbox, sin crear permisos o credenciales nuevos.
+  if (await esMaquinaOFlota(request, env, esMaquina, fetchImpl)) return 'maquina';
   throw fallo(401, 'Inicia sesión en Admira 95 para encargar el diseño a Walt Disney.');
 }
 async function remoto(url, key, fetchImpl, body) {
   const r = await fetchImpl(url, {
-    method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(15000),
+    method: body ? 'POST' : 'GET', redirect: 'manual', signal: AbortSignal.timeout(15000),
     headers: { authorization: 'Bearer ' + key, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  if (!r.ok) throw fallo(502, 'No se pudo confirmar la conexión con la bandeja de Disney.');
+  if (!r.ok) throw Object.assign(fallo(502, 'La bandeja de Disney devolvió HTTP ' + r.status + '.'), { upstreamStatus: r.status });
   const text = await r.text();
   if (text.length > 200000) throw fallo(502, 'La respuesta de Disney es demasiado grande.');
-  return JSON.parse(text);
+  try { return JSON.parse(text); }
+  catch { throw fallo(502, 'La bandeja de Disney devolvió una respuesta que no es JSON.'); }
 }
 function publico(job) {
   return { ok: true, id: job.id, encargo: job.encargo || null, estado: job.estado,
@@ -41,7 +47,7 @@ function publico(job) {
 async function atender({ request, env, fetchImpl = fetch }) {
   const origin = request.headers.get('Origin') || '';
   try {
-    const owner = await acceso(request, env);
+    const owner = await acceso(request, env, fetchImpl);
     const store = kv(env), key = String(env.ADMIRA_TELEGRAM_PANEL_KEY || '').trim();
     if (!store || !key) throw fallo(503, 'La conexión de Creativito con la bandeja de Disney no está configurada.');
     const post = request.method === 'POST';
@@ -53,7 +59,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
     } else b = { id: new URL(request.url).searchParams.get('id') };
     if (!UUID.test(b?.id || '')) throw fallo(400, 'Identificador de encargo no válido.');
     const storageKey = prefijo + b.id;
-    let job = await store.get(storageKey, 'json');
+    let job = await store.get(storageKey, 'json') || await store.get(storageKey + ':recibo', 'json') || await store.get(storageKey + ':reserva', 'json');
     if (job && job.owner !== owner) throw fallo(404, 'Encargo no encontrado.');
     if (post) {
       const encargo = typeof b.encargo === 'string' ? b.encargo.trim() : '';
@@ -67,7 +73,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
       await store.put(rateKey, String(Date.now()), { expirationTtl: 60 });
       // Reserva antes del único envío. Un fallo ambiguo nunca se reenvía automáticamente.
       job = { id: b.id, owner, prompt: encargo, estado: 'unknown', creado: Date.now() };
-      await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+      await store.put(storageKey + ':reserva', JSON.stringify(job), { expirationTtl: TTL });
       try {
         const r = await remoto(INBOX, key, fetchImpl, {
           target_persona: 'Disney', target_machine: 'grokbot', grokbot: true, from: 'Creativito · Admira 95', materialize_mission: false,
@@ -80,14 +86,16 @@ async function atender({ request, env, fetchImpl = fetch }) {
           await store.put(storageKey,JSON.stringify(job),{expirationTtl:TTL});
           return json(publico(job),202,origin);
         }
-        // Guardar el recibo antes de despertar: ni caída de red ni cancelación pierden el número.
-        await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+        // Claves distintas: KV limita las escrituras repetidas sobre la misma clave.
+        // El recibo queda durable antes de despertar, sin sobreescribir la reserva.
+        await store.put(storageKey + ':recibo', JSON.stringify(job), { expirationTtl: TTL });
         try {
           const wake = await remoto(WAKE, key, fetchImpl, { persona: 'Disney', encargo: job.encargo, de: 'Creativito', resumen: encargo.slice(0, 140), canal: 'creativito', tipo: 'encargo', id: b.id });
           if (!wake.despertado) job.error = 'Encargo #' + job.encargo + ' guardado, pero no se ha podido despertar a Disney. Puedes consultar de nuevo sin reenviarlo.';
         } catch { job.error = 'Encargo #' + job.encargo + ' guardado; el despertar de Disney no está confirmado.'; }
-      } catch {
-        job.error = 'No se ha podido confirmar la entrega. No se reenviará automáticamente para evitar duplicados.';
+      } catch (e) {
+        if (e.upstreamStatus >= 400 && e.upstreamStatus < 500) job.estado = 'failed';
+        job.error = (e.status ? e.message + ' ' : '') + (job.encargo ? 'Encargo #' + job.encargo + ' conservado. ' : '') + 'No se ha podido confirmar la entrega. No se reenviará automáticamente para evitar duplicados.';
       }
       await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
       return json(publico(job), 202, origin);
@@ -106,7 +114,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
         try { leerDiseno(item.note); job.content = item.note; }
         catch { job.estado = 'failed'; job.error = 'Disney respondió al encargo #' + job.encargo + ', pero no entregó un dibujo válido.'; }
       }
-      await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+      // Consultar no escribe ni renueva el registro: no agota el límite de escrituras de KV.
     }
     return json(publico(job), 200, origin);
   } catch (e) { return json({ ok: false, error: e.status ? e.message : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.' }, e.status || 502, origin); }

@@ -38,11 +38,13 @@ test("«control · ver + tocar» y «probar» viven dentro del pliegue del mando
   assert.ok(html.slice(pf - 200, pf).indexOf("controlReadyHtml") === -1, "controlReadyHtml ya no va suelto junto a la señalización (vive en .mando-extra)");
 });
 
-test("por defecto solo se pintan los encendidos; los apagados van en un pie con sus nombres", () => {
+test("por defecto se pintan los equipos con señal; el pie no presenta los demás como apagados", () => {
   assert.match(html, /let HIDE_OFF=\(localStorage\.getItem\('fleet_hideoff'\)===null\)\?true:/);
   assert.match(html, /const fuera=HIDE_OFF\?ms\.filter\(m=>!m\.online\):\[\];/);
   assert.match(html, /el\.innerHTML\+=pieFuera;/);
-  assert.match(html, /🟢 solo encendidos/);
+  assert.match(html, /🟢 solo con señal/);
+  assert.match(html, /fuera\.length\+' sin señal reciente:/);
+  assert.doesNotMatch(html, /fuera\.length\+' apagados:/);
 });
 
 test("el botón de la barra dice lo que hace: plegar si hay abiertas, desplegar si no", () => {

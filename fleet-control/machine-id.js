@@ -277,7 +277,7 @@
     if (kind === 'census') {
       return {
         level: 'readonly-list',
-        text: 'El relay de control responde a /health, pero el censo en vivo (/status) no llegó. La lista se reconstruye desde admira-fleet (solo lectura de fichas). SSH, capturas y comandos siguen saliendo por el relay al elegir un equipo; no falta la ruta.'
+        text: 'El relay de control responde a /health, pero el censo en vivo (/status) no llegó. Se muestran las fichas y los latidos recientes. La conexión con cada equipo sigue sin comprobarse; esto no indica que estén apagados. El panel reintentará la consulta automáticamente.'
       };
     }
     if (kind === 'paint') {

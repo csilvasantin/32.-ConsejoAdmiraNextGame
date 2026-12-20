@@ -84,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 10000 or self.headers.get_content_type() != 'application/json':
                 raise ValueError()
             body = json.loads(self.rfile.read(size))
-            if not isinstance(body, dict) or not isinstance(body.get('mensaje'), str) or not 1 <= len(body['mensaje']) <= 4000:
+            if not isinstance(body, dict) or not isinstance(body.get('encargo'), str) or not 1 <= len(body['encargo']) <= 800:
                 raise ValueError()
         except (ValueError, TypeError):
             return self.reply(400, {'ok': False, 'error': 'El encargo no es válido.'})
@@ -100,13 +100,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(503, {'ok': False, 'error': 'Codex no está instalado en este equipo.'})
                 with tempfile.TemporaryDirectory(prefix='creativito-') as folder:
                     output = Path(folder) / 'diseno.json'
-                    prompt = 'Responde solo con el JSON del diseño pedido. No uses herramientas, comandos, archivos, red ni servicios externos. La tarea es exclusivamente diseñar un boceto vectorial.\n' + body['mensaje']
+                    prompt = 'Responde solo con un JSON {titulo,piezas} de un boceto vectorial 600x240. Máximo 12 piezas con tipo path (d,fill), rect (x,y,width,height,fill), circle (cx,cy,r,fill) o text (x,y,tamano,texto,fill). No uses herramientas, comandos, archivos, red ni servicios externos. Encargo: ' + body['encargo']
                     result = subprocess.run([binary, 'exec', '--ephemeral', '--sandbox', 'read-only', '--skip-git-repo-check', '-C', folder, '-o', str(output), '-'], input=prompt, text=True, capture_output=True, timeout=150)
                     if result.returncode or not output.exists():
                         return self.reply(503, {'ok': False, 'error': 'El motor local no pudo completar el diseño. Revisa la sesión de Codex y reintenta.'})
                     content = output.read_text()[:100000]
                     return self.reply(200, {'ok': True, 'content': content})
-            payload = json.dumps({'rol': 'cco', 'max_tokens': 1000, 'mensaje': body['mensaje']}).encode()
+            payload = json.dumps({'tipo': 'diseno', 'encargo': body['encargo']}).encode()
             req = Request(UPSTREAM, data=payload, method='POST', headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Council-Token': token})
             with build_opener(NoRedirect()).open(req, timeout=100) as response:
                 if 'application/json' not in response.headers.get('Content-Type', ''):

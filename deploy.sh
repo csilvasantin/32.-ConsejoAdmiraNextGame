@@ -83,7 +83,9 @@ _corpus_ok=0
 export GIT_TERMINAL_PROMPT=0
 export GCM_INTERACTIVE=never
 export GIT_ASKPASS=true
-if command -v timeout >/dev/null 2>&1; then
+if [ "${ADMIRA_REGENERAR_CORPUS:-1}" = "0" ]; then
+  echo "  · regeneración opcional del corpus omitida; se usará el código de la web"
+elif command -v timeout >/dev/null 2>&1; then
   if timeout --signal=KILL 180 python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then
     _corpus_ok=1
   fi

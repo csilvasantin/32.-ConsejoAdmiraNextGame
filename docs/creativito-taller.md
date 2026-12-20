@@ -26,7 +26,7 @@ para POST, restringe el tamaño del encargo y permite una sola generación simul
 
 ## En el escritorio
 
-La versión de producción sigue usando la ruta existente `/api/council/ask-one` y su autorización habitual. El servidor
+La versión de producción usa la ruta existente `/api/council/ask-one` con `tipo: "diseno"` y su autorización habitual. Ese canal tiene instrucciones propias para generar JSON vectorial completo, sin heredar las respuestas de una o dos frases de los consejeros. Las llamadas de conversación mantienen sus instrucciones originales. El servidor
 local no se despliega en Cloudflare ni envía credenciales a producción. La prueba integrada de ese camino requiere
 una sesión válida en Admira 95.
 
@@ -39,3 +39,7 @@ una sesión válida en Admira 95.
 - Los errores distinguen servidor estático, acceso rechazado, motor no disponible y respuesta incompleta.
 - La respuesta se valida como datos (trazos, rectángulos, círculos y texto), sin insertar HTML generado.
 - Pruebas: `node --test win95-asistente-diseno.test.mjs`.
+
+## Publicación correctiva
+
+`ADMIRA_REGENERAR_CORPUS=0` permite omitir la regeneración opcional del corpus del modo CÓDIGO durante un despliegue correctivo. El modo CÓDIGO usa entonces el código de la propia web, igual que cuando falla esa regeneración. Por defecto sigue regenerándose. El punto de retorno previo a Creativito es la etiqueta `vuelta-r700-pre-creativito-20261220` (versión r700.08:44, despliegue `9891564d-6ff0-4801-adb0-6020ab65777d`), registrada en la fuente de etiquetas de Webmaster.

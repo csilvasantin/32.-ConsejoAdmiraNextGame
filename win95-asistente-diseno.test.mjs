@@ -16,7 +16,7 @@ test('envía el encargo editado al motor existente y propaga cancelación',async
  const controller=new AbortController();let enviado;
  const r=await pedirDiseno('Diseña un cartel azul de café',{signal:controller.signal,fetchImpl:async(url,op)=>{
  assert.equal(url,'/api/council/ask-one');assert.equal(op.signal,controller.signal);enviado=JSON.parse(op.body);return {ok:true,json:async()=>({ok:true,content:JSON.stringify(respuesta())})};
- }});assert.match(enviado.mensaje,/Diseña un cartel azul de café/);assert.equal(r.titulo,'Cartel café');
+ }});assert.equal(enviado.tipo,'diseno');assert.equal(enviado.encargo,'Diseña un cartel azul de café');assert.equal(r.titulo,'Cartel café');
 });
 test('explica el inicio de sesión y fallo de servicio, sin fingir un diseño',async()=>{
  for(const status of [401,403])await assert.rejects(pedirDiseno('logo',{fetchImpl:async()=>({status,ok:false})}),/Inicia sesión/);

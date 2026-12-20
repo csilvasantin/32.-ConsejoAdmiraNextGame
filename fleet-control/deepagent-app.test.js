@@ -61,3 +61,17 @@ test('Comandos cerrados, shell válida y ninguna escritura o destrucción de ses
   for (const arg of ['abrir:neo; touch /tmp/bad','abrir:claude','cerrar:neo',null])
     assert.throws(() => deepagentCliCommand(arg));
 });
+
+test('Reutiliza exactamente una sesión también bajo zsh, sin expansión de palabras', () => {
+  const command = deepagentCliCommand('abrir:oraculo');
+  const start = command.indexOf('if [ -n "$Y" ]');
+  const end = command.indexOf('D="";', start);
+  const selection = command.slice(start,end).replace(/if command -v node[\s\S]*?; fi;/, 'printf "SESION=<%s>" "$S";');
+  for (const shell of ['/bin/sh', ...(process.platform === 'darwin' ? ['/bin/zsh'] : [])]) {
+    const one = execFileSync(shell,['-c',selection],{env:{...process.env,Y:'oraculo trabajos'},encoding:'utf8'});
+    assert.equal(one,'SESION=<oraculo trabajos>');
+    const many = execFileSync(shell,['-c',selection],{env:{...process.env,Y:'oraculo\noraculo-extra'},encoding:'utf8'});
+    assert.match(many,/varias sesiones/);
+    assert.doesNotMatch(many,/SESION=/);
+  }
+});

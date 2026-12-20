@@ -19076,6 +19076,7 @@ function asMostrar(id){
     var a=L.buscarAsistente(id); if(!a) return;
     var w=qs('#asistf'); if(!w) return;
     asCablear(); asPintarDemos();
+    if(typeof attachResize==='function') attachResize(w);
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
     import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';

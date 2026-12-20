@@ -825,3 +825,191 @@ test("Win95: menú contextual (clic derecho) en unidad y escena desplegada lanza
   assert.equal(launched[1].first, "v1");
   assert.equal(launched[1].esc, null);
 });
+
+test("Win95: carta de ajuste de RTVE de los 80 (Philips PM5544) con TVE, barras, rejilla y reloj", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="ssCartaRtve"[^>]*data-carta="rtve-pm5544"/);
+  assert.match(html, /class="rtve-pm5544"/);
+  assert.match(html, />TVE<\/text>/);
+  assert.match(html, /id="ssCartaReloj"/);
+  assert.match(html, /class="rtve-almena top"/);
+  assert.match(html, /class="rtve-almena bot"/);
+  for (const hex of ["#ebeb00", "#00ebeb", "#00eb00", "#eb00eb", "#eb0000", "#0000eb", "#333333", "#cccccc"]) {
+    assert.ok(html.includes(hex), "falta color PM5544: " + hex);
+  }
+});
+
+test("Win95: carta RTVE visible al descargar el 1.er contenido, desaparece al estar listo y barra inferior muestra x/n en background", async () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const slice = (a, b) => {
+    const i = html.indexOf(a);
+    const j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, "no encontrado " + a);
+    return html.slice(i, j);
+  };
+  const code = [
+    slice("function ssPlLoaderShow(titulo", "function ssHtEsc(s)"),
+    slice("function ssPlMostrarItem(idx)", "// XpaceOS usa la configuración vigente"),
+  ].join("\n");
+
+  const mkEl = () => {
+    const attrs = new Map();
+    const cls = new Set();
+    return {
+      style: {},
+      textContent: "",
+      src: "",
+      poster: "",
+      muted: true,
+      classList: {
+        add: (c) => cls.add(c),
+        remove: (...cs) => cs.forEach((c) => cls.delete(c)),
+        toggle: (c, f) => (f ? cls.add(c) : cls.delete(c)),
+        contains: (c) => cls.has(c),
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+      removeAttribute: (k) => attrs.delete(k),
+      pause() {},
+      load() {},
+      play() { return Promise.resolve(); },
+    };
+  };
+
+  const els = {
+    "#ssPlaylist": mkEl(),
+    "#ssPlVideo": mkEl(),
+    "#ssPlImg": mkEl(),
+    "#ssPlFrame": mkEl(),
+    "#ssPlEmpty": mkEl(),
+    "#ssPlLoader": mkEl(),
+    "#ssPlLoadTitle": mkEl(),
+    "#ssPlLoadTxt": mkEl(),
+    "#ssPlLoadDetail": mkEl(),
+    "#ssPlLoadFill": mkEl(),
+    "#ssPlLoadPct": mkEl(),
+    "#ssCartaReloj": mkEl(),
+    "#ssPlBadge": mkEl(),
+    "#ssPlBadgeFill": mkEl(),
+    "#ssPlBadgeText": mkEl(),
+  };
+
+  const timers = new Map();
+  let tSeq = 0;
+  let resolveFirstMedia = null;
+  let onEstadoBg = null;
+  const prefetchCalls = [];
+
+  const items = [
+    { id: "v1", titulo: "Primer vídeo", tipo: "video", url: "https://stock.admira.store/stock/1/v1.mp4", duracion: 10 },
+    { id: "v2", titulo: "Segundo vídeo", tipo: "video", url: "https://stock.admira.store/stock/2/v2.mp4", duracion: 10 },
+    { id: "i3", titulo: "Tercera imagen", tipo: "image", url: "https://stock.admira.store/stock/3/i3.jpg", duracion: 7 },
+  ];
+  const SS = { on: true, kind: "hashtag", demoDirector: false };
+  const SS_HT = {
+    hashtag: "admiraDirector",
+    playlist: { label: "#admiraDirector", items },
+    idx: 0, timer: 0, tok: 0, loadTick: 0, loadPct: 0, loadDone: false,
+    discoEn: 0, discoTotal: 0, discoDescargando: false, discoPct: 0,
+  };
+
+  const mockCache = {
+    obtenerMedia(url, opts) {
+      return new Promise((resolve) => {
+        resolveFirstMedia = () => {
+          if (opts && opts.onProgress) opts.onProgress({ pct: 60, textoTamano: "1,2 MB / 2,0 MB" });
+          resolve({ url: "blob:v1", esBlob: true, origen: "descargado" });
+        };
+      });
+    },
+    predescargarPlaylist(list, idx, opts) {
+      prefetchCalls.push({ total: list.length, idx });
+      onEstadoBg = opts && opts.onEstado;
+      return Promise.resolve();
+    },
+    cancelarPredescarga() {},
+    revocarBlob() {},
+  };
+
+  const ctx = vm.createContext({
+    SS, SS_HT, URL, Date, Math, Number, String, Array,
+    qs: (s) => els[s] || null,
+    ssPlaylistActual: () => SS_HT.playlist,
+    ssHashtagActual: () => "admiraDirector",
+    ssTactil() {},
+    ssToggleHud() {},
+    window: { Win95MediaCache: mockCache, addEventListener() {} },
+    setTimeout: (fn, ms) => { const id = ++tSeq; timers.set(id, { fn, ms }); return id; },
+    clearTimeout: (id) => timers.delete(id),
+    setInterval: (fn, ms) => { const id = ++tSeq; timers.set(id, { fn, ms, interval: true }); return id; },
+    clearInterval: (id) => timers.delete(id),
+  });
+  vm.runInContext(code, ctx);
+
+  // 1) Arranca el protector: la carta de ajuste RTVE se muestra inmediatamente con el reloj vivo
+  ctx.ssStartHashtag();
+  assert.equal(els["#ssPlLoader"].style.display, "block");
+  assert.match(els["#ssCartaReloj"].textContent, /^\d{2}:\d{2}:\d{2}$/);
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-progress"), "0/3");
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-state"), "descargando");
+  assert.match(els["#ssPlBadgeText"].textContent, /descargando 0\/3/);
+  assert.equal(prefetchCalls.length, 0, "no lanza background antes de tener el 1.er contenido");
+
+  // 2) Termina la descarga del 1.er contenido y el vídeo entra en oncanplay -> desaparece la carta RTVE y arranca background
+  resolveFirstMedia();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(els["#ssPlVideo"].src, "blob:v1");
+  els["#ssPlVideo"].oncanplay();
+  assert.equal(SS_HT.loadDone, true);
+  for (const t of timers.values()) if (t.ms === 220) t.fn();
+  assert.equal(els["#ssPlLoader"].style.display, "none", "la carta de ajuste desaparece en cuanto el 1.er contenido está listo");
+  assert.equal(prefetchCalls.length, 1, "lanza la descarga del resto en segundo plano");
+
+  // 3) Progresión en background actualiza x/n en #ssPlBadge hasta completar 3/3
+  onEstadoBg({ enDisco: 1, totalCacheables: 3, descargandoUrl: items[1].url, pctActual: 45 });
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-progress"), "1/3");
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-state"), "descargando");
+  assert.match(els["#ssPlBadgeText"].textContent, /descargando 1\/3 \(45%\)/);
+
+  onEstadoBg({ enDisco: 2, totalCacheables: 3, descargandoUrl: items[2].url, pctActual: 80 });
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-progress"), "2/3");
+  assert.match(els["#ssPlBadgeText"].textContent, /descargando 2\/3 \(80%\)/);
+
+  onEstadoBg({ enDisco: 3, totalCacheables: 3, descargandoUrl: "", pctActual: 100 });
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-progress"), "3/3");
+  assert.equal(els["#ssPlBadge"].getAttribute("data-cache-state"), "completo");
+  assert.match(els["#ssPlBadgeText"].textContent, /en disco 3\/3/);
+});
+
+test("Win95: arranque limpio por defecto sin protector y limpieza de ?screensaver al recargar", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const slice = (a, b) => {
+    const i = html.indexOf(a);
+    const j = html.indexOf(b, i + a.length);
+    assert.ok(i >= 0 && j > i, "no encontrado " + a);
+    return html.slice(i, j);
+  };
+  assert.match(slice("function takeOver()", "function backToDemo()"), /lastInput=now\(\);/);
+  assert.match(slice("function takeOver()", "function backToDemo()"), /ssStop\(\);/);
+
+  const code = slice("function ssLimpiarUrlProtector()", "function ssStart()");
+  const replaced = [];
+  const ctx = vm.createContext({
+    URL,
+    location: { href: "https://www.admira.live/windows95/?screensaver=hashtag&v=r702&crt=0" },
+    history: { replaceState: (_s, _t, u) => replaced.push(u) },
+    MODE: "interactive",
+    qs: () => null,
+    ssKind: () => "hashtag",
+    ssStart() {},
+    openDisplayProps() {},
+  });
+  vm.runInContext(code, ctx);
+  ctx.ssLimpiarUrlProtector();
+  assert.deepEqual(replaced, ["/windows95/?v=r702&crt=0"]);
+
+  // También limpia ?abrir=screensaver&modo=hashtag
+  ctx.location.href = "https://www.admira.live/windows95/?abrir=screensaver&modo=hashtag";
+  ctx.ssLimpiarUrlProtector();
+  assert.equal(replaced[1], "/windows95/");
+});

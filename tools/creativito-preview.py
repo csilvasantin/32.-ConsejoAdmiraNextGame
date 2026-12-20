@@ -16,9 +16,12 @@ import threading
 import subprocess
 import tempfile
 import shutil
+import re
+from urllib.parse import urlsplit, parse_qs
 
 ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM = 'https://www.admira.live/api/council/ask-one'
+DISNEY = 'https://www.admira.live/api/council/diseno'
 ALLOWED = {'taller-preview.html', 'win95-asistente-taller.mjs', 'win95-asistente-diseno.mjs', 'win95-asistente-escena.mjs', 'admira-logo-retro.svg'}
 ACTIVE = threading.BoundedSemaphore(1)
 
@@ -56,9 +59,40 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         return self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}', f'localhost:{self.server.server_port}'}
 
+    def disney(self, body=None):
+        token = machine_token()
+        if not token:
+            return self.reply(503, {'ok': False, 'error': 'Falta el acceso local de máquina. Abre https://www.admira.live/taller-preview con tu sesión de Admira 95.'})
+        url = DISNEY
+        if body is None:
+            query = parse_qs(urlsplit(self.path).query)
+            value = query.get('id', [''])[0]
+            if set(query) != {'id'} or not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}', value):
+                return self.reply(400, {'ok': False, 'error': 'Identificador de encargo no válido.'})
+            url += '?id=' + value
+        req = Request(url, data=json.dumps(body).encode() if body is not None else None,
+                      method='POST' if body is not None else 'GET',
+                      headers={'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Council-Token': token})
+        try:
+            try:
+                response = build_opener(NoRedirect()).open(req, timeout=40)
+            except HTTPError as error:
+                response = error
+            with response:
+                data = json.loads(response.read(200000))
+                if not isinstance(data, dict):
+                    raise ValueError()
+                # El navegador nunca recibe cabeceras ni credenciales del proxy.
+                allowed = {'ok', 'id', 'encargo', 'estado', 'consejero', 'generacion', 'canal', 'runtime_confirmado', 'error', 'content'}
+                return self.reply(response.code, {k: v for k, v in data.items() if k in allowed})
+        except (URLError, TimeoutError, ValueError):
+            return self.reply(502, {'ok': False, 'error': 'No se pudo confirmar la conexión con Disney. Conserva el encargo y consulta de nuevo.'})
+
     def do_GET(self):
         if not self.valid_host():
             return self.reply(403, {'ok': False})
+        if urlsplit(self.path).path == '/api/council/diseno':
+            return self.disney()
         path = self.path.split('?', 1)[0].lstrip('/') or 'taller-preview.html'
         if path not in ALLOWED:
             return self.reply(404, {'ok': False, 'error': 'Ruta no disponible en esta vista previa.'})
@@ -77,6 +111,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host() or self.headers.get('Origin') not in {f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}'}:
             return self.reply(403, {'ok': False, 'error': 'Usa el formulario de la vista previa local.'})
+        if self.path == '/api/council/diseno':
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 2500 or self.headers.get_content_type() != 'application/json':
+                    raise ValueError()
+                body = json.loads(self.rfile.read(size))
+                if not isinstance(body, dict) or set(body) != {'id', 'encargo'}:
+                    raise ValueError()
+                if not isinstance(body['encargo'], str) or not 1 <= len(body['encargo']) <= 800:
+                    raise ValueError()
+                if not isinstance(body['id'], str) or not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}', body['id']):
+                    raise ValueError()
+            except (ValueError, TypeError):
+                return self.reply(400, {'ok': False, 'error': 'El encargo no es válido.'})
+            return self.disney(body)
         if self.path != '/api/council/ask-one':
             return self.reply(404, {'ok': False})
         try:

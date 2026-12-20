@@ -12,20 +12,27 @@ test('rechaza scripts, imágenes externas, trazos inválidos y respuestas trunca
 test('desactiva colores con URL y acota tamaños',()=>{
  const r=leerDiseno(JSON.stringify({piezas:[{tipo:'rect',fill:'url(https://example.com)',width:1e10}]}));assert.equal(r.piezas[0].fill,'#111111');assert.equal(r.piezas[0].width,2000);
 });
-test('envía el encargo editado al motor existente y propaga cancelación',async()=>{
- const controller=new AbortController();let enviado;
- const r=await pedirDiseno('Diseña un cartel azul de café',{signal:controller.signal,fetchImpl:async(url,op)=>{
- assert.equal(url,'/api/council/ask-one');assert.equal(op.signal,controller.signal);enviado=JSON.parse(op.body);return {ok:true,json:async()=>({ok:true,content:JSON.stringify(respuesta())})};
- }});assert.equal(enviado.tipo,'diseno');assert.equal(enviado.encargo,'Diseña un cartel azul de café');assert.equal(r.titulo,'Cartel café');
+test('entrega a Disney y sigue el recibo hasta recibir un dibujo válido',async()=>{
+ let enviado,lecturas=0;const estados=[];
+ const r=await pedirDiseno('Cartel azul',{trabajos:new Map(),esperar:async()=>{},onEstado:t=>estados.push(t.estado),fetchImpl:async(url,op)=>{
+  if(op.method==='POST'){assert.equal(url,'/api/council/diseno');enviado=JSON.parse(op.body);return Response.json({ok:true,id:enviado.id,encargo:42,consejero:'Walt Disney',estado:'pending'});}
+  assert.equal(url,'/api/council/diseno?id='+enviado.id);lecturas++;
+  return Response.json({ok:true,id:enviado.id,encargo:42,consejero:'Walt Disney',estado:lecturas===1?'ack':'done',content:JSON.stringify(respuesta())});
+ }});
+ assert.equal(enviado.encargo,'Cartel azul');assert.deepEqual(estados,['pending','ack','done']);assert.equal(r.encargo,42);assert.equal(r.titulo,'Cartel café');
 });
-test('explica el inicio de sesión y fallo de servicio, sin fingir un diseño',async()=>{
- for(const status of [401,403])await assert.rejects(pedirDiseno('logo',{fetchImpl:async()=>({status,ok:false})}),/Inicia sesión/);
- await assert.rejects(pedirDiseno('logo',{fetchImpl:async()=>({status:503,ok:false})}),/no está disponible/);
+test('una espera cancelada retoma el mismo recibo sin crear otro encargo',async()=>{
+ const trabajos=new Map();let envios=0;const controller=new AbortController();
+ const fetchImpl=async(_,op)=>{if(op.method==='POST')envios++;return Response.json({ok:true,id:JSON.parse(op.body||'{}').id,encargo:43,estado:'pending'});};
+ await assert.rejects(pedirDiseno('Repsol',{trabajos,signal:controller.signal,fetchImpl,esperar:async()=>{controller.abort();throw controller.signal.reason;}}),e=>e.name==='AbortError');
+ await assert.rejects(pedirDiseno('Repsol',{trabajos,fetchImpl:async(_,op)=>{assert.equal(op.method,'GET');return Response.json({ok:true,encargo:43,estado:'blocked',error:'Disney no disponible'});}}),/Disney no disponible/);
+ assert.equal(envios,1);
 });
-test('distingue servidor estático sin API y conserva el motivo del servidor',async()=>{
- await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:false,status:501,headers:{get:()=> 'text/html'},json:async()=>{throw Error('html');}})}),/no tiene conectado/);
- await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:false,status:503,json:async()=>({error:'Falta el acceso local de máquina al motor del Consejo.'})})}),/Falta el acceso local/);
+test('el rechazo de acceso permite reintentar tras iniciar sesión',async()=>{
+ const trabajos=new Map();for(let i=0;i<2;i++)await assert.rejects(pedirDiseno('logo',{trabajos,fetchImpl:async(_,op)=>{assert.equal(op.method,'POST');return Response.json({ok:false},{status:401});}}),/Inicia sesión/);
 });
-test('una respuesta de diseño incompleta tiene un error claro',async()=>{
- await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({ok:true,content:'{"titulo":"Incompleto"'})})}),/dibujo incompleto/);
+test('no inventa resultado ni lo sustituye cuando el consejero no despierta',async()=>{
+ let llamadas=0;
+ await assert.rejects(pedirDiseno('adidas',{trabajos:new Map(),fetchImpl:async()=>{llamadas++;return Response.json({ok:true,estado:'pending',encargo:44,error:'No se pudo despertar a Disney'});}}),/despertar a Disney/);
+ assert.equal(llamadas,1);
 });

@@ -8,13 +8,13 @@ async function preparar(t,{reducido=false,limiteCorto=false}={}) {
  if(!chrome||!chromium){if(process.env.XPACE_CHROME_REQUIRED)assert.fail('Falta Chrome o playwright-core');t.skip('Requiere Chrome y playwright-core');return;}
  const browser=await chromium.launch({executablePath:chrome});let liberar,esperar=true;t.after(()=>{liberar?.();return browser.close();});
  const page=await browser.newPage({reducedMotion:reducido?'reduce':'no-preference'});
- if(limiteCorto)await page.addInitScript(()=>{const original=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...args)=>original(fn,ms===65000?1500:ms,...args);});
+ if(limiteCorto)await page.addInitScript(()=>{const original=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...args)=>original(fn,ms===185000?1500:ms,...args);});
  const pendiente=new Promise(r=>liberar=r);
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());if(u.origin!=='http://localhost')return route.abort();
-  if(u.pathname==='/api/council/ask-one'){
+  if(u.pathname==='/api/council/diseno'){
    if(esperar)await pendiente;
-   return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,content:JSON.stringify({titulo:'Boceto Repsol',piezas:[{tipo:'circle',cx:300,cy:100,r:70,fill:'#f80'},{tipo:'text',x:200,y:210,tamano:30,texto:'Repsol',fill:'#123'}]})})}).catch(()=>{});
+   return route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,estado:'done',encargo:45,consejero:'Walt Disney',content:JSON.stringify({titulo:'Boceto Repsol',piezas:[{tipo:'circle',cx:300,cy:100,r:70,fill:'#f80'},{tipo:'text',x:200,y:210,tamano:30,texto:'Repsol',fill:'#123'}]})})}).catch(()=>{});
   }
   const archivo=u.pathname==='/'?'taller-preview.html':u.pathname.slice(1);
   if(!['taller-preview.html','admira-logo-retro.svg','win95-asistente-taller.mjs','win95-asistente-diseno.mjs','win95-asistente-escena.mjs'].includes(archivo))return route.abort();

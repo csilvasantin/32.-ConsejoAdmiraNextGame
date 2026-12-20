@@ -1,59 +1,27 @@
-# Taller de Creativito
+# Taller de Creativito → Walt Disney
 
-## Vista previa con generación real
+Los encargos libres del taller usan `/api/council/diseno`: la silla Walt Disney de Leyendas, no el modelo directo de `/api/council/ask-one` ni el sustituto Cypher de la herramienta genérica de encargos. Admira y Nike siguen siendo demos locales, identificadas como tales.
 
-Desde la raíz del repo:
+El servidor entrega con `target_persona: Disney`, `target_machine: grokbot`, **`grokbot: true`** y la credencial de panel existente, solo en servidor. El contrato de bot-inbox exige esa opción explícita y una petición verificada para no sustituir consejeros no principales por Cypher/Nemotron. La marca privada `[chat-coetaneos]` evita publicar cada diseño en Telegram. Después avisa al webhook ya registrado de Disney mediante `/consejero/despertar`. No registra ni cambia credenciales, rutinas o cuentas.
 
-```sh
-python3 tools/creativito-preview.py --port 8827
-```
+Wozniak comprobó en el encargo #8317 que Disney tiene un webhook registrado desde el 11-nov. Su última entrega conocida era del 30-nov: tener un registro no demuestra que hoy esté activo. La comprobación de extremo a extremo debe registrar el nuevo número, acuse y dibujo recibido; no atribuir un resultado a GrokBot solo por el nombre del destinatario.
 
-Abrir http://127.0.0.1:8827/taller-preview.html. Se necesita el CLI `codex` instalado y con sesión iniciada.
-El servidor usa esa sesión para generar los encargos libres como datos vectoriales. No copia credenciales al navegador,
-no cambia el modelo configurado, y cada petición se ejecuta en una sesión efímera con archivos de trabajo temporales y
-herramientas en modo de solo lectura. El navegador recibe únicamente el diseño. Solo se genera al pulsar Diseñar o Enter.
+## Seguimiento y límites
 
-Un servidor estático (`python3 -m http.server`) solo sirve HTML: no puede ejecutar `/api/council/ask-one` y devuelve 501.
-Ese era el motivo del error al pedir Adidas. No usarlo para probar encargos libres.
+POST crea un recibo, GET consulta ese mismo recibo sin volver a generar. La espera del navegador dura como máximo tres minutos; Cancelar espera detiene solo la consulta. Pulsar Diseñar con el mismo texto retoma el recibo conservado en memoria mientras el módulo siga abierto. Recargar la página pierde esa memoria: la bandeja y el Calendario conservan el encargo. Los registros del API caducan a las 24 horas.
 
-`--engine council` es una opción para equipos que tengan acceso de máquina vigente al motor del Consejo; lee
-`COUNCIL_MACHINE_TOKEN`, `CONSUMOS_LECTURAS_TOKEN` o el fichero local estándar. No crea ni imprime credenciales.
-En el Mac de la prueba, el motor del Consejo rechazó el acceso disponible; se verificó la generación real con la sesión
-local de Codex. No se modificó la autenticación del servicio.
+No se reenvía automáticamente un POST ambiguo. La reserva en KV y el bloqueo de la interfaz reducen duplicados; KV no ofrece exclusión atómica entre peticiones concurrentes de distintos centros de datos. No hay reintentos automáticos de creación. El API limita las nuevas altas por identidad a una cada diez segundos.
 
-El servidor escucha exclusivamente en 127.0.0.1, limita los archivos servidos, exige un Origin y Host locales válidos
-para POST, restringe el tamaño del encargo y permite una sola generación simultánea. No debe exponerse a la red.
+Se exige identidad de máquina existente o cookie humana válida de Admira 95. Un Origin por sí solo, una cookie de invitado o de agente de solo lectura no autorizan esta nueva ruta. Los recibos pertenecen a la identidad que los creó; no se entregan prompts ni credenciales al consultar. La respuesta se correlaciona con número, Disney y máquina grokbot, se valida como datos vectoriales y no se inserta HTML generado. Se informa la silla asignada; `runtime_confirmado: false` evita convertir un acuse en una prueba inexistente del runtime que respondió.
 
-## En el escritorio
+## Vista local
 
-La versión de producción usa la ruta existente `/api/council/ask-one` con `tipo: "diseno"` y su autorización habitual. Ese canal tiene instrucciones propias para generar JSON vectorial completo, sin heredar las respuestas de una o dos frases de los consejeros. Las llamadas de conversación mantienen sus instrucciones originales. El servidor
-local no se despliega en Cloudflare ni envía credenciales a producción. La prueba integrada de ese camino requiere
-una sesión válida en Admira 95.
+`python3 tools/creativito-preview.py --port 8827` sirve las demos y la escena. El taller nuevo no llama al antiguo motor Codex local: el servidor reenvía exclusivamente POST/GET de `/api/council/diseno` al mismo canal publicado, usando el token de máquina existente solo en servidor. La URL remota es fija, sin redirecciones; Host/Origin locales, tamaños y UUID están acotados, y solo vuelve la lista permitida de campos públicos. Si el servicio rechaza ese acceso, abre https://www.admira.live/taller-preview con tu sesión humana. No cambies cuentas ni copies cookies para probarlo.
 
-## Comportamiento y comprobación
+## Comprobación y publicación
 
-- Admira y Nike: bocetos locales de demostración.
-- Encargos libres: generación real; comprobado en navegador con «Dibuja el logo de adidas».
-- Al iniciar otro encargo se retira el dibujo anterior y se oculta Guardar SVG. Un fallo no deja un logo viejo como si
-  correspondiera al encargo nuevo.
-- Los errores distinguen servidor estático, acceso rechazado, motor no disponible y respuesta incompleta.
-- La respuesta se valida como datos (trazos, rectángulos, círculos y texto), sin insertar HTML generado.
-- Pruebas: `node --test win95-asistente-diseno.test.mjs`.
+`node --test win95-creativito-disney.test.mjs win95-asistente-diseno.test.mjs win95-creativito-motor.test.mjs consejo-ask.test.mjs`
 
-## Publicación correctiva
+La prueba de navegador `win95-creativito-escena.browser.test.mjs` comprueba pensamiento, tamaño del actor frente a la regla de iconos de 32px, cancelación, entrega, límite de espera y movimiento reducido. CI exige Chrome. Las pruebas usan recibos y dibujos simulados; no demuestran una entrega real de Disney.
 
-`ADMIRA_REGENERAR_CORPUS=0` permite omitir la regeneración opcional del corpus del modo CÓDIGO durante un despliegue correctivo. El modo CÓDIGO usa entonces el código de la propia web, igual que cuando falla esa regeneración. Por defecto sigue regenerándose. El punto de retorno previo a Creativito es la etiqueta `vuelta-r700-pre-creativito-20261220` (versión r700.08:44, despliegue `9891564d-6ff0-4801-adb0-6020ab65777d`), registrada en la fuente de etiquetas de Webmaster.
-
-## Espera visible en el escritorio
-
-La escena aísla el tamaño de sus SVG frente a la regla general de iconos de los diálogos (32×32). Mientras se espera
-al motor, Creativito se anima pensando, muestra una burbuja de ideas y cuenta segundos reales de espera. A partir
-de 20 s explica que sigue esperando al motor, sin inventar porcentajes de progreso. Con movimiento reducido, la
-burbuja y el contador siguen visibles sin animación.
-
-Cancelar espera interrumpe la espera del navegador y conserva el encargo; no garantiza detener una generación que el
-proveedor ya haya recibido. El navegador tiene un límite de 65 s para evitar controles bloqueados indefinidamente.
-La entrega, el error, la cancelación y el cambio de asistente detienen el contador y la animación de espera.
-
-Regresión visual: `win95-creativito-escena.browser.test.mjs` ejecuta la escena con la regla de iconos de los diálogos,
-comprueba tamaño, pensamiento, contador, cancelación, entrega, límite de espera y movimiento reducido. CI exige Chrome.
+Antes de publicar se conserva la versión viva y su despliegue en una etiqueta `vuelta-rNNN-…`, fuente que lee Webmaster. Publicar sobre el último main para conservar los cambios de otros agentes. `ADMIRA_REGENERAR_CORPUS=0` omite el corpus opcional durante el despliegue correctivo; no altera el resto del sitio.

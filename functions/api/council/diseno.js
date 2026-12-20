@@ -59,7 +59,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
     } else b = { id: new URL(request.url).searchParams.get('id') };
     if (!UUID.test(b?.id || '')) throw fallo(400, 'Identificador de encargo no válido.');
     const storageKey = prefijo + b.id;
-    let job = await store.get(storageKey, 'json');
+    let job = await store.get(storageKey, 'json') || await store.get(storageKey + ':recibo', 'json') || await store.get(storageKey + ':reserva', 'json');
     if (job && job.owner !== owner) throw fallo(404, 'Encargo no encontrado.');
     if (post) {
       const encargo = typeof b.encargo === 'string' ? b.encargo.trim() : '';
@@ -73,7 +73,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
       await store.put(rateKey, String(Date.now()), { expirationTtl: 60 });
       // Reserva antes del único envío. Un fallo ambiguo nunca se reenvía automáticamente.
       job = { id: b.id, owner, prompt: encargo, estado: 'unknown', creado: Date.now() };
-      await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+      await store.put(storageKey + ':reserva', JSON.stringify(job), { expirationTtl: TTL });
       try {
         const r = await remoto(INBOX, key, fetchImpl, {
           target_persona: 'Disney', target_machine: 'grokbot', grokbot: true, from: 'Creativito · Admira 95', materialize_mission: false,
@@ -86,8 +86,9 @@ async function atender({ request, env, fetchImpl = fetch }) {
           await store.put(storageKey,JSON.stringify(job),{expirationTtl:TTL});
           return json(publico(job),202,origin);
         }
-        // Guardar el recibo antes de despertar: ni caída de red ni cancelación pierden el número.
-        await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+        // Claves distintas: KV limita las escrituras repetidas sobre la misma clave.
+        // El recibo queda durable antes de despertar, sin sobreescribir la reserva.
+        await store.put(storageKey + ':recibo', JSON.stringify(job), { expirationTtl: TTL });
         try {
           const wake = await remoto(WAKE, key, fetchImpl, { persona: 'Disney', encargo: job.encargo, de: 'Creativito', resumen: encargo.slice(0, 140), canal: 'creativito', tipo: 'encargo', id: b.id });
           if (!wake.despertado) job.error = 'Encargo #' + job.encargo + ' guardado, pero no se ha podido despertar a Disney. Puedes consultar de nuevo sin reenviarlo.';
@@ -113,7 +114,7 @@ async function atender({ request, env, fetchImpl = fetch }) {
         try { leerDiseno(item.note); job.content = item.note; }
         catch { job.estado = 'failed'; job.error = 'Disney respondió al encargo #' + job.encargo + ', pero no entregó un dibujo válido.'; }
       }
-      await store.put(storageKey, JSON.stringify(job), { expirationTtl: TTL });
+      // Consultar no escribe ni renueva el registro: no agota el límite de escrituras de KV.
     }
     return json(publico(job), 200, origin);
   } catch (e) { return json({ ok: false, error: e.status ? e.message : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.' }, e.status || 502, origin); }

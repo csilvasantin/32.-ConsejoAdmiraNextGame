@@ -6,7 +6,7 @@ const token='fixture-machine-token-not-a-secret';
 function entorno() {
  const records=new Map();
  return {records,env:{COUNCIL_MACHINE_TOKEN:token,ADMIRA_TELEGRAM_PANEL_KEY:'fixture-panel',CHAT_KV:{
-  get:async(k,type)=>{const s=records.get(k);return type==='json'&&s?JSON.parse(s):s||null;},put:async(k,v)=>records.set(k,v),
+  get:async(k,type)=>{const s=records.get(k);return type==='json'&&s?JSON.parse(s):s||null;},put:async(k,v)=>{assert.equal(records.has(k),false,'No repetir escrituras en la misma clave durante una petición/prueba');records.set(k,v);},
  }}};
 }
 const req=(method='POST',auth=true,body={id,encargo:'Logo Adobe'})=>new Request('https://www.admira.live/api/council/diseno'+(method==='GET'?'?id='+id:''),{

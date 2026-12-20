@@ -14,6 +14,12 @@ No se reenvía automáticamente un POST ambiguo. Reserva, recibo y resultado ini
 
 Se exige identidad de máquina existente o cookie humana válida de Admira 95. Un Origin por sí solo, una cookie de invitado o de agente de solo lectura no autorizan esta nueva ruta. Los recibos pertenecen a la identidad que los creó; no se entregan prompts ni credenciales al consultar. La respuesta se correlaciona con número, Disney y máquina grokbot, se valida como datos vectoriales y no se inserta HTML generado. Se informa la silla asignada; `runtime_confirmado: false` evita convertir un acuse en una prueba inexistente del runtime que respondió.
 
+## También en admira.studio
+
+`admira.studio/imagenes` abre este mismo taller con `/creativito` en su consola ⌘. Allí hay una copia exacta de `win95-asistente-taller.mjs`, `win95-asistente-escena.mjs`, `win95-asistente-diseno.mjs`, `admira-logo-retro.svg` y el icono de la ventana. **Al cambiar cualquiera de ellos, actualiza la copia** en el repositorio admira-studio con `node scripts/creativito-copia.mjs <carpeta de este repositorio>`.
+
+El encargo lo manda el servidor de admira.studio con la cabecera `X-Studio-Vale`: un vale de un minuto que firma tras comprobar la sesión y que aquí se verifica preguntándole a él (`functions/_vale-studio.js`). No hay clave compartida ni se recibe el correo de la persona, solo una huella. El vale no abre ninguna otra ruta. Los recibos de admira.studio no se mezclan con los de Admira 95.
+
 ## Vista local
 
 `python3 tools/creativito-preview.py --port 8827` sirve las demos y la escena. El taller nuevo no llama al antiguo motor Codex local: el servidor reenvía exclusivamente POST/GET de `/api/council/diseno` al mismo canal publicado, usando el token de máquina existente solo en servidor. La URL remota es fija, sin redirecciones; Host/Origin locales, tamaños y UUID están acotados, y solo vuelve la lista permitida de campos públicos. Si el servicio rechaza ese acceso, abre https://www.admira.live/taller-preview con tu sesión humana. No cambies cuentas ni copies cookies para probarlo.

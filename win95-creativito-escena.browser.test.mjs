@@ -49,3 +49,10 @@ test('la espera tiene límite y el movimiento reducido mantiene una señal visib
  assert.equal(await page.getByRole('button',{name:'Diseñar',exact:true}).isEnabled(),true);
  assert.equal(await page.locator('.asist-taller-escena').getAttribute('data-estado'),'listo');
 });
+test('el pie dice lo que se dibuja aunque el campo cambie durante la espera',async t=>{
+ const entorno=await preparar(t);if(!entorno)return;const {page,responder}=entorno;
+ await page.locator('#asistEncargo').fill('Dibuja el logo de Repsol');await page.getByRole('button',{name:'Diseñar',exact:true}).click();
+ await page.locator('.asist-taller-escena[data-estado="pensando"]').waitFor();await page.locator('#asistEncargo').fill('Dibuja otra cosa');responder();
+ await page.locator('.asist-taller-escena[data-estado="dibujando"]').waitFor();
+ assert.equal(await page.locator('#asistTaller footer').textContent(),'Dibujando: Dibuja el logo de Repsol');
+});

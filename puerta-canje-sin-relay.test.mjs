@@ -73,3 +73,17 @@ test('/puerta/canje usa el service binding AUTH_EDGE si existe (el fetch a la pr
     assert.ok(cookieOf(res, COOKIE));
   } finally { globalThis.fetch = original; }
 });
+
+test('Control recibe su cookie de www antes del salto fijo al canje existente de Fleet',async()=>{
+  const res=await run('/puerta/canje',{cookie:'__Host-admira_canje='+VALE,fetchImpl:async()=>Response.json({email:'carlos@example.com',returnPath:'/control/?rc=mbp14',fleetCode:'f'.repeat(43)})});
+  assert.ok(cookieOf(res,COOKIE));
+  assert.equal(res.headers.get('Location'),'https://fleet.admira.live/api/auth/handoff?code='+'f'.repeat(43));
+  assert.equal(res.headers.get('Referrer-Policy'),'no-referrer');
+  assert.equal(await res.text(),'');
+});
+test('no se aceptan códigos del navegador ni destinos externos para el salto a Fleet',async()=>{
+  for(const [returnPath,fleetCode,expected] of [['/windows95/','f'.repeat(43),'/windows95/'],['https://evil.example/','f'.repeat(43),'/'],['/control/','f&destino=evil','/control/'],['/control-ajeno','f'.repeat(43),'/control-ajeno']]){
+    const res=await run('/puerta/canje?fleetCode='+'f'.repeat(43),{cookie:'__Host-admira_canje='+VALE,fetchImpl:async()=>Response.json({email:'carlos@example.com',returnPath,fleetCode})});
+    assert.equal(res.headers.get('Location'),expected);
+  }
+});

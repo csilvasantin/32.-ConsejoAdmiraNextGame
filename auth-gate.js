@@ -24,6 +24,19 @@
   var gateUser = null;
   var gateCsrf = "";
   var redirectState = "";
+  var manualLoginRequested = false;
+  var gisLoading = false, gisError = "", gisAttempt = 0;
+  // Reautenticar el control sin cerrar primero sesiones en relays inaccesibles.
+  // La cookie de www no concede permisos al relay: se exige Google de nuevo.
+  window.admiraGateLogin = function () {
+    manualLoginRequested = true;
+    unlocked = false; gateCsrf = ""; gisReady = false;
+    phase = "connecting";
+    document.documentElement.classList.add("gate-locked");
+    if (!document.getElementById("admira-gate-style")) injectStyle();
+    ready(function () { mount(); loadGoogle(); });
+    return true;
+  };
   window.admiraGateUser = function () { return gateUser; };
   window.admiraGateCsrf = function () { return gateCsrf; };
   window.admiraGateCredential = function () { return ""; };
@@ -239,7 +252,12 @@
           '</div>' +
           '<div class="prompt">▸ INICIA SESIÓN PARA CONTINUAR</div>' +
           '<div class="err" id="admira-err"></div>' +
+          '<button class="gbtn" type="button" id="admira-gretry">Reintentar acceso</button>' +
         '</div>';
+      var err = document.getElementById("admira-err");
+      if (err) err.textContent = gisError;
+      var retry = document.getElementById("admira-gretry");
+      if (retry) { retry.hidden = !gisError; retry.onclick = function () { loadGoogle(); }; }
       renderGoogleButton();
     } else if (phase === "auth") {
       f.innerHTML = '<div class="status" id="admira-status">AUTENTICANDO</div><div class="sub">VERIFICANDO CREDENCIALES</div>';
@@ -257,7 +275,7 @@
   }
   function renderGoogleButton() {
     var el = document.getElementById("admira-gbtn");
-    if (!el || !window.google || !google.accounts || !google.accounts.id) return;
+    if (!gisReady || !el || !window.google || !google.accounts || !google.accounts.id) return;
     try {
       google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", text: "signin_with", shape: "pill", width: 240, state:redirectState, locale: gateLang() });
     } catch (e) {}
@@ -280,6 +298,7 @@
   }
 
   function unlock() {
+    if (manualLoginRequested) return;
     unlocked = true;
     phase = "unlocked";
     if (rafId) cancelAnimationFrame(rafId);
@@ -291,34 +310,47 @@
   }
 
   // ===== arranque: GIS + montaje =====
-  function initGis() {
-    if (!window.google || !google.accounts || !google.accounts.id) return;
+  function gisFailed(message, attempt) {
+    if (attempt !== gisAttempt) return;
+    gisLoading = false; gisReady = false; gisError = message;
+    ready(function () { phase = "ready"; renderFoot(); });
+  }
+  function initGis(attempt) {
+    if (attempt !== gisAttempt) return;
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      gisFailed("No se pudo cargar Google. Pulsa Reintentar acceso.", attempt); return;
+    }
     var returnTo = location.pathname + location.search + location.hash;
-    fetch("/auth/challenge", { method:"POST", credentials:"include", cache:"no-store", headers:{"Content-Type":"application/json"}, body:JSON.stringify({flow:"redirect",return_to:returnTo}) })
+    fetchTope("/auth/challenge", { method:"POST", credentials:"include", cache:"no-store", headers:{"Content-Type":"application/json"}, body:JSON.stringify({flow:"redirect",return_to:returnTo}) }, 6000)
       .then(function(r){return r.ok?r.json():Promise.reject(new Error("challenge"));})
       .then(function(challenge){
+        if (attempt !== gisAttempt) return;
+        if (!challenge || !challenge.state || !challenge.nonce) throw new Error("challenge");
         redirectState=challenge.state;
         google.accounts.id.initialize({ client_id:CLIENT_ID, nonce:challenge.nonce, login_uri:LOGIN_URI, state_cookie_domain:"admira.live",
           ux_mode:"redirect", auto_select:false, cancel_on_tap_outside:false, use_fedcm_for_button:false });
-        gisReady=true; if(phase==="ready")renderGoogleButton();
-      }).catch(function(){gisReady=true;if(phase==="connecting"){phase="ready";renderFoot();}var el=document.getElementById("admira-err");if(el)el.textContent="✖ NO SE PUDO INICIAR EL ACCESO SEGURO.";});
+        gisLoading=false; gisReady=true; gisError="";
+        if(phase==="ready")renderFoot();
+      }).catch(function(){gisFailed("No se pudo iniciar el acceso seguro. Pulsa Reintentar acceso.", attempt);});
   }
 
   ready(mount);
 
   function loadGoogle() {
+    if (gisLoading) return;
+    gisLoading = true; gisReady = false; gisError = "";
+    var attempt = ++gisAttempt;
+    if (window.google && google.accounts && google.accounts.id) { initGis(attempt); return; }
     var s = document.createElement("script");
     s.src = "https://accounts.google.com/gsi/client" + (gateLang() === "en" ? "?hl=en" : "");
     s.async = true; s.defer = true;
-    s.onload = function () { ready(initGis); };
+    var timer = setTimeout(function () {
+      gisFailed("Google no responde. Pulsa Reintentar acceso.", attempt);
+    }, 8000);
+    s.onload = function () { clearTimeout(timer); ready(function () { initGis(attempt); }); };
     s.onerror = function () {
-    ready(function () {
-      // Sin Google: deja pasar la barra y muestra error en 'ready'.
-      gisReady = true;
-      if (phase === "connecting") { phase = "ready"; renderFoot(); }
-      var el = document.getElementById("admira-err");
-      if (el) el.textContent = "✖ NO SE PUDO CARGAR GOOGLE. RECARGA LA PÁGINA.";
-    });
+      clearTimeout(timer);
+      gisFailed("No se pudo cargar Google. Pulsa Reintentar acceso.", attempt);
     };
     (document.head || document.documentElement).appendChild(s);
   }

@@ -345,3 +345,23 @@ test('handoff sin relay: cuenta fuera de la lista privada es rechazada', async (
   const r = await w2.fetch(new Request('https://www.admira.live/auth/handoff?code=' + code), box.env);
   assert.equal(r.status, 403);
 });
+
+test('login a Control abre primero www y entrega solo al canje interno el código para Fleet', async () => {
+  for (const [path,needsFleet] of [['/control/?rc=mbp14',true],['/hackeo',true],['/windows95/',false],['/control-ajeno',false]]) {
+    const box=environment();const worker=createWorker({fetchImpl:trustedFetch,now:()=>1_000_000});
+    const code=await loginCode(worker,box.env,path);
+    const response=await worker.fetch(new Request('https://www.admira.live/auth/handoff?code='+code),box.env);
+    assert.equal(response.status,303);assert.equal(response.headers.get('Location'),'/puerta/canje');
+    assert.ok(!response.headers.getSetCookie().some(c=>c.includes(code)));
+    const cookie=response.headers.getSetCookie().find(c=>c.startsWith('__Host-admira_canje='));
+    const ticket=cookie.split(';')[0].split('=')[1];
+    const result=await worker.fetch(new Request('https://www.admira.live/auth/handoff/canje',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket})}),box.env);
+    const body=await result.json();
+    assert.equal(body.returnPath,path);assert.equal(body.fleetCode,needsFleet?code:'');
+    if(needsFleet){
+      const take=await worker.fetch(new Request('https://www.admira.live/auth/handoff/consume',{method:'POST',headers:{Origin:'https://fleet.admira.live',Authorization:'Bearer '+box.env.AUTH_EDGE_SHARED_SECRET,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code})}),box.env);
+      assert.equal(take.status,200,'el canje de www no invalida el handoff idempotente del relay');
+      assert.equal((await take.json()).session.email,'carlos@example.com');
+    }
+  }
+});

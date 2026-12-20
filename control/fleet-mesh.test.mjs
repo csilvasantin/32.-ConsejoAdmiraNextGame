@@ -405,10 +405,10 @@ test("logout espera un bridge enviado y cierra su cookie antes de terminar", asy
 
 test("el panel muestra el cierre fallido sin salir ni recargar la página", async () => {
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-  const source = html.match(/function forceRelogin\(\)\{[\s\S]*?\n\}/)[0];
+  const source = html.match(/function cerrarSesionControl\(\)\{[\s\S]*?\n\}/)[0];
   let navigated = false;
   const notices = [];
-  const logout = new Function("FLEET_MESH", "window", "location", "toast", source + ";return forceRelogin;")(
+  const logout = new Function("FLEET_MESH", "window", "location", "toast", source + ";return cerrarSesionControl;")(
     { logoutAll: async () => { throw new Error("Mac Mini: HTTP 503"); } },
     { admiraGateLogout: () => { navigated = true; } },
     { reload: () => { navigated = true; } },
@@ -680,4 +680,39 @@ test("un sondeo privado fallido durante un fotograma pendiente conserva su failo
   const frame = await framePromise;
   assert.equal(frame.__admiraMesh.relay.id, "proxy");
   assert.deepEqual(frame.__admiraMesh.attempts.map((a) => a.relay), ["macmini", "proxy"]);
+});
+
+
+test("la comprobación inicial acepta un tope corto incluso con relays que no responden", async () => {
+  let aborted = 0;
+  const mesh = create({relays: RELAYS, timeoutMs: 12000, fetch: (url, init) => new Promise((resolve,reject) => {
+    init.signal.addEventListener('abort', () => { aborted++; reject(init.signal.reason); });
+  })});
+  assert.equal(await mesh.ensureAnySession({timeoutMs:500}), false);
+  assert.equal(aborted, RELAYS.length);
+  assert.ok(mesh.snapshot().relays.every(entry => !entry.session));
+});
+
+test("reentrar en Google no espera el cierre de un relay ni recarga la cookie de www", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const source = html.match(/function forceRelogin\(\)\{[\s\S]*?\n\}/)[0];
+  let login = 0;
+  const reopen = new Function('window', 'toast', source+';return forceRelogin;')({admiraGateLogin:()=>{login++;return true;}},()=>assert.fail('no debe fallar'));
+  assert.equal(reopen(),true);
+  assert.equal(login,1);
+});
+
+test('sin sesión el panel ofrece Google y reintento real en vez de pedir recarga', async () => {
+  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+  const source=html.match(/function renderCards\(ms\)\{[\s\S]*?\n\}/)[0];
+  const elements={'#cards':{},'#fleetLogin':{},'#fleetSessionRetry':{}};
+  let login=0,checked=0,refreshed=0;
+  const render=new Function('$','forceRelogin','ensureSession','refresh','SESSION',source+';return renderCards;')(
+    id=>elements[id],()=>login++,async()=>{checked++;return false;},()=>refreshed++,'');
+  render([]);
+  assert.match(elements['#cards'].innerHTML,/Entrar con Google/);
+  assert.doesNotMatch(elements['#cards'].innerHTML,/Recarga la página/);
+  elements['#fleetLogin'].onclick();assert.equal(login,1);
+  await elements['#fleetSessionRetry'].onclick.call(elements['#fleetSessionRetry']);
+  assert.equal(checked,1);assert.equal(refreshed,1);
 });

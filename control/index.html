@@ -17,7 +17,7 @@
        resalta el botón: el hackeo NO arranca solo al cargar la URL, se lanza con un clic. */
     (function(){try{if(/[?&]hackeo(=|&|$)/.test(location.search)){localStorage.setItem("pf_left","1");document.documentElement.classList.add("hk-ruta");document.title="Hackeo · AdmiraNext Fleet";}}catch(e){}})();</script>
     <script src="/admira-bar.js?v=20260918-r38"></script>
-    <script src="/auth-gate.js?v=20261120-r15-e6da35620118"></script>
+    <script src="/auth-gate.js?v=20261120-r15-07ab4facb6a5"></script>
     <script src="/assets/live-demo-lectura.js?v=20261009-r10-lectura"></script>
     <script defer src="/assets/control-lineas.js?v=r17-lineas"></script>
 <meta charset="UTF-8">
@@ -27,7 +27,7 @@
      el .js con cache-control de 4 h, así que una cadena vieja deja al navegador
      con el mesh anterior aunque el HTML ya sea nuevo (cazado el 11-ago-2026: el
      panel decía r9 y el mesh cargado seguía siendo el r8). -->
-<script src="/control/fleet-mesh.js?v=20261110-control-lan-55a36066f39c"></script>
+<script src="/control/fleet-mesh.js?v=20261110-control-lan-fa3e840219de"></script>
 <script src="/control/rc-stream.js?v=20261109-control-lan"></script>
 <script src="/control/equipos.js?v=20261107-r2"></script>
 <script src="/fleet-control/machine-id.js?v=20261128-r4-2ce536bb8b91"></script>
@@ -1210,7 +1210,7 @@ const FLEET_MESH=window.AdmiraFleetMesh.create({
 });
 async function ensureSession(){
   if(SESSION) return true;
-  try{ if(await FLEET_MESH.ensureAnySession()){ SESSION='mesh'; return true; } }catch(e){}
+  try{ if(await FLEET_MESH.ensureAnySession({timeoutMs:2000})){ SESSION='mesh'; return true; } }catch(e){}
   SESSION='';
   return false;
 }
@@ -1243,10 +1243,13 @@ function bridgeFallo(r){
   if(d.error==='bridge_secret_rejected') return 'el servicio rechazó la clave del relay ('+(d.service||'?')+')';
   return d.error || ('HTTP '+r.status);
 }
-// Recuperación garantizada: limpia sesión+gate y recarga → el gate vuelve a pedir
-// login de Google (cred fresco). Es la red de seguridad si el refresco silencioso
-// no es posible (One Tap suprimido, varias cuentas, etc.).
+// Volver a Google sin esperar a cerrar relays caídos ni recargar la misma cookie de www.
 function forceRelogin(){
+  if(window.admiraGateLogin) return window.admiraGateLogin();
+  toast('warn','Acceso no disponible','Recarga para cargar el acceso de Google actualizado.');
+  return false;
+}
+function cerrarSesionControl(){
   return Promise.resolve().then(()=>FLEET_MESH.logoutAll())
     .then(()=>window.admiraGateLogout?window.admiraGateLogout():location.reload())
     .catch(err=>{toast('warn','Cierre de sesión pendiente',String(err&&err.message||'sin respuesta')+' · vuelve a pulsar cerrar sesión para reintentar');return false;});
@@ -1651,7 +1654,7 @@ function consultorWallpaper(machine){
 // El acceso es por login de Google (gate). El botón muestra tu identidad y permite
 // cerrar sesión (limpia la sesión del backend y la del gate → vuelve a pedir login).
 function whoami(){ try{ const g=window.admiraGateUser&&window.admiraGateUser(); return g&&g.email||''; }catch(e){ return ''; } }
-function logout(){ if(!confirm('¿Cerrar sesión de FleetControl?')) return; forceRelogin(); }
+function logout(){ if(!confirm('¿Cerrar sesión de FleetControl?')) return; return cerrarSesionControl(); }
 $('#tokenPill').onclick=logout;
 async function api(path, opts){
   opts=opts||{};
@@ -1670,7 +1673,7 @@ let _reauthTried=false;
 // NO se captura al inicio: el tablero arranca SIEMPRE con el wallpaper de cada equipo.
 // Las capturas de pantalla son bajo demanda (botón 📸 por máquina o «capturar todas»).
 async function refresh(){
-  if(!SESSION){ $('#connPill').textContent='🔒 inicia sesión Google'; $('#connPill').className='pill bad'; renderCards([]); return; }
+  if(!SESSION){ $('#connPill').textContent='🔒 Entrar con Google'; $('#connPill').className='pill bad'; $('#connPill').style.cursor='pointer'; $('#connPill').onclick=forceRelogin; renderCards([]); return; }
   let d;
   try{
     if(!_baselineDone) fase('📋 pidiendo el censo de equipos…', 'warn');
@@ -2052,13 +2055,19 @@ function renderCards(ms){
     // lista vacía decía «inicia sesión con Google (arriba a la derecha)» — aunque
     // acabaras de entrar y lo que hubiese fallado fuese la sesión de backend. Y el
     // botón que citaba no existe: el login es la pantalla completa del gate.
-    let g=null; try{ g=window.admiraGateUser&&window.admiraGateUser(); }catch(e){}
-    const dentro=!!(g&&g.email);
-    el.innerHTML='<div class="empty" style="grid-column:1/-1">'+(
-      !dentro ? 'Recarga la página para entrar con tu cuenta de Google.'
-      : !SESSION ? 'Sesión de FleetControl no establecida como <b>'+dsEsc(g.email)+'</b>. Toca la píldora de estado (arriba) para reintentar.'
-      : 'Sin equipos que mostrar. El backend de flota respondió vacío.'
-    )+'</div>';
+    if(!SESSION){
+      el.innerHTML='<div class="empty" style="grid-column:1/-1" role="status">'+
+        '<p>Falta iniciar sesión para controlar los equipos. Tu acceso a admira.live se conserva.</p>'+
+        '<button class="btn" id="fleetLogin">Entrar con Google</button> '+
+        '<button class="btn" id="fleetSessionRetry">Reintentar conexión</button></div>';
+      $('#fleetLogin').onclick=forceRelogin;
+      $('#fleetSessionRetry').onclick=async function(){
+        this.disabled=true; this.textContent='Comprobando conexión…';
+        await ensureSession(); return refresh();
+      };
+    }else{
+      el.innerHTML='<div class="empty" style="grid-column:1/-1">Sin equipos que mostrar. El backend de flota respondió vacío.</div>';
+    }
     return;
   }
   // preserva miniaturas ya cargadas

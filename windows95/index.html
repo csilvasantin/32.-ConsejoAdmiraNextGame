@@ -4186,7 +4186,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="mi2" id="im-lnk">Crear acceso directo</div>
     <div class="mi2" id="im-move">Mover a carpeta<i class="arr">▶</i></div>
     <div class="mi2" id="im-del">Eliminar</div>
-    <div class="mi2" id="im-ren">Cambiar nombre</div>
+    <div class="mi2" id="im-ren">Renombrar</div>
     <div class="msep"></div>
     <div class="mi2" id="im-props">Propiedades</div>
   </div>
@@ -6098,8 +6098,34 @@ function newTextDoc(x,y,rename,parent){
   LASTDOC=el;
   return el;
 }
+function orgRenameKey(d){ if(!d) return ''; if(d.orgMenuId) return d.orgMenuId; return (d.kind==='app'?'app:':'fsitem:')+d.id; }
+function orgGuardarNombre(key, nombre){
+  if(!key) return false;
+  var L=orgLib(), st=orgLoadState();
+  if(L&&typeof L.renombrarElemento==='function'){ var r=L.renombrarElemento(st, key, nombre); if(!r.ok) return false; orgSaveState(r.state); return true; }
+  var n=String(nombre||'').replace(/[\r\n\\\/:*?"<>|]/g,'').trim(); if(!n) return false;
+  st.renamed=st.renamed||{}; st.renamed[key]=n; if(st.moved[key]) st.moved[key].label=n; orgSaveState(st); return true;
+}
+function orgNombre(key, def){ var st=orgLoadState(); return (st.renamed&&st.renamed[key])||def; }
+/** Cuadro «Cambiar nombre» al estilo Win95: Enter / Aceptar guarda, Esc / Cancelar cancela. */
+function renameBox(actual, onOk){
+  var w=document.createElement('div'); w.className='win dlg note-dlg ren-dlg'; w.style.width='320px';
+  var key='renbox'+now(); w.id=key;
+  w.innerHTML='<div class="tb"><span class="t">Cambiar nombre</span><span class="x gap">×</span></div><div class="body"><label>Nuevo nombre:</label><input type="text" class="ren-in" spellcheck="false" style="width:100%;box-sizing:border-box"></div><div class="acts"><button class="btn" data-ok>Aceptar</button> <button class="btn" data-cancel>Cancelar</button></div>';
+  desk.appendChild(w);
+  w.style.left='160px'; w.style.top=Math.round((DESK_H-w.offsetHeight)/2)+'px';
+  var inp=qs('.ren-in',w); inp.value=actual||'';
+  function close(){ removeTask(key); if(w.parentNode) w.parentNode.removeChild(w); }
+  function ok(){ var v=String(inp.value||'').replace(/[\r\n\\\/:*?"<>|]/g,'').trim(); close(); if(v&&v!==actual) onOk(v); }
+  qs('[data-ok]',w).addEventListener('click',ok);
+  qs('[data-cancel]',w).addEventListener('click',close); qs('.x.gap',w).addEventListener('click',close);
+  inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); close(); } e.stopPropagation(); });
+  addTask(key,'Cambiar nombre','info',[w]);
+  makeDraggable(qs('.tb',w),w); w.addEventListener('pointerdown',function(){ focusWin(w); }); focusWin(w);
+  setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },0);
+  return w;
+}
 function startRename(el){
-  if(el&&el._def&&isDeepSys(el._def)) return;
   var sp=el.lastChild, old=sp.textContent;
   sp.classList.add('ren'); sp.setAttribute('contenteditable','true'); sp.focus();
   try{ var r=document.createRange(); r.selectNodeContents(sp); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); }catch(e){}
@@ -6107,7 +6133,8 @@ function startRename(el){
     sp.removeEventListener('keydown',key); sp.removeEventListener('blur',blur);
     var v=cancel?old:(sp.textContent.replace(/[\r\n\\\/:*?"<>|]/g,'').trim()||old);
     var parent=el._def?fsParent(el._def):null;
-    if(v!==old&&nameUsed(v, parent, el._def&&el._def.id)) v=old;
+    if(v!==old&&el._def.kind!=='app'&&nameUsed(v, parent, el._def&&el._def.id)) v=old;
+    if(v!==old) orgGuardarNombre(orgRenameKey(el._def), v);
     sp.removeAttribute('contenteditable'); sp.classList.remove('ren'); sp.textContent=v;
     el._def.label=v; el._def.name=v;
     var d=DOCS[el._def.docId||el._def.id]; if(d) d.name=v;
@@ -6581,11 +6608,11 @@ function openIconMenu(el, x, y){
   if(grupoMenu.length>1){
     en('im-cut', grupoMenu.some(function(g){ return clipPuede(g,'cut'); })); en('im-copy', grupoMenu.some(function(g){ return clipPuede(g,'copy'); }));
     en('im-move', grupoMenu.some(function(g){ return g._def&&(canMoveDef(g._def)||g._def.orgMenuId); }));
-    en('im-del', grupoMenu.some(function(g){ return g._def&&canTrashDef(g._def); })); en('im-ren', false);
+    en('im-del', grupoMenu.some(function(g){ return g._def&&canTrashDef(g._def); })); en('im-ren', true);
   } else {
     en('im-cut', canMoveDef(d)); en('im-copy', !isFixedDef(d));
     en('im-move', !!(d&&(canMoveDef(d)||d.orgMenuId)));
-    en('im-del', canTrashDef(d)); en('im-ren', !sys&&!d.remote&&!isMiscSysDoc(d));
+    en('im-del', canTrashDef(d)); en('im-ren', !!d);
   }
   m.style.display='block';
   m.style.left=Math.round(Math.min(x,DESK_W-m.offsetWidth-2))+'px';
@@ -19996,6 +20023,11 @@ function orgLocationLabel(containerId){
   return String(containerId||'Inicio');
 }
 function orgResolveMenuItem(itemId){
+  var r=orgResolveMenuItemRaw(itemId);
+  if(r){ var n=orgNombre(String(itemId||''), null); if(n) r=Object.assign({}, r, {label:n}); }
+  return r;
+}
+function orgResolveMenuItemRaw(itemId){
   var id=String(itemId||'');
   if(!id) return null;
   if(id.indexOf('cfg:')===0){
@@ -20101,7 +20133,21 @@ function orgMaterializeInFs(entry){
   }
   return def;
 }
+function orgAplicarNombres(){
+  var st=orgLoadState(), rn=st.renamed||{};
+  Object.keys(rn).forEach(function(k){
+    var d=null;
+    if(k.indexOf('app:')===0) d=appDef(k.slice(4));
+    else if(k.indexOf('fsitem:')===0) d=FS[k.slice(7)];
+    else { for(var f in FS){ if(FS[f]&&FS[f].orgMenuId===k){ d=FS[f]; break; } } }
+    if(!d) return;
+    d.label=rn[k]; d.name=rn[k];
+    var el=qs('#ic-'+d.id); if(el&&el.lastChild&&!el.lastChild.isContentEditable) el.lastChild.textContent=rn[k];
+  });
+  TRASH.forEach(function(t){ var d=t&&t.def; if(!d) return; var k=d.kind==='menuitem'?d.menuItemId:orgRenameKey(d); if(k&&rn[k]){ d.label=rn[k]; d.name=rn[k]; } });
+}
 function orgSyncFsMoved(){
+  try{ orgAplicarNombres(); }catch(_){}
   var st=orgLoadState(), L=orgLib();
   var list=(L&&typeof L.elementosMovidosAFs==='function')?L.elementosMovidosAFs(st):Object.keys(st.moved||{}).map(function(k){ return st.moved[k]; }).filter(function(mv){ return mv&&mv.dest&&mv.dest.indexOf('fs:')===0; });
   list.forEach(function(mv){
@@ -20273,6 +20319,7 @@ function openMenuItemCtx(item, currentContainer, x, y){
         onPick: function(dest){ closeDeskMenu(); closeStart(); orgMoveMenuItem(ctxItem, dest.id); }
       });
     }},
+    {l:'Renombrar',fn:function(){ closeDeskMenu(); closeStart(); renameBox(ctxItem.label, function(v){ if(orgGuardarNombre(ctxItem.id, v)){ try{ orgAplicarNombres(); }catch(_){} if(typeof renderTrash==='function') renderTrash(); saveNoteDocs(); } }); }},
     {l:'Eliminar',fn:function(){ closeDeskMenu(); closeStart(); orgDeleteMenuItem(ctxItem); }}
   ], x, y, 0);
 }

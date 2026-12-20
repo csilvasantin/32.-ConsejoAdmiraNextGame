@@ -12,7 +12,9 @@ import {
   aplicarOverridesMenu,
   elementosMovidosAFs,
   etiquetaUbicacion,
-  isProtectedItemId
+  isProtectedItemId,
+  renombrarElemento,
+  nombreDe
 } from '../assets/xpaceos/win95-elementos-org-lib.mjs';
 
 function makeStorage(initial = {}) {
@@ -153,4 +155,27 @@ test('listarDestinosValidos prioriza Escritorio y Miscelánea y excluye origen y
   assert.equal(destsFolder.some((d) => d.id === 'fs:desktop'), false);
   assert.equal(etiquetaUbicacion('fs:fld-misc', fsFolders), 'Miscelánea');
   assert.equal(etiquetaUbicacion('menu:settings', fsFolders), 'Inicio › Configuración');
+});
+
+test('renombrar un elemento de Configuración, persistir, mover y restaurar desde Papelera', () => {
+  const storage = makeStorage();
+  let st = createEmptyOrgState();
+  assert.equal(renombrarElemento(st, 'cfg:demo-zapatillas', '   ').ok, false);
+  assert.equal(renombrarElemento(st, 'trash', 'X').ok, false);
+  st = renombrarElemento(st, 'cfg:demo-zapatillas', 'Zapatillas Nike').state;
+  saveOrgState(st, storage);
+  st = loadOrgState(storage);
+  assert.equal(nombreDe(st, 'cfg:demo-zapatillas', 'x'), 'Zapatillas Nike');
+  const cfg = aplicarOverridesMenu('menu:settings', SETTINGS_BASE, st);
+  assert.equal(cfg.find((x) => x.id === 'cfg:demo-zapatillas').label, 'Zapatillas Nike');
+  const resolver = (id) => SETTINGS_BASE.find((x) => x.id === id) || null;
+  const mv = moverElemento(st, SETTINGS_BASE[2], 'fs:fld-misc');
+  assert.equal(mv.entry.label, 'Zapatillas Nike');
+  st = moverElemento(mv.state, SETTINGS_BASE[2], 'menu:programs').state;
+  assert.equal(aplicarOverridesMenu('menu:programs', PROGRAMS_BASE, st, resolver).find((x) => x.id === 'cfg:demo-zapatillas').label, 'Zapatillas Nike');
+  const del = eliminarElemento(st, SETTINGS_BASE[2]);
+  assert.equal(del.trashEntry.label, 'Zapatillas Nike');
+  const rest = restaurarElemento(del.state, 'cfg:demo-zapatillas');
+  assert.equal(rest.entry.label, 'Zapatillas Nike');
+  assert.equal(aplicarOverridesMenu('menu:programs', PROGRAMS_BASE, rest.state, resolver).find((x) => x.id === 'cfg:demo-zapatillas').label, 'Zapatillas Nike');
 });

@@ -1861,7 +1861,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d;z-index:4}
 #ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 9px;background:rgba(12,18,56,.86);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer;user-select:none;z-index:6;box-shadow:inset 1px 1px rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.45)}
 #ssPlBadge:hover{border-color:#fff}
-#ssPlBadge .ss-pl-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#006241 0%,#008248 60%,#cba258 100%);opacity:0;pointer-events:none;z-index:0;transition:width .12s linear}
+#ssPlBadge .ss-pl-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#00704a 0%,#00a862 58%,#f0c040 100%);opacity:0;pointer-events:none;z-index:0;transition:width .12s linear}
 #ssPlBadge.con-cuenta .ss-pl-fill{opacity:.9}
 #ssPlBadge.en-pausa .ss-pl-fill{opacity:.42;filter:saturate(.4)}
 #ssPlBadge .ss-pl-txt{position:relative;z-index:2;text-shadow:0 1px 2px rgba(0,0,0,.78)}
@@ -14944,7 +14944,7 @@ function ssStartHashtag(){
   if(SS.demoDirector){ ssPlMostrarItem(0); return; }
   var tag=ssHashtagActual()||'admiraDirector';
   var labelTag=tag==='__todos__'?'Todos los contenidos':'#'+tag;
-  if(badge){ badge.textContent=labelTag; }
+  if(badge){ var bt0=qs('#ssPlBadgeText'); if(bt0) bt0.textContent=labelTag; else badge.textContent=labelTag; }
   if(SS_HT.playlist && SS_HT.hashtag===tag && Array.isArray(SS_HT.playlist.items)){
     ssPlMostrarItem(0);
     return;

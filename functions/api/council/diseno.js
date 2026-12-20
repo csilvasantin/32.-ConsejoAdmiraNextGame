@@ -142,8 +142,8 @@ async function atender({ request, env, fetchImpl = fetch }) {
     }
     return json(publico(job), 200, origin);
   } catch (e) {
-    const sinEntrega = request.method === 'POST' && !enviado && !!e.status;
-    return json({ ok: false, error: e.status ? e.message : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.', ...(sinEntrega ? { code: 'sin_entrega' } : {}) }, e.status || 502, origin);
+    const sinEntrega = request.method === 'POST' && !enviado; // también si falla el almacén: no ha salido nada
+    return json({ ok: false, error: e.status ? e.message : sinEntrega && valeDe(request) ? 'No se ha podido guardar el encargo. No se ha enviado nada: vuelve a intentarlo.' : 'No se pudo consultar la bandeja de Disney. Conservamos el encargo.', ...(sinEntrega ? { code: 'sin_entrega' } : {}) }, e.status || 502, origin);
   }
 }
 export const onRequestOptions = ({ request }) => options(request, 'GET, POST, OPTIONS');

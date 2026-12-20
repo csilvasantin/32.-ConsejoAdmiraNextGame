@@ -60,6 +60,10 @@ test('rechazo previo al envío lleva code «sin_entrega»; un fallo tras enviar 
  assert.equal(caido.status,503);assert.equal((await caido.json()).code,'sin_entrega');
  const sinKv=entorno().env;delete sinKv.CHAT_KV;
  const r2=await onRequestPost({request:req(),env:sinKv,fetchImpl:red(sujeto)});assert.equal(r2.status,503);assert.equal((await r2.json()).code,'sin_entrega');
+ // Si falla el almacén antes del envío tampoco ha salido nada: la mesa tiene que poder repetir.
+ for(const roto of ['','ritmo:',':reserva']){const e=entorno().env,kv=e.CHAT_KV,put=kv.put;kv.put=async(k,v)=>{if(k.includes(roto))throw Error('KV PUT failed: 429');return put(k,v);};
+  const salidas=[];const r=await onRequestPost({request:req(),env:e,fetchImpl:red(sujeto,salidas)});const d=await r.json();
+  assert.equal(r.status,502);assert.equal(d.code,'sin_entrega');assert.match(d.error,/No se ha enviado nada/);assert.equal(salidas.some(x=>x.url.endsWith('/bot-inbox')),false);}
  // La bandeja falla DESPUÉS del único envío: ambiguo, sin code, y no se reenvía.
  const llamadas=[];const bandejaRota=async(url,op)=>{llamadas.push(url);if(url==='https://www.admira.studio/api/council/vale')return Response.json({ok:true,sujeto});return new Response('x',{status:503});};
  const r3=await onRequestPost({request:req(),env:entorno().env,fetchImpl:bandejaRota});const d3=await r3.json();

@@ -64,12 +64,12 @@ export async function mostrarTaller(id) {
   const nuevoSvg = (viewBox, nombre) => {
     const svg=document.createElementNS(ns,'svg'); svg.setAttribute('viewBox',viewBox); svg.setAttribute('xmlns',ns); svg.setAttribute('role','img'); svg.setAttribute('aria-label',nombre); return svg;
   };
-  function animar(svg, mensaje) {
+  function animar(svg, mensaje, encargo) {
     animaciones.forEach(a=>a.cancel()); lienzo.replaceChildren(svg);
     if(urlDescarga) URL.revokeObjectURL(urlDescarga);
     urlDescarga=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
     descargar.href=urlDescarga; descargar.download='creativito-diseno.svg'; descargar.hidden=false;
-    estado.textContent='Dibujando: '+entrada.value.trim();
+    estado.textContent='Dibujando: '+encargo; // no el campo: pudo cambiar durante la espera
     escena.dibujar(svg,()=>{if(vigente()) estado.textContent=mensaje;});
   }
   async function disenar() {
@@ -107,7 +107,7 @@ export async function mostrarTaller(id) {
         }
         mensaje=dibujo.titulo+' · encargo #'+dibujo.encargo+' a Walt Disney · boceto vectorial. Puedes ajustar el encargo y volver a diseñar.';
       }
-      if(vigente()&&controller===solicitud) animar(svg,mensaje);
+      if(vigente()&&controller===solicitud) animar(svg,mensaje,encargo);
     } catch(e) { if(vigente()&&controller===solicitud&&e.name!=='AbortError'){escena.fallo();estado.textContent=e.message;} }
     finally { clearTimeout(limiteEspera); if(vigente()&&controller===solicitud){enviar.disabled=false;repetir.disabled=false;parar.hidden=true;panel.removeAttribute('aria-busy');} }
   }

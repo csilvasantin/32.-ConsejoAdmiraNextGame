@@ -30,7 +30,7 @@
 <script src="/control/fleet-mesh.js?v=20261110-control-lan-fa3e840219de"></script>
 <script src="/control/rc-stream.js?v=20261109-control-lan"></script>
 <script src="/control/equipos.js?v=20261107-r2"></script>
-<script src="/fleet-control/machine-id.js?v=20261128-r4-2ce536bb8b91"></script>
+<script src="/fleet-control/machine-id.js?v=20261128-r4-d22f35ab8eda"></script>
 <script>
 (function(){
   try{
@@ -316,7 +316,7 @@
   .shot{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;cursor:pointer;display:none}
   /* Sin ruta de control (el hub no la alcanza): el previo no abre nada, y lo dice. */
   .card.sinruta .shot{cursor:not-allowed}
-  .sinruta-badge{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(255,106,106,.16);color:#ff8a8a;border:1px solid rgba(255,106,106,.45)}
+  .sinruta-badge{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(255,180,84,.12);color:var(--warn);border:1px solid rgba(255,180,84,.45)}
   /* MISMA PROPORCIÓN EN TODAS (Carlos, 5-sep-2026, FLT-1827): la caja tomaba la altura de la imagen
      que llegara (un fondo 16:9 o una captura antigua 4:3) y las tarjetas crecían distinto. 16:9 fijo,
      recortando lo que sobre; la lupa (clic) sigue enseñando la imagen entera. */
@@ -392,6 +392,7 @@
   /* franja agregada: ≥3 equipos con el MISMO diagnóstico → una sola franja encima de la parrilla */
   .dsband{grid-column:1/-1;font-family:var(--mono);font-size:12px;color:var(--bad);border:1px solid var(--bad);border-left-width:4px;border-radius:9px;padding:9px 12px;background:rgba(255,90,90,.07);display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
   .dsband b{font-size:15px}
+  .dsband.unknown{color:var(--warn);border-color:var(--warn);background:rgba(255,180,84,.07)}
   .dsband .dsband-more{margin-left:auto}
   .dsband .dsband-more>summary{cursor:pointer;color:var(--mut);list-style:none;user-select:none;font-weight:700;font-size:11px}
   .dsband .dsband-more>summary::-webkit-details-marker{display:none}
@@ -762,7 +763,7 @@
       <button id="msgAll" title="Enviar un mensaje/encargo a TODOS los equipos vivos (broadcast por el router de encargos AdmiraNeXT — con ACK y traza en Telegram)">📣 Mensaje a todos</button>
       <button id="tareasOpen" title="Tablero TAREAS — VISOR de las misiones FLT de yokup por máquina (toda la flota): presencia + misiones + enlace a yokup">📋 Tablero TAREAS</button>
       <label title="Beep cuando un equipo se cae o su captura empieza a fallar"><input type="checkbox" id="sndToggle"> 🔔 sonido</label>
-      <label title="Mostrar solo los equipos encendidos (los apagados se listan al pie)"><input type="checkbox" id="hideOff"> 🟢 solo encendidos</label>
+      <label title="Mostrar solo equipos con señal reciente; los demás se listan al pie sin asumir que están apagados"><input type="checkbox" id="hideOff"> 🟢 solo con señal</label>
       <button id="collapseAll" title="Desplegar todas las tarjetas (solo esta visita)">⊞ desplegar todas</button>
       <span class="caphealth" id="capHealth"></span>
       <button id="fixAll" style="display:none" title="Enviar el arreglo de captura por SSH a todos los equipos que fallan">🛡️ arreglar todas</button>
@@ -1609,7 +1610,7 @@ async function relayHealthUp(){
 async function degradedRefresh(kind){
   kind=kind||'no-relay';
   await Promise.all([loadPersonas(), loadFleet(), loadFleetMachines(), loadEquiposEstado()]);
-  MACHINES=depurarEquipos(FLEET_MACHINES.slice());
+  MACHINES=depurarEquipos(FLEET_MACHINES.map(m=>({...m,degradedKind:kind})));
   MACHINES.forEach(m=>{
     if(agentOnline(m)) marcarSenal(m,'viaAgent');
     else if(presenceOnline(m)) marcarSenal(m,'viaPresence');
@@ -1619,7 +1620,7 @@ async function degradedRefresh(kind){
   MACHINES.forEach(m=>{ PREV_ONLINE[m.id]=m.online; }); _baselineDone=true;
   const up=MACHINES.filter(m=>m.online).length;
   if(kind==='census'){
-    $('#connPill').textContent='🟠 censo en vivo sin respuesta · '+up+'/'+MACHINES.length+' en admira-fleet · relay sano';
+    $('#connPill').textContent='🟠 censo sin respuesta · '+up+'/'+MACHINES.length+' con señal reciente · relay disponible';
     $('#connPill').className='pill warn';
   }else{
     $('#connPill').textContent='🟠 sin relay · '+up+'/'+MACHINES.length+' visibles';
@@ -1665,21 +1666,29 @@ function fleetOnline(m){ return _seenIn(FLEET_SEEN,m); }
    pinte pueda decirlo en vez de fingir certeza. */
 const ONLINE_GRACIA_MS=90000;
 let LAST_SIGNAL={};
-/* ALCANZABLE = el hub de control confirma la máquina AHORA (sonda SSH ok). Carlos, 9-nov-2026:
-   con el Mac Mini colgado su tarjeta seguía «en la red» con solo «SIN CAPTURA»; si no
-   responde, tiene que verse offline. Las señales secundarias (agente, presencia,
-   admira-fleet, gracia) y todo el modo degradado dicen «quizá encendida», NO «la controlo». */
+/* ALCANZABLE confirma el acceso desde el relay. Un latido confirma actividad,
+   pero no el control remoto. No poder comprobar el control no equivale a apagado. */
 function alcanzable(m){ return !!(m && m.online && !m.degraded && !m.viaAgent && !m.viaPresence && !m.viaFleet && !m.viaGracia); }
+function estadoConexionEquipo(m){
+  if(alcanzable(m)) return 'EN LÍNEA · acceso confirmado';
+  if(m&&m.viaGracia) return 'SEÑAL RECIENTE · estado sin confirmar';
+  if(m&&m.online){
+    if(m.degraded&&m.degradedKind!=='census') return 'EN LÍNEA · sin conexión con el control';
+    return m.sshOnline===false&&!m.degraded?'EN LÍNEA · control sin respuesta':'EN LÍNEA · control sin comprobar';
+  }
+  return 'SIN SEÑAL RECIENTE · estado sin confirmar';
+}
 function motivoSinRuta(m){
   const via=m.viaAgent?'agente':m.viaPresence?'presencia':m.viaFleet?'admira-fleet':m.viaGracia?'última señal':'';
   const t=ultimaSenalEquipo(m); const ago=t?fmtAge(Date.now()-t*1000):'';
-  return (m.degraded?'sin relay de control':'el hub no la alcanza')+(ago?' · último latido '+ago:'')+(via?' ('+via+')':'');
+  const motivo=m.degraded?(m.degradedKind==='census'?'el censo no llegó; conexión de control sin comprobar':'sin conexión con un relay de control'):'el relay no confirmó el acceso a este equipo';
+  return motivo+(ago?' · último latido '+ago:'')+(via?' ('+via+')':'');
 }
 // Clic en el PREVIO → control remoto de ESA máquina, directo (Carlos, 9-nov-2026:
 // «al pulsar encima del previo se tiene que abrir el control remoto directamente»).
 function abrirRcDesdePrevio(id){
   const m=MACHINES.find(x=>x.id===id); if(!m) return;
-  if(!alcanzable(m)){ toast('warn','🖥️ '+(m.name||m.id),'offline — el control remoto necesita la máquina despierta'); return; }
+  if(!alcanzable(m)){ toast('warn','🖥️ '+(m.name||m.id),estadoConexionEquipo(m)+' · '+motivoSinRuta(m)); return; }
   if(typeof window.openRemoteControl!=='function') return;
   window.openRemoteControl(rcMachineId(m.id), m.name||m.id);
 }
@@ -1720,9 +1729,17 @@ async function api(path, opts){
 
 /* ---------- estado de la flota ---------- */
 let _reauthTried=false;
+let REFRESH_IN_FLIGHT=null;
+// Los temporizadores y el botón comparten consulta: una respuesta vieja no
+// puede sustituir un censo nuevo ni multiplicar sondeos mientras el relay tarda.
+function refresh(){
+  if(REFRESH_IN_FLIGHT) return REFRESH_IN_FLIGHT;
+  REFRESH_IN_FLIGHT=refreshControl().finally(()=>{ REFRESH_IN_FLIGHT=null; });
+  return REFRESH_IN_FLIGHT;
+}
 // NO se captura al inicio: el tablero arranca SIEMPRE con el wallpaper de cada equipo.
 // Las capturas de pantalla son bajo demanda (botón 📸 por máquina o «capturar todas»).
-async function refresh(){
+async function refreshControl(){
   if(!SESSION){ $('#connPill').textContent='🔒 Entrar con Google'; $('#connPill').className='pill bad'; $('#connPill').style.cursor='pointer'; $('#connPill').onclick=forceRelogin; renderCards([]); return; }
   let d;
   try{
@@ -1731,7 +1748,7 @@ async function refresh(){
   }catch(e){
     if(e&&e.code===401 && !_reauthTried){
       _reauthTried=true; SESSION='';
-      if(await ensureSession()) return refresh();
+      if(await ensureSession()) return refreshControl();
     }
     if(e&&e.code===401){
       $('#connPill').textContent='🔒 sesión caducada — toca para re-entrar';
@@ -1826,6 +1843,7 @@ function dsEsc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</
 // ¿el equipo está caído (offline o bloqueado)? → tarjeta compacta + candidato a franja.
 function dsDeployState(m){ const p=dsPf(m.id); if(!p) return null; const dep=p.deployment||{}; return dep.state||(p.eligible?'ready':'blocked'); }
 function dsIsDown(m){
+  if(m.degraded) return !m.online; // sin censo no se hereda un diagnóstico de control antiguo
   if(!m.online) return true;
   const st=dsDeployState(m); if(!st) return false; // online sin preflight aún → no forzar compacta
   return /^(offline|blocked)$/.test(st);
@@ -1833,6 +1851,7 @@ function dsIsDown(m){
 // Causa RAÍZ de un equipo caído: una sola frase + una clave para agrupar la franja.
 function dsRootCause(m){
   const p=dsPf(m.id);
+  if(m.degraded) return {key:'unknown',label:m.degradedKind==='census'?'censo sin respuesta; estado del control sin comprobar':'sin conexión al control; estado de los equipos sin confirmar'};
   if(!m.online || (p&&p.reachable===false)) return {key:'noaccess',label:'sin acceso remoto — Tailscale/SSH'};
   if(p){
     if(p.player&&p.player.installed===false) return {key:'noplayer',label:'sin player/executor instalado'};
@@ -1849,11 +1868,12 @@ function dsBands(list){
   return bands.map(b=>{
     const txt=b.key==='noaccess'?'sin acceso remoto — causa común: revisa Tailscale/SSH/clave del hub':b.label;
     const names=b.names.map(dsEsc).join(' · ');
-    return '<div class="dsband" title="'+dsEsc(b.names.join(', '))+'">⛔ <b>'+b.names.length+'</b> equipos <span>'+dsEsc(txt)+'</span>'
+    return '<div class="dsband'+(b.key==='unknown'?' unknown':'')+'" title="'+dsEsc(b.names.join(', '))+'">'+(b.key==='unknown'?'◌':'⛔')+' <b>'+b.names.length+'</b> equipos <span>'+dsEsc(txt)+'</span>'
       +'<details class="dsband-more"><summary></summary><div class="dsband-names">'+names+'</div></details></div>';
   }).join('');
 }
 function dsPreflightHtml(m){
+  if(m.degraded) return '<div class="dsflight wait compact" data-dsflight="'+dsEsc(m.id)+'"><div class="dsf-title">Control sin comprobar</div><div>'+dsEsc(motivoSinRuta(m))+'</div></div>';
   const p=dsPf(m.id);
   if(!p){
     // Sin preflight: si está claramente caído (offline), tarjeta compacta con la causa raíz;
@@ -1890,14 +1910,14 @@ function dsPreflightHtml(m){
   const body='<div>screen <b>'+dsEsc(p.screen&&p.screen.id||m.id)+'</b> · circuito <b>'+dsEsc(p.circuit||'—')+'</b>'+version+'</div>'+content+ack+honest+reason+warn;
   // CAÍDO → compacta: badge + UNA causa raíz + «▸ detalle» (plegado) con el diagnóstico completo.
   if(dsIsDown(m)){
-    const rc=dsRootCause(m), word=state==='offline'?'OFFLINE':'BLOQUEADO';
+    const rc=dsRootCause(m), word=state==='offline'?(m.online?'CONTROL SIN RESPUESTA':'SIN ACCESO REMOTO'):'BLOQUEADO';
     return '<div class="dsflight bad compact" data-dsflight="'+dsEsc(m.id)+'">'
       +'<div class="dsf-title">⛔ '+word+' <span class="dsf-chip bad">estado '+dsEsc(state)+'</span></div>'
       +'<div class="dsf-cause">⛔ '+dsEsc(rc.label)+'</div>'
       /* DESPERTAR (mejora 2, decisión 0148): si el equipo está caído, el hub manda el paquete
          Wake-on-LAN desde un vecino de su misma red, despierta la pantalla y hace tailscale up
          por la red local. El resultado, paso a paso, va al panel de resultados. */
-      +(state==='offline'?'<button type="button" class="pill wake-btn" data-wake="'+dsEsc(m.id)+'" title="Wake-on-LAN desde un vecino de su red + tailscale up">⏰ despertar</button>':'')
+      +(state==='offline'&&!m.online?'<button type="button" class="pill wake-btn" data-wake="'+dsEsc(m.id)+'" title="Wake-on-LAN desde un vecino de su red + tailscale up">⏰ despertar</button>':'')
       +'<details class="dsf-more"><summary>detalle</summary><div class="dsf-body">'+head+body+'</div></details>'
       +'</div>';
   }
@@ -2131,18 +2151,18 @@ function renderCards(ms){
   let list=sortByOrder(ms);
   if(HIDE_OFF) list=list.filter(m=>m.online);
   list=list.slice().sort((a,b)=>(a.online?0:1)-(b.online?0:1));
-  if(!list.length){ el.innerHTML='<div class="empty" style="grid-column:1/-1">Ningún equipo encendido de '+ms.length+' (desmarca «solo encendidos» para ver los apagados).</div>'; return; }
+  if(!list.length){ el.innerHTML='<div class="empty" style="grid-column:1/-1">No hay señal reciente de los '+ms.length+' equipos. Desmarca «solo con señal» para verlos; esto no confirma que estén apagados.</div>'; return; }
   // Un pie discreto con los apagados que no se pintan: cuántos y quiénes, para no perderlos de vista.
   const fuera=HIDE_OFF?ms.filter(m=>!m.online):[];
   // Franja(s) agregada(s) encima de la parrilla: ≥3 equipos caídos con la misma causa raíz.
-  const pieFuera=fuera.length?('<div class="empty fuera" style="grid-column:1/-1" title="Desmarca «solo encendidos» para verlos">💤 '+fuera.length+' apagados: '+fuera.map(m=>m.name).join(' · ')+'</div>'):'';
+  const pieFuera=fuera.length?('<div class="empty fuera" style="grid-column:1/-1" title="Desmarca «solo con señal» para verlos">◌ '+fuera.length+' sin señal reciente: '+fuera.map(m=>m.name).join(' · ')+'</div>'):'';
   el.innerHTML=dsBands(list)+list.map(m=>`
     <div class="card${isCollapsed(m.id)?' collapsed':''}${alcanzable(m)?'':' sinruta'}" data-card="${m.id}">
       <div class="top">
-        <span class="em devicon${/mini|twin|imac|studio|mac\s*pro/i.test(m.name||'')?' desk':''}${m.online?' em-click on':''}" data-icon="${m.id}" title="${m.online?'Limpiar el escritorio (oculta apps) y ver el fondo':(m.name||'')+' (offline)'}"><span class="dscr empty-scr"><img alt=""></span><span class="dbase"></span></span>
+        <span class="em devicon${/mini|twin|imac|studio|mac\s*pro/i.test(m.name||'')?' desk':''}${m.online?' em-click on':''}" data-icon="${m.id}" title="${m.online?'Limpiar el escritorio (oculta apps) y ver el fondo':(m.name||'')+' (sin señal reciente)'}"><span class="dscr empty-scr"><img alt=""></span><span class="dbase"></span></span>
         <div class="cardmeta"><div class="nm">${m.name}</div>
         <div class="role">${m.role||''}${m.local?' · local':' · ssh'}</div>
-        ${alcanzable(m)?'':'<div class="sinruta-badge" title="'+dsEsc(motivoSinRuta(m))+'">💤 OFFLINE · no responde al control</div>'}
+        ${alcanzable(m)?'':'<div class="sinruta-badge" title="'+dsEsc(motivoSinRuta(m))+'">'+dsEsc(estadoConexionEquipo(m))+'</div>'}
         ${(m.perifericos||[]).length?('<div class="perifericos" title="Periféricos conectados a este equipo (inventario fleet.json)">'+m.perifericos.map(p=>(p.url?'<a href="'+dsEsc(p.url)+'" target="_blank" rel="noopener">':'')+dsEsc((p.emoji||'🔌')+' '+(p.name||p.id))+(p.url?'</a>':'')).join(' · ')+'</div>'):''}
         ${agentNowHtml(m)}
         ${m.reaparecido?'<div class="reaparecido" title="Lo eliminaste cuando estaba callado y ha vuelto a latir después: se enseña otra vez. Puedes volver a eliminarlo.">↩ ha vuelto a latir tras eliminarlo</div>':''}
@@ -2157,7 +2177,7 @@ function renderCards(ms){
       <div class="mando-extra">${controlReadyHtml(m)}</div>
       <div class="info${m.online?'':' offinfo'}${m.online&&infoRedundante(m)?' vacia':''}">${m.online
         ?(infoRedundante(m)?'':(m.info||'').replace(/</g,'&lt;'))
-        :('💤 ssh '+((m.user||'csilvasantin')+'@'+(m.host||'?'))+'\n↳ '+((m.info||'sin respuesta').replace(/</g,'&lt;')))}</div>
+        :(m.degraded?dsEsc(motivoSinRuta(m)):('◌ ssh '+((m.user||'csilvasantin')+'@'+(m.host||'?'))+'\n↳ '+((m.info||'sin respuesta').replace(/</g,'&lt;'))))}</div>
       <div class="shot" data-m="${m.id}"><img alt="captura ${m.name}"><span class="shotage" data-age="${m.id}"></span></div>
       <div class="acts" ${alcanzable(m)?'':'style="opacity:.4;pointer-events:none"'}>
         <button data-a="screenshot" data-m="${m.id}">📸 captura</button>
@@ -2272,10 +2292,10 @@ function setDefaultShot(machineId){
   const img=box.querySelector('img');
   const mm=MACHINES.find(x=>x.id===machineId);
   if(mm && !alcanzable(mm)){
-    // Inalcanzable: ni fondo de persona ni «SIN CAPTURA» que la haga parecer en la red.
+    // Sin control comprobado no se pone un fondo que pueda confundirse con captura.
     box.classList.remove('isWall'); box.classList.add('nada'); box.style.display='flex'; box.onclick=null; img.removeAttribute('src');
     let t=box.querySelector('.shot-nada'); if(!t){ t=document.createElement('div'); t.className='shot-nada'; box.appendChild(t); }
-    t.textContent='💤 OFFLINE · no responde · '+motivoSinRuta(mm); setIconScreen(machineId, null); return;
+    t.textContent=estadoConexionEquipo(mm)+' · '+motivoSinRuta(mm); setIconScreen(machineId, null); return;
   }
   box.style.display='block'; box.classList.add('isWall'); box.classList.remove('nada'); const t0=box.querySelector('.shot-nada'); if(t0) t0.remove();
   img.onload=()=>{ img.onload=null; setIconScreen(machineId, img.src); };   // mismo fondo en el monitor pequeño

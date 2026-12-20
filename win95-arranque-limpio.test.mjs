@@ -44,3 +44,11 @@ test("las aperturas explícitas siguen funcionando", () => {
   assert.match(html, /wantsHidefFromUrl\(location\.search\)/);
   assert.match(html, /wantsMatrixFromUrl\(location\.search\)/);
 });
+
+test("t1615u: el arranque normal no muestra el aviso «¡Ahora mandas tú!»", () => {
+  const t = fn("takeOver");
+  assert.match(t, /var veniaDeDemo=\(MODE==='attract'&&ghostEl\.style\.display==='block'\)/);
+  assert.match(t, /if\(!veniaDeDemo\)\{ hintEl\.style\.display='none'; return; \}/);
+  assert.ok(t.indexOf("if(!veniaDeDemo)") < t.indexOf("hintEl.style.display='block'"));
+  assert.doesNotMatch(fn("startDesktop"), /ghostEl\.style\.display='block'/);
+});

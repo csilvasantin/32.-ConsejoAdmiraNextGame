@@ -948,8 +948,7 @@ test("Win95: carta RTVE visible al descargar el 1.er contenido, desaparece al es
 
   // 1) Arranca el protector: la carta de ajuste RTVE se muestra inmediatamente con el reloj vivo
   ctx.ssStartHashtag();
-  assert.equal(els["#ssPlLoader"].style.display, "block");
-  assert.match(els["#ssCartaReloj"].textContent, /^\d{2}:\d{2}:\d{2}$/);
+  assert.equal(els["#ssPlLoader"].style.display, "none", "t1615u: sin pintar la carta hasta saber que hay que descargar");
   assert.equal(els["#ssPlBadge"].getAttribute("data-cache-progress"), "0/3");
   assert.equal(els["#ssPlBadge"].getAttribute("data-cache-state"), "descargando");
   assert.match(els["#ssPlBadgeText"].textContent, /descargando 0\/3/);
@@ -957,6 +956,8 @@ test("Win95: carta RTVE visible al descargar el 1.er contenido, desaparece al es
 
   // 2) Termina la descarga del 1.er contenido y el vídeo entra en oncanplay -> desaparece la carta RTVE y arranca background
   resolveFirstMedia();
+  assert.equal(els["#ssPlLoader"].style.display, "block", "t1615u: sin caché, la carta RTVE sale mientras baja el 1.er contenido");
+  assert.match(els["#ssCartaReloj"].textContent, /^\d{2}:\d{2}:\d{2}$/);
   await new Promise((r) => setImmediate(r));
   assert.equal(els["#ssPlVideo"].src, "blob:v1");
   els["#ssPlVideo"].oncanplay();

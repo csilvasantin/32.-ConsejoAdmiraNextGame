@@ -102,8 +102,8 @@ function deepagentCliCommand(arg) {
   return PATH_MAC +
     'T=$(command -v tmux) || { echo "sin tmux en este Mac: no se abre la CLI de ' + nom + '"; exit 3; }; ' +
     'B=$(command -v ' + bin + ') || { echo "sin ' + bin + ' en este Mac: no se abre la CLI de ' + nom + '"; exit 4; }; ' +
-    'Y=$("$T" ls -F "#S" 2>/dev/null | grep -Ei "(^|[^a-z])' + PATRON_AGENTE[ag] + '([^a-z]|$)" | tr "\\n" " "); ' +
-    'if [ -n "$Y" ]; then set -f; set -- $Y; if [ "$#" -ne 1 ]; then echo "varias sesiones: no se elige ni se abre otra"; exit 0; fi; S="$1"; ' + visibleCommand() + '; exit 0; fi; ' +
+    'Y=$("$T" ls -F "#S" 2>/dev/null | grep -Ei "(^|[^a-z])' + PATRON_AGENTE[ag] + '([^a-z]|$)"); ' +
+    'if [ -n "$Y" ]; then C=$(printf "%s\\n" "$Y" | wc -l | tr -d " "); if [ "$C" -ne 1 ]; then echo "varias sesiones: no se elige ni se abre otra"; exit 0; fi; S="$Y"; ' + visibleCommand() + '; exit 0; fi; ' +
     'D=""; F="$HOME/.fleet/deepagent-' + ag + '.dir"; [ -f "$F" ] && D=$(head -n1 "$F" | sed "s#^~#$HOME#"); ' +
     '[ -n "$D" ] && [ -d "$D" ] || { D="$HOME"; for c in ' + dirs + '; do [ -d "$c" ] && { D="$c"; break; }; done; }; ' +
     '"$T" new-session -d -s ' + ses + ' -c "$D" /usr/bin/env "$B" || exit 5; S=' + ses + '; ' + visibleCommand() + '; ' +

@@ -74,7 +74,7 @@ test("pistaEnvio: dice la verdad sobre CLI y Windows", () => {
 
 test("página: el selector, el recuerdo y el módulo con versión", () => {
   for (const id of ["arqAg", "arqEq", "arqModo", "arqAbrir", "arqPista"]) assert.match(html, new RegExp('id="' + id + '"'));
-  assert.match(html, /win95-envio-lib\.mjs\?v=20261201-lanzador-cli/);
+  assert.match(html, /win95-envio-lib\.mjs\?v=20261220-cli-visible/);
   assert.match(html, /cuerpo\.abrir_si_cerrada=envAbrir/);
   assert.match(html, /action:relay,arg:dec\.arg/);
   assert.match(html, /decision\.accion==='abrir-cli'/);

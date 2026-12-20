@@ -77,6 +77,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid_host() or self.headers.get('Origin') not in {f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}'}:
             return self.reply(403, {'ok': False, 'error': 'Usa el formulario de la vista previa local.'})
+        if self.path == '/api/council/diseno':
+            return self.reply(503, {'ok': False, 'error': 'Esta vista local solo muestra las demos. Los encargos a Walt Disney se ejecutan en https://www.admira.live/taller-preview con tu sesión de Admira 95.'})
         if self.path != '/api/council/ask-one':
             return self.reply(404, {'ok': False})
         try:

@@ -17,17 +17,46 @@ export function leerDiseno(texto) {
     return out;
   }) };
 }
-export async function pedirDiseno(encargo, { fetchImpl = fetch, signal } = {}) {
-  const respuesta = await fetchImpl('/api/council/ask-one', {
-    method:'POST', headers:{'Content-Type':'application/json'}, signal,
-    body:JSON.stringify({tipo:'diseno', encargo:String(encargo).trim().slice(0,800)})
-  });
-  const tipo=respuesta.headers?.get('content-type');
-  if(tipo && !tipo.includes('application/json')) throw Error('Esta vista previa no tiene conectado el motor creativo. Abre el taller con su servidor de diseño.');
-  let data;
-  try { data=await respuesta.json(); } catch { data={}; }
-  if (respuesta.status === 401 || respuesta.status === 403) throw Error(data.error || 'Inicia sesión en Admira 95 para diseñar con Creativito.');
-  if (!respuesta.ok || !data.ok) throw Error(data.error || 'El motor creativo no está disponible. Conservamos tu encargo; puedes reintentar.');
-  try { return leerDiseno(data.content || data.texto); }
-  catch { throw Error('El motor devolvió un dibujo incompleto. Puedes reintentar o simplificar el encargo.'); }
+const pendientes = new Map();
+const dormir = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) return reject(signal.reason);
+  const abortar = () => { clearTimeout(timer); reject(signal.reason); };
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', abortar); resolve(); }, ms);
+  signal?.addEventListener('abort', abortar, {once:true});
+});
+export async function pedirDiseno(encargo, { fetchImpl = fetch, signal, onEstado = () => {}, esperar = dormir, trabajos = pendientes } = {}) {
+  const prompt = String(encargo).trim().slice(0,800);
+  let trabajo = trabajos.get(prompt);
+  const leer = async (url, init) => {
+    const r = await fetchImpl(url, {...init, signal, credentials:'same-origin', headers:{'Content-Type':'application/json'}});
+    const tipo = r.headers?.get('content-type');
+    if (tipo && !tipo.includes('application/json')) throw Error('Esta vista previa no tiene conectado el motor creativo. Abre el taller publicado de Admira 95.');
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) {
+      if(init.method==='POST' && [400,401,403,413,429].includes(r.status)) trabajos.delete(prompt);
+      throw Error(data.error || (r.status===401 || r.status===403 ? 'Inicia sesión en Admira 95 para encargar el diseño a Walt Disney.' : 'La conexión con Disney no está disponible. Conservamos tu encargo.'));
+    }
+    return data;
+  };
+  if (!trabajo) {
+    trabajo = {id:crypto.randomUUID()}; trabajos.set(prompt, trabajo);
+    trabajo = await leer('/api/council/diseno', {method:'POST', body:JSON.stringify({id:trabajo.id,encargo:prompt})});
+    trabajos.set(prompt, trabajo);
+  } else trabajo = await leer('/api/council/diseno?id='+encodeURIComponent(trabajo.id), {method:'GET'});
+  const fin = Date.now()+180000;
+  while (true) {
+    onEstado(trabajo);
+    if (trabajo.estado==='done') {
+      let dibujo;
+      try { dibujo=leerDiseno(trabajo.content); }
+      catch { throw Error('Disney respondió, pero el dibujo está incompleto.'); }
+      trabajos.delete(prompt);
+      return {...dibujo,encargo:trabajo.encargo,consejero:trabajo.consejero};
+    }
+    if (trabajo.error || ['unknown','blocked','failed'].includes(trabajo.estado)) throw Error(trabajo.error || 'Disney no ha podido completar este encargo.');
+    if (Date.now()>=fin) throw Error('El encargo #'+trabajo.encargo+' sigue pendiente en Disney. Pulsa Diseñar para consultar de nuevo sin reenviarlo.');
+    await esperar(3000,signal);
+    trabajo=await leer('/api/council/diseno?id='+encodeURIComponent(trabajo.id), {method:'GET'});
+    trabajos.set(prompt,trabajo);
+  }
 }

@@ -50,7 +50,7 @@ export async function mostrarTaller(id) {
     };
     repetir.click(); return;
   }
-  titulo.textContent='Creativito · mesa de diseño';
+  titulo.textContent='Creativito · Walt Disney · Leyendas';
   escena=montarEscena(document.querySelector('#asistCara')||document.querySelector('#asistf .asist-cara'),lienzo);
   const form=document.createElement('form');
   form.innerHTML='<label for="asistEncargo">Misión · ¿qué quieres diseñar?</label><input id="asistEncargo" name="encargo" maxlength="800" required autocomplete="off"><button type="submit" class="btn">Diseñar</button><button type="button" class="btn cancelar-espera" hidden title="Cancelar la espera y conservar el encargo">Cancelar espera</button>';
@@ -75,7 +75,7 @@ export async function mostrarTaller(id) {
   async function disenar() {
     const encargo=entrada.value.trim(); if(!encargo){ entrada.reportValidity(); return; }
     controller?.abort(); controller=new AbortController(); const solicitud=controller;
-    const limiteEspera=setTimeout(()=>solicitud.abort(new DOMException('El diseño ha tardado demasiado. Puedes reintentar sin perder el encargo.','TimeoutError')),65000);
+    const limiteEspera=setTimeout(()=>solicitud.abort(new DOMException('El diseño ha tardado demasiado. Puedes reintentar sin perder el encargo.','TimeoutError')),185000);
     escena.pensar();
     lienzo.replaceChildren(); descargar.hidden=true;
     if(urlDescarga){URL.revokeObjectURL(urlDescarga);urlDescarga=null;}
@@ -90,22 +90,22 @@ export async function mostrarTaller(id) {
         for(const rect of original.querySelectorAll('rect')) {
           const p=document.createElementNS(ns,'rect'); for(const a of ['x','y','width','height']) p.setAttribute(a,rect.getAttribute(a)); p.setAttribute('fill',original.getAttribute('fill')||'#689840'); svg.append(p);
         }
-        mensaje='Logo de Admira · dibujo terminado.';
+        mensaje='Logo de Admira · demo local, sin encargo al consejero.';
       } else if (/^(?:dibuja(?:r)?\s+)?(?:el\s+)?logo\s+de\s+nike[.!]?$/i.test(encargo)) {
         svg=nuevoSvg('0 0 600 240','Boceto del símbolo de Nike');
         const trazo=document.createElementNS(ns,'path');
         trazo.setAttribute('d','M 112 74 C 78 114 66 151 92 166 C 110 177 132 170 158 159 L 510 36 L 168 124 C 135 132 113 128 112 111 C 110 101 111 88 112 74 Z');
         trazo.setAttribute('fill','#111111'); svg.append(trazo);
-        mensaje='Nike · boceto de demostración, no archivo oficial. Puedes ajustar el encargo.';
+        mensaje='Nike · demo local, sin encargo al consejero; no es un archivo oficial. Puedes ajustar el encargo.';
       } else {
-        const dibujo=await pedirDiseno(encargo,{signal:solicitud.signal});
+        const dibujo=await pedirDiseno(encargo,{signal:solicitud.signal,onEstado:t=>{if(vigente()&&controller===solicitud) estado.textContent='Walt Disney · encargo #'+(t.encargo||'sin confirmar')+' · '+({pending:'esperando acuse',ack:'recibido',in_progress:'diseñando',done:'dibujo recibido'}[t.estado]||t.estado);}});
         svg=nuevoSvg('0 0 600 240',dibujo.titulo);
         for(const pieza of dibujo.piezas) {
           const p=document.createElementNS(ns,pieza.tipo);
           for(const [k,v] of Object.entries(pieza)) if(k==='texto') p.textContent=v; else if(k!=='tipo') p.setAttribute(k,String(v));
           if(pieza.tipo==='text') p.setAttribute('font-family','Arial, sans-serif'); svg.append(p);
         }
-        mensaje=dibujo.titulo+' · boceto vectorial. Puedes ajustar el encargo y volver a diseñar.';
+        mensaje=dibujo.titulo+' · encargo #'+dibujo.encargo+' a Walt Disney · boceto vectorial. Puedes ajustar el encargo y volver a diseñar.';
       }
       if(vigente()&&controller===solicitud) animar(svg,mensaje);
     } catch(e) { if(vigente()&&controller===solicitud&&e.name!=='AbortError'){escena.fallo();estado.textContent=e.message;} }

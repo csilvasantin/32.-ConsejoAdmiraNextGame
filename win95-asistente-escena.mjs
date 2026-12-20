@@ -89,7 +89,7 @@ export function montarEscena(cara, lienzo) {
   function pensar(){
     detener(); escena.classList.add('pensando'); escena.dataset.estado='pensando'; mover(143,132);
     const inicioEspera=performance.now();
-    const actualizar=()=>{const segundos=Math.floor((performance.now()-inicioEspera)/1000);accion.textContent=(segundos<20?'Creativito está pensando…':'Sigo esperando el motor de diseño…')+' · '+segundos+' s';};
+    const actualizar=()=>{const segundos=Math.floor((performance.now()-inicioEspera)/1000);accion.textContent=(segundos<20?'Creativito está pensando…':'Sigo esperando la respuesta del consejero…')+' · '+segundos+' s';};
     actualizar(); reloj=setInterval(actualizar,1000);
   }
   function dibujar(svg, terminado) {

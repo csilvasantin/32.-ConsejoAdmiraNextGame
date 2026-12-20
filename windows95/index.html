@@ -497,6 +497,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .eqsub{padding:2px 4px;font:bold 10px "MS Sans Serif",Tahoma,sans-serif;color:#000080;background:#dcdcdc;border-top:1px solid #fff;border-bottom:1px solid #a0a0a0}
 #rcw{z-index:41}
 #rcw .dirbar{position:absolute;left:2px;right:2px;top:21px;height:22px;display:flex;align-items:center;gap:6px;padding:0 6px;background:#c0c0c0;box-shadow:inset 0 -1px #808080;font:11px "MS Sans Serif",Tahoma,sans-serif;z-index:2}
+#rcw .dirbar .btn{min-width:0;height:19px;padding:0 5px;font:11px Tahoma,sans-serif}
+#rcEq{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rcw .dirbar a{color:#0000ee;cursor:pointer;text-decoration:underline}
 #rcStage{position:absolute;left:2px;right:2px;top:43px;bottom:22px;background:#000;overflow:hidden}
 #rcStage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
@@ -3504,13 +3506,15 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
     <!-- Control remoto (t1422u): la misma consola de admira.live/control (/control/?rc=<equipo>) dentro de una ventana del 95. Sin plomería nueva. -->
     <div id="rcw" class="win" style="left:8px;top:8px;width:624px;height:420px;display:none">
-      <div class="tb"><span data-ico="director"></span><span class="t" id="rcT">Control remoto</span><span class="x" data-min="rcw">_</span><span class="x" data-max="rcw" title="Maximizar">□</span><span class="x gap" data-close="rcw">×</span></div>
+      <div class="tb"><span data-ico="teamadmirer"></span><span class="t" id="rcT">TeamAdmirer</span><span class="x" data-min="rcw">_</span><span class="x" data-max="rcw" title="Maximizar">□</span><span class="x gap" data-close="rcw">×</span></div>
       <div class="dirbar">
-        <span id="rcEq">Control remoto</span>
-        <a id="rcExt" title="Abrir admira.live/control con este equipo en una pestaña nueva">Abrir en ventana nueva ↗</a>
+        <span id="rcEq">Equipos de AdmiraNeXT</span>
+        <button class="btn" type="button" id="rcEquipos">Equipos</button>
+        <button class="btn" type="button" id="rcRefresh">Actualizar</button>
+        <a id="rcExt" href="/control/" target="_blank" rel="noopener" title="Abrir TeamAdmirer en una pestaña nueva; también sirve para iniciar sesión con Google">Abrir en ventana nueva ↗</a>
       </div>
-      <div id="rcStage"><iframe id="rcFrame" title="Control remoto" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen referrerpolicy="same-origin"></iframe></div>
-      <div class="sbar1" id="rcSt">Control remoto · admira.live/control</div>
+      <div id="rcStage"><iframe id="rcFrame" title="TeamAdmirer · control remoto de AdmiraNeXT" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen referrerpolicy="same-origin"></iframe></div>
+      <div class="sbar1" id="rcSt">TeamAdmirer · elige un equipo para conectar</div>
     </div>
     <!-- Búsqueda en el sistema de archivos virtual de la sesión de Win95. -->
     <div id="deskfindw" class="win dlg" role="dialog" aria-labelledby="deskfindTitle" style="left:130px;top:90px;width:456px;display:none">
@@ -4507,6 +4511,7 @@ var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 /* ---------- iconos (originales) ---------- */
 function SV(vb,body){ return '<svg viewBox="'+vb+'" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">'+body+'</svg>'; }
 var ICONS={
+  teamadmirer:SV('0 0 32 32','<rect x="1" y="3" width="19" height="15" fill="#c0c0c0" stroke="#000"/><rect x="3" y="5" width="15" height="10" fill="#008080"/><path d="M7 19h7v3H7z" fill="#808080"/><rect x="12" y="14" width="19" height="15" fill="#c0c0c0" stroke="#000"/><rect x="14" y="16" width="15" height="10" fill="#000080"/><path d="M18 29h7v2h-7z" fill="#808080"/><path d="M9 10h13l-3-3m3 3-3 3M23 22H10l3-3m-3 3 3 3" fill="none" stroke="#fff" stroke-width="2"/>'),
   /* Calendario (pt1586u): partes del equipo de Silicio */
   calendario:'<svg viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges"><rect x="4" y="5" width="24" height="23" fill="#fff" stroke="#000"/><rect x="4.5" y="5.5" width="23" height="6" fill="#c00000"/><rect x="9" y="3" width="2" height="5" fill="#000"/><rect x="21" y="3" width="2" height="5" fill="#000"/><g fill="#000080"><rect x="7" y="14" width="3" height="3"/><rect x="12" y="14" width="3" height="3"/><rect x="17" y="14" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="7" y="19" width="3" height="3"/><rect x="12" y="19" width="3" height="3"/><rect x="22" y="19" width="3" height="3"/><rect x="7" y="24" width="3" height="2"/><rect x="12" y="24" width="3" height="2"/></g><rect x="17" y="19" width="3" height="3" fill="#c00000"/></svg>',
   mypc:SV('0 0 32 32','<rect x="4" y="1" width="24" height="1" fill="#000000"/><rect x="4" y="2" width="1" height="1" fill="#000000"/><rect x="5" y="2" width="21" height="1" fill="#FFFFFF"/><rect x="26" y="2" width="1" height="1" fill="#808080"/><rect x="27" y="2" width="1" height="1" fill="#000000"/><rect x="4" y="3" width="1" height="1" fill="#000000"/><rect x="5" y="3" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="3" width="20" height="1" fill="#C0C0C0"/><rect x="26" y="3" width="1" height="1" fill="#808080"/><rect x="27" y="3" width="1" height="1" fill="#000000"/><rect x="4" y="4" width="1" height="1" fill="#000000"/><rect x="5" y="4" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="4" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="4" width="18" height="1" fill="#000000"/><rect x="25" y="4" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="4" width="1" height="1" fill="#808080"/><rect x="27" y="4" width="1" height="1" fill="#000000"/><rect x="4" y="5" width="1" height="1" fill="#000000"/><rect x="5" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="5" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="5" width="1" height="1" fill="#000000"/><rect x="8" y="5" width="16" height="1" fill="#008080"/><rect x="24" y="5" width="1" height="1" fill="#000000"/><rect x="25" y="5" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="5" width="1" height="1" fill="#808080"/><rect x="27" y="5" width="1" height="1" fill="#000000"/><rect x="4" y="6" width="1" height="1" fill="#000000"/><rect x="5" y="6" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="6" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="6" width="1" height="1" fill="#000000"/><rect x="8" y="6" width="1" height="1" fill="#008080"/><rect x="9" y="6" width="6" height="1" fill="#FFFFFF"/><rect x="15" y="6" width="9" height="1" fill="#008080"/><rect x="24" y="6" width="1" height="1" fill="#000000"/><rect x="25" y="6" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="6" width="1" height="1" fill="#808080"/><rect x="27" y="6" width="1" height="1" fill="#000000"/><rect x="4" y="7" width="1" height="1" fill="#000000"/><rect x="5" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="7" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="7" width="1" height="1" fill="#000000"/><rect x="8" y="7" width="1" height="1" fill="#008080"/><rect x="9" y="7" width="6" height="1" fill="#FFFFFF"/><rect x="15" y="7" width="9" height="1" fill="#008080"/><rect x="24" y="7" width="1" height="1" fill="#000000"/><rect x="25" y="7" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="7" width="1" height="1" fill="#808080"/><rect x="27" y="7" width="1" height="1" fill="#000000"/><rect x="4" y="8" width="1" height="1" fill="#000000"/><rect x="5" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="8" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="8" width="1" height="1" fill="#000000"/><rect x="8" y="8" width="1" height="1" fill="#008080"/><rect x="9" y="8" width="6" height="1" fill="#FFFFFF"/><rect x="15" y="8" width="9" height="1" fill="#008080"/><rect x="24" y="8" width="1" height="1" fill="#000000"/><rect x="25" y="8" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="8" width="1" height="1" fill="#808080"/><rect x="27" y="8" width="1" height="1" fill="#000000"/><rect x="4" y="9" width="1" height="1" fill="#000000"/><rect x="5" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="9" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="9" width="1" height="1" fill="#000000"/><rect x="8" y="9" width="1" height="1" fill="#008080"/><rect x="9" y="9" width="6" height="1" fill="#FFFFFF"/><rect x="15" y="9" width="9" height="1" fill="#008080"/><rect x="24" y="9" width="1" height="1" fill="#000000"/><rect x="25" y="9" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="9" width="1" height="1" fill="#808080"/><rect x="27" y="9" width="1" height="1" fill="#000000"/><rect x="4" y="10" width="1" height="1" fill="#000000"/><rect x="5" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="10" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="10" width="1" height="1" fill="#000000"/><rect x="8" y="10" width="16" height="1" fill="#008080"/><rect x="24" y="10" width="1" height="1" fill="#000000"/><rect x="25" y="10" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="10" width="1" height="1" fill="#808080"/><rect x="27" y="10" width="1" height="1" fill="#000000"/><rect x="4" y="11" width="1" height="1" fill="#000000"/><rect x="5" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="11" width="1" height="1" fill="#000000"/><rect x="8" y="11" width="16" height="1" fill="#008080"/><rect x="24" y="11" width="1" height="1" fill="#000000"/><rect x="25" y="11" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="11" width="1" height="1" fill="#808080"/><rect x="27" y="11" width="1" height="1" fill="#000000"/><rect x="4" y="12" width="1" height="1" fill="#000000"/><rect x="5" y="12" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="12" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="12" width="1" height="1" fill="#000000"/><rect x="8" y="12" width="16" height="1" fill="#008080"/><rect x="24" y="12" width="1" height="1" fill="#000000"/><rect x="25" y="12" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="12" width="1" height="1" fill="#808080"/><rect x="27" y="12" width="1" height="1" fill="#000000"/><rect x="4" y="13" width="1" height="1" fill="#000000"/><rect x="5" y="13" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="13" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="13" width="1" height="1" fill="#000000"/><rect x="8" y="13" width="16" height="1" fill="#008080"/><rect x="24" y="13" width="1" height="1" fill="#000000"/><rect x="25" y="13" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="13" width="1" height="1" fill="#808080"/><rect x="27" y="13" width="1" height="1" fill="#000000"/><rect x="4" y="14" width="1" height="1" fill="#000000"/><rect x="5" y="14" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="14" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="14" width="1" height="1" fill="#000000"/><rect x="8" y="14" width="16" height="1" fill="#008080"/><rect x="24" y="14" width="1" height="1" fill="#000000"/><rect x="25" y="14" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="14" width="1" height="1" fill="#808080"/><rect x="27" y="14" width="1" height="1" fill="#000000"/><rect x="4" y="15" width="1" height="1" fill="#000000"/><rect x="5" y="15" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="15" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="15" width="1" height="1" fill="#000000"/><rect x="8" y="15" width="16" height="1" fill="#008080"/><rect x="24" y="15" width="1" height="1" fill="#000000"/><rect x="25" y="15" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="15" width="1" height="1" fill="#808080"/><rect x="27" y="15" width="1" height="1" fill="#000000"/><rect x="4" y="16" width="1" height="1" fill="#000000"/><rect x="5" y="16" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="16" width="1" height="1" fill="#C0C0C0"/><rect x="7" y="16" width="18" height="1" fill="#000000"/><rect x="25" y="16" width="1" height="1" fill="#C0C0C0"/><rect x="26" y="16" width="1" height="1" fill="#808080"/><rect x="27" y="16" width="1" height="1" fill="#000000"/><rect x="4" y="17" width="1" height="1" fill="#000000"/><rect x="5" y="17" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="17" width="20" height="1" fill="#C0C0C0"/><rect x="26" y="17" width="1" height="1" fill="#808080"/><rect x="27" y="17" width="1" height="1" fill="#000000"/><rect x="4" y="18" width="1" height="1" fill="#000000"/><rect x="5" y="18" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="18" width="20" height="1" fill="#C0C0C0"/><rect x="26" y="18" width="1" height="1" fill="#808080"/><rect x="27" y="18" width="1" height="1" fill="#000000"/><rect x="4" y="19" width="1" height="1" fill="#000000"/><rect x="5" y="19" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="19" width="21" height="1" fill="#808080"/><rect x="27" y="19" width="1" height="1" fill="#000000"/><rect x="4" y="20" width="24" height="1" fill="#000000"/><rect x="13" y="21" width="1" height="1" fill="#000000"/><rect x="14" y="21" width="4" height="1" fill="#C0C0C0"/><rect x="18" y="21" width="1" height="1" fill="#000000"/><rect x="13" y="22" width="1" height="1" fill="#000000"/><rect x="14" y="22" width="4" height="1" fill="#808080"/><rect x="18" y="22" width="1" height="1" fill="#000000"/><rect x="13" y="23" width="6" height="1" fill="#000000"/><rect x="5" y="24" width="22" height="1" fill="#000000"/><rect x="5" y="25" width="1" height="1" fill="#000000"/><rect x="6" y="25" width="19" height="1" fill="#FFFFFF"/><rect x="25" y="25" width="1" height="1" fill="#808080"/><rect x="26" y="25" width="1" height="1" fill="#000000"/><rect x="5" y="26" width="1" height="1" fill="#000000"/><rect x="6" y="26" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="26" width="1" height="1" fill="#C0C0C0"/><rect x="8" y="26" width="8" height="1" fill="#808080"/><rect x="16" y="26" width="7" height="1" fill="#C0C0C0"/><rect x="23" y="26" width="2" height="1" fill="#00FF00"/><rect x="25" y="26" width="1" height="1" fill="#808080"/><rect x="26" y="26" width="1" height="1" fill="#000000"/><rect x="5" y="27" width="1" height="1" fill="#000000"/><rect x="6" y="27" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="27" width="1" height="1" fill="#C0C0C0"/><rect x="8" y="27" width="8" height="1" fill="#000000"/><rect x="16" y="27" width="7" height="1" fill="#C0C0C0"/><rect x="23" y="27" width="1" height="1" fill="#00FF00"/><rect x="24" y="27" width="1" height="1" fill="#008000"/><rect x="25" y="27" width="1" height="1" fill="#808080"/><rect x="26" y="27" width="1" height="1" fill="#000000"/><rect x="5" y="28" width="1" height="1" fill="#000000"/><rect x="6" y="28" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="28" width="18" height="1" fill="#C0C0C0"/><rect x="25" y="28" width="1" height="1" fill="#808080"/><rect x="26" y="28" width="1" height="1" fill="#000000"/><rect x="5" y="29" width="1" height="1" fill="#000000"/><rect x="6" y="29" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="29" width="19" height="1" fill="#808080"/><rect x="26" y="29" width="1" height="1" fill="#000000"/><rect x="5" y="30" width="22" height="1" fill="#000000"/>'),
@@ -7467,6 +7472,7 @@ function openApp(id){
     case 'media': openMedia(); break;
     case 'inbox': openMail(true); break;
     case 'director': openAdmiraDirector(); break;
+    case 'teamadmirer': openTeamAdmirer(); break;
     case 'callaocitylights': openCallaoCityLights(); break;
     case 'demo-pan': openDemoPan(); break;
   }
@@ -15809,6 +15815,7 @@ function startPrograms(){
     {id:'media',ico:'media',label:CONFIG.names.media,fn:function(){ openApp('media'); }},
     {id:'inbox',ico:'inbox',label:'Bandeja de entrada',fn:function(){ openApp('inbox'); }},
     {id:'director',ico:'director',label:'Admira Director',fn:function(){ openApp('director'); }},
+    {id:'teamadmirer',ico:'teamadmirer',label:'TeamAdmirer',fn:function(){ openApp('teamadmirer'); }},
     {id:'dacli',ico:'startRun',label:'CLI DeepAgents',fn:function(){ openDaCli(true); }},
     {id:'cdx',ico:'startRun',label:'Codex · Trinity (MacStudio)',fn:function(){ openCodex(true); }},
     {id:'asist',ico:'startProg',label:'Asistentes Admira…',fn:function(){ openAsistentes(); }},
@@ -19254,7 +19261,7 @@ window.AdmiritoIoT={
   mostrar:function(){ asMostrar('admirito'); },
   aplicar:function(o){ aiotAplicar(o||{}); },
   ejecutar:function(texto){ var L=window.Win95Asistentes, r=L&&L.parseRunAsistente?L.parseRunAsistente(texto):null; if(r&&r.action==='asistente') asDespachar(r); return !!r; },
-  abrirApp:function(id){ if(/^(readme|amp|browser|p2p|media|inbox|director)$/.test(String(id||''))) openApp(id); },
+  abrirApp:function(id){ if(/^(readme|amp|browser|p2p|media|inbox|director|teamadmirer)$/.test(String(id||''))) openApp(id); },
   simularInactividad:function(ms){ ms=Math.max(0,+ms||0); AIOT.ultimaActividad-=ms; AIOT.ultimoConsejo-=ms; },
   estado:function(){ return {prefs:AIOT.prefs?{interactuar:AIOT.prefs.interactuar,escucha:AIOT.prefs.escucha,pantalla:AIOT.prefs.pantalla}:null,sonando:AIOT.sonando,app:AIOT.app,tv:AIOT.tv?{screen:AIOT.tv.screen,online:AIOT.tv.online,title:AIOT.tv.playing&&AIOT.tv.playing.title}:null,winamp:aiotWinamp(),media:aiotMedia(),bailando:!!(qs('#asistCara')&&qs('#asistCara').classList.contains('baila'))}; }
 };
@@ -21256,32 +21263,43 @@ function directorOpenExternal(){
   try{ window.open(ADMIRA_DIRECTOR_URL,'_blank','noopener,noreferrer'); }catch(e){}
   msgBox('Admira Director','Si el estudio no aparece dentro de la ventana (el sitio o el navegador pueden bloquear la incrustación), se ha abierto ainimation.studio en una ventana nueva.','info');
 }
-/* Control remoto desde el ICQGram (t1422u): abre /control/?rc=<id de la flota> en una ventana del 95 (iframe del mismo origen). Reutiliza la consola y los endpoints de /control. */
-var RC_URL=null;
+/* TeamAdmirer: Programas abre la flota; ICQGram abre un equipo en la misma ventana.
+   Reutiliza /control y su sesión. Cerrar descarga el iframe y su mando; minimizar conserva la vista. */
+var RC_URL=null, RC_NAME='';
 function rcUrl(id,nombre){ return '/control/?rc='+encodeURIComponent(id)+'&name='+encodeURIComponent(nombre||id); }
+function teamAdmirerShow(url,nombre){
+  var w=qs('#rcw'); if(!w) return false;
+  var primera=!RC_URL;
+  RC_URL=url; RC_NAME=nombre||'';
+  w.style.display='block';
+  qs('#rcT').textContent='TeamAdmirer'+(RC_NAME?' · '+RC_NAME:'');
+  qs('#rcEq').textContent=RC_NAME||'Equipos de AdmiraNeXT';
+  qs('#rcSt').textContent=RC_NAME?'TeamAdmirer · '+RC_NAME:'TeamAdmirer · elige un equipo para conectar';
+  qs('#rcExt').setAttribute('href',RC_URL);
+  addTask('rcw','TeamAdmirer','teamadmirer',[w]);
+  var fr=qs('#rcFrame'); if(fr&&fr.getAttribute('src')!==RC_URL) fr.setAttribute('src',RC_URL);
+  focusWin(w);
+  if(primera&&!w.classList.contains('max')) winMaximize(w);
+  return true;
+}
+function openTeamAdmirer(){ return teamAdmirerShow(RC_URL||'/control/',RC_NAME); }
 function openControlRemoto(id,nombre){
   id=String(id||''); if(!/^[A-Za-z0-9._-]{3,80}$/.test(id)) return false;
-  var w=qs('#rcw'); if(!w) return false;
-  RC_URL=rcUrl(id,nombre);
-  w.style.display='block';
-  qs('#rcT').textContent='Control remoto · '+(nombre||id);
-  qs('#rcEq').textContent='🖥 '+(nombre||id)+' · mismo control que admira.live/control';
-  addTask('rcw','Control remoto · '+(nombre||id),'director',[w]);
-  var fr=qs('#rcFrame'); if(fr) fr.setAttribute('src',RC_URL);
-  focusWin(w);
-  if(!w.classList.contains('max')) winMaximize(w);   // el 95 es de 640×480: la consola de control necesita todo el escritorio
-  return true;
+  return teamAdmirerShow(rcUrl(id,nombre),nombre||id);
 }
 function closeControlRemoto(){
   var fr=qs('#rcFrame'); if(fr) fr.setAttribute('src','about:blank');
   var w=qs('#rcw'); if(w){ w.style.display='none'; if(w.classList.contains('max')) winRestore(w); }
-  RC_URL=null; removeTask('rcw');
+  RC_URL=null; RC_NAME=''; removeTask('rcw');
 }
 function wireControlRemoto(){
   var c=qs('[data-close="rcw"]'), m=qs('[data-min="rcw"]'), x=qs('#rcExt');
   if(c&&!c._wired){ c._wired=true; c.addEventListener('click',closeControlRemoto); }
   if(m&&!m._wired){ m._wired=true; m.addEventListener('click',function(){ minimize('rcw'); }); }
   if(x&&!x._wired){ x._wired=true; x.addEventListener('click',function(e){ e.preventDefault(); if(RC_URL) try{ window.open(RC_URL,'_blank','noopener'); }catch(er){} }); }
+  var equipos=qs('#rcEquipos'), refresh=qs('#rcRefresh');
+  if(equipos&&!equipos._wired){ equipos._wired=true; equipos.addEventListener('click',function(){ teamAdmirerShow('/control/',''); }); }
+  if(refresh&&!refresh._wired){ refresh._wired=true; refresh.addEventListener('click',function(){ var fr=qs('#rcFrame'); if(fr&&RC_URL) fr.setAttribute('src',RC_URL); }); }
 }
 function wireAdmiraDirector(){
   var fs=qs('#dirFs'), ext=qs('#dirExt');
@@ -21488,7 +21506,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -21797,7 +21815,7 @@ window.__win95WM={
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script src="/assets/win95-omarchy-vivo.js?v=20261215-omv" defer></script><!-- 15-dic: Omarchy real por streaming (noVNC → /api/win95/omarchy) -->
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261215-callao';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261220-teamadmirer';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261218-protector-config';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.

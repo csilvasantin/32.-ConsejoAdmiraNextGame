@@ -71,7 +71,7 @@ export const HELP_TEXT = [
   '',
   'PROGRAMAS DE WIN95',
   '  winamp · napster · netscape · cli · cmd · codex',
-  '  icqgram · notepad · media · bandeja',
+  '  icqgram · notepad · media · bandeja · teamadmirer',
   '  mi pc · misiones · miscelanea · papelera',
   '',
   'ADMIRA.LIVE (abre la vista en Netscape, sin salir del escritorio)',
@@ -93,6 +93,8 @@ export function normalizeCommand(raw) {
 }
 
 const APPS = {
+  teamadmirer: 'teamadmirer',
+  'team admirer': 'teamadmirer',
   winamp: 'amp',
   amp: 'amp',
   player: 'amp',

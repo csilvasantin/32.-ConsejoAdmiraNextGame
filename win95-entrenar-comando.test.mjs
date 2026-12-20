@@ -89,7 +89,7 @@ test('Win95: Ejecutar lanza las tres ventanas (YouTube, Importer con el mismo pa
   assert.match(html, /EN\.panel\.usarBusqueda\(d,ids\);\s*EN\.panel\.importar\(\)/);
   assert.match(html, /stock\.admira\.store\/stock\/index\.json/);
   assert.match(html, /win95-entrenar-comando-lib\.mjs\?v=20261211-nombre/);
-  assert.match(html, /win95-experto-lib\.mjs\?v=20261215-callao/);
+  assert.match(html, /win95-experto-lib\.mjs\?v=20261220-teamadmirer/);
   assert.match(panel, /:is\(#ventdemo,#entrenarwin\) \.vd-imp/);
   assert.match(panel, /sinPlaylist/);
   assert.match(panel, /alTerminar/);

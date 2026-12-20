@@ -206,24 +206,24 @@
       hint = 'El fotograma es viejo y no se cuenta como en vivo. Se pide otro.';
       unknown = false;
     } else if (/could not create image from display/i.test(String(source)) && (/SCREEN_CAPTURE_FAILED|capture_transient|ERR_CAPTURE_TRANSIENT/.test(String(source)) || body.error === 'capture_transient')) {
-      // t1424u: «could not create image from display» NO es un fallo transitorio cuando se repite: es que macOS no
-      // tiene pantalla que fotografiar (dormida, bloqueada, o portátil con la tapa cerrada y sin monitor).
-      // Reintentar cada 1,2 s para siempre no la despierta: se avisa con la causa real y se espacian los intentos.
+      // El mismo mensaje aparece por pantalla no disponible o por permisos.
+      // No demuestra por sí solo que el equipo esté dormido ni autoriza a despertarlo.
       screen = true;
-      title = 'Pantalla dormida, bloqueada o con la tapa cerrada';
-      hint = 'macOS no puede crear imagen de una pantalla dormida o bloqueada, ni de un portátil con la tapa cerrada y sin monitor. No es un permiso de Grabación de pantalla ni un fallo del relé. «☀️ Despertar» enciende la pantalla; si sigue igual, hay que abrir la tapa o desbloquear en el propio equipo (desde aquí no se teclean contraseñas).';
+      title = 'macOS no ha entregado una captura';
+      hint = 'Este error no distingue entre una pantalla no disponible y un permiso de Grabación de pantalla. Comprueba en el propio equipo su sesión, la pantalla y el acceso del agente. «☀️ Despertar» es una opción manual para una pantalla dormida; no concede permisos ni desbloquea la sesión. No se teclean contraseñas desde aquí.';
       retryMs = (attempts || 0) >= 3 ? 6000 : 1200;
       unknown = false;
     } else if (/ERR_CAPTURE_PAUSED|ERR_CAPTURE_TRANSIENT|SCREEN_CAPTURE_FAILED|capture_transient/.test(String(source)) || body.error === 'capture_transient') {
       title = 'La captura se interrumpió';
-      hint = 'screencapture no pudo crear la imagen (fallo transitorio). El agente sigue en marcha y el siguiente fotograma se pide de nuevo. No es un permiso de Grabación de pantalla.';
+      hint = 'El agente no ha entregado una imagen. Se reintentará; si persiste, comprueba el estado del agente, su sesión y los permisos de Grabación de pantalla en el equipo.';
+      retryMs = (attempts || 0) >= 3 ? 6000 : 1200;
       unknown = false;
     } else if (status === 424 || /capture_failed_or_no_permission|ERR_NO_CAPTURE|agente de captura desactualizado/.test(String(source))) {
       title = 'La máquina no devuelve imagen';
       if (/agente de captura desactualizado/.test(String(source))) {
         hint = 'El agente de captura de esa máquina es más viejo que el del repo: el vigía lo actualiza si la versión instalada no es más nueva. Pulsa «🔎 probar» en su tarjeta para forzarlo.';
       } else if (/ERR_NO_CAPTURE|capture_failed_or_no_permission/.test(String(source))) {
-        hint = 'No hay fotograma. Si el agente ya está al día, falta Grabación de pantalla para /usr/bin/python3 en esa sesión. El arreglo abre el panel; el permiso lo concede la persona. No se toca TCC desde aquí.';
+        hint = 'No hay fotograma. Comprueba que el agente esté ejecutándose dentro de una sesión gráfica y que tenga permiso de Grabación de pantalla. El permiso lo concede la persona en ese equipo; no se modifica TCC desde aquí.';
       } else {
         hint = 'La máquina no ha devuelto captura. Pulsa «🔎 probar» en su tarjeta.';
       }

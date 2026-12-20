@@ -1,4 +1,5 @@
 import { pedirDiseno } from './win95-asistente-diseno.mjs';
+import { montarEscena } from './win95-asistente-escena.mjs';
 let turno = 0, cancelar = () => {};
 const borradores = new Map();
 export async function mostrarTaller(id) {
@@ -13,7 +14,7 @@ export async function mostrarTaller(id) {
     estilo.textContent = `
       #asistf:has(#asistTaller) .body{overflow-y:auto;min-width:0}
       #asistf:has(#asistTaller) .asist-cara{height:100px;flex-shrink:0}
-      #asistTaller{flex:1 0 auto;min-width:0;border:2px inset #eee;background:#fff;margin:0 0 5px;color:#111;font:11px Tahoma,sans-serif}
+      #asistTaller{flex:none;min-width:0;border:2px inset #eee;background:#fff;margin:0 0 5px;color:#111;font:11px Tahoma,sans-serif}
       #asistTaller header{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 5px;background:#dfdfdf;flex-wrap:wrap}
       #asistTaller form{display:flex;flex-wrap:wrap;gap:4px;padding:5px;background:#dfdfdf}
       #asistTaller label{flex:1 0 100%;font-weight:bold}
@@ -33,9 +34,9 @@ export async function mostrarTaller(id) {
   panel.innerHTML = '<header><b></b><button type="button" class="btn">Repetir</button></header><div class="lienzo"></div><footer role="status" aria-live="polite"></footer>';
   document.querySelector('#asistGlobo').after(panel);
   const titulo = panel.querySelector('b'), lienzo = panel.querySelector('.lienzo'), estado = panel.querySelector('footer'), repetir = panel.querySelector('button');
-  let animaciones=[], controller, urlDescarga;
+  let animaciones=[], controller, urlDescarga, escena;
   const vigente = () => turno === actual && panel.isConnected;
-  cancelar = () => { controller?.abort(); animaciones.forEach(a => a.cancel()); if(urlDescarga) URL.revokeObjectURL(urlDescarga); };
+  cancelar = () => { escena?.destruir(); controller?.abort(); animaciones.forEach(a => a.cancel()); if(urlDescarga) URL.revokeObjectURL(urlDescarga); };
   if (id === 'admirito') {
     titulo.textContent = 'Admirito · así te acompaño';
     repetir.onclick = () => {
@@ -50,6 +51,7 @@ export async function mostrarTaller(id) {
     repetir.click(); return;
   }
   titulo.textContent='Creativito · mesa de diseño';
+  escena=montarEscena(document.querySelector('#asistCara')||document.querySelector('#asistf .asist-cara'),lienzo);
   const form=document.createElement('form');
   form.innerHTML='<label for="asistEncargo">Misión · ¿qué quieres diseñar?</label><input id="asistEncargo" name="encargo" maxlength="800" required autocomplete="off"><button type="submit" class="btn">Diseñar</button>';
   panel.querySelector('header').after(form);
@@ -66,14 +68,13 @@ export async function mostrarTaller(id) {
     if(urlDescarga) URL.revokeObjectURL(urlDescarga);
     urlDescarga=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
     descargar.href=urlDescarga; descargar.download='creativito-diseno.svg'; descargar.hidden=false;
-    estado.textContent=mensaje;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const piezas=[...svg.children], paso=Math.min(18,1800/Math.max(1,piezas.length));
-    animaciones=piezas.map((p,i)=>p.animate([{opacity:0},{opacity:1}],{duration:140,delay:i*paso,fill:'both'}));
+    estado.textContent='Dibujando: '+entrada.value.trim();
+    escena.dibujar(svg,()=>{if(vigente()) estado.textContent=mensaje;});
   }
   async function disenar() {
     const encargo=entrada.value.trim(); if(!encargo){ entrada.reportValidity(); return; }
     controller?.abort(); controller=new AbortController(); const solicitud=controller;
+    escena.pensar();
     borradores.set(id,encargo); enviar.disabled=true; repetir.disabled=true; panel.setAttribute('aria-busy','true'); estado.textContent='Creativito está diseñando…';
     try {
       let svg, mensaje;
@@ -103,7 +104,7 @@ export async function mostrarTaller(id) {
         mensaje=dibujo.titulo+' · boceto vectorial. Puedes ajustar el encargo y volver a diseñar.';
       }
       if(vigente()&&controller===solicitud) animar(svg,mensaje);
-    } catch(e) { if(vigente()&&controller===solicitud&&e.name!=='AbortError') estado.textContent=e.message; }
+    } catch(e) { if(vigente()&&controller===solicitud&&e.name!=='AbortError'){escena.fallo();estado.textContent=e.message;} }
     finally { if(vigente()&&controller===solicitud){enviar.disabled=false;repetir.disabled=false;panel.removeAttribute('aria-busy');} }
   }
   form.onsubmit=e=>{e.preventDefault();disenar();}; repetir.onclick=disenar;

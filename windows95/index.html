@@ -3312,7 +3312,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <div class="body">
         <p class="asigintro">Por defecto las misiones van al MacStudio (Trinity y Neo) y al MacMini (Oráculo y Morfeo), entregadas por CLI. Los portátiles solo se usan si los activas. Cada DeepAgent se puede encender o apagar en cada ordenador, y elegir si la misión se entrega por CLI o en la app de escritorio. El temporizador reparte la misión automática de cada hora: Trinity a las :00, Neo a las :15, Oráculo a las :30 y Morfeo a las :45 (minutos editables; se puede apagar).</p>
         <div id="asigList"></div>
-        <p class="asigaviso">El temporizador horario no entrega a un ordenador o agente desactivado. El «Nuevo mensaje» con equipo elegido a mano SÍ entrega: la elección manual manda sobre Herramientas (decisión de Carlos, 1-12-2026 20:41). Si el temporizador está encendido, el cron lanza la sugerencia 1 en el minuto de cada DeepAgent, no a la hora de haberse abierto la tanda. Con «Abrir si está cerrada», al enviar se abre en ese Mac la app de escritorio en segundo plano (sin robar el foco) o la CLI en una sesión tmux nueva deepagent-&lt;agente&gt;-cli, solo si ese agente no corre ya en otro sitio; en Windows no se abre nada. La preferencia queda escrita en el encargo.</p>
+        <p class="asigaviso">El temporizador horario no entrega a un ordenador o agente desactivado. El «Nuevo mensaje» con equipo elegido a mano SÍ entrega: la elección manual manda sobre Herramientas (decisión de Carlos, 1-12-2026 20:41). Si el temporizador está encendido, el cron lanza la sugerencia 1 en el minuto de cada DeepAgent, no a la hora de haberse abierto la tanda. Con «Abrir si está cerrada», al enviar se abre en ese Mac la app de escritorio en segundo plano (sin robar el foco) o la CLI en Terminal si ese Mac lleva 2 minutos sin actividad y está desbloqueado; de lo contrario queda en segundo plano. Se reutiliza su sesión tmux sin duplicarla y solo se solicita si ese agente no corre ya en otro sitio; en Windows no se abre nada. La preferencia queda escrita en el encargo.</p>
       </div>
       <div id="asigSt">Cargando…</div>
       <div class="acts">
@@ -21961,7 +21961,7 @@ import * as Win95Demos from '/win95-demos-lib.mjs?v=20261218-pan04';
 </script>
 <script type="module">
   /* Nuevo mensaje: equipo y modo (t1480u). Módulo propio: si falla otro import, esto no cae con él (y al revés). */
-  import * as Win95Envio from '/win95-envio-lib.mjs?v=20261201-lanzador-cli';
+  import * as Win95Envio from '/win95-envio-lib.mjs?v=20261220-cli-visible';
   window.Win95Envio = Win95Envio;
   window.dispatchEvent(new Event('win95-envio-ready'));
 </script>

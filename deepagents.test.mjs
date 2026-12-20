@@ -326,7 +326,7 @@ test("r233: cerrar/arrancar app: lista cerrada en el relay y en admira.live, fot
   assert.ok(fn.includes('q.tipo !== "persona"'));
 });
 
-test("t1481: lanzador sin foco — app con open -g (nada si ya está abierta) y CLI en tmux propio sin tocar sesiones", async () => {
+test("Lanzador: app sin foco y CLI visible solo con consola inactiva y desbloqueada", async () => {
   const { createRequire } = await import("node:module");
   const require = createRequire(import.meta.url);
   const { deepagentAppCommand, deepagentCliCommand, sesionCli } = require("./fleet-control/deepagent-app.js");
@@ -341,7 +341,7 @@ test("t1481: lanzador sin foco — app con open -g (nada si ya está abierta) y 
   assert.match(c, /command -v codex/);
   assert.match(c, /or\(a\|á\)culo/);
   assert.match(deepagentCliCommand("abrir:neo"), /command -v claude/);
-  for (const prohibido of [/kill-session/, /kill-server/, /attach/ , /osascript/, /open -a/]) assert.doesNotMatch(c.replace(/mirar: tmux attach -t [a-z-]+/, ""), prohibido);
+  for (const prohibido of [/kill-session/, /kill-server/, /send-keys/, /osascript/]) assert.doesNotMatch(c.replace(/mirar: tmux attach -t [a-z-]+/, ""), prohibido);
   const srv = readFileSync(new URL("./fleet-control/server.js", import.meta.url), "utf8");
   assert.ok(srv.includes("deepagentcli: {\n    macos: (arg) => deepagentCliCommand(arg)\n  }"));
   const { validarAccion } = await import("./deepagents-app-lib.mjs");

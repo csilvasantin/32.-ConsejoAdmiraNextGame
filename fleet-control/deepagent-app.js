@@ -7,16 +7,11 @@
  *   t1481 (Carlos, 1-dic-2026 20:41): abrir es `open -g` (en segundo plano, SIN robar el foco) y no hace nada si la app
  *   ya está abierta (ni siquiera el «reopen» que crearía una ventana).
  *
- * «deepagentcli» (t1481 · Carlos, 1-dic-2026 20:41): abre la CLI del deepagent (claude o codex) en una sesión tmux NUEVA
- *   y desacoplada, con nombre propio deepagent-<agente>-cli, en su directorio de trabajo. Sin ventana, sin foco.
- *   arg = "abrir:<neo|morfeo|trinity|oraculo>"
- *   Regla «un agente corre en un solo sitio»: si en ese Mac ya existe CUALQUIER sesión tmux con el nombre del agente
- *   (p. ej. «morfeo», «oraculo», «neo-encargos», «trinity») no crea nada ni toca esa sesión: responde «ya hay sesión».
- *   Nunca mata, reinicia, adjunta ni escribe en sesiones existentes. (La comprobación en OTROS equipos la hace
- *   admira.live antes de pedirla, con los latidos de /api/win95/equipos.)
- *   Directorio: ~/.fleet/deepagent-<agente>.dir (una línea) si existe; si no, el primero que exista de su lista; si no, ~.
- *   No abre Terminal: una ventana nueva podría caer en el monitor 1 del MacStudio o activarse; se mira con
- *   `tmux attach -t deepagent-<agente>-cli` cuando Carlos quiera. */
+ * «deepagentcli»: conserva las sesiones del agente. Carlos, 20-dic-2026:
+ *   abre Terminal visible solamente con consola propia desbloqueada y 120 s sin teclado/ratón.
+ *   Con actividad o datos desconocidos conserva la CLI en segundo plano. No mueve ventanas,
+ *   no mata sesiones ni cambia cuentas. La presencia en otros equipos se comprueba antes en Live.
+ */
 const PATH_MAC = 'export PATH="$HOME/.local/bin:$HOME/.local/node/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; ';
 
 const COMANDOS = {
@@ -45,6 +40,59 @@ function deepagentAppCommand(arg) {
 
 function sesionCli(agente) { return 'deepagent-' + agente + '-cli'; }
 
+// Se ejecuta en el Mac destino, nunca se deduce la inactividad del navegador del remitente.
+function cliVisiblePermitida(actividad) {
+  return actividad?.onConsole === true && actividad?.locked === false &&
+    Number.isFinite(actividad.idleSeconds) && actividad.idleSeconds >= 120;
+}
+function mostrarCliDestino(tmux, session, permiso = cliVisiblePermitida) {
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const run = (bin, args) => execFileSync(bin, args, { encoding: 'utf8', timeout: 5000, stdio: ['pipe', 'pipe', 'pipe'] });
+  const actividad = () => {
+    try {
+      const hid = run('/usr/sbin/ioreg', ['-c', 'IOHIDSystem', '-d', '1']);
+      const match = /"HIDIdleTime"\s*=\s*(\d+)/.exec(hid);
+      const plist = run('/usr/sbin/ioreg', ['-a', '-n', 'Root', '-d', '1']);
+      const users = JSON.parse(execFileSync('/usr/bin/plutil', ['-extract', 'IOConsoleUsers', 'json', '-o', '-', '-'], {
+        input: plist, encoding: 'utf8', timeout: 5000, stdio: ['pipe', 'pipe', 'pipe']
+      }));
+      const locked = JSON.parse(execFileSync('/usr/bin/plutil', ['-extract', 'IOConsoleLocked', 'json', '-o', '-', '-'], {
+        input: plist, encoding: 'utf8', timeout: 5000, stdio: ['pipe', 'pipe', 'pipe']
+      }));
+      const user = users.find(u => u.kCGSSessionUserIDKey === process.getuid() && u.kCGSSessionOnConsoleKey === true);
+      return { idleSeconds: match ? Number(match[1]) / 1e9 : null,
+        onConsole: !!user, locked };
+    } catch { return {}; }
+  };
+  if (!permiso(actividad())) {
+    console.log('CLI en segundo plano: equipo en uso, bloqueado o inactividad sin confirmar.'); return;
+  }
+  let dir;
+  try {
+    const attached = run(tmux, ['display-message', '-p', '-t', '=' + session, '#{session_attached}']).trim();
+    if (attached !== '0') { console.log('La sesión ya tiene un cliente: no se abre otra ventana.'); return; }
+    dir = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'admira-cli-'));
+    fs.chmodSync(dir, 0o700);
+    const file = require('node:path').join(dir, 'abrir.command');
+    const quote = value => "'" + value.replace(/'/g, "'\\''") + "'";
+    fs.writeFileSync(file, '#!/bin/sh\n/bin/rm -f -- "$0"\n/bin/rmdir -- ' + quote(dir) +
+      '\nexec ' + quote(tmux) + ' attach-session -t ' + quote('=' + session) + '\n', { mode: 0o700 });
+    // Volver a medir inmediatamente antes de abrir, por si alguien ha vuelto al teclado.
+    if (!permiso(actividad())) { fs.rmSync(dir, { recursive: true }); console.log('Actividad detectada: CLI conservada en segundo plano.'); return; }
+    run('/usr/bin/open', ['-a', 'Terminal', file]);
+    console.log('Apertura de Terminal solicitada para ' + session + ' (equipo inactivo y desbloqueado).');
+  } catch {
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+    console.log('No se pudo abrir Terminal; la sesión CLI se conserva.');
+  }
+}
+function shellQuote(value) { return "'" + value.replace(/'/g, "'\\''") + "'"; }
+function visibleCommand() {
+  const program = '(' + mostrarCliDestino.toString() + ')(process.argv[1], process.argv[2], ' + cliVisiblePermitida.toString() + ')';
+  return 'if command -v node >/dev/null 2>&1; then node -e ' + shellQuote(program) + ' "$T" "$S"; else echo "CLI en segundo plano: sin comprobación local de actividad"; fi';
+}
+
 function deepagentCliCommand(arg) {
   const k = String(arg == null ? '' : arg).trim().toLowerCase();
   const m = /^abrir:(neo|morfeo|trinity|oraculo)$/.exec(k);
@@ -55,11 +103,11 @@ function deepagentCliCommand(arg) {
     'T=$(command -v tmux) || { echo "sin tmux en este Mac: no se abre la CLI de ' + nom + '"; exit 3; }; ' +
     'B=$(command -v ' + bin + ') || { echo "sin ' + bin + ' en este Mac: no se abre la CLI de ' + nom + '"; exit 4; }; ' +
     'Y=$("$T" ls -F "#S" 2>/dev/null | grep -Ei "(^|[^a-z])' + PATRON_AGENTE[ag] + '([^a-z]|$)" | tr "\\n" " "); ' +
-    'if [ -n "$Y" ]; then echo "ya hay sesión de ' + nom + ' en este Mac: ${Y% } (no se abre otra ni se toca)"; exit 0; fi; ' +
+    'if [ -n "$Y" ]; then set -f; set -- $Y; if [ "$#" -ne 1 ]; then echo "varias sesiones: no se elige ni se abre otra"; exit 0; fi; S="$1"; ' + visibleCommand() + '; exit 0; fi; ' +
     'D=""; F="$HOME/.fleet/deepagent-' + ag + '.dir"; [ -f "$F" ] && D=$(head -n1 "$F" | sed "s#^~#$HOME#"); ' +
     '[ -n "$D" ] && [ -d "$D" ] || { D="$HOME"; for c in ' + dirs + '; do [ -d "$c" ] && { D="$c"; break; }; done; }; ' +
-    '"$T" new-session -d -s ' + ses + ' -c "$D" && "$T" send-keys -t ' + ses + ' "$B" Enter && ' +
+    '"$T" new-session -d -s ' + ses + ' -c "$D" /usr/bin/env "$B" || exit 5; S=' + ses + '; ' + visibleCommand() + '; ' +
     'echo "abierta: CLI de ' + nom + ' (' + bin + ') en tmux ' + ses + ' · $(printf %s "$D" | sed "s#^$HOME#~#") · mirar: tmux attach -t ' + ses + '"';
 }
 
-module.exports = { COMANDOS, APP_DE_AGENTE, NOMBRE_AGENTE, DIRS_AGENTE, deepagentAppCommand, deepagentCliCommand, sesionCli };
+module.exports = { COMANDOS, APP_DE_AGENTE, NOMBRE_AGENTE, DIRS_AGENTE, deepagentAppCommand, deepagentCliCommand, sesionCli, cliVisiblePermitida, mostrarCliDestino };

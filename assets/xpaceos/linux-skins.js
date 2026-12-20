@@ -61,9 +61,48 @@
     var box = doc.createElement("div");
     box.id = "lsLaunch";
     box.innerHTML = '<label class="ls-search"><span aria-hidden="true">\u2315</span><input type="search" placeholder="Escribe para buscar…" aria-label="Buscar apps" spellcheck="false" autocomplete="off"></label>' +
+      '<div class="ls-quick" role="group" aria-label="Accesos rápidos AdmiraNeXT">' +
+        '<button type="button" class="ls-quick-btn" data-ls-act="protector-cfg" title="Abrir Propiedades de Pantalla · Protector #admiraDirector">⚙ Protector #admiraDirector</button>' +
+        '<button type="button" class="ls-quick-btn" data-ls-act="protector-play" title="Lanzar protector de pantalla ahora">▶ Lanzar protector</button>' +
+        '<button type="button" class="ls-quick-btn" data-ls-act="toggle-os" title="Cambiar emulador de SO en caliente">⇄ Win95 / Omarchy</button>' +
+        '<button type="button" class="ls-quick-btn" data-ls-act="apariencia" title="Elegir emulador de SO y apariencia">◈ Emuladores de SO</button>' +
+      '</div>' +
       '<div class="ls-grid" role="list"></div><div class="ls-sys">Sistema</div>';
     m.insertBefore(box, m.firstChild);
     var inp = qs("input", box), grid = qs(".ls-grid", box);
+    function cerrarMenuInicio() { var st = qs("#start"), m = qs("#smenu"); if (m && m.classList.contains("open") && st) st.click(); }
+    box.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-ls-act]") : null;
+      if (!b) return;
+      ev.stopPropagation();
+      var act = b.getAttribute("data-ls-act");
+      cerrarMenuInicio();
+      if (act === "protector-cfg") {
+        var mi = qs("#mi-disp") || qs("[data-act='disp']");
+        if (mi) mi.click();
+        else if (typeof root.openDisp === "function") root.openDisp("ssaver");
+        root.setTimeout(function () { var t = qs('#dispw .tab[data-disptab="ssaver"]'); if (t) t.click(); }, 40);
+      } else if (act === "protector-play") {
+        var prevBtn = qs("#dispSsPrev");
+        if (prevBtn) prevBtn.click();
+        else if (typeof root.startSS === "function") root.startSS("hashtag", true);
+      } else if (act === "toggle-os") {
+        if (root.XpaceOS && root.XpaceOS.set) root.XpaceOS.set(skin() === "omarchy" ? "win95" : "omarchy");
+      } else if (act === "apariencia") {
+        abrirApariencia("layout");
+      }
+    });
+    if (!root.__lsAltSpace) {
+      root.__lsAltSpace = true;
+      doc.addEventListener("keydown", function (ev) {
+        if (!conLanzador(skin())) return;
+        if (ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.code === "Space" || ev.key === " ")) {
+          ev.preventDefault();
+          var st = qs("#start");
+          if (st) st.click();
+        }
+      });
+    }
     function pintar() {
       var q = norm(inp.value), n = 0;
       grid.innerHTML = "";
@@ -472,6 +511,30 @@
     root.Win95Pantalla = o;
     return true;
   }
+  /* Omarchy Waybar: chips rápidos en #tray (Protector #admiraDirector y cambio en caliente Omarchy ⇄ Win95). */
+  function waybarOmarchy(on) {
+    var cur = qs("#omWaybarActions");
+    if (!on) { if (cur) cur.remove(); return; }
+    var tray = qs("#tray");
+    if (!tray || cur) return;
+    var box = doc.createElement("span");
+    box.id = "omWaybarActions";
+    box.innerHTML =
+      '<button type="button" id="omProtectorBtn" class="om-wb-btn om-wb-play" title="Lanzar protector #admiraDirector">▶ #admiraDirector</button>' +
+      '<button type="button" id="omOsSwitch" class="om-wb-btn" title="Cambiar emulador de SO en caliente (Omarchy ⇄ Win95)">Omarchy ⇄ Win95</button>';
+    tray.insertBefore(box, tray.firstChild);
+    var playBtn = qs("#omProtectorBtn", box), swBtn = qs("#omOsSwitch", box);
+    if (playBtn) playBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var prevBtn = qs("#dispSsPrev");
+      if (prevBtn) prevBtn.click();
+      else if (typeof root.startSS === "function") root.startSS("hashtag", true);
+    });
+    if (swBtn) swBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (root.XpaceOS && root.XpaceOS.set) root.XpaceOS.set(skin() === "omarchy" ? "win95" : "omarchy");
+    });
+  }
   /* Omarchy: el reloj del centro de la barra lleva delante el día de la semana (atributo en #clock; el texto no se toca). */
   var omTimer = 0;
   function relojOmarchy(on) {
@@ -490,6 +553,7 @@
     barraSuperior(s === "xero");
     aplicarAjustes();
     relojOmarchy(s === "omarchy");
+    waybarOmarchy(s === "omarchy");
     var x = s === "xero" ? "xero" : s === "nextstep" ? "nextstep" : s === "omarchy" ? "omarchy" : "";   // las tres cambian el alto del escritorio
     if (envolverPantalla() && x !== ultimaXero) { ultimaXero = x; reencajar(); }
   }

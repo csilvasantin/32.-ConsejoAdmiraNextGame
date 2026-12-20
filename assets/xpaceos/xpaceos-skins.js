@@ -31,10 +31,61 @@
   var LINUX = { zorin: 1, xero: 1, nextstep: 1, omarchy: 1 };   // skins de escritorio (Linux y NeXTSTEP): núcleo + su hoja + linux-apps.css + extras de linux-skins.js
   function esLinux(skin) { return LINUX.hasOwnProperty(skin); }
   var CSS_LINUX = { zorin: 1, xero: 1, nextstep: 1, omarchy: 1, "linux-apps": 1 };
-  var CSS_V_LINUX = "?v=20261215-omarchy";
+  var CSS_V_LINUX = "?v=20261220-omarchy";
   var LABEL = { win95: "Win95", generico: "Genérico", xpaceos: "XpaceOS", matrix: "Matrix",
     "pa-netflix": "PortAventuraNeXT × Netflix", "pa-sony": "PortAventuraNeXT × Sony", "pa-universal": "PortAventuraNeXT × Universal", "pa-skydance": "PortAventuraNeXT × Skydance",
     zorin: "Zorin", xero: "Xero", nextstep: "NeXTSTEP", omarchy: "Omarchy" };
+  /* Registro declarativo de emuladores de SO (ubiquitous computing, 20-dic-2026):
+   * AdmiraNeXT corre sobre cualquier entorno sin duplicar el núcleo. Añadir un nuevo SO es registrar una entrada. */
+  var EMULATORS = {
+    win95:    { id: "win95",    nombre: "Windows 95",          familia: "retro",   ruta: "/win95/",    escritorio: true,  descripcion: "Escritorio clásico Windows 95" },
+    omarchy:  { id: "omarchy",  nombre: "Omarchy",             familia: "linux",   ruta: "/omarchy/",  escritorio: true,  descripcion: "Arch Linux + Hyprland (Tokyo Night, Waybar, mosaico)" },
+    zorin:    { id: "zorin",    nombre: "Zorin OS",            familia: "linux",   ruta: "/zorin/",    escritorio: true,  descripcion: "Escritorio Linux claro con lanzador centrado" },
+    xero:     { id: "xero",     nombre: "XeroLinux",           familia: "linux",   ruta: "/xero/",     escritorio: true,  descripcion: "Barra superior + dock flotante translúcido" },
+    nextstep: { id: "nextstep", nombre: "NeXTSTEP",            familia: "unix",    ruta: "/nextstep/", escritorio: true,  descripcion: "Dock vertical y menú flotante clásico" },
+    xpaceos:  { id: "xpaceos",  nombre: "XpaceOS",             familia: "hud",     ruta: "/xpaceos/",  escritorio: true,  descripcion: "HUD espacial de AdmiraNeXT" },
+    generico: { id: "generico", nombre: "Genérico",            familia: "neutral", ruta: null,         escritorio: true,  descripcion: "Interfaz neutra adaptable a móvil y escritorio" },
+    matrix:   { id: "matrix",   nombre: "Matrix",              familia: "hud",     ruta: "/xpaceos/",  escritorio: false, descripcion: "Entorno Matrix de AdmiraNeXT" }
+  };
+  var RUTA_EMULADOR = { "/omarchy": "omarchy", "/zorin": "zorin", "/xero": "xero", "/nextstep": "nextstep" };
+  function registerEmulator(def) {
+    if (!def || !def.id) return false;
+    var id = norm(def.id);
+    if (!id) return false;
+    var entry = {
+      id: id,
+      nombre: def.nombre || id,
+      familia: def.familia || "custom",
+      ruta: def.ruta || ("/" + id + "/"),
+      escritorio: def.escritorio !== false,
+      descripcion: def.descripcion || "",
+      css: Array.isArray(def.css) ? def.css.slice() : null
+    };
+    EMULATORS[id] = entry;
+    if (SKINS.indexOf(id) < 0) SKINS.push(id);
+    LABEL[id] = entry.nombre;
+    ALIAS[id] = id;
+    if (Array.isArray(def.aliases)) {
+      def.aliases.forEach(function (al) { var k = norm(al); if (k) ALIAS[k] = id; });
+    }
+    if (def.linux || entry.familia === "linux" || entry.familia === "unix" || entry.familia === "macos") {
+      LINUX[id] = 1;
+      CSS_LINUX[id] = 1;
+    }
+    if (entry.ruta) {
+      var rp = String(entry.ruta).replace(/\/+$/, "").toLowerCase();
+      if (rp && rp !== "/win95" && rp !== "/windows95" && rp !== "/xpaceos") RUTA_EMULADOR[rp] = id;
+    }
+    return true;
+  }
+  function emulators() {
+    return Object.keys(EMULATORS).map(function (k) { return EMULATORS[k]; });
+  }
+  function emulator(id) {
+    var k = id || current;
+    return EMULATORS[k] || { id: k, nombre: nombre(k), familia: esPa(k) ? "partner" : "custom", ruta: null, escritorio: true, descripcion: "" };
+  }
+
   /* Partners de PortAventuraNeXT: mismos ids que los temas IP del mapa (portaventura-next · dmz/control/ip-themes.js). */
   var PA = {
     netflix:   { skin: "pa-netflix",   nombre: "Netflix",   mark: "NETFLIX",   ip: "Stranger Things · Hawkins",
@@ -81,12 +132,12 @@
   var URL_ALIAS = { netflix: "pa-netflix", sony: "pa-sony", universal: "pa-universal", skydance: "pa-skydance" };
   /** «/XpaceOS», «matrix», «skin generico», «tema win95»… → nombre de skin o null. */
   function parseCommand(raw) {
-    var c = norm(raw).replace(/^(skin|tema|theme) /, "");
+    var c = norm(raw).replace(/^(os|so|skin|tema|theme) /, "");
     return ALIAS.hasOwnProperty(c) ? ALIAS[c] : null;
   }
   /** Igual que parseCommand pero dice también si se ha pedido con el nombre «NeXT»: { skin, next } o null. */
   function parseFull(raw) {
-    var c = norm(raw).replace(/^(skin|tema|theme) /, "");
+    var c = norm(raw).replace(/^(os|so|skin|tema|theme) /, "");
     if (!ALIAS.hasOwnProperty(c)) return null;
     return { skin: ALIAS[c], next: ALIAS[c] === "xpaceos" && /^next/.test(c) };
   }
@@ -99,7 +150,7 @@
   function fromUrl() {
     try {
       var q = new URL(root.location.href).searchParams;
-      var a = q.get("skin") || q.get("tema") || q.get("theme");
+      var a = q.get("os") || q.get("skin") || q.get("tema") || q.get("theme");
       var s = a ? (ALIAS[norm(a)] || URL_ALIAS[norm(a)] || null) : null;
       if (a && norm(a) === "next") s = "xpaceos";   // ?skin=next: el enlace «XpaceOS NeXT» de admiranext.com (pases de invitado) sigue abriendo el HUD
       if (s === "selector") s = null;   // ?skin=skin no es una skin
@@ -110,6 +161,12 @@
     return null;
   }
   function rutaXpaceos() { return /^\/xpaceos\/?$/i.test(root.location.pathname); }
+  function rutaEmulador() {
+    try {
+      var p = String(root.location.pathname || "").replace(/\/+$/, "").toLowerCase();
+      return RUTA_EMULADOR.hasOwnProperty(p) ? RUTA_EMULADOR[p] : null;
+    } catch (e) { return null; }
+  }
 
   /* --- CSS del núcleo y de la skin: solo se pide si la skin lo necesita (win95 y matrix no cargan nada) --- */
   function cssLink(name) {
@@ -330,7 +387,8 @@
 
   /* --- arranque (en <head>): resolver skin y dejar listo el tema Matrix existente por URL --- */
   var urlSkin = fromUrl();
-  var start = rutaXpaceos() ? "matrix" : (urlSkin || saved() || "win95");
+  var pathSkin = rutaEmulador();
+  var start = rutaXpaceos() ? "matrix" : (urlSkin || pathSkin || saved() || "win95");
   current = start;
   aliasNext = start === "xpaceos" && (urlSkin ? urlNext : savedAlias());
   if (start === "matrix" && !rutaXpaceos()) {
@@ -422,5 +480,5 @@
     return { ok: true, message: msg };
   }
 
-  root.XpaceOS = { PA: PA, partner: function () { var i = paId(current); return i && PA[i] ? PA[i] : null; }, acerca: acerca, accion: accion, SKINS: SKINS, LABEL: LABEL, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; }, esLinux: esLinux };
+  root.XpaceOS = { PA: PA, partner: function () { var i = paId(current); return i && PA[i] ? PA[i] : null; }, acerca: acerca, accion: accion, SKINS: SKINS, LABEL: LABEL, EMULATORS: EMULATORS, emulators: emulators, emulator: emulator, registerEmulator: registerEmulator, rutaEmulador: rutaEmulador, parseCommand: parseCommand, parseFull: parseFull, set: set, current: function () { return current; }, saved: saved, nombre: function (sk) { return nombre(sk || current); }, isNext: function () { return aliasNext; }, esLinux: esLinux };
 })(window);

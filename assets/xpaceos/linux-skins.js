@@ -78,9 +78,8 @@
       var act = b.getAttribute("data-ls-act");
       cerrarMenuInicio();
       if (act === "protector-cfg") {
-        var mi = qs("#mi-disp") || qs("[data-act='disp']");
-        if (mi) mi.click();
-        else if (typeof root.openDisp === "function") root.openDisp("ssaver");
+        var dm = qs("#dm-props");
+        if (dm) dm.click();
         root.setTimeout(function () { var t = qs('#dispw .tab[data-disptab="ssaver"]'); if (t) t.click(); }, 40);
       } else if (act === "protector-play") {
         var prevBtn = qs("#dispSsPrev");
@@ -520,8 +519,8 @@
     var box = doc.createElement("span");
     box.id = "omWaybarActions";
     box.innerHTML =
-      '<button type="button" id="omProtectorBtn" class="om-wb-btn om-wb-play" title="Lanzar protector #admiraDirector">▶ #admiraDirector</button>' +
-      '<button type="button" id="omOsSwitch" class="om-wb-btn" title="Cambiar emulador de SO en caliente (Omarchy ⇄ Win95)">Omarchy ⇄ Win95</button>';
+      '<button type="button" id="omProtectorBtn" class="om-wb-btn om-wb-play" title="Lanzar protector #admiraDirector">▶ Demo</button>' +
+      '<button type="button" id="omOsSwitch" class="om-wb-btn" title="Cambiar emulador de SO en caliente (Omarchy ⇄ Win95)">⇄ Win95</button>';
     tray.insertBefore(box, tray.firstChild);
     var playBtn = qs("#omProtectorBtn", box), swBtn = qs("#omOsSwitch", box);
     if (playBtn) playBtn.addEventListener("click", function (ev) {

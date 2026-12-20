@@ -135,9 +135,9 @@ html.skin-omarchy #boot-frame .wname,html.skin-omarchy #boot .wname{color:#c0caf
 html.skin-omarchy.xp-fx0 .win:not(.skin){animation:none}
 
 /* ---- Waybar: acciones rápidas de AdmiraNeXT (Protector + Cambio de SO en vivo) ---- */
-html.skin-omarchy #omWaybarActions{display:inline-flex;align-items:center;gap:4px;margin-right:6px;flex:none}
-html.skin-omarchy .om-wb-btn{height:16px;padding:0 6px;border:1px solid var(--om-borde);background:var(--om-bg2);color:var(--ls-text);
-  font:500 9px/14px var(--ls-font);cursor:pointer;white-space:nowrap;border-radius:0;display:inline-flex;align-items:center;gap:3px}
+html.skin-omarchy #omWaybarActions{display:inline-flex;align-items:center;gap:3px;margin-right:4px;flex:none}
+html.skin-omarchy .om-wb-btn{height:14px;padding:0 4px;border:1px solid var(--om-borde);background:var(--om-bg2);color:var(--ls-text);
+  font:500 8.5px/12px var(--ls-font);cursor:pointer;white-space:nowrap;border-radius:0;display:inline-flex;align-items:center;gap:2px}
 html.skin-omarchy .om-wb-btn:hover,html.skin-omarchy .om-wb-btn:focus{background:var(--om-hi);border-color:var(--ls-accent);color:var(--ls-accent);outline:none}
 html.skin-omarchy .om-wb-btn.om-wb-play{border-color:var(--om-verde);color:var(--om-verde)}
 html.skin-omarchy .om-wb-btn.om-wb-play:hover{background:var(--om-verde);color:var(--ls-accent-fg)}

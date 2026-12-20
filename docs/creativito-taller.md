@@ -43,3 +43,17 @@ una sesión válida en Admira 95.
 ## Publicación correctiva
 
 `ADMIRA_REGENERAR_CORPUS=0` permite omitir la regeneración opcional del corpus del modo CÓDIGO durante un despliegue correctivo. El modo CÓDIGO usa entonces el código de la propia web, igual que cuando falla esa regeneración. Por defecto sigue regenerándose. El punto de retorno previo a Creativito es la etiqueta `vuelta-r700-pre-creativito-20261220` (versión r700.08:44, despliegue `9891564d-6ff0-4801-adb0-6020ab65777d`), registrada en la fuente de etiquetas de Webmaster.
+
+## Espera visible en el escritorio
+
+La escena aísla el tamaño de sus SVG frente a la regla general de iconos de los diálogos (32×32). Mientras se espera
+al motor, Creativito se anima pensando, muestra una burbuja de ideas y cuenta segundos reales de espera. A partir
+de 20 s explica que sigue esperando al motor, sin inventar porcentajes de progreso. Con movimiento reducido, la
+burbuja y el contador siguen visibles sin animación.
+
+Cancelar espera interrumpe la espera del navegador y conserva el encargo; no garantiza detener una generación que el
+proveedor ya haya recibido. El navegador tiene un límite de 65 s para evitar controles bloqueados indefinidamente.
+La entrega, el error, la cancelación y el cambio de asistente detienen el contador y la animación de espera.
+
+Regresión visual: `win95-creativito-escena.browser.test.mjs` ejecuta la escena con la regla de iconos de los diálogos,
+comprueba tamaño, pensamiento, contador, cancelación, entrega, límite de espera y movimiento reducido. CI exige Chrome.

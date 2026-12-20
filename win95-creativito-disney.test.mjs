@@ -66,3 +66,9 @@ test('un rechazo HTTP definitivo conserva el diagnóstico sin revelar cuerpos ni
  const {env}=entorno();const r=await onRequestPost({request:req(),env,fetchImpl:async()=>new Response('no publicar cuerpo privado',{status:403})});
  const d=await r.json();assert.equal(d.estado,'failed');assert.match(d.error,/HTTP 403/);assert.doesNotMatch(JSON.stringify(d),/cuerpo privado|fixture-panel/);
 });
+
+test('la comprobación de conexión es de solo lectura y no devuelve la bandeja privada',async()=>{
+ const {env}=entorno();const request=new Request('https://www.admira.live/api/council/diseno?conexion=1',{headers:{'X-Council-Token':token}});
+ const r=await onRequestGet({request,env,fetchImpl:async(url,op)=>{assert.match(url,/persona=Disney/);assert.equal(op.method,'GET');return Response.json({ok:true,items:[{text:'no-publicar'}]});}});
+ assert.deepEqual(await r.json(),{ok:true,conexion:'bandeja-disney'});
+});

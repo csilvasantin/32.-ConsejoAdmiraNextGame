@@ -95,6 +95,81 @@ export function urlEspejoAinimation(u) {
   }
 }
 
+/**
+ * Escenas reales de Admira Director para las Xperiencias multi-escena de ainimation.studio.
+ * Fuente: xperiencias/<slug>/plan.json (markers) y secciones reales de cada Xperiencia.
+ */
+export const ESCENAS_ADMIRA_DIRECTOR = Object.freeze({
+  "kiosko-pedido": Object.freeze([
+    Object.freeze({ id: "attract", marcador: "ATRACCION", titulo: "Atracción / Bienvenida", paso: 1, duracion: 4 }),
+    Object.freeze({ id: "menu", marcador: "CATEGORIAS", titulo: "Carta / Compra", paso: 2, duracion: 5 }),
+    Object.freeze({ id: "item", marcador: "PRODUCTO", titulo: "Personalización de bebida", paso: 3, duracion: 7 }),
+    Object.freeze({ id: "cart", marcador: "CARRITO", titulo: "Carrito", paso: 4, duracion: 5 }),
+    Object.freeze({ id: "name", marcador: "NOMBRE", titulo: "Nombre del cliente", paso: 5, duracion: 5 }),
+    Object.freeze({ id: "pay", marcador: "PAGO", titulo: "Pago simulado", paso: 6, duracion: 5 }),
+    Object.freeze({ id: "done", marcador: "NUMERO", titulo: "Agradecimiento / Pedido listo", paso: 7, duracion: 7 }),
+  ]),
+  "toca-y-elige": Object.freeze([
+    Object.freeze({ id: "INICIO", marcador: "INICIO", titulo: "Atracción · Toca una opción", paso: 1, duracion: 7 }),
+    Object.freeze({ id: "OFERTAS", marcador: "OFERTAS", titulo: "Ofertas", paso: 2, duracion: 6 }),
+    Object.freeze({ id: "NOVEDADES", marcador: "NOVEDADES", titulo: "Novedades", paso: 3, duracion: 6 }),
+    Object.freeze({ id: "LLEGAR", marcador: "LLEGAR", titulo: "Cómo llegar", paso: 4, duracion: 6 }),
+  ]),
+  "admira-en-3-pasos": Object.freeze([
+    Object.freeze({ id: "INICIO", marcador: "INICIO", titulo: "Portada · Admira en 3 pasos", paso: 1, duracion: 4 }),
+    Object.freeze({ id: "PASO1", marcador: "PASO1", titulo: "Paso 1 · Escenario", paso: 2, duracion: 6 }),
+    Object.freeze({ id: "PASO2", marcador: "PASO2", titulo: "Paso 2 · Partitura", paso: 3, duracion: 6 }),
+    Object.freeze({ id: "PASO3", marcador: "PASO3", titulo: "Paso 3 · Reglas", paso: 4, duracion: 6 }),
+  ]),
+  "walkman": Object.freeze([
+    Object.freeze({ id: "PARADO", marcador: "PARADO", titulo: "Reposo (Parado)", paso: 1, duracion: 5 }),
+    Object.freeze({ id: "PLAY", marcador: "PLAY", titulo: "Reproducción (Play)", paso: 2, duracion: 20 }),
+  ]),
+});
+
+export function slugXperiencia(item) {
+  if (!item || typeof item !== "object") return "";
+  const id = String(item.id || "").trim().toLowerCase();
+  if (id.startsWith("ainimation-")) return id.slice("ainimation-".length);
+  const u = String(item.url || "").trim().toLowerCase();
+  const m = u.match(/\/xperiencias\/([a-z0-9-]+)(?:\/|$|\?)/i);
+  return m ? m[1] : "";
+}
+
+export function escenasDeInteractivo(item) {
+  if (!item || typeof item !== "object") return [];
+  if (Array.isArray(item.escenas) && item.escenas.length) {
+    return item.escenas.map((e, idx) => ({
+      id: String(e.id || e.marcador || idx + 1),
+      marcador: String(e.marcador || e.id || "").toUpperCase(),
+      titulo: String(e.titulo || e.label || e.id || "Escena " + (idx + 1)),
+      paso: Number(e.paso) || idx + 1,
+      duracion: Math.max(2, Number(e.duracion) || 5),
+    }));
+  }
+  const slug = slugXperiencia(item);
+  const base = slug && ESCENAS_ADMIRA_DIRECTOR[slug];
+  return base ? base.map((e) => ({ ...e })) : [];
+}
+
+export function urlInteractivoProtector(rawUrl, { screensaver = true, demo = "auto", escena = "" } = {}) {
+  if (typeof rawUrl !== "string" || !rawUrl) return "";
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return rawUrl;
+    const h = u.hostname.toLowerCase();
+    const esAinim = h === "ainimation.studio" || h === "www.ainimation.studio" || h === "ainimation.pages.dev";
+    if (!esAinim) return u.toString();
+    if (screensaver) u.searchParams.set("screensaver", "1");
+    if (demo) u.searchParams.set("demo", String(demo));
+    if (escena) u.searchParams.set("escena", String(escena));
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+
 /** Clave comparable sin tildes ni # inicial (minúsculas). */
 export function claveHashtag(raw) {
   const s = String(raw == null ? "" : raw).trim();
@@ -183,7 +258,8 @@ export function normalizarXperienciasAinimation(data) {
       url,
       mime: "text/html",
       ext: "html",
-      duracion: Number.isFinite(dur) && dur >= 10 ? Math.round(dur) : DURACION_INTERACTIVO_S,
+      duracion: Number.isFinite(dur) && dur >= 10 ? Math.round(dur) : (slug === "kiosko-pedido" ? 45 : DURACION_INTERACTIVO_S),
+      escenas: escenasDeInteractivo({ id: "ainimation-" + slug, url }),
       tags: [HASHTAG_DIRECTOR, "ainimation", "interactivo", "xperiencia"],
     });
   }
@@ -353,7 +429,7 @@ function ordenPieza(a, b) {
 function duracionPieza(item, tipo) {
   const d = Number(item && (item.duracion || (item.validacion && item.validacion.duracion)));
   if (Number.isFinite(d) && d > 0) return Math.round(d);
-  if (tipo === "interactive") return DURACION_INTERACTIVO_S;
+  if (tipo === "interactive") return slugXperiencia(item) === "kiosko-pedido" ? 45 : DURACION_INTERACTIVO_S;
   return tipo === "image" ? DURACION_IMAGEN_S : 0;
 }
 
@@ -481,6 +557,7 @@ export function construirPlaylist(items, hashtagRaw, perfil, { limite = MAX_PLAY
       poster: posterDe(it, tipo, url),
       duracion,
       hashtags: hashtagsEfectivos(it).slice(0, 12),
+      escenas: tipo === "interactive" ? escenasDeInteractivo(it) : [],
     });
     if (out.length >= tope) break;
   }

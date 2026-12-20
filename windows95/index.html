@@ -838,6 +838,19 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #dispw .disp-pl-item:last-child{border-bottom:0}
 #dispw .disp-pl-item .pl-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #dispw .disp-pl-item .pl-d{color:#666;flex:none}
+#dispw .disp-pl-toggle{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:none;font:bold 10px/11px "Courier New",monospace;background:#fff;color:#000;border:1px solid #808080;margin-right:2px;box-sizing:border-box}
+#dispw .disp-pl-item.primero .disp-pl-toggle{background:#000080;color:#fff;border-color:#c0c0c0}
+#dispw .disp-pl-cnt{font-size:9px;color:#444;background:#ececec;border:1px solid #c0c0c0;padding:0 4px;flex:none}
+#dispw .disp-pl-item.primero .disp-pl-cnt{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.45)}
+#dispw .disp-pl-tree{background:#f7f7f2;border-bottom:1px dotted #c8c8c8;padding:1px 0 2px}
+#dispw .disp-pl-scene{display:flex;align-items:center;gap:4px;padding:1px 6px 1px 18px;font:10px/15px "MS Sans Serif",Tahoma,sans-serif;color:#1b1b1b;cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dispw .disp-pl-scene:hover{background:#dce8ff;color:#000080}
+#dispw .disp-pl-scene.activa{background:#000080;color:#fff;font-weight:bold}
+#dispw .disp-pl-scene .pl-br{font-family:"Courier New",monospace;color:#808080;flex:none}
+#dispw .disp-pl-scene.activa .pl-br{color:#c0d8ff}
+#dispw .disp-pl-scene .pl-st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#dispw .disp-pl-scene .pl-sd{color:#666;flex:none}
+#dispw .disp-pl-scene.activa .pl-sd{color:#d8e4ff}
 #admiradeskw{width:385px;max-width:100%;height:428px;max-height:428px;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden}
 #admiradeskw .tb{flex:none}
 #admiradeskw .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:8px 10px 6px;overflow:hidden}
@@ -1846,7 +1859,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssPlaylist iframe{pointer-events:none;z-index:1}
 #ssPlaylist .ss-tv-tapa{position:absolute;left:0;top:0;width:100%;height:100%;background:transparent;cursor:default;z-index:2}
 #ssPlEmpty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd34d;font:bold 14px "MS Sans Serif",Tahoma,sans-serif;text-align:center;display:none;padding:12px 18px;background:rgba(0,0,0,.78);border:1px solid #ffd34d;z-index:4}
-#ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 8px;background:rgba(0,0,128,.82);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:5}
+#ssPlBadge{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:4px 9px;background:rgba(12,18,56,.86);color:#fff;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;border:1px solid #c0c0c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer;user-select:none;z-index:6;box-shadow:inset 1px 1px rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.45)}
+#ssPlBadge:hover{border-color:#fff}
+#ssPlBadge .ss-pl-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#006241 0%,#008248 60%,#cba258 100%);opacity:0;pointer-events:none;z-index:0;transition:width .12s linear}
+#ssPlBadge.con-cuenta .ss-pl-fill{opacity:.9}
+#ssPlBadge.en-pausa .ss-pl-fill{opacity:.42;filter:saturate(.4)}
+#ssPlBadge .ss-pl-txt{position:relative;z-index:2;text-shadow:0 1px 2px rgba(0,0,0,.78)}
 #ssPlaylist.hud-oculto #ssPlBadge,#ssPlaylist.hud-oculto .ss-tactil-salir,#ssTv.hud-oculto .ss-tactil-salir{display:none!important}
 #ssLey.hud-oculto .ley-sub,#ssLey.hud-oculto .ley-pie,#ssLey.hud-oculto .ley-oir,#ssLey.hud-oculto .ley-flecha{opacity:0;pointer-events:none}
 #ssPlLoader{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));padding:3px;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;display:none;z-index:4;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;color:#000}
@@ -4195,7 +4213,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
-  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlLoader" role="status" aria-live="polite"><div class="pl-tb"><span id="ssPlLoadTitle">Protector de pantalla</span><span id="ssPlLoadPct">0%</span></div><div class="pl-bd"><div class="pl-txt" id="ssPlLoadTxt">Preparando playlist…</div><div class="pl-bar"><div class="pl-fill" id="ssPlLoadFill"></div></div><div class="pl-sub"><span id="ssPlLoadDetail">Descargando primer contenido…</span><span>Esc / ratón para salir</span></div></div></div><div id="ssPlEmpty"></div><div id="ssPlBadge"></div><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
+  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlLoader" role="status" aria-live="polite"><div class="pl-tb"><span id="ssPlLoadTitle">Protector de pantalla</span><span id="ssPlLoadPct">0%</span></div><div class="pl-bd"><div class="pl-txt" id="ssPlLoadTxt">Preparando playlist…</div><div class="pl-bar"><div class="pl-fill" id="ssPlLoadFill"></div></div><div class="pl-sub"><span id="ssPlLoadDetail">Descargando primer contenido…</span><span>Esc / ratón para salir</span></div></div></div><div id="ssPlEmpty"></div><div id="ssPlBadge" role="button" tabindex="0" title="Pulsa aquí o la tecla H para ocultar la barra y «Volver al escritorio» (pulsa H para mostrarlos de nuevo)"><div class="ss-pl-fill" id="ssPlBadgeFill" aria-hidden="true"></div><span class="ss-pl-txt" id="ssPlBadgeText"></span></div><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -14489,13 +14507,99 @@ function ssHtAplicarPrimero(tag, items){
   }
   return items;
 }
-function ssHtPonerPrimero(idx){
+var SS_HT_ESCENA_KEY='admira-win95-ss-escena';
+var SS_HT_ESCENAS_FALLBACK={
+  'kiosko-pedido':[
+    {id:'attract',marcador:'ATRACCION',titulo:'Atracción / Bienvenida',paso:1,duracion:4},
+    {id:'menu',marcador:'CATEGORIAS',titulo:'Carta / Compra',paso:2,duracion:5},
+    {id:'item',marcador:'PRODUCTO',titulo:'Personalización de bebida',paso:3,duracion:7},
+    {id:'cart',marcador:'CARRITO',titulo:'Carrito',paso:4,duracion:5},
+    {id:'name',marcador:'NOMBRE',titulo:'Nombre del cliente',paso:5,duracion:5},
+    {id:'pay',marcador:'PAGO',titulo:'Pago simulado',paso:6,duracion:5},
+    {id:'done',marcador:'NUMERO',titulo:'Agradecimiento / Pedido listo',paso:7,duracion:7}
+  ],
+  'toca-y-elige':[
+    {id:'INICIO',marcador:'INICIO',titulo:'Atracción · Toca una opción',paso:1,duracion:7},
+    {id:'OFERTAS',marcador:'OFERTAS',titulo:'Ofertas',paso:2,duracion:6},
+    {id:'NOVEDADES',marcador:'NOVEDADES',titulo:'Novedades',paso:3,duracion:6},
+    {id:'LLEGAR',marcador:'LLEGAR',titulo:'Cómo llegar',paso:4,duracion:6}
+  ],
+  'admira-en-3-pasos':[
+    {id:'INICIO',marcador:'INICIO',titulo:'Portada · Admira en 3 pasos',paso:1,duracion:4},
+    {id:'PASO1',marcador:'PASO1',titulo:'Paso 1 · Escenario',paso:2,duracion:6},
+    {id:'PASO2',marcador:'PASO2',titulo:'Paso 2 · Partitura',paso:3,duracion:6},
+    {id:'PASO3',marcador:'PASO3',titulo:'Paso 3 · Reglas',paso:4,duracion:6}
+  ],
+  'walkman':[
+    {id:'PARADO',marcador:'PARADO',titulo:'Reposo (Parado)',paso:1,duracion:5},
+    {id:'PLAY',marcador:'PLAY',titulo:'Reproducción (Play)',paso:2,duracion:20}
+  ]
+};
+function ssHtEscenasDeItem(it){
+  if(!it||it.tipo!=='interactive') return [];
+  if(Array.isArray(it.escenas)&&it.escenas.length) return it.escenas;
+  var id=String(it.id||'').toLowerCase();
+  if(id.indexOf('ainimation-')===0){
+    var s1=id.slice(11);
+    if(SS_HT_ESCENAS_FALLBACK[s1]) return SS_HT_ESCENAS_FALLBACK[s1];
+  }
+  var m=String(it.url||'').toLowerCase().match(/\/xperiencias\/([a-z0-9-]+)(?:\/|$|\?)/);
+  return (m&&SS_HT_ESCENAS_FALLBACK[m[1]])?SS_HT_ESCENAS_FALLBACK[m[1]]:[];
+}
+function ssHtEscenaLeer(tag){
+  var k=String(tag||'').trim().toLowerCase(); if(!k) return null;
+  try{
+    var m=JSON.parse(localStorage.getItem(SS_HT_ESCENA_KEY)||'{}');
+    return (m&&typeof m==='object'&&m[k]&&typeof m[k]==='object')?m[k]:null;
+  }catch(_){ return null; }
+}
+function ssHtEscenaGuardar(tag, clave, escenaId, escenaTitulo){
+  var k=String(tag||'').trim().toLowerCase(); if(!k) return;
+  try{
+    var m=JSON.parse(localStorage.getItem(SS_HT_ESCENA_KEY)||'{}');
+    if(!m||typeof m!=='object') m={};
+    if(!escenaId){ delete m[k]; } else { m[k]={clave:String(clave||''),escena:String(escenaId),titulo:String(escenaTitulo||escenaId)}; }
+    localStorage.setItem(SS_HT_ESCENA_KEY, JSON.stringify(m));
+  }catch(_){}
+}
+function ssHtUrlInteractivo(rawUrl, escenaId){
+  if(!rawUrl) return '';
+  try{
+    var u=new URL(rawUrl);
+    var h=u.hostname.toLowerCase();
+    if(u.protocol==='https:'&&(h==='ainimation.studio'||h==='www.ainimation.studio'||h==='ainimation.pages.dev')){
+      u.searchParams.set('screensaver','1');
+      u.searchParams.set('demo','auto');
+      if(escenaId) u.searchParams.set('escena',String(escenaId));
+      else u.searchParams.delete('escena');
+    }
+    return u.toString();
+  }catch(_){ return rawUrl; }
+}
+function ssHtToggleExpandir(clave){
+  if(!clave) return false;
+  if(!SS_HT.expandidos) SS_HT.expandidos={};
+  var next=!SS_HT.expandidos[clave];
+  if(next) SS_HT.expandidos[clave]=true;
+  else delete SS_HT.expandidos[clave];
+  var list=qs('#dispSsPlaylistList');
+  var st=list?list.scrollTop:0;
+  ssHtRenderPlaylist();
+  if(list) list.scrollTop=st;
+  return next;
+}
+function ssHtPonerPrimero(idx, escenaId, escenaTitulo){
   var pl=SS_HT.playlist;
   if(!pl||!Array.isArray(pl.items)||idx<0||idx>=pl.items.length) return null;
   var elegido=pl.items.splice(idx,1)[0];
   pl.items.unshift(elegido);
-  ssHtPrimeroGuardar(SS_HT.hashtag||ssHashtagActual(), ssHtClaveItem(elegido));
-  SS_HT.primeroAviso='★ «'+elegido.titulo+'» puesto 1.º en el protector';
+  var tag=SS_HT.hashtag||ssHashtagActual();
+  var clave=ssHtClaveItem(elegido);
+  ssHtPrimeroGuardar(tag, clave);
+  ssHtEscenaGuardar(tag, clave, escenaId||'', escenaTitulo||'');
+  SS_HT.primeroAviso=escenaId
+    ? ('★ «'+elegido.titulo+' · '+(escenaTitulo||escenaId)+'» puesto 1.º en el protector')
+    : ('★ «'+elegido.titulo+'» puesto 1.º en el protector');
   ssHtRenderPlaylist();
   var list=qs('#dispSsPlaylistList'); if(list) list.scrollTop=0;
   if(typeof dispPreviewStart==='function'&&qs('#dispw')&&qs('#dispw').style.display==='block') dispPreviewStart();
@@ -14525,25 +14629,54 @@ function ssHtRenderPlaylist(){
     list.innerHTML='<div class="disp-pl-item"><span class="pl-t">Prueba con otro hashtag de la lista.</span></div>';
     return;
   }
+  if(!SS_HT.expandidos) SS_HT.expandidos={};
+  var escGuard=ssHtEscenaLeer(SS_HT.hashtag||ssHashtagActual());
   var extra=pl.totalDisponible>pl.total?' (de '+pl.totalDisponible+')':'';
   var partes=[];
   if(pl.interactivos) partes.push(pl.interactivos+' interactivos');
   if(pl.videos) partes.push(pl.videos+' vídeos');
   if(pl.imagenes) partes.push(pl.imagenes+' imágenes');
-  meta.textContent=(SS_HT.primeroAviso?(SS_HT.primeroAviso+' · '):'')+'Playlist automática '+pl.label+' · '+pl.total+' piezas'+extra+(partes.length?' ('+partes.join(', ')+')':'')+' · Doble clic = poner 1.º';
+  meta.textContent=(SS_HT.primeroAviso?(SS_HT.primeroAviso+' · '):'')+'Playlist automática '+pl.label+' · '+pl.total+' piezas'+extra+(partes.length?' ('+partes.join(', ')+')':'')+' · Clic = desglosar escenas · Doble clic = poner 1.º';
   list.innerHTML=pl.items.map(function(it,idx){
     var ico=it.tipo==='interactive'?'✨':(it.tipo==='video'?'🎬':'🖼');
     var dur=it.duracion?(it.duracion+'s'):'';
+    var clave=ssHtClaveItem(it);
+    var escenas=ssHtEscenasDeItem(it);
+    var tieneEsc=escenas.length>0;
+    var abierto=!!(tieneEsc&&SS_HT.expandidos[clave]);
     var cls=idx===0?'disp-pl-item primero':'disp-pl-item';
-    return '<div class="'+cls+'" data-pl-idx="'+idx+'" title="Doble clic para poner primero en el protector"><span>'+ico+'</span><span class="pl-t">'+(idx+1)+'. '+ssHtEsc(it.titulo)+'</span><span class="pl-d">'+ssHtEsc(dur)+'</span></div>';
+    var togHtml=tieneEsc?('<span class="disp-pl-toggle" data-pl-toggle="'+ssHtEsc(clave)+'" aria-expanded="'+(abierto?'true':'false')+'">'+(abierto?'−':'+')+'</span>'):'';
+    var cntHtml=tieneEsc?('<span class="disp-pl-cnt">'+escenas.length+' escenas</span>'):'';
+    var html='<div class="'+cls+'" data-pl-idx="'+idx+'" data-pl-key="'+ssHtEsc(clave)+'"'+(tieneEsc?' data-has-scenes="1" aria-expanded="'+(abierto?'true':'false')+'" title="Clic para desglosar/compactar escenas de Admira Director · Doble clic para poner primero en el protector"':' title="Doble clic para poner primero en el protector"')+'>'+togHtml+'<span>'+ico+'</span><span class="pl-t">'+(idx+1)+'. '+ssHtEsc(it.titulo)+'</span>'+cntHtml+'<span class="pl-d">'+ssHtEsc(dur)+'</span></div>';
+    if(abierto){
+      html+='<div class="disp-pl-tree" data-pl-tree="'+ssHtEsc(clave)+'">'+escenas.map(function(sc,si){
+        var br=(si===escenas.length-1)?'└─':'├─';
+        var esAct=!!(idx===0&&escGuard&&escGuard.clave===clave&&escGuard.escena===sc.id);
+        var sd=sc.duracion?(sc.duracion+'s'):'';
+        return '<div class="disp-pl-scene'+(esAct?' activa':'')+'" data-pl-idx="'+idx+'" data-scene-id="'+ssHtEsc(sc.id)+'" data-scene-title="'+ssHtEsc(sc.titulo)+'" title="Doble clic para lanzar el protector empezando en «'+ssHtEsc(sc.titulo)+'»"><span class="pl-br">'+br+'</span><span class="pl-st">'+(sc.paso||(si+1))+'. '+ssHtEsc(sc.titulo)+'</span><span class="pl-sd">'+ssHtEsc(sd)+'</span></div>';
+      }).join('')+'</div>';
+    }
+    return html;
   }).join('');
-  if(!list._ssDblWired){
-    list._ssDblWired=true;
+  if(!list._ssWired){
+    list._ssWired=true;
+    list.addEventListener('click',function(e){
+      var row=e.target&&e.target.closest?e.target.closest('.disp-pl-item[data-has-scenes="1"]'):null;
+      if(!row) return;
+      var k=row.getAttribute('data-pl-key');
+      if(k) ssHtToggleExpandir(k);
+    });
     list.addEventListener('dblclick',function(e){
+      var scRow=e.target&&e.target.closest?e.target.closest('.disp-pl-scene[data-pl-idx][data-scene-id]'):null;
+      if(scRow){
+        var si=parseInt(scRow.getAttribute('data-pl-idx'),10);
+        if(!isNaN(si)) ssHtPonerPrimero(si, scRow.getAttribute('data-scene-id')||'', scRow.getAttribute('data-scene-title')||'');
+        return;
+      }
       var row=e.target&&e.target.closest?e.target.closest('.disp-pl-item[data-pl-idx]'):null;
       if(!row) return;
       var i=parseInt(row.getAttribute('data-pl-idx'),10);
-      if(!isNaN(i)) ssHtPonerPrimero(i);
+      if(!isNaN(i)) ssHtPonerPrimero(i,'','');
     });
   }
 }
@@ -14621,7 +14754,7 @@ function ssPlMostrarItem(idx){
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
     if(fr){ fr.onload=null; fr.src='about:blank'; fr.style.display='none'; }
     if(emp){ emp.style.display='block'; emp.textContent=pl&&pl.label?('Sin contenidos reproducibles para '+pl.label):'Elige un hashtag en Propiedades de Pantalla → Protector de pantalla'; }
-    if(badge){ badge.textContent=pl&&pl.label?(pl.label+' · 0 piezas'):'Playlist por #hashtag'; }
+    if(badge){ var bt=qs('#ssPlBadgeText'); var msg0=pl&&pl.label?(pl.label+' · 0 piezas'):'Playlist por #hashtag'; if(bt) bt.textContent=msg0; else badge.textContent=msg0; }
     return;
   }
   if(emp) emp.style.display='none';
@@ -14665,12 +14798,19 @@ function ssPlMostrarItem(idx){
       },260);
     }
   }
+  ssPlCuentaDetener();
+  SS_HT.escenaActual='';
   if(it.tipo==='interactive'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(img){ img.removeAttribute('src'); img.style.display='none'; }
+    var escGuard=(SS_HT.idx===0&&typeof ssHtEscenaLeer==='function')?ssHtEscenaLeer(SS_HT.hashtag||ssHashtagActual()):null;
+    var escInicial=(escGuard&&typeof ssHtClaveItem==='function'&&escGuard.clave===ssHtClaveItem(it))?escGuard.escena:'';
+    if(escInicial&&escGuard&&escGuard.titulo) SS_HT.escenaActual=escGuard.titulo;
+    ssPlPintarBadge();
     if(fr){
       var finInt=false;
-      var espejoUrl=(function(u){ try{ var x=new URL(u); var h=x.hostname.toLowerCase(); if(x.protocol==='https:'&&(h==='ainimation.studio'||h==='www.ainimation.studio')){ x.hostname='ainimation.pages.dev'; return x.toString(); } }catch(_){} return ''; })(it.url);
+      var srcPrimario=(typeof ssHtUrlInteractivo==='function')?ssHtUrlInteractivo(it.url, escInicial):it.url;
+      var espejoUrl=(function(u){ try{ var x=new URL(u); var h=x.hostname.toLowerCase(); if(x.protocol==='https:'&&(h==='ainimation.studio'||h==='www.ainimation.studio')){ x.hostname='ainimation.pages.dev'; return x.toString(); } }catch(_){} return ''; })(srcPrimario);
       var usadoEspejo=!!(SS_HT.ainimMirror&&espejoUrl);
       var listoInt=function(){ if(finInt||myTok!==SS_HT.itemTok) return; finInt=true; clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0; completarCarga(); lanzarPredescarga(); };
       fr.onload=null;
@@ -14680,7 +14820,8 @@ function ssPlMostrarItem(idx){
       try{ void fr.offsetWidth; }catch(_){}
       var cambiarAEspejo=function(){
         if(finInt||usadoEspejo||!espejoUrl||myTok!==SS_HT.itemTok||!SS.on||SS.kind!=='hashtag') return false;
-        usadoEspejo=true; SS_HT.ainimMirror=true;
+        usadoEspejo=true;
+        SS_HT.ainimMirror=true;
         clearTimeout(SS_HT.mirrorTimer); SS_HT.mirrorTimer=0;
         if(mostrarProgreso) ssPlLoaderShow(null,null,'Usando espejo ainimation.pages.dev…',Math.max(SS_HT.loadPct||45,60));
         fr.src=espejoUrl;
@@ -14688,13 +14829,15 @@ function ssPlMostrarItem(idx){
       };
       fr.onload=function(){ if(fr.src==='about:blank') return; listoInt(); };
       fr.onerror=function(){ if(cambiarAEspejo()) return; if(!finInt){ finInt=true; ssPlLoaderHide(); } if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
-      if(usadoEspejo){ fr.src=espejoUrl; } else { fr.src=it.url; }
+      if(usadoEspejo){ fr.src=espejoUrl; } else { fr.src=srcPrimario; }
       if(espejoUrl&&!usadoEspejo){ SS_HT.mirrorTimer=setTimeout(cambiarAEspejo,2500); }
       setTimeout(listoInt,6500);
     }
     var segInt=Math.max(10,Number(it.duracion)||25);
     // La prueba tiene una sola pieza: Director decide su retorno por inactividad, sin recargar el iframe.
-    if(!SS.demoDirector) SS_HT.timer=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); }, segInt*1000);
+    if(!SS.demoDirector){
+      ssPlCuentaIniciar(segInt, function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); });
+    }
   } else if(it.tipo==='image'){
     if(vid){ try{ vid.pause(); vid.removeAttribute('src'); vid.load(); }catch(_){} vid.style.display='none'; }
     if(fr){ fr.onload=null; fr.src='about:blank'; fr.style.display='none'; }
@@ -14826,6 +14969,7 @@ function ssStopHashtag(){
   if(img){ img.onload=null; img.onerror=null; img.removeAttribute('src'); img.style.display='none'; }
   if(fr){ fr.onload=null; fr.onerror=null; fr.src='about:blank'; fr.style.display='none'; }
   if(emp) emp.style.display='none';
+  ssPlCuentaDetener();
   if(box) box.style.display='none';
   SS.playlist=false;
 }
@@ -14838,16 +14982,122 @@ function ssPlRevocarBlob(){
     SS_HT.blobUrl='';
   }
 }
+function ssPlCuentaPintar(){
+  var badge=qs('#ssPlBadge'), fill=qs('#ssPlBadgeFill');
+  if(!badge||!fill) return;
+  if(!SS_HT.cuentaTotalMs||!SS_HT.cuentaFin){
+    badge.classList.remove('con-cuenta','en-pausa');
+    badge.removeAttribute('data-countdown-pct');
+    fill.style.width='0%';
+    return;
+  }
+  var rem=SS_HT.cuentaPausada
+    ? Math.max(0, Math.min(SS_HT.cuentaTotalMs, SS_HT.cuentaRestanteMs||0))
+    : Math.max(0, SS_HT.cuentaFin - Date.now());
+  var pct=Math.max(0, Math.min(100, (rem / SS_HT.cuentaTotalMs) * 100));
+  badge.classList.add('con-cuenta');
+  badge.classList.toggle('en-pausa', !!SS_HT.cuentaPausada);
+  badge.setAttribute('data-countdown-pct', String(Math.round(pct)));
+  fill.style.width=pct.toFixed(2)+'%';
+}
+function ssPlCuentaDetener(){
+  clearTimeout(SS_HT.timer); SS_HT.timer=0;
+  clearInterval(SS_HT.cuentaTick); SS_HT.cuentaTick=0;
+  clearTimeout(SS_HT.humanoTimer); SS_HT.humanoTimer=0;
+  SS_HT.cuentaFin=0; SS_HT.cuentaTotalMs=0; SS_HT.cuentaRestanteMs=0; SS_HT.cuentaPausada=false; SS_HT.cuentaCb=null;
+  ssPlCuentaPintar();
+}
+function ssPlCuentaIniciar(seg, onDone){
+  ssPlCuentaDetener();
+  var ms=Math.max(1000, Math.round((Number(seg)||25)*1000));
+  SS_HT.cuentaTotalMs=ms;
+  SS_HT.cuentaFin=Date.now()+ms;
+  SS_HT.cuentaRestanteMs=ms;
+  SS_HT.cuentaPausada=false;
+  SS_HT.cuentaCb=onDone;
+  ssPlCuentaPintar();
+  SS_HT.timer=setTimeout(function(){
+    var cb=SS_HT.cuentaCb;
+    ssPlCuentaDetener();
+    if(typeof cb==='function') cb();
+  }, ms);
+  SS_HT.cuentaTick=setInterval(function(){
+    if(!SS.on||SS.kind!=='hashtag'){ ssPlCuentaDetener(); return; }
+    ssPlCuentaPintar();
+  }, 100);
+}
+function ssPlCuentaPausarPorHumano(){
+  if(!SS.on||SS.kind!=='hashtag'||!SS_HT.cuentaTotalMs) return;
+  if(!SS_HT.cuentaPausada){
+    SS_HT.cuentaRestanteMs=Math.max(2000, SS_HT.cuentaFin - Date.now());
+    clearTimeout(SS_HT.timer); SS_HT.timer=0;
+    SS_HT.cuentaPausada=true;
+    ssPlCuentaPintar();
+  }
+  clearTimeout(SS_HT.humanoTimer);
+  SS_HT.humanoTimer=setTimeout(function(){
+    if(!SS.on||SS.kind!=='hashtag'||!SS_HT.cuentaPausada) return;
+    var ms=Math.max(5000, SS_HT.cuentaRestanteMs||SS_HT.cuentaTotalMs);
+    var cb=SS_HT.cuentaCb;
+    SS_HT.cuentaPausada=false;
+    SS_HT.cuentaTotalMs=ms;
+    SS_HT.cuentaFin=Date.now()+ms;
+    ssPlCuentaPintar();
+    SS_HT.timer=setTimeout(function(){
+      var fn=SS_HT.cuentaCb;
+      ssPlCuentaDetener();
+      if(typeof fn==='function') fn();
+    }, ms);
+  }, 25000);
+}
+function ssPlWireBadge(){
+  var badge=qs('#ssPlBadge');
+  if(!badge||badge._ssClickWired||typeof badge.addEventListener!=='function') return;
+  badge._ssClickWired=true;
+  ['mousedown','pointerdown','touchstart'].forEach(function(ev){
+    badge.addEventListener(ev,function(e){ e.stopPropagation(); });
+  });
+  badge.addEventListener('click',function(e){
+    e.preventDefault(); e.stopPropagation();
+    ssToggleHud();
+  });
+  badge.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); ssToggleHud(); }
+  });
+}
 function ssPlPintarBadge(estadoOrigen){
   var badge=qs('#ssPlBadge'); if(!badge) return;
+  ssPlWireBadge();
+  var txt=qs('#ssPlBadgeText');
   var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
   var it=items[SS_HT.idx]; if(!it) return;
   var labelTag=pl.label||('#'+SS_HT.hashtag);
   var rol=(SS_HT.usuario&&SS_HT.usuario.esSuperUsuario)?'SuperUsuario · ':'';
   var atajos=it.tipo==='interactive'?'Esc salir · H menú · Ctrl+←/→/↑/↓':'H menú · Ctrl+←/→/↑/↓';
   var origTxt=estadoOrigen||SS_HT.origenTxt||'';
+  var escTxt=(it.tipo==='interactive'&&SS_HT.escenaActual)?(' · '+SS_HT.escenaActual):'';
   var discoTxt=(SS_HT.discoTotal>0)?(' · disco '+SS_HT.discoEn+'/'+SS_HT.discoTotal):'';
-  badge.textContent=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+(origTxt?' · '+origTxt:'')+discoTxt+' · '+atajos;
+  var linea=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+escTxt+(origTxt?' · '+origTxt:'')+discoTxt+' · '+atajos;
+  if(txt) txt.textContent=linea; else badge.textContent=linea;
+}
+if(typeof window!=='undefined'&&typeof window.addEventListener==='function'&&!window._ssPlMsgWired){
+  window._ssPlMsgWired=true;
+  window.addEventListener('message',function(e){
+    var d=e&&e.data;
+    if(!d||typeof d!=='object'||d.source!=='ainimation-xperiencia') return;
+    if(!SS.on||SS.kind!=='hashtag') return;
+    if(d.type==='scene'){
+      SS_HT.escenaActual=String(d.label||d.scene||'');
+      ssPlPintarBadge();
+    } else if(d.type==='human-activity'||(d.type==='demo-stopped'&&d.reason==='human')){
+      ssPlCuentaPausarPorHumano();
+    } else if(d.type==='demo-cycle-complete'&&!SS_HT.cuentaPausada&&!SS.demoDirector){
+      var pl=ssPlaylistActual(), items=(pl&&Array.isArray(pl.items))?pl.items:[];
+      if(items.length>1){
+        ssPlCuentaIniciar(4.5, function(){ if(SS.on&&SS.kind==='hashtag') ssPlMostrarItem(SS_HT.idx+1); });
+      }
+    }
+  });
 }
 // XpaceOS usa la configuración vigente de este Win95 sin cambiar el protector guardado.
 function ssCanalXpacio(activo){

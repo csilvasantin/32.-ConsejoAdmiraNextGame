@@ -7,7 +7,7 @@
  *  · Desktop App: acción «deepagentapp» del relay de FleetControl (`open -g -a Claude|Codex`, en segundo plano, y nada
  *    si ya está abierta; fleet-control/deepagent-app.js). Solo macOS; en Windows (AdmiraNeXT01-05) no existe.
  *  · CLI: acción «deepagentcli» del relay: sesión tmux nueva y desacoplada deepagent-<agente>-cli con `claude` o `codex`
- *    en el directorio de trabajo del agente, solo si ese agente no tiene ya sesión tmux en ese Mac. Antes de pedirla,
+ *    en el directorio de trabajo del agente. Reutiliza sesiones; Terminal solo con consola propia desbloqueada e inactiva 120 s. Antes de pedirla,
  *    la web comprueba con los latidos que el agente no corra ya en OTRO equipo (un agente corre en un solo sitio).
  *  · En ambos casos el encargo lleva «[entrega] … abrir_si_cerrada=si|no» y la orden en el texto.
  */
@@ -111,7 +111,7 @@ export function decidirApertura({ agente, equipo, modo, abrir, datos } = {}) {
     if (aqui) return { accion: "nada", motivo: a.nombre + " ya corre en " + e.etiqueta + ": su sesión recoge el encargo (no se abre otra)" };
     if (otros.length) return { accion: "nada", motivo: a.nombre + " ya corre en " + otros.join(", ") + ": un agente corre en un solo sitio, no se abre otra CLI en " + e.etiqueta };
     return { accion: "abrir-cli", relay: "deepagentcli", app: a.app, arg: "abrir:" + a.id, maquina: e.maquina, sesion: "deepagent-" + a.id + "-cli",
-      motivo: "se abrirá la CLI de " + a.nombre + " (" + a.app + ") en tmux deepagent-" + a.id + "-cli, en segundo plano, si no tiene ya sesión en " + e.etiqueta };
+      motivo: "se abrirá la CLI de " + a.nombre + " (" + a.app + ") en tmux deepagent-" + a.id + "-cli, visible en Terminal si lleva 2 minutos sin actividad y está desbloqueado; si no, en segundo plano, sin duplicar sesiones en " + e.etiqueta };
   }
   const abierta = appAbierta(e.id, a.id, datos);
   if (abierta === true) return { accion: "nada", abierta: true, motivo: NOMBRE_APP[a.app] + " ya está abierta en " + e.etiqueta };

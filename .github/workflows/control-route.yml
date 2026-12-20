@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: "22"
       - name: Route, session and machine id
-        run: node --test fleet-control/machine-id.test.js control/rc-machine.test.mjs control/fleet-mesh.test.mjs control/overlay-veraz.test.mjs control/previo-rc.test.mjs workers/admira-fleet-proxy/test/index.test.mjs sello-siguiente.test.mjs
+        run: node --test fleet-control/deepagent-app.test.js fleet-control/machine-id.test.js control/rc-machine.test.mjs control/fleet-mesh.test.mjs control/overlay-veraz.test.mjs control/previo-rc.test.mjs workers/admira-fleet-proxy/test/index.test.mjs sello-siguiente.test.mjs
       - name: Creativito · motor vectorial y conversación del Consejo
         run: node --test win95-creativito-motor.test.mjs win95-creativito-disney.test.mjs win95-creativito-studio.test.mjs win95-asistente-diseno.test.mjs consejo-ask.test.mjs
       - name: Creativito · proxy local sin credenciales en el navegador

@@ -464,8 +464,8 @@ const ACTIONS = {
   deepagentapp: {
     macos: (arg) => deepagentAppCommand(arg)
   },
-  // t1481 (Carlos 1-dic-2026 20:41): CLI del deepagent en una sesión tmux nueva deepagent-<agente>-cli, solo si ese
-  // agente no tiene ya sesión en ese Mac (lista cerrada en deepagent-app.js; solo macOS; sin ventana ni foco).
+  // Carlos 20-dic-2026: CLI propia; Terminal visible solo con consola desbloqueada e inactiva 120 s.
+  // Conserva sesiones existentes; sin actividad confirmada no toma el foco (solo macOS).
   deepagentcli: {
     macos: (arg) => deepagentCliCommand(arg)
   },

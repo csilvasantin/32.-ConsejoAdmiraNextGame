@@ -30,7 +30,7 @@
 <script src="/control/fleet-mesh.js?v=20261110-control-lan-fa3e840219de"></script>
 <script src="/control/rc-stream.js?v=20261109-control-lan"></script>
 <script src="/control/equipos.js?v=20261107-r2"></script>
-<script src="/fleet-control/machine-id.js?v=20261128-r4-d22f35ab8eda"></script>
+<script src="/fleet-control/machine-id.js?v=20261128-r4-b7806ce22880"></script>
 <script>
 (function(){
   try{
@@ -4452,11 +4452,10 @@ function collapseAllToggle(){
       state.msg.style.display='block';
       state.msg.innerHTML=dsEsc(fallo.title)+'<br><b>'+dsEsc(fallo.cause)+'</b><br><br>'+dsEsc(fallo.hint)+'<br><small>reintento '+state.fallosFeed+' · '+(fallo.definitive?'el relay ya contestó; se reintenta despacio':'reconexión automática cada '+((fallo.retryMs||1200)/1000).toString().replace('.',',')+' s')+'</small>';
       if(fallo.screen){
-        /* t1424u: pantalla dormida/bloqueada/tapa cerrada. Una sola orden de despertar sola (caffeinate -u -d por
-           /api/wake, sin TCC, sin foco, sin mover ventanas) y el botón para repetirla. No se teclean contraseñas. */
+        // El error no prueba que la pantalla esté dormida: solo se ofrece la
+        // acción manual. Una espera de imagen no envía órdenes de despertar.
         state.msg.innerHTML+='<br><br>'+(state.wakeNota?('<small>☀️ '+dsEsc(state.wakeNota)+'</small><br>'):'')+'<button type="button" id="rc-wake" class="pill" style="font-size:13px;padding:7px 14px">☀️ Despertar</button>';
         const bw=state.msg.querySelector('#rc-wake'); if(bw) bw.onclick=(ev)=>{ ev.stopPropagation(); rcDespertar(state,true); };
-        if(!state.autoDespertada){ state.autoDespertada=true; rcDespertar(state,false); }
       }
       state.timer=setTimeout(frameLoop,fallo.retryMs||1200);
     }

@@ -64,6 +64,6 @@ test('rechazo previo al envío lleva code «sin_entrega»; un fallo tras enviar 
  const llamadas=[];const bandejaRota=async(url,op)=>{llamadas.push(url);if(url==='https://www.admira.studio/api/council/vale')return Response.json({ok:true,sujeto});return new Response('x',{status:503});};
  const r3=await onRequestPost({request:req(),env:entorno().env,fetchImpl:bandejaRota});const d3=await r3.json();
  assert.equal(d3.code,undefined);assert.equal(llamadas.filter(u=>u.endsWith('/bot-inbox')).length,1);
- // GET nunca lleva el código.
- const g=await onRequestGet({request:req('GET'),env:entorno().env,fetchImpl:async()=>{throw Error('caído');}});assert.equal((await g.json()).code,undefined);
+ // GET nunca lleva el código ni dice que no se envió: el encargo ya puede estar en Disney.
+ const g=await onRequestGet({request:req('GET'),env:entorno().env,fetchImpl:async()=>{throw Error('caído');}});const dg=await g.json();assert.equal(dg.code,undefined);assert.match(dg.error,/Se conserva/);
 });

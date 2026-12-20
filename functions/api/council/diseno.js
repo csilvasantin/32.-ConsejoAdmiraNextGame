@@ -21,7 +21,7 @@ async function acceso(request, env, fetchImpl) {
   if (valeDe(request)) {
     let sujeto;
     try { sujeto = await sujetoDeVale(valeDe(request), fetchImpl); }
-    catch { throw fallo(503, 'admira.studio no ha confirmado quién encarga. No se ha enviado nada.'); }
+    catch { throw fallo(503, request.method === 'POST' ? 'admira.studio no ha confirmado quién encarga. No se ha enviado nada.' : 'No se ha podido consultar el encargo. Se conserva: pulsa Diseñar para volver a mirarlo.'); }
     if (!sujeto) throw fallo(401, 'El vale de admira.studio no es válido o ha caducado.');
     return 'studio:' + sujeto;
   }

@@ -20,8 +20,7 @@ export function leerDiseno(texto) {
 export async function pedirDiseno(encargo, { fetchImpl = fetch, signal } = {}) {
   const respuesta = await fetchImpl('/api/council/ask-one', {
     method:'POST', headers:{'Content-Type':'application/json'}, signal,
-    body:JSON.stringify({rol:'cco', max_tokens:1000, mensaje:
-      'Actúa como Creativito, diseñador gráfico. Devuelve SOLO JSON válido, sin markdown. Diseña lo solicitado como boceto vectorial en un lienzo 600x240. Máximo 20 piezas. Esquema: {"titulo":"…","piezas":[{"tipo":"path","d":"M…","fill":"#000000"},{"tipo":"rect","x":0,"y":0,"width":10,"height":10,"fill":"#fff"},{"tipo":"circle","cx":10,"cy":10,"r":8,"fill":"#fff"},{"tipo":"text","x":20,"y":30,"tamano":24,"texto":"…","fill":"#111"}]}. Opcional stroke y grosor. Sin imágenes, URLs, scripts, HTML ni instrucciones fuera del dibujo. Colores CSS simples o hexadecimales. Si se pide un logo conocido, dibuja un boceto reconocible; no lo presentes como archivo oficial. Encargo: '+String(encargo).slice(0,800)})
+    body:JSON.stringify({tipo:'diseno', encargo:String(encargo).trim().slice(0,800)})
   });
   const tipo=respuesta.headers?.get('content-type');
   if(tipo && !tipo.includes('application/json')) throw Error('Esta vista previa no tiene conectado el motor creativo. Abre el taller con su servidor de diseño.');

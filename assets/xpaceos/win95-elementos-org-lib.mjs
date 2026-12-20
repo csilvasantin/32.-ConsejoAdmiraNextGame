@@ -42,7 +42,7 @@ export function fsIdParaElementoMenu(itemId) {
 }
 
 export function createEmptyOrgState() {
-  return { v: 1, moved: {}, deleted: {} };
+  return { v: 1, moved: {}, deleted: {}, renamed: {} };
 }
 
 export function normalizeOrgState(raw) {
@@ -61,6 +61,12 @@ export function normalizeOrgState(raw) {
         ico: String(v.ico || 'txt'),
         fsId: dest.startsWith('fs:') ? String(v.fsId || fsIdParaElementoMenu(k)) : null
       };
+    }
+  }
+  if (raw.renamed && typeof raw.renamed === 'object') {
+    for (const [k, v] of Object.entries(raw.renamed)) {
+      const n = limpiarNombre(v);
+      if (k && n && !isProtectedItemId(k)) base.renamed[k] = n;
     }
   }
   if (raw.deleted && typeof raw.deleted === 'object') {
@@ -120,7 +126,7 @@ export function moverElemento(state, item, dest) {
 
   const prev = next.moved[id] || next.deleted[id] || null;
   const origin = String(item.from || (prev && prev.from) || '');
-  const label = String(item.label || (prev && prev.label) || id);
+  const label = next.renamed[id] || String(item.label || (prev && prev.label) || id);
   const ico = String(item.ico || (prev && prev.ico) || 'txt');
 
   delete next.deleted[id];
@@ -150,7 +156,7 @@ export function eliminarElemento(state, item, nowIso) {
   const prevMoved = next.moved[id] || null;
   const origin = String(item.from || (prevMoved && prevMoved.from) || '');
   const prevDest = prevMoved ? prevMoved.dest : null;
-  const label = String(item.label || (prevMoved && prevMoved.label) || id);
+  const label = next.renamed[id] || String(item.label || (prevMoved && prevMoved.label) || id);
   const ico = String(item.ico || (prevMoved && prevMoved.ico) || 'txt');
   const when = nowIso ? String(nowIso) : new Date().toISOString();
 
@@ -187,7 +193,7 @@ export function restaurarElemento(state, itemId) {
       id,
       dest: del.prevDest,
       from: del.from || '',
-      label: del.label || id,
+      label: next.renamed[id] || del.label || id,
       ico: del.ico || 'txt',
       fsId: del.prevDest.startsWith('fs:') ? fsIdParaElementoMenu(id) : null
     };
@@ -281,7 +287,7 @@ export function aplicarOverridesMenu(folderKey, baseItems, state, resolver) {
     const mv = norm.moved[id];
     if (mv && mv.dest !== fk) continue;
     seen.add(id);
-    result.push(it);
+    result.push(norm.renamed[id] ? { ...it, label: norm.renamed[id] } : it);
   }
 
   for (const mv of Object.values(norm.moved)) {
@@ -292,7 +298,7 @@ export function aplicarOverridesMenu(folderKey, baseItems, state, resolver) {
       result.push({
         ...resolved,
         id: mv.id,
-        label: resolved.label || mv.label,
+        label: norm.renamed[mv.id] || resolved.label || mv.label,
         ico: resolved.ico || mv.ico,
         from: mv.from || resolved.from || fk,
         movedHere: true
@@ -301,7 +307,7 @@ export function aplicarOverridesMenu(folderKey, baseItems, state, resolver) {
       seen.add(mv.id);
       result.push({
         id: mv.id,
-        label: mv.label,
+        label: norm.renamed[mv.id] || mv.label,
         ico: mv.ico,
         from: mv.from || fk,
         movedHere: true
@@ -315,4 +321,26 @@ export function aplicarOverridesMenu(folderKey, baseItems, state, resolver) {
 export function elementosMovidosAFs(state) {
   const norm = normalizeOrgState(state);
   return Object.values(norm.moved).filter((mv) => mv && typeof mv.dest === 'string' && mv.dest.startsWith('fs:'));
+}
+
+export function limpiarNombre(nombre) {
+  return String(nombre == null ? '' : nombre).replace(/[\r\n\\/:*?"<>|]/g, '').trim().slice(0, 120);
+}
+
+/** Renombra un elemento; un nombre vacío conserva el anterior. */
+export function renombrarElemento(state, itemId, nuevoNombre) {
+  const next = normalizeOrgState(state);
+  const id = String(itemId || '');
+  if (!id || isProtectedItemId(id)) return { ok: false, reason: 'protected', state: next };
+  const n = limpiarNombre(nuevoNombre);
+  if (!n) return { ok: false, reason: 'empty', state: next };
+  next.renamed[id] = n;
+  if (next.moved[id]) next.moved[id].label = n;
+  if (next.deleted[id]) next.deleted[id].label = n;
+  return { ok: true, state: next, nombre: n };
+}
+
+export function nombreDe(state, itemId, porDefecto) {
+  const norm = normalizeOrgState(state);
+  return norm.renamed[String(itemId || '')] || porDefecto;
 }

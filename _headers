@@ -212,3 +212,11 @@
 
 /xpaceOS/
   Cache-Control: private, no-store
+
+# Taller de Creativito: revalidar módulos tras cada corrección de la escena.
+/win95-asistente-taller.mjs
+  Cache-Control: private, no-cache, must-revalidate
+/win95-asistente-escena.mjs
+  Cache-Control: private, no-cache, must-revalidate
+/win95-asistente-diseno.mjs
+  Cache-Control: private, no-cache, must-revalidate

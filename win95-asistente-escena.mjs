@@ -18,6 +18,11 @@ export function montarEscena(cara, lienzo) {
         <path d="M91 166 Q105 179 119 165" fill="none" stroke="#344b27" stroke-width="4" stroke-linecap="round"/>
       </g>
     </g>
+    <g class="creativito-ideas" fill="#f4d57d">
+      <circle cx="128" cy="75" r="4"/><circle cx="133" cy="58" r="6"/>
+      <g class="creativito-burbuja"><ellipse cx="125" cy="32" rx="27" ry="17" fill="#fff7de"/>
+      <circle class="creativito-punto" cx="113" cy="32" r="3" fill="#74439b"/><circle class="creativito-punto" cx="125" cy="32" r="3" fill="#74439b"/><circle class="creativito-punto" cx="137" cy="32" r="3" fill="#74439b"/></g>
+    </g>
     <path d="M45 215 Q21 224 31 241" fill="none" stroke="#dec2fa" stroke-width="11" stroke-linecap="round"/>
     <ellipse cx="40" cy="239" rx="28" ry="18" fill="#bb8b55" transform="rotate(-20 40 239)"/>
     <circle cx="25" cy="237" r="5" fill="#eb6b67"/><circle cx="40" cy="229" r="5" fill="#71af82"/><circle cx="51" cy="241" r="5" fill="#8ba9e8"/>
@@ -42,7 +47,7 @@ export function montarEscena(cara, lienzo) {
     #asistf .asist-cara.con-taller>iframe,#asistf .asist-cara.con-taller>span{display:none!important}
     #asistf .asist-cara.con-taller:before,#asistf .asist-cara.con-taller:after{display:none}
     .asist-taller-escena{position:relative;width:100%;height:100%;min-height:220px;aspect-ratio:2/1;background:radial-gradient(ellipse at 70% 40%,#4a405e,#211e30);overflow:hidden;container-type:inline-size}
-    .creativito-actor,.creativito-mano{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+    #asistf .asist-cara.con-taller svg.creativito-actor,#asistf .asist-cara.con-taller svg.creativito-mano{position:absolute;inset:0;display:block;flex:none;width:100%;height:100%;max-width:none;max-height:none;margin:0;overflow:visible;pointer-events:none}
     .creativito-actor{z-index:1}.creativito-mano{z-index:3}
     .creativito-papel{position:absolute;left:32%;top:12%;width:64%;height:65%;background:#fff;box-shadow:3px 4px 0 #120f21;border:5px solid #b89a6b;z-index:2;display:flex;flex-direction:column;overflow:hidden}
     .creativito-papel-titulo{font:10px Tahoma,sans-serif;color:#67616f;padding:3px 6px;border-bottom:1px solid #eee}
@@ -53,10 +58,20 @@ export function montarEscena(cara, lienzo) {
     .asist-taller-escena.dibujando .creativito-cabeza{transform:translate(6px,3px) skewY(-6deg) scaleX(.86)}
     .asist-taller-escena.dibujando .creativito-mirada{transform:translateX(10px)}
     .creativito-accion{position:absolute;bottom:5%;left:5%;right:5%;text-align:center;color:#f5eafa;font:11px Tahoma,sans-serif;z-index:4}
-    @media(prefers-reduced-motion:reduce){.creativito-cabeza,.creativito-mirada{transition:none}}
+    .creativito-ideas{display:none}
+    .asist-taller-escena.pensando .creativito-ideas{display:block}
+    .asist-taller-escena.pensando .creativito-cabeza{animation:creativitoPensando 2.8s ease-in-out infinite}
+    .asist-taller-escena.pensando .creativito-mirada{transform:translate(-3px,-4px)}
+    .asist-taller-escena.pensando .creativito-punto{animation:creativitoIdea 1.4s ease-in-out infinite}
+    .asist-taller-escena.pensando .creativito-punto:nth-of-type(2){animation-delay:.2s}
+    .asist-taller-escena.pensando .creativito-punto:nth-of-type(3){animation-delay:.4s}
+    @keyframes creativitoPensando{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(3deg) translateY(-4px)}}
+    @keyframes creativitoIdea{0%,75%,100%{opacity:.3;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+    @media(prefers-reduced-motion:reduce){.creativito-cabeza,.creativito-mirada{transition:none}.asist-taller-escena.pensando .creativito-cabeza,.asist-taller-escena.pensando .creativito-punto{animation:none}}
   `;
   escena.append(estilo);
-  let frame=0, restaurar=()=>{}, animacion=0;
+  let frame=0, restaurar=()=>{}, animacion=0, reloj=0;
+  escena.dataset.estado="listo";
   const accion=escena.querySelector('.creativito-accion');
   const overlay=escena.querySelector('.creativito-mano');
   const lapiz=escena.querySelector('.creativito-lapiz');
@@ -68,15 +83,21 @@ export function montarEscena(cara, lienzo) {
   }
   function detener() {
     cancelAnimationFrame(frame); frame=0; animacion++; restaurar(); restaurar=()=>{};
-    escena.classList.remove('dibujando'); mover(179,203);
+    clearInterval(reloj); reloj=0;
+    escena.classList.remove('dibujando','pensando'); escena.dataset.estado="listo"; mover(179,203);
   }
-  function pensar(){detener();accion.textContent='Creativito está preparando tu diseño…';}
+  function pensar(){
+    detener(); escena.classList.add('pensando'); escena.dataset.estado='pensando'; mover(143,132);
+    const inicioEspera=performance.now();
+    const actualizar=()=>{const segundos=Math.floor((performance.now()-inicioEspera)/1000);accion.textContent=(segundos<20?'Creativito está pensando…':'Sigo esperando el motor de diseño…')+' · '+segundos+' s';};
+    actualizar(); reloj=setInterval(actualizar,1000);
+  }
   function dibujar(svg, terminado) {
     detener();
     const secuencia=animacion;
-    accion.textContent='Creativito se gira hacia el lienzo…'; escena.classList.add('dibujando');
+    accion.textContent='Creativito se gira hacia el lienzo…'; escena.classList.add('dibujando'); escena.dataset.estado='dibujando';
     const reducido=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reducido){accion.textContent='Diseño terminado';escena.classList.remove('dibujando');terminado();return;}
+    if(reducido){accion.textContent='Diseño terminado';escena.classList.remove('dibujando');escena.dataset.estado='terminado';terminado();return;}
     const piezas=[...svg.children].filter(p=>typeof p.getBBox==='function');
     const originales=piezas.map(p=>({p,stroke:p.getAttribute('stroke'),fill:p.getAttribute('fill'),ancho:p.getAttribute('stroke-width'),style:p.getAttribute('style')}));
     const atributo=(el,n,v)=>v===null?el.removeAttribute(n):el.setAttribute(n,v);
@@ -111,7 +132,7 @@ export function montarEscena(cara, lienzo) {
         if(matriz&&inversa){const pt=new DOMPoint(punto.x,punto.y).matrixTransform(matriz).matrixTransform(inversa.inverse());mover(pt.x,pt.y);}
       }
       if(progreso<1)frame=requestAnimationFrame(tick);
-      else{restaurar();restaurar=()=>{};escena.classList.remove('dibujando');mover(179,203);accion.textContent='¡Listo! ¿Qué dibujamos ahora?';terminado();frame=0;}
+      else{restaurar();restaurar=()=>{};escena.classList.remove('dibujando');mover(179,203);accion.textContent='¡Listo! ¿Qué dibujamos ahora?';escena.dataset.estado='terminado';terminado();frame=0;}
     }
     frame=requestAnimationFrame(tick);
   }

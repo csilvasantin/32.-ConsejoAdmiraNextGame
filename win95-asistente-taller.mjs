@@ -53,9 +53,10 @@ export async function mostrarTaller(id) {
   titulo.textContent='Creativito · mesa de diseño';
   escena=montarEscena(document.querySelector('#asistCara')||document.querySelector('#asistf .asist-cara'),lienzo);
   const form=document.createElement('form');
-  form.innerHTML='<label for="asistEncargo">Misión · ¿qué quieres diseñar?</label><input id="asistEncargo" name="encargo" maxlength="800" required autocomplete="off"><button type="submit" class="btn">Diseñar</button>';
+  form.innerHTML='<label for="asistEncargo">Misión · ¿qué quieres diseñar?</label><input id="asistEncargo" name="encargo" maxlength="800" required autocomplete="off"><button type="submit" class="btn">Diseñar</button><button type="button" class="btn cancelar-espera" hidden title="Cancelar la espera y conservar el encargo">Cancelar espera</button>';
   panel.querySelector('header').after(form);
-  const entrada=form.querySelector('input'), enviar=form.querySelector('button');
+  const entrada=form.querySelector('input'), enviar=form.querySelector('button'), parar=form.querySelector('.cancelar-espera');
+  parar.onclick=()=>{controller?.abort();escena.fallo();estado.textContent='Espera cancelada. Puedes cambiar el encargo o volver a intentarlo.';};
   entrada.value=borradores.get(id)||'Dibuja el logo de Admira';
   entrada.addEventListener('input',()=>borradores.set(id,entrada.value));
   const descargar=document.createElement('a'); descargar.textContent='Guardar SVG'; descargar.hidden=true; panel.querySelector('header').append(descargar);
@@ -74,10 +75,11 @@ export async function mostrarTaller(id) {
   async function disenar() {
     const encargo=entrada.value.trim(); if(!encargo){ entrada.reportValidity(); return; }
     controller?.abort(); controller=new AbortController(); const solicitud=controller;
+    const limiteEspera=setTimeout(()=>solicitud.abort(new DOMException('El diseño ha tardado demasiado. Puedes reintentar sin perder el encargo.','TimeoutError')),65000);
     escena.pensar();
     lienzo.replaceChildren(); descargar.hidden=true;
     if(urlDescarga){URL.revokeObjectURL(urlDescarga);urlDescarga=null;}
-    borradores.set(id,encargo); enviar.disabled=true; repetir.disabled=true; panel.setAttribute('aria-busy','true'); estado.textContent='Creativito está diseñando…';
+    borradores.set(id,encargo); enviar.disabled=true; repetir.disabled=true; parar.hidden=false; panel.setAttribute('aria-busy','true'); estado.textContent='Creativito está pensando en tu encargo…';
     try {
       let svg, mensaje;
       if (/^(?:dibuja(?:r)?\s+)?(?:el\s+)?logo\s+de\s+admira[.!]?$/i.test(encargo)) {
@@ -107,7 +109,7 @@ export async function mostrarTaller(id) {
       }
       if(vigente()&&controller===solicitud) animar(svg,mensaje);
     } catch(e) { if(vigente()&&controller===solicitud&&e.name!=='AbortError'){escena.fallo();estado.textContent=e.message;} }
-    finally { if(vigente()&&controller===solicitud){enviar.disabled=false;repetir.disabled=false;panel.removeAttribute('aria-busy');} }
+    finally { clearTimeout(limiteEspera); if(vigente()&&controller===solicitud){enviar.disabled=false;repetir.disabled=false;parar.hidden=true;panel.removeAttribute('aria-busy');} }
   }
   form.onsubmit=e=>{e.preventDefault();disenar();}; repetir.onclick=disenar;
   // Abrir el taller no genera encargos nuevos ni consume IA automáticamente.

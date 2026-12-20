@@ -6,10 +6,10 @@ async function preparar(t,{reducido=false,limiteCorto=false}={}) {
  const chrome=[process.env.CHROME_PATH,'/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p));
  const {chromium}=await import('playwright-core').catch(()=>({}));
  if(!chrome||!chromium){if(process.env.XPACE_CHROME_REQUIRED)assert.fail('Falta Chrome o playwright-core');t.skip('Requiere Chrome y playwright-core');return;}
- const browser=await chromium.launch({executablePath:chrome});t.after(()=>browser.close());
+ const browser=await chromium.launch({executablePath:chrome});let liberar,esperar=true;t.after(()=>{liberar?.();return browser.close();});
  const page=await browser.newPage({reducedMotion:reducido?'reduce':'no-preference'});
  if(limiteCorto)await page.addInitScript(()=>{const original=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...args)=>original(fn,ms===65000?1500:ms,...args);});
- let liberar,esperar=true;const pendiente=new Promise(r=>liberar=r);t.after(liberar);
+ const pendiente=new Promise(r=>liberar=r);
  await page.route('**/*',async route=>{
   const u=new URL(route.request().url());if(u.origin!=='http://localhost')return route.abort();
   if(u.pathname==='/api/council/ask-one'){

@@ -414,15 +414,15 @@ export function crearMediaCache(deps = {}) {
     const tok = ++prefetchTok;
     const lista = Array.isArray(items) ? items : [];
     const urlsActivas = lista.filter((it) => it && esTipoCacheable(it.tipo)).map((it) => urlCanonica(it.url)).filter(Boolean);
-    const reportar = async (descargandoUrl = '') => {
+    const reportar = async (descargandoUrl = '', pctActual = 0) => {
       if (tok !== prefetchTok || typeof onEstado !== 'function') return;
       const st = await contarEnDisco(lista);
       if (tok === prefetchTok) {
-        try { onEstado({ ...st, descargandoUrl }); } catch (_) {}
+        try { onEstado({ ...st, descargandoUrl, pctActual }); } catch (_) {}
       }
     };
 
-    await reportar('');
+    await reportar('', 0);
     if (!almacen || !urlsActivas.length) return;
 
     // Ordenar empezando por la siguiente pieza a la actual
@@ -438,9 +438,17 @@ export function crearMediaCache(deps = {}) {
       if (tok !== prefetchTok) return;
       try {
         if (await almacen.has(u)) continue;
-        await reportar(u);
-        await descargarConProgreso(u, urlsActivas, null);
-        await reportar('');
+        let ultPct = -1;
+        await reportar(u, 0);
+        await descargarConProgreso(u, urlsActivas, (p) => {
+          if (tok !== prefetchTok) return;
+          const pct = Number(p && p.pct) || 0;
+          if (pct !== ultPct && (ultPct < 0 || pct - ultPct >= 5 || pct >= 99)) {
+            ultPct = pct;
+            reportar(u, pct);
+          }
+        });
+        await reportar('', 100);
       } catch (_) {
         // Un fallo en una pieza no detiene la predescarga de las siguientes
       }

@@ -1873,13 +1873,25 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #ssPlBadge .ss-pl-txt{position:relative;z-index:2;text-shadow:0 1px 2px rgba(0,0,0,.78)}
 #ssPlaylist.hud-oculto #ssPlBadge,#ssPlaylist.hud-oculto .ss-tactil-salir,#ssTv.hud-oculto .ss-tactil-salir{display:none!important}
 #ssLey.hud-oculto .ley-sub,#ssLey.hud-oculto .ley-pie,#ssLey.hud-oculto .ley-oir,#ssLey.hud-oculto .ley-flecha{opacity:0;pointer-events:none}
-#ssPlLoader{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));padding:3px;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;display:none;z-index:4;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;color:#000}
-#ssPlLoader .pl-tb{height:18px;background:#000080;color:#fff;font-weight:bold;padding:0 6px;display:flex;align-items:center;justify-content:space-between}
-#ssPlLoader .pl-bd{padding:10px 10px 8px}
-#ssPlLoader .pl-txt{margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ssPlLoader .pl-bar{height:16px;background:#fff;padding:2px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000;overflow:hidden}
-#ssPlLoader .pl-fill{height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0,#000080 10px,#c0c0c0 10px,#c0c0c0 12px);transition:width .18s linear}
-#ssPlLoader .pl-sub{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;color:#333}
+/* Carta de ajuste de RTVE de los 80 (Philips PM5544) mientras descarga el 1.er contenido (Carlos, 20-dic-2026) */
+#ssPlLoader{position:absolute;left:0;top:0;width:100%;height:100%;padding:0;background:#808080;display:none;z-index:4;overflow:hidden;pointer-events:none;font:11px/15px "MS Sans Serif",Tahoma,sans-serif;color:#fff}
+#ssCartaRtve{position:absolute;inset:0;width:100%;height:100%;background-color:#808080;background-image:linear-gradient(to right,rgba(255,255,255,.88) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.88) 1px,transparent 1px);background-size:44px 44px;background-position:center center;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#ssCartaRtve::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(0deg,rgba(0,0,0,.11) 0 1px,transparent 1px 3px)}
+#ssCartaRtve .rtve-almena{position:absolute;z-index:1;pointer-events:none}
+#ssCartaRtve .rtve-almena.top,#ssCartaRtve .rtve-almena.bot{left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,#fff 0 22px,#000 22px 44px)}
+#ssCartaRtve .rtve-almena.top{top:0}
+#ssCartaRtve .rtve-almena.bot{bottom:0}
+#ssCartaRtve .rtve-almena.izq,#ssCartaRtve .rtve-almena.der{top:14px;bottom:14px;width:14px;background:repeating-linear-gradient(180deg,#fff 0 22px,#000 22px 44px)}
+#ssCartaRtve .rtve-almena.izq{left:0}
+#ssCartaRtve .rtve-almena.der{right:0}
+#ssCartaRtve svg.rtve-pm5544{position:relative;z-index:2;width:min(86vw,74vh,660px);height:min(86vw,74vh,660px);max-width:calc(100% - 40px);max-height:calc(100% - 148px);aspect-ratio:1/1;display:block;filter:drop-shadow(0 0 16px rgba(0,0,0,.38))}
+#ssPlLoader .pl-hud{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);width:min(420px,calc(100% - 44px));z-index:4;background:rgba(10,12,20,.88);border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 16px rgba(0,0,0,.55);padding:6px 10px 7px;color:#fff}
+#ssPlLoader .pl-tb{height:16px;background:transparent;color:#ffd34d;font-weight:bold;padding:0;display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.03em}
+#ssPlLoader .pl-bd{padding:4px 0 0}
+#ssPlLoader .pl-txt{margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f3f6ff}
+#ssPlLoader .pl-bar{height:8px;background:#1b1f2a;padding:1px;border:1px solid rgba(255,255,255,.35);overflow:hidden}
+#ssPlLoader .pl-fill{height:100%;width:0;background:linear-gradient(90deg,#ebeb00 0%,#00ebeb 33%,#00eb00 66%,#eb0000 100%);transition:width .18s linear}
+#ssPlLoader .pl-sub{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#c9d2e6;gap:8px}
 /* El canal de admira.tv dibuja su contenido en 16:9 y deja franjas si su hueco no es 16:9. El iframe se pone
    en 16:9 y se agranda hasta cubrir toda la pantalla (como «rellenar»); lo que sobra a los lados se recorta. */
 #ssTv.xo-solo-previo{opacity:0;pointer-events:none;z-index:0}
@@ -4236,7 +4248,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
   <div id="ssTv" aria-hidden="true"><iframe id="ssTvFrame" title="Player de admira.tv" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
-  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlLoader" role="status" aria-live="polite"><div class="pl-tb"><span id="ssPlLoadTitle">Protector de pantalla</span><span id="ssPlLoadPct">0%</span></div><div class="pl-bd"><div class="pl-txt" id="ssPlLoadTxt">Preparando playlist…</div><div class="pl-bar"><div class="pl-fill" id="ssPlLoadFill"></div></div><div class="pl-sub"><span id="ssPlLoadDetail">Descargando primer contenido…</span><span>Esc / ratón para salir</span></div></div></div><div id="ssPlEmpty"></div><div id="ssPlBadge" role="button" tabindex="0" title="Pulsa aquí o la tecla H para ocultar la barra y «Volver al escritorio» (pulsa H para mostrarlos de nuevo)"><div class="ss-pl-fill" id="ssPlBadgeFill" aria-hidden="true"></div><span class="ss-pl-txt" id="ssPlBadgeText"></span></div><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
+  <div id="ssPlaylist" aria-hidden="true"><video id="ssPlVideo" autoplay muted playsinline></video><img id="ssPlImg" alt=""><iframe id="ssPlFrame" title="Interactivo del protector de pantalla" tabindex="-1" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe><div id="ssPlLoader" role="status" aria-live="polite"><div id="ssCartaRtve" data-carta="rtve-pm5544" aria-label="Carta de ajuste RTVE años 80 (Philips PM5544)"><span class="rtve-almena top" aria-hidden="true"></span><span class="rtve-almena bot" aria-hidden="true"></span><span class="rtve-almena izq" aria-hidden="true"></span><span class="rtve-almena der" aria-hidden="true"></span><svg class="rtve-pm5544" viewBox="0 0 600 600" role="img" aria-label="Carta de ajuste TVE Philips PM5544"><defs><clipPath id="rtveClip"><circle cx="300" cy="300" r="284"/></clipPath><pattern id="rtveG1" width="16" height="90" patternUnits="userSpaceOnUse"><rect width="8" height="90" fill="#080808"/><rect x="8" width="8" height="90" fill="#f2f2f2"/></pattern><pattern id="rtveG2" width="11" height="90" patternUnits="userSpaceOnUse"><rect width="5.5" height="90" fill="#080808"/><rect x="5.5" width="5.5" height="90" fill="#f2f2f2"/></pattern><pattern id="rtveG3" width="7.5" height="90" patternUnits="userSpaceOnUse"><rect width="3.75" height="90" fill="#080808"/><rect x="3.75" width="3.75" height="90" fill="#f2f2f2"/></pattern><pattern id="rtveG4" width="5" height="90" patternUnits="userSpaceOnUse"><rect width="2.5" height="90" fill="#080808"/><rect x="2.5" width="2.5" height="90" fill="#f2f2f2"/></pattern><pattern id="rtveG5" width="3.2" height="90" patternUnits="userSpaceOnUse"><rect width="1.6" height="90" fill="#080808"/><rect x="1.6" width="1.6" height="90" fill="#f2f2f2"/></pattern></defs><g clip-path="url(#rtveClip)"><rect width="600" height="600" fill="#808080"/><rect x="0" y="14" width="600" height="44" fill="#f2f2f2"/><rect x="190" y="14" width="220" height="44" fill="#4d4d4d"/><rect x="0" y="58" width="600" height="38" fill="#080808"/><rect x="110" y="58" width="44" height="38" fill="#f2f2f2"/><rect x="198" y="58" width="44" height="38" fill="#f2f2f2"/><rect x="286" y="58" width="28" height="38" fill="#f2f2f2"/><rect x="358" y="58" width="44" height="38" fill="#f2f2f2"/><rect x="446" y="58" width="44" height="38" fill="#f2f2f2"/><rect x="0" y="96" width="600" height="62" fill="#f2f2f2"/><rect x="148" y="96" width="304" height="62" fill="#080808"/><text x="300" y="142" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="44" letter-spacing="10">TVE</text><rect x="0" y="158" width="600" height="32" fill="#080808"/><rect x="50" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="150" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="250" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="350" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="450" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="550" y="158" width="50" height="32" fill="#f2f2f2"/><rect x="16" y="190" width="95" height="90" fill="#ebeb00"/><rect x="111" y="190" width="95" height="90" fill="#00ebeb"/><rect x="206" y="190" width="94" height="90" fill="#00eb00"/><rect x="300" y="190" width="94" height="90" fill="#eb00eb"/><rect x="394" y="190" width="95" height="90" fill="#eb0000"/><rect x="489" y="190" width="95" height="90" fill="#0000eb"/><rect x="0" y="280" width="600" height="40" fill="#080808"/><rect x="80" y="280" width="2" height="40" fill="#ffffff"/><rect x="124" y="280" width="2" height="40" fill="#ffffff"/><rect x="168" y="280" width="2" height="40" fill="#ffffff"/><rect x="212" y="280" width="2" height="40" fill="#ffffff"/><rect x="256" y="280" width="2" height="40" fill="#ffffff"/><rect x="342" y="280" width="2" height="40" fill="#ffffff"/><rect x="386" y="280" width="2" height="40" fill="#ffffff"/><rect x="430" y="280" width="2" height="40" fill="#ffffff"/><rect x="474" y="280" width="2" height="40" fill="#ffffff"/><rect x="518" y="280" width="2" height="40" fill="#ffffff"/><rect x="16" y="299" width="568" height="2" fill="#ffffff"/><rect x="299" y="246" width="2" height="108" fill="#ffffff"/><rect x="75" y="320" width="90" height="86" fill="url(#rtveG1)"/><rect x="165" y="320" width="90" height="86" fill="url(#rtveG2)"/><rect x="255" y="320" width="90" height="86" fill="url(#rtveG3)"/><rect x="345" y="320" width="90" height="86" fill="url(#rtveG4)"/><rect x="435" y="320" width="90" height="86" fill="url(#rtveG5)"/><rect x="299" y="320" width="2" height="86" fill="#ffffff"/><rect x="60" y="406" width="80" height="54" fill="#000000"/><rect x="140" y="406" width="80" height="54" fill="#333333"/><rect x="220" y="406" width="80" height="54" fill="#666666"/><rect x="300" y="406" width="80" height="54" fill="#999999"/><rect x="380" y="406" width="80" height="54" fill="#cccccc"/><rect x="460" y="406" width="80" height="54" fill="#ffffff"/><rect x="0" y="460" width="600" height="54" fill="#f2f2f2"/><rect x="136" y="460" width="328" height="54" fill="#080808"/><text id="ssCartaReloj" x="300" y="497" text-anchor="middle" fill="#ffffff" font-family="Courier New,Consolas,monospace" font-weight="bold" font-size="30" letter-spacing="3">00:00:00</text><rect x="0" y="514" width="600" height="86" fill="#ebeb00"/><rect x="256" y="514" width="88" height="86" fill="#eb0000"/></g><circle cx="300" cy="300" r="284" fill="none" stroke="#ffffff" stroke-width="4"/><circle cx="300" cy="300" r="287" fill="none" stroke="#000000" stroke-width="2"/></svg></div><div class="pl-hud"><div class="pl-tb"><span id="ssPlLoadTitle">TVE · Carta de ajuste</span><span id="ssPlLoadPct">0%</span></div><div class="pl-bd"><div class="pl-txt" id="ssPlLoadTxt">Preparando playlist…</div><div class="pl-bar"><div class="pl-fill" id="ssPlLoadFill"></div></div><div class="pl-sub"><span id="ssPlLoadDetail">Descargando primer contenido…</span><span>Esc salir · H barra</span></div></div></div></div><div id="ssPlEmpty"></div><div id="ssPlBadge" role="button" tabindex="0" title="Pulsa aquí o la tecla H para ocultar la barra y «Volver al escritorio» (pulsa H para mostrarlos de nuevo)"><div class="ss-pl-fill" id="ssPlBadgeFill" aria-hidden="true"></div><span class="ss-pl-txt" id="ssPlBadgeText"></span></div><div class="ss-tv-tapa"></div><button type="button" class="ss-tactil-salir">Volver al escritorio</button></div>
   <div id="ghost"><svg width="13" height="20" viewBox="0 0 13 20"><path d="M.5.5v16l4-4 2.6 6 2.4-1-2.6-6h5.6z" fill="#fff" stroke="#000" stroke-linejoin="miter"/></svg></div>
 </div>
     </div>
@@ -14456,11 +14468,22 @@ function ssPlLoaderShow(titulo,txt,detail,pct){
   if(d&&detail!=null) d.textContent=detail;
   if(f) f.style.width=n+'%';
   if(p) p.textContent=n+'%';
+  ssCartaActualizarReloj();
+  if(!SS_HT.cartaTick){ SS_HT.cartaTick=setInterval(ssCartaActualizarReloj,1000); }
   box.style.display='block';
 }
 function ssPlLoaderHide(){
   clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
+  clearInterval(SS_HT.cartaTick); SS_HT.cartaTick=0;
   var box=qs('#ssPlLoader'); if(box) box.style.display='none';
+}
+function ssCartaActualizarReloj(){
+  var el=qs('#ssCartaReloj'); if(!el) return;
+  var d=new Date();
+  var hh=String(d.getHours()).padStart(2,'0');
+  var mm=String(d.getMinutes()).padStart(2,'0');
+  var ss=String(d.getSeconds()).padStart(2,'0');
+  el.textContent=hh+':'+mm+':'+ss;
 }
 function ssHtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 (function(){
@@ -14875,6 +14898,8 @@ function ssPlMostrarItem(idx){
   var labelTag=pl.label||('#'+SS_HT.hashtag);
   var mostrarProgreso=!SS_HT.loadDone;
   SS_HT.origenTxt='';
+  var cacheablesN=items.filter(function(x){ return x&&(x.tipo==='video'||x.tipo==='image'); }).length;
+  if(!SS_HT.discoTotal&&cacheablesN>0) SS_HT.discoTotal=cacheablesN;
   ssTactil('#ssPlaylist','#ssPlFrame',it.tipo==='interactive');
   ssPlPintarBadge('');
   function completarCarga(){
@@ -14882,7 +14907,7 @@ function ssPlMostrarItem(idx){
     SS_HT.loadDone=true;
     clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
     if(mostrarProgreso){
-      ssPlLoaderShow('Protector · '+labelTag,'Listo '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Reproduciendo…',100);
+      ssPlLoaderShow('TVE · '+labelTag,'Listo '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Reproduciendo…',100);
       setTimeout(ssPlLoaderHide,220);
     } else {
       ssPlLoaderHide();
@@ -14896,6 +14921,8 @@ function ssPlMostrarItem(idx){
         if(!SS.on||SS.kind!=='hashtag') return;
         SS_HT.discoEn=st.enDisco||0;
         SS_HT.discoTotal=st.totalCacheables||0;
+        SS_HT.discoDescargando=!!st.descargandoUrl;
+        SS_HT.discoPct=Number(st.pctActual)||0;
         ssPlPintarBadge();
       }
     });
@@ -15050,7 +15077,7 @@ function ssStartHashtag(){
   var box=qs('#ssPlaylist'), emp=qs('#ssPlEmpty'), badge=qs('#ssPlBadge'); if(!box) return;
   SS.playlist=true;
   SS_HT.loadDone=false;
-  SS_HT.discoEn=0; SS_HT.discoTotal=0; SS_HT.origenTxt='';
+  SS_HT.discoEn=0; SS_HT.discoTotal=0; SS_HT.discoDescargando=false; SS_HT.discoPct=0; SS_HT.origenTxt='';
   box.style.display='block';
   if(emp) emp.style.display='none';
   if(SS.demoDirector){ ssPlMostrarItem(0); return; }
@@ -15188,7 +15215,20 @@ function ssPlPintarBadge(estadoOrigen){
   var atajos=it.tipo==='interactive'?'Esc salir · H menú · Ctrl+←/→/↑/↓':'H menú · Ctrl+←/→/↑/↓';
   var origTxt=estadoOrigen||SS_HT.origenTxt||'';
   var escTxt=(it.tipo==='interactive'&&SS_HT.escenaActual)?(' · '+SS_HT.escenaActual):'';
-  var discoTxt=(SS_HT.discoTotal>0)?(' · disco '+SS_HT.discoEn+'/'+SS_HT.discoTotal):'';
+  var discoTxt='';
+  if(SS_HT.discoTotal>0){
+    if(SS_HT.discoEn>=SS_HT.discoTotal){
+      discoTxt=' · en disco '+SS_HT.discoEn+'/'+SS_HT.discoTotal;
+      if(typeof badge.setAttribute==='function') badge.setAttribute('data-cache-state','completo');
+    } else {
+      var pctB=(SS_HT.discoDescargando&&SS_HT.discoPct>0&&SS_HT.discoPct<100)?(' ('+SS_HT.discoPct+'%)'):'';
+      discoTxt=' · descargando '+SS_HT.discoEn+'/'+SS_HT.discoTotal+pctB;
+      if(typeof badge.setAttribute==='function') badge.setAttribute('data-cache-state','descargando');
+    }
+    if(typeof badge.setAttribute==='function') badge.setAttribute('data-cache-progress',SS_HT.discoEn+'/'+SS_HT.discoTotal);
+  } else {
+    if(typeof badge.removeAttribute==='function'){ badge.removeAttribute('data-cache-progress'); badge.removeAttribute('data-cache-state'); }
+  }
   var linea=rol+labelTag+' · '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo+escTxt+(origTxt?' · '+origTxt:'')+discoTxt+' · '+atajos;
   if(txt) txt.textContent=linea; else badge.textContent=linea;
 }
@@ -15561,7 +15601,20 @@ function ssStopLey(){
   SS.ley=false;
 }
 /* Lanzamiento directo del salvapantallas sin pasos extra ni segundo login (Carlos 18-dic-2026, pt1356u). */
+function ssLimpiarUrlProtector(){
+  try{
+    if(typeof history==='undefined'||typeof history.replaceState!=='function'||typeof location==='undefined') return;
+    var u=new URL(location.href);
+    var dirty=false;
+    if(u.searchParams.has('screensaver')){ u.searchParams.delete('screensaver'); dirty=true; }
+    if(u.searchParams.has('salvapantallas')){ u.searchParams.delete('salvapantallas'); dirty=true; }
+    var ab=u.searchParams.get('abrir');
+    if(ab==='screensaver'||ab==='salvapantallas'){ u.searchParams.delete('abrir'); u.searchParams.delete('modo'); dirty=true; }
+    if(dirty) history.replaceState(null,'',u.pathname+(u.searchParams.toString()?('?'+u.searchParams.toString()):'')+u.hash);
+  }catch(_){}
+}
 function ssLanzarDirecto(modo){
+  ssLimpiarUrlProtector();
   if(MODE!=='interactive'&&typeof takeOver==='function') takeOver();
   if(modo&&typeof modo==='string'&&modo!=='1'&&modo!=='true'){
     var sel=qs('#dispSs');
@@ -20963,7 +21016,7 @@ function startAttract(withBoot){
   });
 }
 function takeOver(){
-  MODE='interactive'; RUN.token++;
+  MODE='interactive'; RUN.token++; lastInput=now();
   try{ restoreAmpState(); }catch(e){}
   document.body.classList.remove('attract');
   ssStop(); closeDeskMenu(); cancelIconDrag(); ghostEl.style.display='none'; ghostEl.style.visibility=''; ctaEl.style.display='none';
@@ -21521,7 +21574,7 @@ window.__win95WM={
 <script type="module">
   import * as Win95Pantalla from '/win95-pantalla-lib.mjs?v=20261219-admiradirector';
   import * as Win95ProtectorHashtag from '/win95-protector-hashtag-lib.mjs?v=20261219-escala';
-  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20261219-cache';
+  import * as Win95MediaCacheLib from '/win95-media-cache-lib.mjs?v=20261220-rtve';
   window.Win95ProtectorHashtag = Win95ProtectorHashtag;
   window.Win95MediaCacheLib = Win95MediaCacheLib;
   window.Win95MediaCache = Win95MediaCacheLib.crearMediaCache();

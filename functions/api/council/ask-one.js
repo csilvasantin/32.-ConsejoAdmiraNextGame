@@ -26,6 +26,7 @@ export async function onRequestPost({ request, env, disenarImpl = generarDisenoV
     });
     return json({ ok: true, ...r, report: false }, 200, origin);
   } catch (e) {
+    if(body.tipo==='diseno' && /timeout|timed out|aborted/i.test(e.message || '')) return json({ok:false,error:'El motor de diseño ha tardado demasiado. Puedes reintentar sin perder el encargo.'},504,origin);
     const status = e.status || (e.code === 'sin_backend' || e.code === 'sin_clave' ? 503 : 500);
     return json({ ok: false, error: e.message || String(e), code: e.code || null, motor: 'cloudflare' }, status, origin);
   }

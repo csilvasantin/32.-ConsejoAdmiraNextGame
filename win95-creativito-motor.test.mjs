@@ -11,7 +11,7 @@ test('diseño usa su propio sistema y JSON, sin alterar la conversación del Con
   const r=await generarDisenoVectorial({NVIDIA_API_KEY:'fixture-no-es-una-credencial'},{encargo:'Dibuja el logo de Adidas'});
   assert.equal(r.content,dibujo);assert.match(mensaje.messages[0].content,/objeto JSON válido y completo/);assert.doesNotMatch(mensaje.messages[0].content,/1-2 frases|Walt Disney/);
   assert.deepEqual(JSON.parse(mensaje.messages[1].content),{encargo:'Dibuja el logo de Adidas'});
-  assert.deepEqual(mensaje.response_format,{type:'json_object'});assert.equal(mensaje.max_tokens,1800);
+  assert.deepEqual(mensaje.response_format,{type:'json_object'});assert.equal(mensaje.max_tokens,1800);assert.equal(mensaje.model,'openai/gpt-oss-20b');assert.equal(mensaje.reasoning_effort,'low');
   assert.match(systemPrompt({persona:'Walt Disney'}),/1-2 frases/);
  } finally {globalThis.fetch=antes;}
 });
@@ -29,4 +29,9 @@ test('ruta entrega un diseño válido y rechaza respuestas incompletas',async()=
  assert.equal(r.status,200);assert.equal((await r.json()).content,dibujo);
  const fallo=await onRequestPost({request:peticion({tipo:'diseno',encargo:'Adidas'}),env:{},disenarImpl:async()=>({content:'He pensado un diseño.'})});
  assert.equal(fallo.status,502);assert.match((await fallo.json()).error,/dibujo incompleto/);
+});
+
+test('diseño traduce el tiempo de espera del proveedor a un mensaje claro',async()=>{
+ const r=await onRequestPost({request:peticion({tipo:'diseno',encargo:'Adidas'}),env:{},disenarImpl:async()=>{throw new Error('The operation was aborted due to timeout');}});
+ assert.equal(r.status,504);assert.match((await r.json()).error,/ha tardado demasiado/);
 });

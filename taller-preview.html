@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Creativito · taller de diseño</title>
+<style>
+*{box-sizing:border-box}body{background:#008080;font:12px Tahoma;margin:18px}button{cursor:pointer}nav{display:flex;gap:4px;margin-bottom:12px}.win{position:absolute;left:18px;top:50px;width:390px;height:540px;min-width:290px;min-height:290px;background:#c0c0c0;padding:4px;border:2px outset #ddd;display:flex;flex-direction:column;resize:both;overflow:hidden;max-width:calc(100vw - 20px);max-height:calc(100vh - 60px)}.win.max{left:6px!important;top:6px!important;width:calc(100vw - 12px)!important;height:calc(100vh - 46px)!important;max-height:none;max-width:none;resize:none}.tb{background:navy;color:white;font-weight:bold;padding:3px;display:flex;gap:3px;align-items:center;touch-action:none;cursor:move}.tb .title{flex:1}.tb button{font:12px Tahoma;width:21px;height:21px;padding:0;color:black}.body{padding:8px;display:flex;flex:1;flex-direction:column;min-height:0;gap:4px}.asist-globo{background:#ffffe1;padding:8px;margin-bottom:8px;flex-shrink:0}.asist-cara{background:#111;color:#ddd;display:grid;place-items:center;min-height:45px}#restaurar{position:fixed;bottom:5px;left:18px}.nota{color:white;position:fixed;bottom:8px;right:8px;font-size:11px}
+</style>
+<nav><button id="creativo">Creativito</button><button id="admirito">Admirito</button><button id="otro">Otro asistente</button></nav>
+<div id="asistf" class="win dlg"><div class="tb"><span class="title">Creativito · asistente de Admira</span><button id="min" aria-label="Minimizar">_</button><button id="max" aria-label="Maximizar" aria-pressed="false">□</button><button id="cerrar" aria-label="Cerrar">×</button></div><div class="body"><div id="asistGlobo" class="asist-globo">Soy Creativito. Dime qué diseño quieres. Me giro hacia el lienzo y lo dibujo. 🔊</div><div id="asistCara" class="asist-cara"><iframe title="Cara de Admirito" src="https://digitalavatar.ai/nube.html?embed=1&amp;kiosk=1&amp;avatar=admirito&amp;audio=off" style="width:100%;height:100%;border:0"></iframe></div></div></div>
+<button id="restaurar" hidden>Restaurar asistente</button><span class="nota">Creativito · encargo editable y dibujo en directo</span>
+<script type="module">
+import {mostrarTaller} from './win95-asistente-taller.mjs';
+const win=document.querySelector('#asistf'), restore=document.querySelector('#restaurar'), max=document.querySelector('#max'), bar=document.querySelector('.tb');
+for(const id of ['creativo','admirito','otro'])document.getElementById(id).onclick=()=>{win.style.display='flex';restore.hidden=true;mostrarTaller(id);document.querySelector('.title').textContent=(id==='creativo'?'Creativito':id==='admirito'?'Admirito':'Otro asistente')+' · asistente de Admira';document.querySelector('#asistGlobo').textContent=id==='creativo'?'Soy Creativito. Dime qué diseño quieres. Me giro hacia el lienzo y lo dibujo. 🔊':id==='admirito'?'Soy Admirito. Te acompaño y te ayudo a elegir una demo. 🔊':'Elige un asistente para ver cómo trabaja.';};
+function minimizar(){win.style.display='none';restore.hidden=false;}
+document.querySelector('#min').onclick=minimizar;document.querySelector('#cerrar').onclick=minimizar;restore.onclick=()=>{win.style.display='flex';restore.hidden=true;};
+function maximizar(){const on=win.classList.toggle('max');max.setAttribute('aria-pressed',String(on));max.setAttribute('aria-label',on?'Restaurar tamaño':'Maximizar');max.textContent=on?'❐':'□';}
+max.onclick=maximizar;bar.ondblclick=e=>{if(!e.target.closest('button'))maximizar();};
+let drag;
+bar.onpointerdown=e=>{if(e.target.closest('button')||win.classList.contains('max'))return;drag={x:e.clientX,y:e.clientY,l:win.offsetLeft,t:win.offsetTop};bar.setPointerCapture(e.pointerId);};
+bar.onpointermove=e=>{if(!drag)return;win.style.left=Math.max(0,Math.min(innerWidth-100,drag.l+e.clientX-drag.x))+'px';win.style.top=Math.max(0,Math.min(innerHeight-40,drag.t+e.clientY-drag.y))+'px';};bar.onpointerup=bar.onpointercancel=()=>drag=null;
+mostrarTaller('creativo');
+</script></html>

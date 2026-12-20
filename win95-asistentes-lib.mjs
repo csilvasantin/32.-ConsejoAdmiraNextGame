@@ -66,10 +66,10 @@ export const ASISTENTES = Object.freeze([
     ],
   },
   {
-    id: "creativo", nombre: "El Creativo", rol: "Ideas y piezas para las demos", tipo: "Personaje", nivel: "",
-    param: "creativo", alias: ["creativo", "boina"],
+    id: "creativo", nombre: "Creativito", rol: "Diseño gráfico e interactivos", tipo: "Personaje", nivel: "",
+    param: "creativo", alias: ["creativo", "creativito", "boina"],
     tips: [
-      "Soy el Creativo: Admirito bohemio, con gorra y gafas de pasta. Pídeme ideas para una pieza o un titular.",
+      "Soy Creativito. Diseño gráficos e interactivos. Mira cómo dibujo el logo de Admira en mi mesa de trabajo.",
       "Una demo con una sola idea clara se recuerda más que una con diez.",
     ],
   },

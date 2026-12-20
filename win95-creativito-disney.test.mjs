@@ -20,7 +20,7 @@ test('Origin solo no autoriza crear ni leer encargos nativos',async()=>{
 });
 test('entrega directamente a Disney, despierta su webhook y no llama a modelos ni a Cypher',async()=>{
  const {env}=entorno();const urls=[];
- const fetchImpl=async(url,op)=>{urls.push(url);const b=JSON.parse(op.body);assert.equal(op.redirect,'error');
+ const fetchImpl=async(url,op)=>{urls.push(url);const b=JSON.parse(op.body);assert.equal(op.redirect,'manual');
   if(url.endsWith('/bot-inbox')){assert.equal(b.target_persona,'Disney');assert.equal(b.target_machine,'grokbot');assert.equal(b.grokbot,true);assert.match(b.text,/^\[chat-coetaneos\]/);assert.match(b.text,/Logo Adobe/);return Response.json({ok:true,owner_verified:true,id:51});}
   assert.equal(url,'https://mcp.admira.live/consejero/despertar');assert.equal(b.persona,'Disney');assert.equal(b.encargo,51);return Response.json({ok:true,despertado:true});
  };
@@ -55,4 +55,14 @@ test('rechaza recibos de otro ejecutor y datos inválidos antes de enviar',async
  for(const b of [{id:'bad',encargo:'Adobe'},{id,encargo:''},{id,encargo:'a'.repeat(801)}]){
   const bad=await onRequestPost({request:req('POST',true,b),env,fetchImpl:()=>assert.fail('entrada inválida')});assert.equal(bad.status,400);
  }
+});
+
+test('la flota usa el verificador existente, nunca Origin como credencial',async()=>{
+ const {env}=entorno();delete env.COUNCIL_MACHINE_TOKEN;env.FLEET_TOKEN=token;
+ const r=await onRequestPost({request:req(),env,fetchImpl:async url=>Response.json(url.endsWith('/bot-inbox')?{ok:true,owner_verified:true,id:60}:{despertado:true})});
+ assert.equal(r.status,202);assert.equal((await r.json()).encargo,60);
+});
+test('un rechazo HTTP definitivo conserva el diagnóstico sin revelar cuerpos ni credenciales',async()=>{
+ const {env}=entorno();const r=await onRequestPost({request:req(),env,fetchImpl:async()=>new Response('no publicar cuerpo privado',{status:403})});
+ const d=await r.json();assert.equal(d.estado,'failed');assert.match(d.error,/HTTP 403/);assert.doesNotMatch(JSON.stringify(d),/cuerpo privado|fixture-panel/);
 });

@@ -14517,7 +14517,10 @@ function ssPlLoaderShow(titulo,txt,detail,pct){
   if(!SS_HT.cartaTick){ SS_HT.cartaTick=setInterval(ssCartaActualizarReloj,1000); }
   box.style.display='block';
 }
+/* t1615u (Carlos 20-12-2026): la carta RTVE solo sale si hay que descargar de red; si ya está en disco, nunca aparece. */
+function ssPlCartaVisible(){ var b=qs('#ssPlLoader'); return !!(b&&b.style.display==='block'); }
 function ssPlLoaderHide(){
+  clearTimeout(SS_HT.cartaEspera); SS_HT.cartaEspera=0;
   clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
   clearInterval(SS_HT.cartaTick); SS_HT.cartaTick=0;
   var box=qs('#ssPlLoader'); if(box) box.style.display='none';
@@ -14951,7 +14954,7 @@ function ssPlMostrarItem(idx){
     if(myTok!==SS_HT.itemTok) return;
     SS_HT.loadDone=true;
     clearInterval(SS_HT.loadTick); SS_HT.loadTick=0;
-    if(mostrarProgreso){
+    if(mostrarProgreso&&ssPlCartaVisible()){
       ssPlLoaderShow('TVE · '+labelTag,'Listo '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Reproduciendo…',100);
       setTimeout(ssPlLoaderHide,220);
     } else {
@@ -14974,11 +14977,14 @@ function ssPlMostrarItem(idx){
   }
   if(mostrarProgreso){
     var tipoTxt=it.tipo==='interactive'?'interactivo':(it.tipo==='image'?'imagen':'vídeo');
-    ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Cargando '+tipoTxt+'…',30);
+    // t1615u: no se pinta la carta por defecto. Vídeo/imagen: solo si obtenerMedia descarga (onProgress) o va por red.
+    // Interactivo: solo si tras 600 ms aún no ha cargado (lo accesible al instante nunca la ve).
+    ssPlLoaderHide();
     if(it.tipo==='interactive'){
+      SS_HT.cartaEspera=setTimeout(function(){ if(myTok===SS_HT.itemTok&&SS.on&&SS.kind==='hashtag'&&!SS_HT.loadDone) ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Cargando '+tipoTxt+'…',30); },600);
       SS_HT.loadTick=setInterval(function(){
         if(!SS.on||SS.kind!=='hashtag'||SS_HT.loadDone||myTok!==SS_HT.itemTok){ clearInterval(SS_HT.loadTick); SS_HT.loadTick=0; return; }
-        if(SS_HT.loadPct<88) ssPlLoaderShow(null,null,null,SS_HT.loadPct+7);
+        if(ssPlCartaVisible()&&SS_HT.loadPct<88) ssPlLoaderShow(null,null,null,SS_HT.loadPct+7);
       },260);
     }
   }
@@ -15030,6 +15036,7 @@ function ssPlMostrarItem(idx){
       if(origen==='disco'||origen==='descargado') SS_HT.blobUrl=srcUrl;
       SS_HT.origenTxt=(origen==='disco'||origen==='descargado')?'En disco':'En red';
       ssPlPintarBadge();
+      if(mostrarProgreso&&origen==='red'&&!SS_HT.loadDone) ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Descargando de red…',40);   // t1615u: sin copia local
       if(img){
         img.onload=function(){ completarCarga(); lanzarPredescarga(); };
         img.onerror=function(){ ssPlLoaderHide(); if(SS.on&&SS.kind==='hashtag'&&items.length>1) ssPlMostrarItem(SS_HT.idx+1); };
@@ -15064,6 +15071,7 @@ function ssPlMostrarItem(idx){
       if(origen==='disco'||origen==='descargado') SS_HT.blobUrl=srcUrl;
       SS_HT.origenTxt=(origen==='disco'||origen==='descargado')?'En disco':'En red';
       ssPlPintarBadge();
+      if(mostrarProgreso&&origen==='red'&&!SS_HT.loadDone) ssPlLoaderShow('Protector · '+labelTag,'Descargando '+(SS_HT.idx+1)+'/'+items.length+' · '+it.titulo,'Descargando de red…',40);   // t1615u: sin copia local
       if(vid){
         var finVid=false;
         var listoVid=function(){ if(finVid||myTok!==SS_HT.itemTok) return; finVid=true; completarCarga(); lanzarPredescarga(); };
@@ -15133,7 +15141,7 @@ function ssStartHashtag(){
     ssPlMostrarItem(0);
     return;
   }
-  ssPlLoaderShow('Protector · '+labelTag,'Consultando playlist '+labelTag+'…','Leyendo catálogo de contenidos…',15);
+  clearTimeout(SS_HT.cartaEspera); SS_HT.cartaEspera=setTimeout(function(){ if(SS.on&&SS.kind==='hashtag'&&!SS_HT.loadDone&&!(SS_HT.playlist&&SS_HT.hashtag===tag)) ssPlLoaderShow('Protector · '+labelTag,'Consultando playlist '+labelTag+'…','Leyendo catálogo de contenidos…',15); },600);   // t1615u
   ssHtCargarPlaylist(tag).then(function(){
     if(SS.on&&SS.kind==='hashtag'&&!SS.demoDirector) ssPlMostrarItem(0);
   });
@@ -21411,6 +21419,7 @@ function startAttract(withBoot){
   });
 }
 function takeOver(){
+  var veniaDeDemo=(MODE==='attract'&&ghostEl.style.display==='block');   // t1615u: solo si cortas una demo en marcha, nunca en el arranque normal
   MODE='interactive'; RUN.token++; lastInput=now();
   try{ restoreAmpState(); }catch(e){}
   document.body.classList.remove('attract');
@@ -21424,7 +21433,8 @@ function takeOver(){
   closeStart();
   if(qs('#note').style.display==='block'){ noteSetVal(leemeText(),true); NOTE.saved=noteVal(); NOTE.dirty=false; refreshNoteTitle(); }
   hintEl.textContent=DEMO_URL?'¡Ahora mandas tú! Doble clic (o un toque) en los iconos del escritorio. Si nadie toca nada en '+CONFIG.idleSeconds+' s, vuelve la demo.':'¡Ahora mandas tú! Doble clic (o un toque) en los iconos del escritorio. La demo está en Inicio → Ejecutar → «demo».';
-  hintEl.style.display='block'; clearTimeout(takeOver.t); takeOver.t=setTimeout(function(){ hintEl.style.display='none'; },7000);
+  clearTimeout(takeOver.t); if(!veniaDeDemo){ hintEl.style.display='none'; return; }
+  hintEl.style.display='block'; takeOver.t=setTimeout(function(){ hintEl.style.display='none'; },7000);
 }
 function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract(false); }
 /* Demo solo a petición (#7728): Inicio → Ejecutar → «demo», o explícita con ?demo=1 en la URL. */

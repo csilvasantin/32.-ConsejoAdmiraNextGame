@@ -52,10 +52,9 @@ test('Toca y Elige se abre en el protector real, sin guardar configuración ni c
  assert.equal(h.element('#ssPlFrame').src,'https://www.ainimation.studio/xperiencias/toca-y-elige/');
  assert.equal(h.SS_HT.playlist,h.original);assert.equal(h.requests(),0);
  assert.equal(h.SS_HT.timer,0,'no recarga el interactivo mientras prueba el retorno interno');
- assert.equal(h.element('#ssPlLoader').style.display,'block','se conserva el progreso nuevo de r695');
+ assert.equal(h.element('#ssPlLoader').style.display,'none','t1615u: la carta RTVE no sale antes de saber si hace falta descargar');
  h.element('#ssPlFrame').onload();
  assert.equal(h.SS_HT.loadDone,true);
- assert.equal(h.SS_HT.loadPct,100);
  assert.equal(h.SS_HT.loadTick,0);
  for(const t of h.timers.values()) if(t.delay===220) t.fn();
  assert.equal(h.element('#ssPlLoader').style.display,'none','al cargar el interactivo se oculta el progreso');

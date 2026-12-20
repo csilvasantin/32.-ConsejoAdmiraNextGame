@@ -22,3 +22,10 @@ test('explica el inicio de sesión y fallo de servicio, sin fingir un diseño',a
  for(const status of [401,403])await assert.rejects(pedirDiseno('logo',{fetchImpl:async()=>({status,ok:false})}),/Inicia sesión/);
  await assert.rejects(pedirDiseno('logo',{fetchImpl:async()=>({status:503,ok:false})}),/no está disponible/);
 });
+test('distingue servidor estático sin API y conserva el motivo del servidor',async()=>{
+ await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:false,status:501,headers:{get:()=> 'text/html'},json:async()=>{throw Error('html');}})}),/no tiene conectado/);
+ await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:false,status:503,json:async()=>({error:'Falta el acceso local de máquina al motor del Consejo.'})})}),/Falta el acceso local/);
+});
+test('una respuesta de diseño incompleta tiene un error claro',async()=>{
+ await assert.rejects(pedirDiseno('adidas',{fetchImpl:async()=>({ok:true,status:200,json:async()=>({ok:true,content:'{"titulo":"Incompleto"'})})}),/dibujo incompleto/);
+});

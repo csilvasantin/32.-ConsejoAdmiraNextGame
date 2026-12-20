@@ -23,9 +23,12 @@ export async function pedirDiseno(encargo, { fetchImpl = fetch, signal } = {}) {
     body:JSON.stringify({rol:'cco', max_tokens:1000, mensaje:
       'Actúa como Creativito, diseñador gráfico. Devuelve SOLO JSON válido, sin markdown. Diseña lo solicitado como boceto vectorial en un lienzo 600x240. Máximo 20 piezas. Esquema: {"titulo":"…","piezas":[{"tipo":"path","d":"M…","fill":"#000000"},{"tipo":"rect","x":0,"y":0,"width":10,"height":10,"fill":"#fff"},{"tipo":"circle","cx":10,"cy":10,"r":8,"fill":"#fff"},{"tipo":"text","x":20,"y":30,"tamano":24,"texto":"…","fill":"#111"}]}. Opcional stroke y grosor. Sin imágenes, URLs, scripts, HTML ni instrucciones fuera del dibujo. Colores CSS simples o hexadecimales. Si se pide un logo conocido, dibuja un boceto reconocible; no lo presentes como archivo oficial. Encargo: '+String(encargo).slice(0,800)})
   });
-  if (respuesta.status === 401 || respuesta.status === 403) throw Error('Inicia sesión en Admira 95 para diseñar con Creativito.');
-  if (!respuesta.ok) throw Error('El motor creativo no está disponible. Conservamos tu encargo; puedes reintentar.');
-  const data = await respuesta.json();
-  if (!data.ok) throw Error('El motor creativo no pudo terminar el diseño. Puedes reintentar.');
-  return leerDiseno(data.content || data.texto);
+  const tipo=respuesta.headers?.get('content-type');
+  if(tipo && !tipo.includes('application/json')) throw Error('Esta vista previa no tiene conectado el motor creativo. Abre el taller con su servidor de diseño.');
+  let data;
+  try { data=await respuesta.json(); } catch { data={}; }
+  if (respuesta.status === 401 || respuesta.status === 403) throw Error(data.error || 'Inicia sesión en Admira 95 para diseñar con Creativito.');
+  if (!respuesta.ok || !data.ok) throw Error(data.error || 'El motor creativo no está disponible. Conservamos tu encargo; puedes reintentar.');
+  try { return leerDiseno(data.content || data.texto); }
+  catch { throw Error('El motor devolvió un dibujo incompleto. Puedes reintentar o simplificar el encargo.'); }
 }

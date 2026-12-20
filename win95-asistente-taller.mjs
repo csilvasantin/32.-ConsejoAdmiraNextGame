@@ -75,6 +75,8 @@ export async function mostrarTaller(id) {
     const encargo=entrada.value.trim(); if(!encargo){ entrada.reportValidity(); return; }
     controller?.abort(); controller=new AbortController(); const solicitud=controller;
     escena.pensar();
+    lienzo.replaceChildren(); descargar.hidden=true;
+    if(urlDescarga){URL.revokeObjectURL(urlDescarga);urlDescarga=null;}
     borradores.set(id,encargo); enviar.disabled=true; repetir.disabled=true; panel.setAttribute('aria-busy','true'); estado.textContent='Creativito está diseñando…';
     try {
       let svg, mensaje;

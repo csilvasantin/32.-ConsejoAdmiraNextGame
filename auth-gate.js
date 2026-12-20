@@ -236,6 +236,8 @@
     requestAnimationFrame(tickProgress);
   }
 
+  function gateEmbedded() { return window.top !== window.self; }
+
   function renderFoot() {
     var f = foot(); if (!f) return;
     if (phase === "connecting") {
@@ -244,6 +246,11 @@
         '<div class="track"><div class="fill"></div><div class="cells"></div><div class="shine"></div></div>' +
         '<div class="pct">000%</div>';
     } else if (phase === "ready") {
+      if (gateEmbedded()) {
+        f.innerHTML='<div class="ready"><a class="gbtn" id="admira-gexternal" target="_blank" rel="noopener">Entrar con Google en otra pestaña</a><div class="sub">Después de entrar, vuelve a la ventana y pulsa Actualizar.</div></div>';
+        document.getElementById("admira-gexternal").href=location.href;
+        return;
+      }
       f.innerHTML =
         '<div class="ready">' +
           '<div class="gwrap">' +
@@ -337,6 +344,8 @@
   ready(mount);
 
   function loadGoogle() {
+    // Google se completa a nivel superior: nunca navegar a su login dentro de un iframe.
+    if (gateEmbedded()) { ready(function () { phase="ready"; renderFoot(); }); return; }
     if (gisLoading) return;
     gisLoading = true; gisReady = false; gisError = "";
     var attempt = ++gisAttempt;

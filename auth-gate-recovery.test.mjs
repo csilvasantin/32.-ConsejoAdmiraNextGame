@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const source = readFileSync(new URL('./auth-gate.js',import.meta.url),'utf8');
 const flush = async () => {for(let i=0;i<8;i++) await new Promise(resolve=>setImmediate(resolve));};
-function harness({hangChallenge=false}={}) {
+function harness({hangChallenge=false,embedded=false}={}) {
   const nodes=new Map(), scripts=[], calls=[], timers=[];
   class Element {
     constructor(tag){this.tagName=tag;this.classList={add(){},remove(){},contains(){return false;}};}
@@ -30,7 +30,7 @@ function harness({hangChallenge=false}={}) {
       }
       return Promise.resolve({ok:false,json:async()=>({ok:false})});
     }};
-  sandbox.window=sandbox;
+  sandbox.window=sandbox; sandbox.self=sandbox; sandbox.top=embedded?{}:sandbox;
   vm.runInNewContext(source,sandbox);
   return {sandbox,nodes,scripts,calls,classes,timers,google(){sandbox.google={accounts:{id:{initialize:opts=>{sandbox.googleOptions=opts;},renderButton(){}}}};},runTimer(ms){const t=timers.find(t=>t.ms===ms&&!t.cancelled);assert.ok(t,'temporizador '+ms);t.cancelled=true;t.fn();}};
 }
@@ -59,4 +59,14 @@ test('un challenge colgado también sale con reintento sin desbloquear control',
   assert.equal(h.nodes.get('admira-gretry').hidden,false);
   assert.equal(h.classes.has('gate-locked'),true);
   assert.equal(h.sandbox.admiraGateCsrf(),'');
+});
+
+test('en una ventana incrustada el acceso se ofrece en otra pestaña, sin Google dentro del iframe',async()=>{
+  const h=harness({embedded:true});await flush();h.sandbox.location.href='https://www.admira.live/control/';
+  h.sandbox.admiraGateLogin();await flush();
+  const link=h.nodes.get('admira-gexternal');assert.ok(link);
+  assert.equal(link.href,'https://www.admira.live/control/');
+  assert.equal(h.scripts.filter(s=>s.src?.includes('accounts.google.com')).length,0);
+  assert.ok(!h.calls.some(c=>c.url==='/auth/challenge'));
+  assert.equal(h.sandbox.admiraGateCsrf(),'');assert.equal(h.classes.has('gate-locked'),true);
 });

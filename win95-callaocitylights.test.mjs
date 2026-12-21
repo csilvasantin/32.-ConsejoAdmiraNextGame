@@ -17,7 +17,7 @@ test('CallaoCityLights se abre por menú, escritorio, enlace, voz y Ejecutar', (
   assert.equal(parseOrdenDemo('Demo Callao City Lights').demo.id, d.id);
   assert.equal(parseRunCommand('CallaoCityLights').action, d.action);
   const html = read('index.html');
-  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-callao-v3', 'apps/callaocitylights.css?v=20261221-callao-v3']) {
+  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-callao-v4', 'apps/callaocitylights.css?v=20261221-callao-v4']) {
     assert.ok(html.includes(token), token);
   }
   assert.ok(!/fetch\(|\.open\(|\.location\s*=/.test(src));
@@ -85,10 +85,13 @@ test('Fichas de las 5 vistas, atajos de teclado (←/→, 1–5, Espacio, F) y m
   // Atajos Unreal visibles en la UI
   assert.match(body, /<kbd>G<\/kbd> plaza/);
   assert.match(body, /<kbd>T<\/kbd> recorrido/);
-  assert.match(body, /<kbd>3<\/kbd> Fnac/);
+  assert.match(body, /<kbd>F<\/kbd> FNAC/);
+  assert.match(body, /<kbd>5<\/kbd> Prensa/);
+  assert.match(body, /<kbd>X<\/kbd> trampantojo/);
+  assert.match(body, /href="callaocitylights:\/\/prensa\/">Palacio de la Prensa</);
   assert.match(body, /<kbd>Esc<\/kbd> salir/);
   assert.match(body, /<kbd>V<\/kbd> vídeo/);
-  assert.match(body, /<kbd>C<\/kbd> takeover/);
+  assert.match(body, /<kbd>C<\/kbd> dominio total/);
   assert.match(body, /<kbd>N<\/kbd> noche\/día/);
   assert.match(body, /href="callaocitylights:\/\/video\/">Vídeo en vivo</);
 
@@ -166,7 +169,7 @@ test('El pase guiado usa un enlace directo y detiene solo la vista previa de fot
       querySelectorAll(q) {return q==='.cc-launch a' ? links : [];}, style:{}
     };
   },960,720);
-  assert.deepEqual(links.map(l=>l.href), ['callaocitylights://guia/','callaocitylights://visita/','callaocitylights://fnac/','callaocitylights://video/']);
+  assert.deepEqual(links.map(l=>l.href), ['callaocitylights://guia/','callaocitylights://visita/','callaocitylights://fnac/','callaocitylights://prensa/','callaocitylights://video/']);
   assert.equal(links[0].label,'Pase guiado de 90 segundos');
   assert.equal(tick,null);
   for (const link of links) {

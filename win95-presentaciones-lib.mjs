@@ -346,32 +346,32 @@ export const PRESENTACIONES = Object.freeze([
       Object.freeze({
         id: 'intro-reto', inicio: '0:00', fin: '2:30', acto: 'Intro', titulo: 'Acto 1 · De pantallas aisladas a un espacio vivo', consejero: 'Walt Disney',
         vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'intro', 'Alsea · Gemelo 3D en vivo', true)]),
-        texto: 'Soy Walt Disney. Una cafetería de Alsea deja de ser un conjunto de pantallas estáticas aisladas cuando pasa a gobernarse como un solo organismo. Con XpaceOS, el Consejo de Silicio y nuestras herramientas en vivo, cada luz y cada pantalla cuentan la misma historia.',
+        texto: 'Soy Walt Disney. XpaceOS, el Consejo de Silicio y nuestras herramientas en vivo convierten pantallas aisladas en un solo organismo que cuenta una única historia.',
       }),
       Object.freeze({
         id: 'intro-piloto', inicio: '2:30', fin: '5:00', acto: 'Intro', titulo: 'Acto 1 · Piloto insignia alsea-sbux-021', consejero: 'Jony Ive',
         vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'intro', 'Sala AdmiraNeXT · Piloto alsea-sbux-021', false)]),
-        texto: 'Soy Jony Ive. Partimos de un espacio real: Paseo de Gràcia 103 en Barcelona, bajo identidad neutra COFFEE & ROASTERY · ALSEA DEMO para respetar la autorización oficial de marca de Alsea hasta su validación.',
+        texto: 'Soy Jony Ive. Piloto real: alsea-sbux-021, Paseo de Gràcia 103, con la identidad neutra COFFEE & ROASTERY · ALSEA DEMO hasta que Alsea autorice su marca.',
       }),
       Object.freeze({
         id: 'nudo-skus', inicio: '5:00', fin: '8:00', acto: 'Nudo', titulo: 'Acto 2 · Gemelo Hiperreal PBR: 223 SKUs en 7 zonas', consejero: 'John Lasseter',
         vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'vitrina', 'Gemelo 3D · 223 SKUs clicables', true)]),
-        texto: 'Soy John Lasseter. El gemelo digital Hiperreal PBR reúne 223 SKUs clicables en siete zonas: estantería retail con 136, vitrina de pastelería con 28, barra espresso con 20, caja con 12, seis menú boards, sala con 14 y fachada con escaparate de 55 pulgadas y tótem exterior IP65.',
+        texto: 'Soy John Lasseter. Gemelo Hiperreal PBR: 223 SKUs clicables en siete zonas: estantería, vitrina, barra, caja, seis menú boards, sala y fachada.',
       }),
       Object.freeze({
         id: 'nudo-sync', inicio: '8:00', fin: '10:30', acto: 'Nudo', titulo: 'Acto 2 · 8/8 SYNC en tres franjas y Visita Guiada', consejero: 'Steve Wozniak',
         vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'campana', 'Gemelo 3D · 8/8 SYNC Campaña', true)]),
-        texto: 'Soy Steve Wozniak. Las ocho pantallas digitales cambian al unísono entre Mañana, Tarde y Campaña, acompañadas de iluminación 3D interpolada y una Visita Guiada automática de tres actos y siete paradas.',
+        texto: 'Soy Steve Wozniak. Ocho pantallas en 8/8 SYNC entre Mañana, Tarde y Campaña, con luz 3D en vivo y una Visita Guiada de tres actos y siete paradas.',
       }),
       Object.freeze({
         id: 'desenlace-escala', inicio: '10:30', fin: '13:00', acto: 'Desenlace', titulo: 'Acto 3 · Escalado al circuito de 10 tiendas Alsea México', consejero: 'Steve Jobs',
         vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'sala', 'Gemelo 3D · Escalado y gobierno', true)]),
-        texto: 'Soy Steve Jobs. Este mismo gemelo y su gobierno centralizado desde admira.app escalan del piloto de Paseo de Gràcia 103 al circuito de diez tiendas en México —de Tijuana y Monterrey a Ciudad de México, Guadalajara, Mérida y Cancún— y al resto del parque de Alsea.',
+        texto: 'Soy Steve Jobs. Desde admira.app escalamos el piloto, con gobierno centralizado, al circuito de diez tiendas de Alsea México y al resto del parque.',
       }),
       Object.freeze({
         id: 'desenlace-decisiones', inicio: '13:00', fin: '15:00', acto: 'Desenlace', titulo: 'Acto 3 · Tres decisiones para avanzar juntos', consejero: 'Walt Disney',
         vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'sala', 'Sala AdmiraNeXT · Decisiones', false)]),
-        texto: 'Soy Walt Disney y cierro con tres decisiones concretas: validar los activos oficiales de marca, definir las campañas y franjas reales para las ocho pantallas, y elegir la primera tienda piloto con calendario al circuito de diez tiendas.',
+        texto: 'Soy Walt Disney. Cerramos con tres decisiones: activos oficiales de marca, campañas por franja en las ocho pantallas y la primera tienda piloto.',
       }),
     ]),
   }),

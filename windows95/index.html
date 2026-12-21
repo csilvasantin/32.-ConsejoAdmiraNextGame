@@ -18054,8 +18054,28 @@ function prPintarEnlaces(p){
     box.appendChild(b);
   });
 }
+/* Evita que ?abrir=presentacion&p=... quede pegado en la URL y reabra la última presentación al recargar (Carlos 21-dic-2026, t1622u). */
+function prLimpiarUrlPresentacion(){
+  try{
+    if(typeof history==='undefined'||typeof history.replaceState!=='function'||typeof location==='undefined') return;
+    var u=new URL(location.href);
+    var ab=u.searchParams.get('abrir');
+    var dirty=false;
+    if(ab==='presentacion'||ab==='presentaciones'){ u.searchParams.delete('abrir'); dirty=true; }
+    if(dirty&&u.searchParams.has('p')){ u.searchParams.delete('p'); }
+    if(dirty) history.replaceState(null,'',u.pathname+(u.searchParams.toString()?('?'+u.searchParams.toString()):'')+u.hash);
+  }catch(_){}
+}
+function prEsRecargaNavegador(){
+  try{
+    var nav=typeof performance!=='undefined'&&performance.getEntriesByType?performance.getEntriesByType('navigation'):null;
+    if(nav&&nav[0]&&nav[0].type) return nav[0].type==='reload';
+    if(typeof performance!=='undefined'&&performance.navigation) return performance.navigation.type===1;
+  }catch(_){}
+  return false;
+}
 function closePresentacion(){
-  prParar(); PR.tok++; PR.p=null; PR.pausado=false; prSincroParar(false);
+  prParar(); PR.tok++; PR.p=null; PR.pausado=false; prSincroParar(false); prLimpiarUrlPresentacion();
   var w=qs('#presw'); if(!w) return;
   var f=qs('#prIframe'); if(f){ f.removeAttribute('data-src'); f.src='about:blank'; }
   w.style.display='none'; removeTask('presw');
@@ -21506,7 +21526,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion') openPresentacion(new URLSearchParams(location.search).get('p')||'admiranext'); else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -21536,6 +21556,7 @@ function cerrarProgramasArranque(){
   try{ closeCodex(); }catch(e){}
   try{ closeDemoVentiladores(); }catch(e){}
   try{ closeDemoPan(); }catch(e){}
+  try{ closePresentacion(); }catch(e){}
   try{ closeConversaciones(); }catch(e){}
   try{ closeSdTwin(); }catch(e){}
   try{ closeAsistentes(); }catch(e){}

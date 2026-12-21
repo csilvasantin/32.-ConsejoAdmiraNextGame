@@ -68,14 +68,14 @@ test('navegación y tiempos', () => {
 });
 
 test('Documentos abre la subcarpeta Presentaciones (#sub2) y su ventana #presw', () => {
-  assert.match(html, /item\('folder','Presentaciones',null,false,'presentaciones'\)/);
+  assert.match(html, /id:'docdir:presentaciones'[^}]*label:'Presentaciones'[^}]*carpeta:'presentaciones'/);
   assert.match(html, /<div id="sub2" class="win"><\/div>/);
   assert.match(html, /<div id="presw" class="win"/);
   assert.match(html, /function showPresSub\(/);
   assert.match(html, /function openPresentacion\(/);
   assert.match(html, /function closePresentacion\(/);
   assert.match(html, /import \* as Win95Presentaciones from '\/win95-presentaciones-lib\.mjs/);
-  assert.match(html, /a==='presentaciones'\|\|a==='presentacion'\) openPresentacion\(/);
+  assert.match(html, /a==='presentaciones'\|\|a==='presentacion'\)\{[^}]*prLimpiarUrlPresentacion\(\);\s*if\(!prEsRecargaNavegador\(\)\) openPresentacion\(pid\);/);
 });
 
 test('controles Pausa / Anterior / Siguiente / Salir, hora de inicio y voz validada', () => {
@@ -405,4 +405,41 @@ test('Win95 coloca Good | Better | Best ANTES de ES | CA | EN y sincroniza audio
   assert.match(bridge, /admira:pres-labios/);
   assert.match(bridge, /window\.nvLabios/);
   assert.match(bridge, /stopEmbeddedLips/);
+});
+
+import vm from 'node:vm';
+
+test('arranque limpio al escritorio: limpia ?abrir=presentacion&p=... y no reabre al recargar (t1622u)', () => {
+  const mLimpiar = html.match(/function prLimpiarUrlPresentacion\(\)\{[\s\S]*?\n\}/);
+  const mRecarga = html.match(/function prEsRecargaNavegador\(\)\{[\s\S]*?\n\}/);
+  assert.ok(mLimpiar, 'falta prLimpiarUrlPresentacion en windows95/index.html');
+  assert.ok(mRecarga, 'falta prEsRecargaNavegador en windows95/index.html');
+  assert.match(html, /function closePresentacion\(\)\{[\s\S]*?prLimpiarUrlPresentacion\(\)/);
+  assert.match(html, /function cerrarProgramasArranque\(\)\{[\s\S]*?closePresentacion\(\)/);
+
+  function runLimpiar(href) {
+    let replaced = null;
+    const ctx = {
+      URL,
+      location: { href },
+      history: { replaceState: (_s, _t, u) => { replaced = u; } },
+    };
+    vm.runInNewContext(mLimpiar[0] + '\nprLimpiarUrlPresentacion();', ctx);
+    return replaced;
+  }
+
+  assert.equal(runLimpiar('https://www.admira.live/windows95/?abrir=presentacion&p=alsea'), '/windows95/');
+  assert.equal(
+    runLimpiar('https://www.admira.live/windows95/?skin=omarchy&abrir=presentaciones&p=admiranext&lang=en#top'),
+    '/windows95/?skin=omarchy&lang=en#top'
+  );
+  assert.equal(runLimpiar('https://www.admira.live/windows95/?abrir=conversaciones&p=1'), null);
+  assert.equal(runLimpiar('https://www.admira.live/windows95/'), null);
+
+  function runRecarga(type) {
+    const ctx = { performance: { getEntriesByType: () => [{ type }] } };
+    return vm.runInNewContext(mRecarga[0] + '\nprEsRecargaNavegador();', ctx);
+  }
+  assert.equal(runRecarga('reload'), true);
+  assert.equal(runRecarga('navigate'), false);
 });

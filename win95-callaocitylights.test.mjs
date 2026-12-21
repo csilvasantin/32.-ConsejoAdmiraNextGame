@@ -17,12 +17,12 @@ test('CallaoCityLights se abre por menú, escritorio, enlace, voz y Ejecutar', (
   assert.equal(parseOrdenDemo('Demo Callao City Lights').demo.id, d.id);
   assert.equal(parseRunCommand('CallaoCityLights').action, d.action);
   const html = read('index.html');
-  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-callao-v2', 'apps/callaocitylights.css?v=20261221-callao-v2']) {
+  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-plaza-real', 'apps/callaocitylights.css?v=20261221-plaza-real']) {
     assert.ok(html.includes(token), token);
   }
   assert.ok(!/fetch\(|\.open\(|\.location\s*=/.test(src));
   const urls = src.match(/https?:\/\/[^'"\s<>]+/g) || [];
-  assert.deepEqual(urls, [WEB_VISOR_URL]);
+  assert.deepEqual(urls, [WEB_VISOR_URL, 'https://admira.tv/adcelerate/callao/']);
 });
 
 test('Vista previa local, pase circular, pausa y apertura manual en Unreal', () => {
@@ -173,4 +173,18 @@ test('El pase guiado usa un enlace directo y detiene solo la vista previa de fot
     assert.equal(nodes['.cc-play'].textContent,'▶ Fotos');
     assert.equal(nodes['.cc-status'].textContent.includes('El pase empieza solo'),link===links[0]);
   }
+});
+
+test('La plaza real se abre con clic explícito y al volver libera el mapa sin perder las fotos',()=>{
+ const nodes={},frames=[],window={};let tick;
+ const host={isConnected:true,classList:{add(){},remove(){}},appendChild(frame){frames.push(frame)}};
+ const win={style:{},querySelector(q){if(q==='.cc-photo')return host;return nodes[q]||=( {isConnected:true,setAttribute(){}})},querySelectorAll(){return []}};
+ const document={hidden:false,createElement(tag){assert.equal(tag,'iframe');return {remove(){this.removed=true}}}};
+ vm.runInNewContext(src,{window,document,setInterval(fn){tick=fn;return 1},clearInterval(){tick=null}});
+ window.Win95Apps.callaoCityLights(()=>win,960,720);
+ assert.equal(frames.length,0);
+ nodes['.cc-play'].onclick();assert.ok(tick);
+ nodes['.cc-real-toggle'].onclick();assert.equal(tick,null);
+ assert.equal(frames.length,1);assert.equal(frames[0].src,'https://admira.tv/adcelerate/callao/');assert.equal(frames[0].allow,'autoplay; fullscreen');assert.equal(nodes['.cc-photo img'].hidden,true);
+ nodes['.cc-real-toggle'].onclick();assert.equal(frames[0].src,'about:blank');assert.equal(frames[0].removed,true);assert.equal(nodes['.cc-photo img'].hidden,false);
 });

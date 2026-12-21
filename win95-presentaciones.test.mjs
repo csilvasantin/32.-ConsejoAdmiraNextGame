@@ -144,7 +144,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261221-alsea-v2/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261221-alsea-v3/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {

@@ -363,6 +363,7 @@ export function accionTeclaPresentacion(e, foco) {
   const tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return null;
   if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') return 'pausa';
+  if (e.key === 'h' || e.key === 'H') return 'consejeros';
   const sep = !!(t && ((t.getAttribute && t.getAttribute('role') === 'separator') || (t.closest && t.closest('[role="separator"]'))));
   if (sep) return null;
   if (e.key === 'ArrowRight') return 'siguiente';

@@ -91,7 +91,7 @@ test('controles Pausa / Anterior / Siguiente / Salir, hora de inicio y voz valid
 
 // Carlos 17-dic-2026 (t1346u): «siempre deja las presentaciones en su sitio dentro de win95 de admira.live».
 test('Presentaciones tiene AdmiraNeXT y PortAventuraNeXT, en ese orden', () => {
-  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT', 'PortAventuraNeXT · Sala del consejo', 'Alsea · Cafetería 3D (3 actos)']);
+  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT', 'PortAventuraNeXT · Sala del consejo', 'Alsea · Cafetería 3D (3 actos)', 'Proyecto Callao · Gustavo Cantatore (3 actos)']);
   const pan = listPresentaciones().find((p) => p.id === 'portaventuranext');
   assert.equal(pan.ico, 'demoPan');
   assert.equal(pan.bloques, 16);
@@ -144,7 +144,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261221-alsea-v3/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261221-callao-h/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {
@@ -442,4 +442,25 @@ test('arranque limpio al escritorio: limpia ?abrir=presentacion&p=... y no reabr
   }
   assert.equal(runRecarga('reload'), true);
   assert.equal(runRecarga('navigate'), false);
+});
+
+test('Proyecto Callao (p=callao): 3 actos, enlaces Unreal y selector de consejeros con tecla H', () => {
+  const p = presentacionById('callao');
+  assert.ok(p, 'existe p=callao');
+  assert.deepEqual(validar(p), []);
+  const actos = [...new Set(p.bloques.map((b) => b.acto))];
+  assert.deepEqual(actos, ['Intro', 'Nudo', 'Desenlace']);
+  const urls = p.enlaces.map((e) => e.url);
+  for (const u of ['callaocitylights://prensa/', 'callaocitylights://fnac/', 'callaocitylights://video/', 'callaocitylights://guia/']) {
+    assert.ok(urls.includes(u), 'enlace ' + u);
+  }
+  assert.equal(accionTeclaPresentacion({ key: 'h' }), 'consejeros');
+  assert.equal(accionTeclaPresentacion({ key: 'H' }), 'consejeros');
+  assert.equal(accionTeclaPresentacion({ key: 'h', ctrlKey: true }), null);
+  assert.equal(accionTeclaPresentacion({ key: 'h' }, { tagName: 'INPUT' }), null);
+  const html = readFileSync(enRepo('/windows95/index.html'), 'utf8');
+  assert.ok(html.includes('id="prConsejerosPanel"'));
+  assert.ok(html.includes('id="prConsejerosBtn"'));
+  assert.ok(html.includes("a==='consejeros'"));
+  assert.ok(!/gratis/i.test(JSON.stringify(p)));
 });

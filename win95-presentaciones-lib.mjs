@@ -64,6 +64,8 @@ export const URL_PRESENTACION_PAN_SALA_EN = '/pan/presentation/sala/?demo=15';
 const vps = (t0, img, etiqueta) => v('/pan/presentacion/sala/?demo=15&t0=' + t0, BASE_CAPTURAS + 'portaventuranext-sala/' + img + '.jpg', etiqueta, true);
 /* Web interactiva real vía proxy autenticado same-origin /pan/* (Carlos, 18-dic-2026: «la presentación tiene que ser interactiva como si abriese la pagina web que hemos creado»); la captura queda solo como póster mientras carga. */
 const vp = (cap, etiqueta) => v('/pan/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, true);
+export const URL_VISOR_CALLAO = 'https://www.admiranext.com/demo/clientes/callao-city-lights/';
+const vc = (img, etiqueta, vivo) => v(URL_VISOR_CALLAO, '/windows95/media/callao/' + img + '.png', etiqueta, vivo);
 export const URL_PRESENTACION_ALSEA = 'https://www.admiranext.com/presentaciones/alsea-cafeteria-3d-3actos/presentacion';
 export const URL_GEMELO_ALSEA = 'https://www.admira.store/admira-xp/previews/cafeteria-starbucks/';
 export const URL_VITRINA_ALSEA = 'https://www.admira.store/admira-xp/previews/vitrina-starbucks/';
@@ -376,6 +378,69 @@ export const PRESENTACIONES = Object.freeze([
       }),
     ]),
   }),
+  // Presentación en 3 actos de Proyecto Callao para Gustavo Cantatore (martes 22-dic-2026 · 10:30 CET).
+  // 100 % fiel al PDF de Gustavo Cantatore (4-dic-2026), sin inventar cifras ni clientes.
+  Object.freeze({
+    id: 'callao',
+    label: 'Proyecto Callao · Gustavo Cantatore (3 actos)',
+    ico: 'callaocitylights',
+    marca: 'admiranext',
+    titulo: 'Proyecto Callao · Palacio de la Prensa, FNAC y Dominio Total (3 actos)',
+    franja: '0:00–15:00 · Martes 22-dic-2026 · 10:30 CET · 3 actos (Intro, Nudo, Desenlace)',
+    enlaces: Object.freeze([
+      Object.freeze({ etiqueta: 'Palacio de la Prensa (Unreal)', url: 'callaocitylights://prensa/' }),
+      Object.freeze({ etiqueta: 'FNAC · Callao 5 (Unreal)', url: 'callaocitylights://fnac/' }),
+      Object.freeze({ etiqueta: 'Vídeo MP4 en vivo (Unreal)', url: 'callaocitylights://video/' }),
+      Object.freeze({ etiqueta: 'Pase guiado 90 s (Unreal)', url: 'callaocitylights://guia/' }),
+      Object.freeze({ etiqueta: 'Visor web Callao', url: URL_VISOR_CALLAO }),
+    ]),
+    intervenciones: Object.freeze({
+      'Walt Disney': 'Soy Walt Disney. La Plaza del Callao es un escenario vivo: cuando las nueve pantallas cuentan una misma historia desde XpaceOS, el transeúnte no ve publicidad, vive un espectáculo.',
+      'Steve Jobs': 'Soy Steve Jobs. Ya operamos El Corte Inglés en Callao. Integrar Palacio de la Prensa y FNAC Callao 5 en un solo sistema elimina fricción y prepara el Dominio Total de la plaza.',
+      'Jony Ive': 'Soy Jony Ive. En Palacio de la Prensa componemos 74 metros cuadrados en 4096 por 2160 píxeles sobre cinco superficies exactas sin costuras visibles, respetando la arquitectura de Gran Vía.',
+      'Steve Wozniak': 'Soy Steve Wozniak. En FNAC Callao 5 sincronizamos el ciclo de 120 segundos al fotograma: 100 segundos de convivencia publicidad, programática 9:16 y Ayuntamiento, más 20 segundos de trampantojo íntegro.',
+      'Jensen Huang': 'Soy Jensen Huang. Gestión local principal, respaldo en máquinas virtuales Windows, fibra dedicada, alarmas DataMiner y gemelo 3D en Unreal Engine 5.7 corriendo en tiempo real.',
+      'John Lasseter': 'Soy John Lasseter. El trampantojo de 20 segundos a pantalla completa en FNAC y las cinco caras de Palacio de la Prensa permiten coreografías 3D memorables sin perder ni un fotograma.',
+      'Elon Musk': 'Soy Elon Musk. Automatizar con Hivestack y Broadsign frente al setenta por ciento manual actual reduce errores operativos y dispara la capacidad comercial de la plaza.',
+      'Mira Murati': 'Soy Mira Murati. La certificación unificada por cliente, campaña, fechas y pantalla elimina el cruce manual entre Scala y otras herramientas y da trazabilidad inmediata.',
+      'George Lucas': 'Soy George Lucas. Las acciones especiales y juegos interactivos en gran formato necesitan narrativa fluida y rendimiento real por encima de 4000 píxeles; por eso los probamos desde el día uno.',
+      'Dieter Rams': 'Soy Dieter Rams. Menos herramientas inconexas, más claridad: qué cubrimos, qué validamos en pruebas y un JPEG negro limpio fuera de emisión.',
+      'Warren Buffett': 'Soy Warren Buffett. Un plan de pruebas transparente antes de cerrar alcance protege el presupuesto, elimina sorpresas técnicas y asegura retorno comercial en la plaza más vista de España.',
+      'Ryan Reynolds': 'Soy Ryan Reynolds. Gustavo pidió mente fresca: tener al Consejo de Consejeros en vivo en la tecla H y el gemelo 3D de Callao delante convierte una reunión técnica en un momento inolvidable.',
+    }),
+    bloques: Object.freeze([
+      Object.freeze({
+        id: 'callao-intro-mente', inicio: '0:00', fin: '2:30', acto: 'Intro', titulo: 'Acto 1 · La plaza más vista de España merece mente fresca', consejero: 'Walt Disney',
+        vistas: Object.freeze([vc('plaza', 'Plaza del Callao · 9 pantallas en vivo', true)]),
+        texto: 'Soy Walt Disney. Gustavo, el 4 de diciembre nos dijiste: «Necesito ayuda, necesito apoyo y necesito mente fresca». Respondemos a tus cuatro expectativas: apoyo técnico en acciones especiales fluidas, cobertura clara de qué cubrimos y qué no, certificación unificada por cliente, campaña, fechas y pantalla sin cruzar Scala con otra herramienta, y esta demo desde cero con XpaceOS, el Consejo en la tecla H y nuestro gemelo 3D.',
+      }),
+      Object.freeze({
+        id: 'callao-intro-mapa', inicio: '2:30', fin: '5:00', acto: 'Intro', titulo: 'Acto 1 · Mapa estratégico: ECI ya es nuestra; objetivo Prensa y FNAC', consejero: 'Steve Jobs',
+        vistas: Object.freeze([vc('eci', 'El Corte Inglés (#CallaoECI) · Plaza del Callao', true)]),
+        texto: 'Soy Steve Jobs. El Corte Inglés (#CallaoECI) ya es nuestra y la operamos con Admira. El objetivo de esta reunión con Gustavo Cantatore, Aroa González y Agustín Latienda es incorporar Palacio de la Prensa y FNAC Callao 5, trazando el horizonte del Dominio Total de la Plaza incluyendo Cines Callao.',
+      }),
+      Object.freeze({
+        id: 'callao-nudo-prensa', inicio: '5:00', fin: '7:30', acto: 'Nudo', titulo: 'Acto 2 · Palacio de la Prensa: 74 m², 4096×2160 y 5 superficies', consejero: 'Jony Ive',
+        vistas: Object.freeze([vc('prensa', 'Palacio de la Prensa · 74 m² · 5 superficies', true)]),
+        texto: 'Soy Jony Ive. Palacio de la Prensa en Gran Vía cubre 74 metros cuadrados en pitch 3,9 milímetros sobre un lienzo de 4096 por 2160 píxeles con cinco superficies sin costura: Frontal 4096×512, Left Up 1024×512, Right Up 1024×512, Left Down 1024×768 y Right Down 1024×768, en MP4 H.264 a 10 Mb/s, JPEG RGB y HTML con variables de rotación, horarios y clima.',
+      }),
+      Object.freeze({
+        id: 'callao-nudo-fnac', inicio: '7:30', fin: '10:30', acto: 'Nudo', titulo: 'Acto 2 · FNAC Callao 5: ciclo 120 s al fotograma + Hivestack/Broadsign', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([vc('fnac', 'FNAC · Callao 5 · 1008×4156 px', true)]),
+        texto: 'Soy Steve Wozniak. En FNAC Callao 5 —1008 por 4156 píxeles, pitch 6 milímetros, MP4 H.264 a 20 Mb/s— resolvemos el ciclo de 120 segundos al fotograma: 100 segundos de publicidad arriba con propuesta de dos marcos programáticos 9:16 de 1008×1792 y Ayuntamiento abajo en cuatro bloques de 25 segundos (1008×1780), cerrando con 20 segundos de trampantojo a pantalla completa sin desfase ni cortes, e integrando Hivestack y Broadsign frente al setenta por ciento manual actual.',
+      }),
+      Object.freeze({
+        id: 'callao-nudo-infra', inicio: '10:30', fin: '12:30', acto: 'Nudo', titulo: 'Acto 2 · Infraestructura real, DataMiner y Unreal Engine 5.7', consejero: 'Jensen Huang',
+        vistas: Object.freeze([vc('cines', 'Cines Callao · Infraestructura y gemelo 3D', true)]),
+        texto: 'Soy Jensen Huang. Operamos con gestión local principal y respaldo en máquinas virtuales Windows, túnel de fibra dedicado, alarmas en DataMiner, comprobación por cámaras y JPEG negro fuera de emisión. Abajo tenéis acceso directo en Unreal 5.7 a Palacio de la Prensa, FNAC, vídeo MP4 en vivo y el visor web interactivo.',
+      }),
+      Object.freeze({
+        id: 'callao-desenlace-dominio', inicio: '12:30', fin: '15:00', acto: 'Desenlace', titulo: 'Acto 3 · Dominio Total de las 9 pantallas y 3 pasos sin riesgo', consejero: 'Walt Disney',
+        vistas: Object.freeze([vc('plaza', 'Dominio Total · 9 pantallas de Callao', true)]),
+        texto: 'Soy Walt Disney. Cerramos con el Dominio Total de las nueve pantallas de Callao desde un solo cerebro y un plan de pruebas transparente: fichas de reproductores Windows, fluidez HTML sobre 4000 píxeles, streaming y juegos, cero fotogramas en FNAC y certificación agrupada. Tres pasos para decidir mañana: compartir fichas y maqueta, prueba real FNAC 120 s más Palacio 5 piezas, y propuesta cerrada con alcance claro.',
+      }),
+    ]),
+  }),
 ]);
 
 /** Lista para la carpeta (copias: el menú no muta el módulo). */
@@ -432,7 +497,7 @@ export function validar(p) {
   const txt = JSON.stringify(p);
   // Marca: una presentación de AdmiraNeXT no nombra PortAventuraNeXT; la de PortAventuraNeXT (marca propia) sí.
   if ((p.marca || 'admiranext') === 'admiranext' && /portaventura/i.test(txt)) errores.push('marca: no puede salir PortAventuraNeXT');
-  (p.enlaces || []).forEach((e, i) => { if (!e.demo && !/^(?:https:\/\/|\/pan\/)/.test(String(e.url || ''))) errores.push('enlace ' + (i + 1) + ': url no https'); });
+  (p.enlaces || []).forEach((e, i) => { if (!e.demo && !/^(?:https:\/\/|\/pan\/|callaocitylights:\/\/)/.test(String(e.url || ''))) errores.push('enlace ' + (i + 1) + ': url no https'); });
   p.bloques.forEach((b, i) => {
     if (!CONSEJEROS[b.consejero]) errores.push('bloque ' + (i + 1) + ': consejero desconocido');
     if (!RETRATOS[b.consejero]) errores.push('bloque ' + (i + 1) + ': sin retrato');

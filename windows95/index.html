@@ -221,6 +221,22 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #presw .pr-enlaces .btn{min-width:0;flex:none;padding:0 6px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 #presw.pr-grande .pr-enlaces .btn{height:28px;font-size:14px;padding:0 10px}
 #presw .pr-enlaces[hidden]{display:none}
+#presw .pr-cons-panel{position:absolute;inset:26px 8px 8px 8px;z-index:40;background:#c0c0c0;border:2px outset #fff;box-shadow:3px 3px 0 rgba(0,0,0,.45);display:flex;flex-direction:column;gap:5px;padding:6px;color:#000}
+#presw .pr-cons-panel[hidden]{display:none}
+#presw .pr-cons-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#000080;color:#fff;padding:3px 6px;font:bold 11px Tahoma,"MS Sans Serif",sans-serif}
+#presw .pr-cons-head .pr-cons-count{margin-left:auto;font-weight:normal;color:#8effff}
+#presw .pr-cons-filtros{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#presw .pr-cons-filtros .btn{min-width:0;height:21px;padding:0 7px;font-size:11px}
+#presw .pr-cons-filtros .btn.on{font-weight:bold;box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080;background:#d4d0c8}
+#presw .pr-cons-grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:5px;padding:3px;background:#fff;border:2px inset #808080}
+#presw .pr-cons-card{display:flex;align-items:center;gap:6px;padding:4px 5px;background:#ece9d8;border:1px outset #fff;font-size:11px}
+#presw .pr-cons-card.activo{background:#dce8ff;border-color:#000080}
+#presw .pr-cons-card img{width:30px;height:30px;object-fit:cover;border:1px solid #808080;flex:none}
+#presw .pr-cons-card .pr-cons-meta{flex:1;min-width:0;line-height:1.2}
+#presw .pr-cons-card .pr-cons-meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#presw .pr-cons-card .pr-cons-meta span{display:block;font-size:10px;opacity:.8}
+#presw .pr-cons-card .pr-cons-hablar{min-width:0;height:20px;padding:0 5px;font-size:10px;flex:none}
+#presw .pr-cons-pie{font-size:10px;color:#222;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #presw .pr-inicio{white-space:nowrap}
 #presw .pr-inicio{font-weight:bold}
 #presw .pr-estado{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3778,11 +3794,23 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" id="prAnt" type="button" title="Bloque anterior (←)">◀ Anterior</button>
         <button class="btn" id="prPausa" type="button" title="Pausa / Seguir (Espacio)">❚❚ Pausa</button>
         <button class="btn" id="prSig" type="button" title="Bloque siguiente (→)">Siguiente ▶</button>
+        <button class="btn" id="prConsejerosBtn" type="button" aria-pressed="false" title="Activar y seleccionar consejeros (tecla H)">Consejeros (H)</button>
         <button class="btn" id="prSalir" type="button" title="Salir de la presentación">Salir</button>
         <span class="pr-inicio" id="prInicio"></span>
         <span class="pr-estado" id="prEstado" role="status"></span>
       </div>
       <div class="pr-enlaces" id="prEnlaces" hidden></div>
+      <div class="pr-cons-panel" id="prConsejerosPanel" role="dialog" aria-label="Selector de Consejeros (tecla H)" hidden>
+        <div class="pr-cons-head"><span>Consejeros en presentación · Tecla H</span><span class="pr-cons-count" id="prConsCount"></span><button class="btn" id="prConsCerrar" type="button" style="min-width:20px;height:18px;padding:0 5px;font-size:10px" title="Cerrar (H)">×</button></div>
+        <div class="pr-cons-filtros" id="prConsFiltros">
+          <button class="btn on" type="button" data-filtro="todos">Todos (12)</button>
+          <button class="btn" type="button" data-filtro="guion">Del guion</button>
+          <button class="btn" type="button" data-filtro="Leyendas">Leyendas</button>
+          <button class="btn" type="button" data-filtro="Coetáneos">Coetáneos</button>
+        </div>
+        <div class="pr-cons-grid" id="prConsGrid"></div>
+        <div class="pr-cons-pie"><span>Marca los consejeros activos o pulsa «Intervenir» para darles paso inmediato en este acto.</span><span>Pulsa H para abrir o cerrar</span></div>
+      </div>
     </div>
   </div>
   <div id="asistw" class="win dlg" style="left:110px;top:36px;width:520px;display:none" aria-label="Asistentes Admira">
@@ -17609,6 +17637,9 @@ function prCablear(){
   window.addEventListener('keydown',prTeclaPresentacion,true);
   qs('#prIframe').addEventListener('load',prTeclaIframe);
   qs('#prSalir').addEventListener('click',closePresentacion);
+  var bCon=qs('#prConsejerosBtn'); if(bCon) bCon.addEventListener('click',function(){ prToggleConsejeros(); });
+  var bConX=qs('#prConsCerrar'); if(bConX) bConX.addEventListener('click',function(){ prToggleConsejeros(false); });
+  var fCon=qs('#prConsFiltros'); if(fCon) fCon.addEventListener('click',function(ev){ var bt=ev.target.closest('[data-filtro]'); if(!bt) return; PR.consFiltro=bt.getAttribute('data-filtro')||'todos'; qsa('#prConsFiltros button').forEach(function(x){ x.classList.toggle('on',x===bt); }); prPintarConsejeros(); });
   qsa('#prCalidad button').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); prCambiarCalidad(b.getAttribute('data-calidad')); }); });
   qsa('#prIdioma button').forEach(function(b){ b.addEventListener('click',function(ev){ ev.stopPropagation(); prCambiarIdioma(b.getAttribute('data-idioma')); }); });
   var bc=qs('#prCompactar'); if(bc){ bc.addEventListener('pointerdown',function(ev){ ev.stopPropagation(); }); bc.addEventListener('click',function(ev){ ev.stopPropagation(); prCompactoAplicar(!qs('#presw').classList.contains('pr-guion-compacto')); }); }
@@ -18019,12 +18050,66 @@ function prTeclaPresentacion(e){
   /* que Espacio no vuelva a pulsar el botón que quedó con el foco (p. ej. «Siguiente») */
   var act=document.activeElement; if(act&&act!==document.body&&w.contains(act)&&act.tagName==='BUTTON'){ try{ act.blur(); }catch(_){} }
   if(a==='pausa'){ prPausa(); return; }
+  if(a==='consejeros'){ prToggleConsejeros(); return; }
   if(a==='siguiente'){ var n=prLib().siguiente(PR.p,PR.i); if(n==null) prTerminar(); else prIr(n); }
   else { prIr(prLib().anterior(PR.p,PR.i)); }
 }
 function prTeclaIframe(){
   var f=qs('#prIframe'); if(!f) return;
   try{ var d=f.contentDocument; if(d&&!d.__prTeclas){ d.__prTeclas=true; d.addEventListener('keydown',prTeclaPresentacion,true); } }catch(_){}
+}
+function prConsejerosActivos(){
+  var L=prLib(); if(!L||!L.CONSEJEROS) return {};
+  if(!PR.consSel){ PR.consSel={}; Object.keys(L.CONSEJEROS).forEach(function(k){ PR.consSel[k]=true; }); }
+  return PR.consSel;
+}
+function prPintarConsejeros(){
+  var L=prLib(), grid=qs('#prConsGrid'), cnt=qs('#prConsCount'); if(!L||!grid) return;
+  var sel=prConsejerosActivos(), filtro=PR.consFiltro||'todos';
+  var enGuion={}; if(PR.p&&PR.p.bloques) PR.p.bloques.forEach(function(b){ enGuion[b.consejero]=true; });
+  var todos=Object.keys(L.CONSEJEROS);
+  var nSel=todos.filter(function(k){ return !!sel[k]; }).length;
+  if(cnt) cnt.textContent=nSel+' / '+todos.length+' activos';
+  var vis=todos.filter(function(k){
+    if(filtro==='guion') return !!enGuion[k];
+    if(filtro==='Leyendas'||filtro==='Coetáneos') return L.CONSEJEROS[k].mesa===filtro;
+    return true;
+  });
+  grid.innerHTML=vis.map(function(nombre){
+    var c=L.CONSEJEROS[nombre], img=(L.RETRATOS&&L.RETRATOS[nombre])||'', on=!!sel[nombre];
+    return '<div class="pr-cons-card'+(on?' activo':'')+'" data-cons="'+prEsc(nombre)+'">' +
+      '<input type="checkbox" class="pr-cons-chk" '+(on?'checked':'')+' aria-label="Activar '+prEsc(nombre)+'">' +
+      '<img src="'+prEsc(img)+'" alt="'+prEsc(nombre)+'">' +
+      '<div class="pr-cons-meta"><b>'+prEsc(nombre)+'</b><span>'+prEsc(c.rol+' · '+c.mesa)+'</span></div>' +
+      '<button class="btn pr-cons-hablar" type="button" title="Dar paso a '+prEsc(nombre)+' ahora">Intervenir</button></div>';
+  }).join('');
+  qsa('.pr-cons-card',grid).forEach(function(card){
+    var nombre=card.getAttribute('data-cons');
+    var chk=qs('.pr-cons-chk',card);
+    if(chk) chk.addEventListener('change',function(){ sel[nombre]=chk.checked; card.classList.toggle('activo',chk.checked); var n2=todos.filter(function(k){ return !!sel[k]; }).length; if(cnt) cnt.textContent=n2+' / '+todos.length+' activos'; });
+    var bt=qs('.pr-cons-hablar',card);
+    if(bt) bt.addEventListener('click',function(){ sel[nombre]=true; prIntervenirConsejero(nombre); });
+  });
+}
+function prToggleConsejeros(forzar){
+  var p=qs('#prConsejerosPanel'), bt=qs('#prConsejerosBtn'); if(!p) return;
+  var abrir=(forzar===undefined)?p.hidden:!!forzar;
+  p.hidden=!abrir;
+  if(bt) bt.setAttribute('aria-pressed',abrir?'true':'false');
+  if(abrir) prPintarConsejeros();
+}
+function prIntervenirConsejero(nombre){
+  var L=prLib(); if(!L||!PR.p) return;
+  var c=L.consejeroDe(nombre); if(!c) return;
+  prToggleConsejeros(false);
+  prParar(); PR.tok++; PRS.quien=c.persona; prSincroParar(false);
+  var foto=qs('#prFoto'); if(foto){ foto.src=c.retrato; foto.alt='Retrato de '+c.persona; prEncuadrar(foto,c.retrato); }
+  qs('#prNombre').textContent=c.persona;
+  qs('#prRol').textContent=[c.rol,c.mesa?('mesa de '+c.mesa):''].filter(Boolean).join(' · ');
+  var b=PR.p.bloques[PR.i];
+  var txt=(PR.p.intervenciones&&PR.p.intervenciones[nombre])||('Soy '+nombre+'. Intervengo en «'+(b?b.titulo:PR.p.titulo)+'» para aportar el criterio de '+c.rol+' desde la mesa de '+c.mesa+'.');
+  var elT=qs('#prTexto'); if(elT) elT.textContent=txt;
+  prEstado('Intervención en vivo (H): '+nombre+' · '+c.rol);
 }
 function openPresentacion(id){
   var L=prLib(), w=qs('#presw'); if(!w) return;
@@ -18054,8 +18139,9 @@ function prPintarEnlaces(p){
   box.hidden=!lista.length;
   lista.forEach(function(e){
     var b=document.createElement(e.url?'a':'button');
-    b.className='btn pr-enlace'; b.textContent=prEtq(e.etiqueta)+(e.url?' ↗':'');
-    if(e.url){ b.href=prUrlIdioma(e.url); b.target='_blank'; b.rel='noopener'; b.setAttribute('data-enlace','web'); }
+    var esApp=!!(e.url&&/^callaocitylights:\/\//i.test(e.url));
+    b.className='btn pr-enlace'; b.textContent=prEtq(e.etiqueta)+(e.url&&!esApp?' ↗':'');
+    if(e.url){ b.href=prUrlIdioma(e.url); if(!esApp){ b.target='_blank'; b.rel='noopener'; } b.setAttribute('data-enlace',esApp?'app':'web'); }
     else { b.type='button'; b.setAttribute('data-enlace','demo'); b.setAttribute('data-demo',e.demo);
       b.addEventListener('click',function(){
         var d=(startDemoShortcuts()||[]).filter(function(x){ return x&&x.id===e.demo; })[0]; if(!d) return;
@@ -21948,10 +22034,10 @@ import * as Win95Demos from '/win95-demos-lib.mjs?v=20261221-prensa4d';
 </script>
 <script type="module">
   /* Inicio > Documentos > Presentaciones (16-dic-2026, t523u): presentaciones que dan los consejeros solos. */
-  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261221-alsea-v3';
-  import * as Win95PanelesPresentacion from '/win95-presentacion-paneles-lib.mjs?v=20261218-teclas';
+  import * as Win95Presentaciones from '/win95-presentaciones-lib.mjs?v=20261221-callao-h';
+  import * as Win95PanelesPresentacion from '/win95-presentacion-paneles-lib.mjs?v=20261221-callao-h';
   window.Win95PanelesPresentacion = Win95PanelesPresentacion;
-  import * as Win95PresentacionesEN from '/win95-presentaciones-en.mjs?v=20261221-alsea-v3';
+  import * as Win95PresentacionesEN from '/win95-presentaciones-en.mjs?v=20261221-callao-h';
   window.Win95PresentacionesEN = Win95PresentacionesEN;
   window.Win95Presentaciones = Win95Presentaciones;
   window.dispatchEvent(new Event('win95-presentaciones-ready'));

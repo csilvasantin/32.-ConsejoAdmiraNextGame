@@ -67,8 +67,9 @@
       '<a class="btn cc-guide" href="callaocitylights://guia/">Pase guiado de 90 segundos</a>' +
       '<a class="btn" href="callaocitylights://visita/">Recorrido 3D</a>' +
       '<a class="btn" href="callaocitylights://fnac/">Fnac en directo</a>' +
+      '<a class="btn cc-prensa" href="callaocitylights://prensa/">Palacio de la Prensa</a>' +
       '<a class="btn cc-video" href="callaocitylights://video/">Vídeo en vivo</a></div>' +
-      '<div class="cc-meta"><span class="cc-keys">Unreal: <kbd>G</kbd> plaza · <kbd>T</kbd> recorrido · <kbd>3</kbd> Fnac · <kbd>V</kbd> vídeo · <kbd>C</kbd> takeover · <kbd>N</kbd> noche/día · <kbd>Esc</kbd> salir · Visor: <kbd>←</kbd><kbd>→</kbd> <kbd>1</kbd>–<kbd>5</kbd> <kbd>Espacio</kbd></span>' +
+      '<div class="cc-meta"><span class="cc-keys">Unreal: <kbd>G</kbd> plaza · <kbd>T</kbd> recorrido · <kbd>F</kbd> FNAC · <kbd>5</kbd> Prensa · <kbd>X</kbd> trampantojo · <kbd>C</kbd> dominio total · <kbd>V</kbd> vídeo · <kbd>N</kbd> noche/día · <kbd>Esc</kbd> salir · Visor: <kbd>←</kbd><kbd>→</kbd> <kbd>1</kbd>–<kbd>5</kbd> <kbd>Espacio</kbd></span>' +
       '<a class="btn cc-web" href="' + WEB_VISOR_URL + '" target="_blank" rel="noopener noreferrer">Visor web ↗</a></div>' +
       '<div class="cc-status" role="status">El pase guiado recorre las nueve pantallas y vuelve a la plaza. Pulsa G para interrumpirlo o Esc para salir.</div>';
     var win = openWindow('callaocitylights', 'CallaoCityLights', 'callaocitylights',
@@ -238,7 +239,7 @@
         stop();
         find('.cc-status').textContent = 'Si el navegador lo solicita, elige Abrir CallaoCityLights. ' +
           (a.classList.contains('cc-guide') ? 'El pase empieza solo. G vuelve a la plaza y Esc cierra la demo.'
-            : 'En Unreal pulsa T para el recorrido, 3 para Fnac o V para el vídeo.');
+            : 'En Unreal pulsa T para el recorrido, F para Fnac, 5 para Prensa o V para el vídeo.');
       });
     });
     draw(0);

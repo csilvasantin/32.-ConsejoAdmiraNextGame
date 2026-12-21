@@ -1,24 +1,56 @@
 #ic-callaocitylights span{max-width:72px;overflow-wrap:anywhere}
 #callaocitylights.dlg .body{
   height:calc(100% - 22px);box-sizing:border-box;max-height:none;overflow:auto;
-  display:grid;grid-template-rows:auto minmax(100px,1fr) auto auto auto;gap:4px;padding:5px;
+  display:grid;grid-template-rows:auto minmax(120px,1fr) auto auto auto auto;gap:4px;padding:5px;
   min-width:0;font:12px Tahoma,"MS Sans Serif",sans-serif;color:#000
 }
-#callaocitylights .cc-tools,#callaocitylights .cc-launch,#callaocitylights .cc-info{
+#callaocitylights.cc-focused .body{grid-template-rows:auto minmax(180px,1fr) auto}
+#callaocitylights.cc-focused .cc-launch,
+#callaocitylights.cc-focused .cc-meta,
+#callaocitylights.cc-focused .cc-status{display:none}
+#callaocitylights .cc-tools,#callaocitylights .cc-launch,#callaocitylights .cc-info,#callaocitylights .cc-meta{
   display:flex;align-items:center;gap:4px;flex-wrap:wrap
 }
 #callaocitylights select{flex:1;min-width:106px;height:23px;background:white;color:black;font:inherit}
 #callaocitylights .cc-step{min-width:28px}
+#callaocitylights .cc-count{
+  padding:2px 6px;background:#fff;border:1px inset #eee;
+  font:bold 11px "Lucida Console",monospace;font-variant-numeric:tabular-nums;color:#000080
+}
+#callaocitylights .cc-focus{min-width:68px}
 #callaocitylights .btn{cursor:pointer;box-sizing:border-box}
 #callaocitylights .btn:focus-visible,#callaocitylights [aria-pressed=true]{outline:1px dotted #000;outline-offset:-4px}
-#callaocitylights .cc-photo{position:relative;min-width:0;min-height:0;background:#030914;border:2px inset #eee}
+#callaocitylights .cc-photo{position:relative;min-width:0;min-height:0;background:#030914;border:2px inset #eee;outline:none}
+#callaocitylights .cc-photo:focus-visible{box-shadow:inset 0 0 0 2px #8effff}
 #callaocitylights .cc-photo img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;image-rendering:auto}
 #callaocitylights .cc-photo span{position:absolute;top:6px;left:6px;padding:3px 6px;background:#000080;color:white;font:bold 10px Tahoma,sans-serif;letter-spacing:1px}
-#callaocitylights .cc-info{background:#000080;color:white;padding:5px 8px;justify-content:space-between}
-#callaocitylights .cc-info span{font-family:"Lucida Console",monospace;color:#8effff}
+#callaocitylights .cc-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.14);pointer-events:none}
+#callaocitylights .cc-progress-bar{height:100%;width:0;background:#8effff}
+#callaocitylights .cc-progress-bar.cc-anim{animation:cc-progress 6s linear infinite}
+@keyframes cc-progress{from{width:0}to{width:100%}}
+#callaocitylights .cc-info{background:#000080;color:white;padding:5px 8px;justify-content:space-between;gap:6px}
+#callaocitylights .cc-info-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+#callaocitylights .cc-info span.cc-sub{font-family:"Lucida Console",monospace;font-size:11px;color:#8effff}
+#callaocitylights .cc-tags{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#callaocitylights .cc-tag{
+  border:1px solid #8effff;background:rgba(142,255,255,.12);color:#fff;
+  font:10px "Lucida Console",monospace;padding:2px 5px;cursor:pointer;line-height:1.2
+}
+#callaocitylights .cc-tag:hover,#callaocitylights .cc-tag:focus-visible{background:#8effff;color:#000080;outline:none}
+#callaocitylights .cc-tag.cc-tag-on{background:#8effff;color:#000080;font-weight:bold}
 #callaocitylights .cc-launch{padding:2px}
 #callaocitylights .cc-launch strong{margin-right:auto}
 #callaocitylights .cc-launch a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px;height:27px;font-weight:bold}
+#callaocitylights .cc-meta{justify-content:space-between;padding:1px 2px;font-size:11px;color:#222}
+#callaocitylights .cc-keys{line-height:16px}
+#callaocitylights .cc-keys kbd{
+  display:inline-block;padding:0 4px;background:#fff;border:1px outset #dfdfdf;
+  font:bold 10px "Lucida Console",monospace;color:#000
+}
+#callaocitylights .cc-web{
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  font-size:11px;height:22px;padding:0 8px;color:#000080;font-weight:bold
+}
 #callaocitylights .cc-status{border:1px inset #eee;padding:2px 6px;line-height:15px;font-size:11px}
 #callaocitylights .cc-launch .cc-guide{outline:1px solid #000;margin:0 2px;gap:7px;min-width:max-content}
 #callaocitylights .cc-guide::before{content:"";border-left:8px solid #000080;border-top:5px solid transparent;border-bottom:5px solid transparent}

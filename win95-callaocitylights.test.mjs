@@ -7,6 +7,8 @@ import { parseRunCommand } from './win95-experto-lib.mjs';
 
 const read = file => fs.readFileSync(new URL('./windows95/' + file, import.meta.url), 'utf8');
 const src = read('apps/callaocitylights.js');
+const WEB_VISOR_URL = 'https://www.admiranext.com/demo/clientes/callao-city-lights/';
+
 test('CallaoCityLights se abre por menú, escritorio, enlace, voz y Ejecutar', () => {
   const d = demoById('callaocitylights');
   assert.equal(d.label, 'CallaoCityLights');
@@ -15,11 +17,14 @@ test('CallaoCityLights se abre por menú, escritorio, enlace, voz y Ejecutar', (
   assert.equal(parseOrdenDemo('Demo Callao City Lights').demo.id, d.id);
   assert.equal(parseRunCommand('CallaoCityLights').action, d.action);
   const html = read('index.html');
-  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js', 'apps/callaocitylights.css']) {
+  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-callao-v2', 'apps/callaocitylights.css?v=20261221-callao-v2']) {
     assert.ok(html.includes(token), token);
   }
-  assert.ok(!/https?:|fetch\(|\.open\(|\.location\s*=/.test(src));
+  assert.ok(!/fetch\(|\.open\(|\.location\s*=/.test(src));
+  const urls = src.match(/https?:\/\/[^'"\s<>]+/g) || [];
+  assert.deepEqual(urls, [WEB_VISOR_URL]);
 });
+
 test('Vista previa local, pase circular, pausa y apertura manual en Unreal', () => {
   const nodes = {}, window = {};
   let tick, body;
@@ -32,12 +37,14 @@ test('Vista previa local, pase circular, pausa y apertura manual en Unreal', () 
   const photo = nodes['.cc-photo img'], play = nodes['.cc-play'];
   assert.match(body, /href="callaocitylights:\/\/visita\/"/);
   assert.match(body, /href="callaocitylights:\/\/fnac\/"/);
+  assert.ok(body.includes('href="' + WEB_VISOR_URL + '"'));
   const first = photo.src;
   const urls = new Set();
   play.onclick();
   for(let i=0;i<5;i++){
     urls.add(photo.src);
     assert.ok(fs.existsSync(new URL('.'+photo.src, import.meta.url)));
+    assert.equal(nodes['.cc-count'].textContent, (i + 1) + ' / 5');
     tick();
   }
   assert.equal(urls.size,5);
@@ -45,11 +52,76 @@ test('Vista previa local, pase circular, pausa y apertura manual en Unreal', () 
   nodes.select.selectedIndex=1;
   nodes.select.onchange();
   assert.match(photo.src,/fnac\.png$/);
+  assert.equal(nodes['.cc-count'].textContent, '2 / 5');
+  assert.equal(nodes['.cc-info b'].textContent, 'Fnac');
   assert.equal(tick,null);
   play.onclick();
   win.style.display='none';
   tick();
   assert.equal(tick,null);
+});
+
+test('Fichas de las 5 vistas, atajos de teclado (←/→, 1–5, Espacio, F) y modo foco', () => {
+  const nodes = {}, window = {}, listeners = {};
+  let tick = null, body = '';
+  const winClasses = new Set();
+  const win = {
+    classList: {
+      toggle(c, force) { force ? winClasses.add(c) : winClasses.delete(c); },
+      contains(c) { return winClasses.has(c); }
+    },
+    querySelector(q) { return nodes[q] ||= { isConnected:true, setAttribute() {}, classList:{ add(){}, remove(){} } }; },
+    querySelectorAll() { return []; },
+    style: {}
+  };
+  const doc = {
+    hidden: false,
+    addEventListener(ev, fn) { listeners[ev] = fn; },
+    removeEventListener(ev, fn) { if (listeners[ev] === fn) delete listeners[ev]; }
+  };
+  vm.runInNewContext(src, {window, document: doc, setInterval(fn){tick=fn; return 1;}, clearInterval(){tick=null;}});
+  window.Win95Apps.callaoCityLights((...argv) => { body = argv.at(-1); return win; }, 960, 720);
+
+  // Atajos Unreal visibles en la UI
+  assert.match(body, /<kbd>G<\/kbd> plaza/);
+  assert.match(body, /<kbd>T<\/kbd> recorrido/);
+  assert.match(body, /<kbd>3<\/kbd> Fnac/);
+  assert.match(body, /<kbd>Esc<\/kbd> salir/);
+
+  // Hashtags presentes en vista general
+  for (const tag of ['#callaoFNAC', '#CallaoECI', '#callaoCines', '#callaoGranVia', '#callaoPalacioPrensa']) {
+    assert.ok(nodes['.cc-tags'].innerHTML.includes(tag), tag);
+  }
+
+  // Navegación con teclado: →, ←, 1–5, Espacio, F
+  listeners.keydown({ key: 'ArrowRight', target: { tagName: 'DIV' } });
+  assert.equal(nodes['.cc-info b'].textContent, 'Fnac');
+  assert.equal(nodes['.cc-count'].textContent, '2 / 5');
+
+  listeners.keydown({ key: 'ArrowLeft', target: { tagName: 'DIV' } });
+  assert.equal(nodes['.cc-info b'].textContent, 'Plaza del Callao');
+  assert.equal(nodes['.cc-count'].textContent, '1 / 5');
+
+  listeners.keydown({ key: '4', target: { tagName: 'DIV' } });
+  assert.equal(nodes['.cc-info b'].textContent, 'Cines Callao');
+  assert.equal(nodes['.cc-count'].textContent, '4 / 5');
+  assert.ok(nodes['.cc-tags'].innerHTML.includes('#callaoGranVia'));
+
+  listeners.keydown({ key: '5', target: { tagName: 'DIV' } });
+  assert.equal(nodes['.cc-info b'].textContent, 'Palacio de la Prensa');
+  assert.equal(nodes['.cc-count'].textContent, '5 / 5');
+
+  listeners.keydown({ key: ' ', target: { tagName: 'DIV' } });
+  assert.equal(typeof tick, 'function');
+  listeners.keydown({ key: ' ', target: { tagName: 'DIV' } });
+  assert.equal(tick, null);
+
+  listeners.keydown({ key: 'f', target: { tagName: 'DIV' } });
+  assert.equal(winClasses.has('cc-focused'), true);
+  assert.equal(nodes['.cc-focus'].textContent, '❐ Normal');
+  listeners.keydown({ key: 'F', target: { tagName: 'DIV' } });
+  assert.equal(winClasses.has('cc-focused'), false);
+  assert.equal(nodes['.cc-focus'].textContent, '⛶ Foco');
 });
 
 test('El enlace espera a que Win95 tenga espacio y conserva el tamaño al ocultarse', () => {
@@ -81,7 +153,7 @@ test('El pase guiado usa un enlace directo y detiene solo la vista previa de fot
   window.Win95Apps.callaoCityLights((...args) => {
     const body = args.at(-1);
     assert.match(body, /▶ Fotos/);
-    for (const [,classes,href,label] of body.matchAll(/<a class="([^"]+)" href="([^"]+)">([^<]+)<\/a>/g)) {
+    for (const [,classes,href,label] of body.matchAll(/<a class="([^"]+)" href="(callaocitylights:\/\/[^"]+)">([^<]+)<\/a>/g)) {
       links.push({href, label, classList:{contains: c=>classes.split(' ').includes(c)},
         addEventListener(event,fn){assert.equal(event,'click');this.click=fn;}});
     }

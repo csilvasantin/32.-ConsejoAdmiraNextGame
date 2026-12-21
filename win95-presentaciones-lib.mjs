@@ -66,6 +66,7 @@ const vps = (t0, img, etiqueta) => v('/pan/presentacion/sala/?demo=15&t0=' + t0,
 const vp = (cap, etiqueta) => v('/pan/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, true);
 export const URL_PRESENTACION_ALSEA = 'https://www.admiranext.com/presentaciones/alsea-cafeteria-3d-3actos/presentacion';
 export const URL_GEMELO_ALSEA = 'https://www.admira.store/admira-xp/previews/cafeteria-starbucks/';
+export const URL_VITRINA_ALSEA = 'https://www.admira.store/admira-xp/previews/vitrina-starbucks/';
 const va = (url, img, etiqueta, vivo) => v(url, BASE_CAPTURAS + 'alsea-cafeteria/' + img + '.jpg', etiqueta, vivo);
 
 export const PRESENTACIONES = Object.freeze([
@@ -350,7 +351,7 @@ export const PRESENTACIONES = Object.freeze([
       }),
       Object.freeze({
         id: 'intro-piloto', inicio: '2:30', fin: '5:00', acto: 'Intro', titulo: 'Acto 1 · Piloto insignia alsea-sbux-021', consejero: 'Jony Ive',
-        vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'intro', 'Sala AdmiraNeXT · Piloto alsea-sbux-021', false)]),
+        vistas: Object.freeze([va(URL_VITRINA_ALSEA, 'vitrina', 'Gemelo 3D · Piloto alsea-sbux-021 · Vitrina', true)]),
         texto: 'Soy Jony Ive. Piloto real: alsea-sbux-021, Paseo de Gràcia 103, con la identidad neutra COFFEE & ROASTERY · ALSEA DEMO hasta que Alsea autorice su marca.',
       }),
       Object.freeze({
@@ -370,7 +371,7 @@ export const PRESENTACIONES = Object.freeze([
       }),
       Object.freeze({
         id: 'desenlace-decisiones', inicio: '13:00', fin: '15:00', acto: 'Desenlace', titulo: 'Acto 3 · Tres decisiones para avanzar juntos', consejero: 'Walt Disney',
-        vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'sala', 'Sala AdmiraNeXT · Decisiones', false)]),
+        vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'sala', 'Gemelo 3D · Decisiones', true)]),
         texto: 'Soy Walt Disney. Cerramos con tres decisiones: activos oficiales de marca, campañas por franja en las ocho pantallas y la primera tienda piloto.',
       }),
     ]),

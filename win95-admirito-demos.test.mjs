@@ -84,6 +84,6 @@ test('voz: el resultado del reconocimiento pasa por parseOrdenDemo y Admirito co
 });
 
 test('el html importa la librería de demos con la versión nueva', () => {
-  assert.match(html, /win95-demos-lib\.mjs\?v=20261218-pan04/); // 16-dic-2026: Universidad › Entrenos (ENTRENOS)
+  assert.match(html, /win95-demos-lib\.mjs\?v=20261221-prensa4d/); // 16-dic-2026: Universidad › Entrenos (ENTRENOS)
   assert.ok(DEMOS.length >= 8);
 });

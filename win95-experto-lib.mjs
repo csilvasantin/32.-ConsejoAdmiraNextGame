@@ -329,6 +329,9 @@ export function parseRunCommand(raw) {
   if (/^(?:demo )?callao(?: ?city ?lights)?$/.test(cmd)) {
     return { ok: true, action: 'demo-callao', raw: original, canonical: 'callaocitylights' };
   }
+  if (/^(?:demo )?palacio(?: de la)? ?prensa(?: ?4d)?$/.test(cmd)) {
+    return { ok: true, action: 'demo-palacioprensa4d', raw: original, canonical: 'palacioprensa4d' };
+  }
   if (cmd === 'zapatillas' || cmd === 'segmentado' || cmd === 'playersegmentado' || cmd === 'demo zapatillas') {
     return { ok: true, action: 'demo-zapatillas', raw: original, canonical: 'zapatillas' };
   }

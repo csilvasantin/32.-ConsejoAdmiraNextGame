@@ -2,6 +2,7 @@
 (function (apps) {
   'use strict';
   var WEB_VISOR_URL = 'https://www.admiranext.com/demo/clientes/callao-city-lights/';
+  var REAL_VISOR_URL = 'https://admira.tv/adcelerate/callao/';
   var views = [
     {
       id: 'plaza',
@@ -49,6 +50,7 @@
   apps.callaoCityLights = function (openWindow, width, height) {
     if (stopPrevious) stopPrevious();
     var body = '<div class="cc-tools" role="group" aria-label="Vistas de Callao">' +
+      '<button class="btn cc-real-toggle" type="button" aria-pressed="false">Plaza real · Google</button>' +
       '<button class="btn cc-play" type="button" aria-pressed="false" title="Reproducir o pausar pase (Espacio)">▶ Fotos</button>' +
       '<select aria-label="Fachada">' + views.map(function (v, i) {
         return '<option value="' + i + '">' + (i + 1) + '. ' + v.title + '</option>';
@@ -74,7 +76,45 @@
     var select = find('select'), photo = find('.cc-photo img'), play = find('.cc-play');
     var countEl = find('.cc-count'), tagsEl = find('.cc-tags'), focusBtn = find('.cc-focus');
     var progressBar = find('.cc-progress-bar'), statusEl = find('.cc-status');
-    var timer = null, index = 0, focused = false;
+    var timer = null, index = 0, focused = false, realFrame = null, realMode = false, realObserver = null;
+    var realToggle = find('.cc-real-toggle');
+
+    function closeReal() {
+      realMode = false;
+      if (realFrame) { realFrame.src = 'about:blank'; realFrame.remove(); realFrame = null; }
+      if (realObserver) { realObserver.disconnect(); realObserver = null; }
+      if (photo) photo.hidden = false;
+      if (realToggle) { realToggle.textContent = 'Plaza real · Google'; realToggle.setAttribute('aria-pressed', 'false'); }
+      var host = find('.cc-photo');
+      if (host.classList) host.classList.remove('cc-real-mode');
+      find('.cc-photo span').textContent = 'VISTA PREVIA';
+      if (statusEl && views[index]) statusEl.textContent = views[index].desc;
+    }
+
+    function openReal() {
+      if (realMode) { closeReal(); draw(index); return; }
+      stop(); realMode = true;
+      var host = find('.cc-photo');
+      if (host.classList) host.classList.add('cc-real-mode');
+      photo.hidden = true;
+      realFrame = document.createElement('iframe');
+      realFrame.title = 'Plaza del Callao · Google Street View y nueve pantallas del gemelo';
+      realFrame.className = 'cc-real';
+      realFrame.allow = 'autoplay; fullscreen';
+      realFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+      realFrame.src = REAL_VISOR_URL;
+      host.appendChild(realFrame);
+      realToggle.textContent = 'Volver a la maqueta'; realToggle.setAttribute('aria-pressed', 'true');
+      find('.cc-photo span').textContent = 'GOOGLE STREET VIEW';
+      statusEl.textContent = 'Plaza real: gira, camina por las conexiones de Google y elige una de las nueve pantallas. Los contenidos son virtuales; la fecha corresponde a la fotografía.';
+      if (typeof MutationObserver !== 'undefined') {
+        realObserver = new MutationObserver(function () {
+          if (!host.isConnected || win.style.display === 'none') closeReal();
+        });
+        realObserver.observe(win, { attributes: true, attributeFilter: ['style', 'class'] });
+        if (win.parentNode) realObserver.observe(win.parentNode, { childList: true });
+      }
+    }
 
     function resetProgress() {
       if (!progressBar || !progressBar.classList) return;
@@ -102,6 +142,7 @@
     }
 
     function draw(n) {
+      if (realMode) closeReal();
       index = ((n % views.length) + views.length) % views.length;
       var view = views[index];
       select.selectedIndex = index;
@@ -180,10 +221,12 @@
 
     stopPrevious = function () {
       stop();
+      closeReal();
       if (document.removeEventListener) document.removeEventListener('keydown', onKeyDown);
     };
 
-    play.onclick = togglePlay;
+    play.onclick = function () { if (realMode) closeReal(); togglePlay(); };
+    if (realToggle) realToggle.onclick = openReal;
     if (focusBtn) focusBtn.onclick = toggleFocus;
     select.onchange = function () { stop(); draw(select.selectedIndex); };
     win.querySelectorAll('[data-dir]').forEach(function (b) {

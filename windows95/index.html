@@ -773,6 +773,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .chk.on::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg)}
 </style>
 <link rel="stylesheet" href="/windows95/apps/callaocitylights.css?v=20261221-callao-v4">
+<link rel="stylesheet" href="/windows95/apps/palacioprensa4d.css?v=20261221-prensa4d">
 <link rel="stylesheet" href="/windows95/apps/mediaplayer.css?v=8052"><!-- #8052: estilos del Media Player en su módulo -->
 <style>
 #clock{cursor:default}
@@ -4273,6 +4274,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261221-callao-v4"></script>
+<script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
 <script src="/windows95/apps/mediaplayer.js?v=20261212-playlist"></script>
 <script>
 (function(){
@@ -4878,6 +4880,7 @@ function applyDeskMetrics(){
 function clampAllWindows(){
   if(typeof desk==='undefined'||!desk) return;
   if(callaoPendiente) openCallaoCityLights();
+  if(palacioPrensaPendiente) openPalacioPrensa4D();
   qsa('#desk > .win, #desk > .skin').forEach(function(el){
     if(!el||el.style.display==='none') return;
     if(el.classList.contains('max')){
@@ -4892,7 +4895,7 @@ function clampAllWindows(){
     }
     var w=el.offsetWidth||parseInt(el.style.width,10)||0;
     var h=el.offsetHeight||parseInt(el.style.height,10)||0;
-    if(el.id==='callaocitylights'){
+    if(el.id==='callaocitylights'||el.id==='palacioprensa4d'){
       if(DESK_W<240||DESK_H<180) return;
       if(w<160||h<100){
         w=Math.min(DESK_W-8,804); h=Math.min(DESK_H-8,604);
@@ -7474,6 +7477,7 @@ function openApp(id){
     case 'director': openAdmiraDirector(); break;
     case 'teamadmirer': openTeamAdmirer(); break;
     case 'callaocitylights': openCallaoCityLights(); break;
+    case 'palacioprensa4d': openPalacioPrensa4D(); break;
     case 'demo-pan': openDemoPan(); break;
   }
 }
@@ -7553,6 +7557,7 @@ function dispatchRun(r){
   if(r.action==='demo'){ launchDemo(); return; }
   if(r.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(r.action==='demo-callao'){ openCallaoCityLights(); return; }
+  if(r.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
   if(r.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(r.action==='streamdeck'){ openSdTwin({limpio:true}); return; }
   if(r.action==='omarchy-vivo'){ return window.Win95OmarchyVivo?window.Win95OmarchyVivo.abrir():{ok:false,message:'Omarchy en vivo no está disponible.'}; }
@@ -15949,6 +15954,11 @@ function openCallaoCityLights(){
   callaoPendiente=DESK_W<240||DESK_H<180;
   if(!callaoPendiente) window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H);
 }
+var palacioPrensaPendiente=false;
+function openPalacioPrensa4D(){
+  palacioPrensaPendiente=DESK_W<240||DESK_H<180;
+  if(!palacioPrensaPendiente) window.Win95Apps.palacioPrensa4D(enVentana,DESK_W,DESK_H);
+}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
@@ -15961,6 +15971,7 @@ function openStartDemo(d){
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-callao'){ openCallaoCityLights(); return; }
+  if(d.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
   if(d.id==='contenido-autonomo'){ openModoSupervision(); return; }   // Carlos 16-dic-2026 12:41: ventana propia con su marco, no Netscape a pantalla completa
   if(!d.url) return;
@@ -21527,7 +21538,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -21837,7 +21848,7 @@ window.__win95WM={
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
 <script src="/assets/win95-omarchy-vivo.js?v=20261215-omv" defer></script><!-- 15-dic: Omarchy real por streaming (noVNC → /api/win95/omarchy) -->
 <script type="module">
-  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261220-teamadmirer';
+  import * as Win95Experto from '/win95-experto-lib.mjs?v=20261221-prensa4d';
   import * as Win95DeskLayout from '/win95-desk-layout-lib.mjs?v=20261218-protector-config';
   import * as Win95NetscapeEmbed from '/win95-netscape-embed-lib.mjs?v=20261128-buscar';
   // matrix = tema Win95 Matrix (sin píldoras). deus/deux = píldoras. ?tema=matrix&pildora=roja = visión directa.
@@ -21927,7 +21938,7 @@ window.__win95WM={
   import * as Win95ElementosOrg from '/assets/xpaceos/win95-elementos-org-lib.mjs?v=20261220-ctx-mover';
 window.Win95ElementosOrg = Win95ElementosOrg;
 window.dispatchEvent(new Event('win95-elementos-org-ready'));
-import * as Win95Demos from '/win95-demos-lib.mjs?v=20261218-pan04';
+import * as Win95Demos from '/win95-demos-lib.mjs?v=20261221-prensa4d';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

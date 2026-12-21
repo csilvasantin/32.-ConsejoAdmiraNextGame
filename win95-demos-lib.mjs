@@ -114,6 +114,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-callao',
     ico: 'callaocitylights',
   }),
+  // Carlos 21-dic-2026: demo independiente de Palacio de la Prensa, sin renombrar Callao.
+  Object.freeze({
+    id: 'palacioprensa4d',
+    label: 'PalacioPrensa4D',
+    url: 'https://admira.tv/adcelerate/callao/?demo=palacioprensa4d',
+    action: 'demo-palacioprensa4d',
+    ico: 'callaocitylights',
+  }),
   // Carlos 16-dic-2026 (t1334u): demo sin intervención humana: elige piezas, las manda a las verticales del 01 y del 05
   // por la cola del Stream Deck y lo comprueba con los ojos remotos del AdmiraNeXT01 (win95-contenido-autonomo-lib.mjs).
   Object.freeze({
@@ -180,6 +188,7 @@ const ALIAS_DEMO = Object.freeze({
   'tienda-stranger-things': ['tienda virtual stranger things', 'tienda stranger things', 'stranger things', 'tienda virtual'],
   'xtore-segmentado': ['zapatillas', 'xtore'],
   callaocitylights: ['callao', 'callao city lights', 'plaza del callao'],
+  palacioprensa4d: ['palacio prensa 4d', 'palacio de la prensa', 'palacio prensa'],
   matrix: ['matrix'],
   hackeo: ['hackeo', 'hacker'],
   ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],

@@ -42,7 +42,8 @@
 #callaocitylights .cc-tag.cc-tag-on{background:#8effff;color:#000080;font-weight:bold}
 #callaocitylights .cc-launch{padding:2px}
 #callaocitylights .cc-launch strong{margin-right:auto}
-#callaocitylights .cc-launch a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px;height:27px;font-weight:bold;padding:0 8px;white-space:nowrap}
+#callaocitylights .cc-launch a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px;height:27px;font-weight:bold;padding:0 6px;white-space:nowrap;flex:1 1 auto}
+#callaocitylights .cc-launch strong{flex-basis:100%}
 #callaocitylights .cc-meta{justify-content:space-between;padding:1px 2px;font-size:11px;color:#222}
 #callaocitylights .cc-keys{line-height:16px}
 #callaocitylights .cc-keys kbd{

@@ -91,12 +91,21 @@ export const BLOQUES_EN = Object.freeze({
     escenario: { titulo: 'Tokenised · figures on the Mac 1984', texto: 'I am Steve Jobs. From the 2024 accounts (EBITDA of 96.9 million euros): base scenario 107.5 (+10.6), conservative 100.1 (+3.2) and ambitious 119.3 (+22.4). All of them are hypotheses.' },
     decisiones: { titulo: 'Decisions · to decide together', texto: 'I am Walt Disney and I close from the Council Room. Three decisions open the pilot: who owns the passport, how brands come in, and the scheme. Thank you.' },
   }),
+  alsea: Object.freeze({
+    'intro-reto': { titulo: 'Act 1 · From isolated screens to a living space', texto: 'I am Walt Disney. An Alsea coffee shop stops being a set of static screens when it is governed as a single organism. With XpaceOS, the Silicon Council and our live tools, every light and every screen tell the same story.' },
+    'intro-piloto': { titulo: 'Act 1 · Flagship pilot alsea-sbux-021', texto: 'I am Jony Ive. We start from a real space: Paseo de Gràcia 103 in Barcelona, under the neutral demonstration identity COFFEE & ROASTERY · ALSEA DEMO to respect Alsea brand authorisation until validated.' },
+    'nudo-skus': { titulo: 'Act 2 · Hyperreal PBR twin: 223 SKUs across 7 zones', texto: 'I am John Lasseter. The Hyperreal PBR digital twin brings together 223 clickable SKUs across seven zones: retail shelving with 136, pastry showcase with 28, espresso bar with 20, checkout with 12, six menu boards, seating with 14 and the facade with a 55-inch showcase and IP65 outdoor totem.' },
+    'nudo-sync': { titulo: 'Act 2 · 8/8 SYNC across three dayparts and Guided Tour', texto: 'I am Steve Wozniak. All eight digital screens switch in unison across Morning, Afternoon and Campaign, paired with interpolated 3D lighting and an automatic three-act, seven-stop Guided Tour.' },
+    'desenlace-escala': { titulo: 'Act 3 · Scaling to the 10-store Alsea Mexico circuit', texto: 'I am Steve Jobs. This same twin and its centralised governance from admira.app scale from Paseo de Gràcia 103 to the ten-store circuit in Mexico — from Tijuana and Monterrey to Mexico City, Guadalajara, Mérida and Cancún — and across the rest of Alsea.' },
+    'desenlace-decisiones': { titulo: 'Act 3 · Three decisions to move forward together', texto: 'I am Walt Disney and I close with three concrete decisions: validating official brand assets, defining real business campaigns and dayparts for the eight screens, and selecting the first live pilot store with the rollout schedule.' },
+  }),
 });
 
 export const PRESENTACIONES_EN = Object.freeze({
   admiranext: Object.freeze({ titulo: 'AdmiraNeXT · the five legs, the twins and the Admiritos', franja: '9:00–10:00' }),
   portaventuranext: Object.freeze({ titulo: 'PortAventuraNeXT · NetflixVentura, investor presentation in three acts', franja: '0:00–15:00 · Friday 18 Dec 2026' }),
   portaventuranextsala: Object.freeze({ titulo: 'PortAventuraNeXT · Council Room (Macintosh 1984 · 15 min)', franja: '0:00–15:00 · Council Room + Mac 1984' }),
+  alsea: Object.freeze({ titulo: 'Alsea · Hyperreal PBR 3D Coffee Shop in three acts', franja: '0:00–15:00 · 3 acts (Intro, Nudo, Desenlace)' }),
 });
 
 export const ETIQUETAS_EN = Object.freeze({
@@ -298,12 +307,21 @@ export const BLOQUES_CA = Object.freeze({
     escenario: { titulo: 'Tokenitzada · xifres al Mac 1984', texto: 'Soc el Steve Jobs. Des dels comptes de 2024 (EBITDA de 96,9 milions d’euros): escenari base 107,5 (+10,6), conservador 100,1 (+3,2) i ambiciós 119,3 (+22,4). Tot són hipòtesis.' },
     decisiones: { titulo: 'Decisions · per decidir junts', texto: 'Soc el Walt Disney i tanco des de la Sala del consell. Tres decisions obren el pilot: el propietari del passaport, l’entrada de marques i l’esquema. Gràcies.' },
   }),
+  alsea: Object.freeze({
+    'intro-reto': { titulo: 'Acte 1 · De pantalles aïllades a un espai viu', texto: 'Soc el Walt Disney. Una cafeteria d’Alsea deixa de ser un conjunt de pantalles estàtiques quan es governa com un sol organisme. Amb XpaceOS, el Consell de Silici i les nostres eines en viu, cada llum i cada pantalla expliquen la mateixa història.' },
+    'intro-piloto': { titulo: 'Acte 1 · Pilot insígnia alsea-sbux-021', texto: 'Soc el Jony Ive. Partim d’un espai real: Passeig de Gràcia 103 a Barcelona, amb la identitat neutra COFFEE & ROASTERY · ALSEA DEMO per respectar l’autorització oficial de marca d’Alsea fins a la seva validació.' },
+    'nudo-skus': { titulo: 'Acte 2 · Bessó Hiperreal PBR: 223 SKUs en 7 zones', texto: 'Soc el John Lasseter. El bessó digital Hiperreal PBR reuneix 223 SKUs clicables en set zones: prestatgeria retail amb 136, vitrina de pastisseria amb 28, barra espresso amb 20, caixa amb 12, sis menú boards, sala amb 14 i façana amb aparador de 55 polzades i tòtem exterior IP65.' },
+    'nudo-sync': { titulo: 'Acte 2 · 8/8 SYNC en tres franges i Visita Guiada', texto: 'Soc el Steve Wozniak. Les vuit pantalles digitals canvien a l’uníson entre Matí, Tarda i Campanya, acompanyades d’il·luminació 3D interpolada i una Visita Guiada automàtica de tres actes i set parades.' },
+    'desenlace-escala': { titulo: 'Acte 3 · Escalat al circuit de 10 botigues Alsea Mèxic', texto: 'Soc el Steve Jobs. Aquest mateix bessó i el seu govern centralitzat des d’admira.app escalen de Passeig de Gràcia 103 al circuit de deu botigues a Mèxic —de Tijuana i Monterrey a Ciutat de Mèxic, Guadalajara, Mèrida i Cancún— i a la resta del parc d’Alsea.' },
+    'desenlace-decisiones': { titulo: 'Acte 3 · Tres decisions per avançar junts', texto: 'Soc el Walt Disney i tanco amb tres decisions concretes: validar els actius oficials de marca, definir les campanyes i franges reals per a les vuit pantalles, i triar la primera botiga pilot amb el calendari de desplegament.' },
+  }),
 });
 
 export const PRESENTACIONES_CA = Object.freeze({
   admiranext: Object.freeze({ titulo: 'AdmiraNeXT · les cinc potes, els bessons i els Admiritos', franja: '9:00–10:00' }),
   portaventuranext: Object.freeze({ titulo: 'PortAventuraNeXT · NetflixVentura, presentació a inversors en tres actes', franja: '0:00–15:00 · divendres 18-des-2026' }),
   portaventuranextsala: Object.freeze({ titulo: 'PortAventuraNeXT · Sala del consell (Macintosh 1984 · 15 min)', franja: '0:00–15:00 · Sala del consell + Mac 1984' }),
+  alsea: Object.freeze({ titulo: 'Alsea · Cafeteria 3D Hiperreal PBR en tres actes', franja: '0:00–15:00 · 3 actes (Intro, Nus, Desenllaç)' }),
 });
 
 export const ETIQUETAS_CA = Object.freeze({

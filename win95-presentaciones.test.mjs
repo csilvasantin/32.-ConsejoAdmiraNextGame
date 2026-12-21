@@ -91,7 +91,7 @@ test('controles Pausa / Anterior / Siguiente / Salir, hora de inicio y voz valid
 
 // Carlos 17-dic-2026 (t1346u): «siempre deja las presentaciones en su sitio dentro de win95 de admira.live».
 test('Presentaciones tiene AdmiraNeXT y PortAventuraNeXT, en ese orden', () => {
-  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT', 'PortAventuraNeXT · Sala del consejo']);
+  assert.deepEqual(listPresentaciones().map((p) => p.label), ['AdmiraNeXT', 'PortAventuraNeXT', 'PortAventuraNeXT · Sala del consejo', 'Alsea · Cafetería 3D (3 actos)']);
   const pan = listPresentaciones().find((p) => p.id === 'portaventuranext');
   assert.equal(pan.ico, 'demoPan');
   assert.equal(pan.bloques, 16);

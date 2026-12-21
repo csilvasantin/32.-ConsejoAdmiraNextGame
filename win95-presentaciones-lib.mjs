@@ -64,6 +64,9 @@ export const URL_PRESENTACION_PAN_SALA_EN = '/pan/presentation/sala/?demo=15';
 const vps = (t0, img, etiqueta) => v('/pan/presentacion/sala/?demo=15&t0=' + t0, BASE_CAPTURAS + 'portaventuranext-sala/' + img + '.jpg', etiqueta, true);
 /* Web interactiva real vía proxy autenticado same-origin /pan/* (Carlos, 18-dic-2026: «la presentación tiene que ser interactiva como si abriese la pagina web que hemos creado»); la captura queda solo como póster mientras carga. */
 const vp = (cap, etiqueta) => v('/pan/presentacion/#' + cap, BASE_CAPTURAS + 'portaventuranext/' + cap + '.jpg', 'Presentación · ' + etiqueta, true);
+export const URL_PRESENTACION_ALSEA = 'https://www.admiranext.com/presentaciones/alsea-cafeteria-3d-3actos/presentacion';
+export const URL_GEMELO_ALSEA = 'https://www.admira.store/admira-xp/previews/cafeteria-starbucks/';
+const va = (url, img, etiqueta, vivo) => v(url, BASE_CAPTURAS + 'alsea-cafeteria/' + img + '.jpg', etiqueta, vivo);
 
 export const PRESENTACIONES = Object.freeze([
   Object.freeze({
@@ -323,6 +326,52 @@ export const PRESENTACIONES = Object.freeze([
         id: 'decisiones', inicio: '13:30', fin: '15:00', acto: 'Desenlace', titulo: 'Decisiones · para decidir juntos', consejero: 'Walt Disney',
         vistas: Object.freeze([vps('13:30', 'escenario', 'Mac 1984 · Decisiones')]),
         texto: 'Soy Walt Disney y cierro desde la Sala del consejo. Tres decisiones abren el piloto: el dueño del pasaporte, la entrada de marcas y el esquema. Gracias.',
+      }),
+    ]),
+  }),
+  // Presentación en 3 actos de la cafetería 3D Hiperreal PBR para Alsea (21-dic-2026).
+  // Identidad neutra COFFEE & ROASTERY · ALSEA DEMO, cero logos de Starbucks y cero precios inventados.
+  Object.freeze({
+    id: 'alsea',
+    label: 'Alsea · Cafetería 3D (3 actos)',
+    ico: 'demoAdmira',
+    marca: 'admiranext',
+    titulo: 'Alsea · Cafetería 3D Hiperreal PBR en tres actos',
+    franja: '0:00–15:00 · 3 actos (Intro, Nudo, Desenlace)',
+    enlaces: Object.freeze([
+      Object.freeze({ etiqueta: 'Sala web AdmiraNeXT · Alsea (3 actos)', url: URL_PRESENTACION_ALSEA }),
+      Object.freeze({ etiqueta: 'Gemelo 3D abierto · Visita Guiada', url: URL_GEMELO_ALSEA }),
+    ]),
+    bloques: Object.freeze([
+      Object.freeze({
+        id: 'intro-reto', inicio: '0:00', fin: '2:30', acto: 'Intro', titulo: 'Acto 1 · De pantallas aisladas a un espacio vivo', consejero: 'Walt Disney',
+        vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'intro', 'Alsea · Gemelo 3D en vivo', true)]),
+        texto: 'Soy Walt Disney. Una cafetería de Alsea deja de ser un conjunto de pantallas estáticas aisladas cuando pasa a gobernarse como un solo organismo. Con XpaceOS, el Consejo de Silicio y nuestras herramientas en vivo, cada luz y cada pantalla cuentan la misma historia.',
+      }),
+      Object.freeze({
+        id: 'intro-piloto', inicio: '2:30', fin: '5:00', acto: 'Intro', titulo: 'Acto 1 · Piloto insignia alsea-sbux-021', consejero: 'Jony Ive',
+        vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'intro', 'Sala AdmiraNeXT · Piloto alsea-sbux-021', false)]),
+        texto: 'Soy Jony Ive. Partimos de un espacio real: Paseo de Gràcia 103 en Barcelona, bajo identidad neutra COFFEE & ROASTERY · ALSEA DEMO para respetar la autorización oficial de marca de Alsea hasta su validación.',
+      }),
+      Object.freeze({
+        id: 'nudo-skus', inicio: '5:00', fin: '8:00', acto: 'Nudo', titulo: 'Acto 2 · Gemelo Hiperreal PBR: 223 SKUs en 7 zonas', consejero: 'John Lasseter',
+        vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'vitrina', 'Gemelo 3D · 223 SKUs clicables', true)]),
+        texto: 'Soy John Lasseter. El gemelo digital Hiperreal PBR reúne 223 SKUs clicables en siete zonas: estantería retail con 136, vitrina de pastelería con 28, barra espresso con 20, caja con 12, seis menú boards, sala con 14 y fachada con escaparate de 55 pulgadas y tótem exterior IP65.',
+      }),
+      Object.freeze({
+        id: 'nudo-sync', inicio: '8:00', fin: '10:30', acto: 'Nudo', titulo: 'Acto 2 · 8/8 SYNC en tres franjas y Visita Guiada', consejero: 'Steve Wozniak',
+        vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'campana', 'Gemelo 3D · 8/8 SYNC Campaña', true)]),
+        texto: 'Soy Steve Wozniak. Las ocho pantallas digitales cambian al unísono entre Mañana, Tarde y Campaña, acompañadas de iluminación 3D interpolada y una Visita Guiada automática de tres actos y siete paradas.',
+      }),
+      Object.freeze({
+        id: 'desenlace-escala', inicio: '10:30', fin: '13:00', acto: 'Desenlace', titulo: 'Acto 3 · Escalado al circuito de 10 tiendas Alsea México', consejero: 'Steve Jobs',
+        vistas: Object.freeze([va(URL_GEMELO_ALSEA, 'sala', 'Gemelo 3D · Escalado y gobierno', true)]),
+        texto: 'Soy Steve Jobs. Este mismo gemelo y su gobierno centralizado desde admira.app escalan del piloto de Paseo de Gràcia 103 al circuito de diez tiendas en México —de Tijuana y Monterrey a Ciudad de México, Guadalajara, Mérida y Cancún— y al resto del parque de Alsea.',
+      }),
+      Object.freeze({
+        id: 'desenlace-decisiones', inicio: '13:00', fin: '15:00', acto: 'Desenlace', titulo: 'Acto 3 · Tres decisiones para avanzar juntos', consejero: 'Walt Disney',
+        vistas: Object.freeze([va(URL_PRESENTACION_ALSEA, 'sala', 'Sala AdmiraNeXT · Decisiones', false)]),
+        texto: 'Soy Walt Disney y cierro con tres decisiones concretas: validar los activos oficiales de marca, definir las campañas y franjas reales para las ocho pantallas, y elegir la primera tienda piloto con calendario al circuito de diez tiendas.',
       }),
     ]),
   }),

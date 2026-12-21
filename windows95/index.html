@@ -18075,7 +18075,8 @@ function prEsRecargaNavegador(){
   return false;
 }
 function closePresentacion(){
-  prParar(); PR.tok++; PR.p=null; PR.pausado=false; prSincroParar(false); prLimpiarUrlPresentacion();
+  var estabaAbierta=!!PR.p;
+  prParar(); PR.tok++; PR.p=null; PR.pausado=false; prSincroParar(false); if(estabaAbierta) prLimpiarUrlPresentacion();
   var w=qs('#presw'); if(!w) return;
   var f=qs('#prIframe'); if(f){ f.removeAttribute('data-src'); f.src='about:blank'; }
   w.style.display='none'; removeTask('presw');

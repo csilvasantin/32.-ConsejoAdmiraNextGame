@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 14); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
+  assert.equal(list.length, 15); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -92,8 +92,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 14);
-  assert.equal(DEMOS.length, 14);
+  assert.equal(listDemos().length, 15);
+  assert.equal(DEMOS.length, 15);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -108,7 +108,9 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.match(html, /function startDemoMatrix\(/);
   assert.match(html, /action==='demo-matrix'/);
   assert.match(html, /action==='demo-hackeo'/);
-  assert.match(html, /function showDemosSub\(anchor\)\{[\s\S]{0,900}startDemoShortcuts\(/);
+  const demosStart=html.indexOf('function showDemosSub(anchor){');
+  const demosMenu=html.slice(demosStart,html.indexOf('\nfunction ',demosStart+1));
+  assert.match(demosMenu,/startDemoShortcuts\(/);
   assert.match(html, /data-shortcut/);
   assert.match(html, /lnk-arr/);
   assert.doesNotMatch(html, /function startRecentDocs\(/);
@@ -117,8 +119,8 @@ test("Inicio > Documentos usa la lista de demos, no los .txt recientes", () => {
   assert.ok(docsBranch, "rama docs de fillStartSub");
   assert.doesNotMatch(docsBranch[0], /startRecentDocs/);
   assert.doesNotMatch(docsBranch[0], /openDoc\(/);
-  assert.match(docsBranch[0], /item\('folder','Demos'/);
-  assert.match(docsBranch[0], /showDemosSub\(carpD\)/);
+  assert.match(docsBranch[0], /label:'Demos'[^}]*openSub:showDemosSub/);
+  assert.match(docsBranch[0], /d\.openSub\(carp\)/);
   assert.doesNotMatch(docsBranch[0], /demos\.forEach/); // las demos ya no van sueltas (t1335u)
   assert.doesNotMatch(docsBranch[0], /Léeme\.txt/);
   assert.doesNotMatch(docsBranch[0], /Para las Leyendas/);

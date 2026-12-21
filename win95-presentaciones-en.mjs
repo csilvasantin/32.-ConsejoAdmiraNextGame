@@ -99,6 +99,14 @@ export const BLOQUES_EN = Object.freeze({
     'desenlace-escala': { titulo: 'Act 3 · Scaling to the 10-store Alsea Mexico circuit', texto: 'I am Steve Jobs. From admira.app we scale the pilot, with centralised governance, to the ten-store Alsea Mexico circuit and the rest of the estate.' },
     'desenlace-decisiones': { titulo: 'Act 3 · Three decisions to move forward together', texto: 'I am Walt Disney. We close with three decisions: official brand assets, daypart campaigns on the eight screens and the first pilot store.' },
   }),
+  callao: Object.freeze({
+    'callao-intro-mente': { titulo: 'Act 1 · Spain’s most viewed square deserves fresh minds', texto: 'I am Walt Disney. Gustavo, on 4 December you told us: "I need help, I need support and I need fresh minds". We bring four concrete answers: technical support on smooth special actions, clear scope coverage, unified certification per client, campaign, dates and screen without crossing Scala with another tool, and this live demo built on XpaceOS, the Council on key H and our 3D twin.' },
+    'callao-intro-mapa': { titulo: 'Act 1 · Strategic map: ECI is already ours; next Prensa & FNAC', texto: 'I am Steve Jobs. El Corte Inglés (#CallaoECI) is already ours and operated by Admira. Our goal with Gustavo Cantatore, Aroa González and Agustín Latienda is to bring Palacio de la Prensa and FNAC Callao 5 onto the same operating system, opening the path to Total Dominance of the square including Cines Callao.' },
+    'callao-nudo-prensa': { titulo: 'Act 2 · Palacio de la Prensa: 74 m², 4096×2160 and 5 surfaces', texto: 'I am Jony Ive. Palacio de la Prensa on Gran Vía spans 74 square metres at 3.9 mm pitch on a 4096 by 2160 canvas across five seamless surfaces: Frontal 4096×512, Left Up 1024×512, Right Up 1024×512, Left Down 1024×768 and Right Down 1024×768, supporting MP4 H.264 10 Mb/s, JPEG RGB and HTML with rotation, schedule and weather variables.' },
+    'callao-nudo-fnac': { titulo: 'Act 2 · FNAC Callao 5: frame-accurate 120 s cycle + Hivestack/Broadsign', texto: 'I am Steve Wozniak. On FNAC Callao 5 —1008 by 4156 pixels, 6 mm pitch, MP4 H.264 20 Mb/s— we lock the 120-second cycle to the frame: 100 seconds of top advertising with two 9:16 programmatic frames (1008×1792) and four 25-second City Council slots below (1008×1780), closing with 20 seconds of full-screen anamorphic 3D with zero drift, integrated with Hivestack and Broadsign versus seventy per cent manual today.' },
+    'callao-nudo-infra': { titulo: 'Act 2 · Real infrastructure, DataMiner and Unreal Engine 5.7', texto: 'I am Jensen Huang. We run primary local management with Windows VM backup, dedicated fibre tunnel, DataMiner alarms, camera verification and black JPEG off-air. Below you can launch Palacio de la Prensa, FNAC, live MP4 video and the interactive web viewer directly.' },
+    'callao-desenlace-dominio': { titulo: 'Act 3 · Total Dominance of 9 screens and 3 risk-free steps', texto: 'I am Walt Disney. We close with Total Dominance of Callao’s nine screens from one brain and a transparent test plan: Windows player specs, HTML smoothness above 4000 px, streaming and games, zero-frame sync on FNAC and grouped certification. Three steps for tomorrow: share player specs and mockup assets, run the live FNAC 120 s plus Palacio 5-piece test, and close a clear-scope proposal.' },
+  }),
 });
 
 export const PRESENTACIONES_EN = Object.freeze({
@@ -106,6 +114,7 @@ export const PRESENTACIONES_EN = Object.freeze({
   portaventuranext: Object.freeze({ titulo: 'PortAventuraNeXT · NetflixVentura, investor presentation in three acts', franja: '0:00–15:00 · Friday 18 Dec 2026' }),
   portaventuranextsala: Object.freeze({ titulo: 'PortAventuraNeXT · Council Room (Macintosh 1984 · 15 min)', franja: '0:00–15:00 · Council Room + Mac 1984' }),
   alsea: Object.freeze({ titulo: 'Alsea · Hyperreal PBR 3D Coffee Shop in three acts', franja: '0:00–15:00 · 3 acts (Intro, Nudo, Desenlace)' }),
+  callao: Object.freeze({ titulo: 'Callao Project · Palacio de la Prensa, FNAC & Total Dominance (3 acts)', franja: '0:00–15:00 · Tue 22 Dec 2026 · 10:30 CET · 3 acts' }),
 });
 
 export const ETIQUETAS_EN = Object.freeze({
@@ -315,6 +324,14 @@ export const BLOQUES_CA = Object.freeze({
     'desenlace-escala': { titulo: 'Acte 3 · Escalat al circuit de 10 botigues Alsea Mèxic', texto: 'Soc el Steve Jobs. Des d\'admira.app escalem el pilot, amb govern centralitzat, al circuit de deu botigues d\'Alsea Mèxic i a la resta del parc.' },
     'desenlace-decisiones': { titulo: 'Acte 3 · Tres decisions per avançar junts', texto: 'Soc el Walt Disney. Tanquem amb tres decisions: actius oficials de marca, campanyes per franja a les vuit pantalles i la primera botiga pilot.' },
   }),
+  callao: Object.freeze({
+    'callao-intro-mente': { titulo: 'Acte 1 · La plaça més vista d’Espanya mereix ment fresca', texto: 'Soc el Walt Disney. Gustavo, el 4 de desembre ens vas dir: «Necessito ajuda, necessito suport i necessito ment fresca». Portem quatre respostes concretes: suport tècnic en accions especials fluides, cobertura clara, certificació unificada per client, campanya, dates i pantalla sense creuar Scala amb una altra eina, i aquesta demo des de zero amb XpaceOS, el Consell a la tecla H i el nostre bessó 3D.' },
+    'callao-intro-mapa': { titulo: 'Acte 1 · Mapa estratègic: ECI ja és nostra; objectiu Prensa i FNAC', texto: 'Soc el Steve Jobs. El Corte Inglés (#CallaoECI) ja és nostra i l’operem amb Admira. L’objectiu amb Gustavo Cantatore, Aroa González i Agustín Latienda és incorporar Palacio de la Prensa i FNAC Callao 5, obrint el camí al Domini Total de la plaça incloent Cines Callao.' },
+    'callao-nudo-prensa': { titulo: 'Acte 2 · Palacio de la Prensa: 74 m², 4096×2160 i 5 superfícies', texto: 'Soc el Jony Ive. Palacio de la Prensa a Gran Via suma 74 metres quadrats en pitch 3,9 mm sobre un llenç de 4096 per 2160 píxels amb cinc superfícies sense costura: Frontal 4096×512, Left Up 1024×512, Right Up 1024×512, Left Down 1024×768 i Right Down 1024×768, en MP4 H.264 a 10 Mb/s, JPEG RGB i HTML amb variables.' },
+    'callao-nudo-fnac': { titulo: 'Acte 2 · FNAC Callao 5: cicle 120 s al fotograma + Hivestack/Broadsign', texto: 'Soc el Steve Wozniak. A FNAC Callao 5 —1008 per 4156 píxels, pitch 6 mm, MP4 H.264 a 20 Mb/s— resolem el cicle de 120 segons al fotograma: 100 segons de publicitat a dalt amb dos marcs programàtics 9:16 (1008×1792) i Ajuntament a baix (4×25 s, 1008×1780), tancant amb 20 segons de trampantojo a pantalla completa sense desfasament, integrat amb Hivestack i Broadsign.' },
+    'callao-nudo-infra': { titulo: 'Acte 2 · Infraestructura real, DataMiner i Unreal Engine 5.7', texto: 'Soc el Jensen Huang. Operem amb gestió local principal i còpia en màquines virtuals Windows, túnel de fibra dedicat, alarmes DataMiner, comprovació per càmeres i JPEG negre fora d’emissió. A baix teniu accés directe a Unreal 5.7 i al visor web interactiu.' },
+    'callao-desenlace-dominio': { titulo: 'Acte 3 · Domini Total de les 9 pantalles i 3 passos sense risc', texto: 'Soc el Walt Disney. Tanquem amb el Domini Total de les nou pantalles de Callao des d’un sol cervell i un pla de proves transparent: fitxes de reproductors Windows, fluïdesa HTML per sobre de 4000 píxels, streaming i jocs, zero fotogrames a FNAC i certificació agrupada. Tres passos per decidir demà: compartir fitxes i maqueta, prova real FNAC 120 s més Palacio 5 peces, i proposta tancada.' },
+  }),
 });
 
 export const PRESENTACIONES_CA = Object.freeze({
@@ -322,6 +339,7 @@ export const PRESENTACIONES_CA = Object.freeze({
   portaventuranext: Object.freeze({ titulo: 'PortAventuraNeXT · NetflixVentura, presentació a inversors en tres actes', franja: '0:00–15:00 · divendres 18-des-2026' }),
   portaventuranextsala: Object.freeze({ titulo: 'PortAventuraNeXT · Sala del consell (Macintosh 1984 · 15 min)', franja: '0:00–15:00 · Sala del consell + Mac 1984' }),
   alsea: Object.freeze({ titulo: 'Alsea · Cafeteria 3D Hiperreal PBR en tres actes', franja: '0:00–15:00 · 3 actes (Intro, Nus, Desenllaç)' }),
+  callao: Object.freeze({ titulo: 'Projecte Callao · Palacio de la Prensa, FNAC i Domini Total (3 actes)', franja: '0:00–15:00 · Dimarts 22-des-2026 · 10:30 CET · 3 actes' }),
 });
 
 export const ETIQUETAS_CA = Object.freeze({

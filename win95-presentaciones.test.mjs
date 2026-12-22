@@ -144,7 +144,7 @@ test('la ventana pinta los enlaces de la presentación y su icono', () => {
   assert.match(html, /prPintarEnlaces\(p\);/);
   assert.match(html, /openStartDemo\(d\);/);
   assert.match(html, /tbIco\.setAttribute\('data-ico',ic\)/);
-  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261221-callao-h/);
+  assert.match(html, /win95-presentaciones-lib\.mjs\?v=20261222-dobleclic-fs/);
 });
 
 test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:00, capturas reales y enlaces ES/EN', () => {
@@ -164,7 +164,7 @@ test('PortAventuraNeXT · Sala del consejo (Mac 1984): en Presentaciones con 15:
   assert.deepEqual(p.enlaces.map((e) => e.url), [URL_PRESENTACION_PAN_SALA, URL_PRESENTACION_PAN_SALA_EN, URL_PRESENTACION_PAN]);
 });
 
-import { accionTeclaPresentacion } from './win95-presentacion-paneles-lib.mjs';
+import { accionTeclaPresentacion, accionTeclaConsejeroFs } from './win95-presentacion-paneles-lib.mjs';
 
 test('teclas de la presentación: Espacio pausa/sigue, flecha derecha siguiente, flecha izquierda anterior', () => {
   assert.equal(accionTeclaPresentacion({ code: 'Space', key: ' ' }), 'pausa');
@@ -463,4 +463,55 @@ test('Proyecto Callao (p=callao): 3 actos, enlaces Unreal y selector de consejer
   assert.ok(html.includes('id="prConsejerosBtn"'));
   assert.ok(html.includes("a==='consejeros'"));
   assert.ok(!/gratis/i.test(JSON.stringify(p)));
+});
+
+test('Doble clic en retrato -> consejero a pantalla completa: teclas H, Esc, Espacio y flechas (pt561u)', () => {
+  assert.equal(accionTeclaConsejeroFs({ key: 'h' }), 'menu');
+  assert.equal(accionTeclaConsejeroFs({ key: 'H' }), 'menu');
+  assert.equal(accionTeclaConsejeroFs({ code: 'KeyH' }), 'menu');
+  assert.equal(accionTeclaConsejeroFs({ key: 'Escape' }), 'volver');
+  assert.equal(accionTeclaConsejeroFs({ key: ' ' }), 'pausa');
+  assert.equal(accionTeclaConsejeroFs({ key: 'ArrowRight' }), 'siguiente');
+  assert.equal(accionTeclaConsejeroFs({ key: 'ArrowLeft' }), 'anterior');
+  assert.equal(accionTeclaConsejeroFs({ key: 'h', ctrlKey: true }), null);
+  assert.equal(accionTeclaConsejeroFs({ key: 'h', altKey: true }), null);
+  // Dentro de un input no secuestra H ni Espacio, pero Esc sigue saliendo
+  assert.equal(accionTeclaConsejeroFs({ key: 'h' }, { tagName: 'INPUT' }), null);
+  assert.equal(accionTeclaConsejeroFs({ key: ' ' }, { tagName: 'TEXTAREA' }), null);
+  assert.equal(accionTeclaConsejeroFs({ key: 'Escape' }, { tagName: 'INPUT' }), 'volver');
+});
+
+test('Doble clic en retrato -> pantalla completa con audio, labios, menú H y vuelta atrás en ES/CA/EN (pt561u)', () => {
+  for (const lang of ['es', 'ca', 'en']) {
+    const u = EN.ui(lang);
+    assert.ok(u.retratoDblT, lang + ' retratoDblT');
+    assert.ok(u.fsVolver, lang + ' fsVolver');
+    assert.ok(u.fsMenuH, lang + ' fsMenuH');
+    assert.ok(u.fsAyuda, lang + ' fsAyuda');
+    assert.ok(u.fsMenuTit, lang + ' fsMenuTit');
+    assert.ok(u.fsPreguntarBtn && u.fsDecirBtn, lang + ' fsPreguntarBtn/fsDecirBtn');
+  }
+  const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+  assert.match(html, /#presw \.pr-foto-caja\{[^}]*cursor:pointer/);
+  assert.match(html, /id="prFotoCaja"[^>]*role="button"/);
+  assert.match(html, /fc\.addEventListener\('dblclick',function\(ev\)\{[^}]*prAbrirConsejeroFullscreen\(\)/);
+  assert.match(html, /id="prConsFs"/);
+  assert.match(html, /id="prFsMenu"/);
+  assert.match(html, /id="prFsMenuVolver"/);
+  assert.match(html, /id="prFsCalidad"/);
+  assert.match(html, /id="prFsIdioma"/);
+  assert.match(html, /id="prFsForm"/);
+  assert.match(html, /function prAbrirConsejeroFullscreen\(/);
+  assert.match(html, /function prCerrarConsejeroFullscreen\(/);
+  assert.match(html, /function prFsToggleMenu\(/);
+  assert.match(html, /function prFsHablar\(/);
+  // Sin doble voz: pausa y detiene la presentación de fondo al entrar
+  assert.match(html, /PR\.pausado=true; prParar\(\); PR\.tok\+\+; prSincroParar\(false\);/);
+  // Regla estricta de género en voces + labios animados en pantalla completa
+  assert.match(html, /function prFsHablar\([\s\S]*?L\.vozPermitida\(persona,/);
+  assert.match(html, /function prFsLabios\([\s\S]*?A\.attach\(img,/);
+  // Foco inmediato para que H funcione a la primera + cierre limpio al salir de la presentación
+  assert.match(html, /fs\.focus\(\{preventScroll:true\}\)/);
+  assert.match(html, /if\(PRFS\.abierto\)\{[\s\S]*?accionTeclaConsejeroFs/);
+  assert.match(html, /function closePresentacion\(\)\{[\s\S]*?prCerrarConsejeroFullscreen\(\)/);
 });

@@ -370,3 +370,20 @@ export function accionTeclaPresentacion(e, foco) {
   if (e.key === 'ArrowLeft') return 'anterior';
   return null;
 }
+
+/** Teclas en el modo consejero a pantalla completa (Carlos, 22-dic-2026, pt561u):
+ * H abre/cierra el menú para interactuar o volver; Esc cierra el menú o vuelve a la presentación;
+ * Espacio repite/para el audio; ←/→ cambian de bloque. Nunca captura H/Espacio/flechas dentro de inputs. */
+export function accionTeclaConsejeroFs(e, foco) {
+  if (!e || e.ctrlKey || e.altKey || e.metaKey) return null;
+  if (e.key === 'Escape' || e.code === 'Escape') return 'volver';
+  if (e.shiftKey) return null;
+  const t = foco || null;
+  const tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return null;
+  if (e.key === 'h' || e.key === 'H' || e.code === 'KeyH') return 'menu';
+  if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar') return 'pausa';
+  if (e.key === 'ArrowRight') return 'siguiente';
+  if (e.key === 'ArrowLeft') return 'anterior';
+  return null;
+}

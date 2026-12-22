@@ -11,7 +11,7 @@
  * Sin IPs, MACs, llaves ni correos en las respuestas. Sin historial: cada fotograma pisa al anterior.
  */
 export const VERSION = '20261211-previo';
-export const PANTALLAS = Object.freeze(['01', '02', '03', '04', '05', '01V']);
+export const PANTALLAS = Object.freeze(['01', '02', '03', '04', '05', '01V', '05V']);
 export const ESTADOS = Object.freeze(['vivo', 'minimizado', 'sin_player', 'sin_captura']);
 export const MAX_CUERPO = 160000;      // JSON con el JPEG en base64 (un previo normal: 6–15 KB)
 export const NUBE = 'https://supercomputer.csilvasantin.workers.dev';

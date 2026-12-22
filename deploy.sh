@@ -79,6 +79,12 @@ CENSO
 # código de la propia web, como antes, y el despliegue sigue.
 # Nunca esperar credenciales (el Git Credential Manager de Windows puede colgar el deploy).
 # Si falla o supera 180s, el sitio se publica igual, sin corpus.
+# Carlos 22-dic-2026 (t567u): desde AdmiraNeXT03 (Git Bash) clonar los 14 repos desde cero tarda ~274 s y el
+# limite de 180 s lo mataba: se publicaba SIN corpus y el HACKEO salia «sin codigo disponible», 412 lineas y
+# sin niveles Go/Rust/ASM. Ahora: clones persistentes (solo fetch superficial en cada deploy) y limite de 600 s.
+export HACKEO_REPOS_DIR="${HACKEO_REPOS_DIR:-$HOME/.admira-hackeo-repos}"
+mkdir -p "$HACKEO_REPOS_DIR" 2>/dev/null || true
+ADMIRA_CORPUS_TIMEOUT="${ADMIRA_CORPUS_TIMEOUT:-600}"
 _corpus_ok=0
 export GIT_TERMINAL_PROMPT=0
 export GCM_INTERACTIVE=never
@@ -86,7 +92,7 @@ export GIT_ASKPASS=true
 if [ "${ADMIRA_REGENERAR_CORPUS:-1}" = "0" ]; then
   echo "  · regeneración opcional del corpus omitida; se usará el código de la web"
 elif command -v timeout >/dev/null 2>&1; then
-  if timeout --signal=KILL 180 python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then
+  if timeout --signal=KILL "$ADMIRA_CORPUS_TIMEOUT" python3 tools/hackeo-corpus.py "$TMP/control/hackeo-corpus"; then
     _corpus_ok=1
   fi
 else

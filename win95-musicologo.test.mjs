@@ -226,7 +226,7 @@ test("YouTube + Admira.Studio Importer: query limpia, embed seguro, handoff real
     { videoId: "K0HSD_i2DvA", title: "Duplicado" },
   ]);
   assert.equal(vids.length, 1);
-  assert.equal(vids[0].embedUrl, "https://www.youtube-nocookie.com/embed/K0HSD_i2DvA?rel=0&modestbranding=1&playsinline=1");
+  for (const p of ["autoplay=1", "mute=1", "controls=0", "iv_load_policy=3", "loop=1", "playlist=K0HSD_i2DvA"]) assert.ok(vids[0].embedUrl.includes(p), p);
   assert.match(vids[0].importerUrl, /^https:\/\/admira\.studio\/stock\.html\?importSource=chrome&importUrl=/);
 
   // pedidoMusicologo usa etiquetas cerradas ["win95", "musicologo"]
@@ -244,4 +244,7 @@ test("YouTube + Admira.Studio Importer: query limpia, embed seguro, handoff real
   assert.match(uiSrc, /\/api\/win95\/importar/);
   assert.match(uiSrc, /origen:\s*"musicologo"/);
   assert.match(ytApiSrc, /export async function onRequestGet/);
+  assert.match(uiSrc, /"allow", "autoplay; encrypted-media; picture-in-picture"/);
+  assert.match(uiSrc, /mus-vid-frame mus-cine/);
+  assert.doesNotMatch(uiSrc, /Pulsa ▶ en el vídeo/);
 });

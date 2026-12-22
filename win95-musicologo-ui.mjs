@@ -59,7 +59,9 @@ function crearEstilo() {
     "#asistMusicologo .mus-vid-nav{display:inline-flex;align-items:center;gap:3px;flex:none;font:10px Tahoma,sans-serif;color:#94a3b8}",
     "#asistMusicologo .mus-vid-nav .btn{padding:1px 5px;font:10px Tahoma,sans-serif;cursor:pointer}",
     "#asistMusicologo .mus-vid-frame{position:relative;width:100%;aspect-ratio:16/9;max-height:155px;background:#000;border:1px solid #334155;overflow:hidden;margin-bottom:5px}",
-    "#asistMusicologo .mus-vid-frame iframe{width:100%;height:100%;border:0;display:block}",
+    "#asistMusicologo .mus-vid-frame.mus-cine iframe{position:absolute;inset:-60px 0;width:100%;height:calc(100% + 120px);border:0;display:block;pointer-events:none}",
+    "#asistMusicologo .mus-vid-ctrl{display:flex;align-items:center;gap:6px;margin-bottom:5px;font:10px Tahoma,sans-serif;color:#94a3b8}",
+    "#asistMusicologo .mus-vid-ctrl .btn{padding:1px 6px;font:10px Tahoma,sans-serif;cursor:pointer}",
     "#asistMusicologo .mus-vid-sub{font:10px/1.35 Tahoma,sans-serif;color:#94a3b8;margin-bottom:6px}",
     "#asistMusicologo .mus-imp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-top:4px;border-top:1px dotted #1e293b}",
     "#asistMusicologo .mus-imp-btn{background:#4e9432;color:#fff;font:bold 11px Tahoma,sans-serif;padding:3px 8px;border:2px outset #8be263;cursor:pointer}",
@@ -240,20 +242,32 @@ export function mostrarMusicologo(opts = {}) {
     }
 
     const frameWrap = document.createElement("div");
-    frameWrap.className = "mus-vid-frame";
+    frameWrap.className = "mus-vid-frame mus-cine";
     const ifr = document.createElement("iframe");
     ifr.src = v.embedUrl;
     ifr.title = v.title || "Vídeo de YouTube";
-    ifr.setAttribute("allow", "encrypted-media; picture-in-picture; fullscreen");
+    ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
     ifr.setAttribute("allowfullscreen", "");
     ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    ifr.setAttribute("loading", "lazy");
     frameWrap.append(ifr);
 
     const sub = document.createElement("div");
     sub.className = "mus-vid-sub";
     const durTxt = v.duration > 0 ? " · " + formatearTiempo(v.duration) : "";
-    sub.textContent = (v.channel || "YouTube") + durTxt + " · Pulsa ▶ en el vídeo para verlo (sin pisar el audio de Winamp).";
+    sub.className = "mus-vid-ctrl";
+    let muted = true;
+    const btnMute = document.createElement("button");
+    btnMute.type = "button"; btnMute.className = "btn"; btnMute.id = "musVidMute";
+    btnMute.textContent = "🔇 Mute";
+    btnMute.title = "Por defecto en silencio: solo suena Winamp";
+    btnMute.onclick = () => {
+      muted = !muted;
+      try { ifr.contentWindow.postMessage(JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: [] }), "https://www.youtube-nocookie.com"); } catch {}
+      btnMute.textContent = muted ? "🔇 Mute" : "🔊 Sonido";
+    };
+    const info = document.createElement("span");
+    info.textContent = (v.channel || "YouTube") + durTxt;
+    sub.append(btnMute, info);
 
     // Barra real del Admira.Studio Importer
     const impBar = document.createElement("div");

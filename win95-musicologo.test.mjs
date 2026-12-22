@@ -14,7 +14,12 @@ import {
   esVozFemenina,
   actualizarHistorial,
   formatearTiempo,
+  construirQueryYoutube,
+  urlEmbedYoutube,
+  urlAdmiraStudioImporter,
+  normalizarVideosYoutube,
 } from "./win95-musicologo-lib.mjs";
+import { pedidoMusicologo, TAGS_MUSICOLOGO } from "./functions/api/win95/importar.js";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
 const win95Html = readFileSync(join(raiz, "windows95/index.html"), "utf8");
@@ -192,4 +197,51 @@ test("historial de sesión: deduplica pista consecutiva y mantiene orden más re
   assert.equal(h.length, 2);
   assert.equal(h[0].titulo, "Track B");
   assert.equal(formatearTiempo(185), "3:05");
+});
+
+test("YouTube + Admira.Studio Importer: query limpia, embed seguro, handoff real y pedidoMusicologo", () => {
+  assert.equal(construirQueryYoutube({ ok: false, motivo: "parado" }), "");
+  assert.equal(
+    construirQueryYoutube({ ok: true, titulo: "Around the World", artista: "Daft Punk" }),
+    "Daft Punk - Around the World official video"
+  );
+  assert.equal(
+    construirQueryYoutube({ ok: true, titulo: "Neon Horizon", artista: "Artista sin especificar" }),
+    "Neon Horizon official video"
+  );
+
+  // Embed sin autoplay y solo IDs de 11 caracteres válidos
+  assert.equal(urlEmbedYoutube("dQw4w9WgXcQ"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1");
+  assert.equal(urlEmbedYoutube("invalido"), "");
+  assert.equal(
+    urlAdmiraStudioImporter("dQw4w9WgXcQ"),
+    "https://admira.studio/stock.html?importSource=chrome&importUrl=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"
+  );
+  assert.equal(urlAdmiraStudioImporter("bad"), "");
+
+  // normalizarVideosYoutube descarta IDs inválidos y deduplica
+  const vids = normalizarVideosYoutube([
+    { videoId: "bad", title: "X" },
+    { videoId: "K0HSD_i2DvA", title: "Daft Punk - Around the World", channel: "Daft Punk", duration: 241, yaEnStock: false },
+    { videoId: "K0HSD_i2DvA", title: "Duplicado" },
+  ]);
+  assert.equal(vids.length, 1);
+  assert.equal(vids[0].embedUrl, "https://www.youtube-nocookie.com/embed/K0HSD_i2DvA?rel=0&modestbranding=1&playsinline=1");
+  assert.match(vids[0].importerUrl, /^https:\/\/admira\.studio\/stock\.html\?importSource=chrome&importUrl=/);
+
+  // pedidoMusicologo usa etiquetas cerradas ["win95", "musicologo"]
+  const ped = pedidoMusicologo("K0HSD_i2DvA", "Daft Punk - Around the World");
+  assert.equal(ped.url, "https://www.youtube.com/watch?v=K0HSD_i2DvA");
+  assert.deepEqual(ped.tags, ["win95", "musicologo"]);
+  assert.deepEqual(TAGS_MUSICOLOGO, ["win95", "musicologo"]);
+
+  // UI + endpoints conectados
+  const uiSrc = readFileSync(join(raiz, "win95-musicologo-ui.mjs"), "utf8");
+  const ytApiSrc = readFileSync(join(raiz, "functions/api/musicologo/youtube.js"), "utf8");
+  assert.match(uiSrc, /id="musVerVideo"/);
+  assert.match(uiSrc, /id="musVideoBox"/);
+  assert.match(uiSrc, /\/api\/musicologo\/youtube\?q=/);
+  assert.match(uiSrc, /\/api\/win95\/importar/);
+  assert.match(uiSrc, /origen:\s*"musicologo"/);
+  assert.match(ytApiSrc, /export async function onRequestGet/);
 });

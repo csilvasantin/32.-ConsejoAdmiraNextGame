@@ -40,6 +40,7 @@ function nodos(env) {
 }
 
 export const TAGS_NETSCAPE = Object.freeze(["win95", "netscape"]);
+export const TAGS_MUSICOLOGO = Object.freeze(["win95", "musicologo"]);
 export const TAG_QA = "qa-win95";
 /** Cuerpo para /tube/import-to-stock cuando importa el Netscape de Win95 (cualquier vídeo de YouTube, etiquetas cerradas). */
 export function pedidoNetscape(id, titulo, qa) {
@@ -49,6 +50,17 @@ export function pedidoNetscape(id, titulo, qa) {
     format: "video",
     comment: ("Importado desde Netscape de Win95 (admira.live)" + (t ? " · " + t : "")).slice(0, 500),
     tags: qa ? [...TAGS_NETSCAPE, TAG_QA] : TAGS_NETSCAPE.slice(),
+  };
+}
+
+/** Cuerpo para /tube/import-to-stock cuando importa El Musicólogo de Win95 (etiquetas cerradas). */
+export function pedidoMusicologo(id, titulo) {
+  const t = String(titulo || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 180);
+  return {
+    url: "https://www.youtube.com/watch?v=" + id,
+    format: "video",
+    comment: ("Importado desde El Musicólogo de Win95 (admira.live)" + (t ? " · " + t : "")).slice(0, 500),
+    tags: TAGS_MUSICOLOGO.slice(),
   };
 }
 
@@ -71,12 +83,13 @@ export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   let body;
   try { const raw = await request.text(); if (raw.length > 4000) return json({ ok: false, error: "grande" }, 413); body = JSON.parse(raw); } catch (_) { return json({ ok: false, error: "json" }, 400); }
   const netscape = !!body && body.origen === "netscape";
-  const esp = netscape ? null : EM.especialidadDeTag(body && body.tag);
-  if (!netscape && !esp) return json({ ok: false, error: "tag" }, 400);
+  const musicologo = !!body && body.origen === "musicologo";
+  const esp = (netscape || musicologo) ? null : EM.especialidadDeTag(body && body.tag);
+  if (!netscape && !musicologo && !esp) return json({ ok: false, error: "tag" }, 400);
   const id = String((body && body.id) || "");
   if (!ID.test(id)) return json({ ok: false, error: "id" }, 400);
   try { const st = await leerStock(f); if (st.has(id)) return json({ ok: true, yaEnStock: true, id, stockId: st.get(id).stockId }); } catch (_) { /* si el índice no contesta, se importa igual */ }
-  const pedido = netscape ? pedidoNetscape(id, body.titulo, body.qa === true) : pedidoNodo(esp, id, body.titulo);
+  const pedido = netscape ? pedidoNetscape(id, body.titulo, body.qa === true) : (musicologo ? pedidoMusicologo(id, body.titulo) : pedidoNodo(esp, id, body.titulo));
   const lista = nodos(env);
   let ultimo = "";
   for (let n = 0; n < lista.length; n++) {

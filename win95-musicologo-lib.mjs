@@ -381,3 +381,58 @@ export function actualizarHistorial(historial, identificacion, max = MAX_HISTORI
   };
   return [entrada, ...prev].slice(0, Math.max(1, max));
 }
+
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * Construye una consulta limpia de YouTube para la canción identificada.
+ * Devuelve "" si no hay canción identificada (Winamp parado/silencio/sin metadatos).
+ */
+export function construirQueryYoutube(res) {
+  if (!res || !res.ok || !res.titulo) return "";
+  const titulo = String(res.titulo || "").trim();
+  const artRaw = String(res.artista || "").trim();
+  const sinArt = !artRaw || /^(artista sin especificar|unspecified artist|artista sense especificar)$/i.test(artRaw);
+  const base = sinArt ? titulo : (artRaw + " - " + titulo);
+  return (base + " official video").replace(/\s+/g, " ").trim().slice(0, 140);
+}
+
+/** URL segura de embed YouTube (youtube-nocookie, sin autoplay encima de Winamp). */
+export function urlEmbedYoutube(videoId) {
+  const id = String(videoId || "").trim();
+  if (!YT_ID_RE.test(id)) return "";
+  return "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&modestbranding=1&playsinline=1";
+}
+
+/** URL real del Admira.Studio Importer (mismo contrato que el handoff de Chrome / Netscape Win95). */
+export function urlAdmiraStudioImporter(videoId) {
+  const id = String(videoId || "").trim();
+  if (!YT_ID_RE.test(id)) return "";
+  const ytUrl = "https://www.youtube.com/watch?v=" + id;
+  return "https://admira.studio/stock.html?importSource=chrome&importUrl=" + encodeURIComponent(ytUrl);
+}
+
+/** Normaliza y valida resultados de /api/musicologo/youtube descartando cualquier videoId inválido. */
+export function normalizarVideosYoutube(lista) {
+  if (!Array.isArray(lista)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const v of lista) {
+    const id = String((v && (v.videoId || v.id)) || "").trim();
+    if (!YT_ID_RE.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      videoId: id,
+      title: String((v && (v.title || v.titulo)) || "").trim(),
+      channel: String((v && (v.channel || v.canal)) || "").trim(),
+      duration: Number((v && (v.duration || v.duracion)) || 0) || 0,
+      thumbnail: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
+      url: "https://www.youtube.com/watch?v=" + id,
+      embedUrl: urlEmbedYoutube(id),
+      importerUrl: urlAdmiraStudioImporter(id),
+      yaEnStock: !!(v && v.yaEnStock),
+      stockId: String((v && v.stockId) || ""),
+    });
+  }
+  return out;
+}

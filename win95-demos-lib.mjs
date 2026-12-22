@@ -175,6 +175,16 @@ export const DEMOS = Object.freeze([
     url: '/hackeo',
     ico: 'demoHack',
   }),
+  // Carlos 22-dic-2026 (t261u): demo de un clic para visitas de Planeta 7 (planta de Terminator).
+  // Pone la Philips07 en el canal segmentado y el segundo monitor del AdmiraNeXT04 dividido 50/50
+  // con «La calle activa la Xtore.» (izquierda) y PortAventuraNeXT 3D (derecha).
+  Object.freeze({
+    id: 'visitas-planeta7',
+    label: 'Visitas Planeta 7 · Terminator',
+    url: 'https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo',
+    action: 'demo-visitas-planeta7',
+    ico: 'demoPan',
+  }),
 ]);
 
 /**
@@ -227,6 +237,7 @@ const ALIAS_DEMO = Object.freeze({
   hackeo: ['hackeo', 'hacker'],
   ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],
   'tour-dooh-canalkiosk': ['tour dooh canalkiosk', 'tour dooh canal kiosk', 'tour canalkiosk', 'canalkiosk', 'canal kiosk', 'tour dooh'],
+  'visitas-planeta7': ['visitas planeta 7', 'visitas planeta 7 terminator', 'planeta 7', 'planeta 7 terminator', 'terminator', 'planta terminator', 'planta de terminator', 'visitas terminator'],
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],

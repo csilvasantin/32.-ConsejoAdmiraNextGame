@@ -1328,6 +1328,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #sincroph .sp-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
 #sincroph .sp-log{color:#404040;margin:2px 0 0;line-height:13px;min-height:26px}
 #demopan04.dlg .body{display:block;padding:10px 12px 6px;overflow:auto;height:calc(100% - 22px);box-sizing:border-box}
+#visitasplaneta7.dlg .body{display:block;padding:10px 12px 8px;overflow:auto;height:calc(100% - 22px);box-sizing:border-box}
 #demozap.dlg .body{display:block;padding:8px 10px 6px;overflow:auto;height:calc(100% - 22px);box-sizing:border-box}
 #demozap .dz-huecos{max-height:none;overflow:visible}
 #demozap .dz-cmd{display:block;white-space:pre-wrap}
@@ -4064,6 +4065,22 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       <p style="margin:0 0 8px">Si ya está abierto y partido, el AdmiraNeXT04 lo trae al frente; si no, lo abre y lo coloca partido (vista dividida o dos ventanas lado a lado). No toca el monitor 1.</p>
       <button class="btn" id="pan04Lanzar" type="button">▶ Abrir la demo en el segundo monitor del 04</button>
       <p class="dz-setup-estado" id="pan04Estado" role="status" style="margin:8px 0 0;font-size:11px"></p>
+    </div>
+  </div>
+  <div id="visitasplaneta7" class="win dlg" style="left:160px;top:70px;width:580px;height:365px;display:none" aria-label="Visitas Planeta 7 · Terminator">
+    <div class="tb"><span data-ico="demoPan"></span><span class="t">Visitas Planeta 7 · Terminator</span><span class="x" data-min="visitasplaneta7">_</span><span class="x gap" data-close="visitasplaneta7">×</span></div>
+    <div class="body" style="padding:10px">
+      <p style="margin:0 0 6px"><b>Arranque en un clic para visitas en Planeta 7 (planta de Terminator)</b></p>
+      <ul style="margin:0 0 8px 18px;padding:0">
+        <li><b>Philips07:</b> canal segmentado con contadores en vivo (gente, coches, bicis, motos).</li>
+        <li><b>Segundo monitor del AdmiraNeXT04 (mitad izquierda):</b> <a href="https://admira.tv/videoanalytics/xtore/?auto=1&amp;dispositivo=1" target="_blank" rel="noopener">La calle activa la Xtore.</a></li>
+        <li><b>Segundo monitor del AdmiraNeXT04 (mitad derecha):</b> <a href="https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo" target="_blank" rel="noopener">PortAventuraNeXT 3D</a></li>
+      </ul>
+      <p style="margin:0 0 8px">No toca el monitor 1 de Carlos ni el analizador 24/7.</p>
+      <button class="btn" id="vp7Lanzar" type="button">▶ Poner todo en su sitio ahora</button>
+      <p class="dz-setup-estado" id="vp7Resumen" role="status" style="margin:8px 0 4px;font-size:11px;font-weight:bold"></p>
+      <p class="dz-setup-estado" id="vp7PhilipsEstado" role="status" style="margin:3px 0;font-size:11px"></p>
+      <p class="dz-setup-estado" id="vp7MonitorEstado" role="status" style="margin:3px 0;font-size:11px"></p>
     </div>
   </div>
   <div id="sincroph" class="win dlg" style="left:120px;top:40px;width:640px;height:480px;display:none" aria-label="Sincro Philips07">
@@ -16100,6 +16117,7 @@ function openStartDemo(d){
   if(d.action==='demo-universidad-entreno'){ openDemoVentiladores('entreno'); return; } /* acción antigua: abre la unificada en modo Entreno */
   if(d.action==='demo-pan'){ openDemoPan(); return; }
   if(d.action==='demo-portaventuranext-04'||d.id==='portaventuranext-04'){ openDemoPan04(); return; } /* Demo PortAventuraNeXT (AdmiraNeXT04), Carlos 18-dic-2026 t249u */
+  if(d.action==='demo-visitas-planeta7'||d.id==='visitas-planeta7'){ openVisitasPlaneta7(); return; } /* Demo Visitas Planeta 7 · Terminator, Carlos 22-dic-2026 t261u */
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-tour-dooh-canalkiosk'){ /* Carlos 22-dic-2026 t259u/t260u: Tour DOOH CanalKiosk + Philips07 en el canal segmentado con contadores en vivo (mismo puente que Demo Zapatillas) */
@@ -18792,6 +18810,103 @@ function openDemoPan04(){
   if(TASKS.demopan04&&TASKS.demopan04.min) toggleTask('demopan04');
   addTask('demopan04','PortAventuraNeXT (AdmiraNeXT04)','demoPan',[w]); focusWin(w);
   pan04Lanzar();
+}
+/* Visitas Planeta 7 · Terminator (Carlos, 22-dic-2026, t261u): un clic pone la Philips07 en canal segmentado
+   (dzEnviar('philips')) y el segundo monitor del AdmiraNeXT04 dividido 50/50 (Xtore izq. + PortAventura 3D der.). */
+var VP7={timer:null, desde:0, cableado:false, phOk:null, monOk:null};
+function vp7Txt(sel, t){ var e=qs(sel); if(e) e.textContent=t||''; }
+function vp7ActualizarResumen(){
+  if(VP7.phOk===true && VP7.monOk===true){
+    vp7Txt('#vp7Resumen','✓ Todo en su sitio para las visitas de Planeta 7 (Philips07 segmentado + segundo monitor dividido)');
+  } else if(VP7.phOk===false && VP7.monOk===false){
+    vp7Txt('#vp7Resumen','✖ Fallaron las dos órdenes (Philips07 y segundo monitor del 04). Revisa los detalles abajo.');
+  } else if(VP7.phOk===false){
+    vp7Txt('#vp7Resumen','⚠ Atención: falló la Philips07 (el segundo monitor del 04 '+(VP7.monOk===true?'ya está listo':'sigue en curso')+').');
+  } else if(VP7.monOk===false){
+    vp7Txt('#vp7Resumen','⚠ Atención: falló el segundo monitor del 04 (la Philips07 '+(VP7.phOk===true?'ya está en canal segmentado':'sigue en curso')+').');
+  }
+}
+function vp7PararSiListo(){
+  if(VP7.phOk!==null && VP7.monOk!==null){
+    if(VP7.timer){ clearInterval(VP7.timer); VP7.timer=null; }
+    var b=qs('#vp7Lanzar'); if(b) b.disabled=false;
+    vp7ActualizarResumen();
+  }
+}
+function vp7Seguir(){
+  var expirado = Date.now()-VP7.desde>120000;
+  var p1 = (VP7.phOk===null) ? fetch(DZ_API,{credentials:'same-origin',cache:'no-store'}).then(dzJson).then(function(d){
+    var st=d&&d.philips&&d.philips.estado;
+    if(st==='segmentado'){ VP7.phOk=true; vp7Txt('#vp7PhilipsEstado','✓ Philips07: en canal segmentado'+(d.philips.fuente?' ('+d.philips.fuente+')':'')); return; }
+    if(st==='error'){ VP7.phOk=false; vp7Txt('#vp7PhilipsEstado','✖ Philips07: el puente del 04 ejecutó la orden pero no confirmó el canal segmentado'); return; }
+    if(st==='sin_respuesta' || expirado){ VP7.phOk=false; vp7Txt('#vp7PhilipsEstado','⚠ Philips07: el puente del AdmiraNeXT04 no ha respondido en 2 min'); }
+  }).catch(function(){}) : Promise.resolve();
+  var p2 = (VP7.monOk===null) ? fetch(SDR_API,{credentials:'same-origin',cache:'no-store'}).then(dzJson).then(function(d){
+    var st=d&&d.setup&&d.setup.estado;
+    if(st==='perfecto'){ VP7.monOk=true; vp7Txt('#vp7MonitorEstado', d.setup.cambios?('✓ Segundo monitor del 04: Xtore (izq.) + PortAventura 3D (der.)'+(d.setup.acciones?' ('+d.setup.acciones+')':'')):'✓ Segundo monitor del 04: ya estaba dividido y en su sitio'); return; }
+    if(st==='error'){ VP7.monOk=false; vp7Txt('#vp7MonitorEstado','✖ Segundo monitor del 04: el puente ejecutó la orden pero la pantalla dividida no quedó perfecta'); return; }
+    if(st==='sin_respuesta' || expirado){ VP7.monOk=false; vp7Txt('#vp7MonitorEstado','⚠ Segundo monitor del 04: el puente del AdmiraNeXT04 no ha respondido en 2 min'); }
+  }).catch(function(){}) : Promise.resolve();
+  Promise.all([p1,p2]).then(function(){ vp7ActualizarResumen(); vp7PararSiListo(); });
+}
+function vp7Lanzar(){
+  var b=qs('#vp7Lanzar'); if(b) b.disabled=true;
+  if(VP7.timer){ clearInterval(VP7.timer); VP7.timer=null; }
+  VP7.phOk=null; VP7.monOk=null; VP7.desde=Date.now();
+  vp7Txt('#vp7Resumen','… Enviando ambas órdenes al AdmiraNeXT04 (Philips07 segmentado + segundo monitor dividido)');
+  vp7Txt('#vp7PhilipsEstado','… Philips07: pidiendo canal segmentado');
+  vp7Txt('#vp7MonitorEstado','… Segundo monitor del 04: pidiendo Xtore (izq.) + PortAventura 3D (der.)');
+  var reqPh = dzEnviar('philips').then(function(d){
+    if(d&&d.ok===true){ vp7Txt('#vp7PhilipsEstado','… Philips07: orden enviada, esperando confirmación del puente del 04'); return true; }
+    VP7.phOk=false;
+    var m=dzMotivoSesion(d)||((d&&d.error==='cola_no_disponible')?'la cola de órdenes no responde':('error '+(d&&d.error||d&&d._status||'desconocido')));
+    vp7Txt('#vp7PhilipsEstado','✖ Philips07: no se pudo enviar la orden ('+m+')');
+    return false;
+  }).catch(function(){
+    VP7.phOk=false;
+    vp7Txt('#vp7PhilipsEstado','✖ Philips07: no se pudo enviar la orden porque admira.live no responde');
+    return false;
+  });
+  var reqMon = fetch(SDR_API,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accion:'demo-pan04'})}).then(dzJson).then(function(d){
+    if(d&&d.ok===true){ vp7Txt('#vp7MonitorEstado','… Segundo monitor del 04: orden enviada, esperando confirmación del puente del 04'); return true; }
+    VP7.monOk=false;
+    var m=dzMotivoSesion(d)||((d&&d.error==='cola_no_disponible')?'la cola de órdenes no responde':('error '+(d&&d.error||d&&d._status||'desconocido')));
+    vp7Txt('#vp7MonitorEstado','✖ Segundo monitor del 04: no se pudo enviar la orden ('+m+')');
+    return false;
+  }).catch(function(){
+    VP7.monOk=false;
+    vp7Txt('#vp7MonitorEstado','✖ Segundo monitor del 04: no se pudo enviar la orden porque admira.live no responde');
+    return false;
+  });
+  Promise.all([reqPh,reqMon]).then(function(rs){
+    var phEnv=rs[0], monEnv=rs[1];
+    if(phEnv && monEnv){
+      vp7Txt('#vp7Resumen','✓ Ambas órdenes enviadas (Philips07 segmentado + segundo monitor del 04 dividido). Confirmando en vivo…');
+    } else if(phEnv && !monEnv){
+      vp7Txt('#vp7Resumen','⚠ Orden parcial: Philips07 enviada, pero falló el segundo monitor del 04.');
+    } else if(!phEnv && monEnv){
+      vp7Txt('#vp7Resumen','⚠ Orden parcial: segundo monitor del 04 enviado, pero falló la Philips07.');
+    } else {
+      vp7Txt('#vp7Resumen','✖ No se pudo enviar ninguna de las dos órdenes (Philips07 ni segundo monitor del 04).');
+    }
+    if(VP7.phOk===null || VP7.monOk===null){
+      VP7.timer=setInterval(vp7Seguir,3000);
+    } else {
+      if(b) b.disabled=false;
+    }
+  });
+}
+function openVisitasPlaneta7(){
+  var w=qs('#visitasplaneta7'); if(!w) return;
+  if(!VP7.cableado){
+    VP7.cableado=true;
+    makeDraggable(qs('.tb',w),w);
+    var b=qs('#vp7Lanzar'); if(b) b.addEventListener('click', vp7Lanzar);
+  }
+  w.style.display='block';
+  if(TASKS.visitasplaneta7&&TASKS.visitasplaneta7.min) toggleTask('visitasplaneta7');
+  addTask('visitasplaneta7','Visitas Planeta 7 · Terminator','demoPan',[w]); focusWin(w);
+  vp7Lanzar();
 }
 function sdrPreparar(){ var b=qs('#dzSetupDer'); if(!b || b._sdr) return; b._sdr=true; b.addEventListener('click', sdrLanzar); }
 function dzMarchaPreparar(){
@@ -22526,7 +22641,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261222-modohackeo';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261222-planeta7';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

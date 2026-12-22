@@ -167,6 +167,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-tour-dooh-canalkiosk', // también pone la Philips07 en el canal segmentado (cartela EN LA CALLE · HOY)
     ico: 'demoAdmira',
   }),
+  // Carlos 22-dic-2026 16:48 (t566u): «Modo Hackeo» = www.admira.live/hackeo (panel de Control con todos los programas
+  // en desarrollo y sus líneas de código). Se abre como web interactiva real dentro de Win95 (navegador, maximizable).
+  Object.freeze({
+    id: 'modo-hackeo',
+    label: 'Modo Hackeo',
+    url: '/hackeo',
+    ico: 'demoHack',
+  }),
 ]);
 
 /**
@@ -222,6 +230,7 @@ const ALIAS_DEMO = Object.freeze({
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
+  'modo-hackeo': ['modo hackeo', 'hackeo admira live', 'hackeo control'],
   'contenido-autonomo': ['modo supervision', 'supervision', 'contenido supervisado', 'contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
 });
 

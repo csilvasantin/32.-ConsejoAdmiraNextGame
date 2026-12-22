@@ -30,7 +30,7 @@ test('dispositivo e invitado pueden cargar /assets/xpaceos/win95-elementos-org-l
 
 test('Win95ElementosOrg y Win95Demos se cargan en bloques <script type="module"> separados', () => {
   const idxOrg = html.indexOf('/assets/xpaceos/win95-elementos-org-lib.mjs');
-  const idxDemos = html.indexOf('/win95-demos-lib.mjs?v=20261222-canalkiosk');
+  const idxDemos = html.indexOf('/win95-demos-lib.mjs?v=20261222-modohackeo');
   assert.ok(idxOrg > 0 && idxDemos > idxOrg, 'ambos módulos presentes en orden');
   const between = html.slice(idxOrg, idxDemos);
   assert.match(between, /<\/script>\s*<script type="module">/, 'bloques module independientes');

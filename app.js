@@ -2235,7 +2235,7 @@
         '/help', '/sites', '/admira.live', '/admira.studio', '/admiranext.com',
         '/admira.app', '/clearchannel.tv', '/pixeria.com', '/equipos', '/control',
         '/scumm', '/top', '/bocas', '/mac', '/motor', '/olvidar', '/menu', '/agoramatrix', '/tareas', '/google',
-        '/importar', '/nombres', '/tarea', '/diario', '/leyendas', '/coetaneos', '/idea', '/lanzadera', '/demo', '/consejero', '/ceo', '/cabecera', '/agentes', '/comandos', '/sendto',
+        '/importar', '/nombres', '/tarea', '/diario', '/leyendas', '/coetaneos', '/idea', '/lanzadera', '/asistenteMusicologo', '/demo', '/consejero', '/ceo', '/cabecera', '/agentes', '/comandos', '/sendto',
         '/marcador', '/flota', '/highscore', '/recorte', '/recortar', '/idioma', '/language', '/marca',
         // Pieles de cine (FLT-101666 c): /81 … /89 = /marca 81 … /marca 89
         '/81', '/82', '/83', '/84', '/85', '/86', '/87', '/88', '/89',
@@ -2335,6 +2335,13 @@
         }
         // t402u/t403u: «show the idea» / /idea [leyendas|actuales] — mapa en el centro, sin saltar a Coetáneos.
         if (window.IdeaMesa && typeof window.IdeaMesa.manejar === 'function' && window.IdeaMesa.manejar(text, setActionLine, addUserEntry)) {
+            return true;
+        }
+        // Carlos (22-12-2026, t563u): /asistenteMusicologo abre El Musicólogo en Win95 desde cualquier modo avanzado.
+        if (/^\/?asistentemusicologo(?:\s|$)/i.test(text)) {
+            addUserEntry(text);
+            setActionLine(cliT('🎧 El Musicólogo → /windows95/?abrir=musicologo', '🎧 El Musicólogo → /windows95/?abrir=musicologo'));
+            location.href = '/windows95/?abrir=musicologo';
             return true;
         }
         // t430u (26-nov-2026): «Demo AdmiraNeXT.com» / /demo admiranext / /lanzadera.

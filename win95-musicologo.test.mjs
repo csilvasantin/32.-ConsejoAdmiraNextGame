@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASISTENTES, buscarAsistente, parseRunAsistente } from "./win95-asistentes-lib.mjs";
+import { ASISTENTES, buscarAsistente, filasAsistentes, parseRunAsistente } from "./win95-asistentes-lib.mjs";
 import {
   analizarFrecuencias,
   estimarBpm,
@@ -28,6 +28,15 @@ test("catálogo: El Musicólogo figura en ASISTENTES, en Win95 y en bots/index.h
   assert.equal(buscarAsistente("El Musicólogo").id, "musicologo");
   assert.equal(parseRunAsistente("musicologo").id, "musicologo");
   assert.equal(parseRunAsistente("asistente musicologo").id, "musicologo");
+  assert.equal(parseRunAsistente("/asistenteMusicologo").id, "musicologo");
+  assert.equal(parseRunAsistente("/asistentemusicologo").id, "musicologo");
+  assert.equal(parseRunAsistente("asistenteMusicologo").id, "musicologo");
+  assert.ok(filasAsistentes().some((f) => f.id === "musicologo" && f.Asistente === "El Musicólogo"), "El Musicólogo debe aparecer en la tabla Asistentes Admira");
+  for (const archivo of ["yk-frame.js", "admira-bar.js", "app.js"]) {
+    const src = readFileSync(join(raiz, archivo), "utf8");
+    assert.match(src, /asistentemusicologo/i, archivo + " debe registrar /asistenteMusicologo");
+    assert.match(src, /\/windows95\/\?abrir=musicologo/, archivo + " debe abrir /windows95/?abrir=musicologo");
+  }
   assert.ok(ASISTENTES.length >= 10);
 
   assert.match(win95Html, /id="ampMusicologo"/);

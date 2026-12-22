@@ -1768,7 +1768,7 @@
   if (!window.AdmiraIdioma && !document.querySelector('script[src*="admira-idioma.js"]')) {
     expertScript("/admira-idioma.js?v=" + EXPERT_CMD_V, "AdmiraIdioma");
   }
-  var EXPERT_CMD_VERBS = ["/ayuda", "/help", "/idioma", "/language", "/marca", "/brand", "/81", "/82", "/83", "/84", "/85", "/86", "/87", "/88", "/89", "/demo", "/lanzadera", "/launcher"];
+  var EXPERT_CMD_VERBS = ["/ayuda", "/help", "/idioma", "/language", "/marca", "/brand", "/81", "/82", "/83", "/84", "/85", "/86", "/87", "/88", "/89", "/demo", "/lanzadera", "/launcher", "/asistentemusicologo"];
   function expertCommand(raw, say) {
     var text = String(raw || "").trim();
     if (!text) return Promise.resolve();
@@ -1788,8 +1788,13 @@
       var n = B ? B.normalizar(text, EXPERT_CMD_VERBS) : {texto: text, idioma: null};
       var cambio = n.idioma && B ? B.ponerIdioma(n.idioma) : "";
       var t = n.texto, m;
+      if (/^\/asistentemusicologo(?:\s|$)/i.test(t)) {
+        say(expertT("🎧 Abriendo El Musicólogo en Win95…", "🎧 Opening El Musicólogo in Win95…"));
+        location.href = "/windows95/?abrir=musicologo";
+        return;
+      }
       if (/^\/(help|\?)$/i.test(t)) {
-        say(expertT("Órdenes: /ayuda · /help, /idioma ESP|ENG · /language, /marca <id>|off|lista · /brand (y /marca84 · /brand84, /marcaoff · /brandoff), /81 … /89, /lanzadera, /demo admiranext, /demo portaventura, /demo interactivo, /demo modo portaventura, /demo negro, /apagar reuniones, /apagar interactivos, /apagar todo. Castellano pone la web en castellano; inglés, en inglés.",
+        say(expertT("Órdenes: /ayuda · /help, /idioma ESP|ENG · /language, /marca <id>|off|lista · /brand (y /marca84 · /brand84, /marcaoff · /brandoff), /81 … /89, /lanzadera, /asistenteMusicologo, /demo admiranext, /demo portaventura, /demo interactivo, /demo modo portaventura, /demo negro, /apagar reuniones, /apagar interactivos, /apagar todo. Castellano pone la web en castellano; inglés, en inglés.",
                     "Commands: /ayuda · /help, /idioma ESP|ENG · /language, /marca <id>|off|lista · /brand (and /marca84 · /brand84, /marcaoff · /brandoff), /81 … /89, /lanzadera, /demo admiranext, /demo portaventura, /demo interactivo, /demo modo portaventura, /demo negro, /apagar reuniones, /apagar interactivos, /apagar todo. Spanish switches the site to Spanish; English, to English.") + (cambio ? " · 🌐 " + cambio : ""));
         return;
       }

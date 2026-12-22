@@ -160,6 +160,12 @@ export function parseRunAsistente(raw) {
   if (cmd === "asistentes" || cmd === "asistente" || cmd === "assistants" || cmd === "ayudante" || cmd === "ayudantes") {
     return { ok: true, action: "asistente", id: "", raw: String(raw || ""), canonical: "asistentes" };
   }
+  // Carlos (22-12-2026, t563u): «/asistenteMusicologo» (sin espacio, cualquier capitalización)
+  const mPegado = cmd.match(/^(?:asistente|assistant|ayudante)([a-z0-9]+)$/);
+  if (mPegado) {
+    const aPeg = buscarAsistente(mPegado[1]);
+    if (aPeg) return { ok: true, action: "asistente", id: aPeg.id, raw: String(raw || ""), canonical: "asistente " + aPeg.id };
+  }
   const m = cmd.match(/^(?:asistente|assistant|ayudante)\s+(.+)$/);
   if (m) {
     if (/^(cerrar|ocultar|off|close|hide|apagar)$/.test(m[1])) return { ok: true, action: "asistente", cerrar: true, raw: String(raw || ""), canonical: "asistente cerrar" };

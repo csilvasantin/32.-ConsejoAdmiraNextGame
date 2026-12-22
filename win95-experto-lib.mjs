@@ -61,7 +61,7 @@ export const HELP_TEXT = [
   '  comercial                      — El Comercial, cierra la conversación con el cliente',
   '  angelito                       — Angelito, el contrapunto bueno de Bugito',
   '  supervisor                     — El Supervisor, vigila y abre incidencias',
-  '  musicologo                     — El Musicólogo, escucha Winamp y dice qué canción suena',
+  '  musicologo · /asistenteMusicologo — El Musicólogo, escucha Winamp y dice qué canción suena',
   '  asistentes                     — abre la lista para elegir',
   '  asistente cerrar               — oculta el asistente',
   '',

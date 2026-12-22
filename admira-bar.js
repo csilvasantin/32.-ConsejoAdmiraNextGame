@@ -548,7 +548,7 @@
   // Consola local de la barra (páginas sin CLI propia). Entiende los comandos de
   // interfaz —/help y /idioma— y no envía nada a la flota. /help lista TODOS los que
   // entiende (lo vigila idioma-experto.test.mjs).
-  var CONSOLA_LOCAL = ["/help", "/ayuda", "/idioma", "/language", "/interface", "/interfaz"];
+  var CONSOLA_LOCAL = ["/help", "/ayuda", "/idioma", "/language", "/interface", "/interfaz", "/asistenteMusicologo"];
   function consolaLocal(raw) {
     var line = String(raw || "").trim();
     if (!line) return "";
@@ -556,11 +556,15 @@
     var res = I ? I.run(line) : null;
     if (res) return res.message;
     if (/^\/(idioma|language)(\s|$)/i.test(line)) return "El selector de idioma no ha cargado; recarga la página.";
+    if (/^\/asistentemusicologo(?:\s|$)/i.test(line)) {
+      setTimeout(function () { location.href = "/windows95/?abrir=musicologo"; }, 60);
+      return T("🎧 Abriendo El Musicólogo en Win95…", "🎧 Opening El Musicólogo in Win95…");
+    }
     if (/^\/(help|ayuda)$/i.test(line)) {
       return T("Consola local · /help (/ayuda) esta ayuda · ", "Local console · /help (/ayuda) this help · ") +
         (I ? I.helpLine(I.lang()) : "/idioma ESP | ENG — castellano o inglés, sin recargar la página") +
-        T(" (alias /language) · /interface (/interfaz) [terminal] 4|2 [dispositivo] · off · help — terminales de los deepagents (/demo interface). La CLI completa está en la home (⌘).",
-          " (alias /language) · /interface (/interfaz) [terminal] 4|2 [device] · off · help — deepagent terminals (/demo interface). The full CLI lives on the home page (⌘).");
+        T(" (alias /language) · /interface (/interfaz) [terminal] 4|2 [dispositivo] · off · help — terminales de los deepagents (/demo interface) · /asistenteMusicologo — abre El Musicólogo en Win95. La CLI completa está en la home (⌘).",
+          " (alias /language) · /interface (/interfaz) [terminal] 4|2 [device] · off · help — deepagent terminals (/demo interface) · /asistenteMusicologo — opens El Musicólogo in Win95. The full CLI lives on the home page (⌘).");
     }
     return T("local · " + line + " (no se ejecuta en la flota) · /help", "local · " + line + " (not run on the fleet) · /help");
   }

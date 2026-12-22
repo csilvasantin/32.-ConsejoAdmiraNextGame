@@ -158,6 +158,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-portaventuranext-04',
     ico: 'demoPan',
   }),
+  // Carlos 22-dic-2026 (t259u): Tour DOOH CanalKiosk completo (Vila de Gràcia, Starbucks, Jardinets, Lesseps,
+  // PortAventura y Callao) en admira.tv/adcelerate/demo, acceso propio sin tocar «Demo DOOH Gràcia».
+  Object.freeze({
+    id: 'tour-dooh-canalkiosk',
+    label: 'Tour DOOH CanalKiosk',
+    url: 'https://admira.tv/adcelerate/demo/?view=human',
+    action: 'demo-tour-dooh-canalkiosk', // también pone la Philips07 en el canal segmentado (cartela EN LA CALLE · HOY)
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /**
@@ -209,6 +218,7 @@ const ALIAS_DEMO = Object.freeze({
   matrix: ['matrix'],
   hackeo: ['hackeo', 'hacker'],
   ventiladores: ['ventiladores', 'universidad entreno', 'entreno'],
+  'tour-dooh-canalkiosk': ['tour dooh canalkiosk', 'tour dooh canal kiosk', 'tour canalkiosk', 'canalkiosk', 'canal kiosk', 'tour dooh'],
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],

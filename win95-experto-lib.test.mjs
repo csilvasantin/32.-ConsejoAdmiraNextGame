@@ -327,12 +327,9 @@ test('windows95/index.html: typo Abrir: corregido, Ejecutar es Modo Experto y ca
   assert.doesNotMatch(html, /<u>A<\/u>brir:/);
   assert.doesNotMatch(html, /gap:6px"><u>A<\/u>brir:/);
   assert.match(html, /Modo Experto/);
-  assert.match(html, /asistente de Admira/);
-  assert.match(html, /<b>admirito<\/b>/);
-  assert.match(html, /<b>bugito<\/b>/);
-  assert.match(html, /<b>asistente neo<\/b>/);
-  assert.match(html, /<b>asistente cerrar<\/b>/);
-  assert.match(html, /Otros: <b>demo<\/b>, <b>matrix<\/b>, <b>deus<\/b>, <b>win95<\/b>, <b>ayuda<\/b>/);
+  // 15-dic-2026 (Carlos): Ejecutar ya no lleva el texto de ayuda encima del campo.
+  assert.doesNotMatch(html, /<b>admirito<\/b> — Admirito/);
+  assert.doesNotMatch(html, /Otros: <b>demo<\/b>, <b>matrix<\/b>/);
   assert.doesNotMatch(html, /Ejecuta <b>Computer<\/b> o <b>Entrelazado<\/b>/);
   assert.doesNotMatch(html, /Ejecuta <b>Monitor<\/b>, <b>Computer<\/b>, <b>Extended<\/b> o <b>Entrelazado<\/b>/);
   assert.match(html, /win95-experto-lib\.mjs/);

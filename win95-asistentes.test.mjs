@@ -13,7 +13,7 @@ const headers = readFileSync(join(raiz, "_headers"), "utf8");
 
 test("lista cerrada: Admirito, Bugito y el resto de pieles/niveles existentes", () => {
   const ids = ASISTENTES.map((a) => a.id);
-  for (const id of ["admirito", "bugito", "luna", "neo", "arquitecto", "creativo", "comercial", "angelito", "supervisor"]) assert.ok(ids.includes(id), id);
+  for (const id of ["admirito", "bugito", "luna", "neo", "arquitecto", "creativo", "comercial", "angelito", "supervisor", "musicologo"]) assert.ok(ids.includes(id), id);
   assert.equal(new Set(ids).size, ids.length);
   for (const a of ASISTENTES) { assert.ok(a.nombre && a.rol && a.tipo); assert.ok(a.tips.length >= 2, a.id); }
 });
@@ -102,9 +102,9 @@ test("no toca player.html, :8765, admira.exe, :4749 ni estado.json", () => {
   assert.doesNotMatch(bloque + readFileSync(join(raiz, "win95-asistentes-lib.mjs"), "utf8"), /player\.html|8765|admira\.exe|4749|estado\.json/i);
 });
 
-test("Ejecutar explica los 9 asistentes: quién es cada uno y el comando exacto", () => {
+test("Ejecutar explica los 10 asistentes: quién es cada uno y el comando exacto", () => {
   const dlg = html.slice(html.indexOf("function openRunDlg"), html.indexOf("function closeDialogs"));
-  for (const cmd of ["admirito", "luna", "asistente neo", "bugito", "arquitecto", "creativo", "comercial", "angelito", "supervisor", "asistentes", "asistente cerrar"]) {
+  for (const cmd of ["admirito", "luna", "asistente neo", "bugito", "arquitecto", "creativo", "comercial", "angelito", "supervisor", "musicologo", "asistentes", "asistente cerrar"]) {
     assert.match(dlg, new RegExp("<b>" + cmd + "</b>"), cmd);
   }
   assert.match(dlg, /Admirito, anfitrión de las demos/);

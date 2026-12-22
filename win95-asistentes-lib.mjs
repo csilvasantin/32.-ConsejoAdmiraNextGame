@@ -97,6 +97,15 @@ export const ASISTENTES = Object.freeze([
       "Mi tablero está en admira.app/supervisor, detrás de login.",
     ],
   },
+  {
+    id: "musicologo", nombre: "El Musicólogo", rol: "Escucha Winamp y reconoce la canción que suena", tipo: "Personaje", nivel: "",
+    param: "musicologo", alias: ["musicologo", "dj", "shazam", "oido"],
+    tips: [
+      "Soy el Musicólogo. Actívame mientras suena Winamp y escucho el audio en directo para decirte qué canción está sonando.",
+      "Con la escucha continua encendida detecto cada cambio de pista en Winamp y puedo anunciarlo con voz masculina.",
+      "Si Winamp está parado o en silencio te lo digo claro: nunca me invento una canción que no esté sonando.",
+    ],
+  },
 ]);
 
 export const ID_POR_DEFECTO = ""; // «por defecto no aparece nada»: ningún asistente está activo al arrancar

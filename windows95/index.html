@@ -16102,6 +16102,10 @@ function openStartDemo(d){
   if(d.action==='demo-portaventuranext-04'||d.id==='portaventuranext-04'){ openDemoPan04(); return; } /* Demo PortAventuraNeXT (AdmiraNeXT04), Carlos 18-dic-2026 t249u */
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
+  if(d.action==='demo-tour-dooh-canalkiosk'){ /* Carlos 22-dic-2026 t259u/t260u: Tour DOOH CanalKiosk + Philips07 en el canal segmentado con contadores en vivo (mismo puente que Demo Zapatillas) */
+    try{ dzEnviar('philips').then(function(r){ if(!r||r.ok!==true) msgBox('Tour DOOH CanalKiosk','No se pudo pedir el canal segmentado a la Philips07'+(r&&r.error?' · '+r.error:'')+'.','warn'); }).catch(function(){}); }catch(e){}
+    openBrowser(); brNavegar(d.url); return;
+  }
   if(d.action==='demo-callao'){ openCallaoCityLights(); return; }
   if(d.action==='demo-callao-3d'||d.id==='callao-3d-unreal'){ openCallaoCityLights({lanzar3d:true}); return; }
   if(d.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
@@ -22522,7 +22526,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261222-callao3d';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261222-canalkiosk';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

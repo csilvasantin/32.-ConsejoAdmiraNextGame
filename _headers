@@ -150,6 +150,14 @@
 /win95-asistentes-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 
+/win95-musicologo-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
+/win95-musicologo-ui.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
 /win95-envio-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistentes de Admira · Admiritos · admira.live</title>
+  <script src="/admira-bar.js"></script>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121931; --card:#162040; --line:#26345e;
+      --ink:#eef3ff; --muted:#9fb0d9; --acc:#79d450; --cyan:#38bdf8; --gold:#facc15;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      color:var(--ink); background:var(--bg);
+      background-image:linear-gradient(rgba(56,189,248,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.06) 1px,transparent 1px);
+      background-size:32px 32px;
+      min-height:100vh;
+    }
+    main{max-width:1180px;margin:0 auto;padding:24px 20px 64px}
+    .hero{
+      display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;
+      padding:20px 22px;border:1px solid var(--line);border-radius:14px;
+      background:linear-gradient(135deg,rgba(22,32,64,.95),rgba(11,31,26,.92));
+      margin-bottom:20px;
+    }
+    .hero h1{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
+    .hero p{margin:0;color:var(--muted);max-width:680px}
+    .hero-cta{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{
+      display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:8px;
+      border:1px solid var(--line);background:#1b284d;color:var(--ink);
+      text-decoration:none;font-weight:600;font-size:13px;cursor:pointer;
+    }
+    .btn.pri{background:var(--acc);color:#0b1407;border-color:#5eb839}
+    .btn:hover{filter:brightness(1.08)}
+    .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+    .pill{
+      padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+      background:var(--panel);color:var(--muted);cursor:pointer;font:600 12px/1 system-ui,sans-serif;
+    }
+    .pill.on{background:var(--cyan);color:#06131f;border-color:var(--cyan)}
+    .contador{margin-left:auto;color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+    .card{
+      display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;
+      border:1px solid var(--line);background:rgba(18,25,49,.94);
+    }
+    .card.destacado{
+      border-color:var(--gold);
+      box-shadow:0 0 0 1px rgba(250,204,21,.25),0 10px 28px rgba(0,0,0,.35);
+      background:linear-gradient(160deg,rgba(22,32,64,.98),rgba(11,31,26,.96));
+    }
+    .card-top{display:flex;align-items:center;gap:12px}
+    .avatar{
+      width:56px;height:56px;border-radius:12px;border:1px solid var(--line);
+      background:#0d152a;display:grid;place-items:center;overflow:hidden;flex:none;font-size:26px;
+    }
+    .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+    .card h2{margin:0;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .tag{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:#23315b;color:#b9cdf8}
+    .tag.nuevo{background:var(--gold);color:#111827}
+    .rol{margin:2px 0 0;color:var(--cyan);font-size:12px;font-weight:600}
+    .tip{margin:0;color:var(--muted);font-size:13px;flex:1}
+    .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(38,52,94,.7)}
+    .cmd{font:11px ui-monospace,Menlo,Consolas,monospace;color:#a7f3d0;background:#0a1426;padding:3px 7px;border-radius:5px;border:1px solid #1e3a5f}
+    @media (max-width:600px){main{padding:14px 12px 48px}.hero h1{font-size:20px}}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Asistentes de Admira · Admiritos</h1>
+        <p>Catálogo oficial de asistentes y personajes de AdmiraNeXT. Todos viven en Win95 (<code>Inicio → Programas → Asistentes Admira</code> o <code>Ejecutar</code>) y comparten la misma fuente única de verdad.</p>
+      </div>
+      <div class="hero-cta">
+        <a class="btn pri" href="/windows95/?abrir=musicologo">🎧 Probar El Musicólogo en Win95</a>
+        <a class="btn" href="/windows95/?abrir=asistentes">Abrir lista en Win95 ↗</a>
+      </div>
+    </section>
+
+    <div class="filtros" role="tablist" aria-label="Filtrar asistentes por tipo">
+      <button type="button" class="pill on" data-filtro="todos">Todos</button>
+      <button type="button" class="pill" data-filtro="Asistente">Asistentes</button>
+      <button type="button" class="pill" data-filtro="Personaje">Personajes</button>
+      <span class="contador" id="botsContador"></span>
+    </div>
+
+    <section class="grid" id="botsGrid" aria-live="polite"></section>
+  </main>
+
+  <script type="module">
+    import { ASISTENTES } from "/win95-asistentes-lib.mjs";
+
+    const ICONOS = {
+      musicologo: "/windows95/icons/musicologo.svg",
+      admirito: "/windows95/icons/admirito-vectorial.svg",
+    };
+    const EMOJI = {
+      bugito: "😈", luna: "🌙", neo: "🕶️", arquitecto: "🏗️",
+      creativo: "🎨", comercial: "💼", angelito: "😇", supervisor: "🛰️",
+    };
+
+    const grid = document.getElementById("botsGrid");
+    const contador = document.getElementById("botsContador");
+    let filtro = "todos";
+
+    function pintar() {
+      const lista = ASISTENTES.filter((a) => filtro === "todos" || a.tipo === filtro);
+      const ordenada = lista.slice().sort((a, b) => (a.id === "musicologo" ? -1 : b.id === "musicologo" ? 1 : 0));
+      contador.textContent = ordenada.length + " de " + ASISTENTES.length + " asistentes";
+      grid.replaceChildren();
+      for (const a of ordenada) {
+        const card = document.createElement("article");
+        card.className = "card" + (a.id === "musicologo" ? " destacado" : "");
+        card.dataset.asistente = a.id;
+
+        const av = document.createElement("div");
+        av.className = "avatar";
+        if (ICONOS[a.id]) {
+          const img = document.createElement("img");
+          img.src = ICONOS[a.id];
+          img.alt = a.nombre;
+          av.append(img);
+        } else {
+          av.textContent = EMOJI[a.id] || "☁️";
+        }
+
+        const headTxt = document.createElement("div");
+        const h2 = document.createElement("h2");
+        h2.textContent = a.nombre + " ";
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = a.tipo;
+        h2.append(tag);
+        if (a.id === "musicologo") {
+          const nw = document.createElement("span");
+          nw.className = "tag nuevo";
+          nw.textContent = "NUEVO";
+          h2.append(nw);
+        }
+        const rol = document.createElement("p");
+        rol.className = "rol";
+        rol.textContent = a.rol;
+        headTxt.append(h2, rol);
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+        top.append(av, headTxt);
+
+        const tip = document.createElement("p");
+        tip.className = "tip";
+        tip.textContent = a.tips[0] || "";
+
+        const foot = document.createElement("div");
+        foot.className = "card-foot";
+        const cmd = document.createElement("span");
+        cmd.className = "cmd";
+        cmd.textContent = a.id === "neo" ? "asistente neo" : a.id;
+        const link = document.createElement("a");
+        link.className = "btn" + (a.id === "musicologo" ? " pri" : "");
+        link.href = a.id === "musicologo"
+          ? "/windows95/?abrir=musicologo"
+          : "/windows95/?abrir=asistente&a=" + encodeURIComponent(a.id);
+        link.textContent = "Abrir en Win95 ↗";
+        foot.append(cmd, link);
+
+        card.append(top, tip, foot);
+        grid.append(card);
+      }
+    }
+
+    document.querySelectorAll(".pill[data-filtro]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filtro = btn.dataset.filtro;
+        document.querySelectorAll(".pill[data-filtro]").forEach((b) => b.classList.toggle("on", b === btn));
+        pintar();
+      });
+    });
+
+    pintar();
+  </script>
+</body>
+</html>

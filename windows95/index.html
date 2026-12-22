@@ -3624,7 +3624,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     </div>
     <!-- AdmirAmp: ventana principal -->
     <div id="amp" class="skin" data-group="amp" style="left:182px;top:16px;width:275px;height:116px;display:none">
-      <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><canvas id="ampShadeLcd" width="110" height="9" title="Modo Windowshade: sigue sonando"></canvas><i class="ln"></i><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampShade" title="Modo Windowshade (reducir a una franja)">▬</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
+      <div class="atb"><i class="ln"></i><b id="ampName">WINAMP</b><canvas id="ampShadeLcd" width="110" height="9" title="Modo Windowshade: sigue sonando"></canvas><i class="ln"></i><span class="sbx" id="ampMusicologo" title="El Musicólogo: escuchar Winamp y decir qué canción suena" style="color:#facc15;font-weight:bold">♪</span><span class="sbx" id="ampMin" title="Minimizar">_</span><span class="sbx" id="ampShade" title="Modo Windowshade (reducir a una franja)">▬</span><span class="sbx" id="ampMax" data-max="amp" title="Maximizar">□</span><span class="sbx" id="ampClose" title="Cerrar">×</span></div>
       <div class="skin-body">
       <canvas id="lcd" width="93" height="42" style="left:9px;top:6px"></canvas>
       <canvas id="marq" width="155" height="11" style="left:110px;top:7px"></canvas>
@@ -5255,6 +5255,8 @@ function wireWinChrome(){
   if(ampMax&&!ampMax._winMax){ ampMax._winMax=true; ampMax.addEventListener('click',function(e){ e.stopPropagation(); winToggleMax(qs('#amp')); }); }
   var ampMin=qs('#ampMin');
   if(ampMin&&!ampMin._wiredMin){ ampMin._wiredMin=true; ampMin.addEventListener('click',function(e){ e.stopPropagation(); minimize('amp'); }); }
+  var ampMus=qs('#ampMusicologo');
+  if(ampMus&&!ampMus._wiredMus){ ampMus._wiredMus=true; ampMus.addEventListener('click',function(e){ e.stopPropagation(); asMostrar('musicologo'); }); }
   var ampShade=qs('#ampShade');
   if(ampShade&&!ampShade._wiredShade){ ampShade._wiredShade=true; ampShade.addEventListener('click',function(e){ e.stopPropagation(); toggleAmpShade(); }); }
   var ampClose=qs('#ampClose');
@@ -5405,7 +5407,7 @@ function wmClickBoton(e){
   var w=btn.closest('.win, .skin');
   if(!wmEsVentana(w)) return;
   var tb=btn.closest('.tb, .atb'); if(!tb||tb.parentNode!==w&&!w.contains(tb)) return;
-  if(btn.hasAttribute('data-max')||btn.id==='ampMax'||btn.id==='ampShade') return;
+  if(btn.hasAttribute('data-max')||btn.id==='ampMax'||btn.id==='ampShade'||btn.id==='ampMusicologo') return;
   var b=wmBotones(w);
   var esCerrar=btn===b.cerrar, esMin=btn===b.min;
   if(!esCerrar&&!esMin) return;
@@ -7716,6 +7718,7 @@ function openRunDlg(){
     +'<div><b>comercial</b> — El Comercial, cierra la conversación con el cliente</div>'
     +'<div><b>angelito</b> — Angelito, el contrapunto bueno de Bugito</div>'
     +'<div><b>supervisor</b> — El Supervisor, vigila y abre incidencias</div>'
+    +'<div><b>musicologo</b> — El Musicólogo, escucha Winamp y dice qué canción suena</div>'
     +'</div>'
     +'<div class="run-asist-lista run-asist-util">'
     +'<div><b>asistentes</b> — abre la lista para elegir</div>'
@@ -19687,7 +19690,7 @@ async function runDemoMatrix(tk){
 var ASIST={sel:'',activo:'',n:0,tipTimer:0,typeTimer:0,cargaTimer:0,wired:false,rec:null};
 function asLib(cb){
   if(window.Win95Asistentes){ cb(window.Win95Asistentes); return; }
-  if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261213-admirito-iot').then(function(m){ window.Win95Asistentes=m; return m; });
+  if(!window.__win95AsistImport) window.__win95AsistImport=import('/win95-asistentes-lib.mjs?v=20261222-musicologo').then(function(m){ window.Win95Asistentes=m; return m; });
   window.__win95AsistImport.then(cb,function(){ window.__win95AsistImport=null; msgBox('Asistentes Admira','No se pudo cargar la lista de asistentes. Reintente en unos segundos.'); });
 }
 function asValor(f,key){
@@ -20171,6 +20174,38 @@ function asMostrar(id){
     asCablear(); asPintarDemos();
     if(typeof attachResize==='function') attachResize(w);
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
+    if(a.id==='musicologo'){
+      window.Win95MusicologoBridge={
+        getWinampState:function(){
+          var t=(CONFIG.tracks&&CONFIG.tracks[PL.cur])||null;
+          return {open:!!PL.open,state:PL.state||'stop',cur:PL.cur|0,track:t,elapsed:(typeof elapsed==='function'?elapsed():0),duration:(typeof trackDur==='function'?trackDur(PL.cur):0)};
+        },
+        getAudioSignal:function(){
+          if(!A||!A.analyser||!A.freq||!A.wave) return {running:false,freq:null,wave:null};
+          try{ A.analyser.getByteFrequencyData(A.freq); A.analyser.getByteTimeDomainData(A.wave); }catch(e){}
+          return {running:audioRunning(),freq:A.freq,wave:A.wave};
+        },
+        getLang:function(){
+          try{
+            var q=new URL(location.href).searchParams.get('lang');
+            if(q&&/^(es|ca|en)$/i.test(q)) return q.toLowerCase();
+            var ls=localStorage.getItem('admira-idioma')||document.documentElement.getAttribute('lang')||'es';
+            if(/^ca/i.test(ls)) return 'ca';
+            if(/^en/i.test(ls)) return 'en';
+          }catch(e){}
+          return 'es';
+        },
+        openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
+        setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
+      };
+      import('/win95-musicologo-ui.mjs?v=20261222-musicologo').then(function(m){
+        window.__win95MusicologoCerrar=m.cerrarMusicologo;
+        if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
+      }).catch(function(){});
+    } else {
+      if(window.__win95MusicologoCerrar) try{ window.__win95MusicologoCerrar(); }catch(e){}
+      var pm=qs('#asistMusicologo'); if(pm) pm.remove();
+    }
     import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');
@@ -20447,6 +20482,8 @@ function wireTrayAdmirito(){
 }
 function asOcultar(){
   var w=qs('#asistf'); if(!w) return;
+  if(window.__win95MusicologoCerrar) try{ window.__win95MusicologoCerrar(); }catch(e){}
+  var pm=qs('#asistMusicologo'); if(pm) pm.remove();
   asTeatroSalir(); asClipQuitar(); asSondeoConsejos(false); asMicParar();
   if(ASIST.typeTimer){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; }
   if(ASIST.cargaTimer){ clearTimeout(ASIST.cargaTimer); ASIST.cargaTimer=0; }
@@ -22082,7 +22119,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -22663,7 +22700,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Asistentes de Admira: módulo propio (si falla, el resto de Win95 sigue igual). No abre nada por sí solo. */
-  import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261213-admirito-iot';
+  import * as Win95Asistentes from '/win95-asistentes-lib.mjs?v=20261222-musicologo';
   window.Win95Asistentes = Win95Asistentes;
 </script>
 <script type="module">

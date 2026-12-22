@@ -58,6 +58,7 @@ const DISPOSITIVO_RUTAS = [
   /^\/pan(?:\/.*)?$/,
   /^\/consejeros-voces\.js$/,
   /^\/assets\/(?:win95|aviso-version|chat-hilo|admira-labios)[\w.-]*\.(?:js|css)$/,
+  /^\/assets\/xpaceos\/[\w.-]+\.(?:js|css|mjs)$/,
   /^\/control\/hackeo-corpus\/[\w.-]+\.json$/,
 ];
 export function dispositivoPuede(pathname, method = 'GET') {

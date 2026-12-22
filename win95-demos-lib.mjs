@@ -114,6 +114,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-callao',
     ico: 'callaocitylights',
   }),
+  // Carlos 22-dic-2026: lanzamiento directo en red de la demo 3D de Unreal en AdmiraNeXT01 desde cualquier equipo.
+  Object.freeze({
+    id: 'callao-3d-unreal',
+    label: 'Callao 3D (Unreal · AdmiraNeXT01)',
+    url: null,
+    action: 'demo-callao-3d',
+    ico: 'callaocitylights',
+  }),
   // Carlos 21-dic-2026: demo independiente de Palacio de la Prensa, sin renombrar Callao.
   Object.freeze({
     id: 'palacioprensa4d',

@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 15); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
+  assert.equal(list.length, 16); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -92,8 +92,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 15);
-  assert.equal(DEMOS.length, 15);
+  assert.equal(listDemos().length, 16);
+  assert.equal(DEMOS.length, 16);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 

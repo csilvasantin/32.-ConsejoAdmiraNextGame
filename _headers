@@ -220,3 +220,11 @@
   Cache-Control: private, no-cache, must-revalidate
 /win95-asistente-diseno.mjs
   Cache-Control: private, no-cache, must-revalidate
+
+/assets/xpaceos/win95-elementos-org-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+
+/win95-demos-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate

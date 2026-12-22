@@ -404,6 +404,13 @@ export function urlEmbedYoutube(videoId) {
   return "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&modestbranding=1&playsinline=1";
 }
 
+/** Embed modo cine (Carlos t565u): autoplay en mute, sin controles ni cartelas, en bucle. */
+export function urlEmbedYoutubeCine(videoId) {
+  const id = String(videoId || "").trim();
+  if (!YT_ID_RE.test(id)) return "";
+  return "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&loop=1&playlist=" + id + "&enablejsapi=1";
+}
+
 /** URL real del Admira.Studio Importer (mismo contrato que el handoff de Chrome / Netscape Win95). */
 export function urlAdmiraStudioImporter(videoId) {
   const id = String(videoId || "").trim();
@@ -428,7 +435,7 @@ export function normalizarVideosYoutube(lista) {
       duration: Number((v && (v.duration || v.duracion)) || 0) || 0,
       thumbnail: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
       url: "https://www.youtube.com/watch?v=" + id,
-      embedUrl: urlEmbedYoutube(id),
+      embedUrl: urlEmbedYoutubeCine(id),
       importerUrl: urlAdmiraStudioImporter(id),
       yaEnStock: !!(v && v.yaEnStock),
       stockId: String((v && v.stockId) || ""),

@@ -79,7 +79,7 @@ const INVITADO_RUTAS = [
   /^\/windows95(?:\/.*)?$/,
   /^\/win95-[\w.-]+\.mjs$/, /^\/guion-pan-lib\.mjs$/, /^\/consejo-(?:sillas|comunicaciones)-lib\.mjs$/,
   /^\/assets\/(?:win95|aviso-version|chat-hilo)[\w.-]*\.(?:js|css)$/,
-  /^\/assets\/xpaceos\/[\w.-]+\.(?:js|css)$/,
+  /^\/assets\/xpaceos\/[\w.-]+\.(?:js|css|mjs)$/,
   // Omarchy en vivo (15-dic-2026): el visor y su API. La API solo deja MIRAR al invitado, y solo con OMARCHY_INVITADOS=1.
   /^\/assets\/novnc\/(?:core|vendor)\/[\w./-]+\.js$/, /^\/api\/win95\/omarchy$/,
 ];

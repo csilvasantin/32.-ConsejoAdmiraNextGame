@@ -17,7 +17,7 @@ test('CallaoCityLights se abre por menú, escritorio, enlace, voz y Ejecutar', (
   assert.equal(parseOrdenDemo('Demo Callao City Lights').demo.id, d.id);
   assert.equal(parseRunCommand('CallaoCityLights').action, d.action);
   const html = read('index.html');
-  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261221-callao-v4', 'apps/callaocitylights.css?v=20261221-callao-v4']) {
+  for (const token of ["['callaocitylights','CallaoCityLights']", "case 'callaocitylights':", "if(d.action==='demo-callao')", "if(r.action==='demo-callao')", "a==='callaocitylights'", 'apps/callaocitylights.js?v=20261222-callao3d', 'apps/callaocitylights.css?v=20261221-callao-v4']) {
     assert.ok(html.includes(token), token);
   }
   assert.ok(!/fetch\(|\.open\(|\.location\s*=/.test(src));

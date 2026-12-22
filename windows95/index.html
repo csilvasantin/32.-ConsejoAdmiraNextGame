@@ -4302,7 +4302,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="admira_api_content.js"></script>
 <!-- #8052: WinAmp y Media Player viven en módulos propios; se cargan antes del script principal, que los instancia -->
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
-<script src="/windows95/apps/callaocitylights.js?v=20261221-callao-v4"></script>
+<script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
 <script src="/windows95/apps/mediaplayer.js?v=20261212-playlist"></script>
@@ -15982,10 +15982,53 @@ function startDemoShortcuts(){
   });
 }
 var callaoPendiente=false;
-function openCallaoCityLights(){
+var callao3dTimer=null;
+function callao3dLanzarEnRed(modo, onStatus){
+  if(callao3dTimer){ clearInterval(callao3dTimer); callao3dTimer=null; }
+  var m=modo||'visita';
+  if(onStatus) onStatus('Enviando orden a AdmiraNeXT01 para arrancar Callao 3D (Unreal · '+m+')…', false);
+  fetch('/api/win95/callao-3d',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({accion:'lanzar',modo:m})
+  }).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
+  }).then(function(res){
+    if(!res.ok||!res.data||!res.data.ok){
+      if(onStatus) onStatus('No se pudo encolar el arranque remoto ('+(res.data&&res.data.error?res.data.error:('HTTP '+res.status))+').', true);
+      return;
+    }
+    var p0=res.data.puente||{}, ordenId=p0.id||'';
+    if(onStatus) onStatus(p0.online?'Orden enviada a AdmiraNeXT01. Esperando confirmación de Unreal 3D…':'Orden encolada para AdmiraNeXT01 (esperando al servicio local de arranque)…', false);
+    var intentos=0;
+    callao3dTimer=setInterval(function(){
+      intentos++;
+      if(intentos>15){
+        clearInterval(callao3dTimer); callao3dTimer=null;
+        if(onStatus) onStatus('Orden enviada a AdmiraNeXT01; si Unreal aún no se ve, comprueba el servicio AdmiraNeXT-Callao3DEscucha.', true);
+        return;
+      }
+      fetch('/api/win95/callao-3d',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){
+        var p=d&&d.puente;
+        if(!p||(ordenId&&p.id!==ordenId)) return;
+        if(p.estado==='lanzado'){
+          clearInterval(callao3dTimer); callao3dTimer=null;
+          if(onStatus) onStatus('✓ Callao 3D (Unreal) lanzado en AdmiraNeXT01'+(p.detalle?' · '+p.detalle:'.'), true);
+        } else if(p.estado==='error'){
+          clearInterval(callao3dTimer); callao3dTimer=null;
+          if(onStatus) onStatus('Error al lanzar en AdmiraNeXT01: '+(p.detalle||'revisa CallaoCityLights.exe'), true);
+        }
+      }).catch(function(){});
+    },1800);
+  }).catch(function(){
+    if(onStatus) onStatus('Error de red al conectar con /api/win95/callao-3d.', true);
+  });
+}
+function openCallaoCityLights(opts){
   // Al abrir el enlace en una pestaña aún oculta, Chrome puede informar de un escritorio de 1 × 0.
   callaoPendiente=DESK_W<240||DESK_H<180;
-  if(!callaoPendiente) window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H);
+  var cfg=Object.assign({onLaunchRemote:callao3dLanzarEnRed}, opts||{});
+  if(!callaoPendiente) window.Win95Apps.callaoCityLights(enVentana,DESK_W,DESK_H,cfg);
 }
 var fnacPalacioPendiente=false;
 function openFnacPalacio4d(){
@@ -16009,6 +16052,7 @@ function openStartDemo(d){
         if(d.action==='sincro-philips07'){ openSincroPhilips(); return; }
   if(d.action==='demo-zapatillas'){ openDemoZapatillas(); return; }
   if(d.action==='demo-callao'){ openCallaoCityLights(); return; }
+  if(d.action==='demo-callao-3d'||d.id==='callao-3d-unreal'){ openCallaoCityLights({lanzar3d:true}); return; }
   if(d.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
   if(d.action==='demo-fnacpalacio4d'){ openFnacPalacio4d(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
@@ -17550,7 +17594,17 @@ function showDemosSub(anchor){
     return {id:'demo:'+d.id,ico:d.ico||'demoAdmira',label:d.name,from:'menu:demos',demoId:d.id,fn:function(){ openStartDemo(d); }};
   });
   var visibles=orgAplicarMenu('menu:demos', demos);
-  if(!visibles.length) fila({ico:'txt',label:window.Win95Demos?'(Vacío)':'(Cargando…)'},true);
+  if(!visibles.length){
+    fila({ico:'txt',label:window.Win95Demos?'(Vacío)':'(Cargando…)'},true);
+    if(!window.Win95Demos && !showDemosSub._waiting){
+      showDemosSub._waiting=true;
+      window.addEventListener('win95-demos-ready',function onReady(){
+        showDemosSub._waiting=false;
+        var curS2=qs('#sub2');
+        if(curS2 && curS2.style.display==='block' && curS2.getAttribute('data-kind')==='docs' && anchor && anchor.isConnected) showDemosSub(anchor);
+      },{once:true});
+    }
+  }
   else visibles.forEach(function(m){ fila(m,false); });
   s2.style.display='block';
   var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
@@ -22031,11 +22085,14 @@ window.__win95WM={
   window.dispatchEvent(new Event('win95-netscape-chrome-ready'));
 </script>
 <script type="module">
-  /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
+  /* Organización de elementos del menú Inicio, escritorio y carpetas (separado para no bloquear Demos). */
   import * as Win95ElementosOrg from '/assets/xpaceos/win95-elementos-org-lib.mjs?v=20261220-ctx-mover';
-window.Win95ElementosOrg = Win95ElementosOrg;
-window.dispatchEvent(new Event('win95-elementos-org-ready'));
-import * as Win95Demos from '/win95-demos-lib.mjs?v=20261221-fnacpalacio4d';
+  window.Win95ElementosOrg = Win95ElementosOrg;
+  window.dispatchEvent(new Event('win95-elementos-org-ready'));
+</script>
+<script type="module">
+  /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261222-callao3d';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

@@ -3,7 +3,7 @@
  *   POST (cookie de DISPOSITIVO del AdmiraNeXT0N) { pantalla, estado, at, imagenB64?, w, h, titulo } → guarda SOLO
  *        el último fotograma de SU pantalla (el 01 también el 01V) en el Worker «supercomputer» (memoria, sin historial).
  *   GET  (sesión de persona o Google, o cookie de dispositivo del 01)            → { ok, ahora, pantallas: { "01": {...} } }
- *   GET  ?p=01|02|03|04|05|01V                                                  → JPEG del último fotograma (no-store)
+ *   GET  ?p=01|02|03|04|05|01V|05V                                                  → JPEG del último fotograma (no-store)
  * Nada es público: sin sesión, 401. El secreto hacia el Worker (SUPERCOMPUTER_PREVIO_KEY) nunca sale del servidor.
  * Lógica pura y pruebas: win95-streamdeck-previo-lib.mjs / win95-streamdeck-previo.test.mjs.
  */

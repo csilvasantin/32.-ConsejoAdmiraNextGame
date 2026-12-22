@@ -124,3 +124,10 @@ test("Win95: los previos se piden con sesión al mismo origen y se pintan en el 
   assert.match(html, /spDecorar\(k,p,k\.lastChild\)/, "no pisa el rótulo del Mando");
   assert.doesNotMatch(html.slice(html.indexOf("function spCargar"), html.indexOf("function spArrancar")), /localStorage|indexedDB/, "sin historial de fotogramas");
 });
+
+test("05V: el equipo 05 firma 05V y el 01 no puede firmarlo", () => {
+  assert.deepEqual(P.pantallasDe("05"), ["05", "05V"]);
+  assert.equal(P.validarEnvio({ pantalla: "05V", estado: "vivo", imagenB64: JPEG }, "05"), null);
+  assert.equal(P.validarEnvio({ pantalla: "05V", estado: "vivo", imagenB64: JPEG }, "01"), "equipo");
+  assert.equal(P.pantallaDeTecla({ u: "com.admira.previos.destino", t: "05V" }), "05V");
+});

@@ -17,9 +17,9 @@ const FIRMA = 'f'.repeat(64);
 async function cookie() { return COOKIE_PUERTA + '=' + (await emitirPuerta(FIRMA, 'agente', 'woz')).valor; }
 function req(qs, c) { return new Request('https://www.admira.live/api/win95/entrenar' + qs, { headers: c ? { cookie: c } : {} }); }
 const indice = { items: [
-  { id: '1796900444446-lujij3', motor: 'yt-dlp', prompt: 'https://www.youtube.com/watch?v=5J-47F8Hrdw', tags: ['csilva'] },
-  { id: 'x2', motor: 'local', prompt: 'foto.png' },
-  { id: 'x3', motor: 'yt-dlp', prompt: 'https://www.youtube.com/shorts/_srGSdIYRgI', thumbnail: 'https://img.youtube.com/vi/_srGSdIYRgI/hqdefault.jpg' },
+  { id: '1796900444446-lujij3', type:'video', motor: 'yt-dlp', prompt: 'https://www.youtube.com/watch?v=5J-47F8Hrdw', tags: ['csilva'] },
+  { id: 'x2', type:'image', motor: 'local', prompt: 'foto.png' },
+  { id: 'x3', type:'video', motor: 'yt-dlp', prompt: 'https://www.youtube.com/shorts/_srGSdIYRgI', thumbnail: 'https://img.youtube.com/vi/_srGSdIYRgI/hqdefault.jpg' },
 ] };
 function fetchMock(log, { youtube = ytHtml, stockOk = true, api: apiResp } = {}) {
   return async (u) => {

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, {before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import { fuenteDeUrl, validarAnalisis, claveCapsula, resolverIdentidadConsejero } from './consejeros-capsulas-lib.mjs';
 import { leerFuenteCapsula } from './consejeros-capsulas-fuentes.mjs';
@@ -8,6 +8,9 @@ import { analizarContenidoCapsula, aplicarAprendizajeCapsula } from './consejo-a
 import { etiquetasImport } from './win95-entrenar-lib.mjs';
 
 const token = 'fixture-capsulas-machine-not-a-secret';
+const fetchReal=globalThis.fetch;
+before(()=>{globalThis.fetch=()=>{throw Error('Esta prueba requiere un fetch simulado; no debe acceder a servicios reales.');};});
+after(()=>{globalThis.fetch=fetchReal;});
 const texto = 'El contenido debe adaptarse al formato de cada pantalla. Una pantalla vertical y una horizontal requieren composiciones diferentes para conservar la legibilidad.';
 const analisis = { resumen: 'La cápsula explica cómo adaptar el diseño al formato de pantalla.', lecciones: [{ idea: 'Preparar composiciones específicas para cada pantalla.', evidencia: 'Una pantalla vertical y una horizontal requieren composiciones diferentes' }], aplicaciones: ['Preparar la demo de Callao.'], limites: 'El texto no especifica medidas físicas.' };
 function entorno() {

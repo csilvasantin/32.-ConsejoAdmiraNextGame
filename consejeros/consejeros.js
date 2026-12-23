@@ -135,6 +135,14 @@
 
 
   var API_PROYECTO = "/api/consejeros/proyecto";
+  var API_ENTRENOS = "/api/consejeros/entrenos?resumen=1";
+  function slugCons(s) {
+    return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+  function fmtFechaMadrid(iso) {
+    try { return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(new Date(iso)); }
+    catch (_) { return ""; }
+  }
   var TOQUE_LARGO_MS = 550;
 
   function tipProyecto(pp) {
@@ -309,6 +317,18 @@
     filaDato(dl, "Último latido", v.ultimoLatidoEdad, !v.ultimoLatidoEdad);
     filaDato(dl, "Hechas hoy", v.hoy ? (v.hoy.x + "/" + v.hoy.y) : (v.hechasHoy != null ? String(v.hechasHoy) : null), !v.hoy && v.hechasHoy == null);
     filaDato(dl, "Abiertos", v.abiertos != null ? v.abiertos + (v.bloqueados ? " · " + v.bloqueados + " bloqueado" + (v.bloqueados > 1 ? "s" : "") : "") : null, v.abiertos == null);
+    var resEnt = datos.entrenos && datos.entrenos[slugCons(v.persona)];
+    var dtE = el("dt", "", "Entrenos");
+    var ddE = el("dd", resEnt ? "" : "cc-sin");
+    var linkE = document.createElement("a");
+    linkE.href = "/consejero.html?p=" + encodeURIComponent(slugCons(v.persona)) + "#entrenos";
+    linkE.style.color = "inherit";
+    linkE.style.textDecoration = "underline";
+    linkE.textContent = resEnt
+      ? (resEnt.total + (resEnt.total === 1 ? " entreno" : " entrenos") + (resEnt.ultimoEn ? " · " + fmtFechaMadrid(resEnt.ultimoEn) : "") + (resEnt.ultimoExpertise ? " · " + resEnt.ultimoExpertise : ""))
+      : "Sin entrenos · ver ficha";
+    ddE.appendChild(linkE);
+    dl.appendChild(dtE); dl.appendChild(ddE);
     art.appendChild(dl);
     if (v.abiertosRecientes.length) {
       var ul2 = el("ul", "cc-abiertos");
@@ -378,7 +398,12 @@
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function cargar() {
-    return Promise.all([pedir(API), pedir(FLOTA)]).then(function (r) { datos.api = r[0]; datos.flota = r[1]; pintar(); });
+    return Promise.all([pedir(API), pedir(FLOTA), pedir(API_ENTRENOS)]).then(function (r) {
+      datos.api = r[0];
+      datos.flota = r[1];
+      datos.entrenos = (r[2] && r[2].ok && r[2].resumen) ? r[2].resumen : {};
+      pintar();
+    });
   }
 
   function buscador() {

@@ -131,6 +131,30 @@
     .chat-form button{background:var(--wood-line);color:#fff;border:2px solid var(--amber-soft);font:inherit;font-size:.5rem;padding:.7rem 1rem;cursor:pointer}
     .chat-form button:disabled{opacity:.45;cursor:not-allowed}
 
+    /* historial de entrenos en ventiladores */
+    .entrenos-card{margin-top:14px}
+    .entrenos-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;border-bottom:1px dashed var(--wood-line);padding-bottom:8px}
+    .entrenos-head h2{border-bottom:none;padding-bottom:0;margin-bottom:0}
+    .entrenos-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .entreno-count{font-size:.44rem;padding:.3rem .55rem;border:2px solid var(--wood-line);background:var(--wood);color:var(--amber);box-shadow:2px 2px 0 #000}
+    .entreno-count.has-data{border-color:#1f6b44;background:#0c2417;color:#7CFFb0}
+    .entreno-last{font-size:.4rem;color:var(--muted)}
+    .entrenos-list{display:flex;flex-direction:column;gap:10px}
+    .entreno-empty{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.86rem;color:var(--muted);line-height:1.6;padding:12px 10px;border:1px dashed #2a3057;background:#090c1c}
+    .entreno-item{border:1px solid #2a3057;border-left:3px solid var(--amber-soft);background:#090c1c;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+    .entreno-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .entreno-accion{font-size:.42rem;padding:.26rem .5rem;border:1px solid var(--wood-line);background:#1b152a;color:var(--amber)}
+    .entreno-accion.shorts{border-color:#1f6b44;background:#0c2417;color:#7CFFb0}
+    .entreno-fecha{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.78rem;color:var(--muted)}
+    .entreno-resumen{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.9rem;color:#fff;line-height:1.45;font-weight:600}
+    .entreno-meta{display:flex;gap:8px;flex-wrap:wrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.78rem;color:var(--amber-soft)}
+    .entreno-chip{background:#121735;border:1px solid #28305a;padding:2px 8px;border-radius:3px}
+    .entreno-piezas{list-style:none;display:flex;flex-direction:column;gap:4px;margin-top:2px;padding-top:6px;border-top:1px solid #1b2040;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.8rem;color:#cfd4eb}
+    .entreno-piezas li{display:flex;align-items:baseline;gap:6px;line-height:1.4}
+    .entreno-piezas a{color:#78f3ff;text-decoration:underline;text-underline-offset:2px}
+    .entreno-piezas a:hover{color:#fff}
+    .entreno-tipo{font-size:.68rem;text-transform:uppercase;color:var(--muted);border:1px solid #2a3057;padding:0 5px;border-radius:2px;flex:0 0 auto}
+
     .foot{text-align:center;color:var(--muted);font-size:.42rem;line-height:2;margin:22px 0 6px}
 
     .notfound{border:2px solid var(--red);background:#1a0a0a;padding:18px;font-size:.6rem;
@@ -282,6 +306,14 @@
           "Sabe que si haces reír a la gente te dejan entrar, y convierte campañas en conversación y producto en cultura. Domina el timing, la autoironía y el aprovechar el momento justo para que la marca se comparta sola.",
           "Cierra el lado creativo contemporáneo y hace pareja con el CEO coetáneo, Elon Musk: entre la ambición radical y la narrativa viral ponen visión e ingenio a trabajar juntos."
         ] },
+      { role:"Invitado", roleFull:"Consejero Invitado", persona:"Carlo Bonomi", side:"creativo", gen:"coetaneos", icon:"🏛️",
+        machine:"AdmiraNeXT05", member:"Invitado", pair:"Invitado", pairPersona:"Mesa Coetáneos",
+        territory:"Economía, empresa y medios", foto:"/assets/cabecera/carlo-bonomi-sentado.webp",
+        quote:"La empresa y la economía se entienden mirando al mundo real.",
+        bio:[
+          "Consejero invitado en la mesa de Coetáneos de AdmiraNeXT. Aporta visión empresarial, lectura económica internacional y criterio editorial sobre medios y negocio.",
+          "Entrena en los ventiladores de AdmiraNeXT05 con el hashtag #cbonomi, incorporando piezas de actualidad económica y análisis de empresa."
+        ] },
     ];
 
     const BY_SLUG = {};
@@ -387,6 +419,19 @@
           </div>
         </div>` : ""}
 
+        <div class="card entrenos-card" id="entrenos">
+          <div class="entrenos-head">
+            <h2>🌀 Entrenos en Ventiladores</h2>
+            <div class="entrenos-badges">
+              <span class="entreno-count" id="entrenosCount">Cargando…</span>
+              <span class="entreno-last" id="entrenosLast"></span>
+            </div>
+          </div>
+          <div class="entrenos-list" id="entrenosList">
+            <div class="entreno-empty">Comprobando historial de entrenos de ${c.persona}…</div>
+          </div>
+        </div>
+
         <div class="card chat" id="chat">
           <h2>💬 Conversación <span class="chat-status" id="chatStatus">· comprobando conexión…</span></h2>
           <div class="chat-thread" id="chatThread"><div class="chat-empty">Conecta a ${c.persona} a un equipo con su LLM (Asignación) para conversar. La charla se refleja en Telegram.</div></div>
@@ -412,6 +457,7 @@
       setupLabios(c);
       loadLive(c);
       if (c.fuentePersonal) loadFuentePersonal(c);
+      wireEntrenos(c);
     }
 
     async function loadFuentePersonal(c){
@@ -538,6 +584,103 @@
       async function poll(){ try{ const r=await fetch(CHAT_API+"/api/council/talk-thread?role="+encodeURIComponent(c.role)+"&since="+since,{headers:{"X-Council-Hack-Token":ctx.token}});
         if(r.ok){ const d=await r.json(); for(const m of (d.messages||[])){ since=Math.max(since,m.ts||0); if((m.from||"")!=="Tú"&&(m.role||"")!=="me") bubble(m.from||c.persona, m.text||"", false); } } }catch(_){} }
       setInterval(poll,4000); poll();
+    }
+
+    let entrenosBc = null;
+    async function wireEntrenos(c){
+      const countEl = document.getElementById("entrenosCount");
+      const lastEl = document.getElementById("entrenosLast");
+      const listEl = document.getElementById("entrenosList");
+      if(!countEl || !listEl) return;
+      const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+
+      let E = null;
+      try { E = await import("/consejeros-entrenos-lib.mjs?v=20261223-sync"); } catch(_) {}
+
+      const fmtFecha = (iso) => E ? E.formatearFechaMadrid(iso) : new Date(iso).toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
+      const etqAcc = (a, m) => E ? E.etiquetaAccion(a, m) : (a || "Entreno");
+
+      let remotos = [];
+      function pintarEntrenos(){
+        const locales = E ? E.entrenosLocalesDe(localStorage, c.slug) : [];
+        const items = E ? E.fusionarEntrenos(remotos, locales) : remotos;
+        if(!items.length){
+          countEl.textContent = "Sin entrenos";
+          countEl.className = "entreno-count";
+          if(lastEl) lastEl.textContent = "";
+          listEl.innerHTML = '<div class="entreno-empty">' + esc(c.persona) + ' todavía no tiene entrenos registrados. Lanza un entreno desde <strong>Win95 › Demo Ventiladores › Entreno</strong> para ver aquí qué ha entrenado y qué ha hecho.</div>';
+          return;
+        }
+        countEl.textContent = items.length + (items.length === 1 ? " entreno" : " entrenos");
+        countEl.className = "entreno-count has-data";
+        if(lastEl) lastEl.textContent = "Último: " + fmtFecha(items[0].at || items[0].ts);
+        listEl.innerHTML = items.map(item => {
+          const esShorts = item.accion === "importar_shorts" || item.accion === "entreno_comando";
+          const chips = [];
+          if(item.expertise) chips.push('<span class="entreno-chip">Expertise: ' + esc(item.expertise) + '</span>');
+          if(item.tema) chips.push('<span class="entreno-chip">Tema: ' + esc(item.tema) + '</span>');
+          if(item.maquina) chips.push('<span class="entreno-chip">' + esc(item.maquina) + (item.ventilador ? ' · Ventilador ' + item.ventilador : '') + '</span>');
+          else if(item.ventilador) chips.push('<span class="entreno-chip">Ventilador ' + item.ventilador + '</span>');
+          if(item.hashtag) chips.push('<span class="entreno-chip">#' + esc(item.hashtag) + '</span>');
+
+          const piezas = Array.isArray(item.piezas) ? item.piezas : [];
+          const piezasHtml = piezas.length
+            ? '<ul class="entreno-piezas">' + piezas.map(p => {
+                const label = esc(p.titulo || p.id || "Contenido");
+                const link = p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + label + ' ↗</a>' : '<span>' + label + '</span>';
+                const extra = p.stockId && p.stockId !== p.titulo ? ' <span style="color:var(--muted);font-size:.72rem">(' + esc(p.stockId) + ')</span>' : '';
+                return '<li><span class="entreno-tipo">' + esc(p.tipo || "vídeo") + '</span>' + link + extra + '</li>';
+              }).join("") + '</ul>'
+            : '';
+
+          return '<article class="entreno-item">' +
+            '<div class="entreno-top">' +
+              '<span class="entreno-accion' + (esShorts ? ' shorts' : '') + '">' + esc(etqAcc(item.accion, item.modo)) + '</span>' +
+              '<span class="entreno-fecha">' + esc(fmtFecha(item.at || item.ts)) + '</span>' +
+            '</div>' +
+            '<div class="entreno-resumen">' + esc(item.resumen || "") + '</div>' +
+            (chips.length ? '<div class="entreno-meta">' + chips.join("") + '</div>' : '') +
+            piezasHtml +
+          '</article>';
+        }).join("");
+      }
+
+      // Pintado optimista inmediato con caché local
+      pintarEntrenos();
+
+      // Escucha en vivo por BroadcastChannel y storage (sin recargar)
+      try {
+        if(entrenosBc) { entrenosBc.close(); entrenosBc = null; }
+        if(E && typeof BroadcastChannel === "function"){
+          entrenosBc = new BroadcastChannel(E.CANAL_BROADCAST);
+          entrenosBc.onmessage = (ev) => {
+            const d = ev && ev.data;
+            if(d && d.entreno && d.entreno.slug === c.slug){
+              remotos = E.agregarEntreno(remotos, d.entreno).lista;
+              pintarEntrenos();
+            }
+          };
+        }
+      } catch(_) {}
+      if(!window.__admiraEntrenosStorageWired){
+        window.__admiraEntrenosStorageWired = true;
+        window.addEventListener("storage", (ev) => {
+          if(E && ev.key === E.CLAVE_LOCAL) render();
+        });
+      }
+
+      // Lectura real del backend
+      try {
+        const apiBase = E ? E.URL_API_ENTRENOS : "/api/consejeros/entrenos";
+        const r = await fetch(apiBase + "?slug=" + encodeURIComponent(c.slug), { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+        if(r.ok){
+          const d = await r.json();
+          if(d && d.ok && Array.isArray(d.entrenos)){
+            remotos = d.entrenos;
+            pintarEntrenos();
+          }
+        }
+      } catch(_) {}
     }
 
     render();

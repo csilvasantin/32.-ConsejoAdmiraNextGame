@@ -3907,7 +3907,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <span class="vd-modo-txt">o clic en la lista</span>
         </div>
         <div class="ue-lista" id="ueLista"></div>
-        <div class="ue-fila" id="ueEntrenarFila"><button class="btn" id="ueEntrenar" type="button" title="Busca Shorts de YouTube según su expertise y especialidad y los lleva al Stock de admira.studio con AdmiraStudioImporter, etiquetados con su hashtag">Entrenar consejero</button><span class="vd-modo-txt">Shorts de su expertise → Stock (#hashtag) → ventiladores</span></div>
+        <div class="ue-fila" id="ueEntrenarFila"><button class="btn" id="ueEntrenar" type="button" title="Busca Shorts de YouTube según su expertise y especialidad y los lleva al Stock de admira.studio con AdmiraStudioImporter, etiquetados con su hashtag">Entrenar consejero</button><button class="btn" id="ueVerFicha" type="button" title="Abre la ficha del consejero con su historial de entrenos sincronizado">📋 Ver ficha</button><span class="vd-modo-txt">Shorts de su expertise → Stock (#hashtag) → ventiladores · sincronizado con ficha</span></div>
       </div>
       <div class="vd-acc">
         <button class="btn" id="vdActivar" type="button">Activar</button>
@@ -16826,7 +16826,7 @@ function vdSideLayout(){
 var IM={abierto:false,panel:null,auto:false};
 function imPanel(){
   var M=window.Win95ImporterPanel; if(!M) return null;
-  if(!IM.panel) IM.panel=M.crearImporter({root:qs('#imPanel'),releer:function(){ return ueLeer(); },alCerrar:function(){ imToggle(false); }});
+  if(!IM.panel) IM.panel=M.crearImporter({root:qs('#imPanel'),releer:function(){ return ueLeer(); },alCerrar:function(){ imToggle(false); },alTerminar:function(res){ ueRegistrarImportacion(res,'win95-importer'); }});
   return IM.panel;
 }
 function imConsejero(){ return UE.consejero?{persona:UE.consejero.persona,hashtag:UE.consejero.hashtag}:null; }
@@ -17287,6 +17287,82 @@ function ueEscena(m,est){
   if(ueEsAprende()) return L.escenaEntreno(m,UE.consejero,UE.huecos.filter(Boolean),0,actual,UE.ventilador);
   return L.escenaEntreno(m,UE.consejero,UE.piezas,UE.ronda,actual,UE.ventilador);
 }
+function ueEntrenosLib(){ return window.Win95ConsejerosEntrenos||null; }
+function uePiezasParaRegistro(c,modo){
+  var L=ueLib();
+  if(modo==='fichas'&&L&&L.repartoFichas){
+    return L.repartoFichas(c,UE.ventilador).filter(function(x){ return x&&x.ficha; }).map(function(x){
+      return {id:'ficha-'+c.hashtag+'-'+x.ficha.n,titulo:'Ficha '+x.ficha.n+' · '+x.ficha.categoria+': '+x.ficha.texto,url:'/assets/demo-ventiladores/entreno-'+c.hashtag+'-v'+x.ficha.n+'.png',tipo:'ficha'};
+    });
+  }
+  var src=(modo==='aprende')?(UE.huecos||[]).filter(Boolean):(UE.piezas||[]);
+  return src.slice(0,24).map(function(p){
+    return {id:p.id||p.stockId||'',stockId:p.stockId||p.id||'',titulo:p.titulo||p.title||p.id||'',url:p.url||'',tipo:p.tipo||'video'};
+  });
+}
+function ueRegistrarEntreno(payload){
+  var E=ueEntrenosLib(); if(!E) return Promise.resolve(null);
+  var item=E.normalizarEntreno(payload); if(!item) return Promise.resolve(null);
+  try{ E.guardarEnCacheLocal(localStorage,item); }catch(_){}
+  try{ if(typeof BroadcastChannel==='function'){ var bc=new BroadcastChannel(E.CANAL_BROADCAST); bc.postMessage({tipo:'entreno',entreno:item}); bc.close(); } }catch(_){}
+  try{ window.dispatchEvent(new CustomEvent('admira:entreno-registrado',{detail:item})); }catch(_){}
+  return fetch(E.URL_API_ENTRENOS,{
+    method:'POST',
+    credentials:'same-origin',
+    headers:{'content-type':'application/json',accept:'application/json'},
+    body:JSON.stringify(item)
+  }).then(function(r){ return r.json().catch(function(){ return null; }); })
+    .then(function(d){
+      if(d&&d.ok&&d.entreno){
+        try{ E.guardarEnCacheLocal(localStorage,d.entreno); }catch(_){}
+        try{ if(typeof BroadcastChannel==='function'){ var bc2=new BroadcastChannel(E.CANAL_BROADCAST); bc2.postMessage({tipo:'entreno',entreno:d.entreno}); bc2.close(); } }catch(_){}
+      }
+      return d;
+    })
+    .catch(function(){ return null; });
+}
+function ueRegistrarImportacion(res,origen){
+  if(!res||!res.consejero) return;
+  var c=res.consejero, hechos=Array.isArray(res.hechos)?res.hechos:[];
+  if(!hechos.length) return;
+  var L=ueLib(), m=ueMaquinaObj();
+  var st=IM.panel&&IM.panel.estado;
+  var tema=(st&&st.datos&&(st.datos.tema||st.datos.consulta))||ueTemaDe(c.hashtag)||'';
+  var exp=L?L.expertiseDe(c.hashtag,vtExpertise()):'';
+  ueRegistrarEntreno({
+    persona:c.persona,
+    hashtag:c.hashtag,
+    accion:origen==='win95-comando'?'entreno_comando':'importar_shorts',
+    modo:'shorts',
+    expertise:exp,
+    tema:tema,
+    maquina:m?m.nombre:'',
+    maquinaClave:m?m.clave:'',
+    ventilador:UE.ventilador||null,
+    piezas:hechos.map(function(h){
+      return {id:h.stockId||h.id,stockId:h.stockId||'',titulo:h.titulo||h.id,url:h.id?('https://www.youtube.com/shorts/'+encodeURIComponent(h.id)):'',tipo:'short'};
+    }),
+    totalPiezas:hechos.length,
+    estado:(res.resumen&&(res.resumen.errores||res.resumen.sinConfirmar))?'parcial':'ok',
+    origen:origen||'win95-importer'
+  });
+}
+function ueAbrirFichaConsejero(){
+  var c=UE.consejero; if(!c) return;
+  var E=ueEntrenosLib();
+  var slug=E?E.slugifyNombre(c.persona):String(c.persona||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  var url='/consejero.html?p='+encodeURIComponent(slug)+'#entrenos';
+  try{
+    var abs=window.location.origin+url;
+    if(typeof openBrowser==='function'){
+      openBrowser();
+      if(typeof BR!=='undefined'&&BR&&BR.online&&typeof brNavegar==='function') brNavegar(abs);
+      else if(typeof BR!=='undefined'&&BR&&typeof brPaginaWeb==='function') BR.pend=brPaginaWeb(abs);
+      return;
+    }
+  }catch(_){}
+  window.open(url,'_blank','noopener');
+}
 function ueActivar(){
   var L=ueLib(), V=vdLib(); if(!L||!V){ ueStatus('Cargando…'); return; } if(VD.busy) return;
   var m=ueMaquinaObj(), c=UE.consejero;
@@ -17308,11 +17384,29 @@ function ueActivar(){
     return vdEstadoDe(r.m).then(function(est){
       var cf=V.confirmaEstado('activar',est); fila.aplicada=cf.aplicada;
       UE.activo=!!r.ok;
+      if(r.ok){
+        var modoReg=ueEsAprende()?'aprende':(ueEsFichas()?'fichas':'videos');
+        ueRegistrarEntreno({
+          persona:c.persona,
+          hashtag:c.hashtag,
+          accion:'activar_ventiladores',
+          modo:modoReg,
+          expertise:L.expertiseDe(c.hashtag,vtExpertise()),
+          tema:ueTemaDe(c.hashtag),
+          maquina:m.nombre,
+          maquinaClave:m.clave,
+          ventilador:UE.ventilador,
+          piezas:uePiezasParaRegistro(c,modoReg),
+          totalPiezas:modoReg==='fichas'?uePiezasParaRegistro(c,modoReg).length:(modoReg==='aprende'?(UE.huecos||[]).filter(Boolean).length:(UE.piezas||[]).length),
+          estado:'ok',
+          origen:'win95-entreno'
+        });
+      }
       if(ueEsAprende()&&uaLib()){
         if(r.ok){ UE.aprEnviados=UE.aprEnviando; UE.aprPendiente=false; uaArrancar(); }
-        ueStatus(V.textoAplicada('activar',[fila])+' · '+uaLib().textoAprende(c.persona,UE.huecos)); uePintarContenido(); return;
+        ueStatus(V.textoAplicada('activar',[fila])+' · '+uaLib().textoAprende(c.persona,UE.huecos)+' · sincronizado con ficha'); uePintarContenido(); return;
       }
-      ueStatus(V.textoAplicada('activar',[fila])+(ueEsFichas()?' · '+L.textoFichas(c,UE.ventilador):((UE.piezas.length>6?' · rotando cada '+L.ROTACION_SEG+' s':'')+(UE.piezas.length?'':' · '+L.textoContenidos(c,UE.resultado)))));
+      ueStatus(V.textoAplicada('activar',[fila])+(ueEsFichas()?' · '+L.textoFichas(c,UE.ventilador):((UE.piezas.length>6?' · rotando cada '+L.ROTACION_SEG+' s':'')+(UE.piezas.length?'':' · '+L.textoContenidos(c,UE.resultado))))+(r.ok?' · sincronizado con ficha':''));
         });
   },function(e){ ueStatus('No se pudo activar: '+(e&&e.message||e)); }).then(function(){ vdBusy(false); });
 }
@@ -17442,7 +17536,10 @@ function abrirEntrenarConsejero(){
   if(ueTemaDe(UE.consejero.hashtag)){ ueBuscarContenido(ueTemaDe(UE.consejero.hashtag)); return; }
   if(!IM.abierto) imToggle(true,true); else if(IM.panel){ IM.panel.setConsejero(imConsejero()); IM.panel.buscar(); }
 }
-document.addEventListener('click',function(e){ if(e.target&&e.target.closest&&e.target.closest('#ueEntrenar')) abrirEntrenarConsejero(); });
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#ueEntrenar')) abrirEntrenarConsejero();
+  else if(e.target&&e.target.closest&&e.target.closest('#ueVerFicha')) ueAbrirFichaConsejero();
+});
 function ueIniciar(){
   var L=ueLib(); if(!L||UE.consejero) return;
   var g=L.leerEntreno(ueGuardado());
@@ -19232,6 +19329,7 @@ function enImportar(run,r,c,d,ids){
 function enStock(run,res){
   if(run!==EN.run) return;
   var L=enLib(); if(!L) return;
+  try{ ueRegistrarImportacion(res,'win95-comando'); }catch(_){}
   var c=res.consejero, hashtag=c.hashtag, hechos=res.hechos||[], tit=hechos.length+' de '+(res.resumen&&res.resumen.total||hechos.length);
   var x=DESK_W>=1100?Math.round(DESK_W*0.12):4, y=DESK_W>=1100?Math.round(DESK_H*0.14):4, ancho=DESK_W>=1100?Math.min(900,DESK_W-x-8):DESK_W-8;
   enVentana('entrenarstock','Stock · admira.studio · #'+hashtag,'demoAdmira',x,y,ancho,Math.min(DESK_H-8,520),
@@ -22754,6 +22852,8 @@ window.__win95WM={
   window.dispatchEvent(new Event('win95-demo-vent-ready'));
   import * as Win95Entreno from '/win95-universidad-entreno-lib.mjs?v=20261218-contenido';
   window.Win95Entreno = Win95Entreno;
+  import * as Win95ConsejerosEntrenos from '/consejeros-entrenos-lib.mjs?v=20261223-sync';
+  window.Win95ConsejerosEntrenos = Win95ConsejerosEntrenos;
   window.dispatchEvent(new Event('win95-demo-entreno-ready'));
   /* Popup del contenido en emisión al hacer doble clic en un ventilador (Carlos, 18-dic-2026). */
   import * as Win95PopupVent from '/win95-popup-ventilador-lib.mjs?v=20261218-popup';

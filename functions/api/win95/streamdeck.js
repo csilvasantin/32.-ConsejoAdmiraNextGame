@@ -22,9 +22,11 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const s = await sesion(request, env, f);
   if (!s.ok) return json({ ok: false, error: s.error }, s.status);
   const url = new URL(request.url);
+  // #8378: admira.store pide identidad para leer el XL; este servidor (con sesión del consejero) firma con su clave.
+  const lecturaSD = env && env.STREAMDECK_LECTURA_KEY ? { "X-Streamdeck-Lectura": env.STREAMDECK_LECTURA_KEY } : {};
 
   if (url.searchParams.get("cara")) {
-    const cab = { accept: "image/png", "user-agent": "admira.live-win95-streamdeck" };
+    const cab = { accept: "image/png", "user-agent": "admira.live-win95-streamdeck", ...lecturaSD };
     const inm = request.headers.get("If-None-Match");
     if (inm) cab["If-None-Match"] = inm;
     let r = null;
@@ -43,7 +45,7 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const t0 = Date.now();
   let raw = null;
   try {
-    const r = await f(ORIGEN_ESTADO, { headers: { accept: "application/json", "user-agent": "admira.live-win95-streamdeck" }, signal: AbortSignal.timeout(8000) });
+    const r = await f(ORIGEN_ESTADO, { headers: { accept: "application/json", "user-agent": "admira.live-win95-streamdeck", ...lecturaSD }, signal: AbortSignal.timeout(8000) });
     if (r && r.ok) raw = await r.json();
   } catch (e) { raw = null; }
   const rttMs = Date.now() - t0;

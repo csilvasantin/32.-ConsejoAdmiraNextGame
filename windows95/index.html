@@ -22546,6 +22546,88 @@ window.__win95WM={
 </script>
 <script src="/assets/win95-crt.js?v=20261128-r357"></script>
 <script src="/assets/win95-fs.js?v=20261125-fs"></script>
+<script defer src="/assets/consejero-context-menu.js?v=20261223-ctx"></script>
+<script>
+(function(){
+  function wireWin95ConsejeroCtx(){
+    var M = window.AdmiraConsejeroMenu;
+    if(!M || typeof M.registrarAdaptador !== 'function') return;
+    function abrirFichaEnWin95(url){
+      try {
+        var abs = /^https?:\/\//i.test(url) ? url : (window.location.origin + url);
+        if(typeof openBrowser === 'function'){
+          openBrowser();
+          if(typeof BR !== 'undefined' && BR && BR.online && typeof brNavegar === 'function'){
+            brNavegar(abs);
+          } else if(typeof BR !== 'undefined' && BR && typeof brPaginaWeb === 'function'){
+            BR.pend = brPaginaWeb(abs);
+          }
+          return true;
+        }
+      } catch(e) {}
+      return false;
+    }
+    M.registrarAdaptador(function(target){
+      if(!target || !target.closest) return null;
+      var persona = '', puedeFs = false, enFs = false;
+      var btnFs = target.closest('.pr-fs-cons-btn[data-fs-cons]');
+      if(btnFs){
+        persona = btnFs.getAttribute('data-fs-cons') || '';
+        puedeFs = true;
+      } else {
+        var card = target.closest('.pr-cons-card[data-cons]');
+        if(card){
+          persona = card.getAttribute('data-cons') || '';
+          puedeFs = true;
+        } else if(target.closest('#prConsFs .pr-fs-foto-caja')){
+          var fsNom = document.getElementById('prFsNombre');
+          persona = fsNom ? (fsNom.textContent || '').trim() : '';
+          enFs = true;
+        } else if(target.closest('#prFotoCaja')){
+          var pw = document.getElementById('presw');
+          var pn = document.getElementById('prNombre');
+          persona = (pw && pw.getAttribute('data-consejero')) || (pn ? (pn.textContent || '').trim() : '');
+          puedeFs = true;
+        }
+      }
+      var c = M.resolver(persona);
+      if(!c) return null;
+      return {
+        consejero: c,
+        contexto: {
+          superficie: 'win95-pres',
+          theme: 'win95',
+          puedeFullscreen: puedeFs,
+          enFullscreen: enFs,
+          onAction: function(id, cons){
+            if(id === 'ver-detalle'){
+              if(enFs && typeof prCerrarConsejeroFullscreen === 'function') try{ prCerrarConsejeroFullscreen(); }catch(_){}
+              return abrirFichaEnWin95(M.fichaUrl(cons.slug));
+            }
+            if(id === 'fullscreen' && typeof prAbrirConsejeroFullscreen === 'function'){
+              prAbrirConsejeroFullscreen(cons.persona);
+              return true;
+            }
+            if(id === 'preguntar'){
+              if(enFs){
+                var fm = document.getElementById('prFsMenu');
+                var fi = document.getElementById('prFsPregunta');
+                if(fm) fm.hidden = false;
+                if(fi && typeof fi.focus === 'function'){ fi.focus(); return true; }
+              }
+              if(enFs && typeof prCerrarConsejeroFullscreen === 'function') try{ prCerrarConsejeroFullscreen(); }catch(_){}
+              return abrirFichaEnWin95(M.fichaUrl(cons.slug, 'chat'));
+            }
+            return false;
+          }
+        }
+      };
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireWin95ConsejeroCtx);
+  else setTimeout(wireWin95ConsejeroCtx, 0);
+})();
+</script>
 <script src="/assets/win95-omarchy-vivo.js?v=20261215-omv" defer></script><!-- 15-dic: Omarchy real por streaming (noVNC → /api/win95/omarchy) -->
 <script type="module">
   import * as Win95Experto from '/win95-experto-lib.mjs?v=20261221-fnacpalacio4d';

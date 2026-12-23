@@ -229,6 +229,7 @@
 
   function tarjeta(v, sinLectura) {
     var art = el("article", "cc cc-" + v.luz);
+    if (v && v.persona) art.dataset.consejero = v.persona;
     var cab = el("div", "cc-cab");
     var img = el("img"); img.alt = ""; img.loading = "lazy";
     img.src = "/avatars/" + (AVATAR[v.persona] || CE.norm(v.persona)) + ".jpg";

@@ -586,7 +586,7 @@
             }
 
             const html = `
-                <div class="member-row ${isOnline ? 'nameplate-gold' : 'nameplate-gray'}">
+                <div class="member-row ${isOnline ? 'nameplate-gold' : 'nameplate-gray'}" data-consejero="${member.persona}" data-consejero-slug="${cSlug(member.persona)}">
                     <button class="power-btn ${btnClass}" onclick="togglePower('${machineIdAttr}', ${isOnline})" title="${isOnline ? 'Apagar' : 'Encender'} ${machineName}">
                         ${powerSvg}
                     </button>
@@ -1565,6 +1565,23 @@
         if (!persona) return;
         window.open("consejero.html?p=" + cSlug(persona), "_blank", "noopener");
     }
+
+    // Acciones invocables desde el menú contextual (botón derecho) sobre consejeros en la home.
+    window.AdmiraConsejoAcciones = {
+        preguntar: function(persona) {
+            if (!persona) return;
+            try {
+                const encontrado = COUNCIL.find(m => m.persona === persona);
+                if (encontrado && encontrado.gen && encontrado.gen !== currentGen && typeof switchGen === "function") {
+                    switchGen(encontrado.gen);
+                }
+                if (typeof enterPreguntarMode === "function" && !preguntarMode) enterPreguntarMode();
+                selectAgentByPersona(persona);
+                const inp = document.querySelector("#grokbot-input, #council-input, #question-input, textarea[name='question']");
+                if (inp && typeof inp.focus === "function") inp.focus();
+            } catch (e) {}
+        }
+    };
 
     // Meeting door hotspot click
     document.getElementById("meeting-door-hotspot").addEventListener("click", function(e) {

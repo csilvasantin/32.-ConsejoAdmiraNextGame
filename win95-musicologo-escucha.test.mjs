@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {
+  esRecopilatorio, submuestrear, codificarWav, puntuarLetra, elegirCandidato, letraSuficiente,
+  claveCancion, esNombreDelMix, palabrasLetra, textosEscucha,
+} from "./win95-musicologo-escucha-lib.mjs";
+import { identificarPorEscucha } from "./win95-musicologo-escucha-servidor.mjs";
+
+const MELT = "Moving forward using all my breath\nMaking love to you was never second best\nI saw the world crashing all around your face\nNever really knowing it was always mesh and lace\nI'll stop the world and melt with you\nYou've seen the difference and it's getting better all the time\nThere's nothing you and I won't do\nI'll stop the world and melt with you";
+const RULE = "Welcome to your life\nThere's no turning back\nEven while we sleep\nWe will find you\nActing on your best behaviour\nTurn your back on Mother Nature\nEverybody wants to rule the world";
+const DEFEAT = "We got defeat we got defeat we got defeat we got defeat";
+
+test("recopilatorio: duración ≥ 10 min o título de mix", () => {
+  assert.equal(esRecopilatorio({ title: "Best 80's Songs from 80's Films" }, 9920), true);
+  assert.equal(esRecopilatorio({ title: "Cualquier cosa" }, 600), true);
+  assert.equal(esRecopilatorio({ title: "Greatest Hits 1985" }, 200), true);
+  assert.equal(esRecopilatorio({ title: "Summer Megamix" }, 0), true);
+  assert.equal(esRecopilatorio({ title: "Take On Me" }, 225), false);
+  assert.equal(esRecopilatorio(null, 0), false);
+});
+
+test("WAV PCM16 mono y submuestreo a 16 kHz", () => {
+  const src = new Float32Array(48000).fill(0.5);
+  const sub = submuestrear(src, 48000, 16000);
+  assert.equal(sub.length, 16000);
+  assert.ok(Math.abs(sub[10] - 0.5) < 1e-6);
+  const wav = codificarWav(sub, 16000);
+  assert.equal(wav.length, 44 + 32000);
+  assert.equal(String.fromCharCode(...wav.subarray(0, 4)), "RIFF");
+  assert.equal(String.fromCharCode(...wav.subarray(8, 12)), "WAVE");
+  const v = new DataView(wav.buffer);
+  assert.equal(v.getUint32(24, true), 16000);
+  assert.equal(v.getUint16(34, true), 16);
+});
+
+test("verificación por secuencia contigua: acepta la letra real, rechaza coincidencias sueltas", () => {
+  const oido = "I'll stop the world, I'll never";
+  assert.ok(puntuarLetra(oido, MELT).coincidencias >= 5);
+  assert.ok(puntuarLetra(oido, RULE).coincidencias < 5);
+  const elegido = elegirCandidato(oido, [
+    { titulo: "Everybody Wants to Rule the World", artista: "Tears for Fears", letras: [RULE] },
+    { titulo: "I Melt With You", artista: "Modern English", letras: [MELT] },
+  ]);
+  assert.equal(elegido.titulo, "I Melt With You");
+});
+
+test("tolera una letra mal oída por palabra larga", () => {
+  const p = puntuarLetra("you've seen the diference and its getting beter", MELT);
+  assert.ok(p.coincidencias >= 6, JSON.stringify(p));
+});
+
+test("un estribillo repetido mal oído no basta (pocas palabras distintas)", () => {
+  assert.equal(elegirCandidato("We got defeat. We got defeat. We got defeat.", [{ titulo: "We Got Defeat", artista: "Descendents", letras: [DEFEAT] }]), null);
+});
+
+test("sin letra suficiente no se identifica (alucinaciones típicas de Whisper)", () => {
+  assert.equal(letraSuficiente("Thank you."), false);
+  assert.equal(letraSuficiente("music"), false);
+  assert.equal(letraSuficiente("la la la la la"), false);
+  assert.equal(letraSuficiente("I'll stop the world and melt with you"), true);
+});
+
+test("nunca devuelve el nombre del recopilatorio como canción", () => {
+  assert.equal(esNombreDelMix("Best 80's Songs from 80's Films", "Best 80's Songs from 80's Films"), true);
+  assert.equal(esNombreDelMix("I Melt With You", "Best 80's Songs from 80's Films"), false);
+});
+
+test("claves y contracciones", () => {
+  assert.equal(claveCancion("I Melt With You (Remastered)", "Modern English"), claveCancion("I melt with you", "modern english"));
+  assert.deepEqual(palabrasLetra("I'll you've don't"), ["i", "will", "you", "have", "do", "not"]);
+  assert.match(textosEscucha("en").escuchando, /Listening/);
+  assert.match(textosEscucha("es").escuchando, /Escuchando/);
+});
+
+function fetchFalso(rutas) {
+  return async (url) => {
+    const u = String(url);
+    for (const [k, v] of rutas) if (u.includes(k)) return new Response(JSON.stringify(typeof v === "function" ? v(u) : v), { status: 200 });
+    return new Response("[]", { status: 200 });
+  };
+}
+
+test("servidor: Whisper + Grok + lrclib → canción verificada", async () => {
+  const env = { AI: { run: async () => ({ text: "I'll stop the world and melt with you" }) }, XAI_API_KEY: "x" };
+  const f = fetchFalso([
+    ["api.x.ai", { choices: [{ message: { content: JSON.stringify({ candidatos: [{ titulo: "Everybody Wants to Rule the World", artista: "Tears for Fears" }, { titulo: "I Melt With You", artista: "Modern English" }] }) } }] }],
+    ["track_name=I+Melt", [{ trackName: "I Melt With You", artistName: "Modern English", plainLyrics: MELT }]],
+    ["track_name=Everybody", [{ trackName: "Everybody Wants to Rule the World", artistName: "Tears for Fears", plainLyrics: RULE }]],
+  ]);
+  const r = await identificarPorEscucha({ env, bytes: new Uint8Array(50), contexto: "Best 80's Songs from 80's Films", fetchImpl: f });
+  assert.equal(r.ok, true);
+  assert.equal(r.titulo, "I Melt With You");
+  assert.equal(r.artista, "Modern English");
+  assert.equal(r.fuente, "letra");
+});
+
+test("servidor: sin confianza → escuchando, sin inventar", async () => {
+  const env = { AI: { run: async () => ({ text: "trying to smile but the air is so heavy and dry" }) }, XAI_API_KEY: "x" };
+  const f = fetchFalso([
+    ["api.x.ai", { choices: [{ message: { content: JSON.stringify({ candidatos: [{ titulo: "Take My Breath Away", artista: "Berlin" }] }) } }] }],
+    ["track_name=Take", [{ trackName: "Take My Breath Away", artistName: "Berlin", plainLyrics: "Watching every motion in my foolish lover's game" }]],
+  ]);
+  const r = await identificarPorEscucha({ env, bytes: new Uint8Array(50), fetchImpl: f });
+  assert.equal(r.ok, false);
+  assert.equal(r.escuchando, true);
+  assert.equal(r.titulo, undefined);
+});
+
+test("servidor: sin binding AI ni huella → sin proveedor", async () => {
+  const r = await identificarPorEscucha({ env: {}, bytes: new Uint8Array(50), fetchImpl: fetchFalso([]) });
+  assert.deepEqual([r.ok, r.motivo], [false, "sin-proveedor"]);
+});
+
+test("endpoint: login obligatorio, WAV, límite de tamaño y ninguna clave en el cliente", () => {
+  const ep = fs.readFileSync(new URL("./functions/api/musicologo/escuchar.js", import.meta.url), "utf8");
+  assert.match(ep, /autorizado\(request, env\)\)\) return json\(\{ ok: false, error: "sesion" \}, 401\)/);
+  assert.match(ep, /MAX_BYTES = 1024 \* 1024/);
+  assert.match(ep, /esWav\(bytes\)/);
+  const ui = fs.readFileSync(new URL("./win95-musicologo-ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, /\/api\/musicologo\/escuchar/);
+  assert.doesNotMatch(ui, /XAI_API_KEY|AUDD_API_TOKEN|api\.x\.ai|api\.audd\.io|Bearer /);
+  assert.match(ui, /esRecopilatorio\(est\.track, est\.duration\)/);
+  assert.match(ui, /Nunca se muestra el nombre del recopilatorio/);
+  const html = fs.readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /getAudioTap:function\(\)/);
+});

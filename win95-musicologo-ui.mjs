@@ -16,6 +16,21 @@ import {
   construirQueryYoutube,
   normalizarVideosYoutube,
 } from "./win95-musicologo-lib.mjs";
+import {
+  esRecopilatorio,
+  submuestrear,
+  codificarWav,
+  rmsMuestras,
+  claveCancion,
+  textosEscucha,
+  MS_FRAGMENTO,
+  SR_ESCUCHA,
+} from "./win95-musicologo-escucha-lib.mjs";
+
+const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
+const MS_ENTRE_ESCUCHAS_MIX = 25000;
+const MS_REINTENTO = 8000;
+void MS_FRAGMENTO;
 
 let limpieza = () => {};
 let historialSesion = [];
@@ -111,29 +126,32 @@ export function mostrarMusicologo(opts = {}) {
   crearEstilo();
 
   const bridge = window.Win95MusicologoBridge || null;
+  const langPanel = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : "es";
+  const EN = /^en/i.test(langPanel);
+  const tx = (es, en) => (EN ? en : es);
   const panel = document.createElement("section");
   panel.id = "asistMusicologo";
   panel.setAttribute("aria-label", "Panel de El Musicólogo · Escucha de Winamp");
   panel.innerHTML =
     '<div class="mus-hd">' +
       '<img src="/windows95/icons/musicologo.svg" alt="El Musicólogo" width="24" height="24">' +
-      '<b>El Musicólogo · oído de Winamp</b>' +
-      '<span class="mus-badge" id="musEstado">En espera</span>' +
+      '<b>' + tx("El Musicólogo · oído de Winamp", "The Musicologist · Winamp ears") + '</b>' +
+      '<span class="mus-badge" id="musEstado">' + tx("En espera", "Idle") + '</span>' +
     '</div>' +
     '<div class="mus-viz" id="musViz" aria-hidden="true">' + new Array(12).fill('<span class="mus-bar"></span>').join("") + '</div>' +
     '<div class="mus-ctrls">' +
-      '<button type="button" class="btn" id="musEscuchar">🎧 Escuchar Winamp</button>' +
-      '<button type="button" class="btn activo" id="musContinuo" aria-pressed="true" title="Detectar automáticamente cada cambio de canción">∞ Continua</button>' +
+      '<button type="button" class="btn" id="musEscuchar">🎧 ' + tx("Escuchar Winamp", "Listen to Winamp") + '</button>' +
+      '<button type="button" class="btn activo" id="musContinuo" aria-pressed="true" title="' + tx("Detectar automáticamente cada cambio de canción", "Detect every song change automatically") + '">∞ ' + tx("Continua", "Continuous") + '</button>' +
       '<button type="button" class="btn" id="musVerVideo" disabled title="Buscar y mostrar el vídeo de esta canción en YouTube">🎬 Ver vídeo</button>' +
       '<button type="button" class="btn" id="musAnunciar" disabled title="Anunciar con voz masculina">🔊 Anunciar</button>' +
-      '<label class="mus-chk"><input type="checkbox" id="musVozAuto"> Voz auto</label>' +
+      '<label class="mus-chk"><input type="checkbox" id="musVozAuto"> ' + tx("Voz auto", "Auto voice") + '</label>' +
     '</div>' +
     '<div class="mus-res" id="musRes" role="status" aria-live="polite">' +
-      '<div class="mus-aviso">Pulsa «Escuchar Winamp» para analizar el audio que está sonando.</div>' +
+      '<div class="mus-aviso">' + tx("Pulsa «Escuchar Winamp» para analizar el audio que está sonando.", "Press “Listen to Winamp” to analyse the audio that is playing.") + '</div>' +
     '</div>' +
     '<div class="mus-vid" id="musVideoBox" hidden aria-live="polite"></div>' +
     '<div class="mus-hist" id="musHist" hidden>' +
-      '<div class="mus-hist-t">Historial de canciones identificadas</div>' +
+      '<div class="mus-hist-t">' + tx("Historial de canciones identificadas", "History of identified songs") + '</div>' +
       '<div id="musHistLista"></div>' +
     '</div>';
   globo.after(panel);
@@ -159,6 +177,9 @@ export function mostrarMusicologo(opts = {}) {
   let timerEscucha = 0;
   let timerContinuo = 0;
   let timerImpSondeo = 0;
+  let proximaEscucha = 0;
+  let pistaVista = "";
+  let reintentosManual = 0;
 
   // Estado del bloque de vídeo YouTube + Admira.Studio Importer
   let videosActuales = [];
@@ -501,6 +522,13 @@ export function mostrarMusicologo(opts = {}) {
     const dbTxt = typeof res.nivelDb === "number" ? " · Señal " + res.nivelDb + " dB" : "";
     m.textContent = (res.apunte || res.fuente) + " · " + tiempo + dbTxt;
     boxRes.append(t, a, m);
+    if (res.letra) {
+      const l = document.createElement("div");
+      l.className = "mus-meta";
+      l.style.fontStyle = "italic";
+      l.textContent = textosEscucha(bridge ? bridge.getLang() : "es").letra + ": «" + String(res.letra).slice(0, 110) + "»";
+      boxRes.append(l);
+    }
 
     const lang = bridge ? bridge.getLang() : "es";
     const frase = fraseAnuncio(res, lang);
@@ -550,6 +578,108 @@ export function mostrarMusicologo(opts = {}) {
     }
   }
 
+  function claveRapidaDe(est) {
+    return est && est.track ? String(est.track.stockId || est.track.src || est.track.title || est.cur) : String(est ? est.cur : "");
+  }
+
+  // ---- #8381 · escucha real: fragmento de la salida de Winamp → /api/musicologo/escuchar ----
+  function grabarFragmento(ms) {
+    const tap = bridge && typeof bridge.getAudioTap === "function" ? bridge.getAudioTap() : null;
+    if (!tap || !tap.ctx || tap.ctx.state !== "running" || typeof tap.ctx.createScriptProcessor !== "function") return Promise.resolve(null);
+    const { ctx, node } = tap;
+    const sp = ctx.createScriptProcessor(4096, 2, 1);
+    const mudo = ctx.createGain();
+    mudo.gain.value = 0;
+    const trozos = [];
+    let total = 0;
+    const max = Math.ceil(ctx.sampleRate * ms / 1000);
+    return new Promise((resolve) => {
+      let hecho = false;
+      let tope = 0;
+      const fin = () => {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(tope);
+        sp.onaudioprocess = null;
+        try { node.disconnect(sp); } catch { /* noop */ }
+        try { sp.disconnect(); mudo.disconnect(); } catch { /* noop */ }
+        const todo = new Float32Array(total);
+        let o = 0;
+        for (const c of trozos) { todo.set(c, o); o += c.length; }
+        resolve({ muestras: todo, sampleRate: ctx.sampleRate });
+      };
+      sp.onaudioprocess = (e) => {
+        if (!vivo) { fin(); return; }
+        const ib = e.inputBuffer, n = ib.length, ch = ib.numberOfChannels || 1;
+        const m = new Float32Array(n);
+        for (let c = 0; c < ch; c++) { const d = ib.getChannelData(c); for (let i = 0; i < n; i++) m[i] += d[i] / ch; }
+        trozos.push(m);
+        total += n;
+        if (total >= max) fin();
+      };
+      node.connect(sp);
+      sp.connect(mudo);
+      mudo.connect(ctx.destination);
+      tope = setTimeout(fin, ms + 2500);
+    });
+  }
+
+  function pintarEscuchando(texto, mix) {
+    setBadge(textosEscucha(bridge ? bridge.getLang() : "es").escuchando, "escuchando");
+    boxRes.replaceChildren();
+    const av = document.createElement("div");
+    av.className = "mus-aviso";
+    av.textContent = texto;
+    boxRes.append(av);
+    if (mix) {
+      const m = document.createElement("div");
+      m.className = "mus-meta";
+      m.textContent = textosEscucha(bridge ? bridge.getLang() : "es").enMix(mix);
+      boxRes.append(m);
+    }
+  }
+
+  /** Graba, envía y devuelve el resultado del servidor (o {ok:false, ...}). */
+  async function escucharReal(est, mix) {
+    const lang = bridge ? bridge.getLang() : "es";
+    const TE = textosEscucha(lang);
+    const g = await grabarFragmento(MS_ESCUCHA);
+    if (!vivo) return { ok: false, motivo: "cerrado" };
+    if (!g || g.muestras.length < g.sampleRate * 6) return { ok: false, motivo: "sin-captura", mensaje: TE.sinCaptura };
+    if (rmsMuestras(g.muestras) < 0.004) return { ok: false, motivo: "silencio", escuchando: true, mensaje: TE.reintento };
+    const wav = codificarWav(submuestrear(g.muestras, g.sampleRate, SR_ESCUCHA), SR_ESCUCHA);
+    const estDespues = bridge.getWinampState();
+    if (!estDespues || estDespues.state !== "play" || estDespues.cur !== est.cur) return { ok: false, motivo: "cambio", escuchando: true, mensaje: TE.reintento };
+    try {
+      const r = await fetch("/api/musicologo/escuchar", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(mix || "") },
+        body: wav,
+        signal: AbortSignal.timeout(45000),
+      });
+      if (r.status === 401) return { ok: false, motivo: "sesion", mensaje: TE.sesion };
+      const d = await r.json().catch(() => null);
+      if (!d) return { ok: false, motivo: "error", escuchando: true, mensaje: TE.reintento };
+      if (!d.ok) return { ...d, mensaje: d.motivo === "sin-proveedor" ? TE.sinCaptura : TE.reintento };
+      return {
+        ok: true,
+        metodo: "escucha-" + d.fuente,
+        titulo: String(d.titulo || "").trim(),
+        artista: String(d.artista || "").trim(),
+        album: "",
+        fuente: d.fuente === "huella" ? TE.fuenteHuella : TE.fuenteLetra,
+        apunte: (d.fuente === "huella" ? TE.fuenteHuella : TE.fuenteLetra) + (mix ? " · " + TE.enMix(mix) : ""),
+        duracion: Number(estDespues.duration || 0),
+        transcurrido: Number(estDespues.elapsed || 0),
+        letra: d.letra || "",
+        clave: claveCancion(d.titulo, d.artista),
+      };
+    } catch {
+      return { ok: false, motivo: "red", escuchando: true, mensaje: TE.reintento };
+    }
+  }
+
   async function escucharAhora(desdeContinuo = false) {
     if (!vivo || escuchandoAhora || !bridge) return;
     const est0 = bridge.getWinampState();
@@ -562,8 +692,9 @@ export function mostrarMusicologo(opts = {}) {
     }
 
     escuchandoAhora = true;
+    pistaVista = claveRapidaDe(est0);
     btnEscuchar.disabled = true;
-    setBadge("Escuchando…", "escuchando");
+    setBadge(textosEscucha(lang).escuchando, "escuchando");
 
     const inicio = performance.now();
     const durMuestra = desdeContinuo ? 900 : 1400;
@@ -620,10 +751,58 @@ export function mostrarMusicologo(opts = {}) {
     };
 
     const res = identificarPistaWinamp(est1, muestra, { idioma: lang, reconocimientoExterno });
-    const cambio = res.ok && res.clave !== ultimaClave;
-    if (res.ok) ultimaClave = res.clave;
-    pintarResultado(res, !desdeContinuo || cambio);
+    const track1 = est1 && est1.track ? est1.track : null;
+    const mix = res.ok && esRecopilatorio(track1, est1.duration) ? String((track1 && (track1.title || track1.name)) || res.titulo || "") : "";
+    // Recopilatorio/mix, botón «Escuchar Winamp» o modo «Continua»: escucha real (#8381).
+    const real = res.ok && !(reconocimientoExterno && reconocimientoExterno.ok) && (!!mix || !desdeContinuo || continuo);
+    if (!real) {
+      const cambio = res.ok && res.clave !== ultimaClave;
+      if (res.ok) ultimaClave = res.clave;
+      pintarResultado(res, !desdeContinuo || cambio);
+      escuchandoAhora = false;
+      btnEscuchar.disabled = false;
+      return;
+    }
 
+    const TE = textosEscucha(lang);
+    if (mix) {
+      // Nunca se muestra el nombre del recopilatorio como si fuera la canción.
+      if (!ultimoResultado || !ultimoResultado.ok || !String(ultimoResultado.metodo || "").startsWith("escucha")) pintarEscuchando(TE.escuchandoMix(mix), mix);
+      else setBadge(TE.escuchando, "escuchando");
+    } else {
+      const cambio = res.clave !== ultimaClave;
+      if (cambio || !desdeContinuo) pintarResultado(res, false);
+      ultimaClave = res.clave;
+      setBadge(TE.escuchando, "escuchando");
+    }
+
+    const oido = await escucharReal(est1, mix);
+    if (!vivo) return;
+    if (oido.ok && oido.titulo) {
+      reintentosManual = 0;
+      const cambio = oido.clave !== ultimaClave;
+      ultimaClave = oido.clave;
+      pintarResultado(oido, cambio);
+      proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
+    } else {
+      proximaEscucha = Date.now() + MS_REINTENTO;
+      if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
+        if (mix) pintarEscuchando(oido.mensaje, mix);
+        else setBadge(tx("Sin escucha", "No listening"), "aviso");
+        if (mix) setBadge(tx("Sin escucha", "No listening"), "aviso");
+        proximaEscucha = Date.now() + 60000;
+      } else if (mix) {
+        if (!ultimoResultado || !String(ultimoResultado.metodo || "").startsWith("escucha")) pintarEscuchando(TE.reintento, mix);
+        setBadge(TE.escuchando, "escuchando");
+      } else {
+        setBadge(res.ok ? tx("Identificada", "Identified") : TE.escuchando, res.ok ? "ok" : "escuchando");
+      }
+      // Sin «Continua», un par de reintentos automáticos en recopilatorios.
+      if (!continuo && mix && reintentosManual < 2) {
+        reintentosManual++;
+        setTimeout(() => { if (vivo && !escuchandoAhora) void escucharAhora(true); }, MS_REINTENTO);
+      }
+    }
     escuchandoAhora = false;
     btnEscuchar.disabled = false;
   }
@@ -645,14 +824,22 @@ export function mostrarMusicologo(opts = {}) {
     if (!vivo || !continuo || escuchandoAhora || !bridge) return;
     const est = bridge.getWinampState();
     if (!est || !est.open || est.state !== "play") {
+      pistaVista = "";
       if (ultimaClave) {
         ultimaClave = "";
-        setBadge("Parado", "aviso");
+        setBadge(tx("Parado", "Stopped"), "aviso");
       }
       return;
     }
-    const claveRapida = est.track ? String(est.track.stockId || est.track.src || est.track.title || est.cur) : String(est.cur);
-    if (claveRapida && claveRapida !== ultimaClave) {
+    if (esRecopilatorio(est.track, est.duration)) {
+      // Dentro de un recopilatorio la clave de la pista no cambia: se re-escucha cada ~25 s
+      // (8 s tras una escucha sin confianza) para detectar el cambio de canción.
+      if (Date.now() >= proximaEscucha) void escucharAhora(true);
+      return;
+    }
+    const claveRapida = claveRapidaDe(est);
+    if (claveRapida && claveRapida !== pistaVista) {
+      pistaVista = claveRapida;
       void escucharAhora(true);
     }
   }, 1800);

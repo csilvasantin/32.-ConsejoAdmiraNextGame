@@ -10,7 +10,7 @@ export function crearCuadernoCapsulas(root, entrada, env = {}) {
  let identity, epoch = 0, revision = 0, selected = null, items = [], busy = false, tick = 0;
  root.classList.add('cap-cuaderno');
  root.innerHTML = '<details open><summary>Entrenar con una cápsula · <span data-cap="persona"></span></summary>' +
-  '<p class="cap-note">Pega la URL para importar y analizar lo que explica. El aprendizaje queda en el cuaderno de este consejero. Sólo se aplica cuando lo pides.</p>' +
+  '<p class="cap-note">El vídeo de entrenamiento se guarda en el Stock de Admira Studio con #consejero y el nombre del consejero. Después se analiza y guarda lo aprendido. Sólo se aplica cuando lo pides.</p>' +
   '<form data-cap="form"><label>URL de la cápsula<input data-cap="url" type="url" required maxlength="2000" placeholder="https://www.youtube.com/watch?v=…" aria-label="URL de la cápsula"></label>' +
   '<details><summary>Texto o transcripción</summary><p class="cap-note">Opcional para YouTube y cápsulas con guion publicado de Admira Studio. Para otras webs, pega aquí el contenido. No basta con el título. Hasta 24.000 caracteres.</p><textarea data-cap="texto" maxlength="' + MAX_TEXTO + '" aria-label="Texto o transcripción de la cápsula"></textarea></details>' +
   '<button type="submit" data-cap="importar">Importar y analizar</button></form>' +
@@ -28,12 +28,14 @@ export function crearCuadernoCapsulas(root, entrada, env = {}) {
  }
  function detalle(c) {
   if (c?.id !== selected?.id) { $('url').value = c?.fuente.url || ''; $('texto').value = ''; $('encargo').value = ''; }
-  selected = c || null; $('continuar').hidden = !c || c.estado === 'aprendida'; $('eliminar').hidden = !c;
-  $('aplicar-panel').hidden = c?.estado !== 'aprendida'; $('propuesta').textContent = '';
+  selected = c || null; const stockPendiente = c && c.fuente.tipo !== 'referencia' && !c.etiquetasConfirmadas;
+  $('continuar').hidden = !c || (c.estado === 'aprendida' && !stockPendiente); $('eliminar').hidden = !c;
+  $('aplicar-panel').hidden = c?.estado !== 'aprendida' || stockPendiente; $('propuesta').textContent = '';
   if (!c) { $('detalle').textContent = ''; return; }
   const a = c.analisis;
   $('detalle').innerHTML = '<p><strong>' + esc(ESTADOS[c.estado] || c.estado) + '</strong> · <a href="' + esc(c.fuente.url) + '" target="_blank" rel="noopener noreferrer">Ver fuente ↗</a></p>' +
    '<p class="cap-note">' + esc(c.stockId ? 'En Stock · ' + c.stockId : c.importacion === 'referencia' ? 'Referencia importada al cuaderno. No se ha descargado el vídeo al Stock.' : 'Importación al Stock todavía sin confirmar.') + '</p>' +
+   (c.etiquetasConfirmadas ? '<p class="cap-note">Entrena: ' + esc(c.consejeroStock) + ' · ' + esc(c.etiquetasStock.map(t=>'#'+t).join(' ')) + ' · <a href="https://admira.studio/stock.html" target="_blank" rel="noopener">Abrir Stock ↗</a></p>' : '') +
    (c.contenido ? '<p class="cap-note">Base del análisis: ' + esc(c.contenido.tipo) + ' · ' + c.contenido.caracteres + ' caracteres' + (c.contenido.parcial ? ' · texto parcial o aportado por el usuario' : '') + '. No se han analizado las imágenes.</p>' : '') +
    (c.aviso ? '<p>' + esc(c.aviso) + '</p>' : '') +
    (a ? '<p>' + esc(a.resumen) + '</p><ul>' + a.lecciones.map(l => '<li>' + esc(l.idea) + '<blockquote>«' + esc(l.evidencia) + '»</blockquote></li>').join('') + '</ul>' +
@@ -56,6 +58,7 @@ export function crearCuadernoCapsulas(root, entrada, env = {}) {
  async function continuar(c, who, e, progress) {
   for (let n = 0; c.estado === 'importando' && n < 120; n++) { progress('Importando la cápsula al Stock…'); await pause(4000); if (e !== epoch) return; c = (await request({ accion: 'comprobar', id: c.id }, who)).capsula; if (e !== epoch) return; upsert(c); }
   if (e !== epoch) return;
+  if (c.estado === 'etiquetando' || (c.estado !== 'importando' && c.fuente.tipo !== 'referencia' && !c.etiquetasConfirmadas)) { progress('Confirmando el vídeo y las etiquetas en Stock…'); c = (await request({ accion: 'comprobar', id: c.id }, who)).capsula; if (e !== epoch) return; upsert(c); if (c.estado === 'etiquetando') { status(c.aviso || ESTADOS.etiquetando); return; } }
   if (c.estado === 'error') { status(c.aviso); return; }
   if (c.estado === 'importando') { status('La importación sigue pendiente. Puedes continuar más tarde desde el cuaderno.'); return; }
   if (c.estado !== 'aprendida') { progress('Analizando lo que explica la cápsula…'); c = (await request({ accion: 'analizar', id: c.id, transcripcion: $('texto').value }, who)).capsula; if (e !== epoch) return; upsert(c); }

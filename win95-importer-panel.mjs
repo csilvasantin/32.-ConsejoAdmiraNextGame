@@ -422,7 +422,7 @@ export function crearImporter(env) {
     st.nodoTimer = setTimeout(() => {
       const j = st.job; if (!j || !st.tanda || !st.tanda.items[j.id]) return;
       if (['enstock', 'error', 'sinconfirmar'].includes(st.tanda.items[j.id].estado)) { st.job = null; despuesDeUno(); return; }
-      getJson(URL_IMPORTAR + '?job=' + encodeURIComponent(j.job) + '&nodo=' + j.nodo).then((d) => {
+      getJson(URL_IMPORTAR + '?job=' + encodeURIComponent(j.job) + '&nodo=' + j.nodo + '&tag=' + encodeURIComponent(st.consejero.hashtag) + '&id=' + encodeURIComponent(j.id)).then((d) => {
         if (st.job !== j || !st.tanda) return;
         const e = IL.estadoNodo(d);
         if (!e.final) {
@@ -519,7 +519,7 @@ export function crearImporter(env) {
   }
   function sondear() {
     const t = st.tanda, c = st.consejero; if (!t || !c) { clearInterval(st.poll); return Promise.resolve(); }
-    return getJson(URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&estado=' + t.ids.join(',')).then((d) => {
+    return getJson(URL_ENTRENAR + '?tag=' + encodeURIComponent(c.hashtag) + '&entreno=1&estado=' + t.ids.join(',')).then((d) => {
       if (t !== st.tanda && !st.tanda) return;
       if (d && d.ok) {
         const r = IL.conStock(st.tanda, d.enStock || []); st.tanda = r.tanda;

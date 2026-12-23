@@ -38,14 +38,14 @@ test('POST: pide al nodo import-to-stock con #hashtag + entrenar-consejero; la c
   assert.equal(n.u, 'https://macstudio.tail48b61c.ts.net/admira/tube/import-to-stock');
   assert.equal(n.init.headers['x-admira-key'], 'k-flota');
   const body = JSON.parse(n.init.body);
-  assert.deepEqual(body.tags, ['emusk', 'entrenar-consejero', 'entrenoMusk']);
+  assert.deepEqual(body.tags, ['emusk', 'entrenar-consejero', 'entrenoMusk','consejero','consejeroMusk','consejeroElonMusk']);
   assert.equal(body.url, 'https://www.youtube.com/watch?v=LYH6KEhfGvc');
   assert.match(body.comment, /^Entrenar consejero · Elon Musk #emusk · SpaceX Starship Vuelo 15$/);
 });
 
 test('POST: si ya está en el Stock no se descarga; si el nodo no contesta, 502 con el motivo', async () => {
-  const c = await cookie(), env = { PUERTA_FIRMA: FIRMA };
-  const ya = await (await api.onRequestPost({ request: post({ tag: 'emusk', id: 'LYH6KEhfGvc' }, c), env, fetch: async () => stock([{ id: '1796929772104-umbt25', prompt: 'https://www.youtube.com/watch?v=LYH6KEhfGvc', tags: ['emusk'] }]) })).json();
+  const c = await cookie(), env = { PUERTA_FIRMA: FIRMA,PEDIDO_URL_KEY:'fixture-pedido-no-secreto' };
+  const ya = await (await api.onRequestPost({ request: post({ tag: 'emusk', id: 'LYH6KEhfGvc' }, c), env, fetch: async u => String(u).includes('/pedido/entreno')?Response.json({ok:true,id:'1796929772104-umbt25',tipo:'video',consejero:'Elon Musk',tags:['emusk','entrenar-consejero','entrenoMusk','consejero','consejeroMusk','consejeroElonMusk']}):stock([{ id: '1796929772104-umbt25', type:'video', prompt: 'https://www.youtube.com/watch?v=LYH6KEhfGvc', tags: ['emusk'] }]) })).json();
   assert.deepEqual({ ya: ya.yaEnStock, s: ya.stockId }, { ya: true, s: '1796929772104-umbt25' });
   const r = await api.onRequestPost({ request: post({ tag: 'emusk', id: 'LYH6KEhfGvc' }, c), env, fetch: async (u) => { if (String(u).includes('index.json')) return stock(); throw new Error('timeout'); } });
   assert.equal(r.status, 502);

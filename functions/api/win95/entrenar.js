@@ -16,6 +16,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import * as EM from "../../../win95-emision-lib.mjs";
+import { etiquetasImport } from '../../../win95-entrenar-lib.mjs';
 import { PERIODOS, periodoValido, expertiseDe, construirConsulta, limpiarExpertise, SHORT_MAX, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS, N_CONTENIDO, limpiarBusquedaContenido, consultaContenido } from "../../../win95-entrenar-lib.mjs";
 
 export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
@@ -28,10 +29,11 @@ async function autorizado(request, env) {
   return !!(await emailGoogle(request, env));
 }
 
-export async function leerStock(f) {
+export async function leerStock(f, {soloVideo = false} = {}) {
   const r = await f(STOCK_INDEX, { headers: { accept: "application/json", "user-agent": "admira.live-win95" }, cf: { cacheTtl: 30 }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error("stock " + r.status);
-  return idsEnStock(await r.json());
+  const d = await r.json();
+  return idsEnStock(soloVideo ? (Array.isArray(d) ? d : d.items || []).filter(it => it?.type === 'video') : d);
 }
 
 export async function buscarPublico(consulta, periodo, f) {
@@ -75,7 +77,11 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   if (qp.has("estado")) {
     const ids = String(qp.get("estado") || "").split(",").map((s) => s.trim()).filter((s) => /^[A-Za-z0-9_-]{11}$/.test(s)).slice(0, 12);
     try {
-      const st = await leerStock(f);
+      const st = await leerStock(f,{soloVideo:qp.get('entreno')==='1'});
+      if (qp.get('entreno') === '1') {
+        const necesarias = etiquetasImport(esp.hashtag).split(',').map(t=>t.trim().toLowerCase());
+        for (const [id, item] of st) if (necesarias.some(t=>!item.tags.map(x=>x.toLowerCase()).includes(t))) st.delete(id);
+      }
       return json({ ok: true, tag: esp.hashtag, enStock: ids.filter((id) => st.has(id)).map((id) => ({ id, stockId: st.get(id).stockId, conTag: st.get(id).tags.map((t) => t.toLowerCase()).includes(esp.hashtag) })), at: new Date().toISOString() });
     } catch (e) { return json({ ok: false, error: "Stock no contesta (" + (e && e.message || "error") + ")" }, 502); }
   }
@@ -94,7 +100,7 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
   try {
     [videos, stock] = await Promise.all([
       key ? buscarApi(consulta, periodo, key, f) : buscarPublico(consulta, periodo, f),
-      leerStock(f).catch((e) => { aviso = "No se pudo leer el Stock para quitar duplicados (" + (e && e.message) + ")."; return new Map(); }),
+      leerStock(f,{soloVideo:true}).catch((e) => { aviso = "No se pudo leer el Stock para quitar duplicados (" + (e && e.message) + ")."; return new Map(); }),
     ]);
   } catch (e) {
     return json({ ok: false, error: "No se pudo buscar en YouTube (" + (e && e.message || "error") + ")." + (key ? "" : " Sin YOUTUBE_API_KEY se usa la búsqueda pública."), buscador }, 502);

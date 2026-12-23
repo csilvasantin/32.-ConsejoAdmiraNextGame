@@ -20426,10 +20426,12 @@ function asMostrar(id){
           }catch(e){}
           return 'es';
         },
+        // #8381: nodo del grafo de Winamp ANTES del volumen, para grabar un fragmento real.
+        getAudioTap:function(){ return (A&&A.ctx&&A.analyser)?{ctx:A.ctx,node:A.analyser}:null; },
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261222-musicologo-cine').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261223-musicologo-escucha').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});

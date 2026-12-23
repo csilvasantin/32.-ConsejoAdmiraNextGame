@@ -1,0 +1,137 @@
+/**
+ * Núcleo de servidor de la escucha real de El Musicólogo (#8381). Lo usa
+ * functions/api/musicologo/escuchar.js. Secretos SOLO en Cloudflare:
+ *  - env.AUDD_API_TOKEN (opcional): huella acústica (AudD). Si no está, se omite.
+ *  - env.AI (binding Workers AI): Whisper transcribe la letra del fragmento.
+ *  - env.XAI_API_KEY: Grok propone candidatos a partir de la letra oída.
+ *  - lrclib.net (público): letra real de cada candidato; solo se acepta si contiene lo oído.
+ * Sin confianza suficiente responde { ok:false, escuchando:true } y el cliente reintenta.
+ */
+import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra } from "./win95-musicologo-escucha-lib.mjs";
+
+export const MODELO_WHISPER = "@cf/openai/whisper-large-v3-turbo";
+export const MODELO_GROK_RAPIDO = "grok-4.20-0309-non-reasoning";
+export const MODELO_GROK_SABIO = "grok-4.3";
+const UA = "admira.live-musicologo/1.0 (+https://www.admira.live/windows95)";
+
+function aBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function huellaAudd(bytes, token, f) {
+  const form = new FormData();
+  form.append("api_token", token);
+  form.append("file", new Blob([bytes], { type: "audio/wav" }), "fragmento.wav");
+  const r = await f("https://api.audd.io/", { method: "POST", body: form, signal: AbortSignal.timeout(9000) });
+  const d = await r.json();
+  if (d && d.status === "success" && d.result && d.result.title) return { titulo: d.result.title, artista: d.result.artist || "" };
+  return null;
+}
+
+export async function transcribir(env, bytes) {
+  const r = await env.AI.run(MODELO_WHISPER, { audio: aBase64(bytes), task: "transcribe" });
+  return String((r && r.text) || "").replace(/\s+/g, " ").trim();
+}
+
+export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000) {
+  const sistema = "You identify songs from a short, imperfect speech-to-text transcript of sung lyrics (words may be misheard). " +
+    "Reply JSON {\"candidatos\":[{\"titulo\":\"\",\"artista\":\"\"}]} with up to 4 ORIGINAL recordings whose lyrics contain those lines, most likely first. " +
+    "Think about mishearings. If it is not song lyrics, return an empty list. Do not return the compilation itself.";
+  const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + "Transcript: " + transcripcion;
+  const r = await f("https://api.x.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.XAI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: modelo, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }] }),
+    signal: AbortSignal.timeout(ms),
+  });
+  if (!r.ok) return [];
+  const d = await r.json();
+  try {
+    const j = JSON.parse(d.choices[0].message.content);
+    return (Array.isArray(j.candidatos) ? j.candidatos : []).filter((c) => c && c.titulo).slice(0, 4)
+      .map((c) => ({ titulo: String(c.titulo).slice(0, 120), artista: String(c.artista || "").slice(0, 120) }));
+  } catch {
+    return [];
+  }
+}
+
+async function lrclib(f, params) {
+  try {
+    const r = await f("https://lrclib.net/api/search?" + new URLSearchParams(params), { headers: { "user-agent": UA }, signal: AbortSignal.timeout(7000) });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return Array.isArray(d) ? d : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Candidatos por búsqueda directa de la letra en lrclib (segunda fuente, sin LLM). */
+export async function candidatosLrclib(transcripcion, f) {
+  const pal = palabrasLetra(transcripcion);
+  if (pal.length < 4) return [];
+  const trozo = pal.slice(0, 8).join(" ");
+  const res = await lrclib(f, { q: trozo });
+  return res.slice(0, 4).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics || ""] }));
+}
+
+export async function conLetras(c, f) {
+  const res = await lrclib(f, { track_name: c.titulo, artist_name: c.artista });
+  return { ...c, letras: res.slice(0, 3).map((x) => x.plainLyrics || "").filter(Boolean) };
+}
+
+/**
+ * @param {{ env, bytes: Uint8Array, contexto?: string, fetchImpl?: typeof fetch }} p
+ */
+export async function identificarPorEscucha({ env, bytes, contexto = "", fetchImpl }) {
+  const f = fetchImpl || fetch;
+  const pasos = [];
+  if (env.AUDD_API_TOKEN) {
+    try {
+      const h = await huellaAudd(bytes, env.AUDD_API_TOKEN, f);
+      pasos.push("huella:" + (h ? "ok" : "no"));
+      if (h && !esNombreDelMix(h.titulo, contexto)) return { ok: true, fuente: "huella", titulo: h.titulo, artista: h.artista, confianza: 0.95, pasos };
+    } catch {
+      pasos.push("huella:error");
+    }
+  }
+  if (!env.AI) return { ok: false, motivo: "sin-proveedor", pasos };
+  let transcripcion = "";
+  try {
+    transcripcion = await transcribir(env, bytes);
+    pasos.push("letra:" + palabrasLetra(transcripcion).length);
+  } catch {
+    return { ok: false, motivo: "error-transcripcion", escuchando: true, pasos };
+  }
+  if (!letraSuficiente(transcripcion)) return { ok: false, motivo: "sin-letra", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
+
+  const sinGrok = Promise.resolve([]);
+  const [rapido, sabio, deLrclib] = await Promise.all([
+    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_RAPIDO, 12000).catch(() => []) : sinGrok,
+    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_SABIO, 20000).catch(() => []) : sinGrok,
+    candidatosLrclib(transcripcion, f),
+  ]);
+  const vistos = new Set();
+  const deGrok = [...sabio, ...rapido].filter((c) => {
+    const k = (c.titulo + "|" + c.artista).toLowerCase();
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  }).slice(0, 6);
+  pasos.push("candidatos:" + deGrok.length + "+" + deLrclib.length);
+  const conTexto = await Promise.all(deGrok.map((c) => conLetras(c, f)));
+  const todos = [...conTexto, ...deLrclib].filter((c) => !esNombreDelMix(c.titulo, contexto));
+  const elegido = elegirCandidato(transcripcion, todos);
+  if (!elegido) return { ok: false, motivo: "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
+  return {
+    ok: true,
+    fuente: "letra",
+    titulo: elegido.titulo,
+    artista: elegido.artista,
+    confianza: Math.round(elegido.cobertura * 100) / 100,
+    letra: transcripcion.slice(0, 200),
+    pasos,
+  };
+}

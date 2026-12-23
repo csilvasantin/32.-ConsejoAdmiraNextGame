@@ -87,6 +87,21 @@
 
     .bio{border:2px solid var(--wood-line);background:#0c0f22;box-shadow:4px 4px 0 #000;
       padding:18px;margin-top:14px}
+    .source-card{border:2px solid var(--wood-line);background:linear-gradient(180deg,#111833,#0c0f22);
+      box-shadow:4px 4px 0 #000;padding:18px;margin-top:14px}
+    .source-card h2{font-size:.6rem;color:var(--amber);margin-bottom:12px;letter-spacing:1px;
+      display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .source-status{font-size:.42rem;padding:.28rem .5rem;border:1px solid #2a3057;color:var(--muted)}
+    .source-status.ok{color:#7CFFb0;border-color:#1f6b44;background:#0c2417}
+    .source-status.warn{color:var(--amber);border-color:var(--wood-line);background:var(--wood)}
+    .source-desc{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.92rem;
+      line-height:1.6;color:#d6daec;margin-bottom:12px}
+    .source-list{list-style:none;display:grid;gap:8px;margin:10px 0 14px}
+    .source-list li{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.86rem;
+      line-height:1.45;color:#cfd4e8;background:#090c1a;border:1px solid #23294d;padding:8px 10px}
+    .source-list li strong{color:var(--amber-soft)}
+    .source-note{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.82rem;
+      line-height:1.5;color:#9aa0b4;border-left:3px solid var(--wood-line);padding-left:10px;margin:10px 0 12px}
     .bio h2{font-size:.6rem;color:var(--amber);margin-bottom:14px;letter-spacing:1px}
     .bio p{font-size:.58rem;line-height:2;color:#d7dcf0;margin-bottom:14px;font-family:'Press Start 2P',monospace}
     .bio p:last-child{margin-bottom:0}
@@ -245,6 +260,14 @@
       { role:"CXO", roleFull:"Chief Experience Officer", persona:"Carlos Silva", side:"creativo", gen:"coetaneos", icon:"🧭",
         machine:"AdmiraTwin (PC)", member:"Laboratorio", pair:"COO", pairPersona:"Mira Murati", alias:"Link",
         territory:"Experiencia y espacio vivido", crop:{l:77,t:34,w:8,h:21}, foto:"/assets/cabecera/carlos-silva-sentado.webp?v=20261210-carlos",
+        web:"https://www.carlossilva.info/",
+        fuentePersonal:{
+          nombre:"carlossilva.info",
+          url:"https://www.carlossilva.info/",
+          diarioUrl:"https://www.carlossilva.info/diario/",
+          memoriasUrl:"https://www.carlossilva.info/memorias/",
+          intranetUrl:"https://www.carlossilva.info/intranet/"
+        },
         bio:[
           "Preside el Consejo de Silicio de AdmiraNeXT y, desde el 10-dic-2026, ocupa también la silla de la experiencia de los Coetáneos (CXO). Sigue presidiendo las dos mesas: Leyendas y Coetáneos.",
           "Piensa la experiencia de punta a punta: cómo se ve, se oye y se siente Admira en el espacio real, de las demos de admira.studio, admira.store, admira.app y admira.biz a las pantallas y los ventiladores de las salas.",
@@ -345,9 +368,24 @@
           <div class="cta" id="voz">
             <button class="pill go" type="button" id="vozPlay">🔊 Escuchar su voz</button>
             <a class="pill" href="/voces/">🎙️ Personalizar voces</a>
+            ${c.web ? `<a class="pill" href="${c.web}" target="_blank" rel="noopener">🌐 carlossilva.info</a>` : ""}
             <span class="chat-status" id="vozInfo"></span>
           </div>
         </div>
+
+        ${c.fuentePersonal ? `
+        <div class="source-card" id="fuentePersonal">
+          <h2>🌐 Fuente oficial · ${c.fuentePersonal.nombre} <span class="source-status" id="sourceStatus">comprobando conexión…</span></h2>
+          <p class="source-desc" id="sourceDesc">Conectado al portal personal de Carlos Silva (información personal, diario público y zona protegida de memorias, escrituras, empresas y documentación).</p>
+          <div id="sourceDiario"></div>
+          <p class="source-note" id="sourceProtected">Zona protegida (/intranet/, /memorias/, /escrituras/, /empresas/, /docs/): protegida por Cloudflare Access.</p>
+          <div class="cta">
+            <a class="pill go" href="${c.fuentePersonal.url}" target="_blank" rel="noopener">🌐 Abrir carlossilva.info</a>
+            <a class="pill" href="${c.fuentePersonal.diarioUrl}" target="_blank" rel="noopener">📗 Diario público</a>
+            <a class="pill" href="${c.fuentePersonal.memoriasUrl}" target="_blank" rel="noopener">🔒 Memorias</a>
+            <a class="pill" href="${c.fuentePersonal.intranetUrl}" target="_blank" rel="noopener">🏛️ Zona protegida</a>
+          </div>
+        </div>` : ""}
 
         <div class="card chat" id="chat">
           <h2>💬 Conversación <span class="chat-status" id="chatStatus">· comprobando conexión…</span></h2>
@@ -373,6 +411,47 @@
       setupVoz(c);
       setupLabios(c);
       loadLive(c);
+      if (c.fuentePersonal) loadFuentePersonal(c);
+    }
+
+    async function loadFuentePersonal(c){
+      const st=document.getElementById("sourceStatus"), desc=document.getElementById("sourceDesc"),
+            diarioEl=document.getElementById("sourceDiario"), protEl=document.getElementById("sourceProtected");
+      if(!st) return;
+      const esc=s=>String(s==null?"":s).replace(/[<>&]/g,x=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[x]));
+      try{
+        const r=await fetch("/api/council/carlos-silva-info",{signal:AbortSignal.timeout(8000)});
+        if(!r.ok){
+          st.textContent = r.status===401 ? "inicia sesión en admira.live para ver el estado en vivo" : ("estado "+r.status);
+          st.className="source-status warn";
+          return;
+        }
+        const d=await r.json();
+        if(d && d.ok){
+          st.textContent="conectada en vivo";
+          st.className="source-status ok";
+        } else {
+          st.textContent="respaldo local";
+          st.className="source-status warn";
+        }
+        if(d && d.portada && (d.portada.titulo || d.portada.descripcion) && desc){
+          desc.textContent=(d.portada.titulo ? d.portada.titulo + " — " : "") + (d.portada.descripcion || "");
+        }
+        if(d && d.diario && d.diario.ok && Array.isArray(d.diario.entradas) && d.diario.entradas.length && diarioEl){
+          diarioEl.innerHTML='<ul class="source-list">' + d.diario.entradas.slice(0,3).map(e =>
+            '<li><strong>'+esc(e.fecha)+' · '+esc(e.titulo)+'</strong>'
+            +(e.autor ? ' ('+esc(e.autor)+')' : '')
+            +(e.resumen ? ' — '+esc(e.resumen) : '')
+            +'</li>'
+          ).join('') + '</ul>';
+        }
+        if(d && d.zona_protegida && protEl){
+          protEl.textContent = d.zona_protegida.nota || protEl.textContent;
+        }
+      }catch(_){
+        st.textContent="enlace directo disponible";
+        st.className="source-status warn";
+      }
     }
 
     // LABIOS (Carlos 17-12-2026 pt1350u): la cara recortada de la sala articula los visemas cuando suena su voz

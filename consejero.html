@@ -4,6 +4,7 @@
     <script src="/admira-bar.js?v=20260918-r38"></script>
     <script src="/auth-gate.js?v=20261004-r15-sinfranja"></script>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="/failover.js"></script>
   <script src="/assets/admira-labios.js?v=20261217-cartoon"></script>
@@ -40,6 +41,8 @@
     }
     .pill:hover{background:var(--wood-line);border-color:var(--amber-soft);color:#fff}
     .pill.flat{cursor:default}
+    .pill.superprotegida{background:#1b1205;border-color:#d9a441;color:#ffe299;box-shadow:0 0 0 1px rgba(217,164,65,.35) inset}
+    .source-restricted{border:1px solid #8a4b1f;background:#190d05;color:#ffd8a8;padding:12px 14px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:.88rem;line-height:1.5;margin:10px 0}
     .bar-spacer{flex:1 1 auto}
 
     /* hero */
@@ -357,6 +360,7 @@
           <a class="pill" href="index.html">◀ Consejo</a>
           <a class="pill" href="https://www.admiranext.com" target="_blank" rel="noopener">🏠 AdmiraNeXT</a>
           <span class="bar-spacer"></span>
+          <span class="pill flat superprotegida" id="zonaSuperprotegidaBadge" title="Zona Superprotegida · Acceso restringido solo a personal autorizado">🔒 Zona Superprotegida</span>
           <span class="pill flat">${c.icon} ${c.persona}</span>
           <span class="pill flat">v.26.06.21.r1</span>
         </div>
@@ -466,9 +470,16 @@
       if(!st) return;
       const esc=s=>String(s==null?"":s).replace(/[<>&]/g,x=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[x]));
       try{
-        const r=await fetch("/api/council/carlos-silva-info",{signal:AbortSignal.timeout(8000)});
+        const r=await fetch("/api/council/carlos-silva-info",{credentials:"same-origin",signal:AbortSignal.timeout(8000)});
         if(!r.ok){
-          st.textContent = r.status===401 ? "inicia sesión en admira.live para ver el estado en vivo" : ("estado "+r.status);
+          if(r.status===401 || r.status===403){
+            st.textContent="🔒 Zona Superprotegida · Acceso restringido";
+            st.className="source-status warn";
+            if(desc) desc.textContent="Zona Superprotegida: solo personal autorizado con sesión activa en admira.live puede consultar esta información.";
+            if(diarioEl) diarioEl.innerHTML='<div class="source-restricted">🔒 Acceso restringido ('+r.status+'). <a href="/puerta/salir" style="color:#ffe299;text-decoration:underline">Iniciar sesión autorizada en admira.live</a></div>';
+            return;
+          }
+          st.textContent = "estado "+r.status;
           st.className="source-status warn";
           return;
         }

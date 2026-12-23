@@ -1,13 +1,13 @@
 import { preguntarConsejero, generarDisenoVectorial } from '../../../consejo-ask-lib.mjs';
-import { autorizado, json, options } from './_auth.mjs';
+import { autorizadoSuperprotegido, json, options } from './_auth.mjs';
 import { leerDiseno } from '../../../win95-asistente-diseno.mjs';
 
 export const onRequestOptions = ({ request }) => options(request, 'POST, OPTIONS');
 
 export async function onRequestPost({ request, env, disenarImpl = generarDisenoVectorial }) {
   const origin = request.headers.get('Origin') || '';
-  const auth = await autorizado(request, env);
-  if (!auth.ok) return json({ ok: false, error: 'privado: entra en admira.live o usa el token de máquina' }, 401, origin);
+  const auth = await autorizadoSuperprotegido(request, env);
+  if (!auth.ok) return json({ ok: false, zona_superprotegida: true, error: auth.error }, auth.status || 401, origin);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'JSON inválido' }, 400, origin); }
   try {
@@ -23,6 +23,7 @@ export async function onRequestPost({ request, env, disenarImpl = generarDisenoV
       llm: body.llm,
       contexto: body.context || body.contexto,
       max_tokens: body.max_tokens,
+      autorizadoPersonal: true,
     });
     return json({ ok: true, ...r, report: false }, 200, origin);
   } catch (e) {

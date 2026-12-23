@@ -243,7 +243,7 @@ export async function generarDisenoVectorial(env, { encargo }) {
   return {content,llm:elegido.key,motor:'cloudflare'};
 }
 
-export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leyendas', llm, contexto, max_tokens }) {
+export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leyendas', llm, contexto, max_tokens, autorizadoPersonal = false }) {
   const ficha = fichaDe(rol, generacion) || fichaDe(personaCanonica(rol) || rol, generacion);
   if (!ficha) {
     throw Object.assign(new Error(`consejero no encontrado: ${rol} / ${generacion}`), { status: 404 });
@@ -261,7 +261,7 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
   const esCarlosSilva = ficha.persona === 'Carlos Silva';
   const [contextoVivo, infoCarlossilva] = await Promise.all([
     leerContextoVivo(env),
-    esCarlosSilva ? leerCarlossilvaInfo(env).catch(() => null) : Promise.resolve(null),
+    (esCarlosSilva && autorizadoPersonal === true) ? leerCarlossilvaInfo(env).catch(() => null) : Promise.resolve(null),
   ]);
   const contextoCarlossilva = infoCarlossilva && infoCarlossilva.texto_prompt ? infoCarlossilva.texto_prompt : '';
   const { system, messages } = construirMensajes(ficha, mensaje, contexto, { maxTokens: maxTok, contextoVivo, contextoCarlossilva });
@@ -300,7 +300,7 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
   };
 }
 
-export async function preguntarConsejo(env, { mensaje, generacion = 'leyendas', llm, contexto }) {
+export async function preguntarConsejo(env, { mensaje, generacion = 'leyendas', llm, contexto, autorizadoPersonal = false }) {
   const gen = GENERACIONES.includes(generacion) ? generacion : 'leyendas';
   // Las sillas vacías (bajas sin sustituto) no entran en el sorteo.
   const racionales = CONSEJEROS.filter((c) => c.lado === 'racional' && c[gen]);
@@ -308,8 +308,8 @@ export async function preguntarConsejo(env, { mensaje, generacion = 'leyendas', 
   const r = racionales[Math.floor(Math.random() * racionales.length)];
   const c = creativos[Math.floor(Math.random() * creativos.length)];
   const [racional, creativo] = await Promise.all([
-    preguntarConsejero(env, { rol: r.rol, mensaje, generacion: gen, llm, contexto, max_tokens: 300 }),
-    preguntarConsejero(env, { rol: c.rol, mensaje, generacion: gen, llm, contexto, max_tokens: 300 }),
+    preguntarConsejero(env, { rol: r.rol, mensaje, generacion: gen, llm, contexto, max_tokens: 300, autorizadoPersonal }),
+    preguntarConsejero(env, { rol: c.rol, mensaje, generacion: gen, llm, contexto, max_tokens: 300, autorizadoPersonal }),
   ]);
   return { racional: [racional], creativo: [creativo], motor: 'cloudflare' };
 }

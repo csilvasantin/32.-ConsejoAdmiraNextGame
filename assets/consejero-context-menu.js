@@ -396,10 +396,28 @@
     root.addEventListener("scroll", cerrar, true);
   }
 
+  function mostrarBloqueoSuperprotegido(status) {
+    var msg = status === 403
+      ? "🔒 Zona Superprotegida · Tu sesión no tiene autorización para ver esta ficha. Inicia sesión con una cuenta autorizada en admira.live."
+      : "🔒 Zona Superprotegida · Acceso restringido solo a personal autorizado. Inicia sesión en admira.live.";
+    var el = document.getElementById("admira-superprotegida-aviso");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "admira-superprotegida-aviso";
+      el.setAttribute("role", "alert");
+      el.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;max-width:360px;background:#120b03;color:#ffe299;border:2px solid #d9a441;padding:12px 14px;font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.6)";
+      document.body.appendChild(el);
+    }
+    el.innerHTML = "<strong>" + msg + '</strong><div style="margin-top:8px"><a href="/puerta/salir" style="color:#ffd166;text-decoration:underline">Iniciar sesión en admira.live</a></div>';
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 8000);
+  }
+
   root.AdmiraConsejeroMenu = {
     CATALOGO: CATALOGO,
     resolver: resolver,
     fichaUrl: fichaUrl,
+    mostrarBloqueoSuperprotegido: mostrarBloqueoSuperprotegido,
     construirOpciones: construirOpciones,
     calcularPosicion: calcularPosicion,
     abrir: abrir,

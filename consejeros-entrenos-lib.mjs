@@ -22,6 +22,7 @@ export const ACCIONES_VALIDAS = Object.freeze([
   "activar_ventiladores",
   "importar_shorts",
   "entreno_comando",
+  "capsula_aprendida",
 ]);
 
 export const MODOS_VALIDOS = Object.freeze([
@@ -29,6 +30,7 @@ export const MODOS_VALIDOS = Object.freeze([
   "fichas",
   "aprende",
   "shorts",
+  "capsula",
 ]);
 
 export function slugifyNombre(s) {
@@ -107,6 +109,7 @@ export function normalizarPieza(p) {
 }
 
 export function etiquetaAccion(accion, modo) {
+  if (accion === "capsula_aprendida") return "Cápsula analizada · aprendizaje guardado";
   if (accion === "importar_shorts") return "Importación de Shorts al Stock";
   if (accion === "entreno_comando") return "Entreno automático (Shorts al Stock)";
   if (modo === "fichas") return "Activación en ventiladores · fichas";
@@ -117,7 +120,9 @@ export function etiquetaAccion(accion, modo) {
 export function construirResumen(item) {
   const n = item.totalPiezas || (Array.isArray(item.piezas) ? item.piezas.length : 0);
   const partes = [];
-  if (item.accion === "importar_shorts" || item.accion === "entreno_comando") {
+  if (item.accion === "capsula_aprendida") {
+    partes.push("Cápsula analizada · aprendizaje guardado");
+  } else if (item.accion === "importar_shorts" || item.accion === "entreno_comando") {
     partes.push(n > 0 ? `${n} Short${n === 1 ? "" : "s"} importado${n === 1 ? "" : "s"} al Stock con #${item.hashtag}` : `Búsqueda de Shorts con #${item.hashtag}`);
   } else {
     const dest = item.maquina ? `en ${item.maquina}` : "en ventiladores";

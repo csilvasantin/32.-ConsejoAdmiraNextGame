@@ -13,6 +13,7 @@ import * as IL from './win95-importer-lib.mjs?v=20261210-columnas';
 import * as GS from './win95-grid-sort-lib.mjs?v=20261201-orden-cabezales';
 
 export const URL_ENTRENAR = '/api/win95/entrenar';
+import { crearCuadernoCapsulas } from './consejero-capsula-panel.mjs';
 export const URL_IMPORTAR = '/api/win95/importar';
 export const VENTANA_IMPORTADOR = 'admira-importer';
 export const SONDEO_MS = 8000;
@@ -108,7 +109,7 @@ export function crearImporter(env) {
   const f = env.fetch || ((...a) => win.fetch(...a));
   const ahora = env.now || (() => Date.now());
   const st = { consejero: null, datos: null, candidatos: [], sel: new Set(), tanda: null, buscando: false, log: [], prevQ: '', tema: '', abierta: false, sesionTimer: 0, poll: 0, pop: null, via: 'servidor', nodoTimer: 0, job: null };
-  let root = null;
+  let root = null, cuaderno = null;
 
   const $ = (s) => root && root.querySelector('[data-im="' + s + '"]');
   const getJson = (url) => f(url, { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
@@ -255,6 +256,7 @@ export function crearImporter(env) {
       '<a class="im-abrir" data-im="abrir" href="' + esc(STUDIO_STOCK) + '" target="' + VENTANA_IMPORTADOR + '" rel="noopener" title="Abre admira.studio/stock.html en una ventana propia (con tu sesión)">stock.html ↗</a>' +
       '<button class="btn" data-im="cerrar" type="button" title="Cerrar el panel">×</button></div>' +
       '<div class="im-ficha" data-im="ficha"></div>' +
+      '<div class="im-cuaderno" data-im="cuaderno" style="max-height:52vh;overflow:auto;flex-shrink:0"></div>' +
       '<div class="im-fila"><label>Shorts de YouTube</label><input type="text" data-im="q" maxlength="120" title="Consulta = expertise del consejero (columna Expertise de la tabla) + su especialidad; se puede retocar aquí">' +
       '<select data-im="periodo" title="Solo vídeos nuevos">' + Object.keys(PERIODOS).map((k) => `<option value="${esc(k)}"${k === PERIODO_DEFECTO ? ' selected' : ''}>${esc(PERIODOS[k].txt)}</option>`).join('') + '</select>' +
       '<button class="btn" data-im="buscar" type="button">Buscar</button></div>' +
@@ -288,7 +290,11 @@ export function crearImporter(env) {
       st.consejero = { persona: c.persona, hashtag: c.hashtag }; st.datos = null; st.candidatos = []; st.sel = new Set();
       if (root) { const q = $('q'); if (q) q.value = ''; nota('info', 'Consejero: ' + c.persona + ' · #' + c.hashtag); }
     }
-    if (root) { pintarFicha(); pintarCandidatos(); }
+    if (root) {
+      if (!cuaderno) cuaderno = (env.crearCuaderno || crearCuadernoCapsulas)($('cuaderno'), c, { fetch: f });
+      else cuaderno.setConsejero(c);
+      pintarFicha(); pintarCandidatos();
+    }
   }
   /** La expertise se ha editado en la tabla: la consulta se rehace con ella. */
   function refrescar() { if (!root || !st.consejero) return; pintarFicha(); nota('info', 'Expertise de ' + st.consejero.persona + ': «' + expertiseActual() + '» → consulta «' + consultaPrevia() + '»'); }

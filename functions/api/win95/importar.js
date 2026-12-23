@@ -28,13 +28,13 @@ async function autorizado(request, env) {
   if (await verificar(env && env.PUERTA_FIRMA, leerCookie(request))) return true;
   return !!(await emailGoogle(request, env));
 }
-function cabecerasNodo(env) {
+export function cabecerasNodo(env) {
   const h = { accept: "application/json", "user-agent": "admira.live-win95-importer" };
   const k = String((env && env.ADMIRA_TUBE_KEY) || "").trim();
   if (k) h["x-admira-key"] = k;
   return h;
 }
-function nodos(env) {
+export function nodos(env) {
   const extra = String((env && env.ADMIRA_TUBE_NODES) || "").split(",").map((s) => s.trim()).filter((s) => /^https:\/\/[a-z0-9.-]+\.ts\.net\/admira\/tube$/i.test(s));
   return extra.length ? extra : NODOS.slice();
 }

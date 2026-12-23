@@ -1,6 +1,10 @@
 # admira.live — herramienta interna. NO indexar.
 User-agent: *
 Disallow: /
+Disallow: /consejero.html
+Disallow: /consejero
+Disallow: /consejeros/
+Disallow: /api/council/
 
 # Bloqueo explícito de crawlers de IA
 User-agent: GPTBot

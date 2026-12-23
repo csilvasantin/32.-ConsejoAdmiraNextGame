@@ -9,6 +9,10 @@ import {
 import { verificarPase, destinoDe, invitadoPuede } from './_invitado.js';
 import { leerDispositivos, sujetoDe, vigente, PCS_DISPOSITIVO } from './_dispositivos.js';
 import { emitirSesion, cookieSesion } from '../chat-hilo-lib.mjs';
+import {
+  CABECERAS_SUPERPROTEGIDA, esRutaSuperprotegida, esAutorizadoSuperprotegido,
+  aplicarCabecerasSuperprotegida, pantallaSuperprotegidaHtml,
+} from './_zona-superprotegida.js';
 
 const SIN_CACHE = { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
 
@@ -225,17 +229,43 @@ export async function onRequest(context) {
     // Cookie de invitado (pase de admiranext.com): solo lectura de Win95 con sus cinco skins; nada más.
     if (!invitadoPuede(url.pathname, request.method, url.search)) d = null;
   }
+  const superprotegida = esRutaSuperprotegida(url.pathname);
   if (!d) {
+    const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
+    if (superprotegida) {
+      if (quierePagina(request, url.pathname)) {
+        return new Response(request.method === 'HEAD' ? null : pantallaSuperprotegidaHtml(version, { denegado: false }), {
+          status: 401,
+          headers: { 'Content-Type': 'text/html; charset=utf-8', ...CABECERAS_SUPERPROTEGIDA },
+        });
+      }
+      return new Response('Zona Superprotegida · Acceso restringido\n', {
+        status: 401,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CABECERAS_SUPERPROTEGIDA },
+      });
+    }
     if (quierePagina(request, url.pathname)) {
-      const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
       return new Response(request.method === 'HEAD' ? null : verjaHtml(version), { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', ...SIN_CACHE } });
     }
     return new Response('Acceso restringido\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
   }
+  if (superprotegida && !esAutorizadoSuperprotegido(d)) {
+    const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
+    if (quierePagina(request, url.pathname)) {
+      return new Response(request.method === 'HEAD' ? null : pantallaSuperprotegidaHtml(version, { denegado: true }), {
+        status: 403,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', ...CABECERAS_SUPERPROTEGIDA },
+      });
+    }
+    return new Response('Zona Superprotegida · Acceso denegado\n', {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', ...CABECERAS_SUPERPROTEGIDA },
+    });
+  }
   const base = await context.next();
   // WebSocket ya aceptado (101, p. ej. /api/win95/omarchy): se devuelve tal cual; reenvolverlo podría perder el socket.
   if (base.status === 101) return base;
-  const res = privada(base);
+  const res = superprotegida ? aplicarCabecerasSuperprotegida(base) : privada(base);
   // Renovación deslizante: a mitad de vida se reemite (sin pasar nunca del tope desde el login).
   const vida = VIDA[d.t];
   if (d.t !== 'invitado' && d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {   // el invitado no se renueva: nunca vive más que su pase

@@ -225,10 +225,10 @@ export function estadoConsola(d,id,ahora=Date.now()) {
     ...(caras.length?{pieza:{id:id+"-"+revision,tipo:id,revision,caras}}:{})};
 }
 
-async function leer(f,url,imagen=false,reintentar=false) {
+async function leer(f,url,imagen=false,reintentar=false,extra={}) {
   try {
-    const r=await f(url,{redirect:"manual",credentials:"omit",headers:{accept:imagen?"image/*":"application/json"},signal:AbortSignal.timeout(3400)});
-    if (!r.ok) return reintentar && r.status>=500 ? leer(f,url,imagen) : null;
+    const r=await f(url,{redirect:"manual",credentials:"omit",headers:{accept:imagen?"image/*":"application/json",...extra},signal:AbortSignal.timeout(3400)});
+    if (!r.ok) return reintentar && r.status>=500 ? leer(f,url,imagen,false,extra) : null;
     if (!imagen) return await r.json();
     const mime=r.headers.get("content-type")?.split(";")[0];
     const max=mime==="image/gif"?40960:2000000;
@@ -236,7 +236,7 @@ async function leer(f,url,imagen=false,reintentar=false) {
     const b=await r.arrayBuffer();
     if (!b.byteLength||b.byteLength>max) return null;
     return new Response(b,{headers:{...hdr,"Content-Type":mime,"Cross-Origin-Resource-Policy":"same-origin"}});
-  } catch { return reintentar ? leer(f,url,imagen) : null; }
+  } catch { return reintentar ? leer(f,url,imagen,false,extra) : null; }
 }
 
 async function taza(f,path,im=false) {
@@ -250,11 +250,13 @@ async function taza(f,path,im=false) {
 export async function onRequestGet({request,env,fetchImpl=fetch}) {
   if (!await sesionConsejero(request,env,fetchImpl)) return json({ok:false},401);
   const q=new URL(request.url).searchParams;
+  // #8378: el Stream Deck XL ya no se lee sin identidad; el servidor del Win95 (que ya exige sesión) firma con su clave.
+  const lecturaSD=env?.STREAMDECK_LECTURA_KEY?{"X-Streamdeck-Lectura":env.STREAMDECK_LECTURA_KEY}:{};
   if (q.has("imagen")) {
     const id=q.get("imagen"), n=q.get("lcd");
     let r;
     if (id==="taza") r=await taza(fetchImpl,"/gif.gif",true);
-    else if (id==="stream-deck") r=await leer(fetchImpl,CONSOLAS[id]+"/face.png",true);
+    else if (id==="stream-deck") r=await leer(fetchImpl,CONSOLAS[id]+"/face.png",true,false,lecturaSD);
     else if (Object.hasOwn(CONSOLAS,id) && /^[1-7]$/.test(n)) r=await leer(fetchImpl,CONSOLAS[id]+"/miniatura/"+n+".jpg",true);
     return r || json({ok:false},404);
   }
@@ -272,7 +274,7 @@ export async function onRequestGet({request,env,fetchImpl=fetch}) {
     }));
   } else if (q.get("grupo")==="paneles") {
     await Promise.all(Object.entries(CONSOLAS).map(async ([id,url])=>{
-      monitores[id]=estadoConsola(await leer(fetchImpl,url+"/estado"),id);
+      monitores[id]=estadoConsola(await leer(fetchImpl,url+"/estado",false,false,id==="stream-deck"?lecturaSD:{}),id);
     }));
   } else {
     let registro;

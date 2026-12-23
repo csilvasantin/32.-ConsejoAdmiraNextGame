@@ -40,7 +40,7 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
 async function importar(env, f, c, identity) {
  if (c.fuente.tipo === 'studio') { c.importacion = 'stock'; await confirmarEtiquetas(env, f, c, identity); return; }
  if (c.fuente.tipo !== 'youtube') { c.estado = 'importada'; c.importacion = 'referencia'; return; }
- const stock = await leerStock(f).catch(() => new Map());
+ const stock = await leerStock(f,{soloVideo:true}).catch(() => new Map());
  if (stock.has(c.fuente.id)) { c.stockId = stock.get(c.fuente.id).stockId; c.importacion = 'stock-existente'; await confirmarEtiquetas(env, f, c, identity); return; }
  const lista = nodos(env);
  for (let n = 0; n < lista.length; n++) {

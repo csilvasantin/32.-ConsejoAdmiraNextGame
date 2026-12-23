@@ -90,7 +90,7 @@ export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   const id = String((body && body.id) || "");
   if (!ID.test(id)) return json({ ok: false, error: "id" }, 400);
   let existente;
-  try { existente = (await leerStock(f)).get(id); } catch (_) { /* si el índice no contesta, se importa igual */ }
+  try { existente = (await leerStock(f,{soloVideo:!!esp})).get(id); } catch (_) { /* si el índice no contesta, se importa igual */ }
   if (existente) {
     if (esp) {
       try { await confirmarVideoConsejero(env, f, {fuente:{tipo:'youtube',url:'https://www.youtube.com/watch?v='+id},consejero:esp,stockId:existente.stockId}); }

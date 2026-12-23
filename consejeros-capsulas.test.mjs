@@ -91,7 +91,7 @@ test('Un vídeo existente se etiqueta en la misma pieza y no se vuelve a descarg
  const d=await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://youtu.be/Abcdef12345'},{fetch:f})).json();assert.equal(d.capsula.stockId,'stock-existente');assert.equal(d.capsula.etiquetasConfirmadas,true);assert.equal(d.capsula.estado,'importada');assert.equal(calls.some(u=>u.includes('import-to-stock')),false);assert.equal(JSON.stringify(d).includes(env.PEDIDO_URL_KEY),false);
 });
 test('Sin confirmación de vídeo y etiquetas no se analiza ni se aplica; permite reintentar sin descargar',async()=>{
- const env=entorno();const f=async u=>String(u).includes('index.json')?mockJson({items:[{id:'stock-existente',prompt:'https://youtu.be/Abcdef12345',tags:[]}]}):mockJson({ok:false,error:'unauthorized'});
+ const env=entorno();const f=async u=>String(u).includes('index.json')?mockJson({items:[{id:'stock-existente',type:'video',prompt:'https://youtu.be/Abcdef12345',tags:[]}]}):mockJson({ok:false,error:'unauthorized'});
  const c=(await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://youtu.be/Abcdef12345',transcripcion:texto},{fetch:f})).json()).capsula;assert.equal(c.estado,'etiquetando');
  const opts={fetch:f,analizarImpl:()=>{throw Error('No debe analizar');},aplicarImpl:()=>{throw Error('No debe aplicar');}};
  for(const accion of ['analizar','aplicar'])assert.equal((await post(env,{accion,consejero:'carlos-silva',id:c.id,encargo:'hazlo'},opts)).status,409);
@@ -100,6 +100,9 @@ test('Sin confirmación de vídeo y etiquetas no se analiza ni se aplica; permit
 test('La cápsula de Studio se importa como vídeo real antes de analizar su guion',async()=>{
  const env=entorno(),d=await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://admira.studio/capsulas/conocimiento-good-es.mp4'},{fetch:async(u,init)=>{assert.match(u,/\/stock\/pedido\/entreno$/);assert.equal(JSON.parse(init.body).assetId,undefined);return stockConfirmado('studio-fixture');}})).json();
  assert.equal(d.capsula.importacion,'stock');assert.equal(d.capsula.stockId,'studio-fixture');assert.equal(d.capsula.etiquetasConfirmadas,true);
+});
+test('Un audio de la misma URL no sustituye al vídeo de entrenamiento',async()=>{
+ const env=entorno(),calls=[];const d=await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://youtu.be/Abcdef12345'},{fetch:async u=>{calls.push(String(u));return String(u).includes('index.json')?mockJson({items:[{id:'solo-audio',type:'audio',prompt:'https://youtu.be/Abcdef12345',tags:[]}]}):mockJson({ok:true,jobId:'video-nuevo'});}})).json();assert.equal(d.capsula.estado,'importando');assert.ok(calls[1].endsWith('/import-to-stock'));
 });
 test('El análisis usa el texto completo y un motor gratuito; no hereda el recorte de contexto conversacional', async t => {
  const calls = [];

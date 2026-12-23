@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fichaDe, listarConsejeros, personaCanonica, generacionDe, ENTRE_CONSEJEROS, SILLA_CLAVE } from './consejo-sillas-lib.mjs';
-import { elegirModelo, modelosDisponibles, gapsDeModelos, costeEur, construirMensajes, tokenMaquinaOk, saludMotor } from './consejo-ask-lib.mjs';
+import { elegirModelo, modelosDisponibles, gapsDeModelos, costeEur, construirMensajes, systemPrompt, tokenMaquinaOk, saludMotor } from './consejo-ask-lib.mjs';
+import { CONTEXTO_COMPARTIDO_ADMIRANEXT, DOSSIER_CARLOS_SILVA, leerContextoVivo, limpiarCacheContextoVivo, sanearLineaPublica } from './consejo-contexto-lib.mjs';
 import {
   nuevaSesion, siguienteSpeaker, promptDe, registrarTurno, aplicarParada, metricas,
   referenciaCruzada, identidadCorrecta, pareceEspanol, transcriptPublico, SESION_TURNOS_MAX,
@@ -143,4 +144,84 @@ test('bajas del 10-dic-2026: preguntar a una silla vacía es 404 «vacante», si
   for (const [rol, generacion] of [['COO', 'leyendas'], ['CFO', 'coetaneos']]) {
     await assert.rejects(preguntarConsejero({}, { rol, generacion, mensaje: 'hola' }), (e) => e.status === 404 && e.code === 'vacante');
   }
+});
+
+test('Carlos Silva tiene dossier completo, 5 verticales y tesis Store OS / XaaS', () => {
+  const ficha = fichaDe('CXO', 'coetaneos');
+  assert.equal(ficha.persona, 'Carlos Silva');
+  const prompt = systemPrompt(ficha, { maxTokens: 520 });
+  for (const clave of [
+    'Carlos Silva Santin',
+    'Admira Digital Networks SL',
+    '23 de noviembre de 2006',
+    'CSS Web Group',
+    'MIT Media Lab',
+    'Store OS',
+    'XaaS',
+    'gemelo digital',
+    'admira.studio',
+    'admira.store',
+    'admira.tv',
+    'admira.app',
+    'admira.biz',
+    'Mira Murati',
+    '4-6 líneas',
+  ]) {
+    assert.ok(prompt.includes(clave), 'falta en prompt de Carlos Silva: ' + clave);
+  }
+});
+
+test('todos los consejeros activos reciben contexto compartido de AdmiraNeXT sin datos privados', () => {
+  const todos = listarConsejeros();
+  assert.equal(todos.length, 13);
+  for (const c of todos) {
+    const p = systemPrompt(c, { maxTokens: 360 });
+    assert.ok(p.includes('CONTEXTO COMPARTIDO DE ADMIRANEXT'), c.persona + ' sin contexto compartido');
+    assert.ok(p.includes('admira.studio') && p.includes('admira.biz'), c.persona + ' sin 5 verticales');
+    assert.ok(!/Howard Schultz|Tim Cook|Ruth Porat/i.test(p), c.persona + ' menciona baja como activa');
+    assert.ok(!/@gmail\.com|@admira\.com|\b\d{1,3}(?:\.\d{1,3}){3}\b|xai-|sk-/i.test(p), c.persona + ' contiene dato privado');
+  }
+  assert.ok(!/@gmail\.com|@admira\.com|\b\d{1,3}(?:\.\d{1,3}){3}\b/i.test(CONTEXTO_COMPARTIDO_ADMIRANEXT + DOSSIER_CARLOS_SILVA));
+});
+
+test('construirMensajes acepta contexto como string (presentaciones Win95 e idioma) y adapta longitud', () => {
+  const ficha = fichaDe('CXO', 'coetaneos');
+  const breve = construirMensajes(ficha, 'What is Store OS?', 'Presentación Callao · Bloque 1 (responde breve y directo en idioma en)', { maxTokens: 140 });
+  assert.match(breve.system, /1-2 frases/);
+  assert.equal(breve.messages.length, 1);
+  assert.ok(breve.messages[0].content.includes('Presentación Callao'));
+  assert.ok(breve.messages[0].content.includes('idioma en'));
+  assert.ok(breve.messages[0].content.includes('What is Store OS?'));
+
+  const directo = construirMensajes(ficha, 'Cuéntame el paso del CMS al Store OS', null, { maxTokens: 520 });
+  assert.match(directo.system, /4-6 líneas/);
+});
+
+test('saludMotor reporta el recuento real de consejeros activos (13)', () => {
+  assert.equal(saludMotor({ XAI_API_KEY: 'x' }).agents, 13);
+});
+
+test('leerContextoVivo lee ASSETS/KV con fallback silencioso y sanea datos privados', async () => {
+  limpiarCacheContextoVivo();
+  assert.equal(await leerContextoVivo(null), '');
+  const fakeEnv = {
+    ASSETS: {
+      fetch: async () => new Response(JSON.stringify({
+        version: 'v.23.12.2026.r741.09:50',
+        novedades: ['Mejora consejeros con email test@ejemplo.com e IP 192.168.1.5'],
+      }), { status: 200 }),
+    },
+    CONSUMOS_KV: {
+      get: async () => JSON.stringify({
+        focos: { Jobs: { proyecto: 'admira.live', deepagent: 'Trinity' } },
+      }),
+    },
+  };
+  const vivo = await leerContextoVivo(fakeEnv);
+  assert.ok(vivo.includes('v.23.12.2026.r741.09:50'));
+  assert.ok(vivo.includes('Jobs: admira.live (Trinity)'));
+  assert.ok(!vivo.includes('test@ejemplo.com'));
+  assert.ok(!vivo.includes('192.168.1.5'));
+  assert.equal(sanearLineaPublica('Bearer xai-secret123'), '[oculto]');
+  limpiarCacheContextoVivo();
 });

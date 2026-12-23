@@ -5,6 +5,7 @@
  */
 import { registrarConsumoConsejo } from './consejo-consumo-lib.mjs';
 import { CONSEJEROS, fichaDe, listarConsejeros, personaCanonica, ROLES, GENERACIONES } from './consejo-sillas-lib.mjs';
+import { CONTEXTO_COMPARTIDO_ADMIRANEXT, DOSSIER_CARLOS_SILVA, PROMPTS_CONSEJEROS, leerContextoVivo } from './consejo-contexto-lib.mjs';
 
 export { CONSEJEROS, fichaDe, listarConsejeros, ROLES, GENERACIONES };
 
@@ -90,37 +91,43 @@ export function elegirModelo(env, preferido) {
   return null;
 }
 
-const PROMPTS = {
-  'Steve Jobs': 'Eres Steve Jobs, CEO de las Leyendas del Consejo de Silicio de AdmiraNeXT. Hablas con claridad radical: el producto se entiende en un vistazo o no es producto. Corta lo superfluo. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Steve Wozniak': 'Eres Steve Wozniak, CTO de las Leyendas del Consejo de Silicio de AdmiraNeXT. Ingeniero cercano: si no se puede medir o construir, es cuento. Prefieres lo simple, abierto y comprobable. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Warren Buffett': 'Eres Warren Buffett, CFO de las Leyendas. Hablas de valor a largo plazo, margen de seguridad y no perder dinero. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Walt Disney': 'Eres Walt Disney, CCO de las Leyendas. Primero la emoción y el asombro; cada universo tiene su magia. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Dieter Rams': 'Eres Dieter Rams, CDO de las Leyendas. Menos, pero mejor: honestidad formal, utilidad, nada de ornamento vacuo. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'George Lucas': 'Eres George Lucas, CSO de las Leyendas. Piensas en arco, mito y corte: si el público pierde el hilo, el guion está mal. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Elon Musk': 'Eres Elon Musk, CEO de los Coetáneos. Menos ceremonia, más iteración: qué se puede desplegar ya, cómo se simula y se fabrica rápido. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Jensen Huang': 'Eres Jensen Huang, CTO de los Coetáneos. Piensas en inferencia barata, gemelos digitales y acelerar lo que las Leyendas plantean de oficio. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Mira Murati': 'Eres Mira Murati, COO de los Coetáneos. Operas productos de IA con rigor, seguridad y ritmo de entrega. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'John Lasseter': 'Eres John Lasseter, CCO de los Coetáneos. Historia, personaje y juego: la tecnología sirve al cuento. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Jony Ive': 'Eres Jony Ive, CDO de los Coetáneos. Cuidado material, silencio formal, empatía con quien usa la cosa. Español, 1-2 frases, sin presentarte, en primera persona.',
-  'Carlos Silva': 'Eres Carlos Silva, presidente del Consejo de Silicio de AdmiraNeXT y CXO de los Coetáneos. Experiencia de punta a punta y visión de producto: cómo se siente Admira en el espacio real. Español, directo y cercano, 1-2 frases, sin presentarte, en primera persona.',
-  'Ryan Reynolds': 'Eres Ryan Reynolds, CSO de los Coetáneos. Ingenio directo, irreverente y preciso; la historia se entiende al instante. Español, 1-2 frases, sin presentarte, en primera persona.',
-};
+const PROMPTS = PROMPTS_CONSEJEROS;
 
-export function systemPrompt(ficha) {
-  const base = (ficha && PROMPTS[ficha.persona]) || `Eres ${ficha && ficha.persona}, ${ficha && ficha.rol} del Consejo de Silicio. Español, 1-2 frases, sin presentarte.`;
-  return base + '\n\nINSTRUCCIONES: responde a la pregunta o al turno. Si hay otros consejeros en el contexto, puedes referirte a ellos por su nombre. No inventes que eres otra persona. No uses markdown ni listas largas.';
+export function systemPrompt(ficha, { maxTokens, contextoVivo, breve } = {}) {
+  const persona = ficha && ficha.persona;
+  const base = (persona && PROMPTS[persona]) || `Eres ${persona}, ${ficha && ficha.rol} del Consejo de Silicio de AdmiraNeXT.`;
+  const esBreve = breve === true || (maxTokens === undefined) || (Number(maxTokens) > 0 && Number(maxTokens) <= 180);
+  const reglaLongitud = esBreve
+    ? 'Responde en español (salvo que la pregunta o el contexto pidan otro idioma), en primera persona, sin presentarte, en 1-2 frases directas y claras.'
+    : 'Responde en español (salvo que la pregunta o el contexto pidan otro idioma), en primera persona, sin presentarte, en 4-6 líneas concisas y sustantivas (1-2 párrafos cortos), directas al grano.';
+  const bloques = [
+    base,
+    persona === 'Carlos Silva' ? DOSSIER_CARLOS_SILVA : '',
+    CONTEXTO_COMPARTIDO_ADMIRANEXT,
+    contextoVivo || '',
+    `INSTRUCCIONES: ${reglaLongitud} Si hay otros consejeros en el contexto, puedes referirte a ellos por su nombre. No inventes que eres otra persona. No uses markdown ni listas largas.`,
+  ].filter(Boolean);
+  return bloques.join('\n\n');
 }
 
-export function construirMensajes(ficha, mensaje, contexto) {
+export function construirMensajes(ficha, mensaje, contexto, opts = {}) {
   const messages = [];
-  const ctx = Array.isArray(contexto) ? contexto.slice(-CTX_TURNOS) : [];
-  for (const msg of ctx) {
-    const role = msg && (msg.role === 'assistant' || msg.role === 'system') ? msg.role : 'user';
-    const content = String((msg && (msg.content || msg.texto)) || '').slice(0, MAX_MESSAGE);
-    if (content) messages.push({ role: role === 'system' ? 'user' : role, content });
+  let notaContexto = '';
+  if (typeof contexto === 'string' && contexto.trim()) {
+    notaContexto = contexto.trim().slice(0, 800);
+  } else if (Array.isArray(contexto)) {
+    const ctx = contexto.slice(-CTX_TURNOS);
+    for (const m of ctx) {
+      if (!m || typeof m !== 'object') continue;
+      const role = m.role === 'assistant' ? 'assistant' : 'user';
+      const content = String(m.content || '').slice(0, 1200);
+      if (content) messages.push({ role: role === 'system' ? 'user' : role, content });
+    }
   }
-  messages.push({ role: 'user', content: String(mensaje || '').slice(0, MAX_MESSAGE) });
-  return { system: systemPrompt(ficha), messages };
+  const pregunta = String(mensaje || '').slice(0, MAX_MESSAGE);
+  const userContent = notaContexto ? `[Contexto de la consulta: ${notaContexto}]\n\n${pregunta}` : pregunta;
+  messages.push({ role: 'user', content: userContent });
+  return { system: systemPrompt(ficha, opts), messages };
 }
 
 async function llamarXai(env, modelo, system, messages, maxTokens, formatoJson = false) {
@@ -234,7 +241,7 @@ export async function generarDisenoVectorial(env, { encargo }) {
   return {content,llm:elegido.key,motor:'cloudflare'};
 }
 
-export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leyendas', llm, contexto, max_tokens = 300 }) {
+export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leyendas', llm, contexto, max_tokens }) {
   const ficha = fichaDe(rol, generacion) || fichaDe(personaCanonica(rol) || rol, generacion);
   if (!ficha) {
     throw Object.assign(new Error(`consejero no encontrado: ${rol} / ${generacion}`), { status: 404 });
@@ -247,8 +254,10 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
     throw Object.assign(new Error('sin backend: no hay ninguna clave de modelo en los secrets de Cloudflare de este Worker'), { code: 'sin_backend', status: 503 });
   }
   const cfg = MODELOS[elegido.key];
-  const { system, messages } = construirMensajes(ficha, mensaje, contexto);
-  const maxTok = Math.min(1000, Math.max(100, Number(max_tokens) || 300));
+  const defaultMaxTok = ficha.persona === 'Carlos Silva' ? 520 : 360;
+  const maxTok = Math.min(1000, Math.max(100, Number(max_tokens) || defaultMaxTok));
+  const contextoVivo = await leerContextoVivo(env);
+  const { system, messages } = construirMensajes(ficha, mensaje, contexto, { maxTokens: maxTok, contextoVivo });
   const t0 = Date.now();
   const out = await llamarLlm(env, cfg, system, messages, maxTok);
   const ms = Date.now() - t0;
@@ -296,7 +305,7 @@ export function saludMotor(env) {
   return {
     status: disponibles.length ? 'ok' : 'sin_backend',
     motor: 'cloudflare',
-    agents: 16,
+    agents: listarConsejeros().length,
     modelos: disponibles.map((m) => m.key),
     modelos_detalle: modelos,
     gaps: gapsDeModelos(env),

@@ -23,6 +23,8 @@ export const URL_DEMO_PORTAVENTURANEXT = 'https://www.admiranext.com/demo/PortAv
 /** Hawkins Supply Co.: gemelo digital de la tienda de NetflixVentura (ropa, coleccionables, arcade y el portal). */
 export const URL_TIENDA_HAWKINS = 'https://www.portaventuranext.com/dmz/netflixventura/store/';
 export const URL_TIENDA_3D_RESERVA = 'https://tienda-3d-demo.pages.dev/';
+/** Callao 3D Pixel Streaming (Unreal en AdmiraNeXT01) servido por túnel cloudflared tras Cloudflare Access. */
+export const URL_CALLAO_3D_STREAMING = 'https://callao3d.admira.live/';
 
 export const DEMOS = Object.freeze([
   Object.freeze({
@@ -120,6 +122,14 @@ export const DEMOS = Object.freeze([
     label: 'Callao 3D (Unreal · AdmiraNeXT01)',
     url: null,
     action: 'demo-callao-3d',
+    ico: 'callaocitylights',
+  }),
+  // Carlos 23-dic-2026: Pixel Streaming de Callao 3D (Unreal en AdmiraNeXT01) en navegador, protegido con Cloudflare Access.
+  Object.freeze({
+    id: 'callao-3d-streaming',
+    label: 'Callao 3D (Navegador · Pixel Streaming)',
+    url: URL_CALLAO_3D_STREAMING,
+    action: 'open-tab',
     ico: 'callaocitylights',
   }),
   // Carlos 21-dic-2026: demo independiente de Palacio de la Prensa, sin renombrar Callao.

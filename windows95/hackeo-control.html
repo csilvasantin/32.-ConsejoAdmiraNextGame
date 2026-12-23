@@ -92,8 +92,9 @@
   <span class="grupo" id="niveles" role="group" aria-label="Nivel de programación en el lanzador y en los cinco AdmiraNeXT"><span class="rotulo-nivel" title="Nivel de programación que se teclea en todas las pantallas">NIVEL</span></span>
   <span class="espacio"></span>
   <span class="grupo" id="vels" role="group" aria-label="Velocidad del hackeo en los cinco AdmiraNeXT"></span>
+  <button id="pantallaCompleta" type="button" role="switch" aria-checked="false" title="Elegir si el hackeo se lanza a pantalla completa (sin barra ni pestañas del navegador) o en ventana">⛶ Ventana</button>
   <button id="pausa" type="button" title="Congela o reanuda los cinco equipos">⏸ Pausa</button>
-  <button id="lanzar" type="button" class="lanzar" title="Abre el hackeo a pantalla completa en el centro de Win95 de AdmiraNeXT01–05">▶ Lanzar en los 5 AdmiraNeXT</button>
+  <button id="lanzar" type="button" class="lanzar" title="Abre el hackeo en AdmiraNeXT01–05 (en ventana o a pantalla completa según la opción seleccionada)">▶ Lanzar en los 5 AdmiraNeXT</button>
   <button id="parar" type="button" class="parar" title="Cierra el hackeo en los cinco equipos">■ Parar los 5</button>
   <button id="cerrar" type="button" title="Cierra este lanzador (los equipos siguen; también con Esc)">Cerrar (Esc)</button>
 </header>
@@ -110,7 +111,7 @@ import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, clavePro
 import { traducirLineas, NIVELES, NIVEL_ETIQUETA, NIVEL_DESCRIPCION, normalizarNivel } from "/win95-hackeo-niveles.mjs?v=20261203-niveles";
 "use strict";
 var $ = function (id) { return document.getElementById(id); };
-var S = { nivel: "original", niveles: {}, activo: false, pcs: PCS.slice(), velocidad: 1, pausa: false, proyectos: Object.assign({}, PROYECTO_PRINCIPAL_PC), conectados: {} };
+var S = { nivel: "original", niveles: {}, activo: false, pcs: PCS.slice(), velocidad: 1, pausa: false, pantallaCompleta: false, proyectos: Object.assign({}, PROYECTO_PRINCIPAL_PC), conectados: {} };
 var pcs = {};              // pc → { caja, sel, luz, ciclo, uno }
 var tiles = {};            // clave → { tk, pre, rotulo, asig, filas, clave, num }
 var orden = [];            // claves en el orden del corpus
@@ -174,8 +175,9 @@ VELOCIDADES.forEach(function (v) {
   b.addEventListener("click", function () { mandar({ accion: "velocidad", velocidad: v }); });
   $("vels").appendChild(b);
 });
+$("pantallaCompleta").addEventListener("click", function () { mandar({ accion: "pantalla", pantallaCompleta: !S.pantallaCompleta }); });
 $("pausa").addEventListener("click", function () { mandar({ accion: "pausa", pausa: !S.pausa }); });
-$("lanzar").addEventListener("click", function () { mandar({ accion: "lanzar", pcs: PCS }); });
+$("lanzar").addEventListener("click", function () { mandar({ accion: "lanzar", pcs: PCS, pantallaCompleta: !!S.pantallaCompleta, velocidad: S.velocidad }); });
 $("parar").addEventListener("click", function () { mandar({ accion: "parar" }); });
 function cerrar() { try { if (window.parent && window.parent !== window) { window.parent.postMessage({ type: "win95:hackeo-cerrar" }, location.origin || "*"); return; } } catch (e) {} try { window.close(); } catch (e2) {} }
 $("cerrar").addEventListener("click", cerrar);
@@ -190,7 +192,7 @@ PCS.forEach(function (pc) {
   $("equipos").appendChild(c);
   var sel = c.querySelector("select:not(.nivelpc)"), selNivel = c.querySelector("select.nivelpc"), uno = c.querySelector("button.uno");
   sel.addEventListener("change", function () { mandar({ accion: "proyecto", pc: pc, proyecto: sel.value }); });
-  uno.addEventListener("click", function () { var corre = S.activo && S.pcs.indexOf(pc) >= 0; mandar(corre ? { accion: "parar", pcs: [pc] } : { accion: "lanzar", pcs: [pc] }); });
+  uno.addEventListener("click", function () { var corre = S.activo && S.pcs.indexOf(pc) >= 0; mandar(corre ? { accion: "parar", pcs: [pc] } : { accion: "lanzar", pcs: [pc], pantallaCompleta: !!S.pantallaCompleta, velocidad: S.velocidad }); });
   selNivel.addEventListener("change", function () { mandar({ accion: "nivel", pc: pc, nivel: selNivel.value }); });
   pcs[pc] = { selNivel: selNivel, caja: c, sel: sel, luz: c.querySelector(".luz"), ciclo: c.querySelector(".ciclo"), uno: uno };
 });
@@ -280,8 +282,15 @@ requestAnimationFrame(cuadro);
 function pinta() {
   $("vels").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", !S.pausa && Number(b.dataset.v) === S.velocidad); });
   $("pausa").classList.toggle("on", S.pausa);
+  var fsBtn = $("pantallaCompleta");
+  if (fsBtn) {
+    fsBtn.classList.toggle("on", !!S.pantallaCompleta);
+    fsBtn.setAttribute("aria-checked", S.pantallaCompleta ? "true" : "false");
+    fsBtn.textContent = S.pantallaCompleta ? "⛶ Pantalla completa" : "⛶ Ventana";
+  }
   var e = $("estado"); e.classList.toggle("act", S.activo);
-  e.textContent = S.activo ? (S.pausa ? "● EN BUCLE · en pausa" : "● EN BUCLE · ×" + S.velocidad) : "○ parado · los AdmiraNeXT esperan (al lanzar, la secuencia se repite sin fin hasta Esc o Parar)";
+  var modoFs = S.pantallaCompleta ? " · pantalla completa" : " · ventana";
+  e.textContent = S.activo ? (S.pausa ? "● EN BUCLE · en pausa" + modoFs : "● EN BUCLE · ×" + S.velocidad + modoFs) : "○ parado · los AdmiraNeXT esperan (" + (S.pantallaCompleta ? "se abrirá a pantalla completa" : "se abrirá en ventana") + ")";
   var vivos = 0, asignados = {};
   PCS.forEach(function (pc) {
     var c = S.conectados[pc] || {}, P = pcs[pc], corre = S.activo && S.pcs.indexOf(pc) >= 0, k = claveProyecto(S.proyectos[pc]);
@@ -303,7 +312,7 @@ function pinta() {
 }
 function aplicar(d) {
   if (!d || !d.ok) return;
-  S.activo = !!d.activo; S.pcs = Array.isArray(d.pcs) ? d.pcs : PCS.slice(); S.velocidad = d.velocidad; S.pausa = !!d.pausa;
+  S.activo = !!d.activo; S.pcs = Array.isArray(d.pcs) ? d.pcs : PCS.slice(); S.velocidad = d.velocidad; S.pausa = !!d.pausa; S.pantallaCompleta = !!d.pantallaCompleta;
   S.proyectos = Object.assign({}, S.proyectos, d.proyectos || {}); S.conectados = d.conectados || {};
   S.nivel = normalizarNivel(d.nivel); S.niveles = d.niveles && typeof d.niveles === "object" ? d.niveles : {};
   PCS.forEach(function (pc) { var k = claveProyecto(S.proyectos[pc]); if (k && tiles[k]) cargarCodigo(k); });

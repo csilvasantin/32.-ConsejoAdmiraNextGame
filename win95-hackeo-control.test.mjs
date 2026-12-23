@@ -272,3 +272,46 @@ test("nivel de programación por el endpoint: login obligatorio, vale para todos
   assert.equal((await onRequestPost(ctx(post(cookie, { accion: "nivel", pc: "09", nivel: "go" })))).status, 400);
   assert.equal((await onRequestPost(ctx(post(cookie, { accion: "nivel", nivel: "<script>" })))).status, 400);
 });
+
+test("pantallaCompleta y velocidad al lanzar: estado, API y lanzador (t201u)", () => {
+  const e0 = estadoVacio();
+  assert.equal(e0.pantallaCompleta, false);
+  const r1 = aplicarOrden(e0, { accion: "pantalla", pantallaCompleta: true }, 1000, "Carlos");
+  assert.equal(r1.ok, true);
+  assert.equal(r1.estado.pantallaCompleta, true);
+  assert.equal(resumenPublico(r1.estado, 1000).pantallaCompleta, true);
+
+  const r2 = aplicarOrden(e0, { accion: "lanzar", pcs: ["01", "03"], pantallaCompleta: true, velocidad: 100 }, 2000, "Carlos");
+  assert.equal(r2.ok, true);
+  assert.equal(r2.estado.pantallaCompleta, true);
+  assert.equal(r2.estado.velocidad, 100);
+  assert.deepEqual(r2.estado.pcs, ["01", "03"]);
+
+  const r3 = aplicarOrden(r2.estado, { accion: "pantalla", pantallaCompleta: false }, 3000, "Carlos");
+  assert.equal(r3.ok, true);
+  assert.equal(r3.estado.pantallaCompleta, false);
+});
+
+test("hackeo-control.html, hackeo.html, index.html y hackeo-escucha.ps1: pantalla completa y selector de velocidad completo (t201u)", () => {
+  const ctrlHtml = readFileSync(new URL("./windows95/hackeo-control.html", import.meta.url), "utf8");
+  assert.match(ctrlHtml, /id="pantallaCompleta"/);
+  assert.match(ctrlHtml, /accion:\s*"pantalla"/);
+  assert.match(ctrlHtml, /pantallaCompleta:\s*!!S\.pantallaCompleta/);
+
+  const hkHtml = readFileSync(new URL("./windows95/hackeo.html", import.meta.url), "utf8");
+  assert.match(hkHtml, /id="vels"/);
+  assert.match(hkHtml, /VELOCIDADES/);
+  assert.match(hkHtml, /id="pantallaCompleta"/);
+  assert.match(hkHtml, /seleccionaVelocidad/);
+  assert.match(hkHtml, /win95:hackeo-fullscreen/);
+
+  const idxHtml = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(idxHtml, /id="hackeoFrame"[^>]*allow="fullscreen"/);
+  assert.match(idxHtml, /win95:hackeo-fullscreen/);
+  assert.match(idxHtml, /var fsQ=/);
+
+  const escPs1 = readFileSync(new URL("./fleet/windows/hackeo-escucha.ps1", import.meta.url), "utf8");
+  assert.match(escPs1, /pantallaCompleta/);
+  assert.match(escPs1, /-PantallaCompleta/);
+  assert.match(escPs1, /-Velocidad/);
+});

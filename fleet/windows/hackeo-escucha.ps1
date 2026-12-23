@@ -102,13 +102,14 @@ function CerrarVentanaHackeo {
     if (-not (Test-Path $f)) { return }
     $j = Get-Content $f -Raw | ConvertFrom-Json; $h = [IntPtr][int64]$j.hwnd
     $sb = New-Object Text.StringBuilder 256; [void][HackEsc.W]::GetWindowText($h, $sb, 256)
-    if ([HackEsc.W]::IsWindow($h) -and $sb.ToString() -like '*Google Chrome') { [void][HackEsc.W]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); L 'ventana del hackeo cerrada' }
+    $tit = $sb.ToString()
+    if ([HackEsc.W]::IsWindow($h) -and ($tit -like '*Google Chrome' -or $tit -like '*AdmiraNeXT*' -or $tit -like '*Vuelta al 95*')) { [void][HackEsc.W]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); L 'ventana del hackeo cerrada' }
     Remove-Item $f -Force -ErrorAction SilentlyContinue
   } catch { L "cerrar ventana del hackeo: $_" }
 }
 function GuardaEstado($o) { try { [IO.File]::WriteAllText($EstadoF, ($o | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false)) } catch {} }
-$st = @{ sesion = ''; dentro = $false; player = $false }
-try { if (Test-Path $EstadoF) { $j = Get-Content $EstadoF -Raw | ConvertFrom-Json; $st.sesion = [string]$j.sesion; $st.dentro = [bool]$j.dentro; $st.player = [bool]$j.player } } catch {}
+$st = @{ sesion = ''; dentro = $false; player = $false; fs = $false }
+try { if (Test-Path $EstadoF) { $j = Get-Content $EstadoF -Raw | ConvertFrom-Json; $st.sesion = [string]$j.sesion; $st.dentro = [bool]$j.dentro; $st.player = [bool]$j.player; $st.fs = [bool]$j.fs } } catch {}
 L "escucha iniciada pid=$PID dentro=$($st.dentro)"
 $ultLatido = [datetime]::MinValue
 while ($true) {
@@ -117,12 +118,18 @@ while ($true) {
     $e = Estado
     if ($e) {
       $pcs = @($e['pcs']); $mio = [bool]$e['activo'] -and ($pcs -contains $Pc); $ses = [string]$e['sesion']
-      if ($mio -and -not ($st.dentro -and $st.sesion -eq $ses)) {
-        L "hackeo lanzado (sesion nueva): entra"
-        $st.player = TienePlayer
-        if ($st.player) { OrdenPlayer 'pause' } else { L 'sin player admira.tv en este equipo: no hay nada que pausar' }
-        $st.dentro = $true; $st.sesion = $ses; GuardaEstado $st
-        Modo @('-Modo', 'desarrollo', '-Hackeo')
+      $fs = [bool]$e['pantallaCompleta']; $vel = 1; try { if ([int]$e['velocidad'] -in 1,10,50,100,1000) { $vel = [int]$e['velocidad'] } } catch {}
+      $cambioFs = ($st.dentro -and $st.sesion -eq $ses -and $st.fs -ne $fs)
+      if ($mio -and (-not ($st.dentro -and $st.sesion -eq $ses) -or $cambioFs)) {
+        if ($cambioFs) { L "hackeo cambia pantallaCompleta=$fs" } else {
+          L "hackeo lanzado (sesion nueva, fs=$fs, vel=$vel): entra"
+          $st.player = TienePlayer
+          if ($st.player) { OrdenPlayer 'pause' } else { L 'sin player admira.tv en este equipo: no hay nada que pausar' }
+        }
+        $st.dentro = $true; $st.sesion = $ses; $st.fs = $fs; GuardaEstado $st
+        $mArgs = @('-Modo', 'desarrollo', '-Hackeo', '-Velocidad', ([string]$vel))
+        if ($fs) { $mArgs += '-PantallaCompleta' }
+        Modo $mArgs
       } elseif (-not $mio -and $st.dentro) {
         L "hackeo parado: sale"
         CerrarVentanaHackeo

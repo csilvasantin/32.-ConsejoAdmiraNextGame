@@ -17499,6 +17499,19 @@ function uaTick(){
 }
 function uaArrancar(){ var A=uaLib(); if(UE.aprTimer){ clearInterval(UE.aprTimer); UE.aprTimer=null; } if(A) UE.aprTimer=setInterval(uaTick,A.INTERVALO_SEG*1000); }
 function uaParar(){ if(UE.aprTimer){ clearInterval(UE.aprTimer); UE.aprTimer=null; if(UE.consejero) uePintarContenido(); } }
+/* Ficha del consejero → panel Entreno, con su identidad ya elegida. */
+function openEntrenoConsejero(entrada){
+  var L=ueLib(), E=ueEntrenosLib();
+  if(!L||!E){
+    window.addEventListener('win95-demo-entreno-ready',function(){ openEntrenoConsejero(entrada); },{once:true});
+    return;
+  }
+  var c=E.resolverIdentidadConsejero(entrada);
+  if(!c) return;
+  openDemoVentiladores('entreno');
+  ueElegir(c.persona,null,1);
+  vdSetModo('entreno');
+}
 /* Demo «Consejero <Nombre>» de Inicio > Documentos (win95-demos-lib.mjs, action consejero-aprende): al elegirla empieza a aprender sola. */
 function openConsejeroAprende(d){
   var L=ueLib(), D=window.Win95Demos, spec=(D&&typeof D.demoById==='function'&&D.demoById(d&&d.id))||d||{}, persona=spec.persona||(d&&d.persona);
@@ -22352,7 +22365,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='entreno') openEntrenoConsejero(new URLSearchParams(location.search).get('consejero')); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}

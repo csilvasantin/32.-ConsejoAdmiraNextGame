@@ -141,6 +141,8 @@
     .entrenos-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
     .entreno-count{font-size:.44rem;padding:.3rem .55rem;border:2px solid var(--wood-line);background:var(--wood);color:var(--amber);box-shadow:2px 2px 0 #000}
     .entreno-count.has-data{border-color:#1f6b44;background:#0c2417;color:#7CFFb0}
+    .entreno-open{font-size:.44rem;padding:.3rem .55rem;white-space:nowrap}
+    .entreno-open:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
     .entreno-last{font-size:.4rem;color:var(--muted)}
     .entrenos-list{display:flex;flex-direction:column;gap:10px}
     .entreno-empty{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.86rem;color:var(--muted);line-height:1.6;padding:12px 10px;border:1px dashed #2a3057;background:#090c1c}
@@ -428,6 +430,7 @@
             <h2>🌀 Entrenos en Ventiladores</h2>
             <div class="entrenos-badges">
               <span class="entreno-count" id="entrenosCount">Cargando…</span>
+              <a class="pill entreno-open" id="entrenosAbrir" href="/windows95/?abrir=entreno&consejero=${encodeURIComponent(c.slug)}" target="_blank" rel="noopener" aria-label="Abrir entreno de ${c.persona}">🌀 Entreno</a>
               <span class="entreno-last" id="entrenosLast"></span>
             </div>
           </div>
@@ -619,7 +622,7 @@
           countEl.textContent = "Sin entrenos";
           countEl.className = "entreno-count";
           if(lastEl) lastEl.textContent = "";
-          listEl.innerHTML = '<div class="entreno-empty">' + esc(c.persona) + ' todavía no tiene entrenos registrados. Lanza un entreno desde <strong>Win95 › Demo Ventiladores › Entreno</strong> para ver aquí qué ha entrenado y qué ha hecho.</div>';
+          listEl.innerHTML = '<div class="entreno-empty">' + esc(c.persona) + ' todavía no tiene entrenos registrados. Pulsa <strong>Entreno</strong> para abrir su panel en Win95 y preparar lo que va a entrenar.</div>';
           return;
         }
         countEl.textContent = items.length + (items.length === 1 ? " entreno" : " entrenos");

@@ -78,7 +78,7 @@ function entorno() {
 
 test('panel: importar abre UNA ventana de admira.studio (gesto del usuario) y los avisos verificados confirman cada Short', async () => {
   const e = entorno();
-  const imp = crearImporter({ document: e.doc, window: e.win, root: e.raiz, now: () => 1000, fetch: e.win.fetch, releer: () => Promise.resolve() });
+  const imp = crearImporter({ crearCuaderno: () => ({ setConsejero() {} }), document: e.doc, window: e.win, root: e.raiz, now: () => 1000, fetch: e.win.fetch, releer: () => Promise.resolve() });
   await imp.abrir({ persona: 'Elon Musk', hashtag: 'emusk' });
   const st = imp.estado;
   st.candidatos = [{ id: A, titulo: 'SpaceX Starship Vuelo 15', canal: 'x', url: 'u', miniatura: 'm' }, { id: B, titulo: 'Lanzan cohete Starship', canal: 'x', url: 'u', miniatura: 'm' }];

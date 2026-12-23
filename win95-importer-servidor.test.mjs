@@ -38,7 +38,7 @@ test('POST: pide al nodo import-to-stock con #hashtag + entrenar-consejero; la c
   assert.equal(n.u, 'https://macstudio.tail48b61c.ts.net/admira/tube/import-to-stock');
   assert.equal(n.init.headers['x-admira-key'], 'k-flota');
   const body = JSON.parse(n.init.body);
-  assert.deepEqual(body.tags, ['emusk', 'entrenar-consejero']);
+  assert.deepEqual(body.tags, ['emusk', 'entrenar-consejero', 'entrenoMusk']);
   assert.equal(body.url, 'https://www.youtube.com/watch?v=LYH6KEhfGvc');
   assert.match(body.comment, /^Entrenar consejero · Elon Musk #emusk · SpaceX Starship Vuelo 15$/);
 });
@@ -104,7 +104,7 @@ test('panel: importa en el servidor de uno en uno, reintenta lo pasajero y no re
   const el = (k) => nodos[k] || (nodos[k] = { style: {}, dataset: {}, innerHTML: '', textContent: '', value: '', addEventListener() {}, querySelector() { return { style: {} }; } });
   const root = { style: {}, innerHTML: '', addEventListener() {}, querySelector(s) { const m = /data-im="([^"]+)"/.exec(s); return m ? el(m[1]) : { style: {} }; } };
   const win = { open: () => { throw new Error('no debe abrir ventanas'); }, addEventListener() {}, localStorage: { getItem: () => null } };
-  const imp = crearImporter({ document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } }, window: win, root, fetch, now: () => Date.now(), releer: () => Promise.resolve() });
+  const imp = crearImporter({ crearCuaderno: () => ({ setConsejero() {} }), document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } }, window: win, root, fetch, now: () => Date.now(), releer: () => Promise.resolve() });
   await imp.abrir({ persona: 'Elon Musk', hashtag: 'emusk' });
   const st = imp.estado;
   st.candidatos = [A, B, C].map((id) => ({ id, titulo: 'v ' + id, canal: 'x', url: 'u', miniatura: 'm' }));

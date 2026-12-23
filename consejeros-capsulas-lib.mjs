@@ -5,7 +5,7 @@ export const API_CAPSULAS = '/api/consejeros/capsulas';
 export const MAX_TEXTO = 24000;
 export const MAX_CAPSULAS = 40;
 export const limpiar = (v, max = 500) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max) : '';
-export const ESTADOS = { importando: 'Importando al Stock', importada: 'Importada · pendiente de análisis', analizando: 'Analizando el contenido', sin_texto: 'Pendiente de transcripción', aprendida: 'Aprendizaje guardado', error: 'Importación sin confirmar' };
+export const ESTADOS = { importando: 'Importando al Stock', etiquetando: 'Vídeo y etiquetas de Stock pendientes de confirmar', importada: 'Importada · pendiente de análisis', analizando: 'Analizando el contenido', sin_texto: 'Pendiente de transcripción', aprendida: 'Aprendizaje guardado', error: 'Importación sin confirmar' };
 
 /** Solo se consulta automáticamente YouTube o el registro de guiones de Studio.
  * Otras URLs son referencias: requieren texto aportado, nunca un fetch arbitrario. */

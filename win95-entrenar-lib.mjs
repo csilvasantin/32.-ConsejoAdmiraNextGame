@@ -14,6 +14,7 @@
  *      en los 6 ventiladores de contenido.
  * Este módulo es puro (sin DOM ni red): lo usan la función del servidor, la ventana del Win95 y los tests.
  */
+import { HASHTAGS_CONSEJEROS } from './win95-emision-lib.mjs';
 export const STUDIO_STOCK = 'https://www.admira.studio/stock.html';
 export const TAG_ENTRENO = 'entrenar-consejero';
 export const MAX_CANDIDATOS = 15;
@@ -225,7 +226,9 @@ export function etiquetasImport(hashtag) {
   const t = String(hashtag || '').replace(/^#/, '').toLowerCase();
   const base = /^[a-z0-9]{2,40}$/.test(t) ? t + ', ' + TAG_ENTRENO : TAG_ENTRENO;
   const e = tagEntrenoConsejero(t);
-  return e ? base + ', ' + e : base;
+  const persona = Object.keys(HASHTAGS_CONSEJEROS).find(p => HASHTAGS_CONSEJEROS[p] === t);
+  const nombre = persona ? persona.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]/g, '') : '';
+  return e ? base + ', ' + e + ', consejero, consejero' + e.slice('entreno'.length) + (nombre ? ', consejero' + nombre : '') : base;
 }
 
 /**

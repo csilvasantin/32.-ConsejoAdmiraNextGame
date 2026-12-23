@@ -5,14 +5,16 @@ import { leerFuenteCapsula } from './consejeros-capsulas-fuentes.mjs';
 import { onRequestGet, onRequestPost } from './functions/api/consejeros/capsulas.js';
 import { emitir, COOKIE } from './functions/_puerta.js';
 import { analizarContenidoCapsula, aplicarAprendizajeCapsula } from './consejo-ask-lib.mjs';
+import { etiquetasImport } from './win95-entrenar-lib.mjs';
 
 const token = 'fixture-capsulas-machine-not-a-secret';
 const texto = 'El contenido debe adaptarse al formato de cada pantalla. Una pantalla vertical y una horizontal requieren composiciones diferentes para conservar la legibilidad.';
 const analisis = { resumen: 'La cápsula explica cómo adaptar el diseño al formato de pantalla.', lecciones: [{ idea: 'Preparar composiciones específicas para cada pantalla.', evidencia: 'Una pantalla vertical y una horizontal requieren composiciones diferentes' }], aplicaciones: ['Preparar la demo de Callao.'], limites: 'El texto no especifica medidas físicas.' };
 function entorno() {
- const data = new Map(); return { data, COUNCIL_MACHINE_TOKEN: token, CHAT_KV: { get: async k => data.get(k) || null, put: async (k, v) => data.set(k, v), delete: async k => data.delete(k), list: async ({ prefix, limit }) => ({ keys: [...data.keys()].filter(k => k.startsWith(prefix)).slice(0, limit).map(name => ({ name })) }) } };
+ const data = new Map(); return { data, COUNCIL_MACHINE_TOKEN: token, PEDIDO_URL_KEY:'fixture-pedido-no-secreto', CHAT_KV: { get: async k => data.get(k) || null, put: async (k, v) => data.set(k, v), delete: async k => data.delete(k), list: async ({ prefix, limit }) => ({ keys: [...data.keys()].filter(k => k.startsWith(prefix)).slice(0, limit).map(name => ({ name })) }) } };
 }
 const mockJson = d => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } });
+const stockConfirmado = id => mockJson({ok:true,id,tipo:'video',consejero:'Carlos Silva',tags:['csilva','entrenar-consejero','entrenoSilva','consejero','consejeroSilva','consejeroCarlosSilva']});
 function post(env, body, extra = {}) { return onRequestPost({ env, request: new Request('https://www.admira.live/api/consejeros/capsulas', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Council-Token': token, origin: 'https://www.admira.live', ...extra.headers }, body: JSON.stringify(body) }), ...extra }); }
 const ref = { accion: 'importar', consejero: 'carlos-silva', url: 'https://ejemplo.com/capsula', transcripcion: texto };
 test('URLs canónicas: vídeos y Shorts convergen; rechaza suplantaciones, credenciales y red local', () => {
@@ -60,8 +62,8 @@ test('Importar un vídeo no lo marca como aprendido; sin transcripción queda pe
  const c = (await (await post(env, { accion: 'importar', consejero: 'carlos-silva', url: 'https://youtu.be/Abcdef12345' }, { fetch })).json()).capsula;
  assert.equal(c.estado, 'importando'); assert.equal(c.job, undefined); assert.equal(calls, 2);
  assert.equal((await post(env, { accion: 'analizar', consejero: 'carlos-silva', id: c.id })).status, 409);
- const q = await (await post(env, { accion: 'comprobar', consejero: 'carlos-silva', id: c.id }, { fetch: async () => mockJson({ ok: true, state: 'published', assetId: 'asset-fixture-1', title: 'Cápsula fixture' }) })).json(); assert.equal(q.capsula.estado, 'importada');
- const d = await (await post(env, { accion: 'analizar', consejero: 'carlos-silva', id: c.id }, { fuenteImpl: async () => null, analizarImpl: () => { throw Error('No debe llamarse'); } })).json(); assert.equal(d.capsula.estado, 'sin_texto'); assert.equal([...env.data.keys()].some(k => k.startsWith('consejeros:entrenos:')), false);
+ const q = await (await post(env, { accion: 'comprobar', consejero: 'carlos-silva', id: c.id }, { fetch: async u => String(u).includes('/pedido/entreno') ? stockConfirmado('asset-fixture-1') : mockJson({ ok: true, state: 'published', assetId: 'asset-fixture-1', title: 'Cápsula fixture' }) })).json(); assert.equal(q.capsula.estado, 'importada'); assert.equal(q.capsula.etiquetasConfirmadas,true);
+ const d = await (await post(env, { accion: 'analizar', consejero: 'carlos-silva', id: c.id }, { fetch:async()=>stockConfirmado('asset-fixture-1'), fuenteImpl: async () => null, analizarImpl: () => { throw Error('No debe llamarse'); } })).json(); assert.equal(d.capsula.estado, 'sin_texto'); assert.equal([...env.data.keys()].some(k => k.startsWith('consejeros:entrenos:')), false);
 });
 test('Análisis inválido no pierde el contenido ni registra un aprendizaje; se puede reintentar', async () => {
  const env = entorno(), c = (await (await post(env, ref)).json()).capsula;
@@ -81,6 +83,23 @@ test('Cápsula Studio: el guion debe corresponder al vídeo exacto, no a otra c�
 });
 test('URLs de otras webs requieren texto; no se hace fetch ni se sustituye por metadatos', async () => {
  const env = entorno(); assert.equal((await post(env, { ...ref, transcripcion: '' }, { fetch: () => { throw Error('SSRF'); } })).status, 422); assert.equal(env.data.size, 0);
+});
+test('Un vídeo existente se etiqueta en la misma pieza y no se vuelve a descargar',async()=>{
+ const env=entorno(),calls=[];
+ const f=async(u,init)=>{calls.push(String(u));if(String(u).includes('index.json'))return mockJson({items:[{id:'stock-existente',type:'video',prompt:'https://youtu.be/Abcdef12345',tags:['otra-campana']}]});
+  assert.equal(String(u),'https://api.admira.store/stock/pedido/entreno');const b=JSON.parse(init.body);assert.deepEqual(b,{url:'https://www.youtube.com/watch?v=Abcdef12345',tag:'csilva',assetId:'stock-existente'});return stockConfirmado('stock-existente');};
+ const d=await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://youtu.be/Abcdef12345'},{fetch:f})).json();assert.equal(d.capsula.stockId,'stock-existente');assert.equal(d.capsula.etiquetasConfirmadas,true);assert.equal(d.capsula.estado,'importada');assert.equal(calls.some(u=>u.includes('import-to-stock')),false);assert.equal(JSON.stringify(d).includes(env.PEDIDO_URL_KEY),false);
+});
+test('Sin confirmación de vídeo y etiquetas no se analiza ni se aplica; permite reintentar sin descargar',async()=>{
+ const env=entorno();const f=async u=>String(u).includes('index.json')?mockJson({items:[{id:'stock-existente',prompt:'https://youtu.be/Abcdef12345',tags:[]}]}):mockJson({ok:false,error:'unauthorized'});
+ const c=(await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://youtu.be/Abcdef12345',transcripcion:texto},{fetch:f})).json()).capsula;assert.equal(c.estado,'etiquetando');
+ const opts={fetch:f,analizarImpl:()=>{throw Error('No debe analizar');},aplicarImpl:()=>{throw Error('No debe aplicar');}};
+ for(const accion of ['analizar','aplicar'])assert.equal((await post(env,{accion,consejero:'carlos-silva',id:c.id,encargo:'hazlo'},opts)).status,409);
+ const d=await(await post(env,{accion:'comprobar',consejero:'carlos-silva',id:c.id},{fetch:async()=>stockConfirmado('stock-existente')})).json();assert.equal(d.capsula.estado,'importada');
+});
+test('La cápsula de Studio se importa como vídeo real antes de analizar su guion',async()=>{
+ const env=entorno(),d=await(await post(env,{accion:'importar',consejero:'carlos-silva',url:'https://admira.studio/capsulas/conocimiento-good-es.mp4'},{fetch:async(u,init)=>{assert.match(u,/\/stock\/pedido\/entreno$/);assert.equal(JSON.parse(init.body).assetId,undefined);return stockConfirmado('studio-fixture');}})).json();
+ assert.equal(d.capsula.importacion,'stock');assert.equal(d.capsula.stockId,'studio-fixture');assert.equal(d.capsula.etiquetasConfirmadas,true);
 });
 test('El análisis usa el texto completo y un motor gratuito; no hereda el recorte de contexto conversacional', async t => {
  const calls = [];

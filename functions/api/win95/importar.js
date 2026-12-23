@@ -19,6 +19,7 @@ import { etiquetasImport } from "../../../win95-entrenar-lib.mjs";
 import { leerStock } from "./entrenar.js";
 import { escanear as escanearIdeas } from "./ideas-tag.js";
 
+import { confirmarVideoConsejero } from '../../../consejeros-stock-lib.mjs';
 export const NODOS = Object.freeze(["https://macstudio.tail48b61c.ts.net/admira/tube"]);
 const CABECERAS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow" };
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: CABECERAS });
@@ -88,7 +89,15 @@ export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   if (!netscape && !musicologo && !esp) return json({ ok: false, error: "tag" }, 400);
   const id = String((body && body.id) || "");
   if (!ID.test(id)) return json({ ok: false, error: "id" }, 400);
-  try { const st = await leerStock(f); if (st.has(id)) return json({ ok: true, yaEnStock: true, id, stockId: st.get(id).stockId }); } catch (_) { /* si el índice no contesta, se importa igual */ }
+  let existente;
+  try { existente = (await leerStock(f)).get(id); } catch (_) { /* si el índice no contesta, se importa igual */ }
+  if (existente) {
+    if (esp) {
+      try { await confirmarVideoConsejero(env, f, {fuente:{tipo:'youtube',url:'https://www.youtube.com/watch?v='+id},consejero:esp,stockId:existente.stockId}); }
+      catch (e) { return json({ok:false,error:'etiquetado-pendiente',detail:e.message},409); }
+    }
+    return json({ ok: true, yaEnStock: true, id, stockId: existente.stockId });
+  }
   const pedido = netscape ? pedidoNetscape(id, body.titulo, body.qa === true) : (musicologo ? pedidoMusicologo(id, body.titulo) : pedidoNodo(esp, id, body.titulo));
   const lista = nodos(env);
   let ultimo = "";
@@ -112,6 +121,13 @@ export async function onRequestGet({ request, env, fetch: fetchImpl, waitUntil }
   try {
     const r = await f(lista[n] + "/status?id=" + encodeURIComponent(job), { headers: cabecerasNodo(env), signal: AbortSignal.timeout(15000) });
     const d = await r.json().catch(() => ({}));
+    const tag = qp.get('tag'), video = qp.get('id');
+    if (tag && /^(published|done)$/.test(String(d.state || '')) && d.assetId) {
+      const esp = EM.especialidadDeTag(tag);
+      if (!esp || !ID.test(video || '')) return json({ok:false,error:'tag o vídeo inválido'},400);
+      try { await confirmarVideoConsejero(env, f, {fuente:{tipo:'youtube',url:'https://www.youtube.com/watch?v='+video},consejero:esp,stockId:d.assetId}); }
+      catch(e) { return json({ok:false,state:'error',error:'etiquetado-pendiente',detail:e.message},409); }
+    }
     // Ideas desde etiquetas (t1584u): al publicarse una pieza en el Stock, se mira si trae #idea y se le hace su plan (en segundo plano).
     if (typeof waitUntil === "function" && /^(published|done)$/.test(String(d.state || ""))) { try { waitUntil(escanearIdeas(env, f).catch(() => null)); } catch (_) {} }
     return json({ ok: d.ok !== false, state: String(d.state || (r.status === 404 ? "notfound" : "error")), size: Number(d.size) || 0, total: Number(d.total || d.totalSize || d.filesize) || 0, title: String(d.title || "").slice(0, 200),

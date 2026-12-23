@@ -97,7 +97,7 @@ test('lib: handoff idéntico al de la extensión AdmiraStudioImporter, con el ha
   assert.equal(u.searchParams.get('importUrl'), 'https://www.youtube.com/watch?v=HIdPR2XiuXc');
   assert.equal(u.searchParams.get('importFormat'), 'video');
   assert.equal(u.searchParams.get('importAutostart'), '1');
-  assert.equal(u.searchParams.get('importTags'), 'csilva, entrenar-consejero, entrenoSilva');
+  assert.equal(u.searchParams.get('importTags'), 'csilva, entrenar-consejero, entrenoSilva, consejero, consejeroSilva, consejeroCarlosSilva');
   assert.match(u.searchParams.get('importComment'), /Carlos Silva #csilva/);
   assert.equal(L.urlImportador({ id: 'malo' }, 'csilva', ''), '');
   const e = L.estadoTanda(['a', 'b', 'c'], new Set(['a']));

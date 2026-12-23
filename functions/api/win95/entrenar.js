@@ -16,6 +16,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import * as EM from "../../../win95-emision-lib.mjs";
+import { etiquetasImport } from '../../../win95-entrenar-lib.mjs';
 import { PERIODOS, periodoValido, expertiseDe, construirConsulta, limpiarExpertise, SHORT_MAX, ytInitialData, videosDeYtData, idsEnStock, candidatos, duracionSeg, vistasNum, RECOMENDADOS, N_CONTENIDO, limpiarBusquedaContenido, consultaContenido } from "../../../win95-entrenar-lib.mjs";
 
 export const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
@@ -76,6 +77,10 @@ export async function onRequestGet({ request, env, fetch: fetchImpl }) {
     const ids = String(qp.get("estado") || "").split(",").map((s) => s.trim()).filter((s) => /^[A-Za-z0-9_-]{11}$/.test(s)).slice(0, 12);
     try {
       const st = await leerStock(f);
+      if (qp.get('entreno') === '1') {
+        const necesarias = etiquetasImport(esp.hashtag).split(',').map(t=>t.trim().toLowerCase());
+        for (const [id, item] of st) if (necesarias.some(t=>!item.tags.map(x=>x.toLowerCase()).includes(t))) st.delete(id);
+      }
       return json({ ok: true, tag: esp.hashtag, enStock: ids.filter((id) => st.has(id)).map((id) => ({ id, stockId: st.get(id).stockId, conTag: st.get(id).tags.map((t) => t.toLowerCase()).includes(esp.hashtag) })), at: new Date().toISOString() });
     } catch (e) { return json({ ok: false, error: "Stock no contesta (" + (e && e.message || "error") + ")" }, 502); }
   }

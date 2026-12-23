@@ -4343,7 +4343,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 </svg><div class="word"><span class="ms">AdmiraNeXT</span><div class="winline"><span class="wname">Windows</span><span class="n95">95</span></div></div></div><div class="bar"></div></div>
   <div id="shut"><div class="wait">Espere mientras se apaga el equipo...</div><div class="l1">Ya puede apagar el equipo.</div><div class="l2">...o mejor, venir a 2026.</div><div class="l3">ADMIRANEXT · ADMIRA.TV</div></div>
   <div id="hackeoOverlay" hidden>
-    <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT"></iframe>
+    <iframe id="hackeoFrame" title="Hackeo AdmiraNeXT" allow="fullscreen" allowfullscreen></iframe>
   </div>
   <canvas id="ssaver" width="640" height="480"></canvas>
   <div id="ssLey" aria-hidden="true"><div class="ley-marco"><img id="ssLeyImg" alt=""><canvas id="ssLeyCv" width="256" height="256" data-visema="X"></canvas><div class="ley-nom" id="ssLeyNom"></div><div class="ley-rol" id="ssLeyRol"></div><div class="ley-zona" id="ssLeyZona" aria-hidden="true"></div><div class="ley-oir" id="ssLeyOir">🔊 pon el ratón aquí para oírme</div></div><div class="ley-flecha izq" id="ssLeyFlIzq" data-lado="izq" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-flecha der" id="ssLeyFlDer" data-lado="der" role="presentation" aria-hidden="true"><i></i><b></b></div><div class="ley-sub" id="ssLeySub" aria-live="polite"></div><div class="ley-pie" id="ssLeyPie"></div><div class="ss-tv-tapa"></div></div>
@@ -15961,8 +15961,12 @@ function openHackeo(modo,sesion){
   var pc=hackeoPcId();
   if(modo!=='pc') modo='control';
   var url;
+  var qh=new URLSearchParams(location.search);
+  var velQ=qh.get('vel')||'';
+  var fsQ=(qh.get('fs')==='1'||qh.get('pantalla')==='completa')?'&fs=1':'';
+  var velParam=(/^(1|10|50|100|1000)$/.test(velQ))?('&vel='+velQ):'';
   if(modo==='control') url='hackeo-control.html';
-  else url='hackeo.html?pc='+encodeURIComponent(pc)+'&zona=centro'+(pc?('&sync=1'+(sesion?'':'&libre=1')):'&vel=1');
+  else url='hackeo.html?pc='+encodeURIComponent(pc)+'&zona=centro'+(pc?('&sync=1'+(sesion?'':'&libre=1')+velParam+fsQ):((velParam||'&vel=1')+fsQ));
   fr.src=url;
   o.hidden=false; o.classList.add('on');
   HACKEO.on=true; HACKEO.modo=modo; HACKEO.sesion=sesion||'';
@@ -15977,10 +15981,20 @@ function openHackeo(modo,sesion){
   if(!HACKEO.msg){
     HACKEO.msg=function(e){
       var d=e&&e.data;
-      if(!d||(d.type!=='win95:hackeo-cerrar'&&d.type!=='win95:hackeo-parado')) return;
+      if(!d) return;
       if(e.origin&&e.origin!=='null'&&e.origin!==location.origin) return;
+      if(d.type==='win95:hackeo-fullscreen'){
+        var on=!!document.fullscreenElement;
+        var want=typeof d.activar==='boolean'?d.activar:!on;
+        var p=want?(document.documentElement&&document.documentElement.requestFullscreen?document.documentElement.requestFullscreen():null):(on&&document.exitFullscreen?document.exitFullscreen():null);
+        if(p&&p.catch) p.catch(function(){});
+        try{ fr.contentWindow&&fr.contentWindow.postMessage({type:'win95:hackeo-fullscreen-estado',activo:!!document.fullscreenElement},location.origin||'*'); }catch(ef){}
+        return;
+      }
+      if(d.type!=='win95:hackeo-cerrar'&&d.type!=='win95:hackeo-parado') return;
       closeHackeo(d.type==='win95:hackeo-cerrar');
     };
+    document.addEventListener('fullscreenchange',function(){ try{ var fr2=qs('#hackeoFrame'); if(fr2&&fr2.contentWindow) fr2.contentWindow.postMessage({type:'win95:hackeo-fullscreen-estado',activo:!!document.fullscreenElement},location.origin||'*'); }catch(ef){} });
     window.addEventListener('message',HACKEO.msg);
   }
   try{ fr.focus(); }catch(e2){}

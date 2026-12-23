@@ -51,7 +51,7 @@ export const velocidadValida = (v) => VELOCIDADES.includes(Number(v));
 
 export function estadoVacio() {
   return {
-    v: VERSION, activo: false, sesion: "", velocidad: 1, pausa: false, modo: "codigo",
+    v: VERSION, activo: false, sesion: "", velocidad: 1, pausa: false, modo: "codigo", pantallaCompleta: false,
     pcs: PCS.slice(), proyectos: { ...PROYECTO_PRINCIPAL_PC }, at: 0, by: "", latidos: {},
     nivel: "original", niveles: {},
   };
@@ -79,6 +79,7 @@ export function normalizarEstado(e) {
     velocidad: velocidadValida(e.velocidad) ? Number(e.velocidad) : 1,
     pausa: e.pausa === true,
     modo: "codigo",
+    pantallaCompleta: e.pantallaCompleta === true,
     pcs: pcs.length ? pcs : b.pcs,
     proyectos,
     at: Number(e.at) > 0 ? Number(e.at) : 0,
@@ -109,7 +110,9 @@ export function aplicarOrden(estado, orden, ahora = Date.now(), quien = "") {
       if (!pcs.length) return { ok: false, error: "ningún equipo válido" };
     } else pcs = PCS.slice();
     if (e.activo && Array.isArray(o.pcs) && o.pcs.length) pcs = [...new Set([...e.pcs, ...pcs])];   // lanzar uno más no para a los demás
-    return { ok: true, estado: { ...e, ...sello, activo: true, pausa: false, pcs, sesion: Math.floor(ahora / 1000).toString(36) } };
+    const pantallaCompleta = o.pantallaCompleta !== undefined ? o.pantallaCompleta === true : e.pantallaCompleta;
+    const velocidad = o.velocidad !== undefined && velocidadValida(o.velocidad) ? Number(o.velocidad) : e.velocidad;
+    return { ok: true, estado: { ...e, ...sello, activo: true, pausa: false, pcs, pantallaCompleta, velocidad, sesion: Math.floor(ahora / 1000).toString(36) } };
   }
   if (accion === "parar") {
     // Sin «pcs» (o con los 5): para todos. Con una lista: solo esos equipos; el resto sigue en bucle.
@@ -141,6 +144,7 @@ export function aplicarOrden(estado, orden, ahora = Date.now(), quien = "") {
     return { ok: true, estado: { ...e, ...sello, nivel: String(o.nivel), niveles: {} } };
   }
   if (accion === "pausa") return { ok: true, estado: { ...e, ...sello, pausa: o.pausa === true } };
+  if (accion === "pantalla") return { ok: true, estado: { ...e, ...sello, pantallaCompleta: o.pantallaCompleta === true } };
   if (accion === "proyecto") {
     const pc = normalizarPc(o.pc), k = claveProyecto(o.proyecto);
     if (!pc) return { ok: false, error: "equipo fuera de la lista" };
@@ -159,7 +163,7 @@ export function resumenPublico(estado, ahora = Date.now()) {
     conectados[pc] = { vivo: t > 0 && ahora - t < VIVO_MS, haceS: t ? Math.max(0, Math.round((ahora - t) / 1000)) : null };
   }
   return {
-    ok: true, version: VERSION, activo: e.activo && ahora - e.at < ACTIVO_MAX_MS, sesion: e.sesion, velocidad: e.velocidad, pausa: e.pausa, modo: e.modo, nivel: e.nivel, niveles: e.niveles, nivelesValidos: NIVELES,
+    ok: true, version: VERSION, activo: e.activo && ahora - e.at < ACTIVO_MAX_MS, sesion: e.sesion, velocidad: e.velocidad, pausa: e.pausa, modo: e.modo, pantallaCompleta: e.pantallaCompleta === true, nivel: e.nivel, niveles: e.niveles, nivelesValidos: NIVELES,
     pcs: e.pcs, proyectos: e.proyectos, nombres: Object.fromEntries(PCS.map((pc) => [pc, nombreProyecto(e.proyectos[pc])])),
     velocidades: VELOCIDADES, at: e.at, by: e.by, conectados,
   };

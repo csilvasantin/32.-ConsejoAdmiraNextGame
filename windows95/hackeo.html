@@ -19,7 +19,11 @@
   .sup .espacio { flex: 1; }
   .sup .reloj { font-variant-numeric: tabular-nums; color: #9effb0; }
   .sup .cuenta { background: var(--verde); color: #000; padding: .1em .6em; border-radius: .3em; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #parar { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde); border-radius: .4em; padding: .25em .9em; cursor: pointer; letter-spacing: .1em; font-weight: 700; }
+  .grupo { display: inline-flex; gap: .3vmin; align-items: center; }
+  .sup button { font: inherit; background: #021a0a; color: var(--verde); border: 1px solid var(--verde2); border-radius: .4em; padding: .22em .65em; cursor: pointer; letter-spacing: .08em; font-weight: 700; }
+  .sup button:hover, .sup button:focus-visible { border-color: var(--verde); background: #063818; outline: none; }
+  .sup button.on { background: var(--verde); color: #000; border-color: var(--verde); }
+  #parar { border-color: var(--verde); padding: .25em .9em; letter-spacing: .1em; }
   #parar:hover, #parar:focus-visible { background: var(--verde); color: #000; outline: none; }
   main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.25fr); gap: 1.2vmin; padding: 1.2vmin; min-height: 0; }
   .panel { position: relative; border: 1px solid var(--verde2); background: var(--oscuro); border-radius: .6vmin; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -62,10 +66,12 @@
   <span class="proy" id="proy"></span>
   <span class="niv" id="niv" title="Representación: no es código real"></span>
   <span class="espacio"></span>
-  <span class="vel" id="vel" title="Velocidad que manda el lanzador">×1</span>
+  <span class="grupo" id="vels" role="group" aria-label="Velocidad del hackeo"></span>
+  <span class="vel" id="vel" title="Velocidad actual del hackeo">×1</span>
   <span class="total" id="total" title="Total de líneas de código de todos los proyectos AdmiraNeXT juntos, sin duplicar"></span>
   <span class="cuenta" id="lineas" title="Líneas tecleadas en esta pantalla (cada línea lleva su numeral de 10 en 10)">0 líneas</span>
   <span class="reloj" id="reloj">--:--:--</span>
+  <button id="pantallaCompleta" type="button" title="Alternar pantalla completa">⛶ Pantalla completa</button>
   <button id="parar" type="button" title="Cerrar el emulador (también con Esc)">■ Parar (Esc)</button>
 </header>
 <main>
@@ -91,15 +97,19 @@
   <span>compilación <span class="barra"><i id="prog"></i></span></span>
 </footer>
 <script type="module">
-import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, lineaSegura } from "/win95-hackeo-lib.mjs?v=20261203-niveles";
+import { crearTeclador, lineasDeProyecto, rotuloSeguro, nombreProyecto, claveProyecto, lineaSegura, VELOCIDADES, velocidadValida } from "/win95-hackeo-lib.mjs?v=20261223-fs-vel";
 import { traducirLineas, NIVEL_ETIQUETA, NIVEL_DESCRIPCION, normalizarNivel } from "/win95-hackeo-niveles.mjs?v=20261203-niveles";
 "use strict";
 var q = new URLSearchParams(location.search);
 var pc = (q.get("pc") || "").replace(/[^0-9]/g, "").slice(0, 2);
 var zona = (q.get("zona") || "").replace(/[^a-zA-Záéíóúñ ]/g, "").slice(0, 20);
 var sync = q.get("sync") === "1" && !!pc;
-var libre = q.get("libre") === "1";                 // vista abierta a mano: sigue velocidad y proyecto aunque no haya lanzamiento          // dentro de Win95: sigue al lanzador
-var velLocal = Math.max(1, Math.min(1000, parseFloat(q.get("vel")) || 1));
+var libre = q.get("libre") === "1";                 // vista abierta a mano: sigue velocidad y proyecto aunque no haya lanzamiento
+var velParam = Number(q.get("vel"));
+var velLocal = velocidadValida(velParam) ? velParam : Math.max(1, Math.min(1000, parseFloat(q.get("vel")) || 1));
+var pedirFs = q.get("fs") === "1" || q.get("pantalla") === "completa";
+var velOverride = velocidadValida(velParam) && velParam !== 1 ? velParam : null;
+var ultServerVel = null;
 var $ = function (id) { return document.getElementById(id); };
 var fmt = function (n) { return (+n || 0).toLocaleString("es-ES"); };
 $("eq").textContent = pc ? "AdmiraNeXT" + pc + (zona ? " · " + zona : "") : "demo";
@@ -167,11 +177,70 @@ function cuadro(now) {
 }
 requestAnimationFrame(cuadro);
 
+function seleccionaVelocidad(v) {
+  if (!velocidadValida(v)) return;
+  estado.velocidad = Number(v);
+  estado.pausa = false;
+  velOverride = Number(v);
+  pintaVel();
+  if (sync) {
+    fetch("/api/win95/hackeo", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "velocidad", velocidad: Number(v) }) })
+      .then(function (r) { if (r.ok) ultServerVel = Number(v); })
+      .catch(function () {});
+  }
+}
+VELOCIDADES.forEach(function (v) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.dataset.v = String(v);
+  b.textContent = "×" + v;
+  b.title = "Velocidad ×" + v;
+  b.addEventListener("click", function () { seleccionaVelocidad(v); });
+  $("vels").appendChild(b);
+});
 function pintaVel() {
   $("vel").textContent = estado.pausa ? "⏸ pausa" : "×" + estado.velocidad;
+  $("vel").hidden = !estado.pausa;
+  $("vels").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", !estado.pausa && Number(b.dataset.v) === Number(estado.velocidad)); });
   estadoEl.textContent = estado.pausa ? "en pausa" : "escribiendo…" + (tk.vueltas ? " · ciclo " + (tk.vueltas + 1) : "");
 }
 pintaVel();
+
+function esPantallaCompleta() {
+  try { return !!(document.fullscreenElement || (window.parent && window.parent !== window && window.parent.document && window.parent.document.fullscreenElement)); }
+  catch (e) { return !!document.fullscreenElement; }
+}
+function pintaFs(activo) {
+  var on = typeof activo === "boolean" ? activo : esPantallaCompleta();
+  var b = $("pantallaCompleta");
+  if (!b) return;
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.textContent = on ? "⛶ Salir pantalla completa" : "⛶ Pantalla completa";
+}
+function alternarFs(forzar) {
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "win95:hackeo-fullscreen", activar: typeof forzar === "boolean" ? forzar : undefined }, location.origin || "*");
+      return;
+    }
+  } catch (e) {}
+  try {
+    var on = !!document.fullscreenElement;
+    if (forzar === true && on) return;
+    if (forzar === false && !on) return;
+    if (on) { if (document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
+    else if (document.documentElement && document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen().catch(function () {}); }
+  } catch (e2) {}
+}
+$("pantallaCompleta").addEventListener("click", function () { alternarFs(); });
+document.addEventListener("fullscreenchange", function () { pintaFs(); });
+window.addEventListener("message", function (e) {
+  var d = e && e.data;
+  if (d && d.type === "win95:hackeo-fullscreen-estado") pintaFs(!!d.activo);
+});
+pintaFs();
+if (pedirFs) { try { alternarFs(true); } catch (e) {} }
 
 // ---- Σ de todos los proyectos: cifra REAL del índice del corpus (nunca inventada) ----
 fetch("/control/hackeo-corpus/index.json", { credentials: "same-origin", cache: "no-cache" })
@@ -211,7 +280,11 @@ function consulta() {
     .then(function (d) {
       if (!d || !d.ok) { estadoEl.textContent = "sin conexión con el lanzador"; return; }
       if (!libre && (!d.activo || (d.pcs && d.pcs.indexOf(pc) < 0))) { avisaPadre("win95:hackeo-parado"); return; }
-      estado.velocidad = d.velocidad; estado.pausa = !!d.pausa; pintaVel();
+      if (ultServerVel !== null && d.velocidad !== ultServerVel) velOverride = null;
+      ultServerVel = d.velocidad;
+      estado.velocidad = velOverride !== null ? velOverride : d.velocidad;
+      estado.pausa = !!d.pausa;
+      pintaVel();
       cambiaNivel((d.niveles && d.niveles[pc]) || d.nivel || "original");
       var k = d.proyectos && d.proyectos[pc]; if (k) cargarProyecto(k);
     });

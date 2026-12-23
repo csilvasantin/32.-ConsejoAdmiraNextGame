@@ -167,7 +167,7 @@
         // ── Creativo ── Coetáneos ── (sillas azules, derecha)
         { name: "CCO", role: "Chief Creative Officer",    persona: "John Lasseter",   side: "creativo", gen: "coetaneos", icon: "💡", machineId: "admira-macbookairluna",   machine: "MacBook Air Luna",   member: "Cesar",          pair: "CTO", pairPersona: "Jensen Huang",     territory: "Animacion, storytelling y creatividad" },
         { name: "CDO", role: "Chief Design Officer",      persona: "Jony Ive",        side: "creativo", gen: "coetaneos", icon: "🎨", machineId: "admira-macbookairazul",    machine: "MacBook Air Azul",     member: "Consejero",      pair: "CFO", pairPersona: "Silla vacía",        territory: "Diseno industrial y simplicidad" },
-        { name: "CXO", role: "Chief Experience Officer",  persona: "Carlos Silva",    side: "creativo", gen: "coetaneos", icon: "🧭", machineId: "admira-pctwin",            machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Mira Murati",  territory: "Experiencia y espacio vivido" },
+        { name: "CXO", role: "Chief Experience Officer",  persona: "Carlos Silva",    side: "creativo", gen: "coetaneos", icon: "🧭", machineId: "admira-pctwin",            machine: "AdmiraTwin (PC)",      member: "Laboratorio",    pair: "COO", pairPersona: "Mira Murati",  territory: "Experiencia y espacio vivido", web: "https://www.carlossilva.info/" },
         { name: "CSO", role: "Chief Storytelling Officer", persona: "Ryan Reynolds",   side: "creativo", gen: "coetaneos", icon: "📖", machineId: "admira-macbookaircrema",   machine: "MacBook Air Crema",    member: "Carla Rosa",     pair: "CEO", pairPersona: "Elon Musk",         territory: "Marketing viral y narrativa de marca" },
     ];
 
@@ -604,6 +604,7 @@
                             <div class="cd-row"><span class="cd-key">Pareja</span><span class="cd-val">${member.pair || '—'} (${member.pairPersona || '—'})</span></div>
                             ${member.territory ? `<div class="cd-focus"><div class="cd-focus-label">Territorio</div>${member.territory}</div>` : ''}
                             <a class="cd-ficha" href="consejero.html?p=${cSlug(member.persona)}" onclick="event.stopPropagation()" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:6px 8px;text-align:center;font-size:9px;background:#2a1a08;border:1px solid #8b5a14;color:#ffdd66;text-decoration:none;border-radius:3px;">📋 Ver ficha completa →</a>
+                            ${member.web ? `<a class="cd-ficha cd-web" href="${member.web}" onclick="event.stopPropagation()" target="_blank" rel="noopener" style="display:block;margin-top:6px;padding:6px 8px;text-align:center;font-size:9px;background:#0c2417;border:1px solid #1f6b44;color:#7CFFb0;text-decoration:none;border-radius:3px;">🌐 carlossilva.info →</a>` : ""}
                         </div>
                     </span>
                     <div class="member-info">

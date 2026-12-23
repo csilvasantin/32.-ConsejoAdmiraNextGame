@@ -6,6 +6,7 @@
 import { registrarConsumoConsejo } from './consejo-consumo-lib.mjs';
 import { CONSEJEROS, fichaDe, listarConsejeros, personaCanonica, ROLES, GENERACIONES } from './consejo-sillas-lib.mjs';
 import { CONTEXTO_COMPARTIDO_ADMIRANEXT, DOSSIER_CARLOS_SILVA, PROMPTS_CONSEJEROS, leerContextoVivo } from './consejo-contexto-lib.mjs';
+import { CARLOSSILVA_INFO_URL, leerCarlossilvaInfo } from './carlos-silva-info-lib.mjs';
 
 export { CONSEJEROS, fichaDe, listarConsejeros, ROLES, GENERACIONES };
 
@@ -93,7 +94,7 @@ export function elegirModelo(env, preferido) {
 
 const PROMPTS = PROMPTS_CONSEJEROS;
 
-export function systemPrompt(ficha, { maxTokens, contextoVivo, breve } = {}) {
+export function systemPrompt(ficha, { maxTokens, contextoVivo, contextoCarlossilva, breve } = {}) {
   const persona = ficha && ficha.persona;
   const base = (persona && PROMPTS[persona]) || `Eres ${persona}, ${ficha && ficha.rol} del Consejo de Silicio de AdmiraNeXT.`;
   const esBreve = breve === true || (maxTokens === undefined) || (Number(maxTokens) > 0 && Number(maxTokens) <= 180);
@@ -103,6 +104,7 @@ export function systemPrompt(ficha, { maxTokens, contextoVivo, breve } = {}) {
   const bloques = [
     base,
     persona === 'Carlos Silva' ? DOSSIER_CARLOS_SILVA : '',
+    persona === 'Carlos Silva' && contextoCarlossilva ? contextoCarlossilva : '',
     CONTEXTO_COMPARTIDO_ADMIRANEXT,
     contextoVivo || '',
     `INSTRUCCIONES: ${reglaLongitud} Si hay otros consejeros en el contexto, puedes referirte a ellos por su nombre. No inventes que eres otra persona. No uses markdown ni listas largas.`,
@@ -256,8 +258,13 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
   const cfg = MODELOS[elegido.key];
   const defaultMaxTok = ficha.persona === 'Carlos Silva' ? 520 : 360;
   const maxTok = Math.min(1000, Math.max(100, Number(max_tokens) || defaultMaxTok));
-  const contextoVivo = await leerContextoVivo(env);
-  const { system, messages } = construirMensajes(ficha, mensaje, contexto, { maxTokens: maxTok, contextoVivo });
+  const esCarlosSilva = ficha.persona === 'Carlos Silva';
+  const [contextoVivo, infoCarlossilva] = await Promise.all([
+    leerContextoVivo(env),
+    esCarlosSilva ? leerCarlossilvaInfo(env).catch(() => null) : Promise.resolve(null),
+  ]);
+  const contextoCarlossilva = infoCarlossilva && infoCarlossilva.texto_prompt ? infoCarlossilva.texto_prompt : '';
+  const { system, messages } = construirMensajes(ficha, mensaje, contexto, { maxTokens: maxTok, contextoVivo, contextoCarlossilva });
   const t0 = Date.now();
   const out = await llamarLlm(env, cfg, system, messages, maxTok);
   const ms = Date.now() - t0;
@@ -282,6 +289,14 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
     coste_eur: coste,
     ms,
     motor: 'cloudflare',
+    ...(esCarlosSilva ? {
+      fuente_personal: {
+        url: CARLOSSILVA_INFO_URL,
+        estado: infoCarlossilva && infoCarlossilva.ok ? 'conectada' : 'respaldo',
+        entradas_diario: infoCarlossilva && infoCarlossilva.diario ? infoCarlossilva.diario.total_entradas : 0,
+        zona_protegida: infoCarlossilva && infoCarlossilva.zona_protegida ? infoCarlossilva.zona_protegida.estado : 'desconocida',
+      },
+    } : {}),
   };
 }
 

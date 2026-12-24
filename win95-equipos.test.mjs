@@ -135,9 +135,9 @@ test("control remoto (t1422u): id del registro de la flota si hay ruta y el equi
   assert.doesNotMatch(JSON.stringify(r), /fqdn|\.local/, "ni FQDN en la salida");
 });
 
-test("Win95: cada fila abre /control?rc= en una ventana del 95 (sin plomería nueva); deshabilitada con motivo", () => {
+test("Win95: cada fila abre TeamAdmirer nativo y conserva /control?rc= como acceso paralelo; deshabilitada con motivo", () => {
   assert.match(html, /return '\/control\/\?rc='\+encodeURIComponent\(id\)\+'&name='\+encodeURIComponent\(nombre\|\|id\);/);
-  assert.match(html, /id="rcw" class="win"/); assert.match(html, /id="rcFrame"/);
+  assert.match(html, /id="rcw" class="win"/); assert.match(html, /id="taGrid"/); assert.doesNotMatch(html, /id="rcFrame"/);
   assert.match(html, /if\(r\.classList\.contains\('eq'\)\)\{[^]*openControlRemoto\(r\.getAttribute\('data-rc'\),r\.getAttribute\('data-rcname'\)\)/);
   assert.match(html, /control remoto no disponible: /);
   assert.match(html, /class="eqsub"/, "subencabezados de los 4 grupos");

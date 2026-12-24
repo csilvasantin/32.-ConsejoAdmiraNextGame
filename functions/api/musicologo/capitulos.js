@@ -10,7 +10,7 @@
 import { verificar, leerCookie } from "../../_puerta.js";
 import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
-import { idYoutubeDe, idStockDe, capitulosDeYoutube, capituloEn } from "../../../win95-musicologo-capitulos-lib.mjs";
+import { idYoutubeDe, idStockDe, capitulosDeYoutube, capituloEn, capitulosRespaldo } from "../../../win95-musicologo-capitulos-lib.mjs";
 
 const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
@@ -74,13 +74,26 @@ export async function onRequestPost({ request, env }) {
   if (!isFinite(posicion) || posicion < 0) return json({ ok: false, motivo: "posicion" }, 400);
   const f = fetch;
   try {
-    const { video, motivo } = await videoDeStock(id, f);
-    if (!video) return json({ ok: false, motivo });
-    const capitulos = await capitulosDeVideo(video, f);
+    let video = "";
+    let motivo = "";
+    let capitulos = [];
+    let fuente = "youtube";
+    try {
+      ({ video, motivo } = await videoDeStock(id, f));
+      if (video) capitulos = await capitulosDeVideo(video, f);
+    } catch (e) {
+      motivo = "error-lectura";
+    }
+    if (capitulos.length < 2) {
+      // YouTube puede servir consentimiento o bloqueo a las IP de Cloudflare: copia conocida del recopilatorio.
+      const rb = capitulosRespaldo(id, video);
+      if (rb.capitulos.length >= 2) { capitulos = rb.capitulos; video = video || rb.video; fuente = "respaldo"; }
+    }
+    if (!video && !capitulos.length) return json({ ok: false, motivo: motivo || "sin-youtube" });
     if (capitulos.length < 2) return json({ ok: false, motivo: "sin-capitulos", video });
     const c = capituloEn(capitulos, posicion);
     if (!c || !c.titulo) return json({ ok: false, motivo: "fuera", video });
-    return json({ ok: true, fuente: "capitulos", video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined });
+    return json({ ok: true, fuente: "capitulos", origen: fuente, video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined });
   } catch (e) {
     return json({ ok: false, motivo: "error", detalle: String((e && e.message) || e).slice(0, 80) });
   }

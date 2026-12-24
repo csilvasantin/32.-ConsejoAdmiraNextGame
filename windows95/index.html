@@ -5332,7 +5332,7 @@ function attachResize(win){
   win.addEventListener('pointerleave',function(){ if(!win._rzing) win.style.cursor=''; });
   win.addEventListener('pointerdown',function(e){
     if((e.button&&e.button!==0)||win.classList.contains('max')||win.classList.contains('shade')) return;
-    if(e.target.closest('.x,.sbx,.btn,.fin')) return;
+    if(e.target.closest('.x,.sbx,.btn,.fin,.asist-split')) return;
     var onGrip=e.target.classList&&e.target.classList.contains('grip')||(e.target.closest&&e.target.closest('.grip'));
     var s=winEdge(win,e)||(onGrip?'se':'');
     if(!s) return;
@@ -20474,6 +20474,7 @@ function asMostrar(id){
       if(window.__win95MusicologoCerrar) try{ window.__win95MusicologoCerrar(); }catch(e){}
       var pm=qs('#asistMusicologo'); if(pm) pm.remove();
     }
+    import('/win95-asistente-bloques.mjs').then(function(m){ m.instalarBloquesAsistente(); }).catch(function(){ /* sin separadores sigue todo usable */ });
     import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');

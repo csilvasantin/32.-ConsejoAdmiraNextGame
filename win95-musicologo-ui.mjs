@@ -26,6 +26,7 @@ import {
   MS_FRAGMENTO,
   SR_ESCUCHA,
 } from "./win95-musicologo-escucha-lib.mjs";
+import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -40,6 +41,8 @@ export function cerrarMusicologo() {
   limpieza = () => {};
   const el = document.querySelector("#asistMusicologo");
   if (el) el.remove();
+  // El vídeo automático vive al final de la ventana (zona gris bajo «Interactuar» y «Música»).
+  document.querySelectorAll("#asistf #musVideoBox").forEach((v) => v.remove());
 }
 
 function crearEstilo() {
@@ -90,6 +93,51 @@ function crearEstilo() {
     "#asistMusicologo .mus-hist-item{display:flex;justify-content:space-between;gap:6px;font:10px/1.4 Tahoma,sans-serif;color:#cbd5e1;border-bottom:1px dotted #1e293b;padding:1px 0}",
     "#asistMusicologo .mus-hist-item b{color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#asistMusicologo .mus-hist-item span{color:#94a3b8;flex:none}",
+    // Vídeo de YouTube automático al final de la ventana de El Musicólogo (24-12-2026, Carlos).
+    "#asistf > .body > #musVideoBox{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:5px;border:2px inset #eee;background:#0a1020}",
+    "#asistf > .body > #musVideoBox .mus-vid-frame{max-height:220px}",
+    // Nubecita (Estilo: Nube) escuchando: cascos, ondas, ecualizador saltarín y notas que bailan (24-12-2026, Carlos).
+    "#asistCara .mus-nube-fx{display:none}",
+    "#asistCara.mus-nube-escuchando .mus-nube-fx{display:block;position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}",
+    "#asistCara .mus-nube-fx i{position:absolute;font-style:normal;line-height:1}",
+    "#asistCara .mus-nube-cascos{left:50%;top:1px;width:54px;height:40px;margin-left:-27px;transform-origin:50% 100%}",
+    "#asistCara .mus-nube-cascos svg{display:block;width:54px;height:40px}",
+    "#asistCara .mus-nube-ondas{top:50%;width:26px;height:30px;margin-top:-15px}",
+    "#asistCara .mus-nube-ondas.izq{left:calc(50% - 80px)}#asistCara .mus-nube-ondas.der{left:calc(50% + 54px);transform:scaleX(-1)}",
+    "#asistCara .mus-nube-ondas b{position:absolute;top:50%;border:2px solid #7dd3fc;border-left:0;border-radius:0 50% 50% 0;opacity:.25}",
+    "#asistCara .mus-nube-ondas b:nth-child(1){left:0;width:7px;height:10px;margin-top:-5px}",
+    "#asistCara .mus-nube-ondas b:nth-child(2){left:6px;width:11px;height:18px;margin-top:-9px;border-color:#facc15}",
+    "#asistCara .mus-nube-ondas b:nth-child(3){left:13px;width:15px;height:28px;margin-top:-14px;border-color:#f9a8d4}",
+    "#asistCara .mus-nube-eq{right:8px;bottom:5px;display:flex;align-items:flex-end;gap:2px;height:22px;padding:2px 3px;background:#000;border:1px solid #334155}",
+    "#asistCara .mus-nube-eq b{display:block;width:4px;height:100%;background:linear-gradient(to top,#22c55e 0 50%,#facc15 50% 80%,#ef4444 80%);transform-origin:50% 100%;transform:scaleY(.3)}",
+    "#asistCara .mus-nube-nota{bottom:6px;font:bold 15px 'MS Sans Serif',Tahoma,sans-serif;color:#fde047;text-shadow:1px 1px #000;opacity:0}",
+    "#asistCara .mus-nube-nota.n1{left:7%;color:#86efac}#asistCara .mus-nube-nota.n2{left:20%;animation-delay:.7s !important;color:#fde047}",
+    "#asistCara .mus-nube-nota.n3{left:76%;animation-delay:1.3s !important;color:#f9a8d4}#asistCara .mus-nube-nota.n4{left:62%;animation-delay:1.9s !important;color:#7dd3fc}",
+    "#asistCara .mus-nube-zzz{left:calc(50% + 34px);top:3px;font:bold 10px 'MS Sans Serif',Tahoma,sans-serif;color:#fff;text-shadow:1px 1px #000}",
+    "@keyframes musNubeRitmo{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}25%{transform:translateY(-5px) rotate(2deg) scale(1.04)}50%{transform:translateY(0) rotate(3deg) scale(1)}75%{transform:translateY(-3px) rotate(-2deg) scale(1.02)}}",
+    "@keyframes musNubeCascos{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}",
+    "@keyframes musNubeOnda{0%{opacity:.15}40%{opacity:1}100%{opacity:.15}}",
+    "@keyframes musNubeEq{0%,100%{transform:scaleY(.2)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}80%{transform:scaleY(.85)}}",
+    "@keyframes musNubeNota{0%{opacity:0;transform:translate(0,8px) rotate(-12deg) scale(.8)}20%{opacity:1}60%{transform:translate(6px,-26px) rotate(10deg) scale(1.1)}100%{opacity:0;transform:translate(-4px,-52px) rotate(-8deg) scale(.9)}}",
+    "@keyframes musNubeZzz{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}",
+    "@media (prefers-reduced-motion:no-preference){",
+    "#asistCara.mus-nube-escuchando iframe:not(.asist-clip){animation:musNubeRitmo 1.1s steps(6,end) infinite;transform-origin:50% 80%}",
+    "#asistCara.mus-nube-escuchando .mus-nube-cascos{animation:musNubeCascos 1.1s ease-in-out infinite}",
+    "#asistCara.mus-nube-escuchando .mus-nube-ondas b{animation:musNubeOnda 1.2s steps(3,end) infinite}",
+    "#asistCara.mus-nube-escuchando .mus-nube-ondas b:nth-child(2){animation-delay:.2s}#asistCara.mus-nube-escuchando .mus-nube-ondas b:nth-child(3){animation-delay:.4s}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b{animation:musNubeEq .9s steps(4,end) infinite}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(2){animation-duration:.7s;animation-delay:.1s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(3){animation-duration:1.1s;animation-delay:.25s}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(4){animation-duration:.6s;animation-delay:.05s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(5){animation-duration:.8s;animation-delay:.3s}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(6){animation-duration:1s;animation-delay:.15s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(7){animation-duration:.75s;animation-delay:.2s}",
+    "#asistCara.mus-nube-escuchando .mus-nube-nota{animation:musNubeNota 2.6s linear infinite}",
+    "#asistCara.mus-nube-escuchando .mus-nube-zzz{animation:musNubeZzz 1.6s ease-in-out infinite}",
+    "}",
+    "@media (prefers-reduced-motion:reduce){",
+    "#asistCara.mus-nube-escuchando .mus-nube-nota{opacity:.9}",
+    "#asistCara.mus-nube-escuchando .mus-nube-ondas b{opacity:.8}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b{transform:scaleY(.6)}",
+    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(odd){transform:scaleY(.9)}",
+    "}",
   ].join("\n");
   document.head.append(s);
 }
@@ -155,6 +203,10 @@ export function mostrarMusicologo(opts = {}) {
       '<div id="musHistLista"></div>' +
     '</div>';
   globo.after(panel);
+  // 24-12-2026 (Carlos): el vídeo relacionado se abre debajo, en la zona gris inferior de la ventana.
+  const zonaVideo = panel.querySelector("#musVideoBox");
+  const cuerpoVentana = ventana.querySelector(":scope > .body") || ventana;
+  if (zonaVideo) cuerpoVentana.append(zonaVideo);
 
   const badge = panel.querySelector("#musEstado");
   const barras = Array.from(panel.querySelectorAll(".mus-bar"));
@@ -164,7 +216,7 @@ export function mostrarMusicologo(opts = {}) {
   const btnAnunciar = panel.querySelector("#musAnunciar");
   const chkVozAuto = panel.querySelector("#musVozAuto");
   const boxRes = panel.querySelector("#musRes");
-  const boxVideo = panel.querySelector("#musVideoBox");
+  const boxVideo = zonaVideo; // movido al final de la ventana
   const boxHist = panel.querySelector("#musHist");
   const listaHist = panel.querySelector("#musHistLista");
 
@@ -180,6 +232,83 @@ export function mostrarMusicologo(opts = {}) {
   let proximaEscucha = 0;
   let pistaVista = "";
   let reintentosManual = 0;
+
+  // ---- Nubecita escuchando (24-12-2026, Carlos): animación graciosa de escucha activa en el personaje Nube ----
+  const cara = ventana.querySelector("#asistCara");
+  let fxNube = null;
+  function activarNubeEscuchando() {
+    if (!cara) return;
+    if (!fxNube || !fxNube.isConnected) {
+      fxNube = cara.querySelector(":scope > .mus-nube-fx");
+      if (!fxNube) {
+        fxNube = document.createElement("span");
+        fxNube.className = "mus-nube-fx";
+        fxNube.setAttribute("aria-hidden", "true");
+        fxNube.innerHTML =
+          '<i class="mus-nube-cascos"><svg viewBox="0 0 54 40" shape-rendering="crispEdges" aria-hidden="true">' +
+            '<path d="M6 26 V16 H10 V10 H16 V6 H38 V10 H44 V16 H48 V26" fill="none" stroke="#111" stroke-width="4"/>' +
+            '<path d="M6 26 V16 H10 V10 H16 V6 H38 V10 H44 V16 H48 V26" fill="none" stroke="#e5e7eb" stroke-width="2"/>' +
+            '<rect x="1" y="22" width="11" height="16" fill="#111"/><rect x="3" y="24" width="7" height="12" fill="#ef4444"/><rect x="5" y="26" width="3" height="3" fill="#fecaca"/>' +
+            '<rect x="42" y="22" width="11" height="16" fill="#111"/><rect x="44" y="24" width="7" height="12" fill="#ef4444"/><rect x="46" y="26" width="3" height="3" fill="#fecaca"/>' +
+          '</svg></i>' +
+          '<i class="mus-nube-ondas izq"><b></b><b></b><b></b></i>' +
+          '<i class="mus-nube-ondas der"><b></b><b></b><b></b></i>' +
+          '<i class="mus-nube-eq">' + new Array(7).fill("<b></b>").join("") + '</i>' +
+          '<i class="mus-nube-nota n1">♪</i><i class="mus-nube-nota n2">♫</i><i class="mus-nube-nota n3">♬</i><i class="mus-nube-nota n4">♪</i>' +
+          '<i class="mus-nube-zzz">' + tx("¿cuál será?", "which one?") + '</i>';
+        cara.append(fxNube);
+      }
+    }
+    cara.classList.add("mus-nube-escuchando");
+    cara.setAttribute("data-escuchando", "1");
+  }
+  function desactivarNubeEscuchando() {
+    if (!cara) return;
+    cara.classList.remove("mus-nube-escuchando");
+    cara.removeAttribute("data-escuchando");
+    cara.querySelectorAll(":scope > .mus-nube-fx").forEach((f) => f.remove());
+    fxNube = null;
+  }
+
+  // ---- Recopilatorios con capítulos del vídeo original de YouTube (24-12-2026) ----
+  const capitulosCache = new Map(); // stockId → false (sin capítulos)
+  async function cancionPorCapitulos(est, mix) {
+    const track = est && est.track;
+    const id = idStockDe(track && track.stockId, track && track.src);
+    if (!id || capitulosCache.get(id) === false) return null;
+    try {
+      const r = await fetch("/api/musicologo/capitulos", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ stockId: id, src: String((track && track.src) || ""), posicion: Number(est.elapsed || 0) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (r.status === 401 || r.status === 404) { capitulosCache.set(id, false); return null; }
+      const d = await r.json().catch(() => null);
+      if (!d || !d.ok || !d.titulo) {
+        if (d && /^(sin-capitulos|sin-youtube|sin-pieza|sin-stock)$/.test(String(d.motivo || ""))) capitulosCache.set(id, false);
+        return null;
+      }
+      const lang = bridge ? bridge.getLang() : "es";
+      const TE = textosEscucha(lang);
+      const fuente = tx("Recopilatorio · capítulos del vídeo original", "Compilation · original video chapters");
+      return {
+        ok: true,
+        metodo: "capitulos",
+        titulo: String(d.titulo).trim(),
+        artista: String(d.artista || "").trim(),
+        album: String(d.pelicula || ""),
+        fuente,
+        apunte: fuente + (d.pelicula ? " · " + d.pelicula : "") + (mix ? " · " + TE.enMix(mix) : ""),
+        duracion: Number(est.duration || 0),
+        transcurrido: Number(est.elapsed || 0),
+        clave: "capitulo::" + id + "::" + d.indice,
+      };
+    } catch {
+      return null;
+    }
+  }
 
   // Estado del bloque de vídeo YouTube + Admira.Studio Importer
   let videosActuales = [];
@@ -501,8 +630,9 @@ export function mostrarMusicologo(opts = {}) {
 
     btnAnunciar.disabled = false;
     btnVerVideo.disabled = false;
-    if (claveAnterior && claveAnterior !== res.clave && !boxVideo.hidden) {
-      // Si cambió la canción mientras el vídeo estaba abierto, actualizar vídeo automáticamente
+    // 24-12-2026 (Carlos): al detectar una canción nueva se abre solo el vídeo de YouTube relacionado debajo.
+    // El botón «Ver vídeo» sigue funcionando igual (abre/oculta).
+    if (claveAnterior !== res.clave || boxVideo.hidden) {
       videoQueryActual = "";
       void buscarYMostrarVideo();
     }
@@ -692,6 +822,8 @@ export function mostrarMusicologo(opts = {}) {
     }
 
     escuchandoAhora = true;
+    activarNubeEscuchando();
+    try {
     pistaVista = claveRapidaDe(est0);
     btnEscuchar.disabled = true;
     setBadge(textosEscucha(lang).escuchando, "escuchando");
@@ -754,6 +886,22 @@ export function mostrarMusicologo(opts = {}) {
     const track1 = est1 && est1.track ? est1.track : null;
     const mix = res.ok && esRecopilatorio(track1, est1.duration) ? String((track1 && (track1.title || track1.name)) || res.titulo || "") : "";
     // Recopilatorio/mix, botón «Escuchar Winamp» o modo «Continua»: escucha real (#8381).
+    if (mix && est1 && est1.state === "play") {
+      const porCapitulo = await cancionPorCapitulos(est1, mix);
+      if (!vivo) return;
+      if (porCapitulo) {
+        const estAhora = bridge.getWinampState();
+        if (estAhora && estAhora.state === "play" && estAhora.cur === est1.cur) {
+          const cambio = porCapitulo.clave !== ultimaClave;
+          ultimaClave = porCapitulo.clave;
+          if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== porCapitulo.clave) pintarResultado(porCapitulo, cambio);
+          else setBadge("Identificada", "ok");
+          proximaEscucha = Date.now() + 5000;
+          return;
+        }
+      }
+    }
+
     const real = res.ok && !(reconocimientoExterno && reconocimientoExterno.ok) && (!!mix || !desdeContinuo || continuo);
     if (!real) {
       const cambio = res.ok && res.clave !== ultimaClave;
@@ -803,8 +951,11 @@ export function mostrarMusicologo(opts = {}) {
         setTimeout(() => { if (vivo && !escuchandoAhora) void escucharAhora(true); }, MS_REINTENTO);
       }
     }
-    escuchandoAhora = false;
-    btnEscuchar.disabled = false;
+    } finally {
+      escuchandoAhora = false;
+      btnEscuchar.disabled = false;
+      desactivarNubeEscuchando();
+    }
   }
 
   btnEscuchar.addEventListener("click", () => { void escucharAhora(false); });
@@ -847,6 +998,7 @@ export function mostrarMusicologo(opts = {}) {
   pintarHistorial();
   limpieza = () => {
     vivo = false;
+    desactivarNubeEscuchando();
     impGen++;
     if (rafId) cancelAnimationFrame(rafId);
     if (timerEscucha) clearTimeout(timerEscucha);

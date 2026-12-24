@@ -262,3 +262,128 @@ test("navegador: sin tiempos (seg null) el karaoke avanza estimado según el pro
   }
   assert.deepEqual(vistos, [["0", "0"], ["3", "3"], ["5", "5"]]);
 });
+
+const estadoFull = (page) => page.evaluate(() => {
+  const vis = (s) => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== "none" && !e.hidden; };
+  const w = document.querySelector("#asistf");
+  const body = w.querySelector(":scope > .body");
+  const rb = body.getBoundingClientRect();
+  const maxs = [...w.querySelectorAll(".asist-max-sub")].map((b) => {
+    const cruz = b.nextElementSibling;
+    return { sub: b.dataset.sub, txt: b.textContent, label: b.getAttribute("aria-label"), junto: !!cruz && cruz.classList.contains("asist-cerrar-sub") && cruz.dataset.sub === b.dataset.sub, visible: b.getBoundingClientRect().width > 0 };
+  });
+  const zona = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { alto: Math.round(r.height), ancho: Math.round(r.width), parte: +(r.height / rb.height).toFixed(2) }; };
+  return {
+    maxs, zonaFull: body.dataset.zonaFull || null, max: w.classList.contains("max"), estilo: w.getAttribute("style"),
+    globo: vis("#asistGlobo"), panel: vis("#asistMusicologo"), cara: vis("#asistCara"), demos: vis("#asistDemos"), iot: vis("#asistIot"),
+    splitsVisibles: [...body.querySelectorAll(":scope > .asist-split")].filter((s) => getComputedStyle(s).display !== "none").length,
+    barra: !!body.querySelector(":scope > .asist-restaurar") && vis("#asistf .asist-restaurar"),
+    zGlobo: zona("#asistGlobo"), zPanel: zona("#asistMusicologo"), zCara: zona("#asistCara"),
+    cerrados: window.__bloques.subventanasCerradas(),
+  };
+});
+
+test("navegador: pantalla completa por zona — □ junto a × en las 4 zonas, ocupa toda la ventana ocultando las otras 3, ❐ o Escape restauran el diseño anterior", async (t) => {
+  const env = await abrir(t); if (!env) return;
+  const { page } = env;
+  await page.evaluate(() => { const w = document.querySelector("#asistf"); w.style.left = "40px"; w.style.top = "30px"; w.style.width = "440px"; w.style.height = "700px"; });
+  await page.waitForTimeout(300);
+  let s = await estadoFull(page);
+  assert.deepEqual(s.maxs.map((m) => m.sub).sort(), ["cara", "globo", "inferior", "panel"], JSON.stringify(s.maxs));
+  assert.ok(s.maxs.every((m) => m.txt === "□" && m.junto && m.visible && /^Pantalla completa /.test(m.label)), JSON.stringify(s.maxs));
+  assert.deepEqual(s.maxs.map((m) => m.label).sort(), ["Pantalla completa Demos/Vídeo", "Pantalla completa Globo", "Pantalla completa Musicólogo", "Pantalla completa Nube"]);
+  const antes = s;
+
+  // Nube a pantalla completa.
+  await page.click('#asistf .asist-max-sub[data-sub="cara"]');
+  await page.waitForTimeout(400);
+  s = await estadoFull(page);
+  assert.equal(s.zonaFull, "cara");
+  assert.equal(s.max, true, "la ventana del asistente se maximiza para que sea pantalla completa de verdad");
+  assert.ok(s.cara && !s.globo && !s.panel && !s.demos && !s.iot, JSON.stringify(s));
+  assert.equal(s.splitsVisibles, 0, "sin separadores");
+  assert.ok(s.zCara.parte > 0.9, "la nube ocupa el cuerpo de la ventana: " + JSON.stringify(s.zCara));
+  const mc = s.maxs.find((m) => m.sub === "cara");
+  assert.equal(mc.txt, "❐");
+  assert.equal(mc.label, "Restaurar Nube");
+
+  // ❐ restaura exactamente el diseño y el tamaño anterior.
+  await page.click('#asistf .asist-max-sub[data-sub="cara"]');
+  await page.waitForTimeout(400);
+  s = await estadoFull(page);
+  assert.equal(s.zonaFull, null);
+  assert.equal(s.max, false);
+  assert.equal(s.estilo, antes.estilo, "vuelve al estilo (tamaño y posición) anterior de #asistf");
+  assert.ok(s.globo && s.panel && s.cara && s.demos && s.iot);
+  assert.equal(s.splitsVisibles, antes.splitsVisibles);
+  assert.deepEqual([s.zGlobo, s.zPanel, s.zCara], [antes.zGlobo, antes.zPanel, antes.zCara], "las 4 zonas vuelven a su tamaño");
+  assert.ok(s.maxs.every((m) => m.txt === "□"));
+
+  // Musicólogo a pantalla completa y Escape para salir.
+  await page.click('#asistf .asist-max-sub[data-sub="panel"]');
+  await page.waitForTimeout(400);
+  s = await estadoFull(page);
+  assert.equal(s.zonaFull, "panel");
+  assert.ok(s.panel && !s.globo && !s.cara && !s.demos, JSON.stringify(s));
+  assert.ok(s.zPanel.parte > 0.9, "el panel ocupa el cuerpo: " + JSON.stringify(s.zPanel));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  s = await estadoFull(page);
+  assert.equal(s.zonaFull, null);
+  assert.equal(s.max, false);
+  assert.equal(s.estilo, antes.estilo);
+  assert.ok(s.globo && s.panel && s.cara && s.demos && s.iot);
+  assert.deepEqual([s.zGlobo, s.zPanel, s.zCara], [antes.zGlobo, antes.zPanel, antes.zCara]);
+
+  // Globo y Demos/Vídeo.
+  for (const [z, clave] of [["globo", "zGlobo"], ["inferior", null]]) {
+    await page.click('#asistf .asist-max-sub[data-sub="' + z + '"]');
+    await page.waitForTimeout(400);
+    s = await estadoFull(page);
+    assert.equal(s.zonaFull, z);
+    const otras = { globo: s.globo, panel: s.panel, cara: s.cara, inferior: s.demos };
+    assert.ok(Object.entries(otras).every(([k, v]) => (k === z ? v : !v)), z + " " + JSON.stringify(otras));
+    if (clave) assert.ok(s[clave].parte > 0.9, JSON.stringify(s[clave]));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    s = await estadoFull(page);
+    assert.equal(s.zonaFull, null);
+    assert.equal(s.estilo, antes.estilo);
+  }
+});
+
+test("navegador: pantalla completa de zona con la ventana ya maximizada y con zonas cerradas; × estando a pantalla completa sale y cierra", async (t) => {
+  const env = await abrir(t); if (!env) return;
+  const { page } = env;
+  // Cerrar el globo antes: la barra de cerradas debe ocultarse en pantalla completa y volver después.
+  await page.click("#asistGlobo > .asist-cerrar-sub");
+  await page.waitForTimeout(300);
+  // Maximizar la ventana del asistente con su propio botón.
+  await page.click('#asistf > .tb [data-max="asistf"]');
+  await page.waitForTimeout(400);
+  const antes = await estadoFull(page);
+  assert.equal(antes.max, true);
+  assert.equal(antes.globo, false);
+  assert.equal(antes.barra, true);
+
+  await page.click('#asistf .asist-max-sub[data-sub="panel"]');
+  await page.waitForTimeout(400);
+  let s = await estadoFull(page);
+  assert.equal(s.zonaFull, "panel");
+  assert.equal(s.barra, false, "la barra de cerradas se oculta");
+  assert.ok(s.panel && !s.cara && !s.demos);
+
+  // × estando a pantalla completa: sale del modo y cierra esa zona.
+  await page.click("#asistMusicologo .asist-cerrar-sub");
+  await page.waitForTimeout(400);
+  s = await estadoFull(page);
+  assert.equal(s.zonaFull, null);
+  assert.equal(s.panel, false, "el panel queda cerrado");
+  assert.equal(s.max, true, "la ventana sigue maximizada porque ya lo estaba antes");
+  assert.equal(s.estilo, antes.estilo);
+  assert.equal(s.cara, true);
+  assert.equal(s.demos, true);
+  assert.equal(s.globo, false, "el globo sigue cerrado como antes");
+  assert.equal(s.barra, true);
+  assert.deepEqual([...s.cerrados].sort(), ["globo", "panel"]);
+});

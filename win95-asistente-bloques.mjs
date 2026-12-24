@@ -57,6 +57,10 @@ const SUBVENTANAS = [
 ];
 const IDS_INFERIOR = ["asistDemos", "asistIot", "musVideoBox"];
 let cerrados = new Set();
+// Pantalla completa de una zona (24-12-2026, Carlos: «que cada zona se pueda poner a pantalla completa igual que cerrar»).
+let zonaFull = null;
+let ventanaMaximizadaPorZona = false;
+let estiloVentanaPrevio = null;
 
 function cerrado(tipo) { return cerrados.has(tipo); }
 
@@ -99,6 +103,7 @@ function guardarCerrados() {
 
 export function cerrarSubventana(tipo) {
   if (!SUBVENTANAS.some((x) => x.tipo === tipo)) return;
+  if (zonaFull) salirZonaPantallaCompleta();
   cerrados.add(tipo);
   guardarCerrados();
   colocarSplitters();
@@ -136,6 +141,107 @@ function crearCruz(tipo) {
   return b;
 }
 
+
+// ---- Pantalla completa por zona (24-12-2026, Carlos 12:26: «que cada zona se pueda poner a pantalla completa igual que cerrar») ----
+function ventana() { return document.querySelector("#asistf"); }
+
+function ponerEtiquetaMax(b, tipo) {
+  const body = cuerpo();
+  const n = body ? nombreDe(body, tipo) : tipo;
+  const activa = zonaFull === tipo;
+  const t = activa ? (enIngles() ? "Restore " : "Restaurar ") + n : (enIngles() ? "Full screen " : "Pantalla completa ") + n;
+  b.title = t;
+  b.setAttribute("aria-label", t);
+  b.setAttribute("aria-pressed", activa ? "true" : "false");
+  const g = activa ? "❐" : "□";
+  if (b.textContent !== g) b.textContent = g;
+}
+
+function crearMax(tipo) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "asist-max-sub x";
+  b.dataset.sub = tipo;
+  ponerEtiquetaMax(b, tipo);
+  for (const ev of ["pointerdown", "mousedown", "dblclick"]) b.addEventListener(ev, (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (zonaFull === tipo) salirZonaPantallaCompleta();
+    else pantallaCompletaZona(tipo);
+  });
+  return b;
+}
+
+function maximizarVentana(w) {
+  if (typeof window.winMaximize === "function") { window.winMaximize(w); return w.classList.contains("max"); }
+  const b = w.querySelector(':scope > .tb [data-max="asistf"]');
+  if (b) { b.click(); return w.classList.contains("max"); }
+  return false;
+}
+function restaurarVentana(w) {
+  if (typeof window.winRestore === "function") { window.winRestore(w); return; }
+  const b = w.querySelector(':scope > .tb [data-max="asistf"]');
+  if (b && w.classList.contains("max")) b.click();
+}
+
+export function pantallaCompletaZona(tipo) {
+  const body = cuerpo();
+  const w = ventana();
+  if (!body || !w || !SUBVENTANAS.some((x) => x.tipo === tipo) || !existe(body, tipo)) return;
+  if (zonaFull === tipo) return;
+  if (zonaFull) { zonaFull = tipo; if (cerrados.has(tipo)) { cerrados.delete(tipo); guardarCerrados(); } colocarSplitters(); return; }
+  zonaFull = tipo;
+  // Si la zona estaba cerrada, se abre para verla.
+  if (cerrados.has(tipo)) { cerrados.delete(tipo); guardarCerrados(); }
+  // Verdadera pantalla completa: si la ventana no estaba maximizada, se maximiza y se recuerda para restaurarla luego.
+  ventanaMaximizadaPorZona = false;
+  estiloVentanaPrevio = w.getAttribute("style");
+  if (!w.classList.contains("max") && !w.classList.contains("teatro")) ventanaMaximizadaPorZona = maximizarVentana(w);
+  colocarSplitters();
+}
+
+export function salirZonaPantallaCompleta() {
+  if (!zonaFull) return;
+  zonaFull = null;
+  const w = ventana();
+  if (w && ventanaMaximizadaPorZona && w.classList.contains("max")) {
+    restaurarVentana(w);
+    // Exactamente el tamaño y la posición anteriores (el restaurado de Win95 reajusta la posición al escritorio).
+    if (estiloVentanaPrevio != null) w.setAttribute("style", estiloVentanaPrevio);
+  }
+  ventanaMaximizadaPorZona = false;
+  estiloVentanaPrevio = null;
+  colocarSplitters();
+}
+
+export function zonaPantallaCompleta() { return zonaFull; }
+
+function aplicarPantallaCompleta(body) {
+  const w = ventana();
+  // Si la zona a pantalla completa deja de existir, se sale.
+  if (zonaFull && !existe(body, zonaFull)) { zonaFull = null; if (w && ventanaMaximizadaPorZona && w.classList.contains("max")) restaurarVentana(w); ventanaMaximizadaPorZona = false; }
+  for (const s of SUBVENTANAS) {
+    for (const el of elementosDe(body, s.tipo)) {
+      const oculta = !!zonaFull && zonaFull !== s.tipo;
+      el.classList.toggle("asist-zona-oculta", oculta);
+      el.classList.toggle("asist-zona-full", !!zonaFull && zonaFull === s.tipo);
+    }
+  }
+  if (zonaFull) body.dataset.zonaFull = zonaFull; else delete body.dataset.zonaFull;
+  if (w) w.classList.toggle("asist-zona-pantalla", !!zonaFull);
+  for (const b of body.querySelectorAll(".asist-max-sub")) ponerEtiquetaMax(b, b.dataset.sub);
+}
+
+function alPulsarEscape(e) {
+  if (!zonaFull || (e.key !== "Escape" && e.key !== "Esc")) return;
+  const w = ventana();
+  if (w && w.classList.contains("teatro")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  salirZonaPantallaCompleta();
+}
+
 function barraRestaurar(body) {
   let barra = body.querySelector(":scope > .asist-restaurar");
   if (!barra) {
@@ -169,6 +275,10 @@ function aplicarCierres(body) {
         else if (!cruz) { cruz = crearCruz(s.tipo); el.append(cruz); }
         if (cruz && hd && cruz.parentElement !== hd && hd !== el) hd.append(cruz);
       } else if (!cruz) { cruz = crearCruz(s.tipo); el.append(cruz); }
+      // Pantalla completa: botón □ / ❐ justo a la izquierda de la cruz ×.
+      let mx = el.querySelector(".asist-max-sub");
+      if (!mx && cruz) { mx = crearMax(s.tipo); cruz.before(mx); }
+      if (mx && cruz && (mx.nextElementSibling !== cruz || mx.parentElement !== cruz.parentElement)) cruz.before(mx);
     }
   }
   const cerradasVisibles = existentes.filter((t) => cerrados.has(t));
@@ -219,6 +329,7 @@ function aplicarCierres(body) {
     else if (abiertas.includes("inferior")) crece = "inferior";
   }
   if (crece) body.dataset.crece = crece; else delete body.dataset.crece;
+  aplicarPantallaCompleta(body);
 }
 
 function aplicar(b) {
@@ -324,6 +435,25 @@ function estilo() {
     "#asistf .asist-restaurar-t{color:#404040;margin-right:2px}",
     "#asistf .asist-restaurar .btn{font:10px Tahoma,sans-serif;padding:1px 6px;cursor:pointer}",
     "#asistf.teatro .asist-restaurar,#asistf.teatro .asist-cerrar-sub{display:none}",
+    /* Pantalla completa por zona: botón □ / ❐ biselado junto a la cruz (24-12-2026). */
+    "#asistf .asist-max-sub{position:absolute;right:21px;top:3px;z-index:6;width:16px;height:14px;margin:0;padding:0;border:0;background:#c0c0c0;color:#000;font:bold 9px/12px Arial,sans-serif;text-align:center;cursor:pointer;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}",
+    "#asistf .asist-max-sub:active{box-shadow:inset -1px -1px #fff,inset 1px 1px #000,inset -2px -2px #dfdfdf,inset 2px 2px #808080}",
+    "#asistf .asist-max-sub:focus-visible{outline:1px dotted #000;outline-offset:-4px}",
+    "#asistf #asistGlobo > .asist-max-sub{right:44px}",
+    "#asistf #asistGlobo{padding-right:66px}",
+    "#asistf.max #asistGlobo{padding-right:88px}",
+    "#asistf.max #asistGlobo > .asist-max-sub{right:58px;width:22px;height:20px;font-size:12px;line-height:18px}",
+    "#asistf #asistMusicologo .asist-max-sub,#asistf #asistTaller .asist-max-sub{position:static;flex:none;margin-left:2px}",
+    "#asistf #asistDemos > .asist-max-sub{position:static;flex:none;margin-left:auto}",
+    "#asistf #asistDemos > .asist-max-sub + .asist-cerrar-sub{margin-left:2px}",
+    "#asistf.teatro .asist-max-sub{display:none}",
+    "#asistf .asist-zona-oculta{display:none !important}",
+    "#asistf .body[data-zona-full] > .asist-split,#asistf .body[data-zona-full] > .asist-restaurar{display:none !important}",
+    "#asistf .body[data-zona-full] > .asist-zona-full{flex:1 1 auto !important;height:auto !important;max-height:none !important;min-height:0 !important}",
+    "#asistf .body[data-zona-full=globo] > #asistGlobo{overflow:auto}",
+    "#asistf .body[data-zona-full=panel] > #asistMusicologo,#asistf .body[data-zona-full=panel] > #asistTaller{overflow-y:auto}",
+    "#asistf .body[data-zona-full=inferior] > #asistDemos,#asistf .body[data-zona-full=inferior] > #asistIot{flex:none !important;height:auto !important}",
+    "#asistf .body[data-zona-full=inferior]:has(> #musVideoBox:not([hidden])) > #musVideoBox{flex:1 1 auto !important;height:auto !important;min-height:48px}",
     /* Con alguna subventana cerrada, las que quedan aprovechan el alto libre. */
     "#asistf .body[data-crece=cara] > #asistCara{flex:1 1 auto !important;height:auto !important;min-height:44px}",
     "#asistf .body[data-crece=panel] > #asistMusicologo,#asistf .body[data-crece=panel] > #asistTaller{flex:1 1 auto !important;height:auto !important;min-height:64px}",
@@ -367,6 +497,7 @@ export function instalarBloquesAsistente() {
       pendiente = requestAnimationFrame(() => { pendiente = 0; colocarSplitters(); });
     });
     observador.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    document.addEventListener("keydown", alPulsarEscape, true);
   }
   colocarSplitters();
 }

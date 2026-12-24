@@ -2,11 +2,12 @@
  * POST /api/musicologo/escuchar — escucha real de El Musicólogo (#8381).
  * Cuerpo: audio/wav (PCM16 mono, 8–12 s de la salida de Winamp, ≤ 1 MB).
  * Cabeceras opcionales: x-musicologo-contexto (título del recopilatorio, URI-encoded).
- * Login obligatorio (cookie de la puerta o sesión de Google). Secretos solo en Cloudflare:
+ * Login obligatorio (cookie de la puerta —persona, agente, kiosco o dispositivo vigente del AdmiraNeXT— o sesión de Google). Secretos solo en Cloudflare:
  * binding AI (Whisper), XAI_API_KEY (Grok) y, si existe, AUDD_API_TOKEN (huella).
  * Nunca inventa: sin letra verificada responde { ok:false, escuchando:true }.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
+import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { identificarPorEscucha } from "../../../win95-musicologo-escucha-servidor.mjs";
 
@@ -23,7 +24,12 @@ function json(data, status = 200) {
 }
 
 async function autorizado(request, env) {
-  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+  // 24-dic-2026: los AdmiraNeXT abren Win95 con su cookie de DISPOSITIVO (entrada local → /puerta/dispositivo).
+  // verificar() la descarta salvo que se pida a propósito, así que El Musicólogo decía «inicia sesión» aunque
+  // el equipo ya estaba dentro de Win95. Se acepta solo si el equipo sigue dado de alta (vigente, revocable).
+  // El invitado (pase de admiranext.com) sigue sin aceptarse, igual que antes.
+  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo: true });
+  if (d && d.t === "dispositivo") return await vigenteDispositivo(env, d);
   if (d) return true;
   return !!(await emailGoogle(request, env));
 }

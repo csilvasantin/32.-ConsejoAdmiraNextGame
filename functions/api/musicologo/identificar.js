@@ -6,6 +6,7 @@
  * Nunca inventa canciones: si no hay metadatos ni proveedor configurado, responde ok:false.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
+import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { limpiarTituloArchivo } from "../../../win95-musicologo-lib.mjs";
 
@@ -21,7 +22,9 @@ function json(data, status = 200) {
 }
 
 async function autorizado(request, env) {
-  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+  // 24-dic-2026: misma sesión que /escuchar; el AdmiraNeXT entra en Win95 con su cookie de dispositivo vigente.
+  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo: true });
+  if (d && d.t === "dispositivo") return await vigenteDispositivo(env, d);
   if (d) return true;
   return !!(await emailGoogle(request, env));
 }

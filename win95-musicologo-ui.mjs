@@ -22,6 +22,7 @@ import {
   codificarWav,
   rmsMuestras,
   claveCancion,
+  palabrasLetra,
   textosEscucha,
   MS_FRAGMENTO,
   SR_ESCUCHA,
@@ -1506,11 +1507,39 @@ export function mostrarMusicologo(opts = {}) {
     if (contIdx) {
       pedirIndice(contIdx, recopIdx);
       // 24-12-2026 (Carlos): en un recopilatorio el índice guardado sale de los capítulos de YouTube, que pueden ir
-      // desfasados respecto al MP3: no se pinta desde el índice; pasa por la sincronización con el audio real.
-      const yaIdx = !recopIdx && (indiceLocal(contIdx.idContenido) && indiceLocal(contIdx.idContenido).canciones.length > 1)
-        ? cancionIndexadaEn(contIdx.idContenido, Number(est0.elapsed || 0)) : null;
+      // desfasados respecto al MP3 («se veía Madonna y sonaba Fight The Power»). Solo se usa sin re-analizar si el desfase
+      // ya está calibrado por el audio real, no hay salto manual, no es zona de frontera (±45 s) y el capítulo ajustado
+      // coincide con la canción ya confirmada y con la entrada del índice. Si no, pasa por la sincronización con audio real.
+      let yaIdx = null;
+      if (recopIdx) {
+        const idxR = indiceLocal(contIdx.idContenido);
+        const capsIdx = idxR && Array.isArray(idxR.canciones) ? idxR.canciones.filter((c) => c && c.fuente === "capitulos").map((c) => ({ inicio: Number(c.inicioSeg), titulo: c.titulo, artista: c.artista || "" })) : [];
+        if (capsIdx.length >= 2) {
+          const syncR = estadoSync(idStockDe(est0.track && est0.track.stockId, est0.track && est0.track.src) || contIdx.idContenido);
+          const posR = Number(est0.elapsed || 0);
+          registrarPosicion(syncR, posR, Date.now(), true);
+          const decR = decidirAntesDeEscuchar(syncR, capsIdx, posR);
+          if (!decR.verificar && decR.teorico) {
+            const cand = cancionIndexadaEn(contIdx.idContenido, decR.ajustado);
+            if (cand && cand.titulo && palabrasLetra(cand.titulo).join(" ") === palabrasLetra(decR.teorico.titulo).join(" ")) {
+              yaIdx = cand;
+              syncR.indiceSeguro = resultadoZonaSegura(syncR, decR);
+            }
+          }
+        }
+      } else if (indiceLocal(contIdx.idContenido) && indiceLocal(contIdx.idContenido).canciones.length > 1) {
+        yaIdx = cancionIndexadaEn(contIdx.idContenido, Number(est0.elapsed || 0));
+      }
       if (yaIdx && yaIdx.titulo) {
         const rIdx = resultadoDeIndice(yaIdx, est0, contIdx);
+        if (recopIdx) {
+          const syncR = estadoSync(idStockDe(est0.track && est0.track.stockId, est0.track && est0.track.src) || contIdx.idContenido);
+          const sinc = syncR.indiceSeguro;
+          if (sinc && sinc.desfaseCompensado) {
+            const dd = Math.round(Number(sinc.desfaseSeg) || 0);
+            rIdx.apunte += " · " + tx("desfase", "offset") + " " + (dd > 0 ? "+" : "−") + Math.abs(dd) + " s " + tx("compensado", "compensated");
+          }
+        }
         const cambio = rIdx.clave !== ultimaClave;
         ultimaClave = rIdx.clave;
         pistaVista = claveRapidaDe(est0);

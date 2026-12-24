@@ -22,7 +22,7 @@ function fixtureFetch(overrides = {}) {
       { screen: "expanded-five", last_seen: NOW - 1000, role: "canal" },
       { screen: "stalled-six", last_seen: NOW - 1000, role: "canal" },
     ] },
-    [SOURCE_URLS.grid]: { ok: true, screens: [{ screen: "configured-only", name: "Configured venue", circuit: "secret" }, { screen: "expanded-five", name: "Fifth screen" }] },
+    [SOURCE_URLS.grid]: { ok: true, screens: [{ screen: "configured-only", name: "Configured venue", circuit: "Inventory circuit" }, { screen: "expanded-five", name: "Fifth screen" }] },
     "https://api.admira.store/signage/now?screen=macbookpro16": { ...playback("playing"), screen: "macbookpro16" },
     "https://api.admira.store/signage/now?screen=expanded-five": { ...playback("paused"), screen: "expanded-five" },
     "https://api.admira.store/signage/now?screen=stalled-six": { ...playback("stalled"), screen: "stalled-six" },
@@ -195,7 +195,7 @@ test("upstream requests have fixed destinations, no redirects and no incoming cr
   await buildSnapshot({ env: { STREAMDECK_LECTURA_KEY: "dedicated-streamdeck-only" }, fetchImpl: fetcher, now: NOW });
   assert.ok(calls.length < 50);
   for (const { url, init } of calls) {
-    assert.ok(["bot.yokup.com", "fleet.yokup.com", "api.admira.store", "www.admira.store", "admira.tv", "www.ainimation.studio"].includes(new URL(url).hostname));
+    assert.ok(["bot.yokup.com", "fleet.yokup.com", "api.admira.store", "www.admira.store", "admira.tv", "www.ainimation.studio", "brain.digitalavatar.ai"].includes(new URL(url).hostname));
     assert.equal(init.redirect, "manual"); assert.equal(init.credentials, "omit");
     assert.equal(init.headers.Cookie, undefined); assert.equal(init.headers.Authorization, undefined);
     if (init.headers["X-Streamdeck-Lectura"]) assert.equal(url, "https://www.admira.store/objeto/stream-deck/api/estado");

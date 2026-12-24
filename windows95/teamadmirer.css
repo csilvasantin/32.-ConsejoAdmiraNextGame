@@ -65,3 +65,89 @@
 #taFuture a{color:#000080}
 #taPanel button:focus-visible,#taPanel a:focus-visible{outline:1px dotted #000080;outline-offset:2px}
 @media(max-width:600px){.ta-scroll{padding:10px}.ta-intro h2{font-size:19px}.ta-intro{margin-bottom:10px}.ta-tabs>[role=tab]{padding:4px 9px}.ta-grid{gap:8px}.ta-poll{font-size:8px}.ta-summary>div{padding:5px 7px}.ta-summary strong{font-size:20px}}
+/* Globe and inventory share one set of filters; raw labels and tags stay intact. */
+.ta-entry-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 10px}
+.ta-view-switch{display:flex;flex-wrap:wrap;gap:3px}
+.ta-view-switch button,.ta-search-row>button,.ta-results-bar button,.ta-pin-filter button{padding:5px 9px;color:#365650;background:#f8faf9;border:1px solid #b5c5bf;box-shadow:inset 1px 1px #fff}
+.ta-view-switch [aria-pressed=true]{color:#fff;background:#245b55;border-color:#245b55;box-shadow:none}
+#taSelectionCount{color:#315f54;font-size:10px;text-align:right}
+.ta-globe-section{overflow:hidden;background:#071822;border:1px solid #345463;margin:0 0 13px;color:#e8f4f3;position:relative}
+.ta-globe-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px 0;position:relative;z-index:1}
+.ta-globe-heading h3{margin:0;font:600 16px/1.3 Tahoma,sans-serif;letter-spacing:-.3px}
+.ta-globe-heading p{margin:3px 0 0;color:#9eb8bd;font-size:10px}
+.ta-globe-origin{color:#92b9bb;border:1px solid #345463;padding:3px 7px;font:10px/1.2 "Lucida Console",monospace}
+#taGlobeMap{height:290px;position:relative;isolation:isolate}
+.ta-globe-footer{padding:5px 14px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;color:#a6c2c3;font-size:9px}
+.ta-globe-footer p{margin:0;max-width:65%}
+#taPanel .ta-globe-pin{border:2px solid #a8e8d0;border-radius:20px;background:#1a705c;color:white;min-width:32px;height:32px;padding:3px 7px;box-shadow:0 0 0 5px #8cebc21c,0 2px 8px #0008;font:bold 11px/1 Tahoma,sans-serif;cursor:pointer}
+#taPanel .ta-globe-pin[data-status=alert]{background:#85511b;border-color:#ffe0a2;box-shadow:0 0 0 5px #f6ba4926,0 2px 8px #0008}
+#taPanel .ta-globe-pin[data-status=offline]{background:#873b3e;border-color:#f1b1b1;box-shadow:0 0 0 5px #fa788326,0 2px 8px #0008}
+#taPanel .ta-globe-pin[aria-pressed=true]{outline:3px solid #fff;outline-offset:3px}
+.ta-search-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:8px}
+.ta-search-label{display:block;flex:1;min-width:0;color:#49635b;font-size:10px}
+.ta-search-label span{display:block;margin-bottom:4px}
+#taSearch{display:block;width:100%;padding:7px 9px;min-height:31px;background:#fff;border:1px solid #a4bbb2;border-radius:0;color:#173c36;font:12px Tahoma,sans-serif}
+.ta-search-row>button{min-height:31px;flex-shrink:0}
+.ta-facets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0 0 10px}
+.ta-facets label{display:block;color:#546e63;min-width:0;font-size:9px}
+.ta-facets label span{display:block;margin-bottom:4px}
+#taPanel select{max-width:100%;background:#fff;color:#254c40;border:1px solid #b6c8c0;border-radius:0;padding:5px 6px;font:10px Tahoma,sans-serif;min-height:28px}
+.ta-facets select{width:100%;text-overflow:ellipsis}
+.ta-results-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-top:1px solid #c5d2cb;padding:10px 0}
+#taResultCount{font-size:11px;color:#234c42}
+#taGroupControls{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:10px;color:#536d61}
+.ta-results-bar button{padding:4px 7px;font-size:10px!important}
+.ta-pin-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e2eee8;border:1px solid #aac8ba;padding:5px 8px;margin:7px 0;font-size:10px}
+.ta-pin-filter span{overflow-wrap:anywhere;min-width:0}
+.ta-groups{display:flex;flex-direction:column;gap:8px}
+.ta-group{border:1px solid #b5c8bf;background:#f7faf8;min-width:0}
+.ta-group-toggle{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 12px;list-style:none;color:#214c3e;min-width:0}
+.ta-group-toggle::-webkit-details-marker{display:none}
+.ta-group-toggle:before{content:'+';font:bold 17px/1 "Lucida Console",monospace;width:16px;flex-shrink:0;color:#477363}
+.ta-group[open]>.ta-group-toggle:before{content:'−'}
+.ta-group-description{flex:1;min-width:0}
+.ta-group-title{display:block;font-weight:bold;font-size:12px;overflow-wrap:anywhere}
+.ta-group-counts{display:block;margin-top:3px;color:#697e71;font-size:9px}
+.ta-group-focus{background:#edf4ee;border:1px solid #b8cdbf;padding:4px 8px;color:#315d49;white-space:nowrap}
+.ta-group-selection{display:flex;align-items:center;gap:4px;color:#647a6a;font-size:9px;white-space:nowrap;cursor:pointer}
+.ta-group-select{accent-color:#286b52;width:14px;height:14px;margin:0}
+.ta-group-grid{padding:0 10px 10px}
+.ta-grid{grid-template-columns:repeat(auto-fill,minmax(244px,1fr))}
+.ta-card{min-height:244px}
+.ta-device-tags{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0;max-height:30px;overflow:auto;flex-shrink:0}
+.ta-tag{font-size:8px;color:#456b57;background:#eef4ef;padding:1px 4px;overflow-wrap:anywhere}
+#taPanel input:focus-visible,#taPanel select:focus-visible,.ta-group-toggle:focus-visible{outline:2px solid #37775c;outline-offset:2px}
+@media(max-width:1000px){.ta-facets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.ta-entry-bar{align-items:flex-start}.ta-view-switch button{font-size:10px!important;padding:5px 7px}.ta-entry-bar{gap:5px}.ta-globe-heading{padding:10px 10px 0}.ta-globe-heading h3{font-size:14px}.ta-globe-heading p{font-size:9px}#taGlobeMap{height:265px}.ta-globe-footer{padding:4px 10px 9px}.ta-globe-footer p{max-width:100%}.ta-facets{grid-template-columns:repeat(2,minmax(0,1fr))}.ta-search-row>button{font-size:10px!important;padding:5px}.ta-results-bar{align-items:flex-start;gap:7px}.ta-group-toggle{padding:10px 8px;gap:6px;flex-wrap:wrap}.ta-group-description{min-width:160px}.ta-group-selection{margin-left:22px}.ta-group-grid{padding:0 7px 7px}.ta-poll{display:none}.ta-intro h2{font-size:18px}.ta-scroll{scroll-padding-top:8px}}
+/* Keep the globe visible on the actual CRT desktop, whose viewport is compact. */
+.ta-scroll{padding:9px 11px 12px}
+.ta-intro{margin-bottom:7px;align-items:center}
+.ta-eyebrow{display:none}
+.ta-intro h2{font-size:16px;letter-spacing:-.4px;margin-bottom:2px}
+.ta-intro p{font-size:9px}
+.ta-summary{margin-bottom:7px}
+.ta-summary>div{padding:3px 7px}
+.ta-summary strong{font-size:16px;margin-top:1px}
+.ta-summary .ta-sync strong{font-size:10px;margin-top:6px}
+.ta-entry-bar{margin-bottom:7px}
+.ta-view-switch button{padding:4px 7px;font-size:10px!important}
+.ta-discovery{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.ta-globe-section{margin:0;min-width:0}
+.ta-globe-heading{padding:8px 9px 0;align-items:flex-start}
+.ta-globe-heading h3{font-size:13px}
+.ta-globe-heading p{font-size:9px;max-width:210px}
+.ta-globe-origin{font-size:8px;padding:2px 4px}
+#taGlobeMap{height:185px}
+#taGlobeMap .ta-globe-view{min-height:185px}
+.ta-globe-footer{padding:3px 8px 6px;font-size:8px}
+.ta-globe-footer p{max-width:100%}
+#taGlobeLegend{font-size:7px}
+.ta-overview{border:1px solid #b5c8bf;background:#f8faf8;min-width:0;display:flex;flex-direction:column;max-height:270px}
+.ta-overview h3{font-size:11px;color:#315d4c;margin:0;padding:9px 10px;border-bottom:1px solid #d5e0d9}
+#taProjectOverview{overflow:auto;min-height:0;flex:1;padding:3px}
+#taPanel .ta-project-overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 5px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #e0e8e2;color:#234c3a;padding:6px 7px;font-size:10px}
+#taPanel .ta-project-overview:hover,#taPanel .ta-project-overview[aria-pressed=true]{background:#e2eee4}
+.ta-overview-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-project-overview strong{font:12px "Lucida Console",monospace}
+.ta-project-overview small{font-size:8px;color:#7a886f;grid-column:1/-1}
+@media(max-width:600px){.ta-discovery{grid-template-columns:1fr}.ta-overview{max-height:155px}#taGlobeMap{height:205px}.ta-globe-heading p{max-width:none}.ta-intro h2{font-size:15px}.ta-globe-footer{font-size:8px}.ta-scroll{padding:8px}.ta-summary strong{font-size:16px}}

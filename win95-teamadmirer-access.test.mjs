@@ -11,7 +11,7 @@ const paths = [
   '/windows95/index?abrir=teamadmirer',
   '/windows95/index.html?abrir=teamadmirer',
   '/windows95/teamadmirer.js',
-  '/windows95/teamadmirer.css',
+  '/windows95/teamadmirer.css', '/windows95/teamadmirer-model.js', '/windows95/teamadmirer-globe.js', '/windows95/vendor/maplibre-gl-5.6.0.js', '/windows95/vendor/maplibre-gl-5.6.0.css',
 ];
 
 test('TeamAdmirer: todas las variantes del panel y sus assets requieren sesión en el servidor', async () => {

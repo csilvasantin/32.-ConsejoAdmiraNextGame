@@ -12,6 +12,7 @@ export const SOURCE_URLS = Object.freeze({
   fleet: "https://fleet.yokup.com/machines",
   signage: "https://api.admira.store/signage/screens",
   grid: "https://api.admira.store/grid/screens",
+  biz: "https://brain.digitalavatar.ai/locations?slim=1",
 });
 // The same four source channels as admira.store's /api/reproduccion, extended
 // below with every registered screen. Routing identities remain server-side.
@@ -51,7 +52,60 @@ const greatest = (...values) => Math.max(0, ...values.filter(Number.isFinite)) |
 const safeName = (value, fallback) => safeText(value) || fallback;
 
 function device(id, name, category, extra = {}) {
-  return { id, name, category, state: "unknown", lastSeen: null, content: "", playlist: "", player: "", alerts: [], sources: [], ...extra };
+  return { id, name, category, state: "unknown", lastSeen: null, content: "", playlist: "", player: "", alerts: [], sources: [],
+    project: "", circuit: "", tags: [], location: { id: "", name: "", city: "", country: "", lat: null, lng: null }, ...extra };
+}
+
+// Only explicit metadata is projected. An inventory key may join the same key
+// in admira.biz; a display name, address, IP or guessed city never creates a join.
+const record = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+const label = value => typeof value === "string" ? safeText(value) : safeText(value?.name || value?.title || value?.label || value?.id);
+const firstLabel = (...values) => values.map(label).find(Boolean) || "";
+export function safeTags(...values) {
+  return [...new Set(values.flatMap(value => Array.isArray(value) ? value.slice(0, 64) : [])
+    // Reject unsafe tags as a whole; never rewrite, translate, case-fold or truncate.
+    .filter(value => typeof value === "string" && value.length > 0 && value.length <= 120 && value === safeText(value)))].slice(0, 64);
+}
+function coordinates(value) {
+  const row = record(value);
+  const lng = Array.isArray(row.coords) ? row.coords[0] : row.lng ?? row.lon ?? row.longitude;
+  const lat = Array.isArray(row.coords) ? row.coords[1] : row.lat ?? row.latitude;
+  return typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) &&
+    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 ? { lat, lng } : null;
+}
+function locationRecord(value) {
+  const row = record(value), nested = record(row.location || row.ubicacion);
+  return { id: firstLabel(nested.id, row.locationId, row.location_id, row.ubicacionId, row.loc),
+    name: firstLabel(nested.name, nested.nombre, typeof row.location === "string" ? row.location : "", row.ubicacion, row.locName),
+    city: firstLabel(nested.city, nested.ciudad, row.city, row.ciudad),
+    country: firstLabel(nested.country, nested.pais, row.country, row.pais),
+    ...(coordinates(nested) || coordinates(row) || { lat: null, lng: null }) };
+}
+export function enrichMetadata(out, inputRows = [], catalog = new Map(), inventoryId = "") {
+  const rows = inputRows.flatMap(row => { const r = record(row); return [r, record(r.metadata)]; });
+  const locations = rows.map(locationRecord);
+  const candidates = [...locations.map(loc => loc.id), inventoryId].filter(Boolean);
+  const linked = candidates.map(id => catalog.get(id)).find(Boolean);
+  if (linked) {
+    rows.push(linked);
+    locations.push({ ...locationRecord(linked), id: safeText(linked.id), name: firstLabel(linked.name),
+      ...(coordinates(linked) || { lat: null, lng: null }) });
+    if (!out.sources.includes("biz")) out.sources.push("biz");
+  }
+  out.tags = safeTags(out.tags, ...rows.flatMap(row => [row.tags, row.etiquetas, row.screenTags, row.routingTags]));
+  // These are explicit routing-taxonomy values, not guesses from screen names.
+  const tagged = prefixes => out.tags.map(tag => prefixes.exec(tag)?.[1]).map(label).find(Boolean) || "";
+  out.project = firstLabel(out.project, ...rows.flatMap(row => [row.project, row.proyecto, row.projectName, row.project_id]), tagged(/^(?:proyecto|project):(.+)$/));
+  out.circuit = firstLabel(out.circuit, ...rows.flatMap(row => [row.circuit, row.circuito]), tagged(/^(?:circuito|circuit):(.+)$/));
+  out.playlist = firstLabel(out.playlist, ...rows.flatMap(row => [row.playlist, row.playlistName, row.lista]));
+  const chosenId = firstLabel(...locations.map(loc => loc.id));
+  // Conflicting explicit location IDs cannot donate another venue's coordinates.
+  const compatible = locations.filter(loc => !chosenId || !loc.id || loc.id === chosenId);
+  const geo = compatible.map(coordinates).find(Boolean);
+  out.location = { id: chosenId, name: firstLabel(...compatible.map(loc => loc.name)),
+    city: firstLabel(...compatible.map(loc => loc.city)), country: firstLabel(...compatible.map(loc => loc.country)),
+    lat: geo?.lat ?? null, lng: geo?.lng ?? null };
+  return out;
 }
 
 /** Same measured-state rules as /api/reproduccion: a heartbeat alone never plays.
@@ -91,26 +145,26 @@ export function projectScreen(screen, signal, presence, now, { signalAvailable =
   return out;
 }
 
-export function projectFleet(presence, registry, now, presenceOk, registryOk) {
-  const data = new Map(EQUIPOS.map(d => [d.id, { presence: null, registry: null }]));
+export function projectFleet(presence, registry, now, presenceOk, registryOk, catalog = new Map()) {
+  const data = new Map(EQUIPOS.map(d => [d.id, { presence: null, registry: null, presenceRow: null, registryRow: null }]));
   for (const row of presence || []) {
     const id = equipoDe(row?.machine);
     const at = timestamp(row?.updated, now);
-    if (id && at && at > (data.get(id).presence || 0)) data.get(id).presence = at;
+    if (id && at && at > (data.get(id).presence || 0)) { data.get(id).presence = at; data.get(id).presenceRow = row; }
   }
   for (const row of registry || []) {
     const id = equipoDe(row?.id, row?.name, row?.fqdn);
     const at = timestamp(row?.lastSeen, now);
-    if (id && at && at > (data.get(id).registry || 0)) data.get(id).registry = at;
+    if (id && at && at > (data.get(id).registry || 0)) { data.get(id).registry = at; data.get(id).registryRow = row; }
   }
   return EQUIPOS.map(d => {
     const p = data.get(d.id), lastSeen = greatest(p.presence, p.registry);
     const online = fresh(p.presence, now, 480000) || fresh(p.registry, now, 300000);
     const state = online ? "online" : lastSeen && presenceOk && registryOk ? "offline" : "unknown";
-    return device("fleet:" + d.id, d.etiqueta, "fleet", {
+    return enrichMetadata(device("fleet:" + d.id, d.etiqueta, "fleet", {
       state, lastSeen, sources: ["presence", "fleet"],
       alerts: [...(state === "offline" ? ["signal_stale"] : []), ...(!presenceOk || !registryOk ? ["source_unavailable"] : [])],
-    });
+    }), [p.registryRow, p.presenceRow], catalog);
   });
 }
 
@@ -163,6 +217,8 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
   const raw = Object.fromEntries(entries.map(([id], i) => [id, results[i].status === "fulfilled" ? results[i].value : null]));
   const presenceOk = Array.isArray(raw.presence?.presence), registryOk = Array.isArray(raw.fleet?.machines);
   const signageOk = Array.isArray(raw.signage?.screens), gridOk = raw.grid?.ok === true && Array.isArray(raw.grid.screens);
+  const bizOk = Array.isArray(raw.biz?.locations);
+  const catalog = new Map((bizOk ? raw.biz.locations : []).slice(0, 10000).filter(row => screenId(row?.id)).map(row => [row.id, row]));
   const rows = new Map(), configs = new Map();
   for (const row of (signageOk ? raw.signage.screens : []).slice(0, 1000)) if (screenId(row?.screen)) rows.set(row.screen, row);
   for (const row of (gridOk ? raw.grid.screens : []).slice(0, 1000)) if (screenId(row?.screen)) configs.set(row.screen, row);
@@ -235,9 +291,12 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
       const p = values.envivo?.draft;
       if (values.envivo?.ok === true && p?.screen === MUSIC_SCREEN) out.playlist = safeText(p.name);
     }
+    const envivo = screen === MUSIC_SCREEN && values.envivo?.ok === true && values.envivo?.draft?.screen === MUSIC_SCREEN ? values.envivo : null;
+    enrichMetadata(out, [cfg, row, signalOk ? signal : null, signalOk ? signal?.device : null,
+      signalOk ? signal?.item : null, envivo, envivo?.draft ? { ...envivo.draft, playlist: { name: firstLabel(envivo.draft.name, envivo.draft.playlist) } } : null], catalog, screen);
     devices.push(out);
   }
-  devices.push(...projectFleet(presenceOk ? raw.presence.presence : [], registryOk ? raw.fleet.machines : [], now, presenceOk, registryOk));
+  devices.push(...projectFleet(presenceOk ? raw.presence.presence : [], registryOk ? raw.fleet.machines : [], now, presenceOk, registryOk, catalog));
   for (const c of CONSOLES) {
     const data = values["console:" + c.id];
     const s = estadoConsola(data, c.id, now);
@@ -246,11 +305,11 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
       const faces = new Set((Array.isArray(data?.miniaturas) ? data.miniaturas : []).filter(n => Number.isInteger(n) && n >= 1 && n <= c.fans));
       for (let fan = 1; fan <= c.fans; fan++) {
         const observedFace = recentBridge && faces.has(fan);
-        devices.push(device("iot:" + c.id + "-fan-" + fan, c.name + " · Ventilador " + fan, "iot", {
+        devices.push(enrichMetadata(device("iot:" + c.id + "-fan-" + fan, c.name + " · Ventilador " + fan, "iot", {
           state: observedFace ? "online" : "unknown", lastSeen: observedFace ? timestamp(data.visto, now) : null,
           player: observedFace ? "LCD bridge" : "", sources: ["iot"],
           alerts: [...(observedFace ? [] : ["physical_unconfirmed"]), ...(data?.ok === true ? [] : ["source_unavailable"]), ...(!recentBridge ? ["executor_stale"] : [])],
-        }));
+        }), [data], catalog));
       }
       continue;
     }
@@ -259,17 +318,17 @@ export async function buildSnapshot({ env = {}, fetchImpl = fetch, now = Date.no
     }), s, now);
     if (out.state === "playing" || out.state === "online") out.player = c.id === "stream-deck" ? "Stream Deck" : "LCD bridge";
     if (out.state === "offline") out.alerts.push("executor_stale");
-    devices.push(out);
+    devices.push(enrichMetadata(out, [data], catalog));
   }
   // A published mug GIF is not proof of receipt by the physical screen.
   const mug = values.taza;
-  devices.push(device("iot:taza", "PixelMug", "iot", {
+  devices.push(enrichMetadata(device("iot:taza", "PixelMug", "iot", {
     sources: ["iot"], alerts: ["physical_unconfirmed", ...(mug?.ok === true ? [] : ["source_unavailable"])],
-  }));
+  }), [mug], catalog));
   const telemetryOk = observed.every(screen => values["now:" + screen]?.ok === true);
   const sources = [source("presence", presenceOk, now), source("fleet", registryOk, now), source("signage", signageOk, now), source("grid", gridOk, now),
     source("reproduccion", signageOk && telemetryOk, now), source("envivo", values.envivo?.ok === true && values["now:" + MUSIC_SCREEN]?.ok === true, now),
-    source("iot", CONSOLES.every(c => values["console:" + c.id]?.ok === true), now)];
+    source("iot", CONSOLES.every(c => values["console:" + c.id]?.ok === true), now), source("biz", bizOk, now)];
   for (const out of devices) {
     if (["playing", "paused", "stalled", "standby", "offline"].includes(out.state)) out.alerts = out.alerts.filter(x => x !== "playback_unconfirmed");
     if (out.state === "paused") out.alerts.push("player_stopped");

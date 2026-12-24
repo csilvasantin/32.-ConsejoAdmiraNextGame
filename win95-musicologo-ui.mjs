@@ -610,6 +610,12 @@ export function mostrarMusicologo(opts = {}) {
         lista = normalizarCapitulos([d.anterior, { inicio: d.inicio, titulo: d.titulo, artista: d.artista, pelicula: d.pelicula }, d.siguiente].filter(Boolean)
           .map((c) => ({ inicio: c.inicio != null ? c.inicio : c.inicioSeg, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula })));
       }
+      if (lista.length < 2 && d.titulo && Number.isFinite(Number(d.inicio))) {
+        // Solo el capítulo actual: se completa con su final para poder situarlo.
+        const ini = Number(d.inicio);
+        const fin = d.fin != null && Number.isFinite(Number(d.fin)) ? Number(d.fin) : ini + 240;
+        lista = normalizarCapitulos([{ inicio: ini, titulo: d.titulo, artista: d.artista || "", pelicula: d.pelicula || "" }, { inicio: fin, titulo: "(siguiente)", artista: "", pelicula: "" }]);
+      }
       if (lista.length < 2) return null;
       capitulosCache.set(id, lista);
       return { id, capitulos: lista };
@@ -916,7 +922,7 @@ export function mostrarMusicologo(opts = {}) {
       const elapsed = Number(est.elapsed || 0);
       const ini = res && Number.isFinite(Number(res.inicioSeg)) && res.inicioSeg !== null ? Number(res.inicioSeg) : null;
       const fin = res && Number.isFinite(Number(res.finSeg)) && res.finSeg !== null ? Number(res.finSeg) : null;
-      const enTramo = res && (res.metodo === "capitulos" || res.metodo === "indice");
+      const enTramo = res && (res.metodo === "capitulos" || res.metodo === "capitulos-audio" || res.metodo === "indice");
       if (enTramo && ini !== null && elapsed >= ini - 1 && (fin === null || elapsed < fin + 2)) {
         return { t: Math.max(0, elapsed - ini), dur: fin !== null && fin > ini ? fin - ini : 0, suena: est.state === "play" };
       }

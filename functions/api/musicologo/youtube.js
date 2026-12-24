@@ -7,6 +7,7 @@
  * Nunca inventa videoId ni resultados.
  */
 import { verificar, leerCookie } from "../../_puerta.js";
+import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { ytInitialData, videosDeYtData, duracionSeg, vistasNum } from "../../../win95-entrenar-lib.mjs";
 import { leerStock } from "../win95/entrenar.js";
@@ -25,7 +26,10 @@ function json(data, status = 200) {
 }
 
 async function autorizado(request, env) {
-  if (await verificar(env && env.PUERTA_FIRMA, leerCookie(request))) return true;
+  // 24-dic-2026: misma sesión que /escuchar; el AdmiraNeXT entra en Win95 con su cookie de dispositivo vigente.
+  const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo: true });
+  if (d && d.t === "dispositivo") return await vigenteDispositivo(env, d);
+  if (d) return true;
   return !!(await emailGoogle(request, env));
 }
 

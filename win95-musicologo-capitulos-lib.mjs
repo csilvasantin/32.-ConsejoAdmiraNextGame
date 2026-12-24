@@ -104,3 +104,70 @@ export function capituloEn(capitulos, posicion) {
   const fin = idx + 1 < lista.length ? lista[idx + 1].inicio : null;
   return { ...c, fin, indice: idx, total: lista.length, ...partirCapitulo(c.titulo) };
 }
+
+/**
+ * Copia de seguridad de capítulos conocidos (24-12-2026): si YouTube devuelve consentimiento, bloqueo o una página
+ * sin capítulos a las IP de Cloudflare, el recopilatorio del Stock sigue identificándose por su minuto.
+ * Clave: id del Stock. Valor: vídeo de origen y [inicio (s), «Título - Artista: Película»].
+ */
+export const CAPITULOS_RESPALDO = {
+  "1796071838881-zk036u": {
+    video: "Xfwo_E5cnoE",
+    capitulos: [
+  [0, "We Got The Beat - Go-Go's: Fast Times at Ridgemont High"],
+  [149, "Danger Zone - Kenny Loggins: Top Gun"],
+  [352, "Let's Hear It For The Boy - Deniece Williams: Footloose"],
+  [579, "Maniac - Michael Sembello: Flashdance"],
+  [810, "Nothing's Gonna Stop Us Now - Starship: Mannequin"],
+  [1053, "The Power of Love - Huey Lewis & The News: Back to the Future"],
+  [1270, "Hungry Eyes - Eric Carmen: Dirty Dancing"],
+  [1476, "Cruel Summer - Bananarama: The Karate Kid"],
+  [1677, "Axel F - Harold Faltermeyer: Beverly Hills Cop"],
+  [1847, "Take a Look At Me Now - Phil Collins: Against All Odds"],
+  [2040, "Fight The Power - Public Enemy: Do The Right Thing"],
+  [2272, "Crazy For You - Madonna: Vision Quest"],
+  [2500, "Man in Motion - John Parr: St. Elmo's Fire"],
+  [2735, "Forever Young - Alphaville: Listen To Me"],
+  [2924, "Glory of Love - Peter Cetera: The Karate Kid ll"],
+  [3160, "There's No Stopping Us - Ollie & Jerry: Breakin'"],
+  [3538, "I Melt With You - Modern English: Valley Girl"],
+  [3751, "On The Dark Side - John Caferty & Beaver Down Band: Eddie And The Cruisers"],
+  [3907, "What a Feeling - Irene Cara: Flashdance"],
+  [4135, "People Are Strange - Echo & The Bunnymen: The Lost Boys"],
+  [4349, "Footloose - Kenny Loggins: Footloose"],
+  [4520, "She's Like The Wind - Patrick Swayze: Dirty Dancing"],
+  [4740, "Up Where We Belong - Joe Cocker & Jennifer Warnes: An Officer and a Gentleman"],
+  [4949, "Nuetron Dance - The Pointer Sisters: Beverly Hills Cop"],
+  [5175, "The Eye of The Tiger - Survivor: Rocky lll"],
+  [5404, "The Devil Went Down to Georgia - The Charlie Daniels Band: Urban Cowboy"],
+  [5616, "Send Me An Angel - Real Life: Rad"],
+  [5843, "9 to 5 - Dolly Parton: 9to5"],
+  [6007, "Ghostbusters - Ray Parker Jr.: Ghostbusters"],
+  [6233, "I can Dream About You - Dan Hartman :Streets of Fire"],
+  [6440, "Holiday Road - Lindsey Buckingham: National Lampoons Vacation"],
+  [6565, "If You Leave - Orchestral Manoeuvres in the Dark: Pretty in Pink"],
+  [6823, "In Your Eyes - Peter Gabriel: Say Anything"],
+  [7127, "Cry Little Sister - Gerard McMann: The Lost Boys"],
+  [7370, "Live To Tell - Madonna: At Close Range"],
+  [7659, "We Don't Need Another Hero - Tina Turner: Mad Max"],
+  [7906, "Living in America - James Brown: Rocky lV"],
+  [8262, "Meet Me Half Way - Kenny Loggins: Over The Top"],
+  [8463, "The Heat is On - Glenn Frey: Beverly Hills Cop"],
+  [8668, "Oh Yeah - Yellow: Ferris Bueller's Day Off"],
+  [8850, "I'm Alright - Kenny Loggins: Caddyshack"],
+  [9058, "Good Enough - Cyndi Lauper: The Goonies"],
+  [9292, "When the Going Gets Tough The Tough Gets Going - Billy Ocean: The Jewel of The Nile"],
+  [9513, "You're The Best - Joe Esposito: The Karate Kid"],
+  [9687, "Who's Johnny - El DeBarge : Short Circuit"]
+    ],
+  },
+};
+
+/** Capítulos de respaldo por id del Stock o vídeo, o lista vacía si no hay copia. */
+export function capitulosRespaldo(stockId, video) {
+  const arma = (v) => ({ video: v.video, capitulos: v.capitulos.map(([inicio, titulo]) => ({ inicio, titulo })) });
+  const porStock = CAPITULOS_RESPALDO[String(stockId || "")];
+  if (porStock) return arma(porStock);
+  for (const v of Object.values(CAPITULOS_RESPALDO)) if (video && v.video === video) return arma(v);
+  return { video: "", capitulos: [] };
+}

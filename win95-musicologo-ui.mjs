@@ -52,6 +52,8 @@ function crearEstilo() {
   s.textContent = [
     "#asistf:has(#asistMusicologo) .body{overflow-y:auto;min-width:0}",
     "#asistf:has(#asistMusicologo) .asist-cara{height:76px;flex-shrink:0}",
+    "#asistf .body > #asistMusicologo{overflow-y:auto}",
+    "#asistMusicologo .mus-letra{flex:none}",
     "#asistMusicologo{flex:none;min-width:0;border:2px inset #eee;background:#111827;color:#e5eefc;margin:0 0 5px;font:11px Tahoma,sans-serif}",
     "#asistMusicologo .mus-hd{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#1e293b;border-bottom:1px solid #334155}",
     "#asistMusicologo .mus-hd img{width:24px;height:24px;border-radius:4px;flex:none}",
@@ -94,50 +96,100 @@ function crearEstilo() {
     "#asistMusicologo .mus-hist-item b{color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
     "#asistMusicologo .mus-hist-item span{color:#94a3b8;flex:none}",
     // Vídeo de YouTube automático al final de la ventana de El Musicólogo (24-12-2026, Carlos).
-    "#asistf > .body > #musVideoBox{flex:1 1 auto;min-height:0;overflow-y:auto;margin-top:5px;border:2px inset #eee;background:#0a1020}",
+    "#asistf.max > .body > #musVideoBox,#asistf > .body > #musVideoBox{flex:1 1 auto !important;min-height:0;overflow-y:auto;margin-top:5px;border:2px inset #eee;background:#0a1020}",
     "#asistf > .body > #musVideoBox .mus-vid-frame{max-height:220px}",
-    // Nubecita (Estilo: Nube) escuchando: cascos, ondas, ecualizador saltarín y notas que bailan (24-12-2026, Carlos).
+    // Nubecita vectorial (24-12-2026, Carlos): escucha, éxito y decepción en un único SVG que escala con el escenario.
     "#asistCara .mus-nube-fx{display:none}",
-    "#asistCara.mus-nube-escuchando .mus-nube-fx{display:block;position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}",
-    "#asistCara .mus-nube-fx i{position:absolute;font-style:normal;line-height:1}",
-    "#asistCara .mus-nube-cascos{left:50%;top:1px;width:54px;height:40px;margin-left:-27px;transform-origin:50% 100%}",
-    "#asistCara .mus-nube-cascos svg{display:block;width:54px;height:40px}",
-    "#asistCara .mus-nube-ondas{top:50%;width:26px;height:30px;margin-top:-15px}",
-    "#asistCara .mus-nube-ondas.izq{left:calc(50% - 80px)}#asistCara .mus-nube-ondas.der{left:calc(50% + 54px);transform:scaleX(-1)}",
-    "#asistCara .mus-nube-ondas b{position:absolute;top:50%;border:2px solid #7dd3fc;border-left:0;border-radius:0 50% 50% 0;opacity:.25}",
-    "#asistCara .mus-nube-ondas b:nth-child(1){left:0;width:7px;height:10px;margin-top:-5px}",
-    "#asistCara .mus-nube-ondas b:nth-child(2){left:6px;width:11px;height:18px;margin-top:-9px;border-color:#facc15}",
-    "#asistCara .mus-nube-ondas b:nth-child(3){left:13px;width:15px;height:28px;margin-top:-14px;border-color:#f9a8d4}",
-    "#asistCara .mus-nube-eq{right:8px;bottom:5px;display:flex;align-items:flex-end;gap:2px;height:22px;padding:2px 3px;background:#000;border:1px solid #334155}",
-    "#asistCara .mus-nube-eq b{display:block;width:4px;height:100%;background:linear-gradient(to top,#22c55e 0 50%,#facc15 50% 80%,#ef4444 80%);transform-origin:50% 100%;transform:scaleY(.3)}",
-    "#asistCara .mus-nube-nota{bottom:6px;font:bold 15px 'MS Sans Serif',Tahoma,sans-serif;color:#fde047;text-shadow:1px 1px #000;opacity:0}",
-    "#asistCara .mus-nube-nota.n1{left:7%;color:#86efac}#asistCara .mus-nube-nota.n2{left:20%;animation-delay:.7s !important;color:#fde047}",
-    "#asistCara .mus-nube-nota.n3{left:76%;animation-delay:1.3s !important;color:#f9a8d4}#asistCara .mus-nube-nota.n4{left:62%;animation-delay:1.9s !important;color:#7dd3fc}",
-    "#asistCara .mus-nube-zzz{left:calc(50% + 34px);top:3px;font:bold 10px 'MS Sans Serif',Tahoma,sans-serif;color:#fff;text-shadow:1px 1px #000}",
+    "#asistCara.mus-nube-escuchando .mus-nube-fx,#asistCara.mus-nube-exito .mus-nube-fx,#asistCara.mus-nube-decepcion .mus-nube-fx{display:block;position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}",
+    "#asistCara .mus-nube-fx svg{display:block;width:100%;height:100%}",
+    "#asistCara.mus-nube-escuchando iframe:not(.asist-clip),#asistCara.mus-nube-exito iframe:not(.asist-clip),#asistCara.mus-nube-decepcion iframe:not(.asist-clip){visibility:hidden}",
+    "#asistCara .mus-nube-fx .nube-propia{transform-box:view-box}",
+    "#asistCara .mus-nube-fx .solo-escucha,#asistCara .mus-nube-fx .solo-exito,#asistCara .mus-nube-fx .solo-decepcion{display:none}",
+    "#asistCara.mus-nube-escuchando .mus-nube-fx .solo-escucha{display:inline}",
+    "#asistCara.mus-nube-exito .mus-nube-fx .solo-exito{display:inline}",
+    "#asistCara.mus-nube-decepcion .mus-nube-fx .solo-decepcion{display:inline}",
+    "#asistCara .mus-nube-fx .rotulo{transition:opacity .35s ease}",
+    "#asistCara .mus-nube-fx .rotulo.cambia{opacity:0}",
     "@keyframes musNubeRitmo{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}25%{transform:translateY(-5px) rotate(2deg) scale(1.04)}50%{transform:translateY(0) rotate(3deg) scale(1)}75%{transform:translateY(-3px) rotate(-2deg) scale(1.02)}}",
-    "@keyframes musNubeCascos{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(4deg)}}",
-    "@keyframes musNubeOnda{0%{opacity:.15}40%{opacity:1}100%{opacity:.15}}",
-    "@keyframes musNubeEq{0%,100%{transform:scaleY(.2)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}80%{transform:scaleY(.85)}}",
-    "@keyframes musNubeNota{0%{opacity:0;transform:translate(0,8px) rotate(-12deg) scale(.8)}20%{opacity:1}60%{transform:translate(6px,-26px) rotate(10deg) scale(1.1)}100%{opacity:0;transform:translate(-4px,-52px) rotate(-8deg) scale(.9)}}",
-    "@keyframes musNubeZzz{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}",
+    "@keyframes musSvgCascos{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}",
+    "@keyframes musSvgOnda{0%{opacity:.15}40%{opacity:1}100%{opacity:.15}}",
+    "@keyframes musSvgEq{0%,100%{transform:scaleY(.2)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}80%{transform:scaleY(.85)}}",
+    "@keyframes musSvgNota{0%{opacity:0;transform:translate(0,6px) rotate(-12deg)}20%{opacity:1}60%{transform:translate(4px,-18px) rotate(10deg)}100%{opacity:0;transform:translate(-3px,-36px) rotate(-8deg)}}",
+    "@keyframes musSvgSalto{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-12px) scale(1.06)}40%{transform:translateY(0) scale(.97)}60%{transform:translateY(-6px) scale(1.03)}80%{transform:translateY(0) scale(1)}}",
+    "@keyframes musSvgDestello{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}",
+    "@keyframes musSvgConfeti{0%{opacity:0;transform:translateY(-10px) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translateY(70px) rotate(300deg)}}",
+    "@keyframes musSvgPena{0%,100%{transform:translateY(2px) rotate(-6deg) scale(.94)}50%{transform:translateY(4px) rotate(-9deg) scale(.92)}}",
+    "@keyframes musSvgGota{0%{opacity:0;transform:translateY(-4px)}25%{opacity:.95}100%{opacity:0;transform:translateY(34px)}}",
+    "@keyframes musSvgInterr{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}",
+    "@keyframes musSvgRotulo{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}",
     "@media (prefers-reduced-motion:no-preference){",
     "#asistCara.mus-nube-escuchando iframe:not(.asist-clip){animation:musNubeRitmo 1.1s steps(6,end) infinite;transform-origin:50% 80%}",
-    "#asistCara.mus-nube-escuchando .mus-nube-cascos{animation:musNubeCascos 1.1s ease-in-out infinite}",
-    "#asistCara.mus-nube-escuchando .mus-nube-ondas b{animation:musNubeOnda 1.2s steps(3,end) infinite}",
-    "#asistCara.mus-nube-escuchando .mus-nube-ondas b:nth-child(2){animation-delay:.2s}#asistCara.mus-nube-escuchando .mus-nube-ondas b:nth-child(3){animation-delay:.4s}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b{animation:musNubeEq .9s steps(4,end) infinite}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(2){animation-duration:.7s;animation-delay:.1s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(3){animation-duration:1.1s;animation-delay:.25s}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(4){animation-duration:.6s;animation-delay:.05s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(5){animation-duration:.8s;animation-delay:.3s}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(6){animation-duration:1s;animation-delay:.15s}#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(7){animation-duration:.75s;animation-delay:.2s}",
-    "#asistCara.mus-nube-escuchando .mus-nube-nota{animation:musNubeNota 2.6s linear infinite}",
-    "#asistCara.mus-nube-escuchando .mus-nube-zzz{animation:musNubeZzz 1.6s ease-in-out infinite}",
+    "#asistCara.mus-nube-escuchando .cascos{animation:musSvgCascos 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}",
+    "#asistCara.mus-nube-escuchando .onda{animation:musSvgOnda 1.2s steps(3,end) infinite}",
+    "#asistCara.mus-nube-escuchando .onda.o2{animation-delay:.2s}#asistCara.mus-nube-escuchando .onda.o3{animation-delay:.4s}",
+    "#asistCara.mus-nube-escuchando .eqb{animation:musSvgEq .9s steps(4,end) infinite;transform-box:fill-box;transform-origin:50% 100%}",
+    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(2){animation-duration:.7s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(3){animation-duration:1.1s;animation-delay:.25s}",
+    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(4){animation-duration:.6s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(5){animation-duration:.8s;animation-delay:.3s}",
+    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(6){animation-duration:1s;animation-delay:.15s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(7){animation-duration:.75s;animation-delay:.2s}",
+    "#asistCara.mus-nube-escuchando .nota{animation:musSvgNota 2.6s linear infinite}",
+    "#asistCara.mus-nube-escuchando .nota.n2{animation-delay:.7s}#asistCara.mus-nube-escuchando .nota.n3{animation-delay:1.3s}#asistCara.mus-nube-escuchando .nota.n4{animation-delay:1.9s}",
+    "#asistCara.mus-nube-exito iframe:not(.asist-clip){animation:musSvgSalto .8s ease-in-out 4;transform-origin:50% 90%}",
+    "#asistCara.mus-nube-exito .destello{animation:musSvgDestello .7s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}",
+    "#asistCara.mus-nube-exito .destello.d2{animation-delay:.25s}#asistCara.mus-nube-exito .destello.d3{animation-delay:.45s}",
+    "#asistCara.mus-nube-exito .confeti{animation:musSvgConfeti 1.6s linear infinite}",
+    "#asistCara.mus-nube-exito .confeti.c2{animation-delay:.4s}#asistCara.mus-nube-exito .confeti.c3{animation-delay:.8s}#asistCara.mus-nube-exito .confeti.c4{animation-delay:1.2s}",
+    "#asistCara.mus-nube-exito .nota{animation:musSvgNota 1.8s linear infinite}",
+    "#asistCara.mus-nube-exito .rotulo{animation:musSvgRotulo .3s ease-out}",
+    "#asistCara.mus-nube-decepcion iframe:not(.asist-clip){animation:musSvgPena 1.6s ease-in-out 2;transform-origin:50% 90%}",
+    "#asistCara.mus-nube-decepcion .gota{animation:musSvgGota 1.5s ease-in infinite}",
+    "#asistCara.mus-nube-decepcion .gota.g2{animation-delay:.5s}#asistCara.mus-nube-decepcion .gota.g3{animation-delay:1s}",
+    "#asistCara.mus-nube-decepcion .interroga{animation:musSvgInterr .6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 80%}",
+    "#asistCara.mus-nube-decepcion .rotulo{animation:musSvgRotulo .3s ease-out}",
     "}",
-    "@media (prefers-reduced-motion:reduce){",
-    "#asistCara.mus-nube-escuchando .mus-nube-nota{opacity:.9}",
-    "#asistCara.mus-nube-escuchando .mus-nube-ondas b{opacity:.8}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b{transform:scaleY(.6)}",
-    "#asistCara.mus-nube-escuchando .mus-nube-eq b:nth-child(odd){transform:scaleY(.9)}",
+    "@keyframes musNubePropiaRitmo{0%,100%{transform:translateY(0) rotate(-3deg)}25%{transform:translateY(-4px) rotate(2deg)}50%{transform:translateY(0) rotate(3deg)}75%{transform:translateY(-3px) rotate(-2deg)}}",
+    "@keyframes musNubePropiaSalto{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-12px) scale(1.06)}40%{transform:translateY(0) scale(.97)}60%{transform:translateY(-6px) scale(1.03)}80%{transform:translateY(0) scale(1)}}",
+    "@keyframes musNubePropiaPena{0%,100%{transform:translateY(2px) rotate(-6deg) scale(.94)}50%{transform:translateY(4px) rotate(-9deg) scale(.92)}}",
+    "@media (prefers-reduced-motion:no-preference){",
+    "#asistCara.mus-nube-escuchando .nube-propia{animation:musNubePropiaRitmo 1.1s steps(6,end) infinite;transform-origin:200px 88px}",
+    "#asistCara.mus-nube-exito .nube-propia{animation:musNubePropiaSalto .8s ease-in-out 4;transform-origin:200px 88px}",
+    "#asistCara.mus-nube-decepcion .nube-propia{animation:musNubePropiaPena 1.6s ease-in-out 2;transform-origin:200px 88px}",
     "}",
+    "@media (prefers-reduced-motion:reduce){#asistCara .mus-nube-fx .nota{opacity:.9}}",
+    // Historial desplegable a la derecha de «Anunciar» y letra bilingüe (24-12-2026, Carlos).
+    "#asistMusicologo .mus-ctrls{flex-wrap:nowrap}",
+    "#asistMusicologo .mus-ctrls > .btn{flex:none;white-space:nowrap}",
+    "#asistMusicologo .mus-hist-sel{font:11px Tahoma,sans-serif;flex:1 1 90px;width:90px;max-width:260px;min-width:70px;height:21px;background:#fff;color:#000}",
+    "#asistMusicologo .mus-ctrls > .mus-chk{flex:none;white-space:nowrap;margin-left:auto}",
+    "#asistMusicologo .mus-letra{border-top:1px solid #1e293b;background:#0b1120;display:grid;grid-template-columns:1fr 1fr;gap:0;max-height:150px;min-height:60px}",
+    "#asistMusicologo .mus-letra[hidden]{display:none}",
+    "#asistMusicologo .mus-letra-col{min-width:0;overflow-y:auto;padding:4px 7px}",
+    "#asistMusicologo .mus-letra-col + .mus-letra-col{border-left:1px dotted #334155}",
+    "#asistMusicologo .mus-letra-t{font:bold 10px Tahoma,sans-serif;color:#7dd3fc;margin-bottom:3px;position:sticky;top:0;background:#0b1120}",
+    "#asistMusicologo .mus-letra-txt{font:10px/1.45 Tahoma,sans-serif;color:#e5eefc;white-space:pre-wrap;margin:0}",
+    "#asistMusicologo .mus-letra-txt mark{background:#facc15;color:#000;padding:0 1px}",
+    "#asistMusicologo .mus-letra-av{font:10px/1.4 Tahoma,sans-serif;color:#94a3b8;font-style:italic}",
+
+    // Vídeo de YouTube fuera del panel (#1024): estilos propios, legibles y a todo el ancho (24-12-2026).
+    "#asistf #musVideoBox{color:#e5eefc;font:11px Tahoma,sans-serif}",
+    "#asistf #musVideoBox .mus-vid-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}",
+    "#asistf #musVideoBox .mus-vid-t{font:bold 11px Tahoma,sans-serif;color:#f8fafc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}",
+    "#asistf #musVideoBox .mus-vid-nav{display:inline-flex;align-items:center;gap:3px;flex:none;font:10px Tahoma,sans-serif;color:#cbd5e1}",
+    "#asistf #musVideoBox .mus-vid-nav .btn{padding:1px 5px;font:10px Tahoma,sans-serif;cursor:pointer}",
+    "#asistf #musVideoBox .mus-vid-frame{position:relative;width:100% !important;max-width:100%;box-sizing:border-box;aspect-ratio:16/9;max-height:none;background:#000;border:1px solid #334155;overflow:hidden;margin-bottom:5px}",
+    "#asistf #musVideoBox .mus-vid-frame iframe{position:absolute;left:0;right:0;top:-60px;width:100%;height:calc(100% + 120px);border:0;display:block}",
+    "#asistf #musVideoBox .mus-vid-ctrl{display:flex;align-items:center;gap:6px;margin-bottom:5px;font:10px Tahoma,sans-serif;color:#cbd5e1}",
+    "#asistf #musVideoBox .mus-vid-ctrl span{color:#cbd5e1}",
+    "#asistf #musVideoBox .mus-vid-ctrl .btn{padding:1px 6px;font:10px Tahoma,sans-serif;cursor:pointer}",
+    "#asistf #musVideoBox .mus-vid-sub{font:10px/1.35 Tahoma,sans-serif;color:#cbd5e1;margin-bottom:6px}",
+    "#asistf #musVideoBox .mus-aviso{font:11px/1.45 Tahoma,sans-serif;color:#fde68a}",
+    "#asistf #musVideoBox .mus-imp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-top:4px;border-top:1px dotted #334155}",
+    "#asistf #musVideoBox .mus-imp-btn{background:#4e9432;color:#fff;font:bold 11px Tahoma,sans-serif;padding:3px 8px;border:2px outset #8be263;cursor:pointer}",
+    "#asistf #musVideoBox .mus-imp-btn:disabled{opacity:.65;cursor:default}",
+    "#asistf #musVideoBox .mus-imp-link,#asistf #musVideoBox a{font:10px Tahoma,sans-serif;color:#7dd3fc;text-decoration:underline}",
+    "#asistf #musVideoBox .mus-imp-link:hover,#asistf #musVideoBox a:hover{color:#bae6fd}",
+    "#asistf #musVideoBox .mus-imp-st{flex:1 0 100%;font:10px/1.4 Tahoma,sans-serif;color:#fde68a;margin-top:2px}",
+    "#asistf #musVideoBox .mus-imp-st.ok{color:#86efac}",
+    "#asistf #musVideoBox .mus-imp-st.err{color:#fca5a5}",
   ].join("\n");
   document.head.append(s);
 }
@@ -188,19 +240,20 @@ export function mostrarMusicologo(opts = {}) {
     '</div>' +
     '<div class="mus-viz" id="musViz" aria-hidden="true">' + new Array(12).fill('<span class="mus-bar"></span>').join("") + '</div>' +
     '<div class="mus-ctrls">' +
-      '<button type="button" class="btn" id="musEscuchar">🎧 ' + tx("Escuchar Winamp", "Listen to Winamp") + '</button>' +
+      '<button type="button" class="btn" id="musEscuchar">🎧 ' + tx("Analizar", "Analyse") + '</button>' +
       '<button type="button" class="btn activo" id="musContinuo" aria-pressed="true" title="' + tx("Detectar automáticamente cada cambio de canción", "Detect every song change automatically") + '">∞ ' + tx("Continua", "Continuous") + '</button>' +
       '<button type="button" class="btn" id="musVerVideo" disabled title="Buscar y mostrar el vídeo de esta canción en YouTube">🎬 Ver vídeo</button>' +
       '<button type="button" class="btn" id="musAnunciar" disabled title="Anunciar con voz masculina">🔊 Anunciar</button>' +
+      '<select class="mus-hist-sel" id="musHistSel" title="Historial de canciones verificadas: elige una para volver a ver su vídeo y su letra" aria-label="Historial de canciones verificadas"><option value="">🕘 ' + tx("Historial", "History") + ' (0)</option></select>' +
       '<label class="mus-chk"><input type="checkbox" id="musVozAuto"> ' + tx("Voz auto", "Auto voice") + '</label>' +
     '</div>' +
     '<div class="mus-res" id="musRes" role="status" aria-live="polite">' +
-      '<div class="mus-aviso">' + tx("Pulsa «Escuchar Winamp» para analizar el audio que está sonando.", "Press “Listen to Winamp” to analyse the audio that is playing.") + '</div>' +
+      '<div class="mus-aviso">' + tx("Pulsa «Analizar» para analizar el audio que está sonando.", "Press “Analyse” to analyse the audio that is playing.") + '</div>' +
     '</div>' +
     '<div class="mus-vid" id="musVideoBox" hidden aria-live="polite"></div>' +
-    '<div class="mus-hist" id="musHist" hidden>' +
-      '<div class="mus-hist-t">' + tx("Historial de canciones identificadas", "History of identified songs") + '</div>' +
-      '<div id="musHistLista"></div>' +
+    '<div class="mus-letra" id="musLetra" hidden aria-label="Letra de la canción en inglés y en castellano">' +
+      '<div class="mus-letra-col" id="musLetraEn"><div class="mus-letra-t">English</div><div class="mus-letra-txt" id="musLetraEnTxt"></div></div>' +
+      '<div class="mus-letra-col" id="musLetraEs"><div class="mus-letra-t">Castellano</div><div class="mus-letra-txt" id="musLetraEsTxt"></div></div>' +
     '</div>';
   globo.after(panel);
   // 24-12-2026 (Carlos): el vídeo relacionado se abre debajo, en la zona gris inferior de la ventana.
@@ -217,10 +270,15 @@ export function mostrarMusicologo(opts = {}) {
   const chkVozAuto = panel.querySelector("#musVozAuto");
   const boxRes = panel.querySelector("#musRes");
   const boxVideo = zonaVideo; // movido al final de la ventana
-  const boxHist = panel.querySelector("#musHist");
-  const listaHist = panel.querySelector("#musHistLista");
+  const selHist = panel.querySelector("#musHistSel");
+  const boxLetra = panel.querySelector("#musLetra");
+  const letraEn = panel.querySelector("#musLetraEnTxt");
+  const letraEs = panel.querySelector("#musLetraEsTxt");
+  let letraGen = 0;
+  const letrasCache = new Map();
 
   let vivo = true;
+  let animoPendiente = ""; // éxito / decepción de la nubecita al acabar la escucha
   let continuo = true;
   let escuchandoAhora = false;
   let ultimaClave = "";
@@ -233,40 +291,205 @@ export function mostrarMusicologo(opts = {}) {
   let pistaVista = "";
   let reintentosManual = 0;
 
-  // ---- Nubecita escuchando (24-12-2026, Carlos): animación graciosa de escucha activa en el personaje Nube ----
+  // ---- Nubecita vectorial (24-12-2026, Carlos): escucha, éxito y decepción en un SVG que escala con el escenario ----
   const cara = ventana.querySelector("#asistCara");
   let fxNube = null;
-  function activarNubeEscuchando() {
-    if (!cara) return;
+  let timerFrases = 0;
+  let timerAnimo = 0;
+  let timerFraseCambio = 0;
+  // Frases bilingües: se alterna castellano ↔ inglés cada ~2,4 s (Carlos: «somos bilingües»).
+  const FRASES = {
+    escucha: ["¿cuál será?", "what's that song?", "afinando el oído…", "tuning in…", "¡me suena mucho!", "I know this one!", "escuchando…", "listening closely…"],
+    exito: ["¡la tengo!", "got it!", "¡bingo!", "nailed it!"],
+    decepcion: ["se me escapó…", "missed it…", "no la pillo…", "couldn't catch it…"],
+  };
+  let indiceFrase = { escucha: 0, exito: 0, decepcion: 0 };
+
+  function notaSvg(x, y, clase, color, doble) {
+    const cabeza = '<ellipse cx="0" cy="0" rx="3.2" ry="2.3" transform="rotate(-20)"/>';
+    const tallo = '<rect x="2.4" y="-14" width="1.4" height="14"/>';
+    const segunda = doble ? '<ellipse cx="9" cy="-2" rx="3.2" ry="2.3" transform="rotate(-20 9 -2)"/><rect x="11.4" y="-16" width="1.4" height="14"/><path d="M2.6 -14 L12.6 -16 L12.6 -12.6 L2.6 -10.6 Z"/>' : '<path d="M3.6 -14 C8 -13 9 -9 6.5 -6 C7.6 -9.5 6 -11.5 3.6 -11.6 Z"/>';
+    return '<g class="nota ' + clase + '" transform="translate(' + x + ' ' + y + ')" fill="' + color + '" stroke="#000" stroke-width=".5">' + cabeza + tallo + segunda + "</g>";
+  }
+  function estrellaSvg(x, y, clase, color) {
+    return '<path class="destello ' + clase + '" transform="translate(' + x + ' ' + y + ')" d="M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z" fill="' + color + '" stroke="#7c5a00" stroke-width=".5"/>';
+  }
+
+  function svgNube() {
+    const ondas = (lado) => {
+      const g = lado === "izq" ? '<g class="ondas" transform="translate(128 62)">' : '<g class="ondas" transform="translate(272 62) scale(-1 1)">';
+      return g +
+        '<path class="onda o1" d="M0 -6 A8 8 0 0 1 0 6" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path class="onda o2" d="M-6 -12 A15 15 0 0 1 -6 12" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path class="onda o3" d="M-12 -19 A23 23 0 0 1 -12 19" fill="none" stroke="#f9a8d4" stroke-width="2.4" stroke-linecap="round"/>' +
+        "</g>";
+    };
+    let eq = '<g class="eq" transform="translate(356 104)"><rect x="-3" y="-24" width="41" height="27" fill="#000" stroke="#334155" stroke-width=".8"/>';
+    for (let i = 0; i < 7; i++) {
+      const x = i * 5;
+      eq += '<g transform="translate(' + x + ' 0)"><rect class="eqb" x="0" y="-21" width="3.4" height="21" fill="url(#musEqGrad)"/></g>';
+    }
+    eq += "</g>";
+    return '<svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' +
+      '<defs><linearGradient id="musEqGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22c55e"/><stop offset=".55" stop-color="#facc15"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs>' +
+      // Nube vectorial propia de Admira (24-12-2026 11:15, Carlos): la nube de digitalavatar.ai se pasea por el escenario
+      // (en pantalla completa aparece a la derecha) y es un iframe cross-origin que no dice dónde está, así que durante
+      // escucha/éxito/decepción se dibuja esta nube en el MISMO SVG que los cascos: siempre encajan, a cualquier tamaño.
+      '<g transform="translate(200 64)"><g class="nube-propia">' +
+        '<g class="nube-cuerpo">' +
+          '<path d="M-44 24 C-62 24 -66 2 -48 -4 C -52 -24 -22 -34 -10 -20 C 0 -38 34 -32 34 -12 C 56 -12 62 18 40 24 Z" fill="#f4f7ee" stroke="#7bbf4a" stroke-width="3.2" stroke-linejoin="round"/>' +
+        "</g>" +
+        '<g class="nube-cara">' +
+          '<ellipse class="ojo" cx="-13" cy="2" rx="2.6" ry="3.4" fill="#333"/><ellipse class="ojo" cx="13" cy="2" rx="2.6" ry="3.4" fill="#333"/>' +
+          '<ellipse cx="-25" cy="10" rx="5.5" ry="3" fill="#f6a6c1" opacity=".9"/><ellipse cx="25" cy="10" rx="5.5" ry="3" fill="#f6a6c1" opacity=".9"/>' +
+          '<path class="boca boca-normal solo-escucha" d="M-7 11 Q0 17 7 11" stroke="#333" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+          '<path class="boca boca-feliz solo-exito" d="M-10 9 Q0 21 10 9 Z" stroke="#333" stroke-width="1.6" fill="#c2415a" stroke-linejoin="round"/>' +
+          '<path class="boca boca-triste solo-decepcion" d="M-7 15 Q0 9 7 15" stroke="#333" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+        "</g>" +
+      "</g></g>" +
+      '<g class="solo-escucha">' +
+        '<g transform="translate(200 30)"><g class="cascos">' +
+          '<path d="M-25 12 V2 C-25 -16 25 -16 25 2 V12" fill="none" stroke="#111" stroke-width="5"/>' +
+          '<path d="M-25 12 V2 C-25 -16 25 -16 25 2 V12" fill="none" stroke="#e5e7eb" stroke-width="2.4"/>' +
+          '<rect x="-31" y="8" width="12" height="17" rx="2" fill="#ef4444" stroke="#111" stroke-width="1.6"/><rect x="-28" y="11" width="3" height="3" fill="#fecaca"/>' +
+          '<rect x="19" y="8" width="12" height="17" rx="2" fill="#ef4444" stroke="#111" stroke-width="1.6"/><rect x="22" y="11" width="3" height="3" fill="#fecaca"/>' +
+        "</g></g>" +
+        ondas("izq") + ondas("der") + eq +
+        notaSvg(36, 96, "n1", "#86efac", false) + notaSvg(84, 104, "n2", "#fde047", true) +
+        notaSvg(318, 70, "n3", "#f9a8d4", false) + notaSvg(262, 104, "n4", "#7dd3fc", true) +
+      "</g>" +
+      '<g class="solo-exito">' +
+        estrellaSvg(140, 30, "d1", "#fde047") + estrellaSvg(262, 26, "d2", "#fef08a") + estrellaSvg(200, 12, "d3", "#facc15") +
+        estrellaSvg(112, 70, "d2", "#fde047") + estrellaSvg(292, 72, "d1", "#fef08a") +
+        '<rect class="confeti c1" x="150" y="8" width="5" height="8" fill="#f472b6"/><rect class="confeti c2" x="244" y="6" width="5" height="8" fill="#38bdf8"/>' +
+        '<rect class="confeti c3" x="176" y="4" width="5" height="8" fill="#4ade80"/><rect class="confeti c4" x="224" y="10" width="5" height="8" fill="#fde047"/>' +
+        '<rect class="confeti c2" x="96" y="12" width="5" height="8" fill="#fb923c"/><rect class="confeti c3" x="304" y="14" width="5" height="8" fill="#a78bfa"/>' +
+        notaSvg(70, 90, "n1", "#fde047", false) + notaSvg(330, 92, "n2", "#fde047", true) +
+      "</g>" +
+      '<g class="solo-decepcion">' +
+        '<g transform="translate(150 14)" opacity=".9"><path d="M0 16 C-7 16 -8 8 0 6 C0 -2 12 -4 15 2 C20 -3 31 0 29 7 C37 7 38 16 30 16 Z" fill="#94a3b8" stroke="#475569" stroke-width="1.2"/></g>' +
+        '<path class="gota g1" d="M160 44 C156 50 156 54 160 54 C164 54 164 50 160 44 Z" fill="#60a5fa"/>' +
+        '<path class="gota g2" d="M172 48 C168 54 168 58 172 58 C176 58 176 54 172 48 Z" fill="#60a5fa"/>' +
+        '<path class="gota g3" d="M150 50 C146 56 146 60 150 60 C154 60 154 56 150 50 Z" fill="#93c5fd"/>' +
+        '<text class="interroga" x="258" y="40" font-family="Tahoma, sans-serif" font-weight="bold" font-size="30" fill="#fde68a" stroke="#000" stroke-width=".8">?</text>' +
+      "</g>" +
+      '<g class="rotulo"><rect class="rotulo-fondo" x="236" y="2" width="120" height="18" rx="3" fill="#ffffe1" stroke="#000" stroke-width=".8" opacity=".92"/>' +
+      '<text class="rotulo-txt" x="296" y="15" text-anchor="middle" font-family="MS Sans Serif, Tahoma, sans-serif" font-weight="bold" font-size="12" fill="#000"></text></g>' +
+    "</svg>";
+  }
+
+  function asegurarFx() {
+    if (!cara) return null;
     if (!fxNube || !fxNube.isConnected) {
       fxNube = cara.querySelector(":scope > .mus-nube-fx");
       if (!fxNube) {
         fxNube = document.createElement("span");
         fxNube.className = "mus-nube-fx";
         fxNube.setAttribute("aria-hidden", "true");
-        fxNube.innerHTML =
-          '<i class="mus-nube-cascos"><svg viewBox="0 0 54 40" shape-rendering="crispEdges" aria-hidden="true">' +
-            '<path d="M6 26 V16 H10 V10 H16 V6 H38 V10 H44 V16 H48 V26" fill="none" stroke="#111" stroke-width="4"/>' +
-            '<path d="M6 26 V16 H10 V10 H16 V6 H38 V10 H44 V16 H48 V26" fill="none" stroke="#e5e7eb" stroke-width="2"/>' +
-            '<rect x="1" y="22" width="11" height="16" fill="#111"/><rect x="3" y="24" width="7" height="12" fill="#ef4444"/><rect x="5" y="26" width="3" height="3" fill="#fecaca"/>' +
-            '<rect x="42" y="22" width="11" height="16" fill="#111"/><rect x="44" y="24" width="7" height="12" fill="#ef4444"/><rect x="46" y="26" width="3" height="3" fill="#fecaca"/>' +
-          '</svg></i>' +
-          '<i class="mus-nube-ondas izq"><b></b><b></b><b></b></i>' +
-          '<i class="mus-nube-ondas der"><b></b><b></b><b></b></i>' +
-          '<i class="mus-nube-eq">' + new Array(7).fill("<b></b>").join("") + '</i>' +
-          '<i class="mus-nube-nota n1">♪</i><i class="mus-nube-nota n2">♫</i><i class="mus-nube-nota n3">♬</i><i class="mus-nube-nota n4">♪</i>' +
-          '<i class="mus-nube-zzz">' + tx("¿cuál será?", "which one?") + '</i>';
+        fxNube.innerHTML = svgNube();
         cara.append(fxNube);
       }
     }
+    return fxNube;
+  }
+
+  function ponerFrase(animo, avanzar) {
+    const fx = fxNube;
+    if (!fx) return;
+    const lista = FRASES[animo];
+    if (avanzar) indiceFrase[animo] = (indiceFrase[animo] + 1) % lista.length;
+    const txt = fx.querySelector(".rotulo-txt");
+    const rot = fx.querySelector(".rotulo");
+    if (!txt || !rot) return;
+    const escribir = () => {
+      txt.textContent = lista[indiceFrase[animo]];
+      // El fondo del rótulo se ajusta al texto.
+      const fondo = fx.querySelector(".rotulo-fondo");
+      const ancho = Math.max(60, lista[indiceFrase[animo]].length * 7.2 + 14);
+      if (fondo) { fondo.setAttribute("width", String(ancho)); fondo.setAttribute("x", String(296 - ancho / 2)); }
+      rot.classList.remove("cambia");
+    };
+    let reducido = false;
+    try { reducido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* noop */ }
+    if (!avanzar || reducido) { escribir(); return; }
+    rot.classList.add("cambia");
+    if (timerFraseCambio) clearTimeout(timerFraseCambio);
+    timerFraseCambio = setTimeout(() => { timerFraseCambio = 0; escribir(); }, 350);
+  }
+
+  function pararFrases() {
+    if (timerFrases) { clearInterval(timerFrases); timerFrases = 0; }
+    if (timerFraseCambio) { clearTimeout(timerFraseCambio); timerFraseCambio = 0; }
+  }
+
+  function limpiarAnimo() {
+    if (timerAnimo) { clearTimeout(timerAnimo); timerAnimo = 0; }
+    if (!cara) return;
+    cara.classList.remove("mus-nube-exito", "mus-nube-decepcion");
+    cara.removeAttribute("data-animo");
+  }
+
+  function quitarFxSiSobra() {
+    if (!cara) return;
+    if (cara.classList.contains("mus-nube-escuchando") || cara.classList.contains("mus-nube-exito") || cara.classList.contains("mus-nube-decepcion")) return;
+    cara.querySelectorAll(":scope > .mus-nube-fx").forEach((f) => f.remove());
+    fxNube = null;
+  }
+
+  function activarNubeEscuchando() {
+    if (!cara) return;
+    limpiarAnimo();
+    pararFrases();
+    asegurarFx();
     cara.classList.add("mus-nube-escuchando");
     cara.setAttribute("data-escuchando", "1");
+    ponerFrase("escucha", false);
+    timerFrases = setInterval(() => {
+      if (!vivo || !cara.classList.contains("mus-nube-escuchando")) { pararFrases(); return; }
+      ponerFrase("escucha", true);
+    }, 2400);
   }
+
   function desactivarNubeEscuchando() {
     if (!cara) return;
+    pararFrases();
     cara.classList.remove("mus-nube-escuchando");
     cara.removeAttribute("data-escuchando");
-    cara.querySelectorAll(":scope > .mus-nube-fx").forEach((f) => f.remove());
+    quitarFxSiSobra();
+  }
+
+  /** Éxito o decepción durante ~3,8 s. */
+  function mostrarAnimo(animo) {
+    if (!vivo || !cara || (animo !== "exito" && animo !== "decepcion")) return;
+    if (cara.classList.contains("mus-nube-escuchando")) return;
+    limpiarAnimo();
+    pararFrases();
+    asegurarFx();
+    cara.classList.add(animo === "exito" ? "mus-nube-exito" : "mus-nube-decepcion");
+    cara.setAttribute("data-animo", animo);
+    ponerFrase(animo, false);
+    timerFrases = setInterval(() => {
+      if (!vivo || cara.getAttribute("data-animo") !== animo) { pararFrases(); return; }
+      ponerFrase(animo, true);
+    }, 1900);
+    timerAnimo = setTimeout(() => {
+      timerAnimo = 0;
+      pararFrases();
+      limpiarAnimo();
+      quitarFxSiSobra();
+    }, 3800);
+  }
+
+  function limpiarNubeTodo() {
+    pararFrases();
+    limpiarAnimo();
+    desactivarNubeEscuchando();
+    if (cara) {
+      cara.querySelectorAll(":scope > .mus-nube-fx").forEach((f) => f.remove());
+      cara.classList.remove("mus-nube-escuchando", "mus-nube-exito", "mus-nube-decepcion");
+      cara.removeAttribute("data-escuchando");
+      cara.removeAttribute("data-animo");
+    }
     fxNube = null;
   }
 
@@ -322,22 +545,83 @@ export function mostrarMusicologo(opts = {}) {
   }
 
   function pintarHistorial() {
-    if (!historialSesion.length) {
-      boxHist.hidden = true;
+    if (!selHist) return;
+    const previo = selHist.value;
+    selHist.replaceChildren();
+    const base = document.createElement("option");
+    base.value = "";
+    base.textContent = "🕘 " + tx("Historial", "History") + " (" + historialSesion.length + ")";
+    selHist.append(base);
+    historialSesion.forEach((h, i) => {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = "♪ " + h.titulo + " — " + h.artista + (h.hora ? " · " + h.hora : "");
+      selHist.append(o);
+    });
+    selHist.value = previo && Number(previo) < historialSesion.length ? previo : "";
+    selHist.disabled = !historialSesion.length;
+  }
+
+  function limpiarLetra() {
+    letraGen++;
+    if (boxLetra) boxLetra.hidden = true;
+    if (letraEn) letraEn.replaceChildren();
+    if (letraEs) letraEs.replaceChildren();
+  }
+
+  function pintarColumnaLetra(destino, texto, oida, aviso) {
+    destino.replaceChildren();
+    if (!texto) {
+      const av = document.createElement("div");
+      av.className = "mus-letra-av";
+      av.textContent = aviso;
+      destino.append(av);
       return;
     }
-    boxHist.hidden = false;
-    listaHist.replaceChildren();
-    for (const h of historialSesion) {
-      const row = document.createElement("div");
-      row.className = "mus-hist-item";
-      const b = document.createElement("b");
-      b.textContent = "♪ " + h.titulo + " — " + h.artista;
-      const sp = document.createElement("span");
-      sp.textContent = h.hora;
-      row.append(b, sp);
-      listaHist.append(row);
+    // Destaca la estrofa oída si aparece en esta columna.
+    const frag = String(oida || "").trim();
+    const idx = frag.length >= 12 ? texto.toLowerCase().indexOf(frag.toLowerCase().slice(0, 40)) : -1;
+    if (idx >= 0) {
+      const largo = Math.min(frag.length, texto.length - idx);
+      destino.append(document.createTextNode(texto.slice(0, idx)));
+      const m = document.createElement("mark");
+      m.textContent = texto.slice(idx, idx + largo);
+      destino.append(m, document.createTextNode(texto.slice(idx + largo)));
+    } else {
+      destino.textContent = texto;
     }
+  }
+
+  async function mostrarLetra(res) {
+    if (!boxLetra || !res || !res.ok || !res.titulo) { limpiarLetra(); return; }
+    const gen = ++letraGen;
+    boxLetra.hidden = false;
+    const clave = (res.titulo + "|" + (res.artista || "")).toLowerCase();
+    const pendiente = tx("Buscando la letra…", "Looking for the lyrics…");
+    pintarColumnaLetra(letraEn, "", "", pendiente);
+    pintarColumnaLetra(letraEs, "", "", "Buscando la letra…");
+    let d = letrasCache.get(clave);
+    if (!d) {
+      try {
+        const r = await fetch("/api/musicologo/letra", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ titulo: res.titulo, artista: res.artista || "" }),
+          signal: AbortSignal.timeout(35000),
+        });
+        d = await r.json().catch(() => null);
+        if (d && d.ok) letrasCache.set(clave, d);
+      } catch { d = null; }
+    }
+    if (!vivo || gen !== letraGen) return;
+    if (!d || !d.ok) {
+      pintarColumnaLetra(letraEn, "", "", "No lyrics found for this song.");
+      pintarColumnaLetra(letraEs, "", "", "No se ha encontrado la letra de esta canción.");
+      return;
+    }
+    pintarColumnaLetra(letraEn, d.ingles, d.idiomaOriginal === "en" ? res.letra : "", "Translation not available right now.");
+    pintarColumnaLetra(letraEs, d.castellano, d.idiomaOriginal === "es" ? res.letra : "", "Traducción no disponible ahora mismo.");
   }
 
   function limpiarVideo() {
@@ -666,7 +950,9 @@ export function mostrarMusicologo(opts = {}) {
       bridge.setGlobo(frase + (res.apunte ? " (" + res.apunte + ")" : ""));
     }
     historialSesion = actualizarHistorial(historialSesion, res);
+    if (historialSesion.length && historialSesion[0].clave === res.clave) historialSesion[0].res = { ...res };
     pintarHistorial();
+    void mostrarLetra(res);
 
     if (anunciarSiAuto && chkVozAuto.checked && frase) {
       hablarMasculino(frase, lang);
@@ -895,6 +1181,7 @@ export function mostrarMusicologo(opts = {}) {
           const cambio = porCapitulo.clave !== ultimaClave;
           ultimaClave = porCapitulo.clave;
           if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== porCapitulo.clave) pintarResultado(porCapitulo, cambio);
+          if (cambio) animoPendiente = "exito";
           else setBadge("Identificada", "ok");
           proximaEscucha = Date.now() + 5000;
           return;
@@ -905,6 +1192,7 @@ export function mostrarMusicologo(opts = {}) {
     const real = res.ok && !(reconocimientoExterno && reconocimientoExterno.ok) && (!!mix || !desdeContinuo || continuo);
     if (!real) {
       const cambio = res.ok && res.clave !== ultimaClave;
+      animoPendiente = res.ok ? (cambio || !desdeContinuo ? "exito" : "") : "decepcion";
       if (res.ok) ultimaClave = res.clave;
       pintarResultado(res, !desdeContinuo || cambio);
       escuchandoAhora = false;
@@ -931,8 +1219,11 @@ export function mostrarMusicologo(opts = {}) {
       const cambio = oido.clave !== ultimaClave;
       ultimaClave = oido.clave;
       pintarResultado(oido, cambio);
+      if (cambio || !desdeContinuo) animoPendiente = "exito";
       proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
     } else {
+      // Decepción solo si aún no hay canción identificada (no tapar un acierto anterior en modo Continua).
+      if (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura") animoPendiente = "decepcion";
       proximaEscucha = Date.now() + MS_REINTENTO;
       if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
         if (mix) pintarEscuchando(oido.mensaje, mix);
@@ -955,16 +1246,52 @@ export function mostrarMusicologo(opts = {}) {
       escuchandoAhora = false;
       btnEscuchar.disabled = false;
       desactivarNubeEscuchando();
+      if (animoPendiente && vivo) mostrarAnimo(animoPendiente);
+      animoPendiente = "";
     }
   }
 
-  btnEscuchar.addEventListener("click", () => { void escucharAhora(false); });
+  // 24-12-2026 (Carlos): «Escuchar Winamp» pasa a «Analizar» y al pulsarlo se limpia la canción anterior analizada.
+  function limpiarAnalisisAnterior() {
+    ultimoResultado = null;
+    ultimaClave = "";
+    limpiarVideo();
+    btnVerVideo.disabled = true;
+    btnAnunciar.disabled = true;
+    btnVerVideo.classList.remove("activo");
+    boxRes.replaceChildren();
+    const av = document.createElement("div");
+    av.className = "mus-aviso";
+    av.textContent = tx("Analizando lo que suena…", "Analysing what is playing…");
+    boxRes.append(av);
+    if (bridge && typeof bridge.setGlobo === "function") bridge.setGlobo(tx("Analizando lo que suena…", "Analysing what is playing…"));
+    limpiarNubeTodo();
+    limpiarLetra();
+    if (selHist) selHist.value = "";
+  }
+  btnEscuchar.title = tx("Analizar lo que suena ahora (limpia la canción anterior)", "Analyse what is playing now (clears the previous song)");
+  btnEscuchar.addEventListener("click", () => {
+    if (!vivo || escuchandoAhora) return;
+    limpiarAnalisisAnterior();
+    void escucharAhora(false);
+  });
   btnVerVideo.addEventListener("click", () => { void buscarYMostrarVideo(); });
   btnContinuo.addEventListener("click", () => {
     continuo = !continuo;
     btnContinuo.classList.toggle("activo", continuo);
     btnContinuo.setAttribute("aria-pressed", continuo ? "true" : "false");
   });
+  // Historial a la derecha de «Anunciar»: elegir una canción vuelve a mostrarla con su vídeo y su letra.
+  if (selHist) selHist.addEventListener("change", () => {
+    const i = Number(selHist.value);
+    const h = selHist.value === "" ? null : historialSesion[i];
+    if (!h) return;
+    const res = h.res || { ok: true, titulo: h.titulo, artista: h.artista, fuente: h.fuente, clave: h.clave, duracion: h.duracion || 0, transcurrido: 0 };
+    pintarResultado({ ...res }, false);
+    selHist.value = String(historialSesion.findIndex((x) => x.clave === h.clave));
+  });
+  pintarHistorial();
+
   btnAnunciar.addEventListener("click", () => {
     if (!ultimoResultado || !ultimoResultado.ok) return;
     const lang = bridge ? bridge.getLang() : "es";
@@ -998,7 +1325,7 @@ export function mostrarMusicologo(opts = {}) {
   pintarHistorial();
   limpieza = () => {
     vivo = false;
-    desactivarNubeEscuchando();
+    limpiarNubeTodo();
     impGen++;
     if (rafId) cancelAnimationFrame(rafId);
     if (timerEscucha) clearTimeout(timerEscucha);

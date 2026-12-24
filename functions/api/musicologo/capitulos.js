@@ -11,6 +11,7 @@ import { verificar, leerCookie } from "../../_puerta.js";
 import { vigente as vigenteDispositivo } from "../../_dispositivos.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
 import { idYoutubeDe, idStockDe, capitulosDeYoutube, capituloEn, capitulosRespaldo } from "../../../win95-musicologo-capitulos-lib.mjs";
+import { entornoCapitulos, normalizarCapitulos } from "../../../win95-musicologo-sync-lib.mjs";
 
 const STOCK_INDEX = "https://stock.admira.store/stock/index.json";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
@@ -93,7 +94,14 @@ export async function onRequestPost({ request, env }) {
     if (capitulos.length < 2) return json({ ok: false, motivo: "sin-capitulos", video });
     const c = capituloEn(capitulos, posicion);
     if (!c || !c.titulo) return json({ ok: false, motivo: "fuera", video });
-    return json({ ok: true, fuente: "capitulos", origen: fuente, video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, inicioSeg: c.inicio, finSeg: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined });
+    // 24-12-2026 (Carlos): «se ha empezado a ver el video de Madonna y todavía sonaba fight the power». El capítulo teórico
+    // puede ir desfasado respecto al MP3 de Winamp: se devuelve también el entorno (anterior, siguiente, distancia a la
+    // frontera) y la lista completa para que el cliente ajuste con el desfase calibrado por el audio real y verifique.
+    const env0 = entornoCapitulos(capitulos, posicion);
+    const vecino = (v) => (v ? { indice: v.indice, titulo: v.titulo, artista: v.artista, pelicula: v.pelicula, inicioSeg: v.inicioSeg, finSeg: v.finSeg } : null);
+    return json({ ok: true, fuente: "capitulos", origen: fuente, video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined,
+      anterior: vecino(env0 && env0.anterior), siguiente: vecino(env0 && env0.siguiente), distFronteraSeg: env0 ? env0.distFronteraSeg : null,
+      capitulos: normalizarCapitulos(capitulos).map((x) => ({ inicio: x.inicio, titulo: x.titulo, artista: x.artista, pelicula: x.pelicula })) });
   } catch (e) {
     return json({ ok: false, motivo: "error", detalle: String((e && e.message) || e).slice(0, 80) });
   }

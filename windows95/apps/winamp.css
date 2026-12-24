@@ -53,7 +53,10 @@
 #amp.shade>.skin-body,#amp.shade #ampName{display:none}
 #amp.shade #ampShadeLcd{display:block}
 #amp.shade>.grip{display:none}
-#plw>#plist{left:10px;top:18px;right:16px;bottom:23px;height:auto!important;overflow:hidden}
+/* Índice de canciones (24-12-2026): la lista queda siempre acotada entre la barra de título y el pie (+ AÑADIR …),
+   aunque layoutPlaylistWin ponga bottom:auto o alguien fije height sin !important: nunca crece con las canciones desplegadas. */
+#plw>#plist{left:10px;top:18px;right:16px;bottom:23px!important;height:auto!important;max-height:calc(100% - 41px);min-height:0;overflow:hidden;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:none}
+#plw>#plist::-webkit-scrollbar{display:none}
 #plw>.plsb{top:18px;right:9px;left:auto;width:7px;bottom:23px;height:auto!important}
 #plw>.pl-tools{position:absolute;left:10px;right:10px;bottom:7px;top:auto;height:13px;display:flex;align-items:center;gap:2px}
 #plw>.pl-tools .sk{position:relative;left:auto;top:auto;flex:none}

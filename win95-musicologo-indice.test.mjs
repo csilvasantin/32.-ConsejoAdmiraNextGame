@@ -289,11 +289,14 @@ test("navegador: Winamp muestra el recopilatorio plegado con ▸ N, al pulsar de
   assert.equal(await page.evaluate(() => document.querySelectorAll("#plist > .prow")[0].querySelector(".ix").textContent.trim()), "▾ 45");
 
   if (process.env.IDX_CAPTURA) {
-    await page.evaluate(() => { const plw = document.querySelector("#plw"); plw.style.left = "40px"; plw.style.top = "60px"; plw.style.width = "420px"; plw.style.height = "520px"; const l = document.querySelector("#plist"); l.style.width = "390px"; l.style.height = "470px"; const f = Array.from(document.querySelectorAll("#plist .prow-idx")).find((e) => /If You Leave/.test(e.textContent)); if (f) f.scrollIntoView({ block: "center" }); });
-    await page.waitForTimeout(300);
-    await page.evaluate(() => { const plw = document.querySelector("#plw"); plw.style.zIndex = "99999"; for (const id of ["#amp", "#eqw"]) { const e = document.querySelector(id); if (e) { e.style.left = "520px"; e.style.top = id === "#amp" ? "60px" : "180px"; e.style.zIndex = "99998"; } } const f = Array.from(document.querySelectorAll("#plist .prow-idx")).find((e) => /If You Leave/.test(e.textContent)); if (f) f.scrollIntoView({ block: "center" }); });
-    await page.waitForTimeout(300);
+    // Captura a tamaño normal de la lista de Winamp (275×150): 80 desplegado con scroll interno limpio y, bajando al final,
+    // el 90 plegado debajo con «▸ 3», sin desbordar el pie ni la barra de tareas.
+    await page.evaluate(() => { const plw = document.querySelector("#plw"); plw.style.left = "182px"; plw.style.top = "248px"; plw.style.width = "275px"; plw.style.height = "150px"; const l = document.querySelector("#plist"); l.style.removeProperty("height"); l.style.removeProperty("width"); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const l = document.querySelector("#plist"); l.scrollTop = l.scrollHeight; });
+    await page.waitForTimeout(400);
     await page.screenshot({ path: process.env.IDX_CAPTURA });
+    await page.evaluate(() => { document.querySelector("#plist").scrollTop = 0; });
   }
 
   // Elegir «If You Leave»: carga el recopilatorio y salta a 6565 s.
@@ -311,6 +314,56 @@ test("navegador: Winamp muestra el recopilatorio plegado con ▸ N, al pulsar de
 
   const cursor = await page.evaluate(() => getComputedStyle(document.querySelector("#plist > .prow")).cursor);
   assert.notEqual(cursor, "none", "el cursor nunca se oculta");
+});
+
+test("navegador: con las 45 canciones desplegadas la lista de Winamp queda acotada con scroll interno y no invade el pie ni sale de la ventana", async (t) => {
+  const env = await abrir(t); if (!env) return;
+  const { page, estado } = env;
+  await prepararWinamp(page, estado);
+  // Tamaño normal de la lista de Winamp (275×150), sin agrandarla.
+  await page.evaluate(() => { const plw = document.querySelector("#plw"); plw.style.left = "182px"; plw.style.top = "248px"; plw.style.width = "275px"; plw.style.height = "150px"; const l = document.querySelector("#plist"); l.style.removeProperty("height"); l.style.removeProperty("width"); });
+  await page.evaluate(() => document.querySelectorAll("#plist > .prow")[0].querySelector(".ix").click());
+  await page.waitForFunction(() => document.querySelectorAll("#plist .prow-idx").length === 45);
+  await page.waitForTimeout(400);
+  const medir = () => page.evaluate(() => {
+    const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const l = document.querySelector("#plist"), plw = document.querySelector("#plw"), tools = plw.querySelector(".pl-tools");
+    const cs = getComputedStyle(l);
+    const lista = R(l);
+    const subs = Array.from(l.querySelectorAll(".prow-idx"));
+    // Filas cuyo rectángulo real cae por debajo del contenedor: deben estar recortadas (no pintadas ni clicables).
+    const fuera = subs.filter((e) => R(e).t >= lista.b - 0.5);
+    const pintadasFuera = fuera.filter((e) => { const r = R(e); const x = (r.l + r.r) / 2, y = (r.t + r.b) / 2; const h = document.elementFromPoint(x, y); return h && (h === e || e.contains(h)); });
+    const pie = R(tools);
+    const enPie = document.elementFromPoint((pie.l + pie.r) / 2, (pie.t + pie.b) / 2);
+    const bajoVentana = document.elementFromPoint((lista.l + lista.r) / 2, R(plw).b + 6);
+    return {
+      lista, plw: R(plw), pie, overflowY: cs.overflowY, scrollH: l.scrollHeight, clientH: l.clientHeight,
+      nSubs: subs.length, fuera: fuera.length, pintadasFuera: pintadasFuera.length,
+      pieVisible: !!(enPie && (enPie === tools || tools.contains(enPie))),
+      bajoVentanaEsLista: !!(bajoVentana && (bajoVentana === l || l.contains(bajoVentana) || bajoVentana === plw)),
+    };
+  });
+  for (const donde of ["arriba", "abajo"]) {
+    if (donde === "abajo") { await page.evaluate(() => { const l = document.querySelector("#plist"); l.scrollTop = l.scrollHeight; }); await page.waitForTimeout(200); }
+    const m = await medir();
+    assert.equal(m.nSubs, 45, "las 45 canciones están desplegadas");
+    assert.match(m.overflowY, /auto|scroll/, "la lista tiene scroll interno (" + donde + ")");
+    assert.ok(m.scrollH > m.clientH + 20, "el contenido desplegado es más alto que el contenedor: hay scroll (" + donde + ")");
+    assert.ok(m.lista.b <= m.pie.t + 1, "la lista no invade el pie + AÑADIR - QUITAR SEL VARIOS (" + donde + "): " + JSON.stringify([m.lista.b, m.pie.t]));
+    assert.ok(m.lista.b <= m.plw.b + 0.5 && m.lista.t >= m.plw.t - 0.5, "la lista no sale de la ventana de Winamp (" + donde + ")");
+    assert.ok(m.pie.b <= m.plw.b + 0.5, "el pie queda dentro de la ventana (" + donde + ")");
+    assert.ok(m.pieVisible, "el pie sigue visible y no queda tapado por las filas (" + donde + ")");
+    if (donde === "arriba") assert.ok(m.fuera > 0, "hay filas desplegadas por debajo del contenedor");
+    assert.equal(m.pintadasFuera, 0, "ninguna fila desplegada se pinta fuera del contenedor con scroll (" + donde + ")");
+    assert.equal(m.bajoVentanaEsLista, false, "nada de la lista se pinta por debajo de la ventana de Winamp (" + donde + ")");
+  }
+  // Aunque alguien fije la altura de la lista sin !important (como hacía la captura anterior), sigue acotada.
+  await page.evaluate(() => { const l = document.querySelector("#plist"); l.style.height = "470px"; l.scrollTop = 0; });
+  await page.waitForTimeout(200);
+  const f = await medir();
+  assert.ok(f.lista.b <= f.pie.t + 1 && f.lista.b <= f.plw.b + 0.5, "height inline sin !important no hace crecer la lista: " + JSON.stringify([f.lista.b, f.pie.t, f.plw.b]));
+  assert.equal(f.pintadasFuera, 0);
 });
 
 test("navegador: cero re-análisis cuando el segundo de Winamp ya está indexado", async (t) => {

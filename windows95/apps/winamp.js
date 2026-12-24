@@ -825,7 +825,7 @@ function layoutPlaylistWin(el){
   var pad=10, footer=23, sbw=7, gap=9, btnH=13, bottom=7;
   w=Math.max(w,275); h=Math.max(h,140);
   var listH=Math.max(24,h-footer-18), listW=Math.max(40,w-pad-gap-sbw), listRight=gap+sbw;
-  if(list){ list.style.left=pad+'px'; list.style.top='18px'; list.style.right=listRight+'px'; list.style.bottom='auto'; list.style.width=listW+'px'; list.style.setProperty('height',listH+'px','important'); list.style.overflow='hidden'; list.style.fontSize=Math.min(14,Math.max(9,Math.round(9*(w/275))))+'px'; }
+  if(list){ list.style.left=pad+'px'; list.style.top='18px'; list.style.right=listRight+'px'; list.style.bottom='23px'; list.style.width=listW+'px'; list.style.setProperty('height',listH+'px','important'); list.style.overflow='hidden'; list.style.overflowY='auto'; list.style.fontSize=Math.min(14,Math.max(9,Math.round(9*(w/275))))+'px'; }
   if(sb){ sb.style.left=(w-gap-sbw)+'px'; sb.style.top='18px'; sb.style.right='auto'; sb.style.bottom='auto'; sb.style.width=sbw+'px'; sb.style.setProperty('height',listH+'px','important'); }
   if(typeof plSyncThumb==='function') plSyncThumb();
   if(tools){ tools.style.left=pad+'px'; tools.style.right=pad+'px'; tools.style.bottom=bottom+'px'; tools.style.height=btnH+'px'; }

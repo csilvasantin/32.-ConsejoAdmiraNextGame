@@ -43,7 +43,8 @@ export function idiomaLetra(texto) {
   return a > b ? "es" : "en";
 }
 
-async function letraLrclib(titulo, artista, f) {
+/** Busca en lrclib y elige la mejor coincidencia (título exacto si lo hay) que tenga letra. */
+async function buscarLrclib(titulo, artista, f) {
   const probar = async (params) => {
     try {
       const r = await f("https://lrclib.net/api/search?" + new URLSearchParams(params), { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8000) });
@@ -53,12 +54,68 @@ async function letraLrclib(titulo, artista, f) {
     } catch { return []; }
   };
   let lista = await probar(artista ? { track_name: titulo, artist_name: artista } : { track_name: titulo });
-  if (!lista.some((x) => x && x.plainLyrics)) lista = await probar({ q: (artista ? artista + " " : "") + titulo });
+  const tiene = (x) => x && !x.instrumental && (x.plainLyrics || x.syncedLyrics);
+  if (!lista.some(tiene)) lista = await probar({ q: (artista ? artista + " " : "") + titulo });
   const norm = (s) => String(s || "").toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  const conLetra = lista.filter((x) => x && x.plainLyrics && !x.instrumental);
-  const exacta = conLetra.find((x) => norm(x.trackName) === norm(titulo));
-  const elegida = exacta || conLetra[0];
-  return elegida ? String(elegida.plainLyrics).replace(/\r/g, "").trim() : "";
+  const conLetra = lista.filter(tiene);
+  const exactas = conLetra.filter((x) => norm(x.trackName) === norm(titulo));
+  // Para el karaoke preferimos una coincidencia exacta con tiempos (syncedLyrics) si existe.
+  const elegida = exactas.find((x) => x.syncedLyrics) || exactas[0] || conLetra.find((x) => x.syncedLyrics) || conLetra[0];
+  return elegida || null;
+}
+
+async function letraLrclib(titulo, artista, f) {
+  const elegida = await buscarLrclib(titulo, artista, f);
+  return elegida && elegida.plainLyrics ? String(elegida.plainLyrics).replace(/\r/g, "").trim() : "";
+}
+
+/**
+ * Parsea LRC (`[mm:ss.xx] verso`) → [{ seg, texto }] ordenado por tiempo.
+ * Admite varias marcas por línea (`[00:12.00][01:30.00] estribillo`) y descarta metadatos ([ar:], [ti:]…).
+ */
+export function parsearLrc(lrc) {
+  const salida = [];
+  for (const bruta of String(lrc || "").replace(/\r/g, "").split("\n")) {
+    const marcas = [];
+    let resto = bruta;
+    const re = /^\s*\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/;
+    let m;
+    while ((m = re.exec(resto))) {
+      const frac = m[3] ? Number("0." + m[3]) : 0;
+      marcas.push(Number(m[1]) * 60 + Number(m[2]) + frac);
+      resto = resto.slice(m[0].length);
+    }
+    if (!marcas.length) continue;
+    const texto = resto.trim();
+    for (const seg of marcas) salida.push({ seg: Math.round(seg * 100) / 100, texto });
+  }
+  salida.sort((a, b) => a.seg - b.seg);
+  return salida;
+}
+
+/**
+ * Alinea 1-a-1 la traducción con las líneas originales. Si la traducción trae distinto número de líneas,
+ * reparte sus líneas no vacías proporcionalmente para que cada verso original tenga su pareja.
+ */
+export function alinearTraduccion(originales, traduccion) {
+  const n = originales.length;
+  if (!n) return [];
+  const t = String(traduccion || "").replace(/\r/g, "").split("\n");
+  if (!String(traduccion || "").trim()) return new Array(n).fill("");
+  if (t.length === n) return t.map((x) => x.trim());
+  const oSinVacias = originales.map((x, i) => (String(x).trim() ? i : -1)).filter((i) => i >= 0);
+  const tSinVacias = t.map((x) => x.trim()).filter(Boolean);
+  const salida = new Array(n).fill("");
+  if (tSinVacias.length === oSinVacias.length) {
+    oSinVacias.forEach((i, k) => { salida[i] = tSinVacias[k]; });
+    return salida;
+  }
+  // Último recurso: proporción por posición.
+  for (let k = 0; k < tSinVacias.length; k++) {
+    const i = Math.min(n - 1, Math.floor((k * n) / tSinVacias.length));
+    salida[i] = salida[i] ? salida[i] + " " + tSinVacias[k] : tSinVacias[k];
+  }
+  return salida;
 }
 
 async function traducir(texto, destino, env, f) {
@@ -86,14 +143,30 @@ export async function letraBilingue({ titulo, artista, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   const clave = (titulo + "|" + artista).toLowerCase();
   if (cache.has(clave)) return cache.get(clave);
-  const original = await letraLrclib(titulo, artista, f);
+  const elegida = await buscarLrclib(titulo, artista, f);
+  if (!elegida) return { ok: false, motivo: "sin-letra" };
+  // Karaoke (24-12-2026, Carlos): si lrclib trae tiempos (syncedLyrics) se usan esos versos con su segundo;
+  // si no, las líneas de plainLyrics sin tiempo (el cliente estima el avance por el progreso de la canción).
+  const sincro = parsearLrc(elegida.syncedLyrics).filter((l) => l.texto);
+  const usaSincro = sincro.length >= 2;
+  const lineasOrig = usaSincro
+    ? sincro.map((l) => l.texto)
+    : String(elegida.plainLyrics || "").replace(/\r/g, "").trim().split("\n").map((x) => x.trim());
+  const original = usaSincro ? lineasOrig.join("\n") : String(elegida.plainLyrics || "").replace(/\r/g, "").trim();
   if (!original) return { ok: false, motivo: "sin-letra" };
   const idioma = idiomaLetra(original);
   let traduccion = "";
   try { traduccion = await traducir(original, idioma === "es" ? "en" : "es", env, f); } catch { traduccion = ""; }
+  const trad = alinearTraduccion(lineasOrig, traduccion);
+  const lineas = lineasOrig.map((texto, i) => {
+    const seg = usaSincro ? sincro[i].seg : null;
+    return idioma === "es" ? { seg, en: trad[i] || "", es: texto } : { seg, en: texto, es: trad[i] || "" };
+  });
   const salida = idioma === "es"
     ? { ok: true, idiomaOriginal: "es", ingles: traduccion, castellano: original }
     : { ok: true, idiomaOriginal: "en", ingles: original, castellano: traduccion };
+  salida.sincronizada = usaSincro;
+  salida.lineas = lineas;
   if (traduccion) cache.set(clave, salida);
   return salida;
 }

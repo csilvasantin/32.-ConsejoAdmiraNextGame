@@ -43,7 +43,182 @@ function bloques(body) {
   if (globo) lista.push({ tipo: "globo", el: globo });
   if (panel) lista.push({ tipo: "panel", el: panel });
   if (cara) lista.push({ tipo: "cara", el: cara });
-  return lista;
+  // Subventanas cerradas con su cruz (24-12-2026): no cuentan para separadores ni alturas.
+  return lista.filter((b) => !cerrado(b.tipo));
+}
+
+// ---- Subventanas cerrables con la cruz típica de Win95 (24-12-2026, Carlos:
+// «las 4 subventanas del asistente se tienen que poder no solo resizar sino también cerrar con la tipica cruz») ----
+const SUBVENTANAS = [
+  { tipo: "globo", nombre: "Globo", en: "Bubble" },
+  { tipo: "panel", nombre: "Musicólogo", en: "Panel" },
+  { tipo: "cara", nombre: "Nube", en: "Cloud" },
+  { tipo: "inferior", nombre: "Demos/Vídeo", en: "Demos/Video" },
+];
+const IDS_INFERIOR = ["asistDemos", "asistIot", "musVideoBox"];
+let cerrados = new Set();
+
+function cerrado(tipo) { return cerrados.has(tipo); }
+
+function enIngles() {
+  try { return /^en/i.test(new URL(location.href).searchParams.get("lang") || localStorage.getItem("admira-idioma") || document.documentElement.lang || "es"); } catch { return false; }
+}
+
+function elementosDe(body, tipo) {
+  const hijos = Array.from(body.children);
+  if (tipo === "globo") return hijos.filter((e) => e.id === "asistGlobo");
+  if (tipo === "panel") return hijos.filter((e) => e.id === "asistMusicologo" || e.id === "asistTaller");
+  if (tipo === "cara") return hijos.filter((e) => e.id === "asistCara");
+  if (tipo === "inferior") return hijos.filter((e) => IDS_INFERIOR.includes(e.id));
+  return [];
+}
+
+function existe(body, tipo) {
+  if (tipo === "inferior") return elementosDe(body, tipo).length > 0;
+  const els = elementosDe(body, tipo);
+  if (tipo === "panel") return els.some((e) => !e.hidden);
+  return els.length > 0;
+}
+
+function nombreDe(body, tipo) {
+  const en = enIngles();
+  if (tipo === "panel") {
+    const t = elementosDe(body, "panel").find((e) => !e.hidden);
+    if (t && t.id === "asistTaller") return en ? "Workshop" : "Taller";
+    if (t) return en ? "Musicologist" : "Musicólogo";
+    return en ? "Panel" : "Panel";
+  }
+  const s = SUBVENTANAS.find((x) => x.tipo === tipo);
+  return en ? s.en : s.nombre;
+}
+
+function guardarCerrados() {
+  alturas.cerrados = Array.from(cerrados);
+  guardar();
+}
+
+export function cerrarSubventana(tipo) {
+  if (!SUBVENTANAS.some((x) => x.tipo === tipo)) return;
+  cerrados.add(tipo);
+  guardarCerrados();
+  colocarSplitters();
+}
+
+export function abrirSubventana(tipo) {
+  if (tipo === "todas") cerrados.clear();
+  else cerrados.delete(tipo);
+  guardarCerrados();
+  colocarSplitters();
+}
+
+export function subventanasCerradas() { return Array.from(cerrados); }
+
+function crearCruz(tipo) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "asist-cerrar-sub x";
+  b.dataset.sub = tipo;
+  b.textContent = "×";
+  const poner = () => {
+    const body = cuerpo();
+    const n = body ? nombreDe(body, tipo) : tipo;
+    const t = enIngles() ? "Close " + n : "Cerrar " + n;
+    b.title = t;
+    b.setAttribute("aria-label", t);
+  };
+  poner();
+  for (const ev of ["pointerdown", "mousedown", "dblclick"]) b.addEventListener(ev, (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    cerrarSubventana(tipo);
+  });
+  return b;
+}
+
+function barraRestaurar(body) {
+  let barra = body.querySelector(":scope > .asist-restaurar");
+  if (!barra) {
+    barra = document.createElement("div");
+    barra.className = "asist-restaurar";
+    barra.setAttribute("role", "toolbar");
+    barra.setAttribute("aria-label", "Subventanas cerradas del asistente");
+    body.prepend(barra);
+  } else if (body.firstElementChild !== barra) {
+    body.prepend(barra);
+  }
+  return barra;
+}
+
+function aplicarCierres(body) {
+  // Solo cuentan las subventanas que existen ahora (p. ej. el panel solo existe con El Musicólogo o un taller).
+  const existentes = SUBVENTANAS.filter((s) => existe(body, s.tipo)).map((s) => s.tipo);
+  for (const s of SUBVENTANAS) {
+    for (const el of elementosDe(body, s.tipo)) {
+      const c = cerrados.has(s.tipo);
+      if (c && !el.classList.contains("asist-sub-cerrada")) el.classList.add("asist-sub-cerrada");
+      if (!c && el.classList.contains("asist-sub-cerrada")) el.classList.remove("asist-sub-cerrada");
+      if (getComputedStyle(el).position === "static" && !el.dataset.posRelSub) { el.style.position = "relative"; el.dataset.posRelSub = "1"; }
+      let cruz = el.querySelector(".asist-cerrar-sub");
+      const anfitrion = s.tipo !== "inferior" || el.id === "asistDemos" || (!body.querySelector(":scope > #asistDemos") && el === elementosDe(body, "inferior")[0]);
+      if (!anfitrion) { if (cruz) cruz.remove(); continue; }
+      if (s.tipo === "panel") {
+        // La cruz vive en la cabecera del panel, a la derecha de la insignia de estado.
+        const hd = el.querySelector(":scope > .mus-hd, :scope > [class$='-hd'], :scope > header") || el.firstElementChild;
+        if (!cruz && hd && hd !== el) { cruz = crearCruz(s.tipo); hd.append(cruz); }
+        else if (!cruz) { cruz = crearCruz(s.tipo); el.append(cruz); }
+        if (cruz && hd && cruz.parentElement !== hd && hd !== el) hd.append(cruz);
+      } else if (!cruz) { cruz = crearCruz(s.tipo); el.append(cruz); }
+    }
+  }
+  const cerradasVisibles = existentes.filter((t) => cerrados.has(t));
+  const barra = body.querySelector(":scope > .asist-restaurar");
+  if (!cerradasVisibles.length) {
+    if (barra) barra.remove();
+  } else {
+    const b = barraRestaurar(body);
+    const en = enIngles();
+    const firma = cerradasVisibles.join("|") + "|" + existentes.map((t) => nombreDe(body, t)).join("|") + (en ? "|en" : "|es");
+    if (b.dataset.firma !== firma) {
+      b.dataset.firma = firma;
+      b.replaceChildren();
+      const rot = document.createElement("span");
+      rot.className = "asist-restaurar-t";
+      rot.textContent = en ? "Closed:" : "Cerradas:";
+      b.append(rot);
+      for (const t of cerradasVisibles) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn asist-reabrir";
+        btn.dataset.sub = t;
+        btn.textContent = "+ " + nombreDe(body, t);
+        btn.title = (en ? "Reopen " : "Volver a abrir ") + nombreDe(body, t);
+        btn.addEventListener("click", (e) => { e.stopPropagation(); abrirSubventana(t); });
+        b.append(btn);
+      }
+      if (cerradasVisibles.length > 1) {
+        const todas = document.createElement("button");
+        todas.type = "button";
+        todas.className = "btn asist-reabrir-todas";
+        todas.textContent = en ? "Restore all" : "Restaurar todas";
+        todas.title = en ? "Reopen all closed subwindows" : "Volver a abrir todas las subventanas cerradas";
+        todas.addEventListener("click", (e) => { e.stopPropagation(); abrirSubventana("todas"); });
+        b.append(todas);
+      }
+    }
+  }
+  // Reparto del espacio vertical: el último bloque grande abierto crece.
+  const abiertas = existentes.filter((t) => !cerrados.has(t));
+  let crece = "";
+  if (cerradasVisibles.length) {
+    const video = body.querySelector(":scope > #musVideoBox");
+    if (abiertas.includes("inferior") && video && !video.hidden) crece = "inferior";
+    else if (abiertas.includes("cara")) crece = "cara";
+    else if (abiertas.includes("panel")) crece = "panel";
+    else if (abiertas.includes("globo")) crece = "globo";
+    else if (abiertas.includes("inferior")) crece = "inferior";
+  }
+  if (crece) body.dataset.crece = crece; else delete body.dataset.crece;
 }
 
 function aplicar(b) {
@@ -130,6 +305,31 @@ function estilo() {
     "#asistf .body:has(> [data-alto-fijo]):not(:has(> #musVideoBox:not([hidden]))) > #asistCara:not([data-alto-fijo]){flex:1 1 auto;height:auto}",
     "#asistf .body > #musVideoBox:not([hidden]){flex:1 1 auto;min-height:48px}",
     "#asistf.teatro .asist-split{display:none}",
+    /* Cruces de cierre de cada subventana y barra para reabrirlas (24-12-2026). */
+    "#asistf .asist-sub-cerrada{display:none !important}",
+    "#asistf .asist-cerrar-sub{position:absolute;right:3px;top:3px;z-index:6;width:16px;height:14px;margin:0;padding:0;border:0;background:#c0c0c0;color:#000;font:bold 11px/13px Arial,sans-serif;text-align:center;cursor:pointer;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf}",
+    "#asistf .asist-cerrar-sub:active{box-shadow:inset -1px -1px #fff,inset 1px 1px #000,inset -2px -2px #dfdfdf,inset 2px 2px #808080}",
+    "#asistf .asist-cerrar-sub:focus-visible{outline:1px dotted #000;outline-offset:-4px}",
+    /* El globo ya tiene el altavoz arriba a la derecha: la cruz va justo a su izquierda. */
+    "#asistf #asistGlobo > .asist-cerrar-sub{right:26px}",
+    "#asistf #asistGlobo{padding-right:48px}",
+    "#asistf.max #asistGlobo{padding-right:64px}",
+    "#asistf.max #asistGlobo > .asist-cerrar-sub{right:34px;width:22px;height:20px;font-size:14px;line-height:18px}",
+    /* Panel del asistente: la cruz en su cabecera, a la derecha de la insignia de estado. */
+    "#asistf #asistMusicologo .asist-cerrar-sub,#asistf #asistTaller .asist-cerrar-sub{position:static;flex:none;margin-left:2px}",
+    "#asistf #asistMusicologo > .mus-hd,#asistf #asistTaller > header{display:flex;align-items:center}",
+    /* Demos/Vídeo: cruz al final de la fila de Demos, sin tapar selectores ni botones. */
+    "#asistf #asistDemos > .asist-cerrar-sub{position:static;flex:none;margin-left:auto}",
+    "#asistf .asist-restaurar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 4px;padding:2px 4px;background:#c0c0c0;box-shadow:inset -1px -1px #808080,inset 1px 1px #fff;font:10px Tahoma,sans-serif;color:#000}",
+    "#asistf .asist-restaurar-t{color:#404040;margin-right:2px}",
+    "#asistf .asist-restaurar .btn{font:10px Tahoma,sans-serif;padding:1px 6px;cursor:pointer}",
+    "#asistf.teatro .asist-restaurar,#asistf.teatro .asist-cerrar-sub{display:none}",
+    /* Con alguna subventana cerrada, las que quedan aprovechan el alto libre. */
+    "#asistf .body[data-crece=cara] > #asistCara{flex:1 1 auto !important;height:auto !important;min-height:44px}",
+    "#asistf .body[data-crece=panel] > #asistMusicologo,#asistf .body[data-crece=panel] > #asistTaller{flex:1 1 auto !important;height:auto !important;min-height:64px}",
+    "#asistf .body[data-crece=globo] > #asistGlobo{flex:1 1 auto !important;height:auto !important}",
+    "#asistf .body[data-crece=inferior] > #musVideoBox:not([hidden]){flex:1 1 auto !important;min-height:48px}",
+    "#asistf .body[data-crece=inferior]:not(:has(> #musVideoBox:not([hidden]))) > #asistDemos{margin-bottom:auto}",
   ].join("\n");
   document.head.append(s);
 }
@@ -139,6 +339,7 @@ export function colocarSplitters() {
   const body = cuerpo();
   if (!body) return;
   estilo();
+  aplicarCierres(body);
   const lista = bloques(body);
   const deseados = lista.map((b) => b.tipo);
   const actuales = Array.from(body.querySelectorAll(":scope > .asist-split"));
@@ -160,6 +361,7 @@ export function instalarBloquesAsistente() {
   if (!instalado) {
     instalado = true;
     alturas = leer();
+    cerrados = new Set(Array.isArray(alturas.cerrados) ? alturas.cerrados.filter((t) => SUBVENTANAS.some((s) => s.tipo === t)) : []);
     observador = new MutationObserver(() => {
       if (pendiente) return;
       pendiente = requestAnimationFrame(() => { pendiente = 0; colocarSplitters(); });

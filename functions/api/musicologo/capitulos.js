@@ -93,7 +93,7 @@ export async function onRequestPost({ request, env }) {
     if (capitulos.length < 2) return json({ ok: false, motivo: "sin-capitulos", video });
     const c = capituloEn(capitulos, posicion);
     if (!c || !c.titulo) return json({ ok: false, motivo: "fuera", video });
-    return json({ ok: true, fuente: "capitulos", origen: fuente, video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined });
+    return json({ ok: true, fuente: "capitulos", origen: fuente, video, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula, inicio: c.inicio, fin: c.fin, inicioSeg: c.inicio, finSeg: c.fin, indice: c.indice, total: c.total, capitulo: c.titulo_original || undefined });
   } catch (e) {
     return json({ ok: false, motivo: "error", detalle: String((e && e.message) || e).slice(0, 80) });
   }

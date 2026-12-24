@@ -173,9 +173,19 @@ function crearEstilo() {
     "#asistMusicologo .mus-letra-col{min-width:0;overflow-y:auto;padding:4px 7px}",
     "#asistMusicologo .mus-letra-col + .mus-letra-col{border-left:1px dotted #334155}",
     "#asistMusicologo .mus-letra-t{font:bold 10px Tahoma,sans-serif;color:#7dd3fc;margin-bottom:3px;position:sticky;top:0;background:#0b1120}",
+    "#asistMusicologo .mus-letra.mus-karaoke .mus-letra-col{padding-top:0}",
+    "#asistMusicologo .mus-letra.mus-karaoke .mus-letra-t{z-index:3;margin:0 -7px 3px;padding:4px 7px 3px;background:#0b1120;box-shadow:0 1px 0 #1e293b}",
     "#asistMusicologo .mus-letra-txt{font:10px/1.45 Tahoma,sans-serif;color:#e5eefc;white-space:pre-wrap;margin:0}",
     "#asistMusicologo .mus-letra-txt mark{background:#facc15;color:#000;padding:0 1px}",
     "#asistMusicologo .mus-letra-av{font:10px/1.4 Tahoma,sans-serif;color:#94a3b8;font-style:italic}",
+    // Letra en modo karaoke (24-12-2026, Carlos): el verso que suena se ilumina y el listado se desplaza para seguirlo.
+    "#asistMusicologo .mus-letra.mus-karaoke{position:relative;overflow-y:auto;overflow-x:hidden;align-items:start;scroll-behavior:smooth}",
+    "#asistMusicologo .mus-letra.mus-karaoke .mus-letra-col{overflow:visible}",
+    "#asistMusicologo .mus-karaoke-linea{padding:1px 4px 1px 6px;border-left:3px solid transparent;border-radius:2px;min-height:14px;color:#e5eefc;transition:color .25s ease,background-color .25s ease,text-shadow .25s ease,opacity .25s ease;cursor:pointer;overflow-wrap:anywhere}",
+    "#asistMusicologo .mus-karaoke-linea.vacia{min-height:8px;cursor:default}",
+    "#asistMusicologo .mus-karaoke-linea.mus-karaoke-pasada{color:#8b9bb4;opacity:.72}",
+    "#asistMusicologo .mus-karaoke-linea.mus-karaoke-activa{color:#fde047;font-weight:bold;background:linear-gradient(90deg,rgba(250,204,21,.28),rgba(250,204,21,.08));border-left-color:#facc15;text-shadow:0 0 6px rgba(250,204,21,.75),0 0 1px rgba(253,224,71,.9)}",
+    "#asistMusicologo .mus-letra-modo{font:9px Tahoma,sans-serif;color:#64748b;font-weight:normal;margin-left:5px}",
 
     // Vídeo de YouTube fuera del panel (#1024): estilos propios, legibles y a todo el ancho (24-12-2026).
     "#asistf #musVideoBox{color:#e5eefc;font:11px Tahoma,sans-serif}",
@@ -284,6 +294,18 @@ export function mostrarMusicologo(opts = {}) {
   const letraEs = panel.querySelector("#musLetraEsTxt");
   let letraGen = 0;
   const letrasCache = new Map();
+  // Karaoke sincronizado
+  let karaoke = null; // { lineas, sincronizada, res, activa, timer, manualHasta, fijada }
+  let ytReloj = null; // { tiempo, duracion, cuando, estado } del reproductor de YouTube (DJ o vídeo)
+  const alMensajeYt = (ev) => {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(ev.origin)) return;
+    let d = ev.data;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch { return; } }
+    const info = d && d.info;
+    if (!info || typeof info !== "object" || typeof info.currentTime !== "number") return;
+    ytReloj = { tiempo: info.currentTime, duracion: Number(info.duration) || 0, cuando: performance.now(), estado: typeof info.playerState === "number" ? info.playerState : (ytReloj ? ytReloj.estado : null) };
+  };
+  window.addEventListener("message", alMensajeYt);
 
   let vivo = true;
   let animoPendiente = ""; // éxito / decepción de la nubecita al acabar la escucha
@@ -524,6 +546,9 @@ export function mostrarMusicologo(opts = {}) {
       duracion: Number(est.duration || 0),
       transcurrido: Number(est.elapsed || 0),
       clave: "indice::" + cont.idContenido + "::" + c.inicioSeg,
+      // Karaoke: tramo de esta canción dentro del contenido indexado.
+      inicioSeg: Number.isFinite(Number(c.inicioSeg)) ? Number(c.inicioSeg) : null,
+      finSeg: c.finSeg != null && Number.isFinite(Number(c.finSeg)) ? Number(c.finSeg) : null,
     };
   }
   function pedirIndice(cont, recopilatorio) {
@@ -579,9 +604,11 @@ export function mostrarMusicologo(opts = {}) {
         apunte: fuente + (d.pelicula ? " · " + d.pelicula : "") + (mix ? " · " + TE.enMix(mix) : ""),
         duracion: Number(est.duration || 0),
         transcurrido: Number(est.elapsed || 0),
+        // Karaoke: tramo de esta canción dentro del recopilatorio.
+        inicioSeg: Number.isFinite(Number(d.inicioSeg ?? d.inicio)) ? Number(d.inicioSeg ?? d.inicio) : null,
+        finSeg: Number.isFinite(Number(d.finSeg ?? d.fin)) ? Number(d.finSeg ?? d.fin) : null,
+        stockId: id,
         clave: "capitulo::" + id + "::" + d.indice,
-        inicioSeg: Number(d.inicio),
-        finSeg: d.fin == null ? null : Number(d.fin),
       };
     } catch {
       return null;
@@ -617,8 +644,19 @@ export function mostrarMusicologo(opts = {}) {
     selHist.disabled = !historialSesion.length;
   }
 
+  function pararKaraoke() {
+    if (karaoke && karaoke.timer) clearInterval(karaoke.timer);
+    karaoke = null;
+    if (boxLetra) {
+      boxLetra.classList.remove("mus-karaoke");
+      delete boxLetra.dataset.karaoke;
+      delete boxLetra.dataset.activa;
+    }
+  }
+
   function limpiarLetra() {
     letraGen++;
+    pararKaraoke();
     if (boxLetra) boxLetra.hidden = true;
     if (letraEn) letraEn.replaceChildren();
     if (letraEs) letraEs.replaceChildren();
@@ -647,9 +685,146 @@ export function mostrarMusicologo(opts = {}) {
     }
   }
 
+  /** Líneas 1-a-1 a partir de la respuesta: usa `lineas` del servidor o, si falta, empareja ingles/castellano por índice. */
+  function lineasDeLetra(d) {
+    if (Array.isArray(d.lineas) && d.lineas.length) {
+      return d.lineas.map((l) => ({ seg: typeof l.seg === "number" && isFinite(l.seg) ? l.seg : null, en: String(l.en || ""), es: String(l.es || "") }));
+    }
+    const en = String(d.ingles || "").split("\n");
+    const es = String(d.castellano || "").split("\n");
+    if (!String(d.ingles || "").trim() && !String(d.castellano || "").trim()) return [];
+    const n = Math.max(en.length, es.length);
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ seg: null, en: (en[i] || "").trim(), es: (es[i] || "").trim() });
+    return out;
+  }
+
+  function pintarKaraoke(lineas, sincronizada) {
+    const cols = [[letraEn, "en", "English"], [letraEs, "es", "Castellano"]];
+    boxLetra.classList.add("mus-karaoke");
+    boxLetra.dataset.karaoke = sincronizada ? "sincronizado" : "estimado";
+    boxLetra.scrollTop = 0;
+    for (const [destino, campo, titulo] of cols) {
+      destino.replaceChildren();
+      const t = document.createElement("div");
+      t.className = "mus-letra-t";
+      t.textContent = titulo;
+      const modo = document.createElement("span");
+      modo.className = "mus-letra-modo";
+      modo.textContent = sincronizada ? "♪ karaoke" : "♪ karaoke ≈";
+      modo.title = sincronizada ? "Letra sincronizada con la canción" : "Letra sin tiempos: avance estimado según el progreso de la canción";
+      t.append(modo);
+      destino.append(t);
+      lineas.forEach((l, i) => {
+        const div = document.createElement("div");
+        div.className = "mus-karaoke-linea" + (l[campo] ? "" : " vacia");
+        div.dataset.idx = String(i);
+        if (l.seg !== null) div.dataset.seg = String(l.seg);
+        div.lang = campo;
+        div.textContent = l[campo] || "\u00a0";
+        div.addEventListener("click", () => {
+          if (!karaoke) return;
+          karaoke.fijada = i;
+          karaoke.fijadaAlFijar = karaoke.activa;
+          karaoke.manualHasta = 0;
+          marcarKaraoke(i, true);
+        });
+        destino.append(div);
+      });
+    }
+  }
+
+  function marcarKaraoke(idx, desplazar) {
+    if (!karaoke || !boxLetra) return;
+    karaoke.activa = idx;
+    boxLetra.dataset.activa = String(idx);
+    for (const el of boxLetra.querySelectorAll(".mus-karaoke-linea")) {
+      const i = Number(el.dataset.idx);
+      el.classList.toggle("mus-karaoke-activa", i === idx);
+      el.classList.toggle("mus-karaoke-pasada", idx >= 0 && i < idx);
+    }
+    if (!desplazar || idx < 0 || Date.now() < karaoke.manualHasta) return;
+    const ref = letraEn.querySelector('.mus-karaoke-linea[data-idx="' + idx + '"]') || letraEs.querySelector('.mus-karaoke-linea[data-idx="' + idx + '"]');
+    if (!ref) return;
+    const arriba = ref.getBoundingClientRect().top - boxLetra.getBoundingClientRect().top + boxLetra.scrollTop;
+    const destino = Math.max(0, Math.round(arriba - boxLetra.clientHeight / 2 + ref.offsetHeight / 2));
+    if (Math.abs(destino - boxLetra.scrollTop) < 2) return;
+    karaoke.programaticoHasta = Date.now() + 900;
+    try { boxLetra.scrollTo({ top: destino, behavior: "smooth" }); } catch { boxLetra.scrollTop = destino; }
+  }
+
+  /** Segundo actual dentro de la canción y su duración, según lo que esté sonando. */
+  function relojCancion(res) {
+    const est = bridge && typeof bridge.getWinampState === "function" ? bridge.getWinampState() : null;
+    if (est && est.open && (est.state === "play" || est.state === "pause")) {
+      const elapsed = Number(est.elapsed || 0);
+      const ini = res && Number.isFinite(Number(res.inicioSeg)) && res.inicioSeg !== null ? Number(res.inicioSeg) : null;
+      const fin = res && Number.isFinite(Number(res.finSeg)) && res.finSeg !== null ? Number(res.finSeg) : null;
+      const enTramo = res && (res.metodo === "capitulos" || res.metodo === "indice");
+      if (enTramo && ini !== null && elapsed >= ini - 1 && (fin === null || elapsed < fin + 2)) {
+        return { t: Math.max(0, elapsed - ini), dur: fin !== null && fin > ini ? fin - ini : 0, suena: est.state === "play" };
+      }
+      if (!enTramo) return { t: elapsed, dur: Number(est.duration || 0), suena: est.state === "play" };
+      // Dentro de un recopilatorio pero ya fuera del tramo de la canción mostrada: buscar la canción indexada en este segundo.
+      const cont = typeof contenidoDe === "function" ? contenidoDe(est) : null;
+      const c = cont ? cancionIndexadaEn(cont.idContenido, elapsed) : null;
+      if (c && Number.isFinite(Number(c.inicioSeg))) {
+        const ci = Number(c.inicioSeg);
+        const cf = c.finSeg != null && Number.isFinite(Number(c.finSeg)) ? Number(c.finSeg) : null;
+        return { t: Math.max(0, elapsed - ci), dur: cf !== null && cf > ci ? cf - ci : 0, suena: est.state === "play" };
+      }
+      if (ini !== null && elapsed >= ini) return { t: elapsed - ini, dur: fin !== null && fin > ini ? fin - ini : 0, suena: est.state === "play" };
+    }
+    // Vídeo o sesión DJ en el reproductor de YouTube de abajo.
+    if (ytReloj && performance.now() - ytReloj.cuando < 6000) {
+      const extra = ytReloj.estado === 1 ? (performance.now() - ytReloj.cuando) / 1000 : 0;
+      return { t: ytReloj.tiempo + extra, dur: ytReloj.duracion, suena: ytReloj.estado === 1 };
+    }
+    return null;
+  }
+
+  function ticKaraoke() {
+    if (!vivo || !karaoke || !boxLetra || boxLetra.hidden) return;
+    const reloj = relojCancion(karaoke.res);
+    if (!reloj) return;
+    const ls = karaoke.lineas;
+    let idx = -1;
+    if (karaoke.sincronizada) {
+      for (let i = 0; i < ls.length; i++) { if (ls[i].seg !== null && ls[i].seg <= reloj.t + 0.15) idx = i; }
+    } else if (reloj.dur > 0) {
+      // Sin tiempos: reparto proporcional, contando solo versos con texto y dejando un margen de intro.
+      const conTexto = ls.map((l, i) => (l.en.trim() || l.es.trim() ? i : -1)).filter((i) => i >= 0);
+      const p = Math.max(0, Math.min(0.9999, reloj.t / reloj.dur));
+      if (conTexto.length) idx = conTexto[Math.floor(p * conTexto.length)];
+    }
+    if (karaoke.fijada !== null && karaoke.fijada !== undefined) {
+      if (idx === karaoke.fijada || idx === karaoke.fijadaAlFijar) { idx = karaoke.fijada; }
+      else { karaoke.fijada = null; }
+    }
+    if (idx !== karaoke.activa) marcarKaraoke(idx, true);
+    else if (Date.now() >= karaoke.manualHasta && karaoke.reseguir) { karaoke.reseguir = false; marcarKaraoke(idx, true); }
+  }
+
+  function iniciarKaraoke(lineas, sincronizada, res) {
+    if (karaoke && karaoke.timer) clearInterval(karaoke.timer);
+    karaoke = { lineas, sincronizada, res: res || {}, activa: -2, timer: 0, manualHasta: 0, fijada: null, programaticoHasta: 0, reseguir: false };
+    const manual = () => {
+      if (!karaoke) return;
+      karaoke.manualHasta = Date.now() + 4000;
+      karaoke.reseguir = true;
+      setTimeout(() => { if (karaoke && Date.now() >= karaoke.manualHasta && karaoke.reseguir) { karaoke.reseguir = false; marcarKaraoke(karaoke.activa, true); } }, 4100);
+    };
+    boxLetra.onwheel = manual;
+    boxLetra.ontouchmove = manual;
+    boxLetra.addEventListener("pointerdown", (e) => { if (e.target === boxLetra) manual(); });
+    karaoke.timer = setInterval(ticKaraoke, 220);
+    ticKaraoke();
+  }
+
   async function mostrarLetra(res) {
     if (!boxLetra || !res || !res.ok || !res.titulo) { limpiarLetra(); return; }
     const gen = ++letraGen;
+    pararKaraoke();
     boxLetra.hidden = false;
     const clave = (res.titulo + "|" + (res.artista || "")).toLowerCase();
     const pendiente = tx("Buscando la letra…", "Looking for the lyrics…");
@@ -675,8 +850,15 @@ export function mostrarMusicologo(opts = {}) {
       pintarColumnaLetra(letraEs, "", "", "No se ha encontrado la letra de esta canción.");
       return;
     }
-    pintarColumnaLetra(letraEn, d.ingles, d.idiomaOriginal === "en" ? res.letra : "", "Translation not available right now.");
-    pintarColumnaLetra(letraEs, d.castellano, d.idiomaOriginal === "es" ? res.letra : "", "Traducción no disponible ahora mismo.");
+    const lineas = lineasDeLetra(d);
+    if (!lineas.length) {
+      pintarColumnaLetra(letraEn, d.ingles, d.idiomaOriginal === "en" ? res.letra : "", "Translation not available right now.");
+      pintarColumnaLetra(letraEs, d.castellano, d.idiomaOriginal === "es" ? res.letra : "", "Traducción no disponible ahora mismo.");
+      return;
+    }
+    const sincronizada = lineas.some((l) => l.seg !== null) && lineas.filter((l) => l.seg !== null).length >= 2;
+    pintarKaraoke(lineas, sincronizada);
+    iniciarKaraoke(lineas, sincronizada, res);
   }
 
   function limpiarVideo() {
@@ -1439,6 +1621,8 @@ export function mostrarMusicologo(opts = {}) {
     if (timerEscucha) clearTimeout(timerEscucha);
     if (timerContinuo) clearInterval(timerContinuo);
     if (timerImpSondeo) clearTimeout(timerImpSondeo);
+    pararKaraoke();
+    window.removeEventListener("message", alMensajeYt);
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* noop */ }
   };
 

@@ -30,6 +30,9 @@ html.booting #crt-ui{display:none!important}
 @keyframes bootBar{from{background-position:0 0}to{background-position:100% 0}}
 </style>
 <script src="/auth-gate.js"></script>
+<script src="/admira-idioma.js?v=20261224-teamadmirer"></script>
+<link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-fase1">
+<script defer src="/windows95/teamadmirer.js?v=20261224-fase1"></script>
 <script src="/hola-intent.js?v=20261213-hi"></script><!-- Admirito: «Hola Admira» / «Hi Admira» con el mismo intérprete de /hola (Lasseter) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
@@ -564,8 +567,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #rcw .dirbar .btn{min-width:0;height:19px;padding:0 5px;font:11px Tahoma,sans-serif}
 #rcEq{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rcw .dirbar a{color:#0000ee;cursor:pointer;text-decoration:underline}
-#rcStage{position:absolute;left:2px;right:2px;top:43px;bottom:22px;background:#000;overflow:hidden}
-#rcStage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#rcStage{position:absolute;left:2px;right:2px;top:43px;bottom:22px;background:#edf0ef;overflow:hidden}
 #rcw .sbar1{position:absolute;left:2px;right:2px;bottom:2px}
 .crow.unk span{font-style:italic}
 #icqc .chdr a{color:#606060;text-decoration:underline}
@@ -3571,17 +3573,37 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
       </div>
       <div class="sbar1" id="dirSt">Zona Admira Director</div>
     </div>
-    <!-- Control remoto (t1422u): la misma consola de admira.live/control (/control/?rc=<equipo>) dentro de una ventana del 95. Sin plomería nueva. -->
+    <!-- TeamAdmirer · inventario nativo. /control sigue disponible en paralelo. -->
     <div id="rcw" class="win" style="left:8px;top:8px;width:624px;height:420px;display:none">
       <div class="tb"><span data-ico="teamadmirer"></span><span class="t" id="rcT">TeamAdmirer</span><span class="x" data-min="rcw">_</span><span class="x" data-max="rcw" title="Maximizar">□</span><span class="x gap" data-close="rcw">×</span></div>
       <div class="dirbar">
-        <span id="rcEq">Equipos de AdmiraNeXT</span>
-        <button class="btn" type="button" id="rcEquipos">Equipos</button>
+        <span id="rcEq">Estado e inventario</span>
+        <button class="btn" type="button" id="rcEquipos">Todos</button>
         <button class="btn" type="button" id="rcRefresh">Actualizar</button>
-        <a id="rcExt" href="/control/" target="_blank" rel="noopener" title="Abrir TeamAdmirer en una pestaña nueva; también sirve para iniciar sesión con Google">Abrir en ventana nueva ↗</a>
+        <a id="rcExt" href="/control/" target="_blank" rel="noopener">Abrir /control antiguo ↗</a>
       </div>
-      <div id="rcStage"><iframe id="rcFrame" title="TeamAdmirer · control remoto de AdmiraNeXT" src="about:blank" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen referrerpolicy="same-origin"></iframe></div>
-      <div class="sbar1" id="rcSt">TeamAdmirer · elige un equipo para conectar</div>
+      <div id="rcStage"><section id="taPanel" aria-label="TeamAdmirer">
+        <div class="ta-tabs" role="tablist" aria-label="Secciones">
+          <button type="button" role="tab" id="taTabState" data-ta-tab="state" aria-selected="true" aria-controls="taState">Estado</button>
+          <button type="button" role="tab" id="taTabEnergy" data-ta-tab="energy" aria-selected="false" aria-controls="taFuture">Energía</button>
+          <button type="button" role="tab" id="taTabOrders" data-ta-tab="orders" aria-selected="false" aria-controls="taFuture">Órdenes</button>
+          <button type="button" role="tab" id="taTabContent" data-ta-tab="content" aria-selected="false" aria-controls="taFuture">Contenidos</button>
+          <span class="ta-languages" role="group" aria-label="Idioma"><button type="button" data-ta-lang="es" aria-pressed="true">ES</button><button type="button" data-ta-lang="en" aria-pressed="false">EN</button></span>
+        </div>
+        <div class="ta-scroll" id="taScroll">
+          <div id="taState" role="tabpanel" aria-labelledby="taTabState">
+            <header class="ta-intro"><div><div class="ta-eyebrow" id="taEyebrow">CONTROL DE LA RED</div><h2 id="taHeading">Cada pantalla. Una misma vista.</h2><p id="taSubtitle">Cartelería, equipos e IoT en tiempo real.</p></div><div class="ta-poll"><i aria-hidden="true"></i><span id="taPoll">Cada 15 s</span></div></header>
+            <div class="ta-summary" aria-label="Resumen"><div><span id="taTotalLabel">Inventario</span><strong id="taTotal">—</strong></div><div><span id="taActiveLabel">Con señal</span><strong id="taActive">—</strong></div><div><span id="taAttentionLabel">Revisar</span><strong id="taAttention">—</strong></div><div class="ta-sync"><span id="taSyncLabel">Última consulta</span><strong id="taSync">—</strong></div></div>
+            <div class="ta-filters" role="group" aria-label="Filtrar dispositivos"><button type="button" data-ta-filter="all" aria-pressed="false">Todos</button><button type="button" data-ta-filter="signage" aria-pressed="true">Cartelería digital</button><button type="button" data-ta-filter="fleet" aria-pressed="false">Equipos AdmiraNeXT</button><button type="button" data-ta-filter="iot" aria-pressed="false">IoT</button></div>
+            <p id="taSources" class="ta-source-note" hidden></p>
+            <div id="taMessage" class="ta-message" role="status">Consultando la red…</div>
+            <div id="taLogin" class="ta-login" hidden><p id="taLoginText">Inicia sesión para consultar el estado de los dispositivos.</p><button class="btn" type="button" id="taLoginButton">Iniciar sesión</button></div>
+            <div id="taGrid" class="ta-grid"></div>
+          </div>
+          <div id="taFuture" role="tabpanel" aria-labelledby="taTabEnergy" hidden><span class="ta-future-phase" id="taFuturePhase">Fase 2</span><h2 id="taFutureTitle">Energía</h2><p id="taFutureText">Los controles de energía se incorporarán en la siguiente fase.</p><a id="taFutureLink" href="/control/" target="_blank" rel="noopener">Abrir /control antiguo ↗</a></div>
+        </div>
+      </section></div>
+      <div class="sbar1" id="rcSt">TeamAdmirer · consultando la red</div>
     </div>
     <!-- Búsqueda en el sistema de archivos virtual de la sesión de Win95. -->
     <div id="deskfindw" class="win dlg" role="dialog" aria-labelledby="deskfindTitle" style="left:130px;top:90px;width:456px;display:none">
@@ -22122,8 +22144,7 @@ function directorOpenExternal(){
   try{ window.open(ADMIRA_DIRECTOR_URL,'_blank','noopener,noreferrer'); }catch(e){}
   msgBox('Admira Director','Si el estudio no aparece dentro de la ventana (el sitio o el navegador pueden bloquear la incrustación), se ha abierto ainimation.studio en una ventana nueva.','info');
 }
-/* TeamAdmirer: Programas abre la flota; ICQGram abre un equipo en la misma ventana.
-   Reutiliza /control y su sesión. Cerrar descarga el iframe y su mando; minimizar conserva la vista. */
+/* TeamAdmirer nativo. ICQGram selecciona un equipo; /control queda como acceso paralelo. */
 var RC_URL=null, RC_NAME='';
 function rcUrl(id,nombre){ return '/control/?rc='+encodeURIComponent(id)+'&name='+encodeURIComponent(nombre||id); }
 function teamAdmirerShow(url,nombre){
@@ -22132,11 +22153,10 @@ function teamAdmirerShow(url,nombre){
   RC_URL=url; RC_NAME=nombre||'';
   w.style.display='block';
   qs('#rcT').textContent='TeamAdmirer'+(RC_NAME?' · '+RC_NAME:'');
-  qs('#rcEq').textContent=RC_NAME||'Equipos de AdmiraNeXT';
-  qs('#rcSt').textContent=RC_NAME?'TeamAdmirer · '+RC_NAME:'TeamAdmirer · elige un equipo para conectar';
+  qs('#rcEq').textContent=RC_NAME||'TeamAdmirer';
   qs('#rcExt').setAttribute('href',RC_URL);
   addTask('rcw','TeamAdmirer','teamadmirer',[w]);
-  var fr=qs('#rcFrame'); if(fr&&fr.getAttribute('src')!==RC_URL) fr.setAttribute('src',RC_URL);
+  if(window.TeamAdmirer) window.TeamAdmirer.open({device:RC_NAME?new URL(RC_URL,location.href).searchParams.get('rc'):'',name:RC_NAME});
   focusWin(w);
   if(primera&&!w.classList.contains('max')) winMaximize(w);
   return true;
@@ -22147,7 +22167,7 @@ function openControlRemoto(id,nombre){
   return teamAdmirerShow(rcUrl(id,nombre),nombre||id);
 }
 function closeControlRemoto(){
-  var fr=qs('#rcFrame'); if(fr) fr.setAttribute('src','about:blank');
+  if(window.TeamAdmirer) window.TeamAdmirer.close();
   var w=qs('#rcw'); if(w){ w.style.display='none'; if(w.classList.contains('max')) winRestore(w); }
   RC_URL=null; RC_NAME=''; removeTask('rcw');
 }
@@ -22155,10 +22175,9 @@ function wireControlRemoto(){
   var c=qs('[data-close="rcw"]'), m=qs('[data-min="rcw"]'), x=qs('#rcExt');
   if(c&&!c._wired){ c._wired=true; c.addEventListener('click',closeControlRemoto); }
   if(m&&!m._wired){ m._wired=true; m.addEventListener('click',function(){ minimize('rcw'); }); }
-  if(x&&!x._wired){ x._wired=true; x.addEventListener('click',function(e){ e.preventDefault(); if(RC_URL) try{ window.open(RC_URL,'_blank','noopener'); }catch(er){} }); }
   var equipos=qs('#rcEquipos'), refresh=qs('#rcRefresh');
-  if(equipos&&!equipos._wired){ equipos._wired=true; equipos.addEventListener('click',function(){ teamAdmirerShow('/control/',''); }); }
-  if(refresh&&!refresh._wired){ refresh._wired=true; refresh.addEventListener('click',function(){ var fr=qs('#rcFrame'); if(fr&&RC_URL) fr.setAttribute('src',RC_URL); }); }
+  if(equipos&&!equipos._wired){ equipos._wired=true; equipos.addEventListener('click',function(){ teamAdmirerShow('/control/',''); if(window.TeamAdmirer) window.TeamAdmirer.filter('all'); }); }
+  if(refresh&&!refresh._wired){ refresh._wired=true; refresh.addEventListener('click',function(){ if(window.TeamAdmirer) window.TeamAdmirer.refresh(); }); }
 }
 function wireAdmiraDirector(){
   var fs=qs('#dirFs'), ext=qs('#dirExt');

@@ -1,0 +1,67 @@
+/* TeamAdmirer shares the square Win95 window; all layout stays inside #rcw. */
+#rcw .dirbar{gap:5px!important}
+#rcw .dirbar a{margin-left:3px;white-space:nowrap;font-size:10px}
+#rcw #rcEq{font-size:10px}
+#taPanel{height:100%;display:flex;flex-direction:column;color:#182a2c;font:11px/1.4 Tahoma,"MS Sans Serif",sans-serif;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#taPanel *{box-sizing:border-box}
+#taPanel [hidden]{display:none!important}
+#taPanel button,#taPanel a{touch-action:manipulation}
+#taPanel button{border-radius:0;font:inherit;cursor:pointer}
+.ta-tabs{display:flex;flex:none;align-items:stretch;min-height:30px;padding:4px 5px 0;background:#c0c0c0;border-bottom:1px solid #808080}
+.ta-tabs>[role=tab]{padding:4px 13px;border:1px solid #808080;border-bottom:0;background:#d5d5d5;margin-right:3px;color:#333;box-shadow:inset 1px 1px #fff}
+.ta-tabs>[aria-selected=true]{background:#edf0ef;color:#000080;font-weight:bold;position:relative;top:1px}
+.ta-languages{margin-left:auto;display:flex;align-items:center;padding:0 3px 4px;gap:2px}
+.ta-languages button{background:transparent;color:#4e5658;border:1px solid transparent;padding:2px 4px;font-size:9px!important}
+.ta-languages [aria-pressed=true]{color:#000080;border-color:#808080;background:#ededed}
+.ta-scroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;flex:1;min-height:0;padding:13px 15px 16px;scrollbar-color:#b9c3c0 #edf0ef}
+.ta-intro{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:8px}
+.ta-eyebrow{font:bold 9px/1.2 Tahoma,sans-serif;letter-spacing:1.6px;color:#3e6460;margin-bottom:5px}
+.ta-intro h2{font:bold 21px/1.2 Tahoma,sans-serif;letter-spacing:-.7px;margin:0 0 4px;color:#152f32}
+.ta-intro p{margin:0;color:#52666a;font-size:10px}
+.ta-poll{display:flex;align-items:center;gap:5px;flex-shrink:0;color:#49615b;font-size:9px;margin-top:3px}
+.ta-poll i{width:5px;height:5px;background:#248566;display:block}
+.ta-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.3fr);border:1px solid #bac8c5;margin-bottom:12px;background:#f8faf9}
+.ta-summary>div{padding:6px 9px;min-width:0;border-right:1px solid #d6dfdc}
+.ta-summary>div:last-child{border-right:0}
+.ta-summary span{font-size:9px;color:#687b77;display:block;white-space:nowrap}
+.ta-summary strong{font:bold 22px/1.15 "Lucida Console",monospace;display:block;margin-top:3px;color:#234c4b}
+.ta-summary #taAttention{color:#8f5c13}
+.ta-summary .ta-sync strong{font:12px/1.25 "Lucida Console",monospace;margin-top:10px}
+.ta-filters{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.ta-filters button{padding:4px 8px;background:#f7faf8;border:1px solid #bbc9c5;color:#45605c;font-size:10px!important;white-space:nowrap}
+.ta-filters [aria-pressed=true]{color:#fff;background:#245b55;border-color:#245b55;font-weight:bold}
+.ta-source-note{font-size:10px;color:#785217;border:1px solid #d8c495;background:#fff8df;padding:6px 8px;margin:0 0 9px}
+.ta-message{font-size:11px;color:#586c66;padding:13px 0;margin:0}
+.ta-message.is-error{color:#8b3c23}
+.ta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:10px;align-items:start}
+.ta-card{aspect-ratio:1;min-height:224px;position:relative;padding:11px;background:#fff;border:1px solid #bdcbc6;display:flex;flex-direction:column;overflow:hidden}
+.ta-card.is-selected{outline:2px solid #000080;outline-offset:-2px}
+.ta-card.has-alert{border-color:#cfb57b}
+.ta-card-head{display:flex;align-items:center;gap:7px;min-height:24px}
+.ta-device-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;color:#2d665c;background:#e6eeea}
+.ta-device-icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter}
+.ta-card-name{font-weight:bold;font-size:11px;line-height:1.2;color:#1c3e3a;overflow-wrap:anywhere;flex:1;min-width:0;margin:0}
+.ta-category{font-size:8px;color:#73847d;letter-spacing:.5px;text-transform:uppercase;margin-top:5px}
+.ta-device-state{display:flex;align-items:center;gap:5px;font-weight:bold;font-size:10px;margin:6px 0 7px;color:#527666}
+.ta-device-state:before{content:"";display:block;width:6px;height:6px;background:currentColor;flex:none}
+.ta-card[data-state=playing] .ta-device-state,.ta-card[data-state=online] .ta-device-state{color:#25734d}
+.ta-card[data-state=paused] .ta-device-state,.ta-card[data-state=standby] .ta-device-state{color:#8a641c}
+.ta-card[data-state=stalled] .ta-device-state,.ta-card[data-state=offline] .ta-device-state{color:#ad442f}
+.ta-card[data-state=unknown] .ta-device-state{color:#68757c}
+.ta-detail{display:grid;grid-template-columns:46px minmax(0,1fr);margin:0 0 3px;gap:5px;font-size:9px;line-height:1.35}
+.ta-detail dt{color:#7a8882}
+.ta-detail dd{margin:0;color:#374d43;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ta-alerts{padding:4px 0 0;margin:3px 0 0;list-style:none;border-top:1px solid #eadfc8;color:#8f5c21;font-size:9px;line-height:1.35}
+.ta-alerts li:before{content:"! ";font-weight:bold}
+.ta-last-seen{margin:6px 0 0;padding-top:5px;border-top:1px solid #e8eeea;color:#7a8882;font-size:8px;line-height:1.35}
+.ta-card .ta-last-seen{margin-top:auto}
+.ta-login{padding:18px;border:1px solid #b9c8c0;background:#fff;max-width:440px;margin:14px auto}
+.ta-login p{margin:0 0 12px}
+.ta-login .btn{font-size:11px}
+#taFuture{padding:24px 12px;max-width:470px}
+.ta-future-phase{color:#627c70;letter-spacing:1px;text-transform:uppercase;font-size:9px}
+#taFuture h2{font-size:23px;margin:8px 0 10px;color:#173c36}
+#taFuture p{color:#586e63;line-height:1.7;margin-bottom:20px}
+#taFuture a{color:#000080}
+#taPanel button:focus-visible,#taPanel a:focus-visible{outline:1px dotted #000080;outline-offset:2px}
+@media(max-width:600px){.ta-scroll{padding:10px}.ta-intro h2{font-size:19px}.ta-intro{margin-bottom:10px}.ta-tabs>[role=tab]{padding:4px 9px}.ta-grid{gap:8px}.ta-poll{font-size:8px}.ta-summary>div{padding:5px 7px}.ta-summary strong{font-size:20px}}

@@ -1,0 +1,226 @@
+{
+ "ok": true,
+ "tema": "navidad",
+ "temaId": "navidad",
+ "temaNombre": {
+  "es": "Navidad",
+  "en": "Christmas"
+ },
+ "curado": true,
+ "total": 10,
+ "completa": true,
+ "playlist": [
+  {
+   "posicion": 1,
+   "videoId": "E8gmARGvPlI",
+   "titulo": "Last Christmas",
+   "artista": "Wham!",
+   "tituloVideo": "Wham! - Last Christmas (Official Video)",
+   "canal": "WHAM!",
+   "duracion": 279,
+   "duracionTxt": "4:39",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/E8gmARGvPlI/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=E8gmARGvPlI",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/E8gmARGvPlI?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Abrimos la sesión de Navidad con Wham! – Last Christmas.",
+    "en": "Opening the Christmas set with Wham! – Last Christmas."
+   }
+  },
+  {
+   "posicion": 2,
+   "videoId": "nlR0MkrRklg",
+   "titulo": "Santa Tell Me",
+   "artista": "Ariana Grande",
+   "tituloVideo": "Ariana Grande - Santa Tell Me (Official Video)",
+   "canal": "Ariana Grande",
+   "duracion": 340,
+   "duracionTxt": "5:40",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/nlR0MkrRklg/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=nlR0MkrRklg",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/nlR0MkrRklg?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Ahora suena Ariana Grande – Santa Tell Me.",
+    "en": "Now playing Ariana Grande – Santa Tell Me."
+   }
+  },
+  {
+   "posicion": 3,
+   "videoId": "TFsZy9t-qDc",
+   "titulo": "Rockin' Around The Christmas Tree",
+   "artista": "Brenda Lee",
+   "tituloVideo": "Brenda Lee - Rockin' Around The Christmas Tree (Official Music Video)",
+   "canal": "Brenda Lee",
+   "duracion": 129,
+   "duracionTxt": "2:09",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/TFsZy9t-qDc/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=TFsZy9t-qDc",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/TFsZy9t-qDc?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Y ahora, Brenda Lee – Rockin' Around The Christmas Tree.",
+    "en": "And now, Brenda Lee – Rockin' Around The Christmas Tree."
+   }
+  },
+  {
+   "posicion": 4,
+   "videoId": "Q_yuO8UNGmY",
+   "titulo": "Merry Christmas",
+   "artista": "Ed Sheeran & Elton John",
+   "tituloVideo": "Ed Sheeran & Elton John - Merry Christmas [Official Video]",
+   "canal": "Ed Sheeran",
+   "duracion": 210,
+   "duracionTxt": "3:30",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/Q_yuO8UNGmY/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=Q_yuO8UNGmY",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/Q_yuO8UNGmY?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Subimos el ritmo con Ed Sheeran & Elton John – Merry Christmas.",
+    "en": "Turning it up with Ed Sheeran & Elton John – Merry Christmas."
+   }
+  },
+  {
+   "posicion": 5,
+   "videoId": "aAkMkVFwAoo",
+   "titulo": "All I Want for Christmas Is You",
+   "artista": "Mariah Carey",
+   "tituloVideo": "Mariah Carey - All I Want for Christmas Is You (Make My Wish Come True Edition)",
+   "canal": "Mariah Carey",
+   "duracion": 243,
+   "duracionTxt": "4:03",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=aAkMkVFwAoo",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/aAkMkVFwAoo?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Seguimos con Mariah Carey – All I Want for Christmas Is You.",
+    "en": "Next up, Mariah Carey – All I Want for Christmas Is You."
+   }
+  },
+  {
+   "posicion": 6,
+   "videoId": "lJawRaON8h0",
+   "titulo": "Mi Burrito Sabanero, Juana, Villancico Animado",
+   "artista": "Mundo Canticuentos",
+   "tituloVideo": "Mi Burrito Sabanero, Juana, Villancico Animado - Mundo Canticuentos",
+   "canal": "Mundo Canticuentos",
+   "duracion": 193,
+   "duracionTxt": "3:13",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/lJawRaON8h0/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=lJawRaON8h0",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/lJawRaON8h0?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Ahora suena Mundo Canticuentos – Mi Burrito Sabanero, Juana, Villancico Animado.",
+    "en": "Now playing Mundo Canticuentos – Mi Burrito Sabanero, Juana, Villancico Animado."
+   }
+  },
+  {
+   "posicion": 7,
+   "videoId": "gset79KMmt0",
+   "titulo": "Snowman",
+   "artista": "Sia",
+   "tituloVideo": "Sia - Snowman [Official Video]",
+   "canal": "Sia",
+   "duracion": 173,
+   "duracionTxt": "2:53",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/gset79KMmt0/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=gset79KMmt0",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/gset79KMmt0?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Y ahora, Sia – Snowman.",
+    "en": "And now, Sia – Snowman."
+   }
+  },
+  {
+   "posicion": 8,
+   "videoId": "EM2Fnp_qnE8",
+   "titulo": "Underneath the Tree",
+   "artista": "Kelly Clarkson",
+   "tituloVideo": "Kelly Clarkson - Underneath the Tree (Official Video)",
+   "canal": "Kelly Clarkson",
+   "duracion": 240,
+   "duracionTxt": "4:00",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/EM2Fnp_qnE8/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=EM2Fnp_qnE8",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/EM2Fnp_qnE8?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Subimos el ritmo con Kelly Clarkson – Underneath the Tree.",
+    "en": "Turning it up with Kelly Clarkson – Underneath the Tree."
+   }
+  },
+  {
+   "posicion": 9,
+   "videoId": "0UVUW11FENs",
+   "titulo": "Feliz Navidad",
+   "artista": "Jose Feliciano",
+   "tituloVideo": "Jose Feliciano feat. FaWiJo - Feliz Navidad (Official Video 2016)",
+   "canal": "FaWiJo",
+   "duracion": 208,
+   "duracionTxt": "3:28",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/0UVUW11FENs/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=0UVUW11FENs",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/0UVUW11FENs?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Seguimos con Jose Feliciano – Feliz Navidad.",
+    "en": "Next up, Jose Feliciano – Feliz Navidad."
+   }
+  },
+  {
+   "posicion": 10,
+   "videoId": "1UHmQANFtNs",
+   "titulo": "12 Days Of Christmas",
+   "artista": "Pentatonix",
+   "tituloVideo": "Pentatonix - 12 Days Of Christmas (Official Video)",
+   "canal": "Pentatonix",
+   "duracion": 201,
+   "duracionTxt": "3:21",
+   "yaEnStock": false,
+   "stockId": "",
+   "origen": "youtube",
+   "thumbnail": "https://i.ytimg.com/vi/1UHmQANFtNs/hqdefault.jpg",
+   "url": "https://www.youtube.com/watch?v=1UHmQANFtNs",
+   "embedUrl": "https://www.youtube-nocookie.com/embed/1UHmQANFtNs?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&autoplay=1",
+   "presentacionDj": {
+    "es": "Y cerramos con Pentatonix – 12 Days Of Christmas.",
+    "en": "And closing with Pentatonix – 12 Days Of Christmas."
+   }
+  }
+ ],
+ "presentacionDj": {
+  "es": "🎧 ¡El Musicólogo se pone a los platos! Sesión DJ «Navidad»: 10 canciones elegidas para ti. ¡Que suene!",
+  "en": "🎧 The Musicologist hits the decks! DJ set “Christmas”: 10 hand-picked tracks for you. Let the music play!"
+ },
+ "consultas": [
+  "christmas songs official music video",
+  "villancicos navideños vídeo oficial",
+  "classic christmas songs official video",
+  "best christmas songs"
+ ],
+ "buscador": "youtube-publico",
+ "candidatos": 26
+}

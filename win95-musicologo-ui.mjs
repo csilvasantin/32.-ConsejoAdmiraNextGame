@@ -27,6 +27,7 @@ import {
   SR_ESCUCHA,
 } from "./win95-musicologo-escucha-lib.mjs";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
+import { instalarDjMusicologo } from "./win95-musicologo-dj-ui.mjs";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -1272,6 +1273,7 @@ export function mostrarMusicologo(opts = {}) {
   btnEscuchar.title = tx("Analizar lo que suena ahora (limpia la canción anterior)", "Analyse what is playing now (clears the previous song)");
   btnEscuchar.addEventListener("click", () => {
     if (!vivo || escuchandoAhora) return;
+    if (dj && dj.activo()) dj.detener(); // Analizar corta la sesión DJ
     limpiarAnalisisAnterior();
     void escucharAhora(false);
   });
@@ -1292,6 +1294,33 @@ export function mostrarMusicologo(opts = {}) {
   });
   pintarHistorial();
 
+  // 24-12-2026 (Carlos): Modo DJ — «Tema» justo a la derecha de «Historial»; playlist del tema y nubecita DJ.
+  let dj = null;
+  dj = instalarDjMusicologo({
+    panel, ventana, boxVideo, bridge, tx, EN,
+    hablar: hablarMasculino,
+    vozAuto: chkVozAuto,
+    setBadge,
+    mostrarLetra,
+    limpiarNube: limpiarNubeTodo,
+    antesDePinchar: () => {
+      ultimoResultado = null;
+      ultimaClave = "";
+      limpiarVideo();
+      btnVerVideo.disabled = true;
+      btnAnunciar.disabled = true;
+      btnVerVideo.classList.remove("activo");
+      limpiarLetra();
+      if (selHist) selHist.value = "";
+      boxRes.replaceChildren();
+      const avDj = document.createElement("div");
+      avDj.className = "mus-aviso";
+      avDj.textContent = tx("🎧 Modo DJ en marcha: la sesión suena en el reproductor de abajo, con la cola para saltar de canción.", "🎧 DJ mode running: the set plays in the player below, with the queue to jump between tracks.");
+      boxRes.append(avDj);
+    },
+  });
+  // «Analizar» y el modo Continua cortan la sesión DJ para que no suenen dos cosas a la vez.
+
   btnAnunciar.addEventListener("click", () => {
     if (!ultimoResultado || !ultimoResultado.ok) return;
     const lang = bridge ? bridge.getLang() : "es";
@@ -1300,6 +1329,7 @@ export function mostrarMusicologo(opts = {}) {
 
   timerContinuo = setInterval(() => {
     if (!vivo || !continuo || escuchandoAhora || !bridge) return;
+    if (dj && dj.activo()) return; // Modo DJ pinchando: la escucha continua no pisa la sesión
     const est = bridge.getWinampState();
     if (!est || !est.open || est.state !== "play") {
       pistaVista = "";
@@ -1325,6 +1355,7 @@ export function mostrarMusicologo(opts = {}) {
   pintarHistorial();
   limpieza = () => {
     vivo = false;
+    if (dj) { try { dj.destruir(); } catch { /* noop */ } dj = null; }
     limpiarNubeTodo();
     impGen++;
     if (rafId) cancelAnimationFrame(rafId);

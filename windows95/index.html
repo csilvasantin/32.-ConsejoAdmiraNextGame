@@ -31,8 +31,10 @@ html.booting #crt-ui{display:none!important}
 </style>
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20261224-teamadmirer"></script>
-<link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-fase1">
-<script defer src="/windows95/teamadmirer.js?v=20261224-fase1"></script>
+<link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-grupos">
+<script defer src="/windows95/teamadmirer-model.js?v=20261224-grupos"></script>
+<script defer src="/windows95/teamadmirer-globe.js?v=20261224-grupos"></script>
+<script defer src="/windows95/teamadmirer.js?v=20261224-grupos"></script>
 <script src="/hola-intent.js?v=20261213-hi"></script><!-- Admirito: «Hola Admira» / «Hi Admira» con el mismo intérprete de /hola (Lasseter) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
@@ -3582,7 +3584,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <button class="btn" type="button" id="rcRefresh">Actualizar</button>
         <a id="rcExt" href="/control/" target="_blank" rel="noopener">Abrir /control antiguo ↗</a>
       </div>
-      <div id="rcStage"><section id="taPanel" aria-label="TeamAdmirer">
+      <div id="rcStage"><section id="taPanel" aria-label="TeamAdmirer" data-no-traducir>
         <div class="ta-tabs" role="tablist" aria-label="Secciones">
           <button type="button" role="tab" id="taTabState" data-ta-tab="state" aria-selected="true" aria-controls="taState">Estado</button>
           <button type="button" role="tab" id="taTabEnergy" data-ta-tab="energy" aria-selected="false" aria-controls="taFuture">Energía</button>
@@ -3594,11 +3596,17 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
           <div id="taState" role="tabpanel" aria-labelledby="taTabState">
             <header class="ta-intro"><div><div class="ta-eyebrow" id="taEyebrow">CONTROL DE LA RED</div><h2 id="taHeading">Cada pantalla. Una misma vista.</h2><p id="taSubtitle">Cartelería, equipos e IoT en tiempo real.</p></div><div class="ta-poll"><i aria-hidden="true"></i><span id="taPoll">Cada 15 s</span></div></header>
             <div class="ta-summary" aria-label="Resumen"><div><span id="taTotalLabel">Inventario</span><strong id="taTotal">—</strong></div><div><span id="taActiveLabel">Con señal</span><strong id="taActive">—</strong></div><div><span id="taAttentionLabel">Revisar</span><strong id="taAttention">—</strong></div><div class="ta-sync"><span id="taSyncLabel">Última consulta</span><strong id="taSync">—</strong></div></div>
-            <div class="ta-filters" role="group" aria-label="Filtrar dispositivos"><button type="button" data-ta-filter="all" aria-pressed="false">Todos</button><button type="button" data-ta-filter="signage" aria-pressed="true">Cartelería digital</button><button type="button" data-ta-filter="fleet" aria-pressed="false">Equipos AdmiraNeXT</button><button type="button" data-ta-filter="iot" aria-pressed="false">IoT</button></div>
+            <div class="ta-entry-bar"><div class="ta-view-switch" role="group" aria-label="Vista"><button id="taViewGlobe" type="button" aria-pressed="true">Bola del mundo + grupos</button><button id="taViewList" type="button" aria-pressed="false">Lista completa</button></div><span id="taSelectionCount" role="status"></span></div>
+            <div id="taDiscovery" class="ta-discovery"><section id="taGlobeSection" class="ta-globe-section" aria-labelledby="taGlobeTitle"><div class="ta-globe-heading"><div><h3 id="taGlobeTitle">Tu red en el mundo</h3><p id="taGlobeSubtitle">Pulsa una ubicación para ver sus equipos.</p></div><span class="ta-globe-origin">admira.biz</span></div><div id="taGlobeMap"></div><div class="ta-globe-footer"><p id="taGlobeStatus" role="status"></p><span id="taGlobeLegend"></span></div></section><aside id="taOverview" class="ta-overview"><h3 id="taOverviewTitle">Proyectos / Circuitos</h3><div id="taProjectOverview"></div></aside></div>
+            <div class="ta-search-row"><label class="ta-search-label" for="taSearch"><span id="taSearchLabel">Buscar en la red</span><input id="taSearch" type="search" maxlength="200" autocomplete="off" placeholder="Equipo, proyecto, playlist o tag…"></label><button type="button" id="taClearFilters">Limpiar filtros</button></div>
+            <div class="ta-filters" role="group" aria-label="Filtrar dispositivos"><button type="button" data-ta-filter="all" aria-pressed="true">Todos</button><button type="button" data-ta-filter="signage" aria-pressed="false">Cartelería digital</button><button type="button" data-ta-filter="fleet" aria-pressed="false">Equipos AdmiraNeXT</button><button type="button" data-ta-filter="iot" aria-pressed="false">IoT</button></div>
+            <div class="ta-facets"><label><span id="taProjectLabel">Proyecto / Circuito</span><select id="taProjectFilter" data-ta-dimension="project"></select></label><label><span id="taPlaylistLabel">Playlist</span><select id="taPlaylistFilter" data-ta-dimension="playlist"></select></label><label><span id="taTagLabel">Tags / Etiquetas</span><select id="taTagFilter" data-ta-dimension="tags"></select></label><label><span id="taLocationLabel">Ubicación</span><select id="taLocationFilter" data-ta-dimension="location"></select></label><label><span id="taTypeLabel">Tipo</span><select id="taTypeFilter" data-ta-dimension="category"></select></label><label><span id="taStatusLabel">Estado</span><select id="taStatusFilter" data-ta-dimension="status"></select></label></div>
+            <div id="taPinFilter" class="ta-pin-filter" hidden><span id="taPinLabel"></span><button type="button" id="taClearPin">Quitar ubicación</button></div>
+            <div class="ta-results-bar"><strong id="taResultCount" role="status" aria-live="polite"></strong><div id="taGroupControls"><label for="taGroupBy"><span id="taGroupByLabel">Agrupar por</span> <select id="taGroupBy"></select></label><button type="button" id="taCollapseAll">Plegar todo</button><button type="button" id="taExpandAll">Desplegar todo</button></div></div>
             <p id="taSources" class="ta-source-note" hidden></p>
             <div id="taMessage" class="ta-message" role="status">Consultando la red…</div>
             <div id="taLogin" class="ta-login" hidden><p id="taLoginText">Inicia sesión para consultar el estado de los dispositivos.</p><button class="btn" type="button" id="taLoginButton">Iniciar sesión</button></div>
-            <div id="taGrid" class="ta-grid"></div>
+            <div id="taGrid" class="ta-groups"></div>
           </div>
           <div id="taFuture" role="tabpanel" aria-labelledby="taTabEnergy" hidden><span class="ta-future-phase" id="taFuturePhase">Fase 2</span><h2 id="taFutureTitle">Energía</h2><p id="taFutureText">Los controles de energía se incorporarán en la siguiente fase.</p><a id="taFutureLink" href="/control/" target="_blank" rel="noopener">Abrir /control antiguo ↗</a></div>
         </div>

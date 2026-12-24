@@ -55,6 +55,7 @@ test('el panel no incrusta control y carga el módulo nativo con preferencias co
   const rcw=html.slice(html.indexOf('<div id="rcw"'),html.indexOf('<!-- Búsqueda en el sistema'));
   assert.doesNotMatch(rcw,/<iframe|id="rcFrame"/);
   assert.match(rcw,/id="taGrid"/);assert.match(rcw,/Abrir \/control antiguo ↗/);
+  assert.match(rcw, /id="taPanel"[^>]*data-no-traducir/);
   assert.match(html,/src="\/admira-idioma\.js\?v=20261224-teamadmirer"/);
-  assert.match(html,/src="\/windows95\/teamadmirer\.js\?v=20261224-fase1"/);
+  assert.match(html,/src="\/windows95\/teamadmirer\.js\?v=20261224-grupos"/);
 });

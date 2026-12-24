@@ -28,6 +28,13 @@ import {
 } from "./win95-musicologo-escucha-lib.mjs";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import { instalarDjMusicologo } from "./win95-musicologo-dj-ui.mjs";
+import {
+  idContenidoDePista,
+  cancionIndexadaEn,
+  indiceLocal,
+  cargarIndice,
+  guardarCanciones,
+} from "./win95-musicologo-indice-cliente.mjs";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -494,6 +501,51 @@ export function mostrarMusicologo(opts = {}) {
     fxNube = null;
   }
 
+
+  // ---- Índice de tiempos por contenido (24-12-2026): si el segundo ya está indexado, no se vuelve a analizar ----
+  const indicePedido = new Map(); // idContenido → at
+  function contenidoDe(est) {
+    const t = est && est.track;
+    if (!t) return null;
+    const id = idContenidoDePista(t);
+    if (!id) return null;
+    return { idContenido: id, tituloContenido: String(t.title || t.name || ""), duracionSeg: Number(est.duration || t.duration || 0) };
+  }
+  function resultadoDeIndice(c, est, cont) {
+    const fuente = tx("Índice guardado · sin re-analizar", "Saved index · not analysed again");
+    return {
+      ok: true,
+      metodo: "indice",
+      titulo: String(c.titulo || "").trim(),
+      artista: String(c.artista || "").trim(),
+      album: "",
+      fuente,
+      apunte: fuente + (cont && cont.tituloContenido ? " · " + cont.tituloContenido : ""),
+      duracion: Number(est.duration || 0),
+      transcurrido: Number(est.elapsed || 0),
+      clave: "indice::" + cont.idContenido + "::" + c.inicioSeg,
+    };
+  }
+  function pedirIndice(cont, recopilatorio) {
+    const ultimo = indicePedido.get(cont.idContenido) || 0;
+    if (Date.now() - ultimo < 5 * 60 * 1000) return;
+    indicePedido.set(cont.idContenido, Date.now());
+    void cargarIndice(cont.idContenido, { capitulos: !!recopilatorio, duracionSeg: cont.duracionSeg, titulo: cont.tituloContenido });
+  }
+  function indexarDetectada(est, res, fuente, extra = {}) {
+    const cont = contenidoDe(est);
+    if (!cont || !res || !res.ok || !res.titulo) return;
+    const cancion = {
+      titulo: res.titulo,
+      artista: res.artista || "",
+      inicioSeg: extra.inicioSeg != null ? Number(extra.inicioSeg) : Number(est.elapsed || 0),
+      finSeg: extra.finSeg != null ? Number(extra.finSeg) : null,
+      finEstimado: extra.finSeg == null,
+      fuente,
+    };
+    void guardarCanciones(cont, [cancion]);
+  }
+
   // ---- Recopilatorios con capítulos del vídeo original de YouTube (24-12-2026) ----
   const capitulosCache = new Map(); // stockId → false (sin capítulos)
   async function cancionPorCapitulos(est, mix) {
@@ -528,6 +580,8 @@ export function mostrarMusicologo(opts = {}) {
         duracion: Number(est.duration || 0),
         transcurrido: Number(est.elapsed || 0),
         clave: "capitulo::" + id + "::" + d.indice,
+        inicioSeg: Number(d.inicio),
+        finSeg: d.fin == null ? null : Number(d.fin),
       };
     } catch {
       return null;
@@ -1108,6 +1162,26 @@ export function mostrarMusicologo(opts = {}) {
       return;
     }
 
+    // Índice guardado: si el segundo actual de Winamp ya está dentro de una canción indexada de este contenido,
+    // se muestra al instante sin capturar audio ni llamar a /escuchar (Whisper/LLM).
+    const contIdx = contenidoDe(est0);
+    const recopIdx = esRecopilatorio(est0.track, est0.duration);
+    if (contIdx) {
+      pedirIndice(contIdx, recopIdx);
+      const yaIdx = recopIdx || (indiceLocal(contIdx.idContenido) && indiceLocal(contIdx.idContenido).canciones.length > 1)
+        ? cancionIndexadaEn(contIdx.idContenido, Number(est0.elapsed || 0)) : null;
+      if (yaIdx && yaIdx.titulo) {
+        const rIdx = resultadoDeIndice(yaIdx, est0, contIdx);
+        const cambio = rIdx.clave !== ultimaClave;
+        ultimaClave = rIdx.clave;
+        pistaVista = claveRapidaDe(est0);
+        if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== rIdx.clave) pintarResultado(rIdx, cambio);
+        else setBadge(tx("Índice guardado", "Saved index"), "ok");
+        proximaEscucha = Date.now() + 3000;
+        return;
+      }
+    }
+
     escuchandoAhora = true;
     activarNubeEscuchando();
     try {
@@ -1184,6 +1258,8 @@ export function mostrarMusicologo(opts = {}) {
           if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== porCapitulo.clave) pintarResultado(porCapitulo, cambio);
           if (cambio) animoPendiente = "exito";
           else setBadge("Identificada", "ok");
+          // Los capítulos se guardan de golpe en el índice persistente (el servidor los lee enteros).
+          if (contIdx) { indicePedido.delete(contIdx.idContenido); pedirIndice(contIdx, true); }
           proximaEscucha = Date.now() + 5000;
           return;
         }
@@ -1221,6 +1297,7 @@ export function mostrarMusicologo(opts = {}) {
       ultimaClave = oido.clave;
       pintarResultado(oido, cambio);
       if (cambio || !desdeContinuo) animoPendiente = "exito";
+      if (mix) indexarDetectada(est1, oido, "escucha");
       proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
     } else {
       // Decepción solo si aún no hay canción identificada (no tapar un acierto anterior en modo Continua).

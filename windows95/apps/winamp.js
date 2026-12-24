@@ -15,6 +15,9 @@ var textW=__w95.textW, drawText=__w95.drawText, VCOL=__w95.VCOL, A=__w95.A, audi
 var sfxDing=__w95.sfxDing, focusWin=__w95.focusWin, makeDraggable=__w95.makeDraggable, winRestore=__w95.winRestore, attachResize=__w95.attachResize, saveDeskLayout=__w95.saveDeskLayout, addTask=__w95.addTask, removeTask=__w95.removeTask;
 var clearDropMarks=__w95.clearDropMarks, napEsVideo=__w95.napEsVideo, tituloLimpio=__w95.tituloLimpio, descargasDe=__w95.descargasDe, napBiblioteca=__w95.napBiblioteca, napLibNombre=__w95.napLibNombre;
 /* ---- código de la app (idéntico al que vivía en windows95/index.html) ---- */
+// Índice de canciones por recopilatorio (24-12-2026): acceso para /win95-musicologo-indice-winamp.mjs (CONFIG/PL viven en el IIFE del escritorio).
+try { if (typeof window !== 'undefined') window.Win95WinampIndiceHost = { CONFIG: CONFIG, get PL(){ return PL; }, get A(){ return A; }, play: function(i){ return play(i); }, pause: function(){ return pause(); }, elapsed: function(){ return elapsed(); }, trackDur: function(i){ return trackDur(i); }, renderPlaylist: function(){ return renderPlaylist(); }, openAmp: function(){ return openAmp(false); } }; } catch (e) {}
+
 
 /* =========================================================
    REPRODUCTOR

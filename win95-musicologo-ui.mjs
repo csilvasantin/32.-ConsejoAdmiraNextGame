@@ -22,11 +22,23 @@ import {
   codificarWav,
   rmsMuestras,
   claveCancion,
+  palabrasLetra,
   textosEscucha,
   MS_FRAGMENTO,
   SR_ESCUCHA,
 } from "./win95-musicologo-escucha-lib.mjs";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
+import {
+  nuevoEstadoSync,
+  restaurarEstadoSync,
+  leerSyncLocal,
+  guardarSyncLocal,
+  registrarPosicion,
+  decidirAntesDeEscuchar,
+  resolverConAudio,
+  resultadoZonaSegura,
+  normalizarCapitulos,
+} from "./win95-musicologo-sync-lib.mjs";
 import { instalarDjMusicologo } from "./win95-musicologo-dj-ui.mjs";
 import {
   idContenidoDePista,
@@ -572,11 +584,12 @@ export function mostrarMusicologo(opts = {}) {
   }
 
   // ---- Recopilatorios con capítulos del vídeo original de YouTube (24-12-2026) ----
-  const capitulosCache = new Map(); // stockId → false (sin capítulos)
-  async function cancionPorCapitulos(est, mix) {
+  const capitulosCache = new Map(); // stockId → false (sin capítulos) | [{ inicio, titulo, artista, pelicula }]
+  async function capitulosDeRecopilatorio(est) {
     const track = est && est.track;
     const id = idStockDe(track && track.stockId, track && track.src);
     if (!id || capitulosCache.get(id) === false) return null;
+    if (Array.isArray(capitulosCache.get(id))) return { id, capitulos: capitulosCache.get(id) };
     try {
       const r = await fetch("/api/musicologo/capitulos", {
         method: "POST",
@@ -591,28 +604,177 @@ export function mostrarMusicologo(opts = {}) {
         if (d && /^(sin-capitulos|sin-youtube|sin-pieza|sin-stock)$/.test(String(d.motivo || ""))) capitulosCache.set(id, false);
         return null;
       }
-      const lang = bridge ? bridge.getLang() : "es";
-      const TE = textosEscucha(lang);
-      const fuente = tx("Recopilatorio · capítulos del vídeo original", "Compilation · original video chapters");
-      return {
-        ok: true,
-        metodo: "capitulos",
-        titulo: String(d.titulo).trim(),
-        artista: String(d.artista || "").trim(),
-        album: String(d.pelicula || ""),
-        fuente,
-        apunte: fuente + (d.pelicula ? " · " + d.pelicula : "") + (mix ? " · " + TE.enMix(mix) : ""),
-        duracion: Number(est.duration || 0),
-        transcurrido: Number(est.elapsed || 0),
-        // Karaoke: tramo de esta canción dentro del recopilatorio.
-        inicioSeg: Number.isFinite(Number(d.inicioSeg ?? d.inicio)) ? Number(d.inicioSeg ?? d.inicio) : null,
-        finSeg: Number.isFinite(Number(d.finSeg ?? d.fin)) ? Number(d.finSeg ?? d.fin) : null,
-        stockId: id,
-        clave: "capitulo::" + id + "::" + d.indice,
-      };
+      let lista = normalizarCapitulos(d.capitulos);
+      if (lista.length < 2) {
+        // Servidor antiguo sin lista: al menos el entorno (anterior, actual, siguiente).
+        lista = normalizarCapitulos([d.anterior, { inicio: d.inicio, titulo: d.titulo, artista: d.artista, pelicula: d.pelicula }, d.siguiente].filter(Boolean)
+          .map((c) => ({ inicio: c.inicio != null ? c.inicio : c.inicioSeg, titulo: c.titulo, artista: c.artista, pelicula: c.pelicula })));
+      }
+      if (lista.length < 2 && d.titulo && Number.isFinite(Number(d.inicio))) {
+        // Solo el capítulo actual: se completa con su final para poder situarlo.
+        const ini = Number(d.inicio);
+        const fin = d.fin != null && Number.isFinite(Number(d.fin)) ? Number(d.fin) : ini + 240;
+        lista = normalizarCapitulos([{ inicio: ini, titulo: d.titulo, artista: d.artista || "", pelicula: d.pelicula || "" }, { inicio: fin, titulo: "(siguiente)", artista: "", pelicula: "" }]);
+      }
+      if (lista.length < 2) return null;
+      capitulosCache.set(id, lista);
+      return { id, capitulos: lista };
     } catch {
       return null;
     }
+  }
+
+  // ---- Sincronización con el audio real (24-12-2026, Carlos: «se ha empezado a ver el video de Madonna y todavía
+  // sonaba el fight the power»). El capítulo teórico de YouTube nunca cambia por sí solo de canción, letra ni vídeo
+  // si hay que verificar: cerca de una frontera (±45 s), sin desfase calibrado, si el capítulo cambia o tras un salto
+  // manual se escucha el audio real de Winamp y solo se pinta lo que el audio confirma.
+  const syncPorMix = new Map(); // stockId → estado de sincronización
+  function estadoSync(id) {
+    if (!syncPorMix.has(id)) {
+      let guardado = null;
+      try { guardado = leerSyncLocal(window.localStorage, id); } catch { guardado = null; }
+      syncPorMix.set(id, restaurarEstadoSync(id, guardado));
+    }
+    return syncPorMix.get(id);
+  }
+  function guardarSync(estado) {
+    try { guardarSyncLocal(window.localStorage, estado); } catch { /* sin almacenamiento */ }
+  }
+  function resultadoDeCapitulo(cap, est, mix, id, sinc) {
+    const lang = bridge ? bridge.getLang() : "es";
+    const TE = textosEscucha(lang);
+    let fuente = tx("Recopilatorio · capítulos del vídeo original", "Compilation · original video chapters");
+    if (sinc && sinc.confirmadoAudio) fuente = tx("Confirmada por el audio real", "Confirmed by the real audio");
+    else if (sinc && sinc.motivo === "zona-segura-calibrada") fuente = tx("Capítulos calibrados con el audio real", "Chapters calibrated with the real audio");
+    if (sinc && sinc.desfaseCompensado) {
+      const d = Math.round(Number(sinc.desfaseSeg) || 0);
+      fuente += " · " + tx("desfase", "offset") + " " + (d > 0 ? "+" : "−") + Math.abs(d) + " s " + tx("compensado", "compensated");
+    }
+    const stK = syncPorMix.get(id);
+    const desfaseKaraoke = stK && stK.calibrado && isFinite(Number(stK.desfaseSeg)) ? Number(stK.desfaseSeg) : 0;
+    return {
+      ok: true,
+      metodo: sinc && sinc.confirmadoAudio ? "capitulos-audio" : "capitulos",
+      titulo: String(cap.titulo).trim(),
+      artista: String(cap.artista || "").trim(),
+      album: String(cap.pelicula || ""),
+      fuente,
+      apunte: fuente + (cap.pelicula ? " · " + cap.pelicula : "") + (mix ? " · " + TE.enMix(mix) : ""),
+      duracion: Number(est.duration || 0),
+      transcurrido: Number(est.elapsed || 0),
+      clave: "capitulo::" + id + "::" + cap.indice,
+      indiceCapitulo: cap.indice,
+      // Karaoke: tramo de esta canción dentro del recopilatorio, en segundos de Winamp (capítulo + desfase calibrado
+      // con el audio real, para que la letra no se adelante ni se atrase respecto a lo que suena).
+      inicioSeg: Number.isFinite(Number(cap.inicio)) ? Number(cap.inicio) + desfaseKaraoke : null,
+      finSeg: cap.fin == null ? null : Number(cap.fin) + desfaseKaraoke,
+      stockId: id,
+    };
+  }
+
+  /**
+   * Resuelve la canción de un recopilatorio con capítulos verificando con el audio real cuando hace falta.
+   * Devuelve true si ya ha pintado (o decidido mantener) y el ciclo termina aquí.
+   */
+  async function sincronizarRecopilatorio(est1, mix, desdeContinuo) {
+    const info = await capitulosDeRecopilatorio(est1);
+    if (!vivo || !info) return false;
+    const estA = bridge.getWinampState();
+    if (!estA || estA.state !== "play" || estA.cur !== est1.cur) return true;
+    const sync = estadoSync(info.id);
+    const pos = Number(estA.elapsed || 0);
+    registrarPosicion(sync, pos, Date.now(), true);
+    const decision = decidirAntesDeEscuchar(sync, info.capitulos, pos);
+    if (!decision.entorno) return false;
+    const lang = bridge ? bridge.getLang() : "es";
+    const TE = textosEscucha(lang);
+
+    const pintar = (res, sinc) => {
+      const cambio = res.clave !== ultimaClave;
+      ultimaClave = res.clave;
+      if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== res.clave || (ultimoResultado.apunte !== res.apunte)) pintarResultado(res, cambio);
+      if (cambio) animoPendiente = "exito";
+      else setBadge("Identificada", "ok");
+      void sinc;
+    };
+
+    if (!decision.verificar) {
+      pintar(resultadoDeCapitulo(decision.teorico, estA, mix, info.id, resultadoZonaSegura(sync, decision)));
+      proximaEscucha = Date.now() + 5000;
+      return true;
+    }
+
+    // Hay que verificar: mientras tanto se mantiene lo que ya estaba confirmado (nunca se adelanta el capítulo teórico).
+    const previa = ultimoResultado && ultimoResultado.ok ? ultimoResultado : null;
+    if (!previa || sync.saltoPendiente) {
+      const aviso = tx("Comprobando con el audio real qué canción suena…", "Checking with the real audio which song is playing…");
+      if (sync.saltoPendiente && previa) {
+        // salto manual: no se cambia el vídeo hasta confirmar; se indica que se está comprobando
+        setBadge(TE.escuchando, "escuchando");
+      } else {
+        pintarEscuchando(aviso, mix);
+      }
+    } else {
+      setBadge(TE.escuchando, "escuchando");
+    }
+
+    const posEscucha = Number((bridge.getWinampState() || {}).elapsed || pos);
+    const oido = await escucharReal(estA, mix);
+    if (!vivo) return true;
+    const estB = bridge.getWinampState();
+    if (!estB || estB.state !== "play" || estB.cur !== estA.cur) return true;
+    const posAhora = Number(estB.elapsed || 0);
+    // Si durante la escucha hubo otro salto, la lectura no vale para decidir.
+    const saltoDurante = registrarPosicion(sync, posAhora, Date.now(), true);
+    const posLectura = saltoDurante ? posAhora : Math.max(posEscucha, posAhora - 6);
+    const decision2 = saltoDurante ? decidirAntesDeEscuchar(sync, info.capitulos, posAhora) : decision;
+    const r = resolverConAudio(sync, info.capitulos, saltoDurante ? posAhora : posLectura, decision2, saltoDurante ? { ok: false, motivo: "salto-manual" } : oido);
+    if (r.confirmadoAudio) guardarSync(sync);
+
+    if (r.accion === "mostrar-oido" && r.oido) {
+      const res = {
+        ok: true, metodo: "escucha-verificada", titulo: r.oido.titulo, artista: r.oido.artista, album: "",
+        fuente: TE.fuenteLetra, apunte: tx("Confirmada por el audio real", "Confirmed by the real audio") + (mix ? " · " + TE.enMix(mix) : ""),
+        duracion: Number(estB.duration || 0), transcurrido: posAhora, letra: (oido && oido.letra) || "",
+        clave: claveCancion(r.oido.titulo, r.oido.artista),
+      };
+      pintar(res);
+      proximaEscucha = Date.now() + 10000;
+      return true;
+    }
+    if ((r.accion === "mostrar" || r.accion === "mantener") && r.capitulo) {
+      const res = resultadoDeCapitulo(r.capitulo, estB, mix, info.id, r);
+      if (oido && oido.letra && r.confirmadoAudio) res.letra = oido.letra;
+      if (sync.saltoPendiente) { proximaEscucha = Date.now() + 3000; return true; }
+      pintar(res, r);
+      // Cerca de una frontera se vuelve a comprobar antes para cazar el cambio real de canción.
+      const zona = decision2.entorno && decision2.entorno.distFronteraSeg <= 45;
+      proximaEscucha = Date.now() + (zona || r.accion === "mantener" ? 6000 : 12000);
+      return true;
+    }
+    // Sin confirmación: no se cambia de canción ni de vídeo.
+    if (sync.saltoPendiente) {
+      proximaEscucha = Date.now() + 3000;
+      return true;
+    }
+    if (r.accion === "mantener" && r.capitulo) {
+      pintar(resultadoDeCapitulo(r.capitulo, estB, mix, info.id, { confirmadoAudio: false, motivo: "mantenida" }));
+    } else if (previa && String(previa.metodo || "").startsWith("capitulo") === false && ultimaClave === previa.clave) {
+      setBadge(TE.escuchando, "escuchando");
+    } else if (!previa) {
+      pintarEscuchando(tx("Escuchando el audio real para confirmar la canción…", "Listening to the real audio to confirm the song…"), mix);
+      setBadge(TE.escuchando, "escuchando");
+    } else {
+      setBadge(TE.escuchando, "escuchando");
+    }
+    if (oido && (oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
+      if (!previa) pintarEscuchando(oido.mensaje, mix);
+      setBadge(tx("Sin escucha", "No listening"), "aviso");
+      proximaEscucha = Date.now() + 20000;
+      return true;
+    }
+    proximaEscucha = Date.now() + 6000;
+    return true;
   }
 
   // Estado del bloque de vídeo YouTube + Admira.Studio Importer
@@ -760,7 +922,7 @@ export function mostrarMusicologo(opts = {}) {
       const elapsed = Number(est.elapsed || 0);
       const ini = res && Number.isFinite(Number(res.inicioSeg)) && res.inicioSeg !== null ? Number(res.inicioSeg) : null;
       const fin = res && Number.isFinite(Number(res.finSeg)) && res.finSeg !== null ? Number(res.finSeg) : null;
-      const enTramo = res && (res.metodo === "capitulos" || res.metodo === "indice");
+      const enTramo = res && (res.metodo === "capitulos" || res.metodo === "capitulos-audio" || res.metodo === "indice");
       if (enTramo && ini !== null && elapsed >= ini - 1 && (fin === null || elapsed < fin + 2)) {
         return { t: Math.max(0, elapsed - ini), dur: fin !== null && fin > ini ? fin - ini : 0, suena: est.state === "play" };
       }
@@ -1350,10 +1512,40 @@ export function mostrarMusicologo(opts = {}) {
     const recopIdx = esRecopilatorio(est0.track, est0.duration);
     if (contIdx) {
       pedirIndice(contIdx, recopIdx);
-      const yaIdx = recopIdx || (indiceLocal(contIdx.idContenido) && indiceLocal(contIdx.idContenido).canciones.length > 1)
-        ? cancionIndexadaEn(contIdx.idContenido, Number(est0.elapsed || 0)) : null;
+      // 24-12-2026 (Carlos): en un recopilatorio el índice guardado sale de los capítulos de YouTube, que pueden ir
+      // desfasados respecto al MP3 («se veía Madonna y sonaba Fight The Power»). Solo se usa sin re-analizar si el desfase
+      // ya está calibrado por el audio real, no hay salto manual, no es zona de frontera (±45 s) y el capítulo ajustado
+      // coincide con la canción ya confirmada y con la entrada del índice. Si no, pasa por la sincronización con audio real.
+      let yaIdx = null;
+      if (recopIdx) {
+        const idxR = indiceLocal(contIdx.idContenido);
+        const capsIdx = idxR && Array.isArray(idxR.canciones) ? idxR.canciones.filter((c) => c && c.fuente === "capitulos").map((c) => ({ inicio: Number(c.inicioSeg), titulo: c.titulo, artista: c.artista || "" })) : [];
+        if (capsIdx.length >= 2) {
+          const syncR = estadoSync(idStockDe(est0.track && est0.track.stockId, est0.track && est0.track.src) || contIdx.idContenido);
+          const posR = Number(est0.elapsed || 0);
+          registrarPosicion(syncR, posR, Date.now(), true);
+          const decR = decidirAntesDeEscuchar(syncR, capsIdx, posR);
+          if (!decR.verificar && decR.teorico) {
+            const cand = cancionIndexadaEn(contIdx.idContenido, decR.ajustado);
+            if (cand && cand.titulo && palabrasLetra(cand.titulo).join(" ") === palabrasLetra(decR.teorico.titulo).join(" ")) {
+              yaIdx = cand;
+              syncR.indiceSeguro = resultadoZonaSegura(syncR, decR);
+            }
+          }
+        }
+      } else if (indiceLocal(contIdx.idContenido) && indiceLocal(contIdx.idContenido).canciones.length > 1) {
+        yaIdx = cancionIndexadaEn(contIdx.idContenido, Number(est0.elapsed || 0));
+      }
       if (yaIdx && yaIdx.titulo) {
         const rIdx = resultadoDeIndice(yaIdx, est0, contIdx);
+        if (recopIdx) {
+          const syncR = estadoSync(idStockDe(est0.track && est0.track.stockId, est0.track && est0.track.src) || contIdx.idContenido);
+          const sinc = syncR.indiceSeguro;
+          if (sinc && sinc.desfaseCompensado) {
+            const dd = Math.round(Number(sinc.desfaseSeg) || 0);
+            rIdx.apunte += " · " + tx("desfase", "offset") + " " + (dd > 0 ? "+" : "−") + Math.abs(dd) + " s " + tx("compensado", "compensated");
+          }
+        }
         const cambio = rIdx.clave !== ultimaClave;
         ultimaClave = rIdx.clave;
         pistaVista = claveRapidaDe(est0);
@@ -1430,22 +1622,9 @@ export function mostrarMusicologo(opts = {}) {
     const mix = res.ok && esRecopilatorio(track1, est1.duration) ? String((track1 && (track1.title || track1.name)) || res.titulo || "") : "";
     // Recopilatorio/mix, botón «Escuchar Winamp» o modo «Continua»: escucha real (#8381).
     if (mix && est1 && est1.state === "play") {
-      const porCapitulo = await cancionPorCapitulos(est1, mix);
+      const resueltoSync = await sincronizarRecopilatorio(est1, mix, desdeContinuo);
       if (!vivo) return;
-      if (porCapitulo) {
-        const estAhora = bridge.getWinampState();
-        if (estAhora && estAhora.state === "play" && estAhora.cur === est1.cur) {
-          const cambio = porCapitulo.clave !== ultimaClave;
-          ultimaClave = porCapitulo.clave;
-          if (cambio || !desdeContinuo || !ultimoResultado || ultimoResultado.clave !== porCapitulo.clave) pintarResultado(porCapitulo, cambio);
-          if (cambio) animoPendiente = "exito";
-          else setBadge("Identificada", "ok");
-          // Los capítulos se guardan de golpe en el índice persistente (el servidor los lee enteros).
-          if (contIdx) { indicePedido.delete(contIdx.idContenido); pedirIndice(contIdx, true); }
-          proximaEscucha = Date.now() + 5000;
-          return;
-        }
-      }
+      if (resueltoSync) return;
     }
 
     const real = res.ok && !(reconocimientoExterno && reconocimientoExterno.ok) && (!!mix || !desdeContinuo || continuo);

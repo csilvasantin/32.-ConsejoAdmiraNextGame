@@ -20477,7 +20477,7 @@ function asMostrar(id){
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261224-musicologo-dj').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261224-musicologo-sync').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});

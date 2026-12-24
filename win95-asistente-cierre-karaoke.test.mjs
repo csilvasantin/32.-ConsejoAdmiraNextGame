@@ -86,6 +86,8 @@ async function abrir(t) {
       return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, idiomaOriginal: "en", sincronizada: true, ingles: lineas.map((l) => l.en).join("\n"), castellano: es.join("\n"), lineas }) });
     }
     if (u.pathname === "/api/musicologo/youtube") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, videos: [{ videoId: "dQw4w9WgXcQ", title: "OMD - If You Leave", channel: "OMD" }] }) });
+    // 24-12-2026 (Carlos): el capítulo teórico ya no basta; la escucha real confirma «If You Leave».
+    if (u.pathname === "/api/musicologo/escuchar") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, fuente: "letra", titulo: "If You Leave", artista: "Orchestral Manoeuvres in the Dark" }) });
     if (u.pathname.startsWith("/api/musicologo/")) return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, escuchando: true, motivo: "baja-confianza" }) });
     if (u.hostname.endsWith("youtube-nocookie.com") || u.hostname.endsWith("youtube.com")) return route.fulfill({ contentType: "text/html", body: "<html><body style='background:#000;color:#fff'>YouTube</body></html>" });
     if (u.origin !== "http://localhost") return route.abort();
@@ -197,7 +199,7 @@ test("navegador: karaoke — al avanzar la canción del recopilatorio cambia el 
   const env = await abrir(t); if (!env) return;
   const { page } = env;
   await page.evaluate(() => {
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).fill(0.1) } }), 10); return sp; }, createGain: () => ({ connect() {}, gain: {} }), destination: {} , close() {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).fill(0.1) } }), 10); return sp; }, createGain: () => ({ connect() {}, gain: {} }), destination: {} , close() {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());
@@ -250,6 +252,10 @@ test("navegador: sin tiempos (seg null) el karaoke avanza estimado según el pro
   const env = await abrir(t); if (!env) return;
   const { page, estado } = env;
   const en = ["One line", "Two line", "Three line", "Four line", "Five line", "Six line"];
+  await page.evaluate(() => {
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).fill(0.1) } }), 10); return sp; }, createGain: () => ({ connect() {}, gain: {} }), destination: {}, close() {} };
+    window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
+  });
   estado.letra = { ok: true, idiomaOriginal: "en", sincronizada: false, ingles: en.join("\n"), castellano: en.map((_, i) => "Verso " + (i + 1)).join("\n"), lineas: en.map((x, i) => ({ seg: null, en: x, es: "Verso " + (i + 1) })) };
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.waitForFunction(() => document.querySelectorAll("#musLetraEnTxt .mus-karaoke-linea").length === 6, null, { timeout: 20000 });

@@ -366,9 +366,10 @@ test("navegador: con las 45 canciones desplegadas la lista de Winamp queda acota
   assert.equal(f.pintadasFuera, 0);
 });
 
-test("navegador: cero re-análisis cuando el segundo de Winamp ya está indexado", async (t) => {
+test("navegador: cero re-análisis cuando el segundo de Winamp ya está indexado (en recopilatorios, solo con el desfase ya calibrado por el audio real)", async (t) => {
   const env = await abrir(t); if (!env) return;
   const { page, estado } = env;
+  await page.waitForTimeout(6000); // deja terminar el arranque (que cierra ventanas)
   await page.evaluate(async (pista) => {
     window.__pos = 6631;
     window.Win95MusicologoBridge = {
@@ -386,13 +387,28 @@ test("navegador: cero re-análisis cuando el segundo de Winamp ya está indexado
   await page.locator("#asistMusicologo").waitFor();
   // Primera vez: el índice se trae del servidor (capítulos) — se precarga esperando.
   await page.evaluate(async () => { const c = await import("/win95-musicologo-indice-cliente.mjs"); await c.cargarIndice("1796071838881-zk036u", { capitulos: true, duracionSeg: 9920 }); });
+  // 24-12-2026 (Carlos): el índice de un recopilatorio sale de los capítulos de YouTube, que pueden ir desfasados respecto
+  // al MP3 («se veía Madonna y sonaba Fight The Power»). Sin desfase calibrado por el audio real no se pinta desde el índice.
+  await page.$eval("#musEscuchar", (b) => b.click());
+  await page.waitForTimeout(2500);
+  assert.doesNotMatch(await page.evaluate(() => document.querySelector("#musRes")?.textContent || ""), /Índice guardado/, "recopilatorio sin calibrar: no se pinta desde el índice");
+  // Desfase ya calibrado y confirmado por el audio real (guardado): en zona central se muestra sin re-analizar.
+  await page.evaluate(() => localStorage.setItem("admira.musicologo.sync.v1", JSON.stringify({ "1796071838881-zk036u": { desfaseSeg: 0, calibrado: true, confirmada: { indice: 31, titulo: "If You Leave", artista: "Orchestral Manoeuvres in the Dark", inicio: 6565, fin: 6823 } } })));
+  await page.evaluate(async (pista) => {
+    const m = await import("/win95-musicologo-ui.mjs");
+    m.cerrarMusicologo();
+    window.Win95MusicologoBridge.getWinampState = () => ({ open: true, state: "play", cur: 0, elapsed: window.__pos, duration: 9920, track: pista });
+    m.mostrarMusicologo({ autoEscuchar: false });
+  }, PISTA80);
+  await page.locator("#asistMusicologo").waitFor();
+  const capAntes = await page.evaluate(() => window.__capturas || 0);
+  const escAntes = estado.escuchar;
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.waitForFunction(() => /If You Leave/.test(document.querySelector("#musRes")?.textContent || ""), null, { timeout: 10000 });
   const txt = await page.locator("#musRes").textContent();
   assert.match(txt, /Índice guardado · sin re-analizar/);
-  assert.equal(estado.escuchar, 0, "no llama a /escuchar");
-  assert.equal(estado.capitulos, 0, "no vuelve a pedir capítulos");
-  assert.equal(await page.evaluate(() => window.__capturas || 0), 0, "no captura audio");
+  assert.equal(estado.escuchar, escAntes, "no llama a /escuchar");
+  assert.equal(await page.evaluate(() => window.__capturas || 0), capAntes, "no captura audio");
   // En un tramo no indexado sí analizaría (contenido sin índice).
   await page.evaluate(() => { window.__pos = 100; window.Win95MusicologoBridge.getWinampState = () => ({ open: true, state: "play", cur: 1, elapsed: 100, duration: 3000, track: { stockId: "sin-indice-xyz", title: "Otro recopilatorio mix", duration: 3000 } }); });
   await page.$eval("#musEscuchar", (b) => b.click());

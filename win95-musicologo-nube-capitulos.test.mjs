@@ -51,6 +51,16 @@ test("endpoint /api/musicologo/capitulos: misma sesión que /escuchar y solo lee
   assert.doesNotMatch(ep, /API_KEY|Bearer /);
 });
 
+// 24-12-2026 (Carlos): el capítulo teórico ya no basta; se simula la escucha real del audio de Winamp, que confirma la
+// canción del capítulo en ese segundo (el recopilatorio va sincronizado en estos casos).
+async function confirmarConAudioReal(page, estado) {
+  estado.escuchaReal = true;
+  await page.evaluate(() => {
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 300); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
+  });
+}
+
 // ---------- navegador ----------
 async function abrir(t, { reducido = false } = {}) {
   const chrome = [process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && existsSync(p));
@@ -77,6 +87,10 @@ async function abrir(t, { reducido = false } = {}) {
       estado.youtube++;
       estado.ultimaQuery = u.searchParams.get("q");
       return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, videos: [{ videoId: "dQw4w9WgXcQ", title: "OMD - If You Leave", channel: "OMD" }] }) });
+    }
+    if (u.pathname === "/api/musicologo/escuchar" && estado.escuchaReal) {
+      const c = capituloEn(caps, 6631);
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, fuente: "letra", titulo: c.titulo, artista: c.artista, letra: "if you leave" }) });
     }
     if (u.pathname.startsWith("/api/musicologo/")) return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, escuchando: true, motivo: "baja-confianza" }) });
     if (u.origin !== "http://localhost") return route.abort();
@@ -123,6 +137,7 @@ test("navegador: recopilatorio a 110:31 → «If You Leave» por capítulos y v�
   const env = await abrir(t); if (!env) return;
   const { page, estado } = env;
   await abrirMusicologo(page);
+  await confirmarConAudioReal(page, estado);
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.waitForFunction(() => /If You Leave/.test(document.querySelector("#musRes")?.textContent || ""), null, { timeout: 15000 });
   const res = await page.locator("#musRes").textContent();
@@ -155,7 +170,7 @@ test("navegador: la nubecita (escenario) tiene la animación de escucha activa m
   await abrirMusicologo(page);
   await page.evaluate(() => {
     // Captura simulada lenta: mantiene la escucha real unos segundos para observar la animación.
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).map(() => 0.2) } }), 2500); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 2500); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());
@@ -296,7 +311,7 @@ test("navegador: animación de escucha 100 % SVG, escala con el escenario y alte
   await abrirMusicologo(page);
   await abrirAsistente(page);
   await page.evaluate(() => {
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).map(() => 0.2) } }), 9000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 9000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());
@@ -348,6 +363,7 @@ test("navegador: éxito al reconocer una canción nueva y decepción si no puede
   const env = await abrir(t); if (!env) return;
   const { page } = env;
   await abrirMusicologo(page);
+  await confirmarConAudioReal(page, env.estado);
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.locator("#asistCara.mus-nube-exito[data-animo='exito']").waitFor({ timeout: 8000 });
   const ex = await page.evaluate(() => {
@@ -384,6 +400,7 @@ test("navegador: «Analizar» sustituye a «Escuchar Winamp», limpia la canció
   await abrirMusicologo(page);
   assert.match(await page.locator("#musEscuchar").textContent(), /Analizar/);
   assert.doesNotMatch(await page.locator("#musEscuchar").textContent(), /Escuchar Winamp/);
+  await confirmarConAudioReal(page, estado);
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.waitForFunction(() => /If You Leave/.test(document.querySelector("#musRes")?.textContent || ""), null, { timeout: 10000 });
   await page.waitForFunction(() => { const v = document.querySelector("#musVideoBox"); return v && !v.hidden && v.querySelector("iframe"); }, null, { timeout: 10000 });
@@ -406,7 +423,7 @@ test("navegador: «Analizar» sustituye a «Escuchar Winamp», limpia la canció
   // Siguiente análisis lento para ver el estado limpio.
   estado.capitulos = false;
   await page.evaluate(() => {
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).map(() => 0.2) } }), 5000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 5000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());
@@ -466,6 +483,7 @@ test("navegador: historial a la derecha de «Anunciar» y letra bilingüe (ingl�
   const cols = await page.$$eval("#musLetra > .mus-letra-col", (l) => l.map((c) => c.querySelector(".mus-letra-t").textContent));
   assert.deepEqual(cols, ["English", "Castellano"]);
 
+  await confirmarConAudioReal(page, estado);
   await page.$eval("#musEscuchar", (b) => b.click());
   await page.waitForFunction(() => /If You Leave/.test(document.querySelector("#musRes")?.textContent || ""), null, { timeout: 10000 });
   await page.waitForFunction(() => /Don't leave now/.test(document.querySelector("#musLetraEnTxt")?.textContent || ""), null, { timeout: 10000 });
@@ -488,7 +506,7 @@ test("navegador: historial a la derecha de «Anunciar» y letra bilingüe (ingl�
   // «Analizar» limpia también la letra bilingüe.
   estado.capitulos = false;
   await page.evaluate(() => {
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).map(() => 0.2) } }), 5000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 5000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());
@@ -506,7 +524,7 @@ test("navegador: la nube vectorial propia lleva los cascos en la cabeza aunque e
   await abrirMusicologo(page);
   await abrirAsistente(page);
   await page.evaluate(() => {
-    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 7, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 7).map(() => 0.2) } }), 9000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
+    const ctx = { state: "running", sampleRate: 8000, createScriptProcessor: () => { const sp = { connect() {}, disconnect() {} }; setTimeout(() => sp.onaudioprocess && sp.onaudioprocess({ inputBuffer: { length: 8000 * 13, numberOfChannels: 1, getChannelData: () => new Float32Array(8000 * 13).map(() => 0.2) } }), 9000); return sp; }, createGain: () => ({ gain: { value: 0 }, connect() {}, disconnect() {} }), destination: {} };
     window.Win95MusicologoBridge.getAudioTap = () => ({ ctx, node: { connect() {}, disconnect() {} } });
   });
   await page.$eval("#musEscuchar", (b) => b.click());

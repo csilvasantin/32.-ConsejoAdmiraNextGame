@@ -142,17 +142,75 @@ export function letraSuficiente(transcripcion) {
  * candidatos: [{ titulo, artista, letras: [texto…] }]. Devuelve el mejor que supere el umbral
  * o null. Nunca devuelve un candidato sin letra verificada.
  */
+export const MIN_COBERTURA_GLOBAL = 0.6;   // parte de TODA la letra oída que debe estar, en orden, en la canción
+export const MIN_FRASES_CUBIERTAS = 0.5;   // parte de los versos oídos que deben aparecer en la canción
+const PALABRAS_VACIAS = new Set("a an the and or but of to in on at for with i you he she it we they me him her us them my your his its our their is am are was were be been do does did have has had will would can could just so oh ooh yeah ah uh la na that this there here not no yes all then than as by from up out if".split(" "));
+
+/** Subsecuencia común más larga (en orden, con huecos) tolerando una letra mal oída en palabras de ≥ 4 letras. */
+function subsecuenciaComun(t, L) {
+  let prev = new Uint16Array(L.length + 1);
+  for (let i = 1; i <= t.length; i++) {
+    const cur = new Uint16Array(L.length + 1);
+    for (let j = 1; j <= L.length; j++) {
+      cur[j] = palabraParecida(t[i - 1], L[j - 1]) ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    }
+    prev = cur;
+  }
+  return prev[L.length];
+}
+
+/**
+ * Verificación global (24-12-2026): no basta un verso compartido. «All the way, promise me just one more night / There we go,
+ * our separate ways / We always have time» comparte «promise me just one more night» con «One More Night» de Phil Collins,
+ * pero el resto de lo oído no está en esa canción. Se mide:
+ *  - global: subsecuencia común en orden / palabras oídas (en un tramo de la letra de ~2,5× lo oído);
+ *  - frases: versos oídos (cortes por puntuación de la transcripción) cuyas palabras aparecen casi todas en la canción.
+ */
+export function puntuarLetraGlobal(transcripcion, letra) {
+  const t = palabrasLetra(transcripcion).slice(0, 80);
+  const L = palabrasLetra(letra).slice(0, 1500);
+  if (!t.length || !L.length) return { global: 0, frases: 0, versos: 0 };
+  const ancho = Math.max(24, Math.ceil(t.length * 2.5));
+  let mejor = 0;
+  const paso = Math.max(4, Math.floor(ancho / 3));
+  for (let ini = 0; ini < L.length; ini += paso) {
+    const w = L.slice(ini, ini + ancho);
+    const c = subsecuenciaComun(t, w);
+    if (c > mejor) mejor = c;
+    if (ini + ancho >= L.length) break;
+  }
+  const enLetra = (p) => L.some((q) => palabraParecida(p, q));
+  const versos = String(transcripcion || "").split(/[,.;:!?\n]+/).map((v) => palabrasLetra(v)).filter((v) => v.length >= 3);
+  let cubiertos = 0;
+  for (const v of versos) {
+    const contenido = v.filter((p) => !PALABRAS_VACIAS.has(p));
+    const base = contenido.length >= 2 ? contenido : v;
+    if (base.filter(enLetra).length / base.length >= 0.75) cubiertos++;
+  }
+  return { global: mejor / t.length, frases: versos.length ? cubiertos / versos.length : 1, versos: versos.length };
+}
+
+/**
+ * candidatos: [{ titulo, artista, letras: [texto…] }]. Devuelve el mejor que supere el umbral
+ * o null. Nunca devuelve un candidato sin letra verificada.
+ */
 export function elegirCandidato(transcripcion, candidatos) {
   let mejor = null;
   for (const c of candidatos || []) {
     if (!c || !c.titulo) continue;
     for (const letra of c.letras || []) {
       const p = puntuarLetra(transcripcion, letra);
-      if (p.coincidencias >= MIN_RUN && p.distintas >= MIN_DISTINTAS && (!mejor || p.cobertura > mejor.cobertura || (p.cobertura === mejor.cobertura && p.coincidencias > mejor.coincidencias))) {
-        mejor = { titulo: String(c.titulo).trim(), artista: String(c.artista || "").trim(), cobertura: p.cobertura, coincidencias: p.coincidencias };
+      if (!(p.coincidencias >= MIN_RUN && p.distintas >= MIN_DISTINTAS)) continue;
+      const g = puntuarLetraGlobal(transcripcion, letra);
+      if (g.global < MIN_COBERTURA_GLOBAL) continue;
+      if (g.versos >= 2 && g.frases < MIN_FRASES_CUBIERTAS) continue;
+      const puntos = g.global + p.cobertura / 10;
+      if (!mejor || puntos > mejor.puntos) {
+        mejor = { titulo: String(c.titulo).trim(), artista: String(c.artista || "").trim(), cobertura: Math.round(g.global * 100) / 100, coincidencias: p.coincidencias, puntos };
       }
     }
   }
+  if (mejor) delete mejor.puntos;
   return mejor;
 }
 

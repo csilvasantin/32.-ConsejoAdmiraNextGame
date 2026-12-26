@@ -20589,6 +20589,101 @@ function asMostrar(id){
     if(typeof attachResize==='function') attachResize(w);
     ASIST.activo=a.id; ASIST.sel=a.id; ASIST.n=0;
     if(a.id==='musicologo'){
+      if(!window.__win95AudioTaps) window.__win95AudioTaps=new WeakMap();
+      function win95MixCtx(){
+        if(A&&A.ctx) return A.ctx;
+        if(!window.__win95MixCtx){
+          var AC=window.AudioContext||window.webkitAudioContext;
+          if(AC) try{ window.__win95MixCtx=new AC(); }catch(e){}
+        }
+        return window.__win95MixCtx||null;
+      }
+      function win95ElementoTappable(el){
+        if(!el) return false;
+        var src=String(el.currentSrc||el.src||'');
+        if(!src) return false;
+        if(/^(blob|data):/i.test(src)) return true;
+        if(String(el.crossOrigin||'').toLowerCase()==='anonymous') return true;
+        try{ return new URL(src,location.href).origin===location.origin; }catch(e){ return false; }
+      }
+      function win95TomaElemento(el){
+        if(!el||el.paused||el.muted||el.volume===0) return null;
+        var map=window.__win95AudioTaps;
+        var info=map.get(el);
+        if(!info&&win95ElementoTappable(el)){
+          var ctx=win95MixCtx();
+          if(ctx&&typeof ctx.createMediaElementSource==='function'){
+            try{
+              var srcNode=ctx.createMediaElementSource(el);
+              var an=ctx.createAnalyser();
+              an.fftSize=2048; an.smoothingTimeConstant=0.8;
+              srcNode.connect(an);
+              an.connect(ctx.destination);
+              info={ctx:ctx,src:srcNode,analyser:an,freq:new Uint8Array(an.frequencyBinCount),wave:new Uint8Array(an.fftSize)};
+              map.set(el,info);
+            }catch(e){}
+          }
+        }
+        if(!info) return {running:false,freq:null,wave:null,tap:null};
+        if(info.ctx.state==='suspended') try{ info.ctx.resume().catch(function(){}); }catch(e){}
+        try{ info.analyser.getByteFrequencyData(info.freq); info.analyser.getByteTimeDomainData(info.wave); }catch(e){}
+        return {running:info.ctx.state==='running',freq:info.freq,wave:info.wave,tap:{ctx:info.ctx,node:info.analyser}};
+      }
+      function win95FuentesAudio(){
+        var lista=[];
+        var wt=(CONFIG.tracks&&CONFIG.tracks[PL.cur])||null;
+        var wPlay=!!(PL.open&&PL.state==='play');
+        var wFreq=null, wWave=null, wRun=false;
+        if(A&&A.analyser&&A.freq&&A.wave){
+          try{ A.analyser.getByteFrequencyData(A.freq); A.analyser.getByteTimeDomainData(A.wave); }catch(e){}
+          wFreq=A.freq; wWave=A.wave; wRun=audioRunning();
+        }
+        if(wPlay||wRun){
+          lista.push({
+            id:'winamp',tipo:'winamp',activa:wPlay,running:wRun,freq:wFreq,wave:wWave,
+            tap:(A&&A.ctx&&A.analyser)?{ctx:A.ctx,node:A.analyser}:null,
+            equipo:'',titulo:String((wt&&(wt.title||wt.name))||''),etiqueta:'Winamp',prioridad:1
+          });
+        }
+        try{
+          var xp=window.Win95XpaceOSAudio&&typeof window.Win95XpaceOSAudio.activa==='function'?window.Win95XpaceOSAudio.activa():null;
+          if(xp&&xp.media){
+            var txp=win95TomaElemento(xp.media);
+            if(txp){
+              lista.push({
+                id:'xpaceos',tipo:'xpaceos',activa:true,running:txp.running,freq:txp.freq,wave:txp.wave,tap:txp.tap,
+                equipo:String(xp.equipo||''),titulo:String(xp.titulo||''),
+                etiqueta:xp.equipo?'XpaceOS · '+xp.equipo:'XpaceOS',prioridad:2
+              });
+            }
+          }
+        }catch(e){}
+        var mpEls=[qs('#mpVideo'),qs('#mpVideo2')];
+        for(var mi=0;mi<mpEls.length;mi++){
+          var mpe=mpEls[mi];
+          if(mpe&&!mpe.paused&&!mpe.muted&&mpe.volume>0){
+            var tmp=win95TomaElemento(mpe);
+            if(tmp){
+              lista.push({
+                id:'mediaplayer',tipo:'mediaplayer',activa:true,running:tmp.running,freq:tmp.freq,wave:tmp.wave,tap:tmp.tap,
+                equipo:'',titulo:String((qs('#mpTitle')&&qs('#mpTitle').textContent)||''),etiqueta:'Media Player',prioridad:3
+              });
+              break;
+            }
+          }
+        }
+        var nap=qs('#napAudio');
+        if(nap&&!nap.paused&&!nap.muted&&nap.volume>0){
+          var tnap=win95TomaElemento(nap);
+          if(tnap){
+            lista.push({
+              id:'napster',tipo:'napster',activa:true,running:tnap.running,freq:tnap.freq,wave:tnap.wave,tap:tnap.tap,
+              equipo:'',titulo:String((qs('#napAudTitle')&&qs('#napAudTitle').textContent)||''),etiqueta:'Napster',prioridad:4
+            });
+          }
+        }
+        return lista;
+      }
       window.Win95MusicologoBridge={
         getWinampState:function(){
           var t=(CONFIG.tracks&&CONFIG.tracks[PL.cur])||null;
@@ -20611,10 +20706,11 @@ function asMostrar(id){
         },
         // #8381: nodo del grafo de Winamp ANTES del volumen, para grabar un fragmento real.
         getAudioTap:function(){ return (A&&A.ctx&&A.analyser)?{ctx:A.ctx,node:A.analyser}:null; },
+        getAudioSources:win95FuentesAudio,
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261224-musicologo-sync').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261226-audio1').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});
@@ -23146,7 +23242,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261226-menu2';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261226-audio1';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

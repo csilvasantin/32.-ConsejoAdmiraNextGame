@@ -89,7 +89,35 @@ function cargar(p, indice) {
   m.setAttribute("aria-hidden", "true");
   m.draggable = false;
   if (p.tipo==="taza") m.style.imageRendering="pixelated";
-  m.onerror = () => { if (p.media === m) cargar(p, indice + 1); };
+  const puedeCors = (u) => {
+    const s = String(u || "");
+    if (!s || /^(blob|data):/i.test(s)) return false;
+    if (s.startsWith("/") && !s.startsWith("//")) return true;
+    try {
+      const base = typeof location !== "undefined" && location?.origin ? location.origin : "https://www.admira.live";
+      const parsed = new URL(s, base);
+      return parsed.origin === base || (parsed.protocol === "https:" && (parsed.hostname === "stock.admira.store" || parsed.hostname === "api.admira.store"));
+    } catch { return false; }
+  };
+  let urlActual = url;
+  let reintentadoSinCors = false;
+  const asignarSrc = (u) => {
+    urlActual = u;
+    if (tipo === "video" && !reintentadoSinCors && puedeCors(u)) m.crossOrigin = "anonymous";
+    m.src = u;
+  };
+  m.onerror = () => {
+    if (p.media !== m) return;
+    if (tipo === "video" && m.crossOrigin === "anonymous" && !reintentadoSinCors && urlActual) {
+      reintentadoSinCors = true;
+      m.removeAttribute("crossorigin");
+      m.crossOrigin = null;
+      m.src = urlActual;
+      try { m.load(); } catch {}
+      return;
+    }
+    cargar(p, indice + 1);
+  };
   if (tipo === "video") {
     m.muted = m.defaultMuted = m.playsInline = m.loop = true;
     m.disablePictureInPicture = true;
@@ -106,9 +134,9 @@ function cargar(p, indice) {
   if(p.s.playlist==="#IoT" && indice===0) {
     copia(p.id).then(blob=>{
       if(p.media!==m){if(blob)URL.revokeObjectURL(blob);return;}
-      p.blob=blob;m.src=blob||url;
+      p.blob=blob;asignarSrc(blob||url);
     });
-  } else m.src = url;
+  } else asignarSrc(url);
 }
 
 function crear(id) {

@@ -14,8 +14,8 @@ import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } fro
 import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261218-protector2";
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
-import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
-import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-menu1";
+import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
+import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
@@ -1203,3 +1203,58 @@ function pintarPop(area, ctx, cuerpo) {
 
 /** Solo para tests: estado interno. */
 export function _estado() { return S; }
+
+/** Devuelve la fuente de audio activa en XpaceOS («Escuchar aquí», previo con sonido o salida local del mismo origen). */
+export function audioActivo() {
+  const esc = vista && vista.escucha;
+  if (esc && esc.media && !esc.media.paused && !esc.media.muted && (esc.media.volume ?? 1) > 0) {
+    return {
+      media: esc.media,
+      tipo: "xpaceos",
+      equipo: String(esc.equipo || esc.sel || "").trim(),
+      titulo: String(esc.titulo || "").trim(),
+      origen: "escucha-aqui",
+    };
+  }
+  if (typeof document !== "undefined") {
+    const xpw = document.querySelector("#xpw");
+    if (xpw) {
+      for (const el of xpw.querySelectorAll("video,audio")) {
+        if (!el.paused && !el.muted && (el.volume ?? 1) > 0) {
+          return {
+            media: el,
+            tipo: "xpaceos",
+            equipo: String(el.closest?.("[data-equipo]")?.dataset?.equipo || "XpaceOS").trim(),
+            titulo: "",
+            origen: "previo",
+          };
+        }
+      }
+    }
+    for (const fr of document.querySelectorAll("iframe")) {
+      try {
+        const loc = fr.contentWindow && fr.contentWindow.location;
+        if (!loc || loc.pathname !== "/windows95/salida-xpaceos.html") continue;
+        const doc = fr.contentDocument;
+        if (!doc) continue;
+        for (const el of doc.querySelectorAll("video,audio")) {
+          if (!el.paused && !el.muted && (el.volume ?? 1) > 0) {
+            return {
+              media: el,
+              tipo: "xpaceos",
+              equipo: String(fr.title || fr.dataset?.equipo || "Salida XpaceOS").trim(),
+              titulo: "",
+              origen: "salida-xpaceos",
+            };
+          }
+        }
+      } catch { /* iframe de otro origen */ }
+    }
+  }
+  return null;
+}
+
+if (typeof window !== "undefined") {
+  window.Win95XpaceOSAudio = { activa: audioActivo };
+}
+

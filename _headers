@@ -158,6 +158,10 @@
   Content-Type: text/javascript; charset=utf-8
   Cache-Control: private, no-cache, must-revalidate
 
+/win95-musicologo-fuentes-lib.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: private, no-cache, must-revalidate
+
 /win95-envio-lib.mjs
   Cache-Control: private, no-cache, must-revalidate
 

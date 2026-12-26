@@ -42,7 +42,10 @@ function escuchar(v,p) {
   if(!permiteAudio(v,p))return;
   const propia=!!p.s.pieza.audio;
   const media=propia?document.createElement("audio"):p.media;
-  const a=v.escucha={media,propia,id:p.id,sel:v.mando.sel};
+  const cur=actual(v);
+  const equipo=cur.e?.nombre||p.nombre||v.mando.sel||"";
+  const titulo=String(p.s?.pieza?.titulo||p.s?.pieza?.nombre||"");
+  const a=v.escucha={media,propia,id:p.id,sel:v.mando.sel,equipo,titulo};
   const fallo=()=>{
     if(v.escucha!==a)return;
     callar(v);
@@ -50,9 +53,23 @@ function escuchar(v,p) {
     actualizarMando(v,v.mando.sel);
   };
   if(propia){
-    media.src="https://api.admira.store/stock/asset/"+p.id;
+    const urlAudio="https://api.admira.store/stock/asset/"+p.id;
+    let sinCors=false;
+    media.crossOrigin="anonymous";
+    media.src=urlAudio;
     media.onloadedmetadata=()=>{if(v.escucha===a)ajustarAudio(p,media);};
-    media.onerror=fallo;
+    media.onerror=()=>{
+      if(v.escucha!==a)return;
+      if(!sinCors&&media.crossOrigin==="anonymous"){
+        sinCors=true;
+        media.removeAttribute("crossorigin");
+        media.crossOrigin=null;
+        media.src=urlAudio;
+        try{media.load();media.play()?.catch(fallo);}catch{fallo();}
+        return;
+      }
+      fallo();
+    };
   }
   media.muted=false;
   try { media.play()?.catch(fallo); } catch { fallo(); }

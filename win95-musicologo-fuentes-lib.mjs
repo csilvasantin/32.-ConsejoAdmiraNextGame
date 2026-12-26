@@ -1,0 +1,310 @@
+/**
+ * Win95 · Fuentes de audio para El Musicólogo.
+ * Permite escuchar no solo Winamp, sino cualquier fuente activa dentro de Win95
+ * (XpaceOS «Escuchar aquí» / salida local, Media Player, Napster), una pestaña o
+ * el audio del equipo (getDisplayMedia) o el micrófono de la sala (getUserMedia).
+ * Bilingüe ES/EN mediante AdmiraIdioma.t (sin catalán). Lógica pura y testeable.
+ */
+
+export const MODOS_FUENTE = Object.freeze(["auto", "equipo", "microfono"]);
+
+const PRIORIDAD_BASE = Object.freeze({
+  winamp: 1,
+  xpaceos: 2,
+  mediaplayer: 3,
+  napster: 4,
+  equipo: 5,
+  microfono: 6,
+});
+
+/** Devuelve el texto en castellano o inglés (AdmiraIdioma.t por defecto, sin catalán). */
+export function textoFuente(es, en, lang) {
+  if (typeof lang === "string" && lang.trim()) {
+    return /^en\b/i.test(lang.trim()) ? en : es;
+  }
+  const api = globalThis.AdmiraIdioma;
+  if (api && typeof api.t === "function") return api.t(es, en);
+  const docLang = globalThis.document?.documentElement?.getAttribute?.("lang") || "";
+  return /^en\b/i.test(docLang.trim()) ? en : es;
+}
+
+/** Etiqueta corta de cada modo del selector. */
+export function etiquetaModo(modo, lang) {
+  const m = String(modo || "auto").toLowerCase();
+  if (m === "equipo") return textoFuente("Pestaña o equipo", "Tab or system", lang);
+  if (m === "microfono") return textoFuente("Micrófono (sala)", "Microphone (room)", lang);
+  return textoFuente("Automático (Win95)", "Auto (Win95)", lang);
+}
+
+/** Etiqueta legible de una fuente concreta (XpaceOS · equipo, Winamp, Media Player, Napster, etc.). */
+export function etiquetaFuenteActiva(fuente, lang) {
+  if (!fuente || typeof fuente !== "object") return "";
+  const tipo = String(fuente.tipo || fuente.id || "").toLowerCase();
+  if (tipo === "xpaceos") {
+    const eq = String(fuente.equipo || "").trim();
+    return eq ? "XpaceOS · " + eq : "XpaceOS";
+  }
+  if (tipo === "winamp") return "Winamp";
+  if (tipo === "mediaplayer") return "Media Player";
+  if (tipo === "napster") return "Napster";
+  if (tipo === "equipo") return textoFuente("Pestaña o equipo", "Tab or system", lang);
+  if (tipo === "microfono") return textoFuente("Micrófono (sala)", "Microphone (room)", lang);
+  return String(fuente.etiqueta || "").trim();
+}
+
+/** Texto del indicador vivo: «Escuchando: XpaceOS · iPhone 14 Pro Max». */
+export function textoEscuchandoFuente(fuente, lang) {
+  const etq = etiquetaFuenteActiva(fuente, lang);
+  if (!etq) return textoFuente("Sin señal activa", "No active signal", lang);
+  return textoFuente("Escuchando: " + etq, "Listening: " + etq, lang);
+}
+
+/** Mensajes ES/EN del selector de fuentes y de la escucha multi-fuente. */
+export function textosFuentes(lang) {
+  return {
+    tituloPanel: textoFuente("El Musicólogo · oído de Win95", "The Musicologist · Win95 ear", lang),
+    ariaPanel: textoFuente("Panel de El Musicólogo · Oído de Win95", "The Musicologist panel · Win95 ear", lang),
+    etiquetaSelector: textoFuente("Fuente", "Source", lang),
+    tituloSelector: textoFuente(
+      "Elige qué audio escucha El Musicólogo: Win95 automático, pestaña/equipo o micrófono",
+      "Choose which audio The Musicologist listens to: Win95 auto, tab/system or microphone",
+      lang,
+    ),
+    escuchandoFuente: (f) => {
+      const etq = etiquetaFuenteActiva(f, lang);
+      return textoFuente(
+        "Escuchando " + (etq || "el audio activo") + " para identificar qué suena…",
+        "Listening to " + (etq || "the active audio") + " to identify what is playing…",
+        lang,
+      );
+    },
+    sinAudioCompartido: textoFuente(
+      "No llega audio de la pestaña o del equipo. Vuelve a elegir «Pestaña o equipo» y marca «Compartir audio».",
+      "No audio was shared from the tab or system. Pick “Tab or system” again and check “Share audio”.",
+      lang,
+    ),
+    permisoEquipoDenegado: textoFuente(
+      "No se ha compartido ninguna pestaña ni audio del equipo.",
+      "No tab or system audio was shared.",
+      lang,
+    ),
+    sinSoporteEquipo: textoFuente(
+      "Este navegador no permite capturar el audio de otra pestaña o del equipo.",
+      "This browser cannot capture audio from another tab or the system.",
+      lang,
+    ),
+    permisoMicroDenegado: textoFuente(
+      "No tengo permiso para usar el micrófono. Concede acceso al micrófono para escuchar la sala.",
+      "Microphone permission was denied. Allow microphone access to listen to the room.",
+      lang,
+    ),
+    sinSoporteMicro: textoFuente(
+      "Este navegador no ofrece acceso al micrófono.",
+      "This browser does not support microphone capture.",
+      lang,
+    ),
+    sinCapturaFuente: (f) => {
+      const etq = etiquetaFuenteActiva(f, lang);
+      return textoFuente(
+        "No puedo capturar el audio de " + (etq || "esta fuente") + " directamente. Prueba con «Pestaña o equipo».",
+        "I can't capture audio from " + (etq || "this source") + " directly. Try “Tab or system”.",
+        lang,
+      );
+    },
+    compartirDetenido: textoFuente(
+      "Se detuvo la captura de audio. Vuelve a elegir la fuente si quieres seguir escuchando.",
+      "Audio capture stopped. Pick the source again if you want to keep listening.",
+      lang,
+    ),
+  };
+}
+
+/** Comprueba si una URL admite crossOrigin="anonymous" con seguridad (Admira Stock/API o mismo origen). */
+export function esUrlCorsSegura(url, originActual = "") {
+  const s = String(url || "").trim();
+  if (!s || /^(blob|data):/i.test(s)) return false;
+  if (s.startsWith("/") && !s.startsWith("//")) return true;
+  try {
+    const base = originActual || (typeof location !== "undefined" && location?.origin) || "https://www.admira.live";
+    const u = new URL(s, base);
+    if (u.origin === base) return true;
+    return u.protocol === "https:" && (u.hostname === "stock.admira.store" || u.hostname === "api.admira.store");
+  } catch {
+    return false;
+  }
+}
+
+/** Calcula RMS normalizado (0..1) desde un buffer de tiempo (Uint8Array 0..255 o Float32Array). */
+export function nivelRmsDesdeWave(wave) {
+  if (!wave || !wave.length) return 0;
+  let suma = 0;
+  if (wave instanceof Uint8Array) {
+    for (let i = 0; i < wave.length; i++) {
+      const v = (wave[i] - 128) / 128;
+      suma += v * v;
+    }
+  } else {
+    for (let i = 0; i < wave.length; i++) {
+      const v = Number(wave[i]) || 0;
+      suma += v * v;
+    }
+  }
+  return Math.sqrt(suma / wave.length);
+}
+
+/** Calcula energía media normalizada (0..1) desde un buffer de frecuencias (Uint8Array 0..255). */
+export function nivelEnergiaDesdeFreq(freq) {
+  if (!freq || !freq.length) return 0;
+  let suma = 0;
+  for (let i = 0; i < freq.length; i++) suma += freq[i];
+  return suma / (freq.length * 255);
+}
+
+/**
+ * Selecciona la mejor fuente interna en modo Automático (Win95).
+ * Prioriza las fuentes con señal real de audio y, entre ellas, la de señal más fuerte.
+ * Si ninguna tiene señal medible aún pero hay fuentes activas (en reproducción), devuelve la activa prioritaria.
+ */
+export function seleccionarFuenteAuto(candidatas, opts = {}) {
+  if (!Array.isArray(candidatas) || !candidatas.length) return null;
+  const umbralRms = typeof opts.umbralRms === "number" ? opts.umbralRms : 0.008;
+  const umbralFreq = typeof opts.umbralFreq === "number" ? opts.umbralFreq : 0.015;
+  const lang = opts.lang;
+
+  const evaluadas = [];
+  for (const c of candidatas) {
+    if (!c || typeof c !== "object") continue;
+    const nivel = typeof c.nivel === "number" ? c.nivel : nivelRmsDesdeWave(c.wave);
+    const energia = typeof c.energia === "number" ? c.energia : nivelEnergiaDesdeFreq(c.freq);
+    const haySenal = nivel >= umbralRms || energia >= umbralFreq;
+    const activa = !!c.activa || haySenal;
+    if (!activa) continue;
+    const score = Math.max(nivel, energia * 0.85);
+    const tipo = String(c.tipo || c.id || "").toLowerCase();
+    const prioridad = typeof c.prioridad === "number" ? c.prioridad : (PRIORIDAD_BASE[tipo] ?? 99);
+    evaluadas.push({
+      ...c,
+      tipo,
+      nivel,
+      energia,
+      haySenal,
+      score,
+      prioridad,
+      etiqueta: etiquetaFuenteActiva(c, lang),
+    });
+  }
+  if (!evaluadas.length) return null;
+
+  evaluadas.sort((a, b) => {
+    if (a.haySenal !== b.haySenal) return a.haySenal ? -1 : 1;
+    if (a.haySenal && b.haySenal) {
+      const diff = b.score - a.score;
+      if (Math.abs(diff) > 0.01) return diff;
+    }
+    return a.prioridad - b.prioridad;
+  });
+
+  return evaluadas[0];
+}
+
+/** Detiene limpiamente todas las pistas de un MediaStream. */
+export function detenerStream(stream) {
+  if (!stream || typeof stream.getTracks !== "function") return;
+  for (const track of stream.getTracks()) {
+    try { track.stop(); } catch { /* noop */ }
+  }
+}
+
+/** Captura audio de una pestaña o del sistema mediante getDisplayMedia({ video: true, audio: true }). */
+export async function capturarStreamEquipo(mediaDevices, lang) {
+  const T = textosFuentes(lang);
+  if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== "function") {
+    return { ok: false, motivo: "sin-soporte", mensaje: T.sinSoporteEquipo };
+  }
+  try {
+    const stream = await mediaDevices.getDisplayMedia({ video: true, audio: true });
+    const audioTracks = typeof stream?.getAudioTracks === "function" ? stream.getAudioTracks() : [];
+    if (!audioTracks.length) {
+      detenerStream(stream);
+      return { ok: false, motivo: "sin-audio", mensaje: T.sinAudioCompartido };
+    }
+    return { ok: true, stream, audioTracks };
+  } catch (err) {
+    const nombre = String(err?.name || "");
+    const denegado = nombre === "NotAllowedError" || nombre === "AbortError";
+    return {
+      ok: false,
+      motivo: denegado ? "cancelado" : "error",
+      mensaje: T.permisoEquipoDenegado,
+    };
+  }
+}
+
+/** Captura audio del micrófono de la sala sin cancelación de eco ni procesado agresivo. */
+export async function capturarStreamMicrofono(mediaDevices, lang) {
+  const T = textosFuentes(lang);
+  if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
+    return { ok: false, motivo: "sin-soporte", mensaje: T.sinSoporteMicro };
+  }
+  try {
+    const stream = await mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
+    const audioTracks = typeof stream?.getAudioTracks === "function" ? stream.getAudioTracks() : [];
+    if (!audioTracks.length) {
+      detenerStream(stream);
+      return { ok: false, motivo: "sin-audio", mensaje: T.permisoMicroDenegado };
+    }
+    return { ok: true, stream, audioTracks };
+  } catch {
+    return { ok: false, motivo: "denegado", mensaje: T.permisoMicroDenegado };
+  }
+}
+
+/**
+ * Conecta un MediaStream externo (equipo o micrófono) a un AnalyserNode SIN conectarlo
+ * jamás a audioCtx.destination (evita eco y acople).
+ */
+export function crearGrafoStreamExterno(AudioContextCtor, stream) {
+  if (!AudioContextCtor || !stream) return null;
+  const ctx = new AudioContextCtor();
+  const source = ctx.createMediaStreamSource(stream);
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.8;
+  // NUNCA conectar source ni analyser a ctx.destination (evitar eco/acople).
+  source.connect(analyser);
+  const freq = new Uint8Array(analyser.frequencyBinCount);
+  const wave = new Uint8Array(analyser.fftSize);
+  let cerrado = false;
+  return {
+    ctx,
+    source,
+    analyser,
+    freq,
+    wave,
+    stream,
+    leer() {
+      if (cerrado) return { running: false, freq: null, wave: null };
+      try {
+        analyser.getByteFrequencyData(freq);
+        analyser.getByteTimeDomainData(wave);
+      } catch { /* noop */ }
+      return { running: ctx.state === "running", freq, wave };
+    },
+    detener() {
+      if (cerrado) return;
+      cerrado = true;
+      try { source.disconnect(); } catch { /* noop */ }
+      try { analyser.disconnect(); } catch { /* noop */ }
+      detenerStream(stream);
+      if (typeof ctx.close === "function") {
+        try { ctx.close().catch?.(() => {}); } catch { /* noop */ }
+      }
+    },
+  };
+}

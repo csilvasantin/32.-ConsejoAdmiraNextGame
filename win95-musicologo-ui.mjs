@@ -47,6 +47,16 @@ import {
   cargarIndice,
   guardarCanciones,
 } from "./win95-musicologo-indice-cliente.mjs";
+import {
+  etiquetaModo,
+  etiquetaFuenteActiva,
+  textoEscuchandoFuente,
+  textosFuentes,
+  seleccionarFuenteAuto,
+  capturarStreamEquipo,
+  capturarStreamMicrofono,
+  crearGrafoStreamExterno,
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio1";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -83,6 +93,10 @@ function crearEstilo() {
     "#asistMusicologo .mus-badge.ok{background:#15803d;color:#fff}",
     "#asistMusicologo .mus-badge.aviso{background:#92400e;color:#fef3c7}",
     "#asistMusicologo .mus-viz{display:flex;align-items:flex-end;gap:3px;height:34px;padding:5px 8px 4px;background:#090d16;border-bottom:1px solid #1e293b}",
+    "#asistMusicologo .mus-fuente-bar{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#162033;border-bottom:1px solid #26354d;font:10px Tahoma,sans-serif;color:#cbd5e1;flex-wrap:wrap}",
+    "#asistMusicologo .mus-fuente-sel{font:10px Tahoma,sans-serif;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:3px;padding:2px 4px;cursor:pointer}",
+    "#asistMusicologo .mus-fuente-vivo{flex:1;min-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7dd3fc;font-weight:bold}",
+    "#asistMusicologo .mus-fuente-vivo.inactiva{color:#94a3b8;font-weight:normal}",
     "#asistMusicologo .mus-bar{flex:1;min-height:3px;height:3px;background:linear-gradient(to top,#22c55e,#38bdf8,#facc15);border-radius:1px 1px 0 0;transition:height 60ms linear}",
     "#asistMusicologo .mus-ctrls{display:flex;flex-wrap:wrap;gap:4px;padding:5px 6px;background:#c0c0c0;color:#111;border-bottom:1px solid #808080;align-items:center}",
     "#asistMusicologo .mus-ctrls .btn{font:11px Tahoma,sans-serif;padding:2px 6px;cursor:pointer}",
@@ -259,14 +273,24 @@ export function mostrarMusicologo(opts = {}) {
   const langPanel = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : "es";
   const EN = /^en/i.test(langPanel);
   const tx = (es, en) => (EN ? en : es);
+  const TF = textosFuentes(langPanel);
   const panel = document.createElement("section");
   panel.id = "asistMusicologo";
-  panel.setAttribute("aria-label", "Panel de El Musicólogo · Escucha de Winamp");
+  panel.setAttribute("aria-label", TF.ariaPanel);
   panel.innerHTML =
     '<div class="mus-hd">' +
       '<img src="/windows95/icons/musicologo.svg" alt="El Musicólogo" width="24" height="24">' +
-      '<b>' + tx("El Musicólogo · oído de Winamp", "The Musicologist · Winamp ears") + '</b>' +
+      '<b>' + TF.tituloPanel + '</b>' +
       '<span class="mus-badge" id="musEstado">' + tx("En espera", "Idle") + '</span>' +
+    '</div>' +
+    '<div class="mus-fuente-bar">' +
+      '<label for="musFuenteSel">' + TF.etiquetaSelector + ':</label>' +
+      '<select class="mus-fuente-sel" id="musFuenteSel" title="' + TF.tituloSelector + '" aria-label="' + TF.etiquetaSelector + '">' +
+        '<option value="auto">' + etiquetaModo("auto", langPanel) + '</option>' +
+        '<option value="equipo">' + etiquetaModo("equipo", langPanel) + '</option>' +
+        '<option value="microfono">' + etiquetaModo("microfono", langPanel) + '</option>' +
+      '</select>' +
+      '<span class="mus-fuente-vivo inactiva" id="musFuenteVivo" aria-live="polite">' + textoEscuchandoFuente(null, langPanel) + '</span>' +
     '</div>' +
     '<div class="mus-viz" id="musViz" aria-hidden="true">' + new Array(12).fill('<span class="mus-bar"></span>').join("") + '</div>' +
     '<div class="mus-ctrls">' +
@@ -292,7 +316,73 @@ export function mostrarMusicologo(opts = {}) {
   if (zonaVideo) cuerpoVentana.append(zonaVideo);
 
   const badge = panel.querySelector("#musEstado");
+  const selFuente = panel.querySelector("#musFuenteSel");
+  const lblFuenteVivo = panel.querySelector("#musFuenteVivo");
   const barras = Array.from(panel.querySelectorAll(".mus-bar"));
+  let modoFuente = "auto";
+  let grafoExterno = null;
+  let ultimaEtiquetaFuente = "";
+  let ultimaFuenteId = "";
+
+  function detenerGrafoExterno() {
+    if (!grafoExterno) return;
+    try { grafoExterno.detener(); } catch { /* noop */ }
+    grafoExterno = null;
+  }
+
+  function actualizarIndicadorFuente(fuente) {
+    if (!lblFuenteVivo) return;
+    const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
+    const txt = textoEscuchandoFuente(fuente, lang);
+    if (txt !== ultimaEtiquetaFuente) {
+      ultimaEtiquetaFuente = txt;
+      lblFuenteVivo.textContent = txt;
+      lblFuenteVivo.classList.toggle("inactiva", !fuente);
+    }
+  }
+
+  function fuenteActual() {
+    const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
+    if ((modoFuente === "equipo" || modoFuente === "microfono") && grafoExterno) {
+      const sig = grafoExterno.leer();
+      return {
+        id: modoFuente,
+        tipo: modoFuente,
+        activa: true,
+        running: sig.running,
+        freq: sig.freq,
+        wave: sig.wave,
+        tap: { ctx: grafoExterno.ctx, node: grafoExterno.analyser },
+        equipo: "",
+        titulo: "",
+        etiqueta: etiquetaFuenteActiva({ tipo: modoFuente }, lang),
+      };
+    }
+    if (modoFuente !== "auto") return null;
+    if (bridge && typeof bridge.getAudioSources === "function") {
+      try {
+        const candidatas = bridge.getAudioSources();
+        return seleccionarFuenteAuto(candidatas, { lang });
+      } catch { /* fallback a Winamp */ }
+    }
+    // Compatibilidad hacia atrás cuando un entorno o prueba solo expone Winamp.
+    const est = bridge && typeof bridge.getWinampState === "function" ? bridge.getWinampState() : null;
+    const sig = bridge && typeof bridge.getAudioSignal === "function" ? bridge.getAudioSignal() : null;
+    const wPlay = !!(est && est.open && est.state === "play");
+    if (!wPlay && !(sig && sig.running)) return null;
+    return {
+      id: "winamp",
+      tipo: "winamp",
+      activa: wPlay,
+      running: !!(sig && sig.running),
+      freq: sig ? sig.freq : null,
+      wave: sig ? sig.wave : null,
+      tap: null,
+      equipo: "",
+      titulo: String((est && est.track && (est.track.title || est.track.name)) || ""),
+      etiqueta: "Winamp",
+    };
+  }
   const btnEscuchar = panel.querySelector("#musEscuchar");
   const btnContinuo = panel.querySelector("#musContinuo");
   const btnVerVideo = panel.querySelector("#musVerVideo");
@@ -1360,7 +1450,9 @@ export function mostrarMusicologo(opts = {}) {
 
   function bucleVisual() {
     if (!vivo) return;
-    const sig = bridge ? bridge.getAudioSignal() : null;
+    const f = fuenteActual();
+    actualizarIndicadorFuente(f);
+    const sig = f && f.freq && f.wave ? f : (modoFuente === "auto" && bridge ? bridge.getAudioSignal() : null);
     if (sig && sig.freq && sig.wave) {
       const m = analizarFrecuencias(sig.freq, sig.wave, 12);
       for (let i = 0; i < barras.length; i++) {
@@ -1397,10 +1489,14 @@ export function mostrarMusicologo(opts = {}) {
     return est && est.track ? String(est.track.stockId || est.track.src || est.track.title || est.cur) : String(est ? est.cur : "");
   }
 
-  // ---- #8381 · escucha real: fragmento de la salida de Winamp → /api/musicologo/escuchar ----
-  function grabarFragmento(ms) {
-    const tap = bridge && typeof bridge.getAudioTap === "function" ? bridge.getAudioTap() : null;
-    if (!tap || !tap.ctx || tap.ctx.state !== "running" || typeof tap.ctx.createScriptProcessor !== "function") return Promise.resolve(null);
+  // ---- #8381 · escucha real: fragmento de la salida activa (Winamp, XpaceOS, equipo o micro) → /api/musicologo/escuchar ----
+  async function grabarFragmento(ms, tapOverride) {
+    const tap = tapOverride || (bridge && typeof bridge.getAudioTap === "function" ? bridge.getAudioTap() : null);
+    if (!tap || !tap.ctx || !tap.node) return null;
+    if (tap.ctx.state === "suspended" && typeof tap.ctx.resume === "function") {
+      try { await tap.ctx.resume(); } catch { /* noop */ }
+    }
+    if (tap.ctx.state !== "running" || typeof tap.ctx.createScriptProcessor !== "function") return null;
     const { ctx, node } = tap;
     const sp = ctx.createScriptProcessor(4096, 2, 1);
     const mudo = ctx.createGain();
@@ -1455,21 +1551,31 @@ export function mostrarMusicologo(opts = {}) {
   }
 
   /** Graba, envía y devuelve el resultado del servidor (o {ok:false, ...}). */
-  async function escucharReal(est, mix) {
+  async function escucharReal(est, mix, fuenteExterna = null) {
     const lang = bridge ? bridge.getLang() : "es";
     const TE = textosEscucha(lang);
-    const g = await grabarFragmento(MS_ESCUCHA);
+    const TFL = textosFuentes(lang);
+    const tap = fuenteExterna ? fuenteExterna.tap : null;
+    const g = await grabarFragmento(MS_ESCUCHA, tap);
     if (!vivo) return { ok: false, motivo: "cerrado" };
-    if (!g || g.muestras.length < g.sampleRate * 6) return { ok: false, motivo: "sin-captura", mensaje: TE.sinCaptura };
+    if (!g || g.muestras.length < g.sampleRate * 6) {
+      return { ok: false, motivo: "sin-captura", mensaje: fuenteExterna ? TFL.sinCapturaFuente(fuenteExterna) : TE.sinCaptura };
+    }
     if (rmsMuestras(g.muestras) < 0.004) return { ok: false, motivo: "silencio", escuchando: true, mensaje: TE.reintento };
     const wav = codificarWav(submuestrear(g.muestras, g.sampleRate, SR_ESCUCHA), SR_ESCUCHA);
-    const estDespues = bridge.getWinampState();
-    if (!estDespues || estDespues.state !== "play" || estDespues.cur !== est.cur) return { ok: false, motivo: "cambio", escuchando: true, mensaje: TE.reintento };
+    let estDespues = null;
+    if (!fuenteExterna) {
+      estDespues = bridge.getWinampState();
+      if (!estDespues || estDespues.state !== "play" || estDespues.cur !== est.cur) return { ok: false, motivo: "cambio", escuchando: true, mensaje: TE.reintento };
+    }
+    const contextoHeader = fuenteExterna
+      ? String(fuenteExterna.titulo || fuenteExterna.etiqueta || "")
+      : String(mix || "");
     try {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(mix || "") },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader) },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1477,6 +1583,10 @@ export function mostrarMusicologo(opts = {}) {
       const d = await r.json().catch(() => null);
       if (!d) return { ok: false, motivo: "error", escuchando: true, mensaje: TE.reintento };
       if (!d.ok) return { ...d, mensaje: d.motivo === "sin-proveedor" ? TE.sinCaptura : TE.reintento };
+      const etqOrigen = fuenteExterna ? etiquetaFuenteActiva(fuenteExterna, lang) : "";
+      const sufijo = fuenteExterna
+        ? (etqOrigen ? " · " + etqOrigen : "")
+        : (mix ? " · " + TE.enMix(mix) : "");
       return {
         ok: true,
         metodo: "escucha-" + d.fuente,
@@ -1484,9 +1594,9 @@ export function mostrarMusicologo(opts = {}) {
         artista: String(d.artista || "").trim(),
         album: "",
         fuente: d.fuente === "huella" ? TE.fuenteHuella : TE.fuenteLetra,
-        apunte: (d.fuente === "huella" ? TE.fuenteHuella : TE.fuenteLetra) + (mix ? " · " + TE.enMix(mix) : ""),
-        duracion: Number(estDespues.duration || 0),
-        transcurrido: Number(estDespues.elapsed || 0),
+        apunte: (d.fuente === "huella" ? TE.fuenteHuella : TE.fuenteLetra) + sufijo,
+        duracion: estDespues ? Number(estDespues.duration || 0) : 0,
+        transcurrido: estDespues ? Number(estDespues.elapsed || 0) : 0,
         letra: d.letra || "",
         clave: claveCancion(d.titulo, d.artista),
       };
@@ -1495,16 +1605,69 @@ export function mostrarMusicologo(opts = {}) {
     }
   }
 
+  async function escucharFuenteExterna(fuente, desdeContinuo) {
+    const lang = bridge ? bridge.getLang() : langPanel;
+    const TE = textosEscucha(lang);
+    const TFL = textosFuentes(lang);
+    escuchandoAhora = true;
+    activarNubeEscuchando();
+    ultimaFuenteId = fuente.id + ":" + (fuente.equipo || "");
+    actualizarIndicadorFuente(fuente);
+    try {
+      btnEscuchar.disabled = true;
+      if (!desdeContinuo || !ultimoResultado || !ultimoResultado.ok) {
+        pintarEscuchando(TFL.escuchandoFuente(fuente), "");
+      } else {
+        setBadge(TE.escuchando, "escuchando");
+      }
+      const oido = await escucharReal(null, "", fuente);
+      if (!vivo) return;
+      if (oido.ok && oido.titulo) {
+        reintentosManual = 0;
+        const cambio = oido.clave !== ultimaClave;
+        ultimaClave = oido.clave;
+        pintarResultado(oido, cambio);
+        if (cambio || !desdeContinuo) animoPendiente = "exito";
+        proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
+      } else {
+        if (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura") {
+          animoPendiente = "decepcion";
+        }
+        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : MS_REINTENTO);
+        if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
+          pintarEscuchando(oido.mensaje, "");
+          setBadge(tx("Sin escucha", "No listening"), "aviso");
+        } else {
+          if (!ultimoResultado || !ultimoResultado.ok) pintarEscuchando(TE.reintento, "");
+          setBadge(TE.escuchando, "escuchando");
+        }
+      }
+    } finally {
+      escuchandoAhora = false;
+      btnEscuchar.disabled = false;
+      desactivarNubeEscuchando();
+      if (animoPendiente && vivo) mostrarAnimo(animoPendiente);
+      animoPendiente = "";
+    }
+  }
+
   async function escucharAhora(desdeContinuo = false) {
     if (!vivo || escuchandoAhora || !bridge) return;
-    const est0 = bridge.getWinampState();
     const lang = bridge.getLang();
+    const fuente = fuenteActual();
+    actualizarIndicadorFuente(fuente);
+    if (fuente && fuente.tipo !== "winamp") {
+      await escucharFuenteExterna(fuente, desdeContinuo);
+      return;
+    }
+    const est0 = bridge.getWinampState();
     if (!est0 || !est0.open || est0.state !== "play") {
       ultimaClave = "";
       if (!desdeContinuo) pintarResultado(identificarPistaWinamp(est0, null, { idioma: lang }), false);
-      else setBadge("Parado", "aviso");
+      else setBadge(tx("Parado", "Stopped"), "aviso");
       return;
     }
+    ultimaFuenteId = "winamp";
 
     // Índice guardado: si el segundo actual de Winamp ya está dentro de una canción indexada de este contenido,
     // se muestra al instante sin capturar audio ni llamar a /escuchar (Whisper/LLM).
@@ -1765,9 +1928,75 @@ export function mostrarMusicologo(opts = {}) {
     hablarMasculino(fraseAnuncio(ultimoResultado, lang), lang);
   });
 
+  if (selFuente) {
+    selFuente.addEventListener("change", async () => {
+      const nuevoModo = selFuente.value;
+      const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
+      const TFL = textosFuentes(lang);
+      detenerGrafoExterno();
+      ultimaFuenteId = "";
+      proximaEscucha = 0;
+      if (nuevoModo === "auto") {
+        modoFuente = "auto";
+        actualizarIndicadorFuente(fuenteActual());
+        if (!escuchandoAhora) void escucharAhora(false);
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const md = navigator && navigator.mediaDevices ? navigator.mediaDevices : null;
+      const cap = nuevoModo === "equipo"
+        ? await capturarStreamEquipo(md, lang)
+        : await capturarStreamMicrofono(md, lang);
+      if (!vivo) {
+        if (cap.ok && cap.stream) cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        return;
+      }
+      if (!cap.ok) {
+        modoFuente = "auto";
+        selFuente.value = "auto";
+        actualizarIndicadorFuente(fuenteActual());
+        pintarEscuchando(cap.mensaje, "");
+        setBadge(tx("Aviso", "Notice"), "aviso");
+        return;
+      }
+      const grafo = crearGrafoStreamExterno(AC, cap.stream);
+      if (!grafo) {
+        cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+        modoFuente = "auto";
+        selFuente.value = "auto";
+        pintarEscuchando(TFL.sinSoporteEquipo, "");
+        setBadge(tx("Aviso", "Notice"), "aviso");
+        return;
+      }
+      grafoExterno = grafo;
+      modoFuente = nuevoModo;
+      for (const tr of cap.audioTracks || []) {
+        tr.addEventListener?.("ended", () => {
+          if (!vivo || grafoExterno !== grafo) return;
+          detenerGrafoExterno();
+          modoFuente = "auto";
+          if (selFuente) selFuente.value = "auto";
+          actualizarIndicadorFuente(fuenteActual());
+          setBadge(tx("En espera", "Idle"), "aviso");
+        });
+      }
+      actualizarIndicadorFuente(fuenteActual());
+      if (!escuchandoAhora) void escucharAhora(false);
+    });
+  }
+
   timerContinuo = setInterval(() => {
     if (!vivo || !continuo || escuchandoAhora || !bridge) return;
     if (dj && dj.activo()) return; // Modo DJ pinchando: la escucha continua no pisa la sesión
+    const f = fuenteActual();
+    actualizarIndicadorFuente(f);
+    if (f && f.tipo !== "winamp") {
+      const fId = f.id + ":" + (f.equipo || "");
+      if (fId !== ultimaFuenteId || Date.now() >= proximaEscucha) {
+        void escucharAhora(true);
+      }
+      return;
+    }
     const est = bridge.getWinampState();
     if (!est || !est.open || est.state !== "play") {
       pistaVista = "";
@@ -1793,6 +2022,7 @@ export function mostrarMusicologo(opts = {}) {
   pintarHistorial();
   limpieza = () => {
     vivo = false;
+    detenerGrafoExterno();
     if (dj) { try { dj.destruir(); } catch { /* noop */ } dj = null; }
     limpiarNubeTodo();
     impGen++;

@@ -1,6 +1,7 @@
-import {canal,EQUIPOS} from "./win95-xpaceos-lib.mjs?v=20261214-iot9";
+import {canal,EQUIPOS} from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
 import {pantalla,destino,externo,fijo} from "./win95-xpaceos-canales.mjs?v=20261215-iot12";
 import {posicion} from "./win95-xpaceos-live.mjs?v=20261215-iot12";
+import {opcionesMenuContextual,textoIdioma} from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
 
 const API="/api/win95/mando-iot";
 const INK="eink-sy11-ab", DUO="iphone-duo-fisico";
@@ -76,7 +77,7 @@ function bloquear(v,k,s) {
 }
 function estado(v,k,s){
   if(v.modo)return "Pulsa LIVE para controlar cada equipo por separado.";
-  if(!k)return "Clic derecho en un IoT para elegir contenido.";
+  if(!k)return textoIdioma("Clic derecho en un equipo para ver acciones y contenido.","Right-click a device for actions and content.");
   if(!pantalla(k))return "Este equipo no ofrece mando ni playlist.";
   if(externo(k))return k==="galleon-100"?"Mando físico en el gemelo del Corsair.":"Playlist de consulta.";
   if(!accesible(v,k,s))return "Sin señal. Puedes consultar la playlist.";
@@ -264,11 +265,120 @@ async function abrirLista(v) {
     lista.querySelector(".actual")?.scrollIntoView?.({block:"nearest"});
   }catch(err){if(m.dialogo===dlg)lista.textContent=error(err);}
 }
+export function cerrarMenuContextual(v){
+  const menu=v?.mando?.menu;
+  if(!menu)return;
+  v.mando.menu=null;
+  menu.limpiar();
+}
+function abrirMenuContextual(v,e,origen,ev,acciones){
+  const m=v.mando;
+  if(!m)return;
+  cerrarMenuContextual(v);
+  try{ globalThis.closeDeskMenu?.(); }catch{}
+  const idCanal=canal(e.gemelo);
+  const items=opcionesMenuContextual({
+    elemento:e,
+    gemelos:acciones?.gemelos?.()||[],
+    estado:v.datos?.[idCanal]||null,
+    salida:Boolean(acciones?.usaSalida?.(idCanal)),
+    ocupado:Boolean(v.arranques?.has(idCanal))
+  });
+  if(!items.length)return;
+  const host=v.cuerpo.closest?.("#stage")||document.body;
+  const menu=document.createElement("div");
+  menu.className="win cmenu xo-cmenu";
+  menu.setAttribute("role","menu");
+  menu.setAttribute("aria-label",textoIdioma("Acciones de ","Actions for ")+e.nombre);
+  menu.style.display="block";
+  const botones=[];
+  const cerrar=(devolverFoco=false)=>{
+    if(m.menu?.el!==menu)return;
+    cerrarMenuContextual(v);
+    if(devolverFoco&&origen?.isConnected)origen.focus?.({preventScroll:true});
+  };
+  const ejecutarItem=item=>{
+    if(item.deshabilitado)return;
+    cerrar(false);
+    if(item.accion==="lanzar")acciones?.lanzar?.(e);
+    else if(item.accion==="ventana")acciones?.abrirVentana?.(e,item.url);
+    else if(item.accion==="gemelo")acciones?.abrirGemelo?.(e,origen);
+    else if(item.accion==="ampliar")acciones?.ampliar?.(e);
+    else if(item.accion==="mando")abrirLista(v);
+  };
+  for(const item of items){
+    if(item.separadorAntes){
+      const sep=document.createElement("div");
+      sep.className="msep";
+      sep.setAttribute("role","separator");
+      menu.append(sep);
+    }
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="mi2"+(item.deshabilitado?" dis":"");
+    b.setAttribute("role","menuitem");
+    b.dataset.xoMenu=item.accion;
+    b.textContent=item.etiqueta;
+    if(item.deshabilitado){
+      b.disabled=true;
+      b.setAttribute("aria-disabled","true");
+    }
+    b.addEventListener("pointerenter",()=>{
+      for(const x of botones)x.classList.remove("hl");
+      if(!item.deshabilitado)b.classList.add("hl");
+    });
+    b.addEventListener("pointerleave",()=>b.classList.remove("hl"));
+    b.addEventListener("click",ce=>{ce.preventDefault();ce.stopPropagation();ejecutarItem(item);});
+    menu.append(b);
+    botones.push(b);
+  }
+  menu.addEventListener("contextmenu",ce=>{ce.preventDefault();ce.stopPropagation();});
+  menu.addEventListener("keydown",ke=>{
+    const activos=botones.filter(x=>!x.disabled);
+    if(!activos.length)return;
+    const i=activos.indexOf(document.activeElement);
+    if(ke.key==="Escape"){ke.preventDefault();ke.stopPropagation();cerrar(true);return;}
+    if(ke.key==="ArrowDown"){ke.preventDefault();activos[(i+1)%activos.length].focus();return;}
+    if(ke.key==="ArrowUp"){ke.preventDefault();activos[(i-1+activos.length)%activos.length].focus();return;}
+    if(ke.key==="Home"){ke.preventDefault();activos[0].focus();return;}
+    if(ke.key==="End"){ke.preventDefault();activos[activos.length-1].focus();}
+  });
+  host.append(menu);
+  // Posicionar en coordenadas del #stage (respetando SCALE de Win95) o viewport si está fuera de #stage.
+  const esStage=host.id==="stage";
+  const hr=host.getBoundingClientRect?.()||{left:0,top:0,width:window.innerWidth||1024,height:window.innerHeight||700};
+  const scale=esStage&&host.clientWidth?hr.width/host.clientWidth||1:1;
+  const maxW=esStage&&host.clientWidth?host.clientWidth:(window.innerWidth||1024);
+  const maxH=esStage&&host.clientHeight?host.clientHeight:(window.innerHeight||700);
+  const or=origen?.getBoundingClientRect?.();
+  const cx=typeof ev?.clientX==="number"&&(ev.clientX||ev.clientY)?ev.clientX:(or?or.left+Math.min(24,or.width/2):hr.left+16);
+  const cy=typeof ev?.clientY==="number"&&(ev.clientX||ev.clientY)?ev.clientY:(or?or.top+Math.min(24,or.height/2):hr.top+16);
+  const px=esStage?(cx-hr.left)/scale:cx;
+  const py=esStage?(cy-hr.top)/scale:cy;
+  const mw=menu.offsetWidth||210, mh=menu.offsetHeight||130;
+  menu.style.left=Math.max(2,Math.round(Math.min(px,maxW-mw-4)))+"px";
+  menu.style.top=Math.max(2,Math.round(Math.min(py,maxH-mh-4)))+"px";
+  const fuera=pe=>{if(!menu.contains(pe.target))cerrar(false);};
+  const esc=ke=>{if(ke.key==="Escape"){ke.preventDefault();ke.stopPropagation();cerrar(true);}};
+  const blur=()=>cerrar(false);
+  document.addEventListener("pointerdown",fuera,true);
+  document.addEventListener("keydown",esc,true);
+  window.addEventListener("blur",blur);
+  m.menu={el:menu,limpiar(){
+    document.removeEventListener("pointerdown",fuera,true);
+    document.removeEventListener("keydown",esc,true);
+    window.removeEventListener("blur",blur);
+    menu.remove();
+  }};
+  (botones.find(x=>!x.disabled)||botones[0])?.focus?.({preventScroll:true});
+}
 export function cerrarMando(v){
+  cerrarMenuContextual(v);
   callar(v);v.mando?.dialogo?.cerrar();v.mando=null;
 }
-export function montarMando(v,d,num,seleccionar){
+export function montarMando(v,d,num,seleccionar,acciones){
   const m=v.mando||={pendientes:new Set(),ultima:new Map(),informes:new Map(),ultimaPieza:new Map()};
+  cerrarMenuContextual(v);
   const bar=v.cuerpo.querySelector(".xo-mando"), select=bar.querySelector("select");
   for(const e of d.elementos.filter(x=>EQUIPOS.includes(x.gemelo))){
     const o=document.createElement("option");o.value=e.id;o.textContent=num[e.id]+" · "+e.nombre;select.append(o);
@@ -276,15 +386,25 @@ export function montarMando(v,d,num,seleccionar){
   select.options[0].disabled=true;
   select.onchange=()=>seleccionar(select.value);
   botonesZona(v,bar);
+  const gemelosActuales=acciones?.gemelos?.()||[];
   for(const el of v.cuerpo.querySelectorAll(".xo-el,.xo-fila,.xo-grande")){
     const id=el.classList.contains("xo-grande")?v.lupa?.id:el.dataset.el;
     const e=d.elementos.find(x=>x.id===id);
-    if(!pantalla(canal(e?.gemelo)))continue;
-    el.setAttribute("aria-haspopup","dialog");
+    if(!e)continue;
+    const idCanal=canal(e.gemelo);
+    const items=opcionesMenuContextual({
+      elemento:e,
+      gemelos:gemelosActuales,
+      estado:v.datos?.[idCanal]||null,
+      salida:Boolean(acciones?.usaSalida?.(idCanal))
+    });
+    if(!items.length)continue;
+    el.setAttribute("aria-haspopup","menu");
     const abrir=ev=>{
       ev.preventDefault();ev.stopPropagation();
       seleccionar(id);
-      if(m.sel===id)abrirLista(v);
+      const actualEl=v.disp?.elementos?.find(x=>x.id===id)||e;
+      abrirMenuContextual(v,actualEl,el,ev,acciones);
     };
     el.addEventListener("contextmenu",abrir);
     el.addEventListener("keydown",ev=>{if(ev.key==="ContextMenu"||(ev.key==="F10"&&ev.shiftKey))abrir(ev);});

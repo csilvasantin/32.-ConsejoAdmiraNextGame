@@ -15,9 +15,10 @@ import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,c
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
-import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261219-rotar1";
+import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-menu1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261215-iot13";
+import { PUENTE_FISICO } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -483,6 +484,21 @@ export function pintar(cuerpo, ctx) {
       clearTimeout(esperaSeleccion);
       seleccionar(id);
       if(vista?.lupa&&vista.lupa.id!==id){vista.lupa=null;pintar(cuerpo,ctx);}
+    },{
+      gemelos:()=>S.gem?.gemelos||[],
+      usaSalida:id=>usaSalida(vista,id),
+      lanzar:e=>arrancar(vista,e,{forzar:true}),
+      abrirVentana:(e,url)=>{
+        if(!url)return;
+        const t=D.tamano(e);
+        if(typeof ctx.abrirTelefonoVentana==="function"){
+          ctx.abrirTelefonoVentana({id:e.gemelo||e.id,nombre:e.nombre,url,ancho:t.w,alto:t.h});
+        }else{
+          window.open(url,"_blank","noopener,noreferrer");
+        }
+      },
+      abrirGemelo:(e,origen)=>abrirGemelo(e,origen),
+      ampliar:e=>ampliar(e)
     });
     mostrarEstado(cuerpo,d);
   } else actualizarHoja(cuerpo,d,null);
@@ -805,10 +821,10 @@ function accionCelda(td,accion,nombre,destino) {
   td.setAttribute("aria-label",accion==="gemelo"?td.title:nombre+" · "+td.title);
 }
 
-async function arrancar(v,e) {
+async function arrancar(v,e,opciones) {
   if(!v || v!==vista) return;
   const id=D.canal(e.gemelo), salida=usaSalida(v,id)?v.proyeccion:null;
-  const tipo=salida?"player":tipoArranque(id,v.datos?.[id]);
+  const tipo=salida?"player":(tipoArranque(id,v.datos?.[id])||(opciones?.forzar&&PUENTE_FISICO.has(id)?"player":""));
   if(!tipo || v.arranques.has(id))return;
   const repintar=()=>{ if(v===vista && v.cuerpo.isConnected) mostrarEstado(v.cuerpo,disposicion(v.ctx)); };
   if(tipo!=="player") {

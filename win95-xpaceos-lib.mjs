@@ -34,10 +34,21 @@ export const PEQUENOS = ["eink-sy11-ab", "taza"];
 // Alta física independiente del Pro Max del catálogo. No hereda su
 // programación ni sus credenciales. Tamaño lógico en vertical, editable.
 export const IPHONE14="iphone-14-pro-max-macstudio";
+export function urlPlayerAdmiraTv(url) {
+  if (typeof url !== "string" || !url) return "";
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || !["https://admira.tv", "https://www.admira.tv"].includes(u.origin) ||
+        u.username || u.password) return "";
+    return u.href;
+  } catch { return ""; }
+}
 export function catalogoMacStudio(gemelos) {
   if(gemelos.some(g=>g.id===IPHONE14))return gemelos;
   return [...gemelos,{id:IPHONE14,nombre:"iPhone 14 Pro Max · USB",tipo:"movil",
-    resolucion:{ancho:430,alto:932},dispositivos:null,url:""}];
+    resolucion:{ancho:430,alto:932},dispositivos:null,
+    url:"https://www.ainimation.studio/digital-twins/iphone-14-pro-max-macstudio/",
+    player:"https://admira.tv/remotecontrol/?screen=iphone14&solo=1"}];
 }
 export const EQUIPOS = [IPHONE14,...BASICA_GEMELOS, ...PEQUENOS, "iphone-duo", "galaxy-z-fold5", "iphone-pro-max",
   "apple-watch-ultra", "galleon-100", "stream-deck", "admiranext01", "admiranext05"];
@@ -94,11 +105,15 @@ export function normalizarCatalogo(json, fuente) {
     const pantallas = pantallasFold(o);
     // El contrato del player (tools/playertaza-console y playertaza-bridge) fija el GIF en 32×16.
     const r = pantallas?.abierto || resolucionDeGemelo(o.screen) || (o.id === "taza" ? {ancho:32,alto:16} : null);
+    const player = urlPlayerAdmiraTv(o.player);
+    const webPlayer = urlPlayerAdmiraTv(o.webPlayer);
     gemelos.push({
       id: o.id, nombre, tipo: grupo && grupo.length ? "grupo" : tipoDeGemelo(o.id),
       resolucion: o.id === "samsung-fold" && esVideoFold(r) ? null : r,
       ...(pantallas && { pantallas }),
       url: typeof o.url === "string" && /^https:\/\//.test(o.url) ? o.url : "",
+      ...(player && { player }),
+      ...(webPlayer && { webPlayer }),
       dispositivos: grupo && grupo.length ? grupo : null,
     });
   }

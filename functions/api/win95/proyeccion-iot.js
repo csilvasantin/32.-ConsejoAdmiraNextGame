@@ -7,6 +7,7 @@ import {igualConstante} from "../../../win95-contador-lib.mjs";
 
 const prefijo="xpaceos:macstudio:salida:";
 const TV="https://playertaza.csilvasantin.workers.dev";
+const ADMIRA_TV_WALL="https://admira.tv/api/wall";
 const clave=k=>typeof k==="string"&&/^[a-f0-9]{32}$/.test(k);
 const lista=IOT.map(p=>p.id);
 function enteros(v,n,max=500000){
@@ -66,6 +67,51 @@ export async function enviarTaza(f,b) {
   return json({ok:true,publicado:true,encolado:d.bubble?.queued===true,ts:d.gif_at||null});
 }
 
+
+export async function enviarMuro(env,f,b){
+  const token=String(env?.VOLCADO_WIN95_TOKEN||"").trim();
+  if(!token)return json({ok:false,error:"sin_token_muro"},503);
+  const limpiar=b?.fin===true||b?.modo==="individual"||b?.modo==="own";
+  let payload;
+  if(limpiar){
+    payload={group:"xpaceos",mode:"own"};
+  }else{
+    if(!["sincro","extendido"].includes(b?.modo)||!enteros(b?.plano,2))return json({ok:false},400);
+    if(!b?.zonas||typeof b.zonas!=="object"||Array.isArray(b.zonas))return json({ok:false},400);
+    const zonas={};
+    for(const [k,v] of Object.entries(b.zonas)){
+      if(!/^[a-z0-9-]{2,48}$/.test(k))continue;
+      if(!Array.isArray(v)||(v.length!==4&&v.length!==5))continue;
+      const [x,y,w,h,rot=0]=v;
+      if(![x,y,w,h,rot].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=500000)||!(w>0&&h>0))continue;
+      zonas[k]=[x,y,w,h,rot%360];
+    }
+    if(!Object.keys(zonas).length)return json({ok:false},400);
+    if(!b?.media||typeof b.media!=="object")return json({ok:false},400);
+    const ttlMs=Math.min(180000,Math.max(15000,Number(b.ttlMs)||90000));
+    payload={
+      group:"xpaceos",
+      mode:b.modo==="extendido"?"extended":"sync",
+      plano:b.plano,
+      zonas,
+      media:b.media,
+      ttlMs,
+    };
+  }
+  const r=await f(ADMIRA_TV_WALL,{
+    method:"POST",
+    credentials:"omit",
+    redirect:"manual",
+    signal:AbortSignal.timeout(6000),
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+    body:JSON.stringify(payload),
+  });
+  let d=null;
+  try{d=await r.json();}catch{}
+  if(!r.ok)return json({ok:false,status:r.status,error:d?.error||"wall_error"},502);
+  return json({ok:true,muro:d});
+}
+
 export async function onRequestPost({request,env,fetchImpl=fetch}){
   if(request.headers.get("Origin")!==new URL(request.url).origin||
     request.headers.get("Content-Type")!=="application/json")return json({ok:false},403);
@@ -85,6 +131,9 @@ export async function onRequestPost({request,env,fetchImpl=fetch}){
   }
   const user=await sesion(request,env,fetchImpl,{escritura:true});
   if(!user.ok)return json({ok:false},user.status);
+  if(b?.muro===true){
+    try{return await enviarMuro(env,fetchImpl,b);}catch{return json({ok:false},502);}
+  }
   if(b?.taza===true){
     try{return await enviarTaza(fetchImpl,b);}catch{return json({ok:false},502);}
   }

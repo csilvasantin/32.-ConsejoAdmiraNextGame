@@ -17,7 +17,7 @@ import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-menu1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
-import { PUENTE_FISICO } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu1";
+import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
@@ -41,9 +41,34 @@ function guardarPreferencias(v) {
 }
 
 let dejarMedidas;
+function sincronizarVentanasTelefonos(v, d) {
+  const sync = v?.ctx?.sincronizarVentanasTelefonos;
+  if (typeof sync !== "function") return;
+  const mapa = {};
+  const origen = typeof location !== "undefined" && location?.origin ? location.origin : "";
+  const gemelosActuales = S.gem?.gemelos || [];
+  for (const e of (d?.elementos || [])) {
+    const clave = e.gemelo || e.id;
+    const urlBase = enlacePlayer(gemelosActuales, e.gemelo);
+    const url = urlVentanaTelefono({
+      elemento: e,
+      disp: d,
+      modo: v.modo,
+      fuente: v.fuente,
+      avance: v.avance || 0,
+      protector: v.tv?.canal || "",
+      urlBase,
+      origen
+    });
+    if (url) mapa[clave] = { url, urlBase, modo: v.modo || "", fuente: v.fuente || "" };
+  }
+  sync(mapa);
+}
+
 export function cerrarMonitores() {
   dejarMedidas?.();dejarMedidas=null;
   if (!vista) return;
+  vista.ctx?.sincronizarVentanasTelefonos?.({});
   detenerCanal(vista);
   cerrarMando(vista);
   finalizar(vista);
@@ -491,16 +516,23 @@ export function pintar(cuerpo, ctx) {
       abrirVentana:(e,url)=>{
         if(!url)return;
         const t=D.tamano(e);
+        const dispActual=disposicion(ctx);
+        const origen=typeof location!=="undefined"&&location?.origin?location.origin:"";
+        const urlActiva=urlVentanaTelefono({
+          elemento:e,disp:dispActual,modo:vista?.modo||"",fuente:vista?.fuente||"",
+          avance:vista?.avance||0,protector:vista?.tv?.canal||"",urlBase:url,origen
+        })||url;
         if(typeof ctx.abrirTelefonoVentana==="function"){
-          ctx.abrirTelefonoVentana({id:e.gemelo||e.id,nombre:e.nombre,url,ancho:t.w,alto:t.h});
+          ctx.abrirTelefonoVentana({id:e.gemelo||e.id,nombre:e.nombre,url:urlActiva,urlBase:url,modo:vista?.modo||"",ancho:t.w,alto:t.h});
         }else{
-          window.open(url,"_blank","noopener,noreferrer");
+          window.open(urlActiva,"_blank","noopener,noreferrer");
         }
       },
       abrirGemelo:(e,origen)=>abrirGemelo(e,origen),
       ampliar:e=>ampliar(e)
     });
     mostrarEstado(cuerpo,d);
+    sincronizarVentanasTelefonos(vista,d);
   } else actualizarHoja(cuerpo,d,null);
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
@@ -511,6 +543,7 @@ export function pintar(cuerpo, ctx) {
       ir.value="";
       if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
       v.marca=null;
+      sincronizarVentanasTelefonos(v,disposicion(v.ctx));
     };
     const refrescar=()=>{
       if(vista!==v||v.fuente!=="iot"||!v.modo||!cuerpo.isConnected)return;

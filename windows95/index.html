@@ -14451,24 +14451,58 @@ var XP_PHONE_WINS={};
 function xpLangT(es,en){
   return (window.AdmiraIdioma&&typeof window.AdmiraIdioma.t==='function')?window.AdmiraIdioma.t(es,en):es;
 }
+function xpUrlTelefonoValida(raw){
+  if(!raw||typeof raw!=='string') return '';
+  try{
+    var u=new URL(raw,location.origin);
+    if(u.username||u.password) return '';
+    if(u.protocol==='https:'&&(u.origin==='https://admira.tv'||u.origin==='https://www.admira.tv')) return u.href;
+    if(u.origin===location.origin&&u.pathname==='/windows95/salida-xpaceos.html') return u.href;
+  }catch(_){}
+  return '';
+}
+function xpTituloTelefono(nombre,modo){
+  var suf=modo==='sincro'?' ('+xpLangT('Sincro','Sync')+')':modo==='extendido'?' ('+xpLangT('Extendido','Extended')+')':'';
+  return nombre+' — XpaceOS'+suf;
+}
+function syncXpacePhoneWins(mapa){
+  var m=mapa||{};
+  Object.keys(XP_PHONE_WINS).forEach(function(key){
+    var w=XP_PHONE_WINS[key];
+    if(!w||!w.parentNode){ delete XP_PHONE_WINS[key]; return; }
+    var info=m[w._xpEquipoId]||null;
+    var target=xpUrlTelefonoValida(info&&info.url)||w._xpUrlBase||'';
+    var modo=info&&info.modo||'';
+    if(info&&info.urlBase){
+      var b=xpUrlTelefonoValida(info.urlBase);
+      if(b) w._xpUrlBase=b;
+    }
+    var tbT=qs('.tb .t',w);
+    if(tbT) tbT.textContent=xpTituloTelefono(w._xpNombre||key,modo);
+    var fr=qs('.xp-phone-frame',w);
+    if(fr&&target&&fr.getAttribute('src')!==target) fr.setAttribute('src',target);
+  });
+}
 function openXpacePhoneWin(opts){
   if(!opts||!opts.url) return null;
-  var url='';
-  try{
-    var u=new URL(opts.url);
-    if(u.protocol==='https:'&&(u.origin==='https://admira.tv'||u.origin==='https://www.admira.tv')&&!u.username&&!u.password) url=u.href;
-  }catch(_){}
+  var url=xpUrlTelefonoValida(opts.url);
   if(!url) return null;
-  var safeId=String(opts.id||opts.nombre||'tel').toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'tel';
+  var urlBase=xpUrlTelefonoValida(opts.urlBase)||url;
+  var modo=opts.modo==='sincro'||opts.modo==='extendido'?opts.modo:'';
+  var equipoId=String(opts.id||opts.nombre||'tel');
+  var safeId=equipoId.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'tel';
   var key='xptel-'+safeId;
   var nombre=String(opts.nombre||safeId);
   var ancho=Number(opts.ancho)>0?Math.round(Number(opts.ancho)):430;
   var alto=Number(opts.alto)>0?Math.round(Number(opts.alto)):932;
-  var titulo=nombre+' — XpaceOS';
+  var titulo=xpTituloTelefono(nombre,modo);
   var existente=XP_PHONE_WINS[key];
   if(existente&&existente.parentNode){
     var t=TASKS[key];
     if(t&&t.min){ t.min=false; existente.style.display='block'; }
+    existente._xpUrlBase=urlBase;
+    existente._xpNombre=nombre;
+    existente._xpEquipoId=equipoId;
     var tbT=qs('.tb .t',existente); if(tbT) tbT.textContent=titulo;
     var fr=qs('.xp-phone-frame',existente);
     if(fr&&fr.getAttribute('src')!==url) fr.setAttribute('src',url);
@@ -14526,6 +14560,9 @@ function openXpacePhoneWin(opts){
   qs('[data-max="'+key+'"]',w).addEventListener('click',function(){ winToggleMax(w); });
   qs('[data-xpt="recargar"]',w).addEventListener('click',function(){ var s=iframe.getAttribute('src')||url; iframe.setAttribute('src','about:blank'); setTimeout(function(){ iframe.setAttribute('src',s); },20); });
   qs('[data-xpt="nueva"]',w).addEventListener('click',function(){ window.open(iframe.getAttribute('src')||url,'_blank','noopener,noreferrer'); });
+  w._xpUrlBase=urlBase;
+  w._xpNombre=nombre;
+  w._xpEquipoId=equipoId;
   desk.appendChild(w);
   XP_PHONE_WINS[key]=w;
   addTask(key,nombre,'xpacio',[w]);
@@ -14536,6 +14573,7 @@ function openXpacePhoneWin(opts){
 }
 function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida:XP.medida,
   abrirTelefonoVentana:openXpacePhoneWin,
+  sincronizarVentanasTelefonos:syncXpacePhoneWins,
   protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
   pedirEncendido:function(pc){
     if(ENERGIA.pedido||(pc!=='admiranext01'&&pc!=='admiranext05')) return false;
@@ -23107,8 +23145,8 @@ window.__win95WM={
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
-  import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu1';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261226-menu1';
+  import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261226-menu2';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

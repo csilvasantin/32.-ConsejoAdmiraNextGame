@@ -11,6 +11,7 @@ import {
   puedeLanzarFisico,
   opcionesMenuContextual,
   medidasVentanaTelefono,
+  urlVentanaTelefono,
   textoIdioma
 } from "./win95-xpaceos-menu-lib.mjs";
 
@@ -141,4 +142,33 @@ test("windows95/index.html enlaza la ventana nativa de teléfono y los estilos d
   assert.match(html, /abrirTelefonoVentana:openXpacePhoneWin/);
   assert.match(html, /.xo-cmenu{/);
   assert.match(html, /.xp-phone-win .body{/);
+});
+
+test("urlVentanaTelefono conmuta los tres teléfonos a salida-xpaceos.html en Sincro y Extendido y vuelve al player en Individual", () => {
+  const disp = {
+    xpace: "navegador",
+    elementos: [
+      { id: "g-iphone14", gemelo: D.IPHONE14, nombre: "iPhone 14 Pro Max · USB", resolucion: { ancho: 430, alto: 932 }, rot: 0, x: 0, y: 0 },
+      { id: "g-duo", gemelo: "iphone-duo-fisico", nombre: "iPhone Duo", resolucion: { ancho: 1280, alto: 800 }, rot: 0, x: 430, y: 0 },
+      { id: "g-fold", gemelo: "samsung-fold", nombre: "Samsung Galaxy Z Fold 8", resolucion: { ancho: 2256, alto: 2504 }, rot: 0, x: 1710, y: 0 }
+    ]
+  };
+  for (const el of disp.elementos) {
+    const baseUrl = enlacePlayer(gemelosBase, el.gemelo);
+    // Individual -> vuelve a la URL de admira.tv
+    assert.equal(urlVentanaTelefono({ elemento: el, disp, modo: "", fuente: "iot", urlBase: baseUrl, origen: "https://www.admira.live" }), baseUrl);
+    // Sincro -> salida-xpaceos.html con modo=sincro y su zona
+    const sincro = new URL(urlVentanaTelefono({ elemento: el, disp, modo: "sincro", fuente: "iot", avance: 5000, urlBase: baseUrl, origen: "https://www.admira.live" }));
+    assert.equal(sincro.pathname, "/windows95/salida-xpaceos.html");
+    assert.equal(sincro.searchParams.get("modo"), "sincro");
+    assert.equal(sincro.searchParams.get("fuente"), "iot");
+    assert.equal(sincro.searchParams.get("avance"), "5000");
+    assert.equal(sincro.searchParams.get("plano"), "3966,2504");
+    // Extendido -> salida-xpaceos.html con modo=extendido y zona única por teléfono
+    const ext = new URL(urlVentanaTelefono({ elemento: el, disp, modo: "extendido", fuente: "win95", protector: "virtual-win95", urlBase: baseUrl, origen: "https://www.admira.live" }));
+    assert.equal(ext.searchParams.get("modo"), "extendido");
+    assert.equal(ext.searchParams.get("fuente"), "win95");
+    assert.equal(ext.searchParams.get("protector"), "virtual-win95");
+    assert.equal(ext.searchParams.get("zona"), [el.x, el.y, el.resolucion.ancho, el.resolucion.alto].join(","));
+  }
 });

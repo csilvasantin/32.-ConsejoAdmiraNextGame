@@ -2,7 +2,8 @@
  * win95-xpaceos-menu-lib.mjs — Lógica pura del menú contextual (botón derecho) de XpaceOS en Win95.
  * Bilingüe ES/EN mediante AdmiraIdioma.t (sin catalán). Sin dependencias DOM.
  */
-import { canal, EQUIPOS, ID_NAVEGADOR_EL, IPHONE14, tamano, urlPlayerAdmiraTv } from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
+import { cajaTotal, canal, EQUIPOS, huella, ID_NAVEGADOR_EL, IPHONE14, tamano, urlPlayerAdmiraTv } from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
+import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { enlaceGemelo, tipoArranque } from "./win95-xpaceos-acciones.mjs?v=20261226-menu1";
 import { pantalla } from "./win95-xpaceos-canales.mjs?v=20261215-iot12";
 
@@ -151,4 +152,22 @@ export function medidasVentanaTelefono(elemento, escritorio = {}) {
   const top = Math.max(4, Math.round((deskH - height) / 2));
 
   return { width, height, left, top, frameW, frameH, ancho: rawW, alto: rawH };
+}
+
+/**
+ * Devuelve la URL que debe cargar la ventana nativa Win95 de un teléfono:
+ * - En modo "sincro" o "extendido", la salida sincronizada/recortada (/windows95/salida-xpaceos.html) con su zona real en el plano.
+ * - En modo individual, la URL del player del teléfono en admira.tv.
+ */
+export function urlVentanaTelefono({ elemento, disp, modo = "", fuente = "", avance = 0, protector = "", urlBase = "", origen = "" } = {}) {
+  const baseSegura = urlPlayerAdmiraTv(urlBase);
+  if ((modo === "sincro" || modo === "extendido") && fuente && elemento && disp?.elementos?.length && origen) {
+    const plano = cajaTotal(disp.elementos);
+    const zona = { ...elemento, ...huella(elemento) };
+    let url = enlaceSalida(origen, modo, fuente, plano, zona);
+    if (fuente === "win95" && protector) url += "&protector=" + encodeURIComponent(protector);
+    if (fuente === "iot" && Number.isSafeInteger(avance) && avance > 0) url += "&avance=" + avance;
+    return url;
+  }
+  return baseSegura;
 }

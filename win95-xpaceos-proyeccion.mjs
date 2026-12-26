@@ -1,10 +1,19 @@
 import { cajaTotal,huella,canal } from "./win95-xpaceos-lib.mjs?v=20261214-iot8";
 import { colores } from "./win95-xpaceos-taza.mjs?v=20261214-iot8";
+import { fuentesStock } from "./win95-xpaceos-live.mjs?v=20261218-protector2";
 
 const api="/api/win95/proyeccion-iot";
+const PANTALLAS_MURO={
+  "iphone-14-pro-max-macstudio":"iphone14",
+  "iphone-duo-fisico":"iphone-duo",
+  "samsung-fold":"samsung-galaxy-fold-8-mupi",
+  "iphone-pro-max":"iphone-pro-max",
+};
+const STOCK_URL_OK=/^https:\/\/(?:stock|api)\.admira\.store\/stock\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]+$/;
+
 async function enviar(v,datos){
   try {
-    const r=await (v.ctx.fetch||fetch)(api,{method:"POST",credentials:"same-origin",cache:"no-store",
+    const r=await (v.ctx?.fetch||fetch)(api,{method:"POST",credentials:"same-origin",cache:"no-store",
       headers:{"Content-Type":"application/json"},body:JSON.stringify(datos),
       keepalive:!!datos.fin,signal:AbortSignal.timeout(8500)});
     return await r.json();
@@ -19,11 +28,59 @@ export function escena(v) {
   return {modo:v.modo,avance:v.avance||0,plano:[plano.w,plano.h],zona:[fold.x-plano.x,fold.y-plano.y,w,h],tiempos:v.lista.map(x=>x.ms)};
 }
 
+function mediaMuro(v) {
+  if(v.fuente==="iot"){
+    if(!Array.isArray(v.lista)||!v.lista.length)return null;
+    return {
+      kind:"iot",
+      lista:v.lista.map(x=>x.id),
+      tiempos:v.lista.map(x=>Math.round(x.ms)),
+      avance:Math.round(v.avance||0),
+    };
+  }
+  const s=v.datos?.[v.fuente];
+  const fuentes=fuentesStock(s?.pieza).filter(([,url])=>STOCK_URL_OK.test(url));
+  if(!fuentes.length)return null;
+  const [tipo,url]=fuentes[0];
+  const seg=Number.isFinite(s?.pieza?.segundos)&&s.pieza.segundos>=0?s.pieza.segundos:0;
+  return {
+    kind:"single",
+    type:tipo==="img"?"image":"video",
+    url,
+    titulo:s?.titulo||s?.pieza?.titulo||"",
+    startedAt:Math.round(Date.now()+(v.desfase||0)-seg*1000),
+  };
+}
+
+export function escenaMuro(v) {
+  if(!v||!["sincro","extendido"].includes(v.modo))return null;
+  const els=v.disp?.elementos;
+  if(!Array.isArray(els)||!els.length)return null;
+  const plano=cajaTotal(els);
+  const pw=Math.round(plano.w),ph=Math.round(plano.h);
+  if(!(pw>0&&ph>0))return null;
+  const zonas={};
+  for(const e of els){
+    const screen=PANTALLAS_MURO[canal(e.gemelo)];
+    if(!screen||zonas[screen])continue;
+    const {w,h}=huella(e);
+    const rw=Math.round(w),rh=Math.round(h);
+    if(!(rw>0&&rh>0))continue;
+    const rot=((Number(e.rot??e.giro??e.rotacion)||0)%360+360)%360;
+    zonas[screen]=[Math.round(e.x-plano.x),Math.round(e.y-plano.y),rw,rh,rot];
+  }
+  if(!Object.keys(zonas).length)return null;
+  const media=mediaMuro(v);
+  if(!media)return null;
+  return {muro:true,modo:v.modo,plano:[pw,ph],zonas,media,ttlMs:90000};
+}
+
 export function finalizar(v){
   const p=v.proyeccion;
   if(!p)return;
   v.proyeccion=null;
   if(p.salida)enviar(v,{salida:p.salida,fin:true});
+  if(p.muroActivo||p.firmaMuro)enviar(v,{muro:true,modo:"individual",fin:true});
 }
 
 export function enlaceFold(v) {
@@ -43,6 +100,23 @@ export async function reabrirFold(v) {
   if(!r?.ok)throw Error("No se pudo reabrir la salida #IoT.");
   if(v.proyeccion===p)p.proxima=0;
   return {usb:true};
+}
+
+async function proyectarMuro(v,p,cfg,firma,t){
+  p.peticionMuro=true;
+  const r=await enviar(v,cfg);
+  p.peticionMuro=false;
+  if(v.proyeccion!==p)return;
+  if(r?.ok){
+    p.muroActivo=true;
+    p.firmaMuro=firma;
+    p.renovadoMuro=t;
+    const n=Object.keys(cfg.zonas).length;
+    p.muro="Muro admira.tv · "+n+" teléfono"+(n===1?"":"s");
+  }else{
+    p.muro="Muro admira.tv · sin respuesta";
+    p.proximaMuro=t+5000;
+  }
 }
 
 async function proyectar(v,p,cfg,t){
@@ -92,31 +166,53 @@ async function enviarTaza(v,p,pieza,clave) {
     r?.protegida?"Taza · otro proyecto":"Taza · envío no confirmado";
 }
 
-// Solo se arma al pulsar un modo en el Mac Studio. Abrir la página o
-// recibir un latido no puede iniciar la emisión en otro dispositivo.
+function pintarAviso(v,p){
+  const aviso=v.cuerpo?.querySelector?.(".xo-emision-fisica");
+  const texto=[p.muro,p.fold,avisoTaza(p,v.datos?.taza)].filter(Boolean).join("   ·   ");
+  if(aviso && texto && aviso.textContent!==texto)aviso.textContent=texto;
+}
+
+// Sincroniza el muro de admira.tv desde cualquier ordenador al activar Sincro
+// o Extendido. El puente físico del Fold y la Taza sigue reservado al Mac Studio en #IoT.
 export function distribuir(v) {
   const p=v.proyeccion;
-  const pieza=v.senalIoT?.pieza?.id;
-  if(!p||!pieza||!v.lista||!v.modo||v.fuente!=="iot")return;
+  if(!p||!v.modo)return;
   const t=Date.now();
-  if(p.senal && t+(v.desfase||0)-p.senal.ts>15000){p.senal=null;p.fold="Fold · sin confirmar";}
-  if(p.senal)p.fold=p.senal.pieza===pieza?"Fold · pieza confirmada":"Fold · cambiando pieza";
-  const cfg=escena(v);
-  if(cfg&&!p.peticion&&(!p.proxima||t>=p.proxima)){
-    p.proxima=t+4000;proyectar(v,p,cfg,t);
-  } else if(!cfg&&p.salida) {
-    enviar(v,{salida:p.salida,fin:true});
-    p.fold="";p.salida=null;p.lista=false;p.senal=null;
-  }
-  if(v.disp.elementos.some(e=>e.gemelo==="taza")){
-    const clave=v.modo+":"+pieza+(v.modo==="extendido"?":"+Math.floor(t/15000):"");
-    if(!p.enviando&&clave!==p.enviado&&(!p.intento||t-p.intento>6000)) {
-      p.intento=t;enviarTaza(v,p,pieza,clave);
+  const muroCfg=escenaMuro(v);
+  if(muroCfg){
+    const firmaObj=muroCfg.media.kind==="single"
+      ? {...muroCfg,media:{...muroCfg.media,startedAt:Math.round((muroCfg.media.startedAt||0)/3000)}}
+      : muroCfg;
+    const firma=JSON.stringify(firmaObj);
+    const renovar=firma!==p.firmaMuro||!p.muroActivo||t-(p.renovadoMuro||0)>35000;
+    if(renovar&&!p.peticionMuro&&(!p.proximaMuro||t>=p.proximaMuro)){
+      p.proximaMuro=t+1500;
+      proyectarMuro(v,p,muroCfg,firma,t);
     }
-  }else {p.taza="";p.enviado=null;}
-  const aviso=v.cuerpo.querySelector(".xo-emision-fisica");
-  const texto=[p.fold,avisoTaza(p,v.datos?.taza)].filter(Boolean).join("   ·   ");
-  if(aviso && aviso.textContent!==texto)aviso.textContent=texto;
+  } else if(p.muroActivo||p.firmaMuro){
+    p.muroActivo=false;p.firmaMuro=null;p.muro="";
+    enviar(v,{muro:true,modo:"individual",fin:true});
+  }
+
+  const pieza=v.senalIoT?.pieza?.id;
+  if(v.ctx?.macStudio && v.fuente==="iot" && pieza && v.lista){
+    if(p.senal && t+(v.desfase||0)-p.senal.ts>15000){p.senal=null;p.fold="Fold · sin confirmar";}
+    if(p.senal)p.fold=p.senal.pieza===pieza?"Fold · pieza confirmada":"Fold · cambiando pieza";
+    const cfg=escena(v);
+    if(cfg&&!p.peticion&&(!p.proxima||t>=p.proxima)){
+      p.proxima=t+4000;proyectar(v,p,cfg,t);
+    } else if(!cfg&&p.salida) {
+      enviar(v,{salida:p.salida,fin:true});
+      p.fold="";p.salida=null;p.lista=false;p.senal=null;
+    }
+    if(v.disp.elementos.some(e=>e.gemelo==="taza")){
+      const clave=v.modo+":"+pieza+(v.modo==="extendido"?":"+Math.floor(t/15000):"");
+      if(!p.enviando&&clave!==p.enviado&&(!p.intento||t-p.intento>6000)) {
+        p.intento=t;enviarTaza(v,p,pieza,clave);
+      }
+    }else {p.taza="";p.enviado=null;}
+  }
+  pintarAviso(v,p);
 }
 
 export function avisoTaza(p,taza) {

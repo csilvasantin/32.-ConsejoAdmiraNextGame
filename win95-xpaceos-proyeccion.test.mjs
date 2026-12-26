@@ -166,3 +166,127 @@ test("Solo el aviso de la revisión encolada se sustituye por el rechazo de Bubb
   assert.equal(avisoTaza({...p,enviando:true},taza),p.taza);
   assert.equal(avisoTaza(p,null),p.taza);
 });
+
+test("escenaMuro calcula el plano y las zonas exactas de los 3 teléfonos en #IoT y en Win95", async () => {
+  const { escenaMuro } = await import("./win95-xpaceos-proyeccion.mjs");
+  const elementos = [
+    { id: "navegador-0", x: 0, y: 0, resolucion: { ancho: 1920, alto: 1080 } },
+    { id: "ip14", gemelo: "iphone-14-pro-max-macstudio", x: 1920, y: 0, resolucion: { ancho: 1290, alto: 2796 } },
+    { id: "duo", gemelo: "iphone-duo-fisico", x: 3210, y: 0, resolucion: { ancho: 1179, alto: 2556 }, rot: 90 },
+    { id: "fold", gemelo: "samsung-fold", x: 5766, y: 0, resolucion: { ancho: 2256, alto: 2504 } },
+  ];
+  const cfgIot = escenaMuro({
+    modo: "extendido",
+    fuente: "iot",
+    avance: 15000,
+    lista: IOT.map((p) => ({ ...p, ms: 30000 })),
+    disp: { elementos },
+  });
+  assert.ok(cfgIot);
+  assert.equal(cfgIot.muro, true);
+  assert.equal(cfgIot.modo, "extendido");
+  assert.deepEqual(cfgIot.plano, [8022, 2796]);
+  assert.deepEqual(cfgIot.zonas["iphone14"], [1920, 0, 1290, 2796, 0]);
+  assert.deepEqual(cfgIot.zonas["iphone-duo"], [3210, 0, 2556, 1179, 90]);
+  assert.deepEqual(cfgIot.zonas["samsung-galaxy-fold-8-mupi"], [5766, 0, 2256, 2504, 0]);
+  assert.equal(cfgIot.media.kind, "iot");
+  assert.equal(cfgIot.media.avance, 15000);
+  assert.equal(cfgIot.media.lista.length, IOT.length);
+
+  const cfgWin95 = escenaMuro({
+    modo: "sincro",
+    fuente: "win95",
+    datos: {
+      win95: {
+        titulo: "Spot Principal",
+        pieza: { id: "20261226100000-spot01", tipo: "video", segundos: 4 },
+      },
+    },
+    disp: { elementos },
+  });
+  assert.ok(cfgWin95);
+  assert.equal(cfgWin95.media.kind, "single");
+  assert.equal(cfgWin95.media.type, "video");
+  assert.equal(cfgWin95.media.url, "https://stock.admira.store/stock/20261226100000-spot01/asset.mp4");
+  assert.equal(escenaMuro({ modo: "", fuente: "iot", lista: IOT.map((p) => ({ ...p, ms: 30000 })), disp: { elementos } }), null);
+});
+
+test("distribuir sincroniza el muro desde cualquier ordenador (sin macStudio) y finalizar lo limpia al volver a Individual", async () => {
+  const { distribuir, finalizar } = await import("./win95-xpaceos-proyeccion.mjs");
+  const llamadas = [];
+  const v = {
+    modo: "sincro",
+    fuente: "iot",
+    avance: 0,
+    proyeccion: {},
+    lista: IOT.map((p) => ({ ...p, ms: 60000 })),
+    disp: {
+      elementos: [
+        { id: "ip14", gemelo: "iphone-14-pro-max-macstudio", x: 0, y: 0, resolucion: { ancho: 1290, alto: 2796 } },
+        { id: "duo", gemelo: "iphone-duo-fisico", x: 1290, y: 0, resolucion: { ancho: 1179, alto: 2556 } },
+        { id: "fold", gemelo: "samsung-fold", x: 2469, y: 0, resolucion: { ancho: 2256, alto: 2504 } },
+      ],
+    },
+    cuerpo: { querySelector: () => null },
+    ctx: {
+      macStudio: false,
+      fetch: async (url, op) => {
+        llamadas.push({ url, body: JSON.parse(op.body), keepalive: op.keepalive });
+        return Response.json({ ok: true, muro: { group: "xpaceos", active: true } });
+      },
+    },
+  };
+  distribuir(v);
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(llamadas.length, 1);
+  assert.equal(llamadas[0].url, "/api/win95/proyeccion-iot");
+  assert.equal(llamadas[0].body.muro, true);
+  assert.equal(llamadas[0].body.modo, "sincro");
+  assert.equal(Object.keys(llamadas[0].body.zonas).length, 3);
+  assert.equal(v.proyeccion.muroActivo, true);
+
+  finalizar(v);
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(v.proyeccion, null);
+  assert.equal(llamadas.length, 2);
+  assert.equal(llamadas[1].body.muro, true);
+  assert.equal(llamadas[1].body.modo, "individual");
+  assert.equal(llamadas[1].body.fin, true);
+  assert.equal(llamadas[1].keepalive, true);
+});
+
+test("API proyeccion-iot reenvía muro:true servidor-a-servidor a https://admira.tv/api/wall con Bearer token", async () => {
+  const { enviarMuro } = await import("./functions/api/win95/proyeccion-iot.js");
+  const env = { VOLCADO_WIN95_TOKEN: "secreto-compartido-test" };
+  const enviadas = [];
+  const fakeFetch = async (url, opts) => {
+    enviadas.push({ url, headers: opts.headers, body: JSON.parse(opts.body) });
+    return Response.json({ ok: true, group: "xpaceos", active: true });
+  };
+  const r1 = await enviarMuro(env, fakeFetch, {
+    muro: true,
+    modo: "extendido",
+    plano: [4725, 2796],
+    zonas: {
+      iphone14: [0, 0, 1290, 2796, 0],
+      "iphone-duo": [1290, 0, 1179, 2556, 0],
+      "samsung-galaxy-fold-8-mupi": [2469, 0, 2256, 2504, 0],
+    },
+    media: { kind: "iot", lista: IOT.map((p) => p.id), tiempos: IOT.map(() => 30000), avance: 0 },
+  });
+  assert.equal(r1.status, 200);
+  assert.equal(enviadas.length, 1);
+  assert.equal(enviadas[0].url, "https://admira.tv/api/wall");
+  assert.equal(enviadas[0].headers.Authorization, "Bearer secreto-compartido-test");
+  assert.equal(enviadas[0].body.group, "xpaceos");
+  assert.equal(enviadas[0].body.mode, "extended");
+  assert.equal(Object.keys(enviadas[0].body.zonas).length, 3);
+
+  const r2 = await enviarMuro(env, fakeFetch, { muro: true, modo: "individual", fin: true });
+  assert.equal(r2.status, 200);
+  assert.equal(enviadas[1].body.group, "xpaceos");
+  assert.equal(enviadas[1].body.mode, "own");
+
+  const r3 = await enviarMuro({}, fakeFetch, { muro: true, modo: "individual", fin: true });
+  assert.equal(r3.status, 503);
+});

@@ -1,4 +1,4 @@
-import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-proyeccion.mjs?v=20261214-iot10";
+import { distribuir, finalizar, enlaceFold, reabrirFold } from "./win95-xpaceos-proyeccion.mjs?v=20261226-wall1";
 /**
  * win95-xpaceos-ui.mjs — Ventana XpaceOS de Win95: disposición de los elementos como en
  * «Pantallas» de macOS / «Configuración de pantalla» de Windows (Carlos, 13-12-2026 16:32).
@@ -207,11 +207,15 @@ export function pintarProtector(canvas) { return pintarSalidaLocal(canvas,vista)
 function activar(v,modo) {
   callar(v);
   limpiarPrevios(v);
-  if(!modo||v.fuente!=="iot"){finalizar(v);v.avance=0;v.senalIoT=null;}
-  else if(v.proyeccion && v.modo!==modo){
-    Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
+  if(!modo){finalizar(v);v.avance=0;v.senalIoT=null;}
+  else {
+    if(v.fuente!=="iot"){v.avance=0;v.senalIoT=null;}
+    if(v.proyeccion){
+      Object.assign(v.proyeccion,{proxima:0,proximaMuro:0,firmaMuro:null,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
+    } else if(v.ctx.activo.id==="navegador") {
+      v.proyeccion={};
+    }
   }
-  if(modo&&v.fuente==="iot"&&v.ctx.macStudio && v.ctx.activo.id==="navegador") v.proyeccion ||= {};
   v.modo=modo; v.live=true; v.lupa=null;
   v.fuente=modo?(v.fuente==="win95"?"win95":v.fuente==="iot"?"iot":fuenteDisponible(v.datos,v.fuente)||"iot"):"";
   seguirCanal(v);
@@ -250,7 +254,7 @@ function estadoVisible(s){
 }
 
 function usaSalida(v,id){
-  return id==="samsung-fold" && !!v?.proyeccion && v.fuente==="iot" && !!v.modo;
+  return id==="samsung-fold" && !!v?.ctx?.macStudio && !!v?.proyeccion && v.fuente==="iot" && !!v.modo;
 }
 
 function mostrarEstado(cuerpo, d) {
@@ -482,7 +486,7 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
     "</div>" +
     (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
-    (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Preparando salida #IoT…</div>':"")+
+    (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Sincronizando muro admira.tv…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-separador" tabindex="0" role="separator" aria-label="Altura de la tabla" aria-orientation="horizontal" title="Arrastra para repartir el espacio. Doble clic para restablecer."></div>'+
     '<div class="xo-seleccion">'+controlesSeleccion()+'</div>' +
@@ -533,6 +537,7 @@ export function pintar(cuerpo, ctx) {
     });
     mostrarEstado(cuerpo,d);
     sincronizarVentanasTelefonos(vista,d);
+    if(vista.modo && vista.fuente!=="iot") distribuir(vista);
   } else actualizarHoja(cuerpo,d,null);
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
@@ -541,7 +546,7 @@ export function pintar(cuerpo, ctx) {
       if(!ir.value||!v.lista||vista!==v)return;
       v.avance=ir.value==="reloj"?0:avancePieza(v.lista,Number(ir.value),Date.now()+(v.desfase||0));
       ir.value="";
-      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
+      if(v.proyeccion)Object.assign(v.proyeccion,{proxima:0,proximaMuro:0,firmaMuro:null,senal:null,fold:"",taza:"",enviado:null,gifEnCola:null});
       v.marca=null;
       sincronizarVentanasTelefonos(v,disposicion(v.ctx));
     };

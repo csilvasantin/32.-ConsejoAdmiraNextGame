@@ -488,6 +488,7 @@ export function colocarSplitters() {
 export function instalarBloquesAsistente() {
   const body = cuerpo();
   if (!body) return;
+  window.Win95AsistenteBloques = { abrirSubventana, cerrarSubventana, subventanasCerradas, instalarBloquesAsistente };
   if (!instalado) {
     instalado = true;
     alturas = leer();

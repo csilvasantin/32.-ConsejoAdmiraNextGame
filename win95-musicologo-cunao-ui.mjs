@@ -17,6 +17,7 @@ import {
   DURACION_CUNAO, TRAMOS_CUNAO, escenaEn, formatearReloj, curiosidadesCuradas, elegirCurada, curiosidadGenerica,
 } from "./win95-musicologo-cunao-lib.mjs";
 import { elegirVozMasculina, esVozFemenina } from "./win95-musicologo-lib.mjs";
+import { textosCunaoVacio } from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio2";
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 let instalado = false;
@@ -67,7 +68,9 @@ function css() {
     "#cunaoWin [hidden]{display:none!important}",
     "#cunaoWin > .grip{position:absolute;right:2px;bottom:2px;width:13px;height:13px;z-index:200;cursor:nwse-resize;background:linear-gradient(135deg,transparent 0 40%,#808080 40% 50%,transparent 50% 60%,#808080 60% 70%,transparent 70% 80%,#808080 80% 90%,transparent 90%)}",
     "#cunaoWin.max > .grip{display:none}",
-    "#cunaoWin .cunao-aviso{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;color:#fde68a;font:bold 13px/1.5 Tahoma,sans-serif}",
+    "#cunaoWin .cunao-aviso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;color:#fde68a;font:bold 13px/1.5 Tahoma,sans-serif}",
+    "#cunaoWin .cunao-aviso-acc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px}",
+    "#cunaoWin .cunao-aviso-acc .btn{font:11px Tahoma,sans-serif;padding:3px 9px;cursor:pointer;white-space:nowrap}",
     "#cunaoWin .cunao-prog{flex:none;display:flex;gap:3px;padding:4px 4px 2px;background:#10131f}",
     "#cunaoWin .cunao-seg{position:relative;height:5px;background:#334155;overflow:hidden}",
     "#cunaoWin .cunao-seg b{position:absolute;left:0;top:0;bottom:0;width:0;background:#facc15;display:block}",
@@ -302,11 +305,36 @@ function restaurarMusicologo() {
 }
 
 // ---------- Pintado ----------
-function aviso(txt) {
+function aviso(txt, acciones = null) {
   if (!win) return;
   const av = win.querySelector("#cunaoAviso");
   av.hidden = !txt;
-  av.textContent = txt || "";
+  av.replaceChildren();
+  if (txt) {
+    if (Array.isArray(acciones) && acciones.length) {
+      const p = document.createElement("div");
+      p.className = "cunao-aviso-txt";
+      p.textContent = txt;
+      const bar = document.createElement("div");
+      bar.className = "cunao-aviso-acc";
+      for (const a of acciones) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn";
+        b.textContent = a.etiqueta;
+        if (a.titulo) b.title = a.titulo;
+        if (a.fuente) b.dataset.fuente = a.fuente;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (typeof a.onClick === "function") a.onClick();
+        });
+        bar.append(b);
+      }
+      av.append(p, bar);
+    } else {
+      av.textContent = txt;
+    }
+  }
   win.querySelector("#cunaoTarjeta").hidden = !!txt;
 }
 
@@ -483,9 +511,30 @@ async function cargarDato(otro = false) {
 function pintarCancion() {
   if (!win) return;
   const c = cancion;
+  const estF = window.Win95Musicologo && typeof window.Win95Musicologo.estadoFuente === "function" ? window.Win95Musicologo.estadoFuente() : null;
+  const etqF = estF && estF.fuente && estF.fuente.etiqueta ? estF.fuente.etiqueta : "";
   win.querySelector("#cunaoCancion").textContent = c ? (c.artista ? c.artista + " – " : "") + c.titulo : "Sin canción identificada";
-  win.querySelector("#cunaoOrigen").textContent = c ? (c.origen === "dj" ? "🎧 Modo DJ" : "📻 Winamp") : "";
+  win.querySelector("#cunaoOrigen").textContent = c ? (c.origen === "dj" ? "🎧 Modo DJ" : (etqF ? "🎧 " + etqF : "📻 Winamp")) : "";
   pintarFondo();
+}
+
+function lanzarEscuchaDesdeCunao(modo) {
+  try {
+    if (window.Win95AsistenteBloques && typeof window.Win95AsistenteBloques.abrirSubventana === "function") {
+      window.Win95AsistenteBloques.abrirSubventana("panel");
+    }
+  } catch { /* noop */ }
+  const panel = document.querySelector("#asistMusicologo");
+  if (panel) panel.classList.remove("asist-sub-cerrada");
+  if (window.Win95Musicologo && typeof window.Win95Musicologo.activarFuente === "function") {
+    void window.Win95Musicologo.activarFuente(modo, { reabrirPanel: true, forzarEscucha: true });
+    return;
+  }
+  const sel = document.querySelector("#musFuenteSel");
+  if (sel) {
+    sel.value = modo;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 }
 
 function revisarCancion() {
@@ -507,7 +556,13 @@ function revisarCancion() {
   peticion++;
   pintarCancion();
   if (!c) {
-    aviso("🤓 Todavía no hay ninguna canción identificada. Pulsa «🎧 Analizar» para que El Musicólogo escuche Winamp o lanza el Modo DJ escribiendo un tema (p. ej. «Navidad») y te cuento un «¿Sabías que…?» de lo que suene.");
+    const lang = window.Win95MusicologoBridge && typeof window.Win95MusicologoBridge.getLang === "function" ? window.Win95MusicologoBridge.getLang() : "es";
+    const tv = textosCunaoVacio(lang);
+    aviso(tv.mensaje, [
+      { fuente: "auto", etiqueta: tv.btnAuto, titulo: tv.tituloAuto, onClick: () => lanzarEscuchaDesdeCunao("auto") },
+      { fuente: "equipo", etiqueta: tv.btnEquipo, titulo: tv.tituloEquipo, onClick: () => lanzarEscuchaDesdeCunao("equipo") },
+      { fuente: "microfono", etiqueta: tv.btnMicrofono, titulo: tv.tituloMicrofono, onClick: () => lanzarEscuchaDesdeCunao("microfono") },
+    ]);
     win.querySelector("#cunaoTitulo").textContent = "Cuñao · ¿Sabías que…?";
     win.querySelector("#cunaoFuente").textContent = "";
     return;

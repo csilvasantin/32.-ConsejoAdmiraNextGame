@@ -18,6 +18,9 @@ import {
   capturarStreamEquipo,
   capturarStreamMicrofono,
   crearGrafoStreamExterno,
+  textosCunaoVacio,
+  esperarSenalReal,
+  textoBarraEstadoMusicologo,
 } from "./win95-musicologo-fuentes-lib.mjs";
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -268,4 +271,103 @@ test("cableado en Win95, El Musicólogo, XpaceOS y _headers: no bloquea con Wina
   assert.ok(xpMando.includes('removeAttribute("crossorigin")'), "XpaceOS mando debe tener fallback sin crossOrigin");
   assert.ok(xpUi.includes("export function audioActivo()"), "XpaceOS UI debe exportar audioActivo()");
   assert.ok(xpUi.includes("window.Win95XpaceOSAudio = { activa: audioActivo }"), "XpaceOS UI debe exponer Win95XpaceOSAudio");
+});
+
+test("auto-escucha externa: esperarSenalReal detecta señal tras silencio inicial y resume AudioContext suspendido", async () => {
+  let llamadas = 0;
+  let reloj = 0;
+  const waveSilencio = new Uint8Array(64).fill(128);
+  const freqSilencio = new Uint8Array(32).fill(0);
+  const waveSonido = new Uint8Array(64).fill(170);
+  const freqSonido = new Uint8Array(32).fill(120);
+  const res = await esperarSenalReal(
+    () => {
+      llamadas++;
+      return llamadas < 3
+        ? { running: true, freq: freqSilencio, wave: waveSilencio }
+        : { running: true, freq: freqSonido, wave: waveSonido };
+    },
+    { maxMs: 1000, intervalMs: 100, now: () => reloj, sleep: async (ms) => { reloj += ms; } }
+  );
+  assert.equal(res.haySenal, true);
+  assert.equal(res.analizable, true);
+  assert.equal(llamadas, 3);
+
+  let reloj2 = 0;
+  const resSil = await esperarSenalReal(
+    () => ({ running: true, freq: freqSilencio, wave: waveSilencio }),
+    { maxMs: 300, intervalMs: 100, now: () => reloj2, sleep: async (ms) => { reloj2 += ms; } }
+  );
+  assert.equal(resSil.haySenal, false);
+  assert.equal(resSil.analizable, true);
+
+  let resumed = false;
+  class FakeCtxSuspendido {
+    constructor() { this.state = "suspended"; }
+    resume() { resumed = true; this.state = "running"; return Promise.resolve(); }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createAnalyser() { return { fftSize: 2048, frequencyBinCount: 1024, getByteFrequencyData() {}, getByteTimeDomainData() {}, disconnect() {} }; }
+    close() { return Promise.resolve(); }
+  }
+  const g = crearGrafoStreamExterno(FakeCtxSuspendido, { getTracks: () => [] });
+  assert.ok(g);
+  assert.equal(resumed, true);
+  g.detener();
+});
+
+test("Cuñao vacío: texto bilingüe ES/EN actualizado (sin limitar a Winamp) y botones de escucha directa", () => {
+  const es = textosCunaoVacio("es");
+  const en = textosCunaoVacio("en");
+  assert.doesNotMatch(es.mensaje, /escuche Winamp/i);
+  assert.match(es.mensaje, /XpaceOS/);
+  assert.match(es.mensaje, /pestaña|equipo/i);
+  assert.match(es.mensaje, /micrófono/i);
+  assert.match(es.mensaje, /Modo DJ/);
+  assert.match(es.btnAuto, /Win95.*XpaceOS/);
+  assert.match(es.btnEquipo, /pestaña o equipo/i);
+  assert.match(es.btnMicrofono, /micrófono/i);
+  assert.match(en.mensaje, /XpaceOS/);
+  assert.match(en.btnEquipo, /tab or computer/i);
+  assert.match(en.btnMicrofono, /microphone/i);
+
+  const cunaoSrc = readFileSync(new URL("./win95-musicologo-cunao-ui.mjs", import.meta.url), "utf8");
+  assert.match(cunaoSrc, /textosCunaoVacio/);
+  assert.match(cunaoSrc, /lanzarEscuchaDesdeCunao\("auto"\)/);
+  assert.match(cunaoSrc, /lanzarEscuchaDesdeCunao\("equipo"\)/);
+  assert.match(cunaoSrc, /lanzarEscuchaDesdeCunao\("microfono"\)/);
+  assert.doesNotMatch(cunaoSrc, /escuche Winamp/);
+});
+
+test("reapertura de + Musicólogo y barra de estado en vivo con fuentes externas", () => {
+  assert.equal(
+    textoBarraEstadoMusicologo({ modo: "equipo", fuente: { tipo: "equipo", etiqueta: "Pestaña o equipo" }, escuchando: true, cancion: null }, "es"),
+    "🎧 Escuchando · Pestaña o equipo"
+  );
+  assert.equal(
+    textoBarraEstadoMusicologo({ modo: "microfono", fuente: { tipo: "microfono", etiqueta: "Micrófono (sala)" }, escuchando: false, cancion: null }, "es"),
+    "🎧 Escuchando · Micrófono (sala)"
+  );
+  assert.equal(
+    textoBarraEstadoMusicologo({ modo: "auto", fuente: { tipo: "xpaceos", equipo: "Fold 8" }, escuchando: false, cancion: null }, "en"),
+    "🎧 Listening · XpaceOS · Fold 8"
+  );
+  assert.equal(
+    textoBarraEstadoMusicologo({ modo: "equipo", fuente: { tipo: "equipo", etiqueta: "Pestaña o equipo" }, escuchando: false, cancion: { titulo: "If You Leave", artista: "OMD" } }, "es"),
+    "♪ If You Leave · OMD · Pestaña o equipo"
+  );
+  assert.equal(
+    textoBarraEstadoMusicologo({ modo: "auto", fuente: null, escuchando: false, cancion: null }, "es"),
+    ""
+  );
+
+  const uiSrc = readFileSync(new URL("./win95-musicologo-ui.mjs", import.meta.url), "utf8");
+  const blqSrc = readFileSync(new URL("./win95-asistente-bloques.mjs", import.meta.url), "utf8");
+  const htmlSrc = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.ok(blqSrc.includes("window.Win95AsistenteBloques ="));
+  assert.ok(uiSrc.includes("async function activarModoFuente("));
+  assert.ok(uiSrc.includes("reEscucharPendiente = true"));
+  assert.ok(uiSrc.includes("window.Win95Musicologo = apiMusicologo"));
+  assert.ok(htmlSrc.includes("win95:musicologo-fuente"));
+  assert.ok(htmlSrc.includes("Win95AsistenteBloques.abrirSubventana('panel')"));
+  assert.ok(htmlSrc.includes("Win95Musicologo.estadoFuente"));
 });

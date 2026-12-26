@@ -34,7 +34,8 @@
     "screen": {
      "width": 410,
      "height": 502
-    }
+    },
+    "player": "https://admira.tv/apple-watch.html"
    },
    {
     "id": "iphone-pro-max",
@@ -43,7 +44,8 @@
     "screen": {
      "width": 440,
      "height": 956
-    }
+    },
+    "player": "https://admira.tv/iphone.html"
    },
    {
     "id": "eink-sy11-ab",
@@ -52,7 +54,8 @@
     "screen": {
      "width": 480,
      "height": 800
-    }
+    },
+    "player": "https://admira.tv/eink/"
    },
    {
     "id": "galaxy-z-fold5",
@@ -87,7 +90,9 @@
       "densityDpi": 480,
       "maxRefreshRateHz": 120
      }
-    }
+    },
+    "player": "https://admira.tv/mando?screen=samsung-galaxy-fold-8-mupi",
+    "webPlayer": "https://admira.tv/fold.html?device=1"
    },
    {
     "id": "iphone-duo",
@@ -96,7 +101,8 @@
     "screen": {
      "width": 1280,
      "height": 800
-    }
+    },
+    "player": "https://admira.tv/canal?screen=iphone-duo&fit=contain"
    },
    {
     "id": "iphone-duo-fisico",
@@ -105,7 +111,8 @@
     "screen": {
      "width": 1280,
      "height": 800
-    }
+    },
+    "player": "https://admira.tv/canal?screen=iphone-duo&fit=contain"
    },
    {
     "id": "trio",

@@ -272,6 +272,9 @@ export async function capturarStreamMicrofono(mediaDevices, lang) {
 export function crearGrafoStreamExterno(AudioContextCtor, stream) {
   if (!AudioContextCtor || !stream) return null;
   const ctx = new AudioContextCtor();
+  if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+    try { ctx.resume().catch?.(() => {}); } catch { /* noop */ }
+  }
   const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
@@ -307,4 +310,87 @@ export function crearGrafoStreamExterno(AudioContextCtor, stream) {
       }
     },
   };
+}
+
+/** Textos y botones bilingües (ES/EN, sin catalán) de la tarjeta vacía de «Cuñao · ¿Sabías que…?». */
+export function textosCunaoVacio(lang) {
+  const t = (es, en) => textoFuente(es, en, lang);
+  return {
+    mensaje: t(
+      "🤓 Todavía no hay ninguna canción identificada. Elige qué escuchar (Win95 / XpaceOS, una pestaña o tu equipo, o el micrófono) o lanza el Modo DJ escribiendo un tema (p. ej. «Navidad») y te cuento un «¿Sabías que…?» de lo que suene.",
+      "🤓 No song identified yet. Choose what to listen to (Win95 / XpaceOS, a tab or your computer, or the microphone) or start DJ Mode by typing a theme (e.g. “Christmas”) and I will tell you a “Did you know…?” about what is playing."
+    ),
+    btnAuto: t("🎧 Escuchar Win95 / XpaceOS", "🎧 Listen to Win95 / XpaceOS"),
+    btnEquipo: t("🖥️ Escuchar pestaña o equipo", "🖥️ Listen to tab or computer"),
+    btnMicrofono: t("🎙️ Escuchar micrófono", "🎙️ Listen to microphone"),
+    tituloAuto: t("Abrir El Musicólogo y escuchar Win95 / XpaceOS automáticamente", "Open The Musicologist and listen to Win95 / XpaceOS automatically"),
+    tituloEquipo: t("Abrir El Musicólogo y capturar el audio de otra pestaña o del equipo", "Open The Musicologist and capture audio from another tab or your computer"),
+    tituloMicrofono: t("Abrir El Musicólogo y escuchar por el micrófono de la sala", "Open The Musicologist and listen via the room microphone"),
+    esperandoSenal: (etiqueta) => t(
+      `Esperando sonido en ${etiqueta || "la fuente elegida"}… En cuanto suene, lo identifico automáticamente.`,
+      `Waiting for sound on ${etiqueta || "the selected source"}… As soon as audio starts, I will identify it automatically.`
+    ),
+  };
+}
+
+/**
+ * Espera brevemente hasta detectar señal de audio real en una fuente externa
+ * (p. ej. al conceder permiso a una pestaña o al micrófono) para no grabar
+ * 8 segundos de silencio inicial.
+ */
+export async function esperarSenalReal(leerFn, opts = {}) {
+  const maxMs = Math.max(0, Number(opts.maxMs ?? 2200));
+  const intervalMs = Math.max(10, Number(opts.intervalMs ?? 120));
+  const umbral = Number(opts.umbral ?? 0.004);
+  const seguir = typeof opts.seguir === "function" ? opts.seguir : () => true;
+  const ahoraFn = typeof opts.now === "function" ? opts.now : () => Date.now();
+  const dormir = typeof opts.sleep === "function" ? opts.sleep : (ms) => new Promise((r) => setTimeout(r, ms));
+  const inicio = ahoraFn();
+  if (typeof leerFn !== "function") return { haySenal: false, analizable: false, nivel: 0, esperadoMs: 0 };
+  let analizable = false;
+  let maxNivel = 0;
+  while (seguir()) {
+    const sig = leerFn();
+    if (!sig || !sig.running || !sig.freq || !sig.wave) {
+      return { haySenal: false, analizable, nivel: maxNivel, esperadoMs: Math.max(0, ahoraFn() - inicio) };
+    }
+    analizable = true;
+    const nivel = Math.max(nivelRmsDesdeWave(sig.wave), nivelEnergiaDesdeFreq(sig.freq));
+    if (nivel > maxNivel) maxNivel = nivel;
+    if (nivel >= umbral) {
+      return { haySenal: true, analizable: true, nivel: maxNivel, esperadoMs: Math.max(0, ahoraFn() - inicio) };
+    }
+    if (ahoraFn() - inicio >= maxMs) break;
+    await dormir(intervalMs);
+  }
+  return { haySenal: false, analizable, nivel: maxNivel, esperadoMs: Math.max(0, ahoraFn() - inicio) };
+}
+
+/**
+ * Texto de estado en vivo para la barra inferior del asistente (#asistIotEstado)
+ * cuando El Musicólogo escucha por pestaña/equipo, micrófono, XpaceOS u otra fuente.
+ * Devuelve "" si no hay nada relevante que sustituya al estado por defecto.
+ */
+export function textoBarraEstadoMusicologo(estado, lang) {
+  if (!estado || typeof estado !== "object") return "";
+  const t = (es, en) => textoFuente(es, en, lang);
+  const f = estado.fuente || null;
+  const etq = f ? (f.etiqueta || etiquetaFuenteActiva(f, lang)) : "";
+  if (estado.cancion && estado.cancion.titulo) {
+    const art = estado.cancion.artista ? ` · ${estado.cancion.artista}` : "";
+    const suf = etq ? ` · ${etq}` : "";
+    return `♪ ${estado.cancion.titulo}${art}${suf}`;
+  }
+  const modo = estado.modo || "auto";
+  const externa = (f && (f.tipo === "equipo" || f.tipo === "microfono" || f.tipo === "xpaceos" || f.tipo === "napster"))
+    || modo === "equipo" || modo === "microfono";
+  if (externa) {
+    const nombre = etq || etiquetaModo(modo, lang);
+    return t(`🎧 Escuchando · ${nombre}`, `🎧 Listening · ${nombre}`);
+  }
+  if (estado.escuchando) {
+    const nombre = etq || etiquetaModo(modo, lang);
+    return t(`🎧 Analizando · ${nombre}`, `🎧 Analysing · ${nombre}`);
+  }
+  return "";
 }

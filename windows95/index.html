@@ -4410,7 +4410,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20261224-indice"></script>
 <!-- El Musicólogo · Cuñao (24-12-2026): botón «🤓 Cuñao» a la derecha de «Música» y ventana de vídeo aparte de 30 s en bucle -->
-<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261224-cunao"></script>
+<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261226-audio2"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
@@ -20203,8 +20203,16 @@ function aiotPintar(){
   if(be) be.setAttribute('aria-pressed',P.escucha?'true':'false');
   if(w){ w.setAttribute('data-interactuar',P.interactuar?'1':'0'); w.setAttribute('data-escucha',P.escucha?'1':'0'); }
   if(!est) return;
+  var musTxt='';
+  try{
+    if(ASIST&&ASIST.activo==='musicologo'&&window.Win95Musicologo&&typeof window.Win95Musicologo.estadoFuente==='function'){
+      var mf=window.Win95Musicologo.estadoFuente();
+      if(mf&&mf.textoBarra) musTxt=mf.textoBarra;
+    }
+  }catch(e){}
   var txt;
-  if(!P.escucha) txt=P.interactuar?'Responde al entorno · consejo cada 5 min':'Interactuar apagado';
+  if(musTxt) txt=musTxt;
+  else if(!P.escucha) txt=P.interactuar?'Responde al entorno · consejo cada 5 min':'Interactuar apagado';
   else if(AIOT.sonando) txt='♪ '+AIOT.sonando.titulo+' · '+AIOT.sonando.nombre;
   else if(AIOT.tvError||(AIOT.tv&&!AIOT.tv.online)) txt='Winamp · Media Player · '+P.pantalla+': sin datos'+(AIOT.tv&&AIOT.tv.age_s!=null?(' desde '+aiotHora(Date.now()-AIOT.tv.age_s*1000)):'');
   else txt='Escuchando Winamp · Media Player · '+P.pantalla;
@@ -20710,7 +20718,7 @@ function asMostrar(id){
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261226-audio1').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261226-audio2').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});
@@ -20718,7 +20726,7 @@ function asMostrar(id){
       if(window.__win95MusicologoCerrar) try{ window.__win95MusicologoCerrar(); }catch(e){}
       var pm=qs('#asistMusicologo'); if(pm) pm.remove();
     }
-    import('/win95-asistente-bloques.mjs').then(function(m){ m.instalarBloquesAsistente(); }).catch(function(){ /* sin separadores sigue todo usable */ });
+    import('/win95-asistente-bloques.mjs?v=20261226-audio2').then(function(m){ m.instalarBloquesAsistente(); }).catch(function(){ /* sin separadores sigue todo usable */ });
     import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');
@@ -21084,7 +21092,14 @@ function asCablear(){
   var cap=qs('#asistCaptura'); if(cap) cap.addEventListener('dblclick',function(e){ e.preventDefault(); openAsistentes(); });
   var est=qs('#asistEstiloSel'); if(est) est.addEventListener('change',function(){ asCambiarEstilo(est.value); try{ est.blur(); }catch(e){} });
   qs('#asistInteractuar').addEventListener('click',function(){ aiotLib(function(){ aiotAplicar({que:'interactuar',on:!AIOT.prefs.interactuar}); }); });
-  qs('#asistEscucha').addEventListener('click',function(){ aiotLib(function(){ aiotAplicar({que:'escucha',on:!AIOT.prefs.escucha}); }); });
+  window.addEventListener('win95:musicologo-fuente',function(){ aiotPintar(); });
+  qs('#asistEscucha').addEventListener('click',function(){
+    if(ASIST&&ASIST.activo==='musicologo'){
+      if(window.Win95AsistenteBloques&&typeof window.Win95AsistenteBloques.abrirSubventana==='function') window.Win95AsistenteBloques.abrirSubventana('panel');
+      else if(window.Win95Musicologo&&typeof window.Win95Musicologo.reabrirPanel==='function') window.Win95Musicologo.reabrirPanel();
+    }
+    aiotLib(function(){ aiotAplicar({que:'escucha',on:!AIOT.prefs.escucha}); });
+  });
   qsa('#asistEstilos [data-estilo]').forEach(function(b){ if(b&&b.addEventListener) b.addEventListener('click',function(){ asCambiarEstilo(b.getAttribute('data-estilo')); }); });
   qs('[data-close="asistw"]',p).addEventListener('click',closeAsistentes);
   var mnp=qs('[data-min="asistw"]',p); if(mnp) mnp.addEventListener('click',function(){ minimize('asistw'); });

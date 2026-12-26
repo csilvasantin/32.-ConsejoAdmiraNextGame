@@ -56,7 +56,10 @@ import {
   capturarStreamEquipo,
   capturarStreamMicrofono,
   crearGrafoStreamExterno,
-} from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio1";
+  esperarSenalReal,
+  textosCunaoVacio,
+  textoBarraEstadoMusicologo,
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio2";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -323,6 +326,20 @@ export function mostrarMusicologo(opts = {}) {
   let grafoExterno = null;
   let ultimaEtiquetaFuente = "";
   let ultimaFuenteId = "";
+  let reEscucharPendiente = false;
+
+  function notificarEstadoFuente() {
+    try { window.dispatchEvent(new CustomEvent("win95:musicologo-fuente")); } catch { /* noop */ }
+  }
+
+  function reabrirPanelMusicologo() {
+    try {
+      if (window.Win95AsistenteBloques && typeof window.Win95AsistenteBloques.abrirSubventana === "function") {
+        window.Win95AsistenteBloques.abrirSubventana("panel");
+      }
+    } catch { /* noop */ }
+    panel.classList.remove("asist-sub-cerrada");
+  }
 
   function detenerGrafoExterno() {
     if (!grafoExterno) return;
@@ -338,6 +355,7 @@ export function mostrarMusicologo(opts = {}) {
       ultimaEtiquetaFuente = txt;
       lblFuenteVivo.textContent = txt;
       lblFuenteVivo.classList.toggle("inactiva", !fuente);
+      notificarEstadoFuente();
     }
   }
 
@@ -1609,7 +1627,9 @@ export function mostrarMusicologo(opts = {}) {
     const lang = bridge ? bridge.getLang() : langPanel;
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
+    const TV = textosCunaoVacio(lang);
     escuchandoAhora = true;
+    notificarEstadoFuente();
     activarNubeEscuchando();
     ultimaFuenteId = fuente.id + ":" + (fuente.equipo || "");
     actualizarIndicadorFuente(fuente);
@@ -1619,6 +1639,20 @@ export function mostrarMusicologo(opts = {}) {
         pintarEscuchando(TFL.escuchandoFuente(fuente), "");
       } else {
         setBadge(TE.escuchando, "escuchando");
+      }
+      if ((fuente.tipo === "equipo" || fuente.tipo === "microfono") && grafoExterno) {
+        const sen = await esperarSenalReal(() => (grafoExterno ? grafoExterno.leer() : null), {
+          maxMs: desdeContinuo ? 1200 : 2200,
+          intervalMs: 120,
+          seguir: () => vivo && modoFuente === fuente.tipo && !!grafoExterno,
+        });
+        if (!vivo || modoFuente !== fuente.tipo) return;
+        if (sen.analizable && !sen.haySenal) {
+          if (!ultimoResultado || !ultimoResultado.ok) pintarEscuchando(TV.esperandoSenal(etiquetaFuenteActiva(fuente, lang)), "");
+          setBadge(TE.escuchando, "escuchando");
+          proximaEscucha = Date.now() + 2500;
+          return;
+        }
       }
       const oido = await escucharReal(null, "", fuente);
       if (!vivo) return;
@@ -1630,13 +1664,16 @@ export function mostrarMusicologo(opts = {}) {
         if (cambio || !desdeContinuo) animoPendiente = "exito";
         proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
       } else {
-        if (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura") {
+        if (oido.motivo !== "silencio" && (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
           animoPendiente = "decepcion";
         }
-        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : MS_REINTENTO);
+        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : MS_REINTENTO));
         if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
           pintarEscuchando(oido.mensaje, "");
           setBadge(tx("Sin escucha", "No listening"), "aviso");
+        } else if (oido.motivo === "silencio") {
+          if (!ultimoResultado || !ultimoResultado.ok) pintarEscuchando(TV.esperandoSenal(etiquetaFuenteActiva(fuente, lang)), "");
+          setBadge(TE.escuchando, "escuchando");
         } else {
           if (!ultimoResultado || !ultimoResultado.ok) pintarEscuchando(TE.reintento, "");
           setBadge(TE.escuchando, "escuchando");
@@ -1648,6 +1685,11 @@ export function mostrarMusicologo(opts = {}) {
       desactivarNubeEscuchando();
       if (animoPendiente && vivo) mostrarAnimo(animoPendiente);
       animoPendiente = "";
+      notificarEstadoFuente();
+      if (reEscucharPendiente && vivo) {
+        reEscucharPendiente = false;
+        setTimeout(() => { if (vivo && !escuchandoAhora) void escucharAhora(false); }, 40);
+      }
     }
   }
 
@@ -1850,6 +1892,11 @@ export function mostrarMusicologo(opts = {}) {
       desactivarNubeEscuchando();
       if (animoPendiente && vivo) mostrarAnimo(animoPendiente);
       animoPendiente = "";
+      notificarEstadoFuente();
+      if (reEscucharPendiente && vivo) {
+        reEscucharPendiente = false;
+        setTimeout(() => { if (vivo && !escuchandoAhora) void escucharAhora(false); }, 40);
+      }
     }
   }
 
@@ -1928,62 +1975,108 @@ export function mostrarMusicologo(opts = {}) {
     hablarMasculino(fraseAnuncio(ultimoResultado, lang), lang);
   });
 
-  if (selFuente) {
-    selFuente.addEventListener("change", async () => {
-      const nuevoModo = selFuente.value;
-      const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
-      const TFL = textosFuentes(lang);
-      detenerGrafoExterno();
-      ultimaFuenteId = "";
-      proximaEscucha = 0;
-      if (nuevoModo === "auto") {
-        modoFuente = "auto";
-        actualizarIndicadorFuente(fuenteActual());
-        if (!escuchandoAhora) void escucharAhora(false);
-        return;
-      }
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const md = navigator && navigator.mediaDevices ? navigator.mediaDevices : null;
-      const cap = nuevoModo === "equipo"
-        ? await capturarStreamEquipo(md, lang)
-        : await capturarStreamMicrofono(md, lang);
-      if (!vivo) {
-        if (cap.ok && cap.stream) cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
-        return;
-      }
-      if (!cap.ok) {
-        modoFuente = "auto";
-        selFuente.value = "auto";
-        actualizarIndicadorFuente(fuenteActual());
-        pintarEscuchando(cap.mensaje, "");
-        setBadge(tx("Aviso", "Notice"), "aviso");
-        return;
-      }
-      const grafo = crearGrafoStreamExterno(AC, cap.stream);
-      if (!grafo) {
-        cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
-        modoFuente = "auto";
-        selFuente.value = "auto";
-        pintarEscuchando(TFL.sinSoporteEquipo, "");
-        setBadge(tx("Aviso", "Notice"), "aviso");
-        return;
-      }
-      grafoExterno = grafo;
-      modoFuente = nuevoModo;
-      for (const tr of cap.audioTracks || []) {
-        tr.addEventListener?.("ended", () => {
-          if (!vivo || grafoExterno !== grafo) return;
-          detenerGrafoExterno();
-          modoFuente = "auto";
-          if (selFuente) selFuente.value = "auto";
-          actualizarIndicadorFuente(fuenteActual());
-          setBadge(tx("En espera", "Idle"), "aviso");
-        });
-      }
+  async function activarModoFuente(nuevoModo, opciones = {}) {
+    if (!vivo) return false;
+    const modo = nuevoModo === "equipo" || nuevoModo === "microfono" ? nuevoModo : "auto";
+    if (opciones.reabrirPanel !== false) reabrirPanelMusicologo();
+    if (selFuente && selFuente.value !== modo) selFuente.value = modo;
+    if (dj && dj.activo()) dj.detener();
+    const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
+    const TFL = textosFuentes(lang);
+    detenerGrafoExterno();
+    ultimaFuenteId = "";
+    ultimaClave = "";
+    proximaEscucha = 0;
+    if (modo === "auto") {
+      modoFuente = "auto";
       actualizarIndicadorFuente(fuenteActual());
+      notificarEstadoFuente();
+      if (opciones.forzarEscucha !== false) {
+        if (!escuchandoAhora) void escucharAhora(false);
+        else reEscucharPendiente = true;
+      }
+      return true;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const md = navigator && navigator.mediaDevices ? navigator.mediaDevices : null;
+    const cap = modo === "equipo"
+      ? await capturarStreamEquipo(md, lang)
+      : await capturarStreamMicrofono(md, lang);
+    if (!vivo) {
+      if (cap.ok && cap.stream) cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+      return false;
+    }
+    if (!cap.ok) {
+      modoFuente = "auto";
+      if (selFuente) selFuente.value = "auto";
+      actualizarIndicadorFuente(fuenteActual());
+      notificarEstadoFuente();
+      pintarEscuchando(cap.mensaje, "");
+      setBadge(tx("Aviso", "Notice"), "aviso");
+      return false;
+    }
+    const grafo = crearGrafoStreamExterno(AC, cap.stream);
+    if (!grafo) {
+      cap.stream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+      modoFuente = "auto";
+      if (selFuente) selFuente.value = "auto";
+      actualizarIndicadorFuente(fuenteActual());
+      notificarEstadoFuente();
+      pintarEscuchando(TFL.sinSoporteEquipo, "");
+      setBadge(tx("Aviso", "Notice"), "aviso");
+      return false;
+    }
+    grafoExterno = grafo;
+    modoFuente = modo;
+    // Asegurar escucha continua activa para detectar el sonido en cuanto haya señal y cada cambio de canción.
+    if (!continuo) {
+      continuo = true;
+      btnContinuo.classList.add("activo");
+      btnContinuo.setAttribute("aria-pressed", "true");
+    }
+    for (const tr of cap.audioTracks || []) {
+      tr.addEventListener?.("ended", () => {
+        if (!vivo || grafoExterno !== grafo) return;
+        detenerGrafoExterno();
+        modoFuente = "auto";
+        if (selFuente) selFuente.value = "auto";
+        actualizarIndicadorFuente(fuenteActual());
+        notificarEstadoFuente();
+        setBadge(tx("En espera", "Idle"), "aviso");
+      });
+    }
+    const fActiva = fuenteActual();
+    actualizarIndicadorFuente(fActiva);
+    notificarEstadoFuente();
+    if (opciones.forzarEscucha !== false) {
       if (!escuchandoAhora) void escucharAhora(false);
+      else reEscucharPendiente = true;
+    }
+    return true;
+  }
+
+  if (selFuente) {
+    selFuente.addEventListener("change", () => {
+      void activarModoFuente(selFuente.value, { reabrirPanel: true, forzarEscucha: true });
     });
   }
+
+  const apiMusicologo = {
+    activarFuente: (modo, opciones) => activarModoFuente(modo, opciones),
+    reabrirPanel: reabrirPanelMusicologo,
+    estadoFuente: () => {
+      const f = fuenteActual();
+      const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
+      const estado = {
+        modo: modoFuente,
+        fuente: f ? { id: f.id, tipo: f.tipo, equipo: f.equipo || "", titulo: f.titulo || "", etiqueta: f.etiqueta || "" } : null,
+        escuchando: !!escuchandoAhora,
+        cancion: ultimoResultado && ultimoResultado.ok ? { titulo: ultimoResultado.titulo, artista: ultimoResultado.artista || "" } : null,
+      };
+      return { ...estado, textoBarra: textoBarraEstadoMusicologo(estado, lang) };
+    },
+  };
+  window.Win95Musicologo = apiMusicologo;
 
   timerContinuo = setInterval(() => {
     if (!vivo || !continuo || escuchandoAhora || !bridge) return;
@@ -2023,6 +2116,8 @@ export function mostrarMusicologo(opts = {}) {
   limpieza = () => {
     vivo = false;
     detenerGrafoExterno();
+    if (window.Win95Musicologo === apiMusicologo) delete window.Win95Musicologo;
+    notificarEstadoFuente();
     if (dj) { try { dj.destruir(); } catch { /* noop */ } dj = null; }
     limpiarNubeTodo();
     impGen++;

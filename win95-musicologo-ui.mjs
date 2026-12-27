@@ -53,13 +53,15 @@ import {
   textoEscuchandoFuente,
   textosFuentes,
   seleccionarFuenteAuto,
+  esModoReproductor,
+  bandasEspectro,
   capturarStreamEquipo,
   capturarStreamMicrofono,
   crearGrafoStreamExterno,
   esperarSenalReal,
   textosCunaoVacio,
   textoBarraEstadoMusicologo,
-} from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio2";
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq1";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
@@ -290,6 +292,8 @@ export function mostrarMusicologo(opts = {}) {
       '<label for="musFuenteSel">' + TF.etiquetaSelector + ':</label>' +
       '<select class="mus-fuente-sel" id="musFuenteSel" title="' + TF.tituloSelector + '" aria-label="' + TF.etiquetaSelector + '">' +
         '<option value="auto">' + etiquetaModo("auto", langPanel) + '</option>' +
+        '<option value="winamp">' + etiquetaModo("winamp", langPanel) + '</option>' +
+        '<option value="mediaplayer">' + etiquetaModo("mediaplayer", langPanel) + '</option>' +
         '<option value="equipo">' + etiquetaModo("equipo", langPanel) + '</option>' +
         '<option value="microfono">' + etiquetaModo("microfono", langPanel) + '</option>' +
       '</select>' +
@@ -324,6 +328,7 @@ export function mostrarMusicologo(opts = {}) {
   const barras = Array.from(panel.querySelectorAll(".mus-bar"));
   let modoFuente = "auto";
   let grafoExterno = null;
+  let senalVista = null; // última fuente leída en bucleVisual; la usa el ecualizador de Cuñao
   let ultimaEtiquetaFuente = "";
   let ultimaFuenteId = "";
   let reEscucharPendiente = false;
@@ -376,13 +381,15 @@ export function mostrarMusicologo(opts = {}) {
         etiqueta: etiquetaFuenteActiva({ tipo: modoFuente }, lang),
       };
     }
-    if (modoFuente !== "auto") return null;
+    if (modoFuente !== "auto" && !esModoReproductor(modoFuente)) return null;
+    const fijada = esModoReproductor(modoFuente) ? modoFuente : "";
     if (bridge && typeof bridge.getAudioSources === "function") {
       try {
-        const candidatas = bridge.getAudioSources();
+        const candidatas = bridge.getAudioSources().filter((c) => !fijada || (c && c.tipo === fijada));
         return seleccionarFuenteAuto(candidatas, { lang });
       } catch { /* fallback a Winamp */ }
     }
+    if (fijada && fijada !== "winamp") return null;
     // Compatibilidad hacia atrás cuando un entorno o prueba solo expone Winamp.
     const est = bridge && typeof bridge.getWinampState === "function" ? bridge.getWinampState() : null;
     const sig = bridge && typeof bridge.getAudioSignal === "function" ? bridge.getAudioSignal() : null;
@@ -1469,12 +1476,13 @@ export function mostrarMusicologo(opts = {}) {
   function bucleVisual() {
     if (!vivo) return;
     const f = fuenteActual();
+    senalVista = f;
     actualizarIndicadorFuente(f);
     const sig = f && f.freq && f.wave ? f : (modoFuente === "auto" && bridge ? bridge.getAudioSignal() : null);
-    if (sig && sig.freq && sig.wave) {
-      const m = analizarFrecuencias(sig.freq, sig.wave, 12);
+    if (sig && sig.running && sig.freq && sig.wave) {
+      const bandas = bandasEspectro(sig.freq, { n: 12, sampleRate: (sig.tap && sig.tap.ctx && sig.tap.ctx.sampleRate) || 44100 });
       for (let i = 0; i < barras.length; i++) {
-        const h = Math.max(3, Math.round((m.bandas[i] || 0) * 28));
+        const h = Math.max(3, Math.round(bandas[i] * 28));
         barras[i].style.height = h + "px";
       }
     } else {
@@ -1700,6 +1708,12 @@ export function mostrarMusicologo(opts = {}) {
     actualizarIndicadorFuente(fuente);
     if (fuente && fuente.tipo !== "winamp") {
       await escucharFuenteExterna(fuente, desdeContinuo);
+      return;
+    }
+    if (!fuente && modoFuente === "mediaplayer") {
+      // Fijado a Admira Media Player y parado: no se identifica lo que suene en Winamp.
+      ultimaClave = "";
+      setBadge(tx("Parado", "Stopped"), "aviso");
       return;
     }
     const est0 = bridge.getWinampState();
@@ -1977,7 +1991,7 @@ export function mostrarMusicologo(opts = {}) {
 
   async function activarModoFuente(nuevoModo, opciones = {}) {
     if (!vivo) return false;
-    const modo = nuevoModo === "equipo" || nuevoModo === "microfono" ? nuevoModo : "auto";
+    const modo = nuevoModo === "equipo" || nuevoModo === "microfono" || esModoReproductor(nuevoModo) ? nuevoModo : "auto";
     if (opciones.reabrirPanel !== false) reabrirPanelMusicologo();
     if (selFuente && selFuente.value !== modo) selFuente.value = modo;
     if (dj && dj.activo()) dj.detener();
@@ -1987,8 +2001,8 @@ export function mostrarMusicologo(opts = {}) {
     ultimaFuenteId = "";
     ultimaClave = "";
     proximaEscucha = 0;
-    if (modo === "auto") {
-      modoFuente = "auto";
+    if (modo === "auto" || esModoReproductor(modo)) {
+      modoFuente = modo;
       actualizarIndicadorFuente(fuenteActual());
       notificarEstadoFuente();
       if (opciones.forzarEscucha !== false) {
@@ -2064,6 +2078,21 @@ export function mostrarMusicologo(opts = {}) {
   const apiMusicologo = {
     activarFuente: (modo, opciones) => activarModoFuente(modo, opciones),
     reabrirPanel: reabrirPanelMusicologo,
+    /** Señal en vivo de la fuente elegida (buffers del AnalyserNode) para pintar el espectro real fuera del panel. */
+    senal: () => {
+      const f = senalVista;
+      const enDj = !!(dj && dj.activo()) && !f;
+      return {
+        modo: modoFuente,
+        dj: enDj,
+        tipo: f ? f.tipo : "",
+        etiqueta: f ? f.etiqueta || "" : "",
+        running: !!(f && f.running),
+        freq: f ? f.freq : null,
+        wave: f ? f.wave : null,
+        sampleRate: (f && f.tap && f.tap.ctx && f.tap.ctx.sampleRate) || 44100,
+      };
+    },
     estadoFuente: () => {
       const f = fuenteActual();
       const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
@@ -2090,6 +2119,7 @@ export function mostrarMusicologo(opts = {}) {
       }
       return;
     }
+    if (modoFuente === "mediaplayer") return;
     const est = bridge.getWinampState();
     if (!est || !est.open || est.state !== "play") {
       pistaVista = "";

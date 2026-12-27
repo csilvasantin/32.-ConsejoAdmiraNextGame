@@ -11,13 +11,17 @@
  *   ⏸/▶ Pausa, ↻ Reiniciar 30s, 🎲 Otro dato y 🔊 Contarlo (voz masculina en español de España).
  * - Nunca corta, silencia ni duplica la música: el videoclip de fondo solo se usa silenciado y solo si la canción suena en
  *   Winamp; con Modo DJ (el vídeo del DJ es el que suena) se usa la miniatura con efecto Ken Burns.
+ * - El ecualizador es el espectro real de la fuente que escucha El Musicólogo (micrófono, pestaña o equipo, Winamp o
+ *   Admira Media Player), leído del AnalyserNode. En silencio, o si el audio no se puede leer, las barras se quedan abajo.
  * - Sigue la canción que suena (Winamp identificado o pista del Modo DJ) y se actualiza sola si cambia.
  */
 import {
   DURACION_CUNAO, TRAMOS_CUNAO, escenaEn, formatearReloj, curiosidadesCuradas, elegirCurada, curiosidadGenerica,
 } from "./win95-musicologo-cunao-lib.mjs";
 import { elegirVozMasculina, esVozFemenina } from "./win95-musicologo-lib.mjs";
-import { textosCunaoVacio } from "./win95-musicologo-fuentes-lib.mjs?v=20261226-audio2";
+import {
+  textosCunaoVacio, MODOS_FUENTE, etiquetaModo, bandasEspectro, caidaBarras, estadoEcualizador, textoFuente,
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq1";
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 let instalado = false;
@@ -36,6 +40,11 @@ let vueltas = 0;
 let escenaPintada = -1;
 let fondoClave = "";
 let djFrameVisto = null;
+const N_EQ = 16;
+let barrasEq = [];
+let nivelesEq = new Array(N_EQ).fill(0);
+let eqAntes = 0;
+let eqTexto = "";
 
 const escritorio = () => document.querySelector("#desk") || document.body;
 
@@ -56,10 +65,12 @@ function css() {
     "#cunaoWin .cunao-fondo.quieto img{animation:none}",
     "#cunaoWin .cunao-fondo iframe{position:absolute;left:0;top:-60px;width:100%;height:calc(100% + 120px);border:0;pointer-events:none}",
     "#cunaoWin .cunao-velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.15) 40%,rgba(0,0,0,.78) 100%);pointer-events:none}",
-    "#cunaoWin .cunao-eq{position:absolute;right:8px;top:8px;display:flex;align-items:flex-end;gap:2px;height:26px;opacity:.85}",
-    "#cunaoWin .cunao-eq i{display:block;width:4px;background:linear-gradient(#fde047,#f97316);animation:cunaoEq .8s ease-in-out infinite}",
-    "#cunaoWin .cunao-eq i:nth-child(2){animation-delay:.15s}#cunaoWin .cunao-eq i:nth-child(3){animation-delay:.3s}#cunaoWin .cunao-eq i:nth-child(4){animation-delay:.1s}#cunaoWin .cunao-eq i:nth-child(5){animation-delay:.4s}",
-    "#cunaoWin.cunao-pausa .cunao-eq i,#cunaoWin.cunao-pausa .cunao-fondo img{animation-play-state:paused}",
+    "#cunaoWin .cunao-eq{flex:none;padding:5px 6px 3px;background:#05060c;border-bottom:1px solid #334155}",
+    "#cunaoWin .cunao-eq-b{display:flex;align-items:flex-end;gap:2px;height:36px}",
+    "#cunaoWin .cunao-eq-t{margin-top:3px;font:10px/1.25 Tahoma,sans-serif;color:#cbd5e1;text-align:right}",
+    "#cunaoWin .cunao-eq:not([data-estado=\"sonando\"]) .cunao-eq-t{color:#94a3b8}",
+    "#cunaoWin .cunao-eq i{display:block;flex:1 1 0;height:100%;background:linear-gradient(#ef4444,#fde047 35%,#22c55e);transform:scaleY(.04);transform-origin:50% 100%}",
+    "#cunaoWin.cunao-pausa .cunao-fondo img{animation-play-state:paused}",
     "#cunaoWin .cunao-part{position:absolute;width:5px;height:5px;border-radius:50%;background:rgba(253,224,71,.7);animation:cunaoPart 6s linear infinite}",
     "#cunaoWin .cunao-tarjeta{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 12px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.9);animation:cunaoEntra .45s ease-out}",
     "#cunaoWin .cunao-etiq{display:inline-block;background:#facc15;color:#111;font:bold 11px Tahoma,sans-serif;padding:2px 7px;letter-spacing:.5px;margin-bottom:6px;text-shadow:none;box-shadow:2px 2px 0 rgba(0,0,0,.6)}",
@@ -68,7 +79,7 @@ function css() {
     "#cunaoWin [hidden]{display:none!important}",
     "#cunaoWin > .grip{position:absolute;right:2px;bottom:2px;width:13px;height:13px;z-index:200;cursor:nwse-resize;background:linear-gradient(135deg,transparent 0 40%,#808080 40% 50%,transparent 50% 60%,#808080 60% 70%,transparent 70% 80%,#808080 80% 90%,transparent 90%)}",
     "#cunaoWin.max > .grip{display:none}",
-    "#cunaoWin .cunao-aviso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;color:#fde68a;font:bold 13px/1.5 Tahoma,sans-serif}",
+    "#cunaoWin .cunao-aviso{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;text-align:center;padding:12px 18px;overflow:auto;color:#fde68a;font:bold 13px/1.5 Tahoma,sans-serif}",
     "#cunaoWin .cunao-aviso-acc{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:460px}",
     "#cunaoWin .cunao-aviso-acc .btn{font:11px Tahoma,sans-serif;padding:3px 9px;cursor:pointer;white-space:nowrap}",
     "#cunaoWin .cunao-prog{flex:none;display:flex;gap:3px;padding:4px 4px 2px;background:#10131f}",
@@ -80,11 +91,12 @@ function css() {
     "#cunaoWin .cunao-bucle{font:10px Tahoma,sans-serif;color:#202020}",
     "#cunaoWin .cunao-fuente{flex:none;background:#c0c0c0;color:#303030;font:10px Tahoma,sans-serif;padding:0 5px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     "#cunaoWin.max .cunao-txt{font-size:34px}#cunaoWin.max .cunao-txt.gancho{font-size:42px}#cunaoWin.max .cunao-etiq{font-size:18px}",
+    "#cunaoWin.max .cunao-eq-b{height:96px}#cunaoWin.max .cunao-eq-t{font-size:13px}",
+    "#cunaoWin .cunao-ctrl select{font:11px Tahoma,sans-serif;max-width:150px}",
     "@keyframes cunaoKen{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.16) translate(-3%,-2%)}}",
-    "@keyframes cunaoEq{0%,100%{height:20%}50%{height:100%}}",
     "@keyframes cunaoPart{0%{transform:translateY(110%);opacity:0}15%{opacity:.9}100%{transform:translateY(-120%);opacity:0}}",
     "@keyframes cunaoEntra{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}",
-    "@media (prefers-reduced-motion: reduce){#cunaoWin .cunao-fondo img,#cunaoWin .cunao-eq i,#cunaoWin .cunao-part{animation:none}}",
+    "@media (prefers-reduced-motion: reduce){#cunaoWin .cunao-fondo img,#cunaoWin .cunao-part{animation:none}}",
   ].join("\n");
   document.head.append(s);
 }
@@ -148,9 +160,9 @@ function crearVentana() {
       '<span class="x gap" id="cunaoCerrar" title="Cerrar">×</span></div>' +
     '<div class="body">' +
       '<div class="cunao-cab"><span>🤓</span><span class="cunao-can" id="cunaoCancion">Sin canción identificada</span><span class="cunao-org" id="cunaoOrigen"></span></div>' +
+      '<div class="cunao-eq" id="cunaoEq" data-estado="sin-fuente"><div class="cunao-eq-b" aria-hidden="true">' + "<i></i>".repeat(N_EQ) + '</div><div class="cunao-eq-t" id="cunaoEqTxt"></div></div>' +
       '<div class="cunao-escena" id="cunaoEscena">' +
         '<div class="cunao-fondo" id="cunaoFondo"></div><div class="cunao-velo"></div>' +
-        '<div class="cunao-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
         '<div class="cunao-tarjeta" id="cunaoTarjeta" hidden><div class="cunao-etiq" id="cunaoEtiqueta"></div><div class="cunao-txt" id="cunaoTexto"></div></div>' +
         '<div class="cunao-aviso" id="cunaoAviso" hidden></div>' +
       '</div>' +
@@ -160,12 +172,19 @@ function crearVentana() {
         '<button type="button" class="btn" id="cunaoReiniciar" title="Volver al principio del bucle de 30 s">↻ Reiniciar 30s</button>' +
         '<button type="button" class="btn" id="cunaoOtro" title="Contar otra curiosidad de esta canción">🎲 Otro dato</button>' +
         '<button type="button" class="btn" id="cunaoContar" title="Contarlo en voz alta con voz masculina en español de España">🔊 Contarlo</button>' +
+        '<select id="cunaoFuenteSel"></select>' +
         '<span class="cunao-bucle" title="Bucle infinito de 30 segundos">🔁 bucle</span>' +
         '<span class="cunao-reloj" id="cunaoReloj">00:00 / 00:30</span>' +
       '</div>' +
       '<div class="cunao-fuente" id="cunaoFuente"></div>' +
     '</div>';
   escritorio().append(win);
+  barrasEq = Array.from(win.querySelectorAll("#cunaoEq i"));
+  const selF = win.querySelector("#cunaoFuenteSel");
+  selF.title = textoFuente("Qué audio escucha y dibuja el ecualizador", "Which audio the equaliser listens to and draws", idioma());
+  selF.setAttribute("aria-label", selF.title);
+  for (const m of MODOS_FUENTE) selF.append(new Option(etiquetaModo(m, idioma()), m));
+  selF.addEventListener("change", () => lanzarEscuchaDesdeCunao(selF.value));
   const prog = win.querySelector("#cunaoProg");
   TRAMOS_CUNAO.forEach((t) => {
     const s = document.createElement("span");
@@ -419,10 +438,40 @@ function pintarReloj() {
   }
 }
 
+const idioma = () => {
+  const b = window.Win95MusicologoBridge;
+  return b && typeof b.getLang === "function" ? b.getLang() : "es";
+};
+
+/** Pinta el espectro real de la fuente que escucha El Musicólogo. Sin señal legible no se inventa movimiento. */
+function pintarEcualizador() {
+  if (!win) return;
+  const api = window.Win95Musicologo;
+  const senal = api && typeof api.senal === "function" ? api.senal() : null;
+  const est = estadoEcualizador(senal, idioma());
+  const ahora = performance.now();
+  const seg = eqAntes ? Math.min(0.25, (ahora - eqAntes) / 1000) : 0;
+  eqAntes = ahora;
+  const objetivo = est.estado === "sonando"
+    ? bandasEspectro(senal.freq, { sampleRate: senal.sampleRate, n: N_EQ })
+    : new Array(N_EQ).fill(0);
+  nivelesEq = caidaBarras(nivelesEq, objetivo, seg);
+  for (let i = 0; i < barrasEq.length; i++) barrasEq[i].style.transform = "scaleY(" + Math.max(0.04, nivelesEq[i]).toFixed(3) + ")";
+  if (est.texto !== eqTexto) {
+    eqTexto = est.texto;
+    win.querySelector("#cunaoEqTxt").textContent = est.texto;
+  }
+  const caja = win.querySelector("#cunaoEq");
+  if (caja.dataset.estado !== est.estado) caja.dataset.estado = est.estado;
+  const sel = win.querySelector("#cunaoFuenteSel");
+  if (senal && sel.value !== senal.modo && document.activeElement !== sel) sel.value = senal.modo;
+}
+
 function tic() {
   raf = 0;
   if (!abierto) return;
   pintarReloj();
+  pintarEcualizador();
   raf = requestAnimationFrame(tic);
 }
 function arrancarReloj() { if (!raf && abierto) raf = requestAnimationFrame(tic); }
@@ -556,8 +605,7 @@ function revisarCancion() {
   peticion++;
   pintarCancion();
   if (!c) {
-    const lang = window.Win95MusicologoBridge && typeof window.Win95MusicologoBridge.getLang === "function" ? window.Win95MusicologoBridge.getLang() : "es";
-    const tv = textosCunaoVacio(lang);
+    const tv = textosCunaoVacio(idioma());
     aviso(tv.mensaje, [
       { fuente: "auto", etiqueta: tv.btnAuto, titulo: tv.tituloAuto, onClick: () => lanzarEscuchaDesdeCunao("auto") },
       { fuente: "equipo", etiqueta: tv.btnEquipo, titulo: tv.tituloEquipo, onClick: () => lanzarEscuchaDesdeCunao("equipo") },

@@ -5,6 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   MODOS_FUENTE,
+  bandasEspectro,
+  caidaBarras,
+  estadoEcualizador,
   textoFuente,
   etiquetaModo,
   etiquetaFuenteActiva,
@@ -136,7 +139,8 @@ test("gestión de Pestaña o equipo (getDisplayMedia): valida audio y detiene tr
   assert.equal(r1.motivo, "sin-audio");
   assert.equal(videoStopped, true, "debe detener el track de vídeo si no hay audio");
   assert.match(r1.mensaje, /Compartir audio/i);
-  assert.deepEqual(llamadas[0], { video: true, audio: true });
+  assert.equal(llamadas[0].video, true);
+  assert.deepEqual(llamadas[0].audio, { echoCancellation: false, noiseSuppression: false, autoGainControl: false });
 
   const r1En = await capturarStreamEquipo(mdSinAudio, "en");
   assert.equal(r1En.ok, false);
@@ -218,7 +222,8 @@ test("gestión de Micrófono (sala): sin echoCancellation/noiseSuppression/autoG
 });
 
 test("textos ES/EN con AdmiraIdioma.t (sin catalán) y validación de URLs CORS seguras", () => {
-  assert.deepEqual(MODOS_FUENTE, ["auto", "equipo", "microfono"]);
+  assert.deepEqual(MODOS_FUENTE, ["auto", "winamp", "mediaplayer", "equipo", "microfono"]);
+  assert.equal(etiquetaModo("mediaplayer", "es"), "Admira Media Player");
   assert.equal(etiquetaModo("auto", "es"), "Automático (Win95)");
   assert.equal(etiquetaModo("auto", "en"), "Auto (Win95)");
   assert.equal(etiquetaModo("equipo", "es"), "Pestaña o equipo");
@@ -370,4 +375,42 @@ test("reapertura de + Musicólogo y barra de estado en vivo con fuentes externas
   assert.ok(htmlSrc.includes("win95:musicologo-fuente"));
   assert.ok(htmlSrc.includes("Win95AsistenteBloques.abrirSubventana('panel')"));
   assert.ok(htmlSrc.includes("Win95Musicologo.estadoFuente"));
+});
+
+// ---------- Ecualizador real de Cuñao (27-12-2026) ----------
+test("ecualizador: un tono grave sube barras graves, uno agudo las agudas y el silencio ninguna", () => {
+  const espectro = (hz) => { const f = new Uint8Array(1024); if (hz) f[Math.round(hz / (22050 / 1024))] = 230; return f; };
+  const mayor = (b) => b.indexOf(Math.max(...b));
+  const grave = bandasEspectro(espectro(110)), agudo = bandasEspectro(espectro(9000));
+  assert.ok(mayor(grave) <= 4, "110 Hz a la izquierda");
+  assert.ok(mayor(agudo) >= 12, "9 kHz a la derecha");
+  assert.ok(Math.max(...grave) > 0.8);
+  assert.deepEqual(bandasEspectro(espectro(0)), new Array(16).fill(0));
+  assert.deepEqual(bandasEspectro(new Uint8Array(1024).fill(40)), new Array(16).fill(0), "el ruido de fondo no mueve barras");
+  assert.deepEqual(bandasEspectro(null), new Array(16).fill(0));
+});
+
+test("ecualizador: sube al instante y cae poco a poco", () => {
+  assert.deepEqual(caidaBarras([0], [0.9], 0.016), [0.9]);
+  const b = caidaBarras([1], [0], 0.1)[0];
+  assert.ok(b > 0.6 && b < 0.9);
+});
+
+test("ecualizador: distingue sonando, silencio, audio no accesible y sin fuente", () => {
+  const freq = new Uint8Array(1024), wave = new Uint8Array(2048).fill(128), fuerte = wave.map((v, i) => (i % 2 ? 180 : 76));
+  const base = { modo: "microfono", tipo: "microfono", etiqueta: "Micrófono (sala)", running: true, freq };
+  assert.equal(estadoEcualizador({ ...base, wave: fuerte }, "es").estado, "sonando");
+  assert.equal(estadoEcualizador({ ...base, wave }, "es").texto, "Micrófono (sala) · silencio");
+  assert.equal(estadoEcualizador({ ...base, wave: fuerte, running: false }, "es").estado, "ilegible");
+  assert.equal(estadoEcualizador({ modo: "mediaplayer", tipo: "" }, "es").texto, "Admira Media Player · parado");
+  assert.equal(estadoEcualizador(null, "es").estado, "sin-fuente");
+  assert.equal(estadoEcualizador({ modo: "auto", dj: true }, "es").estado, "ilegible");
+});
+
+test("ecualizador: Cuñao ya no lleva animación decorativa y Media Player carga el stock con CORS", () => {
+  const ui = readFileSync(new URL("./win95-musicologo-cunao-ui.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /@keyframes cunaoEq/);
+  assert.match(ui, /api\.senal\(\)/);
+  const mp = readFileSync(new URL("./windows95/apps/mediaplayer.js", import.meta.url), "utf8");
+  assert.match(mp, /next\.crossOrigin='anonymous'/);
 });

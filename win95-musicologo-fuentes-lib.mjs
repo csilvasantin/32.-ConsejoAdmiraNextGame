@@ -6,7 +6,7 @@
  * Bilingüe ES/EN mediante AdmiraIdioma.t (sin catalán). Lógica pura y testeable.
  */
 
-export const MODOS_FUENTE = Object.freeze(["auto", "equipo", "microfono"]);
+export const MODOS_FUENTE = Object.freeze(["auto", "winamp", "mediaplayer", "equipo", "microfono"]);
 
 const PRIORIDAD_BASE = Object.freeze({
   winamp: 1,
@@ -31,6 +31,8 @@ export function textoFuente(es, en, lang) {
 /** Etiqueta corta de cada modo del selector. */
 export function etiquetaModo(modo, lang) {
   const m = String(modo || "auto").toLowerCase();
+  if (m === "winamp") return "Winamp";
+  if (m === "mediaplayer") return "Admira Media Player";
   if (m === "equipo") return textoFuente("Pestaña o equipo", "Tab or system", lang);
   if (m === "microfono") return textoFuente("Micrófono (sala)", "Microphone (room)", lang);
   return textoFuente("Automático (Win95)", "Auto (Win95)", lang);
@@ -207,6 +209,50 @@ export function seleccionarFuenteAuto(candidatas, opts = {}) {
   return evaluadas[0];
 }
 
+/** Fuentes internas de Win95 que se pueden fijar a mano en el selector (además de «Automático»). */
+export function esModoReproductor(modo) {
+  return modo === "winamp" || modo === "mediaplayer";
+}
+
+/**
+ * Espectro real en `n` bandas logarítmicas (0..1) desde getByteFrequencyData. Cada banda es el pico de sus frecuencias;
+ * por debajo del suelo de ruido vale 0, así que en silencio las barras se quedan abajo.
+ */
+export function bandasEspectro(freq, { sampleRate = 44100, n = 16, fMin = 50, fMax = 14000, suelo = 0.2 } = {}) {
+  const out = new Array(n).fill(0);
+  if (!freq || !freq.length) return out;
+  const hzPorBin = sampleRate / 2 / freq.length;
+  const tope = Math.min(fMax, sampleRate / 2);
+  for (let i = 0; i < n; i++) {
+    const desde = fMin * Math.pow(tope / fMin, i / n);
+    const hasta = fMin * Math.pow(tope / fMin, (i + 1) / n);
+    const a = Math.min(freq.length - 1, Math.max(1, Math.round(desde / hzPorBin)));
+    const b = Math.min(freq.length, Math.max(a + 1, Math.round(hasta / hzPorBin)));
+    let pico = 0;
+    for (let k = a; k < b; k++) if (freq[k] > pico) pico = freq[k];
+    out[i] = Math.max(0, Math.min(1, (pico / 255 - suelo) / (1 - suelo)));
+  }
+  return out;
+}
+
+/** Sube al instante y baja con caída constante (unidades/segundo), como un vúmetro. */
+export function caidaBarras(previas, nuevas, segundos, caida = 2.6) {
+  const baja = Math.max(0, segundos) * caida;
+  return nuevas.map((v, i) => Math.max(v, (previas[i] || 0) - baja));
+}
+
+/** Estado del ecualizador para una señal: { estado: "sin-fuente" | "ilegible" | "silencio" | "sonando", texto }. */
+export function estadoEcualizador(senal, lang) {
+  const t = (es, en) => textoFuente(es, en, lang);
+  const s = senal || {};
+  if (s.dj) return { estado: "ilegible", texto: t("Modo DJ (YouTube): elige «Pestaña o equipo» para ver su sonido", "DJ Mode (YouTube): pick “Tab or system” to see its sound") };
+  const etq = s.etiqueta || (s.modo && s.modo !== "auto" ? etiquetaModo(s.modo, lang) : "");
+  if (!s.tipo) return { estado: "sin-fuente", texto: etq ? etq + " · " + t("parado", "stopped") : t("Nada sonando en Win95", "Nothing playing in Win95") };
+  if (!s.running || !s.freq || !s.wave) return { estado: "ilegible", texto: etq + " · " + t("audio no accesible", "audio not accessible") };
+  if (nivelRmsDesdeWave(s.wave) < 0.002) return { estado: "silencio", texto: etq + " · " + t("silencio", "silence") };
+  return { estado: "sonando", texto: etq };
+}
+
 /** Detiene limpiamente todas las pistas de un MediaStream. */
 export function detenerStream(stream) {
   if (!stream || typeof stream.getTracks !== "function") return;
@@ -222,7 +268,13 @@ export async function capturarStreamEquipo(mediaDevices, lang) {
     return { ok: false, motivo: "sin-soporte", mensaje: T.sinSoporteEquipo };
   }
   try {
-    const stream = await mediaDevices.getDisplayMedia({ video: true, audio: true });
+    const stream = await mediaDevices.getDisplayMedia({
+      video: true,
+      // Sin procesado de voz, para que el espectro sea el de la música tal cual suena.
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      systemAudio: "include",
+      windowAudio: "window",
+    });
     const audioTracks = typeof stream?.getAudioTracks === "function" ? stream.getAudioTracks() : [];
     if (!audioTracks.length) {
       detenerStream(stream);

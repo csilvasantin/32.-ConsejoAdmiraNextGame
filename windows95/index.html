@@ -4410,11 +4410,11 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20261224-indice"></script>
 <!-- El Musicólogo · Cuñao (24-12-2026): botón «🤓 Cuñao» a la derecha de «Música» y ventana de vídeo aparte de 30 s en bucle -->
-<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261226-audio2"></script>
+<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-eq1"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
-<script src="/windows95/apps/mediaplayer.js?v=20261212-playlist"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20261227-eq1"></script>
 <script>
 (function(){
 'use strict';
@@ -20622,6 +20622,7 @@ function asMostrar(id){
           var ctx=win95MixCtx();
           if(ctx&&typeof ctx.createMediaElementSource==='function'){
             try{
+              if(ctx.state!=='running'){ ctx.resume().catch(function(){}); return {running:false,freq:null,wave:null,tap:null}; } /* conectar un vídeo a un contexto parado lo dejaría mudo */
               var srcNode=ctx.createMediaElementSource(el);
               var an=ctx.createAnalyser();
               an.fftSize=2048; an.smoothingTimeConstant=0.8;
@@ -20718,7 +20719,7 @@ function asMostrar(id){
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261226-audio2').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261227-eq1').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});
@@ -20726,7 +20727,7 @@ function asMostrar(id){
       if(window.__win95MusicologoCerrar) try{ window.__win95MusicologoCerrar(); }catch(e){}
       var pm=qs('#asistMusicologo'); if(pm) pm.remove();
     }
-    import('/win95-asistente-bloques.mjs?v=20261226-audio2').then(function(m){ m.instalarBloquesAsistente(); }).catch(function(){ /* sin separadores sigue todo usable */ });
+    import('/win95-asistente-bloques.mjs?v=20261227-eq1').then(function(m){ m.instalarBloquesAsistente(); }).catch(function(){ /* sin separadores sigue todo usable */ });
     import('/win95-asistente-taller.mjs').then(function(m){ if(ASIST.activo===a.id) m.mostrarTaller(a.id); }).catch(function(){ /* La cara y los controles siguen disponibles si el taller no carga. */ });
     qs('#asistfT').textContent=a.nombre+' · asistente de Admira';
     var cara=qs('#asistCara'), carga=qs('#asistCarga');

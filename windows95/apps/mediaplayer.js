@@ -372,10 +372,26 @@ function mpRevealNext(next){
   if(MP.playing&&!MP.paused) mpLive(true);
   mpToggleIcon();
 }
+/* El Musicólogo analiza este audio con Web Audio (27-12-2026): hace falta CORS o el navegador entrega silencio. */
+function mpUrlConCors(u){
+  try{ var x=new URL(u,location.href); return x.protocol==='https:'&&(x.hostname==='stock.admira.store'||x.hostname==='api.admira.store'); }catch(e){ return false; }
+}
+/* Un vídeo ya conectado a Web Audio se quedaría mudo con una pieza sin CORS: en ese caso se cambia por uno nuevo. */
+function mpVidSinTap(v){
+  var taps=window.__win95AudioTaps;
+  if(!taps||!taps.has(v)||!v.parentNode||!MP.wireVid) return v;
+  var n=v.cloneNode(false);
+  n.removeAttribute('src'); n.classList.remove('on'); n.loop=v.loop;
+  v.parentNode.replaceChild(n,v); MP.wireVid(n);
+  return n;
+}
 function mpLoadVideo(url, opts){
   opts=opts||{};
   var cur=mpVid();
   var next=mpIdleVid()||cur;
+  var cors=!opts.sinCors&&mpUrlConCors(url);
+  if(!cors&&url.slice(0,5)!=='blob:'&&next!==cur) next=mpVidSinTap(next);
+  if(cors) next.crossOrigin='anonymous'; else next.removeAttribute('crossorigin');
   var fr=qs('#mpFrame');
   var had=mpHasPicture();
   mpCancelSwap();
@@ -386,6 +402,7 @@ function mpLoadVideo(url, opts){
   function fail(){
     if(!MP.swap||MP.swap.next!==next) return;
     mpCancelSwap();
+    if(cors){ var o={},k; for(k in opts) o[k]=opts[k]; o.sinCors=true; mpLoadVideo(url,o); return; }
     mpLive(false); mpCard('No se pudo cargar el vídeo'); mpStatus('Error de reproducción');
   }
   function ready(){
@@ -1270,6 +1287,7 @@ function wireMedia(){
       mpLive(false); mpCard('No se pudo cargar el vídeo'); mpStatus('Error de reproducción · '+(MP.localPlaying?'local':mpTag()));
     });
   }
+  MP.wireVid=mpWireVid;
   mpAllVids().forEach(mpWireVid);
   window.addEventListener('message',function(e){
     if(!e.data||e.data.source!=='admira-tv-canal') return;

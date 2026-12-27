@@ -69,7 +69,9 @@ import {
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
 const MS_REINTENTO = 8000;
-const MS_CONFIRMAR_EXTERNA = 12000; // por micro/pestaña la canción puede cambiar en cualquier momento
+const MS_ESCUCHA_CONFIRMAR = 8000; // con canción en pantalla solo hay que comprobar si sigue: basta un tramo más corto
+const MS_REINTENTO_DUDA = 1000;   // la última escucha no la confirmó: se vuelve a comprobar enseguida
+const MS_CONFIRMAR_EXTERNA = 6000; // por micro/pestaña la canción puede cambiar en cualquier momento
 const TICS_AUSENTE = 4;             // segundos seguidos sin sonar para retirar la canción
 const MS_VIGENCIA_SIN_CONTINUA = 60000;
 void MS_FRAGMENTO;
@@ -1450,6 +1452,7 @@ export function mostrarMusicologo(opts = {}) {
     const v = vigenciaTrasFallo(motivo, fallosSeguidos);
     fallosSeguidos = v.fallos;
     if (v.retirar) retirarCancion();
+    else marcarViva(false); // en duda (¿puente instrumental?): Cuñao ya no cuenta su dato hasta que se confirme
   }
 
   /** Cada segundo: si la fuente se para, cambia o se queda en silencio, la canción se retira sin esperar a otra escucha. */
@@ -1660,7 +1663,8 @@ export function mostrarMusicologo(opts = {}) {
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
     const tap = fuenteExterna ? fuenteExterna.tap : null;
-    const g = await grabarFragmento(MS_ESCUCHA, tap);
+    const enPantalla = !!fuenteExterna && !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico;
+    const g = await grabarFragmento(enPantalla ? MS_ESCUCHA_CONFIRMAR : MS_ESCUCHA, tap);
     if (!vivo) return { ok: false, motivo: "cerrado" };
     if (!g || g.muestras.length < g.sampleRate * 6) {
       return { ok: false, motivo: "sin-captura", mensaje: fuenteExterna ? TFL.sinCapturaFuente(fuenteExterna) : TE.sinCaptura };
@@ -1761,7 +1765,7 @@ export function mostrarMusicologo(opts = {}) {
         if (oido.motivo !== "silencio" && (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
           animoPendiente = "decepcion";
         }
-        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : MS_REINTENTO));
+        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : (ultimoResultado && ultimoResultado.ok ? MS_REINTENTO_DUDA : MS_REINTENTO)));
         if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
           pintarEscuchando(oido.mensaje, "");
           setBadge(tx("Sin escucha", "No listening"), "aviso");

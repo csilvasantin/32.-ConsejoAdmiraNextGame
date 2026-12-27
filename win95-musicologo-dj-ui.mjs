@@ -12,6 +12,7 @@ import { SUGERENCIAS_TEMA, limpiarTema } from "./win95-musicologo-dj-lib.mjs";
 const ORIGEN_YT = "https://www.youtube-nocookie.com";
 
 const CSS_DJ = [
+  "#asistMusicologo .mus-ctrls:has(.mus-dj){flex-wrap:wrap}",
   "#asistMusicologo .mus-dj{display:inline-flex;align-items:center;gap:2px;flex:none}",
   "#asistMusicologo .mus-dj-tema{font:11px Tahoma,sans-serif;width:104px;min-width:0;height:21px;box-sizing:border-box;background:#fff;color:#000;border:2px inset #dfdfdf;padding:0 3px}",
   "#asistMusicologo .mus-dj-btn{font:11px Tahoma,sans-serif;height:21px;padding:0 6px;cursor:pointer;white-space:nowrap}",
@@ -147,12 +148,34 @@ export function instalarDjMusicologo(ctx) {
   dj.id = "musDj";
   const listaId = "musDjSugerencias";
   dj.innerHTML =
+    '<select class="mus-dj-btn" id="musDjModo" aria-label="' + tx("Buscar por", "Search by") + '"><option value="tema">' + tx("Tema", "Theme") + '</option><option value="autor">' + tx("Autor", "Artist") + "</option></select>" +
     '<input type="text" class="mus-dj-tema" id="musDjTema" list="' + listaId + '" maxlength="80" autocomplete="off" placeholder="' + tx("Tema (ej. Navidad)", "Theme (e.g. Christmas)") + '" aria-label="' + tx("Tema para la sesión DJ", "Theme for the DJ set") + '" title="' + tx("Escribe un tema y El Musicólogo hará de DJ", "Type a theme and the Musicologist will DJ") + '">' +
     '<datalist id="' + listaId + '">' + SUGERENCIAS_TEMA.map((s) => '<option value="' + s.replace(/"/g, "&quot;") + '"></option>').join("") + "</datalist>" +
     '<button type="button" class="btn mus-dj-btn" id="musDjPinchar" title="' + tx("Pinchar una playlist de este tema", "Play a playlist for this theme") + '">🎧 ' + tx("Pinchar", "Drop it") + "</button>";
   if (selHist) selHist.after(dj); else (panel.querySelector(".mus-ctrls") || panel).append(dj);
   const inpTema = dj.querySelector("#musDjTema");
   const btnPinchar = dj.querySelector("#musDjPinchar");
+
+  const modo = dj.querySelector("#musDjModo");
+  const ejemplo = inpTema.placeholder;
+  const ayuda = inpTema.title;
+  const etiqueta = inpTema.getAttribute("aria-label");
+  const accion = btnPinchar.title;
+  const valores = { tema: "", autor: "" };
+  let modoAnterior = modo.value;
+  modo.addEventListener("change", () => {
+    valores[modoAnterior] = inpTema.value;
+    modoAnterior = modo.value;
+    const autor = modo.value === "autor";
+    inpTema.value = valores[modo.value];
+    inpTema.placeholder = autor ? "Michael Jackson" : ejemplo;
+    inpTema.title = autor ? tx("Busca los 10 éxitos del artista", "Find the artist’s top 10 hits") : ayuda;
+    inpTema.setAttribute("aria-label", autor ? tx("Autor o artista", "Artist or band") : etiqueta);
+    if (autor) inpTema.removeAttribute("list");
+    else inpTema.setAttribute("list", listaId);
+    btnPinchar.title = autor ? inpTema.title : accion;
+    inpTema.focus();
+  });
 
   let vivo = true;
   let sesion = null; // { tema, temaNombre, playlist, presentacionDj }
@@ -281,7 +304,7 @@ export function instalarDjMusicologo(ctx) {
     boxVideo.replaceChildren();
     const av = document.createElement("div");
     av.className = "mus-aviso";
-    av.textContent = tx("🎧 Buscando la mejor música para «" + tema + "»…", "🎧 Finding the best music for “" + tema + "”…");
+    av.textContent = modo.value === "autor" ? tx("Buscando los 10 éxitos de " + tema + "…", "Finding the top 10 hits by " + tema + "…") : tx("🎧 Buscando la mejor música para «" + tema + "»…", "🎧 Finding the best music for “" + tema + "”…");
     boxVideo.append(av);
   }
 
@@ -310,7 +333,7 @@ export function instalarDjMusicologo(ctx) {
     const t = document.createElement("div");
     t.className = "mus-dj-t";
     t.id = "musDjTitulo";
-    t.textContent = "🎧 DJ · " + nombreTema() + " · " + (p.artista ? p.artista + " – " : "") + p.titulo;
+    t.textContent = (sesion.autor ? "🎧 Top " + sesion.playlist.length + " · " : "🎧 DJ · " + nombreTema() + " · ") + (p.artista ? p.artista + " – " : "") + p.titulo;
     t.title = t.textContent;
     const nav = document.createElement("div");
     nav.className = "mus-dj-nav";
@@ -447,9 +470,10 @@ export function instalarDjMusicologo(ctx) {
   async function pincharTema() {
     if (!vivo) return;
     const tema = limpiarTema(inpTema.value);
-    if (tema.length < 2) {
+    const autor = modo.value === "autor";
+    if (autor ? !/[\p{L}\p{N}]/u.test(tema) : tema.length < 2) {
       inpTema.focus();
-      globo(tx("Escribe un tema para la sesión DJ, por ejemplo «Navidad».", "Type a theme for the DJ set, e.g. “Christmas”."));
+      globo(autor ? tx("Escribe un artista, por ejemplo Michael Jackson.", "Enter an artist, e.g. Michael Jackson.") : tx("Escribe un tema para la sesión DJ, por ejemplo «Navidad».", "Type a theme for the DJ set, e.g. “Christmas”."));
       return;
     }
     const miGen = ++gen;
@@ -470,7 +494,7 @@ export function instalarDjMusicologo(ctx) {
         credentials: "same-origin",
         cache: "no-store",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ tema }),
+        body: JSON.stringify(autor ? { autor: tema } : { tema }),
         signal: AbortSignal.timeout(40000),
       });
       const d = await r.json().catch(() => ({}));
@@ -480,10 +504,11 @@ export function instalarDjMusicologo(ctx) {
         btnPinchar.classList.remove("activo");
         pintarAviso(r.status === 401
           ? tx("Inicia sesión en admira.live para usar el Modo DJ.", "Sign in to admira.live to use DJ mode.")
+          : autor ? tx("No he encontrado vídeos de «" + tema + "». Revisa el nombre del artista.", "No videos found for “" + tema + "”. Check the artist name.")
           : tx("No he encontrado canciones para «" + tema + "». Prueba con otro tema.", "I couldn't find songs for “" + tema + "”. Try another theme."));
         return;
       }
-      sesion = { tema: d.tema || tema, temaNombre: d.temaNombre || { es: tema, en: tema }, playlist: d.playlist, presentacionDj: d.presentacionDj };
+      sesion = { autor, tema: d.tema || tema, temaNombre: d.temaNombre || { es: tema, en: tema }, playlist: d.playlist, presentacionDj: d.presentacionDj };
       fallosSeguidos = 0;
       pincharPista(0, true);
     } catch {

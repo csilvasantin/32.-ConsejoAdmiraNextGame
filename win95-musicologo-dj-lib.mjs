@@ -175,14 +175,14 @@ const RE_NO_CANCION = /\b(backing track|tribute|tributo|improvis\w*|pov|reliving
 const RE_DIRECTO_LARGO = /\b(full concert|concierto completo|live concert|en directo completo)\b/i;
 
 /** ¿Sirve este vídeo de YouTube para pincharlo como una canción? */
-export function descartable(v) {
+export function descartable(v, maxSeg = DURACION_MAX) {
   if (!v || !/^[A-Za-z0-9_-]{11}$/.test(String(v.id || v.videoId || ""))) return "id";
   if (v.short) return "short";
   if (v.directo) return "directo";
   const t = String(v.titulo || v.title || "");
   const d = Number(v.duracion != null ? v.duracion : v.duration) || 0;
   if (d && d < DURACION_MIN) return "corto";
-  if (d > DURACION_MAX) return "largo";
+  if (d > maxSeg) return "largo";
   if (RE_COMPILACION.test(t)) return "recopilatorio";
   if (RE_NO_MUSICA.test(t) || RE_DIRECTO_LARGO.test(t)) return "no-musica";
   if (/#shorts?\b/i.test(t)) return "short";
@@ -408,4 +408,50 @@ export function piezasStockDelTema(items, perfil, idYoutubeDe) {
     out.push({ id, titulo: tituloStock, canal: "", duracion: 0, vistas: 0, origen: "stock", stockId: String(it.id || "") });
   }
   return out;
+}
+
+
+// Autor: no se aplica el límite de dos pistas por intérprete del modo Tema.
+export function perfilAutor(tema) {
+  return {
+    tema, id: "autor", nombre: { es: tema, en: tema }, curado: false,
+    consultas: [tema + " official music video", tema + " most popular songs", tema + " videos oficiales"],
+  };
+}
+
+function normalizarAutor(s) {
+  return limpiarTitulo(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+export function candidatosAutor(listas, autor, stock) {
+  const clave = normalizarAutor(autor);
+  const grupos = new Map(), vistos = new Set();
+  for (const v of listas.flat()) {
+    // Algunos cortos oficiales, como Thriller, superan los diez minutos.
+    if (!clave || descartable(v, 1200) || vistos.has(v.id)) continue;
+    vistos.add(v.id);
+    const { artista, titulo } = separarArtistaTitulo(v.titulo, v.canal);
+    const canal = normalizarAutor(v.canal).replace(/(vevo|official|oficial|topic)$/, "");
+    if (normalizarAutor(artista) !== clave && !(artista === v.canal && canal === clave)) continue;
+    if (/\b(cover|parodia|parody|remix|mashup|fanmade|impersonator|imitador)\b/i.test(v.titulo)) continue;
+    const nombre = normalizarAutor(titulo.replace(/\s*[(\[][^)\]]*\b(live|en vivo|directo|acoustic|short film|feat|ft)\b[^)\]]*[)\]]/gi, "")
+      .replace(/\s+(?:ft\.?|feat\.?|featuring|live at|live in|lyrics)(?:\s+.*)?$/i, ""));
+    if (!nombre || (nombre === clave && !/\s+[-–—]\s+/.test(v.titulo))) continue;
+    const vistas = Number(v.vistas) || 0;
+    const grupo = grupos.get(nombre) || { vistas: 0, videos: [] };
+    grupo.vistas = Math.max(grupo.vistas, vistas);
+    const oficial = /\b(official|oficial)\b/i.test(v.titulo);
+    const alternativo = /\b(audio|lyrics?|letra|live|en vivo|acoustic)\b/i.test(v.titulo);
+    grupo.videos.push({
+      videoId: v.id, titulo, artista, tituloVideo: v.titulo, canal: v.canal,
+      duracion: v.duracion, vistas, yaEnStock: stock.has(v.id), stockId: stock.get(v.id)?.stockId,
+      nombre, prioridad: (canal === clave ? 2 : 0) + Number(oficial) - (alternativo ? 4 : 0),
+    });
+    grupos.set(nombre, grupo);
+  }
+  const orden = [...grupos.values()].sort((a, b) => b.vistas - a.vistas);
+  for (const g of orden) g.videos.sort((a, b) => b.prioridad - a.prioridad || b.vistas - a.vistas);
+  // Reservar verificaciones para canciones distintas y para versiones de respaldo.
+  return orden.slice(0, 16).flatMap((g, i) => g.videos.slice(0, i < OBJETIVO_PISTAS ? 2 : 1));
 }

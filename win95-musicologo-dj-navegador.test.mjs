@@ -14,7 +14,7 @@ async function abrir(t, { reducido = false } = {}) {
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 760, height: 820 }, reducedMotion: reducido ? "reduce" : "no-preference" });
   const html = leer("windows95/index.html");
-  const estado = { dj: 0, temas: [] };
+  const estado = { dj: 0, temas: [], autores: [] };
   await page.route("**/*", async (route) => {
     const req = route.request();
     const u = new URL(req.url());
@@ -22,7 +22,7 @@ async function abrir(t, { reducido = false } = {}) {
     if (u.pathname === "/api/musicologo/dj") {
       estado.dj++;
       const b = JSON.parse(req.postData() || "{}");
-      estado.temas.push(b.tema);
+      if (b.autor) estado.autores.push(b.autor); else estado.temas.push(b.tema);
       return route.fulfill({ contentType: "application/json", body: JSON.stringify(NAVIDAD) });
     }
     if (u.pathname === "/api/musicologo/letra") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, idiomaOriginal: "en", ingles: "Last Christmas\nI gave you my heart", castellano: "La Navidad pasada\nte di mi corazón" }) });
@@ -156,4 +156,20 @@ test("navegador: con movimiento reducido la nubecita DJ sigue visible pero sin a
   const a = await page.evaluate(() => { const v = document.querySelector("#asistCara .vinilo"); return { visible: !!v, anim: v ? getComputedStyle(v).animationName : "" }; });
   assert.ok(a.visible);
   assert.equal(a.anim, "none");
+});
+
+test("navegador: Autor busca por artista y conserva el tema anterior", async (t) => {
+  const ctx = await abrir(t);
+  if (!ctx) return;
+  const { page, estado } = ctx;
+  await page.fill("#musDjTema", "Navidad");
+  await page.selectOption("#musDjModo", "autor");
+  assert.equal(await page.inputValue("#musDjTema"), "");
+  await page.fill("#musDjTema", "Michael Jackson");
+  await page.press("#musDjTema", "Enter");
+  await page.locator("#musDjFrame").waitFor();
+  assert.deepEqual(estado.autores, ["Michael Jackson"]);
+  assert.match(await page.innerText("#musDjTitulo"), /Top 10/);
+  await page.selectOption("#musDjModo", "tema");
+  assert.equal(await page.inputValue("#musDjTema"), "Navidad");
 });

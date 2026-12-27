@@ -164,3 +164,34 @@ test("librería DJ: temas curados y libres, limpieza y filtros", () => {
   assert.equal(pl[0].videoId, "E8gmARGvPlI");
   assert.match(presentacionDj(perfilTema("navidad"), 10).es, /platos/);
 });
+
+test("Autor: diez éxitos distintos por vistas, vídeo oficial y alternativa si falla la incrustación", async () => {
+  const temas = ["Thriller", "Beat It", "Billie Jean", "Bad", "Smooth Criminal", "Black or White",
+    "Earth Song", "Remember the Time", "Dirty Diana", "Man in the Mirror", "Jam"];
+  const filas = temas.map((titulo, i) => [
+    "prueba" + String(i).padStart(5, "0"), "Michael Jackson - " + titulo + " (Official Video)",
+    "MichaelJacksonVEVO", i ? "4:00" : "13:42", (5000 - i) + " views",
+  ]).reverse();
+  filas.push(
+    ["alternativa", "Michael Jackson - Beat It (Lyrics)", "Fans", "4:00", "6000 views"],
+    ["NOEMBEDxxxx", "Michael Jackson - Bad (Official Video)", "Michael Jackson", "4:00", "7000 views"],
+    ["otroartista", "Michael Jackson Jr - Otro", "Fans", "3:00", "9000 views"],
+    ["coverprueba", "Michael Jackson - Cover", "Otro", "2:30", "9000 views"],
+  );
+  const env = await entorno();
+  const cookie = await galleta("persona", "csilva@admira.com");
+  const pedir = (body) => dj.onRequestPost({
+    request: new Request("https://www.admira.live/api/musicologo/dj", {
+      method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body),
+    }), env, fetch: fetchFalso({ filas }),
+  });
+  assert.equal((await pedir({ autor: " " })).status, 400);
+  const d = await (await pedir({ autor: " Michael Jackson " })).json();
+  assert.equal(d.completa, true);
+  assert.deepEqual(d.playlist.map(p => p.titulo), ["Bad", "Beat It", "Thriller", ...temas.slice(2, 10).filter(t => t !== "Bad")]);
+  assert.equal(d.playlist[1].videoId, "prueba00001");
+  assert.equal(d.playlist[0].videoId, "prueba00003");
+  assert.equal((await pedir({ autor: "Michael Jackson" }).then(r => r.json())).cache, true);
+  assert.equal((await pedir({ autor: "Jackson" })).status, 404);
+  assert.ok(!(await pedir({ tema: "Michael Jackson" }).then(r => r.json())).cache);
+});

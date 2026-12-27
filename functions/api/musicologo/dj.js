@@ -1,7 +1,7 @@
 /**
  * POST /api/musicologo/dj — Modo DJ de El Musicólogo (24-12-2026, Carlos): «si introducimos navidad el musicologo
  * busca la mejor musica para navidad y la pincha».
- * Cuerpo JSON: { tema } (p. ej. "navidad").
+ * Cuerpo JSON: { autor } (10 éxitos) o { tema } (p. ej. "navidad").
  * Devuelve { ok, tema, temaNombre, curado, playlist: [{ posicion, titulo, artista, videoId, duracion, canal,
  *   presentacionDj, embedUrl, … }], presentacionDj, consultas, buscador } con 8–12 canciones reales y embebibles.
  * Busca en YouTube con las mismas piezas que /api/musicologo/youtube (YouTube Data API si hay YOUTUBE_API_KEY, o la
@@ -16,7 +16,7 @@ import { ytInitialData, videosDeYtData, duracionSeg, vistasNum } from "../../../
 import { idYoutubeDe } from "../../../win95-musicologo-capitulos-lib.mjs";
 import {
   limpiarTema,
-  perfilTema,
+  perfilTema, perfilAutor, candidatosAutor,
   candidatosDj,
   montarPlaylist,
   presentacionDj,
@@ -126,16 +126,22 @@ async function embebible(videoId, f) {
   }
 }
 
+function leerCampos(b) {
+  const autor = b?.autor != null;
+  const valor = autor ? b.autor : b?.tema;
+  return { autor, tema: typeof valor === "string" ? limpiarTema(valor) : "" };
+}
+
 async function leerTema(request) {
   const tipo = String(request.headers.get("content-type") || "");
   if (tipo.includes("application/json")) {
-    try { const b = await request.json(); return limpiarTema(b && b.tema); } catch { return ""; }
+    try { const b = await request.json(); return leerCampos(b); } catch { return leerCampos(); }
   }
-  try { const b = await request.formData(); return limpiarTema(b.get("tema")); } catch { return limpiarTema(new URL(request.url).searchParams.get("tema")); }
+  try { const b = await request.formData(); return leerCampos(Object.fromEntries(b)); } catch { return leerCampos(Object.fromEntries(new URL(request.url).searchParams)); }
 }
 
-export async function construirSesionDj(tema, env, f) {
-  const perfil = perfilTema(tema);
+export async function construirSesionDj(tema, env, f, autor = false) {
+  const perfil = autor ? perfilAutor(tema) : perfilTema(tema);
   const key = String((env && env.YOUTUBE_API_KEY) || "").trim();
   const buscador = key ? "youtube-data-api" : "youtube-publico";
   const consultas = perfil.consultas.slice(0, 4);
@@ -153,11 +159,11 @@ export async function construirSesionDj(tema, env, f) {
     const id = idYoutubeDe(it && it.prompt) || idYoutubeDe(it && it.comment) || idYoutubeDe(it && it.externalRef);
     if (id && !stock.has(id)) stock.set(id, { stockId: String(it.id || "") });
   }
-  const delStock = piezasStockDelTema(stockItems, perfil, idYoutubeDe);
+  const delStock = autor ? [] : piezasStockDelTema(stockItems, perfil, idYoutubeDe);
   if (delStock.length) listas.push(delStock);
-  let candidatos = candidatosDj(listas, perfil, stock, 26);
+  let candidatos = autor ? candidatosAutor(listas, tema, stock) : candidatosDj(listas, perfil, stock, 26);
   let consultasUsadas = consultas.slice();
-  if (!key && candidatos.length < MIN_PISTAS + 6) {
+  if (!autor && !key && candidatos.length < MIN_PISTAS + 6) {
     // Pocos temas sueltos (muchos mixes largos): repetimos las búsquedas filtrando vídeos de 4–20 min.
     const extra = await Promise.allSettled(consultas.slice(0, 3).map((q) => buscarPublico(q, f, "EgIYAw==")));
     for (const r of extra) if (r.status === "fulfilled") listas.push(r.value || []);
@@ -169,7 +175,7 @@ export async function construirSesionDj(tema, env, f) {
   const comprobados = await Promise.all(candidatos.map(async (c) => ({ c, e: await embebible(c.videoId, f) })));
   const buenos = [];
   for (const { c, e } of comprobados) {
-    if (!e.ok) continue;
+    if (!e.ok || (autor && buenos.some((p) => p.nombre === c.nombre))) continue;
     if (!c.canal && e.canal) c.canal = e.canal;
     buenos.push(c);
     if (buenos.length >= MAX_PISTAS) break;
@@ -183,7 +189,7 @@ export async function construirSesionDj(tema, env, f) {
     temaNombre: perfil.nombre,
     curado: perfil.curado,
     total: playlist.length,
-    completa: playlist.length >= MIN_PISTAS,
+    completa: autor ? playlist.length === OBJETIVO_PISTAS : playlist.length >= MIN_PISTAS,
     playlist,
     presentacionDj: presentacionDj(perfil, playlist.length),
     consultas: consultasUsadas,
@@ -194,14 +200,15 @@ export async function construirSesionDj(tema, env, f) {
 
 export async function onRequestPost({ request, env, fetch: fetchImpl }) {
   if (!(await autorizado(request, env))) return json({ ok: false, error: "sesion" }, 401);
-  const tema = await leerTema(request);
-  if (tema.length < 2) return json({ ok: false, error: "tema", mensaje: "Escribe un tema (por ejemplo, Navidad)." }, 400);
+  const { tema, autor } = await leerTema(request);
+  if (autor && !/[\p{L}\p{N}]/u.test(tema)) return json({ ok: false, error: "autor", mensaje: "Escribe un artista." }, 400);
+  if (!autor && tema.length < 2) return json({ ok: false, error: "tema", mensaje: "Escribe un tema (por ejemplo, Navidad)." }, 400);
   const f = fetchImpl || fetch;
-  const clave = tema.toLowerCase();
+  const clave = (autor ? "autor:" : "tema:") + tema.toLowerCase();
   const c = playlistCache.get(clave);
   if (c && Date.now() - c.at < 30 * 60 * 1000) return json({ ...c.datos, cache: true });
   try {
-    const datos = await construirSesionDj(tema, env, f);
+    const datos = await construirSesionDj(tema, env, f, autor);
     if (!datos.ok) return json({ ...datos, error: "sin-resultados", mensaje: "No he encontrado canciones reproducibles para «" + tema + "»." }, 404);
     if (datos.completa) {
       playlistCache.set(clave, { at: Date.now(), datos });

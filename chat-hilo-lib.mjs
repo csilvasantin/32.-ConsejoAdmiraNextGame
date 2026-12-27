@@ -7,7 +7,7 @@
  */
 import { verificar as verificarPuerta, leerCookie as leerCookiePuerta } from "./functions/_puerta.js";
 
-export const PERSONAS = ["jobs", "wozniak", "disney", "lucas", "musk", "huang"];
+export const PERSONAS = ["jobs", "wozniak", "disney", "lucas", "musk", "huang", "murati", "lasseter"];
 export const ORIGENES = ["app", "live", "rutina"];
 export const MAX_TEXTO = 8000;
 export const MAX_TURNOS = 500;
@@ -282,8 +282,8 @@ export async function emailSesion(request, env, ahora = Date.now(), fetchImpl = 
 // ── Entrega 2 (09-10-2026): enviar desde admira.live al consejero por el bot-inbox ──
 export const BOT_INBOX = "https://bot.yokup.com/api/bot-inbox";
 export const MARCA_CHAT = "[chat-coetaneos]";
-export const NOMBRES = { jobs: "Steve Jobs", wozniak: "Steve Wozniak", disney: "Walt Disney", lucas: "George Lucas", musk: "Elon Musk", huang: "Jensen Huang" };
-export const PERSONA_INBOX = { jobs: "Jobs", wozniak: "Wozniak", disney: "Disney", lucas: "Lucas", musk: "Musk", huang: "Huang" };
+export const NOMBRES = { jobs: "Steve Jobs", wozniak: "Steve Wozniak", disney: "Walt Disney", lucas: "George Lucas", musk: "Elon Musk", huang: "Jensen Huang", murati: "Mira Murati", lasseter: "John Lasseter" };
+export const PERSONA_INBOX = { jobs: "Jobs", wozniak: "Wozniak", disney: "Disney", lucas: "Lucas", musk: "Musk", huang: "Huang", murati: "Murati", lasseter: "Lasseter" };
 export const idRespuesta = (encargo) => `enc-${Number(encargo)}-resp`;
 const corto = (t, n) => { const s = String(t || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 

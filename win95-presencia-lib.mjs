@@ -37,8 +37,8 @@ export const CONSEJEROS = [
   { persona: "lucas", latido: "Lucas", nombre: "George Lucas", cuenta: "leyendas", chat: true },
   { persona: "musk", latido: "Musk", nombre: "Elon Musk", cuenta: "actuales", chat: true },
   { persona: "huang", latido: "Huang", nombre: "Jensen Huang", cuenta: "actuales", chat: true },
-  { persona: "murati", latido: "Murati", nombre: "Mira Murati", cuenta: "actuales", chat: false },
-  { persona: "lasseter", latido: "Lasseter", nombre: "John Lasseter", cuenta: "actuales", chat: false },
+  { persona: "murati", latido: "Murati", nombre: "Mira Murati", cuenta: "actuales", chat: true },
+  { persona: "lasseter", latido: "Lasseter", nombre: "John Lasseter", cuenta: "actuales", chat: true },
   { persona: "ive", latido: "Ive", nombre: "Jony Ive", cuenta: "actuales", chat: false },
 ];
 

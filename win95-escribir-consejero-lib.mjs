@@ -23,8 +23,8 @@ export const CONSEJEROS_ESCRIBIR = Object.freeze([
   { id: "lucas", persona: "lucas", inbox: "Lucas", nombre: "George Lucas", corto: "Lucas", grupo: "leyendas", grupo_es: "Leyendas", tieneChat: true },
   { id: "musk", persona: "musk", inbox: "Musk", nombre: "Elon Musk", corto: "Elon", grupo: "actuales", grupo_es: "Actuales", tieneChat: true },
   { id: "huang", persona: "huang", inbox: "Huang", nombre: "Jensen Huang", corto: "Jensen", grupo: "actuales", grupo_es: "Actuales", tieneChat: true },
-  { id: "murati", persona: "murati", inbox: "Murati", nombre: "Mira Murati", corto: "Mira", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
-  { id: "lasseter", persona: "lasseter", inbox: "Lasseter", nombre: "John Lasseter", corto: "Lasseter", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
+  { id: "murati", persona: "murati", inbox: "Murati", nombre: "Mira Murati", corto: "Mira", grupo: "actuales", grupo_es: "Actuales", tieneChat: true },
+  { id: "lasseter", persona: "lasseter", inbox: "Lasseter", nombre: "John Lasseter", corto: "Lasseter", grupo: "actuales", grupo_es: "Actuales", tieneChat: true },
   { id: "ive", persona: "ive", inbox: "Ive", nombre: "Jony Ive", corto: "Jony", grupo: "actuales", grupo_es: "Actuales", tieneChat: false },
 ]);
 

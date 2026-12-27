@@ -33,6 +33,8 @@ import {
   MS_FRAGMENTO,
   SR_ESCUCHA,
 } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b4";
+import { prepararHuella, reconocerHuella } from "./win95-musicologo-huella-cliente.mjs?v=20261227-h1";
+import { huellaSegura, huellaProbable, seguidorHuella } from "./win95-musicologo-huella-lib.mjs?v=20261227-h1";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import {
   nuevoEstadoSync,
@@ -1714,8 +1716,28 @@ export function mostrarMusicologo(opts = {}) {
     return { ok: true, fuente: "letra", titulo: e.titulo, artista: e.artista, letra: d.letra, palabras: palabrasDistintas(d.oido), provisional: !directa || !aciertoSeguro(d.oido, e.titulo, d.primeras || []) };
   }
 
+  function resultadoHuella(h, { est = null, mix = "", fuenteExterna = null, lang }) {
+    const TE = textosEscucha(lang);
+    const origen = fuenteExterna ? etiquetaFuenteActiva(fuenteExterna, lang) : (mix ? TE.enMix(mix) : "");
+    return {
+      ok: true,
+      metodo: "escucha-huella",
+      titulo: h.titulo,
+      artista: h.artista,
+      album: "",
+      fuente: TE.fuenteHuella,
+      apunte: TE.fuenteHuella + (origen ? " · " + origen : ""),
+      duracion: est ? Number(est.duration || 0) : 0,
+      transcurrido: est ? Number(est.elapsed || 0) : 0,
+      letra: "",
+      provisional: false,
+      palabras: 0,
+      clave: claveCancion(h.titulo, h.artista),
+    };
+  }
+
   /** Envía lo grabado al servidor y devuelve su respuesta ya normalizada. */
-  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "", huella = false }) {
+  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "" }) {
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
     if (!vivo) return { ok: false, motivo: "cerrado" };
@@ -1723,6 +1745,13 @@ export function mostrarMusicologo(opts = {}) {
       return { ok: false, motivo: "sin-captura", mensaje: fuenteExterna ? TFL.sinCapturaFuente(fuenteExterna) : TE.sinCaptura };
     }
     if (rmsMuestras(g.muestras) < 0.004) return { ok: false, motivo: "silencio", escuchando: true, mensaje: TE.reintento };
+    if (!buscando) {
+      // Huella propia: si ya la reconoce aquí, no hace falta enviar nada.
+      await prepararHuella();
+      const h = reconocerHuella(g, 12);
+      const deAntes = !!h && !!ultimoResultado && ultimoResultado.ok && ultimoResultado.clave === claveCancion(h.titulo, h.artista);
+      if (huellaSegura(h) || (deAntes && huellaProbable(h))) return resultadoHuella(h, { est, mix, fuenteExterna, lang });
+    }
     const wav = codificarWav(submuestrear(g.muestras, g.sampleRate, SR_ESCUCHA), SR_ESCUCHA);
     let estDespues = null;
     if (!fuenteExterna) {
@@ -1748,7 +1777,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(huella ? { "x-musicologo-huella": "1" } : {}), ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1833,6 +1862,9 @@ export function mostrarMusicologo(opts = {}) {
     const rec = await abrirGrabador(fuente.tap);
     if (!rec) return sinCaptura;
     iniciarBusqueda();
+    void prepararHuella();
+    const sigueHuella = seguidorHuella();
+    let segHuella = 2;
     const provisionales = new Map(); // clave → palabras distintas oídas
     const oidos = []; // letra ya oída en esta búsqueda: ayuda a los modelos en las consultas siguientes
     let hechas = 0, enVuelo = 0, final = null, ultimoFallo = null, segAntes = -1, cuandoAvanzo = Date.now();
@@ -1847,6 +1879,13 @@ export function mostrarMusicologo(opts = {}) {
         const seg = rec.segundos();
         if (seg > segAntes) { segAntes = seg; cuandoAvanzo = Date.now(); }
         else if (Date.now() - cuandoAvanzo > 5000) return sinCaptura;
+        // Huella propia: cada segundo desde los 3 s, en este equipo.
+        if (seg - segHuella >= 1) {
+          segHuella = seg;
+          const h = reconocerHuella(rec.ultimas(), 8);
+          const segura = h ? sigueHuella(h, seg - h.dura) : null;
+          if (segura) { final = resultadoHuella(segura, { fuenteExterna: ahora, lang }); break; }
+        }
         const agotada = Date.now() - inicio >= (continuo ? MS_MAX_BUSQUEDA : 25000);
         if (agotada) {
           if (!enVuelo) return ultimoFallo || { ok: false, motivo: "sin-letra", escuchando: true, mensaje: TE.reintento };
@@ -1860,10 +1899,8 @@ export function mostrarMusicologo(opts = {}) {
         }
         hechas++;
         enVuelo++;
-        // La huella acústica se paga por consulta: a los 6 y 14 s y luego una de cada seis.
-        const huella = hechas === 1 || hechas === 3 || hechas % 6 === 3;
         const pideCaps = ahora.src ? capitulosDeRecopilatorio({ track: { src: ahora.src }, elapsed: ahora.posicion }) : null;
-        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, huella, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
+        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
           enVuelo--;
           if (final) return;
           if (r.letra && r.motivo !== "sin-letra") oidos.push(r.letra);

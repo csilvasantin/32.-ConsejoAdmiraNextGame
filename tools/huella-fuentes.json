@@ -1,0 +1,183 @@
+{"nota":"Música del Stock con la que se construye la huella acústica propia (node tools/huella-indice.mjs). canciones: [inicio s, título, artista, película].","fuentes":[
+ {"id":"1798392764409-4aifdo","url":"https://stock.admira.store/stock/1798392764409-4aifdo/asset.mp4","hasta":10175,"canciones":[
+  [0.0, "Don't You (Forget About Me)", "Simple Minds", "The Breakfast Club"],
+  [257.0, "The Power of Love", "Huey Lewis and the News", "Back to the Future"],
+  [487.0, "True", "Spandau Ballet", "Sixteen Candles"],
+  [802.0, "Oh Yeah", "Yello", "Ferris Bueller's Day Off"],
+  [985.0, "Moving in Stereo", "The Cars", "Fast Times at Ridgemont High"],
+  [1267.0, "Young Hearts", "Commuter", "The Karate Kid"],
+  [1483.0, "I Go Crazy", "Flesh for Lulu", "Some Kind of Wonderful"],
+  [1714.0, "Footloose", "Kenny Loggins", "Footloose"],
+  [1887.0, "In Your Eyes", "Peter Gabriel", "Say Anything..."],
+  [2205.0, "(I've Had) The Time of My Life", "Bill Medley & Jennifer Warnes", "Dirty Dancing"],
+  [2486.0, "Pretty in Pink", "The Psychedelic Furs", "Pretty in Pink"],
+  [2763.0, "Old Time Rock & Roll", "Bob Seger", "Risky Business"],
+  [2953.0, "Hazy Shade of Winter", "The Bangles", "Less than zero"],
+  [3118.0, "Maniac", "Michael Sembello", "Flashdance"],
+  [3358.0, "Cry Little Sister", "Gerard McMann", "The Lost Boys"],
+  [3642.0, "Everybody Wants to Rule the World", "Tears for Fears", "Real Genius"],
+  [3890.0, "Cruel Summer", "Bananarama", "The Karate Kid"],
+  [4102.0, "Nothing's Gonna Stop Us Now", "Starship", "Mannequin"],
+  [4368.0, "The NeverEnding Story", "Limahl", "The Never Ending Story"],
+  [4574.0, "We Got the Beat", "The Go-Go's", "Fast Times at Ridgemont High"],
+  [4723.0, "Send Me An Angel", "Real Life", "Rad"],
+  [4951.0, "St. Elmo's Fire (Man in Motion)", "John Parr", "St. Elmo's Fire"],
+  [5196.0, "Win in the End", "Mark Safan", "Teen Wolf"],
+  [5476.0, "As the World Falls Down", "David Bowie", "Labyrinth"],
+  [5695.0, "Waiting for a Girl Like You", "Foreigner", "Footloose"],
+  [5980.0, "Stand By Me", "Ben E. King", "Stand by Me"],
+  [6156.0, "On Our Own", "Bobby Brown", "Ghost Busters II"],
+  [6421.0, "You're the Best", "Joe Esposito", "The Karate Kid"],
+  [6597.0, "Flashdance... What a Feeling", "Irene Cara", "Flashdance"],
+  [6829.0, "If You Leave", "Orchestral Manoeuvres in the Dark", "Pretty in Pink"],
+  [7093.0, "Crazy for You", "Madonna", "Vision Quest"],
+  [7326.0, "Fame", "Irene Cara", "Fame"],
+  [7638.0, "The Goonies 'R' Good Enough", "Cyndi Lauper", "The Goonies"],
+  [7854.0, "Hungry Eyes", "Eric Carmen", "Dirty Dancing"],
+  [8080.0, "Weird Science", "Oingo Boingo", "Weird Science"],
+  [8292.0, "Every Breath You Take", "The Police", "Risky Business"],
+  [8520.0, "Magic Dance", "David Bowie", "Labyrinth"],
+  [8770.0, "Let's Hear It for the Boy", "Deniece Williams", "Footloose"],
+  [9026.0, "Somebody's Baby", "Jackson Browne", "Fast Times at Ridgemont High"],
+  [9288.0, "Glory of Love", "Peter Cetera", "The Karate Kid Part II"],
+  [9545.0, "She's Like the Wind", "Patrick Swayze ft. Wendy Fraser", "Dirty Dancing"],
+  [9773.0, "Only the Young", "Journey", "Vision Quest"],
+  [10012.0, "Shootin' for the Moon", "Amy Holland", "Teen Wolf"]
+ ]},
+ {"id":"1796071838881-zk036u","url":"https://stock.admira.store/stock/1796071838881-zk036u/asset.mp3","hasta":9915,"canciones":[
+  [0, "We Got The Beat", "Go-Go's", "Fast Times at Ridgemont High"],
+  [149, "Danger Zone", "Kenny Loggins", "Top Gun"],
+  [352, "Let's Hear It For The Boy", "Deniece Williams", "Footloose"],
+  [579, "Maniac", "Michael Sembello", "Flashdance"],
+  [810, "Nothing's Gonna Stop Us Now", "Starship", "Mannequin"],
+  [1053, "The Power of Love", "Huey Lewis & The News", "Back to the Future"],
+  [1270, "Hungry Eyes", "Eric Carmen", "Dirty Dancing"],
+  [1476, "Cruel Summer", "Bananarama", "The Karate Kid"],
+  [1677, "Axel F", "Harold Faltermeyer", "Beverly Hills Cop"],
+  [1847, "Against All Odds (Take a Look at Me Now)", "Phil Collins", "Against All Odds"],
+  [2040, "Fight The Power", "Public Enemy", "Do The Right Thing"],
+  [2272, "Crazy For You", "Madonna", "Vision Quest"],
+  [2500, "St. Elmo's Fire (Man in Motion)", "John Parr", "St. Elmo's Fire"],
+  [2735, "Forever Young", "Alphaville", "Listen To Me"],
+  [2924, "Glory of Love", "Peter Cetera", "The Karate Kid ll"],
+  [3160, "There's No Stopping Us", "Ollie & Jerry", "Breakin'"],
+  [3538, "I Melt With You", "Modern English", "Valley Girl"],
+  [3751, "On The Dark Side", "John Cafferty & The Beaver Brown Band", "Eddie And The Cruisers"],
+  [3907, "What a Feeling", "Irene Cara", "Flashdance"],
+  [4135, "People Are Strange", "Echo & The Bunnymen", "The Lost Boys"],
+  [4349, "Footloose", "Kenny Loggins", "Footloose"],
+  [4520, "She's Like The Wind", "Patrick Swayze", "Dirty Dancing"],
+  [4740, "Up Where We Belong", "Joe Cocker & Jennifer Warnes", "An Officer and a Gentleman"],
+  [4949, "Neutron Dance", "The Pointer Sisters", "Beverly Hills Cop"],
+  [5175, "Eye of the Tiger", "Survivor", "Rocky lll"],
+  [5404, "The Devil Went Down to Georgia", "The Charlie Daniels Band", "Urban Cowboy"],
+  [5616, "Send Me An Angel", "Real Life", "Rad"],
+  [5843, "9 to 5", "Dolly Parton", "9to5"],
+  [6007, "Ghostbusters", "Ray Parker Jr.", "Ghostbusters"],
+  [6233, "I Can Dream About You", "Dan Hartman", "Streets of Fire"],
+  [6440, "Holiday Road", "Lindsey Buckingham", "National Lampoons Vacation"],
+  [6565, "If You Leave", "Orchestral Manoeuvres in the Dark", "Pretty in Pink"],
+  [6823, "In Your Eyes", "Peter Gabriel", "Say Anything"],
+  [7127, "Cry Little Sister", "Gerard McMann", "The Lost Boys"],
+  [7370, "Live To Tell", "Madonna", "At Close Range"],
+  [7659, "We Don't Need Another Hero", "Tina Turner", "Mad Max"],
+  [7906, "Living in America", "James Brown", "Rocky lV"],
+  [8262, "Meet Me Half Way", "Kenny Loggins", "Over The Top"],
+  [8463, "The Heat is On", "Glenn Frey", "Beverly Hills Cop"],
+  [8668, "Oh Yeah", "Yellow", "Ferris Bueller's Day Off"],
+  [8850, "I'm Alright", "Kenny Loggins", "Caddyshack"],
+  [9058, "Good Enough", "Cyndi Lauper", "The Goonies"],
+  [9292, "When the Going Gets Tough The Tough Gets Going", "Billy Ocean", "The Jewel of The Nile"],
+  [9513, "You're The Best", "Joe Esposito", "The Karate Kid"],
+  [9687, "Who's Johnny", "El DeBarge", "Short Circuit"]
+ ]},
+ {"id":"1797417258645-7jem54","url":"https://stock.admira.store/stock/1797417258645-7jem54/asset.mp3","hasta":7985,"canciones":[
+  [0, "Everybody Wants To Rule The World", "Tears For Fears", ""],
+  [251, "Bette Davis Eyes", "Kim Carnes", ""],
+  [466, "Run To You", "Bryan Adams", ""],
+  [683, "Maniac", "Michael Sembello", ""],
+  [918, "Ain't Nobody", "Chaka Khan", ""],
+  [1181, "The Way You Make Me Feel", "Michael Jackson", ""],
+  [1474, "Take On Me", "a-ha", ""],
+  [1699, "Billie Jean", "Michael Jackson", ""],
+  [1989, "Wake Me Up Before You Go-Go", "Wham!", ""],
+  [2219, "Like A Prayer", "Madonna", ""],
+  [2566, "Livin' On A Prayer", "Bon Jovi", ""],
+  [2811, "Girls Just Want To Have Fun", "Cyndi Lauper", ""],
+  [3050, "The Final Countdown", "Europe", ""],
+  [3360, "I Wanna Dance With Somebody", "Whitney Houston", ""],
+  [3652, "Don't Stop Believin'", "Journey", ""],
+  [3901, "Eye Of The Tiger", "Survivor", ""],
+  [4146, "Ghostbusters", "Ray Parker Jr.", ""],
+  [4392, "Walk Like An Egyptian", "The Bangles", ""],
+  [4596, "Africa", "Toto", ""],
+  [4892, "Dancing In The Dark", "Bruce Springsteen", ""],
+  [5134, "Don't You (Forget About Me)", "Simple Minds", ""],
+  [5394, "Forever Young", "Alphaville", ""],
+  [5620, "Take My Breath Away", "Berlin", ""],
+  [5885, "Careless Whisper", "George Michael", ""],
+  [6188, "(I Just) Died in Your Arms", "Cutting Crew", ""],
+  [6475, "Like A Virgin", "Madonna", ""],
+  [6687, "Celebration", "Kool & The Gang", ""],
+  [6985, "September", "Earth, Wind & Fire", ""],
+  [7202, "Funkytown", "Lipps Inc.", ""],
+  [7672, "Pump Up The Jam", "Technotronic", ""]
+ ]},
+ {"id":"1786637469495-8zzrgn","url":"https://stock.admira.store/stock/1786637469495-8zzrgn/asset.mp4","canciones":[
+  [0, "You Could Be Mine", "Guns N' Roses", ""]
+ ]},
+ {"id":"1796115853714-pi2vyk","url":"https://stock.admira.store/stock/1796115853714-pi2vyk/asset.mp3","canciones":[
+  [0, "Killing in the Name", "Rage Against the Machine", ""]
+ ]},
+ {"id":"1789552590273-md8zll","url":"https://stock.admira.store/stock/1789552590273-md8zll/asset.mp4","canciones":[
+  [0, "Beat It", "Michael Jackson", ""]
+ ]},
+ {"id":"1795903219997-5flbp7","url":"https://stock.admira.store/stock/1795903219997-5flbp7/asset.mp3","canciones":[
+  [0, "Money for Nothing", "Dire Straits", ""]
+ ]},
+ {"id":"1786638996270-46fd6n","url":"https://stock.admira.store/stock/1786638996270-46fd6n/asset.mp4","canciones":[
+  [0, "Don't Leave Me This Way", "The Communards", ""]
+ ]},
+ {"id":"1797586944925-1qimwq","url":"https://stock.admira.store/stock/1797586944925-1qimwq/asset.mp4","canciones":[
+  [0, "Here I Go Again", "Whitesnake", ""]
+ ]},
+ {"id":"1789552888779-9rpc7t","url":"https://stock.admira.store/stock/1789552888779-9rpc7t/asset.mp4","canciones":[
+  [0, "The Show Must Go On", "Queen", ""]
+ ]},
+ {"id":"1781447089938-bqqs7w","url":"https://stock.admira.store/stock/1781447089938-bqqs7w/asset.mp4","canciones":[
+  [0, "The Best", "Tina Turner", ""]
+ ]},
+ {"id":"1779266928654-dez84g","url":"https://stock.admira.store/stock/1779266928654-dez84g/asset.mp3","canciones":[
+  [0, "I Promised Myself", "Nick Kamen", ""]
+ ]},
+ {"id":"1786640147155-omwc1l","url":"https://stock.admira.store/stock/1786640147155-omwc1l/asset.mp4","canciones":[
+  [0, "Pop", "*NSYNC", ""]
+ ]},
+ {"id":"1797489756591-4g5myr","url":"https://stock.admira.store/stock/1797489756591-4g5myr/asset.mp4","canciones":[
+  [0, "Life", "Haddaway", ""]
+ ]},
+ {"id":"1786640403818-t5fpqo","url":"https://stock.admira.store/stock/1786640403818-t5fpqo/asset.mp4","canciones":[
+  [0, "If I Let You Go", "Westlife", ""]
+ ]},
+ {"id":"1782023136001-2aqafn","url":"https://stock.admira.store/stock/1782023136001-2aqafn/asset.mp4","canciones":[
+  [0, "Beautiful Things", "Benson Boone", ""]
+ ]},
+ {"id":"1781958590900-qi14dp","url":"https://stock.admira.store/stock/1781958590900-qi14dp/asset.mp4","canciones":[
+  [0, "Zafiros", "Guillermo Frontera", ""]
+ ]},
+ {"id":"1795898773591-7khqpo","url":"https://stock.admira.store/stock/1795898773591-7khqpo/asset.mp3","canciones":[
+  [0, "Mr. Cab Driver", "Lenny Kravitz", ""]
+ ]},
+ {"id":"1795821174939-q1n0eq","url":"https://stock.admira.store/stock/1795821174939-q1n0eq/asset.mp3","canciones":[
+  [0, "It Ain't Over 'Til It's Over", "Lenny Kravitz", ""]
+ ]},
+ {"id":"1795809700107-ffdy47","url":"https://stock.admira.store/stock/1795809700107-ffdy47/asset.mp3","canciones":[
+  [0, "Back for Good", "Take That", ""]
+ ]},
+ {"id":"1796557610621-rjbi75","url":"https://stock.admira.store/stock/1796557610621-rjbi75/asset.mp3","canciones":[
+  [0, "They Don't Care About Us", "Michael Jackson", ""]
+ ]},
+ {"id":"1790609992919-zeatvk","url":"https://stock.admira.store/stock/1790609992919-zeatvk/asset.mp3","canciones":[
+  [0, "Bad Times", "Imael Angel", ""]
+ ]}
+]}

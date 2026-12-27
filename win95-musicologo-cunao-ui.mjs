@@ -588,7 +588,7 @@ function mostrarDato(d) {
   dato = d;
   if (!win) return;
   if (d && d.titular && !contados.includes(d.titular)) contados.push(d.titular);
-  let fuente = { curada: "Dato verificado de la base de El Musicólogo", grok: "Curiosidad contrastada por El Musicólogo", generica: "Sin dato verificado todavía" }[d && d.fuente] || "";
+  let fuente = { curada: "Dato verificado de la base de El Musicólogo", grok: "Curiosidad generada por IA, sin contrastar", generica: "Sin dato verificado todavía" }[d && d.fuente] || "";
   win.querySelector("#cunaoFuente").textContent = fuente + (d && d.total > 1 ? " · " + (((d.indice || 0) % d.total) + 1) + "/" + d.total : "");
   const cap = d && d.capsula;
   if (cap && cap.guardada) fuente += (fuente ? " · " : "") + "💾 Guardado en Admira.Store · Cápsulas" + (cap.duplicada ? " (ya estaba)" : "");

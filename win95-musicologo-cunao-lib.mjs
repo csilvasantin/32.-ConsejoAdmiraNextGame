@@ -351,6 +351,8 @@ export function textoCapsulaCunao(d) {
   lineas.push("Clip: vídeo de 30 segundos en bucle del modo Cuñao de El Musicólogo (admira.live/windows95), en castellano.");
   if (d.videoId) lineas.push("Videoclip: https://www.youtube.com/watch?v=" + d.videoId);
   lineas.push("Canción: " + nombre);
+  if (d.fuente === "grok") lineas.push("Origen del dato: generado por IA, sin contrastar.");
+  else if (d.fuente === "curada") lineas.push("Origen del dato: base verificada de El Musicólogo.");
   return lineas.join("\n");
 }
 

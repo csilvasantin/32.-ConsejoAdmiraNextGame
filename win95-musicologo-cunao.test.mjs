@@ -7,7 +7,7 @@ import { emitir, COOKIE } from "./functions/_puerta.js";
 import { _olvidarDispositivos, KEY_DISPOSITIVOS, sujetoDe } from "./functions/_dispositivos.js";
 import * as cunao from "./functions/api/musicologo/cunao.js";
 import {
-  DURACION_CUNAO, TRAMOS_CUNAO, estructuraValida, curiosidadesCuradas, normalizarRespuestaGrok, promptCunao,
+  textoCapsulaCunao, DURACION_CUNAO, TRAMOS_CUNAO, estructuraValida, curiosidadesCuradas, normalizarRespuestaGrok, promptCunao,
   curiosidadGenerica, escenaEn, claveCancionCunao, PREFIJO_KV_CUNAO,
 } from "./win95-musicologo-cunao-lib.mjs";
 
@@ -438,4 +438,12 @@ test("cunao: canciones de la demo de los 80 con dato verificado; un tÃ­tulo comÃ
   }
   assert.equal(curiosidadesCuradas("The Power of Love", "Frankie Goes to Hollywood").length, 0);
   assert.equal(curiosidadesCuradas("True", "Avril Lavigne").length, 0);
+});
+
+test("cunao: lo que genera Grok no se rotula como contrastado (27-12-2026)", () => {
+  const ui = readFileSync(new URL("./win95-musicologo-cunao-ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, /grok: "Curiosidad generada por IA, sin contrastar"/);
+  const base = { ...curiosidadesCuradas("True", "Spandau Ballet")[0], titulo: "True", artista: "Spandau Ballet" };
+  assert.match(textoCapsulaCunao({ ...base, fuente: "grok" }), /generado por IA, sin contrastar/);
+  assert.match(textoCapsulaCunao({ ...base, fuente: "curada" }), /base verificada/);
 });

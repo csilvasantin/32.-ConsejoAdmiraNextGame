@@ -102,7 +102,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (body && body.audioBase64) {
-    const token = env && env.AUDD_API_TOKEN;
+    const token = env && env.AUDD_ACTIVA === "1" && env.AUDD_API_TOKEN; // apagada: solo soluciones gratuitas (Carlos, 27-12-2026)
     if (!token) return json({ ok: false, motivo: "sin-proveedor" });
     try {
       const form = new FormData();

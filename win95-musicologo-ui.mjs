@@ -1685,7 +1685,7 @@ export function mostrarMusicologo(opts = {}) {
   }
 
   /** Envía lo grabado al servidor y devuelve su respuesta ya normalizada. */
-  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false }) {
+  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "" }) {
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
     if (!vivo) return { ok: false, motivo: "cerrado" };
@@ -1718,7 +1718,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1803,6 +1803,7 @@ export function mostrarMusicologo(opts = {}) {
     if (!rec) return sinCaptura;
     iniciarBusqueda();
     const provisionales = new Map(); // clave → palabras distintas oídas
+    const oidos = []; // letra ya oída en esta búsqueda: ayuda a los modelos en las consultas siguientes
     let hechas = 0, enVuelo = 0, final = null, ultimoFallo = null, segAntes = -1, cuandoAvanzo = Date.now();
     const inicio = Date.now();
     try {
@@ -1829,9 +1830,10 @@ export function mostrarMusicologo(opts = {}) {
         hechas++;
         enVuelo++;
         const pideCaps = ahora.src ? capitulosDeRecopilatorio({ track: { src: ahora.src }, elapsed: ahora.posicion }) : null;
-        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true }).then((r) => {
+        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
           enVuelo--;
           if (final) return;
+          if (r.letra && r.motivo !== "sin-letra") oidos.push(r.letra);
           if (r.ok && r.provisional) {
             // La confirma otra escucha que diga lo mismo con más letra oída.
             const antes = provisionales.get(r.clave) || 0;

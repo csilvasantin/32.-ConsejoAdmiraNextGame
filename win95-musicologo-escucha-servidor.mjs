@@ -13,6 +13,7 @@ import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra, palabr
 export const MODELO_WHISPER = "@cf/openai/whisper-large-v3-turbo";
 export const MODELO_GROK_RAPIDO = "grok-4.20-0309-non-reasoning";
 export const MODELO_GROK_SABIO = "grok-4.3";
+export const MODELO_LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const UA = "admira.live-musicologo/1.0 (+https://www.admira.live/windows95)";
 
 function aBase64(bytes) {
@@ -36,28 +37,44 @@ export async function transcribir(env, bytes) {
   return String((r && r.text) || "").replace(/\s+/g, " ").trim();
 }
 
-export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000) {
+function mensajesCandidatos(transcripcion, contexto, antes) {
   const sistema = "You identify songs from a short, imperfect speech-to-text transcript of sung lyrics (words may be misheard). " +
     "Reply JSON {\"candidatos\":[{\"titulo\":\"\",\"artista\":\"\"}]} with up to 6 ORIGINAL recordings whose lyrics contain those lines, most likely first. " +
     "Every candidate must be a DIFFERENT song: never list covers or several artists for the same title. " +
     "Think about mishearings: compare how the lines SOUND, not only the literal words, and do not just pick a title that shares one phrase. " +
     "When a context is given, use its era, genre or films: songs that usually appear in that kind of compilation come first. If it is not song lyrics, return an empty list. Do not return the compilation itself.";
-  const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + "Transcript: " + transcripcion;
-  const r = await f("https://api.x.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: "Bearer " + env.XAI_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ model: modelo, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }] }),
-    signal: AbortSignal.timeout(ms),
-  });
-  if (!r.ok) return [];
-  const d = await r.json();
+  const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + (antes ? "Heard a few seconds earlier (probably the same song, maybe the previous one): " + antes + "\n" : "") + "Transcript: " + transcripcion;
+  return [{ role: "system", content: sistema }, { role: "user", content: usuario }];
+}
+
+function leerCandidatos(contenido) {
   try {
-    const j = JSON.parse(d.choices[0].message.content);
+    const j = typeof contenido === "string" ? JSON.parse(contenido.slice(contenido.indexOf("{"), contenido.lastIndexOf("}") + 1)) : contenido;
     return (Array.isArray(j.candidatos) ? j.candidatos : []).filter((c) => c && c.titulo).slice(0, 6)
       .map((c) => ({ titulo: String(c.titulo).slice(0, 120), artista: String(c.artista || "").slice(0, 120) }));
   } catch {
     return [];
   }
+}
+
+export async function candidatosLlama(env, transcripcion, contexto, antes = "", ms = 8000) {
+  const r = await Promise.race([
+    env.AI.run(MODELO_LLAMA, { messages: mensajesCandidatos(transcripcion, contexto, antes), temperature: 0, max_tokens: 400, response_format: { type: "json_object" } }),
+    new Promise((_, no) => setTimeout(() => no(new Error("tiempo")), ms)),
+  ]);
+  return leerCandidatos(r && r.response);
+}
+
+export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000, antes = "", extra = {}) {
+  const r = await f("https://api.x.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.XAI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: modelo, temperature: 0, response_format: { type: "json_object" }, ...extra, messages: mensajesCandidatos(transcripcion, contexto, antes) }),
+    signal: AbortSignal.timeout(ms),
+  });
+  if (!r.ok) throw new Error("http-" + r.status);
+  const d = await r.json();
+  return leerCandidatos(d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content);
 }
 
 /**
@@ -112,7 +129,7 @@ export async function conLetras(c, f) {
 /**
  * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, cercanas?: { titulo, artista }[], fetchImpl?: typeof fetch }} p
  */
-export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], fetchImpl }) {
+export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], antes = "", fetchImpl }) {
   const f = fetchImpl || fetch;
   const pasos = [];
   const t0 = Date.now();
@@ -164,11 +181,12 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     if (e && !elegido) elegido = e;
     return !!e;
   };
-  const porGrok = async (modelo, ms) => {
-    const propuestas = await candidatosGrok(env, transcripcion, contexto, f, modelo, ms).catch(() => null);
-    pasos.push((modelo === MODELO_GROK_RAPIDO ? "rapido:" : "sabio:") + (propuestas ? propuestas.length : "error") + "@" + seg());
+  const porModelo = async (nombre, pedir) => {
+    let fallo = "";
+    const propuestas = await pedir().catch((e) => { fallo = String((e && e.message) || "error").slice(0, 60); return null; });
+    pasos.push(nombre + ":" + (propuestas ? propuestas.length : fallo) + "@" + seg());
     const nuevas = (propuestas || []).filter((c) => {
-      const k = (c.titulo + "|" + c.artista).toLowerCase();
+      const k = palabrasLetra(c.titulo).join(" ") + "|" + palabrasLetra(c.artista).filter((p) => p !== "the").join(" ");
       if (vistos.has(k)) return false;
       vistos.add(k);
       return true;
@@ -189,8 +207,14 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     deLrclib = l.length;
     if (!verificar(l)) throw new Error("sin-acierto");
   };
-  const fuentes = [porLrclib()];
-  if (env.XAI_API_KEY) fuentes.push(porGrok(MODELO_GROK_RAPIDO, 12000), porGrok(MODELO_GROK_SABIO, 20000));
+  const fuentes = [porLrclib(), porModelo("llama", () => candidatosLlama(env, transcripcion, contexto, antes))];
+  if (env.XAI_API_KEY) {
+    fuentes.push(
+      porModelo("rapido", () => candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_RAPIDO, 8000, antes)),
+      // grok-4.3 razona por defecto y tardaba 10–20 s; sin razonar contesta enseguida.
+      porModelo("sabio", () => candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_SABIO, 8000, antes, { reasoning_effort: "none" })),
+    );
+  }
   await Promise.any(fuentes).catch(() => { /* ninguna acertó */ });
   const deReserva = !elegido && !!reserva;
   if (deReserva) elegido = reserva;

@@ -55,6 +55,10 @@ export async function onRequestPost({ request, env }) {
   try {
     contexto = decodeURIComponent(request.headers.get("x-musicologo-contexto") || "").slice(0, 160);
   } catch { /* sin contexto */ }
+  let antes = "";
+  try {
+    antes = decodeURIComponent(request.headers.get("x-musicologo-oido") || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  } catch { /* primera consulta */ }
   let actual = null;
   try {
     const a = JSON.parse(decodeURIComponent(request.headers.get("x-musicologo-actual") || "null"));
@@ -67,7 +71,7 @@ export async function onRequestPost({ request, env }) {
       .map((x) => ({ titulo: x.titulo.trim().slice(0, 160), artista: String(x.artista || "").trim().slice(0, 160) }));
   } catch { /* sin capítulos */ }
   try {
-    const r = await identificarPorEscucha({ env, bytes, contexto, actual, cercanas });
+    const r = await identificarPorEscucha({ env, bytes, contexto, actual, cercanas, antes });
     return json(r);
   } catch {
     return json({ ok: false, motivo: "error", escuchando: true });

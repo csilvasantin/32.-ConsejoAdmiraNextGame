@@ -57,15 +57,32 @@ export async function candidatosGrok(env, transcripcion, contexto, f, modelo = M
   }
 }
 
+/**
+ * Búsqueda en lrclib. Devuelve null si no se pudo consultar (límite 429, caída, red): NO es lo mismo que «no está».
+ * lrclib limita las consultas seguidas, así que las respuestas buenas se guardan un día en Cloudflare y un 429/5xx
+ * se reintenta una vez.
+ */
 async function lrclib(f, params) {
-  try {
-    const r = await f("https://lrclib.net/api/search?" + new URLSearchParams(params), { headers: { "user-agent": UA }, signal: AbortSignal.timeout(7000) });
-    if (!r.ok) return [];
-    const d = await r.json();
-    return Array.isArray(d) ? d : [];
-  } catch {
-    return [];
+  const url = "https://lrclib.net/api/search?" + new URLSearchParams(params);
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      const r = await f(url, {
+        headers: { "user-agent": UA },
+        signal: AbortSignal.timeout(7000),
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 86400, "300-599": -1 } },
+      });
+      if (r.ok) {
+        const d = await r.json();
+        return Array.isArray(d) ? d : [];
+      }
+      if (intento || (r.status !== 429 && r.status < 500)) return null;
+      const pide = Number(r.headers && r.headers.get && r.headers.get("retry-after")) || 1;
+      await new Promise((ok) => setTimeout(ok, Math.min(3, Math.max(1, pide)) * 1000));
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
 /** Candidatos por búsqueda directa de la letra en lrclib (segunda fuente, sin LLM). */
@@ -74,11 +91,12 @@ export async function candidatosLrclib(transcripcion, f) {
   if (pal.length < 4) return [];
   const trozo = pal.slice(0, 8).join(" ");
   const res = await lrclib(f, { q: trozo });
-  return res.slice(0, 4).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics || ""] }));
+  return (res || []).slice(0, 4).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics || ""] }));
 }
 
 export async function conLetras(c, f) {
   const res = await lrclib(f, { track_name: c.titulo, artist_name: c.artista });
+  if (!res) return { ...c, letras: [], sinConsulta: true };
   return { ...c, letras: res.slice(0, 3).map((x) => x.plainLyrics || "").filter(Boolean) };
 }
 
@@ -108,9 +126,12 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   if (!letraSuficiente(transcripcion)) return { ok: false, motivo: "sin-letra", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
 
   // ¿Sigue sonando la canción que ya está en pantalla? Mismo umbral de letra que para aceptarla, sin gastar en Grok.
+  let sinConsulta = false; // alguna letra no se pudo consultar: el «no» no es concluyente
   if (actual && actual.titulo) {
-    const sigue = elegirCandidato(transcripcion, [await conLetras(actual, f)]);
-    pasos.push("actual:" + (sigue ? "ok" : "no"));
+    const conLetra = await conLetras(actual, f);
+    const sigue = elegirCandidato(transcripcion, [conLetra]);
+    sinConsulta = !!conLetra.sinConsulta;
+    pasos.push("actual:" + (sigue ? "ok" : sinConsulta ? "sin-consulta" : "no"));
     if (sigue) return { ok: true, fuente: "letra", titulo: actual.titulo, artista: actual.artista, confianza: sigue.cobertura, letra: transcripcion.slice(0, 200), pasos };
   }
 
@@ -131,7 +152,10 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   const conTexto = await Promise.all(deGrok.map((c) => conLetras(c, f)));
   const todos = [...conTexto, ...deLrclib].filter((c) => !esNombreDelMix(c.titulo, contexto));
   const elegido = elegirCandidato(transcripcion, todos);
-  if (!elegido) return { ok: false, motivo: "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
+  if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
+  if (!elegido && sinConsulta) pasos.push("lrclib:sin-consulta");
+  // «sin-consulta» se tolera una vez en el cliente (vigenciaTrasFallo); «baja-confianza» retira la canción al momento.
+  if (!elegido) return { ok: false, motivo: sinConsulta ? "sin-consulta" : "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
   return {
     ok: true,
     fuente: "letra",

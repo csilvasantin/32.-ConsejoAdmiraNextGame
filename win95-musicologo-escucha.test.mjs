@@ -143,3 +143,21 @@ test("servidor: confirma la canción en pantalla sin llamar a Grok, y no la da p
   assert.deepEqual([otra.ok, otra.motivo], [false, "baja-confianza"]);
   assert.ok(grok > 0);
 });
+
+test("servidor: un 429 de lrclib se reintenta y, si persiste, no cuenta como «no coincide» (27-12-2026)", async () => {
+  const letra = "Been working so hard\nI'm punching my card\nEight hours, for what?\nOh, tell me what I got";
+  const correr = async (limites, actual = null) => {
+    let n = 0;
+    const f = async (url) => {
+      if (String(url).includes("api.x.ai")) return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ candidatos: [{ titulo: "Footloose", artista: "Kenny Loggins" }] }) } }] }) };
+      if (!String(url).includes("track_name=")) return { ok: true, status: 200, json: async () => [] };
+      if (n++ < limites) return { ok: false, status: 429, headers: new Headers(), json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => [{ trackName: "Footloose", artistName: "Kenny Loggins", plainLyrics: letra }] };
+    };
+    return identificarPorEscucha({ env: { AI: { run: async () => ({ text: "I've been working so hard I'm punching my" }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), actual, fetchImpl: f });
+  };
+  const [una, siempre] = await Promise.all([correr(1), correr(99, { titulo: "Footloose", artista: "Kenny Loggins" })]);
+  assert.deepEqual([una.ok, una.titulo], [true, "Footloose"]);
+  assert.deepEqual([siempre.ok, siempre.motivo], [false, "sin-consulta"]);
+  assert.ok(siempre.pasos.includes("actual:sin-consulta"));
+});

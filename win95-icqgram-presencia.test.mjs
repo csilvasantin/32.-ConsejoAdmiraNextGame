@@ -23,7 +23,7 @@ test("presencia v3: por cuenta — si responde uno de la cuenta, en línea todos
   assert.equal(r.cuentas.leyendas.online, true); assert.equal(r.cuentas.actuales.online, true);
   assert.equal(r.consejeros.length, 9);
   const mu = r.consejeros.find((c) => c.persona === "murati"), la = r.consejeros.find((c) => c.persona === "lasseter");
-  assert.equal(mu.cuenta, "actuales"); assert.equal(mu.chat, null); assert.equal(la.chat, null); assert.equal(la.online, true);
+  assert.equal(mu.cuenta, "actuales"); assert.equal(mu.chat, "/chat/murati/"); assert.equal(la.chat, "/chat/lasseter/"); assert.equal(la.online, true);
   assert.equal(r.consejeros.find((c) => c.persona === "musk").online, true, "Musk sigue a Huang: misma cuenta");
   for (const c of r.consejeros.filter((x) => x.chat)) assert.equal(c.chat, "/chat/" + c.persona + "/");
 });
@@ -97,8 +97,8 @@ test("ICQGram: Fuera de línea = consejeros sin señal + los 3 de la demo; conta
   assert.match(html, /function hechasConsejero\(/);
   assert.match(html, /hn!==null\?' \('\+hn\+'\)':''/, "el (n) del consejero es hechas, también si es 0");
   assert.doesNotMatch(html, /grp\('Leyendas',de\('leyendas'\)\)\+grp\('Actuales',de\('actuales'\)\)/);
-  assert.match(html, /\{id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales',sinChat:true\}/);
-  assert.match(html, /\{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales',sinChat:true\}/);
+  assert.match(html, /\{id:'c-murati',persona:'murati',name:'Mira Murati',cuenta:'actuales'\}/);
+  assert.match(html, /\{id:'c-lasseter',persona:'lasseter',name:'John Lasseter',cuenta:'actuales'\}/);
   assert.match(html, /\{id:'c-ive',persona:'ive',name:'Jony Ive',cuenta:'actuales',sinChat:true\}/);
   assert.match(html, /no tiene línea directa todavía/);
   assert.match(html, /on:pr\.online===true/, "solo verde con online===true");

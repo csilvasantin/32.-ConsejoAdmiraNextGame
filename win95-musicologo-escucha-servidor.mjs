@@ -33,7 +33,7 @@ async function huellaAudd(bytes, token, f) {
 }
 
 export async function transcribir(env, bytes) {
-  const r = await env.AI.run(MODELO_WHISPER, { audio: aBase64(bytes), task: "transcribe" });
+  const r = await env.AI.run(MODELO_WHISPER, { audio: aBase64(bytes), task: "transcribe", initial_prompt: "Song lyrics:" });
   return String((r && r.text) || "").replace(/\s+/g, " ").trim();
 }
 
@@ -97,7 +97,7 @@ async function lrclib(f, params) {
       }
       if (intento || (r.status !== 429 && r.status < 500)) return null;
       const pide = Number(r.headers && r.headers.get && r.headers.get("retry-after")) || 1;
-      await new Promise((ok) => setTimeout(ok, Math.min(3, Math.max(1, pide)) * 1000));
+      await new Promise((ok) => setTimeout(ok, Math.min(1.5, Math.max(0.6, pide)) * 1000));
     } catch {
       return null;
     }
@@ -114,10 +114,11 @@ export async function candidatosLrclib(transcripcion, f) {
   return (res || []).slice(0, 4).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics || ""] }));
 }
 
-export async function conLetras(c, f) {
+export async function conLetras(c, f, buscarHomonimas = true) {
   const res = await lrclib(f, { track_name: c.titulo, artist_name: c.artista });
   if (!res) return { ...c, letras: [], sinConsulta: true };
   if (!res.some((x) => x.plainLyrics)) {
+    if (!buscarHomonimas) return { ...c, letras: [] };
     // Título acertado y artista no («Young Hearts» es de Commuter): se comparan las canciones con ese título, cada una con su artista.
     const porTitulo = await lrclib(f, { track_name: c.titulo });
     if (!porTitulo) return { ...c, letras: [], sinConsulta: true };
@@ -176,15 +177,27 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   const vistos = new Set();
   const conTexto = [];
   let deGrok = 0, deLrclib = 0, elegido = null, reserva = null;
+  const palabras = palabrasDistintas(transcripcion);
+  const primeras = []; // la apuesta principal de cada modelo
+  const claveTitulo = (t) => palabrasLetra(String(t || "").replace(/\(.*?\)|\[.*?\]/g, "")).join(" ") || palabrasLetra(t).join(" ");
+  // Con letra de sobra basta la verificación; con un estribillo corto hacen falta dos modelos que apuesten por la misma.
+  const seguro = (e) => palabras >= MIN_PALABRAS_SEGURAS
+    || (palabras >= 6 && primeras.filter((t) => t === claveTitulo(e.titulo)).length >= 2);
+  let debil = null;
   const verificar = (lista) => {
     const e = elegirCandidato(transcripcion, lista.filter((c) => !esNombreDelMix(c.titulo, contexto)));
-    if (e && !elegido) elegido = e;
-    return !!e;
+    if (!e) return false;
+    if (!seguro(e)) { debil = debil || e; return false; }
+    if (!elegido) elegido = e;
+    return true;
   };
   const porModelo = async (nombre, pedir) => {
     let fallo = "";
     const propuestas = await pedir().catch((e) => { fallo = String((e && e.message) || "error").slice(0, 60); return null; });
     pasos.push(nombre + ":" + (propuestas ? propuestas.length : fallo) + "@" + seg());
+    if (propuestas && propuestas.length) primeras.push(claveTitulo(propuestas[0].titulo));
+    if (debil && !elegido && seguro(debil)) { elegido = debil; return; }
+    if (debil) throw new Error("sin-acierto"); // solo falta saber si otro modelo coincide: sin más consultas de letras
     const nuevas = (propuestas || []).filter((c) => {
       const k = palabrasLetra(c.titulo).join(" ") + "|" + palabrasLetra(c.artista).filter((p) => p !== "the").join(" ");
       if (vistos.has(k)) return false;
@@ -192,9 +205,9 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
       return true;
     });
     deGrok += nuevas.length;
-    // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
-    for (let i = 0; i < nuevas.length && !elegido; i += 4) {
-      const tanda = await Promise.all(nuevas.slice(i, i + 4).map((c) => conLetras(c, f)));
+    // Pocas y las más probables primero: lrclib limita las consultas seguidas y son tres modelos preguntando.
+    for (let i = 0; i < Math.min(nuevas.length, 5) && !elegido && !debil; i += i ? 2 : 3) {
+      const tanda = await Promise.all(nuevas.slice(i, i + (i ? 2 : 3)).map((c, k) => conLetras(c, f, i + k < 2)));
       conTexto.push(...tanda);
       if (verificar(tanda)) return;
       // Mismo título con otro artista: puede ser una versión, así que espera por si otra fuente trae la original.
@@ -216,8 +229,9 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     );
   }
   await Promise.any(fuentes).catch(() => { /* ninguna acertó */ });
-  const deReserva = !elegido && !!reserva;
-  if (deReserva) elegido = reserva;
+  if (!elegido && debil && seguro(debil)) elegido = debil;
+  const provisional = !elegido && !!(debil || reserva);
+  if (provisional) elegido = debil || reserva;
   pasos.push("total@" + seg());
   pasos.push("candidatos:" + deGrok + "+" + deLrclib);
   if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
@@ -232,8 +246,8 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     titulo: elegido.titulo,
     artista: elegido.artista,
     confianza: Math.round(elegido.cobertura * 100) / 100,
-    provisional: deReserva || palabrasDistintas(transcripcion) < MIN_PALABRAS_SEGURAS,
-    palabras: palabrasDistintas(transcripcion),
+    provisional,
+    palabras,
     letra: transcripcion.slice(0, 200),
     pasos,
   };

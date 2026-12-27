@@ -244,13 +244,13 @@ export function claveTitulo(t) {
 }
 
 /**
- * ¿Basta esta escucha para nombrar la canción? Sí con letra de sobra (8 palabras distintas, 4 de ellas con contenido: «I'm so crazy
+ * ¿Basta esta escucha para nombrar la canción? Sí con letra de sobra (8 palabras distintas, 3 de ellas con contenido: «I'm so crazy
  * when I'm waiting for you» se dio por una de Seal) o con un estribillo corto si dos modelos apuestan antes que nada por la misma.
  */
 export function aciertoSeguro(transcripcion, titulo, primeras = []) {
   const pal = new Set(palabrasLetra(transcripcion));
-  const contenido = [...pal].filter((p) => !PALABRAS_VACIAS.has(p)).length;
-  if (pal.size >= MIN_PALABRAS_SEGURAS && contenido >= 4) return true;
+  const contenido = [...pal].filter((p) => !PALABRAS_VACIAS.has(p) && !/^(when|where|what|then|there|here|now|never|ever|always)$/.test(p)).length;
+  if (pal.size >= MIN_PALABRAS_SEGURAS && contenido >= 3) return true;
   return pal.size >= 6 && primeras.filter((t) => t === claveTitulo(titulo)).length >= 2;
 }
 

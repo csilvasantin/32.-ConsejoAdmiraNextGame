@@ -77,7 +77,6 @@ const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#838
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
 const MS_REINTENTO = 8000;
 const MS_ESCUCHA_CONFIRMAR = 8000; // con canción en pantalla solo hay que comprobar si sigue: basta un tramo más corto
-const MS_REINTENTO_DUDA = 1000;   // la última escucha no la confirmó: se vuelve a comprobar enseguida
 const MS_CONFIRMAR_EXTERNA = 6000; // por micro/pestaña la canción puede cambiar en cualquier momento
 const MS_MAX_BUSQUEDA = 90000;     // una búsqueda seguida; al acabar empieza otra enseguida
 const TICS_AUSENTE = 4;             // segundos seguidos sin sonar para retirar la canción
@@ -1435,6 +1434,7 @@ export function mostrarMusicologo(opts = {}) {
 
   function confirmarSonando() {
     confirmadaEn = Date.now();
+    if (busqueda.desde) busqueda = { desde: 0, tardo: (Date.now() - busqueda.desde) / 1000 };
     fallosSeguidos = 0;
     ticsAusente = 0;
     marcarViva(true);
@@ -1448,7 +1448,7 @@ export function mostrarMusicologo(opts = {}) {
     fallosSeguidos = 0;
     ticsAusente = 0;
     marcarViva(false);
-    busqueda = { desde: 0, tardo: 0 };
+    busqueda.tardo = 0; // si ya se estaba buscando la siguiente, el cronómetro sigue
     btnAnunciar.disabled = true;
     btnVerVideo.disabled = true;
     limpiarVideo();
@@ -1468,7 +1468,7 @@ export function mostrarMusicologo(opts = {}) {
     const v = vigenciaTrasFallo(motivo, fallosSeguidos);
     fallosSeguidos = v.fallos;
     if (v.retirar) retirarCancion();
-    else marcarViva(false); // en duda (¿puente instrumental?): Cuñao ya no cuenta su dato hasta que se confirme
+    else { marcarViva(false); iniciarBusqueda(); } // en duda (¿puente instrumental?): Cuñao ya no cuenta su dato y se ve que está buscando
   }
 
   /** Cada segundo: si la fuente se para, cambia o se queda en silencio, la canción se retira sin esperar a otra escucha. */
@@ -1484,9 +1484,11 @@ export function mostrarMusicologo(opts = {}) {
 
   function pintarResultado(res, anunciarSiAuto, { historial = false } = {}) {
     resultadoHistorico = historial;
+    const conBusqueda = !!busqueda.desde;
     if (res && res.ok && !historial) { fuenteResultado = idFuente(fuenteActual()); confirmarSonando(); } else marcarViva(false);
     const claveAnterior = ultimoResultado && ultimoResultado.ok ? ultimoResultado.clave : "";
-    if (!historial) busqueda = { desde: 0, tardo: res && res.ok ? (busqueda.desde ? (Date.now() - busqueda.desde) / 1000 : (claveAnterior === res.clave ? busqueda.tardo : 0)) : 0 };
+    if (!historial && !(res && res.ok)) busqueda = { desde: 0, tardo: 0 };
+    else if (!historial && !conBusqueda && claveAnterior !== res.clave) busqueda.tardo = 0;
     ultimoResultado = res;
     boxRes.replaceChildren();
     if (!res || !res.ok) {
@@ -1859,7 +1861,9 @@ export function mostrarMusicologo(opts = {}) {
           enVuelo--;
           if (final) return;
           if (r.letra && r.motivo !== "sin-letra") oidos.push(r.letra);
-          if (r.ok && r.provisional) {
+          if (!r.ok) falloDeEscucha(r.motivo);
+          const misma = !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico && ultimoResultado.clave === r.clave;
+          if (r.ok && r.provisional && !misma) {
             // La confirma otra escucha que diga lo mismo con más letra oída.
             const antes = provisionales.get(r.clave) || 0;
             if (antes && r.palabras > antes) { final = r; return; }
@@ -1909,7 +1913,8 @@ export function mostrarMusicologo(opts = {}) {
           return;
         }
       }
-      const conCancion = !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico;
+      // En duda se busca a la vez si sigue la misma o ya suena otra (el servidor comprueba primero la que está en pantalla).
+      const conCancion = !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico && panel.dataset.cancionViva === "1";
       const oido = conCancion ? await escucharReal(null, "", fuente) : await buscarCancion(fuente);
       if (!vivo) return;
       if (oido.motivo === "cambio") { proximaEscucha = 0; return; } // otra fuente, parada o DJ: no hay nada que contar
@@ -1924,11 +1929,12 @@ export function mostrarMusicologo(opts = {}) {
         if (cambio || !desdeContinuo) animoPendiente = "exito";
         proximaEscucha = Date.now() + MS_CONFIRMAR_EXTERNA;
       } else {
-        falloDeEscucha(oido.motivo);
+        if (conCancion) falloDeEscucha(oido.motivo); // en una búsqueda ya se contó cada consulta
+        else if (oido.motivo === "silencio") falloDeEscucha("silencio");
         if (oido.motivo !== "silencio" && (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
           animoPendiente = "decepcion";
         }
-        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : (ultimoResultado && ultimoResultado.ok ? MS_REINTENTO_DUDA : 0)));
+        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : 0));
         if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
           pintarEscuchando(oido.mensaje, "");
           setBadge(tx("Sin escucha", "No listening"), "aviso");
@@ -2358,7 +2364,7 @@ export function mostrarMusicologo(opts = {}) {
         modo: modoFuente,
         fuente: f ? { id: f.id, tipo: f.tipo, equipo: f.equipo || "", titulo: f.titulo || "", etiqueta: f.etiqueta || "" } : null,
         escuchando: !!escuchandoAhora,
-        buscando: !!(f && busqueda.desde && !(ultimoResultado && ultimoResultado.ok)),
+        buscando: !!(f && busqueda.desde && !(ultimoResultado && ultimoResultado.ok && panel.dataset.cancionViva === "1")),
         segundosBuscando: busqueda.desde ? (Date.now() - busqueda.desde) / 1000 : 0,
         tardo: busqueda.tardo,
         cancion: ultimoResultado && ultimoResultado.ok ? { titulo: ultimoResultado.titulo, artista: ultimoResultado.artista || "" } : null,

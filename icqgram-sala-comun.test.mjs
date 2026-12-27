@@ -197,3 +197,18 @@ test("ICQGram: selector «Uno en concreto…», firma Carlos Silva y refresco r�
   assert.match(html, /Carlos Silva → /);
   assert.match(html, /rapido\?1500:7000/);
 });
+
+test("sala: si el consejero contestó en su hilo 1:1 o cerró «terminado_sin_publicar», la respuesta también entra en el grupo", async () => {
+  const { e, f, inbox } = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "¿Qué hora es?", destino: "ambos", msg_id: "sala-hora-1" }), env: e, fetchImpl: f });
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  const enc = Object.fromEntries(doc.temas[0].entregas.map((x) => [x.persona, x.encargo]));
+  await e.RECORTE_KV.put("chat:hilo:v1:jobs", JSON.stringify({ persona: "jobs", turnos: [{ id: "enc-" + enc.jobs + "-resp", rol: "jobs", origen: "rutina", texto: "Son las 21:35 en Madrid, Carlos.", ts: new Date().toISOString() }] }));
+  inbox[String(enc.jobs)] = { id: enc.jobs, status: "terminado_sin_publicar" };
+  inbox[String(enc.disney)] = { id: enc.disney, status: "terminado_sin_publicar", note: "Buenas noches, Carlos." };
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  const resp = g.mensajes.filter((m) => m.tipo === "respuesta");
+  assert.deepEqual(resp.map((m) => [m.de, m.texto, m.via]).sort(), [["Steve Jobs", "Son las 21:35 en Madrid, Carlos.", "hilo"], ["Walt Disney", "Buenas noches, Carlos.", "bot-inbox"]].sort());
+  const g2 = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.equal(g2.mensajes.filter((m) => m.tipo === "respuesta").length, 2, "no se duplica");
+});

@@ -10,11 +10,11 @@
  * Privado: la misma sesión de Google de Carlos (o token de máquina) que /api/chat/hilo.
  * KV: CHAT_KV || RECORTE_KV, clave icqgram:sala:v1.
  */
-import { tokenMaquina, emailGoogle, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
+import { tokenMaquina, emailGoogle, BOT_INBOX, claveHilo } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv } from "../../../chat-hilo-http.mjs";
 import {
   CLAVE_SALA, MIN_GAP_SALA_MS, juntar, normalizarDoc, validarTema, destinatarios, textoEncargoSala, lineaCarlos,
-  validarRespuesta, lineaRespuesta, entregasPorSincronizar, respuestaDeEncargo, consejeroDe,
+  validarRespuesta, lineaRespuesta, entregasPorSincronizar, respuestaDeEncargo, respuestaDeHilo, consejeroDe,
 } from "../../../icqgram-sala-lib.mjs";
 
 const M = "GET, POST, OPTIONS";
@@ -55,6 +55,13 @@ async function leerBandeja(env, f) {
 
 /* Vía B: si un consejero cerró su encargo [sala-comun] con encargo_responder, su respuesta (nota del
    bot-inbox) se copia a la sala con id enc-<n>-resp, igual que hace /api/chat/hilo en los hilos 1:1. */
+async function respuestaEnHilo(env, persona, temaId, encargo) {
+  try {
+    const crudo = await kv(env).get(claveHilo(persona));
+    const h = typeof crudo === "string" ? JSON.parse(crudo) : crudo;
+    return h ? respuestaDeHilo(persona, temaId, encargo, h.turnos) : null;
+  } catch (e) { return null; }
+}
 async function sincronizarRespuestas(env, doc, f) {
   const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
   if (!llave || !kv(env)) return doc;
@@ -68,10 +75,11 @@ async function sincronizarRespuestas(env, doc, f) {
       const item = (await r.json()).item;
       if (!item || Number(item.id) !== encargo) return;
       entrega.encargo_estado = item.status;
-      if (item.status === "done") {
-        const resp = respuestaDeEncargo(entrega.persona, tema.id, item);
-        if (resp) nuevas.push(resp); else entrega.sin_respuesta = true;
-      }
+      let resp = ["done", "terminado_sin_publicar"].includes(item.status) ? respuestaDeEncargo(entrega.persona, tema.id, item) : null;
+      // Si el consejero contestó en su hilo 1:1 en vez de dejar la nota en el bot-inbox, se copia desde ahí.
+      if (!resp) resp = await respuestaEnHilo(env, entrega.persona, tema.id, encargo);
+      if (resp) nuevas.push(resp);
+      else if (["done", "terminado_sin_publicar"].includes(item.status)) entrega.sin_respuesta = true;
     } catch (e) { /* se reintenta en la próxima lectura */ }
   }));
   // Releer y fundir para no pisar un POST concurrente.

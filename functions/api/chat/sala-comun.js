@@ -124,11 +124,19 @@ async function entregar(env, f, tema, consejero, autorNombre, llave) {
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
       body: JSON.stringify({
         text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: "grokbot",
+        // Entrega nativa al Grok Bot del consejero (Carlos, 27-12-2026): sin grokbot:true el bot-inbox desvía a los
+        // consejeros no principales (Lasseter, Murati, Lucas, Disney) hacia Cypher · grokbotbox (#8451 bloqueado).
+        grokbot: true,
         from: "Admira.live · ICQGram/sala-comun", materialize_mission: false,
       }),
     });
     const d = await r.json().catch(() => null);
-    if (r.ok && d && d.ok && Number(d.id) > 0) { encargo = Number(d.id); entrega = "entregado"; }
+    if (r.ok && d && d.ok && Number(d.id) > 0) {
+      encargo = Number(d.id);
+      // Si el bot-inbox aun así lo desvió al sustituto (Cypher), no se da por entregado al consejero.
+      if (d.grokbot === false && d.atiende) { entrega = "error"; detalle = "bot-inbox lo desvió a " + String(d.atiende).slice(0, 60); }
+      else entrega = "entregado";
+    }
     else detalle = "bot-inbox " + r.status;
   } catch (e) {
     entrega = "sin_confirmar"; detalle = "sin respuesta del bot-inbox";

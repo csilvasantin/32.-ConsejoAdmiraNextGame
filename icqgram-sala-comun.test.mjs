@@ -212,3 +212,45 @@ test("sala: si el consejero contestó en su hilo 1:1 o cerró «terminado_sin_pu
   const g2 = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
   assert.equal(g2.mensajes.filter((m) => m.tipo === "respuesta").length, 2, "no se duplica");
 });
+
+test("sala: cada encargo pide entrega nativa al Grok Bot del consejero (grokbot:true), para que Lasseter no acabe en Cypher · grokbotbox", async () => {
+  const { e, f, llamadas } = entornoSala();
+  const p = await sala.onRequestPost({ request: postSala({ texto: "Todos, decid vuestro nombre", destino: "ambos", msg_id: "sala-nativo-1" }), env: e, fetchImpl: f });
+  assert.equal(p.status, 201);
+  const posts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.deepEqual(posts.map((c) => c.body.target_persona).sort(), ["Disney", "Huang", "Jobs", "Lasseter", "Lucas", "Murati", "Musk", "Wozniak"]);
+  for (const c of posts) {
+    assert.equal(c.body.grokbot, true, c.body.target_persona);
+    assert.equal(c.body.target_machine, "grokbot", c.body.target_persona);
+  }
+  const las = llamadas.filter((c) => c.url.includes("/consejero/despertar")).map((c) => c.body.persona);
+  assert.ok(las.includes("Lasseter"), "se despierta a Lasseter");
+  assert.ok(!las.includes("Cypher"), "nunca a Cypher");
+
+  const { e: e2, f: f2, llamadas: l2 } = entornoSala();
+  const p2 = await sala.onRequestPost({ request: postSala({ texto: "John, ¿nos cuentas?", destino: "lasseter", msg_id: "sala-nativo-las" }), env: e2, fetchImpl: f2 });
+  assert.equal(p2.status, 201);
+  const solo = l2.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.equal(solo.length, 1);
+  assert.equal(solo[0].body.target_persona, "Lasseter");
+  assert.equal(solo[0].body.grokbot, true);
+});
+
+test("sala: si el bot-inbox devuelve el encargo desviado al sustituto (Cypher), esa entrega no cuenta como entregada", async () => {
+  const e = env();
+  const f = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes("bot-inbox") && opts.body) {
+      const b = JSON.parse(opts.body);
+      if (b.target_persona === "Lasseter") return new Response(JSON.stringify({ ok: true, id: 8451, grokbot: false, atiende: "Cypher · grokbotbox" }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, id: 9000 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ ok: true, mensajes: [] }), { status: 200 });
+  };
+  const p = await sala.onRequestPost({ request: postSala({ texto: "Actuales, hola", destino: "actuales", msg_id: "sala-desvio-1" }), env: e, fetchImpl: f });
+  const d = await p.json();
+  assert.equal(d.entregados, 3);
+  assert.equal(d.total, 4);
+  const ent = d.tema && d.tema.entregas ? d.tema.entregas.find((x) => x.persona === "lasseter") : null;
+  if (ent) { assert.equal(ent.entrega, "error"); assert.match(ent.detalle, /Cypher/); }
+});

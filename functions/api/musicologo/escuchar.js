@@ -2,6 +2,7 @@
  * POST /api/musicologo/escuchar — escucha real de El Musicólogo (#8381).
  * Cuerpo: audio/wav (PCM16 mono, 8–12 s de la salida de Winamp, ≤ 1 MB).
  * Cabeceras opcionales: x-musicologo-contexto (título del recopilatorio, URI-encoded).
+ *   y x-musicologo-actual (JSON {titulo, artista} URI-encoded de la canción en pantalla: se comprueba antes de buscar otra).
  * Login obligatorio (cookie de la puerta —persona, agente, kiosco o dispositivo vigente del AdmiraNeXT— o sesión de Google). Secretos solo en Cloudflare:
  * binding AI (Whisper), XAI_API_KEY (Grok) y, si existe, AUDD_API_TOKEN (huella).
  * Nunca inventa: sin letra verificada responde { ok:false, escuchando:true }.
@@ -54,8 +55,13 @@ export async function onRequestPost({ request, env }) {
   try {
     contexto = decodeURIComponent(request.headers.get("x-musicologo-contexto") || "").slice(0, 160);
   } catch { /* sin contexto */ }
+  let actual = null;
   try {
-    const r = await identificarPorEscucha({ env, bytes, contexto });
+    const a = JSON.parse(decodeURIComponent(request.headers.get("x-musicologo-actual") || "null"));
+    if (a && typeof a.titulo === "string" && a.titulo.trim()) actual = { titulo: a.titulo.trim().slice(0, 160), artista: String(a.artista || "").trim().slice(0, 160) };
+  } catch { /* sin canción en pantalla */ }
+  try {
+    const r = await identificarPorEscucha({ env, bytes, contexto, actual });
     return json(r);
   } catch {
     return json({ ok: false, motivo: "error", escuchando: true });

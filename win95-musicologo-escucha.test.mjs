@@ -125,3 +125,18 @@ test("endpoint: login obligatorio, WAV, límite de tamaño y ninguna clave en el
   const html = fs.readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.match(html, /getAudioTap:function\(\)/);
 });
+
+test("servidor: confirma la canción en pantalla sin llamar a Grok, y no la da por buena si se oye otra letra", async () => {
+  let grok = 0;
+  const f = fetchFalso([
+    ["api.x.ai", () => { grok++; return { choices: [{ message: { content: JSON.stringify({ candidatos: [] }) } }] }; }],
+    ["track_name=I+Melt", [{ trackName: "I Melt With You", artistName: "Modern English", plainLyrics: MELT }]],
+  ]);
+  const actual = { titulo: "I Melt With You", artista: "Modern English" };
+  const oye = (text) => identificarPorEscucha({ env: { AI: { run: async () => ({ text }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), actual, fetchImpl: f });
+  const sigue = await oye("I'll stop the world and melt with you");
+  assert.deepEqual([sigue.ok, sigue.titulo, grok], [true, "I Melt With You", 0]);
+  const otra = await oye("trying to smile but the air is so heavy and dry");
+  assert.deepEqual([otra.ok, otra.motivo], [false, "baja-confianza"]);
+  assert.ok(grok > 0);
+});

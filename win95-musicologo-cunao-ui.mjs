@@ -13,6 +13,8 @@
  *   Winamp; con Modo DJ (el vídeo del DJ es el que suena) se usa la miniatura con efecto Ken Burns.
  * - El ecualizador es el espectro real de la fuente que escucha El Musicólogo (micrófono, pestaña o equipo, Winamp o
  *   Admira Media Player), leído del AnalyserNode. En silencio, o si el audio no se puede leer, las barras se quedan abajo.
+ * - Solo cuenta datos de lo que suena: si El Musicólogo deja de confirmar la canción, se retira. Los anteriores quedan en
+ *   el historial junto a «bucle» y al abrirlos se marcan como «no suena ahora».
  * - Sigue la canción que suena (Winamp identificado o pista del Modo DJ) y se actualiza sola si cambia.
  */
 import {
@@ -21,7 +23,7 @@ import {
 import { elegirVozMasculina, esVozFemenina } from "./win95-musicologo-lib.mjs";
 import {
   textosCunaoVacio, MODOS_FUENTE, etiquetaModo, bandasEspectro, caidaBarras, estadoEcualizador, textoFuente,
-} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq1";
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq2";
 
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 let instalado = false;
@@ -45,6 +47,10 @@ let barrasEq = [];
 let nivelesEq = new Array(N_EQ).fill(0);
 let eqAntes = 0;
 let eqTexto = "";
+const CLAVE_HIST = "win95-cunao-historial";
+const MAX_HIST = 30;
+let historial = leerHistorial();
+let fijado = null; // { claveViva } mientras se mira un dato del historial
 
 const escritorio = () => document.querySelector("#desk") || document.body;
 
@@ -121,7 +127,8 @@ export function cancionSonando() {
     if (titulo) return { titulo, artista, videoId: idDeSrc(djFrame.getAttribute("src")), origen: "dj" };
   }
   const panel = document.querySelector("#asistMusicologo");
-  const t = panel && panel.querySelector("#musRes .mus-titulo");
+  const viva = panel && panel.dataset.cancionViva !== "0"; // El Musicólogo la marca «0» cuando ya no suena
+  const t = viva && panel.querySelector("#musRes .mus-titulo");
   if (t) {
     const titulo = String(t.textContent || "").replace(/^♪\s*/, "").trim();
     const a = panel.querySelector("#musRes .mus-artista");
@@ -174,6 +181,7 @@ function crearVentana() {
         '<button type="button" class="btn" id="cunaoContar" title="Contarlo en voz alta con voz masculina en español de España">🔊 Contarlo</button>' +
         '<select id="cunaoFuenteSel"></select>' +
         '<span class="cunao-bucle" title="Bucle infinito de 30 segundos">🔁 bucle</span>' +
+        '<select id="cunaoHist"></select>' +
         '<span class="cunao-reloj" id="cunaoReloj">00:00 / 00:30</span>' +
       '</div>' +
       '<div class="cunao-fuente" id="cunaoFuente"></div>' +
@@ -185,6 +193,11 @@ function crearVentana() {
   selF.setAttribute("aria-label", selF.title);
   for (const m of MODOS_FUENTE) selF.append(new Option(etiquetaModo(m, idioma()), m));
   selF.addEventListener("change", () => lanzarEscuchaDesdeCunao(selF.value));
+  const selH = win.querySelector("#cunaoHist");
+  selH.title = textoFuente("Historial de «¿Sabías que…?»: vuelve a ver uno anterior", "“Did you know…?” history: watch a previous one again", idioma());
+  selH.setAttribute("aria-label", selH.title);
+  selH.addEventListener("change", () => elegirHistorial(selH.value));
+  pintarHistorial();
   const prog = win.querySelector("#cunaoProg");
   TRAMOS_CUNAO.forEach((t) => {
     const s = document.createElement("span");
@@ -517,6 +530,59 @@ function contar() {
   } catch { /* noop */ }
 }
 
+// ---------- Historial de «¿Sabías que…?» ----------
+function leerHistorial() {
+  try {
+    const h = JSON.parse(localStorage.getItem(CLAVE_HIST) || "[]");
+    return Array.isArray(h) ? h.filter((x) => x && x.cancion && x.cancion.titulo && x.dato && Array.isArray(x.dato.escenas) && x.dato.escenas.length === 4).slice(0, MAX_HIST) : [];
+  } catch { return []; }
+}
+
+function guardarEnHistorial(c, d) {
+  if (!c || !d || !d.titular || d.fuente === "generica") return;
+  const clave = claveDe(c) + "|" + d.titular;
+  const { titular, escenas, resumenVoz, fuente, indice, total } = d;
+  historial = [{ clave, cuando: Date.now(), cancion: c, dato: { titular, escenas, resumenVoz, fuente, indice, total } }, ...historial.filter((x) => x.clave !== clave)].slice(0, MAX_HIST);
+  try { localStorage.setItem(CLAVE_HIST, JSON.stringify(historial)); } catch { /* sin almacenamiento: vale para esta sesión */ }
+  pintarHistorial();
+}
+
+function pintarHistorial() {
+  const sel = win && win.querySelector("#cunaoHist");
+  if (!sel) return;
+  const hoy = new Date().toDateString();
+  sel.replaceChildren(new Option(fijado
+    ? textoFuente("● Volver a lo que suena", "● Back to what is playing", idioma())
+    : textoFuente("🕘 Historial", "🕘 History", idioma()) + " (" + historial.length + ")", ""));
+  for (const h of historial) {
+    const f = new Date(h.cuando);
+    const hora = f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    const dia = f.toDateString() === hoy ? "" : f.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) + " ";
+    sel.append(new Option(dia + hora + " · " + (h.cancion.artista ? h.cancion.artista + " – " : "") + h.cancion.titulo + " · " + h.dato.titular, h.clave));
+  }
+  sel.value = fijado ? fijado.clave : "";
+  sel.disabled = !historial.length;
+}
+
+function volverADirecto() {
+  fijado = null;
+  claveActual = "\u0000";
+  pintarHistorial();
+  revisarCancion();
+}
+
+function elegirHistorial(clave) {
+  const h = historial.find((x) => x.clave === clave);
+  if (!h) { volverADirecto(); return; }
+  fijado = { clave, claveViva: claveDe(cancionSonando()) };
+  peticion++;
+  cancion = h.cancion;
+  contados = [];
+  pintarCancion();
+  mostrarDato(h.dato);
+  pintarHistorial();
+}
+
 // ---------- Datos ----------
 function mostrarDato(d) {
   dato = d;
@@ -555,6 +621,7 @@ async function cargarDato(otro = false) {
     if (cur.length) { const k = cur.findIndex((x) => x.titular === d.titular); d.indice = Math.max(0, k); }
   }
   mostrarDato(d);
+  if (!fijado) guardarEnHistorial(c, d);
 }
 
 function pintarCancion() {
@@ -563,7 +630,7 @@ function pintarCancion() {
   const estF = window.Win95Musicologo && typeof window.Win95Musicologo.estadoFuente === "function" ? window.Win95Musicologo.estadoFuente() : null;
   const etqF = estF && estF.fuente && estF.fuente.etiqueta ? estF.fuente.etiqueta : "";
   win.querySelector("#cunaoCancion").textContent = c ? (c.artista ? c.artista + " – " : "") + c.titulo : "Sin canción identificada";
-  win.querySelector("#cunaoOrigen").textContent = c ? (c.origen === "dj" ? "🎧 Modo DJ" : (etqF ? "🎧 " + etqF : "📻 Winamp")) : "";
+  win.querySelector("#cunaoOrigen").textContent = fijado ? textoFuente("🕘 Historial · no suena ahora", "🕘 History · not playing now", idioma()) : c ? (c.origen === "dj" ? "🎧 Modo DJ" : (etqF ? "🎧 " + etqF : "📻 Winamp")) : "";
   pintarFondo();
 }
 
@@ -592,7 +659,19 @@ function revisarCancion() {
   const panel = document.querySelector("#asistMusicologo");
   if (!panel) { cerrarCunao(); return; }
   const c = cancionSonando();
-  const k = claveDe(c);
+  if (fijado) {
+    // Se queda el dato elegido hasta que se identifique otra canción (o se pulse «Volver a lo que suena»).
+    const viva = claveDe(c);
+    if (!viva) fijado.claveViva = "";
+    if (!viva || viva === fijado.claveViva) return;
+    fijado = null;
+    claveActual = "\u0000";
+    pintarHistorial();
+  }
+  const api = window.Win95Musicologo;
+  const senal = !c && api && typeof api.senal === "function" ? api.senal() : null;
+  const oyendo = senal && senal.tipo && !senal.dj ? senal.etiqueta : "";
+  const k = c ? claveDe(c) : "\u0001" + oyendo;
   if (k === claveActual) {
     // Mismo tema pero ya hay vídeo identificado: actualiza el fondo.
     if (c && cancion && c.videoId && c.videoId !== cancion.videoId) { cancion = c; pintarFondo(); }
@@ -606,7 +685,8 @@ function revisarCancion() {
   pintarCancion();
   if (!c) {
     const tv = textosCunaoVacio(idioma());
-    aviso(tv.mensaje, [
+    if (oyendo) aviso(tv.sinReconocer(oyendo));
+    else aviso(tv.mensaje, [
       { fuente: "auto", etiqueta: tv.btnAuto, titulo: tv.tituloAuto, onClick: () => lanzarEscuchaDesdeCunao("auto") },
       { fuente: "equipo", etiqueta: tv.btnEquipo, titulo: tv.tituloEquipo, onClick: () => lanzarEscuchaDesdeCunao("equipo") },
       { fuente: "microfono", etiqueta: tv.btnMicrofono, titulo: tv.tituloMicrofono, onClick: () => lanzarEscuchaDesdeCunao("microfono") },
@@ -631,6 +711,8 @@ export function abrirCunao() {
   if (!yaVisible && win._colocada && win.dataset.recolocar === "1") colocarJuntoAlMusicologo();
   try { if (typeof window.focusWin === "function") window.focusWin(win); } catch { /* noop */ }
   if (boton) boton.setAttribute("aria-pressed", "true");
+  fijado = null;
+  pintarHistorial();
   reiniciarReloj();
   claveActual = "\u0000";
   revisarCancion();

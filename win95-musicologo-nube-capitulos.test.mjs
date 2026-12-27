@@ -196,7 +196,7 @@ test("navegador: la nubecita (escenario) tiene la animación de escucha activa m
   assert.equal(anim.eq, 7);
   assert.equal(anim.notas, 4);
   assert.equal(anim.ondas, 6);
-  assert.equal(anim.eqAnim, "musSvgEq");
+  assert.equal(anim.eqAnim, "none", "el mini ecualizador lo mueve el audio real, no una animación");
   assert.equal(anim.notaAnim, "musSvgNota");
   assert.equal(anim.pe, "none", "no roba clics ni tapa el cursor");
   if (process.env.MUS_CAPTURA) {

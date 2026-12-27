@@ -83,9 +83,9 @@ export async function conLetras(c, f) {
 }
 
 /**
- * @param {{ env, bytes: Uint8Array, contexto?: string, fetchImpl?: typeof fetch }} p
+ * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, fetchImpl?: typeof fetch }} p
  */
-export async function identificarPorEscucha({ env, bytes, contexto = "", fetchImpl }) {
+export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, fetchImpl }) {
   const f = fetchImpl || fetch;
   const pasos = [];
   if (env.AUDD_API_TOKEN) {
@@ -106,6 +106,13 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", fetchIm
     return { ok: false, motivo: "error-transcripcion", escuchando: true, pasos };
   }
   if (!letraSuficiente(transcripcion)) return { ok: false, motivo: "sin-letra", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
+
+  // ¿Sigue sonando la canción que ya está en pantalla? Mismo umbral de letra que para aceptarla, sin gastar en Grok.
+  if (actual && actual.titulo) {
+    const sigue = elegirCandidato(transcripcion, [await conLetras(actual, f)]);
+    pasos.push("actual:" + (sigue ? "ok" : "no"));
+    if (sigue) return { ok: true, fuente: "letra", titulo: actual.titulo, artista: actual.artista, confianza: sigue.cobertura, letra: transcripcion.slice(0, 200), pasos };
+  }
 
   const sinGrok = Promise.resolve([]);
   const [rapido, sabio, deLrclib] = await Promise.all([

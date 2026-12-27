@@ -8,6 +8,7 @@ import {
   bandasEspectro,
   caidaBarras,
   estadoEcualizador,
+  vigenciaTrasFallo,
   textoFuente,
   etiquetaModo,
   etiquetaFuenteActiva,
@@ -413,4 +414,11 @@ test("ecualizador: Cuñao ya no lleva animación decorativa y Media Player carga
   assert.match(ui, /api\.senal\(\)/);
   const mp = readFileSync(new URL("./windows95/apps/mediaplayer.js", import.meta.url), "utf8");
   assert.match(mp, /next\.crossOrigin='anonymous'/);
+});
+
+test("vigencia: otra letra o silencio retiran la canción ya; un tramo instrumental se tolera una vez", () => {
+  for (const m of ["baja-confianza", "silencio", "sesion", "sin-captura"]) assert.equal(vigenciaTrasFallo(m, 0).retirar, true, m);
+  const uno = vigenciaTrasFallo("sin-letra", 0);
+  assert.equal(uno.retirar, false);
+  assert.equal(vigenciaTrasFallo("sin-letra", uno.fallos).retirar, true);
 });

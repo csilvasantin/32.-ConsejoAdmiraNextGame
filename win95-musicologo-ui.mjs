@@ -55,17 +55,23 @@ import {
   seleccionarFuenteAuto,
   esModoReproductor,
   bandasEspectro,
+  caidaBarras,
+  vigenciaTrasFallo,
+  nivelRmsDesdeWave,
   capturarStreamEquipo,
   capturarStreamMicrofono,
   crearGrafoStreamExterno,
   esperarSenalReal,
   textosCunaoVacio,
   textoBarraEstadoMusicologo,
-} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq1";
+} from "./win95-musicologo-fuentes-lib.mjs?v=20261227-eq2";
 
 const MS_ESCUCHA = 12000;          // 8–12 s de la salida real de Winamp (#8381)
 const MS_ENTRE_ESCUCHAS_MIX = 25000;
 const MS_REINTENTO = 8000;
+const MS_CONFIRMAR_EXTERNA = 12000; // por micro/pestaña la canción puede cambiar en cualquier momento
+const TICS_AUSENTE = 4;             // segundos seguidos sin sonar para retirar la canción
+const MS_VIGENCIA_SIN_CONTINUA = 60000;
 void MS_FRAGMENTO;
 
 let limpieza = () => {};
@@ -147,12 +153,13 @@ function crearEstilo() {
     "#asistCara.mus-nube-escuchando .mus-nube-fx .solo-escucha{display:inline}",
     "#asistCara.mus-nube-exito .mus-nube-fx .solo-exito{display:inline}",
     "#asistCara.mus-nube-decepcion .mus-nube-fx .solo-decepcion{display:inline}",
+    // Mini ecualizador de la nube: barras con el espectro real (las mueve bucleVisual), sin animación propia.
+    "#asistCara .mus-nube-fx .eqb{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.06)}",
     "#asistCara .mus-nube-fx .rotulo{transition:opacity .35s ease}",
     "#asistCara .mus-nube-fx .rotulo.cambia{opacity:0}",
     "@keyframes musNubeRitmo{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}25%{transform:translateY(-5px) rotate(2deg) scale(1.04)}50%{transform:translateY(0) rotate(3deg) scale(1)}75%{transform:translateY(-3px) rotate(-2deg) scale(1.02)}}",
     "@keyframes musSvgCascos{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}",
     "@keyframes musSvgOnda{0%{opacity:.15}40%{opacity:1}100%{opacity:.15}}",
-    "@keyframes musSvgEq{0%,100%{transform:scaleY(.2)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}80%{transform:scaleY(.85)}}",
     "@keyframes musSvgNota{0%{opacity:0;transform:translate(0,6px) rotate(-12deg)}20%{opacity:1}60%{transform:translate(4px,-18px) rotate(10deg)}100%{opacity:0;transform:translate(-3px,-36px) rotate(-8deg)}}",
     "@keyframes musSvgSalto{0%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-12px) scale(1.06)}40%{transform:translateY(0) scale(.97)}60%{transform:translateY(-6px) scale(1.03)}80%{transform:translateY(0) scale(1)}}",
     "@keyframes musSvgDestello{0%,100%{opacity:.2;transform:scale(.6) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}",
@@ -166,10 +173,6 @@ function crearEstilo() {
     "#asistCara.mus-nube-escuchando .cascos{animation:musSvgCascos 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}",
     "#asistCara.mus-nube-escuchando .onda{animation:musSvgOnda 1.2s steps(3,end) infinite}",
     "#asistCara.mus-nube-escuchando .onda.o2{animation-delay:.2s}#asistCara.mus-nube-escuchando .onda.o3{animation-delay:.4s}",
-    "#asistCara.mus-nube-escuchando .eqb{animation:musSvgEq .9s steps(4,end) infinite;transform-box:fill-box;transform-origin:50% 100%}",
-    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(2){animation-duration:.7s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(3){animation-duration:1.1s;animation-delay:.25s}",
-    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(4){animation-duration:.6s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(5){animation-duration:.8s;animation-delay:.3s}",
-    "#asistCara.mus-nube-escuchando .eqb:nth-of-type(6){animation-duration:1s;animation-delay:.15s}#asistCara.mus-nube-escuchando .eqb:nth-of-type(7){animation-duration:.75s;animation-delay:.2s}",
     "#asistCara.mus-nube-escuchando .nota{animation:musSvgNota 2.6s linear infinite}",
     "#asistCara.mus-nube-escuchando .nota.n2{animation-delay:.7s}#asistCara.mus-nube-escuchando .nota.n3{animation-delay:1.3s}#asistCara.mus-nube-escuchando .nota.n4{animation-delay:1.9s}",
     "#asistCara.mus-nube-exito iframe:not(.asist-clip){animation:musSvgSalto .8s ease-in-out 4;transform-origin:50% 90%}",
@@ -328,6 +331,8 @@ export function mostrarMusicologo(opts = {}) {
   const barras = Array.from(panel.querySelectorAll(".mus-bar"));
   let modoFuente = "auto";
   let grafoExterno = null;
+  let nivelesNube = new Array(7).fill(0);
+  let nubeAntes = 0;
   let senalVista = null; // última fuente leída en bucleVisual; la usa el ecualizador de Cuñao
   let ultimaEtiquetaFuente = "";
   let ultimaFuenteId = "";
@@ -440,9 +445,15 @@ export function mostrarMusicologo(opts = {}) {
   let escuchandoAhora = false;
   let ultimaClave = "";
   let ultimoResultado = null;
+  let resultadoHistorico = false; // elegida a mano en el Historial: se consulta, no está sonando
+  let fuenteResultado = "";       // fuente en la que se identificó
+  let confirmadaEn = 0;
+  let fallosSeguidos = 0;
+  let ticsAusente = 0;
   let rafId = 0;
   let timerEscucha = 0;
   let timerContinuo = 0;
+  let timerVigencia = 0;
   let timerImpSondeo = 0;
   let proximaEscucha = 0;
   let pistaVista = "";
@@ -1370,7 +1381,7 @@ export function mostrarMusicologo(opts = {}) {
         signal: AbortSignal.timeout(14000),
       });
       const d = await r.json().catch(() => ({}));
-      if (!vivo) return;
+      if (!vivo || !ultimoResultado || construirQueryYoutube(ultimoResultado) !== query) return; // ya no es esa canción
       if (!r.ok || !d || !d.ok) {
         boxVideo.replaceChildren();
         const av = document.createElement("div");
@@ -1386,7 +1397,7 @@ export function mostrarMusicologo(opts = {}) {
       videoQueryActual = query;
       pintarVideoActual();
     } catch {
-      if (!vivo) return;
+      if (!vivo || !ultimoResultado || construirQueryYoutube(ultimoResultado) !== query) return;
       boxVideo.replaceChildren();
       const av = document.createElement("div");
       av.className = "mus-aviso";
@@ -1397,7 +1408,63 @@ export function mostrarMusicologo(opts = {}) {
     }
   }
 
-  function pintarResultado(res, anunciarSiAuto) {
+  const idFuente = (f) => (f ? f.tipo + ":" + (f.equipo || "") : "");
+
+  /** Cuñao solo cuenta datos de la canción si está viva (sonando y confirmada). */
+  function marcarViva(viva) {
+    const v = viva ? "1" : "0";
+    if (panel.dataset.cancionViva !== v) panel.dataset.cancionViva = v;
+  }
+
+  function confirmarSonando() {
+    confirmadaEn = Date.now();
+    fallosSeguidos = 0;
+    ticsAusente = 0;
+    marcarViva(true);
+  }
+
+  /** La canción en pantalla ya no suena: se quita con su vídeo y su letra. Queda en el Historial. */
+  function retirarCancion(texto) {
+    if (!ultimoResultado || !ultimoResultado.ok || resultadoHistorico) return;
+    ultimoResultado = null;
+    ultimaClave = "";
+    fallosSeguidos = 0;
+    ticsAusente = 0;
+    marcarViva(false);
+    btnAnunciar.disabled = true;
+    btnVerVideo.disabled = true;
+    limpiarVideo();
+    limpiarLetra();
+    if (selHist) selHist.value = "";
+    boxRes.replaceChildren();
+    const av = document.createElement("div");
+    av.className = "mus-aviso";
+    av.textContent = texto || tx("Esa canción ya no suena. Escuchando para identificar la siguiente…", "That song is no longer playing. Listening for the next one…");
+    boxRes.append(av);
+    notificarEstadoFuente();
+  }
+
+  function falloDeEscucha(motivo) {
+    if (!ultimoResultado || !ultimoResultado.ok) return;
+    const v = vigenciaTrasFallo(motivo, fallosSeguidos);
+    fallosSeguidos = v.fallos;
+    if (v.retirar) retirarCancion();
+  }
+
+  /** Cada segundo: si la fuente se para, cambia o se queda en silencio, la canción se retira sin esperar a otra escucha. */
+  function vigilarVigencia() {
+    if (!vivo || !ultimoResultado || !ultimoResultado.ok || resultadoHistorico || (dj && dj.activo())) { ticsAusente = 0; return; }
+    const f = fuenteActual();
+    const deOido = String(ultimoResultado.metodo || "").startsWith("escucha");
+    const muda = deOido && !!f && f.running && !!f.wave && nivelRmsDesdeWave(f.wave) < 0.004;
+    ticsAusente = !f || idFuente(f) !== fuenteResultado || muda ? ticsAusente + 1 : 0;
+    if (ticsAusente >= TICS_AUSENTE) { retirarCancion(); return; }
+    if (deOido && !continuo && Date.now() - confirmadaEn > MS_VIGENCIA_SIN_CONTINUA) marcarViva(false);
+  }
+
+  function pintarResultado(res, anunciarSiAuto, { historial = false } = {}) {
+    resultadoHistorico = historial;
+    if (res && res.ok && !historial) { fuenteResultado = idFuente(fuenteActual()); confirmarSonando(); } else marcarViva(false);
     const claveAnterior = ultimoResultado && ultimoResultado.ok ? ultimoResultado.clave : "";
     ultimoResultado = res;
     boxRes.replaceChildren();
@@ -1487,6 +1554,16 @@ export function mostrarMusicologo(opts = {}) {
       }
     } else {
       for (let i = 0; i < barras.length; i++) barras[i].style.height = "3px";
+    }
+    if (fxNube && cara && cara.classList.contains("mus-nube-escuchando")) {
+      const ahora = performance.now();
+      const legible = sig && sig.running && sig.freq && sig.wave;
+      const obj = legible
+        ? bandasEspectro(sig.freq, { n: nivelesNube.length, sampleRate: (sig.tap && sig.tap.ctx && sig.tap.ctx.sampleRate) || 44100 })
+        : new Array(nivelesNube.length).fill(0);
+      nivelesNube = caidaBarras(nivelesNube, obj, nubeAntes ? Math.min(0.25, (ahora - nubeAntes) / 1000) : 0);
+      nubeAntes = ahora;
+      fxNube.querySelectorAll(".eqb").forEach((b, i) => { b.style.transform = "scaleY(" + Math.max(0.06, nivelesNube[i] || 0).toFixed(3) + ")"; });
     }
     rafId = requestAnimationFrame(bucleVisual);
   }
@@ -1594,6 +1671,10 @@ export function mostrarMusicologo(opts = {}) {
       estDespues = bridge.getWinampState();
       if (!estDespues || estDespues.state !== "play" || estDespues.cur !== est.cur) return { ok: false, motivo: "cambio", escuchando: true, mensaje: TE.reintento };
     }
+    // Canción en pantalla: el servidor comprueba primero si sigue sonando esa (sin gastar en buscar candidatos).
+    const actual = ultimoResultado && ultimoResultado.ok && !resultadoHistorico
+      ? { "x-musicologo-actual": encodeURIComponent(JSON.stringify({ titulo: ultimoResultado.titulo, artista: ultimoResultado.artista || "" })) }
+      : {};
     const contextoHeader = fuenteExterna
       ? String(fuenteExterna.titulo || fuenteExterna.etiqueta || "")
       : String(mix || "");
@@ -1601,7 +1682,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader) },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1668,10 +1749,14 @@ export function mostrarMusicologo(opts = {}) {
         reintentosManual = 0;
         const cambio = oido.clave !== ultimaClave;
         ultimaClave = oido.clave;
-        pintarResultado(oido, cambio);
+        if (ultimoResultado && ultimoResultado.ok && ultimoResultado.clave === oido.clave && !resultadoHistorico && boxRes.querySelector(".mus-titulo")) {
+          confirmarSonando();
+          setBadge(tx("Identificada", "Identified"), "ok");
+        } else pintarResultado(oido, cambio);
         if (cambio || !desdeContinuo) animoPendiente = "exito";
-        proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
+        proximaEscucha = Date.now() + MS_CONFIRMAR_EXTERNA;
       } else {
+        falloDeEscucha(oido.motivo);
         if (oido.motivo !== "silencio" && (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
           animoPendiente = "decepcion";
         }
@@ -1880,6 +1965,7 @@ export function mostrarMusicologo(opts = {}) {
       if (mix) indexarDetectada(est1, oido, "escucha");
       proximaEscucha = Date.now() + MS_ENTRE_ESCUCHAS_MIX;
     } else {
+      if (mix) falloDeEscucha(oido.motivo);
       // Decepción solo si aún no hay canción identificada (no tapar un acierto anterior en modo Continua).
       if (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura") animoPendiente = "decepcion";
       proximaEscucha = Date.now() + MS_REINTENTO;
@@ -1951,7 +2037,7 @@ export function mostrarMusicologo(opts = {}) {
     const h = selHist.value === "" ? null : historialSesion[i];
     if (!h) return;
     const res = h.res || { ok: true, titulo: h.titulo, artista: h.artista, fuente: h.fuente, clave: h.clave, duracion: h.duracion || 0, transcurrido: 0 };
-    pintarResultado({ ...res }, false);
+    pintarResultado({ ...res }, false, { historial: true });
     selHist.value = String(historialSesion.findIndex((x) => x.clave === h.clave));
   });
   pintarHistorial();
@@ -1998,6 +2084,7 @@ export function mostrarMusicologo(opts = {}) {
     const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
     const TFL = textosFuentes(lang);
     detenerGrafoExterno();
+    retirarCancion(tx("Cambiando de fuente…", "Switching source…"));
     ultimaFuenteId = "";
     ultimaClave = "";
     proximaEscucha = 0;
@@ -2107,6 +2194,7 @@ export function mostrarMusicologo(opts = {}) {
   };
   window.Win95Musicologo = apiMusicologo;
 
+  timerVigencia = setInterval(vigilarVigencia, 1000);
   timerContinuo = setInterval(() => {
     if (!vivo || !continuo || escuchandoAhora || !bridge) return;
     if (dj && dj.activo()) return; // Modo DJ pinchando: la escucha continua no pisa la sesión
@@ -2154,6 +2242,7 @@ export function mostrarMusicologo(opts = {}) {
     if (rafId) cancelAnimationFrame(rafId);
     if (timerEscucha) clearTimeout(timerEscucha);
     if (timerContinuo) clearInterval(timerContinuo);
+    if (timerVigencia) clearInterval(timerVigencia);
     if (timerImpSondeo) clearTimeout(timerImpSondeo);
     pararKaraoke();
     window.removeEventListener("message", alMensajeYt);

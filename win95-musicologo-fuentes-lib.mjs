@@ -253,6 +253,18 @@ export function estadoEcualizador(senal, lang) {
   return { estado: "sonando", texto: etq };
 }
 
+/**
+ * ¿Sigue valiendo la canción en pantalla tras una escucha que no la confirma?
+ * - «baja-confianza»: se oyó letra y no es la suya → suena otra cosa, se retira ya.
+ * - «silencio», «sesion» y «sin-captura»: no suena o no se puede comprobar → se retira ya.
+ * - Resto (tramo instrumental, fallo de red…): se tolera una vez y a la segunda seguida se retira.
+ */
+export function vigenciaTrasFallo(motivo, fallosPrevios = 0) {
+  const fallos = fallosPrevios + 1;
+  const directo = ["baja-confianza", "silencio", "sesion", "sin-captura"].includes(String(motivo || ""));
+  return { retirar: directo || fallos >= 2, fallos };
+}
+
 /** Detiene limpiamente todas las pistas de un MediaStream. */
 export function detenerStream(stream) {
   if (!stream || typeof stream.getTracks !== "function") return;
@@ -378,6 +390,10 @@ export function textosCunaoVacio(lang) {
     tituloAuto: t("Abrir El Musicólogo y escuchar Win95 / XpaceOS automáticamente", "Open The Musicologist and listen to Win95 / XpaceOS automatically"),
     tituloEquipo: t("Abrir El Musicólogo y capturar el audio de otra pestaña o del equipo", "Open The Musicologist and capture audio from another tab or your computer"),
     tituloMicrofono: t("Abrir El Musicólogo y escuchar por el micrófono de la sala", "Open The Musicologist and listen via the room microphone"),
+    sinReconocer: (etiqueta) => t(
+      `🎧 Escuchando ${etiqueta || "la fuente elegida"}… Aún no reconozco lo que suena. En cuanto lo sepa, te cuento su «¿Sabías que…?».`,
+      `🎧 Listening to ${etiqueta || "the selected source"}… I don't recognise what is playing yet. As soon as I do, I'll tell you its “Did you know…?”.`
+    ),
     esperandoSenal: (etiqueta) => t(
       `Esperando sonido en ${etiqueta || "la fuente elegida"}… En cuanto suene, lo identifico automáticamente.`,
       `Waiting for sound on ${etiqueta || "the selected source"}… As soon as audio starts, I will identify it automatically.`

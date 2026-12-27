@@ -151,6 +151,68 @@ export const CURIOSIDADES_CURADAS = [
       ], "¿Sabías que «In Your Eyes», de Peter Gabriel, suena en la famosa escena del radiocasete de «Say Anything…»? La canción es de 1986, del álbum «So», y cuenta con los coros de Youssou N'Dour."),
     ],
   },
+  // 27-dic-2026: canciones de la demo «Cuñao · Música de los 80», contrastadas con Wikipedia (Grok situaba el vídeo de «Don't You»
+  // en el instituto de la película y el de «The Power of Love» en el Café 80's). Los títulos comunes solo valen con su artista.
+  {
+    claves: ["simple minds--don t you forget about me", "don t you forget about me"],
+    artista: "simple minds", titulo: "don t you forget about me",
+    datos: [
+      dato("sm-1", "grupo", "¿Sabías que Simple Minds no quería grabar «Don't You»?", [
+        ["¿SABÍAS QUE…?", "Simple Minds rechazó al principio «Don't You (Forget About Me)»: solo querían grabar canciones suyas."],
+        ["EL VIDEOCLIP", "Lo dirigió Daniel Kleinman y se rodó dentro de Knebworth House, una mansión inglesa."],
+        ["LA CANCIÓN", "La escribieron Keith Forsey y Steve Schiff para la película «The Breakfast Club», de 1985."],
+        ["DATO DE CUÑAO", "Antes dijeron que no Bryan Ferry y Billy Idol. ¡Y fue número 1 en Estados Unidos en mayo de 1985!"],
+      ], "¿Sabías que Simple Minds no quería grabar «Don't You (Forget About Me)»? La escribieron Keith Forsey y Steve Schiff para «The Breakfast Club». Antes la rechazaron Bryan Ferry y Billy Idol, y acabó siendo número 1 en Estados Unidos en 1985."),
+    ],
+  },
+  {
+    claves: ["huey lewis and the news--the power of love", "huey lewis--the power of love"],
+    artista: "huey lewis", titulo: "the power of love",
+    datos: [
+      dato("hl-1", "grupo", "¿Sabías que Huey Lewis sale en «Regreso al futuro»?", [
+        ["¿SABÍAS QUE…?", "Huey Lewis aparece en «Regreso al futuro»: es el juez que le dice a la banda de Marty que toca demasiado alto."],
+        ["EL VIDEOCLIP", "El grupo toca en un club y aparece Doc Brown, Christopher Lloyd, con su DeLorean."],
+        ["LA CANCIÓN", "Lewis no quería escribir un tema llamado «Back to the Future», y Zemeckis le dejó hacer la canción que quisiera."],
+        ["DATO DE CUÑAO", "Lo gracioso es que Marty estaba tocando «The Power of Love»: ¡Huey Lewis rechaza su propia canción!"],
+      ], "¿Sabías que Huey Lewis sale en «Regreso al futuro»? Es el juez que echa a la banda de Marty por tocar demasiado alto, ¡y estaban tocando su propia canción, «The Power of Love»! Fue el primer número 1 del grupo en Estados Unidos."),
+    ],
+  },
+  {
+    claves: ["spandau ballet--true"],
+    artista: "spandau ballet", titulo: "true",
+    datos: [
+      dato("sb-1", "letra", "¿Sabías que «True» es una declaración de amor en clave?", [
+        ["¿SABÍAS QUE…?", "Gary Kemp escribió «True» por lo que sentía por Clare Grogan, la cantante de Altered Images."],
+        ["LA LETRA", "Buscó frases en «Lolita», de Nabokov, el libro que ella le había regalado por su cumpleaños."],
+        ["EL GUIÑO", "Lo de escuchar a Marvin toda la noche va por Marvin Gaye, a quien Kemp oía mucho entonces."],
+        ["DATO DE CUÑAO", "Muy inglesa, sí, pero se grabó en las Bahamas. Y fue número 1 en el Reino Unido en 1983."],
+      ], "¿Sabías que «True», de Spandau Ballet, es una declaración de amor? Gary Kemp la escribió por Clare Grogan, la cantante de Altered Images, con frases sacadas de «Lolita», el libro que ella le regaló. Se grabó en las Bahamas y fue número 1 en el Reino Unido en 1983."),
+    ],
+  },
+  {
+    claves: ["yello--oh yeah"],
+    artista: "yello", titulo: "oh yeah",
+    datos: [
+      dato("ye-1", "letra", "¿Sabías que «Oh Yeah» casi no tiene letra a propósito?", [
+        ["¿SABÍAS QUE…?", "Dieter Meier llevó letra para «Oh Yeah», pero Boris Blank le dijo que era demasiado complicada."],
+        ["LA LETRA", "Meier protestó por tener que repetir «Oh yeah» todo el rato, y al final añadieron lo de la luna y el sol."],
+        ["LA PELÍCULA", "Se hizo famosa en 1986 con «Todo en un día», la película de Ferris Bueller."],
+        ["DATO DE CUÑAO", "¿Te suena de «Los Simpson»? ¡Claro! Es la música de Duffman."],
+      ], "¿Sabías que «Oh Yeah», de Yello, casi no tiene letra a propósito? A Boris Blank le pareció complicada la que traía Dieter Meier. Se hizo famosa en 1986 con la película de Ferris Bueller, y es la música de Duffman en «Los Simpson»."),
+    ],
+  },
+  {
+    claves: ["kenny loggins--footloose", "footloose"],
+    artista: "kenny loggins", titulo: "footloose",
+    datos: [
+      dato("kl-1", "videoclip", "¿Sabías que Kevin Bacon no bailaba «Footloose» en el almacén?", [
+        ["¿SABÍAS QUE…?", "El videoclip de «Footloose» usa el baile de Kevin Bacon en el almacén, pero en la película esa escena lleva otra canción."],
+        ["LAS LISTAS", "Pasó tres semanas en el número 1 de Estados Unidos en la primavera de 1984."],
+        ["EL CANTANTE", "Fue el único número 1 de Kenny Loggins en la lista Billboard Hot 100."],
+        ["DATO DE CUÑAO", "Desde 2018 la conserva la Biblioteca del Congreso de Estados Unidos por su importancia cultural."],
+      ], "¿Sabías que en el videoclip de «Footloose» sale el baile de Kevin Bacon en el almacén, pero en la película esa escena lleva otra canción? Fue número 1 en Estados Unidos tres semanas en 1984, el único de Kenny Loggins."),
+    ],
+  },
 ];
 
 function coincide(entrada, titulo, artista) {

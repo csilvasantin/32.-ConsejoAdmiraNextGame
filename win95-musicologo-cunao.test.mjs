@@ -430,3 +430,12 @@ test("navegador: captura de verificación", async (t) => {
   await page.waitForTimeout(600);
   await page.screenshot({ path: process.env.CUNAO_CAPTURA });
 });
+
+test("cunao: canciones de la demo de los 80 con dato verificado; un título común exige su artista (27-12-2026)", () => {
+  for (const [t, a] of [["Don't You (Forget About Me)", "Simple Minds"], ["The Power of Love", "Huey Lewis and the News"], ["True", "Spandau Ballet"], ["Oh Yeah", "Yello"], ["Footloose", "Kenny Loggins"]]) {
+    const d = curiosidadesCuradas(t, a);
+    assert.ok(d.length && estructuraValida(d[0]), t);
+  }
+  assert.equal(curiosidadesCuradas("The Power of Love", "Frankie Goes to Hollywood").length, 0);
+  assert.equal(curiosidadesCuradas("True", "Avril Lavigne").length, 0);
+});

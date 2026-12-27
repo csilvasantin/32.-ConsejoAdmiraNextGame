@@ -10,6 +10,7 @@ export const DEMO_CUNAO = Object.freeze({
   stockId: '1798392764409-4aifdo',
   url: 'https://api.admira.store/stock/asset/1798392764409-4aifdo',
   titulo: 'Iconic 80s Teen Movie Soundtracks with Videos',
+  inicio: 32, // «Don't You» empieza sin letra: desde aquí hay voz y Cuñao la reconoce en la primera escucha
 });
 
 /** Espera a que «lee» devuelva algo. null si no llega a tiempo. */

@@ -4414,7 +4414,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
-<script src="/windows95/apps/mediaplayer.js?v=20261227-eq2"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20261227-eq3"></script>
 <script>
 (function(){
 'use strict';
@@ -16295,7 +16295,7 @@ function openPalacioPrensa4D(){
 function openDemoCunao(){
   var L=window.Win95DemoCunao; if(!L) return;
   L.lanzarDemoCunao({
-    reproducir:function(v){ return mpPlayStock(v.stockId,{titulo:v.titulo,url:v.url}); },
+    reproducir:function(v){ return mpPlayStock(v.stockId,{titulo:v.titulo,url:v.url,inicio:v.inicio}); },
     abrirMusicologo:function(){ asMostrar('musicologo'); },
     ventana:qs, snap:win95SnapCtl,
     mus:function(){ return window.Win95Musicologo; },
@@ -23144,7 +23144,7 @@ window.__win95WM={
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
   import * as Win95Demos from '/win95-demos-lib.mjs?v=20261227-cunao';
-  import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-1';
+  import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-2';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;

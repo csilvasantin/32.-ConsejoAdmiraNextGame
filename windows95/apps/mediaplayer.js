@@ -1054,6 +1054,7 @@ function mpPlayLocal(rec){
     return;
   }
   mpLoadVideo(rec.url,{card:rec.cargando||'Abriendo archivo local…',onReady:function(){
+    if(rec.inicio){ try{ mpVid().currentTime=rec.inicio; }catch(e){} rec.inicio=0; }
     mpTitle((rec.titulo||'Archivo local')+' · '+et);
     mpStatus((rec.titulo||'Archivo local')+' · '+et+(rec.stock?' · id '+rec.id:''));
     mpUpdatePos();
@@ -1085,7 +1086,7 @@ function mpPlayStock(id,info){
   info=info||{};
   mpRevokeLocal();
   var url=/^https:\/\/(api|stock)\.admira\.store\//.test(info.url||'')?info.url:MP_STOCK+id+'/asset.mp4';
-  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:url,tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
+  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:url,inicio:Number(info.inicio)||0,tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
   MP.local=rec;
   if(!MP.open) openMedia(false); else focusWin(qs('#mpw'));
   if(PL.state==='play') pause();

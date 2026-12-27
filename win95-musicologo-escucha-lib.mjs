@@ -234,7 +234,7 @@ export function siguienteConsulta(hechas) {
  * Una frase suelta está en muchas canciones: «there's no turning back» se dio por la de Sarah Blasko sonando «Young Hearts».
  * Con menos de estas palabras distintas el acierto es provisional: lo confirma otra escucha con más letra.
  */
-export const MIN_PALABRAS_SEGURAS = 8;
+export const MIN_PALABRAS_SEGURAS = 12;
 export function palabrasDistintas(texto) {
   return new Set(palabrasLetra(texto)).size;
 }
@@ -244,8 +244,8 @@ export function claveTitulo(t) {
 }
 
 /**
- * ¿Basta esta escucha para nombrar la canción? Sí con letra de sobra (8 palabras distintas, 3 de ellas con contenido: «I'm so crazy
- * when I'm waiting for you» se dio por una de Seal) o con un estribillo corto si dos modelos apuestan antes que nada por la misma.
+ * ¿Basta esta escucha para nombrar la canción? Sí con letra de sobra (12 palabras distintas, 3 de ellas con contenido: con 8,
+ * «I've never felt this way before» se dio por una de Duke Ellington sonando «The Time of My Life») o con un estribillo corto si dos modelos apuestan antes que nada por la misma.
  */
 export function aciertoSeguro(transcripcion, titulo, primeras = []) {
   const pal = new Set(palabrasLetra(transcripcion));

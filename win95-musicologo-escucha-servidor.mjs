@@ -43,7 +43,9 @@ async function huellaAudd(bytes, token, f) {
   const r = await f("https://api.audd.io/", { method: "POST", body: form, signal: AbortSignal.timeout(9000) });
   const d = await r.json();
   if (d && d.status === "success" && d.result && d.result.title) return { titulo: d.result.title, artista: d.result.artist || "" };
-  return null;
+  if (d && d.status === "success") return null; // la oyó y no la conoce
+  const e = (d && d.error) || {};
+  throw Object.assign(new Error("audd"), { codigo: String(e.error_code || r.status), detalle: String(e.error_message || "").replace(/[A-Za-z0-9_-]{20,}/g, "…").slice(0, 120) });
 }
 
 export async function transcribir(env, bytes) {
@@ -156,8 +158,8 @@ export async function identificarPorEscucha(p) {
       const h = await huellaAudd(bytes, env.AUDD_API_TOKEN, f);
       pasos.push("huella:" + (h ? "ok" : "no"));
       return h && !esNombreDelMix(h.titulo, contexto) ? { ok: true, fuente: "huella", titulo: h.titulo, artista: h.artista, confianza: 0.95, pasos } : null;
-    } catch {
-      pasos.push("huella:error");
+    } catch (e) {
+      pasos.push("huella:error" + (e && e.codigo ? "-" + e.codigo + " " + e.detalle : ""));
       return null;
     }
   })();

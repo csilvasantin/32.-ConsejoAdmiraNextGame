@@ -32,7 +32,7 @@ import {
   textosEscucha,
   MS_FRAGMENTO,
   SR_ESCUCHA,
-} from "./win95-musicologo-escucha-lib.mjs?v=20261227-b3";
+} from "./win95-musicologo-escucha-lib.mjs?v=20261227-b4";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import {
   nuevoEstadoSync,

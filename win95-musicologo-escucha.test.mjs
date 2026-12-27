@@ -195,7 +195,7 @@ test("recopilatorio en Media Player: las canciones cercanas del capítulo se com
 });
 
 test("servidor: vale la primera candidata verificada, sin esperar al modelo lento (27-12-2026)", async () => {
-  const env = { AI: { run: async () => ({ text: "I'll stop the world and melt with you" }) }, XAI_API_KEY: "x" };
+  const env = { AI: { run: async () => ({ text: MELT.replace(/\n/g, " ").split(" ").slice(0, 30).join(" ") }) }, XAI_API_KEY: "x" };
   const cand = (c) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ candidatos: c }) } }] }));
   let lento = 0;
   const f = async (url, init) => {
@@ -237,6 +237,7 @@ test("acierto seguro: letra con contenido, o estribillo corto con dos modelos de
   const { aciertoSeguro } = await import("./win95-musicologo-escucha-lib.mjs");
   assert.equal(aciertoSeguro("I'm so crazy when I'm waiting for you", "Waiting for You", ["waiting for you"]), false);
   assert.equal(aciertoSeguro("There's no turning back there's no turning back", "No Turning Back", ["no turning back", "no turning back"]), false);
+  assert.equal(aciertoSeguro("I've never felt this way before, this time I swear", "I Never Felt This Way Before", ["i never felt this way before"]), false);
   const dont = "Don't, don't, don't you forget about me";
   assert.equal(aciertoSeguro(dont, "Don't You (Forget About Me)", ["do not you"]), false);
   assert.equal(aciertoSeguro(dont, "Don't You (Forget About Me)", ["do not you", "do not you"]), true);
@@ -258,4 +259,11 @@ test("huella acústica: solo si se pide, con tope diario, y reconoce sin letra (
   const tope = await oye(true);
   assert.deepEqual([tope.ok, audd], [false, 2]);
   assert.ok(tope.pasos.includes("huella:tope-diario"));
+});
+
+test("huella acústica: un error de AudD se distingue de «no la conozco» (27-12-2026)", async () => {
+  const env = { AUDD_API_TOKEN: "t", CHAT_KV: { get: async () => null, put: async () => {} }, AI: { run: async () => ({ text: "" }) } };
+  const con = async (cuerpo) => (await identificarPorEscucha({ env, bytes: new Uint8Array(50), fetchImpl: async (u) => new Response(String(u).includes("audd.io") ? JSON.stringify(cuerpo) : "[]") })).pasos;
+  assert.ok((await con({ status: "error", error: { error_code: 900, error_message: "wrong token abcdefabcdefabcdefabcdefabcdef12" } })).includes("huella:error-900 wrong token …"));
+  assert.ok((await con({ status: "success", result: null })).includes("huella:no"));
 });

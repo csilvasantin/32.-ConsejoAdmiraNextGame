@@ -79,6 +79,7 @@ const MS_REINTENTO = 8000;
 const MS_ESCUCHA_CONFIRMAR = 8000; // con canción en pantalla solo hay que comprobar si sigue: basta un tramo más corto
 const MS_CONFIRMAR_EXTERNA = 6000; // por micro/pestaña la canción puede cambiar en cualquier momento
 const MS_MAX_BUSQUEDA = 90000;     // una búsqueda seguida; al acabar empieza otra enseguida
+const MS_VALE_HUELLA = 60000;
 const TICS_AUSENTE = 4;             // segundos seguidos sin sonar para retirar la canción
 const MS_VIGENCIA_SIN_CONTINUA = 60000;
 void MS_FRAGMENTO;
@@ -458,6 +459,7 @@ export function mostrarMusicologo(opts = {}) {
   let resultadoHistorico = false; // elegida a mano en el Historial: se consulta, no está sonando
   let fuenteResultado = "";       // fuente en la que se identificó
   let confirmadaEn = 0;
+  let huellaEn = 0;
   let fallosSeguidos = 0;
   let ticsAusente = 0;
   let rafId = 0;
@@ -1465,6 +1467,8 @@ export function mostrarMusicologo(opts = {}) {
 
   function falloDeEscucha(motivo) {
     if (!ultimoResultado || !ultimoResultado.ok) return;
+    // Reconocida por huella hace poco: un tramo sin voz no la pone en duda (ni gasta otra huella).
+    if (ultimoResultado.metodo === "escucha-huella" && Date.now() - huellaEn < MS_VALE_HUELLA && /^(sin-letra|sin-consulta|provisional|red|error)/.test(String(motivo || ""))) return;
     const v = vigenciaTrasFallo(motivo, fallosSeguidos);
     fallosSeguidos = v.fallos;
     if (v.retirar) retirarCancion();
@@ -1711,7 +1715,7 @@ export function mostrarMusicologo(opts = {}) {
   }
 
   /** Envía lo grabado al servidor y devuelve su respuesta ya normalizada. */
-  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "" }) {
+  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "", huella = false }) {
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
     if (!vivo) return { ok: false, motivo: "cerrado" };
@@ -1744,7 +1748,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(huella ? { "x-musicologo-huella": "1" } : {}), ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1856,8 +1860,10 @@ export function mostrarMusicologo(opts = {}) {
         }
         hechas++;
         enVuelo++;
+        // La huella acústica se paga por consulta: a los 6 y 14 s y luego una de cada seis.
+        const huella = hechas === 1 || hechas === 3 || hechas % 6 === 3;
         const pideCaps = ahora.src ? capitulosDeRecopilatorio({ track: { src: ahora.src }, elapsed: ahora.posicion }) : null;
-        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
+        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, huella, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
           enVuelo--;
           if (final) return;
           if (r.letra && r.motivo !== "sin-letra") oidos.push(r.letra);
@@ -1920,6 +1926,7 @@ export function mostrarMusicologo(opts = {}) {
       if (oido.motivo === "cambio") { proximaEscucha = 0; return; } // otra fuente, parada o DJ: no hay nada que contar
       if (oido.ok && oido.titulo) {
         reintentosManual = 0;
+        if (oido.metodo === "escucha-huella") huellaEn = Date.now();
         const cambio = oido.clave !== ultimaClave;
         ultimaClave = oido.clave;
         if (ultimoResultado && ultimoResultado.ok && ultimoResultado.clave === oido.clave && !resultadoHistorico && boxRes.querySelector(".mus-titulo")) {

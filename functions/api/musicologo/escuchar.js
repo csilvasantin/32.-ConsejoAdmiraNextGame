@@ -71,7 +71,7 @@ export async function onRequestPost({ request, env }) {
       .map((x) => ({ titulo: x.titulo.trim().slice(0, 160), artista: String(x.artista || "").trim().slice(0, 160) }));
   } catch { /* sin capítulos */ }
   try {
-    const r = await identificarPorEscucha({ env, bytes, contexto, actual, cercanas, antes });
+    const r = await identificarPorEscucha({ env, bytes, contexto, actual, cercanas, antes, huella: request.headers.get("x-musicologo-huella") === "1" });
     return json(r);
   } catch {
     return json({ ok: false, motivo: "error", escuchando: true });

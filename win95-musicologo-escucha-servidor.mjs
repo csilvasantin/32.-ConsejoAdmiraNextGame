@@ -22,6 +22,20 @@ function aBase64(bytes) {
   return btoa(bin);
 }
 
+/** AudD cobra por consulta: tope diario (AUDD_MAX_DIA, 100 por defecto). Sin almacén para contar no se gasta. */
+export const HUELLAS_POR_DIA = 100;
+export async function cupoHuella(env, ahora = new Date()) {
+  const kv = env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV;
+  if (!kv) return false;
+  const n = Number(env.AUDD_MAX_DIA);
+  const max = env.AUDD_MAX_DIA != null && Number.isFinite(n) ? n : HUELLAS_POR_DIA;
+  const clave = "musicologo:huella:" + ahora.toISOString().slice(0, 10);
+  const usadas = Number(await kv.get(clave)) || 0;
+  if (usadas >= max) return false;
+  await kv.put(clave, String(usadas + 1), { expirationTtl: 60 * 60 * 24 * 3 });
+  return true;
+}
+
 async function huellaAudd(bytes, token, f) {
   const form = new FormData();
   form.append("api_token", token);
@@ -130,20 +144,35 @@ export async function conLetras(c, f, buscarHomonimas = true) {
 /**
  * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, cercanas?: { titulo, artista }[], fetchImpl?: typeof fetch }} p
  */
-export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], antes = "", fetchImpl }) {
+export async function identificarPorEscucha(p) {
+  const { env, bytes, contexto = "", huella = true, fetchImpl } = p;
   const f = fetchImpl || fetch;
   const pasos = [];
-  const t0 = Date.now();
-  const seg = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
-  if (env.AUDD_API_TOKEN) {
+  const letra = porLetra({ ...p, f, pasos });
+  if (!huella || !env.AUDD_API_TOKEN) return letra;
+  const porHuella = (async () => {
     try {
+      if (!(await cupoHuella(env))) { pasos.push("huella:tope-diario"); return null; }
       const h = await huellaAudd(bytes, env.AUDD_API_TOKEN, f);
       pasos.push("huella:" + (h ? "ok" : "no"));
-      if (h && !esNombreDelMix(h.titulo, contexto)) return { ok: true, fuente: "huella", titulo: h.titulo, artista: h.artista, confianza: 0.95, pasos };
+      return h && !esNombreDelMix(h.titulo, contexto) ? { ok: true, fuente: "huella", titulo: h.titulo, artista: h.artista, confianza: 0.95, pasos } : null;
     } catch {
       pasos.push("huella:error");
+      return null;
     }
-  }
+  })();
+  // A la vez que la letra: vale lo primero que acierte con seguridad.
+  const nunca = new Promise(() => {});
+  return Promise.race([
+    porHuella.then((h) => h || nunca),
+    letra.then((l) => (l.ok && !l.provisional ? l : nunca)),
+    Promise.all([porHuella, letra]).then(([h, l]) => h || l),
+  ]);
+}
+
+async function porLetra({ env, bytes, contexto = "", actual = null, cercanas = [], antes = "", f, pasos }) {
+  const t0 = Date.now();
+  const seg = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   if (!env.AI) return { ok: false, motivo: "sin-proveedor", pasos };
   let transcripcion = "";
   try {

@@ -242,3 +242,20 @@ test("acierto seguro: letra con contenido, o estribillo corto con dos modelos de
   assert.equal(aciertoSeguro(dont, "Don't You (Forget About Me)", ["do not you", "do not you"]), true);
   assert.equal(aciertoSeguro("You don't need money, don't take fame, don't need no credit card to ride this train", "The Power of Love"), true);
 });
+
+test("huella acústica: solo si se pide, con tope diario, y reconoce sin letra (27-12-2026)", async () => {
+  let audd = 0;
+  const m = new Map();
+  const env = { AUDD_API_TOKEN: "t", AUDD_MAX_DIA: "2", CHAT_KV: { get: async (k) => m.get(k) || null, put: async (k, v) => { m.set(k, v); } }, AI: { run: async () => ({ text: "" }) } };
+  const f = async (u) => {
+    if (String(u).includes("audd.io")) { audd++; return new Response(JSON.stringify({ status: "success", result: { title: "Oh Yeah", artist: "Yello" } })); }
+    return new Response("[]");
+  };
+  const oye = (huella) => identificarPorEscucha({ env, bytes: new Uint8Array(50), huella, fetchImpl: f });
+  assert.equal((await oye(false)).ok, false);
+  assert.equal(audd, 0);
+  assert.deepEqual([(await oye(true)).titulo, (await oye(true)).fuente], ["Oh Yeah", "huella"]);
+  const tope = await oye(true);
+  assert.deepEqual([tope.ok, audd], [false, 2]);
+  assert.ok(tope.pasos.includes("huella:tope-diario"));
+});

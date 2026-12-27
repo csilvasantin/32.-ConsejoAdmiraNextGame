@@ -232,3 +232,13 @@ test("servidor: una frase suelta solo da un acierto provisional (27-12-2026)", a
   const larga = await oye("There's no turning back now I walk away and leave the river far behind");
   assert.deepEqual([larga.ok, larga.provisional], [true, false]);
 });
+
+test("acierto seguro: letra con contenido, o estribillo corto con dos modelos de acuerdo (27-12-2026)", async () => {
+  const { aciertoSeguro } = await import("./win95-musicologo-escucha-lib.mjs");
+  assert.equal(aciertoSeguro("I'm so crazy when I'm waiting for you", "Waiting for You", ["waiting for you"]), false);
+  assert.equal(aciertoSeguro("There's no turning back there's no turning back", "No Turning Back", ["no turning back", "no turning back"]), false);
+  const dont = "Don't, don't, don't you forget about me";
+  assert.equal(aciertoSeguro(dont, "Don't You (Forget About Me)", ["do not you"]), false);
+  assert.equal(aciertoSeguro(dont, "Don't You (Forget About Me)", ["do not you", "do not you"]), true);
+  assert.equal(aciertoSeguro("You don't need money, don't take fame, don't need no credit card to ride this train", "The Power of Love"), true);
+});

@@ -23,13 +23,16 @@ import {
   rmsMuestras,
   claveCancion,
   siguienteConsulta,
+  elegirCandidato,
+  palabrasDistintas,
+  aciertoSeguro,
   SEG_VENTANA_BUSQUEDA,
   MAX_CONSULTAS_A_LA_VEZ,
   palabrasLetra,
   textosEscucha,
   MS_FRAGMENTO,
   SR_ESCUCHA,
-} from "./win95-musicologo-escucha-lib.mjs?v=20261227-b1";
+} from "./win95-musicologo-escucha-lib.mjs?v=20261227-b3";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import {
   nuevoEstadoSync,
@@ -1684,6 +1687,27 @@ export function mostrarMusicologo(opts = {}) {
     return consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang });
   }
 
+  /** Comprueba en el navegador las letras que el servidor no pudo consultar; mismo criterio que el servidor. */
+  async function verificarAqui(d) {
+    const pedir = async (params) => {
+      try {
+        const r = await fetch("https://lrclib.net/api/search?" + new URLSearchParams(params), { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5000) });
+        const l = r.ok ? await r.json() : [];
+        return Array.isArray(l) ? l.filter((x) => x && x.plainLyrics) : [];
+      } catch { return []; }
+    };
+    const con = await Promise.all(d.porVerificar.slice(0, 8).map(async (c, i) => {
+      const l = await pedir({ track_name: c.titulo, artist_name: c.artista || "" });
+      if (l.length) return [{ titulo: c.titulo, artista: c.artista, letras: l.slice(0, 3).map((x) => x.plainLyrics) }];
+      return i < 3 ? (await pedir({ track_name: c.titulo })).slice(0, 12).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics], homonima: true })) : [];
+    }));
+    const directas = con.flat().filter((c) => !c.homonima);
+    const directa = elegirCandidato(d.oido, directas);
+    const e = directa || elegirCandidato(d.oido, con.flat());
+    if (!e) return null;
+    return { ok: true, fuente: "letra", titulo: e.titulo, artista: e.artista, letra: d.letra, palabras: palabrasDistintas(d.oido), provisional: !directa || !aciertoSeguro(d.oido, e.titulo, d.primeras || []) };
+  }
+
   /** Envía lo grabado al servidor y devuelve su respuesta ya normalizada. */
   async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "" }) {
     const TE = textosEscucha(lang);
@@ -1723,8 +1747,9 @@ export function mostrarMusicologo(opts = {}) {
         signal: AbortSignal.timeout(45000),
       });
       if (r.status === 401) return { ok: false, motivo: "sesion", mensaje: TE.sesion };
-      const d = await r.json().catch(() => null);
+      let d = await r.json().catch(() => null);
       if (!d) return { ok: false, motivo: "error", escuchando: true, mensaje: TE.reintento };
+      if (!d.ok && Array.isArray(d.porVerificar) && d.oido) d = (await verificarAqui(d)) || d;
       if (!d.ok) return { ...d, mensaje: d.motivo === "sin-proveedor" ? TE.sinCaptura : TE.reintento };
       // Con una frase suelta no se cambia de canción: queda en duda hasta oír más letra.
       const mismaCancion = !!ultimoResultado && ultimoResultado.ok && ultimoResultado.clave === claveCancion(d.titulo, d.artista);

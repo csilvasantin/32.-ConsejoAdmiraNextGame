@@ -7,7 +7,7 @@
  *  - lrclib.net (público): letra real de cada candidato; solo se acepta si contiene lo oído.
  * Sin confianza suficiente responde { ok:false, escuchando:true } y el cliente reintenta.
  */
-import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra, palabrasDistintas, MIN_PALABRAS_SEGURAS,
+import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra, palabrasDistintas, claveTitulo, aciertoSeguro,
 } from "./win95-musicologo-escucha-lib.mjs";
 
 export const MODELO_WHISPER = "@cf/openai/whisper-large-v3-turbo";
@@ -97,7 +97,7 @@ async function lrclib(f, params) {
       }
       if (intento || (r.status !== 429 && r.status < 500)) return null;
       const pide = Number(r.headers && r.headers.get && r.headers.get("retry-after")) || 1;
-      await new Promise((ok) => setTimeout(ok, Math.min(1.5, Math.max(0.6, pide)) * 1000));
+      await new Promise((ok) => setTimeout(ok, Math.min(0.6, Math.max(0.3, pide)) * 1000));
     } catch {
       return null;
     }
@@ -179,10 +179,7 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   let deGrok = 0, deLrclib = 0, elegido = null, reserva = null;
   const palabras = palabrasDistintas(transcripcion);
   const primeras = []; // la apuesta principal de cada modelo
-  const claveTitulo = (t) => palabrasLetra(String(t || "").replace(/\(.*?\)|\[.*?\]/g, "")).join(" ") || palabrasLetra(t).join(" ");
-  // Con letra de sobra basta la verificación; con un estribillo corto hacen falta dos modelos que apuesten por la misma.
-  const seguro = (e) => palabras >= MIN_PALABRAS_SEGURAS
-    || (palabras >= 6 && primeras.filter((t) => t === claveTitulo(e.titulo)).length >= 2);
+  const seguro = (e) => aciertoSeguro(transcripcion, e.titulo, primeras);
   let debil = null;
   const verificar = (lista) => {
     const e = elegirCandidato(transcripcion, lista.filter((c) => !esNombreDelMix(c.titulo, contexto)));
@@ -239,7 +236,10 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   // Qué se propuso y con cuántas letras se comparó: sin esto no se sabe por qué se descarta una canción bien oída.
   if (!elegido) for (const c of conTexto) pasos.push("descartada:" + c.titulo.slice(0, 60) + "/" + c.artista.slice(0, 40) + "=" + (c.letras.length || (c.homonimas ? "t" + c.homonimas.length : 0)));
   // «sin-consulta» se tolera una vez en el cliente (vigenciaTrasFallo); «baja-confianza» retira la canción al momento.
-  if (!elegido) return { ok: false, motivo: sinConsulta ? "sin-consulta" : "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
+  // Letras que lrclib no quiso servir a Cloudflare (límite por IP compartida): las comprueba el navegador, con su propio cupo.
+  const porVerificar = [...(sinConsulta && actual && actual.titulo ? [actual] : []), ...conTexto.filter((c) => c.sinConsulta)]
+    .slice(0, 8).map((c) => ({ titulo: c.titulo, artista: c.artista || "" }));
+  if (!elegido) return { ok: false, motivo: sinConsulta ? "sin-consulta" : "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), ...(porVerificar.length ? { porVerificar, primeras, oido: transcripcion.slice(0, 600) } : {}), pasos };
   return {
     ok: true,
     fuente: "letra",

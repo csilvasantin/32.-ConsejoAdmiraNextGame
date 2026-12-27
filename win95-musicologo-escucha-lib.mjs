@@ -239,6 +239,21 @@ export function palabrasDistintas(texto) {
   return new Set(palabrasLetra(texto)).size;
 }
 
+export function claveTitulo(t) {
+  return palabrasLetra(String(t || "").replace(/\(.*?\)|\[.*?\]/g, "")).join(" ") || palabrasLetra(t).join(" ");
+}
+
+/**
+ * ¿Basta esta escucha para nombrar la canción? Sí con letra de sobra (8 palabras distintas, 4 de ellas con contenido: «I'm so crazy
+ * when I'm waiting for you» se dio por una de Seal) o con un estribillo corto si dos modelos apuestan antes que nada por la misma.
+ */
+export function aciertoSeguro(transcripcion, titulo, primeras = []) {
+  const pal = new Set(palabrasLetra(transcripcion));
+  const contenido = [...pal].filter((p) => !PALABRAS_VACIAS.has(p)).length;
+  if (pal.size >= MIN_PALABRAS_SEGURAS && contenido >= 4) return true;
+  return pal.size >= 6 && primeras.filter((t) => t === claveTitulo(titulo)).length >= 2;
+}
+
 /** «12 s», «1 min 05 s». */
 export function textoSegundos(seg) {
   const s = Math.max(0, Math.floor(Number(seg) || 0));

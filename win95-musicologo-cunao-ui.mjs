@@ -20,7 +20,7 @@
 import {
   DURACION_CUNAO, TRAMOS_CUNAO, escenaEn, formatearReloj, curiosidadesCuradas, elegirCurada, curiosidadGenerica,
 } from "./win95-musicologo-cunao-lib.mjs";
-import { textoSegundos } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b1";
+import { textoSegundos } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b3";
 import { elegirVozMasculina, esVozFemenina } from "./win95-musicologo-lib.mjs";
 import {
   textosCunaoVacio, MODOS_FUENTE, etiquetaModo, bandasEspectro, caidaBarras, estadoEcualizador, textoFuente,

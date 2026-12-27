@@ -1,5 +1,5 @@
 /** Huella acústica propia en el navegador: descarga el índice una vez y compara aquí; el audio no sale del equipo. */
-import { abrirIndice, buscarHuella, SR_HUELLA } from "./win95-musicologo-huella-lib.mjs?v=20261227-h1";
+import { abrirIndice, buscarHuella, SR_HUELLA } from "./win95-musicologo-huella-lib.mjs?v=20261227-h2";
 import { submuestrear } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b4";
 
 export const HUELLA_VERSION = "20261227-1";
@@ -21,6 +21,8 @@ export function prepararHuella() {
   }
   return promesa;
 }
+
+export const huellaLista = () => !!indice;
 
 /** Compara los últimos `segundos` de lo grabado. Null si el índice aún no está o no hay coincidencia. */
 export function reconocerHuella(g, segundos = 8) {

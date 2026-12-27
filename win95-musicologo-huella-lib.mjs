@@ -161,16 +161,17 @@ export function buscarHuella(pcm, idx) {
   const orden = [...mejorDe.values()].sort((x, y) => y.votos - x.votos);
   if (!orden.length) return null;
   // ¿En cuántos segundos y tonos distintos coincide? Un ruido repetido da votos, pero siempre en el mismo sitio.
+  let hasta = 0;
   const segs = new Set(), tonos = new Set(), picosQ = new Set();
   for (let i = 0; i < q.length; i += 2) {
     const k = q[i], t = q[i + 1];
     for (let j = primera(idx.claves, k); j < idx.claves.length && idx.claves[j] === k; j++) {
       const d = idx.tiempos[j] - t - orden[0].d;
-      if (d === 0 || d === 1) { segs.add(Math.floor(t / CUADROS_SEG)); tonos.add(k >>> 15); picosQ.add(t * 512 + (k >>> 13)); }
+      if (d === 0 || d === 1) { hasta = Math.max(hasta, t / CUADROS_SEG); segs.add(Math.floor(t / CUADROS_SEG)); tonos.add(k >>> 15); picosQ.add(t * 512 + (k >>> 13)); }
     }
   }
   const { d: _d, ...mejor } = orden[0];
-  return { ...mejor, siguiente: orden[1] ? orden[1].votos : 0, segundos: segs.size, tonos: tonos.size, puntos: picosQ.size, parejas: q.length / 2, dura: pcm.length / SR_HUELLA };
+  return { ...mejor, siguiente: orden[1] ? orden[1].votos : 0, segundos: segs.size, hasta, tonos: tonos.size, puntos: picosQ.size, parejas: q.length / 2, dura: pcm.length / SR_HUELLA };
 }
 
 /**

@@ -33,8 +33,8 @@ import {
   MS_FRAGMENTO,
   SR_ESCUCHA,
 } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b4";
-import { prepararHuella, reconocerHuella } from "./win95-musicologo-huella-cliente.mjs?v=20261227-h1";
-import { huellaSegura, huellaProbable, seguidorHuella } from "./win95-musicologo-huella-lib.mjs?v=20261227-h1";
+import { prepararHuella, reconocerHuella, huellaLista } from "./win95-musicologo-huella-cliente.mjs?v=20261227-h2";
+import { huellaSegura, huellaProbable, seguidorHuella } from "./win95-musicologo-huella-lib.mjs?v=20261227-h2";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import {
   nuevoEstadoSync,
@@ -1925,7 +1925,65 @@ export function mostrarMusicologo(opts = {}) {
     }
   }
 
+  /**
+   * Con una canción reconocida por huella: cada segundo se mira si sigue la misma o ya suena otra. Todo en este equipo.
+   * Devuelve la canción nueva, null si se ha perdido (se busca otra vez) o {motivo} si hay que parar.
+   */
+  async function vigilarPorHuella(fuente) {
+    const lang = bridge ? bridge.getLang() : "es";
+    const id = idFuente(fuente), clave = ultimoResultado.clave;
+    const rec = await abrirGrabador(fuente.tap);
+    if (!rec) return null;
+    const sigue = seguidorHuella();
+    let ultimaVez = Date.now(), segAntes = 2, segVisto = 0, avanzo = Date.now();
+    try {
+      for (;;) {
+        await new Promise((ok) => setTimeout(ok, 200));
+        const ahora = fuenteActual();
+        if (!vivo || !continuo || reEscucharPendiente || !ahora || idFuente(ahora) !== id || resultadoHistorico || (dj && dj.activo())
+          || !ultimoResultado || !ultimoResultado.ok || ultimoResultado.clave !== clave) return { motivo: "cambio" };
+        const seg = rec.segundos();
+        if (seg > segVisto) { segVisto = seg; avanzo = Date.now(); } else if (Date.now() - avanzo > 5000) return null;
+        if (seg - segAntes < 1) continue;
+        segAntes = seg;
+        const h = reconocerHuella(rec.ultimas(), 6);
+        if (h && huellaProbable(h) && claveCancion(h.titulo, h.artista) === clave) {
+          ultimaVez = Math.max(ultimaVez, Date.now() - Math.max(0, h.dura - h.hasta) * 1000);
+          huellaEn = Date.now();
+          if (h.dura - h.hasta < 3) confirmarSonando();
+          continue;
+        }
+        const otra = h ? sigue(h, seg - h.dura) : null;
+        if (otra) {
+          busqueda.desde = ultimaVez; // el cronómetro cuenta desde que dejó de sonar la anterior
+          return resultadoHuella(otra, { fuenteExterna: ahora, lang });
+        }
+        const perdida = Date.now() - ultimaVez;
+        if (perdida > 4000 && !busqueda.desde) { marcarViva(false); iniciarBusqueda(); busqueda.desde = ultimaVez; }
+        if (perdida > 7000) { huellaEn = 0; return null; }
+      }
+    } finally { rec.cerrar(); }
+  }
+
   async function escucharFuenteExterna(fuente, desdeContinuo) {
+    if (desdeContinuo && huellaLista() && ultimoResultado && ultimoResultado.ok && !resultadoHistorico && ultimoResultado.metodo === "escucha-huella" && panel.dataset.cancionViva === "1") {
+      escuchandoAhora = true;
+      let nueva = null;
+      try { nueva = await vigilarPorHuella(fuente); } finally { escuchandoAhora = false; }
+      if (!vivo) return;
+      if (nueva && nueva.ok) {
+        huellaEn = Date.now();
+        ultimaClave = nueva.clave;
+        pintarResultado(nueva, true);
+        mostrarAnimo("exito");
+      }
+      proximaEscucha = 0;
+      if (reEscucharPendiente) {
+        reEscucharPendiente = false;
+        setTimeout(() => { if (vivo && !escuchandoAhora) void escucharAhora(false); }, 40);
+      }
+      return;
+    }
     const lang = bridge ? bridge.getLang() : langPanel;
     const TE = textosEscucha(lang);
     const TFL = textosFuentes(lang);
@@ -1971,7 +2029,7 @@ export function mostrarMusicologo(opts = {}) {
           setBadge(tx("Identificada", "Identified"), "ok");
         } else pintarResultado(oido, cambio);
         if (cambio || !desdeContinuo) animoPendiente = "exito";
-        proximaEscucha = Date.now() + MS_CONFIRMAR_EXTERNA;
+        proximaEscucha = oido.metodo === "escucha-huella" ? 0 : Date.now() + MS_CONFIRMAR_EXTERNA;
       } else {
         if (conCancion) falloDeEscucha(oido.motivo); // en una búsqueda ya se contó cada consulta
         else if (oido.motivo === "silencio") falloDeEscucha("silencio");

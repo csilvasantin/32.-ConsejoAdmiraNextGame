@@ -52,7 +52,7 @@ test("el censo de Win95: Leyendas Jobs, Woz, Disney, Lucas; Actuales Elon, Jense
   assert.equal(consejeroPorId("jony").inbox, "Ive");
   assert.equal(consejeroPorId("Ive").inbox, "Ive");
   assert.equal(consejeroPorId("Jobs").tieneChat, true);
-  assert.equal(consejeroPorId("murati").tieneChat, false);
+  assert.equal(consejeroPorId("murati").tieneChat, true); // 27-12-2026: Mira ya tiene hilo
   assert.equal(consejeroPorId("ive").tieneChat, false);
   const g = gruposEscribir();
   assert.equal(g.leyendas.length, 4);

@@ -4414,7 +4414,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
-<script src="/windows95/apps/mediaplayer.js?v=20261227-eq1"></script>
+<script src="/windows95/apps/mediaplayer.js?v=20261227-eq2"></script>
 <script>
 (function(){
 'use strict';
@@ -16292,6 +16292,17 @@ function openPalacioPrensa4D(){
   palacioPrensaPendiente=DESK_W<240||DESK_H<180;
   if(!palacioPrensaPendiente) window.Win95Apps.palacioPrensa4D(enVentana,DESK_W,DESK_H);
 }
+function openDemoCunao(){
+  var L=window.Win95DemoCunao; if(!L) return;
+  L.lanzarDemoCunao({
+    reproducir:function(v){ return mpPlayStock(v.stockId,{titulo:v.titulo,url:v.url}); },
+    abrirMusicologo:function(){ asMostrar('musicologo'); },
+    ventana:qs, snap:win95SnapCtl,
+    mus:function(){ return window.Win95Musicologo; },
+    cunao:function(){ return window.Win95MusicologoCunao; },
+    avisar:function(t){ msgBox('Cuñao · Música de los 80',t,'warn'); }
+  });
+}
 function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
@@ -16313,6 +16324,7 @@ function openStartDemo(d){
   if(d.action==='demo-palacioprensa4d'){ openPalacioPrensa4D(); return; }
   if(d.action==='demo-fnacpalacio4d'){ openFnacPalacio4d(); return; }
   if(d.action==='demo-streamdeck'){ openSdTwin({limpio:true}); return; }
+  if(d.action==='demo-cunao'){ openDemoCunao(); return; } /* vídeo de los 80 a la izquierda, Cuñao a la derecha (Carlos 27-dic-2026) */
   if(d.id==='contenido-autonomo'){ openModoSupervision(); return; }   // Carlos 16-dic-2026 12:41: ventana propia con su marco, no Netscape a pantalla completa
   if(!d.url) return;
   if(d.action==='open-tab'){ window.open(d.url,'_blank','noopener'); return; }
@@ -23131,10 +23143,12 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261223-callao3d-streaming';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261227-cunao';
+  import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-1';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';
   window.Win95Demos = Win95Demos;
+  window.Win95DemoCunao = Win95DemoCunao;
   window.Win95DemoFullscreen = Win95DemoFullscreen;
   window.Win95DemoMatrix = Win95DemoMatrix;
   window.dispatchEvent(new Event('win95-demos-ready'));

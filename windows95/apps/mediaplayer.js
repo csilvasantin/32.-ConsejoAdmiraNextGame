@@ -1067,7 +1067,7 @@ function mpStockSituar(id){
   var list=mpPlaylist(), i, k=-1;
   for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
   if(k<0){
-    MP.stockExtra={id:id,stockId:id,titulo:(MP.local&&MP.local.titulo)||('Pieza del Stock '+id),tipo:'video',duracion:0,url:MP_STOCK+id+'/asset.mp4',tag:'stock'};
+    MP.stockExtra={id:id,stockId:id,titulo:(MP.local&&MP.local.titulo)||('Pieza del Stock '+id),tipo:'video',duracion:0,url:(MP.local&&MP.local.url)||MP_STOCK+id+'/asset.mp4',tag:'stock'};
     list=mpPlaylist();
     for(i=0;i<list.length;i++) if(mpMismoId(list[i],id)){ k=i; break; }
   }
@@ -1084,7 +1084,8 @@ function mpPlayStock(id,info){
   id=mpStockId(id); if(!id) return false;
   info=info||{};
   mpRevokeLocal();
-  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:MP_STOCK+id+'/asset.mp4',tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
+  var url=/^https:\/\/(api|stock)\.admira\.store\//.test(info.url||'')?info.url:MP_STOCK+id+'/asset.mp4';
+  var rec={id:id,titulo:String(info.titulo||('Pieza del Stock '+id)).slice(0,140),tipo:'video',mime:'video/mp4',url:url,tag:'stock',etiqueta:'Stock',local:true,stock:true,cargando:'Cargando del Stock de admira.studio · id '+id+'…'};
   MP.local=rec;
   if(!MP.open) openMedia(false); else focusWin(qs('#mpw'));
   if(PL.state==='play') pause();

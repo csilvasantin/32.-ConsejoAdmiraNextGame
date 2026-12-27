@@ -195,6 +195,15 @@ export const DEMOS = Object.freeze([
     action: 'demo-visitas-planeta7',
     ico: 'demoPan',
   }),
+  // Carlos 27-dic-2026: el recopilatorio de los 80 en el Admira Media Player (mitad izquierda) y Cuñao contando
+  // el «¿Sabías que…?» de lo que suena (mitad derecha). win95-demo-cunao-lib.mjs.
+  Object.freeze({
+    id: 'cunao-80s',
+    label: 'Cuñao · Música de los 80',
+    url: null,
+    action: 'demo-cunao',
+    ico: 'media',
+  }),
 ]);
 
 /**
@@ -251,6 +260,7 @@ const ALIAS_DEMO = Object.freeze({
   'dooh-gracia': ['dooh gracia', 'dooh', 'gracia'],
   'sincro-philips07': ['sincro philips 07', 'sincro philips', 'philips 07', 'philips'],
   streamdeck: ['stream deck', 'streamdeck'],
+  'cunao-80s': ['cuñao', 'cuñado', 'musicologo', 'musica de los 80', 'musica 80', 'los 80', 'sabias que'],
   'modo-hackeo': ['modo hackeo', 'hackeo admira live', 'hackeo control'],
   'contenido-autonomo': ['modo supervision', 'supervision', 'contenido supervisado', 'contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
 });

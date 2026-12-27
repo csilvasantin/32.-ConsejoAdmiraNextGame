@@ -247,7 +247,7 @@ export function entregasPorSincronizar(doc, ahora = Date.now()) {
       const n = Number(e && e.encargo);
       if (!(n > 0) || copiadas.has(n)) continue;
       if (["cancelled"].includes(e.encargo_estado)) continue;
-      if (e.encargo_estado === "done" && e.sin_respuesta) continue;
+      if (["done", "terminado_sin_publicar"].includes(e.encargo_estado) && e.sin_respuesta) continue;
       out.push({ tema: t, entrega: e, encargo: n });
     }
   }
@@ -256,10 +256,21 @@ export function entregasPorSincronizar(doc, ahora = Date.now()) {
 
 /** Encargo cerrado (done) con nota → respuesta en la sala. */
 export function respuestaDeEncargo(persona, temaId, item, ahora = Date.now()) {
-  if (!item || item.status !== "done") return null;
-  const texto = String(item.note || "").trim().slice(0, MAX_TEXTO_RESPUESTA);
+  // «terminado_sin_publicar» también es un cierre con respuesta (Jobs y Disney cerraron así el 27-12-2026).
+  if (!item || !["done", "terminado_sin_publicar"].includes(item.status)) return null;
+  const texto = String(item.note || item.respuesta || "").trim().slice(0, MAX_TEXTO_RESPUESTA);
   if (!texto || !consejeroDe(persona)) return null;
   let ts = Date.parse(String(item.done_at || item.updated_at || ""));
   if (!Number.isFinite(ts)) { const n = Number(item.done_at || item.updated_at); ts = Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : ahora; }
   return { id: "enc-" + Number(item.id) + "-resp", persona, texto, responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(item.id), via: "bot-inbox" };
+}
+
+/** Respuesta que el consejero dejó en su hilo 1:1 (chat:hilo:v1:<persona>, turno enc-<n>-resp) → respuesta en la sala. */
+export function respuestaDeHilo(persona, temaId, encargo, turnos, ahora = Date.now()) {
+  const id = "enc-" + Number(encargo) + "-resp";
+  const t = (Array.isArray(turnos) ? turnos : []).find((x) => x && (x.id === id || Number(x.encargo) === Number(encargo)) && String(x.texto || "").trim());
+  if (!t || !consejeroDe(persona)) return null;
+  let ts = Date.parse(String(t.ts || ""));
+  if (!Number.isFinite(ts)) ts = ahora;
+  return { id, persona, texto: String(t.texto).trim().slice(0, MAX_TEXTO_RESPUESTA), responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(encargo), via: "hilo" };
 }

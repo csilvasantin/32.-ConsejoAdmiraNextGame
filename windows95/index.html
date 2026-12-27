@@ -4410,7 +4410,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/winamp.js?v=8052-7986"></script>
 <script type="module" src="/win95-musicologo-indice-winamp.mjs?v=20261224-indice"></script>
 <!-- El Musicólogo · Cuñao (24-12-2026): botón «🤓 Cuñao» a la derecha de «Música» y ventana de vídeo aparte de 30 s en bucle -->
-<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-eq3"></script>
+<script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-b1"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
@@ -20818,7 +20818,7 @@ function asMostrar(id){
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261227-eq5').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261227-b2').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});

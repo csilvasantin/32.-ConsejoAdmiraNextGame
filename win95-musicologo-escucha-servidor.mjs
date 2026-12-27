@@ -7,11 +7,13 @@
  *  - lrclib.net (público): letra real de cada candidato; solo se acepta si contiene lo oído.
  * Sin confianza suficiente responde { ok:false, escuchando:true } y el cliente reintenta.
  */
-import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra } from "./win95-musicologo-escucha-lib.mjs";
+import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra, palabrasDistintas, MIN_PALABRAS_SEGURAS,
+} from "./win95-musicologo-escucha-lib.mjs";
 
 export const MODELO_WHISPER = "@cf/openai/whisper-large-v3-turbo";
 export const MODELO_GROK_RAPIDO = "grok-4.20-0309-non-reasoning";
 export const MODELO_GROK_SABIO = "grok-4.3";
+export const MODELO_LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const UA = "admira.live-musicologo/1.0 (+https://www.admira.live/windows95)";
 
 function aBase64(bytes) {
@@ -35,28 +37,44 @@ export async function transcribir(env, bytes) {
   return String((r && r.text) || "").replace(/\s+/g, " ").trim();
 }
 
-export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000) {
+function mensajesCandidatos(transcripcion, contexto, antes) {
   const sistema = "You identify songs from a short, imperfect speech-to-text transcript of sung lyrics (words may be misheard). " +
     "Reply JSON {\"candidatos\":[{\"titulo\":\"\",\"artista\":\"\"}]} with up to 6 ORIGINAL recordings whose lyrics contain those lines, most likely first. " +
     "Every candidate must be a DIFFERENT song: never list covers or several artists for the same title. " +
     "Think about mishearings: compare how the lines SOUND, not only the literal words, and do not just pick a title that shares one phrase. " +
     "When a context is given, use its era, genre or films: songs that usually appear in that kind of compilation come first. If it is not song lyrics, return an empty list. Do not return the compilation itself.";
-  const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + "Transcript: " + transcripcion;
-  const r = await f("https://api.x.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { authorization: "Bearer " + env.XAI_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ model: modelo, temperature: 0, response_format: { type: "json_object" }, messages: [{ role: "system", content: sistema }, { role: "user", content: usuario }] }),
-    signal: AbortSignal.timeout(ms),
-  });
-  if (!r.ok) return [];
-  const d = await r.json();
+  const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + (antes ? "Heard a few seconds earlier (probably the same song, maybe the previous one): " + antes + "\n" : "") + "Transcript: " + transcripcion;
+  return [{ role: "system", content: sistema }, { role: "user", content: usuario }];
+}
+
+function leerCandidatos(contenido) {
   try {
-    const j = JSON.parse(d.choices[0].message.content);
+    const j = typeof contenido === "string" ? JSON.parse(contenido.slice(contenido.indexOf("{"), contenido.lastIndexOf("}") + 1)) : contenido;
     return (Array.isArray(j.candidatos) ? j.candidatos : []).filter((c) => c && c.titulo).slice(0, 6)
       .map((c) => ({ titulo: String(c.titulo).slice(0, 120), artista: String(c.artista || "").slice(0, 120) }));
   } catch {
     return [];
   }
+}
+
+export async function candidatosLlama(env, transcripcion, contexto, antes = "", ms = 8000) {
+  const r = await Promise.race([
+    env.AI.run(MODELO_LLAMA, { messages: mensajesCandidatos(transcripcion, contexto, antes), temperature: 0, max_tokens: 400, response_format: { type: "json_object" } }),
+    new Promise((_, no) => setTimeout(() => no(new Error("tiempo")), ms)),
+  ]);
+  return leerCandidatos(r && r.response);
+}
+
+export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000, antes = "", extra = {}) {
+  const r = await f("https://api.x.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.XAI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: modelo, temperature: 0, response_format: { type: "json_object" }, ...extra, messages: mensajesCandidatos(transcripcion, contexto, antes) }),
+    signal: AbortSignal.timeout(ms),
+  });
+  if (!r.ok) throw new Error("http-" + r.status);
+  const d = await r.json();
+  return leerCandidatos(d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content);
 }
 
 /**
@@ -111,9 +129,11 @@ export async function conLetras(c, f) {
 /**
  * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, cercanas?: { titulo, artista }[], fetchImpl?: typeof fetch }} p
  */
-export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], fetchImpl }) {
+export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], antes = "", fetchImpl }) {
   const f = fetchImpl || fetch;
   const pasos = [];
+  const t0 = Date.now();
+  const seg = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   if (env.AUDD_API_TOKEN) {
     try {
       const h = await huellaAudd(bytes, env.AUDD_API_TOKEN, f);
@@ -127,7 +147,7 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   let transcripcion = "";
   try {
     transcripcion = await transcribir(env, bytes);
-    pasos.push("letra:" + palabrasLetra(transcripcion).length);
+    pasos.push("letra:" + palabrasLetra(transcripcion).length + "@" + seg());
   } catch {
     return { ok: false, motivo: "error-transcripcion", escuchando: true, pasos };
   }
@@ -151,31 +171,55 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     if (cerca) return { ok: true, fuente: "letra", titulo: cerca.titulo, artista: cerca.artista, confianza: cerca.cobertura, letra: transcripcion.slice(0, 200), pasos };
   }
 
-  const sinGrok = Promise.resolve([]);
-  const [rapido, sabio, deLrclib] = await Promise.all([
-    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_RAPIDO, 12000).catch(() => []) : sinGrok,
-    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_SABIO, 20000).catch(() => []) : sinGrok,
-    candidatosLrclib(transcripcion, f),
-  ]);
+  // 27-12-2026 (Carlos: «tarda mucho en reconocer»): cada fuente comprueba sus candidatas en cuanto las tiene y vale la primera
+  // canción con la letra verificada. Antes se esperaba siempre al modelo lento, aunque el rápido ya hubiera acertado.
   const vistos = new Set();
-  // Intercaladas (la primera de cada modelo, la segunda…): las más probables se comprueban antes.
-  const intercaladas = Array.from({ length: Math.max(sabio.length, rapido.length) }, (_, i) => [sabio[i], rapido[i]]).flat().filter(Boolean);
-  const deGrok = intercaladas.filter((c) => {
-    const k = (c.titulo + "|" + c.artista).toLowerCase();
-    if (vistos.has(k)) return false;
-    vistos.add(k);
-    return true;
-  }).slice(0, 8);
-  pasos.push("candidatos:" + deGrok.length + "+" + deLrclib.length);
-  // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
   const conTexto = [];
-  let elegido = null;
-  for (let i = 0; i === 0 || (i < deGrok.length && !elegido); i += 4) {
-    const tanda = await Promise.all(deGrok.slice(i, i + 4).map((c) => conLetras(c, f)));
-    conTexto.push(...tanda);
-    const comparar = [...tanda.flatMap((c) => c.homonimas || [c]), ...(i ? [] : deLrclib)].filter((c) => !esNombreDelMix(c.titulo, contexto));
-    elegido = elegirCandidato(transcripcion, comparar);
+  let deGrok = 0, deLrclib = 0, elegido = null, reserva = null;
+  const verificar = (lista) => {
+    const e = elegirCandidato(transcripcion, lista.filter((c) => !esNombreDelMix(c.titulo, contexto)));
+    if (e && !elegido) elegido = e;
+    return !!e;
+  };
+  const porModelo = async (nombre, pedir) => {
+    let fallo = "";
+    const propuestas = await pedir().catch((e) => { fallo = String((e && e.message) || "error").slice(0, 60); return null; });
+    pasos.push(nombre + ":" + (propuestas ? propuestas.length : fallo) + "@" + seg());
+    const nuevas = (propuestas || []).filter((c) => {
+      const k = palabrasLetra(c.titulo).join(" ") + "|" + palabrasLetra(c.artista).filter((p) => p !== "the").join(" ");
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+    deGrok += nuevas.length;
+    // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
+    for (let i = 0; i < nuevas.length && !elegido; i += 4) {
+      const tanda = await Promise.all(nuevas.slice(i, i + 4).map((c) => conLetras(c, f)));
+      conTexto.push(...tanda);
+      if (verificar(tanda)) return;
+      // Mismo título con otro artista: puede ser una versión, así que espera por si otra fuente trae la original.
+      reserva = reserva || elegirCandidato(transcripcion, tanda.flatMap((c) => c.homonimas || []).filter((c) => !esNombreDelMix(c.titulo, contexto)));
+    }
+    throw new Error("sin-acierto");
+  };
+  const porLrclib = async () => {
+    const l = await candidatosLrclib(transcripcion, f);
+    deLrclib = l.length;
+    if (!verificar(l)) throw new Error("sin-acierto");
+  };
+  const fuentes = [porLrclib(), porModelo("llama", () => candidatosLlama(env, transcripcion, contexto, antes))];
+  if (env.XAI_API_KEY) {
+    fuentes.push(
+      porModelo("rapido", () => candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_RAPIDO, 8000, antes)),
+      // grok-4.3 razona por defecto y tardaba 10–20 s; sin razonar contesta enseguida.
+      porModelo("sabio", () => candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_SABIO, 8000, antes, { reasoning_effort: "none" })),
+    );
   }
+  await Promise.any(fuentes).catch(() => { /* ninguna acertó */ });
+  const deReserva = !elegido && !!reserva;
+  if (deReserva) elegido = reserva;
+  pasos.push("total@" + seg());
+  pasos.push("candidatos:" + deGrok + "+" + deLrclib);
   if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
   if (!elegido && sinConsulta) pasos.push("lrclib:sin-consulta");
   // Qué se propuso y con cuántas letras se comparó: sin esto no se sabe por qué se descarta una canción bien oída.
@@ -188,6 +232,8 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     titulo: elegido.titulo,
     artista: elegido.artista,
     confianza: Math.round(elegido.cobertura * 100) / 100,
+    provisional: deReserva || palabrasDistintas(transcripcion) < MIN_PALABRAS_SEGURAS,
+    palabras: palabrasDistintas(transcripcion),
     letra: transcripcion.slice(0, 200),
     pasos,
   };

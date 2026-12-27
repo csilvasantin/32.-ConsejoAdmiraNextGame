@@ -22,11 +22,14 @@ import {
   codificarWav,
   rmsMuestras,
   claveCancion,
+  siguienteConsulta,
+  SEG_VENTANA_BUSQUEDA,
+  MAX_CONSULTAS_A_LA_VEZ,
   palabrasLetra,
   textosEscucha,
   MS_FRAGMENTO,
   SR_ESCUCHA,
-} from "./win95-musicologo-escucha-lib.mjs";
+} from "./win95-musicologo-escucha-lib.mjs?v=20261227-b1";
 import { idStockDe } from "./win95-musicologo-capitulos-lib.mjs";
 import {
   nuevoEstadoSync,
@@ -73,6 +76,7 @@ const MS_REINTENTO = 8000;
 const MS_ESCUCHA_CONFIRMAR = 8000; // con canción en pantalla solo hay que comprobar si sigue: basta un tramo más corto
 const MS_REINTENTO_DUDA = 1000;   // la última escucha no la confirmó: se vuelve a comprobar enseguida
 const MS_CONFIRMAR_EXTERNA = 6000; // por micro/pestaña la canción puede cambiar en cualquier momento
+const MS_MAX_BUSQUEDA = 90000;     // una búsqueda seguida; al acabar empieza otra enseguida
 const TICS_AUSENTE = 4;             // segundos seguidos sin sonar para retirar la canción
 const MS_VIGENCIA_SIN_CONTINUA = 60000;
 void MS_FRAGMENTO;
@@ -447,6 +451,7 @@ export function mostrarMusicologo(opts = {}) {
   let continuo = true;
   let escuchandoAhora = false;
   let ultimaClave = "";
+  let busqueda = { desde: 0, tardo: 0 }; // cronómetro: desde cuándo se busca y cuánto costó la última
   let ultimoResultado = null;
   let resultadoHistorico = false; // elegida a mano en el Historial: se consulta, no está sonando
   let fuenteResultado = "";       // fuente en la que se identificó
@@ -1414,6 +1419,12 @@ export function mostrarMusicologo(opts = {}) {
   const idFuente = (f) => (f ? f.tipo + ":" + (f.equipo || "") : "");
 
   /** Cuñao solo cuenta datos de la canción si está viva (sonando y confirmada). */
+  function iniciarBusqueda() {
+    if (busqueda.desde) return;
+    busqueda = { desde: Date.now(), tardo: 0 };
+    notificarEstadoFuente();
+  }
+
   function marcarViva(viva) {
     const v = viva ? "1" : "0";
     if (panel.dataset.cancionViva !== v) panel.dataset.cancionViva = v;
@@ -1434,6 +1445,7 @@ export function mostrarMusicologo(opts = {}) {
     fallosSeguidos = 0;
     ticsAusente = 0;
     marcarViva(false);
+    busqueda = { desde: 0, tardo: 0 };
     btnAnunciar.disabled = true;
     btnVerVideo.disabled = true;
     limpiarVideo();
@@ -1471,6 +1483,7 @@ export function mostrarMusicologo(opts = {}) {
     resultadoHistorico = historial;
     if (res && res.ok && !historial) { fuenteResultado = idFuente(fuenteActual()); confirmarSonando(); } else marcarViva(false);
     const claveAnterior = ultimoResultado && ultimoResultado.ok ? ultimoResultado.clave : "";
+    if (!historial) busqueda = { desde: 0, tardo: res && res.ok ? (busqueda.desde ? (Date.now() - busqueda.desde) / 1000 : (claveAnterior === res.clave ? busqueda.tardo : 0)) : 0 };
     ultimoResultado = res;
     boxRes.replaceChildren();
     if (!res || !res.ok) {
@@ -1661,8 +1674,6 @@ export function mostrarMusicologo(opts = {}) {
   /** Graba, envía y devuelve el resultado del servidor (o {ok:false, ...}). */
   async function escucharReal(est, mix, fuenteExterna = null) {
     const lang = bridge ? bridge.getLang() : "es";
-    const TE = textosEscucha(lang);
-    const TFL = textosFuentes(lang);
     const tap = fuenteExterna ? fuenteExterna.tap : null;
     const enPantalla = !!fuenteExterna && !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico;
     // Admira Media Player: se conoce la pieza y el minuto; los capítulos de su vídeo dicen qué canciones comprobar primero.
@@ -1670,8 +1681,15 @@ export function mostrarMusicologo(opts = {}) {
       ? capitulosDeRecopilatorio({ track: { src: fuenteExterna.src }, elapsed: fuenteExterna.posicion })
       : null;
     const g = await grabarFragmento(enPantalla ? MS_ESCUCHA_CONFIRMAR : MS_ESCUCHA, tap);
+    return consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang });
+  }
+
+  /** Envía lo grabado al servidor y devuelve su respuesta ya normalizada. */
+  async function consultarMuestras(g, { est, mix, fuenteExterna, pideCaps, lang, buscando = false, antes = "" }) {
+    const TE = textosEscucha(lang);
+    const TFL = textosFuentes(lang);
     if (!vivo) return { ok: false, motivo: "cerrado" };
-    if (!g || g.muestras.length < g.sampleRate * 6) {
+    if (!g || g.muestras.length < g.sampleRate * 5.5) {
       return { ok: false, motivo: "sin-captura", mensaje: fuenteExterna ? TFL.sinCapturaFuente(fuenteExterna) : TE.sinCaptura };
     }
     if (rmsMuestras(g.muestras) < 0.004) return { ok: false, motivo: "silencio", escuchando: true, mensaje: TE.reintento };
@@ -1700,7 +1718,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas, ...(antes ? { "x-musicologo-oido": encodeURIComponent(antes) } : {}) },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });
@@ -1708,6 +1726,9 @@ export function mostrarMusicologo(opts = {}) {
       const d = await r.json().catch(() => null);
       if (!d) return { ok: false, motivo: "error", escuchando: true, mensaje: TE.reintento };
       if (!d.ok) return { ...d, mensaje: d.motivo === "sin-proveedor" ? TE.sinCaptura : TE.reintento };
+      // Con una frase suelta no se cambia de canción: queda en duda hasta oír más letra.
+      const mismaCancion = !!ultimoResultado && ultimoResultado.ok && ultimoResultado.clave === claveCancion(d.titulo, d.artista);
+      if (d.provisional && !buscando && !mismaCancion) return { ok: false, motivo: "provisional", escuchando: true, mensaje: TE.reintento };
       const etqOrigen = fuenteExterna ? etiquetaFuenteActiva(fuenteExterna, lang) : "";
       const sufijo = fuenteExterna
         ? (etqOrigen ? " · " + etqOrigen : "")
@@ -1723,10 +1744,112 @@ export function mostrarMusicologo(opts = {}) {
         duracion: estDespues ? Number(estDespues.duration || 0) : 0,
         transcurrido: estDespues ? Number(estDespues.elapsed || 0) : 0,
         letra: d.letra || "",
+        provisional: !!d.provisional,
+        palabras: Number(d.palabras) || 0,
         clave: claveCancion(d.titulo, d.artista),
       };
     } catch {
       return { ok: false, motivo: "red", escuchando: true, mensaje: TE.reintento };
+    }
+  }
+
+  /** Grabación continua de la fuente: guarda solo los últimos segundos. */
+  async function abrirGrabador(tap) {
+    if (!tap || !tap.ctx || !tap.node || typeof tap.ctx.createScriptProcessor !== "function") return null;
+    const { ctx, node } = tap;
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") { try { await ctx.resume(); } catch { /* noop */ } }
+    if (ctx.state !== "running") return null;
+    const sp = ctx.createScriptProcessor(4096, 2, 1);
+    const mudo = ctx.createGain();
+    mudo.gain.value = 0;
+    const max = Math.ceil(ctx.sampleRate * SEG_VENTANA_BUSQUEDA);
+    let trozos = [], guardadas = 0, total = 0;
+    sp.onaudioprocess = (e) => {
+      const ib = e.inputBuffer, n = ib.length, ch = ib.numberOfChannels || 1;
+      const m = new Float32Array(n);
+      for (let c = 0; c < ch; c++) { const d = ib.getChannelData(c); for (let i = 0; i < n; i++) m[i] += d[i] / ch; }
+      trozos.push(m);
+      guardadas += n;
+      total += n;
+      while (trozos.length > 1 && guardadas - trozos[0].length >= max) guardadas -= trozos.shift().length;
+    };
+    node.connect(sp);
+    sp.connect(mudo);
+    mudo.connect(ctx.destination);
+    return {
+      segundos: () => total / ctx.sampleRate,
+      ultimas: () => {
+        const todo = new Float32Array(guardadas);
+        let o = 0;
+        for (const c of trozos) { todo.set(c, o); o += c.length; }
+        return { muestras: todo, sampleRate: ctx.sampleRate };
+      },
+      cerrar: () => {
+        sp.onaudioprocess = null;
+        try { node.disconnect(sp); } catch { /* noop */ }
+        try { sp.disconnect(); mudo.disconnect(); } catch { /* noop */ }
+        trozos = [];
+      },
+    };
+  }
+
+  /** Sin canción en pantalla: graba sin parar y consulta con tramos solapados; vale la primera respuesta verificada. */
+  async function buscarCancion(fuente) {
+    const lang = bridge ? bridge.getLang() : "es";
+    const TE = textosEscucha(lang);
+    const id = idFuente(fuente);
+    const sinCaptura = { ok: false, motivo: "sin-captura", mensaje: textosFuentes(lang).sinCapturaFuente(fuente) };
+    const rec = await abrirGrabador(fuente.tap);
+    if (!rec) return sinCaptura;
+    iniciarBusqueda();
+    const provisionales = new Map(); // clave → palabras distintas oídas
+    const oidos = []; // letra ya oída en esta búsqueda: ayuda a los modelos en las consultas siguientes
+    let hechas = 0, enVuelo = 0, final = null, ultimoFallo = null, segAntes = -1, cuandoAvanzo = Date.now();
+    const inicio = Date.now();
+    try {
+      while (!final) {
+        await new Promise((ok) => setTimeout(ok, 200));
+        if (final) break;
+        if (!vivo) return { ok: false, motivo: "cerrado" };
+        const ahora = fuenteActual();
+        if (reEscucharPendiente || !ahora || idFuente(ahora) !== id || (dj && dj.activo())) return { ok: false, motivo: "cambio" };
+        const seg = rec.segundos();
+        if (seg > segAntes) { segAntes = seg; cuandoAvanzo = Date.now(); }
+        else if (Date.now() - cuandoAvanzo > 5000) return sinCaptura;
+        const agotada = Date.now() - inicio >= (continuo ? MS_MAX_BUSQUEDA : 25000);
+        if (agotada) {
+          if (!enVuelo) return ultimoFallo || { ok: false, motivo: "sin-letra", escuchando: true, mensaje: TE.reintento };
+          continue;
+        }
+        if (seg < siguienteConsulta(hechas) || enVuelo >= MAX_CONSULTAS_A_LA_VEZ) continue;
+        const g = rec.ultimas();
+        if (rmsMuestras(g.muestras.subarray(Math.max(0, g.muestras.length - g.sampleRate * 4))) < 0.004) {
+          if (!enVuelo) return { ok: false, motivo: "silencio", escuchando: true, mensaje: TE.reintento };
+          continue;
+        }
+        hechas++;
+        enVuelo++;
+        const pideCaps = ahora.src ? capitulosDeRecopilatorio({ track: { src: ahora.src }, elapsed: ahora.posicion }) : null;
+        void consultarMuestras(g, { est: null, mix: "", fuenteExterna: ahora, pideCaps, lang, buscando: true, antes: oidos.slice(-3).join(" / ").slice(-400) }).then((r) => {
+          enVuelo--;
+          if (final) return;
+          if (r.letra && r.motivo !== "sin-letra") oidos.push(r.letra);
+          if (r.ok && r.provisional) {
+            // La confirma otra escucha que diga lo mismo con más letra oída.
+            const antes = provisionales.get(r.clave) || 0;
+            if (antes && r.palabras > antes) { final = r; return; }
+            provisionales.set(r.clave, Math.max(antes, r.palabras));
+            ultimoFallo = { ok: false, motivo: "provisional", escuchando: true, mensaje: TE.reintento };
+            return;
+          }
+          if (r.ok || r.motivo === "sesion" || r.motivo === "sin-proveedor") final = r;
+          else ultimoFallo = r;
+        }, () => { enVuelo--; });
+      }
+      return final;
+    } finally {
+      rec.cerrar();
+      if (!final) final = { ok: false }; // las respuestas que lleguen tarde ya no cuentan
     }
   }
 
@@ -1761,8 +1884,10 @@ export function mostrarMusicologo(opts = {}) {
           return;
         }
       }
-      const oido = await escucharReal(null, "", fuente);
+      const conCancion = !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico;
+      const oido = conCancion ? await escucharReal(null, "", fuente) : await buscarCancion(fuente);
       if (!vivo) return;
+      if (oido.motivo === "cambio") { proximaEscucha = 0; return; } // otra fuente, parada o DJ: no hay nada que contar
       if (oido.ok && oido.titulo) {
         reintentosManual = 0;
         const cambio = oido.clave !== ultimaClave;
@@ -1778,11 +1903,12 @@ export function mostrarMusicologo(opts = {}) {
         if (oido.motivo !== "silencio" && (!ultimoResultado || !ultimoResultado.ok || oido.motivo === "sesion" || oido.motivo === "sin-captura")) {
           animoPendiente = "decepcion";
         }
-        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : (ultimoResultado && ultimoResultado.ok ? MS_REINTENTO_DUDA : MS_REINTENTO)));
+        proximaEscucha = Date.now() + (oido.motivo === "sesion" || oido.motivo === "sin-captura" ? 30000 : (oido.motivo === "silencio" ? 2500 : (ultimoResultado && ultimoResultado.ok ? MS_REINTENTO_DUDA : 0)));
         if (oido.motivo === "sesion" || oido.motivo === "sin-captura") {
           pintarEscuchando(oido.mensaje, "");
           setBadge(tx("Sin escucha", "No listening"), "aviso");
         } else if (oido.motivo === "silencio") {
+          busqueda = { desde: 0, tardo: 0 }; // sin sonido no hay nada que cronometrar
           if (!ultimoResultado || !ultimoResultado.ok) pintarEscuchando(TV.esperandoSenal(etiquetaFuenteActiva(fuente, lang)), "");
           setBadge(TE.escuchando, "escuchando");
         } else {
@@ -1879,6 +2005,7 @@ export function mostrarMusicologo(opts = {}) {
     }
 
     escuchandoAhora = true;
+    if (!ultimoResultado || !ultimoResultado.ok) iniciarBusqueda();
     activarNubeEscuchando();
     try {
     pistaVista = claveRapidaDe(est0);
@@ -2102,6 +2229,7 @@ export function mostrarMusicologo(opts = {}) {
     const lang = bridge && typeof bridge.getLang === "function" ? bridge.getLang() : langPanel;
     const TFL = textosFuentes(lang);
     detenerGrafoExterno();
+    busqueda = { desde: 0, tardo: 0 };
     retirarCancion(tx("Cambiando de fuente…", "Switching source…"));
     ultimaFuenteId = "";
     ultimaClave = "";
@@ -2205,6 +2333,9 @@ export function mostrarMusicologo(opts = {}) {
         modo: modoFuente,
         fuente: f ? { id: f.id, tipo: f.tipo, equipo: f.equipo || "", titulo: f.titulo || "", etiqueta: f.etiqueta || "" } : null,
         escuchando: !!escuchandoAhora,
+        buscando: !!(f && busqueda.desde && !(ultimoResultado && ultimoResultado.ok)),
+        segundosBuscando: busqueda.desde ? (Date.now() - busqueda.desde) / 1000 : 0,
+        tardo: busqueda.tardo,
         cancion: ultimoResultado && ultimoResultado.ok ? { titulo: ultimoResultado.titulo, artista: ultimoResultado.artista || "" } : null,
       };
       return { ...estado, textoBarra: textoBarraEstadoMusicologo(estado, lang) };

@@ -218,6 +218,33 @@ export function elegirCandidato(transcripcion, candidatos) {
   return mejor;
 }
 
+/**
+ * Búsqueda sin canción en pantalla (27-12-2026): se graba sin parar y se consulta con lo último oído a los 6, 10 y 14 s y luego
+ * cada 5 s (cada 10 s pasado un minuto), sin esperar a la respuesta anterior. Antes: 12 s de grabación, respuesta y 8 s sin oír.
+ */
+export const SEG_VENTANA_BUSQUEDA = 14;
+export const MAX_CONSULTAS_A_LA_VEZ = 3;
+export function siguienteConsulta(hechas) {
+  if (hechas < 3) return 6 + 4 * hechas;
+  const n = hechas - 2;
+  return n <= 9 ? 14 + 5 * n : 59 + 10 * (n - 9);
+}
+
+/**
+ * Una frase suelta está en muchas canciones: «there's no turning back» se dio por la de Sarah Blasko sonando «Young Hearts».
+ * Con menos de estas palabras distintas el acierto es provisional: lo confirma otra escucha con más letra.
+ */
+export const MIN_PALABRAS_SEGURAS = 8;
+export function palabrasDistintas(texto) {
+  return new Set(palabrasLetra(texto)).size;
+}
+
+/** «12 s», «1 min 05 s». */
+export function textoSegundos(seg) {
+  const s = Math.max(0, Math.floor(Number(seg) || 0));
+  return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s";
+}
+
 export function claveCancion(titulo, artista) {
   const n = (s) => palabrasLetra(String(s || "").replace(/\(.*?\)|\[.*?\]/g, "")).join(" ");
   return "escucha::" + n(artista) + "::" + n(titulo);

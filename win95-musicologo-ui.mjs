@@ -38,6 +38,7 @@ import {
   resolverConAudio,
   resultadoZonaSegura,
   normalizarCapitulos,
+  cancionesCercanas,
 } from "./win95-musicologo-sync-lib.mjs";
 import { instalarDjMusicologo } from "./win95-musicologo-dj-ui.mjs";
 import {
@@ -1664,6 +1665,10 @@ export function mostrarMusicologo(opts = {}) {
     const TFL = textosFuentes(lang);
     const tap = fuenteExterna ? fuenteExterna.tap : null;
     const enPantalla = !!fuenteExterna && !!ultimoResultado && ultimoResultado.ok && !resultadoHistorico;
+    // Admira Media Player: se conoce la pieza y el minuto; los capítulos de su vídeo dicen qué canciones comprobar primero.
+    const pideCaps = fuenteExterna && fuenteExterna.src
+      ? capitulosDeRecopilatorio({ track: { src: fuenteExterna.src }, elapsed: fuenteExterna.posicion })
+      : null;
     const g = await grabarFragmento(enPantalla ? MS_ESCUCHA_CONFIRMAR : MS_ESCUCHA, tap);
     if (!vivo) return { ok: false, motivo: "cerrado" };
     if (!g || g.muestras.length < g.sampleRate * 6) {
@@ -1680,6 +1685,14 @@ export function mostrarMusicologo(opts = {}) {
     const actual = ultimoResultado && ultimoResultado.ok && !resultadoHistorico
       ? { "x-musicologo-actual": encodeURIComponent(JSON.stringify({ titulo: ultimoResultado.titulo, artista: ultimoResultado.artista || "" })) }
       : {};
+    let cercanas = {};
+    if (pideCaps) {
+      const ahora = fuenteActual();
+      const caps = await pideCaps;
+      const lista = caps && ahora && ahora.src === fuenteExterna.src
+        ? cancionesCercanas(caps.capitulos, [ahora.posicion, fuenteExterna.posicion]) : [];
+      if (lista.length) cercanas = { "x-musicologo-cercanas": encodeURIComponent(JSON.stringify(lista)) };
+    }
     const contextoHeader = fuenteExterna
       ? String(fuenteExterna.titulo || fuenteExterna.etiqueta || "")
       : String(mix || "");
@@ -1687,7 +1700,7 @@ export function mostrarMusicologo(opts = {}) {
       const r = await fetch("/api/musicologo/escuchar", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual },
+        headers: { "content-type": "audio/wav", "x-musicologo-contexto": encodeURIComponent(contextoHeader), ...actual, ...cercanas },
         body: wav,
         signal: AbortSignal.timeout(45000),
       });

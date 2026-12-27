@@ -60,8 +60,14 @@ export async function onRequestPost({ request, env }) {
     const a = JSON.parse(decodeURIComponent(request.headers.get("x-musicologo-actual") || "null"));
     if (a && typeof a.titulo === "string" && a.titulo.trim()) actual = { titulo: a.titulo.trim().slice(0, 160), artista: String(a.artista || "").trim().slice(0, 160) };
   } catch { /* sin canción en pantalla */ }
+  let cercanas = [];
   try {
-    const r = await identificarPorEscucha({ env, bytes, contexto, actual });
+    const c = JSON.parse(decodeURIComponent(request.headers.get("x-musicologo-cercanas") || "[]"));
+    if (Array.isArray(c)) cercanas = c.filter((x) => x && typeof x.titulo === "string" && x.titulo.trim()).slice(0, 6)
+      .map((x) => ({ titulo: x.titulo.trim().slice(0, 160), artista: String(x.artista || "").trim().slice(0, 160) }));
+  } catch { /* sin capítulos */ }
+  try {
+    const r = await identificarPorEscucha({ env, bytes, contexto, actual, cercanas });
     return json(r);
   } catch {
     return json({ ok: false, motivo: "error", escuchando: true });

@@ -174,3 +174,22 @@ test("servidor: con el título acertado y otro artista se busca por título y se
   const r = await identificarPorEscucha({ env: { AI: { run: async () => ({ text: "young hearts die young when they're all alone and there's no turning back" }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), fetchImpl: f });
   assert.deepEqual([r.ok, r.titulo, r.artista], [true, "Young Hearts", "Commuter"]);
 });
+
+test("recopilatorio en Media Player: las canciones cercanas del capítulo se comprueban antes que Grok, y solo valen con su letra (27-12-2026)", async () => {
+  const { cancionesCercanas } = await import("./win95-musicologo-sync-lib.mjs");
+  const caps = [{ inicio: 0, titulo: "1..True", artista: "Spandau Ballet (Sixteen Candles)" }, { inicio: 100, titulo: "2..Oh Yeah", artista: "Yello (Ferris)" }, { inicio: 200, titulo: "3..Footloose", artista: "Kenny Loggins (Footloose)" }, { inicio: 300, titulo: "99 Red Balloons", artista: "Nena" }];
+  assert.deepEqual(cancionesCercanas(caps, [210, 205]).map((c) => c.titulo + "/" + c.artista), ["Footloose/Kenny Loggins", "99 Red Balloons/Nena", "Oh Yeah/Yello"]);
+  assert.deepEqual(cancionesCercanas([], [5]), []);
+  let grok = 0;
+  const f = async (url) => {
+    const u = String(url);
+    if (u.includes("api.x.ai")) { grok++; return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"candidatos":[]}' } }] }) }; }
+    return { ok: true, status: 200, json: async () => (u.includes("track_name=Footloose") ? [{ trackName: "Footloose", artistName: "Kenny Loggins", plainLyrics: "I'll hit the ceiling\nOr else I'll tear up this town" }] : []) };
+  };
+  const oye = (text) => identificarPorEscucha({ env: { AI: { run: async () => ({ text }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), cercanas: cancionesCercanas(caps, [210]), fetchImpl: f });
+  const bien = await oye("I'll hit the ceiling or else I'll tear up this town");
+  assert.deepEqual([bien.ok, bien.titulo, grok], [true, "Footloose", 0]);
+  const otra = await oye("trying to smile but the air is so heavy and dry");
+  assert.equal(otra.ok, false, "el capítulo por sí solo no identifica");
+  assert.ok(grok > 0);
+});

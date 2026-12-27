@@ -25,6 +25,29 @@ export const CLAVE_SYNC = "admira.musicologo.sync.v1";
 const num = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v));
 
 /** Capítulos normalizados [{ inicio, titulo, artista, pelicula }] ordenados, desde el formato del servidor o de respaldo. */
+/**
+ * Canciones que pueden sonar en «posiciones» (segundos): la del capítulo y sus vecinas, las del capítulo primero.
+ * Son solo propuestas: el servidor las acepta únicamente si la letra oída es la suya. Se limpia la numeración
+ * («8..Footloose») y la película entre paréntesis del artista («Kenny Loggins (Footloose)»).
+ */
+export function cancionesCercanas(capitulos, posiciones) {
+  const caps = Array.isArray(capitulos) ? capitulos : [];
+  const orden = [];
+  for (const salto of [0, 1, -1]) {
+    for (const pos of posiciones || []) {
+      if (!Number.isFinite(pos)) continue;
+      let i = -1;
+      while (i + 1 < caps.length && caps[i + 1].inicio <= pos) i++;
+      const j = i + salto;
+      if (i >= 0 && caps[j] && !orden.includes(j)) orden.push(j);
+    }
+  }
+  return orden.slice(0, 6).map((j) => ({
+    titulo: String(caps[j].titulo || "").replace(/^\s*\d{1,3}\s*[.)\-:]+\s*/, "").trim(),
+    artista: String(caps[j].artista || "").replace(/\s*-?\s*\([^)]*\)\s*$/, "").trim(),
+  })).filter((c) => c.titulo);
+}
+
 export function normalizarCapitulos(lista) {
   const out = [];
   for (const c of Array.isArray(lista) ? lista : []) {

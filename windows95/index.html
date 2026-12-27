@@ -20675,7 +20675,8 @@ function asMostrar(id){
             if(tmp){
               lista.push({
                 id:'mediaplayer',tipo:'mediaplayer',activa:true,running:tmp.running,freq:tmp.freq,wave:tmp.wave,tap:tmp.tap,
-                equipo:'',titulo:String((qs('#mpTitle')&&qs('#mpTitle').textContent)||''),etiqueta:'Media Player',prioridad:3
+                equipo:'',titulo:String((qs('#mpT')&&qs('#mpT').textContent)||'').replace(/^Admira Media Player - /,'').replace(/ · (admira\.tv.*|Stock)$/,''),
+                src:String(mpe.currentSrc||''),posicion:Number(mpe.currentTime||0),etiqueta:'Media Player',prioridad:3
               });
               break;
             }
@@ -20719,7 +20720,7 @@ function asMostrar(id){
         openWinamp:function(){ if(typeof openAmp==='function') openAmp(false); },
         setGlobo:function(txt){ asEscribirGlobo(String(txt||'')); }
       };
-      import('/win95-musicologo-ui.mjs?v=20261227-eq4').then(function(m){
+      import('/win95-musicologo-ui.mjs?v=20261227-eq5').then(function(m){
         window.__win95MusicologoCerrar=m.cerrarMusicologo;
         if(ASIST.activo==='musicologo') m.mostrarMusicologo({autoEscuchar:true});
       }).catch(function(){});

@@ -109,9 +109,9 @@ export async function conLetras(c, f) {
 }
 
 /**
- * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, fetchImpl?: typeof fetch }} p
+ * @param {{ env, bytes: Uint8Array, contexto?: string, actual?: { titulo, artista }, cercanas?: { titulo, artista }[], fetchImpl?: typeof fetch }} p
  */
-export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, fetchImpl }) {
+export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], fetchImpl }) {
   const f = fetchImpl || fetch;
   const pasos = [];
   if (env.AUDD_API_TOKEN) {
@@ -141,6 +141,14 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     sinConsulta = !!conLetra.sinConsulta;
     pasos.push("actual:" + (sigue ? "ok" : sinConsulta ? "sin-consulta" : "no"));
     if (sigue) return { ok: true, fuente: "letra", titulo: actual.titulo, artista: actual.artista, confianza: sigue.cobertura, letra: transcripcion.slice(0, 200), pasos };
+  }
+
+  // Canciones del recopilatorio cerca del minuto que suena: misma verificación por letra, sin esperar a Grok.
+  if (cercanas.length) {
+    const con = await Promise.all(cercanas.slice(0, 6).map((c) => conLetras(c, f)));
+    const cerca = elegirCandidato(transcripcion, con.flatMap((c) => c.homonimas || [c]));
+    pasos.push("cercanas:" + (cerca ? "ok" : "no") + "/" + con.length);
+    if (cerca) return { ok: true, fuente: "letra", titulo: cerca.titulo, artista: cerca.artista, confianza: cerca.cobertura, letra: transcripcion.slice(0, 200), pasos };
   }
 
   const sinGrok = Promise.resolve([]);

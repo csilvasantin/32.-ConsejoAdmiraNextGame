@@ -135,7 +135,11 @@ export function letraSuficiente(transcripcion) {
   // Whisper rellena el silencio o la música sin voz con frases típicas.
   const s = pal.join(" ");
   if (/^(thank you|thanks for watching|music|instrumental|subtitles by|you)( \w+){0,4}$/.test(s)) return false;
-  return new Set(pal).size >= 3;
+  if (new Set(pal).size < 3) return false;
+  // «I don't need it» está en decenas de canciones: hacen falta palabras con contenido, no solo muletillas (27-12-2026,
+  // en un recopilatorio real se dio por «I Don't Need It» de Jamie Foxx lo que era «True» de Spandau Ballet).
+  const contenido = new Set(pal.filter((p) => !PALABRAS_VACIAS.has(p))).size;
+  return contenido >= 3 || (contenido === 2 && pal.length >= 7);
 }
 
 /**

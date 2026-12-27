@@ -1441,6 +1441,7 @@ export function mostrarMusicologo(opts = {}) {
     av.className = "mus-aviso";
     av.textContent = texto || tx("Esa canción ya no suena. Escuchando para identificar la siguiente…", "That song is no longer playing. Listening for the next one…");
     boxRes.append(av);
+    if (bridge && typeof bridge.setGlobo === "function") bridge.setGlobo(av.textContent); // el globo tampoco sigue anunciándola
     notificarEstadoFuente();
   }
 

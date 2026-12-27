@@ -58,6 +58,9 @@ test("sin letra suficiente no se identifica (alucinaciones típicas de Whisper)"
   assert.equal(letraSuficiente("Thank you."), false);
   assert.equal(letraSuficiente("music"), false);
   assert.equal(letraSuficiente("la la la la la"), false);
+  assert.equal(letraSuficiente("I don't need it."), false, "frase hecha: no identifica ninguna canción");
+  assert.equal(letraSuficiente("I'm just too I'm just too"), false);
+  assert.equal(letraSuficiente("This is the sound of my soul"), true);
   assert.equal(letraSuficiente("I'll stop the world and melt with you"), true);
 });
 

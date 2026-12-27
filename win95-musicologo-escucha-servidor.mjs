@@ -151,7 +151,8 @@ export async function identificarPorEscucha(p) {
   const f = fetchImpl || fetch;
   const pasos = [];
   const letra = porLetra({ ...p, f, pasos });
-  if (!huella || !env.AUDD_API_TOKEN) return letra;
+  // Apagada (Carlos, 27-12-2026: siempre soluciones gratuitas): sin AUDD_ACTIVA=1 no sale audio hacia AudD aunque haya clave.
+  if (!huella || !env.AUDD_API_TOKEN || env.AUDD_ACTIVA !== "1") return letra;
   const porHuella = (async () => {
     try {
       if (!(await cupoHuella(env))) { pasos.push("huella:tope-diario"); return null; }

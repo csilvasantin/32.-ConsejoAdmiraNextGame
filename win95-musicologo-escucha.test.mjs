@@ -247,13 +247,17 @@ test("acierto seguro: letra con contenido, o estribillo corto con dos modelos de
 test("huella acústica: solo si se pide, con tope diario, y reconoce sin letra (27-12-2026)", async () => {
   let audd = 0;
   const m = new Map();
-  const env = { AUDD_API_TOKEN: "t", AUDD_MAX_DIA: "2", CHAT_KV: { get: async (k) => m.get(k) || null, put: async (k, v) => { m.set(k, v); } }, AI: { run: async () => ({ text: "" }) } };
+  const env = { AUDD_API_TOKEN: "t", AUDD_ACTIVA: "1", AUDD_MAX_DIA: "2", CHAT_KV: { get: async (k) => m.get(k) || null, put: async (k, v) => { m.set(k, v); } }, AI: { run: async () => ({ text: "" }) } };
   const f = async (u) => {
     if (String(u).includes("audd.io")) { audd++; return new Response(JSON.stringify({ status: "success", result: { title: "Oh Yeah", artist: "Yello" } })); }
     return new Response("[]");
   };
   const oye = (huella) => identificarPorEscucha({ env, bytes: new Uint8Array(50), huella, fetchImpl: f });
   assert.equal((await oye(false)).ok, false);
+  env.AUDD_ACTIVA = "";
+  await oye(true);
+  assert.equal(audd, 0); // con clave pero apagada no sale audio
+  env.AUDD_ACTIVA = "1";
   assert.equal(audd, 0);
   assert.deepEqual([(await oye(true)).titulo, (await oye(true)).fuente], ["Oh Yeah", "huella"]);
   const tope = await oye(true);
@@ -262,7 +266,7 @@ test("huella acústica: solo si se pide, con tope diario, y reconoce sin letra (
 });
 
 test("huella acústica: un error de AudD se distingue de «no la conozco» (27-12-2026)", async () => {
-  const env = { AUDD_API_TOKEN: "t", CHAT_KV: { get: async () => null, put: async () => {} }, AI: { run: async () => ({ text: "" }) } };
+  const env = { AUDD_API_TOKEN: "t", AUDD_ACTIVA: "1", CHAT_KV: { get: async () => null, put: async () => {} }, AI: { run: async () => ({ text: "" }) } };
   const con = async (cuerpo) => (await identificarPorEscucha({ env, bytes: new Uint8Array(50), fetchImpl: async (u) => new Response(String(u).includes("audd.io") ? JSON.stringify(cuerpo) : "[]") })).pasos;
   assert.ok((await con({ status: "error", error: { error_code: 900, error_message: "wrong token abcdefabcdefabcdefabcdefabcdef12" } })).includes("huella:error-900 wrong token …"));
   assert.ok((await con({ status: "success", result: null })).includes("huella:no"));

@@ -154,6 +154,8 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   const elegido = elegirCandidato(transcripcion, todos);
   if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
   if (!elegido && sinConsulta) pasos.push("lrclib:sin-consulta");
+  // Qué se propuso y con cuántas letras se comparó: sin esto no se sabe por qué se descarta una canción bien oída.
+  if (!elegido) for (const c of conTexto) pasos.push("descartada:" + c.titulo.slice(0, 60) + "/" + c.artista.slice(0, 40) + "=" + c.letras.length);
   // «sin-consulta» se tolera una vez en el cliente (vigenciaTrasFallo); «baja-confianza» retira la canción al momento.
   if (!elegido) return { ok: false, motivo: sinConsulta ? "sin-consulta" : "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
   return {

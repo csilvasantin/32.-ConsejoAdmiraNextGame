@@ -161,3 +161,16 @@ test("servidor: un 429 de lrclib se reintenta y, si persiste, no cuenta como «n
   assert.deepEqual([siempre.ok, siempre.motivo], [false, "sin-consulta"]);
   assert.ok(siempre.pasos.includes("actual:sin-consulta"));
 });
+
+test("servidor: con el título acertado y otro artista se busca por título y se devuelve el artista real (27-12-2026)", async () => {
+  const letra = "Young hearts die young\nWhen they're all alone and there's no turning back now";
+  const f = async (url) => {
+    const u = String(url);
+    const json = u.includes("api.x.ai") ? { choices: [{ message: { content: JSON.stringify({ candidatos: [{ titulo: "Young Hearts", artista: "Commodores" }] }) } }] }
+      : u.includes("artist_name=") || !u.includes("track_name=") ? []
+        : [{ trackName: "Young Hearts", artistName: "Smokie", plainLyrics: "Another town, another train, waiting for nothing at all" }, { trackName: "Young Hearts", artistName: "Commuter", plainLyrics: letra }];
+    return { ok: true, status: 200, json: async () => json };
+  };
+  const r = await identificarPorEscucha({ env: { AI: { run: async () => ({ text: "young hearts die young when they're all alone and there's no turning back" }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), fetchImpl: f });
+  assert.deepEqual([r.ok, r.titulo, r.artista], [true, "Young Hearts", "Commuter"]);
+});

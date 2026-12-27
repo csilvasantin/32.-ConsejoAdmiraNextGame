@@ -37,8 +37,10 @@ export async function transcribir(env, bytes) {
 
 export async function candidatosGrok(env, transcripcion, contexto, f, modelo = MODELO_GROK_RAPIDO, ms = 12000) {
   const sistema = "You identify songs from a short, imperfect speech-to-text transcript of sung lyrics (words may be misheard). " +
-    "Reply JSON {\"candidatos\":[{\"titulo\":\"\",\"artista\":\"\"}]} with up to 4 ORIGINAL recordings whose lyrics contain those lines, most likely first. " +
-    "Think about mishearings. If it is not song lyrics, return an empty list. Do not return the compilation itself.";
+    "Reply JSON {\"candidatos\":[{\"titulo\":\"\",\"artista\":\"\"}]} with up to 6 ORIGINAL recordings whose lyrics contain those lines, most likely first. " +
+    "Every candidate must be a DIFFERENT song: never list covers or several artists for the same title. " +
+    "Think about mishearings: compare how the lines SOUND, not only the literal words, and do not just pick a title that shares one phrase. " +
+    "When a context is given, use its era, genre or films: songs that usually appear in that kind of compilation come first. If it is not song lyrics, return an empty list. Do not return the compilation itself.";
   const usuario = (contexto ? "Context: playing inside \"" + contexto + "\".\n" : "") + "Transcript: " + transcripcion;
   const r = await f("https://api.x.ai/v1/chat/completions", {
     method: "POST",
@@ -50,7 +52,7 @@ export async function candidatosGrok(env, transcripcion, contexto, f, modelo = M
   const d = await r.json();
   try {
     const j = JSON.parse(d.choices[0].message.content);
-    return (Array.isArray(j.candidatos) ? j.candidatos : []).filter((c) => c && c.titulo).slice(0, 4)
+    return (Array.isArray(j.candidatos) ? j.candidatos : []).filter((c) => c && c.titulo).slice(0, 6)
       .map((c) => ({ titulo: String(c.titulo).slice(0, 120), artista: String(c.artista || "").slice(0, 120) }));
   } catch {
     return [];
@@ -97,6 +99,12 @@ export async function candidatosLrclib(transcripcion, f) {
 export async function conLetras(c, f) {
   const res = await lrclib(f, { track_name: c.titulo, artist_name: c.artista });
   if (!res) return { ...c, letras: [], sinConsulta: true };
+  if (!res.some((x) => x.plainLyrics)) {
+    // Título acertado y artista no («Young Hearts» es de Commuter): se comparan las canciones con ese título, cada una con su artista.
+    const porTitulo = await lrclib(f, { track_name: c.titulo });
+    if (!porTitulo) return { ...c, letras: [], sinConsulta: true };
+    return { ...c, letras: [], homonimas: porTitulo.filter((x) => x.plainLyrics).slice(0, 12).map((x) => ({ titulo: x.trackName, artista: x.artistName, letras: [x.plainLyrics] })) };
+  }
   return { ...c, letras: res.slice(0, 3).map((x) => x.plainLyrics || "").filter(Boolean) };
 }
 
@@ -142,20 +150,28 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     candidatosLrclib(transcripcion, f),
   ]);
   const vistos = new Set();
-  const deGrok = [...sabio, ...rapido].filter((c) => {
+  // Intercaladas (la primera de cada modelo, la segunda…): las más probables se comprueban antes.
+  const intercaladas = Array.from({ length: Math.max(sabio.length, rapido.length) }, (_, i) => [sabio[i], rapido[i]]).flat().filter(Boolean);
+  const deGrok = intercaladas.filter((c) => {
     const k = (c.titulo + "|" + c.artista).toLowerCase();
     if (vistos.has(k)) return false;
     vistos.add(k);
     return true;
-  }).slice(0, 6);
+  }).slice(0, 8);
   pasos.push("candidatos:" + deGrok.length + "+" + deLrclib.length);
-  const conTexto = await Promise.all(deGrok.map((c) => conLetras(c, f)));
-  const todos = [...conTexto, ...deLrclib].filter((c) => !esNombreDelMix(c.titulo, contexto));
-  const elegido = elegirCandidato(transcripcion, todos);
+  // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
+  const conTexto = [];
+  let elegido = null;
+  for (let i = 0; i === 0 || (i < deGrok.length && !elegido); i += 4) {
+    const tanda = await Promise.all(deGrok.slice(i, i + 4).map((c) => conLetras(c, f)));
+    conTexto.push(...tanda);
+    const comparar = [...tanda.flatMap((c) => c.homonimas || [c]), ...(i ? [] : deLrclib)].filter((c) => !esNombreDelMix(c.titulo, contexto));
+    elegido = elegirCandidato(transcripcion, comparar);
+  }
   if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
   if (!elegido && sinConsulta) pasos.push("lrclib:sin-consulta");
   // Qué se propuso y con cuántas letras se comparó: sin esto no se sabe por qué se descarta una canción bien oída.
-  if (!elegido) for (const c of conTexto) pasos.push("descartada:" + c.titulo.slice(0, 60) + "/" + c.artista.slice(0, 40) + "=" + c.letras.length);
+  if (!elegido) for (const c of conTexto) pasos.push("descartada:" + c.titulo.slice(0, 60) + "/" + c.artista.slice(0, 40) + "=" + (c.letras.length || (c.homonimas ? "t" + c.homonimas.length : 0)));
   // «sin-consulta» se tolera una vez en el cliente (vigenciaTrasFallo); «baja-confianza» retira la canción al momento.
   if (!elegido) return { ok: false, motivo: sinConsulta ? "sin-consulta" : "baja-confianza", escuchando: true, letra: transcripcion.slice(0, 200), pasos };
   return {

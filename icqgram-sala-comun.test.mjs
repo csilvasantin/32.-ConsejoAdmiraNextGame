@@ -66,7 +66,7 @@ test("sala: solo mensajes consejero ↔ consejero, con bando, en orden cronológ
     [{ id: "t1", texto: "tema", destino: "ambos", ts: "2026-12-02T10:00:00Z" }],
   );
   assert.deepEqual(out.map((x) => x.texto), ["antes", "tema", "después"]);
-  assert.equal(out[1].para, "Leyendas y Actuales");
+  assert.equal(out[1].para, "Todos"); assert.equal(out[1].de, "Carlos Silva");
   assert.equal(destinatarios("ambos").length, 8);
   assert.deepEqual(destinatarios("actuales").map((c) => c.inbox), ["Musk", "Huang", "Murati", "Lasseter"]);
   assert.equal(destinatarios("nadie").length, 0);
@@ -107,4 +107,108 @@ test("sala: privada sin sesión; GET junta bandeja y temas; POST entrega encargo
   assert.deepEqual(gd.mensajes.map((m) => m.texto), ["hola desde leyendas", "hola desde actuales", "Tema común"]);
   assert.equal(gd.mensajes[2].tipo, "carlos");
   assert.equal(gd.mensajes[2].para, "Actuales");
+});
+
+function entornoSala() {
+  const e = env();
+  const bandeja = { ok: true, mensajes: [] };
+  const inbox = {};
+  const llamadas = [];
+  const f = async (url, opts = {}) => {
+    const u = String(url);
+    llamadas.push({ url: u, body: opts.body ? JSON.parse(opts.body) : null });
+    if (u.includes("/consejero/mensajes")) return new Response(JSON.stringify(bandeja), { status: 200 });
+    const m = u.match(/bot-inbox\/(\d+)$/);
+    if (m) { const it = inbox[m[1]]; return it ? new Response(JSON.stringify({ ok: true, item: it }), { status: 200 }) : new Response("{}", { status: 404 }); }
+    if (u.includes("bot-inbox")) return new Response(JSON.stringify({ ok: true, id: 5000 + llamadas.filter((c) => c.url.endsWith("bot-inbox") || c.url.includes("bot-inbox")).length }), { status: 200 });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  return { e, f, llamadas, inbox };
+}
+const postSala = (body, headers = H) => new Request("https://www.admira.live/api/chat/sala-comun", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+const getSala = (headers = H) => new Request("https://www.admira.live/api/chat/sala-comun", { headers });
+
+test("sala: destino un consejero concreto solo le encarga y despierta a él; la línea dice Carlos Silva → nombre", async () => {
+  const { e, f, llamadas } = entornoSala();
+  const p = await sala.onRequestPost({ request: postSala({ texto: "Elon, ¿qué opinas?", destino: "musk", msg_id: "sala-musk-1", canal: "win95" }), env: e, fetchImpl: f });
+  const pd = await p.json();
+  assert.equal(p.status, 201, JSON.stringify(pd));
+  assert.equal(pd.total, 1);
+  assert.equal(pd.tema.de, "Carlos Silva");
+  assert.equal(pd.tema.para, "Elon Musk");
+  const inboxPosts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.deepEqual(inboxPosts.map((c) => c.body.target_persona), ["Musk"]);
+  assert.match(inboxPosts[0].body.text, /grupo «Leyendas ↔ Actuales» de ICQGram con Carlos Silva/);
+  assert.match(inboxPosts[0].body.text, /encargo_responder/);
+  const despertares = llamadas.filter((c) => c.url.includes("/consejero/despertar"));
+  assert.deepEqual(despertares.map((c) => c.body.persona), ["Musk"]);
+
+  const { e: e2, f: f2, llamadas: l2 } = entornoSala();
+  const p2 = await sala.onRequestPost({ request: postSala({ texto: "Leyendas, revisad esto", destino: "leyendas", msg_id: "sala-ley-1" }), env: e2, fetchImpl: f2 });
+  assert.equal((await p2.json()).total, 4);
+  assert.deepEqual(l2.filter((c) => c.url.includes("bot-inbox") && c.body).map((c) => c.body.target_persona).sort(), ["Disney", "Jobs", "Lucas", "Wozniak"]);
+
+  const malo = await sala.onRequestPost({ request: postSala({ texto: "x", destino: "ive", msg_id: "sala-ive-1" }), env: e2, fetchImpl: f2 });
+  assert.equal(malo.status, 400);
+});
+
+test("sala: respuesta directa de un consejero solo con token de máquina y aparece en orden", async () => {
+  const { e, f } = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "Tema para todos", destino: "ambos", msg_id: "sala-todos-1" }), env: e, fetchImpl: f });
+  const sinToken = await sala.onRequestPost({ request: postSala({ tipo: "respuesta", persona: "jobs", texto: "hola", responde_a: "sala-todos-1" }, {}), env: e, fetchImpl: f });
+  assert.equal(sinToken.status, 401);
+  const r = await sala.onRequestPost({ request: postSala({ tipo: "respuesta", persona: "Mira Murati", texto: "De acuerdo, Carlos.", responde_a: "sala-todos-1", msg_id: "resp-mira-1" }), env: e, fetchImpl: f });
+  const rd = await r.json();
+  assert.equal(r.status, 201, JSON.stringify(rd));
+  assert.equal(rd.respuesta.tipo, "respuesta");
+  assert.equal(rd.respuesta.de, "Mira Murati");
+  assert.equal(rd.respuesta.de_bando, "actuales");
+  const dup = await sala.onRequestPost({ request: postSala({ tipo: "respuesta", persona: "murati", texto: "De acuerdo, Carlos.", responde_a: "sala-todos-1", msg_id: "resp-mira-1" }), env: e, fetchImpl: f });
+  assert.equal((await dup.json()).duplicado, true);
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.deepEqual(g.mensajes.map((m) => m.tipo), ["carlos", "respuesta"]);
+  assert.equal(g.mensajes[1].responde_a, "c:sala-todos-1");
+});
+
+test("sala: la respuesta con la que un consejero cierra su encargo en bot-inbox se copia sola a la sala", async () => {
+  const { e, f, inbox } = entornoSala();
+  const p = await sala.onRequestPost({ request: postSala({ texto: "Jobs, ¿seguimos?", destino: "jobs", msg_id: "sala-jobs-1" }), env: e, fetchImpl: f });
+  assert.equal(p.status, 201);
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  const enc = doc.temas[0].entregas[0].encargo;
+  assert.ok(enc > 0);
+  let g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.deepEqual(g.mensajes.map((m) => m.tipo), ["carlos"], "sin cerrar, todavía no hay respuesta");
+  inbox[String(enc)] = { id: enc, status: "done", note: "Sí, Carlos, seguimos.", done_at: new Date().toISOString() };
+  g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.deepEqual(g.mensajes.map((m) => m.tipo), ["carlos", "respuesta"]);
+  assert.equal(g.mensajes[1].de, "Steve Jobs");
+  assert.equal(g.mensajes[1].de_bando, "leyendas");
+  assert.equal(g.mensajes[1].texto, "Sí, Carlos, seguimos.");
+  assert.equal(g.mensajes[1].via, "bot-inbox");
+  g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.equal(g.mensajes.filter((m) => m.tipo === "respuesta").length, 1, "no se duplica");
+});
+
+test("ICQGram: selector «Uno en concreto…», firma Carlos Silva y refresco rápido tras enviar", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /Uno en concreto…/);
+  assert.match(html, /\['ambos','Todos'\]/);
+  assert.match(html, /Carlos Silva → /);
+  assert.match(html, /rapido\?1500:7000/);
+});
+
+test("sala: si el consejero contestó en su hilo 1:1 o cerró «terminado_sin_publicar», la respuesta también entra en el grupo", async () => {
+  const { e, f, inbox } = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "¿Qué hora es?", destino: "ambos", msg_id: "sala-hora-1" }), env: e, fetchImpl: f });
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  const enc = Object.fromEntries(doc.temas[0].entregas.map((x) => [x.persona, x.encargo]));
+  await e.RECORTE_KV.put("chat:hilo:v1:jobs", JSON.stringify({ persona: "jobs", turnos: [{ id: "enc-" + enc.jobs + "-resp", rol: "jobs", origen: "rutina", texto: "Son las 21:35 en Madrid, Carlos.", ts: new Date().toISOString() }] }));
+  inbox[String(enc.jobs)] = { id: enc.jobs, status: "terminado_sin_publicar" };
+  inbox[String(enc.disney)] = { id: enc.disney, status: "terminado_sin_publicar", note: "Buenas noches, Carlos." };
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  const resp = g.mensajes.filter((m) => m.tipo === "respuesta");
+  assert.deepEqual(resp.map((m) => [m.de, m.texto, m.via]).sort(), [["Steve Jobs", "Son las 21:35 en Madrid, Carlos.", "hilo"], ["Walt Disney", "Buenas noches, Carlos.", "bot-inbox"]].sort());
+  const g2 = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.equal(g2.mensajes.filter((m) => m.tipo === "respuesta").length, 2, "no se duplica");
 });

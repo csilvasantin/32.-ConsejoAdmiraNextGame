@@ -10,10 +10,11 @@
  * Privado: la misma sesión de Google de Carlos (o token de máquina) que /api/chat/hilo.
  * KV: CHAT_KV || RECORTE_KV, clave icqgram:sala:v1.
  */
-import { tokenMaquina, emailGoogle, identidadDeEmail, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
+import { tokenMaquina, emailGoogle, BOT_INBOX } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv } from "../../../chat-hilo-http.mjs";
 import {
   CLAVE_SALA, MIN_GAP_SALA_MS, juntar, normalizarDoc, validarTema, destinatarios, textoEncargoSala, lineaCarlos,
+  validarRespuesta, lineaRespuesta, entregasPorSincronizar, respuestaDeEncargo, consejeroDe,
 } from "../../../icqgram-sala-lib.mjs";
 
 const M = "GET, POST, OPTIONS";
@@ -30,7 +31,7 @@ async function quienLee(request, env, f) {
 async function cargarSala(env) {
   const store = kv(env);
   if (!store) return { temas: [], actualizado: null };
-  try { return normalizarDoc(JSON.parse((await store.get(CLAVE_SALA)) || "null")); } catch (e) { return { temas: [], actualizado: null }; }
+  try { return normalizarDoc(JSON.parse((await store.get(CLAVE_SALA)) || "null")); } catch (e) { return { temas: [], respuestas: [], actualizado: null }; }
 }
 async function guardarSala(env, doc) {
   doc.actualizado = new Date().toISOString();
@@ -52,14 +53,54 @@ async function leerBandeja(env, f) {
   }
 }
 
+/* Vía B: si un consejero cerró su encargo [sala-comun] con encargo_responder, su respuesta (nota del
+   bot-inbox) se copia a la sala con id enc-<n>-resp, igual que hace /api/chat/hilo en los hilos 1:1. */
+async function sincronizarRespuestas(env, doc, f) {
+  const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
+  if (!llave || !kv(env)) return doc;
+  const pendientes = entregasPorSincronizar(doc);
+  if (!pendientes.length) return doc;
+  const nuevas = [];
+  await Promise.all(pendientes.map(async ({ tema, entrega, encargo }) => {
+    try {
+      const r = await f(`${BOT_INBOX}/${encargo}`, { redirect: "manual", signal: AbortSignal.timeout(5000), headers: { accept: "application/json", authorization: "Bearer " + llave } });
+      if (!r.ok) return;
+      const item = (await r.json()).item;
+      if (!item || Number(item.id) !== encargo) return;
+      entrega.encargo_estado = item.status;
+      if (item.status === "done") {
+        const resp = respuestaDeEncargo(entrega.persona, tema.id, item);
+        if (resp) nuevas.push(resp); else entrega.sin_respuesta = true;
+      }
+    } catch (e) { /* se reintenta en la próxima lectura */ }
+  }));
+  // Releer y fundir para no pisar un POST concurrente.
+  const fresco = await cargarSala(env);
+  for (const t of doc.temas) {
+    const ft = fresco.temas.find((x) => x.id === t.id);
+    if (!ft) continue;
+    for (const e of t.entregas || []) {
+      const fe = (ft.entregas || []).find((x) => Number(x.encargo) === Number(e.encargo) && x.persona === e.persona);
+      if (fe) { if (e.encargo_estado) fe.encargo_estado = e.encargo_estado; if (e.sin_respuesta) fe.sin_respuesta = true; }
+    }
+  }
+  const ids = new Set(fresco.respuestas.map((r) => r.id));
+  const encargos = new Set(fresco.respuestas.filter((r) => Number(r.encargo) > 0).map((r) => Number(r.encargo)));
+  for (const r of nuevas) if (!ids.has(r.id) && !encargos.has(Number(r.encargo))) { fresco.respuestas.push(r); ids.add(r.id); }
+  if (fresco.respuestas.length > 500) fresco.respuestas = fresco.respuestas.slice(-500);
+  await guardarSala(env, fresco);
+  return fresco;
+}
+
 export async function onRequestGet({ request, env, fetchImpl }) {
   const origin = request.headers.get("Origin") || "";
   const f = fetchImpl || fetch;
   const quien = await quienLee(request, env, f);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
   const limite = Math.min(300, Math.max(1, Number(new URL(request.url).searchParams.get("limite")) || 80));
-  const [bandeja, doc] = await Promise.all([leerBandeja(env, f), cargarSala(env)]);
-  const mensajes = juntar(bandeja.mensajes, doc.temas, limite);
+  const [bandeja, doc0] = await Promise.all([leerBandeja(env, f), cargarSala(env)]);
+  const doc = await sincronizarRespuestas(env, doc0, f);
+  const mensajes = juntar(bandeja.mensajes, doc.temas, limite, doc.respuestas);
   return json({
     ok: true, sala: "Leyendas ↔ Actuales", mensajes, total: mensajes.length,
     bandeja: bandeja.ok ? "ok" : bandeja.motivo, temas: doc.temas.length,
@@ -100,15 +141,44 @@ async function entregar(env, f, tema, consejero, autorNombre, llave) {
 export async function onRequestPost({ request, env, fetchImpl }) {
   const origin = request.headers.get("Origin") || "";
   const f = fetchImpl || fetch;
-  const quien = await quienLee(request, env, f);
+  const maquina = !!tokenMaquina(request, env);
+  const quien = maquina ? "caja" : await emailGoogle(request, env, f);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
   if (!kv(env)) return json({ ok: false, error: "sin almacenamiento" }, 503, origin, M);
-  const llave = String(env.ADMIRA_TELEGRAM_PANEL_KEY || "").trim();
-  if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave de encargos en el proyecto" }, 503, origin, M);
   const crudo = await request.text();
-  if (crudo.length > 4000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413, origin, M);
+  if (crudo.length > 8000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413, origin, M);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400, origin, M); }
+
+  // Vía A: respuesta directa de un consejero, solo con token de máquina.
+  if (body && String(body.tipo || "").toLowerCase() === "respuesta") {
+    if (!maquina) return json({ ok: false, error: "las respuestas de consejeros en la sala se publican con token de máquina" }, 403, origin, M);
+    const vr = validarRespuesta(body);
+    if (vr.error) return json({ ok: false, error: vr.error }, 400, origin, M);
+    const docR = await cargarSala(env);
+    if (vr.responde_a && !docR.temas.some((t) => t.id === vr.responde_a)) return json({ ok: false, error: "responde_a no es un mensaje de Carlos en la sala" }, 404, origin, M);
+    const id = vr.id || ("dir-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8));
+    const yaR = docR.respuestas.find((r) => r.id === id);
+    if (yaR) return json({ ok: true, duplicado: true, respuesta: lineaRespuesta(yaR) }, 200, origin, M);
+    let encargo = null;
+    if (vr.responde_a) {
+      const tema = docR.temas.find((t) => t.id === vr.responde_a);
+      const ent = (tema.entregas || []).find((e) => e.persona === vr.persona && Number(e.encargo) > 0);
+      if (ent) encargo = Number(ent.encargo);
+    }
+    if (encargo && docR.respuestas.some((r) => Number(r.encargo) === encargo && r.via === "bot-inbox")) {
+      const previa = docR.respuestas.find((r) => Number(r.encargo) === encargo && r.via === "bot-inbox");
+      return json({ ok: true, duplicado: true, respuesta: lineaRespuesta(previa) }, 200, origin, M);
+    }
+    const resp = { id, persona: vr.persona, texto: vr.texto, responde_a: vr.responde_a, ts: new Date().toISOString(), encargo, via: "directa" };
+    docR.respuestas.push(resp);
+    if (docR.respuestas.length > 500) docR.respuestas = docR.respuestas.slice(-500);
+    await guardarSala(env, docR);
+    return json({ ok: true, respuesta: lineaRespuesta(resp), consejero: consejeroDe(vr.persona).nombre }, 201, origin, M);
+  }
+
+  const llave = String(env.ADMIRA_TELEGRAM_PANEL_KEY || "").trim();
+  if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave de encargos en el proyecto" }, 503, origin, M);
   const v = validarTema(body);
   if (v.error) return json({ ok: false, error: v.error }, 400, origin, M);
 
@@ -124,13 +194,12 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     const espera = Math.max(1, Math.ceil((MIN_GAP_SALA_MS - (ahora - ultimo)) / 1000));
     return json({ ok: false, error: "espera " + espera + " s antes de enviar otro mensaje", espera_s: espera }, 429, origin, M);
   }
-  const identidad = identidadDeEmail(quien);
-  const tema = { id: v.id, texto: v.texto, destino: v.destino, ts: new Date(ahora).toISOString(), autor: quien === "caja" ? "caja" : quien, autor_nombre: identidad.corto, entrega: "enviando", entregas: [] };
+  const tema = { id: v.id, texto: v.texto, destino: v.destino, ts: new Date(ahora).toISOString(), autor: quien === "caja" ? "caja" : quien, autor_nombre: "Carlos Silva", entrega: "enviando", entregas: [] };
   doc.temas.push(tema);
   if (doc.temas.length > 300) doc.temas = doc.temas.slice(-300);
   await guardarSala(env, doc);
 
-  const entregas = await Promise.all(destinatarios(v.destino).map((c) => entregar(env, f, tema, c, identidad.corto, llave)));
+  const entregas = await Promise.all(destinatarios(v.destino).map((c) => entregar(env, f, tema, c, "Carlos Silva", llave)));
   const okN = entregas.filter((e) => e.entrega === "entregado").length;
   const fresco = await cargarSala(env);
   const t = fresco.temas.find((x) => x.id === v.id) || tema;

@@ -69,17 +69,48 @@ export function horaMadrid(iso) {
   return DIA.format(t) + " " + HORA.format(t);
 }
 
+export const CONSEJEROS_SALA = Object.freeze([...BANDOS.leyendas, ...BANDOS.actuales]);
+const ALIAS_PERSONA = { elon: "musk", jensen: "huang", mira: "murati", steve: null };
+/** Persona concreta (jobs…lasseter) o null. */
+export function personaDestino(d) {
+  const s = plano(d);
+  if (!s) return null;
+  if (CONSEJEROS_SALA.some((c) => c.persona === s)) return s;
+  const porNombre = CONSEJEROS_SALA.find((c) => plano(c.nombre) === s || plano(c.inbox) === s);
+  if (porNombre) return porNombre.persona;
+  return ALIAS_PERSONA[s] || null;
+}
+export function consejeroDe(persona) {
+  return CONSEJEROS_SALA.find((c) => c.persona === persona) || null;
+}
+export function bandoDePersona(persona) {
+  return BANDOS.leyendas.some((c) => c.persona === persona) ? "leyendas" : BANDOS.actuales.some((c) => c.persona === persona) ? "actuales" : null;
+}
+
 export function normalizarDestino(d) {
   const s = plano(d || "ambos");
   if (s === "coetaneos") return "actuales";
-  return DESTINOS.includes(s) ? s : null;
+  if (s === "todos") return "ambos";
+  if (DESTINOS.includes(s)) return s;
+  return personaDestino(s);
+}
+
+export function etiquetaDestino(destino) {
+  const d = normalizarDestino(destino) || "ambos";
+  if (d === "ambos") return "Todos";
+  if (d === "leyendas") return "Leyendas";
+  if (d === "actuales") return "Actuales";
+  const c = consejeroDe(d);
+  return c ? c.nombre : d;
 }
 
 export function destinatarios(destino) {
   const d = normalizarDestino(destino);
   if (!d) return [];
   if (d === "ambos") return [...BANDOS.leyendas, ...BANDOS.actuales];
-  return [...BANDOS[d]];
+  if (BANDOS[d]) return [...BANDOS[d]];
+  const c = consejeroDe(d);
+  return c ? [c] : [];
 }
 
 /** Mensaje de la bandeja → línea de la sala, o null si no es entre consejeros. */
@@ -111,9 +142,9 @@ export function lineaCarlos(t) {
   return {
     id: "c:" + String(t.id),
     tipo: "carlos",
-    de: t.autor_nombre || "Carlos",
+    de: "Carlos Silva",
     de_bando: "carlos",
-    para: destino === "ambos" ? "Leyendas y Actuales" : destino === "leyendas" ? "Leyendas" : "Actuales",
+    para: etiquetaDestino(destino),
     para_bando: destino,
     entre_bandos: destino === "ambos",
     texto: String(t.texto || ""),
@@ -124,19 +155,41 @@ export function lineaCarlos(t) {
   };
 }
 
-/** Junta bandeja + temas de Carlos, orden cronológico, últimos «limite». */
-export function juntar(mensajesBandeja, temasCarlos, limite = 80) {
+/** Respuesta de un consejero en la sala (directa con token de máquina o copiada del bot-inbox). */
+export function lineaRespuesta(r) {
+  if (!r || !r.id || !consejeroDe(r.persona)) return null;
+  const c = consejeroDe(r.persona);
+  return {
+    id: "r:" + String(r.id),
+    tipo: "respuesta",
+    de: c.nombre,
+    persona: r.persona,
+    de_bando: bandoDePersona(r.persona),
+    para: "Carlos Silva",
+    para_bando: "carlos",
+    texto: String(r.texto || ""),
+    ts: r.ts,
+    hora: horaMadrid(r.ts),
+    responde_a: r.responde_a ? "c:" + String(r.responde_a) : null,
+    encargo: r.encargo || null,
+    via: r.via || "directa",
+  };
+}
+
+/** Junta bandeja + temas de Carlos + respuestas de consejeros, orden cronológico, últimos «limite». */
+export function juntar(mensajesBandeja, temasCarlos, limite = 80, respuestas = []) {
   const out = [];
   for (const m of Array.isArray(mensajesBandeja) ? mensajesBandeja : []) { const l = lineaBandeja(m); if (l) out.push(l); }
   for (const t of Array.isArray(temasCarlos) ? temasCarlos : []) { const l = lineaCarlos(t); if (l) out.push(l); }
+  for (const r of Array.isArray(respuestas) ? respuestas : []) { const l = lineaRespuesta(r); if (l) out.push(l); }
   out.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts) || String(a.id).localeCompare(String(b.id)));
   const n = Math.min(300, Math.max(1, Number(limite) || 80));
   return out.slice(-n);
 }
 
 export function normalizarDoc(d) {
-  if (d && Array.isArray(d.temas)) return d;
-  return { temas: [], actualizado: null };
+  if (d && Array.isArray(d.temas)) { if (!Array.isArray(d.respuestas)) d.respuestas = []; return d; }
+  return { temas: [], respuestas: [], actualizado: null };
 }
 
 const MSG_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{3,119}$/;
@@ -146,19 +199,67 @@ export function validarTema(body) {
   if (!texto) return { error: "falta texto" };
   if (texto.length > MAX_TEXTO_SALA) return { error: `texto demasiado largo (máx. ${MAX_TEXTO_SALA})` };
   const destino = normalizarDestino(body.destino);
-  if (!destino) return { error: "destino inválido (ambos, leyendas o actuales)" };
+  if (!destino) return { error: "destino inválido (ambos, leyendas, actuales o un consejero: " + CONSEJEROS_SALA.map((c) => c.persona).join(", ") + ")" };
   const id = String(body.msg_id || "").trim();
   if (!MSG_ID.test(id)) return { error: "msg_id inválido" };
   return { texto, destino, id };
 }
 
-export function textoEncargoSala(tema, consejero, autorNombre = "Carlos") {
+export function textoEncargoSala(tema, consejero, autorNombre = "Carlos Silva") {
   const bando = BANDOS.leyendas.includes(consejero) ? "Leyendas" : "Actuales";
-  const para = tema.destino === "ambos" ? "Leyendas y Actuales" : tema.destino === "leyendas" ? "Leyendas" : "Actuales";
+  const para = etiquetaDestino(tema.destino);
+  const solo = !!consejeroDe(normalizarDestino(tema.destino));
   return [
-    `[sala-comun] ${autorNombre} → ${para} · sala común «Leyendas ↔ Actuales» de ICQGram (admira.live/windows95)`,
-    `Eres ${consejero.nombre} (${bando}). Carlos lanza este tema a la sala común para que lo vean los dos bandos.`,
-    `Tema: ${tema.texto}`,
-    `Los mensajes entre consejeros de la sala se leen con la bandeja entre consejeros; para contestar a un consejero del otro bando usa consejero_mensaje. Cierra este encargo con encargo_responder (done + tu respuesta). Mensaje: msg_id ${tema.id}.`,
+    `[sala-comun] Carlos Silva → ${para} · grupo «Leyendas ↔ Actuales» de ICQGram (admira.live/windows95)`,
+    `Eres ${consejero.nombre} (${bando}). Estás en el grupo «Leyendas ↔ Actuales» de ICQGram con Carlos Silva y los demás consejeros de leyendas y actuales.`,
+    solo ? `Carlos Silva se dirige a ti en concreto.` : `Carlos Silva se dirige a: ${para}.`,
+    `Carlos Silva: ${tema.texto}`,
+    `Contesta breve y directo, como en un grupo de Telegram. Cierra este encargo con encargo_responder (done + tu respuesta): tu respuesta se publicará automáticamente en la sala para todos. Mensaje de la sala: ${tema.id}.`,
   ].join("\n");
+}
+
+export const MAX_TEXTO_RESPUESTA = 1500;
+/** Valida una respuesta directa de consejero: { tipo:"respuesta", persona, texto, responde_a?, msg_id? }. */
+export function validarRespuesta(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "cuerpo inválido" };
+  const persona = personaDestino(body.persona);
+  if (!persona) return { error: "persona inválida (" + CONSEJEROS_SALA.map((c) => c.persona).join(", ") + ")" };
+  const texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
+  if (!texto) return { error: "falta texto" };
+  if (texto.length > MAX_TEXTO_RESPUESTA) return { error: `texto demasiado largo (máx. ${MAX_TEXTO_RESPUESTA})` };
+  let responde_a = body.responde_a == null ? null : String(body.responde_a).trim().replace(/^c:/, "");
+  if (responde_a && !MSG_ID.test(responde_a)) return { error: "responde_a inválido" };
+  let id = body.msg_id == null ? "" : String(body.msg_id).trim();
+  if (id && !MSG_ID.test(id)) return { error: "msg_id inválido" };
+  return { persona, texto, responde_a: responde_a || null, id: id || null };
+}
+
+export const VENTANA_SYNC_MS = 72 * 3600 * 1000;
+export const MAX_SYNC_SALA = 12;
+/** Entregas de temas recientes cuyo encargo aún no tiene respuesta copiada en la sala. */
+export function entregasPorSincronizar(doc, ahora = Date.now()) {
+  const respuestas = (doc && doc.respuestas) || [];
+  const copiadas = new Set(respuestas.filter((r) => Number(r.encargo) > 0).map((r) => Number(r.encargo)));
+  const out = [];
+  for (const t of (doc && doc.temas) || []) {
+    if (ahora - Date.parse(t.ts) > VENTANA_SYNC_MS) continue;
+    for (const e of Array.isArray(t.entregas) ? t.entregas : []) {
+      const n = Number(e && e.encargo);
+      if (!(n > 0) || copiadas.has(n)) continue;
+      if (["cancelled"].includes(e.encargo_estado)) continue;
+      if (e.encargo_estado === "done" && e.sin_respuesta) continue;
+      out.push({ tema: t, entrega: e, encargo: n });
+    }
+  }
+  return out.slice(-MAX_SYNC_SALA);
+}
+
+/** Encargo cerrado (done) con nota → respuesta en la sala. */
+export function respuestaDeEncargo(persona, temaId, item, ahora = Date.now()) {
+  if (!item || item.status !== "done") return null;
+  const texto = String(item.note || "").trim().slice(0, MAX_TEXTO_RESPUESTA);
+  if (!texto || !consejeroDe(persona)) return null;
+  let ts = Date.parse(String(item.done_at || item.updated_at || ""));
+  if (!Number.isFinite(ts)) { const n = Number(item.done_at || item.updated_at); ts = Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : ahora; }
+  return { id: "enc-" + Number(item.id) + "-resp", persona, texto, responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(item.id), via: "bot-inbox" };
 }

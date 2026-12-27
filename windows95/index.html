@@ -10327,8 +10327,9 @@ function salaBando(b){ return b==='leyendas'?'Leyenda':b==='actuales'?'Actual':'
 function salaAdd(m){
   var h=qs('#icqHist'), d=document.createElement('div'); d.className='im sala'; d.setAttribute('data-mid',m.id);
   var who=document.createElement('b'); who.className='who '+(m.tipo==='carlos'?'me':'them');
-  who.textContent=m.tipo==='carlos'?(m.de||'Carlos')+':':(m.de+' ('+salaBando(m.de_bando)+') → '+m.para+' ('+(m.para_bando==='ambos'?'Todos':salaBando(m.para_bando))+'):');
-  if(m.tipo==='carlos') who.textContent=(m.de||'Carlos')+' → '+m.para+':';
+  if(m.tipo==='carlos') who.textContent='Carlos Silva → '+(m.para==='Leyendas y Actuales'?'Todos':m.para)+':';
+  else if(m.tipo==='respuesta') who.textContent=m.de+' ('+salaBando(m.de_bando)+'):';
+  else who.textContent=m.de+' ('+salaBando(m.de_bando)+') → '+m.para+' ('+(m.para_bando==='ambos'?'Todos':salaBando(m.para_bando))+'):';
   var ts=document.createElement('span'); ts.className='ts'; ts.textContent='('+(m.hora||'')+')';
   var tx=document.createElement('div'); tx.className='tx'; var t=String(m.texto||''); tx.textContent=t.length>700?t.slice(0,700)+'…':t;
   d.appendChild(who); d.appendChild(document.createTextNode(' ')); d.appendChild(ts); d.appendChild(tx);
@@ -10353,18 +10354,29 @@ function salaLeer(id,inicial){
       return r;
     }).catch(function(){ if(id===ICQ.chatId) setStatus('Sin conexión con admira.live'); });
 }
+/* Como en Telegram: tras escribir Carlos, lectura cada 1,5 s durante 3 min para ver las respuestas al momento; luego cada 7 s. */
 function salaSondeo(id){
   clearTimeout(SALA.timer);
-  SALA.timer=setTimeout(function(){ if(id!==ICQ.chatId||ICQ.who!==SALA_ID) return; salaLeer(id,false).then(function(){ salaSondeo(id); }); },10000);
+  var rapido=SALA.esperaDesde&&now()-SALA.esperaDesde<180000;
+  SALA.timer=setTimeout(function(){ if(id!==ICQ.chatId||ICQ.who!==SALA_ID) return; if(document.hidden){ salaSondeo(id); return; } salaLeer(id,false).then(function(){ salaSondeo(id); }); },rapido?1500:7000);
 }
 function salaDestino(){
   var box=qs('#icqOpts'); box.innerHTML='';
-  [['ambos','Ambos bandos'],['leyendas','Leyendas'],['actuales','Actuales']].forEach(function(o){
+  [['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales']].forEach(function(o){
     var b=document.createElement('button'); b.className='btn'+(SALA.destino===o[0]?' pressed':''); b.type='button'; b.textContent=o[1];
     b.title='A quién llega el tema que lanzas a la sala';
     b.addEventListener('click',function(){ SALA.destino=o[0]; salaDestino(); try{ qs('#icqReal').focus(); }catch(e){} });
     box.appendChild(b);
   });
+  var uno=['jobs','wozniak','disney','lucas','musk','huang','murati','lasseter'].indexOf(SALA.destino)>=0;
+  var sel=document.createElement('select'); sel.id='salaUno'; sel.title='Dirigirse a un consejero en concreto';
+  sel.style.cssText='font:11px "MS Sans Serif",Tahoma,sans-serif;height:21px;margin-left:4px;max-width:130px';
+  var ops=[['','Uno en concreto…'],['jobs','Steve Jobs'],['wozniak','Steve Wozniak'],['disney','Walt Disney'],['lucas','George Lucas'],['musk','Elon Musk'],['huang','Jensen Huang'],['murati','Mira Murati'],['lasseter','John Lasseter']];
+  ops.forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; if(uno&&SALA.destino===o[0]) op.selected=true; sel.appendChild(op); });
+  if(!uno) sel.value='';
+  sel.addEventListener('change',function(){ if(sel.value){ SALA.destino=sel.value; salaDestino(); } try{ qs('#icqReal').focus(); }catch(e){} });
+  sel.addEventListener('mousedown',function(e){ e.stopPropagation(); });
+  box.appendChild(sel);
 }
 function openSalaChat(){
   var w=qs('#icqc'), C=chc(); ICQ.chatId++; var id=ICQ.chatId;
@@ -10394,7 +10406,7 @@ function sendSala(text){
       if(r.status===401){ loginPrompt(salaContacto()); return; }
       if(r.status===429){ SALA.sent=0; setStatus((r.d&&r.d.error)||'Espera unos segundos'); return; }
       if(r.d&&r.d.tema){ if(!SALA.known[r.d.tema.id]){ SALA.known[r.d.tema.id]=1; salaAdd(r.d.tema); } }
-      if(r.status>=200&&r.status<300){ sfxBlip(); setStatus('Tema lanzado · entregado a '+r.d.entregados+' de '+r.d.total+' consejeros'); }
+      if(r.status>=200&&r.status<300){ sfxBlip(); SALA.esperaDesde=now(); salaSondeo(id); setStatus('Enviado a '+(r.d.tema&&r.d.tema.para||'la sala')+' · entregado a '+r.d.entregados+' de '+r.d.total+' consejeros · esperando respuesta…'); }
       else { SALA.sent=0; setStatus('No se pudo lanzar el tema ('+r.status+')'+(r.d&&r.d.error?': '+r.d.error:'')); }
     }).catch(function(){ if(id===ICQ.chatId){ SALA.sent=0; setStatus('Sin conexión con admira.live'); } });
 }

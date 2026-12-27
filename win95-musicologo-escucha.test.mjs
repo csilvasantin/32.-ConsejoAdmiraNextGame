@@ -193,3 +193,42 @@ test("recopilatorio en Media Player: las canciones cercanas del capítulo se com
   assert.equal(otra.ok, false, "el capítulo por sí solo no identifica");
   assert.ok(grok > 0);
 });
+
+test("servidor: vale la primera candidata verificada, sin esperar al modelo lento (27-12-2026)", async () => {
+  const env = { AI: { run: async () => ({ text: "I'll stop the world and melt with you" }) }, XAI_API_KEY: "x" };
+  const cand = (c) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ candidatos: c }) } }] }));
+  let lento = 0;
+  const f = async (url, init) => {
+    if (String(url).includes("api.x.ai")) {
+      if (/non-reasoning/.test(init.body)) return cand([{ titulo: "I Melt With You", artista: "Modern English" }]);
+      await new Promise((ok) => { lento = setTimeout(ok, 5000); });
+      return cand([]);
+    }
+    return new Response(JSON.stringify(String(url).includes("track_name=I+Melt") ? [{ trackName: "I Melt With You", artistName: "Modern English", plainLyrics: MELT }] : []));
+  };
+  const t0 = Date.now();
+  const r = await identificarPorEscucha({ env, bytes: new Uint8Array(50), fetchImpl: f });
+  clearTimeout(lento);
+  assert.equal(r.titulo, "I Melt With You");
+  assert.ok(Date.now() - t0 < 1500);
+});
+
+test("búsqueda: primera consulta a los 6 s y luego sin parar; cronómetro legible (27-12-2026)", async () => {
+  const { siguienteConsulta, textoSegundos } = await import("./win95-musicologo-escucha-lib.mjs");
+  assert.deepEqual([0, 1, 2, 3, 4].map(siguienteConsulta), [6, 10, 14, 19, 24]);
+  for (let i = 0; i < 30; i++) assert.ok(siguienteConsulta(i + 1) > siguienteConsulta(i));
+  assert.deepEqual([0, 9.7, 65].map(textoSegundos), ["0 s", "9 s", "1 min 05 s"]);
+});
+
+test("servidor: una frase suelta solo da un acierto provisional (27-12-2026)", async () => {
+  const letra = "There's no turning back there's no turning back now I walk away and leave the river far behind";
+  const f = fetchFalso([
+    ["api.x.ai", { choices: [{ message: { content: JSON.stringify({ candidatos: [{ titulo: "No Turning Back", artista: "Sarah Blasko" }] }) } }] }],
+    ["track_name=No+Turning", [{ trackName: "No Turning Back", artistName: "Sarah Blasko", plainLyrics: letra }]],
+  ]);
+  const oye = (text) => identificarPorEscucha({ env: { AI: { run: async () => ({ text }) }, XAI_API_KEY: "x" }, bytes: new Uint8Array(50), fetchImpl: f });
+  const corta = await oye("There's no turning back There's no turning back");
+  assert.ok(!corta.ok || corta.provisional);
+  const larga = await oye("There's no turning back now I walk away and leave the river far behind");
+  assert.deepEqual([larga.ok, larga.provisional], [true, false]);
+});

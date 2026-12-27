@@ -7,7 +7,8 @@
  *  - lrclib.net (público): letra real de cada candidato; solo se acepta si contiene lo oído.
  * Sin confianza suficiente responde { ok:false, escuchando:true } y el cliente reintenta.
  */
-import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra } from "./win95-musicologo-escucha-lib.mjs";
+import { letraSuficiente, elegirCandidato, esNombreDelMix, palabrasLetra, palabrasDistintas, MIN_PALABRAS_SEGURAS,
+} from "./win95-musicologo-escucha-lib.mjs";
 
 export const MODELO_WHISPER = "@cf/openai/whisper-large-v3-turbo";
 export const MODELO_GROK_RAPIDO = "grok-4.20-0309-non-reasoning";
@@ -114,6 +115,8 @@ export async function conLetras(c, f) {
 export async function identificarPorEscucha({ env, bytes, contexto = "", actual = null, cercanas = [], fetchImpl }) {
   const f = fetchImpl || fetch;
   const pasos = [];
+  const t0 = Date.now();
+  const seg = () => ((Date.now() - t0) / 1000).toFixed(1) + "s";
   if (env.AUDD_API_TOKEN) {
     try {
       const h = await huellaAudd(bytes, env.AUDD_API_TOKEN, f);
@@ -127,7 +130,7 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
   let transcripcion = "";
   try {
     transcripcion = await transcribir(env, bytes);
-    pasos.push("letra:" + palabrasLetra(transcripcion).length);
+    pasos.push("letra:" + palabrasLetra(transcripcion).length + "@" + seg());
   } catch {
     return { ok: false, motivo: "error-transcripcion", escuchando: true, pasos };
   }
@@ -151,31 +154,48 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     if (cerca) return { ok: true, fuente: "letra", titulo: cerca.titulo, artista: cerca.artista, confianza: cerca.cobertura, letra: transcripcion.slice(0, 200), pasos };
   }
 
-  const sinGrok = Promise.resolve([]);
-  const [rapido, sabio, deLrclib] = await Promise.all([
-    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_RAPIDO, 12000).catch(() => []) : sinGrok,
-    env.XAI_API_KEY ? candidatosGrok(env, transcripcion, contexto, f, MODELO_GROK_SABIO, 20000).catch(() => []) : sinGrok,
-    candidatosLrclib(transcripcion, f),
-  ]);
+  // 27-12-2026 (Carlos: «tarda mucho en reconocer»): cada fuente comprueba sus candidatas en cuanto las tiene y vale la primera
+  // canción con la letra verificada. Antes se esperaba siempre al modelo lento, aunque el rápido ya hubiera acertado.
   const vistos = new Set();
-  // Intercaladas (la primera de cada modelo, la segunda…): las más probables se comprueban antes.
-  const intercaladas = Array.from({ length: Math.max(sabio.length, rapido.length) }, (_, i) => [sabio[i], rapido[i]]).flat().filter(Boolean);
-  const deGrok = intercaladas.filter((c) => {
-    const k = (c.titulo + "|" + c.artista).toLowerCase();
-    if (vistos.has(k)) return false;
-    vistos.add(k);
-    return true;
-  }).slice(0, 8);
-  pasos.push("candidatos:" + deGrok.length + "+" + deLrclib.length);
-  // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
   const conTexto = [];
-  let elegido = null;
-  for (let i = 0; i === 0 || (i < deGrok.length && !elegido); i += 4) {
-    const tanda = await Promise.all(deGrok.slice(i, i + 4).map((c) => conLetras(c, f)));
-    conTexto.push(...tanda);
-    const comparar = [...tanda.flatMap((c) => c.homonimas || [c]), ...(i ? [] : deLrclib)].filter((c) => !esNombreDelMix(c.titulo, contexto));
-    elegido = elegirCandidato(transcripcion, comparar);
-  }
+  let deGrok = 0, deLrclib = 0, elegido = null, reserva = null;
+  const verificar = (lista) => {
+    const e = elegirCandidato(transcripcion, lista.filter((c) => !esNombreDelMix(c.titulo, contexto)));
+    if (e && !elegido) elegido = e;
+    return !!e;
+  };
+  const porGrok = async (modelo, ms) => {
+    const propuestas = await candidatosGrok(env, transcripcion, contexto, f, modelo, ms).catch(() => null);
+    pasos.push((modelo === MODELO_GROK_RAPIDO ? "rapido:" : "sabio:") + (propuestas ? propuestas.length : "error") + "@" + seg());
+    const nuevas = (propuestas || []).filter((c) => {
+      const k = (c.titulo + "|" + c.artista).toLowerCase();
+      if (vistos.has(k)) return false;
+      vistos.add(k);
+      return true;
+    });
+    deGrok += nuevas.length;
+    // Por tandas de 4: lrclib limita las consultas seguidas y casi siempre basta la primera.
+    for (let i = 0; i < nuevas.length && !elegido; i += 4) {
+      const tanda = await Promise.all(nuevas.slice(i, i + 4).map((c) => conLetras(c, f)));
+      conTexto.push(...tanda);
+      if (verificar(tanda)) return;
+      // Mismo título con otro artista: puede ser una versión, así que espera por si otra fuente trae la original.
+      reserva = reserva || elegirCandidato(transcripcion, tanda.flatMap((c) => c.homonimas || []).filter((c) => !esNombreDelMix(c.titulo, contexto)));
+    }
+    throw new Error("sin-acierto");
+  };
+  const porLrclib = async () => {
+    const l = await candidatosLrclib(transcripcion, f);
+    deLrclib = l.length;
+    if (!verificar(l)) throw new Error("sin-acierto");
+  };
+  const fuentes = [porLrclib()];
+  if (env.XAI_API_KEY) fuentes.push(porGrok(MODELO_GROK_RAPIDO, 12000), porGrok(MODELO_GROK_SABIO, 20000));
+  await Promise.any(fuentes).catch(() => { /* ninguna acertó */ });
+  const deReserva = !elegido && !!reserva;
+  if (deReserva) elegido = reserva;
+  pasos.push("total@" + seg());
+  pasos.push("candidatos:" + deGrok + "+" + deLrclib);
   if (conTexto.some((c) => c.sinConsulta)) sinConsulta = true;
   if (!elegido && sinConsulta) pasos.push("lrclib:sin-consulta");
   // Qué se propuso y con cuántas letras se comparó: sin esto no se sabe por qué se descarta una canción bien oída.
@@ -188,6 +208,8 @@ export async function identificarPorEscucha({ env, bytes, contexto = "", actual 
     titulo: elegido.titulo,
     artista: elegido.artista,
     confianza: Math.round(elegido.cobertura * 100) / 100,
+    provisional: deReserva || palabrasDistintas(transcripcion) < MIN_PALABRAS_SEGURAS,
+    palabras: palabrasDistintas(transcripcion),
     letra: transcripcion.slice(0, 200),
     pasos,
   };

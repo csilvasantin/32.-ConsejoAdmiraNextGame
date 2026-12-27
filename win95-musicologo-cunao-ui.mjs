@@ -20,6 +20,7 @@
 import {
   DURACION_CUNAO, TRAMOS_CUNAO, escenaEn, formatearReloj, curiosidadesCuradas, elegirCurada, curiosidadGenerica,
 } from "./win95-musicologo-cunao-lib.mjs";
+import { textoSegundos } from "./win95-musicologo-escucha-lib.mjs?v=20261227-b1";
 import { elegirVozMasculina, esVozFemenina } from "./win95-musicologo-lib.mjs";
 import {
   textosCunaoVacio, MODOS_FUENTE, etiquetaModo, bandasEspectro, caidaBarras, estadoEcualizador, textoFuente,
@@ -63,7 +64,11 @@ function css() {
     "#cunaoWin{display:none;flex-direction:column;min-width:260px;min-height:200px}",
     "#cunaoWin .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;background:#000;padding:2px;overflow:hidden}",
     "#cunaoWin .cunao-cab{flex:none;display:flex;align-items:center;gap:6px;background:#10131f;color:#f8fafc;font:bold 11px Tahoma,sans-serif;padding:3px 6px;border-bottom:1px solid #334155}",
-    "#cunaoWin .cunao-cab .cunao-can{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fde68a}",
+    "#cunaoWin .cunao-cab .cunao-can{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fde68a}",
+    "#cunaoWin .cunao-puntos{flex:none;margin-left:-4px;color:#fde68a}",
+    "#cunaoWin .cunao-puntos i{font-style:normal;animation:cunaoPunto 1.2s infinite both}#cunaoWin .cunao-puntos i:nth-child(2){animation-delay:.2s}#cunaoWin .cunao-puntos i:nth-child(3){animation-delay:.4s}",
+    "@keyframes cunaoPunto{0%,100%{opacity:.15}40%{opacity:1}}",
+    "#cunaoWin .cunao-crono{flex:none;margin-left:auto;font-weight:normal;color:#7dd3fc;font-variant-numeric:tabular-nums}",
     "#cunaoWin .cunao-cab .cunao-org{flex:none;font-weight:normal;color:#94a3b8;font-size:10px}",
     "#cunaoWin .cunao-escena{position:relative;flex:1 1 auto;min-height:90px;overflow:hidden;background:#05060c}",
     "#cunaoWin .cunao-fondo{position:absolute;inset:0;overflow:hidden}",
@@ -102,7 +107,7 @@ function css() {
     "@keyframes cunaoKen{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.16) translate(-3%,-2%)}}",
     "@keyframes cunaoPart{0%{transform:translateY(110%);opacity:0}15%{opacity:.9}100%{transform:translateY(-120%);opacity:0}}",
     "@keyframes cunaoEntra{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:translateY(0)}}",
-    "@media (prefers-reduced-motion: reduce){#cunaoWin .cunao-fondo img,#cunaoWin .cunao-part{animation:none}}",
+    "@media (prefers-reduced-motion: reduce){#cunaoWin .cunao-fondo img,#cunaoWin .cunao-part,#cunaoWin .cunao-puntos i{animation:none}}",
   ].join("\n");
   document.head.append(s);
 }
@@ -166,7 +171,7 @@ function crearVentana() {
       '<span class="x" id="cunaoMax" data-max="cunaoWin" title="Pantalla completa / maximizar">□</span>' +
       '<span class="x gap" id="cunaoCerrar" title="Cerrar">×</span></div>' +
     '<div class="body">' +
-      '<div class="cunao-cab"><span>🤓</span><span class="cunao-can" id="cunaoCancion">Sin canción identificada</span><span class="cunao-org" id="cunaoOrigen"></span></div>' +
+      '<div class="cunao-cab"><span>🤓</span><span class="cunao-can" id="cunaoCancion">Sin canción identificada</span><span class="cunao-puntos" id="cunaoPuntos" aria-hidden="true" hidden><i>.</i><i>.</i><i>.</i></span><span class="cunao-crono" id="cunaoCrono"></span><span class="cunao-org" id="cunaoOrigen"></span></div>' +
       '<div class="cunao-eq" id="cunaoEq" data-estado="sin-fuente"><div class="cunao-eq-b" aria-hidden="true">' + "<i></i>".repeat(N_EQ) + '</div><div class="cunao-eq-t" id="cunaoEqTxt"></div></div>' +
       '<div class="cunao-escena" id="cunaoEscena">' +
         '<div class="cunao-fondo" id="cunaoFondo"></div><div class="cunao-velo"></div>' +
@@ -542,7 +547,9 @@ function guardarEnHistorial(c, d) {
   if (!c || !d || !d.titular || d.fuente === "generica") return;
   const clave = claveDe(c) + "|" + d.titular;
   const { titular, escenas, resumenVoz, fuente, indice, total } = d;
-  historial = [{ clave, cuando: Date.now(), cancion: c, dato: { titular, escenas, resumenVoz, fuente, indice, total } }, ...historial.filter((x) => x.clave !== clave)].slice(0, MAX_HIST);
+  const est = c.origen !== "dj" && window.Win95Musicologo && typeof window.Win95Musicologo.estadoFuente === "function" ? window.Win95Musicologo.estadoFuente() : null;
+  const tardo = est ? Math.round(Number(est.tardo) || 0) : 0;
+  historial = [{ clave, cuando: Date.now(), tardo, cancion: c, dato: { titular, escenas, resumenVoz, fuente, indice, total } }, ...historial.filter((x) => x.clave !== clave)].slice(0, MAX_HIST);
   try { localStorage.setItem(CLAVE_HIST, JSON.stringify(historial)); } catch { /* sin almacenamiento: vale para esta sesión */ }
   pintarHistorial();
 }
@@ -558,7 +565,7 @@ function pintarHistorial() {
     const f = new Date(h.cuando);
     const hora = f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
     const dia = f.toDateString() === hoy ? "" : f.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" }) + " ";
-    sel.append(new Option(dia + hora + " · " + (h.cancion.artista ? h.cancion.artista + " – " : "") + h.cancion.titulo + " · " + h.dato.titular, h.clave));
+    sel.append(new Option(dia + hora + " · " + (h.cancion.artista ? h.cancion.artista + " – " : "") + h.cancion.titulo + " · " + h.dato.titular + (h.tardo ? " · ⏱ " + textoSegundos(h.tardo) : ""), h.clave));
   }
   sel.value = fijado ? fijado.clave : "";
   sel.disabled = !historial.length;
@@ -634,6 +641,20 @@ function pintarCancion() {
   pintarFondo();
 }
 
+/** Puntos junto al nombre mientras busca y, a la derecha, el rato que lleva escuchando o lo que tardó en reconocerla. */
+function pintarBusqueda() {
+  const api = window.Win95Musicologo;
+  const e = api && typeof api.estadoFuente === "function" ? api.estadoFuente() : {};
+  const buscando = !cancion && !!e.buscando;
+  win.querySelector("#cunaoPuntos").hidden = !buscando;
+  const crono = win.querySelector("#cunaoCrono");
+  const tardo = cancion && !fijado && cancion.origen !== "dj" ? Number(e.tardo) || 0 : 0;
+  const txt = buscando ? "⏱ " + textoSegundos(e.segundosBuscando)
+    : tardo ? "⏱ " + textoFuente("reconocida en ", "recognised in ", idioma()) + textoSegundos(Math.round(tardo)) : "";
+  if (crono.textContent !== txt) crono.textContent = txt;
+  crono.title = buscando ? textoFuente("Tiempo que lleva escuchando sin reconocer la canción", "Time spent listening so far", idioma()) : "";
+}
+
 function lanzarEscuchaDesdeCunao(modo) {
   try {
     if (window.Win95AsistenteBloques && typeof window.Win95AsistenteBloques.abrirSubventana === "function") {
@@ -654,6 +675,11 @@ function lanzarEscuchaDesdeCunao(modo) {
 }
 
 function revisarCancion() {
+  mirarCancion();
+  if (abierto && win) pintarBusqueda();
+}
+
+function mirarCancion() {
   if (!abierto) return;
   // Si el Musicólogo se cierra, la ventana Cuñao se cierra con él.
   const panel = document.querySelector("#asistMusicologo");
@@ -717,7 +743,7 @@ export function abrirCunao() {
   claveActual = "\u0000";
   revisarCancion();
   if (sondeo) clearInterval(sondeo);
-  sondeo = setInterval(revisarCancion, 700);
+  sondeo = setInterval(revisarCancion, 500);
   arrancarReloj();
 }
 

@@ -39,12 +39,36 @@ export const MAQUINAS_PLANETA = [
   { id: "admiranext05", nombre: "AdmiraNeXT05", pantallas: "ultrawide" },
 ];
 export const idMaquinaPlaneta = (pc) => "planeta-" + pc;
-/** La máquina de Planeta de un elemento del plano, o null. */
-export function maquinaPlaneta(e) {
+/**
+ * Pantallas reales de Planeta Terminator (Carlos, 28-12-2026 11:45, con la foto de la sala):
+ * los cinco puestos en una fila; 01, 03 y 05 con monitor ultrawide + un monitor vertical de extensión;
+ * 02 y 04 con dos monitores independientes (Izq y Der). 10 pantallas.
+ * caja = [x, y, ancho, alto] en píxeles de la foto de plantilla (1280×960), calcada sobre cada monitor real.
+ * Los verticales no salen en la foto: van encima de su ultrawide, centrados, en proporción 9:16.
+ */
+export const PLANTILLA_PLANETA_FOTO = { url: "/windows95/assets/xpaceos-plantilla-planeta.webp", ancho: 1280, alto: 960, recorte: { x: 0, y: 292, ancho: 1280, alto: 226 } };
+export const PANTALLAS_PLANETA = [
+  { id: "planeta-admiranext01", pc: "admiranext01", nombre: "AdmiraNeXT01", clase: "ultrawide", caja: [14, 432, 242, 58] },
+  { id: "planeta-admiranext01-v", pc: "admiranext01", nombre: "AdmiraNeXT01 · Vertical", clase: "vertical", caja: [108, 322, 54, 96] },
+  { id: "planeta-admiranext02-a", pc: "admiranext02", nombre: "AdmiraNeXT02 · Izq", clase: "doble", caja: [278, 398, 120, 72] },
+  { id: "planeta-admiranext02-b", pc: "admiranext02", nombre: "AdmiraNeXT02 · Der", clase: "doble", caja: [402, 396, 122, 72] },
+  { id: "planeta-admiranext03", pc: "admiranext03", nombre: "AdmiraNeXT03", clase: "ultrawide", caja: [546, 432, 202, 60] },
+  { id: "planeta-admiranext03-v", pc: "admiranext03", nombre: "AdmiraNeXT03 · Vertical", clase: "vertical", caja: [620, 322, 54, 96] },
+  { id: "planeta-admiranext04-a", pc: "admiranext04", nombre: "AdmiraNeXT04 · Izq", clase: "doble", caja: [790, 398, 88, 56] },
+  { id: "planeta-admiranext04-b", pc: "admiranext04", nombre: "AdmiraNeXT04 · Der", clase: "doble", caja: [888, 394, 102, 58] },
+  { id: "planeta-admiranext05", pc: "admiranext05", nombre: "AdmiraNeXT05", clase: "ultrawide", caja: [1064, 418, 176, 62] },
+  { id: "planeta-admiranext05-v", pc: "admiranext05", nombre: "AdmiraNeXT05 · Vertical", clase: "vertical", caja: [1125, 308, 54, 96] },
+];
+export const pantallaPlaneta = (e) => {
   const id = typeof e === "string" ? e : e && e.id;
-  if (typeof id !== "string" || !id.startsWith("planeta-")) return null;
-  return MAQUINAS_PLANETA.find((m) => idMaquinaPlaneta(m.id) === id) || null;
+  return PANTALLAS_PLANETA.find((p) => p.id === id) || null;
+};
+/** La máquina de Planeta de un elemento del plano (cualquiera de sus pantallas), o null. */
+export function maquinaPlaneta(e) {
+  const p = pantallaPlaneta(e);
+  return p ? MAQUINAS_PLANETA.find((m) => m.id === p.pc) || null : null;
 }
+export const textoClasePlaneta = (p) => !p ? "" : p.clase === "ultrawide" ? "ultrawide" : p.clase === "doble" ? "monitor doble" : "vertical extensión";
 export const textoPantallasPlaneta = (m) => !m ? "" : m.pantallas === "ultrawide" ? "ultrawide" : "dos monitores";
 /** Tamaño con el que se dibuja un elemento sin resolución conocida (solo para dibujar; no es un dato). */
 export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
@@ -198,6 +222,10 @@ export function elementoDeGemelo(g, idsUsados) {
 /** Tamaño del rectángulo en el plano. La taza se amplía 20×, sin cambiar sus 32×16 píxeles. */
 const DIBUJO_PLANETA = { ultrawide: { w: 2100, h: 900 }, doble: { w: 3200, h: 900 } };
 export function huella(e) {
+  if (e && entero(e.ancho) && entero(e.alto)) {
+    // Tamaño propio en el plano (pantallas calcadas sobre una foto de plantilla o redimensionadas a mano).
+    return { w: e.rot === 90 ? entero(e.alto) : entero(e.ancho), h: e.rot === 90 ? entero(e.ancho) : entero(e.alto), desconocido: !(e.resolucion && entero(e.resolucion.ancho)) };
+  }
   const m = maquinaPlaneta(e);
   if (m && !(e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto))) {
     const b = DIBUJO_PLANETA[m.pantallas] || DIBUJO_PLANETA.ultrawide;
@@ -383,39 +411,22 @@ export function fijarResolucion(disp, id, ancho, alto) {
 
 /** Disposición inicial de Planeta: las cinco máquinas en fila, 01 a 05, separadas y alineadas abajo. */
 export function disposicionPlaneta() {
-  // Dos filas (01·02·03 arriba, 04·05 abajo): en una sola fila las máquinas quedaban como tiras finas.
-  const els = [];
-  const crear = (m, i) => ({ id: idMaquinaPlaneta(m.id), tipo: "pantalla", nombre: m.nombre, gemelo: null, resolucion: null, rot: 0, x: 0, y: 0, principal: i === 0 });
-  MAQUINAS_PLANETA.slice(0, 3).forEach((m, i) => {
-    const n = crear(m, i);
-    if (!i) { els.push(n); return; }
-    const c = cajaTotal(els);
-    els.push({ ...n, x: c.x + c.w + 240, y: 0 });
-  });
-  const arriba = cajaTotal(els);
-  let x = 0;
-  MAQUINAS_PLANETA.slice(3).forEach((m, j) => {
-    const n = crear(m, j + 3);
-    els.push({ ...n, x, y: arriba.y + arriba.h + 260 });
-    x += huella(n).w + 240;
-  });
-  // Centrar la fila de abajo respecto a la de arriba.
-  const abajo = cajaTotal(els.slice(3));
-  const dx = Math.round(arriba.x + arriba.w / 2 - (abajo.x + abajo.w / 2));
-  for (let i = 3; i < els.length; i++) els[i] = { ...els[i], x: els[i].x + dx };
-  return { v: 1, xpace: XPACE_PLANETA, elementos: els };
+  // Plantilla Planeta Terminator: cada pantalla en su sitio sobre la foto, en coordenadas de la foto.
+  return { v: 2, xpace: XPACE_PLANETA, plantilla: true, elementos: PANTALLAS_PLANETA.map((p, i) => ({
+    id: p.id, tipo: "pantalla", nombre: p.nombre, gemelo: null, resolucion: null, rot: 0,
+    x: p.caja[0], y: p.caja[1], ancho: p.caja[2], alto: p.caja[3], principal: i === 0 })) };
 }
 
-/** Planeta enseña siempre sus cinco máquinas: repone las que falten (p. ej. quitadas) sin mover las demás. */
+/** Planeta enseña siempre sus 10 pantallas. Una disposición guardada antes de la plantilla (v < 2, cinco máquinas
+ * en dos filas) se sustituye por la plantilla; después solo se reponen las pantallas que falten, sin mover las demás. */
 export function completarPlaneta(d) {
   if (!d || d.xpace !== XPACE_PLANETA) return d;
-  let els = d.elementos.filter((e) => e.id !== ID_NAVEGADOR_EL);
-  const faltan = MAQUINAS_PLANETA.filter((m) => !els.some((e) => e.id === idMaquinaPlaneta(m.id)));
+  if (!(d.v >= 2)) return disposicionPlaneta();
+  let els = d.elementos.filter((e) => e.id !== ID_NAVEGADOR_EL && pantallaPlaneta(e));
+  const faltan = PANTALLAS_PLANETA.filter((p) => !els.some((e) => e.id === p.id));
+  const base = disposicionPlaneta().elementos;
+  for (const p of faltan) els = els.concat([base.find((e) => e.id === p.id)]);
   if (!faltan.length && els.length === d.elementos.length) return d;
-  for (const m of faltan) {
-    const n = { id: idMaquinaPlaneta(m.id), tipo: "pantalla", nombre: m.nombre, gemelo: null, resolucion: null, rot: 0, x: 0, y: 0, principal: false };
-    els = els.concat([els.length ? colocarALaDerecha(els, n) : n]);
-  }
   if (!els.some((e) => e.principal)) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
   return { ...d, elementos: els };
 }
@@ -462,6 +473,7 @@ function limpiarD(e) {
   const r = e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto) ? { ancho: entero(e.resolucion.ancho), alto: entero(e.resolucion.alto) } : null;
   return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
     ...(e.gemelo === "samsung-fold" && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
+    ...(entero(e.ancho) && entero(e.alto) && { ancho: entero(e.ancho), alto: entero(e.alto) }),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
     x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
 }
@@ -477,14 +489,14 @@ function leerDisposicionCruda(storage, xpaceId) {
     const els = j.elementos.map(limpiarD).filter(Boolean).slice(0, 24);
     if (!els.length) return null;
     if (!els.some((e) => e.principal)) els[0].principal = true;
-    return { v: 1, xpace: xpaceId, elementos: els, ...(j.automatico===true && {automatico:true}) };
+    return { v: j.v === 2 ? 2 : 1, xpace: xpaceId, elementos: els, ...(j.automatico===true && {automatico:true}) };
   } catch (_) { return null; }
 }
 export function guardarDisposicion(storage, disp) {
   try {
     if (!storage || !disp || !ID_OK.test(String(disp.xpace))) return false;
     const els = disp.elementos.map((e) => (e.id === ID_NAVEGADOR_EL ? { ...e, resolucion: null } : e));   // la del navegador es viva: no se guarda
-    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: 1, xpace: disp.xpace, elementos: els, ...(disp.automatico===true && {automatico:true}) }));
+    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: disp.xpace === XPACE_PLANETA ? 2 : 1, xpace: disp.xpace, elementos: els, ...(disp.automatico===true && {automatico:true}) }));
     return true;
   } catch (_) { return false; }
 }
@@ -492,9 +504,9 @@ export function guardarDisposicion(storage, disp) {
 /** Con reajuste la numeración sigue el orden visible sin cambiar la pantalla principal. */
 export function numerar(els,automatico=false) {
   // Planeta: numeración fija AdmiraNeXT01 = 1 … AdmiraNeXT05 = 5, aunque estén en dos filas.
-  if (els.length && els.every((e) => maquinaPlaneta(e))) {
+  if (els.length && els.every((e) => pantallaPlaneta(e))) {
     const m = {};
-    els.forEach((e) => { m[e.id] = MAQUINAS_PLANETA.indexOf(maquinaPlaneta(e)) + 1; });
+    els.forEach((e) => { m[e.id] = PANTALLAS_PLANETA.indexOf(pantallaPlaneta(e)) + 1; });
     return m;
   }
   const orden = automatico ? ordenPlano(els) : els.slice().sort((a, b) => (b.principal - a.principal) || (a.x - b.x) || (a.y - b.y));

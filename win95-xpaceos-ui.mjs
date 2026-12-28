@@ -18,8 +18,9 @@ import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-planeta1";
-import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-planeta1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-plantilla1";
+import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-plantilla1";
+import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-plantilla1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -434,6 +435,10 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
       if (urlGemelo) items.push({ texto: "Abrir gemelo digital (ventiladores)", hacer: () => window.open(urlGemelo, "_blank", "noopener,noreferrer") });
       if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
         items.push({ texto: "Encender " + m.nombre + " con PIN…", hacer: () => ctx.pedirEncendido(m.id) });
+      if (/^admiranext0[1-5]$/.test(m.id)) {
+        items.push({ texto: "Apagar monitor de " + m.nombre + "…", accion: "monitor", hacer: () => ctx.pedirApagadoMonitor ? ctx.pedirApagadoMonitor(m.id) : null });
+        items.push({ texto: "Apagado total de " + m.nombre + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(m.id) : null });
+      }
       items.push({ texto: "Energía y modos de AdmiraNeXT01–05…", hacer: () => ctx.abrirEnergia ? ctx.abrirEnergia() : null });
       const host = cuerpo.closest?.("#stage") || document.body;
       const menu = document.createElement("div");
@@ -449,6 +454,9 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "mi2"; b.setAttribute("role", "menuitem");
         b.textContent = it.texto;
+        if (it.accion) b.dataset.xoAccion = it.accion;
+        if (it.accion === "apagar" && typeof ctx.pedirApagado !== "function") { b.disabled = true; b.classList.add("dis"); }
+        if (it.accion === "monitor" && typeof ctx.pedirApagadoMonitor !== "function") { b.disabled = true; b.classList.add("dis"); }
         if (it.texto.startsWith("Energía") && typeof ctx.abrirEnergia !== "function") { b.disabled = true; b.classList.add("dis"); }
         b.addEventListener("click", (ce) => { ce.preventDefault(); ce.stopPropagation(); cerrar(); it.hacer(); });
         menu.append(b);
@@ -548,8 +556,10 @@ export function pintar(cuerpo, ctx) {
         (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
       '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
+      PL.barraPlantilla(null, !!S.plantillaAbierta) +
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
     "</div>" +
+    (S.plantillaAbierta ? PL.panelPlantilla(PL.leerPlantilla(ctx.storage, ctx.activo.id), S.plantillaAviso) : "") +
     (vista && planeta ? '<div class="xo-bar xo-mando" role="group" aria-label="Mando de Planeta"><b>Mando</b>'+
         '<select aria-label="Pantalla del mando" data-xo="destino"><option value="">Elegir pantalla…</option>'+
         d.elementos.filter(e=>D.maquinaPlaneta(e)).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===S.sel?' selected':'')+'>'+num[e.id]+' · '+esc(e.nombre)+'</option>').join("")+
@@ -693,6 +703,76 @@ export function pintar(cuerpo, ctx) {
     pintar(cuerpo,ctx);
     cuerpo.querySelector('[data-xo="reajuste"]').focus({preventScroll:true});
   });
+  // ── Plantilla (Carlos, 28-12-2026): foto de la disposición de fondo y pantallas calcadas encima. ──
+  const idXp = ctx.activo.id;
+  const recibirFoto = async (file) => {
+    try {
+      const f = await PL.comprimirFoto(file);
+      if (!PL.guardarFotoPlantilla(ctx.storage, idXp, f.foto, f.ancho, f.alto)) throw new Error("No hay espacio para guardar la foto en este navegador.");
+      S.plantillaAviso = "Foto de plantilla guardada para «" + ctx.activo.nombre + "».";
+    } catch (err) { S.plantillaAviso = err?.message || "No se ha podido usar esa imagen."; }
+    S.plantillaAbierta = true;
+    pintar(cuerpo, ctx);
+  };
+  cuerpo.querySelector('[data-xo="plantilla"]').addEventListener("click", () => {
+    S.plantillaAbierta = !S.plantillaAbierta; S.plantillaAviso = "";
+    pintar(cuerpo, ctx);
+    cuerpo.querySelector('[data-xo="plantilla"]')?.focus({ preventScroll: true });
+  });
+  cuerpo.querySelector('[data-xo="plantilla-subir"]')?.addEventListener("click", () => cuerpo.querySelector('[data-xo="plantilla-archivo"]').click());
+  cuerpo.querySelector('[data-xo="plantilla-archivo"]')?.addEventListener("change", (ev) => { const f = ev.target.files?.[0]; if (f) recibirFoto(f); });
+  cuerpo.querySelector('[data-xo="plantilla-visible"]')?.addEventListener("click", () => {
+    const p = PL.leerPlantilla(ctx.storage, idXp);
+    PL.fijarVisiblePlantilla(ctx.storage, idXp, !p.visible);
+    pintar(cuerpo, ctx);
+  });
+  const rango = cuerpo.querySelector('[data-xo="plantilla-opacidad"]');
+  rango?.addEventListener("input", () => {
+    const v = (+rango.value || 0) / 100;
+    PL.fijarOpacidadPlantilla(ctx.storage, idXp, v);
+    const img = cuerpo.querySelector(".xo-plantilla-fondo");
+    if (img) img.style.opacity = String(v);
+    const pct = cuerpo.querySelector('[data-xo="plantilla-pct"]');
+    if (pct) pct.textContent = Math.round(v * 100) + " %";
+  });
+  const ajustar = () => {
+    const p = PL.leerPlantilla(ctx.storage, idXp);
+    guardar(ctx, PL.autoajustarPlantilla(disposicion(ctx), idXp, p.url ? p : null));
+    S.plantillaAviso = idXp === "planeta" ? "Pantallas recolocadas sobre la plantilla de Planeta Terminator." : "Pantallas centradas" + (p.url ? " sobre la foto." : ".");
+    pintar(cuerpo, ctx);
+  };
+  cuerpo.querySelector('[data-xo="plantilla-auto"]')?.addEventListener("click", ajustar);
+  cuerpo.querySelector('[data-xo="plantilla-restaurar"]')?.addEventListener("click", ajustar);
+  cuerpo.querySelector('[data-xo="plantilla-quitar"]')?.addEventListener("click", () => {
+    PL.quitarFotoPlantilla(ctx.storage, idXp);
+    S.plantillaAviso = "Foto quitada. Las pantallas conservan su posición.";
+    pintar(cuerpo, ctx);
+  });
+  for (const [k, f] of [["menos", 0.9], ["mas", 1.1]]) {
+    cuerpo.querySelector('.xo-plantilla [data-xo="' + k + '"]')?.addEventListener("click", () => {
+      if (!S.sel) return;
+      guardar(ctx, PL.redimensionar(disposicion(ctx), S.sel, f));
+      pintar(cuerpo, ctx);
+    });
+  }
+  cuerpo._xoPlantillaCtx = ctx;
+  cuerpo._xoPlantillaFoto = recibirFoto;
+  if (!cuerpo._xoPlantillaPegar) {
+    cuerpo._xoPlantillaPegar = true;
+    cuerpo.addEventListener("paste", (ev) => {
+      const f = [...(ev.clipboardData?.files || [])].find((x) => PL.FOTO_TIPOS.test(x.type));
+      if (!f || !S.plantillaAbierta) return;
+      ev.preventDefault();
+      cuerpo._xoPlantillaFoto(f);
+    });
+    cuerpo.addEventListener("dragover", (ev) => { if ([...(ev.dataTransfer?.types || [])].includes("Files")) ev.preventDefault(); });
+    cuerpo.addEventListener("drop", (ev) => {
+      const f = [...(ev.dataTransfer?.files || [])].find((x) => PL.FOTO_TIPOS.test(x.type));
+      if (!f) return;
+      ev.preventDefault();
+      cuerpo._xoPlantillaFoto(f);
+    });
+  }
   // El plano es el formato «Custom» del Adaptador (admira.studio). Se abre aparte para no perder el escritorio.
   cuerpo.querySelector('[data-xo="adaptador"]').addEventListener("click",()=>{
     const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre);
@@ -1078,10 +1158,40 @@ function enlazarAyuda(r,area) {
   r.addEventListener("keydown",ev=>{if(ev.key==="Escape") ocultar();});
 }
 
+/** Con la foto de plantilla visible, la escala es la de la foto (más lo que se salga de ella). */
+function escalaArea(d, W, H, ctx) {
+  const p = ctx ? PL.leerPlantilla(ctx.storage, ctx.activo.id) : null;
+  if (!p || !p.visible || !p.ancho || !p.alto) return D.escalaPara(d.elementos, W, H, 14);
+  const rc = p.recorte;
+  const marco = rc ? { id: "__foto", x: rc.x, y: rc.y, ancho: rc.ancho, alto: rc.alto, rot: 0 } : { id: "__foto", x: 0, y: 0, ancho: p.ancho, alto: p.alto, rot: 0 };
+  return D.escalaPara([marco, ...d.elementos.filter((e) => e.x + D.huella(e).w > 0 && e.y + D.huella(e).h > 0)], W, H, 6);
+}
+function ponerFondoPlantilla(area, ctx, esc) {
+  const p = PL.leerPlantilla(ctx.storage, ctx.activo.id);
+  let img = area.querySelector(".xo-plantilla-fondo");
+  if (!p.visible || !p.ancho) { img?.remove(); area.classList?.remove("xo-con-plantilla"); return p; }
+  if (!img) {
+    img = document.createElement("img");
+    img.className = "xo-plantilla-fondo";
+    img.alt = "Foto de la plantilla";
+    img.draggable = false;
+    area.prepend(img);
+  }
+  if (img.getAttribute("src") !== p.url) img.setAttribute("src", p.url);
+  img.style.opacity = String(p.opacidad);
+  img.style.left = Math.round(esc.ox) + "px";
+  img.style.top = Math.round(esc.oy) + "px";
+  img.style.width = Math.round(p.ancho * esc.k) + "px";
+  img.style.height = Math.round(p.alto * esc.k) + "px";
+  area.classList?.add("xo-con-plantilla");
+  return p;
+}
+
 function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
   const d=leerPlano();
   const W = area.clientWidth || 300, H = area.clientHeight || 140;
-  const esc0 = D.escalaPara(d.elementos, W, H, 14);
+  const esc0 = escalaArea(d, W, H, ctx);
+  ponerFondoPlantilla(area, ctx, esc0);
   for (const e of d.elementos) {
     const r = document.createElement("div");
     r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (D.huella(e).desconocido ? " desc" : "");
@@ -1120,7 +1230,8 @@ function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
     const numeros=D.numerar(d.elementos,d.automatico);
     const W=area.clientWidth,H=area.clientHeight;
     if(!W||!H)return;
-    Object.assign(esc0,D.escalaPara(d.elementos,W,H,14));
+    Object.assign(esc0,escalaArea(d,W,H,ctx));
+    ponerFondoPlantilla(area,ctx,esc0);
     for(const r of area.querySelectorAll(".xo-el")){
       const e=d.elementos.find(x=>x.id===r.dataset.el);
       if(!e)continue;
@@ -1146,8 +1257,9 @@ function colocar(r,e,esc){
   const x=esc.ox+e.x*esc.k,y=esc.oy+e.y*esc.k;
   // Redondear los bordes comunes una sola vez evita huecos de un píxel.
   r.style.left=Math.round(x)+"px";r.style.top=Math.round(y)+"px";
-  r.style.width=Math.max(10,Math.round(x+t.w*esc.k)-Math.round(x))+"px";
-  r.style.height=Math.max(10,Math.round(y+t.h*esc.k)-Math.round(y))+"px";
+  const minimo = r.closest?.(".xo-area")?.classList?.contains("xo-con-plantilla") ? 2 : 10;
+  r.style.width=Math.max(minimo,Math.round(x+t.w*esc.k)-Math.round(x))+"px";
+  r.style.height=Math.max(minimo,Math.round(y+t.h*esc.k)-Math.round(y))+"px";
 }
 function indicarHueco(area,disp,id) {
   const esc=D.escalaPara(disp.elementos,area.clientWidth,area.clientHeight,14);

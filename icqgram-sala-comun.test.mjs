@@ -67,8 +67,8 @@ test("sala: solo mensajes consejero ↔ consejero, con bando, en orden cronológ
   );
   assert.deepEqual(out.map((x) => x.texto), ["antes", "tema", "después"]);
   assert.equal(out[1].para, "Todos"); assert.equal(out[1].de, "Carlos Silva");
-  assert.equal(destinatarios("ambos").length, 8);
-  assert.deepEqual(destinatarios("actuales").map((c) => c.inbox), ["Musk", "Huang", "Murati", "Lasseter"]);
+  assert.equal(destinatarios("ambos").length, 9);
+  assert.deepEqual(destinatarios("actuales").map((c) => c.inbox), ["Musk", "Huang", "Murati", "Lasseter", "Ive"]);
   assert.equal(destinatarios("nadie").length, 0);
   assert.match(validarTema({ texto: "", msg_id: "abcd" }).error, /texto/);
   assert.match(validarTema({ texto: "x", destino: "otro", msg_id: "abcd" }).error, /destino/);
@@ -94,9 +94,9 @@ test("sala: privada sin sesión; GET junta bandeja y temas; POST entrega encargo
   const p = await sala.onRequestPost({ request: new Request("https://www.admira.live/api/chat/sala-comun", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ texto: "Tema común", destino: "actuales", msg_id: "sala-0001", canal: "win95" }) }), env: e, fetchImpl: f });
   const pd = await p.json();
   assert.equal(p.status, 201, JSON.stringify(pd));
-  assert.equal(pd.entregados, 4);
+  assert.equal(pd.entregados, 5);
   const destinos = llamadas.filter((c) => c.url.includes("bot-inbox")).map((c) => c.body.target_persona).sort();
-  assert.deepEqual(destinos, ["Huang", "Lasseter", "Murati", "Musk"]);
+  assert.deepEqual(destinos, ["Huang", "Ive", "Lasseter", "Murati", "Musk"]);
 
   const dup = await sala.onRequestPost({ request: new Request("https://www.admira.live/api/chat/sala-comun", { method: "POST", headers: { ...H, "content-type": "application/json" }, body: JSON.stringify({ texto: "Tema común", destino: "actuales", msg_id: "sala-0001" }) }), env: e, fetchImpl: f });
   assert.equal((await dup.json()).duplicado, true);
@@ -148,7 +148,12 @@ test("sala: destino un consejero concreto solo le encarga y despierta a él; la 
   assert.equal((await p2.json()).total, 4);
   assert.deepEqual(l2.filter((c) => c.url.includes("bot-inbox") && c.body).map((c) => c.body.target_persona).sort(), ["Disney", "Jobs", "Lucas", "Wozniak"]);
 
-  const malo = await sala.onRequestPost({ request: postSala({ texto: "x", destino: "ive", msg_id: "sala-ive-1" }), env: e2, fetchImpl: f2 });
+  // Desde el 28-12-2026 Jony Ive sí está en la sala: «ive» le encarga solo a él.
+  const { e: e3, f: f3 } = entornoSala();
+  const ive = await sala.onRequestPost({ request: postSala({ texto: "Jony, ¿qué opinas?", destino: "ive", msg_id: "sala-ive-1" }), env: e3, fetchImpl: f3 });
+  assert.equal(ive.status, 201);
+  assert.equal((await ive.json()).tema.para, "Jony Ive");
+  const malo = await sala.onRequestPost({ request: postSala({ texto: "x", destino: "nadie", msg_id: "sala-nadie-1" }), env: e2, fetchImpl: f2 });
   assert.equal(malo.status, 400);
 });
 
@@ -218,7 +223,7 @@ test("sala: cada encargo pide entrega nativa al Grok Bot del consejero (grokbot:
   const p = await sala.onRequestPost({ request: postSala({ texto: "Todos, decid vuestro nombre", destino: "ambos", msg_id: "sala-nativo-1" }), env: e, fetchImpl: f });
   assert.equal(p.status, 201);
   const posts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
-  assert.deepEqual(posts.map((c) => c.body.target_persona).sort(), ["Disney", "Huang", "Jobs", "Lasseter", "Lucas", "Murati", "Musk", "Wozniak"]);
+  assert.deepEqual(posts.map((c) => c.body.target_persona).sort(), ["Disney", "Huang", "Ive", "Jobs", "Lasseter", "Lucas", "Murati", "Musk", "Wozniak"]);
   for (const c of posts) {
     assert.equal(c.body.grokbot, true, c.body.target_persona);
     assert.equal(c.body.target_machine, "grokbot", c.body.target_persona);
@@ -249,8 +254,135 @@ test("sala: si el bot-inbox devuelve el encargo desviado al sustituto (Cypher), 
   };
   const p = await sala.onRequestPost({ request: postSala({ texto: "Actuales, hola", destino: "actuales", msg_id: "sala-desvio-1" }), env: e, fetchImpl: f });
   const d = await p.json();
-  assert.equal(d.entregados, 3);
-  assert.equal(d.total, 4);
+  assert.equal(d.entregados, 4);
+  assert.equal(d.total, 5);
   const ent = d.tema && d.tema.entregas ? d.tema.entregas.find((x) => x.persona === "lasseter") : null;
   if (ent) { assert.equal(ent.entrega, "error"); assert.match(ent.detalle, /Cypher/); }
+});
+
+// ── Carlos, 28-12-2026: Jony Ive en Actuales, DeepAgents con botón propio (fuera de «Todos») y aviso del PR fuera de la sala ──
+import { BANDOS, respuestaDeEncargo, limpiarAvisoPublicacion, maquinaDeepAgent, MAX_SYNC_SALA, textoEncargoSala, bandoDePersona } from "./icqgram-sala-lib.mjs";
+
+const AHORA_S = Math.floor(Date.now() / 1000);
+function entornoDeep(presencia) {
+  const base = entornoSala();
+  const f = async (url, opts = {}) => {
+    if (String(url).includes("/api/presence")) {
+      base.llamadas.push({ url: String(url), body: null });
+      if (presencia === "falla") return new Response("no", { status: 503 });
+      return new Response(JSON.stringify({ ok: true, presence: presencia || [] }), { status: 200 });
+    }
+    return base.f(url, opts);
+  };
+  return { ...base, f };
+}
+
+test("sala: Jony Ive está en Actuales y en Todos; Todos son los 9 consejeros y ningún DeepAgent", () => {
+  assert.ok(BANDOS.actuales.some((c) => c.persona === "ive"));
+  assert.deepEqual(destinatarios("todos").map((c) => c.inbox), ["Jobs", "Wozniak", "Disney", "Lucas", "Musk", "Huang", "Murati", "Lasseter", "Ive"]);
+  assert.deepEqual(destinatarios("ambos").map((c) => c.inbox), destinatarios("todos").map((c) => c.inbox));
+  for (const d of ["neo", "trinity", "morfeo", "oraculo"]) assert.ok(!destinatarios("todos").some((c) => c.persona === d), d + " no va en Todos");
+  assert.equal(bandoDePersona("ive"), "actuales");
+});
+
+test("sala: el destino DeepAgents encarga solo a Neo, Trinity, Morfeo y Oráculo, en su máquina y sin grokbot ni despertar", async () => {
+  assert.deepEqual(destinatarios("deepagents").map((c) => c.inbox), ["Neo", "Trinity", "Morfeo", "Oraculo"]);
+  const presencia = [
+    { persona: "Neo", machine: "MacStudio", updated: AHORA_S - 40000 },          // viejo: no cuenta
+    { persona: "NeoMBP14", machine: "MacBookProNegro14", updated: AHORA_S - 120 }, // alias de Neo, fresco
+    { persona: "Trinity", machine: "AdmiraNeXT01", updated: AHORA_S - 60 },
+    { persona: "Morfeo", machine: "MacMini", updated: AHORA_S - 10 },
+  ];
+  const { e, f, llamadas } = entornoDeep(presencia);
+  const p = await sala.onRequestPost({ request: postSala({ texto: "DeepAgents, ¿qué tal?", destino: "deepagents", msg_id: "sala-deep-1" }), env: e, fetchImpl: f });
+  const pd = await p.json();
+  assert.equal(p.status, 201, JSON.stringify(pd));
+  assert.equal(pd.total, 4);
+  assert.equal(pd.tema.para, "DeepAgents");
+  const posts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  const por = Object.fromEntries(posts.map((c) => [c.body.target_persona, c.body]));
+  assert.deepEqual(Object.keys(por).sort(), ["Morfeo", "Neo", "Oraculo", "Trinity"]);
+  assert.equal(por.Neo.target_machine, "macbookpronegro14");
+  assert.equal(por.Trinity.target_machine, "admiranext01");
+  assert.equal(por.Morfeo.target_machine, "macmini");
+  assert.equal(por.Oraculo.target_machine, "macmini", "sin latido fresco: su casa");
+  for (const b of Object.values(por)) {
+    assert.equal(b.grokbot, undefined, b.target_persona);
+    assert.notEqual(b.target_machine, "grokbot");
+    assert.equal(b.materialize_mission, false);
+    assert.match(b.text, /\(DeepAgent\)/);
+    assert.match(b.text, /publica=false/);
+  }
+  assert.equal(llamadas.filter((c) => c.url.includes("/consejero/despertar")).length, 0, "los DeepAgents no se despiertan por webhook de consejero");
+});
+
+test("sala: un DeepAgent en concreto; si la presencia falla, va a su equipo de casa; Todos no les encarga", async () => {
+  const { e, f, llamadas } = entornoDeep("falla");
+  const p = await sala.onRequestPost({ request: postSala({ texto: "Neo, ¿nos cuentas?", destino: "neo", msg_id: "sala-neo-1" }), env: e, fetchImpl: f });
+  const pd = await p.json();
+  assert.equal(p.status, 201, JSON.stringify(pd));
+  assert.equal(pd.total, 1);
+  assert.equal(pd.tema.para, "Neo");
+  const posts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].body.target_persona, "Neo");
+  assert.equal(posts[0].body.target_machine, "macstudio");
+  assert.equal(posts[0].body.grokbot, undefined);
+
+  const t = entornoDeep([]);
+  const p2 = await sala.onRequestPost({ request: postSala({ texto: "Todos los consejeros", destino: "ambos", msg_id: "sala-todos-deep" }), env: t.e, fetchImpl: t.f });
+  assert.equal((await p2.json()).total, 9);
+  const todos = t.llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.ok(todos.every((c) => c.body.grokbot === true && c.body.target_machine === "grokbot"));
+  assert.ok(!todos.some((c) => ["Neo", "Trinity", "Morfeo", "Oraculo"].includes(c.body.target_persona)));
+  assert.ok(todos.some((c) => c.body.target_persona === "Ive"));
+  assert.equal(t.llamadas.filter((c) => c.url.includes("/api/presence")).length, 0, "Todos no consulta la presencia de la flota");
+  assert.equal(t.llamadas.filter((c) => c.url.includes("/consejero/despertar")).length, 9);
+
+  assert.equal(maquinaDeepAgent("trinity", [], Date.now()), "macstudio");
+  assert.equal(MAX_SYNC_SALA, 24);
+  assert.equal(textoEncargoSala({ texto: "hola", destino: "ive", id: "x" }, BANDOS.actuales.find((c) => c.persona === "ive")).includes("(Actuales)"), true);
+});
+
+test("sala: la respuesta de un DeepAgent que cierra su encargo aparece en la sala como DeepAgent", async () => {
+  const { e, f, inbox } = entornoDeep([]);
+  await sala.onRequestPost({ request: postSala({ texto: "Oráculo, ¿hora?", destino: "oraculo", msg_id: "sala-ora-1" }), env: e, fetchImpl: f });
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  const enc = doc.temas[0].entregas[0].encargo;
+  inbox[String(enc)] = { id: enc, status: "done", note: "En Madrid son las 11:10.", done_at: new Date().toISOString() };
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  const r = g.mensajes.find((m) => m.tipo === "respuesta");
+  assert.ok(r, JSON.stringify(g.mensajes));
+  assert.equal(r.de, "Oráculo");
+  assert.equal(r.de_bando, "deepagents");
+});
+
+test("sala: el aviso de la guardia de publicación no sale en el mensaje del consejero", async () => {
+  const aviso = " · Para marcar el encargo como hecho hace falta la URL del PR ya mergeado (por ejemplo https://github.com/csilvasantin/32.-ConsejoAdmiraNextGame/pull/639) y el sello vivo de /version.json que incluye ese commit (el de Inicio → Ayuda, p. ej. v.30.11.2026.r385.11:25). Queda como «terminado sin publicar» (en rojo en la Bandeja y en ICQGram) hasta que esté en la versión en vivo. Si este encargo no publica código, cierra con publica=false y una nota.";
+  assert.equal(limpiarAvisoPublicacion("Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago." + aviso), "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago.");
+  assert.equal(limpiarAvisoPublicacion("Hola · quedamos luego"), "Hola · quedamos luego");
+  const r = respuestaDeEncargo("disney", "t1", { id: 8466, status: "terminado_sin_publicar", note: "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago." + aviso });
+  assert.equal(r.texto, "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago.");
+
+  const { e, f, inbox } = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "¿Cuándo naciste?", destino: "disney", msg_id: "sala-disney-aviso" }), env: e, fetchImpl: f });
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  const enc = doc.temas[0].entregas[0].encargo;
+  inbox[String(enc)] = { id: enc, status: "terminado_sin_publicar", note: "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago." + aviso, done_at: new Date().toISOString() };
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  const resp = g.mensajes.find((m) => m.tipo === "respuesta");
+  assert.equal(resp.texto, "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago.");
+  // Una respuesta ya guardada antes del arreglo también se limpia al leerla.
+  const guardado = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:v1"));
+  guardado.respuestas[0].texto += aviso;
+  await e.RECORTE_KV.put("icqgram:sala:v1", JSON.stringify(guardado));
+  const g2 = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.equal(g2.mensajes.find((m) => m.tipo === "respuesta").texto, "Soy Walt Disney. Nací el 5 de diciembre de 1901, en Chicago.");
+});
+
+test("ICQGram: botón DeepAgents y Jony Ive + DeepAgents en «Uno en concreto…»", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /\['actuales','Actuales'\],\['deepagents','DeepAgents'\]/);
+  for (const o of ["['ive','Jony Ive']", "['neo','Neo']", "['trinity','Trinity']", "['morfeo','Morfeo']", "['oraculo','Oráculo']"]) assert.ok(html.includes(o), o);
+  assert.match(html, /b==='deepagents'\?'DeepAgent'/);
 });

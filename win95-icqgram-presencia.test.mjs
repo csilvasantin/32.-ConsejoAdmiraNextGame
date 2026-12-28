@@ -87,7 +87,7 @@ test("ICQGram: Fuera de línea = consejeros sin señal + los 3 de la demo; conta
   assert.match(html, /\(live\?eqGrp\(\):grp\('Fuera de línea',off\)\)/);
   assert.match(html, /function cupoCab\(k\)/);
   assert.match(html, /cu\.txt\?' '\+cu\.txt:''/);
-  assert.match(html, /txt='\('\+Math\.round\(u\)\+' % usado\)'/, "entre paréntesis, el % usado, no lo que queda");
+  assert.match(html, /var partes=\[Math\.round\(u\)\+' % usado'\]/, "entre paréntesis, el % usado, no lo que queda");
   assert.match(html, /sin dato fresco/, "si no hay cifra vigente se dice claro");
   assert.match(html, /k!=='leyendas'&&k!=='actuales'/, "el cupo solo sale en Leyendas y Actuales, no en DeepAgents");
   assert.doesNotMatch(html, /txt:'\('\+Math\.round\(q\)\+' %\)'/);
@@ -261,4 +261,30 @@ test("cupo: tras el reset o con más de 13 h, pct es null y la etiqueta no ense�
   assert.equal(c.leyendas.anterior, 71);
   assert.equal(cupoEtiqueta(c.leyendas).txt, "(sin dato fresco)");
   assert.equal(/csilva@|gmail/.test(JSON.stringify(c)), false);
+});
+
+// Carlos (t1402u, 28-12-2026): junto a Leyendas / Actuales, «(% usado · hasta <día mes hora>)» y lectura fresca al abrir ICQGram.
+test("ICQGram: la cabecera de Leyendas y Actuales enseña el % usado y hasta cuándo dura el ciclo semanal (Madrid)", () => {
+  function fn(name){ const i = html.indexOf("function " + name + "("); const j = html.indexOf("\n}\n", i); return html.slice(i, j + 2); }
+  const PRES = { datos: null };
+  const cupoCab = new Function("PRES", fn("cupoHasta") + "\n" + fn("cupoCuando") + "\n" + fn("cupoCab") + "\nreturn cupoCab;")(PRES);
+  PRES.datos = { cuentas: {
+    actuales: { cupo: { pct: 10.1, reset: "2026-12-30T19:46:00+01:00", edadH: 0.1, medidor: "Grok Bot semanal" } },
+    leyendas: { cupo: { pct: 10.6, reset: "2026-12-31T20:58:00.000Z", edadH: 0.9 } },
+  } };
+  assert.equal(cupoCab("actuales").txt, "(10 % usado · hasta 30 dic 19:46)");
+  assert.equal(cupoCab("leyendas").txt, "(11 % usado · hasta 31 dic 21:58)");
+  PRES.datos.cuentas.actuales.cupo.edadH = 11.3; PRES.datos.cuentas.actuales.cupo.edadTexto = "hace 11,3 h";
+  assert.equal(cupoCab("actuales").txt, "(10 % usado · hasta 30 dic 19:46 · hace 11,3 h)");
+  delete PRES.datos.cuentas.actuales.cupo.reset;
+  assert.equal(cupoCab("actuales").txt, "(10 % usado · hace 11,3 h)");
+  PRES.datos.cuentas.actuales.cupo = { pct: null, ts: "2026-12-27T23:04:43.018Z" };
+  assert.equal(cupoCab("actuales").txt, "(sin dato fresco)");
+});
+
+test("ICQGram: al abrir la ventana se pide siempre una lectura fresca de presencia y cupo", () => {
+  const i = html.indexOf("function openIcq(usuario){");
+  const cuerpo = html.slice(i, html.indexOf("\n}\n", i));
+  assert.match(cuerpo, /if\(icqgLive\(\)\) icqEstadoRefrescar\('abrir',0\)/);
+  assert.doesNotMatch(html, /icqEstadoSiViejo\(60000,'abrir'\)/);
 });

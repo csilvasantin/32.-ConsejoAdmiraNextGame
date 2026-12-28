@@ -15,6 +15,7 @@ import { cabeceras, json, kv } from "../../../chat-hilo-http.mjs";
 import {
   CLAVE_SALA, MIN_GAP_SALA_MS, juntar, normalizarDoc, validarTema, destinatarios, textoEncargoSala, lineaCarlos,
   validarRespuesta, lineaRespuesta, entregasPorSincronizar, respuestaDeEncargo, respuestaDeHilo, consejeroDe,
+  bandoDePersona, maquinaDeepAgent,
 } from "../../../icqgram-sala-lib.mjs";
 
 const M = "GET, POST, OPTIONS";
@@ -116,19 +117,36 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   }, 200, origin, M);
 }
 
-async function entregar(env, f, tema, consejero, autorNombre, llave) {
+const PRESENCIA_FLOTA = "https://bot.yokup.com/api/presence";
+/** Presencia de la flota (una lectura por envío, solo si hay DeepAgents entre los destinatarios). */
+async function leerPresenciaFlota(f) {
+  try {
+    const r = await f(PRESENCIA_FLOTA, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return Array.isArray(d && d.presence) ? d.presence : [];
+  } catch (e) { return []; }
+}
+
+async function entregar(env, f, tema, consejero, autorNombre, llave, presencia = []) {
   let encargo = null, entrega = "error", detalle = "";
+  // DeepAgents (Carlos, 28-12-2026): a su máquina, como agente_encargar (donde late ahora o su casa),
+  // sin grokbot ni despertar de consejero: su vigilante lo inyecta en su sesión.
+  const deep = bandoDePersona(consejero.persona) === "deepagents";
+  const cuerpo = deep
+    ? { text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: maquinaDeepAgent(consejero.persona, presencia), from: "Admira.live · ICQGram/sala-comun", materialize_mission: false }
+    : {
+        text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: "grokbot",
+        // Entrega nativa al Grok Bot del consejero (Carlos, 27-12-2026): sin grokbot:true el bot-inbox desvía a los
+        // consejeros no principales (Lasseter, Murati, Lucas, Disney, Jony) hacia Cypher · grokbotbox (#8451 bloqueado).
+        grokbot: true,
+        from: "Admira.live · ICQGram/sala-comun", materialize_mission: false,
+      };
   try {
     const r = await f(BOT_INBOX, {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { "content-type": "application/json", accept: "application/json", authorization: "Bearer " + llave },
-      body: JSON.stringify({
-        text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: "grokbot",
-        // Entrega nativa al Grok Bot del consejero (Carlos, 27-12-2026): sin grokbot:true el bot-inbox desvía a los
-        // consejeros no principales (Lasseter, Murati, Lucas, Disney) hacia Cypher · grokbotbox (#8451 bloqueado).
-        grokbot: true,
-        from: "Admira.live · ICQGram/sala-comun", materialize_mission: false,
-      }),
+      body: JSON.stringify(cuerpo),
     });
     const d = await r.json().catch(() => null);
     if (r.ok && d && d.ok && Number(d.id) > 0) {
@@ -141,7 +159,7 @@ async function entregar(env, f, tema, consejero, autorNombre, llave) {
   } catch (e) {
     entrega = "sin_confirmar"; detalle = "sin respuesta del bot-inbox";
   }
-  if (entrega === "entregado" && encargo) {
+  if (entrega === "entregado" && encargo && !deep) {
     try {
       const base = String((env && env.MCP_BASE) || "https://mcp.admira.live").replace(/\/$/, "");
       await f(base + "/consejero/despertar", {
@@ -215,7 +233,9 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   if (doc.temas.length > 300) doc.temas = doc.temas.slice(-300);
   await guardarSala(env, doc);
 
-  const entregas = await Promise.all(destinatarios(v.destino).map((c) => entregar(env, f, tema, c, "Carlos Silva", llave)));
+  const lista = destinatarios(v.destino);
+  const presencia = lista.some((c) => bandoDePersona(c.persona) === "deepagents") ? await leerPresenciaFlota(f) : [];
+  const entregas = await Promise.all(lista.map((c) => entregar(env, f, tema, c, "Carlos Silva", llave, presencia)));
   const okN = entregas.filter((e) => e.entrega === "entregado").length;
   const fresco = await cargarSala(env);
   const t = fresco.temas.find((x) => x.id === v.id) || tema;

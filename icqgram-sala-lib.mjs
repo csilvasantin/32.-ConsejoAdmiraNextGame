@@ -30,16 +30,26 @@ export const BANDOS = Object.freeze({
     { persona: "huang", inbox: "Huang", nombre: "Jensen Huang" },
     { persona: "murati", inbox: "Murati", nombre: "Mira Murati" },
     { persona: "lasseter", inbox: "Lasseter", nombre: "John Lasseter" },
+    // Jony Ive (Carlos, 28-12-2026): un Actual más, con la misma entrega nativa a su Grok Bot.
+    { persona: "ive", inbox: "Ive", nombre: "Jony Ive" },
+  ]),
+  // DeepAgents (Carlos, 28-12-2026): botón propio y «Uno en concreto…». NO entran en «Todos».
+  deepagents: Object.freeze([
+    { persona: "neo", inbox: "Neo", nombre: "Neo" },
+    { persona: "trinity", inbox: "Trinity", nombre: "Trinity" },
+    { persona: "morfeo", inbox: "Morfeo", nombre: "Morfeo" },
+    { persona: "oraculo", inbox: "Oraculo", nombre: "Oráculo" },
   ]),
 });
-export const DESTINOS = Object.freeze(["ambos", "leyendas", "actuales"]);
+export const DESTINOS = Object.freeze(["ambos", "leyendas", "actuales", "deepagents"]);
 
 const BANDO_DE = (() => {
   const m = {};
   for (const [bando, lista] of Object.entries(BANDOS)) for (const c of lista) m[c.inbox.toLowerCase()] = bando;
   // Otras sillas del Consejo que pueden aparecer en la bandeja.
   for (const n of ["buffett", "rams", "cook", "schultz"]) m[n] = "leyendas";
-  for (const n of ["ive", "reynolds", "silva", "ratti", "shotwell", "porat", "y"]) m[n] = "actuales";
+  for (const n of ["reynolds", "silva", "ratti", "shotwell", "porat", "y"]) m[n] = "actuales";
+  for (const n of ["neo", "trinity", "morfeo", "oraculo"]) m[n] = "deepagents";
   Object.assign(m, { "steve jobs": "leyendas", "steve wozniak": "leyendas", "walt disney": "leyendas", "george lucas": "leyendas",
     "elon musk": "actuales", elon: "actuales", "jensen huang": "actuales", jensen: "actuales", "mira murati": "actuales", mira: "actuales",
     "john lasseter": "actuales", "carlos silva": "actuales" });
@@ -48,7 +58,7 @@ const BANDO_DE = (() => {
 
 const NOMBRE_CORTO = {
   jobs: "Jobs", wozniak: "Wozniak", disney: "Disney", lucas: "Lucas", musk: "Musk", huang: "Huang",
-  murati: "Murati", lasseter: "Lasseter", ive: "Ive", buffett: "Buffett", rams: "Rams", reynolds: "Reynolds", silva: "Carlos Silva",
+  murati: "Murati", lasseter: "Lasseter", ive: "Ive", neo: "Neo", trinity: "Trinity", morfeo: "Morfeo", oraculo: "Oráculo", buffett: "Buffett", rams: "Rams", reynolds: "Reynolds", silva: "Carlos Silva",
 };
 
 const plano = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -69,7 +79,26 @@ export function horaMadrid(iso) {
   return DIA.format(t) + " " + HORA.format(t);
 }
 
-export const CONSEJEROS_SALA = Object.freeze([...BANDOS.leyendas, ...BANDOS.actuales]);
+/** Todos los que pueden recibir un tema de la sala: consejeros de los dos bandos y los 4 DeepAgents. */
+export const CONSEJEROS_SALA = Object.freeze([...BANDOS.leyendas, ...BANDOS.actuales, ...BANDOS.deepagents]);
+/** Equipo de casa de cada DeepAgent (misma tabla que CASA_AGENTE de agente_encargar), en el slug del bot-inbox. */
+export const CASA_DEEPAGENT = Object.freeze({ neo: "macstudio", trinity: "macstudio", morfeo: "macmini", oraculo: "macmini" });
+const slugMaquina = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+export const PRESENCIA_FRESCA_S = 15 * 60;
+/**
+ * Máquina de un DeepAgent: donde late ahora (bot.yokup.com/api/presence, latido ≤15 min, el más
+ * reciente; «NeoMBP14» cuenta como Neo), o su equipo de casa si no hay latido fresco.
+ * Devuelve el slug normalizado que usa el bot-inbox (macstudio, macmini, macbookpronegro14…).
+ */
+export function maquinaDeepAgent(persona, presencia, ahoraMs = Date.now()) {
+  const p = String(persona || "").toLowerCase();
+  const casa = CASA_DEEPAGENT[p] || "";
+  const filas = (Array.isArray(presencia) ? presencia : [])
+    .filter((r) => r && slugMaquina(r.persona).startsWith(p) && slugMaquina(r.machine))
+    .filter((r) => { const u = Number(r.updated); if (!Number.isFinite(u) || u <= 0) return false; const seg = u < 1e11 ? u : u / 1000; return ahoraMs / 1000 - seg <= PRESENCIA_FRESCA_S; })
+    .sort((a, b) => Number(b.updated) - Number(a.updated));
+  return filas.length ? slugMaquina(filas[0].machine) : casa;
+}
 const ALIAS_PERSONA = { elon: "musk", jensen: "huang", mira: "murati", steve: null };
 /** Persona concreta (jobs…lasseter) o null. */
 export function personaDestino(d) {
@@ -84,7 +113,8 @@ export function consejeroDe(persona) {
   return CONSEJEROS_SALA.find((c) => c.persona === persona) || null;
 }
 export function bandoDePersona(persona) {
-  return BANDOS.leyendas.some((c) => c.persona === persona) ? "leyendas" : BANDOS.actuales.some((c) => c.persona === persona) ? "actuales" : null;
+  for (const b of ["leyendas", "actuales", "deepagents"]) if (BANDOS[b].some((c) => c.persona === persona)) return b;
+  return null;
 }
 
 export function normalizarDestino(d) {
@@ -100,6 +130,7 @@ export function etiquetaDestino(destino) {
   if (d === "ambos") return "Todos";
   if (d === "leyendas") return "Leyendas";
   if (d === "actuales") return "Actuales";
+  if (d === "deepagents") return "DeepAgents";
   const c = consejeroDe(d);
   return c ? c.nombre : d;
 }
@@ -107,6 +138,7 @@ export function etiquetaDestino(destino) {
 export function destinatarios(destino) {
   const d = normalizarDestino(destino);
   if (!d) return [];
+  // «Todos» = solo consejeros (Leyendas + Actuales, Jony incluido). Los DeepAgents, solo con su botón o en concreto.
   if (d === "ambos") return [...BANDOS.leyendas, ...BANDOS.actuales];
   if (BANDOS[d]) return [...BANDOS[d]];
   const c = consejeroDe(d);
@@ -167,7 +199,7 @@ export function lineaRespuesta(r) {
     de_bando: bandoDePersona(r.persona),
     para: "Carlos Silva",
     para_bando: "carlos",
-    texto: String(r.texto || ""),
+    texto: limpiarAvisoPublicacion(r.texto),
     ts: r.ts,
     hora: horaMadrid(r.ts),
     responde_a: r.responde_a ? "c:" + String(r.responde_a) : null,
@@ -206,15 +238,17 @@ export function validarTema(body) {
 }
 
 export function textoEncargoSala(tema, consejero, autorNombre = "Carlos Silva") {
-  const bando = BANDOS.leyendas.includes(consejero) ? "Leyendas" : "Actuales";
+  const bando = BANDOS.leyendas.includes(consejero) ? "Leyendas" : BANDOS.deepagents.includes(consejero) ? "DeepAgent" : "Actuales";
   const para = etiquetaDestino(tema.destino);
   const solo = !!consejeroDe(normalizarDestino(tema.destino));
   return [
     `[sala-comun] Carlos Silva → ${para} · grupo «Leyendas ↔ Actuales» de ICQGram (admira.live/windows95)`,
-    `Eres ${consejero.nombre} (${bando}). Estás en el grupo «Leyendas ↔ Actuales» de ICQGram con Carlos Silva y los demás consejeros de leyendas y actuales.`,
+    `Eres ${consejero.nombre} (${bando}). Estás en el grupo «Leyendas ↔ Actuales» de ICQGram con Carlos Silva y los demás consejeros de leyendas y actuales${bando === "DeepAgent" ? " y los DeepAgents" : ""}.`,
     solo ? `Carlos Silva se dirige a ti en concreto.` : `Carlos Silva se dirige a: ${para}.`,
     `Carlos Silva: ${tema.texto}`,
-    `Contesta breve y directo, como en un grupo de Telegram. Cierra este encargo con encargo_responder (done + tu respuesta): tu respuesta se publicará automáticamente en la sala para todos. Mensaje de la sala: ${tema.id}.`,
+    bando === "DeepAgent"
+      ? `Contesta breve y directo, como en un grupo de Telegram. Cierra este encargo con encargo_responder (done + tu respuesta, con publica=false porque es una conversación y no publica código): tu respuesta se publicará automáticamente en la sala para todos. Mensaje de la sala: ${tema.id}.`
+      : `Contesta breve y directo, como en un grupo de Telegram. Cierra este encargo con encargo_responder (done + tu respuesta): tu respuesta se publicará automáticamente en la sala para todos. Mensaje de la sala: ${tema.id}.`,
   ].join("\n");
 }
 
@@ -235,7 +269,7 @@ export function validarRespuesta(body) {
 }
 
 export const VENTANA_SYNC_MS = 72 * 3600 * 1000;
-export const MAX_SYNC_SALA = 12;
+export const MAX_SYNC_SALA = 24;
 /** Entregas de temas recientes cuyo encargo aún no tiene respuesta copiada en la sala. */
 export function entregasPorSincronizar(doc, ahora = Date.now()) {
   const respuestas = (doc && doc.respuestas) || [];
@@ -254,11 +288,27 @@ export function entregasPorSincronizar(doc, ahora = Date.now()) {
   return out.slice(-MAX_SYNC_SALA);
 }
 
+/**
+ * Quita el aviso de la guardia de publicación que el bot-inbox añade a la nota cuando un cierre
+ * queda «terminado sin publicar» (« · Para marcar el encargo como hecho hace falta … Queda como
+ * «terminado sin publicar» …»). En la sala solo debe verse lo que dijo el consejero.
+ */
+export function limpiarAvisoPublicacion(texto) {
+  let t = String(texto || "").trim();
+  const cortes = [
+    /\s*·?\s*Para marcar el encargo como hecho hace falta[\s\S]*$/i,
+    /\s*·?\s*Queda como «terminado sin publicar»[\s\S]*$/i,
+    /\s*·?\s*El PR o el sello no coinciden con lo publicado ahora\.[\s\S]*$/i,
+  ];
+  for (const rx of cortes) t = t.replace(rx, "").trim();
+  return t;
+}
+
 /** Encargo cerrado (done) con nota → respuesta en la sala. */
 export function respuestaDeEncargo(persona, temaId, item, ahora = Date.now()) {
   // «terminado_sin_publicar» también es un cierre con respuesta (Jobs y Disney cerraron así el 27-12-2026).
   if (!item || !["done", "terminado_sin_publicar"].includes(item.status)) return null;
-  const texto = String(item.note || item.respuesta || "").trim().slice(0, MAX_TEXTO_RESPUESTA);
+  const texto = limpiarAvisoPublicacion(item.note || item.respuesta || "").slice(0, MAX_TEXTO_RESPUESTA);
   if (!texto || !consejeroDe(persona)) return null;
   let ts = Date.parse(String(item.done_at || item.updated_at || ""));
   if (!Number.isFinite(ts)) { const n = Number(item.done_at || item.updated_at); ts = Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : ahora; }
@@ -272,5 +322,5 @@ export function respuestaDeHilo(persona, temaId, encargo, turnos, ahora = Date.n
   if (!t || !consejeroDe(persona)) return null;
   let ts = Date.parse(String(t.ts || ""));
   if (!Number.isFinite(ts)) ts = ahora;
-  return { id, persona, texto: String(t.texto).trim().slice(0, MAX_TEXTO_RESPUESTA), responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(encargo), via: "hilo" };
+  return { id, persona, texto: limpiarAvisoPublicacion(t.texto).slice(0, MAX_TEXTO_RESPUESTA), responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(encargo), via: "hilo" };
 }

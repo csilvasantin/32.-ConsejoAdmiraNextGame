@@ -9830,7 +9830,7 @@ function icqFilaAbierta(c){ if(c.id in ICQ_UI.fila) return ICQ_UI.fila[c.id]; re
 /** El usuario abre ICQGram/GrokBot (bandeja, Inicio, barra de tareas): la lista se despliega. */
 function icqExpandirPorUsuario(){
   ICQ_UI.abierto=true; ICQ_UI.grupo={};
-  renderContacts(); icqEstadoSiViejo(60000,'abrir');
+  renderContacts();
 }
 function icqgLive(){ return ICQG.on&&MODE==='interactive'; }
 // Solo en admira.live: carga el cliente oficial del chat (sesión de Google, /api/chat/hilo y /api/chat/enviar).
@@ -10104,6 +10104,16 @@ function sendReal(text){
 window.Vuelta95 = { icqgTest:function(stub,pres){ window.ChatHiloClient=stub; ICQG.on=true; if(pres!==undefined) PRES.datos=pres; renderContacts(); } };
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
 function hhmm(){ var d=new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+/* Carlos (t1402u, 28-12-2026): junto a Leyendas / Actuales, el % usado y hasta cuándo dura el ciclo, en hora de Madrid: «hasta 30 dic 19:46». */
+function cupoHasta(ts){
+  if(!ts) return '';
+  try{
+    var p=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(ts));
+    var g=function(t){ for(var i=0;i<p.length;i++) if(p[i].type===t) return p[i].value; return ''; };
+    var mes=g('month').replace(/\.$/,'');
+    return g('day')&&mes&&g('hour')?'hasta '+g('day')+' '+mes+' '+g('hour')+':'+g('minute'):'';
+  }catch(e){ return ''; }
+}
 function cupoCuando(ts){
   if(!ts) return '';
   try{
@@ -10241,9 +10251,10 @@ function cupoCab(k){
   if(c.reset) tit+=' · renueva '+cupoCuando(c.reset);
   if(c.fuente) tit+=' · '+c.fuente;
   if(u===null) return {txt:(c.ts||ant!==null)?'(sin dato fresco)':'(sin dato)', title:tit};
-  var txt='('+Math.round(u)+' % usado)';
-  if(c.edadH!==undefined&&c.edadH!==null&&isFinite(Number(c.edadH))&&Number(c.edadH)>=2) txt='('+Math.round(u)+' % usado · '+(c.edadTexto||('hace '+Math.round(Number(c.edadH))+' h'))+')';
-  return {txt:txt, title:tit};
+  var partes=[Math.round(u)+' % usado'];
+  var hasta=cupoHasta(c.reset); if(hasta) partes.push(hasta);
+  if(c.edadH!==undefined&&c.edadH!==null&&isFinite(Number(c.edadH))&&Number(c.edadH)>=2) partes.push(c.edadTexto||('hace '+Math.round(Number(c.edadH))+' h'));
+  return {txt:'('+partes.join(' · ')+')', title:tit};
 }
 function deepCab(){
   var d=DEEP.datos, txt, title, ab, di;
@@ -10323,7 +10334,7 @@ function salaGrp(){
   return h+'<div class="cbody"><div class="crow'+(ICQ.sel===SALA_ID?' sel':'')+'" data-id="'+SALA_ID+'" title="Leyendas ↔ Actuales · mensajes entre consejeros de los dos bandos y temas de Carlos"><i class="ctog" style="visibility:hidden"></i>'+bub('#3c6cc8')+'<span>Leyendas ↔ Actuales</span><i class="env">'+ENV+'</i></div></div></div>';
 }
 function salaContacto(){ return {id:SALA_ID,sala:true,name:'Leyendas ↔ Actuales',real:false}; }
-function salaBando(b){ return b==='leyendas'?'Leyenda':b==='actuales'?'Actual':'Carlos'; }
+function salaBando(b){ return b==='leyendas'?'Leyenda':b==='actuales'?'Actual':b==='deepagents'?'DeepAgent':'Carlos'; }
 function salaAdd(m){
   var h=qs('#icqHist'), d=document.createElement('div'); d.className='im sala'; d.setAttribute('data-mid',m.id);
   var who=document.createElement('b'); who.className='who '+(m.tipo==='carlos'?'me':'them');
@@ -10362,16 +10373,16 @@ function salaSondeo(id){
 }
 function salaDestino(){
   var box=qs('#icqOpts'); box.innerHTML='';
-  [['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales']].forEach(function(o){
+  [['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales'],['deepagents','DeepAgents']].forEach(function(o){
     var b=document.createElement('button'); b.className='btn'+(SALA.destino===o[0]?' pressed':''); b.type='button'; b.textContent=o[1];
     b.title='A quién llega el tema que lanzas a la sala';
     b.addEventListener('click',function(){ SALA.destino=o[0]; salaDestino(); try{ qs('#icqReal').focus(); }catch(e){} });
     box.appendChild(b);
   });
-  var uno=['jobs','wozniak','disney','lucas','musk','huang','murati','lasseter'].indexOf(SALA.destino)>=0;
+  var uno=['jobs','wozniak','disney','lucas','musk','huang','murati','lasseter','ive','neo','trinity','morfeo','oraculo'].indexOf(SALA.destino)>=0;
   var sel=document.createElement('select'); sel.id='salaUno'; sel.title='Dirigirse a un consejero en concreto';
   sel.style.cssText='font:11px "MS Sans Serif",Tahoma,sans-serif;height:21px;margin-left:4px;max-width:130px';
-  var ops=[['','Uno en concreto…'],['jobs','Steve Jobs'],['wozniak','Steve Wozniak'],['disney','Walt Disney'],['lucas','George Lucas'],['musk','Elon Musk'],['huang','Jensen Huang'],['murati','Mira Murati'],['lasseter','John Lasseter']];
+  var ops=[['','Uno en concreto…'],['jobs','Steve Jobs'],['wozniak','Steve Wozniak'],['disney','Walt Disney'],['lucas','George Lucas'],['musk','Elon Musk'],['huang','Jensen Huang'],['murati','Mira Murati'],['lasseter','John Lasseter'],['ive','Jony Ive'],['neo','Neo'],['trinity','Trinity'],['morfeo','Morfeo'],['oraculo','Oráculo']];
   ops.forEach(function(o){ var op=document.createElement('option'); op.value=o[0]; op.textContent=o[1]; if(uno&&SALA.destino===o[0]) op.selected=true; sel.appendChild(op); });
   if(!uno) sel.value='';
   sel.addEventListener('change',function(){ if(sel.value){ SALA.destino=sel.value; salaDestino(); } try{ qs('#icqReal').focus(); }catch(e){} });
@@ -10450,6 +10461,8 @@ function openIcq(usuario){
   var w=qs('#icq'); dockIcq(); w.style.display='block'; ICQ.open=true;
   if(TASKS.icq&&TASKS.icq.min) toggleTask('icq');
   addTask('icq',CONFIG.names.chat,'chat',[w]); focusWin(w); if(usuario&&MODE==='interactive') icqExpandirPorUsuario(); else renderContacts();
+  // Carlos (t1402u, 28-12-2026): al abrir ICQGram, lectura fresca de la presencia y del cupo, sin esperar al refresco de 15 min.
+  if(icqgLive()) icqEstadoRefrescar('abrir',0);
   if(MODE==='interactive'&&!ICQ.greeted&&!icqgLive()){ ICQ.greeted=true; clearTimeout(ICQ.timer); ICQ.timer=setTimeout(function(){ if(ICQ.open) icqIncoming('jensen'); },1500); }
 }
 function toggleIcqTray(){

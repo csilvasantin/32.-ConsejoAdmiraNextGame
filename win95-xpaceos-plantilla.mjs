@@ -7,7 +7,7 @@
  * Planeta trae de serie la foto de Planeta Terminator (/windows95/assets/xpaceos-plantilla-planeta.webp).
  * Las posiciones y tamaños de las pantallas se guardan en la disposición del Xpacio (x, y, ancho, alto).
  */
-import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
+import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
 
 export const PLANTILLA_LS_PREFIJO = "admira-win95-xpaceos-plantilla:";
 export const FOTO_MAX_LADO = 1280;
@@ -105,7 +105,7 @@ export function redimensionar(d, id, factor) {
     if (e.id !== id) return e;
     const t = huella(e);
     const n = { ...e, ancho: Math.max(8, Math.round(t.w * factor)), alto: Math.max(8, Math.round(t.h * factor)) };
-    if (!Array.isArray(e.esquinas) || e.esquinas.length !== 4) return n;
+    if (!Array.isArray(e.esquinas) || (e.esquinas.length !== 4 && e.esquinas.length !== 6)) return n;
     const fx = t.w ? n.ancho / t.w : 1, fy = t.h ? n.alto / t.h : 1;
     return { ...n, esquinas: e.esquinas.map((q) => [Math.round((n.x + (q[0] - e.x) * fx) * 10) / 10, Math.round((n.y + (q[1] - e.y) * fy) * 10) / 10]) };
   }) };
@@ -124,6 +124,8 @@ export function panelPlantilla(p, aviso) {
     '<label class="xo-plantilla-op" title="Opacidad de la foto de fondo">Opacidad <input type="range" min="0" max="100" step="5" value="' + pct + '" data-xo="plantilla-opacidad" aria-label="Opacidad de la foto"' + (p.url ? "" : " disabled") + '> <span data-xo="plantilla-pct">' + pct + ' %</span></label>' +
     '<button type="button" class="btn" data-xo="plantilla-auto" title="Recolocar las pantallas según la plantilla">Autoajustar a plantilla</button>' +
     '<button type="button" class="btn" data-xo="plantilla-restaurar" title="Devolver las pantallas a la disposición de la plantilla">Restaurar plantilla</button>' +
+    '<button type="button" class="btn" data-xo="puntos-ajustar" title="Mover los 6 puntos de la pantalla seleccionada">Ajustar puntos</button>' +
+    '<button type="button" class="btn" data-xo="puntos-guardar" title="Guardar los puntos y salir de la edición">Guardar puntos</button>' +
     '<button type="button" class="btn" data-xo="menos" title="Reducir la pantalla seleccionada">− Tamaño</button>' +
     '<button type="button" class="btn" data-xo="mas" title="Ampliar la pantalla seleccionada">+ Tamaño</button>' +
     '<button type="button" class="btn" data-xo="plantilla-quitar"' + (p.url ? "" : " disabled") + '>Quitar foto</button>' +

@@ -438,7 +438,7 @@ export function completarPlaneta(d) {
   els = els.map((e) => {
     const ant = ANTERIOR[e.id];
     const p = pantallaPlaneta(e);
-    if (!ant || !p?.esquinas || (Array.isArray(e.esquinas) && e.esquinas.length === 4)) return e;
+    if (!ant || !p?.esquinas || (Array.isArray(e.esquinas) && (e.esquinas.length === 4 || e.esquinas.length === 6))) return e;
     if (e.x !== ant[0] || e.y !== ant[1] || e.ancho !== ant[2] || e.alto !== ant[3]) return e;
     return { ...e, x: p.caja[0], y: p.caja[1], ancho: p.caja[2], alto: p.caja[3], esquinas: p.esquinas.map((q) => [...q]) };
   });
@@ -494,7 +494,7 @@ function limpiarD(e) {
   return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
     ...(e.gemelo === "samsung-fold" && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
     ...(entero(e.ancho) && entero(e.alto) && { ancho: entero(e.ancho), alto: entero(e.alto) }),
-    ...(Array.isArray(e.esquinas) && e.esquinas.length === 4 && e.esquinas.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])) && { esquinas: e.esquinas.map((q) => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]) }),
+    ...(() => { const c = e.esquinas; if (!Array.isArray(c) || (c.length !== 4 && c.length !== 6) || !c.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]))) return {}; const pts = c.map((q) => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]); if (pts.length === 6) return { esquinas: pts }; const [tl, tr, br, bl] = pts; const mid = (a, b) => [Math.round(((a[0] + b[0]) / 2) * 10) / 10, Math.round(((a[1] + b[1]) / 2) * 10) / 10]; return { esquinas: [tl, mid(tl, tr), tr, br, mid(bl, br), bl] }; })(),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
     x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
 }

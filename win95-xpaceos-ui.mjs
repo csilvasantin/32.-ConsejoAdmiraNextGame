@@ -18,12 +18,12 @@ import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
-import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-previo1";
-import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-previo1";
-import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-previo1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
+import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-puntos6";
+import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-puntos6";
+import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-puntos6";
 
-const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, gem: null, cargando: null, pop: false, aviso: "" };
+const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
 const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";
@@ -432,6 +432,10 @@ function pintarPrevio(cuerpo, ctx) {
   const d = disposicion(ctx);
   if (esPlaneta(ctx)) pintarPrevioPlaneta(cuerpo, d, vista, !!S.previo);
   else pintarPrevioOtros(cuerpo, !!S.previo);
+  const areaM = cuerpo.querySelector(".xo-area");
+  if (areaM && typeof pintarMallas === "function") {
+    pintarMallas(areaM, d, escalaArea(d, areaM.clientWidth || 300, areaM.clientHeight || 140, ctx));
+  }
 }
 
 /** Pantallas seleccionadas (Ctrl/Cmd suma selecciones). S.sel es la activa; S.multi la lista completa. */
@@ -608,7 +612,9 @@ export function pintar(cuerpo, ctx) {
       PL.barraPlantilla(null, !!S.plantillaAbierta) +
       '<button type="button" class="btn xo-modo" data-xo="previo" aria-pressed="' + !!S.previo + '" title="Mostrar dentro de cada monitor lo que se está reproduciendo, según las fuentes reales">Previo</button>' +
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
+      '<button type="button" class="btn xo-completa-btn" data-xo="pantalla-completa" aria-pressed="' + !!S.completa + '" title="Ver el Previo a pantalla completa">⛶ Pantalla completa</button>'+
     "</div>" +
+    (S.completa ? '<button type="button" class="btn xo-salir-completa" data-xo="salir-completa" title="Salir de pantalla completa (Esc)">Salir de pantalla completa · Esc</button>' : "") +
     (S.plantillaAbierta ? PL.panelPlantilla(PL.leerPlantilla(ctx.storage, ctx.activo.id), S.plantillaAviso) : "") +
     (vista && planeta ? '<div class="xo-bar xo-mando" role="group" aria-label="Mando de Planeta"><b>Mando</b>'+
         '<select aria-label="Pantalla del mando" data-xo="destino"><option value="">Elegir pantalla…</option>'+
@@ -674,6 +680,7 @@ export function pintar(cuerpo, ctx) {
     const areaE = cuerpo.querySelector(".xo-area");
     if (areaE) {
       esquinasCtx = { ctx, cuerpo, esc: () => escalaArea(disposicion(ctx), areaE.clientWidth || 300, areaE.clientHeight || 140, ctx) };
+      pintarMallas(areaE, disposicion(ctx), esquinasCtx.esc());
       pintarTiradores(areaE, disposicion(ctx), esquinasCtx.esc());
     }
   }
@@ -775,9 +782,13 @@ export function pintar(cuerpo, ctx) {
   };
   cuerpo.querySelector('[data-xo="plantilla"]').addEventListener("click", () => {
     S.plantillaAbierta = !S.plantillaAbierta; S.plantillaAviso = "";
+    if (!S.plantillaAbierta) S.editandoPuntos = null;
     pintar(cuerpo, ctx);
     cuerpo.querySelector('[data-xo="plantilla"]')?.focus({ preventScroll: true });
   });
+  cuerpo.querySelector('[data-xo="pantalla-completa"]')?.addEventListener("click", () => entrarPantallaCompleta(cuerpo, ctx));
+  cuerpo.querySelector('[data-xo="salir-completa"]')?.addEventListener("click", () => salirPantallaCompleta(cuerpo, ctx));
+  cuerpo.classList?.toggle("xo-pantalla-completa", !!S.completa);
   cuerpo.querySelector('[data-xo="previo"]')?.addEventListener("click", () => {
     S.previo = !S.previo;
     if (vista?.planeta) vista.planeta.previoActivo = S.previo;
@@ -789,6 +800,11 @@ export function pintar(cuerpo, ctx) {
   const areaFondo = cuerpo.querySelector(".xo-area");
   if (areaFondo && !areaFondo._xoFondoSel) {
     areaFondo._xoFondoSel = true;
+    areaFondo.addEventListener("dblclick", (ev) => {
+      if (!S.editandoPuntos) return;
+      ev.preventDefault(); ev.stopPropagation();
+      guardarYSalirPuntos(cuerpo, ctx);
+    });
     areaFondo.addEventListener("pointerdown", (ev) => {
       if (ev.button !== 0 || ev.ctrlKey || ev.metaKey) return;
       if (ev.target.closest(".xo-el")) return;
@@ -821,6 +837,10 @@ export function pintar(cuerpo, ctx) {
   };
   cuerpo.querySelector('[data-xo="plantilla-auto"]')?.addEventListener("click", ajustar);
   cuerpo.querySelector('[data-xo="plantilla-restaurar"]')?.addEventListener("click", ajustar);
+  cuerpo.querySelector('[data-xo="puntos-ajustar"]')?.addEventListener("click", () => {
+    if (S.sel && !S.selVacia) entrarEdicionPuntos(S.sel, cuerpo, ctx);
+  });
+  cuerpo.querySelector('[data-xo="puntos-guardar"]')?.addEventListener("click", () => guardarYSalirPuntos(cuerpo, ctx));
   cuerpo.querySelector('[data-xo="plantilla-quitar"]')?.addEventListener("click", () => {
     PL.quitarFotoPlantilla(ctx.storage, idXp);
     S.plantillaAviso = "Foto quitada. Las pantallas conservan su posición.";
@@ -923,11 +943,17 @@ export function pintar(cuerpo, ctx) {
   cuerpo.querySelectorAll(".xo-el,.xo-fila").forEach(el=>el.addEventListener("dblclick",ev=>{
     ev.stopPropagation();
     clearTimeout(esperaSeleccion);
+    if (el.matches(".xo-el") && modoPuntosDisponible(cuerpo, ctx)) {
+      if (S.editandoPuntos) guardarYSalirPuntos(cuerpo, ctx);
+      else entrarEdicionPuntos(el.dataset.el, cuerpo, ctx);
+      return;
+    }
+    if (S.editandoPuntos) { guardarYSalirPuntos(cuerpo, ctx); return; }
     if(el.matches(".xo-fila")) seleccionar(el.dataset.el);
     ejecutar(el,ev);
   }));
   // eventos
-  cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
+  cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; S.editandoPuntos = null; ctx.onElegirXpace(ev.target.value); });
   if (S.pendienteBasica && ctx.activo.id === "navegador") { S.pendienteBasica = false; cuerpo.querySelector('[data-xo="basica"]').click(); }
   if (esPlaneta(ctx)) {
     const destinoSel = cuerpo.querySelector('[data-xo="destino"]');
@@ -1047,6 +1073,7 @@ export function pintar(cuerpo, ctx) {
   }
   // Conservar las celdas y las superficies LIVE entre el primer clic y el doble clic.
   function seleccionar(id, conservar) {
+    if (S.editandoPuntos && id !== S.editandoPuntos) S.editandoPuntos = null;
     if (!conservar && !(Array.isArray(S.multi) && S.multi.length > 1 && S.multi.includes(id) && S.sel === id)) soloSeleccion(id);
     if (conservar) { /* mantiene la selección múltiple */ }
     pintarSeleccionMultiple(cuerpo);
@@ -1345,24 +1372,148 @@ function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
       }
       r.classList.toggle("xo-mini",r.clientHeight<26||r.clientWidth<34);
     }
+    pintarMallas(area, d, esc0);
+    if (esquinasCtx) pintarTiradores(area, d, esc0);
   };
 }
 
 /** Ajuste fino de esquinas: homografía matrix3d sobre la máscara (y su Previo dentro). */
 function aplicarEsquinas(r, e, esc) {
-  const t = EQ.transformacionEsquinas(e, esc, EQ.tieneEsquinas(e) ? { left: parseFloat(r.style.left) || 0, top: parseFloat(r.style.top) || 0, w: parseFloat(r.style.width) || 1, h: parseFloat(r.style.height) || 1 } : null);
+  // La malla de 6 puntos se pinta en dos mitades; el rectángulo del elemento no se deforma entero.
   r.style.transformOrigin = "0 0";
-  r.style.transform = t || "";
-  r.classList?.toggle("xo-quad", !!t);
+  r.style.transform = "";
+  r.classList?.toggle("xo-quad", EQ.tieneEsquinas(e));
 }
+function cajaPxDe(r) {
+  return { left: parseFloat(r.style.left) || 0, top: parseFloat(r.style.top) || 0, w: parseFloat(r.style.width) || 1, h: parseFloat(r.style.height) || 1 };
+}
+function pintarMallas(area, d, esc) {
+  if (!area) return;
+  for (const r of area.querySelectorAll(".xo-el")) {
+    r.querySelectorAll(":scope > .xo-malla").forEach((n) => n.remove());
+    const e = d.elementos.find((x) => x.id === r.dataset.el);
+    if (!e || !EQ.tieneEsquinas(e)) { r.classList?.remove("xo-malla-on"); continue; }
+    const mallas = EQ.mallasDe(e, esc, cajaPxDe(r));
+    if (!mallas) { r.classList?.remove("xo-malla-on"); continue; }
+    r.classList?.add("xo-malla-on");
+    const hijos = [...r.children].filter((n) => !n.classList?.contains("xo-malla"));
+    for (const lado of ["izq", "der"]) {
+      const m = document.createElement("div");
+      m.className = "xo-malla xo-malla-" + lado;
+      m.setAttribute("aria-hidden", "true");
+      for (const hijo of hijos) m.append(hijo.cloneNode(true));
+      m.style.transformOrigin = "0 0";
+      m.style.transform = mallas[lado] || "";
+      r.append(m);
+    }
+  }
+}
+
+if (typeof document !== "undefined" && !globalThis.__xoPuntosTeclas) {
+  globalThis.__xoPuntosTeclas = true;
+  document.addEventListener("keydown", (ev) => {
+    if (!S.editandoPuntos || !esquinasCtx) return;
+    if (ev.key === "Enter") { ev.preventDefault(); guardarYSalirPuntos(esquinasCtx.cuerpo, esquinasCtx.ctx); }
+    else if (ev.key === "Escape") { ev.preventDefault(); salirPuntos(esquinasCtx.cuerpo, esquinasCtx.ctx); }
+  }, true);
+}
+function modoPuntosDisponible(cuerpo, ctx) {
+  const area = cuerpo.querySelector(".xo-area");
+  const foto = !!area && (area.classList.contains("xo-con-plantilla") || !!area.querySelector(".xo-plantilla-fondo"));
+  return !!(S.plantillaAbierta || foto);
+}
+function entrarEdicionPuntos(id, cuerpo, ctx) {
+  if (!id) return;
+  S.editandoPuntos = id;
+  S.sel = id;
+  soloSeleccion(id);
+  S.aviso = "Editando 6 puntos · Doble clic para guardar y salir";
+  S.plantillaAviso = S.aviso;
+  pintar(cuerpo, ctx);
+}
+function guardarYSalirPuntos(cuerpo, ctx) {
+  if (!S.editandoPuntos) return;
+  const d = disposicion(ctx);
+  guardar(ctx, { ...d, elementos: d.elementos.map((e) => EQ.tieneEsquinas(e) ? { ...e, esquinas: EQ.esquinasDe(e) } : e) });
+  S.editandoPuntos = null;
+  S.aviso = "Cambios guardados";
+  S.plantillaAviso = "Cambios guardados";
+  pintar(cuerpo, ctx);
+}
+function salirPuntos(cuerpo, ctx) {
+  if (!S.editandoPuntos) return;
+  S.editandoPuntos = null;
+  S.aviso = "Edición de puntos cerrada";
+  pintar(cuerpo, ctx);
+}
+
+
+function entrarPantallaCompleta(cuerpo, ctx) {
+  if (!S.previo) {
+    S.previo = true;
+    if (vista?.planeta) vista.planeta.previoActivo = true;
+    if (vista?.planeta) refrescarPlaneta(vista);
+  }
+  S.completa = true;
+  const destino = cuerpo;
+  const pedir = destino.requestFullscreen || destino.webkitRequestFullscreen;
+  const seguir = () => { pintar(cuerpo, ctx); if (S.previo && vista?.planeta) pintarPrevio(cuerpo, ctx); };
+  if (typeof pedir === "function") {
+    try {
+      const p = pedir.call(destino);
+      if (p && typeof p.then === "function") p.then(seguir, () => { cuerpo.classList.add("xo-completa-fija"); seguir(); });
+      else seguir();
+    } catch { cuerpo.classList.add("xo-completa-fija"); seguir(); }
+  } else {
+    cuerpo.classList.add("xo-completa-fija");
+    seguir();
+  }
+}
+function salirPantallaCompleta(cuerpo, ctx) {
+  S.completa = false;
+  cuerpo.classList.remove("xo-completa-fija", "xo-pantalla-completa");
+  const salir = document.exitFullscreen || document.webkitExitFullscreen;
+  if (document.fullscreenElement && typeof salir === "function") {
+    try { salir.call(document); } catch {}
+  }
+  pintar(cuerpo, ctx);
+}
+if (typeof document !== "undefined" && !globalThis.__xoCompletaTeclas) {
+  globalThis.__xoCompletaTeclas = true;
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && S.completa) {
+      const cuerpo = document.querySelector("#xpw .xo-pantalla-completa") || document.querySelector(".xo-pantalla-completa");
+      if (cuerpo && esquinasCtx) salirPantallaCompleta(cuerpo, esquinasCtx.ctx);
+      else S.completa = false;
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || !S.completa || S.editandoPuntos) return;
+    const cuerpo = document.querySelector(".xo-pantalla-completa");
+    if (cuerpo && esquinasCtx) { ev.preventDefault(); salirPantallaCompleta(cuerpo, esquinasCtx.ctx); }
+  });
+}
+
 let esquinasCtx = null;
 function pintarTiradores(area, d, esc) {
   if (typeof document.createElementNS !== "function") return;
   area.querySelector(".xo-tiradores")?.remove();
-  const fotoVisible = !!area.querySelector(".xo-plantilla-fondo") || area.classList.contains("xo-con-plantilla");
-  if ((!S.plantillaAbierta && !fotoVisible) || !S.sel || S.selVacia) return;
-  const e = d.elementos.find((x) => x.id === S.sel);
-  if (!e) return;
+  area.querySelector(".xo-contornos")?.remove();
+  if (typeof document.createElementNS === "function") {
+    const svgC = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svgC.setAttribute("class", "xo-contornos");
+    for (const el of d.elementos) {
+      if (!EQ.tieneEsquinas(el) || !estaSeleccionada(el.id)) continue;
+      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      poly.setAttribute("points", EQ.esquinasDe(el).map((pt) => (esc.ox + pt[0] * esc.k) + "," + (esc.oy + pt[1] * esc.k)).join(" "));
+      poly.setAttribute("class", "xo-contorno");
+      svgC.append(poly);
+    }
+    if (svgC.childNodes.length) area.append(svgC);
+  }
+  if (!S.editandoPuntos) return;
+  const e = d.elementos.find((x) => x.id === S.editandoPuntos);
+  if (!e) { S.editandoPuntos = null; return; }
   const c = EQ.esquinasDe(e);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "xo-tiradores");
@@ -1410,6 +1561,10 @@ function arrastrarEsquina(h, id, indice, area) {
     const r = area.querySelector('.xo-el[data-el="' + id + '"]');
     const esc = esquinasCtx.esc();
     if (r) { colocar(r, n, esc); aplicarEsquinas(r, n, esc); }
+    if (esquinasCtx) {
+      const dLive = disposicion(esquinasCtx.ctx);
+      pintarMallas(area, { ...dLive, elementos: dLive.elementos.map((x) => x.id === id ? n : x) }, esc);
+    }
     const svg = area.querySelector(".xo-tiradores");
     if (svg) {
       const c = EQ.esquinasDe(n);

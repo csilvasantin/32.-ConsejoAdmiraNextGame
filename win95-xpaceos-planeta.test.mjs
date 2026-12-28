@@ -140,7 +140,7 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
     assert.ok(a[2] <= b[0] + 1 || b[2] <= a[0] + 1 || a[3] <= b[1] + 1 || b[3] <= a[1] + 1, "sin solapes");
   }
   assert.deepEqual(e.filas.map((f) => f.id), cinco);
-  assert.deepEqual(e.filas.map((f) => f.estado), ["En línea", "En línea", "En línea", "En línea", "En línea", "En línea", "Fuera de línea", "Fuera de línea", "Fuera de línea", "Fuera de línea"]);
+  assert.deepEqual(e.filas.map((f) => f.estado), ["En línea", "En línea", "En línea · Sin previo propio", "En línea", "En línea", "En línea · Sin previo propio", "Fuera de línea · Sin previo propio", "Fuera de línea", "Fuera de línea", "Fuera de línea"]);
   assert.deepEqual(e.filas.map((f) => f.orientacion), ["horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical"]);
   assert.deepEqual(e.filas.map((f) => f.tipo), ["ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión"]);
   assert.deepEqual(e.mando, ["Elegir pantalla…", "1 · AdmiraNeXT01", "2 · AdmiraNeXT01 · Vertical", "3 · AdmiraNeXT02 · Izq", "4 · AdmiraNeXT02 · Der", "5 · AdmiraNeXT03", "6 · AdmiraNeXT03 · Vertical", "7 · AdmiraNeXT04 · Izq", "8 · AdmiraNeXT04 · Der", "9 · AdmiraNeXT05", "10 · AdmiraNeXT05 · Vertical"]);

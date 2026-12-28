@@ -7,7 +7,7 @@
  * Planeta trae de serie la foto de Planeta Terminator (/windows95/assets/xpaceos-plantilla-planeta.webp).
  * Las posiciones y tamaños de las pantallas se guardan en la disposición del Xpacio (x, y, ancho, alto).
  */
-import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
+import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 
 export const PLANTILLA_LS_PREFIJO = "admira-win95-xpaceos-plantilla:";
 export const FOTO_MAX_LADO = 1280;

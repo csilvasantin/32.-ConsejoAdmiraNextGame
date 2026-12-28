@@ -8,7 +8,7 @@
  *    si está en vivo, su último fotograma. Sin sesión se dice «previo solo con sesión».
  * Si una fuente no responde, se muestra «Sin dato».
  */
-import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
+import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;
@@ -192,7 +192,10 @@ export function pintarPlaneta(cuerpo, d, v) {
       if (nom) {
         const q2 = pantallaPlaneta(e);
         const corto = q2?.clase === "vertical" ? "V" + m.nombre.slice(-2) : q2?.clase === "doble" ? m.nombre.slice(-2) + (q2.id.endsWith("-a") ? " · Izq" : " · Der") : m.nombre;
-        if (caja.closest(".xo-area")?.classList.contains("xo-con-plantilla")) { if (!nom.dataset.largo) nom.dataset.largo = nom.textContent; nom.textContent = corto; }
+        const porDefecto = q2?.nombre || "";
+        const personalizado = e.nombre && porDefecto && e.nombre !== porDefecto;
+        if (personalizado) { nom.textContent = e.nombre; }
+        else if (caja.closest(".xo-area")?.classList.contains("xo-con-plantilla")) { if (!nom.dataset.largo) nom.dataset.largo = nom.textContent; nom.textContent = corto; }
         else if (nom.dataset.largo) { nom.textContent = nom.dataset.largo; delete nom.dataset.largo; }
       }
       caja.dataset.info = e.nombre + " · Planeta · " + textoClasePlaneta(pantallaPlaneta(e)) + "\n" + estadoMaquina(m.id, p);
@@ -204,14 +207,18 @@ export function pintarPlaneta(cuerpo, d, v) {
     const celdas = tr.cells;
     const poner = (i, txt, titulo) => { const td = celdas[i]; if (!td) return; const dst = td.querySelector("[data-monitor]") || td; if (dst.textContent !== txt) dst.textContent = txt; if (titulo) td.title = titulo; };
     const mini = celdas[0]?.querySelector(".xo-miniatura");
+    const apagado = monitorApagado(m.id);
     if (mini) {
-      const url = p?.imagenes?.[m.id.slice(-2)];
+      const claveMini = clavePrevioPantalla(e);
+      const url = !apagado && claveMini ? p?.imagenes?.[claveMini] : "";
       mini.style.backgroundImage = url ? 'url("' + url + '")' : "";
       mini.classList.toggle("xo-pl-mini", !!url);
-      const sp = mini.querySelector("span"); if (sp) sp.textContent = url ? "" : "—";
+      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado" : (url ? "" : (claveMini ? "—" : "Sin previo propio"));
     }
     poner(1, e.nombre);
-    const estado = estadoMaquina(m.id, p);
+    let estado = estadoMaquina(m.id, p);
+    if (apagado) estado = "Monitor apagado";
+    else if (!clavePrevioPantalla(e) && estado) estado = estado + " · Sin previo propio";
     poner(2, estado);
     const marca = celdas[2]?.querySelector("[data-monitor]");
     if (marca) marca.dataset.estado = senalMaquina(m.id, p);
@@ -229,6 +236,18 @@ export function pintarPlaneta(cuerpo, d, v) {
   }
 }
 
+
+export const MONITORES_APAGADOS = "admira-win95-xpaceos-monitores-apagados";
+export function monitoresApagados(storage) {
+  try {
+    const j = JSON.parse((storage || globalThis.localStorage)?.getItem(MONITORES_APAGADOS) || "[]");
+    return Array.isArray(j) ? j.filter((x) => /^admiranext0[1-5]$/.test(x)) : [];
+  } catch { return []; }
+}
+export function monitorApagado(pc, storage) {
+  return monitoresApagados(storage).includes(pc);
+}
+
 export const esPlaneta = (ctx) => ctx?.activo?.id === "planeta";
 
 /** Clave del previo del Stream Deck que corresponde a cada pantalla de Planeta (03V no publica previo propio). */
@@ -237,6 +256,9 @@ export function clavePrevioPantalla(e) {
   if (!q) return null;
   const k = q.pc.slice(-2);
   if (q.clase === "vertical") return k === "03" ? null : k + "V";
+  // 02 y 04: el canal del Stream Deck y la captura del player son del monitor DERECHO (Admira.tv).
+  // El izquierdo es el de trabajo y no tiene captura propia: no se le duplica el fotograma del derecho.
+  if (q.clase === "doble" && String(q.id).endsWith("-a")) return null;
   return k;
 }
 
@@ -258,16 +280,16 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     const clave = clavePrevioPantalla(e);
     const q = pantallaPlaneta(e);
     let url = "", texto = "", fuente = "";
-    if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
-    else if (p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
-    if (!url) {
+    if (monitorApagado(m.id)) { texto = "Monitor apagado"; fuente = "apagado"; }
+    else if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
+    else if (clave && p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
+    if (!url && fuente !== "apagado") {
       const eq = p?.equipos?.[m.id];
       if (p?.previoSinSesion) texto = "Previo solo con sesión";
       else if (eq?.estado === "fuera") texto = "Fuera de línea · Sin señal";
       else if (clave && p?.previos?.[clave]) texto = (rotuloPrevio(p.previos[clave])?.texto || "sin dato") + " · Sin previo en vivo";
-      else if (!clave) texto = p?.capturas?.[k] ? "" : "Sin previo propio · Sin previo en vivo";
+      else if (!clave) texto = "Sin previo propio · Sin señal verificada";
       else texto = "Sin previo en vivo";
-      if (!clave && p?.capturas?.[k] && !texto) { url = p.capturas[k]; fuente = "captura-equipo"; }
     }
     if (!capa) { capa = document.createElement("span"); capa.className = "xo-previo"; capa.setAttribute("aria-hidden", "true"); caja.append(capa); }
     caja.classList.add("xo-con-previo");

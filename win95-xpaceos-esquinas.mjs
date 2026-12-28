@@ -6,7 +6,7 @@
  * que x, y, ancho, alto. Sin `esquinas`, se derivan del rectángulo.
  * La homografía lleva el rectángulo del elemento (0,0)-(w,h) a sus 4 esquinas y se escribe como matrix3d().
  */
-import { huella } from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
+import { huella } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 
 export const ESQUINAS = Object.freeze(["tl", "tc", "tr", "br", "bc", "bl"]);
 

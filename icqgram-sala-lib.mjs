@@ -208,6 +208,39 @@ export function lineaRespuesta(r) {
   };
 }
 
+/**
+ * Carlos (t1403u, 28-12-2026): en los envíos a grupo, cada respuesta lleva su puesto dentro de su bando
+ * (bando_pos) y cuántos de ese bando recibieron el tema (bando_total): «Leyenda 1/4», «Actual 2/5».
+ * Se calcula al leer, así que vale también para los mensajes ya guardados. En «Uno en concreto…»
+ * (bando_total 1) no se añade.
+ */
+export function numerarBandos(mensajes, temasCarlos) {
+  const temas = new Map();
+  for (const t of Array.isArray(temasCarlos) ? temasCarlos : []) if (t && t.id) temas.set(String(t.id), t);
+  const cuenta = new Map();
+  for (const m of Array.isArray(mensajes) ? mensajes : []) {
+    if (!m || m.tipo !== "respuesta" || !m.responde_a || !m.de_bando) continue;
+    const temaId = String(m.responde_a).replace(/^c:/, "");
+    const tema = temas.get(temaId);
+    if (!tema) continue;
+    const bando = m.de_bando;
+    let total = 0;
+    const entregas = Array.isArray(tema.entregas) ? tema.entregas : [];
+    if (entregas.length) total = entregas.filter((e) => e && bandoDePersona(e.persona) === bando).length;
+    if (!total) {
+      const d = normalizarDestino(tema.destino) || "ambos";
+      if (consejeroDe(d)) total = bandoDePersona(d) === bando ? 1 : 0;
+      else if (d === "ambos") total = bando === "deepagents" ? 0 : (BANDOS[bando] || []).length;
+      else if (d === bando) total = (BANDOS[bando] || []).length;
+    }
+    const clave = temaId + "|" + bando;
+    const pos = (cuenta.get(clave) || 0) + 1;
+    cuenta.set(clave, pos);
+    if (total > 1) { m.bando_pos = pos; m.bando_total = total; }
+  }
+  return mensajes;
+}
+
 /** Junta bandeja + temas de Carlos + respuestas de consejeros, orden cronológico, últimos «limite». */
 export function juntar(mensajesBandeja, temasCarlos, limite = 80, respuestas = []) {
   const out = [];
@@ -215,6 +248,7 @@ export function juntar(mensajesBandeja, temasCarlos, limite = 80, respuestas = [
   for (const t of Array.isArray(temasCarlos) ? temasCarlos : []) { const l = lineaCarlos(t); if (l) out.push(l); }
   for (const r of Array.isArray(respuestas) ? respuestas : []) { const l = lineaRespuesta(r); if (l) out.push(l); }
   out.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts) || String(a.id).localeCompare(String(b.id)));
+  numerarBandos(out, temasCarlos);
   const n = Math.min(300, Math.max(1, Number(limite) || 80));
   return out.slice(-n);
 }

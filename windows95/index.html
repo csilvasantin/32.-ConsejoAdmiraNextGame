@@ -10371,7 +10371,7 @@ function salaAdd(m){
   var h=qs('#icqHist'), d=document.createElement('div'); d.className='im sala'; d.setAttribute('data-mid',m.id);
   var who=document.createElement('b'); who.className='who '+(m.tipo==='carlos'?'me':'them');
   if(m.tipo==='carlos') who.textContent='Carlos Silva → '+(m.para==='Leyendas y Actuales'?'Todos':m.para)+':';
-  else if(m.tipo==='respuesta') who.textContent=m.de+' ('+salaBando(m.de_bando)+'):';
+  else if(m.tipo==='respuesta') who.textContent=m.de+' ('+salaBando(m.de_bando)+(m.bando_pos&&m.bando_total>1?' '+m.bando_pos+'/'+m.bando_total:'')+'):';
   else who.textContent=m.de+' ('+salaBando(m.de_bando)+') → '+m.para+' ('+(m.para_bando==='ambos'?'Todos':salaBando(m.para_bando))+'):';
   var ts=document.createElement('span'); ts.className='ts'; ts.textContent='('+(m.hora||'')+')';
   var tx=document.createElement('div'); tx.className='tx'; var t=String(m.texto||''); tx.textContent=t.length>700?t.slice(0,700)+'…':t;

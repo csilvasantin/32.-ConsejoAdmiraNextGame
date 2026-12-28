@@ -386,3 +386,58 @@ test("ICQGram: botón DeepAgents y Jony Ive + DeepAgents en «Uno en concreto…
   for (const o of ["['ive','Jony Ive']", "['neo','Neo']", "['trinity','Trinity']", "['morfeo','Morfeo']", "['oraculo','Oráculo']"]) assert.ok(html.includes(o), o);
   assert.match(html, /b==='deepagents'\?'DeepAgent'/);
 });
+
+// ── Carlos (t1403u, 28-12-2026): «Leyenda 1/4», «Actual 2/5» en las respuestas a envíos de grupo ──
+const CLAVE_SALA_T = "icqgram:sala:v1";
+async function cerrarTodos(e, inbox, temaIdx, notas = {}) {
+  const doc = JSON.parse(await e.RECORTE_KV.get(CLAVE_SALA_T));
+  const base = Date.parse("2026-12-28T10:40:00Z");
+  doc.temas[temaIdx].entregas.forEach((x, i) => {
+    const orden = notas[x.persona] ?? i;
+    inbox[String(x.encargo)] = { id: x.encargo, status: "done", note: "Respuesta de " + x.persona, done_at: new Date(base + orden * 1000).toISOString() };
+  });
+}
+const marcas = (g) => g.mensajes.filter((m) => m.tipo === "respuesta").map((m) => m.de + ":" + (m.bando_pos ? m.bando_pos + "/" + m.bando_total : "-"));
+
+test("sala: en «Todos» cada respuesta lleva su puesto dentro de su bando (Leyenda x/4, Actual x/5)", async () => {
+  const { e, f, inbox } = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "donde nacisteis?", destino: "ambos", msg_id: "sala-pos-todos" }), env: e, fetchImpl: f });
+  // Orden de respuesta: Jobs, Musk, Disney, Ive, Wozniak, Lasseter, Lucas, Huang, Murati
+  await cerrarTodos(e, inbox, 0, { jobs: 0, musk: 1, disney: 2, ive: 3, wozniak: 4, lasseter: 5, lucas: 6, huang: 7, murati: 8 });
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.deepEqual(marcas(g), ["Steve Jobs:1/4", "Elon Musk:1/5", "Walt Disney:2/4", "Jony Ive:2/5", "Steve Wozniak:3/4", "John Lasseter:3/5", "George Lucas:4/4", "Jensen Huang:4/5", "Mira Murati:5/5"]);
+});
+
+test("sala: en «DeepAgents» las respuestas van x/4, y en «Uno en concreto…» no hay x/n", async () => {
+  const d = entornoDeep([]);
+  await sala.onRequestPost({ request: postSala({ texto: "DeepAgents, hola", destino: "deepagents", msg_id: "sala-pos-deep" }), env: d.e, fetchImpl: d.f });
+  await cerrarTodos(d.e, d.inbox, 0, { trinity: 0, neo: 1, oraculo: 2, morfeo: 3 });
+  const gd = await (await sala.onRequestGet({ request: getSala(), env: d.e, fetchImpl: d.f })).json();
+  assert.deepEqual(marcas(gd), ["Trinity:1/4", "Neo:2/4", "Oráculo:3/4", "Morfeo:4/4"]);
+
+  const u = entornoSala();
+  await sala.onRequestPost({ request: postSala({ texto: "Elon, ¿qué opinas?", destino: "musk", msg_id: "sala-pos-uno" }), env: u.e, fetchImpl: u.f });
+  await cerrarTodos(u.e, u.inbox, 0);
+  const gu = await (await sala.onRequestGet({ request: getSala(), env: u.e, fetchImpl: u.f })).json();
+  assert.deepEqual(marcas(gu), ["Elon Musk:-"]);
+});
+
+test("sala: el puesto por bando también sale en mensajes antiguos guardados sin entregas", async () => {
+  const { e, f } = entornoSala();
+  await e.RECORTE_KV.put(CLAVE_SALA_T, JSON.stringify({
+    temas: [{ id: "viejo-1", texto: "hola", destino: "ambos", ts: "2026-12-27T20:00:00Z" }, { id: "viejo-2", texto: "hola", destino: "jobs", ts: "2026-12-27T20:10:00Z" }],
+    respuestas: [
+      { id: "rv1", persona: "jobs", texto: "a", responde_a: "viejo-1", ts: "2026-12-27T20:01:00Z" },
+      { id: "rv2", persona: "musk", texto: "b", responde_a: "viejo-1", ts: "2026-12-27T20:02:00Z" },
+      { id: "rv3", persona: "lucas", texto: "c", responde_a: "viejo-1", ts: "2026-12-27T20:03:00Z" },
+      { id: "rv4", persona: "jobs", texto: "d", responde_a: "viejo-2", ts: "2026-12-27T20:11:00Z" },
+    ],
+  }));
+  const g = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.deepEqual(marcas(g), ["Steve Jobs:1/4", "Elon Musk:1/5", "George Lucas:2/4", "Steve Jobs:-"]);
+});
+
+test("ICQGram: salaAdd pinta «(Leyenda 1/4)» / «(Actual 2/5)» cuando hay puesto de bando", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("who.textContent=m.de+' ('+salaBando(m.de_bando)+(m.bando_pos&&m.bando_total>1?' '+m.bando_pos+'/'+m.bando_total:'')+'):';"));
+});

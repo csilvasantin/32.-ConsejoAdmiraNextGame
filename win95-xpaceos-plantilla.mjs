@@ -7,7 +7,7 @@
  * Planeta trae de serie la foto de Planeta Terminator (/windows95/assets/xpaceos-plantilla-planeta.webp).
  * Las posiciones y tamaños de las pantallas se guardan en la disposición del Xpacio (x, y, ancho, alto).
  */
-import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-plantilla1";
+import { PLANTILLA_PLANETA_FOTO, PANTALLAS_PLANETA, XPACE_PLANETA, disposicionPlaneta, huella, cajaTotal } from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
 
 export const PLANTILLA_LS_PREFIJO = "admira-win95-xpaceos-plantilla:";
 export const FOTO_MAX_LADO = 1280;
@@ -96,7 +96,7 @@ export function autoajustarPlantilla(d, xpaceId, foto) {
     nuevos.set(e.id, n);
     x += (t.w + hueco) * escala;
   }
-  return { ...d, automatico: false, elementos: els.map((e) => nuevos.get(e.id) || e) };
+  return { ...d, automatico: false, elementos: els.map((e) => { const n = { ...(nuevos.get(e.id) || e) }; delete n.esquinas; return n; }) };
 }
 
 /** Cambia el tamaño de una pantalla conservando su proporción. */
@@ -104,7 +104,10 @@ export function redimensionar(d, id, factor) {
   return { ...d, elementos: d.elementos.map((e) => {
     if (e.id !== id) return e;
     const t = huella(e);
-    return { ...e, ancho: Math.max(8, Math.round(t.w * factor)), alto: Math.max(8, Math.round(t.h * factor)) };
+    const n = { ...e, ancho: Math.max(8, Math.round(t.w * factor)), alto: Math.max(8, Math.round(t.h * factor)) };
+    if (!Array.isArray(e.esquinas) || e.esquinas.length !== 4) return n;
+    const fx = t.w ? n.ancho / t.w : 1, fy = t.h ? n.alto / t.h : 1;
+    return { ...n, esquinas: e.esquinas.map((q) => [Math.round((n.x + (q[0] - e.x) * fx) * 10) / 10, Math.round((n.y + (q[1] - e.y) * fy) * 10) / 10]) };
   }) };
 }
 

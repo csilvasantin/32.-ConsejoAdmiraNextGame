@@ -48,15 +48,15 @@ export const idMaquinaPlaneta = (pc) => "planeta-" + pc;
  */
 export const PLANTILLA_PLANETA_FOTO = { url: "/windows95/assets/xpaceos-plantilla-planeta.webp", ancho: 1280, alto: 960, recorte: { x: 0, y: 292, ancho: 1280, alto: 226 } };
 export const PANTALLAS_PLANETA = [
-  { id: "planeta-admiranext01", pc: "admiranext01", nombre: "AdmiraNeXT01", clase: "ultrawide", caja: [14, 432, 242, 58] },
+  { id: "planeta-admiranext01", pc: "admiranext01", nombre: "AdmiraNeXT01", clase: "ultrawide", caja: [16, 432, 238, 70], esquinas: [[17, 433], [253, 436], [253, 501], [16, 499]] },
   { id: "planeta-admiranext01-v", pc: "admiranext01", nombre: "AdmiraNeXT01 · Vertical", clase: "vertical", caja: [108, 322, 54, 96] },
-  { id: "planeta-admiranext02-a", pc: "admiranext02", nombre: "AdmiraNeXT02 · Izq", clase: "doble", caja: [278, 398, 120, 72] },
-  { id: "planeta-admiranext02-b", pc: "admiranext02", nombre: "AdmiraNeXT02 · Der", clase: "doble", caja: [402, 396, 122, 72] },
-  { id: "planeta-admiranext03", pc: "admiranext03", nombre: "AdmiraNeXT03", clase: "ultrawide", caja: [546, 432, 202, 60] },
+  { id: "planeta-admiranext02-a", pc: "admiranext02", nombre: "AdmiraNeXT02 · Izq", clase: "doble", caja: [276, 388, 124, 86], esquinas: [[278, 392], [398, 388], [400, 468], [276, 474]] },
+  { id: "planeta-admiranext02-b", pc: "admiranext02", nombre: "AdmiraNeXT02 · Der", clase: "doble", caja: [404, 386, 122, 82], esquinas: [[404, 388], [524, 386], [526, 466], [406, 468]] },
+  { id: "planeta-admiranext03", pc: "admiranext03", nombre: "AdmiraNeXT03", clase: "ultrawide", caja: [548, 432, 198, 68], esquinas: [[548, 432], [746, 432], [746, 498], [548, 500]] },
   { id: "planeta-admiranext03-v", pc: "admiranext03", nombre: "AdmiraNeXT03 · Vertical", clase: "vertical", caja: [620, 322, 54, 96] },
-  { id: "planeta-admiranext04-a", pc: "admiranext04", nombre: "AdmiraNeXT04 · Izq", clase: "doble", caja: [790, 398, 88, 56] },
-  { id: "planeta-admiranext04-b", pc: "admiranext04", nombre: "AdmiraNeXT04 · Der", clase: "doble", caja: [888, 394, 102, 58] },
-  { id: "planeta-admiranext05", pc: "admiranext05", nombre: "AdmiraNeXT05", clase: "ultrawide", caja: [1064, 418, 176, 62] },
+  { id: "planeta-admiranext04-a", pc: "admiranext04", nombre: "AdmiraNeXT04 · Izq", clase: "doble", caja: [792, 390, 86, 64], esquinas: [[792, 392], [876, 390], [878, 452], [792, 454]] },
+  { id: "planeta-admiranext04-b", pc: "admiranext04", nombre: "AdmiraNeXT04 · Der", clase: "doble", caja: [890, 386, 102, 68], esquinas: [[890, 388], [990, 386], [992, 452], [890, 454]] },
+  { id: "planeta-admiranext05", pc: "admiranext05", nombre: "AdmiraNeXT05", clase: "ultrawide", caja: [1066, 414, 174, 74], esquinas: [[1066, 416], [1238, 414], [1240, 486], [1066, 488]] },
   { id: "planeta-admiranext05-v", pc: "admiranext05", nombre: "AdmiraNeXT05 · Vertical", clase: "vertical", caja: [1125, 308, 54, 96] },
 ];
 export const pantallaPlaneta = (e) => {
@@ -414,7 +414,8 @@ export function disposicionPlaneta() {
   // Plantilla Planeta Terminator: cada pantalla en su sitio sobre la foto, en coordenadas de la foto.
   return { v: 2, xpace: XPACE_PLANETA, plantilla: true, elementos: PANTALLAS_PLANETA.map((p, i) => ({
     id: p.id, tipo: "pantalla", nombre: p.nombre, gemelo: null, resolucion: null, rot: 0,
-    x: p.caja[0], y: p.caja[1], ancho: p.caja[2], alto: p.caja[3], principal: i === 0 })) };
+    x: p.caja[0], y: p.caja[1], ancho: p.caja[2], alto: p.caja[3], principal: i === 0,
+    ...(p.esquinas ? { esquinas: p.esquinas.map((q) => [...q]) } : {}) })) };
 }
 
 /** Planeta enseña siempre sus 10 pantallas. Una disposición guardada antes de la plantilla (v < 2, cinco máquinas
@@ -423,10 +424,29 @@ export function completarPlaneta(d) {
   if (!d || d.xpace !== XPACE_PLANETA) return d;
   if (!(d.v >= 2)) return disposicionPlaneta();
   let els = d.elementos.filter((e) => e.id !== ID_NAVEGADOR_EL && pantallaPlaneta(e));
+  // Si una pantalla sigue exactamente en la caja anterior a este ajuste y no tiene esquinas propias,
+  // se le aplica el calce fino inicial. Si Carlos ya la movió, se respeta.
+  const ANTERIOR = {
+    "planeta-admiranext01": [14, 432, 242, 58],
+    "planeta-admiranext02-a": [278, 398, 120, 72],
+    "planeta-admiranext02-b": [402, 396, 122, 72],
+    "planeta-admiranext03": [546, 432, 202, 60],
+    "planeta-admiranext04-a": [790, 398, 88, 56],
+    "planeta-admiranext04-b": [888, 394, 102, 58],
+    "planeta-admiranext05": [1064, 418, 176, 62],
+  };
+  els = els.map((e) => {
+    const ant = ANTERIOR[e.id];
+    const p = pantallaPlaneta(e);
+    if (!ant || !p?.esquinas || (Array.isArray(e.esquinas) && e.esquinas.length === 4)) return e;
+    if (e.x !== ant[0] || e.y !== ant[1] || e.ancho !== ant[2] || e.alto !== ant[3]) return e;
+    return { ...e, x: p.caja[0], y: p.caja[1], ancho: p.caja[2], alto: p.caja[3], esquinas: p.esquinas.map((q) => [...q]) };
+  });
   const faltan = PANTALLAS_PLANETA.filter((p) => !els.some((e) => e.id === p.id));
   const base = disposicionPlaneta().elementos;
   for (const p of faltan) els = els.concat([base.find((e) => e.id === p.id)]);
-  if (!faltan.length && els.length === d.elementos.length) return d;
+  const migrado = els.some((e) => e !== d.elementos.find((x) => x.id === e.id));
+  if (!faltan.length && els.length === d.elementos.length && !migrado) return d;
   if (!els.some((e) => e.principal)) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
   return { ...d, elementos: els };
 }
@@ -474,6 +494,7 @@ function limpiarD(e) {
   return { id: e.id, tipo: String(e.tipo || "otro").replace(/[^a-z]/g, "").slice(0, 20) || "otro", nombre: texto(e.nombre, 80) || "Elemento",
     ...(e.gemelo === "samsung-fold" && ["abierto", "cerrado"].includes(e.estadoFold) && { estadoFold: e.estadoFold }),
     ...(entero(e.ancho) && entero(e.alto) && { ancho: entero(e.ancho), alto: entero(e.alto) }),
+    ...(Array.isArray(e.esquinas) && e.esquinas.length === 4 && e.esquinas.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])) && { esquinas: e.esquinas.map((q) => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]) }),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
     x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
 }

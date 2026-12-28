@@ -8,7 +8,7 @@
  *    si está en vivo, su último fotograma. Sin sesión se dice «previo solo con sesión».
  * Si una fuente no responde, se muestra «Sin dato».
  */
-import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-plantilla1";
+import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;
@@ -52,7 +52,7 @@ export function senalMaquina(pc, p) {
 
 function crearPlaneta() {
   return { equipos: null, equiposCargados: false, equiposError: false, equiposAhora: 0, previos: null, previoSinSesion: false,
-    imagenes: {}, hashes: {}, timer: null, cargando: false };
+    imagenes: {}, hashes: {}, capturas: {}, capturasT: {}, timer: null, cargando: false, previoActivo: false };
 }
 
 async function cargar(v, repintar) {
@@ -79,6 +79,39 @@ async function cargar(v, repintar) {
         const d = await r.json();
         p.previoSinSesion = false;
         p.previos = d?.ok ? d.pantallas || null : null;
+        if (p.previos && p.previoActivo) for (const kv of ["01V", "05V"]) {
+          const s = p.previos[kv];
+          if (s?.vivo && s.imagen && s.hash && s.hash !== p.hashes[kv]) {
+            try {
+              const img = await f("/api/win95/previo?p=" + kv, { credentials: "same-origin", cache: "no-store" });
+              if (img.ok) {
+                const b = await img.blob();
+                const viejo = p.imagenes[kv];
+                p.imagenes[kv] = URL.createObjectURL(b);
+                p.hashes[kv] = s.hash;
+                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+              }
+            } catch {}
+          } else if (s && !(s.vivo && s.imagen) && p.imagenes[kv]) {
+            URL.revokeObjectURL(p.imagenes[kv]); delete p.imagenes[kv]; delete p.hashes[kv];
+          }
+        }
+        if (p.previoActivo) for (const m of MAQUINAS_PLANETA) {
+          const k = m.id.slice(-2);
+          try {
+            const c = await f("/api/win95/energia?captura=" + k, { credentials: "same-origin", cache: "no-store" });
+            if (c.ok && /image\//.test(c.headers.get("content-type") || "")) {
+              const t = c.headers.get("x-captura-t") || "";
+              if (!p.capturas[k] || p.capturasT[k] !== t) {
+                const b = await c.blob();
+                const viejo = p.capturas[k];
+                p.capturas[k] = URL.createObjectURL(b);
+                p.capturasT[k] = t;
+                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+              }
+            } else if (c.status === 404 && p.capturas[k]) { URL.revokeObjectURL(p.capturas[k]); delete p.capturas[k]; }
+          } catch {}
+        }
         if (p.previos) for (const m of MAQUINAS_PLANETA) {
           const k = m.id.slice(-2), s = p.previos[k];
           if (s?.vivo && s.imagen && s.hash && s.hash !== p.hashes[k]) {
@@ -107,12 +140,20 @@ async function cargar(v, repintar) {
 export function arrancarPlaneta(v, repintar) {
   if (v.planeta) return;
   const p = v.planeta = crearPlaneta();
+  p.repintar = repintar;
   const tick = () => {
     if (v.planeta !== p) return;
     if (!document.hidden && v.cuerpo.isConnected) cargar(v, repintar);
     p.timer = setTimeout(tick, PLANETA_REFRESCO_MS);
   };
   tick();
+}
+
+/** Al encender Previo, pide ya los fotogramas (incluidos los verticales 01V y 05V) sin esperar al siguiente ciclo. */
+export function refrescarPlaneta(v) {
+  const p = v?.planeta;
+  if (!p || p.cargando) return;
+  cargar(v, p.repintar || (() => {}));
 }
 
 export function pararPlaneta(v) {
@@ -189,3 +230,64 @@ export function pintarPlaneta(cuerpo, d, v) {
 }
 
 export const esPlaneta = (ctx) => ctx?.activo?.id === "planeta";
+
+/** Clave del previo del Stream Deck que corresponde a cada pantalla de Planeta (03V no publica previo propio). */
+export function clavePrevioPantalla(e) {
+  const q = pantallaPlaneta(e);
+  if (!q) return null;
+  const k = q.pc.slice(-2);
+  if (q.clase === "vertical") return k === "03" ? null : k + "V";
+  return k;
+}
+
+/**
+ * Previo dentro de cada monitor virtual. Solo fuentes reales:
+ *  · /api/win95/previo: último fotograma en vivo del player de esa pantalla (01–05, 01V y 05V), solo con sesión.
+ *  · /api/win95/energia?captura=NN: última captura real del escritorio del equipo (todos sus monitores), solo con sesión.
+ *  · Sin imagen: el estado real del previo o del equipo y «Sin previo en vivo» / «Sin señal».
+ */
+export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
+  const p = v?.planeta;
+  if (p) p.previoActivo = !!activo;
+  for (const caja of cuerpo.querySelectorAll(".xo-area .xo-el")) {
+    const e = d.elementos.find((x) => x.id === caja.dataset.el);
+    const m = e && maquinaPlaneta(e);
+    let capa = caja.querySelector(".xo-previo");
+    if (!activo || !m) { capa?.remove(); caja.classList.remove("xo-con-previo"); continue; }
+    const k = m.id.slice(-2);
+    const clave = clavePrevioPantalla(e);
+    const q = pantallaPlaneta(e);
+    let url = "", texto = "", fuente = "";
+    if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
+    else if (p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
+    if (!url) {
+      const eq = p?.equipos?.[m.id];
+      if (p?.previoSinSesion) texto = "Previo solo con sesión";
+      else if (eq?.estado === "fuera") texto = "Fuera de línea · Sin señal";
+      else if (clave && p?.previos?.[clave]) texto = (rotuloPrevio(p.previos[clave])?.texto || "sin dato") + " · Sin previo en vivo";
+      else if (!clave) texto = p?.capturas?.[k] ? "" : "Sin previo propio · Sin previo en vivo";
+      else texto = "Sin previo en vivo";
+      if (!clave && p?.capturas?.[k] && !texto) { url = p.capturas[k]; fuente = "captura-equipo"; }
+    }
+    if (!capa) { capa = document.createElement("span"); capa.className = "xo-previo"; capa.setAttribute("aria-hidden", "true"); caja.append(capa); }
+    caja.classList.add("xo-con-previo");
+    capa.dataset.fuente = url ? fuente : "sin";
+    const html = url
+      ? '<img alt="" draggable="false" src="' + esc(url) + '">' + (fuente !== "previo" ? '<i class="xo-previo-pie">' + (fuente === "captura-equipo" ? "captura del equipo" : "captura del equipo") + '</i>' : "")
+      : '<i class="xo-previo-txt">' + esc(texto) + '</i>';
+    if (capa.innerHTML !== html && !(url && capa.querySelector("img")?.getAttribute("src") === url && capa.dataset.pintado === fuente)) { capa.innerHTML = html; capa.dataset.pintado = fuente; }
+  }
+}
+
+/** «Este navegador» y otros Xpacios: el espejo del escritorio ya se dibuja; el resto indica que no hay previo. */
+export function pintarPrevioOtros(cuerpo, activo) {
+  for (const caja of cuerpo.querySelectorAll(".xo-area .xo-el")) {
+    let capa = caja.querySelector(".xo-previo");
+    if (!activo) { capa?.remove(); caja.classList.remove("xo-con-previo"); continue; }
+    if (caja.querySelector(".xo-espejo")) { caja.classList.add("xo-con-previo"); continue; }
+    if (!capa) { capa = document.createElement("span"); capa.className = "xo-previo"; capa.setAttribute("aria-hidden", "true"); caja.append(capa); }
+    caja.classList.add("xo-con-previo");
+    capa.dataset.fuente = "sin";
+    capa.innerHTML = '<i class="xo-previo-txt">Sin previo en vivo</i>';
+  }
+}

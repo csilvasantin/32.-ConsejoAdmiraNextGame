@@ -18,10 +18,10 @@ import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
-import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-puntos6";
-import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-puntos6";
-import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-puntos6";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
+import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-renombrar1";
+import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
+import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -454,12 +454,52 @@ function alternarSeleccion(id) {
 function soloSeleccion(id) { S.multi = id ? [id] : []; S.selVacia = !id; }
 
 /** Menú contextual (clic derecho) de una máquina de Planeta: solo acciones que ya existen en Win95. */
+
+export function nombreRenombrado(valor) {
+  const t = String(valor ?? "").replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, 80) : null;
+}
+function abrirRenombrar(cuerpo, ctx, id) {
+  const d = disposicion(ctx);
+  const e = d.elementos.find((x) => x.id === id);
+  if (!e) return;
+  cuerpo.querySelector(".xo-renombrar")?.remove();
+  const dlg = document.createElement("div");
+  dlg.className = "win dlg xo-renombrar";
+  dlg.setAttribute("role", "dialog");
+  dlg.setAttribute("aria-label", "Renombrar");
+  dlg.innerHTML = '<div class="tb"><span class="t">Renombrar</span></div>' +
+    '<div class="xo-renombrar-cuerpo"><label>Nombre de «' + esc(e.nombre) + '»<input type="text" data-xo="renombrar-nombre" maxlength="80" value="' + esc(e.nombre) + '"></label>' +
+    '<p class="xo-renombrar-error" hidden>Escribe un nombre.</p></div>' +
+    '<div class="acts"><button type="button" class="btn" data-xo="renombrar-ok">Aceptar</button><button type="button" class="btn" data-xo="renombrar-cancelar">Cancelar</button></div>';
+  cuerpo.append(dlg);
+  const input = dlg.querySelector("input");
+  const cerrar = () => dlg.remove();
+  const aceptar = () => {
+    const nombre = nombreRenombrado(input.value);
+    if (!nombre) { dlg.querySelector(".xo-renombrar-error").hidden = false; input.focus(); return; }
+    const actual = disposicion(ctx);
+    guardar(ctx, { ...actual, elementos: actual.elementos.map((x) => x.id === id ? { ...x, nombre } : x) });
+    cerrar();
+    pintar(cuerpo, ctx);
+  };
+  dlg.querySelector('[data-xo="renombrar-ok"]').addEventListener("click", aceptar);
+  dlg.querySelector('[data-xo="renombrar-cancelar"]').addEventListener("click", cerrar);
+  dlg.addEventListener("keydown", (ev) => {
+    ev.stopPropagation();
+    if (ev.key === "Enter") { ev.preventDefault(); aceptar(); }
+    if (ev.key === "Escape") { ev.preventDefault(); cerrar(); }
+  });
+  input.focus();
+  input.select();
+}
+
 function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
   const gemelos = S.gem?.gemelos || [];
   for (const el of cuerpo.querySelectorAll(".xo-area .xo-el,.xo-fila")) {
     const e = d.elementos.find((x) => x.id === el.dataset.el);
-    const m = D.maquinaPlaneta(e);
-    if (!m || el.dataset.xoPlanetaMenu === "1") continue;
+    const m = D.maquinaPlaneta(e) || (e ? { id: e.id, nombre: e.nombre } : null);
+    if (!e || !m || el.dataset.xoPlanetaMenu === "1") continue;
     el.dataset.xoPlanetaMenu = "1";
     el.setAttribute("aria-haspopup", "menu");
     const abrir = (ev) => {
@@ -489,6 +529,7 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         items.push({ texto: "Apagar monitor de " + donde + "…", accion: "monitor", hacer: () => ctx.pedirApagadoMonitor ? ctx.pedirApagadoMonitor(objetivo) : null });
         items.push({ texto: "Apagado total de " + donde + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(objetivo) : null });
       }
+      items.push({ texto: "Renombrar…", accion: "renombrar", hacer: () => abrirRenombrar(cuerpo, ctx, e.id) });
       items.push({ texto: "Energía y modos de AdmiraNeXT01–05…", hacer: () => ctx.abrirEnergia ? ctx.abrirEnergia() : null });
       const host = cuerpo.closest?.("#stage") || document.body;
       const menu = document.createElement("div");
@@ -1494,6 +1535,12 @@ if (typeof document !== "undefined" && !globalThis.__xoCompletaTeclas) {
   });
 }
 
+if (typeof window !== "undefined" && !globalThis.__xoMonitoresOff) {
+  globalThis.__xoMonitoresOff = true;
+  window.addEventListener("admira-xpaceos-monitores", () => {
+    if (esquinasCtx?.cuerpo?.isConnected) pintar(esquinasCtx.cuerpo, esquinasCtx.ctx);
+  });
+}
 let esquinasCtx = null;
 function pintarTiradores(area, d, esc) {
   if (typeof document.createElementNS !== "function") return;

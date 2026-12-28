@@ -14,7 +14,62 @@ import {
   aplicarCabecerasSuperprotegida, pantallaSuperprotegidaHtml,
 } from './_zona-superprotegida.js';
 
-const SIN_CACHE = { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+const SIN_CACHE = { 'Cache-Control': 'no-store, private', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+
+// SEO (Carlos, 28-dic-2026): Google solo puede indexar la portada (/). Todo lo demás lleva noindex, y las rutas que no
+// existen responden 404 real (antes la puerta daba 401 a cualquier ruta inventada, p. ej. /dxxihumn/tgm-panel-survey-login,
+// y el fallback SPA de Pages daba 200 con index.html en /api/* o /favicon.ico).
+const NOINDEX = 'noindex, nofollow, noarchive';
+const CANONICA = 'https://www.admira.live/';
+const esPortada = (ruta) => ruta === '/' || ruta === '/index.html';
+
+function noEncontrado(request) {
+  const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><title>admira.live · página no encontrada</title></head><body><p>404 · página no encontrada</p><p><a href="/">admira.live</a></p></body></html>';
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: 404,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': NOINDEX, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' },
+  });
+}
+
+// El fallback SPA de Pages devuelve index.html (200) para cualquier fichero que no existe.
+// Se reconoce porque el cuerpo es la portada y la ruta pedida no es la portada.
+async function esFallbackPortada(res, ruta) {
+  if (res.status !== 200 || esPortada(ruta)) return false;
+  if (!/text\/html/i.test(res.headers.get('Content-Type') || '')) return false;
+  try { return (await res.clone().text()).includes('id="papel-halos" class="papel-halos"'); } catch (_) { return false; }
+}
+
+// Rutas servidas solo por Functions (sin fichero estático): ASSETS daría 404 aunque existan.
+const RUTAS_FUNCION = [/^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\/|$)/, /^\/pan(?:\/|$)/];
+
+async function existeRuta(env, url) {
+  const ruta = url.pathname;
+  if (RUTAS_FUNCION.some((re) => re.test(ruta))) return true;
+  const assets = env && env.ASSETS;
+  if (!assets || typeof assets.fetch !== 'function') return true; // sin ASSETS no se puede saber: se mantiene la verja
+  try {
+    const r = await assets.fetch(new Request(url.origin + ruta + url.search, { method: 'GET', redirect: 'manual' }));
+    if (r.status === 404) return false;
+    if (await esFallbackPortada(r, ruta)) return false;
+    return true;
+  } catch (_) { return true; }
+}
+
+function conNoindex(res) {
+  if (res.status === 101) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('X-Robots-Tag', NOINDEX);
+  return out;
+}
+
+function portadaIndexable(res) {
+  if (res.status !== 200) return conNoindex(res);
+  const out = new Response(res.body, res);
+  out.headers.set('X-Robots-Tag', 'index, follow');
+  if (!out.headers.has('Link')) out.headers.set('Link', `<${CANONICA}>; rel="canonical"`);
+  return out;
+}
+
 
 function json(datos, status = 200, extra = {}) {
   return new Response(JSON.stringify(datos), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SIN_CACHE, ...extra } });
@@ -206,6 +261,15 @@ export async function onRequest(context) {
     if (!secretoValido(secreto)) return json({ ok: false, error: 'puerta sin configurar' }, 503);
     return puerta(context, url, secreto);
   }
+  if (url.pathname === '/sitemap.xml' && /^(GET|HEAD)$/.test(request.method)) {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://www.admira.live/</loc></url>\n</urlset>\n';
+    return new Response(request.method === 'HEAD' ? null : xml, { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
+  }
+  if (esPortada(url.pathname) && /^(GET|HEAD)$/.test(request.method)) {
+    // La portada es la única página indexable y se sirve sin puerta (si no, Google solo ve un 401).
+    if (url.pathname === '/index.html') return new Response(null, { status: 301, headers: { Location: '/' + url.search, 'X-Robots-Tag': NOINDEX } });
+    return portadaIndexable(await context.next());
+  }
   if (esPublico(url.pathname)) {
     // La verja siempre trae auth-gate.js fresco (no-store pasa por encima del TTL de navegador de la zona).
     if (url.pathname === '/auth-gate.js' && (url.searchParams.get('v') || '').startsWith('puerta-')) {
@@ -213,9 +277,11 @@ export async function onRequest(context) {
       const r = new Response(base.body, base);
       r.headers.set('Cache-Control', 'no-store');
       r.headers.delete('ETag');
-      return r;
+      return conNoindex(r);
     }
-    return context.next();
+    const pub = await context.next();
+    if (pub.status === 404 || await esFallbackPortada(pub, url.pathname)) return noEncontrado(request);
+    return conNoindex(pub);
   }
   // Sin secreto la puerta no abre (falla cerrada): nunca se sirve el sitio sin comprobar.
   if (!secretoValido(secreto)) return new Response('admira.live · puerta sin configurar\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
@@ -230,6 +296,12 @@ export async function onRequest(context) {
     if (!invitadoPuede(url.pathname, request.method, url.search)) d = null;
   }
   const superprotegida = esRutaSuperprotegida(url.pathname);
+  if (!d && !superprotegida && /^(GET|HEAD)$/.test(request.method)) {
+    // Ruta inexistente: 404 real aunque no haya sesión, para que Google la retire.
+    // Se pregunta solo al almacén de estáticos (env.ASSETS), nunca a context.next(): así no se ejecuta
+    // ninguna Function ni se lee contenido protegido antes de autenticar.
+    if (!(await existeRuta(env, url))) return noEncontrado(request);
+  }
   if (!d) {
     const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
     if (superprotegida) {
@@ -265,7 +337,8 @@ export async function onRequest(context) {
   const base = await context.next();
   // WebSocket ya aceptado (101, p. ej. /api/win95/omarchy): se devuelve tal cual; reenvolverlo podría perder el socket.
   if (base.status === 101) return base;
-  const res = superprotegida ? aplicarCabecerasSuperprotegida(base) : privada(base);
+  if (/^(GET|HEAD)$/.test(request.method) && (base.status === 404 || await esFallbackPortada(base, url.pathname))) return noEncontrado(request);
+  const res = conNoindex(superprotegida ? aplicarCabecerasSuperprotegida(base) : privada(base));
   // Renovación deslizante: a mitad de vida se reemite (sin pasar nunca del tope desde el login).
   const vida = VIDA[d.t];
   if (d.t !== 'invitado' && d.x - ahora < vida.renovar / 2 && ahora - d.i < vida.tope) {   // el invitado no se renueva: nunca vive más que su pase

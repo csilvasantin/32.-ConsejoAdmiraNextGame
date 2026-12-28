@@ -1,10 +1,11 @@
-# admira.live — herramienta interna. NO indexar.
+# admira.live — solo la portada (https://www.admira.live/) puede indexarse.
+# No se bloquea el rastreo del resto: Google tiene que poder entrar para ver el 404 / 401
+# y la cabecera X-Robots-Tag: noindex, y así retirar las URLs que ya tenga indexadas.
+# (Un Disallow impediría leer ese noindex.)
 User-agent: *
-Disallow: /
-Disallow: /consejero.html
-Disallow: /consejero
-Disallow: /consejeros/
-Disallow: /api/council/
+Allow: /
+
+Sitemap: https://www.admira.live/sitemap.xml
 
 # Bloqueo explícito de crawlers de IA
 User-agent: GPTBot
@@ -25,3 +26,10 @@ User-agent: CCBot
 Disallow: /
 User-agent: Google-Extended
 Disallow: /
+
+# Zona Superprotegida: sigue bloqueada también en robots.txt (defensa en profundidad; responde 401 + noindex).
+User-agent: *
+Disallow: /consejero.html
+Disallow: /consejero
+Disallow: /consejeros/
+Disallow: /api/council/

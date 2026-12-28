@@ -41,7 +41,7 @@ export const VIDA = {
 //    las presentaciones del MCP. Son binarios: ni código, ni direcciones.
 const PUBLICO_EXACTO = new Set([
   '/auth-gate.js', '/admira-idioma.js', '/admira-idioma-paginas.js', '/admira-idioma-sitio.js',
-  '/version.json', '/releases.json', '/robots.txt', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
+  '/version.json', '/releases.json', '/robots.txt', '/sitemap.xml', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
   '/ubicacion/invitado', '/ubicacion/invitado.html', '/ubicacion/manifest.webmanifest',
   '/admira-logo-retro.svg', '/app/apple-touch-icon.png',
 ]);

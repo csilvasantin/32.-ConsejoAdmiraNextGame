@@ -10,6 +10,7 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
+import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -72,6 +73,17 @@ async function cargar(v, repintar) {
       } else p.equiposError = true;
     } catch { p.equiposError = true; }
     p.equiposCargados = true;
+    try {
+      const er = await f("/api/win95/energia", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+      if (er.ok) {
+        const ed = await er.json();
+        if (ed?.ok) {
+          globalThis.ADMIRA_ENERGIA_ESTADO = ed;
+          p.energia = ed;
+        }
+      }
+    } catch {}
+    limpiarOptimista();
     try {
       const r = await f("/api/win95/previo", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
       if (r.status === 401 || r.status === 403) { p.previoSinSesion = true; p.previos = null; }
@@ -144,7 +156,9 @@ export function arrancarPlaneta(v, repintar) {
   const tick = () => {
     if (v.planeta !== p) return;
     if (!document.hidden && v.cuerpo.isConnected) cargar(v, repintar);
-    p.timer = setTimeout(tick, PLANETA_REFRESCO_MS);
+    const ords = globalThis.ADMIRA_ENERGIA_ESTADO?.ordenes || [];
+    const curso = ords.some((o) => o.estado === "pendiente" || o.estado === "recogida");
+    p.timer = setTimeout(tick, curso ? 2000 : PLANETA_REFRESCO_MS);
   };
   tick();
 }
@@ -213,12 +227,20 @@ export function pintarPlaneta(cuerpo, d, v) {
       const url = !apagado && claveMini ? p?.imagenes?.[claveMini] : "";
       mini.style.backgroundImage = url ? 'url("' + url + '")' : "";
       mini.classList.toggle("xo-pl-mini", !!url);
-      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado" : (url ? "" : (claveMini ? "—" : "Sin previo propio"));
+      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : (claveMini ? "—" : "Sin previo propio"));
     }
     poner(1, e.nombre);
     let estado = estadoMaquina(m.id, p);
-    if (apagado) estado = "Monitor apagado";
-    else if (!clavePrevioPantalla(e) && estado) estado = estado + " · Sin previo propio";
+    if (apagado) estado = "Monitor apagado (verificado)";
+    else {
+      const datosE = globalThis.ADMIRA_ENERGIA_ESTADO;
+      let idAct = "";
+      try { idAct = sessionStorage.getItem("admira-energia-orden-activa") || ""; } catch {}
+      const ord = ordenSeguida(datosE, idAct);
+      const vis = estadoVisible(m.id, datosE, ord);
+      if (vis && vis.monitor && vis.monitor !== "activo" && !vis.monitorApagado) estado = vis.monitor;
+    }
+    if (!apagado && !clavePrevioPantalla(e) && estado && estado === estadoMaquina(m.id, p)) estado = estado + " · Sin previo propio";
     poner(2, estado);
     const marca = celdas[2]?.querySelector("[data-monitor]");
     if (marca) marca.dataset.estado = senalMaquina(m.id, p);
@@ -234,18 +256,45 @@ export function pintarPlaneta(cuerpo, d, v) {
     poner(10, textoClasePlaneta(pantallaPlaneta(e)));
     poner(12, eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "—");
   }
+  pintarFeedbackPlaneta(cuerpo);
+}
+
+function pintarFeedbackPlaneta(cuerpo) {
+  if (!cuerpo) return;
+  limpiarOptimista();
+  const datos = globalThis.ADMIRA_ENERGIA_ESTADO;
+  let id = "";
+  try { id = sessionStorage.getItem("admira-energia-orden-activa") || ""; } catch {}
+  const orden = ordenSeguida(datos, id);
+  const fb = feedbackOrden(orden, datos);
+  let box = cuerpo.querySelector("#xoEnergiaFeedback");
+  if (!fb) { box?.remove(); return; }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "xoEnergiaFeedback";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    const lista = cuerpo.querySelector(".xo-lista");
+    if (lista) lista.before(box); else cuerpo.append(box);
+  }
+  box.dataset.tono = fb.tono;
+  box.style.cssText = "margin:2px 4px;padding:3px 6px;font-weight:bold;border:1px solid #808080;" + (fb.tono === "ok" ? "background:#d8f5d0;color:#064d06;" : fb.tono === "error" ? "background:#ffd6d6;color:#7a0000;" : fb.tono === "aviso" ? "background:#fff3c4;color:#5a4300;" : "background:#e8eefc;color:#002060;");
+  if (box.textContent !== fb.texto) box.textContent = fb.texto;
 }
 
 
 export const MONITORES_APAGADOS = "admira-win95-xpaceos-monitores-apagados";
+/** Borra el estado optimista de r806/r807. Ya no se lee: solo cuenta el servidor. */
 export function monitoresApagados(storage) {
-  try {
-    const j = JSON.parse((storage || globalThis.localStorage)?.getItem(MONITORES_APAGADOS) || "[]");
-    return Array.isArray(j) ? j.filter((x) => /^admiranext0[1-5]$/.test(x)) : [];
-  } catch { return []; }
+  limpiarOptimista(storage);
+  return [];
 }
 export function monitorApagado(pc, storage) {
-  return monitoresApagados(storage).includes(pc);
+  limpiarOptimista(storage);
+  const datos = globalThis.ADMIRA_ENERGIA_ESTADO;
+  const lista = datos?.pcs || [];
+  const hit = lista.find((x) => x.id === pc);
+  return monitorVerificadoApagado(hit);
 }
 
 export const esPlaneta = (ctx) => ctx?.activo?.id === "planeta";
@@ -280,7 +329,7 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     const clave = clavePrevioPantalla(e);
     const q = pantallaPlaneta(e);
     let url = "", texto = "", fuente = "";
-    if (monitorApagado(m.id)) { texto = "Monitor apagado"; fuente = "apagado"; }
+    if (monitorApagado(m.id)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }
     else if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
     else if (clave && p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
     if (!url && fuente !== "apagado") {

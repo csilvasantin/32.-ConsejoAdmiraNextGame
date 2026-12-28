@@ -208,7 +208,14 @@ if ($mia -ne $consola -and -not $Salida) {
   Start-ScheduledTask -TaskName $tn
   for ($i = 0; $i -lt 800 -and -not (Test-Path $tmp); $i++) { Start-Sleep -Milliseconds 300 }
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
-  if (Test-Path $tmp) { $t = Get-Content $tmp -Raw; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; Write-Output $t.Trim(); exit 0 }
+  if (Test-Path $tmp) {
+    $t = Get-Content $tmp -Raw
+    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+    Write-Output $t.Trim()
+    $okSalida = $false
+    try { $okSalida = [bool](($t | ConvertFrom-Json).ok) } catch { $okSalida = $false }
+    exit $(if ($okSalida) { 0 } else { 1 })
+  }
   Write-Output (@{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'la tarea en la sesion de consola no respondio' } | ConvertTo-Json -Compress); exit 1
 }
 
@@ -230,7 +237,7 @@ public static class Despierta {
     SetThreadExecutionState(0x00000003);                                                     // ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED (solo reinicia el temporizador)
     mouse_event(0x0001, 0, 0, 0, UIntPtr.Zero);                                              // MOUSEEVENTF_MOVE de 0 px
   }
-  public static void Apagar() { IntPtr r; SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)2, 2, 1500, out r); }   // solo para pruebas
+  public static bool Apagar() { IntPtr r; return SendMessageTimeout((IntPtr)0xFFFF, 0x0112, (IntPtr)0xF170, (IntPtr)2, 2, 1500, out r) != IntPtr.Zero; }   // SC_MONITORPOWER 2; false si Windows no acepta el mensaje
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [StructLayout(LayoutKind.Sequential)] struct LII { public uint cbSize; public uint dwTime; }
   [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LII p);
@@ -464,11 +471,73 @@ function CerrarHackeo {
   return $hs.Count
 }
 
+
+# Estado real de la pantalla de consola (GUID_CONSOLE_DISPLAY_STATE: 0 apagada, 1 encendida, 2 atenuada).
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+public class MonitorEnergia : NativeWindow {
+  static readonly Guid GuidPantalla = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");
+  [DllImport("user32.dll", SetLastError = true)] static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid g, int flags);
+  [DllImport("user32.dll")] static extern bool UnregisterPowerSettingNotification(IntPtr h);
+  IntPtr reg = IntPtr.Zero;
+  public int Estado = -1;
+  public void Iniciar() {
+    CreateHandle(new CreateParams());
+    Guid g = GuidPantalla;
+    reg = RegisterPowerSettingNotification(this.Handle, ref g, 0);
+  }
+  protected override void WndProc(ref Message m) {
+    if (m.Msg == 0x0218 && m.WParam.ToInt32() == 0x8013 && m.LParam != IntPtr.Zero) {
+      int len = Marshal.ReadInt32(m.LParam, 16);
+      if (len >= 1) Estado = Marshal.ReadByte(m.LParam, 20);
+    }
+    base.WndProc(ref m);
+  }
+  public void Parar() {
+    if (reg != IntPtr.Zero) { UnregisterPowerSettingNotification(reg); reg = IntPtr.Zero; }
+    try { DestroyHandle(); } catch { }
+  }
+  static MonitorEnergia actual;
+  public static void Empezar() {
+    try { actual = new MonitorEnergia(); actual.Iniciar(); for (int i = 0; i < 6; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(40); } }
+    catch { actual = null; }
+  }
+  public static int EsperarApagado(int ms) {
+    MonitorEnergia w = actual;
+    if (w == null) return -1;
+    try {
+      int fin = Environment.TickCount + ms;
+      while (Environment.TickCount < fin) {
+        Application.DoEvents();
+        if (w.Estado == 0) return 0;
+        System.Threading.Thread.Sleep(80);
+      }
+      return w.Estado;
+    } catch { return -1; }
+    finally { try { w.Parar(); } catch { } actual = null; }
+  }
+}
+'@ -ReferencedAssemblies System.Windows.Forms
+
 # ---- MONITOR (Carlos, 28-12-2026): apaga solo las pantallas (SC_MONITORPOWER 2). El PC sigue encendido, no se cierra ni mueve nada,
 # no se guarda como ultimo modo y el cursor no se toca. Se vuelven a encender al mover el raton o pulsar una tecla, o con cualquier modo.
 if ($Modo -eq 'monitor') {
-  if (-not $DryRun) { try { [Despierta]::Apagar() } catch { Salir @{ ok = $false; pc = $Pc; modo = 'monitor'; detalle = ('no se pudieron apagar los monitores: ' + $_.Exception.Message) } } }
-  Salir @{ ok = $true; pc = $Pc; modo = 'monitor'; simulado = [bool]$DryRun; detalle = 'monitores apagados; el PC sigue encendido' }
+  $hora = Get-Date -Format 'HH:mm:ss'
+  if ($DryRun) { Salir @{ ok = $true; pc = $Pc; modo = 'monitor'; simulado = $true; verificado = $false; hora = $hora; detalle = 'simulado: monitores apagados' } }
+  try { [MonitorEnergia]::Empezar() } catch { }
+  $enviado = $false
+  try { $enviado = [Despierta]::Apagar() } catch { Salir @{ ok = $false; pc = $Pc; modo = 'monitor'; verificado = $false; hora = $hora; detalle = ('no se pudieron apagar los monitores: ' + $_.Exception.Message) } }
+  if (-not $enviado) { Salir @{ ok = $false; pc = $Pc; modo = 'monitor'; verificado = $false; hora = $hora; detalle = 'Windows no acepto SC_MONITORPOWER' } }
+  $estadoPantalla = [MonitorEnergia]::EsperarApagado(4000)
+  if ($estadoPantalla -eq 0) {
+    Salir @{ ok = $true; pc = $Pc; modo = 'monitor'; simulado = $false; verificado = $true; pantalla = 'apagada'; hora = $hora; detalle = 'monitor apagado verificado; el PC sigue encendido' }
+  }
+  if ($estadoPantalla -eq 1 -or $estadoPantalla -eq 2) {
+    Salir @{ ok = $false; pc = $Pc; modo = 'monitor'; verificado = $false; pantalla = $(if ($estadoPantalla -eq 2) { 'atenuada' } else { 'encendida' }); hora = $hora; detalle = 'SC_MONITORPOWER enviado pero la pantalla sigue encendida' }
+  }
+  Salir @{ ok = $true; pc = $Pc; modo = 'monitor'; simulado = $false; verificado = $false; pantalla = 'desconocida'; hora = $hora; detalle = 'orden de apagar monitor enviada; Windows no confirmo el estado de la pantalla' }
 }
 
 # ---- Estado ----

@@ -18,7 +18,7 @@ Llaves (600, nunca en el repo):
   ~/panel-encendido/token        (la del panel local)
 Uso:  python3 energia-ejecutor.py [--una-vez] [--intervalo 5]
 """
-import base64, io, json, os, re, sys, time, urllib.request, urllib.error
+import base64, io, json, os, re, socket, subprocess, sys, time, urllib.request, urllib.error
 
 URL = os.environ.get("ADMIRA_ENERGIA_URL", "https://www.admira.live/api/win95/energia")
 PANEL = os.environ.get("ADMIRA_PANEL_URL", "http://127.0.0.1:8787").rstrip("/")
@@ -108,6 +108,108 @@ def refrescar_y_subir(pcs):
     return {k: subir_captura(k) for k in pcs}
 
 
+
+
+def hora_local():
+    return time.strftime("%H:%M:%S")
+
+
+def inventario_pcs():
+    """IPs y usuarios de la LAN, solo para comprobar desde este equipo. No se publican."""
+    for ruta in (os.environ.get("ADMIRA_PLANETA_INV", ""), os.path.join(os.path.dirname(os.path.abspath(__file__)), "panel-encendido", "planeta-wol.json"), os.path.expanduser("~/panel-encendido/planeta-wol.json")):
+        if not ruta:
+            continue
+        try:
+            with open(ruta) as f:
+                inv = json.load(f)
+            pcs = inv.get("pcs") or {}
+            if pcs:
+                return pcs
+        except Exception:
+            continue
+    return {}
+
+
+def responde_en_red(ip):
+    if not ip:
+        return None
+    for port in (22, 3389, 445):
+        try:
+            with socket.create_connection((ip, port), timeout=0.7):
+                return True
+        except OSError:
+            pass
+    try:
+        return subprocess.call(["ping", "-c1", "-W1", ip], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0
+    except Exception:
+        return None
+
+
+def verificar_apagado_total(pcs, espera=25):
+    """Tras mandar el apagado, espera a que cada PC deje de responder en red."""
+    inv = inventario_pcs()
+    ips = {}
+    for k in pcs:
+        info = inv.get(k) or {}
+        ips[k] = info.get("lan_ip") or info.get("ip") or ""
+    if not any(ips.values()):
+        st, est = panel("GET", "/estado")
+        if st == 200 and isinstance(est, dict):
+            for k in pcs:
+                ips[k] = (est.get(k) or {}).get("ip") or ""
+    limite = time.time() + espera
+    pendientes = set(pcs)
+    fuera = set()
+    while pendientes and time.time() < limite:
+        for k in list(pendientes):
+            vivo = responde_en_red(ips.get(k))
+            if vivo is False:
+                fuera.add(k)
+                pendientes.discard(k)
+        if pendientes:
+            time.sleep(2)
+    out = {}
+    for k in pcs:
+        if k in fuera:
+            out[k] = {"verificado": True, "detalle": "apagado verificado (sin respuesta en red)", "hora": hora_local()}
+        elif not ips.get(k):
+            out[k] = {"verificado": False, "detalle": "orden enviada; no se pudo comprobar la red", "hora": hora_local()}
+        else:
+            out[k] = {"verificado": False, "detalle": "orden enviada pero aún responde", "hora": hora_local()}
+    return out
+
+
+def ssh_monitor(k):
+    """Ejecuta el script de modo monitor en el PC y lee verificado. Si no hay SSH, devuelve None."""
+    inv = inventario_pcs()
+    info = inv.get(k) or {}
+    ip = info.get("lan_ip") or info.get("ip")
+    user = info.get("user")
+    key = os.path.expanduser(os.environ.get("ADMIRA_SSH_KEY", "~/.ssh/admiranext_ed25519"))
+    if not ip or not user or not os.path.exists(key):
+        return None
+    cmd = ["ssh", "-i", key, "-o", "BatchMode=yes", "-o", "ConnectTimeout=6", "-o", "StrictHostKeyChecking=accept-new", "-o", "LogLevel=ERROR",
+           "%s@%s" % (user, ip),
+           "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 -Modo monitor"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=40)
+    except Exception as e:
+        return {"ok": False, "verificado": False, "detalle": "error: %s" % type(e).__name__, "hora": hora_local()}
+    line = [l for l in (r.stdout or "").splitlines() if l.strip().startswith("{")]
+    if not line:
+        return None
+    try:
+        j = json.loads(line[-1])
+    except Exception:
+        return None
+    return {
+        "ok": bool(j.get("ok")),
+        "verificado": j.get("verificado") is True,
+        "detalle": limpiar(j.get("detalle") or ""),
+        "error": "" if j.get("ok") else limpiar(j.get("detalle") or "fallo al apagar el monitor"),
+        "hora": j.get("hora") or hora_local(),
+    }
+
 def ejecutar(orden):
     accion = orden.get("accion")
     pcs = [p for p in (orden.get("pcs") or []) if p in PERMITIDOS]
@@ -132,6 +234,28 @@ def ejecutar(orden):
                 pass
         return {"tipo": "resultado", "id": orden.get("id"), "ok": bool(r.get("ok")) and all(v["ok"] for v in por_pc.values()),
                 "simulado": bool(r.get("simulado", simulado)), "pcs": por_pc}
+    if accion == "apagar_monitor" and not simulado:
+        por_pc = {}
+        faltan = []
+        for k in pcs:
+            directo = ssh_monitor(k)
+            if directo is None:
+                faltan.append(k)
+            else:
+                por_pc[k] = directo
+        if faltan:
+            st, r = panel("POST", "/apagar-monitor", {"pcs": faltan, "dry": False})
+            if st != 200 and not por_pc:
+                return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": False, "detalle": "panel local respondió %s" % (st or "sin conexión")}
+            crudo = r.get("pcs") if isinstance(r, dict) else None
+            for k in faltan:
+                v = (crudo or {}).get(k) if isinstance(crudo, dict) else None
+                okk = bool((v or {}).get("ok")) if isinstance(v, dict) else bool(isinstance(r, dict) and r.get("ok") and st == 200)
+                det = limpiar((v or {}).get("detalle") or "") if isinstance(v, dict) else ""
+                por_pc[k] = {"ok": okk, "verificado": bool(isinstance(v, dict) and v.get("verificado") is True), "detalle": det or ("monitores apagados" if okk else "no se pudo apagar el monitor"), "error": "" if okk else (det or "no se pudo apagar el monitor"), "hora": hora_local()}
+        ok = all(v.get("ok") for v in por_pc.values()) and len(por_pc) == len(pcs)
+        return {"tipo": "resultado", "id": orden.get("id"), "ok": ok, "simulado": False, "pcs": por_pc, "detalle_equipos": por_pc,
+                "detalle": "" if ok else "algún monitor no se apagó"}
     st, r = panel("POST", "/apagar-monitor" if accion == "apagar_monitor" else "/" + accion, {"pcs": pcs, "dry": simulado})
     if st != 200:
         return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": simulado, "detalle": "panel local respondió %s" % (st or "sin conexión")}
@@ -140,12 +264,21 @@ def ejecutar(orden):
     if isinstance(crudo, dict):
         for k, v in crudo.items():
             if k in pcs:
-                por_pc[k] = {"ok": bool((v or {}).get("ok")), "detalle": limpiar((v or {}).get("detalle") or "")}
+                por_pc[k] = {"ok": bool((v or {}).get("ok")), "detalle": limpiar((v or {}).get("detalle") or ""), "verificado": bool((v or {}).get("verificado") is True), "hora": hora_local()}
     else:
         for k in pcs:
-            por_pc[k] = {"ok": bool(r.get("ok")), "detalle": "señal WoL " + ("simulada" if simulado else "enviada")}
-    return {"tipo": "resultado", "id": orden.get("id"), "ok": bool(r.get("ok")) and all(v["ok"] for v in por_pc.values()),
-            "simulado": bool(r.get("simulado", simulado)), "pcs": por_pc}
+            por_pc[k] = {"ok": bool(r.get("ok")), "detalle": "señal WoL " + ("simulada" if simulado else "enviada"), "verificado": False, "hora": hora_local()}
+    sim_res = bool(r.get("simulado", simulado))
+    if accion == "apagar" and not sim_res:
+        ver = verificar_apagado_total([k for k, v in por_pc.items() if v.get("ok")] or pcs)
+        for k, v in ver.items():
+            if k in por_pc and por_pc[k].get("ok"):
+                por_pc[k]["verificado"] = v["verificado"]
+                por_pc[k]["detalle"] = v["detalle"]
+                por_pc[k]["hora"] = v["hora"]
+    ok = bool(r.get("ok")) and all(v["ok"] for v in por_pc.values())
+    return {"tipo": "resultado", "id": orden.get("id"), "ok": ok,
+            "simulado": sim_res, "pcs": por_pc, "detalle_equipos": por_pc}
 
 
 def latido():

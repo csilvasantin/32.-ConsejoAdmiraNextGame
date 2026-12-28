@@ -1636,6 +1636,11 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw .tb{flex:none}
 #energiaw.dlg .body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none;overflow:hidden;padding:4px 6px 16px}
 #energiaw .energia-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 4px;flex:none}
+#energiaw #energiaFeedback{flex:none;margin:0 0 4px;padding:3px 6px;font-weight:bold;border:1px solid #808080}
+#energiaw #energiaFeedback[data-tono=ok]{background:#d8f5d0;color:#064d06}
+#energiaw #energiaFeedback[data-tono=error]{background:#ffd6d6;color:#7a0000}
+#energiaw #energiaFeedback[data-tono=aviso]{background:#fff3c4;color:#5a4300}
+#energiaw #energiaFeedback[data-tono=curso]{background:#e8eefc;color:#002060}
 #energiaw .energia-modo{padding:0 4px;background:#ffffc0;border:1px solid #808080}
 #energiaw .energia-modo.real{background:#ffd0d0}
 #energiaw #energiaPedir.real{background:#ffd0d0}
@@ -4313,6 +4318,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="tb"><span data-ico="startSettings"></span><span class="t">Dispositivos AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
       <div class="energia-cab"><b>AdmiraNeXT, MBP y Lab</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
+      <div id="energiaFeedback" class="energia-feedback" role="status" aria-live="polite" hidden></div>
       <div id="energiaLayout" class="energia-layout">
         <div class="energia-box" data-box="equipos" id="verAgEnergia" aria-label="Equipos de Energía">
           <div class="energia-box-tb" data-drag-box="equipos">Equipos</div>
@@ -13295,7 +13301,7 @@ function energiaAjustar(){
   var eq=qs('#verAgEnergia'), lista=qs('#energiaLista');
   if(eq&&lista){
     var aw=Math.max(200,(eq.clientWidth||200)-10);
-    var acc=Math.max(170, aw-22-96-62-52-8);
+    var acc=Math.max(170, aw-22-96-300-52-8);
     lista.style.setProperty('--energia-acc', acc+'px');
   }
 }
@@ -13324,6 +13330,45 @@ function energiaFilaAcciones(p){
   if(energiaEsMbp(p.id)) return '<span class="energia-sinacc" title="Los portátiles no se encienden ni se apagan desde aquí. Solo se ve el estado y, si hay, la vista previa.">sin encendido ni apagado</span>';
   return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button> <button class="btn" type="button" data-energia="desarrollo" data-pc="'+esc(p.id)+'">Desarrollo</button>';
 }
+
+function energiaLibFb(){ return window.Win95EnergiaFeedback || null; }
+function energiaLimpiarOptimista(){ try{ localStorage.removeItem('admira-win95-xpaceos-monitores-apagados'); }catch(e){} }
+function energiaOrdenSeguida(d){
+  var L=energiaLibFb();
+  var id=ENERGIA.ordenActiva||'';
+  if(!id){ try{ id=sessionStorage.getItem('admira-energia-orden-activa')||''; }catch(e){} }
+  if(L&&L.ordenSeguida) return L.ordenSeguida(d,id);
+  var ords=(d&&d.ordenes)||[];
+  if(id){ for(var i=0;i<ords.length;i++) if(ords[i].id===id) return ords[i]; }
+  for(var j=0;j<ords.length;j++) if(ords[j].estado==='pendiente'||ords[j].estado==='recogida') return ords[j];
+  return null;
+}
+function energiaFeedbackPintar(d){
+  energiaLimpiarOptimista();
+  d=d||ENERGIA.datos;
+  if(d&&d.ok) window.ADMIRA_ENERGIA_ESTADO=d;
+  var box=qs('#energiaFeedback');
+  var orden=energiaOrdenSeguida(d);
+  var L=energiaLibFb();
+  var fb=(L&&L.feedbackOrden)?L.feedbackOrden(orden,d,Date.now()):null;
+  if(box){
+    if(!fb){ box.hidden=true; box.textContent=''; }
+    else { box.hidden=false; box.dataset.tono=fb.tono; box.textContent=fb.texto; }
+  }
+  window.dispatchEvent(new CustomEvent('admira-xpaceos-monitores'));
+  return fb;
+}
+function energiaFeedbackSeguir(){
+  energiaFeedbackPintar(ENERGIA.datos);
+  if(ENERGIA.fbTimer) clearTimeout(ENERGIA.fbTimer);
+  var tick=function(){
+    verAgEnergiaCargar().then(function(j){
+      var fb=energiaFeedbackPintar(j||ENERGIA.datos);
+      if(fb&&!fb.final) ENERGIA.fbTimer=setTimeout(tick,2000);
+    });
+  };
+  ENERGIA.fbTimer=setTimeout(tick,2000);
+}
 function verAgEnergiaPintar(d){
   var box=qs('#energiaLista'), ob=qs('#energiaOrdenes'); if(!box) return;
   d=d||{pcs:ENERGIA_PCS.map(function(id){ return {id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'}; }),ordenes:[]};
@@ -13338,18 +13383,21 @@ function verAgEnergiaPintar(d){
     var est=vivo.estado==='en-linea'?'en-linea':(vivo.estado==='fuera'?'fuera':'desconocido');
     mapa[id]={id:id, etiqueta:energiaEtiqueta(id), energia:est, modo:'', captura:null, grupo:energiaEsLab(id)?'lab':'portatil'};
   });
-  var cols=[['Sel.',22],['Equipo',96],['Energía',62],['Modo',52],['Acciones',200]];
+  var cols=[['Sel.',22],['Equipo',96],['Energía',300],['Modo',52],['Acciones',200]];
   function filasDe(ids){
     return ids.map(function(id,i){
       var p=mapa[id]||{id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'};
       var bola='<span class="verbola '+(p.energia==='encendido'||p.energia==='en-linea'?'verde':(p.energia==='apagado'||p.energia==='fuera'?'rojo':'amarillo'))+'"></span> ';
+      var visEq=null;
+      if(!energiaEsSoloEstado(id) && energiaLibFb() && energiaLibFb().estadoVisible) visEq=energiaLibFb().estadoVisible(id, d, energiaOrdenSeguida(d), Date.now());
+      var txtEnergia=visEq?('Eq. '+visEq.equipo+' · Mon. '+visEq.monitor):energiaEstadoEs(p.energia);
       var sel=energiaEsSoloEstado(id)?'':('<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>');
       var modo=pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modo||'—');
       var prev=ENERGIA.prev===id?' prev':'';
       return '<div class="lvr'+prev+'" data-i="'+i+'" data-pc="'+esc(id)+'" role="row">'
         +'<div style="width:22px">'+sel+'</div>'
         +'<div style="width:96px" title="'+esc(energiaTitulo(id))+'" >'+esc(p.etiqueta)+'</div>'
-        +'<div style="width:62px">'+bola+esc(energiaEstadoEs(p.energia))+'</div>'
+        +'<div style="width:300px" title="'+esc(txtEnergia)+'">'+bola+esc(txtEnergia)+'</div>'
         +'<div style="width:52px">'+modo+'</div>'
         +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+'</div></div>';
     }).join('');
@@ -13386,6 +13434,7 @@ function verAgEnergiaPintar(d){
   }
   energiaPintarSel();
   energiaPrevPintar();
+  energiaFeedbackPintar(d);
   energiaAjustar();
 }
 function verAgEnergiaCargar(){
@@ -13508,22 +13557,17 @@ function energiaEnviar(){
       ok.disabled=false; valor='';
       if(j&&j.ok){
         var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo');
-        try{
-          var claveMon='admira-win95-xpaceos-monitores-apagados';
-          var apag=JSON.parse(localStorage.getItem(claveMon)||'[]');
-          if(!Array.isArray(apag)) apag=[];
-          if(acc==='apagar_monitor'||acc==='apagar'){
-            p.pcs.forEach(function(pc){ if(apag.indexOf(pc)<0) apag.push(pc); });
-          } else if(acc==='encender'||esModo){
-            apag=apag.filter(function(pc){ return p.pcs.indexOf(pc)<0; });
-          }
-          localStorage.setItem(claveMon, JSON.stringify(apag));
-          window.dispatchEvent(new CustomEvent('admira-xpaceos-monitores', { detail: apag }));
-        }catch(errMon){}
+        try{ localStorage.removeItem('admira-win95-xpaceos-monitores-apagados'); }catch(errMon){}
+        if(j.orden&&j.orden.id){
+          ENERGIA.ordenActiva=j.orden.id;
+          ENERGIA.ordenActivaDesde=Date.now();
+          try{ sessionStorage.setItem('admira-energia-orden-activa', j.orden.id); }catch(e){}
+        }
+        window.dispatchEvent(new CustomEvent('admira-xpaceos-monitores'));
         energiaCerrar(); var s2=qs('#energiaSt'); if(s2) s2.textContent='';
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
-        msgBox('Energía','Orden encolada'+(j.orden&&j.orden.simulado?' en simulación (no toca los equipos)':(esModo?' REAL (cambia el modo de pantalla)':' REAL (enciende o apaga de verdad)'))+(j.aviso?'. '+j.aviso:'')+'. El ejecutor de Planeta la aplica en unos segundos'+(esModo&&!(j.orden&&j.orden.simulado)?' y la vista previa se actualiza con una captura real':'')+'.','info'); }
+        energiaFeedbackSeguir(); }
       else st.textContent=((j&&j.error)||'No se pudo enviar')+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+'.';
     })
     .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; });
@@ -13637,13 +13681,14 @@ function energiaSondeo(on){
   if(ENERGIA.timer){ clearTimeout(ENERGIA.timer); ENERGIA.timer=0; }
   if(!on) return;
   /* 4 s mientras haya una orden o una captura en curso; 10 s en reposo */
-  var rapido=(ENERGIA.espera&&Date.now()-ENERGIA.espera<90000)||((ENERGIA.datos&&ENERGIA.datos.ordenes)||[]).some(function(o){ return o.estado==='pendiente'||o.estado==='recogida'; });
+  var rapido=(ENERGIA.espera&&Date.now()-ENERGIA.espera<90000)||((ENERGIA.datos&&ENERGIA.datos.ordenes)||[]).some(function(o){ return o.estado==='pendiente'||o.estado==='recogida'; })||!!ENERGIA.ordenActiva;
   ENERGIA.timer=setTimeout(function(){
     var w=qs('#energiaw');
     if(w&&w.style.display!=='none'&&!document.hidden) verAgEnergiaCargar().then(function(){ energiaSondeo(true); }); else energiaSondeo(true);
-  },rapido?4000:10000);
+  },rapido?2000:10000);
 }
 function openEnergia(){
+  energiaLimpiarOptimista();
   var w=qs('#energiaw'); if(!w) return;
   ENERGIA.open={admiranext:false,mbp:false,lab:false};
   if(!ENERGIA.layout) ENERGIA.layout=energiaLayoutCargar();
@@ -23652,7 +23697,10 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-modos1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-feedback1';
+  import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
+  window.Win95EnergiaFeedback = Win95EnergiaFeedback;
+  try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

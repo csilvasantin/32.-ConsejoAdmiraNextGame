@@ -46,7 +46,8 @@ test("apagar monitor deja el previo en Monitor apagado y el panel de Energía ti
   assert.match(html, /id="energiaGrupoMonitor"/);
   assert.match(html, /Apagar monitor todos/);
   assert.match(html, /energiaPedir\('apagar_monitor',energiaSeleccion\(\)\)/);
-  assert.match(html, /admira-win95-xpaceos-monitores-apagados/);
+  assert.match(html, /removeItem\('admira-win95-xpaceos-monitores-apagados'\)/);
+  assert.doesNotMatch(html, /localStorage\.setItem\(claveMon/);
   const pl = readFileSync(new URL("./win95-xpaceos-planeta.mjs", import.meta.url), "utf8");
   assert.match(pl, /Monitor apagado/);
   assert.match(pl, /fuente = "apagado"/);

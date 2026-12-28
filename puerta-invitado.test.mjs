@@ -66,8 +66,13 @@ test('alcance: con la cookie de invitado solo se lee Win95 y sus estáticos; el 
     const r = await onRequest(ctx(p, { cookie })); assert.equal(r.status, 200, p); assert.match(r.headers.get('cache-control'), /private/);
   }
   for (const p of ['/', '/control/', '/interactive', '/escena0/', '/mcp/llms.txt', '/consejeros/', '/failover.js', '/app.flt-100529.js', '/assets/interface-cli.js', '/assets/xpaceos/x.html', '/assets/xpaceos/../../app.js',
-    '/windows95/../control/', '/windows95/?skin=win95', '/windows95/?skin=matrix', '/windows95/?skin=', '/control/hackeo-corpus/studio.json', '/chat/neo/', '/windows95%2f..%2fcontrol/'])
-    assert.equal((await onRequest(ctx(p, { cookie, accept: 'text/html' }))).status, 401, p);
+    '/windows95/../control/', '/windows95/?skin=win95', '/windows95/?skin=matrix', '/windows95/?skin=', '/control/hackeo-corpus/studio.json', '/chat/neo/', '/windows95%2f..%2fcontrol/']) {
+    const r = await onRequest(ctx(p, { cookie, accept: 'text/html' }));
+    if (p === '/') {   // portada pública mínima (Carlos, 28-dic-2026): 200 sin contenido privado
+      assert.equal(r.status, 200, p); const t = await r.text(); assert.match(t, /ADMIRA_PUERTA/); assert.doesNotMatch(t, /CONTENIDO/); continue;
+    }
+    assert.equal(r.status, 401, p);
+  }
   for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.equal((await onRequest(ctx('/windows95/', { cookie, method: m }))).status, 401, m);
   assert.equal(invitadoPuede('/windows95/', 'POST'), false);
 });
@@ -83,7 +88,10 @@ test('la cookie de invitado NO es una sesión: verificar() la rechaza salvo peti
   const est = await onRequest(ctx('/puerta/estado', { cookie: `${COOKIE}=${c1.valor}` }));
   assert.equal((await est.json()).tipo, 'invitado');
   const sinCookie = await onRequest(ctx('/', { cookie: `${COOKIE}=${c1.valor}` }));
-  assert.equal(sinCookie.status, 401);
+  assert.equal(sinCookie.status, 200);   // portada pública mínima, no la privada
+  const tPortada = await sinCookie.text();
+  assert.match(tPortada, /ADMIRA_PUERTA/); assert.doesNotMatch(tPortada, /CONTENIDO/);
+  assert.equal((await onRequest(ctx('/control/', { cookie: `${COOKIE}=${c1.valor}` }))).status, 401);
   // Una cookie de invitado de otra firma no sirve.
   const mala = await emitir('otra-firma-de-prueba-0123456789abcdef0123456', 'invitado', 'win95-next');
   assert.equal((await onRequest(ctx('/windows95/', { cookie: `${COOKIE}=${mala.valor}` }))).status, 401);

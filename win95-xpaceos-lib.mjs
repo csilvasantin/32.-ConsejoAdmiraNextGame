@@ -25,6 +25,27 @@ export const GEMELOS_COPIA_URL = "/windows95/xpaceos-gemelos-copia.json";
 export const GEMELOS_FUENTE_TEXTO = "ainimation.studio → Digital Twins (catalogue.json)";
 export const DISPOSICION_LS_PREFIJO = "admira-win95-xpaceos-disposicion:";
 export const ID_NAVEGADOR_EL = "navegador-0";
+export const XPACE_PLANETA = "planeta";
+/**
+ * Máquinas del Xpacio Planeta (Carlos, 28-12-2026). pantallas según la flota (win95-energia-lib.mjs):
+ * ultrawide = 01, 03 y 05; doble = dos monitores (02 y 04). dibujo = proporción SOLO para dibujar el
+ * plano (ultrawide 21:9; dos monitores 16:9 + 16:9); no es una resolución y no se muestra como dato.
+ */
+export const MAQUINAS_PLANETA = [
+  { id: "admiranext01", nombre: "AdmiraNeXT01", pantallas: "ultrawide" },
+  { id: "admiranext02", nombre: "AdmiraNeXT02", pantallas: "doble" },
+  { id: "admiranext03", nombre: "AdmiraNeXT03", pantallas: "ultrawide" },
+  { id: "admiranext04", nombre: "AdmiraNeXT04", pantallas: "doble" },
+  { id: "admiranext05", nombre: "AdmiraNeXT05", pantallas: "ultrawide" },
+];
+export const idMaquinaPlaneta = (pc) => "planeta-" + pc;
+/** La máquina de Planeta de un elemento del plano, o null. */
+export function maquinaPlaneta(e) {
+  const id = typeof e === "string" ? e : e && e.id;
+  if (typeof id !== "string" || !id.startsWith("planeta-")) return null;
+  return MAQUINAS_PLANETA.find((m) => idMaquinaPlaneta(m.id) === id) || null;
+}
+export const textoPantallasPlaneta = (m) => !m ? "" : m.pantallas === "ultrawide" ? "ultrawide" : "dos monitores";
 /** Tamaño con el que se dibuja un elemento sin resolución conocida (solo para dibujar; no es un dato). */
 export const TAM_DESCONOCIDO = { ancho: 400, alto: 400 };
 /** Los tres de la «Configuración básica» de Carlos: este navegador (monitor) + iPhone Duo + Samsung Galaxy Z Fold 8. */
@@ -175,7 +196,13 @@ export function elementoDeGemelo(g, idsUsados) {
 }
 
 /** Tamaño del rectángulo en el plano. La taza se amplía 20×, sin cambiar sus 32×16 píxeles. */
+const DIBUJO_PLANETA = { ultrawide: { w: 2100, h: 900 }, doble: { w: 3200, h: 900 } };
 export function huella(e) {
+  const m = maquinaPlaneta(e);
+  if (m && !(e.resolucion && entero(e.resolucion.ancho) && entero(e.resolucion.alto))) {
+    const b = DIBUJO_PLANETA[m.pantallas] || DIBUJO_PLANETA.ultrawide;
+    return { w: e.rot === 90 ? b.h : b.w, h: e.rot === 90 ? b.w : b.h, desconocido: true };
+  }
   const t = tamano(e);
   if (e.gemelo==="taza" && e.resolucion?.ancho===32 && e.resolucion.alto===16)
     return {...t,w:t.w*20,h:t.h*20};
@@ -354,8 +381,48 @@ export function fijarResolucion(disp, id, ancho, alto) {
   return { ...disp, elementos: disp.elementos.map((e) => (e.id === id && e.id !== ID_NAVEGADOR_EL ? { ...e, ...(e.estadoFold && { estadoFold: undefined }), resolucion: a && b ? { ancho: a, alto: b } : null } : e)) };
 }
 
+/** Disposición inicial de Planeta: las cinco máquinas en fila, 01 a 05, separadas y alineadas abajo. */
+export function disposicionPlaneta() {
+  // Dos filas (01·02·03 arriba, 04·05 abajo): en una sola fila las máquinas quedaban como tiras finas.
+  const els = [];
+  const crear = (m, i) => ({ id: idMaquinaPlaneta(m.id), tipo: "pantalla", nombre: m.nombre, gemelo: null, resolucion: null, rot: 0, x: 0, y: 0, principal: i === 0 });
+  MAQUINAS_PLANETA.slice(0, 3).forEach((m, i) => {
+    const n = crear(m, i);
+    if (!i) { els.push(n); return; }
+    const c = cajaTotal(els);
+    els.push({ ...n, x: c.x + c.w + 240, y: 0 });
+  });
+  const arriba = cajaTotal(els);
+  let x = 0;
+  MAQUINAS_PLANETA.slice(3).forEach((m, j) => {
+    const n = crear(m, j + 3);
+    els.push({ ...n, x, y: arriba.y + arriba.h + 260 });
+    x += huella(n).w + 240;
+  });
+  // Centrar la fila de abajo respecto a la de arriba.
+  const abajo = cajaTotal(els.slice(3));
+  const dx = Math.round(arriba.x + arriba.w / 2 - (abajo.x + abajo.w / 2));
+  for (let i = 3; i < els.length; i++) els[i] = { ...els[i], x: els[i].x + dx };
+  return { v: 1, xpace: XPACE_PLANETA, elementos: els };
+}
+
+/** Planeta enseña siempre sus cinco máquinas: repone las que falten (p. ej. quitadas) sin mover las demás. */
+export function completarPlaneta(d) {
+  if (!d || d.xpace !== XPACE_PLANETA) return d;
+  let els = d.elementos.filter((e) => e.id !== ID_NAVEGADOR_EL);
+  const faltan = MAQUINAS_PLANETA.filter((m) => !els.some((e) => e.id === idMaquinaPlaneta(m.id)));
+  if (!faltan.length && els.length === d.elementos.length) return d;
+  for (const m of faltan) {
+    const n = { id: idMaquinaPlaneta(m.id), tipo: "pantalla", nombre: m.nombre, gemelo: null, resolucion: null, rot: 0, x: 0, y: 0, principal: false };
+    els = els.concat([els.length ? colocarALaDerecha(els, n) : n]);
+  }
+  if (!els.some((e) => e.principal)) els = els.map((e, i) => ({ ...e, principal: i === 0 }));
+  return { ...d, elementos: els };
+}
+
 /** Disposición inicial de un Xpace: este navegador y, si es externo, sus elementos en fila. */
 export function disposicionInicial(xpaceId, medida, elementosXpace) {
+  if (xpaceId === XPACE_PLANETA) return disposicionPlaneta();
   let els = [elNavegador(medida)];
   if (xpaceId !== "navegador") {
     els = [];
@@ -400,6 +467,10 @@ function limpiarD(e) {
 }
 
 export function leerDisposicion(storage, xpaceId) {
+  const d = leerDisposicionCruda(storage, xpaceId);
+  return d && xpaceId === XPACE_PLANETA ? completarPlaneta(d) : d;
+}
+function leerDisposicionCruda(storage, xpaceId) {
   try {
     const j = JSON.parse((storage && storage.getItem(DISPOSICION_LS_PREFIJO + xpaceId)) || "null");
     if (!j || !Array.isArray(j.elementos)) return null;
@@ -420,6 +491,12 @@ export function guardarDisposicion(storage, disp) {
 
 /** Con reajuste la numeración sigue el orden visible sin cambiar la pantalla principal. */
 export function numerar(els,automatico=false) {
+  // Planeta: numeración fija AdmiraNeXT01 = 1 … AdmiraNeXT05 = 5, aunque estén en dos filas.
+  if (els.length && els.every((e) => maquinaPlaneta(e))) {
+    const m = {};
+    els.forEach((e) => { m[e.id] = MAQUINAS_PLANETA.indexOf(maquinaPlaneta(e)) + 1; });
+    return m;
+  }
   const orden = automatico ? ordenPlano(els) : els.slice().sort((a, b) => (b.principal - a.principal) || (a.x - b.x) || (a.y - b.y));
   const m = {}; orden.forEach((e, i) => { m[e.id] = i + 1; }); return m;
 }

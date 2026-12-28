@@ -18,7 +18,8 @@ import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261226-menu1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-planeta1";
+import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-planeta1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -82,6 +83,7 @@ export function cerrarMonitores() {
   for (const tarea of Object.values(vista.iot)) { clearTimeout(tarea.timer); tarea.abort?.abort(); }
   document.removeEventListener("visibilitychange", vista.visibilidad);
   limpiarPrevios(vista);
+  pararPlaneta(vista);
   vista = null;
 }
 
@@ -92,7 +94,7 @@ function observar(cuerpo, ctx, d) {
   let prefs;
   try { prefs = JSON.parse(ctx.storage?.getItem(ESCRITORIO) || "null"); } catch {}
   const detectar = ctx.activo.id === "navegador" && (ctx.macStudio || prefs?.detectar === true);
-  if (!detectar && !(ctx.protector && ctx.activo.id==="navegador") && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
+  if (!detectar && !(ctx.protector && ctx.activo.id==="navegador") && !esPlaneta(ctx) && !d.elementos.some((e) => D.EQUIPOS.includes(e.gemelo))) return;
   const v = vista = { cuerpo, ctx, detectar, ocultos: Array.isArray(prefs?.ocultos) ? prefs.ocultos : [], datos: null,
     arranques:new Map(), avisoOrden:"", previos: new Map(), live: ctx.live ?? prefs?.live ?? true, muestra: 0, iot:{}, modo:"", fuente:"", lupa:null };
   v.visibilidad = () => { if (document.hidden) {callar(v);limpiarPrevios(v);} else { consultar(v); secundarios(v); } };
@@ -108,8 +110,8 @@ function observar(cuerpo, ctx, d) {
   },1000);
   v.relojEspejo.unref?.();
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
-  consultar(vista);
-  secundarios(v);
+  if (esPlaneta(ctx)) arrancarPlaneta(v, () => { if (vista === v && cuerpo.isConnected) { pintarPlaneta(cuerpo, disposicion(v.ctx), v); } });
+  else { consultar(vista); secundarios(v); }
 }
 
 // El panel de teclas y la taza tienen tiempos de respuesta distintos a los del vídeo.
@@ -303,6 +305,7 @@ function mostrarEstado(cuerpo, d) {
     }
   }
   actualizarHoja(cuerpo,d,v);
+  if (v.ctx?.activo?.id === "planeta") pintarPlaneta(cuerpo, d, v);
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
@@ -391,6 +394,7 @@ export function gemelos(fetcher) {
 export function disposicion(ctx) {
   const id = ctx.activo.id;
   if (!S.disp[id]) S.disp[id] = D.leerDisposicion(ctx.storage, id) || D.disposicionInicial(id, ctx.medida, ctx.activo.elementos);
+  if (id === D.XPACE_PLANETA) S.disp[id] = D.completarPlaneta(S.disp[id]);
   S.disp[id] = D.conNavegadorVivo(S.disp[id], ctx.medida);
   if(S.disp[id].automatico)S.disp[id]=D.compactar(S.disp[id]);
   return S.disp[id];
@@ -409,6 +413,61 @@ function guardar(ctx, d) {
   S.disp[ctx.activo.id]=d;
   D.guardarDisposicion(ctx.storage,d);
   ctx.onCambio?.();
+}
+
+
+/** Menú contextual (clic derecho) de una máquina de Planeta: solo acciones que ya existen en Win95. */
+function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
+  const gemelos = S.gem?.gemelos || [];
+  for (const el of cuerpo.querySelectorAll(".xo-area .xo-el,.xo-fila")) {
+    const e = d.elementos.find((x) => x.id === el.dataset.el);
+    const m = D.maquinaPlaneta(e);
+    if (!m || el.dataset.xoPlanetaMenu === "1") continue;
+    el.dataset.xoPlanetaMenu = "1";
+    el.setAttribute("aria-haspopup", "menu");
+    const abrir = (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      seleccionar(e.id);
+      document.querySelectorAll(".xo-cmenu-planeta").forEach((x) => x.remove());
+      const items = [];
+      const urlGemelo = enlaceGemelo(gemelos, m.id);
+      if (urlGemelo) items.push({ texto: "Abrir gemelo digital (ventiladores)", hacer: () => window.open(urlGemelo, "_blank", "noopener,noreferrer") });
+      if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
+        items.push({ texto: "Encender " + m.nombre + " con PIN…", hacer: () => ctx.pedirEncendido(m.id) });
+      items.push({ texto: "Energía y modos de AdmiraNeXT01–05…", hacer: () => ctx.abrirEnergia ? ctx.abrirEnergia() : null });
+      const host = cuerpo.closest?.("#stage") || document.body;
+      const menu = document.createElement("div");
+      menu.className = "win cmenu xo-cmenu xo-cmenu-planeta";
+      menu.setAttribute("role", "menu");
+      menu.setAttribute("aria-label", "Acciones de " + m.nombre);
+      menu.style.display = "block";
+      const cerrar = () => { menu.remove(); document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", esc, true); };
+      const fuera = (pe) => { if (!menu.contains(pe.target)) cerrar(); };
+      const escK = (ke) => { if (ke.key === "Escape") { ke.preventDefault(); ke.stopPropagation(); cerrar(); } };
+      const esc = escK;
+      for (const it of items) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "mi2"; b.setAttribute("role", "menuitem");
+        b.textContent = it.texto;
+        if (it.texto.startsWith("Energía") && typeof ctx.abrirEnergia !== "function") { b.disabled = true; b.classList.add("dis"); }
+        b.addEventListener("click", (ce) => { ce.preventDefault(); ce.stopPropagation(); cerrar(); it.hacer(); });
+        menu.append(b);
+      }
+      host.append(menu);
+      const esStage = host.id === "stage";
+      const hr = host.getBoundingClientRect();
+      const scale = esStage && host.clientWidth ? hr.width / host.clientWidth || 1 : 1;
+      const px = (ev.clientX - hr.left) / scale, py = (ev.clientY - hr.top) / scale;
+      const maxW = esStage ? host.clientWidth : window.innerWidth, maxH = esStage ? host.clientHeight : window.innerHeight;
+      menu.style.left = Math.max(2, Math.round(Math.min(px, maxW - (menu.offsetWidth || 220) - 4))) + "px";
+      menu.style.top = Math.max(2, Math.round(Math.min(py, maxH - (menu.offsetHeight || 90) - 4))) + "px";
+      document.addEventListener("pointerdown", fuera, true);
+      document.addEventListener("keydown", esc, true);
+      menu.querySelector("button:not([disabled])")?.focus?.({ preventScroll: true });
+    };
+    el.addEventListener("contextmenu", abrir);
+    el.addEventListener("keydown", (ev) => { if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) abrir(ev); });
+  }
 }
 
 export function pintar(cuerpo, ctx) {
@@ -432,6 +491,8 @@ export function pintar(cuerpo, ctx) {
   const modo=vista?.modo;
   const localTv=ctx.protector && d.elementos.some(e=>e.id===D.ID_NAVEGADOR_EL);
   const g = S.gem;
+  const planeta = esPlaneta(ctx);
+  cuerpo.classList?.toggle("xo-planeta-vista", planeta);
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas=d.elementos.map(e=>'<tr class="xo-fila'+(e.id===S.sel?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+(e.id===S.sel)+'">'+
     columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
@@ -451,6 +512,10 @@ export function pintar(cuerpo, ctx) {
         '<select data-xo="panel" aria-label="Pantalla del Fold 8">' +
         (selEl.estadoFold ? "" : '<option selected disabled>Personalizada · ' + esc(resTxt(selEl)) + '</option>') +
         opcionesPanel + '</select></label>';
+    } else if (selEl && D.maquinaPlaneta(selEl)) {
+      const m = D.maquinaPlaneta(selEl);
+      edit = '<div class="xo-edit"><span class="xo-lab">' + esc(m.nombre) + ' · Planeta · ' + esc(D.textoPantallasPlaneta(m)) +
+        ' · resolución no registrada</span></div>';
     } else if (selEl && selEl.id !== D.ID_NAVEGADOR_EL) {
       const r = selEl.resolucion || {};
       edit = '<div class="xo-edit"><span class="xo-lab">Resolución original de «' + esc(selEl.nombre) + '»' + (selEl.resolucion ? "" : " (el gemelo no la trae)") + ':</span>' +
@@ -463,7 +528,7 @@ export function pintar(cuerpo, ctx) {
       (extra?'<button type="button" class="btn" data-xo="ampliar">Ampliar previo</button>':"") +
       '<button type="button" class="btn" data-xo="principal"' + (!selEl || selEl.principal ? " disabled" : "") + ">Hacer principal</button>" +
       (extra && !modo ? "" : '<button type="button" class="btn" data-xo="girar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Girar 90°</button>") +
-      '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Quitar</button>" +
+      '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL || D.maquinaPlaneta(selEl) ? " disabled" : "") + ">Quitar</button>" +
     "</div>" + edit;
   }
   const fuente = g ? (g.fuente === "vivo" ? "en vivo" : g.fuente === "mixta" ? "en vivo, Fold 8 de la copia" : g.fuente === "copia" ? "copia del " + (g.actualizado || "catálogo") : "no disponible") : "cargando…";
@@ -473,11 +538,11 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="basica" title="Este navegador + iPhone Duo + Samsung Galaxy Z Fold 8">Configuración básica</button>' +
       '<button type="button" class="btn" data-xo="anadir" aria-haspopup="listbox">Añadir elemento…</button>' +
       (ctx.activo.id === "navegador" ? '<button type="button" class="btn" data-xo="detectar" title="Buscar los players del Mac Studio sin cambiar la disposición">Detectar monitores</button>' : "") +
-      (vista || ctx.activo.id === "navegador" ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Alternar entre miniaturas y vídeo en directo sin sonido">LIVE</button>' : "") +
+      (!planeta && (vista || ctx.activo.id === "navegador") ? '<button type="button" class="btn xo-directo" data-xo="live" aria-pressed="' + !!vista?.live + '" title="Alternar entre miniaturas y vídeo en directo sin sonido">LIVE</button>' : "") +
       (vista && localTv ? '<button type="button" class="btn" data-xo="protector" title="Mostrar el protector en Win95. Pulsa Esc o mueve el ratón para volver al panel.">Protector Win95</button>'+
         (vista.protector && !modo?'<button type="button" class="btn" data-xo="escritorio" title="Detener el player local y volver al espejo de Win95">Volver al escritorio</button>':'')+
         '<button type="button" class="btn xo-modo" data-xo="individual" aria-pressed="'+(!modo)+'" title="Cada pantalla reproduce su propia lista">Individual</button>':"")+
-      (vista ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
+      (vista && !planeta ? '<button type="button" class="btn xo-modo" data-xo="sincro" aria-pressed="'+(modo==="sincro")+'" title="Repetir la fuente completa en todas las pantallas">Sincro</button>' +
         '<button type="button" class="btn xo-modo" data-xo="extendido" aria-pressed="'+(modo==="extendido")+'" title="Repartir una misma imagen según la posición de cada pantalla">Extendido</button>' +
         (modo?'<label>Fuente <select data-xo="fuente" aria-label="Fuente del mural"></select></label>':'') +
         (modo&&vista.fuente==="iot"?'<label>Ir a <select data-xo="pieza" aria-label="Ir a pieza de #IoT" style="max-width:175px" disabled><option value="">Elegir vídeo…</option>'+IOT.map((p,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(p.titulo)+'</option>').join("")+'<option value="reloj">Volver al reloj común</option></select></label>':'') +
@@ -485,7 +550,10 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
     "</div>" +
-    (vista ? barraMando+'<div class="xo-tv-resumen"><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
+    (vista && planeta ? '<div class="xo-bar xo-mando" role="group" aria-label="Mando de Planeta"><b>Mando</b>'+
+        '<select aria-label="Pantalla del mando" data-xo="destino"><option value="">Elegir pantalla…</option>'+
+        d.elementos.filter(e=>D.maquinaPlaneta(e)).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===S.sel?' selected':'')+'>'+num[e.id]+' · '+esc(e.nombre)+'</option>').join("")+
+        '</select><span role="status" class="xo-respuesta">Clic derecho en una máquina para ver sus acciones.</span></div>' : vista ? barraMando+'<div class="xo-tv-resumen"'+(planeta?' hidden':'')+'><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Sincronizando muro admira.tv…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-separador" tabindex="0" role="separator" aria-label="Altura de la tabla" aria-orientation="horizontal" title="Arrastra para repartir el espacio. Doble clic para restablecer."></div>'+
@@ -539,6 +607,7 @@ export function pintar(cuerpo, ctx) {
     sincronizarVentanasTelefonos(vista,d);
     if(vista.modo && vista.fuente!=="iot") distribuir(vista);
   } else actualizarHoja(cuerpo,d,null);
+  if (esPlaneta(ctx)) pintarPlaneta(cuerpo, d, vista);
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
     const ir=cuerpo.querySelector('[data-xo="pieza"]');
@@ -699,7 +768,18 @@ export function pintar(cuerpo, ctx) {
   }));
   // eventos
   cuerpo.querySelector('[data-xo="xpace"]').addEventListener("change", (ev) => { S.sel = null; ctx.onElegirXpace(ev.target.value); });
+  if (S.pendienteBasica && ctx.activo.id === "navegador") { S.pendienteBasica = false; cuerpo.querySelector('[data-xo="basica"]').click(); }
+  if (esPlaneta(ctx)) {
+    const destinoSel = cuerpo.querySelector('[data-xo="destino"]');
+    if (destinoSel) destinoSel.addEventListener("change", (ev) => { if (ev.target.value) seleccionar(ev.target.value); });
+    montarMenuPlaneta(cuerpo, d, ctx, seleccionar);
+    if (!S.gem) gemelos(ctx.fetch).then(() => {
+      if (cuerpo.isConnected && esPlaneta(ctx) && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) montarMenuPlaneta(cuerpo, disposicion(ctx), ctx, seleccionar);
+    });
+  }
   cuerpo.querySelector('[data-xo="basica"]').addEventListener("click", async () => {
+    // La «Configuración básica» es de «Este navegador»: desde Planeta se cambia allí antes de aplicarla.
+    if (esPlaneta(ctx)) { S.pendienteBasica = true; ctx.onElegirXpace("navegador"); return; }
     if (!S.gem?.gemelos.length) S.gem = null;
     const gg = await gemelos(ctx.fetch);
     if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]').value !== ctx.activo.id) return;
@@ -821,6 +901,10 @@ export function pintar(cuerpo, ctx) {
     if(descarga) bloque.querySelector('[data-xo="descargar"]')?.replaceWith(descarga);
     enlazarControles();
     if(vista) mostrarEstado(cuerpo,d);
+    if (esPlaneta(ctx)) {
+      const ds = cuerpo.querySelector('[data-xo="destino"]');
+      if (ds) ds.value = d.elementos.some((x) => x.id === id && D.maquinaPlaneta(x)) ? id : "";
+    }
   }
   enlazarControles();
   // El editor de resolución añade una línea al seleccionar el primer móvil.
@@ -892,7 +976,7 @@ async function arrancar(v,e,opciones) {
 }
 
 function botonCerrar(e){
-  if(e.id===D.ID_NAVEGADOR_EL)return "";
+  if(e.id===D.ID_NAVEGADOR_EL||D.maquinaPlaneta(e))return "";
   return '<button type="button" class="xo-quitar" data-quitar="'+esc(e.id)+'" aria-label="Cerrar '+esc(e.nombre)+'" title="Quitar del plano y reagrupar sin apagar el equipo">×</button>';
 }
 function actualizarHoja(cuerpo,d,v) {

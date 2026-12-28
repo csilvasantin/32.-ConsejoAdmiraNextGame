@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   XPACIO_LS_KEY, XPACIO_ID_NAVEGADOR, TIPOS_ELEMENTO, RUTA_DEFINICION, EJEMPLOS_PROXIMAMENTE,
   medirNavegador, orientacionDe, xpacioNavegador, textoResolucion, normalizarElemento, normalizarXpacio,
-  cargarXpaciosExternos, esSeleccionable, listaXpacios, elegirActivo, leerElegido, guardarElegido,
+  cargarXpaciosExternos, esSeleccionable, listaXpacios, elegirActivo, leerElegido, guardarElegido, XPACIO_ID_PLANETA,
   resumenElemento, tooltipXpacio, svgXpacio,
 } from "./win95-xpacio-lib.mjs";
 
@@ -78,10 +78,10 @@ test("lista y elección: el por defecto va primero, los ejemplos no se pueden el
     for (const e of x.elementos) assert.equal(e.resolucion, null, "los ejemplos no inventan resoluciones");
   }
   const lista = listaXpacios({ ancho: 1000, alto: 700 }, [...EJEMPLOS_PROXIMAMENTE, { id: "tres", nombre: "Tres", origen: "ainimation.studio", elementos: [{ tipo: "pantalla" }] }]);
-  assert.deepEqual(lista.map((x) => x.id), [XPACIO_ID_NAVEGADOR, "tres"], "los ejemplos nunca entran en la lista elegible");
+  assert.deepEqual(lista.map((x) => x.id), [XPACIO_ID_PLANETA, XPACIO_ID_NAVEGADOR, "tres"], "los ejemplos nunca entran en la lista elegible");
   assert.equal(elegirActivo(lista, "tres").id, "tres");
-  assert.equal(elegirActivo(lista, "no-existe").id, XPACIO_ID_NAVEGADOR);
-  assert.equal(elegirActivo(lista, "ejemplo-3-pantallas").id, XPACIO_ID_NAVEGADOR);
+  assert.equal(elegirActivo(lista, "no-existe").id, XPACIO_ID_PLANETA, "sin elección válida, Planeta");
+  assert.equal(elegirActivo(lista, "ejemplo-3-pantallas").id, XPACIO_ID_PLANETA);
   assert.equal(elegirActivo([], "x"), null);
 });
 
@@ -96,13 +96,15 @@ test("XpaceOS: la clave antigua «admira-win95-xpacio» se migra a «admira-win9
 
 test("el id elegido se guarda y se lee de localStorage", () => {
   const ls = almacen();
-  assert.equal(leerElegido(ls), XPACIO_ID_NAVEGADOR);
+  assert.equal(leerElegido(ls), XPACIO_ID_PLANETA, "sin elección guardada, Planeta es el inicial");
   assert.equal(guardarElegido(ls, "tres"), true);
   assert.equal(ls.getItem(XPACIO_LS_KEY), "tres");
   assert.equal(leerElegido(ls), "tres");
   assert.equal(guardarElegido(ls, "Id Malo"), false);
-  assert.equal(leerElegido(null), XPACIO_ID_NAVEGADOR);
-  ls.setItem(XPACIO_LS_KEY, "<script>"); assert.equal(leerElegido(ls), XPACIO_ID_NAVEGADOR);
+  assert.equal(leerElegido(null), XPACIO_ID_PLANETA);
+  ls.setItem(XPACIO_LS_KEY, "<script>"); assert.equal(leerElegido(ls), XPACIO_ID_PLANETA);
+  assert.equal(guardarElegido(ls, XPACIO_ID_NAVEGADOR), true);
+  assert.equal(leerElegido(ls), XPACIO_ID_NAVEGADOR, "la elección de «Este navegador» se respeta");
 });
 
 test("svgXpacio dibuja un elemento por pieza y escapa el nombre", () => {

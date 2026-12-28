@@ -1788,6 +1788,18 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-el:focus-visible{outline:2px dotted #fff}
 #xpw .xo-num{font:bold 16px/18px Tahoma,Arial,sans-serif}
 #xpw .xo-nom{font:10px/12px Tahoma,Arial,sans-serif;white-space:nowrap;padding:0 3px}
+/* Xpacio Planeta (Carlos, 28-12-2026): las cinco máquinas AdmiraNeXT01–05 con su disposición real de pantallas. */
+#xpw .xo-el.xo-planeta{background:#2b5797;border-style:solid;justify-content:flex-start;padding-top:2px}
+#xpw .xo-el.xo-planeta .xo-pl{flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 6px 4px;box-sizing:border-box;pointer-events:none}
+#xpw .xo-el.xo-planeta .xo-pl-mons{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:4%}
+#xpw .xo-el.xo-planeta .xo-pl-mon{display:block;height:100%;max-height:100%;aspect-ratio:16/9;background:#0b7d7d center/contain no-repeat;border:2px solid #dfe6ee;box-shadow:0 2px 0 #0006;box-sizing:border-box}
+#xpw .xo-el.xo-planeta .xo-pl-mon.xo-pl-uw{aspect-ratio:21/9;width:92%;height:auto;max-height:100%}
+#xpw .xo-el.xo-planeta .xo-pl-pie{display:flex;gap:8px;align-items:baseline;justify-content:center;max-width:100%;white-space:nowrap}
+#xpw .xo-el.xo-planeta .xo-pl-tipo{font:10px/12px Tahoma,Arial,sans-serif;color:#d6e4ff;white-space:nowrap}
+#xpw .xo-el.xo-planeta .xo-pl-estado{font:bold 10px/12px Tahoma,Arial,sans-serif;color:#fff;white-space:nowrap}
+#xpw .xo-el.xo-planeta .xo-nom{font-weight:bold}
+#xpw .xo-miniatura.xo-pl-mini{background:center/contain no-repeat #000}
+#xpw .xo-el.xo-planeta .xo-tv{display:none}
 #xpw .xo-lista{margin:0;padding:2px;list-style:none;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;flex:none}
 #xpw .xo-fila{display:flex;flex-wrap:wrap;column-gap:8px;padding:1px 4px;cursor:default}
 #xpw .xo-fila.sel{background:#000080;color:#fff}
@@ -1815,6 +1827,11 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-espera{padding:10px 4px 0;color:#ddd;font:11px/14px Tahoma,Arial,sans-serif;text-align:center}
 #xpw .xo-lista{max-height:clamp(125px,30vh,294px);flex:0 1 auto;box-sizing:border-box;overflow:auto;min-height:82px;position:relative;container-type:inline-size}
 #xpw .xo-lista.xo-altura{max-height:none}
+/* Planeta: sitio para las cinco filas de AdmiraNeXT01–05 sin tener que desplazar la tabla. */
+#xpw .body.xo-planeta-vista .xo-lista:not(.xo-altura){min-height:124px;max-height:clamp(124px,34vh,294px)}
+#xpw .body.xo-planeta-vista .xo-hoja td{padding-top:1px;padding-bottom:1px}
+#xpw .body.xo-planeta-vista .xo-miniatura{height:18px}
+#xpw .body.xo-planeta-vista .xo-miniatura canvas{height:18px;width:auto}
 #xpw .xo-hoja{font:12px/17px Tahoma,Arial,sans-serif;width:100%;table-layout:fixed;border-spacing:0;border-collapse:separate;white-space:nowrap;color:#111;cursor:default}
 #xpw .xo-hoja th{position:sticky;top:0;z-index:2;background:#c0c0c0;padding:0;box-shadow:inset 1px 1px #fff,inset -1px -1px #707070}
 #xpw .xo-hoja th button{font:inherit;font-weight:bold;color:#111;text-align:left;background:none;border:0;cursor:pointer;width:100%;box-sizing:border-box;padding:4px 9px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -14686,6 +14703,7 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
   abrirTelefonoVentana:openXpacePhoneWin,
   sincronizarVentanasTelefonos:syncXpacePhoneWins,
   protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
+  abrirEnergia:function(){ openEnergia(); return true; },
   pedirEncendido:function(pc){
     if(ENERGIA.pedido||(pc!=='admiranext01'&&pc!=='admiranext05')) return false;
     openEnergia();
@@ -14720,6 +14738,7 @@ function xpElegir(id){
 function xpPintar(){
   var w=XP.win; if(!w) return; var U=xpUi(), c=xpCtx(); if(!U||!c) return;
   U.pintar(qs('.body',w),c);   // XpaceOS: disposición de elementos (win95-xpaceos-ui.mjs)
+  var tb=qs('.tb .t',w); if(tb&&c.activo) tb.textContent='XpaceOS · '+c.activo.nombre;   // deja claro qué Xpacio está activo
 }
 function closeXpacio(){
   var w=XP.win; if(!w) return;
@@ -14773,7 +14792,7 @@ function xpParpadeoArrancar(ic){
 function wireXpacio(){
   var ic=qs('#trayXpacio'); if(!ic) return;
   stage.insertAdjacentHTML('beforeend','<div id="xpTip" role="tooltip"></div>');
-  try{ XP.sel=(xpLib()&&xpLib().leerElegido(localStorage))||'navegador'; }catch(e){}
+  try{ XP.sel=(xpLib()&&xpLib().leerElegido(localStorage))||'planeta'; }catch(e){}
   xpParpadeoArrancar(ic);
   ic.addEventListener('pointerenter',xpTipMostrar); ic.addEventListener('pointerleave',xpTipOcultar);
   ic.addEventListener('focus',xpTipMostrar); ic.addEventListener('blur',xpTipOcultar);
@@ -23382,9 +23401,9 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261213-xpaceos';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-planeta1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261226-audio1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-planeta1';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

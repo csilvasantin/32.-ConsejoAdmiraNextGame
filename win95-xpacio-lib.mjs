@@ -33,6 +33,34 @@ export const XPACIO_LS_KEY = "admira-win95-xpaceos";
 /** Clave anterior (r599, «Xpacio»): se migra al leer a XPACIO_LS_KEY y se borra. */
 export const XPACIO_LS_KEY_ANTIGUA = "admira-win95-xpacio";
 export const XPACIO_ID_NAVEGADOR = "navegador";
+/** Xpacio inicial de XpaceOS (Carlos, 28-12-2026): Planeta, con los cinco sobremesa AdmiraNeXT01–05. */
+export const XPACIO_ID_PLANETA = "planeta";
+export const XPACIO_ID_DEFECTO = XPACIO_ID_PLANETA;
+/** Clave que marca que la persona ya eligió un Xpacio en el selector (se respeta su elección). */
+export const XPACIO_LS_ELEGIDO = "admira-win95-xpaceos-elegido";
+
+/**
+ * Los cinco sobremesa de la zona interactiva de Planeta (mismos id que win95-envio-lib.mjs y
+ * win95-asignacion-lib.mjs). pantallas: disposición registrada por la flota (win95-energia-lib.mjs,
+ * GRUPO_ULTRAWIDE): 01, 03 y 05 son ultrawide; 02 y 04 tienen dos monitores.
+ * No se registra ninguna resolución: la tabla muestra «—» mientras no haya un dato real.
+ */
+export const MAQUINAS_PLANETA = [
+  { id: "admiranext01", nombre: "AdmiraNeXT01", pantallas: "ultrawide" },
+  { id: "admiranext02", nombre: "AdmiraNeXT02", pantallas: "doble" },
+  { id: "admiranext03", nombre: "AdmiraNeXT03", pantallas: "ultrawide" },
+  { id: "admiranext04", nombre: "AdmiraNeXT04", pantallas: "doble" },
+  { id: "admiranext05", nombre: "AdmiraNeXT05", pantallas: "ultrawide" },
+];
+export const PREFIJO_MAQUINA_PLANETA = "planeta-";
+
+/** El Xpacio Planeta: cinco elementos, uno por máquina. */
+export function xpacioPlaneta() {
+  return {
+    id: XPACIO_ID_PLANETA, nombre: "Planeta", origen: "flota",
+    elementos: MAQUINAS_PLANETA.map((m) => ({ id: PREFIJO_MAQUINA_PLANETA + m.id, tipo: "pantalla", nombre: m.nombre, resolucion: null, orientacion: "horizontal" })),
+  };
+}
 export const TIPOS_ELEMENTO = ["pantalla", "taza", "movil", "tablet", "reloj", "teclado", "ventilador", "altavoz", "camara", "sensor", "otro"];
 export const ETIQUETA_TIPO = { pantalla: "Pantalla", taza: "Taza", movil: "Móvil", tablet: "Tablet", reloj: "Reloj", teclado: "Teclado", ventilador: "Ventilador", altavoz: "Altavoz", camara: "Cámara", sensor: "Sensor", otro: "Otro" };
 export const ORIGEN_AINIMATION = "ainimation.studio";
@@ -152,18 +180,24 @@ export const EJEMPLOS_PROXIMAMENTE = [
 
 export function esSeleccionable(x) { return !!x && x.origen !== "ejemplo"; }
 
-/** Lista elegible: el por defecto primero (con la medida viva) y luego los externos válidos. */
+/** Lista elegible: Planeta (inicial), «Este navegador» (con la medida viva) y luego los externos válidos. */
 export function listaXpacios(medida, externos) {
-  const lista = [xpacioNavegador(medida)];
-  for (const x of externos || []) { const n = normalizarXpacio(x); if (n && n.id !== XPACIO_ID_NAVEGADOR && esSeleccionable(n) && !lista.some((y) => y.id === n.id)) lista.push(n); }
+  const lista = [xpacioPlaneta(), xpacioNavegador(medida)];
+  for (const x of externos || []) { const n = normalizarXpacio(x); if (n && n.id !== XPACIO_ID_NAVEGADOR && n.id !== XPACIO_ID_PLANETA && esSeleccionable(n) && !lista.some((y) => y.id === n.id)) lista.push(n); }
   return lista;
 }
 
-/** El Xpacio activo: el elegido si sigue en la lista; si no, el por defecto. */
+/** El Xpacio activo: el elegido si sigue en la lista; si no, el inicial (Planeta) o el primero. */
 export function elegirActivo(lista, id) {
-  return (lista || []).find((x) => x.id === id && esSeleccionable(x)) || (lista || [])[0] || null;
+  const l = lista || [];
+  return l.find((x) => x.id === id && esSeleccionable(x)) || l.find((x) => x.id === XPACIO_ID_DEFECTO && esSeleccionable(x)) || l[0] || null;
 }
 
+/**
+ * Xpacio elegido. Sin elección guardada, Planeta (inicial). Una elección hecha en el selector se
+ * respeta siempre (también «Este navegador»). Un «navegador» guardado antes de existir el selector
+ * de Xpacios no era una elección (era el único posible), así que pasa a Planeta una sola vez.
+ */
 export function leerElegido(storage) {
   try {
     let v = storage && storage.getItem(XPACIO_LS_KEY);
@@ -172,11 +206,14 @@ export function leerElegido(storage) {
       if (viejo && ID_OK.test(viejo)) { storage.setItem(XPACIO_LS_KEY, viejo); v = viejo; }
       if (viejo != null && typeof storage.removeItem === "function") storage.removeItem(XPACIO_LS_KEY_ANTIGUA);
     }
-    return v && ID_OK.test(v) ? v : XPACIO_ID_NAVEGADOR;
-  } catch (_) { return XPACIO_ID_NAVEGADOR; }
+    if (!v || !ID_OK.test(v)) return XPACIO_ID_DEFECTO;
+    const elegido = storage.getItem(XPACIO_LS_ELEGIDO) === "1";
+    if (!elegido && v === XPACIO_ID_NAVEGADOR) return XPACIO_ID_DEFECTO;
+    return v;
+  } catch (_) { return XPACIO_ID_DEFECTO; }
 }
 export function guardarElegido(storage, id) {
-  try { if (storage && ID_OK.test(String(id))) { storage.setItem(XPACIO_LS_KEY, String(id)); return true; } } catch (_) {}
+  try { if (storage && ID_OK.test(String(id))) { storage.setItem(XPACIO_LS_KEY, String(id)); storage.setItem(XPACIO_LS_ELEGIDO, "1"); return true; } } catch (_) {}
   return false;
 }
 
@@ -192,6 +229,7 @@ export function resumenElemento(e) {
 export function tooltipXpacio(x) {
   if (!x) return "XpaceOS";
   const el = x.elementos || [];
+  if (x.id === XPACIO_ID_PLANETA) return "XpaceOS: " + x.nombre + " · " + el.length + " máquinas";
   if (el.length === 1) return "XpaceOS: " + x.nombre + " · " + textoResolucion(el[0].resolucion);
   return "XpaceOS: " + x.nombre + " · " + el.length + " elementos";
 }

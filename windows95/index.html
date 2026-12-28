@@ -1799,6 +1799,21 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-el.xo-planeta .xo-pl-estado{font:bold 10px/12px Tahoma,Arial,sans-serif;color:#fff;white-space:nowrap}
 #xpw .xo-el.xo-planeta .xo-nom{font-weight:bold}
 #xpw .xo-miniatura.xo-pl-mini{background:center/contain no-repeat #000}
+/* Plantilla (Carlos, 28-12-2026): foto de la disposición de fondo y pantallas calcadas encima. */
+#xpw .xo-plantilla-fondo{position:absolute;z-index:0;pointer-events:none;object-fit:fill;image-rendering:auto}
+#xpw .xo-area.xo-con-plantilla .xo-el{z-index:1}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta{background:rgba(43,87,151,.38);border:2px solid #ffff66;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 0 #000}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta.sel{outline:2px dashed #ff4040;outline-offset:0}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta[data-clase="vertical"]{border-color:#7dff7d}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-pl{background:transparent!important;padding:0 2px;gap:0}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-pl-tipo,#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-pl-estado{display:none}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-nom{font-size:9px;line-height:10px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
+#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-nom,#xpw .xo-area.xo-con-plantilla .xo-el.xo-planeta .xo-num{text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 0 #000}
+#xpw .xo-plantilla{flex-wrap:wrap;gap:3px}
+#xpw .xo-plantilla-op{display:inline-flex;align-items:center;gap:3px;font:11px Tahoma,Arial,sans-serif}
+#xpw .xo-plantilla-op input{width:80px}
+#xpw .xo-plantilla-aviso{font:11px Tahoma,Arial,sans-serif}
+
 #xpw .xo-el.xo-planeta .xo-tv{display:none}
 #xpw .xo-lista{margin:0;padding:2px;list-style:none;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;flex:none}
 #xpw .xo-fila{display:flex;flex-wrap:wrap;column-gap:8px;padding:1px 4px;cursor:default}
@@ -1828,7 +1843,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-lista{max-height:clamp(125px,30vh,294px);flex:0 1 auto;box-sizing:border-box;overflow:auto;min-height:82px;position:relative;container-type:inline-size}
 #xpw .xo-lista.xo-altura{max-height:none}
 /* Planeta: sitio para las cinco filas de AdmiraNeXT01–05 sin tener que desplazar la tabla. */
-#xpw .body.xo-planeta-vista .xo-lista:not(.xo-altura){min-height:124px;max-height:clamp(124px,34vh,294px)}
+#xpw .body.xo-planeta-vista .xo-lista:not(.xo-altura){min-height:70px;max-height:92px}
 #xpw .body.xo-planeta-vista .xo-hoja td{padding-top:1px;padding-bottom:1px}
 #xpw .body.xo-planeta-vista .xo-miniatura{height:18px}
 #xpw .body.xo-planeta-vista .xo-miniatura canvas{height:18px;width:auto}
@@ -13291,15 +13306,16 @@ function energiaPedirTextos(){
   var soloSim=!energiaServidorReal();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
   var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo'||p.accion==='desarrollo');
-  if(tit) tit.textContent=esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres);
+  if(tit) tit.textContent=p.accion==='apagar_monitor'?('Apagar solo el monitor de '+nombres):((esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres)));
   if(av){
     if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
     else if(p.accion==='hackeo') av.textContent='Se abre el emulador de hackeo (código que se escribe solo, en Chrome) en el centro de las ultrawide 01·03·05 y en el monitor derecho de 02 y 04. No se cierra ni se mueve nada más; se para con «Parar» (modo trabajo), con Esc o con su botón. El cursor sigue visible. Escribe el PIN y confirma.';
     else if(p.accion==='desarrollo') av.textContent='Modo desarrollo: ultrawide 01·03·05 con Grok Bot a la izquierda, navegador en el centro y LLM a la derecha; 02 y 04 con Grok Bot y LLM en el monitor izquierdo y el navegador a pantalla completa (no kiosko) en el derecho: consumos en el 02 y hackeo en el 04. Los players que ocupan esos monitores se minimizan (siguen funcionando); admira.exe no se toca. Se sale con Modo trabajo o kiosko. Escribe el PIN y confirma.';
     else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
+    else if(p.accion==='apagar_monitor') av.textContent='Se apagarán solo los monitores de '+nombres+'; el equipo sigue encendido y las pantallas vuelven al mover el ratón o pulsar una tecla. Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
-  if(ok) ok.textContent=esModo?('Aplicar modo '+p.accion):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad');
+  if(ok) ok.textContent=p.accion==='apagar_monitor'?'Apagar monitor':((esModo?('Aplicar modo '+p.accion):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad')));
   if(box) box.classList.toggle('real', !soloSim);
 }
 
@@ -14704,6 +14720,30 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
   sincronizarVentanasTelefonos:syncXpacePhoneWins,
   protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
   abrirEnergia:function(){ openEnergia(); return true; },
+  pedirApagado:function(pc){
+    if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
+    openEnergia();
+    ENERGIA.open.admiranext=true;
+    energiaPrevElegir(pc);
+    energiaPedir('apagar',[pc]);
+    return true;
+  },
+  pedirApagadoMonitor:function(pc){
+    if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
+    openEnergia();
+    ENERGIA.open.admiranext=true;
+    energiaPrevElegir(pc);
+    energiaPedir('apagar_monitor',[pc]);
+    return true;
+  },
+  pedirKiosko:function(pc){
+    if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
+    openEnergia();
+    ENERGIA.open.admiranext=true;
+    energiaPrevElegir(pc);
+    energiaPedir('kiosko',[pc]);
+    return true;
+  },
   pedirEncendido:function(pc){
     if(ENERGIA.pedido||(pc!=='admiranext01'&&pc!=='admiranext05')) return false;
     openEnergia();
@@ -23401,9 +23441,9 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-planeta1';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-plantilla1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-planeta1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-plantilla1';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

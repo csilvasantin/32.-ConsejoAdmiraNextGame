@@ -8,7 +8,7 @@
  *    si está en vivo, su último fotograma. Sin sesión se dice «previo solo con sesión».
  * Si una fuente no responde, se muestra «Sin dato».
  */
-import { MAQUINAS_PLANETA, maquinaPlaneta, textoPantallasPlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-planeta1";
+import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-plantilla1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;
@@ -123,16 +123,14 @@ export function pararPlaneta(v) {
   v.planeta = null;
 }
 
-/** Dibujo de las pantallas de la máquina: una ultrawide o dos monitores, con su estado real debajo. */
-function dibujo(m, p) {
+/** Rótulo corto de cada pantalla calcada sobre la foto: nombre, tipo y estado real del equipo. */
+function dibujo(e, m, p) {
+  const q = pantallaPlaneta(e);
   const k = m.id.slice(-2);
   const url = p?.imagenes?.[k];
   const fondo = url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : "";
-  const monitores = m.pantallas === "doble"
-    ? '<i class="xo-pl-mon"' + fondo + '></i><i class="xo-pl-mon"' + fondo + '></i>'
-    : '<i class="xo-pl-mon xo-pl-uw"' + fondo + '></i>';
-  return '<span class="xo-pl" data-pantallas="' + m.pantallas + '" aria-hidden="true"><span class="xo-pl-mons">' + monitores + '</span>' +
-    '<span class="xo-pl-pie"><span class="xo-pl-tipo">' + esc(textoPantallasPlaneta(m)) + '</span><span class="xo-pl-estado">' + esc(estadoMaquina(m.id, p)) + '</span></span></span>';
+  return '<span class="xo-pl" data-clase="' + esc(q?.clase || "") + '" aria-hidden="true"' + fondo + '>' +
+    '<span class="xo-pl-tipo">' + esc(textoClasePlaneta(q)) + '</span><span class="xo-pl-estado">' + esc(estadoCortoMaquina(m.id, p)) + '</span></span>';
 }
 
 /** Pinta las máquinas en el lienzo y completa sus filas de la tabla. */
@@ -146,10 +144,17 @@ export function pintarPlaneta(cuerpo, d, v) {
       caja.classList.add("xo-planeta");
       caja.classList.remove("desc");
       caja.querySelector(".xo-pl")?.remove();
-      caja.insertAdjacentHTML("beforeend", dibujo(m, p));
+      caja.insertAdjacentHTML("beforeend", dibujo(e, m, p));
+      caja.dataset.clase = pantallaPlaneta(e)?.clase || "";
       const nom = caja.querySelector(".xo-nom");
       if (nom) nom.hidden = false;
-      caja.dataset.info = m.nombre + " · Planeta · " + textoPantallasPlaneta(m) + "\n" + estadoMaquina(m.id, p);
+      if (nom) {
+        const q2 = pantallaPlaneta(e);
+        const corto = q2?.clase === "vertical" ? "V" + m.nombre.slice(-2) : q2?.clase === "doble" ? m.nombre.slice(-2) + (q2.id.endsWith("-a") ? " · Izq" : " · Der") : m.nombre;
+        if (caja.closest(".xo-area")?.classList.contains("xo-con-plantilla")) { if (!nom.dataset.largo) nom.dataset.largo = nom.textContent; nom.textContent = corto; }
+        else if (nom.dataset.largo) { nom.textContent = nom.dataset.largo; delete nom.dataset.largo; }
+      }
+      caja.dataset.info = e.nombre + " · Planeta · " + textoClasePlaneta(pantallaPlaneta(e)) + "\n" + estadoMaquina(m.id, p);
       caja.title = caja.dataset.info;
     }
     const tr = cuerpo.querySelector('.xo-fila[data-el="' + e.id + '"]');
@@ -164,7 +169,7 @@ export function pintarPlaneta(cuerpo, d, v) {
       mini.classList.toggle("xo-pl-mini", !!url);
       const sp = mini.querySelector("span"); if (sp) sp.textContent = url ? "" : "—";
     }
-    poner(1, m.nombre);
+    poner(1, e.nombre);
     const estado = estadoMaquina(m.id, p);
     poner(2, estado);
     const marca = celdas[2]?.querySelector("[data-monitor]");
@@ -176,8 +181,9 @@ export function pintarPlaneta(cuerpo, d, v) {
       poner(6, hora + " (hace " + hace(eq.haceS) + ")", "Último latido según /api/win95/equipos · hora de Madrid");
     } else poner(6, "—");
     poner(8, "—", "Resolución no registrada para esta máquina");
-    poner(9, textoPantallasPlaneta(m), m.pantallas === "ultrawide" ? "Ultrawide (01, 03 y 05)" : "Dos monitores (02 y 04)");
-    poner(10, "PC Windows");
+    const q = pantallaPlaneta(e);
+    poner(9, q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
+    poner(10, textoClasePlaneta(pantallaPlaneta(e)));
     poner(12, eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "—");
   }
 }

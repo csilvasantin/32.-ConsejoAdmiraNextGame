@@ -181,7 +181,7 @@ test("endpoint: el modo real solo con WIN95_ENERGIA_REAL=1; por defecto la orden
 test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enmascarado, confirmación, ordenable; enlace en Ordenadores y agentes", () => {
   assert.match(html, /\/api\/win95\/energia/);
   assert.match(html, /id="energiaw"/);
-  assert.match(html, /item\('startSettings','Dispositivos AdmiraNeXT…',function\(\)\{ openEnergia\(\); \}\)/);
+  assert.ok(/item\('startSettings','Dispositivos AdmiraNeXT…',function\(\)\{ openEnergia\(\) ; \}\)/.test(html) || html.includes("label:'Dispositivos AdmiraNeXT…',from:'menu:settings',fn:function(){ openEnergia(); }"), "Inicio → Configuración → Dispositivos AdmiraNeXT abre Energía");
   assert.match(html, /aria-label="Dispositivos AdmiraNeXT"/);
   assert.match(html, /addTask\('energiaw','Dispositivos AdmiraNeXT'/);
   assert.match(html, /id="energiaPin"[^>]*type="password"|type="password"[^>]*id="energiaPin"/);
@@ -329,4 +329,47 @@ test("modo desarrollo (t1318u): botones en Energía (selección, los cinco y por
   assert.match(html, /data-energia="desarrollo"/);
   assert.match(html, /energiaPedir\('desarrollo',ENERGIA_PCS\.slice\(\)\)/);
   assert.match(html, /p\.accion==='desarrollo'\) av\.textContent='Modo desarrollo/);
+});
+
+test("apagar_monitor: solo AdmiraNeXT01–05, con confirmación, y llega a la cola del ejecutor", async () => {
+  assert.ok(ACCIONES_ENERGIA.includes("apagar_monitor"));
+  const o = normalizarOrden({ accion: "apagar_monitor", pcs: ["01", "05"], confirmar: true });
+  assert.equal(o.ok, true);
+  assert.equal(o.accion, "apagar_monitor");
+  assert.deepEqual(o.pcs, ["admiranext01", "admiranext05"]);
+  assert.equal(normalizarOrden({ accion: "apagar_monitor", pcs: ["02"] }).ok, false, "exige confirmación");
+  for (const malo of ["macstudio", "macmini", "Mac Studio", "mbp16"]) assert.equal(normalizarOrden({ accion: "apagar_monitor", pcs: [malo], confirmar: true }).ok, false, malo);
+
+  const kv = kvMem();
+  const { firma, cookie } = await sesion();
+  const env = await envBase(kv, firma);
+  const sinSesion = await onRequestPost({ request: post("", { accion: "apagar_monitor", pcs: ["02"], pin: PIN_PRUEBA, confirmar: true }), env, ahora: T0 });
+  assert.equal(sinSesion.status, 401, "sin sesión");
+  const sinPin = await onRequestPost({ request: post(cookie, { accion: "apagar_monitor", pcs: ["02"], confirmar: true }), env, ahora: T0 });
+  assert.equal(sinPin.status, 403, "sin PIN");
+  const mac = await onRequestPost({ request: post(cookie, { accion: "apagar_monitor", pcs: ["macstudio"], pin: PIN_PRUEBA, confirmar: true }), env, ahora: T0 });
+  assert.equal(mac.status, 400, "Mac Studio rechazado");
+  const ok = await onRequestPost({ request: post(cookie, { accion: "apagar_monitor", pcs: ["AdmiraNeXT02"], pin: PIN_PRUEBA, confirmar: true, simulado: false }), env, ahora: T0 + 1 });
+  assert.equal(ok.status, 200, JSON.stringify(await ok.clone().json()));
+  const cola = await (await onRequestGet({ request: ejecutor("?cola=1"), env, ahora: T0 + 1000 })).json();
+  assert.equal(cola.pendientes.length, 1);
+  assert.equal(cola.pendientes[0].accion, "apagar_monitor");
+  assert.deepEqual(cola.pendientes[0].pcs, ["02"]);
+});
+
+test("ejecutor y panel de Planeta: apagar_monitor apaga solo las pantallas en la sesión de consola", () => {
+  const ej = readFileSync(join(raiz, "fleet/energia-ejecutor.py"), "utf8");
+  assert.match(ej, /"apagar_monitor"/);
+  assert.match(ej, /"\/apagar-monitor" if accion == "apagar_monitor"/);
+  const panel = readFileSync(join(raiz, "fleet/panel-encendido/panel.py"), "utf8");
+  assert.match(panel, /u\.path == "\/apagar-monitor"/);
+  assert.match(panel, /admiranext-modo\.ps1 -Modo monitor/);
+  const ps = readFileSync(join(raiz, "fleet/windows/admiranext-modo.ps1"), "utf8");
+  assert.match(ps, /'monitor'\)\]\[string\]\$Modo/);
+  const i = ps.indexOf("if ($Modo -eq 'monitor') {");
+  assert.ok(i > ps.indexOf("function DespertarMonitores"), "el modo monitor va después de relanzarse en la sesión de consola");
+  const bloque = ps.slice(i, ps.indexOf("# ---- Estado ----"));
+  assert.match(bloque, /\[Despierta\]::Apagar\(\)/);
+  assert.doesNotMatch(bloque, /shutdown|Stop-Computer|cursor|GuardarUltimo/i);
+  assert.match(ps, /SC_MONITORPOWER 2/);
 });

@@ -31,29 +31,32 @@ test("la elección del selector se guarda y se respeta; un «navegador» antiguo
   assert.equal(X.leerElegido(almacen({ [X.XPACIO_LS_KEY]: "tres" })), "tres");
 });
 
-test("el plano de Planeta tiene las cinco máquinas, numeradas 01–05, sin solapes y con su disposición de pantallas", () => {
+test("el plano de Planeta tiene las 10 pantallas de AdmiraNeXT01–05, numeradas 1–10, sin solapes y calcadas sobre la plantilla", () => {
   const d = D.disposicionInicial("planeta", { ancho: 1280, alto: 800 });
   assert.equal(d.xpace, "planeta");
-  assert.deepEqual(d.elementos.map((e) => e.nombre), ["AdmiraNeXT01", "AdmiraNeXT02", "AdmiraNeXT03", "AdmiraNeXT04", "AdmiraNeXT05"]);
+  assert.deepEqual(d.elementos.map((e) => e.nombre), ["AdmiraNeXT01", "AdmiraNeXT01 · Vertical", "AdmiraNeXT02 · Izq", "AdmiraNeXT02 · Der", "AdmiraNeXT03", "AdmiraNeXT03 · Vertical", "AdmiraNeXT04 · Izq", "AdmiraNeXT04 · Der", "AdmiraNeXT05", "AdmiraNeXT05 · Vertical"]);
   assert.ok(!d.elementos.some((e) => e.id === D.ID_NAVEGADOR_EL), "Planeta no incluye «Este navegador»");
   const num = D.numerar(d.elementos);
-  assert.deepEqual(d.elementos.map((e) => num[e.id]), [1, 2, 3, 4, 5]);
+  assert.deepEqual(d.elementos.map((e) => num[e.id]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   for (const a of d.elementos) for (const b of d.elementos) if (a !== b) assert.equal(D.solapan(a, b), false, a.nombre + " / " + b.nombre);
-  assert.deepEqual(d.elementos.map((e) => D.textoPantallasPlaneta(D.maquinaPlaneta(e))), ["ultrawide", "dos monitores", "ultrawide", "dos monitores", "ultrawide"]);
+  assert.deepEqual(d.elementos.map((e) => D.textoClasePlaneta(D.pantallaPlaneta(e))), ["ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión"]);
   const h = d.elementos.map((e) => D.huella(e));
-  assert.ok(h[1].w > h[0].w && h[3].w > h[4].w, "dos monitores se dibujan más anchos que una ultrawide");
+  assert.ok(h[1].h > h[1].w && h[5].h > h[5].w && h[9].h > h[9].w, "las extensiones verticales son 9:16");
+  assert.ok(d.elementos.every((e) => e.x >= 0 && e.y >= 0 && e.x + D.huella(e).w <= 1280 && e.y + D.huella(e).h <= 960), "todas dentro de la foto");
   assert.ok(d.elementos.every((e) => e.resolucion === null));
 });
 
 test("Planeta repone una máquina que falte en una disposición guardada", () => {
   const d = D.disposicionPlaneta();
-  const sin02 = { ...d, elementos: d.elementos.filter((e) => e.id !== "planeta-admiranext02") };
+  const sin02 = { ...d, elementos: d.elementos.filter((e) => e.id !== "planeta-admiranext02-a") };
   const c = D.completarPlaneta(sin02);
-  assert.equal(c.elementos.length, 5);
-  assert.ok(c.elementos.some((e) => e.id === "planeta-admiranext02"));
+  assert.equal(c.elementos.length, 10);
+  assert.ok(c.elementos.some((e) => e.id === "planeta-admiranext02-a"));
+  const antigua = { xpace: "planeta", elementos: ["01", "02", "03", "04", "05"].map((n) => ({ id: "planeta-admiranext" + n, tipo: "pantalla", nombre: "AdmiraNeXT" + n, x: 0, y: 0 })) };
+  assert.equal(D.completarPlaneta(antigua).elementos.length, 10, "la disposición antigua de cinco máquinas pasa a la plantilla");
   const ls = almacen();
   D.guardarDisposicion(ls, sin02);
-  assert.equal(D.leerDisposicion(ls, "planeta").elementos.length, 5);
+  assert.equal(D.leerDisposicion(ls, "planeta").elementos.length, 10);
 });
 
 test("el estado de cada máquina es el real de la flota, sin inventar datos", () => {
@@ -118,11 +121,11 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
       opciones: [...w.querySelector('[data-xo="xpace"]').options].map((o) => o.textContent),
       titulo: w.querySelector(".tb .t").textContent,
       lienzo: cajas,
-      filas: [...w.querySelectorAll(".xo-fila")].map((tr) => ({ id: tr.dataset.el, nombre: tr.cells[1].textContent.trim(), estado: tr.cells[2].textContent.trim(), orientacion: tr.cells[9].textContent.trim() })),
+      filas: [...w.querySelectorAll(".xo-fila")].map((tr) => ({ id: tr.dataset.el, nombre: tr.cells[1].textContent.trim(), estado: tr.cells[2].textContent.trim(), orientacion: tr.cells[9].textContent.trim(), tipo: tr.cells[10]?.textContent.trim() })),
       mando: [...(w.querySelector('[data-xo="destino"]')?.options || [])].map((o) => o.textContent),
     };
   });
-  const cinco = ["planeta-admiranext01", "planeta-admiranext02", "planeta-admiranext03", "planeta-admiranext04", "planeta-admiranext05"];
+  const cinco = ["planeta-admiranext01", "planeta-admiranext01-v", "planeta-admiranext02-a", "planeta-admiranext02-b", "planeta-admiranext03", "planeta-admiranext03-v", "planeta-admiranext04-a", "planeta-admiranext04-b", "planeta-admiranext05", "planeta-admiranext05-v"];
   await page.goto(base + "/windows95/", { waitUntil: "load" });
   await page.waitForTimeout(2500);
   await abrir();
@@ -131,20 +134,21 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
   assert.deepEqual(e.opciones.slice(0, 2), ["Planeta", "Este navegador"]);
   assert.equal(e.titulo, "XpaceOS · Planeta");
   assert.deepEqual(e.lienzo.map((c) => c.id), cinco);
-  assert.ok(e.lienzo.every((c) => c.dentro), "las cinco máquinas caben en el lienzo");
+  assert.ok(e.lienzo.every((c) => c.dentro), "las 10 pantallas caben en el lienzo");
   for (let i = 0; i < e.lienzo.length; i++) for (let j = i + 1; j < e.lienzo.length; j++) {
     const a = e.lienzo[i].r, b = e.lienzo[j].r;
     assert.ok(a[2] <= b[0] + 1 || b[2] <= a[0] + 1 || a[3] <= b[1] + 1 || b[3] <= a[1] + 1, "sin solapes");
   }
   assert.deepEqual(e.filas.map((f) => f.id), cinco);
-  assert.deepEqual(e.filas.map((f) => f.estado), ["En línea", "En línea", "En línea", "Fuera de línea", "Fuera de línea"]);
-  assert.deepEqual(e.filas.map((f) => f.orientacion), ["ultrawide", "dos monitores", "ultrawide", "dos monitores", "ultrawide"]);
-  assert.deepEqual(e.mando, ["Elegir pantalla…", "1 · AdmiraNeXT01", "2 · AdmiraNeXT02", "3 · AdmiraNeXT03", "4 · AdmiraNeXT04", "5 · AdmiraNeXT05"]);
+  assert.deepEqual(e.filas.map((f) => f.estado), ["En línea", "En línea", "En línea", "En línea", "En línea", "En línea", "Fuera de línea", "Fuera de línea", "Fuera de línea", "Fuera de línea"]);
+  assert.deepEqual(e.filas.map((f) => f.orientacion), ["horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical", "horizontal", "horizontal", "horizontal", "vertical"]);
+  assert.deepEqual(e.filas.map((f) => f.tipo), ["ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión", "monitor doble", "monitor doble", "ultrawide", "vertical extensión"]);
+  assert.deepEqual(e.mando, ["Elegir pantalla…", "1 · AdmiraNeXT01", "2 · AdmiraNeXT01 · Vertical", "3 · AdmiraNeXT02 · Izq", "4 · AdmiraNeXT02 · Der", "5 · AdmiraNeXT03", "6 · AdmiraNeXT03 · Vertical", "7 · AdmiraNeXT04 · Izq", "8 · AdmiraNeXT04 · Der", "9 · AdmiraNeXT05", "10 · AdmiraNeXT05 · Vertical"]);
 
   await page.selectOption('#xpw [data-xo="destino"]', "planeta-admiranext03");
   await page.waitForTimeout(400);
   assert.deepEqual((await page.evaluate(() => [...document.querySelectorAll("#xpw .sel")].map((x) => x.dataset.el))).sort(), ["planeta-admiranext03", "planeta-admiranext03"], "el Mando selecciona la máquina en lienzo y tabla");
-  await page.click('#xpw .xo-el[data-el="planeta-admiranext02"]', { button: "right" });
+  await page.click('#xpw .xo-el[data-el="planeta-admiranext02-a"]', { button: "right" });
   await page.waitForSelector(".xo-cmenu-planeta");
   assert.ok((await page.evaluate(() => [...document.querySelectorAll(".xo-cmenu-planeta button")].map((b) => b.textContent))).some((x) => /Energía/.test(x)));
   await page.keyboard.press("Escape");

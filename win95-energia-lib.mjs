@@ -17,7 +17,8 @@ export const KEY_ENERGIA = "win95:energia:v1";
 export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
 export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo", "desarrollo"]);   // desarrollo: t1318u (11-12-2026)
 /** encender/apagar/kiosko/trabajo/hackeo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
-export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", ...MODOS_ENERGIA, "captura"]);
+/** apagar_monitor (Carlos, 28-12-2026): apaga solo las pantallas del equipo, el PC sigue encendido. Pide PIN como apagar. */
+export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", "apagar_monitor", ...MODOS_ENERGIA, "captura"]);
 export const GRUPO_ULTRAWIDE = Object.freeze(["admiranext01", "admiranext03", "admiranext05"]);
 export const KEY_CAPTURA = "win95:energia:cap:";
 export const MAX_CAPTURA_BYTES = 450 * 1024;
@@ -198,6 +199,7 @@ export function normalizarOrden(b, { real = false } = {}) {
   }
   if (!pcs.length) return { ok: false, error: "elige al menos un equipo" };
   if (accion === "apagar" && b.confirmar !== true && b.confirmar !== "true") return { ok: false, error: "Apagar exige confirmación" };
+  if (accion === "apagar_monitor" && b.confirmar !== true && b.confirmar !== "true") return { ok: false, error: "Apagar el monitor exige confirmación" };
   // Una foto real de la pantalla no cambia nada en el equipo: nunca es simulación y no pide PIN.
   if (accion === "captura") return { ok: true, accion, pcs: pcs.sort(), simulado: false, realPedido: true, sinPin: true };
   const pideSim = b.simulado === true || b.simulado === "true" || b.dry === true;

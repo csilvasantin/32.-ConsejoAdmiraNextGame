@@ -324,7 +324,7 @@ export function resumenPublico(estado, t, { pinListo = false, real = false } = {
     ejecutor: ej ? { vivo: ejVivo, ultimo: horaMadrid(ej.t) } : { vivo: false, ultimo: null },
     ordenes: estado.ordenes.filter((o) => o.accion !== "captura").slice(-10).reverse().map((o) => ({
       id: o.id, accion: o.accion, pcs: o.pcs.map(etiquetaPc), simulado: o.simulado !== false,
-      estado: o.estado, hora: horaMadrid(o.creado), quien: o.quien,
+      estado: o.estado, hora: horaMadrid(o.creado), creado: o.creado, quien: o.quien,
       resultado: o.resultado ? Object.fromEntries(Object.entries(o.resultado).map(([k, v]) => [etiquetaPc(k), v])) : null,
       detalle: o.detalle || "",
     })),

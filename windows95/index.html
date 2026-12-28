@@ -1676,7 +1676,14 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #energiaPrev .energia-nota{color:#404040;line-height:13px;flex:none}
 #energiaw #energiaOrdenes.energia-lv{flex:1 1 auto;max-height:none;overflow:auto;background:#fff;min-height:40px}
 #energiaw #energiaOrdenes .lvh,
-#energiaw #energiaOrdenes .lvr{display:grid;grid-template-columns:58px 72px minmax(110px,1.4fr) 56px minmax(72px,0.9fr) minmax(110px,1fr);align-items:center;width:100%;box-sizing:border-box}
+#energiaw #energiaOrdenes .lvr{display:grid;grid-template-columns:var(--eo-c0,62px) var(--eo-c1,108px) var(--eo-c2,108px) var(--eo-c3,72px) var(--eo-c4,minmax(150px,3.2fr)) var(--eo-c5,118px);align-items:center;width:100%;min-width:var(--eo-min,0px);box-sizing:border-box}
+#energiaw #energiaOrdenes .lvh{position:sticky;top:0;z-index:4;background:#c0c0c0}
+#energiaw #energiaOrdenes .lvh .lvhc{position:relative;box-sizing:border-box;overflow:visible}
+#energiaw #energiaOrdenes.eo-anchos .lvh,
+#energiaw #energiaOrdenes.eo-anchos .lvr{grid-template-columns:var(--eo-c0) var(--eo-c1) var(--eo-c2) var(--eo-c3) var(--eo-c4) var(--eo-c5);width:max(100%,var(--eo-min,0px))}
+#energiaw #energiaOrdenes .lv-resizer{position:absolute;right:-5px;top:0;width:11px;height:100%;cursor:col-resize;touch-action:none;z-index:5}
+#energiaw #energiaOrdenes .lvh .lvhc:last-child .lv-resizer{right:0;width:8px}
+#energiaw #energiaOrdenes.eo-redim,#energiaw #energiaOrdenes.eo-redim *{cursor:col-resize!important;user-select:none!important}
 #energiaw #energiaOrdenes .lvh>div,
 #energiaw #energiaOrdenes .lvr>div{width:auto!important;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
 #energiaw #energiaOrdenes .lvr.energia-ord-vacio{display:block}
@@ -9133,12 +9140,14 @@ function wireGridSort(box, gridId, rerender, def){
   }
   box.addEventListener('pointerdown',function(e){
     if(e.button!==0||e.target.closest('.lv-resizer')) return;
+    if(box._lvResizeT&&Date.now()-box._lvResizeT<700) return;
     var hc=e.target.closest('.lvhc[data-sort]'); if(!hc||!box.contains(hc)) return;
     ya={k:hc.getAttribute('data-sort'),t:Date.now()};
     ordenar(hc);
   }, true);
   box.addEventListener('click',function(e){
     if(e.target.closest('.lv-resizer')) return;
+    if(box._lvResizeT&&Date.now()-box._lvResizeT<700) return;
     var hc=e.target.closest('.lvhc[data-sort]');
     if(!hc||!box.contains(hc)) return;
     e.preventDefault(); e.stopPropagation();
@@ -13128,6 +13137,99 @@ function energiaDesdeLocal(){
   }catch(e){}
   return '';
 }
+
+/* Últimas órdenes: instante real para ordenar Pedida (ms), nunca solo la cadena HH:MM. */
+function energiaOrdenInstante(o){
+  if(!o) return null;
+  if(o.creado!=null&&isFinite(+o.creado)&&+o.creado>0) return +o.creado;
+  if(o.t!=null&&isFinite(+o.t)&&+o.t>0) return +o.t;
+  var h=String(o.hora||'');
+  var iso=Date.parse(h);
+  if(isFinite(iso)&&/\d{4}-\d{2}-\d{2}/.test(h)) return iso;
+  var hm=/^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(h);
+  if(hm) return ((+hm[1])*3600+(+hm[2])*60+(hm[3]?+hm[3]:0))*1000;
+  return null;
+}
+var ENERGIA_ORD_COLS_KEY='win95-energia-ordenes-cols';
+var ENERGIA_ORD_MIN=[46,56,64,48,56,48];
+function energiaOrdenesColsLeer(){
+  try{
+    var a=JSON.parse(localStorage.getItem(ENERGIA_ORD_COLS_KEY)||'null');
+    if(Array.isArray(a)&&a.length===6&&a.every(function(n){ return typeof n==='number'&&isFinite(n)&&n>0; })) return a;
+  }catch(e){}
+  return null;
+}
+function energiaOrdenesColsGuardar(a){
+  try{ localStorage.setItem(ENERGIA_ORD_COLS_KEY, JSON.stringify(a.map(function(n){ return Math.round(n); }))); }catch(e){}
+}
+function energiaOrdenesAplicarAnchos(ob, anchos){
+  ob=ob||qs('#energiaOrdenes'); if(!ob) return;
+  var a=anchos||energiaOrdenesColsLeer();
+  if(!a){
+    ob.classList.remove('eo-anchos');
+    for(var i=0;i<6;i++) ob.style.removeProperty('--eo-c'+i);
+    ob.style.removeProperty('--eo-min');
+    return;
+  }
+  ob.classList.add('eo-anchos');
+  var suma=0;
+  for(var j=0;j<6;j++){
+    var w=Math.max(ENERGIA_ORD_MIN[j]||48, Math.round(a[j]));
+    ob.style.setProperty('--eo-c'+j, w+'px');
+    suma+=w;
+  }
+  ob.style.setProperty('--eo-min', suma+'px');
+}
+function wireEnergiaOrdenesCols(){
+  var ob=qs('#energiaOrdenes');
+  if(!ob||ob.getAttribute('data-col-resize')==='1') return;
+  ob.setAttribute('data-col-resize','1');
+  energiaOrdenesAplicarAnchos(ob);
+  ob.addEventListener('pointerdown',function(e){
+    var grip=e.target.closest&&e.target.closest('.lv-resizer');
+    if(!grip||!ob.contains(grip)||e.button!==0) return;
+    e.preventDefault(); e.stopPropagation();
+    var col=+grip.getAttribute('data-col');
+    if(!(col>=0&&col<6)) return;
+    var heads=qsa('.lvh .lvhc', ob);
+    if(heads.length<6) return;
+    var scale=1;
+    if(heads[col]&&heads[col].offsetWidth){
+      var ratio=heads[col].getBoundingClientRect().width/heads[col].offsetWidth;
+      if(ratio>0.05) scale=ratio;
+    }
+    var actual=heads.map(function(h){ return h.offsetWidth; });
+    var pid=e.pointerId, sx=e.clientX, moved=false, ultimo=actual.slice();
+    ob.classList.add('eo-redim');
+    try{ grip.setPointerCapture(pid); }catch(err){}
+    function move(ev){
+      if(ev.pointerId!==pid) return;
+      ev.preventDefault();
+      var dx=(ev.clientX-sx)/scale;
+      if(Math.abs(ev.clientX-sx)>3) moved=true;
+      var next=actual.slice();
+      next[col]=Math.max(ENERGIA_ORD_MIN[col]||48, Math.round(actual[col]+dx));
+      ultimo=next;
+      energiaOrdenesAplicarAnchos(ob, next);
+    }
+    function up(ev){
+      if(ev.pointerId!==pid) return;
+      try{ grip.releasePointerCapture(pid); }catch(err){}
+      document.removeEventListener('pointermove',move,true);
+      document.removeEventListener('pointerup',up,true);
+      document.removeEventListener('pointercancel',up,true);
+      ob.classList.remove('eo-redim');
+      if(moved){
+        ob._lvResizeT=Date.now();
+        energiaOrdenesColsGuardar(ultimo);
+        energiaOrdenesAplicarAnchos(ob, ultimo);
+      }
+    }
+    document.addEventListener('pointermove',move,true);
+    document.addEventListener('pointerup',up,true);
+    document.addEventListener('pointercancel',up,true);
+  }, true);
+}
 function verAgEnergiaOrdenar(){ verAgEnergiaPintar(ENERGIA.datos); }
 function energiaEstadoEs(e){ return e==='encendido'?'encendido':(e==='apagado'?'apagado':(e==='en-linea'?'en línea':(e==='fuera'?'fuera de línea':'sin datos'))); }
 function energiaSeleccion(){ return ENERGIA_PCS.filter(function(id){ return !!ENERGIA.sel[id]; }); }
@@ -13262,22 +13364,25 @@ function verAgEnergiaPintar(d){
   box.innerHTML=grp('admiranext','AdmiraNeXT',ENERGIA_PCS)+grp('mbp','MBP',ENERGIA_MBP)+grp('lab','AdmiraNeXT Lab',ENERGIA_LAB);
   ENERGIA.filas=energiaTodosIds();
   if(ob){
-    var oc=[['Pedida',60],['Acción',70],['Equipos',120],['Modo',80],['Estado',80],['Quién',100]];
-    var ords=gridAplicar((d.ordenes||[]).slice(),'energia-ordenes',null,function(o,k){
-      return k==='Pedida'?o.hora:k==='Acción'?o.accion:k==='Equipos'?(o.pcs||[]).join(', '):k==='Modo'?energiaEtiquetaModo(o):k==='Estado'?o.estado:k==='Quién'?o.quien:'';
-    });
-    ob.innerHTML=lvHeader(oc,{gridId:'energia-ordenes'})+(ords.length?ords.map(function(o,i){
+    var oc=[['Pedida',64],['Acción',116],['Equipos',112],['Modo',74],['Estado',200],['Quién',76]];
+    var ordDef={key:'Pedida',dir:-1};
+    var ords=gridAplicar((d.ordenes||[]).slice(),'energia-ordenes-v2',ordDef,function(o,k){
+      return k==='Pedida'?energiaOrdenInstante(o):k==='Acción'?o.accion:k==='Equipos'?energiaResumenPcs(o.pcs||[]).texto:k==='Modo'?energiaEtiquetaModo(o):k==='Estado'?(String(o.estado||'')+(o.detalle?' · '+o.detalle:'')):k==='Quién'?o.quien:'';
+    },function(a,b){ var ta=energiaOrdenInstante(a), tb=energiaOrdenInstante(b); return (tb==null?0:tb)-(ta==null?0:ta); });
+    ob.innerHTML=lvHeader(oc,{gridId:'energia-ordenes-v2',resize:true,sortDef:ordDef})+(ords.length?ords.map(function(o,i){
       var eq=energiaResumenPcs(o.pcs||[]), modo=o.simulado?'simulación':'REAL', est=esc(o.estado)+(o.detalle?' · '+esc(o.detalle):'');
       return lvRow(i,oc,[
-        esc(o.hora||''),
-        esc(o.accion),
+        '<span title="'+esc(o.hora||'')+'">'+esc(o.hora||'')+'</span>',
+        '<span title="'+esc(o.accion||'')+'">'+esc(o.accion)+'</span>',
         '<span title="'+esc(eq.titulo)+'">'+esc(eq.texto)+'</span>',
         o.simulado?'<span title="simulación · no toca equipos">simulación</span>':'<b title="REAL">REAL</b>',
         '<span title="'+est+'">'+est+'</span>',
         '<span title="'+esc(o.quien||'')+'">'+esc(o.quien||'')+'</span>'
       ],false);
     }).join(''):'<div class="lvr energia-ord-vacio"><div>Sin órdenes todavía.</div></div>');
-    wireGridSort(ob,'energia-ordenes',verAgEnergiaOrdenar,null);
+    wireGridSort(ob,'energia-ordenes-v2',verAgEnergiaOrdenar,ordDef);
+    energiaOrdenesAplicarAnchos(ob);
+    wireEnergiaOrdenesCols();
   }
   energiaPintarSel();
   energiaPrevPintar();

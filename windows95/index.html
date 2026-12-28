@@ -1784,6 +1784,18 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-el{position:absolute;box-sizing:border-box;background:#3a6ea5;border:2px solid #c0c0c0;color:#fff;cursor:move;touch-action:none;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;user-select:none}
 #xpw .xo-el.pri{border-color:#fff;box-shadow:inset 0 3px 0 #fff}
 #xpw .xo-el.sel{outline:2px dashed #ffff00;outline-offset:1px}
+#xpw .xo-multisel{margin-left:6px;font-weight:bold}
+#xpw .xo-tiradores{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+#xpw .xo-tiradores polygon{fill:none;stroke:#ff4040;stroke-width:1.5;stroke-dasharray:4 2}
+#xpw .xo-tirador{fill:#fff;stroke:#000;stroke-width:1;pointer-events:all;cursor:move}
+#xpw .xo-el.xo-quad{overflow:hidden}
+#xpw .xo-previo{position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.55)}
+#xpw .xo-previo img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#xpw .xo-previo-txt{font:9px/11px Tahoma,sans-serif;color:#fff;text-align:center;padding:1px 2px;text-shadow:0 0 2px #000;font-style:normal}
+#xpw .xo-previo-pie{position:absolute;left:1px;bottom:0;font:8px/9px Tahoma,sans-serif;color:#fff;font-style:normal;text-shadow:0 0 2px #000}
+#xpw .xo-el.xo-con-previo .xo-pl{background:transparent!important}
+#xpw .xo-el.xo-con-previo>.xo-num,#xpw .xo-el.xo-con-previo>.xo-nom{position:relative;z-index:2}
+#xpw .xo-el.sel{box-shadow:0 0 0 2px #ffff00}
 #xpw .xo-el.desc{background:repeating-linear-gradient(45deg,#3a6ea5 0 6px,#2f5c8a 6px 12px);border-style:dashed}
 #xpw .xo-el:focus-visible{outline:2px dotted #fff}
 #xpw .xo-num{font:bold 16px/18px Tahoma,Arial,sans-serif}
@@ -14721,6 +14733,16 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
   protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
   abrirEnergia:function(){ openEnergia(); return true; },
   pedirApagado:function(pc){
+    var lista=(Array.isArray(pc)?pc:[pc]).filter(function(x){ return /^admiranext0[1-5]$/.test(x||''); });
+    if(ENERGIA.pedido||!lista.length) return false;
+    pc=lista[0];
+    if(lista.length>1){
+      openEnergia();
+      ENERGIA.open.admiranext=true;
+      energiaPrevElegir(pc);
+      energiaPedir('apagar',lista);
+      return true;
+    }
     if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
     openEnergia();
     ENERGIA.open.admiranext=true;
@@ -14729,6 +14751,16 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
     return true;
   },
   pedirApagadoMonitor:function(pc){
+    var lista=(Array.isArray(pc)?pc:[pc]).filter(function(x){ return /^admiranext0[1-5]$/.test(x||''); });
+    if(ENERGIA.pedido||!lista.length) return false;
+    pc=lista[0];
+    if(lista.length>1){
+      openEnergia();
+      ENERGIA.open.admiranext=true;
+      energiaPrevElegir(pc);
+      energiaPedir('apagar_monitor',lista);
+      return true;
+    }
     if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
     openEnergia();
     ENERGIA.open.admiranext=true;
@@ -14737,6 +14769,16 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
     return true;
   },
   pedirKiosko:function(pc){
+    var lista=(Array.isArray(pc)?pc:[pc]).filter(function(x){ return /^admiranext0[1-5]$/.test(x||''); });
+    if(ENERGIA.pedido||!lista.length) return false;
+    pc=lista[0];
+    if(lista.length>1){
+      openEnergia();
+      ENERGIA.open.admiranext=true;
+      energiaPrevElegir(pc);
+      energiaPedir('kiosko',lista);
+      return true;
+    }
     if(ENERGIA.pedido||!/^admiranext0[1-5]$/.test(pc||'')) return false;
     openEnergia();
     ENERGIA.open.admiranext=true;
@@ -23441,9 +23483,9 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-plantilla1';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-previo1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-plantilla1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-previo1';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

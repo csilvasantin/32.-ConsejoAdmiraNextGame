@@ -18,11 +18,12 @@ import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-plantilla1";
-import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-plantilla1";
-import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-plantilla1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
+import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-previo1";
+import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-previo1";
+import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-previo1";
 
-const S = { orden:"numero",dir:1,disp: {}, sel: null, gem: null, cargando: null, pop: false, aviso: "" };
+const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
 const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";
@@ -111,7 +112,7 @@ function observar(cuerpo, ctx, d) {
   },1000);
   v.relojEspejo.unref?.();
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
-  if (esPlaneta(ctx)) arrancarPlaneta(v, () => { if (vista === v && cuerpo.isConnected) { pintarPlaneta(cuerpo, disposicion(v.ctx), v); } });
+  if (esPlaneta(ctx)) arrancarPlaneta(v, () => { if (vista === v && cuerpo.isConnected) { pintarPlaneta(cuerpo, disposicion(v.ctx), v); pintarPrevio(cuerpo, v.ctx); } });
   else { consultar(vista); secundarios(v); }
 }
 
@@ -417,6 +418,37 @@ function guardar(ctx, d) {
 }
 
 
+function pintarSeleccionMultiple(cuerpo) {
+  const n = seleccionadas().length;
+  let b = cuerpo.querySelector(".xo-multisel");
+  const bloque = cuerpo.querySelector(".xo-seleccion");
+  if (!bloque) return;
+  if (!b) { b = document.createElement("span"); b.className = "xo-multisel"; bloque.append(b); }
+  b.hidden = n < 2;
+  b.textContent = n >= 2 ? n + " pantallas seleccionadas" : "";
+}
+
+function pintarPrevio(cuerpo, ctx) {
+  const d = disposicion(ctx);
+  if (esPlaneta(ctx)) pintarPrevioPlaneta(cuerpo, d, vista, !!S.previo);
+  else pintarPrevioOtros(cuerpo, !!S.previo);
+}
+
+/** Pantallas seleccionadas (Ctrl/Cmd suma selecciones). S.sel es la activa; S.multi la lista completa. */
+function seleccionadas() {
+  const l = Array.isArray(S.multi) ? S.multi : (S.sel ? [S.sel] : []);
+  return S.sel && !l.includes(S.sel) ? [S.sel, ...l] : l;
+}
+function estaSeleccionada(id) { return seleccionadas().includes(id); }
+function alternarSeleccion(id) {
+  const l = seleccionadas();
+  const n = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+  S.multi = n;
+  if (n.includes(id)) { S.sel = id; S.selVacia = false; }
+  else { S.sel = n[n.length - 1] || null; S.selVacia = !n.length; }
+}
+function soloSeleccion(id) { S.multi = id ? [id] : []; S.selVacia = !id; }
+
 /** Menú contextual (clic derecho) de una máquina de Planeta: solo acciones que ya existen en Win95. */
 function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
   const gemelos = S.gem?.gemelos || [];
@@ -428,7 +460,17 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
     el.setAttribute("aria-haspopup", "menu");
     const abrir = (ev) => {
       ev.preventDefault(); ev.stopPropagation();
-      seleccionar(e.id);
+      if (!estaSeleccionada(e.id) || seleccionadas().length < 2) { soloSeleccion(e.id); seleccionar(e.id); }
+      else seleccionar(e.id, true);
+      const grupo = seleccionadas().length > 1 ? seleccionadas() : [e.id];
+      const equipos = [];
+      for (const gid of grupo) {
+        const gm = D.maquinaPlaneta(d.elementos.find((x) => x.id === gid));
+        if (gm && /^admiranext0[1-5]$/.test(gm.id) && !equipos.includes(gm.id)) equipos.push(gm.id);
+      }
+      const lote = grupo.length > 1 && equipos.length > 0;
+      const nombresEq = equipos.map((x) => "AdmiraNeXT" + x.slice(-2));
+      const alcance = lote ? grupo.length + " pantallas · " + equipos.length + (equipos.length === 1 ? " equipo" : " equipos") + " (" + nombresEq.join(", ") + ")" : "";
       document.querySelectorAll(".xo-cmenu-planeta").forEach((x) => x.remove());
       const items = [];
       const urlGemelo = enlaceGemelo(gemelos, m.id);
@@ -436,9 +478,12 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
       if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
         items.push({ texto: "Encender " + m.nombre + " con PIN…", hacer: () => ctx.pedirEncendido(m.id) });
       if (/^admiranext0[1-5]$/.test(m.id)) {
-        items.push({ texto: "Lanzar Admira.tv en " + m.nombre + "…", accion: "kiosko", hacer: () => ctx.pedirKiosko ? ctx.pedirKiosko(m.id) : null });
-        items.push({ texto: "Apagar monitor de " + m.nombre + "…", accion: "monitor", hacer: () => ctx.pedirApagadoMonitor ? ctx.pedirApagadoMonitor(m.id) : null });
-        items.push({ texto: "Apagado total de " + m.nombre + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(m.id) : null });
+        const objetivo = lote ? equipos.slice() : m.id;
+        const donde = lote ? alcance : m.nombre;
+        if (lote) items.push({ texto: alcance, accion: "alcance", cabecera: true });
+        items.push({ texto: "Lanzar Admira.tv en " + donde + "…", accion: "kiosko", hacer: () => ctx.pedirKiosko ? ctx.pedirKiosko(objetivo) : null });
+        items.push({ texto: "Apagar monitor de " + donde + "…", accion: "monitor", hacer: () => ctx.pedirApagadoMonitor ? ctx.pedirApagadoMonitor(objetivo) : null });
+        items.push({ texto: "Apagado total de " + donde + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(objetivo) : null });
       }
       items.push({ texto: "Energía y modos de AdmiraNeXT01–05…", hacer: () => ctx.abrirEnergia ? ctx.abrirEnergia() : null });
       const host = cuerpo.closest?.("#stage") || document.body;
@@ -455,6 +500,7 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "mi2"; b.setAttribute("role", "menuitem");
         b.textContent = it.texto;
+        if (it.cabecera) { b.disabled = true; b.classList.add("dis", "xo-cmenu-alcance"); }
         if (it.accion) b.dataset.xoAccion = it.accion;
         if (it.accion === "apagar" && typeof ctx.pedirApagado !== "function") { b.disabled = true; b.classList.add("dis"); }
         if (it.accion === "monitor" && typeof ctx.pedirApagadoMonitor !== "function") { b.disabled = true; b.classList.add("dis"); }
@@ -495,7 +541,8 @@ export function pintar(cuerpo, ctx) {
       if (cuerpo.isConnected && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) pintar(cuerpo, ctx);
     });
   }
-  if (!d.elementos.some((e) => e.id === S.sel)) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
+  if (!d.elementos.some((e) => e.id === S.sel) && !S.selVacia) S.sel = (d.elementos.find((e) => e.principal) || d.elementos[0] || {}).id || null;
+  if (Array.isArray(S.multi)) S.multi = S.multi.filter((id) => d.elementos.some((e) => e.id === id));
   const num = D.numerar(d.elementos,d.automatico);
   let selEl = d.elementos.find((e) => e.id === S.sel);
   const modo=vista?.modo;
@@ -504,7 +551,7 @@ export function pintar(cuerpo, ctx) {
   const planeta = esPlaneta(ctx);
   cuerpo.classList?.toggle("xo-planeta-vista", planeta);
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
-  const filas=d.elementos.map(e=>'<tr class="xo-fila'+(e.id===S.sel?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+(e.id===S.sel)+'">'+
+  const filas=d.elementos.map(e=>'<tr class="xo-fila'+(estaSeleccionada(e.id)?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+estaSeleccionada(e.id)+'">'+
     columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
     '<td>'+botonCerrar(e)+'</td></tr>').join("");
   const vieja=cuerpo.querySelector(".xo-lista");
@@ -559,6 +606,7 @@ export function pintar(cuerpo, ctx) {
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
       '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
       PL.barraPlantilla(null, !!S.plantillaAbierta) +
+      '<button type="button" class="btn xo-modo" data-xo="previo" aria-pressed="' + !!S.previo + '" title="Mostrar dentro de cada monitor lo que se está reproduciendo, según las fuentes reales">Previo</button>' +
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
     "</div>" +
     (S.plantillaAbierta ? PL.panelPlantilla(PL.leerPlantilla(ctx.storage, ctx.activo.id), S.plantillaAviso) : "") +
@@ -620,6 +668,15 @@ export function pintar(cuerpo, ctx) {
     if(vista.modo && vista.fuente!=="iot") distribuir(vista);
   } else actualizarHoja(cuerpo,d,null);
   if (esPlaneta(ctx)) pintarPlaneta(cuerpo, d, vista);
+  pintarSeleccionMultiple(cuerpo);
+  pintarPrevio(cuerpo, ctx);
+  {
+    const areaE = cuerpo.querySelector(".xo-area");
+    if (areaE) {
+      esquinasCtx = { ctx, cuerpo, esc: () => escalaArea(disposicion(ctx), areaE.clientWidth || 300, areaE.clientHeight || 140, ctx) };
+      pintarTiradores(areaE, disposicion(ctx), esquinasCtx.esc());
+    }
+  }
   if(vista && modo && vista.fuente==="iot"){
     const v=vista;
     const ir=cuerpo.querySelector('[data-xo="pieza"]');
@@ -721,6 +778,25 @@ export function pintar(cuerpo, ctx) {
     pintar(cuerpo, ctx);
     cuerpo.querySelector('[data-xo="plantilla"]')?.focus({ preventScroll: true });
   });
+  cuerpo.querySelector('[data-xo="previo"]')?.addEventListener("click", () => {
+    S.previo = !S.previo;
+    if (vista?.planeta) vista.planeta.previoActivo = S.previo;
+    if (S.previo && vista?.planeta) refrescarPlaneta(vista);
+    pintar(cuerpo, ctx);
+    if (S.previo && vista?.planeta) pintarPrevio(cuerpo, ctx);
+    cuerpo.querySelector('[data-xo="previo"]')?.focus({ preventScroll: true });
+  });
+  const areaFondo = cuerpo.querySelector(".xo-area");
+  if (areaFondo && !areaFondo._xoFondoSel) {
+    areaFondo._xoFondoSel = true;
+    areaFondo.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || ev.ctrlKey || ev.metaKey) return;
+      if (ev.target.closest(".xo-el")) return;
+      S.multi = []; S.sel = null; S.selVacia = true;
+      for (const el of cuerpo.querySelectorAll(".xo-el,.xo-fila")) { el.classList.remove("sel"); if (el.matches(".xo-fila")) el.setAttribute("aria-selected", "false"); }
+      pintarSeleccionMultiple(cuerpo);
+    });
+  }
   cuerpo.querySelector('[data-xo="plantilla-subir"]')?.addEventListener("click", () => cuerpo.querySelector('[data-xo="plantilla-archivo"]').click());
   cuerpo.querySelector('[data-xo="plantilla-archivo"]')?.addEventListener("change", (ev) => { const f = ev.target.files?.[0]; if (f) recibirFoto(f); });
   cuerpo.querySelector('[data-xo="plantilla-visible"]')?.addEventListener("click", () => {
@@ -753,7 +829,9 @@ export function pintar(cuerpo, ctx) {
   for (const [k, f] of [["menos", 0.9], ["mas", 1.1]]) {
     cuerpo.querySelector('.xo-plantilla [data-xo="' + k + '"]')?.addEventListener("click", () => {
       if (!S.sel) return;
-      guardar(ctx, PL.redimensionar(disposicion(ctx), S.sel, f));
+      let nd = disposicion(ctx);
+      for (const sid of seleccionadas()) nd = PL.redimensionar(nd, sid, f);
+      guardar(ctx, nd);
       pintar(cuerpo, ctx);
     });
   }
@@ -968,12 +1046,15 @@ export function pintar(cuerpo, ctx) {
     cuerpo.querySelectorAll(".xo-edit input").forEach((i) => i.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") cuerpo.querySelector('[data-xo="res"]').click(); }));
   }
   // Conservar las celdas y las superficies LIVE entre el primer clic y el doble clic.
-  function seleccionar(id) {
-    if(selEl?.id===id) return;
+  function seleccionar(id, conservar) {
+    if (!conservar && !(Array.isArray(S.multi) && S.multi.length > 1 && S.multi.includes(id) && S.sel === id)) soloSeleccion(id);
+    if (conservar) { /* mantiene la selección múltiple */ }
+    pintarSeleccionMultiple(cuerpo);
+    if(selEl?.id===id) { refrescarMarcas(); return; }
     selEl=d.elementos.find(x=>x.id===id);
     S.sel=id;
     for(const el of cuerpo.querySelectorAll(".xo-el,.xo-fila")) {
-      const activa=el.dataset.el===id;
+      const activa=estaSeleccionada(el.dataset.el);
       el.classList.toggle("sel",activa);
       if(el.matches(".xo-fila")) el.setAttribute("aria-selected",String(activa));
     }
@@ -982,11 +1063,20 @@ export function pintar(cuerpo, ctx) {
     bloque.innerHTML=controlesSeleccion();
     if(descarga) bloque.querySelector('[data-xo="descargar"]')?.replaceWith(descarga);
     enlazarControles();
+    pintarSeleccionMultiple(cuerpo);
     if(vista) mostrarEstado(cuerpo,d);
     if (esPlaneta(ctx)) {
       const ds = cuerpo.querySelector('[data-xo="destino"]');
       if (ds) ds.value = d.elementos.some((x) => x.id === id && D.maquinaPlaneta(x)) ? id : "";
     }
+  }
+  function refrescarMarcas() {
+    for (const el of cuerpo.querySelectorAll(".xo-el,.xo-fila")) {
+      const activa = estaSeleccionada(el.dataset.el);
+      el.classList.toggle("sel", activa);
+      if (el.matches(".xo-fila")) el.setAttribute("aria-selected", String(activa));
+    }
+    pintarSeleccionMultiple(cuerpo);
   }
   enlazarControles();
   // El editor de resolución añade una línea al seleccionar el primer móvil.
@@ -994,9 +1084,12 @@ export function pintar(cuerpo, ctx) {
   let esperaSeleccion;
   cuerpo.querySelectorAll(".xo-fila").forEach(tr=>tr.onclick=ev=>{
     clearTimeout(esperaSeleccion);
+    const suma = ev.ctrlKey || ev.metaKey;
+    if (suma) { alternarSeleccion(tr.dataset.el); if (S.sel) seleccionar(S.sel, true); else { selEl = null; refrescarMarcas(); } return; }
+    soloSeleccion(tr.dataset.el);
     if(ev.detail===0) seleccionar(tr.dataset.el);
     else if(ev.detail===1) esperaSeleccion=setTimeout(()=>{
-      if(tr.isConnected) seleccionar(tr.dataset.el);
+      if(tr.isConnected) { soloSeleccion(tr.dataset.el); seleccionar(tr.dataset.el); }
     },520);
   });
 
@@ -1196,11 +1289,12 @@ function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
   ponerFondoPlantilla(area, ctx, esc0);
   for (const e of d.elementos) {
     const r = document.createElement("div");
-    r.className = "xo-el" + (e.principal ? " pri" : "") + (e.id === S.sel ? " sel" : "") + (D.huella(e).desconocido ? " desc" : "");
+    r.className = "xo-el" + (e.principal ? " pri" : "") + (estaSeleccionada(e.id) ? " sel" : "") + (D.huella(e).desconocido ? " desc" : "");
     r.setAttribute("data-el", e.id);
     r.setAttribute("role", "button"); r.tabIndex = 0;
     r.setAttribute("aria-label", num[e.id] + " · " + e.nombre + " · " + (e.estadoFold ? panelTxt(e) + " · " : "") + resTxt(e));
     colocar(r,e,esc0);
+    aplicarEsquinas(r,e,esc0);
     r.innerHTML = '<b class="xo-num">' + num[e.id] + "</b>" + '<span class="xo-nom">' + esc(e.nombre) + "</span>" + indicador(e)+botonCerrar(e);
     area.appendChild(r);
     // el nombre solo se enseña si cabe entero (nada de «…» ni palabras partidas); si no, solo el número
@@ -1238,6 +1332,7 @@ function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
       const e=d.elementos.find(x=>x.id===r.dataset.el);
       if(!e)continue;
       colocar(r,e,esc0);
+    aplicarEsquinas(r,e,esc0);
       r.querySelector(".xo-num").textContent=numeros[e.id];
       if(e.gemelo){
         const s=vista?.datos?.[D.canal(e.gemelo)];
@@ -1253,6 +1348,90 @@ function pintarArea(area, leerPlano, num, ctx, cuerpo, seleccionar) {
   };
 }
 
+/** Ajuste fino de esquinas: homografía matrix3d sobre la máscara (y su Previo dentro). */
+function aplicarEsquinas(r, e, esc) {
+  const t = EQ.transformacionEsquinas(e, esc, EQ.tieneEsquinas(e) ? { left: parseFloat(r.style.left) || 0, top: parseFloat(r.style.top) || 0, w: parseFloat(r.style.width) || 1, h: parseFloat(r.style.height) || 1 } : null);
+  r.style.transformOrigin = "0 0";
+  r.style.transform = t || "";
+  r.classList?.toggle("xo-quad", !!t);
+}
+let esquinasCtx = null;
+function pintarTiradores(area, d, esc) {
+  if (typeof document.createElementNS !== "function") return;
+  area.querySelector(".xo-tiradores")?.remove();
+  const fotoVisible = !!area.querySelector(".xo-plantilla-fondo") || area.classList.contains("xo-con-plantilla");
+  if ((!S.plantillaAbierta && !fotoVisible) || !S.sel || S.selVacia) return;
+  const e = d.elementos.find((x) => x.id === S.sel);
+  if (!e) return;
+  const c = EQ.esquinasDe(e);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "xo-tiradores");
+  const pts = c.map((p) => (esc.ox + p[0] * esc.k) + "," + (esc.oy + p[1] * esc.k));
+  const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+  poly.setAttribute("points", pts.join(" "));
+  svg.append(poly);
+  c.forEach((p, i) => {
+    const h = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const cx = esc.ox + p[0] * esc.k, cy = esc.oy + p[1] * esc.k;
+    h.setAttribute("x", cx - 4); h.setAttribute("y", cy - 4); h.setAttribute("width", 8); h.setAttribute("height", 8);
+    h.setAttribute("class", "xo-tirador");
+    h.setAttribute("data-esquina", EQ.ESQUINAS[i]);
+    h.setAttribute("data-el", e.id);
+    const ti = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    ti.textContent = "Esquina " + EQ.ESQUINAS[i].toUpperCase() + " de " + e.nombre;
+    h.append(ti);
+    svg.append(h);
+    arrastrarEsquina(h, e.id, i, area);
+  });
+  area.append(svg);
+}
+function arrastrarEsquina(h, id, indice, area) {
+  let act = null;
+  h.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || !esquinasCtx) return;
+    ev.preventDefault(); ev.stopPropagation();
+    act = { id: ev.pointerId };
+    try { h.setPointerCapture(ev.pointerId); } catch {}
+  });
+  const punto = (ev) => {
+    const a = area.getBoundingClientRect(), k = a.width / area.offsetWidth || 1;
+    const esc = esquinasCtx.esc();
+    return { x: ((ev.clientX - a.left) / k - esc.ox) / esc.k, y: ((ev.clientY - a.top) / k - esc.oy) / esc.k };
+  };
+  h.addEventListener("pointermove", (ev) => {
+    if (!act || ev.pointerId !== act.id) return;
+    ev.stopPropagation();
+    const q = punto(ev);
+    act.ultimo = q;
+    const d = disposicion(esquinasCtx.ctx);
+    const e = d.elementos.find((x) => x.id === id);
+    if (!e) return;
+    const n = EQ.fijarEsquina(e, indice, q.x, q.y);
+    const r = area.querySelector('.xo-el[data-el="' + id + '"]');
+    const esc = esquinasCtx.esc();
+    if (r) { colocar(r, n, esc); aplicarEsquinas(r, n, esc); }
+    const svg = area.querySelector(".xo-tiradores");
+    if (svg) {
+      const c = EQ.esquinasDe(n);
+      const poly = svg.querySelector("polygon");
+      if (poly) poly.setAttribute("points", c.map((pt) => (esc.ox + pt[0] * esc.k) + "," + (esc.oy + pt[1] * esc.k)).join(" "));
+      svg.querySelectorAll(".xo-tirador").forEach((hh, i) => {
+        const cx = esc.ox + c[i][0] * esc.k, cy = esc.oy + c[i][1] * esc.k;
+        hh.setAttribute("x", cx - 4); hh.setAttribute("y", cy - 4);
+      });
+    }
+  });
+  const fin = (ev) => {
+    if (!act || ev.pointerId !== act.id) return;
+    const q = act.ultimo; act = null;
+    if (!q || ev.type !== "pointerup") { pintar(esquinasCtx.cuerpo, esquinasCtx.ctx); return; }
+    const d = disposicion(esquinasCtx.ctx);
+    guardar(esquinasCtx.ctx, { ...d, elementos: d.elementos.map((x) => x.id === id ? EQ.fijarEsquina(x, indice, q.x, q.y) : x) });
+    pintar(esquinasCtx.cuerpo, esquinasCtx.ctx);
+  };
+  h.addEventListener("pointerup", fin);
+  h.addEventListener("pointercancel", fin);
+}
 function colocar(r,e,esc){
   r.setAttribute("data-rot",vista?.modo?"0":String(e.rot));
   const t=D.huella(e);
@@ -1292,7 +1471,10 @@ function arrastre(r,id,esc0,ctx,cuerpo,seleccionar,area,leerPlano) {
     ev.preventDefault();ev.stopPropagation();
     const a=area.getBoundingClientRect(), k=a.width/area.offsetWidth||1;
     const captura=ficha?mini:ev.target.closest(".xo-nom")||r;
-    ini={px:ev.clientX,py:ev.clientY,k,mov:false,id:ev.pointerId,captura,ficha,slot:-1};
+    ini={px:ev.clientX,py:ev.clientY,k,mov:false,id:ev.pointerId,captura,ficha,slot:-1,suma:ev.ctrlKey||ev.metaKey};
+    ini.grupo = !ini.suma && !ficha && seleccionadas().length > 1 && estaSeleccionada(id)
+      ? seleccionadas().map((gid) => { const ge = d.elementos.find((x) => x.id === gid); const gr = area.querySelector('.xo-el[data-el="' + gid + '"]'); return ge && gr ? { id: gid, x: ge.x, y: ge.y, r: gr } : null; }).filter(Boolean)
+      : null;
     if(vista)vista.arrastrando=true;
     area.classList.add("xo-arrastrando");
     try{captura.setPointerCapture(ev.pointerId);}catch{}
@@ -1301,6 +1483,13 @@ function arrastre(r,id,esc0,ctx,cuerpo,seleccionar,area,leerPlano) {
     if(!ini||ini.id!==ev.pointerId)return;
     const dx=(ev.clientX-ini.px)/ini.k,dy=(ev.clientY-ini.py)/ini.k;
     if(!ini.mov&&Math.abs(dx)+Math.abs(dy)<4)return;
+    if(ini.grupo&&ini.grupo.length>1){
+      ini.mov=true;
+      const ddx=dx/esc0.k, ddy=dy/esc0.k;
+      ini.delta={x:ddx,y:ddy};
+      for(const g of ini.grupo){ colocar(g.r,{...d.elementos.find((x)=>x.id===g.id),x:g.x+ddx,y:g.y+ddy},esc0); g.r.classList.add("xo-en-mano"); }
+      return;
+    }
     if(ini.ficha&&!ini.mov&&!esDentro(ev))return;
     ini.mov=true;
     const a=area.getBoundingClientRect(),t=D.huella(e);
@@ -1327,8 +1516,24 @@ function arrastre(r,id,esc0,ctx,cuerpo,seleccionar,area,leerPlano) {
     area.classList.remove("xo-arrastrando");
     if(vista)vista.arrastrando=false;
     const soltar=ev.type==="pointerup";
+    if(i.grupo&&i.grupo.length>1&&i.mov){
+      for(const g of i.grupo) g.r.classList.remove("xo-en-mano");
+      if(soltar&&i.delta){
+        const base=disposicion(ctx);
+        const ids=new Set(i.grupo.map((g)=>g.id));
+        const prueba=base.elementos.map((x)=>ids.has(x.id)?EQ.trasladarEsquinas({...x,x:Math.round(x.x+i.delta.x),y:Math.round(x.y+i.delta.y)},Math.round(x.x+i.delta.x)-x.x,Math.round(x.y+i.delta.y)-x.y):x);
+        const choca=prueba.some((a)=>ids.has(a.id)&&prueba.some((b)=>!ids.has(b.id)&&D.solapan(a,b)));
+        if(choca) S.aviso="Ahí pisaría a otro elemento. Activa Reajuste automático para abrir hueco.";
+        else { S.aviso=""; guardar(ctx,{...base,elementos:prueba}); }
+      }
+      pintar(cuerpo,ctx);
+      return;
+    }
     if(!i.mov){
-      if(soltar&&!i.ficha)seleccionar(e.id);
+      if(soltar&&!i.ficha){
+        if(i.suma){ alternarSeleccion(e.id); if(S.sel) seleccionar(S.sel,true); else pintar(cuerpo,ctx); }
+        else { soloSeleccion(e.id); seleccionar(e.id); }
+      }
       return;
     }
     if(soltar&&i.dest&&(!i.ficha||esDentro(ev))){
@@ -1336,7 +1541,11 @@ function arrastre(r,id,esc0,ctx,cuerpo,seleccionar,area,leerPlano) {
       if(d.automatico){
         S.aviso="";guardar(ctx,i.dest);
       }else{
-        const res=D.mover(disposicion(ctx),e.id,i.dest.x,i.dest.y,10/esc0.k);
+        soloSeleccion(e.id);
+        const antesM = disposicion(ctx);
+        const prevM = antesM.elementos.find((x) => x.id === e.id);
+        let res=D.mover(antesM,e.id,i.dest.x,i.dest.y,10/esc0.k);
+        if (res.ok && prevM) res = { ...res, elementos: res.elementos.map((x) => x.id === e.id ? EQ.trasladarEsquinas(x, x.x - prevM.x, x.y - prevM.y) : x) };
         S.aviso=res.ok?"":"Ahí pisaría a otro elemento. Activa Reajuste automático para abrir hueco.";
         if(res.ok){delete res.ok;guardar(ctx,res);}
       }
@@ -1363,7 +1572,10 @@ function arrastre(r,id,esc0,ctx,cuerpo,seleccionar,area,leerPlano) {
       guardar(ctx,D.insertar(d,e.id,indice+paso[0]+paso[1]));
     }else{
       const t=D.tamano(e),k=ev.shiftKey?1:0.1;
-      const res=D.mover(disposicion(ctx),e.id,e.x+paso[0]*t.w*k,e.y+paso[1]*t.h*k,0);
+      const antesK = disposicion(ctx);
+      const prevK = antesK.elementos.find((x) => x.id === e.id);
+      let res=D.mover(antesK,e.id,e.x+paso[0]*t.w*k,e.y+paso[1]*t.h*k,0);
+      if(res.ok && prevK) res = { ...res, elementos: res.elementos.map((x) => x.id === e.id ? EQ.trasladarEsquinas(x, x.x - prevK.x, x.y - prevK.y) : x) };
       if(res.ok){delete res.ok;guardar(ctx,res);}
     }
     S.sel=e.id;pintar(cuerpo,ctx);cuerpo.querySelector('.xo-el[data-el="'+e.id+'"]')?.focus();

@@ -436,6 +436,7 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
       if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
         items.push({ texto: "Encender " + m.nombre + " con PIN…", hacer: () => ctx.pedirEncendido(m.id) });
       if (/^admiranext0[1-5]$/.test(m.id)) {
+        items.push({ texto: "Lanzar Admira.tv en " + m.nombre + "…", accion: "kiosko", hacer: () => ctx.pedirKiosko ? ctx.pedirKiosko(m.id) : null });
         items.push({ texto: "Apagar monitor de " + m.nombre + "…", accion: "monitor", hacer: () => ctx.pedirApagadoMonitor ? ctx.pedirApagadoMonitor(m.id) : null });
         items.push({ texto: "Apagado total de " + m.nombre + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(m.id) : null });
       }
@@ -457,6 +458,7 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         if (it.accion) b.dataset.xoAccion = it.accion;
         if (it.accion === "apagar" && typeof ctx.pedirApagado !== "function") { b.disabled = true; b.classList.add("dis"); }
         if (it.accion === "monitor" && typeof ctx.pedirApagadoMonitor !== "function") { b.disabled = true; b.classList.add("dis"); }
+        if (it.accion === "kiosko" && typeof ctx.pedirKiosko !== "function") { b.disabled = true; b.classList.add("dis"); }
         if (it.texto.startsWith("Energía") && typeof ctx.abrirEnergia !== "function") { b.disabled = true; b.classList.add("dis"); }
         b.addEventListener("click", (ce) => { ce.preventDefault(); ce.stopPropagation(); cerrar(); it.hacer(); });
         menu.append(b);

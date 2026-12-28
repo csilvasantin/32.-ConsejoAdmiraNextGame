@@ -206,6 +206,22 @@ def modo_accion(k, modo, dry=False, aj=None):
         det += " · " + str(j["nota"])[:80]
     return {"ok": bool(j.get("ok")), "detalle": det}
 
+def monitor_off(k, dry=False):
+    """Apaga solo los monitores del PC (SC_MONITORPOWER 2) en su sesion de consola; el PC sigue encendido (Carlos, 28-12-2026)."""
+    if dry:
+        return {"ok": True, "detalle": "simulado: monitores apagados", "simulado": True}
+    if not state[k]["on"]:
+        return {"ok": False, "detalle": "PC apagado"}
+    try:
+        r = ssh(k, "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 -Modo monitor", 170)
+        line = [l for l in r.stdout.splitlines() if l.strip().startswith("{")]
+        j = json.loads(line[-1]) if line else None
+    except Exception as e:
+        return {"ok": False, "detalle": "error: %s" % type(e).__name__}
+    if j is None:
+        return {"ok": False, "detalle": ((r.stderr or r.stdout).strip()[-120:] or "sin respuesta")}
+    return {"ok": bool(j.get("ok")), "detalle": str(j.get("detalle") or "monitores apagados")[:120]}
+
 def refrescar_captura(k):
     """Captura real nueva de la pantalla de ese PC (la misma del vigia): deja capturas/NN.jpg al dia."""
     v = vigia_pc(k)
@@ -741,6 +757,11 @@ class H(BaseHTTPRequestHandler):
                 if ok and not dry: pending[k] = ("apagar", time.time())
             log(f"{ip} APAGAR {keys} dry={dry} -> {json.dumps(res)}")
             return self._send(200, json.dumps({"ok": all(r["ok"] for r in res.values()), "accion": "apagar", "pcs": res, "simulado": dry}))
+        if u.path == "/apagar-monitor":
+            with ThreadPoolExecutor(5) as ex:
+                res = dict(zip(keys, ex.map(lambda k: monitor_off(k, dry), keys)))
+            log(f"{ip} APAGAR-MONITOR {keys} dry={dry} -> {json.dumps(res)}")
+            return self._send(200, json.dumps({"ok": all(r.get("ok") for r in res.values()), "accion": "apagar_monitor", "pcs": res, "simulado": dry}))
         if u.path == "/modo":
             modo = data.get("modo")
             if modo not in MODOS:

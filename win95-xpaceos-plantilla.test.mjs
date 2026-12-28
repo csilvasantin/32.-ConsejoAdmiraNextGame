@@ -180,6 +180,7 @@ test("Chrome · botón derecho en lienzo y tabla: «Apagar monitor» y «Apagado
   let m = await menu('#xpw .xo-el[data-el="planeta-admiranext04-b"]');
   assert.ok(m.some((x) => x.a === "monitor" && x.t === "Apagar monitor de AdmiraNeXT04…"), "lienzo: Apagar monitor de 04");
   assert.ok(m.some((x) => x.a === "apagar" && x.t === "Apagado total de AdmiraNeXT04…"), "lienzo: Apagado total de 04");
+  assert.ok(m.some((x) => x.a === "kiosko" && x.t === "Lanzar Admira.tv en AdmiraNeXT04…"), "lienzo: Lanzar Admira.tv en 04");
   await page.click('.xo-cmenu-planeta button[data-xo-accion="apagar"]');
   await page.waitForTimeout(800);
   let p = await pedido();
@@ -188,15 +189,33 @@ test("Chrome · botón derecho en lienzo y tabla: «Apagar monitor» y «Apagado
   assert.equal(registro.filter((r) => r.ruta === "/api/win95/energia").length, 0, "sin PIN no se envía nada");
   await page.evaluate(() => { const b = document.querySelector("#energiaPedir"); if (b) b.style.display = "none"; const w = document.querySelector("#energiaw"); if (w) w.style.display = "none"; document.querySelector("#energiaNo")?.click(); });
 
+  const cerrar = () => page.evaluate(() => { document.querySelector("#energiaNo")?.click(); const w = document.querySelector("#energiaw"); if (w) w.style.display = "none"; });
+  const sinEnvio = () => assert.equal(registro.filter((r) => r.ruta === "/api/win95/energia" && r.cuerpo.includes("accion")).length, 0, "sin confirmar el PIN no se envía nada");
+
   m = await menu('#xpw .xo-fila[data-el="planeta-admiranext02-a"]');
+  assert.ok(m.some((x) => x.a === "kiosko" && x.t === "Lanzar Admira.tv en AdmiraNeXT02…"), "tabla: Lanzar Admira.tv en 02");
   assert.ok(m.some((x) => x.a === "monitor" && x.t === "Apagar monitor de AdmiraNeXT02…"), "tabla: Apagar monitor de 02");
   assert.ok(m.some((x) => x.a === "apagar" && x.t === "Apagado total de AdmiraNeXT02…"), "tabla: Apagado total de 02");
   await page.click('.xo-cmenu-planeta button[data-xo-accion="monitor"]');
   await page.waitForTimeout(800);
   await page.evaluate(() => { const w = document.querySelector("#energiaw"); if (w) w.style.display = "none"; });
   p = await pedido();
-  assert.match(p.estado, /Apagar monitor de AdmiraNeXT02/);
-  assert.equal(registro.filter((r) => r.ruta === "/api/win95/energia").length, 0, "Apagar monitor no apaga el equipo");
+  assert.ok(p.visible && p.pin, "Apagar monitor abre la petición con PIN de Energía");
+  assert.match(p.titulo, /Apagar solo el monitor de AdmiraNeXT02/);
+  sinEnvio();
+  await cerrar();
+
+  m = await menu('#xpw .xo-el[data-el="planeta-admiranext01-v"]');
+  assert.ok(m.some((x) => x.a === "kiosko" && x.t === "Lanzar Admira.tv en AdmiraNeXT01…"), "lienzo: Lanzar Admira.tv en 01");
+  assert.ok(m.some((x) => x.a === "monitor" && x.t === "Apagar monitor de AdmiraNeXT01…"), "lienzo: Apagar monitor de 01");
+  await page.click('.xo-cmenu-planeta button[data-xo-accion="kiosko"]');
+  await page.waitForTimeout(800);
+  await page.evaluate(() => { const w = document.querySelector("#energiaw"); if (w) w.style.display = "none"; });
+  p = await pedido();
+  assert.ok(p.visible && p.pin, "Lanzar Admira.tv abre la petición con PIN de Energía");
+  assert.match(p.titulo, /Modo kiosko en AdmiraNeXT01/, "la vertical de 01 lanza Admira.tv en AdmiraNeXT01");
+  sinEnvio();
+  await cerrar();
 
   m = await menu('#xpw .xo-fila[data-el="planeta-admiranext05-v"]');
   assert.ok(m.some((x) => x.t === "Apagado total de AdmiraNeXT05…"));

@@ -25,7 +25,7 @@ PANEL = os.environ.get("ADMIRA_PANEL_URL", "http://127.0.0.1:8787").rstrip("/")
 REAL = os.environ.get("ADMIRA_ENERGIA_REAL", "") == "1"
 PERMITIDOS = ("01", "02", "03", "04", "05")
 MODOS = ("kiosko", "trabajo", "hackeo", "desarrollo")   # t491u: kiosko (Admira.tv) / trabajo (Grok Bot + reparto); t500u: hackeo (emulador de codigo; se para volviendo a trabajo)
-ACCIONES = ("encender", "apagar") + MODOS + ("captura",)
+ACCIONES = ("encender", "apagar", "apagar_monitor") + MODOS + ("captura",)   # apagar_monitor: solo las pantallas (Carlos, 28-12-2026)
 
 
 def _leer(ruta):
@@ -132,7 +132,7 @@ def ejecutar(orden):
                 pass
         return {"tipo": "resultado", "id": orden.get("id"), "ok": bool(r.get("ok")) and all(v["ok"] for v in por_pc.values()),
                 "simulado": bool(r.get("simulado", simulado)), "pcs": por_pc}
-    st, r = panel("POST", "/" + accion, {"pcs": pcs, "dry": simulado})
+    st, r = panel("POST", "/apagar-monitor" if accion == "apagar_monitor" else "/" + accion, {"pcs": pcs, "dry": simulado})
     if st != 200:
         return {"tipo": "resultado", "id": orden.get("id"), "ok": False, "simulado": simulado, "detalle": "panel local respondió %s" % (st or "sin conexión")}
     por_pc = {}

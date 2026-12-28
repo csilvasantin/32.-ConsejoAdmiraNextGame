@@ -52,7 +52,7 @@
 # Se puede invocar por SSH o desde una tarea: si no corre en la sesion de consola, se relanza en ella.
 # Salida: una ultima linea JSON (y, con -Salida, el mismo JSON en ese fichero). Sin secretos.
 param(
-  [ValidateSet('kiosko','trabajo','desarrollo','hackeo','win95','estado')][string]$Modo = 'estado',
+  [ValidateSet('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitor')][string]$Modo = 'estado',
   [string]$Pc = '',
   [ValidateSet(1,10,50,100,1000)][int]$Velocidad = 1,            # hackeo: ritmo de tecleo (x1..x1000)
   [ValidateSet('intrusion','codigo')][string]$Guion = 'intrusion', # hackeo: intrusion (registro + volcado) o solo codigo
@@ -251,7 +251,7 @@ function PowerCfgSinVentana($argumentos) {
   return $so
 }
 function DespertarMonitores {
-  if ($DryRun -or $Modo -eq 'estado') { return }
+  if ($DryRun -or $Modo -eq 'estado' -or $Modo -eq 'monitor') { return }
   try {
     [Despierta]::Todo()
     $txt = PowerCfgSinVentana '/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE'
@@ -462,6 +462,13 @@ function CerrarHackeo {
   }
   [void]$informe.Add(@{ app = 'hackeo'; etiqueta = 'emulador cerrado'; ok = (-not @(Ventanas | Where-Object { $_.app -eq 'hackeo' }).Count) })
   return $hs.Count
+}
+
+# ---- MONITOR (Carlos, 28-12-2026): apaga solo las pantallas (SC_MONITORPOWER 2). El PC sigue encendido, no se cierra ni mueve nada,
+# no se guarda como ultimo modo y el cursor no se toca. Se vuelven a encender al mover el raton o pulsar una tecla, o con cualquier modo.
+if ($Modo -eq 'monitor') {
+  if (-not $DryRun) { try { [Despierta]::Apagar() } catch { Salir @{ ok = $false; pc = $Pc; modo = 'monitor'; detalle = ('no se pudieron apagar los monitores: ' + $_.Exception.Message) } } }
+  Salir @{ ok = $true; pc = $Pc; modo = 'monitor'; simulado = [bool]$DryRun; detalle = 'monitores apagados; el PC sigue encendido' }
 }
 
 # ---- Estado ----

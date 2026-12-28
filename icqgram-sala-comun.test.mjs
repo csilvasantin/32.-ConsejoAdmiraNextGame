@@ -382,7 +382,7 @@ test("sala: el aviso de la guardia de publicación no sale en el mensaje del con
 
 test("ICQGram: botón DeepAgents y Jony Ive + DeepAgents en «Uno en concreto…»", () => {
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
-  assert.match(html, /\['actuales','Actuales'\],\['deepagents','DeepAgents'\]/);
+  assert.ok(html.includes("(salaEsDeep()?[['deepagents','Todos']]:[['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales']])"));
   for (const o of ["['ive','Jony Ive']", "['neo','Neo']", "['trinity','Trinity']", "['morfeo','Morfeo']", "['oraculo','Oráculo']"]) assert.ok(html.includes(o), o);
   assert.match(html, /b==='deepagents'\?'DeepAgent'/);
 });
@@ -440,4 +440,76 @@ test("sala: el puesto por bando también sale en mensajes antiguos guardados sin
 test("ICQGram: salaAdd pinta «(Leyenda 1/4)» / «(Actual 2/5)» cuando hay puesto de bando", () => {
   const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("who.textContent=m.de+' ('+salaBando(m.de_bando)+(m.bando_pos&&m.bando_total>1?' '+m.bando_pos+'/'+m.bando_total:'')+'):';"));
+});
+
+// ── Carlos (t1404u, 28-12-2026): colores por bando y grupo «DeepAgents» aparte ──
+test("ICQGram: colores distintos por bando en la sala común (Leyendas ámbar, Actuales verde, DeepAgents morado)", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /#icq \.im\.sala \.who\.b-leyendas\{color:#8a5a00\}/);
+  assert.match(html, /#icq \.im\.sala \.who\.b-actuales\{color:#0b6b2e\}/);
+  assert.match(html, /#icq \.im\.sala \.who\.b-deepagents\{color:#5b2c83\}/);
+  assert.match(html, /\.im \.who\.me\{color:#0000c0\}/);
+  assert.ok(html.includes("if(m.tipo!=='carlos'&&/^(leyendas|actuales|deepagents)$/.test(String(m.de_bando||''))) who.className+=' b-'+m.de_bando;"));
+});
+
+test("ICQGram: segundo grupo «DeepAgents» bajo «Leyendas ↔ Actuales», con su propia barra de destino", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.match(html, /SALA_DEEP_ID='c-sala-deep'/);
+  assert.match(html, /data-id="'\+SALA_DEEP_ID\+'" title="Grupo de DeepAgents/);
+  assert.ok(html.includes("bub('#5b2c83')+'<span>DeepAgents</span>"));
+  assert.ok(html.includes("if(id===SALA_DEEP_ID&&icqgLive()){ openSalaChat('deepagents'); return; }"));
+  assert.ok(html.includes("(salaEsDeep()?[['deepagents','Todos']]:[['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales']])"));
+  assert.ok(html.includes("salaEsDeep()?[['','Uno en concreto…'],['neo','Neo'],['trinity','Trinity'],['morfeo','Morfeo'],['oraculo','Oráculo']]"));
+  assert.ok(html.includes("sala:'deepagents'"));
+  assert.ok(html.includes("'/api/chat/sala-comun?limite=80'+salaQuery()"));
+});
+
+test("sala DeepAgents: KV propia, «todos» = los 4 DeepAgents con x/4, uno concreto, sin tocar la sala del Consejo", async () => {
+  const { e, f, inbox, llamadas } = entornoDeep([]);
+  const consejoAntes = await e.RECORTE_KV.get("icqgram:sala:v1");
+  const p = await sala.onRequestPost({ request: postSala({ texto: "DeepAgents, ¿qué tal?", destino: "todos", msg_id: "sala-gd-1", sala: "deepagents" }), env: e, fetchImpl: f });
+  const pd = await p.json();
+  assert.equal(p.status, 201, JSON.stringify(pd));
+  assert.equal(pd.total, 4);
+  assert.equal(pd.tema.para, "DeepAgents");
+  const posts = llamadas.filter((c) => c.url.includes("bot-inbox") && c.body);
+  assert.deepEqual(posts.map((c) => c.body.target_persona).sort(), ["Morfeo", "Neo", "Oraculo", "Trinity"]);
+  assert.ok(posts.every((c) => c.body.grokbot === undefined && c.body.target_machine !== "grokbot"));
+  assert.equal(llamadas.filter((c) => c.url.includes("/consejero/despertar")).length, 0);
+  assert.equal(await e.RECORTE_KV.get("icqgram:sala:v1"), consejoAntes, "la sala del Consejo no cambia");
+  const doc = JSON.parse(await e.RECORTE_KV.get("icqgram:sala:deepagents:v1"));
+  assert.equal(doc.temas.length, 1);
+  const base = Date.parse("2026-12-28T11:45:00Z");
+  const orden = { trinity: 0, neo: 1, morfeo: 2, oraculo: 3 };
+  for (const x of doc.temas[0].entregas) inbox[String(x.encargo)] = { id: x.encargo, status: "done", note: "Aquí " + x.persona, done_at: new Date(base + orden[x.persona] * 1000).toISOString() };
+
+  const g = await (await sala.onRequestGet({ request: new Request("https://www.admira.live/api/chat/sala-comun?sala=deepagents", { headers: H }), env: e, fetchImpl: f })).json();
+  assert.equal(g.sala, "DeepAgents");
+  assert.equal(g.sala_id, "deepagents");
+  assert.deepEqual(g.mensajes.filter((m) => m.tipo === "respuesta").map((m) => m.de + " " + m.bando_pos + "/" + m.bando_total), ["Trinity 1/4", "Neo 2/4", "Morfeo 3/4", "Oráculo 4/4"]);
+  assert.ok(g.mensajes.every((m) => m.tipo !== "consejeros"), "sin bandeja entre consejeros");
+  assert.equal(llamadas.filter((c) => c.url.includes("/consejero/mensajes")).length, 0);
+
+  const gc = await (await sala.onRequestGet({ request: getSala(), env: e, fetchImpl: f })).json();
+  assert.equal(gc.sala, "Leyendas ↔ Actuales");
+  assert.equal(gc.mensajes.filter((m) => m.texto === "DeepAgents, ¿qué tal?").length, 0, "el tema de DeepAgents no sale en la sala del Consejo");
+
+  const p2 = await sala.onRequestPost({ request: postSala({ texto: "Neo, ¿nos cuentas?", destino: "neo", msg_id: "sala-gd-neo", sala: "deepagents" }), env: e, fetchImpl: f });
+  // Separado más de 20 s del anterior no hace falta: otra sala, pero el hueco es por sala; usamos otro entorno si 429.
+  let d2 = await p2.json();
+  if (p2.status === 429) {
+    const otro = entornoDeep([]);
+    const q = await sala.onRequestPost({ request: postSala({ texto: "Neo, ¿nos cuentas?", destino: "neo", msg_id: "sala-gd-neo", sala: "deepagents" }), env: otro.e, fetchImpl: otro.f });
+    d2 = await q.json();
+    assert.equal(q.status, 201, JSON.stringify(d2));
+  } else assert.equal(p2.status, 201, JSON.stringify(d2));
+  assert.equal(d2.total, 1);
+  assert.equal(d2.tema.para, "Neo");
+
+  const mal = await sala.onRequestPost({ request: postSala({ texto: "hola", destino: "jobs", msg_id: "sala-gd-jobs", sala: "deepagents" }), env: e, fetchImpl: f });
+  assert.equal(mal.status, 400);
+  const malSala = await sala.onRequestGet({ request: new Request("https://www.admira.live/api/chat/sala-comun?sala=otra", { headers: H }), env: e, fetchImpl: f });
+  assert.equal(malSala.status, 400);
+  const sin = await sala.onRequestGet({ request: new Request("https://www.admira.live/api/chat/sala-comun?sala=deepagents"), env: e, fetchImpl: f });
+  assert.equal(sin.status, 401, "la sala DeepAgents también es privada");
 });

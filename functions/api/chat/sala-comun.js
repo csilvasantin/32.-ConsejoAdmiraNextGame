@@ -29,14 +29,25 @@ async function quienLee(request, env, f) {
   return await emailGoogle(request, env, f);
 }
 
-async function cargarSala(env) {
+/* Carlos (t1404u, 28-12-2026): segundo grupo «DeepAgents» con su propia sala en KV, sin mezclar con «Leyendas ↔ Actuales». */
+export const CLAVE_SALA_DEEPAGENTS = "icqgram:sala:deepagents:v1";
+function salaPedida(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (!s || s === "consejo") return "consejo";
+  if (s === "deepagents" || s === "deep") return "deepagents";
+  return null;
+}
+const claveDeSala = (sala) => (sala === "deepagents" ? CLAVE_SALA_DEEPAGENTS : CLAVE_SALA);
+const DEEP_PERSONAS = ["neo", "trinity", "morfeo", "oraculo"];
+
+async function cargarSala(env, clave = CLAVE_SALA) {
   const store = kv(env);
   if (!store) return { temas: [], actualizado: null };
-  try { return normalizarDoc(JSON.parse((await store.get(CLAVE_SALA)) || "null")); } catch (e) { return { temas: [], respuestas: [], actualizado: null }; }
+  try { return normalizarDoc(JSON.parse((await store.get(clave)) || "null")); } catch (e) { return { temas: [], respuestas: [], actualizado: null }; }
 }
-async function guardarSala(env, doc) {
+async function guardarSala(env, doc, clave = CLAVE_SALA) {
   doc.actualizado = new Date().toISOString();
-  await kv(env).put(CLAVE_SALA, JSON.stringify(doc));
+  await kv(env).put(clave, JSON.stringify(doc));
 }
 
 async function leerBandeja(env, f) {
@@ -63,7 +74,7 @@ async function respuestaEnHilo(env, persona, temaId, encargo) {
     return h ? respuestaDeHilo(persona, temaId, encargo, h.turnos) : null;
   } catch (e) { return null; }
 }
-async function sincronizarRespuestas(env, doc, f) {
+async function sincronizarRespuestas(env, doc, f, clave = CLAVE_SALA) {
   const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || "").trim();
   if (!llave || !kv(env)) return doc;
   const pendientes = entregasPorSincronizar(doc);
@@ -84,7 +95,7 @@ async function sincronizarRespuestas(env, doc, f) {
     } catch (e) { /* se reintenta en la próxima lectura */ }
   }));
   // Releer y fundir para no pisar un POST concurrente.
-  const fresco = await cargarSala(env);
+  const fresco = await cargarSala(env, clave);
   for (const t of doc.temas) {
     const ft = fresco.temas.find((x) => x.id === t.id);
     if (!ft) continue;
@@ -97,7 +108,7 @@ async function sincronizarRespuestas(env, doc, f) {
   const encargos = new Set(fresco.respuestas.filter((r) => Number(r.encargo) > 0).map((r) => Number(r.encargo)));
   for (const r of nuevas) if (!ids.has(r.id) && !encargos.has(Number(r.encargo))) { fresco.respuestas.push(r); ids.add(r.id); }
   if (fresco.respuestas.length > 500) fresco.respuestas = fresco.respuestas.slice(-500);
-  await guardarSala(env, fresco);
+  await guardarSala(env, fresco, clave);
   return fresco;
 }
 
@@ -106,12 +117,17 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   const quien = await quienLee(request, env, f);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
-  const limite = Math.min(300, Math.max(1, Number(new URL(request.url).searchParams.get("limite")) || 80));
-  const [bandeja, doc0] = await Promise.all([leerBandeja(env, f), cargarSala(env)]);
-  const doc = await sincronizarRespuestas(env, doc0, f);
+  const url = new URL(request.url);
+  const limite = Math.min(300, Math.max(1, Number(url.searchParams.get("limite")) || 80));
+  const sala = salaPedida(url.searchParams.get("sala"));
+  if (!sala) return json({ ok: false, error: "sala inválida (consejo o deepagents)" }, 400, origin, M);
+  const clave = claveDeSala(sala);
+  // La sala de DeepAgents no mezcla la bandeja consejero ↔ consejero.
+  const [bandeja, doc0] = await Promise.all([sala === "deepagents" ? Promise.resolve({ ok: true, mensajes: [] }) : leerBandeja(env, f), cargarSala(env, clave)]);
+  const doc = await sincronizarRespuestas(env, doc0, f, clave);
   const mensajes = juntar(bandeja.mensajes, doc.temas, limite, doc.respuestas);
   return json({
-    ok: true, sala: "Leyendas ↔ Actuales", mensajes, total: mensajes.length,
+    ok: true, sala: sala === "deepagents" ? "DeepAgents" : "Leyendas ↔ Actuales", sala_id: sala, mensajes, total: mensajes.length,
     bandeja: bandeja.ok ? "ok" : bandeja.motivo, temas: doc.temas.length,
     lector: quien === "caja" ? "maquina" : "google",
   }, 200, origin, M);
@@ -183,13 +199,17 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   if (crudo.length > 8000) return json({ ok: false, error: "cuerpo demasiado grande" }, 413, origin, M);
   let body;
   try { body = JSON.parse(crudo || "{}"); } catch (e) { return json({ ok: false, error: "json inválido" }, 400, origin, M); }
+  const sala = salaPedida(body && typeof body === "object" ? body.sala : "");
+  if (!sala) return json({ ok: false, error: "sala inválida (consejo o deepagents)" }, 400, origin, M);
+  const clave = claveDeSala(sala);
 
   // Vía A: respuesta directa de un consejero, solo con token de máquina.
   if (body && String(body.tipo || "").toLowerCase() === "respuesta") {
     if (!maquina) return json({ ok: false, error: "las respuestas de consejeros en la sala se publican con token de máquina" }, 403, origin, M);
     const vr = validarRespuesta(body);
     if (vr.error) return json({ ok: false, error: vr.error }, 400, origin, M);
-    const docR = await cargarSala(env);
+    if (sala === "deepagents" && !DEEP_PERSONAS.includes(vr.persona)) return json({ ok: false, error: "en la sala DeepAgents solo responden Neo, Trinity, Morfeo y Oráculo" }, 400, origin, M);
+    const docR = await cargarSala(env, clave);
     if (vr.responde_a && !docR.temas.some((t) => t.id === vr.responde_a)) return json({ ok: false, error: "responde_a no es un mensaje de Carlos en la sala" }, 404, origin, M);
     const id = vr.id || ("dir-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8));
     const yaR = docR.respuestas.find((r) => r.id === id);
@@ -207,16 +227,24 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     const resp = { id, persona: vr.persona, texto: vr.texto, responde_a: vr.responde_a, ts: new Date().toISOString(), encargo, via: "directa" };
     docR.respuestas.push(resp);
     if (docR.respuestas.length > 500) docR.respuestas = docR.respuestas.slice(-500);
-    await guardarSala(env, docR);
+    await guardarSala(env, docR, clave);
     return json({ ok: true, respuesta: lineaRespuesta(resp), consejero: consejeroDe(vr.persona).nombre }, 201, origin, M);
   }
 
   const llave = String(env.ADMIRA_TELEGRAM_PANEL_KEY || "").trim();
   if (!llave) return json({ ok: false, error: "entrega cerrada: falta la llave de encargos en el proyecto" }, 503, origin, M);
+  // Sala DeepAgents: sin destino, «todos» o «ambos» = los 4 DeepAgents; también un DeepAgent concreto.
+  if (sala === "deepagents" && body && typeof body === "object" && !Array.isArray(body)) {
+    const d = String(body.destino || "").trim().toLowerCase();
+    if (!d || d === "todos" || d === "ambos") body.destino = "deepagents";
+  }
   const v = validarTema(body);
   if (v.error) return json({ ok: false, error: v.error }, 400, origin, M);
+  if (sala === "deepagents" && v.destino !== "deepagents" && !DEEP_PERSONAS.includes(v.destino)) {
+    return json({ ok: false, error: "destino inválido en la sala DeepAgents (deepagents, todos o uno de: " + DEEP_PERSONAS.join(", ") + ")" }, 400, origin, M);
+  }
 
-  const doc = await cargarSala(env);
+  const doc = await cargarSala(env, clave);
   const ya = doc.temas.find((t) => t.id === v.id);
   if (ya) {
     if (ya.texto !== v.texto) return json({ ok: false, error: "msg_id ya usado con otro texto" }, 409, origin, M);
@@ -231,16 +259,16 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   const tema = { id: v.id, texto: v.texto, destino: v.destino, ts: new Date(ahora).toISOString(), autor: quien === "caja" ? "caja" : quien, autor_nombre: "Carlos Silva", entrega: "enviando", entregas: [] };
   doc.temas.push(tema);
   if (doc.temas.length > 300) doc.temas = doc.temas.slice(-300);
-  await guardarSala(env, doc);
+  await guardarSala(env, doc, clave);
 
   const lista = destinatarios(v.destino);
   const presencia = lista.some((c) => bandoDePersona(c.persona) === "deepagents") ? await leerPresenciaFlota(f) : [];
   const entregas = await Promise.all(lista.map((c) => entregar(env, f, tema, c, "Carlos Silva", llave, presencia)));
   const okN = entregas.filter((e) => e.entrega === "entregado").length;
-  const fresco = await cargarSala(env);
+  const fresco = await cargarSala(env, clave);
   const t = fresco.temas.find((x) => x.id === v.id) || tema;
   t.entregas = entregas;
   t.entrega = okN === entregas.length ? "entregado" : okN > 0 ? "parcial" : "error";
-  await guardarSala(env, fresco);
+  await guardarSala(env, fresco, clave);
   return json({ ok: okN > 0, tema: lineaCarlos(t), entregados: okN, total: entregas.length }, okN > 0 ? 201 : 502, origin, M);
 }

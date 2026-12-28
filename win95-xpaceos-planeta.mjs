@@ -8,7 +8,7 @@
  *    si está en vivo, su último fotograma. Sin sesión se dice «previo solo con sesión».
  * Si una fuente no responde, se muestra «Sin dato».
  */
-import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-previo1";
+import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-puntos6";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;

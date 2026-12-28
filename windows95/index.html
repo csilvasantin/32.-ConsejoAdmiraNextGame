@@ -1789,10 +1789,27 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-el.pri{border-color:#fff;box-shadow:inset 0 3px 0 #fff}
 #xpw .xo-el.sel{outline:2px dashed #ffff00;outline-offset:1px}
 #xpw .xo-multisel{margin-left:6px;font-weight:bold}
-#xpw .xo-tiradores{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+#xpw .xo-tiradores,#xpw .xo-contornos{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+#xpw .xo-contornos polygon{fill:none;stroke:#ff4040;stroke-width:1.5;stroke-dasharray:4 2}
 #xpw .xo-tiradores polygon{fill:none;stroke:#ff4040;stroke-width:1.5;stroke-dasharray:4 2}
+
+#xpw .xo-completa-btn{margin-left:auto}
+#xpw .xo-pantalla-completa{background:#000;cursor:default}
+#xpw .xo-pantalla-completa > :not(.xo-area):not(.xo-salir-completa){display:none!important}
+#xpw .xo-pantalla-completa .xo-area{position:absolute;inset:0;width:100%!important;height:100%!important;flex:1 1 auto}
+#xpw .body.xo-pantalla-completa:fullscreen,#xpw .body.xo-pantalla-completa:-webkit-full-screen{position:fixed;inset:0;width:100%;height:100%;padding:0;background:#000}
+#xpw .body.xo-completa-fija{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100vh!important;background:#000;padding:0}
+#xpw .xo-completa-fija{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100vh!important;background:#000}
+#xpw .xo-salir-completa{position:absolute;top:8px;right:8px;z-index:6;opacity:.92}
 #xpw .xo-tirador{fill:#fff;stroke:#000;stroke-width:1;pointer-events:all;cursor:move}
-#xpw .xo-el.xo-quad{overflow:hidden}
+#xpw .xo-el.xo-quad{overflow:visible}
+#xpw .xo-el.xo-malla-on{background:transparent!important;border-color:transparent!important;outline:none!important;box-shadow:none!important}
+#xpw .xo-el.xo-malla-on>:not(.xo-malla){visibility:hidden}
+#xpw .xo-malla{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:rgba(43,87,151,.38);border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box}
+#xpw .xo-malla-izq{clip-path:inset(0 calc(50% - 0.8px) 0 0)}
+#xpw .xo-malla-der{clip-path:inset(0 0 0 calc(50% - 0.8px))}
+#xpw .xo-malla .xo-previo{visibility:visible}
+#xpw .xo-tirador[data-esquina="tc"],#xpw .xo-tirador[data-esquina="bc"]{fill:#ffe08a}
 #xpw .xo-previo{position:absolute;inset:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.55)}
 #xpw .xo-previo img{width:100%;height:100%;object-fit:contain;pointer-events:none}
 #xpw .xo-previo-txt{font:9px/11px Tahoma,sans-serif;color:#fff;text-align:center;padding:1px 2px;text-shadow:0 0 2px #000;font-style:normal}
@@ -23499,9 +23516,9 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
-  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-previo1';
+  import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-puntos6';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-previo1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-puntos6';
   window.Win95Xpacio = Win95Xpacio;
   window.Win95XpaceOSMenu = Win95XpaceOSMenu;
   window.Win95XpaceOSUI = Win95XpaceOSUI;

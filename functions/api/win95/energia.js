@@ -105,7 +105,14 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   if (estado !== leido.estado) await guardar(leido.store, estado);
   const cuerpo = resumenPublico(estado, t, { pinListo: pinConfigurado(hashPin(env)), real: modoReal(env) });
   const id = String(url.searchParams.get("id") || "").trim();
-  if (id) cuerpo.orden = cuerpo.ordenes.find((o) => o.id === id) || null;
+  if (id) {
+    const hallada = cuerpo.ordenes.find((o) => o.id === id);
+    if (hallada) cuerpo.orden = hallada;
+    else {
+      const cruda = (estado.ordenes || []).find((o) => o.id === id && o.accion !== "captura");
+      cuerpo.orden = cruda ? (resumenPublico({ ...estado, ordenes: [cruda] }, t, { pinListo: pinConfigurado(hashPin(env)), real: modoReal(env) }).ordenes[0] || null) : null;
+    }
+  }
   return limpio(cuerpo);
 }
 

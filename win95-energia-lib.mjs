@@ -107,7 +107,7 @@ export function etiquetaQuien(nombre, desde) {
 }
 
 export function estadoVacio() {
-  return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null, modos: {}, capturas: {} };
+  return { ordenes: [], registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null, modos: {}, capturas: {}, equipos: {} };
 }
 export function normalizarEstado(e) {
   const v = estadoVacio();
@@ -120,6 +120,7 @@ export function normalizarEstado(e) {
     ejecutor: e.ejecutor && typeof e.ejecutor === "object" ? e.ejecutor : null,
     modos: e.modos && typeof e.modos === "object" ? e.modos : {},
     capturas: e.capturas && typeof e.capturas === "object" ? e.capturas : {},
+    equipos: e.equipos && typeof e.equipos === "object" ? e.equipos : {},
   };
 }
 
@@ -260,14 +261,32 @@ export function aplicarResultado(estado, b, t) {
   const o = estado.ordenes[i];
   const porPc = {};
   const crudo = (b && b.pcs) || {};
-  for (const k of Object.keys(crudo)) {
+  const extra = (b && (b.detalle_equipos || b.verificacion)) || {};
+  const claves = new Set([...Object.keys(crudo && typeof crudo === "object" ? crudo : {}), ...Object.keys(extra && typeof extra === "object" && !Array.isArray(extra) ? extra : {})]);
+  for (const k of claves) {
     const n = normalizarPc(k);
     if (!n || !o.pcs.includes(n)) continue;
-    const r = crudo[k] || {};
-    porPc[n] = { ok: r.ok !== false, detalle: textoLimpio(r.detalle || "") };
+    const r = (crudo && crudo[k]) || {};
+    const x = (extra && typeof extra === "object" && extra[k]) || {};
+    const okPc = (x.ok !== undefined ? x.ok !== false : r.ok !== false);
+    const verificado = x.verificado === true || r.verificado === true;
+    const error = textoLimpio(x.error || r.error || "");
+    porPc[n] = {
+      ok: okPc,
+      detalle: textoLimpio(x.detalle || r.detalle || ""),
+      verificado,
+      error,
+    };
   }
   const ok = b.ok !== false && Object.values(porPc).every((r) => r.ok);
-  const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, simulado: b.simulado !== false && o.simulado !== false ? true : o.simulado, resultado: porPc, detalle: textoLimpio(b.detalle || "") };
+  const simulado = b.simulado !== false && o.simulado !== false ? true : o.simulado;
+  const verificados = Object.values(porPc).filter((r) => r.ok && r.verificado).length;
+  const oks = Object.values(porPc).filter((r) => r.ok).length;
+  let verificacion = "sin_verificar";
+  if (!ok) verificacion = oks > 0 && oks < o.pcs.length ? "parcial" : "fallida";
+  else if (simulado === false && verificados === o.pcs.length && o.pcs.length > 0 && o.pcs.every((n) => porPc[n] && porPc[n].ok && porPc[n].verificado)) verificacion = "verificada";
+  else if (verificados > 0) verificacion = "parcial";
+  const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, simulado, resultado: porPc, detalle: textoLimpio(b.detalle || ""), detalle_equipos: porPc, verificacion };
   const ordenes = estado.ordenes.slice(); ordenes[i] = nueva;
   const registro = estado.registro.concat([{ t, tipo: "resultado", id, accion: o.accion, pcs: o.pcs, simulado: nueva.simulado, ok }]).slice(-MAX_REGISTRO);
   // Último modo aplicado de verdad a cada PC (para rotular la vista previa).
@@ -276,7 +295,64 @@ export function aplicarResultado(estado, b, t) {
     modos = { ...modos };
     for (const n of Object.keys(porPc)) if (porPc[n].ok) modos[n] = { modo: o.accion, t };
   }
-  return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro, modos } };
+  const equipos = actualizarEquipos(estado.equipos, nueva, porPc, t);
+  return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro, modos, equipos } };
+}
+
+const MODOS_ENCIENDEN_MONITOR = Object.freeze(["kiosko", "trabajo", "desarrollo", "hackeo", "encender"]);
+
+/** Estado confirmado por equipo. Solo cambia con éxito real verificado, o al fallar se anota el error sin marcar apagado. */
+function actualizarEquipos(prev, orden, porPc, t) {
+  const equipos = { ...(prev || {}) };
+  if (orden.simulado !== false) return equipos;
+  const pcs = orden.pcs || [];
+  for (const n of pcs) {
+    const r = porPc[n];
+    const cur = { ...(equipos[n] || {}) };
+    if (!r) {
+      if (orden.estado === "fallida") {
+        cur.ultimo_error_energia = textoLimpio(orden.detalle || "orden fallida");
+        cur.ultimo_error_en = t;
+        equipos[n] = cur;
+      }
+      continue;
+    }
+    if (!r.ok) {
+      cur.ultimo_error_energia = textoLimpio(r.error || r.detalle || orden.detalle || "fallo");
+      cur.ultimo_error_en = t;
+      equipos[n] = cur;
+      continue;
+    }
+    if (orden.accion === "apagar_monitor") {
+      if (r.verificado) {
+        cur.monitor_apagado = true;
+        cur.monitor_verificado = true;
+        cur.monitor_verificado_en = t;
+        cur.ultimo_error_energia = "";
+      }
+      equipos[n] = cur;
+      continue;
+    }
+    if (orden.accion === "apagar") {
+      if (r.verificado) {
+        cur.apagado_verificado = true;
+        cur.apagado_verificado_en = t;
+        cur.monitor_apagado = true;
+        cur.monitor_verificado = true;
+        cur.monitor_verificado_en = t;
+        cur.ultimo_error_energia = "";
+      }
+      equipos[n] = cur;
+      continue;
+    }
+    if (MODOS_ENCIENDEN_MONITOR.includes(orden.accion) && r.ok) {
+      cur.monitor_apagado = false;
+      cur.monitor_verificado = false;
+      cur.apagado_verificado = false;
+      equipos[n] = cur;
+    }
+  }
+  return equipos;
 }
 export function aplicarLatido(estado, b, t) {
   const pcs = {};
@@ -288,7 +364,28 @@ export function aplicarLatido(estado, b, t) {
     const on = typeof v === "object" && v ? v.on : v;
     pcs[n] = on === true ? "encendido" : on === false ? "apagado" : "desconocido";
   }
-  return { ...estado, ejecutor: { t, pcs } };
+  const equipos = { ...(estado.equipos || {}) };
+  for (const n of Object.keys(pcs)) {
+    const cur = { ...(equipos[n] || {}) };
+    // Si el equipo vuelve a responder en red, ya no está apagado.
+    if (pcs[n] === "encendido" && cur.apagado_verificado) {
+      cur.apagado_verificado = false;
+      cur.monitor_apagado = false;
+      cur.monitor_verificado = false;
+    }
+    // Telemetría opcional del ejecutor nuevo: monitor apagado solo si lo afirma verificado.
+    const v = crudo[n];
+    if (v && typeof v === "object" && v.monitor_apagado === true && v.monitor_verificado === true) {
+      cur.monitor_apagado = true;
+      cur.monitor_verificado = true;
+      cur.monitor_verificado_en = t;
+    } else if (v && typeof v === "object" && v.monitor_apagado === false) {
+      cur.monitor_apagado = false;
+      cur.monitor_verificado = false;
+    }
+    equipos[n] = cur;
+  }
+  return { ...estado, ejecutor: { t, pcs }, equipos };
 }
 /** Orden de captura aún sin atender para alguno de estos PCs (evita apilar peticiones). */
 export function capturaPendiente(estado, pcs) {
@@ -308,10 +405,22 @@ export function resumenPublico(estado, t, { pinListo = false, real = false } = {
     ok: true,
     pcs: PCS_ENERGIA.map((id) => {
       const cap = (estado.capturas || {})[id], mod = (estado.modos || {})[id];
+      const eqp = (estado.equipos || {})[id] || {};
+      const energia = ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido";
+      // Monitor apagado solo si el ejecutor lo verificó. Un PC que sigue encendido puede tener el monitor apagado.
+      const monitorVerificado = eqp.monitor_apagado === true && eqp.monitor_verificado === true;
       return {
-        id, etiqueta: etiquetaPc(id), energia: ejVivo ? (ej.pcs[id] || "desconocido") : "desconocido",
+        id, etiqueta: etiquetaPc(id), energia,
         grupo: GRUPO_ULTRAWIDE.includes(id) ? "ultrawide" : "doble",
         modo: mod ? mod.modo : "", modoHora: mod ? horaMadrid(mod.t) : "",
+        monitorApagado: monitorVerificado,
+        monitorVerificado,
+        monitorVerificadoEn: eqp.monitor_verificado_en || null,
+        monitorVerificadoHora: eqp.monitor_verificado_en ? horaMadrid(eqp.monitor_verificado_en) : "",
+        apagadoVerificado: eqp.apagado_verificado === true,
+        apagadoVerificadoEn: eqp.apagado_verificado_en || null,
+        apagadoVerificadoHora: eqp.apagado_verificado_en ? horaMadrid(eqp.apagado_verificado_en) : "",
+        ultimoErrorEnergia: eqp.ultimo_error_energia || "",
         captura: cap ? { t: cap.t, hora: horaMadrid(cap.t) + " · " + new Date(cap.t).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit" }) } : null,
         capturaPendiente: !!capturaPendiente(estado, [id]),
       };
@@ -327,6 +436,12 @@ export function resumenPublico(estado, t, { pinListo = false, real = false } = {
       estado: o.estado, hora: horaMadrid(o.creado), creado: o.creado, quien: o.quien,
       resultado: o.resultado ? Object.fromEntries(Object.entries(o.resultado).map(([k, v]) => [etiquetaPc(k), v])) : null,
       detalle: o.detalle || "",
+      detalleEquipos: o.detalle_equipos ? Object.fromEntries(Object.entries(o.detalle_equipos).map(([k, v]) => [etiquetaPc(k), v])) : (o.resultado ? Object.fromEntries(Object.entries(o.resultado).map(([k, v]) => [etiquetaPc(k), v])) : null),
+      verificacion: o.verificacion || "",
+      recogida: o.recogida || null,
+      terminado: o.terminado || null,
+      terminadoHora: o.terminado ? horaMadrid(o.terminado) : "",
+      pcsIds: o.pcs.slice(),
     })),
   };
 }

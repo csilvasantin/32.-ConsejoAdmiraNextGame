@@ -197,7 +197,7 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
   assert.doesNotMatch(html, /Usar modo prueba/);
   assert.match(html, /Apagar de verdad/);
   assert.match(html, /simulado:false,desde:energiaDesdeLocal\(\)/);
-  assert.match(html, /wireGridSort\(ob,'energia-ordenes'/);
+  assert.match(html, /wireGridSort\(ob,'energia-ordenes-v2'/);
   const bloque = html.slice(html.indexOf('id="energiaw"'), html.indexOf('<div id="smenu"'));
   assert.ok(!/data-energia="apagar" data-pc="mac/i.test(bloque));
 });
@@ -289,7 +289,7 @@ test("UI: ventana redimensionable, cajas arrastrables y grupos AdmiraNeXT/MBP/La
   assert.doesNotMatch(html, /data-energia="apagar" data-pc="mac/);
   assert.match(html, /data-energia="kiosko"/);
   assert.match(html, /sin encendido ni apagado/);
-  assert.match(html, /grid-template-columns:58px 72px minmax\(110px,1\.4fr\)/);
+  assert.match(html, /var\(--eo-c1,108px\)/);
   assert.match(html, /function energiaResumenPcs/);
 });
 
@@ -372,4 +372,25 @@ test("ejecutor y panel de Planeta: apagar_monitor apaga solo las pantallas en la
   assert.match(bloque, /\[Despierta\]::Apagar\(\)/);
   assert.doesNotMatch(bloque, /shutdown|Stop-Computer|cursor|GuardarUltimo/i);
   assert.match(ps, /SC_MONITORPOWER 2/);
+});
+
+
+test("Últimas órdenes: tiradores de columna, orden por defecto Pedida descendente e instante real", () => {
+  assert.match(html, /lvHeader\(oc,\{gridId:'energia-ordenes-v2',resize:true,sortDef:ordDef\}\)/);
+  assert.match(html, /var ordDef=\{key:'Pedida',dir:-1\}/);
+  assert.match(html, /wireGridSort\(ob,'energia-ordenes-v2',verAgEnergiaOrdenar,ordDef\)/);
+  assert.match(html, /function energiaOrdenInstante/);
+  assert.match(html, /k==='Pedida'\?energiaOrdenInstante\(o\)/);
+  assert.match(html, /win95-energia-ordenes-cols/);
+  assert.match(html, /#energiaw #energiaOrdenes \.lv-resizer/);
+  assert.match(html, /cursor:col-resize/);
+  assert.match(html, /#energiaw #energiaOrdenes \.lvh\{position:sticky;top:0/);
+  assert.match(html, /box\._lvResizeT&&Date\.now\(\)-box\._lvResizeT<700/);
+  assert.match(html, /var\(--eo-c1,108px\)/);
+  const pub = resumenPublico({
+    ordenes: [{ id: "o1", accion: "apagar_monitor", pcs: ["admiranext05"], simulado: false, estado: "fallida", creado: T0, quien: "Carlos", detalle: "orden rechazada por el ejecutor (fuera de la lista)" }],
+    registro: [], fallos: [], bloqueadoHasta: 0, ejecutor: null, modos: {}, capturas: {},
+  }, T0 + 1000);
+  assert.equal(pub.ordenes[0].creado, T0);
+  assert.equal(typeof pub.ordenes[0].hora, "string");
 });

@@ -51,8 +51,13 @@ test('alcance: con la cookie de dispositivo solo se ve Win95 + corpus del hackeo
   for (const p of ['/windows95/', '/windows95/?pc=03', '/win95-hackeo-lib.mjs', '/control/hackeo-corpus/studio.json', '/guion-pan-lib.mjs', '/consejo-sillas-lib.mjs']) {
     const r = await pagina(env, p, c); assert.equal(r.status, 200, p); assert.match(r.headers.get('cache-control'), /private/);
   }
-  for (const p of ['/', '/control/', '/interactive', '/escena0/', '/mcp/x', '/failover.js', '/app.flt-100529.js', '/assets/interface-cli.js', '/windows95/../control/', '/control/hackeo-corpus/../x.json', '/control/hackeo-corpus/%2e%2e/x.json'])
-    assert.equal((await pagina(env, p, c)).status, 401, p);
+  for (const p of ['/', '/control/', '/interactive', '/escena0/', '/mcp/x', '/failover.js', '/app.flt-100529.js', '/assets/interface-cli.js', '/windows95/../control/', '/control/hackeo-corpus/../x.json', '/control/hackeo-corpus/%2e%2e/x.json']) {
+    const r = await pagina(env, p, c);
+    if (p === '/') {   // portada pública mínima (Carlos, 28-dic-2026): 200 sin contenido privado
+      assert.equal(r.status, 200, p); const t = await r.text(); assert.match(t, /ADMIRA_PUERTA/); assert.doesNotMatch(t, /CONTENIDO/); continue;
+    }
+    assert.equal(r.status, 401, p);
+  }
   assert.equal((await pagina(env, '/windows95/', c, 'POST')).status, 401);
   assert.equal(dispositivoPuede('/windows95/', 'DELETE'), false);
 });

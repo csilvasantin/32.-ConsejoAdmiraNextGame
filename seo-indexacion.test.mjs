@@ -29,12 +29,46 @@ const ctx = (path, { cookie, method = 'GET' } = {}) => ({
 });
 const sesion = async () => `${COOKIE}=${(await emitir(S, 'persona', 'a@b.c')).valor}`;
 
-test('portada / pública, 200 e indexable', async () => {
-  const r = await onRequest(ctx('/'));
+const privada = (t) => { assert.doesNotMatch(t, /papel-halos/); assert.doesNotMatch(t, /CONTENIDO/); };
+const minima = async (r) => {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-robots-tag'), 'index, follow');
-  assert.match(r.headers.get('link') || '', /rel="canonical"/);
+  assert.match(r.headers.get('link') || '', /^<https:\/\/www\.admira\.live\/>; rel="canonical"$/);
+  assert.match(r.headers.get('cache-control') || '', /no-store/);
+  const t = await r.text();
+  assert.match(t, /ADMIRA_PUERTA/);
+  assert.match(t, /auth-gate\.js\?v=puerta-/);
+  assert.match(t, /<meta name="robots" content="index,follow">/);
+  assert.match(t, /<link rel="canonical" href="https:\/\/www\.admira\.live\/">/);
+  assert.match(t, /<meta name="description"/);
+  privada(t);
+};
+
+test('portada / sin sesión: 200 con la portada pública mínima indexable, sin HTML privado', async () => {
+  await minima(await onRequest(ctx('/')));
+  const h = await onRequest(ctx('/', { method: 'HEAD' }));
+  assert.equal(h.status, 200);
+  assert.equal(h.headers.get('x-robots-tag'), 'index, follow');
+  assert.equal(await h.text(), '');
+});
+
+test('portada / sin PUERTA_FIRMA: sigue fallando cerrada con 503', async () => {
+  const c = ctx('/'); c.env = { ASSETS };
+  assert.equal((await onRequest(c)).status, 503);
+});
+
+test('portada / con sesión de persona: portada real completa, con noindex', async () => {
+  const r = await onRequest(ctx('/', { cookie: await sesion() }));
+  assert.equal(r.status, 200);
   assert.match(await r.text(), /papel-halos/);
+  assert.match(r.headers.get('x-robots-tag') || '', /noindex/);
+});
+
+test('portada / con cookie de invitado o dispositivo (sin alcance sobre /): portada pública mínima', async () => {
+  for (const tipo of ['invitado', 'dispositivo']) {
+    const cookie = `${COOKIE}=${(await emitir(S, tipo, tipo === 'invitado' ? 'win95-next' : 'pc-03.1')).valor}`;
+    await minima(await onRequest(ctx('/', { cookie })));
+  }
 });
 
 test('/index.html redirige a /', async () => {
@@ -101,11 +135,9 @@ test('robots.txt no bloquea el rastreo (para que Google lea 404/noindex) y decla
   assert.match(t, /Sitemap: https:\/\/www\.admira\.live\/sitemap\.xml/);
 });
 
-test('index.html: portada indexable con canonical', () => {
+test('index.html (portada privada, solo con sesión) sigue con noindex', () => {
   const t = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  assert.match(t, /<meta name="robots" content="index,follow">/);
-  assert.match(t, /<link rel="canonical" href="https:\/\/www\.admira\.live\/">/);
-  assert.doesNotMatch(t, /name="googlebot" content="noindex/);
+  assert.match(t, /<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">/);
 });
 
 test('sin sesión no se invoca context.next() en rutas protegidas (ni existentes ni inventadas)', async () => {

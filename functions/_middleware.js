@@ -55,6 +55,39 @@ async function existeRuta(env, url) {
   } catch (_) { return true; }
 }
 
+// Portada pública mínima (Carlos, 28-dic-2026): sin sesión, `/` responde 200 con esta página indexable y la misma
+// verja de acceso (ADMIRA_PUERTA + auth-gate.js). No incluye nada del HTML privado de index.html.
+export const portadaPublicaHtml = (version) => `<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>admira.live · Consejo AdmiraNeXT</title>
+<meta name="description" content="admira.live es el espacio de trabajo del Consejo AdmiraNeXT de Admira: consejeros y agentes que colaboran con el equipo. Acceso restringido con cuenta autorizada.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://www.admira.live/">
+<style>html,body{margin:0;min-height:100%;background:#070401;color:#d9b77a;font:15px/1.6 ui-monospace,Menlo,monospace}main{max-width:640px;margin:0 auto;padding:12vh 24px;text-align:center}h1{font-size:28px;letter-spacing:.04em;margin:0 0 16px}p{margin:0 0 14px}</style>
+<script>window.ADMIRA_PUERTA=1;</script>
+<script src="/auth-gate.js?v=puerta-${version}"></script>
+</head><body><main>
+<h1>admira.live</h1>
+<p>Espacio de trabajo del Consejo AdmiraNeXT de Admira, donde los consejeros y los agentes colaboran con el equipo.</p>
+<p>admira.live · acceso restringido</p>
+</main></body></html>`;
+
+function portadaPublica(request, env) {
+  const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';
+  return new Response(request.method === 'HEAD' ? null : portadaPublicaHtml(version), {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, private',
+      'X-Robots-Tag': 'index, follow',
+      'Link': `<${CANONICA}>; rel="canonical"`,
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
 function conNoindex(res) {
   if (res.status === 101) return res;
   const out = new Response(res.body, res);
@@ -62,13 +95,6 @@ function conNoindex(res) {
   return out;
 }
 
-function portadaIndexable(res) {
-  if (res.status !== 200) return conNoindex(res);
-  const out = new Response(res.body, res);
-  out.headers.set('X-Robots-Tag', 'index, follow');
-  if (!out.headers.has('Link')) out.headers.set('Link', `<${CANONICA}>; rel="canonical"`);
-  return out;
-}
 
 
 function json(datos, status = 200, extra = {}) {
@@ -265,11 +291,6 @@ export async function onRequest(context) {
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://www.admira.live/</loc></url>\n</urlset>\n';
     return new Response(request.method === 'HEAD' ? null : xml, { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' } });
   }
-  if (esPortada(url.pathname) && /^(GET|HEAD)$/.test(request.method)) {
-    // La portada es la única página indexable y se sirve sin puerta (si no, Google solo ve un 401).
-    if (url.pathname === '/index.html') return new Response(null, { status: 301, headers: { Location: '/' + url.search, 'X-Robots-Tag': NOINDEX } });
-    return portadaIndexable(await context.next());
-  }
   if (esPublico(url.pathname)) {
     // La verja siempre trae auth-gate.js fresco (no-store pasa por encima del TTL de navegador de la zona).
     if (url.pathname === '/auth-gate.js' && (url.searchParams.get('v') || '').startsWith('puerta-')) {
@@ -301,6 +322,13 @@ export async function onRequest(context) {
     // Se pregunta solo al almacén de estáticos (env.ASSETS), nunca a context.next(): así no se ejecuta
     // ninguna Function ni se lee contenido protegido antes de autenticar.
     if (!(await existeRuta(env, url))) return noEncontrado(request);
+  }
+  if (url.pathname === '/index.html' && /^(GET|HEAD)$/.test(request.method)) {
+    return new Response(null, { status: 301, headers: { Location: '/' + url.search, 'X-Robots-Tag': NOINDEX } });
+  }
+  if (!d && url.pathname === '/' && /^(GET|HEAD)$/.test(request.method)) {
+    // Sin sesión válida (tampoco invitado ni dispositivo, que no alcanzan `/`): portada pública mínima indexable.
+    return portadaPublica(request, env);
   }
   if (!d) {
     const version = String(env.CF_PAGES_COMMIT_SHA || '20261120').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || '20261120';

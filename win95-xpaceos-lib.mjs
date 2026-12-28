@@ -510,14 +510,14 @@ function leerDisposicionCruda(storage, xpaceId) {
     const els = j.elementos.map(limpiarD).filter(Boolean).slice(0, 24);
     if (!els.length) return null;
     if (!els.some((e) => e.principal)) els[0].principal = true;
-    return { v: j.v === 2 ? 2 : 1, xpace: xpaceId, elementos: els, ...(j.automatico===true && {automatico:true}) };
+    return { v: j.v === 2 ? 2 : 1, xpace: xpaceId, elementos: els, ...(j.automatico===true && {automatico:true}), ...(["clonado", "extendido"].includes(j.modoContenido) && { modoContenido: j.modoContenido }) };
   } catch (_) { return null; }
 }
 export function guardarDisposicion(storage, disp) {
   try {
     if (!storage || !disp || !ID_OK.test(String(disp.xpace))) return false;
     const els = disp.elementos.map((e) => (e.id === ID_NAVEGADOR_EL ? { ...e, resolucion: null } : e));   // la del navegador es viva: no se guarda
-    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: disp.xpace === XPACE_PLANETA ? 2 : 1, xpace: disp.xpace, elementos: els, ...(disp.automatico===true && {automatico:true}) }));
+    storage.setItem(DISPOSICION_LS_PREFIJO + disp.xpace, JSON.stringify({ v: disp.xpace === XPACE_PLANETA ? 2 : 1, xpace: disp.xpace, elementos: els, ...(disp.automatico===true && {automatico:true}), ...(["clonado", "extendido"].includes(disp.modoContenido) && { modoContenido: disp.modoContenido }) }));
     return true;
   } catch (_) { return false; }
 }

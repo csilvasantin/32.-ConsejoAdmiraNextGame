@@ -16,12 +16,13 @@ import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
 import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
-import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261219-custom1";
+import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261228-modos1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261228-modos1";
 import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-renombrar1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
+import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261228-modos1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -426,6 +427,35 @@ function pintarSeleccionMultiple(cuerpo) {
   if (!b) { b = document.createElement("span"); b.className = "xo-multisel"; bloque.append(b); }
   b.hidden = n < 2;
   b.textContent = n >= 2 ? n + " pantallas seleccionadas" : "";
+  pintarModoContenido(cuerpo);
+}
+
+/** Modo de contenido (Normal / Clonado / Extendido): botones, estado y etiqueta discreta por pantalla.
+ * No cambia el Previo: solo informa del reparto configurado. */
+function pintarModoContenido(cuerpo) {
+  const ctx = cuerpo._xoCtxModo;
+  if (!ctx) return;
+  const d = disposicion(ctx);
+  const reparto = MC.repartoContenido(d, seleccionadas());
+  if (cuerpo.dataset) cuerpo.dataset.modoContenido = reparto.modoContenido;
+  for (const b of cuerpo.querySelectorAll('[data-xo="modo-contenido"]')) b.setAttribute("aria-pressed", String(b.dataset.modoContenido === reparto.modoContenido));
+  const bloque = cuerpo.querySelector(".xo-seleccion");
+  if (bloque) {
+    let s = bloque.querySelector(".xo-modocont-estado");
+    if (!s) { s = document.createElement("span"); s.className = "xo-modocont-estado"; s.setAttribute("role", "status"); bloque.append(s); }
+    s.setAttribute("data-modo-contenido", reparto.modoContenido);
+    s.textContent = MC.textoModoContenido(d, seleccionadas());
+  }
+  for (const el of cuerpo.querySelectorAll(".xo-area .xo-el[data-el]")) {
+    const txt = MC.etiquetaPantalla(reparto, el.dataset.el);
+    let t = el.querySelector(".xo-modocont-tag");
+    if (!txt) { t?.remove(); el.removeAttribute("data-modo-contenido"); continue; }
+    if (!t) { t = document.createElement("span"); t.className = "xo-modocont-tag"; el.append(t); }
+    t.textContent = txt;
+    el.setAttribute("data-modo-contenido", reparto.modoContenido);
+    if (reparto.modoContenido === "extendido" && reparto.regiones?.[el.dataset.el]) el.setAttribute("data-region-contenido", Object.values(reparto.regiones[el.dataset.el]).join(","));
+    else el.removeAttribute("data-region-contenido");
+  }
 }
 
 function pintarPrevio(cuerpo, ctx) {
@@ -595,6 +625,7 @@ export function pintar(cuerpo, ctx) {
   const g = S.gem;
   const planeta = esPlaneta(ctx);
   cuerpo.classList?.toggle("xo-planeta-vista", planeta);
+  cuerpo._xoCtxModo = ctx;
   const opciones = ctx.lista.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === ctx.activo.id ? " selected" : "") + ">" + esc(x.nombre) + "</option>").join("");
   const filas=d.elementos.map(e=>'<tr class="xo-fila'+(estaSeleccionada(e.id)?' sel':'')+'" data-el="'+esc(e.id)+'" tabindex="0" aria-selected="'+estaSeleccionada(e.id)+'">'+
     columnas.map(([k])=>'<td>'+(k==="numero"?celdaPrevio():k==="estado"?indicador(e):"")+'</td>').join("")+
@@ -651,6 +682,7 @@ export function pintar(cuerpo, ctx) {
         '<button type="button" class="btn" data-xo="todos" title="Incorporar todo el catálogo sin duplicar canales">Todos los IoT</button>':'') +
       '<button type="button" class="btn xo-modo" data-xo="reajuste" aria-pressed="'+!!d.automatico+'" title="Activar o desactivar el reajuste al soltar una pantalla">Reajuste automático</button>'+
       PL.barraPlantilla(null, !!S.plantillaAbierta) +
+      MC.barraModoContenido(d) +
       '<button type="button" class="btn xo-modo" data-xo="previo" aria-pressed="' + !!S.previo + '" title="Mostrar dentro de cada monitor lo que se está reproduciendo, según las fuentes reales">Previo</button>' +
       '<button type="button" class="btn" data-xo="adaptador" title="Usar este plano como formato Custom en el Adaptador de admira.studio">Usar en Adaptador</button>'+
       '<button type="button" class="btn xo-completa-btn" data-xo="pantalla-completa" aria-pressed="' + !!S.completa + '" title="Ver el Previo a pantalla completa">⛶ Pantalla completa</button>'+
@@ -827,6 +859,13 @@ export function pintar(cuerpo, ctx) {
     pintar(cuerpo, ctx);
     cuerpo.querySelector('[data-xo="plantilla"]')?.focus({ preventScroll: true });
   });
+  for (const b of cuerpo.querySelectorAll('[data-xo="modo-contenido"]')) b.addEventListener("click", () => {
+    const modo = MC.normalizarModoContenido(b.dataset.modoContenido);
+    guardar(ctx, MC.fijarModoContenido(disposicion(ctx), modo));
+    S.aviso = "";
+    pintar(cuerpo, ctx);
+    cuerpo.querySelector('[data-xo="modo-contenido"][data-modo-contenido="' + modo + '"]')?.focus({ preventScroll: true });
+  });
   cuerpo.querySelector('[data-xo="pantalla-completa"]')?.addEventListener("click", () => entrarPantallaCompleta(cuerpo, ctx));
   cuerpo.querySelector('[data-xo="salir-completa"]')?.addEventListener("click", () => salirPantallaCompleta(cuerpo, ctx));
   cuerpo.classList?.toggle("xo-pantalla-completa", !!S.completa);
@@ -916,7 +955,7 @@ export function pintar(cuerpo, ctx) {
   }
   // El plano es el formato «Custom» del Adaptador (admira.studio). Se abre aparte para no perder el escritorio.
   cuerpo.querySelector('[data-xo="adaptador"]').addEventListener("click",()=>{
-    const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre);
+    const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre,seleccionadas());
     if(plano){ window.open(enlaceAdaptador(plano),"_blank","noopener"); return; }
     S.aviso="Añade alguna pantalla al plano para usarlo en el Adaptador.";
     pintar(cuerpo,ctx);

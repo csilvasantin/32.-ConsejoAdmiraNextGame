@@ -887,6 +887,7 @@ export function pintar(cuerpo, ctx) {
       '<button type="button" class="btn" data-xo="principal"' + (!selEl || selEl.principal ? " disabled" : "") + ">Hacer principal</button>" +
       (extra && !modo ? "" : '<button type="button" class="btn" data-xo="girar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL ? " disabled" : "") + ">Girar 90°</button>") +
       '<button type="button" class="btn" data-xo="quitar"' + (!selEl || selEl.id === D.ID_NAVEGADOR_EL || D.maquinaPlaneta(selEl) ? " disabled" : "") + ">Quitar</button>" +
+      (typeof ctx.abrirTelemetria === "function" ? '<button type="button" class="btn" data-xo="telemetria" title="Abrir Dispositivos AdmiraNeXT: seleccionar equipos y encenderlos o apagarlos">Telemetría</button>' : "") +
     "</div>" + edit;
   }
   const fuente = g ? (g.fuente === "vivo" ? "en vivo" : g.fuente === "mixta" ? "en vivo, Fold 8 de la copia" : g.fuente === "copia" ? "copia del " + (g.actualizado || "catálogo") : "no disponible") : "cargando…";
@@ -1377,6 +1378,8 @@ export function pintar(cuerpo, ctx) {
     btn("principal", () => guardar(ctx, D.marcarPrincipal(disposicion(ctx), S.sel)));
     btn("girar", () => guardar(ctx, D.girar(disposicion(ctx), S.sel)));
     cuerpo.querySelector('[data-xo="quitar"]').onclick=()=>quitar(S.sel);
+    const tele = cuerpo.querySelector('[data-xo="telemetria"]');
+    if (tele) tele.onclick = () => ctx.abrirTelemetria([...new Set(seleccionadas().map((id) => D.maquinaPlaneta(id)?.id).filter(Boolean))]);
     btn("res", () => {
       const a = cuerpo.querySelector('[data-xo="ancho"]').value, b = cuerpo.querySelector('[data-xo="alto"]').value;
       guardar(ctx, D.fijarResolucion(disposicion(ctx), S.sel, a, b));

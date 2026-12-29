@@ -307,3 +307,18 @@ test("hashtag en Clonado llega a todo el grupo y cierra el reparto", async () =>
   assert.equal(d.orden.modo, "normal");
   assert.match(EM.resumenEmision(d.orden).texto, /#musica en 5 de 5/);
 });
+
+test("Telemetría: botón junto a Quitar que abre Dispositivos AdmiraNeXT sin enviar órdenes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("./win95-xpaceos-ui.mjs", import.meta.url), "utf8");
+  assert.match(ui, />Quitar<\/button>" \+\n.*>Telemetría<\/button>/);
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  const f = /abrirTelemetria:(function\(pcs\)\{[\s\S]*?\n  \}),/.exec(html)[1];
+  const ENERGIA = { sel: { admiranext01: true }, open: {}, pedido: null };
+  let abierta = 0;
+  const abrir = new Function("ENERGIA", "ENERGIA_PCS", "openEnergia", "verAgEnergiaPintar", "energiaPintarSel", "qs", "return " + f)(ENERGIA, ["admiranext01", "admiranext03"], () => abierta++, () => {}, () => {}, () => null);
+  abrir(["admiranext03", "macstudio", "macmini"]);
+  assert.deepEqual(ENERGIA.sel, { admiranext03: true }); assert.equal(ENERGIA.prev, "admiranext03"); assert.equal(ENERGIA.open.admiranext, true);
+  abrir([]); assert.equal(abierta, 2);
+  assert.doesNotMatch(f, /energiaPedir|fetch/);
+});

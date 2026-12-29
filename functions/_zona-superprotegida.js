@@ -24,6 +24,8 @@ const RUTAS_SUPERPROTEGIDAS = [
   /^\/(?:carlos-silva-info-lib|consejo-contexto-lib|consejo-ask-lib|consejero-context-menu-lib)\.mjs$/i,
   /^\/api\/council\/(?:carlos-silva-info|ask|ask-one)(?:\/.*)?$/i,
   /^\/icqgram-legacy(?:\/.*)?$/i,   // Telegram personal de ICQGram: el endpoint exige además sesión de persona
+  /^\/icqgram-live(?:\/.*)?$/i,
+  /^\/api\/win95\/icqgram-live(?:\/.*)?$/i, // Live verifica además su cookie personal en cada petición
 ];
 
 export function esRutaSuperprotegida(pathname) {

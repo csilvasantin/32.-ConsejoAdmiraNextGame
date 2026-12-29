@@ -1,0 +1,13 @@
+name = "icqgram-session-vault"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+workers_dev = false
+preview_urls = false
+
+# Private service binding only. No routes, browser endpoint or telemetry.
+# ICQGRAM_CF_ACCOUNT_ID is supplied at deployment as a non-secret variable.
+# ICQGRAM_SECRET_WRITER_TOKEN is provisioned as a Worker secret by the operator.
+# The MTProto worker has a binding to this service and never receives this token.
+
+[observability]
+enabled = false

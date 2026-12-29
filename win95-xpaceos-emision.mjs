@@ -1,5 +1,5 @@
 /** Cliente de /api/win95/xpaceos-emision. Solo envía cuando el usuario pulsa un modo; nunca al abrir. */
-import { resumenEmision } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado2";
+import { resumenEmision } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
 
 const API = "/api/win95/xpaceos-emision";
 export const crearEmision = () => ({ players: null, orden: null, copia: null, cargado: false, enviando: "", error: "", aviso: "", sinPermiso: false, gen: 0, timer: null, respaldo: "" });

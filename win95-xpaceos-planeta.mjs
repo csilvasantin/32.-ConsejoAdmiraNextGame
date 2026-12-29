@@ -10,9 +10,9 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
-import { canalPlayer } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado2";
-import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado2";
-import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado2";
+import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
+import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado3";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado3";
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
@@ -192,7 +192,7 @@ function dibujo(e, m, p) {
   const q = pantallaPlaneta(e);
   // Cada monitor, su propio fotograma: nunca el del monitor vecino.
   const k = clavePrevioPantalla(e);
-  const url = k && !monitorApagado(m.id) ? p?.imagenes?.[k] : "";
+  const url = k && !apagadaEn(m.id, e, p) ? p?.imagenes?.[k] : "";
   const fondo = url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : "";
   return '<span class="xo-pl" data-clase="' + esc(q?.clase || "") + '" aria-hidden="true"' + fondo + '>' +
     '<span class="xo-pl-tipo">' + esc(textoClasePlaneta(q)) + '</span><span class="xo-pl-estado">' + esc(estadoCortoMaquina(m.id, p)) + '</span></span>';
@@ -231,7 +231,7 @@ export function pintarPlaneta(cuerpo, d, v) {
     const celdas = tr.cells;
     const poner = (i, txt, titulo) => { const td = celdas[typeof i === "string" ? indiceColumna(i) : i]; if (!td) return; const dst = td.querySelector("[data-monitor]") || td; if (dst.textContent !== txt) dst.textContent = txt; if (titulo) td.title = titulo; };
     const mini = celdas[0]?.querySelector(".xo-miniatura");
-    const apagado = monitorApagado(m.id);
+    const apagado = apagadaEn(m.id, e, p);
     if (mini) {
       const claveMini = clavePrevioPantalla(e);
       const cartel = !apagado && !(claveMini && p?.imagenes?.[claveMini]) ? cartelPlayer(e, p) : "";
@@ -330,6 +330,7 @@ export function monitoresApagados(storage) {
   limpiarOptimista(storage);
   return [];
 }
+const apagadaEn = (pc, e, p) => monitorApagado(pc) && !playerEmitiendo(playerDe(e, p));
 export function monitorApagado(pc, storage) {
   limpiarOptimista(storage);
   const datos = globalThis.ADMIRA_ENERGIA_ESTADO;
@@ -370,7 +371,7 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     const clave = clavePrevioPantalla(e);
     const q = pantallaPlaneta(e);
     let url = "", texto = "", fuente = "";
-    if (monitorApagado(m.id)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }
+    if (apagadaEn(m.id, e, p)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }
     else if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
     else if (cartelPlayer(e, p)) { url = cartelPlayer(e, p); fuente = "cartel"; }
     else if (clave && p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }

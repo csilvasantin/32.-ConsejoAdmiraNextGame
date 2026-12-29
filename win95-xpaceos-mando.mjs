@@ -304,7 +304,7 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
   if(acciones?.marcarPantalla){
     const est=acciones.estadoPantallaManual?.(e)||{};
     items.push({accion:"pantalla-manual",etiqueta:est.excluida?"Marcar pantalla encendida":"Marcar pantalla apagada",valor:est.excluida?"encendida":"apagada"});
-    if(est.manual)items.push({accion:"pantalla-manual",etiqueta:"Detección automática de esta pantalla",valor:null});
+    if(est.manual)items.push({accion:"pantalla-manual",etiqueta:"Volver a automático (quitar marca manual)",valor:null});
   }
   if(!items.length)return;
   const host=v.cuerpo.closest?.("#stage")||document.body;

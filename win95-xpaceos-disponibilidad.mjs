@@ -1,5 +1,7 @@
 /** Estado por pantalla para repartir contenidos. El PC puede estar encendido con un monitor apagado. */
-import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-clonado2";
+import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-clonado3";
+
+import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
 
 export function claveMonitor(e) {
   const q = pantallaPlaneta(e);
@@ -24,7 +26,14 @@ export function disponibilidadPantallas(d, { planeta = null, energia = null, dat
       const pc = q.pc;
       const eq = planeta?.equipos?.[pc];
       const en = energia?.pcs?.find((x) => x.id === pc);
-      if (eq?.estado === "fuera" || en?.energia === "apagado" || en?.apagadoVerificado) {
+      // 29-12-2026 12:58: un «apagado» del ejecutor de Energía excluía las dos pantallas de AdmiraNeXT01 mientras
+      // sus players emitían. Si el player de ESTA pantalla emite, solo una marca manual puede excluirla.
+      if (canalPlayer(e.id) && playerEmitiendo(planeta?.emision?.players?.[e.id])) {
+        out[e.id] = si("Su player de admira.tv está emitiendo"); continue;
+      }
+      // El latido de la flota contradice un «apagado» de Energía (sondeo fallido o dato viejo).
+      const pcApagado = eq?.estado !== "en-linea" && (en?.energia === "apagado" || en?.apagadoVerificado);
+      if (eq?.estado === "fuera" || pcApagado) {
         out[e.id] = no("apagada", "El equipo " + pc.replace("admiranext", "AdmiraNeXT") + " está apagado o fuera de línea"); continue;
       }
       if (en?.monitorApagado === true && en?.monitorVerificado === true) {

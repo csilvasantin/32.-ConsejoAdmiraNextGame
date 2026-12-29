@@ -52,12 +52,21 @@ export function emisionPlayer(raw, visto, ahora) {
   };
 }
 
+/** Player en línea que informa de lo que emite: esa pantalla nunca se excluye automáticamente. */
+export const playerEmitiendo = (x) => !!x && x.vivo === true && !x.pausa && !!(x.id || x.titulo || x.bucle);
+
 /** Referencia: la primera pantalla seleccionada (orden de selección con Ctrl); si no hay selección, la principal. */
-export function referenciaEmision(d, seleccion) {
+export function referenciaEmision(d, seleccion, players = null) {
   const els = (d && d.elementos) || [];
   const sel = (Array.isArray(seleccion) ? seleccion : []).find((id) => els.some((e) => e.id === id));
   if (sel) return sel;
   const p = els.find((e) => e.principal) || els[0];
+  // Sin selección, si la principal no puede ser referencia se usa la primera que emite.
+  const vale = (e) => e && e.pantallaManual !== "apagada" && (!players || playerEmitiendo(players[e.id]));
+  if (players && !vale(p)) {
+    const otra = participantesEmision(d, els.filter(vale).map((e) => e.id))[0];
+    if (otra) return otra;
+  }
   return p ? p.id : null;
 }
 

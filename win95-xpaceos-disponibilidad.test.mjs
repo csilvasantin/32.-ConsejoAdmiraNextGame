@@ -94,7 +94,7 @@ test("el marcado manual se guarda por Xpacio y permite volver a la detección au
   let r=MC.repartoContenido(leido,[],av);
   assert.ok(!r.objetivo.includes(id("03")));
   assert.ok(r.objetivo.includes(V1));
-  assert.match(MC.modoFila(leido,r,id("03")).modoContenido,/apagada.*manual/);
+  assert.match(MC.modoFila(leido,r,id("03")).modoContenido,/apagada.*manual/i);
   r=MC.repartoContenido(MC.marcarPantalla(leido,V1,null),[],av);
   assert.ok(!r.objetivo.includes(V1));
   const todas=leido.elementos.reduce((a,e)=>MC.marcarPantalla(a,e.id,"apagada"),leido);
@@ -163,4 +163,27 @@ test("sin telemetría por monitor ni previos no se excluye ninguna pantalla en l
     assert.equal(r.objetivo.length,10);
     assert.equal(r.excluidas,undefined);
   }
+});
+
+test("un player que emite nunca se excluye solo; la marca manual sí, y las marcas antiguas se descartan", () => {
+  const d={...D.disposicionPlaneta(),modoContenido:"clonado"};
+  const vivo={vivo:true,pausa:false,id:"1797949729708-hsgdu2",titulo:"Elon"};
+  const p={...planeta(),emision:{players:{[id("01")]:vivo,[V1]:vivo}}};
+  for(const pc of [{energia:"apagado"},{apagadoVerificado:true},{monitorApagado:true,monitorVerificado:true},{monitores:{principal:{estado:"apagada"},v:{estado:"ausente"}}}]){
+    const energia={pcs:[{id:"admiranext01",...pc}]};
+    for(const estado of ["en-linea","fuera"]){
+      p.equipos.admiranext01={estado};
+      const r=MC.repartoContenido(d,[id("01")],disponibilidadPantallas(d,{planeta:p,energia}));
+      assert.equal(r.excluidas,undefined,JSON.stringify(pc));
+    }
+  }
+  const off={pcs:[{id:"admiranext01",energia:"apagado"}]};
+  assert.equal(disponibilidadPantallas(d,{planeta:planeta(),energia:off})[V1].activa,true);
+  assert.equal(disponibilidadPantallas(d,{planeta:{equipos:{}},energia:off})[V1].activa,false);
+  const m=MC.marcarPantalla(d,V1,"apagada");
+  const r=MC.repartoContenido(m,[],disponibilidadPantallas(d,{planeta:p}));
+  assert.equal(MC.modoFila(m,r,V1).modoContenido,"Apagada (manual)");
+  const s=almacen();
+  D.guardarDisposicion(s,{...d,elementos:d.elementos.map(e=>e.id===V1?{...e,pantallaManual:"apagada"}:e)});
+  assert.ok(D.leerDisposicion(s,"planeta").elementos.every(e=>!e.pantallaManual));
 });

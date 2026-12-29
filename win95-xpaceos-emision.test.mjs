@@ -181,3 +181,11 @@ test("telemetría lenta: tras el acuse se espera más y la telemetría vieja no 
   await post({ modo: "normal" });
   assert.equal(tv.enviadas.find((o) => o.screen === "admiranext05-a").cmd, "loop2203");
 });
+
+test("sin selección, la referencia es la principal si emite y, si no, otra que emita", () => {
+  const d = D.disposicionPlaneta(), pr = d.elementos.find((e) => e.principal).id;
+  const vivo = { vivo: true, titulo: "x" };
+  assert.equal(EM.referenciaEmision(d, [], { [pr]: vivo, [id("05")]: vivo }), pr);
+  assert.equal(EM.referenciaEmision(d, [], { [id("05")]: vivo }), id("05"));
+  assert.equal(EM.referenciaEmision(d, [id("01")], { [id("05")]: vivo }), id("01"));
+});

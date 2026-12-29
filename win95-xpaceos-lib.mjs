@@ -496,7 +496,8 @@ function limpiarD(e) {
     ...(entero(e.ancho) && entero(e.alto) && { ancho: entero(e.ancho), alto: entero(e.alto) }),
     ...(() => { const c = e.esquinas; if (!Array.isArray(c) || (c.length !== 4 && c.length !== 6) || !c.every((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1]))) return {}; const pts = c.map((q) => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]); if (pts.length === 6) return { esquinas: pts }; const [tl, tr, br, bl] = pts; const mid = (a, b) => [Math.round(((a[0] + b[0]) / 2) * 10) / 10, Math.round(((a[1] + b[1]) / 2) * 10) / 10]; return { esquinas: [tl, mid(tl, tr), tr, br, mid(bl, br), bl] }; })(),
     gemelo: e.gemelo && ID_OK.test(String(e.gemelo)) ? String(e.gemelo) : null, resolucion: r, rot: e.rot === 90 ? 90 : 0,
-    ...(["apagada", "encendida"].includes(e.pantallaManual) && { pantallaManual: e.pantallaManual }),
+    // Las marcas manuales de Planeta anteriores al 29-12-2026 13:00 se descartan una vez; las nuevas llevan marcaV.
+    ...(["apagada", "encendida"].includes(e.pantallaManual) && (e.marcaV === 2 || !String(e.id).startsWith("planeta-")) && { pantallaManual: e.pantallaManual, marcaV: 2 }),
     x: Number.isFinite(+e.x) ? Math.round(+e.x) : 0, y: Number.isFinite(+e.y) ? Math.round(+e.y) : 0, principal: !!e.principal };
 }
 

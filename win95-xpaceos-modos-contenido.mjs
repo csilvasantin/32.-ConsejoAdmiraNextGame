@@ -145,8 +145,8 @@ export function marcarPantalla(disp, id, valor) {
   return { ...disp, elementos: disp.elementos.map((e) => {
     if (e.id !== id) return e;
     const n = { ...e };
-    if (valor === "apagada" || valor === "encendida") n.pantallaManual = valor;
-    else delete n.pantallaManual;
+    if (valor === "apagada" || valor === "encendida") { n.pantallaManual = valor; n.marcaV = 2; }
+    else { delete n.pantallaManual; delete n.marcaV; }
     return n;
   }) };
 }
@@ -154,7 +154,9 @@ export function marcarPantalla(disp, id, valor) {
 export function modoFila(disp, reparto, id) {
   const modo = reparto?.modoContenido || "normal";
   const x = reparto?.excluidas?.[id];
-  if (x) return { modoContenido: textoExclusion(x) + (x.manual ? " · manual" : ""),
+  if (x?.manual) return { modoContenido: "Apagada (manual)",
+    modoContenidoTitulo: "Marcada a mano como apagada. No participa en Clonado ni Extendido. Para deshacerlo: botón derecho › Volver a automático." };
+  if (x) return { modoContenido: textoExclusion(x),
     modoContenidoTitulo: x.motivo + ". No participa en Clonado ni Extendido." };
   if (modo === "normal" || !reparto.objetivo.includes(id)) {
     return { modoContenido: "Normal", modoContenidoTitulo: modo === "normal"

@@ -544,6 +544,13 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #icqLiveIntro a{margin-left:6px;color:#000080}
 #icqLiveView iframe{display:block;width:100%;height:290px;border:0}
 #icqLiveBack{margin-top:4px}
+#icqLiveAviso,#icqLivePref{margin:2px 0 4px;padding:6px 8px;background:#fff;line-height:14px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+#icqLiveAviso p,#icqLivePref p{margin:0 0 6px}
+#icqLiveAviso .icqLiveBtns,#icqLivePref .icqLiveBtns{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+#icqLiveAviso .icqLiveComo{margin:0;color:#404040}
+#icqLiveAviso .icqLiveComo a{color:#000080}
+#icqLiveEstado{margin:2px 0 4px;color:#404040}
+#icqLiveView iframe.icqLiveOculto{visibility:hidden}
 .crow{display:flex;align-items:center;height:18px;padding:0 4px 0 2px;white-space:nowrap;overflow:hidden}
 .crow > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .crow .mis{font-weight:normal}
@@ -3624,6 +3631,18 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <p>Inicia el conector en este equipo para leer y responder desde aquí. <a href="/windows95/icqgram-live.zip" download>Descargar para Windows</a></p>
               <button type="button" class="btn" id="icqLiveConnect">Conectar</button>
               <a href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer">Telegram Web ↗</a>
+            </div>
+            <div id="icqLiveEstado" role="status" hidden>Comprobando el conector local de Live…</div>
+            <div id="icqLiveAviso" role="alert" hidden>
+              <p><b>El conector local de Live no está en marcha en este equipo</b></p>
+              <p>Live necesita un conector de Python abierto en este ordenador. Legacy muestra tu Telegram personal sin instalar nada.</p>
+              <div class="icqLiveBtns"><button type="button" class="btn" id="icqLiveUsarLegacy">Usar Legacy (sin instalar nada)</button><button type="button" class="btn" id="icqLiveReintentar">Reintentar</button></div>
+              <p class="icqLiveComo">Para arrancarlo en Windows con Python 3.12, descarga el conector y ejecuta Iniciar.cmd; conserva esa ventana mientras uses Live. <a href="/windows95/icqgram-live.zip" download>Descargar para Windows</a></p>
+              <p class="icqLiveComo" id="icqLiveSinLegacy" hidden>Legacy solo aparece con tu sesión personal de Win95.</p>
+            </div>
+            <div id="icqLivePref" hidden>
+              <p>Prefieres usar <b>Legacy</b> para tu Telegram personal, así que Live no intenta conectar con el conector local.</p>
+              <div class="icqLiveBtns"><button type="button" class="btn" id="icqLivePrefLegacy">Abrir Legacy</button><button type="button" class="btn" id="icqLiveVolverLive">Volver a usar Live</button></div>
             </div>
             <div id="icqLiveView"></div>
             <button type="button" class="btn" id="icqLiveBack" hidden>Volver a conexión</button>
@@ -10944,9 +10963,42 @@ async function choose(o){
   runNode(o[1],false);
 }
 // Live no participa en ICQ_FOLD, la presencia ni el historial compartido.
+// Live sin conector local (Carlos, 29-12-2026): antes de cargar el visor se comprueba que el conector de
+// 127.0.0.1:17895 responde; si no, se muestra un aviso Win95 con paso a Legacy en vez de la página de error del navegador.
+var ICQ_LIVE_URL='http://127.0.0.1:17895/', ICQ_LIVE_PREF='icqgram.live.prefiereLegacy', ICQ_LIVE_ESPERA=2500;
+var icqLiveGen=0, icqLiveRelojVisor=null;
+function icqLivePrefiereLegacy(){ try{ return localStorage.getItem(ICQ_LIVE_PREF)==='1'; }catch(e){ return false; } }
+function icqLiveGuardarPref(si){ try{ if(si) localStorage.setItem(ICQ_LIVE_PREF,'1'); else localStorage.removeItem(ICQ_LIVE_PREF); }catch(e){} }
+// Sin endpoint de salud propio: se pide la portada del conector en modo no-cors (respuesta opaca si escucha).
+// Conexión rechazada, permiso de red local denegado o tiempo agotado → no disponible.
+function icqLiveSondear(){
+  if(typeof fetch!=='function') return Promise.resolve(false);
+  var corte=typeof AbortController==='function'?new AbortController():null, reloj;
+  var limite=new Promise(function(res){ reloj=setTimeout(function(){ if(corte) corte.abort(); res(false); },ICQ_LIVE_ESPERA); });
+  var opciones={mode:'no-cors',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'};
+  if(corte) opciones.signal=corte.signal;
+  var intento=fetch(ICQ_LIVE_URL,opciones).then(function(){ return true; },function(){ return false; });
+  return Promise.race([intento,limite]).then(function(ok){ clearTimeout(reloj); return ok; });
+}
+function icqLiveOcultarPaneles(){
+  clearTimeout(icqLiveRelojVisor); icqLiveRelojVisor=null;
+  qs('#icqLiveIntro').hidden=true;
+  qs('#icqLiveAviso').hidden=true;
+  qs('#icqLivePref').hidden=true;
+  qs('#icqLiveEstado').hidden=true;
+}
 function icqLiveReset(){
+  icqLiveGen++;
   qs('#icqLiveView').replaceChildren();
-  qs('#icqLiveIntro').hidden=false;
+  icqLiveOcultarPaneles();
+  if(icqLivePrefiereLegacy()) qs('#icqLivePref').hidden=false; else qs('#icqLiveIntro').hidden=false;
+  qs('#icqLiveBack').hidden=true;
+}
+function icqLiveSinConector(){
+  icqLiveGen++;
+  qs('#icqLiveView').replaceChildren();
+  icqLiveOcultarPaneles();
+  qs('#icqLiveAviso').hidden=false;
   qs('#icqLiveBack').hidden=true;
 }
 function icqLiveFold(){
@@ -10955,6 +11007,61 @@ function icqLiveFold(){
   qs('#icqLiveToggle').setAttribute('aria-expanded','false');
   qs('#icqLiveToggle .chv').textContent='▸';
 }
+function icqLiveMostrarVisor(gen){
+  var frame=document.createElement('iframe');
+  frame.allow='loopback-network; local-network-access'; frame.title='Telegram personal · leer y responder';
+  frame.referrerPolicy='no-referrer';
+  frame.className='icqLiveOculto';   // oculto hasta confirmar que no es la página de error del navegador
+  var confirmado=false;
+  frame.onload=function(){
+    if(gen!==icqLiveGen) return;
+    icqLiveSondear().then(function(ok){
+      if(gen!==icqLiveGen) return;
+      if(!ok){ icqLiveSinConector(); return; }
+      confirmado=true; clearTimeout(icqLiveRelojVisor); qs('#icqLiveEstado').hidden=true; frame.className='';
+    });
+  };
+  frame.src=ICQ_LIVE_URL;
+  icqLiveOcultarPaneles();
+  qs('#icqLiveEstado').hidden=false;
+  qs('#icqLiveBack').hidden=false;
+  qs('#icqLiveView').replaceChildren(frame);
+  icqLiveRelojVisor=setTimeout(function(){ if(gen===icqLiveGen&&!confirmado&&frame.parentNode) icqLiveSinConector(); },ICQ_LIVE_ESPERA*2+1500);
+}
+function icqLiveConectar(){
+  var body=qs('#icqLiveBody');
+  if(body.hidden||!icqgLive()) return Promise.resolve(false);
+  var gen=++icqLiveGen;
+  qs('#icqLiveView').replaceChildren();
+  icqLiveOcultarPaneles();
+  qs('#icqLiveEstado').hidden=false;
+  qs('#icqLiveBack').hidden=true;
+  return icqLiveSondear().then(function(ok){
+    if(gen!==icqLiveGen||body.hidden) return false;
+    if(ok) icqLiveMostrarVisor(gen); else icqLiveSinConector();
+    return ok;
+  });
+}
+function icqLiveAbrirLegacy(){
+  var grupo=qs('#icqLegacy'), tog=qs('#icqLegacyTog');
+  if(grupo&&tog&&!grupo.hidden){
+    icqLiveGuardarPref(true);
+    icqLiveFold();
+  } else {
+    // Legacy no disponible (sin sesión personal): se vuelve a Live con el aviso y se explica.
+    var body=qs('#icqLiveBody');
+    body.hidden=false;
+    qs('#icqLiveToggle').setAttribute('aria-expanded','true');
+    qs('#icqLiveToggle .chv').textContent='▾';
+    icqLiveSinConector();
+    qs('#icqLiveSinLegacy').hidden=false;
+    return false;
+  }
+  if(tog.getAttribute('aria-expanded')!=='true') tog.click();
+  try{ grupo.scrollIntoView({block:'nearest'}); }catch(e){}
+  try{ tog.focus(); }catch(e){}
+  return true;
+}
 function wireIcqLive(){
   var toggle=qs('#icqLiveToggle'), body=qs('#icqLiveBody');
   toggle.onclick=function(){
@@ -10962,17 +11069,13 @@ function wireIcqLive(){
     body.hidden=false;
     toggle.setAttribute('aria-expanded','true');
     qs('#icqLiveToggle .chv').textContent='▾';
+    icqLiveReset();
   };
-  qs('#icqLiveConnect').onclick=function(){
-    if(body.hidden||!icqgLive()) return;
-    var frame=document.createElement('iframe');
-    frame.allow='loopback-network; local-network-access'; frame.title='Telegram personal · leer y responder';
-    frame.referrerPolicy='no-referrer';
-    frame.src='http://127.0.0.1:17895/';
-    qs('#icqLiveIntro').hidden=true;
-    qs('#icqLiveBack').hidden=false;
-    qs('#icqLiveView').replaceChildren(frame);
-  };
+  qs('#icqLiveConnect').onclick=function(){ icqLiveConectar(); };
+  qs('#icqLiveReintentar').onclick=function(){ icqLiveConectar(); };
+  qs('#icqLiveUsarLegacy').onclick=function(){ icqLiveAbrirLegacy(); };
+  qs('#icqLivePrefLegacy').onclick=function(){ icqLiveAbrirLegacy(); };
+  qs('#icqLiveVolverLive').onclick=function(){ icqLiveGuardarPref(false); icqLiveReset(); };
   qs('#icqLiveBack').onclick=icqLiveReset;
   window.addEventListener('pagehide',icqLiveFold);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) icqLiveFold(); });

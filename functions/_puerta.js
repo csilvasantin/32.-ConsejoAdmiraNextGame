@@ -44,6 +44,8 @@ const PUBLICO_EXACTO = new Set([
   '/version.json', '/releases.json', '/robots.txt', '/sitemap.xml', '/favicon.ico', '/council-icon.ico', '/council-icon.png',
   '/ubicacion/invitado', '/ubicacion/invitado.html', '/ubicacion/manifest.webmanifest',
   '/admira-logo-retro.svg', '/app/apple-touch-icon.png',
+  // Instalador de un paso de ICQGram Live (Carlos, 29-12-2026): lo descarga PowerShell sin cookie. Solo el instalador y el zip del conector, sin secretos.
+  '/windows95/icqgram-live/instalar.ps1', '/windows95/icqgram-live.zip',
 ]);
 const PUBLICO_PREFIJO = ['/api/', '/auth/', '/puerta/'];
 const MEDIA = /^\/(?:assets|presentaciones)\/[^?#]+\.(?:mp4|webm|m4v|mov|mp3|m4a|wav|ogg|png|jpe?g|gif|webp|avif)$/i;

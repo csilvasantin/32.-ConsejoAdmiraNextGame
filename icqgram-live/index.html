@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es" translate="no">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>ICQGram Live</title><link rel="stylesheet" href="/icqgram-live/live.css?v=20261229-cloud-1">
+<script src="/icqgram-live/live.js?v=20261229-cloud-1" defer></script></head>
+<body>
+<header><button id="back" hidden type="button">‹ Chats</button><b id="heading">ICQGram Live</b><button id="refresh" type="button" title="Actualizar">↻</button><button id="logout" type="button" hidden>Desconectar</button></header>
+<p id="status" role="status" aria-live="polite">Conectando…</p>
+<section id="login" hidden>
+  <p id="loginIntro">Conecta tu Telegram personal. La sesión se conserva en la nube.</p>
+  <form id="loginForm" autocomplete="off">
+    <label id="loginLabel" for="credential">Teléfono con prefijo internacional</label>
+    <input id="credential" name="credential" type="tel" inputmode="tel" maxlength="32" autocomplete="off" required>
+    <button id="loginSubmit" type="submit">Continuar</button>
+    <button id="loginReset" type="button" hidden>Empezar de nuevo</button>
+  </form>
+</section>
+<main id="items" aria-live="polite"></main>
+<aside id="fallback"><button id="legacy" type="button">Usar Legacy</button><button id="retry" type="button" hidden>Reintentar</button></aside>
+<footer id="composer" hidden>
+  <button id="quote" type="button" hidden title="Quitar cita"></button>
+  <label class="sr" id="draftLabel" for="draft">Respuesta</label><textarea id="draft" rows="2" maxlength="4096" placeholder="Escribe una respuesta…" spellcheck="true"></textarea>
+  <div><button id="submit" type="button">Enviar</button><span id="feedback" role="status" aria-live="polite"></span></div>
+</footer>
+<dialog id="confirmDialog" aria-labelledby="recipient"><b id="recipient"></b><p id="preview" translate="no"></p><button id="cancel" type="button">Cancelar</button> <button id="confirm" type="button">Confirmar envío</button></dialog>
+</body></html>

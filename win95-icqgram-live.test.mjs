@@ -2,142 +2,81 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const html=fs.readFileSync(new URL('./windows95/index.html',import.meta.url),'utf8');
-test('Live empieza plegado y no pertenece a la lista regenerada ni a las preferencias',()=>{
-  assert.match(html,/id="icqLiveToggle" aria-expanded="false"/);
-  assert.match(html,/id="icqLiveBody" hidden/);
-  assert.match(html,/id="icqLiveBack" hidden>Volver a conexión</);
-  assert.match(html,/function closeIcq\(\)\{\s*icqLiveFold/);
-  assert.match(html,/function minimize\(key\)\{ if\(key==='icq'\) icqLiveFold/);
-  assert.match(html,/function closeIcq\(\)\{\s*icqLiveFold/);
-});
-
-// DOM mínimo para ejecutar el bloque de Live tal cual está en index.html.
-function montar({responde=false, legacy=true, pref=null}={}){
-  const nodes=new Map(), listeners={}, store=new Map(), llamadas=[];
-  if(pref) store.set('icqgram.live.prefiereLegacy',pref);
-  const nodo=(k)=>{
-    if(!nodes.has(k)){
-      const n={hidden:false,attrs:{},children:[],textContent:'',clicks:0,
-        setAttribute(a,v){this.attrs[a]=v},getAttribute(a){return a in this.attrs?this.attrs[a]:null},
-        replaceChildren(...a){this.children=a;for(const c of a)c.parentNode=this},
-        click(){this.clicks++;if(this.onclick)this.onclick()},
-        scrollIntoView(){},focus(){}};
-      n.parentNode=null; nodes.set(k,n);
-    }
-    return nodes.get(k);
+const html = fs.readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
+const block = html.slice(html.indexOf('// Live no participa en ICQ_FOLD'), html.indexOf('function wireIcq(){'));
+const markup = html.slice(html.indexOf('<section id="icqLive"'), html.indexOf('<div id="clist"></div>', html.indexOf('<section id="icqLive"')));
+function mount({ available = true, configured = true, webStatus = 200, legacy = true, preference = null, language = 'es', pending = null } = {}) {
+  const nodes = new Map(), listeners = {}, store = new Map(), requests = [];
+  if (preference) store.set('icqgram.live.prefiereLegacy', preference);
+  store.set('admira-idioma', language);
+  const q = key => {
+    if (key === '#icqLiveView iframe') return q('#icqLiveView').children[0] || null;
+    if (!nodes.has(key)) nodes.set(key, { hidden: false, children: [], attrs: {}, textContent: '', clicks: 0,
+      setAttribute(k,v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; },
+      replaceChildren(...children) { this.children = children; children.forEach(n => { n.parentNode = this; }); },
+      click() { this.clicks++; this.onclick?.(); }, scrollIntoView() {}, focus() {} });
+    return nodes.get(key);
   };
-  nodo('#icqLiveBody').hidden=true;
-  nodo('#icqLiveToggle').attrs['aria-expanded']='false';
-  nodo('#icqLiveToggle .chv');
-  const legacyGrupo=nodo('#icqLegacy'); legacyGrupo.hidden=!legacy;
-  nodo('#icqLegacyTog').attrs['aria-expanded']='false';
-  const doc={hidden:false,addEventListener(k,f){listeners[k]=f},createElement:t=>({tag:t,parentNode:null})};
-  const estado={responde};
-  const ctx={qs:nodo,icqgLive:()=>true,window:doc,document:doc,setTimeout,clearTimeout,Promise,AbortController,
-    localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)},
-    fetch:(url,o)=>{llamadas.push({url,mode:o&&o.mode});return estado.responde?Promise.resolve({type:'opaque'}):Promise.reject(new TypeError('Failed to fetch'));}};
-  vm.runInNewContext(html.slice(html.indexOf('// Live no participa en ICQ_FOLD'),html.indexOf('function wireIcq(){')),ctx);
-  ctx.wireIcqLive();
-  const abrir=()=>{ if(nodo('#icqLiveBody').hidden) nodo('#icqLiveToggle').onclick(); };
-  return {nodo,ctx,listeners,doc,store,llamadas,estado,abrir,legacyGrupo};
+  q('#icqLiveBody').hidden = true; q('#icqLegacy').hidden = !legacy;
+  const document = { hidden: false, documentElement: { lang: language }, createElement: tag => ({ tag, contentWindow: {} }), addEventListener(k,f) { listeners[k] = f; } };
+  const window = { location: { origin: 'https://www.admira.live' }, addEventListener(k,f) { listeners[k] = f; } };
+  const state = { available, configured, webStatus };
+  const context = { qs: q, document, window, icqgLive: () => true, setTimeout, clearTimeout, Promise, AbortController,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k,v) => store.set(k,String(v)), removeItem: k => store.delete(k) },
+    fetch: (url, options) => { requests.push({url,options}); return pending || (state.available ? Promise.resolve({ ok: state.webStatus === 200, json: async () => ({ ok: true, cloud: true, configured: state.configured, authorized: false }) }) : Promise.reject(Error('offline'))); } };
+  vm.runInNewContext(block, context); context.wireIcqLive();
+  const open = () => { if (q('#icqLiveBody').hidden) q('#icqLiveToggle').onclick(); };
+  return { q, context, listeners, store, requests, state, document, window, open };
 }
-const espera=ms=>new Promise(r=>setTimeout(r,ms));
 
-test('Live solo se conecta a petición y retira el marco al plegar o salir',async()=>{
-  const m=montar({responde:true});
-  const toggle=m.nodo('#icqLiveToggle'),view=m.nodo('#icqLiveView');
-  for(const event of ['click','visibilitychange','pagehide']){
-    toggle.onclick();assert.equal(view.children.length,0);
-    const antes=m.llamadas.length;
-    assert.equal(m.llamadas.length,antes,'abrir Live no sondea ni conecta solo');
-    m.nodo('#icqLiveConnect').onclick();
-    await espera(20);
-    assert.equal(view.children[0].src,'http://127.0.0.1:17895/');
-    view.children[0].onload();
-    await espera(20);
-    assert.equal(view.children[0].className,'','visor visible tras confirmar');
-    m.doc.hidden=true;
-    if(event==='click')toggle.onclick();else m.listeners[event]();
-    m.doc.hidden=false;
-    assert.equal(view.children.length,0);
-    assert.equal(toggle.attrs['aria-expanded'],'false');
+test('Live uses authenticated cloud endpoints and contains no local connector flow', () => {
+  assert.match(markup, /id="icqLiveToggle" aria-expanded="false"/);
+  assert.match(markup, /id="icqLiveBody" hidden/);
+  assert.doesNotMatch(block + markup, /127\.0\.0\.1|localhost|Iniciar\.cmd|icqgram-live\.zip|loopback-network|local-network-access|no-cors/);
+  assert.match(html, /function closeIcq\(\)\{\s*icqLiveFold/);
+  assert.match(html, /function minimize\(key\)\{ if\(key==='icq'\) icqLiveFold/);
+});
+test('opens only on request, admits Telegram login, folds and removes the private frame', async () => {
+  for (const event of ['click', 'visibilitychange', 'pagehide']) {
+    const m = mount(); m.open(); assert.equal(m.requests.length, 0);
+    assert.equal(await m.context.icqLiveConectar(), true);
+    assert.equal(m.requests[0].url, '/api/win95/icqgram-live/status');
+    assert.equal(m.requests[0].options.credentials, 'same-origin');
+    assert.equal(m.requests[0].options.cache, 'no-store');
+    const frame = m.q('#icqLiveView').children[0]; assert.equal(frame.src, '/icqgram-live/?lang=es'); assert.equal(frame.allow, undefined);
+    frame.onload(); assert.equal(frame.className, '');
+    if (event === 'click') m.q('#icqLiveToggle').onclick();
+    else { m.document.hidden = true; m.listeners[event](); }
+    assert.equal(m.q('#icqLiveView').children.length, 0); assert.equal(m.q('#icqLiveToggle').attrs['aria-expanded'], 'false');
   }
 });
-
-test('Conector caído: aviso Win95 sin iframe, con Legacy, Reintentar e instrucciones del repo',async()=>{
-  const m=montar({responde:false});
-  m.abrir();
-  assert.equal(m.nodo('#icqLiveIntro').hidden,false);
-  m.nodo('#icqLiveConnect').onclick();
-  assert.equal(m.nodo('#icqLiveEstado').hidden,false);
-  await espera(20);
-  assert.equal(m.llamadas[0].url,'http://127.0.0.1:17895/');
-  assert.equal(m.llamadas[0].mode,'no-cors');
-  assert.equal(m.nodo('#icqLiveView').children.length,0,'nunca se inserta el iframe si no responde');
-  assert.equal(m.nodo('#icqLiveAviso').hidden,false);
-  assert.equal(m.nodo('#icqLiveEstado').hidden,true);
-  assert.match(html,/El conector local de Live no está en marcha en este equipo/);
-  assert.match(html,/id="icqLiveUsarLegacy">Usar Legacy \(sin instalar nada\)</);
-  assert.match(html,/id="icqLiveReintentar">Reintentar</);
-  assert.match(html,/ejecuta Iniciar\.cmd/);
-  // Reintentar con el conector ya en marcha muestra el visor
-  m.estado.responde=true;
-  m.nodo('#icqLiveReintentar').onclick();
-  await espera(20);
-  assert.equal(m.nodo('#icqLiveView').children.length,1);
-  m.nodo('#icqLiveView').children[0].onload();
-  await espera(20);
-  assert.equal(m.nodo('#icqLiveView').children[0].className,'');
-  assert.equal(m.nodo('#icqLiveEstado').hidden,true);
-  assert.equal(m.nodo('#icqLiveAviso').hidden,true);
+test('fail closed when cloud is unavailable, unconfigured or web login expired; Legacy stays usable', async () => {
+  for (const options of [{ available:false }, { configured:false }, { webStatus:401 }]) {
+    const m = mount(options); m.open(); assert.equal(await m.context.icqLiveConectar(), false);
+    assert.equal(m.q('#icqLiveView').children.length, 0); assert.equal(m.q('#icqLiveAviso').hidden, false);
+    m.q('#icqLiveUsarLegacy').onclick(); assert.equal(m.q('#icqLegacyTog').clicks, 1);
+    assert.equal(m.store.get('icqgram.live.prefiereLegacy'), '1');
+  }
 });
-
-test('Si el conector cae entre la comprobación y la carga, el iframe de error se retira',async()=>{
-  const m=montar({responde:true});
-  m.abrir();m.nodo('#icqLiveConnect').onclick();
-  await espera(20);
-  const frame=m.nodo('#icqLiveView').children[0];
-  assert.equal(frame.className,'icqLiveOculto');
-  m.estado.responde=false;
-  frame.onload();
-  await espera(20);
-  assert.equal(m.nodo('#icqLiveView').children.length,0);
-  assert.equal(m.nodo('#icqLiveAviso').hidden,false);
+test('late status response cannot restore a frame after folding', async () => {
+  let resolve;
+  const m = mount({ pending: new Promise(r => { resolve = r; }) }); m.open(); const connecting = m.context.icqLiveConectar();
+  m.context.icqLiveFold(); resolve({ok:true,json:async()=>({ok:true,cloud:true,configured:true})});
+  assert.equal(await connecting,false); assert.equal(m.q('#icqLiveView').children.length,0);
 });
-
-test('Usar Legacy despliega Legacy, pliega Live y se recuerda; Volver a usar Live lo olvida',async()=>{
-  const m=montar({responde:false});
-  m.abrir();m.nodo('#icqLiveConnect').onclick();await espera(20);
-  m.nodo('#icqLiveUsarLegacy').onclick();
-  assert.equal(m.nodo('#icqLegacyTog').clicks,1);
-  assert.equal(m.nodo('#icqLiveBody').hidden,true);
-  assert.equal(m.store.get('icqgram.live.prefiereLegacy'),'1');
-  // Siguiente apertura: preferencia Legacy, sin sondeo automático
-  const antes=m.llamadas.length;
-  m.abrir();
-  assert.equal(m.nodo('#icqLivePref').hidden,false);
-  assert.equal(m.nodo('#icqLiveIntro').hidden,true);
-  assert.equal(m.llamadas.length,antes);
-  m.nodo('#icqLiveVolverLive').onclick();
-  assert.equal(m.store.has('icqgram.live.prefiereLegacy'),false);
-  assert.equal(m.nodo('#icqLiveIntro').hidden,false);
-  assert.equal(m.nodo('#icqLivePref').hidden,true);
+test('stored Legacy preference avoids cloud calls and can be reset', () => {
+  const m = mount({ preference:'1' }); m.open(); assert.equal(m.q('#icqLivePref').hidden,false); assert.equal(m.requests.length,0);
+  m.q('#icqLiveVolverLive').onclick(); assert.equal(m.store.has('icqgram.live.prefiereLegacy'),false); assert.equal(m.q('#icqLiveIntro').hidden,false);
 });
-
-test('Sin Legacy disponible (sin sesión personal) no se guarda la preferencia y se explica',async()=>{
-  const m=montar({responde:false,legacy:false});
-  m.abrir();m.nodo('#icqLiveConnect').onclick();await espera(20);
-  m.nodo('#icqLiveUsarLegacy').onclick();
-  assert.equal(m.store.has('icqgram.live.prefiereLegacy'),false);
-  assert.equal(m.nodo('#icqLiveAviso').hidden,false);
-  assert.equal(m.nodo('#icqLiveSinLegacy').hidden,false);
+test('Legacy unavailable is explained, and only the active same-origin frame can request it', async () => {
+  const missing = mount({legacy:false}); missing.open(); missing.context.icqLiveAbrirLegacy(); assert.equal(missing.q('#icqLiveSinLegacy').hidden,false); assert.equal(missing.store.has('icqgram.live.prefiereLegacy'),false);
+  const m = mount(); m.open(); await m.context.icqLiveConectar(); const frame = m.q('#icqLiveView').children[0]; frame.onload();
+  const event = {origin:m.window.location.origin,source:frame.contentWindow,data:{type:'icqgram-live:legacy'}};
+  m.listeners.message({...event,origin:'https://example.test'}); assert.equal(m.q('#icqLegacyTog').clicks,0);
+  m.listeners.message({...event,source:{}}); assert.equal(m.q('#icqLegacyTog').clicks,0);
+  m.listeners.message(event); assert.equal(m.q('#icqLegacyTog').clicks,1);
 });
-
-test('Preferencia guardada: al abrir Live se ofrece Legacy sin intentar el conector',()=>{
-  const m=montar({responde:false,pref:'1'});
-  m.abrir();
-  assert.equal(m.nodo('#icqLivePref').hidden,false);
-  assert.equal(m.llamadas.length,0);
-  assert.match(html,/id="icqLiveVolverLive">Volver a usar Live</);
+test('Live status, actions and frame are translated into English', async () => {
+  const m = mount({language:'en'}); m.open(); await m.context.icqLiveConectar(); const frame = m.q('#icqLiveView').children[0]; frame.onload();
+  assert.equal(frame.src,'/icqgram-live/?lang=en'); assert.equal(m.q('#icqLiveUsarLegacy').textContent,'Use Legacy'); assert.equal(m.q('#icqLiveFalloTitulo').textContent,'Live is unavailable right now');
 });

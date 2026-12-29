@@ -30,7 +30,7 @@ jobs:
           XPACE_CHROME_REQUIRED: "1"
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test win95-xpaceos-{lib,live,mando,hoja,adaptador,rotar}.test.mjs
+          node --test win95-xpaceos-{lib,live,mando,hoja,adaptador,rotar,emision,medidas}.test.mjs
           node --test win95-creativito-escena.browser.test.mjs
       - name: ICQGram · grupo Legacy (Telegram personal)
         run: node --test win95-icqgram-legacy.test.mjs

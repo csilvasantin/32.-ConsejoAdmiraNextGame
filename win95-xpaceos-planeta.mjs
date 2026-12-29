@@ -10,24 +10,9 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
-import { pixelesNegros } from "./win95-xpaceos-disponibilidad.mjs?v=20261229-columna-modo1";
-import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-columna-modo1";
-async function analizarNegro(p, k, url) {
-  if (typeof Image === "undefined" || typeof document === "undefined") return;
-  p.negras ||= {};
-  try {
-    const im = new Image();
-    im.src = url;
-    await im.decode();
-    if (p.imagenes[k] !== url) return;
-    const cv = document.createElement("canvas");
-    cv.width = 32; cv.height = 18;
-    const c = cv.getContext("2d", { willReadFrequently: true });
-    if (!c) return;
-    c.drawImage(im, 0, 0, 32, 18);
-    p.negras[k] = pixelesNegros(c.getImageData(0, 0, 32, 18).data);
-  } catch { /* Sin poder analizarla, se conserva el estado que publica la fuente. */ }
-}
+import { canalPlayer } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado1";
+import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado1";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado1";
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
@@ -72,7 +57,7 @@ export function senalMaquina(pc, p) {
 
 function crearPlaneta() {
   return { equipos: null, equiposCargados: false, equiposError: false, equiposAhora: 0, previos: null, previoSinSesion: false,
-    imagenes: {}, hashes: {}, capturas: {}, capturasT: {}, timer: null, cargando: false, previoActivo: false };
+    imagenes: {}, hashes: {}, capturas: {}, capturasT: {}, timer: null, cargando: false, previoActivo: false, previoError: false, emision: crearEmision() };
 }
 
 async function cargar(v, repintar) {
@@ -80,6 +65,7 @@ async function cargar(v, repintar) {
   if (!p || p.cargando) return;
   p.cargando = true;
   const f = v.ctx.fetch || fetch;
+  const emision = consultarEmision(p.emision, f, null);
   try {
     try {
       const r = await f("/api/win95/equipos", { cache: "no-store", headers: { accept: "application/json" } });
@@ -105,6 +91,7 @@ async function cargar(v, repintar) {
     limpiarOptimista();
     try {
       const r = await f("/api/win95/previo", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+      p.previoError = !r.ok && r.status !== 401 && r.status !== 403;
       if (r.status === 401 || r.status === 403) { p.previoSinSesion = true; p.previos = null; }
       else if (r.ok) {
         const d = await r.json();
@@ -120,7 +107,7 @@ async function cargar(v, repintar) {
                 const viejo = p.imagenes[kv];
                 p.imagenes[kv] = URL.createObjectURL(b);
                 p.hashes[kv] = s.hash;
-                await analizarNegro(p, kv, p.imagenes[kv]); if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[kv]) {
@@ -153,7 +140,7 @@ async function cargar(v, repintar) {
                 const viejo = p.imagenes[k];
                 p.imagenes[k] = URL.createObjectURL(b);
                 p.hashes[k] = s.hash;
-                await analizarNegro(p, k, p.imagenes[k]); if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[k]) {
@@ -161,7 +148,8 @@ async function cargar(v, repintar) {
           }
         }
       }
-    } catch {}
+    } catch { p.previoError = true; }
+    await emision;
   } finally {
     p.cargando = false;
     if (v.planeta === p) repintar();
@@ -172,6 +160,7 @@ export function arrancarPlaneta(v, repintar) {
   if (v.planeta) return;
   const p = v.planeta = crearPlaneta();
   p.repintar = repintar;
+  p.emision.repintar = () => { if (v.planeta === p) repintar(); };
   const tick = () => {
     if (v.planeta !== p) return;
     if (!document.hidden && v.cuerpo.isConnected) cargar(v, repintar);
@@ -193,6 +182,7 @@ export function pararPlaneta(v) {
   const p = v?.planeta;
   if (!p) return;
   clearTimeout(p.timer);
+  pararEmision(p.emision);
   for (const u of Object.values(p.imagenes)) try { URL.revokeObjectURL(u); } catch {}
   v.planeta = null;
 }
@@ -200,8 +190,9 @@ export function pararPlaneta(v) {
 /** Rótulo corto de cada pantalla calcada sobre la foto: nombre, tipo y estado real del equipo. */
 function dibujo(e, m, p) {
   const q = pantallaPlaneta(e);
-  const k = m.id.slice(-2);
-  const url = p?.imagenes?.[k];
+  // Cada monitor, su propio fotograma: nunca el del monitor vecino.
+  const k = clavePrevioPantalla(e);
+  const url = k && !monitorApagado(m.id) ? p?.imagenes?.[k] : "";
   const fondo = url ? ' style="background-image:url(&quot;' + esc(url) + '&quot;)"' : "";
   return '<span class="xo-pl" data-clase="' + esc(q?.clase || "") + '" aria-hidden="true"' + fondo + '>' +
     '<span class="xo-pl-tipo">' + esc(textoClasePlaneta(q)) + '</span><span class="xo-pl-estado">' + esc(estadoCortoMaquina(m.id, p)) + '</span></span>';
@@ -243,10 +234,15 @@ export function pintarPlaneta(cuerpo, d, v) {
     const apagado = monitorApagado(m.id);
     if (mini) {
       const claveMini = clavePrevioPantalla(e);
-      const url = !apagado && claveMini ? p?.imagenes?.[claveMini] : "";
+      const cartel = !apagado && !(claveMini && p?.imagenes?.[claveMini]) ? cartelPlayer(e, p) : "";
+      const url = !apagado && claveMini && p?.imagenes?.[claveMini] ? p.imagenes[claveMini] : cartel;
       mini.style.backgroundImage = url ? 'url("' + url + '")' : "";
       mini.classList.toggle("xo-pl-mini", !!url);
-      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : (claveMini ? "—" : "Sin previo propio"));
+      const s = claveMini && p?.previos?.[claveMini];
+      const vacio = !claveMini ? "Sin previo propio" : p?.previoSinSesion ? "Con sesión" : s?.estado === "sin_player" ? "Sin player" : s?.estado === "minimizado" ? "Minimizado" : s && s.estado !== "vivo" ? "Sin previo" : "—";
+      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : vacio);
+      mini.title = apagado ? "Monitor apagado (verificado)" : cartel ? "Cartel de la pieza que emite el player (sin captura en vivo)" : url ? "Previo en vivo de este monitor"
+        : !claveMini ? "Este monitor no tiene previo propio" : p?.previoSinSesion ? "El previo requiere sesión" : p?.previoError ? "El servicio de previo no responde" : s ? "Previo: " + rotuloPrevio(s).texto : "Sin previo";
     }
     poner(1, e.nombre);
     let estado = estadoMaquina(m.id, p);
@@ -263,19 +259,45 @@ export function pintarPlaneta(cuerpo, d, v) {
     poner(2, estado);
     const marca = celdas[2]?.querySelector("[data-monitor]");
     if (marca) marca.dataset.estado = senalMaquina(m.id, p);
-    for (const i of ["playlist", "total", "descargados", "envio"]) poner(i, "—", "Sin dato: esta máquina no publica ese dato en XpaceOS");
+    const em = playerDe(e, p);
+    const agentes = eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "";
+    const dato = (i, val, titulo) => {
+      const hay = val !== null && val !== undefined && val !== "";
+      poner(i, hay ? String(val) : "—", hay ? titulo || String(val) : "Sin dato: esta máquina no publica ese dato en XpaceOS");
+      celdas[indiceColumna(i)]?.classList?.toggle("xo-sin", !hay);
+      if (tr._datos) tr._datos[i] = hay ? val : null;
+    };
+    dato("playlist", em?.playlist, em?.playlist && "Playlist del player admira.tv · " + em.playlist);
+    dato("total", em?.total, em?.total + " contenidos en la playlist del player");
+    dato("descargados", em?.descargados, em?.descargados + " contenidos descargados por el player");
+    const env = p?.emision?.orden?.pantallas?.[e.id]?.enviado;
+    dato("envio", env ? horaMadrid(env) : null, "Última orden de modo enviada desde XpaceOS · hora de Madrid");
+    if (tr._datos) tr._datos.envio = env || null;
     const visto = eq && Number.isFinite(eq.haceS) && p?.equiposAhora ? p.equiposAhora - eq.haceS * 1000 : null;
     if (visto) {
       const hora = new Date(visto).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit" });
       poner("hora", hora + " (hace " + hace(eq.haceS) + ")", "Último latido según /api/win95/equipos · hora de Madrid");
     } else poner("hora", "—");
-    poner("res", "—", "Resolución no registrada para esta máquina");
+    const res = em?.ancho && em?.alto ? em.ancho + "×" + em.alto : null;
+    dato("res", res, res ? res + " · resolución que informa el player" : "");
+    if (tr._datos && res) { tr._datos.res = em.ancho * em.alto; tr._datos.resTxt = res; }
     const q = pantallaPlaneta(e);
     poner("orientacion", q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
     poner("tipo", textoClasePlaneta(pantallaPlaneta(e)));
-    poner("titulo", eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "—");
+    dato("titulo", em?.titulo || agentes, [em?.titulo, agentes].filter(Boolean).join(" · "));
   }
   pintarFeedbackPlaneta(cuerpo);
+}
+
+const horaMadrid = (t) => new Date(t).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+/** Emisión del player admira.tv propio de esta pantalla (nunca la del monitor vecino). */
+export function playerDe(e, p) {
+  const x = canalPlayer(e?.id) ? p?.emision?.players?.[e.id] : null;
+  return x?.vivo ? x : null;
+}
+function cartelPlayer(e, p) {
+  const x = playerDe(e, p);
+  return x?.id ? "/api/win95/xpaceos-emision?poster=" + encodeURIComponent(e.id) + "&i=" + encodeURIComponent(x.id) : "";
 }
 
 function pintarFeedbackPlaneta(cuerpo) {
@@ -350,20 +372,21 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     let url = "", texto = "", fuente = "";
     if (monitorApagado(m.id)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }
     else if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
+    else if (cartelPlayer(e, p)) { url = cartelPlayer(e, p); fuente = "cartel"; }
     else if (clave && p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
     if (!url && fuente !== "apagado") {
       const eq = p?.equipos?.[m.id];
       if (p?.previoSinSesion) texto = "Previo solo con sesión";
       else if (eq?.estado === "fuera") texto = "Fuera de línea · Sin señal";
       else if (clave && p?.previos?.[clave]) texto = (rotuloPrevio(p.previos[clave])?.texto || "sin dato") + " · Sin previo en vivo";
-      else if (!clave) texto = "Sin previo propio · Sin señal verificada";
+      else if (!clave) texto = "Sin previo propio";
       else texto = "Sin previo en vivo";
     }
     if (!capa) { capa = document.createElement("span"); capa.className = "xo-previo"; capa.setAttribute("aria-hidden", "true"); caja.append(capa); }
     caja.classList.add("xo-con-previo");
     capa.dataset.fuente = url ? fuente : "sin";
     const html = url
-      ? '<img alt="" draggable="false" src="' + esc(url) + '">' + (fuente !== "previo" ? '<i class="xo-previo-pie">' + (fuente === "captura-equipo" ? "captura del equipo" : "captura del equipo") + '</i>' : "")
+      ? '<img alt="" draggable="false" src="' + esc(url) + '">' + (fuente !== "previo" ? '<i class="xo-previo-pie">' + (fuente === "cartel" ? "cartel de la pieza" : "captura del equipo") + '</i>' : "")
       : '<i class="xo-previo-txt">' + esc(texto) + '</i>';
     if (capa.innerHTML !== html && !(url && capa.querySelector("img")?.getAttribute("src") === url && capa.dataset.pintado === fuente)) { capa.innerHTML = html; capa.dataset.pintado = fuente; }
   }

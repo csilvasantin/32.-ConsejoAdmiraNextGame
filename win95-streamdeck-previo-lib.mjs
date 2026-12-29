@@ -23,10 +23,12 @@ export function pantallasDe(pc) {
   return PANTALLAS.filter((p) => p.slice(0, 2) === String(pc || ''));
 }
 
-/** Quién puede LEER previos: personas con sesión (cookie o Google) y el AdmiraNeXT01 (donde vive el deck). Nunca invitados. */
+/** Quién puede LEER previos: personas con sesión (cookie o Google) y los AdmiraNeXT01–05 con credencial de dispositivo
+ * vigente (29-12-2026: XpaceOS se usa desde el Win95 de equipo de cualquiera de ellos). Solo es la ventana del player
+ * (PrintWindow), nunca el escritorio. Nunca invitados ni kiosco. */
 export function puedeLeer(s) {
   if (!s || !s.ok) return false;
-  if (s.tipo === 'dispositivo') return s.pc === '01';
+  if (s.tipo === 'dispositivo') return /^0[1-5]$/.test(String(s.pc || ''));
   return s.tipo === 'persona' || s.tipo === 'google';
 }
 

@@ -40,7 +40,9 @@ test("leer: personas y el deck del 01; nunca invitados ni otros equipos", () => 
   assert.equal(P.puedeLeer({ ok: true, tipo: "persona" }), true);
   assert.equal(P.puedeLeer({ ok: true, tipo: "google" }), true);
   assert.equal(P.puedeLeer({ ok: true, tipo: "dispositivo", pc: "01" }), true);
-  assert.equal(P.puedeLeer({ ok: true, tipo: "dispositivo", pc: "03" }), false);
+  assert.equal(P.puedeLeer({ ok: true, tipo: "dispositivo", pc: "03" }), true);
+  assert.equal(P.puedeLeer({ ok: true, tipo: "dispositivo", pc: "09" }), false);
+  assert.equal(P.puedeLeer({ ok: true, tipo: "kiosco" }), false);
   assert.equal(P.puedeLeer({ ok: true, tipo: "invitado" }), false);
   assert.equal(P.puedeLeer({ ok: false }), false);
 });
@@ -70,7 +72,7 @@ test("estado limpio: solo campos conocidos (nada de IPs ni extras del Worker)", 
   assert.equal(e.pantallas["04"].semaforo, "rojo");
 });
 
-test("endpoint: sin sesión 401; un dispositivo sube SU pantalla; el 02 no puede subir la del 03 ni leer", async () => {
+test("endpoint: sin sesión 401; un dispositivo sube SU pantalla; el 02 no puede subir la del 03 y sí leer los previos de los players", async () => {
   _olvidarDispositivos();
   const llamadas = [];
   const { env, nube } = entorno(llamadas);
@@ -83,7 +85,8 @@ test("endpoint: sin sesión 401; un dispositivo sube SU pantalla; el 02 no puede
   const enviada = llamadas.find((l) => l.url.endsWith("/streamdeck/previo"));
   assert.equal(enviada.init.headers["x-previo-pc"], "02", "el equipo lo pone el servidor, no el cuerpo");
   assert.equal((await onRequestPost(ctx(post(c02, { pantalla: "03", estado: "minimizado" })))).status, 403);
-  assert.equal((await onRequestGet(ctx(get(c02)))).status, 403, "un equipo cualquiera no lee los previos");
+  assert.equal((await onRequestGet(ctx(get(c02)))).status, 200, "un AdmiraNeXT vigente lee los previos de los players");
+  assert.equal((await onRequestGet(ctx(get(await cookie("dispositivo", "pc-03.1"))))).status, 401, "un equipo revocado o sin alta no lee");
   const persona = await cookie("persona", "arquitecto");
   assert.equal((await onRequestPost(ctx(post(persona, { pantalla: "02", estado: "minimizado" })))).status, 403, "solo los equipos suben previos");
 });

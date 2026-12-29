@@ -116,9 +116,11 @@ export function actualizarMiniaturas(v) {
     const estado=local?"Escritorio de Win95":!visible?"Sin previo":v.modo?"Previo "+v.modo:f.estado;
     const texto=[f.numero+" · "+f.nombre,estado,v.modo?v.datos?.[v.fuente]?.titulo:f.titulo,
       visible&&!local&&!v.modo?"Doble clic para ampliar":""].filter(Boolean).join(" · ");
-    if(td.title===texto)continue;
-    td.title=texto;
-    td.setAttribute("aria-label",texto);
+    const propio=td.querySelector(".xo-miniatura")?.title;
+    const final=propio?f.numero+" · "+f.nombre+" · "+propio:texto;
+    if(td.title===final)continue;
+    td.title=final;
+    td.setAttribute("aria-label",final);
   }
 }
 export function escribirFila(tr,f) {

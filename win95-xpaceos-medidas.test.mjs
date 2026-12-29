@@ -76,8 +76,24 @@ test("cada columna conserva su ancho al cambiar el espacio disponible",()=>{
   assert.equal(an.length,columnas.length+1);
   assert.equal(an.at(-1),27);
   const fijas={nombre:255,titulo:310};
-  assert.deepEqual(anchos(columnas,fijas,420),anchos(columnas,fijas,2300));
-  assert.equal(anchos(columnas,fijas,420).at(-2),310);
+  for(const w of [420,1024,1920,2300]){
+    const r=anchos(columnas,fijas,w);
+    assert.equal(r[1],255);assert.equal(r.at(-2),310);
+  }
+  assert.equal(anchos(columnas,fijas,2300).reduce((a,b)=>a+b,0),2300);
+});
+test("las columnas se adaptan al ancho disponible y solo ocultan secundarias cuando no cabe el mínimo",()=>{
+  const suma=a=>a.reduce((x,y)=>x+y,0);
+  for(const w of [1000,1024,1366,1920,2560]){
+    const r=anchos(columnas,{},w);
+    assert.equal(suma(r),w);
+    assert.ok(r.every(n=>n>0),"todas visibles a "+w);
+  }
+  const estrecha=anchos(columnas,{},760);
+  assert.equal(suma(estrecha),760);
+  const de=k=>estrecha[columnas.findIndex(([c])=>c===k)];
+  for(const k of ["numero","nombre","estado","modoContenido","titulo"])assert.ok(de(k)>0,k);
+  assert.equal(de("envio"),0);
 });
 test("las medidas guardadas descartan claves extrañas y acotan los tamaños inválidos",()=>{
   const leer=x=>leerMedidas({getItem:()=>x},"clave");
@@ -85,4 +101,17 @@ test("las medidas guardadas descartan claves extrañas y acotan los tamaños inv
   assert.deepEqual(leer(JSON.stringify({alto:-3,anchos:{estado:9,otra:100,numero:2,total:"90",nombre:9999}})),
     {alto:82,anchos:{estado:44,numero:65,nombre:1200}});
   assert.deepEqual(leerMedidas({getItem(){throw Error("bloqueado");}},"clave"),{anchos:{}});
+});
+test("con el contenido medido cada columna recibe lo que necesita y a 1024 ceden las secundarias",()=>{
+  const suma=a=>a.reduce((x,y)=>x+y,0);
+  const ideal={nombre:170,estado:180,modoContenido:150,playlist:150,total:60,descargados:110,hora:130,envio:110,res:100,orientacion:100,tipo:150,principal:80,titulo:200};
+  const de=(r,k)=>r[columnas.findIndex(([c])=>c===k)];
+  const ancha=anchos(columnas,{},1898,ideal);
+  assert.equal(suma(ancha),1898);
+  for(const k in ideal)assert.ok(de(ancha,k)>=ideal[k],k);
+  for(const w of [600,760,1002,1366])assert.equal(suma(anchos(columnas,{},w,ideal)),w);
+  const media=anchos(columnas,{},1002,ideal);
+  assert.equal(de(media,"envio"),0);
+  assert.ok(de(media,"nombre")>=160);
+  assert.equal(de(anchos(columnas,{nombre:255},1002,ideal),"nombre"),255);
 });

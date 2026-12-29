@@ -6,6 +6,7 @@
 #   admiranext-modo.ps1 -Modo hackeo   [-Pc 01..05] [-Velocidad 1|10|50|100|1000] [-Guion intrusion|codigo] [-Proyecto clave] [-DryRun]   (emulador de hackeo, Carlos t500u; se para con -Modo trabajo|kiosko)
 #   admiranext-modo.ps1 -Modo win95    [-Pc 01..05] (solo despierta monitores y abre Win95 con la llave de dispositivo; no coloca ni minimiza nada)
 #   admiranext-modo.ps1 -Modo estado   (solo informa: monitores y ventanas, no toca nada)
+#   admiranext-modo.ps1 -Modo monitores (solo lectura: estado de cada monitor, WMI, DDC/CI y captura)
 #
 # KIOSKO  : asegura que el player Admira (admira.tv: C:\admira\admira.exe / Admira Signage / show en Chrome) esta
 #           arrancado y VISIBLE en un monitor; solo despues minimiza (no cierra) Grok Bot, Claude, Codex y el Chrome de trabajo.
@@ -52,7 +53,7 @@
 # Se puede invocar por SSH o desde una tarea: si no corre en la sesion de consola, se relanza en ella.
 # Salida: una ultima linea JSON (y, con -Salida, el mismo JSON en ese fichero). Sin secretos.
 param(
-  [ValidateSet('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitor')][string]$Modo = 'estado',
+  [ValidateSet('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitores','monitor')][string]$Modo = 'estado',
   [string]$Pc = '',
   [ValidateSet(1,10,50,100,1000)][int]$Velocidad = 1,            # hackeo: ritmo de tecleo (x1..x1000)
   [ValidateSet('intrusion','codigo')][string]$Guion = 'intrusion', # hackeo: intrusion (registro + volcado) o solo codigo
@@ -198,7 +199,7 @@ if ($mia -ne $consola -and -not $Salida) {
   }
   if (-not $u) { Salir @{ ok = $false; pc = $Pc; modo = $Modo; detalle = 'no se pudo saber quien esta en la pantalla' } }
   $tmp = 'C:\Users\Public\modo-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.json'
-  $tn = 'AdmiraNeXT-Modo'
+  $tn = if ($Modo -eq 'monitores') { 'AdmiraNeXT-Monitores' } else { 'AdmiraNeXT-Modo' }
   Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue
   $args2 = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Aqui`" -Modo $Modo -Pc $Pc -Velocidad $Velocidad -Guion $Guion" + $(if ($Proyecto) { " -Proyecto $Proyecto" } else { '' }) + " -Salida `"$tmp`"" + $(if ($DryRun) { ' -DryRun' } else { '' }) + $(if ($EsperaArranque) { ' -EsperaArranque' } else { '' }) + $(if ($Hackeo) { ' -Hackeo' } else { '' })
   $a = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $args2
@@ -258,7 +259,7 @@ function PowerCfgSinVentana($argumentos) {
   return $so
 }
 function DespertarMonitores {
-  if ($DryRun -or $Modo -eq 'estado' -or $Modo -eq 'monitor') { return }
+  if ($DryRun -or $Modo -eq 'estado' -or $Modo -eq 'monitor' -or $Modo -eq 'monitores') { return }
   try {
     [Despierta]::Todo()
     $txt = PowerCfgSinVentana '/query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE'
@@ -286,6 +287,119 @@ function RecargarMonitores {
   }
   return @($list | Sort-Object x, y)
 }
+# ---- MONITORES (solo lectura, 29-12-2026): estado individual, aunque el PC este encendido ----
+if ($Modo -eq 'monitores') {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class AdmiraMonitores {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct PHYSICAL_MONITOR {
+    public IntPtr h;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string descripcion;
+  }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
+  public struct DISPLAY_DEVICE {
+    public int cb;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string DeviceName;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceString;
+    public int StateFlags;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceID;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=128)] public string DeviceKey;
+  }
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint flags);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool EnumDisplayDevices(string dev, uint i, ref DISPLAY_DEVICE d, uint flags);
+  [DllImport("dxva2.dll")] static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr h, ref uint n);
+  [DllImport("dxva2.dll", CharSet=CharSet.Unicode)] static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr h, uint n, [Out] PHYSICAL_MONITOR[] m);
+  [DllImport("dxva2.dll")] static extern bool GetVCPFeatureAndVCPFeatureReply(IntPtr h, byte code, IntPtr type, ref uint cur, ref uint max);
+  [DllImport("dxva2.dll")] static extern bool DestroyPhysicalMonitor(IntPtr h);
+  public static string Id(string disp) {
+    var d = new DISPLAY_DEVICE(); d.cb = Marshal.SizeOf(typeof(DISPLAY_DEVICE));
+    try { if (EnumDisplayDevices(disp, 0, ref d, 1)) return d.DeviceID ?? ""; } catch { }
+    return "";
+  }
+  // VCP 0xD6: 1 encendido, 2 reposo, 3 suspendido, 4/5 apagado; -1 si el monitor no responde a DDC/CI.
+  public static int Energia(int x, int y) {
+    try {
+      var p = new POINT(); p.X=x; p.Y=y;
+      IntPtr h=MonitorFromPoint(p,0);
+      if(h==IntPtr.Zero) return -1;
+      uint n=0;
+      if(!GetNumberOfPhysicalMonitorsFromHMONITOR(h,ref n)||n==0) return -1;
+      var ms=new PHYSICAL_MONITOR[n];
+      if(!GetPhysicalMonitorsFromHMONITOR(h,n,ms)) return -1;
+      int result=-1;
+      try {
+        foreach(var m in ms) {
+          uint c=0,max=0;
+          if(GetVCPFeatureAndVCPFeatureReply(m.h,0xD6,IntPtr.Zero,ref c,ref max)) { result=(int)c; break; }
+        }
+      } finally { foreach(var m in ms) DestroyPhysicalMonitor(m.h); }
+      return result;
+    } catch { return -1; }
+  }
+}
+'@
+  $wmi = @()
+  try { $wmi = @(Get-CimInstance -Namespace root\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction Stop) } catch { }
+  $lista = @()
+  foreach ($sc in @([System.Windows.Forms.Screen]::AllScreens | Sort-Object { $_.Bounds.X }, { $_.Bounds.Y })) {
+    $b = $sc.Bounds
+    $id = [AdmiraMonitores]::Id($sc.DeviceName)
+    $wmiActivo = $null
+    foreach ($wm in $wmi) {
+      $norm = ([string]$wm.InstanceName -replace '_\d+$','') -replace '\\','#'
+      if ($id -and $norm -and $id.ToUpperInvariant().Contains($norm.ToUpperInvariant())) { $wmiActivo = [bool]$wm.Active; break }
+    }
+    $ddc = [AdmiraMonitores]::Energia([int]($b.X + $b.Width/2), [int]($b.Y + $b.Height/2))
+    $negro = $null
+    $bmp = $null; $gr = $null
+    try {
+      $bmp = New-Object System.Drawing.Bitmap 64, 36
+      $completa = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+      try {
+        $gc = [System.Drawing.Graphics]::FromImage($completa)
+        try { $gc.CopyFromScreen($b.X, $b.Y, 0, 0, $b.Size) } finally { $gc.Dispose() }
+        $gr = [System.Drawing.Graphics]::FromImage($bmp)
+        $gr.DrawImage($completa, 0, 0, 64, 36)
+      } finally { $completa.Dispose() }
+      $n = 0
+      for ($yy=0; $yy -lt 36; $yy++) { for ($xx=0; $xx -lt 64; $xx++) {
+        $px = $bmp.GetPixel($xx,$yy)
+        if ($px.R -lt 16 -and $px.G -lt 16 -and $px.B -lt 16) { $n++ }
+      } }
+      $negro = ($n / (64*36)) -ge 0.97
+    } catch { $negro = $null }
+    finally { if ($gr) { $gr.Dispose() }; if ($bmp) { $bmp.Dispose() } }
+    $estado = 'activa'; $fuente = 'topologia'
+    if ($wmiActivo -eq $false) { $estado='ausente'; $fuente='wmi' }
+    elseif ($ddc -ge 2 -and $ddc -le 5) { $estado='apagada'; $fuente='ddc' }
+    elseif ($negro -eq $true) { $estado='negra'; $fuente='captura' }
+    elseif ($ddc -eq 1) { $fuente='ddc' }
+    elseif ($negro -eq $null) { $estado='desconocido'; $fuente='captura' }
+    $lista += [pscustomobject]@{ x=[int]$b.X; y=[int]$b.Y; w=[int]$b.Width; h=[int]$b.Height; estado=$estado; fuente=$fuente; ddc=$ddc }
+  }
+  $mapa = @{}
+  $ausente = @{ estado='ausente'; fuente='topologia' }
+  if ($Pc -in '02','04') {
+    if ($lista.Count -eq 0) { $mapa=@{ a=$ausente; b=$ausente } }
+    elseif ($lista.Count -eq 1) {
+      # Con un solo monitor no se sabe con certeza cual de los dos ha desaparecido.
+      $mapa=@{ a=@{estado='desconocido';fuente='topologia'}; b=@{estado='desconocido';fuente='topologia'} }
+    } else { $mapa=@{ a=$lista[0]; b=$lista[$lista.Count-1] } }
+  } else {
+    $horizontales=@($lista | Where-Object { $_.w -ge $_.h } | Sort-Object { $_.w * $_.h } -Descending)
+    $verticales=@($lista | Where-Object { $_.h -gt $_.w })
+    $mapa['principal']= if ($horizontales.Count) { $horizontales[0] } else { $ausente }
+    $mapa['v']= if ($verticales.Count) { $verticales[0] } else { $ausente }
+  }
+  $limpio=@{}
+  foreach ($k in $mapa.Keys) { $limpio[$k]=@{ estado=[string]$mapa[$k].estado; fuente=[string]$mapa[$k].fuente } }
+  Salir @{ ok=$true; pc=$Pc; modo='monitores'; monitores=$limpio; wmiActivos=@($wmi | Where-Object { $_.Active }).Count }
+}
+
 $mons = RecargarMonitores
 $nota = @()
 $esperaSeg = if ($EsperaArranque) { 60 } else { 20 }

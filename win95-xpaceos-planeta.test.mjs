@@ -121,7 +121,7 @@ test("Chrome · XpaceOS abre en Planeta con AdmiraNeXT01–05 en lienzo, tabla y
       opciones: [...w.querySelector('[data-xo="xpace"]').options].map((o) => o.textContent),
       titulo: w.querySelector(".tb .t").textContent,
       lienzo: cajas,
-      filas: [...w.querySelectorAll(".xo-fila")].map((tr) => ({ id: tr.dataset.el, nombre: tr.cells[1].textContent.trim(), estado: tr.cells[2].textContent.trim(), orientacion: tr.cells[9].textContent.trim(), tipo: tr.cells[10]?.textContent.trim() })),
+      filas: [...w.querySelectorAll(".xo-fila")].map((tr) => ({ id: tr.dataset.el, nombre: tr.cells[1].textContent.trim(), estado: tr.cells[2].textContent.trim(), orientacion: tr.cells[10].textContent.trim(), tipo: tr.cells[11]?.textContent.trim() })),
       mando: [...(w.querySelector('[data-xo="destino"]')?.options || [])].map((o) => o.textContent),
     };
   });

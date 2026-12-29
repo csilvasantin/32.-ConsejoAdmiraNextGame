@@ -1,7 +1,7 @@
 import { miniPagina } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 /** La clasificación no reordena los elementos del plano. En cualquier dirección, los vacíos van al final. */
 export const columnas=[
-  ["numero","Previo"],["nombre","Equipo"],["estado","Estado"],["playlist","Playlist"],
+  ["numero","Previo"],["nombre","Equipo"],["estado","Estado"],["modoContenido","Modo"],["playlist","Playlist"],
   ["total","Total"],["descargados","Descargados"],["hora","Última señal"],["envio","Último envío"],
   ["res","Resolución"],["orientacion","Orientación"],["tipo","Tipo"],["principal","Principal"],["titulo","Contenido"]
 ];
@@ -140,6 +140,7 @@ export function escribirFila(tr,f) {
     if(k==="total" && f.cola) titulo=etiqueta+" contenidos en la cola del player";
     if(k==="descargados" && f.inventario) titulo+=" · Inventario del "+fecha.format(f.inventario)+" · Madrid";
     if(k==="estado"&&f.envio) titulo=etiqueta+" · Último envío "+fecha.format(f.envio);
+    if(k==="modoContenido" && f.modoContenidoTitulo) titulo=f.modoContenidoTitulo;
     if(k==="res"&&!falta) etiqueta=f.resTxt;
     if(k==="res") titulo=f.resTxt;
     const destino=td.querySelector("[data-monitor]")||td;

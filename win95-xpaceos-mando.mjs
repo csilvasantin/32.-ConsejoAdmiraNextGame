@@ -301,6 +301,11 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
     salida:Boolean(acciones?.usaSalida?.(idCanal)),
     ocupado:Boolean(v.arranques?.has(idCanal))
   });
+  if(acciones?.marcarPantalla){
+    const est=acciones.estadoPantallaManual?.(e)||{};
+    items.push({accion:"pantalla-manual",etiqueta:est.excluida?"Marcar pantalla encendida":"Marcar pantalla apagada",valor:est.excluida?"encendida":"apagada"});
+    if(est.manual)items.push({accion:"pantalla-manual",etiqueta:"Detección automática de esta pantalla",valor:null});
+  }
   if(!items.length)return;
   const host=v.cuerpo.closest?.("#stage")||document.body;
   const menu=document.createElement("div");
@@ -321,6 +326,7 @@ function abrirMenuContextual(v,e,origen,ev,acciones){
     else if(item.accion==="ventana")acciones?.abrirVentana?.(e,item.url);
     else if(item.accion==="gemelo")acciones?.abrirGemelo?.(e,origen);
     else if(item.accion==="ampliar")acciones?.ampliar?.(e);
+    else if(item.accion==="pantalla-manual")acciones?.marcarPantalla?.(e,item.valor);
     else if(item.accion==="mando")abrirLista(v);
   };
   for(const item of items){
@@ -415,7 +421,7 @@ export function montarMando(v,d,num,seleccionar,acciones){
       estado:v.datos?.[idCanal]||null,
       salida:Boolean(acciones?.usaSalida?.(idCanal))
     });
-    if(!items.length)continue;
+    if(!items.length&&!acciones?.marcarPantalla)continue;
     el.setAttribute("aria-haspopup","menu");
     const abrir=ev=>{
       ev.preventDefault();ev.stopPropagation();

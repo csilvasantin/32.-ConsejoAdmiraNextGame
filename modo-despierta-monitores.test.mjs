@@ -13,7 +13,7 @@ test('despertar monitores: SC_MONITORPOWER encender + reinicio del temporizador 
 
 test('despertar monitores: sin ventanas, sin tocar player/kiosco ni secretos, y no actua en estado ni DryRun', () => {
   assert.match(ps, /CreateNoWindow = \$true/);
-  assert.match(ps, /if \(\$DryRun -or \$Modo -eq 'estado' -or \$Modo -eq 'monitor'\) \{ return \}/);
+  assert.ok(ps.includes("if ($DryRun -or $Modo -eq 'estado' -or $Modo -eq 'monitor' -or $Modo -eq 'monitores') { return }"));
   assert.match(ps, /monitor-timeout-ac 0/);
   assert.match(ps, /-WindowStyle Hidden/);
   const bloque = ps.slice(ps.indexOf('# ---- DESPERTAR MONITORES'), ps.indexOf('# ---- Monitores (ordenados'));
@@ -30,7 +30,7 @@ test('relanzado en la sesion de consola: sin admin se pregunta el usuario a WTS 
 });
 
 test('modo win95: abre Win95 con la llave y sale sin colocar ni minimizar nada', () => {
-  assert.match(ps, /\[ValidateSet\('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitor'\)\]/);
+  assert.match(ps, /\[ValidateSet\('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitores','monitor'\)\]/);
   const i = ps.indexOf("if ($Modo -eq 'win95')");
   const bloque = ps.slice(i, ps.indexOf("# ---- KIOSKO ----"));
   assert.match(bloque, /AbrirWin95/);

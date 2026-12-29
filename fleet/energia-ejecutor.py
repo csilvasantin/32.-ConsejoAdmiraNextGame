@@ -286,7 +286,25 @@ def latido():
     if st != 200 or not isinstance(r, dict):
         return None
     # Solo encendido/apagado por código: nada de IP, nombre de host ni usuario.
-    return {"tipo": "latido", "pcs": {k: {"on": bool((v or {}).get("on"))} for k, v in r.items() if k in PERMITIDOS}}
+    pcs = {}
+    for k, v in r.items():
+        if k not in PERMITIDOS: continue
+        v = v if isinstance(v, dict) else {}
+        pcs[k] = {"on": bool(v.get("on"))}
+        vigia = v.get("vigia")
+        if v.get("on") and isinstance(vigia, dict):
+            ts = vigia.get("ts")
+            ms = vigia.get("monitores")
+            if isinstance(ts, (int, float)) and 0 <= time.time() - ts <= 180 and isinstance(ms, dict):
+                permitidos = ("a", "b") if k in ("02", "04") else ("principal", "v")
+                limpio = {}
+                for clave in permitidos:
+                    m = ms.get(clave)
+                    if isinstance(m, dict) and m.get("estado") in ("activa", "apagada", "negra", "ausente", "desconocido"):
+                        fuente = m.get("fuente") if m.get("fuente") in ("ddc", "wmi", "topologia", "captura") else "captura"
+                        limpio[clave] = {"estado": m["estado"], "fuente": fuente}
+                if limpio: pcs[k]["monitores"] = limpio
+    return {"tipo": "latido", "pcs": pcs}
 
 
 ULTIMO = {"t": 0.0, "pcs": None}

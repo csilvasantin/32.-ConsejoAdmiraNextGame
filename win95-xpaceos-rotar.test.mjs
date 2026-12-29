@@ -95,8 +95,8 @@ test("Chrome · rotar en LIVE y en la lupa conserva el mismo vídeo en marcha",a
       await page.waitForFunction(({v,inicio})=>v.currentTime>inicio,{v:video,inicio},{timeout:3000});
       assert.ok(await video.evaluate(v=>v===document.querySelector("video")&&v.isConnected&&!v.paused));
       assert.equal(await rotar.getAttribute("aria-pressed"),String(giro));
-      assert.equal(await fila.locator("td").nth(8).innerText(),giro?"932×430":"430×932");
-      assert.equal(await fila.locator("td").nth(9).innerText(),giro?"horizontal":"vertical");
+      assert.equal(await fila.locator("td").nth(9).innerText(),giro?"932×430":"430×932");
+      assert.equal(await fila.locator("td").nth(10).innerText(),giro?"horizontal":"vertical");
       assert.equal(await page.locator(".xo-el.sel").evaluate(el=>el.offsetWidth>el.offsetHeight),giro);
       for(const el of [video,fila.locator("canvas")]){
         assert.equal(await el.evaluate(n=>getComputedStyle(n).transform!=="none"),giro);

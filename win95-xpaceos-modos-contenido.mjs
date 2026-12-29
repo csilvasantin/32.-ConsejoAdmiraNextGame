@@ -72,12 +72,25 @@ export function regionesExtendido(disp, ids) {
 }
 
 /** Reparto completo: modo, pantallas objetivo y, en Extendido, regiones por pantalla. */
-export function repartoContenido(disp, seleccion) {
+export function repartoContenido(disp, seleccion, disponibilidad = null) {
   const modo = modoContenidoDe(disp);
   const obj = objetivoContenido(disp, seleccion);
-  const r = { modoContenido: modo, objetivo: obj.ids, grupoSeleccionado: obj.grupo };
+  const excluidas = {};
+  if (modo !== "normal") {
+    for (const e of disp?.elementos || []) {
+      const a = disponibilidad?.[e.id];
+      if (e.pantallaManual === "apagada") excluidas[e.id] = { estado: "apagada", motivo: "Marcada a mano como apagada", manual: true };
+      else if (e.pantallaManual === "encendida") continue;
+      else if (a && a.activa === false) excluidas[e.id] = { estado: a.estado || "sin-senal", motivo: a.motivo || "Sin señal propia verificada", manual: false };
+    }
+  } else {
+    for (const e of disp?.elementos || []) if (e.pantallaManual === "apagada") excluidas[e.id] = { estado: "apagada", motivo: "Marcada a mano como apagada", manual: true };
+  }
+  const objetivo = modo === "normal" ? obj.ids : obj.ids.filter((id) => !excluidas[id]);
+  const r = { modoContenido: modo, objetivo, grupoSeleccionado: obj.grupo };
+  if (Object.keys(excluidas).length) r.excluidas = excluidas;
   if (modo === "extendido") {
-    const { envolvente, regiones } = regionesExtendido(disp, obj.ids);
+    const { envolvente, regiones } = regionesExtendido(disp, objetivo);
     r.envolvente = envolvente;
     r.regiones = regiones;
   }
@@ -87,12 +100,15 @@ export function repartoContenido(disp, seleccion) {
 const plural = (n) => n + (n === 1 ? " pantalla" : " pantallas");
 
 /** Texto de la barra de estado. */
-export function textoModoContenido(disp, seleccion) {
-  const r = repartoContenido(disp, seleccion);
+export function textoModoContenido(disp, seleccion, disponibilidad = null) {
+  const r = repartoContenido(disp, seleccion, disponibilidad);
   const alcance = r.grupoSeleccionado ? "del grupo seleccionado" : "del Xpacio";
   if (r.modoContenido === "normal") return "Modo de contenido: Normal · cada pantalla, su propio contenido";
-  if (r.modoContenido === "clonado") return "Modo de contenido: Clonado (" + plural(r.objetivo.length) + " " + alcance + ")";
-  return "Modo de contenido: Extendido (" + plural(r.objetivo.length) + " " + alcance + ", repartido según su posición)";
+  const grupo = objetivoContenido(disp, seleccion).ids;
+  const n = grupo.filter((id) => r.excluidas?.[id]).length;
+  const extra = n ? " · " + n + (n === 1 ? " excluida" : " excluidas") + " (apagada o sin señal)" : "";
+  if (r.modoContenido === "clonado") return "Modo de contenido: Clonado (" + plural(r.objetivo.length) + " " + alcance + ")" + extra;
+  return "Modo de contenido: Extendido (" + plural(r.objetivo.length) + " " + alcance + ", repartido según su posición)" + extra;
 }
 
 /** Grupo de 3 botones tipo radio con estilo Win95. */
@@ -115,4 +131,47 @@ export function etiquetaPantalla(reparto, id) {
     return "Extendido " + pc(g.u0) + "–" + pc(g.u1) + "% × " + pc(g.v0) + "–" + pc(g.v1) + "%";
   }
   return "";
+}
+
+/** Modo efectivo de una pantalla para la columna Modo de la tabla.
+ * Las pantallas fuera del grupo Clonado o Extendido siguen en Normal. */
+export function textoExclusion(x) {
+  if (!x) return "";
+  if (x.estado === "apagada") return "— (apagada)";
+  return "Excluida · sin señal";
+}
+
+export function marcarPantalla(disp, id, valor) {
+  return { ...disp, elementos: disp.elementos.map((e) => {
+    if (e.id !== id) return e;
+    const n = { ...e };
+    if (valor === "apagada" || valor === "encendida") n.pantallaManual = valor;
+    else delete n.pantallaManual;
+    return n;
+  }) };
+}
+
+export function modoFila(disp, reparto, id) {
+  const modo = reparto?.modoContenido || "normal";
+  const x = reparto?.excluidas?.[id];
+  if (x) return { modoContenido: textoExclusion(x) + (x.manual ? " · manual" : ""),
+    modoContenidoTitulo: x.motivo + ". No participa en Clonado ni Extendido." };
+  if (modo === "normal" || !reparto.objetivo.includes(id)) {
+    return { modoContenido: "Normal", modoContenidoTitulo: modo === "normal"
+      ? "Normal: cada pantalla reproduce su propio contenido"
+      : "Normal: esta pantalla no pertenece al grupo " + ETIQUETAS_MODO_CONTENIDO[modo] + " y mantiene su propio contenido" };
+  }
+  const total = reparto.objetivo.length;
+  if (modo === "clonado") {
+    return { modoContenido: "Clonado", modoContenidoTitulo: "Clonado: mismo contenido en " + plural(total) };
+  }
+  const orden = (disp?.elementos || []).filter((e) => reparto.objetivo.includes(e.id))
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => (a.e.x - b.e.x) || (a.e.y - b.e.y) || (a.i - b.i));
+  const pos = orden.findIndex((x) => x.e.id === id) + 1;
+  const g = reparto.regiones?.[id];
+  const pc = (n) => Math.round(n * 100);
+  return { modoContenido: "Extendido · " + pos + "/" + total,
+    modoContenidoTitulo: "Extendido: pantalla " + pos + " de " + total + " (de izquierda a derecha)" +
+      (g ? " · horizontal " + pc(g.u0) + "–" + pc(g.u1) + "% · vertical " + pc(g.v0) + "–" + pc(g.v1) + "%" : "") };
 }

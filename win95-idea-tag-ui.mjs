@@ -1,3 +1,4 @@
+import { botonesHowto, botonHowto, detalleIdeaIA } from "./win95-idea-howto-ui.mjs";
 /** Ventana «Ideas del Consejo (#idea)» de Win95 (Carlos t1584u, 12-dic-2026).
  *  Bandeja → Conversaciones → «Ideas del Consejo». Enseña el plan que el Consejo hace a cada pieza del Stock con #idea:
  *  estado (pendiente / en elaboración / listo), responsable, Dream · Plan · Do · Review, cómo lo abordaría cada consejero,
@@ -26,15 +27,16 @@ export function filaHtml(p, sel) {
   return '<div class="it-row' + (sel ? " sel" : "") + '" data-plan="' + esc(p.stockId) + '" role="option">' +
     '<span class="it-est it-' + esc(e) + '">' + esc(etiquetaEstado(e)) + "</span> " + (p.deSerie ? '<span class="it-est it-serie" title="' + esc(p.motivoSerie || "") + '">de serie</span> ' : "") +
     (tieneAdjuntos(p) ? '<span class="it-clip" data-adj="' + esc(p.stockId) + '" role="button" title="Abrir los 3 ficheros adjuntos de esta idea: lo que ha mirado y lo que ha creado el consejero">📎</span> ' : "") +
-    '<b>' + esc(p.titulo || p.stockId) + "</b>" + (p.dueno ? '<br><span class="it-due">Responsable: ' + esc(p.dueno.persona) + "</span>" : "") + "</div>";
+    '<b>' + esc(p.titulo || p.stockId) + "</b>" + (p.tipo === 'ideaIA' ? '<br>Stock #'+esc(p.numero)+' · '+botonHowto(p.stockId) : '') + (p.dueno ? '<br><span class="it-due">Responsable: ' + esc(p.dueno.persona) + "</span>" : "") + "</div>";
 }
 
 /** Detalle del plan (todo en palabras llanas). */
 export function detalleHtml(p) {
   if (!p) return '<p class="it-vacio">Elige una idea de la lista. Cuando escribes a mano la etiqueta #idea en un contenido del Stock (o #ideaSteve, #ideaWoz…, para elegir consejero), aquí aparece el plan del Consejo. La etiqueta «idea» que el Stock pone de serie al importar no cuenta.</p>';
+  if (p.tipo === "ideaIA" && p.acciones) return detalleIdeaIA(p);
   if (p.estado !== "listo") return '<h3>' + esc(p.titulo || p.stockId) + '</h3><p><span class="it-est it-' + esc(p.estado) + '">' + esc(etiquetaEstado(p.estado)) + "</span> El plan se termina en la próxima pasada (al actualizar esta ventana).</p>";
   const li = (a) => a.map((x) => "<li>" + esc(x) + "</li>").join("");
-  return '<h3>' + esc(p.titulo) + "</h3>" +
+  return '<h3>' + esc(p.titulo) + "</h3>" + (p.tipo === 'ideaIA' ? '<p>'+botonesHowto(p.stockId)+'</p>' : '') +
     (p.deSerie ? '<p class="it-serie-aviso"><span class="it-est it-serie">de serie</span> ' + esc(p.motivoSerie || "Hecho por la etiqueta «idea» que el Stock pone de serie, no por una etiqueta puesta a mano.") + "</p>" : "") +
     '<p class="it-meta"><span class="it-est it-listo">' + esc(etiquetaEstado(p.estado)) + "</span> Proyecto: <b>" + esc(p.proyecto) + "</b> · Responsable: <b>" + esc(p.dueno.persona) + "</b> (" + esc(p.dueno.cargo) + ") · Integra: " + esc(p.integra) +
     (p.creado ? " · " + esc(horaMadrid(p.creado)) : "") + "</p>" +
@@ -48,7 +50,7 @@ export function detalleHtml(p) {
     "<h4>Review · cómo sabremos que funciona</h4><ul>" + li(p.review) + "</ul>" +
     "<h4>Riesgos</h4><ul>" + li(p.riesgos) + "</ul>" +
     '<p class="it-meta">' + [enlace(p.enlace, "Enlace original"), enlace(p.stockUrl, "Pieza en el Stock")].filter(Boolean).join(" · ") +
-    (p.etiquetas && p.etiquetas.length ? " · Etiquetas: " + esc(p.etiquetas.map((t) => "#" + t).join(" ")) : "") + "</p>" +
+    (p.etiquetas && p.etiquetas.length ? " · Etiquetas: " + esc(p.etiquetas.map((t) => /^#?(ideaia|ideasai)$/i.test(t) ? "#ideaIA" : "#" + t.replace(/^#/,"")).join(" ")) : "") + "</p>" +
     '<p class="it-meta">Cómo se hizo: ' + esc(p.motor || "reglas") + ". Reparto por palabras clave: " + esc(Object.entries((p.reparto && p.reparto.puntos) || {}).map(([k, n]) => k + " " + n).join(", ") || "sin coincidencias") + ".</p>";
 }
 
@@ -92,7 +94,7 @@ const CSS = "#ideastagw{display:none;flex-direction:column;box-sizing:border-box
   "#ideastagw .it-pane{background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #dfdfdf,inset 2px 2px #000,inset -2px -2px #c0c0c0;padding:4px;overflow:auto;min-height:0}" +
   "#ideastagw .it-list{width:34%;min-width:120px}#ideastagw .it-det{flex:1;line-height:1.35}" +
   "#ideastagw .it-row{padding:3px;border-bottom:1px dotted #c0c0c0}#ideastagw .it-row.sel{background:#000080;color:#fff}" +
-  "#ideastagw .it-due{color:#555}#ideastagw .it-row.sel .it-due{color:#dfe}" +
+  "#ideastagw .it-row.sel a:not(.btn){color:#fff}#ideastagw .it-row a.btn{color:#000}#ideastagw .it-due{color:#555}#ideastagw .it-row.sel .it-due{color:#dfe}" +
   "#ideastagw .it-est{display:inline-block;padding:0 4px;border:1px solid #808080;font-size:10px;background:#ffffe0;color:#000}" +
   "#ideastagw .it-serie{background:#e0e0e0;color:#444}#ideastagw .it-serie-aviso{background:#f0f0f0;border:1px solid #a0a0a0;padding:3px}" +
   "#ideastagw .it-clip{cursor:pointer;font-size:12px;padding:0 1px}#ideastagw .it-clip:hover{background:#ffffe0;outline:1px solid #808080}" +

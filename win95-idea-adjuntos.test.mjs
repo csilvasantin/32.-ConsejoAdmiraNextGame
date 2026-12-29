@@ -145,7 +145,7 @@ test("pantalla: 📎 en la fila, 3 tarjetas con vista previa y botón de encargo
   assert.ok(h.includes("Lo que miró") && h.includes("Lo que creó"));
   assert.ok(h.includes("Guardar") && h.includes("Abrir"));
   assert.ok(!h.includes("<script"));
-  assert.ok(html.includes("abrirAdjuntosIdea") && html.includes("20261213-ideas-adjuntos"));
+  assert.ok(html.includes("abrirAdjuntosIdea") && html.includes("20261229-ideaia-howto"));
   assert.ok(clipPlan({ texto: "x\nPieza del Stock: " + RILEY.id }).includes('data-ideas="adjuntos"'));
   assert.equal(clipPlan({ texto: "una idea a mano" }), "");
 });

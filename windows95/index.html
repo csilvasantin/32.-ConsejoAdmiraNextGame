@@ -15361,6 +15361,19 @@ function xpCtx(){ var a=xpRecalcular(); return a?{activo:a,lista:XP.lista,medida
   sincronizarVentanasTelefonos:syncXpacePhoneWins,
   protector:ssDuo()?null:{canal:ssCanalXpacio, mostrar:ssMostrarXpacio},
   abrirEnergia:function(){ openEnergia(); return true; },
+  /* Telemetría (Carlos, 29-12-2026 13:55): abre Dispositivos AdmiraNeXT con los equipos elegidos marcados; no envía ninguna orden. */
+  abrirTelemetria:function(pcs){
+    var lista=(Array.isArray(pcs)?pcs:[]).filter(function(x){ return ENERGIA_PCS.indexOf(x)>=0; });
+    if(lista.length&&!ENERGIA.pedido){ ENERGIA.sel={}; lista.forEach(function(id){ ENERGIA.sel[id]=true; }); ENERGIA.prev=lista[0]; }
+    var w=qs('#energiaw');
+    if(w&&w.dataset.tele!=='1'&&!w.classList.contains('max')&&!w.classList.contains('fs')&&w.style.width==='632px'&&w.style.height==='440px'){
+      w.dataset.tele='1'; w.style.width=Math.min(DESK_W-8,980)+'px'; w.style.height=Math.min(DESK_H-8,700)+'px';
+    }
+    openEnergia();
+    ENERGIA.open.admiranext=true;
+    verAgEnergiaPintar(ENERGIA.datos); energiaPintarSel();
+    return true;
+  },
   pedirApagado:function(pc){
     var lista=(Array.isArray(pc)?pc:[pc]).filter(function(x){ return /^admiranext0[1-5]$/.test(x||''); });
     if(ENERGIA.pedido||!lista.length) return false;
@@ -22006,7 +22019,7 @@ function startSettingsItems(){
     {id:'cfg:demo-zapatillas',ico:'demoAdmira',label:'Demo Zapatillas…',from:'menu:settings',fn:function(){ openDemoZapatillas(); }},
     {id:'cfg:demo-streamdeck',ico:'demoSD',label:'Demo StreamDeck…',from:'menu:settings',fn:function(){ openSdTwin({limpio:false}); }},
     {id:'cfg:modo-presentaciones',ico:'demoAdmira',label:'Modo presentaciones…',from:'menu:settings',fn:function(){ openModoPresentaciones(); }},
-    {id:'cfg:dispositivos',ico:'startSettings',label:'Dispositivos AdmiraNeXT…',from:'menu:settings',fn:function(){ openEnergia(); }},
+    {id:'cfg:dispositivos',ico:'startSettings',label:'Telemetría · Dispositivos AdmiraNeXT…',from:'menu:settings',fn:function(){ openEnergia(); }},
     {id:'cfg:asistentes',ico:'startProg',label:'Asistentes Admira…',from:'menu:settings',fn:function(){ openAsistentes(); }}
   ];
 }
@@ -24114,7 +24127,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261229-mando1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261229-tele1';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

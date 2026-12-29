@@ -358,3 +358,32 @@ export function respuestaDeHilo(persona, temaId, encargo, turnos, ahora = Date.n
   if (!Number.isFinite(ts)) ts = ahora;
   return { id, persona, texto: limpiarAvisoPublicacion(t.texto).slice(0, MAX_TEXTO_RESPUESTA), responde_a: temaId, ts: new Date(Math.min(ts, ahora)).toISOString(), encargo: Number(encargo), via: "hilo" };
 }
+
+/**
+ * Carlos (t616u, 29-12-2026): «pestañas con cada uno de ellos si tenemos una conversación privada».
+ * Mensajes de la sala que forman la conversación privada de Carlos con un consejero:
+ *  a) los temas que Carlos dirigió a ese consejero en concreto (destino = persona, «Uno en concreto…»);
+ *  b) las respuestas de ese consejero a esos temas (responde_a = c:<tema>);
+ *  c) los mensajes de la bandeja entre consejeros que ese consejero cruzó con Carlos Silva.
+ * Las respuestas a envíos de grupo (Todos / Leyendas / Actuales) no son privadas y no entran.
+ */
+export function mensajesPrivadosSala(mensajes, persona) {
+  const p = personaDestino(persona);
+  if (!p) return [];
+  const lista = Array.isArray(mensajes) ? mensajes : [];
+  const dirigidos = new Set();
+  for (const m of lista) if (m && m.tipo === "carlos" && personaDestino(m.para_bando) === p) dirigidos.add(String(m.id));
+  const corto = plano(nombreCorto((consejeroDe(p) || {}).inbox || p));
+  const esEl = (nombre) => {
+    const n = plano(nombre);
+    return n === corto || personaDestino(n) === p;
+  };
+  const esCarlos = (nombre) => /^carlos( silva)?$/.test(plano(nombre));
+  return lista.filter((m) => {
+    if (!m) return false;
+    if (m.tipo === "carlos") return dirigidos.has(String(m.id));
+    if (m.tipo === "respuesta") return m.persona === p && !!m.responde_a && dirigidos.has(String(m.responde_a));
+    if (m.tipo === "consejeros") return (esEl(m.de) && esCarlos(m.para)) || (esCarlos(m.de) && esEl(m.para));
+    return false;
+  });
+}

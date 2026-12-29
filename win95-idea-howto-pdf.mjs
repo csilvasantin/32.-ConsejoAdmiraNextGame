@@ -1,5 +1,4 @@
 /** Text PDFs are parsed locally in the Worker, never sent to a relay or model. */
-import { getDocumentProxy, extractText } from "unpdf";
 import { accionesPdf, validarAcciones } from "./win95-idea-howto-lib.mjs";
 import { contieneSecretoIdea } from "./win95-ideas-lib.mjs";
 export function accionesDeTexto(text) {
@@ -40,6 +39,7 @@ export async function leerAccionesPdf(bytes) {
   } catch (e) {
     if (!/manifiesto/.test(e.message)) throw e;
   }
+  const { getDocumentProxy, extractText } = await import("unpdf");
   const pdf = await getDocumentProxy(bytes.slice(), {
     isEvalSupported: false,
     useSystemFonts: false,

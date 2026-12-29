@@ -24,7 +24,9 @@ export const canalPlayer = (id) => (typeof id === "string" && Object.hasOwn(CANA
 export const MODOS_EMISION = ["normal", "clonado", "extendido"];
 export const ADELANTO_MS = 6000;        // el player rechaza más de 30 s; si llega tarde entra en el punto común
 export const VIVO_MS = 5 * 60 * 1000;   // signage/now deduplica la misma pieza hasta 240 s
-export const ESPERA_MS = 45000;         // plazo para que un player confirme
+export const ESPERA_MS = 45000;         // plazo para que un player acuse recibo
+export const ESPERA_TELEMETRIA_MS = 180000; // medido en Planeta el 29-12-2026: /signage/now tarda de 10 a más de 60 s
+export const FRESCA_MS = 20000;
 export const MAX_COLUMNAS = 8;
 
 const txt = (v, n = 120) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) : "");
@@ -44,7 +46,7 @@ export function emisionPlayer(raw, visto, ahora) {
   const d = (raw.device && raw.device.display) || {};
   const pausa = raw.standby === true || d.playbackPaused === true || (it.playback && it.playback.state === "paused");
   return {
-    vivo: true, pausa, id: idStock(it.id), titulo: txt(it.title), tipo: txt(it.type, 20), bucle: b, playat: pa,
+    vivo: true, pausa, visto: Number(raw.lastSeen) || 0, id: idStock(it.id), titulo: txt(it.title), tipo: txt(it.type, 20), bucle: b, playat: pa,
     playlist: txt(pl.name, 80), total: ent(pl.total), descargados: ent(pl.ready),
     ancho: ent(d.width) || null, alto: ent(d.height) || null,
   };
@@ -86,15 +88,18 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
   if (!p.ok) return { estado: "fallo", motivo: p.motivo || "La cola de órdenes no aceptó el envío" };
   const num = p.num, at = p.at || null;
   const pa = at && e && e.playat && e.playat.at === at ? e.playat : null;
-  const tarde = ahora - Math.max(p.enviado || orden.enviado, at || 0) > ESPERA_MS;
+  const pasado = ahora - Math.max(p.enviado || orden.enviado, at || 0);
+  const tarde = pasado > (acuse === "executed" ? ESPERA_TELEMETRIA_MS : ESPERA_MS);
+  // Si una orden anterior aún no se había reflejado, la telemetría vieja no prueba nada.
+  const vieja = !!p.dudosa && !(e && e.visto >= (p.enviado || orden.enviado) + FRESCA_MS);
   if (p.restaura) {
     if (acuse === "failed") return { estado: "fallo", motivo: "El player rechazó la orden" };
-    if (e && e.vivo && (num ? e.bucle === num : e.bucle == null)) return { estado: "aplicado", motivo: num ? "Recuperada su pieza anterior" : "Recuperada su programación" };
-    if (e && e.vivo && p.yaEmitia && acuse === "executed") return { estado: "aplicado", motivo: "Mantiene su pieza anterior" };
+    if (e && e.vivo && !vieja && (num ? e.bucle === num : e.bucle == null)) return { estado: "aplicado", motivo: num ? "Recuperada su pieza anterior" : "Recuperada su programación" };
+    if (e && e.vivo && !vieja && p.yaEmitia && acuse === "executed") return { estado: "aplicado", motivo: "Mantiene su pieza anterior" };
   } else {
     if (pa && ["failed", "cancelled", "ignored"].includes(pa.resultado)) return { estado: "fallo", motivo: "El player no arrancó: " + (MOTIVOS[pa.motivo] || pa.motivo || pa.resultado), reintentable: !["standby", "paused"].includes(pa.motivo) };
     if (acuse === "failed") return { estado: "fallo", motivo: "El player rechazó la orden", reintentable: !!at };
-    const conPieza = mismaPieza(e, num, orden.ids);
+    const conPieza = mismaPieza(e, num, orden.ids) && (!vieja || !!pa);
     if (conPieza && pa && pa.resultado === "started") return { estado: "aplicado", motivo: "Emite la pieza con arranque sincronizado", sincro: true };
     if (conPieza && !p.yaEmitia) {
       // En Extendido el recorte solo consta por el acuse de ESA orden.
@@ -104,7 +109,7 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
     if (conPieza && p.yaEmitia && acuse === "executed" && (!at || ahora >= at + 3000)) return { estado: "aplicado", motivo: "El player aceptó la orden y emite la pieza", sincro: false };
   }
   if (tarde) return { estado: "fallo", motivo: !e || !e.vivo ? "El player dejó de dar señal" : acuse === "executed" ? "El player aceptó la orden pero no informa del cambio" : "El player no respondió a la orden" };
-  return { estado: "enviado", motivo: acuse === "executed" ? "Orden recibida; esperando confirmación del player" : "Orden enviada; esperando al player" };
+  return { estado: "enviado", motivo: acuse === "executed" ? "Orden recibida por el player; su confirmación puede tardar hasta un par de minutos" : "Orden enviada; esperando al player" };
 }
 
 const NOMBRE = { normal: "Normal", clonado: "Clonado", extendido: "Extendido" };
@@ -122,7 +127,7 @@ export function resumenEmision(orden) {
     t = NOMBRE[orden.modo] + " de «" + (orden.titulo || "#" + orden.num) + "» (referencia " + (orden.referenciaNombre || orden.referencia) + "): aplicado en " + ok + " de " + total + " players";
     if (orden.modo === "extendido") t += " · el player reparte " + (orden.columnas || total) + " columnas iguales de izquierda a derecha";
   }
-  if (esp) t += " · " + esp + " enviado" + (esp === 1 ? "" : "s") + ", esperando confirmación";
+  if (esp) t += " · " + esp + " enviado" + (esp === 1 ? "" : "s") + ", esperando confirmación (puede tardar hasta un par de minutos)";
   if (mal) {
     const m = Object.entries(orden.pantallas).find(([, p]) => p.estado === "fallo");
     t += " · " + mal + " con fallo (" + (m[1].nombre || m[0]) + ": " + m[1].motivo + ")";

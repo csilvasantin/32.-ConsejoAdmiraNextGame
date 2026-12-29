@@ -10,9 +10,9 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
-import { canalPlayer } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado1";
-import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado1";
-import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado1";
+import { canalPlayer } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado2";
+import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado2";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado2";
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 

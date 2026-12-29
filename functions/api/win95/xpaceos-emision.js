@@ -10,7 +10,7 @@
  */
 import { sesion } from "../../_lanzadera.js";
 import { kvAsignacion } from "../../_win95-asignacion.js";
-import { CANALES_PLANETA, canalPlayer, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock } from "../../../win95-xpaceos-emision-lib.mjs";
+import { CANALES_PLANETA, canalPlayer, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_TELEMETRIA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock } from "../../../win95-xpaceos-emision-lib.mjs";
 
 const STORE = "https://api.admira.store/";
 const COLAS = [STORE + "locations/cmd", "https://brain.digitalavatar.ai/locations/cmd"];
@@ -108,13 +108,13 @@ async function evaluar(f, o, players, ahora) {
     if (p.sinPlayer) v = { estado: "sin-player", motivo: p.motivo };
     else {
       let acuse = null;
-      const reciente = ahora - p.enviado < ESPERA_MS + 60000;
+      const reciente = ahora - p.enviado < ESPERA_TELEMETRIA_MS + 60000;
       if (p.ok && p.accion && reciente) {
         const r = await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(id) + "&action=" + encodeURIComponent(p.accion) + "&_=" + ahora, 4000);
         acuse = r && r.seen && r.ack && r.ack.cmd === p.cmd ? String(r.ack.status || "") : null;
       }
       // Pasado el plazo el acuse caduca: se juzga por lo que el player emite ahora.
-      if (!reciente && p.yaEmitia) acuse = "executed";
+      if (!reciente && (p.yaEmitia || (o.modo === "extendido" && !p.restaura))) acuse = "executed";
       v = veredictoPantalla(o, p, players[id], acuse, ahora);
     }
     pantallas[id] = { nombre: nombre(id), estado: v.estado, motivo: v.motivo, sincro: !!v.sincro, reintentable: !!v.reintentable && o.modo === "clonado" && !p.restaura,
@@ -151,10 +151,17 @@ export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Da
   return respuesta(env, o, players, fetchImpl, ahora);
 }
 
-async function restaurar(f, id, antes, e, ahora) {
+// Orden anterior a esta pantalla que la telemetría todavía puede no reflejar.
+function enVuelo(prev, id, e, ahora) {
+  const q = prev && prev.pantallas && prev.pantallas[id];
+  if (!q || !q.ok || !e || ahora - q.enviado > ESPERA_TELEMETRIA_MS) return null;
+  return (e.bucle || null) !== (q.num || null) ? q : null;
+}
+
+async function restaurar(f, id, antes, e, ahora, prev) {
   const cmd = ordenRestaurar(antes), num = antes && numValido(antes.bucle) ? antes.bucle : null;
   const r = await mandar(f, canalPlayer(id), cmd);
-  return { ...r, cmd, num, at: null, restaura: true, yaEmitia: !!(num && e && e.bucle === num), enviado: ahora };
+  return { ...r, cmd, num, at: null, restaura: true, yaEmitia: !!(num && e && e.bucle === num), dudosa: !!enVuelo(prev, id, e, ahora), enviado: ahora };
 }
 
 export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
@@ -193,7 +200,7 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
     if (!tocadas.length) return json({ ok: true, ahora, players, orden: null, copia: await firmar(env, prev), sinCambios: true });
     const o = { id, v, modo: "normal", enviado: ahora, pantallas: {}, previos: {} };
     await Promise.all(tocadas.map(async (k) => {
-      o.pantallas[k] = await restaurar(f, k, previos[k], players[k], ahora);
+      o.pantallas[k] = await restaurar(f, k, previos[k], players[k], ahora, prev);
       if (!o.pantallas[k].ok) o.previos[k] = previos[k];   // se podrá reintentar
     }));
     await guardarEstado(env, o);
@@ -211,7 +218,9 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   if (!vivas.includes(ref)) return json({ ok: false, error: "referencia", motivo: "El player de " + nombre(ref) + " está en pausa." }, 409);
   if (vivas.length < 2) return json({ ok: false, error: "pocas", motivo: "Hacen falta al menos dos players de admira.tv emitiendo en el grupo." }, 409);
   if (b.modo === "extendido" && vivas.length > MAX_COLUMNAS) return json({ ok: false, error: "muchas", motivo: "El player admite como mucho 8 columnas en Extendido." }, 409);
-  const [pz, reloj] = await Promise.all([pieza(f, er), traer(f, RELOJ, 5000)]);
+  const vueloRef = enVuelo(prev, ref, er, ahora);
+  if (vueloRef && !vueloRef.num) return json({ ok: false, error: "referencia", motivo: nombre(ref) + " está volviendo a su programación. Espera un minuto y vuelve a intentarlo." }, 409);
+  const [pz, reloj] = await Promise.all([vueloRef ? { num: vueloRef.num, ids: vueloRef.restaura ? [] : prev.ids || [], titulo: vueloRef.restaura ? "" : prev.titulo || "" } : pieza(f, er), traer(f, RELOJ, 5000)]);
   if (!pz.num) return json({ ok: false, error: "pieza", motivo: "Lo que emite " + nombre(ref) + " no es una pieza de Stock que se pueda enviar a otros players." }, 409);
   const base = reloj && reloj.ok && reloj.protocol === "admira-clock-v1" && Number.isInteger(reloj.serverSentAt) ? reloj.serverSentAt : null;
   if (!base && b.modo === "extendido") return json({ ok: false, error: "reloj", motivo: "El reloj común de admira.tv no responde; Extendido no se ha enviado." }, 502);
@@ -221,16 +230,17 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   await Promise.all([
     ...vivas.map(async (k, col) => {
       const e = players[k];
-      const antes = previos[k] || { bucle: e.bucle || null };
+      const q = enVuelo(prev, k, e, ahora);
+      const antes = previos[k] || { bucle: q && q.restaura ? q.num || null : e.bucle || null };
       const cmd = ordenEmision(b.modo, pz.num, at, col, vivas.length);
       const r = await mandar(f, canalPlayer(k), cmd);
-      o.pantallas[k] = { ...r, cmd, num: pz.num, at, col: b.modo === "extendido" ? col : null, yaEmitia: e.bucle === pz.num || (e.bucle != null && pz.ids.includes(e.id)), enviado: ahora };
+      o.pantallas[k] = { ...r, cmd, num: pz.num, at, col: b.modo === "extendido" ? col : null, yaEmitia: e.bucle === pz.num || (e.bucle != null && pz.ids.includes(e.id)), dudosa: !!q, enviado: ahora };
       if (r.ok || previos[k]) o.previos[k] = antes;
     }),
     // Las que salen del grupo recuperan su contenido.
     ...Object.keys(previos).filter((k) => canalPlayer(k) && !vivas.includes(k)).map(async (k) => {
       if (!players[k].vivo) { o.previos[k] = previos[k]; return; }
-      o.pantallas[k] = await restaurar(f, k, previos[k], players[k], ahora);
+      o.pantallas[k] = await restaurar(f, k, previos[k], players[k], ahora, prev);
       if (!o.pantallas[k].ok) o.previos[k] = previos[k];
     }),
   ]);

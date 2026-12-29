@@ -100,13 +100,18 @@
   var SESION = "sesion", CLAVE_SESION = "chat-hilo-sesion";
   function local() { try { return root.localStorage || null; } catch (e) { return null; } }
   function avisoSesion() {
+    if (sesionMemoria && sesionMemoria.exp > Date.now() + 60000) return sesionMemoria;
     var l = local(); if (!l) return null;
     try { var d = JSON.parse(l.getItem(CLAVE_SESION) || "null"); if (d && d.exp > Date.now() + 60000) return d; } catch (e) {}
     try { l.removeItem(CLAVE_SESION); } catch (e) {}
     return null;
   }
+  // ICQGram SSO (29-12-2026): la sesión confirmada por el servidor vale en esta página aunque
+  // localStorage no esté disponible (el aviso es solo una pista, nunca la credencial).
+  var sesionMemoria = null;
   function marcarSesion(d) {
-    var l = local(); if (!l || !d || !d.ok) return false;
+    if (d && d.ok) sesionMemoria = { email: String(d.email || ""), exp: Number(d.exp) || Date.now() + 7 * 864e5 };
+    var l = local(); if (!l || !d || !d.ok) return !!(d && d.ok);
     try { l.setItem(CLAVE_SESION, JSON.stringify({ email: String(d.email || ""), exp: Number(d.exp) || Date.now() + 30 * 864e5 })); } catch (e) { return false; }
     try { root.dispatchEvent(new root.CustomEvent("chat-hilo-sesion", { detail: { email: d.email } })); } catch (e) {}
     return true;
@@ -140,12 +145,33 @@
       .then(function (r) { return r.ok ? r.json() : null; }).then(marcarSesion).catch(function () { return false; });
   }
   // Pestaña/página nueva sin aviso: pregunta al servidor si la cookie sigue viva (no pide login).
+  // comprobarSesion: pregunta SIEMPRE al servidor (cookie HttpOnly del chat o sesión de persona de la
+  // puerta de www). Devuelve true/false si el servidor contestó, o null si no hubo respuesta (red).
+  var comprobacion = null;
+  function comprobarSesion() {
+    if (!root.fetch) return Promise.resolve(null);
+    if (comprobacion) return comprobacion;
+    comprobacion = root.fetch("/api/chat/sesion", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) {
+        if (r.ok) return r.json().then(function (d) {
+          if (d && d.ok) { d.exp = d.exp || Date.now() + 7 * 864e5; marcarSesion(d); return true; }
+          return false;
+        }, function () { return null; });
+        if (r.status === 401 || r.status === 403) { if (!credencialJwt()) { olvidar(); } return false; }
+        return null;
+      })
+      .catch(function () { return null; })
+      .then(function (v) { comprobacion = null; return v; });
+    return comprobacion;
+  }
+  function credencialJwt() {
+    var s = almacen(); if (!s) return "";
+    try { var d = JSON.parse(s.getItem(CLAVE) || "null"); if (d && d.jwt && d.exp * 1000 > Date.now() + 60000) return d.jwt; } catch (e) {}
+    return "";
+  }
   function restaurarSesion() {
     if (avisoSesion() || !root.fetch) return Promise.resolve(!!avisoSesion());
-    return root.fetch("/api/chat/sesion", { credentials: "same-origin", cache: "no-store" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.ok) { d.exp = d.exp || Date.now() + 7 * 864e5; return marcarSesion(d); } return false; })
-      .catch(function () { return false; });
+    return comprobarSesion().then(function (v) { return v === true; });
   }
   function guardar(jwt) {
     var s = almacen();
@@ -158,6 +184,7 @@
   function olvidar() {
     var s = almacen(); if (s) s.removeItem(CLAVE);
     var l = local(); if (l) try { l.removeItem(CLAVE_SESION); } catch (e) {}
+    sesionMemoria = null;
   }
 
   // ── Red ──────────────────────────────────────────────────────────────────
@@ -223,7 +250,7 @@
     CLIENT_ID: CLIENT_ID, CLAVE: CLAVE, ORIGEN: ORIGEN, ESTADO: ESTADO, PERSONAS: PERSONAS,
     esperaDesde: esperaDesde, intervaloSondeo: intervaloSondeo, textoEscribiendo: textoEscribiendo, textoEstado: textoEstado, origenTurno: origenTurno, horaMadrid: horaMadrid, metaTurno: metaTurno,
     fundir: fundir, turnosDeVisita: turnosDeVisita, personaDe: personaDe, nuevoId: nuevoId,
-    credencial: credencial, nombreSesion: nombreSesion, nombreDesdeEmail: nombreDesdeEmail, guardar: guardar, olvidar: olvidar, SESION: SESION, abrirSesion: abrirSesion, restaurarSesion: restaurarSesion,
+    credencial: credencial, comprobarSesion: comprobarSesion, nombreSesion: nombreSesion, nombreDesdeEmail: nombreDesdeEmail, guardar: guardar, olvidar: olvidar, SESION: SESION, abrirSesion: abrirSesion, restaurarSesion: restaurarSesion,
     leerHilo: leerHilo, enviarTurno: enviarTurno, subirImagen: subirImagen, cargarGoogle: cargarGoogle, salirGoogle: salirGoogle
   };
   if (root.document && root.fetch && root.location && /admira\.live$|pages\.dev$|localhost$/.test(root.location.hostname || "")) restaurarSesion();

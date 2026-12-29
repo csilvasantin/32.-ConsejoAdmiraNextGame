@@ -9930,7 +9930,7 @@ function icqgLive(){ return ICQG.on&&MODE==='interactive'; }
 // Solo en admira.live: carga el cliente oficial del chat (sesión de Google, /api/chat/hilo y /api/chat/enviar).
 function icqgInit(){
   if(!(CONFIG.icqgram&&CONFIG.icqgram.enabled&&/admira\.live$/.test(location.hostname))) return;
-  var s=document.createElement('script'); s.src='/assets/chat-hilo-client.js?v=t1389u';
+  var s=document.createElement('script'); s.src='/assets/chat-hilo-client.js?v=sso2912';
   s.onload=function(){
     var C=chc();
     if(!C){ ICQG.on=false; renderContacts(); return; }
@@ -10030,10 +10030,84 @@ function addTurn(cg,t){
   h.appendChild(d); h.scrollTop=h.scrollHeight;
   if(mine) updateTicks(t);
 }
+/* ICQGram SSO (Carlos, 29-12-2026): «si ya estoy loginado en win95 no me tengo que volver a loginar para
+   acceder a los deepagents de ICQGram». Antes se miraba solo la credencial local (ID token en sessionStorage o
+   aviso «chat-hilo-sesion» en localStorage). Si faltaba esa pista (otro perfil, almacenamiento limpiado o
+   bloqueado, o la ventana abierta antes de que terminara restaurarSesion), se pedía Google y saltaba One Tap
+   aunque la cookie HttpOnly de la sesión de Win95 siguiera viva. Ahora, antes de pedir login, se pregunta al
+   servidor (/api/chat/sesion), que solo reconoce la cookie del chat o la sesión de PERSONA de la puerta de www
+   (nunca kiosco, dispositivo, invitado ni agente). Solo si el servidor dice que no hay sesión se muestra el login. */
+var ICQ_LOGIN={pendiente:null,vigilando:false,timer:null};
+function icqReabrir(cg){
+  if(!cg) return;
+  if(cg.sala) openSalaChat(cg.id===SALA_DEEP_ID?'deepagents':'consejo'); else if(cg.stock) openStockChat(); else openRealChat(cg);
+}
+function icqComprobarSesion(espera){
+  var C=chc();
+  // El cliente del chat se carga en diferido: si aún no está, se espera un poco antes de decidir.
+  if(!C&&icqgLive()&&!(espera>=20)) return new Promise(function(res){ setTimeout(res,150); }).then(function(){ return icqComprobarSesion((espera||0)+1); });
+  if(!C) return Promise.resolve(false);
+  var local=''; try{ local=(C.credencial&&C.credencial())||''; }catch(e){}
+  // Un ID token de Google en sessionStorage no viaja en GET /api/chat/sesion: si existe, vale.
+  if(local&&local!==(C.SESION||'sesion')) return Promise.resolve(true);
+  if(!C.comprobarSesion){
+    if(local) return Promise.resolve(true);
+    var q=C.restaurarSesion?C.restaurarSesion():Promise.resolve(false);
+    return Promise.resolve(q).then(function(){ try{ return !!(C.credencial&&C.credencial()); }catch(e){ return false; } },function(){ return false; });
+  }
+  // El aviso local «sesion» puede estar caducado: manda el servidor (cookie HttpOnly).
+  return Promise.resolve(C.comprobarSesion()).then(function(v){
+    if(v===true) return true;
+    if(v===false) return false;
+    return !!local;   // sin respuesta del servidor: se mantiene la pista local
+  },function(){ return !!local; });
+}
+function icqCancelarGoogle(){ try{ if(window.google&&google.accounts&&google.accounts.id) google.accounts.id.cancel(); }catch(e){} }
 function loginPrompt(cg){
+  var id=ICQ.chatId;
+  setStatus('Comprobando la sesión de admira.live…');
+  qs('#icqHist').innerHTML='<div class="im"><div class="tx">Comprobando la sesión de admira.live…</div></div>';
+  icqComprobarSesion().then(function(ok){
+    if(id!==ICQ.chatId||ICQ.who!==cg.id) return;
+    if(ok){ icqReabrir(cg); return; }
+    loginMostrar(cg);
+  });
+}
+function loginMostrar(cg){
   setStatus('Inicia sesión en admira.live para hablar con '+cg.name);
   qs('#icqHist').innerHTML='<div class="im"><div class="tx">Para hablar con el Consejo hay que iniciar sesión con Google en admira.live.</div><div id="icqLogin" style="margin:8px 0 0 8px"></div></div>';
-  try{ chc().cargarGoogle(qs('#icqLogin'),function(){ if(ICQ.who===cg.id){ if(cg.sala) openSalaChat(cg.id===SALA_DEEP_ID?'deepagents':'consejo'); else if(cg.stock) openStockChat(); else openRealChat(cg); } }); }catch(e){}
+  ICQ_LOGIN.pendiente={cg:cg,id:ICQ.chatId};
+  icqVigilarSesion();
+  try{ chc().cargarGoogle(qs('#icqLogin'),function(){ if(ICQ.who===cg.id){ ICQ_LOGIN.pendiente=null; icqReabrir(cg); } }); }catch(e){}
+}
+/* Si la sesión aparece después (restaurarSesion tardía, login en otra ventana o pestaña), la ventana entra sola. */
+function icqSesionRevisar(){
+  var p=ICQ_LOGIN.pendiente; if(!p) return;
+  if(p.id!==ICQ.chatId||!qs('#icqLogin')){ ICQ_LOGIN.pendiente=null; return; }
+  icqComprobarSesion().then(function(ok){
+    var q=ICQ_LOGIN.pendiente; if(!ok||!q||q!==p||q.id!==ICQ.chatId||!qs('#icqLogin')) return;
+    ICQ_LOGIN.pendiente=null; icqCancelarGoogle(); icqReabrir(q.cg);
+  });
+}
+function icqVigilarSesion(){
+  if(!ICQ_LOGIN.vigilando){ ICQ_LOGIN.vigilando=true; icqRegistrarEventos(); }
+  if(ICQ_LOGIN.timer) return;
+  icqArrancarReloj();
+}
+function icqRegistrarEventos(){
+  window.addEventListener('chat-hilo-sesion',icqSesionRevisar);
+  window.addEventListener('storage',function(e){ if(!e.key||e.key==='chat-hilo-sesion') icqSesionRevisar(); });
+  window.addEventListener('focus',icqSesionRevisar);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) icqSesionRevisar(); });
+}
+function icqArrancarReloj(){
+  // La cookie HttpOnly no avisa entre ventanas: mientras se ve el login se pregunta al servidor cada 5 s.
+  ICQ_LOGIN.timer=setInterval(function(){
+    var p=ICQ_LOGIN.pendiente;
+    if(p&&(p.id!==ICQ.chatId||!qs('#icqLogin'))){ ICQ_LOGIN.pendiente=null; p=null; }
+    if(!p){ clearInterval(ICQ_LOGIN.timer); ICQ_LOGIN.timer=null; return; }
+    if(!document.hidden) icqSesionRevisar();
+  },5000);
 }
 function quickOpts(){
   var box=qs('#icqOpts'); box.innerHTML='';

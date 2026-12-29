@@ -16,9 +16,9 @@ function planeta() {
     equiposCargados: true,
     equipos: Object.fromEntries([1,2,3,4,5].map(n => ["admiranext0"+n, {estado:"en-linea"}])),
     previos: Object.fromEntries(["01","01V","02","03","04","05","05V"].map(k => [k,{estado:"vivo",vivo:true,imagen:true}])),
-    negras: { "01V": true },
   };
 }
+const v01Off = () => ({ pcs: [{ id: "admiranext01", energia: "encendido", monitores: { principal: { estado: "activa", fuente: "ddc" }, v: { estado: "apagada", fuente: "ddc" } } }] });
 const ext = () => ({...D.disposicionPlaneta(), modoContenido:"extendido"});
 function almacen(){const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 
@@ -32,15 +32,14 @@ test("la columna Modo va justo después de Estado y se puede ordenar", () => {
 
 test("V01 apagada con AdmiraNeXT01 en línea: solo se excluye ese monitor y vuelve al encenderse", () => {
   const d=ext(), p=planeta();
-  let av=disponibilidadPantallas(d,{planeta:p});
+  let av=disponibilidadPantallas(d,{planeta:p,energia:v01Off()});
   assert.equal(av[id("01")].activa,true);
   assert.equal(av[V1].activa,false);
   for(const modo of ["extendido","clonado"]){
     const dm={...d,modoContenido:modo};
     const r=MC.repartoContenido(dm,[],av);
-    assert.deepEqual(r.objetivo,["01","02-b","03","04-b","05","05-v"].map(id));
+    assert.deepEqual(r.objetivo,d.elementos.map(e=>e.id).filter(x=>x!==V1));
     assert.equal(MC.modoFila(dm,r,V1).modoContenido,"— (apagada)");
-    assert.equal(MC.modoFila(dm,r,id("03-v")).modoContenido,"Excluida · sin señal");
     assert.equal(svgReparto(dm,r,V1),"");
     const plano=planoParaAdaptador(dm,"Planeta",[],av);
     assert.ok(!plano.objetivoContenido.includes(V1));
@@ -50,12 +49,11 @@ test("V01 apagada con AdmiraNeXT01 en línea: solo se excluye ese monitor y vuel
   const r=MC.repartoContenido(d,[],av);
   assert.deepEqual(r.regiones,MC.regionesExtendido(d,r.objetivo).regiones);
   assert.deepEqual(r.envolvente,D.cajaTotal(d.elementos.filter(e=>r.objetivo.includes(e.id))));
-  assert.equal(MC.modoFila(d,r,id("01")).modoContenido,"Extendido · 1/6");
+  assert.equal(MC.modoFila(d,r,id("01")).modoContenido,"Extendido · 1/9");
   const grupo=MC.repartoContenido(d,[id("01"),V1,id("03")],av);
   assert.deepEqual(grupo.objetivo,[id("01"),id("03")]);
   assert.equal(MC.modoFila(d,grupo,id("05")).modoContenido,"Normal");
 
-  p.negras["01V"]=false;
   av=disponibilidadPantallas(d,{planeta:p});
   const vuelve=MC.repartoContenido(d,[],av);
   assert.ok(vuelve.objetivo.includes(V1));
@@ -63,8 +61,8 @@ test("V01 apagada con AdmiraNeXT01 en línea: solo se excluye ese monitor y vuel
 });
 
 test("la topología y la energía por monitor excluyen solo la pantalla afectada", () => {
-  const d=ext(),p=planeta();p.negras={};
-  for(const estado of ["apagada","negra","ausente"]){
+  const d=ext(),p=planeta();
+  for(const estado of ["apagada","ausente"]){
     const energia={pcs:[{id:"admiranext01",energia:"encendido",monitores:{principal:{estado:"activa",fuente:"ddc"},v:{estado,fuente:"ddc"}}}]};
     const av=disponibilidadPantallas(d,{planeta:p,energia});
     assert.equal(av[V1].activa,false,estado);
@@ -75,7 +73,7 @@ test("la topología y la energía por monitor excluyen solo la pantalla afectada
   assert.equal(av[id("02-a")].activa,true);
   assert.equal(av[id("02-b")].activa,false);
   delete p.previos["05V"];
-  assert.equal(disponibilidadPantallas(d,{planeta:p})[id("05-v")].activa,false);
+  assert.equal(disponibilidadPantallas(d,{planeta:p})[id("05-v")].activa,true);
   const ver=disponibilidadPantallas(d,{planeta:p,energia:{pcs:[{id:"admiranext04",monitorApagado:true,monitorVerificado:true}]}});
   assert.equal(ver[id("04-b")].activa,false);
   const noVer=disponibilidadPantallas(d,{planeta:p,energia:{pcs:[{id:"admiranext04",monitorApagado:true,monitorVerificado:false}]}});
@@ -92,7 +90,7 @@ test("el marcado manual se guarda por Xpacio y permite volver a la detección au
   assert.equal(leido.elementos.find(e=>e.id===id("03")).pantallaManual,"apagada");
   assert.equal(leido.elementos.find(e=>e.id===V1).pantallaManual,"encendida");
   assert.ok(D.leerDisposicion(s,"navegador").elementos.every(e=>!e.pantallaManual));
-  const av=disponibilidadPantallas(leido,{planeta:p});
+  const av=disponibilidadPantallas(leido,{planeta:p,energia:v01Off()});
   let r=MC.repartoContenido(leido,[],av);
   assert.ok(!r.objetivo.includes(id("03")));
   assert.ok(r.objetivo.includes(V1));
@@ -152,4 +150,17 @@ test("el latido de la flota publica y caduca el estado individual de los monitor
   assert.equal(a.v.estado,"negra");
   assert.equal(b.v.estado,"ausente");
   assert.equal(c.principal.estado,"apagada");
+});
+
+test("sin telemetría por monitor ni previos no se excluye ninguna pantalla en línea", () => {
+  const d={...D.disposicionPlaneta(),modoContenido:"clonado"};
+  const casos=[null,{equiposCargados:false},{equiposCargados:true,equiposError:true,equipos:null},
+    {...planeta(),previos:null,previoSinSesion:true},
+    {...planeta(),previos:{"01":{estado:"sin_dato",vivo:false},"02":{estado:"fuera_de_linea"},"03":{estado:"sin_player"}},negras:{"04":true}}];
+  const energia={pcs:[{id:"admiranext01",energia:"encendido",monitores:{principal:{estado:"desconocido"},v:{estado:"negra",fuente:"captura"}}}]};
+  for(const p of casos){
+    const r=MC.repartoContenido(d,[],disponibilidadPantallas(d,{planeta:p,energia}));
+    assert.equal(r.objetivo.length,10);
+    assert.equal(r.excluidas,undefined);
+  }
 });

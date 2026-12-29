@@ -1,5 +1,5 @@
 /** Estado por pantalla para repartir contenidos. El PC puede estar encendido con un monitor apagado. */
-import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-columna-modo1";
+import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-clonado1";
 
 export function claveMonitor(e) {
   const q = pantallaPlaneta(e);
@@ -7,16 +7,15 @@ export function claveMonitor(e) {
   if (q.clase === "doble") return q.id.endsWith("-a") ? "a" : "b";
   return q.clase === "vertical" ? "v" : "principal";
 }
-function clavePrevio(e) {
-  const q = pantallaPlaneta(e), k = claveMonitor(e);
-  if (!q || k === "a") return null;
-  const pc = q.pc.slice(-2);
-  if (k === "v") return ["01", "05"].includes(pc) ? pc + "V" : null;
-  return pc;
-}
 const no = (estado, motivo) => ({ activa: false, estado, motivo });
 const si = (motivo) => ({ activa: true, estado: "activa", motivo });
 
+/**
+ * La falta de dato NUNCA excluye una pantalla (29-12-2026: la flota aún no publica telemetría por monitor y
+ * tratar la ausencia de previo como «sin señal» dejaba fuera las 10 pantallas). Solo excluye evidencia positiva:
+ * equipo apagado o fuera de línea, apagado de monitor verificado, monitor que informa de que está apagado
+ * o monitor ausente de la topología reportada. La marca manual se aplica en repartoContenido().
+ */
 export function disponibilidadPantallas(d, { planeta = null, energia = null, datos = null } = {}) {
   const out = {};
   for (const e of d?.elementos || []) {
@@ -32,40 +31,14 @@ export function disponibilidadPantallas(d, { planeta = null, energia = null, dat
         out[e.id] = no("apagada", "Monitor apagado (verificado)"); continue;
       }
       const tele = en?.monitores?.[claveMonitor(e)];
-      if (tele && tele.estado !== "desconocido") {
-        if (tele.estado === "activa") {
-          // Un previo propio negro sigue indicando que esta pantalla no emite imagen.
-          const c = clavePrevio(e);
-          if (c && planeta?.negras?.[c] && tele.fuente !== "ddc") {
-            out[e.id] = no("apagada", "Pantalla apagada / sin señal: su captura propia está en negro"); continue;
-          }
-          out[e.id] = si("Monitor activo según la telemetría por pantalla"); continue;
-        }
-        if (["apagada", "negra", "ausente"].includes(tele.estado)) {
-          out[e.id] = no(tele.estado === "ausente" ? "sin-senal" : "apagada",
-            "Pantalla apagada / sin señal: " + ({ apagada: "el monitor informa de que está apagado", negra: "su captura propia está en negro", ausente: "no aparece entre los monitores activos del PC" }[tele.estado]));
-          continue;
-        }
-      }
-      if (!planeta || !planeta.equiposCargados) { out[e.id] = no("sin-senal", "Comprobando la señal de esta pantalla…"); continue; }
-      if (planeta.equiposError || !eq || eq.estado !== "en-linea") {
-        if (!(eq?.estado === "en-linea")) { out[e.id] = no("sin-senal", "Sin latido confirmado de esta pantalla"); continue; }
-      }
-      const c = clavePrevio(e);
-      if (!c) { out[e.id] = no("sin-senal", "Pantalla apagada / sin señal: no hay previo propio verificado de este monitor"); continue; }
-      const s = planeta.previos?.[c];
-      if (planeta.negras?.[c]) { out[e.id] = no("apagada", "Pantalla apagada / sin señal: su captura propia está en negro"); continue; }
-      if (s?.vivo === true && s.imagen === true && !["imagen_vieja", "fuera_de_linea", "sin_dato", "sin_captura"].includes(s.estado)) {
-        out[e.id] = si("Señal propia en vivo (" + c + ")"); continue;
-      }
-      if (s?.estado === "fuera_de_linea") { out[e.id] = no("apagada", "Pantalla fuera de línea"); continue; }
-      out[e.id] = no("sin-senal", "Pantalla apagada / sin señal: sin previo propio en vivo");
+      if (tele?.estado === "apagada") { out[e.id] = no("apagada", "Pantalla apagada: el monitor informa de que está apagado"); continue; }
+      if (tele?.estado === "ausente") { out[e.id] = no("sin-senal", "Pantalla sin señal: no aparece entre los monitores activos del PC"); continue; }
+      out[e.id] = si(tele?.estado === "activa" ? "Monitor activo según la telemetría por pantalla" : "Sin evidencia de que esta pantalla esté apagada");
       continue;
     }
     if (e.id === ID_NAVEGADOR_EL || !e.gemelo) { out[e.id] = si("Pantalla local o de diseño"); continue; }
     const s = datos?.[canal(e.gemelo)];
     if (s?.estado === "desconectado" || s?.falloTaza === 11303) out[e.id] = no("apagada", "Dispositivo desconectado");
-    else if (s && !["emitiendo", "pausa", "conectado", "gemelo"].includes(s.estado)) out[e.id] = no("sin-senal", "Dispositivo sin señal verificada");
     else out[e.id] = si("Sin indicación de desconexión");
   }
   return out;
@@ -108,6 +81,6 @@ export function svgReparto(disp, reparto, id, imagen = "") {
     for (let i = 1; i < 4; i++) base += '<line x1="0" y1="' + f(i * H / 4) + '" x2="' + f(W) + '" y2="' + f(i * H / 4) + '" stroke="#fff" stroke-opacity=".38" vector-effect="non-scaling-stroke"/>';
     base += '<path d="M0 ' + f(H * .8) + ' C ' + f(W * .3) + ' 0, ' + f(W * .65) + ' ' + f(H) + ', ' + f(W) + ' ' + f(H * .2) + '" fill="none" stroke="#ffff99" stroke-width="2" vector-effect="non-scaling-stroke"/>';
   }
-  const etiqueta = ext ? pos + "/" + reparto.objetivo.length : "Clonado";
-  return '<svg class="xo-reparto-svg" xmlns="http://www.w3.org/2000/svg" viewBox="' + [x,y,w,h].map(f).join(" ") + '" preserveAspectRatio="none" aria-hidden="true">' + base + '</svg><b class="xo-reparto-num">' + etiqueta + '</b>';
+  const etiqueta = reparto.etiquetas?.[id] || (ext ? pos + "/" + reparto.objetivo.length : "Clonado");
+  return '<svg class="xo-reparto-svg" xmlns="http://www.w3.org/2000/svg" viewBox="' + [x,y,w,h].map(f).join(" ") + '" preserveAspectRatio="none" aria-hidden="true">' + base + '</svg><b class="xo-reparto-num">' + esc(etiqueta) + '</b>';
 }

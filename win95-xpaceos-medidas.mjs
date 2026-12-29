@@ -5,11 +5,59 @@ const bases={numero:70,nombre:177,estado:168,modoContenido:146,playlist:142,tota
 const minimo=k=>k==="numero"?65:44;
 const maximo=1200;
 const minAlto=82;
-export function anchos(columnas,guardados,disponible){
-  const medidas=columnas.map(([k])=>Number.isFinite(guardados[k])?limites(guardados[k],minimo(k),maximo):bases[k]);
-  medidas.push(27); // cerrar
-  const sobra=disponible-medidas.reduce((a,b)=>a+b,0);
-  if(sobra>0&&!Number.isFinite(guardados.titulo))medidas[medidas.length-2]+=sobra;
+// Reparto adaptable: [mínimo, peso]. Las columnas secundarias ceden antes y se ocultan si no cabe el mínimo.
+const ajuste={numero:[66,0.3],nombre:[110,2],estado:[84,1.6],modoContenido:[84,1.6],playlist:[64,1.4],total:[40,0.3],descargados:[48,0.4],
+  hora:[66,1],envio:[60,0.7],res:[66,0.6],orientacion:[62,0.5],tipo:[60,0.9],principal:[44,0.3],titulo:[90,3]};
+const ocultables=["envio","descargados","principal","total","orientacion","tipo","playlist","res"];
+const CERRAR=27;
+// Con el contenido medido: cuánto puede recortarse cada columna antes de ocultar una secundaria.
+const recorte={nombre:0,estado:0.25,modoContenido:0.05,playlist:0.3,hora:0.25,titulo:0.2};
+const tope={playlist:260,titulo:320,estado:260,modoContenido:240,nombre:280};
+/** Anchos que llenan exactamente el espacio disponible. 0 = columna oculta. Los anchos manuales se respetan.
+ *  ideal (opcional): ancho que necesita el contenido real de cada columna. */
+export function anchos(columnas,guardados,disponible,ideal){
+  guardados=guardados||{};
+  const fijo=k=>Number.isFinite(guardados[k]);
+  if(!(disponible>0))return [...columnas.map(([k])=>fijo(k)?limites(guardados[k],minimo(k),maximo):bases[k]),CERRAR];
+  disponible=Math.floor(disponible);
+  const medido=k=>Number.isFinite(ideal?.[k]);
+  const meta=k=>medido(k)?Math.max(minimo(k),Math.min(tope[k]||200,ideal[k])):(bases[k]||0);
+  const min=k=>{
+    if(fijo(k))return limites(guardados[k],minimo(k),maximo);
+    const suelo=ajuste[k]?.[0]??minimo(k);
+    if(!medido(k))return suelo;
+    return Math.max(minimo(k),Math.min(Math.max(suelo,190),Math.round(meta(k)*(1-(recorte[k]??0)))));
+  };
+  const ocultas=new Set();
+  let usado=CERRAR+columnas.reduce((s,[k])=>s+min(k),0);
+  for(const k of ocultables){
+    if(usado<=disponible)break;
+    if(fijo(k)||!columnas.some(([c])=>c===k))continue;
+    ocultas.add(k);usado-=min(k);
+  }
+  const medidas=columnas.map(([k])=>ocultas.has(k)?0:min(k));
+  const libres=columnas.map(([k],i)=>i).filter(i=>!ocultas.has(columnas[i][0])&&!fijo(columnas[i][0]));
+  // Si aun sin secundarias no cabe, se aprieta hasta el mínimo absoluto antes de sacar barra horizontal.
+  if(ideal&&usado>disponible){
+    const margen=libres.map(i=>Math.max(0,medidas[i]-(ajuste[columnas[i][0]]?.[0]??minimo(columnas[i][0]))));
+    const total=margen.reduce((x,y)=>x+y,0),quitar=Math.min(total,usado-disponible);
+    if(quitar>0)libres.forEach((i,j)=>{const n=Math.min(margen[j],Math.ceil(quitar*margen[j]/total));medidas[i]-=n;usado-=n;});
+  }
+  let resto=disponible-usado;
+  const repartir=(peso,limitado)=>{
+    if(resto<=0)return;
+    const pesos=libres.map(i=>Math.max(0,peso(columnas[i][0],i))),total=pesos.reduce((x,y)=>x+y,0);
+    if(!total)return;
+    const dar=limitado?Math.min(resto,total):resto;
+    let dado=0;
+    libres.forEach((i,j)=>{const n=Math.floor(dar*pesos[j]/total);medidas[i]+=n;dado+=n;});
+    resto-=dado;
+  };
+  repartir((k,i)=>meta(k)-medidas[i],true);
+  if(ideal)repartir((k,i)=>medido(k)?Math.min(600,ideal[k])-medidas[i]:0,true);
+  repartir(k=>ajuste[k]?.[1]??1,false);
+  if(resto>0&&libres.length)medidas[libres[libres.length-1]]+=resto;
+  medidas.push(CERRAR);
   return medidas;
 }
 export function leerMedidas(storage,clave){
@@ -64,9 +112,9 @@ function control(el,vertical,valor,aplicar,terminar,restaurar){
     terminar();
   });
 }
-function ajustarTexto(tabla,i,k){
+function ajustarTexto(tabla,i,k,lienzo){
   // Medir la cabecera y las celdas completas, aunque estén recortadas.
-  const ctx=tabla.ownerDocument.createElement("canvas").getContext("2d");
+  const ctx=lienzo||tabla.ownerDocument.createElement("canvas").getContext("2d");
   let ancho=minimo(k);
   if(!ctx?.measureText)return bases[k];
   function medir(nodo,txt,extra){
@@ -89,6 +137,9 @@ export function montarMedidas(cuerpo,ctx,columnas,redibujar){
   const area=cuerpo.querySelector(".xo-area"),barra=cuerpo.querySelector(".xo-separador");
   const clave="admira-win95-xpaceos-medidas:"+ctx.activo.id;
   const prefs=leerMedidas(ctx.storage,clave);
+  // Los anchos anteriores al reparto adaptable dejaban huecos y columnas cortadas: se parte una vez del automático.
+  try{if(JSON.parse(ctx.storage?.getItem(clave)||"null")?.v!==2)prefs.anchos={};}catch{}
+  prefs.v=2;
   const guardar=()=>{
     cuerpo.classList.remove("xo-midiendo");
     try{ctx.storage?.setItem(clave,JSON.stringify(prefs));}catch{}
@@ -97,13 +148,34 @@ export function montarMedidas(cuerpo,ctx,columnas,redibujar){
   const cols=Array.from(tabla.tHead.rows[0].cells,()=>grupo.appendChild(document.createElement("col")));
   tabla.prepend(grupo);
   const bordes=Array.from(tabla.querySelectorAll(".xo-borde"));
+  const cierre=tabla.tHead.rows[0].cells[columnas.length];
+  let ideal=null;
+  function medirContenido(){
+    if(!tabla.isConnected)return;
+    const lienzo=tabla.ownerDocument.createElement("canvas").getContext?.("2d");
+    if(!lienzo?.measureText)return;
+    const r={};
+    columnas.forEach(([k],i)=>{if(k!=="numero")r[k]=tabla.tHead.rows[0].cells[i].hidden&&ideal?.[k]?ideal[k]:ajustarTexto(tabla,i,k,lienzo)+4;});
+    ideal=r;
+  }
   function pintarAnchos(){
-    const an=anchos(columnas,prefs.anchos,zona.clientWidth-4);
+    if(!ideal)medirContenido();
+    const an=anchos(columnas,prefs.anchos,zona.clientWidth-4,ideal);
     tabla.style.width=an.reduce((a,b)=>a+b,0)+"px";
     cols.forEach((col,i)=>{
       col.style.width=an[i]+"px";
+      col.hidden=an[i]===0;
       bordes[i]?.setAttribute("aria-valuenow",an[i]);
     });
+    for(const tr of tabla.rows)for(let i=0;i<columnas.length;i++){const c=tr.cells[i];if(c&&c.hidden!==(an[i]===0))c.hidden=an[i]===0;}
+    const manual=Object.keys(prefs.anchos).length>0;
+    let auto=cierre?.querySelector(".xo-auto-anchos");
+    if(manual&&!auto&&cierre){
+      auto=document.createElement("button");auto.type="button";auto.className="xo-auto-anchos";auto.textContent="↔";
+      auto.title="Volver al ancho automático de todas las columnas";auto.setAttribute("aria-label",auto.title);
+      auto.addEventListener("click",ev=>{ev.stopPropagation();prefs.anchos={};guardar();pintarAnchos();});
+      cierre.append(auto);
+    }else if(!manual)auto?.remove();
   }
   function restaurar(k,n){
     if(n===undefined)delete prefs.anchos[k];else prefs.anchos[k]=n;
@@ -143,12 +215,18 @@ export function montarMedidas(cuerpo,ctx,columnas,redibujar){
   altura(prefs.alto);
   pintarAnchos();
   if(typeof ResizeObserver==="undefined")return;
+  let espera=0;
+  const cambios=typeof MutationObserver==="undefined"?null:new MutationObserver(()=>{
+    if(espera)return;
+    espera=setTimeout(()=>{espera=0;if(!tabla.isConnected||cuerpo.classList.contains("xo-midiendo"))return;medirContenido();pintarAnchos();},400);
+  });
+  if(tabla.tBodies[0])cambios?.observe(tabla.tBodies[0],{childList:true,subtree:true,characterData:true});
   const observer=new ResizeObserver(entries=>{
-    if(!area.isConnected){observer.disconnect();return;}
+    if(!area.isConnected){observer.disconnect();cambios?.disconnect();clearTimeout(espera);return;}
     if(entries.some(entry=>entry.target===zona))pintarAnchos();
     actualizarBarra();
     redibujar();
   });
   observer.observe(area);observer.observe(zona);
-  return ()=>observer.disconnect();
+  return ()=>{observer.disconnect();cambios?.disconnect();clearTimeout(espera);};
 }

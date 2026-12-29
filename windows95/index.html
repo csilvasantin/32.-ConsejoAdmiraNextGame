@@ -1805,6 +1805,14 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-modocont .xo-lab{margin-right:2px}
 #xpw .xo-modocont-estado{margin-left:8px;font-style:italic}
 #xpw .xo-el .xo-modocont-tag{position:absolute;left:1px;bottom:1px;z-index:4;max-width:calc(100% - 2px);overflow:hidden;white-space:nowrap;font:bold 9px/11px "MS Sans Serif",Tahoma,sans-serif;background:#ffffe1;color:#000;border:1px solid #000;padding:0 2px;pointer-events:none}
+#xpw .xo-reparto{position:absolute;inset:0;z-index:3;display:block;overflow:hidden;pointer-events:none;background:#111}
+#xpw .xo-reparto[data-tipo="excluida"]{background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px dashed #aaa}
+#xpw .xo-reparto-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#xpw .xo-reparto-num{position:absolute;right:2px;top:2px;background:rgba(0,0,0,.72);color:#fff;font:bold 12px/14px Tahoma,Arial,sans-serif;padding:0 3px;text-shadow:none}
+#xpw .xo-reparto-excluida{display:block;width:100%;color:#fff;font:bold 10px/12px Tahoma,Arial,sans-serif;text-align:center;overflow:hidden;text-shadow:none}#xpw .xo-reparto-excluida small{display:block;font:bold 9px/11px Tahoma,Arial,sans-serif;color:#ffd580}
+#xpw .xo-el[data-clase="vertical"] .xo-modocont-tag{display:none}
+#xpw .xo-el .xo-modocont-tag{font-size:10px;line-height:12px;text-shadow:none}
+#xpw .xo-hoja td[data-columna-modo="excluida"]{color:inherit}
 #xpw .xo-tiradores,#xpw .xo-contornos{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
 #xpw .xo-contornos polygon{fill:none;stroke:#ff4040;stroke-width:1.5;stroke-dasharray:4 2}
 #xpw .xo-tiradores polygon{fill:none;stroke:#ff4040;stroke-width:1.5;stroke-dasharray:4 2}
@@ -1919,7 +1927,7 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-fila:nth-child(even):not(.sel){background:#f1f5fa}
 #xpw .xo-fila:not(.sel):hover{background:#daebff}
 #xpw .xo-hoja td{border-right:1px solid #cbd1d7;border-bottom:1px solid #dfe3e6;padding:2px 6px;overflow:hidden;text-overflow:ellipsis}
-#xpw .xo-hoja td:nth-child(5),#xpw .xo-hoja td:nth-child(6){font-variant-numeric:tabular-nums;text-align:right}
+#xpw .xo-hoja td:nth-child(6),#xpw .xo-hoja td:nth-child(7){font-variant-numeric:tabular-nums;text-align:right}
 #xpw .xo-hoja td:first-child{width:64px;text-align:center;padding:2px 4px}
 #xpw .xo-miniatura{position:relative;overflow:hidden;display:grid;place-items:center;width:56px;height:32px;margin:auto;cursor:grab;touch-action:none;user-select:none}
 #xpw .xo-miniatura:active{cursor:grabbing}
@@ -23773,7 +23781,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261228-feedback1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261229-columna-modo1';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

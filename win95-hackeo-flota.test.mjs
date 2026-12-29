@@ -62,7 +62,7 @@ test("emulador: marca AdmiraNeXT, parar con Esc y botón, cursor visible, sin te
 
 test("modo hackeo en PC: zonas centro (ultrawide) y monitor derecho (02/04), parar = trabajo/kiosko, sin cursor oculto", () => {
   const m = leer("./fleet/windows/admiranext-modo.ps1");
-  assert.match(m, /ValidateSet\('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitor'\)/);
+  assert.match(m, /ValidateSet\('kiosko','trabajo','desarrollo','hackeo','win95','estado','monitores','monitor'\)/);
   assert.match(m, /\$Modo -eq 'hackeo'/);
   assert.match(m, /monitor derecho/); assert.match(m, /zona central de la ultrawide/);
   assert.match(m, /chrome-hackeo/);

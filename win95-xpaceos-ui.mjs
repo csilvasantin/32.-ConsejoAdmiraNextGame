@@ -11,18 +11,19 @@ import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from ".
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261218-protector2";
-import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261215-iot14";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261229-columna-modo1";
+import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-columna-modo1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261226-audio1";
-import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261228-modos1";
+import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261229-columna-modo1";
+import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-columna-modo1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261228-modos1";
-import { arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261228-feedback1";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261229-columna-modo1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261229-columna-modo1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
-import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261228-modos1";
+import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-columna-modo1";
+import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-columna-modo1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -309,6 +310,7 @@ function mostrarEstado(cuerpo, d) {
   }
   actualizarHoja(cuerpo,d,v);
   if (v.ctx?.activo?.id === "planeta") pintarPlaneta(cuerpo, d, v);
+  if (v.ctx?.activo?.id !== "planeta" && cuerpo._xoCtxModo) pintarModoContenido(cuerpo);
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
@@ -430,13 +432,77 @@ function pintarSeleccionMultiple(cuerpo) {
   pintarModoContenido(cuerpo);
 }
 
-/** Modo de contenido (Normal / Clonado / Extendido): botones, estado y etiqueta discreta por pantalla.
- * No cambia el Previo: solo informa del reparto configurado. */
+function disponibilidadActual(d) {
+  const v = vista && vista.ctx?.activo?.id === d?.xpace ? vista : null;
+  return DISP.disponibilidadPantallas(d, {
+    planeta: v?.planeta || null,
+    energia: globalThis.ADMIRA_ENERGIA_ESTADO || v?.planeta?.energia || null,
+    datos: v?.datos || null,
+  });
+}
+function repartoActual(d) {
+  return MC.repartoContenido(d, seleccionadas(), disponibilidadActual(d));
+}
+function cambiarPantallaManual(cuerpo, ctx, id, valor) {
+  guardar(ctx, MC.marcarPantalla(disposicion(ctx), id, valor));
+  pintar(cuerpo, ctx);
+}
+function esPantallaExcluida(d, id) {
+  const e = d.elementos.find((x) => x.id === id);
+  if (e?.pantallaManual === "apagada") return true;
+  if (e?.pantallaManual === "encendida") return false;
+  return disponibilidadActual(d)[id]?.activa === false;
+}
+
+/** Mapa del reparto o fotograma común recortado. Solo representa una configuración local en XpaceOS. */
+function pintarLienzoReparto(cuerpo, d, reparto) {
+  const ext = reparto.modoContenido !== "normal";
+  let imagen = "";
+  if (ext && S.previo && esPlaneta(cuerpo._xoCtxModo) && vista?.planeta) {
+    const p = vista.planeta;
+    const preferida = [S.sel, ...reparto.objetivo].find((id) => {
+      const e = d.elementos.find((x) => x.id === id);
+      const k = e && clavePrevioPantalla(e);
+      return reparto.objetivo.includes(id) && k && p.imagenes?.[k] && !p.negras?.[k];
+    });
+    if (preferida) imagen = p.imagenes[clavePrevioPantalla(d.elementos.find((x) => x.id === preferida))];
+  }
+  for (const el of cuerpo.querySelectorAll(".xo-area > .xo-el[data-el]")) {
+    const actual = el.querySelector(":scope > .xo-reparto");
+    const x = reparto.excluidas?.[el.dataset.el];
+    let html = "", tipo = "";
+    if (x && (reparto.modoContenido !== "normal" || x.manual)) {
+      tipo = "excluida";
+      const pantalla = d.elementos.find((e) => e.id === el.dataset.el);
+      const q = pantalla && D.pantallaPlaneta(pantalla);
+      const nombre = q ? (q.clase === "vertical" ? "V" + q.pc.slice(-2) : q.clase === "doble" ? q.pc.slice(-2) + (q.id.endsWith("-a") ? " · Izq" : " · Der") : "AdmiraNeXT" + q.pc.slice(-2)) : (pantalla?.nombre || "");
+      html = '<span class="xo-reparto-excluida">' + esc(nombre) + '<small>' + esc(x.estado === "apagada" ? "Apagada" : "Sin señal") + (x.manual ? " · manual" : "") + '</small></span>';
+    } else if (ext && reparto.objetivo.includes(el.dataset.el)) {
+      tipo = imagen ? "previo" : "mapa";
+      html = DISP.svgReparto(d, reparto, el.dataset.el, imagen);
+    }
+    if (!html) { actual?.remove(); continue; }
+    const contenido = html;
+    let capa = actual;
+    if (!capa) {
+      capa = document.createElement("span");
+      capa.className = "xo-reparto";
+      capa.setAttribute("aria-hidden", "true");
+      el.append(capa);
+    }
+    capa.dataset.tipo = tipo;
+    capa.dataset.modo = reparto.modoContenido;
+    if (capa._contenido !== contenido || capa.innerHTML === "") { capa.innerHTML = contenido; capa._contenido = contenido; }
+  }
+}
+
+/** Modo de contenido (Normal / Clonado / Extendido): botones, estado, reparto visual y tabla. */
 function pintarModoContenido(cuerpo) {
   const ctx = cuerpo._xoCtxModo;
   if (!ctx) return;
   const d = disposicion(ctx);
-  const reparto = MC.repartoContenido(d, seleccionadas());
+  const dispEstado = disponibilidadActual(d);
+  const reparto = MC.repartoContenido(d, seleccionadas(), dispEstado);
   if (cuerpo.dataset) cuerpo.dataset.modoContenido = reparto.modoContenido;
   for (const b of cuerpo.querySelectorAll('[data-xo="modo-contenido"]')) b.setAttribute("aria-pressed", String(b.dataset.modoContenido === reparto.modoContenido));
   const bloque = cuerpo.querySelector(".xo-seleccion");
@@ -444,24 +510,48 @@ function pintarModoContenido(cuerpo) {
     let s = bloque.querySelector(".xo-modocont-estado");
     if (!s) { s = document.createElement("span"); s.className = "xo-modocont-estado"; s.setAttribute("role", "status"); bloque.append(s); }
     s.setAttribute("data-modo-contenido", reparto.modoContenido);
-    s.textContent = MC.textoModoContenido(d, seleccionadas());
+    const local = esPlaneta(ctx) && reparto.modoContenido !== "normal"
+      ? (S.previo ? " · Vista previa local del reparto de una captura propia" : " · Mapa local del reparto") + " (no enviado a los players)" : "";
+    s.textContent = MC.textoModoContenido(d, seleccionadas(), dispEstado) + local;
   }
-  for (const el of cuerpo.querySelectorAll(".xo-area .xo-el[data-el]")) {
+  for (const el of cuerpo.querySelectorAll(".xo-area > .xo-el[data-el]")) {
     const txt = MC.etiquetaPantalla(reparto, el.dataset.el);
-    let t = el.querySelector(".xo-modocont-tag");
-    if (!txt) { t?.remove(); el.removeAttribute("data-modo-contenido"); continue; }
+    let t = el.querySelector(":scope > .xo-modocont-tag");
+    if (!txt) { t?.remove(); el.removeAttribute("data-modo-contenido"); el.removeAttribute("data-region-contenido"); continue; }
     if (!t) { t = document.createElement("span"); t.className = "xo-modocont-tag"; el.append(t); }
     t.textContent = txt;
     el.setAttribute("data-modo-contenido", reparto.modoContenido);
     if (reparto.modoContenido === "extendido" && reparto.regiones?.[el.dataset.el]) el.setAttribute("data-region-contenido", Object.values(reparto.regiones[el.dataset.el]).join(","));
     else el.removeAttribute("data-region-contenido");
   }
+  if (typeof document.createElementNS === "function") pintarLienzoReparto(cuerpo, d, reparto);
+  actualizarColumnaModo(cuerpo, d, reparto);
+}
+
+/** Actualiza la columna Modo sin recargar y conserva los datos reales de Planeta. */
+function actualizarColumnaModo(cuerpo, d, reparto) {
+  const tabla = cuerpo.querySelector(".xo-hoja");
+  if (!tabla) return;
+  const i = columnas.findIndex(([k]) => k === "modoContenido");
+  if (i < 0) return;
+  for (const tr of tabla.querySelectorAll(".xo-fila")) {
+    const td = tr.cells?.[i];
+    if (!td || !tr._datos) continue;
+    const m = MC.modoFila(d, reparto, tr.dataset.el);
+    tr._datos = { ...tr._datos, ...m };
+    if (td.textContent !== m.modoContenido) td.textContent = m.modoContenido;
+    td.title = m.modoContenidoTitulo;
+    td.setAttribute("data-columna-modo", reparto.excluidas?.[tr.dataset.el] ? "excluida" : reparto.objetivo.includes(tr.dataset.el) ? reparto.modoContenido : "normal");
+    td.classList?.remove("xo-sin");
+  }
+  if (S.orden === "modoContenido") ordenar(tabla, S.orden, S.dir);
 }
 
 function pintarPrevio(cuerpo, ctx) {
   const d = disposicion(ctx);
   if (esPlaneta(ctx)) pintarPrevioPlaneta(cuerpo, d, vista, !!S.previo);
   else pintarPrevioOtros(cuerpo, !!S.previo);
+  if (cuerpo._xoCtxModo) pintarModoContenido(cuerpo);
   const areaM = cuerpo.querySelector(".xo-area");
   if (areaM && typeof pintarMallas === "function") {
     pintarMallas(areaM, d, escalaArea(d, areaM.clientWidth || 300, areaM.clientHeight || 140, ctx));
@@ -560,6 +650,15 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         items.push({ texto: "Apagado total de " + donde + "…", accion: "apagar", hacer: () => ctx.pedirApagado ? ctx.pedirApagado(objetivo) : null });
       }
       items.push({ texto: "Renombrar…", accion: "renombrar", hacer: () => abrirRenombrar(cuerpo, ctx, e.id) });
+      {
+        const actual = disposicion(ctx);
+        const apagada = esPantallaExcluida(actual, e.id);
+        items.push({ texto: apagada ? "Marcar pantalla encendida" : "Marcar pantalla apagada", accion: "pantalla-manual",
+          hacer: () => cambiarPantallaManual(cuerpo, ctx, e.id, apagada ? "encendida" : "apagada") });
+        if (actual.elementos.find((x) => x.id === e.id)?.pantallaManual)
+          items.push({ texto: "Detección automática de esta pantalla", accion: "pantalla-automatica",
+            hacer: () => cambiarPantallaManual(cuerpo, ctx, e.id, null) });
+      }
       items.push({ texto: "Energía y modos de AdmiraNeXT01–05…", hacer: () => ctx.abrirEnergia ? ctx.abrirEnergia() : null });
       const host = cuerpo.closest?.("#stage") || document.body;
       const menu = document.createElement("div");
@@ -740,6 +839,11 @@ export function pintar(cuerpo, ctx) {
         }
       },
       abrirGemelo:(e,origen)=>abrirGemelo(e,origen),
+      estadoPantallaManual:e=>{
+        const actual=disposicion(ctx);
+        return {excluida:esPantallaExcluida(actual,e.id),manual:!!actual.elementos.find(x=>x.id===e.id)?.pantallaManual};
+      },
+      marcarPantalla:(e,valor)=>cambiarPantallaManual(cuerpo,ctx,e.id,valor),
       ampliar:e=>ampliar(e)
     });
     mostrarEstado(cuerpo,d);
@@ -864,6 +968,7 @@ export function pintar(cuerpo, ctx) {
     guardar(ctx, MC.fijarModoContenido(disposicion(ctx), modo));
     S.aviso = "";
     pintar(cuerpo, ctx);
+    if (modo !== "normal" && esPlaneta(ctx) && vista?.planeta) refrescarPlaneta(vista);
     cuerpo.querySelector('[data-xo="modo-contenido"][data-modo-contenido="' + modo + '"]')?.focus({ preventScroll: true });
   });
   cuerpo.querySelector('[data-xo="pantalla-completa"]')?.addEventListener("click", () => entrarPantallaCompleta(cuerpo, ctx));
@@ -955,7 +1060,7 @@ export function pintar(cuerpo, ctx) {
   }
   // El plano es el formato «Custom» del Adaptador (admira.studio). Se abre aparte para no perder el escritorio.
   cuerpo.querySelector('[data-xo="adaptador"]').addEventListener("click",()=>{
-    const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre,seleccionadas());
+    const plano=planoParaAdaptador(disposicion(ctx),ctx.activo.nombre,seleccionadas(),disponibilidadActual(disposicion(ctx)));
     if(plano){ window.open(enlaceAdaptador(plano),"_blank","noopener"); return; }
     S.aviso="Añade alguna pantalla al plano para usarlo en el Adaptador.";
     pintar(cuerpo,ctx);
@@ -1265,6 +1370,7 @@ function actualizarHoja(cuerpo,d,v) {
   const tabla=cuerpo.querySelector(".xo-hoja");
   if(!tabla)return;
   const num=D.numerar(d.elementos,d.automatico);
+  const reparto=repartoActual(d);
   for(const tr of tabla.querySelectorAll(".xo-fila")) {
     const e=d.elementos.find(x=>x.id===tr.dataset.el);
     if(!e)continue;
@@ -1285,7 +1391,7 @@ function actualizarHoja(cuerpo,d,v) {
     const entregada=acuse && entregaFold(v);
     const pedido=!local && v?.arranques.get(id);
     const estado=entregada?"Online · Salida #IoT":pedido ? (pedido.aceptado?"Esperando señal":"Solicitando…") : local?(v?.modo?(v.modo==="sincro"?"Sincro":"Extendido")+(s?.pieza?" · "+(s.estado==="pausa"?"En pausa":"En emisión"):" · Esperando señal"):v?.protector?estadoVisible(s)||"Esperando señal":"Este navegador"):estadoVisible(s)||(v&&!v.datos?"Buscando…":"Sin datos");
-    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
+    escribirFila(tr,{numero:num[e.id],nombre:e.nombre,estado,...MC.modoFila(d,reparto,e.id),senal:entregada?"emitiendo":s?.falloTaza===11303?"desconectado":s?.estado,puente:s?.puente,
       ...resumen,...(comun&&(local||web||entregada)?{playlist:local?"#IoT · previo":"#IoT · salida web",total:IOT.length,descargados:local?v.guardados??null:web?.n??null,programada:false,cola:false,inventario:null}:{}),
       hora:entregada?acuse.ts:s?.visto,envio:s?.envio,res:t.desconocido?null:t.w*t.h,resTxt:resTxt(e),orientacion:D.orientacionD(e),
       tipo:ETQ[e.tipo]||e.tipo,principal:e.principal?"Sí":"No",titulo:entregada?entregada.titulo:comun&&local?v.datos?.iot?.titulo:s?.titulo});

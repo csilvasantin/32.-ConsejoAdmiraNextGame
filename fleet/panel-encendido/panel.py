@@ -282,7 +282,66 @@ def vigia_pc(k):
     det = f'{j.get("usuario","?")} · delante: {j.get("delante","?")}'
     if j.get("bloqueada"): det += " · sesion bloqueada"
     est = "negro" if any(p["negro"] for p in res) else "ok"
-    return {"estado": est, "ts": ts, "pantallas": res, "detalle": det, "img": True}
+    return {"estado": est, "ts": ts, "pantallas": res, "monitores": consultar_monitores(k, monitores_desde_captura(k, res)), "detalle": det, "img": True}
+
+def monitores_desde_captura(k, pantallas):
+    """Estado por monitor a partir de la captura real que ya obtiene el vigia."""
+    lista = []
+    for p in pantallas or []:
+        m = re.match(r"(\d+)x(\d+)@(-?\d+),(-?\d+)", str(p.get("geo") or ""))
+        if m:
+            w, h, x, y = map(int, m.groups())
+            lista.append((x, y, w, h, p))
+    lista.sort(key=lambda t: (t[0], t[1]))
+    def estado(t):
+        # Solo el negro real excluye el monitor; una imagen uniforme de color puede seguir activa.
+        oscuro = t[4].get("oscuro")
+        negro = oscuro >= NEGRO_FRAC if isinstance(oscuro, (int, float)) else bool(t[4].get("negro"))
+        return {"estado": "negra" if negro else "activa", "fuente": "captura"}
+    ausente = {"estado": "ausente", "fuente": "topologia"}
+    if k in ("02", "04"):
+        if not lista: return {"a": dict(ausente), "b": dict(ausente)}
+        if len(lista) == 1:
+            return {"a": {"estado": "desconocido", "fuente": "topologia"}, "b": {"estado": "desconocido", "fuente": "topologia"}}
+        return {"a": estado(lista[0]), "b": estado(lista[-1])}
+    horizontales = sorted([t for t in lista if t[2] >= t[3]], key=lambda t: t[2]*t[3], reverse=True)
+    verticales = [t for t in lista if t[3] > t[2]]
+    return {"principal": estado(horizontales[0]) if horizontales else dict(ausente),
+            "v": estado(verticales[0]) if verticales else dict(ausente)}
+
+def combinar_monitores(k, captura, informe):
+    """Combina la captura del vigia con el informe individual del script nuevo de Windows."""
+    if not isinstance(informe, dict) or informe.get("ok") is not True or not isinstance(informe.get("monitores"), dict):
+        return captura
+    out = {key: dict(value) for key, value in captura.items()}
+    permitidos = ("a", "b") if k in ("02", "04") else ("principal", "v")
+    for key in permitidos:
+        m = informe["monitores"].get(key)
+        if not isinstance(m, dict) or m.get("estado") not in ("activa", "apagada", "negra", "ausente", "desconocido"):
+            continue
+        fuente = m.get("fuente") if m.get("fuente") in ("ddc", "wmi", "topologia", "captura") else "topologia"
+        if m["estado"] == "desconocido": continue
+        if m["estado"] == "activa" and captura.get(key, {}).get("estado") == "negra": continue
+        out[key] = {"estado": m["estado"], "fuente": fuente}
+    return out
+
+_SIN_SONDA_MONITORES = {}
+
+def consultar_monitores(k, captura):
+    if time.time() < _SIN_SONDA_MONITORES.get(k, 0):
+        return captura
+    try:
+        r = ssh(k, "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\\ProgramData\\AdmiraNeXT\\admiranext-modo.ps1 -Modo monitores -Pc " + k, 25)
+        lineas = [l for l in (r.stdout or "").splitlines() if l.strip().startswith("{")]
+        informe = json.loads(lineas[-1]) if lineas else None
+    except Exception:
+        informe = None  # PC todavia sin el script nuevo: se conserva el analisis por monitor del vigia.
+    if isinstance(informe, dict) and informe.get("ok") is True:
+        _SIN_SONDA_MONITORES.pop(k, None)
+    else:
+        # Evita lanzar otra sesion cada minuto en PCs que aun no tienen el script nuevo.
+        _SIN_SONDA_MONITORES[k] = time.time() + 600
+    return combinar_monitores(k, captura, informe)
 
 def poll_vigia():
     time.sleep(8)

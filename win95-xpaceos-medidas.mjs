@@ -1,6 +1,6 @@
 /** Medidas en píxeles del escritorio virtual. No afectan a las resoluciones físicas. */
 const limites=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)));
-const bases={numero:70,nombre:177,estado:168,playlist:142,total:59,descargados:106,hora:100,envio:100,
+const bases={numero:70,nombre:177,estado:168,modoContenido:146,playlist:142,total:59,descargados:106,hora:100,envio:100,
   res:93,orientacion:91,tipo:76,principal:74,titulo:218};
 const minimo=k=>k==="numero"?65:44;
 const maximo=1200;

@@ -374,7 +374,20 @@ export function aplicarLatido(estado, b, t) {
       cur.monitor_verificado = false;
     }
     // Telemetría opcional del ejecutor nuevo: monitor apagado solo si lo afirma verificado.
-    const v = crudo[n];
+    const v = crudo[n] || Object.entries(crudo).find(([k]) => normalizarPc(k) === n)?.[1];
+    delete cur.monitores;
+    delete cur.monitores_en;
+    if (pcs[n] === "encendido" && v && typeof v === "object" && v.monitores && typeof v.monitores === "object") {
+      const claves = ["admiranext02", "admiranext04"].includes(n) ? ["a", "b"] : ["principal", "v"];
+      const monitores = {};
+      for (const clave of claves) {
+        const m = v.monitores[clave];
+        if (m && ["activa", "apagada", "negra", "ausente", "desconocido"].includes(m.estado)) {
+          monitores[clave] = { estado: m.estado, fuente: ["ddc", "wmi", "topologia", "captura"].includes(m.fuente) ? m.fuente : "captura" };
+        }
+      }
+      if (Object.keys(monitores).length) { cur.monitores = monitores; cur.monitores_en = t; }
+    }
     if (v && typeof v === "object" && v.monitor_apagado === true && v.monitor_verificado === true) {
       cur.monitor_apagado = true;
       cur.monitor_verificado = true;
@@ -413,6 +426,7 @@ export function resumenPublico(estado, t, { pinListo = false, real = false } = {
         id, etiqueta: etiquetaPc(id), energia,
         grupo: GRUPO_ULTRAWIDE.includes(id) ? "ultrawide" : "doble",
         modo: mod ? mod.modo : "", modoHora: mod ? horaMadrid(mod.t) : "",
+        ...(eqp.monitores && ejVivo && t - (eqp.monitores_en || 0) < 6 * 60 * 1000 ? { monitores: eqp.monitores } : {}),
         monitorApagado: monitorVerificado,
         monitorVerificado,
         monitorVerificadoEn: eqp.monitor_verificado_en || null,

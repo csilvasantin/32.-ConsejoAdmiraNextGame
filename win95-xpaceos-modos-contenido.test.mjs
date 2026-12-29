@@ -108,7 +108,7 @@ test("botones Normal, Clonado y Extendido con aria-pressed en la barra de XpaceO
   assert.match(ui, /MC\.barraModoContenido\(d\)/);
   assert.doesNotMatch(ui, /!planeta \? MC\.barraModoContenido/, "visibles también en Planeta");
   assert.match(ui, /guardar\(ctx, MC\.fijarModoContenido\(disposicion\(ctx\), modo\)\)/);
-  assert.match(ui, /planoParaAdaptador\(disposicion\(ctx\),ctx\.activo\.nombre,seleccionadas\(\)\)/);
+  assert.match(ui, /planoParaAdaptador\(disposicion\(ctx\),ctx\.activo\.nombre,seleccionadas\(\),disponibilidadActual\(disposicion\(ctx\)\)\)/);
   const html = MC.barraModoContenido({ modoContenido: "clonado" });
   for (const [k, t] of [["normal", "Normal"], ["clonado", "Clonado"], ["extendido", "Extendido"]]) {
     assert.match(html, new RegExp('data-modo-contenido="' + k + '" aria-pressed="' + (k === "clonado") + '"[^>]*>' + t + "<"));

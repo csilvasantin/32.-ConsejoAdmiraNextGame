@@ -10,6 +10,25 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
+import { pixelesNegros } from "./win95-xpaceos-disponibilidad.mjs?v=20261229-columna-modo1";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-columna-modo1";
+async function analizarNegro(p, k, url) {
+  if (typeof Image === "undefined" || typeof document === "undefined") return;
+  p.negras ||= {};
+  try {
+    const im = new Image();
+    im.src = url;
+    await im.decode();
+    if (p.imagenes[k] !== url) return;
+    const cv = document.createElement("canvas");
+    cv.width = 32; cv.height = 18;
+    const c = cv.getContext("2d", { willReadFrequently: true });
+    if (!c) return;
+    c.drawImage(im, 0, 0, 32, 18);
+    p.negras[k] = pixelesNegros(c.getImageData(0, 0, 32, 18).data);
+  } catch { /* Sin poder analizarla, se conserva el estado que publica la fuente. */ }
+}
+const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
 export const PLANETA_REFRESCO_MS = 15000;
@@ -91,7 +110,7 @@ async function cargar(v, repintar) {
         const d = await r.json();
         p.previoSinSesion = false;
         p.previos = d?.ok ? d.pantallas || null : null;
-        if (p.previos && p.previoActivo) for (const kv of ["01V", "05V"]) {
+        if (p.previos) for (const kv of ["01V", "05V"]) {
           const s = p.previos[kv];
           if (s?.vivo && s.imagen && s.hash && s.hash !== p.hashes[kv]) {
             try {
@@ -101,7 +120,7 @@ async function cargar(v, repintar) {
                 const viejo = p.imagenes[kv];
                 p.imagenes[kv] = URL.createObjectURL(b);
                 p.hashes[kv] = s.hash;
-                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+                await analizarNegro(p, kv, p.imagenes[kv]); if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[kv]) {
@@ -134,7 +153,7 @@ async function cargar(v, repintar) {
                 const viejo = p.imagenes[k];
                 p.imagenes[k] = URL.createObjectURL(b);
                 p.hashes[k] = s.hash;
-                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
+                await analizarNegro(p, k, p.imagenes[k]); if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[k]) {
@@ -219,7 +238,7 @@ export function pintarPlaneta(cuerpo, d, v) {
     if (!tr) continue;
     const eq = p?.equipos?.[m.id];
     const celdas = tr.cells;
-    const poner = (i, txt, titulo) => { const td = celdas[i]; if (!td) return; const dst = td.querySelector("[data-monitor]") || td; if (dst.textContent !== txt) dst.textContent = txt; if (titulo) td.title = titulo; };
+    const poner = (i, txt, titulo) => { const td = celdas[typeof i === "string" ? indiceColumna(i) : i]; if (!td) return; const dst = td.querySelector("[data-monitor]") || td; if (dst.textContent !== txt) dst.textContent = txt; if (titulo) td.title = titulo; };
     const mini = celdas[0]?.querySelector(".xo-miniatura");
     const apagado = monitorApagado(m.id);
     if (mini) {
@@ -244,17 +263,17 @@ export function pintarPlaneta(cuerpo, d, v) {
     poner(2, estado);
     const marca = celdas[2]?.querySelector("[data-monitor]");
     if (marca) marca.dataset.estado = senalMaquina(m.id, p);
-    for (const i of [3, 4, 5, 7]) poner(i, "—", "Sin dato: esta máquina no publica ese dato en XpaceOS");
+    for (const i of ["playlist", "total", "descargados", "envio"]) poner(i, "—", "Sin dato: esta máquina no publica ese dato en XpaceOS");
     const visto = eq && Number.isFinite(eq.haceS) && p?.equiposAhora ? p.equiposAhora - eq.haceS * 1000 : null;
     if (visto) {
       const hora = new Date(visto).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      poner(6, hora + " (hace " + hace(eq.haceS) + ")", "Último latido según /api/win95/equipos · hora de Madrid");
-    } else poner(6, "—");
-    poner(8, "—", "Resolución no registrada para esta máquina");
+      poner("hora", hora + " (hace " + hace(eq.haceS) + ")", "Último latido según /api/win95/equipos · hora de Madrid");
+    } else poner("hora", "—");
+    poner("res", "—", "Resolución no registrada para esta máquina");
     const q = pantallaPlaneta(e);
-    poner(9, q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
-    poner(10, textoClasePlaneta(pantallaPlaneta(e)));
-    poner(12, eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "—");
+    poner("orientacion", q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
+    poner("tipo", textoClasePlaneta(pantallaPlaneta(e)));
+    poner("titulo", eq?.agentes?.length ? "Agentes: " + eq.agentes.join(", ") : "—");
   }
   pintarFeedbackPlaneta(cuerpo);
 }

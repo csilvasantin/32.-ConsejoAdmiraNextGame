@@ -459,9 +459,11 @@ test("ICQGram: segundo grupo «DeepAgents» bajo «Leyendas ↔ Actuales», con 
   assert.ok(html.includes("bub('#5b2c83')+'<span>DeepAgents</span>"));
   assert.ok(html.includes("if(id===SALA_DEEP_ID&&icqgLive()){ openSalaChat('deepagents'); return; }"));
   assert.ok(html.includes("(salaEsDeep()?[['deepagents','Todos']]:[['ambos','Todos'],['leyendas','Leyendas'],['actuales','Actuales']])"));
-  assert.ok(html.includes("salaEsDeep()?[['','Uno en concreto…'],['neo','Neo'],['trinity','Trinity'],['morfeo','Morfeo'],['oraculo','Oráculo']]"));
+  // t616u (29-12-2026): el desplegable se construye desde SALA_UNO, filtrado por el bando elegido.
+  assert.ok(html.includes("deepagents:[['neo','Neo'],['trinity','Trinity'],['morfeo','Morfeo'],['oraculo','Oráculo']]"));
+  assert.ok(html.includes("if(salaEsDeep()) return [['deepagents',SALA_UNO.deepagents]];"));
   assert.ok(html.includes("sala:'deepagents'"));
-  assert.ok(html.includes("'/api/chat/sala-comun?limite=80'+salaQuery()"));
+  assert.ok(html.includes("'/api/chat/sala-comun?limite=300'+salaQuery()"));
 });
 
 test("sala DeepAgents: KV propia, «todos» = los 4 DeepAgents con x/4, uno concreto, sin tocar la sala del Consejo", async () => {
@@ -512,4 +514,35 @@ test("sala DeepAgents: KV propia, «todos» = los 4 DeepAgents con x/4, uno conc
   assert.equal(malSala.status, 400);
   const sin = await sala.onRequestGet({ request: new Request("https://www.admira.live/api/chat/sala-comun?sala=deepagents"), env: e, fetchImpl: f });
   assert.equal(sin.status, 401, "la sala DeepAgents también es privada");
+});
+
+// ── Carlos (t616u, 29-12-2026): desplegable filtrado por bando y pestañas de conversación privada ──
+import { mensajesPrivadosSala } from "./icqgram-sala-lib.mjs";
+
+test("sala: mensajesPrivadosSala solo devuelve lo privado de Carlos con ese consejero", () => {
+  const ms = [
+    { id: "c:1", tipo: "carlos", para_bando: "murati" },
+    { id: "c:2", tipo: "carlos", para_bando: "ambos" },
+    { id: "c:3", tipo: "carlos", para_bando: "actuales" },
+    { id: "r:1", tipo: "respuesta", persona: "murati", responde_a: "c:1" },
+    { id: "r:2", tipo: "respuesta", persona: "murati", responde_a: "c:2" },
+    { id: "r:3", tipo: "respuesta", persona: "huang", responde_a: "c:1" },
+    { id: "b:1", tipo: "consejeros", de: "Murati", para: "Carlos Silva" },
+    { id: "b:2", tipo: "consejeros", de: "Carlos Silva", para: "Mira Murati" },
+    { id: "b:3", tipo: "consejeros", de: "Jobs", para: "Murati" },
+  ];
+  assert.deepEqual(mensajesPrivadosSala(ms, "murati").map((m) => m.id), ["c:1", "r:1", "b:1", "b:2"]);
+  assert.deepEqual(mensajesPrivadosSala(ms, "jobs").map((m) => m.id), []);
+  assert.deepEqual(mensajesPrivadosSala(ms, "nadie"), []);
+});
+
+test("ICQGram: «Uno en concreto…» se filtra por Actuales/Leyendas y hay pestañas privadas", () => {
+  const html = readFileSync(new URL("./windows95/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("if(SALA.destino==='leyendas') return [['leyendas',SALA_UNO.leyendas]];"));
+  assert.ok(html.includes("if(SALA.destino==='actuales') return [['actuales',SALA_UNO.actuales]];"));
+  assert.ok(html.includes("return [['leyendas',SALA_UNO.leyendas],['actuales',SALA_UNO.actuales]];"));
+  assert.ok(html.includes("padre=document.createElement('optgroup')"));
+  assert.match(html, /<div id="salaTabs" role="tablist"/);
+  assert.ok(html.includes("admira-win95-icq-sala-pestanas"));
+  assert.ok(html.includes("if(pv) sendSalaPrivada(pv,qs('#icqReal').value)"));
 });

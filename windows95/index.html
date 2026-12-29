@@ -3636,8 +3636,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <div id="icqLiveAviso" role="alert" hidden>
               <p><b>El conector local de Live no está en marcha en este equipo</b></p>
               <p>Live necesita un conector de Python abierto en este ordenador. Legacy muestra tu Telegram personal sin instalar nada.</p>
-              <div class="icqLiveBtns"><button type="button" class="btn" id="icqLiveUsarLegacy">Usar Legacy (sin instalar nada)</button><button type="button" class="btn" id="icqLiveReintentar">Reintentar</button></div>
-              <p class="icqLiveComo">Para arrancarlo en Windows con Python 3.12, descarga el conector y ejecuta Iniciar.cmd; conserva esa ventana mientras uses Live. <a href="/windows95/icqgram-live.zip" download>Descargar para Windows</a></p>
+              <div class="icqLiveBtns"><button type="button" class="btn" id="icqLiveInstalar">Instalar Live (1 paso)</button><button type="button" class="btn" id="icqLiveUsarLegacy">Usar Legacy (sin instalar nada)</button><button type="button" class="btn" id="icqLiveReintentar">Reintentar</button></div>
+              <p class="icqLiveComo" id="icqLiveInstalarComo" hidden></p>
+              <p class="icqLiveComo">Un solo paso, sin descomprimir nada: pulsa «Instalar Live (1 paso)», pega la línea con Win+R y pulsa Intro. Si prefieres hacerlo a mano, descarga el conector, descomprímelo entero y abre Iniciar.cmd. <a href="/windows95/icqgram-live.zip" download>Descargar para Windows</a></p>
               <p class="icqLiveComo" id="icqLiveSinLegacy" hidden>Legacy solo aparece con tu sesión personal de Win95.</p>
             </div>
             <div id="icqLivePref" hidden>
@@ -10967,6 +10968,32 @@ async function choose(o){
 // 127.0.0.1:17895 responde; si no, se muestra un aviso Win95 con paso a Legacy en vez de la página de error del navegador.
 var ICQ_LIVE_URL='http://127.0.0.1:17895/', ICQ_LIVE_PREF='icqgram.live.prefiereLegacy', ICQ_LIVE_ESPERA=2500;
 var icqLiveGen=0, icqLiveRelojVisor=null;
+// Instalación en un paso (Carlos, 29-12-2026): copia una línea que descarga y ejecuta el instalador público.
+// Lleva powershell -ExecutionPolicy Bypass para que funcione pegada en Win+R, cmd o PowerShell aunque la política bloquee scripts.
+var ICQ_LIVE_INSTALADOR='powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://www.admira.live/windows95/icqgram-live/instalar.ps1 | iex"';
+function icqLiveCopiarTexto(texto){
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==='function'){
+    return navigator.clipboard.writeText(texto).then(function(){ return true; },function(){ return icqLiveCopiarTextoAntiguo(texto); });
+  }
+  return Promise.resolve(icqLiveCopiarTextoAntiguo(texto));
+}
+function icqLiveCopiarTextoAntiguo(texto){
+  try{
+    var ta=document.createElement('textarea'); ta.value=texto; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta); ta.select();
+    var ok=document.execCommand('copy'); document.body.removeChild(ta); return !!ok;
+  }catch(e){ return false; }
+}
+function icqLiveCopiarInstalador(){
+  var aviso=qs('#icqLiveInstalarComo');
+  return icqLiveCopiarTexto(ICQ_LIVE_INSTALADOR).then(function(ok){
+    aviso.hidden=false;
+    aviso.textContent=ok
+      ? 'Línea copiada. Pulsa Win+R, pega con Ctrl+V y pulsa Intro; al terminar, vuelve aquí y pulsa Reintentar.'
+      : 'Copia esta línea, pulsa Win+R, pégala y pulsa Intro: '+ICQ_LIVE_INSTALADOR;
+    return ok;
+  });
+}
 function icqLivePrefiereLegacy(){ try{ return localStorage.getItem(ICQ_LIVE_PREF)==='1'; }catch(e){ return false; } }
 function icqLiveGuardarPref(si){ try{ if(si) localStorage.setItem(ICQ_LIVE_PREF,'1'); else localStorage.removeItem(ICQ_LIVE_PREF); }catch(e){} }
 // Sin endpoint de salud propio: se pide la portada del conector en modo no-cors (respuesta opaca si escucha).
@@ -11073,6 +11100,7 @@ function wireIcqLive(){
   };
   qs('#icqLiveConnect').onclick=function(){ icqLiveConectar(); };
   qs('#icqLiveReintentar').onclick=function(){ icqLiveConectar(); };
+  qs('#icqLiveInstalar').onclick=function(){ icqLiveCopiarInstalador(); };
   qs('#icqLiveUsarLegacy').onclick=function(){ icqLiveAbrirLegacy(); };
   qs('#icqLivePrefLegacy').onclick=function(){ icqLiveAbrirLegacy(); };
   qs('#icqLiveVolverLive').onclick=function(){ icqLiveGuardarPref(false); icqLiveReset(); };

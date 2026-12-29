@@ -10,9 +10,11 @@
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
-import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
-import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado3";
-import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado3";
+import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
+import { recorteMonitor, respaldoMonitor, CAPTURA_REFRESCO_MS, CAPTURA_VIGENTE_MS } from "./win95-xpaceos-capturas.mjs?v=20261229-mando1";
+import { cerrarRemoto, hashtagReciente } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
+import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-mando1";
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
@@ -57,7 +59,7 @@ export function senalMaquina(pc, p) {
 
 function crearPlaneta() {
   return { equipos: null, equiposCargados: false, equiposError: false, equiposAhora: 0, previos: null, previoSinSesion: false,
-    imagenes: {}, hashes: {}, capturas: {}, capturasT: {}, timer: null, cargando: false, previoActivo: false, previoError: false, emision: crearEmision() };
+    imagenes: {}, hashes: {}, capturas: {}, capturasT: {}, recortes: {}, ultimos: {}, energiaAcceso: null, timer: null, cargando: false, previoActivo: false, previoError: false, emision: crearEmision() };
 }
 
 async function cargar(v, repintar) {
@@ -80,8 +82,10 @@ async function cargar(v, repintar) {
     p.equiposCargados = true;
     try {
       const er = await f("/api/win95/energia", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+      if (er.status === 401 || er.status === 403) p.energiaAcceso = false;
       if (er.ok) {
         const ed = await er.json();
+        p.energiaAcceso = !!ed?.ok;
         if (ed?.ok) {
           globalThis.ADMIRA_ENERGIA_ESTADO = ed;
           p.energia = ed;
@@ -106,29 +110,14 @@ async function cargar(v, repintar) {
                 const b = await img.blob();
                 const viejo = p.imagenes[kv];
                 p.imagenes[kv] = URL.createObjectURL(b);
-                p.hashes[kv] = s.hash;
+                p.hashes[kv] = s.hash; p.ultimos[kv] = Date.now();
                 if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[kv]) {
+            p.ultimos[kv] = p.ultimos[kv] || Date.now();
             URL.revokeObjectURL(p.imagenes[kv]); delete p.imagenes[kv]; delete p.hashes[kv];
           }
-        }
-        if (p.previoActivo) for (const m of MAQUINAS_PLANETA) {
-          const k = m.id.slice(-2);
-          try {
-            const c = await f("/api/win95/energia?captura=" + k, { credentials: "same-origin", cache: "no-store" });
-            if (c.ok && /image\//.test(c.headers.get("content-type") || "")) {
-              const t = c.headers.get("x-captura-t") || "";
-              if (!p.capturas[k] || p.capturasT[k] !== t) {
-                const b = await c.blob();
-                const viejo = p.capturas[k];
-                p.capturas[k] = URL.createObjectURL(b);
-                p.capturasT[k] = t;
-                if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
-              }
-            } else if (c.status === 404 && p.capturas[k]) { URL.revokeObjectURL(p.capturas[k]); delete p.capturas[k]; }
-          } catch {}
         }
         if (p.previos) for (const m of MAQUINAS_PLANETA) {
           const k = m.id.slice(-2), s = p.previos[k];
@@ -139,21 +128,90 @@ async function cargar(v, repintar) {
                 const b = await img.blob();
                 const viejo = p.imagenes[k];
                 p.imagenes[k] = URL.createObjectURL(b);
-                p.hashes[k] = s.hash;
+                p.hashes[k] = s.hash; p.ultimos[k] = Date.now();
                 if (viejo) setTimeout(() => URL.revokeObjectURL(viejo), 2000);
               }
             } catch {}
           } else if (s && !(s.vivo && s.imagen) && p.imagenes[k]) {
+              p.ultimos[k] = p.ultimos[k] || Date.now();
             URL.revokeObjectURL(p.imagenes[k]); delete p.imagenes[k]; delete p.hashes[k];
           }
         }
       }
     } catch { p.previoError = true; }
     await emision;
+    await cargarCapturas(v, p, f);
   } finally {
     p.cargando = false;
     if (v.planeta === p) repintar();
   }
+}
+
+const claveRecorte = (e) => { const q = pantallaPlaneta(e); return !q ? null : q.clase === "doble" ? q.id.slice(-1) : q.clase === "vertical" ? "v" : "principal"; };
+const tieneImagenPlayer = (e, p) => { const k = clavePrevioPantalla(e); return !!((k && p?.imagenes?.[k]) || cartelPlayer(e, p)); };
+const infoEnergia = (p, pc) => p?.energia?.pcs?.find((x) => x.id === pc) || null;
+const esperandoCaptura = (p) => !!p?.energia?.pcs?.some((x) => x.capturaPendiente);
+const PEDIDAS = "admira-xpaceos-capturas-pedidas";
+let pedidasMem = 0;
+
+async function recortar(blob, pc) {
+  const img = await createImageBitmap(blob);
+  const out = {};
+  for (const c of ["admiranext02", "admiranext04"].includes(pc) ? ["a", "b"] : ["principal", "v"]) {
+    const r = recorteMonitor(c, img.width, img.height);
+    if (!r) continue;
+    const w = Math.max(1, Math.round(r.w * img.width)), h = Math.max(1, Math.round(r.h * img.height));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, Math.round(r.x * img.width), Math.round(r.y * img.height), w, h, 0, 0, w, h);
+    const b = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.85));
+    if (b) out[c] = URL.createObjectURL(b);
+  }
+  img.close?.();
+  return out;
+}
+
+/** Capturas del escritorio solo para los PCs con alguna pantalla sin imagen de player. */
+async function cargarCapturas(v, p, f) {
+  if (!p.energiaAcceso || !p.energia || typeof createImageBitmap !== "function") return;
+  const els = v.disp?.elementos || [];
+  const pcs = [...new Set(els.filter((e) => maquinaPlaneta(e) && !tieneImagenPlayer(e, p)).map((e) => maquinaPlaneta(e).id))];
+  const ahora = Date.now(), pedir = [];
+  await Promise.all(pcs.map(async (pc) => {
+    const k = pc.slice(-2), en = infoEnergia(p, pc), t = Number(en?.captura?.t) || 0;
+    if (ahora - t > CAPTURA_REFRESCO_MS && !en?.capturaPendiente && en?.energia === "encendido") pedir.push(pc);
+    if (!t || ahora - t > CAPTURA_VIGENTE_MS || p.capturasT[k] === t) return;
+    try {
+      const c = await f("/api/win95/energia?captura=" + k, { credentials: "same-origin", cache: "no-store" });
+      if (!c.ok || !/image\//.test(c.headers.get("content-type") || "")) return;
+      const nuevo = await recortar(await c.blob(), pc);
+      const viejo = p.recortes[k];
+      p.recortes[k] = nuevo; p.capturasT[k] = t;
+      if (viejo) setTimeout(() => Object.values(viejo).forEach((u) => URL.revokeObjectURL(u)), 2000);
+    } catch {}
+  }));
+  if (!pedir.length || p.capturaDenegada || !p.energia.ejecutor?.vivo || document.hidden) return;
+  let ult = pedidasMem;
+  try { ult = Math.max(ult, Number(localStorage.getItem(PEDIDAS)) || 0); } catch {}
+  if (ahora - ult < CAPTURA_REFRESCO_MS) return;
+  pedidasMem = ahora;
+  try { localStorage.setItem(PEDIDAS, String(ahora)); } catch {}
+  try {
+    const r = await f("/api/win95/energia", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ accion: "captura", pcs: pedir }) });
+    const d = await r.json().catch(() => null);
+    if (r.status === 401 || r.status === 403) { p.capturaDenegada = true; pedidasMem = 0; try { localStorage.removeItem(PEDIDAS); } catch {} }
+    else if (d?.ok) for (const pc of pedir) { const en = infoEnergia(p, pc); if (en) en.capturaPendiente = true; }
+  } catch {}
+}
+
+function respaldo(e, p) {
+  const q = pantallaPlaneta(e), k = q.pc.slice(-2), clave = clavePrevioPantalla(e);
+  const en = infoEnergia(p, q.pc), rec = p?.recortes?.[k];
+  const t = rec ? p.capturasT[k] : Number(en?.captura?.t) || 0;
+  return respaldoMonitor({
+    c: { acceso: p?.energiaAcceso, t, url: rec?.[claveRecorte(e)] || "", ausente: !!rec && !rec[claveRecorte(e)], unico: q.clase === "doble", pidiendo: !!en?.capturaPendiente },
+    s: clave ? p?.previos?.[clave] : null, propio: !!canalPlayer(e.id),
+    fuera: p?.equipos?.[q.pc]?.estado === "fuera", ultimo: (clave && p?.ultimos?.[clave]) || 0,
+  });
 }
 
 export function arrancarPlaneta(v, repintar) {
@@ -163,7 +221,9 @@ export function arrancarPlaneta(v, repintar) {
   p.emision.repintar = () => { if (v.planeta === p) repintar(); };
   const tick = () => {
     if (v.planeta !== p) return;
-    if (!document.hidden && v.cuerpo.isConnected) cargar(v, repintar);
+    if (!document.hidden && v.cuerpo.isConnected) Promise.resolve(cargar(v, repintar)).then(() => {
+      if (v.planeta === p && esperandoCaptura(p)) { clearTimeout(p.timer); p.timer = setTimeout(tick, 6000); }
+    });
     const ords = globalThis.ADMIRA_ENERGIA_ESTADO?.ordenes || [];
     const curso = ords.some((o) => o.estado === "pendiente" || o.estado === "recogida");
     p.timer = setTimeout(tick, curso ? 2000 : PLANETA_REFRESCO_MS);
@@ -183,7 +243,8 @@ export function pararPlaneta(v) {
   if (!p) return;
   clearTimeout(p.timer);
   pararEmision(p.emision);
-  for (const u of Object.values(p.imagenes)) try { URL.revokeObjectURL(u); } catch {}
+  cerrarRemoto(p);
+  for (const u of [...Object.values(p.imagenes), ...Object.values(p.recortes || {}).flatMap((r) => Object.values(r))]) try { URL.revokeObjectURL(u); } catch {}
   v.planeta = null;
 }
 
@@ -234,15 +295,17 @@ export function pintarPlaneta(cuerpo, d, v) {
     const apagado = apagadaEn(m.id, e, p);
     if (mini) {
       const claveMini = clavePrevioPantalla(e);
-      const cartel = !apagado && !(claveMini && p?.imagenes?.[claveMini]) ? cartelPlayer(e, p) : "";
-      const url = !apagado && claveMini && p?.imagenes?.[claveMini] ? p.imagenes[claveMini] : cartel;
+      const viva = !apagado && claveMini && p?.imagenes?.[claveMini] ? p.imagenes[claveMini] : "";
+      const cartel = !apagado && !viva ? cartelPlayer(e, p) : "";
+      const alt = !apagado && !viva && !cartel && p?.equiposCargados ? respaldo(e, p) : null;
+      const url = viva || cartel || alt?.url || "";
       mini.style.backgroundImage = url ? 'url("' + url + '")' : "";
       mini.classList.toggle("xo-pl-mini", !!url);
-      const s = claveMini && p?.previos?.[claveMini];
-      const vacio = !claveMini ? "Sin previo propio" : p?.previoSinSesion ? "Con sesión" : s?.estado === "sin_player" ? "Sin player" : s?.estado === "minimizado" ? "Minimizado" : s && s.estado !== "vivo" ? "Sin previo" : "—";
+      const vacio = p?.previoSinSesion ? "Con sesión" : alt ? alt.corto : "—";
       const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : vacio);
-      mini.title = apagado ? "Monitor apagado (verificado)" : cartel ? "Cartel de la pieza que emite el player (sin captura en vivo)" : url ? "Previo en vivo de este monitor"
-        : !claveMini ? "Este monitor no tiene previo propio" : p?.previoSinSesion ? "El previo requiere sesión" : p?.previoError ? "El servicio de previo no responde" : s ? "Previo: " + rotuloPrevio(s).texto : "Sin previo";
+      mini.title = apagado ? "Monitor apagado (verificado)" : cartel ? "Cartel de la pieza que emite el player (sin captura en vivo)" : viva ? "Previo en vivo de este monitor"
+        : p?.previoSinSesion ? "El previo requiere sesión" : alt ? alt.texto : "Sin previo";
+      if (celdas[0]) celdas[0].title = mini.title;
     }
     poner(1, e.nombre);
     let estado = estadoMaquina(m.id, p);
@@ -255,8 +318,12 @@ export function pintarPlaneta(cuerpo, d, v) {
       const vis = estadoVisible(m.id, datosE, ord);
       if (vis && vis.monitor && vis.monitor !== "activo" && !vis.monitorApagado) estado = vis.monitor;
     }
-    if (!apagado && !clavePrevioPantalla(e) && estado && estado === estadoMaquina(m.id, p)) estado = estado + " · Sin previo propio";
-    poner(2, estado);
+    let estadoTitulo = estado;
+    if (!apagado && estado && estado === estadoMaquina(m.id, p) && !tieneImagenPlayer(e, p)) {
+      if (p?.energiaAcceso) { const alt = respaldo(e, p); estado = estado + " · " + alt.nota; estadoTitulo = estadoMaquina(m.id, p) + " · " + alt.texto; }
+      else if (!clavePrevioPantalla(e)) estado = estadoTitulo = estado + " · Sin previo propio";
+    }
+    poner(2, estado, estadoTitulo);
     const marca = celdas[2]?.querySelector("[data-monitor]");
     if (marca) marca.dataset.estado = senalMaquina(m.id, p);
     const em = playerDe(e, p);
@@ -267,7 +334,11 @@ export function pintarPlaneta(cuerpo, d, v) {
       celdas[indiceColumna(i)]?.classList?.toggle("xo-sin", !hay);
       if (tr._datos) tr._datos[i] = hay ? val : null;
     };
-    dato("playlist", em?.playlist, em?.playlist && "Playlist del player admira.tv · " + em.playlist);
+    const ht = em ? hashtagReciente(p, e.id) : null;
+    const pl = ht ? (ht.v ? "#" + ht.v : "Playlist habitual") : em?.playlist;
+    dato("playlist", pl, pl && "Playlist del player admira.tv · " + pl + " · Botón derecho para cambiar el hashtag");
+    const celdaPl = celdas[indiceColumna("playlist")];
+    if (celdaPl?.dataset && canalPlayer(e.id)) celdaPl.dataset.xoPlaylist = "1";
     dato("total", em?.total, em?.total + " contenidos en la playlist del player");
     dato("descargados", em?.descargados, em?.descargados + " contenidos descargados por el player");
     const env = p?.emision?.orden?.pantallas?.[e.id]?.enviado;
@@ -367,15 +438,13 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     const m = e && maquinaPlaneta(e);
     let capa = caja.querySelector(".xo-previo");
     if (!activo || !m) { capa?.remove(); caja.classList.remove("xo-con-previo"); continue; }
-    const k = m.id.slice(-2);
     const clave = clavePrevioPantalla(e);
-    const q = pantallaPlaneta(e);
-    let url = "", texto = "", fuente = "";
+    let url = "", texto = "", fuente = "", pie = "";
     if (apagadaEn(m.id, e, p)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }
     else if (clave && p?.imagenes?.[clave]) { url = p.imagenes[clave]; fuente = "previo"; }
     else if (cartelPlayer(e, p)) { url = cartelPlayer(e, p); fuente = "cartel"; }
-    else if (clave && p?.capturas?.[k] && q?.clase !== "vertical") { url = p.capturas[k]; fuente = "captura"; }
-    if (!url && fuente !== "apagado") {
+    else if (p?.energiaAcceso) { const alt = respaldo(e, p); if (alt.url) { url = alt.url; fuente = "captura"; pie = alt.nota; } else texto = alt.texto; }
+    if (!url && !texto && fuente !== "apagado") {
       const eq = p?.equipos?.[m.id];
       if (p?.previoSinSesion) texto = "Previo solo con sesión";
       else if (eq?.estado === "fuera") texto = "Fuera de línea · Sin señal";
@@ -387,7 +456,7 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     caja.classList.add("xo-con-previo");
     capa.dataset.fuente = url ? fuente : "sin";
     const html = url
-      ? '<img alt="" draggable="false" src="' + esc(url) + '">' + (fuente !== "previo" ? '<i class="xo-previo-pie">' + (fuente === "cartel" ? "cartel de la pieza" : "captura del equipo") + '</i>' : "")
+      ? '<img alt="" draggable="false" src="' + esc(url) + '">' + (fuente !== "previo" ? '<i class="xo-previo-pie">' + (fuente === "cartel" ? "cartel de la pieza" : esc(pie)) + '</i>' : "")
       : '<i class="xo-previo-txt">' + esc(texto) + '</i>';
     if (capa.innerHTML !== html && !(url && capa.querySelector("img")?.getAttribute("src") === url && capa.dataset.pintado === fuente)) { capa.innerHTML = html; capa.dataset.pintado = fuente; }
   }

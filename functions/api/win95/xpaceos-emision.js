@@ -5,17 +5,28 @@
  *   POST { modo, referencia, pantallas } → envía la orden a los players. El contenido lo decide el servidor
  *        a partir de lo que emite la referencia; el navegador no elige piezas, canales ni órdenes.
  *   POST { accion: "respaldo" } → si un player rechazó el arranque sincronizado del Clonado, reenvía loop<N>.
+ *   GET ?mando=<id>          → playlist del player y pieza en emisión.
+ *   POST { accion: "mando", op, pantalla, grupo, i?, item? } → anterior, siguiente, pausa, reanudar o salto.
+ *   GET ?hashtags=1          → hashtags del Stock que esta sesión puede usar (superusuario: todos; resto: su proyecto).
+ *   POST { accion: "hashtag", pantalla, grupo, tag } → cambia la playlist del player (tag vacío la quita).
+ *   POST { accion: "acuses", recibo } → acuse de cada player.
  * Acceso: sesión de persona o Google y los AdmiraNeXT01–05 con credencial de dispositivo vigente (como callao-3d).
  * Nunca público, invitados ni kiosco. Sin IPs ni claves.
  */
 import { sesion } from "../../_lanzadera.js";
 import { kvAsignacion } from "../../_win95-asignacion.js";
-import { CANALES_PLANETA, canalPlayer, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_TELEMETRIA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock } from "../../../win95-xpaceos-emision-lib.mjs";
+import { verificar, leerCookie } from "../../_puerta.js";
+import { emailGoogle } from "../../../chat-hilo-lib.mjs";
+import { leerSuperusers } from "./protector-hashtags.js";
+import { catalogoHashtags, perfilHashtags, hashtagsPermitidos, tagValido } from "../../../win95-xpaceos-hashtags-lib.mjs";
+import { CANALES_PLANETA, canalPlayer, MODOS_EMISION, ADELANTO_MS, MAX_COLUMNAS, ESPERA_TELEMETRIA_MS, emisionPlayer, ordenEmision, ordenRestaurar, veredictoPantalla, numValido, idStock, ACCIONES_MANDO, ESPERA_ACUSE_MS, listaMando, posicionMando, vecinoMando, grupoMando } from "../../../win95-xpaceos-emision-lib.mjs";
 
 const STORE = "https://api.admira.store/";
 const COLAS = [STORE + "locations/cmd", "https://brain.digitalavatar.ai/locations/cmd"];
 const RELOJ = "https://brain.digitalavatar.ai/sync/clock";
 const STOCK = "https://stock.admira.store/stock/";
+const LISTAS = "https://brain.digitalavatar.ai/control/playlist/?screen=";
+let ultimoMando = 0;
 const KEY = "win95:xpaceos-emision:planeta";
 const MIN_ENTRE = 4000;
 const PRIVADO = { "cache-control": "private, no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex, nofollow" };
@@ -23,7 +34,9 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const IDS = Object.keys(CANALES_PLANETA);
 const nombre = (id) => { const m = /admiranext(0\d)(-v|-b)?$/.exec(id); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : id; };
 let memoria = null;
-export function _olvidarEmision() { memoria = null; }
+const KEY_PROYECTOS = "win95:xpaceos-hashtags-proyectos";
+let catalogo = null;
+export function _olvidarEmision() { memoria = null; catalogo = null; }
 
 async function acceso(request, env, f) {
   const s = await sesion(request, env, f, { dispositivo: true });
@@ -121,7 +134,7 @@ async function evaluar(f, o, players, ahora) {
       restaura: !!p.restaura, col: p.col ?? null, enviado: p.enviado || null };
   }));
   return { id: o.id, modo: o.modo, referencia: o.referencia || null, referenciaNombre: o.referencia ? nombre(o.referencia) : "", num: o.num || null,
-    titulo: o.titulo || "", at: o.at || null, columnas: o.columnas || null, enviado: o.enviado, pantallas };
+    titulo: o.titulo || "", ...(o.hashtag != null ? { hashtag: o.hashtag } : {}), at: o.at || null, columnas: o.columnas || null, enviado: o.enviado, pantallas };
 }
 
 async function respuesta(env, o, players, f, ahora, extra = {}) {
@@ -146,6 +159,25 @@ export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Da
     }
     return json({ ok: false, error: "sin_imagen" }, 404);
   }
+  if (new URL(request.url).searchParams.has("hashtags")) {
+    const perfil = await perfilDe(request, env, fetchImpl, s);
+    const cat = perfil.superusuario || perfil.reglas.length ? await leerCatalogo(fetchImpl, ahora) : [];
+    if (!cat) return json({ ok: false, error: "stock", motivo: "El Stock de admira.tv no responde." }, 502);
+    return json({ ok: true, superusuario: perfil.superusuario, proyecto: perfil.proyecto, hashtags: hashtagsPermitidos(cat, perfil) });
+  }
+  const mando = new URL(request.url).searchParams.get("mando");
+  if (mando !== null) {
+    if (!canalPlayer(mando)) return json({ ok: false, error: "pantalla" }, 400);
+    const [{ players }, o, raw] = await Promise.all([leerPlayers(fetchImpl, ahora, [mando]), leerEstado(env), traer(fetchImpl, LISTAS + canalPlayer(mando))]);
+    const e = players[mando];
+    if (!e.vivo) return json({ ok: false, error: "player", motivo: nombre(mando) + " no tiene un player de admira.tv emitiendo." }, 409);
+    const items = listaMando(raw), g = grupoMando(o).includes(mando) ? o : null;
+    const q = enVuelo(o, mando, e, ahora);
+    const ids = g ? g.ids || [] : [e.id];
+    return json({ ok: true, pantalla: mando, items, publicada: !!raw, nombre: e.playlist || "", pausa: !!e.pausa,
+      actual: posicionMando(items, ids, g ? -1 : e.indice), titulo: g ? g.titulo || "#" + g.num : e.titulo, bucle: !!(g || e.bucle),
+      grupo: g ? grupoMando(g) : null, modo: g ? g.modo : "normal", atrasada: !!q });
+  }
   const [{ players, leido }, o] = await Promise.all([leerPlayers(fetchImpl, ahora), leerEstado(env)]);
   if (!leido) return json({ ok: false, error: "admira_tv", motivo: "admira.tv no responde" }, 502);
   return respuesta(env, o, players, fetchImpl, ahora);
@@ -156,6 +188,169 @@ function enVuelo(prev, id, e, ahora) {
   const q = prev && prev.pantallas && prev.pantallas[id];
   if (!q || !q.ok || !e || ahora - q.enviado > ESPERA_TELEMETRIA_MS) return null;
   return (e.bucle || null) !== (q.num || null) ? q : null;
+}
+
+const TEXTO_MANDO = { anterior: "Anterior", siguiente: "Siguiente", pausa: "Pausa", reanudar: "Reanudar", ir: "Ir a" };
+
+/** Mando remoto: una pantalla con su playlist, o todo el grupo de un Clonado/Extendido vigente. */
+async function mandoRemoto(env, f, b, prev, players, ahora, v) {
+  const op = b.op, ref = b.pantalla;
+  if (!ACCIONES_MANDO.includes(op) || !canalPlayer(ref)) return json({ ok: false, error: "datos" }, 400);
+  if (Math.abs(ahora - ultimoMando) < 700) return json({ ok: false, error: "pronto", motivo: "Espera un momento antes de otra orden." }, 429);
+  const e = players[ref];
+  if (!e.vivo) return json({ ok: false, error: "player", motivo: nombre(ref) + " no tiene un player de admira.tv emitiendo." }, 409);
+  const grupo = grupoMando(prev);
+  const g = grupo.includes(ref) ? prev : null;
+  if ((b.grupo || null) !== (g ? g.id : null)) return json({ ok: false, error: "cambio", motivo: "El reparto de pantallas ha cambiado. Revisa el destino y repite." }, 409);
+  const destinos = g ? grupo : [ref];
+  const envios = {};
+  let texto = TEXTO_MANDO[op], destino = null, o = null;
+  ultimoMando = ahora;
+
+  if (op === "pausa" || op === "reanudar") {
+    for (const k of destinos) envios[k] = op === "pausa" ? "pause" : "resume";
+  } else {
+    const items = listaMando(await traer(f, LISTAS + canalPlayer(ref)));
+    const paso = op === "anterior" ? -1 : 1;
+    // Posición pedida hace poco: la telemetría aún puede ir atrasada.
+    const desde = Number.isInteger(b.desde) && items[b.desde] && items[b.desde].id === b.desdeId ? b.desde : null;
+    let i;
+    if (op === "ir") {
+      i = b.i;
+      if (!Number.isInteger(i) || !items[i] || items[i].id !== b.item) return json({ ok: false, error: "lista", motivo: "La playlist ha cambiado; se ha recargado." }, 409);
+    } else if (g) {
+      if (!items.length) return json({ ok: false, error: "lista", motivo: nombre(ref) + " no publica su playlist." }, 409);
+      i = vecinoMando(items.length, posicionMando(items, g.ids, -1), paso, -1);
+    } else if (items.length) i = vecinoMando(items.length, desde ?? posicionMando(items, [e.id], e.indice), paso, e.indice);
+    if (i != null && i >= 0) destino = items[i];
+    if (destino) texto = (op === "ir" ? "Ir a" : TEXTO_MANDO[op] + " ·") + " «" + destino.titulo + "»";
+    if (g) {
+      const pz = await pieza(f, { id: idStock(destino.id), titulo: destino.titulo, bucle: null });
+      if (!pz.num) return json({ ok: false, error: "pieza", motivo: "«" + destino.titulo + "» no es una pieza de Stock que se pueda enviar al grupo." }, 409);
+      const reloj = await traer(f, RELOJ, 5000);
+      const base = reloj && reloj.ok && reloj.protocol === "admira-clock-v1" && Number.isInteger(reloj.serverSentAt) ? reloj.serverSentAt : null;
+      if (!base && g.modo === "extendido") return json({ ok: false, error: "reloj", motivo: "El reloj común de admira.tv no responde." }, 502);
+      const at = base ? base + ADELANTO_MS : null;
+      o = { ...g, id: crypto.randomUUID(), v, num: pz.num, ids: pz.ids, titulo: pz.titulo, at, enviado: ahora, pantallas: { ...g.pantallas } };
+      for (const k of destinos) envios[k] = ordenEmision(g.modo, pz.num, at, g.pantallas[k].col, g.columnas);
+    } else envios[ref] = destino ? "goto-" + destino.i : paso > 0 ? "next" : "prev";
+  }
+
+  const recibos = {};
+  await Promise.all(Object.entries(envios).map(async ([k, cmd]) => {
+    // goto/next/prev no mueven un player en pausa. «resume» y no «play», que deshace el muro de Extendido.
+    if (!g && e.pausa && op !== "pausa" && op !== "reanudar") await mandar(f, canalPlayer(k), "resume");
+    if (o && players[k].pausa) await mandar(f, canalPlayer(k), "resume");
+    const r = await mandar(f, canalPlayer(k), cmd);
+    recibos[k] = { ...r, cmd };
+    if (o) {
+      const x = players[k];
+      o.pantallas[k] = { ...r, cmd, num: o.num, at: o.at, col: g.pantallas[k].col, yaEmitia: x.bucle === o.num, dudosa: !!enVuelo(g, k, x, ahora), enviado: ahora };
+    }
+  }));
+  if (o) await guardarEstado(env, o);
+  const recibo = await firmar(env, { tipo: "mando", enviado: ahora, recibos });
+  const acuses = {};
+  for (const [k, r] of Object.entries(recibos)) acuses[k] = { nombre: nombre(k), estado: r.ok ? "enviado" : "fallo", motivo: r.ok ? "Esperando acuse del player" : r.motivo };
+  const extra = { mando: { texto, destino: destino ? destino.i : null, destinoId: destino ? destino.id : null, acuses, recibo } };
+  return o ? respuesta(env, o, players, f, ahora, extra) : json({ ok: true, ahora, players, ...extra });
+}
+
+async function leerCatalogo(f, ahora) {
+  if (catalogo && Math.abs(ahora - catalogo.t) < 300000) return catalogo.lista;
+  const d = (await traer(f, STOCK + "index.json", 12000)) || (await traer(f, STORE + "stock/list?limit=300"));
+  const lista = catalogoHashtags(Array.isArray(d) ? d : d && d.items);
+  if (!lista.length) return catalogo ? catalogo.lista : null;
+  catalogo = { t: ahora, lista };
+  return lista;
+}
+
+/** Identidad y proyecto salen solo de la sesión verificada y de la configuración del servidor. */
+async function perfilDe(request, env, f, s) {
+  let clave = "";
+  if (s.tipo === "dispositivo") clave = "pc-" + s.pc;
+  else {
+    let email = s.tipo === "google" ? s.email : "";
+    if (!email) { const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request)); email = d && d.t === "persona" ? String(d.s || "") : ""; }
+    if (!email.includes("@")) { try { email = (await emailGoogle(request, env, f)) || ""; } catch { email = ""; } }
+    clave = String(email).trim().toLowerCase();
+    if (clave && (await leerSuperusers(env, f)).includes(clave)) return perfilHashtags({ superusuario: true });
+  }
+  let asignaciones = null;
+  try {
+    const store = kvAsignacion(env);
+    const raw = (store && (await store.get(KEY_PROYECTOS))) || env.XPACEOS_HASHTAGS_PROYECTOS;
+    asignaciones = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : null;
+  } catch {}
+  return perfilHashtags({ clave, asignaciones });
+}
+
+/**
+ * Cambia el hashtag de una pantalla o de todo un grupo. Un hashtag es una playlist entera y el reparto fija una sola
+ * pieza, así que aplicarlo al grupo termina ese reparto y deja a cada player en la playlist del hashtag.
+ */
+async function cambiarHashtag(request, env, f, s, b, prev, players, ahora, v) {
+  const ref = b.pantalla, tag = b.tag;
+  if (!canalPlayer(ref) || !(tag === "" || tagValido(tag))) return json({ ok: false, error: "datos" }, 400);
+  const perfil = await perfilDe(request, env, f, s);
+  if (!perfil.superusuario && !perfil.reglas.length) return json({ ok: false, error: "permiso", motivo: "Tu sesión no tiene un proyecto con hashtags asignado." }, 403);
+  if (tag) {
+    const cat = await leerCatalogo(f, ahora);
+    if (!cat) return json({ ok: false, error: "stock", motivo: "El Stock de admira.tv no responde." }, 502);
+    if (!hashtagsPermitidos(cat, perfil).some((h) => h.tag === tag)) return perfil.superusuario ? json({ ok: false, error: "hashtag", motivo: "#" + tag + " no tiene contenidos en el Stock." }, 409) : json({ ok: false, error: "permiso", motivo: "Ese hashtag no es de tu proyecto." }, 403);
+  }
+  if (Math.abs(ahora - ultimoMando) < 700) return json({ ok: false, error: "pronto", motivo: "Espera un momento antes de otra orden." }, 429);
+  if (!players[ref].vivo) return json({ ok: false, error: "player", motivo: nombre(ref) + " no tiene un player de admira.tv emitiendo." }, 409);
+  const grupo = grupoMando(prev), g = grupo.includes(ref) ? prev : null;
+  if ((b.grupo || null) !== (g ? g.id : null)) return json({ ok: false, error: "cambio", motivo: "El reparto de pantallas ha cambiado. Revisa el destino y repite." }, 409);
+  ultimoMando = ahora;
+  const destinos = g ? grupo : [ref];
+  const o = g ? { id: crypto.randomUUID(), v, modo: "normal", hashtag: tag, enviado: ahora, pantallas: {}, previos: {} } : null;
+  const recibos = {};
+  await Promise.all(destinos.map(async (k) => {
+    const c = canalPlayer(k), e = players[k], cmd = "tag-" + tag;
+    if (e.pausa) await mandar(f, c, "resume");
+    // tag- no deshace el muro de Extendido ni una pieza forzada suelta.
+    if (g || e.bucle || enVuelo(prev, k, e, ahora)) await mandar(f, c, "generico");
+    const r = await mandar(f, c, cmd);
+    recibos[k] = { ...r, cmd };
+    if (o) {
+      o.pantallas[k] = { ...r, cmd, num: null, at: null, restaura: true, yaEmitia: false, dudosa: !!enVuelo(g, k, e, ahora), enviado: ahora };
+      if (!r.ok && g.previos && g.previos[k]) o.previos[k] = g.previos[k];
+    }
+  }));
+  if (o) {
+    for (const k of Object.keys(g.previos || {})) if (canalPlayer(k) && !destinos.includes(k)) {
+      if (!players[k].vivo) { o.previos[k] = g.previos[k]; continue; }
+      o.pantallas[k] = await restaurar(f, k, g.previos[k], players[k], ahora, g);
+      if (!o.pantallas[k].ok) o.previos[k] = g.previos[k];
+    }
+    await guardarEstado(env, o);
+  }
+  const recibo = await firmar(env, { tipo: "mando", enviado: ahora, recibos });
+  const acuses = {};
+  for (const [k, r] of Object.entries(recibos)) acuses[k] = { nombre: nombre(k), estado: r.ok ? "enviado" : "fallo", motivo: r.ok ? "Esperando acuse del player" : r.motivo };
+  const extra = { mando: { texto: tag ? "Hashtag #" + tag : "Quitar hashtag", hashtag: tag, destino: null, destinoId: null, acuses, recibo } };
+  return o ? respuesta(env, o, players, f, ahora, extra) : json({ ok: true, ahora, players, ...extra });
+}
+
+async function acusesMando(env, f, b, ahora) {
+  const r = await abrir(env, b.recibo);
+  if (!r || r.tipo !== "mando") return json({ ok: false, error: "recibo" }, 400);
+  const acuses = {};
+  await Promise.all(Object.entries(r.recibos).map(async ([k, x]) => {
+    let estado = "fallo", motivo = x.motivo || "";
+    if (x.ok) {
+      const a = x.accion ? await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(k) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000) : null;
+      const st = a && a.seen && a.ack && a.ack.cmd === x.cmd ? String(a.ack.status || "") : "";
+      if (st === "executed") { estado = "ok"; motivo = "Ejecutada por el player"; }
+      else if (st === "failed" || st === "ignored") motivo = /^tag-./.test(x.cmd) ? "El player no encontró contenidos de ese hashtag" : "El player rechazó la orden";
+      else if (ahora - r.enviado > ESPERA_ACUSE_MS) motivo = "El player no confirmó la orden";
+      else { estado = "enviado"; motivo = "Esperando acuse del player"; }
+    }
+    acuses[k] = { nombre: nombre(k), estado, motivo };
+  }));
+  return json({ ok: true, acuses });
 }
 
 async function restaurar(f, id, antes, e, ahora, prev) {
@@ -173,11 +368,14 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   let b; try { b = JSON.parse(crudo); } catch { b = null; }
   if (!b || typeof b !== "object") return json({ ok: false, error: "datos" }, 400);
   const f = fetchImpl;
+  if (b.accion === "acuses") return acusesMando(env, f, b, ahora);
   const [prev, { players, leido }] = await Promise.all([leerEstado(env, b.copia), leerPlayers(f, ahora)]);
   if (!leido) return json({ ok: false, error: "admira_tv", motivo: "admira.tv no responde; no se ha enviado nada" }, 502);
   const v = Math.max(ahora, ((prev && prev.v) || 0) + 1);
 
   if (b.accion === "estado") return respuesta(env, prev, players, f, ahora);
+  if (b.accion === "hashtag") return cambiarHashtag(request, env, f, s, b, prev, players, ahora, v);
+  if (b.accion === "mando") return mandoRemoto(env, f, b, prev, players, ahora, v);
 
   if (b.accion === "respaldo") {
     if (!prev || prev.modo !== "clonado" || prev.id !== b.id) return json({ ok: false, error: "orden" }, 409);

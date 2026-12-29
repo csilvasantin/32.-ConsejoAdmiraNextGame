@@ -1,3 +1,6 @@
+import { destinoRemoto } from "./win95-xpaceos-mando-planeta.mjs";
+import { recorteMonitor, respaldoMonitor } from "./win95-xpaceos-capturas.mjs";
+import { encolar, estadoVacio } from "./win95-energia-lib.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as D from "./win95-xpaceos-lib.mjs";
@@ -19,6 +22,9 @@ function falsoAdmiraTv() {
     if (st.rechaza[o.cmd.split("-")[0]]) { st.acuses[o.action].status = "failed"; return; }
     if ((m = /^(?:playat|muralat)-(\d+)-(\d+)/.exec(o.cmd))) Object.assign(p, { num: +m[1], bucle: true, playat: { num: +m[1], at: +m[2], result: "started" } });
     else if ((m = /^loop(\d+)$/.exec(o.cmd))) Object.assign(p, { num: +m[1], bucle: true });
+    else if ((m = /^goto-(\d+)$/.exec(o.cmd))) Object.assign(p, { num: [1033, 2203, 2859][+m[1]], bucle: false, idx: +m[1] });
+    else if (o.cmd === "pause" || o.cmd === "resume") p.pausa = o.cmd === "pause";
+    else if (o.cmd.startsWith("tag-")) Object.assign(p, { tag: o.cmd.slice(4), bucle: false });
     else if (o.cmd === "generico") Object.assign(p, { num: 1033, bucle: false });
     st.acuses[o.action].status = "executed";
   };
@@ -31,8 +37,10 @@ function falsoAdmiraTv() {
       if (!p) return J({ ok: true, screen, item: null, lastSeen: null });
       const z = piezas[p.num];
       return J({ ok: true, screen, ip: "10.1.2.3", producer: "p-secreto", lastSeen: t, item: { id: z.id, title: z.title, type: "video", url: "https://stock.admira.store/stock/" + z.id + "/asset.mp4", ts: t,
-        sinc: { ...(p.bucle ? { bucle: { num: p.num, id: z.id } } : {}), ...(p.playat ? { playat: p.playat } : {}) }, playlist: { name: "Zona 0 · Previa", total: 5, ready: 5 } }, device: { display: { width: 3840, height: 1080 } } });
+        sinc: { ...(p.bucle ? { bucle: { num: p.num, id: z.id } } : {}), ...(p.playat ? { playat: p.playat } : {}) }, playback: { state: p.pausa ? "paused" : "playing" }, playlist: { name: p.tag ? "#" + p.tag : "Zona 0 · Previa", requestedTag: p.tag || "", total: 3, ready: 3, index: p.idx ?? 0 } }, device: { display: { width: 3840, height: 1080 } } });
     }
+    if (u.pathname === "/control/playlist/") return J({ ok: true, ts: t, items: [1033, 2203, 2859].map((n) => ({ id: "default:" + piezas[n].id, title: piezas[n].title, type: "video", dur: 95 })) });
+    if (u.pathname === "/stock/index.json") return J({ items: [["música", "good", "16:9"], ["music", "callaofnac"], ["starbucks", "starbucks-bcn"], ["alsea", "musica"]].map((tags, i) => ({ id: "s" + i, type: "video", url: "https://stock.admira.store/x", tags })) });
     if (u.pathname === "/sync/clock") return st.reloj ? J({ ok: true, protocol: "admira-clock-v1", serverSentAt: t }) : J({}, 500);
     if (u.pathname === "/locations/cmd") {
       const b = JSON.parse(init.body); const action = "accion-" + (++st.n);
@@ -61,7 +69,8 @@ async function entorno() {
   const c = await cookie("persona", "arquitecto");
   const get = (ck = c) => onRequestGet({ request: new Request(URLB, { headers: ck ? { Cookie: ck } : {} }), env, fetchImpl: tv.fetch, ahora: reloj.t });
   const post = (b, ck = c, origin = "https://www.admira.live") => onRequestPost({ request: new Request(URLB, { method: "POST", headers: { ...(ck ? { Cookie: ck } : {}), Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify(b) }), env, fetchImpl: tv.fetch, ahora: reloj.t });
-  return { tv, reloj, get, post, kv };
+  const tags = (ck = c) => onRequestGet({ request: new Request(URLB + "?hashtags=1&skin=next", { headers: ck ? { Cookie: ck } : {} }), env, fetchImpl: tv.fetch, ahora: reloj.t });
+  return { tv, reloj, get, post, kv, tags };
 }
 const todas = Object.keys(EM.CANALES_PLANETA);
 
@@ -188,4 +197,113 @@ test("sin selección, la referencia es la principal si emite y, si no, otra que 
   assert.equal(EM.referenciaEmision(d, [], { [pr]: vivo, [id("05")]: vivo }), pr);
   assert.equal(EM.referenciaEmision(d, [], { [id("05")]: vivo }), id("05"));
   assert.equal(EM.referenciaEmision(d, [id("01")], { [id("05")]: vivo }), id("01"));
+});
+
+test("mando de una pantalla: playlist, salto, siguiente, pausa y acuse", async () => {
+  const { post, tv, reloj } = await entorno();
+  const mando = async (b) => { reloj.t += 1000; return post({ accion: "mando", pantalla: id("05"), ...b }); };
+  assert.equal((await post({ accion: "mando", op: "siguiente", pantalla: id("05") }, null)).status, 401);
+  assert.equal((await post({ accion: "mando", op: "siguiente", pantalla: id("05") }, await cookie("kiosco", "k"))).status, 403);
+  assert.equal((await mando({ op: "standby" })).status, 400);
+  assert.equal((await mando({ op: "siguiente", pantalla: id("03") })).status, 409);
+  assert.equal((await mando({ op: "ir", i: 0, item: "otra" })).status, 409);
+  assert.equal(tv.enviadas.length, 0);
+  let d = await (await mando({ op: "siguiente" })).json();
+  assert.equal(tv.enviadas.at(-1).cmd, "goto-2");
+  assert.equal(d.mando.acuses[id("05")].estado, "enviado");
+  const a = await (await post({ accion: "acuses", recibo: d.mando.recibo })).json();
+  assert.equal(a.acuses[id("05")].estado, "ok");
+  assert.equal((await post({ accion: "acuses", recibo: { ...d.mando.recibo, firma: "00" } })).status, 400);
+  await mando({ op: "anterior", desde: 0, desdeId: "default:1789552590273-md8zll" });
+  assert.equal(tv.enviadas.at(-1).cmd, "goto-2");
+  await mando({ op: "ir", i: 0, item: "default:1789552590273-md8zll" });
+  assert.equal(tv.enviadas.at(-1).cmd, "goto-0");
+  await mando({ op: "pausa" }); assert.equal(tv.enviadas.at(-1).cmd, "pause");
+  await mando({ op: "reanudar" }); assert.equal(tv.enviadas.at(-1).cmd, "resume");
+  tv.auto = false;
+  d = await (await mando({ op: "siguiente" })).json();
+  reloj.t += EM.ESPERA_ACUSE_MS + 1;
+  assert.equal((await (await post({ accion: "acuses", recibo: d.mando.recibo })).json()).acuses[id("05")].estado, "fallo");
+});
+
+test("GET del mando devuelve la playlist y la pieza actual", async () => {
+  const { tv, reloj } = await entorno();
+  const r = await onRequestGet({ request: new Request(URLB + "?mando=" + id("05"), { headers: { Cookie: await cookie("persona", "arquitecto") } }), env: { PUERTA_FIRMA: FIRMA }, fetchImpl: tv.fetch, ahora: reloj.t });
+  const d = await r.json();
+  assert.equal(d.items.length, 3); assert.equal(d.actual, 1); assert.equal(d.grupo, null);
+});
+
+test("en Clonado el mando mueve todo el grupo y Normal sigue restaurando el original", async () => {
+  const { post, tv, reloj } = await entorno();
+  const c = await (await post({ modo: "clonado", referencia: id("01"), pantallas: todas })).json();
+  const t = destinoRemoto(c, id("05"));
+  assert.equal(t.id, id("01")); assert.equal(t.n, 5);
+  assert.ok(destinoRemoto({ players: c.players }, id("02-a")).motivo);
+  reloj.t += 5000; tv.enviadas.length = 0;
+  assert.equal((await post({ accion: "mando", op: "siguiente", pantalla: t.id })).status, 409);
+  const d = await (await post({ accion: "mando", op: "siguiente", pantalla: t.id, grupo: t.grupo })).json();
+  assert.equal(tv.enviadas.length, 5);
+  assert.ok(tv.enviadas.every((o) => o.cmd === "playat-1033-" + (reloj.t + EM.ADELANTO_MS)));
+  assert.equal(d.orden.num, 1033);
+  reloj.t += 2000;
+  await post({ accion: "mando", op: "pausa", pantalla: t.id, grupo: d.orden.id });
+  assert.equal(tv.enviadas.filter((o) => o.cmd === "pause").length, 5);
+  tv.enviadas.length = 0;
+  await post({ modo: "normal" });
+  assert.equal(tv.enviadas.find((o) => o.screen === "admiranext05-a").cmd, "loop2203");
+});
+
+test("capturas por monitor: recorte propio y motivo cuando no hay imagen", () => {
+  assert.deepEqual(recorteMonitor("a", 1280, 360), { x: 0, y: 0, w: 0.5, h: 1 });
+  assert.deepEqual(recorteMonitor("b", 1280, 360), { x: 0.5, y: 0, w: 0.5, h: 1 });
+  assert.equal(recorteMonitor("a", 1280, 720), null);
+  assert.equal(recorteMonitor("v", 1280, 360), null);
+  assert.ok(recorteMonitor("v", 1125, 720).x > 0.6);
+  const ahora = Date.UTC(2026, 11, 29, 12, 30);
+  assert.equal(respaldoMonitor({ ahora }).corto, "PC sin captura");
+  assert.match(respaldoMonitor({ ahora, propio: true, s: { estado: "sin_player", edadImagenMs: 600000 } }).texto, /Sin player · último frame 13:20/);
+  assert.equal(respaldoMonitor({ ahora, c: { t: ahora - 1000, url: "blob:x" } }).nota, "captura 13:29");
+  assert.equal(respaldoMonitor({ ahora, c: { t: ahora - 864e5, url: "blob:x" } }).url, "");
+  assert.equal(respaldoMonitor({ ahora, c: { t: ahora, ausente: true } }).corto, "No conectado");
+  let e = encolar(estadoVacio(), { accion: "encender", pcs: ["admiranext01"], simulado: false }, "x", 1).estado;
+  for (let i = 0; i < 60; i++) { const r = encolar(e, { accion: "captura", pcs: ["admiranext02"], simulado: false }, "x", i + 2); e = r.estado; r.orden.estado = "hecha"; }
+  assert.equal(e.ordenes[0].accion, "encender"); assert.equal(e.registro[0].accion, "encender");
+});
+
+test("hashtags: el superusuario ve todos, el resto solo su proyecto y el servidor lo impone", async () => {
+  const { post, tv, reloj, kv, tags } = await entorno();
+  const jefe = await cookie("persona", "csilva@admira.com"), sbx = await cookie("persona", "ana@starbucks.es"), pc = await cookie("dispositivo", "pc-03.1");
+  const lista = async (ck) => (await (await tags(ck)).json()).hashtags.map((h) => h.tag);
+  const poner = (tag, ck, extra = {}) => { reloj.t += 1000; return post({ accion: "hashtag", pantalla: id("05"), tag, ...extra }, ck); };
+  assert.equal((await tags(null)).status, 401);
+  assert.equal((await tags(await cookie("kiosco", "k"))).status, 403);
+  assert.deepEqual(await lista(jefe), ["musica", "alsea", "fnaccallao", "starbucks", "starbucks-bcn"]);
+  assert.deepEqual(await lista(sbx), ["starbucks", "starbucks-bcn"]);
+  assert.deepEqual(await lista(await cookie("persona", "musica@gmail.com")), []);
+  assert.deepEqual(await lista(pc), []);
+  assert.equal((await poner("musica", sbx)).status, 403);
+  assert.equal((await poner("musica", pc)).status, 403);
+  assert.equal((await poner("", pc)).status, 403);
+  assert.equal((await poner("starbucks,musica", sbx)).status, 400);
+  assert.equal((await poner("nada", jefe)).status, 409);
+  assert.equal(tv.enviadas.length, 0);
+  kv.set("win95:xpaceos-hashtags-proyectos", JSON.stringify({ "pc-03": { proyecto: "Callao", tags: ["fnaccallao"] } }));
+  assert.deepEqual(await lista(pc), ["fnaccallao"]);
+  const d = await (await poner("musica", jefe)).json();
+  assert.equal(tv.enviadas.at(-1).cmd, "tag-musica");
+  assert.equal((await (await post({ accion: "acuses", recibo: d.mando.recibo })).json()).acuses[id("05")].estado, "ok");
+  await poner("", jefe); assert.equal(tv.enviadas.at(-1).cmd, "tag-");
+});
+
+test("hashtag en Clonado llega a todo el grupo y cierra el reparto", async () => {
+  const { post, tv, reloj } = await entorno();
+  const jefe = await cookie("persona", "csilva@admira.com");
+  const c = await (await post({ modo: "clonado", referencia: id("01"), pantallas: todas })).json();
+  reloj.t += 5000;
+  assert.equal((await post({ accion: "hashtag", pantalla: id("05"), tag: "musica" }, jefe)).status, 409);
+  const d = await (await post({ accion: "hashtag", pantalla: id("05"), tag: "musica", grupo: c.orden.id }, jefe)).json();
+  assert.equal(tv.enviadas.filter((o) => o.cmd === "tag-musica").length, 5);
+  assert.equal(Object.keys(d.mando.acuses).length, 5);
+  assert.equal(d.orden.modo, "normal");
+  assert.match(EM.resumenEmision(d.orden).texto, /#musica en 5 de 5/);
 });

@@ -1,5 +1,5 @@
 /** Cliente de /api/win95/xpaceos-emision. Solo envía cuando el usuario pulsa un modo; nunca al abrir. */
-import { resumenEmision } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
+import { resumenEmision } from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
 
 const API = "/api/win95/xpaceos-emision";
 export const crearEmision = () => ({ players: null, orden: null, copia: null, cargado: false, enviando: "", error: "", aviso: "", sinPermiso: false, gen: 0, timer: null, respaldo: "" });
@@ -65,5 +65,22 @@ export async function enviarEmision(em, f, pedido, repintar) {
   seguir(em, f, repintar);
   repintar?.();
   return !em.error;
+}
+export async function pedirMando(em, f, cuerpo) {
+  try {
+    const r = await pedir(f, { ...cuerpo, copia: em.copia });
+    if (r.ok && r.d.orden) { em.gen++; em.error = ""; aceptar(em, r.d); em.propia = r.d.orden.id; seguir(em, f, em.repintar); }
+    else if (r.ok && r.d.players) em.players = r.d.players;
+    return r;
+  } catch { return { ok: false, status: 0, d: { motivo: "Sin conexión con el servidor." } }; }
+}
+export const leerMando = (f, id) => leer(f, "?mando=" + encodeURIComponent(id));
+export const leerHashtags = (f) => leer(f, "?hashtags=1");
+async function leer(f, q) {
+  try {
+    const r = await f(API + q, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+    const d = await r.json().catch(() => ({}));
+    return { ok: !!(r.ok && d.ok), status: r.status, d };
+  } catch { return { ok: false, status: 0, d: { motivo: "Sin conexión con el servidor." } }; }
 }
 export function pararEmision(em) { if (em) { em.parado = true; clearTimeout(em.timer); } }

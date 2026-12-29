@@ -11,21 +11,22 @@ import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from ".
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261229-clonado3";
-import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-clonado3";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261229-mando1";
+import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
-import { barraMando, montarMando, actualizarMando, cerrarMando, callar } from "./win95-xpaceos-mando.mjs?v=20261229-clonado3";
-import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-clonado3";
+import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContextual, callar } from "./win95-xpaceos-mando.mjs?v=20261229-mando1";
+import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
-import * as D from "./win95-xpaceos-lib.mjs?v=20261229-clonado3";
-import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261229-clonado3";
+import * as D from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261229-mando1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
-import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-clonado3";
-import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-clonado3";
-import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
-import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-clonado3";
+import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";
+import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-mando1";
+import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
+import { controlesRemoto, pintarRemoto, abrirHashtags } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
+import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -116,7 +117,7 @@ function observar(cuerpo, ctx, d) {
   },1000);
   v.relojEspejo.unref?.();
   if (detectar && ctx.macStudio && !prefs?.detectar) guardarPreferencias(vista);
-  if (esPlaneta(ctx)) arrancarPlaneta(v, () => { if (vista === v && cuerpo.isConnected) { pintarPlaneta(cuerpo, disposicion(v.ctx), v); pintarPrevio(cuerpo, v.ctx); } });
+  if (esPlaneta(ctx)) arrancarPlaneta(v, () => { if (vista === v && cuerpo.isConnected) { pintarPlaneta(cuerpo, disposicion(v.ctx), v); pintarPrevio(cuerpo, v.ctx); pintarRemoto(v.planeta, cuerpo, v.ctx.fetch || fetch, S.sel || null); } });
   else { consultar(vista); secundarios(v); }
 }
 
@@ -316,7 +317,8 @@ function mostrarEstado(cuerpo, d) {
   const nombreGrande=cuerpo.querySelector('[data-xo="detalle"]');
   if(nombreGrande) nombreGrande.textContent=datos?.[D.canal(v.lupa?.gemelo)]?.titulo||"";
   pintarPrevios(v);
-  actualizarMando(v,S.sel);
+  if (v.ctx?.activo?.id === "planeta") pintarRemoto(v.planeta, cuerpo, v.ctx.fetch || fetch, S.sel || null);
+  else actualizarMando(v,S.sel);
   if(!v.relojEspejo) v.espejo?.();
   actualizarMiniaturas(v);
   for(const img of cuerpo.querySelectorAll(".xo-el .xo-retransmision img")) {
@@ -642,6 +644,7 @@ function pintarModoContenido(cuerpo) {
   if (typeof document.createElementNS === "function") pintarLienzoReparto(cuerpo, d, reparto);
   actualizarColumnaModo(cuerpo, d, reparto);
   pintarEmision(cuerpo, ctx, d);
+  if (esPlaneta(ctx) && vista?.planeta) pintarRemoto(vista.planeta, cuerpo, ctx.fetch || fetch, S.sel || null);
 }
 
 /** Actualiza la columna Modo sin recargar y conserva los datos reales de Planeta. */
@@ -754,6 +757,12 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
       const alcance = lote ? grupo.length + " pantallas · " + equipos.length + (equipos.length === 1 ? " equipo" : " equipos") + " (" + nombresEq.join(", ") + ")" : "";
       document.querySelectorAll(".xo-cmenu-planeta").forEach((x) => x.remove());
       const items = [];
+      if (EM.canalPlayer(e.id) && vista?.planeta) {
+        const v = vista;
+        const tags = () => abrirHashtags(v.planeta, ctx.fetch || fetch, e.id, () => { if (vista === v) { guardar(ctx, MC.fijarModoContenido(disposicion(ctx), "normal")); pintar(cuerpo, ctx); } });
+        if (ev.target?.closest?.("td[data-xo-playlist]")) { cerrarMenuContextual(v); setTimeout(() => cerrarMenuContextual(v), 0); tags(); return; }
+        items.push({ texto: "Cambiar hashtag de la playlist…", accion: "hashtag", hacer: tags });
+      }
       const urlGemelo = enlaceGemelo(gemelos, m.id);
       if (urlGemelo) items.push({ texto: "Abrir gemelo digital (ventiladores)", hacer: () => window.open(urlGemelo, "_blank", "noopener,noreferrer") });
       if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
@@ -908,7 +917,7 @@ export function pintar(cuerpo, ctx) {
     (vista && planeta ? '<div class="xo-bar xo-mando" role="group" aria-label="Mando de Planeta"><b>Mando</b>'+
         '<select aria-label="Pantalla del mando" data-xo="destino"><option value="">Elegir pantalla…</option>'+
         d.elementos.filter(e=>D.maquinaPlaneta(e)).map(e=>'<option value="'+esc(e.id)+'"'+(e.id===S.sel?' selected':'')+'>'+num[e.id]+' · '+esc(e.nombre)+'</option>').join("")+
-        '</select><span role="status" class="xo-respuesta">Clic derecho en una máquina para ver sus acciones.</span></div>' : vista ? barraMando+'<div class="xo-tv-resumen"'+(planeta?' hidden':'')+'><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
+        '</select>'+controlesRemoto+'<span role="status" class="xo-respuesta">Elige una pantalla para moverte por su playlist.</span></div>' : vista ? barraMando+'<div class="xo-tv-resumen"'+(planeta?' hidden':'')+'><b>admira.tv</b><span role="status" class="xo-tv-pieza" data-xo="tv-resumen"></span></div>' : "") +
     (vista?.proyeccion?'<div class="xo-emision-fisica" role="status" style="font-weight:bold;background:#ffffe1;color:#111;padding:1px 5px">Sincronizando muro admira.tv…</div>':"")+
     '<div class="xo-area" data-xo="area" aria-label="Disposición de los elementos"></div>' +
     '<div class="xo-separador" tabindex="0" role="separator" aria-label="Altura de la tabla" aria-orientation="horizontal" title="Arrastra para repartir el espacio. Doble clic para restablecer."></div>'+

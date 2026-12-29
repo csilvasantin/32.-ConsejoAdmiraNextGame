@@ -244,3 +244,9 @@
 # Huella acústica propia (27-12-2026): índice de 6 MB; se pide con ?v= y cambia de versión al regenerarlo.
 /huella/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Instalador de un paso de ICQGram Live: texto plano para que PowerShell (irm) lo lea como cadena.
+/windows95/icqgram-live/instalar.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow

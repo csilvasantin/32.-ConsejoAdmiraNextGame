@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { esPublico } from './functions/_puerta.js';
 const html = fs.readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
 const block = html.slice(html.indexOf('// Live no participa en ICQ_FOLD'), html.indexOf('function wireIcq(){'));
 const markup = html.slice(html.indexOf('<section id="icqLive"'), html.indexOf('<div id="clist"></div>', html.indexOf('<section id="icqLive"')));
@@ -35,6 +36,7 @@ test('Live uses authenticated cloud endpoints and contains no local connector fl
   assert.doesNotMatch(block + markup, /127\.0\.0\.1|localhost|Iniciar\.cmd|icqgram-live\.zip|loopback-network|local-network-access|no-cors/);
   assert.match(html, /function closeIcq\(\)\{\s*icqLiveFold/);
   assert.match(html, /function minimize\(key\)\{ if\(key==='icq'\) icqLiveFold/);
+  for (const path of ['/icqgram-live/', '/icqgram-live/live.js', '/windows95/icqgram-live/instalar.ps1', '/windows95/icqgram-live.zip']) assert.equal(esPublico(path), false, path + ' requires login');
 });
 test('opens only on request, admits Telegram login, folds and removes the private frame', async () => {
   for (const event of ['click', 'visibilitychange', 'pagehide']) {

@@ -8,8 +8,8 @@
  *   · /windows95/plano-adaptador.html lo entrega con postMessage a la ventana del Adaptador que la abrió.
  * Solo viajan nombre, posición y medidas de cada pantalla. Formato: adaptaciones/custom-xpaceos.mjs (admira-studio).
  */
-import { ID_NAVEGADOR_EL, huella, tamano, leerDisposicion } from "./win95-xpaceos-lib.mjs?v=20261229-clonado1";
-import { repartoContenido } from "./win95-xpaceos-modos-contenido.mjs?v=20261229-clonado1";
+import { ID_NAVEGADOR_EL, huella, tamano, leerDisposicion } from "./win95-xpaceos-lib.mjs?v=20261229-clonado2";
+import { repartoContenido } from "./win95-xpaceos-modos-contenido.mjs?v=20261229-clonado2";
 
 export const ADAPTADOR_URL = "https://www.admira.studio/adaptaciones/";
 export const DESTINOS = ["https://www.admira.studio", "https://admira.studio"];

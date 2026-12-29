@@ -158,3 +158,26 @@ test("el cliente no envía al consultar y muestra el motivo del fallo", async ()
   assert.equal(em.error, "motivo real");
   pararEmision(em);
 });
+
+test("telemetría lenta: tras el acuse se espera más y la telemetría vieja no confirma ni pisa el original", async () => {
+  const { get, post, tv, reloj } = await entorno();
+  tv.auto = false;
+  await post({ modo: "clonado", referencia: id("01"), pantallas: todas });
+  for (const a of Object.values(tv.acuses)) a.status = "executed";
+  reloj.t += 70000;
+  let d = await (await get()).json();
+  assert.equal(d.orden.pantallas[id("05")].estado, "enviado");
+  tv.auto = true;
+  await post({ modo: "normal" });
+  d = await (await get()).json();
+  assert.equal(d.orden.pantallas[id("05")].estado, "enviado");
+  reloj.t += EM.FRESCA_MS + 1000;
+  d = await (await get()).json();
+  assert.equal(d.orden.pantallas[id("05")].estado, "aplicado");
+  // La telemetría aún enseña el clon: el original sigue siendo el de antes.
+  tv.poner("admiranext05-a", 2859);
+  await post({ modo: "clonado", referencia: id("01"), pantallas: todas });
+  tv.enviadas.length = 0;
+  await post({ modo: "normal" });
+  assert.equal(tv.enviadas.find((o) => o.screen === "admiranext05-a").cmd, "loop2203");
+});

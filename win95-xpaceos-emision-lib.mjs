@@ -34,6 +34,13 @@ const ent = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.
 export const numValido = (n) => Number.isInteger(n) && n >= 1 && n <= 999999;
 export const idStock = (v) => { const s = String(v || "").replace(/^(?:stock-|default:)/, ""); return /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(s) ? s : ""; };
 
+/** Hashtag activo que informa el player. */
+function tagActivo(pl) {
+  const n = String(pl.name || "");
+  const t = String(pl.requestedTag || pl.tagEmpty || (n.startsWith("#") ? n.slice(1) : "")).toLowerCase();
+  return /^[a-z0-9_,+-]{1,120}$/.test(t) ? t : "";
+}
+
 /** Lo que publica un player, saneado (sin IP, productor ni URLs). */
 export function emisionPlayer(raw, visto, ahora) {
   const it = raw && raw.item;
@@ -47,7 +54,7 @@ export function emisionPlayer(raw, visto, ahora) {
   const pausa = raw.standby === true || d.playbackPaused === true || (it.playback && it.playback.state === "paused");
   return {
     vivo: true, pausa, visto: Number(raw.lastSeen) || 0, id: idStock(it.id), titulo: txt(it.title), tipo: txt(it.type, 20), bucle: b, playat: pa,
-    playlist: txt(pl.name, 80), total: ent(pl.total), descargados: ent(pl.ready),
+    tag: tagActivo(pl), indice: ent(pl.index), playlist: txt(pl.name, 80), total: ent(pl.total), descargados: ent(pl.ready),
     ancho: ent(d.width) || null, alto: ent(d.height) || null,
   };
 }
@@ -103,7 +110,8 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
   const vieja = !!p.dudosa && !(e && e.visto >= (p.enviado || orden.enviado) + FRESCA_MS);
   if (p.restaura) {
     if (acuse === "failed") return { estado: "fallo", motivo: "El player rechazó la orden" };
-    if (e && e.vivo && !vieja && (num ? e.bucle === num : e.bucle == null)) return { estado: "aplicado", motivo: num ? "Recuperada su pieza anterior" : "Recuperada su programación" };
+    if (acuse === "executed" && String(p.cmd).startsWith("tag-")) return { estado: "aplicado", motivo: "Cambiada a la nueva playlist" };
+    if (e && e.vivo && !vieja && (num ? e.bucle === num : e.bucle == null)) return orden.hashtag != null ? { estado: "aplicado", motivo: "Cambiada a la nueva playlist" } : { estado: "aplicado", motivo: num ? "Recuperada su pieza anterior" : "Recuperada su programación" };
     if (e && e.vivo && !vieja && p.yaEmitia && acuse === "executed") return { estado: "aplicado", motivo: "Mantiene su pieza anterior" };
   } else {
     if (pa && ["failed", "cancelled", "ignored"].includes(pa.resultado)) return { estado: "fallo", motivo: "El player no arrancó: " + (MOTIVOS[pa.motivo] || pa.motivo || pa.resultado), reintentable: !["standby", "paused"].includes(pa.motivo) };
@@ -131,7 +139,7 @@ export function resumenEmision(orden) {
   const ok = c("aplicado"), mal = c("fallo"), esp = c("enviado"), sin = c("sin-player");
   const total = ps.length - sin;
   let t;
-  if (orden.modo === "normal") t = "Normal: contenido propio recuperado en " + ok + " de " + total;
+  if (orden.modo === "normal") t = orden.hashtag != null ? (orden.hashtag ? "Playlist #" + orden.hashtag : "Playlist habitual") + " en " + ok + " de " + total + " players (el reparto anterior ha terminado)" : "Normal: contenido propio recuperado en " + ok + " de " + total;
   else {
     t = NOMBRE[orden.modo] + " de «" + (orden.titulo || "#" + orden.num) + "» (referencia " + (orden.referenciaNombre || orden.referencia) + "): aplicado en " + ok + " de " + total + " players";
     if (orden.modo === "extendido") t += " · el player reparte " + (orden.columnas || total) + " columnas iguales de izquierda a derecha";
@@ -153,4 +161,45 @@ export function filaEmision(orden, id) {
   const est = { aplicado: "✓ aplicado", enviado: "enviado…", fallo: "✗ fallo", "sin-player": "sin player" }[p.estado] || p.estado;
   return { modoContenido: (p.estado === "sin-player" ? "" : base + " · ") + (p.estado === "sin-player" ? "Sin player en marcha" : est),
     modoContenidoTitulo: base + ": " + (p.motivo || est) + (orden.titulo && !p.restaura ? " · «" + orden.titulo + "»" : ""), estadoEmision: p.estado };
+}
+
+/* ── Mando remoto de la playlist ── */
+export const ACCIONES_MANDO = ["anterior", "siguiente", "pausa", "reanudar", "ir"];
+export const ESPERA_ACUSE_MS = 30000;
+export const nombreCorto = (id) => { const m = /admiranext(0\d)(-v|-b)?$/.exec(id || ""); return m ? (m[2] === "-v" ? "V" + m[1] : "AdmiraNeXT" + m[1] + (m[2] ? " · Der" : "")) : String(id || ""); };
+
+/** Playlist publicada por el player, saneada. El índice es el que entiende goto-N. */
+export function listaMando(raw) {
+  return (raw && Array.isArray(raw.items) ? raw.items : []).slice(0, 120).map((it, i) => ({
+    i, id: String((it && it.id) || "").slice(0, 100), titulo: txt(it && it.title) || "Sin título",
+    dur: it && Number(it.dur) > 0 ? Math.round(Number(it.dur)) : null,
+  }));
+}
+/** Posición de la pieza en emisión, o -1 si es una pieza forzada fuera de la playlist. */
+export function posicionMando(items, ids, indice) {
+  const es = (it) => !!it && (ids || []).includes(idStock(it.id) || it.id);
+  if (Number.isInteger(indice) && es(items[indice])) return indice;
+  return items.findIndex(es);
+}
+export function vecinoMando(n, pos, paso, indice) {
+  if (!n) return -1;
+  if (pos < 0) {
+    if (Number.isInteger(indice) && indice >= 0 && indice < n) return (indice + paso + n) % n;
+    return paso > 0 ? 0 : n - 1;
+  }
+  return (pos + paso + n) % n;
+}
+/** Pantallas que obedecen a un reparto vigente. */
+export const grupoMando = (o) => (o && o.modo !== "normal" ? Object.keys(o.pantallas || {}).filter((k) => canalPlayer(k) && !o.pantallas[k].restaura && o.pantallas[k].estado !== "sin-player" && !o.pantallas[k].sinPlayer) : []);
+
+export function resumenMando(orden) {
+  if (!orden) return "";
+  const ps = Object.values(orden.acuses || {});
+  const c = (s) => ps.filter((x) => x.estado === s).length;
+  const ok = c("ok"), mal = c("fallo"), esp = c("enviado");
+  const partes = [];
+  if (ok) partes.push("✓ ejecutada en " + ok + " de " + ps.length);
+  if (esp) partes.push(esp + " esperando acuse");
+  if (mal) { const x = ps.find((y) => y.estado === "fallo"); partes.push("✗ " + mal + " con fallo (" + x.nombre + ": " + x.motivo + ")"); }
+  return orden.texto + ": " + partes.join(" · ");
 }

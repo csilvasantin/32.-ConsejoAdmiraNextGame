@@ -221,14 +221,19 @@ export function caducarPendientes(estado, t) {
   });
   return cambio ? { ...estado, ordenes } : estado;
 }
+function recortarHistorial(lista, max, maxCapturas) {
+  let n = 0;
+  return lista.slice().reverse().filter((x) => x.accion !== "captura" || x.estado === "pendiente" || x.estado === "recogida" || ++n <= maxCapturas).reverse().slice(-max);
+}
 export function encolar(estado, orden, quien, t) {
   const o = {
     id: nuevoId(t), accion: orden.accion, pcs: orden.pcs, simulado: orden.simulado,
     estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, QUIEN_MAX),
   };
   if (orden.accion === "hackeo" && orden.ajustes) o.ajustes = orden.ajustes;
-  const ordenes = estado.ordenes.concat([o]).slice(-MAX_ORDENES);
-  const registro = estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]).slice(-MAX_REGISTRO);
+  // Las capturas periódicas de XpaceOS no deben expulsar el historial de órdenes de energía.
+  const ordenes = recortarHistorial(estado.ordenes.concat([o]), MAX_ORDENES, 8);
+  const registro = recortarHistorial(estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]), MAX_REGISTRO, 16);
   return { estado: { ...estado, ordenes, registro }, orden: o };
 }
 export function anotarRechazo(estado, motivo, quien, t) {
@@ -288,7 +293,7 @@ export function aplicarResultado(estado, b, t) {
   else if (verificados > 0) verificacion = "parcial";
   const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, simulado, resultado: porPc, detalle: textoLimpio(b.detalle || ""), detalle_equipos: porPc, verificacion };
   const ordenes = estado.ordenes.slice(); ordenes[i] = nueva;
-  const registro = estado.registro.concat([{ t, tipo: "resultado", id, accion: o.accion, pcs: o.pcs, simulado: nueva.simulado, ok }]).slice(-MAX_REGISTRO);
+  const registro = recortarHistorial(estado.registro.concat([{ t, tipo: "resultado", id, accion: o.accion, pcs: o.pcs, simulado: nueva.simulado, ok }]), MAX_REGISTRO, 16);
   // Último modo aplicado de verdad a cada PC (para rotular la vista previa).
   let modos = estado.modos || {};
   if (MODOS_ENERGIA.includes(o.accion) && nueva.simulado === false) {

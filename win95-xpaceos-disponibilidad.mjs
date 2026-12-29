@@ -1,7 +1,7 @@
 /** Estado por pantalla para repartir contenidos. El PC puede estar encendido con un monitor apagado. */
-import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-clonado3";
+import { pantallaPlaneta, ID_NAVEGADOR_EL, canal } from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
 
-import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-clonado3";
+import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
 
 export function claveMonitor(e) {
   const q = pantallaPlaneta(e);

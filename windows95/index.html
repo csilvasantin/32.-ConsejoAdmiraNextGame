@@ -1835,6 +1835,21 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #xpw .xo-emision[data-tono="aviso"]{background:#fff3c4;color:#5a4300}
 #xpw .xo-emision[data-tono="error"]{background:#ffd6d6;color:#7a0000}
 #xpw .xo-emision .btn{margin-left:6px}
+.xo-remoto .xo-acciones{display:grid;grid-template-columns:repeat(3,1fr)}
+.xo-remoto .xo-canciones .actual{background:#d8f5d0}
+.xo-remoto .xo-canciones .actual:is(:hover,:focus-visible):enabled{background:navy}
+.xo-tags .xo-acciones{display:flex}
+.xo-tags input{flex:1;min-width:0;padding:4px;font:inherit;border:2px inset #eee;background:white;color:black}
+.xo-tags [hidden]{display:none}
+.xo-tags .xo-canciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-content:start;height:40vh}
+.xo-tags .xo-canciones button{border-right:1px solid #ddd}
+.xo-tags-vacio{grid-column:1/-1;padding:8px}
+.xo-remoto-fuera{padding:6px;font-weight:bold;background:#d8f5d0;border-bottom:1px solid #808080}
+.xo-remoto-acuses{display:flex;flex-wrap:wrap;gap:3px}
+.xo-remoto-acuses:empty{display:none}
+.xo-remoto-acuses span{padding:1px 5px;border:1px solid #808080;background:#e8eefc}
+.xo-remoto-acuses [data-acuse="ok"]{background:#d8f5d0;color:#064d06}
+.xo-remoto-acuses [data-acuse="fallo"]{background:#ffd6d6;color:#7a0000}
 #xpw .xo-fila:not(.sel) td[data-emision="aplicado"]{color:#0a6a0a}
 #xpw .xo-fila:not(.sel) td[data-emision="fallo"]{color:#b00000;font-weight:bold}
 #xpw .xo-fila:not(.sel) td:is([data-emision="sin-player"],[data-emision="local"]){color:#656565}
@@ -24099,7 +24114,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261229-clonado3';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261229-mando1';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

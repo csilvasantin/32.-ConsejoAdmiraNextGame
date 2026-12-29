@@ -50,7 +50,7 @@ export function vaciarCachesProtectorHashtags() {
   cacheWhitelist = null;
 }
 
-async function leerSuperusers(env, fetchImpl) {
+export async function leerSuperusers(env, fetchImpl) {
   const base = new Set(EMAILS_DEFECTO.map((e) => String(e).toLowerCase()));
   if (env && env.SUPERUSERS) {
     for (const s of String(env.SUPERUSERS).split(",")) {

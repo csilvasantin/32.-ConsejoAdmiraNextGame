@@ -141,9 +141,86 @@ async function respuesta(env, o, players, f, ahora, extra = {}) {
   return json({ ok: true, ahora, players, orden: await evaluar(f, o, players, ahora), copia: await firmar(env, o), ...extra });
 }
 
+const audioMem = {};
+const claveAudio = (id) => "win95:xpaceos-audio:planeta:" + id;
+const ACUSE_AUDIO_MS = 45000;
+
+async function leerAudio(env, id) {
+  const store = kvAsignacion(env);
+  let d = null;
+  if (store) {
+    const raw = await store.get(claveAudio(id));
+    if (raw) { try { d = JSON.parse(raw); } catch {} }
+  }
+  const m = audioMem[id];
+  if (m && (!d || m.t >= d.t)) d = m;
+  return d || { id, sonido: false, estado: "defecto", t: 0 };
+}
+async function guardarAudio(env, d) {
+  const store = kvAsignacion(env);
+  if (!store) throw new Error("sin almacen");
+  await store.put(claveAudio(d.id), JSON.stringify(d));
+  audioMem[d.id] = d;
+}
+async function comprobarAudio(env, f, d, ahora) {
+  if (d.estado !== "enviado") return d;
+  const a = d.accion ? await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(d.id) + "&action=" + encodeURIComponent(d.accion) + "&_=" + ahora, 4000) : null;
+  const st = a && a.seen && a.ack && a.ack.cmd === d.cmd ? String(a.ack.status || "") : "";
+  let n = d;
+  if (st === "executed") n = { ...d, estado: "ok", motivo: "Confirmado por el player", confirmado: d.sonido };
+  else if (st === "failed" || st === "ignored") n = { ...d, sonido: !!d.anterior, estado: "fallo", motivo: "El player rechazó el cambio de sonido" };
+  else if (ahora - d.t > ACUSE_AUDIO_MS) n = { ...d, sonido: !!d.anterior, estado: "fallo", motivo: "El player no confirmó el cambio de sonido" };
+  if (n !== d) {
+    const actual = await leerAudio(env, d.id);
+    if (actual.pedido === d.pedido) await guardarAudio(env, n);
+    else return actual;
+  }
+  return n;
+}
+function audioPublico(d) {
+  return { sonido: d.sonido === true, estado: d.estado, motivo: d.motivo || "", t: d.t || 0 };
+}
+async function estadoAudio(env, f, ahora) {
+  try {
+    const audio = {};
+    await Promise.all(IDS.map(async (id) => { audio[id] = audioPublico(await comprobarAudio(env, f, await leerAudio(env, id), ahora)); }));
+    return json({ ok: true, audio });
+  } catch { return json({ ok: false, error: "almacen", motivo: "No se pudo leer el estado del sonido." }, 503); }
+}
+async function cambiarAudio(env, f, b, ahora) {
+  const ids = Array.isArray(b.pantallas) ? [...new Set(b.pantallas)] : [b.pantalla];
+  if (!ids.length || ids.length > IDS.length || !ids.every((id) => canalPlayer(id)) || typeof b.sonido !== "boolean") return json({ ok: false, error: "datos" }, 400);
+  if (!kvAsignacion(env)) return json({ ok: false, error: "almacen", motivo: "No se puede guardar el estado del sonido; no se ha enviado nada." }, 503);
+  const audio = {};
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const prev = await comprobarAudio(env, f, await leerAudio(env, id), ahora);
+      if (prev.estado === "enviado") { audio[id] = { ...audioPublico(prev), motivo: "Espera a que el player confirme la orden anterior." }; return; }
+      const { players } = await leerPlayers(f, ahora, [id]);
+      if (!players[id] || !players[id].vivo) {
+        audio[id] = { ...audioPublico(prev), error: nombre(id) + " no tiene un player de admira.tv conectado; no se ha cambiado el sonido." };
+        return;
+      }
+      const cmd = b.sonido ? "unmute" : "mute";
+      const d = { id, sonido: b.sonido, anterior: prev.sonido === true, estado: "enviado", motivo: "Esperando acuse del player", t: Math.max(ahora, (prev.t || 0) + 1), pedido: crypto.randomUUID(), cmd, accion: null };
+      // Guardar antes de enviar evita enviar una orden que no se pueda registrar.
+      await guardarAudio(env, d);
+      const r = await mandar(f, canalPlayer(id), cmd);
+      const n = r.ok ? { ...d, accion: r.accion } : { ...d, sonido: prev.sonido === true, estado: "fallo", motivo: r.motivo };
+      if (r.ok && !r.accion) n.motivo = "Enviado; la cola no devolvió un identificador de acuse";
+      await guardarAudio(env, n);
+      audio[id] = audioPublico(n);
+    } catch {
+      audio[id] = { sonido: false, estado: "fallo", motivo: "No se pudo guardar o enviar el cambio de sonido.", error: "No se pudo guardar o enviar el cambio de sonido." };
+    }
+  }));
+  return json({ ok: true, audio });
+}
+
 export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
   const s = await acceso(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: "sesion" }, s.status);
+  if (new URL(request.url).searchParams.get("audio") === "1") return estadoAudio(env, fetchImpl, ahora);
   const poster = new URL(request.url).searchParams.get("poster");
   if (poster !== null) {
     if (!canalPlayer(poster)) return json({ ok: false, error: "pantalla" }, 400);
@@ -368,6 +445,7 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   let b; try { b = JSON.parse(crudo); } catch { b = null; }
   if (!b || typeof b !== "object") return json({ ok: false, error: "datos" }, 400);
   const f = fetchImpl;
+  if (b.accion === "audio") return cambiarAudio(env, f, b, ahora);
   if (b.accion === "acuses") return acusesMando(env, f, b, ahora);
   const [prev, { players, leido }] = await Promise.all([leerEstado(env, b.copia), leerPlayers(f, ahora)]);
   if (!leido) return json({ ok: false, error: "admira_tv", motivo: "admira.tv no responde; no se ha enviado nada" }, 502);

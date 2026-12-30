@@ -175,6 +175,9 @@ node tools/calendario-historial.mjs "$TMP/calendario-historial.json" . || echo "
 # Cambios con HORA para el «Diario por horas» del Calendario (Carlos pt1592u, 13-dic-2026): fusiones de PR y commits de main.
 node tools/calendario-cambios.mjs "$TMP/calendario-cambios.json" . || echo "  (sin cambios con hora para el Diario del Calendario)"
 
+# Filtro «Demos» del Diario: actualiza el catálogo y las fechas reales de creación de las demos nuevas.
+node tools/win95-demos-catalogo.mjs "$TMP/functions/_demos-catalogo.mjs" || echo "  (catálogo de demos guardado en el repositorio)"
+
 # UN SITIO PUBLICADO, UN SOLO SELLO (MorfeoMacMini, 11-08-2026 · normas 07/09).
 # El sello de /version.json se leia de control/index.html, pero quien entra en / ve el
 # <meta> de index.html: dos ficheros distintos, y acabaron divergiendo. El 11-ago

@@ -5345,7 +5345,9 @@ function abrirCalendario(opts){
   if(!U||typeof U.crearCalendario!=='function'){ window.addEventListener('win95-calendario-ready',function(){ abrirCalendario(opts); },{once:true}); return; }
   if(!window.__win95Calendario) window.__win95Calendario=U.crearCalendario({
     desk:function(){ return desk||qs('#desk'); }, icons:(typeof ICONS!=='undefined'?ICONS:null),
-    makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize
+    makeDraggable:makeDraggable, attachResize:attachResize, focusWin:focusWin, addTask:addTask, removeTask:removeTask, minimize:minimize,
+    listarDemos:function(){ return startDemoShortcuts(); },
+    abrirDemo:function(id){ var d=startDemoShortcuts().find(function(x){ return x.id===id; }); if(!d) return false; openStartDemo(d); return true; }
   });
   return window.__win95Calendario.abrir(opts||{});
 }
@@ -24272,7 +24274,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Calendario (pt1586u): partes diarios del equipo de Silicio y elección de mejoras. */
-  import * as Win95CalendarioUI from '/win95-calendario-ui.mjs?v=20261215-consumo';
+  import * as Win95CalendarioUI from '/win95-calendario-ui.mjs?v=20261230-filtro-ideas-demos';
   window.Win95CalendarioUI = Win95CalendarioUI;
   window.dispatchEvent(new Event('win95-calendario-ready'));
 </script>

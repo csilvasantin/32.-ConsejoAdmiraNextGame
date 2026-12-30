@@ -5,6 +5,7 @@
  *  Elegir solo marca: no lanza agentes ni encargos. Se puede deshacer.
  */
 import { resumirDiario, contarProyectos } from "./win95-calendario-diario-lib.mjs";
+import { instanteCreacion, textoCreacion } from "./win95-creacion-tiempo.mjs";
 
 import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte, semanaIso, rangoResumen, sumarDias, mesVecino as mesVecinoLib, MESES_CORTOS } from "./win95-calendario-lib.mjs";
 
@@ -245,6 +246,22 @@ export const CSS = [
   "#calw .cal-diario a{color:#000080}",
   "#calw .cal-diario tr.cal-resaltado td{background:#fff6c0}",
   "#calw ul.cal-lista{margin:2px 0;padding-left:18px}",
+  "#calw .cal-cr{padding:3px}",
+  "#calw .cal-cr-resumen{margin:0 0 3px;font-size:10px;color:#444}",
+  "#calw .cal-cr-tabla{width:100%;border-collapse:collapse;table-layout:fixed}",
+  "#calw .cal-cr-tabla th{position:sticky;top:0;z-index:1;background:#c0c0c0;border:1px solid;border-color:#fff #808080 #808080 #fff;padding:2px 3px;text-align:left;font-size:10px;cursor:pointer;user-select:none;overflow-wrap:anywhere}",
+  "#calw .cal-cr-tabla th:focus,#calw .cal-cr-fila:focus{outline:1px dotted #000080;outline-offset:-1px}",
+  "#calw .cal-cr-tabla td{border:1px solid #ddd;padding:4px 3px;font-size:11px;line-height:1.2;vertical-align:top;overflow-wrap:anywhere}",
+  "#calw .cal-cr-tabla td.cal-cr-hora{font-variant-numeric:tabular-nums;color:#000080;font-weight:bold}",
+  "#calw .cal-cr-tabla small{display:block;font-size:10px;font-weight:normal;color:#444}",
+  "#calw .cal-cr-enlace{display:block}#calw .cal-cr-enlace+#calw .cal-cr-enlace{margin-top:3px}",
+  "#calw .cal-cr-fila{cursor:pointer}",
+  "#calw .cal-cr-fila:hover td{background:#000080;color:#fff}",
+  "#calw .cal-cr-fila:hover td small,#calw .cal-cr-fila:hover td span{color:#fff}",
+  "#calw .cal-cr-fila.descartada{opacity:.65;cursor:default}",
+  "#calw .cal-cr-est.e-demo{color:#006000;font-weight:bold}",
+  "#calw .cal-cr-est.e-en-desarrollo{color:#804000}",
+  "#calw .cal-cr-nada{color:#777}",
 ].join("\n");
 
 /* ---------- HTML puro (se prueba en Node) ---------- */
@@ -452,7 +469,7 @@ export function parteHtml(parte, opciones = {}) {
 }
 
 const TIPOS_DIARIO = { curso: ["En curso", "t-azul"], version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"], idea: ["Idea", "t-idea"] };
-const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"]];
+const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"], ["ideas", "Ideas"], ["demos", "Demos"]];
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
 const proyectosDeLista = (lista) => contarProyectos(lista.map(([e]) => e));
@@ -682,6 +699,80 @@ export function ideasDiaHtml(d, orden = null, plegado = false) {
       '<div class="cal-idea-l2"><span class="cal-idea-tit" title="' + esc(i.titulo || "") + '">' + esc(i.titulo || "") + "</span>" + accion + "</div></div>";
   }
   return h + "</div></details>";
+}
+
+/* ---------- Ideas y Demos con su hora de creación (Carlos, 30-dic-2026 13:09) ---------- */
+const esFiltroCreaciones = (f) => f === "ideas" || f === "demos";
+const ESTADO_ORDEN_CREACION = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2, descartada: 3 };
+const textoEstadoCreacion = (i) => i.estado === "descartada" ? tx("descartada · generando otra…", "discarded · generating another…")
+  : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? tx("en desarrollo", "in development") : tx("sin desarrollar", "not developed");
+
+export function ordenarCreaciones(filas, modo, orden = null) {
+  const o = orden || { col: "creada", dir: modo === "demos" ? -1 : 1 };
+  const dir = o.dir === -1 ? -1 : 1;
+  const valor = (f) => {
+    if (o.col === "creada") return instanteCreacion(f.creada);
+    if (o.col === "pieza") return Number(f.pieza) || null;
+    if (o.col === "consejero") return String(f.corto || f.consejero || "") || null;
+    if (o.col === "estado") return ESTADO_ORDEN_CREACION[f.estado] ?? 0;
+    if (o.col === "idea") return (f.ideas || []).length ? Math.min(...f.ideas.map((i) => Number(i.pieza))) : null;
+    return String(f.titulo || "") || null;
+  };
+  return (filas || []).map((f, n) => ({ f, n })).sort((a, b) => {
+    const x = valor(a.f), y = valor(b.f);
+    if (x == null || y == null) {
+      if (x == null && y == null) return a.n - b.n;
+      return x == null ? 1 : -1;
+    }
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), idiomaCal(), { sensitivity: "base", numeric: true });
+    return c * dir || a.n - b.n;
+  }).map((x) => x.f);
+}
+
+export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), dia = "") {
+  if (!datos) return '<p class="cal-mis-v">' + esc(modo === "demos" ? tx("Abriendo las demos…", "Opening demos…") : tx("Abriendo las ideas…", "Opening ideas…")) + "</p>";
+  if (!datos.ok) return '<p class="cal-mis-v">' + esc(tx("No se pudo abrir la lista: ", "Could not open the list: ") + (datos.error || "error")) + ' <button type="button" data-cal-cr-reintentar>' + esc(tx("Reintentar", "Retry")) + "</button></p>";
+  const filas = ordenarCreaciones(modo === "demos" ? datos.demos : datos.ideas, modo, orden);
+  const o = orden || { col: "creada", dir: modo === "demos" ? -1 : 1 };
+  const cols = modo === "demos"
+    ? [["creada", tx("Creada", "Created")], ["titulo", "Demo"], ["idea", tx("Idea", "Idea")]]
+    : [["creada", tx("Creada", "Created")], ["pieza", "#"], ["consejero", tx("Consejero", "Councillor")], ["titulo", tx("Idea", "Idea")], ["estado", tx("Estado", "Status")]];
+  let h = '<div class="cal-cr" data-cal-cr="' + modo + '"><p class="cal-cr-resumen">' + esc(
+    modo === "demos"
+      ? filas.length + tx(" demos de Win95 · Inicio › Documentos › Demos · hora de Madrid", " Win95 demos · Start › Documents › Demos · Madrid time")
+      : filas.length + tx(filas.length === 1 ? " idea del " : " ideas del ", filas.length === 1 ? " idea for " : " ideas for ") + (dia ? fechaLarga(dia) : "") + tx(" · hora de creación (Madrid)", " · creation time (Madrid)")
+  ) + "</p>";
+  if (!filas.length) return h + '<p class="cal-mis-v">' + esc(modo === "demos" ? tx("No hay demos.", "No demos.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day.")) + "</p></div>";
+  h += '<table class="cal-cr-tabla"><colgroup>' + (modo === "demos"
+    ? '<col style="width:27%"><col style="width:37%"><col style="width:36%">'
+    : '<col style="width:17%"><col style="width:12%"><col style="width:17%"><col style="width:33%"><col style="width:21%">') + '</colgroup><thead><tr>' +
+    cols.map(([k, t]) => {
+      const activo = o.col === k;
+      return '<th scope="col" tabindex="0" data-cal-cr-orden="' + k + '" aria-sort="' + (activo ? (o.dir === -1 ? "descending" : "ascending") : "none") + '" title="' + esc(tx("Ordenar por ", "Sort by ") + t) + '">' +
+        esc(t) + (activo ? (o.dir === -1 ? " ▼" : " ▲") : "") + "</th>";
+    }).join("") + "</tr></thead><tbody>";
+  const hora = (f) => {
+    const t = textoCreacion(f.creada, ahora, "");
+    if (!t) return '<td class="cal-cr-hora">' + esc(tx("sin dato", "no data")) + "</td>";
+    const [a, b] = t.includes(" ") ? t.split(" ") : ["", t];
+    const fuente = f.fuenteHora ? (f.fuenteHora === "hora" ? tx("Fecha de creación guardada en la idea", "Creation time stored on the idea") : f.fuenteHora) : (f.fuente || "");
+    return '<td class="cal-cr-hora" title="' + esc(new Date(f.creada).toLocaleString(idiomaCal() === "en" ? "en-GB" : "es-ES", { timeZone: "Europe/Madrid" }) + " (Madrid)" + (fuente ? " · " + fuente : "")) + '"><time datetime="' + esc(f.creada) + '">' +
+      (a ? "<small>" + esc(a) + "</small>" : "") + esc(b) + "</time></td>";
+  };
+  for (const f of filas) {
+    if (modo === "ideas") {
+      const desc = f.estado === "descartada";
+      h += '<tr class="cal-cr-fila' + (desc ? " descartada" : "") + '"' + (desc ? "" : ' tabindex="0"') + ' data-idea-pieza="' + Number(f.pieza) + '" data-idea-titulo="' + esc(f.titulo || "") + '" data-idea-quien="' + esc(f.consejero || "") + '" title="' + esc(desc ? tx("Idea descartada", "Discarded idea") : tx("Pulsa para oír la explicación del consejero", "Click to hear the councillor’s explanation")) + '">' +
+        hora(f) + "<td>#" + Number(f.pieza) + '</td><td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td><td><b>" + esc(f.titulo || "") + '</b>' +
+        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
+    } else {
+      h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
+        "<td><b>" + esc(f.titulo || "") + "</b></td><td>" + ((f.ideas || []).length
+          ? f.ideas.map((i) => '<span class="cal-cr-enlace">' + "#" + Number(i.pieza) + (i.corto ? " · " + esc(i.corto) : "") + "<small>" + esc(i.titulo || "") + "</small></span>").join("")
+          : '<span class="cal-cr-nada">' + esc(tx("sin idea enlazada", "no linked idea")) + "</span>") + "</td></tr>";
+    }
+  }
+  return h + "</tbody></table></div>";
 }
 
 /** Sección «Misiones del día» de la columna izquierda (Carlos pt1587u). */
@@ -915,9 +1006,105 @@ export function crearCalendario(env) {
     });
   }
 
+  /* Ideas y Demos en la columna del Diario del día. */
+  const crCache = new Map();
+  const crPendientes = new Map();
+  let crSeq = 0;
+  let crAncho = null;
+  const crClave = (modo, dia) => modo === "demos" ? "demos" : "ideas:" + dia;
+
+  function cargarCreaciones(forzar = false) {
+    const modo = st.filtro, dia = st.sel;
+    if (!w || !dia || !esFiltroCreaciones(modo)) return;
+    const k = crClave(modo, dia);
+    if (crPendientes.has(k) && !forzar) return;
+    if (!forzar && crCache.has(k)) return;
+    const seq = ++crSeq;
+    crPendientes.set(k, seq);
+    const url = "/api/consejo/ideas-consejeros?filtro=" + modo + (modo === "ideas" ? "&dia=" + encodeURIComponent(dia) : "");
+    getJson(url).catch(() => ({ ok: false, error: tx("sin conexión", "no connection") })).then((j) => {
+      if (crPendientes.get(k) !== seq) return;
+      crPendientes.delete(k);
+      crCache.set(k, j && j.ok ? j : { ok: false, error: (j && j.error) || "error" });
+      if (w && st.vista === "dia" && esFiltroCreaciones(st.filtro) && crClave(st.filtro, st.sel) === k) pintarMisiones();
+    });
+  }
+
+  function datosCreaciones() {
+    const modo = st.filtro;
+    const j = crCache.get(crClave(modo, st.sel)) || null;
+    if (!j || !j.ok || modo !== "demos") return j;
+    // Si el menú tiene una demo recién añadida, también se enseña; sin fecha conocida no se inventa ninguna.
+    try {
+      const lista = env.listarDemos ? env.listarDemos() : null;
+      if (Array.isArray(lista)) {
+        const faltan = lista.filter((d) => !(j.demos || []).some((x) => x.id === d.id));
+        if (faltan.length) return { ...j, demos: [...(j.demos || []), ...faltan.map((d) => ({ id: d.id, titulo: d.name || d.label, url: d.url || "", creada: "", ideas: [] }))] };
+      }
+    } catch (_) {}
+    return j;
+  }
+
+  function ajustarAnchoCreaciones() {
+    if (!w) return;
+    const izq = w.querySelector(".cal-izq"); if (!izq) return;
+    if (st.vista === "dia" && esFiltroCreaciones(st.filtro)) {
+      if (!crAncho) {
+        const actual = izq.offsetWidth || 0;
+        const lim = limitesIzq();
+        const deseado = Math.min(450, lim.max);
+        crAncho = { antes: izq.style.width, puesto: null };
+        if (actual > 0 && actual < 380 && deseado > actual) {
+          izq.style.width = deseado + "px";
+          crAncho.puesto = izq.style.width;
+        }
+      }
+    } else if (crAncho) {
+      if (crAncho.puesto && izq.style.width === crAncho.puesto) izq.style.width = crAncho.antes;
+      crAncho = null;
+    }
+  }
+
+  function pintarCreaciones(l) {
+    cargarCreaciones(false);
+    const modo = st.filtro;
+    const orden = (st.crOrden && st.crOrden[modo]) || null;
+    const html = creacionesHtml(modo, datosCreaciones(), orden, ahora(), st.sel);
+    const clave = crClave(modo, st.sel);
+    if (l.getAttribute("data-cal-cr-clave") !== clave || l._crHtml !== html || !l.querySelector(".cal-cr, .cal-mis-v")) {
+      const mismo = l.getAttribute("data-cal-cr-clave") === clave;
+      const activo = doc.activeElement;
+      const foco = mismo && activo && l.contains(activo) ? activo : null;
+      const attr = foco ? ["data-cal-cr-orden", "data-cal-cr-demo", "data-idea-pieza"].find((a) => foco.hasAttribute(a)) : null;
+      const val = attr ? foco.getAttribute(attr) : null;
+      const top = mismo ? l.scrollTop : 0;
+      l.innerHTML = html;
+      l._crHtml = html;
+      l.setAttribute("data-cal-cr-clave", clave);
+      l.scrollTop = top;
+      if (attr) { const n = [...l.querySelectorAll("[" + attr + "]")].find((e) => e.getAttribute(attr) === val); if (n) n.focus({ preventScroll: true }); }
+    }
+  }
+
+  function abrirCreacionDemo(id) {
+    const j = datosCreaciones();
+    const d = j && j.ok && (j.demos || []).find((x) => String(x.id) === String(id));
+    if (!d) return;
+    try {
+      if (typeof env.abrirDemo === "function" && env.abrirDemo(d.id)) return;
+    } catch (e) { estado(tx("No se pudo abrir la demo: ", "Could not open the demo: ") + (e && e.message || e)); return; }
+    if (d.url) {
+      const pieza = d.ideas && d.ideas[0] ? d.ideas[0].pieza : "";
+      abrirDemoIdea(d.url, pieza);
+      const win = doc.getElementById("ideaDemoWin");
+      if (win && !pieza) win.querySelector("[data-idea-demo-tit]").textContent = "Demo · " + d.titulo;
+    }
+  }
+
   /* ---------- Misiones del día ---------- */
   function pintarMisiones() {
     const l = w && w.querySelector(".cal-mis-l"); if (!l) return;
+    ajustarAnchoCreaciones();
     const c = w.querySelector(".cal-mis-t");
     if (st.vista !== "dia") {
       const ms = (st.resumen && st.resumen.misiones) || [];
@@ -933,22 +1120,31 @@ export function crearCalendario(env) {
     // Hay diario: la visión general por horas va a la izquierda (pt1593u). Sin diario, las misiones del parte como antes.
     st.izq = hayDiario ? "diario" : "parte";
     const guardadoIzq = l.scrollTop;
-    if (st.izq === "diario") {
+    if (st.izq === "diario" && esFiltroCreaciones(st.filtro)) {
+      pintarCreaciones(l);
+    } else {
+      if (l.hasAttribute("data-cal-cr-clave")) { l.removeAttribute("data-cal-cr-clave"); l._crHtml = null; }
+    }
+    if (st.izq === "diario" && esFiltroCreaciones(st.filtro)) {
+      // La columna muestra las ideas o las demos con su hora de creación.
+    } else if (st.izq === "diario") {
       l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel, consumoDe(st.sel)) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
     } else l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     l.scrollTop = guardadoIzq;
     let cajaIdeas = w.querySelector("[data-cal-ideas-caja]");
     if (!cajaIdeas) { cajaIdeas = document.createElement("div"); cajaIdeas.setAttribute("data-cal-ideas-caja", ""); l.parentNode.appendChild(cajaIdeas); }
-    cajaIdeas.innerHTML = st.izq === "diario" ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado) : "";
+    cajaIdeas.innerHTML = st.izq === "diario" && !esFiltroCreaciones(st.filtro) ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado) : "";
     if (c) {
-      const txt = (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "") + (st.izq === "diario" ? consumoCabecera(consumoDe(st.sel)) : "");
+      const txt = st.izq === "diario" && esFiltroCreaciones(st.filtro)
+        ? "Diario del día" + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "")
+        : (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "") + (st.izq === "diario" ? consumoCabecera(consumoDe(st.sel)) : "");
       if (st.izq === "diario" && st.vista === "dia") {
-        c.innerHTML = '<span>' + esc(txt) + '</span><select class="cal-filtro" data-cal-filtro title="Ver interacciones con Silicio (agentes) o con Carbono (personas)" aria-label="Silicio o Carbono">' +
+        c.innerHTML = '<span>' + esc(txt) + '</span><select class="cal-filtro" data-cal-filtro title="Ver interacciones con Silicio (agentes), con Carbono (personas), Ideas o Demos" aria-label="Filtrar Diario del día">' +
           FILTROS.map(([v, t]) => '<option value="' + v + '"' + (st.filtro === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select>";
       } else c.textContent = txt;
     }
   }
-  function diarioVista() { return filtrarDiario(st.diario, st.filtro); }
+  function diarioVista() { return filtrarDiario(st.diario, esFiltroCreaciones(st.filtro) ? "ambos" : st.filtro); }
   function consumoDe(f) { return st.consumo && st.consumo.dia === f ? st.consumo : null; }
   /* #8270: consumo del día (solo con sesión). No bloquea el diario: llega aparte y repinta la columna izquierda. */
   async function cargarConsumo(f) {
@@ -1121,6 +1317,7 @@ export function crearCalendario(env) {
     w.querySelector(".cal-det").innerHTML = '<p class="cal-vacio">Abriendo el ' + esc(fechaCorta(f)) + "…</p>";
     st.diario = null; st.pest = "parte"; st.horaSel = null; st.proySel = null; st.mision = -1; st.consumo = null;
     cargarConsumo(f);
+    if (esFiltroCreaciones(st.filtro)) cargarCreaciones(true);
     const [j, dj] = await Promise.all([
       getJson(URL_API + "?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
       getJson(URL_API + "/diario?dia=" + f).catch(() => ({ ok: false, error: "sin conexión" })),
@@ -1148,6 +1345,7 @@ export function crearCalendario(env) {
     const f = st.sel;
     const dj = await getJson(URL_API + "/diario?dia=" + f).catch(() => null);
     cargarConsumo(f);
+    if (esFiltroCreaciones(st.filtro)) cargarCreaciones(true);
     if (!dj || !dj.ok || st.sel !== f || st.vista !== "dia") return;
     st.diario = dj;
     const mas = (st.dias || []).some((d) => d.fecha === f);
@@ -1305,16 +1503,47 @@ export function crearCalendario(env) {
       const vd = e.target.closest && e.target.closest("[data-cal-idea-demo]");
       if (vd) { e.preventDefault(); abrirDemoIdea(vd.getAttribute("data-cal-idea-demo"), vd.getAttribute("data-idea-pieza")); }
     });
+    w.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const th = t.closest("[data-cal-cr-orden]");
+      if (th) {
+        const modo = st.filtro, col = th.getAttribute("data-cal-cr-orden");
+        if (!st.crOrden) st.crOrden = {};
+        const o = st.crOrden[modo] || { col: "creada", dir: modo === "demos" ? -1 : 1 };
+        st.crOrden[modo] = { col, dir: o.col === col ? -o.dir : 1 };
+        guardarLS("win95-calendario-orden-creaciones", JSON.stringify(st.crOrden));
+        pintarMisiones();
+        return;
+      }
+      if (t.closest("[data-cal-cr-reintentar]")) { cargarCreaciones(true); return; }
+      const demo = t.closest("[data-cal-cr-demo]");
+      if (demo && (e.detail || 0) < 2) abrirCreacionDemo(demo.getAttribute("data-cal-cr-demo"));
+    });
+    w.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const t = e.target;
+      if (!t || !t.matches) return;
+      if (t.matches("[data-cal-cr-orden], [data-cal-cr-demo]")) { e.preventDefault(); e.stopPropagation(); t.click(); return; }
+      if (t.matches(".cal-cr-fila[data-idea-pieza]") && !t.classList.contains("descartada")) {
+        e.preventDefault(); e.stopPropagation();
+        const pieza = Number(t.getAttribute("data-idea-pieza"));
+        cargarIdeaImplementar(() => window.IdeaImplementar.explicacion(pieza));
+      }
+    });
+
     w.addEventListener("toggle", (e) => {
       const d = e.target;
       if (d && d.matches && d.matches("details[data-cal-ideas-dia]")) st.ideasPlegado = !d.open;
     }, true);
     w.addEventListener("change", (e) => {
       const f = e.target.closest && e.target.closest("[data-cal-filtro]"); if (!f) return;
-      st.filtro = ["silicio", "carbono"].includes(f.value) ? f.value : "ambos";
+      st.filtro = FILTROS.some(([v]) => v === f.value) ? f.value : "ambos";
       guardarLS("win95-calendario-filtro", st.filtro);
+      if (esFiltroCreaciones(st.filtro)) cargarCreaciones(true);
       pintarParte();
-      estado("Diario: " + (st.filtro === "ambos" ? "Silicio y Carbono" : st.filtro === "silicio" ? "solo Silicio (agentes)" : "solo Carbono (personas)") + ".");
+      if (esFiltroCreaciones(st.filtro)) estado("Diario: " + (st.filtro === "ideas" ? tx("Ideas del día, con su hora de creación.", "Ideas of the day, with creation time.") : tx("Demos de Win95, con su hora de creación.", "Win95 demos, with creation time.")));
+      else estado("Diario: " + (st.filtro === "ambos" ? "Silicio y Carbono" : st.filtro === "silicio" ? "solo Silicio (agentes)" : "solo Carbono (personas)") + ".");
     });
     w.addEventListener("keydown", onKey);
     activarSeparador(); activarColumnas();
@@ -1324,10 +1553,12 @@ export function crearCalendario(env) {
   }
   async function abrir(opts = {}) {
     if (!w) crearVentana();
-    const fg = leerLS("win95-calendario-filtro"); st.filtro = ["silicio", "carbono"].includes(fg) ? fg : "ambos";
+    const fg = leerLS("win95-calendario-filtro"); st.filtro = FILTROS.some(([v]) => v === fg) ? fg : "ambos";
+    try { const oc = JSON.parse(leerLS("win95-calendario-orden-creaciones") || "null"); if (oc && typeof oc === "object") st.crOrden = oc; } catch (_) {}
     w.style.display = "flex"; w.setAttribute("data-display", "flex");
     try { env.addTask("calw", "Calendario", "calendario", [w]); } catch (_) {}
     try { env.focusWin(w); } catch (_) {}
+    crAncho = null;
     restaurarAnchoIzq();
     pintarMes(); pintarParte();
     const dia = fechaValida(opts.dia);

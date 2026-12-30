@@ -1,0 +1,221 @@
+// Generado por tools/win95-demos-catalogo.mjs a partir del historial de git. No inventa fechas.
+export const CATALOGO_DEMOS = {
+  "demos": [
+    {
+      "id": "admiranext",
+      "titulo": "AdmiraNeXT",
+      "url": "https://www.admiranext.com/demo/",
+      "creada": "2026-11-28T20:56:18.000Z",
+      "commit": "6f453459",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "portaventuranext",
+      "titulo": "PortAventuraNeXT",
+      "url": "https://www.admiranext.com/demo/PortAventuraNeXT/",
+      "creada": "2026-11-28T20:56:18.000Z",
+      "commit": "6f453459",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "tienda-stranger-things",
+      "titulo": "Tienda Virtual Stranger Things",
+      "url": "https://www.portaventuranext.com/dmz/netflixventura/store/",
+      "creada": "2026-12-02T17:24:02.000Z",
+      "commit": "6fbca5a6",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "xtore-segmentado",
+      "titulo": "Zapatillas",
+      "url": "https://admira.tv/videoanalytics/xtore/",
+      "creada": "2026-12-01T09:04:12.000Z",
+      "commit": "65d43b0f",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "matrix",
+      "titulo": "Matrix",
+      "url": "",
+      "creada": "2026-11-28T21:23:54.000Z",
+      "commit": "67d11109",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "hackeo",
+      "titulo": "Hackeo",
+      "url": "",
+      "creada": "2026-12-03T11:44:43.000Z",
+      "commit": "83c711a8",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "ventiladores",
+      "titulo": "Ventiladores",
+      "url": "",
+      "creada": "2026-12-02T10:14:32.000Z",
+      "commit": "c67f98be",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "dooh-gracia",
+      "titulo": "DOOH Gràcia",
+      "url": "/windows95/demo-dooh-gracia.html",
+      "creada": "2026-12-02T12:27:42.000Z",
+      "commit": "9cc3e67d",
+      "fuente": "primer commit de windows95/demo-dooh-gracia.html"
+    },
+    {
+      "id": "sincro-philips07",
+      "titulo": "Sincro Philips07",
+      "url": "",
+      "creada": "2026-12-02T11:06:53.000Z",
+      "commit": "409e56f2",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "streamdeck",
+      "titulo": "StreamDeck",
+      "url": "",
+      "creada": "2026-12-03T06:28:59.000Z",
+      "commit": "1b810768",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "callaocitylights",
+      "titulo": "CallaoCityLights",
+      "url": "",
+      "creada": "2026-12-15T11:44:30.000Z",
+      "commit": "b8b50866",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "callao-3d-unreal",
+      "titulo": "Callao 3D (Unreal · AdmiraNeXT01)",
+      "url": "",
+      "creada": "2026-12-22T09:09:21.000Z",
+      "commit": "bc0d8cdb",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "callao-3d-streaming",
+      "titulo": "Callao 3D (Navegador · Pixel Streaming)",
+      "url": "https://callao3d.admira.live/",
+      "creada": "2026-12-23T11:43:56.000Z",
+      "commit": "f0bb1b3a",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "palacioprensa4d",
+      "titulo": "PalacioPrensa4D",
+      "url": "https://admira.tv/adcelerate/callao/?demo=palacioprensa4d",
+      "creada": "2026-12-21T18:50:17.000Z",
+      "commit": "09e79ef5",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "fnacpalacio4d",
+      "titulo": "Fnac&Palacio4d",
+      "url": "https://admira.tv/adcelerate/callao/?demo=fnacpalacio4d",
+      "creada": "2026-12-21T19:48:04.000Z",
+      "commit": "6767f914",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "contenido-autonomo",
+      "titulo": "Modo Supervisión",
+      "url": "/windows95/demo-contenido-autonomo.html",
+      "creada": "2026-12-16T08:18:18.000Z",
+      "commit": "18bacbee",
+      "fuente": "primer commit de windows95/demo-contenido-autonomo.html"
+    },
+    {
+      "id": "portaventuranext-04",
+      "titulo": "PortAventuraNeXT (AdmiraNeXT04)",
+      "url": "",
+      "creada": "2026-12-18T12:48:20.000Z",
+      "commit": "e9629906",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "tour-dooh-canalkiosk",
+      "titulo": "Tour DOOH CanalKiosk",
+      "url": "https://admira.tv/adcelerate/demo/?view=human",
+      "creada": "2026-12-22T16:08:33.000Z",
+      "commit": "8511db46",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "modo-hackeo",
+      "titulo": "Modo Hackeo",
+      "url": "/hackeo",
+      "creada": "2026-12-22T16:11:24.000Z",
+      "commit": "15effa24",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "visitas-planeta7",
+      "titulo": "Visitas Planeta 7 · Terminator",
+      "url": "https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo",
+      "creada": "2026-12-22T16:16:43.000Z",
+      "commit": "22bad53e",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "cunao-80s",
+      "titulo": "Cuñao · Música de los 80",
+      "url": "",
+      "creada": "2026-12-27T19:00:07.000Z",
+      "commit": "25e148df",
+      "fuente": "primera aparición en Inicio › Documentos › Demos"
+    },
+    {
+      "id": "consejo",
+      "titulo": "Consejo",
+      "url": "/windows95/demo-consejo.html",
+      "creada": "2026-12-30T09:21:03.000Z",
+      "commit": "5d826014",
+      "fuente": "primer commit de windows95/demo-consejo.html"
+    },
+    {
+      "id": "ojo-pantalla",
+      "titulo": "Ojo de pantalla",
+      "url": "/windows95/demo-ojo-pantalla.html",
+      "creada": "2026-12-30T11:00:09.000Z",
+      "commit": "18ca3a81",
+      "fuente": "primer commit de windows95/demo-ojo-pantalla.html"
+    }
+  ],
+  "archivos": {
+    "/windows95/demo-consejo.html": {
+      "creada": "2026-12-30T09:21:03.000Z",
+      "commit": "5d826014",
+      "fuente": "primer commit de windows95/demo-consejo.html",
+      "titulo": "Consejo · ideas del día"
+    },
+    "/windows95/demo-ojo-pantalla.html": {
+      "creada": "2026-12-30T11:00:09.000Z",
+      "commit": "18ca3a81",
+      "fuente": "primer commit de windows95/demo-ojo-pantalla.html",
+      "titulo": "Ojo de pantalla · Idea #3298 de Steve Wozniak · Callao"
+    },
+    "/windows95/demo-contenido-autonomo.html": {
+      "creada": "2026-12-16T08:18:18.000Z",
+      "commit": "18bacbee",
+      "fuente": "primer commit de windows95/demo-contenido-autonomo.html",
+      "titulo": "Modo Supervisión"
+    },
+    "/windows95/demo-dooh-gracia.html": {
+      "creada": "2026-12-02T12:27:42.000Z",
+      "commit": "9cc3e67d",
+      "fuente": "primer commit de windows95/demo-dooh-gracia.html",
+      "titulo": "Demo DOOH Gràcia"
+    },
+    "/windows95/demo-zapatillas.html": {
+      "creada": "2026-12-01T09:04:12.000Z",
+      "commit": "65d43b0f",
+      "fuente": "primer commit de windows95/demo-zapatillas.html",
+      "titulo": "Demo PlayerSegmentado"
+    }
+  }
+};

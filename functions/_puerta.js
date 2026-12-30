@@ -73,6 +73,7 @@ export function esPublico(pathname) {
   let p = String(pathname || '/');
   try { p = decodeURIComponent(p); } catch (_) { return false; }
   if (p.includes('..') || p.includes('\\') || p.includes('\0')) return false;
+  if (/^\/+assets\/cabecera\/carlos-silva-sentado\.webp$/i.test(p)) return false;
   if (PUBLICO_EXACTO.has(p)) return true;
   if (PUBLICO_PREFIJO.some((x) => p.startsWith(x))) return true;
   return MEDIA.test(p);

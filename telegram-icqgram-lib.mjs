@@ -7,6 +7,7 @@ import {
   etiquetaDestino, personaDestino, normalizarDoc, respuestaDeEncargo, respuestaDeHilo,
 } from "./icqgram-sala-lib.mjs";
 import { onRequestPost as enviarSala, CLAVE_SALA_DEEPAGENTS } from "./functions/api/chat/sala-comun.js";
+import { RETRATOS_TELEGRAM } from "./telegram-icqgram-retratos.mjs";
 
 export const RUTA_WEBHOOK = "/api/telegram/icqgram";
 export const CABECERAS_TELEGRAM = {
@@ -23,6 +24,7 @@ const P = "icqgram:telegram:";
 const ACTIVOS = P + "activos";
 const COLA = P + "cola";
 const TTL = 7 * 86400;
+export const ESPERA_RESPALDO_MS = 60 * 1000;
 const VENTANA = 72 * 3600 * 1000;
 const SALAS = { consejo: CLAVE_SALA, deepagents: CLAVE_SALA_DEEPAGENTS };
 
@@ -86,6 +88,51 @@ async function api(env, f, metodo, datos) {
   }
 }
 
+export function tokensConsejeros(env) {
+  let mapa = {};
+  try { mapa = JSON.parse(String((env && env.ICQGRAM_TELEGRAM_CONSEJEROS_TOKENS) || "{}")); } catch { return {}; }
+  if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) return {};
+  const out = {};
+  const principal = String((env && env.ICQGRAM_TELEGRAM_BOT_TOKEN) || "").trim().split(":")[0];
+  const vistos = new Set([principal]);
+  for (const c of CONSEJEROS_SALA) {
+    const t = typeof mapa[c.persona] === "string" ? mapa[c.persona].trim() : "";
+    if (!/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(t)) continue;
+    const id = t.split(":")[0];
+    if (vistos.has(id)) continue;
+    vistos.add(id);
+    out[c.persona] = t;
+  }
+  return out;
+}
+
+function datosDestino(o) {
+  const data = { chat_id: o.privado ? o.user_id : o.chat_id };
+  if (!o.privado && o.thread_id) data.message_thread_id = o.thread_id;
+  if (!o.privado && o.message_id && !o.sinCita) data.reply_parameters = { message_id: o.message_id, allow_sending_without_reply: true };
+  return data;
+}
+
+async function fotoRetrato(env, f, o, c, texto) {
+  try {
+    const b64 = RETRATOS_TELEGRAM[c.persona];
+    if (!b64 || texto.length > 1024) return null;
+    const form = new FormData();
+    for (const [k, v] of Object.entries(datosDestino(o))) form.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+    form.append("caption", texto);
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    form.append("photo", new Blob([bytes], { type: "image/jpeg" }), c.persona + ".jpg");
+    const r = await f("https://api.telegram.org/bot" + String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim() + "/sendPhoto", {
+      method: "POST", body: form, signal: AbortSignal.timeout(10000), redirect: "manual",
+    });
+    const d = await r.json().catch(() => null);
+    if (r.ok && d && d.ok) return { ok: true, result: d.result };
+    return { ok: false, code: (d && d.error_code) || r.status };
+  } catch {
+    return { ok: false, code: 0 };
+  }
+}
+
 async function mensaje(env, f, o, texto) {
   const data = { chat_id: o.privado ? o.user_id : o.chat_id, text: String(texto).slice(0, 4000), link_preview_options: { is_disabled: true } };
   if (!o.privado && o.thread_id) data.message_thread_id = o.thread_id;
@@ -93,7 +140,7 @@ async function mensaje(env, f, o, texto) {
   return api(env, f, "sendMessage", data);
 }
 
-// Zona Superprotegida: un grupo del Consejo solo puede contener a Carlos y al bot.
+// Zona Superprotegida: solo Carlos, el bot principal y los bots registrados de los consejeros.
 async function grupoSeguro(env, f, chat, user) {
   const bot = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").split(":")[0];
   const [n, u, b] = await Promise.all([
@@ -102,7 +149,19 @@ async function grupoSeguro(env, f, chat, user) {
     api(env, f, "getChatMember", { chat_id: chat, user_id: Number(bot) }),
   ]);
   const dentro = (x) => x.ok && x.result && ["creator", "administrator", "member"].includes(x.result.status);
-  return n.ok && Number(n.result) === 2 && dentro(u) && dentro(b);
+  if (!n.ok || !dentro(u) || !dentro(b)) return false;
+  const total = Number(n.result);
+  if (total === 2) return true;
+  const tokens = tokensConsejeros(env);
+  const personas = Object.keys(tokens);
+  if (!personas.length || total < 2 || total > 2 + personas.length) return false;
+  const guardado = await leer(env, P + "grupo:" + chat, null);
+  const permitidas = guardado && ["actuales", "leyendas"].includes(guardado.destino)
+    ? personas.filter((p) => bandoDePersona(p) === guardado.destino) : personas;
+  const miembros = await Promise.all(permitidas.map((p) => api(env, f, "getChatMember", {
+    chat_id: chat, user_id: Number(tokens[p].split(":")[0]),
+  })));
+  return total === 2 + miembros.filter(dentro).length;
 }
 
 function grupoPorTitulo(t) {
@@ -138,8 +197,8 @@ export const AYUDA = [
   "/actuales — cambia a Actuales",
   "/leyendas — cambia a Leyendas",
   "/todos — cambia a ambos consejos",
-  "@Mira tu mensaje — solo a un consejero",
   "/a Jobs tu mensaje — solo a un consejero",
+  "Mira: tu mensaje — solo a un consejero (también al responder a su mensaje)",
   "/consejeros — lista de nombres",
   "/respuestas — recoge las respuestas pendientes",
   "Responde a un mensaje de un consejero para contestarle solo a él.",
@@ -147,7 +206,7 @@ export const AYUDA = [
 ].join("\n");
 
 const listaNombres = () => ["actuales", "leyendas", "deepagents"].map((b) =>
-  etiquetaDestino(b) + ": " + CONSEJEROS_SALA.filter((c) => bandoDePersona(c.persona) === b).map((c) => "@" + c.persona + " (" + c.nombre + ")").join(", ")
+  etiquetaDestino(b) + ": " + CONSEJEROS_SALA.filter((c) => bandoDePersona(c.persona) === b).map((c) => c.nombre + " (/a " + c.persona + ")").join(", ")
 ).join("\n");
 
 async function vaciarCola(env, f) {
@@ -290,9 +349,25 @@ async function procesar(env, f, update) {
     const a = analizarDestino(texto.slice(1), true);
     if (a.error || !a.texto) { await mensaje(env, f, o, a.error || "Escribe el mensaje después del nombre del consejero."); return; }
     destino = a.destino; texto = a.texto;
-  } else if (m.reply_to_message && m.reply_to_message.message_id) {
-    const citado = await leer(env, P + "cita:" + chat.id + ":" + m.reply_to_message.message_id);
-    if (citado && consejeroDe(citado.persona)) destino = citado.persona;
+  } else {
+    const prefijo = texto.match(/^([^:\n]{1,40}):\s*([\s\S]*)$/);
+    const dirigido = prefijo ? persona(prefijo[1]) : null;
+    if (dirigido) {
+      if (!prefijo[2].trim()) { await mensaje(env, f, o, "Escribe el mensaje después del nombre del consejero."); return; }
+      destino = dirigido; texto = prefijo[2].trim();
+    } else if (m.reply_to_message && m.reply_to_message.message_id) {
+      const reply = m.reply_to_message;
+      const remitente = reply.from && reply.from.is_bot ? String(reply.from.id) : "";
+      const propio = remitente ? Object.entries(tokensConsejeros(env)).find(([, t]) => t.split(":")[0] === remitente) : null;
+      if (propio && consejeroDe(propio[0])) destino = propio[0];
+      else {
+        const principal = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim().split(":")[0];
+        if (!remitente || remitente === principal) {
+          const citado = await leer(env, P + "cita:" + chat.id + ":" + reply.message_id);
+          if (citado && consejeroDe(citado.persona)) destino = citado.persona;
+        }
+      }
+    }
   }
 
   if (texto.length > MAX_TEXTO_SALA) {
@@ -346,7 +421,7 @@ export async function recibirTelegram({ request, env, fetchImpl, context }) {
   }
 }
 
-async function recoger(env, f) {
+async function recoger(env, f, responderImpl = null) {
   const llave = String(env.ADMIRA_TELEGRAM_PANEL_KEY || "").trim();
   let activos = await leer(env, ACTIVOS, []);
   if (!activos.length) return { enviados: 0, pendientes: 0 };
@@ -355,6 +430,8 @@ async function recoger(env, f) {
   const quedan = [];
   let enviados = 0;
   const grupos = new Map();
+  const tokens = tokensConsejeros(env);
+  let generadas = 0;
 
   for (const a of activos) {
     let doc = docs[a.sala];
@@ -406,6 +483,60 @@ async function recoger(env, f) {
     }
 
     doc = docs[a.sala];
+    const modeloDisponible = !!(env.XAI_API_KEY || env.ANTHROPIC_API_KEY || env.GOOGLE_API_KEY || env.NVIDIA_API_KEY);
+    if (!caducado && (responderImpl || modeloDisponible) && Date.now() - Date.parse(tema.ts || new Date(a.ts).toISOString()) >= ESPERA_RESPALDO_MS) {
+      const faltan = (tema.entregas || []).filter((e) => {
+        const bando = bandoDePersona(e.persona);
+        return (bando === "actuales" || bando === "leyendas") && !e.sin_respuesta && e.encargo_estado !== "cancelled" &&
+          !resp().some((r) => r.persona === e.persona);
+      }).slice(0, Math.max(0, 9 - generadas));
+      const hacer = [];
+      for (const e of faltan) {
+        const k = P + "respaldo:" + tema.id + ":" + e.persona;
+        const previo = await leer(env, k, { intentos: 0 });
+        if (previo.intentos >= 3) continue;
+        await guardar(env, k, { intentos: previo.intentos + 1 }, TTL);
+        hacer.push(e);
+      }
+      generadas += hacer.length;
+      if (hacer.length) {
+        const generar = responderImpl || (async (args) => {
+          const mod = await import("./consejo-ask-lib.mjs");
+          return mod.preguntarConsejero(env, args);
+        });
+        const nuevas = await Promise.all(hacer.map(async (e) => {
+          try {
+            const r = await generar({
+              rol: e.persona,
+              generacion: bandoDePersona(e.persona) === "leyendas" ? "leyendas" : "coetaneos",
+              mensaje: tema.texto,
+              max_tokens: 180,
+              autorizadoPersonal: false,
+            });
+            const texto = String((r && r.content) || "").trim();
+            if (!texto) return null;
+            return {
+              id: "tg-" + tema.id + "-" + e.persona + "-respaldo",
+              persona: e.persona, texto: texto.slice(0, 3500), responde_a: tema.id,
+              ts: new Date().toISOString(), encargo: Number(e.encargo) || null, via: "cloudflare-respaldo",
+            };
+          } catch { return null; }
+        }));
+        const validas = nuevas.filter(Boolean);
+        if (validas.length) {
+          const fresco = normalizarDoc(await leer(env, SALAS[a.sala], null));
+          for (const r of validas) {
+            if (!fresco.respuestas.some((x) => x.responde_a === tema.id && x.persona === r.persona)) fresco.respuestas.push(r);
+          }
+          if (fresco.respuestas.length > 500) fresco.respuestas = fresco.respuestas.slice(-500);
+          await kv(env).put(SALAS[a.sala], JSON.stringify(fresco));
+          docs[a.sala] = fresco;
+          doc = fresco;
+        }
+      }
+    }
+
+    doc = docs[a.sala];
     let fallo = false;
     for (const r of resp()) {
       if (enviado[r.persona]) continue; // una respuesta por consejero y mensaje, como en la sala
@@ -419,14 +550,37 @@ async function recoger(env, f) {
       }
       const enGrupoPrivado = !o.privado && !!consejeroDe(tema.destino);
       const cabecera = c.nombre + (enGrupoPrivado ? " (conversación con un solo consejero)" : "") + ":";
-      const out = await mensaje(env, f, destino, cabecera + "\n" + r.texto);
+      const contenido = String(r.texto || "") + (r.via === "cloudflare-respaldo" ? "\n\n(Respuesta automática de admira.live)" : "");
+      const propio = tokens[c.persona];
+      let out = null;
+      const principal = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim().split(":")[0];
+      let botUsado = principal;
+      if (propio && !caducado) {
+        const e = { ...env, ICQGRAM_TELEGRAM_BOT_TOKEN: propio };
+        out = await mensaje(e, f, destino, contenido + (enGrupoPrivado ? "\n\n(Conversación con un solo consejero)" : ""));
+        if (out.ok) botUsado = propio.split(":")[0];
+        else if (![400, 401, 403].includes(Number(out.code))) {
+          fallo = true;
+          continue;
+        } else out = null;
+      }
+      if (!out) {
+        const textoRespuesta = cabecera + "\n" + contenido;
+        // Sin bot propio, el bot principal envía el retrato del consejero junto a su respuesta.
+        out = await fotoRetrato(env, f, destino, c, textoRespuesta);
+        if (!out || (!out.ok && out.code === 400)) out = await mensaje(env, f, destino, textoRespuesta);
+      }
       if (!out.ok) { fallo = true; continue; }
       enviado[r.persona] = { id: r.id, ts: Date.now() };
       enviados++;
       await guardar(env, estadoKey, enviado, TTL);
       if (out.result && out.result.message_id) {
         const chat = destino.privado ? destino.user_id : destino.chat_id;
-        await guardar(env, P + "cita:" + chat + ":" + out.result.message_id, { persona: r.persona }, TTL);
+        const claveCita = P + "cita:" + chat + ":" + out.result.message_id;
+        // En privado, cada bot numera sus mensajes por separado: se reconoce por el remitente.
+        if (botUsado === principal) {
+          await guardar(env, claveCita, { persona: r.persona, bot: botUsado }, TTL);
+        }
       }
     }
     const actual = docs[a.sala].temas.find((t) => t.id === tema.id) || tema;
@@ -440,12 +594,12 @@ async function recoger(env, f) {
   return { enviados, pendientes: quedan.length };
 }
 
-export async function sincronizarTelegram(env, fetchImpl) {
+export async function sincronizarTelegram(env, fetchImpl, responderImpl = null) {
   if (!configurado(env)) return { ok: false, configurado: false };
   const f = fetchImpl || ((...a) => fetch(...a));
   return serie(env, async () => {
     await vaciarCola(env, f);
-    const r = await recoger(env, f);
+    const r = await recoger(env, f, responderImpl);
     return { ok: true, ...r };
   });
 }

@@ -18,18 +18,40 @@ function entorno() {
   const env = { RECORTE_KV: store, ICQGRAM_TELEGRAM_BOT_TOKEN: TOKEN, ICQGRAM_TELEGRAM_WEBHOOK_SECRET: SECRETO, ICQGRAM_TELEGRAM_USER_ID: String(CARLOS), ICQGRAM_TELEGRAM_CRON_SECRET: CRON, ADMIRA_TELEGRAM_PANEL_KEY: "k".repeat(30), CONSUMOS_LECTURAS_TOKEN: "m".repeat(40) };
   const estado = { env, m, enviados: [], encargos: new Map(), miembros: new Map(), fallarEnvio: false, update: 100, mid: 500, get writes() { return writes; } };
   estado.f = async (url, opts = {}) => {
-    const u = String(url), body = opts.body ? JSON.parse(opts.body) : null;
+    const u = String(url), body = opts.body ? (opts.body instanceof FormData ? null : JSON.parse(opts.body)) : null;
     const json = (d, status = 200) => new Response(JSON.stringify(d), { status });
     if (u.startsWith("https://api.telegram.org/bot" + TOKEN + "/")) {
       const metodo = u.split("/").pop();
       if (metodo === "getChatMemberCount") return json({ ok: true, result: estado.miembros.get(String(body.chat_id)) || 2 });
-      if (metodo === "getChatMember") return json({ ok: true, result: { status: "member" } });
+      if (metodo === "getChatMember") {
+        const presente = estado.presencia ? estado.presencia.get(String(body.chat_id) + ":" + String(body.user_id)) : undefined;
+        return json({ ok: true, result: { status: presente === false ? "left" : "member" } });
+      }
+      if (metodo === "sendPhoto") {
+        if (estado.fallarEnvio) return json({ ok: false, error_code: 500 }, 500);
+        const id = ++estado.mid;
+        const data = Object.fromEntries([...opts.body.entries()].filter(([k]) => k !== "photo"));
+        if (data.reply_parameters) data.reply_parameters = JSON.parse(data.reply_parameters);
+        estado.enviados.push({ ...data, text: data.caption, foto: opts.body.get("photo").type, message_id: id });
+        return json({ ok: true, result: { message_id: id } });
+      }
       if (metodo === "sendMessage") {
         if (estado.fallarEnvio && !/^(Enviado|Mensaje en cola)/.test(body.text)) return json({ ok: false, error_code: 500 }, 500);
         const id = ++estado.mid;
         estado.enviados.push({ ...body, message_id: id });
         return json({ ok: true, result: { message_id: id } });
       }
+    }
+    const extraBot = Object.entries(estado.bots || {}).find(([, token]) => u.startsWith("https://api.telegram.org/bot" + token + "/"));
+    if (extraBot) {
+      const metodo = u.split("/").pop();
+      if (estado.fallarPropio) return json({ ok: false, error_code: 403 }, 403);
+      if (metodo === "sendMessage") {
+        const id = ++estado.mid;
+        estado.enviados.push({ ...body, bot: extraBot[0], message_id: id });
+        return json({ ok: true, result: { message_id: id } });
+      }
+      throw new Error("Operación no permitida para bot de consejero: " + metodo);
     }
     if (u === "https://bot.yokup.com/api/bot-inbox" && opts.method === "POST") {
       const id = 1000 + estado.encargos.size;
@@ -209,4 +231,98 @@ test("respuesta directa de un consejero vuelve al grupo original", async () => {
   ive.status = "done"; ive.note = "Respuesta solo Win95";
   await e.sync();
   assert.equal(e.enviados.some((x) => x.text.includes("Respuesta solo Win95")), false);
+});
+
+import { sincronizarTelegram } from "./telegram-icqgram-lib.mjs";
+import * as carlosInfo from "./functions/api/council/carlos-silva-info.js";
+import { emitir, COOKIE } from "./functions/_puerta.js";
+import { esPublico } from "./functions/_puerta.js";
+import { esRutaSuperprotegida } from "./functions/_zona-superprotegida.js";
+
+const MIRA_TOKEN = "888881:token-falso-mira-solo-para-pruebas";
+const JOBS_TOKEN = "888882:token-falso-jobs-solo-para-pruebas";
+
+test("cada consejero responde con su bot y el grupo solo admite los bots registrados", async () => {
+  const e = entorno();
+  e.bots = { murati: MIRA_TOKEN, jobs: JOBS_TOKEN };
+  e.env.ICQGRAM_TELEGRAM_CONSEJEROS_TOKENS = JSON.stringify(e.bots);
+  await e.send("Mira: hola desde actual", { chat: ACT });
+  assert.equal(e.doc().temas.at(-1).destino, "murati");
+  e.miembros.set(String(ACT.id), 3);
+  const enc = [...e.encargos.values()].find((x) => x.target_persona === "Murati");
+  enc.status = "done"; enc.note = "Aquí estoy con mi cara";
+  await e.sync();
+  const out = e.enviados.find((x) => x.text.includes("Aquí estoy con mi cara"));
+  assert.equal(out.bot, "murati");
+  assert.equal(String(out.chat_id), String(ACT.id));
+  assert.ok(out.reply_parameters.message_id);
+
+  e.libera();
+  await e.send("Gracias", { chat: ACT, extra: { reply_to_message: { message_id: out.message_id, from: { id: 888881, is_bot: true } } } });
+  assert.equal(e.doc().temas.at(-1).destino, "murati");
+
+  // Una persona ajena sigue cerrando el grupo.
+  e.libera();
+  e.miembros.set(String(ACT.id), 4);
+  const n = e.encargos.size;
+  await e.send("No enviar", { chat: ACT });
+  assert.equal(e.encargos.size, n);
+
+  // Jobs no pertenece al grupo Actuales: su espacio no permite admitir otro miembro.
+  // Si el bot propio no puede escribir en privado, responde el principal con el retrato.
+  e.libera();
+  e.fallarPropio = true;
+  await e.send("/a Jobs hola en privado");
+  const j = [...e.encargos.values()].find((x) => x.target_persona === "Jobs");
+  j.status = "done"; j.note = "Hola Carlos";
+  e.miembros.set(String(ACT.id), 3);
+  await e.sync();
+  const f = e.enviados.find((x) => x.text.includes("Hola Carlos"));
+  assert.ok(f);
+  assert.equal(f.bot, undefined);
+  assert.equal(f.foto, "image/jpeg");
+  assert.match(f.text, /^Steve Jobs:/);
+});
+
+test("si el consejero no recoge el encargo, responde el motor del Consejo una sola vez", async () => {
+  const e = entorno();
+  await e.send("/a Jobs primera prueba");
+  let llamadas = 0;
+  const responder = async (args) => {
+    llamadas++;
+    assert.equal(args.rol, "jobs");
+    assert.equal(args.generacion, "leyendas");
+    assert.equal(args.autorizadoPersonal, false);
+    return { content: "Simplifica el producto." };
+  };
+  await sincronizarTelegram(e.env, e.f, responder);
+  assert.equal(llamadas, 0);
+  const d = e.doc();
+  d.temas[0].ts = new Date(Date.now() - 120000).toISOString();
+  e.m.set("icqgram:sala:v1", JSON.stringify(d));
+  await sincronizarTelegram(e.env, e.f, responder);
+  await sincronizarTelegram(e.env, e.f, responder);
+  assert.equal(llamadas, 1);
+  assert.equal(e.doc().respuestas.length, 1);
+  assert.equal(e.doc().respuestas[0].via, "cloudflare-respaldo");
+  assert.equal(e.enviados.filter((x) => x.text.includes("Simplifica el producto.")).length, 1);
+});
+
+test("el retrato de Carlos solo se sirve a una sesión autorizada", async () => {
+  const env = { PUERTA_FIRMA: "p".repeat(64) };
+  const url = "https://www.admira.live/api/council/carlos-silva-info?avatar=1";
+  const sin = await carlosInfo.onRequestGet({ request: new Request(url, { headers: { Origin: "https://www.admira.live" } }), env });
+  assert.equal(sin.status, 401);
+  assert.match(sin.headers.get("cache-control"), /no-store/);
+  for (const [tipo, esperado] of [["persona", 200], ["kiosco", 403], ["invitado", 403], ["dispositivo", 403]]) {
+    const cookie = await emitir(env.PUERTA_FIRMA, tipo, "prueba");
+    const r = await carlosInfo.onRequestGet({ request: new Request(url, { headers: { Cookie: COOKIE + "=" + cookie.valor } }), env });
+    assert.equal(r.status, esperado, tipo);
+    if (esperado === 200) {
+      assert.equal(r.headers.get("content-type"), "image/webp");
+      assert.match(r.headers.get("cache-control"), /no-store/);
+    }
+  }
+  assert.equal(esPublico("/assets/cabecera/carlos-silva-sentado.webp"), false);
+  assert.equal(esRutaSuperprotegida("/assets/cabecera/carlos-silva-sentado.webp"), true);
 });

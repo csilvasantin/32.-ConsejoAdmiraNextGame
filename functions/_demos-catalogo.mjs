@@ -184,6 +184,14 @@ export const CATALOGO_DEMOS = {
       "creada": "2026-12-30T11:00:09.000Z",
       "commit": "18ca3a81",
       "fuente": "primer commit de windows95/demo-ojo-pantalla.html"
+    },
+    {
+      "id": "audiencia-callao",
+      "titulo": "Audiencia DOOH · Callao",
+      "url": "/windows95/demo-audiencia-callao.html",
+      "creada": "2026-12-30T12:45:38.000Z",
+      "commit": "db48d512",
+      "fuente": "primer commit de windows95/demo-audiencia-callao.html"
     }
   ],
   "archivos": {
@@ -216,6 +224,12 @@ export const CATALOGO_DEMOS = {
       "commit": "65d43b0f",
       "fuente": "primer commit de windows95/demo-zapatillas.html",
       "titulo": "Demo PlayerSegmentado"
+    },
+    "/windows95/demo-audiencia-callao.html": {
+      "creada": "2026-12-30T12:45:38.000Z",
+      "commit": "db48d512",
+      "fuente": "primer commit de windows95/demo-audiencia-callao.html",
+      "titulo": "Audiencia DOOH · Callao"
     }
   }
 };

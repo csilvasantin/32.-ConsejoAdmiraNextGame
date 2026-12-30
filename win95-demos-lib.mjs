@@ -227,6 +227,12 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({
+    id: 'audiencia-callao',
+    label: 'Audiencia DOOH · Callao',
+    url: '/windows95/demo-audiencia-callao.html',
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /**

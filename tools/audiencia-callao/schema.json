@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "origen",
+    "fecha",
+    "zona",
+    "caras"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "origen": {
+      "enum": [
+        "simulado",
+        "inspide"
+      ]
+    },
+    "fecha": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^20[0-9]{2}-[0-9]{2}-[0-9]{2}$"
+    },
+    "zona": {
+      "const": "Europe/Madrid"
+    },
+    "caras": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "soporte",
+          "cara",
+          "impactos",
+          "alcance",
+          "perfil"
+        ],
+        "properties": {
+          "soporte": {
+            "enum": [
+              "PALACIO",
+              "FNAC"
+            ]
+          },
+          "cara": {
+            "enum": [
+              "PALACIO-01",
+              "FNAC-01"
+            ]
+          },
+          "impactos": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "alcance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "perfil": {
+            "type": "array",
+            "minItems": 23,
+            "maxItems": 25,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            },
+            "description": "Impactos por hora consecutiva desde medianoche local, en orden temporal."
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "soporte": {
+                "const": "PALACIO"
+              },
+              "cara": {
+                "const": "PALACIO-01"
+              }
+            }
+          },
+          {
+            "properties": {
+              "soporte": {
+                "const": "FNAC"
+              },
+              "cara": {
+                "const": "FNAC-01"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Ojo de pantalla · Idea #3298 de Steve Wozniak · Callao</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121822; --panel2:#171f2c; --borde:#263245;
+    --txt:#e8eef7; --muted:#8fa1b8; --verde:#22c55e; --amarillo:#f59e0b; --rojo:#ef4444; --gris:#64748b;
+    --acento:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{display:flex;flex-direction:column;min-height:100%;padding:12px 14px;gap:12px;max-width:1600px;margin:0 auto}
+  .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:10px 14px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .eye-ico{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;display:grid;place-items:center;flex:none}
+  .title{font-size:16px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .badge-woz{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.35)}
+  .sub{font-size:12px;color:var(--muted)}
+  .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#1e293b;border:1px solid #334155;color:#cbd5e1}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--gris)}
+  .pill.on{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#86efac}
+  .pill.on .dot{background:var(--verde);box-shadow:0 0 8px var(--verde)}
+  .pill.off{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:#fca5a5}
+  .pill.off .dot{background:var(--rojo)}
+  button{appearance:none;background:var(--panel2);color:var(--txt);border:1px solid var(--borde);border-radius:7px;padding:6px 11px;font:600 12px/1.2 inherit;cursor:pointer;transition:.15s}
+  button:hover{background:#1f2a3b;border-color:#3b4d68}
+  button.pri{background:#0284c7;border-color:#0ea5e9;color:#fff}
+  button.pri:hover{background:#0369a1}
+  button.cerrar{background:#2b1518;border-color:#5c262d;color:#fda4af}
+  button.cerrar:hover{background:#3f1b20}
+
+  .main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:12px;align-items:start}
+  @media(max-width:980px){.main{grid-template-columns:1fr}}
+
+  .card{background:var(--panel);border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+  .card-h{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--borde);background:rgba(255,255,255,.02)}
+  .card-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:7px}
+  .card-h .meta{font-size:11px;color:var(--muted)}
+
+  .cam-stage{position:relative;width:100%;aspect-ratio:16/9;background:#05070a;overflow:hidden}
+  .cam-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .cam-stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
+  .cam-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;padding:16px;text-align:center}
+  .cam-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--borde);background:#0f141d}
+
+  .screens-col{display:flex;flex-direction:column;gap:12px}
+  .scr-body{display:grid;grid-template-columns:124px minmax(0,1fr);gap:12px;padding:11px 12px;align-items:start}
+  @media(max-width:520px){.scr-body{grid-template-columns:96px minmax(0,1fr)}}
+  .crop-box{position:relative;width:100%;aspect-ratio:9/16;background:#05070a;border-radius:7px;overflow:hidden;border:2px solid var(--borde)}
+  .crop-box.verde{border-color:var(--verde)}
+  .crop-box.amarillo{border-color:var(--amarillo)}
+  .crop-box.rojo{border-color:var(--rojo)}
+  .crop-box img{width:100%;height:100%;object-fit:cover;display:block}
+  .crop-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:11px;text-align:center;padding:6px}
+
+  .sem-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .sem-badge.verde{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.45)}
+  .sem-badge.amarillo{background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+  .sem-badge.rojo{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.5)}
+  .sem-badge.gris{background:rgba(100,116,139,.18);color:#cbd5e1;border:1px solid rgba(100,116,139,.4)}
+  .sem-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+  .scr-motivo{margin:7px 0 9px;font-size:12px;color:#dbe4f0}
+  .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .m-box{background:var(--panel2);border:1px solid var(--borde);border-radius:6px;padding:5px 8px}
+  .m-k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .m-v{font-size:13px;font-weight:700;margin-top:1px}
+  .card.destacada{box-shadow:0 0 0 2px var(--acento)}
+
+  .bottom{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+  @media(max-width:980px){.bottom{grid-template-columns:1fr}}
+
+  .tl-wrap{padding:11px 12px;display:flex;flex-direction:column;gap:10px}
+  .tl-row{display:flex;flex-direction:column;gap:4px}
+  .tl-head{display:flex;justify-content:space-between;font-size:12px}
+  .tl-bar{display:flex;height:20px;border-radius:5px;overflow:hidden;background:#0a0e14;border:1px solid var(--borde);gap:1px}
+  .tl-seg{flex:1;min-width:2px;cursor:default;transition:opacity .15s}
+  .tl-seg:hover{opacity:.75}
+  .tl-seg.verde{background:var(--verde)}
+  .tl-seg.amarillo{background:var(--amarillo)}
+  .tl-seg.rojo{background:var(--rojo)}
+  .tl-seg.gris{background:#334155}
+  .tl-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--muted)}
+
+  .alerts-list{padding:8px 12px 12px;display:flex;flex-direction:column;gap:6px;max-height:210px;overflow:auto}
+  .alerta{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel2);border:1px solid var(--borde);border-left:3px solid var(--gris);border-radius:6px;padding:7px 9px;font-size:12px}
+  .alerta.rojo{border-left-color:var(--rojo)}
+  .alerta.amarillo{border-left-color:var(--amarillo)}
+  .alerta.verde{border-left-color:var(--verde)}
+  .alerta-t{font-size:11px;color:var(--muted);white-space:nowrap}
+  .vacio{padding:14px 4px;color:var(--muted);font-size:12px;text-align:center}
+
+  .cal-panel{display:none;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;padding:12px}
+  .cal-panel.open{display:block}
+  .cal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+  @media(max-width:760px){.cal-grid{grid-template-columns:1fr}}
+  .cal-pts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+  .cal-pt{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+  .cal-pt input{width:70px;background:#0b0f14;color:var(--txt);border:1px solid var(--borde);border-radius:4px;padding:3px 5px;font:12px monospace}
+  .cal-actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .cal-msg{font-size:12px;color:#7dd3fc}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="eye-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+          <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="12" cy="12" r="3.4" fill="#22c55e"/>
+          <circle cx="12" cy="12" r="1.3" fill="#0b0f14"/>
+        </svg>
+      </div>
+      <div>
+        <div class="title">
+          <span>Ojo de pantalla · Callao</span>
+          <span class="badge-woz">Idea #3298 · Steve Wozniak</span>
+        </div>
+        <div class="sub">Cámara AdmiraNeXT01 · Control visual automático de Palacio de la Prensa (05V) y FNAC (01V)</div>
+      </div>
+    </div>
+    <div class="controls">
+      <span id="livePill" class="pill"><span class="dot"></span><span id="liveTxt">Conectando…</span></span>
+      <button id="btnRefresh" type="button">Actualizar</button>
+      <button id="btnPause" type="button">Pausar</button>
+      <button id="btnCal" type="button">Calibrar</button>
+      <button id="btnClose" class="cerrar" type="button">Cerrar</button>
+    </div>
+  </header>
+
+  <section id="calPanel" class="cal-panel" aria-label="Calibración de regiones">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <strong>Calibración de cuadriláteros (coordenadas normalizadas 0–1 · TL, TR, BR, BL)</strong>
+      <span class="sub">Al guardar, AdmiraNeXT01 aplica las nuevas regiones en la siguiente captura (~20 s).</span>
+    </div>
+    <div class="cal-grid">
+      <div>
+        <strong>Palacio de la Prensa (05V · Izquierda)</strong>
+        <div class="cal-pts" id="calPalacio"></div>
+      </div>
+      <div>
+        <strong>FNAC (01V · Derecha)</strong>
+        <div class="cal-pts" id="calFnac"></div>
+      </div>
+    </div>
+    <div class="cal-actions">
+      <button id="btnCalSave" class="pri" type="button">Guardar calibración</button>
+      <button id="btnCalReset" type="button">Restaurar calibración inicial</button>
+      <span id="calMsg" class="cal-msg"></span>
+    </div>
+  </section>
+
+  <main class="main">
+    <section class="card">
+      <div class="card-h">
+        <h2>Vista en vivo · Cámara AdmiraNeXT01</h2>
+        <span id="camMeta" class="meta">Esperando fotograma…</span>
+      </div>
+      <div class="cam-stage">
+        <img id="imgOverview" alt="Vista general de la cámara de AdmiraNeXT01 apuntando a Palacio de la Prensa y FNAC" hidden>
+        <div id="overviewEmpty" class="cam-empty">Esperando la primera captura de AdmiraNeXT01…</div>
+        <svg id="svgOverlay" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-label="Regiones detectadas de pantallas"></svg>
+      </div>
+      <div class="cam-foot">
+        <span>Privacidad activa: entorno difuminado · sin vídeo guardado · solo recortes de pantalla e historial 24 h</span>
+        <span id="camHora">—</span>
+      </div>
+    </section>
+
+    <div class="screens-col">
+      <article class="card" id="card-palacio">
+        <div class="card-h">
+          <h2>Palacio de la Prensa <span class="meta">· Vertical 05 (admiranext05-b)</span></h2>
+          <span id="badge-palacio" class="sem-badge gris"><span class="sem-dot"></span><span>Sin señal</span></span>
+        </div>
+        <div class="scr-body">
+          <div id="cropBox-palacio" class="crop-box">
+            <img id="img-palacio" alt="Recorte en vivo de Palacio de la Prensa" hidden>
+            <div id="empty-palacio" class="crop-empty">Sin recorte</div>
+          </div>
+          <div>
+            <div id="motivo-palacio" class="scr-motivo">Esperando lectura de la cámara…</div>
+            <div class="metrics">
+              <div class="m-box"><div class="m-k">Brillo</div><div id="m-palacio-brillo" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">Contraste</div><div id="m-palacio-contraste" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">% Negro</div><div id="m-palacio-negro" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">Diff cuadro</div><div id="m-palacio-diff" class="m-v">—</div></div>
+              <div class="m-box" style="grid-column:span 2"><div class="m-k">Tiempo congelada</div><div id="m-palacio-cong" class="m-v">—</div></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" id="card-fnac">
+        <div class="card-h">
+          <h2>FNAC <span class="meta">· Vertical 01 (admiranext01-b)</span></h2>
+          <span id="badge-fnac" class="sem-badge gris"><span class="sem-dot"></span><span>Sin señal</span></span>
+        </div>
+        <div class="scr-body">
+          <div id="cropBox-fnac" class="crop-box">
+            <img id="img-fnac" alt="Recorte en vivo de FNAC" hidden>
+            <div id="empty-fnac" class="crop-empty">Sin recorte</div>
+          </div>
+          <div>
+            <div id="motivo-fnac" class="scr-motivo">Esperando lectura de la cámara…</div>
+            <div class="metrics">
+              <div class="m-box"><div class="m-k">Brillo</div><div id="m-fnac-brillo" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">Contraste</div><div id="m-fnac-contraste" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">% Negro</div><div id="m-fnac-negro" class="m-v">—</div></div>
+              <div class="m-box"><div class="m-k">Diff cuadro</div><div id="m-fnac-diff" class="m-v">—</div></div>
+              <div class="m-box" style="grid-column:span 2"><div class="m-k">Tiempo congelada</div><div id="m-fnac-cong" class="m-v">—</div></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <section class="bottom">
+    <div class="card">
+      <div class="card-h">
+        <h2>Línea temporal · últimas 24 horas</h2>
+        <span id="tlMeta" class="meta">0 muestras</span>
+      </div>
+      <div class="tl-wrap">
+        <div class="tl-row">
+          <div class="tl-head"><strong>Palacio de la Prensa (05V)</strong><span id="tlPctPalacio" class="meta">—</span></div>
+          <div id="tlBarPalacio" class="tl-bar"></div>
+        </div>
+        <div class="tl-row">
+          <div class="tl-head"><strong>FNAC (01V)</strong><span id="tlPctFnac" class="meta">—</span></div>
+          <div id="tlBarFnac" class="tl-bar"></div>
+        </div>
+        <div class="tl-axis"><span id="tlStart">—</span><span id="tlEnd">Ahora (Europe/Madrid)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>Últimas alertas</h2>
+        <span id="alMeta" class="meta">Transiciones de estado</span>
+      </div>
+      <div id="alertsList" class="alerts-list">
+        <div class="vacio">Sin incidencias registradas.</div>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module" src="/windows95/demo-ojo-pantalla.js"></script>
+</body>
+</html>

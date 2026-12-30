@@ -28,6 +28,7 @@ html.booting #crt-ui{display:none!important}
 #boot-frame .n95{font:italic 900 96px/.8 "Arial Black",Arial,sans-serif;color:#fff;letter-spacing:-2px}
 #boot-frame .bar{position:absolute;left:0;bottom:0;width:100%;height:8px;background:linear-gradient(90deg,#000 0,#ff6a00 20%,#ffd000 35%,#00c8ff 55%,#7a3cff 75%,#000 100%);background-size:100% 8px;animation:bootBar 1.4s linear infinite}
 @keyframes bootBar{from{background-position:0 0}to{background-position:100% 0}}
+#demopalaciocartelawin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#141414}
 #democonsejowin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#0e0b08}
 #demoojopantallawin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#0b0f14}
 #demoojopantallawin>.body>#demoojopantallaframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;margin:0;padding:0;background:#0b0f14}
@@ -9137,6 +9138,7 @@ function descargasDe(tag){
 }
 function openMediaFile(d){
   if(!d) return;
+  if(d.action==='demo-palacio-cartela'){ openDemoPalacioCartela(); return; }
   var rec={id:d.stockId||d.id,url:d.url,tag:d.tag,tipo:d.tipo,titulo:d.name,artista:d.artist,duracion:d.duration,size:d.size};
   if(napEsVideo(d)||String(d.tag||'').replace(/^#/,'').toLowerCase()==='admiramediaplayer') mpPlayDownload(rec);
   else {
@@ -17242,6 +17244,13 @@ function pararDemoConsejo(){
   var f=el.querySelector('iframe');
   if(f){ try{ f.contentWindow && f.contentWindow.DemoConsejo && f.contentWindow.DemoConsejo.parar(); }catch(e){} f.remove(); }
 }
+function openDemoPalacioCartela(){
+  var el=enVentana('demopalaciocartelawin','Palacio de la Prensa · Cartela / Brand card','demoAdmira',0,0,DESK_W-8,DESK_H-8,
+    '<iframe title="Palacio de la Prensa" src="/windows95/demo-palacio-cartela.html" style="border:0;width:100%;height:100%;display:block;background:#141414"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function')winRestore(el);
+  if(typeof winMaximize==='function'&&!el.classList.contains('max'))winMaximize(el);
+  return el;
+}
 function openDemoPongCallao(){
   var el=enVentana('demopongcallaowin','Pong Callao','demoAdmira',0,0,DESK_W-8,DESK_H-8,
     '<iframe id="demopongcallaoframe" title="Pong Callao" src="/windows95/demo-pong-callao.html" allow="autoplay; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#008080"></iframe>');
@@ -23680,7 +23689,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='entreno') openEntrenoConsejero(new URLSearchParams(location.search).get('consejero')); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='ideas') abrirNuevasIdeas(); else if(a==='demo-consejo') openDemoConsejo(); else if(a==='demo-pong-callao'||a==='pong-callao') openDemoPongCallao(); else if(a==='demo-ojo-pantalla'||a==='ojo-pantalla') openDemoOjoPantalla(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='demo-palacio-cartela'){openDemoPalacioCartela();return;} if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='entreno') openEntrenoConsejero(new URLSearchParams(location.search).get('consejero')); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='ideas') abrirNuevasIdeas(); else if(a==='demo-consejo') openDemoConsejo(); else if(a==='demo-pong-callao'||a==='pong-callao') openDemoPongCallao(); else if(a==='demo-ojo-pantalla'||a==='ojo-pantalla') openDemoOjoPantalla(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}
@@ -24165,7 +24174,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261227-cunao';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261230-palacio8620';
   import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-2';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';

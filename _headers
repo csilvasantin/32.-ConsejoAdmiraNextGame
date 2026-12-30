@@ -268,3 +268,7 @@
 /windows95/demo-ojo-pantalla
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow, noarchive
+
+/windows95/demo-palacio-cartela.html
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow

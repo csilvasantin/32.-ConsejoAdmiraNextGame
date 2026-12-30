@@ -7,7 +7,7 @@
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
 import { CATALOGO_DEMOS } from '../../_demos-catalogo.mjs';
-import { ideasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
+import { ideasParaDiario, todasIdeasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
 import { fechaValida } from '../../../win95-calendario-lib.mjs';
 import { ideasDelDia } from "../../../demo-consejo-lib.mjs";
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
@@ -84,6 +84,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   // Diario del día: filtros «Ideas» y «Demos» (Carlos, 30-dic-2026 13:09).
   const filtroDiario = url.searchParams.get('filtro');
   if (filtroDiario === 'ideas') {
+    if (url.searchParams.get('dia') === 'todas') return resp({ ok: true, dia: 'todas', ideas: todasIdeasParaDiario(ideas, desarrollo) });
     const dia = fechaValida(url.searchParams.get('dia'));
     if (!dia) return resp({ ok: false, error: 'dia debe ser AAAA-MM-DD' }, 400);
     return resp({ ok: true, dia, ideas: ideasParaDiario(ideas, desarrollo, dia) });

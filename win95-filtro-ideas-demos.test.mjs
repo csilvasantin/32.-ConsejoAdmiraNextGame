@@ -41,14 +41,14 @@ test('ordena por tipo y escapa el contenido', () => {
   const rows = [{ pieza: 10, titulo: '<b>', creada: '' }, { pieza: 9, titulo: 'a', creada: '2026-12-30T10:00:00Z' }, { pieza: 11, titulo: 'c', creada: '2026-12-29T10:00:00Z' }];
   assert.deepEqual(ordenarCreaciones(rows, 'ideas', { col: 'pieza', dir: 1 }).map(r => r.pieza), [9, 10, 11]);
   assert.deepEqual(ordenarCreaciones(rows, 'ideas', { col: 'creada', dir: -1 }).map(r => r.pieza), [9, 11, 10]);
-  const html = creacionesHtml('ideas', { ok: true, ideas: rows }, null, Date.parse('2026-12-30T12:00:00Z'), '2026-12-30');
+  const html = creacionesHtml('ideas', { ok: true, ideas: rows }, null, Date.parse('2026-12-30T12:00:00Z'), '2026-12-30', true);
   assert.ok(html.includes('&lt;b&gt;'));
   const d = { ok: true, entradas: [] };
   assert.equal(filtrarDiario(d, 'ambos'), d);
 });
 
 test('los nuevos filtros requieren sesión', async () => {
-  for (const q of ['filtro=ideas&dia=2026-12-30', 'filtro=demos']) {
+  for (const q of ['filtro=ideas&dia=2026-12-30', 'filtro=ideas&dia=todas', 'filtro=demos']) {
     const r = await onRequestGet({ request: new Request('https://www.admira.live/api/consejo/ideas-consejeros?' + q), env: {}, fetchImpl: async () => new Response('{}', { status: 401 }) });
     assert.equal(r.status, 401);
   }

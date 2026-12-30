@@ -5,7 +5,7 @@
  *  Elegir solo marca: no lanza agentes ni encargos. Se puede deshacer.
  */
 import { resumirDiario, contarProyectos } from "./win95-calendario-diario-lib.mjs";
-import { instanteCreacion, textoCreacion } from "./win95-creacion-tiempo.mjs";
+import { instanteCreacion, textoCreacion, partesMadrid } from "./win95-creacion-tiempo.mjs";
 
 import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte, semanaIso, rangoResumen, sumarDias, mesVecino as mesVecinoLib, MESES_CORTOS } from "./win95-calendario-lib.mjs";
 
@@ -262,6 +262,10 @@ export const CSS = [
   "#calw .cal-cr-est.e-demo{color:#006000;font-weight:bold}",
   "#calw .cal-cr-est.e-en-desarrollo{color:#804000}",
   "#calw .cal-cr-nada{color:#777}",
+  "#calw .cal-cr-titulo{display:flex;align-items:center;gap:6px;min-width:0;margin-right:auto}",
+  "#calw .cal-cr-todas{font:bold 11px Tahoma,Arial,sans-serif;color:#000;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:0 7px;line-height:16px;cursor:pointer}",
+  "#calw .cal-cr-todas[aria-pressed=true]{background:#ffff80;color:#000080;border-color:#404040 #fff #fff #404040;box-shadow:inset 1px 1px #808080;padding:0 7px 0 7px}",
+  "#calw .cal-cr-todas:focus-visible{outline:1px dotted #000;outline-offset:-1px}",
 ].join("\n");
 
 /* ---------- HTML puro (se prueba en Node) ---------- */
@@ -729,22 +733,34 @@ export function ordenarCreaciones(filas, modo, orden = null) {
   }).map((x) => x.f);
 }
 
-export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), dia = "") {
+export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), dia = "", todas = false) {
   if (!datos) return '<p class="cal-mis-v">' + esc(modo === "demos" ? tx("Abriendo las demos…", "Opening demos…") : tx("Abriendo las ideas…", "Opening ideas…")) + "</p>";
   if (!datos.ok) return '<p class="cal-mis-v">' + esc(tx("No se pudo abrir la lista: ", "Could not open the list: ") + (datos.error || "error")) + ' <button type="button" data-cal-cr-reintentar>' + esc(tx("Reintentar", "Retry")) + "</button></p>";
-  const filas = ordenarCreaciones(modo === "demos" ? datos.demos : datos.ideas, modo, orden);
+  let base = (modo === "demos" ? datos.demos : datos.ideas) || [];
+  if (!todas && dia) {
+    base = base.filter((f) => {
+      if (modo === "ideas" && f.dia) return f.dia === dia;
+      const t = instanteCreacion(f.creada);
+      return t != null && partesMadrid(t).fecha === dia;
+    });
+  }
+  const filas = ordenarCreaciones(base, modo, orden);
+  const sinFecha = modo === "demos" && !todas && dia ? (datos.demos || []).filter((f) => instanteCreacion(f.creada) == null).length : 0;
+  const avisoFecha = sinFecha ? '<p class="cal-cr-resumen">' + esc(sinFecha + tx(sinFecha === 1 ? " demo sin fecha de creación; está en Todas." : " demos sin fecha de creación; están en Todas.", sinFecha === 1 ? " demo without a creation date; see All." : " demos without a creation date; see All.")) + "</p>" : "";
   const o = orden || { col: "creada", dir: modo === "demos" ? -1 : 1 };
   const cols = modo === "demos"
-    ? [["creada", tx("Creada", "Created")], ["titulo", "Demo"], ["idea", tx("Idea", "Idea")]]
+    ? [["creada", tx("Creada", "Created")], ["titulo", "Demo"], ["consejero", tx("Consejero", "Councillor")], ["idea", tx("Idea", "Idea")]]
     : [["creada", tx("Creada", "Created")], ["pieza", "#"], ["consejero", tx("Consejero", "Councillor")], ["titulo", tx("Idea", "Idea")], ["estado", tx("Estado", "Status")]];
-  let h = '<div class="cal-cr" data-cal-cr="' + modo + '"><p class="cal-cr-resumen">' + esc(
+  let h = '<div class="cal-cr" data-cal-cr="' + modo + '" data-cal-cr-alcance="' + (todas ? "todas" : "dia") + '"><p class="cal-cr-resumen">' + esc(
     modo === "demos"
-      ? filas.length + tx(" demos de Win95 · Inicio › Documentos › Demos · hora de Madrid", " Win95 demos · Start › Documents › Demos · Madrid time")
-      : filas.length + tx(filas.length === 1 ? " idea del " : " ideas del ", filas.length === 1 ? " idea for " : " ideas for ") + (dia ? fechaLarga(dia) : "") + tx(" · hora de creación (Madrid)", " · creation time (Madrid)")
+      ? filas.length + tx(filas.length === 1 ? " demo de Win95" : " demos de Win95", filas.length === 1 ? " Win95 demo" : " Win95 demos") + (todas ? tx(" · todos los días", " · all days") : dia ? " · " + fechaLarga(dia) : "") + tx(" · Inicio › Documentos › Demos · hora de Madrid", " · Start › Documents › Demos · Madrid time")
+      : filas.length + tx(filas.length === 1 ? " idea" : " ideas", filas.length === 1 ? " idea" : " ideas") + (todas ? tx(" · todos los días", " · all days") : dia ? tx(" del ", " for ") + fechaLarga(dia) : "") + tx(" · hora de creación (Madrid)", " · creation time (Madrid)")
   ) + "</p>";
-  if (!filas.length) return h + '<p class="cal-mis-v">' + esc(modo === "demos" ? tx("No hay demos.", "No demos.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day.")) + "</p></div>";
+  if (!filas.length) return h + '<p class="cal-mis-v">' + esc(todas
+    ? (modo === "demos" ? tx("No hay demos.", "No demos.") : tx("No hay ideas del Consejo.", "No council ideas."))
+    : (modo === "demos" ? tx("No hay demos creadas ese día.", "No demos created that day.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day."))) + "</p>" + avisoFecha + "</div>";
   h += '<table class="cal-cr-tabla"><colgroup>' + (modo === "demos"
-    ? '<col style="width:27%"><col style="width:37%"><col style="width:36%">'
+    ? '<col style="width:21%"><col style="width:31%"><col style="width:20%"><col style="width:28%">'
     : '<col style="width:17%"><col style="width:12%"><col style="width:17%"><col style="width:33%"><col style="width:21%">') + '</colgroup><thead><tr>' +
     cols.map(([k, t]) => {
       const activo = o.col === k;
@@ -752,7 +768,12 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
         esc(t) + (activo ? (o.dir === -1 ? " ▼" : " ▲") : "") + "</th>";
     }).join("") + "</tr></thead><tbody>";
   const hora = (f) => {
-    const t = textoCreacion(f.creada, ahora, "");
+    let t = textoCreacion(f.creada, ahora, todas ? "" : dia);
+    if (todas && t) {
+      const pm = partesMadrid(instanteCreacion(f.creada));
+      const [y, m, d] = pm.fecha.split("-");
+      t = d + "-" + tx(MESES_CORTOS[+m - 1], ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]) + (y !== partesMadrid(ahora).fecha.slice(0, 4) ? "-" + y : "") + " " + pm.hora;
+    }
     if (!t) return '<td class="cal-cr-hora">' + esc(tx("sin dato", "no data")) + "</td>";
     const [a, b] = t.includes(" ") ? t.split(" ") : ["", t];
     const fuente = f.fuenteHora ? (f.fuenteHora === "hora" ? tx("Fecha de creación guardada en la idea", "Creation time stored on the idea") : f.fuenteHora) : (f.fuente || "");
@@ -767,12 +788,15 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
         (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
     } else {
       h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
-        "<td><b>" + esc(f.titulo || "") + "</b></td><td>" + ((f.ideas || []).length
+        "<td><b>" + esc(f.titulo || "") + "</b></td>" + (f.consejero
+          ? '<td class="cal-cr-consejero" title="' + esc(f.consejero + (f.fuenteConsejero ? " · " + f.fuenteConsejero : "")) + '">' + esc(f.consejero) + "</td>"
+          : '<td class="cal-cr-consejero"><span class="cal-cr-nada">' + esc(tx("sin dato", "no data")) + "</span></td>") +
+        "<td>" + ((f.ideas || []).length
           ? f.ideas.map((i) => '<span class="cal-cr-enlace">' + "#" + Number(i.pieza) + (i.corto ? " · " + esc(i.corto) : "") + "<small>" + esc(i.titulo || "") + "</small></span>").join("")
           : '<span class="cal-cr-nada">' + esc(tx("sin idea enlazada", "no linked idea")) + "</span>") + "</td></tr>";
     }
   }
-  return h + "</tbody></table></div>";
+  return h + "</tbody></table>" + avisoFecha + "</div>";
 }
 
 /** Sección «Misiones del día» de la columna izquierda (Carlos pt1587u). */
@@ -1011,10 +1035,11 @@ export function crearCalendario(env) {
   const crPendientes = new Map();
   let crSeq = 0;
   let crAncho = null;
-  const crClave = (modo, dia) => modo === "demos" ? "demos" : "ideas:" + dia;
+  const crClave = (modo, dia) => modo === "demos" ? "demos" : "ideas:" + (st.crTodas ? "todas" : dia);
 
   function cargarCreaciones(forzar = false) {
-    const modo = st.filtro, dia = st.sel;
+    const modo = st.filtro, dia = st.crTodas && modo === "ideas" ? "todas" : st.sel;
+    if (!st.sel) return;
     if (!w || !dia || !esFiltroCreaciones(modo)) return;
     const k = crClave(modo, dia);
     if (crPendientes.has(k) && !forzar) return;
@@ -1069,8 +1094,8 @@ export function crearCalendario(env) {
     cargarCreaciones(false);
     const modo = st.filtro;
     const orden = (st.crOrden && st.crOrden[modo]) || null;
-    const html = creacionesHtml(modo, datosCreaciones(), orden, ahora(), st.sel);
-    const clave = crClave(modo, st.sel);
+    const html = creacionesHtml(modo, datosCreaciones(), orden, ahora(), st.sel, !!st.crTodas);
+    const clave = crClave(modo, st.sel) + (st.crTodas ? ":todas" : ":" + st.sel);
     if (l.getAttribute("data-cal-cr-clave") !== clave || l._crHtml !== html || !l.querySelector(".cal-cr, .cal-mis-v")) {
       const mismo = l.getAttribute("data-cal-cr-clave") === clave;
       const activo = doc.activeElement;
@@ -1118,7 +1143,8 @@ export function crearCalendario(env) {
     const hayDiario = st.sel && st.diario && st.diario.ok && st.diario.fecha === st.sel;
     const msParte = st.parte ? misionesDelParte(st.parte) : [];
     // Hay diario: la visión general por horas va a la izquierda (pt1593u). Sin diario, las misiones del parte como antes.
-    st.izq = hayDiario ? "diario" : "parte";
+    // Ideas y Demos no dependen de que ese día tenga diario guardado.
+    st.izq = hayDiario || (st.sel && esFiltroCreaciones(st.filtro)) ? "diario" : "parte";
     const guardadoIzq = l.scrollTop;
     if (st.izq === "diario" && esFiltroCreaciones(st.filtro)) {
       pintarCreaciones(l);
@@ -1131,6 +1157,10 @@ export function crearCalendario(env) {
       l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel, consumoDe(st.sel)) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
     } else l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     l.scrollTop = guardadoIzq;
+    if (st.izq === "diario" && esFiltroCreaciones(st.filtro) && l._crClavePintada !== l.getAttribute("data-cal-cr-clave")) {
+      l.scrollTop = 0;
+      l._crClavePintada = l.getAttribute("data-cal-cr-clave");
+    } else if (!(st.izq === "diario" && esFiltroCreaciones(st.filtro))) l._crClavePintada = null;
     let cajaIdeas = w.querySelector("[data-cal-ideas-caja]");
     if (!cajaIdeas) { cajaIdeas = document.createElement("div"); cajaIdeas.setAttribute("data-cal-ideas-caja", ""); l.parentNode.appendChild(cajaIdeas); }
     cajaIdeas.innerHTML = st.izq === "diario" && !esFiltroCreaciones(st.filtro) ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado) : "";
@@ -1139,8 +1169,14 @@ export function crearCalendario(env) {
         ? "Diario del día" + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "")
         : (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "") + (st.izq === "diario" ? consumoCabecera(consumoDe(st.sel)) : "");
       if (st.izq === "diario" && st.vista === "dia") {
-        c.innerHTML = '<span>' + esc(txt) + '</span><select class="cal-filtro" data-cal-filtro title="Ver interacciones con Silicio (agentes), con Carbono (personas), Ideas o Demos" aria-label="Filtrar Diario del día">' +
+        const focoTodas = doc.activeElement && c.contains(doc.activeElement) && doc.activeElement.hasAttribute("data-cal-cr-todas");
+        const todas = esFiltroCreaciones(st.filtro) && !!st.crTodas;
+        const titulo = esFiltroCreaciones(st.filtro)
+          ? '<span class="cal-cr-titulo"><span>' + esc(txt) + '</span><button type="button" class="cal-cr-todas" data-cal-cr-todas aria-pressed="' + (todas ? "true" : "false") + '" title="' + esc(todas ? tx("Mostrando todos los días. Pulsa para volver al día seleccionado.", "Showing all days. Click to return to the selected day.") : tx("Mostrar todos los días", "Show all days")) + '">' + (todas ? "✓ " : "") + esc(tx("Todas", "All")) + "</button></span>"
+          : '<span>' + esc(txt) + '</span>';
+        c.innerHTML = titulo + '<select class="cal-filtro" data-cal-filtro title="Ver interacciones con Silicio (agentes), con Carbono (personas), Ideas o Demos" aria-label="Filtrar Diario del día">' +
           FILTROS.map(([v, t]) => '<option value="' + v + '"' + (st.filtro === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select>";
+        if (focoTodas) { const b = c.querySelector("[data-cal-cr-todas]"); if (b) b.focus({ preventScroll: true }); }
       } else c.textContent = txt;
     }
   }
@@ -1215,6 +1251,7 @@ export function crearCalendario(env) {
   }
   async function moverPeriodo(paso) {
     if (st.vista === "dia") {
+      st.crTodas = false;
       const base = st.sel || hoyMadrid(ahora());
       const f = sumarDias(base, paso);
       if (f.slice(0, 7) !== st.mes) await cargarMes(f.slice(0, 7));
@@ -1312,6 +1349,7 @@ export function crearCalendario(env) {
   }
   async function verDia(fecha) {
     const f = fechaValida(fecha); if (!f) return;
+    if (st.sel && st.sel !== f) st.crTodas = false;
     st.sel = f; st.confirmar = ""; st.msg = "";
     if (f.slice(0, 7) !== st.mes) await cargarMes(f.slice(0, 7)); else pintarMes();
     w.querySelector(".cal-det").innerHTML = '<p class="cal-vacio">Abriendo el ' + esc(fechaCorta(f)) + "…</p>";
@@ -1394,12 +1432,20 @@ export function crearCalendario(env) {
     if (hb) { st.proySel = null; elegirHora(hb.getAttribute("data-cal-hora")); return; }
     const mi = e.target.closest("[data-cal-mision]");
     if (mi) { irAMision(+mi.getAttribute("data-cal-mision")); return; }
+    const bt = e.target.closest("[data-cal-cr-todas]");
+    if (bt) {
+      if (!esFiltroCreaciones(st.filtro)) return;
+      st.crTodas = !st.crTodas;
+      cargarCreaciones(false);
+      pintarMisiones();
+      return;
+    }
     const td = e.target.closest("td[data-dia]");
     if (td) {
       const f = td.getAttribute("data-dia");
       if (st.vista === "semana") { st.periodo = { dia: f }; if (f.slice(0, 7) !== st.mes) cargarMes(f.slice(0, 7)).then(() => verResumen()); else verResumen(); return; }
       if (st.vista === "mes") { estado("Estás en la vista Mes: pulsa el título del mes para su resumen, o cambia a Día."); return; }
-      verDia(f); return;
+      st.crTodas = false; verDia(f); pintarMisiones(); return;
     }
     const mj = e.target.closest("[data-cal-mejora]");
     if (mj) {
@@ -1418,6 +1464,7 @@ export function crearCalendario(env) {
     if (act === "anio-prev") { st.anio--; return void verResumen(); }
     if (act === "anio-next") { st.anio++; return void verResumen(); }
     if (act === "hoy") {
+      st.crTodas = false;
       const hoy = hoyMadrid(ahora());
       // pt1595u: «Hoy» siempre lleva a la vista Día de hoy, vengas de Semana, Mes o Trimestre y de otro mes o año.
       st.vista = "dia"; st.periodo = { dia: hoy }; st.selSemana = "";
@@ -1429,7 +1476,7 @@ export function crearCalendario(env) {
     if (act === "deshacer") return void enviar("deshacer");
   }
   function onKey(e) {
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("td[data-dia][role=button]")) { e.preventDefault(); verDia(e.target.getAttribute("data-dia")); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("td[data-dia][role=button]")) { e.preventDefault(); st.crTodas = false; verDia(e.target.getAttribute("data-dia")); pintarMisiones(); }
   }
   function crearVentana() {
     if (!doc.getElementById("calendarioCss")) { const s = doc.createElement("style"); s.id = "calendarioCss"; s.textContent = CSS; doc.head.appendChild(s); }
@@ -1539,6 +1586,7 @@ export function crearCalendario(env) {
     w.addEventListener("change", (e) => {
       const f = e.target.closest && e.target.closest("[data-cal-filtro]"); if (!f) return;
       st.filtro = FILTROS.some(([v]) => v === f.value) ? f.value : "ambos";
+      if (!esFiltroCreaciones(st.filtro)) st.crTodas = false;
       guardarLS("win95-calendario-filtro", st.filtro);
       if (esFiltroCreaciones(st.filtro)) cargarCreaciones(true);
       pintarParte();
@@ -1552,6 +1600,7 @@ export function crearCalendario(env) {
     return w;
   }
   async function abrir(opts = {}) {
+    if (!w || w.style.display === "none") st.crTodas = false;
     if (!w) crearVentana();
     const fg = leerLS("win95-calendario-filtro"); st.filtro = FILTROS.some(([v]) => v === fg) ? fg : "ambos";
     try { const oc = JSON.parse(leerLS("win95-calendario-orden-creaciones") || "null"); if (oc && typeof oc === "object") st.crOrden = oc; } catch (_) {}

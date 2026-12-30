@@ -19,7 +19,7 @@ import { leerBitacoraDia } from "./bitacora.js";
 import { leerCurso, leerLatido } from "./curso.js";
 import { cursoDeConsejeros, entradasCurso } from "../../../../win95-calendario-curso-lib.mjs";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
-import { KV_IDEAS, KV_DESARROLLO, normalizarDocIdeas, normalizarDesarrollo, todasLasIdeas, ideasDelDiaCalendario } from "../../../../ideas-consejeros-lib.mjs";
+import { KV_IDEAS, KV_DESARROLLO, normalizarDocIdeas, normalizarDesarrollo, todasLasIdeas, ideasDelDiaCalendario, sinDescartadas } from "../../../../ideas-consejeros-lib.mjs";
 import {
   entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
   unirEntradas, resumirDiario, limpiarDiario, entradasIdeas,
@@ -71,9 +71,10 @@ export async function onRequestGet(context) {
   const eBit = entradasBitacora((bitDia || []).filter((b) => !(b && b.estado === "en curso" && (String(b.id || "").startsWith("curso:") || idsCurso.has(String(b.id || ""))))), fecha);
   const eCurso = curso ? entradasCurso(curso, fecha) : [];
   const todasIdeas = todasLasIdeas(normalizarDocIdeas(ideasKv));
-  const eIdeas = entradasIdeas(todasIdeas, fecha, ahora);
   const devKv = env && env.RECORTE_KV ? await env.RECORTE_KV.get(KV_DESARROLLO).catch(() => null) : null;
-  const ideasDia = ideasDelDiaCalendario(todasIdeas, normalizarDesarrollo(devKv), fecha, ahora);
+  const devDoc = normalizarDesarrollo(devKv);
+  const eIdeas = entradasIdeas(sinDescartadas(todasIdeas, devDoc), fecha, ahora);
+  const ideasDia = ideasDelDiaCalendario(todasIdeas, devDoc, fecha, ahora);
   const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso, ...eIdeas]).sort((a, b) => a.ts - b.ts);
   const resumen = resumirDiario(entradas, fecha, ahora);
 

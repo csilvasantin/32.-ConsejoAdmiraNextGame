@@ -124,6 +124,11 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 #macMesa>img{display:block;width:100%;height:100%}
 #pantallaMesa{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--km,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
 #videoMesa{display:block;width:100%;height:100%;object-fit:cover;background:#030806}
+/* Modo una sola idea (Carlos, 30-dic-2026 12:28): explicación del consejero con Ejecutar, Descartar, PDF y Cerrar. */
+#accionesIdea{display:inline-flex;gap:4px;align-items:center}
+#accionesIdea[hidden]{display:none}
+#accionesIdea a{color:#fff;background:#3a3a3a;border:1px solid #888;padding:2px 8px;text-decoration:none;font:inherit}
+#ideaDescartar{border-color:#c06060}
 </style>
 </head>
 <body>
@@ -139,6 +144,12 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
   <button type="button" id="parar">■ Parar</button>
   <button type="button" id="completa">Pantalla completa</button>
   <button type="button" id="cerrar" hidden>Cerrar</button>
+  <span id="accionesIdea" hidden>
+   <button type="button" id="ideaEjecutar" title="¿Implementamos esta idea?">Ejecutar</button>
+   <button type="button" id="ideaDescartar" title="Descartar la idea y generar otra del mismo consejero">Descartar</button>
+   <a id="ideaPdf" href="#" target="_blank" rel="noopener" hidden>PDF</a>
+   <button type="button" id="ideaCerrar">Cerrar</button>
+  </span>
  </nav>
 </header>
 <main id="escena">

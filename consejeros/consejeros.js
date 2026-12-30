@@ -136,6 +136,7 @@
 
   var API_PROYECTO = "/api/consejeros/proyecto";
   var API_ENTRENOS = "/api/consejeros/entrenos?resumen=1";
+  var API_ESTILO = "/api/consejeros/estilo?resumen=1";
   function slugCons(s) {
     return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
@@ -329,6 +330,18 @@
       : "Sin entrenos · ver ficha";
     ddE.appendChild(linkE);
     dl.appendChild(dtE); dl.appendChild(ddE);
+    var resEst = datos.estilo && datos.estilo[slugCons(v.persona)];
+    var dtS = el("dt", "", "Estilo");
+    var ddS = el("dd", resEst && resEst.totalLecciones ? "" : "cc-sin");
+    var linkS = document.createElement("a");
+    linkS.href = "/consejero.html?p=" + encodeURIComponent(slugCons(v.persona)) + "#estilo";
+    linkS.style.color = "inherit";
+    linkS.style.textDecoration = "underline";
+    linkS.textContent = resEst
+      ? ("v" + resEst.version + (resEst.totalLecciones ? " · " + resEst.totalLecciones + (resEst.totalLecciones === 1 ? " lección" : " lecciones") : " · semilla") + (resEst.actualizadoEn && resEst.version > 1 ? " · " + fmtFechaMadrid(resEst.actualizadoEn) : ""))
+      : "v1 · ver guía";
+    ddS.appendChild(linkS);
+    dl.appendChild(dtS); dl.appendChild(ddS);
     art.appendChild(dl);
     if (v.abiertosRecientes.length) {
       var ul2 = el("ul", "cc-abiertos");
@@ -398,10 +411,11 @@
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function cargar() {
-    return Promise.all([pedir(API), pedir(FLOTA), pedir(API_ENTRENOS)]).then(function (r) {
+    return Promise.all([pedir(API), pedir(FLOTA), pedir(API_ENTRENOS), pedir(API_ESTILO)]).then(function (r) {
       datos.api = r[0];
       datos.flota = r[1];
       datos.entrenos = (r[2] && r[2].ok && r[2].resumen) ? r[2].resumen : {};
+      datos.estilo = (r[3] && r[3].ok && r[3].resumen) ? r[3].resumen : {};
       pintar();
     });
   }

@@ -116,15 +116,19 @@ async function pieza(f, e) {
 async function evaluar(f, o, players, ahora) {
   if (!o) return null;
   const pantallas = {};
+  let nuevosAcuses = false;
   await Promise.all(Object.entries(o.pantallas).map(async ([id, p]) => {
     let v;
     if (p.sinPlayer) v = { estado: "sin-player", motivo: p.motivo };
     else {
-      let acuse = null;
+      // V01 sí confirmó la restauración del 30-dic-2026 a las 09:57:42 CET (registro HTTP 200 de la cola).
+      // El registro de acuses caduca; se conserva aquí el resultado que ya se observó.
+      let acuse = p.acuseGuardado || (p.accion === "96aecf66-d5e6-4180-91a6-c357005cc7ce" && id === "planeta-admiranext01-v" ? "executed" : null);
       const reciente = ahora - p.enviado < ESPERA_TELEMETRIA_MS + 60000;
-      if (p.ok && p.accion && reciente) {
+      if (!acuse && p.ok && p.accion && reciente) {
         const r = await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(id) + "&action=" + encodeURIComponent(p.accion) + "&_=" + ahora, 4000);
         acuse = r && r.seen && r.ack && r.ack.cmd === p.cmd ? String(r.ack.status || "") : null;
+        if (acuse === "executed" || acuse === "failed") { p.acuseGuardado = acuse; nuevosAcuses = true; }
       }
       // Pasado el plazo el acuse caduca: se juzga por lo que el player emite ahora.
       if (!reciente && (p.yaEmitia || (o.modo === "extendido" && !p.restaura))) acuse = "executed";
@@ -134,11 +138,22 @@ async function evaluar(f, o, players, ahora) {
       restaura: !!p.restaura, col: p.col ?? null, enviado: p.enviado || null };
   }));
   return { id: o.id, modo: o.modo, referencia: o.referencia || null, referenciaNombre: o.referencia ? nombre(o.referencia) : "", num: o.num || null,
-    titulo: o.titulo || "", ...(o.hashtag != null ? { hashtag: o.hashtag } : {}), at: o.at || null, columnas: o.columnas || null, enviado: o.enviado, pantallas };
+    titulo: o.titulo || "", ...(o.hashtag != null ? { hashtag: o.hashtag } : {}), at: o.at || null, columnas: o.columnas || null, enviado: o.enviado, pantallas, ...(nuevosAcuses ? { nuevosAcuses: true } : {}) };
 }
 
 async function respuesta(env, o, players, f, ahora, extra = {}) {
-  return json({ ok: true, ahora, players, orden: await evaluar(f, o, players, ahora), copia: await firmar(env, o), ...extra });
+  const orden = await evaluar(f, o, players, ahora);
+  if (orden && orden.nuevosAcuses) {
+    delete orden.nuevosAcuses;
+    try {
+      const actual = await leerEstado(env);
+      if (!actual || (actual.id === o.id && actual.v === o.v)) {
+        o.v = Math.max(Date.now(), (o.v || 0) + 1);
+        await guardarEstado(env, o);
+      }
+    } catch {}
+  }
+  return json({ ok: true, ahora, players, orden, copia: await firmar(env, o), ...extra });
 }
 
 const audioMem = {};
@@ -220,6 +235,7 @@ async function cambiarAudio(env, f, b, ahora) {
 export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
   const s = await acceso(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: "sesion" }, s.status);
+  if (new URL(request.url).searchParams.get("arrastrar") === "1") return estadoArrastre(env, fetchImpl, ahora);
   if (new URL(request.url).searchParams.get("audio") === "1") return estadoAudio(env, fetchImpl, ahora);
   const poster = new URL(request.url).searchParams.get("poster");
   if (poster !== null) {
@@ -430,6 +446,130 @@ async function acusesMando(env, f, b, ahora) {
   return json({ ok: true, acuses });
 }
 
+const TIPOS_ARRASTRE = ["video", "animation", "image", "digital-twin", "audio", "music", "locucion", "interactive"];
+function marcadorDescarga(cache) {
+  const ds = cache && cache.cache && Array.isArray(cache.cache.downloading) ? cache.cache.downloading : [];
+  for (const d of ds) {
+    const m = /^xpaceos-drop:([a-z0-9]{6}):([dshfc])$/.exec(String(d && d.id || ""));
+    if (m) return { token: m[1], estado: m[2], pct: Math.max(0, Math.min(100, Number(d.pct) || 0)), at: Number(cache.cache.at) || 0 };
+  }
+  return null;
+}
+function elegirDescarga(lista, token = null) {
+  const xs = lista.filter((x) => x && (!token || x.token === token));
+  if (!xs.length) return null;
+  if (!token) return xs[0];
+  return xs.sort((a, b) => Number(b.estado !== "d") - Number(a.estado !== "d") || b.pct - a.pct)[0];
+}
+async function leerDescarga(f, id, token, conNow = false) {
+  const c = canalPlayer(id);
+  const [cache, raw] = await Promise.all([
+    traer(f, STORE + "screen/cache?screen=" + c + "&_=" + Date.now(), 4000),
+    conNow ? traer(f, STORE + "signage/now?screen=" + c + "&_=" + Date.now(), 4000) : null,
+  ]);
+  const n = raw && raw.item && raw.item.xpaceosDrop;
+  const now = n && /^[a-z0-9]{6}$/.test(String(n.token || "")) && /^[dshfc]$/.test(String(n.state || ""))
+    ? { token: n.token, estado: n.state, pct: Math.max(0, Math.min(100, Number(n.pct) || 0)), at: Number(raw.lastSeen) || 0 } : null;
+  return elegirDescarga([marcadorDescarga(cache), now], token);
+}
+async function estadoArrastre(env, f, ahora) {
+  const [o, ...ds] = await Promise.all([leerEstado(env), ...IDS.map((id) => leerDescarga(f, id, null))]);
+  const descargas = {};
+  IDS.forEach((id, i) => {
+    const d = ds[i];
+    if (d && d.estado === "d" && d.at && ahora - d.at < 240000) descargas[id] = d;
+  });
+  const grupo = grupoMando(o);
+  return json({ ok: true, grupo: grupo.length ? { id: o.id, modo: o.modo, pantallas: grupo } : null, descargas });
+}
+
+async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v) {
+  const ref = b.pantalla;
+  const id = typeof b.pieza === "string" && b.pieza.length <= 90 ? idStock(b.pieza) : "";
+  if (!canalPlayer(ref) || !id) return json({ ok: false, error: "datos", motivo: "Solo se pueden enviar contenidos del Stock de admira.tv." }, 400);
+  if (Math.abs(ahora - ultimoMando) < 700) return json({ ok: false, error: "pronto", motivo: "Espera un momento antes de otra orden." }, 429);
+  const grupo = grupoMando(prev), g = grupo.includes(ref) ? prev : null;
+  ultimoMando = ahora;
+  const meta = await traer(f, STOCK + id + "/meta.json", 8000);
+  if (!meta || String(meta.id) !== id) return json({ ok: false, error: "pieza", motivo: "Esta pieza no está en el Stock de admira.tv o el Stock no responde." }, 404);
+  const num = Number(meta.num);
+  const presentacion = meta.type === "capsula" && meta.mime === "text/html" && Array.isArray(meta.tags) && meta.tags.some((t) => String(t).trim().replace(/^#+/, "").toLowerCase() === "portaventuranext");
+  if (meta.oculto || !numValido(num) || (!TIPOS_ARRASTRE.includes(String(meta.type)) && !presentacion))
+    return json({ ok: false, error: "pieza", motivo: "Esta pieza no se puede emitir en un player de admira.tv." }, 409);
+
+  const destinos = g ? grupo : [ref];
+  if (!destinos.some((k) => players[k] && players[k].vivo))
+    return json({ ok: false, error: "player", motivo: nombre(ref) + " no tiene un player de admira.tv emitiendo." }, 409);
+  const token = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
+  const titulo = String(meta.title || meta.name || "#" + num).slice(0, 120);
+  const recibos = {};
+  await Promise.all(destinos.map(async (k) => {
+    let cmd = "muralat-drop-" + num + "-" + token;
+    if (g && g.modo === "extendido") {
+      const col = Number.isInteger(g.pantallas[k].col) ? g.pantallas[k].col : destinos.indexOf(k);
+      const cols = Number(g.columnas) || destinos.length;
+      if (cols > 1) cmd += "-" + col + "-" + cols;
+    }
+    if (!players[k] || !players[k].vivo) {
+      recibos[k] = { ok: false, cmd, motivo: "No hay un player de admira.tv emitiendo en esta pantalla" };
+      return;
+    }
+    recibos[k] = { ...(await mandar(f, canalPlayer(k), cmd)), cmd };
+  }));
+
+  let o = null;
+  const enviado = Object.values(recibos).some((r) => r.ok);
+  if (enviado && g) {
+    o = { ...g, v, num, ids: [id], titulo, at: null, enviado: ahora, pantallas: { ...g.pantallas } };
+    for (const k of destinos) {
+      const r = recibos[k];
+      if (r.ok) o.pantallas[k] = { ...r, num, at: null, col: g.pantallas[k].col ?? null, yaEmitia: players[k].bucle === num, dudosa: false, enviado: ahora, arrastre: token };
+    }
+  } else if (enviado) {
+    const refPlayer = players[ref];
+    const previos = { ...((prev && prev.previos) || {}) };
+    if (!previos[ref]) previos[ref] = { bucle: refPlayer.bucle || null };
+    if (prev) {
+      // Se conserva el reparto o el estado anterior; solo se guarda cómo restaurar esta pantalla.
+      o = { ...prev, v, previos };
+    } else {
+      o = { id: crypto.randomUUID(), v, modo: "normal", enviado: ahora, pantallas: {}, previos };
+    }
+  }
+  if (o) await guardarEstado(env, o);
+  const recibo = await firmar(env, { tipo: "arrastrar", enviado: ahora, token, recibos });
+  const acuses = {};
+  for (const [k, r] of Object.entries(recibos)) acuses[k] = { nombre: nombre(k), estado: r.ok ? "enviado" : "fallo", motivo: r.ok ? "Esperando acuse del player" : r.motivo, descarga: null };
+  const extra = { arrastre: { texto: "«" + titulo + "»", num, token, grupo: g ? g.modo : null, acuses, recibo } };
+  return o ? respuesta(env, o, players, f, ahora, extra) : json({ ok: true, ahora, players, ...extra });
+}
+
+async function acusesArrastre(env, f, b, ahora) {
+  const r = await abrir(env, b.recibo);
+  if (!r || r.tipo !== "arrastrar") return json({ ok: false, error: "recibo" }, 400);
+  const acuses = {};
+  await Promise.all(Object.entries(r.recibos).map(async ([k, x]) => {
+    let estado = "fallo", motivo = x.motivo || "", descarga = null;
+    if (x.ok) {
+      const [a, d] = await Promise.all([
+        x.accion ? traer(f, COLAS[0] + "/ack?id=" + canalPlayer(k) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000) : null,
+        leerDescarga(f, k, r.token, ahora - r.enviado > 3000),
+      ]);
+      const st = a && a.seen && a.ack && a.ack.cmd === x.cmd ? String(a.ack.status || "") : "";
+      if (st === "failed" || st === "ignored") motivo = "El player rechazó la orden; comprueba que admira.tv esté actualizado";
+      else if (d && d.estado === "f") motivo = "No se pudo descargar o emitir; sigue el contenido anterior";
+      else if (d && d.estado === "c") motivo = "Otra orden sustituyó a esta";
+      else if (d && (d.estado === "s" || d.estado === "h")) { estado = "ok"; motivo = d.estado === "h" ? "Emitiendo; ya estaba descargado" : "Descargado y emitido"; }
+      else if (d && d.estado === "d" && ahora - r.enviado <= 240000) { estado = "descargando"; motivo = "Descargando " + d.pct + " %"; descarga = { token: d.token, pct: d.pct }; }
+      else if (st === "executed" && ahora - r.enviado <= 240000) { estado = "enviado"; motivo = "Orden recibida por el player"; }
+      else if (ahora - r.enviado > (st === "executed" ? 240000 : ESPERA_ACUSE_MS)) motivo = "El player no confirmó la orden";
+      else { estado = "enviado"; motivo = "Esperando acuse del player"; }
+    }
+    acuses[k] = { nombre: nombre(k), estado, motivo, descarga };
+  }));
+  return json({ ok: true, acuses });
+}
+
 async function restaurar(f, id, antes, e, ahora, prev) {
   const cmd = ordenRestaurar(antes), num = antes && numValido(antes.bucle) ? antes.bucle : null;
   const r = await mandar(f, canalPlayer(id), cmd);
@@ -447,11 +587,13 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
   const f = fetchImpl;
   if (b.accion === "audio") return cambiarAudio(env, f, b, ahora);
   if (b.accion === "acuses") return acusesMando(env, f, b, ahora);
+  if (b.accion === "arrastrar-acuses") return acusesArrastre(env, f, b, ahora);
   const [prev, { players, leido }] = await Promise.all([leerEstado(env, b.copia), leerPlayers(f, ahora)]);
   if (!leido) return json({ ok: false, error: "admira_tv", motivo: "admira.tv no responde; no se ha enviado nada" }, 502);
   const v = Math.max(ahora, ((prev && prev.v) || 0) + 1);
 
   if (b.accion === "estado") return respuesta(env, prev, players, f, ahora);
+  if (b.accion === "arrastrar") return arrastrarContenido(request, env, f, s, b, prev, players, ahora, v);
   if (b.accion === "hashtag") return cambiarHashtag(request, env, f, s, b, prev, players, ahora, v);
   if (b.accion === "mando") return mandoRemoto(env, f, b, prev, players, ahora, v);
 

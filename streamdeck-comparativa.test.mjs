@@ -41,3 +41,8 @@ test('oversize streams and invalid upstream types fail closed',async()=>{
  const response=await onRequestPost({request:new Request(url,{method:'POST',headers:{authorization:'Bearer '+writer},body:'a'.repeat(5_700_001)}),env:{...env,RECORTE_KV:{}}});assert.equal(response.status,413);
  const live=await onRequestGet({request:new Request(url+'?live=1',{headers:{authorization:'Bearer '+reader}}),env,fetchImpl:async()=>new Response('<script></script>',{headers:{'content-type':'text/html'}})});assert.equal(live.status,502);
 });
+test('Win95 Demos has a private same-origin comparison entry',async()=>{
+ const {listDemos}=await import('./win95-demos-lib.mjs');
+ const d=listDemos().find(d=>d.id==='streamdeck-comparativa');
+ assert.equal(d.url,'/api/win95/streamdeck-comparativa');assert.match(d.label,/Capturas \/ Captures/);
+});

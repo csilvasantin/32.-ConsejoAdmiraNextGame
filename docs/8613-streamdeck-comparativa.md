@@ -4,7 +4,7 @@ Estado / Status: preparado sin publicar / prepared, unpublished.
 
 ## ES
 
-La ventana Demo StreamDeck de Win95 enlaza «Capturas / Captures». El archivo y cada comparativa exigen la sesión existente de Win95, con caché privada y sin recursos externos. Se guardan dos PNG y sus horas UTC durante siete días en RECORTE_KV (o CONSUMOS_KV). No se crea una URL de media pública. La vista lista hasta 100 entradas; revisar volumen antes de programar una frecuencia alta.
+Inicio › Documentos › Demos incluye «Stream Deck · Capturas / Captures». La ventana Demo StreamDeck de Win95 enlaza «Capturas / Captures». El archivo y cada comparativa exigen la sesión existente de Win95, con caché privada y sin recursos externos. Se guardan dos PNG y sus horas UTC durante siete días en RECORTE_KV (o CONSUMOS_KV). No se crea una URL de media pública. La vista lista hasta 100 entradas; revisar volumen antes de programar una frecuencia alta.
 
 El nuevo acceso dedicado `STREAMDECK_TWIN_READ_TOKEN`, de al menos 32 caracteres aleatorios, SOLO autoriza GET al endpoint `/api/win95/streamdeck-comparativa?live=1`. No es una cuenta de Carlos ni una sesión Win95; no autoriza el archivo, administración ni otros endpoints. El servidor obtiene exclusivamente la cara del perfil desde una URL fija mediante `STREAMDECK_LECTURA_KEY`, nunca desde URLs del cliente. El HTML servido es inerte y con CSP sandbox, sin botones, scripts ni mandos. Representa el atlas de perfil que utiliza el gemelo de ainimation.studio; **no captura la escena 3D completa**. Tampoco es una foto física ni detecta iconos dinámicos HID ausentes del puente.
 

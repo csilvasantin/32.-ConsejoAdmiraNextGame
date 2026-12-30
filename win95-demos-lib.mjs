@@ -110,6 +110,12 @@ export const DEMOS = Object.freeze([
     ico: 'demoSD',
   }),
   Object.freeze({
+    id: 'streamdeck-comparativa',
+    label: 'Stream Deck · Capturas / Captures',
+    url: '/api/win95/streamdeck-comparativa',
+    ico: 'demoSD',
+  }),
+  Object.freeze({
     id: 'callaocitylights',
     label: 'CallaoCityLights',
     url: null,

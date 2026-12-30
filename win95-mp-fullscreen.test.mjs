@@ -10,7 +10,7 @@ function setup({promise=true}={}){
  const stage={requestFullscreen:()=>Promise.reject(Error('stage denied'))};
  const root={classList:{add(){},contains:()=>false}};
  root.requestFullscreen=()=>promise?new Promise((resolve,reject)=>pending.push({resolve,reject})):undefined;
- const ctx={MP:{open:true,wantFs:false},document:{documentElement:root},qs:()=>stage,mpHideList(){},mpCssFS:on=>{css.push(on);ctx.MP.wantFs=on},mpApiFS:()=>false,mpVidWebkitFS:()=>false,mpVid:()=>null,mpFsEl:()=>null,mpInCssFS:()=>false,mpUpdatePos(){},setTimeout:f=>timers.push(f)};
+ const ctx={MP:{open:true,wantFs:false},document:{documentElement:root},qs:()=>stage,mpHideList(){},mpCssFS:on=>{css.push(on);ctx.MP.wantFs=on},mpApiFS:()=>false,mpVidWebkitFS:()=>false,mpVid:()=>null,mpFsEl:()=>null,mpInCssFS:()=>false,mpUpdatePos(){},mpListRestaurar(){},setTimeout:f=>timers.push(f)};
  vm.createContext(ctx);vm.runInContext(code,ctx);
  const settle=async()=>{await Promise.resolve();await Promise.resolve();await Promise.resolve()};
  return {ctx,css,timers,pending,settle};

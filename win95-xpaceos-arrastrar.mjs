@@ -1,5 +1,5 @@
 /** Admira Media Player → pantallas reales de XpaceOS Planeta (Carlos, 30-dic-2026, 11:28 CET). */
-import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-drag1";
+import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
 
 const API = "/api/win95/xpaceos-emision";
 let raiz = null, contexto = null;
@@ -20,9 +20,17 @@ export function idPiezaArrastre(p) {
   return /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(id) ? id : "";
 }
 
-export function destinosArrastre(id, g = grupo) {
+function seleccionActual(){
+  const l=contexto?.seleccionadas?.();
+  return Array.isArray(l)?l.filter(canalPlayer):[];
+}
+export function destinosArrastre(id, g = grupo, seleccion = seleccionActual()) {
   if (!canalPlayer(id)) return [];
-  return g && Array.isArray(g.pantallas) && g.pantallas.includes(id) ? g.pantallas.filter(canalPlayer) : [id];
+  const grupos=g&&Array.isArray(g.pantallas)?g.pantallas:[];
+  const base=Array.isArray(seleccion)&&seleccion.includes(id)?seleccion:[id];
+  const out=[];
+  for(const k of base)for(const x of grupos.includes(k)?grupos:[k])if(canalPlayer(x)&&!out.includes(x))out.push(x);
+  return out;
 }
 
 function nodo(tag, texto, clase) {
@@ -45,7 +53,8 @@ function estilos() {
 "#xpw tr.xo-drop-activo>td{background:#000080!important;color:#fff!important}",
 "body.xo-arrastrando iframe{pointer-events:none!important}",
 "body.xo-arrastrando{user-select:none}",
-"#mpList .it[data-mp-id]{cursor:grab}",
+"#mpList .it[data-mp-id],#mpListAll{cursor:grab}",
+".xo-drop-etiqueta{position:fixed;z-index:2147482999;pointer-events:none;padding:2px 6px;background:#008000;color:#fff;border:1px solid #fff;box-shadow:1px 1px 0 #000;font:bold 12px Tahoma,Arial,sans-serif;white-space:nowrap}",
 "#mpSt[data-mp-arrastrable]{cursor:grab}",
 ".xo-descarga{position:absolute;right:3px;bottom:3px;width:5px;height:5px;border-radius:3px;background:#39d353;box-shadow:0 0 2px #000;pointer-events:none;z-index:20;transition:width .2s linear}",
 ".xo-descarga.lineal{height:3px}",
@@ -152,11 +161,14 @@ function pintarOrden(o) {
 
 export async function enviarArrastre(id, pieza) {
   if(!canalPlayer(id)){aviso("Esta pantalla no tiene un player de admira.tv en Planeta.",[],7000);return;}
+  if(pieza?.error){aviso(pieza.error,[],8000);return;}
   if(!pieza?.id){aviso("Solo se pueden enviar contenidos del Stock de admira.tv. Los archivos locales no están en el Stock.",[],8000);return;}
   const dest=destinosArrastre(id);
   aviso("Enviando «"+(pieza.titulo||"contenido")+"» a "+dest.map(nombreCorto).join(", ")+"…");
   const em=contexto?.emision || null;
-  const r=await pedir({accion:"arrastrar",pantalla:id,pieza:pieza.id,...(em?.copia?{copia:em.copia}:{})});
+  const seleccion=seleccionActual();
+  const lista=Array.isArray(pieza.lista)&&pieza.lista.length>1?{lista:pieza.lista,titulo:pieza.nombre||pieza.titulo,...(pieza.tag?{tag:pieza.tag}:{})}:{};
+  const r=await pedir({accion:"arrastrar",pantalla:id,pieza:pieza.id,...lista,...(seleccion.length>1&&seleccion.includes(id)?{seleccion}:{}),...(em?.copia?{copia:em.copia}:{})});
   if(!r.ok){
     aviso(r.d.motivo || (r.status===401||r.status===403?"Necesitas una sesión con permiso para mandar a los players.":"No se pudo enviar el contenido."),[],10000);
     return;
@@ -190,11 +202,24 @@ export async function enviarArrastre(id, pieza) {
 function piezaDeEvento(e) {
   const t=e.target?.closest?e.target:null;
   if(!t)return null;
+  const toda=t.closest("#mpListAll");
   const fila=t.closest("#mpList .it");
-  const zona=fila||t.closest("#mpStage,#mpSt");
+  const zona=toda||fila||t.closest("#mpStage,#mpSt");
   if(!zona)return null;
-  const det={fila:fila?(fila.hasAttribute("data-local")?"local":Number(fila.getAttribute("data-i"))):null,pieza:null};
+  const det={fila:fila?(fila.hasAttribute("data-local")?"local":Number(fila.getAttribute("data-i"))):null,pieza:null,...(toda?{toda:true}:{})};
   document.dispatchEvent(new CustomEvent("admira-mp-pieza",{detail:det}));
+  if(Array.isArray(det.lista)){
+    const lista=det.lista;
+    if(!lista.length)return null;
+    if(toda||lista.length>1){
+      const ids=lista.map(idPiezaArrastre);
+      const nombre=String(det.titulo||"Playlist");
+      let error="";
+      if(ids.some(x=>!x))error="La lista contiene archivos locales o contenidos que no están en el Stock de admira.tv. No se ha enviado.";
+      else if(ids.length>100)error="Se pueden enviar como máximo 100 contenidos en una playlist.";
+      return {zona,pieza:{id:ids[0],titulo:lista.length>1?nombre+" · "+lista.length+" piezas":String(lista[0]?.titulo||lista[0]?.title||"Contenido"),nombre,lista:ids,...(toda?{tag:det.tag}:{}),...(error?{error}:{})}};
+    }
+  }
   if(!det.pieza)return null;
   const p=det.pieza;
   return {zona,pieza:{id:idPiezaArrastre(p),titulo:String(p.titulo||p.title||"Contenido")}};
@@ -208,7 +233,9 @@ function destinoEn(x,y) {
   const id=d.classList.contains("xo-grande")?d.dataset.el.slice(5):d.dataset.el;
   return canalPlayer(id)?{id,el:d}:null;
 }
+let etiquetaDestino=null;
 function limpiarDestinos(){
+  etiquetaDestino?.remove();etiquetaDestino=null;
   document.querySelectorAll(".xo-drop-activo,.xo-drop-posible").forEach(el=>el.classList.remove("xo-drop-activo","xo-drop-posible"));
 }
 function actualizarArrastre(x,y){
@@ -227,7 +254,16 @@ function actualizarArrastre(x,y){
       const id=el.classList.contains("xo-grande")?el.dataset.el.slice(5):el.dataset.el;
       if(ids.includes(id))el.classList.add("xo-drop-activo");
     }
-    arrastre.dest.textContent="→ "+(ids.length>1?(grupo.modo==="extendido"?"Extendido":"Clonado")+" · "+ids.length+" pantallas":nombreCorto(d.id));
+    let modo="";
+    const gs=grupo&&Array.isArray(grupo.pantallas)?grupo.pantallas:[];
+    if(gs.length&&ids.length===gs.length&&ids.every(x=>gs.includes(x)))modo=grupo.modo==="extendido"?"Extendido":"Clonado";
+    const texto=ids.length>1?"Soltar en "+ids.length+" pantallas":"Soltar en "+nombreCorto(d.id);
+    arrastre.dest.textContent="→ "+texto+(ids.length>1&&modo?" · "+modo:"");
+    etiquetaDestino=nodo("div",texto,"xo-drop-etiqueta");
+    document.body.appendChild(etiquetaDestino);
+    const r=d.el.getBoundingClientRect();
+    etiquetaDestino.style.left=Math.max(0,Math.min(innerWidth-(etiquetaDestino.offsetWidth||120),r.left+3))+"px";
+    etiquetaDestino.style.top=Math.max(r.top+(etiquetaDestino.offsetHeight||20)>innerHeight?innerHeight-24:0,Math.min(innerHeight-24,r.top+3))+"px";
   }else arrastre.dest.textContent="Suelta sobre una pantalla de XpaceOS";
   const f=arrastre.fantasma;
   f.style.left=Math.max(0,Math.min(innerWidth-(f.offsetWidth||200),x+12))+"px";
@@ -290,7 +326,7 @@ function instalar(){
   window.addEventListener("keydown",e=>{if(e.key==="Escape"&&arrastre){if(arrastre.activo){e.preventDefault();e.stopPropagation();}terminar();}},true);
   window.addEventListener("blur",()=>{if(arrastre)terminar();});
   document.addEventListener("dragstart",e=>{
-    if(raiz?.isConnected&&contexto?.activoPlaneta?.()&&(arrastre||e.target?.closest?.("#mpList .it,#mpStage")))e.preventDefault();
+    if(raiz?.isConnected&&contexto?.activoPlaneta?.()&&(arrastre||e.target?.closest?.("#mpList .it,#mpListAll,#mpStage")))e.preventDefault();
   },true);
 }
 export function montarArrastre(cuerpo,ctx){

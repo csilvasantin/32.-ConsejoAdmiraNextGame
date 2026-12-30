@@ -483,64 +483,174 @@ async function estadoArrastre(env, f, ahora) {
   return json({ ok: true, grupo: grupo.length ? { id: o.id, modo: o.modo, pantallas: grupo } : null, descargas });
 }
 
+const normalTagArrastre = (v) => String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/^#+/, "").replace(/\s+/g, "-");
+
+function destinosEnvioArrastre(ref, seleccion, grupo) {
+  const base = Array.isArray(seleccion) && seleccion.includes(ref) ? seleccion : [ref];
+  const out = [];
+  for (const k of base) {
+    for (const x of grupo.includes(k) ? grupo : [k]) if (canalPlayer(x) && !out.includes(x)) out.push(x);
+  }
+  return out;
+}
+
+function ordenesListaArrastre(nums, token, col, cols, tag) {
+  const pos = col + "-" + cols;
+  if (tag) {
+    const c = "muralat-pl-t-" + token + "-" + pos + "-" + tag;
+    if (c.length <= 80) return [c];
+  }
+  const solo = "muralat-pl-s-" + token + "-" + pos + "-" + nums.join("_");
+  if (solo.length <= 80) return [solo];
+  const out = [];
+  let parte = [], seq = 0;
+  const pref = () => "muralat-pl-a-" + token + "-" + seq.toString(36) + "-";
+  for (const n of nums) {
+    if ((pref() + [...parte, n].join("_")).length > 80) {
+      out.push(pref() + parte.join("_")); seq++; parte = [];
+    }
+    parte.push(n);
+  }
+  if (parte.length) out.push(pref() + parte.join("_"));
+  out.push("muralat-pl-g-" + token + "-" + pos + "-" + nums.length);
+  return out;
+}
+
 async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v) {
   const ref = b.pantalla;
-  const id = typeof b.pieza === "string" && b.pieza.length <= 90 ? idStock(b.pieza) : "";
-  if (!canalPlayer(ref) || !id) return json({ ok: false, error: "datos", motivo: "Solo se pueden enviar contenidos del Stock de admira.tv." }, 400);
+  const esLista = b.lista !== undefined;
+  let ids;
+  if (esLista) {
+    if (!Array.isArray(b.lista) || !b.lista.length || b.lista.length > 100 || !b.lista.every((x) => typeof x === "string" && x.length <= 90 && idStock(x)))
+      return json({ ok: false, error: "datos", motivo: "La playlist debe contener entre 1 y 100 contenidos del Stock de admira.tv." }, 400);
+    ids = b.lista.map(idStock);
+  } else {
+    const uno = typeof b.pieza === "string" && b.pieza.length <= 90 ? idStock(b.pieza) : "";
+    ids = uno ? [uno] : [];
+  }
+  if (!canalPlayer(ref) || !ids.length) return json({ ok: false, error: "datos", motivo: "Solo se pueden enviar contenidos del Stock de admira.tv." }, 400);
+  if (b.seleccion !== undefined && (!Array.isArray(b.seleccion) || b.seleccion.length > IDS.length || !b.seleccion.every((x) => typeof x === "string" && canalPlayer(x))))
+    return json({ ok: false, error: "datos", motivo: "La selección contiene pantallas no válidas." }, 400);
   if (Math.abs(ahora - ultimoMando) < 700) return json({ ok: false, error: "pronto", motivo: "Espera un momento antes de otra orden." }, 429);
   const grupo = grupoMando(prev), g = grupo.includes(ref) ? prev : null;
   ultimoMando = ahora;
-  const meta = await traer(f, STOCK + id + "/meta.json", 8000);
-  if (!meta || String(meta.id) !== id) return json({ ok: false, error: "pieza", motivo: "Esta pieza no está en el Stock de admira.tv o el Stock no responde." }, 404);
-  const num = Number(meta.num);
-  const presentacion = meta.type === "capsula" && meta.mime === "text/html" && Array.isArray(meta.tags) && meta.tags.some((t) => String(t).trim().replace(/^#+/, "").toLowerCase() === "portaventuranext");
-  if (meta.oculto || !numValido(num) || (!TIPOS_ARRASTRE.includes(String(meta.type)) && !presentacion))
-    return json({ ok: false, error: "pieza", motivo: "Esta pieza no se puede emitir en un player de admira.tv." }, 409);
+  const unicos = [...new Set(ids)], metasMap = new Map();
+  let indiceStock = null;
+  if (esLista && unicos.length > 1) {
+    const st = await traer(f, STOCK + "index.json", 12000);
+    indiceStock = Array.isArray(st) ? st : st && Array.isArray(st.items) ? st.items : null;
+  }
+  // El índice público evita una consulta por pieza y mantiene las listas largas dentro del límite de peticiones.
+  const faltan = [];
+  const indicePorId = new Map((indiceStock || []).filter(Boolean).map((it) => [String(it.id), it]));
+  for (const k of unicos) {
+    if (indicePorId.has(k)) metasMap.set(k, indicePorId.get(k));
+    else faltan.push(k);
+  }
+  if (faltan.length > 20) return json({ ok: false, error: "pieza", motivo: "No se pudieron comprobar varias piezas de la playlist en el Stock." }, 404);
+  for (let i = 0; i < faltan.length; i += 10) {
+    await Promise.all(faltan.slice(i, i + 10).map(async (k) => metasMap.set(k, await traer(f, STOCK + k + "/meta.json", 8000))));
+  }
+  const metas = [];
+  for (const k of ids) {
+    const meta = metasMap.get(k);
+    if (!meta || String(meta.id) !== k) return json({ ok: false, error: "pieza", motivo: "Esta pieza no está en el Stock de admira.tv o el Stock no responde." }, 404);
+    const n = Number(meta.num);
+    const presentacion = meta.type === "capsula" && meta.mime === "text/html" && Array.isArray(meta.tags) && meta.tags.some((t) => String(t).trim().replace(/^#+/, "").toLowerCase() === "portaventuranext");
+    if (meta.oculto || !numValido(n) || (!TIPOS_ARRASTRE.includes(String(meta.type)) && !presentacion))
+      return json({ ok: false, error: "pieza", motivo: "Esta pieza no se puede emitir en un player de admira.tv." }, 409);
+    if (esLista && ids.length > 1 && !TIPOS_ARRASTRE.concat(["capsula"]).includes(String(meta.type)))
+      return json({ ok: false, error: "pieza", motivo: "Esta pieza no se puede emitir en un player de admira.tv." }, 409);
+    metas.push(meta);
+  }
+  const id = ids[0], meta = metas[0], num = Number(meta.num), nums = metas.map((m) => Number(m.num));
+  const playlist = esLista && ids.length > 1;
 
-  const destinos = g ? grupo : [ref];
+  let tag = "";
+  if (playlist && indiceStock && typeof b.tag === "string") {
+    // Primero la lista de origen; después, una etiqueta común a todas sus piezas.
+    const candidatos = [normalTagArrastre(b.tag)];
+    for (const x of Array.isArray(metas[0].tags) ? metas[0].tags : []) candidatos.push(normalTagArrastre(x));
+    for (const t of [...new Set(candidatos)]) {
+    if (/^[a-z0-9_]{1,40}$/.test(t)) {
+      const alias = { music: "musica", muscia: "musica", technology: "tecnologia", tech: "tecnologia", business: "negocio", creativity: "creatividad", ai: "ia", gaming: "videojuego", videojuegos: "videojuego", "admira-media-player": "admiramediaplayer", "admira media player": "admiramediaplayer", admirador: "admiramediaplayer" };
+      const canon = (x) => { const z = normalTagArrastre(x); return alias[z] || z; };
+      const delTag = indiceStock.filter((it) => it && !it.oculto && it.url && Number(it.num) > 0 && ["video", "animation", "image"].includes(it.type) && Array.isArray(it.tags) && it.tags.some((x) => canon(x) === canon(t))).slice(0, 100);
+      if (!alias[t] && t !== "win95" && delTag.length === ids.length && delTag.every((it, i) => String(it.id) === ids[i])) { tag = t; break; }
+    }
+    }
+    if (tag) {
+      // La etiqueta solo se envía como tal si la sesión puede usar ese hashtag; si no, va la lista ordenada.
+      try {
+        const perfil = await perfilDe(request, env, f, s);
+        const permitidos = hashtagsPermitidos(catalogoHashtags(indiceStock), perfil);
+        if (!permitidos.some((h) => normalTagArrastre(h.tag) === tag)) tag = "";
+      } catch { tag = ""; }
+    }
+  }
+
+  const destinos = destinosEnvioArrastre(ref, b.seleccion, grupo);
   if (!destinos.some((k) => players[k] && players[k].vivo))
     return json({ ok: false, error: "player", motivo: nombre(ref) + " no tiene un player de admira.tv emitiendo." }, 409);
   const token = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
-  const titulo = String(meta.title || meta.name || "#" + num).slice(0, 120);
+  const titulo = playlist
+    ? String(b.titulo || "Playlist").slice(0, 100) + " · " + ids.length + " piezas"
+    : String(meta.title || meta.name || "#" + num).slice(0, 120);
   const recibos = {};
   await Promise.all(destinos.map(async (k) => {
-    let cmd = "muralat-drop-" + num + "-" + token;
-    if (g && g.modo === "extendido") {
-      const col = Number.isInteger(g.pantallas[k].col) ? g.pantallas[k].col : destinos.indexOf(k);
-      const cols = Number(g.columnas) || destinos.length;
-      if (cols > 1) cmd += "-" + col + "-" + cols;
+    let col = 0, cols = 1;
+    if (grupo.includes(k) && prev && prev.modo === "extendido") {
+      col = Number.isInteger(prev.pantallas[k].col) ? prev.pantallas[k].col : grupo.indexOf(k);
+      cols = Number(prev.columnas) || grupo.length;
     }
+    let cmds;
+    if (playlist) cmds = ordenesListaArrastre(nums, token, col, cols, tag);
+    else {
+      let cmd = "muralat-drop-" + num + "-" + token;
+      if (cols > 1) cmd += "-" + col + "-" + cols;
+      cmds = [cmd];
+    }
+    const cmd = cmds[cmds.length - 1];
     if (!players[k] || !players[k].vivo) {
       recibos[k] = { ok: false, cmd, motivo: "No hay un player de admira.tv emitiendo en esta pantalla" };
       return;
     }
-    recibos[k] = { ...(await mandar(f, canalPlayer(k), cmd)), cmd };
+    for (let i = 0; i < cmds.length; i++) {
+      const r = await mandar(f, canalPlayer(k), cmds[i]);
+      if (!r.ok || i === cmds.length - 1) { recibos[k] = { ...r, cmd }; break; }
+    }
   }));
 
   let o = null;
   const enviado = Object.values(recibos).some((r) => r.ok);
   if (enviado && g) {
-    o = { ...g, v, num, ids: [id], titulo, at: null, enviado: ahora, pantallas: { ...g.pantallas } };
-    for (const k of destinos) {
+    o = { ...g, v, num, ids, titulo, at: null, enviado: ahora, pantallas: { ...g.pantallas } };
+    for (const k of grupo) {
       const r = recibos[k];
-      if (r.ok) o.pantallas[k] = { ...r, num, at: null, col: g.pantallas[k].col ?? null, yaEmitia: players[k].bucle === num, dudosa: false, enviado: ahora, arrastre: token };
+      if (r && r.ok) o.pantallas[k] = { ...r, num, at: null, col: g.pantallas[k].col ?? null, yaEmitia: players[k].bucle === num, dudosa: false, enviado: ahora, arrastre: token };
     }
-  } else if (enviado) {
-    const refPlayer = players[ref];
+  } else if (enviado && prev && destinos.some((k) => grupo.includes(k) && recibos[k] && recibos[k].ok)) {
+    // La selección toca un grupo: se actualizan sus pantallas y se conserva el grupo.
+    o = { ...prev, v, num, ids, titulo, at: null, enviado: ahora, pantallas: { ...prev.pantallas } };
+    for (const k of grupo) {
+      const r = recibos[k];
+      if (r && r.ok) o.pantallas[k] = { ...r, num, at: null, col: prev.pantallas[k].col ?? null, yaEmitia: players[k].bucle === num, dudosa: false, enviado: ahora, arrastre: token };
+    }
+  }
+  if (enviado) {
     const previos = { ...((prev && prev.previos) || {}) };
-    if (!previos[ref]) previos[ref] = { bucle: refPlayer.bucle || null };
-    if (prev) {
-      // Se conserva el reparto o el estado anterior; solo se guarda cómo restaurar esta pantalla.
-      o = { ...prev, v, previos };
-    } else {
-      o = { id: crypto.randomUUID(), v, modo: "normal", enviado: ahora, pantallas: {}, previos };
+    for (const k of destinos) {
+      if (recibos[k] && recibos[k].ok && !previos[k]) previos[k] = { bucle: (players[k] && players[k].bucle) || null };
     }
+    if (o) o = { ...o, previos };
+    else if (prev) o = { ...prev, v, previos };
+    else o = { id: crypto.randomUUID(), v, modo: "normal", enviado: ahora, pantallas: {}, previos };
   }
   if (o) await guardarEstado(env, o);
   const recibo = await firmar(env, { tipo: "arrastrar", enviado: ahora, token, recibos });
   const acuses = {};
   for (const [k, r] of Object.entries(recibos)) acuses[k] = { nombre: nombre(k), estado: r.ok ? "enviado" : "fallo", motivo: r.ok ? "Esperando acuse del player" : r.motivo, descarga: null };
-  const extra = { arrastre: { texto: "«" + titulo + "»", num, token, grupo: g ? g.modo : null, acuses, recibo } };
+  const extra = { arrastre: { texto: "«" + titulo + "»", num, token, grupo: g ? g.modo : null, ...(playlist ? { playlist: true, tag: tag || null, total: ids.length } : {}), acuses, recibo } };
   return o ? respuesta(env, o, players, f, ahora, extra) : json({ ok: true, ahora, players, ...extra });
 }
 

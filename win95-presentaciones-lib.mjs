@@ -467,7 +467,27 @@ export const PDF_IDEAIA = Object.freeze([
   ['3308', 'Disney', 'Escena que reacciona'],
   ['3309', 'Lucas', 'Marca una vez'],
   ['3311', 'Carlos', 'Mando IoT de tienda'],
-].map(([pieza, quien, titulo]) => Object.freeze({ id: 'ideaia' + pieza, label: '#ideaIA ' + pieza + ' · ' + quien + ' · ' + titulo, ico: 'txt', pdf: '/windows95/presentaciones/ideaia/ideaia-' + pieza + '-' + ({ '3292': 'digital-signage-idiomas', '3293': 'imagenes-locales-webgpu', '3294': 'miniaplicaciones-pixeria', '3295': 'terminal-tactil-pared', '3296': 'admiritos-lipsync', '3297': 'asesor-dime-que-buscas', '3298': 'ojo-de-pantalla', '3299': 'escaparate-de-luz', '3300': 'toma-maestra', '3301': 'inspector-de-flota', '3302': 'puerta-determinista', '3303': 'respuestas-estructuradas-navegador', '3304': 'decisiones-al-instante', '3305': 'mac-clasico-miniatura', '3306': 'descubrimiento-personal', '3307': 'conteo-por-zonas', '3308': 'escena-que-reacciona', '3309': 'marca-una-vez', '3310': 'arena-de-luz', '3311': 'mando-iot-tienda' }[pieza]) + '.pdf' })));
+  ["3322", "Elon", "Arnés de agentes en cuatro capas"],
+  ["3321", "Jensen", "Visión ligera en el player"],
+  ["3314", "Mira", "Contenido que siempre cumple las reglas"],
+  ["3323", "Jony", "Carcasa clásica, pantalla de hoy"],
+  ["3315", "Lasseter", "Hoja de personaje para los Admiritos"],
+  ["3317", "Jobs", "Marca una vez, anuncio al momento"],
+  ["3318", "Wozniak", "Distancia entre personas ante la pantalla"],
+  ["3319", "Disney", "Escaparate redondo de historias"],
+  ["3320", "Lucas", "Mismo anuncio, otro vestuario y otro escenario"],
+  ["3316", "Carlos", "Panel IoT de tienda"],
+  ["3331", "Elon", "Candado de pruebas para agentes"],
+  ["3324", "Jensen", "Modelo local en el player"],
+  ["3325", "Mira", "Buscar el Stock por lo que se ve"],
+  ["3326", "Jony", "Teclas gigantes para la tienda"],
+  ["3327", "Lasseter", "Hoja de expresiones"],
+  ["3328", "Jobs", "Mostrador que traduce en vivo"],
+  ["3329", "Wozniak", "Mapa de calor de la tienda"],
+  ["3330", "Disney", "Árbol de luz sincronizado"],
+  ["3333", "Lucas", "Una imagen, todos los formatos"],
+  ["3332", "Carlos", "Sensor ambiental de tienda"],
+].map(([pieza, quien, titulo]) => Object.freeze({ id: 'ideaia' + pieza, label: '#ideaIA ' + pieza + ' · ' + quien + ' · ' + titulo, ico: 'txt', pdf: '/windows95/presentaciones/ideaia/ideaia-' + pieza + '-' + ({ '3292': 'digital-signage-idiomas', '3293': 'imagenes-locales-webgpu', '3294': 'miniaplicaciones-pixeria', '3295': 'terminal-tactil-pared', '3296': 'admiritos-lipsync', '3297': 'asesor-dime-que-buscas', '3298': 'ojo-de-pantalla', '3299': 'escaparate-de-luz', '3300': 'toma-maestra', '3301': 'inspector-de-flota', '3302': 'puerta-determinista', '3303': 'respuestas-estructuradas-navegador', '3304': 'decisiones-al-instante', '3305': 'mac-clasico-miniatura', '3306': 'descubrimiento-personal', '3307': 'conteo-por-zonas', '3308': 'escena-que-reacciona', '3309': 'marca-una-vez', '3310': 'arena-de-luz', '3311': 'mando-iot-tienda', '3314': 'contenido-que-siempre-cumple-las-reglas', '3315': 'hoja-de-personaje-para-los-admiritos', '3316': 'panel-iot-de-tienda', '3317': 'marca-una-vez-anuncio-al-momento', '3318': 'distancia-entre-personas-ante-la-pantalla', '3319': 'escaparate-redondo-de-historias', '3320': 'mismo-anuncio-otro-vestuario-y-otro-escenario', '3321': 'vision-ligera-en-el-player', '3322': 'arnes-de-agentes-en-cuatro-capas', '3323': 'carcasa-clasica-pantalla-de-hoy', '3324': 'modelo-local-en-el-player', '3325': 'buscar-el-stock-por-lo-que-se-ve', '3326': 'teclas-gigantes-para-la-tienda', '3327': 'hoja-de-expresiones', '3328': 'mostrador-que-traduce-en-vivo', '3329': 'mapa-de-calor-de-la-tienda', '3330': 'arbol-de-luz-sincronizado', '3331': 'candado-de-pruebas-para-agentes', '3332': 'sensor-ambiental-de-tienda', '3333': 'una-imagen-todos-los-formatos' }[pieza]) + '.pdf' })));
 
 export function listPresentaciones() {
   return PRESENTACIONES.map((p) => ({ id: p.id, label: p.label, ico: p.ico, titulo: p.titulo, franja: p.franja, bloques: p.bloques.length, marca: p.marca || 'admiranext' }));

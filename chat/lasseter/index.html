@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="pagina-chat">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,6 +51,7 @@
 </style>
 <script src="/admira-bar.js?v=20260918-r38"></script>
 <script src="/admira-idioma.js"></script><!-- idioma ES/EN · ?lang=en · /idioma ENG (10-10-2026) -->
+<link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
 </head>
 <body>
 <header>
@@ -137,6 +138,7 @@
       var esCarlos = t.rol === "carlos";
       var art = document.createElement("article"); art.className = "turno " + (esCarlos ? "carlos" : "persona");
       var b = document.createElement("div"); b.className = "burbuja"; conEnlaces(b, String(t.texto || ""));
+      if (!esCarlos) { b.classList.add("bocadillo-consejero"); b.setAttribute("data-bc-nombre", NOMBRE); }
       var meta = document.createElement("div"); meta.className = "meta";
       meta.appendChild(document.createTextNode((esCarlos ? "Carlos" : NOMBRE) + " · " + hora.format(new Date(t.ts))));
       var ins = document.createElement("span"); ins.className = "insignia " + t.origen; ins.textContent = ORIGEN[t.origen] || t.origen;

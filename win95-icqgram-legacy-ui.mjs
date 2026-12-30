@@ -429,7 +429,7 @@ function iniciar() {
   function resumen(c) { estado(c.chat.escribir ? c.msgs.length + ' mensajes · Intro envía, Mayús+Intro salta de línea' : 'Solo lectura en este chat'); }
   function pintarConv(c, modo) {
     const p = W.panel, prev = p.scrollTop, alto = p.scrollHeight, abajo = alto - prev - p.clientHeight < 40;
-    const nodos = c.msgs.map((m) => el('div', { class: 'im' + (m.servicio ? ' srv' : '') },
+    const nodos = c.msgs.map((m) => el('div', { class: 'im' + (m.servicio ? ' srv' : '') + (!m.servicio && !m.mio && window.AdmiraBocadillos && window.AdmiraBocadillos.esConsejero(m.autor) ? ' im-consejero bocadillo-consejero' : '') },
       m.servicio ? null : el('b', { class: 'who ' + (m.mio ? 'me' : 'them'), text: (m.mio ? 'Tú' : m.autor) + ':' }), ' ',
       el('span', { class: 'ts', text: '(' + L.hora(m.fecha) + ')' }), el('div', { class: 'tx', text: L.cuerpo(m) })));
     if (c.antes) nodos.unshift(btn('Ver mensajes anteriores', () => anteriores(c), { class: 'btn lg-mini lg-mas' }));

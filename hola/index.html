@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="pagina-hola">
 <head>
   <script src="/admira-bar.js?v=20260918-r38"></script>
   <script src="/auth-gate.js?v=20261004-r15-sinfranja"></script>
@@ -56,6 +56,7 @@
     details p{margin-top:6px}
     .foot{text-align:center;color:var(--muted);font-size:.38rem;line-height:2;margin-top:auto}
   </style>
+<link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
 </head>
 <body>
 <div class="wrap">
@@ -352,7 +353,7 @@
   function mostrarRespuesta(persona, texto){
     var m=H.extraerMedios(texto), caja=$("media");
     estado("💬 "+persona+" responde"+(m.imagenes.length?" · 🖼️ "+m.imagenes.length+" imagen"+(m.imagenes.length>1?"es":""):""));
-    var r2=$("resp"); r2.style.display="block"; r2.textContent=m.texto||"(imagen)"; r2.scrollTop=0;
+    var r2=$("resp"); r2.setAttribute("data-bc-nombre",persona||""); r2.classList.add("bocadillo-consejero"); r2.style.display="block"; r2.textContent=m.texto||"(imagen)"; r2.scrollTop=0;
     if (m.imagenes.length){
       caja.innerHTML="";
       m.imagenes.forEach(function(im){

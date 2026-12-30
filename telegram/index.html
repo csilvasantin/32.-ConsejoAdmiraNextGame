@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="pagina-telegram">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,6 +72,8 @@
   .hint{font-size:10px; color:var(--dim)}
   a{color:var(--cyan)}
 </style>
+<link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
+<script src="/assets/bocadillos-consejeros.js?v=20261230-1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -300,6 +302,7 @@
         `<div class="who">${escapeHtml(m.from_name||"Anónimo")}</div>`+
         media + body +
         `<div class="time">${fmtTime(m.date)}</div>`;
+      if (m.direction!=="out" && window.AdmiraBocadillos && window.AdmiraBocadillos.esConsejero(m.from_name)) el.classList.add("bocadillo-consejero");
       const img = el.querySelector(".media");
       if(img) img.addEventListener("click", ()=>{ const lb=document.getElementById("lb"); lb.querySelector("img").src=img.src; lb.style.display="flex"; });
       feed.appendChild(el);

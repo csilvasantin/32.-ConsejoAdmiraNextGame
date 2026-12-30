@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="pagina-demo-consejo">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -147,6 +147,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 @media(max-height:600px){#pistaTecladoMac{font-size:10px;margin-top:0}}
 @media(max-width:900px){#consejoMac.grande .pistaTeclado{font-size:11px}}
 </style>
+<link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
 </head>
 <body>
 <div class="app">
@@ -176,7 +177,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
    <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"></div>
    <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos-cabecera.jpg" alt="Consejo · Coetáneos, con Carlos Silva en la cabecera"></div>
    <div id="sombraMac" class="sombraMac" aria-hidden="true" hidden></div><div id="macMesa"><img src="/assets/mac-1984-front.png" alt="" aria-hidden="true"><div id="pantallaMesa"><video id="videoMesa" muted loop playsinline preload="auto"></video></div><svg class="tecladoMac" id="tecladoMesa" viewBox="0 0 918 893" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Teclado: clic siguiente · doble clic anterior"><title>Teclado: clic siguiente · doble clic anterior</title><polygon points="4,786 128,668 722,703 724,753 656,869 80,820 4,807"><title>Teclado: clic siguiente · doble clic anterior</title></polygon></svg></div>
-   <div id="bocadilloCapa" class="council-bocadillos" aria-live="polite"><div id="bocadilloDemo" class="cb" hidden><div class="cb-tallo"></div><div class="cb-marco"><p class="cb-nombre" id="bocadilloNombre"></p><p class="cb-titular" id="bocadilloTitular"></p></div><div class="cb-cola"></div></div></div>
+   <div id="bocadilloCapa" class="council-bocadillos" aria-live="polite"><div id="bocadilloDemo" class="cb" hidden><div class="cb-tallo"></div><div class="cb-marco bocadillo-consejero"><button type="button" class="bocadillo-consejero-cerrar" id="bocadilloCerrar" aria-label="Cerrar bocadillo">×</button><p class="cb-nombre" id="bocadilloNombre"></p><p class="cb-titular" id="bocadilloTitular"></p><p class="bc-contador" id="bocadilloContador" hidden></p></div><div class="cb-cola"></div></div></div>
    <span class="pistaTeclado">Teclado: clic siguiente · doble clic anterior</span><span id="pistaMac">Pulsa para ampliar</span>
   </div></div></div></div>
   <div id="consejero"><div id="nombre"></div><div id="mesa"></div><div id="pistaTecladoMac">Teclado: clic siguiente · doble clic anterior</div></div>
@@ -184,7 +185,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea. Pulsa para ampliarlo" title="Pulsa para ampliar el Short"></video><p id="ortexto"></p></aside>
 <div id="shortGrande" hidden><video id="videoGrande" muted loop playsinline aria-label="Short ampliado"></video></div>
 </main>
-<footer>
+<footer id="demo-consejo-footer" class="bocadillo-consejero">
  <div id="titulo"></div>
  <p id="resumen"></p>
  <div id="estado" role="status"></div>
@@ -194,6 +195,6 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 <script src="/consejeros-voces.js"></script>
 <script src="/assets/admira-labios.js"></script>
 <script src="/assets/idea-implementar.js"></script>
-<script src="/windows95/demo-consejo.js"></script>
+<script src="/windows95/demo-consejo.js?v=20261230-bocadillos-verdes"></script>
 </body>
 </html>

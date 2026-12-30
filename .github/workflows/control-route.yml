@@ -23,6 +23,8 @@ jobs:
         run: node --test win95-creativito-motor.test.mjs win95-creativito-disney.test.mjs win95-creativito-studio.test.mjs win95-asistente-diseno.test.mjs consejo-ask.test.mjs
       - name: Creativito · proxy local sin credenciales en el navegador
         run: python3 tools/creativito-preview.test.py
+      - name: Pong Fold private demo
+        run: node --test win95-pong-fold.test.mjs
       - name: Win95 Inbox proxy
         run: node --test win95-inbox-proxy.test.mjs
       - name: XpaceOS · giro local y continuidad del vídeo

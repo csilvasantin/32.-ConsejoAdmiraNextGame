@@ -28,6 +28,7 @@ html.booting #crt-ui{display:none!important}
 #boot-frame .n95{font:italic 900 96px/.8 "Arial Black",Arial,sans-serif;color:#fff;letter-spacing:-2px}
 #boot-frame .bar{position:absolute;left:0;bottom:0;width:100%;height:8px;background:linear-gradient(90deg,#000 0,#ff6a00 20%,#ffd000 35%,#00c8ff 55%,#7a3cff 75%,#000 100%);background-size:100% 8px;animation:bootBar 1.4s linear infinite}
 @keyframes bootBar{from{background-position:0 0}to{background-position:100% 0}}
+#democonsejowin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#0e0b08}
 </style>
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20261224-teamadmirer"></script>
@@ -4853,6 +4854,7 @@ var ICONS={
   demoHack:SV('0 0 16 16','<rect x="1" y="2" width="14" height="12" fill="#020a04" stroke="#00ff41"/><path d="M3 6h6M3 8h8M3 10h4" stroke="#00ff41"/>'),
   demoVent:SV('0 0 16 16','<circle cx="8" cy="8" r="7" fill="#14141e" stroke="#ffc83c"/><path d="M8 8L8 2L11 4Z M8 8L14 8L12 11Z M8 8L8 14L5 12Z M8 8L2 8L4 5Z" fill="#50aaff"/><circle cx="8" cy="8" r="2" fill="#ffc83c"/>'),
   /* Demo Contenido autónomo (t1336u): cámara de los ojos remotos ante una pantalla vertical */
+  demoConsejo:SV('0 0 16 16','<rect x="1" y="2" width="14" height="10" fill="#000080" stroke="#000"/><rect x="2" y="3" width="12" height="1" fill="#1010a8"/><circle cx="5" cy="6" r="1.5" fill="#ffe28c"/><circle cx="11" cy="6" r="1.5" fill="#ffe28c"/><circle cx="8" cy="5" r="1.5" fill="#fff"/><path d="M3 10h10" stroke="#82e68c" stroke-width="2"/><path d="M6 12h4v2H4v1h8v-1h-4" fill="#808080" stroke="#000"/>'),
   demoAuto:SV('0 0 16 16','<rect x="10" y="1" width="5" height="14" fill="#000080" stroke="#000"/><rect x="11" y="2" width="3" height="12" fill="#00c0c0"/><rect x="11" y="5" width="3" height="3" fill="#ffff00"/><rect x="1" y="5" width="8" height="6" fill="#808080" stroke="#000"/><rect x="3" y="3" width="4" height="2" fill="#404040" stroke="#000"/><circle cx="5" cy="8" r="2.5" fill="#000"/><circle cx="5" cy="8" r="1.4" fill="#00ffff"/><rect x="7" y="5.5" width="1" height="1" fill="#ff0000"/>'),
   demoMatrix:SV('0 0 16 16','<rect x="0" y="0" width="16" height="16" fill="#000"/><rect x="3" y="1" width="1" height="8" fill="#33ff66"/><rect x="6" y="3" width="1" height="7" fill="#00b43c"/><rect x="9" y="2" width="1" height="8" fill="#33ff66"/><rect x="12" y="4" width="1" height="6" fill="#00b43c"/><rect x="2" y="12" width="5" height="3" fill="#2850dc"/><rect x="9" y="12" width="5" height="3" fill="#e02020"/>')
 
@@ -17195,8 +17197,30 @@ function openDemoCunao(){
     avisar:function(t){ msgBox('Cuñao · Música de los 80',t,'warn'); }
   });
 }
+/* Demo Consejo: ventana maximizada de Win95 con las ideas del día. Al cerrarla se destruye el iframe y se corta el audio. */
+function pararDemoConsejo(){
+  var el=qs('#democonsejowin'); if(!el) return;
+  var f=el.querySelector('iframe');
+  if(f){ try{ f.contentWindow && f.contentWindow.DemoConsejo && f.contentWindow.DemoConsejo.parar(); }catch(e){} f.remove(); }
+}
+function openDemoConsejo(){
+  if(!window.__demoConsejoCierre){ window.__demoConsejoCierre=true; window.addEventListener('message',function(e){
+    if(e.origin!==location.origin || !e.data || e.data.tipo!=='demo-consejo-cerrar') return;
+    var f=document.getElementById('democonsejoframe');
+    if(!f || e.source!==f.contentWindow) return;
+    enCerrarVentana('democonsejowin');
+  });}
+  pararDemoConsejo();
+  var el=enVentana('democonsejowin','Consejo · ideas del día','demoConsejo',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="democonsejoframe" title="Consejo · ideas del día" src="/windows95/demo-consejo.html" allow="autoplay; fullscreen" allowfullscreen style="border:0;width:100%;height:100%;display:block;background:#0e0b08"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function') winRestore(el);
+  if(typeof winMaximize==='function' && !el.classList.contains('max')) winMaximize(el);
+  return el;
+}
+
 function openStartDemo(d){
   if(!d) return;
+  if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
@@ -18866,7 +18890,7 @@ function showDemosSub(anchor){
   var demos=startDemoShortcuts().map(function(d){
     return {id:'demo:'+d.id,ico:d.ico||'demoAdmira',label:d.name,from:'menu:demos',demoId:d.id,fn:function(){ openStartDemo(d); }};
   });
-  var visibles=orgAplicarMenu('menu:demos', demos);
+  var visibles=orgAplicarMenu('menu:demos', demos); visibles=[].concat(visibles.filter(function(m){return m.demoId==='consejo';}),visibles.filter(function(m){return m.demoId!=='consejo';}));
   if(!visibles.length){
     fila({ico:'txt',label:window.Win95Demos?'(Vacío)':'(Cargando…)'},true);
     if(!window.Win95Demos && !showDemosSub._waiting){
@@ -20350,6 +20374,7 @@ function enVentana(key,titulo,ico,x,y,w,h,cuerpo){
 }
 function enCerrarVentana(key){
   var el=qs('#'+key); if(!el) return;
+  if(key==='democonsejowin') pararDemoConsejo();
   el.style.display='none'; removeTask(key);
   if(key==='entrenarwin'&&EN.panel&&EN.panel.estado&&EN.panel.estado.tanda) return; /* el entreno sigue: el nodo no se para por cerrar la ventana */
 }

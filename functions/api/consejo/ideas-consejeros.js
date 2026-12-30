@@ -6,6 +6,7 @@
  *   POST { op:"registrar", idea:{…}, pdfBase64? }     → la rutina nocturna registra la idea de su consejero (solo superusuario, mismo origen)
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
+import { ideasDelDia } from "../../../demo-consejo-lib.mjs";
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
@@ -89,6 +90,15 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     }
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     return new Response(bin, { status: 200, headers: { 'content-type': 'application/pdf', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'content-disposition': 'inline; filename="ideaia-' + n + '.pdf"' } });
+  }
+  // Demo Consejo: solo lectura y solo el turno de la última noche.
+  if (url.searchParams.get('demo') === 'dia') {
+    const hoy = ideasDelDia(ultimasPorConsejero(ideas), Date.now());
+    const consejeros = hoy.consejeros.map((c) => {
+      const { primerEncargo, ...idea } = c.idea;
+      return { id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa, idea };
+    });
+    return resp({ ok: true, dia: hoy.dia, titulo: hoy.titulo, total: consejeros.length, consejeros });
   }
   const lista = ultimasPorConsejero(ideas);
   const des = Object.values(desarrollo.porPieza || {});

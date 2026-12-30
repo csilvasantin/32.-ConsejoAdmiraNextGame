@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Consejo · ideas del día</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#100c08;color:#f3e3b8;font:14px/1.4 Tahoma,"MS Sans Serif",system-ui,sans-serif}
+body{overflow:hidden}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,#000080,#1010a8);color:#fff;padding:6px 10px;border:2px outset #c0c0c0}
+header h1{font-size:16px;margin:0;letter-spacing:.3px}
+#fecha{font-size:16px;font-weight:700}
+#contador{font:700 14px/1 "Courier New",monospace;background:#000;color:#82e68c;padding:5px 8px;border:1px inset #808080}
+.controles{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
+button{font:12px Tahoma,Arial,sans-serif;background:#c0c0c0;color:#000;border:2px outset #fff;padding:4px 10px;cursor:pointer}
+button:active{border-style:inset}
+button:disabled{color:#777;cursor:default}
+button:focus-visible{outline:1px dotted #000;outline-offset:-4px}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr);gap:10px}
+.lado{background:#17100a;border:2px solid #8b5a14;box-shadow:2px 2px 0 #000;padding:12px 14px;overflow:auto;align-self:center;max-height:100%}
+.lado h2{margin:0 0 10px;font:700 13px/1.3 "Press Start 2P","Courier New",monospace;letter-spacing:.3px}
+#adaptacion{border-color:#3a7a9a}#adaptacion h2{color:#7fd4ff}
+#original{border-color:#9a6a3a}#original h2{color:#ffb36b}
+.lado h3{font-size:16px;margin:0 0 8px;line-height:1.3}
+.lado p{font-size:15px;line-height:1.45;margin:0 0 6px}
+.canal{color:#c9a86a;font-size:13px!important}
+#centro{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:6px;min-width:0;min-height:0}
+#maczona{position:relative;min-width:0;min-height:0;overflow:hidden}
+#mac{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;aspect-ratio:918/893}
+#mac>img{display:block;width:100%;height:100%}
+#pantalla{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--k,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
+#pantalla video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030806}
+#retrato img[data-persona=musk]{clip-path:inset(0 17% 0 0)}
+#consejero{display:flex;flex-direction:column;min-width:0;min-height:0;justify-content:center;align-items:center}
+#retrato{display:flex;align-items:flex-end;justify-content:center;flex:1;min-height:0;width:100%;max-height:430px}
+#retratoimg{display:block;height:100%;width:100%;object-fit:contain;object-position:center bottom}
+#nombre{margin-top:8px;text-align:center;font-weight:700;font-size:17px;color:#ffe28c}
+#mesa{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:#c9a86a}
+footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0 #000;padding:7px 12px;max-height:28vh;overflow:auto}
+#titulo{font-weight:700;color:#ffe28c}
+#resumen{margin:3px 0 0;font-size:14px;line-height:1.4}
+#estado{margin-top:3px;color:#c9a86a;font-size:12px}
+#aviso{position:fixed;inset:65px 8px 8px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:#100c08;text-align:center;font-size:18px;z-index:5;padding:20px}
+@media(max-height:600px){.lado{padding:8px 10px}.lado h2{margin-bottom:5px;font-size:11px}.lado h3{font-size:13px}.lado p{font-size:13px;line-height:1.35}#retrato{max-height:none}#nombre{font-size:14px;margin-top:3px}#resumen{font-size:13px}}
+@media(min-width:520px) and (max-width:900px){
+ .app{gap:5px;padding:5px}
+ header{padding:4px 6px;gap:4px 8px}
+ header h1,#fecha{font-size:13px}
+ button{font-size:11px;padding:2px 5px}
+ main{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}
+ .lado{padding:6px 7px}
+ .lado h2{font-size:10px;margin-bottom:5px;letter-spacing:0}
+ .lado h3{font-size:12px;margin-bottom:5px}
+ .lado p{font-size:12px;line-height:1.35}
+ .canal{font-size:11px!important}
+ #centro{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:2px}
+ #nombre{font-size:12px;margin-top:3px}
+ footer{padding:4px 7px;font-size:12px;max-height:23vh}
+ #resumen{font-size:12px}
+}
+@media(min-width:520px) and (max-width:900px){
+ header{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+ header h1{display:none}
+ #fecha{font-size:11px;white-space:nowrap}
+ .controles{margin-left:auto;gap:2px;flex-wrap:nowrap}
+ .controles button{font-size:10px;padding:2px 4px}
+ #completa{padding:2px 4px}
+ .lado{align-self:stretch}
+ #centro{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ #adtitulo .lema{display:none}
+ footer{max-height:20vh}
+ #resumen{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media(max-width:519px){
+ body{overflow:auto}.app{height:auto;min-height:100%;display:block}
+ .app>*+*{margin-top:8px}
+ main{display:flex;flex-direction:column}
+ #centro{height:42vh;min-height:260px;flex:none}
+ .lado{max-height:none;width:100%}
+ #adaptacion{order:1}#original{order:2}#centro{order:3}
+ footer{max-height:none}
+ .controles{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>Consejo</h1>
+ <span id="fecha">Cargando…</span>
+ <span id="contador">0/0</span>
+ <nav class="controles" aria-label="Controles de la demo">
+  <button type="button" id="anterior" aria-label="Anterior">◀ Anterior</button>
+  <button type="button" id="pausa">⏸ Pausa</button>
+  <button type="button" id="siguiente" aria-label="Siguiente">Siguiente ▶</button>
+  <button type="button" id="parar">■ Parar</button>
+  <button type="button" id="completa">Pantalla completa</button>
+  <button type="button" id="cerrar" hidden>Cerrar</button>
+ </nav>
+</header>
+<main id="escena">
+ <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p id="adtexto"></p></aside>
+ <section id="centro">
+  <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla"><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea"></video></div></div></div>
+  <div id="consejero"><div id="retrato"><img id="retratoimg" alt=""></div><div id="nombre"></div><div id="mesa"></div></div>
+ </section>
+ <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><p id="ortexto"></p></aside>
+</main>
+<footer>
+ <div id="titulo"></div>
+ <p id="resumen"></p>
+ <div id="estado" role="status"></div>
+</footer>
+</div>
+<div id="aviso" hidden><span id="avisotexto"></span><button type="button" id="reiniciar" hidden>▶ Volver a empezar</button></div>
+<script src="/consejeros-voces.js"></script>
+<script src="/assets/admira-labios.js"></script>
+<script src="/windows95/demo-consejo.js"></script>
+</body>
+</html>

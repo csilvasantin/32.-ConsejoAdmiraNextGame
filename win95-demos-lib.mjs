@@ -204,6 +204,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-cunao',
     ico: 'media',
   }),
+  // Carlos 30-dic-2026: pase automático de las ideas de la última noche, consejero a consejero. Solo lectura.
+  Object.freeze({
+    id: 'consejo',
+    label: 'Consejo',
+    url: '/windows95/demo-consejo.html',
+    action: 'demo-consejo',
+    ico: 'demoConsejo',
+  }),
 ]);
 
 /**

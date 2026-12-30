@@ -250,3 +250,12 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: no-cache
   X-Robots-Tag: noindex, nofollow
+
+# Demo Consejo (Win95): privada y sin indexar
+/windows95/demo-consejo.html
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/windows95/demo-consejo
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow, noarchive

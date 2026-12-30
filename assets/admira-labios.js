@@ -47,7 +47,7 @@
       'Dieter Rams':    {m: [946, 285], hw: 12, smile: 1, lip: 3, chin: 302, jw: 22, drop: 4.2, teeth: true,  rot: 0, skin: [945, 235], eyes: [[931, 260, 3.5, 1.8], [955, 260, 4, 1.8]]},
       'Walt Disney':    {m: [1075, 342], hw: 13, smile: 2, lip: 4, chin: 363, jw: 26, drop: 5, teeth: false, rot: 0, skin: [1070, 280], eyes: [[1052, 308, 5, 2.2], [1082, 308, 5, 2.2]]},
       // Carlos Silva (CXO, el Arquitecto) preside la mesa de Leyendas; medido sobre council-leyendas.jpg (30-dic-2026).
-      'Carlos Silva':   {m: [681, 268], hw: 18, smile: 4, lip: 4, chin: 304, jw: 30, drop: 5.6, teeth: true, rot: 0, skin: [681, 236], eyes: [[652, 245, 6, 2.4], [700, 245, 6, 2.4]]},
+      'Carlos Silva':   {m: [682, 278], hw: 15, smile: 3, lip: 3, chin: 303, jw: 28, drop: 4, teeth: true, rot: 0, skin: [681, 236], eyes: [[656, 249, 6, 2.4], [700, 249, 6, 2.4]]},
       'George Lucas':   {m: [1226, 413], hw: 13, smile: 1, lip: 3, chin: 437, jw: 28, drop: 5.6, teeth: true,  rot: 0, skin: [1240, 360], eyes: [[1216, 383, 4, 2], [1241, 383, 4.5, 2]]}
     },
     coetaneos: {

@@ -36,6 +36,7 @@
   }
 
   function aviso(t, reiniciar) {
+    if ($('consejoMac').classList.contains('grande')) alternarConsejo(false);
     $('escena').style.visibility = 'hidden';
     $('aviso').hidden = false;
     poner('avisotexto', t);
@@ -111,30 +112,106 @@
   var focoActual = null;
   function soltarLabios() { if (labios) { try { labios.destroy(); } catch (e) {} labios = null; } }
   function salaEl(gen) { return $(gen === 'leyendas' ? 'salaLeyendas' : 'salaCoetaneos'); }
-  function colocarFoco() {
-    ['leyendas', 'coetaneos'].forEach(function (g) { salaEl(g).classList.remove('activa'); });
-    if (!focoActual) return;
-    var L = window.ADMIRA_LABIOS; if (!L) return;
-    var F = L.SCENE_FACES[focoActual.gen] && L.SCENE_FACES[focoActual.gen][focoActual.persona];
-    if (!F) return;
-    var sala = salaEl(focoActual.gen), img = sala.querySelector('img'), foco = sala.querySelector('.foco');
-    var sc = L.SCENES[focoActual.gen];
-    // object-fit: cover (normal) o contain (pantalla completa)
-    var W = sala.clientWidth, H = sala.clientHeight; if (!W || !H) return;
+  var salaVisible = '', cambioSala = null;
+  function mostrarSala(gen) {
+    if (gen === salaVisible) return;
+    clearTimeout(cambioSala);
+    var anterior = salaVisible;
+    ['leyendas', 'coetaneos'].forEach(function (g) {
+      var el = salaEl(g);
+      el.classList.remove('activa', 'saliendo', 'entrando');
+      if (g === gen) {
+        el.classList.add('activa');
+        if (anterior) { void el.offsetWidth; el.classList.add('entrando'); }
+      } else if (g === anterior && gen) el.classList.add('saliendo');
+    });
+    salaVisible = gen || '';
+    cambioSala = setTimeout(function () {
+      ['leyendas', 'coetaneos'].forEach(function (g) { salaEl(g).classList.remove('saliendo', 'entrando'); });
+    }, 380);
+  }
+
+  function medirCaras(gen) {
+    var faces = window.ADMIRA_LABIOS.SCENE_FACES[gen] || {};
+    var out = {};
+    Object.keys(faces).forEach(function (n) {
+      var F = faces[n], eye = Math.min.apply(null, F.eyes.map(function (e) { return e[1]; }));
+      var h = F.chin - eye;
+      var half = Math.max(F.jw * 1.35, h * .72);
+      out[n] = { x: F.m[0], left: F.m[0] - half, right: F.m[0] + half, top: eye - h * 1.02, bottom: F.chin + h * .15 };
+    });
+    return out;
+  }
+
+  function colocarBocadillo() {
+    var b = $('bocadilloDemo');
     var grande = $('consejoMac').classList.contains('grande');
-    var k = grande ? Math.min(W / sc.w, H / sc.h) : Math.max(W / sc.w, H / sc.h);
-    var ox = (W - sc.w * k) / 2, oy = (H - sc.h * k) / 2;
-    var cx = F.m[0], cy = (Math.min(F.eyes[0][1], F.eyes[1] ? F.eyes[1][1] : F.eyes[0][1]) + F.chin) / 2;
-    var rad = (F.chin - Math.min(F.eyes[0][1], F.eyes[1] ? F.eyes[1][1] : F.eyes[0][1])) * 1.25;
-    foco.style.left = (ox + (cx - rad) * k) + 'px';
-    foco.style.top = (oy + (cy - rad) * k) + 'px';
-    foco.style.width = foco.style.height = (2 * rad * k) + 'px';
-    sala.classList.add('activa');
+    if (!grande || !focoActual || !focoActual.titulo || !window.ADMIRA_LABIOS) { b.hidden = true; return; }
+    var L = window.ADMIRA_LABIOS, gen = focoActual.gen, sc = L.SCENES[gen], sala = salaEl(gen);
+    var W = sala.clientWidth, H = sala.clientHeight; if (!W || !H) return;
+    var caras = medirCaras(gen), f = caras[focoActual.persona];
+    if (!f) { b.hidden = true; return; }
+    b.hidden = false;
+    if ($('bocadilloNombre').textContent !== focoActual.persona) poner('bocadilloNombre', focoActual.persona);
+    if ($('bocadilloTitular').textContent !== focoActual.titulo) poner('bocadilloTitular', focoActual.titulo);
+    var k = Math.min(W / sc.w, H / sc.h), ox = (W - sc.w * k) / 2, oy = (H - sc.h * k) / 2;
+    var obs = Object.keys(caras).map(function (n) {
+      var c = caras[n];
+      return { left: ox + c.left * k - 4, right: ox + c.right * k + 4, top: oy + c.top * k - 4, bottom: oy + c.bottom * k + 4 };
+    });
+    // El bocadillo queda dentro de la propia sala, sin cortarse ni tapar ninguna cara.
+    var minX = Math.max(0, ox) + 10, maxX = Math.min(W, ox + sc.w * k) - 10;
+    var minY = Math.max(0, oy) + 10, maxY = Math.min(H, oy + sc.h * k) - 10;
+    b.style.maxWidth = Math.max(100, Math.min(300, maxX - minX, W * .30)) + 'px';
+    var bw = b.offsetWidth, bh = b.offsetHeight;
+    var colaH = b.querySelector('.cb-cola').offsetHeight || 16;
+    var ax = ox + f.x * k, ay = oy + f.top * k;
+    function cruza(l, t, w, h) {
+      return obs.some(function (o) { return l < o.right && l + w > o.left && t < o.bottom && t + h > o.top; });
+    }
+    var mejor = null;
+    var idealL = Math.min(Math.max(ax - bw / 2, minX), maxX - bw);
+    // Cola corta: el bocadillo se coloca lo más cerca posible de la cabeza de quien habla.
+    for (var bottom = ay - 2; bottom - bh >= minY; bottom -= 4) {
+      for (var dx = -Math.round(bw); dx <= Math.round(bw); dx += 4) {
+        var l = Math.min(Math.max(idealL + dx, minX), maxX - bw);
+        var bottomC = bottom - Math.max(0, colaH - 9);
+        var t = bottomC - bh;
+        var tailX = Math.min(Math.max(ax, l + 26), l + bw - 26);
+        if (t < minY || l < minX || l + bw > maxX + .5) continue;
+        if (cruza(l - 2, t - 2, bw + 7, bh + 2)) continue;
+        if (cruza(tailX - 12, bottomC - 9, 24, colaH)) continue;
+        var coste = (ay - bottom) * 1.5 + Math.abs(l + bw / 2 - ax) * .35 + Math.abs(tailX - ax) * 4;
+        if (!mejor || coste < mejor.coste) mejor = { coste: coste, l: l, t: t, tx: tailX - l, tallo: 0 };
+      }
+    }
+    if (!mejor) {
+      for (var yy = minY; yy + bh + colaH <= maxY; yy += 6) {
+        for (var xx = minX; xx + bw <= maxX; xx += 8) {
+          if (cruza(xx, yy, bw + 4, bh + colaH)) continue;
+          var c2 = Math.abs(xx + bw / 2 - ax) + Math.abs(ay - yy - bh);
+          if (!mejor || c2 < mejor.coste) mejor = { coste: c2, l: xx, t: yy, tx: Math.min(Math.max(ax - xx, 26), bw - 26), tallo: 0 };
+        }
+      }
+    }
+    if (!mejor) mejor = { l: idealL, t: Math.max(minY, ay - bh - colaH), tx: Math.min(Math.max(ax - idealL, 26), bw - 26), tallo: 0 };
+    b.style.left = Math.round(mejor.l) + 'px';
+    b.style.top = Math.round(mejor.t) + 'px';
+    b.style.setProperty('--cb-tx', Math.round(mejor.tx) + 'px');
+    b.style.setProperty('--cb-tallo', Math.round(mejor.tallo) + 'px');
+    if (mejor.tallo > 0) b.setAttribute('data-alto', '1'); else b.removeAttribute('data-alto');
+    b.dataset.persona = focoActual.persona;
+  }
+
+  function colocarFoco() {
+    if (!focoActual) { mostrarSala(''); colocarBocadillo(); return; }
+    mostrarSala(focoActual.gen);
+    colocarBocadillo();
   }
   function destacar(c) {
     soltarLabios();
     var gen = SALA_DE[c.persona];
-    focoActual = gen ? { gen: gen, persona: c.persona } : null;
+    focoActual = gen ? { gen: gen, persona: c.persona, titulo: c.idea ? (c.idea.titulo || '') : '' } : null;
     colocarFoco();
     if (!gen || !window.ADMIRA_LABIOS) return;
     var sala = salaEl(gen), img = sala.querySelector('img');
@@ -143,12 +220,12 @@
       container: sala, gen: gen, src: img,
       region: function () {
         var W = sala.clientWidth, H = sala.clientHeight;
-        var grande = $('consejoMac').classList.contains('grande');
-        var k = grande ? Math.min(W / sc.w, H / sc.h) : Math.max(W / sc.w, H / sc.h);
+        var k = Math.min(W / sc.w, H / sc.h);
         return [-(W - sc.w * k) / 2 / k, -(H - sc.h * k) / 2 / k, W / k, H / k];
       }
     });
   }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { colocarBocadillo(); });
 
   // Pantalla completa del Consejo dentro del Mac: pulsar la pantalla la abre y volver a pulsar (o Esc) la cierra.
   function alternarConsejo(abrir) {
@@ -159,7 +236,14 @@
     if (!grande && cm._sitio && cm.parentNode !== cm._sitio) cm._sitio.appendChild(cm);
     poner('pistaMac', grande ? 'Pulsa o Esc para volver' : 'Pulsa para ampliar');
     colocarFoco();
-    if (focoActual && lista[idx]) destacar(lista[idx]);
+    if (!focoActual || !lista[idx]) return;
+    var hablando = false, actual = lista[idx];
+    try { hablando = !!(labios && labios.labios && labios.labios.state && labios.labios.state().talking); } catch (e) {}
+    destacar(actual);
+    if (hablando && modo === 'reproduciendo' && labios) {
+      var pendienteTexto = resto();
+      try { labios.talk(pendienteTexto, { lang: 'es-ES', duration: Math.max(1000, pendienteTexto.length * 65) }); } catch (e) {}
+    }
   }
   $('pantalla').addEventListener('click', function (e) { e.stopPropagation(); alternarConsejo(); });
   $('pantalla').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarConsejo(); } });
@@ -469,7 +553,7 @@
 
   window.DemoConsejo = {
     parar: parar, refrescar: refrescar,
-    estado: function () { return { modo: modo, indice: idx, total: lista.length, dia: dia, consejero: lista[idx] ? lista[idx].id : null, consejoGrande: $('consejoMac').classList.contains('grande'), shortGrande: !$('shortGrande').hidden }; }
+    estado: function () { return { modo: modo, indice: idx, total: lista.length, dia: dia, consejero: lista[idx] ? lista[idx].id : null, consejoGrande: $('consejoMac').classList.contains('grande'), sala: salaVisible, shortGrande: !$('shortGrande').hidden }; }
   };
   encajar();
   cargarInicial();

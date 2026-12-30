@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>Consejo · ideas del día</title>
+<link rel="stylesheet" href="/council-conversacion.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#100c08;color:#f3e3b8;font:14px/1.4 Tahoma,"MS Sans Serif",system-ui,sans-serif}
@@ -35,14 +37,30 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55
 #mac>img{display:block;width:100%;height:100%;pointer-events:none}
 #pantalla{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--k,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
 #pantalla{cursor:pointer}
-/* Todo el Consejo dentro del Mac 1984 (Carlos, 30-dic-2026 11:10): las dos salas, Leyendas (con Carlos) y Coetáneos. */
-#consejoMac{position:absolute;inset:0;display:flex;flex-direction:column;background:#030806}
-.sala{position:relative;flex:1 1 0;min-height:0;overflow:hidden}
-.sala img{display:block;width:100%;height:100%;object-fit:cover}
-.sala .foco{position:absolute;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px #ffe28c,0 0 14px 6px rgba(255,226,140,.75);display:none}
-.sala.activa .foco{display:block}
-#pistaMac{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:3px;pointer-events:none}
-#consejoMac.grande{position:fixed;inset:0;z-index:20;flex-direction:row;background:#000;cursor:zoom-out}
+/* Una sola sala dentro del Mac 1984 (Carlos, 30-dic-2026 11:31): la del consejero que habla. */
+#consejoMac{position:absolute;inset:0;display:block;background:#030806;overflow:hidden;isolation:isolate}
+.sala{position:absolute;inset:0;overflow:hidden;background:#030806;opacity:0;visibility:hidden;pointer-events:none;z-index:0}
+.sala.activa{opacity:1;visibility:visible;pointer-events:auto;z-index:2}
+.sala.saliendo{opacity:1;visibility:visible;z-index:1}
+.sala.entrando{animation:salaEntrada .35s ease-in-out both}
+@keyframes salaEntrada{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sala.entrando,#bocadilloDemo{animation:none}}
+.sala{isolation:isolate}
+/* La sala entera sin recortar a los consejeros de los extremos; el mismo fondo desenfocado rellena el resto de la pantalla. */
+.sala::before{content:"";position:absolute;inset:-24px;z-index:0;background:center/cover no-repeat;filter:blur(14px) brightness(.65);pointer-events:none}
+#salaLeyendas::before{background-image:url('/assets/council-leyendas.jpg')}
+#salaCoetaneos::before{background-image:url('/assets/council-coetaneos.jpg')}
+.sala img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain}
+#consejoMac.grande .sala::before{display:none}
+#bocadilloCapa{display:none;z-index:8}
+#consejoMac.grande #bocadilloCapa{display:block;--cb-px:1.5px;--cb-b:9px;--cb-f1:clamp(9px,1.05vw,15px);--cb-f2:clamp(12px,1.35vw,20px)}
+#bocadilloDemo{width:max-content;max-width:min(42vw,520px)}
+#bocadilloDemo .cb-tallo{display:none}
+#bocadilloDemo .cb-marco{text-align:center;padding:5px 10px 6px}
+#bocadilloDemo .cb-nombre{line-height:1.4}
+#bocadilloDemo .cb-titular{margin-top:5px;font:700 var(--cb-f2)/1.3 Tahoma,"MS Sans Serif",sans-serif;color:#f6e9c8;overflow-wrap:anywhere}
+#pistaMac{position:absolute;z-index:9;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:3px;pointer-events:none}
+#consejoMac.grande{position:fixed;inset:0;z-index:20;background:#000;cursor:zoom-out}
 #consejoMac.grande .sala img{object-fit:contain}
 #consejoMac.grande #pistaMac{font-size:14px}
 /* El Short, fuera del Mac: miniatura muda en bucle dentro de «Idea original · Short». */
@@ -121,8 +139,9 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p id="adtexto"></p></aside>
  <section id="centro">
   <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
-   <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"><span class="foco"></span></div>
-   <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos.jpg" alt="Consejo · Coetáneos"><span class="foco"></span></div>
+   <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"></div>
+   <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos.jpg" alt="Consejo · Coetáneos"></div>
+   <div id="bocadilloCapa" class="council-bocadillos" aria-live="polite"><div id="bocadilloDemo" class="cb" hidden><div class="cb-tallo"></div><div class="cb-marco"><p class="cb-nombre" id="bocadilloNombre"></p><p class="cb-titular" id="bocadilloTitular"></p></div><div class="cb-cola"></div></div></div>
    <span id="pistaMac">Pulsa para ampliar</span>
   </div></div></div></div>
   <div id="consejero"><div id="nombre"></div><div id="mesa"></div></div>

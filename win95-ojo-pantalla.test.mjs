@@ -95,3 +95,9 @@ test('win95-ojo-pantalla: API rechaza anónimos con 401', async () => {
   const resPost = await onRequestPost({ request: reqPost, env: {} });
   assert.equal(resPost.status, 401);
 });
+
+test('win95-ojo-pantalla: el iframe llena la ventana de Win95 como Demo Consejo', () => {
+  const idx = leer('./windows95/index.html');
+  assert.ok(idx.includes('#demoojopantallawin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden'));
+  assert.ok(idx.includes('#demoojopantallawin>.body>#demoojopantallaframe{position:absolute;inset:0;width:100%;height:100%'));
+});

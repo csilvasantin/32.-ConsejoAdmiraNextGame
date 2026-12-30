@@ -305,7 +305,9 @@ export function adaptacionDe(i) {
  * Con demo enlazada, el Calendario enseña «Ver demo»; con encargo y sin demo, «en desarrollo»; si no, «Ejecutar».
  * La #3298 «Ojo de pantalla» (Steve Wozniak) se está construyendo: se enlaza cuando se publique.
  */
-export const DEMO_DE_IDEA = Object.freeze({});
+export const DEMO_DE_IDEA = Object.freeze({
+  3298: '/windows95/demo-ojo-pantalla.html', // Ojo de pantalla (Steve Wozniak), demo publicada el 30-dic-2026
+});
 export function demoDeIdea(i) {
   const d = String((i && i.demo) || DEMO_DE_IDEA[Number(i && i.pieza)] || '');
   return /^\/windows95\/[A-Za-z0-9_./?=&%#-]+$/.test(d) && !d.includes('..') ? d : '';

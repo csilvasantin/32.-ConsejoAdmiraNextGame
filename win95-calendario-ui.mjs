@@ -723,6 +723,10 @@ export const ICONO = '<svg viewBox="0 0 32 32" width="32" height="32" shape-rend
 function abrirDemoIdea(url, pieza) {
   const u = String(url || "");
   if (!/^\/windows95\//.test(u) || u.includes("..")) return;
+  // Si la demo tiene su propia ventana de Win95 (Inicio › Documentos › Demos), se abre esa.
+  const propias = { "/windows95/demo-ojo-pantalla.html": "openDemoOjoPantalla", "/windows95/demo-consejo.html": "openDemoConsejo" };
+  const fn = propias[u.split("?")[0]];
+  if (fn && typeof window[fn] === "function") { try { window[fn](); return; } catch (_) {} }
   const desk = document.getElementById("desk") || document.body;
   let win = document.getElementById("ideaDemoWin");
   if (!win) {

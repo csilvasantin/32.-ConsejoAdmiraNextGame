@@ -21,12 +21,57 @@ export function leerCatalogo(file) {
   return m ? JSON.parse(m[1]) : { demos: [], archivos: {} };
 }
 
+// Only explicit author/signature identities count. Shared accounts such as Carlos Silva or Grok Bot don't identify a councillor.
+const IDENTIDADES = [
+  [/^(elon|musk)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Elon'],
+  [/^(steve jobs|jobs|john.?mouse)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Jobs'],
+  [/^(lucas|george lucas)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Lucas'],
+  [/^(jony|jony ive)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Jony'],
+  [/^(trinity|neo|morfeo|oráculo|oraculo|smith)(?:$|[\s(._-]|grok|mac|admiranext)/i, null],
+  [/^(jensen|huang|jensen huang)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Jensen'],
+  [/^(mira|mira murati)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Mira'],
+  [/^(woz|wozniak|steve wozniak)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Wozniak'],
+  [/^(disney|walt disney)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Disney'],
+  [/^(lasseter|john lasseter)(?:$|[\s(._-]|grok|mac|admiranext)/i, 'Lasseter'],
+];
+export function consejeroDeFirma(firma) {
+  const s = String(firma || '').replace(/<[^>]*>/g, '').trim();
+  for (const [rx, nombre] of IDENTIDADES) {
+    const m = s.match(rx);
+    if (m) {
+      if (nombre) return nombre;
+      const n = m[1].toLowerCase();
+      return n === 'oraculo' || n === 'oráculo' ? 'Oráculo' : n[0].toUpperCase() + n.slice(1);
+    }
+  }
+  return '';
+}
+function atribucion(d, old, fecha) {
+  if (d.consejero) return { consejero: String(d.consejero), fuenteConsejero: 'consejero guardado en Inicio › Documentos › Demos' };
+  if (old && old.consejero) return { consejero: old.consejero, fuenteConsejero: old.fuenteConsejero || '' };
+  const h = fecha && fecha.commit;
+  if (!h || shallowActual.has(h)) return {};
+  try {
+    const [autor, ...resto] = git('show', '-s', '--format=%an%n%B', h).split('\n');
+    const cuerpo = resto.join('\n');
+    const a = consejeroDeFirma(autor);
+    if (a) return { consejero: a, fuenteConsejero: 'autor del commit ' + h + ': ' + autor.trim() };
+    for (const m of cuerpo.matchAll(/^(?:Co-authored-by|Signed-off-by|Firmado(?: por)?|Autor|Consejero):\s*(.+)$/gim)) {
+      const n = consejeroDeFirma(m[1]);
+      if (n) return { consejero: n, fuenteConsejero: 'firma del commit ' + h + ': ' + m[1].replace(/<[^>]*>/g, '').trim() };
+    }
+  } catch (_) {}
+  return {};
+}
+let shallowActual = new Set();
+
 async function main() {
   const previo = leerCatalogo(base);
   const { DEMOS } = await import(pathToFileURL(path.join(raiz, 'win95-demos-lib.mjs')).href);
   const { DEMO_DE_IDEA } = await import(pathToFileURL(path.join(raiz, 'ideas-consejeros-lib.mjs')).href);
   let shallow = new Set();
   try { shallow = new Set(readFileSync(path.resolve(raiz, git('rev-parse', '--git-path', 'shallow').trim()), 'utf8').split(/\s+/).filter(Boolean)); } catch (_) {}
+  shallowActual = shallow;
 
   function primero(args) {
     try {
@@ -79,7 +124,7 @@ async function main() {
       const c = primero(['-S', "id: '" + d.id + "'", '--', 'win95-demos-lib.mjs']) ;
       if (c) fecha = { creada: iso(c[1]), commit: c[0].slice(0, 8), fuente: 'primera aparición en Inicio › Documentos › Demos' };
     }
-    return { id: d.id, titulo: d.label, url: d.url || '', creada: fecha ? fecha.creada : '', commit: fecha ? fecha.commit : '', fuente: fecha ? fecha.fuente : '' };
+    return { id: d.id, titulo: d.label, url: d.url || '', creada: fecha ? fecha.creada : '', commit: fecha ? fecha.commit : '', fuente: fecha ? fecha.fuente : '', ...atribucion(d, old, fecha) };
   });
   writeFileSync(salida, '// Generado por tools/win95-demos-catalogo.mjs a partir del historial de git. No inventa fechas.\nexport const CATALOGO_DEMOS = ' + JSON.stringify({ demos, archivos }, null, 2) + ';\n');
   console.log('Catálogo de demos: ' + demos.length + ' demos, ' + demos.filter((d) => d.creada).length + ' con fecha real.');

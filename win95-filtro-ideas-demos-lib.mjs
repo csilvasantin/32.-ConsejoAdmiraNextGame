@@ -47,6 +47,12 @@ export function ideasParaDiario(docIdeas, desarrollo, dia, ahora = Date.now()) {
 
 const limpia = (u) => String(u || '').split(/[?#]/)[0];
 
+/** Todas las ideas de todos los días, conservando las sustituciones de cada tanda. */
+export function todasIdeasParaDiario(docIdeas, desarrollo, ahora = Date.now()) {
+  const dias = [...new Set(todasLasIdeas(docIdeas).map((i) => String(i.dia || '')).filter(Boolean))].sort().reverse();
+  return dias.flatMap((dia) => ideasParaDiario(docIdeas, desarrollo, dia, ahora));
+}
+
 export function demosParaDiario(catalogo, docIdeas, desarrollo) {
   const cat = catalogo || { demos: [], archivos: {} };
   const archivos = cat.archivos || {};
@@ -76,6 +82,16 @@ export function demosParaDiario(catalogo, docIdeas, desarrollo) {
     const c = ideaPorPieza(docIdeas || { ideas: [] }, Number(i.pieza));
     const quien = consejeroPorNombre(i.consejero || (c && c.persona));
     d.ideas.push({ pieza: Number(i.pieza), titulo: i.titulo || (c && c.idea.titulo) || '', consejero: i.consejero || (c && c.persona) || '', corto: quien ? quien.corto : (i.consejero || '') });
+  }
+  for (const d of demos) {
+    const enlazadas = d.ideas.filter((i) => i.consejero);
+    if (enlazadas.length) {
+      d.consejero = [...new Set(enlazadas.map((i) => i.corto || i.consejero))].join(', ');
+      d.fuenteConsejero = enlazadas.map((i) => 'idea #' + i.pieza + ': ' + i.consejero).join('; ');
+    } else {
+      d.consejero = d.consejero || '';
+      d.fuenteConsejero = d.consejero ? (d.fuenteConsejero || '') : '';
+    }
   }
   return demos;
 }

@@ -7,7 +7,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://www.admiranext.com/demo/",
       "creada": "2026-11-28T20:56:18.000Z",
       "commit": "6f453459",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Lucas",
+      "fuenteConsejero": "autor del commit 6f453459: LucasGrokBot"
     },
     {
       "id": "portaventuranext",
@@ -15,7 +17,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://www.admiranext.com/demo/PortAventuraNeXT/",
       "creada": "2026-11-28T20:56:18.000Z",
       "commit": "6f453459",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Lucas",
+      "fuenteConsejero": "autor del commit 6f453459: LucasGrokBot"
     },
     {
       "id": "tienda-stranger-things",
@@ -23,7 +27,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://www.portaventuranext.com/dmz/netflixventura/store/",
       "creada": "2026-12-02T17:24:02.000Z",
       "commit": "6fbca5a6",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Lucas",
+      "fuenteConsejero": "autor del commit 6fbca5a6: LucasGrokBot"
     },
     {
       "id": "xtore-segmentado",
@@ -39,7 +45,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-11-28T21:23:54.000Z",
       "commit": "67d11109",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Lucas",
+      "fuenteConsejero": "autor del commit 67d11109: LucasGrokBot"
     },
     {
       "id": "hackeo",
@@ -63,7 +71,9 @@ export const CATALOGO_DEMOS = {
       "url": "/windows95/demo-dooh-gracia.html",
       "creada": "2026-12-02T12:27:42.000Z",
       "commit": "9cc3e67d",
-      "fuente": "primer commit de windows95/demo-dooh-gracia.html"
+      "fuente": "primer commit de windows95/demo-dooh-gracia.html",
+      "consejero": "Lucas",
+      "fuenteConsejero": "autor del commit 9cc3e67d: LucasGrokBot"
     },
     {
       "id": "sincro-philips07",
@@ -71,7 +81,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-02T11:06:53.000Z",
       "commit": "409e56f2",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Jony",
+      "fuenteConsejero": "PR #714, rama jony/win95-sincro-philips07-20261202"
     },
     {
       "id": "streamdeck",
@@ -119,7 +131,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://admira.tv/adcelerate/callao/?demo=fnacpalacio4d",
       "creada": "2026-12-21T19:48:04.000Z",
       "commit": "6767f914",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Trinity",
+      "fuenteConsejero": "PR #1000: publicación firmada Trinity · MacStudio"
     },
     {
       "id": "contenido-autonomo",
@@ -127,7 +141,9 @@ export const CATALOGO_DEMOS = {
       "url": "/windows95/demo-contenido-autonomo.html",
       "creada": "2026-12-16T08:18:18.000Z",
       "commit": "18bacbee",
-      "fuente": "primer commit de windows95/demo-contenido-autonomo.html"
+      "fuente": "primer commit de windows95/demo-contenido-autonomo.html",
+      "consejero": "Elon",
+      "fuenteConsejero": "autor del commit 18bacbee: Elon (Grok Bot)"
     },
     {
       "id": "portaventuranext-04",
@@ -135,7 +151,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-18T12:48:20.000Z",
       "commit": "e9629906",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Jony",
+      "fuenteConsejero": "autor del commit e9629906: Jony (Grok Bot)"
     },
     {
       "id": "tour-dooh-canalkiosk",
@@ -151,7 +169,9 @@ export const CATALOGO_DEMOS = {
       "url": "/hackeo",
       "creada": "2026-12-22T16:11:24.000Z",
       "commit": "15effa24",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Trinity",
+      "fuenteConsejero": "coautor del commit 15effa24: Trinity AdmiraNeXT"
     },
     {
       "id": "visitas-planeta7",
@@ -167,7 +187,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-27T19:00:07.000Z",
       "commit": "25e148df",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "consejero": "Neo",
+      "fuenteConsejero": "publicación v.27.12.2026.r777.20:00 del commit 25e148df: NeoMacStudio"
     },
     {
       "id": "consejo",
@@ -175,7 +197,19 @@ export const CATALOGO_DEMOS = {
       "url": "/windows95/demo-consejo.html",
       "creada": "2026-12-30T09:21:03.000Z",
       "commit": "5d826014",
-      "fuente": "primer commit de windows95/demo-consejo.html"
+      "fuente": "primer commit de windows95/demo-consejo.html",
+      "consejero": "Elon",
+      "fuenteConsejero": "PR #1074, rama elon/demo-consejo-20261230"
+    },
+    {
+      "id": "ideas-email-stock",
+      "titulo": "Ideas desde email (Stock)",
+      "url": "/windows95/demo-ideas-email.html",
+      "creada": "2026-12-30T12:31:50.000Z",
+      "commit": "611d248a",
+      "fuente": "primer commit de windows95/demo-ideas-email.html",
+      "consejero": "Elon",
+      "fuenteConsejero": "autor del commit 611d248a: Elon Musk (GrokBot)"
     },
     {
       "id": "ojo-pantalla",
@@ -183,7 +217,9 @@ export const CATALOGO_DEMOS = {
       "url": "/windows95/demo-ojo-pantalla.html",
       "creada": "2026-12-30T11:00:09.000Z",
       "commit": "18ca3a81",
-      "fuente": "primer commit de windows95/demo-ojo-pantalla.html"
+      "fuente": "primer commit de windows95/demo-ojo-pantalla.html",
+      "consejero": "Elon",
+      "fuenteConsejero": "PR #1080, rama elon/ojo-pantalla-woz-20261230"
     }
   ],
   "archivos": {
@@ -216,6 +252,18 @@ export const CATALOGO_DEMOS = {
       "commit": "65d43b0f",
       "fuente": "primer commit de windows95/demo-zapatillas.html",
       "titulo": "Demo PlayerSegmentado"
+    },
+    "/windows95/demo-ideas-email.html": {
+      "creada": "2026-12-30T12:31:50.000Z",
+      "commit": "611d248a",
+      "fuente": "primer commit de windows95/demo-ideas-email.html",
+      "titulo": "Ideas desde email · Stock de admira.studio · Demo Win95"
+    },
+    "/windows95/demo-pong-callao.html": {
+      "creada": "2026-12-30T12:19:54.000Z",
+      "commit": "adfe2498",
+      "fuente": "primer commit de windows95/demo-pong-callao.html",
+      "titulo": "Pong Callao · Win95"
     }
   }
 };

@@ -11,7 +11,7 @@ import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from ".
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261230-audio1";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261230-prev1";
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
@@ -27,8 +27,8 @@ import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-mando1";
 import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
 import { controlesRemoto, pintarRemoto, abrirHashtags } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
 import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
-import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20261230-pl1";
-import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-audio1";
+import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20261230-prev1";
+import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-prev1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

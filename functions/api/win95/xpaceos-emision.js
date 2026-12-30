@@ -14,6 +14,9 @@
  * Nunca público, invitados ni kiosco. Sin IPs ni claves.
  */
 import { sesion } from "../../_lanzadera.js";
+import { capitulosDeContenido } from "../musicologo/indice.js";
+import { PREFIJO_KV as PREFIJO_INDICE, normalizarIndice as normalizarIndiceSegmentos } from "../../../win95-musicologo-indice-lib.mjs";
+import { idYoutubeDe } from "../../../win95-musicologo-capitulos-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle } from "../../../chat-hilo-lib.mjs";
@@ -54,7 +57,7 @@ async function mandar(f, screen, cmd) {
       const r = await f(cola, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: screen, screen, cmd }), credentials: "omit", redirect: "manual", signal: AbortSignal.timeout(5000) });
       if (r.status >= 400 && r.status < 500) return { ok: false, motivo: "La cola de órdenes rechazó el envío (" + r.status + ")" };
       const d = r.ok ? await r.json().catch(() => null) : null;
-      if (d && d.ok === true) return { ok: true, accion: typeof d.action === "string" && /^[A-Za-z0-9_.:-]{4,80}$/.test(d.action) ? d.action : null };
+      if (d && d.ok === true) return { ok: true, accion: typeof d.action === "string" && /^[A-Za-z0-9_.:-]{4,80}$/.test(d.action) ? d.action : null, ...(cola !== COLAS[0] ? { cola: 1 } : {}) };
       if (d) return { ok: false, motivo: "La cola de órdenes no aceptó el envío" };
     } catch {}
   }
@@ -94,7 +97,39 @@ async function leerEstado(env, copia) {
   let kv = null;
   try { const raw = store ? await store.get(KEY) : null; kv = raw ? JSON.parse(raw) : null; } catch {}
   const cands = [kv, memoria, await abrir(env, copia)].filter((o) => o && o.v);
-  return cands.sort((a, b) => b.v - a.v)[0] || null;
+  cands.sort((a, b) => b.v - a.v);
+  const elegido = cands[0] || null;
+  if (!elegido) return null;
+  // Las copias de la misma orden pueden conservar acuses que otra copia aún no tiene.
+  for (const otro of cands.slice(1)) {
+    if (!elegido.id || otro.id !== elegido.id) continue;
+    for (const [k, x] of Object.entries(elegido.pantallas || {})) {
+      const y = otro.pantallas && otro.pantallas[k];
+      if (!x || !y || !x.accion || x.accion !== y.accion || x.cmd !== y.cmd) continue;
+      for (const campo of ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado", "posterior"]) {
+        if (!elegido.pantallas[k][campo] && y[campo]) {
+          elegido.pantallas = { ...elegido.pantallas, [k]: { ...elegido.pantallas[k], [campo]: y[campo] } };
+        }
+      }
+    }
+  }
+  return elegido;
+}
+
+// Registro independiente: una escritura atrasada del estado general no borra un acuse.
+const acusesMemoria = new Map();
+const claveAcuse = (id, p) => "win95:xpaceos-acuse:planeta:" + id + ":" + p.accion;
+async function recuperarAcuse(env, id, p) {
+  if (!p || !p.accion || p.acuseGuardado || p.aplicadoGuardado) return;
+  const k = claveAcuse(id, p);
+  let d = acusesMemoria.get(k) || null;
+  if (!d && env) {
+    try { const st = kvAsignacion(env); const raw = st ? await st.get(k) : null; d = raw ? JSON.parse(raw) : null; } catch {}
+  }
+  if (d && d.cmd === p.cmd) {
+    for (const campo of ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado"]) if (!p[campo] && d[campo]) p[campo] = d[campo];
+    acusesMemoria.set(k, d);
+  }
 }
 async function guardarEstado(env, o) {
   memoria = o;
@@ -113,7 +148,20 @@ async function pieza(f, e) {
   return { num, ids: [...new Set(ids)], titulo: e.titulo || (meta && String(meta.title || "").slice(0, 120)) || "" };
 }
 
-async function evaluar(f, o, players, ahora) {
+async function leerAcuseCola(f, id, x, ahora) {
+  if (!x || !x.accion) return "";
+  const colas = x.cola === 1 ? [COLAS[1], COLAS[0]] : COLAS;
+  for (let i = 0; i < colas.length; i++) {
+    const r = await traer(f, colas[i] + "/ack?id=" + canalPlayer(id) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000);
+    const st = r && r.seen && r.ack && r.ack.cmd === x.cmd ? String(r.ack.status || "") : "";
+    if (st) return st;
+    // La otra cola solo recibe la orden si la primera falló; también se consulta si la primera no responde.
+    if (i === 0 && r && x.cola !== 1) break;
+  }
+  return "";
+}
+
+async function evaluar(f, o, players, ahora, env = null) {
   if (!o) return null;
   const pantallas = {};
   let nuevosAcuses = false;
@@ -121,18 +169,75 @@ async function evaluar(f, o, players, ahora) {
     let v;
     if (p.sinPlayer) v = { estado: "sin-player", motivo: p.motivo };
     else {
+      await recuperarAcuse(env, id, p);
       // V01 sí confirmó la restauración del 30-dic-2026 a las 09:57:42 CET (registro HTTP 200 de la cola).
       // El registro de acuses caduca; se conserva aquí el resultado que ya se observó.
       let acuse = p.acuseGuardado || (p.accion === "96aecf66-d5e6-4180-91a6-c357005cc7ce" && id === "planeta-admiranext01-v" ? "executed" : null);
       const reciente = ahora - p.enviado < ESPERA_TELEMETRIA_MS + 60000;
-      if (!acuse && p.ok && p.accion && reciente) {
-        const r = await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(id) + "&action=" + encodeURIComponent(p.accion) + "&_=" + ahora, 4000);
-        acuse = r && r.seen && r.ack && r.ack.cmd === p.cmd ? String(r.ack.status || "") : null;
+      // Se sigue leyendo la cola aunque hayan pasado cuatro minutos: el acuse puede seguir disponible.
+      if (!acuse && p.ok && p.accion && !p.aplicadoGuardado) {
+        acuse = (await leerAcuseCola(f, id, p, ahora)) || null;
         if (acuse === "executed" || acuse === "failed") { p.acuseGuardado = acuse; nuevosAcuses = true; }
       }
       // Pasado el plazo el acuse caduca: se juzga por lo que el player emite ahora.
       if (!reciente && (p.yaEmitia || (o.modo === "extendido" && !p.restaura))) acuse = "executed";
       v = veredictoPantalla(o, p, players[id], acuse, ahora);
+      // Una restauración ya confirmada no se convierte en fallo cuando después cambia el contenido.
+      if (p.restaura && o.hashtag == null && v.estado === "aplicado" && !p.aplicadoGuardado) {
+        p.aplicadoGuardado = v.motivo;
+        nuevosAcuses = true;
+      } else if (p.restaura && p.aplicadoGuardado && v.estado !== "aplicado") {
+        v = { estado: "aplicado", motivo: p.aplicadoGuardado + "; después ha seguido con otra programación" };
+      }
+      if (p.restaura && v.estado !== "aplicado" && acuse !== "failed") {
+        // 30-dic-2026, 09:57 CET: la cola registró los cinco acuses de aquella restauración.
+        // AdmiraNeXT05 recibió después otras órdenes de contenido confirmadas.
+        const historica = id === "planeta-admiranext05" && p.accion === "816a1fbb-75e6-468a-8627-dfc70d2c65da" && p.cmd === "loop2203";
+        let posterior = p.posteriorConfirmado || historica;
+        if (!posterior && p.posterior) {
+          posterior = (await leerAcuseCola(f, id, p.posterior, ahora)) === "executed";
+        }
+        if (!posterior && !acuse && !reciente && ahora - (p.posteriorLeido || 0) > 60000) {
+          // También detecta cambios posteriores hechos directamente en la cola del player.
+          p.posteriorLeido = ahora;
+          // AdmiraNeXT02 y 04 solo conservaban sus órdenes posteriores en la otra cola.
+          const qs = await Promise.all(COLAS.map((cola) => traer(f, cola + "?id=" + encodeURIComponent(canalPlayer(id)), 4000)));
+          const vistas = new Set(), cs = [];
+          qs.forEach((q, cola) => {
+            for (const c of (q && Array.isArray(q.commands) ? q.commands : [])) {
+              if (!c || vistas.has(c.action)) continue;
+              vistas.add(c.action); cs.push({ ...c, cola });
+            }
+          });
+          const siguientes = cs.filter((c) => c && Number(c.ts) * 1000 > (p.enviado || o.enviado) + 1000 &&
+            typeof c.action === "string" && /^(?:loop[0-9]+|play[0-9]*|playat-[0-9]+-|generico$|volver-generico$|muralat-|tag-)/.test(String(c.cmd || "")) &&
+            !/^muralat-(?:pl-[ab]-|vol-)/.test(String(c.cmd || ""))).sort((a, b) => Number(b.ts) - Number(a.ts)).slice(0, 5);
+          for (const c of siguientes) {
+            if ((await leerAcuseCola(f, id, { accion: c.action, cmd: c.cmd, ...(c.cola ? { cola: 1 } : {}) }, ahora)) === "executed") { posterior = true; break; }
+          }
+        }
+        if (posterior) {
+          if (!p.posteriorConfirmado) { p.posteriorConfirmado = true; nuevosAcuses = true; }
+          p.aplicadoGuardado = p.aplicadoGuardado || "Restauración anterior sustituida por otro contenido";
+          v = { estado: "aplicado", motivo: "Restauración anterior sustituida por otro contenido que el player confirmó después" };
+        }
+      }
+    }
+    if (p.accion && !p.sinPlayer && env) {
+      const nuevo = { cmd: p.cmd };
+      for (const campo of ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado"]) if (p[campo]) nuevo[campo] = p[campo];
+      const k = claveAcuse(id, p);
+      const guardado = acusesMemoria.get(k);
+      const distinto = !guardado || ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado"].some((c) => nuevo[c] && guardado[c] !== nuevo[c]);
+      const st = kvAsignacion(env);
+      if (Object.keys(nuevo).length > 1 && distinto && st) {
+        try {
+          const unido = { ...(guardado || {}), ...nuevo };
+          await st.put(k, JSON.stringify(unido), { expirationTtl: 30 * 86400 });
+          if (acusesMemoria.size > 500) acusesMemoria.delete(acusesMemoria.keys().next().value);
+          acusesMemoria.set(k, unido);
+        } catch {}
+      }
     }
     pantallas[id] = { nombre: nombre(id), estado: v.estado, motivo: v.motivo, sincro: !!v.sincro, reintentable: !!v.reintentable && o.modo === "clonado" && !p.restaura,
       restaura: !!p.restaura, col: p.col ?? null, enviado: p.enviado || null };
@@ -142,7 +247,7 @@ async function evaluar(f, o, players, ahora) {
 }
 
 async function respuesta(env, o, players, f, ahora, extra = {}) {
-  const orden = await evaluar(f, o, players, ahora);
+  const orden = await evaluar(f, o, players, ahora, env);
   if (orden && orden.nuevosAcuses) {
     delete orden.nuevosAcuses;
     try {
@@ -150,6 +255,21 @@ async function respuesta(env, o, players, f, ahora, extra = {}) {
       if (!actual || (actual.id === o.id && actual.v === o.v)) {
         o.v = Math.max(Date.now(), (o.v || 0) + 1);
         await guardarEstado(env, o);
+      } else if (actual.id === o.id) {
+        // Dos lecturas simultáneas: se unen los acuses de las mismas órdenes sin recuperar órdenes antiguas.
+        let unido = false;
+        for (const [k, x] of Object.entries(o.pantallas || {})) {
+          const y = actual.pantallas && actual.pantallas[k];
+          if (!y || y.accion !== x.accion || y.cmd !== x.cmd) continue;
+          for (const campo of ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado"]) {
+            if (x[campo] && !y[campo]) { y[campo] = x[campo]; unido = true; }
+          }
+          for (const campo of ["acuseGuardado", "aplicadoGuardado", "posteriorConfirmado"]) if (y[campo] && !x[campo]) x[campo] = y[campo];
+        }
+        if (unido) {
+          actual.v = Math.max(Date.now(), (actual.v || 0) + 1);
+          await guardarEstado(env, actual);
+        }
       }
     } catch {}
   }
@@ -178,13 +298,19 @@ async function guardarAudio(env, d) {
   audioMem[d.id] = d;
 }
 async function comprobarAudio(env, f, d, ahora) {
-  if (d.estado !== "enviado") return d;
-  const a = d.accion ? await traer(f, COLAS[0] + "/ack?id=" + canalPlayer(d.id) + "&action=" + encodeURIComponent(d.accion) + "&_=" + ahora, 4000) : null;
-  const st = a && a.seen && a.ack && a.ack.cmd === d.cmd ? String(a.ack.status || "") : "";
+  const tarde = d.estado === "fallo" && d.caducado && d.accion;
+  if (d.estado !== "enviado" && !tarde) return d;
+  if (tarde && ahora - d.t > 30 * 60000) return d;
+  const st = d.accion ? await leerAcuseCola(f, d.id, d, ahora) : "";
   let n = d;
-  if (st === "executed") n = { ...d, estado: "ok", motivo: "Confirmado por el player", confirmado: d.sonido };
-  else if (st === "failed" || st === "ignored") n = { ...d, sonido: !!d.anterior, estado: "fallo", motivo: "El player rechazó el cambio de sonido" };
-  else if (ahora - d.t > ACUSE_AUDIO_MS) n = { ...d, sonido: !!d.anterior, estado: "fallo", motivo: "El player no confirmó el cambio de sonido" };
+  if (st === "executed") {
+    const sonido = d.esVolumen ? d.solicitadoSonido !== false : (d.solicitadoSonido ?? d.sonido);
+    n = { ...d, sonido: !!sonido, ...(d.solicitadoVolumen != null ? { volumen: d.solicitadoVolumen } : {}), estado: "ok", motivo: "Confirmado por el player", confirmado: !!sonido, caducado: false };
+    // Compatibilidad con registros antiguos: t permanece igual.
+  } else if (st === "failed" || st === "ignored") {
+    n = { ...d, sonido: !!d.anterior, ...(d.esVolumen && d.anteriorVolumen != null ? { volumen: d.anteriorVolumen } : {}), estado: "fallo", caducado: false,
+      motivo: d.esVolumen ? "El player rechazó el cambio de volumen; comprueba que admira.tv esté actualizado" : "El player rechazó el cambio de sonido" };
+  } else if (!tarde && ahora - d.t > ACUSE_AUDIO_MS) n = { ...d, sonido: !!d.anterior, estado: "fallo", caducado: true, motivo: d.esVolumen ? "El player no confirmó el cambio de volumen" : "El player no confirmó el cambio de sonido" };
   if (n !== d) {
     const actual = await leerAudio(env, d.id);
     if (actual.pedido === d.pedido) await guardarAudio(env, n);
@@ -193,18 +319,29 @@ async function comprobarAudio(env, f, d, ahora) {
   return n;
 }
 function audioPublico(d) {
-  return { sonido: d.sonido === true, estado: d.estado, motivo: d.motivo || "", t: d.t || 0 };
+  return { sonido: d.sonido === true, estado: d.estado, motivo: d.motivo || "", t: d.t || 0,
+    ...(Number.isInteger(d.volumen) ? { volumen: d.volumen } : {}),
+    ...(Number.isInteger(d.solicitadoVolumen) && d.estado === "enviado" ? { volumenPendiente: d.solicitadoVolumen } : {}),
+    ...(d.esVolumen ? { esVolumen: true } : {}) };
 }
 async function estadoAudio(env, f, ahora) {
   try {
     const audio = {};
     await Promise.all(IDS.map(async (id) => { audio[id] = audioPublico(await comprobarAudio(env, f, await leerAudio(env, id), ahora)); }));
+    const desconocidos = IDS.filter((id) => !Number.isInteger(audio[id].volumen));
+    await Promise.all(desconocidos.map(async (id) => {
+      const raw = await traer(f, STORE + "signage/now?screen=" + canalPlayer(id), 3000);
+      const v = raw && raw.item && raw.item.audio && raw.item.audio.volume;
+      if (typeof v === "number" && Number.isFinite(v)) audio[id] = { ...audio[id], volumen: Math.max(0, Math.min(100, Math.round(v))) };
+    }));
     return json({ ok: true, audio });
   } catch { return json({ ok: false, error: "almacen", motivo: "No se pudo leer el estado del sonido." }, 503); }
 }
 async function cambiarAudio(env, f, b, ahora) {
   const ids = Array.isArray(b.pantallas) ? [...new Set(b.pantallas)] : [b.pantalla];
-  if (!ids.length || ids.length > IDS.length || !ids.every((id) => canalPlayer(id)) || typeof b.sonido !== "boolean") return json({ ok: false, error: "datos" }, 400);
+  const esVolumen = b.volumen !== undefined;
+  if (!ids.length || ids.length > IDS.length || !ids.every((id) => canalPlayer(id)) ||
+      (esVolumen ? !Number.isInteger(b.volumen) || b.volumen < 0 || b.volumen > 100 : typeof b.sonido !== "boolean")) return json({ ok: false, error: "datos" }, 400);
   if (!kvAsignacion(env)) return json({ ok: false, error: "almacen", motivo: "No se puede guardar el estado del sonido; no se ha enviado nada." }, 503);
   const audio = {};
   await Promise.all(ids.map(async (id) => {
@@ -216,12 +353,33 @@ async function cambiarAudio(env, f, b, ahora) {
         audio[id] = { ...audioPublico(prev), error: nombre(id) + " no tiene un player de admira.tv conectado; no se ha cambiado el sonido." };
         return;
       }
-      const cmd = b.sonido ? "unmute" : "mute";
-      const d = { id, sonido: b.sonido, anterior: prev.sonido === true, estado: "enviado", motivo: "Esperando acuse del player", t: Math.max(ahora, (prev.t || 0) + 1), pedido: crypto.randomUUID(), cmd, accion: null };
+      let volumen = Number.isInteger(prev.volumen) ? prev.volumen : null;
+      let cmd;
+      let sonido;
+      if (esVolumen) {
+        volumen = b.volumen; cmd = "muralat-vol-" + volumen; sonido = volumen > 0;
+      } else {
+        sonido = b.sonido;
+        cmd = sonido ? "unmute" : "mute";
+        // unmute conserva el volumen guardado en el propio player y funciona también con players anteriores.
+        if (sonido && volumen === 0) volumen = 60;
+      }
+      if (volumen == null) {
+        const raw = await traer(f, STORE + "signage/now?screen=" + canalPlayer(id), 3000);
+        const v = raw && raw.item && raw.item.audio && raw.item.audio.volume;
+        if (typeof v === "number" && Number.isFinite(v)) volumen = Math.max(0, Math.min(100, Math.round(v)));
+      }
+      const ultimoVolumen = Number.isInteger(prev.volumen) && prev.volumen > 0 ? prev.volumen : prev.ultimoVolumen;
+      const d = { id, sonido, anterior: prev.sonido === true, estado: "enviado", motivo: "Esperando acuse del player", t: Math.max(ahora, (prev.t || 0) + 1), pedido: crypto.randomUUID(), cmd, accion: null,
+        solicitadoSonido: sonido,
+        ...(Number.isInteger(prev.volumen) ? { volumen: prev.volumen, anteriorVolumen: prev.volumen } : {}),
+        ...(volumen != null ? { solicitadoVolumen: volumen } : {}),
+        ...(Number.isInteger(ultimoVolumen) ? { ultimoVolumen } : {}),
+        ...(esVolumen ? { esVolumen: true } : {}) };
       // Guardar antes de enviar evita enviar una orden que no se pueda registrar.
       await guardarAudio(env, d);
       const r = await mandar(f, canalPlayer(id), cmd);
-      const n = r.ok ? { ...d, accion: r.accion } : { ...d, sonido: prev.sonido === true, estado: "fallo", motivo: r.motivo };
+      const n = r.ok ? { ...d, accion: r.accion, ...(r.cola ? { cola: r.cola } : {}) } : { ...d, sonido: prev.sonido === true, estado: "fallo", motivo: r.motivo };
       if (r.ok && !r.accion) n.motivo = "Enviado; la cola no devolvió un identificador de acuse";
       await guardarAudio(env, n);
       audio[id] = audioPublico(n);
@@ -232,10 +390,65 @@ async function cambiarAudio(env, f, b, ahora) {
   return json({ ok: true, audio });
 }
 
+// Mismos capítulos e índice que Winamp (El Musicólogo), con el acceso propio de XpaceOS.
+const segmentosCache = new Map();
+async function estadoSegmentos(env, f, url, ahora) {
+  const id = idStock(url.searchParams.get("segmentos"));
+  if (!id) return json({ ok: false, error: "datos" }, 400);
+  const duracion = Math.max(0, Number(url.searchParams.get("duracion")) || 0);
+  let datos = segmentosCache.get(id);
+  if (!datos || ahora - datos.at >= (datos.segmentos.length ? 6 * 3600000 : 180000)) {
+    const store = kvAsignacion(env);
+    let canciones = [], fuente = "indice";
+    if (store) {
+      try {
+        const raw = await store.get(PREFIJO_INDICE + id);
+        if (raw) canciones = normalizarIndiceSegmentos(typeof raw === "string" ? JSON.parse(raw) : raw, id).canciones;
+      } catch {}
+    }
+    const meta = await traer(f, STOCK + id + "/meta.json", 8000);
+    if (!meta && canciones.length < 2) return json({ ok: false, error: "pieza" }, 404);
+    if (canciones.length < 2 && meta && ["video", "animation"].includes(String(meta.type))) {
+      const propias = Array.isArray(meta.chapters) ? meta.chapters : Array.isArray(meta.capitulos) ? meta.capitulos : [];
+      if (propias.length >= 2) {
+        canciones = propias.map((x) => ({ titulo: x.titulo || x.title, inicioSeg: Number(x.inicio ?? x.inicioSeg ?? x.start_time), finSeg: x.fin ?? x.finSeg ?? x.end_time ?? null }));
+        fuente = "stock";
+      } else if (idYoutubeDe(meta.prompt) || idYoutubeDe(meta.comment) || idYoutubeDe(meta.externalRef)) {
+        const r = await capitulosDeContenido(id, f);
+        const caps = r.capitulos || [];
+        canciones = caps.map((x, i) => ({
+          titulo: String(x.titulo || "").replace(/^[0-9]{1,3}[.)]+[ ]*/, "").trim(),
+          inicioSeg: Number(x.inicio),
+          finSeg: i + 1 < caps.length ? Number(caps[i + 1].inicio) : null,
+        }));
+        fuente = "youtube";
+      }
+    }
+    const segmentos = canciones
+      .filter((x) => x && Number.isFinite(Number(x.inicioSeg)) && Number(x.inicioSeg) >= 0)
+      .sort((a, b) => Number(a.inicioSeg) - Number(b.inicioSeg))
+      .map((x) => ({
+        titulo: [String(x.titulo || "Segmento"), x.artista ? String(x.artista) : ""].filter(Boolean).join(" — ").slice(0, 180),
+        inicio: Math.round(Number(x.inicioSeg) * 100) / 100,
+        fin: x.finSeg != null && !x.finEstimado && Number(x.finSeg) > Number(x.inicioSeg) ? Math.round(Number(x.finSeg) * 100) / 100 : null,
+      }));
+    datos = { at: ahora, segmentos: segmentos.length >= 2 ? segmentos : [], fuente };
+    if (segmentosCache.size > 300) segmentosCache.delete(segmentosCache.keys().next().value);
+    segmentosCache.set(id, datos);
+  }
+  const lista = datos.segmentos.filter((x) => !duracion || x.inicio < duracion).map((x, i, l) => {
+    let fin = x.fin;
+    if (fin == null) fin = i + 1 < l.length ? l[i + 1].inicio : duracion > x.inicio ? duracion : null;
+    if (duracion && fin != null) fin = Math.min(fin, duracion);
+    return { ...x, fin };
+  });
+  return json({ ok: true, id, fuente: datos.fuente, segmentos: lista.length >= 2 ? lista : [] });
+}
+
 export async function onRequestGet({ request, env, fetchImpl = fetch, ahora = Date.now() }) {
   const s = await acceso(request, env, fetchImpl);
   if (!s.ok) return json({ ok: false, error: "sesion" }, s.status);
-  if (new URL(request.url).searchParams.get("arrastrar") === "1") return estadoArrastre(env, fetchImpl, ahora);
+  if (new URL(request.url).searchParams.has("segmentos")) return estadoSegmentos(env, fetchImpl, new URL(request.url), ahora);  if (new URL(request.url).searchParams.get("arrastrar") === "1") return estadoArrastre(env, fetchImpl, ahora);
   if (new URL(request.url).searchParams.get("audio") === "1") return estadoAudio(env, fetchImpl, ahora);
   const poster = new URL(request.url).searchParams.get("poster");
   if (poster !== null) {
@@ -516,8 +729,38 @@ function ordenesListaArrastre(nums, token, col, cols, tag) {
   return out;
 }
 
+function ordenesSegmentos(segmentos, nums, token, col, cols) {
+  const t = (n) => String(Math.round(Number(n || 0) * 100) / 100);
+  const partes = segmentos.map((x, i) => [nums[i], t(x.inicio), t(x.fin)].join("_"));
+  const pos = col + "-" + cols;
+  if (partes.length === 1) return ["muralat-pl-c-" + token + "-" + pos + "-" + partes[0]];
+  const out = [];
+  let parte = [], seq = 0;
+  const pref = () => "muralat-pl-b-" + token + "-" + seq.toString(36) + "-";
+  for (const x of partes) {
+    if ((pref() + [...parte, x].join("_")).length > 80) {
+      out.push(pref() + parte.join("_")); seq++; parte = [];
+    }
+    parte.push(x);
+  }
+  out.push(pref() + parte.join("_"));
+  out.push("muralat-pl-h-" + token + "-" + pos + "-" + partes.length);
+  return out;
+}
+
 async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v) {
   const ref = b.pantalla;
+  let segmentos = null;
+  if (b.segmentos !== undefined) {
+    const xs = b.segmentos;
+    const tiempo = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 999999;
+    if (b.lista !== undefined || !Array.isArray(xs) || !xs.length || xs.length > 100 || !xs.every((x) =>
+      x && typeof x === "object" && typeof x.id === "string" && x.id.length <= 90 && idStock(x.id) &&
+      tiempo(x.inicio) && (x.fin == null || tiempo(x.fin) && Math.round(x.fin * 100) > Math.round(x.inicio * 100))))
+      return json({ ok: false, error: "datos", motivo: "Segmentos no válidos" }, 400);
+    segmentos = xs.map((x) => ({ id: idStock(x.id), inicio: x.inicio, fin: x.fin > 0 ? x.fin : null, titulo: String(x.titulo || "").slice(0, 120) }));
+    b = { ...b, lista: segmentos.map((x) => x.id), tag: undefined };
+  }
   const esLista = b.lista !== undefined;
   let ids;
   if (esLista) {
@@ -564,7 +807,14 @@ async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v
     metas.push(meta);
   }
   const id = ids[0], meta = metas[0], num = Number(meta.num), nums = metas.map((m) => Number(m.num));
-  const playlist = esLista && ids.length > 1;
+  const playlist = !segmentos && esLista && ids.length > 1;
+  if (segmentos) {
+    for (let i = 0; i < metas.length; i++) {
+      const m = metas[i];
+      if (!["video", "animation"].includes(String(m.type)) || (Number(m.durationSeconds) > 0 && segmentos[i].inicio >= Number(m.durationSeconds)))
+        return json({ ok: false, error: "segmento", motivo: "Este vídeo no contiene el segmento elegido. No se ha enviado." }, 409);
+    }
+  }
 
   let tag = "";
   if (playlist && indiceStock && typeof b.tag === "string") {
@@ -593,7 +843,9 @@ async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v
   if (!destinos.some((k) => players[k] && players[k].vivo))
     return json({ ok: false, error: "player", motivo: nombre(ref) + " no tiene un player de admira.tv emitiendo." }, 409);
   const token = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
-  const titulo = playlist
+  const titulo = segmentos
+    ? (segmentos.length > 1 ? segmentos.length + " segmentos" : "Segmento · " + (segmentos[0].titulo || String(meta.title || "#" + num))).slice(0, 120)
+    : playlist
     ? String(b.titulo || "Playlist").slice(0, 100) + " · " + ids.length + " piezas"
     : String(meta.title || meta.name || "#" + num).slice(0, 120);
   const recibos = {};
@@ -604,7 +856,8 @@ async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v
       cols = Number(prev.columnas) || grupo.length;
     }
     let cmds;
-    if (playlist) cmds = ordenesListaArrastre(nums, token, col, cols, tag);
+    if (segmentos) cmds = ordenesSegmentos(segmentos, nums, token, col, cols);
+    else if (playlist) cmds = ordenesListaArrastre(nums, token, col, cols, tag);
     else {
       let cmd = "muralat-drop-" + num + "-" + token;
       if (cols > 1) cmd += "-" + col + "-" + cols;
@@ -646,11 +899,20 @@ async function arrastrarContenido(request, env, f, s, b, prev, players, ahora, v
     else if (prev) o = { ...prev, v, previos };
     else o = { id: crypto.randomUUID(), v, modo: "normal", enviado: ahora, pantallas: {}, previos };
   }
-  if (o) await guardarEstado(env, o);
+  if (o) {
+    if (prev) {
+      o.pantallas = { ...o.pantallas };
+      for (const k of destinos) {
+        const x = o.pantallas[k], r = recibos[k];
+        if (x && x.restaura && r && r.ok && r.accion) o.pantallas[k] = { ...x, posterior: { accion: r.accion, cmd: r.cmd, ...(r.cola ? { cola: r.cola } : {}) } };
+      }
+    }
+    await guardarEstado(env, o);
+  }
   const recibo = await firmar(env, { tipo: "arrastrar", enviado: ahora, token, recibos });
   const acuses = {};
   for (const [k, r] of Object.entries(recibos)) acuses[k] = { nombre: nombre(k), estado: r.ok ? "enviado" : "fallo", motivo: r.ok ? "Esperando acuse del player" : r.motivo, descarga: null };
-  const extra = { arrastre: { texto: "«" + titulo + "»", num, token, grupo: g ? g.modo : null, ...(playlist ? { playlist: true, tag: tag || null, total: ids.length } : {}), acuses, recibo } };
+  const extra = { arrastre: { texto: "«" + titulo + "»", num, token, grupo: g ? g.modo : null, ...(playlist ? { playlist: true, tag: tag || null, total: ids.length } : {}), ...(segmentos ? { segmentos: true, total: segmentos.length } : {}), acuses, recibo } };
   return o ? respuesta(env, o, players, f, ahora, extra) : json({ ok: true, ahora, players, ...extra });
 }
 
@@ -659,13 +921,16 @@ async function acusesArrastre(env, f, b, ahora) {
   if (!r || r.tipo !== "arrastrar") return json({ ok: false, error: "recibo" }, 400);
   const acuses = {};
   await Promise.all(Object.entries(r.recibos).map(async ([k, x]) => {
-    let estado = "fallo", motivo = x.motivo || "", descarga = null;
+    let estado = "fallo", motivo = x.motivo || "", descarga = null, entregado = false, resultado = null;
     if (x.ok) {
       const [a, d] = await Promise.all([
-        x.accion ? traer(f, COLAS[0] + "/ack?id=" + canalPlayer(k) + "&action=" + encodeURIComponent(x.accion) + "&_=" + ahora, 4000) : null,
+        x.accion ? leerAcuseCola(f, k, x, ahora).then((st) => st ? { seen: true, ack: { cmd: x.cmd, status: st } } : null) : null,
         leerDescarga(f, k, r.token, ahora - r.enviado > 3000),
       ]);
       const st = a && a.seen && a.ack && a.ack.cmd === x.cmd ? String(a.ack.status || "") : "";
+      // Confirmación del acuse de la cola; un marcador del player con este token también prueba que la recibió.
+      entregado = st === "executed" || !!(st !== "failed" && st !== "ignored" && d && ["d", "s", "h"].includes(d.estado));
+      resultado = d ? d.estado : null;
       if (st === "failed" || st === "ignored") motivo = "El player rechazó la orden; comprueba que admira.tv esté actualizado";
       else if (d && d.estado === "f") motivo = "No se pudo descargar o emitir; sigue el contenido anterior";
       else if (d && d.estado === "c") motivo = "Otra orden sustituyó a esta";
@@ -675,7 +940,7 @@ async function acusesArrastre(env, f, b, ahora) {
       else if (ahora - r.enviado > (st === "executed" ? 240000 : ESPERA_ACUSE_MS)) motivo = "El player no confirmó la orden";
       else { estado = "enviado"; motivo = "Esperando acuse del player"; }
     }
-    acuses[k] = { nombre: nombre(k), estado, motivo, descarga };
+    acuses[k] = { nombre: nombre(k), estado, motivo, descarga, entregado, resultado };
   }));
   return json({ ok: true, acuses });
 }
@@ -709,7 +974,7 @@ export async function onRequestPost({ request, env, fetchImpl = fetch, ahora = D
 
   if (b.accion === "respaldo") {
     if (!prev || prev.modo !== "clonado" || prev.id !== b.id) return json({ ok: false, error: "orden" }, 409);
-    const ev = await evaluar(f, prev, players, ahora);
+    const ev = await evaluar(f, prev, players, ahora, env);
     const o = { ...prev, v, pantallas: { ...prev.pantallas } };
     await Promise.all(Object.keys(o.pantallas).filter((id) => ev.pantallas[id].reintentable).map(async (id) => {
       const cmd = ordenEmision("clonado", o.num, null);

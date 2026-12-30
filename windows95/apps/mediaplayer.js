@@ -388,6 +388,8 @@ function mpVidSinTap(v){
 }
 function mpLoadVideo(url, opts){
   opts=opts||{};
+  if(MP.segmento&&!opts.conservarSegmento){MP.segmento.listo=false;MP.segmento=null;}
+  if(opts.segmento)MP.segmento=opts.segmento;
   var cur=mpVid();
   var next=mpIdleVid()||cur;
   var cors=!opts.sinCors&&mpUrlConCors(url);
@@ -418,6 +420,13 @@ function mpLoadVideo(url, opts){
   next.addEventListener('canplay',ready);
   next.addEventListener('error',fail);
   next.src=url; mpApplyRateTo(next);
+  if(opts.segmento){
+    var sg=opts.segmento;
+    next.addEventListener('loadedmetadata',function(){
+      if(MP.segmento!==sg)return;
+      try{next.currentTime=sg.lista[sg.i].inicio;sg.listo=true;sg.video=next;}catch(e){}
+    },{once:true});
+  }
   if(!opts.paused) next.play().catch(function(){ try{ next.muted=true; next.play().catch(function(){}); }catch(e){} });
 }
 function mpTune(msg){
@@ -500,6 +509,7 @@ function mpPause(){
 }
 function mpTogglePlay(){ if(MP.playing&&!MP.paused) mpPause(); else mpPlay(); }
 function mpStop(msg){
+  MP.segmento=null;
   MP.playing=false; MP.paused=false; clearTimeout(MP.timer); clearTimeout(MP.timer2); clearInterval(MP.rot);
   mpCancelSwap();
   var v=mpVid();
@@ -1463,7 +1473,7 @@ function wireMedia(){
       if(!MP.open||MP.seek||v!==mpVid()) return;
       if(!MP.playing&&MP.paused) mpStatus('En pausa');
     });
-    v.addEventListener('ended',function(){ if(v!==mpVid()) return; if(MP.localPlaying){ mpStop('Detenido'); return; } mpNextPiece(true); });
+    v.addEventListener('ended',function(){ if(v!==mpVid()) return; if(MP.segmento&&MP.segmento.video===v){mpSeguienteSegmento(true);return;} if(MP.localPlaying){ mpStop('Detenido'); return; } mpNextPiece(true); });
     v.addEventListener('error',function(){
       if(!MP.open||(MP.swap&&MP.swap.next===v)) return;
       if(v!==mpVid()) return;
@@ -1524,6 +1534,14 @@ document.addEventListener('admira-mp-pieza',function(e){
   else if(MP.localPlaying&&MP.local)p=MP.local;
   else p=list[MP.piece>=0&&MP.piece<list.length?MP.piece:0]||null;
   det.pieza=p;
+  det.duplicarDuraciones=true;
+  var conDur=function(x){
+    if(!x)return x;
+    var c={};for(var k in x)if(Object.prototype.hasOwnProperty.call(x,k))c[k]=x[k];
+    var dur=mpDurDe(x);if(dur>0)c.duracion=dur;
+    return c;
+  };
+  det.previo=conDur(p);
   if(det.toda){
     det.lista=list.slice();
     det.tag=String(typeof plSelected==='function'?plSelected():'win95');
@@ -1532,7 +1550,79 @@ document.addEventListener('admira-mp-pieza',function(e){
     det.lista=list.filter(function(x){return mpListSel.indexOf(mpPiezaClave(x))>=0;});
     det.titulo='Selección';
   }
+  det.previos=(Array.isArray(det.lista)?det.lista:(p?[p]:[])).map(conDur);
 });
+/* marcador no duplicado */
+/* Segmentos: la misma fuente que el índice de Winamp. */
+function mpIdStock(p){
+  if(!p)return '';
+  var u=String(p.url||''),m=u.match(/^https:..(?:stock[.]admira[.]store[/]stock[/]|api[.]admira[.]store[/]stock[/]asset[/])([A-Za-z0-9][A-Za-z0-9_-]{2,79})(?:[/?#]|$)/i);
+  if(m)return m[1];
+  if(/^(blob:|file:|data:)/i.test(u))return '';
+  return String(p.stockId||p.id||'').replace(/^(stock-|default:)/,'');
+}
+function mpSeguienteSegmento(terminado){
+  var sg=MP.segmento,v=mpVid();
+  if(!sg||!sg.listo||!v||v!==sg.video)return;
+  var actual=sg.lista[sg.i],fin=actual.fin!=null?Number(actual.fin):(isFinite(v.duration)?v.duration:0);
+  if(!terminado&&(!fin||v.currentTime<fin-0.04)){
+    if(!v.seeking&&v.currentTime<actual.inicio-0.35){try{v.currentTime=actual.inicio;}catch(e){}}
+    return;
+  }
+  if(v.seeking&&!terminado)return;
+  sg.i=(sg.i+1)%sg.lista.length;
+  var nuevo=sg.lista[sg.i];
+  try{v.currentTime=nuevo.inicio;if(MP.playing&&!MP.paused&&v.paused)v.play().catch(function(){});}catch(e){}
+  mpStatus('Segmento · '+nuevo.titulo);
+}
+var mpSegTimer=setInterval(function(){
+  if(!MP.segmento)return;
+  var sg=MP.segmento,v=mpVid();
+  if(!MP.open){MP.segmento=null;return;}
+  if(!sg.listo)return;
+  if(v!==sg.video){
+    // Durante el cambio de vídeo, el anterior puede seguir visible un instante.
+    if(!MP.swap&&Date.now()-sg.at>3000)MP.segmento=null;
+    return;
+  }
+  if(!MP.playing||MP.paused||MP.seek)return;
+  mpSeguienteSegmento(false);
+},100);
+if(mpSegTimer&&mpSegTimer.unref)mpSegTimer.unref();
+
+document.addEventListener('admira-mp-lista',function(e){
+  var d=e.detail;if(!d)return;
+  d.lista=mpPlaylist();
+  d.durs=d.lista.map(function(p){return mpDurDe(p);});
+  d.sonando=MP.segmento?MP.segmento.lista[MP.segmento.i].clave:'';
+});
+document.addEventListener('admira-mp-segmento',function(e){
+  var d=e.detail;if(!d)return;
+  if(d.accion==='seleccionar'){mpListSel=[];mpListAnchor=null;mpListMarcar();return;}
+  if(d.accion!=='reproducir'||!Array.isArray(d.segmentos)||!d.segmentos.length)return;
+  var list=mpPlaylist(),i=list.findIndex(function(p){return mpIdStock(p)===d.id;});
+  if(i<0)return;
+  var sg={lista:d.segmentos,i:0,listo:false,video:null,at:Date.now()};
+  var actual=mpVid(),p=list[i],url=p&&mpSafeUrl(p.url);
+  if(!url)return;
+  var playing=MP.list[MP.piece];
+  if(actual&&MP.mode==='video'&&!MP.localPlaying&&!MP.swap&&playing&&mpIdStock(playing)===d.id&&actual.getAttribute('src')&&actual.readyState>=1){
+    MP.piece=i;MP.list=list;MP.playing=true;MP.paused=false;
+    MP.segmento=sg;sg.video=actual;sg.listo=true;
+    actual.loop=false;
+    try{actual.currentTime=sg.lista[0].inicio;}catch(e2){}
+    actual.play().catch(function(){});
+  }else{
+    mpRestorePending=false;MP.localPlaying=false;MP.list=list;MP.piece=i;MP.t0=now();
+    MP.playing=true;MP.paused=false;MP.mode='video';
+    clearTimeout(MP.timer);clearTimeout(MP.timer2);
+    mpLoadVideo(url,{card:'Cargando segmento…',segmento:sg,onReady:function(){mpUpdateTime();}});
+  }
+  mpTitle(sg.lista[0].titulo+' · admira.tv');
+  mpStatus('Segmento · '+sg.lista[0].titulo);
+  mpToggleIcon();mpPaintList();
+});
+
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
 mpNormTag:mpNormTag, mpPiezaClave:mpPiezaClave, mpMergeDownloads:mpMergeDownloads, mpPlaylist:mpPlaylist, mpUpdatePos:mpUpdatePos, mpHasContent:mpHasContent,

@@ -157,6 +157,10 @@ export function escribirFila(tr,f) {
       const icono=destino.querySelector(":scope > .xo-audio");
       const actual=[...destino.childNodes].filter(n=>n!==icono).map(n=>n.textContent).join("");
       if(actual!==etiqueta){destino.textContent=etiqueta;destino.append(icono);}
+    } else if((k==="estado"||k==="titulo") && destino.querySelector(":scope > .xo-envio-fila")) {
+      const envio=destino.querySelector(":scope > .xo-envio-fila");
+      const actual=[...destino.childNodes].filter(n=>n!==envio).map(n=>n.textContent).join("");
+      if(actual!==etiqueta){destino.textContent=etiqueta;destino.append(envio);}
     } else if(destino.textContent!==etiqueta) destino.textContent=etiqueta;
     if(k==="estado"&&f.puente&&f.senal!=="emitiendo") destino.dataset.estado="puente";
     td.classList.toggle("xo-sin",falta);

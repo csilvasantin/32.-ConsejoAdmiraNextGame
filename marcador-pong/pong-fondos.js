@@ -29,6 +29,7 @@
   const MAX_VY = 7.4;
   const AI_MAX_STEP = 5.15;   // velocidad tope de la IA (como mac-hoy.js) para que haya goles
   const SERVE_PAUSE_TICKS = 55; // 550 ms de pausa en saque / celebración de gol
+  const AD_BREAK_MS = 12000;    // 13:14 anuncio: la partida se congela 12 s
 
   const STORAGE_PREFIX = 'adtv_pong_fondos:';
   const CMD_HOSTS = ['https://api.admira.store/locations/cmd', 'https://brain.digitalavatar.ai/locations/cmd'];
@@ -100,8 +101,10 @@
     if (!cmd) return null;
     if (['fondonorte', 'fondo-norte', 'pong-norte', 'pong-fondonorte'].includes(cmd)) return { action: 'start', side: 'norte' };
     if (['fondosur', 'fondo-sur', 'pong-sur', 'pong-fondosur'].includes(cmd)) return { action: 'start', side: 'sur' };
+    if (['fondos-completo', 'fondos-completa', 'fondo-completo', 'pong-completo', 'pong-completa', 'partida-completa'].includes(cmd)) return { action: 'start', side: 'completo' };
     if (['sincro-fondos', 'pong-fondos', 'fondos-on', 'pong-on', 'fondonortesur'].includes(cmd)) {
       const sc = String(screen || '').toLowerCase();
+      if (sc == 'p7-mupi' || sc == 'terminator-philips') return { action: 'start', side: 'completo' };
       const side = /05|sur/.test(sc) ? 'sur' : 'norte';
       return { action: 'start', side };
     }
@@ -119,6 +122,32 @@
     const sc = String(screen || '').toLowerCase();
     if (/admiranext0[15]/.test(sc)) return side === 'norte' ? 'sur' : 'norte';
     return side;
+  }
+
+  function isPhilips07(screen) {
+    const sc = String(screen || '').toLowerCase();
+    return sc === 'p7-mupi' || sc === 'terminator-philips';
+  }
+
+  // Ultima orden de Pong entre las colas de la Philips 07 (dos alias) y las de las dos verticales.
+  function latestPhilips07(results) {
+    let best = null;
+    for (const result of results || []) {
+      const d = result && result.data;
+      const list = Array.isArray(d && d.cmds) ? d.cmds : (Array.isArray(d && d.commands) ? d.commands : []);
+      for (const item of list) {
+        if (!item || item.screen && String(item.screen).toLowerCase() !== result.id) continue;
+        const parsed = parseCommand(item.cmd, 'p7-mupi');
+        if (!parsed) continue;
+        const cid = Number(item.cid || item.id) || 0;
+        const ts = Number(item.ts || cid) || 0;
+        const action = parsed.action === 'stop' ? 'stop' : 'start';
+        const cand = { ts, cid, action };
+        if (!best || cand.ts > best.ts || (cand.ts === best.ts &&
+            (cand.cid > best.cid || (cand.cid === best.cid && cand.action === 'stop')))) best = cand;
+      }
+    }
+    return best;
   }
 
   function mirrorSourceFor(screen) {
@@ -152,7 +181,8 @@
     function humanAt(tick, paddle) {
       let active = null;
       for (const e of timeline) {
-        if (e.tick > tick) break;
+        const et = e.wallTick != null ? e.wallTick : e.tick;
+        if (et > tick) break;
         if (e.paddle !== paddle) continue;
         if (e.kind === 'claim') active = { y: null };
         else if (e.kind === 'release') active = null;
@@ -232,8 +262,8 @@
       let targetNorte = st.vx < 0 ? (st.by + BALL_SIZE / 2 + st.norteErr * fatigue) : centerY;
       let targetSur = st.vx > 0 ? (st.by + BALL_SIZE / 2 + st.surErr * fatigue) : centerY;
 
-      const hN = humanAt(st.tick, 'norte');
-      const hS = humanAt(st.tick, 'sur');
+      const hN = humanAt(st.simWallTick != null ? st.simWallTick : st.tick, 'norte');
+      const hS = humanAt(st.simWallTick != null ? st.simWallTick : st.tick, 'sur');
       if (hN && hN.y != null) targetNorte = minP + clamp(hN.y, 0, 1) * (maxP - minP) + PADDLE_H / 2;
       if (hS && hS.y != null) targetSur = minP + clamp(hS.y, 0, 1) * (maxP - minP) + PADDLE_H / 2;
       const stepN = hN ? HUMAN_MAX_STEP : AI_MAX_STEP;
@@ -301,28 +331,68 @@
       }
     }
 
+    // Reloj de juego con pausas por punto (13:14, Carlos): tras cada gol la partida se congela AD_BREAK_MS
+    // de reloj común. Todas las pantallas calculan las mismas pausas y siguen alineadas al volver.
+    let wall = null;
+    function resetWall(epoch) {
+      wall = { epoch, cursor: epoch, breakStart: 0, breakEnd: 0, winner: null, breaks: [] };
+    }
+    function advanceWall(now) {
+      const epoch = Math.floor(now / MATCH_MS) * MATCH_MS;
+      if (!wall || wall.epoch !== epoch || now < wall.cursor) resetWall(epoch);
+      let guard = 0;
+      while (guard++ < 400000) {
+        if (wall.breakEnd) {
+          if (now < wall.breakEnd) return;
+          wall.cursor = wall.breakEnd;
+          wall.breakEnd = 0;
+          wall.breakStart = 0;
+          wall.winner = null;
+          continue;
+        }
+        if (wall.cursor + DT_MS > now) return;
+        const before = cache.scoreNorte + cache.scoreSur;
+        cache.simWallTick = Math.floor((wall.cursor - wall.epoch) / DT_MS);
+        stepOne(cache);
+        wall.cursor += DT_MS;
+        const after = cache.scoreNorte + cache.scoreSur;
+        if (after > before) {
+          wall.breakStart = wall.cursor;
+          wall.breakEnd = wall.cursor + AD_BREAK_MS;
+          wall.winner = cache.lastGoal;
+          wall.breaks.push({ start: wall.breakStart, end: wall.breakEnd, winner: wall.winner, scoreNorte: cache.scoreNorte, scoreSur: cache.scoreSur });
+          if (wall.breaks.length > 400) wall.breaks.shift();
+        }
+      }
+    }
+
     function stateAt(serverNowMs) {
       const now = Number(serverNowMs);
       if (!Number.isFinite(now) || now <= 0) return clonePublic(initState(0));
       const epoch = Math.floor(now / MATCH_MS) * MATCH_MS;
-      const elapsed = now - epoch;
-      const targetTick = Math.floor(elapsed / DT_MS);
-      const alpha = (elapsed - targetTick * DT_MS) / DT_MS;
-
-      if (!cache || cache.epoch !== epoch || targetTick < cache.tick) {
+      if (!cache || cache.epoch !== epoch) cache = initState(epoch);
+      if (!wall || wall.epoch !== epoch || now < wall.cursor) {
         cache = initState(epoch);
+        resetWall(epoch);
       }
-      while (cache.tick < targetTick) stepOne(cache);
-
+      advanceWall(now);
+      const inBreak = !!(wall.breakEnd && now < wall.breakEnd);
+      const alpha = inBreak ? 0 : (now - wall.cursor) / DT_MS;
       const snap = clonePublic(cache);
-      if (snap.pauseTicks === 0 && alpha > 0) {
+      if (!inBreak && snap.pauseTicks === 0 && alpha > 0) {
         snap.bx += snap.vx * alpha;
         snap.by = clamp(snap.by + snap.vy * alpha, BORDER_Y, BOTTOM_Y - BALL_SIZE);
       }
+      snap.inBreak = inBreak;
+      snap.breakWinner = inBreak ? wall.winner : null;
+      snap.breakStart = inBreak ? wall.breakStart : 0;
+      snap.breakEnd = inBreak ? wall.breakEnd : 0;
+      snap.wallTick = Math.floor((now - epoch) / DT_MS);
+      snap.breaks = wall.breaks;
       return snap;
     }
 
-    return { stateAt, setTimeline, humanActive, COURT_W, COURT_H, HALF_W, DT_MS, MATCH_MS };
+    return { stateAt, setTimeline, humanActive, COURT_W, COURT_H, HALF_W, DT_MS, MATCH_MS, AD_BREAK_MS };
   }
 
   function formatMadridMs(ms) {
@@ -358,6 +428,7 @@
     let controlTimer = null;
     let controlState = null;
     let mirrorInitialized = false;
+    let philipsTimer = null, destroyPhilips = null, localChangeAt = 0, localChangeAction = '';
 
     const clock = opts.clock || (typeof root !== 'undefined' && root.AdmiraPrecisionSync
       ? root.AdmiraPrecisionSync.createClock({
@@ -440,12 +511,152 @@
       host = null; canvas = null; ctx = null;
     }
 
+    // 30-dic-2026 12:29 (Carlos): partida completa para la Philips 07 horizontal de la sala Terminator.
+    // Mismo motor, mismo reloj y mismas entradas humanas que las dos verticales.
+    function drawFull(ms, st, lang, T) {
+      const W = 1920, H = 1080;
+      ctx.fillStyle = '#030806'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(127, 226, 141, 0.035)';
+      for (let y = 0; y < H; y += 8) ctx.fillRect(0, y, W, 6);
+      const sx = W / COURT_W;
+      const top = 180, bottom = 990;
+      const sy = (bottom - top) / PLAY_H;
+      const Y = (v) => top + (v - BORDER_Y) * sy;
+      const en = lang == 'en';
+      const hN = engine.humanActive ? engine.humanActive(st.wallTick != null ? st.wallTick : st.tick, 'norte') : false;
+      const hS = engine.humanActive ? engine.humanActive(st.wallTick != null ? st.wallTick : st.tick, 'sur') : false;
+      const green = '#7fe28d', amber = '#ffb000';
+      ctx.save();
+      ctx.fillStyle = green; ctx.shadowColor = 'rgba(120, 255, 160, 0.72)'; ctx.shadowBlur = 12;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 28px "Courier New", Consolas, monospace';
+      ctx.fillText(T.title + ' · ' + (en ? 'FULL MATCH' : 'PARTIDA COMPLETA') + (isTwin ? ' · ' + T.twin : ''), W / 2, 30);
+
+      ctx.font = 'bold 30px "Courier New", Consolas, monospace';
+      ctx.fillStyle = hN ? amber : green;
+      ctx.fillText(T.norte + ' · 05V FNAC', W / 4 - 40, 132);
+      ctx.fillStyle = hS ? amber : green;
+      ctx.fillText(T.sur + ' · 01V PALACIO', W * 3 / 4 + 40, 132);
+      if (hN) { ctx.fillStyle = amber; ctx.font = 'bold 22px "Courier New", Consolas, monospace'; ctx.fillText(en ? 'INTERACTIVE' : 'INTERACTIVO', W / 4 - 40, 80); }
+      if (hS) { ctx.fillStyle = amber; ctx.font = 'bold 22px "Courier New", Consolas, monospace'; ctx.fillText(en ? 'INTERACTIVE' : 'INTERACTIVO', W * 3 / 4 + 40, 80); }
+
+      ctx.fillStyle = green;
+      ctx.font = 'bold 78px "Press Start 2P", "Courier New", Consolas, monospace';
+      ctx.textAlign = 'right'; ctx.fillText(String(st.scoreNorte), W / 2 - 40, 110);
+      ctx.textAlign = 'center'; ctx.fillText(':', W / 2, 106);
+      ctx.textAlign = 'left'; ctx.fillText(String(st.scoreSur), W / 2 + 40, 110);
+
+      ctx.fillRect(0, top - 6, W, 6);
+      ctx.fillRect(0, bottom, W, 6);
+      ctx.globalAlpha = 0.65;
+      for (let y = top + 10; y < bottom - 10; y += 34) ctx.fillRect(W / 2 - 3, y, 6, 18);
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = hN ? amber : green;
+      ctx.shadowColor = hN ? 'rgba(255, 190, 60, 0.9)' : 'rgba(120, 255, 160, 0.72)';
+      ctx.fillRect(PADDLE_MARGIN * sx, Y(st.pNorte), 26, PADDLE_H * sy);
+      ctx.fillStyle = hS ? amber : green;
+      ctx.shadowColor = hS ? 'rgba(255, 190, 60, 0.9)' : 'rgba(120, 255, 160, 0.72)';
+      ctx.fillRect(W - PADDLE_MARGIN * sx - 26, Y(st.pSur), 26, PADDLE_H * sy);
+
+      ctx.fillStyle = green; ctx.shadowColor = 'rgba(120, 255, 160, 0.72)';
+      ctx.fillRect(Math.round((st.bx + BALL_SIZE / 2) * sx - 13), Math.round(Y(st.by + BALL_SIZE / 2) - 13), 26, 26);
+
+      if (st.lastGoal && st.pauseTicks > 10) {
+        ctx.font = 'bold 48px "Courier New", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.lastGoal == 'norte' ? T.goalNorte : T.goalSur, W / 2, (top + bottom) / 2);
+      }
+      const cStatus = clock ? clock.status() : { ready: false, rttMs: null, uncertaintyMs: null };
+      const unc = Number.isFinite(cStatus.uncertaintyMs) ? '±' + Math.round(cStatus.uncertaintyMs) + 'ms' : 'local';
+      ctx.shadowBlur = 6; ctx.textAlign = 'center';
+      ctx.font = 'bold 30px "Courier New", Consolas, monospace';
+      ctx.fillText(formatMadridMs(ms), W / 2, 1024);
+      ctx.font = '18px "Courier New", Consolas, monospace';
+      ctx.fillText(T.clock + ' · T' + st.tick + ' · ' + unc + ' · ' + (screen || ''), W / 2, 1056);
+      ctx.restore();
+    }
+
+
+    let adBreakKey = 0;
+    let adRole = '';
+    function brandOf(displayed) {
+      return displayed === 'norte' ? 'FNAC' : 'PALACIO';
+    }
+    function updateAdBreak(ms, st, lang) {
+      if (!st.inBreak) {
+        if (adRole === 'loser' && host) host.style.visibility = 'visible';
+        if (adRole) {
+          try { window.dispatchEvent(new CustomEvent('admira-pong-ad', { detail: { phase: 'resume' } })); } catch (_) {}
+        }
+        adRole = '';
+        adBreakKey = 0;
+        return '';
+      }
+      const shown = side === 'completo' ? 'completo' : displaySide(side, screen);
+      const role = shown === 'completo' ? 'full' : (shown === st.breakWinner ? 'winner' : 'loser');
+      if (adBreakKey !== st.breakStart) {
+        adBreakKey = st.breakStart;
+        adRole = role;
+        if (role === 'loser') {
+          if (host) host.style.visibility = 'hidden';
+          try { window.dispatchEvent(new CustomEvent('admira-pong-ad', { detail: { phase: 'start', winner: st.breakWinner, until: st.breakEnd } })); } catch (_) {}
+        } else if (host) host.style.visibility = 'visible';
+      }
+      return role;
+    }
+    function drawBreakCard(st, lang, full) {
+      const en = lang === 'en';
+      const winner = st.breakWinner;
+      const brand = brandOf(winner);
+      const left = Math.max(0, Math.ceil((st.breakEnd - nowMs()) / 1000));
+      const W = canvas.width, H = canvas.height;
+      ctx.save();
+      ctx.fillStyle = 'rgba(3, 8, 6, 0.82)';
+      const bw = full ? 980 : 470, bh = full ? 360 : 420;
+      const x = (W - bw) / 2, y = (H - bh) / 2;
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = '#7fe28d';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(x, y, bw, bh);
+      ctx.fillStyle = '#7fe28d';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(120, 255, 160, 0.72)';
+      ctx.shadowBlur = 14;
+      ctx.font = 'bold ' + (full ? 64 : 42) + 'px "Courier New", Consolas, monospace';
+      ctx.fillText((en ? 'POINT ' : 'PUNTO ') + brand, W / 2, y + bh * 0.28);
+      ctx.font = 'bold ' + (full ? 92 : 72) + 'px "Courier New", Consolas, monospace';
+      ctx.fillText(st.scoreNorte + ' : ' + st.scoreSur, W / 2, y + bh * 0.52);
+      ctx.font = 'bold ' + (full ? 30 : 22) + 'px "Courier New", Consolas, monospace';
+      const loserBrand = brandOf(winner === 'norte' ? 'sur' : 'norte');
+      const line = full
+        ? (en ? 'AD ON ' + loserBrand + ' · BACK IN ' + left + ' s' : 'PUBLICIDAD EN ' + loserBrand + ' · VUELTA EN ' + left + ' s')
+        : (en ? 'BACK TO THE MATCH IN ' + left + ' s' : 'VOLVEMOS A LA PARTIDA EN ' + left + ' s');
+      ctx.fillText(line, W / 2, y + bh * 0.76);
+      ctx.restore();
+    }
+
     function drawFrame() {
       if (!side || !ctx) { rafId = null; return; }
       const ms = nowMs();
       const st = engine.stateAt(ms);
       const lang = detectLang();
       const T = TEXTS[lang] || TEXTS.es;
+      const ad = updateAdBreak(ms, st, lang);
+      if (ad === 'loser') {
+        rafId = requestAnimationFrame(drawFrame);
+        return;
+      }
+      if (side == 'completo') {
+        if (canvas.width != 1920 || canvas.height != 1080) { canvas.width = 1920; canvas.height = 1080; }
+        drawFull(ms, st, lang, T);
+        if (st.inBreak) drawBreakCard(st, lang, true);
+        rafId = requestAnimationFrame(drawFrame);
+        return;
+      }
+      if (canvas.width != HALF_W) { canvas.width = HALF_W; canvas.height = COURT_H; }
       const isNorte = displaySide(side, screen) === 'norte';
       const offsetX = isNorte ? 0 : HALF_W;
 
@@ -476,7 +687,7 @@
 
       // Pala de este lado. En modo interactivo (alguien la lleva desde el movil) cambia a ambar.
       const shownPaddle = isNorte ? 'norte' : 'sur';
-      const humanNow = engine.humanActive ? engine.humanActive(st.tick, shownPaddle) : false;
+      const humanNow = engine.humanActive ? engine.humanActive(st.wallTick != null ? st.wallTick : st.tick, shownPaddle) : false;
       if (humanNow) {
         ctx.fillStyle = '#ffb000';
         ctx.shadowColor = 'rgba(255, 190, 60, 0.9)';
@@ -568,6 +779,7 @@
 
       ctx.restore();
 
+      if (st.inBreak) drawBreakCard(st, lang, false);
       rafId = requestAnimationFrame(drawFrame);
     }
 
@@ -612,7 +824,7 @@
     }
 
     function start(targetSide, persist) {
-      const s = targetSide === 'sur' ? 'sur' : 'norte';
+      const s = targetSide === 'completo' ? 'completo' : (targetSide === 'sur' ? 'sur' : 'norte');
       side = s;
       if (persist !== false) {
         try { localStorage.setItem(storageKey, s); } catch (_) {}
@@ -632,6 +844,9 @@
 
     function stop(persist) {
       side = null;
+      adRole = '';
+      adBreakKey = 0;
+      try { window.dispatchEvent(new CustomEvent('admira-pong-ad', { detail: { phase: 'resume' } })); } catch (_) {}
       if (persist !== false) {
         try { localStorage.removeItem(storageKey); } catch (_) {}
       }
@@ -648,6 +863,8 @@
     function handleCommand(raw) {
       const parsed = parseCommand(raw, screen);
       if (!parsed) return null;
+      localChangeAt = Date.now();
+      localChangeAction = parsed.action;
       if (parsed.action === 'start') { start(parsed.side, true); return 'executed'; }
       if (parsed.action === 'stop') { stop(true); return 'executed'; }
       return null;
@@ -700,6 +917,88 @@
       mirrorTimer = setInterval(poll, 1500);
     }
 
+    // Philips 07: recibe su propia orden fondos-completo (por cualquiera de sus dos IDs) y ademas sigue
+    // en solo lectura a las verticales. Asi arranca y para aunque se reinicie en mitad de la partida.
+    function startPhilips07Mirror() {
+      if (!isPhilips07(screen) || typeof fetch !== 'function') return;
+      try { if (new URLSearchParams(location.search).get('xtoreParent') === '1') return; } catch (_) {}
+      const ids = ['p7-mupi', 'terminator-philips', 'admiranext01-b', 'admiranext05-b'];
+      const memoryKey = storageKey + ':philips07';
+      let applied = null, busy = false, hostIndex = 0;
+      try { applied = JSON.parse(localStorage.getItem(memoryKey) || 'null'); } catch (_) {}
+      let destroyed = false;
+      localChangeAt = 0;
+
+      // 30-dic-2026: si el navegador interno está en «previo», canal.html contesta 403 local a /locations/cmd.
+      // La ruta del mismo origen /api/pong-follow devuelve solo las órdenes de Pong y no pasa por ese bloqueo.
+      let followProxy = null;
+      const readProxy = async () => {
+        if (followProxy && Date.now() - followProxy.at < 1200) return followProxy.data;
+        try {
+          const r = await fetch('/api/pong-follow?ids=' + ids.join(',') + '&t=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return null;
+          const d = await r.json();
+          if (!d || !d.ok || !Array.isArray(d.queues)) return null;
+          followProxy = { at: Date.now(), data: d.queues };
+          return d.queues;
+        } catch (_) { return null; }
+      };
+      const readQueue = async (id) => {
+        const viaProxy = await readProxy();
+        if (viaProxy) {
+          const q = viaProxy.find(x => x && x.id === id);
+          if (q) return { id, data: { commands: q.commands || [] } };
+        }
+        for (let k = 0; k < CMD_HOSTS.length; k++) {
+          const h = (hostIndex + k) % CMD_HOSTS.length;
+          const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+          const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
+          try {
+            const r = await fetch(CMD_HOSTS[h] + '?id=' + encodeURIComponent(id) + '&since=0&t=' + Date.now(),
+              ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' });
+            if (!r.ok) continue;
+            const data = await r.json();
+            return { id, data };
+          } catch (_) {
+          } finally { if (timer) clearTimeout(timer); }
+        }
+        return null;
+      };
+
+      const poll = async () => {
+        if (busy || destroyed) return;
+        busy = true;
+        const began = Date.now();
+        try {
+          const all = await Promise.all(ids.map(readQueue));
+          if (destroyed) return;
+          if (all.some(x => !x)) hostIndex = (hostIndex + 1) % CMD_HOSTS.length;
+          // Con una lectura incompleta no se decide: una orden antigua podria contradecir a la que falta.
+          if (all.some(x => !x)) return;
+          const latest = latestPhilips07(all);
+          if (!latest) return;
+          const older = applied && (latest.ts < applied.ts ||
+            (latest.ts === applied.ts && latest.cid < applied.cid) ||
+            (latest.ts === applied.ts && latest.cid === applied.cid && latest.action === applied.action));
+          if (older) return;
+          applied = latest;
+          try { localStorage.setItem(memoryKey, JSON.stringify(applied)); } catch (_) {}
+          // La orden directa acaba de llegar por la cola normal mientras se leia.
+          if (localChangeAt > began && ((localChangeAction === 'stop') !== (latest.action === 'stop'))) {
+            // Se conserva como leida solo si la orden local es posterior o igual.
+            return;
+          }
+          if (latest.action === 'start') {
+            if (side !== 'completo') start('completo', true);
+          } else if (side) stop(true);
+        } catch (_) {
+        } finally { busy = false; }
+      };
+      poll();
+      philipsTimer = setInterval(poll, 1500);
+      destroyPhilips = () => { destroyed = true; clearInterval(philipsTimer); };
+    }
+
     function boot(search) {
       let urlSide = '';
       try {
@@ -707,31 +1006,33 @@
         const f = String(q.get('fondos') || q.get('pong') || '').toLowerCase();
         if (f === 'norte' || f === 'fondonorte') urlSide = 'norte';
         else if (f === 'sur' || f === 'fondosur') urlSide = 'sur';
-        else if (f === '1' || f === 'auto' || f === 'sincro') urlSide = /05|sur/i.test(screen) ? 'sur' : 'norte';
+        else if (f === 'completo' || f === 'completa' || f === 'full' || f === 'fondos-completo') urlSide = 'completo';
+        else if (f === '1' || f === 'auto' || f === 'sincro') urlSide = ['p7-mupi','terminator-philips'].includes(screen.toLowerCase()) ? 'completo' : (/05|sur/i.test(screen) ? 'sur' : 'norte');
       } catch (_) {}
       if (urlSide) {
         start(urlSide, false);
       } else {
         try {
           const saved = localStorage.getItem(storageKey);
-          if (saved === 'norte' || saved === 'sur') start(saved, false);
+          if (saved === 'norte' || saved === 'sur' || saved === 'completo') start(saved, false);
         } catch (_) {}
       }
       startTwinMirror();
+      if (!urlSide) startPhilips07Mirror();
     }
 
     return {
       start, stop, handleCommand, boot,
       get active() { return !!side; },
       get side() { return side; },
-      stateAt: (ms) => engine.stateAt(ms ?? nowMs()),
+      stateAt: (ms) => engine.stateAt(ms == null ? nowMs() : ms),
       clockStatus: () => (clock ? clock.status() : { ready: false }),
-      destroy: () => { stop(false); clearInterval(mirrorTimer); },
+      destroy: () => { stop(false); clearInterval(mirrorTimer); if (destroyPhilips) destroyPhilips(); },
     };
   }
 
   return {
     COURT_W, COURT_H, HALF_W, DT_MS, MATCH_MS, TEXTS,
-    detectLang, parseCommand, displaySide, mirrorSourceFor, createEngine, createController, formatMadridMs,
+    detectLang, parseCommand, displaySide, mirrorSourceFor, latestPhilips07, createEngine, createController, formatMadridMs,
   };
 });

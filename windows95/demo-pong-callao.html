@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pong Callao · Win95</title>
+<style>
+  html,body{margin:0;background:#008080;color:#000;font:14px "MS Sans Serif",Tahoma,Arial,sans-serif}
+  .wrap{padding:10px;display:grid;grid-template-columns:1.2fr .8fr;gap:10px}
+  .box{background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:8px}
+  h1{font-size:18px;margin:0 0 8px}
+  button{font:inherit;padding:6px 12px;margin:2px;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff}
+  button.go{font-weight:bold}
+  .score{font:bold 64px "Courier New",monospace;text-align:center;background:#030806;color:#7fe28d;padding:8px}
+  .row{display:flex;justify-content:space-between;gap:8px;margin:4px 0}
+  .ok{color:#064d06}.bad{color:#7a0000}
+  canvas{width:100%;background:#030806;image-rendering:pixelated}
+  .expert{display:none;margin-top:8px;font-size:12px}
+  body.experto .expert{display:block}
+  .langs button[aria-pressed=true]{font-weight:bold;outline:2px solid #000080}
+  #log{white-space:pre-wrap;font:12px "Courier New",monospace;min-height:3em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="box">
+    <div class="row"><h1 id="titulo">Pong Callao</h1><div class="langs"><button id="es" type="button">ES</button> <button id="en" type="button">EN</button></div></div>
+    <p id="sub"></p>
+    <div>
+      <button class="go" id="start" type="button">Pong Callao ▶</button>
+      <button id="stop" type="button">Pong ■</button>
+    </div>
+    <div class="score"><span id="sN">0</span> : <span id="sS">0</span></div>
+    <canvas id="campo" width="1080" height="540"></canvas>
+    <p id="fase"></p>
+    <div id="log"></div>
+  </section>
+  <aside class="box">
+    <h2 id="pantallas"></h2>
+    <div class="row"><b>01V Palacio</b><span id="st01">—</span></div>
+    <div class="row"><b>05V Fnac</b><span id="st05">—</span></div>
+    <div class="row"><b>Philips 07</b><span id="st07">—</span></div>
+    <h2 id="qrTit"></h2>
+    <p id="qrTxt"></p>
+    <div class="row"><span id="palaN"></span></div>
+    <div class="row"><span id="palaS"></span></div>
+    <p><a id="marcador" href="https://www.admira.live/marcador-pong/" target="_blank" rel="noopener">marcador</a></p>
+    <button id="exp" type="button">···</button>
+    <div class="expert" id="expert"></div>
+  </aside>
+</div>
+<script src="/marcador-pong/precision-sync.js"></script>
+<script src="/marcador-pong/pong-fondos.js?v=20261230-anuncios"></script>
+<script>
+(function(){
+  const P = window.AdmiraPongFondos;
+  const T = {
+    es:{titulo:'Pong Callao', sub:'Demo: arranca y para la partida en 01V Palacio, 05V Fnac y Philips 07. En cada punto, quien lo gana mantiene la cartela y quien lo pierde enseña un anuncio de su playlist.', start:'Pong Callao ▶', stop:'Pong ■ Parar', pantallas:'Pantallas', qr:'Modo interactivo QR', qrTxt:'Cada vertical muestra un QR en la base. Al escanearlo, el móvil mueve esa pala durante 1 minuto; el minuto se pausa durante los anuncios.', on:'EN JUEGO', off:'PARADO · playlist', ad:'ANUNCIO', movil:'móvil', ia:'IA', sent:'Orden enviada', fail:'No se pudo enviar', marcador:'Marcador compartido', experto:'Experto: órdenes sincro-fondos / fondos-off por Cloudflare hacia admiranext01-b, admiranext05-b y p7-mupi.'},
+    en:{titulo:'Pong Callao', sub:'Demo: starts and stops the match on 01V Palacio, 05V Fnac and Philips 07. On every point, the winner keeps the card and the loser shows one ad from its playlist.', start:'Pong Callao ▶', stop:'Pong ■ Stop', pantallas:'Screens', qr:'QR interactive mode', qrTxt:'Each vertical shows a QR at the bottom. Scanning it lets the phone move that paddle for 1 minute; the minute pauses during ads.', on:'PLAYING', off:'STOPPED · playlist', ad:'AD', movil:'phone', ia:'AI', sent:'Command sent', fail:'Could not send', marcador:'Shared scoreboard', experto:'Expert: sincro-fondos / fondos-off commands via Cloudflare to admiranext01-b, admiranext05-b and p7-mupi.'}
+  };
+  let lang='es';
+  try{ const q=new URLSearchParams(location.search).get('lang'); const g=localStorage.getItem('admira-idioma'); lang=(q==='en'||q==='es')?q:(g==='en'?'en':'es'); }catch(_){}
+  const $=id=>document.getElementById(id);
+  function aplicar(){
+    const t=T[lang]; document.documentElement.lang=lang;
+    $('titulo').textContent=t.titulo; $('sub').textContent=t.sub; $('start').textContent=t.start; $('stop').textContent=t.stop;
+    $('pantallas').textContent=t.pantallas; $('qrTit').textContent=t.qr; $('qrTxt').textContent=t.qrTxt; $('marcador').textContent=t.marcador; $('expert').textContent=t.experto;
+    $('es').setAttribute('aria-pressed', lang==='es'); $('en').setAttribute('aria-pressed', lang==='en');
+  }
+  $('es').onclick=()=>{lang='es';aplicar();}; $('en').onclick=()=>{lang='en';aplicar();};
+  $('exp').onclick=()=>document.body.classList.toggle('experto');
+  aplicar();
+
+  const START=[['admiranext01-b','fondonorte'],['admiranext05-b','fondosur'],['p7-mupi','fondos-completo']];
+  const STOP=[['admiranext01-b','fondos-off'],['admiranext05-b','fondos-off'],['p7-mupi','fondos-off'],['terminator-philips','fondos-off']];
+  async function enviar(list){
+    const rs=await Promise.all(list.map(([id,cmd])=>fetch('https://api.admira.store/locations/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,cmd})}).then(r=>r.ok).catch(()=>false)));
+    $('log').textContent=(rs.every(Boolean)?T[lang].sent:T[lang].fail)+' · '+new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid'});
+  }
+  $('start').onclick=()=>enviar(START);
+  $('stop').onclick=()=>enviar(STOP);
+
+  const clock = window.AdmiraPrecisionSync ? AdmiraPrecisionSync.createClock({}) : null;
+  async function sync(){ if(!clock) return; try{ await clock.synchronize(fetch.bind(window),'https://admira.tv/api/clock'); }catch(_){} }
+  sync(); setInterval(sync,30000);
+  const nowMs=()=> (clock&&clock.ready)?clock.now():Date.now();
+  const engine=P.createEngine();
+  let jugando=null, control=null;
+  async function cola(id){
+    const r=await fetch('https://admira.tv/api/pong-follow?ids='+encodeURIComponent(id)+'&t='+Date.now(),{cache:'no-store'});
+    if(!r.ok) return null;
+    const d=await r.json();
+    const q=d.queues&&d.queues[0];
+    const list=(q&&q.commands)||[];
+    for(let i=list.length-1;i>=0;i--){
+      const p=P.parseCommand(list[i].cmd, id);
+      if(p) return p.action==='start';
+    }
+    return false;
+  }
+  async function sondear(){
+    try{
+      const [a,b,c]=await Promise.all([cola('admiranext01-b'),cola('admiranext05-b'),cola('p7-mupi')]);
+      jugando = !!(a||b);
+      const t=T[lang];
+      const label=(v)=> v===null?'—':(v?t.on:t.off);
+      $('st01').textContent=label(a); $('st05').textContent=label(b); $('st07').textContent=label(c);
+    }catch(_){}
+  }
+  sondear(); setInterval(sondear,2000);
+  async function ctrl(){
+    try{
+      const r=await fetch('https://admira.tv/pong-control/api/state',{cache:'no-store'});
+      if(!r.ok) return;
+      const d=await r.json();
+      if(d&&d.ok){ control=d; engine.setTimeline(d.events||[]); }
+    }catch(_){}
+  }
+  ctrl(); setInterval(ctrl,400);
+
+  const cv=$('campo'), ctx=cv.getContext('2d');
+  function bucle(){
+    const now=nowMs();
+    const st=engine.stateAt(now);
+    $('sN').textContent=st.scoreNorte; $('sS').textContent=st.scoreSur;
+    ctx.fillStyle='#030806'; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#7fe28d';
+    const sx=cv.width/1080, sy=cv.height/960;
+    ctx.fillRect(34*sx, st.pNorte*sy, 18*sx, 148*sy);
+    ctx.fillRect((1080-34-18)*sx, st.pSur*sy, 18*sx, 148*sy);
+    ctx.fillRect(st.bx*sx, st.by*sy, 22*sx, 22*sy);
+    ctx.fillRect(cv.width/2-2,0,4,cv.height);
+    const t=T[lang];
+    if(st.inBreak){
+      const brand=st.breakWinner==='norte'?'FNAC':'PALACIO';
+      $('fase').textContent=(lang==='en'?'POINT ':'PUNTO ')+brand+' · '+t.ad;
+    } else $('fase').textContent = jugando ? t.on : t.off;
+    const hn=engine.humanActive(st.wallTick!=null?st.wallTick:st.tick,'norte');
+    const hs=engine.humanActive(st.wallTick!=null?st.wallTick:st.tick,'sur');
+    $('palaN').textContent='05V Fnac · '+(hn?t.movil:t.ia);
+    $('palaS').textContent='01V Palacio · '+(hs?t.movil:t.ia);
+    requestAnimationFrame(bucle);
+  }
+  requestAnimationFrame(bucle);
+})();
+</script>
+</body>
+</html>

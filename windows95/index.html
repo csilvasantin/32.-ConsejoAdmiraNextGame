@@ -17209,6 +17209,14 @@ function pararDemoConsejo(){
   var f=el.querySelector('iframe');
   if(f){ try{ f.contentWindow && f.contentWindow.DemoConsejo && f.contentWindow.DemoConsejo.parar(); }catch(e){} f.remove(); }
 }
+function openDemoPongCallao(){
+  var el=enVentana('demopongcallaowin','Pong Callao','demoAdmira',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="demopongcallaoframe" title="Pong Callao" src="/windows95/demo-pong-callao.html" allow="autoplay; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#008080"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function') winRestore(el);
+  if(typeof winMaximize==='function' && !el.classList.contains('max')) winMaximize(el);
+  return el;
+}
+
 function openDemoConsejo(){
   if(!window.__demoConsejoCierre){ window.__demoConsejoCierre=true; window.addEventListener('message',function(e){
     if(e.origin!==location.origin || !e.data || e.data.tipo!=='demo-consejo-cerrar') return;
@@ -17249,6 +17257,7 @@ function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
   if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
+  if(d.action==='demo-pong-callao'||d.id==='pong-callao'){ openDemoPongCallao(); return; }
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }
   if(d.action==='demo-ventiladores'){ openDemoVentiladores(); return; }
@@ -22127,6 +22136,7 @@ function startSettingsItems(){
     {id:'cfg:pantalla',ico:'ssaver',label:'Pantalla...',from:'menu:settings',fn:function(){ openDisplayProps('settings'); }},
     {id:'cfg:sincro-philips07',ico:'demoAdmira',label:'Sincro Philips07…',from:'menu:settings',fn:function(){ openSincroPhilips(); }},
     {id:'cfg:demo-zapatillas',ico:'demoAdmira',label:'Demo Zapatillas…',from:'menu:settings',fn:function(){ openDemoZapatillas(); }},
+    {id:'cfg:demo-pong-callao',ico:'demoAdmira',label:'Demo Pong Callao…',from:'menu:settings',fn:function(){ openDemoPongCallao(); }},
     {id:'cfg:demo-streamdeck',ico:'demoSD',label:'Demo StreamDeck…',from:'menu:settings',fn:function(){ openSdTwin({limpio:false}); }},
     {id:'cfg:modo-presentaciones',ico:'demoAdmira',label:'Modo presentaciones…',from:'menu:settings',fn:function(){ openModoPresentaciones(); }},
     {id:'cfg:dispositivos',ico:'startSettings',label:'Telemetría · Dispositivos AdmiraNeXT…',from:'menu:settings',fn:function(){ openEnergia(); }},
@@ -23622,7 +23632,7 @@ function backToDemo(){ hintEl.style.display='none'; resetDesktop(); startAttract
 var DEMO_URL=(function(){ try{ return new URLSearchParams(location.search).get('demo')==='1'; }catch(e){ return false; } })();
 function launchDemo(){ closeStart(); lastInput=now(); lastMove=null; setTimeout(function(){ backToDemo(); },250); }
 /* ?abrir=conversaciones (t158u): la sala del Consejo enlaza aquí su «✎ Editar guion». */
-function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='entreno') openEntrenoConsejero(new URLSearchParams(location.search).get('consejero')); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='ideas') abrirNuevasIdeas(); else if(a==='demo-consejo') openDemoConsejo(); else if(a==='demo-ojo-pantalla'||a==='ojo-pantalla') openDemoOjoPantalla(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
+function abrirDesdeUrl(){ try{ var a=new URLSearchParams(location.search).get('abrir'); if(a==='prueba-director'){ ssStartDemoDirector(); return; } if(a==='teamadmirer') openTeamAdmirer(); else if(a==='xpaceos') openXpacio(); else if(a==='conversaciones') openConversaciones(); else if(a==='entreno') openEntrenoConsejero(new URLSearchParams(location.search).get('consejero')); else if(a==='demo-pan') openDemoPan(); else if(a==='presentaciones'||a==='presentacion'){ var pid=new URLSearchParams(location.search).get('p')||'admiranext'; prLimpiarUrlPresentacion(); if(!prEsRecargaNavegador()) openPresentacion(pid); } else if(a==='callaocitylights'||a==='demo-callao') openCallaoCityLights(); else if(a==='palacioprensa4d'||a==='demo-palacioprensa4d') openPalacioPrensa4D(); else if(a==='fnacpalacio4d'||a==='demo-fnacpalacio4d') openFnacPalacio4d(); else if(a==='demo-zapatillas') openDemoZapatillas(); else if(a==='streamdeck') openSdTwin({limpio:true}); else if(a==='ideas-consejo') abrirIdeasConsejo(); else if(a==='ideas') abrirNuevasIdeas(); else if(a==='demo-consejo') openDemoConsejo(); else if(a==='demo-pong-callao'||a==='pong-callao') openDemoPongCallao(); else if(a==='demo-ojo-pantalla'||a==='ojo-pantalla') openDemoOjoPantalla(); else if(a==='calendario') abrirCalendario({dia:new URLSearchParams(location.search).get('dia')||''}); else if(a==='hackeo') openHackeo(new URLSearchParams(location.search).get('modo')==='pc'?'pc':'control'); else if(a==='musicologo'){ if(typeof openAmp==='function') openAmp(false); asMostrar('musicologo'); } else if(a==='asistentes'){ openAsistentes(); } else if(a==='asistente'){ var aid=new URLSearchParams(location.search).get('a')||''; if(aid) asMostrar(aid); else openAsistentes(); } else if(a==='screensaver'||a==='salvapantallas') ssLanzarDirecto(new URLSearchParams(location.search).get('modo')||''); var ssq=new URLSearchParams(location.search).get('screensaver')||new URLSearchParams(location.search).get('salvapantallas'); if(ssq) ssLanzarDirecto(ssq); }catch(e){} }
 /** Arranque normal: pantalla de carga y escritorio para el usuario, sin ratón fantasma. */
 function startDesktop(){
   try{ var pcq=new URLSearchParams(location.search).get('pc'); if(pcq&&/^0?[1-5]$/.test(pcq)) hackeoGuardaPc('0'+pcq.slice(-1)); }catch(e){} try{ hackeoVigila(); }catch(e2){}

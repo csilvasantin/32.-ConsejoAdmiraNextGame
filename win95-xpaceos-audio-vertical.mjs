@@ -365,17 +365,24 @@ export async function abrirVertical(cuerpo, ctx, id, accion) {
   const estado = nodo("div", "Consultando el estado del monitor…"); estado.setAttribute("role", "status");
   const label = nodo("label", "PIN de energía ");
   const pin = nodo("input"); pin.type = "password"; pin.autocomplete = "off"; pin.maxLength = 32; pin.setAttribute("aria-label", "PIN de energía");
-  label.append(pin);
+  const labelTexto = nodo("span", "PIN de energía ");
+  label.textContent = "";
+  label.append(labelTexto, pin);
+  label.setAttribute("style", "display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0");
+  labelTexto.setAttribute("style", "flex:0 1 auto;min-width:0;overflow-wrap:break-word");
+  pin.setAttribute("style", "width:80px;flex:0 1 80px;min-width:32px;box-sizing:border-box");
   const login = nodo("button", "Entrar con Google", "btn"); login.type = "button"; login.hidden = true;
   login.onclick = () => { if (typeof window.admiraGateLogin === "function") window.admiraGateLogin(); };
-  const acts = nodo("div"); acts.setAttribute("style", "display:flex;justify-content:flex-end;gap:6px");
+  const pinFila = nodo("div", null, "xo-vertical-pin-fila"); pinFila.setAttribute("style", "display:flex;align-items:center;flex-wrap:nowrap;gap:6px;min-width:0");
+  const acts = nodo("div"); acts.setAttribute("style", "display:flex;justify-content:flex-start;align-items:stretch;gap:6px;flex:0 1 auto;min-width:0");
   const ok = nodo("button", encender ? "Encender " + monitor : "Apagar " + monitor, "btn"); ok.type = "button"; ok.disabled = true;
   const cerrar = nodo("button", "Cancelar", "btn"); cerrar.type = "button";
   let abierto = true;
   cerrar.onclick = () => { abierto = false; pin.value = ""; d.close(); d.remove(); };
   d.addEventListener("cancel", () => { abierto = false; pin.value = ""; d.remove(); });
   d.addEventListener("keydown", (e) => e.stopPropagation());
-  acts.append(ok, cerrar); box.append(desc, estado, login, label, acts); d.append(cab, box); document.body.append(d); d.showModal();
+  for (const b of [ok, cerrar]) b.setAttribute("style", "flex:0 1 auto;min-width:0;height:auto;min-height:23px;padding:3px 6px;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box");
+  acts.append(ok, cerrar); pinFila.append(label, acts); box.append(desc, estado, login, pinFila); d.append(cab, box); document.body.append(d); d.showModal();
 
   const url = "/api/win95/verticales-philips?monitor=" + monitor;
   const inicial = await pedir(f, url);

@@ -1667,11 +1667,19 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw .energia-modo{padding:0 4px;background:#ffffc0;border:1px solid #808080}
 #energiaw .energia-modo.real{background:#ffd0d0}
 #energiaw #energiaPedir.real{background:#ffd0d0}
-#energiaw #energiaPedir{margin:4px 0;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
-#energiaw #energiaPedir .encrow{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+#energiaw #energiaPedir{margin:4px 0;padding:6px 8px;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;box-sizing:border-box;container-type:inline-size}
+#energiaw #energiaPedir .encrow{display:flex;align-items:stretch;flex-wrap:nowrap;gap:6px;margin:0;min-width:0}
 #energiaw #energiaPedir .encwarn{color:#7a0000;margin:0 0 4px;line-height:13px}
-#energiaw #energiaPin{width:80px;letter-spacing:3px}
-#energiaw .energia-st{margin-left:6px}
+#energiaw #energiaPin{width:80px;letter-spacing:3px;flex:0 1 80px;min-width:32px;box-sizing:border-box}
+#energiaw #energiaPedir .encrow label{flex:none;align-self:center}
+#energiaw #energiaPedir .encrow .btn{flex:0 1 auto;min-width:0;height:auto;min-height:23px;padding:3px 8px;line-height:13px;white-space:normal;text-align:center;overflow-wrap:anywhere;box-sizing:border-box;align-self:center}
+@container (max-width:320px){
+ #energiaw #energiaPedir .encrow{gap:3px}
+ #energiaw #energiaPin{flex-basis:44px;letter-spacing:1px}
+ #energiaw #energiaPedir .encrow .btn{padding:3px 4px;font-size:10px}
+}
+#energiaw .energia-st{display:block;margin:4px 0 0;overflow-wrap:anywhere}
+#energiaw .energia-st:empty{display:none}
 #energiaw .energia-sel,#energiaw .energia-acc{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:0 0 4px;flex:none}
 #energiaw .energia-ej{color:#404040}
 #energiaw .energia-sel .btn,#energiaw .energia-acc .btn{min-width:0;height:20px;padding:0 4px;font-size:10px;line-height:14px}
@@ -4418,9 +4426,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <p id="energiaPedirAviso" class="encwarn"></p>
               <div class="encrow"><label for="energiaPin">PIN:</label>
                 <input id="energiaPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN de energía">
+                <button class="btn" id="energiaOk" type="button">Confirmar</button>
+                <button class="btn" id="energiaNo" type="button">Cancelar</button>
               </div>
-              <button class="btn" id="energiaOk" type="button">Confirmar</button>
-              <button class="btn" id="energiaNo" type="button">Cancelar</button>
               <span id="energiaSt" class="energia-st" aria-live="polite"></span>
             </div>
           </div>
@@ -24282,7 +24290,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261230-prev1';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261230-pin-botones';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

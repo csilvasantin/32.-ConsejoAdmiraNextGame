@@ -221,6 +221,10 @@ export const DEMOS = Object.freeze([
     ico: 'demoAdmira',
   }),
   Object.freeze({
+    id: 'pong-proof', label: 'Pong Callao · Impresiones / Impressions',
+    url: '/windows95/demo-pong-proof.html', action: 'demo-pong-proof', ico: 'demoAdmira',
+  }),
+  Object.freeze({
     id: 'ojo-pantalla',
     label: 'Ojo de pantalla',
     url: '/windows95/demo-ojo-pantalla.html',

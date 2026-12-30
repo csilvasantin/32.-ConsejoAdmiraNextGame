@@ -115,6 +115,8 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
     if (e && e.vivo && !vieja && p.yaEmitia && acuse === "executed") return { estado: "aplicado", motivo: "Mantiene su pieza anterior" };
     if (acuse === "executed" && e && e.vivo && tarde) return { estado: "aplicado", motivo: "El player confirmó la restauración; después ha seguido con otra programación" };
   } else {
+    if (p.arrastre && String(p.cmd || "").startsWith("muralat-pl-") && acuse === "executed" && e && e.vivo && !vieja && (orden.ids || []).includes(e.id))
+      return { estado: "aplicado", motivo: "Emite la playlist arrastrada", sincro: false };
     if (pa && ["failed", "cancelled", "ignored"].includes(pa.resultado)) return { estado: "fallo", motivo: "El player no arrancó: " + (MOTIVOS[pa.motivo] || pa.motivo || pa.resultado), reintentable: !["standby", "paused"].includes(pa.motivo) };
     if (acuse === "failed") return { estado: "fallo", motivo: "El player rechazó la orden", reintentable: !!at };
     const conPieza = mismaPieza(e, num, orden.ids) && (!vieja || !!pa);

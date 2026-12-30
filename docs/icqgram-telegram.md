@@ -20,11 +20,16 @@ El script pide el token y el identificador en ventanas de credenciales, guarda l
 Uso:
 - Grupo «Consejo · Actuales»: Actuales. Grupo «Consejo · Leyendas»: Leyendas.
 - Chat privado con el bot: /actuales, /leyendas o /todos.
-- Un consejero: @Mira mensaje o /a Mira mensaje. /consejeros muestra los nombres.
+- Un consejero: /a Mira mensaje o Mira: mensaje. /consejeros muestra los nombres.
+- @Mira mensaje al principio sigue funcionando, pero Telegram puede avisar a otro bot público llamado @Mira.
+- Cada consejero responde desde su propio bot si está incluido en el secreto ICQGRAM_TELEGRAM_CONSEJEROS_TOKENS (mapa JSON de persona a token). Estos bots solo envían y no tienen webhook; únicamente el bot principal lee mensajes.
+- Si un consejero no tiene bot propio, el bot principal envía su retrato con el texto «Nombre:».
+- Si un consejero no responde en un minuto, el motor del Consejo de admira.live genera una respuesta automática, identificada como tal.
+- En Win95, los mensajes de Carlos vía Telegram muestran su retrato, servido solo a sesiones autorizadas.
 
 Seguridad:
 - /api/telegram/icqgram exige la cabecera X-Telegram-Bot-Api-Secret-Token y el identificador de ICQGRAM_TELEGRAM_USER_ID.
-- Sin configuración no acepta mensajes. Los grupos con otros participantes se rechazan; si cambia la composición después, las respuestas van al chat privado de Carlos.
+- Sin configuración no acepta mensajes. Los grupos solo admiten a Carlos, el bot principal y los bots registrados de los consejeros de ese grupo; si entra cualquier otro participante, las respuestas van al chat privado de Carlos.
 - Los encargos se crean por la misma función que la Sala común y se registran como vía Telegram.
 - workers/icqgram-telegram-cron recoge cada minuto las respuestas pendientes. Las respuestas directas también se envían al momento.
 - Límite de 300 caracteres por mensaje y un mensaje cada 20 segundos por sala, como en Win95. Los mensajes siguientes desde Telegram quedan en cola.

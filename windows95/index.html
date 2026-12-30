@@ -601,6 +601,8 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 .im .who.them{color:#c00000}
 .im .who.me{color:#0000c0}
 /* Carlos (t1404u, 28-12-2026): en la sala común, cada bando con su color (sobre fondo blanco). */
+#icq .im.sala.sala-telegram-carlos,#icq .im.sala.sala-con-cara{position:relative;min-height:38px;padding-left:44px;margin-bottom:8px}
+#icq .im.sala .sala-cara{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:center 20%;border:1px solid #808080;background:#fff}
 #icq .im.sala .who.b-leyendas{color:#8a5a00}
 #icq .im.sala .who.b-actuales{color:#0b6b2e}
 #icq .im.sala .who.b-deepagents{color:#5b2c83}
@@ -10586,6 +10588,11 @@ function salaGrp(){
 }
 function salaContacto(){ return salaEsDeep()?{id:SALA_DEEP_ID,sala:true,name:'DeepAgents',real:false}:{id:SALA_ID,sala:true,name:'Leyendas ↔ Actuales',real:false}; }
 function salaBando(b){ return b==='leyendas'?'Leyenda':b==='actuales'?'Actual':b==='deepagents'?'DeepAgent':'Carlos'; }
+var SALA_RETRATOS={
+ murati:'/avatars/murati.jpg',musk:'/avatars/musk.jpg',huang:'/avatars/huang.jpg',lasseter:'/avatars/lasseter.jpg',
+ ive:'/assets/idea-responsables/ive.png',jobs:'/avatars/jobs.jpg',wozniak:'/avatars/wozniak.jpg',
+ disney:'/avatars/disney.jpg',lucas:'/avatars/lucas.jpg'
+};
 function salaAdd(m){
   var h=qs('#icqHist'), d=document.createElement('div'); d.className='im sala'; d.setAttribute('data-mid',m.id);
   var who=document.createElement('b'); who.className='who '+(m.tipo==='carlos'?'me':'them');
@@ -10594,6 +10601,19 @@ function salaAdd(m){
   else if(m.tipo==='respuesta') who.textContent=m.de+' ('+salaBando(m.de_bando)+(m.bando_pos&&m.bando_total>1?' '+m.bando_pos+'/'+m.bando_total:'')+'):';
   else who.textContent=m.de+' ('+salaBando(m.de_bando)+') → '+m.para+' ('+(m.para_bando==='ambos'?'Todos':salaBando(m.para_bando))+'):';
   var ts=document.createElement('span'); ts.className='ts'; ts.textContent='('+(m.hora||'')+')'+(m.tipo==='carlos'&&m.canal==='telegram'?' · vía Telegram':'');
+  if(m.tipo==='carlos'&&m.canal==='telegram'){
+    d.className+=' sala-telegram-carlos';
+    var cara=document.createElement('img'); cara.className='sala-cara'; cara.alt='Carlos Silva'; cara.width=36; cara.height=36;
+    cara.src='/api/council/carlos-silva-info?avatar=1'; cara.referrerPolicy='no-referrer';
+    cara.addEventListener('error',function(){cara.remove();});
+    d.appendChild(cara);
+  }else if(m.tipo==='respuesta'&&SALA_RETRATOS[m.persona]){
+    d.className+=' sala-con-cara';
+    var retrato=document.createElement('img'); retrato.className='sala-cara'; retrato.alt=String(m.de||'Consejero'); retrato.width=36; retrato.height=36;
+    retrato.src=SALA_RETRATOS[m.persona]; retrato.referrerPolicy='no-referrer';
+    retrato.addEventListener('error',function(){retrato.remove();});
+    d.appendChild(retrato);
+  }
   var tx=document.createElement('div'); tx.className='tx'; var t=String(m.texto||''); tx.textContent=t.length>700?t.slice(0,700)+'…':t;
   d.appendChild(who); d.appendChild(document.createTextNode(' ')); d.appendChild(ts); d.appendChild(tx);
   h.appendChild(d); h.scrollTop=h.scrollHeight;

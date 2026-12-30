@@ -19,6 +19,7 @@ export const CABECERAS_SUPERPROTEGIDA = Object.freeze({
 export const TIPOS_AUTORIZADOS_SUPERPROTEGIDA = Object.freeze(['persona', 'agente']);
 
 const RUTAS_SUPERPROTEGIDAS = [
+  /^\/+assets\/cabecera\/carlos-silva-sentado\.webp$/i,
   /^\/consejero(?:\.html|\/.*)?$/i,
   /^\/consejeros(?:\.html|\/.*)?$/i,
   /^\/(?:carlos-silva-info-lib|consejo-contexto-lib|consejo-ask-lib|consejero-context-menu-lib)\.mjs$/i,

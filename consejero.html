@@ -160,6 +160,38 @@
     .entreno-piezas a:hover{color:#fff}
     .entreno-tipo{font-size:.68rem;text-transform:uppercase;color:var(--muted);border:1px solid #2a3057;padding:0 5px;border-radius:2px;flex:0 0 auto}
 
+
+    /* guía de estilo viva (Estilo aprendido) */
+    .estilo-card{margin-top:14px}
+    .estilo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;border-bottom:1px dashed var(--wood-line);padding-bottom:8px}
+    .estilo-head h2{border-bottom:none;padding-bottom:0;margin-bottom:0}
+    .estilo-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .estilo-ver{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.78rem;font-weight:700;padding:.24rem .55rem;border:2px solid #5c3b96;background:#1a1033;color:#e3c7ff;box-shadow:2px 2px 0 #000}
+    .estilo-src{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.75rem;font-weight:600;padding:.22rem .55rem;border:1px solid #28305a;background:#121735;color:var(--amber-soft)}
+    .estilo-btn{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.78rem;font-weight:700;padding:.28rem .7rem;cursor:pointer;white-space:nowrap}
+    .estilo-btn:disabled{opacity:.5;cursor:wait}
+    .estilo-msg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.8rem;color:#7CFFb0;margin-bottom:8px;min-height:1em}
+    .estilo-msg.err{color:#ff9b9b}
+    .estilo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+    @media(max-width:720px){.estilo-grid{grid-template-columns:1fr}}
+    .estilo-box{border:1px solid #2a3057;background:#090c1c;padding:10px 12px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .estilo-box h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.76rem;font-weight:800;letter-spacing:.05em;color:var(--amber);margin-bottom:6px;letter-spacing:.03em;text-transform:uppercase}
+    .estilo-box p{font-size:.86rem;line-height:1.5;color:#e6eaf7}
+    .estilo-box ul{list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.84rem;line-height:1.45;color:#d7dcf0}
+    .estilo-box ul li::before{content:"▸ ";color:var(--amber-soft)}
+    .estilo-box.no ul li::before{content:"✕ ";color:#ff8080}
+    .estilo-box.si ul li::before{content:"✓ ";color:#7CFFb0}
+    .estilo-lecciones{border:1px solid #2a3057;border-left:3px solid #9d6bff;background:#090c1c;padding:10px 12px;margin-bottom:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+    .estilo-lecciones h3{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.82rem;font-weight:800;color:#e3c7ff;margin-bottom:8px}
+    .estilo-lec-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+    .estilo-lec-list li{font-size:.86rem;line-height:1.45;color:#f1f4ff;border-bottom:1px solid #181d38;padding-bottom:6px}
+    .estilo-lec-list li:last-child{border-bottom:none;padding-bottom:0}
+    .estilo-lec-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:.74rem;color:var(--muted);margin-bottom:2px}
+    .estilo-hist{border:1px solid #23294a;background:#080b18;padding:8px 10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.82rem;color:#cfd4eb}
+    .estilo-hist summary{cursor:pointer;color:var(--amber-soft);font-weight:600}
+    .estilo-hist ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:5px}
+    .estilo-hist li{line-height:1.4;border-top:1px solid #161b34;padding-top:5px}
+
     .foot{text-align:center;color:var(--muted);font-size:.42rem;line-height:2;margin:22px 0 6px}
 
     .notfound{border:2px solid var(--red);background:#1a0a0a;padding:18px;font-size:.6rem;
@@ -440,6 +472,23 @@
           <div id="capsulasCuaderno" style="font-family:system-ui,sans-serif;font-size:.95rem;line-height:1.5"></div>
         </div>
 
+
+        <div class="card estilo-card" id="estilo">
+          <div class="estilo-head">
+            <h2>🎨 Estilo aprendido</h2>
+            <div class="estilo-badges">
+              <span class="estilo-ver" id="estiloVer">v1</span>
+              <span class="estilo-src" id="estiloSrc">semilla</span>
+              <button class="pill estilo-btn" type="button" id="estiloTrainBtn">✨ Entrenar estilo ahora</button>
+              <span class="entreno-last" id="estiloLast"></span>
+            </div>
+          </div>
+          <div class="estilo-msg" id="estiloMsg" aria-live="polite"></div>
+          <div id="estiloBody">
+            <div class="entreno-empty">Cargando guía de estilo viva de ${c.persona}…</div>
+          </div>
+        </div>
+
         <div class="card chat" id="chat">
           <h2>💬 Conversación <span class="chat-status" id="chatStatus">· comprobando conexión…</span></h2>
           <div class="chat-thread" id="chatThread"><div class="chat-empty">Conecta a ${c.persona} a un equipo con su LLM (Asignación) para conversar. La charla se refleja en Telegram.</div></div>
@@ -467,6 +516,7 @@
       if (c.fuentePersonal) loadFuentePersonal(c);
       wireEntrenos(c);
       wireCapsulas(c);
+      wireEstilo(c);
     }
 
     async function loadFuentePersonal(c){
@@ -708,6 +758,122 @@
           }
         }
       } catch(_) {}
+    }
+
+
+    async function wireEstilo(c){
+      const verEl = document.getElementById("estiloVer");
+      const srcEl = document.getElementById("estiloSrc");
+      const lastEl = document.getElementById("estiloLast");
+      const bodyEl = document.getElementById("estiloBody");
+      const btnEl = document.getElementById("estiloTrainBtn");
+      const msgEl = document.getElementById("estiloMsg");
+      if(!bodyEl || !verEl) return;
+      const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[x]));
+
+      let S = null;
+      try { S = await import("/consejeros-estilo-lib.mjs?v=20261230-estilo"); } catch(_) {}
+      const fmtFecha = (iso) => {
+        if(!iso) return "";
+        try { return S ? S.formatearFechaMadrid(iso) : new Date(iso).toLocaleString("es-ES", { timeZone: "Europe/Madrid", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", timeZoneName:"short" }); }
+        catch(_) { return ""; }
+      };
+      const etqFuente = (f) => ({
+        semilla: "semilla",
+        entreno: "entreno",
+        valoracion: "valoración",
+        "entreno+valoracion": "entreno + valoración",
+        cron_diario: "cron diario",
+        manual: "manual",
+      }[f] || f || "semilla");
+
+      function pintarGuia(g){
+        if(!g) return;
+        verEl.textContent = "v" + (g.version || 1);
+        if(srcEl) srcEl.textContent = etqFuente(g.ultimaFuente);
+        if(lastEl) lastEl.textContent = g.actualizadoEn ? ("Actualizado: " + fmtFecha(g.actualizadoEn)) : "";
+
+        const lista = (arr) => (Array.isArray(arr) && arr.length)
+          ? "<ul>" + arr.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>"
+          : "<p>—</p>";
+
+        const lecciones = Array.isArray(g.leccionesRecientes) ? g.leccionesRecientes : [];
+        const lecHtml = '<div class="estilo-lecciones"><h3>📚 Lecciones recientes (' + lecciones.length + ')</h3>'
+          + (lecciones.length
+              ? '<ul class="estilo-lec-list">' + lecciones.map(l =>
+                  '<li><div class="estilo-lec-meta"><span>' + esc(fmtFecha(l.fecha)) + '</span><span>· ' + esc(etqFuente(l.fuente)) + '</span></div>'
+                  + '<div>' + esc(l.leccion) + '</div></li>'
+                ).join("") + '</ul>'
+              : '<div class="entreno-empty" style="border:none;padding:4px 0">Todavía en versión semilla. Cada mañana (07:00 CET) o al pulsar «Entrenar estilo ahora» destila lecciones de sus entrenos y de tus valoraciones 👍/👎 en Admirito.</div>')
+          + '</div>';
+
+        const hist = Array.isArray(g.historial) ? g.historial : [];
+        const histHtml = '<details class="estilo-hist"><summary>Historial de versiones (' + hist.length + ')</summary>'
+          + '<ul>' + hist.map(h =>
+              '<li><strong>v' + esc(h.version) + '</strong> · ' + esc(fmtFecha(h.fecha)) + ' · <em>' + esc(etqFuente(h.fuente)) + '</em> — ' + esc(h.cambio)
+              + ((h.entrenosUsados || h.valoracionesUsadas) ? ' <span style="color:var(--muted)">(' + (h.entrenosUsados||0) + ' entrenos, ' + (h.valoracionesUsadas||0) + ' valoraciones)</span>' : '')
+              + '</li>'
+            ).join("") + '</ul></details>';
+
+        bodyEl.innerHTML =
+          '<div class="estilo-grid">'
+          + '<div class="estilo-box"><h3>Tono</h3><p>' + esc(g.tono) + '</p></div>'
+          + '<div class="estilo-box"><h3>Ritmo</h3><p>' + esc(g.ritmo) + '</p></div>'
+          + '<div class="estilo-box"><h3>Composición</h3><p>' + esc(g.composicion) + '</p></div>'
+          + '<div class="estilo-box"><h3>Paleta y claves visuales</h3><p>' + esc(g.paletaVisual) + '</p></div>'
+          + '<div class="estilo-box"><h3>Ganchos</h3>' + lista(g.ganchos) + '</div>'
+          + '<div class="estilo-box"><h3>Frases firma</h3>' + lista(g.frasesFirma) + '</div>'
+          + '<div class="estilo-box si"><h3>Sí hacer</h3>' + lista(g.siHacer) + '</div>'
+          + '<div class="estilo-box no"><h3>No hacer</h3>' + lista(g.noHacer) + '</div>'
+          + '</div>'
+          + lecHtml
+          + histHtml;
+      }
+
+      if(S){
+        const semilla = S.crearGuiaSemilla(c.slug);
+        if(semilla) pintarGuia(semilla);
+      }
+
+      async function cargarEstilo(){
+        try {
+          const r = await fetch("/api/consejeros/estilo?slug=" + encodeURIComponent(c.slug), { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+          if(r.ok){
+            const d = await r.json();
+            if(d && d.ok && d.guia) pintarGuia(d.guia);
+          }
+        } catch(_) {}
+      }
+      await cargarEstilo();
+
+      if(btnEl){
+        btnEl.addEventListener("click", async () => {
+          btnEl.disabled = true;
+          btnEl.textContent = "⏳ Entrenando estilo…";
+          if(msgEl){ msgEl.className = "estilo-msg"; msgEl.textContent = ""; }
+          try {
+            const r = await fetch("/api/consejeros/entrenar-estilo", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", accept: "application/json" },
+              body: JSON.stringify({ slug: c.slug, forzar: true, fuente: "manual" }),
+            });
+            const d = await r.json().catch(() => null);
+            if(r.ok && d && d.ok){
+              if(d.guia) pintarGuia(d.guia);
+              else await cargarEstilo();
+              if(msgEl){ msgEl.className = "estilo-msg"; msgEl.textContent = "✓ Estilo actualizado a v" + ((d.guia && d.guia.version) || (d.resultados && d.resultados[0] && d.resultados[0].version) || "") + "."; }
+            } else {
+              if(msgEl){ msgEl.className = "estilo-msg err"; msgEl.textContent = (r.status === 401 ? "Inicia sesión autorizada en admira.live para entrenar el estilo." : ("No se pudo actualizar (" + r.status + ").")); }
+            }
+          } catch(_) {
+            if(msgEl){ msgEl.className = "estilo-msg err"; msgEl.textContent = "Error de conexión al entrenar el estilo."; }
+          } finally {
+            btnEl.disabled = false;
+            btnEl.textContent = "✨ Entrenar estilo ahora";
+          }
+        });
+      }
     }
 
     render();

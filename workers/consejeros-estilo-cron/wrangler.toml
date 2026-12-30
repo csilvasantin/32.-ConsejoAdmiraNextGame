@@ -1,0 +1,15 @@
+# Cron diario de entrenamiento de estilo de los consejeros de AdmiraNeXT.
+# Ejecuta todos los días a las 06:00 UTC (07:00 CET / 08:00 CEST) y llama a
+# POST https://www.admira.live/api/consejeros/entrenar-estilo con ESTILO_CRON_SECRET.
+# Sin rutas públicas ni workers.dev; no depende de ningún PC encendido.
+name = "consejeros-estilo-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+account_id = "5b14266aa29050f8e5acd442c61b9783"
+workers_dev = false
+
+[triggers]
+crons = ["0 6 * * *"]
+
+[vars]
+TRAIN_URL = "https://www.admira.live/api/consejeros/entrenar-estilo"

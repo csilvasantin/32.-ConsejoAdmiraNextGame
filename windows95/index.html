@@ -17242,6 +17242,13 @@ function pararDemoConsejo(){
   var f=el.querySelector('iframe');
   if(f){ try{ f.contentWindow && f.contentWindow.DemoConsejo && f.contentWindow.DemoConsejo.parar(); }catch(e){} f.remove(); }
 }
+function openDemoPongFold(){
+  var el=enVentana('demopongfoldwin','Pong Callao · Fold','demoAdmira',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="demopongfoldframe" title="Pong Callao · Fold" src="/windows95/demo-pong-fold.html" allow="fullscreen" allowfullscreen style="border:0;width:100%;height:100%;display:block;background:#008080"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function') winRestore(el);
+  if(typeof winMaximize==='function'&&!el.classList.contains('max')) winMaximize(el);
+  return el;
+}
 function openDemoPongCallao(){
   var el=enVentana('demopongcallaowin','Pong Callao','demoAdmira',0,0,DESK_W-8,DESK_H-8,
     '<iframe id="demopongcallaoframe" title="Pong Callao" src="/windows95/demo-pong-callao.html" allow="autoplay; fullscreen" style="border:0;width:100%;height:100%;display:block;background:#008080"></iframe>');
@@ -17305,6 +17312,7 @@ function openStartDemo(d){
   if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
   if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
+  if(d.action==='demo-pong-fold'||d.id==='pong-fold'){ openDemoPongFold(); return; }
   if(d.action==='demo-pong-callao'||d.id==='pong-callao'){ openDemoPongCallao(); return; }
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
   if(d.action==='demo-hackeo'||d.id==='hackeo'){ openHackeo(); return; }

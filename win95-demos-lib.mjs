@@ -28,6 +28,10 @@ export const URL_CALLAO_3D_STREAMING = 'https://callao3d.admira.live/';
 
 export const DEMOS = Object.freeze([
   Object.freeze({
+    id: 'pong-fold', label: 'Pong Callao · Fold',
+    url: '/windows95/demo-pong-fold.html', action: 'demo-pong-fold', ico: 'demoAdmira',
+  }),
+  Object.freeze({
     id: 'admiranext',
     label: 'AdmiraNeXT',
     url: URL_DEMO_ADMIRANEXT,
@@ -267,6 +271,7 @@ export function demoById(id) {
  * Módulo puro: la ventana de Admirito (windows95/index.html) solo lanza lo que devuelve.
  */
 const ALIAS_DEMO = Object.freeze({
+  'pong-fold': ['pong fold', 'mando pong', 'pong nfc', 'pong qr'],
   admiranext: ['admira next', 'admira'],
   portaventuranext: ['portaventura next', 'port aventura next', 'port aventura', 'portaventura', 'pan'],
   'portaventuranext-04': ['portaventura next admiranext04', 'portaventura next admiranext 04', 'portaventura next 04', 'portaventuranext admiranext04', 'portaventura next del admiranext04'],

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="pagina-conversacion">
 <head>
 <script src="/auth-gate.js?v=20261004-r15-sinfranja"></script>
 <meta charset="utf-8">
@@ -41,6 +41,8 @@ h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.03em;margin:0 0 6px}
 }
 </style>
 <script src="/admira-idioma.js"></script><!-- idioma ES/EN · ?lang=en · /idioma ENG (10-10-2026) -->
+<link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
+<script src="/assets/bocadillos-consejeros.js?v=20261230-1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -86,7 +88,8 @@ h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.03em;margin:0 0 6px}
     return bits.length ? '<div class="tags">' + bits.join("") + "</div>" : "";
   }
 
-  function render() {
+  function esConsejeroBc(v) { return !!(window.AdmiraBocadillos && window.AdmiraBocadillos.esConsejero(v)); }
+    function render() {
     var sel = QUIEN.get();
     var rows = Conversacion.filterFeed(entries, sel);
     if (!rows.length) {
@@ -98,7 +101,7 @@ h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.03em;margin:0 0 6px}
       var to = entry.target_persona ? Conversacion.displayName(entry.target_persona) : "";
       var when = entry.ts && window.YkQuien ? YkQuien.hace(entry.ts, Date.now()) : "";
       var who = esc(from) + (to ? ' <span class="to">→ ' + esc(to) + "</span>" : "");
-      return '<article class="msg"><header><span class="who">' + who + '</span><span class="src">' + esc(entry.source) + '</span>' +
+      return '<article class="msg' + (esConsejeroBc(entry.from_name) ? ' bocadillo-consejero' : '') + '"><header><span class="who">' + who + '</span><span class="src">' + esc(entry.source) + '</span>' +
         (when ? '<span class="when">' + esc(when) + "</span>" : "") +
         "</header><p class=\"text\">" + esc(entry.text) + "</p>" + tags(entry) + "</article>";
     }).join("");
@@ -118,7 +121,7 @@ h1{font-size:clamp(26px,6vw,34px);letter-spacing:-.03em;margin:0 0 6px}
     var head = '<article class="msg"><header><span class="who">' + esc(d.tema || "Sesión") + '</span><span class="src">' + esc(d.modo || "plenario") + '</span><span class="when">' + esc(d.estado + (d.motivo_parada ? " · " + d.motivo_parada : "")) + "</span></header>";
     var meta = '<p class="note">Coste ' + esc(String(d.coste_eur || 0)) + ' € · cruce ' + esc(String(m.referencia_cruzada_pct || 0)) + '% · identidad ' + esc(String(m.identidad_pct || 0)) + '% · ES ' + esc(String(m.espanol_pct || 0)) + '% · p95 ' + esc(String(m.latencia_p95_ms || 0)) + " ms · relleno " + esc(String(m.relleno_pct || 0)) + "%</p>";
     var turns = (d.turnos || []).map(function (x) {
-      return '<article class="msg"><header><span class="who">' + esc(x.persona) + (x.mesa ? ' <span class="to">· ' + esc(x.mesa) + "</span>" : "") + '</span><span class="src">' + esc(x.llm || "") + '</span><span class="when">' + esc(x.ts_madrid || "") + "</span></header><p class=\"text\">" + esc(x.texto || x.error || "") + "</p></article>";
+      return '<article class="msg' + (esConsejeroBc(x.persona) ? ' bocadillo-consejero' : '') + '"><header><span class="who">' + esc(x.persona) + (x.mesa ? ' <span class="to">· ' + esc(x.mesa) + "</span>" : "") + '</span><span class="src">' + esc(x.llm || "") + '</span><span class="when">' + esc(x.ts_madrid || "") + "</span></header><p class=\"text\">" + esc(x.texto || x.error || "") + "</p></article>";
     }).join("");
     return head + meta + "</article>" + (turns || "");
   }

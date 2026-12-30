@@ -229,6 +229,23 @@
     var t = doc.createElement('span'); t.className = 'sincro-icq-txt'; t.textContent = b.texto;
     n.appendChild(q); n.appendChild(t);
     n.title = 'ICQGram · ' + b.persona;
+    if (b.bando !== 'carlos') {
+      n.classList.add('bocadillo-consejero');
+      var cerrar = doc.createElement('button');
+      cerrar.type = 'button'; cerrar.className = 'bocadillo-consejero-cerrar';
+      cerrar.setAttribute('aria-label', 'Cerrar bocadillo'); cerrar.textContent = '×';
+      ['pointerdown','dblclick','click'].forEach(function (tipo) {
+        cerrar.addEventListener(tipo, function (e) {
+          e.stopPropagation();
+          if (tipo === 'click') {
+            e.preventDefault();
+            if (st.activos[b.persona] && st.activos[b.persona].nodo === n) terminar(b.persona);
+            else n.remove();
+          }
+        });
+      });
+      n.appendChild(cerrar);
+    }
     return n;
   }
 

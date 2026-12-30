@@ -104,6 +104,7 @@ function subtitulo(persona, rol, texto) {
   else if (!raiz && !s.parentElement) document.body.appendChild(s);
   s.querySelector('.gp-quien').textContent = (rol ? rol + ' · ' : '') + persona;
   s.querySelector('.gp-texto').textContent = texto;
+  s.toggleAttribute('data-carlos', persona === 'Carlos Silva');
   s.hidden = false;
 }
 

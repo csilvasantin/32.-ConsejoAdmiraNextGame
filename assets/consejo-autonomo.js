@@ -220,6 +220,8 @@ function mostrarBocadillo(persona, texto) {
   const el = asegurarGlobo();
   if (!el) return;
   $('autonomo-globo-nombre').textContent = persona;
+  el.toggleAttribute('data-carlos', persona === 'Carlos Silva');
+  if (sub) sub.toggleAttribute('data-carlos', persona === 'Carlos Silva');
   $('autonomo-globo-texto').textContent = texto;
   el.hidden = false;
   const box = cajaArte();

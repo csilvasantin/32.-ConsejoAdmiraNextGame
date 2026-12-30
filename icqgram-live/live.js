@@ -112,7 +112,9 @@
         }
         const article = make('article', String(row.text ?? '')); article.classList.toggle('out', !!row.out);
         let when = ''; try { const date = new Date(typeof row.date === 'number' && row.date < 1e12 ? row.date * 1000 : row.date); if (Number.isFinite(date.getTime())) when = ' · ' + date.toLocaleString(en ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' }); } catch (_) {}
-        article.prepend(make('b', (row.out ? text('Tú', 'You') : typeof row.sender === 'string' ? row.sender : row.sender?.name || target.title || target.name || 'Telegram') + when));
+        const senderBc = typeof row.sender === 'string' ? row.sender : row.sender?.name || target.title || target.name || 'Telegram';
+        if (!row.out && window.AdmiraBocadillos && window.AdmiraBocadillos.esConsejero(senderBc)) article.classList.add('bocadillo-consejero');
+        article.prepend(make('b', (row.out ? text('Tú', 'You') : senderBc) + when));
         const answer = make('button', text('Responder', 'Reply')); answer.type = 'button';
         answer.onclick = () => { S.reply = row.id; q('#quote').textContent = '× ' + String(row.text ?? '').slice(0, 55); q('#quote').hidden = false; draft.focus(); };
         article.append(answer); return article;

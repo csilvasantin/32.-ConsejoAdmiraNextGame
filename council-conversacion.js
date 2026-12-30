@@ -183,7 +183,7 @@
       w: n.offsetWidth, h: n.querySelector('.cb-marco').offsetHeight,
       ax: placas[i].x / 100 * W, ay: placas[i].y / 100 * H
     }));
-    const pos = colocar(items, W, H, { cola: 11 * pxArte - (compacto ? 3 : 6 * pxArte), topMin: Math.round(H * 0.04), obstaculos: obstaculos(doc, capa) });
+    const pos = colocar(items, W, H, { cola: compacto ? 13 : 14.3 * pxArte, topMin: Math.round(H * 0.04), obstaculos: obstaculos(doc, capa) });
     nodos.forEach((n, i) => {
       const q = pos[i];
       n.style.left = q.left + 'px'; n.style.top = q.top + 'px';

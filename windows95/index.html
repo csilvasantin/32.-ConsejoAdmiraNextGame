@@ -4383,6 +4383,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
     <div class="tb"><span data-ico="startSettings"></span><span class="t">Dispositivos AdmiraNeXT</span><span class="x" data-min="energiaw">_</span><span class="x" data-max="energiaw" title="Maximizar">□</span><span class="x gap" data-close="energiaw">×</span></div>
     <div class="body">
       <div class="energia-cab"><b>AdmiraNeXT, MBP y Lab</b> <span id="energiaModo" class="energia-modo">…</span> <span id="energiaEjecutor" class="energia-ej"></span></div>
+      <div id="energiaAvisoAcceso" role="alert" aria-live="polite" hidden style="padding:4px 6px;margin:2px 0 4px;background:#ffffe1;color:#7a0000;border:1px solid #808080;gap:8px;align-items:center;flex-wrap:wrap"><span id="energiaAvisoTexto"></span><button class="btn" id="energiaLogin" type="button" hidden>Entrar con Google</button></div>
       <div id="energiaFeedback" class="energia-feedback" role="status" aria-live="polite" hidden></div>
       <div id="energiaLayout" class="energia-layout">
         <div class="energia-box" data-box="equipos" id="verAgEnergia" aria-label="Equipos de Energía">
@@ -13791,7 +13792,9 @@ function verAgEnergiaPintar(d){
   d=d||{pcs:ENERGIA_PCS.map(function(id){ return {id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'}; }),ordenes:[]};
   energiaPintarToggle();
   var ej=qs('#energiaEjecutor');
-  if(ej){ var e=d.ejecutor||{}; ej.textContent=e.vivo?('ejecutor de Planeta en línea · '+e.ultimo+' (hora de Madrid)'):(e.ultimo?('ejecutor sin latido desde las '+e.ultimo+' (hora de Madrid)'):'ejecutor de Planeta sin datos'); }
+  energiaAviso();
+  if(ej&&!ENERGIA.datos){ ej.textContent=ENERGIA.fallo?'estado del ejecutor desconocido':'consultando el ejecutor…'; }
+  else if(ej){ var e=d.ejecutor||{}; ej.textContent=e.vivo?('ejecutor de Planeta en línea · '+e.ultimo+' (hora de Madrid)'):(e.ultimo?('ejecutor sin latido desde las '+e.ultimo+' (hora de Madrid)'):'ejecutor de Planeta sin datos'); }
   var pend={}; (d.ordenes||[]).forEach(function(o){ if(o.estado==='pendiente'||o.estado==='recogida') (o.pcs||[]).forEach(function(p){ pend[p]=o.accion; }); });
   var mapa={};
   (d.pcs||[]).forEach(function(p){ mapa[p.id]=p; });
@@ -13844,7 +13847,7 @@ function verAgEnergiaPintar(d){
         '<span title="'+est+'">'+est+'</span>',
         '<span title="'+esc(o.quien||'')+'">'+esc(o.quien||'')+'</span>'
       ],false);
-    }).join(''):'<div class="lvr energia-ord-vacio"><div>Sin órdenes todavía.</div></div>');
+    }).join(''):'<div class="lvr energia-ord-vacio"><div>'+(ENERGIA.datos?'Sin órdenes todavía.':(ENERGIA.fallo?'No se pueden ver las órdenes con el estado actual.':'Cargando órdenes…'))+'</div></div>');
     wireGridSort(ob,'energia-ordenes-v2',verAgEnergiaOrdenar,ordDef);
     energiaOrdenesAplicarAnchos(ob);
     wireEnergiaOrdenesCols();
@@ -13854,10 +13857,34 @@ function verAgEnergiaPintar(d){
   energiaFeedbackPintar(d);
   energiaAjustar();
 }
+function energiaErrorRespuesta(r,j){
+  j=j||{};
+  if(j.detalle) return {texto:String(j.detalle),login:!!j.requiereLogin};
+  if(r.status===401) return {texto:'No hay una sesión personal activa en admira.live. Entra con tu cuenta personal de Google.',login:true};
+  if(r.status===403&&!j.error) return {texto:'Esta sesión no tiene permiso para la energía.',login:false};
+  if(j.error==='origen') return {texto:'Admira.live rechazó la orden porque no se envió desde www.admira.live. Abre https://www.admira.live/windows95/ y repite.',login:false};
+  return {texto:String(j.error||('El servidor respondió con HTTP '+r.status)),login:false};
+}
+function energiaAviso(){
+  var box=qs('#energiaAvisoAcceso'), txt=qs('#energiaAvisoTexto'), login=qs('#energiaLogin'); if(!box||!txt) return;
+  var f=ENERGIA.fallo, d=ENERGIA.datos, t='';
+  if(f) t=f.texto+(f.login?'':' No se ha podido actualizar el estado.');
+  else if(d&&!(d.ejecutor&&d.ejecutor.vivo)) t='El ejecutor de Planeta (DGX Spark) '+(d.ejecutor&&d.ejecutor.ultimo?'no da señal desde las '+d.ejecutor.ultimo+' (hora de Madrid)':'no ha dado señal')+'. Mientras siga así, las órdenes caducarán sin encender ni apagar los equipos.';
+  else if(d&&d.pinListo===false) t='El servidor no tiene configurado el PIN de energía: no se pueden enviar órdenes.';
+  if(txt.textContent!==t) txt.textContent=t;
+  box.hidden=!t; box.style.display=t?'flex':'none';
+  if(login){
+    login.hidden=!(f&&f.login);
+    if(!login._wired){ login._wired=true; login.addEventListener('click',function(){ if(typeof window.admiraGateLogin==='function') window.admiraGateLogin(); else location.href='https://www.admira.live/windows95/'; }); }
+  }
+}
 function verAgEnergiaCargar(){
   if(typeof fetch!=='function') return Promise.resolve(null);
   var en=fetch(ENERGIA_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); });
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }).then(function(j){
+      if(j&&j.ok&&r.ok) return j;
+      return {ok:false,fallo:energiaErrorRespuesta(r,j),acceso:r.status===401||r.status===403};
+    }); });
   var fl=(typeof VERAG_URL==='string'?fetch(VERAG_URL,{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}}):Promise.resolve(null))
     .then(function(r){ return r&&r.json?r.json().catch(function(){ return null; }):null; })
     .then(function(j){
@@ -13868,9 +13895,11 @@ function verAgEnergiaCargar(){
     .catch(function(){ });
   return Promise.all([en,fl]).then(function(res){
     var j=res[0];
-    if(j&&j.ok){ ENERGIA.datos=j; verAgEnergiaPintar(j); } else verAgEnergiaPintar(ENERGIA.datos);
-    return j;
-  }).catch(function(){ return null; });
+    if(j&&j.ok){ ENERGIA.datos=j; ENERGIA.fallo=null; }
+    else { ENERGIA.fallo=(j&&j.fallo)||{texto:'El servidor no devolvió el estado de energía.',login:false}; if(j&&j.acceso) ENERGIA.datos=null; }
+    verAgEnergiaPintar(ENERGIA.datos);
+    return j&&j.ok?j:null;
+  }).catch(function(){ ENERGIA.fallo={texto:'Sin conexión con admira.live.',login:false}; verAgEnergiaPintar(ENERGIA.datos); return null; });
 }
 function energiaServidorReal(){ return !!(ENERGIA.datos && ENERGIA.datos.modo==='real'); }
 function energiaEtiquetaModo(o){ return o&&o.simulado?'simulación':'REAL'; }
@@ -13878,7 +13907,8 @@ function energiaPintarToggle(){
   var cargado=!!ENERGIA.datos, real=energiaServidorReal();
   var modo=qs('#energiaModo');
   if(modo){
-    if(!cargado){ modo.textContent='…'; modo.classList.remove('real'); modo.title='Consultando el servidor…'; }
+    if(!cargado&&ENERGIA.fallo){ modo.textContent=ENERGIA.fallo.login?'requiere sesión personal':'estado no disponible'; modo.classList.remove('real'); modo.title=ENERGIA.fallo.texto; }
+    else if(!cargado){ modo.textContent='…'; modo.classList.remove('real'); modo.title='Consultando el servidor…'; }
     else if(!real){ modo.textContent='servidor en solo simulación'; modo.classList.remove('real'); modo.title='El modo real está desactivado en el servidor: las órdenes se registran y no tocan los equipos'; }
     else { modo.textContent='órdenes reales · PIN obligatorio'; modo.classList.add('real'); modo.title='Las órdenes encienden o apagan de verdad (PIN y confirmación obligatorios)'; }
   }
@@ -13907,7 +13937,7 @@ function energiaPrevPintar(){
       mon.innerHTML='<img alt="Captura real de la pantalla de '+esc(energiaEtiqueta(id))+'" data-id="'+esc(id)+'" data-t="'+cap.t+'" src="'+esc(energiaCapUrl(id,cap.t))+'">';
     }
   } else {
-    mon.innerHTML='<span class="vacio">'+(pend?'Pidiendo captura al equipo…':'Sin captura todavía. Pulsa «Actualizar vista previa».')+'</span>';
+    mon.innerHTML='<span class="vacio">'+(ENERGIA.fallo?esc(ENERGIA.fallo.login?'La vista previa requiere tu sesión personal de Google.':'Vista previa no disponible.'):(pend?'Pidiendo captura al equipo…':'Sin captura todavía. Pulsa «Actualizar vista previa».'))+'</span>';
   }
   if(info){
     var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
@@ -13927,7 +13957,7 @@ function energiaPrevRefrescar(){
   var id=ENERGIA.prev, st=qs('#energiaPrevInfo'); if(!id||energiaEsSoloEstado(id)||typeof fetch!=='function') return;
   ENERGIA.espera=Date.now(); energiaPrevPintar(); energiaSondeo(true);
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({accion:'captura',pcs:[id]})})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }).then(function(j){ if(r.ok&&j&&j.ok) return j; return {ok:false,error:energiaErrorRespuesta(r,j).texto}; }); })
     .then(function(j){ if(!(j&&j.ok)){ ENERGIA.espera=0; if(st) st.textContent=(j&&j.error)||'No se pudo pedir la captura.'; } else verAgEnergiaCargar(); })
     .catch(function(){ ENERGIA.espera=0; });
 }
@@ -13939,7 +13969,9 @@ function energiaPedirTextos(){
   var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo'||p.accion==='desarrollo');
   if(tit) tit.textContent=p.accion==='apagar_monitor'?('Apagar solo el monitor de '+nombres):((esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres)));
   if(av){
-    if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
+    if(!ENERGIA.datos&&ENERGIA.fallo) av.textContent='No se enviará ninguna orden. '+ENERGIA.fallo.texto;
+    else if(!ENERGIA.datos) av.textContent='Consultando el estado del servidor…';
+    else if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
     else if(p.accion==='hackeo') av.textContent='Se abre el emulador de hackeo (código que se escribe solo, en Chrome) en el centro de las ultrawide 01·03·05 y en el monitor derecho de 02 y 04. No se cierra ni se mueve nada más; se para con «Parar» (modo trabajo), con Esc o con su botón. El cursor sigue visible. Escribe el PIN y confirma.';
     else if(p.accion==='desarrollo') av.textContent='Modo desarrollo: ultrawide 01·03·05 con Grok Bot a la izquierda, navegador en el centro y LLM a la derecha; 02 y 04 con Grok Bot y LLM en el monitor izquierdo y el navegador a pantalla completa (no kiosko) en el derecho: consumos en el 02 y hackeo en el 04. Los players que ocupan esos monitores se minimizan (siguen funcionando); admira.exe no se toca. Se sale con Modo trabajo o kiosko. Escribe el PIN y confirma.';
     else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
@@ -13965,11 +13997,17 @@ function energiaEnviar(){
   var p=ENERGIA.pedido, pin=qs('#energiaPin'), st=qs('#energiaSt'), ok=qs('#energiaOk');
   if(!p||!pin) return;
   var valor=pin.value; pin.value='';
+  if(ENERGIA.fallo&&ENERGIA.fallo.login){ st.textContent='No se ha enviado la orden. '+ENERGIA.fallo.texto; return; }
   if(!valor){ st.textContent='Falta el PIN.'; return; }
   ok.disabled=true; st.textContent='Enviando…';
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
     body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()})})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){ if(r.status===401) j={ok:false,error:'inicia sesión en admira.live'}; return j; }); })
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){
+      if(j&&j.ok) return j;
+      if((!j||typeof j!=='object')) j={};
+      if(!r.ok||!j.error||j.detalle){ var e=energiaErrorRespuesta(r,j); j.error=e.texto; if(r.status===401||e.login){ ENERGIA.fallo=e; ENERGIA.datos=null; verAgEnergiaPintar(null); } }
+      return j;
+    }); })
     .then(function(j){
       ok.disabled=false; valor='';
       if(j&&j.ok){
@@ -13985,7 +14023,7 @@ function energiaEnviar(){
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
         energiaFeedbackSeguir(); }
-      else st.textContent=((j&&j.error)||'No se pudo enviar')+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+'.';
+      else { var er=String((j&&j.error)||'No se pudo enviar'); st.textContent=er+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+(j&&j.intentosRestantes==null&&/[.!?]$/.test(er)?'':'.'); }
     })
     .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; });
 }

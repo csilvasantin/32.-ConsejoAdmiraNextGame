@@ -11,9 +11,12 @@ const TOKEN = "999999:token-falso-solo-para-pruebas";
 function entorno() {
   const m = new Map();
   let writes = 0;
+  const metadata = new Map();
   const store = {
     get: async (k) => m.has(k) ? m.get(k) : null,
-    put: async (k, v) => { writes++; m.set(k, String(v)); },
+    put: async (k, v, opts) => { writes++; m.set(k, String(v)); metadata.set(k, opts && opts.metadata); },
+    delete: async (k) => { m.delete(k); metadata.delete(k); },
+    list: async ({ prefix = "" } = {}) => ({ keys: [...m.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name, metadata: metadata.get(name) })), list_complete: true }),
   };
   const env = { RECORTE_KV: store, ICQGRAM_TELEGRAM_BOT_TOKEN: TOKEN, ICQGRAM_TELEGRAM_WEBHOOK_SECRET: SECRETO, ICQGRAM_TELEGRAM_USER_ID: String(CARLOS), ICQGRAM_TELEGRAM_CRON_SECRET: CRON, ADMIRA_TELEGRAM_PANEL_KEY: "k".repeat(30), CONSUMOS_LECTURAS_TOKEN: "m".repeat(40) };
   const estado = { env, m, enviados: [], encargos: new Map(), miembros: new Map(), fallarEnvio: false, update: 100, mid: 500, get writes() { return writes; } };

@@ -49,6 +49,7 @@ test('esRutaSuperprotegida identifica fichas de consejeros, librerias sensibles 
     '/carlos-silva-info-lib.mjs',
     '/consejo-contexto-lib.mjs',
     '/consejo-ask-lib.mjs',
+    '/consejo-perfiles-lib.mjs',
     '/consejero-context-menu-lib.mjs',
     '/api/council/carlos-silva-info',
     '/api/council/ask',

@@ -22,7 +22,7 @@ const RUTAS_SUPERPROTEGIDAS = [
   /^\/+assets\/cabecera\/carlos-silva-sentado\.webp$/i,
   /^\/consejero(?:\.html|\/.*)?$/i,
   /^\/consejeros(?:\.html|\/.*)?$/i,
-  /^\/(?:carlos-silva-info-lib|consejo-contexto-lib|consejo-ask-lib|consejero-context-menu-lib)\.mjs$/i,
+  /^\/(?:carlos-silva-info-lib|consejo-contexto-lib|consejo-ask-lib|consejo-perfiles-lib|consejero-context-menu-lib)\.mjs$/i,
   /^\/api\/council\/(?:carlos-silva-info|ask|ask-one)(?:\/.*)?$/i,
   /^\/icqgram-legacy(?:\/.*)?$/i,   // Telegram personal de ICQGram: el endpoint exige además sesión de persona
   /^\/icqgram-live(?:\/.*)?$/i,

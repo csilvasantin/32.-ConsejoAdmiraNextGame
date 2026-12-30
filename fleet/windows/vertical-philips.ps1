@@ -261,7 +261,7 @@ function Http([string]$metodo,[string]$ruta,[string]$cuerpo=$null,[string]$tipo=
  $r.AllowAutoRedirect=$false;$r.UserAgent='admiranext-vertical-philips/1'
  if($script:Cookie){$r.Headers['Cookie']=$script:Cookie}
  try{
-  if($cuerpo -ne $null){$b=[Text.Encoding]::UTF8.GetBytes($cuerpo);$r.ContentType=$tipo;$r.ContentLength=$b.Length;$s=$r.GetRequestStream();$s.Write($b,0,$b.Length);$s.Close()}
+  if($metodo -ne 'GET' -and $cuerpo -ne $null -and $cuerpo -ne ''){$b=[Text.Encoding]::UTF8.GetBytes($cuerpo);$r.ContentType=$tipo;$r.ContentLength=$b.Length;$s=$r.GetRequestStream();$s.Write($b,0,$b.Length);$s.Close()}
   try{$resp=$r.GetResponse()}catch [Net.WebException]{$resp=$_.Exception.Response;if(-not $resp){return @{st=0}}}
   $st=[int]$resp.StatusCode;$sc=$resp.Headers['Set-Cookie']
   $sr=New-Object IO.StreamReader($resp.GetResponseStream());$txt=$sr.ReadToEnd();$sr.Close();$resp.Close()
@@ -289,6 +289,7 @@ function Pedir([string]$m,[string]$ruta,$o=$null){
  if($r.st -ne 200){return $null}
  try{return ($r.txt | ConvertFrom-Json)}catch{return $null}
 }
+$conectado=$false
 $activoAntes=$false
 $firma='';$hechas=New-Object System.Collections.Generic.List[string]
 $resultados=@{};$latido=[datetime]::MinValue;$lectura=[datetime]::MinValue;$pendiente=$null
@@ -310,7 +311,7 @@ try{
     $f="$($e.presente)|$($e.activo)|$($e.modelo)|$($e.ddc)|$($e.sicp)"
     if($f -ne $firma -or ((Get-Date)-$latido).TotalMinutes -ge 20){
      $ok=Pedir 'POST' '/api/win95/verticales-philips' @{tipo='latido';presente=[bool]$e.activo;modelo=[string]$e.modelo;ddc=[int]$e.ddc;sicp=[bool]$e.sicp}
-     if($ok){$firma=$f;$latido=Get-Date}
+     if($ok){if(-not $conectado){Log 'latido recibido por admira.live';$conectado=$true};$firma=$f;$latido=Get-Date}
     }
    }
    if(-not $pendiente){

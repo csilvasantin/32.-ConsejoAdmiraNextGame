@@ -75,10 +75,10 @@ function pintarOverlay(config, pantallas) {
     const pts = q.map(([x, y]) => (x * W).toFixed(1) + ',' + (y * H).toFixed(1)).join(' ');
     const lx = Math.max(8, Math.min(W - 210, q[0][0] * W));
     const ly = Math.max(26, q[0][1] * H - 10);
-    const estTxt = p ? p.etiquetaEstado : 'Sin señal';
+    const estTxt = p ? (p.estado === 'ok' ? 'OK' : p.etiquetaEstado) : 'Sin señal';
     out += '<g data-scr="' + d.id + '" style="cursor:pointer">'
       + '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + col + '" stroke-width="3.2" stroke-linejoin="round"/>'
-      + '<rect x="' + lx.toFixed(1) + '" y="' + (ly - 20).toFixed(1) + '" rx="5" ry="5" width="198" height="22" fill="rgba(11,15,20,0.88)" stroke="' + col + '" stroke-width="1.4"/>'
+      + '<rect x="' + lx.toFixed(1) + '" y="' + (ly - 20).toFixed(1) + '" rx="5" ry="5" width="184" height="22" fill="rgba(11,15,20,0.88)" stroke="' + col + '" stroke-width="1.4"/>'
       + '<circle cx="' + (lx + 11).toFixed(1) + '" cy="' + (ly - 9).toFixed(1) + '" r="4.5" fill="' + col + '"/>'
       + '<text x="' + (lx + 21).toFixed(1) + '" y="' + (ly - 5).toFixed(1) + '" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="system-ui,sans-serif">'
       + d.label + ' · ' + estTxt + '</text>'

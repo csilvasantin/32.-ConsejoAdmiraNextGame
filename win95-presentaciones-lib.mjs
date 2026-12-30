@@ -444,8 +444,28 @@ export const PRESENTACIONES = Object.freeze([
 ]);
 
 /** Lista para la carpeta (copias: el menú no muta el módulo). */
+/** PDF de los planes #ideaIA del entrenamiento nocturno (Carlos, 30-dic-2026, pt1421u): cada presentación vive en
+ *  Inicio › Documentos › Presentaciones. Se abren como PDF en una pestaña (solo con sesión). */
+export const PDF_IDEAIA = Object.freeze([
+  ['3292', 'Elon', 'Digital signage en el idioma de cada tienda'],
+  ['3293', 'Jensen', 'Imágenes generadas en la propia pantalla'],
+  ['3294', 'Mira', 'Miniaplicaciones de Pixeria'],
+  ['3295', 'Jony', 'Terminal táctil de pared'],
+  ['3296', 'Lasseter', 'Admiritos que hablan'],
+  ['3297', 'Jobs', 'Dime qué buscas'],
+  ['3298', 'Wozniak', 'Ojo de pantalla'],
+  ['3299', 'Disney', 'Escaparate de luz'],
+  ['3300', 'Lucas', 'Toma maestra'],
+  ['3301', 'Elon', 'Inspector de flota'],
+].map(([pieza, quien, titulo]) => Object.freeze({ id: 'ideaia' + pieza, label: '#ideaIA ' + pieza + ' · ' + quien + ' · ' + titulo, ico: 'txt', pdf: '/windows95/presentaciones/ideaia/ideaia-' + pieza + '-' + ({ '3292': 'digital-signage-idiomas', '3293': 'imagenes-locales-webgpu', '3294': 'miniaplicaciones-pixeria', '3295': 'terminal-tactil-pared', '3296': 'admiritos-lipsync', '3297': 'asesor-dime-que-buscas', '3298': 'ojo-de-pantalla', '3299': 'escaparate-de-luz', '3300': 'toma-maestra', '3301': 'inspector-de-flota' }[pieza]) + '.pdf' })));
+
 export function listPresentaciones() {
   return PRESENTACIONES.map((p) => ({ id: p.id, label: p.label, ico: p.ico, titulo: p.titulo, franja: p.franja, bloques: p.bloques.length, marca: p.marca || 'admiranext' }));
+}
+
+/** Lo que se lista en Inicio > Documentos > Presentaciones: las presentaciones y los PDF #ideaIA. */
+export function listPresentacionesMenu() {
+  return listPresentaciones().concat(PDF_IDEAIA.map((p) => ({ id: p.id, label: p.label, ico: p.ico, pdf: p.pdf })));
 }
 
 export function presentacionById(id) {

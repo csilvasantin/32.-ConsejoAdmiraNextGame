@@ -18816,13 +18816,15 @@ function prLib(){ return window.Win95Presentaciones||null; }
 function prEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function prEstado(t){ var s=qs('#prEstado'); if(s) s.textContent=t; }
 function presentacionesLista(){ var L=prLib(); return L&&typeof L.listPresentaciones==='function'?L.listPresentaciones():[]; }
+/* Menú Inicio > Documentos > Presentaciones: presentaciones + PDF de los planes #ideaIA (30-dic-2026). */
+function presentacionesMenuLista(){ var L=prLib(); if(L&&typeof L.listPresentacionesMenu==='function') return L.listPresentacionesMenu(); return presentacionesLista(); }
 /* Subcarpeta del menú Inicio → Documentos → Presentaciones ▶ */
 function showPresSub(anchor){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
   if(START_SUB_T){ clearTimeout(START_SUB_T); START_SUB_T=null; }
   hideSub3(); s2.innerHTML='';
-  var lista=presentacionesLista().map(function(p){
-    return {id:'pres:'+p.id,ico:p.ico||'demoAdmira',label:p.label,from:'menu:presentaciones',presId:p.id,fn:function(){ openPresentacion(p.id); }};
+  var lista=(typeof presentacionesMenuLista==='function'?presentacionesMenuLista():presentacionesLista()).map(function(p){
+    return {id:'pres:'+p.id,ico:p.ico||'demoAdmira',label:p.label,from:'menu:presentaciones',presId:p.id,fn:function(){ if(typeof abrirEntradaPresentacion==='function') abrirEntradaPresentacion(p); else openPresentacion(p.id); }};
   });
   var visibles=orgAplicarMenu('menu:presentaciones', lista);
   function fila(m,dis){
@@ -19792,6 +19794,7 @@ function prFsPreguntar(pregunta){
     prFsHablar(persona,fallback());
   });
 }
+function abrirEntradaPresentacion(p){ if(p&&p.pdf){ window.open(p.pdf,'_blank','noopener'); return; } openPresentacion(p&&p.id); }
 function openPresentacion(id){
   var L=prLib(), w=qs('#presw'); if(!w) return;
   if(!L){ window.addEventListener('win95-presentaciones-ready',function(){ openPresentacion(id); },{once:true}); return; }
@@ -22097,8 +22100,8 @@ function orgResolveMenuItemRaw(itemId){
     for(var k=0;k<ds.length;k++) if(ds[k].id===did){ var d0=ds[k]; return {id:id,ico:d0.ico||'demoAdmira',label:d0.name,from:'menu:demos',demoId:d0.id,shortcut:true,fn:(function(dd){ return function(){ openStartDemo(dd); }; })(d0)}; }
   }
   if(id.indexOf('pres:')===0){
-    var prid=id.slice(5), prs=presentacionesLista();
-    for(var q=0;q<prs.length;q++) if(prs[q].id===prid){ var p0=prs[q]; return {id:id,ico:p0.ico||'demoAdmira',label:p0.label,from:'menu:presentaciones',presId:p0.id,fn:(function(pp){ return function(){ openPresentacion(pp.id); }; })(p0)}; }
+    var prid=id.slice(5), prs=(typeof presentacionesMenuLista==='function'?presentacionesMenuLista():presentacionesLista());
+    for(var q=0;q<prs.length;q++) if(prs[q].id===prid){ var p0=prs[q]; return {id:id,ico:p0.ico||'demoAdmira',label:p0.label,from:'menu:presentaciones',presId:p0.id,fn:(function(pp){ return function(){ if(typeof abrirEntradaPresentacion==='function') abrirEntradaPresentacion(pp); else openPresentacion(pp.id); }; })(p0)}; }
   }
   if(id.indexOf('entreno:')===0){
     var eid=id.slice(8), D=window.Win95Demos, es=(D&&typeof D.listEntrenos==='function')?D.listEntrenos():[];
@@ -22694,8 +22697,8 @@ function deskFindMatches(query){
   ICON_DEFS.forEach(entry);
   Object.keys(FS).forEach(function(id){ entry(FS[id]); });
   Object.keys(REMOTE).forEach(function(id){ entry(REMOTE[id]); });
-  presentacionesLista().forEach(function(p){
-    add('pres:'+p.id,p.label,p.ico||'demoAdmira','Presentación','Inicio › Documentos › Presentaciones',function(){ openPresentacion(p.id); });
+  (typeof presentacionesMenuLista==='function'?presentacionesMenuLista():presentacionesLista()).forEach(function(p){
+    add('pres:'+p.id,p.label,p.ico||'demoAdmira','Presentación','Inicio › Documentos › Presentaciones',function(){ if(typeof abrirEntradaPresentacion==='function') abrirEntradaPresentacion(p); else openPresentacion(p.id); });
   });
   startDemoShortcuts().forEach(function(d){
     add('demo:'+d.id,d.name,d.ico||'demoAdmira','Demo','Inicio › Documentos › Demos',function(){ openStartDemo(d); });

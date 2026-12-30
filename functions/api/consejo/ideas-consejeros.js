@@ -1,0 +1,188 @@
+/**
+ * /api/consejo/ideas-consejeros — «Ideas de los consejeros» (Carlos, 30-dic-2026 08:43, pt1421u).
+ *   GET                          → { ok, superusuario, consejeros:[ { id, persona, mesa, idea, desarrollo } ] }  (sesión)
+ *   GET ?pdf=<pieza>             → el PDF del plan guardado en KV por la rutina nocturna (sesión)
+ *   POST { op:"desarrollar", pieza, confirmar:true }  → crea el encargo de implementación (solo superusuario, mismo origen)
+ *   POST { op:"registrar", idea:{…}, pdfBase64? }     → la rutina nocturna registra la idea de su consejero (solo superusuario, mismo origen)
+ * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
+ */
+import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
+import { verificar, leerCookie } from "../../_puerta.js";
+import { emailGoogle } from "../../../chat-hilo-lib.mjs";
+import { leerSuperusers } from "../win95/protector-hashtags.js";
+import { crearEncargo } from "../../_win95-contador.js";
+import { destinoManual } from "../../../win95-arquitecto-lib.mjs";
+import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
+import {
+  KV_IDEAS, KV_DESARROLLO, SEMILLA, consejeroPorNombre, validarIdea, normalizarDocIdeas, registrarIdea,
+  ultimasPorConsejero, normalizarDesarrollo, estadoTarjeta, textoDesarrollar,
+} from "../../../ideas-consejeros-lib.mjs";
+
+const kvDe = (env) => (env && (env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV)) || null;
+const PDF_KV = (pieza) => 'ideas-consejeros:pdf:' + pieza;
+const LOCK_KV = (pieza) => 'ideas-consejeros:lock:' + pieza;
+const memoria = { ideas: null, desarrollo: null, pdf: new Map(), lock: new Map() };
+
+const NOINDEX = { 'x-robots-tag': 'noindex, nofollow, noarchive' };
+const resp = (datos, status = 200) => { const r = json(datos, status); r.headers.set('x-robots-tag', NOINDEX['x-robots-tag']); return r; };
+
+async function emailDe(request, env, f, s) {
+  if (s && s.email) return String(s.email).toLowerCase();
+  try {
+    const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+    if (d && d.t === 'persona' && String(d.s || '').includes('@')) return String(d.s).toLowerCase();
+  } catch (_) {}
+  try { return String((await emailGoogle(request, env, f)) || '').toLowerCase(); } catch (_) { return ''; }
+}
+
+async function esSuperusuario(request, env, f, s) {
+  if (!s || !s.ok || !['persona', 'google'].includes(s.tipo)) return false;
+  const email = await emailDe(request, env, f, s);
+  if (!email) return false;
+  const lista = await leerSuperusers(env, f).catch(() => []);
+  return lista.includes(email);
+}
+
+async function leerJson(store, key, mem) {
+  if (!store) return mem;
+  return store.get(key).catch(() => null);
+}
+
+async function cargar(env) {
+  const store = kvDe(env);
+  const ideas = normalizarDocIdeas(await leerJson(store, KV_IDEAS, memoria.ideas));
+  const desarrollo = normalizarDesarrollo(await leerJson(store, KV_DESARROLLO, memoria.desarrollo));
+  return { store, ideas, desarrollo };
+}
+
+async function estadosEncargos(f, desarrollos) {
+  const personas = [...new Set(desarrollos.map((d) => d.personaAgente).filter(Boolean))];
+  const mapa = new Map();
+  await Promise.all(personas.map(async (p) => {
+    try {
+      const r = await f(INBOX_PUBLICO + '?' + new URLSearchParams({ persona: p }), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) return;
+      const d = await r.json();
+      for (const it of (d && (d.items || d.encargos)) || []) mapa.set(Number(it.id), String(it.status || ''));
+    } catch (_) {}
+  }));
+  return mapa;
+}
+
+export async function onRequestGet({ request, env, fetchImpl }) {
+  const f = fetchImpl || fetch;
+  const s = await sesion(request, env, f, { escritura: false });
+  if (!s.ok) return resp({ ok: false, error: 'sesion' }, s.status || 401);
+  const url = new URL(request.url);
+  const { store, ideas, desarrollo } = await cargar(env);
+  const piezaPdf = url.searchParams.get('pdf');
+  if (piezaPdf) {
+    const n = Number(piezaPdf);
+    if (!Number.isInteger(n) || n <= 0) return resp({ ok: false, error: 'pieza' }, 400);
+    let b64 = store ? await store.get(PDF_KV(n)).catch(() => null) : null;
+    if (!b64 && memoria.pdf.has(n)) b64 = memoria.pdf.get(n);
+    if (!b64) {
+      const todas = [...SEMILLA, ...ideas.ideas];
+      const i = todas.find((x) => Number(x.pieza) === n && x.pdf);
+      if (i && env.ASSETS) return env.ASSETS.fetch(new Request(url.origin + i.pdf, { headers: request.headers }));
+      return resp({ ok: false, error: 'sin PDF' }, 404);
+    }
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    return new Response(bin, { status: 200, headers: { 'content-type': 'application/pdf', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'content-disposition': 'inline; filename="ideaia-' + n + '.pdf"' } });
+  }
+  const lista = ultimasPorConsejero(ideas);
+  const des = Object.values(desarrollo.porPieza || {});
+  const estados = des.length ? await estadosEncargos(f, des) : new Map();
+  const pdfsKv = new Set();
+  for (const c of lista) {
+    if (!c.idea) continue;
+    const d = desarrollo.porPieza[String(c.idea.pieza)];
+    if (d && d.encargo) {
+      const st = estados.has(Number(d.encargo)) ? estados.get(Number(d.encargo)) : d.estado;
+      c.desarrollo = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '', cuando: d.cuando || '' };
+    } else c.desarrollo = null;
+    if (!c.idea.pdf && store) {
+      const hay = await store.get(PDF_KV(c.idea.pieza), { type: 'stream' }).catch(() => null);
+      if (hay) c.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + c.idea.pieza;
+    } else if (!c.idea.pdf && memoria.pdf.has(c.idea.pieza)) c.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + c.idea.pieza;
+    if (c.idea.pdf && store && !c.idea.pdf.startsWith('/api/')) {
+      // si la rutina subió un PDF más nuevo a KV, ese manda
+      const hay = await store.get(PDF_KV(c.idea.pieza), { type: 'stream' }).catch(() => null);
+      if (hay) c.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + c.idea.pieza;
+    }
+  }
+  const superusuario = await esSuperusuario(request, env, f, s);
+  return resp({ ok: true, superusuario, persistencia: store ? 'kv' : 'memoria', consejeros: lista });
+}
+
+export async function onRequestPost({ request, env, fetchImpl }) {
+  const f = fetchImpl || fetch;
+  if (!mismoOrigen(request)) return resp({ ok: false, error: 'origen' }, 403);
+  const s = await sesion(request, env, f, { escritura: true });
+  if (!s.ok) return resp({ ok: false, error: s.error || 'sesion' }, s.status || 401);
+  if (!(await esSuperusuario(request, env, f, s))) return resp({ ok: false, error: 'solo un superusuario puede hacer esto' }, 403);
+  const crudo = await request.text();
+  if (crudo.length > 7_000_000) return resp({ ok: false, error: 'cuerpo demasiado grande' }, 413);
+  let body;
+  try { body = JSON.parse(crudo || '{}'); } catch (_) { return resp({ ok: false, error: 'json inválido' }, 400); }
+  const op = String((body && body.op) || '');
+  const { store, ideas, desarrollo } = await cargar(env);
+
+  if (op === 'registrar') {
+    const v = validarIdea(body.idea);
+    if (!v.ok) return resp({ ok: false, error: v.error }, 400);
+    let pdfB64 = typeof body.pdfBase64 === 'string' ? body.pdfBase64.replace(/\s+/g, '') : '';
+    if (pdfB64) {
+      if (!/^[A-Za-z0-9+/=]+$/.test(pdfB64) || pdfB64.length > 6_500_000) return resp({ ok: false, error: 'pdfBase64 inválido' }, 400);
+      if (!pdfB64.startsWith('JVBERi0')) return resp({ ok: false, error: 'el adjunto no es un PDF' }, 400);
+      v.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + v.idea.pieza;
+    }
+    const nuevo = registrarIdea(ideas, v.idea);
+    if (store) {
+      if (pdfB64) await store.put(PDF_KV(v.idea.pieza), pdfB64);
+      await store.put(KV_IDEAS, JSON.stringify(nuevo));
+    } else {
+      if (pdfB64) memoria.pdf.set(v.idea.pieza, pdfB64);
+      memoria.ideas = JSON.stringify(nuevo);
+    }
+    return resp({ ok: true, pieza: v.idea.pieza, consejero: v.idea.consejero, pdf: v.idea.pdf || '', persistencia: store ? 'kv' : 'memoria' });
+  }
+
+  if (op === 'desarrollar') {
+    if (body.confirmar !== true) return resp({ ok: false, error: 'falta la confirmación' }, 400);
+    const pieza = Number(body.pieza);
+    const lista = ultimasPorConsejero(ideas);
+    const c = lista.find((x) => x.idea && x.idea.pieza === pieza);
+    if (!c) return resp({ ok: false, error: 'esa idea no es la última de ningún consejero' }, 404);
+    const ya = desarrollo.porPieza[String(pieza)];
+    if (ya && ya.encargo) return resp({ ok: true, duplicado: true, pieza, desarrollo: { encargo: ya.encargo, etiqueta: ya.etiqueta, estado: estadoTarjeta(ya.estado), agente: ya.agente } });
+    if (ya && ya.estado === 'creando' && Date.now() - Date.parse(ya.cuando || 0) < 120000) return resp({ ok: false, error: 'ya se está creando este encargo' }, 409);
+    // idea completa (con el texto del primer encargo), de la semilla o del KV
+    const completa = [...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === pieza).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
+    const pe = completa && completa.primerEncargo;
+    if (!pe) return resp({ ok: false, error: 'la idea no tiene primer encargo propuesto' }, 409);
+    const equipo = pe.equipo || ({ trinity: 'admiranext01', neo: 'admiranext02', morfeo: 'admiranext05', oraculo: 'admiranext04' }[pe.agente]);
+    const destino = destinoManual({ agente: pe.agente, equipo, modo: pe.entrega || 'cli', abrir: true });
+    if (!destino) return resp({ ok: false, error: 'destino del primer encargo no válido' }, 409);
+    destino.manual = true;
+    const llave = String((env && env.ADMIRA_TELEGRAM_PANEL_KEY) || '').trim();
+    if (!llave) return resp({ ok: false, error: 'entrega cerrada: falta la llave del panel en el proyecto' }, 503);
+    const marcaCreando = { estado: 'creando', cuando: new Date().toISOString() };
+    desarrollo.porPieza[String(pieza)] = marcaCreando;
+    if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+    const consejero = consejeroPorNombre(c.persona);
+    const accion = textoDesarrollar(consejero, completa);
+    const r = await crearEncargo({ f, llavePanel: llave, destino, accion, autor: 'Carlos · Ideas de los consejeros', ahora: Date.now(), origen: 'Origen: #ideaIA · Stock #' + pieza, asunto: '#ideaIA #' + pieza + ' · ' + completa.titulo });
+    if (!r.ok) {
+      delete desarrollo.porPieza[String(pieza)];
+      if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+      return resp({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: 'sin_confirmar' } : {}) }, 502);
+    }
+    const reg = { encargo: r.id, etiqueta: r.etiqueta, estado: 'pending', agente: destino.nombre, equipo: destino.equipo, personaAgente: destino.persona, consejero: c.persona, cuando: new Date().toISOString() };
+    desarrollo.porPieza[String(pieza)] = reg;
+    if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+    return resp({ ok: true, pieza, desarrollo: { encargo: r.id, etiqueta: r.etiqueta, estado: 'encargado', agente: destino.nombre, equipo: destino.equipo } });
+  }
+
+  return resp({ ok: false, error: 'op: desarrollar | registrar' }, 400);
+}

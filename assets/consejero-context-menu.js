@@ -90,7 +90,12 @@
       primary: false,
       href: superficie === "home" ? ("#" + c.slug) : fichaUrl(c.slug, "chat")
     });
-    opts.push({ id: "escuchar-voz", label: "Escuchar su voz", icon: "🔊", primary: false });
+    if (c.slug === "carlos-silva") {
+      // Carlos, 30-dic-2026 10:57: en la silla de Carlos, «Ideas» sustituye a «Escuchar su voz» y abre las ideas del día.
+      opts.push({ id: "ideas-dia", label: "Ideas", icon: "💡", primary: false, href: ideasDelDiaUrl() });
+    } else {
+      opts.push({ id: "escuchar-voz", label: "Escuchar su voz", icon: "🔊", primary: false });
+    }
     if (c.web) {
       opts.push({ id: "fuente-oficial", label: "Fuente oficial · " + (c.webLabel || c.web), icon: "🌐", primary: false, href: c.web, target: "_blank" });
     }
@@ -104,6 +109,11 @@
       target: "_blank"
     });
     return opts;
+  }
+
+  function ideasDelDiaUrl() {
+    var win95 = root.location && /\/windows95(\/|$)/.test(root.location.pathname);
+    return "/windows95/?abrir=demo-consejo";
   }
 
   function inyectarEstilos() {
@@ -236,6 +246,10 @@
         return;
       }
       root.location.href = fichaUrl(c.slug, "chat");
+      return;
+    }
+    if (opt.id === "ideas-dia") {
+      root.location.href = ideasDelDiaUrl();
       return;
     }
     if (opt.id === "escuchar-voz") {

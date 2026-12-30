@@ -51,6 +51,8 @@
     poner('contador', lista.length ? (idx + 1) + '/' + lista.length : '0/0');
   }
 
+  var MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function fechaCorta(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); return m ? Number(m[3]) + '-' + MESES_C[Number(m[2]) - 1] + '-' + m[1] : ''; }
   function cabecera(d) {
     dia = d.dia || '';
     poner('fecha', d.titulo || 'Ideas del día');
@@ -112,7 +114,7 @@
     poner('orcanal', o.canal ? 'Canal: ' + o.canal : '');
     poner('ortexto', o.texto || '');
     poner('nombre', c.persona);
-    poner('mesa', c.mesa === 'leyendas' ? 'Leyendas' : 'Actuales');
+    poner('mesa', c.mesa === 'leyendas' ? 'Leyendas' : c.mesa === 'arquitecto' ? 'El Arquitecto · CXO · Coetáneos' : 'Actuales');
     poner('titulo', c.persona + ' · ' + i.titulo + ' · #ideaIA · Stock #' + i.pieza);
     poner('resumen', window.innerHeight < 600 ? (i.audio || i.resumen || '') : (i.resumen || ''));
 
@@ -129,6 +131,8 @@
     img.id = 'retratoimg'; img.alt = c.persona;
     var cut = window.ADMIRA_LABIOS && window.ADMIRA_LABIOS.CUTOUTS[c.persona];
     if (cut) img.src = '/assets/consejo-vacio/' + cut.file + '.webp';
+    // Carlos Silva (el Arquitecto) no tiene recorte con bocas redibujadas: se usa su avatar sentado de admira.live.
+    else if (c.id === 'carlos') img.src = '/assets/cabecera/carlos-silva-sentado.webp';
     // El recorte original de Elon Musk conserva un fragmento de otro elemento a la derecha.
     img.setAttribute('data-persona', c.id);
     var viejo = document.getElementById('retratoimg');
@@ -227,7 +231,7 @@
     callar();
     video.pause();
     modo = 'final';
-    aviso('Fin de las ideas del día · ' + lista.length + (lista.length === 1 ? ' consejero' : ' consejeros'), true);
+    aviso('Fin de las ideas del día' + (fechaCorta(dia) ? ' ' + fechaCorta(dia) : '') + ' · ' + lista.length + (lista.length === 1 ? ' consejero' : ' consejeros'), true);
     controles();
   }
 

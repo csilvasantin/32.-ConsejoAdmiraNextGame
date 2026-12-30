@@ -25,12 +25,14 @@ test('Demo Consejo: registrada en Inicio › Documentos › Demos, con icono pro
 
 test('Demo Consejo: solo las ideas de la última noche en hora de Madrid, Actuales y después Leyendas', () => {
   const semilla = ultimasPorConsejero({ v: 1, ideas: [] });
-  const hoy = ideasDelDia(semilla, Date.parse('2026-12-30T10:11:00+01:00'));
-  assert.equal(hoy.titulo, 'Ideas del 30-dic-2026');
+  // La tanda #3292–#3301 quedó como ideas del 29-dic-2026 (campo «dia», Carlos 30-dic-2026 10:35).
+  const hoy = ideasDelDia(semilla, Date.parse('2026-12-29T10:11:00+01:00'));
+  assert.equal(hoy.titulo, 'Ideas del 29-dic-2026');
+  assert.equal(ideasDelDia(semilla, Date.parse('2026-12-30T10:11:00+01:00')).total, 0);
   assert.deepEqual(hoy.consejeros.map((c) => c.id), ['musk','huang','murati','ive','lasseter','jobs','wozniak','disney','lucas']);
   assert.equal(hoy.consejeros[0].idea.pieza, 3301);
 
-  const nueva = { ...semilla.find((c) => c.id === 'jobs').idea, pieza: 3302, consejero: 'Steve Jobs', hora: '2026-12-31T01:10:00+01:00' };
+  const nueva = { ...semilla.find((c) => c.id === 'jobs').idea, dia: '', pieza: 3302, consejero: 'Steve Jobs', hora: '2026-12-31T01:10:00+01:00' };
   const manana = ideasDelDia(ultimasPorConsejero({ v: 1, ideas: [nueva] }), Date.parse('2026-12-31T08:00:00+01:00'));
   assert.equal(manana.titulo, 'Ideas del 31-dic-2026');
   assert.deepEqual(manana.consejeros.map((c) => c.id), ['jobs']);

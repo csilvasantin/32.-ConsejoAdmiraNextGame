@@ -125,6 +125,7 @@ export const CSS = [
   "#calw .cal-tabla td.r{text-align:right;white-space:nowrap}",
   "#calw .cal-chip{display:inline-block;padding:0 4px;font-size:10px;font-weight:bold;border:1px solid #000;white-space:nowrap}",
   "#calw .t-bien{background:#c8f0c8}#calw .t-aviso{background:#fff0a0}#calw .t-mal{background:#ffc0c0}#calw .t-normal{background:#e0e0e0}",
+  "#calw .t-idea{background:#d8ccff;border:1px solid #6a4fd0}",
   "#calw .cal-punto{display:inline-block;width:8px;height:8px;border:1px solid #000;margin-right:4px;vertical-align:middle}",
   "#calw .cal-mejoras{display:flex;flex-direction:column;gap:6px}",
   "#calw .cal-mejora{display:flex;gap:8px;align-items:flex-start;text-align:left;border:2px outset #dfdfdf;background:#c0c0c0;padding:6px;cursor:pointer;font:inherit;width:100%}",
@@ -441,7 +442,7 @@ export function parteHtml(parte, opciones = {}) {
   return h;
 }
 
-const TIPOS_DIARIO = { curso: ["En curso", "t-azul"], version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"] };
+const TIPOS_DIARIO = { curso: ["En curso", "t-azul"], version: ["Cambio", "t-normal"], cambio: ["Cambio", "t-normal"], encargo: ["Encargo", "t-aviso"], eleccion: ["Decisión", "t-azul"], mision: ["Misión", "t-azul"], nota: ["Nota", "t-bien"], idea: ["Idea", "t-idea"] };
 const FILTROS = [["ambos", "Ambos"], ["silicio", "Silicio"], ["carbono", "Carbono"]];
 const claseDe = (e) => (e && e.clase === "carbono" ? "carbono" : "silicio");
 const marcaClase = (e) => { const c = claseDe(e); return '<span class="cal-clase ' + c + '" title="' + (c === "carbono" ? "Carbono: lo hizo una persona (Carlos)" : "Silicio: lo hizo un agente o bot") + '">' + (c === "carbono" ? "C" : "S") + "</span>"; };
@@ -498,12 +499,18 @@ export function horaEfectiva(d, elegida) {
 const rango = (hh) => hh + ":00–" + hh + ":59";
 const entradasDe = (d, hh) => ((d && d.entradas) || []).map((e, i) => [e, i]).filter(([e]) => String(e.hora).slice(0, 2) === hh);
 
+function enlaceIdeaSeguro(u) { const s = String(u || ""); return /^\/(?!\/)[\w./?=&%\-]*$/.test(s) || /^https:\/\/www\.admira\.studio\/stock\.html\?highlight=[A-Za-z0-9_-]+$/.test(s) ? s : ""; }
+function enlacesIdea(e) {
+  if (!e || e.tipo !== "idea" || !Array.isArray(e.enlaces)) return "";
+  const a = e.enlaces.map((l) => { const u = enlaceIdeaSeguro(l && l.url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(l.texto) + "</a>" : ""; }).filter(Boolean);
+  return a.length ? '<span class="d cal-idea-enlaces">' + a.join(" · ") + "</span>" : "";
+}
 function tablaEntradas(lista) {
   return '<table class="cal-tabla cal-diario">' + lista.map(([e, i]) => {
     const t = TIPOS_DIARIO[e.tipo] || ["Cambio", "t-normal"];
     const url = enlaceSeguro(e.url);
     const ref = (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(e.ref || "ver") + "</a>" : esc(e.ref || "")) + (e.version ? (e.ref ? " · " : "") + esc(e.version) : "");
-    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + estadoChip(e) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + bloqueBitacora(e) + "</td><td>" + esc(quienVisible(e)) + (e.maquina ? '<span class="d">' + esc(e.maquina) + "</span>" : "") + "</td><td>" + ref + "</td></tr>";
+    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + estadoChip(e) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + enlacesIdea(e) + bloqueBitacora(e) + "</td><td>" + esc(quienVisible(e)) + (e.maquina ? '<span class="d">' + esc(e.maquina) + "</span>" : "") + "</td><td>" + ref + "</td></tr>";
   }).join("") + "</table>";
 }
 
@@ -609,6 +616,7 @@ export function diarioIzqHtml(d, elegida, proyecto = null, consumo = null) {
     kpi(String(c.entradas || 0), "entr.", (vivo ? "entradas hasta ahora: " : "entradas del día: ") + (c.entradas || 0)) +
     kpi(String(c.versiones || 0), "vers.", "versiones publicadas en admira.live: " + (c.versiones || 0)) +
     kpi(String(c.cambios || 0), "camb.", "cambios fusionados en GitHub: " + (c.cambios || 0)) +
+    kpi(String(c.ideas || 0), "ideas", "ideas del Consejo presentadas a las 08:00: " + (c.ideas || 0)) +
     kpi((c.encargosAbiertos || 0) + "·" + (c.encargosCerrados || 0), "enc.", "encargos abiertos · cerrados: " + (c.encargosAbiertos || 0) + " abiertos y " + (c.encargosCerrados || 0) + " cerrados") +
     kpi(String(c.decisiones || 0), "dec.", "decisiones de Carlos (mejoras elegidas): " + (c.decisiones || 0)) +
     kpi(String(nProy), "proy.", "proyectos distintos trabajados ese día: " + nProy + (nProy ? " (" + contarProyectos(es).map((p) => p.nombre).join(", ") + ")" : "")) +

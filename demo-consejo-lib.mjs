@@ -22,7 +22,8 @@ export function etiquetaDia(dia) {
 
 export function ideasDelDia(consejeros, ahora = Date.now()) {
   const dia = diaDeIdeas(ahora instanceof Date ? ahora.getTime() : (typeof ahora === 'number' ? ahora : Date.parse(ahora)));
-  const lista = (Array.isArray(consejeros) ? consejeros : []).filter((c) => c && c.idea && diaDeIdeas(c.idea.hora) === dia);
-  const orden = [...lista.filter((c) => c.mesa === 'actuales'), ...lista.filter((c) => c.mesa !== 'actuales')];
+  const lista = (Array.isArray(consejeros) ? consejeros : []).filter((c) => c && c.idea && (c.idea.dia || diaDeIdeas(c.idea.hora)) === dia);
+  // Actuales, después Leyendas y, al cerrar, Carlos Silva (el Arquitecto).
+  const orden = [...lista.filter((c) => c.mesa === 'actuales'), ...lista.filter((c) => c.mesa !== 'actuales' && c.mesa !== 'arquitecto'), ...lista.filter((c) => c.mesa === 'arquitecto')];
   return { dia, titulo: etiquetaDia(dia), total: orden.length, consejeros: orden };
 }

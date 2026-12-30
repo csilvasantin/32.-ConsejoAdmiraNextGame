@@ -19,9 +19,10 @@ import { leerBitacoraDia } from "./bitacora.js";
 import { leerCurso, leerLatido } from "./curso.js";
 import { cursoDeConsejeros, entradasCurso } from "../../../../win95-calendario-curso-lib.mjs";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
+import { KV_IDEAS, normalizarDocIdeas, todasLasIdeas } from "../../../../ideas-consejeros-lib.mjs";
 import {
   entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
-  unirEntradas, resumirDiario, limpiarDiario,
+  unirEntradas, resumirDiario, limpiarDiario, entradasIdeas,
 } from "../../../../win95-calendario-diario-lib.mjs";
 
 const CABECERAS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, max-age=60", vary: "Cookie, Authorization, X-Council-Token" };
@@ -41,7 +42,7 @@ export async function onRequestGet(context) {
 
   const reciente = fecha >= sumarDias(hoyMadrid(ahora), -45);
   const esHoy = fecha === hoyMadrid(ahora);
-  const [rel, cam, prsR, inbox, indice, parte, bitDia, cursoPartes, latido] = await Promise.all([
+  const [rel, cam, prsR, inbox, indice, parte, bitDia, cursoPartes, latido, ideasKv] = await Promise.all([
     estatico(context, "/releases.json"),
     estatico(context, "/calendario-cambios.json"),
     reciente ? obtenerPrs({ fetchImpl: f, env, ahoraMs: ahora, waitUntil: context.waitUntil ? (p) => context.waitUntil(p) : undefined }).catch(() => null) : Promise.resolve(null),
@@ -51,6 +52,7 @@ export async function onRequestGet(context) {
     leerBitacoraDia(store, fecha),
     esHoy ? leerCurso(store) : Promise.resolve({}),
     esHoy ? leerLatido(f) : Promise.resolve(null),
+    env && env.RECORTE_KV ? env.RECORTE_KV.get(KV_IDEAS).catch(() => null) : Promise.resolve(null),
   ]);
   const listaRel = Array.isArray(rel) ? rel : (rel && Array.isArray(rel.releases) ? rel.releases : []);
   // Elecciones de Carlos: las partes recientes (la mejora de un parte se elige uno o dos días después).
@@ -68,7 +70,8 @@ export async function onRequestGet(context) {
   const idsCurso = new Set(((curso && curso.filas) || []).filter((x) => x.estado === "en curso").map((x) => x.bitacoraId).filter(Boolean));
   const eBit = entradasBitacora((bitDia || []).filter((b) => !(b && b.estado === "en curso" && (String(b.id || "").startsWith("curso:") || idsCurso.has(String(b.id || ""))))), fecha);
   const eCurso = curso ? entradasCurso(curso, fecha) : [];
-  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso]).sort((a, b) => a.ts - b.ts);
+  const eIdeas = entradasIdeas(todasLasIdeas(normalizarDocIdeas(ideasKv)), fecha, ahora);
+  const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso, ...eIdeas]).sort((a, b) => a.ts - b.ts);
   const resumen = resumirDiario(entradas, fecha, ahora);
 
   const fuentes = [

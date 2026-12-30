@@ -150,13 +150,13 @@ async function entregar(env, f, tema, consejero, autorNombre, llave, presencia =
   // sin grokbot ni despertar de consejero: su vigilante lo inyecta en su sesión.
   const deep = bandoDePersona(consejero.persona) === "deepagents";
   const cuerpo = deep
-    ? { text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: maquinaDeepAgent(consejero.persona, presencia), from: "Admira.live · ICQGram/sala-comun", materialize_mission: false }
+    ? { text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: maquinaDeepAgent(consejero.persona, presencia), from: tema.canal === "telegram" ? "Admira.live · ICQGram/sala-comun · vía Telegram" : "Admira.live · ICQGram/sala-comun", materialize_mission: false }
     : {
         text: textoEncargoSala(tema, consejero, autorNombre), target_persona: consejero.inbox, target_machine: "grokbot",
         // Entrega nativa al Grok Bot del consejero (Carlos, 27-12-2026): sin grokbot:true el bot-inbox desvía a los
         // consejeros no principales (Lasseter, Murati, Lucas, Disney, Jony) hacia Cypher · grokbotbox (#8451 bloqueado).
         grokbot: true,
-        from: "Admira.live · ICQGram/sala-comun", materialize_mission: false,
+        from: tema.canal === "telegram" ? "Admira.live · ICQGram/sala-comun · vía Telegram" : "Admira.live · ICQGram/sala-comun", materialize_mission: false,
       };
   try {
     const r = await f(BOT_INBOX, {
@@ -188,11 +188,13 @@ async function entregar(env, f, tema, consejero, autorNombre, llave, presencia =
   return { persona: consejero.persona, entrega, encargo, ...(detalle ? { detalle } : {}) };
 }
 
-export async function onRequestPost({ request, env, fetchImpl }) {
+// Solo la llama el código del servidor: el webhook de Telegram ya ha verificado su secreto y el usuario.
+export async function onRequestPost({ request, env, fetchImpl, context, telegram = null }) {
   const origin = request.headers.get("Origin") || "";
   const f = fetchImpl || fetch;
-  const maquina = !!tokenMaquina(request, env);
-  const quien = maquina ? "caja" : await emailGoogle(request, env, f);
+  const desdeTelegram = !!(telegram && telegram.chat_id != null && telegram.user_id != null);
+  const maquina = !desdeTelegram && !!tokenMaquina(request, env);
+  const quien = desdeTelegram ? "telegram:" + telegram.user_id : maquina ? "caja" : await emailGoogle(request, env, f);
   if (!quien) return json({ ok: false, error: "privado: entra con tu cuenta de Google de admira.live" }, 401, origin, M);
   if (!kv(env)) return json({ ok: false, error: "sin almacenamiento" }, 503, origin, M);
   const crudo = await request.text();
@@ -228,6 +230,10 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     docR.respuestas.push(resp);
     if (docR.respuestas.length > 500) docR.respuestas = docR.respuestas.slice(-500);
     await guardarSala(env, docR, clave);
+    const origen = docR.temas.find((t) => t.id === resp.responde_a);
+    if (origen && origen.canal === "telegram" && context && typeof context.waitUntil === "function") {
+      context.waitUntil(import("../../../telegram-icqgram-lib.mjs").then((m) => m.sincronizarTelegram(env, f)).catch(() => {}));
+    }
     return json({ ok: true, respuesta: lineaRespuesta(resp), consejero: consejeroDe(vr.persona).nombre }, 201, origin, M);
   }
 
@@ -257,6 +263,10 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     return json({ ok: false, error: "espera " + espera + " s antes de enviar otro mensaje", espera_s: espera }, 429, origin, M);
   }
   const tema = { id: v.id, texto: v.texto, destino: v.destino, ts: new Date(ahora).toISOString(), autor: quien === "caja" ? "caja" : quien, autor_nombre: "Carlos Silva", entrega: "enviando", entregas: [] };
+  if (desdeTelegram) {
+    tema.canal = "telegram";
+    tema.telegram = { chat_id: String(telegram.chat_id), user_id: String(telegram.user_id), message_id: Number(telegram.message_id), thread_id: telegram.thread_id ? Number(telegram.thread_id) : null, privado: !!telegram.privado };
+  }
   doc.temas.push(tema);
   if (doc.temas.length > 300) doc.temas = doc.temas.slice(-300);
   await guardarSala(env, doc, clave);

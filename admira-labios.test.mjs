@@ -18,7 +18,7 @@ function tablas() {
 
 test('el motor calibra a mano los 12 consejeros con cara en las dos salas', () => {
   const A = tablas();
-  assert.deepEqual(Object.keys(A.SCENE_FACES.leyendas).sort(), ['Dieter Rams', 'George Lucas', 'Steve Jobs', 'Steve Wozniak', 'Walt Disney', 'Warren Buffett']);
+  assert.deepEqual(Object.keys(A.SCENE_FACES.leyendas).sort(), ['Carlos Silva', 'Dieter Rams', 'George Lucas', 'Steve Jobs', 'Steve Wozniak', 'Walt Disney', 'Warren Buffett']);
   assert.deepEqual(Object.keys(A.SCENE_FACES.coetaneos).sort(), ['Elon Musk', 'Jensen Huang', 'John Lasseter', 'Jony Ive', 'Mira Murati', 'Ryan Reynolds']);
   for (const [gen, caras] of Object.entries(A.SCENE_FACES)) {
     const sc = A.SCENES[gen];

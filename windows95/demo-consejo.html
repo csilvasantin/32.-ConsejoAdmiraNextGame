@@ -29,14 +29,28 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55
 .lado h3{font-size:16px;margin:0 0 8px;line-height:1.3}
 .lado p{font-size:15px;line-height:1.45;margin:0 0 6px}
 .canal{color:#c9a86a;font-size:13px!important}
-#centro{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:6px;min-width:0;min-height:0}
+#centro{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:4px;min-width:0;min-height:0}
 #maczona{position:relative;min-width:0;min-height:0;overflow:hidden}
 #mac{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;aspect-ratio:918/893}
-#mac>img{display:block;width:100%;height:100%}
+#mac>img{display:block;width:100%;height:100%;pointer-events:none}
 #pantalla{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--k,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
-#pantalla video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030806}
+#pantalla{cursor:pointer}
+/* Todo el Consejo dentro del Mac 1984 (Carlos, 30-dic-2026 11:10): las dos salas, Leyendas (con Carlos) y Coetáneos. */
+#consejoMac{position:absolute;inset:0;display:flex;flex-direction:column;background:#030806}
+.sala{position:relative;flex:1 1 0;min-height:0;overflow:hidden}
+.sala img{display:block;width:100%;height:100%;object-fit:cover}
+.sala .foco{position:absolute;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px #ffe28c,0 0 14px 6px rgba(255,226,140,.75);display:none}
+.sala.activa .foco{display:block}
+#pistaMac{position:absolute;right:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:3px;pointer-events:none}
+#consejoMac.grande{position:fixed;inset:0;z-index:20;flex-direction:row;background:#000;cursor:zoom-out}
+#consejoMac.grande .sala img{object-fit:contain}
+#consejoMac.grande #pistaMac{font-size:14px}
+/* El Short, fuera del Mac: miniatura muda en bucle dentro de «Idea original · Short». */
+#video{display:block;width:min(46%,170px);aspect-ratio:9/16;margin:2px auto 8px;background:#030806;border:2px solid #9a6a3a;cursor:zoom-in;object-fit:cover}
+#shortGrande{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#shortGrande video{max-width:96vw;max-height:96vh;height:96vh;aspect-ratio:9/16;object-fit:contain;background:#000}
 #retrato img[data-persona=musk]{clip-path:inset(0 17% 0 0)}
-#consejero{display:flex;flex-direction:column;min-width:0;min-height:0;justify-content:center;align-items:center}
+#consejero{display:flex;flex-direction:column;min-width:0;justify-content:flex-end;align-items:center;align-self:center;padding-bottom:4px}
 #retrato{display:flex;align-items:flex-end;justify-content:center;flex:1;min-height:0;width:100%;max-height:430px}
 #retratoimg{display:block;height:100%;width:100%;object-fit:contain;object-position:center bottom}
 #nombre{margin-top:8px;text-align:center;font-weight:700;font-size:17px;color:#ffe28c}
@@ -58,7 +72,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  .lado h3{font-size:12px;margin-bottom:5px}
  .lado p{font-size:12px;line-height:1.35}
  .canal{font-size:11px!important}
- #centro{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:2px}
+ #centro{grid-template-columns:minmax(0,1fr);gap:2px}
  #nombre{font-size:12px;margin-top:3px}
  footer{padding:4px 7px;font-size:12px;max-height:23vh}
  #resumen{font-size:12px}
@@ -71,7 +85,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  .controles button{font-size:10px;padding:2px 4px}
  #completa{padding:2px 4px}
  .lado{align-self:stretch}
- #centro{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ #centro{grid-template-columns:minmax(0,1fr)}
  #adtitulo .lema{display:none}
  footer{max-height:20vh}
  #resumen{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -106,10 +120,15 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 <main id="escena">
  <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p id="adtexto"></p></aside>
  <section id="centro">
-  <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla"><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea"></video></div></div></div>
-  <div id="consejero"><div id="retrato"><img id="retratoimg" alt=""></div><div id="nombre"></div><div id="mesa"></div></div>
+  <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
+   <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"><span class="foco"></span></div>
+   <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos.jpg" alt="Consejo · Coetáneos"><span class="foco"></span></div>
+   <span id="pistaMac">Pulsa para ampliar</span>
+  </div></div></div></div>
+  <div id="consejero"><div id="nombre"></div><div id="mesa"></div></div>
  </section>
- <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><p id="ortexto"></p></aside>
+ <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea. Pulsa para ampliarlo" title="Pulsa para ampliar el Short"></video><p id="ortexto"></p></aside>
+<div id="shortGrande" hidden><video id="videoGrande" muted loop playsinline aria-label="Short ampliado"></video></div>
 </main>
 <footer>
  <div id="titulo"></div>

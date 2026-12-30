@@ -24,9 +24,10 @@ import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";
 import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-mando1";
-import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
+import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261230-drag1";
 import { controlesRemoto, pintarRemoto, abrirHashtags } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
 import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
+import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20261230-drag1";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-audio1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
@@ -1275,6 +1276,20 @@ export function pintar(cuerpo, ctx) {
     if (destinoSel) destinoSel.addEventListener("change", (ev) => { if (ev.target.value) seleccionar(ev.target.value); });
     montarMenuPlaneta(cuerpo, d, ctx, seleccionar);
     montarAudio(cuerpo, ctx);
+    const vArrastre = vista;
+    montarArrastre(cuerpo, {
+      fetch: ctx.fetch,
+      emision: vista?.planeta?.emision || null,
+      activoPlaneta: () => esPlaneta(vista?.ctx || ctx),
+      alCambiar: (d) => {
+        const em = vArrastre?.planeta?.emision;
+        if (!em || vista !== vArrastre) return;
+        if (d.copia) em.copia = d.copia;
+        if (d.orden !== undefined) em.orden = d.orden;
+        if (d.players) em.players = d.players;
+        try { pintarEmision(cuerpo, ctx, disposicion(ctx)); } catch {}
+      }
+    });
     if (!S.gem) gemelos(ctx.fetch).then(() => {
       if (cuerpo.isConnected && esPlaneta(ctx) && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) montarMenuPlaneta(cuerpo, disposicion(ctx), ctx, seleccionar);
     });

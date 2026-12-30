@@ -588,6 +588,8 @@ function mpPaintList(){
     row.className='it'+(sel?' sel':'');
     row.setAttribute('role','option'); row.tabIndex=-1;
     row.setAttribute('data-i',String(i));
+    if(p)row.setAttribute('data-mp-id',String(p.stockId||p.id||p.url||''));
+    row.title=(p&&p.titulo?p.titulo+' · ':'')+'Arrastra a una pantalla de XpaceOS para emitirlo';
     row.setAttribute('aria-selected',sel?'true':'false');
     tEl=document.createElement('span'); tEl.className='t'; tEl.textContent=p.titulo||('Pieza '+(i+1));
     tagEl=document.createElement('span'); tagEl.className='tag'; tagEl.textContent=p.tag?('#'+p.tag):'';
@@ -1333,6 +1335,16 @@ function wireMedia(){
   mpLoadTags(function(){ mpUpdatePos(); mpPaintList(); }); setInterval(function(){ MP.tagsAt=0; MP.playlist=null; mpLoadTags(function(){ if(MP.open){ mpUpdatePos(); mpPaintList(); } }); },60000);
   mpToggleIcon(); mpUpdatePos();
 }
+/* XpaceOS pide la pieza que se va a arrastrar: una fila de la playlist o la pieza actual. */
+document.addEventListener('admira-mp-pieza',function(e){
+  var det=e.detail; if(!det||typeof det!=='object')return;
+  var list=mpPlaylist(), p=null;
+  if(det.fila==='local')p=MP.local;
+  else if(typeof det.fila==='number')p=list[det.fila]||null;
+  else if(MP.localPlaying&&MP.local)p=MP.local;
+  else p=list[MP.piece>=0&&MP.piece<list.length?MP.piece:0]||null;
+  det.pieza=p;
+});
 /* ---- lo que el escritorio usa del módulo ---- */
 return {
 mpNormTag:mpNormTag, mpPiezaClave:mpPiezaClave, mpMergeDownloads:mpMergeDownloads, mpPlaylist:mpPlaylist, mpUpdatePos:mpUpdatePos, mpHasContent:mpHasContent,

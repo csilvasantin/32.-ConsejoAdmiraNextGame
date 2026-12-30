@@ -105,7 +105,7 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
   const num = p.num, at = p.at || null;
   const pa = at && e && e.playat && e.playat.at === at ? e.playat : null;
   const pasado = ahora - Math.max(p.enviado || orden.enviado, at || 0);
-  const tarde = pasado > (acuse === "executed" ? ESPERA_TELEMETRIA_MS : ESPERA_MS);
+  const tarde = pasado > (p.arrastre ? 240000 : acuse === "executed" ? ESPERA_TELEMETRIA_MS : ESPERA_MS);
   // Si una orden anterior aún no se había reflejado, la telemetría vieja no prueba nada.
   const vieja = !!p.dudosa && !(e && e.visto >= (p.enviado || orden.enviado) + FRESCA_MS);
   if (p.restaura) {
@@ -113,6 +113,7 @@ export function veredictoPantalla(orden, p, e, acuse, ahora) {
     if (acuse === "executed" && String(p.cmd).startsWith("tag-")) return { estado: "aplicado", motivo: "Cambiada a la nueva playlist" };
     if (e && e.vivo && !vieja && (num ? e.bucle === num : e.bucle == null)) return orden.hashtag != null ? { estado: "aplicado", motivo: "Cambiada a la nueva playlist" } : { estado: "aplicado", motivo: num ? "Recuperada su pieza anterior" : "Recuperada su programación" };
     if (e && e.vivo && !vieja && p.yaEmitia && acuse === "executed") return { estado: "aplicado", motivo: "Mantiene su pieza anterior" };
+    if (acuse === "executed" && e && e.vivo && tarde) return { estado: "aplicado", motivo: "El player confirmó la restauración; después ha seguido con otra programación" };
   } else {
     if (pa && ["failed", "cancelled", "ignored"].includes(pa.resultado)) return { estado: "fallo", motivo: "El player no arrancó: " + (MOTIVOS[pa.motivo] || pa.motivo || pa.resultado), reintentable: !["standby", "paused"].includes(pa.motivo) };
     if (acuse === "failed") return { estado: "fallo", motivo: "El player rechazó la orden", reintentable: !!at };
@@ -139,7 +140,8 @@ export function resumenEmision(orden) {
   const ok = c("aplicado"), mal = c("fallo"), esp = c("enviado"), sin = c("sin-player");
   const total = ps.length - sin;
   let t;
-  if (orden.modo === "normal") t = orden.hashtag != null ? (orden.hashtag ? "Playlist #" + orden.hashtag : "Playlist habitual") + " en " + ok + " de " + total + " players (el reparto anterior ha terminado)" : "Normal: contenido propio recuperado en " + ok + " de " + total;
+  if (orden.modo === "normal" && !ps.length) t = "Normal: contenido enviado a una pantalla; Normal recupera su contenido anterior";
+  else if (orden.modo === "normal") t = orden.hashtag != null ? (orden.hashtag ? "Playlist #" + orden.hashtag : "Playlist habitual") + " en " + ok + " de " + total + " players (el reparto anterior ha terminado)" : "Normal: contenido propio recuperado en " + ok + " de " + total;
   else {
     t = NOMBRE[orden.modo] + " de «" + (orden.titulo || "#" + orden.num) + "» (referencia " + (orden.referenciaNombre || orden.referencia) + "): aplicado en " + ok + " de " + total + " players";
     if (orden.modo === "extendido") t += " · el player reparte " + (orden.columnas || total) + " columnas iguales de izquierda a derecha";

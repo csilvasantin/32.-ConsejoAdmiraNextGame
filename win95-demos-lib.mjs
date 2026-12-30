@@ -214,6 +214,13 @@ export const DEMOS = Object.freeze([
   }),
   // Carlos 30-dic-2026 (Idea #3298 de Steve Wozniak): vigilancia visual por cámara de Palacio de la Prensa y FNAC.
   Object.freeze({
+    id: 'ideas-email-stock',
+    label: 'Ideas desde email (Stock)',
+    url: '/windows95/demo-ideas-email.html',
+    action: 'demo-ideas-email',
+    ico: 'demoAdmira',
+  }),
+  Object.freeze({
     id: 'ojo-pantalla',
     label: 'Ojo de pantalla',
     url: '/windows95/demo-ojo-pantalla.html',

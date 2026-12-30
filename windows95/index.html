@@ -17243,8 +17243,23 @@ function openDemoOjoPantalla(){
   return el;
 }
 
+function openDemoIdeasEmail(){
+  if(!window.__demoIdeasEmailCierre){ window.__demoIdeasEmailCierre=true; window.addEventListener('message',function(e){
+    if(e.origin!==location.origin || !e.data || e.data.tipo!=='demo-ideas-email-cerrar') return;
+    var f=document.getElementById('demoideasemailframe');
+    if(!f || e.source!==f.contentWindow) return;
+    enCerrarVentana('demoideasemailwin');
+  });}
+  var el=enVentana('demoideasemailwin','Ideas desde email · Stock de admira.studio','demoAdmira',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="demoideasemailframe" title="Ideas desde email · Stock" src="/windows95/demo-ideas-email.html" allow="fullscreen" allowfullscreen style="border:0;width:100%;height:100%;display:block;background:#09110c"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function') winRestore(el);
+  if(typeof winMaximize==='function' && !el.classList.contains('max')) winMaximize(el);
+  return el;
+}
+
 function openStartDemo(d){
   if(!d) return;
+  if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
   if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }

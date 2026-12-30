@@ -1,0 +1,81 @@
+/** Filtros «Ideas» y «Demos» del Diario del día (Carlos, 30-dic-2026 13:09). Lógica pura. */
+import { instanteCreacion } from './win95-creacion-tiempo.mjs';
+export { instanteCreacion, partesMadrid, textoCreacion } from './win95-creacion-tiempo.mjs';
+import { todasLasIdeas, ideasDelDiaCalendario, demoDeIdea, DEMO_DE_IDEA, consejeroPorNombre, ideaPorPieza } from './ideas-consejeros-lib.mjs';
+
+export function creacionIdea(i, docIdeas = null, desarrollo = null) {
+  if (!i) return { creada: '', fuenteHora: '' };
+  const buscar = (o, prefijo = '') => {
+    if (!o || typeof o !== 'object') return null;
+    for (const k of ['hora', 'creada', 'creado', 'creadaEn', 'creadoEn', 'createdAt', 'created_at', 'registrada', 'registrado', 'registradaEn', 'registro', 'registradoEn', 'fechaRegistro']) {
+      let v = o[k];
+      if (v && typeof v === 'object') v = v.cuando || v.hora || v.fecha || v.timestamp || '';
+      const t = instanteCreacion(v);
+      if (t != null) return { creada: new Date(t).toISOString(), fuenteHora: prefijo + k };
+    }
+    return null;
+  };
+  const propio = buscar(i);
+  if (propio) return propio;
+  const n = Number(i.pieza);
+  for (const otra of (docIdeas && docIdeas.ideas) || []) {
+    if (Number(otra.pieza) === n && otra !== i) { const r = buscar(otra); if (r) return r; }
+  }
+  for (const d of Object.values((desarrollo && desarrollo.descartes) || {})) {
+    if (d && Number(d.sustituta) === n) {
+      const t = instanteCreacion(d.sustituidaCuando);
+      if (t != null) return { creada: new Date(t).toISOString(), fuenteHora: 'registro de la idea sustituta' };
+    }
+  }
+  return { creada: '', fuenteHora: '' };
+}
+
+export function ideasParaDiario(docIdeas, desarrollo, dia, ahora = Date.now()) {
+  const todas = todasLasIdeas(docIdeas);
+  return ideasDelDiaCalendario(todas, desarrollo, dia, ahora).map((fila) => {
+    const candidatos = todas.filter((i) => Number(i.pieza) === Number(fila.pieza));
+    const original = candidatos.find((i) => String(i.dia) === dia && !Number(i.sustituye)) || candidatos[0] || {};
+    // Las ideas sustitutas conservan su propia hora de creación.
+    const elegida = fila.sustituye ? (candidatos.find((i) => Number(i.sustituye) === Number(fila.sustituye)) || original) : original;
+    return { ...fila, dia, ...creacionIdea(elegida, docIdeas, desarrollo) };
+  }).sort((a, b) => {
+    const x = instanteCreacion(a.creada), y = instanteCreacion(b.creada);
+    if (x == null || y == null) return x == null && y == null ? a.pieza - b.pieza : x == null ? 1 : -1;
+    return x - y || a.pieza - b.pieza;
+  });
+}
+
+const limpia = (u) => String(u || '').split(/[?#]/)[0];
+
+export function demosParaDiario(catalogo, docIdeas, desarrollo) {
+  const cat = catalogo || { demos: [], archivos: {} };
+  const archivos = cat.archivos || {};
+  const demos = (cat.demos || []).map((d) => ({ ...d, ideas: [] }));
+  const todas = todasLasIdeas(docIdeas);
+  const ultimas = new Map();
+  for (const i of todas) {
+    const n = Number(i.pieza);
+    const prev = ultimas.get(n);
+    ultimas.set(n, { ...(prev || {}), ...i });
+  }
+  for (const [p, u] of Object.entries(DEMO_DE_IDEA)) if (!ultimas.has(Number(p))) ultimas.set(Number(p), { pieza: Number(p), demo: u });
+  const descartes = (desarrollo && desarrollo.descartes) || {};
+  for (const i of ultimas.values()) {
+    const url = demoDeIdea(i);
+    if (!url || descartes[String(i.pieza)]) continue;
+    let d = demos.find((x) => x.url && (x.url === url || limpia(x.url) === limpia(url)));
+    if (!d) {
+      const a = archivos[limpia(url)] || {};
+      const explicita = [i.demoCreada, instanteCreacion(i.demoCreada) != null ? i.demoCreada : ''].find((v) => instanteCreacion(v) != null);
+      d = {
+        id: 'enlace:' + limpia(url), titulo: a.titulo || i.titulo || limpia(url).split('/').pop(), url,
+        creada: a.creada || explicita || '', commit: a.commit || '', fuente: a.fuente || (explicita ? 'fecha guardada en la demo de la idea' : ''), ideas: [],
+      };
+      demos.push(d);
+    }
+    const c = ideaPorPieza(docIdeas || { ideas: [] }, Number(i.pieza));
+    const quien = consejeroPorNombre(i.consejero || (c && c.persona));
+    d.ideas.push({ pieza: Number(i.pieza), titulo: i.titulo || (c && c.idea.titulo) || '', consejero: i.consejero || (c && c.persona) || '', corto: quien ? quien.corto : (i.consejero || '') });
+  }
+  return demos;
+}

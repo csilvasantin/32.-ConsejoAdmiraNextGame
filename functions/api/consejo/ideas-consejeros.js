@@ -6,6 +6,9 @@
  *   POST { op:"registrar", idea:{…}, pdfBase64? }     → la rutina nocturna registra la idea de su consejero (solo superusuario, mismo origen)
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
+import { CATALOGO_DEMOS } from '../../_demos-catalogo.mjs';
+import { ideasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
+import { fechaValida } from '../../../win95-calendario-lib.mjs';
 import { ideasDelDia } from "../../../demo-consejo-lib.mjs";
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
 import { verificar, leerCookie } from "../../_puerta.js";
@@ -21,6 +24,7 @@ import {
 } from "../../../ideas-consejeros-lib.mjs";
 
 const kvDe = (env) => (env && (env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV)) || null;
+const inicial = (pieza) => SEMILLA.some((i) => Number(i.pieza) === Number(pieza));
 const PDF_KV = (pieza) => 'ideas-consejeros:pdf:' + pieza;
 const LOCK_KV = (pieza) => 'ideas-consejeros:lock:' + pieza;
 const memoria = { ideas: null, desarrollo: null, pdf: new Map(), lock: new Map() };
@@ -77,6 +81,16 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   if (!s.ok) return resp({ ok: false, error: 'sesion' }, s.status || 401);
   const url = new URL(request.url);
   const { store, ideas, desarrollo } = await cargar(env);
+  // Diario del día: filtros «Ideas» y «Demos» (Carlos, 30-dic-2026 13:09).
+  const filtroDiario = url.searchParams.get('filtro');
+  if (filtroDiario === 'ideas') {
+    const dia = fechaValida(url.searchParams.get('dia'));
+    if (!dia) return resp({ ok: false, error: 'dia debe ser AAAA-MM-DD' }, 400);
+    return resp({ ok: true, dia, ideas: ideasParaDiario(ideas, desarrollo, dia) });
+  }
+  if (filtroDiario === 'demos') {
+    return resp({ ok: true, demos: demosParaDiario(CATALOGO_DEMOS, ideas, desarrollo) });
+  }
   const piezaPdf = url.searchParams.get('pdf');
   if (piezaPdf) {
     const n = Number(piezaPdf);
@@ -185,6 +199,19 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       if (d0.consejero && d0.consejero !== v.idea.consejero) return resp({ ok: false, error: 'sustituye: la idea nueva debe ser del mismo consejero' }, 409);
       if (d0.dia && d0.dia !== v.idea.dia) return resp({ ok: false, error: 'sustituye: la idea nueva debe ser del mismo día' }, 409);
       v.idea.sustituye = sust;
+    }
+    // Hora real del primer registro en el servidor; se conserva si la misma idea se vuelve a registrar.
+    const anterior = (ideas.ideas || []).find((x) => Number(x.pieza) === Number(v.idea.pieza));
+    if (anterior) {
+      if (anterior.registrada) v.idea.registrada = anterior.registrada;
+      if (anterior.demo) v.idea.demo = anterior.demo;
+      if (anterior.demoCreada) v.idea.demoCreada = anterior.demoCreada;
+    } else if (!(inicial(v.idea.pieza))) {
+      v.idea.registrada = new Date().toISOString();
+    }
+    if (body.idea && body.idea.demo) {
+      const demoNueva = demoDeIdea({ demo: body.idea.demo });
+      if (demoNueva) v.idea.demo = demoNueva;
     }
     const nuevo = registrarIdea(ideas, v.idea);
     if (sust) {

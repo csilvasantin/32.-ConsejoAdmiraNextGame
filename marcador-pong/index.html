@@ -51,6 +51,12 @@
       <dt id="lPalas">Control de palas</dt><dd id="palas">—</dd>
     </dl>
     <p class="nota" id="nota"></p>
+    <h2 id="rankingTitle"></h2>
+    <p id="rankingRules" class="nota"></p>
+    <label id="rankingDateLabel" for="rankingDate"></label> <input type="date" id="rankingDate">
+    <button type="button" id="rankingToday"></button>
+    <p id="rankingStatus" role="status" aria-live="polite"></p>
+    <ol id="rankingRows"></ol>
   </section>
 </main>
 <script src="./precision-sync.js?v=20261230-interactivo"></script>
@@ -109,7 +115,7 @@
     if (controlBusy) return;
     controlBusy = true;
     try {
-      const r = await fetch('https://admira.tv/pong-control/api/state', { cache:'no-store' });
+      const r = await fetch('/api/pong-ranking?op=state', { cache:'no-store' });
       if (!r.ok) return;
       const d = await r.json();
       if (!d || !d.ok) return;
@@ -121,6 +127,43 @@
     finally { controlBusy = false; }
   }
   sondearControl(); setInterval(sondearControl, 250);
+
+  const RT = {
+    es: { title:'Ranking diario · jugadores QR', rules:'Goles durante tu sesión QR. Reinicio a medianoche de Madrid; histórico por fecha. Cada sesión cuenta por separado. Se muestran hasta 100 jugadores.', date:'Histórico', today:'Hoy', empty:'Todavía no hay jugadores.', error:'No se pudo cargar el ranking. Comprueba tu sesión.', player:'Jugador', points:'goles' },
+    en: { title:'Daily ranking · QR players', rules:'Goals during your QR session. Resets at midnight in Madrid; history by date. Each session counts separately. Up to 100 players are shown.', date:'History', today:'Today', empty:'No players yet.', error:'Unable to load ranking. Check your login.', player:'Player', points:'goals' }
+  };
+  let rankingData = null, rankingError = false, rankingRequest = 0;
+  function renderRanking() {
+    const t = RT[lang];
+    $('rankingTitle').textContent = t.title;
+    $('rankingRules').textContent = t.rules;
+    $('rankingDateLabel').textContent = t.date;
+    $('rankingToday').textContent = t.today;
+    $('rankingRows').replaceChildren();
+    $('rankingStatus').textContent = rankingError ? t.error : rankingData ? (rankingData.rows.length ? rankingData.day + ' · Madrid' : t.empty) : '';
+    if (rankingData && !rankingError) rankingData.rows.forEach(row => {
+      const li = document.createElement('li');
+      li.textContent = (row.alias || t.player + ' ' + row.number) + ' · ' + row.points + ' ' + t.points;
+      $('rankingRows').appendChild(li);
+    });
+  }
+  async function pollRanking() {
+    const serial = ++rankingRequest;
+    const date = $('rankingDate').value;
+    try {
+      const response = await fetch('/api/pong-ranking' + (date ? '?day=' + encodeURIComponent(date) : ''), { cache:'no-store' });
+      if (!response.ok) throw new Error('ranking');
+      const data = await response.json();
+      if (!data.ok || !Array.isArray(data.rows)) throw new Error('ranking');
+      if (serial !== rankingRequest) return;
+      rankingData = data; rankingError = false;
+    } catch { if (serial !== rankingRequest) return; rankingError = true; rankingData = null; }
+    renderRanking();
+  }
+  $('rankingDate').onchange = pollRanking;
+  $('rankingToday').onclick = () => { $('rankingDate').value = ''; pollRanking(); };
+  document.querySelectorAll('.lang button').forEach(button => button.addEventListener('click', renderRanking));
+  renderRanking(); pollRanking(); setInterval(pollRanking, 5000);
 
   const cv = $('campo'), ctx = cv.getContext('2d');
   const W = 1080, H = 960;

@@ -17,7 +17,7 @@ import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import {
   KV_IDEAS, KV_DESARROLLO, SEMILLA, consejeroPorNombre, validarIdea, normalizarDocIdeas, registrarIdea,
   ultimasPorConsejero, normalizarDesarrollo, estadoTarjeta, textoDesarrollar,
-  sinDescartadas, ideaPorPieza, demoDeIdea, KV_REGENERAR, WEBHOOK_REGENERAR, todasLasIdeas,
+  ideasDelDiaCalendario, sinDescartadas, ideaPorPieza, demoDeIdea, KV_REGENERAR, WEBHOOK_REGENERAR, todasLasIdeas,
 } from "../../../ideas-consejeros-lib.mjs";
 
 const kvDe = (env) => (env && (env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV)) || null;
@@ -100,7 +100,10 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     const dev = desarrollo.porPieza[String(n)];
     const desc = (desarrollo.descartes || {})[String(n)] || null;
     const superusuario = await esSuperusuario(request, env, f, s);
+    const delDia = ideasDelDiaCalendario(todasLasIdeas(ideas), desarrollo, c.idea.dia).filter((i) => i.estado !== 'descartada' || Number(i.pieza) === n).map((i) => Number(i.pieza));
+    const pos = delDia.indexOf(n);
     return resp({ ok: true, superusuario, dia: c.idea.dia, titulo: 'Idea #' + n + ' · ' + c.persona, total: 1, consejeros: [c],
+      navegacion: { posicion: pos + 1, total: delDia.length, anterior: pos > 0 ? delDia[pos - 1] : 0, siguiente: pos >= 0 && pos < delDia.length - 1 ? delDia[pos + 1] : 0 },
       desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
       demo: demoDeIdea([...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === n).pop() || {}),
       descartada: desc ? { cuando: desc.cuando || '', motivo: desc.motivo || '', sustituta: desc.sustituta || 0 } : null });

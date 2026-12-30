@@ -227,6 +227,11 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({
+    id: 'palacio-cartela', label: 'Palacio de la Prensa · Cartela / Brand card',
+    url: '/windows95/demo-palacio-cartela.html', action: 'demo-palacio-cartela', ico: 'demoAdmira',
+  }),
+
 ]);
 
 /**

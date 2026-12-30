@@ -17,7 +17,7 @@
   // Salas (px del arte original). Los recortes de consejo-vacio son trozos exactos de estas salas (meta.json).
   const SCENES = {
     leyendas: {w: 1360, h: 768, re: /council-leyendas(?:-sin-carlos)?\.(?:jpe?g|png|webp)(?:[?#]|$)/i},
-    coetaneos: {w: 1280, h: 720, re: /council-coetaneos(?:-placas)?\.(?:jpe?g|png|webp)(?:[?#]|$)/i}
+    coetaneos: {w: 1280, h: 720, re: /council-coetaneos(?:-placas|-cabecera)?\.(?:jpe?g|png|webp)(?:[?#]|$)/i}
   };
   const CUTOUTS = {
     'Steve Jobs': {gen: 'leyendas', file: 'leyendas-steve-jobs', x: 8, y: 300, w: 250, h: 373},
@@ -56,6 +56,7 @@
       'Mira Murati':    {m: [478, 336], hw: 12, smile: 1, lip: 3.5, chin: 352, jw: 20, drop: 4.4, teeth: true, rot: 0, skin: [475, 295], eyes: [[466, 312, 4.5, 2], [488, 311, 4.5, 2]]},
       'Jony Ive':       {m: [868, 363], hw: 9,  smile: 1, lip: 3, chin: 380, jw: 21, drop: 4.4, teeth: true, rot: 0, skin: [865, 320], eyes: [[855, 340, 3.5, 1.8], [876, 340, 3.5, 1.8]]},
       'John Lasseter':  {m: [977, 406], hw: 16, smile: 5, wk: .45, lip: 4, chin: 428, jw: 32, drop: 5.6, teeth: false, rot: 0, skin: [975, 345], eyes: [[960, 376, 7.5, 5.5], [989, 377, 7.5, 5.5]]},
+      'Carlos Silva':   {m: [658, 317], hw: 11, smile: 2, lip: 3, chin: 341, jw: 24, drop: 4, teeth: true, rot: 0, skin: [657, 303], eyes: [[641, 296, 5, 2.2], [673, 296, 5, 2.2]]},
       'Ryan Reynolds':  {m: [1132, 444], hw: 13, smile: 4, lip: 3, chin: 467, jw: 28, drop: 5.6, teeth: false, rot: -.08, skin: [1130, 390], eyes: [[1117, 403, 4.5, 2]]}
     }
   };
@@ -79,6 +80,7 @@
     'John Lasseter': ['lasseter', 907, 334, 140],
     'Ryan Reynolds': ['reynolds', 1046, 350, 173]
   };
+  const CELS_ESCENA = { coetaneos: { 'Carlos Silva': ['carlos-cabecera', 597, 259.5, 122] } };
   const CEL_PX = 160, CEL_IDX = {MBP: 0, FV: 1, S: 2, SH: 2, E: 3, I: 3, A: 4, O: 5, U: 5};
   const CEL_FPS = 12, CEL_STEP = 1000 / CEL_FPS, CEL_HOLD_MBP = 125;
   const CEL_BASE = (() => { try { const c = document.currentScript; if (c && c.src) return new URL('labios-cels/', c.src).href; } catch (e) {} return '/assets/labios-cels/'; })();
@@ -117,7 +119,7 @@
   }
   function specFor(gen, who) {
     const p = persona(who), F = SCENE_FACES[gen] && SCENE_FACES[gen][p]; if (!F) return null;
-    const t = tile(F), c = CELS[p];
+    const t = tile(F), c = (CELS_ESCENA[gen] && CELS_ESCENA[gen][p]) || CELS[p];
     // la tira se pinta en el cuadrado de trabajo (256) en el mismo sitio de la sala que ocupaba al redibujarla
     if (c) t.cel = {src: CEL_BASE + c[0] + '.webp', box: [(c[1] - t.crop[0]) * t.k, (c[2] - t.crop[1]) * t.k, c[3] * t.k]};
     return t;

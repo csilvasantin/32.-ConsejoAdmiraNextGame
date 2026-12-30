@@ -122,7 +122,14 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     }
   }
   const superusuario = await esSuperusuario(request, env, f, s);
-  return resp({ ok: true, superusuario, persistencia: store ? 'kv' : 'memoria', consejeros: lista });
+  // Estado de desarrollo de todas las piezas (también ideas de días anteriores, p. ej. del Calendario).
+  const desarrollos = {};
+  for (const [pz, d] of Object.entries(desarrollo.porPieza || {})) {
+    if (!d || !d.encargo) continue;
+    const st = estados.has(Number(d.encargo)) ? estados.get(Number(d.encargo)) : d.estado;
+    desarrollos[pz] = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '' };
+  }
+  return resp({ ok: true, superusuario, persistencia: store ? 'kv' : 'memoria', consejeros: lista, desarrollos });
 }
 
 export async function onRequestPost({ request, env, fetchImpl }) {
@@ -162,8 +169,13 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (body.confirmar !== true) return resp({ ok: false, error: 'falta la confirmación' }, 400);
     const pieza = Number(body.pieza);
     const lista = ultimasPorConsejero(ideas);
-    const c = lista.find((x) => x.idea && x.idea.pieza === pieza);
-    if (!c) return resp({ ok: false, error: 'esa idea no es la última de ningún consejero' }, 404);
+    let c = lista.find((x) => x.idea && x.idea.pieza === pieza);
+    if (!c) {
+      // Doble clic sobre una idea del calendario: puede ser de un día anterior.
+      const todas = [...SEMILLA, ...(ideas.ideas || [])].filter((i) => Number(i.pieza) === pieza);
+      if (todas.length) { const i = todas[todas.length - 1]; const base = lista.find((x) => x.persona === i.consejero) || {}; c = { ...base, persona: i.consejero || base.persona, idea: i }; }
+    }
+    if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
     const ya = desarrollo.porPieza[String(pieza)];
     if (ya && ya.encargo) return resp({ ok: true, duplicado: true, pieza, desarrollo: { encargo: ya.encargo, etiqueta: ya.etiqueta, estado: estadoTarjeta(ya.estado), agente: ya.agente } });
     if (ya && ya.estado === 'creando' && Date.now() - Date.parse(ya.cuando || 0) < 120000) return resp({ ok: false, error: 'ya se está creando este encargo' }, 409);
@@ -181,7 +193,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     desarrollo.porPieza[String(pieza)] = marcaCreando;
     if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
     const consejero = consejeroPorNombre(c.persona);
-    const accion = textoDesarrollar(consejero, completa);
+    const accion = textoDesarrollar(consejero, completa, body.origen === 'doble-clic' ? 'doble clic sobre la idea' : '');
     const r = await crearEncargo({ f, llavePanel: llave, destino, accion, autor: 'Carlos · Ideas de los consejeros', ahora: Date.now(), origen: 'Origen: #ideaIA · Stock #' + pieza, asunto: '#ideaIA #' + pieza + ' · ' + completa.titulo });
     if (!r.ok) {
       delete desarrollo.porPieza[String(pieza)];

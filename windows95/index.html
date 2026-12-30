@@ -29,6 +29,8 @@ html.booting #crt-ui{display:none!important}
 #boot-frame .bar{position:absolute;left:0;bottom:0;width:100%;height:8px;background:linear-gradient(90deg,#000 0,#ff6a00 20%,#ffd000 35%,#00c8ff 55%,#7a3cff 75%,#000 100%);background-size:100% 8px;animation:bootBar 1.4s linear infinite}
 @keyframes bootBar{from{background-position:0 0}to{background-position:100% 0}}
 #democonsejowin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#0e0b08}
+#demoojopantallawin>.body{position:absolute;left:3px;right:3px;top:22px;bottom:3px;display:block;padding:0;overflow:hidden;background:#0b0f14}
+#demoojopantallawin>.body>#demoojopantallaframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;margin:0;padding:0;background:#0b0f14}
 </style>
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20261224-teamadmirer"></script>
@@ -20399,6 +20401,7 @@ function enVentana(key,titulo,ico,x,y,w,h,cuerpo){
 function enCerrarVentana(key){
   var el=qs('#'+key); if(!el) return;
   if(key==='democonsejowin') pararDemoConsejo();
+  if(key==='demoojopantallawin') pararDemoOjoPantalla();
   el.style.display='none'; removeTask(key);
   if(key==='entrenarwin'&&EN.panel&&EN.panel.estado&&EN.panel.estado.tanda) return; /* el entreno sigue: el nodo no se para por cerrar la ventana */
 }

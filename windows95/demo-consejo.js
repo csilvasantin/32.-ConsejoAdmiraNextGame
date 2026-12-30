@@ -33,6 +33,7 @@
   function reproducirVideo() {
     if (!video.getAttribute('src')) return;
     try { var p = video.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    try { var vm = $('videoMesa'); if (vm && vm.getAttribute('src')) { vm.muted = true; var q = vm.play(); if (q && q.catch) q.catch(function () {}); } } catch (e) {}
   }
 
   function aviso(t, reiniciar) {
@@ -106,7 +107,7 @@
 
   // Sala y cara de cada consejero en el arte de admira.live (px de la sala).
   var SALA_DE = {
-    'Steve Jobs': 'leyendas', 'Steve Wozniak': 'leyendas', 'Walt Disney': 'leyendas', 'George Lucas': 'leyendas', 'Carlos Silva': 'leyendas',
+    'Steve Jobs': 'leyendas', 'Steve Wozniak': 'leyendas', 'Walt Disney': 'leyendas', 'George Lucas': 'leyendas', 'Carlos Silva': 'coetaneos',
     'Elon Musk': 'coetaneos', 'Jensen Huang': 'coetaneos', 'Mira Murati': 'coetaneos', 'Jony Ive': 'coetaneos', 'John Lasseter': 'coetaneos'
   };
   var focoActual = null;
@@ -203,10 +204,38 @@
     b.dataset.persona = focoActual.persona;
   }
 
+
+  // Mac 1984 de la mesa con el Short original, solo en pantalla completa (Carlos, 30-dic-2026 11:58).
+  var MAC_MESA = { coetaneos: { cx: 640, bottom: 712, w: 250 }, leyendas: { cx: 680, bottom: 760, w: 260 } };
+  function colocarMacMesa() {
+    var m = $('macMesa'); if (!m) return;
+    var grande = $('consejoMac').classList.contains('grande');
+    var gen = focoActual ? focoActual.gen : (salaVisible || '');
+    if (!grande || !gen || !window.ADMIRA_LABIOS || !MAC_MESA[gen]) { m.hidden = true; return; }
+    var sala = salaEl(gen), sc = window.ADMIRA_LABIOS.SCENES[gen];
+    var W = sala.clientWidth, H = sala.clientHeight; if (!W || !H) return;
+    var k = Math.min(W / sc.w, H / sc.h), ox = (W - sc.w * k) / 2, oy = (H - sc.h * k) / 2;
+    var P = MAC_MESA[gen], mw = P.w * k, mh = mw * 893 / 918;
+    var sr = sala.getBoundingClientRect(), cr = $('consejoMac').getBoundingClientRect();
+    m.hidden = false;
+    m.style.left = Math.round(sr.left - cr.left + ox + (P.cx - P.w / 2) * k) + 'px';
+    m.style.top = Math.round(sr.top - cr.top + oy + P.bottom * k - mh) + 'px';
+    m.style.width = Math.round(mw) + 'px';
+    m.style.height = Math.round(mh) + 'px';
+    $('pantallaMesa').style.setProperty('--km', (mw / 918).toFixed(5));
+    var vm = $('videoMesa'), src = video.getAttribute('src');
+    if (src) {
+      if (vm.getAttribute('src') !== src) { vm.setAttribute('src', src); try { vm.currentTime = video.currentTime || 0; } catch (e) {} }
+      vm.muted = true;
+      if (modo !== 'pausado') { try { var p = vm.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    } else { vm.pause(); vm.removeAttribute('src'); }
+    m.dataset.sala = gen;
+  }
   function colocarFoco() {
     if (!focoActual) { mostrarSala(''); colocarBocadillo(); return; }
     mostrarSala(focoActual.gen);
     colocarBocadillo();
+    colocarMacMesa();
   }
   function destacar(c) {
     soltarLabios();
@@ -245,11 +274,46 @@
       try { labios.talk(pendienteTexto, { lang: 'es-ES', duration: Math.max(1000, pendienteTexto.length * 65) }); } catch (e) {}
     }
   }
-  $('pantalla').addEventListener('click', function (e) { e.stopPropagation(); alternarConsejo(); });
+
+  // Doble clic sobre la idea (Carlos, 30-dic-2026 11:59): pregunta si la implementamos. Pausa la demo mientras pregunta.
+  var clicPendiente = null;
+  function ideaActual() {
+    var c = lista[idx];
+    if (!c || !c.idea || !c.idea.pieza) return null;
+    return { pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' };
+  }
+  function preguntarIdea() {
+    var idea = ideaActual();
+    if (!idea || !window.IdeaImplementar) return;
+    var reanudar = modo === 'reproduciendo';
+    if (reanudar) pausar();
+    window.IdeaImplementar.preguntar(idea, { alCerrar: function () { if (reanudar && modo === 'pausado') pausar(); } });
+  }
+  function zonaIdea(t) {
+    if (!t || !t.closest) return false;
+    if (t.closest('#idea-implementar-css, .ii-fondo, button, a, input, select')) return false;
+    return !!(t.closest('#consejoMac') || t.closest('#pantalla') || t.closest('#mac') || t.closest('#adaptacion') || t.closest('#original') || t.closest('#consejero') || t.closest('#bocadilloDemo'));
+  }
+  document.addEventListener('dblclick', function (e) {
+    if (!zonaIdea(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (clicPendiente) { clearTimeout(clicPendiente.t); clicPendiente = null; }
+    preguntarIdea();
+  }, true);
+
+  $('pantalla').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (clicPendiente) clearTimeout(clicPendiente.t);
+    clicPendiente = { t: setTimeout(function () { clicPendiente = null; alternarConsejo(); }, 260) };
+  });
   $('pantalla').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarConsejo(); } });
   document.addEventListener('click', function (e) {
     var cm = $('consejoMac');
-    if (cm.classList.contains('grande') && cm.contains(e.target)) alternarConsejo(false);
+    if (e.target.closest && e.target.closest('.ii-fondo')) return;
+    if (cm.classList.contains('grande') && cm.contains(e.target)) {
+      if (clicPendiente) clearTimeout(clicPendiente.t);
+      clicPendiente = { t: setTimeout(function () { clicPendiente = null; if (cm.classList.contains('grande')) alternarConsejo(false); }, 260) };
+    }
   });
 
   // Short ampliado: pulsar la miniatura lo abre; pulsar otra vez (o Esc) lo cierra.
@@ -416,6 +480,7 @@
     if (modo === 'reproduciendo') {
       modo = 'pausado';
       video.pause();
+      try { if ($('videoMesa')) $('videoMesa').pause(); } catch (e) {}
       clearTimeout(vigilancia);
       if (enTransicion) { clearTimeout(temporizador); }
       else pausarAudioReal();

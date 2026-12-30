@@ -49,7 +49,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55
 /* La sala entera sin recortar a los consejeros de los extremos; el mismo fondo desenfocado rellena el resto de la pantalla. */
 .sala::before{content:"";position:absolute;inset:-24px;z-index:0;background:center/cover no-repeat;filter:blur(14px) brightness(.65);pointer-events:none}
 #salaLeyendas::before{background-image:url('/assets/council-leyendas.jpg')}
-#salaCoetaneos::before{background-image:url('/assets/council-coetaneos.jpg')}
+#salaCoetaneos::before{background-image:url('/assets/council-coetaneos-cabecera.jpg')}
 .sala img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain}
 #consejoMac.grande .sala::before{display:none}
 #bocadilloCapa{display:none;z-index:8}
@@ -118,6 +118,12 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  footer{max-height:none}
  .controles{margin-left:0}
 }
+/* Pantalla completa: el Mac 1984 con el Short original encima de la mesa (Carlos, 30-dic-2026 11:58). */
+#macMesa{position:absolute;z-index:6;pointer-events:none;display:none}
+#consejoMac.grande #macMesa{display:block}
+#macMesa>img{display:block;width:100%;height:100%}
+#pantallaMesa{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--km,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
+#videoMesa{display:block;width:100%;height:100%;object-fit:cover;background:#030806}
 </style>
 </head>
 <body>
@@ -140,7 +146,8 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  <section id="centro">
   <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
    <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"></div>
-   <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos.jpg" alt="Consejo · Coetáneos"></div>
+   <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos-cabecera.jpg" alt="Consejo · Coetáneos, con Carlos Silva en la cabecera"></div>
+   <div id="macMesa" aria-hidden="true"><img src="/assets/mac-1984-front.png" alt=""><div id="pantallaMesa"><video id="videoMesa" muted loop playsinline preload="auto"></video></div></div>
    <div id="bocadilloCapa" class="council-bocadillos" aria-live="polite"><div id="bocadilloDemo" class="cb" hidden><div class="cb-tallo"></div><div class="cb-marco"><p class="cb-nombre" id="bocadilloNombre"></p><p class="cb-titular" id="bocadilloTitular"></p></div><div class="cb-cola"></div></div></div>
    <span id="pistaMac">Pulsa para ampliar</span>
   </div></div></div></div>
@@ -158,6 +165,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 <div id="aviso" hidden><span id="avisotexto"></span><button type="button" id="reiniciar" hidden>▶ Volver a empezar</button></div>
 <script src="/consejeros-voces.js"></script>
 <script src="/assets/admira-labios.js"></script>
+<script src="/assets/idea-implementar.js"></script>
 <script src="/windows95/demo-consejo.js"></script>
 </body>
 </html>

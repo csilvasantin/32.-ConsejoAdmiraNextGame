@@ -12,6 +12,7 @@
     --acento:#38bdf8;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
   .wrap{display:flex;flex-direction:column;min-height:100%;padding:12px 14px;gap:12px;max-width:1600px;margin:0 auto}
   .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--borde);border-radius:10px;padding:10px 14px}
@@ -104,6 +105,131 @@
   .cal-pt input{width:70px;background:#0b0f14;color:var(--txt);border:1px solid var(--borde);border-radius:4px;padding:3px 5px;font:12px monospace}
   .cal-actions{display:flex;gap:8px;margin-top:10px;align-items:center}
   .cal-msg{font-size:12px;color:#7dd3fc}
+
+  /* La demo ocupa siempre todo el iframe y reparte el espacio disponible. */
+  html,body{width:100%;height:100%;overflow:hidden}
+  .wrap{position:relative;width:100%;height:100%;height:100dvh;min-height:0;max-width:none;padding:8px 10px;gap:8px;overflow:auto}
+  .top{flex:none;flex-wrap:wrap;padding:6px 10px;gap:8px;border-radius:8px}
+  .brand{min-width:0;gap:8px}
+  .eye-ico{width:28px;height:28px}
+  .title{font-size:15px;gap:6px}
+  .sub{font-size:11px}
+  .controls{gap:5px}
+  .pill{padding:3px 8px;font-size:11px;white-space:nowrap}
+  button{padding:4px 9px}
+  .main{flex:1 1 0;min-height:240px;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;align-items:stretch}
+  .card{display:flex;flex-direction:column;min-width:0;min-height:0;border-radius:8px}
+  .card-h{flex:none;padding:5px 9px;gap:6px}
+  .card-h h2{min-width:0;font-size:12px;gap:5px}
+  .card-h .meta{font-size:10px}
+  .cam-stage{flex:1;min-height:0;aspect-ratio:auto;container-type:size;display:flex;align-items:center;justify-content:center}
+  .cam-frame{position:relative;width:min(100cqw,177.7778cqh);height:min(100cqh,56.25cqw);flex:none}
+  .cam-stage img{object-fit:contain}
+  .cam-foot{flex:none;padding:4px 9px;font-size:10px;gap:2px 8px;flex-wrap:wrap}
+  .screens-col{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-width:0;min-height:0}
+  .screens-col>.card{height:100%}
+  .scr-body{flex:1;min-height:0;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:6px 8px;align-items:center}
+  .crop-box{height:100%;width:auto;max-width:150px;max-height:100%;aspect-ratio:9/16;min-width:36px;border-radius:5px}
+  .crop-box img{object-fit:contain}
+  .scr-body>div:last-child{min-width:0}
+  .sem-badge{flex:none;padding:2px 6px;font-size:10px;gap:4px;white-space:nowrap}
+  .scr-motivo{margin:0 0 5px;font-size:11px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .metrics>.m-box:last-child{grid-column:1/-1!important;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .m-box{padding:3px 6px;border-radius:4px;min-width:0}
+  .m-k{font-size:9px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m-v{font-size:12px;margin-top:0;line-height:1.25;white-space:nowrap}
+  .bottom{flex:0 0 clamp(120px,25%,220px);min-height:0;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+  .tl-wrap{flex:1;min-height:0;padding:5px 9px;gap:3px;justify-content:space-evenly}
+  .tl-row{display:grid;grid-template-columns:minmax(135px,auto) minmax(40px,1fr);align-items:center;column-gap:8px}
+  .tl-head{gap:5px;font-size:10px;white-space:nowrap}
+  .tl-bar{height:12px}
+  .tl-axis{font-size:9px;line-height:1}
+  .alerts-list{flex:1;min-height:0;max-height:none;padding:5px 8px;gap:4px}
+  .vacio{padding:3px;font-size:11px}
+  .alerta{padding:4px 6px;font-size:11px}
+  .cal-panel{position:absolute;z-index:5;left:10px;right:10px;top:8px;max-height:calc(100% - 16px);overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.7);padding:12px}
+  @media(max-height:600px){
+    .wrap{padding:6px 8px;gap:5px}
+    .top{padding:4px 8px;gap:5px}
+    .sub{display:none}
+    .brand .eye-ico{width:23px;height:23px}
+    .title{font-size:14px}
+    .main{gap:5px;min-height:210px}
+    .screens-col,.bottom{gap:5px}
+    .card-h{padding:3px 7px}
+    .scr-body{padding:4px 6px;gap:6px}
+    .scr-motivo{margin-bottom:3px;font-size:10px}
+    .m-box{padding:2px 5px}
+    .bottom{flex:0 0 112px}
+    .tl-wrap{padding:3px 7px;gap:2px}
+    .tl-bar{height:9px}
+    .alerts-list{padding:3px 7px}
+    .cam-foot{padding:2px 7px}
+  }
+  @media(max-width:850px){
+    .sub{display:none}
+    .screens-col .card-h h2 .meta{display:none}
+    #camMeta{display:none}
+    .cam-foot>span:first-child{font-size:9px}
+    .tl-row{grid-template-columns:minmax(110px,auto) minmax(20px,1fr)}
+    .tl-head{flex-wrap:wrap}
+  }
+  @media(max-width:850px) and (max-height:650px){
+    .tl-axis{display:none}
+  }
+  @media(max-width:640px){
+    .main{flex:none;grid-template-columns:1fr;grid-template-rows:auto auto}
+    .screens-col{grid-template-rows:none;grid-template-columns:1fr}
+    .cam-stage{flex:none;aspect-ratio:16/9}
+    .screens-col>.card{min-height:125px}
+    .scr-body{grid-template-columns:52px minmax(0,1fr)}
+    .crop-box{width:52px;height:auto;aspect-ratio:9/16}
+    .bottom{flex:none;grid-template-columns:1fr}
+    .bottom>.card{min-height:110px}
+  }
+  @media(max-height:320px) and (min-width:641px){
+    .main{flex:none;height:290px}
+    .bottom{flex:none;height:112px}
+  }
+
+  .cam-foot{flex-wrap:nowrap}
+  .cam-foot>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cam-foot>span:last-child{flex:none;white-space:nowrap}
+  .card-h h2{white-space:nowrap}
+  .card-h h2 .meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(max-width:960px){
+    .screens-col .card-h h2 .meta{display:none}
+    #camMeta{display:none}
+  }
+  @media(min-width:480px) and (max-width:640px){
+    .main{flex:1 1 0;min-height:210px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+    .screens-col{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+    .cam-stage{flex:1;aspect-ratio:auto}
+    .screens-col>.card{min-height:0}
+    .scr-body{grid-template-columns:auto minmax(0,1fr);padding:3px 4px;gap:4px}
+    .crop-box{width:auto;height:100%;min-width:28px}
+    .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+    .metrics>.m-box:last-child{grid-column:1/-1!important}
+    .m-box{padding:1px 3px}
+    .m-k{font-size:8px}
+    .m-v{font-size:10px}
+    .sem-badge{font-size:8px;padding:1px 3px;gap:2px}
+    .card-h{padding:3px 5px}
+    .card-h h2{font-size:11px}
+    .bottom{flex:0 0 108px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+    .bottom>.card{min-height:0}
+    .top{flex-wrap:nowrap;padding:3px 5px}
+    .brand .eye-ico,.sub{display:none}
+    .title{font-size:12px}
+    .controls{flex-wrap:nowrap;gap:3px}
+    .pill{padding:2px 5px;font-size:9px}
+    button{padding:3px 5px;font-size:10px}
+    .badge-woz{font-size:9px;padding:1px 4px}
+    .tl-row{grid-template-columns:minmax(80px,auto) minmax(10px,1fr);column-gap:4px}
+    .tl-head{flex-wrap:nowrap;font-size:9px}
+    .cam-foot>span:first-child{display:none}
+  }
 </style>
 </head>
 <body>
@@ -162,13 +288,13 @@
         <h2>Vista en vivo · Cámara AdmiraNeXT01</h2>
         <span id="camMeta" class="meta">Esperando fotograma…</span>
       </div>
-      <div class="cam-stage">
+      <div class="cam-stage"><div class="cam-frame">
         <img id="imgOverview" alt="Vista general de la cámara de AdmiraNeXT01 apuntando a Palacio de la Prensa y FNAC" hidden>
         <div id="overviewEmpty" class="cam-empty">Esperando la primera captura de AdmiraNeXT01…</div>
         <svg id="svgOverlay" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-label="Regiones detectadas de pantallas"></svg>
-      </div>
-      <div class="cam-foot">
-        <span>Privacidad activa: entorno difuminado · sin vídeo guardado · solo recortes de pantalla e historial 24 h</span>
+      </div></div>
+      <div class="cam-foot" title="Privacidad activa: entorno difuminado · sin vídeo guardado · solo recortes de pantalla e historial 24 h">
+        <span>Privacidad activa · entorno difuminado · sin vídeo</span>
         <span id="camHora">—</span>
       </div>
     </section>

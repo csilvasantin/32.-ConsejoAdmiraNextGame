@@ -28,7 +28,7 @@ import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
 import { controlesRemoto, pintarRemoto, abrirHashtags } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
 import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
 import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20261230-prev1";
-import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-prev1";
+import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-pin-botones";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

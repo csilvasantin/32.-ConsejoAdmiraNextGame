@@ -1,0 +1,13 @@
+# Recoge cada minuto las respuestas de los consejeros para Telegram, sin navegador ni PC encendido.
+name = "icqgram-telegram-cron"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+account_id = "5b14266aa29050f8e5acd442c61b9783"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = false

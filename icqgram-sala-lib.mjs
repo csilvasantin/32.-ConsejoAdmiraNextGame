@@ -184,6 +184,7 @@ export function lineaCarlos(t) {
     hora: horaMadrid(t.ts),
     entrega: t.entrega || null,
     entregas: Array.isArray(t.entregas) ? t.entregas : [],
+    ...(t.canal === "telegram" ? { canal: "telegram", origen: "vía Telegram" } : {}),
   };
 }
 
@@ -279,6 +280,7 @@ export function textoEncargoSala(tema, consejero, autorNombre = "Carlos Silva") 
     `[sala-comun] Carlos Silva → ${para} · grupo «Leyendas ↔ Actuales» de ICQGram (admira.live/windows95)`,
     `Eres ${consejero.nombre} (${bando}). Estás en el grupo «Leyendas ↔ Actuales» de ICQGram con Carlos Silva y los demás consejeros de leyendas y actuales${bando === "DeepAgent" ? " y los DeepAgents" : ""}.`,
     solo ? `Carlos Silva se dirige a ti en concreto.` : `Carlos Silva se dirige a: ${para}.`,
+    ...(tema.canal === "telegram" ? [`Canal: vía Telegram · inicio ${horaMadrid(tema.ts)} (hora de Madrid).`] : []),
     `Carlos Silva: ${tema.texto}`,
     bando === "DeepAgent"
       ? `Contesta breve y directo, como en un grupo de Telegram. Cierra este encargo con encargo_responder (done + tu respuesta, con publica=false porque es una conversación y no publica código): tu respuesta se publicará automáticamente en la sala para todos. Mensaje de la sala: ${tema.id}.`

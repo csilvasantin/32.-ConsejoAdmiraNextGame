@@ -7,6 +7,7 @@ import { registrarConsumoConsejo } from './consejo-consumo-lib.mjs';
 import { CONSEJEROS, fichaDe, listarConsejeros, personaCanonica, ROLES, GENERACIONES } from './consejo-sillas-lib.mjs';
 import { CONTEXTO_COMPARTIDO_ADMIRANEXT, DOSSIER_CARLOS_SILVA, PROMPTS_CONSEJEROS, leerContextoVivo } from './consejo-contexto-lib.mjs';
 import { CARLOSSILVA_INFO_URL, leerCarlossilvaInfo } from './carlos-silva-info-lib.mjs';
+import { contextoPerfil, esPreguntaEdad, respuestaEdad } from './consejo-perfiles-lib.mjs';
 
 export { CONSEJEROS, fichaDe, listarConsejeros, ROLES, GENERACIONES };
 
@@ -103,6 +104,7 @@ export function systemPrompt(ficha, { maxTokens, contextoVivo, contextoCarlossil
     : 'Responde en español (salvo que la pregunta o el contexto pidan otro idioma), en primera persona, sin presentarte, en 4-6 líneas concisas y sustantivas (1-2 párrafos cortos), directas al grano.';
   const bloques = [
     base,
+    contextoPerfil(persona),
     persona === 'Carlos Silva' ? DOSSIER_CARLOS_SILVA : '',
     persona === 'Carlos Silva' && contextoCarlossilva ? contextoCarlossilva : '',
     CONTEXTO_COMPARTIDO_ADMIRANEXT,
@@ -273,6 +275,17 @@ export async function preguntarConsejero(env, { rol, mensaje, generacion = 'leye
   }
   if (ficha.vacante) {
     throw Object.assign(new Error(`silla vacía: ${ficha.rol} de ${generacion} está vacante (sin consejero)`), { status: 404, code: 'vacante' });
+  }
+  // Las preguntas personales sobre edad se responden con la fecha real, calculada para hoy.
+  if (esPreguntaEdad(mensaje)) {
+    const content = respuestaEdad(ficha.persona, mensaje);
+    if (content) {
+      return {
+        name: ficha.rol, role: ficha.cargo, persona: ficha.persona, side: ficha.lado,
+        generation: ficha.generacion, silla: ficha.silla, content,
+        llm: null, coste_eur: 0, input_tokens: 0, output_tokens: 0, motor: 'perfil-consejo',
+      };
+    }
   }
   const elegido = elegirModelo(env, llm);
   if (!elegido) {

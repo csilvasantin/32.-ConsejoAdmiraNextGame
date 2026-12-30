@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Marcador Pong · Fondo Norte / Fondo Sur · admira.live</title>
+<style>
+  :root{--bg:#030806;--ph:#7fe28d;--dim:#2f7a45;--panel:#07140c;--line:#1d4a2c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ph);font-family:"Courier New",ui-monospace,Menlo,monospace;min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:2px solid var(--line)}
+  h1{font-size:clamp(14px,2.4vw,22px);margin:0;letter-spacing:.08em}
+  .lang button{background:var(--panel);color:var(--ph);border:1px solid var(--dim);font:inherit;padding:4px 10px;cursor:pointer}
+  .lang button[aria-pressed=true]{background:var(--ph);color:var(--bg)}
+  main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:14px;padding:14px}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+  canvas{width:100%;height:auto;display:block;border:2px solid var(--line);background:#020503;image-rendering:pixelated}
+  .panel{border:2px solid var(--line);background:var(--panel);padding:12px}
+  .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:6px}
+  .score .n{font-size:clamp(54px,12vw,120px);line-height:1;font-weight:700;text-shadow:0 0 14px rgba(127,226,141,.55)}
+  .score .sep{font-size:clamp(30px,6vw,60px)}
+  .lbl{font-size:clamp(11px,1.8vw,15px);letter-spacing:.12em;color:var(--ph)}
+  .estado{margin-top:12px;padding:8px;border:1px dashed var(--dim);text-align:center;font-size:clamp(13px,2vw,18px);letter-spacing:.08em}
+  .estado.off{color:#9fb8a4;border-color:#3a4a3e}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:12px 0 0;font-size:13px}
+  dt{color:#9fd8a8} dd{margin:0;text-align:right}
+  .nota{margin-top:12px;font-size:12px;color:#9fd8a8;line-height:1.4}
+  a{color:var(--ph)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">MARCADOR PONG · FONDO NORTE / FONDO SUR</h1>
+  <div class="lang"><button type="button" id="es" aria-pressed="true">ES</button> <button type="button" id="en" aria-pressed="false">EN</button></div>
+</header>
+<main>
+  <canvas id="campo" width="1080" height="960" aria-label="Campo completo del Pong"></canvas>
+  <section class="panel">
+    <div class="score">
+      <div><div class="lbl" id="lNorte">FONDO NORTE · 01V</div><div class="n" id="sNorte">0</div></div>
+      <div class="sep">:</div>
+      <div><div class="lbl" id="lSur">FONDO SUR · 05V</div><div class="n" id="sSur">0</div></div>
+    </div>
+    <div class="estado" id="estado">—</div>
+    <dl>
+      <dt id="lReloj">Reloj sincro</dt><dd id="reloj">—</dd>
+      <dt id="lTick">Tick</dt><dd id="tick">—</dd>
+      <dt id="lPartida">Partida (cada 10 min)</dt><dd id="partida">—</dd>
+      <dt id="lOrden">Última orden</dt><dd id="orden">—</dd>
+    </dl>
+    <p class="nota" id="nota"></p>
+  </section>
+</main>
+<script src="./precision-sync.js"></script>
+<script src="./pong-fondos.js"></script>
+<script>
+(function(){
+  const P = window.AdmiraPongFondos;
+  const T = {
+    es:{titulo:'MARCADOR PONG · FONDO NORTE / FONDO SUR', norte:'FONDO NORTE · 01V', sur:'FONDO SUR · 05V', on:'EN JUEGO · las dos verticales', off:'PARADO · vuelve a #palacioPrensa / #Fnac', reloj:'Reloj sincro', tick:'Tick', partida:'Partida (cada 10 min)', orden:'Última orden', ninguna:'ninguna', nota:'Mismo motor determinista que las verticales 01V y 05V y sus gemelos: la posición y el marcador salen del reloj común de Cloudflare (/api/clock, admira-clock-v1). Arrancar: tecla «Pong ▶» del Stream Deck o de su gemelo. Parar: «Pong ■».', hora:'Madrid'},
+    en:{titulo:'PONG SCOREBOARD · NORTH / SOUTH BACKDROP', norte:'NORTH BACKDROP · 01V', sur:'SOUTH BACKDROP · 05V', on:'PLAYING · both verticals', off:'STOPPED · back to #palacioPrensa / #Fnac', reloj:'Sync clock', tick:'Tick', partida:'Match (every 10 min)', orden:'Last command', ninguna:'none', nota:'Same deterministic engine as verticals 01V and 05V and their twins: positions and score come from the shared Cloudflare clock (/api/clock, admira-clock-v1). Start: «Pong ▶» key on the Stream Deck or its twin. Stop: «Pong ■».', hora:'Madrid'}
+  };
+  let lang = 'es';
+  try { const q = new URLSearchParams(location.search).get('lang'); const g = localStorage.getItem('admira-marcador-pong-lang'); lang = (q==='en'||q==='es') ? q : (g==='en'?'en':'es'); } catch(_){}
+  const $ = id => document.getElementById(id);
+  function aplicarIdioma(){
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    $('titulo').textContent = t.titulo; $('lNorte').textContent = t.norte; $('lSur').textContent = t.sur;
+    $('lReloj').textContent = t.reloj; $('lTick').textContent = t.tick; $('lPartida').textContent = t.partida; $('lOrden').textContent = t.orden;
+    $('nota').textContent = t.nota;
+    $('es').setAttribute('aria-pressed', lang==='es'); $('en').setAttribute('aria-pressed', lang==='en');
+    try { localStorage.setItem('admira-marcador-pong-lang', lang); } catch(_){}
+  }
+  $('es').onclick = () => { lang='es'; aplicarIdioma(); };
+  $('en').onclick = () => { lang='en'; aplicarIdioma(); };
+  aplicarIdioma();
+
+  const clock = window.AdmiraPrecisionSync ? AdmiraPrecisionSync.createClock({
+    load: () => { try { return JSON.parse(localStorage.getItem('adtv_pong_clock') || 'null'); } catch(_) { return null; } },
+    save: v => { try { localStorage.setItem('adtv_pong_clock', JSON.stringify(v)); } catch(_) {} },
+  }) : null;
+  async function sync(){ if(!clock) return; try { await clock.synchronize(fetch.bind(window), 'https://admira.tv/api/clock'); } catch(_){} }
+  sync(); setInterval(sync, 30000);
+  const nowMs = () => (clock && clock.ready) ? clock.now() : Date.now();
+  const engine = P.createEngine();
+
+  // Estado de juego: última orden de fondos recibida por admiranext01-b (igual que los gemelos verticales).
+  let jugando = null, ultima = '';
+  async function sondear(){
+    try{
+      const r = await fetch('https://api.admira.store/locations/cmd?id=admiranext01-b&since=0&t=' + Date.now(), { cache:'no-store' });
+      if(!r.ok) return;
+      const d = await r.json();
+      const list = Array.isArray(d.commands) ? d.commands : (Array.isArray(d.cmds) ? d.cmds : []);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = P.parseCommand(list[i] && list[i].cmd, 'admiranext01-b');
+        if (p) { jugando = p.action === 'start'; ultima = String(list[i].cmd) + ' · ' + P.formatMadridMs(Number(list[i].ts) * (Number(list[i].ts) < 1e12 ? 1000 : 1)); break; }
+      }
+    }catch(_){}
+  }
+  sondear(); setInterval(sondear, 1500);
+
+  const cv = $('campo'), ctx = cv.getContext('2d');
+  const W = 1080, H = 960;
+  function dibujar(st){
+    ctx.fillStyle = '#020503'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle = '#7fe28d'; ctx.lineWidth = 6; ctx.strokeRect(3,3,W-6,H-6);
+    ctx.setLineDash([22,18]); ctx.beginPath(); ctx.moveTo(W/2, 10); ctx.lineTo(W/2, H-10); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#7fe28d';
+    ctx.font = 'bold 84px "Courier New", monospace'; ctx.textAlign = 'center';
+    ctx.fillText(String(st.scoreNorte), W/2 - 110, 100);
+    ctx.fillText(String(st.scoreSur), W/2 + 110, 100);
+    const pH = 148, pW = 18;
+    ctx.fillRect(34, st.pNorte, pW, pH);
+    ctx.fillRect(W - 34 - pW, st.pSur, pW, pH);
+    ctx.fillRect(st.bx, st.by, 22, 22);
+    if (jugando === false) { ctx.fillStyle = 'rgba(2,5,3,.62)'; ctx.fillRect(0,0,W,H); }
+  }
+  function bucle(){
+    const now = nowMs();
+    const st = engine.stateAt(now);
+    dibujar(st);
+    $('sNorte').textContent = st.scoreNorte; $('sSur').textContent = st.scoreSur;
+    $('tick').textContent = st.tick;
+    $('reloj').textContent = P.formatMadridMs(now) + (clock && clock.ready ? '' : ' (local)');
+    const ep = Math.floor(now / P.MATCH_MS) * P.MATCH_MS;
+    $('partida').textContent = P.formatMadridMs(ep).slice(0,8);
+    const t = T[lang], e = $('estado');
+    e.textContent = jugando === null ? '—' : (jugando ? t.on : t.off);
+    e.className = 'estado' + (jugando ? '' : ' off');
+    $('orden').textContent = ultima || t.ninguna;
+    requestAnimationFrame(bucle);
+  }
+  // expone el estado para comprobaciones
+  window.__marcador = { estado: () => { const st = engine.stateAt(nowMs()); return { scoreNorte: st.scoreNorte, scoreSur: st.scoreSur, tick: st.tick, jugando, claves: Object.keys(st) }; } };
+  requestAnimationFrame(bucle);
+})();
+</script>
+</body>
+</html>

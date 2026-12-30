@@ -38,9 +38,9 @@
   <canvas id="campo" width="1080" height="960" aria-label="Campo completo del Pong"></canvas>
   <section class="panel">
     <div class="score">
-      <div><div class="lbl" id="lNorte">FONDO NORTE · 01V</div><div class="n" id="sNorte">0</div></div>
+      <div><div class="lbl" id="lNorte">FONDO NORTE · 05V Fnac</div><div class="n" id="sNorte">0</div></div>
       <div class="sep">:</div>
-      <div><div class="lbl" id="lSur">FONDO SUR · 05V</div><div class="n" id="sSur">0</div></div>
+      <div><div class="lbl" id="lSur">FONDO SUR · 01V Palacio</div><div class="n" id="sSur">0</div></div>
     </div>
     <div class="estado" id="estado">—</div>
     <dl>
@@ -58,8 +58,8 @@
 (function(){
   const P = window.AdmiraPongFondos;
   const T = {
-    es:{titulo:'MARCADOR PONG · FONDO NORTE / FONDO SUR', norte:'FONDO NORTE · 01V', sur:'FONDO SUR · 05V', on:'EN JUEGO · las dos verticales', off:'PARADO · vuelve a #palacioPrensa / #Fnac', reloj:'Reloj sincro', tick:'Tick', partida:'Partida (cada 10 min)', orden:'Última orden', ninguna:'ninguna', nota:'Mismo motor determinista que las verticales 01V y 05V y sus gemelos: la posición y el marcador salen del reloj común de Cloudflare (/api/clock, admira-clock-v1). Arrancar: tecla «Pong ▶» del Stream Deck o de su gemelo. Parar: «Pong ■».', hora:'Madrid'},
-    en:{titulo:'PONG SCOREBOARD · NORTH / SOUTH BACKDROP', norte:'NORTH BACKDROP · 01V', sur:'SOUTH BACKDROP · 05V', on:'PLAYING · both verticals', off:'STOPPED · back to #palacioPrensa / #Fnac', reloj:'Sync clock', tick:'Tick', partida:'Match (every 10 min)', orden:'Last command', ninguna:'none', nota:'Same deterministic engine as verticals 01V and 05V and their twins: positions and score come from the shared Cloudflare clock (/api/clock, admira-clock-v1). Start: «Pong ▶» key on the Stream Deck or its twin. Stop: «Pong ■».', hora:'Madrid'}
+    es:{titulo:'MARCADOR PONG · FONDO NORTE / FONDO SUR', norte:'FONDO NORTE · 05V Fnac', sur:'FONDO SUR · 01V Palacio', on:'EN JUEGO · las dos verticales', off:'PARADO · vuelve a #palacioPrensa / #Fnac', reloj:'Reloj sincro', tick:'Tick', partida:'Partida (cada 10 min)', orden:'Última orden', ninguna:'ninguna', nota:'Mismo motor determinista que las verticales 01V y 05V y sus gemelos: la posición y el marcador salen del reloj común de Cloudflare (/api/clock, admira-clock-v1). Arrancar: tecla «Pong ▶» del Stream Deck o de su gemelo. Parar: «Pong ■».', hora:'Madrid'},
+    en:{titulo:'PONG SCOREBOARD · NORTH / SOUTH BACKDROP', norte:'NORTH BACKDROP · 05V Fnac', sur:'SOUTH BACKDROP · 01V Palacio', on:'PLAYING · both verticals', off:'STOPPED · back to #palacioPrensa / #Fnac', reloj:'Sync clock', tick:'Tick', partida:'Match (every 10 min)', orden:'Last command', ninguna:'none', nota:'Same deterministic engine as verticals 01V and 05V and their twins: positions and score come from the shared Cloudflare clock (/api/clock, admira-clock-v1). Start: «Pong ▶» key on the Stream Deck or its twin. Stop: «Pong ■».', hora:'Madrid'}
   };
   let lang = 'es';
   try { const q = new URLSearchParams(location.search).get('lang'); const g = localStorage.getItem('admira-marcador-pong-lang'); lang = (q==='en'||q==='es') ? q : (g==='en'?'en':'es'); } catch(_){}

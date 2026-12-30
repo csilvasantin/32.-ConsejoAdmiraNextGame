@@ -62,16 +62,16 @@ export const ACCIONES = Object.freeze({
   gemelo05: { etiqueta: 'Gemelo 05', corta: 'Gem 05', via: 'gemelo', global: true, clave: '05', ayuda: 'Abre el gemelo digital de AdmiraNeXT05.' },
   refrescar: { etiqueta: 'Actualizar estado', corta: '⟳ Estado', via: 'refrescar', global: true, ayuda: 'Vuelve a leer qué equipos están en línea.' },
   ninguno: { etiqueta: 'Quitar selección', corta: '✕ Equipo', via: 'ninguno', global: true, ayuda: 'Deja de apuntar a un equipo.' },
-  // Pong · Fondo Norte / Fondo Sur en Callao (Carlos, 30-dic-2026 11:42): Fnac (01V) y Palacio (05V). Va por Cloudflare
+  // Pong · Fondo Norte / Fondo Sur en Callao (Carlos, 30-dic-2026 11:42): Palacio (01V) y Fnac (05V). Desde 11:47 05V Fnac = Fondo Norte, 01V Palacio = Fondo Sur. Va por Cloudflare
   // (api.admira.store/locations/cmd), sin depender de AdmiraNeXT01.
   pongcallao: { etiqueta: 'Pong Callao · Fondo Norte/Sur (Fnac + Palacio)', corta: 'Pong Callao ▶', cortaEn: 'Pong Callao ▶', via: 'pong', global: true,
     ordenes: [['admiranext01-b', 'fondonorte'], ['admiranext05-b', 'fondosur']],
-    ayuda: 'Arranca el Pong 1984: Fnac (01V) es el Fondo Norte y Palacio (05V) el Fondo Sur. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.',
-    ayudaEn: 'Starts Pong 1984: Fnac (01V) is the North backdrop and Palacio (05V) the South backdrop. Sent from Cloudflare, even if AdmiraNeXT01 is off.' },
+    ayuda: 'Arranca el Pong 1984: Fnac (05V) es el Fondo Norte y Palacio (01V) el Fondo Sur. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.',
+    ayudaEn: 'Starts Pong 1984: Fnac (05V) is the North backdrop and Palacio (01V) the South backdrop. Sent from Cloudflare, even if AdmiraNeXT01 is off.' },
   pongparar: { etiqueta: 'Pong ■ Parar (Fnac + Palacio)', corta: 'Pong ■', cortaEn: 'Pong ■', via: 'pong', global: true,
     ordenes: [['admiranext01-b', 'fondos-off'], ['admiranext05-b', 'fondos-off']],
-    ayuda: 'Para el Pong: Fnac vuelve a #palacioPrensa y Palacio a #Fnac.',
-    ayudaEn: 'Stops Pong: Fnac returns to #palacioPrensa and Palacio to #Fnac.' },
+    ayuda: 'Para el Pong: Palacio (01V) vuelve a #palacioPrensa y Fnac (05V) a #Fnac.',
+    ayudaEn: 'Stops Pong: Palacio (01V) returns to #palacioPrensa and Fnac (05V) to #Fnac.' },
 });
 
 /** Acciones del relay que este mando NUNCA manda (los tests lo comprueban). */

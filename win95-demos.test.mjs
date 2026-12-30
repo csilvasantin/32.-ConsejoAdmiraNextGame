@@ -160,4 +160,4 @@ test("el simulacro de PlayerSegmentado es Santa Rosa 19 y enlaza a Xtore/Philips
   assert.match(page, /sin cámara/);
 });
 
- test('gemelos verticales: acceso a demo privada de dos vistas',()=>{const d=demoById('gemelos-verticales-directo');assert.equal(d.url,'https://admira.tv/demo/gemelos-verticales/');assert.match(d.label,/Vertical twins/);});
+ test('gemelos verticales: acceso a demo privada de dos vistas',()=>{const d=demoById('gemelos-verticales-directo');assert.equal(d.url,'https://admira.tv/demo/gemelos-verticales/');assert.match(d.label,/Vertical twins/);assert.equal(d.action,'demo-gemelos-verticales');assert.match(html,/d.action==='demo-gemelos-verticales'\)\{ window.open\(d.url,'_blank','noopener'\)/);});

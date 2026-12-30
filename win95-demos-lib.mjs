@@ -229,6 +229,7 @@ export const DEMOS = Object.freeze([
   }),
   Object.freeze({
     id: 'gemelos-verticales-directo',
+    action: 'demo-gemelos-verticales',
     label: 'Gemelos verticales · Vertical twins',
     url: 'https://admira.tv/demo/gemelos-verticales/',
     ico: 'demoAdmira',

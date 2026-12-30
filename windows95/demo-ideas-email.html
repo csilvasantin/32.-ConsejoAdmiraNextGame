@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Ideas desde email · Stock de admira.studio · Demo Win95</title>
+<style>
+  :root{
+    --bg:#09110c; --panel:#101c15; --panel2:#15251c; --borde:#264532;
+    --txt:#e8f5ec; --muted:#93b69f; --verde:#76b900; --verde-hi:#c8f979;
+    --acento:#38bdf8; --rojo:#f87171;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1380px;margin:0 auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+  .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:12px 16px}
+  .title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(118,185,0,.15);border:1px solid rgba(118,185,0,.45);color:var(--verde-hi)}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{appearance:none;background:var(--panel2);color:var(--txt);border:1px solid var(--borde);border-radius:8px;padding:7px 12px;font:600 12px/1.2 inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--verde);background:#1b3024}
+  .btn.pri{background:#4d7c0f;border-color:var(--verde);color:#fff}
+  .btn.pri:hover{background:#5f9614}
+  .btn.cerrar{background:#2d1518;border-color:#692b33;color:#fda4af}
+  .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:1080px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:640px){.flow{grid-template-columns:1fr}}
+  .step{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:.18s}
+  .step.active{border-color:var(--verde);box-shadow:0 0 0 1px rgba(118,185,0,.4),0 14px 36px rgba(0,0,0,.4)}
+  .step-num{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--verde-hi)}
+  .step h2{margin:0;font-size:15px}
+  .step p{margin:0;color:var(--muted);font-size:12.5px}
+  .mock-email{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(118,185,0,.35);background:#0c1710;padding:12px}
+  .blur-lines{filter:blur(4px);opacity:.45;display:flex;flex-direction:column;gap:7px;user-select:none}
+  .bl{height:10px;border-radius:6px;background:#7ca387}
+  .lock-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(7,14,10,.62);text-align:center;padding:10px}
+  .lock-overlay strong{color:var(--verde-hi);font-size:12px}
+  .lock-overlay span{font-size:11px;color:#cde4d4}
+  .bars{display:flex;flex-direction:column;gap:5px}
+  .bar-row{display:grid;grid-template-columns:68px 1fr 24px;align-items:center;gap:6px;font-size:11.5px}
+  .bar-track{height:8px;border-radius:99px;background:#1a2b20;overflow:hidden}
+  .bar-fill{height:100%;border-radius:99px;background:#4b7459}
+  .bar-row.winner .bar-fill{background:var(--verde)}
+  .bar-row.winner{color:var(--verde-hi);font-weight:700}
+  .detail{background:var(--panel);border:1px solid var(--borde);border-radius:12px;padding:16px;display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+  @media (max-width:900px){.detail{grid-template-columns:1fr}}
+  .card-box{background:rgba(255,255,255,.025);border:1px solid rgba(118,185,0,.22);border-radius:10px;padding:12px}
+  .card-box h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--verde-hi)}
+  .pw-demo{display:flex;gap:8px;margin-top:8px}
+  .pw-demo input{flex:1;background:#070e09;border:1px solid var(--borde);border-radius:8px;padding:8px 10px;color:#fff;font:inherit}
+  .msg{margin-top:6px;font-size:12px;min-height:18px;color:var(--verde-hi)}
+  .msg.err{color:var(--rojo)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="title">
+        💡 Ideas desde capturas de email
+        <span class="pill">Stock admira.studio · Categoría Ideas</span>
+        <span class="pill">Prueba real #3313 · Inspide</span>
+      </div>
+      <div class="sub">Telegram (@AdmiraXPBot) → Visión/OCR → Consejero más adecuado o con menor carga → Stock redactado + Pantalla completa con contraseña de Telegram</div>
+    </div>
+    <div class="controls">
+      <button type="button" class="btn" id="btnToggleMode">Simular «sin encaje temático → menor carga»</button>
+      <a class="btn pri" href="https://www.admira.studio/stock.html?type=idea&highlight=1798633790266-c352j4" target="_blank" rel="noopener">Abrir Idea #3313 en Stock ↗</a>
+      <a class="btn" href="/api/consejo/ideas-consejeros?pdf=3313" target="_blank" rel="noopener">📄 PDF del plan</a>
+      <button type="button" class="btn cerrar" id="btnCerrar">✕ Cerrar</button>
+    </div>
+  </header>
+
+  <section class="flow" aria-label="Flujo completo en cuatro pasos">
+    <article class="step active">
+      <div class="step-num">1 · Entrada Pixeria Telegram</div>
+      <h2>Captura de email detectada</h2>
+      <p>Carlos sube una captura de email al bot de Pixeria. Gemini Vision detecta remitente, empresa, asunto, fecha y cuerpo sin romper vídeos ni cápsulas.</p>
+      <div class="mock-email" aria-label="Vista previa redactada del email">
+        <div class="blur-lines">
+          <div class="bl" style="width:55%;background:#76b900"></div>
+          <div class="bl" style="width:88%"></div>
+          <div class="bl" style="width:94%"></div>
+          <div class="bl" style="width:76%"></div>
+          <div class="bl" style="width:62%"></div>
+        </div>
+        <div class="lock-overlay">
+          <strong>🔒 Captura privada guardada en R2</strong>
+          <span>Prefijo privado · nunca expuesta en index.json</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="step active">
+      <div class="step-num">2 · Consejero asignado</div>
+      <h2 id="assignTitle">Elon Musk · afinidad 92 %</h2>
+      <p id="assignDesc">Encaje directo con DOOH programático, medición masiva de audiencia exterior por cara y alianzas con JCDecaux / Clear Channel (3 encargos activos).</p>
+      <div class="bars" id="workloadBars"></div>
+    </article>
+
+    <article class="step active">
+      <div class="step-num">3 · Guardada en Stock › Ideas</div>
+      <h2>Tarjeta redactada (#3313)</h2>
+      <p>Aparece en la nueva categoría <strong>Ideas</strong> de <code>admira.studio/stock.html</code> junto a Vídeos y Cápsulas, con resumen de la idea y miniatura oculta.</p>
+      <div class="card-box">
+        <h3>Audiencia medida por cara DOOH (Inspide)</h3>
+        <div style="font-size:12px;color:#cde4d4">Cada soporte exterior de Admira con impactos, alcance y perfil auditados para agencias y anunciantes. Registrada también en <code>ideas-consejeros:v1</code> (día 2026-12-30).</div>
+      </div>
+    </article>
+
+    <article class="step active">
+      <div class="step-num">4 · Pantalla completa privada</div>
+      <h2>Contraseña de Telegram</h2>
+      <p>Ver la captura original en pantalla completa exige sesión de Google + contraseña de Telegram en servidor (<code>PANEL_KEY</code>), con sesión corta de 10 min y bloqueo tras 5 fallos.</p>
+      <div class="card-box">
+        <h3>Protección activa</h3>
+        <div style="font-size:12px;color:#cde4d4">• Anónimos → <code>401</code> · Fuera de sitemaps<br>• Sin contraseña → <code>403</code><br>• Cookie <code>HttpOnly; Secure; SameSite=Strict</code></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="detail">
+    <div class="card-box">
+      <h3>Primera prueba real · Idea #3313 (Inspide)</h3>
+      <p style="margin:0 0 8px;font-size:13px"><strong>Propuesta de Elon Musk:</strong> Integrar medición de audiencia exterior basada en datos agregados de dispositivos móviles (impactos, alcance y perfil por cara, entregas periódicas para agencias) en <code>admira.app</code> y <code>admira.studio</code>, con piloto en Callao (Palacio y FNAC) alineado con Clear Channel y JCDecaux.</p>
+      <p style="margin:0;font-size:12.5px;color:var(--muted)"><strong>Primer encargo propuesto (sin lanzar):</strong> Trinity (AdmiraNeXT01) · Esquema JSON de audiencia por cara + guion para la llamada de 15 minutos con el CEO de Inspide.</p>
+    </div>
+    <div class="card-box">
+      <h3>Simulador del cerrojo de pantalla completa</h3>
+      <p style="margin:0;font-size:12.5px;color:var(--muted)">En <code>admira.studio</code> el visor real verifica la contraseña de Telegram en <code>POST /api/ideas-email/unlock</code>. Aquí puedes probar el flujo visual del cerrojo:</p>
+      <form class="pw-demo" id="demoPwForm">
+        <input type="password" id="demoPwInput" placeholder="Prueba el diálogo de contraseña…" autocomplete="off">
+        <button type="submit" class="btn pri">Probar</button>
+      </form>
+      <div class="msg" id="demoPwMsg"></div>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+  const cargas = [
+    { id:'musk', nombre:'Elon', n:3 },
+    { id:'huang', nombre:'Jensen', n:2 },
+    { id:'murati', nombre:'Mira', n:0 },
+    { id:'ive', nombre:'Jony', n:0 },
+    { id:'disney', nombre:'Disney', n:0 },
+    { id:'lucas', nombre:'Lucas', n:1 },
+    { id:'lasseter', nombre:'Lasseter', n:1 },
+    { id:'wozniak', nombre:'Wozniak', n:8 },
+    { id:'jobs', nombre:'Jobs', n:17 },
+  ];
+  let fallbackMode = false;
+  const bars = document.getElementById('workloadBars');
+  const assignTitle = document.getElementById('assignTitle');
+  const assignDesc = document.getElementById('assignDesc');
+  const btnMode = document.getElementById('btnToggleMode');
+
+  function renderBars(){
+    const winnerId = fallbackMode ? 'murati' : 'musk';
+    bars.innerHTML = cargas.map(c => {
+      const pct = Math.min(100, Math.round((c.n / 18) * 100));
+      return '<div class="bar-row' + (c.id === winnerId ? ' winner' : '') + '">' +
+        '<span>' + c.nombre + '</span>' +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(4, pct) + '%"></div></div>' +
+        '<span>' + c.n + '</span></div>';
+    }).join('');
+    if (fallbackMode) {
+      assignTitle.textContent = 'Mira Murati · menor carga (0 encargos)';
+      assignDesc.textContent = 'Sin un especialista dominante (afinidad < 65 %), el asignador elige automáticamente al consejero con menos encargos abiertos.';
+      btnMode.textContent = 'Volver al caso real Inspide (Elon Musk)';
+    } else {
+      assignTitle.textContent = 'Elon Musk · afinidad 92 %';
+      assignDesc.textContent = 'Encaje directo con DOOH programático, medición masiva de audiencia exterior por cara y alianzas con JCDecaux / Clear Channel (3 encargos activos).';
+      btnMode.textContent = 'Simular «sin encaje temático → menor carga»';
+    }
+  }
+  renderBars();
+  btnMode.addEventListener('click', () => { fallbackMode = !fallbackMode; renderBars(); });
+
+  document.getElementById('demoPwForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = document.getElementById('demoPwInput').value.trim();
+    const msg = document.getElementById('demoPwMsg');
+    if (!v) { msg.className = 'msg err'; msg.textContent = 'Introduce una contraseña para probar el diálogo.'; return; }
+    msg.className = 'msg';
+    msg.textContent = '✓ En admira.studio › Stock › Ideas esta contraseña se verifica en servidor contra Telegram (PANEL_KEY) y abre el email en pantalla completa.';
+    document.getElementById('demoPwInput').value = '';
+  });
+
+  document.getElementById('btnCerrar').addEventListener('click', () => {
+    try { window.parent.postMessage({ tipo: 'demo-ideas-email-cerrar' }, location.origin); } catch {}
+  });
+})();
+</script>
+</body>
+</html>

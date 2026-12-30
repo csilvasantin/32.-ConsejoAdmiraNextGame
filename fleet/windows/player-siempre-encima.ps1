@@ -112,9 +112,13 @@ function Get-Players {
     if ($pn -eq 'Admira Signage' -and $cls -eq 'Chrome_WidgetWin_1') { $tipo = 'signage' }
     elseif ($pn -like 'AdmiraVertical*') { $tipo = 'vertical' }
     elseif ($pn -eq 'admira' -and $t -match '^(player|admira)$') { $tipo = 'clasico' }
-    elseif (($pn -eq 'chrome' -or $pn -eq 'msedge') -and $cls -eq 'Chrome_WidgetWin_1' -and $t -match '^Admira\.tv') {
+    elseif (($pn -eq 'chrome' -or $pn -eq 'msedge') -and $cls -eq 'Chrome_WidgetWin_1') {
       $cl = CmdLine $procId
-      if ($cl -match 'canal\.html' -or $cl -match 'signage' -or $cl -match 'vertical') { $tipo = 'chrome-canal' }
+      if ($env:COMPUTERNAME -eq 'ADMIRANEXT04' -and $pn -eq 'chrome' -and (($cl.Replace('"','') + ' ') -like '*--user-data-dir=C:\AdmiraNeXT\signage04-chrome *')) {
+        # Solo la ventana principal del perfil dedicado; no los menus o globos de Chrome.
+        $rr = [PE]::Rect($h)
+        if ([PE]::IsIconic($h) -or (($rr.Rt - $rr.L) -ge 400 -and ($rr.B - $rr.T) -ge 300)) { $tipo = 'chrome-canal' }
+      } elseif ($t -match '^Admira\.tv' -and ($cl -match 'canal\.html' -or $cl -match 'signage' -or $cl -match 'vertical')) { $tipo = 'chrome-canal' }
     }
     if ($tipo) { $res += [pscustomobject]@{ H = $h; Tipo = $tipo; Proc = $pn; Titulo = $t } }
   }
@@ -164,10 +168,47 @@ function Ajustar-Barra([bool]$auto) {
   } catch { L "barra: $($_.Exception.Message)" }
 }
 
+# --- AdmiraNeXT04: relanzar el player Chrome siempre en --kiosk (solo modo auto) ---
+$script:last04Check = [datetime]::MinValue
+$script:last04Launch = [datetime]::MinValue
+function Asegurar-Chrome04([bool]$auto) {
+  if (-not $auto -or $env:COMPUTERNAME -ne 'ADMIRANEXT04') { return }
+  $now = Get-Date
+  if (($now - $script:last04Check).TotalSeconds -lt 10) { return }
+  $script:last04Check = $now
+  if (($now - $script:last04Launch).TotalSeconds -lt 30) { return }
+  try {
+    $st = Get-Content 'C:\AdmiraNeXT\vigilante-state.json' -Raw -EA Stop | ConvertFrom-Json -EA Stop
+    if ($st.paused -ne $false) { return }
+    if (Test-Path 'C:\AdmiraNeXT\modo-trabajo-local.flag') { return }
+    $dev = 'C:\ProgramData\AdmiraNeXT\salvapantallas-estado.txt'
+    if (Test-Path $dev) {
+      if ((Get-Content $dev -Raw).Trim() -eq 'dev') {
+        $armed = $null
+        try { $armed = Get-Content 'C:\ProgramData\AdmiraNeXT\previo\sesion-sala.json' -Raw | ConvertFrom-Json } catch {}
+        $devTime = [DateTimeOffset](Get-Item $dev).LastWriteTime
+        if (-not $armed -or -not $armed.armed -or $devTime.ToUnixTimeSeconds() -gt [double]$armed.at) { return }
+      }
+    }
+    $ch = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA Stop | Where-Object {
+      $_.CommandLine -and $_.CommandLine -notmatch '--type=' -and
+      (($_.CommandLine.Replace('"','') + ' ') -like '*--user-data-dir=C:\AdmiraNeXT\signage04-chrome *')
+    })
+    if ($ch.Count -gt 0) { return }
+    if (Get-Process 'Admira Signage' -EA 0 | Where-Object { $_.SessionId -eq $MySession -and $_.MainWindowHandle -ne 0 }) { return }
+    $launcher04 = 'C:\ProgramData\AdmiraNeXT\canal-04-kiosk.ps1'
+    if (-not (Test-Path -LiteralPath $launcher04)) { return }
+    $script:last04Launch = $now
+    Start-Process -FilePath 'C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$launcher04)
+    L 'AdmiraNeXT04: player ausente; relanzado Chrome --kiosk'
+  } catch { L "AdmiraNeXT04 relanzar: $($_.Exception.Message)" }
+}
+
 function Paso {
   $modo = Get-Modo
   $auto = ($modo -eq 'kiosko')
   $script:hayPlayerAuto = $false
+  if (-not $UnaVez) { Asegurar-Chrome04 $auto }
   $players = @(Get-Players)
   $hs = @($players | ForEach-Object { $_.H })
   $estado = @(); $todos = $true; $alguno = $false

@@ -61,8 +61,10 @@
     poner('fecha', d.titulo || 'Ideas del día');
   }
 
+  var PIEZA_UNA = Number(new URLSearchParams(location.search).get('pieza')) || 0;
+  var datosUna = null;
   function obtener() {
-    return fetch('/api/consejo/ideas-consejeros?demo=dia', { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
+    return fetch(PIEZA_UNA ? '/api/consejo/ideas-consejeros?demo=pieza&pieza=' + PIEZA_UNA : '/api/consejo/ideas-consejeros?demo=dia', { credentials: 'same-origin', cache: 'no-store', headers: { accept: 'application/json' } })
       .then(function (r) {
         if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
         return r.json();
@@ -81,6 +83,7 @@
     modo = 'cargando'; controles();
     return obtener().then(function (d) {
       cabecera(d);
+      if (PIEZA_UNA) { datosUna = d; setTimeout(pintarAccionesUna, 0); }
       lista = d.consejeros;
       idx = 0;
       if (!lista.length) { sinIdeas(); return; }
@@ -437,6 +440,7 @@
       aplicarNuevo(nuevoDia);
       return;
     }
+    if (PIEZA_UNA) { modo = 'pausado'; poner('estado', 'Fin de la explicación'); controles(); return; }
     if (idx + 1 < lista.length) mostrar(idx + 1);
     else terminar();
   }
@@ -621,5 +625,47 @@
     estado: function () { return { modo: modo, indice: idx, total: lista.length, dia: dia, consejero: lista[idx] ? lista[idx].id : null, consejoGrande: $('consejoMac').classList.contains('grande'), sala: salaVisible, shortGrande: !$('shortGrande').hidden }; }
   };
   encajar();
+
+  // Modo una sola idea (Carlos, 30-dic-2026 12:28): explicación de un consejero con Ejecutar, Descartar, PDF y Cerrar.
+  function ideaUna() { return lista[idx] || lista[0] || null; }
+  function pintarAccionesUna() {
+    if (!PIEZA_UNA) return;
+    $('accionesIdea').hidden = false;
+    ['anterior', 'siguiente', 'parar'].forEach(function (id) { $(id).hidden = true; });
+    var c = ideaUna();
+    var pdf = c && c.idea && c.idea.pdf;
+    var a = $('ideaPdf');
+    if (pdf) { a.hidden = false; a.href = pdf; } else if (c && c.idea) { a.hidden = false; a.href = '/api/consejo/ideas-consejeros?pdf=' + c.idea.pieza; } else a.hidden = true;
+    var desc = datosUna && datosUna.descartada;
+    var dev = datosUna && datosUna.desarrollo && datosUna.desarrollo.encargo;
+    var demo = datosUna && datosUna.demo;
+    var sup = datosUna && datosUna.superusuario;
+    $('ideaDescartar').disabled = !sup || !!desc || !!dev || !!demo;
+    $('ideaDescartar').title = !sup ? 'Solo Carlos (superusuario) puede descartar una idea' : desc ? 'Esta idea ya está descartada' : (dev || demo) ? 'No se puede descartar una idea en desarrollo o con demo' : 'Descartar la idea y generar otra del mismo consejero';
+    if (desc) poner('estado', 'Idea descartada' + (desc.sustituta ? ' · sustituida por #' + desc.sustituta : ' · generando otra…'));
+  }
+  function cargarUna() {
+    return fetch('/api/consejo/ideas-consejeros?demo=pieza&pieza=' + PIEZA_UNA, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json(); }).then(function (d) { datosUna = d; pintarAccionesUna(); }).catch(function () {});
+  }
+  if (PIEZA_UNA) {
+    $('ideaEjecutar').addEventListener('click', function () {
+      var c = ideaUna(); if (!c || !window.IdeaImplementar) return;
+      var reanudar = modo === 'reproduciendo'; if (reanudar) pausar();
+      window.IdeaImplementar.preguntar({ pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' }, { alCerrar: function () { if (reanudar && modo === 'pausado') pausar(); cargarUna(); } });
+    });
+    $('ideaDescartar').addEventListener('click', function () {
+      var c = ideaUna(); if (!c || !window.IdeaImplementar || !window.IdeaImplementar.descartar) return;
+      var reanudar = modo === 'reproduciendo'; if (reanudar) pausar();
+      window.IdeaImplementar.descartar({ pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' }, { alCerrar: function () { cargarUna(); try { if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-descartada-cambio' }, location.origin); } catch (e) {} } });
+    });
+    $('ideaCerrar').addEventListener('click', function () {
+      parar();
+      if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-explicacion-cerrar' }, location.origin);
+    });
+    setTimeout(cargarUna, 300);
+  }
+
+  if (PIEZA_UNA) { document.body.classList.add('una-idea'); $('cerrar').hidden = true; }
   cargarInicial();
 })();

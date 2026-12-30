@@ -56,7 +56,7 @@ test('Demo Consejo: privada, noindex, fuera del sitemap y solo lectura', async (
   assert.match(html, /<meta name="robots" content="noindex,nofollow,noarchive">/);
   assert.match(leer('./_headers'), /\/windows95\/demo-consejo\.html\s+Cache-Control: private, no-store\s+X-Robots-Tag: noindex/);
   assert.doesNotMatch(js + html, /method\s*:|desarrollar|crearEncargo/i);
-  assert.equal((js.match(/fetch\(/g) || []).length, 1);
+  assert.equal((js.match(/fetch\(/g) || []).length, 2); // demo del día + modo una idea, ambos GET de solo lectura
   assert.match(js, /AdmiraVoces/);
   assert.match(js, /ADMIRA_LABIOS\.attach/);
   for (const id of ['anterior', 'pausa', 'siguiente', 'parar', 'video']) assert.ok(html.includes('id="' + id + '"'), id);

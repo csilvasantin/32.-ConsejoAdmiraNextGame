@@ -82,6 +82,23 @@
     h.appendChild(box);
     for (var t of ['click', 'dblclick', 'pointerdown', 'mousedown']) box.addEventListener(t, function (e) { e.stopPropagation(); });
     box.addEventListener('click', alPulsar);
+    // Clic simple sobre la tarjeta (Carlos, 30-dic-2026 12:28): explicación del consejero.
+    var clicIdea = null;
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('button, a, input, select')) return;
+      if (!e.target.closest('.ic-card') || !estado.datos) return;
+      var c = (estado.datos.consejeros || []).filter(function (x) { return x.id === estado.sel; })[0];
+      if (!c || !c.idea) return;
+      var pieza = c.idea.pieza;
+      if (clicIdea) clearTimeout(clicIdea);
+      clicIdea = setTimeout(function () {
+        clicIdea = null;
+        var abrir = function () { if (window.IdeaImplementar) window.IdeaImplementar.explicacion(pieza); };
+        if (window.IdeaImplementar) abrir();
+        else { var sc = doc.createElement('script'); sc.src = '/assets/idea-implementar.js'; sc.onload = abrir; doc.head.appendChild(sc); }
+      }, 280);
+    });
+    box.addEventListener('dblclick', function () { if (clicIdea) { clearTimeout(clicIdea); clicIdea = null; } }, true);
     // Doble clic sobre la tarjeta de la idea (Carlos, 30-dic-2026 11:59): ¿implementamos la idea?
     box.addEventListener('dblclick', function (e) {
       if (e.target.closest('button, a, input, select')) return;

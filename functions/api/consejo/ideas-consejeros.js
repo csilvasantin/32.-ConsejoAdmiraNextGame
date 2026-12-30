@@ -17,6 +17,7 @@ import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import {
   KV_IDEAS, KV_DESARROLLO, SEMILLA, consejeroPorNombre, validarIdea, normalizarDocIdeas, registrarIdea,
   ultimasPorConsejero, normalizarDesarrollo, estadoTarjeta, textoDesarrollar,
+  sinDescartadas, ideaPorPieza, demoDeIdea, KV_REGENERAR, WEBHOOK_REGENERAR, todasLasIdeas,
 } from "../../../ideas-consejeros-lib.mjs";
 
 const kvDe = (env) => (env && (env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV)) || null;
@@ -91,9 +92,29 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     return new Response(bin, { status: 200, headers: { 'content-type': 'application/pdf', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow, noarchive', 'content-disposition': 'inline; filename="ideaia-' + n + '.pdf"' } });
   }
+  // Explicación de una idea concreta (Carlos, 30-dic-2026 12:28): demo Consejo en modo una sola idea.
+  if (url.searchParams.get('demo') === 'pieza') {
+    const n = Number(url.searchParams.get('pieza'));
+    const c = Number.isInteger(n) && n > 0 ? ideaPorPieza(ideas, n) : null;
+    if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
+    const dev = desarrollo.porPieza[String(n)];
+    const desc = (desarrollo.descartes || {})[String(n)] || null;
+    const superusuario = await esSuperusuario(request, env, f, s);
+    return resp({ ok: true, superusuario, dia: c.idea.dia, titulo: 'Idea #' + n + ' · ' + c.persona, total: 1, consejeros: [c],
+      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
+      demo: demoDeIdea([...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === n).pop() || {}),
+      descartada: desc ? { cuando: desc.cuando || '', motivo: desc.motivo || '', sustituta: desc.sustituta || 0 } : null });
+  }
   // Demo Consejo: solo lectura y solo el turno de la última noche.
   if (url.searchParams.get('demo') === 'dia') {
-    const hoy = ideasDelDia(ultimasPorConsejero(ideas), Date.now());
+    // Una idea descartada sale de la demo; su sustituta (sustituye=<pieza>, mismo día) ocupa su sitio.
+    const descartadas = new Set(Object.keys(desarrollo.descartes || {}).map(Number));
+    const listaDia = ultimasPorConsejero(ideas).map((c) => {
+      if (!c.idea || !descartadas.has(Number(c.idea.pieza))) return c;
+      const sust = todasLasIdeas(ideas).filter((i) => Number(i.sustituye) === Number(c.idea.pieza) && !descartadas.has(Number(i.pieza))).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
+      return sust ? ideaPorPieza(ideas, sust.pieza) : { ...c, idea: null };
+    }).filter((c) => c && c.idea);
+    const hoy = ideasDelDia(listaDia, Date.now());
     const consejeros = hoy.consejeros.map((c) => {
       const { primerEncargo, ...idea } = c.idea;
       return { id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa, idea };
@@ -154,7 +175,19 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       if (!pdfB64.startsWith('JVBERi0')) return resp({ ok: false, error: 'el adjunto no es un PDF' }, 400);
       v.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + v.idea.pieza;
     }
+    const sust = Number(body.sustituye || (body.idea && body.idea.sustituye) || 0);
+    if (sust) {
+      const d0 = (desarrollo.descartes || {})[String(sust)];
+      if (!d0) return resp({ ok: false, error: 'sustituye: esa idea no está descartada' }, 409);
+      if (d0.consejero && d0.consejero !== v.idea.consejero) return resp({ ok: false, error: 'sustituye: la idea nueva debe ser del mismo consejero' }, 409);
+      if (d0.dia && d0.dia !== v.idea.dia) return resp({ ok: false, error: 'sustituye: la idea nueva debe ser del mismo día' }, 409);
+      v.idea.sustituye = sust;
+    }
     const nuevo = registrarIdea(ideas, v.idea);
+    if (sust) {
+      desarrollo.descartes[String(sust)] = { ...desarrollo.descartes[String(sust)], sustituta: v.idea.pieza, sustituidaCuando: new Date().toISOString() };
+      if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+    }
     if (store) {
       if (pdfB64) await store.put(PDF_KV(v.idea.pieza), pdfB64);
       await store.put(KV_IDEAS, JSON.stringify(nuevo));
@@ -206,5 +239,42 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     return resp({ ok: true, pieza, desarrollo: { encargo: r.id, etiqueta: r.etiqueta, estado: 'encargado', agente: destino.nombre, equipo: destino.equipo } });
   }
 
-  return resp({ ok: false, error: 'op: desarrollar | registrar' }, 400);
+  if (op === 'descartar') {
+    if (body.confirmar !== true) return resp({ ok: false, error: 'falta la confirmación' }, 400);
+    const pieza = Number(body.pieza);
+    const c = Number.isInteger(pieza) && pieza > 0 ? ideaPorPieza(ideas, pieza) : null;
+    if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
+    if (!desarrollo.descartes) desarrollo.descartes = {};
+    const ya = desarrollo.descartes[String(pieza)];
+    if (ya) return resp({ ok: true, duplicado: true, pieza, descarte: ya });
+    const dev = desarrollo.porPieza[String(pieza)];
+    const ideaRaw = [...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === pieza).pop() || {};
+    if ((dev && dev.encargo) || demoDeIdea(ideaRaw)) return resp({ ok: false, error: 'no se puede descartar una idea que ya está en desarrollo o tiene demo' }, 409);
+    const motivo = String(body.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const reg = { cuando: new Date().toISOString(), motivo, consejero: c.persona, dia: c.idea.dia, titulo: c.idea.titulo, sustituta: 0, aviso: 'pendiente' };
+    desarrollo.descartes[String(pieza)] = reg;
+    if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+    const evento = { evento: 'idea-descartada', pieza, consejero: c.persona, dia: c.idea.dia, titulo: c.idea.titulo, motivo };
+    const secreto = String((env && env.ROUTINE_WEBHOOK_REGENERAR) || '').trim();
+    let aviso = 'pendiente';
+    if (secreto) {
+      try {
+        const r = await f(WEBHOOK_REGENERAR, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + secreto }, body: JSON.stringify(evento), signal: AbortSignal.timeout(10000) });
+        aviso = r.ok ? 'enviado' : 'pendiente';
+      } catch (_) { aviso = 'pendiente'; }
+    }
+    if (aviso !== 'enviado') {
+      let cola = [];
+      try { cola = JSON.parse((store ? await store.get(KV_REGENERAR) : memoria.regenerar) || '[]'); } catch (_) { cola = []; }
+      if (!Array.isArray(cola)) cola = [];
+      if (!cola.some((x) => Number(x.pieza) === pieza)) cola.push({ ...evento, cuando: reg.cuando });
+      if (store) await store.put(KV_REGENERAR, JSON.stringify(cola)); else memoria.regenerar = JSON.stringify(cola);
+    }
+    reg.aviso = aviso;
+    desarrollo.descartes[String(pieza)] = reg;
+    if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
+    return resp({ ok: true, pieza, descarte: reg });
+  }
+
+  return resp({ ok: false, error: 'op: desarrollar | registrar | descartar' }, 400);
 }

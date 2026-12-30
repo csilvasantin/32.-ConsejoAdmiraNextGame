@@ -182,6 +182,7 @@ export function validarIdea(raw) {
   if (equipo === 'admiranext03') return { ok: false, error: 'nunca AdmiraNeXT03' };
   const stockId = /^[A-Za-z0-9_-]{4,60}$/.test(String(raw.stockId || '')) ? String(raw.stockId) : '';
   const o = raw.original && typeof raw.original === 'object' ? raw.original : {};
+  const sustituye = Number(raw.sustituye) > 0 ? Number(raw.sustituye) : 0;
   const original = { titulo: limpio(o.titulo, 200), canal: limpio(o.canal, 80), texto: limpio(o.texto, 900), url: /^https:\/\//.test(String(o.url || '')) ? limpio(o.url, 200) : '' };
   if (!original.texto) return { ok: false, error: 'falta la idea original (lo que muestra el Short)' };
   const adaptacion = limpio(raw.adaptacion, 900);
@@ -190,6 +191,7 @@ export function validarIdea(raw) {
   if (!pdfRuta.startsWith(PDF_BASE) || !/\.pdf$/i.test(pdfRuta) || pdfRuta.includes('..')) pdfRuta = '';
   return { ok: true, idea: {
     pieza, dia: dia || diaPorHora(hora), consejero: c.persona, hora, stockId, titulo, lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
+    ...(sustituye ? { sustituye } : {}),
     primerEncargo: { agente, equipo, entrega: plano(pe.entrega) === 'desktop' ? 'desktop' : 'cli', de: c.persona,
       pata: limpio(pe.pata, 80), desde: limpio(pe.desde, 30), hasta: limpio(pe.hasta, 30),
       texto: limpio(pe.texto, 3000), hechoCuando: limpio(pe.hechoCuando, 800) },
@@ -249,7 +251,8 @@ export function normalizarDesarrollo(raw) {
   let d = raw;
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { d = null; } }
   const porPieza = d && d.porPieza && typeof d.porPieza === 'object' ? d.porPieza : {};
-  return { v: 1, porPieza };
+  const descartes = d && d.descartes && typeof d.descartes === 'object' ? d.descartes : {};
+  return { v: 1, porPieza, descartes };
 }
 
 /** Estado visible en la tarjeta a partir del estado real del encargo. */
@@ -316,21 +319,68 @@ export function demoDeIdea(i) {
 /** Las ideas de un día (campo dia), con su estado de desarrollo y su demo, para el Calendario. */
 export function ideasDelDiaCalendario(ideas, desarrollo, fecha, ahora = Date.now()) {
   const vistas = new Set(), out = [];
-  for (const i of ideas || []) {
-    if (String((i && i.dia) || '') !== fecha) continue;
+  const descartes = (desarrollo && desarrollo.descartes) || {};
+  const todas = ideas || [];
+  const fila = (i, piezaMostrada) => {
     const pieza = Number(i.pieza);
-    if (!pieza || vistas.has(pieza)) continue;
-    vistas.add(pieza);
     const dev = desarrollo && desarrollo.porPieza ? desarrollo.porPieza[String(pieza)] : null;
     const demo = demoDeIdea(i);
     const c = consejeroPorNombre(i.consejero) || {};
-    out.push({
+    return {
       pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '',
       titulo: i.titulo || '',
       desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
       demo,
       estado: demo ? 'demo' : (dev && dev.encargo ? 'en desarrollo' : 'sin desarrollar'),
-    });
+      sustituye: Number(i.sustituye) || 0,
+    };
+  };
+  for (const i of todas) {
+    if (String((i && i.dia) || '') !== fecha) continue;
+    const pieza = Number(i.pieza);
+    if (!pieza || vistas.has(pieza)) continue;
+    if (Number(i.sustituye)) continue; // la sustituta se coloca en el sitio de la descartada
+    vistas.add(pieza);
+    const desc = descartes[String(pieza)];
+    if (desc) {
+      const sust = todas.filter((x) => Number(x.sustituye) === pieza && !descartes[String(x.pieza)]).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
+      if (sust) { vistas.add(Number(sust.pieza)); out.push({ ...fila(sust), orden: pieza }); continue; }
+      const c = consejeroPorNombre(i.consejero) || {};
+      out.push({ pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '', titulo: i.titulo || '', desarrollo: null, demo: '', estado: 'descartada', orden: pieza });
+      continue;
+    }
+    out.push({ ...fila(i), orden: pieza });
   }
-  return out.sort((a, b) => a.pieza - b.pieza);
+  return out.sort((a, b) => a.orden - b.orden);
+}
+
+export const KV_REGENERAR = 'ideas-consejeros:regenerar:pendientes';
+export const WEBHOOK_REGENERAR = 'https://api2.cursor.sh/automations/webhook/fb585487-f411-5e0d-ac96-e0e8114007fa';
+
+/** Piezas descartadas (sin sustituta todavía o con ella). */
+export function piezasDescartadas(desarrollo) {
+  return new Set(Object.keys((desarrollo && desarrollo.descartes) || {}).map(Number));
+}
+
+/** Quita las ideas descartadas de una lista de ideas. */
+export function sinDescartadas(ideas, desarrollo) {
+  const d = piezasDescartadas(desarrollo);
+  return (ideas || []).filter((i) => !d.has(Number(i && i.pieza)));
+}
+
+/** Una idea concreta (semilla + KV) con la misma forma que ultimasPorConsejero. */
+export function ideaPorPieza(docKv, pieza) {
+  const todas = [...SEMILLA, ...((docKv && docKv.ideas) || [])].filter((i) => Number(i.pieza) === Number(pieza));
+  if (!todas.length) return null;
+  const i = todas.sort((a, b) => marca(a.hora) - marca(b.hora))[todas.length - 1];
+  const c = consejeroPorNombre(i.consejero);
+  if (!c) return null;
+  return {
+    id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa,
+    idea: {
+      pieza: Number(i.pieza), dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora), titulo: i.titulo, lema: i.lema || '', resumen: i.resumen, hora: i.hora,
+      audio: textoAudio(c, i), pdf: i.pdf || '', stock: i.stockId ? STOCK_BASE + i.stockId : '', video: videoStock(i.stockId),
+      original: originalDe(i), adaptacion: adaptacionDe(i), sustituye: Number(i.sustituye) || 0,
+    },
+  };
 }

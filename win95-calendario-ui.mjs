@@ -132,7 +132,7 @@ export const CSS = [
   "#calw .cal-ideas-t td:nth-child(3){white-space:normal;max-width:120px}",
   "#calw .cal-idea-av{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#000080;color:#fff;font-size:8px;font-weight:700;vertical-align:middle}",
   "#calw .cal-idea-est.e-dev{color:#804000}",
-  "#calw .cal-idea-est.e-demo{color:#006000;font-weight:700}",
+  "#calw .cal-idea-fila.descartada{opacity:.7}","#calw .cal-idea-est.e-desc{color:#800000;font-style:italic}","#calw .cal-idea-est.e-demo{color:#006000;font-weight:700}",
   "#calw .cal-ideas-t button{font-size:10px;padding:0 4px}",
   "#calw .t-idea{background:#d8ccff;border:1px solid #6a4fd0}",
   "#calw .cal-punto{display:inline-block;width:8px;height:8px;border:1px solid #000;margin-right:4px;vertical-align:middle}",
@@ -671,14 +671,14 @@ export function ideasDiaHtml(d, orden = null, plegado = false) {
   h += '<div class="cal-ideas-orden"><span>Orden:</span>' + sb("pieza", "#") + sb("consejero", "Consejero") + sb("titulo", "Idea") + sb("estado", "Estado") + "</div>";
   h += '<div class="cal-ideas-lista">';
   for (const i of ideas) {
-    const estado = i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? "en desarrollo" : "sin desarrollar";
+    const estado = i.estado === "descartada" ? "descartada · generando otra…" : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? "en desarrollo" : "sin desarrollar";
     const det = i.desarrollo ? " · encargo " + esc(i.desarrollo.etiqueta || "") + (i.desarrollo.agente ? " · " + esc(i.desarrollo.agente) : "") + (i.desarrollo.estado ? " · " + esc(i.desarrollo.estado) : "") : "";
-    const accion = i.demo
+    const accion = i.estado === "descartada" ? "" : i.demo
       ? '<button type="button" class="cal-idea-ver" data-cal-idea-demo="' + esc(i.demo) + '" data-idea-pieza="' + Number(i.pieza) + '" title="Abrir la demo de esta idea en Win95">Ver demo</button>'
       : '<button type="button" class="cal-idea-ejec" data-cal-idea-ejecutar="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.desarrollo ? "Ver el estado del desarrollo" : "¿Implementamos esta idea?") + '">' + (i.desarrollo ? "Estado" : "Ejecutar") + "</button>";
-    h += '<div class="cal-idea-fila" data-idea-pieza="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="Doble clic: ¿implementamos esta idea?">' +
+    h += '<div class="cal-idea-fila' + (i.estado === "descartada" ? " descartada" : "") + '" data-idea-pieza="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.estado === "descartada" ? "Idea descartada: se está generando otra del mismo consejero" : "Clic: explicación del consejero · doble clic: ¿implementamos esta idea?") + '">' +
       '<div class="cal-idea-l1"><b>#' + Number(i.pieza) + '</b> <span class="cal-idea-av" title="' + esc(i.consejero || "") + '">' + esc(INICIALES(i.consejero)) + "</span> <span>" + esc(i.corto || i.consejero || "") + "</span>" +
-      '<span class="cal-idea-est e-' + (i.estado === "demo" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(estado) + det + '">' + esc(estado) + "</span></div>" +
+      '<span class="cal-idea-est e-' + (i.estado === "descartada" ? "desc" : i.estado === "demo" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(estado) + det + '">' + esc(estado) + "</span></div>" +
       '<div class="cal-idea-l2"><span class="cal-idea-tit" title="' + esc(i.titulo || "") + '">' + esc(i.titulo || "") + "</span>" + accion + "</div></div>";
   }
   return h + "</div></details>";
@@ -1266,6 +1266,25 @@ export function crearCalendario(env) {
       if (window.IdeaImplementar) return fn();
       const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = fn; document.head.appendChild(sc);
     };
+    // Clic simple sobre una idea (Carlos, 30-dic-2026 12:28): explicación del consejero. Doble clic sigue siendo «¿Implementamos?».
+    let clicIdea = null;
+    w.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest("button, a, input, select, summary")) return;
+      const fila = e.target.closest && e.target.closest("[data-idea-pieza]");
+      if (!fila || fila.classList.contains("descartada")) return;
+      const pieza = Number(fila.getAttribute("data-idea-pieza"));
+      if (!pieza) return;
+      if (clicIdea) clearTimeout(clicIdea);
+      clicIdea = setTimeout(() => {
+        clicIdea = null;
+        const abrir = () => window.IdeaImplementar && window.IdeaImplementar.explicacion(pieza);
+        if (window.IdeaImplementar) abrir();
+        else { const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = abrir; document.head.appendChild(sc); }
+      }, 280);
+    });
+    w.addEventListener("dblclick", () => { if (clicIdea) { clearTimeout(clicIdea); clicIdea = null; } }, true);
+    window.addEventListener("idea-explicacion-cerrada", () => { try { if (st.sel) verDia(st.sel); } catch (_) {} });
+    window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data && e.data.tipo === "idea-descartada-cambio") { try { if (st.sel) verDia(st.sel); } catch (_) {} } });
     w.addEventListener("click", (e) => {
       const th = e.target.closest && e.target.closest("[data-cal-ideas-orden]");
       if (th) {

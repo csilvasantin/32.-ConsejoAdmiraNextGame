@@ -88,59 +88,77 @@ async function api(env, f, metodo, datos) {
   }
 }
 
-export function tokensConsejeros(env) {
-  let mapa = {};
-  try { mapa = JSON.parse(String((env && env.ICQGRAM_TELEGRAM_CONSEJEROS_TOKENS) || "{}")); } catch { return {}; }
-  if (!mapa || typeof mapa !== "object" || Array.isArray(mapa)) return {};
-  const out = {};
-  const principal = String((env && env.ICQGRAM_TELEGRAM_BOT_TOKEN) || "").trim().split(":")[0];
-  const vistos = new Set([principal]);
-  for (const c of CONSEJEROS_SALA) {
-    const t = typeof mapa[c.persona] === "string" ? mapa[c.persona].trim() : "";
-    if (!/^[0-9]+:[A-Za-z0-9_-]{20,}$/.test(t)) continue;
-    const id = t.split(":")[0];
-    if (vistos.has(id)) continue;
-    vistos.add(id);
-    out[c.persona] = t;
-  }
-  return out;
-}
-
-function datosDestino(o) {
+function datosDestino(o, citar = false) {
   const data = { chat_id: o.privado ? o.user_id : o.chat_id };
   if (!o.privado && o.thread_id) data.message_thread_id = o.thread_id;
-  if (!o.privado && o.message_id && !o.sinCita) data.reply_parameters = { message_id: o.message_id, allow_sending_without_reply: true };
+  if ((citar || !o.privado) && o.message_id && !o.sinCita) data.reply_parameters = { message_id: o.message_id, allow_sending_without_reply: true };
   return data;
 }
 
-async function fotoRetrato(env, f, o, c, texto) {
+function cortar(texto, limite) {
+  if (texto.length <= limite) return [texto, ""];
+  let n = limite;
+  const espacio = Math.max(texto.lastIndexOf("\n", n), texto.lastIndexOf(" ", n));
+  if (espacio > limite / 2) n = espacio;
+  const c = texto.charCodeAt(n - 1);
+  if (c >= 0xd800 && c <= 0xdbff) n--;
+  return [texto.slice(0, n).trimEnd(), texto.slice(n).trimStart()];
+}
+
+async function fotoRetrato(env, f, o, c, nombre, texto) {
   try {
     const b64 = RETRATOS_TELEGRAM[c.persona];
-    if (!b64 || texto.length > 1024) return null;
-    const form = new FormData();
-    for (const [k, v] of Object.entries(datosDestino(o))) form.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
-    form.append("caption", texto);
-    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-    form.append("photo", new Blob([bytes], { type: "image/jpeg" }), c.persona + ".jpg");
-    const r = await f("https://api.telegram.org/bot" + String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim() + "/sendPhoto", {
-      method: "POST", body: form, signal: AbortSignal.timeout(10000), redirect: "manual",
-    });
-    const d = await r.json().catch(() => null);
-    if (r.ok && d && d.ok) return { ok: true, result: d.result };
-    return { ok: false, code: (d && d.error_code) || r.status };
+    if (!b64) return null;
+    const token = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim();
+    const clave = P + "retrato:" + token.split(":")[0] + ":" + c.persona + ":v1";
+    let cache = null;
+    try { cache = await leer(env, clave, null); } catch { cache = null; }
+    const caption = nombre + ": " + texto;
+    const entities = [{ type: "bold", offset: 0, length: nombre.length }];
+    const enviar = async (fileId) => {
+      const datos = { ...datosDestino(o, true), caption, caption_entities: entities };
+      let init;
+      if (fileId) {
+        init = { headers: { "content-type": "application/json" }, body: JSON.stringify({ ...datos, photo: fileId }) };
+      } else {
+        const form = new FormData();
+        for (const [k, v] of Object.entries(datos)) form.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+        const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+        form.append("photo", new Blob([bytes], { type: "image/jpeg" }), c.persona + ".jpg");
+        init = { body: form };
+      }
+      const r = await f("https://api.telegram.org/bot" + token + "/sendPhoto", {
+        method: "POST", ...init, signal: AbortSignal.timeout(10000), redirect: "manual",
+      });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d && d.ok) return { ok: true, result: d.result };
+      return { ok: false, code: (d && d.error_code) || r.status };
+    };
+    let out = await enviar(cache);
+    let subida = !cache;
+    if (!out.ok && cache && out.code === 400) {
+      out = await enviar(null);
+      subida = true;
+    }
+    if (out.ok && subida) {
+      const fotos = out.result && out.result.photo;
+      const fileId = Array.isArray(fotos) && fotos.length ? fotos[fotos.length - 1].file_id : null;
+      if (fileId) {
+        try { await guardar(env, clave, fileId); } catch { /* la foto ya se envió */ }
+      }
+    }
+    return out;
   } catch {
     return { ok: false, code: 0 };
   }
 }
 
-async function mensaje(env, f, o, texto) {
-  const data = { chat_id: o.privado ? o.user_id : o.chat_id, text: String(texto).slice(0, 4000), link_preview_options: { is_disabled: true } };
-  if (!o.privado && o.thread_id) data.message_thread_id = o.thread_id;
-  if (!o.privado && o.message_id && !o.sinCita) data.reply_parameters = { message_id: o.message_id, allow_sending_without_reply: true };
+async function mensaje(env, f, o, texto, citar = false) {
+  const data = { ...datosDestino(o, citar), text: String(texto).slice(0, 4000), link_preview_options: { is_disabled: true } };
   return api(env, f, "sendMessage", data);
 }
 
-// Zona Superprotegida: solo Carlos, el bot principal y los bots registrados de los consejeros.
+// Zona Superprotegida: un grupo del Consejo solo puede contener a Carlos y al bot.
 async function grupoSeguro(env, f, chat, user) {
   const bot = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").split(":")[0];
   const [n, u, b] = await Promise.all([
@@ -149,19 +167,7 @@ async function grupoSeguro(env, f, chat, user) {
     api(env, f, "getChatMember", { chat_id: chat, user_id: Number(bot) }),
   ]);
   const dentro = (x) => x.ok && x.result && ["creator", "administrator", "member"].includes(x.result.status);
-  if (!n.ok || !dentro(u) || !dentro(b)) return false;
-  const total = Number(n.result);
-  if (total === 2) return true;
-  const tokens = tokensConsejeros(env);
-  const personas = Object.keys(tokens);
-  if (!personas.length || total < 2 || total > 2 + personas.length) return false;
-  const guardado = await leer(env, P + "grupo:" + chat, null);
-  const permitidas = guardado && ["actuales", "leyendas"].includes(guardado.destino)
-    ? personas.filter((p) => bandoDePersona(p) === guardado.destino) : personas;
-  const miembros = await Promise.all(permitidas.map((p) => api(env, f, "getChatMember", {
-    chat_id: chat, user_id: Number(tokens[p].split(":")[0]),
-  })));
-  return total === 2 + miembros.filter(dentro).length;
+  return n.ok && Number(n.result) === 2 && dentro(u) && dentro(b);
 }
 
 function grupoPorTitulo(t) {
@@ -358,9 +364,7 @@ async function procesar(env, f, update) {
     } else if (m.reply_to_message && m.reply_to_message.message_id) {
       const reply = m.reply_to_message;
       const remitente = reply.from && reply.from.is_bot ? String(reply.from.id) : "";
-      const propio = remitente ? Object.entries(tokensConsejeros(env)).find(([, t]) => t.split(":")[0] === remitente) : null;
-      if (propio && consejeroDe(propio[0])) destino = propio[0];
-      else {
+      {
         const principal = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim().split(":")[0];
         if (!remitente || remitente === principal) {
           const citado = await leer(env, P + "cita:" + chat.id + ":" + reply.message_id);
@@ -430,7 +434,6 @@ async function recoger(env, f, responderImpl = null) {
   const quedan = [];
   let enviados = 0;
   const grupos = new Map();
-  const tokens = tokensConsejeros(env);
   let generadas = 0;
 
   for (const a of activos) {
@@ -549,38 +552,52 @@ async function recoger(env, f, responderImpl = null) {
         if (!grupos.get(g)) destino = { ...o, privado: true, sinCita: true };
       }
       const enGrupoPrivado = !o.privado && !!consejeroDe(tema.destino);
-      const cabecera = c.nombre + (enGrupoPrivado ? " (conversación con un solo consejero)" : "") + ":";
+      const nombre = c.nombre + (enGrupoPrivado ? " (conversación con un solo consejero)" : "");
       const contenido = String(r.texto || "") + (r.via === "cloudflare-respaldo" ? "\n\n(Respuesta automática de admira.live)" : "");
-      const propio = tokens[c.persona];
+      const parcialKey = P + "parcial:" + tema.id + ":" + r.persona;
       let out = null;
-      const principal = String(env.ICQGRAM_TELEGRAM_BOT_TOKEN || "").trim().split(":")[0];
-      let botUsado = principal;
-      if (propio && !caducado) {
-        const e = { ...env, ICQGRAM_TELEGRAM_BOT_TOKEN: propio };
-        out = await mensaje(e, f, destino, contenido + (enGrupoPrivado ? "\n\n(Conversación con un solo consejero)" : ""));
-        if (out.ok) botUsado = propio.split(":")[0];
-        else if (![400, 401, 403].includes(Number(out.code))) {
-          fallo = true;
-          continue;
-        } else out = null;
+      let resto = "";
+      const parcial = await leer(env, parcialKey, null);
+      if (parcial && parcial.id === r.id) {
+        out = { ok: true, result: { message_id: parcial.message_id } };
+        resto = parcial.resto;
+      } else {
+        const partes = RETRATOS_TELEGRAM[c.persona] ? cortar(contenido, 1024 - nombre.length - 2) : [contenido, ""];
+        resto = partes[1];
+        out = await fotoRetrato(env, f, destino, c, nombre, partes[0]);
+        if (!out || (!out.ok && out.code === 400)) {
+          resto = "";
+          out = await mensaje(env, f, destino, nombre + ": " + contenido, true);
+        }
+        if (out && out.ok && resto) {
+          await guardar(env, parcialKey, { id: r.id, message_id: out.result && out.result.message_id, resto }, TTL);
+        }
       }
-      if (!out) {
-        const textoRespuesta = cabecera + "\n" + contenido;
-        // Sin bot propio, el bot principal envía el retrato del consejero junto a su respuesta.
-        out = await fotoRetrato(env, f, destino, c, textoRespuesta);
-        if (!out || (!out.ok && out.code === 400)) out = await mensaje(env, f, destino, textoRespuesta);
+      if (!out || !out.ok) { fallo = true; continue; }
+      let falloResto = false;
+      while (resto) {
+        const partes = cortar(resto, 4000);
+        const siguiente = await mensaje(env, f, destino, partes[0], true);
+        if (!siguiente.ok) { falloResto = true; break; }
+        resto = partes[1];
+        if (siguiente.result && siguiente.result.message_id) {
+          const chat = destino.privado ? destino.user_id : destino.chat_id;
+          await guardar(env, P + "cita:" + chat + ":" + siguiente.result.message_id, { persona: r.persona }, TTL);
+        }
+        if (resto) await guardar(env, parcialKey, { id: r.id, message_id: out.result && out.result.message_id, resto }, TTL);
       }
-      if (!out.ok) { fallo = true; continue; }
+      if (falloResto) {
+        await guardar(env, parcialKey, { id: r.id, message_id: out.result && out.result.message_id, resto }, TTL);
+        fallo = true;
+        continue;
+      }
       enviado[r.persona] = { id: r.id, ts: Date.now() };
       enviados++;
       await guardar(env, estadoKey, enviado, TTL);
       if (out.result && out.result.message_id) {
         const chat = destino.privado ? destino.user_id : destino.chat_id;
         const claveCita = P + "cita:" + chat + ":" + out.result.message_id;
-        // En privado, cada bot numera sus mensajes por separado: se reconoce por el remitente.
-        if (botUsado === principal) {
-          await guardar(env, claveCita, { persona: r.persona, bot: botUsado }, TTL);
-        }
+        await guardar(env, claveCita, { persona: r.persona }, TTL);
       }
     }
     const actual = docs[a.sala].temas.find((t) => t.id === tema.id) || tema;

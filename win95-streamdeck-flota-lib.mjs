@@ -16,7 +16,7 @@
  *
  * Puro (sin DOM ni red): lo usan la ventana y los tests.
  */
-export const VERSION = '20261211-flota';
+export const VERSION = '20261230-pong';
 export const CLAVE_SPLIT = 'admira:streamdeck:split';
 export const CLAVE_EQUIPO = 'admira:streamdeck:equipo';
 export const COLS = 8;
@@ -62,6 +62,16 @@ export const ACCIONES = Object.freeze({
   gemelo05: { etiqueta: 'Gemelo 05', corta: 'Gem 05', via: 'gemelo', global: true, clave: '05', ayuda: 'Abre el gemelo digital de AdmiraNeXT05.' },
   refrescar: { etiqueta: 'Actualizar estado', corta: '⟳ Estado', via: 'refrescar', global: true, ayuda: 'Vuelve a leer qué equipos están en línea.' },
   ninguno: { etiqueta: 'Quitar selección', corta: '✕ Equipo', via: 'ninguno', global: true, ayuda: 'Deja de apuntar a un equipo.' },
+  // Pong · Fondo Norte / Fondo Sur en Callao (Carlos, 30-dic-2026 11:42): Fnac (01V) y Palacio (05V). Va por Cloudflare
+  // (api.admira.store/locations/cmd), sin depender de AdmiraNeXT01.
+  pongcallao: { etiqueta: 'Pong Callao · Fondo Norte/Sur (Fnac + Palacio)', corta: 'Pong Callao ▶', cortaEn: 'Pong Callao ▶', via: 'pong', global: true,
+    ordenes: [['admiranext01-b', 'fondonorte'], ['admiranext05-b', 'fondosur']],
+    ayuda: 'Arranca el Pong 1984: Fnac (01V) es el Fondo Norte y Palacio (05V) el Fondo Sur. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.',
+    ayudaEn: 'Starts Pong 1984: Fnac (01V) is the North backdrop and Palacio (05V) the South backdrop. Sent from Cloudflare, even if AdmiraNeXT01 is off.' },
+  pongparar: { etiqueta: 'Pong ■ Parar (Fnac + Palacio)', corta: 'Pong ■', cortaEn: 'Pong ■', via: 'pong', global: true,
+    ordenes: [['admiranext01-b', 'fondos-off'], ['admiranext05-b', 'fondos-off']],
+    ayuda: 'Para el Pong: Fnac vuelve a #palacioPrensa y Palacio a #Fnac.',
+    ayudaEn: 'Stops Pong: Fnac returns to #palacioPrensa and Palacio to #Fnac.' },
 });
 
 /** Acciones del relay que este mando NUNCA manda (los tests lo comprueban). */
@@ -76,6 +86,7 @@ export const TECLAS = Object.freeze((() => {
   ['refrescar', 'gemelo01', 'gemelo05'].forEach((a, i) => { t['1,' + (5 + i)] = { tipo: 'accion', id: a }; });
   ['ver', 'control', 'demo', 'chrome', 'despertar', 'aviso', 'info'].forEach((a, i) => { t['2,' + i] = { tipo: 'accion', id: a }; });
   ['playon', 'playoff', 'venton', 'ventoff', 'desarrollo', 'desarrollo5'].forEach((a, i) => { t['3,' + i] = { tipo: 'accion', id: a }; });
+  ['pongcallao', 'pongparar'].forEach((a, i) => { t['3,' + (6 + i)] = { tipo: 'accion', id: a }; });
   return Object.freeze(t);
 })());
 
@@ -139,6 +150,11 @@ export function equiposFlota(datos, censo = null) {
   });
 }
 
+/** Idioma del mando: el de admira.live (admira-idioma) o el del documento. */
+export function idiomaMando() {
+  try { const g = typeof localStorage !== 'undefined' ? localStorage.getItem('admira-idioma') : null; const l = g || (typeof document !== 'undefined' ? document.documentElement.lang : '') || 'es'; return String(l).slice(0, 2).toLowerCase() === 'en' ? 'en' : 'es'; } catch (_) { return 'es'; }
+}
+
 /** Texto de la tecla (dos líneas cortas) para pintar el mando. */
 export function rotuloTecla(fila, col, equipos, elegido) {
   const k = tecla(fila, col);
@@ -151,6 +167,10 @@ export function rotuloTecla(fila, col, equipos, elegido) {
     return { titulo: e.corta, sub: est, clase, ayuda: e.nombre + ' · ' + l.texto + (e.player && e.player.motivo ? ' (' + e.player.motivo + ')' : '') + (e.motivo ? ' · ' + e.motivo : '') + ' · clic: elegir este equipo' };
   }
   const a = ACCIONES[k.id];
+  if (a.via === 'pong') {
+    const en = idiomaMando() === 'en';
+    return { titulo: en ? a.cortaEn : a.corta, sub: en ? (k.id === 'pongcallao' ? 'Fnac+Palacio' : 'Stop') : (k.id === 'pongcallao' ? 'Fnac+Palacio' : 'Parar'), clase: 'accion a-' + k.id, ayuda: (en ? a.etiqueta : a.etiqueta) + ' · ' + (en ? a.ayudaEn : a.ayuda) };
+  }
   return { titulo: a.corta, sub: a.global ? '' : (a.so.length === 1 ? (a.so[0] === 'windows' ? 'Windows' : 'macOS') : ''), clase: 'accion a-' + k.id, ayuda: a.etiqueta + ' · ' + a.ayuda };
 }
 
@@ -162,6 +182,7 @@ export function planAccion(accionId, eq) {
   const a = ACCIONES[accionId];
   if (!a) return { ok: false, error: 'acción desconocida' };
   if (a.relay && RELAY_PROHIBIDAS.includes(a.relay)) return { ok: false, error: 'acción no permitida' };
+  if (a.via === 'pong') return { ok: true, via: 'pong', accion: accionId, etiqueta: a.etiqueta, ordenes: a.ordenes.map((o) => o.slice()) };
   if (a.global) {
     const out = { ok: true, via: a.via, accion: accionId, etiqueta: a.etiqueta };
     if (a.via === 'gemelo') out.clave = a.clave;

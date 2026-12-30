@@ -1,5 +1,7 @@
 /** Filtros «Ideas» y «Demos» del Diario del día (Carlos, 30-dic-2026 13:09). Lógica pura. */
 import { instanteCreacion } from './win95-creacion-tiempo.mjs';
+import { origenIdea, normalizarOrigen } from './ideas-origen-lib.mjs';
+import { EXTRA } from './ideas-consejeros-extra.mjs';
 export { instanteCreacion, partesMadrid, textoCreacion } from './win95-creacion-tiempo.mjs';
 import { todasLasIdeas, ideasDelDiaCalendario, demoDeIdea, DEMO_DE_IDEA, consejeroPorNombre, ideaPorPieza } from './ideas-consejeros-lib.mjs';
 
@@ -37,7 +39,7 @@ export function ideasParaDiario(docIdeas, desarrollo, dia, ahora = Date.now()) {
     const original = candidatos.find((i) => String(i.dia) === dia && !Number(i.sustituye)) || candidatos[0] || {};
     // Las ideas sustitutas conservan su propia hora de creación.
     const elegida = fila.sustituye ? (candidatos.find((i) => Number(i.sustituye) === Number(fila.sustituye)) || original) : original;
-    return { ...fila, dia, ...creacionIdea(elegida, docIdeas, desarrollo) };
+    return { ...fila, dia, ...creacionIdea(elegida, docIdeas, desarrollo), origen: origenIdea(elegida, EXTRA[Number(elegida.pieza)]) };
   }).sort((a, b) => {
     const x = instanteCreacion(a.creada), y = instanteCreacion(b.creada);
     if (x == null || y == null) return x == null && y == null ? a.pieza - b.pieza : x == null ? 1 : -1;
@@ -81,7 +83,7 @@ export function demosParaDiario(catalogo, docIdeas, desarrollo) {
     }
     const c = ideaPorPieza(docIdeas || { ideas: [] }, Number(i.pieza));
     const quien = consejeroPorNombre(i.consejero || (c && c.persona));
-    d.ideas.push({ pieza: Number(i.pieza), titulo: i.titulo || (c && c.idea.titulo) || '', consejero: i.consejero || (c && c.persona) || '', corto: quien ? quien.corto : (i.consejero || '') });
+    d.ideas.push({ origen: origenIdea(i, EXTRA[Number(i.pieza)]), pieza: Number(i.pieza), titulo: i.titulo || (c && c.idea.titulo) || '', consejero: i.consejero || (c && c.persona) || '', corto: quien ? quien.corto : (i.consejero || '') });
   }
   for (const d of demos) {
     const enlazadas = d.ideas.filter((i) => i.consejero);
@@ -91,6 +93,17 @@ export function demosParaDiario(catalogo, docIdeas, desarrollo) {
     } else {
       d.consejero = d.consejero || '';
       d.fuenteConsejero = d.consejero ? (d.fuenteConsejero || '') : '';
+    }
+  }
+  for (const d of demos) {
+    const origenes = (d.ideas || []).filter((i) => normalizarOrigen(i.origen));
+    if (d.ideas && d.ideas.length) {
+      // Con idea enlazada manda el origen de esa idea.
+      d.origen = [...new Set(origenes.map((i) => normalizarOrigen(i.origen)))].join(',');
+      d.fuenteOrigen = origenes.map((i) => 'idea #' + i.pieza).join(', ');
+    } else {
+      d.origen = normalizarOrigen(d.origen);
+      d.fuenteOrigen = d.origen ? (d.fuenteOrigen || '') : '';
     }
   }
   return demos;

@@ -1,4 +1,5 @@
 import { EXTRA } from './ideas-consejeros-extra.mjs';
+import { origenIdea, normalizarOrigen } from './ideas-origen-lib.mjs';
 /**
  * ideas-consejeros-lib.mjs — «Ideas de los consejeros» en la pestaña Ideas de admira.live
  * (Carlos, 30-dic-2026 08:43, pt1421u): «en lugar de Escuchar su idea, será un texto resumen de la idea
@@ -163,6 +164,8 @@ export function todasLasIdeas(docKv) {
 /** Valida una idea que registra la rutina nocturna. Devuelve { ok, idea } o { ok:false, error }. */
 export function validarIdea(raw) {
   if (!raw || typeof raw !== 'object') return { ok: false, error: 'idea vacía' };
+  if (raw.origen != null && raw.origen !== '' && !normalizarOrigen(raw.origen)) return { ok: false, error: 'origen debe ser video, imagen o texto' };
+  const origen = origenIdea(raw);
   const c = consejeroPorNombre(raw.consejero);
   if (!c) return { ok: false, error: 'consejero desconocido' };
   const pieza = Number(raw.pieza);
@@ -190,7 +193,9 @@ export function validarIdea(raw) {
   let pdfRuta = String(raw.pdf || '');
   if (!pdfRuta.startsWith(PDF_BASE) || !/\.pdf$/i.test(pdfRuta) || pdfRuta.includes('..')) pdfRuta = '';
   return { ok: true, idea: {
-    pieza, dia: dia || diaPorHora(hora), consejero: c.persona, hora, stockId, titulo, lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
+    pieza, dia: dia || diaPorHora(hora), consejero: c.persona, hora, stockId, titulo, origen,
+    ...(typeof raw.fuente === 'string' && raw.fuente.trim() ? { fuente: limpio(raw.fuente, 80) } : {}),
+    ...(raw.emailPrivado === true ? { emailPrivado: true } : {}), lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
     ...(sustituye ? { sustituye } : {}),
     primerEncargo: { agente, equipo, entrega: plano(pe.entrega) === 'desktop' ? 'desktop' : 'cli', de: c.persona,
       pata: limpio(pe.pata, 80), desde: limpio(pe.desde, 30), hasta: limpio(pe.hasta, 30),

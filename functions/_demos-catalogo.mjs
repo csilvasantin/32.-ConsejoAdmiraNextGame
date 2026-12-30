@@ -29,7 +29,9 @@ export const CATALOGO_DEMOS = {
       "commit": "6fbca5a6",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Lucas",
-      "fuenteConsejero": "autor del commit 6fbca5a6: LucasGrokBot"
+      "fuenteConsejero": "autor del commit 6fbca5a6: LucasGrokBot",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t701u · PR #728"
     },
     {
       "id": "xtore-segmentado",
@@ -55,7 +57,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-03T11:44:43.000Z",
       "commit": "83c711a8",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t1296u · commit 83c711a8"
     },
     {
       "id": "ventiladores",
@@ -63,7 +67,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-02T10:14:32.000Z",
       "commit": "c67f98be",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t154u · PR #710"
     },
     {
       "id": "dooh-gracia",
@@ -73,7 +79,9 @@ export const CATALOGO_DEMOS = {
       "commit": "9cc3e67d",
       "fuente": "primer commit de windows95/demo-dooh-gracia.html",
       "consejero": "Lucas",
-      "fuenteConsejero": "autor del commit 9cc3e67d: LucasGrokBot"
+      "fuenteConsejero": "autor del commit 9cc3e67d: LucasGrokBot",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 2-dic-2026 · PR #725"
     },
     {
       "id": "sincro-philips07",
@@ -83,7 +91,9 @@ export const CATALOGO_DEMOS = {
       "commit": "409e56f2",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Jony",
-      "fuenteConsejero": "PR #714, rama jony/win95-sincro-philips07-20261202"
+      "fuenteConsejero": "PR #714, rama jony/win95-sincro-philips07-20261202",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t158u · PR #714"
     },
     {
       "id": "streamdeck",
@@ -91,7 +101,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-03T06:28:59.000Z",
       "commit": "1b810768",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t1288u · lista de Demos"
     },
     {
       "id": "callaocitylights",
@@ -107,7 +119,9 @@ export const CATALOGO_DEMOS = {
       "url": "",
       "creada": "2026-12-22T09:09:21.000Z",
       "commit": "bc0d8cdb",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 22-dic-2026 · lista de Demos"
     },
     {
       "id": "callao-3d-streaming",
@@ -115,7 +129,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://callao3d.admira.live/",
       "creada": "2026-12-23T11:43:56.000Z",
       "commit": "f0bb1b3a",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 23-dic-2026 · lista de Demos"
     },
     {
       "id": "palacioprensa4d",
@@ -123,7 +139,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://admira.tv/adcelerate/callao/?demo=palacioprensa4d",
       "creada": "2026-12-21T18:50:17.000Z",
       "commit": "09e79ef5",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 21-dic-2026 · PR #998"
     },
     {
       "id": "fnacpalacio4d",
@@ -133,7 +151,9 @@ export const CATALOGO_DEMOS = {
       "commit": "6767f914",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Trinity",
-      "fuenteConsejero": "PR #1000: publicación firmada Trinity · MacStudio"
+      "fuenteConsejero": "PR #1000: publicación firmada Trinity · MacStudio",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 21-dic-2026 · lista de Demos"
     },
     {
       "id": "contenido-autonomo",
@@ -143,7 +163,9 @@ export const CATALOGO_DEMOS = {
       "commit": "18bacbee",
       "fuente": "primer commit de windows95/demo-contenido-autonomo.html",
       "consejero": "Elon",
-      "fuenteConsejero": "autor del commit 18bacbee: Elon (Grok Bot)"
+      "fuenteConsejero": "autor del commit 18bacbee: Elon (Grok Bot)",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t1334u · PR #894"
     },
     {
       "id": "portaventuranext-04",
@@ -153,7 +175,9 @@ export const CATALOGO_DEMOS = {
       "commit": "e9629906",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Jony",
-      "fuenteConsejero": "autor del commit e9629906: Jony (Grok Bot)"
+      "fuenteConsejero": "autor del commit e9629906: Jony (Grok Bot)",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t249u · PR #941"
     },
     {
       "id": "tour-dooh-canalkiosk",
@@ -161,7 +185,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://admira.tv/adcelerate/demo/?view=human",
       "creada": "2026-12-22T16:08:33.000Z",
       "commit": "8511db46",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t259u · lista de Demos"
     },
     {
       "id": "modo-hackeo",
@@ -171,7 +197,9 @@ export const CATALOGO_DEMOS = {
       "commit": "15effa24",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Trinity",
-      "fuenteConsejero": "coautor del commit 15effa24: Trinity AdmiraNeXT"
+      "fuenteConsejero": "coautor del commit 15effa24: Trinity AdmiraNeXT",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t566u · lista de Demos"
     },
     {
       "id": "visitas-planeta7",
@@ -179,7 +207,9 @@ export const CATALOGO_DEMOS = {
       "url": "https://www.portaventuranext.com/dmz/3d/visor/?modo=interactivo",
       "creada": "2026-12-22T16:16:43.000Z",
       "commit": "22bad53e",
-      "fuente": "primera aparición en Inicio › Documentos › Demos"
+      "fuente": "primera aparición en Inicio › Documentos › Demos",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos t261u · lista de Demos"
     },
     {
       "id": "cunao-80s",
@@ -189,7 +219,9 @@ export const CATALOGO_DEMOS = {
       "commit": "25e148df",
       "fuente": "primera aparición en Inicio › Documentos › Demos",
       "consejero": "Neo",
-      "fuenteConsejero": "publicación v.27.12.2026.r777.20:00 del commit 25e148df: NeoMacStudio"
+      "fuenteConsejero": "publicación v.27.12.2026.r777.20:00 del commit 25e148df: NeoMacStudio",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 27-dic-2026 · lista de Demos"
     },
     {
       "id": "consejo",
@@ -199,7 +231,9 @@ export const CATALOGO_DEMOS = {
       "commit": "5d826014",
       "fuente": "primer commit de windows95/demo-consejo.html",
       "consejero": "Elon",
-      "fuenteConsejero": "PR #1074, rama elon/demo-consejo-20261230"
+      "fuenteConsejero": "PR #1074, rama elon/demo-consejo-20261230",
+      "origen": "texto",
+      "fuenteOrigen": "petición de Carlos del 30-dic-2026 · lista de Demos"
     },
     {
       "id": "ideas-email-stock",
@@ -209,7 +243,9 @@ export const CATALOGO_DEMOS = {
       "commit": "611d248a",
       "fuente": "primer commit de windows95/demo-ideas-email.html",
       "consejero": "Elon",
-      "fuenteConsejero": "autor del commit 611d248a: Elon Musk (GrokBot)"
+      "fuenteConsejero": "autor del commit 611d248a: Elon Musk (GrokBot)",
+      "origen": "imagen",
+      "fuenteOrigen": "captura de email de la idea #3313 · commit 611d248a"
     },
     {
       "id": "ojo-pantalla",
@@ -219,7 +255,9 @@ export const CATALOGO_DEMOS = {
       "commit": "18ca3a81",
       "fuente": "primer commit de windows95/demo-ojo-pantalla.html",
       "consejero": "Elon",
-      "fuenteConsejero": "PR #1080, rama elon/ojo-pantalla-woz-20261230"
+      "fuenteConsejero": "PR #1080, rama elon/ojo-pantalla-woz-20261230",
+      "origen": "video",
+      "fuenteOrigen": "idea #3298"
     }
   ],
   "archivos": {

@@ -80,6 +80,8 @@ export const CSS = [
   "#calw .cal-tabla th{position:relative}",
   "#calw .cal-cg{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;touch-action:none;z-index:2}",
   "#calw .cal-cg:hover{background:rgba(0,0,128,.25)}",
+  "#calw table.cal-redimensionable .cal-cg{right:0;width:6px;border-right:2px solid #808080;box-sizing:border-box}",
+  "#calw table.cal-redimensionable.cal-fija{table-layout:fixed;max-width:none;min-width:0}",
   "#calw .cal-tabla.cal-fija{table-layout:fixed}",
   "#calw .cal-tabla.cal-fija td,#calw .cal-tabla.cal-fija th{overflow-wrap:break-word}",
   "#calw .cal-tabla td,#calw .cal-tabla th,#calw p,#calw li{overflow-wrap:break-word}",
@@ -711,12 +713,20 @@ const ESTADO_ORDEN_CREACION = { "sin desarrollar": 0, "en desarrollo": 1, demo: 
 const textoEstadoCreacion = (i) => i.estado === "descartada" ? tx("descartada · generando otra…", "discarded · generating another…")
   : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? tx("en desarrollo", "in development") : tx("sin desarrollar", "not developed");
 
+const textoOrigen = (v) => ({ video: tx("Vídeo", "Video"), imagen: tx("Imagen", "Image"), texto: tx("Texto", "Text") }[v] || "");
+const celdaOrigen = (f) => {
+  const t = String(f.origen || "").split(",").map(textoOrigen).filter(Boolean).join(", ");
+  return '<td class="cal-cr-origen" title="' + esc(f.fuenteOrigen || t || tx("Origen no registrado", "Origin not recorded")) + '">' +
+    (t ? esc(t) : '<span class="cal-cr-nada">' + esc(tx("sin dato", "no data")) + "</span>") + "</td>";
+};
+
 export function ordenarCreaciones(filas, modo, orden = null) {
   const o = orden || { col: "creada", dir: modo === "demos" ? -1 : 1 };
   const dir = o.dir === -1 ? -1 : 1;
   const valor = (f) => {
     if (o.col === "creada") return instanteCreacion(f.creada);
     if (o.col === "pieza") return Number(f.pieza) || null;
+    if (o.col === "origen") return f.origen ? String(f.origen).split(",").map(textoOrigen).join(", ") : null;
     if (o.col === "consejero") return String(f.corto || f.consejero || "") || null;
     if (o.col === "estado") return ESTADO_ORDEN_CREACION[f.estado] ?? 0;
     if (o.col === "idea") return (f.ideas || []).length ? Math.min(...f.ideas.map((i) => Number(i.pieza))) : null;
@@ -749,8 +759,8 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
   const avisoFecha = sinFecha ? '<p class="cal-cr-resumen">' + esc(sinFecha + tx(sinFecha === 1 ? " demo sin fecha de creación; está en Todas." : " demos sin fecha de creación; están en Todas.", sinFecha === 1 ? " demo without a creation date; see All." : " demos without a creation date; see All.")) + "</p>" : "";
   const o = orden || { col: "creada", dir: modo === "demos" ? -1 : 1 };
   const cols = modo === "demos"
-    ? [["creada", tx("Creada", "Created")], ["titulo", "Demo"], ["consejero", tx("Consejero", "Councillor")], ["idea", tx("Idea", "Idea")]]
-    : [["creada", tx("Creada", "Created")], ["pieza", "#"], ["consejero", tx("Consejero", "Councillor")], ["titulo", tx("Idea", "Idea")], ["estado", tx("Estado", "Status")]];
+    ? [["creada", tx("Creada", "Created")], ["titulo", "Demo"], ["consejero", tx("Consejero", "Councillor")], ["origen", tx("Origen", "Source")], ["idea", tx("Idea", "Idea")]]
+    : [["creada", tx("Creada", "Created")], ["pieza", "#"], ["consejero", tx("Consejero", "Councillor")], ["origen", tx("Origen", "Source")], ["titulo", tx("Idea", "Idea")], ["estado", tx("Estado", "Status")]];
   let h = '<div class="cal-cr" data-cal-cr="' + modo + '" data-cal-cr-alcance="' + (todas ? "todas" : "dia") + '"><p class="cal-cr-resumen">' + esc(
     modo === "demos"
       ? filas.length + tx(filas.length === 1 ? " demo de Win95" : " demos de Win95", filas.length === 1 ? " Win95 demo" : " Win95 demos") + (todas ? tx(" · todos los días", " · all days") : dia ? " · " + fechaLarga(dia) : "") + tx(" · Inicio › Documentos › Demos · hora de Madrid", " · Start › Documents › Demos · Madrid time")
@@ -759,9 +769,9 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
   if (!filas.length) return h + '<p class="cal-mis-v">' + esc(todas
     ? (modo === "demos" ? tx("No hay demos.", "No demos.") : tx("No hay ideas del Consejo.", "No council ideas."))
     : (modo === "demos" ? tx("No hay demos creadas ese día.", "No demos created that day.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day."))) + "</p>" + avisoFecha + "</div>";
-  h += '<table class="cal-cr-tabla"><colgroup>' + (modo === "demos"
-    ? '<col style="width:21%"><col style="width:31%"><col style="width:20%"><col style="width:28%">'
-    : '<col style="width:17%"><col style="width:12%"><col style="width:17%"><col style="width:33%"><col style="width:21%">') + '</colgroup><thead><tr>' +
+  h += '<table class="cal-cr-tabla" data-cal-tabla="diario-' + modo + '"><colgroup>' + (modo === "demos"
+    ? '<col style="width:17%"><col style="width:27%"><col style="width:17%"><col style="width:14%"><col style="width:25%">'
+    : '<col style="width:15%"><col style="width:11%"><col style="width:15%"><col style="width:13%"><col style="width:29%"><col style="width:17%">') + '</colgroup><thead><tr>' +
     cols.map(([k, t]) => {
       const activo = o.col === k;
       return '<th scope="col" tabindex="0" data-cal-cr-orden="' + k + '" aria-sort="' + (activo ? (o.dir === -1 ? "descending" : "ascending") : "none") + '" title="' + esc(tx("Ordenar por ", "Sort by ") + t) + '">' +
@@ -784,13 +794,14 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
     if (modo === "ideas") {
       const desc = f.estado === "descartada";
       h += '<tr class="cal-cr-fila' + (desc ? " descartada" : "") + '"' + (desc ? "" : ' tabindex="0"') + ' data-idea-pieza="' + Number(f.pieza) + '" data-idea-titulo="' + esc(f.titulo || "") + '" data-idea-quien="' + esc(f.consejero || "") + '" title="' + esc(desc ? tx("Idea descartada", "Discarded idea") : tx("Pulsa para oír la explicación del consejero", "Click to hear the councillor’s explanation")) + '">' +
-        hora(f) + "<td>#" + Number(f.pieza) + '</td><td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td><td><b>" + esc(f.titulo || "") + '</b>' +
+        hora(f) + "<td>#" + Number(f.pieza) + '</td><td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td>" + celdaOrigen(f) + "<td><b>" + esc(f.titulo || "") + '</b>' +
         (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
     } else {
       h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
         "<td><b>" + esc(f.titulo || "") + "</b></td>" + (f.consejero
           ? '<td class="cal-cr-consejero" title="' + esc(f.consejero + (f.fuenteConsejero ? " · " + f.fuenteConsejero : "")) + '">' + esc(f.consejero) + "</td>"
           : '<td class="cal-cr-consejero"><span class="cal-cr-nada">' + esc(tx("sin dato", "no data")) + "</span></td>") +
+        celdaOrigen(f) +
         "<td>" + ((f.ideas || []).length
           ? f.ideas.map((i) => '<span class="cal-cr-enlace">' + "#" + Number(i.pieza) + (i.corto ? " · " + esc(i.corto) : "") + "<small>" + esc(i.titulo || "") + "</small></span>").join("")
           : '<span class="cal-cr-nada">' + esc(tx("sin idea enlazada", "no linked idea")) + "</span>") + "</td></tr>";
@@ -953,6 +964,7 @@ export function crearCalendario(env) {
   }
 
   /* ---------- Columnas internas de las tablas ---------- */
+  let arrastreColumnas = null;
   const leerColumnas = () => { try { return JSON.parse(leerLS(CLAVE_COLUMNAS) || "{}") || {}; } catch (_) { return {}; } };
   function celdasCabecera(t) {
     const fila = t.querySelector("tr");
@@ -965,11 +977,19 @@ export function crearCalendario(env) {
     if (!cg) { cg = doc.createElement("colgroup"); t.insertBefore(cg, t.firstChild); }
     cg.innerHTML = anchos.map((a) => '<col style="width:' + Math.round(a) + 'px">').join("");
     t.classList.add("cal-fija");
+    if (t.classList.contains("cal-redimensionable")) {
+      // Cada columna cambia por separado; si la tabla crece, el panel permite desplazarse a los lados.
+      t.style.tableLayout = "fixed";
+      t.style.width = anchos.reduce((n, a) => n + Math.round(a), 0) + "px";
+      t.style.minWidth = "";
+      return;
+    }
     // La tabla ocupa siempre el ancho del parte: las columnas se reparten y el texto se ajusta, sin cortes.
     t.style.width = "100%";
     t.style.minWidth = "";
   }
   function prepararTablas() {
+    prepararMasTablas();
     const guardadas = leerColumnas();
     w.querySelectorAll(".cal-det table.cal-tabla").forEach((t, idx) => {
       const id = t.getAttribute("data-cal-tabla") || ("t" + idx);
@@ -979,6 +999,7 @@ export function crearCalendario(env) {
       celdas.forEach((c, i) => {
         if (i === celdas.length - 1) return;
         c.style.position = "relative";
+        if ([...c.children].some((x) => x.classList.contains("cal-cg"))) return;
         const g = doc.createElement("span"); g.className = "cal-cg"; g.setAttribute("data-col", String(i));
         g.title = "Arrastra para cambiar el ancho de la columna";
         c.appendChild(g);
@@ -986,25 +1007,119 @@ export function crearCalendario(env) {
       if (guardadas[id]) fijarAnchos(t, guardadas[id]);
     });
   }
+  function guardarAnchos(t, anchos) {
+    const id = t.getAttribute("data-cal-tabla");
+    if (!id) return;
+    const g = leerColumnas(); g[id] = anchos.map((a) => Math.round(a));
+    guardarLS(CLAVE_COLUMNAS, JSON.stringify(g));
+  }
+  function prepararMasTablas() {
+    if (!w) return;
+    const guardadas = leerColumnas();
+    const vistos = new Map();
+    w.querySelectorAll("table").forEach((t) => {
+      if (t.matches(".cal-det table.cal-tabla") || t.closest(".cal-grid") || t.classList.contains("cal-barras")) return;
+      const celdas = celdasCabecera(t);
+      if (celdas.length < 1 || !celdas.every((c) => c.tagName === "TH")) return;
+      const nombres = celdas.map((c) => c.getAttribute("data-cal-cr-orden") || c.textContent.replace(/[▲▼]/g, "").trim()).join("|");
+      if (!t.hasAttribute("data-cal-tabla")) {
+        const lado = t.closest(".cal-izq") ? "izq" : "der";
+        const base = lado + ":" + nombres;
+        const n = vistos.get(base) || 0;
+        vistos.set(base, n + 1);
+        t.setAttribute("data-cal-tabla", base + (n ? ":" + n : ""));
+      }
+      t.classList.add("cal-redimensionable");
+      let nuevo = false;
+      if (!t._calColumnasIniciales) {
+        const cg = t.querySelector(":scope > colgroup");
+        t._calColumnasIniciales = { html: cg ? cg.outerHTML : "", width: t.style.width, minWidth: t.style.minWidth };
+        nuevo = true;
+      }
+      celdas.forEach((c, i) => {
+        if ([...c.children].some((x) => x.classList.contains("cal-cg"))) return;
+        if (c.style.position !== "sticky" && doc.defaultView && doc.defaultView.getComputedStyle(c).position === "static") c.style.position = "relative";
+        const g = doc.createElement("span");
+        g.className = "cal-cg"; g.setAttribute("data-col", String(i));
+        g.setAttribute("role", "separator"); g.setAttribute("aria-orientation", "vertical");
+        g.setAttribute("aria-label", tx("Cambiar el ancho de la columna", "Resize column"));
+        g.tabIndex = 0;
+        g.title = tx("Arrastra para cambiar el ancho de la columna. Doble clic: ancho normal.", "Drag to resize the column. Double-click to reset.");
+        c.appendChild(g);
+      });
+      const id = t.getAttribute("data-cal-tabla");
+      const guardado = guardadas[id];
+      if (nuevo && Array.isArray(guardado) && guardado.length === celdas.length && guardado.every((a) => Number.isFinite(a) && a >= 36)) fijarAnchos(t, guardado);
+    });
+  }
   function activarColumnas() {
     const det = w.querySelector(".cal-det");
     let arr = null;
-    det.addEventListener("pointerdown", (e) => {
+    let suprimirClick = false;
+    const comunes = w;
+    let ultimoArrastre = 0;
+    comunes.addEventListener("pointerdown", (e) => { suprimirClick = false; }, true);
+    comunes.addEventListener("click", (e) => {
+      const g = e.target.closest && e.target.closest(".cal-cg");
+      if (g || (suprimirClick && e.detail !== 0 && Date.now() - ultimoArrastre < 1000)) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        suprimirClick = false;
+      }
+    }, true);
+    comunes.addEventListener("dblclick", (e) => {
+      const g = e.target.closest && e.target.closest("table.cal-redimensionable .cal-cg");
+      if (!g) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const t = g.closest("table");
+      const datos = leerColumnas(); delete datos[t.getAttribute("data-cal-tabla")];
+      guardarLS(CLAVE_COLUMNAS, JSON.stringify(datos));
+      const cg = t.querySelector(":scope > colgroup"); if (cg) cg.remove();
+      const ini = t._calColumnasIniciales;
+      if (ini && ini.html) t.insertAdjacentHTML("afterbegin", ini.html);
+      t.classList.remove("cal-fija");
+      t.style.tableLayout = "";
+      t.style.width = ini ? ini.width : "";
+      t.style.minWidth = ini ? ini.minWidth : "";
+    }, true);
+    comunes.addEventListener("keydown", (e) => {
+      const g = e.target.closest && e.target.closest("table.cal-redimensionable .cal-cg");
+      if (!g || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault(); e.stopPropagation();
+      const t = g.closest("table"), i = +g.getAttribute("data-col");
+      const anchos = celdasCabecera(t).map((c) => c.offsetWidth);
+      anchos[i] = Math.max(36, anchos[i] + (e.key === "ArrowLeft" ? -12 : 12));
+      fijarAnchos(t, anchos); guardarAnchos(t, anchos);
+    });
+    for (const tipo of ["mousedown", "pointerdown"]) comunes.addEventListener(tipo, (e) => {
+      if (e.target.closest && e.target.closest(".cal-cg")) e.stopPropagation();
+    });
+    comunes.addEventListener("pointerdown", (e) => {
       const g = e.target.closest && e.target.closest(".cal-cg");
       if (!g) return;
       const t = g.closest("table");
       const celdas = celdasCabecera(t);
+      if (e.button != null && e.button !== 0) return;
       e.preventDefault(); e.stopPropagation();
-      const anchos = celdas.map((c) => c.offsetWidth);
+      const independiente = t.classList.contains("cal-redimensionable");
+      const esc = escala() || 1;
+      const anchos = celdas.map((c) => independiente ? (c.getBoundingClientRect().width / esc) : c.offsetWidth);
       fijarAnchos(t, anchos);
-      arr = { t, i: +g.getAttribute("data-col"), x: e.clientX, anchos, id: t.getAttribute("data-cal-tabla") };
+      arr = { t, i: +g.getAttribute("data-col"), x: e.clientX, anchos, nuevos: anchos.slice(), independiente, pointerId: e.pointerId, id: t.getAttribute("data-cal-tabla") };
+      arrastreColumnas = arr;
+      suprimirClick = true; ultimoArrastre = Date.now();
       try { g.setPointerCapture(e.pointerId); } catch (_) {}
       w.classList.add("cal-arrastrando");
     });
-    det.addEventListener("pointermove", (e) => {
+    comunes.addEventListener("pointermove", (e) => {
       if (!arr) return;
       const d = (e.clientX - arr.x) / escala();
       const nuevos = arr.anchos.slice();
+      if (arr.independiente) {
+        nuevos[arr.i] = Math.max(36, arr.anchos[arr.i] + d);
+        arr.nuevos = nuevos;
+        fijarAnchos(arr.t, nuevos);
+        return;
+      }
       const j = arr.i + 1;
       const dd = Math.max(36 - arr.anchos[arr.i], Math.min(d, arr.anchos[j] - 36));
       nuevos[arr.i] = arr.anchos[arr.i] + dd;
@@ -1014,12 +1129,16 @@ export function crearCalendario(env) {
     const fin = () => {
       if (!arr) return;
       const cols = arr.t.querySelectorAll("colgroup col");
-      const anchos = [...cols].map((c) => parseFloat(c.style.width) || 0);
+      const anchos = arr.independiente ? arr.nuevos.map((a) => Math.round(a)) : [...cols].map((c) => parseFloat(c.style.width) || 0);
+      ultimoArrastre = Date.now();
       const g = leerColumnas(); g[arr.id] = anchos; guardarLS(CLAVE_COLUMNAS, JSON.stringify(g));
-      arr = null; w.classList.remove("cal-arrastrando");
+      arr = null; arrastreColumnas = null; w.classList.remove("cal-arrastrando");
+      const lista = w.querySelector(".cal-mis-l");
+      if (lista && lista.hasAttribute("data-cal-cr-clave") && lista._crHtml === null) pintarMisiones();
+      prepararMasTablas();
     };
-    det.addEventListener("pointerup", fin);
-    det.addEventListener("pointercancel", fin);
+    comunes.addEventListener("pointerup", fin);
+    comunes.addEventListener("pointercancel", fin);
     det.addEventListener("dblclick", (e) => {
       const g = e.target.closest && e.target.closest(".cal-cg");
       if (!g) return;
@@ -1028,6 +1147,14 @@ export function crearCalendario(env) {
       const cg = t.querySelector("colgroup"); if (cg) cg.remove();
       t.classList.remove("cal-fija"); t.style.width = ""; t.style.minWidth = "";
     });
+    comunes.addEventListener("lostpointercapture", fin);
+    const MO = env.MutationObserver || (doc.defaultView && doc.defaultView.MutationObserver);
+    if (MO) {
+      const obs = new MO(() => { if (!arrastreColumnas) prepararMasTablas(); });
+      obs.observe(w, { childList: true, subtree: true });
+    }
+    prepararMasTablas();
+
   }
 
   /* Ideas y Demos en la columna del Diario del día. */
@@ -1077,9 +1204,9 @@ export function crearCalendario(env) {
       if (!crAncho) {
         const actual = izq.offsetWidth || 0;
         const lim = limitesIzq();
-        const deseado = Math.min(450, lim.max);
+        const deseado = Math.min(520, lim.max);
         crAncho = { antes: izq.style.width, puesto: null };
-        if (actual > 0 && actual < 380 && deseado > actual) {
+        if (actual > 0 && actual < 500 && deseado > actual) {
           izq.style.width = deseado + "px";
           crAncho.puesto = izq.style.width;
         }
@@ -1096,6 +1223,10 @@ export function crearCalendario(env) {
     const orden = (st.crOrden && st.crOrden[modo]) || null;
     const html = creacionesHtml(modo, datosCreaciones(), orden, ahora(), st.sel, !!st.crTodas);
     const clave = crClave(modo, st.sel) + (st.crTodas ? ":todas" : ":" + st.sel);
+    if (arrastreColumnas && arrastreColumnas.t.isConnected && l.contains(arrastreColumnas.t)) {
+      l._crHtml = null; // Se vuelve a pintar al terminar de reajustar.
+      return;
+    }
     if (l.getAttribute("data-cal-cr-clave") !== clave || l._crHtml !== html || !l.querySelector(".cal-cr, .cal-mis-v")) {
       const mismo = l.getAttribute("data-cal-cr-clave") === clave;
       const activo = doc.activeElement;
@@ -1105,6 +1236,7 @@ export function crearCalendario(env) {
       const top = mismo ? l.scrollTop : 0;
       l.innerHTML = html;
       l._crHtml = html;
+      prepararMasTablas();
       l.setAttribute("data-cal-cr-clave", clave);
       l.scrollTop = top;
       if (attr) { const n = [...l.querySelectorAll("[" + attr + "]")].find((e) => e.getAttribute(attr) === val); if (n) n.focus({ preventScroll: true }); }

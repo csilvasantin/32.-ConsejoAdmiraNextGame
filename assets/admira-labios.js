@@ -26,6 +26,7 @@
     'Walt Disney': {gen: 'leyendas', file: 'leyendas-walt-disney', x: 985, y: 234, w: 194, h: 351},
     'Dieter Rams': {gen: 'leyendas', file: 'leyendas-dieter-rams', x: 892, y: 199, w: 155, h: 295},
     'George Lucas': {gen: 'leyendas', file: 'leyendas-george-lucas', x: 1060, y: 312, w: 300, h: 369},
+    'Carlos Silva': {gen: 'leyendas', file: 'leyendas-carlos', x: 598, y: 185, w: 197, h: 234},
     'Elon Musk': {gen: 'coetaneos', file: 'coetaneos-elon-musk', x: 14, y: 324, w: 322, h: 368},
     'Jensen Huang': {gen: 'coetaneos', file: 'coetaneos-jensen-huang', x: 218, y: 319, w: 171, h: 261},
     'Mira Murati': {gen: 'coetaneos', file: 'coetaneos-mira-murati', x: 384, y: 266, w: 167, h: 211},
@@ -45,6 +46,8 @@
       'Warren Buffett': {m: [455, 294], hw: 13, smile: 3, lip: 3, chin: 309, jw: 24, drop: 4.4, teeth: false, rot: 0, skin: [450, 235], eyes: [[443, 265, 4.5, 2.2], [472, 265, 4.5, 2.2]]},
       'Dieter Rams':    {m: [946, 285], hw: 12, smile: 1, lip: 3, chin: 302, jw: 22, drop: 4.2, teeth: true,  rot: 0, skin: [945, 235], eyes: [[931, 260, 3.5, 1.8], [955, 260, 4, 1.8]]},
       'Walt Disney':    {m: [1075, 342], hw: 13, smile: 2, lip: 4, chin: 363, jw: 26, drop: 5, teeth: false, rot: 0, skin: [1070, 280], eyes: [[1052, 308, 5, 2.2], [1082, 308, 5, 2.2]]},
+      // Carlos Silva (CXO, el Arquitecto) preside la mesa de Leyendas; medido sobre council-leyendas.jpg (30-dic-2026).
+      'Carlos Silva':   {m: [681, 268], hw: 18, smile: 4, lip: 4, chin: 304, jw: 30, drop: 5.6, teeth: true, rot: 0, skin: [681, 236], eyes: [[652, 245, 6, 2.4], [700, 245, 6, 2.4]]},
       'George Lucas':   {m: [1226, 413], hw: 13, smile: 1, lip: 3, chin: 437, jw: 28, drop: 5.6, teeth: true,  rot: 0, skin: [1240, 360], eyes: [[1216, 383, 4, 2], [1241, 383, 4.5, 2]]}
     },
     coetaneos: {
@@ -68,6 +71,7 @@
     'Dieter Rams': ['rams', 890, 226, 113],
     'Walt Disney': ['disney', 1001, 264, 148],
     'George Lucas': ['lucas', 1153, 339, 146],
+    'Carlos Silva': ['carlos', 601.5, 197, 159],
     'Elon Musk': ['elon', 86, 350, 167],
     'Jensen Huang': ['jensen', 280, 331, 130],
     'Mira Murati': ['mira', 422, 278, 111],

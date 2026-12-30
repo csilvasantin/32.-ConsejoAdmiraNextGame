@@ -17,6 +17,7 @@
     var w = Math.min(z.clientWidth, z.clientHeight * 918 / 893);
     $('mac').style.width = Math.floor(w) + 'px';
     $('mac').style.setProperty('--k', String(Math.floor(w) / 918));
+    colocarFoco();
   }
   if (window.ResizeObserver) new ResizeObserver(encajar).observe($('maczona'));
   window.addEventListener('resize', encajar);
@@ -69,8 +70,7 @@
 
   function limpiarContenido() {
     video.pause(); video.removeAttribute('src'); try { video.load(); } catch (e) {}
-    if (labios) { labios.destroy(); labios = null; }
-    $('retratoimg').removeAttribute('src');
+    soltarLabios();
     ['adtitulo','adtexto','ortitulo','orcanal','ortexto','nombre','mesa','titulo','resumen','estado'].forEach(function (id) { poner(id, ''); });
   }
 
@@ -103,6 +103,86 @@
     controles();
   }
 
+  // Sala y cara de cada consejero en el arte de admira.live (px de la sala).
+  var SALA_DE = {
+    'Steve Jobs': 'leyendas', 'Steve Wozniak': 'leyendas', 'Walt Disney': 'leyendas', 'George Lucas': 'leyendas', 'Carlos Silva': 'leyendas',
+    'Elon Musk': 'coetaneos', 'Jensen Huang': 'coetaneos', 'Mira Murati': 'coetaneos', 'Jony Ive': 'coetaneos', 'John Lasseter': 'coetaneos'
+  };
+  var focoActual = null;
+  function soltarLabios() { if (labios) { try { labios.destroy(); } catch (e) {} labios = null; } }
+  function salaEl(gen) { return $(gen === 'leyendas' ? 'salaLeyendas' : 'salaCoetaneos'); }
+  function colocarFoco() {
+    ['leyendas', 'coetaneos'].forEach(function (g) { salaEl(g).classList.remove('activa'); });
+    if (!focoActual) return;
+    var L = window.ADMIRA_LABIOS; if (!L) return;
+    var F = L.SCENE_FACES[focoActual.gen] && L.SCENE_FACES[focoActual.gen][focoActual.persona];
+    if (!F) return;
+    var sala = salaEl(focoActual.gen), img = sala.querySelector('img'), foco = sala.querySelector('.foco');
+    var sc = L.SCENES[focoActual.gen];
+    // object-fit: cover (normal) o contain (pantalla completa)
+    var W = sala.clientWidth, H = sala.clientHeight; if (!W || !H) return;
+    var grande = $('consejoMac').classList.contains('grande');
+    var k = grande ? Math.min(W / sc.w, H / sc.h) : Math.max(W / sc.w, H / sc.h);
+    var ox = (W - sc.w * k) / 2, oy = (H - sc.h * k) / 2;
+    var cx = F.m[0], cy = (Math.min(F.eyes[0][1], F.eyes[1] ? F.eyes[1][1] : F.eyes[0][1]) + F.chin) / 2;
+    var rad = (F.chin - Math.min(F.eyes[0][1], F.eyes[1] ? F.eyes[1][1] : F.eyes[0][1])) * 1.25;
+    foco.style.left = (ox + (cx - rad) * k) + 'px';
+    foco.style.top = (oy + (cy - rad) * k) + 'px';
+    foco.style.width = foco.style.height = (2 * rad * k) + 'px';
+    sala.classList.add('activa');
+  }
+  function destacar(c) {
+    soltarLabios();
+    var gen = SALA_DE[c.persona];
+    focoActual = gen ? { gen: gen, persona: c.persona } : null;
+    colocarFoco();
+    if (!gen || !window.ADMIRA_LABIOS) return;
+    var sala = salaEl(gen), img = sala.querySelector('img');
+    var sc = window.ADMIRA_LABIOS.SCENES[gen];
+    labios = window.ADMIRA_LABIOS.attach(sala, c.persona, {
+      container: sala, gen: gen, src: img,
+      region: function () {
+        var W = sala.clientWidth, H = sala.clientHeight;
+        var grande = $('consejoMac').classList.contains('grande');
+        var k = grande ? Math.min(W / sc.w, H / sc.h) : Math.max(W / sc.w, H / sc.h);
+        return [-(W - sc.w * k) / 2 / k, -(H - sc.h * k) / 2 / k, W / k, H / k];
+      }
+    });
+  }
+
+  // Pantalla completa del Consejo dentro del Mac: pulsar la pantalla la abre y volver a pulsar (o Esc) la cierra.
+  function alternarConsejo(abrir) {
+    var cm = $('consejoMac'), pan = $('pantalla');
+    var grande = abrir == null ? !cm.classList.contains('grande') : !!abrir;
+    if (grande && cm.parentNode !== document.body) { cm._sitio = pan; document.body.appendChild(cm); }
+    cm.classList.toggle('grande', grande);
+    if (!grande && cm._sitio && cm.parentNode !== cm._sitio) cm._sitio.appendChild(cm);
+    poner('pistaMac', grande ? 'Pulsa o Esc para volver' : 'Pulsa para ampliar');
+    colocarFoco();
+    if (focoActual && lista[idx]) destacar(lista[idx]);
+  }
+  $('pantalla').addEventListener('click', function (e) { e.stopPropagation(); alternarConsejo(); });
+  $('pantalla').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternarConsejo(); } });
+  document.addEventListener('click', function (e) {
+    var cm = $('consejoMac');
+    if (cm.classList.contains('grande') && cm.contains(e.target)) alternarConsejo(false);
+  });
+
+  // Short ampliado: pulsar la miniatura lo abre; pulsar otra vez (o Esc) lo cierra.
+  function alternarShort(abrir) {
+    var g = $('shortGrande'), vg = $('videoGrande');
+    var abrir_ = abrir == null ? g.hidden : !!abrir;
+    if (abrir_) {
+      var src = video.getAttribute('src'); if (!src) return;
+      if (vg.getAttribute('src') !== src) vg.setAttribute('src', src);
+      vg.muted = true; g.hidden = false;
+      try { vg.currentTime = video.currentTime || 0; } catch (e) {}
+      try { var p = vg.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    } else { g.hidden = true; vg.pause(); }
+  }
+  video.addEventListener('click', function () { alternarShort(true); });
+  $('shortGrande').addEventListener('click', function () { alternarShort(false); });
+
   function pintar(c) {
     var i = c.idea, o = i.original || {};
     $('aviso').hidden = true;
@@ -124,21 +204,8 @@
       video.pause(); video.removeAttribute('src');
     }
 
-    if (labios) { labios.destroy(); labios = null; }
-    // El retrato se recrea para que un evento de carga anterior no anime a otro consejero.
-    var zona = $('retrato');
-    var img = document.createElement('img');
-    img.id = 'retratoimg'; img.alt = c.persona;
-    var cut = window.ADMIRA_LABIOS && window.ADMIRA_LABIOS.CUTOUTS[c.persona];
-    if (cut) img.src = '/assets/consejo-vacio/' + cut.file + '.webp';
-    // Carlos Silva (el Arquitecto) no tiene recorte con bocas redibujadas: se usa su avatar sentado de admira.live.
-    else if (c.id === 'carlos') img.src = '/assets/cabecera/carlos-silva-sentado.webp';
-    // El recorte original de Elon Musk conserva un fragmento de otro elemento a la derecha.
-    img.setAttribute('data-persona', c.id);
-    var viejo = document.getElementById('retratoimg');
-    if (viejo) viejo.remove();
-    zona.appendChild(img);
-    if (cut) labios = window.ADMIRA_LABIOS.attach(img, c.persona, { container: zona });
+    // Todo el Consejo dentro del Mac: se resalta al consejero que habla, en su propia silla, con sus bocas redibujadas.
+    destacar(c);
     encajar();
   }
 
@@ -384,6 +451,10 @@
     });
   }
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (!$('shortGrande').hidden) { alternarShort(false); e.preventDefault(); return; }
+      if ($('consejoMac').classList.contains('grande')) { alternarConsejo(false); e.preventDefault(); return; }
+    }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); }
@@ -398,7 +469,7 @@
 
   window.DemoConsejo = {
     parar: parar, refrescar: refrescar,
-    estado: function () { return { modo: modo, indice: idx, total: lista.length, dia: dia, consejero: lista[idx] ? lista[idx].id : null }; }
+    estado: function () { return { modo: modo, indice: idx, total: lista.length, dia: dia, consejero: lista[idx] ? lista[idx].id : null, consejoGrande: $('consejoMac').classList.contains('grande'), shortGrande: !$('shortGrande').hidden }; }
   };
   encajar();
   cargarInicial();

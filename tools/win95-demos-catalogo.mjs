@@ -46,6 +46,12 @@ export function consejeroDeFirma(firma) {
   }
   return '';
 }
+function origenDemo(d, old) {
+  const validos = ['video', 'imagen', 'texto'];
+  if (validos.includes(d.origen)) return { origen: d.origen, fuenteOrigen: d.fuenteOrigen || 'origen guardado en Inicio › Documentos › Demos' };
+  if (old && validos.includes(old.origen)) return { origen: old.origen, fuenteOrigen: old.fuenteOrigen || '' };
+  return {};
+}
 function atribucion(d, old, fecha) {
   if (d.consejero) return { consejero: String(d.consejero), fuenteConsejero: 'consejero guardado en Inicio › Documentos › Demos' };
   if (old && old.consejero) return { consejero: old.consejero, fuenteConsejero: old.fuenteConsejero || '' };
@@ -124,7 +130,7 @@ async function main() {
       const c = primero(['-S', "id: '" + d.id + "'", '--', 'win95-demos-lib.mjs']) ;
       if (c) fecha = { creada: iso(c[1]), commit: c[0].slice(0, 8), fuente: 'primera aparición en Inicio › Documentos › Demos' };
     }
-    return { id: d.id, titulo: d.label, url: d.url || '', creada: fecha ? fecha.creada : '', commit: fecha ? fecha.commit : '', fuente: fecha ? fecha.fuente : '', ...atribucion(d, old, fecha) };
+    return { id: d.id, titulo: d.label, url: d.url || '', creada: fecha ? fecha.creada : '', commit: fecha ? fecha.commit : '', fuente: fecha ? fecha.fuente : '', ...atribucion(d, old, fecha), ...origenDemo(d, old) };
   });
   writeFileSync(salida, '// Generado por tools/win95-demos-catalogo.mjs a partir del historial de git. No inventa fechas.\nexport const CATALOGO_DEMOS = ' + JSON.stringify({ demos, archivos }, null, 2) + ';\n');
   console.log('Catálogo de demos: ' + demos.length + ' demos, ' + demos.filter((d) => d.creada).length + ' con fecha real.');

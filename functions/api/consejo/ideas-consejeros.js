@@ -7,6 +7,7 @@
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
 import { CATALOGO_DEMOS } from '../../_demos-catalogo.mjs';
+import { origenIdea } from '../../../ideas-origen-lib.mjs';
 import { ideasParaDiario, todasIdeasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
 import { fechaValida } from '../../../win95-calendario-lib.mjs';
 import { ideasDelDia } from "../../../demo-consejo-lib.mjs";
@@ -203,6 +204,12 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     }
     // Hora real del primer registro en el servidor; se conserva si la misma idea se vuelve a registrar.
     const anterior = (ideas.ideas || []).find((x) => Number(x.pieza) === Number(v.idea.pieza));
+    if (anterior && !v.idea.origen) {
+      const previo = origenIdea(anterior);
+      if (previo) v.idea.origen = previo;
+      if (!v.idea.fuente && anterior.fuente) v.idea.fuente = anterior.fuente;
+      if (anterior.emailPrivado) v.idea.emailPrivado = true;
+    }
     if (anterior) {
       if (anterior.registrada) v.idea.registrada = anterior.registrada;
       if (anterior.demo) v.idea.demo = anterior.demo;

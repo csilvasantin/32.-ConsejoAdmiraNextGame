@@ -1,3 +1,4 @@
+import { kv } from "../../../chat-hilo-http.mjs";
 /**
  * /api/consejeros/estilo — Lectura de la guía de estilo viva de cada consejero.
  *
@@ -33,9 +34,6 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: CORS });
 }
 
-function kv(env) {
-  return env && (env.CHAT_KV || env.CONSEJEROS_KV || null);
-}
 
 async function leerJson(almacen, clave, defecto) {
   if (!almacen) return defecto;

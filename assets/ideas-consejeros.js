@@ -82,6 +82,19 @@
     h.appendChild(box);
     for (var t of ['click', 'dblclick', 'pointerdown', 'mousedown']) box.addEventListener(t, function (e) { e.stopPropagation(); });
     box.addEventListener('click', alPulsar);
+    // Doble clic sobre la tarjeta de la idea (Carlos, 30-dic-2026 11:59): ¿implementamos la idea?
+    box.addEventListener('dblclick', function (e) {
+      if (e.target.closest('button, a, input, select')) return;
+      var card = e.target.closest('.ic-card');
+      if (!card || !estado.datos) return;
+      var c = (estado.datos.consejeros || []).filter(function (x) { return x.id === estado.sel; })[0];
+      if (!c || !c.idea) return;
+      e.preventDefault();
+      var idea = { pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' };
+      var abrir = function () { if (window.IdeaImplementar) window.IdeaImplementar.preguntar(idea); };
+      if (window.IdeaImplementar) abrir();
+      else { var sc = doc.createElement('script'); sc.src = '/assets/idea-implementar.js'; sc.onload = abrir; doc.head.appendChild(sc); }
+    });
     cargar();
     setInterval(function () { if (!doc.hidden && vistaIdeas()) cargar(true); }, 60000);
     setInterval(sincronizarVista, 1000);

@@ -267,17 +267,18 @@ const NOMBRE_AGENTE = { trinity: 'Trinity', neo: 'Neo', morfeo: 'Morfeo', oracul
 const NOMBRE_EQUIPO = { admiranext01: 'AdmiraNeXT01', admiranext02: 'AdmiraNeXT02', admiranext04: 'AdmiraNeXT04', admiranext05: 'AdmiraNeXT05', macstudio: 'MacStudio', macmini: 'MacMini' };
 
 /** Texto del encargo de implementación que crea «Desarrollar la idea». */
-export function textoDesarrollar(c, idea) {
+export function textoDesarrollar(c, idea, origen) {
   const pe = idea.primerEncargo || {};
   const equipo = pe.equipo ? (NOMBRE_EQUIPO[pe.equipo] || pe.equipo) : 'el equipo con menos carga al lanzar';
   return [
     '#ideaIA · Desarrollar la idea de ' + c.persona + ' · pieza #ideaIA del Stock #' + idea.pieza + ' · «' + idea.titulo + '»',
-    'Origen: botón «Desarrollar la idea» de la pestaña Ideas de admira.live, pulsado por Carlos.',
+    origen ? 'Origen: ' + origen + ' (aviso «¿Implementamos la idea?»), confirmado por Carlos.' : 'Origen: botón «Desarrollar la idea» de la pestaña Ideas de admira.live, pulsado por Carlos.',
     'Para: ' + (NOMBRE_AGENTE[pe.agente] || pe.agente) + ', por ' + (pe.entrega === 'desktop' ? 'la app de escritorio' : 'CLI') + ', en ' + equipo + ' (nunca AdmiraNeXT03) · De: ' + (pe.de || c.persona) + ' · Pata: ' + (pe.pata || '—') + ' · Fechas: ' + (pe.desde || '—') + ' → ' + (pe.hasta || '—'),
     '',
     pe.texto || '',
     '',
     'Hecho cuando: ' + (pe.hechoCuando || '—'),
+    'OBLIGATORIO (Carlos, 30-dic-2026): entregar LAS DOS cosas: (1) la funcionalidad funcionando y (2) una demo en Win95 › Inicio › Documentos › Demos de admira.live para que Carlos vea cómo queda. Sin la demo en Demos la idea no está terminada.',
     'PDF del plan: https://www.admira.live' + (idea.pdf || '') + ' (Inicio › Documentos › Presentaciones, solo con sesión).',
     idea.stockId ? 'Stock: ' + STOCK_BASE + idea.stockId : '',
     'Abre PR, deja punto de rollback y no publiques sin la aprobación de Carlos. Toda demo, tras login.',
@@ -294,4 +295,40 @@ export function originalDe(i) {
 export function adaptacionDe(i) {
   const e = EXTRA[Number(i.pieza)] || {};
   return limpio(i.adaptacion || e.adaptacion || i.resumen || '', 900);
+}
+
+/**
+ * Enlace idea → demo de Win95 (Carlos, 30-dic-2026 12:10).
+ * Cuando la demo de una idea desarrollada está publicada en Inicio › Documentos › Demos, se pone aquí:
+ *   3298: '/windows95/demo-ojo-pantalla.html',
+ * o bien el campo demo: '/windows95/…' en la propia idea (semilla o KV). Solo rutas internas /windows95/.
+ * Con demo enlazada, el Calendario enseña «Ver demo»; con encargo y sin demo, «en desarrollo»; si no, «Ejecutar».
+ * La #3298 «Ojo de pantalla» (Steve Wozniak) se está construyendo: se enlaza cuando se publique.
+ */
+export const DEMO_DE_IDEA = Object.freeze({});
+export function demoDeIdea(i) {
+  const d = String((i && i.demo) || DEMO_DE_IDEA[Number(i && i.pieza)] || '');
+  return /^\/windows95\/[A-Za-z0-9_./?=&%#-]+$/.test(d) && !d.includes('..') ? d : '';
+}
+
+/** Las ideas de un día (campo dia), con su estado de desarrollo y su demo, para el Calendario. */
+export function ideasDelDiaCalendario(ideas, desarrollo, fecha, ahora = Date.now()) {
+  const vistas = new Set(), out = [];
+  for (const i of ideas || []) {
+    if (String((i && i.dia) || '') !== fecha) continue;
+    const pieza = Number(i.pieza);
+    if (!pieza || vistas.has(pieza)) continue;
+    vistas.add(pieza);
+    const dev = desarrollo && desarrollo.porPieza ? desarrollo.porPieza[String(pieza)] : null;
+    const demo = demoDeIdea(i);
+    const c = consejeroPorNombre(i.consejero) || {};
+    out.push({
+      pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '',
+      titulo: i.titulo || '',
+      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
+      demo,
+      estado: demo ? 'demo' : (dev && dev.encargo ? 'en desarrollo' : 'sin desarrollar'),
+    });
+  }
+  return out.sort((a, b) => a.pieza - b.pieza);
 }

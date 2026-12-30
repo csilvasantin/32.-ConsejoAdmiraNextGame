@@ -125,6 +125,15 @@ export const CSS = [
   "#calw .cal-tabla td.r{text-align:right;white-space:nowrap}",
   "#calw .cal-chip{display:inline-block;padding:0 4px;font-size:10px;font-weight:bold;border:1px solid #000;white-space:nowrap}",
   "#calw .t-bien{background:#c8f0c8}#calw .t-aviso{background:#fff0a0}#calw .t-mal{background:#ffc0c0}#calw .t-normal{background:#e0e0e0}",
+  "#calw [data-cal-ideas-caja]{flex:none;max-height:62%;overflow:auto;background:#fff;border:2px inset #dfdfdf;margin-top:3px}","#calw [data-cal-ideas-caja]:empty{display:none}","#calw .cal-ideas-dia{margin:0;border-top:1px solid #808080;padding-top:2px}",
+  "#calw .cal-ideas-dia summary{cursor:pointer;font-weight:700;padding:2px 2px}",
+  "#calw .cal-ideas-orden{display:flex;gap:2px;align-items:center;font-size:9px;padding:1px 2px;background:#e8e8e8}","#calw .cal-idea-ord{font-size:9px;padding:0 2px}","#calw .cal-idea-ord.activa{font-weight:700}","#calw .cal-idea-fila{border-top:1px solid #d0d0d0;padding:1px 3px;font-size:10px}","#calw .cal-idea-l1{display:flex;gap:3px;align-items:center;white-space:nowrap}","#calw .cal-idea-l1 .cal-idea-est{margin-left:auto}","#calw .cal-idea-l2{display:flex;gap:3px;align-items:center}","#calw .cal-idea-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}","#calw .cal-idea-fila button{flex:none}",
+  "#calw .cal-ideas-t td,#calw .cal-ideas-t th{padding:1px 2px;white-space:nowrap;font-size:10px}",
+  "#calw .cal-ideas-t td:nth-child(3){white-space:normal;max-width:120px}",
+  "#calw .cal-idea-av{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#000080;color:#fff;font-size:8px;font-weight:700;vertical-align:middle}",
+  "#calw .cal-idea-est.e-dev{color:#804000}",
+  "#calw .cal-idea-est.e-demo{color:#006000;font-weight:700}",
+  "#calw .cal-ideas-t button{font-size:10px;padding:0 4px}",
   "#calw .t-idea{background:#d8ccff;border:1px solid #6a4fd0}",
   "#calw .cal-punto{display:inline-block;width:8px;height:8px;border:1px solid #000;margin-right:4px;vertical-align:middle}",
   "#calw .cal-mejoras{display:flex;flex-direction:column;gap:6px}",
@@ -510,7 +519,7 @@ function tablaEntradas(lista) {
     const t = TIPOS_DIARIO[e.tipo] || ["Cambio", "t-normal"];
     const url = enlaceSeguro(e.url);
     const ref = (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(e.ref || "ver") + "</a>" : esc(e.ref || "")) + (e.version ? (e.ref ? " · " : "") + esc(e.version) : "");
-    return '<tr data-cal-ent="' + i + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + estadoChip(e) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + enlacesIdea(e) + bloqueBitacora(e) + "</td><td>" + esc(quienVisible(e)) + (e.maquina ? '<span class="d">' + esc(e.maquina) + "</span>" : "") + "</td><td>" + ref + "</td></tr>";
+    return '<tr data-cal-ent="' + i + '"' + (e.tipo === "idea" && Number(e.pieza) > 0 ? ' data-idea-pieza="' + Number(e.pieza) + '" data-idea-titulo="' + esc(String(e.titulo || "").replace(/^Mac 1984 · Idea #\d+ · [^·]* · /, "")) + '" data-idea-quien="' + esc(e.quien || "") + '" title="Doble clic: ¿implementamos esta idea?"' : "") + '"><td class="h">' + esc(e.hora) + "</td><td>" + marcaClase(e) + '<span class="cal-chip ' + t[1] + '">' + t[0] + "</span> " + esc(e.titulo) + etiquetasProy(e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"]) + estadoChip(e) + (e.detalle ? '<span class="d">' + esc(e.detalle) + "</span>" : "") + enlacesIdea(e) + bloqueBitacora(e) + "</td><td>" + esc(quienVisible(e)) + (e.maquina ? '<span class="d">' + esc(e.maquina) + "</span>" : "") + "</td><td>" + ref + "</td></tr>";
   }).join("") + "</table>";
 }
 
@@ -643,6 +652,38 @@ export function diarioIzqHtml(d, elegida, proyecto = null, consumo = null) {
   return h + "</div>";
 }
 
+
+/** «Ideas del día · N» en la columna izquierda del Calendario (Carlos, 30-dic-2026 12:10). */
+const ORDEN_ESTADO = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2 };
+const INICIALES = (n) => String(n || "?").split(/\s+/).map((x) => x[0] || "").join("").slice(0, 2).toUpperCase();
+export function ideasDiaHtml(d, orden = null, plegado = false) {
+  if (!d || !d.ok) return "";
+  const ideas = Array.isArray(d.ideasDia) ? d.ideasDia.slice() : [];
+  const col = orden && orden.col ? orden.col : "pieza";
+  const dir = orden && orden.dir === -1 ? -1 : 1;
+  const val = (i) => col === "pieza" ? Number(i.pieza) : col === "consejero" ? String(i.consejero || "") : col === "titulo" ? String(i.titulo || "") : (ORDEN_ESTADO[i.estado] ?? 0);
+  ideas.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" ? x - y : x.localeCompare(y, "es"); return (c || a.pieza - b.pieza) * dir; });
+  const flecha = (k) => col === k ? (dir === 1 ? " ▲" : " ▼") : "";
+  const th = (k, t) => '<th data-cal-ideas-orden="' + k + '" title="Ordenar por ' + t + '" style="cursor:pointer">' + t + flecha(k) + "</th>";
+  let h = '<details class="cal-ideas-dia" data-cal-ideas-dia' + (plegado ? "" : " open") + '><summary>Ideas del día · ' + ideas.length + "</summary>";
+  if (!ideas.length) return h + '<p class="cal-mis-v">Sin ideas del Consejo ese día</p></details>';
+  const sb = (k, t) => '<button type="button" class="cal-idea-ord' + (col === k ? " activa" : "") + '" data-cal-ideas-orden="' + k + '" title="Ordenar por ' + t + '">' + t + flecha(k) + "</button>";
+  h += '<div class="cal-ideas-orden"><span>Orden:</span>' + sb("pieza", "#") + sb("consejero", "Consejero") + sb("titulo", "Idea") + sb("estado", "Estado") + "</div>";
+  h += '<div class="cal-ideas-lista">';
+  for (const i of ideas) {
+    const estado = i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? "en desarrollo" : "sin desarrollar";
+    const det = i.desarrollo ? " · encargo " + esc(i.desarrollo.etiqueta || "") + (i.desarrollo.agente ? " · " + esc(i.desarrollo.agente) : "") + (i.desarrollo.estado ? " · " + esc(i.desarrollo.estado) : "") : "";
+    const accion = i.demo
+      ? '<button type="button" class="cal-idea-ver" data-cal-idea-demo="' + esc(i.demo) + '" data-idea-pieza="' + Number(i.pieza) + '" title="Abrir la demo de esta idea en Win95">Ver demo</button>'
+      : '<button type="button" class="cal-idea-ejec" data-cal-idea-ejecutar="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.desarrollo ? "Ver el estado del desarrollo" : "¿Implementamos esta idea?") + '">' + (i.desarrollo ? "Estado" : "Ejecutar") + "</button>";
+    h += '<div class="cal-idea-fila" data-idea-pieza="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="Doble clic: ¿implementamos esta idea?">' +
+      '<div class="cal-idea-l1"><b>#' + Number(i.pieza) + '</b> <span class="cal-idea-av" title="' + esc(i.consejero || "") + '">' + esc(INICIALES(i.consejero)) + "</span> <span>" + esc(i.corto || i.consejero || "") + "</span>" +
+      '<span class="cal-idea-est e-' + (i.estado === "demo" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(estado) + det + '">' + esc(estado) + "</span></div>" +
+      '<div class="cal-idea-l2"><span class="cal-idea-tit" title="' + esc(i.titulo || "") + '">' + esc(i.titulo || "") + "</span>" + accion + "</div></div>";
+  }
+  return h + "</div></details>";
+}
+
 /** Sección «Misiones del día» de la columna izquierda (Carlos pt1587u). */
 export function misionesHtml(parte, sel) {
   if (!parte) return '<p class="cal-mis-v">Elige un día con parte.</p>';
@@ -677,6 +718,39 @@ export const CLAVE_COLUMNAS = "win95-calendario-columnas";
 export const ICONO = '<svg viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges"><rect x="4" y="5" width="24" height="23" fill="#fff" stroke="#000"/><rect x="4.5" y="5.5" width="23" height="6" fill="#c00000"/><rect x="9" y="3" width="2" height="5" fill="#000"/><rect x="21" y="3" width="2" height="5" fill="#000"/><g fill="#000080"><rect x="7" y="14" width="3" height="3"/><rect x="12" y="14" width="3" height="3"/><rect x="17" y="14" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="7" y="19" width="3" height="3"/><rect x="12" y="19" width="3" height="3"/><rect x="22" y="19" width="3" height="3"/><rect x="7" y="24" width="3" height="2"/><rect x="12" y="24" width="3" height="2"/></g><rect x="17" y="19" width="3" height="3" fill="#c00000"/></svg>';
 
 /* ---------- Ventana ---------- */
+
+/** Abre la demo Win95 enlazada a una idea, en su propia ventana del escritorio. */
+function abrirDemoIdea(url, pieza) {
+  const u = String(url || "");
+  if (!/^\/windows95\//.test(u) || u.includes("..")) return;
+  const desk = document.getElementById("desk") || document.body;
+  let win = document.getElementById("ideaDemoWin");
+  if (!win) {
+    win = document.createElement("div");
+    win.id = "ideaDemoWin";
+    win.className = "win";
+    win.style.cssText = "position:absolute;left:40px;top:30px;width:min(1100px,92%);height:min(760px,90%);z-index:2147482000;display:flex;flex-direction:column;background:#c0c0c0";
+    win.innerHTML = '<div class="titlebar" style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700"><span data-idea-demo-tit>Demo</span><button type="button" data-idea-demo-cerrar aria-label="Cerrar" style="width:18px;height:16px">✕</button></div><iframe title="Demo de la idea" allow="autoplay; fullscreen" allowfullscreen style="border:0;flex:1;width:100%;background:#000"></iframe>';
+    desk.appendChild(win);
+    win.querySelector("[data-idea-demo-cerrar]").addEventListener("click", () => win.remove());
+    try { makeDraggableGlobal(win); } catch (_) {}
+  }
+  win.querySelector("[data-idea-demo-tit]").textContent = "Demo · idea #" + (pieza || "");
+  const f = win.querySelector("iframe");
+  if (f.getAttribute("src") !== u) f.setAttribute("src", u);
+  win.style.display = "flex";
+}
+function makeDraggableGlobal(win) {
+  const bar = win.querySelector(".titlebar");
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    const sx = e.clientX, sy = e.clientY, ox = win.offsetLeft, oy = win.offsetTop;
+    const mv = (m) => { win.style.left = ox + m.clientX - sx + "px"; win.style.top = oy + m.clientY - sy + "px"; };
+    const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+  });
+}
+
 export function crearCalendario(env) {
   const doc = env.document || document;
   const fetchImpl = env.fetch || ((...a) => fetch(...a));
@@ -859,6 +933,9 @@ export function crearCalendario(env) {
       l.innerHTML = diarioIzqHtml(diarioVista(), st.horaSel, st.proySel, consumoDe(st.sel)) + (msParte.length ? '<div class="cal-mis-t" style="margin-top:2px">Misiones del día</div>' + misionesHtml(st.parte, st.mision) : "");
     } else l.innerHTML = misionesHtml(st.sel ? st.parte : null, st.mision);
     l.scrollTop = guardadoIzq;
+    let cajaIdeas = w.querySelector("[data-cal-ideas-caja]");
+    if (!cajaIdeas) { cajaIdeas = document.createElement("div"); cajaIdeas.setAttribute("data-cal-ideas-caja", ""); l.parentNode.appendChild(cajaIdeas); }
+    cajaIdeas.innerHTML = st.izq === "diario" ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado) : "";
     if (c) {
       const txt = (st.izq === "diario" ? "Diario del día" : "Misiones del día") + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "") + (st.izq === "diario" ? consumoCabecera(consumoDe(st.sel)) : "");
       if (st.izq === "diario" && st.vista === "dia") {
@@ -1172,6 +1249,43 @@ export function crearCalendario(env) {
     try { env.attachResize && env.attachResize(w); } catch (_) {}
     w.addEventListener("pointerdown", () => { try { env.focusWin(w); } catch (_) {} });
     w.addEventListener("click", onClick);
+    // Doble clic sobre una entrada «Idea» (Carlos, 30-dic-2026 11:59): ¿implementamos la idea?
+    w.addEventListener("dblclick", (e) => {
+      const tr = e.target.closest && e.target.closest("[data-idea-pieza]");
+      if (!tr || (e.target.closest && e.target.closest("a"))) return;
+      e.preventDefault();
+      const abrir = () => window.IdeaImplementar && window.IdeaImplementar.preguntar({ pieza: Number(tr.dataset.ideaPieza), titulo: tr.dataset.ideaTitulo || "", consejero: tr.dataset.ideaQuien || "" });
+      if (window.IdeaImplementar) abrir();
+      else { const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = abrir; document.head.appendChild(sc); }
+    });
+    const cargarIdeaImplementar = (fn) => {
+      if (window.IdeaImplementar) return fn();
+      const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = fn; document.head.appendChild(sc);
+    };
+    w.addEventListener("click", (e) => {
+      const th = e.target.closest && e.target.closest("[data-cal-ideas-orden]");
+      if (th) {
+        const col = th.getAttribute("data-cal-ideas-orden");
+        const o = st.ideasOrden || { col: "pieza", dir: 1 };
+        st.ideasOrden = { col, dir: o.col === col ? -o.dir : 1 };
+        pintarMisiones();
+        return;
+      }
+      const ej = e.target.closest && e.target.closest("[data-cal-idea-ejecutar]");
+      if (ej) {
+        e.preventDefault();
+        cargarIdeaImplementar(() => window.IdeaImplementar.preguntar(
+          { pieza: Number(ej.getAttribute("data-cal-idea-ejecutar")), titulo: ej.getAttribute("data-idea-titulo") || "", consejero: ej.getAttribute("data-idea-quien") || "" },
+          { alCerrar: () => { try { if (st.sel) verDia(st.sel); } catch (_) {} } }));
+        return;
+      }
+      const vd = e.target.closest && e.target.closest("[data-cal-idea-demo]");
+      if (vd) { e.preventDefault(); abrirDemoIdea(vd.getAttribute("data-cal-idea-demo"), vd.getAttribute("data-idea-pieza")); }
+    });
+    w.addEventListener("toggle", (e) => {
+      const d = e.target;
+      if (d && d.matches && d.matches("details[data-cal-ideas-dia]")) st.ideasPlegado = !d.open;
+    }, true);
     w.addEventListener("change", (e) => {
       const f = e.target.closest && e.target.closest("[data-cal-filtro]"); if (!f) return;
       st.filtro = ["silicio", "carbono"].includes(f.value) ? f.value : "ambos";

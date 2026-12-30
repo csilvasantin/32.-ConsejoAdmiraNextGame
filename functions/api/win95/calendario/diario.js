@@ -19,7 +19,7 @@ import { leerBitacoraDia } from "./bitacora.js";
 import { leerCurso, leerLatido } from "./curso.js";
 import { cursoDeConsejeros, entradasCurso } from "../../../../win95-calendario-curso-lib.mjs";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
-import { KV_IDEAS, normalizarDocIdeas, todasLasIdeas } from "../../../../ideas-consejeros-lib.mjs";
+import { KV_IDEAS, KV_DESARROLLO, normalizarDocIdeas, normalizarDesarrollo, todasLasIdeas, ideasDelDiaCalendario } from "../../../../ideas-consejeros-lib.mjs";
 import {
   entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
   unirEntradas, resumirDiario, limpiarDiario, entradasIdeas,
@@ -70,7 +70,10 @@ export async function onRequestGet(context) {
   const idsCurso = new Set(((curso && curso.filas) || []).filter((x) => x.estado === "en curso").map((x) => x.bitacoraId).filter(Boolean));
   const eBit = entradasBitacora((bitDia || []).filter((b) => !(b && b.estado === "en curso" && (String(b.id || "").startsWith("curso:") || idsCurso.has(String(b.id || ""))))), fecha);
   const eCurso = curso ? entradasCurso(curso, fecha) : [];
-  const eIdeas = entradasIdeas(todasLasIdeas(normalizarDocIdeas(ideasKv)), fecha, ahora);
+  const todasIdeas = todasLasIdeas(normalizarDocIdeas(ideasKv));
+  const eIdeas = entradasIdeas(todasIdeas, fecha, ahora);
+  const devKv = env && env.RECORTE_KV ? await env.RECORTE_KV.get(KV_DESARROLLO).catch(() => null) : null;
+  const ideasDia = ideasDelDiaCalendario(todasIdeas, normalizarDesarrollo(devKv), fecha, ahora);
   const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso, ...eIdeas]).sort((a, b) => a.ts - b.ts);
   const resumen = resumirDiario(entradas, fecha, ahora);
 
@@ -91,6 +94,6 @@ export async function onRequestGet(context) {
   if (!reciente) avisos.push("De un día tan antiguo la bandeja pública de encargos ya no guarda datos: solo constan versiones, cambios y decisiones.");
   return respuesta({
     ok: true, fecha, hoy: resumen.hoy, generado: ahora, generadoHora: limpiarDiario(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ahora))),
-    hayParte: !!parte, curso, entradas, horas: resumen.horas, contadores: resumen.contadores, primera: resumen.primera, ultima: resumen.ultima, fuentes, avisos,
+    hayParte: !!parte, curso, entradas, ideasDia, horas: resumen.horas, contadores: resumen.contadores, primera: resumen.primera, ultima: resumen.ultima, fuentes, avisos,
   });
 }

@@ -72,6 +72,7 @@ function aplicar(d) {
     audio[id] = a;
   }
   pintarIconosAudio();
+  pintarCajaVolumen();
 }
 export async function cargarAudio(f = fetcher) {
   if (leyendo) return leyendo;
@@ -119,18 +120,195 @@ export function montarAudio(cuerpo, ctx) {
     timer?.unref?.();
   }
 }
-function aviso(cuerpo, texto) {
-  if (!cuerpo) return;
-  document.querySelectorAll(".xo-audio-aviso").forEach((x) => x.remove());
+let cajaVolumen = null;
+const objetivos = new Map();
+
+function volumenDe(id) {
+  const v = audio[id]?.volumen;
+  return Number.isInteger(v) ? v : null;
+}
+function botonVol(texto, etiqueta, accion) {
+  const b = nodo("button", texto, "btn");
+  b.type = "button";
+  b.setAttribute("aria-label", etiqueta);
+  b.title = etiqueta;
+  b.setAttribute("style", "min-width:30px;height:28px;padding:1px 7px;background:#c0c0c0;color:#000;border:2px outset #fff;font:13px Tahoma,Arial,sans-serif;cursor:pointer");
+  b.onclick = accion;
+  return b;
+}
+function usarCaja(a) {
+  if (!a) return;
+  a.usado = true;
+  clearTimeout(a.cierre);
+  a.cierre = null;
+}
+function aviso(cuerpo, texto, ids = [], ctx = null, fijo = false, usado = false) {
+  if (!cuerpo) return null;
+  document.querySelectorAll(".xo-audio-aviso").forEach((x) => { clearTimeout(x.cierre); x.remove(); });
+  cajaVolumen = null;
   const host = cuerpo.closest?.("#stage") || document.body;
   const a = nodo("div", null, "win xo-audio-aviso");
-  a.setAttribute("role", "status"); a.setAttribute("aria-live", "polite");
-  a.setAttribute("style", "position:absolute;right:12px;bottom:36px;z-index:100000;max-width:420px;padding:6px 8px;background:#c0c0c0;color:#000;border:2px outset #fff");
+  a.setAttribute("role", ids.length ? "dialog" : "status");
+  if (ids.length) a.setAttribute("aria-label", "Volumen de " + ids.map((id) => CANALES_AUDIO[id]).join(", "));
+  else a.setAttribute("aria-live", "polite");
+  a.setAttribute("style", "position:absolute;right:12px;bottom:36px;z-index:100000;max-width:min(420px,calc(100vw - 24px));padding:6px 8px;background:#c0c0c0;color:#000;border:2px outset #fff;font:12px Tahoma,Arial,sans-serif");
   a.append(nodo("span", texto + " "));
-  const c = nodo("button", "Cerrar", "btn"); c.type = "button"; c.onclick = () => a.remove(); a.append(c);
+  if (ids.length) {
+    const filas = nodo("div", null, "xo-volumen");
+    filas.setAttribute("style", "display:grid;gap:6px;margin:7px 0;min-width:280px;max-height:50vh;overflow:auto");
+    for (const id of ids) {
+      const fila = nodo("div");
+      fila.dataset.volumen = id;
+      if (ids.length > 1) fila.append(nodo("div", CANALES_AUDIO[id]));
+      const controles = nodo("div");
+      controles.setAttribute("style", "display:flex;align-items:center;gap:6px;flex-wrap:wrap");
+      const menos = botonVol("−", "Bajar volumen de " + CANALES_AUDIO[id], () => ajustarVolumen(id, -10));
+      const mas = botonVol("+", "Subir volumen de " + CANALES_AUDIO[id], () => ajustarVolumen(id, 10));
+      const nivel = nodo("output", "—", "xo-volumen-nivel");
+      nivel.setAttribute("style", "min-width:44px;text-align:center;font-weight:bold;background:#fff;border:1px inset #808080;padding:4px");
+      const mute = botonVol("🔇 Silenciar", "Silenciar " + CANALES_AUDIO[id], () => {
+        usarCaja(a);
+        enviarAudioCaja(id, { accion: "audio", pantallas: [id], sonido: !audio[id]?.sonido });
+      });
+      const estado = nodo("div", null, "xo-volumen-estado");
+      estado.setAttribute("role", "status");
+      estado.setAttribute("style", "margin-top:3px;min-height:15px");
+      controles.append(menos, nivel, mas, mute);
+      fila.append(controles, estado);
+      filas.append(fila);
+      fila._controles = { menos, mas, nivel, mute, estado };
+    }
+    a.append(filas);
+    cajaVolumen = { a, ids, f: ctx?.fetch || fetcher || fetch, buscado: new Set() };
+    pintarCajaVolumen();
+  }
+  for (const tipo of ["pointerdown", "pointerenter", "pointermove", "focusin", "keydown", "wheel"]) {
+    a.addEventListener(tipo, () => usarCaja(a));
+  }
+  for (const tipo of ["pointerdown", "click", "dblclick", "contextmenu"]) a.addEventListener(tipo, (e) => e.stopPropagation());
+  const c = nodo("button", "Cerrar", "btn"); c.type = "button";
+  c.onclick = () => { clearTimeout(a.cierre); a.remove(); if (cajaVolumen?.a === a) cajaVolumen = null; };
+  a.append(c);
   host.append(a);
-  setTimeout(() => a.remove(), 12000);
+  pintarCajaVolumen();
+  if (fijo || usado) usarCaja(a);
+  else a.cierre = setTimeout(() => { if (!a.usado) { a.remove(); if (cajaVolumen?.a === a) cajaVolumen = null; } }, 12000);
+  return a;
 }
+
+function pintarCajaVolumen() {
+  const caja = cajaVolumen;
+  if (!caja) return;
+  if (!caja.a.isConnected) return;
+  for (const fila of caja.a.querySelectorAll("[data-volumen]")) {
+    const id = fila.dataset.volumen, c = fila._controles;
+    if (!c) continue;
+    const a = audio[id] || { sonido: false, estado: "defecto" };
+    const v = volumenDe(id);
+    const ocupado = enviando.has(id);
+    const pendiente = objetivos.has(id) ? objetivos.get(id) : a.volumenPendiente;
+    c.nivel.textContent = v == null ? "—" : v + "%";
+    c.menos.disabled = v == null || (ocupado && !objetivos.has(id)) || (Number.isInteger(pendiente) ? pendiente : v) <= 0;
+    c.mas.disabled = v == null || (ocupado && !objetivos.has(id)) || (Number.isInteger(pendiente) ? pendiente : v) >= 100;
+    // El primer cambio aún no enviado también bloquea el resto, salvo ajustes acumulables.
+    c.mute.disabled = ocupado;
+    c.mute.textContent = a.sonido ? "🔇 Silenciar" : "🔊 Activar sonido";
+    c.mute.setAttribute("aria-label", (a.sonido ? "Silenciar " : "Activar sonido en ") + CANALES_AUDIO[id]);
+    c.mute.title = c.mute.getAttribute("aria-label");
+    const texto = ocupado || a.estado === "enviado"
+      ? (Number.isInteger(pendiente) ? "Cambiando a " + pendiente + "% · " : "") + "esperando acuse del player…"
+      : a.estado === "ok" ? "✓ " + (a.sonido ? "Volumen " + (v == null ? "" : v + "% ") : "Silenciado ") + "· confirmado por el player"
+      : a.estado === "fallo" ? "⚠ " + (a.motivo || "No se pudo confirmar el cambio")
+      : a.estado === "defecto" ? "Silenciado (por defecto)" : "";
+    if (c.estado.textContent !== texto) c.estado.textContent = texto;
+    c.estado.style.color = a.estado === "fallo" ? "#a00000" : "#000";
+  }
+}
+
+function ajustarVolumen(id, paso) {
+  if (!cajaVolumen) return;
+  usarCaja(cajaVolumen.a);
+  const v = objetivos.has(id) ? objetivos.get(id) : volumenDe(id);
+  if (v == null) return;
+  const nuevo = Math.max(0, Math.min(100, v + paso));
+  if (nuevo === v) return;
+  if (enviando.has(id)) {
+    if (objetivos.has(id)) objetivos.set(id, nuevo);
+    pintarCajaVolumen();
+    return;
+  }
+  objetivos.set(id, nuevo);
+  enviarAudioCaja(id, { accion: "audio", pantallas: [id], volumen: nuevo });
+}
+
+async function enviarAudioCaja(id, body) {
+  if (!cajaVolumen || enviando.has(id)) return;
+  const caja = cajaVolumen, f = caja.f;
+  usarCaja(caja.a);
+  enviando.add(id);
+  generacion++;
+  let error = "";
+  pintarCajaVolumen();
+  try {
+    let siguiente = body;
+    while (siguiente) {
+      generacion++;
+      const r = await pedir(f, "/api/win95/xpaceos-emision", siguiente);
+      if (!r.ok || r.d.audio?.[id]?.error) {
+        error = r.d.audio?.[id]?.error || r.d.motivo || (r.status === 401 || r.status === 403 ? "Necesitas una sesión con permiso para cambiar el sonido." : "No se pudo cambiar el sonido.");
+        break;
+      }
+      aplicar(r.d);
+      if (audio[id]?.estado !== "enviado" && audio[id]?.estado !== "ok") { error = audio[id]?.motivo || "No se pudo cambiar el sonido."; break; }
+      const inicio = Date.now();
+      while (Date.now() - inicio < 50000 && audio[id]?.estado === "enviado") {
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        if (leyendo) await leyendo;
+        await cargarAudio(f);
+        pintarCajaVolumen();
+      }
+      if (audio[id]?.estado !== "ok") { error = audio[id]?.motivo || "El player no confirmó el cambio."; break; }
+      siguiente = null;
+      if (objetivos.has(id)) {
+        const deseado = objetivos.get(id);
+        const ejecutado = Number.isInteger(audio[id]?.volumen) ? audio[id].volumen : null;
+        if (deseado !== ejecutado) siguiente = { accion: "audio", pantallas: [id], volumen: deseado };
+      }
+    }
+  } finally {
+    enviando.delete(id);
+    objetivos.delete(id);
+    pintarIconosAudio();
+    pintarCajaVolumen();
+    if (error && caja.a.isConnected) {
+      const fila = [...caja.a.querySelectorAll("[data-volumen]")].find((x) => x.dataset.volumen === id);
+      if (fila?._controles) {
+        fila._controles.estado.textContent = "⚠ " + error;
+        fila._controles.estado.style.color = "#a00000";
+      }
+    }
+  }
+  if (!error) {
+    await cargarAudio(f);
+    pintarCajaVolumen();
+  }
+}
+function siguienteObjetivo() { return undefined; }
+
+export async function abrirVolumen(cuerpo, ctx, ids) {
+  ids = ids.filter(tieneAudio);
+  if (!ids.length) return;
+  raiz = cuerpo;
+  const f = ctx?.fetch || fetch;
+  const a = aviso(cuerpo, "🔊 Volumen · " + ids.map((id) => CANALES_AUDIO[id]).join(", "), ids, ctx, true);
+  if (leyendo) await leyendo;
+  const r = await cargarAudio(f);
+  if (a && a.isConnected && !r.ok) {
+    a.firstChild.textContent = (r.status === 401 || r.status === 403 ? "Necesitas una sesión con permiso para cambiar el sonido." : "No se pudo leer el volumen.") + " ";
+  }
+  pintarCajaVolumen();
+}
+
 export async function cambiarSonido(cuerpo, ctx, ids, sonido) {
   ids = ids.filter(tieneAudio).filter((id) => !enviando.has(id));
   if (!ids.length) return;
@@ -138,7 +316,7 @@ export async function cambiarSonido(cuerpo, ctx, ids, sonido) {
   raiz = cuerpo;
   ids.forEach((id) => enviando.add(id));
   generacion++;
-  aviso(cuerpo, (sonido ? "Activando sonido en " : "Silenciando ") + ids.map((id) => CANALES_AUDIO[id]).join(", ") + "…");
+  const inicial = aviso(cuerpo, (sonido ? "Activando sonido en " : "Silenciando ") + ids.map((id) => CANALES_AUDIO[id]).join(", ") + "…");
   const r = await pedir(f, "/api/win95/xpaceos-emision", { accion: "audio", pantallas: ids, sonido });
   if (!r.ok) {
     ids.forEach((id) => enviando.delete(id));
@@ -150,7 +328,11 @@ export async function cambiarSonido(cuerpo, ctx, ids, sonido) {
   for (const id of ids) if (r.d.audio?.[id]?.error) errores[id] = r.d.audio[id].error;
   const inicio = Date.now();
   while (Date.now() - inicio < 50000 && ids.some((id) => !errores[id] && audio[id]?.estado === "enviado")) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (leyendo) await leyendo;
+    await cargarAudio(f);
+  }
+  if (ids.some((id) => volumenDe(id) == null)) {
     if (leyendo) await leyendo;
     await cargarAudio(f);
   }
@@ -162,7 +344,7 @@ export async function cambiarSonido(cuerpo, ctx, ids, sonido) {
     if (a.estado === "enviado") return CANALES_AUDIO[id] + ": el player todavía no ha confirmado la orden.";
     return CANALES_AUDIO[id] + ": " + (a.motivo || "no se pudo confirmar el cambio.");
   });
-  aviso(cuerpo, lineas.join(" "));
+  aviso(cuerpo, lineas.join(" "), ids, ctx, false, !!inicial?.usado);
 }
 
 export async function abrirVertical(cuerpo, ctx, id, accion) {
@@ -254,6 +436,8 @@ export function opcionesAudioVertical(cuerpo, ctx, id, grupo) {
     const destino = ids.length > 1 ? ids.length + " pantallas" : CANALES_AUDIO[ids[0]];
     items.push({ texto: "🔇 Silenciar " + destino, accion: "audio-mute", hacer: () => cambiarSonido(cuerpo, ctx, ids, false) });
     items.push({ texto: "🔊 Activar sonido en " + destino, accion: "audio-unmute", hacer: () => cambiarSonido(cuerpo, ctx, ids, true) });
+    const conSonido = ids.filter((k) => audio[k]?.sonido);
+    if (conSonido.length) items.push({ texto: "Volumen…", accion: "audio-volumen", hacer: () => abrirVolumen(cuerpo, ctx, conSonido) });
   }
   const v = monitorVertical(id);
   if (v) {

@@ -1,5 +1,7 @@
 /** Admira Media Player → pantallas reales de XpaceOS Planeta (Carlos, 30-dic-2026, 11:28 CET). */
 import { canalPlayer, CANALES_PLANETA, nombreCorto } from "./win95-xpaceos-emision-lib.mjs?v=20261230-pl1";
+import { vistaPrevia, grupoPrevios, duracionPrevio, cargarPrevio, tiempoPrevio, CSS_PREVIO, montarSegmentos, segmentosArrastrados, limpiarSeleccionSegmentos } from "./win95-xpaceos-previo.mjs?v=20261230-prev1";
+import { pintarEnvios, destellar, CSS_ENVIO } from "./win95-xpaceos-envio-ui.mjs?v=20261230-prev1";
 
 const API = "/api/win95/xpaceos-emision";
 let raiz = null, contexto = null;
@@ -44,9 +46,13 @@ function estilos() {
   const s = document.createElement("style");
   s.id = "xo-arrastre-css";
   s.textContent = [
-".xo-arrastre-fantasma{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;max-width:250px;padding:3px 7px 3px 4px;display:flex;align-items:center;gap:6px;background:#c0c0c0;color:#000;border:2px outset #fff;box-shadow:2px 2px 0 #0008;font:12px 'MS Sans Serif',Tahoma,Arial,sans-serif;white-space:nowrap}",
+".xo-arrastre-fantasma{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;max-width:min(360px,calc(100vw - 4px));padding:5px 8px 5px 5px;display:flex;align-items:center;gap:6px;background:#c0c0c0;color:#000;border:2px outset #fff;box-shadow:2px 2px 0 #0008;font:12px 'MS Sans Serif',Tahoma,Arial,sans-serif;white-space:nowrap}",
 ".xo-arrastre-fantasma .ico{flex:none;display:grid;place-items:center;width:20px;height:18px;background:#000080;color:#fff;font-size:11px}",
-".xo-arrastre-fantasma .txt{min-width:0}.xo-arrastre-fantasma .tit,.xo-arrastre-fantasma .dest{overflow:hidden;text-overflow:ellipsis}",
+".xo-arrastre-fantasma .txt{min-width:0;width:210px}.xo-arrastre-fantasma .dest{overflow:hidden;text-overflow:ellipsis}",
+".xo-arrastre-fantasma .tit{font-weight:bold;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:15px;overflow-wrap:anywhere;margin-bottom:3px}",
+".xo-arrastre-fantasma .dur{font-size:11px;margin-bottom:3px;color:#202020;white-space:normal}",
+"body.xo-arrastrando .xo-envio-capa{visibility:hidden}",
+CSS_PREVIO,CSS_ENVIO,
 ".xo-arrastre-fantasma .dest{font-size:11px;color:#000080}",
 "#xpw .xo-drop-posible{outline:2px dashed #ffff00!important;outline-offset:-2px}",
 "#xpw .xo-drop-activo{outline:3px solid #00ff00!important;outline-offset:-3px;background-color:#000080!important;box-shadow:inset 0 0 0 1000px rgba(0,128,0,.22)}",
@@ -134,6 +140,24 @@ export function pintarDescargas(cuerpo=raiz) {
     n.setAttribute("aria-valuenow",String(pct));
     n.title="Descargando: "+pct+" %";
   }
+  pintarEnvios(cuerpo,ordenes,reintentar,id=>{ordenes.delete(id);pintarDescargas();});
+}
+function reintentar(id){
+  const o=ordenes.get(id);
+  if(!o||!o.pieza)return;
+  enviarArrastre(id,o.pieza,{reintento:true});
+}
+let timerEnvios=null;
+function seguirEnvios(){
+  if(timerEnvios||typeof setInterval==="undefined")return;
+  timerEnvios=setInterval(()=>{
+    if(!ordenes.size){clearInterval(timerEnvios);timerEnvios=null;return;}
+    if(!raiz?.isConnected){pintarEnvios(null,new Map(),reintentar,()=>{});return;}
+    pintarEnvios(raiz,contexto?.activoPlaneta?.()===false?new Map():ordenes,reintentar,id=>{ordenes.delete(id);pintarDescargas();});
+    const ahora=Date.now();
+    for(const [id,o] of ordenes)if(o.fines?.[id]&&ahora-o.fines[id]>6000)ordenes.delete(id);
+  },500);
+  timerEnvios?.unref?.();
 }
 
 async function leerGeneral(forzar=false) {
@@ -150,6 +174,16 @@ async function leerGeneral(forzar=false) {
 }
 
 function pintarOrden(o) {
+  o.fines=o.fines||{};
+  for(const [k,a] of Object.entries(o.acuses)){
+    if(a.estado==="ok"&&!o.fines[k]){
+      o.fines[k]=Date.now();
+      if(typeof document!=="undefined"){
+        setTimeout(()=>{if(ordenes.get(k)===o){ordenes.delete(k);pintarDescargas();}},6100);
+        if(a.entregado&&raiz)destellar(raiz,[k]);
+      }
+    }
+  }
   const lineas=Object.entries(o.acuses).map(([,a])=>({
     estado:a.estado,
     texto:(a.estado==="ok"?"✓ ":a.estado==="fallo"?"✗ ":a.estado==="descargando"?"↓ ":"… ")+a.nombre+": "+a.motivo
@@ -159,24 +193,41 @@ function pintarOrden(o) {
   pintarDescargas();
 }
 
-export async function enviarArrastre(id, pieza) {
+export async function enviarArrastre(id, pieza, opciones={}) {
   if(!canalPlayer(id)){aviso("Esta pantalla no tiene un player de admira.tv en Planeta.",[],7000);return;}
   if(pieza?.error){aviso(pieza.error,[],8000);return;}
   if(!pieza?.id){aviso("Solo se pueden enviar contenidos del Stock de admira.tv. Los archivos locales no están en el Stock.",[],8000);return;}
-  const dest=destinosArrastre(id);
+  const retry=!!opciones?.reintento;
+  const dest=retry?destinosArrastre(id,grupo,[]):destinosArrastre(id);
+  const previoInicial={token:"inicial-"+Date.now()+"-"+Math.random(),inicio:Date.now(),pieza,fines:{},
+    acuses:Object.fromEntries(dest.map(k=>[k,{nombre:nombreCorto(k),estado:"enviado",motivo:"Enviando"}]))};
+  if(typeof document!=="undefined"){
+    estilos();
+    for(const k of dest)ordenes.set(k,previoInicial);
+    destellar(raiz,dest);
+    pintarDescargas();seguirEnvios();
+  }
   aviso("Enviando «"+(pieza.titulo||"contenido")+"» a "+dest.map(nombreCorto).join(", ")+"…");
   const em=contexto?.emision || null;
-  const seleccion=seleccionActual();
-  const lista=Array.isArray(pieza.lista)&&pieza.lista.length>1?{lista:pieza.lista,titulo:pieza.nombre||pieza.titulo,...(pieza.tag?{tag:pieza.tag}:{})}:{};
+  const seleccion=retry?[]:seleccionActual();
+  const lista=Array.isArray(pieza.segmentos)&&pieza.segmentos.length?{segmentos:pieza.segmentos}:
+    Array.isArray(pieza.lista)&&pieza.lista.length>1?{lista:pieza.lista,titulo:pieza.nombre||pieza.titulo,...(pieza.tag?{tag:pieza.tag}:{})}:{};
   const r=await pedir({accion:"arrastrar",pantalla:id,pieza:pieza.id,...lista,...(seleccion.length>1&&seleccion.includes(id)?{seleccion}:{}),...(em?.copia?{copia:em.copia}:{})});
   if(!r.ok){
-    aviso(r.d.motivo || (r.status===401||r.status===403?"Necesitas una sesión con permiso para mandar a los players.":"No se pudo enviar el contenido."),[],10000);
+    const motivo=r.d.motivo || (r.status===401||r.status===403?"Necesitas una sesión con permiso para mandar a los players.":"No se pudo enviar el contenido.");
+    for(const [k,x] of Object.entries(previoInicial.acuses))previoInicial.acuses[k]={...x,estado:"fallo",motivo};
+    aviso(motivo,[],10000);pintarDescargas();
     return;
   }
   contexto?.alCambiar?.(r.d);
   const a=r.d.arrastre;
-  const o={...a,inicio:Date.now(),acuses:{...a.acuses}};
-  for(const k of Object.keys(o.acuses)){ordenes.set(k,o);if(generales[k]?.token!==o.token)delete generales[k];}
+  const o={...a,pieza,fines:{},inicio:previoInicial.inicio,acuses:{...a.acuses}};
+  for(const k of dest)if(ordenes.get(k)===previoInicial&&!o.acuses[k])ordenes.delete(k);
+  for(const k of Object.keys(o.acuses)){
+    const cur=ordenes.get(k);
+    if(cur&&cur!==previoInicial&&cur.inicio>o.inicio)continue;
+    ordenes.set(k,o);if(generales[k]?.token!==o.token)delete generales[k];
+  }
   pintarOrden(o);
   if(!o.recibo){
     for(const [k,x] of Object.entries(o.acuses))if(x.estado==="enviado")o.acuses[k]={...x,motivo:"Enviado; no se pudo guardar el seguimiento del acuse",estado:"fallo"};
@@ -189,7 +240,12 @@ export async function enviarArrastre(id, pieza) {
       for(const [k,x] of Object.entries(o.acuses))if(pendientes(x.estado))o.acuses[k]={...x,estado:"fallo",motivo:"La sesión ya no tiene permiso",descarga:null};
       break;
     }
-    if(q.ok)for(const [k,x] of Object.entries(q.d.acuses||{}))o.acuses[k]=x;
+    if(q.ok)for(const [k,x] of Object.entries(q.d.acuses||{})){
+      const antes=o.acuses[k];
+      // Una confirmación ya recibida no desaparece por una lectura atrasada.
+      if(antes&&!pendientes(antes.estado)&&pendientes(x.estado))continue;
+      o.acuses[k]={...x,...(antes?.entregado?{entregado:true}:{})};
+    }
     const visible=Object.keys(o.acuses).some(k=>ordenes.get(k)===o);
     pintarDescargas();
     if(visible)pintarOrden(o);
@@ -202,6 +258,9 @@ export async function enviarArrastre(id, pieza) {
 function piezaDeEvento(e) {
   const t=e.target?.closest?e.target:null;
   if(!t)return null;
+  if(t.closest("#mpList .mp-seg-toggle"))return null;
+  const sub=t.closest("#mpList .mp-seg");
+  if(sub){const pieza=segmentosArrastrados(sub);return pieza?{zona:sub,pieza}:null;}
   const toda=t.closest("#mpListAll");
   const fila=t.closest("#mpList .it");
   const zona=toda||fila||t.closest("#mpStage,#mpSt");
@@ -217,12 +276,14 @@ function piezaDeEvento(e) {
       let error="";
       if(ids.some(x=>!x))error="La lista contiene archivos locales o contenidos que no están en el Stock de admira.tv. No se ha enviado.";
       else if(ids.length>100)error="Se pueden enviar como máximo 100 contenidos en una playlist.";
-      return {zona,pieza:{id:ids[0],titulo:lista.length>1?nombre+" · "+lista.length+" piezas":String(lista[0]?.titulo||lista[0]?.title||"Contenido"),nombre,lista:ids,...(toda?{tag:det.tag}:{}),...(error?{error}:{})}};
+      const previos=(Array.isArray(det.previos)?det.previos:lista).map((x,i)=>{const v=vistaPrevia(x);v.id=ids[i]||v.id;return v;});
+      return {zona,pieza:{id:ids[0],titulo:lista.length>1?nombre+" · "+lista.length+" piezas":String(lista[0]?.titulo||lista[0]?.title||"Contenido"),nombre,previos,toda:!!toda,lista:ids,...(toda?{tag:det.tag}:{}),...(error?{error}:{})}};
     }
   }
   if(!det.pieza)return null;
   const p=det.pieza;
-  return {zona,pieza:{id:idPiezaArrastre(p),titulo:String(p.titulo||p.title||"Contenido")}};
+  const id=idPiezaArrastre(p),v=vistaPrevia(det.previo||p);v.id=id;
+  return {zona,pieza:{id,titulo:String(p.titulo||p.title||"Contenido"),previos:[v]}};
 }
 
 function destinoEn(x,y) {
@@ -266,8 +327,17 @@ function actualizarArrastre(x,y){
     etiquetaDestino.style.top=Math.max(r.top+(etiquetaDestino.offsetHeight||20)>innerHeight?innerHeight-24:0,Math.min(innerHeight-24,r.top+3))+"px";
   }else arrastre.dest.textContent="Suelta sobre una pantalla de XpaceOS";
   const f=arrastre.fantasma;
-  f.style.left=Math.max(0,Math.min(innerWidth-(f.offsetWidth||200),x+12))+"px";
-  f.style.top=Math.max(0,Math.min(innerHeight-40,y+12))+"px";
+  let left=x+14,top=y+14;
+  const w=f.offsetWidth||200,h=f.offsetHeight||80;
+  // Sobre un destino, el previo no tapa su nombre ni la zona donde se suelta.
+  if(d){
+    const r=d.el.getBoundingClientRect();
+    if(r.top-h-8>=0)top=r.top-h-8;
+    else if(r.bottom+h+8<=innerHeight)top=r.bottom+8;
+    else {top=y+14;}
+  }
+  f.style.left=Math.max(0,Math.min(innerWidth-w,left))+"px";
+  f.style.top=Math.max(0,Math.min(innerHeight-h,top))+"px";
 }
 function terminar(){
   if(arrastre?.activo){
@@ -286,6 +356,7 @@ function instalar(){
   estilos();
   document.addEventListener("pointerdown",e=>{
     if(e.button!==0||e.isPrimary===false||!raiz?.isConnected||!contexto?.activoPlaneta?.())return;
+    if(!e.target?.closest?.("#mpList .mp-seg"))limpiarSeleccionSegmentos();
     const p=piezaDeEvento(e);if(!p)return;
     arrastre={...p,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,pointerId:e.pointerId,activo:false};
   },true);
@@ -297,8 +368,31 @@ function instalar(){
       document.body.classList.add("xo-arrastrando");
       const f=nodo("div",null,"xo-arrastre-fantasma"),txt=nodo("span",null,"txt");
       arrastre.dest=nodo("div","Suelta sobre una pantalla de XpaceOS","dest");
-      txt.append(nodo("div",arrastre.pieza.titulo,"tit"),arrastre.dest);
-      f.append(nodo("span","▶","ico"),txt);document.body.append(f);arrastre.fantasma=f;
+      const pz=arrastre.pieza;
+      const vs=Array.isArray(pz.previos)?pz.previos:[];
+      const dur=nodo("div",null,"dur");
+      const pintarDur=()=>{
+        let ds=vs.map(duracionPrevio);
+        const conocida=ds.length>0&&ds.every(v=>v>0);
+        const total=ds.reduce((a,b)=>a+b,0);
+        const partes=[];
+        if(pz.segmentos){
+          if(vs.length===1){
+            const v=vs[0];
+            partes.push("Segmento "+tiempoPrevio(v.inicio)+"–"+(v.fin!=null?tiempoPrevio(v.fin):"fin"));
+          }else partes.push(vs.length+" segmentos");
+        }else if(pz.toda||vs.length>1)partes.push(vs.length+" piezas");
+        if(conocida)partes.push("Duración "+tiempoPrevio(total));
+        else if(vs.length===1&&/image|imagen/i.test(vs[0].tipo))partes.push("Imagen");
+        else partes.push("Duración no disponible");
+        if(pz.segmentos)partes.push("Se transfiere el archivo completo");
+        dur.textContent=partes.join(" · ");
+      };
+      pintarDur();
+      vs.slice(0,100).forEach(v=>{if(!duracionPrevio(v)&&!v.segmento)cargarPrevio(v,()=>{if(f.isConnected)pintarDur();});});
+      const titulo=pz.toda?String(pz.nombre||"Playlist"):pz.titulo;
+      txt.append(nodo("div",titulo,"tit"),dur,arrastre.dest);
+      f.append(vs.length?grupoPrevios(pz):nodo("span","▶","ico"),txt);document.body.append(f);arrastre.fantasma=f;
       try{arrastre.zona.setPointerCapture?.(e.pointerId);}catch{}
       try{window.getSelection()?.removeAllRanges();}catch{}
       leerGeneral(true);
@@ -333,6 +427,7 @@ export function montarArrastre(cuerpo,ctx){
   if(typeof document==="undefined")return;
   raiz=cuerpo;contexto=ctx||{};
   instalar();
+  montarSegmentos(contexto);
   const st=document.getElementById("mpSt");
   if(st&&!st.hasAttribute("data-mp-arrastrable")){st.setAttribute("data-mp-arrastrable","");st.title="Arrastra para enviar la pieza actual a una pantalla de XpaceOS";}
   pintarDescargas(cuerpo);
@@ -340,7 +435,7 @@ export function montarArrastre(cuerpo,ctx){
     observador?.disconnect();
     observador=new MutationObserver(cambios=>{
       if(programado)return;
-      const propio=n=>n.nodeType===1&&(n.classList.contains("xo-descarga"));
+      const propio=n=>n.nodeType===1&&((n.classList.contains("xo-descarga")||n.classList.contains("xo-envio-fila")));
       const relevante=cambios.some(c=>[...c.addedNodes,...c.removedNodes].some(n=>!propio(n)));
       if(!relevante)return;
       programado=true;

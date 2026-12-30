@@ -227,6 +227,12 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({
+    id: 'gemelos-verticales-directo',
+    label: 'Gemelos verticales · Vertical twins',
+    url: 'https://admira.tv/demo/gemelos-verticales/',
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /**

@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 23); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
+  assert.equal(list.length, DEMOS.length); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -92,8 +92,8 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 23);
-  assert.equal(DEMOS.length, 23);
+  assert.equal(listDemos().length, DEMOS.length);
+  assert.equal(DEMOS.some(d=>d.id==='futuro'),false);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
 
@@ -159,3 +159,5 @@ test("el simulacro de PlayerSegmentado es Santa Rosa 19 y enlaza a Xtore/Philips
   assert.match(page, /Philips07/);
   assert.match(page, /sin cámara/);
 });
+
+ test('gemelos verticales: acceso a demo privada de dos vistas',()=>{const d=demoById('gemelos-verticales-directo');assert.equal(d.url,'https://admira.tv/demo/gemelos-verticales/');assert.match(d.label,/Vertical twins/);});

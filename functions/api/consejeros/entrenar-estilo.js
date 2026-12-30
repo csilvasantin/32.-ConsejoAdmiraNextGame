@@ -1,3 +1,4 @@
+import { kv } from "../../../chat-hilo-http.mjs";
 /**
  * POST /api/consejeros/entrenar-estilo — Entrenamiento diario (cron) y manual de la guía de estilo viva.
  *
@@ -41,9 +42,6 @@ function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: HEADERS });
 }
 
-function kv(env) {
-  return env && (env.CHAT_KV || env.CONSEJEROS_KV || null);
-}
 
 function ctEq(a, b) {
   const s1 = String(a || "");

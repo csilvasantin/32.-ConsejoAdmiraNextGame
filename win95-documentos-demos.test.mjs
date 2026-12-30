@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
 
 test('Inicio > Documentos tiene la subcarpeta «Demos» con carpeta y ▶ (t1335u)', () => {
-  assert.match(html, /item\('folder','Demos',null,false,'demos'\)/);
-  assert.match(html, /carpD\.setAttribute\('data-carpeta','demos'\)/);
+  assert.match(html, /id:'docdir:demos',ico:'folder',label:'Demos',from:'menu:docs',carpeta:'demos',openSub:showDemosSub/);
+  assert.match(html, /orgAplicarMenu\('menu:demos', demos\)/);
   assert.match(html, /function showDemosSub\(anchor\)/);
-  assert.match(html, /item\('folder','Presentaciones'/); // Presentaciones se mantiene
+  assert.match(html, /id:'docdir:presentaciones',ico:'folder',label:'Presentaciones'/);
 });
 
 test('los submenús de Inicio no se salen de la pantalla', () => {

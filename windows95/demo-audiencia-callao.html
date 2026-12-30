@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audiencia DOOH · Callao</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#132e35;font:15px/1.45 system-ui}main{max-width:980px;margin:auto;padding:3vw}
+header,nav,.stats,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #cad4d2;padding-bottom:14px}small,header{font-weight:700;letter-spacing:1px;font-size:12px}
+#source{background:#ffdf91;padding:6px 12px;border-radius:20px}h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.6px;margin:18px 0 0}
+p{margin:6px 0 16px}button,.file,a{color:inherit;background:white;border:1px solid #becdcb;padding:8px 13px;border-radius:7px;cursor:pointer;font:600 14px system-ui;text-decoration:none}
+button[aria-pressed=true],button:hover,.file:hover,a:hover{background:#12454b;color:white}section,details{background:white;padding:20px;margin:16px 0;border-radius:12px}
+.stats div{flex:1;min-width:120px}strong{display:block;font-size:clamp(22px,4vw,36px)}#chart{display:flex;height:165px;align-items:end;gap:4px;margin:18px 0 26px}
+.bar{flex:1;background:#00867c;position:relative;border-radius:4px 4px 0 0}.peak{background:#d75b28}.bar span{position:absolute;top:calc(100% + 5px);font-size:11px}
+summary{font-weight:700;cursor:pointer}li{margin:10px 0}#error{color:#a62315}input{max-width:100%}#detail{color:#a5350b;font-weight:600}
+@media(max-width:550px){.bar:nth-child(even) span{display:none}section{padding:12px}}
+</style>
+<main>
+<header>admira.app &nbsp; / &nbsp; AUDIENCIA EXTERIOR <span id="source"></span></header>
+<h1>Callao · Madrid</h1>
+<p id="date"></p><nav id="faces"></nav>
+<section>
+<div class="stats"><div>Impactos estimados<strong id="imp"></strong></div><div>Alcance diario<strong id="reach"></strong></div><div>Frecuencia media<strong id="freq"></strong></div></div>
+<hr style="border:0;border-top:1px solid #dee5e4;margin:20px 0">
+<div class="row"><b>Impactos por hora</b><span id="detail"></span></div>
+<div id="chart"></div>
+<small id="face"></small> · El alcance es único por cara y día. Las dos caras pueden compartir público.
+</section>
+<nav><button id="load">Importar JSON</button><input type="file" accept=".json" hidden id="file"><button id="save">Exportar lote</button><button id="schema">Esquema JSON</button><button id="reset">Restaurar ejemplo</button></nav>
+<p role="alert" id="error"></p>
+<p>Solo agregados. El fichero se procesa en memoria y se descarta al cerrar.</p>
+<details open><summary>Piloto con Inspide · Guion de 15 minutos</summary>
+<p>Objetivo propuesto · Comparar durante siete días el perfil horario de Palacio de la Prensa y FNAC y elegir una franja por cara. Validar orientación, coordenadas y correspondencia con los identificadores provisionales antes del primer envío.</p>
+<ol>
+<li><b>0–2 min · Cobertura.</b> ¿Hay muestra móvil suficiente para separar ambas fachadas de Callao? ¿Qué radios, ángulos, sentido de marcha y permanencia definen una oportunidad de ver?</li>
+<li><b>2–6 min · Medición.</b> ¿Cómo extrapoláis dispositivos a personas, descontáis repeticiones y estimáis incertidumbre? ¿Qué diferencia hay entre tránsito, impacto visible e impacto de un anuncio? ¿Podéis cruzar los pases y deduplicar entre caras?</li>
+<li><b>6–10 min · Entrega.</b> ¿API o fichero? Acordar ejemplo agregado, zona horaria, latencia, revisiones y límites. ¿Qué umbral de privacidad suprime una celda y cómo se indica? Pedir metodología y condiciones de conservación.</li>
+<li><b>10–13 min · Oferta.</b> ¿Precio de prueba y por cara al mes, mínimos, histórico, soporte y SLA? ¿La licencia permite mostrar y exportar resultados a anunciantes?</li>
+<li><b>13–15 min · Cierre.</b> Fijar fecha, presupuesto y responsables. Inspide enviaría muestra y oferta. Admira aportaría inventario y pases, validaría el lote y devolvería incidencias.</li>
+</ol>
+<b>Criterio propuesto</b> · 14 registros cara-día, sin duplicados, con totales conciliados y cobertura e incertidumbre documentadas. Si hay horas suprimidas, pedir revisión antes de comparar. Nunca sustituirlas por ceros.
+</details></main>
+<script type="module">
+import {ingerir,horas,schema} from './audiencia/ingesta.mjs';
+const el=id=>document.getElementById(id), num=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
+let lote;
+function ver(c){
+  for(const b of el('faces').children)b.setAttribute('aria-pressed',b.value===c.cara);
+  el('face').textContent=c.cara;
+  el('imp').textContent=num(c.impactos);
+  el('reach').textContent=num(c.alcance);
+  el('freq').textContent=c.alcance?num(c.impactos/c.alcance)+' ×':'—';
+  const max=Math.max(...c.perfil), hh=horas(lote.fecha);
+  el('chart').replaceChildren();
+  const etiqueta=i=>hh[i]+':00'+(hh.indexOf(hh[i])!==hh.lastIndexOf(hh[i])?(i===hh.indexOf(hh[i])?' A':' B'):'')+' · '+num(c.perfil[i]);
+  const pico=()=>el('detail').textContent=max?'Pico '+etiqueta(c.perfil.indexOf(max)):'Sin impactos';
+  pico();
+  c.perfil.forEach((v,i)=>{
+    const bar=document.createElement('div');
+    bar.className='bar'+(v===max&&max?' peak':'');
+    bar.style.height=Math.max(1,100*v/(max||1))+'%';
+    bar.tabIndex=0;
+    bar.title=etiqueta(i);
+    bar.onfocus=bar.onmouseenter=()=>el('detail').textContent=bar.title;
+    bar.onblur=bar.onmouseleave=pico;
+    bar.append(document.createElement('span'));
+    bar.firstChild.textContent=hh[i];
+    el('chart').append(bar);
+  });
+}
+function mostrar(datos){
+  lote=ingerir(datos);
+  el('error').textContent='';
+  el('source').textContent=lote.origen==='simulado'?'DATOS SIMULADOS':'INSPIDE · FICHERO SIN VERIFICAR';
+  el('date').textContent=lote.fecha.split('-').reverse().join('/')+' · Europe/Madrid · Piloto de movilidad';
+  el('faces').replaceChildren();
+  for(const c of lote.caras){
+    const b=document.createElement('button');
+    b.value=c.cara;b.textContent=c.soporte==='FNAC'?'FNAC':'Palacio de la Prensa';
+    b.onclick=()=>ver(c);el('faces').append(b);
+  }
+  ver(lote.caras[0]);
+}
+function descargar(nombre,obj){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  a.download=nombre+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const ejemplo=await (await fetch('./audiencia/ejemplo.json')).json();
+mostrar(ejemplo);
+el('reset').onclick=()=>mostrar(ejemplo);
+el('save').onclick=()=>descargar('callao-'+lote.fecha,lote);
+el('schema').onclick=()=>descargar('schema',schema);
+el('load').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{if(f.size>65536)throw Error('Máximo 64 KiB');mostrar(JSON.parse(await f.text()))}
+ catch(err){el('error').textContent=err instanceof SyntaxError?'JSON ilegible':err.message}
+ e.target.value='';
+};
+</script></html>

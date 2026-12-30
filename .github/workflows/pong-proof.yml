@@ -5,6 +5,7 @@ on:
       - 'win95-demos-lib.mjs'
       - 'windows95/index.html'
       - 'windows95/demo-pong-proof.html'
+      - 'windows95/pong-proof-demo/**'
       - 'win95-pong-proof.test.mjs'
       - 'win95-demos.test.mjs'
       - '.github/workflows/pong-proof.yml'

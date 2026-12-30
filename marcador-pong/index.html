@@ -48,18 +48,19 @@
       <dt id="lTick">Tick</dt><dd id="tick">—</dd>
       <dt id="lPartida">Partida (cada 10 min)</dt><dd id="partida">—</dd>
       <dt id="lOrden">Última orden</dt><dd id="orden">—</dd>
+      <dt id="lPalas">Control de palas</dt><dd id="palas">—</dd>
     </dl>
     <p class="nota" id="nota"></p>
   </section>
 </main>
-<script src="./precision-sync.js"></script>
-<script src="./pong-fondos.js"></script>
+<script src="./precision-sync.js?v=20261230-interactivo"></script>
+<script src="./pong-fondos.js?v=20261230-interactivo"></script>
 <script>
 (function(){
   const P = window.AdmiraPongFondos;
   const T = {
-    es:{titulo:'MARCADOR PONG · FONDO NORTE / FONDO SUR', norte:'FONDO NORTE · 05V Fnac', sur:'FONDO SUR · 01V Palacio', on:'EN JUEGO · las dos verticales', off:'PARADO · vuelve a #palacioPrensa / #Fnac', reloj:'Reloj sincro', tick:'Tick', partida:'Partida (cada 10 min)', orden:'Última orden', ninguna:'ninguna', nota:'Mismo motor determinista que las verticales 01V y 05V y sus gemelos: la posición y el marcador salen del reloj común de Cloudflare (/api/clock, admira-clock-v1). Arrancar: tecla «Pong ▶» del Stream Deck o de su gemelo. Parar: «Pong ■».', hora:'Madrid'},
-    en:{titulo:'PONG SCOREBOARD · NORTH / SOUTH BACKDROP', norte:'NORTH BACKDROP · 05V Fnac', sur:'SOUTH BACKDROP · 01V Palacio', on:'PLAYING · both verticals', off:'STOPPED · back to #palacioPrensa / #Fnac', reloj:'Sync clock', tick:'Tick', partida:'Match (every 10 min)', orden:'Last command', ninguna:'none', nota:'Same deterministic engine as verticals 01V and 05V and their twins: positions and score come from the shared Cloudflare clock (/api/clock, admira-clock-v1). Start: «Pong ▶» key on the Stream Deck or its twin. Stop: «Pong ■».', hora:'Madrid'}
+    es:{titulo:'MARCADOR PONG · FONDO NORTE / FONDO SUR', norte:'FONDO NORTE · 05V Fnac', sur:'FONDO SUR · 01V Palacio', on:'EN JUEGO · las dos verticales', off:'PARADO · vuelve a #palacioPrensa / #Fnac', reloj:'Reloj sincro', tick:'Tick', partida:'Partida (cada 10 min)', orden:'Última orden', ninguna:'ninguna', nota:'Mismo motor determinista que las verticales 01V y 05V y sus gemelos: la posición y el marcador salen del reloj común de Cloudflare (/api/clock, admira-clock-v1). Arrancar: tecla «Pong ▶» del Stream Deck o de su gemelo. Parar: «Pong ■».', hora:'Madrid', palas:'Control de palas', ia:'IA', movil:'móvil'},
+    en:{titulo:'PONG SCOREBOARD · NORTH / SOUTH BACKDROP', norte:'NORTH BACKDROP · 05V Fnac', sur:'SOUTH BACKDROP · 01V Palacio', on:'PLAYING · both verticals', off:'STOPPED · back to #palacioPrensa / #Fnac', reloj:'Sync clock', tick:'Tick', partida:'Match (every 10 min)', orden:'Last command', ninguna:'none', nota:'Same deterministic engine as verticals 01V and 05V and their twins: positions and score come from the shared Cloudflare clock (/api/clock, admira-clock-v1). Start: «Pong ▶» key on the Stream Deck or its twin. Stop: «Pong ■».', hora:'Madrid', palas:'Paddle control', ia:'AI', movil:'mobile'}
   };
   let lang = 'es';
   try { const q = new URLSearchParams(location.search).get('lang'); const g = localStorage.getItem('admira-marcador-pong-lang'); lang = (q==='en'||q==='es') ? q : (g==='en'?'en':'es'); } catch(_){}
@@ -68,7 +69,7 @@
     const t = T[lang];
     document.documentElement.lang = lang;
     $('titulo').textContent = t.titulo; $('lNorte').textContent = t.norte; $('lSur').textContent = t.sur;
-    $('lReloj').textContent = t.reloj; $('lTick').textContent = t.tick; $('lPartida').textContent = t.partida; $('lOrden').textContent = t.orden;
+    $('lReloj').textContent = t.reloj; $('lTick').textContent = t.tick; $('lPartida').textContent = t.partida; $('lOrden').textContent = t.orden; $('lPalas').textContent = t.palas;
     $('nota').textContent = t.nota;
     $('es').setAttribute('aria-pressed', lang==='es'); $('en').setAttribute('aria-pressed', lang==='en');
     try { localStorage.setItem('admira-marcador-pong-lang', lang); } catch(_){}
@@ -102,6 +103,25 @@
   }
   sondear(); setInterval(sondear, 1500);
 
+  // Registro autoritativo del Durable Object pong-control: mismas entradas humanas y mismos ticks que las verticales.
+  let controlRev = -1, controlEpoch = -1, controlBusy = false;
+  async function sondearControl(){
+    if (controlBusy) return;
+    controlBusy = true;
+    try {
+      const r = await fetch('https://admira.tv/pong-control/api/state', { cache:'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (!d || !d.ok) return;
+      if (d.rev !== controlRev || d.epoch !== controlEpoch) {
+        engine.setTimeline(d.events || []);
+        controlRev = d.rev; controlEpoch = d.epoch;
+      }
+    } catch(_) {}
+    finally { controlBusy = false; }
+  }
+  sondearControl(); setInterval(sondearControl, 250);
+
   const cv = $('campo'), ctx = cv.getContext('2d');
   const W = 1080, H = 960;
   function dibujar(st){
@@ -113,8 +133,11 @@
     ctx.fillText(String(st.scoreNorte), W/2 - 110, 100);
     ctx.fillText(String(st.scoreSur), W/2 + 110, 100);
     const pH = 148, pW = 18;
+    ctx.fillStyle = engine.humanActive(st.tick, 'norte') ? '#ffb000' : '#7fe28d';
     ctx.fillRect(34, st.pNorte, pW, pH);
+    ctx.fillStyle = engine.humanActive(st.tick, 'sur') ? '#ffb000' : '#7fe28d';
     ctx.fillRect(W - 34 - pW, st.pSur, pW, pH);
+    ctx.fillStyle = '#7fe28d';
     ctx.fillRect(st.bx, st.by, 22, 22);
     if (jugando === false) { ctx.fillStyle = 'rgba(2,5,3,.62)'; ctx.fillRect(0,0,W,H); }
   }
@@ -131,10 +154,11 @@
     e.textContent = jugando === null ? '—' : (jugando ? t.on : t.off);
     e.className = 'estado' + (jugando ? '' : ' off');
     $('orden').textContent = ultima || t.ninguna;
+    $('palas').textContent = '05V ' + (engine.humanActive(st.tick,'norte') ? t.movil : t.ia) + ' · 01V ' + (engine.humanActive(st.tick,'sur') ? t.movil : t.ia);
     requestAnimationFrame(bucle);
   }
   // expone el estado para comprobaciones
-  window.__marcador = { estado: () => { const st = engine.stateAt(nowMs()); return { scoreNorte: st.scoreNorte, scoreSur: st.scoreSur, tick: st.tick, jugando, claves: Object.keys(st) }; } };
+  window.__marcador = { estado: () => { const st = engine.stateAt(nowMs()); return { scoreNorte: st.scoreNorte, scoreSur: st.scoreSur, tick: st.tick, jugando, pNorte: st.pNorte, pSur: st.pSur, humanNorte: engine.humanActive(st.tick,'norte'), humanSur: engine.humanActive(st.tick,'sur'), controlRev, claves: Object.keys(st) }; }, at: ms => engine.stateAt(ms) };
   requestAnimationFrame(bucle);
 })();
 </script>

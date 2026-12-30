@@ -24,16 +24,23 @@ function entorno() {
       const metodo = u.split("/").pop();
       if (metodo === "getChatMemberCount") return json({ ok: true, result: estado.miembros.get(String(body.chat_id)) || 2 });
       if (metodo === "getChatMember") {
-        const presente = estado.presencia ? estado.presencia.get(String(body.chat_id) + ":" + String(body.user_id)) : undefined;
-        return json({ ok: true, result: { status: presente === false ? "left" : "member" } });
+        return json({ ok: true, result: { status: "member" } });
       }
       if (metodo === "sendPhoto") {
         if (estado.fallarEnvio) return json({ ok: false, error_code: 500 }, 500);
         const id = ++estado.mid;
-        const data = Object.fromEntries([...opts.body.entries()].filter(([k]) => k !== "photo"));
-        if (data.reply_parameters) data.reply_parameters = JSON.parse(data.reply_parameters);
-        estado.enviados.push({ ...data, text: data.caption, foto: opts.body.get("photo").type, message_id: id });
-        return json({ ok: true, result: { message_id: id } });
+        let data;
+        if (opts.body instanceof FormData) {
+          data = Object.fromEntries([...opts.body.entries()].filter(([k]) => k !== "photo"));
+          if (data.reply_parameters) data.reply_parameters = JSON.parse(data.reply_parameters);
+          if (data.caption_entities) data.caption_entities = JSON.parse(data.caption_entities);
+          data.foto = opts.body.get("photo").type;
+        } else {
+          data = { ...body, cache: true };
+        }
+        const file_id = "archivo-" + data.caption.split(":")[0];
+        estado.enviados.push({ ...data, text: data.caption, message_id: id });
+        return json({ ok: true, result: { message_id: id, photo: [{ file_id }] } });
       }
       if (metodo === "sendMessage") {
         if (estado.fallarEnvio && !/^(Enviado|Mensaje en cola)/.test(body.text)) return json({ ok: false, error_code: 500 }, 500);
@@ -41,17 +48,6 @@ function entorno() {
         estado.enviados.push({ ...body, message_id: id });
         return json({ ok: true, result: { message_id: id } });
       }
-    }
-    const extraBot = Object.entries(estado.bots || {}).find(([, token]) => u.startsWith("https://api.telegram.org/bot" + token + "/"));
-    if (extraBot) {
-      const metodo = u.split("/").pop();
-      if (estado.fallarPropio) return json({ ok: false, error_code: 403 }, 403);
-      if (metodo === "sendMessage") {
-        const id = ++estado.mid;
-        estado.enviados.push({ ...body, bot: extraBot[0], message_id: id });
-        return json({ ok: true, result: { message_id: id } });
-      }
-      throw new Error("Operación no permitida para bot de consejero: " + metodo);
     }
     if (u === "https://bot.yokup.com/api/bot-inbox" && opts.method === "POST") {
       const id = 1000 + estado.encargos.size;
@@ -153,7 +149,7 @@ test("privado: cambiar consejo, un solo consejero y responder citando", async ()
   const respuesta = e.enviados.find((x) => x.text.includes("Calendario revisado"));
   assert.ok(respuesta);
   assert.equal(respuesta.chat_id, CARLOS.toString());
-  assert.match(respuesta.text, /^Mira Murati:\n/);
+  assert.match(respuesta.text, /^Mira Murati: /);
   await e.sync();
   assert.equal(e.enviados.filter((x) => x.text.includes("Calendario revisado")).length, 1);
 
@@ -196,7 +192,7 @@ test("cola con límite de la sala y reintento de respuestas pendientes sin naveg
   const out = e.enviados.find((x) => x.text.includes("Me gusta"));
   assert.ok(out);
   assert.equal(String(out.chat_id), String(CARLOS));
-  assert.match(out.text, /^Steve Jobs:/);
+  assert.match(out.text, /^Steve Jobs: /);
 
   const antes = e.encargos.size;
   await e.send("No debe salir", { chat: LEY });
@@ -222,7 +218,7 @@ test("respuesta directa de un consejero vuelve al grupo original", async () => {
   const out = e.enviados.find((x) => x.text.includes("Hagámoslo mágico"));
   assert.ok(out);
   assert.equal(String(out.chat_id), String(LEY.id));
-  assert.equal(out.text, "Walt Disney:\nHagámoslo mágico");
+  assert.equal(out.text, "Walt Disney: Hagámoslo mágico");
 
   // Mensajes escritos en Win95 no se reenvían a Telegram.
   e.libera();
@@ -239,49 +235,50 @@ import { emitir, COOKIE } from "./functions/_puerta.js";
 import { esPublico } from "./functions/_puerta.js";
 import { esRutaSuperprotegida } from "./functions/_zona-superprotegida.js";
 
-const MIRA_TOKEN = "888881:token-falso-mira-solo-para-pruebas";
-const JOBS_TOKEN = "888882:token-falso-jobs-solo-para-pruebas";
-
-test("cada consejero responde con su bot y el grupo solo admite los bots registrados", async () => {
+test("un solo bot envía retratos, reutiliza file_id y divide respuestas largas", async () => {
   const e = entorno();
-  e.bots = { murati: MIRA_TOKEN, jobs: JOBS_TOKEN };
-  e.env.ICQGRAM_TELEGRAM_CONSEJEROS_TOKENS = JSON.stringify(e.bots);
   await e.send("Mira: hola desde actual", { chat: ACT });
   assert.equal(e.doc().temas.at(-1).destino, "murati");
-  e.miembros.set(String(ACT.id), 3);
-  const enc = [...e.encargos.values()].find((x) => x.target_persona === "Murati");
+  let enc = [...e.encargos.values()].at(-1);
   enc.status = "done"; enc.note = "Aquí estoy con mi cara";
   await e.sync();
   const out = e.enviados.find((x) => x.text.includes("Aquí estoy con mi cara"));
-  assert.equal(out.bot, "murati");
-  assert.equal(String(out.chat_id), String(ACT.id));
+  assert.equal(out.text, "Mira Murati (conversación con un solo consejero): Aquí estoy con mi cara");
+  assert.equal(out.foto, "image/jpeg");
+  assert.deepEqual(out.caption_entities, [{ type: "bold", offset: 0, length: "Mira Murati (conversación con un solo consejero)".length }]);
   assert.ok(out.reply_parameters.message_id);
 
   e.libera();
-  await e.send("Gracias", { chat: ACT, extra: { reply_to_message: { message_id: out.message_id, from: { id: 888881, is_bot: true } } } });
+  await e.send("Gracias", { chat: ACT, extra: { reply_to_message: { message_id: out.message_id, from: { id: Number(e.env.ICQGRAM_TELEGRAM_BOT_TOKEN.split(":")[0]), is_bot: true } } } });
   assert.equal(e.doc().temas.at(-1).destino, "murati");
+  enc = [...e.encargos.values()].at(-1);
+  enc.status = "done"; enc.note = "Principio " + "contenido largo ".repeat(68) + "FINAL";
+  e.fallarEnvio = false;
 
-  // Una persona ajena sigue cerrando el grupo.
+  // Si falla la continuación, no se vuelve a enviar la foto.
+  const original = e.f;
+  let fallar = true;
+  const f = async (url, opts = {}) => {
+    if (String(url).endsWith("/sendMessage") && fallar) {
+      const body = JSON.parse(opts.body);
+      if (body.text.includes("contenido largo")) return new Response(JSON.stringify({ ok: false, error_code: 500 }), { status: 500 });
+    }
+    return original(url, opts);
+  };
+  await sincronizarTelegram(e.env, f);
+  fallar = false;
+  await sincronizarTelegram(e.env, f);
+  const fotos = e.enviados.filter((x) => x.text.includes("Principio "));
+  assert.equal(fotos.length, 1);
+  assert.equal(fotos[0].cache, true);
+  assert.ok(fotos[0].caption.length <= 1024);
+  assert.equal(e.enviados.filter((x) => x.text.includes("FINAL")).length, 1);
+
   e.libera();
-  e.miembros.set(String(ACT.id), 4);
+  e.miembros.set(String(ACT.id), 3);
   const n = e.encargos.size;
   await e.send("No enviar", { chat: ACT });
   assert.equal(e.encargos.size, n);
-
-  // Jobs no pertenece al grupo Actuales: su espacio no permite admitir otro miembro.
-  // Si el bot propio no puede escribir en privado, responde el principal con el retrato.
-  e.libera();
-  e.fallarPropio = true;
-  await e.send("/a Jobs hola en privado");
-  const j = [...e.encargos.values()].find((x) => x.target_persona === "Jobs");
-  j.status = "done"; j.note = "Hola Carlos";
-  e.miembros.set(String(ACT.id), 3);
-  await e.sync();
-  const f = e.enviados.find((x) => x.text.includes("Hola Carlos"));
-  assert.ok(f);
-  assert.equal(f.bot, undefined);
-  assert.equal(f.foto, "image/jpeg");
-  assert.match(f.text, /^Steve Jobs:/);
 });
 
 test("si el consejero no recoge el encargo, responde el motor del Consejo una sola vez", async () => {

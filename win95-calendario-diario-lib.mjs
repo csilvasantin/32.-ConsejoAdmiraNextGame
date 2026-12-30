@@ -282,7 +282,7 @@ const CERO = () => Array.from({ length: 24 }, () => 0);
 /** Contadores y barras por hora del día. */
 export function resumirDiario(entradas, fecha, ahora = Date.now()) {
   const horas = CERO();
-  const c = { entradas: entradas.length, versiones: 0, cambios: 0, encargosAbiertos: 0, encargosCerrados: 0, decisiones: 0, misiones: 0 };
+  const c = { entradas: entradas.length, versiones: 0, cambios: 0, encargosAbiertos: 0, encargosCerrados: 0, decisiones: 0, misiones: 0, ideas: 0 };
   for (const e of entradas) {
     const h = +String(e.hora).slice(0, 2); if (h >= 0 && h < 24) horas[h]++;
     if (e.version || e.tipo === "version") c.versiones++;
@@ -290,6 +290,7 @@ export function resumirDiario(entradas, fecha, ahora = Date.now()) {
     if (e.tipo === "encargo") { if (e.cierre) c.encargosCerrados++; else c.encargosAbiertos++; if (!e.cierre && /resuelto/i.test(e.titulo)) c.encargosCerrados++; }
     if (e.tipo === "eleccion") c.decisiones++;
     if (e.tipo === "mision") c.misiones++;
+    if (e.tipo === "idea") c.ideas++;
   }
   const hoy = fecha === hoyMadrid(ahora);
   return { horas, contadores: c, primera: entradas.length ? entradas[0].hora : "", ultima: entradas.length ? entradas[entradas.length - 1].hora : "", hoy, horaActual: hoy ? horaDeTs(ahora) : "" };
@@ -403,4 +404,53 @@ export function contarProyectos(entradas) {
   const c = new Map();
   for (const e of entradas || []) for (const p of (e.proyectos && e.proyectos.length ? e.proyectos : ["Otros"])) c.set(p, (c.get(p) || 0) + 1);
   return [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([nombre, n]) => ({ nombre, n }));
+}
+
+/* ---------- Ideas del Consejo (Carlos, 30-dic-2026) ----------
+ * Cada mañana a las 08:00 aparecen las ideas de la tanda de ese día (campo «dia» de cada idea; semilla + KV ideas-consejeros:v1).
+ * Automático: en cuanto la rutina nocturna registra una idea con su «dia», sale sola en el calendario de ese día.
+ */
+export const HORA_IDEAS = "08:00";
+const MESES_IDEA = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export function fechaCortaIdea(dia) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dia || ""))) return "";
+  const [y, m, d] = String(dia).split("-");
+  return Number(d) + "-" + MESES_IDEA[Number(m) - 1] + "-" + y;
+}
+/** Instante (ms) de las 08:00 de Madrid de un día AAAA-MM-DD. */
+export function tsOchoMadrid(dia) {
+  const base = Date.parse(dia + "T08:00:00Z");
+  if (!Number.isFinite(base)) return NaN;
+  for (const off of [1, 2]) {
+    const t = base - off * 3600000;
+    if (horaDeTs(t) === "08:00" && fechaDeTs(t) === dia) return t;
+  }
+  return base - 3600000;
+}
+export function entradasIdeas(ideas, filtro, ahora = Date.now()) {
+  const vistas = new Set();
+  const out = [];
+  for (const i of ideas || []) {
+    const dia = String((i && i.dia) || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !coincide(tsOchoMadrid(dia), filtro)) continue;
+    const pieza = Number(i.pieza);
+    if (!pieza || vistas.has(pieza)) continue;
+    vistas.add(pieza);
+    const ts = tsOchoMadrid(dia);
+    if (ts > ahora) continue; // antes de las 08:00 todavía no se presentan
+    const pdf = typeof i.pdf === "string" && i.pdf.startsWith("/windows95/presentaciones/ideaia/") && /\.pdf$/i.test(i.pdf) && !i.pdf.includes("..") ? i.pdf : "/api/consejo/ideas-consejeros?pdf=" + pieza;
+    out.push({
+      ts, hora: HORA_IDEAS, tipo: "idea", clase: "silicio",
+      titulo: limpiarDiario("Mac 1984 · Idea #" + pieza + " · " + (i.consejero || "") + " · " + (i.titulo || "")),
+      quien: limpiarDiario(i.consejero || ""), ref: "#" + pieza, url: "", detalle: limpiarDiario("Ideas del día " + fechaCortaIdea(dia) + (i.lema ? " · " + i.lema : "")),
+      pieza, dia,
+      enlaces: [
+        { texto: "PDF", url: pdf },
+        ...(i.stockId && /^[A-Za-z0-9_-]{4,60}$/.test(i.stockId) ? [{ texto: "Stock", url: "https://www.admira.studio/stock.html?highlight=" + i.stockId }] : []),
+        { texto: "Ideas del Consejo", url: "/windows95/?abrir=ideas" },
+      ],
+      proyectos: ["Mac 1984"],
+    });
+  }
+  return out.sort((a, b) => a.pieza - b.pieza);
 }

@@ -139,7 +139,9 @@ export function construirOpcionesMenu(entrada, contexto = {}) {
   });
 
   // 4. Escuchar su voz (siempre con regla estricta de género en AdmiraVoces)
-  opciones.push({
+  if (c.slug === "carlos-silva") {
+    opciones.push({ id: "ideas-dia", label: "Ideas", icon: "💡", primary: false, href: "/windows95/?abrir=demo-consejo", target: "_self" });
+  } else opciones.push({
     id: "escuchar-voz",
     label: "Escuchar su voz",
     icon: "🔊",

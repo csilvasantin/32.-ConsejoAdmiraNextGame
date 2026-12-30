@@ -171,6 +171,7 @@
     var h = lados + '<div class="ic-panel"><div class="ic-cab"><span class="ic-tit">💡 Ideas de los consejeros</span>'
       + '<span class="ic-grupo actuales">Actuales</span>' + chips('actuales')
       + '<span class="ic-grupo leyendas">Leyendas</span>' + chips('leyendas')
+      + (estado.datos.consejeros.some(function (x) { return x.mesa === 'arquitecto'; }) ? '<span class="ic-grupo arquitecto">El Arquitecto</span>' + chips('arquitecto') : '')
       + '<button type="button" class="ic-plegar" data-ic-plegar>' + (estado.abierto ? '▾ Ocultar' : '▴ Ver idea') + '</button></div>';
     if (estado.abierto && c) {
       h += '<div class="ic-card" data-ic-card="' + esc(c.id) + '">';

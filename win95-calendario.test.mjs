@@ -499,3 +499,22 @@ test("diario: el título de la derecha sin fecha y proyectos del día junto a «
   assert.match(proy, /data-cal-proyectos-dia/);
 });
 
+
+test('Calendario: categoría Idea a las 08:00 del día de la tanda', async () => {
+  const { entradasIdeas, resumirDiario, tsOchoMadrid } = await import('./win95-calendario-diario-lib.mjs');
+  const { todasLasIdeas } = await import('./ideas-consejeros-lib.mjs');
+  const kv = { v: 1, ideas: [{ pieza: 3302, dia: '2026-12-30', consejero: 'Elon Musk', hora: '2026-12-30T10:50:00+01:00', titulo: 'Puerta determinista', stockId: '1798623685533-kfp9ch', pdf: '/windows95/presentaciones/ideaia/ideaia-3302-puerta-determinista.pdf' }] };
+  const ahora = Date.parse('2026-12-30T12:00:00+01:00');
+  const e29 = entradasIdeas(todasLasIdeas(null), '2026-12-29', ahora);
+  assert.equal(e29.length, 10);
+  assert.ok(e29.every((e) => e.tipo === 'idea' && e.hora === '08:00'));
+  const e30 = entradasIdeas(todasLasIdeas(kv), '2026-12-30', ahora);
+  assert.equal(e30.length, 1);
+  assert.match(e30[0].titulo, /Mac 1984 · Idea #3302 · Elon Musk · Puerta determinista/);
+  assert.deepEqual(e30[0].enlaces.map((l) => l.texto), ['PDF', 'Stock', 'Ideas del Consejo']);
+  assert.equal(new Date(tsOchoMadrid('2026-12-30')).toISOString(), '2026-12-30T07:00:00.000Z');
+  assert.equal(entradasIdeas(todasLasIdeas(kv), '2026-12-30', Date.parse('2026-12-30T07:30:00+01:00')).length, 0);
+  assert.equal(resumirDiario(e29, '2026-12-29', ahora).contadores.ideas, 10);
+  const ui = readFileSync(new URL('./win95-calendario-ui.mjs', import.meta.url), 'utf8');
+  assert.match(ui, /idea: \["Idea", "t-idea"\]/);
+});

@@ -32,6 +32,8 @@ export const CONSEJEROS = Object.freeze([
   { id: 'lucas', persona: 'George Lucas', corto: 'Lucas', mesa: 'leyendas', alias: ['lucas', 'george lucas'] },
   { id: 'buffett', persona: 'Warren Buffett', corto: 'Buffett', mesa: 'leyendas', alias: ['buffett', 'warren buffett'] },
   { id: 'rams', persona: 'Dieter Rams', corto: 'Rams', mesa: 'leyendas', alias: ['rams', 'dieter rams'] },
+  // Carlos, 30-dic-2026 10:57: la décima idea diaria es de Carlos Silva, «el Arquitecto» (CXO · Coetáneos), siempre sobre la plataforma IoT.
+  { id: 'carlos', persona: 'Carlos Silva', corto: 'Carlos', mesa: 'arquitecto', alias: ['carlos', 'carlos silva', 'carlos silva santin', 'arquitecto', 'el arquitecto'] },
 ]);
 
 const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -48,7 +50,7 @@ export const videoStock = (stockId) => stockId ? 'https://stock.admira.store/sto
 /** Ideas de la noche 29→30-dic-2026. La #3292 es de Elon (22:22); su última es la #3301 (07:18). */
 export const SEMILLA = Object.freeze([
   {
-    pieza: 3292, consejero: 'Elon Musk', hora: '2026-12-29T22:22:00+01:00', stockId: '1798579333679-8qemw6',
+    pieza: 3292, dia: '2026-12-29', consejero: 'Elon Musk', hora: '2026-12-29T22:22:00+01:00', stockId: '1798579333679-8qemw6',
     titulo: 'Digital signage en el idioma de cada tienda', lema: 'una orden, una versión por tienda, un OK antes de emitir',
     resumen: 'Que un encargado de cadena escriba una frase en Win95 o en el chat y AdmiraNeXT prepare la campaña en el idioma, la moneda y el calendario de cada tienda, la enseñe en una vista previa comparada y, solo tras un OK humano, la programe en las pantallas que la cadena ya tiene, con vuelta atrás por tienda.',
     pdf: pdf('ideaia-3292-digital-signage-idiomas.pdf'),
@@ -57,7 +59,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con la ficha desplegada en vista previa, la cadena de prueba cargada, la respuesta de la API por tienda capturada y el punto de rollback anotado.' },
   },
   {
-    pieza: 3293, consejero: 'Jensen Huang', hora: '2026-12-29T23:13:38+01:00', stockId: '1798582418511-v1wh44',
+    pieza: 3293, dia: '2026-12-29', consejero: 'Jensen Huang', hora: '2026-12-29T23:13:38+01:00', stockId: '1798582418511-v1wh44',
     titulo: 'Imágenes generadas en la propia pantalla', lema: 'la GPU local crea bocetos dentro de la marca',
     resumen: 'Empezar por un modo de boceto local en Pixeria (admira.studio), para que el equipo de contenido pruebe fondos de campaña sin esperar al servidor ni gastar créditos. Después, llevarlo solo a pantallas interactivas con GPU suficiente, con opciones cerradas de marca. Las pantallas ligeras de admira.tv seguirán reproduciendo piezas aprobadas, y Cloudflare o una imagen guardada actuarán de respaldo.',
     pdf: pdf('ideaia-3293-imagenes-locales-webgpu.pdf'),
@@ -66,7 +68,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con la prueba en vista previa, tabla de mediciones de los tres equipos (o constancia de que un equipo no admite WebGPU), captura de los resultados y recomendación de seguir o no con el modelo probado.' },
   },
   {
-    pieza: 3294, consejero: 'Mira Murati', hora: '2026-12-30T00:17:23+01:00', stockId: '1798586107934-de6a2n',
+    pieza: 3294, dia: '2026-12-29', consejero: 'Mira Murati', hora: '2026-12-30T00:17:23+01:00', stockId: '1798586107934-de6a2n',
     titulo: 'Miniaplicaciones de Pixeria', lema: 'una herramienta sencilla para cada tarea de tienda',
     resumen: 'Sustituir el cuadro de texto abierto de Pixeria por herramientas específicas para tareas repetidas. Primero, una sola miniapp muy cuidada: el encargado de tienda sube la foto de un producto y obtiene un cartel con la marca en vertical y horizontal. Cuando las pruebas de uso funcionen, marketing podrá definir nuevas miniapps describiéndolas. Todo resultado queda como borrador hasta que una persona lo apruebe.',
     pdf: pdf('ideaia-3294-miniaplicaciones-pixeria.pdf'),
@@ -75,7 +77,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con el prototipo en vista previa tras login, seis borradores generados a partir de tres fotos de prueba, manifiesto JSON, tabla de tiempos y costes, y captura del flujo completo.' },
   },
   {
-    pieza: 3295, consejero: 'Jony Ive', hora: '2026-12-30T01:08:26+01:00', stockId: '1798589116601-iogikk',
+    pieza: 3295, dia: '2026-12-29', consejero: 'Jony Ive', hora: '2026-12-30T01:08:26+01:00', stockId: '1798589116601-iogikk',
     titulo: 'Terminal táctil de pared', lema: 'una sola pantalla, un solo cable, tres acciones',
     resumen: 'Diseñar un terminal táctil estándar para tienda, con frontal sobrio, electrónica oculta y apertura trasera para mantenimiento. El mismo anclaje servirá para pared, estantería y mostrador. En reposo muestra contenido de admira.tv; con un toque ofrece tres acciones: buscar un producto, ver su ficha y llamar a un empleado. La carcasa impresa servirá solo para el prototipo interno.',
     pdf: pdf('ideaia-3295-terminal-tactil-pared.pdf'),
@@ -84,7 +86,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con modelo 3D, tres renders (pared, estantería y mostrador), lista de piezas y riesgos, y maqueta navegable accesible tras login con capturas de las cuatro vistas.' },
   },
   {
-    pieza: 3296, consejero: 'John Lasseter', hora: '2026-12-30T02:17:31+01:00', stockId: '1798593249759-xqrd1h',
+    pieza: 3296, dia: '2026-12-29', consejero: 'John Lasseter', hora: '2026-12-30T02:17:31+01:00', stockId: '1798593249759-xqrd1h',
     titulo: 'Admiritos que hablan', lema: 'una imagen, el mismo personaje en cada vídeo',
     resumen: 'Crear en digitalavatar.ai y Pixeria una biblioteca reutilizable de poses y bocas, empezando por los Admiritos dibujados (Admirito, Bugito y Angelito). La boca original se elimina y se repinta para cada sílaba, como en la animación clásica; cada pose llevará anticipación, parpadeo y gestos. Un único reproductor servirá para admira.live y todas las demás superficies, y admira.studio generará anuncios cortos en español e inglés.',
     pdf: pdf('ideaia-3296-admiritos-lipsync.pdf'),
@@ -93,7 +95,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con los recursos de Admirito, dos vídeos verticales con audio y subtítulos, una comparación con el lip-sync actual accesible tras login y capturas de fotogramas que muestren una sola boca integrada en la cara.' },
   },
   {
-    pieza: 3297, consejero: 'Steve Jobs', hora: '2026-12-30T03:11:36+01:00', stockId: '1798596450946-9ihyfz',
+    pieza: 3297, dia: '2026-12-29', consejero: 'Steve Jobs', hora: '2026-12-30T03:11:36+01:00', stockId: '1798596450946-9ihyfz',
     titulo: 'Dime qué buscas', lema: 'una pregunta, tres productos y a probarlos',
     resumen: 'Crear en admira.store un asesor de tienda con una sola pregunta: «¿Qué te gustaría encontrar hoy?». El cliente responde por voz, escribiendo o desde su móvil mediante un QR. Recibe como máximo tres productos disponibles, una frase sobre por qué encajan y la invitación a probarlos en tienda; puede pedir ayuda a un dependiente o guardar la selección en el móvil. La marca aprueba el catálogo en admira.studio. Empezaremos con un rincón de café y catálogo de ejemplo.',
     pdf: pdf('ideaia-3297-asesor-dime-que-buscas.pdf'),
@@ -102,7 +104,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con el prototipo, enlace a la demo tras login, capturas de la pregunta y del resultado, e informe de las 20 pruebas que confirme que no se recomienda ningún producto agotado o inexistente y que la demo funciona sin red.' },
   },
   {
-    pieza: 3298, consejero: 'Steve Wozniak', hora: '2026-12-30T04:16:04+01:00', stockId: '1798600403959-p1nyib',
+    pieza: 3298, dia: '2026-12-29', consejero: 'Steve Wozniak', hora: '2026-12-30T04:16:04+01:00', stockId: '1798600403959-p1nyib',
     titulo: 'Ojo de pantalla', lema: 'vigilar las pantallas con una webcam barata',
     resumen: 'Crear «Ojo de pantalla» para XpaceOS y admira.tv. Una webcam barata apuntada solo a la pantalla toma una foto cada minuto. Con tres fotos de cada fallo (pantalla negra, franjas o colores alterados, apagada), Pixeria genera variaciones de luz, ángulo y reflejos para entrenar un clasificador que se ejecuta en el player. Si el fallo se repite en varias capturas, guarda el aviso sin conexión y lo envía a admira.app al recuperar la red. No almacena imágenes de personas ni envía vídeo continuo.',
     pdf: pdf('ideaia-3298-ojo-de-pantalla.pdf'),
@@ -111,7 +113,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con el prototipo, enlace a la demo tras login, manifiesto del conjunto de datos sin imágenes de personas e informe con aciertos, falsas alarmas y uso de CPU de la línea base, que confirme que la cola de avisos funciona sin red.' },
   },
   {
-    pieza: 3299, consejero: 'Walt Disney', hora: '2026-12-30T05:15:02+01:00', stockId: '1798603942843-kaxdck',
+    pieza: 3299, dia: '2026-12-29', consejero: 'Walt Disney', hora: '2026-12-30T05:15:02+01:00', stockId: '1798603942843-kaxdck',
     titulo: 'Escaparate de luz', lema: 'un cuento en ocho capas que cobra vida',
     resumen: 'Crear «Escaparate de luz». En reposo solo respira una pequeña semilla luminosa. Cuando alguien se acerca, un sensor de presencia sin cámara inicia un espectáculo de 15 segundos: las capas se iluminan una a una al ritmo de la música, brota un bosque y, al final, aparece el producto físico colocado en la vitrina. Pixeria diseña los dibujos, admira.studio guarda las escenas y el player XpaceOS de admira.tv las reproduce. El piloto renuncia a la pantalla trasera, como propone Jobs; solo se añadirá si el espectáculo emociona con la luz y el sonido.',
     pdf: pdf('ideaia-3299-escaparate-de-luz.pdf'),
@@ -120,7 +122,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con el simulador, ocho SVG, fichero JSON de secuencia y enlace a la demo tras login, con una captura que muestre las ocho capas y el ciclo completo de 15 segundos.' },
   },
   {
-    pieza: 3300, consejero: 'George Lucas', hora: '2026-12-30T06:16:39+01:00', stockId: '1798607614596-daykwd',
+    pieza: 3300, dia: '2026-12-29', consejero: 'George Lucas', hora: '2026-12-30T06:16:39+01:00', stockId: '1798607614596-daykwd',
     titulo: 'Toma maestra', lema: 'una sola historia, un producto por tienda',
     resumen: 'Crear «Toma maestra». Pixeria produce una sola mini historia de 15 segundos, por ejemplo la de una persona que comparte una bebida con otra al final del día. De esa toma salen variantes en las que solo cambia el producto protagonista. Se mantienen los personajes, el montaje y el sonido. Admira.studio guarda el original y las variantes vinculadas a cada producto; tras aprobarlas, el player XpaceOS de admira.tv emite en cada tienda únicamente las de productos disponibles.',
     pdf: pdf('ideaia-3300-toma-maestra.pdf'),
@@ -129,7 +131,7 @@ export const SEMILLA = Object.freeze([
       hechoCuando: 'PR con el guion, el prototipo, los vídeos de prueba, el fichero JSON y enlace a la demo tras login, con capturas de las tres variantes y del caso en que todos los productos están agotados.' },
   },
   {
-    pieza: 3301, consejero: 'Elon Musk', hora: '2026-12-30T07:18:00+01:00', stockId: '1798610822582-0bsan2',
+    pieza: 3301, dia: '2026-12-29', consejero: 'Elon Musk', hora: '2026-12-30T07:18:00+01:00', stockId: '1798610822582-0bsan2',
     titulo: 'Inspector de flota', lema: 'ninguna pantalla rota llega a la calle',
     resumen: 'Crear «Inspector de flota». Antes de publicar desde admira.studio a admira.tv, cada playlist o plantilla se reproduce en el player XpaceOS real con todos los perfiles de pantalla de la flota del cliente (tótem 9:16, 16:9, ultrapanorámica, tira LED, 4K). Primero pasan comprobaciones deterministas baratas (fotograma negro, texto fuera de su caja, idioma) y después críticos de visión solo sobre lo dudoso. Los fallos de plantilla se corrigen de forma versionada y reversible; el resto bloquea la publicación con un semáforo rojo y la captura del fallo hasta el visto bueno humano.',
     pdf: pdf('ideaia-3301-inspector-de-flota.pdf'),
@@ -141,6 +143,22 @@ export const SEMILLA = Object.freeze([
 
 const limpio = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
 const marca = (h) => { const t = Date.parse(String(h || '')); return Number.isFinite(t) ? t : 0; };
+
+/** Día de la tanda si no viene «dia»: la noche (desde las 22:00 de Madrid) pertenece a la mañana siguiente. */
+export function diaPorHora(hora) {
+  const t = marca(hora);
+  if (!t) return '';
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t))) p[x.type] = x.value;
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+  if (+p.hour >= 22) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Todas las ideas (semilla + KV), con su día de tanda resuelto. */
+export function todasLasIdeas(docKv) {
+  return [...SEMILLA, ...((docKv && docKv.ideas) || [])].map((i) => ({ ...i, dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora) }));
+}
 
 /** Valida una idea que registra la rutina nocturna. Devuelve { ok, idea } o { ok:false, error }. */
 export function validarIdea(raw) {
@@ -154,6 +172,8 @@ export function validarIdea(raw) {
   if (!titulo || resumen.length < 20) return { ok: false, error: 'faltan título o resumen' };
   const hora = marca(raw.hora) ? new Date(marca(raw.hora)).toISOString() : '';
   if (!hora) return { ok: false, error: 'hora ISO obligatoria' };
+  const dia = String(raw.dia || '').trim();
+  if (dia && !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { ok: false, error: 'dia debe ser AAAA-MM-DD (el día de la mañana en que se presenta la tanda)' };
   const pe = raw.primerEncargo && typeof raw.primerEncargo === 'object' ? raw.primerEncargo : null;
   if (!pe || !limpio(pe.texto, 4000)) return { ok: false, error: 'falta el primer encargo propuesto' };
   const agente = plano(pe.agente);
@@ -169,7 +189,7 @@ export function validarIdea(raw) {
   let pdfRuta = String(raw.pdf || '');
   if (!pdfRuta.startsWith(PDF_BASE) || !/\.pdf$/i.test(pdfRuta) || pdfRuta.includes('..')) pdfRuta = '';
   return { ok: true, idea: {
-    pieza, consejero: c.persona, hora, stockId, titulo, lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
+    pieza, dia: dia || diaPorHora(hora), consejero: c.persona, hora, stockId, titulo, lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
     primerEncargo: { agente, equipo, entrega: plano(pe.entrega) === 'desktop' ? 'desktop' : 'cli', de: c.persona,
       pata: limpio(pe.pata, 80), desde: limpio(pe.desde, 30), hasta: limpio(pe.hasta, 30),
       texto: limpio(pe.texto, 3000), hechoCuando: limpio(pe.hechoCuando, 800) },
@@ -206,7 +226,7 @@ export function ultimasPorConsejero(docKv) {
     return {
       id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa,
       idea: i ? {
-        pieza: Number(i.pieza), titulo: i.titulo, lema: i.lema || '', resumen: i.resumen, hora: i.hora,
+        pieza: Number(i.pieza), dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora), titulo: i.titulo, lema: i.lema || '', resumen: i.resumen, hora: i.hora,
         audio: textoAudio(c, i),
         pdf: i.pdf || '', pdfCarpeta: 'Inicio › Documentos › Presentaciones',
         stock: i.stockId ? STOCK_BASE + i.stockId : '',

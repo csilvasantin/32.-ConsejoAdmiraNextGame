@@ -457,7 +457,17 @@ export const PDF_IDEAIA = Object.freeze([
   ['3299', 'Disney', 'Escaparate de luz'],
   ['3300', 'Lucas', 'Toma maestra'],
   ['3301', 'Elon', 'Inspector de flota'],
-].map(([pieza, quien, titulo]) => Object.freeze({ id: 'ideaia' + pieza, label: '#ideaIA ' + pieza + ' · ' + quien + ' · ' + titulo, ico: 'txt', pdf: '/windows95/presentaciones/ideaia/ideaia-' + pieza + '-' + ({ '3292': 'digital-signage-idiomas', '3293': 'imagenes-locales-webgpu', '3294': 'miniaplicaciones-pixeria', '3295': 'terminal-tactil-pared', '3296': 'admiritos-lipsync', '3297': 'asesor-dime-que-buscas', '3298': 'ojo-de-pantalla', '3299': 'escaparate-de-luz', '3300': 'toma-maestra', '3301': 'inspector-de-flota' }[pieza]) + '.pdf' })));
+  ['3302', 'Elon', 'Puerta determinista'],
+  ['3303', 'Jensen', 'Respuestas estructuradas en el navegador'],
+  ['3304', 'Mira', 'Decisiones al instante'],
+  ['3305', 'Jony', 'Mac clásico en miniatura'],
+  ['3310', 'Lasseter', 'Arena de luz'],
+  ['3306', 'Jobs', 'Descubrimiento personal'],
+  ['3307', 'Wozniak', 'Conteo por zonas'],
+  ['3308', 'Disney', 'Escena que reacciona'],
+  ['3309', 'Lucas', 'Marca una vez'],
+  ['3311', 'Carlos', 'Mando IoT de tienda'],
+].map(([pieza, quien, titulo]) => Object.freeze({ id: 'ideaia' + pieza, label: '#ideaIA ' + pieza + ' · ' + quien + ' · ' + titulo, ico: 'txt', pdf: '/windows95/presentaciones/ideaia/ideaia-' + pieza + '-' + ({ '3292': 'digital-signage-idiomas', '3293': 'imagenes-locales-webgpu', '3294': 'miniaplicaciones-pixeria', '3295': 'terminal-tactil-pared', '3296': 'admiritos-lipsync', '3297': 'asesor-dime-que-buscas', '3298': 'ojo-de-pantalla', '3299': 'escaparate-de-luz', '3300': 'toma-maestra', '3301': 'inspector-de-flota', '3302': 'puerta-determinista', '3303': 'respuestas-estructuradas-navegador', '3304': 'decisiones-al-instante', '3305': 'mac-clasico-miniatura', '3306': 'descubrimiento-personal', '3307': 'conteo-por-zonas', '3308': 'escena-que-reacciona', '3309': 'marca-una-vez', '3310': 'arena-de-luz', '3311': 'mando-iot-tienda' }[pieza]) + '.pdf' })));
 
 export function listPresentaciones() {
   return PRESENTACIONES.map((p) => ({ id: p.id, label: p.label, ico: p.ico, titulo: p.titulo, franja: p.franja, bloques: p.bloques.length, marca: p.marca || 'admiranext' }));

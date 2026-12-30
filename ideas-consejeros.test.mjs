@@ -15,7 +15,7 @@ test('cada consejero de las dos mesas tiene su ficha; la última idea de Elon es
   assert.equal(u.length, CONSEJEROS.length);
   assert.ok(u.some((c) => c.mesa === 'actuales') && u.some((c) => c.mesa === 'leyendas'));
   const por = Object.fromEntries(u.map((c) => [c.id, c.idea && c.idea.pieza]));
-  assert.deepEqual(por, { musk: 3301, huang: 3293, murati: 3294, ive: 3295, lasseter: 3296, reynolds: null, jobs: 3297, wozniak: 3298, disney: 3299, lucas: 3300, buffett: null, rams: null });
+  assert.deepEqual(por, { musk: 3301, huang: 3293, murati: 3294, ive: 3295, lasseter: 3296, reynolds: null, jobs: 3297, wozniak: 3298, disney: 3299, lucas: 3300, buffett: null, rams: null, carlos: null });
   for (const c of u.filter((x) => x.idea)) {
     assert.ok(c.idea.resumen.length > 80, c.id);
     assert.ok(c.idea.audio.length <= 390, 'audio corto para la voz clonada');
@@ -67,8 +67,8 @@ test('la pestaña Ideas carga el panel y el endpoint exige sesión, superusuario
   assert.match(api, /esSuperusuario/);
   assert.match(api, /duplicado: true/);
   assert.match(api, /noindex/);
-  assert.equal(PDF_IDEAIA.length, 10);
-  assert.equal(listPresentacionesMenu().filter((p) => p.pdf).length, 10);
+  assert.equal(PDF_IDEAIA.length, 20);
+  assert.equal(listPresentacionesMenu().filter((p) => p.pdf).length, 20);
   for (const p of PDF_IDEAIA) assert.ok(existsSync(new URL('.' + p.pdf, import.meta.url)), p.pdf);
 });
 

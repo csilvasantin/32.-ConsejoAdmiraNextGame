@@ -153,6 +153,10 @@ export function escribirFila(tr,f) {
         nota.textContent="0 programados · cola activa";
         td.append(nota);
       }
+    } else if(k==="nombre" && destino.querySelector(":scope > .xo-audio")) {
+      const icono=destino.querySelector(":scope > .xo-audio");
+      const actual=[...destino.childNodes].filter(n=>n!==icono).map(n=>n.textContent).join("");
+      if(actual!==etiqueta){destino.textContent=etiqueta;destino.append(icono);}
     } else if(destino.textContent!==etiqueta) destino.textContent=etiqueta;
     if(k==="estado"&&f.puente&&f.senal!=="emitiendo") destino.dataset.estado="puente";
     td.classList.toggle("xo-sin",falta);

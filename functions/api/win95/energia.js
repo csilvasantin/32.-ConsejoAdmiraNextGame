@@ -12,6 +12,7 @@
  * El navegador nunca toca la red de Planeta: solo encola. Sin IP, MAC, usuarios ni secretos en respuestas.
  */
 import { json, sesion, mismoOrigen } from "../../_lanzadera.js";
+import { esVerticalAccion, validarVertical, encolarVertical } from "../../_verticales-philips.js";
 import { verificar, leerCookie } from "../../_puerta.js";
 import { emailGoogle, nombreDeEmail } from "../../../chat-hilo-lib.mjs";
 import { igualConstante } from "../../../win95-contador-lib.mjs";
@@ -177,7 +178,8 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     await guardar(leido.store, anotarRechazo(estado, "bloqueado", quien, t));
     return json({ ok: false, error: "PIN bloqueado por demasiados intentos; espera 15 minutos" }, 429);
   }
-  const orden = normalizarOrden(b, { real: modoReal(env) });
+  const vertical = esVerticalAccion(b.accion) ? validarVertical(b) : null;
+  const orden = vertical || normalizarOrden(b, { real: modoReal(env) });
   if (!orden.ok) return json({ ok: false, error: orden.error }, 400);
   const pinOk = await pinValido(b.pin, hashPin(env));
   if (!pinOk) {
@@ -187,6 +189,13 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     return json({ ok: false, error: bloqueado(estado, t) ? "PIN bloqueado por demasiados intentos; espera 15 minutos" : "PIN incorrecto", intentosRestantes: bloqueado(estado, t) ? 0 : quedan }, bloqueado(estado, t) ? 429 : 403);
   }
   estado = limpiarFallos(estado);
+  if (vertical) {
+    await guardar(leido.store, estado);
+    try {
+      const r = await encolarVertical(env, vertical, modoReal(env) && b.simulado !== true && b.dry !== true, t);
+      return json(r, r.ok ? 200 : r.status || 400);
+    } catch { return json({ ok: false, error: "No se pudo guardar la orden del monitor vertical." }, 503); }
+  }
   const r = encolar(estado, orden, quien, t);
   await guardar(leido.store, r.estado);
   return limpio({

@@ -14,7 +14,7 @@ import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=
 import { recorteMonitor, respaldoMonitor, CAPTURA_REFRESCO_MS, CAPTURA_VIGENTE_MS } from "./win95-xpaceos-capturas.mjs?v=20261229-mando1";
 import { cerrarRemoto, hashtagReciente } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
 import { crearEmision, consultarEmision, pararEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
-import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261229-mando1";
+import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261230-audio1";
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 

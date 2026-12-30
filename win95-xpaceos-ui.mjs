@@ -11,7 +11,7 @@ import { canalProtector, usaCanalLocal, pintarSalidaLocal, salidaLocal } from ".
 import { montarEspejo } from "./win95-xpaceos-espejo.mjs?v=20261214-iot9";
 import { descripcion, enlaceGemelo, tipoArranque, instruccionLocal, solicitarArranque, resultadoArranque } from "./win95-xpaceos-acciones.mjs?v=20261214-iot9";
 import { IOT,avancePieza,usarLista,pararLista,descargar,claveSalida,acuses } from "./win95-xpaceos-lista.mjs?v=20261214-iot9";
-import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261229-mando1";
+import { cabecera,columnas,ordenar,escribirFila,resumenFila,estadoTintaVisible,conservarTinta,celdaPrevio,actualizarMiniaturas } from "./win95-xpaceos-hoja.mjs?v=20261230-audio1";
 import { montarMedidas } from "./win95-xpaceos-medidas.mjs?v=20261229-mando1";
 import { enlaceSalida } from "./win95-xpaceos-mural.mjs?v=20261218-protector2";
 import { limpiarPrevios, pintarPrevios, fuenteDisponible } from "./win95-xpaceos-live.mjs?v=20261226-audio1";
@@ -19,7 +19,7 @@ import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContex
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
-import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261229-mando1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261230-audio1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";
@@ -27,6 +27,7 @@ import * as DISP from "./win95-xpaceos-disponibilidad.mjs?v=20261229-mando1";
 import * as EM from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
 import { controlesRemoto, pintarRemoto, abrirHashtags } from "./win95-xpaceos-mando-planeta.mjs?v=20261229-mando1";
 import { enviarEmision, consultarEmision } from "./win95-xpaceos-emision.mjs?v=20261229-mando1";
+import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261230-audio1";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -763,6 +764,7 @@ function montarMenuPlaneta(cuerpo, d, ctx, seleccionar) {
         if (ev.target?.closest?.("td[data-xo-playlist]")) { cerrarMenuContextual(v); setTimeout(() => cerrarMenuContextual(v), 0); tags(); return; }
         items.push({ texto: "Cambiar hashtag de la playlist…", accion: "hashtag", hacer: tags });
       }
+      items.push(...opcionesAudioVertical(cuerpo, ctx, e.id, grupo));
       const urlGemelo = enlaceGemelo(gemelos, m.id);
       if (urlGemelo) items.push({ texto: "Abrir gemelo digital (ventiladores)", hacer: () => window.open(urlGemelo, "_blank", "noopener,noreferrer") });
       if ((m.id === "admiranext01" || m.id === "admiranext05") && typeof ctx.pedirEncendido === "function")
@@ -1272,6 +1274,7 @@ export function pintar(cuerpo, ctx) {
     const destinoSel = cuerpo.querySelector('[data-xo="destino"]');
     if (destinoSel) destinoSel.addEventListener("change", (ev) => { if (ev.target.value) seleccionar(ev.target.value); });
     montarMenuPlaneta(cuerpo, d, ctx, seleccionar);
+    montarAudio(cuerpo, ctx);
     if (!S.gem) gemelos(ctx.fetch).then(() => {
       if (cuerpo.isConnected && esPlaneta(ctx) && cuerpo.querySelector('[data-xo="xpace"]')?.value === ctx.activo.id) montarMenuPlaneta(cuerpo, disposicion(ctx), ctx, seleccionar);
     });
@@ -1529,6 +1532,7 @@ function actualizarHoja(cuerpo,d,v) {
     const tipo=local||entregada?"":usaSalida(v,id)?"salida":tipoArranque(id,s);
     const destino=tipo==="salida"?"reabrir la salida #IoT del Fold":tipo==="player"?"arrancar el player":tipo==="local"?"consultar cómo arrancarlo":
       "solicitar el encendido de AdmiraNeXT"+tipo.slice(-2)+" con PIN";
+    pintarIconosAudio(cuerpo);
     accionCelda(tr.cells[1],url?"gemelo":"",e.nombre,"abrir el gemelo en ainimation.studio");
     accionCelda(tr.cells[2],tipo&&!pedido?"arrancar":"",e.nombre,destino);
     if(local && v?.ctx.protector) accionCelda(tr.cells[2],"protector",e.nombre,"lanzar el protector de Win95");

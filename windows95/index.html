@@ -20769,7 +20769,7 @@ function sfPulsar(f,c){
         .catch(function(){ return {id:o[0],cmd:o[1],ok:false,status:0}; });
     })).then(function(rs){
       var ok=rs.every(function(x){ return x.ok; });
-      var det=rs.map(function(x){ return (x.id==='admiranext01-b'?'Fnac 01V':'Palacio 05V')+' '+x.cmd+(x.ok?' ✓':' ✗ '+x.status); }).join(' · ');
+      var det=rs.map(function(x){ return (x.id==='admiranext01-b'?'Palacio 01V':x.id==='admiranext05-b'?'Fnac 05V':x.id==='p7-mupi'?'Philips 07':x.id)+' '+x.cmd+(x.ok?' ✓':' ✗ '+x.status); }).join(' · ');
       if(ok&&SDT.v) SDT.v.enviadas=(SDT.v.enviadas||0)+1;
       sfAnotar(null,plan.etiqueta+': '+det+(ok?'':' · '+(enP?'failed':'falló')),ok?'Orden ejecutada':'Orden fallida');
     });
@@ -24167,7 +24167,7 @@ window.__win95WM={
   import * as Win95StreamDeck from '/win95-streamdeck-lib.mjs?v=20261211-flota';
   window.Win95StreamDeck = Win95StreamDeck;
   /* Flota Terminator (11-dic-2026, t170u): mando real de AdmiraNeXT01-05, MBP14, MBP16 y MacBook Air + entreventanas. */
-  import * as Win95StreamDeckFlota from '/win95-streamdeck-flota-lib.mjs?v=20261230-pong-lados';
+  import * as Win95StreamDeckFlota from '/win95-streamdeck-flota-lib.mjs?v=20261230-pong-completo';
   window.Win95StreamDeckFlota = Win95StreamDeckFlota;
   /* Previo EN VIVO de cada pantalla en su tecla (11-dic-2026, t1319u): imagen real del player de cada AdmiraNeXT. */
   import * as Win95StreamDeckPrevio from '/win95-streamdeck-previo-lib.mjs?v=20261211-previo';

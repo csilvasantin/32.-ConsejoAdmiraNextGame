@@ -65,13 +65,13 @@ export const ACCIONES = Object.freeze({
   // Pong · Fondo Norte / Fondo Sur en Callao (Carlos, 30-dic-2026 11:42): Palacio (01V) y Fnac (05V). Desde 11:47 05V Fnac = Fondo Norte, 01V Palacio = Fondo Sur. Va por Cloudflare
   // (api.admira.store/locations/cmd), sin depender de AdmiraNeXT01.
   pongcallao: { etiqueta: 'Pong Callao · Fondo Norte/Sur (Fnac + Palacio)', corta: 'Pong Callao ▶', cortaEn: 'Pong Callao ▶', via: 'pong', global: true,
-    ordenes: [['admiranext01-b', 'fondonorte'], ['admiranext05-b', 'fondosur']],
-    ayuda: 'Arranca el Pong 1984: Fnac (05V) es el Fondo Norte y Palacio (01V) el Fondo Sur. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.',
-    ayudaEn: 'Starts Pong 1984: Fnac (05V) is the North backdrop and Palacio (01V) the South backdrop. Sent from Cloudflare, even if AdmiraNeXT01 is off.' },
+    ordenes: [['admiranext01-b', 'fondonorte'], ['admiranext05-b', 'fondosur'], ['p7-mupi', 'fondos-completo']],
+    ayuda: 'Arranca el Pong 1984: Fnac (05V) es el Fondo Norte y Palacio (01V) el Fondo Sur. La Philips 07 horizontal muestra la partida completa. Se envía desde Cloudflare, aunque AdmiraNeXT01 esté apagado.',
+    ayudaEn: 'Starts Pong 1984: Fnac (05V) is the North backdrop and Palacio (01V) the South backdrop. The horizontal Philips 07 shows the full match. Sent from Cloudflare, even if AdmiraNeXT01 is off.' },
   pongparar: { etiqueta: 'Pong ■ Parar (Fnac + Palacio)', corta: 'Pong ■', cortaEn: 'Pong ■', via: 'pong', global: true,
-    ordenes: [['admiranext01-b', 'fondos-off'], ['admiranext05-b', 'fondos-off']],
-    ayuda: 'Para el Pong: Palacio (01V) vuelve a #palacioPrensa y Fnac (05V) a #Fnac.',
-    ayudaEn: 'Stops Pong: Palacio (01V) returns to #palacioPrensa and Fnac (05V) to #Fnac.' },
+    ordenes: [['admiranext01-b', 'fondos-off'], ['admiranext05-b', 'fondos-off'], ['p7-mupi', 'fondos-off']],
+    ayuda: 'Para el Pong: Palacio (01V) vuelve a #palacioPrensa, Fnac (05V) a #Fnac y la Philips 07 a su contenido normal.',
+    ayudaEn: 'Stops Pong: Palacio (01V) returns to #palacioPrensa, Fnac (05V) to #Fnac and Philips 07 to its normal content.' },
 });
 
 /** Acciones del relay que este mando NUNCA manda (los tests lo comprueban). */

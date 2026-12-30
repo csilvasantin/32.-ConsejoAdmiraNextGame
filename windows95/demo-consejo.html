@@ -35,7 +35,7 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55
 #maczona{position:relative;min-width:0;min-height:0;overflow:hidden}
 #mac{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;aspect-ratio:918/893}
 #mac>img{display:block;width:100%;height:100%;pointer-events:none}
-#pantalla{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--k,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
+#pantalla{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--k,.3)) matrix3d(0.79730695,0.01764221,0,0.00000064,-0.03252302,0.95578931,0,-0.00003539,0,0,1,0,266,91,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
 #pantalla{cursor:pointer}
 /* Una sola sala dentro del Mac 1984 (Carlos, 30-dic-2026 11:31): la del consejero que habla. */
 #consejoMac{position:absolute;inset:0;display:block;background:#030806;overflow:hidden;isolation:isolate}
@@ -122,13 +122,30 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 #macMesa{position:absolute;z-index:6;pointer-events:none;display:none}
 #consejoMac.grande #macMesa{display:block}
 #macMesa>img{display:block;width:100%;height:100%}
-#pantallaMesa{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--km,.3)) matrix3d(0.781343017,0.0120696387,0,-0.0000572498126,-0.00633785346,0.978071581,0,0.0000356556551,0,0,1,0,263.01,90.53,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
-#videoMesa{display:block;width:100%;height:100%;object-fit:cover;background:#030806}
+#pantallaMesa{position:absolute;left:0;top:0;width:512px;height:342px;transform-origin:0 0;transform:scale(var(--km,.3)) matrix3d(0.79730695,0.01764221,0,0.00000064,-0.03252302,0.95578931,0,-0.00003539,0,0,1,0,266,91,0,1);clip-path:inset(0 round 18px);background:#030806;overflow:hidden}
+#videoMesa{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#000;pointer-events:none}
 /* Modo una sola idea (Carlos, 30-dic-2026 12:28): explicación del consejero con Ejecutar, Descartar, PDF y Cerrar. */
 #accionesIdea{display:inline-flex;gap:4px;align-items:center}
 #accionesIdea[hidden]{display:none}
 #accionesIdea a{color:#fff;background:#3a3a3a;border:1px solid #888;padding:2px 8px;text-decoration:none;font:inherit}
 #ideaDescartar{border-color:#c06060}
+/* El Mac descansa sobre la mesa (Carlos, 30-dic-2026 12:49). Sombra de contacto suave bajo la base y el teclado. */
+#macMesa{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.sombraMac{position:absolute;z-index:5;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.62) 0%,rgba(0,0,0,.42) 38%,rgba(0,0,0,0) 72%);display:none}
+#consejoMac.grande .sombraMac{display:block}
+#pantallaMesa::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:18px;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.13) 0,rgba(0,0,0,.13) 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 22px rgba(0,0,0,.55)}
+#consejoMac:not(.grande)::after{content:"";position:absolute;inset:0;z-index:7;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.08) 0,rgba(0,0,0,.08) 1px,transparent 1px,transparent 4px);box-shadow:inset 0 0 22px rgba(0,0,0,.45)}
+/* Teclado del Mac: clic siguiente, doble clic anterior. */
+.tecladoMac,.tecladoMac:focus,.tecladoMac:focus-visible{outline:none} .tecladoMac{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.tecladoMac polygon{fill:transparent;pointer-events:all;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;outline:none}
+.tecladoMac polygon:hover,.tecladoMac polygon:focus-visible{fill:rgba(255,255,255,.16)}
+#mac{isolation:isolate}
+.pistaTeclado{position:absolute;z-index:9;left:6px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:3px;pointer-events:none}
+#consejoMac.grande .pistaTeclado{font-size:14px;left:6px;bottom:6px;white-space:nowrap}
+#maczona .pistaTeclado{display:none}
+#pistaTecladoMac{font-size:12px;color:#c9a86a;margin-top:2px}
+@media(max-height:600px){#pistaTecladoMac{font-size:10px;margin-top:0}}
+@media(max-width:900px){#consejoMac.grande .pistaTeclado{font-size:11px}}
 </style>
 </head>
 <body>
@@ -155,14 +172,14 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 <main id="escena">
  <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p id="adtexto"></p></aside>
  <section id="centro">
-  <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
+  <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><svg class="tecladoMac" id="tecladoMac" viewBox="0 0 918 893" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Teclado: clic siguiente · doble clic anterior"><title>Teclado: clic siguiente · doble clic anterior</title><polygon points="4,786 128,668 722,703 724,753 656,869 80,820 4,807"><title>Teclado: clic siguiente · doble clic anterior</title></polygon></svg><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
    <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"></div>
    <div class="sala" id="salaCoetaneos" data-sala="coetaneos"><img src="/assets/council-coetaneos-cabecera.jpg" alt="Consejo · Coetáneos, con Carlos Silva en la cabecera"></div>
-   <div id="macMesa" aria-hidden="true"><img src="/assets/mac-1984-front.png" alt=""><div id="pantallaMesa"><video id="videoMesa" muted loop playsinline preload="auto"></video></div></div>
+   <div id="sombraMac" class="sombraMac" aria-hidden="true" hidden></div><div id="macMesa"><img src="/assets/mac-1984-front.png" alt="" aria-hidden="true"><div id="pantallaMesa"><video id="videoMesa" muted loop playsinline preload="auto"></video></div><svg class="tecladoMac" id="tecladoMesa" viewBox="0 0 918 893" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Teclado: clic siguiente · doble clic anterior"><title>Teclado: clic siguiente · doble clic anterior</title><polygon points="4,786 128,668 722,703 724,753 656,869 80,820 4,807"><title>Teclado: clic siguiente · doble clic anterior</title></polygon></svg></div>
    <div id="bocadilloCapa" class="council-bocadillos" aria-live="polite"><div id="bocadilloDemo" class="cb" hidden><div class="cb-tallo"></div><div class="cb-marco"><p class="cb-nombre" id="bocadilloNombre"></p><p class="cb-titular" id="bocadilloTitular"></p></div><div class="cb-cola"></div></div></div>
-   <span id="pistaMac">Pulsa para ampliar</span>
+   <span class="pistaTeclado">Teclado: clic siguiente · doble clic anterior</span><span id="pistaMac">Pulsa para ampliar</span>
   </div></div></div></div>
-  <div id="consejero"><div id="nombre"></div><div id="mesa"></div></div>
+  <div id="consejero"><div id="nombre"></div><div id="mesa"></div><div id="pistaTecladoMac">Teclado: clic siguiente · doble clic anterior</div></div>
  </section>
  <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea. Pulsa para ampliarlo" title="Pulsa para ampliar el Short"></video><p id="ortexto"></p></aside>
 <div id="shortGrande" hidden><video id="videoGrande" muted loop playsinline aria-label="Short ampliado"></video></div>

@@ -221,6 +221,7 @@
       root.addEventListener('message', function (e) {
         if (e.origin !== location.origin || !e.data) return;
         if (e.data.tipo === 'idea-explicacion-cerrar') cerrarExplicacion();
+        if (e.data.tipo === 'idea-explicacion-cambio' && Number(e.data.pieza) > 0) win.querySelector('[data-ie-tit]').textContent = 'Idea #' + Number(e.data.pieza) + ' · explicación del consejero';
       });
     }
     win.style.display = 'flex';

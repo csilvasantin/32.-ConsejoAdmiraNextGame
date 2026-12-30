@@ -51,7 +51,8 @@
     $('pausa').disabled = !activo;
     poner('pausa', modo === 'pausado' ? '▶ Continuar' : '⏸ Pausa');
     $('parar').disabled = !activo;
-    poner('contador', lista.length ? (idx + 1) + '/' + lista.length : '0/0');
+    var navUna = PIEZA_UNA && datosUna && datosUna.navegacion;
+    poner('contador', navUna && navUna.posicion ? navUna.posicion + '/' + navUna.total : (lista.length ? (idx + 1) + '/' + lista.length : '0/0'));
   }
 
   var MESES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -163,6 +164,9 @@
       var c = caras[n];
       return { left: ox + c.left * k - 4, right: ox + c.right * k + 4, top: oy + c.top * k - 4, bottom: oy + c.bottom * k + 4 };
     });
+    // El bocadillo tampoco tapa el Mac que está sobre la mesa.
+    var bm = typeof MAC_MESA !== 'undefined' ? cajaMacMesa(gen) : null;
+    if (bm) obs.push({ left: ox + bm.left * k - 4, right: ox + bm.right * k + 4, top: oy + bm.top * k - 4, bottom: oy + bm.bottom * k + 4 });
     // El bocadillo queda dentro de la propia sala, sin cortarse ni tapar ninguna cara.
     var minX = Math.max(0, ox) + 10, maxX = Math.min(W, ox + sc.w * k) - 10;
     var minY = Math.max(0, oy) + 10, maxY = Math.min(H, oy + sc.h * k) - 10;
@@ -208,24 +212,46 @@
   }
 
 
-  // Mac 1984 de la mesa con el Short original, solo en pantalla completa (Carlos, 30-dic-2026 11:58).
-  var MAC_MESA = { coetaneos: { cx: 640, bottom: 712, w: 250 }, leyendas: { cx: 680, bottom: 760, w: 260 } };
+  // Mac 1984 sobre la mesa con el Short original (Carlos, 30-dic-2026 11:58 y 12:49).
+  // Ancla = centro del borde inferior del teclado, en px del arte de cada sala, dentro de la superficie de la mesa.
+  var MAC_MESA = {
+    coetaneos: { cx: 640, bottom: 698, w: 215 },   // mesa hasta el borde inferior de 1280×720
+    leyendas:  { cx: 680, bottom: 680, w: 235 }    // el borde delantero de la mesa de Leyendas está hacia y=695
+  };
+  function cajaMacMesa(gen) {
+    var P = MAC_MESA[gen]; if (!P) return null;
+    var h = P.w * 893 / 918;
+    return { left: P.cx - P.w / 2, right: P.cx + P.w / 2, top: P.bottom - h, bottom: P.bottom, w: P.w, h: h };
+  }
   function colocarMacMesa() {
-    var m = $('macMesa'); if (!m) return;
+    var m = $('macMesa'), sombra = $('sombraMac'); if (!m) return;
     var grande = $('consejoMac').classList.contains('grande');
     var gen = focoActual ? focoActual.gen : (salaVisible || '');
-    if (!grande || !gen || !window.ADMIRA_LABIOS || !MAC_MESA[gen]) { m.hidden = true; return; }
-    var sala = salaEl(gen), sc = window.ADMIRA_LABIOS.SCENES[gen];
-    var W = sala.clientWidth, H = sala.clientHeight; if (!W || !H) return;
-    var k = Math.min(W / sc.w, H / sc.h), ox = (W - sc.w * k) / 2, oy = (H - sc.h * k) / 2;
-    var P = MAC_MESA[gen], mw = P.w * k, mh = mw * 893 / 918;
-    var sr = sala.getBoundingClientRect(), cr = $('consejoMac').getBoundingClientRect();
+    if (!grande || !gen || !window.ADMIRA_LABIOS || !MAC_MESA[gen]) { m.hidden = true; if (sombra) sombra.hidden = true; return; }
+    var sala = salaEl(gen), sc = window.ADMIRA_LABIOS.SCENES[gen], cm = $('consejoMac');
+    var img = sala.querySelector('img');
+    var iw = img.clientWidth || sala.clientWidth, ih = img.clientHeight || sala.clientHeight;
+    if (!iw || !ih || !cm.clientWidth) return;
+    // Imagen contenida (object-fit: contain): se descuenta el margen de letterboxing.
+    var ir = img.getBoundingClientRect(), cr = cm.getBoundingClientRect();
+    var ex = cr.width ? cm.clientWidth / cr.width : 1, ey = cr.height ? cm.clientHeight / cr.height : 1;
+    var k = Math.min(iw / sc.w, ih / sc.h);
+    var ox = (ir.left - cr.left) * ex + (iw - sc.w * k) / 2;
+    var oy = (ir.top - cr.top) * ey + (ih - sc.h * k) / 2;
+    var B = cajaMacMesa(gen), mw = B.w * k, mh = B.h * k;
     m.hidden = false;
-    m.style.left = Math.round(sr.left - cr.left + ox + (P.cx - P.w / 2) * k) + 'px';
-    m.style.top = Math.round(sr.top - cr.top + oy + P.bottom * k - mh) + 'px';
-    m.style.width = Math.round(mw) + 'px';
-    m.style.height = Math.round(mh) + 'px';
-    $('pantallaMesa').style.setProperty('--km', (mw / 918).toFixed(5));
+    m.style.left = (ox + B.left * k).toFixed(2) + 'px';
+    m.style.top = (oy + B.top * k).toFixed(2) + 'px';
+    m.style.width = mw.toFixed(2) + 'px';
+    m.style.height = mh.toFixed(2) + 'px';
+    $('pantallaMesa').style.setProperty('--km', (mw / 918).toFixed(6));
+    if (sombra) {
+      sombra.hidden = false;
+      sombra.style.left = (ox + (B.left - B.w * .03) * k).toFixed(2) + 'px';
+      sombra.style.top = (oy + (B.top + B.h * .80) * k).toFixed(2) + 'px';
+      sombra.style.width = (mw * 1.06).toFixed(2) + 'px';
+      sombra.style.height = (mh * .25).toFixed(2) + 'px';
+    }
     var vm = $('videoMesa'), src = video.getAttribute('src');
     if (src) {
       if (vm.getAttribute('src') !== src) { vm.setAttribute('src', src); try { vm.currentTime = video.currentTime || 0; } catch (e) {} }
@@ -235,7 +261,7 @@
     m.dataset.sala = gen;
   }
   function colocarFoco() {
-    if (!focoActual) { mostrarSala(''); colocarBocadillo(); return; }
+    if (!focoActual) { mostrarSala(''); colocarBocadillo(); if (typeof colocarMacMesa === 'function') colocarMacMesa(); return; }
     mostrarSala(focoActual.gen);
     colocarBocadillo();
     colocarMacMesa();
@@ -294,7 +320,7 @@
   }
   function zonaIdea(t) {
     if (!t || !t.closest) return false;
-    if (t.closest('#idea-implementar-css, .ii-fondo, button, a, input, select')) return false;
+    if (t.closest('#idea-implementar-css, .ii-fondo, button, a, input, select, .tecladoMac')) return false;
     return !!(t.closest('#consejoMac') || t.closest('#pantalla') || t.closest('#mac') || t.closest('#adaptacion') || t.closest('#original') || t.closest('#consejero') || t.closest('#bocadilloDemo'));
   }
   document.addEventListener('dblclick', function (e) {
@@ -303,6 +329,33 @@
     if (clicPendiente) { clearTimeout(clicPendiente.t); clicPendiente = null; }
     preguntarIdea();
   }, true);
+
+  // Teclado del Mac 1984 (Carlos, 30-dic-2026 12:49): un clic, siguiente idea; doble clic, anterior.
+  var tecladoTimer = null;
+  function dialogoAbierto() { return !!document.querySelector('.ii-fondo'); }
+  function enTeclado(t) { return !!(t && t.closest && t.closest('.tecladoMac')); }
+  document.addEventListener('click', function (e) {
+    if (!enTeclado(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (clicPendiente) { clearTimeout(clicPendiente.t); clicPendiente = null; }
+    if (dialogoAbierto()) return;
+    if (e.detail >= 2) { clearTimeout(tecladoTimer); tecladoTimer = null; return; }
+    clearTimeout(tecladoTimer);
+    tecladoTimer = setTimeout(function () { tecladoTimer = null; if (!dialogoAbierto()) mover(1); }, 450);
+  }, true);
+  document.addEventListener('dblclick', function (e) {
+    if (!enTeclado(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    clearTimeout(tecladoTimer); tecladoTimer = null;
+    if (clicPendiente) { clearTimeout(clicPendiente.t); clicPendiente = null; }
+    if (!dialogoAbierto()) mover(-1);
+  }, true);
+  ['tecladoMac', 'tecladoMesa'].forEach(function (id) {
+    var el = $(id); if (!el) return;
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); mover(e.shiftKey ? -1 : 1); }
+    });
+  });
 
   $('pantalla').addEventListener('click', function (e) {
     e.stopPropagation();
@@ -534,7 +587,29 @@
     controles();
   }
 
+  var navegandoUna = 0;
+  function moverUna(delta) {
+    var nav = datosUna && datosUna.navegacion;
+    if (!nav) return;
+    var destino = delta > 0 ? Number(nav.siguiente) : Number(nav.anterior);
+    if (!destino) { poner('estado', delta > 0 ? 'Es la última idea del día' : 'Es la primera idea del día'); return; }
+    var anterior = PIEZA_UNA, mio = ++navegandoUna;
+    PIEZA_UNA = destino;
+    obtener().then(function (d) {
+      if (mio !== navegandoUna) return;
+      pausaReal = false; cambiarSiNuevoDia = null;
+      datosUna = d; cabecera(d); lista = d.consejeros;
+      mostrar(0); pintarControlesUna();
+      try { history.replaceState(null, '', location.pathname + '?pieza=' + destino); } catch (e) {}
+      try { if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-explicacion-cambio', pieza: destino }, location.origin); } catch (e) {}
+    }).catch(function () {
+      if (mio !== navegandoUna) return;
+      PIEZA_UNA = anterior;
+      poner('estado', 'No se pudo cargar la otra idea');
+    });
+  }
   function mover(delta) {
+    if (PIEZA_UNA) { moverUna(delta); return; }
     if (!lista.length) return;
     var destino = idx + delta;
     if (modo !== 'reproduciendo' && modo !== 'pausado') destino = idx;
@@ -555,9 +630,11 @@
 
   function refrescar() {
     if (cargando) return Promise.resolve();
+    var pedidaUna = PIEZA_UNA;
     cargando = true;
     return obtener().then(function (d) {
       if (modo === 'parado') return;
+      if (PIEZA_UNA || pedidaUna) return;
       if (modo === 'cargando') return;
       if (d.dia !== dia || modo === 'vacio' || modo === 'error') {
         if (modo === 'pausado') { cambiarSiNuevoDia = d; return; }
@@ -609,6 +686,8 @@
       if ($('consejoMac').classList.contains('grande')) { alternarConsejo(false); e.preventDefault(); return; }
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (dialogoAbierto()) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); mover(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); mover(-1); }
     else if (e.key === ' ' && e.target && e.target.tagName !== 'BUTTON') { e.preventDefault(); pausar(); }
@@ -644,9 +723,12 @@
     $('ideaDescartar').title = !sup ? 'Solo Carlos (superusuario) puede descartar una idea' : desc ? 'Esta idea ya está descartada' : (dev || demo) ? 'No se puede descartar una idea en desarrollo o con demo' : 'Descartar la idea y generar otra del mismo consejero';
     if (desc) poner('estado', 'Idea descartada' + (desc.sustituta ? ' · sustituida por #' + desc.sustituta : ' · generando otra…'));
   }
+  function pintarControlesUna() { pintarAccionesUna(); controles(); }
   function cargarUna() {
+    var pedida = PIEZA_UNA;
+    if (navegandoUna && !datosUna) return Promise.resolve();
     return fetch('/api/consejo/ideas-consejeros?demo=pieza&pieza=' + PIEZA_UNA, { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.json(); }).then(function (d) { datosUna = d; pintarAccionesUna(); }).catch(function () {});
+      .then(function (r) { return r.json(); }).then(function (d) { if (pedida !== PIEZA_UNA) return; datosUna = d; pintarAccionesUna(); controles(); }).catch(function () {});
   }
   if (PIEZA_UNA) {
     $('ideaEjecutar').addEventListener('click', function () {

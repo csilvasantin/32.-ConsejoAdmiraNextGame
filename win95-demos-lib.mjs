@@ -227,6 +227,7 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({id:'pong-callao-hourly',label:'Pong Callao · cada hora',labelEn:'Pong Callao · hourly',url:'https://admira.tv/demo/pong-callao/',ico:'demoAdmira'}),
 ]);
 
 /**
@@ -245,7 +246,7 @@ export function listEntrenos() {
 /** Copia superficial de la lista, para que el menú no mute el módulo. */
 export function listDemos() {
   return DEMOS.map(function (d) {
-    const o = { id: d.id, label: d.label, url: d.url, ico: d.ico, action: d.action || null };
+    const o = { id: d.id, label: d.label, ...(d.labelEn ? {labelEn:d.labelEn} : {}), url: d.url, ico: d.ico, action: d.action || null };
     if (d.persona) { o.persona = d.persona; o.maquina = d.maquina || null; }
     return o;
   });

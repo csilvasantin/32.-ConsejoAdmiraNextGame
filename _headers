@@ -259,3 +259,12 @@
 /windows95/demo-consejo
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow, noarchive
+
+# Demo Ojo de pantalla (Idea #3298 de Steve Wozniak): privada y sin indexar
+/windows95/demo-ojo-pantalla.html
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/windows95/demo-ojo-pantalla
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow, noarchive

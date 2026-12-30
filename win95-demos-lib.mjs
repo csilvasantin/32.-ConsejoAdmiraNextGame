@@ -212,6 +212,14 @@ export const DEMOS = Object.freeze([
     action: 'demo-consejo',
     ico: 'demoConsejo',
   }),
+  // Carlos 30-dic-2026 (Idea #3298 de Steve Wozniak): vigilancia visual por cámara de Palacio de la Prensa y FNAC.
+  Object.freeze({
+    id: 'ojo-pantalla',
+    label: 'Ojo de pantalla',
+    url: '/windows95/demo-ojo-pantalla.html',
+    action: 'demo-ojo-pantalla',
+    ico: 'demoOjoPantalla',
+  }),
 ]);
 
 /**
@@ -271,6 +279,7 @@ const ALIAS_DEMO = Object.freeze({
   'cunao-80s': ['cuñao', 'cuñado', 'musicologo', 'musica de los 80', 'musica 80', 'los 80', 'sabias que'],
   'modo-hackeo': ['modo hackeo', 'hackeo admira live', 'hackeo control'],
   'contenido-autonomo': ['modo supervision', 'supervision', 'contenido supervisado', 'contenido autonomo', 'autonomo', 'contenido automatico', 'verticales'],
+  'ojo-pantalla': ['ojo de pantalla', 'ojopantalla', 'ojo pantalla', 'woz', 'wozniak', 'control pantallas', 'camara callao'],
 });
 
 /** Minúsculas, sin acentos ni signos, espacios simples. */

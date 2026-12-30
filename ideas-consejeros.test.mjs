@@ -67,8 +67,8 @@ test('la pestaña Ideas carga el panel y el endpoint exige sesión, superusuario
   assert.match(api, /esSuperusuario/);
   assert.match(api, /duplicado: true/);
   assert.match(api, /noindex/);
-  assert.equal(PDF_IDEAIA.length, 20);
-  assert.equal(listPresentacionesMenu().filter((p) => p.pdf).length, 20);
+  assert.equal(PDF_IDEAIA.length, 40);
+  assert.equal(listPresentacionesMenu().filter((p) => p.pdf).length, 40);
   for (const p of PDF_IDEAIA) assert.ok(existsSync(new URL('.' + p.pdf, import.meta.url)), p.pdf);
 });
 

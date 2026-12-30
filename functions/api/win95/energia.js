@@ -41,6 +41,22 @@ export async function llaveEjecutorValida(request, env) {
   return llaveControlValida(request, env);
 }
 
+// Mantiene el mismo rechazo y su código; solo explica por qué esta sesión no entra en Energía.
+async function sinSesionEnergia(request, env, s) {
+  let d = null;
+  try { d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request), undefined, { dispositivo: true, invitado: true }); } catch {}
+  const t = d && d.t;
+  let codigo = "sin-sesion", quien = "No hay una sesión personal activa en admira.live.";
+  if (t === "dispositivo") {
+    const m = /^pc-(0[1-5])\./.exec(String(d.s || ""));
+    codigo = "dispositivo";
+    quien = "Esta es la sesión de equipo" + (m ? " de AdmiraNeXT" + m[1] : "") + ", que no permite ver ni controlar la energía.";
+  } else if (t === "kiosco") { codigo = "kiosco"; quien = "El modo kiosco no permite enviar órdenes de energía."; }
+  else if (t === "invitado") { codigo = "invitado"; quien = "La sesión de invitado no permite ver ni controlar la energía."; }
+  else if (t === "agente") { codigo = "agente"; quien = "Esta sesión de agente no permite controlar la energía."; }
+  return json({ ok: false, error: s.error, codigo, detalle: quien + " Entra con tu cuenta personal de Google.", requiereLogin: true }, s.status);
+}
+
 const modoReal = (env) => String((env && env.WIN95_ENERGIA_REAL) || "").trim() === "1";
 const hashPin = (env) => String((env && env.WIN95_ENERGIA_PIN_HASH) || "").trim();
 
@@ -89,7 +105,7 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     return limpio({ ok: true, modo: modoReal(env) ? "real" : "simulacion", pendientes });
   }
   const s = await sesion(request, env, f);
-  if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  if (!s.ok) return sinSesionEnergia(request, env, s);
   const capPc = url.searchParams.get("captura");
   if (capPc) {
     const n = normalizarPc(capPc);
@@ -143,7 +159,7 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
   // Orden de persona: login de escritura + mismo origen + PIN + lista cerrada.
   if (!mismoOrigen(request)) return json({ ok: false, error: "origen" }, 403);
   const s = await sesion(request, env, f, { escritura: true });
-  if (!s.ok) return json({ ok: false, error: s.error }, s.status);
+  if (!s.ok) return sinSesionEnergia(request, env, s);
   const quien = await quienDePeticion(request, env, f, b);
   let estado = caducarPendientes(leido.estado, t);
   if (String(b.accion || b.action || "").toLowerCase() === "captura") {

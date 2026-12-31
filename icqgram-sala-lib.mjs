@@ -182,6 +182,7 @@ export function lineaCarlos(t) {
     texto: String(t.texto || ""),
     ts: t.ts,
     hora: horaMadrid(t.ts),
+    ...(t.adjunto && t.adjunto.id ? { adjunto: t.adjunto } : {}),
     entrega: t.entrega || null,
     entregas: Array.isArray(t.entregas) ? t.entregas : [],
     ...(t.canal === "telegram" ? { canal: "telegram", origen: "vía Telegram" } : {}),
@@ -263,6 +264,7 @@ const MSG_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{3,119}$/;
 export function validarTema(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "cuerpo inválido" };
   const texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
+  if (!texto && body.adjunto) texto = "📎 " + String((typeof body.adjunto === "object" && body.adjunto.nombre) || "archivo adjunto").slice(0, 120); // adjunto sin texto (pt1454u)
   if (!texto) return { error: "falta texto" };
   if (texto.length > MAX_TEXTO_SALA) return { error: `texto demasiado largo (máx. ${MAX_TEXTO_SALA})` };
   const destino = normalizarDestino(body.destino);

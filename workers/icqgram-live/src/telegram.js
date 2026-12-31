@@ -100,6 +100,8 @@ export function createTelegram({ apiId, apiHash }) {
         };
         const reply = message.replyToMessage?.id;
         if (Number.isSafeInteger(reply) && reply > 0) row.replyTo = reply;
+        const media = describirMedia(message.media);
+        if (media) { row.media = media; if (!message.text) row.text = ''; }
         rows.push(row);
       }
       return rows.reverse();
@@ -113,7 +115,51 @@ export function createTelegram({ apiId, apiHash }) {
       });
       return sent.id;
     },
+    async media(chatId, messageId) {
+      const peer = peers.get(chatId);
+      if (!peer) throw Object.assign(new Error('Unknown chat'), { text: 'PEER_ID_INVALID' });
+      const [message] = await tg.getMessages(peer, [messageId]);
+      const desc = message && describirMedia(message.media);
+      if (!desc) return null;
+      if (desc.bytes > MAX_MEDIA) throw Object.assign(new Error('too large'), { text: 'MEDIA_TOO_LARGE' });
+      const bytes = await tg.downloadAsBuffer(message.media, { abortSignal: signal });
+      return { bytes, tipo: desc.tipo, nombre: desc.nombre, clase: desc.clase };
+    },
+    async sendMedia(chatId, bytes, info, caption, replyTo, randomIdHex) {
+      const peer = peers.get(chatId);
+      if (!peer) throw Object.assign(new Error('Unknown chat'), { text: 'PEER_ID_INVALID' });
+      let media;
+      if (info.clase === 'imagen' && /^image\/(jpeg|png)$/.test(info.tipo)) media = { type: 'photo', file: bytes, caption };
+      else if (info.clase === 'video') media = { type: 'video', file: bytes, fileName: info.nombre, fileMime: info.tipo, caption };
+      else media = { type: 'document', file: bytes, fileName: info.nombre, fileMime: info.tipo, caption };
+      const sent = await tg.sendMedia(peer, media, {
+        replyTo: replyTo || undefined, randomId: Long.fromString(randomIdHex, true, 16), abortSignal: signal,
+      });
+      return sent.id;
+    },
     async logout() { await tg.logOut(); },
     async destroy() { peers.clear(); await tg.destroy(); },
   };
+}
+
+// Adjuntos de Telegram (Carlos pt1454u, 31-12-2026): solo metadatos; los bytes se piden aparte por mensaje.
+export const MAX_MEDIA = 20 * 1024 * 1024;
+export function describirMedia(media) {
+  if (!media || typeof media !== 'object') return null;
+  const t = media.type;
+  const base = { tipo: 'application/octet-stream', nombre: '', bytes: 0 };
+  if (t === 'photo') return { ...base, clase: 'imagen', tipo: 'image/jpeg', nombre: 'foto.jpg', bytes: Number(media.fileSize) || 0 };
+  if (t === 'video') {
+    const gif = media.isAnimation || media.isLegacyGif;
+    return { ...base, clase: gif ? 'gif' : 'video', tipo: media.mimeType || 'video/mp4', nombre: media.fileName || (gif ? 'gif.mp4' : 'video.mp4'), bytes: Number(media.fileSize) || 0 };
+  }
+  if (t === 'voice') return { ...base, clase: 'voz', tipo: media.mimeType || 'audio/ogg', nombre: 'nota-de-voz.ogg', bytes: Number(media.fileSize) || 0 };
+  if (t === 'audio') return { ...base, clase: 'audio', tipo: media.mimeType || 'audio/mpeg', nombre: media.fileName || 'audio.mp3', bytes: Number(media.fileSize) || 0 };
+  if (t === 'sticker') return { ...base, clase: 'sticker', tipo: media.mimeType || 'image/webp', nombre: 'sticker', emoji: typeof media.emoji === 'string' ? media.emoji.slice(0, 16) : '', bytes: Number(media.fileSize) || 0 };
+  if (t === 'document') {
+    const tipo = media.mimeType || 'application/octet-stream';
+    const clase = tipo === 'image/gif' ? 'gif' : tipo.startsWith('image/') ? 'imagen' : tipo.startsWith('video/') ? 'video' : tipo.startsWith('audio/') ? 'audio' : 'archivo';
+    return { ...base, clase, tipo, nombre: media.fileName || 'archivo', bytes: Number(media.fileSize) || 0 };
+  }
+  return { ...base, clase: 'otro', nombre: '' };
 }

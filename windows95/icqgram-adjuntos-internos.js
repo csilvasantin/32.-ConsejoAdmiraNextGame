@@ -1,0 +1,121 @@
+/* ICQGram interno estilo Telegram (Carlos pt1454u, 31-12-2026): adjuntos, emojis, GIF y stickers en la Sala común
+   y en los chats con cada consejero. Usa el puente window.IcqgramInternosPuente definido en windows95/index.html. */
+(function () {
+  'use strict';
+  var T = window.IcqgramTG, P = window.IcqgramInternosPuente;
+  if (!T) return;
+  var qs = function (s, r) { return (r || document).querySelector(s); };
+  var pendiente = null, previa = null, barra = null, enviando = false;
+
+  function estado(t) { if (P && P.estado) P.estado(t); }
+  function jwt() { try { var C = window.ChatHiloClient; return (C && C.credencial && C.credencial()) || ''; } catch (e) { return ''; } }
+  function cab(extra) { var h = Object.assign({}, extra || {}); var j = jwt(); if (j && j.split('.').length === 3) h.Authorization = 'Bearer ' + j; return h; }
+  function nuevoId() { try { var C = window.ChatHiloClient; if (C && C.nuevoId) return C.nuevoId(); } catch (e) {} return 'tg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+
+  function montarBarra() {
+    var win = qs('#icqc'); if (!win || barra) return;
+    barra = document.createElement('div'); barra.id = 'icqTgBarra'; barra.className = 'icqtg-barra';
+    win.appendChild(barra);
+    T.montar({
+      barra: barra, input: qs('#icqReal'), zona: win, panelEn: win, estado: estado,
+      alAdjuntar: function (f, clase) { poner(f, clase); }
+    });
+    // El clip antiguo solo admitía imágenes; el nuevo admite cualquier fichero.
+    var viejo = qs('#icqClip'); if (viejo) viejo.style.visibility = 'hidden';
+  }
+  function poner(f, clase) {
+    quitar();
+    pendiente = { file: f, clase: clase };
+    previa = T.vistaPrevia(f, clase, quitar);
+    previa.id = 'icqTgPrevia';
+    qs('#icqc').appendChild(previa);
+    estado('Adjunto listo · escribe un mensaje (opcional) y pulsa Enviar');
+  }
+  function quitar() { pendiente = null; if (previa) { previa.remove(); previa = null; } }
+  function activo() { return P && P.actual ? P.actual() : null; }
+  function sincronizar() {
+    if (!barra) montarBarra();
+    if (!barra) return;
+    var a = activo();
+    barra.style.display = a ? 'flex' : 'none';
+    var viejo = qs('#icqClip'); if (viejo) viejo.style.visibility = a ? 'hidden' : '';
+    if (!a && pendiente) quitar();
+  }
+
+  function subirAdjunto(p) {
+    return T.subir('/api/chat/icqgram-archivo', p.file, {
+      'Content-Type': p.file.type || 'application/octet-stream',
+      'X-ICQGram-Nombre': encodeURIComponent(p.file.name || 'archivo'),
+      'X-ICQGram-Sticker': p.clase === 'sticker' ? '1' : '0',
+      'Authorization': cab().Authorization || ''
+    }, function (x) { if (previa && previa.progreso) previa.progreso(x); }).then(function (r) {
+      if (r.status === 401) throw new Error('Entra con tu cuenta de admira.live para adjuntar ficheros');
+      if (!r.d || !r.d.ok) throw new Error((r.d && r.d.error) || ('no se pudo subir (' + r.status + ')'));
+      return r.d.adjunto;
+    });
+  }
+
+  function enviar() {
+    if (!pendiente || enviando) return;
+    var a = activo(); if (!a) { estado('Abre un chat de la sala o de un consejero para adjuntar'); return; }
+    var texto = (qs('#icqReal').value || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    var p = pendiente, msgId = nuevoId();
+    enviando = true; estado('Subiendo ' + (p.file.name || 'el adjunto') + '…');
+    subirAdjunto(p).then(function (adj) {
+      estado('Enviando…');
+      var url, cuerpo;
+      if (a.tipo === 'sala' && !(a.persona && salaConHilo(a.persona))) {
+        url = '/api/chat/sala-comun';
+        cuerpo = { texto: texto, destino: a.persona || P.salaDestino(), msg_id: msgId, canal: 'win95', adjunto: adj.id };
+        if (P.salaDeep()) cuerpo.sala = 'deepagents';
+      } else {
+        url = '/api/chat/enviar';
+        cuerpo = { persona: a.persona, texto: texto, msg_id: msgId, canal: 'win95', adjunto: adj.id };
+      }
+      return fetch(url, { method: 'POST', cache: 'no-store', credentials: 'same-origin', headers: cab({ 'content-type': 'application/json' }), body: JSON.stringify(cuerpo) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, d: d }; }); })
+        .then(function (r) {
+          if (r.status < 200 || r.status >= 300 || r.d.ok === false) throw new Error((r.d && r.d.error) || ('no se pudo enviar (' + r.status + ')'));
+          pintarLocal(texto, adj, msgId);
+          qs('#icqReal').value = '';
+          quitar();
+          estado('Adjunto enviado · ' + (adj.nombre || ''));
+        });
+    }).catch(function (e) { estado(e && e.message ? e.message : 'No se pudo enviar el adjunto'); })
+      .then(function () { enviando = false; });
+  }
+  function salaConHilo(p) { return /^(jobs|wozniak|disney|lucas|musk|huang|murati|lasseter)$/.test(p || ''); }
+
+  function pintarLocal(texto, adj, msgId) {
+    var h = qs('#icqHist'); if (!h) return;
+    if (qs('[data-mid="' + msgId + '"]', h)) return;
+    var d = document.createElement('div'); d.className = 'im'; d.setAttribute('data-mid', msgId); d.setAttribute('data-icqtg', adj.id);
+    var b = document.createElement('b'); b.className = 'who me'; b.textContent = 'Carlos:';
+    var ts = document.createElement('span'); ts.className = 'ts'; var n = new Date(); ts.textContent = '(' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ')';
+    var tx = document.createElement('div'); tx.className = 'tx'; tx.textContent = texto;
+    d.appendChild(b); d.appendChild(document.createTextNode(' ')); d.appendChild(ts); d.appendChild(tx);
+    T.pintarAdjunto(d, Object.assign({}, adj, { url: '/api/chat/icqgram-archivo?id=' + adj.id }));
+    h.appendChild(d); h.scrollTop = h.scrollHeight;
+  }
+
+  function decorar(d, adj) {
+    if (!d || !adj || !adj.id || d.getAttribute('data-icqtg') === adj.id) return;
+    d.setAttribute('data-icqtg', adj.id);
+    T.pintarAdjunto(d, Object.assign({}, adj, { url: '/api/chat/icqgram-archivo?id=' + adj.id }));
+  }
+
+  window.IcqgramInternos = {
+    turno: function (d, t) { if (t && t.adjunto) decorar(d, t.adjunto); },
+    sala: function (d, m) { if (m && m.adjunto) decorar(d, m.adjunto); }
+  };
+
+  function arrancar() {
+    montarBarra();
+    var send = qs('#icqSend'), real = qs('#icqReal');
+    if (send) send.addEventListener('click', function (e) { if (pendiente) { e.preventDefault(); e.stopImmediatePropagation(); enviar(); } }, true);
+    if (real) real.addEventListener('keydown', function (e) { if (e.key === 'Enter' && pendiente) { e.preventDefault(); e.stopImmediatePropagation(); enviar(); } }, true);
+    setInterval(sincronizar, 700);
+    sincronizar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
+})();

@@ -221,6 +221,13 @@ export const DEMOS = Object.freeze([
     ico: 'demoAdmira',
   }),
   Object.freeze({
+    id: 'icqgram-telegram',
+    label: 'ICQGram estilo Telegram',
+    url: '/windows95/demo-icqgram-telegram.html',
+    action: 'demo-icqgram-telegram',
+    ico: 'chat',
+  }),
+  Object.freeze({
     id: 'ojo-pantalla',
     label: 'Ojo de pantalla',
     url: '/windows95/demo-ojo-pantalla.html',

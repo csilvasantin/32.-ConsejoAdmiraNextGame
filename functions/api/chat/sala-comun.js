@@ -18,6 +18,9 @@ import {
   bandoDePersona, maquinaDeepAgent,
 } from "../../../icqgram-sala-lib.mjs";
 
+import { ID_ARCHIVO_RE, metaPublica } from "../../../icqgram-adjuntos-lib.mjs";
+import { leerMeta } from "../chat/icqgram-archivo.js";
+
 const M = "GET, POST, OPTIONS";
 
 export function onRequestOptions({ request }) {
@@ -262,11 +265,20 @@ export async function onRequestPost({ request, env, fetchImpl, context, telegram
     const espera = Math.max(1, Math.ceil((MIN_GAP_SALA_MS - (ahora - ultimo)) / 1000));
     return json({ ok: false, error: "espera " + espera + " s antes de enviar otro mensaje", espera_s: espera }, 429, origin, M);
   }
+  let adjuntoSala = null;
+  if (body && body.adjunto !== undefined && body.adjunto !== null && body.adjunto !== "") {
+    const aid = String(typeof body.adjunto === "object" ? body.adjunto.id || "" : body.adjunto).toLowerCase();
+    if (!ID_ARCHIVO_RE.test(aid)) return json({ ok: false, error: "adjunto inválido" }, 400, origin, M);
+    const meta = await leerMeta(env, aid);
+    if (!meta) return json({ ok: false, error: "adjunto no encontrado" }, 400, origin, M);
+    adjuntoSala = metaPublica(meta);
+  }
   const tema = { id: v.id, texto: v.texto, destino: v.destino, ts: new Date(ahora).toISOString(), autor: quien === "caja" ? "caja" : quien, autor_nombre: "Carlos Silva", entrega: "enviando", entregas: [] };
   if (desdeTelegram) {
     tema.canal = "telegram";
     tema.telegram = { chat_id: String(telegram.chat_id), user_id: String(telegram.user_id), message_id: Number(telegram.message_id), thread_id: telegram.thread_id ? Number(telegram.thread_id) : null, privado: !!telegram.privado };
   }
+  if (adjuntoSala) tema.adjunto = adjuntoSala;
   doc.temas.push(tema);
   if (doc.temas.length > 300) doc.temas = doc.temas.slice(-300);
   await guardarSala(env, doc, clave);

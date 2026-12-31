@@ -1,0 +1,249 @@
+/* ICQGram estilo Telegram con aspecto ICQ (Carlos pt1454u, 31-12-2026).
+   Piezas comunes para el Live (Telegram personal) y los chats internos: clip con vista previa, arrastrar y soltar,
+   pegar, emojis con categorías y recientes, GIF locales (sin proveedor externo) y stickers de Admirito y Bugito. */
+(function (root) {
+  'use strict';
+  if (root.IcqgramTG) return;
+  var MAX = 20 * 1024 * 1024;
+  var BLOQ = /\.(exe|dll|com|bat|cmd|msi|msp|scr|pif|cpl|hta|jar|js|mjs|vbs|vbe|wsf|ps1|sh|apk|dmg|pkg|lnk|reg|svg|html?|php)$/i;
+
+  var EMOJIS = {
+    'Recientes': [],
+    'Caritas': ['😀','😃','😄','😁','😆','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😜','🤪','🤗','🤔','🤨','😐','😑','🙄','😏','😴','😌','😷','🤒','🤕','🥳','😎','🤓','🧐','😕','😟','🙁','😮','😯','😲','😳','🥺','😢','😭','😱','😖','😞','😤','😡','🤬','🤯'],
+    'Gestos': ['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','✋','🤚','🖐️','🖖','👋','🤝','🙏','✍️','💪','👏','🙌','👐','🤲','🫶','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','❣️','💕','💖','💯','💢','💥','💫','💦','💨'],
+    'Objetos': ['🎉','🎊','🎁','🏆','🥇','⭐','🌟','✨','🔥','💡','📌','📎','📁','📂','📄','📊','📈','📉','📅','📆','📝','✏️','📷','🎥','📺','💻','🖥️','⌨️','🖱️','📱','☎️','📞','🔋','🔌','💾','💿','⏰','⌛','🔒','🔑','🔔','📣','📢','💬','🗨️'],
+    'Admira': ['🤖','👾','🌸','🌼','🌻','🚀','🛰️','🛒','🏪','🏨','🎬','🎮','🕹️','🧩','🎯','✅','❌','⚠️','❓','❗','☑️','🔴','🟢','🟡','🔵','⚪','⚫','▶️','⏸️','⏹️','🔁','🔀']
+  };
+  var GIFS = [
+    ['hola', 'hola saludar mano'], ['ok', 'ok vale hecho correcto'], ['aplausos', 'aplausos bravo bien'],
+    ['fiesta', 'fiesta celebrar celebracion'], ['estrella', 'estrella brillo'], ['flor-icq', 'flor icq margarita']
+  ];
+  var STICKERS = [['admirito', 'Admirito'], ['bugito', 'Bugito']];
+
+  function tam(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
+  }
+  function claseDe(tipo, nombre) {
+    tipo = String(tipo || '').toLowerCase(); nombre = String(nombre || '').toLowerCase();
+    if (tipo === 'image/gif' || /\.gif$/.test(nombre)) return 'gif';
+    if (tipo.indexOf('image/') === 0) return 'imagen';
+    if (tipo.indexOf('video/') === 0) return 'video';
+    if (tipo.indexOf('audio/') === 0) return 'audio';
+    return 'archivo';
+  }
+  function validar(file) {
+    if (!file) return 'No hay fichero';
+    if (BLOQ.test(file.name || '')) return 'Ese tipo de fichero no se puede adjuntar';
+    if (file.size > MAX) return 'El fichero supera el límite de 20 MB';
+    if (!file.size) return 'El fichero está vacío';
+    return '';
+  }
+  function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+
+  var ICONOS = {
+    clip: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5v6a2.5 2.5 0 0 1-5 0V3.8a1.6 1.6 0 0 1 3.2 0v6.4a.7.7 0 0 1-1.4 0V5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/></svg>',
+    emoji: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffd83b" stroke="#806000"/><circle cx="5.8" cy="6.5" r="1" fill="#000"/><circle cx="10.2" cy="6.5" r="1" fill="#000"/><path d="M4.8 9.3c1.6 2.4 4.8 2.4 6.4 0" fill="none" stroke="#000" stroke-width="1.1" stroke-linecap="round"/></svg>',
+    gif: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="3" width="14" height="10" fill="#fff" stroke="#000080"/><text x="8" y="10.6" font-size="6.5" font-family="Tahoma,Arial" font-weight="bold" text-anchor="middle" fill="#000080">GIF</text></svg>',
+    sticker: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v7l-4 4h-7z" fill="#fff" stroke="#000"/><path d="M9.5 13.5v-4h4" fill="#d0d0d0" stroke="#000"/><circle cx="6" cy="6.5" r=".9" fill="#000"/><circle cx="10" cy="6.5" r=".9" fill="#000"/><path d="M5.5 8.8c1.3 1.4 3.7 1.4 5 0" fill="none" stroke="#000"/></svg>'
+  };
+
+  function recientes() { try { return JSON.parse(localStorage.getItem('icqgram.emoji.recientes') || '[]').filter(function (x) { return typeof x === 'string'; }).slice(0, 24); } catch (e) { return []; } }
+  function guardarReciente(e) { try { var r = recientes().filter(function (x) { return x !== e; }); r.unshift(e); localStorage.setItem('icqgram.emoji.recientes', JSON.stringify(r.slice(0, 24))); } catch (x) {} }
+
+  /* Monta la barra de herramientas junto a un cuadro de texto.
+     opts: { barra: elemento donde insertar, input: campo de texto, zona: elemento que recibe soltar/pegar,
+             alAdjuntar(file, clase), estado(txt) } */
+  function montar(opts) {
+    var barra = opts.barra;
+    if (!barra || barra.getAttribute('data-icqtg') === '1') return null;
+    barra.setAttribute('data-icqtg', '1');
+    var file = el('input'); file.type = 'file'; file.hidden = true; file.className = 'icqtg-file';
+    var botones = {};
+    [['clip', 'Adjuntar fichero (o arrástralo, o pega una imagen)'], ['emoji', 'Emojis'], ['gif', 'GIF'], ['sticker', 'Stickers de Admirito y Bugito']].forEach(function (b) {
+      var btn = el('button', 'btn icqtg-btn icqtg-' + b[0]); btn.type = 'button'; btn.title = b[1]; btn.setAttribute('aria-label', b[1]); btn.innerHTML = ICONOS[b[0]];
+      barra.appendChild(btn); botones[b[0]] = btn;
+    });
+    barra.appendChild(file);
+    var panel = null;
+    function cerrar() { if (panel) { panel.remove(); panel = null; } }
+    function abrir(nodo) { cerrar(); panel = nodo; (opts.panelEn || barra.parentNode).appendChild(panel); }
+    botones.clip.addEventListener('click', function () { cerrar(); file.click(); });
+    file.addEventListener('change', function () { var f = file.files && file.files[0]; file.value = ''; if (f) elegir(f); });
+    function elegir(f, clase) {
+      var err = validar(f);
+      if (err) { opts.estado && opts.estado(err); return; }
+      opts.alAdjuntar && opts.alAdjuntar(f, clase || claseDe(f.type, f.name));
+    }
+    function insertar(txt) {
+      var i = opts.input; if (!i) return;
+      var a = i.selectionStart, b = i.selectionEnd;
+      if (typeof a === 'number') { i.value = i.value.slice(0, a) + txt + i.value.slice(b); i.selectionStart = i.selectionEnd = a + txt.length; }
+      else i.value += txt;
+      try { i.focus(); } catch (e) {}
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    botones.emoji.addEventListener('click', function () {
+      if (panel && panel.classList.contains('icqtg-emojis')) { cerrar(); return; }
+      var p = el('div', 'icqtg-panel icqtg-emojis'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Emojis');
+      var tabs = el('div', 'icqtg-tabs'), cuerpo = el('div', 'icqtg-rejilla');
+      var cats = Object.keys(EMOJIS);
+      function pintar(cat) {
+        cuerpo.replaceChildren();
+        var lista = cat === 'Recientes' ? recientes() : EMOJIS[cat];
+        if (!lista.length) cuerpo.appendChild(el('div', 'icqtg-vacio', 'Aquí aparecerán los emojis que uses'));
+        lista.forEach(function (e) {
+          var b = el('button', 'icqtg-emoji', e); b.type = 'button'; b.title = e;
+          b.addEventListener('click', function () { insertar(e); guardarReciente(e); });
+          cuerpo.appendChild(b);
+        });
+        Array.prototype.forEach.call(tabs.children, function (t) { t.classList.toggle('on', t.textContent === cat); });
+      }
+      cats.forEach(function (c) { var t = el('button', 'icqtg-tab', c); t.type = 'button'; t.addEventListener('click', function () { pintar(c); }); tabs.appendChild(t); });
+      p.appendChild(tabs); p.appendChild(cuerpo);
+      abrir(p); pintar(recientes().length ? 'Recientes' : 'Caritas');
+    });
+    botones.gif.addEventListener('click', function () {
+      if (panel && panel.classList.contains('icqtg-gifs')) { cerrar(); return; }
+      var p = el('div', 'icqtg-panel icqtg-gifs'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'GIF');
+      var buscar = el('input', 'icqtg-buscar'); buscar.type = 'search'; buscar.placeholder = 'Buscar GIF…'; buscar.setAttribute('aria-label', 'Buscar GIF');
+      var rej = el('div', 'icqtg-rejilla icqtg-rejilla-gif');
+      var subir = el('button', 'btn icqtg-subir', 'Subir mi GIF…'); subir.type = 'button';
+      var nota = el('div', 'icqtg-nota', 'GIF propios de Admira. Sin proveedor externo de búsqueda.');
+      function pintar() {
+        var q = buscar.value.trim().toLowerCase(); rej.replaceChildren();
+        GIFS.filter(function (g) { return !q || (g[0] + ' ' + g[1]).indexOf(q) >= 0; }).forEach(function (g) {
+          var b = el('button', 'icqtg-gif'); b.type = 'button'; b.title = g[0];
+          var im = el('img'); im.src = '/windows95/icqgram-gifs/' + g[0] + '.gif'; im.alt = g[0]; b.appendChild(im);
+          b.addEventListener('click', function () {
+            cerrar();
+            fetch(im.src, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('gif'); return r.blob(); })
+              .then(function (bl) { elegir(new File([bl], g[0] + '.gif', { type: 'image/gif' }), 'gif'); })
+              .catch(function () { opts.estado && opts.estado('No se pudo cargar el GIF'); });
+          });
+          rej.appendChild(b);
+        });
+        if (!rej.children.length) rej.appendChild(el('div', 'icqtg-vacio', 'Ningún GIF coincide'));
+      }
+      buscar.addEventListener('input', pintar);
+      subir.addEventListener('click', function () { cerrar(); file.accept = 'image/gif,video/mp4'; file.click(); setTimeout(function () { file.accept = ''; }, 0); });
+      p.appendChild(buscar); p.appendChild(rej); var pie = el('div', 'icqtg-pie'); pie.appendChild(subir); pie.appendChild(nota); p.appendChild(pie);
+      abrir(p); pintar(); try { buscar.focus(); } catch (e) {}
+    });
+    botones.sticker.addEventListener('click', function () {
+      if (panel && panel.classList.contains('icqtg-stickers')) { cerrar(); return; }
+      var p = el('div', 'icqtg-panel icqtg-stickers'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Stickers');
+      var rej = el('div', 'icqtg-rejilla icqtg-rejilla-gif');
+      STICKERS.forEach(function (s) {
+        var b = el('button', 'icqtg-gif'); b.type = 'button'; b.title = s[1];
+        var im = el('img'); im.src = '/windows95/icqgram-stickers/' + s[0] + '.png'; im.alt = s[1]; b.appendChild(im);
+        b.addEventListener('click', function () {
+          cerrar();
+          fetch(im.src, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('sticker'); return r.blob(); })
+            .then(function (bl) { elegir(new File([bl], s[0] + '.png', { type: 'image/png' }), 'sticker'); })
+            .catch(function () { opts.estado && opts.estado('No se pudo cargar el sticker'); });
+        });
+        rej.appendChild(b);
+      });
+      p.appendChild(rej); abrir(p);
+    });
+    var zona = opts.zona;
+    if (zona) {
+      zona.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); zona.classList.add('icqtg-soltar'); } });
+      zona.addEventListener('dragleave', function () { zona.classList.remove('icqtg-soltar'); });
+      zona.addEventListener('drop', function (e) {
+        zona.classList.remove('icqtg-soltar');
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) { e.preventDefault(); elegir(f); }
+      });
+      zona.addEventListener('paste', function (e) {
+        var items = e.clipboardData && e.clipboardData.files;
+        if (items && items.length) { e.preventDefault(); e.stopImmediatePropagation(); elegir(items[0]); }
+      }, true);
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+    document.addEventListener('mousedown', function (e) { if (panel && !panel.contains(e.target) && !barra.contains(e.target)) cerrar(); });
+    return { botones: botones, cerrar: cerrar, elegir: elegir };
+  }
+
+  /* Vista previa antes de enviar. Devuelve el elemento; onQuitar al pulsar ×. */
+  function vistaPrevia(file, clase, onQuitar) {
+    var caja = el('div', 'icqtg-previa');
+    var url = '';
+    if (/^(imagen|gif|sticker|video)$/.test(clase)) {
+      url = URL.createObjectURL(file);
+      if (clase === 'video') { var v = el('video'); v.src = url; v.muted = true; v.preload = 'metadata'; caja.appendChild(v); }
+      else { var im = el('img'); im.src = url; im.alt = file.name; if (clase === 'sticker') im.className = 'sticker'; caja.appendChild(im); }
+    } else {
+      caja.appendChild(el('span', 'icqtg-icono-fichero', clase === 'audio' ? '♪' : '📄'));
+    }
+    var info = el('span', 'icqtg-previa-info');
+    info.appendChild(el('b', '', clase === 'sticker' ? 'Sticker' : file.name));
+    info.appendChild(el('small', '', tam(file.size)));
+    caja.appendChild(info);
+    var prog = el('span', 'icqtg-progreso'); prog.hidden = true; var barra = el('i'); prog.appendChild(barra); caja.appendChild(prog);
+    var x = el('button', 'btn icqtg-quitar', '×'); x.type = 'button'; x.title = 'Quitar adjunto';
+    x.addEventListener('click', function () { if (url) try { URL.revokeObjectURL(url); } catch (e) {} onQuitar && onQuitar(); });
+    caja.appendChild(x);
+    caja.progreso = function (p) { prog.hidden = false; barra.style.width = Math.max(0, Math.min(100, Math.round(p * 100))) + '%'; };
+    return caja;
+  }
+
+  /* Pinta un adjunto dentro de un mensaje.
+     a: { url, nombre, tipo, bytes, clase, emoji } */
+  function pintarAdjunto(cont, a) {
+    if (!cont || !a || !a.url) return null;
+    var clase = a.clase || claseDe(a.tipo, a.nombre);
+    var nodo;
+    if (clase === 'imagen' || clase === 'gif' || clase === 'sticker') {
+      nodo = el('a', 'icqtg-media' + (clase === 'sticker' ? ' icqtg-sticker' : '')); nodo.href = a.url; nodo.target = '_blank'; nodo.rel = 'noopener';
+      var im = el('img'); im.src = a.url; im.alt = a.nombre || clase; im.loading = 'lazy'; im.title = 'Abrir en grande';
+      if (clase === 'sticker') im.addEventListener('error', function () { nodo.replaceWith(el('span', 'icqtg-sticker-emoji', a.emoji || '🌟 Sticker')); });
+      nodo.appendChild(im);
+    } else if (clase === 'video') {
+      nodo = el('video', 'icqtg-media icqtg-video'); nodo.src = a.url; nodo.controls = true; nodo.preload = 'metadata'; nodo.playsInline = true;
+      if (/\.gif$/i.test(a.nombre || '')) { nodo.loop = true; }
+    } else if (clase === 'voz' || clase === 'audio') {
+      nodo = el('div', 'icqtg-audio'); nodo.appendChild(el('span', '', clase === 'voz' ? '🎤 Nota de voz' : '♪ Audio'));
+      var au = el('audio'); au.src = a.url; au.controls = true; au.preload = 'none'; nodo.appendChild(au);
+    } else {
+      nodo = el('div', 'icqtg-ficha');
+      nodo.appendChild(el('span', 'icqtg-icono-fichero', '📄'));
+      var inf = el('span', 'icqtg-ficha-info');
+      inf.appendChild(el('b', '', a.nombre || 'archivo'));
+      inf.appendChild(el('small', '', tam(a.bytes) + (a.tipo ? ' · ' + a.tipo : '')));
+      var dl = el('a', '', 'Descargar'); dl.href = a.url + (a.url.indexOf('?') >= 0 ? '&' : '?') + 'descargar=1'; dl.rel = 'noopener';
+      inf.appendChild(dl);
+      nodo.appendChild(inf);
+    }
+    cont.appendChild(nodo);
+    return nodo;
+  }
+
+  function separadorFecha(fecha) {
+    var d = el('div', 'icqtg-fecha');
+    var hoy = new Date(), ayer = new Date(Date.now() - 86400000);
+    var mismo = function (x, y) { return x.toDateString() === y.toDateString(); };
+    d.textContent = mismo(fecha, hoy) ? 'Hoy' : mismo(fecha, ayer) ? 'Ayer' : fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: fecha.getFullYear() === hoy.getFullYear() ? undefined : 'numeric' });
+    d.setAttribute('data-dia', fecha.toDateString());
+    return d;
+  }
+
+  /* Subida con progreso (XHR). */
+  function subir(url, file, headers, onProg) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest();
+      x.open('POST', url);
+      x.withCredentials = true;
+      Object.keys(headers || {}).forEach(function (k) { x.setRequestHeader(k, headers[k]); });
+      x.upload.onprogress = function (e) { if (e.lengthComputable && onProg) onProg(e.loaded / e.total); };
+      x.onload = function () { var d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} res({ status: x.status, d: d }); };
+      x.onerror = function () { rej(new Error('red')); };
+      x.send(file);
+    });
+  }
+
+  root.IcqgramTG = { MAX: MAX, montar: montar, vistaPrevia: vistaPrevia, pintarAdjunto: pintarAdjunto, separadorFecha: separadorFecha, subir: subir, tam: tam, claseDe: claseDe, validar: validar, EMOJIS: EMOJIS };
+})(window);

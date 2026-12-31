@@ -8,7 +8,8 @@ export const RESPONSE_HEADERS = {
 export const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: RESPONSE_HEADERS });
 const OWNER = /^[a-f0-9]{64}$/;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const METHODS = { status: 'GET', login: 'POST', dialogs: 'GET', messages: 'GET', send: 'POST', logout: 'POST' };
+const METHODS = { status: 'GET', login: 'POST', dialogs: 'GET', messages: 'GET', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' };
+const MAX_MEDIA = 20 * 1024 * 1024;
 const LOGIN_MS = 10 * 60_000;
 const IDLE_MS = 2 * 60_000;
 const DEDUPE_MS = 24 * 3600_000;
@@ -223,6 +224,72 @@ export class LiveService {
     await this.state.storage.put(recordKey, { payload: payloadHash, at: this.now(), status: 'sent', id });
     return { ok: true, sent: true, id };
   }
+  // Descarga privada de un adjunto de un mensaje visible del chat (Carlos pt1454u).
+  async media(request, url) {
+    const chatId = url.searchParams.get('chatId') || '';
+    const messageId = Number(url.searchParams.get('id'));
+    if (!/^-?\d{1,16}$/.test(chatId) || !Number.isSafeInteger(messageId) || messageId < 1) fail('bad_request');
+    const client = await this.authorized(request);
+    if (!this.peers.has(chatId) || !this.visible.get(chatId)?.has(messageId)) fail('invalid_chat', 404);
+    await this.rateLimit('media', 240, 60_000);
+    const m = await client.media(chatId, messageId);
+    if (!m) fail('not_found', 404);
+    const bytes = m.bytes instanceof Uint8Array ? m.bytes : new Uint8Array(m.bytes);
+    if (bytes.byteLength > MAX_MEDIA) fail('request_too_large', 413);
+    let tipo = String(m.tipo || 'application/octet-stream').toLowerCase();
+    if (!/^(image\/(jpeg|png|gif|webp)|video\/(mp4|webm|quicktime)|audio\/[a-z0-9.+-]+|application\/pdf|text\/plain)$/.test(tipo)) tipo = 'application/octet-stream';
+    if (bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a) fail('not_found', 404);
+    const nombre = String(m.nombre || 'archivo').replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'archivo';
+    const inline = /^(image|video|audio)\//.test(tipo) || tipo === 'application/pdf' || tipo === 'text/plain';
+    return new Response(bytes, { status: 200, headers: {
+      'Content-Type': tipo, 'Content-Length': String(bytes.byteLength), 'Cache-Control': 'private, max-age=600',
+      'Content-Disposition': (inline && url.searchParams.get('descargar') !== '1' ? 'inline' : 'attachment') + '; filename="' + nombre + '"',
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    } });
+  }
+  // Envío de un adjunto desde ICQGram a Telegram con la cuenta personal (MTProto), Carlos pt1454u.
+  async upload(request, url) {
+    const chatId = url.searchParams.get('chatId') || '';
+    const idempotencyKey = url.searchParams.get('idempotencyKey') || '';
+    const replyRaw = url.searchParams.get('replyTo');
+    const replyTo = replyRaw ? Number(replyRaw) : null;
+    if (!/^-?\d{1,16}$/.test(chatId) || !UUID.test(idempotencyKey) || (replyTo != null && (!Number.isSafeInteger(replyTo) || replyTo < 1))) fail('invalid_message');
+    let nombre = 'archivo';
+    try { nombre = decodeURIComponent(request.headers.get('X-ICQGram-Nombre') || 'archivo'); } catch { /* nombre tal cual */ }
+    nombre = nombre.replace(/[\\/]+/g, '/').split('/').pop().replace(/[\u0000-\u001f\u007f"<>|?*:]/g, '').trim().slice(0, 120) || 'archivo';
+    const ext = (nombre.toLowerCase().split('.').pop() || '');
+    if (/^(exe|dll|com|bat|cmd|msi|scr|pif|hta|jar|js|mjs|vbs|ps1|sh|apk|dmg|lnk|reg|svg|html|htm)$/.test(ext)) fail('bad_request', 415);
+    const caption = (() => { try { return decodeURIComponent(request.headers.get('X-ICQGram-Texto') || '').slice(0, 1024); } catch { return ''; } })();
+    const declarado = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+    const sticker = request.headers.get('X-ICQGram-Sticker') === '1';
+    const declaradoLen = Number(request.headers.get('Content-Length') || 0);
+    if (declaradoLen > MAX_MEDIA) fail('request_too_large', 413);
+    const buf = new Uint8Array(await request.arrayBuffer());
+    if (!buf.byteLength) fail('bad_request');
+    if (buf.byteLength > MAX_MEDIA) fail('request_too_large', 413);
+    if (buf.length >= 2 && ((buf[0] === 0x4d && buf[1] === 0x5a) || (buf[0] === 0x23 && buf[1] === 0x21))) fail('bad_request', 415);
+    const tipo = olfatear(buf, declarado);
+    const clase = sticker && tipo.startsWith('image/') ? 'sticker' : tipo === 'image/gif' ? 'gif' : tipo.startsWith('image/') ? 'imagen' : tipo.startsWith('video/') ? 'video' : 'archivo';
+    const client = await this.authorized(request);
+    if (!this.peers.has(chatId) || !this.visible.has(chatId)) fail('invalid_chat', 404);
+    if (replyTo != null && !this.visible.get(chatId).has(replyTo)) fail('invalid_message');
+    const keyHash = await digest(idempotencyKey);
+    const recordKey = 'send:' + keyHash;
+    const huella = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)), x => x.toString(16).padStart(2, '0')).join('');
+    const payloadHash = await digest(JSON.stringify([chatId, 'media', huella, caption, replyTo || null]));
+    const previous = await this.state.storage.get(recordKey);
+    if (previous) {
+      if (previous.payload !== payloadHash) fail('invalid_message', 409);
+      if (previous.status === 'sent') return json({ ok: true, sent: true, id: previous.id, duplicate: true });
+      fail('send_failed', 409);
+    }
+    await this.rateLimit('send', 20, 60_000);
+    await this.state.storage.put(recordKey, { payload: payloadHash, at: this.now(), status: 'pending' });
+    const id = await client.sendMedia(chatId, buf, { nombre, tipo, clase }, caption, replyTo, keyHash.slice(0, 16));
+    await this.state.storage.put(recordKey, { payload: payloadHash, at: this.now(), status: 'sent', id });
+    return json({ ok: true, sent: true, id });
+  }
   async logout(request) {
     let client;
     try { client = await this.ensureClient(request); } catch { /* Revoke even if Telegram is unavailable. */ }
@@ -244,6 +311,8 @@ export class LiveService {
       if (!Object.hasOwn(METHODS, action)) fail('not_found', 404);
       if (request.method !== METHODS[action]) fail('method_not_allowed', 405);
       if (this.pending && this.now() >= this.pending.until) await this.release();
+      if (action === 'media') return await this.media(request, url);
+      if (action === 'upload') return await this.upload(request, url);
       const body = request.method === 'POST' ? await readBody(request) : null;
       if (action === 'status') {
         const hasCredentials = /^\d{1,12}$/.test(request.headers.get('X-ICQGram-Api-Id') || '')
@@ -290,4 +359,16 @@ export async function route(request, env) {
   if (!env.LIVE) return json({ ok: false, error: 'configuration_required' }, 503);
   const id = env.LIVE.idFromName(owner);
   return env.LIVE.get(id).fetch(request);
+}
+
+function olfatear(b, declarado) {
+  const eq = (arr, off = 0) => arr.every((x, i) => b[off + i] === x);
+  if (b.length >= 3 && eq([0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (b.length >= 8 && eq([0x89, 0x50, 0x4e, 0x47])) return 'image/png';
+  if (b.length >= 6 && eq([0x47, 0x49, 0x46, 0x38])) return 'image/gif';
+  if (b.length >= 12 && eq([0x52, 0x49, 0x46, 0x46]) && eq([0x57, 0x45, 0x42, 0x50], 8)) return 'image/webp';
+  if (b.length >= 12 && eq([0x66, 0x74, 0x79, 0x70], 4)) return 'video/mp4';
+  if (b.length >= 4 && eq([0x1a, 0x45, 0xdf, 0xa3])) return declarado === 'audio/webm' ? 'audio/webm' : 'video/webm';
+  if (/^[a-z]+\/[a-z0-9.+-]+$/.test(declarado) && !/html|javascript|svg/.test(declarado)) return declarado;
+  return 'application/octet-stream';
 }

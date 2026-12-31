@@ -4646,6 +4646,9 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script type="module" src="/win95-musicologo-cunao-ui.mjs?v=20261227-b4"></script>
 <!-- ICQGram · grupo Legacy (29-12-2026): Telegram personal opcional, aislado del historial de consejeros -->
 <script type="module" src="/win95-icqgram-legacy-ui.mjs?v=20261229-1-bocadillos-verdes"></script>
+<link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
+<script src="/windows95/icqgram-telegram-ui.js?v=20261231-1"></script>
+<script src="/windows95/icqgram-adjuntos-internos.js?v=20261231-1"></script>
 <script src="/windows95/apps/callaocitylights.js?v=20261222-callao3d"></script>
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
@@ -10176,6 +10179,7 @@ function addTurn(cg,t){
     im.addEventListener('load',function(){ h.scrollTop=h.scrollHeight; });
     im.src=src; d.appendChild(im);
   }
+  if(window.IcqgramInternos) try{ window.IcqgramInternos.turno(d,t); }catch(e){}
   h.appendChild(d); h.scrollTop=h.scrollHeight;
   if(mine) updateTicks(t);
 }
@@ -10687,6 +10691,7 @@ function salaAdd(m){
   }
   var tx=document.createElement('div'); tx.className='tx'; var t=String(m.texto||''); tx.textContent=t.length>700?t.slice(0,700)+'…':t;
   d.appendChild(who); d.appendChild(document.createTextNode(' ')); d.appendChild(ts); d.appendChild(tx);
+  if(window.IcqgramInternos) try{ window.IcqgramInternos.sala(d,m); }catch(e){}
   if(m.tipo!=='carlos'&&/^(leyendas|actuales)$/.test(String(m.de_bando||''))) d.className+=' im-consejero bocadillo-consejero';
   h.appendChild(d); h.scrollTop=h.scrollHeight;
 }
@@ -17505,6 +17510,13 @@ function pararDemoOjoPantalla(){
   var f=el.querySelector('iframe');
   if(f){ try{ f.contentWindow && f.contentWindow.DemoOjoPantalla && f.contentWindow.DemoOjoPantalla.parar(); }catch(e){} f.remove(); }
 }
+function openDemoIcqgramTelegram(){
+  var el=enVentana('demoicqgramtgwin','ICQGram estilo Telegram · Demo','chat',0,0,DESK_W-8,DESK_H-8,
+    '<iframe id="demoicqgramtgframe" title="ICQGram estilo Telegram" src="/windows95/demo-icqgram-telegram.html" style="border:0;width:100%;height:100%;display:block;background:#008080"></iframe>');
+  if(el.classList.contains('max')&&typeof winRestore==='function') winRestore(el);
+  if(typeof winMaximize==='function' && !el.classList.contains('max')) winMaximize(el);
+  return el;
+}
 function openDemoOjoPantalla(){
   if(!window.__demoOjoPantallaCierre){ window.__demoOjoPantallaCierre=true; window.addEventListener('message',function(e){
     if(e.origin!==location.origin || !e.data || e.data.tipo!=='demo-ojo-pantalla-cerrar') return;
@@ -17538,6 +17550,7 @@ function openStartDemo(d){
   if(!d) return;
   if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
+  if(d.action==='demo-icqgram-telegram'||d.id==='icqgram-telegram'){ openDemoIcqgramTelegram(); return; }
   if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
   if(d.action==='demo-pong-callao'||d.id==='pong-callao'){ openDemoPongCallao(); return; }
   if(d.action==='demo-matrix'||d.id==='matrix'){ startDemoMatrix(); return; }
@@ -24292,6 +24305,20 @@ window.__win95WM={
   snap:win95SnapCtl, openRun:openRunDlg, interactive:function(){ return MODE==='interactive'; }, deskH:function(){ return DESK_H; },
   saveLayout:function(){ if(typeof saveDeskLayout==='function') saveDeskLayout(); },
   reflow:function(w){ if(w.id==='mail'&&typeof layoutMailPanes==='function'){ layoutMailPanes(); if(typeof renderMail==='function') renderMail(); } if(w.id==='veragw'&&typeof verAgAjustar==='function') verAgAjustar(); }
+};
+/* ICQGram estilo Telegram (Carlos pt1454u, 31-12-2026): puente mínimo para los adjuntos de los chats internos. */
+window.IcqgramInternosPuente={
+  actual:function(){
+    var real=qs('#icqReal'); if(!real||real.style.display==='none'||qs('#icqc').style.display==='none') return null;
+    if(salaEsId(ICQ.who)){ var pv=salaPestanaActiva(); if(pv) return SALA_CON_HILO[pv]?{tipo:'hilo',persona:pv}:{tipo:'sala',persona:pv}; return {tipo:'sala',persona:null}; }
+    if(ICQ.who===STOCK_ID) return null;
+    var cg=consejero(ICQ.who); if(cg&&cg.persona) return {tipo:'hilo',persona:cg.persona};
+    return null;
+  },
+  salaQuery:function(){ try{ return salaQuery(); }catch(e){ return ''; } },
+  salaDestino:function(){ try{ return SALA.destino; }catch(e){ return 'ambos'; } },
+  salaDeep:function(){ try{ return salaEsDeep(); }catch(e){ return false; } },
+  estado:function(t){ try{ setStatus(t); }catch(e){} }
 };
 })();
 </script>

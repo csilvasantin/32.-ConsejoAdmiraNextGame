@@ -3,6 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <title>ICQGram Live</title><link rel="stylesheet" href="/icqgram-live/live.css?v=20261229-cloud-1">
+<link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
+<script src="/windows95/icqgram-telegram-ui.js?v=20261231-1"></script>
+<script defer src="/icqgram-live/adjuntos.js?v=20261231-1"></script>
 <script src="/icqgram-live/live.js?v=20261229-cloud-1-bocadillos-verdes" defer></script><link rel="stylesheet" href="/assets/bocadillos-consejeros.css?v=20261230-1">
 <script src="/assets/bocadillos-consejeros.js?v=20261230-1"></script>
 </head>
@@ -23,6 +26,7 @@
 <footer id="composer" hidden>
   <button id="quote" type="button" hidden title="Quitar cita"></button>
   <label class="sr" id="draftLabel" for="draft">Respuesta</label><textarea id="draft" rows="2" maxlength="4096" placeholder="Escribe una respuesta…" spellcheck="true"></textarea>
+  <div id="liveTgBarra" class="icqtg-barra"></div>
   <div><button id="submit" type="button">Enviar</button><span id="feedback" role="status" aria-live="polite"></span></div>
 </footer>
 <dialog id="confirmDialog" aria-labelledby="recipient"><b id="recipient"></b><p id="preview" translate="no"></p><button id="cancel" type="button">Cancelar</button> <button id="confirm" type="button">Confirmar envío</button></dialog>

@@ -6,6 +6,7 @@
  */
 import { resumirDiario, contarProyectos } from "./win95-calendario-diario-lib.mjs";
 import { instanteCreacion, textoCreacion, partesMadrid } from "./win95-creacion-tiempo.mjs";
+import { tiempoVisible, vistaTiempoDesarrollo, instanteDesarrollo } from "./ideas-desarrollo-tiempo.mjs";
 
 import { rejillaMes, mesVecino, tituloMes, fechaLarga, fechaCorta, hoyMadrid, horaMadrid, fechaValida, mesValido, DIAS_SEMANA, LETRAS, misionesDelParte, semanaIso, rangoResumen, sumarDias, mesVecino as mesVecinoLib, MESES_CORTOS } from "./win95-calendario-lib.mjs";
 
@@ -130,7 +131,7 @@ export const CSS = [
   "#calw .t-bien{background:#c8f0c8}#calw .t-aviso{background:#fff0a0}#calw .t-mal{background:#ffc0c0}#calw .t-normal{background:#e0e0e0}",
   "#calw [data-cal-ideas-caja]{flex:none;max-height:62%;overflow:auto;background:#fff;border:2px inset #dfdfdf;margin-top:3px}","#calw [data-cal-ideas-caja]:empty{display:none}","#calw .cal-ideas-dia{margin:0;border-top:1px solid #808080;padding-top:2px}",
   "#calw .cal-ideas-dia summary{cursor:pointer;font-weight:700;padding:2px 2px}",
-  "#calw .cal-ideas-orden{display:flex;gap:2px;align-items:center;font-size:9px;padding:1px 2px;background:#e8e8e8}","#calw .cal-idea-ord{font-size:9px;padding:0 2px}","#calw .cal-idea-ord.activa{font-weight:700}","#calw .cal-idea-fila{border-top:1px solid #d0d0d0;padding:1px 3px;font-size:10px}","#calw .cal-idea-l1{display:flex;gap:3px;align-items:center;white-space:nowrap}","#calw .cal-idea-l1 .cal-idea-est{margin-left:auto}","#calw .cal-idea-l2{display:flex;gap:3px;align-items:center}","#calw .cal-idea-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}","#calw .cal-idea-fila button{flex:none}",
+  "#calw .cal-ideas-orden{display:flex;gap:2px;align-items:center;font-size:9px;padding:1px 2px;background:#e8e8e8}","#calw .cal-idea-ord{font-size:9px;padding:0 2px}","#calw .cal-idea-ord.activa{font-weight:700}","#calw .cal-idea-fila{border-top:1px solid #d0d0d0;padding:1px 3px;font-size:10px}","#calw .cal-idea-l1{display:flex;gap:3px;align-items:center;white-space:nowrap;flex-wrap:wrap}","#calw .cal-idea-l1 .cal-idea-est{white-space:normal;overflow-wrap:anywhere;max-width:100%}","#calw .cal-idea-l1 .cal-idea-est{margin-left:auto}","#calw .cal-idea-l2{display:flex;gap:3px;align-items:center}","#calw .cal-idea-tit{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}","#calw .cal-idea-fila button{flex:none}",
   "#calw .cal-ideas-t td,#calw .cal-ideas-t th{padding:1px 2px;white-space:nowrap;font-size:10px}",
   "#calw .cal-ideas-t td:nth-child(3){white-space:normal;max-width:120px}",
   "#calw .cal-idea-av{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#000080;color:#fff;font-size:8px;font-weight:700;vertical-align:middle}",
@@ -692,15 +693,21 @@ export function diarioIzqHtml(d, elegida, proyecto = null, consumo = null) {
 
 
 /** «Ideas del día · N» en la columna izquierda del Calendario (Carlos, 30-dic-2026 12:10). */
-const ORDEN_ESTADO = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2 };
+const ORDEN_ESTADO = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2, desarrollada: 2, descartada: 3 };
+const inicioEstado = (i) => { const t = tiempoVisible(i); return t ? instanteDesarrollo(t.inicio) : null; };
+function compararInicioEstado(a, b) {
+  const x = inicioEstado(a), y = inicioEstado(b);
+  if (x == null || y == null) return x == null && y == null ? 0 : x == null ? 1 : -1;
+  return x - y;
+}
 const INICIALES = (n) => String(n || "?").split(/\s+/).map((x) => x[0] || "").join("").slice(0, 2).toUpperCase();
-export function ideasDiaHtml(d, orden = null, plegado = false) {
+export function ideasDiaHtml(d, orden = null, plegado = false, ahora = Date.now()) {
   if (!d || !d.ok) return "";
   const ideas = Array.isArray(d.ideasDia) ? d.ideasDia.slice() : [];
   const col = orden && orden.col ? orden.col : "pieza";
   const dir = orden && orden.dir === -1 ? -1 : 1;
   const val = (i) => col === "pieza" ? Number(i.pieza) : col === "consejero" ? String(i.consejero || "") : col === "titulo" ? String(i.titulo || "") : (ORDEN_ESTADO[i.estado] ?? 0);
-  ideas.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" ? x - y : x.localeCompare(y, "es"); return (c || a.pieza - b.pieza) * dir; });
+  ideas.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" ? x - y : x.localeCompare(y, "es"); const t = col === "estado" ? compararInicioEstado(a, b) : 0; return (c || t || a.pieza - b.pieza) * dir; });
   const flecha = (k) => col === k ? (dir === 1 ? " ▲" : " ▼") : "";
   const th = (k, t) => '<th data-cal-ideas-orden="' + k + '" title="Ordenar por ' + t + '" style="cursor:pointer">' + t + flecha(k) + "</th>";
   let h = '<details class="cal-ideas-dia" data-cal-ideas-dia' + (plegado ? "" : " open") + '><summary>Ideas del día · ' + ideas.length + "</summary>";
@@ -709,14 +716,16 @@ export function ideasDiaHtml(d, orden = null, plegado = false) {
   h += '<div class="cal-ideas-orden"><span>Orden:</span>' + sb("pieza", "#") + sb("consejero", "Consejero") + sb("titulo", "Idea") + sb("estado", "Estado") + "</div>";
   h += '<div class="cal-ideas-lista">';
   for (const i of ideas) {
-    const estado = i.estado === "descartada" ? "descartada · generando otra…" : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? "en desarrollo" : "sin desarrollar";
+    const tiempo = tiempoVisible(i);
+    const vistaTiempo = vistaTiempoDesarrollo(tiempo, ahora, idiomaCal());
+    const estado = i.estado === "descartada" ? "descartada · generando otra…" : tiempo ? vistaTiempo.texto : "sin desarrollar";
     const det = i.desarrollo ? " · encargo " + esc(i.desarrollo.etiqueta || "") + (i.desarrollo.agente ? " · " + esc(i.desarrollo.agente) : "") + (i.desarrollo.estado ? " · " + esc(i.desarrollo.estado) : "") : "";
     const accion = i.estado === "descartada" ? "" : i.demo
       ? '<button type="button" class="cal-idea-ver" data-cal-idea-demo="' + esc(i.demo) + '" data-idea-pieza="' + Number(i.pieza) + '" title="Abrir la demo de esta idea en Win95">Ver demo</button>'
       : '<button type="button" class="cal-idea-ejec" data-cal-idea-ejecutar="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.desarrollo ? "Ver el estado del desarrollo" : "¿Implementamos esta idea?") + '">' + (i.desarrollo ? "Estado" : "Ejecutar") + "</button>";
     h += '<div class="cal-idea-fila' + (i.estado === "descartada" ? " descartada" : "") + '" data-idea-pieza="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.estado === "descartada" ? "Idea descartada: se está generando otra del mismo consejero" : "Clic: explicación del consejero · doble clic: ¿implementamos esta idea?") + '">' +
       '<div class="cal-idea-l1"><b>#' + Number(i.pieza) + '</b> <span class="cal-idea-av" title="' + esc(i.consejero || "") + '">' + esc(INICIALES(i.consejero)) + "</span> <span>" + esc(i.corto || i.consejero || "") + "</span>" +
-      '<span class="cal-idea-est e-' + (i.estado === "descartada" ? "desc" : i.estado === "demo" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(estado) + det + '">' + esc(estado) + "</span></div>" +
+      '<span class="cal-idea-est e-' + (i.estado === "descartada" ? "desc" : tiempo && tiempo.estado === "desarrollada" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(tiempo ? vistaTiempo.detalle : estado) + det + '">' + esc(estado) + "</span></div>" +
       '<div class="cal-idea-l2"><span class="cal-idea-tit" title="' + esc(i.titulo || "") + '">' + esc(i.titulo || "") + (i.edicion ? ' <small class="cal-idea-editada" style="font-size:10px;font-style:italic" title="' + esc(tx("Idea editada", "Edited idea")) + '">' + esc(tx("editada", "edited")) + "</small>" : "") + "</span>" + accion + "</div></div>";
   }
   return h + "</div></details>";
@@ -724,9 +733,12 @@ export function ideasDiaHtml(d, orden = null, plegado = false) {
 
 /* ---------- Ideas y Demos con su hora de creación (Carlos, 30-dic-2026 13:09) ---------- */
 const esFiltroCreaciones = (f) => f === "ideas" || f === "demos";
-const ESTADO_ORDEN_CREACION = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2, descartada: 3 };
-const textoEstadoCreacion = (i) => i.estado === "descartada" ? tx("descartada · generando otra…", "discarded · generating another…")
-  : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? tx("en desarrollo", "in development") : tx("sin desarrollar", "not developed");
+const ESTADO_ORDEN_CREACION = { "sin desarrollar": 0, "en desarrollo": 1, demo: 2, desarrollada: 2, descartada: 3 };
+const textoEstadoCreacion = (i, ahora = Date.now()) => {
+  const t = tiempoVisible(i);
+  return i.estado === "descartada" ? tx("descartada · generando otra…", "discarded · generating another…")
+    : t ? vistaTiempoDesarrollo(t, ahora, idiomaCal()).texto : tx("sin desarrollar", "not developed");
+};
 
 /* Colores de Estado y miniatura del Short original (Carlos, 31-dic-2026 12:23 CET). */
 export function colorEstadoCreacion(estado) {
@@ -769,7 +781,7 @@ export function ordenarCreaciones(filas, modo, orden = null) {
       return x == null ? 1 : -1;
     }
     const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), idiomaCal(), { sensitivity: "base", numeric: true });
-    return c * dir || a.n - b.n;
+    return (c || (o.col === "estado" ? compararInicioEstado(a.f, b.f) : 0)) * dir || a.n - b.n;
   }).map((x) => x.f);
 }
 
@@ -801,7 +813,7 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
     : (modo === "demos" ? tx("No hay demos creadas ese día.", "No demos created that day.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day."))) + "</p>" + avisoFecha + "</div>";
   h += '<table class="cal-cr-tabla" data-cal-tabla="diario-' + modo + '"><colgroup>' + (modo === "demos"
     ? '<col style="width:17%"><col style="width:27%"><col style="width:17%"><col style="width:14%"><col style="width:25%">'
-    : '<col style="width:14%"><col style="width:15%"><col style="width:14%"><col style="width:12%"><col style="width:28%"><col style="width:17%">') + '</colgroup><thead><tr>' +
+    : '<col style="width:12%"><col style="width:14%"><col style="width:12%"><col style="width:10%"><col style="width:25%"><col style="width:27%">') + '</colgroup><thead><tr>' +
     cols.map(([k, t]) => {
       const activo = o.col === k;
       return '<th scope="col" tabindex="0" data-cal-cr-orden="' + k + '" aria-sort="' + (activo ? (o.dir === -1 ? "descending" : "ascending") : "none") + '" title="' + esc(tx("Ordenar por ", "Sort by ") + t) + '">' +
@@ -825,7 +837,7 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
       const desc = f.estado === "descartada";
       h += '<tr class="cal-cr-fila' + (desc ? " descartada" : "") + '"' + (desc ? "" : ' tabindex="0"') + ' data-idea-pieza="' + Number(f.pieza) + '" data-idea-titulo="' + esc(f.titulo || "") + '" data-idea-quien="' + esc(f.consejero || "") + '" title="' + esc(desc ? tx("Idea descartada", "Discarded idea") : tx("Pulsa para oír la explicación del consejero", "Click to hear the councillor’s explanation")) + '">' +
         hora(f) + celdaNumeroCreacion(f) + '<td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td>" + celdaOrigen(f) + "<td><b>" + esc(f.titulo || "") + '</b>' + (f.edicion ? " <small>" + esc(tx("editada", "edited")) + "</small>" : "") +
-        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td class="cal-cr-estado" data-color="' + colorEstadoCreacion(f.estado) + '"><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
+        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td class="cal-cr-estado" data-color="' + colorEstadoCreacion(f.estado) + '"' + (tiempoVisible(f) ? ' title="' + esc(vistaTiempoDesarrollo(tiempoVisible(f), ahora, idiomaCal()).detalle) + '"' : '') + '><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f, ahora)) + "</span></td></tr>";
     } else {
       h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
         "<td><b>" + esc(f.titulo || "") + "</b></td>" + (f.consejero
@@ -1475,7 +1487,7 @@ export function crearCalendario(env) {
     } else if (!(st.izq === "diario" && esFiltroCreaciones(st.filtro))) l._crClavePintada = null;
     let cajaIdeas = w.querySelector("[data-cal-ideas-caja]");
     if (!cajaIdeas) { cajaIdeas = document.createElement("div"); cajaIdeas.setAttribute("data-cal-ideas-caja", ""); l.parentNode.appendChild(cajaIdeas); }
-    cajaIdeas.innerHTML = st.izq === "diario" && !esFiltroCreaciones(st.filtro) ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado) : "";
+    cajaIdeas.innerHTML = st.izq === "diario" && !esFiltroCreaciones(st.filtro) ? ideasDiaHtml(st.diario, st.ideasOrden, st.ideasPlegado, ahora()) : "";
     if (c) {
       const txt = st.izq === "diario" && esFiltroCreaciones(st.filtro)
         ? "Diario del día" + (st.sel ? " · " + (+st.sel.slice(8, 10)) : "")

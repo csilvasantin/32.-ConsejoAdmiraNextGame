@@ -561,6 +561,7 @@
     poner('nombre', c.persona);
     poner('mesa', c.mesa === 'leyendas' ? 'Leyendas' : c.mesa === 'arquitecto' ? 'El Arquitecto · CXO · Coetáneos' : 'Actuales');
     poner('titulo', c.persona + ' · ' + i.titulo + (i.edicion ? ' · editada' : '') + ' · #ideaIA · Stock #' + i.pieza);
+    setTimeout(function () { if (typeof pintarTiempoDesarrollo === 'function') pintarTiempoDesarrollo(); }, 0);
     poner('resumen', window.innerHeight < 600 ? (i.audio || i.resumen || '') : (i.resumen || ''));
 
     if (sg && !sg.hidden && sgVideo.getAttribute('src') !== i.video) alternarShort(false);
@@ -900,6 +901,20 @@
 
   // Modo una sola idea (Carlos, 30-dic-2026 12:28): explicación de un consejero con Ejecutar, Descartar, PDF y Cerrar.
   function ideaUna() { return lista[idx] || lista[0] || null; }
+  function pintarTiempoDesarrollo() {
+    var el = $('ideaTiempoDesarrollo');
+    if (!el) return;
+    var c = lista[idx] || lista[0] || null;
+    var t = null;
+    if (PIEZA_UNA) {
+      var dc = datosUna && datosUna.consejeros && datosUna.consejeros[0];
+      if (dc && c && dc.idea && c.idea && Number(dc.idea.pieza) === Number(c.idea.pieza)) t = datosUna.tiempoDesarrollo;
+    } else if (c) t = c.tiempoDesarrollo;
+    el.hidden = !(t && t.texto);
+    el.textContent = t && t.texto ? 'Estado: ' + t.texto : '';
+    el.title = t && t.detalle ? t.detalle : '';
+    el.style.background = t && t.estado === 'desarrollada' ? '#b5e5b5' : '#ffe980';
+  }
   function pintarAccionesUna() {
     if (!PIEZA_UNA) return;
     $('accionesIdea').hidden = false;
@@ -913,6 +928,7 @@
     var demo = datosUna && datosUna.demo;
     var sup = datosUna && datosUna.superusuario;
     pintarBotonesEditar();
+    pintarTiempoDesarrollo();
     $('ideaDescartar').disabled = !sup || !!desc || !!dev || !!demo;
     $('ideaDescartar').title = !sup ? 'Solo Carlos (superusuario) puede descartar una idea' : desc ? 'Esta idea ya está descartada' : (dev || demo) ? 'No se puede descartar una idea en desarrollo o con demo' : 'Descartar la idea y generar otra del mismo consejero';
     if (desc) poner('estado', 'Idea descartada' + (desc.sustituta ? ' · sustituida por #' + desc.sustituta : ' · generando otra…'));

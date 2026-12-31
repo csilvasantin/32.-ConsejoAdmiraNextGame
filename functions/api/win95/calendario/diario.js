@@ -10,6 +10,7 @@
  * (/calendario-cambios.json + PR recientes de la lib de PRs), encargos de la bandeja pública, elecciones de Carlos
  * en el Calendario, misiones con hora del parte y la BITÁCORA (lo que anotan agentes y consejeros: resumen, estado, siguiente paso; ver bitacora.js). Sin IA, sin coste, sin cifras de consumo, sin correos ni claves.
  */
+import { sincronizarTiempos } from "../../../_ideas-desarrollo-tiempos.mjs";
 import { sesion } from "../../../_lanzadera.js";
 import { estatico, encargosMemo } from "../../../_estatico.js";
 import { autorizado } from "../../consumos/lecturas.js";
@@ -79,7 +80,11 @@ export async function onRequestGet(context) {
   }
   const todasIdeas = errorEdiciones ? [] : todasLasIdeas(docIdeas);
   const devKv = env && env.RECORTE_KV ? await env.RECORTE_KV.get(KV_DESARROLLO).catch(() => null) : null;
-  const devDoc = normalizarDesarrollo(devKv);
+  const devBase = normalizarDesarrollo(devKv);
+  const devDoc = (await sincronizarTiempos({
+    store: env && (env.RECORTE_KV || env.CHAT_KV || env.CONSUMOS_KV),
+    env, ideas: docIdeas, desarrollo: devBase, f,
+  })).desarrollo;
   const eIdeas = entradasIdeas(sinDescartadas(todasIdeas, devDoc), fecha, ahora);
   const ideasDia = ideasDelDiaCalendario(todasIdeas, devDoc, fecha, ahora);
   const entradas = unirEntradas([...eRel, ...eCam, ...eVivo, ...eEnc, ...eEle, ...eMis, ...eBit, ...eCurso, ...eIdeas]).sort((a, b) => a.ts - b.ts);

@@ -22,7 +22,7 @@ export function paginaScreensaver(d) {
   .escena{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;padding:4vh 5vw;box-sizing:border-box;animation:aparecer 1.6s ease both}
   @keyframes aparecer{from{opacity:0}to{opacity:1}}
   .retrato{flex:0 0 auto;height:78vh;max-width:38vw;display:flex;align-items:flex-end;justify-content:center;animation:flotar 9s ease-in-out infinite}
-  .retrato img{height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65))}
+  .retrato img{height:78vh;width:auto;max-width:38vw;object-fit:contain;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65))}
   @keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4vh)}}
   .texto{flex:1 1 auto;max-width:52vw;display:flex;flex-direction:column;gap:2.2vh;animation:subir 1.8s ease both}
   @keyframes subir{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
@@ -42,12 +42,14 @@ export function paginaScreensaver(d) {
   @media (min-aspect-ratio: 21/9){
     .escena{gap:6vw;padding:6vh 10vw}
     .retrato{height:84vh;max-width:30vw}
+    .retrato img{height:84vh;max-width:30vw}
     .texto{max-width:46vw}
   }
   /* Pantalla vertical (Philips vertical, opcional) */
   @media (max-aspect-ratio: 4/5){
     .escena{flex-direction:column;justify-content:flex-start;padding:4vh 6vw;gap:2vh}
     .retrato{height:40vh;max-width:80vw}
+    .retrato img{height:40vh;max-width:80vw}
     .texto{max-width:100%;align-items:flex-start}
     .nombre{font-size:6vh}.titulo{font-size:4.2vh}.resumen{font-size:2.5vh}
   }

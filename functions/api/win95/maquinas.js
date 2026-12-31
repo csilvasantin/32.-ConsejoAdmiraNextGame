@@ -103,7 +103,17 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     if (u.searchParams.get("cola") === "1") {
       if (q.rol !== "vigilante") return json({ ok: false, error: "solo el vigilante" }, 403);
       await latidoVigilante(env, q.maquina, {}, ahora);
-      return json({ ok: true, maquina: q.maquina, trabajo: await tomarTrabajo(env, q.maquina, ahora) });
+      const trabajo = await tomarTrabajo(env, q.maquina, ahora);
+      if (u.searchParams.get("diag") === "1") {
+        const store = env.CHAT_KV ? "CHAT_KV" : env.RECORTE_KV ? "RECORTE_KV" : env.CONSUMOS_KV ? "CONSUMOS_KV" : "ninguno";
+        const kv = env.CHAT_KV || env.RECORTE_KV || env.CONSUMOS_KV;
+        const colaRaw = kv ? await kv.get("puente:cola:" + q.maquina) : null;
+        let ids = []; try { ids = JSON.parse(colaRaw || "{}").ids || []; } catch {}
+        const jobs = [];
+        for (const id of ids.slice(0, 5)) { const raw = await kv.get("puente:job:" + id); jobs.push({ id, existe: !!raw, tipo: typeof raw, inicio: String(raw || "").slice(0, 60) }); }
+        return json({ ok: true, maquina: q.maquina, trabajo, diag: { store, colaRaw, jobs, bindings: Object.keys(env).filter((k) => /KV|R2/.test(k)) } });
+      }
+      return json({ ok: true, maquina: q.maquina, trabajo });
     }
     if (q.rol === "vigilante") return json({ ok: true, maquina: q.maquina });
     if (u.searchParams.get("trabajo")) {

@@ -18926,7 +18926,55 @@ function prEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ re
 function prEstado(t){ var s=qs('#prEstado'); if(s) s.textContent=t; }
 function presentacionesLista(){ var L=prLib(); return L&&typeof L.listPresentaciones==='function'?L.listPresentaciones():[]; }
 /* Menú Inicio > Documentos > Presentaciones: presentaciones + PDF de los planes #ideaIA (30-dic-2026). */
-function presentacionesMenuLista(){ var L=prLib(); if(L&&typeof L.listPresentacionesMenu==='function') return L.listPresentacionesMenu(); return presentacionesLista(); }
+var PR_GUARDADAS={lista:[],pendiente:null,ultima:0,marca:null};
+function presentacionesMenuLista(){
+  var L=prLib(), base=L&&typeof L.listPresentacionesMenu==='function'?L.listPresentacionesMenu():presentacionesLista();
+  var ids={}; base.forEach(function(p){ ids[p.id]=true; });
+  var nuevas=PR_GUARDADAS.lista.filter(function(p){ if(ids[p.id]) return false; ids[p.id]=true; return true; });
+  if(!nuevas.length) return base;
+  /* Las más recientes, justo después de las presentaciones interactivas y antes de los PDF anteriores. */
+  var corte=base.findIndex?base.findIndex(function(p){ return !!p.pdf; }):-1;
+  if(corte<0) return base.concat(nuevas);
+  return base.slice(0,corte).concat(nuevas,base.slice(corte));
+}
+function cargarPresentacionesGuardadas(){
+  var st=PR_GUARDADAS, ahora=Date.now();
+  if(st.pendiente) return st.pendiente;
+  if(typeof fetch!=='function' || (st.ultima && ahora-st.ultima<15000)) return Promise.resolve();
+  st.ultima=ahora;
+  st.pendiente=Promise.resolve().then(function(){
+    return fetch('/api/consejo/ideas-consejeros?presentaciones=1',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});
+  }).then(function(r){
+    if(r.status===401||r.status===403){ actualizarPresentacionesGuardadas([]); return; }
+    if(!r.ok) return;
+    return r.json().then(function(d){
+      if(!d||!d.ok||!Array.isArray(d.presentaciones)) return;
+      var lista=[];
+      d.presentaciones.forEach(function(p){
+        if(!p||typeof p.id!=='string'||!/^ideaia[1-9]\d*$/.test(p.id)||typeof p.label!=='string') return;
+        if(p.pdf!=='/api/consejo/ideas-consejeros?pdf='+p.id.slice(6)) return;
+        lista.push({id:p.id,label:p.label,ico:'txt',pdf:p.pdf});
+      });
+      actualizarPresentacionesGuardadas(lista);
+    });
+  }).catch(function(){ /* Conserva las presentaciones existentes si falla la lectura. */ }).then(function(){ st.pendiente=null; });
+  return st.pendiente;
+}
+function actualizarPresentacionesGuardadas(lista){
+  var st=PR_GUARDADAS;
+  if(JSON.stringify(st.lista)===JSON.stringify(lista)) return;
+  st.lista=lista;
+  var s2=qs('#sub2'), m=st.marca;
+  if(s2&&m&&m.nodo.parentNode===s2&&s2.style.display==='block'&&m.anchor&&m.anchor.isConnected){
+    var scroll=s2.scrollTop;
+    showPresSub(m.anchor);
+    s2.scrollTop=scroll;
+  }
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ cargarPresentacionesGuardadas(); });
+  else setTimeout(function(){ cargarPresentacionesGuardadas(); },0);
+}
 /* Subcarpeta del menú Inicio → Documentos → Presentaciones ▶ */
 function showPresSub(anchor){
   var sub=qs('#sub'), s2=qs('#sub2'); if(!sub||!s2||!anchor) return;
@@ -18949,6 +18997,9 @@ function showPresSub(anchor){
   if(!visibles.length) fila({ico:'txt',label:prLib()?'(Vacío)':'(Cargando…)'},true);
   else visibles.forEach(function(m){ fila(m,false); });
   s2.style.display='block';
+  var marcaPres=document.createComment('presentaciones'); s2.appendChild(marcaPres);
+  PR_GUARDADAS.marca={nodo:marcaPres,anchor:anchor};
+  cargarPresentacionesGuardadas();
   var left=sub.offsetLeft+sub.offsetWidth-3, top=sub.offsetTop+anchor.offsetTop-3;
   var maxW=(desk&&desk.offsetWidth)||DESK_W;
   if(left+s2.offsetWidth>maxW+40) left=Math.max(0,sub.offsetLeft-s2.offsetWidth+3);

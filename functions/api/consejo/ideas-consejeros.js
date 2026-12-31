@@ -6,6 +6,7 @@
  *   POST { op:"registrar", idea:{…}, pdfBase64? }     → la rutina nocturna registra la idea de su consejero (solo superusuario, mismo origen)
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
+import { PDF_IDEAIA } from '../../../win95-presentaciones-lib.mjs';
 import { CATALOGO_DEMOS } from '../../_demos-catalogo.mjs';
 import { origenIdea } from '../../../ideas-origen-lib.mjs';
 import { ideasParaDiario, todasIdeasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
@@ -76,11 +77,65 @@ async function estadosEncargos(f, desarrollos) {
   return mapa;
 }
 
+// Presentaciones de Win95: descubre automáticamente los PDF guardados en KV, sin copiarlos al repositorio.
+async function listarPresentacionesGuardadas(env) {
+  const store = kvDe(env);
+  const guardados = new Set();
+  if (store) {
+    let cursor;
+    do {
+      const pagina = await store.list({ prefix: 'ideas-consejeros:pdf:', limit: 1000, ...(cursor ? { cursor } : {}) });
+      for (const k of pagina.keys || []) {
+        const m = /^ideas-consejeros:pdf:([1-9]\d*)$/.exec(k.name || '');
+        if (m) guardados.add(Number(m[1]));
+      }
+      cursor = pagina.list_complete === false ? pagina.cursor : undefined;
+      if (pagina.list_complete === false && !cursor) throw new Error('listado incompleto');
+    } while (cursor);
+  } else {
+    for (const n of memoria.pdf.keys()) guardados.add(Number(n));
+  }
+  if (!guardados.size) return [];
+  const ideas = normalizarDocIdeas(store ? await store.get(KV_IDEAS) : memoria.ideas);
+  const desarrollo = normalizarDesarrollo(store ? await store.get(KV_DESARROLLO) : memoria.desarrollo);
+  const descartadas = new Set(Object.keys(desarrollo.descartes || {}).map(Number));
+  const existentes = new Set(PDF_IDEAIA.map((p) => p.id));
+  const privadas = new Set();
+  const porPieza = new Map();
+  for (const i of ideas.ideas) {
+    const n = Number(i.pieza);
+    if (!Number.isSafeInteger(n) || n <= 0) continue;
+    const fuente = String(i.fuente || i.ideaSource || '').toLowerCase();
+    if (i.emailPrivado || i.emailMeta || /^(email|correo|e-mail|email-captura)$/.test(fuente)) privadas.add(n);
+    porPieza.set(n, i);
+  }
+  const resultado = [];
+  for (const [n, i] of porPieza) {
+    const id = 'ideaia' + n;
+    if (!guardados.has(n) || existentes.has(id) || privadas.has(n) || descartadas.has(n)) continue;
+    const c = consejeroPorNombre(i.consejero);
+    const titulo = String(i.titulo || '').trim().slice(0, 140);
+    if (!c || !titulo) continue;
+    resultado.push({ id, pieza: n, label: '#ideaIA ' + n + ' · ' + c.corto + ' · ' + titulo, ico: 'txt', pdf: '/api/consejo/ideas-consejeros?pdf=' + n });
+  }
+  resultado.sort((a, b) => b.pieza - a.pieza);
+  return resultado.map(({ pieza, ...p }) => p);
+}
+
 export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   const s = await sesion(request, env, f, { escritura: false });
   if (!s.ok) return resp({ ok: false, error: 'sesion' }, s.status || 401);
   const url = new URL(request.url);
+  if (url.searchParams.get('presentaciones') === '1') {
+    try {
+      const r = resp({ ok: true, presentaciones: await listarPresentacionesGuardadas(env || {}) });
+      r.headers.set('cache-control', 'private, no-store');
+      return r;
+    } catch (_) {
+      return resp({ ok: false, error: 'presentaciones no disponibles' }, 503);
+    }
+  }
   const { store, ideas, desarrollo } = await cargar(env);
   // Diario del día: filtros «Ideas» y «Demos» (Carlos, 30-dic-2026 13:09).
   const filtroDiario = url.searchParams.get('filtro');

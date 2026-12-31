@@ -77,7 +77,7 @@ export function paginaScreensaver(d) {
   #monkey-copia{display:none}
   html.dual body.monkey #monkey{right:50%}
   html.dual body.monkey #monkey-copia{display:flex;position:fixed;top:0;bottom:0;left:50%;right:0;align-items:center;justify-content:center;background:#000}
-  #monkey-copia canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  #monkey-copia canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
   html.dual .rebote{max-width:40vw}
 </style>
 </head>
@@ -710,13 +710,15 @@ export function paginaScreensaver(d) {
    if(html.classList.contains('dual') && document.body.classList.contains('monkey')){
      if(!copia){copia=document.createElement('div');copia.id='monkey-copia';copia.setAttribute('aria-hidden','true');var c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;copia.appendChild(c);document.body.appendChild(copia);}
      var c2=copia.firstChild;
+     if(c2.width!==cv.width)c2.width=cv.width;
+     if(c2.height!==cv.height)c2.height=cv.height;
      c2.getContext('2d').drawImage(cv,0,0);
      c2.style.width=cv.style.width;c2.style.height=cv.style.height;
    }
  }
  setInterval(duplicar,100);
 
- if(!puerto || !/^\d+$/.test(puerto) || !token || window.parent!==window)return;
+ if(!puerto || !/^[0-9]+$/.test(puerto) || !token || window.parent!==window)return;
  html.classList.add('ss-control');
  var base='http://127.0.0.1:'+puerto+'/'+encodeURIComponent(token);
  var listo=false;

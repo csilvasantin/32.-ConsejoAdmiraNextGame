@@ -246,6 +246,53 @@ public static class SSTrans {
 
 '@
 
+Add-Type -TypeDefinition @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class SSFrame {
+ public delegate bool EP(IntPtr h,IntPtr l);
+ [StructLayout(LayoutKind.Sequential)] public struct RECT {public int L,T,R,B;}
+ [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p,EP f,IntPtr l);
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ // Chrome dibuja su propia barra de titulo en las ventanas --app.
+ // Devolvemos [izquierda, arriba, derecha, abajo]: margenes entre la ventana y la pagina.
+ public static int[] Margins(IntPtr h,out RECT content){
+   content=new RECT();
+   IntPtr found=IntPtr.Zero;
+   EnumChildWindows(h,delegate(IntPtr c,IntPtr l){
+     var s=new StringBuilder(128);GetClassName(c,s,128);
+     if(s.ToString()=="Chrome_RenderWidgetHostHWND" && IsWindowVisible(c)){found=c;return false;}
+     return true;
+   },IntPtr.Zero);
+   RECT o;
+   if(!GetWindowRect(h,out o))return new int[4];
+   if(found==IntPtr.Zero || !GetWindowRect(found,out content)){content=o;return new int[4];}
+   int[] m=new int[]{content.L-o.L,content.T-o.T,o.R-content.R,o.B-content.B};
+   if(m[0]<0||m[1]<0||m[2]<0||m[3]<0||m[0]>40||m[1]>120||m[2]>40||m[3]>40){
+     content=o;return new int[4];
+   }
+   return m;
+ }
+ public static int[] Info(IntPtr h){
+   RECT c;int[] m=Margins(h,out c);
+   return new int[]{m[0],m[1],m[2],m[3],c.L,c.T,c.R,c.B};
+ }
+}
+'@
+$script:marcosSS=@{}
+function AreaVentanaSS($h) {
+ $a=AreaTotal
+ $k=$h.ToInt64()
+ $i=[SSFrame]::Info($h)
+ # Conservar los margenes medidos si Chrome recrea momentaneamente su contenido.
+ if ($i[0] -gt 0 -or $i[1] -gt 0 -or $i[2] -gt 0 -or $i[3] -gt 0) {
+   $script:marcosSS[$k]=@($i[0],$i[1],$i[2],$i[3])
+ }
+ $m=$script:marcosSS[$k]
+ if (-not $m) { $m=@(0,0,0,0) }
+ return @{x=[int]($a.x-$m[0]);y=[int]($a.y-$m[1]);w=[int]($a.w+$m[0]+$m[2]);h=[int]($a.h+$m[1]+$m[3])}
+}
 function ColocarSS($h) {
  if ([SSPrioridad]::IsIconic($h)) { [SSTrans]::NoAnimate($h); [void][SSPrioridad]::ShowWindow($h,4) }
  $st=[SSWin]::GetWindowLong($h,-16)
@@ -254,7 +301,7 @@ function ColocarSS($h) {
  if ($cambio) { [void][SSWin]::SetWindowLong($h,-16,$nuevo) }
  $ex=[SSWin]::GetWindowLong($h,-20)
  if (($ex -band 0x80) -eq 0) { [void][SSWin]::SetWindowLong($h,-20,($ex -bor 0x80)); $cambio=$true }
- $a=AreaTotal
+ $a=AreaVentanaSS $h
  $r=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($h,[ref]$r)
  $top=($ex -band 8) -ne 0
  $distinto=($r.L -ne $a.x -or $r.T -ne $a.y -or ($r.R-$r.L) -ne $a.w -or ($r.B-$r.T) -ne $a.h)
@@ -318,7 +365,7 @@ function Abrir([string]$url) {
    [SSControl]::Start()
    $u=[SSControl]::Url($url)
    $ar=@("--user-data-dir=$perfil",'--no-first-run','--no-default-browser-check','--disable-session-crash-bubble','--noerrdialogs',
-         '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--autoplay-policy=no-user-gesture-required',
+         '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--autoplay-policy=no-user-gesture-required',
          "--window-position=$($a.x),$($a.y)","--window-size=$($a.w),$($a.h)",("--app="+$u))
    [SSTrans]::Begin()
    $p=Start-Process -FilePath $chrome -ArgumentList $ar -PassThru
@@ -346,7 +393,8 @@ function Abrir([string]$url) {
    # Aparece primero oscuro sobre lo anterior y el contenido entra con el fundido CSS.
    for ($n=1;$n -le 10;$n++) { [SSTrans]::Alpha($h,[int](255*$n/10)); Start-Sleep -Milliseconds 25 }
    [SSTrans]::Opaque($h)
-   [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010)
+   $v=AreaVentanaSS $h
+   [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$v.x,$v.y,$v.w,$v.h,0x0010)
 
    # Esperar a que termine el fundido de la pagina antes de apartar el contenido anterior.
    Start-Sleep -Milliseconds 850
@@ -358,14 +406,14 @@ function Abrir([string]$url) {
      [void](CerrarLista $anteriores)
    } else { Start-Sleep -Milliseconds 650 }
    ColocarSS $h
-   $r=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($h,[ref]$r)
-   if ($r.L -ne $a.x -or $r.T -ne $a.y -or ($r.R-$r.L) -ne $a.w -or ($r.B-$r.T) -ne $a.h) {
+   Start-Sleep -Milliseconds 200
+   $i=[SSFrame]::Info($h)
+   if ($i[4] -ne $a.x -or $i[5] -ne $a.y -or $i[6] -ne ($a.x+$a.w) -or $i[7] -ne ($a.y+$a.h)) {
      ColocarSSInicial $h
-     [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010 -bor 0x0020)
-     Start-Sleep -Milliseconds 200
-     [void][SSPrioridad]::GetWindowRect($h,[ref]$r)
+     Start-Sleep -Milliseconds 300
+     $i=[SSFrame]::Info($h)
    }
-   if (($r.R-$r.L) -lt $a.w-2 -or ($r.B-$r.T) -lt $a.h-2) { throw 'el screensaver no cubre todos los monitores horizontales' }
+   if ($i[4] -gt $a.x+2 -or $i[5] -gt $a.y+2 -or $i[6] -lt ($a.x+$a.w-2) -or $i[7] -lt ($a.y+$a.h-2)) { throw 'el screensaver no cubre todos los monitores horizontales' }
    L ("transicion entrada: listo="+[SSControl]::Ready+" control="+[SSControl]::Connected)
    return @{ok=$true;detalle="screensaver en pantalla ($($a.w)x$($a.h)), 1 ventana extendida"}
  } catch {
@@ -378,7 +426,7 @@ function Abrir([string]$url) {
  }
 }
 function ColocarSSInicial($h) {
- $a=AreaTotal
+ $a=AreaVentanaSS $h
  [SSTrans]::NoAnimate($h)
  $st=[SSWin]::GetWindowLong($h,-16)
  $nuevo=($st -band (-bnot 0x00C40000) -band (-bnot 0x01000000)) -bor -2147483648
@@ -667,7 +715,8 @@ function TerminarScreensaver([switch]$NuevoModo) {
  foreach ($h in $hs) {
    if ([SSPrioridad]::IsWindow($h)) {
      [SSTrans]::NoAnimate($h)
-     [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010)
+     $v=AreaVentanaSS $h
+     [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$v.x,$v.y,$v.w,$v.h,0x0010)
    }
  }
  [void][SSTrans]::DwmFlush()

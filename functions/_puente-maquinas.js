@@ -60,6 +60,7 @@ async function escribir(env, k, d, opts) {
   return n;
 }
 export function _olvidarMemoriaPuente() { mem.clear(); }
+export async function _diagLeer(env, k) { const kv = kvAsignacion(env); const raw = await kv.get(PREFIJO + k); const m = mem.get(k); return { raw: String(raw).slice(0, 50), mem: m ? { v: m.v, d: JSON.stringify(m.d).slice(0, 80) } : null, leido: JSON.stringify(await leer(env, k)).slice(0, 80) }; }
 
 /* ───────────── utilidades ───────────── */
 export async function sha256(texto) {
@@ -351,11 +352,15 @@ export async function latidoVigilante(env, maquina, b, t = Date.now()) {
 /** El vigilante recoge su siguiente trabajo en cola. */
 export async function tomarTrabajo(env, maquina, t = Date.now()) {
   const ids = await cola(env, maquina);
+  // KV es de consistencia diferida: una lectura vacía puede ser antigua. No se reescribe la cola si no había nada.
+  if (!ids.length) return null;
   const quedan = [];
   let elegido = null;
   for (const id of ids) {
     const j = await leerTrabajo(env, id);
-    if (!j || j.maquina !== maquina) continue;
+    // Si el trabajo aún no se ve (lectura antigua), se conserva en la cola para el siguiente sondeo.
+    if (!j) { quedan.push(id); continue; }
+    if (j.maquina !== maquina) continue;
     if (j.estado === "entregado" && t - (j.entregado || 0) > (j.timeout + 120) * 1000) {
       j.estado = "caducado"; j.fin = t; j.stderr = "El vigilante no devolvió el resultado a tiempo."; await guardarTrabajo(env, j); continue;
     }
@@ -376,7 +381,7 @@ export async function tomarTrabajo(env, maquina, t = Date.now()) {
       return { id: elegido.id, comando: elegido.comando, timeout: elegido.timeout, nivel: elegido.nivel, os: elegido.os };
     }
   }
-  await guardarCola(env, maquina, quedan);
+  if (quedan.length !== ids.length || quedan.some((x, i) => x !== ids[i])) await guardarCola(env, maquina, quedan);
   return null;
 }
 

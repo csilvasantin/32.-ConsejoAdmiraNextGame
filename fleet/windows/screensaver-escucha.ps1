@@ -97,8 +97,14 @@ function VentanasSS {
   return @([SSWin]::Ventanas($set))
 }
 function AreaTotal {
-  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-  return @{ x = $b.X; y = $b.Y; w = $b.Width; h = $b.Height }
+  # Pixeles fisicos (el proceso es DPI-aware): toda la superficie de monitores de ESTE equipo.
+  $ss = @([System.Windows.Forms.Screen]::AllScreens | Where-Object { $_.Bounds.Width -ge $_.Bounds.Height })   # los Philips verticales (opcionales) no se tapan
+  if (-not $ss.Count) { $ss = @([System.Windows.Forms.Screen]::PrimaryScreen) }
+  $l = ($ss | ForEach-Object { $_.Bounds.Left } | Measure-Object -Minimum).Minimum
+  $t = ($ss | ForEach-Object { $_.Bounds.Top } | Measure-Object -Minimum).Minimum
+  $r = ($ss | ForEach-Object { $_.Bounds.Right } | Measure-Object -Maximum).Maximum
+  $b = ($ss | ForEach-Object { $_.Bounds.Bottom } | Measure-Object -Maximum).Maximum
+  return @{ x = [int]$l; y = [int]$t; w = [int]($r - $l); h = [int]($b - $t) }
 }
 function Encima {
   $a = AreaTotal

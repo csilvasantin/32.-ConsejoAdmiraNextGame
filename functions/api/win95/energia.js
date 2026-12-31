@@ -21,6 +21,7 @@ import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
 import { llaveControlValida } from "./control.js";
 import { lanzarDesdeEnergia } from "./screensaver.js";
+import { leerSuperusers } from "./protector-hashtags.js";
 import { screensaverValido, nombreScreensaver } from "../../../win95-screensaver-lib.mjs";
 import {
   KEY_ENERGIA, KEY_CAPTURA, MAX_CAPTURA_BYTES, normalizarPc, codigoPc, capturaPendiente, aplicarCaptura, estadoVacio, normalizarEstado, normalizarOrden, pinValido, pinConfigurado,
@@ -78,6 +79,29 @@ async function quienDePeticion(request, env, f, body) {
   return etiquetaQuien(nombre, body && (body.desde || body.equipo));
 }
 
+/** Carlos, 31-12-2026 13:17: solo la sesión personal de un superusuario envía órdenes sin PIN.
+    Se usa la misma lista de superusuarios que en el resto de admira.live. Nunca equipos, kioscos ni agentes. */
+const ACCIONES_DIRECTAS = new Set(["encender", "apagar", "apagar_monitor", "kiosko", "trabajo", "hackeo", "desarrollo", "screensaver"]);
+async function superusuarioEnergia(request, env, f, s) {
+  if (!s || !s.ok || (s.tipo !== "persona" && s.tipo !== "google")) return false;
+  if (request.headers.get("X-Win95-Energia") || request.headers.get("X-Council-Token")) return false;
+  try {
+    let email = "";
+    if (s.tipo === "persona") {
+      const d = await verificar(env && env.PUERTA_FIRMA, leerCookie(request));
+      if (d && d.t === "persona" && typeof d.s === "string") email = d.s;
+    } else {
+      email = s.email || "";
+    }
+    email = String(email).trim().toLowerCase();
+    if (!email.includes("@")) return false;
+    const lista = await leerSuperusers(env, f);
+    return lista.includes(email);
+  } catch (_) {
+    return false;
+  }
+}
+
 async function leer(env) {
   const store = kvAsignacion(env);
   if (!store) return { ok: false, error: "energía sin almacén", status: 503 };
@@ -124,6 +148,7 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const estado = caducarPendientes(leido.estado, t);
   if (estado !== leido.estado) await guardar(leido.store, estado);
   const cuerpo = resumenPublico(estado, t, { pinListo: pinConfigurado(hashPin(env)), real: modoReal(env) });
+  cuerpo.ordenDirecta = await superusuarioEnergia(request, env, f, s);
   // El Modo mostrado corresponde a lo que hay en cada equipo, no a una orden antigua.
   try {
     const rawSS = await leido.store.get(KEY_SS_ENERGIA);
@@ -199,22 +224,38 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     await guardar(leido.store, rc.estado);
     return limpio({ ok: true, orden: { id: rc.orden.id, accion: rc.orden.accion, pcs: rc.orden.pcs, simulado: false, estado: rc.orden.estado } });
   }
-  if (!pinConfigurado(hashPin(env))) return json({ ok: false, error: "PIN de energía sin configurar" }, 503);
-  if (bloqueado(estado, t)) {
+  const accionPedida = String(b.accion || b.action || "").toLowerCase().trim();
+  let directa = false;
+  if (ACCIONES_DIRECTAS.has(accionPedida) && (b.sinPin === true || b.pin == null || b.pin === "")) {
+    directa = await superusuarioEnergia(request, env, f, s);
+  }
+  if (directa) {
+    const origen = request.headers.get("Origin") || "";
+    const ct = String(request.headers.get("Content-Type") || "").toLowerCase();
+    const sitio = request.headers.get("Sec-Fetch-Site") || "";
+    if (origen !== new URL(request.url).origin || !ct.startsWith("application/json") || (sitio && sitio !== "same-origin")) {
+      return json({ ok: false, error: "origen" }, 403);
+    }
+  }
+  if (b.sinPin === true && !directa && !esVerticalAccion(b.accion)) {
+    return json({ ok: false, error: "Esta orden necesita el PIN: solo la sesión personal de un superusuario puede enviarla sin PIN.", requierePin: true }, 403);
+  }
+  if (!directa && !pinConfigurado(hashPin(env))) return json({ ok: false, error: "PIN de energía sin configurar" }, 503);
+  if (!directa && bloqueado(estado, t)) {
     await guardar(leido.store, anotarRechazo(estado, "bloqueado", quien, t));
     return json({ ok: false, error: "PIN bloqueado por demasiados intentos; espera 15 minutos" }, 429);
   }
   const vertical = esVerticalAccion(b.accion) ? validarVertical(b) : null;
   const orden = vertical || normalizarOrden(b, { real: modoReal(env) });
   if (!orden.ok) return json({ ok: false, error: orden.error }, 400);
-  const pinOk = await pinValido(b.pin, hashPin(env));
+  const pinOk = directa || await pinValido(b.pin, hashPin(env));
   if (!pinOk) {
     estado = anotarRechazo(registrarFallo(estado, t), "pin incorrecto", quien, t);
     await guardar(leido.store, estado);
     const quedan = intentosRestantes(estado, t);
     return json({ ok: false, error: bloqueado(estado, t) ? "PIN bloqueado por demasiados intentos; espera 15 minutos" : "PIN incorrecto", intentosRestantes: bloqueado(estado, t) ? 0 : quedan }, bloqueado(estado, t) ? 429 : 403);
   }
-  estado = limpiarFallos(estado);
+  if (!directa) estado = limpiarFallos(estado);
   if (vertical) {
     await guardar(leido.store, estado);
     try {
@@ -226,6 +267,11 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
     for (const c of Object.keys(orden.savers || {})) if (!screensaverValido(orden.savers[c])) delete orden.savers[c];
   }
   const r = encolar(estado, orden, quien, t);
+  if (directa) {
+    r.orden.autorizacion = "superusuario";
+    const registro = r.estado.registro[r.estado.registro.length - 1];
+    if (registro && registro.id === r.orden.id) registro.autorizacion = "superusuario";
+  }
   await guardar(leido.store, r.estado);
   let screensavers;
   if (orden.accion === "screensaver") {

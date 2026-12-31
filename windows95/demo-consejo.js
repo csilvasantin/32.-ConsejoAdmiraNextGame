@@ -914,6 +914,25 @@
     el.textContent = t && t.texto ? 'Estado: ' + t.texto : '';
     el.title = t && t.detalle ? t.detalle : '';
     el.style.background = t && t.estado === 'desarrollada' ? '#b5e5b5' : '#ffe980';
+    var enCurso = !!(t && t.estado === 'en desarrollo' && c && c.idea && Number(c.idea.pieza) && !(PIEZA_UNA && datosUna && datosUna.descartada));
+    el.style.cursor = enCurso ? 'pointer' : '';
+    el.style.textDecoration = enCurso ? 'underline dotted' : '';
+    if (enCurso) {
+      el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
+      var abrirDesarrollo = function () {
+        var opciones = { pieza: Number(c.idea.pieza), titulo: c.idea.titulo || '', sinExplicacion: true, origen: el };
+        if (window.IdeaDesarrolloPanel) { window.IdeaDesarrolloPanel.abrir(opciones); return; }
+        var sc = document.createElement('script');
+        sc.src = '/assets/idea-desarrollo-panel.js?v=20261231-panel-deepagent';
+        sc.onload = function () { if (window.IdeaDesarrolloPanel) window.IdeaDesarrolloPanel.abrir(opciones); };
+        document.head.appendChild(sc);
+      };
+      el.onclick = abrirDesarrollo;
+      el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); abrirDesarrollo(); } };
+    } else {
+      el.onclick = null; el.onkeydown = null;
+      el.removeAttribute('role'); el.removeAttribute('tabindex');
+    }
   }
   function pintarAccionesUna() {
     if (!PIEZA_UNA) return;

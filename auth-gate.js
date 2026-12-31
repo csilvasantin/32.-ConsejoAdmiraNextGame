@@ -555,7 +555,8 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (e) {
         if (e && e.ok === true && e.tipo === "kiosco") { entrarAgente({ name: "kiosco" }); return; }
-        if (e && e.ok === true && e.tipo === "dispositivo") { entrarAgente({ name: "dispositivo" }); return; }
+        // Carlos, 31-dic-2026: una sesión de equipo (AdmiraNeXT) no abre Win95; se pide la cuenta personal de Google.
+        if (e && e.ok === true && e.tipo === "dispositivo") { loadGoogle(); return; }
         // Login sin relay (Carlos, 16-dic-2026): si FleetControl no responde, una cookie de www
         // de persona ya firmada por el servidor (/puerta/canje) basta para entrar.
         if (e && e.ok === true && e.tipo === "persona") { entrarPersonaPuerta(); return; }

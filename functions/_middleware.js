@@ -113,6 +113,22 @@ export const verjaHtml = (version) => `<!doctype html>
 <script src="/auth-gate.js?v=puerta-${version}"></script>
 </head><body><main><p>admira.live · acceso restringido</p></main></body></html>`;
 
+// Navegador que envía un formulario o navega: Chrome manda Sec-Fetch-* y Accept text/html. Los procesos de máquina no.
+function esNavegador(request) {
+  const modo = String(request.headers.get('Sec-Fetch-Mode') || '').toLowerCase();
+  const dest = String(request.headers.get('Sec-Fetch-Dest') || '').toLowerCase();
+  if (modo === 'navigate' || dest === 'document') return true;
+  return (request.headers.get('Accept') || '').includes('text/html');
+}
+// Página (documento) de Win95: el escritorio y sus .html. No incluye JS, CSS, imágenes ni JSON.
+function esPaginaWin95(pathname, request) {
+  if (!/^(GET|HEAD)$/.test(request.method)) return false;
+  let p = String(pathname || '/');
+  try { p = decodeURIComponent(p); } catch (_) { return true; }
+  if (!/^\/windows95(?:\/|$)/.test(p)) return false;
+  return quierePagina(request, p);
+}
+
 function quierePagina(request, pathname) {
   if (!/^(GET|HEAD)$/.test(request.method)) return false;
   const accept = request.headers.get('Accept') || '';
@@ -250,9 +266,17 @@ async function puerta(context, url, secreto) {
     const reg = PCS_DISPOSITIVO.includes(pc) ? (await leerDispositivos(env))[pc] : null;
     const h = k.length >= 32 && k.length <= 256 ? await sha256hex(k) : '';
     if (!reg || !h || !igual(reg.h, h)) return new Response('Llave de dispositivo no válida\n', { status: 401, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SIN_CACHE } });
-    const c = await emitir(secreto, 'dispositivo', sujetoDe(pc, reg.gen));
     const a = String(campos.a || '/windows95/');
     const destino = /^\/windows95(?:\/|\?|$)/.test(a) && rutaSegura(a) === a ? a : '/windows95/';
+    // Carlos, 31-dic-2026 (MTT-71): Win95 solo se abre con la cuenta personal de Google. Si quien llama es un navegador
+    // (el formulario local de arranque del AdmiraNeXT), NO se emite cookie de dispositivo: pisaría la cookie de persona
+    // de Carlos (el POST desde file:// no la trae, así que no se puede saber si existe). Se redirige a Win95 tal cual:
+    // con sesión de persona entra; sin ella, la verja pide Google. Los procesos de máquina (hackeo-escucha, ojos,
+    // verticales) no son navegadores y siguen recibiendo su cookie de dispositivo para las APIs.
+    if (esNavegador(request)) {
+      return new Response(null, { status: 303, headers: { Location: destino, ...SIN_CACHE } });
+    }
+    const c = await emitir(secreto, 'dispositivo', sujetoDe(pc, reg.gen));
     return new Response(null, { status: 303, headers: { Location: destino, 'Set-Cookie': cookieDe(c.valor, c.maxAge), ...SIN_CACHE } });
   }
   if (ruta === '/puerta/salir') {
@@ -311,6 +335,9 @@ export async function onRequest(context) {
   if (d && d.t === 'dispositivo') {
     // Cookie de dispositivo: solo lo que necesita el hackeo de Win95, y solo si su equipo sigue dado de alta (revocable).
     if (!dispositivoPuede(url.pathname, request.method) || !(await vigente(env, d))) d = null;
+    // Carlos, 31-dic-2026: dentro de Win95 siempre se está con el usuario de Carlos. Una sesión de equipo sola no abre
+    // el escritorio ni las páginas de Win95: se sirve la verja con el login de Google. Los recursos (JS, corpus) siguen.
+    else if (esPaginaWin95(url.pathname, request)) d = null;
   }
   if (d && d.t === 'invitado') {
     // Cookie de invitado (pase de admiranext.com): solo lectura de Win95 con sus cinco skins; nada más.

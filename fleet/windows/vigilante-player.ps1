@@ -366,7 +366,18 @@ function Poll-Queue {
           Ack $c 'executed'
         } catch { L "HACKEO fallo: $_"; Ack $c 'failed' }
       }
-      'start' { $script:cenicientaAt = $null; try { Remove-Item -LiteralPath $WorkModeFlag -Force -EA 0; $script:St.paused = $false; $script:St.modoTrabajoLocal = $false; Save-State; $res = Start-Player; L "START -> $res"; Ack $c 'executed' } catch { L "START falló: $_"; Ack $c 'failed' } }
+      'start' {
+        try {
+          $sf='C:\ProgramData\AdmiraNeXT\screensaver-activo.json'
+          if (Test-Path -LiteralPath $sf) {
+            $sj=[IO.File]::ReadAllText($sf,[Text.Encoding]::UTF8)|ConvertFrom-Json
+            if (-not $sj.activo -and $sj.PSObject.Properties['conservar'] -and $sj.conservar) {
+              $sj.conservar=$false
+              [IO.File]::WriteAllText($sf,($sj|ConvertTo-Json -Depth 6 -Compress),(New-Object Text.UTF8Encoding $false))
+            }
+          }
+        } catch {}
+ $script:cenicientaAt = $null; try { Remove-Item -LiteralPath $WorkModeFlag -Force -EA 0; $script:St.paused = $false; $script:St.modoTrabajoLocal = $false; Save-State; $res = Start-Player; L "START -> $res"; Ack $c 'executed' } catch { L "START falló: $_"; Ack $c 'failed' } }
       default { L "orden desconocida $($c.cmd)"; Ack $c 'ignored' }
     }
   }
@@ -388,7 +399,18 @@ function Screensaver-Activo {
     try {
       if (-not (Test-Path -LiteralPath $f)) { return $null }
       $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json -EA Stop
-      if (-not $j.activo) { return $null }
+      if (-not $j.activo) {
+        # Tras cerrar, respetar la otra aplicacion (o el escritorio) que habia antes.
+        if ($j.PSObject.Properties['conservar'] -and $j.conservar) {
+          $firma = ''
+          foreach ($m in @('C:\ProgramData\AdmiraNeXT\modo.json','C:\AdmiraNeXT\modo-trabajo-local.flag')) {
+            if (Test-Path -LiteralPath $m) { $firma += [IO.File]::ReadAllText($m) }
+            $firma += '|'
+          }
+          if ($firma -eq [string]$j.firmaModo) { return $j }
+        }
+        return $null
+      }
       $lat = [datetime]::Parse([string]$j.latido)
       if (((Get-Date) - $lat).TotalSeconds -gt 90) { return $null }
       return $j

@@ -117,3 +117,18 @@ test('ESC cierra la orden y una orden nueva puede volver a abrir el screensaver'
   assert.match(ps, /GetAsyncKeyState\(0x1B\)/);
   assert.match(ps, /PerfilMonitor/);
 });
+
+test('cerrar la ventana del screensaver consume la orden y un aviso tardío no la reabre', () => {
+  const t = Date.now();
+  let e = lanzarSS(estadoSSVacio(), { id: 'orden-cierre', pcs: ['02'], savers: { '02': 'consejero' }, quien: 'test' }, t).estado;
+  e = resultadoSS(e, '02', { tipo: 'mostrado', id: 'orden-cierre' }, t + 1).estado;
+  e = resultadoSS(e, '02', { tipo: 'cerrado', id: 'orden-cierre', motivo: 'ventana-cerrada' }, t + 2).estado;
+  assert.equal(e.pcs['02'].cierreMotivo, 'ventana-cerrada');
+  assert.equal(e.pcs['02'].activo, false);
+  assert.equal(ordenParaEquipo(e, '02', {}, t + 3).accion, 'nada');
+  const tarde = resultadoSS(e, '02', { tipo: 'mostrado', id: 'orden-cierre' }, t + 4);
+  assert.equal(tarde.ok, false);
+  assert.equal(ordenParaEquipo(tarde.estado, '02', {}, t + 5).accion, 'nada');
+  e = lanzarSS(e, { id: 'orden-nueva', pcs: ['02'], savers: { '02': 'consejero' }, quien: 'test' }, t + 6).estado;
+  assert.equal(ordenParaEquipo(e, '02', {}, t + 7).accion, 'mostrar');
+});

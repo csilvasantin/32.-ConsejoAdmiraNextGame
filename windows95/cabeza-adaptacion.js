@@ -5,19 +5,20 @@
  */
 (function () {
   'use strict';
-  var BASE = '/windows95/cabezas-adaptacion/', V = '?v=20261231-1';
+  var BASE = '/windows95/cabezas-adaptacion/', V = '?v=20261231-2';
+  var FONDO_KEY = 'admira.adaptacion.fondo';
   // [persona, archivo, cuadrado de la cabeza en la sala, recorte propio del contenido]
   var CABEZAS = {
-    'Elon Musk':     { slug: 'elon',     crop: [81.629,320.176,151.628], bbox: [86,17,426,496] },
-    'Jensen Huang':  { slug: 'jensen',   crop: [269.762,314.789,108.63], bbox: [47,17,465,496], propio: true },
-    'Mira Murati':   { slug: 'mira',     crop: [419.941,265.566,89.295], bbox: [32,17,480,496], propio: true },
-    'Jony Ive':      { slug: 'jony',     crop: [834.077,297.999,86.648], bbox: [78,17,434,496] },
-    'John Lasseter': { slug: 'lasseter', crop: [928.788,319.991,117.711], bbox: [67,17,445,496] },
-    'Steve Jobs':    { slug: 'jobs',     crop: [79.013,301.177,126.895], bbox: [70,17,442,496] },
-    'Steve Wozniak': { slug: 'wozniak',  crop: [233.002,249.086,119.662], bbox: [89,17,423,496] },
-    'Walt Disney':   { slug: 'disney',   crop: [1014.419,239.845,131.317], bbox: [92,17,420,496] },
-    'George Lucas':  { slug: 'lucas',    crop: [1180.281,317.442,124.524], bbox: [62,17,450,496] },
-    'Carlos Silva':  { slug: 'carlos',   crop: [602.207,236.066,109.274], bbox: [77,17,435,496], propio: true }
+    'Elon Musk':     { slug: 'elon',     crop: [81.629,320.176,151.628], bbox: [87, 18, 425, 494] },
+    'Jensen Huang':  { slug: 'jensen',   crop: [269.762,314.789,108.63], bbox: [61, 22, 465, 496], propio: true },
+    'Mira Murati':   { slug: 'mira',     crop: [419.941,265.566,89.295], bbox: [34, 18, 479, 494], propio: true },
+    'Jony Ive':      { slug: 'jony',     crop: [834.077,297.999,86.648], bbox: [78, 17, 434, 495] },
+    'John Lasseter': { slug: 'lasseter', crop: [928.788,319.991,117.711], bbox: [68, 18, 444, 494] },
+    'Steve Jobs':    { slug: 'jobs',     crop: [79.013,301.177,126.895], bbox: [71, 17, 438, 495] },
+    'Steve Wozniak': { slug: 'wozniak',  crop: [233.002,249.086,119.662], bbox: [91, 18, 421, 494] },
+    'Walt Disney':   { slug: 'disney',   crop: [1014.419,239.845,131.317], bbox: [93, 18, 419, 494] },
+    'George Lucas':  { slug: 'lucas',    crop: [1180.281,317.442,124.524], bbox: [63, 18, 449, 494] },
+    'Carlos Silva':  { slug: 'carlos',   crop: [602.207,236.066,109.274], bbox: [78, 18, 434, 494], propio: true }
   };
   var VIDEOS_REALISTAS = {
     // 3337: '/windows95/cabezas-adaptacion/3337-realista.mp4'
@@ -206,6 +207,48 @@
     var finPrevisto=0, pausaDesde=0;
     function duracionPrevista(){return Math.max(0,finPrevisto-performance.now());}
 
+    var fondo=document.getElementById('adaptacionFondo');
+    var botonFondo=document.getElementById('adaptacionFondoBoton');
+    var controlesFondo=document.getElementById('adaptacionControles');
+    var espacioOriginal=document.getElementById('originalEspacio');
+    var conFondo=true;
+    try{conFondo=window.localStorage.getItem(FONDO_KEY)!=='0';}catch(e){}
+    function aplicarFondo(){
+      marco.dataset.fondo=conFondo?'1':'0';
+      fondo.hidden=!defFondo();
+      if(botonFondo){
+        botonFondo.setAttribute('aria-pressed',conFondo?'true':'false');
+        botonFondo.title=conFondo?'Con fondo. Pulsa para quitar el fondo':'Sin fondo. Pulsa para poner el fondo';
+        var rayo=document.getElementById('adaptacionFondoRayo');
+        if(rayo)rayo.style.display=conFondo?'none':'';
+      }
+      var disponible=!!actual&&marco.dataset.tipo!=='video'&&!marco.hidden;
+      controlesFondo.hidden=!disponible;
+      espacioOriginal.hidden=!disponible;
+      original.style.marginBottom=disponible?'0':'';
+      marco.style.marginBottom=disponible?'0':'8px';
+      canvas.style.filter=conFondo?'drop-shadow(0 3px 5px rgba(0,0,0,.28))':'none';
+    }
+    function defFondo(){return !!(actual&&fondo.getAttribute('src'));}
+    botonFondo.addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();
+      conFondo=!conFondo;
+      try{window.localStorage.setItem(FONDO_KEY,conFondo?'1':'0');}catch(err){}
+      aplicarFondo();
+    });
+    ['dblclick','pointerdown','mousedown'].forEach(function(tipo){
+      botonFondo.addEventListener(tipo,function(e){e.stopPropagation();if(tipo==='dblclick')e.preventDefault();});
+    });
+    ['keydown','keyup'].forEach(function(tipo){
+      botonFondo.addEventListener(tipo,function(e){
+        if(e.key===' '||e.key==='Enter')e.stopPropagation();
+      });
+    });
+    window.addEventListener('storage',function(e){
+      if(e.key===FONDO_KEY||e.key===null){conFondo=e.newValue!=='0';aplicarFondo();}
+    });
+    fondo.addEventListener('error',function(){fondo.hidden=true;});
+
     function usarDibujo() {
       marco.dataset.tipo='dibujo';
       real.hidden=true;canvas.hidden=false;
@@ -218,6 +261,7 @@
       if(marco.dataset.tipo!=='video')return;
       limpiarVideo();usarDibujo();dibujado=null;pintar(marco.dataset.visema);
       if(!actual)marco.hidden=true;
+      aplicarFondo();
       igualar();
     });
 
@@ -259,6 +303,9 @@
         real.setAttribute('src',url);
       }
       if(!def&&!url)marco.hidden=true;
+      if(def)fondo.setAttribute('src',BASE+'fondo-'+def.slug+'.webp'+V);
+      else fondo.removeAttribute('src');
+      aplicarFondo();
       igualar();
       if(window.requestAnimationFrame)requestAnimationFrame(igualar);
     }
@@ -266,6 +313,7 @@
       parar();limpiarVideo();gen++;actual=null;cabeza=null;tira=null;
       ctx.clearRect(0,0,canvas.width,canvas.height);
       marco.hidden=true;marco.dataset.persona='';marco.dataset.lista='0';
+      fondo.removeAttribute('src');aplicarFondo();
     }
 
     var igualando=false;

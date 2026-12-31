@@ -41,3 +41,9 @@ test('los scripts de la página del screensaver son JavaScript válido', () => {
     assert.ok(!/cursor\s*:\s*none/.test(html));
   }
 });
+
+test('la página generada activa la transición coordinada con el agente', () => {
+  const html=paginaScreensaver(datosPantalla(null,{pc:'02',saver:'consejero',fecha:'2026-12-31'}));
+  assert.ok(html.includes('/^[0-9]+$/.test(puerto)'));
+  assert.ok(!html.includes('/^d+$/.test(puerto)'));
+});

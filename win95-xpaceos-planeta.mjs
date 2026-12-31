@@ -356,7 +356,9 @@ export function pintarPlaneta(cuerpo, d, v) {
     poner("orientacion", q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
     poner("tipo", textoClasePlaneta(pantallaPlaneta(e)));
     dato("titulo", em?.titulo || agentes, [em?.titulo, agentes].filter(Boolean).join(" · "));
+    botonEntrada(tr, e, p);
   }
+  vigilarEntrada(cuerpo, d, p);
   pintarFeedbackPlaneta(cuerpo);
 }
 
@@ -472,5 +474,68 @@ export function pintarPrevioOtros(cuerpo, activo) {
     caja.classList.add("xo-con-previo");
     capa.dataset.fuente = "sin";
     capa.innerHTML = '<i class="xo-previo-txt">Sin previo en vivo</i>';
+  }
+}
+
+// ---- Cambiar entrada de monitor por DDC/CI (Carlos, 31-12-2026 11:11) ----
+// Botón «Cambiar entrada» en cada pantalla de AdmiraNeXT01–05 y aviso automático cuando Windows solo ve un monitor
+// en un PC de dos: se pide al agente del PC que ponga cada monitor en la entrada de su cable (máx. 1 aviso cada 5 min).
+const ENTRADA_AUTO_MS = 5 * 60 * 1000;
+const entradaAuto = new Map();
+const esPantallaPc = (e) => /^planeta-admiranext0[1-5](-[abv])?$/.test(String(e?.id || ""));
+
+async function pedirEntrada(p, pantalla, boton, pcTodos = "") {
+  const f = p?.fetch || fetch;
+  if (boton) { boton.disabled = true; boton.textContent = "Enviando…"; }
+  try {
+    const r = await f("/api/win95/entrada-monitor", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(pcTodos ? { accion: "cambiar_entrada", pc: pcTodos, lado: "todos" } : { accion: "cambiar_entrada", pantalla }) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j?.ok) { if (boton) boton.textContent = "Cambiar entrada"; return { ok: false, error: j?.error || ("HTTP " + r.status) }; }
+    if (boton) boton.textContent = "Pedido";
+    const pc = j.orden.pc;
+    for (let i = 0; i < 20; i++) {
+      await new Promise((ok) => setTimeout(ok, 3000));
+      const e = await f("/api/win95/entrada-monitor?pc=" + pc, { credentials: "same-origin", cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      const o = e?.orden;
+      if (o && o.id === j.orden.id && o.estado !== "pendiente") {
+        if (boton) { boton.textContent = o.estado === "hecha" ? "Entrada OK" : "Sin cambio"; boton.title = o.detalle || o.estado; }
+        return { ok: o.estado === "hecha", detalle: o.detalle };
+      }
+    }
+    if (boton) boton.textContent = "Sin respuesta";
+    return { ok: false, error: "sin respuesta del PC" };
+  } catch (err) {
+    if (boton) boton.textContent = "Cambiar entrada";
+    return { ok: false, error: String(err?.message || err) };
+  } finally {
+    if (boton) setTimeout(() => { boton.disabled = false; boton.textContent = "Cambiar entrada"; }, 15000);
+  }
+}
+
+function botonEntrada(tr, e, p) {
+  if (!esPantallaPc(e) || !p?.energiaAcceso) return;
+  const td = tr.cells[tr.cells.length - 1];
+  if (!td || td.querySelector("[data-entrada]")) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn xo-entrada"; b.dataset.entrada = e.id;
+  b.textContent = "Cambiar entrada";
+  b.title = "Poner " + e.nombre + " en la entrada por la que está conectado a su PC (DDC/CI)";
+  b.onclick = (ev) => { ev.stopPropagation(); pedirEntrada(p, e.id, b); };
+  td.appendChild(b);
+}
+
+function vigilarEntrada(cuerpo, d, p) {
+  if (!p?.energiaAcceso) return;
+  const ahora = Date.now();
+  for (const e of d.elementos) {
+    if (!esPantallaPc(e)) continue;
+    const q = pantallaPlaneta(e);
+    if (!q || q.clase !== "doble") continue;
+    const alt = respaldo(e, p);
+    if (alt?.corto !== "Solo 1 monitor") continue;
+    const pc = q.pc;
+    if (ahora - (entradaAuto.get(pc) || 0) < ENTRADA_AUTO_MS) continue;
+    entradaAuto.set(pc, ahora);
+    pedirEntrada(p, "", null, pc.slice(-2));
   }
 }

@@ -54,14 +54,15 @@ async function vigilante(request, env) {
 /** Consejero por su clave del MCP: se pregunta al propio MCP quién es (la clave no se guarda ni se registra). */
 async function consejeroPorClave(request, env, f) {
   const tk = bearer(request) || String(request.headers.get("x-mcp-key") || "");
-  if (!tk || tk.startsWith("pmq_") || tk.length < 16 || tk.length > 300) return null;
+  // La validez la decide el MCP, con la misma comprobación que /mcp: todas sus claves admitidas valen aquí.
+  if (!tk || tk.startsWith("pmq_")) return null;
   const base = String((env && env.MCP_BASE) || "https://mcp.admira.live").replace(/\/$/, "");
   try {
     const r = await f(base + "/puente/identidad", { headers: { authorization: "Bearer " + tk, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const d = await r.json();
     if (!d || !d.ok) return null;
-    return { quien: d.agent || d.persona || "MCP admira.live", tipo: d.tipo || "", maquina: d.machine || "", via: "clave MCP" };
+    return { quien: d.agent || d.persona || "MCP admira.live (clave compartida)", tipo: d.tipo || "", maquina: d.machine || "", runtime: d.runtime || "", via: "clave MCP" };
   } catch { return null; }
 }
 
@@ -83,7 +84,10 @@ async function quienPide(request, env, f) {
   const p = await persona(request, env, f);
   if (p) return { rol: "carlos", ...p, interfaz: "admira.live/maquinas (navegador)" };
   const c = await consejeroPorClave(request, env, f);
-  if (c) return { rol: "consejero", quien: c.quien, interfaz: "MCP admira.live · REST (" + (c.maquina || "consejero") + ")" };
+  if (c) {
+    const origen = request.headers.get("x-puente-origen") === "MCP" ? "MCP admira.live" + (c.maquina ? " · " + c.maquina : "") + (c.runtime ? " · " + c.runtime : "") : "MCP admira.live · REST (" + (c.maquina || "consejero") + ")";
+    return { rol: "consejero", quien: c.quien, interfaz: origen.slice(0, 80), via: "clave MCP" };
+  }
   return null;
 }
 

@@ -19,6 +19,8 @@ import { igualConstante } from "../../../win95-contador-lib.mjs";
 import { contieneSecretoArq } from "../../../win95-arquitecto-lib.mjs";
 import { kvAsignacion } from "../../_win95-asignacion.js";
 import { llaveControlValida } from "./control.js";
+import { lanzarDesdeEnergia } from "./screensaver.js";
+import { screensaverValido, nombreScreensaver } from "../../../win95-screensaver-lib.mjs";
 import {
   KEY_ENERGIA, KEY_CAPTURA, MAX_CAPTURA_BYTES, normalizarPc, codigoPc, capturaPendiente, aplicarCaptura, estadoVacio, normalizarEstado, normalizarOrden, pinValido, pinConfigurado,
   bloqueado, registrarFallo, limpiarFallos, intentosRestantes, encolar, anotarRechazo,
@@ -196,12 +198,27 @@ export async function onRequestPost({ request, env, fetchImpl, ahora }) {
       return json(r, r.ok ? 200 : r.status || 400);
     } catch { return json({ ok: false, error: "No se pudo guardar la orden del monitor vertical." }, 503); }
   }
+  if (orden.accion === "screensaver") {
+    for (const c of Object.keys(orden.savers || {})) if (!screensaverValido(orden.savers[c])) delete orden.savers[c];
+  }
   const r = encolar(estado, orden, quien, t);
   await guardar(leido.store, r.estado);
+  let screensavers;
+  if (orden.accion === "screensaver") {
+    try {
+      const porPc = await lanzarDesdeEnergia(env, { id: r.orden.id, pcs: r.orden.pcs, savers: orden.savers, quien, simulado: r.orden.simulado !== false }, t);
+      screensavers = Object.fromEntries(Object.entries(porPc).map(([pc, sv]) => [pc, { saver: sv, nombre: nombreScreensaver(sv) }]));
+      if (r.orden.simulado !== false) {
+        const e2 = r.estado; const i = e2.ordenes.findIndex((o) => o.id === r.orden.id);
+        if (i >= 0) { e2.ordenes[i] = { ...e2.ordenes[i], estado: "hecha", terminado: t, detalle: "simulación: no se abre en los equipos" }; await guardar(leido.store, e2); }
+      }
+    } catch (e) { screensavers = undefined; }
+  }
   return limpio({
     ok: true,
     orden: { id: r.orden.id, accion: r.orden.accion, pcs: r.orden.pcs, simulado: r.orden.simulado, estado: r.orden.estado },
     aviso: orden.realPedido && orden.simulado ? "modo real aún desactivado: la orden va en simulación" : undefined,
+    ...(screensavers ? { screensavers } : {}),
   });
 }
 

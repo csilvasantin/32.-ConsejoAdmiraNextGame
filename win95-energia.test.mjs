@@ -203,7 +203,7 @@ test("UI: Energía en Inicio → Configuración: todos o seleccionados, PIN enma
 });
 
 test("modos kiosko/trabajo: lista cerrada, mismo PIN, sin confirmación; captura sin PIN y nunca simulada", () => {
-  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo", "hackeo", "desarrollo"]);
+  assert.deepEqual([...MODOS_ENERGIA], ["kiosko", "trabajo", "hackeo", "desarrollo", "screensaver"]);
   assert.equal(normalizarOrden({ accion: "desarrollo", pcs: ["02", "04"] }, { real: true }).ok, true);
   assert.ok(["encender", "apagar", "kiosko", "trabajo", "hackeo", "captura"].every((a) => ACCIONES_ENERGIA.includes(a)));
   const k = normalizarOrden({ accion: "kiosko", pcs: ["01", "02", "03", "04", "05"] }, { real: true });

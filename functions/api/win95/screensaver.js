@@ -21,6 +21,7 @@ import {
 } from "../../../win95-screensaver-lib.mjs";
 import { claveRecepcion } from "../../../win95-energia-estado-lib.mjs";
 import { paginaScreensaver } from "../../../win95-screensaver-pagina.mjs";
+import { cargarHackeoSS } from "../../../win95-screensaver-hackeo.mjs";
 
 const memoria = { ss: null };
 const NOINDEX = { "X-Robots-Tag": "noindex, nofollow, noarchive", "Cache-Control": "no-store" };
@@ -128,7 +129,7 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     const doc = await ideas(env);
     const datos = datosPantalla(doc, { pc, saver, consejero: String(u.searchParams.get("consejero") || ""), fecha });
     if (u.searchParams.get("datos") === "1") return conCabeceras(json(datos));
-    return conCabeceras(new Response(paginaScreensaver(datos), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    return conCabeceras(new Response(paginaScreensaver(await cargarHackeoSS(datos, request, env)), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
   }
   if (u.searchParams.get("cola") === "1") {
     const pc = await equipo(request, env);

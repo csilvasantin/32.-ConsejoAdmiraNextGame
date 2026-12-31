@@ -12,6 +12,8 @@
 import { normalizarPersona, normalizarTurno, anadirTurno, tokenMaquina, emailGoogle, claveHilo, textoEncargo, BOT_INBOX, PERSONA_INBOX, mensajeLimpio, limpiarTextoVisita, identidadDeEmail, MAX_TEXTO_WIN95, MIN_GAP_WIN95_MS } from "../../../chat-hilo-lib.mjs";
 import { cabeceras, json, kv, cargarHilo } from "../../../chat-hilo-http.mjs";
 import { ID_ADJUNTO, claveAdjunto } from "./adjunto.js";
+import { ID_ARCHIVO_RE, metaPublica } from "../../../icqgram-adjuntos-lib.mjs";
+import { leerMeta } from "./icqgram-archivo.js";
 
 const ORIGENES_IMAGEN = new Set(["https://www.admira.live", "https://admira.live", "https://admira-live.pages.dev"]);
 /** URL canónica de un adjunto ya subido (mismo origen que la petición), o null si no es válida. */
@@ -96,8 +98,18 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (!imagen) return json({ ok: false, error: "imagen inválida (sube antes la imagen a /api/chat/adjunto)" }, 400, origin, M);
     if (!(await kv(env).get(claveAdjunto(imagen.id)))) return json({ ok: false, error: "imagen no encontrada o caducada" }, 400, origin, M);
   }
+  // Adjunto estilo Telegram (Carlos pt1454u, 31-12-2026): { adjunto: "<id de /api/chat/icqgram-archivo>" }.
+  let adjunto = null;
+  if (body.adjunto !== undefined && body.adjunto !== null && body.adjunto !== "") {
+    const aid = String(typeof body.adjunto === "object" ? body.adjunto.id || "" : body.adjunto).toLowerCase();
+    if (!ID_ARCHIVO_RE.test(aid)) return json({ ok: false, error: "adjunto inválido" }, 400, origin, M);
+    const meta = await leerMeta(env, aid);
+    if (!meta) return json({ ok: false, error: "adjunto no encontrado" }, 400, origin, M);
+    adjunto = metaPublica(meta);
+  }
   let texto = limpiarTextoVisita(body.texto);
   if (!texto && imagen) texto = "🖼 Imagen adjunta";
+  if (!texto && adjunto) texto = (adjunto.clase === "sticker" ? "🌟 Sticker: " : adjunto.clase === "gif" ? "GIF: " : "📎 ") + adjunto.nombre;
   if (canal === "win95" && texto.length > MAX_TEXTO_WIN95) return json({ ok: false, error: "texto demasiado largo (máx. 300)" }, 400, origin, M);
   const { turno, error } = await normalizarTurno({ persona, rol: "carlos", origen: "live", texto, msg_id: body.msg_id });
   if (error) return json({ ok: false, error }, 400, origin, M);
@@ -108,6 +120,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   turno.autor_nombre = identidad.corto;
   if (canal) turno.canal = canal;
   if (imagen) turno.imagen = imagen.url;
+  if (adjunto) turno.adjunto = adjunto;
 
   const docPrev = await cargarHilo(env, persona);
   const ya = (docPrev.turnos || []).find((x) => x.id === turno.id);

@@ -8,7 +8,8 @@ import { CABECERAS_SUPERPROTEGIDA } from '../../../_zona-superprotegida.js';
 
 const MAX_BODY = 32768;
 const MAX_RESPONSE = 2 * 1024 * 1024;
-const METHODS = Object.freeze({ status: 'GET', dialogs: 'GET', messages: 'GET', login: 'POST', send: 'POST', logout: 'POST' });
+const METHODS = Object.freeze({ status: 'GET', dialogs: 'GET', messages: 'GET', login: 'POST', send: 'POST', logout: 'POST', media: 'GET', upload: 'POST' });
+const MAX_MEDIA = 20 * 1024 * 1024;
 const ERRORS = new Set([
   'cloud_unavailable', 'configuration_required', 'credentials_missing', 'secret_store_unavailable',
   'login_required', 'not_authorized', 'phone_invalid', 'code_invalid', 'code_expired',
@@ -70,6 +71,14 @@ function message(value) {
   if (typeof value.sender === 'string') result.sender = text(value.sender, 256);
   else if (value.sender) result.sender = person(value.sender);
   if (value.replyTo != null) result.replyTo = id(value.replyTo);
+  const m = value.media;
+  if (m && typeof m === 'object' && !Array.isArray(m) && ['imagen', 'gif', 'video', 'voz', 'audio', 'sticker', 'archivo', 'otro'].includes(m.clase)) {
+    result.media = {
+      clase: m.clase, tipo: text(m.tipo, 120), nombre: text(m.nombre, 160),
+      bytes: Number.isFinite(m.bytes) && m.bytes >= 0 ? Math.min(m.bytes, 4e9) : 0,
+    };
+    if (typeof m.emoji === 'string' && m.emoji) result.media.emoji = text(m.emoji, 16);
+  }
   return result;
 }
 
@@ -153,6 +162,7 @@ export async function onRequest({ request, env }) {
       catch (error) { return json({ ok: false, error: 'bad_request' }, error instanceof RangeError ? 413 : 400); }
       if (!body) return json({ ok: false, error: 'bad_request' }, 400);
     }
+    if (action === 'media' || action === 'upload') return await mediaProxy({ request, env, url, action, email });
     const target = new URL('https://icqgram-live.internal/' + action);
     if (action === 'messages') {
       const chatId = url.searchParams.get('chatId');
@@ -183,4 +193,74 @@ export async function onRequest({ request, env }) {
   } catch (_) {
     return json({ ok: false, error: 'cloud_unavailable' }, 503);
   }
+}
+
+// Adjuntos Live (Carlos pt1454u, 31-12-2026): misma autorización de persona que el resto de Live.
+async function mediaProxy({ request, env, url, action, email }) {
+  const chatId = url.searchParams.get('chatId') || '';
+  if (!/^-?\d{1,16}$/.test(chatId)) return json({ ok: false, error: 'invalid_chat' }, 400);
+  const target = new URL('https://icqgram-live.internal/' + action);
+  target.searchParams.set('chatId', chatId);
+  if (action === 'media') {
+    const mid = url.searchParams.get('id') || '';
+    if (!/^\d{1,12}$/.test(mid)) return json({ ok: false, error: 'bad_request' }, 400);
+    target.searchParams.set('id', mid);
+    if (url.searchParams.get('descargar') === '1') target.searchParams.set('descargar', '1');
+  } else {
+    const key = url.searchParams.get('idempotencyKey') || '';
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(key)) return json({ ok: false, error: 'invalid_message' }, 400);
+    target.searchParams.set('idempotencyKey', key);
+    const reply = url.searchParams.get('replyTo');
+    if (reply) {
+      if (!/^\d{1,12}$/.test(reply)) return json({ ok: false, error: 'invalid_message' }, 400);
+      target.searchParams.set('replyTo', reply);
+    }
+    const len = Number(request.headers.get('Content-Length') || 0);
+    if (len > MAX_MEDIA) return json({ ok: false, error: 'request_too_large' }, 413);
+  }
+  if (!env.ICQGRAM_LIVE || typeof env.ICQGRAM_LIVE.fetch !== 'function') return json({ ok: false, error: 'cloud_unavailable' }, 503);
+  const secret = secretoValido(env.ICQGRAM_LIVE_IDENTITY_KEY) ? env.ICQGRAM_LIVE_IDENTITY_KEY : env.PUERTA_FIRMA;
+  const headers = new Headers({ 'X-ICQGram-Owner': await ownerId(secret, email) });
+  const apiId = String(env.TELEGRAM_API_ID || '').trim(), apiHash = String(env.TELEGRAM_API_HASH || '').trim();
+  if (/^[1-9]\d{0,9}$/.test(apiId) && Number(apiId) <= 2147483647 && /^[0-9a-f]{32}$/i.test(apiHash)) {
+    headers.set('X-ICQGram-Api-Id', apiId);
+    headers.set('X-ICQGram-Api-Hash', apiHash.toLowerCase());
+  }
+  let body;
+  if (action === 'upload') {
+    for (const h of ['X-ICQGram-Nombre', 'X-ICQGram-Texto', 'X-ICQGram-Sticker', 'Content-Type']) {
+      const v = request.headers.get(h);
+      if (v && v.length <= 1024) headers.set(h, v);
+    }
+    body = new Uint8Array(await request.arrayBuffer());
+    if (body.byteLength > MAX_MEDIA) return json({ ok: false, error: 'request_too_large' }, 413);
+  }
+  let upstream;
+  try {
+    upstream = await env.ICQGRAM_LIVE.fetch(new Request(target, {
+      method: request.method, headers, ...(body ? { body } : {}), redirect: 'manual', signal: AbortSignal.timeout(60000),
+    }));
+  } catch (_) { return json({ ok: false, error: 'telegram_unavailable' }, 502); }
+  const ct = upstream.headers.get('Content-Type') || '';
+  if (action === 'media' && upstream.ok && !/application\/json/.test(ct)) {
+    const out = new Headers({
+      'Content-Type': ct || 'application/octet-stream', 'Cache-Control': 'private, max-age=600',
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Security-Policy': "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy': 'same-origin', Vary: 'Cookie',
+    });
+    const cd = upstream.headers.get('Content-Disposition');
+    if (cd) out.set('Content-Disposition', cd);
+    return new Response(upstream.body, { status: 200, headers: out });
+  }
+  let data = null;
+  try { data = await upstream.json(); } catch (_) {}
+  if (!data || typeof data !== 'object') return json({ ok: false, error: 'cloud_unavailable' }, upstream.status === 404 ? 404 : 502);
+  if (data.ok !== true) {
+    const code = ERRORS.has(data.error) ? data.error : 'telegram_unavailable';
+    return json({ ok: false, error: code }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
+  }
+  const out = { ok: true, sent: data.sent === true };
+  if (data.id != null) out.id = id(data.id);
+  if (typeof data.duplicate === 'boolean') out.duplicate = data.duplicate;
+  return json(out, upstream.status);
 }

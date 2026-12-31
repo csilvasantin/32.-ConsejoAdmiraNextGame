@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>ICQGram estilo Telegram · Demo Win95</title>
+<link rel="stylesheet" href="/windows95/icqgram-telegram-ui.css?v=20261231-1">
+<style>
+body{margin:0;background:#008080;font:11px Tahoma,Arial,sans-serif;color:#000}
+.nota{color:#fff;padding:6px 10px}
+.marco{display:flex;gap:8px;padding:0 10px 10px;align-items:flex-start;flex-wrap:wrap}
+.win{background:#c0c0c0;border:2px outset #fff;box-shadow:1px 1px 0 #000;display:flex;flex-direction:column}
+.tb{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:bold;padding:2px 4px;display:flex;align-items:center}
+.tb span.t{flex:1}.tb .x{background:#c0c0c0;color:#000;border:1px outset #fff;width:16px;text-align:center;margin-left:2px;font-weight:bold}
+#chat{width:520px;height:520px;position:relative}
+.hist{flex:1;overflow:auto;background:#fff;margin:4px;padding:4px 6px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+.im{margin:2px 0 6px}.who{color:#000080}.who.them{color:#a00000}.ts{color:#606060}
+.im.im-consejero{background:rgba(0,40,10,.88);border:1px solid #39d353;color:#39d353;padding:3px 6px}
+.im.im-consejero .who,.im.im-consejero .ts{color:#7dff9a}
+.im.mia{background:#e8f0ff;border:1px solid #7aa0e0;padding:3px 6px}
+.composer{margin:0 4px 4px;position:relative}
+textarea{width:100%;box-sizing:border-box;height:44px;border:0;resize:none;font:inherit;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf}
+.fila{display:flex;align-items:center;gap:4px;margin-top:3px}
+.btn{background:#c0c0c0;border:2px outset #fff;font:inherit;padding:2px 10px;cursor:pointer}
+.btn:active{border-style:inset}
+.fila .sep{flex:1}
+#estado{padding:2px 6px;border-top:1px solid #808080;color:#202020}
+#previaZona{margin-bottom:3px}
+#previaZona:empty{display:none}
+.cita{display:block;border-left:3px solid #000080;padding:1px 4px;margin:2px 0;background:rgba(0,0,128,.06);font-size:10px;color:#202060}
+.ticks{color:#4060a0;margin-left:4px}
+#lista{width:250px}
+.crow{padding:2px 6px}.cgrp{font-weight:bold;padding:3px 4px;background:#d4d0c8;border-bottom:1px solid #808080}
+.ayuda{width:260px;padding:6px;line-height:1.5}
+.ayuda h3{margin:4px 0;font-size:12px}
+.tabs{display:flex;gap:2px;margin:4px 4px 0}.tabs button{border:1px outset #fff;background:#c0c0c0;font:inherit;padding:2px 8px}.tabs button.on{border-style:inset;font-weight:bold}
+</style>
+</head>
+<body>
+<p class="nota"><b>Demo · ICQGram estilo Telegram</b> — adjuntos, emojis, GIF y stickers con el aspecto clásico de ICQ. Todo es local: no se envía nada a Telegram ni a los consejeros.</p>
+<div class="marco">
+  <div class="win" id="chat">
+    <div class="tb"><span class="t">ICQGram · Admirers!! (Live)</span><span class="x">_</span><span class="x">□</span><span class="x">×</span></div>
+    <div class="tabs"><button type="button" data-modo="live" class="on">Live · Admirers!!</button><button type="button" data-modo="sala">Sala común</button></div>
+    <div class="hist" id="hist"></div>
+    <div class="composer" id="composer">
+      <div id="previaZona"></div>
+      <div id="citaZona"></div>
+      <textarea id="draft" placeholder="Escribe un mensaje… (arrastra un fichero o pega una imagen)"></textarea>
+      <div class="fila"><div id="barra" class="icqtg-barra"></div><span class="sep"></span><button class="btn" id="enviar" type="button">Enviar</button></div>
+    </div>
+    <div id="estado">Demostración local</div>
+  </div>
+  <div class="win" id="lista">
+    <div class="tb"><span class="t">ICQGram</span><span class="x">×</span></div>
+    <div class="cgrp">▾ Live</div><div class="crow">💬 Admirers!!</div>
+    <div class="cgrp">▾ Sala común</div><div class="crow">💬 Leyendas ↔ Actuales</div><div class="crow">💬 DeepAgents</div>
+    <div class="cgrp">▸ Leyendas</div><div class="cgrp">▸ Actuales</div>
+  </div>
+  <div class="win ayuda">
+    <div class="tb"><span class="t">Qué probar</span></div>
+    <div>
+      <h3>📎 Clip</h3>Elige un fichero, arrástralo a la ventana o pega una imagen con Ctrl/Cmd+V. Verás la vista previa antes de enviar y el progreso de subida. Máximo 20 MB; no se admiten programas.
+      <h3>☺ Emojis</h3>Categorías y recientes.
+      <h3>GIF</h3>GIF propios de Admira con buscador, o sube el tuyo.
+      <h3>Stickers</h3>Admirito y Bugito.
+      <h3>Recibido de Telegram</h3>Fotos, vídeos, GIF, stickers, notas de voz y documentos se ven dentro del hilo.
+    </div>
+  </div>
+</div>
+<script src="/windows95/icqgram-telegram-ui.js?v=20261231-1"></script>
+<script>
+(function(){
+  var T = window.IcqgramTG, hist = document.getElementById('hist'), estado = document.getElementById('estado');
+  var pendiente = null, previa = null, modo = 'live';
+  function msg(o){
+    if (o.fecha && o.fecha !== msg.dia) { msg.dia = o.fecha; var f = document.createElement('div'); f.className='icqtg-fecha'; f.textContent = o.fecha; hist.appendChild(f); }
+    var d = document.createElement('div');
+    d.className = 'im ' + (o.mio ? 'mia' : (o.consejero ? 'im-consejero' : ''));
+    var b = document.createElement('b'); b.className = 'who ' + (o.mio ? 'me' : 'them'); b.textContent = o.de + ':';
+    var ts = document.createElement('span'); ts.className='ts'; ts.textContent = ' (' + o.hora + ')';
+    d.appendChild(b); d.appendChild(ts);
+    if (o.mio) { var tk = document.createElement('span'); tk.className='ticks'; tk.textContent=' ✓✓'; tk.title='Leído'; d.appendChild(tk); }
+    if (o.cita) { var c = document.createElement('span'); c.className='cita'; c.textContent = '↪ ' + o.cita; d.appendChild(c); }
+    if (o.texto) { var tx = document.createElement('div'); tx.textContent = o.texto; d.appendChild(tx); }
+    if (o.adj) T.pintarAdjunto(d, o.adj);
+    var r = document.createElement('button'); r.className='btn'; r.type='button'; r.textContent='Responder'; r.style.fontSize='10px';
+    r.onclick = function(){ var z = document.getElementById('citaZona'); z.innerHTML=''; var c=document.createElement('div'); c.className='cita'; c.textContent='↪ '+o.de+': '+(o.texto||'[adjunto]')+'  ×'; c.style.cursor='pointer'; c.onclick=function(){z.innerHTML='';}; z.appendChild(c); document.getElementById('draft').focus(); };
+    d.appendChild(r);
+    hist.appendChild(d); hist.scrollTop = hist.scrollHeight;
+    return d;
+  }
+  function cargar(m){
+    hist.innerHTML=''; msg.dia='';
+    if (m === 'live') {
+      msg({fecha:'Ayer', de:'Jony Ive', consejero:true, hora:'18:20', texto:'Os dejo el boceto del tótem para la tienda.'});
+      msg({fecha:'Ayer', de:'Jony Ive', consejero:true, hora:'18:21', adj:{url:'/windows95/icqgram-stickers/admirito.png', nombre:'admirito.png', tipo:'image/png', bytes:16890, clase:'imagen'}});
+      msg({fecha:'Hoy', de:'Mira Murati', consejero:true, hora:'09:12', texto:'Informe de la semana en PDF 👇'});
+      msg({fecha:'Hoy', de:'Mira Murati', consejero:true, hora:'09:12', adj:{url:'/windows95/demo-icqgram-telegram.html', nombre:'informe-semanal.pdf', tipo:'application/pdf', bytes:248320, clase:'archivo'}});
+      msg({fecha:'Hoy', de:'Carlos Silva', mio:true, hora:'09:15', texto:'¡Genial! 👏', cita:'Mira Murati: Informe de la semana en PDF'});
+      msg({fecha:'Hoy', de:'Wozniak', consejero:true, hora:'09:30', adj:{url:'/windows95/icqgram-gifs/aplausos.gif', nombre:'aplausos.gif', tipo:'image/gif', bytes:7066, clase:'gif'}});
+      msg({fecha:'Hoy', de:'Jobs', consejero:true, hora:'09:41', adj:{url:'/windows95/icqgram-stickers/bugito.png', nombre:'bugito.png', tipo:'image/png', bytes:17965, clase:'sticker'}});
+      msg({fecha:'Hoy', de:'Trinity', consejero:true, hora:'10:02', texto:'Nota de voz recibida desde Telegram:', adj:{url:'', }});
+      var voz = document.createElement('div'); voz.className='icqtg-audio'; voz.innerHTML='<span>🎤 Nota de voz</span><audio controls preload="none"></audio>'; hist.lastChild.appendChild(voz);
+    } else {
+      msg({fecha:'Hoy', de:'Carlos Silva → Todos', mio:true, hora:'11:00', texto:'Adjunto el plan de enero para la sala.'});
+      msg({fecha:'Hoy', de:'Steve Jobs (Leyenda)', consejero:true, hora:'11:03', texto:'Recibido 👍'});
+      msg({fecha:'Hoy', de:'Elon Musk (Actual)', consejero:true, hora:'11:05', adj:{url:'/windows95/icqgram-gifs/flor-icq.gif', nombre:'flor-icq.gif', tipo:'image/gif', bytes:9598, clase:'gif'}});
+    }
+  }
+  T.montar({ barra: document.getElementById('barra'), input: document.getElementById('draft'), zona: document.getElementById('chat'), panelEn: document.getElementById('composer'),
+    estado: function(t){ estado.textContent = t; },
+    alAdjuntar: function(f, clase){
+      if (previa) previa.remove();
+      pendiente = { file:f, clase:clase };
+      previa = T.vistaPrevia(f, clase, function(){ pendiente=null; if (previa) previa.remove(); previa=null; });
+      document.getElementById('previaZona').appendChild(previa);
+      estado.textContent = 'Adjunto listo · pulsa Enviar';
+    }});
+  document.getElementById('enviar').onclick = function(){
+    var texto = document.getElementById('draft').value.trim();
+    if (!texto && !pendiente) return;
+    var z = document.getElementById('citaZona'), cita = z.textContent ? z.textContent.replace(/^↪\s*/, '').replace(/\s*×$/, '') : '';
+    var o = { de:'Carlos Silva', mio:true, hora:new Date().toTimeString().slice(0,5), texto:texto, cita:cita };
+    if (pendiente) {
+      var p = pendiente, url = URL.createObjectURL(p.file);
+      o.adj = { url:url, nombre:p.file.name, tipo:p.file.type, bytes:p.file.size, clase:p.clase };
+      var pasos = 0, pv = previa;
+      var t = setInterval(function(){ pasos++; if (pv && pv.progreso) pv.progreso(pasos/5); if (pasos >= 5) { clearInterval(t);
+        msg(o); pendiente=null; if (previa) previa.remove(); previa=null; z.innerHTML=''; document.getElementById('draft').value=''; estado.textContent='Enviado (demo local, no sale a Telegram)'; } }, 120);
+      estado.textContent = 'Subiendo…';
+      return;
+    }
+    msg(o); z.innerHTML=''; document.getElementById('draft').value=''; estado.textContent='Enviado (demo local)';
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){ b.onclick = function(){
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.remove('on'); }); b.classList.add('on');
+    modo = b.dataset.modo; document.querySelector('#chat .tb .t').textContent = modo === 'live' ? 'ICQGram · Admirers!! (Live)' : 'ICQGram · Sala común'; cargar(modo);
+  }; });
+  cargar('live');
+})();
+</script>
+</body>
+</html>

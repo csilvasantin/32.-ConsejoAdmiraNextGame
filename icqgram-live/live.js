@@ -95,6 +95,8 @@
     const controller = S.request = new AbortController(), generation = ++S.generation;
     const timeout = setTimeout(() => controller.abort(), 30000);
     S.chat = target;
+    if (target) document.body.dataset.chatId = String(target.id); else delete document.body.dataset.chatId;
+    document.body.dataset.replyTo = '';
     if (!auto) { items.replaceChildren(); status(text('Cargando…', 'Loading…')); }
     try {
       const result = await call(target ? 'messages?chatId=' + encodeURIComponent(target.id) : 'dialogs', undefined, controller.signal);
@@ -111,15 +113,18 @@
           button.type = 'button'; button.className = 'chat'; button.onclick = () => load(row); return button;
         }
         const article = make('article', String(row.text ?? '')); article.classList.toggle('out', !!row.out);
+        article.dataset.mid = String(row.id); if (row.replyTo != null) article.dataset.replyTo = String(row.replyTo);
+        try { const fd = new Date(typeof row.date === 'number' && row.date < 1e12 ? row.date * 1000 : row.date); if (Number.isFinite(fd.getTime())) article.dataset.fecha = fd.toISOString(); } catch (_) {}
         let when = ''; try { const date = new Date(typeof row.date === 'number' && row.date < 1e12 ? row.date * 1000 : row.date); if (Number.isFinite(date.getTime())) when = ' · ' + date.toLocaleString(en ? 'en-GB' : 'es-ES', { dateStyle: 'short', timeStyle: 'short' }); } catch (_) {}
         const senderBc = typeof row.sender === 'string' ? row.sender : row.sender?.name || target.title || target.name || 'Telegram';
         if (!row.out && window.AdmiraBocadillos && window.AdmiraBocadillos.esConsejero(senderBc)) article.classList.add('bocadillo-consejero');
         article.prepend(make('b', (row.out ? text('Tú', 'You') : senderBc) + when));
         const answer = make('button', text('Responder', 'Reply')); answer.type = 'button';
-        answer.onclick = () => { S.reply = row.id; q('#quote').textContent = '× ' + String(row.text ?? '').slice(0, 55); q('#quote').hidden = false; draft.focus(); };
+        answer.onclick = () => { S.reply = row.id; document.body.dataset.replyTo = String(row.id); q('#quote').textContent = '× ' + String(row.text ?? '').slice(0, 55); q('#quote').hidden = false; draft.focus(); };
         article.append(answer); return article;
       });
       items.replaceChildren(...nodes); if (follow) items.scrollTop = items.scrollHeight;
+      if (target && window.IcqgramLiveAdjuntos) try { window.IcqgramLiveAdjuntos.decorar(rows); } catch (_) {}
       S.timer = setTimeout(() => load(target, true), 30000);
     } catch (error) {
       if (generation !== S.generation || S.disposed) return;
@@ -146,14 +151,14 @@
   q('#loginReset').onclick = () => { if (!S.loggingIn) { stage('phone'); status(''); } };
   q('#back').onclick = () => load(null); q('#refresh').onclick = () => S.authorized ? load(S.chat) : connect(); q('#retry').onclick = connect;
   q('#legacy').onclick = () => { if (parent !== window) parent.postMessage({ type: 'icqgram-live:legacy' }, location.origin); };
-  q('#quote').onclick = () => { S.reply = null; q('#quote').hidden = true; q('#quote').textContent = ''; draft.focus(); };
+  q('#quote').onclick = () => { S.reply = null; document.body.dataset.replyTo = ''; q('#quote').hidden = true; q('#quote').textContent = ''; draft.focus(); };
   q('#cancel').onclick = () => { S.confirmation = null; modal.close(); };
   q('#submit').onclick = () => {
     if (!S.chat || S.sending || !draft.value.trim()) return;
     const candidate = { chatId: String(S.chat.id), text: draft.value, replyTo: S.reply ?? null };
     if (!S.pending || S.pending.chatId !== candidate.chatId || S.pending.text !== candidate.text || S.pending.replyTo !== candidate.replyTo) S.pending = { ...candidate, idempotencyKey: crypto.randomUUID() };
     S.confirmation = { type: 'send', body: { ...S.pending } };
-    q('#recipient').textContent = text('Enviar a ', 'Send to ') + (S.chat.title || S.chat.name || 'Telegram') + ' · ' + S.chat.id;
+    q('#recipient').textContent = text('Enviar a ', 'Send to ') + (S.chat.title || S.chat.name || 'Telegram');
     q('#preview').textContent = candidate.text; q('#confirm').textContent = ui.confirm; modal.showModal(); q('#cancel').focus();
   };
   q('#logout').onclick = () => {
@@ -187,5 +192,6 @@
   };
   modal.addEventListener('cancel', () => { S.confirmation = null; });
   window.addEventListener('pagehide', () => { S.disposed = true; S.generation++; clearTimeout(S.timer); S.request?.abort(); credential.value = ''; clearDraft(); items.replaceChildren(); });
+  window.IcqgramLiveEstado = { recargar: () => { if (S.chat && !S.sending) load(S.chat, true); }, limpiarRespuesta: () => { S.reply = null; document.body.dataset.replyTo = ''; q('#quote').hidden = true; q('#quote').textContent = ''; } };
   connect();
 })();

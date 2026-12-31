@@ -191,6 +191,8 @@ function Abrir([string]$url) {
  }
  for ($i=0;$i -lt 40 -and -not @(VentanasSS).Count;$i++) { Start-Sleep -Milliseconds 500 }
  if (-not @(VentanasSS).Count) { return @{ok=$false;detalle='la ventana del screensaver no aparecio'} }
+ # El segundo monitor puede tardar mas en abrir su ventana; esperar solo durante el arranque inicial.
+ for ($n=0;$n -lt 40 -and (FaltaMonitor);$n++) { Encima; Start-Sleep -Milliseconds 500 }
  for ($i=0;$i -lt 3;$i++) { Encima; Start-Sleep -Milliseconds 400 }
  if (FaltaMonitor) { return @{ok=$false;detalle='no se abrio el screensaver en todos los monitores horizontales'} }
  return @{ok=$true;detalle="screensaver en pantalla ($($a.w)x$($a.h)), $cantidad ventana(s)"}

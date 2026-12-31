@@ -14049,7 +14049,7 @@ function energiaAviso(){
   var f=ENERGIA.fallo, d=ENERGIA.datos, t='';
   if(f) t=f.texto+(f.login?'':' No se ha podido actualizar el estado.');
   else if(d&&!(d.ejecutor&&d.ejecutor.vivo)) t='El ejecutor de Planeta (DGX Spark) '+(d.ejecutor&&d.ejecutor.ultimo?'no da señal desde las '+d.ejecutor.ultimo+' (hora de Madrid)':'no ha dado señal')+'. Mientras siga así, las órdenes caducarán sin encender ni apagar los equipos.';
-  else if(d&&d.pinListo===false) t='El servidor no tiene configurado el PIN de energía: no se pueden enviar órdenes.';
+  else if(d&&d.pinListo===false&&d.ordenDirecta!==true) t='El servidor no tiene configurado el PIN de energía: no se pueden enviar órdenes.';
   if(txt.textContent!==t) txt.textContent=t;
   box.hidden=!t; box.style.display=t?'flex':'none';
   if(login){
@@ -14091,7 +14091,18 @@ function energiaPintarToggle(){
     if(!cargado&&ENERGIA.fallo){ modo.textContent=ENERGIA.fallo.login?'requiere sesión personal':'estado no disponible'; modo.classList.remove('real'); modo.title=ENERGIA.fallo.texto; }
     else if(!cargado){ modo.textContent='…'; modo.classList.remove('real'); modo.title='Consultando el servidor…'; }
     else if(!real){ modo.textContent='servidor en solo simulación'; modo.classList.remove('real'); modo.title='El modo real está desactivado en el servidor: las órdenes se registran y no tocan los equipos'; }
+    else if(ENERGIA.datos.ordenDirecta===true){ modo.textContent='órdenes reales · un clic'; modo.classList.add('real'); modo.title='Las órdenes se envían directamente con un clic (superusuario con sesión personal)'; }
     else { modo.textContent='órdenes reales · PIN obligatorio'; modo.classList.add('real'); modo.title='Las órdenes encienden o apagan de verdad (PIN y confirmación obligatorios)'; }
+  }
+  if(typeof document!=='undefined'&&document.querySelectorAll){
+    var directo=!!(ENERGIA.datos&&ENERGIA.datos.ordenDirecta===true);
+    document.querySelectorAll('#energiaw button[title]').forEach(function(bt){
+      if(bt._tituloConPin===undefined){
+        if(!/\(pide PIN(?: y confirmación)?\)/.test(bt.title)) return;
+        bt._tituloConPin=bt.title;
+      }
+      bt.title=directo?bt._tituloConPin.replace(/\(pide PIN(?: y confirmación)?\)/,'(un clic, sin PIN)'):bt._tituloConPin;
+    });
   }
   if(ENERGIA.pedido) energiaPedirTextos();
 }
@@ -14173,10 +14184,32 @@ function energiaPedir(accion,pcs){
     if(window.Win95EquiposUX) window.Win95EquiposUX.rechazada({accion:accion,pcs:[]},'No hay ningún equipo seleccionado. Marca al menos uno.');
     return;
   }
+  if(ENERGIA.consultandoDirecta) return;
+  if(ENERGIA.directaEnCurso) return;
+  if(!ENERGIA.datos&&!ENERGIA.fallo&&typeof verAgEnergiaCargar==='function'){
+    ENERGIA.consultandoDirecta=true;
+    return verAgEnergiaCargar().then(function(){
+      ENERGIA.consultandoDirecta=false;
+      energiaPedirMostrar(accion,pcs);
+    });
+  }
+  return energiaPedirMostrar(accion,pcs);
+}
+function energiaPedirMostrar(accion,pcs){
+  var box=qs('#energiaPedir'); if(!box) return;
+  var directa=!!(ENERGIA.datos&&ENERGIA.datos.ordenDirecta===true&&!(ENERGIA.fallo&&ENERGIA.fallo.login));
+  var clave=accion+':'+pcs.slice().sort().join(',');
+  if(directa&&ENERGIA.ultimaDirecta&&ENERGIA.ultimaDirecta.clave===clave&&Date.now()-ENERGIA.ultimaDirecta.t<800) return;
   ENERGIA.pedido={accion:accion,pcs:pcs};
-  if(ENERGIA.fallo&&ENERGIA.fallo.login&&window.Win95EquiposUX) window.Win95EquiposUX.rechazada(ENERGIA.pedido,ENERGIA.fallo.texto);
   var pin=qs('#energiaPin'); pin.value='';
   qs('#energiaSt').textContent='';
+  if(directa){
+    box.style.display='none';
+    ENERGIA.pedido.directa=true;
+    ENERGIA.ultimaDirecta={clave:clave,t:Date.now()};
+    return energiaEnviar();
+  }
+  if(ENERGIA.fallo&&ENERGIA.fallo.login&&window.Win95EquiposUX) window.Win95EquiposUX.rechazada(ENERGIA.pedido,ENERGIA.fallo.texto);
   energiaPedirTextos();
   box.style.display='block'; pin.focus();
 }
@@ -14186,13 +14219,16 @@ function energiaEnviar(){
   if(!p||!pin) return;
   var U=window.Win95EquiposUX||null;
   if(U&&ok&&ok.disabled) return;
+  var directa=p.directa===true;
+  if(directa&&ENERGIA.directaEnCurso) return;
   var valor=pin.value; pin.value='';
   if(ENERGIA.fallo&&ENERGIA.fallo.login){ st.textContent='No se ha enviado la orden. '+ENERGIA.fallo.texto; if(U) U.rechazada(p,ENERGIA.fallo.texto); return; }
-  if(!valor){ st.textContent='Falta el PIN.'; if(U) U.rechazada(p,'Falta el PIN. Escribe el PIN y vuelve a confirmar.'); return; }
+  if(!directa&&!valor){ st.textContent='Falta el PIN.'; if(U) U.rechazada(p,'Falta el PIN. Escribe el PIN y vuelve a confirmar.'); return; }
   var seguimientoU=U?U.enviar(p):null;
   ok.disabled=true; st.textContent='Enviando…';
+  if(directa) ENERGIA.directaEnCurso=true;
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
-    body:JSON.stringify(Object.assign({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()}, p.accion==='screensaver'?{savers:energiaSsSavers(p.pcs)}:{}))})
+    body:JSON.stringify(Object.assign({accion:p.accion,pcs:p.pcs,confirmar:true,simulado:false,desde:energiaDesdeLocal()}, directa?{sinPin:true}:{pin:valor}, p.accion==='screensaver'?{savers:energiaSsSavers(p.pcs)}:{}))})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){
       if(j&&j.ok){
         if(r.ok===false) return {ok:false,error:energiaErrorRespuesta(r,j).texto};
@@ -14204,6 +14240,7 @@ function energiaEnviar(){
     }); })
     .then(function(j){
       ok.disabled=false; valor='';
+      if(directa) ENERGIA.directaEnCurso=false;
       if(j&&j.ok){
         if(U) U.aceptada(seguimientoU,p,j);
         var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo'||acc==='screensaver');
@@ -14219,9 +14256,20 @@ function energiaEnviar(){
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
         energiaFeedbackSeguir(); }
-      else { var er=String((j&&j.error)||'No se pudo enviar'); if(U) U.rechazada(p,er+(j&&j.intentosRestantes!=null?' · quedan '+j.intentosRestantes+' intentos':''),seguimientoU); st.textContent=er+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+(j&&j.intentosRestantes==null&&/[.!?]$/.test(er)?'':'.'); }
+      else { var er=String((j&&j.error)||'No se pudo enviar'); if(U) U.rechazada(p,er+(j&&j.intentosRestantes!=null?' · quedan '+j.intentosRestantes+' intentos':''),seguimientoU); st.textContent=er+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+(j&&j.intentosRestantes==null&&/[.!?]$/.test(er)?'':'.');
+        if(directa&&ENERGIA.pedido===p){
+          ENERGIA.pedido=null;
+          if(j&&j.requierePin){
+            if(ENERGIA.datos) ENERGIA.datos.ordenDirecta=false;
+            ENERGIA.pedido={accion:p.accion,pcs:p.pcs};
+            energiaPedirTextos();
+            var caja=qs('#energiaPedir'); if(caja) caja.style.display='block';
+            pin.focus(); energiaPintarToggle();
+          }
+        }
+      }
     })
-    .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; if(U) U.incierta(seguimientoU,p); });
+    .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; if(directa){ ENERGIA.directaEnCurso=false; if(ENERGIA.pedido===p) ENERGIA.pedido=null; } if(U) U.incierta(seguimientoU,p); });
 }
 function energiaWireCajas(){
   var lay=qs('#energiaLayout'); if(!lay||lay._wiredCajas) return; lay._wiredCajas=true;
@@ -21067,7 +21115,7 @@ function sfPulsar(f,c){
     });
     return;
   }
-  if(plan.via==='energia'){ if(typeof openEnergia==='function') openEnergia(); energiaPedir('desarrollo',plan.pcs); sfAnotar(eq,plan.etiqueta+': escribe el PIN en Energía para aplicarlo','Orden'); return; }
+  if(plan.via==='energia'){ if(typeof openEnergia==='function') openEnergia(); energiaPedir('desarrollo',plan.pcs); var sinPin=typeof ENERGIA!=='undefined'&&ENERGIA.datos&&ENERGIA.datos.ordenDirecta===true; sfAnotar(eq,plan.etiqueta+(sinPin?': orden enviada desde Energía':': escribe el PIN en Energía para aplicarlo'),'Orden'); return; }
   if(plan.via==='enlace'){ window.open(plan.url,'_blank','noopener'); sfAnotar(eq,plan.etiqueta+' · '+eq.nombre+': abierto en otra pestaña','Orden'); return; }
   if(plan.via==='frame'){ sfRemotaAbrir(eq,plan); return; }
   if(plan.via!=='mesh') return;

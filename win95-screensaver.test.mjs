@@ -102,3 +102,18 @@ test('los vigilantes respetan la prioridad del screensaver hasta una orden de ci
   assert.match(ss, /LiberarPrioridad/);
   assert.ok(!/vuelve lo anterior/.test(ss));
 });
+
+test('ESC cierra la orden y una orden nueva puede volver a abrir el screensaver', () => {
+  const t0 = 2_000_000;
+  let ss = lanzarSS(estadoSSVacio(), { id: 'en-esc', pcs: ['02', '04'], savers: {}, quien: 'Carlos' }, t0).estado;
+  ss = resultadoSS(ss, '02', { tipo: 'mostrado', id: 'en-esc', detalle: 'ok' }, t0 + 1000).estado;
+  ss = resultadoSS(ss, '02', { tipo: 'cerrado', id: 'en-esc', motivo: 'esc' }, t0 + 2000).estado;
+  assert.equal(ordenParaEquipo(ss, '02', {}, t0 + 3000).accion, 'nada');
+  assert.equal(ss.pcs['02'].cierreMotivo, 'esc');
+  assert.equal(ordenParaEquipo(ss, '04', {}, t0 + 3000).accion, 'mostrar');
+  ss = lanzarSS(ss, { id: 'en-nuevo', pcs: ['02'], savers: {}, quien: 'Carlos' }, t0 + 4000).estado;
+  assert.equal(ordenParaEquipo(ss, '02', {}, t0 + 5000).accion, 'mostrar');
+  const ps = readFileSync(new URL('./fleet/windows/screensaver-escucha.ps1', import.meta.url), 'utf8');
+  assert.match(ps, /GetAsyncKeyState\(0x1B\)/);
+  assert.match(ps, /PerfilMonitor/);
+});

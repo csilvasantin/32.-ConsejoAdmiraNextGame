@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Máquinas · Puente de Win95 · admira.live</title>
+  <script src="/admira-bar.js"></script>
+  <style>
+    :root{--bg:#0b1020;--panel:#121931;--card:#162040;--line:#26345e;--ink:#eef3ff;--muted:#9fb0d9;--acc:#79d450;--cyan:#38bdf8;--gold:#facc15;--red:#f87171}
+    *{box-sizing:border-box}
+    body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);
+      background-image:linear-gradient(rgba(56,189,248,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.06) 1px,transparent 1px);
+      background-size:32px 32px;min-height:100vh}
+    main{max-width:1280px;margin:0 auto;padding:24px 20px 64px;display:grid;gap:16px}
+    .hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,rgba(22,32,64,.95),rgba(11,31,26,.92))}
+    .hero h1{margin:0 0 6px;font-size:24px}
+    .hero p{margin:0;color:var(--muted);max-width:820px}
+    section.bloque{border:1px solid var(--line);border-radius:12px;background:rgba(18,25,49,.94);padding:16px}
+    section.bloque h2{margin:0 0 10px;font-size:17px}
+    .maquinas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .maq{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card)}
+    .maq b{display:block}
+    .maq small{color:var(--muted)}
+    .punto{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#475569}
+    .punto.on{background:var(--acc)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{border-bottom:1px solid rgba(38,52,94,.7);padding:6px 8px;text-align:left;vertical-align:top}
+    th{color:var(--muted);font-weight:600}
+    code,pre{font:12px ui-monospace,Menlo,Consolas,monospace}
+    pre{white-space:pre-wrap;word-break:break-word;background:#0a1426;border:1px solid #1e3a5f;border-radius:6px;padding:6px;margin:4px 0;max-height:220px;overflow:auto}
+    .btn{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:#1b284d;color:var(--ink);font-weight:600;cursor:pointer}
+    .btn.pri{background:var(--acc);color:#0b1407;border-color:#5eb839}
+    .btn.mal{background:#3b1420;border-color:#7f1d1d;color:#fecaca}
+    .estado{font-weight:700}
+    .e-hecho{color:var(--acc)} .e-fallido,.e-denegado,.e-rechazado{color:var(--red)} .e-pendiente_aprobacion{color:var(--gold)} .e-en_cola,.e-entregado{color:var(--cyan)}
+    .aviso{color:var(--gold)}
+    .dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:900px){.dos{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Máquinas · Puente de Win95</h1>
+        <p>Cualquier consejero de las dos cuentas de Grok Bot (Actuales y Leyendas) puede actuar sobre cualquier equipo a través de Win95. Las órdenes de solo lectura se ejecutan directamente; el resto espera aquí tu aprobación. Borrar datos, apagar o reiniciar el Mac Studio o el Mac Mini, ocultar el cursor y leer claves o tokens están prohibidos siempre. Misión iniciada el 31-12-2026 a las 11:51 (hora de Madrid).</p>
+      </div>
+      <div><button class="btn" id="refrescar" type="button">Actualizar</button></div>
+    </section>
+    <p id="aviso" class="aviso" role="status"></p>
+    <section class="bloque">
+      <h2>Pendientes de tu aprobación</h2>
+      <div id="pendientes"></div>
+    </section>
+    <section class="bloque">
+      <h2>Equipos</h2>
+      <div class="maquinas" id="maquinas"></div>
+    </section>
+    <section class="bloque">
+      <h2>Trabajos recientes</h2>
+      <div id="trabajos" style="overflow:auto"></div>
+    </section>
+    <section class="bloque">
+      <h2>Registro</h2>
+      <div id="registro" style="overflow:auto"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? "" : s);
+    function celda(tr, texto, mono) { const td = document.createElement("td"); if (mono) { const c = document.createElement("code"); c.textContent = esc(texto); td.append(c); } else td.textContent = esc(texto); tr.append(td); return td; }
+    function tabla(cols, filas, pinta) {
+      const t = document.createElement("table"); const thead = document.createElement("thead"); const trh = document.createElement("tr");
+      cols.forEach((c) => { const th = document.createElement("th"); th.textContent = c; trh.append(th); }); thead.append(trh); t.append(thead);
+      const tb = document.createElement("tbody"); filas.forEach((f) => { const tr = document.createElement("tr"); pinta(tr, f); tb.append(tr); }); t.append(tb);
+      return t;
+    }
+    async function decidir(id, accion) {
+      const r = await fetch("/api/win95/maquinas", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion, id }) });
+      const d = await r.json().catch(() => ({}));
+      $("aviso").textContent = d.ok ? (accion === "aprobar" ? "Aprobado: el vigilante lo ejecutará en unos segundos." : "Rechazado.") : ("No se pudo: " + (d.error || r.status));
+      cargar();
+    }
+    function pintarPendientes(lista) {
+      const c = $("pendientes"); c.replaceChildren();
+      if (!lista.length) { c.textContent = "No hay nada pendiente de aprobación."; return; }
+      c.append(tabla(["Pedido", "Quién", "Máquina", "Interfaz", "Inicio de misión", "Comando", "Decisión"], lista, (tr, j) => {
+        celda(tr, j.creado_madrid); celda(tr, j.quien); celda(tr, j.maquina); celda(tr, j.interfaz); celda(tr, j.inicio_mision); celda(tr, j.comando, true);
+        const td = document.createElement("td");
+        const a = document.createElement("button"); a.className = "btn pri"; a.type = "button"; a.textContent = "Aprobar"; a.onclick = () => decidir(j.id, "aprobar");
+        const b = document.createElement("button"); b.className = "btn mal"; b.type = "button"; b.textContent = "Rechazar"; b.style.marginLeft = "6px"; b.onclick = () => decidir(j.id, "rechazar");
+        td.append(a, b); tr.append(td);
+      }));
+    }
+    function pintarMaquinas(lista) {
+      const c = $("maquinas"); c.replaceChildren();
+      lista.forEach((m) => {
+        const d = document.createElement("div"); d.className = "maq";
+        const b = document.createElement("b"); const p = document.createElement("span"); p.className = "punto" + (m.vivo ? " on" : ""); b.append(p, document.createTextNode(m.maquina));
+        const s = document.createElement("small");
+        s.textContent = (m.os || "") + " · " + (m.instalado ? (m.vivo ? "vigilante en marcha" : "vigilante sin latido reciente") : "vigilante sin instalar") + (m.ultimo_latido_madrid ? " · último latido " + m.ultimo_latido_madrid : "") + (m.en_cola ? " · " + m.en_cola + " en cola" : "");
+        d.append(b, s); c.append(d);
+      });
+    }
+    function pintarTrabajos(lista) {
+      const c = $("trabajos"); c.replaceChildren();
+      if (!lista.length) { c.textContent = "Todavía no hay trabajos."; return; }
+      c.append(tabla(["Inicio de misión", "Quién", "Máquina", "Interfaz", "Nivel", "Comando", "Estado", "Salida"], lista, (tr, j) => {
+        celda(tr, j.inicio_mision); celda(tr, j.quien); celda(tr, j.maquina); celda(tr, j.interfaz); celda(tr, j.nivel); celda(tr, j.comando, true);
+        const td = celda(tr, j.estado + (j.codigo != null ? " · código " + j.codigo : "")); td.className = "estado e-" + j.estado;
+        const ts = document.createElement("td"); const salida = [j.stdout, j.stderr].filter(Boolean).join("\n");
+        if (salida) { const pre = document.createElement("pre"); pre.textContent = salida; ts.append(pre); } else if (j.motivo) ts.textContent = j.motivo;
+        tr.append(ts);
+      }));
+    }
+    function pintarRegistro(lista) {
+      const c = $("registro"); c.replaceChildren();
+      if (!lista.length) { c.textContent = "Sin registros."; return; }
+      c.append(tabla(["Hora", "Quién", "Máquina", "Interfaz", "Acción", "Comando", "Estado", "Resumen"], lista, (tr, r) => {
+        celda(tr, r.hora); celda(tr, r.quien); celda(tr, r.maquina); celda(tr, r.interfaz); celda(tr, r.accion); celda(tr, r.comando, true); celda(tr, r.estado); celda(tr, r.resumen);
+      }));
+    }
+    async function cargar() {
+      try {
+        const r = await fetch("/api/win95/maquinas?panel=1", { credentials: "same-origin", cache: "no-store" });
+        if (r.status === 401 || r.status === 403) { $("aviso").textContent = "Esta página es solo para Carlos con su sesión personal."; return; }
+        const d = await r.json();
+        if (!d.ok) { $("aviso").textContent = d.error || "Error"; return; }
+        pintarPendientes(d.pendientes || []); pintarMaquinas(d.maquinas || []); pintarTrabajos(d.recientes || []); pintarRegistro(d.registro || []);
+      } catch (e) { $("aviso").textContent = "No se pudo cargar el puente de máquinas."; }
+    }
+    $("refrescar").onclick = cargar;
+    cargar(); setInterval(cargar, 10000);
+  </script>
+</body>
+</html>

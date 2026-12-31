@@ -574,6 +574,52 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
     return texto(await definirProyecto(env.ADMIRA_LIVE_DESDE, destino, a && a.proyecto, etiquetaBot(id.persona)));
   }));
 
+
+  /* ── Puente de máquinas de Win95 (Carlos, 31-12-2026 11:51): una sola cuenta para Actuales y Leyendas ── */
+  const puenteLlamar = async (metodo, consulta, cuerpo) => {
+    const tok = String(env.COUNCIL_MACHINE_TOKEN || env.CONSEJERO_MENSAJES_TOKEN || '').trim();
+    if (!tok) throw new Error('falta el token de máquina del MCP para hablar con el puente de máquinas');
+    const sitio = String(env.SITIO || 'https://www.admira.live').replace(/\/$/, '');
+    const quien = identidad ? (identidad.agent || identidad.persona || 'MCP admira.live') : 'MCP admira.live (clave compartida)';
+    const maq = identidad && identidad.machine ? identidad.machine : '';
+    const r = await (deps.fetch || fetch)(sitio + '/api/win95/maquinas' + consulta, {
+      method: metodo,
+      headers: { authorization: 'Bearer ' + tok, 'x-council-token': tok, 'content-type': 'application/json', accept: 'application/json',
+        'x-puente-quien': quien, 'x-puente-interfaz': 'MCP admira.live' + (maq ? ' · ' + maq : '') + (identidad && identidad.runtime ? ' · ' + identidad.runtime : '') },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      signal: AbortSignal.timeout(45000),
+    });
+    const d = await r.json().catch(() => ({ ok: false, error: 'respuesta no válida' }));
+    return { status: r.status, ...d };
+  };
+
+  server.registerTool('maquina_ejecutar', {
+    title: 'Ejecutar un comando en un equipo a través de Win95',
+    description: 'Puente de máquinas: ejecuta un comando en cualquier equipo de Carlos (AdmiraNeXT01–05, MacStudio, MacMini, MacBookProNegro14, MacBookPro16…) mediante su vigilante, sin importar en qué cuenta de Grok Bot esté conectado. Solo lectura (sysctl, system_profiler, sw_vers, df, Get-CimInstance, nvidia-smi, Get-Process, lectura de logs…) se ejecuta directamente y espera la salida hasta «espera» segundos; cualquier otro comando queda pendiente de aprobación de Carlos en https://www.admira.live/maquinas y devuelve el id del trabajo. Prohibido siempre: borrar datos, apagar o reiniciar el Mac Studio o el Mac Mini, ocultar el cursor y leer claves, tokens o secretos. Si no ha terminado, consulta con maquina_estado pasando «trabajo».',
+    inputSchema: {
+      maquina: z.string().min(2).max(40).describe('Equipo: AdmiraNeXT01…05 (o 01…05), MacStudio, MacMini, MacBookProNegro14 (MBP14), MacBookPro16 (MBP16)…'),
+      comando: z.string().min(1).max(2000).describe('Comando (bash en macOS, PowerShell en Windows).'),
+      timeout: z.number().int().min(5).max(600).optional().describe('Segundos máximos de ejecución en el equipo (por defecto 60).'),
+      espera: z.number().int().min(0).max(25).optional().describe('Segundos que esperar la salida antes de devolver el id del trabajo (por defecto 20).'),
+      inicio_mision: z.string().max(60).optional().describe('Hora de inicio de la misión (Madrid), para el registro.'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  }, seguro(async (a) => texto(await puenteLlamar('POST', '', { accion: 'ejecutar', ...a }))));
+
+  server.registerTool('maquina_estado', {
+    title: 'Estado de los equipos del puente de máquinas',
+    description: 'Lista los equipos del puente de máquinas con su último latido, sistema operativo, si el vigilante está en marcha y sus trabajos en cola. Con «trabajo» devuelve el estado y la salida de ese trabajo; con «registro» devuelve el registro (quién, máquina, interfaz, inicio de misión, comando y resultado).',
+    inputSchema: {
+      trabajo: z.string().max(40).optional().describe('Id de trabajo devuelto por maquina_ejecutar.'),
+      registro: z.boolean().optional().describe('true para ver el registro de acciones.'),
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  }, seguro(async (a) => {
+    if (a && a.trabajo) return texto(await puenteLlamar('GET', '?trabajo=' + encodeURIComponent(a.trabajo)));
+    if (a && a.registro) return texto(await puenteLlamar('GET', '?registro=1'));
+    return texto(await puenteLlamar('GET', '?estado=1'));
+  }));
+
   server.registerResource('consejeros', 'admira://consejo/consejeros', {
     title: 'Consejeros', description: 'Los 16 consejeros del Consejo de Silicio.', mimeType: 'application/json',
   }, async () => ({ contents: [{ uri: 'admira://consejo/consejeros', mimeType: 'application/json', text: JSON.stringify(consejeros(), null, 2) }] }));
@@ -644,7 +690,7 @@ export async function manejar(request, env, deps = {}) {
     return json({ nombre: NOMBRE, version: env.VERSION || '', sitio: env.SITIO || 'https://www.admira.live',
       que_es: 'MCP de admira.live: los consejeros del Consejo de Silicio, la flota y AgoraMatrix como herramientas MCP por HTTP.',
       endpoint_mcp: `${url.origin}/mcp`, transporte: 'streamable-http', autenticacion: 'Authorization: Bearer <MCP_KEY> (o ?key=)',
-      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'consejero_proyecto', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
+      documentacion: 'https://www.admira.live/mcp/', herramientas: ['consejo_consejeros', 'consejo_modelos', 'consejo_preguntar', 'consejero_preguntar', 'consejo_conversacion_autonoma', 'consejero_mensaje', 'consejero_bandeja', 'consejero_responder', 'consejero_webhook_registrar', 'consejero_webhook_ver', 'consejero_webhook_borrar', 'consejo_salud', 'consejo_bots', 'flota_estado', 'com_deepagents', 'consejo_tareas', 'agora_decir', 'yokup_quien_soy', 'yokup_presencia', 'yokup_alta', 'yokup_paso', 'yokup_evidencia', 'yokup_informe', 'yokup_ventana', 'yokup_decidir', 'yokup_mis_misiones', 'telegram_bandeja', 'telegram_responder', 'agentes_vivos', 'agente_encargar', 'encargo_estado', 'encargos_listar', 'encargo_responder', 'encargo_anular', 'consumo_reportar', 'consejero_latido', 'consejero_proyecto', 'maquina_ejecutar', 'maquina_estado', 'equipo_handon', 'equipo_handoff', 'equipo_ahorro'],
       latido_consejeros: `${url.origin}/consejeros/latido`,
       proyecto_consejeros: `${url.origin}/consejeros/proyecto`,
       bandeja_consejeros: `${url.origin}/consejero/mensajes`,
@@ -778,6 +824,13 @@ export async function manejar(request, env, deps = {}) {
   }
   if (ruta === '/consejero/mensajes' && request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
+  }
+
+  /* Puente de máquinas: quién es la clave que llama (lo consulta www.admira.live para el REST de los consejeros). */
+  if (ruta === '/puente/identidad' && request.method === 'GET') {
+    if (!(await claveValida(request, env))) return json({ ok: false, error: 'no autorizado' }, 401);
+    const id = await identidadPorClaveAsync(claveRecibida(request), env);
+    return json({ ok: true, persona: id && id.persona || null, agent: id && id.agent || null, machine: id && id.machine || null, runtime: id && id.runtime || null, tipo: id && id.tipo || 'compartida' });
   }
 
   if (ruta === '/mcp') {

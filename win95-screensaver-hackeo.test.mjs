@@ -40,3 +40,13 @@ test('Hackeo usa una demostración identificada si no hay corpus', async () => {
   assert.equal(d.hackeo.real,false);
   assert.ok(paginaScreensaver(d).includes('ss-hackeo-datos'));
 });
+
+test('Hackeo incrusta un script compatible con la transformación del despliegue', async () => {
+  const vm = await import('node:vm');
+  const d=await cargarHackeoSS(datosPantalla(null,{pc:'01',saver:'hackeo'}),new Request('https://example.test/'),{});
+  const html=paginaScreensaver(d);
+  const m=html.match(/id="ss-hackeo-datos">[^<]*<\/script><script>([\s\S]*?)<\/script>/);
+  assert.ok(m);
+  vm.runInNewContext(m[1], {document:{getElementById:()=>null}});
+  assert.ok(m[1].includes('__name'));
+});

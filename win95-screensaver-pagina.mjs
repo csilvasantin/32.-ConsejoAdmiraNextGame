@@ -289,7 +289,23 @@ export function paginaScreensaver(d) {
     rams:     { src:'/assets/labios-cels/rams.webp', x:890, y:226, lado:113 },
     lucas:    { src:'/assets/labios-cels/lucas.webp', x:1153, y:339, lado:146 }
   };
-  var VISEMAS = [0, 3, 4, 2, 5, 4, 1, 3, 0, 4, 2, 5];
+  // Visemas de los cels: 0 cerrada (m/b/p y pausas), 1 f/v, 2 consonante, 3 e/i, 4 a, 5 o/u.
+  function visemaDe(ch){
+    var c = String(ch || '').toLowerCase();
+    if (!c) return 0;
+    var code = c.charCodeAt(0);
+    if (code <= 32) return 0;
+    if (code === 46 || code === 44 || code === 59 || code === 58 || code === 33 || code === 63 || code === 39 || code === 34 || code === 45) return 0;
+    if ('mbp'.indexOf(c) >= 0) return 0;
+    if ('aáàäâ'.indexOf(c) >= 0) return 4;
+    if ('eéèëê'.indexOf(c) >= 0) return 3;
+    if ('iíìïîyý'.indexOf(c) >= 0) return 3;
+    if ('oóòöô'.indexOf(c) >= 0) return 5;
+    if ('uúùüûw'.indexOf(c) >= 0) return 5;
+    if ('fv'.indexOf(c) >= 0) return 1;
+    if (code > 127 && '«»…·–—'.indexOf(c) >= 0) return 0;
+    return 2;
+  }
 
   function consejero(){
     document.body.classList.add('monkey');
@@ -331,6 +347,8 @@ export function paginaScreensaver(d) {
     var bocaIdx = 0;
     var ultimoVisema = 0;
     var paginaHasta = 0;
+    var paginaDesde = 0;
+    var hablaDesde = 0;
 
     function esDual(){
       return document.documentElement.classList.contains('dual');
@@ -385,12 +403,22 @@ export function paginaScreensaver(d) {
       tmp.width = 320; tmp.height = 200;
       var tx = tmp.getContext('2d');
       tx.putImageData(baseRaw, 0, 0);
+      escena = aplicarPaleta(tx.getImageData(0, 0, 320, 200));
       if (mover && celImg && boca) {
         var escala = 320 / sala.w;
-        tx.imageSmoothingEnabled = true;
-        tx.drawImage(celImg, bocaIdx * 160, 0, 160, 160, boca.x * escala, boca.y * escala, boca.lado * escala, boca.lado * escala);
+        var out = document.createElement('canvas');
+        out.width = 320; out.height = 200;
+        var ox = out.getContext('2d');
+        ox.putImageData(escena, 0, 0);
+        ox.imageSmoothingEnabled = false;
+        // La boca se pinta después de la paleta para que abierta, redonda y cerrada se distingan a 320×200.
+        var crece = c.id === 'jobs' ? 1.18 : 1.08;
+        var lado = boca.lado * escala * crece;
+        var dx = boca.x * escala - (lado - boca.lado * escala) / 2;
+        var dy = boca.y * escala - (lado - boca.lado * escala) / 2;
+        ox.drawImage(celImg, bocaIdx * 160, 0, 160, 160, dx, dy, lado, lado);
+        escena = ox.getImageData(0, 0, 320, 200);
       }
-      escena = aplicarPaleta(tx.getImageData(0, 0, 320, 200));
     }
 
     function camara(){
@@ -552,13 +580,14 @@ export function paginaScreensaver(d) {
       } else if (fase === 'acercar') {
         zoom = 1 + ease(dt / 1800);
         hablando = true;
-        if (dt >= 1800) { fase = 'habla'; t0 = ahora; pag = 0; paginaHasta = ahora + dur(pags[0]); }
+        if (dt >= 1800) { fase = 'habla'; t0 = ahora; pag = 0; paginaDesde = ahora; paginaHasta = ahora + dur(pags[0]); }
       } else if (fase === 'habla') {
         zoom = 2;
         hablando = true;
         if (ahora >= paginaHasta) {
           if (pag + 1 < pags.length) {
             pag += 1;
+            paginaDesde = ahora;
             paginaHasta = ahora + dur(pags[pag]);
           } else {
             fase = 'alejar';
@@ -570,12 +599,16 @@ export function paginaScreensaver(d) {
         hablando = false;
         if (dt >= 1800) { fase = 'ancho'; t0 = ahora; pag = 0; }
       }
-      if (hablando && ahora - ultimoVisema > 110) {
-        ultimoVisema = ahora;
-        bocaIdx = VISEMAS[Math.floor(ahora / 110) % VISEMAS.length];
-      }
-      if (!hablando) bocaIdx = 0;
-      cuadroBoca(hablando && bocaIdx !== 0);
+      if (hablando) {
+        var textoPag = (pags[pag] || []).join(' ');
+        var inicio = fase === 'habla' ? paginaDesde : ahora;
+        var fin = fase === 'habla' ? paginaHasta : ahora + 1;
+        var span = Math.max(1, fin - inicio);
+        var avance = fase === 'habla' ? Math.max(0, Math.min(0.999, (ahora - inicio) / span)) : 0;
+        var idx = textoPag.length ? Math.floor(avance * textoPag.length) : 0;
+        bocaIdx = visemaDe(textoPag.charAt(idx));
+      } else bocaIdx = 0;
+      cuadroBoca(hablando);
       componer();
       requestAnimationFrame(avanzar);
     }

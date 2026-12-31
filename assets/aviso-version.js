@@ -68,6 +68,7 @@
       }));
       s.textContent = window.__admiraAvisoCambios.metadatos(d, hace(d.deployedAt));
       s.className = "admira-avc-meta";
+      box.appendChild(window.__admiraAvisoCambios.novedadesAviso(d));
       box.appendChild(window.__admiraAvisoCambios.botonActualizar());
     } else {
       b.textContent = "⟳ " + sello + " · recargar";

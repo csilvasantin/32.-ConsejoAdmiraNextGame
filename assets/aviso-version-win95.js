@@ -11,7 +11,7 @@
 
   var CSS =
     "#trayAvisoVersion{display:none;position:absolute;right:8px;bottom:32px;z-index:5200;" +
-      "max-width:calc(100% - 16px);width:max-content;box-sizing:border-box;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
+      "max-width:calc(100% - 16px);width:370px;box-sizing:border-box;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
       "font:11px/14px Tahoma,Arial,sans-serif;" +
       "box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}" +
     "#trayAvisoVersion.on{display:block}" +
@@ -122,6 +122,7 @@
     el.appendChild(x);
     el.appendChild(tit);
     el.appendChild(sub);
+    if (window.__admiraAvisoCambios) el.appendChild(window.__admiraAvisoCambios.novedadesAviso(d));
     el.appendChild(btn);
     el.appendChild(stem);
   };

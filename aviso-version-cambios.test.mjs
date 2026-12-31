@@ -40,7 +40,8 @@ test("Win95 carga el registro existente y las demás páginas usan un panel sin 
   assert.doesNotMatch(js, /innerHTML|cursor\s*:\s*none/);
   assert.equal((js.match(/location\.reload/g) || []).length, 1);
   assert.match(js.slice(js.indexOf("function botonActualizar()"), js.indexOf("window.__admiraAvisoCambios = {")), /location\.reload/);
-  assert.doesNotMatch(js, /Ver cambios|admira-avc-nov/);
+  assert.doesNotMatch(js, /Ver cambios/);
+  assert.match(js, /admira-avc-nov/);
 
   let abierto = null;
   const w = { __win95AbrirCambiosAviso(info) { abierto = info; } };
@@ -66,6 +67,7 @@ test("todas las variantes usan la versión como único enlace al registro", () =
   const mail = html.slice(html.indexOf("function avisoSelloNuevo()"), html.indexOf("setTimeout(avisoSelloNuevo, 800)"));
   for (const src of [leer("./assets/aviso-version.js"), leer("./assets/aviso-version-win95.js"), leer("./yk-frame.js"), mail]) {
     assert.match(src, /enlaceVersion\(/);
+    assert.match(src, /novedadesAviso\(/);
     assert.doesNotMatch(src, /admiraAvisoCambios\.anadir\(|api\.anadir\(/);
   }
 });

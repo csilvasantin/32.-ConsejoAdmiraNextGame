@@ -1680,6 +1680,8 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 }
 #energiaw .energia-st{display:block;margin:4px 0 0;overflow-wrap:anywhere}
 #energiaw .energia-st:empty{display:none}
+#energiaw .energia-ss-sel{max-width:150px;font:inherit;height:21px}
+#energiaw .energia-ss label{margin-left:6px}
 #energiaw .energia-sel,#energiaw .energia-acc{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:0 0 4px;flex:none}
 #energiaw .energia-ej{color:#404040}
 #energiaw .energia-sel .btn,#energiaw .energia-acc .btn{min-width:0;height:20px;padding:0 4px;font-size:10px;line-height:14px}
@@ -4422,6 +4424,12 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
               <button class="btn" id="energiaGrupoMonitor" type="button" title="Apagar solo los monitores de los cinco AdmiraNeXT (pide PIN)">Apagar monitor todos</button>
               <button class="btn" id="energiaSelDesarrollo" type="button" disabled title="Modo desarrollo: Grok Bot · navegador · LLM (ultrawide) o Grok Bot y LLM a la izquierda y navegador a pantalla completa a la derecha (02 consumos, 04 hackeo)">Modo desarrollo (selec.)</button>
               <button class="btn" id="energiaGrupoDesarrollo" type="button" title="Modo desarrollo en los cinco (pide PIN)">Desarrollo todos</button>
+            </div>
+            <div class="energia-acc energia-ss" id="energiaScreensaver">
+              <button class="btn" id="energiaSelScreensaver" type="button" disabled title="Abre el screensaver elegido en los seleccionados, a pantalla completa (pide PIN). Se sale con Modo kiosko o Modo trabajo.">Modo screensaver (selec.)</button>
+              <button class="btn" id="energiaGrupoScreensaver" type="button" title="Screensaver en los cinco (pide PIN)">Screensaver todos</button>
+              <label for="energiaSsTodos" title="Screensaver que se pone a todos los equipos">Screensaver para todos:</label>
+              <select id="energiaSsTodos" class="energia-ss-sel" aria-label="Screensaver para todos los equipos"></select>
             </div>
             <div id="energiaPedir" style="display:none">
               <div id="energiaPedirTit" style="font-weight:bold;margin:0 0 4px">Confirmar</div>
@@ -13771,6 +13779,7 @@ function energiaPintarSel(){
   var on=qs('#energiaSelOn'), off=qs('#energiaSelOff'); if(on) on.disabled=!n; if(off) off.disabled=!n;
   var sk=qs('#energiaSelKiosko'), st2=qs('#energiaSelTrabajo'), sd=qs('#energiaSelDesarrollo'); if(sk) sk.disabled=!n; if(st2) st2.disabled=!n; if(sd) sd.disabled=!n;
   var sm=qs('#energiaSelMonitor'); if(sm) sm.disabled=!n;
+  var ss=qs('#energiaSelScreensaver'); if(ss) ss.disabled=!n;
   qsa('#energiaLista input[data-energia-sel]').forEach(function(x){ x.checked=!!ENERGIA.sel[x.getAttribute('data-energia-sel')]; });
 }
 function energiaResumenGrupo(ids, mapa){
@@ -13790,6 +13799,44 @@ function energiaFilaAcciones(p){
   return '<button class="btn" type="button" data-energia="encender" data-pc="'+esc(p.id)+'">Encender</button> <button class="btn" type="button" data-energia="apagar" data-pc="'+esc(p.id)+'">Apagar</button> <button class="btn" type="button" data-energia="kiosko" data-pc="'+esc(p.id)+'">Kiosko</button> <button class="btn" type="button" data-energia="trabajo" data-pc="'+esc(p.id)+'">Trabajo</button> <button class="btn" type="button" data-energia="desarrollo" data-pc="'+esc(p.id)+'">Desarrollo</button>';
 }
 
+/* Screensaver (Carlos, 31-12-2026 11:32): catálogo y elección por equipo, guardada en admira.live. */
+var ENERGIA_SS={catalogo:[{id:'consejero',nombre:'Consejero'}], pcs:{}, cargado:false};
+function energiaSsNombre(id){ var c=ENERGIA_SS.catalogo.filter(function(x){ return x.id===id; })[0]; return c?c.nombre:(id||'Consejero'); }
+function energiaSsOpciones(sel){
+  return ENERGIA_SS.catalogo.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===sel?' selected':'')+'>'+esc(x.nombre)+'</option>'; }).join('');
+}
+function energiaSsElegido(id){ var c=String(id||'').slice(-2); return (ENERGIA_SS.pcs[c]&&ENERGIA_SS.pcs[c].elegido)||'consejero'; }
+function energiaSelectorScreensaver(p){
+  if(energiaEsSoloEstado(p.id)) return '';
+  var el=energiaSsElegido(p.id), act=ENERGIA_SS.pcs[String(p.id).slice(-2)];
+  return ' <select class="energia-ss-sel" data-energia-ss="'+esc(p.id)+'" aria-label="Screensaver de '+esc(p.etiqueta)+'" title="Screensaver de '+esc(p.etiqueta)+(act&&act.activo?' · ahora en pantalla: '+energiaSsNombre(act.saver):'')+'">'+energiaSsOpciones(el)+'</select>';
+}
+function energiaSsSavers(pcs){ var o={}; (pcs||[]).forEach(function(id){ o[id]=energiaSsElegido(id); }); return o; }
+function energiaSsPintarTodos(){
+  var t=qs('#energiaSsTodos'); if(!t) return;
+  var vals=ENERGIA_PCS.map(energiaSsElegido), mismo=vals.every(function(v){ return v===vals[0]; })?vals[0]:'';
+  if(document.activeElement===t) return;
+  t.innerHTML=(mismo?'':'<option value="">(distinto en cada equipo)</option>')+energiaSsOpciones(mismo);
+  t.value=mismo;
+}
+function energiaSsCargar(){
+  return fetch('/api/win95/screensaver?estado=1',{cache:'no-store',credentials:'same-origin',headers:{accept:'application/json'}})
+    .then(function(r){ return r.ok?r.json():null; })
+    .then(function(j){
+      if(!j||!j.ok) return;
+      if(Array.isArray(j.catalogo)&&j.catalogo.length) ENERGIA_SS.catalogo=j.catalogo;
+      ENERGIA_SS.pcs=j.pcs||{}; ENERGIA_SS.cargado=true;
+      var foco=document.activeElement;
+      if(!(foco&&foco.getAttribute&&foco.getAttribute('data-energia-ss'))) verAgEnergiaPintar(ENERGIA.datos);
+      energiaSsPintarTodos();
+    }).catch(function(){});
+}
+function energiaSsGuardar(elegidos){
+  return fetch('/api/win95/screensaver',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({op:'elegir',elegidos:elegidos})})
+    .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+    .then(function(j){ if(j&&j.ok){ ENERGIA_SS.pcs=j.pcs||ENERGIA_SS.pcs; } energiaSsCargar(); return j; })
+    .catch(function(){ return {ok:false}; });
+}
 function energiaLibFb(){ return window.Win95EnergiaFeedback || null; }
 function energiaLimpiarOptimista(){ try{ localStorage.removeItem('admira-win95-xpaceos-monitores-apagados'); }catch(e){} }
 function energiaOrdenSeguida(d){
@@ -13860,7 +13907,7 @@ function verAgEnergiaPintar(d){
         +'<div style="width:96px" title="'+esc(energiaTitulo(id))+'" >'+esc(p.etiqueta)+'</div>'
         +'<div style="width:300px" title="'+esc(txtEnergia)+'">'+bola+esc(txtEnergia)+'</div>'
         +'<div style="width:52px">'+modo+'</div>'
-        +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+'</div></div>';
+        +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+energiaSelectorScreensaver(p)+'</div></div>';
     }).join('');
   }
   function grp(id, nom, ids){
@@ -13982,7 +14029,7 @@ function energiaPrevPintar(){
   }
   if(info){
     var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
-    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':(pc.modo==='desarrollo'?'desarrollo':'trabajo')))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':(pc.modo==='desarrollo'?'desarrollo':(pc.modo==='screensaver'?'screensaver':'trabajo'))))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
     info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(solo?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!solo?' · <b>actualizando…</b>':'')+'</div>';
   }
   if(act) act.disabled=!!pend||solo;
@@ -14007,13 +14054,14 @@ function energiaPedirTextos(){
   var nombres=p.pcs.length===5&&p.pcs.every(function(id){ return ENERGIA_PCS.indexOf(id)>=0; })?'los cinco AdmiraNeXT01–05':p.pcs.map(energiaEtiqueta).join(', ');
   var soloSim=!energiaServidorReal();
   var tit=qs('#energiaPedirTit'), av=qs('#energiaPedirAviso'), ok=qs('#energiaOk');
-  var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo'||p.accion==='desarrollo');
+  var esModo=(p.accion==='kiosko'||p.accion==='trabajo'||p.accion==='hackeo'||p.accion==='desarrollo'||p.accion==='screensaver');
   if(tit) tit.textContent=p.accion==='apagar_monitor'?('Apagar solo el monitor de '+nombres):((esModo?('Modo '+p.accion+' en '+nombres):((p.accion==='apagar'?'Apagar de verdad ':'Encender de verdad ')+nombres)));
   if(av){
     if(!ENERGIA.datos&&ENERGIA.fallo) av.textContent='No se enviará ninguna orden. '+ENERGIA.fallo.texto;
     else if(!ENERGIA.datos) av.textContent='Consultando el estado del servidor…';
     else if(soloSim) av.textContent='El servidor está en solo simulación: la orden se registrará y no tocará los equipos. Escribe el PIN y confirma.';
     else if(p.accion==='hackeo') av.textContent='Se abre el emulador de hackeo (código que se escribe solo, en Chrome) en el centro de las ultrawide 01·03·05 y en el monitor derecho de 02 y 04. No se cierra ni se mueve nada más; se para con «Parar» (modo trabajo), con Esc o con su botón. El cursor sigue visible. Escribe el PIN y confirma.';
+    else if(p.accion==='screensaver') av.textContent='Modo screensaver: '+p.pcs.map(function(id){ return energiaEtiqueta(id)+' → '+energiaSsNombre(energiaSsElegido(id)); }).join('; ')+'. Se abre a pantalla completa en cada equipo. Con «Consejero» cada equipo enseña un consejero distinto con su idea del día. Se sale con Modo kiosko o Modo trabajo. El cursor sigue visible. Escribe el PIN y confirma.';
     else if(p.accion==='desarrollo') av.textContent='Modo desarrollo: ultrawide 01·03·05 con Grok Bot a la izquierda, navegador en el centro y LLM a la derecha; 02 y 04 con Grok Bot y LLM en el monitor izquierdo y el navegador a pantalla completa (no kiosko) en el derecho: consumos en el 02 y hackeo en el 04. Los players que ocupan esos monitores se minimizan (siguen funcionando); admira.exe no se toca. Se sale con Modo trabajo o kiosko. Escribe el PIN y confirma.';
     else if(esModo) av.textContent=(p.accion==='kiosko'?'Admira.tv (el player) pasa a pantalla completa y se minimizan Grok Bot y las demás apps de trabajo; no se cierra nada. El cursor sigue visible.':'Se abre Grok Bot y se reparten las apps de trabajo según el equipo (ultrawide 01·03·05: tres columnas; 02 y 04: navegador a la derecha e izquierdo partido en dos). El player se minimiza, sigue vivo.')+' Escribe el PIN y confirma.';
     else if(p.accion==='apagar_monitor') av.textContent='Se apagarán solo los monitores de '+nombres+'; el equipo sigue encendido y las pantallas vuelven al mover el ratón o pulsar una tecla. Escribe el PIN y confirma.';
@@ -14042,7 +14090,7 @@ function energiaEnviar(){
   if(!valor){ st.textContent='Falta el PIN.'; return; }
   ok.disabled=true; st.textContent='Enviando…';
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
-    body:JSON.stringify({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()})})
+    body:JSON.stringify(Object.assign({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()}, p.accion==='screensaver'?{savers:energiaSsSavers(p.pcs)}:{}))})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){
       if(j&&j.ok) return j;
       if((!j||typeof j!=='object')) j={};
@@ -14052,7 +14100,8 @@ function energiaEnviar(){
     .then(function(j){
       ok.disabled=false; valor='';
       if(j&&j.ok){
-        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo');
+        var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo'||acc==='screensaver');
+        if(acc==='screensaver') setTimeout(energiaSsCargar, 8000);
         try{ localStorage.removeItem('admira-win95-xpaceos-monitores-apagados'); }catch(errMon){}
         if(j.orden&&j.orden.id){
           ENERGIA.ordenActiva=j.orden.id;
@@ -14164,6 +14213,12 @@ function wireEnergia(){
   qs('#energiaGrupoMonitor').addEventListener('click',function(){ energiaPedir('apagar_monitor',ENERGIA_PCS.slice()); });
   qs('#energiaSelDesarrollo').addEventListener('click',function(){ energiaPedir('desarrollo',energiaSeleccion()); });
   qs('#energiaGrupoDesarrollo').addEventListener('click',function(){ energiaPedir('desarrollo',ENERGIA_PCS.slice()); });
+  qs('#energiaSelScreensaver').addEventListener('click',function(){ energiaPedir('screensaver',energiaSeleccion()); });
+  qs('#energiaGrupoScreensaver').addEventListener('click',function(){ energiaPedir('screensaver',ENERGIA_PCS.slice()); });
+  qs('#energiaSsTodos').addEventListener('change',function(){ if(this.value) energiaSsGuardar({todos:this.value}); });
+  qs('#energiaLista').addEventListener('change',function(ev){ var s=ev.target; if(s&&s.getAttribute&&s.getAttribute('data-energia-ss')){ var o={}; o[s.getAttribute('data-energia-ss')]=s.value; energiaSsGuardar(o); } });
+  qs('#energiaLista').addEventListener('click',function(ev){ var s=ev.target; if(s&&s.getAttribute&&s.getAttribute('data-energia-ss')) ev.stopPropagation(); },true);
+  energiaSsCargar();
   qs('#energiaPrevAct').addEventListener('click',energiaPrevRefrescar);
   function ampliar(){ var pc=energiaPcDatos(ENERGIA.prev); if(pc&&pc.captura) window.open(energiaCapUrl(ENERGIA.prev,pc.captura.t),'_blank','noopener'); }
   qs('#energiaPrevAmp').addEventListener('click',ampliar);

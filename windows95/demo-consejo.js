@@ -69,6 +69,7 @@
     poner('fecha', d.titulo || 'Ideas del día');
   }
 
+  var permisosDemo = false;
   var PIEZA_UNA = Number(new URLSearchParams(location.search).get('pieza')) || 0;
   var datosUna = null;
   function obtener() {
@@ -81,6 +82,7 @@
   }
 
   function limpiarContenido() {
+    var planViejo = $('edPlanGuardado'); if (planViejo) planViejo.remove();
     video.pause(); video.removeAttribute('src'); try { video.load(); } catch (e) {}
     soltarLabios();
     cabeza('limpiar');
@@ -92,6 +94,7 @@
     modo = 'cargando'; controles();
     return obtener().then(function (d) {
       cabecera(d);
+      permisosDemo = d.superusuario;
       if (PIEZA_UNA) { datosUna = d; setTimeout(pintarAccionesUna, 0); }
       lista = d.consejeros;
       idx = 0;
@@ -296,7 +299,7 @@
     var gen = SALA_DE[c.persona];
     var conservado = conservarCierre && focoActual && focoActual.cerrado;
     conservarCierre = false;
-    focoActual = gen ? { gen: gen, persona: c.persona, titulo: c.idea ? (c.idea.titulo || '') : '', cerrado: !!conservado } : null;
+    focoActual = gen ? { gen: gen, persona: c.persona, titulo: c.idea ? (c.idea.titulo || '') + (c.idea.edicion ? ' · editada' : '') : '', cerrado: !!conservado } : null;
     colocarFoco();
     if (!gen || !window.ADMIRA_LABIOS) return;
     var sala = salaEl(gen), img = sala.querySelector('img');
@@ -340,6 +343,7 @@
     return { pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' };
   }
   function preguntarIdea() {
+    if (editando()) return;
     var idea = ideaActual();
     if (!idea || !window.IdeaImplementar) return;
     var reanudar = modo === 'reproduciendo';
@@ -360,7 +364,8 @@
 
   // Teclado del Mac 1984 (Carlos, 30-dic-2026 12:49): un clic, siguiente idea; doble clic, anterior.
   var tecladoTimer = null;
-  function dialogoAbierto() { return !!document.querySelector('.ii-fondo'); }
+  function editando() { return typeof window !== 'undefined' && !!(window.AdmiraEditarIdea && window.AdmiraEditarIdea.abierto()); }
+  function dialogoAbierto() { return editando() || !!document.querySelector('.ii-fondo'); }
   function enTeclado(t) { return !!(t && t.closest && t.closest('.tecladoMac')); }
   document.addEventListener('click', function (e) {
     if (!enTeclado(e.target)) return;
@@ -421,7 +426,22 @@
     $('escena').style.visibility = 'visible';
     poner('adtitulo', i.titulo);
     if (i.lema) { var lema = document.createElement('span'); lema.className = 'lema'; lema.textContent = ' — ' + i.lema; $('adtitulo').appendChild(lema); }
+    var marcaEd = window.AdmiraEditarIdea && window.AdmiraEditarIdea.marca(i);
+    if (marcaEd) $('adtitulo').appendChild(marcaEd);
     poner('adtexto', i.adaptacion || i.resumen);
+    var planViejo = $('edPlanGuardado'); if (planViejo) planViejo.remove();
+    if (i.edicion && Array.isArray(i.plan) && i.plan.length) {
+      var detalles = document.createElement('details'); detalles.id = 'edPlanGuardado';
+      var suma = document.createElement('summary'); suma.textContent = 'Plan editado (' + i.plan.length + ' pasos)';
+      var ol = document.createElement('ol');
+      i.plan.forEach(function (p) {
+        var li = document.createElement('li');
+        li.textContent = p.accion + (p.responsable ? ' · ' + p.responsable : '') + ((p.desde || p.hasta) ? ' · ' + (p.desde || '—') + ' → ' + (p.hasta || '—') : '');
+        ol.appendChild(li);
+      });
+      detalles.appendChild(suma); detalles.appendChild(ol);
+      $('adaptacion').appendChild(detalles);
+    }
     poner('adcanal', c.persona ? 'Explica: ' + c.persona : '');
     cabeza('mostrar', c);
     poner('ortitulo', o.titulo || '');
@@ -429,7 +449,7 @@
     poner('ortexto', o.texto || '');
     poner('nombre', c.persona);
     poner('mesa', c.mesa === 'leyendas' ? 'Leyendas' : c.mesa === 'arquitecto' ? 'El Arquitecto · CXO · Coetáneos' : 'Actuales');
-    poner('titulo', c.persona + ' · ' + i.titulo + ' · #ideaIA · Stock #' + i.pieza);
+    poner('titulo', c.persona + ' · ' + i.titulo + (i.edicion ? ' · editada' : '') + ' · #ideaIA · Stock #' + i.pieza);
     poner('resumen', window.innerHeight < 600 ? (i.audio || i.resumen || '') : (i.resumen || ''));
 
     if (i.video) {
@@ -444,6 +464,7 @@
   }
 
   function mostrar(n) {
+    if (editando()) return;
     callar();
     if (n < 0) n = 0;
     if (n >= lista.length) { terminar(); return; }
@@ -523,6 +544,7 @@
   }
 
   function avanzarAuto() {
+    if (editando()) return;
     cabeza('parar');
     var nuevoDia = cambiarSiNuevoDia;
     if (nuevoDia) {
@@ -572,6 +594,7 @@
   }
 
   function pausar() {
+    if (editando()) return;
     if (modo === 'reproduciendo') {
       modo = 'pausado';
       video.pause();
@@ -626,7 +649,7 @@
     controles();
   }
 
-  var navegandoUna = 0;
+  var navegandoUna = 0, navegacionPendiente = false;
   function moverUna(delta) {
     var nav = datosUna && datosUna.navegacion;
     if (!nav) return;
@@ -634,8 +657,10 @@
     if (!destino) { poner('estado', delta > 0 ? 'Es la última idea del día' : 'Es la primera idea del día'); return; }
     var anterior = PIEZA_UNA, mio = ++navegandoUna;
     PIEZA_UNA = destino;
+    navegacionPendiente = true;
     obtener().then(function (d) {
       if (mio !== navegandoUna) return;
+      navegacionPendiente = false;
       pausaReal = false; cambiarSiNuevoDia = null;
       datosUna = d; cabecera(d); lista = d.consejeros;
       mostrar(0); pintarControlesUna();
@@ -643,11 +668,13 @@
       try { if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-explicacion-cambio', pieza: destino }, location.origin); } catch (e) {}
     }).catch(function () {
       if (mio !== navegandoUna) return;
+      navegacionPendiente = false;
       PIEZA_UNA = anterior;
       poner('estado', 'No se pudo cargar la otra idea');
     });
   }
   function mover(delta) {
+    if (editando()) return;
     if (PIEZA_UNA) { moverUna(delta); return; }
     if (!lista.length) return;
     var destino = idx + delta;
@@ -667,14 +694,20 @@
     if (!lista.length) sinIdeas(); else mostrar(0);
   }
 
+  function revisarEdicion() { return ++versionLectura; }
+  var versionLectura = 0;
   function refrescar() {
-    if (cargando) return Promise.resolve();
+    if (cargando || editando()) return Promise.resolve();
+    var lectura = revisarEdicion();
     var pedidaUna = PIEZA_UNA;
     cargando = true;
     return obtener().then(function (d) {
       if (modo === 'parado') return;
       if (PIEZA_UNA || pedidaUna) return;
       if (modo === 'cargando') return;
+      if (editando() || lectura !== versionLectura) return;
+      if (typeof d.superusuario === 'boolean') permisosDemo = d.superusuario;
+      pintarBotonesEditar();
       if (d.dia !== dia || modo === 'vacio' || modo === 'error') {
         if (modo === 'pausado') { cambiarSiNuevoDia = d; return; }
         if (d.dia === dia && !d.consejeros.length && modo === 'vacio') return;
@@ -684,7 +717,21 @@
       // Mismo día: añade ideas nuevas sin cortar al consejero que está hablando.
       var actual = lista[idx];
       var firma = function (l) { return l.map(function (c) { return c.id + ':' + c.idea.pieza; }).join('|'); };
-      if (firma(lista) === firma(d.consejeros)) return;
+      if (firma(lista) === firma(d.consejeros)) {
+        // Cambios guardados desde otra ventana: actualiza los textos sin reiniciar la navegación.
+        d.consejeros.forEach(function (nuevo, n) {
+          var viejo = lista[n];
+          var rev = function (c) { return c && c.idea && c.idea.edicion ? c.idea.edicion.revision : 0; };
+          if (rev(nuevo) !== rev(viejo)) {
+            lista[n] = nuevo;
+            if (n === idx && (modo === 'reproduciendo' || modo === 'pausado')) {
+              if (modo === 'reproduciendo') pausar();
+              aplicarEdicionVisible(nuevo.idea);
+            }
+          }
+        });
+        return;
+      }
       var eraFinal = modo === 'final';
       var vistas = lista.map(function (c) { return c.id + ':' + c.idea.pieza; });
       lista = d.consejeros;
@@ -712,13 +759,7 @@
       else if (document.documentElement.requestFullscreen) { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
     } catch (e) {}
   });
-  if (window.parent !== window) {
-    $('cerrar').hidden = false;
-    $('cerrar').addEventListener('click', function () {
-      parar();
-      window.parent.postMessage({ tipo: 'demo-consejo-cerrar' }, location.origin);
-    });
-  }
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       if (!$('shortGrande').hidden) { alternarShort(false); e.preventDefault(); return; }
@@ -758,6 +799,7 @@
     var dev = datosUna && datosUna.desarrollo && datosUna.desarrollo.encargo;
     var demo = datosUna && datosUna.demo;
     var sup = datosUna && datosUna.superusuario;
+    pintarBotonesEditar();
     $('ideaDescartar').disabled = !sup || !!desc || !!dev || !!demo;
     $('ideaDescartar').title = !sup ? 'Solo Carlos (superusuario) puede descartar una idea' : desc ? 'Esta idea ya está descartada' : (dev || demo) ? 'No se puede descartar una idea en desarrollo o con demo' : 'Descartar la idea y generar otra del mismo consejero';
     if (desc) poner('estado', 'Idea descartada' + (desc.sustituta ? ' · sustituida por #' + desc.sustituta : ' · generando otra…'));
@@ -780,13 +822,88 @@
       var reanudar = modo === 'reproduciendo'; if (reanudar) pausar();
       window.IdeaImplementar.descartar({ pieza: c.idea.pieza, titulo: c.idea.titulo || '', consejero: c.persona || '' }, { alCerrar: function () { cargarUna(); try { if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-descartada-cambio' }, location.origin); } catch (e) {} } });
     });
-    $('ideaCerrar').addEventListener('click', function () {
-      parar();
-      if (window.parent !== window) window.parent.postMessage({ tipo: 'idea-explicacion-cerrar' }, location.origin);
-    });
     setTimeout(cargarUna, 300);
   }
 
-  if (PIEZA_UNA) { document.body.classList.add('una-idea'); $('cerrar').hidden = true; }
+  // Editar sustituye a «Cerrar»; la X de la barra de título sigue cerrando la ventana.
+  function pintarBotonesEditar() {
+    var c = lista[idx];
+    var sup = PIEZA_UNA ? !!(datosUna && datosUna.superusuario) : !!permisosDemo;
+    var botones = [$('ideaEditar'), $('ideaEditarDemo')];
+    $('ideaEditarDemo').hidden = !!PIEZA_UNA;
+    botones.forEach(function (b) {
+      if (!b) return;
+      b.disabled = !sup || !c || !c.idea || modo === 'cargando';
+      b.title = sup ? 'Mejorar esta idea antes de ejecutarla' : 'Solo Carlos (superusuario) puede editar una idea';
+    });
+  }
+
+  function aplicarEdicionVisible(i) {
+    if (!i || !lista[idx]) return;
+    var c = lista[idx];
+    c.idea = Object.assign({}, c.idea, i);
+    var eraFinal = modo === 'final' || modo === 'parado';
+    callar();
+    if (window.speechSynthesis && window.speechSynthesis.paused) {
+      try { window.speechSynthesis.resume(); } catch (e) {}
+    }
+    modo = 'pausado';
+    enTransicion = false;
+    pausaReal = false;
+    audio = null; inicioVoz = 0;
+    if (eraFinal) {
+      $('aviso').hidden = true;
+      $('escena').style.visibility = 'visible';
+    }
+    pintar(c);
+    video.pause();
+    try { if ($('videoMesa')) $('videoMesa').pause(); } catch (e) {}
+    texto = c.idea.audio || c.idea.resumen || '';
+    pendiente = '';
+    poner('estado', 'Cambios guardados. Pulsa Continuar para escuchar la versión editada.');
+    controles();
+  }
+
+  function editarActual() {
+    if (editando() || dialogoAbierto() || !window.AdmiraEditarIdea) return;
+    if (navegacionPendiente || modo === 'cargando') {
+      poner('estado', 'Espera a que termine de cargar la idea para editarla.');
+      return;
+    }
+    var c = lista[idx];
+    if (!c || !c.idea) return;
+    var sup = PIEZA_UNA ? !!(datosUna && datosUna.superusuario) : !!permisosDemo;
+    if (!sup) return;
+    clearTimeout(tecladoTimer); tecladoTimer = null;
+    if (clicPendiente) { clearTimeout(clicPendiente.t); clicPendiente = null; }
+    if (modo === 'reproduciendo') pausar();
+    versionLectura++;
+    var boton = PIEZA_UNA ? $('ideaEditar') : $('ideaEditarDemo');
+    var pieza = Number(c.idea.pieza);
+    window.AdmiraEditarIdea.abrir(pieza, {
+      alCerrar: function (d) {
+        if (d && !d.sinCambios && d.idea && lista[idx] && Number(lista[idx].idea.pieza) === pieza) {
+          aplicarEdicionVisible(d.idea);
+          if (PIEZA_UNA && datosUna) datosUna.consejeros = lista;
+          if (cambiarSiNuevoDia) {
+            cambiarSiNuevoDia.consejeros.forEach(function (x) {
+              if (x.idea && Number(x.idea.pieza) === pieza) x.idea = Object.assign({}, x.idea, d.idea);
+            });
+          }
+        }
+        if ($('ideaPdf')) {
+          $('ideaPdf').title = lista[idx] && lista[idx].idea && lista[idx].idea.edicion ? 'PDF original de la idea' : '';
+        }
+        pintarBotonesEditar();
+        try { boton.focus(); } catch (e) {}
+      }
+    });
+  }
+  $('ideaEditar').addEventListener('click', editarActual);
+  $('ideaEditarDemo').addEventListener('click', editarActual);
+  var controlesAnteriores = controles;
+  controles = function () { controlesAnteriores(); pintarBotonesEditar(); };
+
+  if (PIEZA_UNA) { document.body.classList.add('una-idea'); }
   cargarInicial();
 })();

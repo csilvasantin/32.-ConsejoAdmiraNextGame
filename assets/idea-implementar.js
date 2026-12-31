@@ -82,6 +82,10 @@
       .then(function (d) {
         if (abierto !== a) return;
         a.datos = d;
+        var actual = buscar(d, idea.pieza);
+        if (actual && actual.idea && actual.idea.edicion) {
+          fondo.querySelector('#ii-pregunta').textContent = '¿Implementamos la idea #' + idea.pieza + ' «' + (actual.idea.titulo || '') + '» de ' + (idea.consejero || '') + '?';
+        }
         var c = buscar(d, idea.pieza);
         if (!(c && c.desarrollo && c.desarrollo.encargo) && d.desarrollos && d.desarrollos[String(idea.pieza)]) c = { desarrollo: d.desarrollos[String(idea.pieza)] };
         if (c && c.desarrollo && c.desarrollo.encargo) {
@@ -222,6 +226,9 @@
         if (e.origin !== location.origin || !e.data) return;
         if (e.data.tipo === 'idea-explicacion-cerrar') cerrarExplicacion();
         if (e.data.tipo === 'idea-explicacion-cambio' && Number(e.data.pieza) > 0) win.querySelector('[data-ie-tit]').textContent = 'Idea #' + Number(e.data.pieza) + ' · explicación del consejero';
+        if (e.data.tipo === 'idea-editada-cambio' && Number(e.data.pieza) > 0) {
+          win.querySelector('[data-ie-tit]').textContent = 'Idea #' + Number(e.data.pieza) + ' · explicación del consejero · editada';
+        }
       });
     }
     win.style.display = 'flex';

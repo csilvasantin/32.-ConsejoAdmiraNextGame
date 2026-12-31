@@ -441,7 +441,7 @@ export function entradasIdeas(ideas, filtro, ahora = Date.now()) {
     const pdf = typeof i.pdf === "string" && i.pdf.startsWith("/windows95/presentaciones/ideaia/") && /\.pdf$/i.test(i.pdf) && !i.pdf.includes("..") ? i.pdf : "/api/consejo/ideas-consejeros?pdf=" + pieza;
     out.push({
       ts, hora: HORA_IDEAS, tipo: "idea", clase: "silicio",
-      titulo: limpiarDiario("Mac 1984 · Idea #" + pieza + " · " + (i.consejero || "") + " · " + (i.titulo || "")),
+      titulo: limpiarDiario("Mac 1984 · Idea #" + pieza + " · " + (i.consejero || "") + " · " + (i.titulo || "") + (i.edicion ? " · editada" : "")),
       quien: limpiarDiario(i.consejero || ""), ref: "#" + pieza, url: "", detalle: limpiarDiario("Ideas del día " + fechaCortaIdea(dia) + (i.lema ? " · " + i.lema : "")),
       pieza, dia,
       enlaces: [

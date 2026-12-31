@@ -209,7 +209,7 @@
         h += '<div class="ic-quien">' + esc(c.persona) + '</div><p class="ic-resumen ic-vacio">Todavía no hay una idea #ideaIA de ' + esc(c.corto) + '. Aparecerá aquí tras su turno del entrenamiento nocturno.</p>';
       } else {
         var i = c.idea;
-        h += '<div><span class="ic-quien">' + esc(c.persona) + '</span> · ' + esc(i.titulo) + (i.lema ? ' <span class="ic-lema">— ' + esc(i.lema) + '</span>' : '') + ' <span class="ic-lema">· #ideaIA · Stock #' + esc(i.pieza) + ' · ' + esc(fecha(i.hora)) + '</span></div>';
+        h += '<div><span class="ic-quien">' + esc(c.persona) + '</span> · ' + esc(i.titulo) + (i.edicion ? ' <small>editada</small>' : '') + (i.lema ? ' <span class="ic-lema">— ' + esc(i.lema) + '</span>' : '') + ' <span class="ic-lema">· #ideaIA · Stock #' + esc(i.pieza) + ' · ' + esc(fecha(i.hora)) + '</span></div>';
         h += '<p class="ic-resumen" data-ic-resumen>' + esc(i.resumen) + '</p>';
         h += '<div class="ic-fila"><button type="button" class="ic-btn" data-ic-oir aria-pressed="' + estado.hablando + '">' + (estado.hablando ? '⏹ Parar' : '🔊 Escuchar el resumen') + '</button>';
         if (i.pdf) h += '<a href="' + esc(i.pdf) + '" target="_blank" rel="noopener" title="Inicio › Documentos › Presentaciones">📄 PDF del plan</a>';

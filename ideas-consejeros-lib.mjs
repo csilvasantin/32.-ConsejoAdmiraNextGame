@@ -157,8 +157,31 @@ export function diaPorHora(hora) {
 }
 
 /** Todas las ideas (semilla + KV), con su día de tanda resuelto. */
+export function combinarIdeas(docKv) {
+  const guardadas = (docKv && docKv.ideas) || [];
+  const editadas = new Map();
+  for (const i of guardadas) if (i && i.edicion) editadas.set(Number(i.pieza), i);
+  if (!editadas.size) return [...SEMILLA, ...guardadas];
+  const semillas = SEMILLA.map((s) => {
+    const e = editadas.get(Number(s.pieza));
+    if (!e) return s;
+    return { ...s, titulo: e.titulo, lema: e.lema, adaptacion: e.adaptacion, resumen: e.resumen, plan: e.plan,
+      primerEncargo: { ...(s.primerEncargo || {}), ...e.primerEncargo }, edicion: e.edicion };
+  });
+  return [...semillas, ...guardadas];
+}
+
 export function todasLasIdeas(docKv) {
-  return [...SEMILLA, ...((docKv && docKv.ideas) || [])].map((i) => ({ ...i, dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora) }));
+  return combinarIdeas(docKv).map((i) => ({ ...i, dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora) }));
+}
+
+function normalizarPlanRegistro(plan) {
+  const lista = Array.isArray(plan) ? plan : [];
+  return lista.slice(0, 30).map((p) => {
+    const o = typeof p === 'string' ? { accion: p } : (p && typeof p === 'object' ? p : {});
+    return { accion: limpio(o.accion || o.texto, 800), pata: limpio(o.pata, 150), responsable: limpio(o.responsable, 150),
+      desde: limpio(o.desde, 30), hasta: limpio(o.hasta, 30), hechoCuando: limpio(o.hechoCuando, 800) };
+  }).filter((p) => p.accion);
 }
 
 /** Valida una idea que registra la rutina nocturna. Devuelve { ok, idea } o { ok:false, error }. */
@@ -197,6 +220,7 @@ export function validarIdea(raw) {
     ...(typeof raw.fuente === 'string' && raw.fuente.trim() ? { fuente: limpio(raw.fuente, 80) } : {}),
     ...(raw.emailPrivado === true ? { emailPrivado: true } : {}), lema: limpio(raw.lema, 160), resumen, pdf: pdfRuta, original, adaptacion,
     ...(sustituye ? { sustituye } : {}),
+    ...(raw.plan != null ? { plan: normalizarPlanRegistro(raw.plan) } : {}),
     primerEncargo: { agente, equipo, entrega: plano(pe.entrega) === 'desktop' ? 'desktop' : 'cli', de: c.persona,
       pata: limpio(pe.pata, 80), desde: limpio(pe.desde, 30), hasta: limpio(pe.hasta, 30),
       texto: limpio(pe.texto, 3000), hechoCuando: limpio(pe.hechoCuando, 800) },
@@ -220,7 +244,7 @@ export function registrarIdea(doc, idea) {
 
 /** Última idea de cada consejero (semilla + KV), con enlaces. */
 export function ultimasPorConsejero(docKv) {
-  const todas = [...SEMILLA, ...((docKv && docKv.ideas) || [])];
+  const todas = combinarIdeas(docKv);
   const porId = new Map();
   for (const i of todas) {
     const c = consejeroPorNombre(i.consejero);
@@ -234,6 +258,7 @@ export function ultimasPorConsejero(docKv) {
       id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa,
       idea: i ? {
         pieza: Number(i.pieza), dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora), titulo: i.titulo, lema: i.lema || '', resumen: i.resumen, hora: i.hora,
+        ...(i.edicion ? { edicion: i.edicion, plan: i.plan || [] } : {}),
         audio: textoAudio(c, i),
         pdf: i.pdf || '', pdfCarpeta: 'Inicio › Documentos › Presentaciones',
         stock: i.stockId ? STOCK_BASE + i.stockId : '',
@@ -283,11 +308,27 @@ export function textoDesarrollar(c, idea, origen) {
     origen ? 'Origen: ' + origen + ' (aviso «¿Implementamos la idea?»), confirmado por Carlos.' : 'Origen: botón «Desarrollar la idea» de la pestaña Ideas de admira.live, pulsado por Carlos.',
     'Para: ' + (NOMBRE_AGENTE[pe.agente] || pe.agente) + ', por ' + (pe.entrega === 'desktop' ? 'la app de escritorio' : 'CLI') + ', en ' + equipo + ' (nunca AdmiraNeXT03) · De: ' + (pe.de || c.persona) + ' · Pata: ' + (pe.pata || '—') + ' · Fechas: ' + (pe.desde || '—') + ' → ' + (pe.hasta || '—'),
     '',
+    ...(idea.edicion ? [
+      'VERSIÓN EDITADA (' + idea.edicion.revision + '): este encargo sigue la versión editada; el PDF conserva la versión original.',
+      'Adaptación: ' + adaptacionDe(idea),
+      'Resumen: ' + (idea.resumen || ''),
+      ...(idea.lema ? ['Lema: ' + idea.lema] : []),
+      '',
+    ] : []),
     pe.texto || '',
     '',
+    ...(idea.edicion && Array.isArray(idea.plan) ? [
+      'Plan de la versión editada:',
+      ...(idea.plan.length ? idea.plan.map((p, n) => (n + 1) + '. ' + p.accion
+        + (p.pata ? ' · Pata: ' + p.pata : '')
+        + (p.responsable ? ' · Responsable: ' + p.responsable : '')
+        + (p.desde || p.hasta ? ' · Fechas: ' + (p.desde || '—') + ' → ' + (p.hasta || '—') : '')
+        + (p.hechoCuando ? ' · Hecho cuando: ' + p.hechoCuando : '')) : ['Sin pasos adicionales.']),
+      '',
+    ] : []),
     'Hecho cuando: ' + (pe.hechoCuando || '—'),
     'OBLIGATORIO (Carlos, 30-dic-2026): entregar LAS DOS cosas: (1) la funcionalidad funcionando y (2) una demo en Win95 › Inicio › Documentos › Demos de admira.live para que Carlos vea cómo queda. Sin la demo en Demos la idea no está terminada.',
-    'PDF del plan: https://www.admira.live' + (idea.pdf || '') + ' (Inicio › Documentos › Presentaciones, solo con sesión).',
+    (idea.edicion ? 'PDF original (versión anterior a la edición): ' : 'PDF del plan: ') + 'https://www.admira.live' + (idea.pdf || '') + ' (Inicio › Documentos › Presentaciones, solo con sesión).',
     idea.stockId ? 'Stock: ' + STOCK_BASE + idea.stockId : '',
     'Abre PR, deja punto de rollback y no publiques sin la aprobación de Carlos. Toda demo, tras login.',
   ].filter((l, k, a) => l !== '' || a[k - 1] !== '').join('\n');
@@ -334,6 +375,7 @@ export function ideasDelDiaCalendario(ideas, desarrollo, fecha, ahora = Date.now
     return {
       pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '',
       titulo: i.titulo || '',
+      ...(i.edicion ? { edicion: i.edicion } : {}),
       desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
       demo,
       estado: demo ? 'demo' : (dev && dev.encargo ? 'en desarrollo' : 'sin desarrollar'),
@@ -351,7 +393,7 @@ export function ideasDelDiaCalendario(ideas, desarrollo, fecha, ahora = Date.now
       const sust = todas.filter((x) => Number(x.sustituye) === pieza && !descartes[String(x.pieza)]).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
       if (sust) { vistas.add(Number(sust.pieza)); out.push({ ...fila(sust), orden: pieza }); continue; }
       const c = consejeroPorNombre(i.consejero) || {};
-      out.push({ pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '', titulo: i.titulo || '', desarrollo: null, demo: '', estado: 'descartada', orden: pieza });
+      out.push({ pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '', titulo: i.titulo || '', ...(i.edicion ? { edicion: i.edicion } : {}), desarrollo: null, demo: '', estado: 'descartada', orden: pieza });
       continue;
     }
     out.push({ ...fila(i), orden: pieza });
@@ -375,7 +417,7 @@ export function sinDescartadas(ideas, desarrollo) {
 
 /** Una idea concreta (semilla + KV) con la misma forma que ultimasPorConsejero. */
 export function ideaPorPieza(docKv, pieza) {
-  const todas = [...SEMILLA, ...((docKv && docKv.ideas) || [])].filter((i) => Number(i.pieza) === Number(pieza));
+  const todas = combinarIdeas(docKv).filter((i) => Number(i.pieza) === Number(pieza));
   if (!todas.length) return null;
   const i = todas.sort((a, b) => marca(a.hora) - marca(b.hora))[todas.length - 1];
   const c = consejeroPorNombre(i.consejero);
@@ -384,6 +426,7 @@ export function ideaPorPieza(docKv, pieza) {
     id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa,
     idea: {
       pieza: Number(i.pieza), dia: /^\d{4}-\d{2}-\d{2}$/.test(String(i.dia || '')) ? i.dia : diaPorHora(i.hora), titulo: i.titulo, lema: i.lema || '', resumen: i.resumen, hora: i.hora,
+      ...(i.edicion ? { edicion: i.edicion, plan: i.plan || [] } : {}),
       audio: textoAudio(c, i), pdf: i.pdf || '', stock: i.stockId ? STOCK_BASE + i.stockId : '', video: videoStock(i.stockId),
       original: originalDe(i), adaptacion: adaptacionDe(i), sustituye: Number(i.sustituye) || 0,
     },

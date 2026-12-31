@@ -233,6 +233,7 @@ export function resultadoSS(estado, pc, b, t) {
     p.estado = 'fallo'; p.activo = false; p.detalle = limpio(b.detalle, 160) || 'no se pudo abrir el screensaver';
   } else if (tipo === 'cerrado') {
     p.estado = 'cerrado'; p.activo = false; p.cerrado = t;
+    if (b.motivo === 'esc') { p.cierreMotivo = 'esc'; p.detalle = 'cerrado con ESC'; }
   } else return { ok: false, estado: e };
   e.pcs[pc] = p;
   return { ok: true, estado: e, pc: p };

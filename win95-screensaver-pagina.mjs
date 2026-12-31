@@ -86,6 +86,7 @@ export function paginaScreensaver(d) {
   document.getElementById('equipo').textContent = D.pc ? 'AdmiraNeXT' + D.pc : '';
   function distribuir(){
     var doble = (D.pc === '02' || D.pc === '04') && innerWidth / innerHeight > 2;
+    // Cada monitor abre su propia ventana y muestra la escena completa del consejero.
     document.documentElement.classList.toggle('dual', doble);
   }
   distribuir(); addEventListener('resize', distribuir);

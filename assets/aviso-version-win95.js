@@ -11,7 +11,7 @@
 
   var CSS =
     "#trayAvisoVersion{display:none;position:absolute;right:8px;bottom:32px;z-index:5200;" +
-      "max-width:280px;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
+      "max-width:300px;box-sizing:border-box;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
       "font:11px/14px Tahoma,Arial,sans-serif;" +
       "box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}" +
     "#trayAvisoVersion.on{display:block}" +
@@ -119,7 +119,11 @@
     el.appendChild(x);
     el.appendChild(tit);
     el.appendChild(sub);
+    var detalles = window.__admiraAvisoCambios ? window.__admiraAvisoCambios.anadir(el, d, {
+      desde: (ctx && (ctx.base || ctx.pagina)) || "", hasta: sello
+    }) : null;
     el.appendChild(btn);
+    if (detalles) el.appendChild(detalles.enlace);
     el.appendChild(stem);
   };
 })();

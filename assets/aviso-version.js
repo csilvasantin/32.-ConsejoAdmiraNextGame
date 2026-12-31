@@ -42,6 +42,7 @@
       window.__admiraAvisoVersionPintar(d, {
         sello: sello,
         pagina: SELLO_PAGINA,
+        base: SELLO_PAGINA || SELLO_AL_CARGAR || "",
         hace: hace(d.deployedAt),
         recargar: function () { window.location.reload(); }
       });
@@ -65,6 +66,17 @@
     s.textContent = [quien ? "publicada por " + quien : "", hace(d.deployedAt),
       "esta pestaña: " + (SELLO_PAGINA || "?")].filter(Boolean).join(" · ");
     box.appendChild(b); box.appendChild(s);
+    if (window.__admiraAvisoCambios) {
+      var detalles = window.__admiraAvisoCambios.anadir(box, d, {
+        desde: SELLO_PAGINA || SELLO_AL_CARGAR || "", hasta: sello
+      });
+      if (detalles) {
+        var acciones = document.createElement("div");
+        acciones.className = "admira-avc-aviso";
+        acciones.appendChild(detalles.enlace);
+        box.appendChild(acciones);
+      }
+    }
     box.addEventListener("click", function () { window.location.reload(); });
     document.body.appendChild(box);
   }

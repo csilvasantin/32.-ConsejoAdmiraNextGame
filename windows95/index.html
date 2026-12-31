@@ -14414,6 +14414,10 @@ function avisoSelloNuevo(){
       if(tb&&tb.nextSibling) mail.insertBefore(bar,tb.nextSibling); else mail.insertBefore(bar,mail.firstChild);
     }
     bar.textContent="Hay una versión nueva ("+v.version+"). Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
+    if(window.__admiraAvisoCambios){
+      var detalles=window.__admiraAvisoCambios.anadir(bar,v,{desde:mio.replace(/^AdmiraNeXT\s*/,"").trim(),hasta:v.version});
+      if(detalles) bar.appendChild(detalles.enlace);
+    }
     bar.style.display="block";
   }).catch(function(){});
 }
@@ -22734,7 +22738,10 @@ function buildStart(){
 }
 
 var ADMIRA_DIRECTOR_URL='https://www.ainimation.studio/studio.html?lang=es';
+var ayudaAvisoCambios=null, ayudaAvisoPendiente=null;
 function openHelp(){
+  ayudaAvisoCambios=ayudaAvisoPendiente;
+  ayudaAvisoPendiente=null;
   var w=qs('#helpw'); if(!w) return;
   w.style.display='block';
   if(TASKS.helpw&&TASKS.helpw.min) toggleTask('helpw');
@@ -22742,6 +22749,23 @@ function openHelp(){
   focusWin(w);
   if(typeof cargarAyudaWin95==='function') cargarAyudaWin95();
 }
+window.__win95AbrirCambiosAviso=function(info){
+  if(typeof wireHelp==='function') wireHelp();
+  ayudaAvisoPendiente=info;
+  openHelp();
+  ayudaAvisoPendiente=null;
+  var w=qs('#helpw'), aviso=document.getElementById('trayAvisoVersion');
+  if(!w||!aviso||aviso.hidden) return;
+  var a=aviso.getBoundingClientRect(), b=w.getBoundingClientRect();
+  var padre=w.offsetParent;
+  if(!padre) return;
+  var p=padre.getBoundingClientRect(), escala=p.width/(padre.offsetWidth||p.width||1)||1;
+  // Mueve el registro solo si cabe entero al lado del aviso; no cambia su tamaño.
+  if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top){
+    var espacio=(a.left-p.left)/escala-12;
+    if(espacio>=w.offsetWidth) w.style.left='4px';
+  }
+};
 function closeHelp(){ var w=qs('#helpw'); if(w) w.style.display='none'; removeTask('helpw'); }
 function openHelpOnline(){
   var url=(location.origin||'https://www.admira.live')+'/help/';
@@ -22846,19 +22870,22 @@ function pintarReleaseHtml(r, actual){
   if(!r) return '';
   var L=window.Win95Ayuda, quien=r.signature|| (L&&L.quienDe?L.quienDe(r):'') || 'Consejo';
   var fecha=r.fechaMadrid|| (L&&L.fechaMadridDe?L.fechaMadridDe(r):'');
-  var h='<div class="help-rel'+(actual?' actual':'')+'">';
+  var h='<div class="help-rel'+(actual?' actual':'')+'" data-version="'+esc(r.version)+'">';
   h+='<div class="tit">'+(actual?'Versión en vivo: ':'')+esc(r.version)+(r.tag?' <span class="tag">'+esc(r.tag)+'</span>':'')+'</div>';
   h+='<div class="meta">'+(fecha?esc(fecha)+' (Madrid)':'')+(fecha&&quien?' · ':'')+esc(quien)+(r.git?' · '+esc(r.git):'')+'</div>';
   h+='<div class="linea">'+esc(registroLineaDe(r))+'</div></div>';
   return h;
 }
+var ayudaCargaSecuencia=0;
 function cargarAyudaWin95(){
+  var secuencia=++ayudaCargaSecuencia;
   var sello=qs('#helpSello'), meta=qs('#helpMeta'), nov=qs('#helpNov'), hist=qs('#helpHist');
   if(sello) sello.textContent='Cargando versión…';
   if(meta) meta.textContent='';
   if(nov) nov.innerHTML='';
   if(hist) hist.textContent='Leyendo el historial de publicaciones…';
   function pintar(r){
+    if(secuencia!==ayudaCargaSecuencia) return;
     var L=window.Win95Ayuda;
     var v=r&&r.vista||{}, actual=v.actual, list=v.historial||[];
     if(actual){
@@ -22870,6 +22897,7 @@ function cargarAyudaWin95(){
       if(!list.length){ hist.textContent='No hay publicaciones anteriores en el historial.'; }
       else hist.innerHTML=list.map(function(x){ return pintarReleaseHtml(x,false); }).join('');
     }
+    if(window.__admiraAvisoCambios) window.__admiraAvisoCambios.marcarWin95(r,ayudaAvisoCambios);
     if(typeof cargarSinPublicar==='function') cargarSinPublicar(false);
   }
   function conLib(L){
@@ -24465,8 +24493,9 @@ window.__win95WM={
   import * as Win95Marquee from '/win95-marquee-lib.mjs';
   window.Win95Marquee = Win95Marquee;
 </script>
-<script src="/assets/aviso-version-win95.js?v=20261130-aviso"></script>
-<script defer src="/assets/aviso-version.js?v=20261130-win95"></script>
+<script src="/assets/aviso-version-cambios.js?v=20261231-ver-cambios"></script>
+<script src="/assets/aviso-version-win95.js?v=20261231-ver-cambios"></script>
+<script defer src="/assets/aviso-version.js?v=20261231-ver-cambios"></script>
 
   <div id="prConsFs" class="pr-fs" role="dialog" aria-modal="true" aria-label="Consejero a pantalla completa" tabindex="-1" hidden>
     <div class="pr-fs-top">

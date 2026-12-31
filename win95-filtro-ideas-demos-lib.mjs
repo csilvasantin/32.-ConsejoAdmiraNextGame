@@ -3,7 +3,61 @@ import { instanteCreacion } from './win95-creacion-tiempo.mjs';
 import { origenIdea, normalizarOrigen } from './ideas-origen-lib.mjs';
 import { EXTRA } from './ideas-consejeros-extra.mjs';
 export { instanteCreacion, partesMadrid, textoCreacion } from './win95-creacion-tiempo.mjs';
-import { todasLasIdeas, ideasDelDiaCalendario, demoDeIdea, DEMO_DE_IDEA, consejeroPorNombre, ideaPorPieza } from './ideas-consejeros-lib.mjs';
+import { todasLasIdeas, ideasDelDiaCalendario, demoDeIdea, DEMO_DE_IDEA, consejeroPorNombre, ideaPorPieza, originalDe, videoStock } from './ideas-consejeros-lib.mjs';
+
+/** Miniatura de la idea original (Carlos, 31-dic-2026 12:23). El navegador la carga solo al verla. */
+function urlMiniatura(v) {
+  if (typeof v !== 'string') return '';
+  const s = v.trim();
+  if (/^\/(?!\/)[^\\\s]*$/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' && !u.username && !u.password ? u.href : '';
+  } catch (_) { return ''; }
+}
+function idYoutube(v) {
+  try {
+    const u = new URL(String(v || ''));
+    if (!['https:', 'http:'].includes(u.protocol)) return '';
+    const h = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+    let id = '';
+    if (h === 'youtu.be') id = u.pathname.split('/')[1] || '';
+    else if (['youtube.com', 'youtube-nocookie.com'].includes(h)) {
+      const m = /^\/(?:shorts|live|embed)\/([^/]+)/.exec(u.pathname);
+      id = m ? m[1] : u.pathname === '/watch' ? (u.searchParams.get('v') || '') : '';
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+  } catch (_) { return ''; }
+}
+export function miniaturaOriginal(i, candidatos = []) {
+  if (!i || typeof i !== 'object') return null;
+  const fuentes = [i, ...candidatos.filter((x) => x && x !== i && Number(x.pieza) === Number(i.pieza))];
+  const imagenes = [];
+  const add = (v) => { const u = urlMiniatura(v); if (u && !imagenes.includes(u)) imagenes.push(u); };
+  let video = '', stockId = '';
+  for (const x of fuentes) {
+    const o = x.original && typeof x.original === 'object' ? x.original : {};
+    for (const d of [o, x]) for (const k of ['thumbnail', 'poster', 'fotograma', 'thumb', 'miniatura']) add(d[k]);
+    const original = originalDe(x);
+    const yt = [o.url, x.fuenteUrl, original.url].map(idYoutube).find(Boolean)
+      || [o.shortId, o.youtubeId, x.shortId, x.youtubeId, x.videoId].find((v) => /^[A-Za-z0-9_-]{11}$/.test(String(v || '')));
+    if (yt) add('https://i.ytimg.com/vi/' + yt + '/mqdefault.jpg');
+    const u = urlMiniatura(original.url);
+    if (u) {
+      let ruta = '';
+      try { ruta = new URL(u, 'https://www.admira.live').pathname; } catch (_) {}
+      if (/\.(png|jpe?g|webp|gif)$/i.test(ruta)) add(u);
+      if (!video && /\.(mp4|mov|webm)$/i.test(ruta)) video = u;
+    }
+    if (!stockId && /^[A-Za-z0-9_-]{4,60}$/.test(String(x.stockId || ''))) stockId = String(x.stockId);
+    if (!video) video = urlMiniatura(x.video);
+  }
+  if (stockId) video = videoStock(stockId);
+  if (!imagenes.length && !video && !stockId) return null;
+  return { imagenes: imagenes.slice(0, 4), ...(stockId ? { stockId } : {}), ...(video ? { video } : {}) };
+}
+
+
 
 export function creacionIdea(i, docIdeas = null, desarrollo = null) {
   if (!i) return { creada: '', fuenteHora: '' };
@@ -39,7 +93,8 @@ export function ideasParaDiario(docIdeas, desarrollo, dia, ahora = Date.now()) {
     const original = candidatos.find((i) => String(i.dia) === dia && !Number(i.sustituye)) || candidatos[0] || {};
     // Las ideas sustitutas conservan su propia hora de creación.
     const elegida = fila.sustituye ? (candidatos.find((i) => Number(i.sustituye) === Number(fila.sustituye)) || original) : original;
-    return { ...fila, dia, ...creacionIdea(elegida, docIdeas, desarrollo), origen: origenIdea(elegida, EXTRA[Number(elegida.pieza)]) };
+    const mini = miniaturaOriginal(elegida, candidatos);
+    return { ...fila, dia, ...creacionIdea(elegida, docIdeas, desarrollo), origen: origenIdea(elegida, EXTRA[Number(elegida.pieza)]), ...(mini ? { miniaturaOriginal: mini } : {}) };
   }).sort((a, b) => {
     const x = instanteCreacion(a.creada), y = instanteCreacion(b.creada);
     if (x == null || y == null) return x == null && y == null ? a.pieza - b.pieza : x == null ? 1 : -1;

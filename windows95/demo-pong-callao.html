@@ -17,6 +17,7 @@
   canvas{width:100%;background:#030806;image-rendering:pixelated}
   .expert{display:none;margin-top:8px;font-size:12px}
   body.experto .expert{display:block}
+  #setup3{white-space:pre-wrap;font:12px "Courier New",monospace;margin-top:6px}
   .langs button[aria-pressed=true]{font-weight:bold;outline:2px solid #000080}
   #log{white-space:pre-wrap;font:12px "Courier New",monospace;min-height:3em}
 </style>
@@ -28,12 +29,14 @@
     <p id="sub"></p>
     <div>
       <button class="go" id="start" type="button">Pong Callao ▶</button>
+      <button id="setup" type="button">⚙ Setup 3 pantallas</button>
       <button id="stop" type="button">Pong ■</button>
     </div>
     <div class="score"><span id="sN">0</span> : <span id="sS">0</span></div>
     <canvas id="campo" width="1080" height="540"></canvas>
     <p id="fase"></p>
     <div id="log"></div>
+    <div id="setup3"></div>
   </section>
   <aside class="box">
     <h2 id="pantallas"></h2>
@@ -55,8 +58,8 @@
 (function(){
   const P = window.AdmiraPongFondos;
   const T = {
-    es:{titulo:'Pong Callao', sub:'Demo: arranca y para la partida en 01V Palacio, 05V Fnac y Philips 07. En cada punto, quien lo gana mantiene la cartela y quien lo pierde enseña un anuncio de su playlist.', start:'Pong Callao ▶', stop:'Pong ■ Parar', pantallas:'Pantallas', qr:'Modo interactivo QR', qrTxt:'Cada vertical muestra un QR en la base. Al escanearlo, el móvil mueve esa pala durante 1 minuto; el minuto se pausa durante los anuncios.', on:'EN JUEGO', off:'PARADO · playlist', ad:'ANUNCIO', movil:'móvil', ia:'IA', sent:'Orden enviada', fail:'No se pudo enviar', marcador:'Marcador compartido', experto:'Experto: órdenes sincro-fondos / fondos-off por Cloudflare hacia admiranext01-b, admiranext05-b y p7-mupi.'},
-    en:{titulo:'Pong Callao', sub:'Demo: starts and stops the match on 01V Palacio, 05V Fnac and Philips 07. On every point, the winner keeps the card and the loser shows one ad from its playlist.', start:'Pong Callao ▶', stop:'Pong ■ Stop', pantallas:'Screens', qr:'QR interactive mode', qrTxt:'Each vertical shows a QR at the bottom. Scanning it lets the phone move that paddle for 1 minute; the minute pauses during ads.', on:'PLAYING', off:'STOPPED · playlist', ad:'AD', movil:'phone', ia:'AI', sent:'Command sent', fail:'Could not send', marcador:'Shared scoreboard', experto:'Expert: sincro-fondos / fondos-off commands via Cloudflare to admiranext01-b, admiranext05-b and p7-mupi.'}
+    es:{titulo:'Pong Callao', sub:'Demo: arranca y para la partida en 01V Palacio, 05V Fnac y Philips 07. En cada punto, quien lo gana mantiene la cartela y quien lo pierde enseña un anuncio de su playlist.', start:'Pong Callao ▶', stop:'Pong ■ Parar', pantallas:'Pantallas', qr:'Modo interactivo QR', qrTxt:'Cada vertical muestra un QR en la base. Al escanearlo, el móvil mueve esa pala durante 1 minuto; el minuto se pausa durante los anuncios.', on:'EN JUEGO', off:'PARADO · playlist', ad:'ANUNCIO', movil:'móvil', ia:'IA', sent:'Orden enviada', fail:'No se pudo enviar', marcador:'Marcador compartido', setup:'⚙ Setup 3 pantallas', setupRun:'Montando las 3 pantallas', setupOk:'SETUP OK', setupParcial:'SETUP INCOMPLETO', setupNo:'NO ARRANCÓ', noGame:'Juego no disponible:', experto:'Experto: órdenes sincro-fondos / fondos-off por Cloudflare hacia admiranext01-b, admiranext05-b y p7-mupi.'},
+    en:{titulo:'Pong Callao', sub:'Demo: starts and stops the match on 01V Palacio, 05V Fnac and Philips 07. On every point, the winner keeps the card and the loser shows one ad from its playlist.', start:'Pong Callao ▶', stop:'Pong ■ Stop', pantallas:'Screens', qr:'QR interactive mode', qrTxt:'Each vertical shows a QR at the bottom. Scanning it lets the phone move that paddle for 1 minute; the minute pauses during ads.', on:'PLAYING', off:'STOPPED · playlist', ad:'AD', movil:'phone', ia:'AI', sent:'Command sent', fail:'Could not send', marcador:'Shared scoreboard', setup:'⚙ Setup 3 screens', setupRun:'Setting up the 3 screens', setupOk:'SETUP OK', setupParcial:'SETUP INCOMPLETE', setupNo:'DID NOT START', noGame:'Game not available:', experto:'Expert: sincro-fondos / fondos-off commands via Cloudflare to admiranext01-b, admiranext05-b and p7-mupi.'}
   };
   let lang='es';
   try{ const q=new URLSearchParams(location.search).get('lang'); const g=localStorage.getItem('admira-idioma'); lang=(q==='en'||q==='es')?q:(g==='en'?'en':'es'); }catch(_){}
@@ -64,21 +67,67 @@
   function aplicar(){
     const t=T[lang]; document.documentElement.lang=lang;
     $('titulo').textContent=t.titulo; $('sub').textContent=t.sub; $('start').textContent=t.start; $('stop').textContent=t.stop;
-    $('pantallas').textContent=t.pantallas; $('qrTit').textContent=t.qr; $('qrTxt').textContent=t.qrTxt; $('marcador').textContent=t.marcador; $('expert').textContent=t.experto;
+    $('pantallas').textContent=t.pantallas; $('qrTit').textContent=t.qr; $('qrTxt').textContent=t.qrTxt; $('marcador').textContent=t.marcador; $('expert').textContent=t.experto; $('setup').textContent=t.setup;
     $('es').setAttribute('aria-pressed', lang==='es'); $('en').setAttribute('aria-pressed', lang==='en');
   }
   $('es').onclick=()=>{lang='es';aplicar();}; $('en').onclick=()=>{lang='en';aplicar();};
-  $('exp').onclick=()=>document.body.classList.toggle('experto');
+    $('exp').onclick=()=>document.body.classList.toggle('experto');
   aplicar();
 
-  const START=[['admiranext01-b','fondonorte'],['admiranext05-b','fondosur'],['p7-mupi','fondos-completo']];
-  const STOP=[['admiranext01-b','fondos-off'],['admiranext05-b','fondos-off'],['p7-mupi','fondos-off'],['terminator-philips','fondos-off']];
+  // 31-dic-2026 (Carlos 11:12): enlace Win95 que hace solo el setup de las 3 pantallas de la demo interactiva de Callao.
+  // El juego es enchufable: cada juego declara las órdenes de arranque y parada de cada pantalla.
+  const GAMES={
+    pong:{
+      nombre:{es:'Pong',en:'Pong'},
+      start:[['admiranext01-b','fondonorte'],['admiranext05-b','fondosur'],['p7-mupi','fondos-completo']],
+      stop:[['admiranext01-b','fondos-off'],['admiranext05-b','fondos-off'],['p7-mupi','fondos-off'],['terminator-philips','fondos-off']]
+    }
+  };
+  const qs=new URLSearchParams(location.search);
+  const gameId=(qs.get('game')||'pong').toLowerCase();
+  const GAME=GAMES[gameId]||null;
+  const PANTALLAS=[['admiranext01-b','st01'],['admiranext05-b','st05'],['p7-mupi','st07']];
   async function enviar(list){
     const rs=await Promise.all(list.map(([id,cmd])=>fetch('https://api.admira.store/locations/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,cmd})}).then(r=>r.ok).catch(()=>false)));
     $('log').textContent=(rs.every(Boolean)?T[lang].sent:T[lang].fail)+' · '+new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid'});
+    return rs.every(Boolean);
   }
-  $('start').onclick=()=>enviar(START);
-  $('stop').onclick=()=>enviar(STOP);
+  const espera=(ms)=>new Promise(r=>setTimeout(r,ms));
+  let setupEnCurso=false;
+  function linea(txt){ $('setup3').textContent=txt; }
+  async function setup3(motivo){
+    if(setupEnCurso) return;
+    const t=T[lang];
+    if(!GAME){ linea(t.noGame+' '+gameId); return; }
+    setupEnCurso=true;
+    try{
+      linea(t.setupRun+' ('+(GAME.nombre[lang])+') · '+new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid'}));
+      // Si alguna pantalla se quedó en otro estado, se para primero y se vuelve a montar limpio.
+      const antes=await Promise.all(PANTALLAS.map(([id])=>cola(id).catch(()=>null)));
+      if(antes.some(v=>v===true) && motivo!=='inicio'){ await enviar(GAME.stop); await espera(4000); }
+      let ok=await enviar(GAME.start);
+      let estado=[];
+      for(let intento=0; intento<6; intento++){
+        await espera(3000);
+        estado=await Promise.all(PANTALLAS.map(([id])=>cola(id).catch(()=>null)));
+        if(estado.every(v=>v===true)) break;
+        if(intento===2){ // reintento de las que no arrancaron
+          const faltan=GAME.start.filter(([id])=>{ const k=PANTALLAS.findIndex(p=>p[0]===id); return estado[k]!==true; });
+          if(faltan.length) await enviar(faltan);
+        }
+      }
+      const nombres=['01V Palacio','05V Fnac','Philips 07'];
+      const partes=estado.map((v,i)=>nombres[i]+': '+(v===true?t.on:t.setupNo));
+      const todo=estado.every(v=>v===true);
+      linea((todo?t.setupOk:t.setupParcial)+' · '+partes.join(' · ')+' · '+new Date().toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid'}));
+      window.__callaoSetup={ok:todo&&ok, estado, game:gameId, at:Date.now()};
+    } finally { setupEnCurso=false; }
+  }
+  $('start').onclick=()=>GAME&&enviar(GAME.start);
+  $('stop').onclick=()=>GAME&&enviar(GAME.stop);
+  $('setup').onclick=()=>setup3('boton');
+  // Al abrir el enlace se hace el setup solo, salvo ?setup=0 (solo mirar).
+  if(qs.get('setup')!=='0') setTimeout(()=>setup3('inicio'), 600);
 
   const clock = window.AdmiraPrecisionSync ? AdmiraPrecisionSync.createClock({}) : null;
   async function sync(){ if(!clock) return; try{ await clock.synchronize(fetch.bind(window),'https://admira.tv/api/clock'); }catch(_){} }

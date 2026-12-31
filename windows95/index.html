@@ -13901,13 +13901,13 @@ function verAgEnergiaPintar(d){
       if(!energiaEsSoloEstado(id) && energiaLibFb() && energiaLibFb().estadoVisible) visEq=energiaLibFb().estadoVisible(id, d, energiaOrdenSeguida(d), Date.now());
       var txtEnergia=visEq?('Eq. '+visEq.equipo+' · Mon. '+visEq.monitor):energiaEstadoEs(p.energia);
       var sel=energiaEsSoloEstado(id)?'':('<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>');
-      var modo=pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modo||'—');
+      var modo=pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modoNombre||p.modo||'—');
       var prev=ENERGIA.prev===id?' prev':'';
       return '<div class="lvr'+prev+'" data-i="'+i+'" data-pc="'+esc(id)+'" role="row">'
         +'<div style="width:22px">'+sel+'</div>'
         +'<div style="width:96px" title="'+esc(energiaTitulo(id))+'" >'+esc(p.etiqueta)+'</div>'
         +'<div style="width:300px" title="'+esc(txtEnergia)+'">'+bola+esc(txtEnergia)+'</div>'
-        +'<div style="width:52px">'+modo+'</div>'
+        +'<div style="width:52px" title="'+esc(p.modoNombre||p.modo||'')+'">'+modo+'</div>'
         +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+energiaSelectorScreensaver(p)+'</div></div>';
     }).join('');
   }
@@ -14040,7 +14040,7 @@ function energiaPrevPintar(){
   }
   if(info){
     var g=energiaEsLab(id)?'pilar del Lab AdmiraNeXT (nunca se apaga)':(energiaEsMbp(id)?'portátil (si hay encargo remoto, la pantalla se reparte: Grok Bot a la izquierda; app de escritorio arriba a la derecha y CLI abajo)':(pc?(pc.grupo==='doble'?'dos monitores (navegador a la derecha; izquierdo partido en dos)':'ultrawide (tres columnas)'):''));
-    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':(pc.modo==='desarrollo'?'desarrollo':(pc.modo==='screensaver'?'screensaver':'trabajo'))))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
+    var modo=pc&&pc.modo?('Último modo aplicado: <b>'+(pc.modo==='kiosko'?'kiosko':(pc.modo==='hackeo'?'hackeo':(pc.modo==='desarrollo'?'desarrollo':(pc.modo==='screensaver'?esc(pc.modoNombre||'screensaver'):'trabajo'))))+'</b> a las '+esc(pc.modoHora)+' (hora de Madrid)'):(solo?'Sin acciones de modo desde aquí':'Sin modo aplicado desde aquí');
     info.innerHTML='<div class="grp">'+esc(g)+'</div><div>'+modo+'</div><div>'+(cap?('Captura: '+esc(cap.hora)+' (hora de Madrid)'):(solo?'Captura: no disponible aquí':'Captura: ninguna'))+(pend&&!solo?' · <b>actualizando…</b>':'')+'</div>';
   }
   if(act) act.disabled=!!pend||solo;
@@ -24442,7 +24442,7 @@ window.__win95WM={
   /* Xpacio (13-12-2026): modelo del entorno (por defecto, este navegador) y gancho para los setups de ainimation.studio. */
   import * as Win95Xpacio from '/win95-xpacio-lib.mjs?v=20261228-renombrar1';
   import * as Win95XpaceOSMenu from '/win95-xpaceos-menu-lib.mjs?v=20261226-menu2';
-  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261230-pin-botones';
+  import * as Win95XpaceOSUI from '/win95-xpaceos-ui.mjs?v=20261231-ss1';
   import * as Win95EnergiaFeedback from '/win95-energia-feedback-lib.mjs?v=20261228-feedback1';
   window.Win95EnergiaFeedback = Win95EnergiaFeedback;
   try { Win95EnergiaFeedback.limpiarOptimista(localStorage); } catch (e) {}

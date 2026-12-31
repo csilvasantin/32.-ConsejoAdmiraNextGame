@@ -69,6 +69,16 @@ export function paginaScreensaver(d) {
   #monkey{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000}
   body.monkey #monkey{display:flex}
   #monkey canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  /* Transicion coordinada con el agente de Windows; los previos de XpaceOS se muestran directamente */
+  html.ss-control #ss-transicion{position:fixed;inset:0;background:#000;z-index:2147483647;pointer-events:none;opacity:1;transition:opacity .7s ease}
+  html.ss-control.ss-visible #ss-transicion{opacity:0}
+  html.ss-control.ss-saliendo #ss-transicion{opacity:1}
+  /* Dos monitores: repetir la escena completa en cada mitad, sin cruzar el marco central */
+  #monkey-copia{display:none}
+  html.dual body.monkey #monkey{right:50%}
+  html.dual body.monkey #monkey-copia{display:flex;position:fixed;top:0;bottom:0;left:50%;right:0;align-items:center;justify-content:center;background:#000}
+  #monkey-copia canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  html.dual .rebote{max-width:40vw}
 </style>
 </head>
 <body>
@@ -222,7 +232,8 @@ export function paginaScreensaver(d) {
   }
   function ajustar(){
     var cv = document.getElementById('monkeycv');
-    var esc = Math.max(1, Math.floor(Math.min(innerWidth/640, innerHeight/400)));
+    var ancho = document.documentElement.classList.contains('dual') ? innerWidth/2 : innerWidth;
+    var esc = Math.max(1, Math.floor(Math.min(ancho/640, innerHeight/400)));
     cv.style.width = (640*esc) + 'px';
     cv.style.height = (400*esc) + 'px';
   }
@@ -335,6 +346,7 @@ export function paginaScreensaver(d) {
       ctx.drawImage(componer.bajo, 0, 0, 320, 200, 0, 0, 640, 400);
       dibujarNombre();
       dibujarBanda();
+      window.__ssEscenaLista=true;
     }
 
     Promise.all([
@@ -446,6 +458,56 @@ export function paginaScreensaver(d) {
   else volando();
 })();
 </script>
+<div id="ss-transicion" aria-hidden="true"></div>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search), puerto=q.get('transicion'), token=q.get('tt');
+ var html=document.documentElement;
+ function duplicar(){
+   var cv=document.getElementById('monkeycv'); if(!cv)return;
+   var copia=document.getElementById('monkey-copia');
+   if(html.classList.contains('dual') && document.body.classList.contains('monkey')){
+     if(!copia){copia=document.createElement('div');copia.id='monkey-copia';copia.setAttribute('aria-hidden','true');var c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;copia.appendChild(c);document.body.appendChild(copia);}
+     var c2=copia.firstChild;
+     c2.getContext('2d').drawImage(cv,0,0);
+     c2.style.width=cv.style.width;c2.style.height=cv.style.height;
+   }
+ }
+ setInterval(duplicar,100);
+
+ if(!puerto || !/^\d+$/.test(puerto) || !token || window.parent!==window)return;
+ html.classList.add('ss-control');
+ var base='http://127.0.0.1:'+puerto+'/'+encodeURIComponent(token);
+ var listo=false;
+ function consultar(ruta){return fetch(base+ruta,{cache:'no-store',mode:'cors',targetAddressSpace:'local'});}
+ function cargar(){
+   if(listo)return;listo=true;
+   consultar('/ready').catch(function(){});
+ }
+ var inicio=Date.now();
+ function esperar(){
+   var pendiente=document.body.classList.contains('monkey');
+   var imagenes=Array.prototype.slice.call(document.images);
+   var completas=imagenes.every(function(im){return im.complete;});
+   var fuentes=!document.fonts || document.fonts.status==='loaded';
+   if((!pendiente || window.__ssEscenaLista || Date.now()-inicio>6000) && completas && fuentes) {
+     requestAnimationFrame(function(){requestAnimationFrame(cargar);});
+     setTimeout(cargar,300);
+   } else if(Date.now()-inicio>8000) cargar();
+   else setTimeout(esperar,100);
+ }
+ if(document.readyState==='complete')esperar();else addEventListener('load',esperar);
+ var fallos=0;
+ var timer=setInterval(function(){
+   consultar('/state').then(function(r){return r.json();}).then(function(d){
+     fallos=0;
+     if(d.estado==='entrando'){html.classList.add('ss-visible');html.classList.remove('ss-saliendo');}
+     else if(d.estado==='saliendo'){html.classList.remove('ss-visible');html.classList.add('ss-saliendo');}
+   }).catch(function(){fallos++;if(fallos>=4 && !html.classList.contains('ss-saliendo'))html.classList.add('ss-visible');});
+ },120);
+ addEventListener('pagehide',function(){clearInterval(timer);});
+})();
+<\/script>
 </body>
 </html>`;
 }

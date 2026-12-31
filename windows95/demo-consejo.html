@@ -66,8 +66,16 @@ main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55
 /* El Short, fuera del Mac: miniatura muda en bucle dentro de «Idea original · Short». */
 #video,#adaptacionVideo{display:block;width:min(46%,170px);aspect-ratio:9/16;margin:2px auto 8px;background:#030806;border:2px solid;object-fit:cover}
 #video{border-color:#9a6a3a;cursor:zoom-in}
-#adaptacionVideo{position:relative;overflow:hidden;border-color:#3a7a9a;background:radial-gradient(ellipse at 50% 44%,#24495e 0%,#122b3b 52%,#08131b 100%)}
-#adaptacionCabeza,#adaptacionRealista{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+#adaptacionVideo{position:relative;overflow:hidden;border-color:#3a7a9a;background:#17100a;margin-bottom:0}
+#adaptacionVideo[data-fondo="1"]{background:radial-gradient(ellipse at 50% 44%,#24495e 0%,#122b3b 52%,#08131b 100%)}
+#adaptacionFondo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0}
+#adaptacionVideo[data-fondo="0"] #adaptacionFondo{display:none}
+.adaptacionControles[hidden]{display:none}.adaptacionControles{display:flex;justify-content:center;align-items:center;height:26px;margin:4px 0 8px}
+#adaptacionFondoBoton{display:inline-flex;align-items:center;justify-content:center;width:30px;height:26px;padding:3px 5px;background:#241c14;color:#c9bda5;border:1px solid #3a7a9a;cursor:pointer}
+#adaptacionFondoBoton[aria-pressed="true"]{background:#1d4356;color:#bceaff}
+#adaptacionFondoBoton:hover{border-color:#7fd4ff}
+#adaptacionFondoBoton svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#adaptacionCabeza,#adaptacionRealista{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;z-index:1}
 #adaptacionCabeza{filter:drop-shadow(0 5px 7px rgba(0,0,0,.45))}
 #shortGrande{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
 #shortGrande video{max-width:96vw;max-height:96vh;height:96vh;aspect-ratio:9/16;object-fit:contain;background:#000}
@@ -175,7 +183,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
  </nav>
 </header>
 <main id="escena">
- <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p class="canal" id="adcanal"></p><div id="adaptacionVideo" data-tipo="dibujo" data-estado="reposo" data-visema="rest"><canvas id="adaptacionCabeza" width="360" height="640" role="img" aria-label="Cabeza animada del consejero"></canvas><video id="adaptacionRealista" muted playsinline preload="auto" aria-label="Vídeo de la adaptación" hidden></video></div><p id="adtexto"></p></aside>
+ <aside class="lado" id="adaptacion" aria-label="Adaptación a AdmiraNeXT"><h2>ADAPTACIÓN · ADMIRA</h2><h3 id="adtitulo"></h3><p class="canal" id="adcanal"></p><div id="adaptacionVideo" data-tipo="dibujo" data-estado="reposo" data-visema="rest" data-fondo="1"><img id="adaptacionFondo" alt="" aria-hidden="true" hidden><canvas id="adaptacionCabeza" width="360" height="640" role="img" aria-label="Cabeza animada del consejero"></canvas><video id="adaptacionRealista" muted playsinline preload="auto" aria-label="Vídeo de la adaptación" hidden></video></div><div class="adaptacionControles" id="adaptacionControles"><button type="button" id="adaptacionFondoBoton" aria-controls="adaptacionVideo" aria-pressed="true" aria-label="Fondo de la cabeza del consejero" title="Con fondo. Pulsa para quitar el fondo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="15.5" cy="8.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/><path id="adaptacionFondoRayo" d="M3 3 21 21" style="display:none"/></svg></button></div><p id="adtexto"></p></aside>
  <section id="centro">
   <div id="maczona"><div id="mac"><img src="/assets/mac-1984-front.png" alt="Macintosh 1984"><svg class="tecladoMac" id="tecladoMac" viewBox="0 0 918 893" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Teclado: clic siguiente · doble clic anterior"><title>Teclado: clic siguiente · doble clic anterior</title><polygon points="4,786 128,668 722,703 724,753 656,869 80,820 4,807"><title>Teclado: clic siguiente · doble clic anterior</title></polygon></svg><div id="pantalla" role="button" tabindex="0" title="Pulsa para ver el Consejo a pantalla completa" aria-label="El Consejo en el Mac 1984. Pulsa para pantalla completa"><div id="consejoMac">
    <div class="sala" id="salaLeyendas" data-sala="leyendas"><img src="/assets/council-leyendas.jpg" alt="Consejo · Leyendas, con Carlos Silva"></div>
@@ -186,7 +194,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
   </div></div></div></div>
   <div id="consejero"><div id="nombre"></div><div id="mesa"></div><div id="pistaTecladoMac">Teclado: clic siguiente · doble clic anterior</div></div>
  </section>
- <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea. Pulsa para ampliarlo" title="Pulsa para ampliar el Short"></video><p id="ortexto"></p></aside>
+ <aside class="lado" id="original" aria-label="Idea original del Short"><h2>IDEA ORIGINAL · SHORT</h2><h3 id="ortitulo"></h3><p class="canal" id="orcanal"></p><video id="video" muted loop playsinline preload="auto" aria-label="Short que inspiró la idea. Pulsa para ampliarlo" title="Pulsa para ampliar el Short"></video><div class="adaptacionControles" id="originalEspacio" aria-hidden="true"></div><p id="ortexto"></p></aside>
 <div id="shortGrande" hidden><video id="videoGrande" muted loop playsinline aria-label="Short ampliado"></video></div>
 </main>
 <footer id="demo-consejo-footer" class="bocadillo-consejero">
@@ -199,7 +207,7 @@ footer{background:rgba(12,8,3,.96);border:2px solid #8b5a14;box-shadow:2px 2px 0
 <script src="/consejeros-voces.js"></script>
 <script src="/assets/admira-labios.js"></script>
 <script src="/assets/idea-implementar.js"></script>
-<script src="/windows95/cabeza-adaptacion.js?v=20261231-1"></script>
+<script src="/windows95/cabeza-adaptacion.js?v=20261231-2"></script>
 <script src="/windows95/demo-consejo.js?v=20261231-cabeza-adaptacion"></script>
 </body>
 </html>

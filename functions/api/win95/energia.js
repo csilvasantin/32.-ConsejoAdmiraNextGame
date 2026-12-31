@@ -1,3 +1,4 @@
+import { KEY_SCREENSAVER as KEY_SS_ENERGIA, screensaverActivoSS, nombreScreensaver as nombreSS_ENERGIA, normalizarSS as normalizarSS_ENERGIA, MODOS_QUE_QUITAN as MODOS_SS_ENERGIA } from "../../../win95-screensaver-lib.mjs";
 /**
  * /api/win95/energia — Encender / Apagar AdmiraNeXT01–05 con PIN (Carlos t1273u / t1274u / t1280u).
  *   GET  (sesión) → estado público: energía de cada PC (latido del ejecutor), modo, bloqueo, últimas órdenes.
@@ -123,6 +124,29 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
   const estado = caducarPendientes(leido.estado, t);
   if (estado !== leido.estado) await guardar(leido.store, estado);
   const cuerpo = resumenPublico(estado, t, { pinListo: pinConfigurado(hashPin(env)), real: modoReal(env) });
+  // El Modo mostrado corresponde a lo que hay en cada equipo, no a una orden antigua.
+  try {
+    const rawSS = await leido.store.get(KEY_SS_ENERGIA);
+    if (rawSS) {
+      const ss = normalizarSS_ENERGIA(rawSS);
+      for (const pc of cuerpo.pcs) {
+        const n = String(pc.id || "").match(/^admiranext(0[1-5])$/)?.[1];
+        if (!n) continue;
+        const p = ss.pcs[n];
+        if (screensaverActivoSS(ss, n, estado.modos || {})) {
+          pc.modo = "screensaver";
+          pc.modoNombre = "Screensaver · " + nombreSS_ENERGIA(p.saver);
+          pc.screensaver = p.saver;
+        } else if (pc.modo === "screensaver") {
+          const guardado = estado.modos?.[pc.id]?.anterior;
+          const previos = (estado.ordenes || []).filter(o => MODOS_SS_ENERGIA.includes(o.accion) && o.simulado === false && (o.pcs || []).includes(pc.id) && ((o.detalle_equipos || o.resultado || {})[pc.id]?.ok === true));
+          const anterior = previos[previos.length - 1];
+          pc.modo = guardado?.modo || anterior?.accion || "";
+          pc.modoHora = p?.cerrado ? new Date(p.cerrado).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) : (anterior?.terminado ? new Date(anterior.terminado).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }) : "");
+        }
+      }
+    }
+  } catch (_) { /* Se conserva el resumen de Energía si no se puede leer el screensaver. */ }
   const id = String(url.searchParams.get("id") || "").trim();
   if (id) {
     const hallada = cuerpo.ordenes.find((o) => o.id === id);

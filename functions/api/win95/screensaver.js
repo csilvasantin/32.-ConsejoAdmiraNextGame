@@ -17,7 +17,7 @@ import { KEY_ENERGIA, normalizarEstado, estadoVacio } from "../../../win95-energ
 import { KV_IDEAS, normalizarDocIdeas } from "../../../ideas-consejeros-lib.mjs";
 import {
   KEY_SCREENSAVER, normalizarSS, elegirSS, lanzarSS, ordenParaEquipo, resultadoSS, resumenSS,
-  datosPantalla, fechaMadrid, pcSS, screensaverValido, SCREENSAVER_DEFECTO, consejeroParaEquipo,
+  MODOS_QUE_QUITAN, datosPantalla, fechaMadrid, pcSS, screensaverValido, SCREENSAVER_DEFECTO, consejeroParaEquipo,
 } from "../../../win95-screensaver-lib.mjs";
 import { paginaScreensaver } from "../../../win95-screensaver-pagina.mjs";
 
@@ -83,7 +83,14 @@ async function cerrarOrdenEnergia(env, ss, ordenId, t) {
   const nueva = { ...o, estado: ok ? "hecha" : "fallida", terminado: t, resultado: porPc, detalle_equipos: porPc, verificacion: ok ? "verificada" : "fallida", detalle: ok ? "" : "algún equipo no pudo abrir el screensaver" };
   const ordenes = e.ordenes.slice(); ordenes[i] = nueva;
   let modos = { ...(e.modos || {}) };
-  if (ok && nueva.simulado === false) for (const n of o.pcs) if (porPc[n] && porPc[n].ok) modos[n] = { modo: "screensaver", t };
+  if (nueva.simulado === false) for (const n of o.pcs) {
+    const p = ss.pcs[pcSS(n)];
+    if (!porPc[n] || !porPc[n].ok || !p || !p.activo) continue;
+    const actual = modos[n];
+    if (actual && MODOS_QUE_QUITAN.includes(actual.modo) && Number(actual.t) > Number(p.pedido)) continue;
+    const anterior = actual?.modo === "screensaver" ? actual.anterior : actual;
+    modos[n] = { modo: "screensaver", t, ...(anterior ? { anterior } : {}) };
+  }
   if (store) await store.put(KEY_ENERGIA, JSON.stringify({ ...e, ordenes, modos }));
 }
 
@@ -130,7 +137,8 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     const s = await sesion(request, env, f, { escritura: false });
     if (!s.ok || (s.tipo !== "persona" && s.tipo !== "google")) return conCabeceras(json({ ok: false, error: "sesion" }, s.ok ? 403 : s.status));
     const { ss } = await leerSS(env);
-    return conCabeceras(json({ ok: true, ...resumenSS(ss, t) }));
+    const { e } = await leerEnergia(env);
+    return conCabeceras(json({ ok: true, ...resumenSS(ss, t, e.modos || {}) }));
   }
   return conCabeceras(json({ ok: false, error: "petición no válida" }, 400));
 }

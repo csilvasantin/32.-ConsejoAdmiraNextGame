@@ -241,15 +241,26 @@ export function resultadoSS(estado, pc, b, t) {
   return { ok: true, estado: e, pc: p };
 }
 
-export function resumenSS(estado, t) {
+/** Estado efectivo de cada screensaver, teniendo en cuenta un cambio de modo posterior. */
+export function screensaverActivoSS(estado, pc, modosEnergia) {
+  const p = normalizarSS(estado).pcs[pc];
+  if (!p || !p.activo || p.estado !== 'mostrado') return false;
+  const m = modosEnergia && modosEnergia['admiranext' + pc];
+  return !(m && MODOS_QUE_QUITAN.includes(m.modo) && Number(m.t) > Number(p.pedido));
+}
+
+export function resumenSS(estado, t, modosEnergia = null) {
   const e = normalizarSS(estado);
   const pcs = {};
   for (const pc of PCS_SS) {
     const p = e.pcs[pc] || null;
     pcs[pc] = {
       elegido: e.elegidos[pc] || SCREENSAVER_DEFECTO,
-      activo: !!(p && p.activo),
+      activo: modosEnergia ? screensaverActivoSS(estado, pc, modosEnergia) : !!(p && p.activo),
       saver: p ? p.saver : '',
+      saverNombre: p ? nombreScreensaver(p.saver) : '',
+      consejero: p ? (p.consejero || '') : '',
+      ordenId: p ? (p.ordenId || '') : '',
       estado: p ? p.estado : '',
       escuchando: !!(e.latidos[pc] && t - e.latidos[pc] < 3 * 60 * 1000),
     };

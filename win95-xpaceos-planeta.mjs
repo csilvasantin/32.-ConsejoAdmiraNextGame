@@ -9,6 +9,7 @@
  * Si una fuente no responde, se muestra «Sin dato».
  */
 import { MAQUINAS_PLANETA, maquinaPlaneta, pantallaPlaneta, textoClasePlaneta } from "./win95-xpaceos-lib.mjs?v=20261228-renombrar1";
+import { screensaverDe, ponerScreensaver } from "./win95-xpaceos-screensaver.mjs?v=20261231-ss1";
 import { rotuloPrevio } from "./win95-streamdeck-previo-lib.mjs";
 import { canalPlayer, playerEmitiendo } from "./win95-xpaceos-emision-lib.mjs?v=20261229-mando1";
 import { recorteMonitor, respaldoMonitor, CAPTURA_REFRESCO_MS, CAPTURA_VIGENTE_MS } from "./win95-xpaceos-capturas.mjs?v=20261229-mando1";
@@ -229,6 +230,35 @@ export function arrancarPlaneta(v, repintar) {
     p.timer = setTimeout(tick, curso ? 2000 : PLANETA_REFRESCO_MS);
   };
   tick();
+  // El screensaver se consulta aparte para reflejar también su cierre en pocos segundos.
+  let consultando=false;
+  const consultarSS=async()=>{
+    if(v.planeta!==p || consultando || document.hidden || !v.cuerpo?.isConnected)return;
+    consultando=true;
+    try{
+      const f=v.ctx.fetch||fetch;
+      const r=await f("/api/win95/screensaver?estado=1",{credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}});
+      if(v.planeta!==p)return;
+      if(r.status===401||r.status===403){
+        const previo=!!p.screensaver;
+        p.screensaver=null;p.firmaScreensaver=null;
+        globalThis.ADMIRA_SCREENSAVER_ESTADO=null;
+        if(previo)repintar();
+        return;
+      }
+      if(!r.ok)return;
+      const d=await r.json();
+      if(!d?.ok || !d.pcs || v.planeta!==p)return;
+      const firma=JSON.stringify(Object.entries(d.pcs).map(([pc,x])=>[pc,!!x.activo,x.activo?x.saver:"",x.activo?x.ordenId:"",x.activo?x.consejero:""]));
+      const cambio=p.firmaScreensaver!==firma;
+      p.firmaScreensaver=firma;p.screensaver=d;
+      globalThis.ADMIRA_SCREENSAVER_ESTADO=d;
+      if(cambio)repintar();
+    }catch{}
+    finally{consultando=false;}
+  };
+  consultarSS();
+  p.timerScreensaver=setInterval(consultarSS,4000);
 }
 
 /** Al encender Previo, pide ya los fotogramas (incluidos los verticales 01V y 05V) sin esperar al siguiente ciclo. */
@@ -242,6 +272,8 @@ export function pararPlaneta(v) {
   const p = v?.planeta;
   if (!p) return;
   clearTimeout(p.timer);
+  clearInterval(p.timerScreensaver);
+  if(globalThis.ADMIRA_SCREENSAVER_ESTADO===p.screensaver)globalThis.ADMIRA_SCREENSAVER_ESTADO=null;
   pararEmision(p.emision);
   cerrarRemoto(p);
   for (const u of [...Object.values(p.imagenes), ...Object.values(p.recortes || {}).flatMap((r) => Object.values(r))]) try { URL.revokeObjectURL(u); } catch {}
@@ -302,10 +334,15 @@ export function pintarPlaneta(cuerpo, d, v) {
       mini.style.backgroundImage = url ? 'url("' + url + '")' : "";
       mini.classList.toggle("xo-pl-mini", !!url);
       const vacio = p?.previoSinSesion ? "Con sesión" : alt ? alt.corto : "—";
-      const sp = mini.querySelector("span"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : vacio);
+      const sp = mini.querySelector(":scope > span:not(.xo-screensaver)"); if (sp) sp.textContent = apagado ? "Monitor apagado (verificado)" : (url ? "" : vacio);
       mini.title = apagado ? "Monitor apagado (verificado)" : cartel ? "Cartel de la pieza que emite el player (sin captura en vivo)" : viva ? "Previo en vivo de este monitor"
         : p?.previoSinSesion ? "El previo requiere sesión" : alt ? alt.texto : "Sin previo";
       if (celdas[0]) celdas[0].title = mini.title;
+    }
+    if (mini) {
+      const ssMini = apagado ? null : screensaverDe(e.id,p?.screensaver);
+      ponerScreensaver(mini, ssMini);
+      if (ssMini) { mini.title = ssMini.etiqueta; if (celdas[0]) celdas[0].title = ssMini.etiqueta; }
     }
     poner(1, e.nombre);
     let estado = estadoMaquina(m.id, p);
@@ -355,7 +392,8 @@ export function pintarPlaneta(cuerpo, d, v) {
     const q = pantallaPlaneta(e);
     poner("orientacion", q?.clase === "vertical" ? "vertical" : "horizontal", textoClasePlaneta(q));
     poner("tipo", textoClasePlaneta(pantallaPlaneta(e)));
-    dato("titulo", em?.titulo || agentes, [em?.titulo, agentes].filter(Boolean).join(" · "));
+    const ssTitulo = apagado ? null : screensaverDe(e.id,p?.screensaver);
+    dato("titulo", ssTitulo ? ssTitulo.etiqueta : (em?.titulo || agentes), ssTitulo ? ssTitulo.etiqueta : [em?.titulo, agentes].filter(Boolean).join(" · "));
     botonEntrada(tr, e, p);
   }
   vigilarEntrada(cuerpo, d, p);
@@ -440,6 +478,16 @@ export function pintarPrevioPlaneta(cuerpo, d, v, activo) {
     const m = e && maquinaPlaneta(e);
     let capa = caja.querySelector(".xo-previo");
     if (!activo || !m) { capa?.remove(); caja.classList.remove("xo-con-previo"); continue; }
+    const ss = apagadaEn(m.id,e,p) ? null : screensaverDe(e.id,p?.screensaver);
+    if (ss) {
+      if (!capa) { capa=document.createElement("span");capa.className="xo-previo";capa.setAttribute("aria-hidden","true");caja.append(capa); }
+      caja.classList.add("xo-con-previo");
+      if(capa.dataset.fuente!=="screensaver" || capa.dataset.pintado!=="screensaver") {capa.innerHTML="";}
+      capa.dataset.fuente="screensaver";capa.dataset.pintado="screensaver";
+      ponerScreensaver(capa,ss);
+      continue;
+    }
+    if(capa) capa.querySelector(":scope > .xo-screensaver")?.remove();
     const clave = clavePrevioPantalla(e);
     let url = "", texto = "", fuente = "", pie = "";
     if (apagadaEn(m.id, e, p)) { texto = "Monitor apagado (verificado)"; fuente = "apagado"; }

@@ -36,15 +36,18 @@ export function pintarIconosAudio(cuerpo = raiz) {
   for (const el of cuerpo.querySelectorAll(".xo-area .xo-el,.xo-fila")) {
     const id = el.dataset.el;
     if (!tieneAudio(id)) continue;
-    const mapa = el.classList.contains("xo-el");
-    const celda = mapa ? null : el.cells?.[1];
-    const host = mapa ? el : (celda?.querySelector("[data-monitor]") || celda);
+    // Sobre las pantallas del plano no se dibuja ningún icono de sonido.
+    if (el.classList.contains("xo-el")) {
+      for (const viejo of el.querySelectorAll(".xo-audio")) viejo.remove();
+      continue;
+    }
+    const celda = el.cells?.[1];
+    const host = celda?.querySelector("[data-monitor]") || celda;
     if (!host) continue;
     let b = host.querySelector(":scope > .xo-audio");
     if (!b) {
       b = nodo("span", "", "xo-audio");
-      if (mapa) b.setAttribute("style", "position:absolute;right:3px;bottom:2px;font-size:13px;line-height:16px;background:#fff;border:1px solid #808080;padding:0 2px;pointer-events:none;z-index:5");
-      else b.setAttribute("style", "display:inline-block;margin-left:4px;white-space:nowrap");
+      b.setAttribute("style", "display:inline-block;margin-left:4px;white-space:nowrap");
       host.appendChild(b);
     }
     const x = info(id);

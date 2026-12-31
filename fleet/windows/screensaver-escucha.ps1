@@ -795,12 +795,15 @@ while ($true) {
           $script:preparando=$true
           ActivarPrioridad $id
           [IO.File]::WriteAllText($EstadoF, (@{ id = $id; t = (Get-Date).ToString('s') } | ConvertTo-Json -Compress))
+          # ESC tambien cancela mientras la ventana se prepara o aparece.
+          [SSEsc]::Pressed=$false; [SSEsc]::Active=$true
           $r = Abrir $url
           L ("mostrar " + $id + " saver=" + $o.saver + " ok=" + $r.ok + " " + $r.detalle)
-          if ($r.ok) { $mostrado = $id; Guardar; [SSEsc]::Pressed=$false; [SSEsc]::Active=$true }
+          if ($r.ok) { $mostrado = $id; Guardar; [SSEsc]::Active=$true }
           $cuerpo = @{ tipo = $(if ($r.ok) { 'mostrado' } else { 'fallo' }); id = $id; detalle = [string]$r.detalle }
           if ($o.consejero) { $cuerpo.consejero = [string]$o.consejero }
           [void](Pedir 'POST' '/api/win95/screensaver' $cuerpo)
+          if ($r.ok -and [SSEsc]::Pressed -and $mostrado) { DescartarScreensaver }
           if (-not $r.ok) {
             $mostrado=$id; Guardar
             DescartarScreensaver 'ventana cerrada'

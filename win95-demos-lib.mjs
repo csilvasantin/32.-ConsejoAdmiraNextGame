@@ -227,6 +227,12 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({
+    id: 'microrrelatos-3338',
+    label: 'Microrrelatos de los Admiritos',
+    url: '/demos/microrrelatos',
+    ico: 'demoAdmira',
+  }),
 ]);
 
 /**

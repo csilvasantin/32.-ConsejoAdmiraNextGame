@@ -40,7 +40,7 @@ async function esFallbackPortada(res, ruta) {
 }
 
 // Rutas servidas solo por Functions (sin fichero estático): ASSETS daría 404 aunque existan.
-const RUTAS_FUNCION = [/^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\/|$)/, /^\/pan(?:\/|$)/];
+const RUTAS_FUNCION = [/^\/demos\/microrrelatos\/?$/, /^\/hackeo\/?$/, /^\/13rue\/api\/hablar\/?$/, /^\/hub(?:\/|$)/, /^\/pan(?:\/|$)/];
 
 async function existeRuta(env, url) {
   const ruta = url.pathname;

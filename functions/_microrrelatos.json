@@ -1,0 +1,254 @@
+{
+  "title": "El sombrero de las cinco",
+  "series": "Microrrelatos de los Admiritos",
+  "stock": 3338,
+  "stockUrl": "https://www.admira.studio/stock.html?highlight=1798679267811-iosfxy",
+  "fps": 24,
+  "frame_start": 1,
+  "frame_end": 480,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "audio": false,
+  "character": {
+    "id": "admirito",
+    "count": 1,
+    "tier": "good",
+    "url": "https://digitalavatar.ai/nube.html?personaje=admirito",
+    "source": "https://github.com/csilvasantin/digitalavatar.ai/blob/bdc675b/nube.html#L288",
+    "model": "Nube flotante de tres lóbulos, relleno #F3F9E8, borde #689840, mejillas #F5A3A3 y ojos #1D2B12 con brillo blanco. Eje X 138,5. Ojos en (111,110) y (166,110). Sin extremidades."
+  },
+  "store": {
+    "id": "MIGA-01",
+    "name": "Miga · pastelería ficticia",
+    "reference": "Plano 01, frontal fijo. Toldo coral y crema, azulejo verde, mostrador de nogal a y=244. Plato marfil centrado en x=350. Luz cálida desde arriba a la izquierda. Mantener el eje.",
+    "product": "Una magdalena en cápsula acanalada con una cereza roja",
+    "prop": "Campana opaca de esmalte azul con pomo dorado"
+  },
+  "rules": [
+    "Admirito investiga y ayuda. Bugito es la variante traviesa del mismo cuerpo, roja y negra, con cuernos, cola y colmillo. Aquí queda fuera de campo durante toda la pieza.",
+    "Ambos flotan, anticipan con la mirada y recuperan volumen tras comprimirse. La sombra fija la altura. Sin manos humanas, voz, rótulos ni música.",
+    "Una intención por plano. El único giro ocurre en el fotograma 265. La campana se queda puesta hasta el corte."
+  ],
+  "capture": "Solo con consentimiento informado documentado para esta pieza y revisión interna. Grabar cada gesto indicado de frente y a tres cuartos, 24 fps, sin audio, con un segundo neutro antes y después. Acceso restringido al equipo. Borrar las tomas al validar el movimiento o al retirar el permiso. Sin entrenamiento ni reutilización. Si falta autorización, animar a mano.",
+  "coordinates": "Lienzo 480 × 270. Origen superior izquierdo, Y hacia abajo. Nube por centro, campana por centro del borde inferior. Cámara [izquierda, arriba, ancho], formato 16:9. Pose clave por corte, intervalos inclusivos.",
+  "shots": [
+    {
+      "id": 1,
+      "title": "El escaparate",
+      "frame_start": 1,
+      "frame_end": 48,
+      "size": "General",
+      "action": "Al cerrar la tienda, Admirito flota hacia la última campana del mostrador.",
+      "gesture": "Entrada lateral",
+      "cloud": [
+        92,
+        147,
+        0
+      ],
+      "eyes": "abiertos",
+      "lid": [
+        350,
+        244,
+        0
+      ],
+      "camera": [
+        0,
+        0,
+        480
+      ],
+      "product_visible": false,
+      "reveal": false
+    },
+    {
+      "id": 2,
+      "title": "Algo huele bien",
+      "frame_start": 49,
+      "frame_end": 96,
+      "size": "Medio",
+      "action": "Se frena. Sigue con la mirada el hilo de vapor que escapa por la izquierda.",
+      "gesture": "Mirada derecha",
+      "cloud": [
+        201,
+        151,
+        8
+      ],
+      "eyes": "derecha",
+      "lid": [
+        350,
+        244,
+        0
+      ],
+      "camera": [
+        101,
+        55,
+        360
+      ],
+      "product_visible": false,
+      "reveal": false
+    },
+    {
+      "id": 3,
+      "title": "La rendija",
+      "frame_start": 97,
+      "frame_end": 144,
+      "size": "Detalle",
+      "action": "Baja hasta el borde. Entrecierra los ojos para espiar. La campana sigue opaca.",
+      "gesture": "Entrecerrar",
+      "cloud": [
+        249,
+        213,
+        14
+      ],
+      "eyes": "finos",
+      "lid": [
+        350,
+        244,
+        0
+      ],
+      "camera": [
+        178,
+        147,
+        210
+      ],
+      "product_visible": false,
+      "reveal": false
+    },
+    {
+      "id": 4,
+      "title": "Un poco más",
+      "frame_start": 145,
+      "frame_end": 216,
+      "size": "Corto",
+      "action": "Mete la cabeza bajo el ala. La nube se aplasta contra el esmalte.",
+      "gesture": "Agacharse",
+      "cloud": [
+        295,
+        226,
+        0
+      ],
+      "eyes": "finos",
+      "lid": [
+        350,
+        236,
+        -6
+      ],
+      "camera": [
+        197,
+        120,
+        255
+      ],
+      "product_visible": false,
+      "reveal": false
+    },
+    {
+      "id": 5,
+      "title": "¡Atasco!",
+      "frame_start": 217,
+      "frame_end": 264,
+      "size": "Medio",
+      "action": "Se cuela por delante bajo el ala. Cierra los ojos y toma impulso hacia arriba.",
+      "gesture": "Cerrar y tensar",
+      "cloud": [
+        350,
+        206,
+        0
+      ],
+      "eyes": "cerrados",
+      "lid": [
+        350,
+        244,
+        0
+      ],
+      "camera": [
+        194,
+        90,
+        286
+      ],
+      "product_visible": false,
+      "reveal": false
+    },
+    {
+      "id": 6,
+      "title": "Sombrero",
+      "frame_start": 265,
+      "frame_end": 336,
+      "size": "General",
+      "action": "Al incorporarse se lleva la campana de sombrero. Aparece la magdalena de cereza.",
+      "gesture": "Abrir de golpe",
+      "cloud": [
+        350,
+        122,
+        0
+      ],
+      "eyes": "asombro",
+      "lid": [
+        350,
+        105,
+        0
+      ],
+      "camera": [
+        0,
+        0,
+        480
+      ],
+      "product_visible": true,
+      "reveal": true
+    },
+    {
+      "id": 7,
+      "title": "La mirada",
+      "frame_start": 337,
+      "frame_end": 408,
+      "size": "Dos términos",
+      "action": "Con el sombrero puesto, se aparta a la izquierda y mira la cereza.",
+      "gesture": "Mirada abajo",
+      "cloud": [
+        231,
+        152,
+        10
+      ],
+      "eyes": "abajo",
+      "lid": [
+        231,
+        135,
+        10
+      ],
+      "camera": [
+        60,
+        17,
+        420
+      ],
+      "product_visible": true,
+      "reveal": false
+    },
+    {
+      "id": 8,
+      "title": "A juego",
+      "frame_start": 409,
+      "frame_end": 480,
+      "size": "Producto",
+      "action": "Sonríe. La curva del sombrero repite la de la magdalena. Sostener los dos últimos segundos.",
+      "gesture": "Sonrisa suave",
+      "cloud": [
+        235,
+        164,
+        0
+      ],
+      "eyes": "felices",
+      "lid": [
+        235,
+        147,
+        0
+      ],
+      "camera": [
+        128,
+        47,
+        351
+      ],
+      "product_visible": true,
+      "reveal": false
+    }
+  ]
+}

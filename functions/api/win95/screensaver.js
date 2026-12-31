@@ -19,6 +19,7 @@ import {
   KEY_SCREENSAVER, normalizarSS, elegirSS, lanzarSS, ordenParaEquipo, resultadoSS, resumenSS,
   MODOS_QUE_QUITAN, datosPantalla, fechaMadrid, pcSS, screensaverValido, SCREENSAVER_DEFECTO, consejeroParaEquipo,
 } from "../../../win95-screensaver-lib.mjs";
+import { claveRecepcion } from "../../../win95-energia-estado-lib.mjs";
 import { paginaScreensaver } from "../../../win95-screensaver-pagina.mjs";
 
 const memoria = { ss: null };
@@ -62,6 +63,18 @@ async function persona(request, env, f) {
 }
 function conCabeceras(r) { for (const [k, v] of Object.entries(NOINDEX)) r.headers.set(k, v); return r; }
 
+
+/* Anota, una sola vez por orden y equipo, que el servidor ha entregado el screensaver.
+   Va en una clave aparte para no pisar el estado del screensaver. Si falla, la orden se entrega igual. */
+async function anotarRecepcionScreensaver(env, pc, orden, t) {
+  const store = kvAsignacion(env);
+  if (!store || !orden || orden.accion !== "mostrar" || !orden.id) return;
+  try {
+    const k = claveRecepcion(orden.id, pc);
+    if (await store.get(k)) return;
+    await store.put(k, String(t), { expirationTtl: 86400 });
+  } catch (_) { /* el seguimiento no debe impedir la entrega */ }
+}
 /** Cierra en «Últimas órdenes» la orden screensaver cuando todos sus equipos han contestado. */
 async function cerrarOrdenEnergia(env, ss, ordenId, t) {
   const { store, e } = await leerEnergia(env);
@@ -124,6 +137,8 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     const { e } = await leerEnergia(env);
     const orden = ordenParaEquipo(ss, pc, e.modos || {}, t);
     if (orden.accion === "mostrar") {
+      const pendienteSS = ss.pcs[pc];
+      if (pendienteSS && pendienteSS.ordenId === orden.id && pendienteSS.estado === "pendiente") await anotarRecepcionScreensaver(env, pc, orden, t);
       const fecha = fechaMadrid(t);
       if (orden.saver === "consejero") {
         const dd = datosPantalla(await ideas(env), { pc, saver: "consejero", fecha });

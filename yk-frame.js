@@ -176,7 +176,7 @@
   // Dominio propio: LaLiga bloquea workers.dev en horas de fútbol (FLT-1633); workers.dev sigue vivo como respaldo.
   var TELEGRAM = "https://bot.yokup.com";
   // Sello del deploy, capturado mientras este script sigue siendo currentScript.
-  // deploy.mjs versiona cada referencia /yk-frame.js?v=<sello>; version.json es
+  // deploy.mjs versiona cada referencia /yk-frame.js?v=20261231-version-enlace version.json es
   // la confirmación pública. Nunca debe volver a vivir aquí una fecha manual.
   var FRAME_SRC = (document.currentScript && document.currentScript.src) || "";
   var VERSION = (function () {
@@ -2415,8 +2415,16 @@
       desde = desde || SELLO_AL_CARGAR || "";
       var info = { desde: desde, hasta: String(publicada).trim() };
       function mostrar(d) {
-        var detalles = api.anadir(contenedor, d || { version: publicada }, info);
-        if (detalles) contenedor.appendChild(detalles.enlace);
+        d = d || { version: publicada };
+        var titulo = document.createElement("div");
+        titulo.style.fontWeight = "bold";
+        titulo.appendChild(api.enlaceVersion(d, info));
+        var metaAviso = document.createElement("div");
+        metaAviso.className = "admira-avc-meta";
+        metaAviso.textContent = api.metadatos(d);
+        contenedor.appendChild(titulo);
+        contenedor.appendChild(metaAviso);
+        contenedor.appendChild(api.botonActualizar());
       }
       if (datosVersion) mostrar(datosVersion);
       else window.fetch("/version.json?frame-cambios=" + Date.now(), { cache: "no-store" })
@@ -2434,7 +2442,7 @@
     if (window.__admiraAvisoCambios) pintarCambios();
     else {
       var sc = document.createElement("script");
-      sc.src = "/assets/aviso-version-cambios.js?v=20261231-ver-cambios";
+      sc.src = "/assets/aviso-version-cambios.js?v=20261231-version-enlace";
       sc.onload = pintarCambios;
       sc.onerror = function () { contenedor.remove(); };
       (document.head || document.body).appendChild(sc);

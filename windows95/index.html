@@ -14504,10 +14504,17 @@ function avisoSelloNuevo(){
       var tb=mail.querySelector(".title")||mail.firstElementChild;
       if(tb&&tb.nextSibling) mail.insertBefore(bar,tb.nextSibling); else mail.insertBefore(bar,mail.firstChild);
     }
-    bar.textContent="Hay una versión nueva ("+v.version+"). Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
+    bar.textContent="";
     if(window.__admiraAvisoCambios){
-      var detalles=window.__admiraAvisoCambios.anadir(bar,v,{desde:mio.replace(/^AdmiraNeXT\s*/,"").trim(),hasta:v.version});
-      if(detalles) bar.appendChild(detalles.enlace);
+      var apiCambios=window.__admiraAvisoCambios;
+      var titulo=document.createElement("div"); titulo.className="admira-avc-titulo";
+      titulo.appendChild(apiCambios.enlaceVersion(v,{desde:mio.replace(/^AdmiraNeXT\s*/,"").trim(),hasta:v.version}));
+      var metaAviso=document.createElement("div"); metaAviso.className="admira-avc-meta";
+      metaAviso.textContent=apiCambios.metadatos(v);
+      bar.appendChild(apiCambios.botonActualizar()); bar.appendChild(titulo); bar.appendChild(metaAviso);
+      bar.title="Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
+    } else {
+      bar.textContent="Hay una versión nueva ("+v.version+"). Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
     }
     bar.style.display="block";
   }).catch(function(){});
@@ -24584,9 +24591,9 @@ window.__win95WM={
   import * as Win95Marquee from '/win95-marquee-lib.mjs';
   window.Win95Marquee = Win95Marquee;
 </script>
-<script src="/assets/aviso-version-cambios.js?v=20261231-ver-cambios"></script>
-<script src="/assets/aviso-version-win95.js?v=20261231-ver-cambios"></script>
-<script defer src="/assets/aviso-version.js?v=20261231-ver-cambios"></script>
+<script src="/assets/aviso-version-cambios.js?v=20261231-version-enlace"></script>
+<script src="/assets/aviso-version-win95.js?v=20261231-version-enlace"></script>
+<script defer src="/assets/aviso-version.js?v=20261231-version-enlace"></script>
 
   <div id="prConsFs" class="pr-fs" role="dialog" aria-modal="true" aria-label="Consejero a pantalla completa" tabindex="-1" hidden>
     <div class="pr-fs-top">

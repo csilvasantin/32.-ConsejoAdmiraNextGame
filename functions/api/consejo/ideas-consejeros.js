@@ -6,6 +6,7 @@
  *   POST { op:"registrar", idea:{…}, pdfBase64? }     → la rutina nocturna registra la idea de su consejero (solo superusuario, mismo origen)
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
+import { sincronizarTiempos, tiempoConTexto } from '../../_ideas-desarrollo-tiempos.mjs';
 import { PDF_IDEAIA } from '../../../win95-presentaciones-lib.mjs';
 import {
   leerEdiciones, guardarEdiciones, aplicarEdiciones, ideaCompleta, contenidoEditable,
@@ -183,7 +184,9 @@ export async function onRequestGet({ request, env, fetchImpl }) {
       return resp({ ok: false, error: 'presentaciones no disponibles' }, 503);
     }
   }
-  const { store, ideas, base, ediciones, desarrollo } = await cargar(env);
+  const cargado = await cargar(env);
+  const { store, ideas, base, ediciones } = cargado;
+  let desarrollo = cargado.desarrollo;
   if (!ediciones) return resp({ ok: false, error: 'no se han podido leer los cambios guardados de las ideas' }, 503);
   if (url.searchParams.get('editar') != null) {
     if (!(await esSuperusuario(request, env, f, s))) return resp({ ok: false, error: 'solo un superusuario puede editar ideas' }, 403);
@@ -204,9 +207,21 @@ export async function onRequestGet({ request, env, fetchImpl }) {
       descartada: !!(desarrollo.descartes || {})[String(n)],
     });
   }
+  let estadosVivos = null;
+  const sincronizar = async () => {
+    if (!estadosVivos) {
+      const r = await sincronizarTiempos({ store, env, ideas, desarrollo, f });
+      desarrollo = r.desarrollo;
+      estadosVivos = r.estados;
+    }
+  };
+  const tiempoDe = (n) => tiempoConTexto(desarrollo.tiemposIdea && desarrollo.tiemposIdea[String(n)]);
+
   // Diario del día: filtros «Ideas» y «Demos» (Carlos, 30-dic-2026 13:09).
   const filtroDiario = url.searchParams.get('filtro');
   if (filtroDiario === 'ideas') {
+    const diaPedido = url.searchParams.get('dia');
+    if (diaPedido === 'todas' || fechaValida(diaPedido)) await sincronizar();
     if (url.searchParams.get('dia') === 'todas') return resp({ ok: true, dia: 'todas', ideas: todasIdeasParaDiario(ideas, desarrollo) });
     const dia = fechaValida(url.searchParams.get('dia'));
     if (!dia) return resp({ ok: false, error: 'dia debe ser AAAA-MM-DD' }, 400);
@@ -235,6 +250,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     const n = Number(url.searchParams.get('pieza'));
     const c = Number.isInteger(n) && n > 0 ? ideaPorPieza(ideas, n) : null;
     if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
+    await sincronizar();
     const dev = desarrollo.porPieza[String(n)];
     const desc = (desarrollo.descartes || {})[String(n)] || null;
     const superusuario = await esSuperusuario(request, env, f, s);
@@ -242,7 +258,8 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     const pos = delDia.indexOf(n);
     return resp({ ok: true, superusuario, dia: c.idea.dia, titulo: 'Idea #' + n + ' · ' + c.persona, total: 1, consejeros: [c],
       navegacion: { posicion: pos + 1, total: delDia.length, anterior: pos > 0 ? delDia[pos - 1] : 0, siguiente: pos >= 0 && pos < delDia.length - 1 ? delDia[pos + 1] : 0 },
-      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
+      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estadoVisible ?? dev.estado), agente: dev.agente || '', tiempoDesarrollo: tiempoDe(n) } : null,
+      tiempoDesarrollo: desc ? null : tiempoDe(n),
       demo: demoDeIdea(combinarIdeas(ideas).filter((i) => Number(i.pieza) === n).pop() || {}),
       descartada: desc ? { cuando: desc.cuando || '', motivo: desc.motivo || '', sustituta: desc.sustituta || 0 } : null });
   }
@@ -260,19 +277,22 @@ export async function onRequestGet({ request, env, fetchImpl }) {
       const { primerEncargo, ...idea } = c.idea;
       return { id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa, idea };
     });
+    await sincronizar();
+    for (const c of consejeros) c.tiempoDesarrollo = tiempoDe(c.idea.pieza);
     return resp({ ok: true, superusuario: await esSuperusuario(request, env, f, s), dia: hoy.dia, titulo: hoy.titulo, total: consejeros.length, consejeros });
   }
   const lista = ultimasPorConsejero(ideas);
-  const des = Object.values(desarrollo.porPieza || {});
-  const estados = des.length ? await estadosEncargos(f, des) : new Map();
+  await sincronizar();
+  const estados = estadosVivos;
   const pdfsKv = new Set();
   for (const c of lista) {
     if (!c.idea) continue;
     const d = desarrollo.porPieza[String(c.idea.pieza)];
     if (d && d.encargo) {
       const st = estados.has(Number(d.encargo)) ? estados.get(Number(d.encargo)) : d.estado;
-      c.desarrollo = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '', cuando: d.cuando || '' };
+      c.desarrollo = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '', cuando: d.cuando || '', tiempoDesarrollo: tiempoDe(c.idea.pieza) };
     } else c.desarrollo = null;
+    c.tiempoDesarrollo = tiempoDe(c.idea.pieza);
     if (!c.idea.pdf && store) {
       const hay = await store.get(PDF_KV(c.idea.pieza), { type: 'stream' }).catch(() => null);
       if (hay) c.idea.pdf = '/api/consejo/ideas-consejeros?pdf=' + c.idea.pieza;
@@ -289,7 +309,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   for (const [pz, d] of Object.entries(desarrollo.porPieza || {})) {
     if (!d || !d.encargo) continue;
     const st = estados.has(Number(d.encargo)) ? estados.get(Number(d.encargo)) : d.estado;
-    desarrollos[pz] = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '' };
+    desarrollos[pz] = { encargo: d.encargo, etiqueta: d.etiqueta || ('#' + d.encargo), estado: estadoTarjeta(st), agente: d.agente || '', tiempoDesarrollo: tiempoDe(pz) };
   }
   return resp({ ok: true, superusuario, persistencia: store ? 'kv' : 'memoria', consejeros: lista, desarrollos });
 }
@@ -403,7 +423,14 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     }
     if (body.idea && body.idea.demo) {
       const demoNueva = demoDeIdea({ demo: body.idea.demo });
-      if (demoNueva) v.idea.demo = demoNueva;
+      if (demoNueva) {
+        v.idea.demo = demoNueva;
+        if (!anterior || anterior.demo !== demoNueva) {
+          const ruta = demoNueva.split(/[?#]/)[0];
+          const cat = CATALOGO_DEMOS.archivos && CATALOGO_DEMOS.archivos[ruta];
+          v.idea.demoCreada = (cat && cat.creada) || new Date().toISOString();
+        }
+      }
     }
     const nuevo = registrarIdea(base, v.idea);
     if (sust) {
@@ -432,7 +459,10 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     }
     if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
     const ya = desarrollo.porPieza[String(pieza)];
-    if (ya && ya.encargo) return resp({ ok: true, duplicado: true, pieza, desarrollo: { encargo: ya.encargo, etiqueta: ya.etiqueta, estado: estadoTarjeta(ya.estado), agente: ya.agente } });
+    if (ya && ya.encargo) {
+      const r = await sincronizarTiempos({ store, env, ideas, desarrollo, f });
+      return resp({ ok: true, duplicado: true, pieza, desarrollo: { encargo: ya.encargo, etiqueta: ya.etiqueta, estado: estadoTarjeta(r.estados.has(Number(ya.encargo)) ? r.estados.get(Number(ya.encargo)) : ya.estado), agente: ya.agente, tiempoDesarrollo: tiempoConTexto(r.desarrollo.tiemposIdea[String(pieza)]) } });
+    }
     if (ya && ya.estado === 'creando' && Date.now() - Date.parse(ya.cuando || 0) < 120000) return resp({ ok: false, error: 'ya se está creando este encargo' }, 409);
     // idea completa (con el texto del primer encargo), de la semilla o del KV
     let completa = [...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === pieza).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
@@ -456,10 +486,11 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
       return resp({ ok: false, error: r.error, ...(r.sinConfirmar ? { entrega: 'sin_confirmar' } : {}) }, 502);
     }
-    const reg = { encargo: r.id, etiqueta: r.etiqueta, estado: 'pending', agente: destino.nombre, equipo: destino.equipo, personaAgente: destino.persona, consejero: c.persona, cuando: new Date().toISOString() };
+    const creadoEn = new Date().toISOString();
+    const reg = { encargo: r.id, etiqueta: r.etiqueta, estado: 'pending', agente: destino.nombre, equipo: destino.equipo, personaAgente: destino.persona, consejero: c.persona, cuando: creadoEn, inicio: creadoEn };
     desarrollo.porPieza[String(pieza)] = reg;
     if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
-    return resp({ ok: true, pieza, desarrollo: { encargo: r.id, etiqueta: r.etiqueta, estado: 'encargado', agente: destino.nombre, equipo: destino.equipo } });
+    return resp({ ok: true, pieza, desarrollo: { encargo: r.id, etiqueta: r.etiqueta, estado: 'encargado', agente: destino.nombre, equipo: destino.equipo, tiempoDesarrollo: tiempoConTexto({ estado: 'en desarrollo', inicio: reg.inicio, fin: '' }) } });
   }
 
   if (op === 'descartar') {

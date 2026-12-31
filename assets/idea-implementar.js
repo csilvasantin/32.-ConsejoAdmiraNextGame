@@ -89,7 +89,9 @@
         var c = buscar(d, idea.pieza);
         if (!(c && c.desarrollo && c.desarrollo.encargo) && d.desarrollos && d.desarrollos[String(idea.pieza)]) c = { desarrollo: d.desarrollos[String(idea.pieza)] };
         if (c && c.desarrollo && c.desarrollo.encargo) {
-          msg.textContent = 'Esta idea ya está en desarrollo: ' + c.desarrollo.estado + ' · encargo ' + c.desarrollo.etiqueta + (c.desarrollo.agente ? ' · ' + c.desarrollo.agente : '') + '. No se crea otro encargo.';
+          var tiempo = c.desarrollo.tiempoDesarrollo;
+          msg.textContent = (tiempo && tiempo.estado === 'desarrollada' ? 'Esta idea ya está desarrollada: ' : 'Esta idea ya está en desarrollo: ') + (tiempo && tiempo.texto ? tiempo.texto + ' · ' : '') + c.desarrollo.estado + ' · encargo ' + c.desarrollo.etiqueta + (c.desarrollo.agente ? ' · ' + c.desarrollo.agente : '') + '. No se crea otro encargo.';
+          msg.title = tiempo && tiempo.detalle ? tiempo.detalle.replace(/\n/g, ' · ') : '';
           si.disabled = true;
           fondo.querySelector('[data-ii-no]').textContent = 'Cerrar';
           return;
@@ -119,7 +121,8 @@
         var d = x.d || {};
         if (!x.ok || !d.ok) { msg.textContent = 'No se pudo crear: ' + (d.error || 'error'); return; }
         var e = d.desarrollo || {};
-        msg.textContent = (d.duplicado ? 'Esta idea ya tenía encargo: ' : 'Encargo creado: ') + (e.etiqueta || '') + (e.estado ? ' · ' + e.estado : '') + (e.agente ? ' · ' + e.agente : '')
+        msg.textContent = (d.duplicado ? 'Esta idea ya tenía encargo: ' : 'Encargo creado: ') + (e.etiqueta || '') + (e.tiempoDesarrollo && e.tiempoDesarrollo.texto ? ' · ' + e.tiempoDesarrollo.texto : '') + (e.estado ? ' · ' + e.estado : '')
+ + (e.agente ? ' · ' + e.agente : '')
           + '. Incluye la funcionalidad y la demo en Win95 › Inicio › Documentos › Demos.';
         si.hidden = true;
         var no = a.fondo.querySelector('.ii-botones [data-ii-no]'); no.textContent = 'Cerrar'; no.focus();

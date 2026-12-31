@@ -218,7 +218,8 @@
         h += '<div class="ic-des">';
         if (c.desarrollo && c.desarrollo.encargo) {
           var cls = c.desarrollo.estado === 'publicado' ? 'publicado' : (c.desarrollo.estado === 'en curso' ? 'curso' : 'encargado');
-          h += '<span class="ic-estado ' + cls + '" data-ic-estado>Desarrollar la idea · ' + esc(c.desarrollo.estado) + ' · encargo ' + esc(c.desarrollo.etiqueta) + (c.desarrollo.agente ? ' · ' + esc(c.desarrollo.agente) : '') + '</span>';
+          var tiempo = c.tiempoDesarrollo || c.desarrollo.tiempoDesarrollo;
+          h += '<span class="ic-estado ' + (tiempo && tiempo.estado === 'desarrollada' ? 'publicado' : cls) + '" data-ic-estado' + (tiempo ? ' title="' + esc(tiempo.detalle || '') + '"' : '') + '>' + (tiempo && tiempo.texto ? esc(tiempo.texto) : 'Desarrollar la idea') + ' · ' + esc(c.desarrollo.estado) + ' · encargo ' + esc(c.desarrollo.etiqueta) + (c.desarrollo.agente ? ' · ' + esc(c.desarrollo.agente) : '') + '</span>';
         } else if (estado.datos.superusuario) {
           h += '<button type="button" class="ic-btn ic-desarrollar" data-ic-desarrollar="' + esc(i.pieza) + '"' + (estado.ocupado ? ' disabled' : '') + '>Desarrollar la idea</button>';
           if (i.primerEncargo) h += '<span class="ic-msg">Primer encargo propuesto: ' + esc(nombreAgente(i.primerEncargo.agente)) + (i.primerEncargo.desde ? ' · ' + esc(i.primerEncargo.desde) + ' → ' + esc(i.primerEncargo.hasta) : '') + '</span>';

@@ -1,3 +1,4 @@
+import { calcularTiempoDesarrollo } from './ideas-desarrollo-tiempo.mjs';
 import { EXTRA } from './ideas-consejeros-extra.mjs';
 import { origenIdea, normalizarOrigen } from './ideas-origen-lib.mjs';
 /**
@@ -372,13 +373,17 @@ export function ideasDelDiaCalendario(ideas, desarrollo, fecha, ahora = Date.now
     const dev = desarrollo && desarrollo.porPieza ? desarrollo.porPieza[String(pieza)] : null;
     const demo = demoDeIdea(i);
     const c = consejeroPorNombre(i.consejero) || {};
+    const tiempo = desarrollo && desarrollo.tiemposIdea && desarrollo.tiemposIdea[String(pieza)]
+      ? desarrollo.tiemposIdea[String(pieza)]
+      : (demo || (dev && dev.encargo) ? calcularTiempoDesarrollo({ ...i, demo }, dev, desarrollo && desarrollo.catalogoDemos) : null);
     return {
       pieza, consejero: i.consejero || '', corto: c.corto || i.consejero || '', id: c.id || '',
       titulo: i.titulo || '',
       ...(i.edicion ? { edicion: i.edicion } : {}),
-      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
+      desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estadoVisible ?? dev.estado), agente: dev.agente || '' } : null,
       demo,
-      estado: demo ? 'demo' : (dev && dev.encargo ? 'en desarrollo' : 'sin desarrollar'),
+      estado: demo ? 'demo' : (dev && dev.encargo ? (tiempo && tiempo.estado === 'desarrollada' ? 'desarrollada' : 'en desarrollo') : 'sin desarrollar'),
+      ...(tiempo ? { tiempoDesarrollo: tiempo } : {}),
       sustituye: Number(i.sustituye) || 0,
     };
   };

@@ -82,6 +82,7 @@
   }
 
   function limpiarContenido() {
+    if (sg && !sg.hidden) alternarShort(false);
     var planViejo = $('edPlanGuardado'); if (planViejo) planViejo.remove();
     video.pause(); video.removeAttribute('src'); try { video.load(); } catch (e) {}
     soltarLabios();
@@ -405,20 +406,130 @@
     }
   });
 
-  // Short ampliado: pulsar la miniatura lo abre; pulsar otra vez (o Esc) lo cierra.
+  // Short ampliado (Carlos, 31-dic-2026 12:19): controles al pasar el ratón; Esc o clic fuera lo cierran.
+  var sg = $('shortGrande'), sgVideo = $('videoGrande'), sgMarco = $('shortGrandeMarco'), sgBarra = $('shortGrandeControles');
+  var sgPlay = $('sgPlay'), sgTiempo = $('sgTiempo'), sgAudio = $('sgAudio'), sgVolumen = $('sgVolumen');
+  var sgVoces = [], sgPresion = null, sgPausadoPorUsuario = false;
+  function sgFormato(t) {
+    t = isFinite(t) && t > 0 ? Math.floor(t) : 0;
+    var m = Math.floor(t / 60), sec = t % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+  function sgSonidoActivo() { return !sg.hidden && !sgVideo.muted && sgVideo.volume > 0; }
+  function sgMezclarVoz() {
+    var silenciar = sgSonidoActivo();
+    // Mientras suena el vídeo, la explicación del consejero queda en silencio y luego recupera su audio.
+    for (var k = sgVoces.length - 1; k >= 0; k--) {
+      var v = sgVoces[k];
+      if (!silenciar || v.audio !== audio) {
+        v.audio.muted = v.antes;
+        sgVoces.splice(k, 1);
+      }
+    }
+    if (silenciar && audio && typeof audio.muted === 'boolean' && !sgVoces.length) {
+      sgVoces.push({ audio: audio, antes: audio.muted });
+      audio.muted = true;
+    }
+  }
+  function sgMostrar(ver) { sgBarra.hidden = !(ver && !sg.hidden); }
+  function sgActualizar() {
+    var pausado = sgVideo.paused || sgVideo.ended;
+    sgPlay.textContent = pausado ? '▶' : '⏸';
+    var textoPlay = pausado ? 'Reproducir' : 'Pausar';
+    sgPlay.setAttribute('aria-label', textoPlay); sgPlay.title = textoPlay;
+    var dur = isFinite(sgVideo.duration) && sgVideo.duration > 0 ? sgVideo.duration : 0;
+    sgTiempo.disabled = !dur;
+    sgTiempo.value = dur ? String(Math.round(Math.min(1, (sgVideo.currentTime || 0) / dur) * 1000)) : '0';
+    $('sgReloj').textContent = sgFormato(sgVideo.currentTime) + ' / ' + sgFormato(dur);
+    var conAudio = !sgVideo.muted && sgVideo.volume > 0;
+    sgAudio.textContent = conAudio ? '🔊 Desactivar audio' : '🔇 Activar audio';
+    sgAudio.setAttribute('aria-pressed', conAudio ? 'true' : 'false');
+    sgAudio.title = conAudio ? 'Desactivar el audio del vídeo' : 'Activar el audio del vídeo';
+    sgVolumen.value = conAudio ? String(sgVideo.volume) : '0';
+    sgMezclarVoz();
+  }
+  function sgReproducir() {
+    try { var p = sgVideo.play(); if (p && p.catch) p.catch(function () { sgActualizar(); }); } catch (e) {}
+  }
   function alternarShort(abrir) {
-    var g = $('shortGrande'), vg = $('videoGrande');
+    var g = sg, vg = sgVideo;
     var abrir_ = abrir == null ? g.hidden : !!abrir;
     if (abrir_) {
       var src = video.getAttribute('src'); if (!src) return;
       if (vg.getAttribute('src') !== src) vg.setAttribute('src', src);
-      vg.muted = true; g.hidden = false;
+      vg.muted = true; sgPausadoPorUsuario = false; sgPresion = null; g.hidden = false;
       try { vg.currentTime = video.currentTime || 0; } catch (e) {}
-      try { var p = vg.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-    } else { g.hidden = true; vg.pause(); }
+      sgMostrar(false);
+      sgReproducir();
+    } else {
+      g.hidden = true; sgVideo.muted = true; sgVideo.pause();
+      sgMostrar(false); sgPresion = null;
+    }
+    sgActualizar();
   }
   video.addEventListener('click', function () { alternarShort(true); });
-  $('shortGrande').addEventListener('click', function () { alternarShort(false); });
+  sg.addEventListener('pointerdown', function (e) {
+    sgPresion = sgBarra.contains(e.target) ? 'controles' : (sgMarco.contains(e.target) ? 'video' : 'fuera');
+  });
+  sg.addEventListener('click', function (e) {
+    var inicio = sgPresion; sgPresion = null;
+    // Usar los controles, incluso soltar un deslizador fuera, no cierra el vídeo.
+    if (inicio === 'controles' || sgBarra.contains(e.target)) return;
+    if (e.target === sg) { if (!inicio || inicio === 'fuera') alternarShort(false); return; }
+    // El vídeo conserva su funcionamiento anterior: otro clic sobre la imagen lo cierra.
+    if (e.target === sgVideo) alternarShort(false);
+  });
+  sgMarco.addEventListener('mouseenter', function () { sgMostrar(true); });
+  sgMarco.addEventListener('mousemove', function () { sgMostrar(true); });
+  sgMarco.addEventListener('mouseleave', function () { sgMostrar(false); });
+  sgBarra.addEventListener('focusin', function (e) {
+    try { if (e.target.matches(':focus-visible')) sgMostrar(true); } catch (err) {}
+  });
+  sgMarco.addEventListener('touchstart', function () { sgMostrar(true); }, { passive: true });
+  sgPlay.addEventListener('click', function () {
+    if (sgVideo.paused || sgVideo.ended) { sgPausadoPorUsuario = false; sgReproducir(); }
+    else { sgPausadoPorUsuario = true; sgVideo.pause(); }
+    sgActualizar();
+  });
+  function sgActivarAudio(activar) {
+    if (activar) {
+      if (sgVideo.volume === 0) sgVideo.volume = 1;
+      sgVideo.defaultMuted = false;
+      sgVideo.muted = false;
+      // El clic es un gesto del usuario: reanuda en ese mismo momento si estaba parado sin pausa manual.
+      if (sgVideo.paused && !sgPausadoPorUsuario) sgReproducir();
+    } else sgVideo.muted = true;
+    sgActualizar();
+  }
+  sgAudio.addEventListener('click', function () { sgActivarAudio(sgVideo.muted || sgVideo.volume === 0); });
+  sgTiempo.addEventListener('input', function () {
+    if (!isFinite(sgVideo.duration) || sgVideo.duration <= 0) return;
+    sgVideo.currentTime = Number(sgTiempo.value) / 1000 * sgVideo.duration;
+    sgActualizar();
+  });
+  sgVolumen.addEventListener('input', function () {
+    var v = Math.max(0, Math.min(1, Number(sgVolumen.value) || 0));
+    sgVideo.volume = v;
+    sgActivarAudio(v > 0);
+  });
+  ['play','pause','playing','timeupdate','loadedmetadata','durationchange','volumechange','ended'].forEach(function (ev) {
+    sgVideo.addEventListener(ev, sgActualizar);
+  });
+  sgBarra.addEventListener('dblclick', function (e) { e.stopPropagation(); });
+  document.addEventListener('keydown', function (e) {
+    if (sg.hidden || e.key === 'Escape') return;
+    if (sgBarra.contains(e.target) || e.target === sgVideo) {
+      // Las flechas y la barra espaciadora controlan el vídeo, sin cambiar de idea.
+      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','Home','End'].indexOf(e.key) >= 0) {
+        e.stopImmediatePropagation();
+        if (e.key === ' ' && e.target === sgVideo) { e.preventDefault(); sgPlay.click(); }
+      }
+    } else if (e.key === 'Tab' && !e.shiftKey && !(document.activeElement && sg.contains(document.activeElement))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      sgMostrar(true); sgPlay.focus();
+    }
+  }, true);
+  window.addEventListener('pagehide', function () { if (!sg.hidden) alternarShort(false); });
 
   function pintar(c) {
     var i = c.idea, o = i.original || {};
@@ -452,6 +563,7 @@
     poner('titulo', c.persona + ' · ' + i.titulo + (i.edicion ? ' · editada' : '') + ' · #ideaIA · Stock #' + i.pieza);
     poner('resumen', window.innerHeight < 600 ? (i.audio || i.resumen || '') : (i.resumen || ''));
 
+    if (sg && !sg.hidden && sgVideo.getAttribute('src') !== i.video) alternarShort(false);
     if (i.video) {
       if (video.getAttribute('src') !== i.video) video.setAttribute('src', i.video);
     } else {
@@ -531,6 +643,7 @@
           info = info || {};
           audio = info.audio || null;
           inicioVoz = Date.now();
+          sgMezclarVoz();
           duracion = Number(info.duracionMs) || Math.max(4000, t.length * 65);
           poner('estado', '🔊 ' + c.persona + ' explica su idea');
           if (!terminado) cabeza('hablar', t, { audio: audio, duracionMs: Number(info.duracionMs) || (audio ? 0 : duracion) });

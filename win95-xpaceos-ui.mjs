@@ -20,7 +20,7 @@ import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.m
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
 import { screensaverDe } from "./win95-xpaceos-screensaver.mjs?v=20261231-ss1";
-import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-ss1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-previo-on";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";
@@ -32,6 +32,8 @@ import { montarArrastre } from "./win95-xpaceos-arrastrar.mjs?v=20261230-prev1";
 import { montarAudio, pintarIconosAudio, opcionesAudioVertical } from "./win95-xpaceos-audio-vertical.mjs?v=20261231-previo-limpio";
 
 const S = { orden:"numero",dir:1,disp: {}, sel: null, multi: null, selVacia: false, previo: false, editandoPuntos: null, completa: false, gem: null, cargando: null, pop: false, aviso: "" };
+// Carlos, 31-12-2026 13:43: el Previo de XpaceOS arranca ENCENDIDO.
+S.previo = true;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const resTxt = (el) => { const t = D.tamano(el); return t.desconocido ? "resolución desconocida" : t.w + "×" + t.h; };
 const panelTxt = (e) => e.estadoFold === "cerrado" ? "Cerrado · exterior" : e.estadoFold === "abierto" ? "Abierto · interior" : "";

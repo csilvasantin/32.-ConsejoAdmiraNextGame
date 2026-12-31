@@ -17374,6 +17374,12 @@ function openDemoIdeasEmail(){
 
 function openStartDemo(d){
   if(!d) return;
+  if(d.id==='microrrelatos-3338'){
+    var visor=enVentana('microrrelatos3338','Microrrelatos de los Admiritos · Stock #3338','demoAdmira',0,0,DESK_W-8,DESK_H-8,
+      '<iframe title="Guion ilustrado" src="/demos/microrrelatos" style="border:0;width:100%;height:100%;display:block"></iframe>');
+    if(typeof winMaximize==='function' && !visor.classList.contains('max')) winMaximize(visor);
+    return;
+  }
   if(d.action==='demo-ideas-email'||d.id==='ideas-email-stock'){ openDemoIdeasEmail(); return; }
   if(d.action==='demo-ojo-pantalla'||d.id==='ojo-pantalla'){ openDemoOjoPantalla(); return; }
   if(d.action==='demo-consejo'||d.id==='consejo'){ openDemoConsejo(); return; }
@@ -24312,7 +24318,7 @@ window.__win95WM={
 </script>
 <script type="module">
   /* Inicio > Documentos: lanzador de demos (accesos directos). Lista en win95-demos-lib.mjs. */
-  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261227-cunao';
+  import * as Win95Demos from '/win95-demos-lib.mjs?v=20261231-microrrelatos';
   import * as Win95DemoCunao from '/win95-demo-cunao-lib.mjs?v=20261227-2';
   import * as Win95DemoFullscreen from '/win95-demo-fullscreen-lib.mjs';
   import * as Win95DemoMatrix from '/win95-demo-matrix-lib.mjs?v=20261128-r356';

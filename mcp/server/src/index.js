@@ -45,7 +45,7 @@ const texto = (data) => ({ content: [{ type: 'text', text: typeof data === 'stri
 const fallo = (e) => ({ isError: true, content: [{ type: 'text', text: `Error: ${e && e.message || e}` }] });
 const seguro = (fn) => async (args) => { try { return await fn(args || {}); } catch (e) { return fallo(e); } };
 
-export function crearServidor(env = {}, deps = {}, identidad = null) {
+export function crearServidor(env = {}, deps = {}, identidad = null, clavePuente = '') {
   const api = crearCliente(env, deps);
   const yokup = crearYokup(env, identidad, deps);
   const flota = crearFlota(env, identidad, deps);
@@ -577,20 +577,31 @@ export function crearServidor(env = {}, deps = {}, identidad = null) {
 
   /* ── Puente de máquinas de Win95 (Carlos, 31-12-2026 11:51): una sola cuenta para Actuales y Leyendas ── */
   const puenteLlamar = async (metodo, consulta, cuerpo) => {
-    const tok = String(env.COUNCIL_MACHINE_TOKEN || env.CONSEJERO_MENSAJES_TOKEN || '').trim();
-    if (!tok) throw new Error('falta el token de máquina del MCP para hablar con el puente de máquinas');
     const sitio = String(env.SITIO || 'https://www.admira.live').replace(/\/$/, '');
-    const quien = identidad ? (identidad.agent || identidad.persona || 'MCP admira.live') : 'MCP admira.live (clave compartida)';
+    const quien = identidad ? (identidad.agent || identidad.persona || 'MCP admira.live (clave compartida)') : 'MCP admira.live (clave compartida)';
     const maq = identidad && identidad.machine ? identidad.machine : '';
-    const r = await (deps.fetch || fetch)(sitio + '/api/win95/maquinas' + consulta, {
-      method: metodo,
-      headers: { authorization: 'Bearer ' + tok, 'x-council-token': tok, 'content-type': 'application/json', accept: 'application/json',
-        'x-puente-quien': quien, 'x-puente-interfaz': 'MCP admira.live' + (maq ? ' · ' + maq : '') + (identidad && identidad.runtime ? ' · ' + identidad.runtime : '') },
-      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-      signal: AbortSignal.timeout(45000),
-    });
-    const d = await r.json().catch(() => ({ ok: false, error: 'respuesta no válida' }));
-    return { status: r.status, ...d };
+    // Pages comprueba la misma clave del consejero o agente con /puente/identidad.
+    // COUNCIL_MACHINE_TOKEN es del council-api: Pages de producción no lo tiene configurado.
+    // Solo se reintenta ante un 401, antes de ejecutar o guardar nada.
+    const intentos = [];
+    if (clavePuente) intentos.push({ authorization: 'Bearer ' + clavePuente, 'x-puente-origen': 'MCP' });
+    const tok = String(env.COUNCIL_MACHINE_TOKEN || '').trim();
+    if (tok) intentos.push({ authorization: 'Bearer ' + tok, 'x-council-token': tok });
+    const mensajes = String(env.CONSEJERO_MENSAJES_TOKEN || '').trim();
+    if (mensajes && mensajes !== tok) intentos.push({ 'x-mensajes-token': mensajes });
+    if (!intentos.length) throw new Error('falta una credencial del MCP para hablar con el puente de máquinas');
+    for (let i = 0; i < intentos.length; i++) {
+      const r = await (deps.fetch || fetch)(sitio + '/api/win95/maquinas' + consulta, {
+        method: metodo,
+        headers: { ...intentos[i], 'content-type': 'application/json', accept: 'application/json',
+          'x-puente-quien': quien, 'x-puente-interfaz': 'MCP admira.live' + (maq ? ' · ' + maq : '') + (identidad && identidad.runtime ? ' · ' + identidad.runtime : '') },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+        signal: AbortSignal.timeout(45000),
+      });
+      const d = await r.json().catch(() => ({ ok: false, error: 'respuesta no válida' }));
+      if (r.status === 401 && i + 1 < intentos.length) continue;
+      return { status: r.status, ...d };
+    }
   };
 
   server.registerTool('maquina_ejecutar', {
@@ -857,7 +868,8 @@ export async function manejar(request, env, deps = {}) {
       try { const b = await request.clone().json(); metodo = b && b.method || ''; cliente = b && b.params && b.params.clientInfo || null; if (metodo === 'tools/call') metodo += ':' + (b.params && b.params.name) + (b.params && b.params.arguments && b.params.arguments.como ? ' como=' + b.params.arguments.como : ''); } catch (_) {}
       console.log(JSON.stringify({ quien_llama: identidadPeticion && identidadPeticion.agent, metodo, cliente, cabeceras: cab }));
     } catch (_) {}
-    const server = crearServidor(env, deps, identidadPeticion);
+    // Solo esta rama ha validado una clave real del MCP; la sandbox no recibe credencial para el puente.
+    const server = crearServidor(env, deps, identidadPeticion, claveRecibida(request));
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     try {
       await server.connect(transport);

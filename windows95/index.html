@@ -1712,6 +1712,51 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 #energiaw #energiaPrev .energia-pi{margin:4px 0;line-height:14px;flex:none}
 #energiaw #energiaPrev .energia-pi .grp{color:#404040}
 #energiaw #energiaPrev .energia-nota{color:#404040;line-height:13px;flex:none}
+/* Dispositivos AdmiraNeXT: columnas móviles y seguimiento por equipo (31-12-2026) */
+#energiaw #energiaLista.energia-lv.eq-columnas{overflow-x:auto;overflow-y:hidden;scrollbar-width:auto;padding-bottom:2px}
+#energiaw #energiaLista.eq-columnas .energia-grp-h{width:100%;box-sizing:border-box}
+#energiaw #energiaLista.eq-columnas .energia-grp-b{width:max(100%,var(--eq-total,850px))}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvh{display:block;height:22px;width:100%}
+#energiaw #energiaLista.eq-columnas .eq-cab,
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr{display:grid;grid-template-columns:var(--eq-grid);width:var(--eq-total,850px);min-width:100%;box-sizing:border-box}
+#energiaw #energiaLista.eq-columnas .eq-cab>.lvhc{position:relative;width:auto!important;min-width:0;height:22px;line-height:18px;padding:1px 7px 1px 4px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#000;touch-action:none;user-select:none}
+#energiaw #energiaLista.eq-columnas .eq-cab>.lvhc:focus-visible{outline:1px dotted #000;outline-offset:-3px}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr{height:auto;min-height:28px;overflow:hidden}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>div,
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>.energia-acc-col{width:auto!important;min-width:0;max-width:none;align-self:stretch;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>div[data-eq-col="sel"]{padding:0;text-align:center;align-self:center}
+#energiaw #energiaLista.energia-lv.eq-columnas::-webkit-scrollbar{height:14px;background:#fff}
+#energiaw #energiaLista.energia-lv.eq-columnas::-webkit-scrollbar-track{background-color:#fff;background-image:linear-gradient(45deg,#c0c0c0 25%,transparent 25%,transparent 75%,#c0c0c0 75%);background-size:2px 2px}
+#energiaw #energiaLista.energia-lv.eq-columnas::-webkit-scrollbar-thumb{background:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>.energia-acc-col{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;line-height:18px;padding:3px 4px;white-space:normal;text-overflow:clip}
+#energiaw #energiaLista.eq-columnas .energia-acc-col .energia-ss-sel{max-width:110px;height:18px;font-size:9px;flex:none}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>div[data-eq-col]:not([data-eq-col="acciones"]):not([data-eq-col="sel"]):not([data-eq-col="modo"]){align-self:center}
+#energiaw #energiaLista.eq-columnas .energia-grp-b>.lvr>div[data-eq-col="modo"]{display:flex;flex-direction:column;justify-content:center;line-height:14px;padding-top:2px;padding-bottom:2px}
+#energiaw #energiaLista .eq-modo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#energiaw #energiaLista .eq-estado{align-self:flex-start;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border:1px solid #808080;background:#e8eefc;color:#002060;font-size:10px;line-height:13px;font-weight:bold;cursor:help}
+#energiaw #energiaLista .eq-estado[data-fase="recibida"]{background:#fff3a0;color:#4d3900}
+#energiaw #energiaLista .eq-estado[data-fase="ejecutada"]{background:#c9efbf;color:#064d06}
+#energiaw #energiaLista .eq-estado[data-fase="simulada"]{background:#eeeeee;color:#444}
+#energiaw #energiaLista .eq-estado:is([data-fase="error"],[data-fase="timeout"],[data-fase="rechazada"]){background:#ffd0d0;color:#800000}
+#energiaw #energiaLista .eq-grip{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;touch-action:none;z-index:4}
+#energiaw #energiaLista .eq-grip:hover,#energiaw #energiaLista .eq-grip:active{background:#000080;opacity:.45}
+#energiaw #energiaLista.eq-redim,#energiaw #energiaLista.eq-redim *{cursor:col-resize!important;user-select:none!important}
+#energiaw #energiaLista.eq-moviendo,#energiaw #energiaLista.eq-moviendo *{cursor:grabbing!important;user-select:none!important}
+#energiaw #energiaLista .eq-cab>.eq-drop-antes{box-shadow:inset 3px 0 #000080!important}
+#energiaw #energiaLista .eq-cab>.eq-drop-despues{box-shadow:inset -3px 0 #000080!important}
+#energiaw #energiaLista .eq-cab>.eq-origen{background:#ffffc0}
+#energiaw .energia-acc button[id^="energiaSel"]:disabled{pointer-events:none}
+#energiaw #eqBarraEstado{flex:none;margin-top:3px;padding:3px 5px;background:#fff;color:#000;border:2px inset #808080;font-size:11px;line-height:14px;overflow-wrap:anywhere;max-height:58px;overflow:auto}
+#energiaw #eqBarraEstado[hidden]{display:none}
+#energiaw #eqBarraEstado[data-tono="error"],#eqToast[data-tono="error"]{background:#ffd6d6;color:#7a0000}
+#energiaw #eqBarraEstado[data-tono="ok"],#eqToast[data-tono="ok"]{background:#d8f5d0;color:#064d06}
+#energiaw #eqBarraEstado[data-tono="aviso"],#eqToast[data-tono="aviso"]{background:#fff3c4;color:#5a4300}
+#eqToast{position:fixed;right:16px;top:16px;z-index:2147483001;display:flex;align-items:flex-start;gap:12px;max-width:min(560px,calc(100vw - 32px));padding:10px 12px;background:#ffffe1;color:#000;border:2px outset #fff;box-shadow:3px 3px 0 #404040;font:bold 14px/1.4 Tahoma,"MS Sans Serif",sans-serif;overflow-wrap:anywhere}
+#eqToast button{flex:none;width:22px;height:22px;background:#c0c0c0;color:#000;border:2px outset #fff;cursor:default;font-weight:bold;line-height:14px;padding:0}
+#eqMenuColumnas{position:fixed;z-index:2147483002;min-width:220px;padding:3px;background:#c0c0c0;color:#000;border:2px outset #fff;box-shadow:2px 2px 0 #404040;font:13px/1.4 Tahoma,"MS Sans Serif",sans-serif;cursor:default}
+#eqMenuColumnas button{display:block;width:100%;text-align:left;padding:5px 12px;border:0;background:transparent;color:#000;font:inherit;cursor:default}
+#eqMenuColumnas button:hover,#eqMenuColumnas button:focus{background:#000080;color:#fff;outline:none}
+
 #energiaw #energiaOrdenes.energia-lv{flex:1 1 auto;max-height:none;overflow:auto;background:#fff;min-height:40px}
 #energiaw #energiaOrdenes .lvh,
 #energiaw #energiaOrdenes .lvr{display:grid;grid-template-columns:var(--eo-c0,62px) var(--eo-c1,108px) var(--eo-c2,108px) var(--eo-c3,72px) var(--eo-c4,minmax(150px,3.2fr)) var(--eo-c5,118px);align-items:center;width:100%;min-width:var(--eo-min,0px);box-sizing:border-box}
@@ -4462,6 +4507,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
         <div id="energiaSplitV" class="energia-split-v" title="Arrastre para cambiar el ancho"></div>
         <div id="energiaSplitH" class="energia-split-h" title="Arrastre para cambiar el alto"></div>
       </div>
+      <div id="eqBarraEstado" role="status" aria-live="polite" hidden></div>
     </div>
   </div>
 
@@ -4600,6 +4646,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
 <script src="/windows95/apps/fnacpalacio4d.js?v=20261221-fnacpalacio4d"></script>
 <script src="/windows95/apps/palacioprensa4d.js?v=20261221-prensa4d"></script>
 <script src="/windows95/apps/mediaplayer.js?v=20261230-prev1"></script>
+<script src="/windows95/energia-equipos-ux.js?v=20261231-columnas-1"></script>
 <script>
 (function(){
 'use strict';
@@ -13771,6 +13818,7 @@ function energiaAjustar(){
     var aw=Math.max(200,(eq.clientWidth||200)-10);
     var acc=Math.max(170, aw-22-96-300-52-8);
     lista.style.setProperty('--energia-acc', acc+'px');
+    if(window.Win95EquiposUX) window.Win95EquiposUX.ajustar();
   }
 }
 function energiaPintarSel(){
@@ -13876,8 +13924,21 @@ function energiaFeedbackSeguir(){
   };
   ENERGIA.fbTimer=setTimeout(tick,2000);
 }
+function energiaGrupoDe(ids){ return ids===ENERGIA_MBP?'mbp':ids===ENERGIA_LAB?'lab':'admiranext'; }
+function energiaUXIniciar(){
+  var U=window.Win95EquiposUX||null; if(!U) return null;
+  U.iniciar({
+    usuario:function(){ return typeof deskUserId==='function'?deskUserId():'visita'; },
+    repintar:function(){ verAgEnergiaPintar(ENERGIA.datos); },
+    seleccion:function(id){ return !!ENERGIA.sel[id]; },
+    sinAcceso:function(){ return !!(ENERGIA.fallo&&ENERGIA.fallo.login); }
+  });
+  return U;
+}
 function verAgEnergiaPintar(d){
   var box=qs('#energiaLista'), ob=qs('#energiaOrdenes'); if(!box) return;
+  var U=energiaUXIniciar();
+  if(U&&!U.antesDePintar(box)) return;
   d=d||{pcs:ENERGIA_PCS.map(function(id){ return {id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'}; }),ordenes:[]};
   energiaPintarToggle();
   var ej=qs('#energiaEjecutor');
@@ -13894,6 +13955,11 @@ function verAgEnergiaPintar(d){
   });
   var cols=[['Sel.',22],['Equipo',96],['Energía',300],['Modo',52],['Acciones',200]];
   function filasDe(ids){
+    if(U) ids=U.ordenarIds(energiaGrupoDe(ids),ids,mapa,function(id){
+      var p=mapa[id]||{}, L=energiaLibFb();
+      var v=!energiaEsSoloEstado(id)&&L&&L.estadoVisible?L.estadoVisible(id,d,energiaOrdenSeguida(d),Date.now()):null;
+      return v?('Eq. '+v.equipo+' · Mon. '+v.monitor):energiaEstadoEs(p.energia);
+    });
     return ids.map(function(id,i){
       var p=mapa[id]||{id:id,etiqueta:energiaEtiqueta(id),energia:'desconocido'};
       var bola='<span class="verbola '+(p.energia==='encendido'||p.energia==='en-linea'?'verde':(p.energia==='apagado'||p.energia==='fuera'?'rojo':'amarillo'))+'"></span> ';
@@ -13901,13 +13967,13 @@ function verAgEnergiaPintar(d){
       if(!energiaEsSoloEstado(id) && energiaLibFb() && energiaLibFb().estadoVisible) visEq=energiaLibFb().estadoVisible(id, d, energiaOrdenSeguida(d), Date.now());
       var txtEnergia=visEq?('Eq. '+visEq.equipo+' · Mon. '+visEq.monitor):energiaEstadoEs(p.energia);
       var sel=energiaEsSoloEstado(id)?'':('<input type="checkbox" data-energia-sel="'+esc(p.id)+'" aria-label="Seleccionar '+esc(p.etiqueta)+'"'+(ENERGIA.sel[p.id]?' checked':'')+'>');
-      var modo=pend[p.etiqueta]?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modoNombre||p.modo||'—');
+      var modo=(pend[p.etiqueta]&&!U)?'<i title="orden en curso">'+esc(pend[p.etiqueta])+'…</i>':esc(p.modoNombre||p.modo||'—');
       var prev=ENERGIA.prev===id?' prev':'';
       return '<div class="lvr'+prev+'" data-i="'+i+'" data-pc="'+esc(id)+'" role="row">'
         +'<div style="width:22px">'+sel+'</div>'
         +'<div style="width:96px" title="'+esc(energiaTitulo(id))+'" >'+esc(p.etiqueta)+'</div>'
         +'<div style="width:300px" title="'+esc(txtEnergia)+'">'+bola+esc(txtEnergia)+'</div>'
-        +'<div style="width:52px" title="'+esc(p.modoNombre||p.modo||'')+'">'+modo+'</div>'
+        +'<div style="width:52px" title="'+esc(p.modoNombre||p.modo||'')+'">'+(U?'<span class="eq-modo">'+modo+'</span>':modo)+'</div>'
         +'<div class="energia-acc-col">'+energiaFilaAcciones(p)+energiaSelectorScreensaver(p)+'</div></div>';
     }).join('');
   }
@@ -13945,6 +14011,7 @@ function verAgEnergiaPintar(d){
   energiaPrevPintar();
   energiaFeedbackPintar(d);
   energiaAjustar();
+  if(U) U.despuesDePintar(ENERGIA.datos);
 }
 function energiaErrorRespuesta(r,j){
   j=j||{};
@@ -14087,8 +14154,12 @@ function energiaPedirTextos(){
 function energiaPedir(accion,pcs){
   var box=qs('#energiaPedir'); if(!box) return;
   pcs=(pcs||[]).filter(function(p){ return ENERGIA_PCS.indexOf(p)>=0; });
-  if(!pcs.length) return;
+  if(!pcs.length){
+    if(window.Win95EquiposUX) window.Win95EquiposUX.rechazada({accion:accion,pcs:[]},'No hay ningún equipo seleccionado. Marca al menos uno.');
+    return;
+  }
   ENERGIA.pedido={accion:accion,pcs:pcs};
+  if(ENERGIA.fallo&&ENERGIA.fallo.login&&window.Win95EquiposUX) window.Win95EquiposUX.rechazada(ENERGIA.pedido,ENERGIA.fallo.texto);
   var pin=qs('#energiaPin'); pin.value='';
   qs('#energiaSt').textContent='';
   energiaPedirTextos();
@@ -14098,14 +14169,20 @@ function energiaCerrar(){ var b=qs('#energiaPedir'); if(b) b.style.display='none
 function energiaEnviar(){
   var p=ENERGIA.pedido, pin=qs('#energiaPin'), st=qs('#energiaSt'), ok=qs('#energiaOk');
   if(!p||!pin) return;
+  var U=window.Win95EquiposUX||null;
+  if(U&&ok&&ok.disabled) return;
   var valor=pin.value; pin.value='';
-  if(ENERGIA.fallo&&ENERGIA.fallo.login){ st.textContent='No se ha enviado la orden. '+ENERGIA.fallo.texto; return; }
-  if(!valor){ st.textContent='Falta el PIN.'; return; }
+  if(ENERGIA.fallo&&ENERGIA.fallo.login){ st.textContent='No se ha enviado la orden. '+ENERGIA.fallo.texto; if(U) U.rechazada(p,ENERGIA.fallo.texto); return; }
+  if(!valor){ st.textContent='Falta el PIN.'; if(U) U.rechazada(p,'Falta el PIN. Escribe el PIN y vuelve a confirmar.'); return; }
+  var seguimientoU=U?U.enviar(p):null;
   ok.disabled=true; st.textContent='Enviando…';
   fetch(ENERGIA_URL,{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'content-type':'application/json',accept:'application/json'},
     body:JSON.stringify(Object.assign({accion:p.accion,pcs:p.pcs,pin:valor,confirmar:true,simulado:false,desde:energiaDesdeLocal()}, p.accion==='screensaver'?{savers:energiaSsSavers(p.pcs)}:{}))})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'HTTP '+r.status}; }).then(function(j){
-      if(j&&j.ok) return j;
+      if(j&&j.ok){
+        if(r.ok===false) return {ok:false,error:energiaErrorRespuesta(r,j).texto};
+        return j;
+      }
       if((!j||typeof j!=='object')) j={};
       if(!r.ok||!j.error||j.detalle){ var e=energiaErrorRespuesta(r,j); j.error=e.texto; if(r.status===401||e.login){ ENERGIA.fallo=e; ENERGIA.datos=null; verAgEnergiaPintar(null); } }
       return j;
@@ -14113,6 +14190,7 @@ function energiaEnviar(){
     .then(function(j){
       ok.disabled=false; valor='';
       if(j&&j.ok){
+        if(U) U.aceptada(seguimientoU,p,j);
         var acc=p.accion, esModo=(acc==='kiosko'||acc==='trabajo'||acc==='hackeo'||acc==='desarrollo'||acc==='screensaver');
         if(acc==='screensaver') setTimeout(energiaSsCargar, 8000);
         try{ localStorage.removeItem('admira-win95-xpaceos-monitores-apagados'); }catch(errMon){}
@@ -14126,9 +14204,9 @@ function energiaEnviar(){
         if(esModo&&!(j.orden&&j.orden.simulado)){ ENERGIA.prev=p.pcs[0]; ENERGIA.espera=Date.now(); }
         verAgEnergiaCargar(); energiaSondeo(true);
         energiaFeedbackSeguir(); }
-      else { var er=String((j&&j.error)||'No se pudo enviar'); st.textContent=er+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+(j&&j.intentosRestantes==null&&/[.!?]$/.test(er)?'':'.'); }
+      else { var er=String((j&&j.error)||'No se pudo enviar'); if(U) U.rechazada(p,er+(j&&j.intentosRestantes!=null?' · quedan '+j.intentosRestantes+' intentos':''),seguimientoU); st.textContent=er+((j&&j.intentosRestantes!=null)?' · quedan '+j.intentosRestantes+' intentos':'')+(j&&j.intentosRestantes==null&&/[.!?]$/.test(er)?'':'.'); }
     })
-    .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; });
+    .catch(function(){ ok.disabled=false; valor=''; st.textContent='Sin conexión.'; if(U) U.incierta(seguimientoU,p); });
 }
 function energiaWireCajas(){
   var lay=qs('#energiaLayout'); if(!lay||lay._wiredCajas) return; lay._wiredCajas=true;
@@ -14237,7 +14315,7 @@ function wireEnergia(){
   qs('#energiaPrevAmp').addEventListener('click',ampliar);
   qs('#energiaPrevMon').addEventListener('click',ampliar);
   qs('#energiaOk').addEventListener('click',energiaEnviar);
-  qs('#energiaNo').addEventListener('click',energiaCerrar);
+  qs('#energiaNo').addEventListener('click',function(){ energiaCerrar(); if(window.Win95EquiposUX) window.Win95EquiposUX.cancelada(); });
   qs('#energiaPin').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); energiaEnviar(); } else if(e.key==='Escape'){ energiaCerrar(); } });
   window.addEventListener('resize',function(){ if(qs('#energiaw')&&qs('#energiaw').style.display!=='none') energiaAjustar(); });
 }
@@ -14262,7 +14340,7 @@ function openEnergia(){
   addTask('energiaw','Dispositivos AdmiraNeXT','startSettings',[w]); focusWin(w);
   verAgEnergiaPintar(ENERGIA.datos); verAgEnergiaCargar(); energiaSondeo(true); energiaAjustar();
 }
-function closeEnergia(){ var w=qs('#energiaw'); if(!w) return; energiaCerrar(); energiaSondeo(false); w.style.display='none'; removeTask('energiaw'); }
+function closeEnergia(){ var w=qs('#energiaw'); if(window.Win95EquiposUX) window.Win95EquiposUX.cerrar(); if(!w) return; energiaCerrar(); energiaSondeo(false); w.style.display='none'; removeTask('energiaw'); }
 function openVerAg(){
   var w=qs('#veragw'); if(!w) return;
   w.style.display='flex';

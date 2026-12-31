@@ -133,8 +133,8 @@ test("el globo pinta el sello, la hora de Madrid y el botón Actualizar, y recar
   assert.equal(box.hidden, false);
   assert.equal(box.className, "on");
   assert.match(box.textContent, /v\.30\.11\.2026\.r391\.13:05/);
-  assert.match(box.textContent, /a las 13:05/);
-  assert.match(box.textContent, /esta pestaña: v\.30\.11\.2026\.r390\.12:32/);
+  assert.match(box.textContent, /13:05/);
+  assert.doesNotMatch(box.textContent, /esta pestaña:|Novedades:|Ver cambios/);
   const btn = box.querySelector(".av-act");
   assert.equal(btn && btn.textContent, "Actualizar");
   assert.equal(recargas, 0, "no recarga sola");

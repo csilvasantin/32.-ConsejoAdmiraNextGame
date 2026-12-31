@@ -86,34 +86,20 @@
     return out;
   }
 
-  function cargar(info, privado) {
-    var paths = privado ? ["/windows95/releases.json"] : ["/releases.json", "/windows95/releases.json"];
-    function leer(i) {
-      if (i >= paths.length) return Promise.resolve(null);
-      return json(paths[i]).then(function (j) {
-        return listaDe(j).length ? j : leer(i + 1);
-      });
-    }
-    return leer(0).then(function (j) {
-      return {
-        ok: !!j,
-        lista: combinar([listaDe(j), info && info.datos ? [info.datos] : []])
-      };
-    });
-  }
-
   var CSS_INLINE =
-    ".admira-avc-nov{margin:0 0 3px;font-size:11px;line-height:14px;overflow:hidden;" +
-      "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;cursor:default}" +
-    ".admira-avc-extra{margin:0 0 3px;font-size:11px;line-height:14px;cursor:default}" +
-    ".admira-avc-link{display:inline-block;margin:0;padding:0 2px;color:#000080;" +
-      "font:inherit;text-decoration:underline;cursor:pointer;text-align:left;vertical-align:middle}" +
+    ".admira-avc-link{display:inline;margin:0;padding:0;color:#000080;" +
+      "font:inherit;font-weight:bold;text-decoration:underline;cursor:pointer;text-align:left;overflow-wrap:anywhere}" +
     ".admira-avc-link:focus-visible{outline:1px dotted currentColor;outline-offset:2px}" +
     "#admira-aviso-version .admira-avc-link{color:#9dffc0}" +
-    "#trayAvisoVersion .admira-avc-link{margin-left:10px}" +
-    "#admira-aviso-version .admira-avc-aviso{margin-top:6px}" +
+    ".admira-avc-meta{margin:3px 0 6px;cursor:default;overflow-wrap:anywhere}" +
+    ".admira-avc-actualizar{display:inline-block;min-width:75px;padding:2px 8px;cursor:pointer;" +
+      "font:inherit;color:inherit;background:transparent;border:1px solid currentColor}" +
+    "#mailSelloNuevo .admira-avc-titulo{display:inline-block;font-weight:bold;font-size:12px;margin-right:6px}" +
+    "#mailSelloNuevo .admira-avc-meta{display:inline;margin:0}" +
+    "#mailSelloNuevo .admira-avc-actualizar{float:right;height:20px;line-height:14px;padding:0 6px;margin:0 0 0 6px}" +
+    "#mailSelloNuevo .admira-avc-actualizar,.yk-admira-avc .admira-avc-actualizar{background:#c0c0c0;color:#000;border:2px outset #fff}" +
     ".yk-admira-avc{position:fixed;right:12px;top:54px;z-index:2147482900;box-sizing:border-box;" +
-      "width:320px;max-width:calc(100vw - 24px);padding:8px 24px 8px 8px;background:#ffffe1;color:#000;" +
+      "width:max-content;max-width:min(420px,calc(100vw - 24px));padding:8px 24px 8px 8px;background:#ffffe1;color:#000;" +
       "font:12px/16px Tahoma,Arial,sans-serif;box-shadow:1px 1px 0 #000,inset 1px 1px #fff}" +
     ".yk-admira-avc-x{position:absolute;right:3px;top:2px;border:0;background:none;color:#000;cursor:pointer;font:bold 14px Tahoma,Arial,sans-serif}";
 
@@ -399,11 +385,33 @@
     abrirPanel(info, origen);
   }
 
-  function crearEnlace(info) {
-    var link = crear("a", "admira-avc-link", "Ver cambios");
+  function metadatos(d, relativo) {
+    d = d || {};
+    var quien = d.signature || [d.deployer, d.machine].filter(Boolean).join(" · ");
+    var hora = "", hace = relativo || "";
+    var t = Date.parse(d.deployedAt || "");
+    if (t) {
+      try {
+        hora = new Date(t).toLocaleTimeString("es-ES", {
+          hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Madrid"
+        });
+      } catch (_) {}
+      if (!hace) {
+        var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+        hace = m < 1 ? "hace un momento" : m < 60 ? "hace " + m + " min" : "hace " + Math.round(m / 60) + " h";
+      }
+    }
+    return [quien, hora, hace].filter(Boolean).join(" · ");
+  }
+
+  function enlaceVersion(d, info) {
+    estilo();
+    info = Object.assign({}, info, { hasta: sello(info && info.hasta || d), datos: d });
+    var link = crear("a", "admira-avc-link", info.hasta);
     link.setAttribute("href", "#registro-cambios");
     link.setAttribute("aria-haspopup", "dialog");
-    link.setAttribute("title", "Ver las novedades de esta versión y de las anteriores que faltan en esta pestaña");
+    link.setAttribute("title", "Ver registro de cambios" + (info.desde ? " · esta pestaña: " + info.desde : ""));
+    link.setAttribute("aria-label", info.hasta + " · Ver registro de cambios");
     link.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -412,48 +420,19 @@
     return link;
   }
 
-  function anadir(contenedor, d, info, antesDe) {
-    if (!contenedor || !d) return;
-    estilo();
-    info = Object.assign({}, info, { hasta: sello(info && info.hasta || d), datos: d });
-    var nov = crear("div", "admira-avc-nov");
-    var extra = crear("div", "admira-avc-extra");
-    extra.style.display = "none";
-    var link = crearEnlace(info);
-
-    function poner(ns, cargando) {
-      nov.textContent = ns.length ? "Novedades: " + resumen(ns) :
-        (cargando ? "Leyendo las novedades…" : "Sin notas de esta publicación.");
-    }
-    var iniciales = notas(d);
-    poner(iniciales, !iniciales.length);
-
-    if (antesDe && antesDe.parentNode === contenedor) {
-      contenedor.insertBefore(nov, antesDe);
-      contenedor.insertBefore(extra, antesDe);
-    } else {
-      contenedor.appendChild(nov);
-      contenedor.appendChild(extra);
-    }
-
-    cargar(info, false).then(function (r) {
-      var rel = r.lista.find(function (x) { return sello(x) === info.hasta; });
-      var listaEntradas = [];
-      // La copia de releases.json es la fuente del Registro de cambios.
-      if (rel) listaEntradas = notas(rel);
-      poner(listaEntradas.length ? listaEntradas : iniciales, false);
-      var ns = nuevas(r.lista, info);
-      var previas = ns.filter(function (x) { return sello(x) !== info.hasta; }).length;
-      if (previas) {
-        extra.textContent = "Incluye además " + previas + (previas === 1 ? " versión anterior" : " versiones anteriores") + " que faltan en esta pestaña.";
-        extra.style.display = "";
-      }
-    }).catch(function () {});
-    return { enlace: link, novedades: nov, info: info };
+  function botonActualizar() {
+    var b = crear("button", "btn admira-avc-actualizar", "Actualizar");
+    b.type = "button";
+    b.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.location.reload();
+    });
+    return b;
   }
 
   window.__admiraAvisoCambios = {
-    anadir: anadir, abrir: abrir, marcarWin95: marcarWin95,
+    enlaceVersion: enlaceVersion, metadatos: metadatos, botonActualizar: botonActualizar, abrir: abrir, marcarWin95: marcarWin95,
     nuevas: nuevas, resumen: resumen
   };
 })();

@@ -11,7 +11,7 @@
 
   var CSS =
     "#trayAvisoVersion{display:none;position:absolute;right:8px;bottom:32px;z-index:5200;" +
-      "max-width:300px;box-sizing:border-box;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
+      "max-width:calc(100% - 16px);width:max-content;box-sizing:border-box;padding:8px 22px 8px 8px;background:#ffffe1;color:#000;" +
       "font:11px/14px Tahoma,Arial,sans-serif;" +
       "box-shadow:1px 1px 0 #000,inset 1px 1px #fff;pointer-events:auto}" +
     "#trayAvisoVersion.on{display:block}" +
@@ -75,19 +75,22 @@
     var sello = (ctx && ctx.sello) || String((d && d.version) || "").trim();
     var tit = document.createElement("div");
     tit.className = "av-tit";
-    tit.textContent = sello;
-
     var sub = document.createElement("div");
     sub.className = "av-sub";
-    var quien = (d && (d.signature || [d.deployer, d.machine].filter(Boolean).join(" · "))) || "";
-    var hora = horaMadrid(d && d.deployedAt);
-    var partes = [
-      quien ? "publicada por " + quien : "",
-      hora ? "a las " + hora : "",
-      (ctx && ctx.hace) || "",
-      (ctx && ctx.pagina) ? "esta pestaña: " + ctx.pagina : ""
-    ].filter(Boolean);
-    sub.textContent = partes.join(" · ");
+    if (window.__admiraAvisoCambios) {
+      tit.appendChild(window.__admiraAvisoCambios.enlaceVersion(d, {
+        desde: (ctx && (ctx.base || ctx.pagina)) || "", hasta: sello
+      }));
+      sub.textContent = window.__admiraAvisoCambios.metadatos(d, ctx && ctx.hace);
+    } else {
+      tit.textContent = sello;
+      var quien = (d && (d.signature || [d.deployer, d.machine].filter(Boolean).join(" · "))) || "";
+      sub.textContent = [
+        quien,
+        horaMadrid(d && d.deployedAt),
+        (ctx && ctx.hace) || ""
+      ].filter(Boolean).join(" · ");
+    }
 
     var btn = document.createElement("button");
     btn.type = "button";
@@ -119,11 +122,7 @@
     el.appendChild(x);
     el.appendChild(tit);
     el.appendChild(sub);
-    var detalles = window.__admiraAvisoCambios ? window.__admiraAvisoCambios.anadir(el, d, {
-      desde: (ctx && (ctx.base || ctx.pagina)) || "", hasta: sello
-    }) : null;
     el.appendChild(btn);
-    if (detalles) el.appendChild(detalles.enlace);
     el.appendChild(stem);
   };
 })();

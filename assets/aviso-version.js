@@ -55,27 +55,24 @@
     box.setAttribute("role", "status");
     box.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483000;" +
       "background:#02080d;color:#7dffb0;border:2px solid #7dffb0;padding:8px 10px;" +
-      "font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;max-width:340px;" +
+      "font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;max-width:min(340px,calc(100vw - 24px));box-sizing:border-box;" +
       "box-shadow:0 0 0 2px #02080d,0 4px 18px rgba(0,0,0,.6);cursor:pointer";
     var b = document.createElement("div");
     b.style.cssText = "font-weight:bold;font-size:13px";
-    b.textContent = "⟳ " + sello + " · recargar";
     var s = document.createElement("div");
     s.style.cssText = "opacity:.8;margin-top:3px";
-    var quien = d.signature || [d.deployer, d.machine].filter(Boolean).join(" · ");
-    s.textContent = [quien ? "publicada por " + quien : "", hace(d.deployedAt),
-      "esta pestaña: " + (SELLO_PAGINA || "?")].filter(Boolean).join(" · ");
     box.appendChild(b); box.appendChild(s);
     if (window.__admiraAvisoCambios) {
-      var detalles = window.__admiraAvisoCambios.anadir(box, d, {
+      b.appendChild(window.__admiraAvisoCambios.enlaceVersion(d, {
         desde: SELLO_PAGINA || SELLO_AL_CARGAR || "", hasta: sello
-      });
-      if (detalles) {
-        var acciones = document.createElement("div");
-        acciones.className = "admira-avc-aviso";
-        acciones.appendChild(detalles.enlace);
-        box.appendChild(acciones);
-      }
+      }));
+      s.textContent = window.__admiraAvisoCambios.metadatos(d, hace(d.deployedAt));
+      s.className = "admira-avc-meta";
+      box.appendChild(window.__admiraAvisoCambios.botonActualizar());
+    } else {
+      b.textContent = "⟳ " + sello + " · recargar";
+      var quien = d.signature || [d.deployer, d.machine].filter(Boolean).join(" · ");
+      s.textContent = [quien, hace(d.deployedAt)].filter(Boolean).join(" · ");
     }
     box.addEventListener("click", function () { window.location.reload(); });
     document.body.appendChild(box);

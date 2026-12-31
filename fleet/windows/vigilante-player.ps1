@@ -177,6 +177,7 @@ function Close-Panels([string]$why) {
   $pan.Count
 }
 function Assert-Player([string]$why, [bool]$force) {
+  if (Screensaver-Activo) { return }
   $p = Get-Player; if ($p -eq [IntPtr]::Zero) { return }
   $fg = [VG]::GetForegroundWindow()
   $top = ([VG]::GetWindowLong($p, -20) -band 8) -ne 0
@@ -380,9 +381,29 @@ $lastEsc = [VG]::EscCount; $tick = 0
 [VG]::RestoreCursor() | Out-Null   # por si una instancia anterior murió con el cursor oculto
 
 try {
+# Screensaver activo: los vigilantes del player se apartan mientras la senal sea reciente.
+function Screensaver-Activo {
+  $f = 'C:\ProgramData\AdmiraNeXT\screensaver-activo.json'
+  for ($intento = 0; $intento -lt 3; $intento++) {
+    try {
+      if (-not (Test-Path -LiteralPath $f)) { return $null }
+      $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json -EA Stop
+      if (-not $j.activo) { return $null }
+      $lat = [datetime]::Parse([string]$j.latido)
+      if (((Get-Date) - $lat).TotalSeconds -gt 90) { return $null }
+      return $j
+    } catch { Start-Sleep -Milliseconds 30 }
+  }
+  return $null
+}
+function Player-EnScreensaver {
+  return [bool](Screensaver-Activo)
+}
+
 while ($true) {
   try {
     if ($tick % 15 -eq 0) { Poll-Queue }   # ~3 s
+    if (Player-EnScreensaver) { if ([VG]::CursorHidden) { [VG]::RestoreCursor() | Out-Null }; $lastEsc = [VG]::EscCount; Start-Sleep -Milliseconds 200; $tick++; continue }
     $e = [VG]::EscCount
     # cursor: siempre visible; no se oculta nunca
     $workLocal = Test-Path -LiteralPath $WorkModeFlag

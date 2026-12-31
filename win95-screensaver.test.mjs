@@ -83,3 +83,22 @@ test('ventana Dispositivos AdmiraNeXT: botones y selectores del screensaver', ()
   const html = readFileSync(new URL('./windows95/index.html', import.meta.url), 'utf8');
   for (const x of ['Modo screensaver (selec.)', 'Screensaver todos', 'id="energiaSsTodos"', 'data-energia-ss', "energiaPedir('screensaver'"]) assert.ok(html.includes(x), x);
 });
+
+test('dos monitores: retrato a la izquierda y texto entero a la derecha', () => {
+  for (const pc of ['02', '04']) {
+    const html = paginaScreensaver(datosPantalla(null, { pc, saver: 'consejero', fecha: '2026-12-31' }));
+    assert.match(html, /html\.dual \.escena\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+    assert.match(html, /D\.pc === '02' \|\| D\.pc === '04'/);
+    assert.ok(!/cursor\s*:\s*none/.test(html));
+  }
+});
+
+test('los vigilantes respetan la prioridad del screensaver hasta una orden de cierre', () => {
+  for (const f of ['player-siempre-encima', 'vigilante-player', 'vigilante-player-04', 'screensaver-escucha']) {
+    const ps = readFileSync(new URL('./fleet/windows/' + f + '.ps1', import.meta.url), 'utf8');
+    assert.match(ps, /screensaver-activo\.json/);
+  }
+  const ss = readFileSync(new URL('./fleet/windows/screensaver-escucha.ps1', import.meta.url), 'utf8');
+  assert.match(ss, /LiberarPrioridad/);
+  assert.ok(!/vuelve lo anterior/.test(ss));
+});

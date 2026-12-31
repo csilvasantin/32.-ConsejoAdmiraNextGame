@@ -204,16 +204,43 @@ function Asegurar-Chrome04([bool]$auto) {
   } catch { L "AdmiraNeXT04 relanzar: $($_.Exception.Message)" }
 }
 
+# Screensaver activo: los vigilantes del player se apartan mientras la senal sea reciente.
+function Screensaver-Activo {
+  $f = 'C:\ProgramData\AdmiraNeXT\screensaver-activo.json'
+  for ($intento = 0; $intento -lt 3; $intento++) {
+    try {
+      if (-not (Test-Path -LiteralPath $f)) { return $null }
+      $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json -EA Stop
+      if (-not $j.activo) { return $null }
+      $lat = [datetime]::Parse([string]$j.latido)
+      if (((Get-Date) - $lat).TotalSeconds -gt 90) { return $null }
+      return $j
+    } catch { Start-Sleep -Milliseconds 30 }
+  }
+  return $null
+}
+function EnScreensaver($h, $j) {
+  if (-not $j) { return $false }
+  try {
+    $r = [PE]::Rect($h)
+    $cx = ($r.L + $r.Rt) / 2; $cy = ($r.T + $r.B) / 2
+    foreach ($m in @($j.area.monitores)) { if ($cx -ge $m.l -and $cx -lt $m.r -and $cy -ge $m.t -and $cy -lt $m.b) { return $true } }
+  } catch {}
+  return $false
+}
+
 function Paso {
   $modo = Get-Modo
   $auto = ($modo -eq 'kiosko')
   $script:hayPlayerAuto = $false
-  if (-not $UnaVez) { Asegurar-Chrome04 $auto }
+  $ssFlag = Screensaver-Activo
+  if (-not $UnaVez -and -not $ssFlag) { Asegurar-Chrome04 $auto }
   $players = @(Get-Players)
   $hs = @($players | ForEach-Object { $_.H })
   $estado = @(); $todos = $true; $alguno = $false
   foreach ($p in $players) {
     $h = $p.H
+    if ($ssFlag -and $p.Tipo -ne 'vertical' -and ([PE]::IsIconic($h) -or (EnScreensaver $h $ssFlag))) { $estado += [pscustomobject]@{ proc = $p.Proc; titulo = $p.Titulo; estado = 'screensaver consejeros activo: vigilante apartado' }; continue }
     if ([PE]::IsIconic($h)) {
       if ($auto) { [void][PE]::ShowWindow($h, 4); L "player restaurado (minimizado) $($p.Proc) '$($p.Titulo)'" }   # SW_SHOWNOACTIVATE
       else { $estado += [pscustomobject]@{ proc = $p.Proc; titulo = $p.Titulo; estado = 'minimizado (interactivo)' }; continue }

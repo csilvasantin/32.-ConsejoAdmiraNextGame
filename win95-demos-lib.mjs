@@ -234,6 +234,11 @@ export const DEMOS = Object.freeze([
     action: 'demo-ojo-pantalla',
     ico: 'demoOjoPantalla',
   }),
+  Object.freeze({
+    id: 'pong-telemetry', label: 'Philips 07 · Telemetría / Telemetry',
+    url: '/windows95/demo-pong-telemetry.html', action: 'demo-pong-telemetry', ico: 'demoAdmira',
+  }),
+
 ]);
 
 /**

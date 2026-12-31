@@ -1096,7 +1096,7 @@ canvas{display:block;image-rendering:crisp-edges;image-rendering:pixelated}
 #mail .mtools{display:flex;align-items:flex-start}
 #mlBuscar{flex:1 1 60px;min-width:60px;max-width:150px;height:20px;margin-left:auto;box-sizing:border-box;padding:0 4px;font:inherit;font-size:11px;background:#fff;border:0;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;outline:none}
 #mlBuscar.on{background:#ffffe1}
-#mail .mfold{position:absolute;left:3px;top:71px;width:var(--mail-fold);bottom:26px;padding:3px 2px;overflow-x:hidden;overflow-y:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+#mail .mfold{position:absolute;left:3px;top:var(--mail-aviso-top,71px);width:var(--mail-fold);bottom:26px;padding:3px 2px;overflow-x:hidden;overflow-y:auto;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #mail .mf{display:flex;align-items:center;height:18px;padding:0 4px 0 1px;white-space:nowrap;overflow:hidden;min-width:0;position:relative}
 #mail .mf svg,#mail .mf [data-ico]{width:16px;height:16px;margin-right:3px;flex:none}
 #mail .mf.on{background:#000080;color:#fff}
@@ -1166,12 +1166,12 @@ body.mf-folder-drag,body.mf-folder-drag *{cursor:grabbing !important}
 .crow .mis.unpub,.cdet .unpub{color:#c00000;font-weight:bold}
 #mailSelloNuevo{display:none;margin:0;padding:4px 8px;background:#ffffc0;border-bottom:1px solid #808080;font:11px "MS Sans Serif",sans-serif;color:#000}
 #mail #mlHoy{display:inline-block}
-#mlSplitV{position:absolute;top:71px;bottom:26px;width:8px;margin:0;padding:0;border:0;background:transparent;cursor:col-resize;touch-action:none;z-index:6}
+#mlSplitV{position:absolute;top:var(--mail-aviso-top,71px);bottom:26px;width:8px;margin:0;padding:0;border:0;background:transparent;cursor:col-resize;touch-action:none;z-index:6}
 #mlSplitV:hover,#mlSplitV:focus-visible{background:rgba(0,0,128,.12)}
 #mlSplitH{position:absolute;right:3px;height:8px;margin:0;padding:0;border:0;background:transparent;cursor:row-resize;touch-action:none;z-index:6}
 #mlSplitH:hover,#mlSplitH:focus-visible{background:rgba(0,0,128,.12)}
 #mlList:focus{outline:none}
-#mlList{position:absolute;left:calc(var(--mail-fold) + 8px);right:3px;top:71px;height:auto;bottom:calc(100% - var(--mail-split) + 4px);overflow:auto}
+#mlList{position:absolute;left:calc(var(--mail-fold) + 8px);right:3px;top:var(--mail-aviso-top,71px);height:auto;bottom:calc(100% - var(--mail-split) + 4px);overflow:auto}
 #mlList .lvr.unread{font-weight:bold}
 #mlList .lvr.directa{background:#fff8d0}
 #mlList .lvr.directa .marca-dir{color:#800000;font-weight:bold}
@@ -12735,6 +12735,21 @@ function layoutMailPanes(){
   MAIL_SPLIT_PX=splitY;
   w.style.setProperty('--mail-split', splitY+'px');
   var sh=qs('#mlSplitH'); if(sh){ sh.style.left=(3+fold+4)+'px'; sh.style.top=(splitY-4)+'px'; }
+  if(typeof ajustarPanelesCorreoAviso==='function') ajustarPanelesCorreoAviso();
+}
+function ajustarPanelesCorreoAviso(){
+  var w=qs('#mail'),bar=qs('#mailSelloNuevo');
+  if(!w||!bar||bar.style.display==='none') return;
+  var tools=w.querySelector('.mtools'); if(!tools) return;
+  var wr=w.getBoundingClientRect(),tr=tools.getBoundingClientRect();
+  if(!wr.height||!tr.height||!w.offsetHeight) return;
+  var top=Math.max(71,Math.ceil((tr.bottom-wr.top)/(wr.height/w.offsetHeight)-w.clientTop));
+  w.style.setProperty('--mail-aviso-top',top+'px');
+  var mh=w.clientHeight||w.offsetHeight||320;
+  var split=MAIL_SPLIT_PX==null?Math.round(mh*.5):MAIL_SPLIT_PX;
+  if(split<top+45) split=Math.round(top+Math.max(24,Math.min(65,(mh-26-top)/2)));
+  w.style.setProperty('--mail-split',split+'px');
+  var sh=qs('#mlSplitH'); if(sh) sh.style.top=(split-4)+'px';
 }
 function bindPointerDrag(el, onMove, onEnd){
   if(!el||el.getAttribute('data-bound-drag')==='1') return;
@@ -14511,12 +14526,22 @@ function avisoSelloNuevo(){
       titulo.appendChild(apiCambios.enlaceVersion(v,{desde:mio.replace(/^AdmiraNeXT\s*/,"").trim(),hasta:v.version}));
       var metaAviso=document.createElement("div"); metaAviso.className="admira-avc-meta";
       metaAviso.textContent=apiCambios.metadatos(v);
-      bar.appendChild(apiCambios.botonActualizar()); bar.appendChild(titulo); bar.appendChild(metaAviso);
-      bar.title="Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
+      var actualizarAviso=apiCambios.botonActualizar();
+      actualizarAviso.title="Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
+      bar.removeAttribute("title");
+      bar.appendChild(actualizarAviso); bar.appendChild(titulo); bar.appendChild(metaAviso);
+      bar.appendChild(apiCambios.novedadesAviso(v));
     } else {
       bar.textContent="Hay una versión nueva ("+v.version+"). Recarga esta ventana para ver Por equipo / Por DeepAgent / Por consejero, solo lo de hoy, y las columnas Equipo y App.";
     }
     bar.style.display="block";
+    ajustarPanelesCorreoAviso();
+    if(!bar._avisoObserver&&typeof ResizeObserver!=='undefined'){
+      bar._avisoObserver=new ResizeObserver(ajustarPanelesCorreoAviso);
+      bar._avisoObserver.observe(bar);
+      var mailAviso=qs('#mail');
+      if(mailAviso) bar._avisoObserver.observe(mailAviso);
+    }
   }).catch(function(){});
 }
   setTimeout(avisoSelloNuevo, 800);
@@ -24591,9 +24616,9 @@ window.__win95WM={
   import * as Win95Marquee from '/win95-marquee-lib.mjs';
   window.Win95Marquee = Win95Marquee;
 </script>
-<script src="/assets/aviso-version-cambios.js?v=20261231-version-enlace"></script>
-<script src="/assets/aviso-version-win95.js?v=20261231-version-enlace"></script>
-<script defer src="/assets/aviso-version.js?v=20261231-version-enlace"></script>
+<script src="/assets/aviso-version-cambios.js?v=20261231-novedades-tooltip"></script>
+<script src="/assets/aviso-version-win95.js?v=20261231-novedades-tooltip"></script>
+<script defer src="/assets/aviso-version.js?v=20261231-novedades-tooltip"></script>
 
   <div id="prConsFs" class="pr-fs" role="dialog" aria-modal="true" aria-label="Consejero a pantalla completa" tabindex="-1" hidden>
     <div class="pr-fs-top">

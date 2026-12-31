@@ -176,7 +176,7 @@
   // Dominio propio: LaLiga bloquea workers.dev en horas de fútbol (FLT-1633); workers.dev sigue vivo como respaldo.
   var TELEGRAM = "https://bot.yokup.com";
   // Sello del deploy, capturado mientras este script sigue siendo currentScript.
-  // deploy.mjs versiona cada referencia /yk-frame.js?v=20261231-version-enlace version.json es
+  // deploy.mjs versiona cada referencia /yk-frame.js?v=20261231-novedades-tooltip version.json es
   // la confirmación pública. Nunca debe volver a vivir aquí una fecha manual.
   var FRAME_SRC = (document.currentScript && document.currentScript.src) || "";
   var VERSION = (function () {
@@ -2424,6 +2424,7 @@
         metaAviso.textContent = api.metadatos(d);
         contenedor.appendChild(titulo);
         contenedor.appendChild(metaAviso);
+        contenedor.appendChild(api.novedadesAviso(d));
         contenedor.appendChild(api.botonActualizar());
       }
       if (datosVersion) mostrar(datosVersion);
@@ -2442,7 +2443,7 @@
     if (window.__admiraAvisoCambios) pintarCambios();
     else {
       var sc = document.createElement("script");
-      sc.src = "/assets/aviso-version-cambios.js?v=20261231-version-enlace";
+      sc.src = "/assets/aviso-version-cambios.js?v=20261231-novedades-tooltip";
       sc.onload = pintarCambios;
       sc.onerror = function () { contenedor.remove(); };
       (document.head || document.body).appendChild(sc);

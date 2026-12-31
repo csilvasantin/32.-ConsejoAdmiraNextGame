@@ -91,11 +91,18 @@
       "font:inherit;font-weight:bold;text-decoration:underline;cursor:pointer;text-align:left;overflow-wrap:anywhere}" +
     ".admira-avc-link:focus-visible{outline:1px dotted currentColor;outline-offset:2px}" +
     "#admira-aviso-version .admira-avc-link{color:#9dffc0}" +
-    ".admira-avc-meta{margin:3px 0 6px;cursor:default;overflow-wrap:anywhere}" +
+    ".admira-avc-meta,#trayAvisoVersion .av-sub{display:block;margin:3px 0 3px;cursor:default;" +
+      "white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%}" +
+    ".admira-avc-nov{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;" +
+      "white-space:normal;overflow-wrap:anywhere;line-height:14px;max-height:28px;margin:0 0 7px;font-size:11px;font-weight:normal;cursor:default}" +
+    "#admira-avc-tooltip{position:fixed;z-index:2147483647;box-sizing:border-box;width:max-content;" +
+      "max-width:calc(100vw - 16px);padding:4px 7px;background:#ffffe1;color:#000;border:1px solid #000;" +
+      "font:12px/16px Tahoma,Arial,sans-serif;white-space:normal;overflow-wrap:anywhere;pointer-events:none;text-align:left}" +
     ".admira-avc-actualizar{display:inline-block;min-width:75px;padding:2px 8px;cursor:pointer;" +
       "font:inherit;color:inherit;background:transparent;border:1px solid currentColor}" +
     "#mailSelloNuevo .admira-avc-titulo{display:inline-block;font-weight:bold;font-size:12px;margin-right:6px}" +
     "#mailSelloNuevo .admira-avc-meta{display:inline;margin:0}" +
+    "#mailSelloNuevo .admira-avc-nov{margin:1px 0 0}" +
     "#mailSelloNuevo .admira-avc-actualizar{float:right;height:20px;line-height:14px;padding:0 6px;margin:0 0 0 6px}" +
     "#mailSelloNuevo .admira-avc-actualizar,.yk-admira-avc .admira-avc-actualizar{background:#c0c0c0;color:#000;border:2px outset #fff}" +
     ".yk-admira-avc{position:fixed;right:12px;top:54px;z-index:2147482900;box-sizing:border-box;" +
@@ -410,14 +417,72 @@
     var link = crear("a", "admira-avc-link", info.hasta);
     link.setAttribute("href", "#registro-cambios");
     link.setAttribute("aria-haspopup", "dialog");
-    link.setAttribute("title", "Ver registro de cambios" + (info.desde ? " · esta pestaña: " + info.desde : ""));
+    var ayuda = "Ver registro de cambios" + (info.desde ? " · esta pestaña: " + info.desde : "");
     link.setAttribute("aria-label", info.hasta + " · Ver registro de cambios");
+    link.setAttribute("aria-describedby", "admira-avc-tooltip");
+    var tip = null;
+    function ocultarTip() {
+      if (tip) { tip.remove(); tip = null; }
+      window.removeEventListener("scroll", ocultarTip, true);
+      window.removeEventListener("resize", ocultarTip);
+    }
+    function mostrarTip() {
+      ocultarTip();
+      var anterior = document.getElementById("admira-avc-tooltip");
+      if (anterior) anterior.remove();
+      var caja = link.closest ? link.closest("#trayAvisoVersion,#admira-aviso-version,.yk-admira-avc,#mailSelloNuevo") : null;
+      caja = caja || link;
+      tip = crear("div", "", ayuda);
+      tip.id = "admira-avc-tooltip";
+      tip.setAttribute("role", "tooltip");
+      (document.fullscreenElement || document.body).appendChild(tip);
+      var r = caja.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var top = r.top - tr.height - 6;
+      if (top < 6) top = r.bottom + 6;
+      if (top + tr.height > vh - 6 && r.top - tr.height - 6 >= 6) top = r.top - tr.height - 6;
+      var left = Math.max(6, Math.min(r.left, vw - tr.width - 6));
+      tip.style.top = Math.round(top) + "px";
+      tip.style.left = Math.round(left) + "px";
+      window.addEventListener("scroll", ocultarTip, true);
+      window.addEventListener("resize", ocultarTip);
+    }
+    link.addEventListener("mouseenter", mostrarTip);
+    link.addEventListener("mouseleave", ocultarTip);
+    link.addEventListener("focus", mostrarTip);
+    link.addEventListener("blur", ocultarTip);
+    link.addEventListener("click", ocultarTip);
+    link.addEventListener("keydown", function (ev) { if (ev.key === "Escape") ocultarTip(); });
     link.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
       abrir(info, link);
     });
     return link;
+  }
+
+  function novedadesAviso(d) {
+    estilo();
+    var nov = crear("div", "admira-avc-nov");
+    var iniciales = notas(d);
+    function poner(ns) {
+      nov.textContent = ns.length ? "Novedades: " + resumen(ns) : "";
+      nov.style.display = ns.length ? "" : "none";
+    }
+    poner(iniciales);
+    function leer(urls) {
+      if (!urls.length) return Promise.resolve(null);
+      return json(urls[0]).then(function (j) {
+        return listaDe(j).length ? j : leer(urls.slice(1));
+      });
+    }
+    leer(["/releases.json", "/windows95/releases.json"]).then(function (j) {
+      var r = listaDe(j).find(function (x) { return sello(x) === sello(d); });
+      var ns = notas(r);
+      if (ns.length) poner(ns);
+    }).catch(function () {});
+    return nov;
   }
 
   function botonActualizar() {
@@ -432,7 +497,7 @@
   }
 
   window.__admiraAvisoCambios = {
-    enlaceVersion: enlaceVersion, metadatos: metadatos, botonActualizar: botonActualizar, abrir: abrir, marcarWin95: marcarWin95,
+    enlaceVersion: enlaceVersion, metadatos: metadatos, novedadesAviso: novedadesAviso, botonActualizar: botonActualizar, abrir: abrir, marcarWin95: marcarWin95,
     nuevas: nuevas, resumen: resumen
   };
 })();

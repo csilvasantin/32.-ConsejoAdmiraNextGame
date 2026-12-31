@@ -100,7 +100,7 @@ async function cerrarOrdenEnergia(env, ss, ordenId, t) {
     const p = ss.pcs[pcSS(n)];
     if (!porPc[n] || !porPc[n].ok || !p || !p.activo) continue;
     const actual = modos[n];
-    if (actual && MODOS_QUE_QUITAN.includes(actual.modo) && Number(actual.t) > Number(p.pedido)) continue;
+    if (actual && MODOS_QUE_QUITAN.includes(actual.modo) && Number(actual.pedido ?? actual.t) > Number(p.pedido)) continue;
     const anterior = actual?.modo === "screensaver" ? actual.anterior : actual;
     modos[n] = { modo: "screensaver", t, ...(anterior ? { anterior } : {}) };
   }

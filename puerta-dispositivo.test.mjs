@@ -45,10 +45,10 @@ test('llave mala, de otro equipo, vacía o equipo sin alta → 401; GET no exist
   assert.equal(g.status, 405);
 });
 
-test('alcance: con la cookie de dispositivo solo se ve Win95 + corpus del hackeo; el resto de la puerta sigue cerrado', async () => {
+test('alcance: con la cookie de dispositivo solo se ven los recursos del hackeo; las páginas de Win95 piden Google y el resto sigue cerrado', async () => {
   const env = await entorno();
   const c = galleta(await entrar(env, { pc: '03', k: K3 }));
-  for (const p of ['/windows95/', '/windows95/?pc=03', '/win95-hackeo-lib.mjs', '/control/hackeo-corpus/studio.json', '/guion-pan-lib.mjs', '/consejo-sillas-lib.mjs']) {
+  for (const p of ['/win95-hackeo-lib.mjs', '/control/hackeo-corpus/studio.json', '/guion-pan-lib.mjs', '/consejo-sillas-lib.mjs']) {
     const r = await pagina(env, p, c); assert.equal(r.status, 200, p); assert.match(r.headers.get('cache-control'), /private/);
   }
   for (const p of ['/', '/control/', '/interactive', '/escena0/', '/mcp/x', '/failover.js', '/app.flt-100529.js', '/assets/interface-cli.js', '/windows95/../control/', '/control/hackeo-corpus/../x.json', '/control/hackeo-corpus/%2e%2e/x.json']) {
@@ -57,6 +57,13 @@ test('alcance: con la cookie de dispositivo solo se ve Win95 + corpus del hackeo
       assert.equal(r.status, 200, p); const t = await r.text(); assert.match(t, /ADMIRA_PUERTA/); assert.doesNotMatch(t, /CONTENIDO/); continue;
     }
     assert.equal(r.status, 401, p);
+  }
+  // Carlos, 31-dic-2026: dentro de Win95 siempre con su usuario; la sesión de equipo sola recibe la verja de Google.
+  for (const p of ['/windows95/', '/windows95/?pc=03', '/windows95/index.html', '/windows95/hackeo.html']) {
+    const r = await pagina(env, p, c);
+    assert.equal(r.status, 401, p);
+    assert.match(await r.text(), /ADMIRA_PUERTA/, p);
+    assert.match(r.headers.get('cache-control') || '', /no-store/, p);
   }
   assert.equal((await pagina(env, '/windows95/', c, 'POST')).status, 401);
   assert.equal(dispositivoPuede('/windows95/', 'DELETE'), false);
@@ -93,7 +100,7 @@ test('hackeo: el dispositivo lee y da latido de SU equipo; no manda órdenes ni 
 test('revocable por equipo: quitar su alta o subir su gen la invalida', async () => {
   const env = await entorno();
   const c = galleta(await entrar(env, { pc: '03', k: K3 }));
-  assert.equal((await pagina(env, '/windows95/', c)).status, 200);
+  assert.equal((await pagina(env, '/win95-hackeo-lib.mjs', c)).status, 200);
   env.RECORTE_KV.m.set(KEY_DISPOSITIVOS, JSON.stringify({ '03': { h: await sha256hex(K3), gen: 2, alta: 1 } }));
   _olvidarDispositivos();
   assert.equal((await pagina(env, '/windows95/', c)).status, 401);
@@ -103,9 +110,36 @@ test('revocable por equipo: quitar su alta o subir su gen la invalida', async ()
   assert.equal((await entrar(env, { pc: '03', k: K3 })).status, 401);
 });
 
-test('auth-gate.js acepta el tipo «dispositivo» como sesión de solo lectura', async () => {
+test('auth-gate.js ya no acepta el tipo «dispositivo»: pide la cuenta personal de Google (Carlos, 31-dic-2026)', async () => {
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('./auth-gate.js', import.meta.url), 'utf8'), /e\.tipo === "dispositivo"\) \{ entrarAgente/);
+  const g = readFileSync(new URL('./auth-gate.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(g, /e\.tipo === "dispositivo"\) \{ entrarAgente/);
+  assert.match(g, /e\.tipo === "dispositivo"\) \{ loadGoogle\(\); return; \}/);
+});
+
+test('arranque desde el navegador del AdmiraNeXT: no emite cookie de equipo (no pisa la de persona) y lleva a Win95', async () => {
+  const env = await entorno();
+  const persona = await emitir(S, 'persona', 'csilva@admira.com');
+  const nav = (headers) => onRequest({ request: new Request('https://www.admira.live/puerta/dispositivo', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers }, body: form({ pc: '03', k: K3, a: '/windows95/?pc=03' }) }), env, next: async () => new Response('X') });
+  for (const h of [{ Accept: 'text/html,application/xhtml+xml' }, { 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' }, { Cookie: `${COOKIE}=${persona.valor}`, Accept: 'text/html' }]) {
+    const r = await nav(h);
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get('location'), '/windows95/?pc=03');
+    assert.equal(r.headers.get('set-cookie'), null);
+  }
+  // Proceso de máquina: sigue recibiendo su cookie de dispositivo.
+  const m = await nav({ 'User-Agent': 'admiranext-hackeo-escucha/1' });
+  assert.match(m.headers.get('set-cookie') || '', /__Host-admira_puerta=/);
+  const mala = await nav({ Accept: 'text/html' , });
+  assert.equal(mala.status, 303);
+});
+
+test('persona manda: con cookie de persona Win95 y Energía reconocen a Carlos', async () => {
+  const env = await entorno();
+  const persona = await emitir(S, 'persona', 'csilva@admira.com');
+  const r = await pagina(env, '/windows95/', `${COOKIE}=${persona.valor}`);
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), 'CONTENIDO');
 });
 
 test('arranque de los PCs: abre Win95 con la llave local por formulario POST, sin la llave en la URL ni en pantalla', async () => {

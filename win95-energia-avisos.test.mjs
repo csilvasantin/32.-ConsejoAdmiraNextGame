@@ -38,15 +38,17 @@ test("Energía UI: sin acceso no dice que el servidor esté en simulación ni qu
   let envios = 0;
   const ctx = { qs, window: {}, location: {}, ENERGIA_PCS: ["admiranext01"], energiaEtiqueta: (x) => x, ENERGIA: { datos: null, fallo: null, pedido: { accion: "encender", pcs: ["admiranext01"] } }, fetch: () => { envios++; } };
   vm.createContext(ctx);
-  for (const n of ["energiaErrorRespuesta", "energiaAviso", "energiaServidorReal", "energiaPintarToggle", "energiaPedirTextos", "energiaEnviar"]) vm.runInContext(fn(n), ctx);
+  for (const n of ["energiaEntrarConGoogle", "energiaErrorRespuesta", "energiaAviso", "energiaServidorReal", "energiaPintarToggle", "energiaPedirTextos", "energiaEnviar"]) vm.runInContext(fn(n), ctx);
   ctx.ENERGIA.fallo = ctx.energiaErrorRespuesta({ status: 401 }, { error: "sesion", detalle: "Esta es la sesión de equipo de AdmiraNeXT03.", requiereLogin: true });
   ctx.energiaPintarToggle(); ctx.energiaAviso(); ctx.energiaEnviar();
   assert.match(qs("#energiaPedirAviso").textContent, /AdmiraNeXT03/);
   assert.doesNotMatch(qs("#energiaPedirAviso").textContent, /simulación/);
   assert.equal(qs("#energiaLogin").hidden, false);
+  assert.equal(qs("#energiaPedirLoginFila").hidden, false, "el cuadro de confirmación ofrece Entrar con Google");
   assert.equal(envios, 0);
   ctx.ENERGIA.fallo = null; ctx.ENERGIA.datos = { ok: true, modo: "simulacion", ejecutor: { vivo: false, ultimo: "09:00" } };
   ctx.energiaPintarToggle(); ctx.energiaAviso();
+  assert.equal(qs("#energiaPedirLoginFila").hidden, true);
   assert.match(qs("#energiaPedirAviso").textContent, /solo simulación/);
   assert.match(qs("#energiaAvisoTexto").textContent, /DGX Spark/);
   ctx.ENERGIA.datos = { ok: true, modo: "real", ejecutor: { vivo: true } };

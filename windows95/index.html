@@ -4434,6 +4434,7 @@ Fin del documento. Está en Miscelánea\SteveWozniak, solo lectura.
             <div id="energiaPedir" style="display:none">
               <div id="energiaPedirTit" style="font-weight:bold;margin:0 0 4px">Confirmar</div>
               <p id="energiaPedirAviso" class="encwarn"></p>
+              <p id="energiaPedirLoginFila" style="margin:0 0 4px" hidden><button class="btn" id="energiaPedirLogin" type="button">Entrar con Google</button></p>
               <div class="encrow"><label for="energiaPin">PIN:</label>
                 <input id="energiaPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN de energía">
                 <button class="btn" id="energiaOk" type="button">Confirmar</button>
@@ -13953,6 +13954,14 @@ function energiaErrorRespuesta(r,j){
   if(j.error==='origen') return {texto:'Admira.live rechazó la orden porque no se envió desde www.admira.live. Abre https://www.admira.live/windows95/ y repite.',login:false};
   return {texto:String(j.error||('El servidor respondió con HTTP '+r.status)),login:false};
 }
+// «Entrar con Google» de Energía (Carlos, 31-dic-2026): lleva a Win95 por la puerta de persona. Si esta ventana solo tiene
+// la sesión de equipo, el servidor sirve la verja con el login de Google; al volver del login se entra con la cuenta de Carlos.
+function energiaEntrarConGoogle(){
+  var destino='https://www.admira.live/windows95/'+(location.search||'');
+  try{ if(window.top&&window.top!==window){ window.top.location.href=destino; return; } }catch(e){}
+  if(typeof window.admiraGateLogin==='function'&&!window.ADMIRA_WIN95_SESION_EQUIPO){ window.admiraGateLogin(); return; }
+  location.href=destino;
+}
 function energiaAviso(){
   var box=qs('#energiaAvisoAcceso'), txt=qs('#energiaAvisoTexto'), login=qs('#energiaLogin'); if(!box||!txt) return;
   var f=ENERGIA.fallo, d=ENERGIA.datos, t='';
@@ -13963,7 +13972,9 @@ function energiaAviso(){
   box.hidden=!t; box.style.display=t?'flex':'none';
   if(login){
     login.hidden=!(f&&f.login);
-    if(!login._wired){ login._wired=true; login.addEventListener('click',function(){ if(typeof window.admiraGateLogin==='function') window.admiraGateLogin(); else location.href='https://www.admira.live/windows95/'; }); }
+    if(!login._wired){ login._wired=true; login.addEventListener('click',energiaEntrarConGoogle); }
+    var login2=qs('#energiaPedirLogin');
+    if(login2&&!login2._wired){ login2._wired=true; login2.addEventListener('click',energiaEntrarConGoogle); }
   }
 }
 function verAgEnergiaCargar(){
@@ -14067,6 +14078,8 @@ function energiaPedirTextos(){
     else if(p.accion==='apagar_monitor') av.textContent='Se apagarán solo los monitores de '+nombres+'; el equipo sigue encendido y las pantallas vuelven al mover el ratón o pulsar una tecla. Escribe el PIN y confirma.';
     else av.textContent=p.accion==='apagar'?'ATENCIÓN: esto es REAL. Se apagará '+nombres+' y se cortará su player. Escribe el PIN y confirma.':'ATENCIÓN: esto es REAL. Se mandará la señal de encendido (WoL) a '+nombres+'. Escribe el PIN y confirma.';
   }
+  var filaLogin=qs('#energiaPedirLoginFila');
+  if(filaLogin){ var pideLogin=!(!ENERGIA.datos&&ENERGIA.fallo&&ENERGIA.fallo.login); filaLogin.hidden=pideLogin; filaLogin.style.display=pideLogin?'none':'block'; }
   if(ok) ok.textContent=p.accion==='apagar_monitor'?'Apagar monitor':((esModo?('Aplicar modo '+p.accion):(p.accion==='apagar'?'Apagar de verdad':'Encender de verdad')));
   if(box) box.classList.toggle('real', !soloSim);
 }

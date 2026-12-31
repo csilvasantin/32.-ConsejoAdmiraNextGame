@@ -725,10 +725,33 @@ export function ideasDiaHtml(d, orden = null, plegado = false, ahora = Date.now(
       : '<button type="button" class="cal-idea-ejec" data-cal-idea-ejecutar="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.desarrollo ? "Ver el estado del desarrollo" : "¿Implementamos esta idea?") + '">' + (i.desarrollo ? "Estado" : "Ejecutar") + "</button>";
     h += '<div class="cal-idea-fila' + (i.estado === "descartada" ? " descartada" : "") + '" data-idea-pieza="' + Number(i.pieza) + '" data-idea-titulo="' + esc(i.titulo || "") + '" data-idea-quien="' + esc(i.consejero || "") + '" title="' + (i.estado === "descartada" ? "Idea descartada: se está generando otra del mismo consejero" : "Clic: explicación del consejero · doble clic: ¿implementamos esta idea?") + '">' +
       '<div class="cal-idea-l1"><b>#' + Number(i.pieza) + '</b> <span class="cal-idea-av" title="' + esc(i.consejero || "") + '">' + esc(INICIALES(i.consejero)) + "</span> <span>" + esc(i.corto || i.consejero || "") + "</span>" +
-      '<span class="cal-idea-est e-' + (i.estado === "descartada" ? "desc" : tiempo && tiempo.estado === "desarrollada" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(tiempo ? vistaTiempo.detalle : estado) + det + '">' + esc(estado) + "</span></div>" +
+      '<span class="cal-idea-est e-' + (i.estado === "descartada" ? "desc" : tiempo && tiempo.estado === "desarrollada" ? "demo" : i.desarrollo ? "dev" : "no") + '" title="' + esc(tiempo ? vistaTiempo.detalle : estado) + det + '"' + atributosPanelDesarrollo(i) + '>' + esc(estado) + "</span></div>" +
       '<div class="cal-idea-l2"><span class="cal-idea-tit" title="' + esc(i.titulo || "") + '">' + esc(i.titulo || "") + (i.edicion ? ' <small class="cal-idea-editada" style="font-size:10px;font-style:italic" title="' + esc(tx("Idea editada", "Edited idea")) + '">' + esc(tx("editada", "edited")) + "</small>" : "") + "</span>" + accion + "</div></div>";
   }
   return h + "</div></details>";
+}
+
+/* El estado «en desarrollo» abre el seguimiento del DeepAgent; el resto de la fila conserva sus acciones. */
+export function atributosPanelDesarrollo(i) {
+  const t = tiempoVisible(i);
+  if (!i || i.estado === "descartada" || !t || t.estado !== "en desarrollo") return "";
+  return ' data-idea-desarrollo="' + Number(i.pieza) + '" role="button" tabindex="0"' +
+    ' style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px"';
+}
+let cargaPanelDesarrollo = null;
+function abrirPanelDesarrollo(o) {
+  const abrir = () => window.IdeaDesarrolloPanel && window.IdeaDesarrolloPanel.abrir(o);
+  if (window.IdeaDesarrolloPanel) { abrir(); return; }
+  if (!cargaPanelDesarrollo) {
+    cargaPanelDesarrollo = new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "/assets/idea-desarrollo-panel.js?v=20261231-panel-deepagent";
+      sc.onload = resolve;
+      sc.onerror = () => { cargaPanelDesarrollo = null; sc.remove(); reject(new Error("No se ha podido abrir el panel de desarrollo.")); };
+      document.head.appendChild(sc);
+    });
+  }
+  cargaPanelDesarrollo.then(abrir).catch((e) => { window.alert(e.message); });
 }
 
 /* ---------- Ideas y Demos con su hora de creación (Carlos, 30-dic-2026 13:09) ---------- */
@@ -837,7 +860,7 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
       const desc = f.estado === "descartada";
       h += '<tr class="cal-cr-fila' + (desc ? " descartada" : "") + '"' + (desc ? "" : ' tabindex="0"') + ' data-idea-pieza="' + Number(f.pieza) + '" data-idea-titulo="' + esc(f.titulo || "") + '" data-idea-quien="' + esc(f.consejero || "") + '" title="' + esc(desc ? tx("Idea descartada", "Discarded idea") : tx("Pulsa para oír la explicación del consejero", "Click to hear the councillor’s explanation")) + '">' +
         hora(f) + celdaNumeroCreacion(f) + '<td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td>" + celdaOrigen(f) + "<td><b>" + esc(f.titulo || "") + '</b>' + (f.edicion ? " <small>" + esc(tx("editada", "edited")) + "</small>" : "") +
-        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td class="cal-cr-estado" data-color="' + colorEstadoCreacion(f.estado) + '"' + (tiempoVisible(f) ? ' title="' + esc(vistaTiempoDesarrollo(tiempoVisible(f), ahora, idiomaCal()).detalle) + '"' : '') + '><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f, ahora)) + "</span></td></tr>";
+        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td class="cal-cr-estado" data-color="' + colorEstadoCreacion(f.estado) + '"' + (tiempoVisible(f) ? ' title="' + esc(vistaTiempoDesarrollo(tiempoVisible(f), ahora, idiomaCal()).detalle) + '"' : '') + atributosPanelDesarrollo(f) + '><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f, ahora)) + "</span></td></tr>";
     } else {
       h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
         "<td><b>" + esc(f.titulo || "") + "</b></td>" + (f.consejero
@@ -1835,10 +1858,35 @@ export function crearCalendario(env) {
       if (window.IdeaImplementar) return fn();
       const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = fn; document.head.appendChild(sc);
     };
-    // Clic simple sobre una idea (Carlos, 30-dic-2026 12:28): explicación del consejero. Doble clic sigue siendo «¿Implementamos?».
     let clicIdea = null;
+    // Clic en Estado «en desarrollo»: seguimiento en vivo. El doble clic conserva «¿Implementamos?».
+    let clicPanelDesarrollo = null;
     w.addEventListener("click", (e) => {
-      if (e.target.closest && e.target.closest("button, a, input, select, summary")) return;
+      const celda = e.target.closest && e.target.closest("[data-idea-desarrollo]");
+      if (!celda) return;
+      const fila = celda.closest("[data-idea-pieza]");
+      if (!fila || fila.classList.contains("descartada")) return;
+      if (clicPanelDesarrollo) clearTimeout(clicPanelDesarrollo);
+      if (clicIdea) { clearTimeout(clicIdea); clicIdea = null; }
+      const pieza = Number(celda.getAttribute("data-idea-desarrollo"));
+      if (!pieza) return;
+      clicPanelDesarrollo = setTimeout(() => {
+        clicPanelDesarrollo = null;
+        abrirPanelDesarrollo({ pieza, titulo: fila.getAttribute("data-idea-titulo") || "", origen: celda });
+      }, 280);
+    });
+    w.addEventListener("keydown", (e) => {
+      const celda = e.target;
+      if (!celda || !celda.matches || !celda.matches("[data-idea-desarrollo]")) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault(); e.stopPropagation();
+      const fila = celda.closest("[data-idea-pieza]");
+      if (fila && !fila.classList.contains("descartada")) abrirPanelDesarrollo({ pieza: Number(celda.getAttribute("data-idea-desarrollo")), titulo: fila.getAttribute("data-idea-titulo") || "", origen: celda });
+    }, true);
+
+    // Clic simple sobre una idea (Carlos, 30-dic-2026 12:28): explicación del consejero. Doble clic sigue siendo «¿Implementamos?».
+    w.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest("button, a, input, select, summary, [data-idea-desarrollo]")) return;
       const fila = e.target.closest && e.target.closest("[data-idea-pieza]");
       if (!fila || fila.classList.contains("descartada")) return;
       const pieza = Number(fila.getAttribute("data-idea-pieza"));
@@ -1851,7 +1899,10 @@ export function crearCalendario(env) {
         else { const sc = document.createElement("script"); sc.src = "/assets/idea-implementar.js"; sc.onload = abrir; document.head.appendChild(sc); }
       }, 280);
     });
-    w.addEventListener("dblclick", () => { if (clicIdea) { clearTimeout(clicIdea); clicIdea = null; } }, true);
+    w.addEventListener("dblclick", () => {
+      if (clicIdea) { clearTimeout(clicIdea); clicIdea = null; }
+      if (clicPanelDesarrollo) { clearTimeout(clicPanelDesarrollo); clicPanelDesarrollo = null; }
+    }, true);
     window.addEventListener("idea-explicacion-cerrada", () => { try { if (st.sel) verDia(st.sel); } catch (_) {} });
     window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data && (e.data.tipo === "idea-descartada-cambio" || e.data.tipo === "idea-editada-cambio")) { try { if (st.sel) verDia(st.sel); } catch (_) {} if (e.data.tipo === "idea-editada-cambio" && esFiltroCreaciones(st.filtro)) cargarCreaciones(true); } });
     w.addEventListener("click", (e) => {

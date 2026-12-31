@@ -263,7 +263,7 @@ export function normalizarDoc(d) {
 const MSG_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{3,119}$/;
 export function validarTema(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { error: "cuerpo inválido" };
-  const texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
+  let texto = String(body.texto || "").replace(/\r\n/g, "\n").trim();
   if (!texto && body.adjunto) texto = "📎 " + String((typeof body.adjunto === "object" && body.adjunto.nombre) || "archivo adjunto").slice(0, 120); // adjunto sin texto (pt1454u)
   if (!texto) return { error: "falta texto" };
   if (texto.length > MAX_TEXTO_SALA) return { error: `texto demasiado largo (máx. ${MAX_TEXTO_SALA})` };

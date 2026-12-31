@@ -291,7 +291,16 @@ function AreaVentanaSS($h) {
  }
  $m=$script:marcosSS[$k]
  if (-not $m) { $m=@(0,0,0,0) }
- return @{x=[int]($a.x-$m[0]);y=[int]($a.y-$m[1]);w=[int]($a.w+$m[0]+$m[2]);h=[int]($a.h+$m[1]+$m[3])}
+ $l=[int]($a.x-$m[0]);$t=[int]($a.y-$m[1]);$r=[int]($a.x+$a.w+$m[2]);$b=[int]($a.y+$a.h+$m[3])
+ # No invadir los monitores verticales: Chrome puede cambiar de tamaño si la ventana los toca.
+ foreach($sc in [System.Windows.Forms.Screen]::AllScreens){
+   if($sc.Bounds.Width -ge $sc.Bounds.Height){continue}
+   if($sc.Bounds.Left -ge ($a.x+$a.w) -and $r -gt $sc.Bounds.Left){$r=[int]($a.x+$a.w)}
+   if($sc.Bounds.Right -le $a.x -and $l -lt $sc.Bounds.Right){$l=[int]$a.x}
+   if($sc.Bounds.Top -ge ($a.y+$a.h) -and $b -gt $sc.Bounds.Top){$b=[int]($a.y+$a.h)}
+   if($sc.Bounds.Bottom -le $a.y -and $t -lt $sc.Bounds.Bottom){$t=[int]$a.y}
+ }
+ return @{x=$l;y=$t;w=[int]($r-$l);h=[int]($b-$t)}
 }
 function ColocarSS($h) {
  if ([SSPrioridad]::IsIconic($h)) { [SSTrans]::NoAnimate($h); [void][SSPrioridad]::ShowWindow($h,4) }
@@ -365,7 +374,7 @@ function Abrir([string]$url) {
    [SSControl]::Start()
    $u=[SSControl]::Url($url)
    $ar=@("--user-data-dir=$perfil",'--no-first-run','--no-default-browser-check','--disable-session-crash-bubble','--noerrdialogs',
-         '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--autoplay-policy=no-user-gesture-required',
+         '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebRTC,PrivateNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights','--autoplay-policy=no-user-gesture-required',
          "--window-position=$($a.x),$($a.y)","--window-size=$($a.w),$($a.h)",("--app="+$u))
    [SSTrans]::Begin()
    $p=Start-Process -FilePath $chrome -ArgumentList $ar -PassThru
@@ -408,12 +417,14 @@ function Abrir([string]$url) {
    ColocarSS $h
    Start-Sleep -Milliseconds 200
    $i=[SSFrame]::Info($h)
-   if ($i[4] -ne $a.x -or $i[5] -ne $a.y -or $i[6] -ne ($a.x+$a.w) -or $i[7] -ne ($a.y+$a.h)) {
+   $v=AreaVentanaSS $h
+   $r=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($h,[ref]$r)
+   if ($r.L -ne $v.x -or $r.T -ne $v.y -or ($r.R-$r.L) -ne $v.w -or ($r.B-$r.T) -ne $v.h) {
      ColocarSSInicial $h
      Start-Sleep -Milliseconds 300
      $i=[SSFrame]::Info($h)
    }
-   if ($i[4] -gt $a.x+2 -or $i[5] -gt $a.y+2 -or $i[6] -lt ($a.x+$a.w-2) -or $i[7] -lt ($a.y+$a.h-2)) { throw 'el screensaver no cubre todos los monitores horizontales' }
+   if ($i[4] -gt $a.x+16 -or $i[5] -gt $a.y+2 -or $i[6] -lt ($a.x+$a.w-16) -or $i[7] -lt ($a.y+$a.h-16) -or $i[6] -gt ($a.x+$a.w+16) -or $i[7] -gt ($a.y+$a.h+16)) { throw 'el screensaver no cubre correctamente todos los monitores horizontales' }
    L ("transicion entrada: listo="+[SSControl]::Ready+" control="+[SSControl]::Connected)
    return @{ok=$true;detalle="screensaver en pantalla ($($a.w)x$($a.h)), 1 ventana extendida"}
  } catch {

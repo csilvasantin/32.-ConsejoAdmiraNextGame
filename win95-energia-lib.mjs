@@ -312,7 +312,7 @@ export function aplicarResultado(estado, b, t) {
   let modos = estado.modos || {};
   if (MODOS_ENERGIA.includes(o.accion) && nueva.simulado === false) {
     modos = { ...modos };
-    for (const n of Object.keys(porPc)) if (porPc[n].ok) modos[n] = { modo: o.accion, t };
+    for (const n of Object.keys(porPc)) if (porPc[n].ok) modos[n] = { modo: o.accion, t, ...(Number(o.creado) > 0 ? { pedido: Number(o.creado) } : {}) };
   }
   const equipos = actualizarEquipos(estado.equipos, nueva, porPc, t);
   return { ok: true, orden: nueva, estado: { ...estado, ordenes, registro, modos, equipos } };

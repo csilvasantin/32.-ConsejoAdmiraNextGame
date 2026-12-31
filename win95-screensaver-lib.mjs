@@ -213,7 +213,7 @@ export function ordenParaEquipo(estado, pc, modosEnergia, t) {
   const p = e.pcs[pc];
   if (!p || p.estado === 'simulacion') return { accion: 'nada' };
   const m = modosEnergia && modosEnergia['admiranext' + pc];
-  const quitado = !!(m && MODOS_QUE_QUITAN.includes(m.modo) && Number(m.t) > Number(p.pedido));
+  const quitado = !!(m && MODOS_QUE_QUITAN.includes(m.modo) && Number(m.pedido ?? m.t) > Number(p.pedido));
   if (p.estado === 'pendiente' && t - p.pedido > CADUCA_SS_MS) return { accion: p.activo ? 'cerrar' : 'nada', id: p.ordenId, caducada: true };
   if (quitado) return p.activo || p.estado === 'pendiente' ? { accion: 'cerrar', id: p.ordenId, motivo: m.modo } : { accion: 'nada' };
   if (p.estado === 'pendiente' || p.estado === 'mostrado') return { accion: 'mostrar', id: p.ordenId, saver: p.saver, desde: p.pedido };
@@ -246,7 +246,7 @@ export function screensaverActivoSS(estado, pc, modosEnergia) {
   const p = normalizarSS(estado).pcs[pc];
   if (!p || !p.activo || p.estado !== 'mostrado') return false;
   const m = modosEnergia && modosEnergia['admiranext' + pc];
-  return !(m && MODOS_QUE_QUITAN.includes(m.modo) && Number(m.t) > Number(p.pedido));
+  return !(m && MODOS_QUE_QUITAN.includes(m.modo) && Number(m.pedido ?? m.t) > Number(p.pedido));
 }
 
 export function resumenSS(estado, t, modosEnergia = null) {

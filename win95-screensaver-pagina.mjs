@@ -56,6 +56,13 @@ export function paginaScreensaver(d) {
   .clasico-centro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vh}
   .clasico-centro img.logo{width:22vw;animation:flotar 8s ease-in-out infinite}
   .rebote{position:fixed;left:0;top:0;width:16vw;will-change:transform}
+  /* Dos monitores (02 y 04): retrato entero a la izquierda y todo el texto a la derecha */
+  html.dual .escena{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding:0}
+  html.dual .retrato{justify-self:center;align-self:center;width:84%;height:84vh;max-width:84%;margin:0}
+  html.dual .retrato img{height:84vh;max-width:100%;width:100%;object-fit:contain}
+  html.dual .texto{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:0 5vw;overflow-wrap:anywhere}
+  html.dual .idea{padding-left:2vw}
+  html.dual .clasico-centro{left:50%;right:0;padding:0 3vw;box-sizing:border-box;text-align:center}
 </style>
 </head>
 <body>
@@ -70,6 +77,11 @@ export function paginaScreensaver(d) {
   var raiz = document.getElementById('raiz');
   var cv = document.getElementById('lienzo'), cx = cv.getContext('2d');
   document.getElementById('equipo').textContent = D.pc ? 'AdmiraNeXT' + D.pc : '';
+  function distribuir(){
+    var doble = (D.pc === '02' || D.pc === '04') && innerWidth / innerHeight > 2;
+    document.documentElement.classList.toggle('dual', doble);
+  }
+  distribuir(); addEventListener('resize', distribuir);
   function tam(){ cv.width = innerWidth; cv.height = innerHeight; }
   tam(); addEventListener('resize', tam);
   function e(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }

@@ -15,7 +15,7 @@
  */
 export const KEY_ENERGIA = "win95:energia:v1";
 export const PCS_ENERGIA = Object.freeze(["admiranext01", "admiranext02", "admiranext03", "admiranext04", "admiranext05"]);
-export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo", "desarrollo"]);   // desarrollo: t1318u (11-12-2026)
+export const MODOS_ENERGIA = Object.freeze(["kiosko", "trabajo", "hackeo", "desarrollo", "screensaver"]);   // screensaver: Carlos 31-12-2026 11:32   // desarrollo: t1318u (11-12-2026)
 /** encender/apagar/kiosko/trabajo/hackeo mueven equipos (PIN); "captura" solo pide una foto real de la pantalla (sin PIN). */
 /** apagar_monitor (Carlos, 28-12-2026): apaga solo las pantallas del equipo, el PC sigue encendido. Pide PIN como apagar. */
 export const ACCIONES_ENERGIA = Object.freeze(["encender", "apagar", "apagar_monitor", ...MODOS_ENERGIA, "captura"]);
@@ -208,6 +208,17 @@ export function normalizarOrden(b, { real = false } = {}) {
   // Con el servidor en modo real, la orden es real por defecto; la simulación hay que pedirla.
   const res = { ok: true, accion, pcs: pcs.sort(), simulado: !real || pideSim, realPedido: pideReal || (real && !pideSim) };
   if (accion === "hackeo") res.ajustes = normalizarAjustesHackeo(b.hackeo);
+  if (accion === "screensaver") {
+    // Screensaver por equipo (Carlos, 31-12-2026): { savers: { "05": "consejero" } }; lo no válido se ignora y manda el elegido guardado.
+    const sv = {};
+    const crudo = b.savers && typeof b.savers === "object" ? b.savers : {};
+    for (const k of Object.keys(crudo)) {
+      const c = codigoPc(k);
+      const v = String(crudo[k] || "").trim().toLowerCase();
+      if (c && /^[a-z][a-z0-9-]{1,31}$/.test(v)) sv[c] = v;
+    }
+    res.savers = sv;
+  }
   return res;
 }
 export function caducarPendientes(estado, t) {
@@ -231,6 +242,7 @@ export function encolar(estado, orden, quien, t) {
     estado: "pendiente", creado: t, quien: String(quien || "sesión").slice(0, QUIEN_MAX),
   };
   if (orden.accion === "hackeo" && orden.ajustes) o.ajustes = orden.ajustes;
+  if (orden.accion === "screensaver") { o.savers = orden.savers || {}; o.estado = "pendiente"; }
   // Las capturas periódicas de XpaceOS no deben expulsar el historial de órdenes de energía.
   const ordenes = recortarHistorial(estado.ordenes.concat([o]), MAX_ORDENES, 8);
   const registro = recortarHistorial(estado.registro.concat([{ t, tipo: "orden", id: o.id, accion: o.accion, pcs: o.pcs, simulado: o.simulado, quien: o.quien }]), MAX_REGISTRO, 16);
@@ -245,6 +257,8 @@ export function colaEjecutor(estado, t) {
   const pend = [];
   const ordenes = estado.ordenes.map((o) => {
     if (o.estado !== "pendiente") return o;
+    // El screensaver lo recoge el agente de cada AdmiraNeXT (llave de dispositivo), no el ejecutor de Planeta.
+    if (o.accion === "screensaver") return o;
     const it = { id: o.id, accion: o.accion, pcs: o.pcs.map(codigoPc), simulado: o.simulado !== false };
     if (o.accion === "hackeo") it.ajustes = normalizarAjustesHackeo(o.ajustes);
     pend.push(it);

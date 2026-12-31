@@ -19,6 +19,7 @@ import { leerBitacoraDia } from "./bitacora.js";
 import { leerCurso, leerLatido } from "./curso.js";
 import { cursoDeConsejeros, entradasCurso } from "../../../../win95-calendario-curso-lib.mjs";
 import { fechaValida, hoyMadrid, sumarDias } from "../../../../win95-calendario-lib.mjs";
+import { leerEdiciones, aplicarEdiciones } from "../../../../ideas-edicion-lib.mjs";
 import { KV_IDEAS, KV_DESARROLLO, normalizarDocIdeas, normalizarDesarrollo, todasLasIdeas, ideasDelDiaCalendario, sinDescartadas } from "../../../../ideas-consejeros-lib.mjs";
 import {
   entradasPublicaciones, entradasCambios, entradasPrs, entradasEncargos, entradasElecciones, entradasMisionesParte, entradasBitacora,
@@ -70,7 +71,13 @@ export async function onRequestGet(context) {
   const idsCurso = new Set(((curso && curso.filas) || []).filter((x) => x.estado === "en curso").map((x) => x.bitacoraId).filter(Boolean));
   const eBit = entradasBitacora((bitDia || []).filter((b) => !(b && b.estado === "en curso" && (String(b.id || "").startsWith("curso:") || idsCurso.has(String(b.id || ""))))), fecha);
   const eCurso = curso ? entradasCurso(curso, fecha) : [];
-  const todasIdeas = todasLasIdeas(normalizarDocIdeas(ideasKv));
+  let docIdeas = normalizarDocIdeas(ideasKv);
+  let errorEdiciones = false;
+  if (env && env.RECORTE_KV) {
+    try { docIdeas = aplicarEdiciones(docIdeas, await leerEdiciones(env.RECORTE_KV)); }
+    catch (_) { errorEdiciones = true; docIdeas = { v: 1, ideas: [] }; }
+  }
+  const todasIdeas = errorEdiciones ? [] : todasLasIdeas(docIdeas);
   const devKv = env && env.RECORTE_KV ? await env.RECORTE_KV.get(KV_DESARROLLO).catch(() => null) : null;
   const devDoc = normalizarDesarrollo(devKv);
   const eIdeas = entradasIdeas(sinDescartadas(todasIdeas, devDoc), fecha, ahora);
@@ -88,6 +95,7 @@ export async function onRequestGet(context) {
   ];
   if (esHoy) fuentes.push({ id: "curso", nombre: "trabajo en curso de cada consejero (parte en curso, latido de consejero y bitácora «en curso»)", ok: true, n: eCurso.length });
   const avisos = [];
+  if (errorEdiciones) avisos.push("No se han podido leer los cambios guardados de las ideas; vuelve a abrir el día.");
   if (!listaRel.length) avisos.push("No se pudo leer el historial de versiones publicadas.");
   if (reciente && inbox && inbox.error === "inbox") avisos.push("La bandeja pública de encargos no ha respondido: faltan los encargos de este día.");
   else if (reciente && inbox && inbox.error === "parcial") avisos.push("Alguna bandeja de encargos no ha respondido; puede faltar algún encargo.");

@@ -7,6 +7,11 @@
  * Todo detrás de la puerta de admira.live; respuestas no-store y noindex.
  */
 import { PDF_IDEAIA } from '../../../win95-presentaciones-lib.mjs';
+import {
+  leerEdiciones, guardarEdiciones, aplicarEdiciones, ideaCompleta, contenidoEditable,
+  planGuardado, prepararEdicion, enColaEdicion, nombreEditor, MAQUINAS_EDICION,
+} from '../../../ideas-edicion-lib.mjs';
+import { extraerPlanPdf } from '../../../ideas-plan-pdf.mjs';
 import { CATALOGO_DEMOS } from '../../_demos-catalogo.mjs';
 import { origenIdea } from '../../../ideas-origen-lib.mjs';
 import { ideasParaDiario, todasIdeasParaDiario, demosParaDiario } from '../../../win95-filtro-ideas-demos-lib.mjs';
@@ -20,7 +25,7 @@ import { crearEncargo } from "../../_win95-contador.js";
 import { destinoManual } from "../../../win95-arquitecto-lib.mjs";
 import { INBOX_PUBLICO } from "../../../consejo-comunicaciones-lib.mjs";
 import {
-  KV_IDEAS, KV_DESARROLLO, SEMILLA, consejeroPorNombre, validarIdea, normalizarDocIdeas, registrarIdea,
+  KV_IDEAS, KV_DESARROLLO, SEMILLA, combinarIdeas, consejeroPorNombre, validarIdea, normalizarDocIdeas, registrarIdea,
   ultimasPorConsejero, normalizarDesarrollo, estadoTarjeta, textoDesarrollar,
   ideasDelDiaCalendario, sinDescartadas, ideaPorPieza, demoDeIdea, KV_REGENERAR, WEBHOOK_REGENERAR, todasLasIdeas,
 } from "../../../ideas-consejeros-lib.mjs";
@@ -58,9 +63,15 @@ async function leerJson(store, key, mem) {
 
 async function cargar(env) {
   const store = kvDe(env);
-  const ideas = normalizarDocIdeas(await leerJson(store, KV_IDEAS, memoria.ideas));
-  const desarrollo = normalizarDesarrollo(await leerJson(store, KV_DESARROLLO, memoria.desarrollo));
-  return { store, ideas, desarrollo };
+  const [rawIdeas, ediciones, rawDesarrollo] = await Promise.all([
+    leerJson(store, KV_IDEAS, memoria.ideas),
+    leerEdiciones(store).catch(() => null),
+    leerJson(store, KV_DESARROLLO, memoria.desarrollo),
+  ]);
+  const base = normalizarDocIdeas(rawIdeas);
+  const ideas = ediciones ? aplicarEdiciones(base, ediciones) : base;
+  const desarrollo = normalizarDesarrollo(rawDesarrollo);
+  return { store, ideas, base, ediciones, desarrollo };
 }
 
 async function estadosEncargos(f, desarrollos) {
@@ -122,6 +133,42 @@ async function listarPresentacionesGuardadas(env) {
   return resultado.map(({ pieza, ...p }) => p);
 }
 
+async function planDePdf(env, store, pieza, idea, request) {
+  try {
+    let bytes = null;
+    const b64 = store ? await store.get(PDF_KV(pieza)) : memoria.pdf.get(pieza);
+    if (b64) bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    else if (idea.pdf && idea.pdf.startsWith('/windows95/presentaciones/ideaia/') && !idea.pdf.includes('..') && env && env.ASSETS) {
+      const r = await env.ASSETS.fetch(new Request(new URL(idea.pdf, request.url), { headers: request.headers }));
+      if (r.ok) bytes = new Uint8Array(await r.arrayBuffer());
+    }
+    return bytes ? await extraerPlanPdf(bytes) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function datosEdicion(env, store, base, ediciones, pieza, request) {
+  const actual = ideaCompleta(base, pieza);
+  if (!actual) return null;
+  const registro = ediciones.porPieza[String(pieza)] || null;
+  if (registro) {
+    return { base: actual, registro, contenido: registro.contenido, planFuente: 'edicion' };
+  }
+  let plan = planGuardado(actual);
+  let planFuente = plan ? 'idea' : 'pdf';
+  if (!plan) plan = await planDePdf(env, store, pieza, actual, request);
+  if (!plan.length && planFuente === 'pdf') planFuente = 'ninguno';
+  return { base: actual, registro: null, contenido: contenidoEditable(actual, plan), planFuente };
+}
+
+function historialVisible(registro) {
+  return registro ? registro.historial.map((h) => ({
+    revision: h.revision, quien: nombreEditor(h.quien), cuando: h.cuando,
+    campos: h.cambios.map((c) => c.campo),
+  })) : [];
+}
+
 export async function onRequestGet({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
   const s = await sesion(request, env, f, { escritura: false });
@@ -136,7 +183,27 @@ export async function onRequestGet({ request, env, fetchImpl }) {
       return resp({ ok: false, error: 'presentaciones no disponibles' }, 503);
     }
   }
-  const { store, ideas, desarrollo } = await cargar(env);
+  const { store, ideas, base, ediciones, desarrollo } = await cargar(env);
+  if (!ediciones) return resp({ ok: false, error: 'no se han podido leer los cambios guardados de las ideas' }, 503);
+  if (url.searchParams.get('editar') != null) {
+    if (!(await esSuperusuario(request, env, f, s))) return resp({ ok: false, error: 'solo un superusuario puede editar ideas' }, 403);
+    const n = Number(url.searchParams.get('editar'));
+    if (!Number.isInteger(n) || n <= 0) return resp({ ok: false, error: 'pieza' }, 400);
+    const d = await datosEdicion(env, store, base, ediciones, n, request);
+    if (!d) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
+    const dev = desarrollo.porPieza[String(n)];
+    return resp({
+      ok: true, pieza: n, consejero: d.base.consejero,
+      revision: d.registro ? d.registro.revision : 0,
+      contenido: d.contenido, planFuente: d.planFuente,
+      original: d.registro ? contenidoEditable(d.registro.original) : d.contenido,
+      historial: historialVisible(d.registro),
+      maquinas: MAQUINAS_EDICION,
+      pdf: d.base.pdf || '/api/consejo/ideas-consejeros?pdf=' + n,
+      encargo: dev && dev.encargo ? (dev.etiqueta || '#' + dev.encargo) : '',
+      descartada: !!(desarrollo.descartes || {})[String(n)],
+    });
+  }
   // Diario del día: filtros «Ideas» y «Demos» (Carlos, 30-dic-2026 13:09).
   const filtroDiario = url.searchParams.get('filtro');
   if (filtroDiario === 'ideas') {
@@ -176,7 +243,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
     return resp({ ok: true, superusuario, dia: c.idea.dia, titulo: 'Idea #' + n + ' · ' + c.persona, total: 1, consejeros: [c],
       navegacion: { posicion: pos + 1, total: delDia.length, anterior: pos > 0 ? delDia[pos - 1] : 0, siguiente: pos >= 0 && pos < delDia.length - 1 ? delDia[pos + 1] : 0 },
       desarrollo: dev && dev.encargo ? { encargo: dev.encargo, etiqueta: dev.etiqueta || ('#' + dev.encargo), estado: estadoTarjeta(dev.estado), agente: dev.agente || '' } : null,
-      demo: demoDeIdea([...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === n).pop() || {}),
+      demo: demoDeIdea(combinarIdeas(ideas).filter((i) => Number(i.pieza) === n).pop() || {}),
       descartada: desc ? { cuando: desc.cuando || '', motivo: desc.motivo || '', sustituta: desc.sustituta || 0 } : null });
   }
   // Demo Consejo: solo lectura y solo el turno de la última noche.
@@ -193,7 +260,7 @@ export async function onRequestGet({ request, env, fetchImpl }) {
       const { primerEncargo, ...idea } = c.idea;
       return { id: c.id, persona: c.persona, corto: c.corto, mesa: c.mesa, idea };
     });
-    return resp({ ok: true, dia: hoy.dia, titulo: hoy.titulo, total: consejeros.length, consejeros });
+    return resp({ ok: true, superusuario: await esSuperusuario(request, env, f, s), dia: hoy.dia, titulo: hoy.titulo, total: consejeros.length, consejeros });
   }
   const lista = ultimasPorConsejero(ideas);
   const des = Object.values(desarrollo.porPieza || {});
@@ -229,7 +296,11 @@ export async function onRequestGet({ request, env, fetchImpl }) {
 
 export async function onRequestPost({ request, env, fetchImpl }) {
   const f = fetchImpl || fetch;
-  if (!mismoOrigen(request)) return resp({ ok: false, error: 'origen' }, 403);
+  if (!mismoOrigen(request)) {
+    const anonima = await sesion(request, env, f, { escritura: true });
+    if (!anonima.ok && (anonima.status || 401) === 401) return resp({ ok: false, error: anonima.error || 'sesion' }, 401);
+    return resp({ ok: false, error: 'origen' }, 403);
+  }
   const s = await sesion(request, env, f, { escritura: true });
   if (!s.ok) return resp({ ok: false, error: s.error || 'sesion' }, s.status || 401);
   if (!(await esSuperusuario(request, env, f, s))) return resp({ ok: false, error: 'solo un superusuario puede hacer esto' }, 403);
@@ -238,7 +309,65 @@ export async function onRequestPost({ request, env, fetchImpl }) {
   let body;
   try { body = JSON.parse(crudo || '{}'); } catch (_) { return resp({ ok: false, error: 'json inválido' }, 400); }
   const op = String((body && body.op) || '');
-  const { store, ideas, desarrollo } = await cargar(env);
+  const { store, ideas, base, ediciones, desarrollo } = await cargar(env);
+
+  if (op === 'editar') {
+    if (body.confirmar !== true) return resp({ ok: false, error: 'falta la confirmación' }, 400);
+    const pieza = Number(body.pieza);
+    if (!Number.isInteger(pieza) || pieza <= 0) return resp({ ok: false, error: 'pieza' }, 400);
+    if (crudo.length > 150_000) return resp({ ok: false, error: 'cuerpo demasiado grande' }, 413);
+    const quien = await emailDe(request, env, f, s);
+    if (!quien) return resp({ ok: false, error: 'sesion' }, 401);
+    try {
+      return await enColaEdicion(async () => {
+        const fresco = await cargar(env);
+        if (!fresco.ediciones) return resp({ ok: false, error: 'no se han podido leer los cambios guardados de las ideas' }, 503);
+        // No guardar cambios si la lectura de la idea original ha fallado.
+        if (store) {
+          const raw = await store.get(KV_IDEAS);
+          const rawDev = await store.get(KV_DESARROLLO);
+          const devDoc = normalizarDesarrollo(rawDev);
+          fresco.desarrollo = devDoc;
+          if (raw == null && fresco.base.ideas.length) return resp({ ok: false, error: 'no se ha podido leer la idea' }, 503);
+        }
+        const d = await datosEdicion(env, store, fresco.base, fresco.ediciones, pieza, request);
+        if (!d) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
+        const revision = d.registro ? d.registro.revision : 0;
+        if (body.revision !== revision) return resp({ ok: false, error: 'la idea ha cambiado mientras la editabas; cancela y vuelve a abrir Editar' }, 409);
+        const dev = fresco.desarrollo.porPieza[String(pieza)];
+        if (dev && dev.estado === 'creando' && Date.now() - Date.parse(dev.cuando || 0) < 120000) {
+          return resp({ ok: false, error: 'se está creando el encargo de esta idea; espera un momento' }, 409);
+        }
+        const r = prepararEdicion(d.base, d.contenido, body.cambios);
+        if (!r.ok) return resp({ ok: false, error: r.error }, 400);
+        if (!r.diferencias.length) {
+          return resp({ ok: true, sinCambios: true, pieza, revision });
+        }
+        const cuando = new Date().toISOString();
+        const original = d.registro ? d.registro.original : { ...JSON.parse(JSON.stringify(d.base)), plan: JSON.parse(JSON.stringify(d.contenido.plan)) };
+        const registro = {
+          original,
+          contenido: r.contenido,
+          revision: revision + 1,
+          historial: [
+            ...(d.registro ? d.registro.historial : []),
+            { revision: revision + 1, quien, cuando, cambios: r.diferencias },
+          ],
+        };
+        fresco.ediciones.porPieza[String(pieza)] = registro;
+        // Límite de Cloudflare KV: 25 MiB por valor. No borramos historial para hacer sitio.
+        if (JSON.stringify(fresco.ediciones).length > 20_000_000) return resp({ ok: false, error: 'el historial de ediciones está lleno' }, 507);
+        await guardarEdiciones(store, fresco.ediciones);
+        const nueva = ideaPorPieza(aplicarEdiciones(fresco.base, fresco.ediciones), pieza);
+        return resp({ ok: true, pieza, revision: registro.revision, idea: nueva ? nueva.idea : null,
+          historial: historialVisible(registro), persistencia: store ? 'kv' : 'memoria' });
+      });
+    } catch (_) {
+      return resp({ ok: false, error: 'no se ha podido guardar la edición' }, 503);
+    }
+  }
+
+  if (!ediciones && op === 'desarrollar') return resp({ ok: false, error: 'no se han podido leer los cambios guardados de las ideas' }, 503);
 
   if (op === 'registrar') {
     const v = validarIdea(body.idea);
@@ -258,7 +387,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       v.idea.sustituye = sust;
     }
     // Hora real del primer registro en el servidor; se conserva si la misma idea se vuelve a registrar.
-    const anterior = (ideas.ideas || []).find((x) => Number(x.pieza) === Number(v.idea.pieza));
+    const anterior = (base.ideas || []).find((x) => Number(x.pieza) === Number(v.idea.pieza));
     if (anterior && !v.idea.origen) {
       const previo = origenIdea(anterior);
       if (previo) v.idea.origen = previo;
@@ -276,7 +405,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
       const demoNueva = demoDeIdea({ demo: body.idea.demo });
       if (demoNueva) v.idea.demo = demoNueva;
     }
-    const nuevo = registrarIdea(ideas, v.idea);
+    const nuevo = registrarIdea(base, v.idea);
     if (sust) {
       desarrollo.descartes[String(sust)] = { ...desarrollo.descartes[String(sust)], sustituta: v.idea.pieza, sustituidaCuando: new Date().toISOString() };
       if (store) await store.put(KV_DESARROLLO, JSON.stringify(desarrollo)); else memoria.desarrollo = JSON.stringify(desarrollo);
@@ -298,7 +427,7 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     let c = lista.find((x) => x.idea && x.idea.pieza === pieza);
     if (!c) {
       // Doble clic sobre una idea del calendario: puede ser de un día anterior.
-      const todas = [...SEMILLA, ...(ideas.ideas || [])].filter((i) => Number(i.pieza) === pieza);
+      const todas = combinarIdeas(ideas).filter((i) => Number(i.pieza) === pieza);
       if (todas.length) { const i = todas[todas.length - 1]; const base = lista.find((x) => x.persona === i.consejero) || {}; c = { ...base, persona: i.consejero || base.persona, idea: i }; }
     }
     if (!c) return resp({ ok: false, error: 'no encuentro esa idea' }, 404);
@@ -306,7 +435,8 @@ export async function onRequestPost({ request, env, fetchImpl }) {
     if (ya && ya.encargo) return resp({ ok: true, duplicado: true, pieza, desarrollo: { encargo: ya.encargo, etiqueta: ya.etiqueta, estado: estadoTarjeta(ya.estado), agente: ya.agente } });
     if (ya && ya.estado === 'creando' && Date.now() - Date.parse(ya.cuando || 0) < 120000) return resp({ ok: false, error: 'ya se está creando este encargo' }, 409);
     // idea completa (con el texto del primer encargo), de la semilla o del KV
-    const completa = [...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === pieza).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
+    let completa = [...SEMILLA, ...ideas.ideas].filter((i) => Number(i.pieza) === pieza).sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora))[0];
+    if (ediciones.porPieza[String(pieza)]) completa = ideaCompleta(ideas, pieza);
     const pe = completa && completa.primerEncargo;
     if (!pe) return resp({ ok: false, error: 'la idea no tiene primer encargo propuesto' }, 409);
     const equipo = pe.equipo || ({ trinity: 'admiranext01', neo: 'admiranext02', morfeo: 'admiranext05', oraculo: 'admiranext04' }[pe.agente]);

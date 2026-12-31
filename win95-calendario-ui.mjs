@@ -263,6 +263,21 @@ export const CSS = [
   "#calw .cal-cr-fila.descartada{opacity:.65;cursor:default}",
   "#calw .cal-cr-est.e-demo{color:#006000;font-weight:bold}",
   "#calw .cal-cr-est.e-en-desarrollo{color:#804000}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado[data-color]{color:#000;font-weight:bold}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado[data-color=amarillo]{background:#ffe980}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado[data-color=verde]{background:#b5e5b5}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado[data-color=rojo]{background:#ffb8b8}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado[data-color=gris]{background:#d8d8d8}",
+  "#calw .cal-cr-tabla .cal-cr-fila td.cal-cr-estado .cal-cr-est{color:#000}",
+  "#calw .cal-cr-tabla .cal-cr-fila:is(:hover,.sel,.seleccionada,[aria-selected=true]) td.cal-cr-estado[data-color]{background:#000080;color:#fff}",
+  "#calw .cal-cr-tabla .cal-cr-fila:is(:hover,.sel,.seleccionada,[aria-selected=true]) td.cal-cr-estado .cal-cr-est{color:#fff}",
+  "#calw .cal-cr-tabla .cal-cr-fila:is(.sel,.seleccionada,[aria-selected=true]) td{background:#000080;color:#fff}",
+  "#calw .cal-cr-tabla .cal-cr-fila:is(.sel,.seleccionada,[aria-selected=true]) td :is(small,span){color:#fff}",
+  "#calw .cal-cr-tabla td.cal-cr-num{vertical-align:middle}",
+  "#calw .cal-cr-numcaja{display:flex;align-items:center;gap:4px;flex-wrap:wrap}",
+  "#calw .cal-cr-numcaja>span{white-space:nowrap}",
+  "#calw .cal-cr-mini{display:block;flex:0 0 24px;width:24px;height:36px;box-sizing:border-box;object-fit:cover;object-position:center;border:1px solid;border-color:#808080 #fff #fff #808080;border-radius:0;opacity:0;cursor:pointer}",
+  "#calw .cal-cr-mini.cargada{opacity:1}",
   "#calw .cal-cr-nada{color:#777}",
   "#calw .cal-cr-titulo{display:flex;align-items:center;gap:6px;min-width:0;margin-right:auto}",
   "#calw .cal-cr-todas{font:bold 11px Tahoma,Arial,sans-serif;color:#000;background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;padding:0 7px;line-height:16px;cursor:pointer}",
@@ -713,6 +728,21 @@ const ESTADO_ORDEN_CREACION = { "sin desarrollar": 0, "en desarrollo": 1, demo: 
 const textoEstadoCreacion = (i) => i.estado === "descartada" ? tx("descartada · generando otra…", "discarded · generating another…")
   : i.estado === "demo" ? "demo" : i.estado === "en desarrollo" ? tx("en desarrollo", "in development") : tx("sin desarrollar", "not developed");
 
+/* Colores de Estado y miniatura del Short original (Carlos, 31-dic-2026 12:23 CET). */
+export function colorEstadoCreacion(estado) {
+  const e = String(estado || "").trim().toLowerCase();
+  if (["en desarrollo", "en curso", "encargado", "encargada", "in_progress", "ack", "blocked", "terminado sin publicar", "terminado_sin_publicar"].includes(e)) return "amarillo";
+  if (["demo", "desarrollada", "desarrollado", "implementada", "implementado", "terminada", "terminado", "hecha", "hecho", "publicada", "publicado", "done", "published"].includes(e)) return "verde";
+  if (e === "descartada") return "gris";
+  return "rojo"; // sin desarrollar, pendiente o sin dato: la tabla muestra «sin desarrollar»
+}
+function celdaNumeroCreacion(f) {
+  const numero = "#" + Number(f.pieza);
+  const m = f.miniaturaOriginal;
+  if (!m || typeof m !== "object" || !((Array.isArray(m.imagenes) && m.imagenes.length) || m.video || m.stockId)) return "<td>" + numero + "</td>";
+  return '<td class="cal-cr-num"><div class="cal-cr-numcaja"><img class="cal-cr-mini" loading="lazy" decoding="async" alt="" draggable="false" width="24" height="36" referrerpolicy="no-referrer" data-cal-cr-mini="' + esc(JSON.stringify(m)) + '"><span>' + numero + "</span></div></td>";
+}
+
 const textoOrigen = (v) => ({ video: tx("Vídeo", "Video"), imagen: tx("Imagen", "Image"), texto: tx("Texto", "Text") }[v] || "");
 const celdaOrigen = (f) => {
   const t = String(f.origen || "").split(",").map(textoOrigen).filter(Boolean).join(", ");
@@ -771,7 +801,7 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
     : (modo === "demos" ? tx("No hay demos creadas ese día.", "No demos created that day.") : tx("Sin ideas del Consejo ese día.", "No council ideas that day."))) + "</p>" + avisoFecha + "</div>";
   h += '<table class="cal-cr-tabla" data-cal-tabla="diario-' + modo + '"><colgroup>' + (modo === "demos"
     ? '<col style="width:17%"><col style="width:27%"><col style="width:17%"><col style="width:14%"><col style="width:25%">'
-    : '<col style="width:15%"><col style="width:11%"><col style="width:15%"><col style="width:13%"><col style="width:29%"><col style="width:17%">') + '</colgroup><thead><tr>' +
+    : '<col style="width:14%"><col style="width:15%"><col style="width:14%"><col style="width:12%"><col style="width:28%"><col style="width:17%">') + '</colgroup><thead><tr>' +
     cols.map(([k, t]) => {
       const activo = o.col === k;
       return '<th scope="col" tabindex="0" data-cal-cr-orden="' + k + '" aria-sort="' + (activo ? (o.dir === -1 ? "descending" : "ascending") : "none") + '" title="' + esc(tx("Ordenar por ", "Sort by ") + t) + '">' +
@@ -794,8 +824,8 @@ export function creacionesHtml(modo, datos, orden = null, ahora = Date.now(), di
     if (modo === "ideas") {
       const desc = f.estado === "descartada";
       h += '<tr class="cal-cr-fila' + (desc ? " descartada" : "") + '"' + (desc ? "" : ' tabindex="0"') + ' data-idea-pieza="' + Number(f.pieza) + '" data-idea-titulo="' + esc(f.titulo || "") + '" data-idea-quien="' + esc(f.consejero || "") + '" title="' + esc(desc ? tx("Idea descartada", "Discarded idea") : tx("Pulsa para oír la explicación del consejero", "Click to hear the councillor’s explanation")) + '">' +
-        hora(f) + "<td>#" + Number(f.pieza) + '</td><td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td>" + celdaOrigen(f) + "<td><b>" + esc(f.titulo || "") + '</b>' + (f.edicion ? " <small>" + esc(tx("editada", "edited")) + "</small>" : "") +
-        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
+        hora(f) + celdaNumeroCreacion(f) + '<td title="' + esc(f.consejero || "") + '">' + esc(f.corto || f.consejero || "") + "</td>" + celdaOrigen(f) + "<td><b>" + esc(f.titulo || "") + '</b>' + (f.edicion ? " <small>" + esc(tx("editada", "edited")) + "</small>" : "") +
+        (f.sustituye ? "<small>#" + Number(f.sustituye) + " → #" + Number(f.pieza) + "</small>" : "") + '</td><td class="cal-cr-estado" data-color="' + colorEstadoCreacion(f.estado) + '"><span class="cal-cr-est e-' + esc(String(f.estado || "").replace(/\s+/g, "-")) + '">' + esc(textoEstadoCreacion(f)) + "</span></td></tr>";
     } else {
       h += '<tr class="cal-cr-fila" tabindex="0" data-cal-cr-demo="' + esc(f.id) + '" title="' + esc(tx("Abrir la demo ", "Open demo ") + f.titulo) + '">' + hora(f) +
         "<td><b>" + esc(f.titulo || "") + "</b></td>" + (f.consejero
@@ -1217,6 +1247,155 @@ export function crearCalendario(env) {
     }
   }
 
+  /* Miniaturas perezosas: no se pide nada hasta que la celda entra en pantalla. */
+  const miniaturasCache = new Map();
+  const miniaturasPendientes = new Map();
+  let observadorMini = null;
+  let videosMini = 0;
+  const colaVideosMini = [];
+  function urlMiniSegura(v) {
+    if (typeof v !== "string") return "";
+    if (/^\/(?!\/)[^\\\s]*$/.test(v)) return v;
+    try { const u = new URL(v); return u.protocol === "https:" && !u.username && !u.password ? u.href : ""; } catch (_) { return ""; }
+  }
+  function cargarImagenMini(url) {
+    return new Promise((resolve) => {
+      const u = urlMiniSegura(url);
+      if (!u) { resolve(""); return; }
+      const im = doc.createElement("img");
+      let hecho = false;
+      const fin = (ok) => { if (hecho) return; hecho = true; clearTimeout(t); im.onload = null; im.onerror = null; resolve(ok ? u : ""); };
+      const t = setTimeout(() => fin(false), 8000);
+      im.referrerPolicy = "no-referrer";
+      im.onload = () => fin(im.naturalWidth > 0 && !(u.startsWith("https://i.ytimg.com/") && im.naturalWidth === 120 && im.naturalHeight === 90));
+      im.onerror = () => fin(false);
+      im.src = u;
+    });
+  }
+  function fotogramaMini(url) {
+    return new Promise((resolve) => {
+      const u = urlMiniSegura(url);
+      if (!u) { resolve(""); return; }
+      const v = doc.createElement("video");
+      let hecho = false;
+      const fin = (res) => {
+        if (hecho) return;
+        hecho = true;
+        clearTimeout(t);
+        v.onerror = v.onloadedmetadata = v.onseeked = null;
+        try { v.removeAttribute("src"); v.load(); } catch (_) {}
+        resolve(res || "");
+      };
+      const t = setTimeout(() => fin(""), 10000);
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.crossOrigin = "anonymous";
+      v.onerror = () => fin("");
+      v.onloadedmetadata = () => {
+        try { v.currentTime = Number.isFinite(v.duration) && v.duration > 0 ? Math.min(1, v.duration / 3) : 0.1; }
+        catch (_) { fin(""); }
+      };
+      v.onseeked = () => {
+        try {
+          if (!v.videoWidth || !v.videoHeight) { fin(""); return; }
+          const c = doc.createElement("canvas");
+          c.width = 72; c.height = 108;
+          const ctx = c.getContext("2d");
+          const escalaImagen = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
+          const sw = c.width / escalaImagen, sh = c.height / escalaImagen;
+          ctx.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+          fin(c.toDataURL("image/jpeg", 0.8));
+        } catch (_) { fin(""); }
+      };
+      v.src = u;
+    });
+  }
+  function encolarVideoMini(url) {
+    return new Promise((resolve) => {
+      const ejecutar = async () => {
+        videosMini++;
+        let res = "";
+        try { res = await fotogramaMini(url); } catch (_) {}
+        videosMini--;
+        resolve(res);
+        const siguiente = colaVideosMini.shift();
+        if (siguiente) siguiente();
+      };
+      if (videosMini < 2) ejecutar(); else colaVideosMini.push(ejecutar);
+    });
+  }
+  async function resolverMini(m) {
+    const vistos = new Set();
+    const probar = async (u) => {
+      if (!u || vistos.has(u)) return "";
+      vistos.add(u);
+      return cargarImagenMini(u);
+    };
+    for (const u of (Array.isArray(m.imagenes) ? m.imagenes : [])) {
+      const ok = await probar(u);
+      if (ok) return ok;
+    }
+    const video = urlMiniSegura(m.video);
+    if (m.stockId && /^[A-Za-z0-9_-]{4,60}$/.test(String(m.stockId))) {
+      try {
+        const r = await fetchImpl("https://stock.admira.store/stock/" + encodeURIComponent(m.stockId) + "/meta.json", { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(6000) });
+        if (r.ok) {
+          const meta = await r.json();
+          for (const k of ["thumbnail", "poster", "thumb", "miniatura", "fotograma"]) {
+            const ok = await probar(urlMiniSegura(meta && meta[k]));
+            if (ok) return ok;
+          }
+        }
+      } catch (_) {}
+    }
+    return video ? encolarVideoMini(video) : "";
+  }
+  function activarMini(im, celda) {
+    const datos = im.getAttribute("data-cal-cr-mini");
+    let tarea = miniaturasPendientes.get(datos);
+    if (!tarea) {
+      tarea = (async () => {
+        if (miniaturasCache.has(datos)) return miniaturasCache.get(datos);
+        let res = "";
+        try { res = await resolverMini(JSON.parse(datos)); } catch (_) {}
+        if (miniaturasCache.size >= 500) miniaturasCache.delete(miniaturasCache.keys().next().value);
+        miniaturasCache.set(datos, res);
+        return res;
+      })().finally(() => { miniaturasPendientes.delete(datos); });
+      miniaturasPendientes.set(datos, tarea);
+    }
+    tarea.then((res) => {
+      if (!res) { im.remove(); return; }
+      im.addEventListener("error", () => { miniaturasCache.delete(datos); im.remove(); }, { once: true });
+      im.setAttribute("src", res);
+      im.classList.add("cargada");
+    }).catch(() => im.remove());
+  }
+  function prepararMiniaturas(l) {
+    if (observadorMini) { observadorMini.disconnect(); observadorMini = null; }
+    const lista = typeof l.querySelectorAll === "function" ? [...l.querySelectorAll("img[data-cal-cr-mini]")] : [];
+    if (!lista.length) return;
+    const Observador = (doc.defaultView && doc.defaultView.IntersectionObserver) || globalThis.IntersectionObserver;
+    const celdas = new Map();
+    if (typeof Observador === "function") {
+      observadorMini = new Observador((entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue;
+          const im = celdas.get(e.target);
+          if (observadorMini) observadorMini.unobserve(e.target);
+          celdas.delete(e.target);
+          if (im) activarMini(im, e.target);
+        }
+      }, { rootMargin: "100px" });
+    }
+    for (const im of lista) {
+      const datos = im.getAttribute("data-cal-cr-mini");
+      const celda = im.closest("td");
+      if (!celda) continue;
+      if (miniaturasCache.has(datos)) activarMini(im, celda);
+      else if (observadorMini) { celdas.set(celda, im); observadorMini.observe(celda); }
+      else activarMini(im, celda);
+    }
+  }
+
   function pintarCreaciones(l) {
     cargarCreaciones(false);
     const modo = st.filtro;
@@ -1237,6 +1416,7 @@ export function crearCalendario(env) {
       l.innerHTML = html;
       l._crHtml = html;
       prepararMasTablas();
+      try { prepararMiniaturas(l); } catch (_) {}
       l.setAttribute("data-cal-cr-clave", clave);
       l.scrollTop = top;
       if (attr) { const n = [...l.querySelectorAll("[" + attr + "]")].find((e) => e.getAttribute(attr) === val); if (n) n.focus({ preventScroll: true }); }

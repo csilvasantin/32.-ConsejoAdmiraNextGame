@@ -179,10 +179,10 @@ const LECTURA = [
   /^nvidia-smi(?:\s+(?:-L|--query-gpu=[\w.,]+|--format=[\w,=]+|-q|--query|--format=csv(?:,noheader)?))*\s*$/i,
   /^systeminfo$/i, /^ver$/i, /^tasklist(?:\s+\/fo\s+\w+)?$/i,
   /^ipconfig(?:\s+\/all)?$/i, /^ifconfig(?:\s+\w+)?$/i,
-  /^Get-CimInstance\s+(?:-ClassName\s+)?Win32_\w+(?:\s*\|\s*(?:Select-Object|select|Format-List|fl|Format-Table|ft)\b.*)?$/i,
-  /^Get-Process(?:\s+[\w.*-]+)?(?:\s*\|\s*(?:Select-Object|select|Sort-Object|sort|Format-Table|ft|Measure-Object|measure)\b.*)?$/i,
-  /^Get-ComputerInfo(?:\s*\|\s*(?:Select-Object|select|Format-List|fl)\b.*)?$/i,
-  /^(?:Get-Date|Get-Host|Get-Volume|Get-PSDrive|Get-Service|Get-Culture)(?:\s+[\w.*-]+)?(?:\s*\|\s*(?:Select-Object|select|Format-Table|ft|Format-List|fl)\b.*)?$/i,
+  /^Get-CimInstance\s+(?:-ClassName\s+)?Win32_\w+(?:\s*\|\s*(?:Select-Object|select|Format-List|fl|Format-Table|ft)\b[^;&|\n]*)?$/i,
+  /^Get-Process(?:\s+[\w.*-]+)?(?:\s*\|\s*(?:Select-Object|select|Sort-Object|sort|Format-Table|ft|Measure-Object|measure)\b[^;&|\n]*)?$/i,
+  /^Get-ComputerInfo(?:\s*\|\s*(?:Select-Object|select|Format-List|fl)\b[^;&|\n]*)?$/i,
+  /^(?:Get-Date|Get-Host|Get-Volume|Get-PSDrive|Get-Service|Get-Culture)(?:\s+[\w.*-]+)?(?:\s*\|\s*(?:Select-Object|select|Format-Table|ft|Format-List|fl)\b[^;&|\n]*)?$/i,
   /^\[(?:System\.)?Environment\]::OSVersion(?:\.VersionString)?$/i,
   /^\$PSVersionTable(?:\.\w+)?$/i,
   /^lscpu$/i, /^free(?:\s+-[hgmk]+)?$/i, /^lsblk(?:\s+-[a-z]+)?$/i, /^nproc$/i, /^lsb_release\s+-[a-z]+$/i,
@@ -200,6 +200,11 @@ export function clasificar(comando, maquina) {
   const p = prohibido(c, maquina);
   if (p) return { nivel: "denegado", motivo: p };
   if (/[>\`<]|\$\(/.test(c)) return { nivel: "aprobacion", motivo: "redirección o sustitución: requiere aprobación de Carlos" };
+  const FILTRO_LECTURA = /^(?:Sort-Object|sort|Select-Object|select|Format-Table|ft|Format-List|fl|Measure-Object|measure|Select-String|Out-String|head|tail|wc|grep|sort|uniq)(?:\s[^;&|\n]*)?$/i;
+  if (c.includes("|") && !/\|\||&&|;|\n/.test(c)) {
+    const partes = c.split("|").map((x) => x.trim());
+    if (LECTURA.some((re) => re.test(partes[0])) && partes.slice(1).every((x) => FILTRO_LECTURA.test(x))) return { nivel: "lectura", motivo: "solo lectura" };
+  }
   const tramos = c.split(/\s*(?:\|\||&&|[|;\n])\s*/).map((x) => x.trim()).filter(Boolean);
   if (LECTURA.some((re) => re.test(c))) return { nivel: "lectura", motivo: "solo lectura" };
   if (tramos.length && tramos.every((t) => LECTURA.some((re) => re.test(t)))) return { nivel: "lectura", motivo: "solo lectura" };

@@ -123,7 +123,7 @@ function Abrir([string]$url) {
   New-Item -ItemType Directory -Force -Path $Perfil | Out-Null
   $a = AreaTotal
   $ar = @("--user-data-dir=$Perfil", '--no-first-run', '--no-default-browser-check', '--disable-session-crash-bubble', '--noerrdialogs', '--disable-infobars',
-          '--autoplay-policy=no-user-gesture-required', "--window-position=$($a.x),$($a.y)", "--window-size=$($a.w),$($a.h)", "--app=$url")
+          --autoplay-policy=no-user-gesture-required', "--window-position=$($a.x),$($a.y)", "--window-size=$($a.w),$($a.h)", "--kiosk", $url)
   Start-Process -FilePath $chrome -ArgumentList $ar | Out-Null
   for ($i = 0; $i -lt 40 -and -not @(VentanasSS).Count; $i++) { Start-Sleep -Milliseconds 500 }
   if (-not @(VentanasSS).Count) { return @{ ok = $false; detalle = 'la ventana del screensaver no aparecio' } }

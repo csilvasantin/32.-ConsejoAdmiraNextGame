@@ -211,7 +211,18 @@ function Screensaver-Activo {
     try {
       if (-not (Test-Path -LiteralPath $f)) { return $null }
       $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json -EA Stop
-      if (-not $j.activo) { return $null }
+      if (-not $j.activo) {
+        # Tras cerrar, respetar la otra aplicacion (o el escritorio) que habia antes.
+        if ($j.PSObject.Properties['conservar'] -and $j.conservar) {
+          $firma = ''
+          foreach ($m in @('C:\ProgramData\AdmiraNeXT\modo.json','C:\AdmiraNeXT\modo-trabajo-local.flag')) {
+            if (Test-Path -LiteralPath $m) { $firma += [IO.File]::ReadAllText($m) }
+            $firma += '|'
+          }
+          if ($firma -eq [string]$j.firmaModo) { return $j }
+        }
+        return $null
+      }
       $lat = [datetime]::Parse([string]$j.latido)
       if (((Get-Date) - $lat).TotalSeconds -gt 90) { return $null }
       return $j

@@ -227,6 +227,7 @@ export function resultadoSS(estado, pc, b, t) {
   const id = String((b && b.id) || '');
   if (!p || p.ordenId !== id) return { ok: false, estado: e };
   const tipo = String(b.tipo || '');
+  if (tipo === 'mostrado' && p.estado === 'cerrado') return { ok: false, estado: e };
   if (tipo === 'mostrado') {
     p.estado = 'mostrado'; p.activo = true; p.mostrado = t; p.detalle = limpio(b.detalle, 160); p.consejero = limpio(b.consejero, 40);
   } else if (tipo === 'fallo') {
@@ -234,6 +235,7 @@ export function resultadoSS(estado, pc, b, t) {
   } else if (tipo === 'cerrado') {
     p.estado = 'cerrado'; p.activo = false; p.cerrado = t;
     if (b.motivo === 'esc') { p.cierreMotivo = 'esc'; p.detalle = 'cerrado con ESC'; }
+    else if (b.motivo === 'ventana-cerrada') { p.cierreMotivo = 'ventana-cerrada'; p.detalle = 'cerrado al cerrar la ventana del screensaver'; }
   } else return { ok: false, estado: e };
   e.pcs[pc] = p;
   return { ok: true, estado: e, pc: p };

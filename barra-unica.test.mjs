@@ -121,5 +121,5 @@ test("r245: la subnavegación de Consumo vive en AVANZADO del marco; /consumos y
   const wrap = html.slice(html.indexOf('<div class="wrap">'), html.indexOf("<h1>Consumo Agentes"));
   assert.doesNotMatch(wrap, /<nav>/);
   assert.doesNotMatch(wrap, /href="\/pendiente"/);
-  assert.match(html, /yk-frame\.js\?v=20261121-r245-avanzado/);
+  assert.match(html, /yk-frame\.js\?v=20261231-ver-cambios/);
 });

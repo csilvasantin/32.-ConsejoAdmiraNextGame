@@ -2392,7 +2392,55 @@
     b.setAttribute("aria-live", "polite");
     b.addEventListener("click", function () { location.reload(); });
     bar.appendChild(b);
+    // El mismo aviso de la suite de admira.live también da acceso a sus novedades.
+    if (!/(^|\.)admira\.live$/i.test(location.hostname)) return;
+    // Si esta página ya tiene el aviso compartido, no se duplican las novedades.
+    if (window.__admiraAvisoVersion) return;
+    var datosVersion = SELLO_DATOS && String(SELLO_DATOS.version).trim() === String(publicada).trim() ? SELLO_DATOS : null;
+    var contenedor = document.createElement("div");
+    contenedor.className = "yk-admira-avc";
+    document.body.appendChild(contenedor);
+    var cerrarCambios = document.createElement("button");
+    cerrarCambios.type = "button";
+    cerrarCambios.className = "yk-admira-avc-x";
+    cerrarCambios.textContent = "×";
+    cerrarCambios.setAttribute("aria-label", "Ocultar las novedades");
+    cerrarCambios.addEventListener("click", function () { contenedor.remove(); });
+    contenedor.appendChild(cerrarCambios);
+    function pintarCambios() {
+      var api = window.__admiraAvisoCambios;
+      if (!api) return;
+      var meta = document.querySelector('meta[name="admiranext-version"]');
+      var desde = meta ? String(meta.getAttribute("content") || "").replace(/^AdmiraNeXT\s*/, "").trim() : "";
+      desde = desde || SELLO_AL_CARGAR || "";
+      var info = { desde: desde, hasta: String(publicada).trim() };
+      function mostrar(d) {
+        var detalles = api.anadir(contenedor, d || { version: publicada }, info);
+        if (detalles) contenedor.appendChild(detalles.enlace);
+      }
+      if (datosVersion) mostrar(datosVersion);
+      else window.fetch("/version.json?frame-cambios=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (d) {
+          if (d && d.version) {
+            // Un cambio de huella puede anunciar una versión que ahora es otra.
+            publicada = String(d.version).trim();
+            info.hasta = publicada;
+          }
+          mostrar(d);
+        });
+    }
+    if (window.__admiraAvisoCambios) pintarCambios();
+    else {
+      var sc = document.createElement("script");
+      sc.src = "/assets/aviso-version-cambios.js?v=20261231-ver-cambios";
+      sc.onload = pintarCambios;
+      sc.onerror = function () { contenedor.remove(); };
+      (document.head || document.body).appendChild(sc);
+    }
   }
+  var SELLO_DATOS = null;
 
   // NUNCA se comparan dos fuentes distintas (Carlos, 7-ago-2026: «cuando pulso
   // versión nueva · recargar vuelve a salir» · incidencia SVC-5FSKZH).
@@ -2442,6 +2490,7 @@
       .then(function (d) {
         if (!d || !d.version) return;
         var sello = String(d.version).trim();
+        SELLO_DATOS = d;
         paintPublicVersion(sello);
         if (SELLO_AL_CARGAR === null) { SELLO_AL_CARGAR = sello; return; }
         if (sello !== SELLO_AL_CARGAR) marcaPestanaCaduca(sello);

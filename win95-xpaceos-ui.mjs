@@ -19,7 +19,8 @@ import { barraMando, montarMando, actualizarMando, cerrarMando, cerrarMenuContex
 import { planoParaAdaptador, enlaceAdaptador } from "./win95-xpaceos-adaptador.mjs?v=20261229-mando1";
 import { PUENTE_FISICO, enlacePlayer, urlVentanaTelefono } from "./win95-xpaceos-menu-lib.mjs?v=20261226-menu2";
 import * as D from "./win95-xpaceos-lib.mjs?v=20261229-mando1";
-import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-entrada1";
+import { screensaverDe } from "./win95-xpaceos-screensaver.mjs?v=20261231-ss1";
+import { clavePrevioPantalla, arrancarPlaneta, pararPlaneta, pintarPlaneta, esPlaneta, pintarPrevioPlaneta, pintarPrevioOtros, refrescarPlaneta } from "./win95-xpaceos-planeta.mjs?v=20261231-ss1";
 import * as EQ from "./win95-xpaceos-esquinas.mjs?v=20261228-renombrar1";
 import * as PL from "./win95-xpaceos-plantilla.mjs?v=20261228-renombrar1";
 import * as MC from "./win95-xpaceos-modos-contenido.mjs?v=20261229-mando1";
@@ -471,6 +472,10 @@ function repartoConEmision(d, r) {
   return n;
 }
 function filaModo(d, reparto, id) {
+  if (d?.xpace === "planeta") {
+    const ss = screensaverDe(id);
+    if (ss) return { modoContenido: ss.etiqueta, modoContenidoTitulo: ss.etiqueta + " · en pantalla", estadoEmision: "" };
+  }
   const base = MC.modoFila(d, reparto, id);
   if (d?.xpace !== "planeta" || reparto.excluidas?.[id]) return base;
   const em = emisionDe(d);

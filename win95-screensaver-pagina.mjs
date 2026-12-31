@@ -69,6 +69,16 @@ export function paginaScreensaver(d) {
   #monkey{position:fixed;inset:0;display:none;overflow:hidden;background:#000}
   body.monkey #monkey{display:block}
   #monkey canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  /* Transicion coordinada con el agente de Windows; los previos de XpaceOS se muestran directamente */
+  html.ss-control #ss-transicion{position:fixed;inset:0;background:#000;z-index:2147483647;pointer-events:none;opacity:1;transition:opacity .7s ease}
+  html.ss-control.ss-visible #ss-transicion{opacity:0}
+  html.ss-control.ss-saliendo #ss-transicion{opacity:1}
+  /* Dos monitores: repetir la escena completa en cada mitad, sin cruzar el marco central */
+  #monkey-copia{display:none}
+  html.dual body.monkey #monkey{right:50%}
+  html.dual body.monkey #monkey-copia{display:flex;position:fixed;top:0;bottom:0;left:50%;right:0;align-items:center;justify-content:center;background:#000}
+  #monkey-copia canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  html.dual .rebote{max-width:40vw}
 </style>
 </head>
 <body>
@@ -223,10 +233,11 @@ export function paginaScreensaver(d) {
   function ajustar(){
     var cv = document.getElementById('monkeycv');
     var dpr = window.devicePixelRatio || 1;
-    cv.width = Math.max(1, Math.round(innerWidth * dpr));
+    var anchoCss = document.documentElement.classList.contains('dual') ? innerWidth/2 : innerWidth;
+    cv.width = Math.max(1, Math.round(anchoCss * dpr));
     cv.height = Math.max(1, Math.round(innerHeight * dpr));
-    cv.style.width = innerWidth + 'px';
-    cv.style.height = innerHeight + 'px';
+    cv.style.width = '100%';
+    cv.style.height = '100%';
   }
   function partir(texto, max){
     var palabras = String(texto || '').split(/\\s+/).filter(Boolean), lineas = [], cur = '';
@@ -325,7 +336,7 @@ export function paginaScreensaver(d) {
       return document.documentElement.classList.contains('dual');
     }
     function rehacerPaginas(){
-      var max = esDual() ? 18 : 36;
+      var max = 36;
       var lineas = partir(textoIdea, max);
       pags = paginasDe(lineas, 3);
       if (pag >= pags.length) pag = 0;
@@ -412,7 +423,6 @@ export function paginaScreensaver(d) {
     }
 
     function dibujarNombre(cam){
-      if (esDual()) return;
       var escala = 320 / sala.w;
       var top = asiento.y * escala;
       var nombre = c.nombre || '';
@@ -435,11 +445,6 @@ export function paginaScreensaver(d) {
       var fecha = (D.fecha || '').slice(8,10) + '/' + (D.fecha || '').slice(5,7) + '/' + (D.fecha || '').slice(0,4);
       pintarTexto(compCtx, fecha, 316, 3, '#ffe7a0', 'right');
       if (D.pc) pintarTexto(compCtx, 'AdmiraNeXT' + D.pc, 4, 3, '#ffe7a0', 'left');
-      if (esDual()) {
-        compCtx.fillStyle = '#8b5a14';
-        compCtx.fillRect(0, 172*2, 640, 2);
-        return;
-      }
       var accion = T.hablar + (c.nombre || '');
       var bloque = pags[pag] || [];
       pintarTexto(compCtx, accion, 6, BANDA+4, '#ffee88', 'left');
@@ -475,7 +480,7 @@ export function paginaScreensaver(d) {
       ctx.fillRect(0, 0, W, H);
       var dual = esDual();
       var aspecto = innerWidth / Math.max(1, innerHeight);
-      var ancho = dual || aspecto > 2.05;
+      var ancho = !dual && aspecto > 2.05;
       if (!ancho) {
         var s = Math.max(1, Math.ceil(Math.max(W / 640, H / 400)));
         var dw = 640 * s, dh = 400 * s;
@@ -529,6 +534,7 @@ export function paginaScreensaver(d) {
       var fecha = (D.fecha || '').slice(8,10) + '/' + (D.fecha || '').slice(5,7) + '/' + (D.fecha || '').slice(0,4);
       txt(fecha, right, 6 * sf, '#ffe7a0', 'right');
       if (D.pc) txt('AdmiraNeXT' + D.pc, left, 6 * sf, '#ffe7a0', 'left');
+      window.__ssEscenaLista=true;
     }
 
     function ease(t){
@@ -693,6 +699,56 @@ export function paginaScreensaver(d) {
   else volando();
 })();
 </script>
+<div id="ss-transicion" aria-hidden="true"></div>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search), puerto=q.get('transicion'), token=q.get('tt');
+ var html=document.documentElement;
+ function duplicar(){
+   var cv=document.getElementById('monkeycv'); if(!cv)return;
+   var copia=document.getElementById('monkey-copia');
+   if(html.classList.contains('dual') && document.body.classList.contains('monkey')){
+     if(!copia){copia=document.createElement('div');copia.id='monkey-copia';copia.setAttribute('aria-hidden','true');var c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;copia.appendChild(c);document.body.appendChild(copia);}
+     var c2=copia.firstChild;
+     c2.getContext('2d').drawImage(cv,0,0);
+     c2.style.width=cv.style.width;c2.style.height=cv.style.height;
+   }
+ }
+ setInterval(duplicar,100);
+
+ if(!puerto || !/^\d+$/.test(puerto) || !token || window.parent!==window)return;
+ html.classList.add('ss-control');
+ var base='http://127.0.0.1:'+puerto+'/'+encodeURIComponent(token);
+ var listo=false;
+ function consultar(ruta){return fetch(base+ruta,{cache:'no-store',mode:'cors',targetAddressSpace:'local'});}
+ function cargar(){
+   if(listo)return;listo=true;
+   consultar('/ready').catch(function(){});
+ }
+ var inicio=Date.now();
+ function esperar(){
+   var pendiente=document.body.classList.contains('monkey');
+   var imagenes=Array.prototype.slice.call(document.images);
+   var completas=imagenes.every(function(im){return im.complete;});
+   var fuentes=!document.fonts || document.fonts.status==='loaded';
+   if((!pendiente || window.__ssEscenaLista || Date.now()-inicio>6000) && completas && fuentes) {
+     requestAnimationFrame(function(){requestAnimationFrame(cargar);});
+     setTimeout(cargar,300);
+   } else if(Date.now()-inicio>8000) cargar();
+   else setTimeout(esperar,100);
+ }
+ if(document.readyState==='complete')esperar();else addEventListener('load',esperar);
+ var fallos=0;
+ var timer=setInterval(function(){
+   consultar('/state').then(function(r){return r.json();}).then(function(d){
+     fallos=0;
+     if(d.estado==='entrando'){html.classList.add('ss-visible');html.classList.remove('ss-saliendo');}
+     else if(d.estado==='saliendo'){html.classList.remove('ss-visible');html.classList.add('ss-saliendo');}
+   }).catch(function(){fallos++;if(fallos>=4 && !html.classList.contains('ss-saliendo'))html.classList.add('ss-visible');});
+ },120);
+ addEventListener('pagehide',function(){clearInterval(timer);});
+})();
+<\/script>
 </body>
 </html>`;
 }

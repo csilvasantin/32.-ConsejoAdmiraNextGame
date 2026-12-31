@@ -112,95 +112,285 @@ function MonitoresHorizontales {
  return $m
 }
 function PerfilMonitor([int]$i) { if ($i -eq 0) { return $Perfil }; return ($Perfil + '-' + ($i+1)) }
-function Encima {
- $a=AreaTotal
- BajarPlayers
- $mons=@(MonitoresHorizontales)
- if ($mons.Count -gt 1) {
-   $procs=@(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA 0 | Where-Object { $_.CommandLine -match 'chrome-screensaver' })
-   for ($i=0;$i -lt $mons.Count;$i++) {
-     $perfil=PerfilMonitor $i
-     $bb=$mons[$i].Bounds
-     $set=New-Object 'System.Collections.Generic.HashSet[uint32]'
-     foreach ($pr in $procs) {
-       if ([string]$pr.CommandLine -match ('--user-data-dir=([^"]*?chrome-screensaver(?:-\d+)?)(?:"|\s|$)')) {
-         $usado=$Matches[1].Trim()
-         if ($usado -eq $perfil) { [void]$set.Add([uint32]$pr.ProcessId) }
+Add-Type -TypeDefinition @'
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic; using System.Threading; using System.Diagnostics;
+
+using System.Net; using System.Net.Sockets; using System.IO;
+public static class SSControl {
+ static TcpListener listener;
+ public static volatile string State="preparando";
+ public static volatile bool Ready;
+ public static volatile bool Connected;
+ public static int Port;
+ public static string Token="";
+ public static void Start(){
+   if(listener==null){
+     listener=new TcpListener(IPAddress.Loopback,0);listener.Start();
+     Port=((IPEndPoint)listener.LocalEndpoint).Port;
+     var t=new Thread(Loop);t.IsBackground=true;t.Start();
+   }
+   Token=Guid.NewGuid().ToString("N");Ready=false;Connected=false;State="preparando";
+ }
+ public static string Url(string u){return u+(u.Contains("?")?"&":"?")+"transicion="+Port+"&tt="+Token;}
+ static void Loop(){
+  while(true){
+   TcpClient c=null;
+   try{
+    c=listener.AcceptTcpClient();c.ReceiveTimeout=300;c.SendTimeout=300;
+    var st=c.GetStream();var buf=new byte[8192];int n=st.Read(buf,0,buf.Length);
+    string req=Encoding.ASCII.GetString(buf,0,n);
+    string[] lines=req.Split('\n');string[] first=lines[0].Split(' ');
+    string path=first.Length>1?first[1]:"";
+    string origin="";
+    foreach(string ln in lines){if(ln.StartsWith("Origin:",StringComparison.OrdinalIgnoreCase))origin=ln.Substring(7).Trim();}
+    bool ok=path.StartsWith("/"+Token+"/") && (origin==""||origin=="https://www.admira.live"||origin=="https://admira.live");
+    string body="{}";
+    if(ok){
+      if(path.Contains("/ready")){Ready=true;Connected=true;}
+      if(path.Contains("/state"))Connected=true;
+      body="{\"estado\":\""+State+"\"}";
+    }
+    string cors=origin=="https://www.admira.live"||origin=="https://admira.live"?origin:"https://www.admira.live";
+    string resp="HTTP/1.1 "+(ok?"200 OK":"403 Forbidden")+"\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nAccess-Control-Allow-Origin: "+cors+"\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, OPTIONS\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\nContent-Length: "+Encoding.ASCII.GetByteCount(body)+"\r\n\r\n"+body;
+    byte[] outb=Encoding.ASCII.GetBytes(resp);st.Write(outb,0,outb.Length);
+   }catch{}
+   finally{if(c!=null)try{c.Close();}catch{}}
+  }
+ }
+}
+
+public static class SSTrans {
+ public delegate bool EP(IntPtr h,IntPtr l);
+ [StructLayout(LayoutKind.Sequential)] public struct RECT {public int L,T,R,B;}
+ [DllImport("user32.dll")] public static extern bool EnumWindows(EP f,IntPtr l);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+ [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h,int i);
+ [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h,int i,int v);
+ [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h,uint k,byte a,uint f);
+ [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int ht,uint f);
+ [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c);
+ [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int s);
+ [DllImport("dwmapi.dll")] public static extern int DwmFlush();
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ public static volatile bool Preparing;
+ public static volatile bool Running;
+ public static int Pid;
+ public static IntPtr Main;
+ static HashSet<uint> before=new HashSet<uint>();
+ static HashSet<uint> ours=new HashSet<uint>();
+ static DateTime lastScan=DateTime.MinValue;
+
+ public static void Begin(){
+   before=new HashSet<uint>();ours=new HashSet<uint>();
+   foreach(var p in Process.GetProcessesByName("chrome")){before.Add((uint)p.Id);p.Dispose();}
+   Pid=0;Main=IntPtr.Zero;Preparing=true;Running=true;
+   var t=new Thread(Loop);t.IsBackground=true;t.Start();
+ }
+ public static void Register(int pid){Pid=pid;}
+ public static void NoAnimate(IntPtr h){int v=1;try{DwmSetWindowAttribute(h,3,ref v,4);}catch{}}
+ public static void Alpha(IntPtr h,int alpha){
+   if(h==IntPtr.Zero||!IsWindow(h))return;
+   int ex=GetWindowLong(h,-20);
+   if((ex&0x80000)==0)SetWindowLong(h,-20,ex|0x80000);
+   SetLayeredWindowAttributes(h,0,(byte)Math.Max(0,Math.Min(255,alpha)),2);
+ }
+ public static void Opaque(IntPtr h){
+   if(h==IntPtr.Zero||!IsWindow(h))return;
+   int ex=GetWindowLong(h,-20);
+   if((ex&0x80000)!=0){
+     SetLayeredWindowAttributes(h,0,255,2);
+     SetWindowLong(h,-20,ex&~0x80000);
+     SetWindowPos(h,IntPtr.Zero,0,0,0,0,0x0001|0x0002|0x0004|0x0010|0x0020);
+   }
+ }
+ static void Loop(){
+   while(Running){
+    try{
+     if((DateTime.UtcNow-lastScan).TotalMilliseconds>40){
+       lastScan=DateTime.UtcNow;
+       foreach(var p in Process.GetProcessesByName("chrome")){
+         try{if(!before.Contains((uint)p.Id)){
+           // Solo el proceso principal creado por este listener.
+           if(Pid!=0 && p.Id==Pid)ours.Add((uint)p.Id);
+         }}finally{p.Dispose();}
        }
+       if(Pid!=0)ours.Add((uint)Pid);
      }
-     if (-not $set.Count) { continue }
-     foreach ($h in @([SSWin]::Ventanas($set))) {
-       if ([SSPrioridad]::IsIconic($h)) { [void][SSPrioridad]::ShowWindow($h,4) }
-       $st=[SSWin]::GetWindowLong($h,-16)
-       $nuevo=$st -band (-bnot 0x00C00000) -band (-bnot 0x00040000)
-       if ($nuevo -ne $st) { [void][SSWin]::SetWindowLong($h,-16,$nuevo) }
-       [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$bb.Left,$bb.Top,$bb.Width,$bb.Height,0x0010 -bor 0x0020)
-     }
+     EnumWindows(delegate(IntPtr h,IntPtr l){
+       uint p;GetWindowThreadProcessId(h,out p);
+       if(Pid!=0 && p==(uint)Pid){
+         var c=new StringBuilder(128);GetClassName(h,c,128);
+         if(c.ToString()=="Chrome_WidgetWin_1"){
+           RECT r;GetWindowRect(h,out r);
+           if(IsWindowVisible(h) && (r.R-r.L)>200 && (r.B-r.T)>150){
+             if(Main==IntPtr.Zero||!IsWindow(Main))Main=h;
+             if(Preparing){NoAnimate(h);Alpha(h,0);
+               int ex=GetWindowLong(h,-20);
+               if((ex&0x80)==0)SetWindowLong(h,-20,ex|0x80);
+             }
+           }
+         }
+       }
+       return true;
+     },IntPtr.Zero);
+    }catch{}
+    Thread.Sleep(10);
    }
-   return
  }
- foreach ($h in @(VentanasSS)) {
-   if ([SSPrioridad]::IsIconic($h)) { [void][SSPrioridad]::ShowWindow($h,4) }
-   $st=[SSWin]::GetWindowLong($h,-16)
-   $nuevo=$st -band (-bnot 0x00C00000) -band (-bnot 0x00040000)
-   if ($nuevo -ne $st) { [void][SSWin]::SetWindowLong($h,-16,$nuevo) }
-   [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010 -bor 0x0020)
+ public static void Stop(){Running=false;Preparing=false;}
+ public static void Reveal(){Preparing=false;Running=false;}
+}
+
+'@
+
+function ColocarSS($h) {
+ if ([SSPrioridad]::IsIconic($h)) { [SSTrans]::NoAnimate($h); [void][SSPrioridad]::ShowWindow($h,4) }
+ $st=[SSWin]::GetWindowLong($h,-16)
+ $nuevo=($st -band (-bnot 0x00C40000) -band (-bnot 0x01000000)) -bor -2147483648
+ $cambio=$nuevo -ne $st
+ if ($cambio) { [void][SSWin]::SetWindowLong($h,-16,$nuevo) }
+ $ex=[SSWin]::GetWindowLong($h,-20)
+ if (($ex -band 0x80) -eq 0) { [void][SSWin]::SetWindowLong($h,-20,($ex -bor 0x80)); $cambio=$true }
+ $a=AreaTotal
+ $r=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($h,[ref]$r)
+ $top=($ex -band 8) -ne 0
+ $distinto=($r.L -ne $a.x -or $r.T -ne $a.y -or ($r.R-$r.L) -ne $a.w -or ($r.B-$r.T) -ne $a.h)
+ # Subir solo si alguna ventana ajena visible la tapa.
+ $tapada=$false
+ foreach ($o in [SSPrioridad]::All()) {
+   if ($o -eq $h) { break }
+   if ([SSPrioridad]::IsWindowVisible($o) -and -not [SSPrioridad]::IsIconic($o) -and -not [SSPrioridad]::Cloaked($o)) {
+     $cls=[SSPrioridad]::Cls($o)
+     if ($cls -in @('Shell_TrayWnd','Shell_SecondaryTrayWnd')) {continue}
+     $or=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($o,[ref]$or)
+     $iw=[Math]::Min($or.R,$a.x+$a.w)-[Math]::Max($or.L,$a.x)
+     $ih=[Math]::Min($or.B,$a.y+$a.h)-[Math]::Max($or.T,$a.y)
+     if ($iw -gt 0 -and $ih -gt 0) { $tapada=$true;break }
+   }
+ }
+ if ($cambio -or $distinto -or -not $top -or $tapada) {
+   $flags=0x0010
+   if ($cambio) { $flags=$flags -bor 0x0020 }
+   [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,$flags)
  }
 }
-function FaltaMonitor {
- $mons=@(MonitoresHorizontales)
- if ($mons.Count -le 1) { return $false }
- $procs=@(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA 0 | Where-Object { $_.CommandLine -match 'chrome-screensaver' })
- for ($i=0;$i -lt $mons.Count;$i++) {
-   $perfil=PerfilMonitor $i
-   $set=New-Object 'System.Collections.Generic.HashSet[uint32]'
-   foreach ($pr in $procs) {
-     if ([string]$pr.CommandLine -match ('--user-data-dir=([^"]*?chrome-screensaver(?:-\d+)?)(?:"|\s|$)')) {
-       if ($Matches[1].Trim() -eq $perfil) { [void]$set.Add([uint32]$pr.ProcessId) }
-     }
-   }
-   if (-not $set.Count -or -not @([SSWin]::Ventanas($set)).Count) { return $true }
- }
- return $false
+function Encima {
+ if ($script:preparando) { return }
+ BajarPlayers
+ foreach ($h in @(VentanasSS)) { ColocarSS $h }
 }
+function FaltaMonitor { return $false }
+
+function CerrarLista($procesos) {
+ $ids=New-Object 'System.Collections.Generic.HashSet[uint32]'
+ foreach ($pr in @($procesos)) { if ($pr) { [void]$ids.Add([uint32]$pr.ProcessId) } }
+ if (-not $ids.Count) { return $true }
+ foreach ($h in @([SSWin]::Ventanas($ids))) { [SSTrans]::NoAnimate($h); [void][SSWin]::PostMessage($h,0x10,[IntPtr]::Zero,[IntPtr]::Zero) }
+ $limite=(Get-Date).AddSeconds(2)
+ do {
+   $vivos=@(Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA 0 | Where-Object { $ids.Contains([uint32]$_.ProcessId) })
+   if (-not $vivos.Count) { break }
+   Start-Sleep -Milliseconds 100
+ } while ((Get-Date) -lt $limite)
+ foreach ($pr in $vivos) {
+   Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA 0 | Where-Object { $_.ProcessId -eq $pr.ProcessId -or $_.ParentProcessId -eq $pr.ProcessId } |
+     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }
+ }
+ return $true
+}
+
 function Abrir([string]$url) {
  $chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'
  if (-not (Test-Path $chrome)) { $chrome='C:\Program Files (x86)\Google\Chrome\Application\chrome.exe' }
- if (-not (Test-Path $chrome)) { return @{ok=$false;detalle='Chrome no esta instalado'} }
- if (@(ProcesosSS).Count) { [void](Cerrar) }
- $a=AreaTotal
- $mons=@(MonitoresHorizontales)
- $cantidad=if ($mons.Count -gt 1) { $mons.Count } else { 1 }
- for ($i=0;$i -lt $cantidad;$i++) {
-   $perfil=PerfilMonitor $i
-   New-Item -ItemType Directory -Force -Path $perfil | Out-Null
-   if ($cantidad -gt 1) {
-     $bb=$mons[$i].Bounds
-     $zona=@{x=$bb.Left;y=$bb.Top;w=$bb.Width;h=$bb.Height}
-     $lado=if ($i -eq 0) { 'izq' } else { 'der' }
-     $sep=if ($url.Contains('?')) { '&' } else { '?' }
-     $u=$url+$sep+'lado='+$lado
-     # Comillas necesarias si la URL contiene &, Start-Process las conserva como un solo argumento.
-   } else { $zona=$a; $u=$url }
-   $ar=@("--user-data-dir=$perfil",'--no-first-run','--no-default-browser-check','--disable-session-crash-bubble','--noerrdialogs','--disable-infobars',
-         '--autoplay-policy=no-user-gesture-required',"--window-position=$($zona.x),$($zona.y)","--window-size=$($zona.w),$($zona.h)",'--kiosk',$u)
-   Start-Process -FilePath $chrome -ArgumentList $ar | Out-Null
-   if ($cantidad -gt 1) {
-     for ($n=0;$n -lt 12;$n++) { Start-Sleep -Milliseconds 250; Encima }
-   }
+ if (-not (Test-Path $chrome)) { $script:preparando=$false; return @{ok=$false;detalle='Chrome no esta instalado'} }
+ $anteriores=@(ProcesosSS)
+ $perfil=$Perfil
+ foreach ($pr in $anteriores) {
+   if ([string]$pr.CommandLine -notmatch 'chrome-screensaver-2') { $perfil=$Perfil+'-2' }
  }
- for ($i=0;$i -lt 40 -and -not @(VentanasSS).Count;$i++) { Start-Sleep -Milliseconds 500 }
- if (-not @(VentanasSS).Count) { return @{ok=$false;detalle='la ventana del screensaver no aparecio'} }
- # El segundo monitor puede tardar mas en abrir su ventana; esperar solo durante el arranque inicial.
- for ($n=0;$n -lt 40 -and (FaltaMonitor);$n++) { Encima; Start-Sleep -Milliseconds 500 }
- for ($i=0;$i -lt 3;$i++) { Encima; Start-Sleep -Milliseconds 400 }
- if (FaltaMonitor) { return @{ok=$false;detalle='no se abrio el screensaver en todos los monitores horizontales'} }
- return @{ok=$true;detalle="screensaver en pantalla ($($a.w)x$($a.h)), $cantidad ventana(s)"}
+ $a=AreaTotal
+ $script:preparando=$true
+ try {
+   New-Item -ItemType Directory -Force -Path $perfil | Out-Null
+   [SSControl]::Start()
+   $u=[SSControl]::Url($url)
+   $ar=@("--user-data-dir=$perfil",'--no-first-run','--no-default-browser-check','--disable-session-crash-bubble','--noerrdialogs',
+         '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--autoplay-policy=no-user-gesture-required',
+         "--window-position=$($a.x),$($a.y)","--window-size=$($a.w),$($a.h)",("--app="+$u))
+   [SSTrans]::Begin()
+   $p=Start-Process -FilePath $chrome -ArgumentList $ar -PassThru
+   [SSTrans]::Register($p.Id)
+   $limite=(Get-Date).AddSeconds(25)
+   while ((Get-Date) -lt $limite -and [SSTrans]::Main -eq [IntPtr]::Zero) {
+     Start-Sleep -Milliseconds 100
+     if ($p.HasExited) { break }
+   }
+   $h=[SSTrans]::Main
+   if ($h -eq [IntPtr]::Zero) { throw 'la ventana del screensaver no aparecio' }
+   [SSTrans]::Alpha($h,0)
+   ColocarSSInicial $h
+   while ((Get-Date) -lt $limite -and -not [SSControl]::Ready) {
+     if (-not [SSPrioridad]::IsWindow($h)) { throw 'la ventana del screensaver se cerro durante la carga' }
+     Start-Sleep -Milliseconds 100
+   }
+   if (-not [SSControl]::Ready) {
+     # Compatibilidad con una pagina anterior: comprobar el titulo de la pagina cargada.
+     if ([SSPrioridad]::Txt($h) -notmatch 'Screensaver') { throw 'la pagina del screensaver no termino de cargar' }
+   }
+   ColocarSSInicial $h
+   [SSTrans]::Reveal()
+   [SSControl]::State='entrando'
+   # Aparece primero oscuro sobre lo anterior y el contenido entra con el fundido CSS.
+   for ($n=1;$n -le 10;$n++) { [SSTrans]::Alpha($h,[int](255*$n/10)); Start-Sleep -Milliseconds 25 }
+   [SSTrans]::Opaque($h)
+   [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010)
+
+   # Esperar a que termine el fundido de la pagina antes de apartar el contenido anterior.
+   Start-Sleep -Milliseconds 850
+   # Solo ahora se aparta el contenido anterior, ya cubierto por el screensaver.
+   $script:preparando=$false
+   BajarPlayers
+   if ($anteriores.Count) {
+     Start-Sleep -Milliseconds 650
+     [void](CerrarLista $anteriores)
+   } else { Start-Sleep -Milliseconds 650 }
+   ColocarSS $h
+   $r=New-Object SSPrioridad+RECT;[void][SSPrioridad]::GetWindowRect($h,[ref]$r)
+   if ($r.L -ne $a.x -or $r.T -ne $a.y -or ($r.R-$r.L) -ne $a.w -or ($r.B-$r.T) -ne $a.h) {
+     ColocarSSInicial $h
+     [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010 -bor 0x0020)
+     Start-Sleep -Milliseconds 200
+     [void][SSPrioridad]::GetWindowRect($h,[ref]$r)
+   }
+   if (($r.R-$r.L) -lt $a.w-2 -or ($r.B-$r.T) -lt $a.h-2) { throw 'el screensaver no cubre todos los monitores horizontales' }
+   L ("transicion entrada: listo="+[SSControl]::Ready+" control="+[SSControl]::Connected)
+   return @{ok=$true;detalle="screensaver en pantalla ($($a.w)x$($a.h)), 1 ventana extendida"}
+ } catch {
+   $detalle=$_.Exception.Message
+   [SSTrans]::Stop()
+   $script:preparando=$false
+   if ($p) { [void](CerrarLista @([pscustomobject]@{ProcessId=$p.Id})) }
+   if ($anteriores.Count) { [void](CerrarLista $anteriores) }
+   return @{ok=$false;detalle=$detalle}
+ }
+}
+function ColocarSSInicial($h) {
+ $a=AreaTotal
+ [SSTrans]::NoAnimate($h)
+ $st=[SSWin]::GetWindowLong($h,-16)
+ $nuevo=($st -band (-bnot 0x00C40000) -band (-bnot 0x01000000)) -bor -2147483648
+ [void][SSWin]::SetWindowLong($h,-16,$nuevo)
+ $ex=[SSWin]::GetWindowLong($h,-20)
+ [void][SSWin]::SetWindowLong($h,-20,($ex -bor 0x80))
+ [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010 -bor 0x0020)
 }
 function Cerrar {
   $hs = @(VentanasSS)
-  foreach ($h in $hs) { [void][SSWin]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
-  for ($i = 0; $i -lt 10 -and @(ProcesosSS).Count; $i++) { Start-Sleep -Milliseconds 300 }
+  foreach ($h in $hs) { [SSTrans]::NoAnimate($h); [void][SSWin]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
+  for ($i = 0; $i -lt 10 -and @(ProcesosSS).Count; $i++) { Start-Sleep -Milliseconds 150 }
   if (@(ProcesosSS).Count) {
     Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" -EA 0 | Where-Object { $_.CommandLine -match 'chrome-screensaver' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }
   }
@@ -256,7 +446,7 @@ function RestaurarEntrada($p) {
    if (-not [SSPrioridad]::IsWindow($h)) { return }
    $wp=[uint32]0; [void][SSPrioridad]::GetWindowThreadProcessId($h,[ref]$wp)
    if ([int]$wp -ne [int]$p.pid) { return }
-   if ($p.PSObject.Properties['apartado'] -and $p.apartado -and [SSPrioridad]::IsIconic($h)) { [void][SSPrioridad]::ShowWindow($h,4) }
+   if ($p.PSObject.Properties['apartado'] -and $p.apartado -and [SSPrioridad]::IsIconic($h)) { [SSTrans]::NoAnimate($h); [void][SSPrioridad]::ShowWindow($h,4) }
    $top = $false
    if ($p.PSObject.Properties['topmost']) { $top=[bool]$p.topmost }
    if ($top) { [void][SSPrioridad]::SetWindowPos($h,[IntPtr](-1),0,0,0,0,0x0013) }
@@ -299,6 +489,7 @@ function ApartarVentana($p) {
  if ([int]$wp -ne [int]$p.pid) { return }
  if ($p.PSObject.Properties['apartado']) { $p.apartado=$true } else { $p | Add-Member -NotePropertyName apartado -NotePropertyValue $true }
  GuardarPrioridad
+ [SSTrans]::NoAnimate($h)
  [void][SSPrioridad]::ShowWindow($h,7)   # SW_SHOWMINNOACTIVE: no cierra la aplicacion
 }
 function ActivarPrioridad([string]$id) {
@@ -325,7 +516,7 @@ function ActivarPrioridad([string]$id) {
  $script:flag=[pscustomobject]@{activo=$true;exclusivo=$true;id=$id;latido='';area=@{x=$area.x;y=$area.y;w=$area.w;h=$area.h;monitores=$mons};previo=$prev}
  GuardarPrioridad
  if ($migrar -or -not ($old -and $old.activo)) {
-   foreach ($p in @($script:flag.previo)) { if ($p) { ApartarVentana $p } }
+   if (-not $script:preparando) { foreach ($p in @($script:flag.previo)) { if ($p) { ApartarVentana $p } } }
    L ("exclusion activa "+$id+" · ventanas previas apartadas: "+((@($script:flag.previo) | Where-Object { $_ } | ForEach-Object { $_.proc }) -join ', '))
  }
 }
@@ -459,6 +650,38 @@ function AvisarEsc {
  $res=Pedir 'POST' '/api/win95/screensaver' @{tipo='cerrado';id=$script:descartado;motivo=$script:motivoDescarte}
  if ($res -and $res.ok) { $script:avisoEsc=$false; GuardarDescartado }
 }
+function TerminarScreensaver([switch]$NuevoModo) {
+ $hs=@(VentanasSS)
+ if (-not $hs.Count) {
+   $ok=Cerrar
+   LiberarPrioridad -NuevoModo:$NuevoModo
+   return $ok
+ }
+ $control=[SSControl]::Connected
+ [SSControl]::State='saliendo'
+ if ($control) { Start-Sleep -Milliseconds 750 }
+
+ # Devolver el contenido anterior ANTES de cerrar, manteniendo el screensaver encima.
+ LiberarPrioridad -NuevoModo:$NuevoModo
+ $a=AreaTotal
+ foreach ($h in $hs) {
+   if ([SSPrioridad]::IsWindow($h)) {
+     [SSTrans]::NoAnimate($h)
+     [void][SSWin]::SetWindowPos($h,[IntPtr](-1),$a.x,$a.y,$a.w,$a.h,0x0010)
+   }
+ }
+ [void][SSTrans]::DwmFlush()
+ Start-Sleep -Milliseconds 100
+ for ($n=9;$n -ge 0;$n--) {
+   foreach ($h in $hs) { [SSTrans]::Alpha($h,[int](255*$n/10)) }
+   Start-Sleep -Milliseconds 30
+ }
+ foreach ($h in $hs) { [void][SSWin]::ShowWindow($h,0) }
+ $ok=Cerrar
+ [SSControl]::State='preparando'
+ return $ok
+}
+
 function DescartarScreensaver([string]$motivo='ESC') {
  [SSEsc]::Pressed=$false
  [SSEsc]::Active=$false
@@ -468,11 +691,12 @@ function DescartarScreensaver([string]$motivo='ESC') {
  $script:motivoDescarte=if ($motivo -eq 'ESC') { 'esc' } else { 'ventana-cerrada' }
  $script:avisoEsc=$true
  GuardarDescartado
- $ok=Cerrar
+ $script:cerrando=$true
+ $ok=TerminarScreensaver
  L ("cerrar "+$idEsc+" ("+$motivo+") ok="+$ok)
  $script:mostrado=''
  Guardar
- LiberarPrioridad
+ $script:cerrando=$false
  AvisarEsc
 }
 function ComprobarCerrado {
@@ -508,6 +732,7 @@ while ($true) {
       } elseif ($acc -eq 'mostrar') {
         if ($mostrado -ne $id) {
           $url = $Base + [string]$o.url
+          $script:preparando=$true
           ActivarPrioridad $id
           [IO.File]::WriteAllText($EstadoF, (@{ id = $id; t = (Get-Date).ToString('s') } | ConvertTo-Json -Compress))
           $r = Abrir $url
@@ -523,11 +748,10 @@ while ($true) {
         } elseif (-not (ComprobarCerrado)) { ActivarPrioridad $id; Encima }
       } elseif ($acc -eq 'cerrar') {
         if (@(ProcesosSS).Count -or $mostrado) {
-          $ok = Cerrar
+          $ok = TerminarScreensaver -NuevoModo
           L ("cerrar " + $id + " (" + $o.motivo + ") ok=" + $ok)
           $mostrado = ''; Guardar
-        }
-        LiberarPrioridad -NuevoModo
+        } else { LiberarPrioridad -NuevoModo }
         if ($id) { [void](Pedir 'POST' '/api/win95/screensaver' @{ tipo = 'cerrado'; id = $id }) }
       } elseif ($mostrado -and @(VentanasSS).Count) { ActivarPrioridad $mostrado; Encima }
       elseif ($acc -eq 'nada' -and -not @(VentanasSS).Count) { LiberarPrioridad }

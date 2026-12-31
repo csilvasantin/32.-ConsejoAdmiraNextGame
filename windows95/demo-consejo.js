@@ -6,6 +6,12 @@
   var temporizador = null, vigilancia = null, labios = null;
   var audio = null, inicioVoz = 0, duracion = 0, texto = '', pendiente = '', enTransicion = false, cargando = false;
   var video = $('video');
+  var cabezaAdaptacion = window.AdmiraCabezaAdaptacion ? window.AdmiraCabezaAdaptacion.crear() : null;
+  function cabeza(accion, a, b) {
+    if (cabezaAdaptacion && typeof cabezaAdaptacion[accion] === 'function') {
+      try { cabezaAdaptacion[accion](a, b); } catch (e) {}
+    }
+  }
   video.muted = true;
 
   function poner(id, t) { $(id).textContent = t == null ? '' : String(t); }
@@ -27,6 +33,7 @@
     limpiarTiempo();
     try { if (window.AdmiraVoces) window.AdmiraVoces.stop(); } catch (e) {}
     try { if (labios) labios.stop(); } catch (e) {}
+    cabeza('parar');
     audio = null;
   }
 
@@ -76,7 +83,8 @@
   function limpiarContenido() {
     video.pause(); video.removeAttribute('src'); try { video.load(); } catch (e) {}
     soltarLabios();
-    ['adtitulo','adtexto','ortitulo','orcanal','ortexto','nombre','mesa','titulo','resumen','estado'].forEach(function (id) { poner(id, ''); });
+    cabeza('limpiar');
+    ['adtitulo','adcanal','adtexto','ortitulo','orcanal','ortexto','nombre','mesa','titulo','resumen','estado'].forEach(function (id) { poner(id, ''); });
   }
 
   function cargarInicial() {
@@ -414,6 +422,8 @@
     poner('adtitulo', i.titulo);
     if (i.lema) { var lema = document.createElement('span'); lema.className = 'lema'; lema.textContent = ' — ' + i.lema; $('adtitulo').appendChild(lema); }
     poner('adtexto', i.adaptacion || i.resumen);
+    poner('adcanal', c.persona ? 'Explica: ' + c.persona : '');
+    cabeza('mostrar', c);
     poner('ortitulo', o.titulo || '');
     poner('orcanal', o.canal ? 'Canal: ' + o.canal : '');
     poner('ortexto', o.texto || '');
@@ -468,6 +478,7 @@
       if (mio !== turno || terminado || modo !== 'reproduciendo') return;
       terminado = true;
       clearTimeout(vigilancia);
+      cabeza('parar');
       poner('estado', '');
       siguienteTurno(1200);
     }
@@ -476,7 +487,11 @@
       terminado = true;
       clearTimeout(vigilancia);
       poner('estado', 'La voz no está disponible en este momento; la demo continúa con el texto.');
-      siguienteTurno(Math.min(30000, Math.max(8000, t.length * 55)));
+      var lectura = Math.min(30000, Math.max(8000, t.length * 55));
+      var explicacion = t || c.idea.adaptacion || c.idea.resumen || '';
+      var tiempoAnimacion = Math.min(lectura, Math.max(1500, explicacion.length * 55));
+      cabeza('hablar', explicacion, { duracionMs: tiempoAnimacion, limiteMs: tiempoAnimacion });
+      siguienteTurno(lectura);
     }
 
     var V = window.AdmiraVoces;
@@ -497,6 +512,7 @@
           inicioVoz = Date.now();
           duracion = Number(info.duracionMs) || Math.max(4000, t.length * 65);
           poner('estado', '🔊 ' + c.persona + ' explica su idea');
+          if (!terminado) cabeza('hablar', t, { audio: audio, duracionMs: Number(info.duracionMs) || (audio ? 0 : duracion) });
           reproducirVideo();
           if (modo === 'pausado') pausarAudioReal();
         },
@@ -507,6 +523,7 @@
   }
 
   function avanzarAuto() {
+    cabeza('parar');
     var nuevoDia = cambiarSiNuevoDia;
     if (nuevoDia) {
       cambiarSiNuevoDia = null;
@@ -541,6 +558,7 @@
 
   var pausaReal = false;
   function pausarAudioReal() {
+    cabeza('pausar');
     pausaReal = false;
     try {
       if (audio && !audio.paused) { audio.pause(); pausaReal = true; }
@@ -583,6 +601,7 @@
             duracionMs: audio && isFinite(audio.duration) ? Math.max(500, (audio.duration - audio.currentTime) * 1000) : Math.max(1000, restante.length * 65)
           } }));
         } catch (e) {}
+        cabeza('continuar');
         poner('estado', '🔊 ' + c.persona + ' explica su idea');
         var t0 = turno;
         vigilancia = setTimeout(function () {

@@ -166,6 +166,50 @@ public static class AM {
 '@
 [AM]::Dpi()
 
+# ---- VERIFICACION DEL ESTADO FINAL (Carlos, 31-12-2026 13:43): una orden de modo solo es «ok» si la pantalla lo muestra de verdad ----
+function ScreensaverEncima {
+  try {
+    $f = 'C:\ProgramData\AdmiraNeXT\screensaver-activo.json'
+    if (-not (Test-Path -LiteralPath $f)) { return $false }
+    $j = [IO.File]::ReadAllText($f, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    if (-not $j.activo) { return $false }
+    $lat = [datetime]::Parse([string]$j.latido)
+    return (((Get-Date) - $lat).TotalSeconds -le 90)
+  } catch { return $false }
+}
+function VentanasScreensaver {
+  @(Get-Process -Name chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like 'AdmiraNeXT*Screensaver*' })
+}
+function VerificarEstadoFinal([string]$modoPedido) {
+  # Espera corta a que el agente del screensaver cierre su ventana si la orden de modo es posterior.
+  $limite = (Get-Date).AddSeconds(9)
+  while ((ScreensaverEncima) -and (Get-Date) -lt $limite) { Start-Sleep -Milliseconds 700 }
+  $motivos = @()
+  if (ScreensaverEncima) { $motivos += 'el screensaver sigue activo en pantalla' }
+  elseif ((VentanasScreensaver).Count) { $motivos += 'queda una ventana del screensaver abierta' }
+  $vs = @(Ventanas)
+  $players = @($vs | Where-Object { $_.app -eq 'player' })
+  $playersVis = @($players | Where-Object { -not $_.min -and (EnPantalla (Rect $_)) })
+  if ($modoPedido -eq 'kiosko') {
+    if (-not $playersVis.Count) { $motivos += 'el player Admira.tv no esta visible' }
+  } else {
+    if ($playersVis.Count) { $motivos += 'el player Admira.tv sigue visible (' + (($playersVis | ForEach-Object { $_.titulo }) -join ', ') + ')' }
+    $grok = @($vs | Where-Object { $_.app -eq 'grok' -and -not $_.min })
+    if (-not $grok.Count) { $motivos += 'Grok Bot no esta visible' }
+  }
+  $ok = ($motivos.Count -eq 0)
+  $det = if ($ok) { 'verificado: ' + $(if ($modoPedido -eq 'kiosko') { 'player Admira.tv visible y sin screensaver' } else { 'player minimizado, Grok Bot visible y sin screensaver' }) } else { 'no verificado: ' + ($motivos -join '; ') }
+  LogLine ("PC=$Pc modo=$modoPedido verificacion " + $det)
+  return @{ ok = $ok; detalle = $det }
+}
+function MarcarModoTrabajoLocal([string]$m) {
+  # El vigilante del player y «player siempre encima» respetan esta marca: en trabajo no relanzan ni restauran el player.
+  $flag = 'C:\AdmiraNeXT\modo-trabajo-local.flag'
+  try {
+    if ($m -eq 'kiosko') { Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue }
+    elseif ($m -in 'trabajo', 'desarrollo') { if (Test-Path 'C:\AdmiraNeXT') { [IO.File]::WriteAllText($flag, (Get-Date).ToString('s')) } }
+  } catch { }
+}
 function LogLine($s) {
   try { Add-Content -LiteralPath 'C:\Users\Public\admiranext-modo.log' -Value ((Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ' ' + $s) -Encoding UTF8 } catch { }
 }
@@ -699,7 +743,9 @@ if ($Modo -eq 'kiosko') {
   }
   Minimizar @('grok', 'claude', 'codex', 'chrome', 'terminal', 'smith')
   if (-not $DryRun) { GuardarUltimo 'kiosko' }
-  $r = @{ ok = $true; pc = $Pc; modo = 'kiosko'; grupo = $Grupo; simulado = [bool]$DryRun; player = 'visible'; ventanas = $informe }
+  if (-not $DryRun) { MarcarModoTrabajoLocal 'kiosko' }
+  $ver = if ($DryRun) { @{ ok = $true; detalle = 'simulado' } } else { VerificarEstadoFinal 'kiosko' }
+  $r = @{ ok = [bool]$ver.ok; pc = $Pc; modo = 'kiosko'; grupo = $Grupo; simulado = [bool]$DryRun; verificado = ([bool]$ver.ok -and -not $DryRun); player = 'visible'; detalle = $ver.detalle; ventanas = $informe }
   if ($nota.Count) { $r.nota = ($nota -join '; ') }
   Salir $r
 }
@@ -963,8 +1009,9 @@ if ($EsDesarrollo -and -not $DryRun) {
   foreach ($e in $script:informe) { [void]$guardado.Add($e) }
   $informe = $guardado
 }
-if (-not $DryRun) { GuardarUltimo $Modo }
-$r = @{ ok = $todoOk; pc = $Pc; modo = $Modo; grupo = $GrupoEfectivo; simulado = [bool]$DryRun; ventanas = $informe }
+if (-not $DryRun) { GuardarUltimo $Modo; MarcarModoTrabajoLocal 'trabajo' }
+$ver = if ($DryRun) { @{ ok = $true; detalle = 'simulado' } } else { VerificarEstadoFinal $Modo }
+$r = @{ ok = ($todoOk -and [bool]$ver.ok); pc = $Pc; modo = $Modo; grupo = $GrupoEfectivo; simulado = [bool]$DryRun; verificado = ([bool]$ver.ok -and -not $DryRun); detalle = $ver.detalle; ventanas = $informe }
 if ($EsDesarrollo -and $DestinoDev) { $r.destino = $DestinoDev }
 if ($nota.Count) { $r.nota = ($nota -join '; ') }
 Salir $r

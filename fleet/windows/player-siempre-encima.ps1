@@ -81,6 +81,12 @@ $HWND_NOTOPMOST = [IntPtr](-2)
 $SWP_BASE = 0x0010 -bor 0x0400   # NOACTIVATE | NOSENDCHANGING
 
 function Get-Modo {
+  # modo.json «ultimo» lo reescribe salvapantallas.ps1 a kiosko cada ~30 s (solo para el arranque): no sirve como modo actual.
+  # El modo actual es el ultimo que aplico de verdad admiranext-modo.ps1, anotado en su log (Carlos, 31-12-2026 13:37: trabajo volvia a kiosko).
+  try {
+    $l = Get-Content -LiteralPath 'C:\Users\Public\admiranext-modo.log' -Tail 400 -EA Stop | Where-Object { $_ -match 'modo=(kiosko|trabajo|desarrollo)\b.*monitores despertados' } | Select-Object -Last 1
+    if ($l -match 'modo=(kiosko|trabajo|desarrollo)\b') { if ($Matches[1] -eq 'kiosko') { return 'kiosko' } else { return 'trabajo' } }
+  } catch {}
   try { $j = Get-Content $ModoFile -Raw -EA Stop | ConvertFrom-Json; if ($j.ultimo) { return [string]$j.ultimo } } catch {}
   'kiosko'
 }

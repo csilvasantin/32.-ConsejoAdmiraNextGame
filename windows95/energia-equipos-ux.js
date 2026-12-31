@@ -519,7 +519,7 @@ function programar(){
  if(!w||w.style.display==='none')return;
  var a=activas(); if(!a.length)return;
  var rapido=a.some(function(o){return Object.keys(o.equipos).some(function(pc){return !final(o.equipos[pc].fase);});});
- timer=setTimeout(consultar,rapido?2000:10000);
+ timer=setTimeout(consultar,rapido?1500:3000);   // Carlos, 31-12-2026 13:43: estado en pocos segundos
 }
 function iniciarSondeo(ms){
  bloqueado=false;clearTimeout(timer);timer=setTimeout(consultar,ms==null?0:ms);

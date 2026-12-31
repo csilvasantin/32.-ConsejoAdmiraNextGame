@@ -19,7 +19,7 @@ import { columnas as columnasHoja } from "./win95-xpaceos-hoja.mjs?v=20261230-au
 const indiceColumna = (k) => columnasHoja.findIndex(([c]) => c === k);
 import { limpiarOptimista, monitorVerificadoApagado, feedbackOrden, ordenSeguida, estadoVisible } from "./win95-energia-feedback-lib.mjs";
 
-export const PLANETA_REFRESCO_MS = 15000;
+export const PLANETA_REFRESCO_MS = 3000;   // Carlos, 31-12-2026 13:43: en red local el estado debe verse en pocos segundos
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function hace(seg) {

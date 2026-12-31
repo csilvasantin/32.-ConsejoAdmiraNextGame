@@ -65,7 +65,7 @@ function Pedir([string]$metodo, [string]$ruta, $obj = $null) {
 function Ejecutar([string]$cmd, [int]$timeout) {
   $id = [guid]::NewGuid().ToString('N')
   $fo = Join-Path $Dir ('t-' + $id + '.ps1'); $so = Join-Path $Dir ('t-' + $id + '.out'); $se = Join-Path $Dir ('t-' + $id + '.err')
-  $pre = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; $OutputEncoding = [Text.Encoding]::UTF8; $ErrorActionPreference = 'Continue'
+  $pre = '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $OutputEncoding = [Text.Encoding]::UTF8; $ErrorActionPreference = ''Continue''' + [char]13 + [char]10
 "
   [IO.File]::WriteAllText($fo, $pre + $cmd, (New-Object Text.UTF8Encoding $true))
   $p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $fo + '"')) -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se

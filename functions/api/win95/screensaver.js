@@ -118,7 +118,10 @@ export async function onRequestGet({ request, env, fetchImpl, ahora }) {
     const orden = ordenParaEquipo(ss, pc, e.modos || {}, t);
     if (orden.accion === "mostrar") {
       const fecha = fechaMadrid(t);
-      orden.consejero = orden.saver === "consejero" ? consejeroParaEquipo(pc, fecha) : "";
+      if (orden.saver === "consejero") {
+        const dd = datosPantalla(await ideas(env), { pc, saver: "consejero", fecha });
+        orden.consejero = dd.consejero ? dd.consejero.id : "";
+      } else orden.consejero = "";
       orden.url = "/api/win95/screensaver?pantalla=1&pc=" + pc + "&saver=" + encodeURIComponent(orden.saver) + (orden.consejero ? "&consejero=" + orden.consejero : "");
     }
     return conCabeceras(json({ ok: true, pc, orden }));

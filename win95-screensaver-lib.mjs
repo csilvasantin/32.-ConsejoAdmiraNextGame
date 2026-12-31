@@ -103,9 +103,10 @@ function barajar(lista, semilla) {
  * Los cinco equipos reciben consejeros distintos ese día (baraja del día, posición = número de equipo − 1).
  * Si se pasa «evitar» (ids ya usados), se salta a los siguientes de la baraja.
  */
-export function consejeroParaEquipo(pc, fecha, evitar = []) {
+export function consejeroParaEquipo(pc, fecha, evitar = [], candidatos = null) {
   const n = Number(pcSS(pc) || '1') - 1;
-  const orden = barajar(CONSEJEROS_SS, 'consejero:' + fecha);
+  const base = Array.isArray(candidatos) && candidatos.length >= 5 ? candidatos.filter((c) => CONSEJEROS_SS.includes(c)) : CONSEJEROS_SS;
+  const orden = barajar(base.length >= 5 ? base : CONSEJEROS_SS, 'consejero:' + fecha);
   const fuera = new Set(evitar);
   for (let k = 0; k < orden.length; k++) {
     const c = orden[(n + k) % orden.length];
@@ -137,7 +138,8 @@ export function datosPantalla(docKv, { pc, saver, consejero, fecha }) {
   const s = screensaverPorId(saver) || screensaverPorId(SCREENSAVER_DEFECTO);
   const out = { ok: true, saver: s.id, nombre: s.nombre, tipo: s.tipo, pc: pcSS(pc) || '', fecha, fechaLarga: fechaLarga(fecha) };
   if (s.tipo === 'clasico') return out;
-  const id = s.tipo === 'leyenda' ? s.consejero : (CONSEJEROS_SS.includes(consejero) ? consejero : consejeroParaEquipo(pc, fecha));
+  const conIdea = CONSEJEROS_SS.filter((c) => ideaDelDiaDe(docKv, c, fecha));
+  const id = s.tipo === 'leyenda' ? s.consejero : (CONSEJEROS_SS.includes(consejero) && consejero !== 'carlos' ? consejero : consejeroParaEquipo(pc, fecha, [], conIdea));
   const c = CONSEJEROS.find((x) => x.id === id);
   out.consejero = { id, nombre: c ? c.persona : id, cargo: CARGOS_SS[id] || '', retrato: RETRATOS[id] || '' };
   out.idea = ideaDelDiaDe(docKv, id, fecha);

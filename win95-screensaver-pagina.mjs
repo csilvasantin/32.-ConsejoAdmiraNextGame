@@ -1,3 +1,4 @@
+import { agregarHackeoSS } from './win95-screensaver-hackeo.mjs';
 /**
  * Pantalla del screensaver de los AdmiraNeXT (Carlos, 31-12-2026 11:32). HTML autónomo, sin sesión.
  * «Consejero»: un consejero con su idea del día. Leyendas: ese consejero. Clásicos: animaciones suaves.
@@ -6,6 +7,10 @@
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function paginaScreensaver(d) {
+  return agregarHackeoSS(paginaScreensaverBase(d), d);
+}
+
+function paginaScreensaverBase(d) {
   const datos = JSON.stringify(d).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="es">
@@ -729,6 +734,7 @@ export function paginaScreensaver(d) {
   else if (tipo === 'mystify') mystify();
   else if (tipo === 'bounce') rebote();
   else if (tipo === 'admiratv') admiratv();
+  else if (tipo === 'hackeo') { /* Se dibuja en su propio módulo. */ }
   else volando();
 })();
 </script>

@@ -9,6 +9,7 @@
  * Zona Superprotegida) ni fichas de consejero.
  */
 import { CONSEJEROS, consejeroPorNombre, todasLasIdeas, ultimasPorConsejero } from './ideas-consejeros-lib.mjs';
+import { PROYECTO_PRINCIPAL_PC, PROYECTOS } from './win95-hackeo-lib.mjs';
 
 export const KEY_SCREENSAVER = 'win95:screensaver:v1';
 export const PCS_SS = Object.freeze(['01', '02', '03', '04', '05']);
@@ -28,6 +29,7 @@ export const CATALOGO_SCREENSAVERS = Object.freeze([
   Object.freeze({ id: 'stars', nombre: 'Volando por el espacio', tipo: 'clasico' }),
   Object.freeze({ id: 'mystify', nombre: 'Mystify', tipo: 'clasico' }),
   Object.freeze({ id: 'bounce', nombre: 'Logotipo de Admira', tipo: 'clasico' }),
+  Object.freeze({ id: 'hackeo', nombre: 'Hackeo', tipo: 'hackeo', descripcion: 'El código de un proyecto distinto en cada equipo' }),
 ]);
 export const SCREENSAVER_DEFECTO = 'consejero';
 
@@ -138,6 +140,11 @@ export function datosPantalla(docKv, { pc, saver, consejero, fecha }) {
   const s = screensaverPorId(saver) || screensaverPorId(SCREENSAVER_DEFECTO);
   const out = { ok: true, saver: s.id, nombre: s.nombre, tipo: s.tipo, pc: pcSS(pc) || '', fecha, fechaLarga: fechaLarga(fecha) };
   if (s.tipo === 'clasico') return out;
+  if (s.tipo === 'hackeo') {
+    const clave = PROYECTO_PRINCIPAL_PC[out.pc] || PROYECTO_PRINCIPAL_PC['01'];
+    out.hackeo = { clave, nombre: PROYECTOS[clave] };
+    return out;
+  }
   const conIdea = CONSEJEROS_SS.filter((c) => ideaDelDiaDe(docKv, c, fecha));
   const id = s.tipo === 'leyenda' ? s.consejero : (CONSEJEROS_SS.includes(consejero) && consejero !== 'carlos' ? consejero : consejeroParaEquipo(pc, fecha, [], conIdea));
   const c = CONSEJEROS.find((x) => x.id === id);

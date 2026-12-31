@@ -132,6 +132,6 @@ export function agregarHackeoSS(html, d) {
     '@media(max-aspect-ratio:4/3){.ssh-lado{display:none}.ssh-cab{flex-wrap:wrap;white-space:normal}}' +
     '</style>';
   const data=JSON.stringify({...d.hackeo,pc:d.pc}).split('<').join('\\u003c');
-  const add=css+'<script type="application/json" id="ss-hackeo-datos">'+data+'<\/script><script>('+clienteHackeo.toString()+')();<\/script>';
+  const add=css+'<script type="application/json" id="ss-hackeo-datos">'+data+'<\/script><script>var __name=function(f){return f;};('+clienteHackeo.toString()+')();<\/script>';
   return html.replace('<div id="ss-transicion"',()=>add+'<div id="ss-transicion"');
 }

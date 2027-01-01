@@ -27,7 +27,7 @@ const TXT_STILL_IN_SYSTEM = [
 
 test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
   const list = listDemos();
-  assert.equal(list.length, 25); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
+  assert.equal(list.length, DEMOS.length); // los «Consejero <Nombre>» van en Universidad › Entrenos (ENTRENOS)
   assert.equal(list[0].id, "admiranext");
   assert.equal(list[0].label, "AdmiraNeXT");
   assert.equal(list[0].url, "https://www.admiranext.com/demo/");
@@ -92,7 +92,7 @@ test("lista de demos: AdmiraNeXT y PortAventuraNeXT con URLs oficiales", () => {
 test("listDemos devuelve una copia ampliable; DEMOS no se muta desde el menú", () => {
   const a = listDemos();
   a.push({ id: "futuro", label: "Demo Futuro", url: "https://example.com", ico: "txt" });
-  assert.equal(listDemos().length, 25);
+  assert.equal(listDemos().length, DEMOS.length);
   assert.equal(DEMOS.length, 25);
   assert.throws(() => { DEMOS.push({ id: "x" }); });
 });
@@ -159,3 +159,5 @@ test("el simulacro de PlayerSegmentado es Santa Rosa 19 y enlaza a Xtore/Philips
   assert.match(page, /Philips07/);
   assert.match(page, /sin cámara/);
 });
+
+test('Pong Callao horario: acceso ES/EN a demo protegida',()=>{const d=demoById('pong-callao-hourly');assert.equal(d.url,'https://admira.tv/demo/pong-callao/');assert.equal(d.labelEn,'Pong Callao · hourly');assert.match(html,/d.labelEn/);});

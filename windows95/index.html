@@ -17398,11 +17398,12 @@ function hackeoVigila(){
   paso();
 }
 function startDemoShortcuts(){
+  var lang=(document.documentElement.lang||'es').slice(0,2);
   var L=window.Win95Demos, list=[];
   if(L&&typeof L.listDemos==='function') list=L.listDemos();
   else if(L&&Array.isArray(L.DEMOS)) list=L.DEMOS.slice();
   return (list||[]).map(function(d){
-    return {id:d.id,name:d.label,ico:d.ico,url:d.url,action:d.action||null};
+    return {id:d.id,name:(lang==='en'&&d.labelEn?d.labelEn:d.label),ico:d.ico,url:(d.id==='pong-callao-hourly'?d.url+'?lang='+lang:d.url),action:d.action||null};
   });
 }
 var callaoPendiente=false;

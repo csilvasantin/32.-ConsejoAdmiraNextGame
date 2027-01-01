@@ -34,7 +34,8 @@ html.booting #crt-ui{display:none!important}
 </style>
 <script src="/auth-gate.js"></script>
 <script src="/admira-idioma.js?v=20270101-bilingue-v2"></script>
-<script src="/win95-idioma-escritorio.js?v=20270101-presentaciones-fecha"></script>
+<script src="/win95-idioma-escritorio.js?v=20270101-gate-bilingue"></script>
+<script src="/win95-idioma-ampliado.js?v=20270101-gate-bilingue"></script>
 <link rel="stylesheet" href="/windows95/teamadmirer.css?v=20261224-grupos">
 <script defer src="/windows95/teamadmirer-model.js?v=20261224-grupos"></script>
 <script defer src="/windows95/teamadmirer-globe.js?v=20261224-grupos"></script>
@@ -22815,6 +22816,19 @@ function asPintarLista(){
   });
 }
 function asEscribirGlobo(texto,deVoz){
+  try{
+    var ampliarGlobo=window.__win95IdiomaAmpliado;
+    if(ampliarGlobo&&ampliarGlobo.traducir){
+      var originalGlobo=String(texto||'');
+      texto=ampliarGlobo.traducir(originalGlobo);
+      ampliarGlobo.globoOriginal=originalGlobo;
+      ampliarGlobo.globoMostrado=texto;
+      if(ampliarGlobo.globos){
+        ampliarGlobo.globos.push({lang:document.documentElement.lang,texto:texto});
+        if(ampliarGlobo.globos.length>200)ampliarGlobo.globos.shift();
+      }
+    }
+  }catch(e){}
   var g=qs('#asistGlobo'); if(!g) return;
   var gt=qs('#asistGloboTxt',g)||g;
   ASIST.globoTexto=String(texto||'');
@@ -22826,6 +22840,22 @@ function asEscribirGlobo(texto,deVoz){
   var i=0; gt.textContent='';
   ASIST.typeTimer=setInterval(function(){ i+=2; gt.textContent=texto.slice(0,i); if(i>=texto.length){ clearInterval(ASIST.typeTimer); ASIST.typeTimer=0; } },22);
 }
+window.addEventListener('admira:languagechange',function(){
+  var A=window.__win95IdiomaAmpliado,g=qs('#asistGloboTxt');
+  if(!A||A.globoOriginal==null||!g)return;
+  var actual=g.textContent||'';
+  if(!actual&&!ASIST.typeTimer)return;
+  var previo=A.globoMostrado;
+  if(previo==null)return;
+  if(actual&&previo.indexOf(actual)!==0&&ASIST.globoTexto!==previo)return;
+  if(ASIST.typeTimer){clearInterval(ASIST.typeTimer);ASIST.typeTimer=0;}
+  A.globoIdioma=null;
+  var traducido=A.traducir(A.globoOriginal);
+  g.textContent=traducido;
+  A.globoMostrado=traducido;
+  ASIST.globoTexto=traducido;
+});
+
 function asOtroConsejo(avanzar){
   if(!ASIST.activo) return;
   asLib(function(L){ if(avanzar!==false) ASIST.n++; asEscribirGlobo(L.consejo(ASIST.activo,ASIST.n)); });

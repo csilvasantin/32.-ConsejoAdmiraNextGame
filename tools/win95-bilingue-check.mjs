@@ -1,0 +1,573 @@
+#!/usr/bin/env node
+// Comprobación bilingüe de Win95 antes de cada despliegue.
+// Uso: node tools/win95-bilingue-check.mjs [--root DIR] [--report archivo.json]
+// Servidor local aislado y Chrome headless mediante CDP nativo de Node 22+.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+function arg(name) { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; }
+if (args.includes('--help')) {
+  console.log('Uso: node tools/win95-bilingue-check.mjs [--root DIR] [--report archivo.json]\nCHROME=/ruta/a/chrome permite elegir el navegador.');
+  process.exit(0);
+}
+const ROOT = path.resolve(arg('--root') || path.join(HERE, '..'));
+const LIMIT = Number(process.env.ADMIRA_BILINGUE_TIMEOUT_MS || 110000);
+const START = Date.now();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const allow = JSON.parse(fs.readFileSync(path.join(HERE, 'win95-bilingue-allowlist.json'), 'utf8'));
+
+function chromePath() {
+  const candidates = [process.env.CHROME, process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    path.join(os.homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  for (const base of [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA]) {
+    if (base) candidates.push(path.join(base, 'Google/Chrome/Application/chrome.exe'), path.join(base, 'Microsoft/Edge/Application/msedge.exe'));
+  }
+  return candidates.find(p => p && fs.existsSync(p));
+}
+
+const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8',
+  '.css':'text/css', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.webp':'image/webp',
+  '.jpg':'image/jpeg', '.ico':'image/x-icon', '.gif':'image/gif', '.woff2':'font/woff2' };
+
+// El puente solo se inserta en la copia servida por esta prueba; no se publica.
+const BRIDGE = 'window.__bilingueGate={get:function(n){return eval(\'typeof \'+n+\'!=="undefined"? \'+n+\' : undefined\');}};\nwindow.__win95WM={';
+const HTML = fs.readFileSync(path.join(ROOT, 'windows95/index.html'), 'utf8');
+if (HTML.split('window.__win95WM={').length !== 2) throw new Error('No se encuentra el gestor de ventanas de Win95 para abrir las aplicaciones.');
+const FUNCIONES = [...new Set([...HTML.matchAll(/\bfunction\s+((?:open|abrir)[A-Z][A-Za-z0-9_]*)\s*\(/g)].map(m => m[1]))];
+
+const PIEZA = { id:'gate-bilingue', stockId:'gate-bilingue', titulo:'Elephants Dream', tipo:'video', duracion:0, url:'/gate-bilingue.mp4', tag:'win95' };
+let BASE = '';
+const server = http.createServer((req, res) => {
+  const json = (o, s=200) => { res.writeHead(s, {'content-type':'application/json'}); res.end(JSON.stringify(o)); };
+  try {
+    const u = new URL(req.url, 'http://127.0.0.1');
+    if (u.pathname === '/puerta/estado') return json({ok:true, tipo:'persona'});
+    if (u.pathname.startsWith('/puerta/')) return json({ok:true});
+    if (u.pathname === '/api/win95/emision') return json({ok:true, tags:[{tag:'win95',piezas:[PIEZA],total:1}], playlist:[PIEZA]});
+    if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/stockproxy/')) return json({ok:false},404);
+    let p = decodeURIComponent(u.pathname);
+    if (/^\/(win95|windows95)\/?$/.test(p)) p='/windows95/index.html';
+    else if (p.endsWith('/')) p+='index.html';
+    if (p === '/windows95/index.html') {
+      res.writeHead(200, {'content-type':MIME['.html'], 'cache-control':'no-store'});
+      return res.end(HTML.replace('window.__win95WM={', () => BRIDGE));
+    }
+    if(p==='/admira-idioma.js'){
+      const js=fs.readFileSync(path.join(ROOT,'admira-idioma.js'),'utf8');
+      const marker='api.lang = function () { return current; };';
+      if(!js.includes(marker)){res.writeHead(500);return res.end('No se encuentra el diccionario de idiomas.');}
+      const hook="window.__gateDictionary=function(){return Object.keys(DICC).map(function(k){return [k,DICC[k]];});};\n";
+      res.writeHead(200,{'content-type':MIME['.js'],'cache-control':'no-store'});
+      return res.end(js.replace(marker,()=>hook+marker));
+    }
+    const f = path.resolve(ROOT, '.' + p);
+    if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end('nf'); }
+    res.writeHead(200, {'content-type':MIME[path.extname(f)] || 'application/octet-stream', 'cache-control':'no-store'});
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
+  } catch (_) { if (!res.headersSent) res.writeHead(500); res.end(); }
+});
+
+let chrome, ws, profile, cleaned=false;
+function cleanup() {
+  if (cleaned) return; cleaned=true;
+  try { ws?.close(); } catch (_) {}
+  try { if (chrome && chrome.exitCode == null) { if (process.platform !== 'win32') process.kill(-chrome.pid,'SIGKILL'); else chrome.kill(); } } catch (_) { try { chrome?.kill('SIGKILL'); } catch (_) {} }
+  try { server.closeAllConnections?.(); server.close(); } catch (_) {}
+  if (profile) { try { fs.rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100}); } catch (_) {} }
+}
+const watchdog=setTimeout(() => { console.error('✗ La comprobación bilingüe superó '+Math.round(LIMIT/1000)+' s. Despliegue bloqueado.'); cleanup(); process.exit(1); },LIMIT);
+for (const sig of ['SIGTERM','SIGINT']) process.on(sig,()=>{cleanup();process.exit(1);});
+
+let seq=0;
+const pending=new Map(), listeners=new Map();
+function send(method, params={}, sessionId) {
+  return new Promise((resolve,reject)=>{
+    const id=++seq;
+    const timer=setTimeout(()=>{pending.delete(id);reject(new Error('Tiempo agotado en Chrome: '+method));},20000);
+    pending.set(id,{resolve,reject,timer});
+    ws.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
+  });
+}
+async function launch() {
+  const exe=chromePath();
+  if(!exe) throw new Error('No se encuentra Google Chrome, Chromium o Edge. Define CHROME con la ruta del navegador.');
+  if(typeof WebSocket!=='function') throw new Error('La comprobación bilingüe necesita Node 22 o posterior.');
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  BASE='http://127.0.0.1:'+server.address().port;
+  profile=fs.mkdtempSync(path.join(os.tmpdir(),'admira-bilingue-'));
+  const flags=['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check',
+    '--disable-background-networking','--disable-component-update','--disable-sync','--disable-extensions','--mute-audio',
+    '--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows',
+    '--disable-features=Translate','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--window-size=1440,1000','about:blank'];
+  if(typeof process.getuid==='function' && process.getuid()===0) flags.unshift('--no-sandbox');
+  chrome=spawn(exe,flags,{stdio:['ignore','ignore','pipe'],detached:process.platform!=='win32'});
+  let chromeError=null; chrome.on('error',e=>chromeError=e);
+  let log=''; chrome.stderr.on('data',d=>{log=(log+d).slice(-2000);});
+  let port;
+  for(let i=0;i<150;i++){
+    if(chromeError) throw chromeError;
+    const f=path.join(profile,'DevToolsActivePort');
+    if(fs.existsSync(f)){const lines=fs.readFileSync(f,'utf8').trim().split('\n');if(lines.length>=2){port=lines;break;}}
+    await sleep(100);
+  }
+  if(!port) throw new Error('Chrome headless no arrancó. '+log.slice(-500));
+  ws=new WebSocket('ws://127.0.0.1:'+port[0]+port[1]);
+  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+  ws.addEventListener('message',ev=>{
+    const m=JSON.parse(String(ev.data));
+    if(m.id && pending.has(m.id)){
+      const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
+      if(m.error)p.reject(new Error(m.error.message));else p.resolve(m.result);
+    } else if(m.method) {
+      const fn=listeners.get(m.sessionId);
+      if(fn) fn(m);
+    }
+  });
+}
+
+const PRELOAD="window.__gatePairs=[];window.open=function(){return null;};";
+
+async function newPage() {
+  const {browserContextId}=await send('Target.createBrowserContext');
+  const {targetId}=await send('Target.createTarget',{url:'about:blank',browserContextId});
+  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+  const call=(m,p)=>send(m,p,sessionId);
+  listeners.set(sessionId,m=>{
+    if(m.method==='Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog',{accept:false}).catch(()=>{});
+  });
+  await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
+  await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:PRELOAD});
+  async function evaluate(fn,...a) {
+    const expression=typeof fn==='function' ? '('+fn.toString()+')(...'+JSON.stringify(a)+')' : fn;
+    const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,timeout:15000});
+    if(r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  }
+  async function key(key,code,keyCode) {
+    await call('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:keyCode,nativeVirtualKeyCode:keyCode,...(key==='Enter'?{text:'\r'}:{})});
+    await call('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:keyCode,nativeVirtualKeyCode:keyCode});
+  }
+  return {call,evaluate,key};
+}
+// Recorre también ventanas ocultas, shadow DOM e iframes locales.
+// Solo omite la copia alternativa, permanentemente oculta, de textos duplicados ES/EN.
+function sweep(origin) {
+  const out=[], windows=[];
+  const state=window.__gateSweep || (window.__gateSweep={seen:new Map(),entries:[]});
+  const lang=document.documentElement.lang.toLowerCase().startsWith('en')?'en':'es';
+  function burbuja(e){return !!e.closest?.('#asistGloboTxt');}
+  function alternate(e) {
+    try {
+      const p=e.ownerDocument.location.pathname;
+      const alt=lang==='en'?'es':'en';
+      if(p==='/help/' || p==='/help/index.html'){
+        // La ayuda contiene dos copias: se comprueba la del idioma activo.
+        // Si el iframe no ha cambiado de idioma, no se omite nada incorrecto.
+        const actual=e.ownerDocument.documentElement.lang;
+        if(actual===lang&&e.closest('.'+alt))return true;
+      }
+    }catch(_){}
+    return false;
+  }
+  function loc(e,docPrefix) {
+    const win=e.closest?.('.win');
+    const w=win?.id || '';
+    let s=e.tagName.toLowerCase();
+    if(e.id)s+='#'+e.id;
+    else {
+      const cls=e.getAttribute('class')||'';
+      const c=cls.trim().split(/\s+/).filter(Boolean).slice(0,2);
+      if(c.length)s+='.'+c.join('.');
+    }
+    let parent='';
+    if(!w&&!e.id){
+      const host=e.parentElement?.closest('[id]');
+      if(host&&host!==e.ownerDocument.body&&host!==e.ownerDocument.documentElement)parent='#'+host.id+' ';
+    }
+    return docPrefix+(w&&w!==e.id?'#'+w+' ':parent)+s;
+  }
+  function add(value,e,field,node) {
+    const t=String(value||'').replace(/\s+/g,' ').trim();
+    if(!t||!/\p{L}/u.test(t)||alternate(e))return;
+    let prefix='';
+    try{if(e.ownerDocument!==document)prefix='iframe '+new URL(e.ownerDocument.location.href).pathname+' ';}catch(_){}
+    const where=loc(e,prefix)+(field==='texto'?'':' @'+field);
+    const read=()=>field==='texto'?(node?.nodeType===3?node.nodeValue:node?.textContent):field==='document.title'?e.ownerDocument.title:field==='value'?e.value:e.getAttribute(field);
+    const screensaver=!!e.closest('[id*="saver" i],[id*="salvapantallas" i],[id*="screensaver" i],[class*="screensaver" i],[class*="salvapantallas" i]');
+    const key=t+'\u0000'+where;
+    const previous=state.seen.get(key);
+    const entry={t,where,origin,read,node:node||e,...(screensaver?{screensaver:true}:{})};
+    if(burbuja(e)){entry.bubble=true;}
+    if(previous){
+      (previous.refs||(previous.refs=[])).push(read);
+      const old=String(previous.read()||'').replace(/\s+/g,' ').trim();
+      if(old!==t||(!previous.node.isConnected&&(node||e).isConnected)){previous.read=read;previous.node=node||e;}
+      return;
+    }
+    state.seen.set(key,entry);state.entries.push(entry);
+  }
+  function visit(root) {
+    const doc=root.ownerDocument||root;
+    const walker=doc.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    let n=root.nodeType===1?root:walker.nextNode();
+    while(n){
+      if(n.nodeType===3){
+        const e=n.parentElement;
+        if(e&&!/^(SCRIPT|STYLE|NOSCRIPT|TITLE)$/.test(e.tagName)){
+          const menu=e.closest('.menubar > span,.run-open-lbl');
+          if(menu){
+            if(!menu.__gateSeen){menu.__gateSeen=true;add(menu.textContent,menu,'texto',menu);}
+          } else add(n.nodeValue,e,'texto',n);
+        }
+      } else if(n.nodeType===1){
+        if(n.classList.contains('win')) {
+          const menu=/^(smenu|sub[2-5]?|dmenu2?|imenu|tbmenu|taskmenu|volpop)$/.test(n.id)||/-menu$/.test(n.id);
+          if(!menu&&n.style.display&&n.style.display!=='none')windows.push(n.id||n.className);
+        }
+        for(const a of ['title','aria-label','placeholder','alt']) if(n.hasAttribute(a)) add(n.getAttribute(a),n,a,n);
+        if(n.tagName==='INPUT'&&/^(button|submit|reset)$/i.test(n.type))add(n.value,n,'value',n);
+        if(n.shadowRoot)visit(n.shadowRoot);
+        if(n.tagName==='IFRAME'){
+          try{
+            const d=n.contentDocument;
+            if(d&&d.body&&d.location.href!=='about:blank'){
+              if(d.title)add(d.title,d.documentElement,'document.title',d.documentElement);
+              visit(d.documentElement);
+            }
+          }catch(_){}
+        }
+      }
+      n=walker.nextNode();
+    }
+  }
+  if(document.title)add(document.title,document.documentElement,'document.title',document.documentElement);
+  visit(document.documentElement);
+  function clearMenus(root){
+    for(const e of root.querySelectorAll('.menubar > span,.run-open-lbl'))delete e.__gateSeen;
+    for(const f of root.querySelectorAll('iframe')){try{if(f.contentDocument)clearMenus(f.contentDocument);}catch(_){}}
+    for(const e of root.querySelectorAll('*'))if(e.shadowRoot)clearMenus(e.shadowRoot);
+  }
+  clearMenus(document);
+  const pairs=window.__gatePairs.splice(0);
+  if(!state.extraDictionary&&window.__win95IdiomaAmpliado){
+    state.extraDictionary=true;
+    const a=window.__win95IdiomaAmpliado;
+    for(const [k,v] of Object.entries(a.D||{}))pairs.push([k,v]);
+  }
+  if(window.__gateDictionary && !state.dictionary){state.dictionary=true;pairs.push(...window.__gateDictionary());}
+  return {out,windows,pairs};
+}
+
+function finishSweep() {
+  const state=window.__gateSweep;
+  if(!state)return [];
+  const lang=document.documentElement.lang.toLowerCase().startsWith('en')?'en':'es';
+  const currentByLocation=new Map();
+  for(const e of state.entries){
+    if(!e.node.isConnected)continue;
+    const c=String(e.read()||'').replace(/\s+/g,' ').trim();
+    if(!currentByLocation.has(e.where))currentByLocation.set(e.where,new Set());
+    currentByLocation.get(e.where).add(c);
+  }
+  const a=window.__win95IdiomaAmpliado;
+  const out=state.entries.map(e=>{
+    let current=String(e.read()||'').replace(/\s+/g,' ').trim();
+    let transient=false;
+    if(!e.node.isConnected&&current===e.t){
+      let translated=null;
+      try{translated=a?.traducir?.(e.t);}catch(_){}
+      if(translated&&translated!==e.t&&currentByLocation.get(e.where)?.has(translated))current=translated;
+    }
+    if(current===e.t&&e.refs){
+      let translated=null;
+      try{translated=a?.traducir?.(e.t);}catch(_){}
+      if(translated&&translated!==e.t){
+        const values=e.refs.map(r=>String(r()||'').replace(/\s+/g,' ').trim());
+        if(values.length&&values.every(v=>v===translated))current=translated;
+      }
+    }
+    if(e.bubble&&a?.globoMostrado&&e.t!==a.globoMostrado&&a.globoMostrado.startsWith(e.t)){
+      transient=true;
+    }
+    return {t:e.t,where:e.where,origin:e.origin,...(e.screensaver?{screensaver:true}:{}),...(current!==e.t?{replacedBy:current}:{}),...(transient?{typingPrefix:a.globoMostrado}:{})};
+  });
+  // Los fragmentos de la animación se comparan con el mensaje completo en el idioma activo.
+  const fullBubbles=((a&&a.globos)||[]).filter(x=>x.lang.startsWith(lang)).map(x=>String(x.texto).replace(/\s+/g,' ').trim());
+  const bubbleTexts=fullBubbles.concat(state.entries.filter(e=>e.bubble).flatMap(e=>[e.t,String(e.read()||'').replace(/\s+/g,' ').trim()])).filter(Boolean);
+  for(const e of out){
+    if(!e.where.includes('#asistGloboTxt'))continue;
+    let longest=e.t;
+    for(const t of bubbleTexts)if(t.length>longest.length&&t.startsWith(e.t))longest=t;
+    if(longest!==e.t)e.typingPrefix=longest;
+  }
+  window.__gateSweep={seen:new Map(),entries:[]};
+  return out;
+}
+
+// Acciones que no abren una ventana normal o necesitan parámetros concretos.
+const SKIP = new Set([
+ 'openApp','openUrl','openIcon','openShortcut','openMyPcSpecial','abrirDesdeBoton','abrirDesdeUrl','abrirFichaEnWin95',
+ 'openSub','openBrMenu','openImMoveSub','openMailMenu','openNapMenu','openNoteMenu','openMenuItemCtx','openIconMenu',
+ 'openTrashIconMenu','openDeskMenu','openNewMenu','openMatrix','openPills','openDeus','openHidef',
+ 'openMediaFile','openContenido','openStartDemo','abrirEntradaPresentacion','openRealChat','openConsejeroAprende',
+ 'openChat','openDoc','openFolder','openPresentacion','openExpertoView','openControlRemoto',
+ 'abrirAdjuntosIdea','openContenidosCarpeta','openModoPresentaciones','openHackeo'
+]);
+
+function inventory(funciones,skip) {
+  const g=window.__bilingueGate;
+  if(!g)throw new Error('No se cargó el gestor de ventanas.');
+  const items=[], seen=new Set();
+  function put(name,type,key,arg){if(!seen.has(name)){seen.add(name);items.push({name,type,key,arg});}}
+  for(const el of document.querySelectorAll('.icon')) {
+    if(el.id)put('icono:'+el.id,'icon',el.id);
+  }
+  const programs=g.get('startPrograms');
+  if(programs) for(const p of programs())put('programa:'+p.id,'program',p.id);
+  for(const f of funciones){
+    if(!skip.includes(f)&&typeof g.get(f)==='function')put(f,'function',f);
+  }
+  put('openNote(full)','function','openNote',true);
+  put('openPresentacion','function','openPresentacion','admiranext');
+  put('openHackeo','function','openHackeo','control');
+  const fs=g.get('FS');
+  if(fs)for(const [id,v] of Object.entries(fs)){
+    if(v&&v.kind==='folder')put('carpeta:'+id,'function','openFolder',id);
+  }
+  const settings=g.get('startSettingsItems');
+  if(settings)settings().forEach((s,i)=>{if(typeof s.fn==='function')put('configuración:'+(s.id||i),'setting',s.id||String(i));});
+  return items;
+}
+
+async function runItem(item) {
+  const g=window.__bilingueGate;
+  try{
+    let p;
+    if(item.type==='icon'){
+      const e=document.getElementById(item.key);
+      if(!e)return 'icono ausente';
+      p=g.get('openIcon')(e);
+    }else if(item.type==='program'){
+      p=g.get('startPrograms')().find(x=>x.id===item.key)?.fn?.();
+    }else if(item.type==='setting'){
+      p=g.get('startSettingsItems')().find((x,i)=>String(x.id||i)===item.key)?.fn?.();
+    }else{
+      p=item.arg===undefined?g.get(item.key)():g.get(item.key)(item.arg);
+    }
+    if(p&&typeof p.then==='function')await Promise.race([p,new Promise(r=>setTimeout(r,500))]);
+    return null;
+  }catch(e){return String(e&&e.message||e).slice(0,220);}
+}
+
+async function switchRun(page,lang) {
+  await page.evaluate(()=>{
+    const g=window.__bilingueGate;
+    try{g.get('closeHackeo')?.();}catch(_){}
+    try{g.get('closeStart')?.();}catch(_){}
+    document.querySelector('#start').click();
+    document.querySelector('#mi-run').click();
+  });
+  await sleep(150);
+  await page.evaluate(()=>{
+    const i=document.querySelector('#rundlg .run-input');
+    if(!i)throw new Error('No se abrió Ejecutar desde Inicio.');
+    i.focus();i.select();
+  });
+  await page.call('Input.insertText',{text:lang==='es'?'win95':'windows95'});
+  await page.key('Enter','Enter',13);
+  await sleep(1000);
+  const got=await page.evaluate(()=>({lang:document.documentElement.lang,path:location.pathname,start:document.querySelector('#start')?.textContent.trim()}));
+  if(!got.lang.toLowerCase().startsWith(lang))throw new Error('Ejecutar no cambió el idioma a '+lang+': '+JSON.stringify(got));
+}
+
+async function runRoute(route,initial) {
+  const page=await newPage();
+  await page.call('Page.navigate',{url:BASE+route});
+  let ready=false;
+  for(let i=0;i<150;i++){
+    try{ready=await page.evaluate(()=>!!(window.__bilingueGate&&document.querySelector('#start')&&document.readyState!=='loading'));}catch(_){}
+    if(ready)break;
+    await sleep(100);
+  }
+  if(!ready)throw new Error('No cargó '+route);
+  await sleep(2200);
+  const records=[], windows=new Set(), pairs=[], errors=[];
+  let current=route+' ('+initial+')';
+  async function collect(){
+    const r=await page.evaluate(sweep,current);
+    for(const w of r.windows)windows.add(w.replace(/\d{10,}/g,''));
+    for(const p of r.pairs)pairs.push(p);
+  }
+  async function finish(){
+    // Esperar a las traducciones programadas; no concede aprobación a textos pendientes.
+    await sleep(350);
+    await collect();
+    const entries=await page.evaluate(finishSweep);
+    records.push(...entries);
+  }
+  async function verify(lang){
+    const s=await page.evaluate(()=>document.documentElement.lang);
+    if(!s.toLowerCase().startsWith(lang))throw new Error(current+': idioma esperado '+lang+', encontrado '+s);
+  }
+  await verify(initial);
+  await collect();
+  await page.evaluate(()=>{document.querySelector('#start').click();});
+  await sleep(150);await collect();
+  for(const [kind,anchor] of [['programs','mi-programs'],['docs','mi-docs'],['settings','mi-settings']]){
+    await page.evaluate((kind,anchor)=>{const g=window.__bilingueGate;g.get('showStartSub')(kind,anchor);
+      if(kind==='docs')for(const f of ['showPresSub','showDemosSub','showUniversidadSub','showContenidosSub']){
+        try{g.get(f)?.(document.querySelector('#sub .mi'));}catch(_){}
+      }
+    },kind,anchor);
+    await sleep(200);await collect();
+  }
+  await page.evaluate(()=>{window.__bilingueGate.get('closeStart')();});
+  const items=await page.evaluate(inventory,FUNCIONES,[...SKIP]);
+  for(const item of items){
+    current=route+' ('+initial+') · '+item.name;
+    const err=await page.evaluate(runItem,item);
+    if(err)errors.push({item:item.name,error:err});
+    await sleep(40);
+    await collect();
+  }
+  await sleep(1200);
+  current=route+' ('+initial+')';
+  await collect();
+  await verify(initial);
+  await finish();
+  const openWindows=[...windows];
+  // Ejecuta ambos cambios conservando el estado de la página.
+  const other=initial==='es'?'en':'es';
+  for(const lang of [other,initial]){
+    await switchRun(page,lang);
+    current=route+' → Ejecutar '+(lang==='es'?'win95':'windows95')+' ('+lang+')';
+    await collect();
+    await page.evaluate(()=>{
+      const g=window.__bilingueGate;
+      g.get('closeStart')();document.querySelector('#start').click();
+      document.querySelector('#mi-run').click();
+    });
+    await sleep(200);await collect();
+    await page.evaluate(()=>{document.querySelector('#rundlg [data-cancel]')?.click();});
+    await finish();
+  }
+  return {route,records,windows:[...windows],openWindows,items:items.map(x=>x.name),pairs,errors};
+}
+function words(list) {
+  return new RegExp('(?<![\\p{L}\\p{N}_])(?:'+list.split(/\s+/).filter(Boolean).join('|')+')(?![\\p{L}\\p{N}_])','iu');
+}
+const ES=words('el la los las de del para por con una unos unas este esta estos estas abrir cerrar buscar guardar enviar ventana ventanas escritorio pantalla pantallas archivo archivos sin se su sus al es que hay ya como más ver nuevo nueva nuevos nuevas ayer hoy todos todas cancion canciones lista modo equipo equipos reinicio volver cargando enviando esperando ninguno ninguna siguiente anterior reproducir ayuda ejecutar inicio apagado conectado conectada desconectado misiones documentos configuración cancelar aceptar mostrar ocultar eliminar borrar quitar agregar añadir seleccionar selecciona pulsa ahora cada todavía contenido contenidos mensaje mensajes usuario usuarios cambiar crear editar copiar pegar cortar restaurar maximizar minimizar salir desactivado activado desde hasta entre cuando pero también puedes esto aquí lunes martes miércoles jueves viernes sábado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre');
+const ES_ACCENT=/[áéíóúñ¿¡]/i;
+const EN=words('the this that these those with without from your you please is are was were and of for to not open close save search send cancel delete remove settings loading waiting show hide back next previous retry play pause stop new file files folder folders window windows screen desktop download upload today yesterday help run start my all none unknown connected disconnected click choose select selected enable enabled disabled edit copy paste cut view go home inbox outbox refresh reload reset restore maximize minimize fullscreen mute unmute playlist details items more less create add failed unavailable available ready done could cannot will have has been when where what which how there here into only before after each every other now then by off out');
+
+function escapeRe(s){return s.replace(/[.*+?^$|()[\]\\{}]/g,'\\$&').replace(/\$/g,'\\$');}
+const exact=new Set(), patterns=[], phrases=[];
+for(const [category,entries] of Object.entries(allow)){
+  if(category.startsWith('_'))continue;
+  for(const raw of entries){
+    const e=typeof raw==='string'?{text:raw}:raw;
+    if(e.regex)patterns.push({...e,category,re:new RegExp(e.regex,'u')});
+    else if(e.phrase)phrases.push({...e,category});
+    else if(e.where)patterns.push({...e,category,re:new RegExp('^'+escapeRe(e.text)+'$','u')});
+  else exact.add(e.text+'|'+(e.lang||'*'));
+  }
+}
+phrases.sort((a,b)=>b.phrase.length-a.phrase.length);
+const phraseRes=phrases.map(e=>({...e,re:new RegExp('(?<![\\p{L}\\p{N}_])'+escapeRe(e.phrase)+'(?![\\p{L}\\p{N}_])','gu')}));
+
+function languageOf(origin){
+  const m=[...origin.matchAll(/\((es|en)\)/g)];
+  return m.length?m[m.length-1][1]:'es';
+}
+function buildPairs(results){
+  const esToEn=new Map(),enToEs=new Map();
+  for(const r of results)for(const [a,b] of r.pairs){
+    const es=a.replace(/\s+/g,' ').trim(),en=b.replace(/\s+/g,' ').trim();
+    if(!es||!en||es===en)continue;
+    esToEn.set(es,en);enToEs.set(en,es);
+  }
+  return {esToEn,enToEs};
+}
+function classify(rec,dicts){
+  const lang=languageOf(rec.origin),t=rec.t;
+  if(exact.has(t+'|*')||exact.has(t+'|'+lang))return {allowed:true};
+  for(const p of patterns){
+    if(p.lang&&p.lang!==lang)continue;
+    if(p.where&&!new RegExp(p.where,'u').test(rec.where))continue;
+    if(p.re.test(t))return {allowed:true};
+  }
+  let s=t.replace(/https?:\/\/\S+/g,' ').replace(/(?<!\S)#[\p{L}\p{N}_-]+/gu,' ');
+  const dictHit=lang==='en'
+    ? dicts.esToEn.has(t)&&!dicts.enToEs.has(t)
+    : dicts.enToEs.has(t)&&!dicts.esToEn.has(t);
+  for(const p of phraseRes){if((!p.lang||p.lang===lang)&&(!p.where||new RegExp(p.where,'u').test(rec.where)))s=s.replace(p.re,' ');}
+  s=s.replace(/\s+/g,' ').trim();
+  if(!s||!/\p{L}/u.test(s))return {allowed:true};
+  const detected=lang==='en'?(ES_ACCENT.test(s)||ES.test(s)):EN.test(s);
+  if(dictHit||detected)return {fail:true,lang,reason:dictHit?'diccionario':'idioma'};
+  return {};
+}
+
+async function main(){
+  try{
+    await launch();
+    const results=await Promise.all([runRoute('/win95/','es'),runRoute('/windows95/','en')]);
+    const dicts=buildPairs(results);
+    const failures=new Map();let checked=0;const unique=new Set();
+    for(const r of results)for(const rec of r.records){
+      checked++;
+      const lang=languageOf(rec.origin);
+      unique.add(lang+'|'+rec.t);
+      let c=classify(rec,dicts);
+      if(c.fail&&rec.typingPrefix){
+        const full=classify({...rec,t:rec.typingPrefix},dicts);
+        if(!full.fail)c={};
+      }
+      if(c.fail&&rec.replacedBy!==undefined){
+        // Texto inicial que la traducción sustituyó antes de terminar la fase.
+        const next=classify({...rec,t:rec.replacedBy},dicts);
+        if(!next.fail&&rec.replacedBy!==rec.t)c={};
+      }
+      if(c.fail){
+        const k=lang+'|'+rec.t;
+        if(!failures.has(k))failures.set(k,{lang,t:rec.t,reason:c.reason,locations:[]});
+        const f=failures.get(k);
+        const l=rec.origin+' → '+rec.where;
+        if(!f.locations.includes(l))f.locations.push(l);
+      }
+    }
+    const windows=new Set(results.flatMap(r=>r.openWindows));
+    const seconds=((Date.now()-START)/1000).toFixed(1);
+    const summary={seconds:Number(seconds),windows:windows.size,applications:results[0].items.length,uniqueStrings:unique.size,checked};
+    if(arg('--report'))fs.writeFileSync(arg('--report'),JSON.stringify({summary,failures:[...failures.values()],results:results.map(({pairs,...r})=>r),pairs:results[0].pairs},null,1));
+    console.log('Win95 ES/EN: '+windows.size+' ventanas, '+results[0].items.length+' aperturas por ruta, '+unique.size+' textos únicos por idioma, '+checked+' comprobaciones, '+seconds+' s.');
+    if(failures.size){
+      console.error('✗ Despliegue bloqueado: '+failures.size+' textos sin traducir en Win95.');
+      for(const f of failures.values()){
+        console.error('  ['+f.lang.toUpperCase()+'] '+JSON.stringify(f.t)+' — '+f.locations.slice(0,3).join(' ; ')+(f.locations.length>3?' (+'+(f.locations.length-3)+' ubicaciones)':''));
+      }
+      console.error('Traduce los textos en win95-idioma-escritorio.js o win95-idioma-ampliado.js. Solo los nombres propios, títulos de contenido, hashtags y comandos literales van en tools/win95-bilingue-allowlist.json. Emergencias: ./deploy.sh --skip-bilingual-check.');
+      return 1;
+    }
+    if(!windows.size||!checked)throw new Error('La comprobación no encontró ventanas o textos.');
+    console.log('✓ Win95 está completo en español y en inglés.');
+    return 0;
+  }catch(e){
+    console.error('✗ Despliegue bloqueado: falló la comprobación bilingüe: '+e.message);
+    return 1;
+  }finally{clearTimeout(watchdog);cleanup();}
+}
+process.exitCode=await main();

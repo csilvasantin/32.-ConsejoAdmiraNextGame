@@ -1,6 +1,28 @@
 /* Win95 bilingüe: diccionario del escritorio. Se suma al sistema de admira-idioma.js. */
 (function () {
   var D = {
+    "Expandir": "Expand",
+    "Contraer": "Collapse",
+    "Doble clic en una fila para abrirla": "Double-click a row to open it",
+    "(Aún no hay días archivados)": "(No archived days yet)",
+    "Abrir carpeta del día": "Open day folder",
+    "Copiar enlace": "Copy link",
+    "Consejero": "Counselor",
+    "Ubicación": "Location",
+    "Creada": "Created",
+    "Propiedad": "Property",
+    "Proyectos - Presentaciones": "Projects - Presentations",
+    "Presentaciones · por mes y día · Demo": "Presentations · by month and day · Demo",
+    "Presentaciones · por mes y día": "Presentations · by month and day",
+    "Ver todas en una ventana": "View all in one window",
+    "Presentación interactiva": "Interactive presentation",
+    "Carpetas de presentaciones": "Presentation folders",
+    "Todas las presentaciones": "All presentations",
+    "Esta presentación no tiene PDF": "This presentation has no PDF",
+    "Mover, renombrar o eliminar…": "Move, rename or delete…",
+    "Descargar PDF": "Download PDF",
+    "(Hoy todavía no hay presentaciones)": "(No presentations yet today)",
+    "Abrir presentaciones de hoy": "Open today's presentations",
     "Crear vídeo": "Create video",
     "Montando vídeo de 15 s": "Editing 15-second video",
     "Generando vídeo de 15 s": "Generating 15-second video",
@@ -600,6 +622,11 @@
 
   };
   var R = [
+    [/^Mañana · (\d{2}) ([a-záé]+) (\d{4})$/, function (m) { return "Tomorrow · " + m[1] + " " + ({ene:"Jan",feb:"Feb",mar:"Mar",abr:"Apr",may:"May",jun:"Jun",jul:"Jul",ago:"Aug",sep:"Sep",oct:"Oct",nov:"Nov",dic:"Dec"}[m[2]]||m[2]) + " " + m[3]; }],
+    [/^Próxima · (.+)$/, "Upcoming · $1"],
+    [/^(\d+) presentación\(es\)$/, "$1 presentation(s)"],
+    [/^(.+) - Presentaciones$/, "$1 - Presentations"],
+    [/^No se ha podido descargar el PDF \((.+)\)\.$/, "Could not download the PDF ($1)."],
     [/^[Ss]e abrirá la CLI de (.+?) \((.+?)\) en tmux (.+?), visible en Terminal si lleva 2 minutos sin actividad y está desbloqueado; si no, en segundo plano, sin duplicar sesiones en (.+)$/, "Will open $1 CLI ($2) in tmux $3, visible in Terminal if it has been inactive for 2 minutes and the computer is unlocked; otherwise, in the background, without duplicating sessions on $4"],
         [/^Todos \((\d+)\)$/, "All ($1)"],
     [/^Enlace con admira\.live: (\d+ ms|ok)(.*)$/, function (m) { return "Link with admira.live: " + m[1] + m[2].replace(/ · lento$/, " · slow"); }],

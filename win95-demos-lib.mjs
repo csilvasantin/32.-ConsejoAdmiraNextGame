@@ -246,6 +246,8 @@ export const DEMOS = Object.freeze([
   }),
   // Contenidos (Carlos, 1-ene-2027, pt1459u): Inicio › Documentos › Contenidos, por mes y día. Demo explicativa de solo lectura.
   Object.freeze({id:'contenidos-documentos',label:'Contenidos · por mes y día',labelEn:'Contents · by month and day',url:'/windows95/demo-contenidos.html',action:'demo-contenidos',ico:'folder'}),
+  // Presentaciones (Carlos, 1-ene-2027): proyectos fijos, hoy y archivo por mes y día.
+  Object.freeze({id:'presentaciones-fecha',label:'Presentaciones · por mes y día',labelEn:'Presentations · by month and day',url:'/windows95/demo-presentaciones-fecha.html',action:'demo-presentaciones-fecha',ico:'folder'}),
 ]);
 
 /**

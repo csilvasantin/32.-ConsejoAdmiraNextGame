@@ -8,6 +8,7 @@
  */
 import { sincronizarTiempos, tiempoConTexto } from '../../_ideas-desarrollo-tiempos.mjs';
 import { PDF_IDEAIA } from '../../../win95-presentaciones-lib.mjs';
+import { diaDeIdea } from '../../../win95-presentaciones-fecha.mjs';
 import {
   leerEdiciones, guardarEdiciones, aplicarEdiciones, ideaCompleta, contenidoEditable,
   planGuardado, prepararEdicion, enColaEdicion, nombreEditor, MAQUINAS_EDICION,
@@ -128,7 +129,8 @@ async function listarPresentacionesGuardadas(env) {
     const c = consejeroPorNombre(i.consejero);
     const titulo = String(i.titulo || '').trim().slice(0, 140);
     if (!c || !titulo) continue;
-    resultado.push({ id, pieza: n, label: '#ideaIA ' + n + ' · ' + c.corto + ' · ' + titulo, ico: 'txt', pdf: '/api/consejo/ideas-consejeros?pdf=' + n });
+    resultado.push({ id, pieza: n, label: '#ideaIA ' + n + ' · ' + c.corto + ' · ' + titulo, ico: 'txt', pdf: '/api/consejo/ideas-consejeros?pdf=' + n,
+      dia: diaDeIdea(i), creado: String(i.hora || i.registrada || '') });
   }
   resultado.sort((a, b) => b.pieza - a.pieza);
   return resultado.map(({ pieza, ...p }) => p);
@@ -177,7 +179,19 @@ export async function onRequestGet({ request, env, fetchImpl }) {
   const url = new URL(request.url);
   if (url.searchParams.get('presentaciones') === '1') {
     try {
-      const r = resp({ ok: true, presentaciones: await listarPresentacionesGuardadas(env || {}) });
+      const e = env || {};
+      const presentaciones = await listarPresentacionesGuardadas(e);
+      const store = kvDe(e);
+      const guardadas = normalizarDocIdeas(store ? await store.get(KV_IDEAS) : memoria.ideas);
+      const ideas = new Map();
+      for (const i of [...SEMILLA, ...guardadas.ideas]) ideas.set('ideaia' + Number(i.pieza), i);
+      const fechas = {};
+      for (const p of PDF_IDEAIA) {
+        const i = ideas.get(p.id);
+        const dia = diaDeIdea(i);
+        if (dia) fechas[p.id] = { dia, creado: String(i.hora || i.registrada || '') };
+      }
+      const r = resp({ ok: true, presentaciones, fechas });
       r.headers.set('cache-control', 'private, no-store');
       return r;
     } catch (_) {

@@ -48,6 +48,113 @@ function segundosDeMarca(marca) {
   return NaN;
 }
 
+/** Objeto JSON incrustado en la página, sin ejecutar scripts. */
+function objetosDe(h, clave) {
+  const out = [];
+  const marca = '"' + clave + '":';
+  let p = 0;
+  while ((p = h.indexOf(marca, p)) >= 0 && out.length < 500) {
+    p += marca.length;
+    while (h[p] === " ") p++;
+    if (h[p] !== "{") continue;
+    let nivel = 0, cadena = false, escape = false;
+    for (let i = p; i < h.length && i - p < 200000; i++) {
+      const c = h[i];
+      if (cadena) {
+        if (escape) escape = false;
+        else if (c === "\\") escape = true;
+        else if (c === '"') cadena = false;
+      } else if (c === '"') cadena = true;
+      else if (c === "{" || c === "[") nivel++;
+      else if (c === "}" || c === "]") {
+        nivel--;
+        if (nivel === 0) {
+          try { out.push(JSON.parse(h.slice(p, i + 1))); } catch {}
+          p = i + 1;
+          break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function textoYt(t) {
+  if (typeof t === "string") return desescapar(t);
+  if (!t || typeof t !== "object") return "";
+  if (t.simpleText != null) return desescapar(t.simpleText);
+  if (Array.isArray(t.runs)) return desescapar(t.runs.map((r) => (r && r.text) || "").join(""));
+  if (t.content != null) return desescapar(t.content);
+  return "";
+}
+
+/** Otros formatos de capítulos de YouTube: marcadores automáticos y lista del panel. Nunca el mapa de calor. */
+function capitulosAlternativos(h) {
+  const grupos = [];
+  let actual = [], vistos = new Set();
+  const nuevo = () => { actual = []; vistos = new Set(); grupos.push(actual); };
+  const poner = (inicio, titulo) => {
+    if (!Number.isFinite(inicio) || inicio < 0 || !titulo || vistos.has(inicio)) return;
+    vistos.add(inicio);
+    actual.push({ inicio, titulo });
+  };
+  for (const clave of ["chapterRenderer", "macroMarkersListItemRenderer", "markerChapterInfoRenderer"]) {
+    nuevo();
+    for (const c of objetosDe(h, clave)) {
+      const titulo = textoYt(c.title);
+      let inicio = NaN;
+      if (c.timeRangeStartMillis != null) inicio = Math.round(Number(c.timeRangeStartMillis) / 1000);
+      else if (c.startMillis != null) inicio = Math.round(Number(c.startMillis) / 1000);
+      else {
+        const w = (c.onTap && c.onTap.watchEndpoint) || (c.onActiveCommand && c.onActiveCommand.watchEndpoint);
+        if (w && w.startTimeSeconds != null) inicio = Number(w.startTimeSeconds);
+        else {
+          const t = textoYt(c.timeDescription);
+          if (t) inicio = segundosDeMarca(t);
+        }
+      }
+      poner(inicio, titulo);
+    }
+    if (actual.length >= 2) return actual.slice().sort((a, b) => a.inicio - b.inicio);
+  }
+  nuevo();
+  for (const l of objetosDe(h, "markersList")) {
+    if (!["MARKER_TYPE_CHAPTERS", "MARKER_TYPE_AUTO_CHAPTERS"].includes(l.markerType)) continue;
+    for (const c of Array.isArray(l.markers) ? l.markers : []) {
+      if (c && c.startMillis != null) poner(Math.round(Number(c.startMillis) / 1000), textoYt(c.title));
+    }
+    if (actual.length >= 2) return actual.slice().sort((a, b) => a.inicio - b.inicio);
+  }
+  return [];
+}
+
+/** Descripciones con numeración, viñetas, intervalos o el minuto después del título. */
+function capitulosDescripcionAlternativa(h, previos) {
+  const textos = [];
+  const d = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+  if (d) { try { textos.push(JSON.parse('"' + d[1] + '"')); } catch { textos.push(d[1].replace(/\\n/g, "\n")); } }
+  for (const a of objetosDe(h, "attributedDescription")) if (typeof a.content === "string") textos.push(a.content);
+  let mejor = previos.slice();
+  for (const desc of textos) {
+    const lista = [], vistos = new Set();
+    for (const original of desc.split(/\r?\n/)) {
+      let linea = original.trim().replace(/^(?:[-*•·▪►▶▶️]+|\d{1,3}[.)]\s+|\(\d{1,3}\)\s*)\s*/u, "");
+      let inicio = NaN, titulo = "";
+      const antes = linea.match(/^[(\[]?(\d{1,2}:\d{2}(?::\d{2})?)(?:\s*[-–—]\s*\d{1,2}:\d{2}(?::\d{2})?)?[)\]]?\s*[-–—:.|)]?\s*(.+?)\s*$/);
+      const despues = linea.match(/^(.+?)\s*[-–—:|]?\s*[(\[]?(\d{1,2}:\d{2}(?::\d{2})?)[)\]]?\s*$/);
+      if (antes) { inicio = segundosDeMarca(antes[1]); titulo = antes[2]; }
+      else if (despues) { inicio = segundosDeMarca(despues[2]); titulo = despues[1].replace(/\s*[-–—:|]\s*$/, ""); }
+      titulo = desescapar(titulo);
+      if (!Number.isFinite(inicio) || !titulo || vistos.has(inicio)) continue;
+      vistos.add(inicio);
+      lista.push({ inicio, titulo });
+    }
+    // Una descripción mezclada solo cuenta si forma una lista ordenada que empieza al principio del vídeo.
+    if (lista.length >= 2 && lista[0].inicio === 0 && lista.every((c, i) => i === 0 || c.inicio > lista[i - 1].inicio) && lista.length > mejor.length) mejor = lista;
+  }
+  return mejor;
+}
+
 /** Capítulos [{ inicio (s), titulo }] de la página de YouTube: chapterRenderer y, si no hay, la lista «0:00 Canción» de la descripción. */
 export function capitulosDeYoutube(html) {
   const h = String(html || "");
@@ -63,6 +170,11 @@ export function capitulosDeYoutube(html) {
     out.push({ inicio, titulo });
   }
   if (out.length < 2) {
+    const alternativos = capitulosAlternativos(h);
+    if (alternativos.length >= 2) return alternativos;
+  }
+  const esDescripcion = out.length < 2;
+  if (esDescripcion) {
     const d = h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
     const desc = d ? d[1].replace(/\\n/g, "\n") : "";
     for (const linea of desc.split("\n")) {
@@ -75,7 +187,8 @@ export function capitulosDeYoutube(html) {
       out.push({ inicio, titulo });
     }
   }
-  return out.sort((a, b) => a.inicio - b.inicio);
+  const resultado = out.sort((a, b) => a.inicio - b.inicio);
+  return esDescripcion ? capitulosDescripcionAlternativa(h, resultado) : resultado;
 }
 
 /** «Título - Artista: Película» → { titulo, artista, pelicula }. Sin guion: todo es título. */
@@ -170,4 +283,41 @@ export function capitulosRespaldo(stockId, video) {
   if (porStock) return arma(porStock);
   for (const v of Object.values(CAPITULOS_RESPALDO)) if (video && v.video === video) return arma(v);
   return { video: "", capitulos: [] };
+}
+
+/** Lee la página pública de YouTube y, si omite los capítulos, prueba otra respuesta pública con esperas limitadas. */
+export async function leerCapitulosYoutube(video, f = fetch) {
+  const consultas = ["hl=en", "hl=en&gl=ES", "hl=en&gl=US"];
+  let capitulos = [], temporal = false, error = null;
+  for (let i = 0; i < consultas.length; i++) {
+    if (i) await new Promise((resolve) => setTimeout(resolve, i === 1 ? 400 : 1200));
+    try {
+      const r = await f("https://www.youtube.com/watch?v=" + video + "&" + consultas[i], {
+        headers: {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+          "accept-language": "en-US,en;q=0.9", cookie: "SOCS=CAI; CONSENT=YES+1", accept: "text/html",
+        },
+        signal: AbortSignal.timeout(i === 0 ? 12000 : 8000),
+      });
+      if (!r.ok) {
+        error = new Error("youtube " + r.status);
+        temporal = r.status === 408 || r.status === 425 || r.status === 429 || r.status >= 500;
+        continue;
+      }
+      const h = await r.text();
+      const nuevos = capitulosDeYoutube(h);
+      if (nuevos.length > capitulos.length) capitulos = nuevos;
+      temporal = false;
+      error = null;
+      if (capitulos.length >= 2) break;
+      const dur = Number((h.match(/"lengthSeconds":"(\d+)"/) || [])[1]);
+      if (dur > 0 && dur < 120) break;
+      // Si la respuesta alternativa también es válida pero no trae capítulos, se detiene aquí.
+      if (i === 1) break;
+    } catch (e) {
+      error = e;
+      temporal = true;
+    }
+  }
+  return { capitulos, temporal, error };
 }

@@ -81,6 +81,15 @@ export function datosPrevios(v) {
   return { ...(m || {}), segmento: !!(v && v.segmento) };
 }
 
+const ESPERAS_REINTENTO = [1000, 2000, 4000];
+const esperarReintento = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const estadoTransitorio = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
+function errorCarga(mensaje, temporal) {
+  const e = new Error(mensaje);
+  e.temporal = !!temporal;
+  return e;
+}
+
 export function cargarPrevio(v, alLlegar) {
   if (!v || !v.id) return Promise.resolve(null);
   if (metas.has(v.id)) { if (alLlegar) alLlegar(metas.get(v.id)); return Promise.resolve(metas.get(v.id)); }
@@ -88,17 +97,26 @@ export function cargarPrevio(v, alLlegar) {
   if (!p) {
     p = (async () => {
       try {
-        const r = await fetch("https://stock.admira.store/stock/" + encodeURIComponent(v.id) + "/meta.json", { credentials: "omit", signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return null;
-        const m = await r.json();
-        if (!m || typeof m !== "object") return null;
-        const limpio = { thumbnail: m.thumbnail, poster: m.poster, prompt: m.prompt, externalRef: m.externalRef, type: m.type, url: m.url,
-          durationSeconds: Number(m.durationSeconds) || 0, size: Number(m.size) || 0 };
-        if (metas.size > 500) metas.delete(metas.keys().next().value);
-        metas.set(v.id, limpio);
-        return limpio;
-      } catch { return null; }
-      finally { cargando.delete(v.id); }
+        for (let intento = 0; intento <= ESPERAS_REINTENTO.length; intento++) {
+          let temporal = false;
+          try {
+            const r = await fetch("https://stock.admira.store/stock/" + encodeURIComponent(v.id) + "/meta.json", { credentials: "omit", signal: AbortSignal.timeout(8000) });
+            if (r.ok) {
+              const m = await r.json();
+              if (!m || typeof m !== "object") return null;
+              const limpio = { thumbnail: m.thumbnail, poster: m.poster, prompt: m.prompt, externalRef: m.externalRef, type: m.type, url: m.url,
+                durationSeconds: Number(m.durationSeconds) || 0, size: Number(m.size) || 0 };
+              if (metas.size > 500) metas.delete(metas.keys().next().value);
+              metas.set(v.id, limpio);
+              return limpio;
+            }
+            temporal = estadoTransitorio(r.status);
+          } catch { temporal = true; }
+          if (!temporal || intento === ESPERAS_REINTENTO.length) return null;
+          await esperarReintento(ESPERAS_REINTENTO[intento]);
+        }
+        return null;
+      } finally { cargando.delete(v.id); }
     })();
     cargando.set(v.id, p);
   }
@@ -357,15 +375,35 @@ function procesar() {
         if (dur) q.set("duracion", String(Math.round(dur * 100) / 100));
         if (!largo) { segmentos.set(id, { estado: "corto", lista: [] }); return; }
         const f = contextoSeg?.fetch || fetch;
-        const r = await f("/api/win95/xpaceos-emision?" + q, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
-        if (r.status === 401 || r.status === 403) {
-          sinAcceso.valor = true; cola.length = 0;
-          segmentos.clear();
-          limpiarLista();
-          return;
+        for (let intento = 0; intento <= ESPERAS_REINTENTO.length; intento++) {
+          try {
+            if (sinAcceso.valor) return;
+            const r = await f("/api/win95/xpaceos-emision?" + q, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
+            if (r.status === 401 || r.status === 403) {
+              sinAcceso.valor = true; cola.length = 0;
+              segmentos.clear();
+              limpiarLista();
+              return;
+            }
+            let j;
+            try { j = await r.json(); }
+            catch {
+              if (r.ok || estadoTransitorio(r.status)) throw errorCarga("respuesta", true);
+              j = {};
+            }
+            if (r.ok && j && j.ok && Array.isArray(j.segmentos)) {
+              segmentos.set(id, { estado: "ok", lista: j.segmentos, dur, at: Date.now() });
+              break;
+            }
+            // El servidor anterior devolvía 404 «pieza» también cuando fallaba la lectura de metadatos.
+            const temporal = estadoTransitorio(r.status) || !!(j && j.temporal) || (r.status === 404 && j && j.error === "pieza");
+            throw errorCarga("segmentos " + r.status, temporal);
+          } catch (e) {
+            const temporal = e && typeof e.temporal === "boolean" ? e.temporal : true;
+            if (!temporal || intento === ESPERAS_REINTENTO.length || sinAcceso.valor) throw e;
+            await esperarReintento(ESPERAS_REINTENTO[intento]);
+          }
         }
-        const j = await r.json().catch(() => ({}));
-        segmentos.set(id, { estado: "ok", lista: r.ok && j.ok && Array.isArray(j.segmentos) ? j.segmentos : [], dur, at: Date.now() });
       } catch { segmentos.set(id, { estado: "error", lista: [], at: Date.now() }); }
       finally { activos--; procesar(); programar(); }
     })();
@@ -409,7 +447,7 @@ function pintarSegmentos() {
       let info = segmentos.get(id);
       const dur = Number((d.durs || [])[i]) || Number(p.duracion || p.duracionSeg) || 0;
       if (info && info.estado === "corto" && dur >= 120) { segmentos.delete(id); info = null; }
-      if (info && info.estado === "error" && Date.now() - info.at > 60000) { segmentos.delete(id); info = null; }
+      // Los reintentos automáticos terminan tras los intentos limitados de procesar(); no se reinician al repintar.
       if (!info) { encolar(id, p); info = segmentos.get(id); }
       const segs = info && info.lista || [];
       // Índice para la barra de estado del Admira Media Player (segmento que suena), esté plegado o no.

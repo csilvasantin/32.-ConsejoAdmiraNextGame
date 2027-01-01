@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Procesador permanente de formatos de Contenidos. Mac Studio, launchd com.admiranext.contenidos-formatos.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ const PROCESADOR = 'MacStudio';
 const API = 'https://www.admira.live/api/win95/contenidos-procesador';
 const FFMPEG = process.env.CONTENIDOS_FFMPEG || '/opt/homebrew/bin/ffmpeg';
 const FFPROBE = process.env.CONTENIDOS_FFPROBE || '/opt/homebrew/bin/ffprobe';
-const POLL = 10000;
+const POLL = 5000;
 const RETENCION = 7 * 24 * 60 * 60 * 1000;
 const FORMATOS = {
   '16:9': [1920, 1080], '9:16': [1080, 1920], '1:1': [1080, 1080],
@@ -93,7 +93,45 @@ function probe(file) {
   return { width: s.width, height: s.height, duration: Number(j.format && j.format.duration) || 0 };
 }
 
-function transformar(src, dst, formato, modo, imagen) {
+let trabajoActual = null;
+let ultimoProgreso = 0;
+async function progreso(paso, extra = {}, forzar = true) {
+  const j = trabajoActual;
+  if (!j || !j.central) return;
+  if (!forzar && Date.now() - ultimoProgreso < 2000) return;
+  ultimoProgreso = Date.now();
+  try { await api({ job: j.job, central: true, estado: 'procesando', paso, ...extra }); }
+  catch (e) { log('no se pudo informar del progreso', { job: j.job, error: String(e.message || e).slice(0, 150) }); }
+}
+
+function ejecutarFfmpeg(args, duracion = 0) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(FFMPEG, ['-progress', 'pipe:1', '-nostats', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let err = '', buf = '';
+    const timer = setTimeout(() => child.kill('SIGKILL'), 30 * 60 * 1000);
+    child.stdout.on('data', d => {
+      buf += d.toString();
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        const m = /^out_time_(?:us|ms)=(\d+)/.exec(line);
+        if (m && duracion > 0) {
+          const frac = Math.max(0, Math.min(1, Number(m[1]) / 1e6 / duracion));
+          progreso('generando', { progreso: 40 + Math.round(frac * 38) }, false).catch(() => {});
+        }
+      }
+    });
+    child.stderr.on('data', d => { err = (err + d.toString()).slice(-4000); });
+    child.on('error', e => { clearTimeout(timer); reject(e); });
+    child.on('close', code => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else { const e = new Error('ffmpeg terminó con código ' + code); e.stderr = err; reject(e); }
+    });
+  });
+}
+
+async function transformar(src, dst, formato, modo, imagen) {
   const [W, H] = FORMATOS[formato];
   const fondo = `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=24:2[bg];[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]`;
   const recorte = `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,format=yuv420p[v]`;
@@ -101,7 +139,47 @@ function transformar(src, dst, formato, modo, imagen) {
   const args = ['-y', '-i', src, '-filter_complex', filtro, '-map', '[v]'];
   if (imagen) args.push('-frames:v', '1', '-q:v', '3', dst);
   else args.push('-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', dst);
-  execFileSync(FFMPEG, args, { stdio: 'pipe', timeout: 30 * 60 * 1000, maxBuffer: 20e6 });
+  let duracion = 0;
+  if (!imagen) { try { duracion = probe(src).duration; } catch {} }
+  await ejecutarFfmpeg(args, duracion);
+}
+
+async function animar(local, out, imagen, work) {
+  let imagenLocal = local;
+  if (!imagen) {
+    imagenLocal = path.join(work, 'fotograma.jpg');
+    execFileSync(FFMPEG, ['-y', '-i', local, '-frames:v', '1', '-q:v', '2', imagenLocal], { stdio: 'pipe', timeout: 60000 });
+  }
+  const dim = probe(imagenLocal);
+  if (!dim.width || !dim.height) throw new Error('no se pudo leer la imagen');
+  const max = 1280;
+  const escala = Math.min(1, max / Math.max(dim.width, dim.height));
+  const W = Math.max(2, Math.round(dim.width * escala / 2) * 2);
+  const H = Math.max(2, Math.round(dim.height * escala / 2) * 2);
+  const fps = 30, n = 8 * fps - 1;
+  const BG = String(W * 2), BH = String(H * 2);
+  const filtro = [
+    '[0:v]split=2[a][b]',
+    '[a]scale=' + BG + ':' + BH + ':force_original_aspect_ratio=increase,crop=' + BG + ':' + BH + ",boxblur=24:2,zoompan=z='1.10':x='(iw-iw/zoom)*on/" + n + "':y='(ih-ih/zoom)/2':d=" + (n + 1) + ':s=' + W + 'x' + H + ':fps=' + fps + '[bg]',
+    '[b]scale=' + BG + ':' + BH + ',zoompan=z=' + "'1+0.12*on/" + n + "':x='(iw-iw/zoom)*(1-on/" + n + ")':y='(ih-ih/zoom)/2':d=" + (n + 1) + ':s=' + W + 'x' + H + ':fps=' + fps + ',scale=' + Math.round(W * 0.94 / 2) * 2 + ':' + Math.round(H * 0.94 / 2) * 2 + '[fg]',
+    '[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1,format=yuv420p[v]',
+  ].join(';');
+  await ejecutarFfmpeg(['-y', '-i', imagenLocal, '-filter_complex', filtro, '-map', '[v]', '-frames:v', String(n + 1), '-t', '8', '-r', String(fps), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-an', '-movflags', '+faststart', out], 8);
+  if (imagenLocal !== local) fs.rmSync(imagenLocal, { force: true });
+}
+
+async function enviarAnimacion(job, out) {
+  const buf = fs.readFileSync(out);
+  if (buf.length > 20 * 1024 * 1024) throw new Error('la animación supera el tamaño máximo');
+  const u = API + '?archivo=' + encodeURIComponent(job.job) + '&procesador=' + encodeURIComponent(PROCESADOR);
+  const r = await fetch(u, {
+    method: 'POST',
+    headers: { 'X-Council-Token': token(), accept: 'application/json', 'content-type': 'video/mp4', 'user-agent': 'Admira-Contenidos-MacStudio/1' },
+    body: buf, signal: AbortSignal.timeout(120000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ok === false) throw new Error('API ' + r.status + ': ' + String(j.error || 'error').slice(0, 180));
+  return j.trabajo || {};
 }
 
 async function publicar(file, meta) {
@@ -178,6 +256,8 @@ function resultadoDe(pieza, dim) {
 async function procesar(job) {
   const previo = leerDiario(job.job);
   if (previo && previo.estado === 'hecha') return previo;
+  await progreso('analizando');
+  if (job.op === 'animacion') return procesarAnimacion(job);
   if (!FORMATOS[job.formato] || !['fondo', 'recorte'].includes(job.modo)) throw new Error('formato o modo no válido');
   const items = await stockItems();
   const src = items.find(x => x && x.id === job.pieza);
@@ -202,11 +282,14 @@ async function procesar(job) {
   const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(120000) });
   if (!r.ok) throw new Error('descarga ' + r.status);
   fs.writeFileSync(local, Buffer.from(await r.arrayBuffer()));
-  ffmpegTransform(local, out, job, imagen);
+  await progreso('estilo', { estiloNombre: job.formato + (job.modo === 'recorte' ? ' · recortar' : ' · rellenar con fondo') });
+  await progreso('generando');
+  await transformar(local, out, job.formato, job.modo, imagen);
   const dim = probe(out);
   if (dim.width !== size[0] || dim.height !== size[1]) throw new Error('dimensiones de salida incorrectas');
   const etiqueta = job.formato + (job.modo === 'recorte' ? ' · recorte' : ' · fondo');
   const title = (src.title || src.id) + ' · ' + etiqueta;
+  await progreso('subiendo');
   const pub = await publicar(out, { type: imagen ? 'image' : 'video', formato: job.formato, modo: job.modo, origen: src.id, title, width: dim.width, height: dim.height, duration: imagen ? 0 : dim.duration });
   const it = pub.item || pub.meta || pub;
   const nuevo = pub.id || pub.item?.id || pub.meta?.id;
@@ -218,8 +301,34 @@ async function procesar(job) {
   for (const f of [local, out]) fs.rmSync(f, { force: true });
   return res;
 }
-function ffmpegTransform(local, out, job, imagen) {
-  return transformar(local, out, job.formato, job.modo, imagen);
+async function procesarAnimacion(job) {
+  const items = await stockItems();
+  const src = items.find(x => x && x.id === job.pieza);
+  if (!src) throw new Error('pieza no encontrada');
+  if (src.privado === true) throw new Error('la pieza es privada');
+  const imagen = src.type === 'image' || String(src.mime || '').startsWith('image/');
+  const video = src.type === 'video' || String(src.mime || '').startsWith('video/');
+  if (!imagen && !video) throw new Error('solo se pueden animar imágenes y vídeos');
+  const work = path.join(DIR, job.job);
+  fs.mkdirSync(work, { recursive: true });
+  const local = path.join(work, 'origen');
+  const out = path.join(work, 'animacion.mp4');
+  const url = src.url || ('https://stock.admira.store/stock/' + src.id + '/asset.' + (src.ext || (imagen ? 'jpg' : 'mp4')));
+  if (!String(url).startsWith('https://stock.admira.store/') && !String(url).startsWith('https://api.admira.store/')) throw new Error('origen de descarga no admitido');
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(120000) });
+  if (!r.ok) throw new Error('descarga ' + r.status);
+  fs.writeFileSync(local, Buffer.from(await r.arrayBuffer()));
+  await progreso('estilo', { estiloNombre: 'Ken Burns con paralaje · 8 s' });
+  await progreso('generando');
+  await animar(local, out, imagen, work);
+  const dim = probe(out);
+  if (dim.duration < 6 || dim.duration > 10) throw new Error('duración de animación incorrecta');
+  await progreso('subiendo');
+  const t = await enviarAnimacion(job, out);
+  const res = { job: job.job, estado: t.estado || 'hecha', resultado: t.resultado || null, num: t.num || null, ancho: dim.width, alto: dim.height, enviado: true };
+  if (res.estado === 'hecha') guardarDiario(job.job, res);
+  for (const f of [local, out]) fs.rmSync(f, { force: true });
+  return res;
 }
 
 let parando = false;
@@ -240,8 +349,9 @@ async function ciclo() {
     if (!job || !/^[A-Za-z0-9_.:-]{3,160}$/.test(String(job.job || '')) || job.job.includes('..')) continue;
     ocupado = true;
     try {
-      try { await api({ job: job.job, estado: 'procesando' }); }
+      try { await api({ job: job.job, estado: 'procesando', ...(job.central ? { central: true, reclamar: true } : {}) }); }
       catch (e) { if (e.status === 409) continue; throw e; }
+      trabajoActual = job;
       log(job.estado === 'procesando' ? 'reanudando trabajo' : 'procesando trabajo', { job: job.job, pieza: job.pieza, formato: job.formato, modo: job.modo });
       let informe;
       try { informe = await procesar(job); }
@@ -249,9 +359,10 @@ async function ciclo() {
         const detail = e && e.stderr ? String(e.stderr).trim().split('\n').slice(-2).join(' ') : '';
         informe = { job: job.job, estado: 'error', error: String((e && e.message || e) + (detail ? ' · ' + detail : '')).slice(0, 300) };
       }
-      await informar(informe);
+      if (job.central) informe = { ...informe, central: true };
+      if (!informe.enviado) await informar(informe);
       log('trabajo terminado', { job: job.job, estado: informe.estado, resultado: informe.resultado || null, num: informe.num || null, ancho: informe.ancho || null, alto: informe.alto || null, error: informe.error || null });
-    } finally { ocupado = false; }
+    } finally { trabajoActual = null; ocupado = false; }
   }
 }
 

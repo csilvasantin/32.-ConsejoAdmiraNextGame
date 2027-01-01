@@ -249,7 +249,7 @@
     var quiero = en ? r.t : r.o;
     if (n.nodeValue !== quiero) n.nodeValue = quiero;
   }
-  var ATRS = ["title", "placeholder", "aria-label"];
+  var ATRS = rutaLang ? ["title", "placeholder", "aria-label", "alt"] : ["title", "placeholder", "aria-label"];
   function atributos(e, en) {
     if (e.closest && e.closest(FUERA_ATR)) return;
     var mapa = memo.get(e) || {};
@@ -269,7 +269,7 @@
     var w = doc.createTreeWalker(base, 4), n;
     while ((n = w.nextNode())) nodoTexto(n, en);
     if (base.getAttribute) atributos(base, en);
-    var els = base.querySelectorAll ? base.querySelectorAll("[title],[placeholder],[aria-label]") : [];
+    var els = base.querySelectorAll ? base.querySelectorAll(ATRS.map(function (a) { return "[" + a + "]"; }).join(",")) : [];
     for (var i = 0; i < els.length; i++) atributos(els[i], en);
   }
   function vigilar(en) {
@@ -322,8 +322,9 @@
     });
   }
   // Lo llama admira-idioma-paginas.js al cargar.
+  var DICC_PAGINA = {};
   api.diccionario = function (dicc, reglas) {
-    Object.keys(dicc || {}).forEach(function (k) { DICC[k] = dicc[k]; });
+    Object.keys(dicc || {}).forEach(function (k) { DICC[k] = tieneK(DICC_PAGINA, k) ? DICC_PAGINA[k] : dicc[k]; });
     (reglas || []).forEach(function (r) { if (r && r[0] instanceof RegExp) REGLAS.push(r); });
     hayDicc = true;
     paginas(current);
@@ -331,8 +332,8 @@
   // Diccionarios propios de una página (p. ej. /consumos): se suman sin contar como el general,
   // así el general se sigue pidiendo. Pueden llegar antes que este fichero por
   // window.AdmiraIdiomaExtra = [[dicc, reglas], …].
-  api.extra = function (dicc, reglas) {
-    Object.keys(dicc || {}).forEach(function (k) { DICC[k] = dicc[k]; });
+  api.extra = function (dicc, reglas, prioridad) {
+    Object.keys(dicc || {}).forEach(function (k) { DICC[k] = dicc[k]; if (prioridad) DICC_PAGINA[k] = dicc[k]; });
     (reglas || []).forEach(function (r) { if (r && r[0] instanceof RegExp) REGLAS.push(r); });
     if (hayDicc) paginas(current);
   };

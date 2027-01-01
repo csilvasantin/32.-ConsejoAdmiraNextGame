@@ -19954,7 +19954,7 @@ function ctAbrirMenu(e, ev){
   tr.addEventListener('mouseenter',function(){ ctMostrarFormatos(tr,e); });
   tr.addEventListener('click',function(ev2){ ev2.preventDefault(); ev2.stopPropagation(); ctMostrarFormatos(tr,e); });
   ctItemMenu(m,'Crear versión gráfica (#version)',function(){ ctPedirVersion(e); });
-  if(e.medio==='imagen'||e.medio==='video') ctItemMenu(m,'Crear animación',function(){ ctPedirAnimacion(e); });
+  if(e.medio==='imagen') ctItemMenu(m,'Crear vídeo',function(){ ctPedirAnimacion(e); });
   ctSepMenu(m);
   if(e.stock) ctItemMenu(m,'Abrir en Stock',function(){ window.open(e.stock,'_blank','noopener'); });
   ctItemMenu(m,'Copiar enlace',function(){ ctCopiar(e.stock||e.url); });
@@ -19998,7 +19998,7 @@ function ctApi(url, opts){
 /* Progreso en directo de los trabajos del botón derecho (Carlos, 1-ene-2027 22:09).
    El estado vive en el servidor; cerrar el diálogo solo lo oculta. */
 var CTJ={items:{},visible:null,timer:null,ultimo:0,consultando:false,secuencia:0};
-var CTJ_NOMBRES={transformar:'Transformar formato',version:'Versión gráfica',animacion:'Crear animación'};
+var CTJ_NOMBRES={transformar:'Transformar formato',version:'Versión gráfica',animacion:'Crear vídeo'};
 var CTJ_PASOS=['cola','analizando','estilo','generando','subiendo','enlazando','listo'];
 
 function ctjActivo(t){ return t && t.estado!=='hecha' && t.estado!=='error'; }
@@ -20022,7 +20022,7 @@ function ctjVisible(){
 }
 function ctjNombrePaso(t,paso){
   if(paso==='estilo') return 'Eligiendo estilo'+(t.estiloNombre?' · '+t.estiloNombre:'');
-  if(paso==='generando') return t.op==='transformar'?'Generando el nuevo formato':t.op==='animacion'?'Generando animación':'Generando imagen';
+  if(paso==='generando') return t.op==='transformar'?'Generando el nuevo formato':t.op==='animacion'?(t.clipIA?'Montando vídeo de 15 s':'Generando vídeo de 15 s'):'Generando imagen';
   return {cola:'En cola',analizando:'Analizando original',subiendo:'Subiendo a Stock',enlazando:'Enlazando a la idea',listo:'Listo'}[paso]||'En cola';
 }
 function ctjMensajeError(e){
@@ -20242,7 +20242,7 @@ function ctjRender(){
     var fin=(!ctjActivo(t)&&Date.parse(t.terminado||''))||Date.now();
     var trans=Math.max(0,(fin-inicio)/1000);
     ctjSet(qs('[data-ctj-tiempo]',w),'Tiempo transcurrido: '+ctjTiempo(trans));
-    var estimado=Number(t.estimadoSegundos)||({transformar:30,version:60,animacion:120}[t.op]||60);
+    var estimado=Number(t.estimadoSegundos)||({transformar:30,version:60,animacion:180}[t.op]||60);
     var restante='';
     if(t.estado==='hecha') restante='Finalizado'+(t.num?' · #'+t.num:'')+(t.ancho&&t.alto?' · '+t.ancho+'×'+t.alto:'');
     else if(t.estado==='error') restante='Puedes volver a intentarlo.';

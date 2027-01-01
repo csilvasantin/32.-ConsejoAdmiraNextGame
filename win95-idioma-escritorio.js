@@ -1,6 +1,9 @@
 /* Win95 bilingüe: diccionario del escritorio. Se suma al sistema de admira-idioma.js. */
 (function () {
   var D = {
+    "Crear vídeo": "Create video",
+    "Montando vídeo de 15 s": "Editing 15-second video",
+    "Generando vídeo de 15 s": "Generating 15-second video",
     "Crear animación": "Create animation",
     "Transformar formato": "Transform format",
     "Crear versión gráfica (#version)": "Create graphic version (#version)",
